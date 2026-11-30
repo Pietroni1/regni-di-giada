@@ -1000,10 +1000,18 @@ Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o perso
   col disco a falce). `_fuori_giardino`: suolo scuro e ~400 pini in un MultiMesh attorno alle siepi (niente vuoto oltre
   i muri). Fiori, edera e rovi sono cespi (`_cespi`, mesh e shader di `Tenebra`). Figure: ricette in `mostri.gd`
   (`dungeonBoss` vale come capo), `Cripta.fiore_luna`. Anteprima: `--prova=giardino` (mette luna e cielo senza la
-  passata finale). Prove: `node tools/prove/prove_sigillo.mjs 4104 --solo giardino` (49 verifiche riuscite).
+  passata finale). Prove: `node tools/prove/prove_sigillo.mjs 4104 --solo giardino` (49 verifiche; tutte le Prove 137).
   A stile spento resta un giardino buio sotto un cielo di colore pieno (niente luna): è pensato per lo stile acceso.
-  **Non verificati**: taratura (vita e danni dei mostri e di Lian sono messi a stima sulla scala della Forgia; i 20
-  minuti non sono misurati), la Prova giocata da un gruppo, Forward+, prestazioni su un PC vero.
+  Da sapere: i funghi giganti non superano i tre metri (più alti coprivano il personaggio alla visuale); siepi e
+  tronchi hanno un filo di luce propria nello shader (all'aperto il lato in ombra diventava nero con la passata
+  finale); nel copione `/invisibile` è un interruttore (mandato due volte i mostri tornano a vederti); con la visuale
+  bassa lo stagno si vede di taglio (la luna riflessa rende meglio dall'alto o dalla passerella).
+  Misura di Lian fuori dalla Prova (`node tools/sim/boss.mjs --boss dama_luna`, velocità 3, una prova, bot di livello
+  48 con pezzi comuni): 3 bot 137 s, 2 bot 199 s, nessuna morte, niente furia.
+  Visti in gioco col server (variante «Viale sbarrato»): soglia, fonte, radura e cerchio dei funghi, passerella,
+  cappella, terrazza, serra col Custode, Terrazza dell'Eclissi con Lian; in anteprima anche il roseto coi glicini e lo
+  stagno dall'alto. **Non verificati**: taratura dei mostri normali e dei 20 minuti (messi a stima sulla scala della
+  Forgia), la Prova giocata da un gruppo, cancello e varianti viste in gioco, Forward+, prestazioni su un PC vero.
 - Da fare: versione notturna delle texture delle mappe lontane e degli edifici, luoghi più ricchi (sono forme semplici
   da codice), il cielo con la luna anche a stile spento nel Giardino.
 
