@@ -561,6 +561,7 @@ func _su_dg_start(m: Dictionary) -> void:
 	# la pianta (variante della settimana, porte, braciere, scrigno) la decide il server: qui si disegna quella
 	cripta = Cripta.crea(float(m.ox), float(m.oz), String(m.get("dg", "cripta")), m.get("pianta", {}))
 	add_child(cripta)
+	Tenebra.arreda_prova(cripta)          # stile notturno: funghi luminosi lungo i muri
 	prova = {"kl": m.get("kl", 2), "affixes": m.get("affixes", [])}
 	intento = {}
 	_zona_amb = "-"                 # l'ambiente è quello di questa Prova

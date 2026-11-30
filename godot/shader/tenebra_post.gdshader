@@ -1,46 +1,43 @@
 shader_type canvas_item;
-// Stile «tenebra» (prova dark fantasy): passata finale su tutto il 3D, sotto l'interfaccia.
-// Pixel un po' grossi, contrasto schiacciato verso il nero, retinatura a scacchi e pochi livelli di colore come nei
-// giochi 3D di una volta, bordi scuri. I colori restano quelli del gioco: la tavolozza della zona (ombra → mezzo →
-// luce) li vela soltanto (`forza`, circa un quarto). Seconda stesura: la prima ricolorava tutto in due toni e
-// all'autore non è piaciuta («tieni i colori come li avevamo prima»), ed era troppo a bassa definizione.
-uniform sampler2D schermo : hint_screen_texture, filter_nearest, repeat_disable;
-uniform float pixel = 3.0;                 // lato di un «pixel» in pixel veri
-uniform vec3 ombra : source_color = vec3(0.03, 0.0, 0.06);
-uniform vec3 mezzo : source_color = vec3(0.36, 0.12, 0.75);
-uniform vec3 luce : source_color = vec3(1.0, 0.25, 0.18);
-uniform float forza = 0.26;                // quanto la tavolozza sostituisce i colori veri
-uniform float contrasto = 1.38;
-uniform float soglia = 0.47;               // sotto questa luminanza si va verso il nero (più bassa nei luoghi bui)
-uniform float livelli = 22.0;
-uniform float bordi = 0.55;
-
-const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+// Stile «notte incantata» (ramo prova-dark-fantasy, terza stesura): passata finale su tutto il 3D, sotto l'interfaccia.
+// Immagine NITIDA (niente pixel grossi né retinatura: all'autore le prime due stesure sono parse «troppo low res» e ha
+// chiesto «effetti ad alta risoluzione, texture in questo stile»): i contorni delle texture vengono rinforzati come
+// pennellate, i colori saturi restano loro e si accendono, i grigi (pietra, selciati, tronchi, ombre) prendono la tinta
+// della notte della zona (ombra → mezzo → luce), i bordi si scuriscono.
+uniform sampler2D schermo : hint_screen_texture, filter_linear, repeat_disable;
+uniform vec3 ombra : source_color = vec3(0.01, 0.01, 0.06);
+uniform vec3 mezzo : source_color = vec3(0.28, 0.24, 0.62);
+uniform vec3 luce : source_color = vec3(0.85, 0.88, 1.0);
+uniform float forza = 0.6;                 // quanto i grigi prendono la tinta della notte
+uniform float contrasto = 1.25;
+uniform float soglia = 0.36;
+uniform float colore = 1.45;               // saturazione dei colori veri
+uniform float nitidezza = 0.7;
+uniform float bordi = 0.5;
 
 void fragment() {
-	vec2 px = SCREEN_PIXEL_SIZE * pixel;
-	vec2 cella = floor(SCREEN_UV / px);
-	vec2 uv = (cella + 0.5) * px;
-	vec3 c = texture(schermo, uv).rgb;
+	vec2 px = SCREEN_PIXEL_SIZE;
+	vec3 c = texture(schermo, SCREEN_UV).rgb;
+	// contorni rinforzati: differenza con la media dei quattro vicini
+	vec3 vicini = (texture(schermo, SCREEN_UV + vec2(px.x, 0.0)).rgb + texture(schermo, SCREEN_UV - vec2(px.x, 0.0)).rgb
+			+ texture(schermo, SCREEN_UV + vec2(0.0, px.y)).rgb + texture(schermo, SCREEN_UV - vec2(0.0, px.y)).rgb) * 0.25;
+	c = max(c + (c - vicini) * nitidezza, vec3(0.0));
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
-	float lc = clamp((l - soglia) * contrasto + 0.33, 0.0, 1.0);
-	lc = lc * lc * (3.0 - 2.0 * lc);
-	// ombra → mezzo per quasi tutta la scala; il tono di luce solo sulle parti più chiare
-	vec3 tav = lc < 0.68 ? mix(ombra, mezzo, lc / 0.68) : mix(mezzo, luce, (lc - 0.68) / 0.32);
-	// il colore vero, col suo contrasto, per quel che ne resta
-	vec3 vero = clamp((c - soglia) * contrasto + 0.33, 0.0, 1.0);
 	float mx = max(c.r, max(c.g, c.b));
 	float mn = min(c.r, min(c.g, c.b));
 	float sat = mx > 0.001 ? (mx - mn) / mx : 0.0;
-	float vivo = smoothstep(0.5, 0.88, sat) * smoothstep(0.55, 0.95, mx);
-	vivo *= 1.0 - smoothstep(0.0, 0.12, c.g - max(c.r, c.b));      // il verde dell'erba non è un effetto: segue la tavolozza
-	vec3 col = mix(vero, tav, forza * (1.0 - 0.65 * vivo));
-	col += c * vivo * 0.08;
-	// bordi scuri
+	// il colore vero: più saturo, con il contrasto della notte
+	vec3 vero = mix(vec3(l), c, colore);
+	vero = clamp((vero - soglia) * contrasto + soglia * 0.82, 0.0, 1.0);
+	// la tinta della notte secondo la luminosità
+	float lc = clamp((l - soglia) * contrasto + soglia * 0.82, 0.0, 1.0);
+	vec3 tinta = lc < 0.6 ? mix(ombra, mezzo, lc / 0.6) : mix(mezzo, luce, (lc - 0.6) / 0.4);
+	// i grigi la prendono quasi tutta, i colori saturi quasi per niente
+	float grigio = 1.0 - smoothstep(0.12, 0.6, sat);
+	vec3 col = mix(vero, tinta, forza * (0.25 + 0.75 * grigio));
+	// le ombre profonde scivolano comunque nel colore della notte
+	col = mix(ombra, col, smoothstep(0.0, 0.22, lc + 0.04));
 	vec2 q = SCREEN_UV - 0.5;
-	col = mix(col, ombra * 0.5, bordi * smoothstep(0.35, 0.95, dot(q, q) * 2.2));
-	// pochi livelli, con la retinatura a scacchi fra uno e l'altro
-	float b = BAYER[int(mod(cella.x, 4.0)) + int(mod(cella.y, 4.0)) * 4] / 16.0;
-	col = floor(col * livelli + b) / livelli;
+	col = mix(col, ombra * 0.6, bordi * smoothstep(0.4, 1.0, dot(q, q) * 2.2));
 	COLOR = vec4(col, 1.0);
 }

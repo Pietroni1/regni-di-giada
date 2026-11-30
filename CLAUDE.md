@@ -919,6 +919,30 @@ L'autore trova il client nel browser pesante e poco maneggevole: si passa a **Go
   modelli per scimmie e banditi, resa con Forward+ da guardare su PC con GPU, suoni veri al posto di quelli sintetici.
 
 ## Prova di grafica dark fantasy (solo sul ramo `prova-dark-fantasy`)
+**Stato attuale: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
+L'autore ha mandato una ventina di immagini di spunto (bosco notturno con ponte di legno e selciato viola, cimitero
+sotto una luna verde, torre in rovina fra i pini, giardino con edera, fiori viola e una fontana di luce, villaggio sulla
+neve sotto l'aurora, lune e galassie enormi, eclissi rosse, funghi luminosi) e ha chiesto: «uno stile così, deve essere
+originale ma con effetti ad alta risoluzione, texture in questo stile; usa questi spunti per dungeon, mappe e altro».
+Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o personaggi copiati**. Cosa vale ora:
+- **Niente più pixel grossi né retinatura** (bocciati: «troppo low res»). `tenebra_post.gdshader` è nitido: rinforza i
+  contorni delle texture (differenza con i quattro vicini, `nitidezza`), satura i colori veri (`colore` ≈ 1,5) e dà la
+  tinta della notte ai soli grigi (peso `forza × (1 − saturazione)`): pietra, selciati e tronchi diventano blu-viola,
+  erba, acqua, tetti e fiori restano del loro colore, più accesi. **Le luci restano quasi bianche** (vedi sotto).
+- `tenebra_cielo.gdshader`: stelle su due piani che tremolano, nubi sottili, astro grande (`tipo` 1 luna con mari e
+  alone nel suo colore, 0 eclissi con anello di fuoco; `grande` = raggio), `galassia` a spirale, `aurora` a cortine di
+  tutti i colori, `guglie_forza`. Per zona (`TAVOLOZZE`): mondo aperto notte blu con luna chiara e galassia; Altopiano
+  aurora; Selva luna verde; Distesa eclissi rossa su cielo viola; Arena luna magenta.
+- Nel mondo (`_semina_funghi`, `tenebra_fungo.gdshader`, un MultiMesh per tipo): funghi luminosi ai piedi di un albero
+  su tre, cespi fioriti accanto ai cespugli, cristalli accanto a una roccia su tre; `_crea_lucciole` (particelle attorno a
+  chi gioca); `_acqua` rende l'acqua blu intenso. Nelle Prove `Tenebra.arreda_prova(cripta)` mette grappoli di funghi
+  lungo i muri, nel colore dell'ala.
+- Il velo sui personaggi ora è appena accennato (il contorno al neon stonava col nuovo stile); i completi modellati
+  (`<classe>_t`) restano.
+- Da fare se la direzione piace: texture del terreno ridipinte apposta (ora sono quelle di sempre, rese più nette dalla
+  passata), luoghi nuovi presi dagli spunti (ponte di legno, rovine, giardino con fontana di luce, villaggio sulla neve),
+  una Prova in questo stile.
+
 L'autore ha mandato quattro immagini di riferimento (3D «d'altri tempi», pixel grossi, cieli viola e rossi con
 l'eclissi, sagome nere, cristalli azzurri luminosi, neve blu) chiedendo di provare, in un altro ramo, a cambiare tutta
 la grafica in quello stile: **se ne prende il genere, non si copiano personaggi o luoghi di altri giochi**.

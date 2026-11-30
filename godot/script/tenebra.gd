@@ -12,37 +12,44 @@ extends Node
 const Forme := preload("res://script/forme_armi.gd")
 
 ## ombra/mezzo/luce: tavolozza della passata finale; alto/basso/nubi/astro: cielo; tipo 0 eclissi, 1 luna.
+## Terza stesura, «notte incantata» (l'autore ha mandato una ventina di immagini di spunto: notti blu e viola, lune
+## enormi e colorate, galassie, aurore sulla neve, selciati violacei, acqua, funghi e fiori che brillano; «deve essere
+## originale ma con effetti ad alta risoluzione, texture in questo stile»). ombra/mezzo/luce: la tinta che prendono i
+## grigi; alto/basso/nubi/astro: cielo; tipo 0 eclissi, 1 luna; grande: raggio dell'astro; aurora, galassia, guglie 0-1.
 const TAVOLOZZE := {
-	"sangue": {"ombra": Color(0.02, 0.01, 0.05), "mezzo": Color(0.30, 0.2, 0.42), "luce": Color(1.0, 0.72, 0.55),
-		"alto": Color(0.05, 0.04, 0.14), "basso": Color(0.62, 0.16, 0.12), "nubi": Color(0.24, 0.14, 0.36), "astro": Color(1.0, 0.3, 0.12), "tipo": 0.0,
-		"nebbia": Color(0.2, 0.11, 0.18), "densita": 0.006, "sole": Color(1.0, 0.84, 0.76), "sole_e": 0.95, "amb": Color(0.5, 0.5, 0.75), "amb_e": 0.55,
-		"forza": 0.26, "soglia": 0.42},
-	"borgo": {"ombra": Color(0.03, 0.01, 0.04), "mezzo": Color(0.34, 0.2, 0.36), "luce": Color(1.0, 0.76, 0.5),
-		"alto": Color(0.05, 0.04, 0.14), "basso": Color(0.62, 0.16, 0.12), "nubi": Color(0.24, 0.14, 0.36), "astro": Color(1.0, 0.3, 0.12), "tipo": 0.0,
-		"nebbia": Color(0.2, 0.12, 0.17), "densita": 0.004, "sole": Color(1.0, 0.86, 0.78), "sole_e": 1.0, "amb": Color(0.55, 0.52, 0.72), "amb_e": 0.6,
-		"forza": 0.22},
-	"gelo": {"ombra": Color(0.0, 0.015, 0.06), "mezzo": Color(0.2, 0.3, 0.5), "luce": Color(0.8, 0.92, 1.0),
-		"alto": Color(0.02, 0.04, 0.14), "basso": Color(0.2, 0.34, 0.6), "nubi": Color(0.14, 0.2, 0.4), "astro": Color(0.85, 0.92, 1.0), "tipo": 1.0,
-		"nebbia": Color(0.14, 0.2, 0.36), "densita": 0.008, "sole": Color(0.78, 0.86, 1.0), "sole_e": 0.9, "amb": Color(0.5, 0.6, 0.85), "amb_e": 0.6,
-		"forza": 0.3},
-	"selva": {"ombra": Color(0.0, 0.025, 0.03), "mezzo": Color(0.1, 0.32, 0.3), "luce": Color(0.7, 1.0, 0.85),
-		"alto": Color(0.01, 0.05, 0.07), "basso": Color(0.06, 0.28, 0.26), "nubi": Color(0.08, 0.25, 0.25), "astro": Color(0.7, 1.0, 0.85), "tipo": 1.0,
-		"nebbia": Color(0.05, 0.2, 0.18), "densita": 0.011, "sole": Color(0.82, 1.0, 0.92), "sole_e": 0.9, "amb": Color(0.5, 0.75, 0.7), "amb_e": 0.65,
-		"forza": 0.26, "soglia": 0.36},
-	"distesa": {"ombra": Color(0.05, 0.01, 0.0), "mezzo": Color(0.45, 0.2, 0.12), "luce": Color(1.0, 0.8, 0.5),
-		"alto": Color(0.12, 0.04, 0.06), "basso": Color(0.75, 0.3, 0.1), "nubi": Color(0.35, 0.12, 0.08), "astro": Color(1.0, 0.55, 0.2), "tipo": 0.0,
-		"nebbia": Color(0.35, 0.16, 0.1), "densita": 0.006, "sole": Color(1.0, 0.86, 0.72), "sole_e": 1.0, "amb": Color(0.75, 0.6, 0.55), "amb_e": 0.6,
-		"forza": 0.26},
-	"arena": {"ombra": Color(0.05, 0.0, 0.02), "mezzo": Color(0.42, 0.14, 0.2), "luce": Color(1.0, 0.7, 0.6),
-		"alto": Color(0.08, 0.02, 0.08), "basso": Color(0.6, 0.1, 0.16), "nubi": Color(0.3, 0.08, 0.2), "astro": Color(1.0, 0.25, 0.25), "tipo": 1.0,
-		"nebbia": Color(0.24, 0.08, 0.12), "densita": 0.006, "sole": Color(1.0, 0.84, 0.82), "sole_e": 0.95, "amb": Color(0.65, 0.5, 0.6), "amb_e": 0.55,
-		"forza": 0.26},
-	# dentro le Prove l'ambiente resta il loro (ogni ala ha il suo tema)
-	"cripta": {"ombra": Color(0.02, 0.0, 0.05), "mezzo": Color(0.3, 0.22, 0.5), "luce": Color(1.0, 0.86, 0.9), "forza": 0.18, "soglia": 0.3},
-	"forgia": {"ombra": Color(0.05, 0.0, 0.0), "mezzo": Color(0.5, 0.2, 0.1), "luce": Color(1.0, 0.82, 0.5), "forza": 0.2, "soglia": 0.32},
+	"sangue": {"ombra": Color(0.01, 0.012, 0.07), "mezzo": Color(0.30, 0.24, 0.66), "luce": Color(0.82, 0.86, 1.0),
+		"alto": Color(0.008, 0.015, 0.09), "basso": Color(0.07, 0.13, 0.46), "nubi": Color(0.16, 0.14, 0.46), "astro": Color(0.74, 0.84, 1.0), "tipo": 1.0,
+		"grande": 0.15, "stelle": 1.0, "aurora": 0.0, "galassia": 0.75, "guglie": 0.7,
+		"nebbia": Color(0.05, 0.08, 0.3), "densita": 0.0042, "sole": Color(0.82, 0.88, 1.0), "sole_e": 0.85, "amb": Color(0.5, 0.55, 0.85), "amb_e": 0.62,
+		"forza": 0.62, "soglia": 0.36, "colore": 1.5},
+	"borgo": {"ombra": Color(0.015, 0.012, 0.07), "mezzo": Color(0.34, 0.25, 0.62), "luce": Color(1.0, 0.86, 0.7),
+		"densita": 0.003, "forza": 0.5},
+	"gelo": {"ombra": Color(0.0, 0.02, 0.09), "mezzo": Color(0.2, 0.4, 0.8), "luce": Color(0.85, 0.95, 1.0),
+		"alto": Color(0.01, 0.02, 0.1), "basso": Color(0.5, 0.25, 0.55), "nubi": Color(0.2, 0.25, 0.55), "astro": Color(0.9, 0.95, 1.0), "tipo": 1.0,
+		"grande": 0.09, "stelle": 1.0, "aurora": 1.0, "galassia": 0.0, "guglie": 0.0,
+		"nebbia": Color(0.1, 0.2, 0.45), "densita": 0.0045, "sole": Color(0.8, 0.9, 1.0), "sole_e": 0.9, "amb": Color(0.5, 0.65, 0.9), "amb_e": 0.7,
+		"forza": 0.66, "soglia": 0.34, "colore": 1.45},
+	"selva": {"ombra": Color(0.0, 0.03, 0.03), "mezzo": Color(0.1, 0.42, 0.3), "luce": Color(0.7, 1.0, 0.8),
+		"alto": Color(0.0, 0.03, 0.02), "basso": Color(0.02, 0.3, 0.14), "nubi": Color(0.05, 0.3, 0.16), "astro": Color(0.4, 1.0, 0.5), "tipo": 1.0,
+		"grande": 0.24, "stelle": 0.5, "aurora": 0.0, "galassia": 0.0, "guglie": 0.0,
+		"nebbia": Color(0.02, 0.2, 0.1), "densita": 0.0085, "sole": Color(0.8, 1.0, 0.88), "sole_e": 0.85, "amb": Color(0.5, 0.8, 0.65), "amb_e": 0.7,
+		"forza": 0.6, "soglia": 0.32, "colore": 1.5},
+	"distesa": {"ombra": Color(0.05, 0.0, 0.05), "mezzo": Color(0.5, 0.16, 0.5), "luce": Color(1.0, 0.7, 0.6),
+		"alto": Color(0.07, 0.01, 0.14), "basso": Color(0.5, 0.05, 0.2), "nubi": Color(0.3, 0.08, 0.34), "astro": Color(1.0, 0.16, 0.1), "tipo": 0.0,
+		"grande": 0.17, "stelle": 0.8, "aurora": 0.0, "galassia": 0.35, "guglie": 1.0,
+		"nebbia": Color(0.26, 0.05, 0.2), "densita": 0.0055, "sole": Color(1.0, 0.85, 0.85), "sole_e": 0.9, "amb": Color(0.7, 0.5, 0.7), "amb_e": 0.62,
+		"forza": 0.6, "soglia": 0.36, "colore": 1.45},
+	"arena": {"ombra": Color(0.04, 0.0, 0.06), "mezzo": Color(0.45, 0.16, 0.55), "luce": Color(1.0, 0.8, 0.9),
+		"alto": Color(0.04, 0.01, 0.1), "basso": Color(0.35, 0.06, 0.35), "nubi": Color(0.3, 0.1, 0.4), "astro": Color(1.0, 0.45, 0.95), "tipo": 1.0,
+		"grande": 0.22, "stelle": 1.0, "aurora": 0.0, "galassia": 0.0, "guglie": 0.0,
+		"nebbia": Color(0.16, 0.05, 0.22), "densita": 0.0045, "sole": Color(1.0, 0.86, 0.95), "sole_e": 0.9, "amb": Color(0.65, 0.5, 0.75), "amb_e": 0.62,
+		"forza": 0.6, "soglia": 0.36, "colore": 1.45},
+	# dentro le Prove l'ambiente resta il loro (ogni ala ha il suo tema): solo più colore e contorni
+	"cripta": {"ombra": Color(0.012, 0.0, 0.05), "mezzo": Color(0.32, 0.24, 0.6), "luce": Color(1.0, 0.9, 0.95), "forza": 0.22, "soglia": 0.26, "colore": 1.4},
+	"forgia": {"ombra": Color(0.05, 0.0, 0.02), "mezzo": Color(0.55, 0.2, 0.2), "luce": Color(1.0, 0.85, 0.6), "forza": 0.2, "soglia": 0.28, "colore": 1.4},
 }
 const CHIAVI_COLORE := ["ombra", "mezzo", "luce", "alto", "basso", "nubi", "astro", "nebbia", "sole", "amb"]
-const CHIAVI_NUMERO := ["tipo", "densita", "sole_e", "amb_e", "forza", "soglia"]
+const CHIAVI_NUMERO := ["tipo", "densita", "sole_e", "amb_e", "forza", "soglia", "colore", "grande", "stelle", "aurora", "galassia", "guglie"]
 
 var gioco
 var env: Environment                 # l'ambiente all'aperto di questo stile (uno solo: cambia colore con la zona)
@@ -51,6 +58,8 @@ var _post: ShaderMaterial
 var _cupola: MeshInstance3D
 var _cielo: ShaderMaterial
 var _cristalli: Node3D
+var _lucciole: GPUParticles3D
+var _acqua_base = null             # colore dell'acqua della grafica di sempre
 var _ora: Dictionary = {}
 var _meta := "sangue"
 var _zona := ""
@@ -120,8 +129,8 @@ func _prepara_env(base: Environment) -> void:
 	env.glow_bloom = 0.12
 	env.glow_hdr_threshold = 0.95
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.1
-	env.adjustment_saturation = 1.3
+	env.adjustment_contrast = 1.0
+	env.adjustment_saturation = 1.0
 
 
 ## Chiamata da Gioco._ambiente dopo che ha scelto l'ambiente di sempre: zona = "" mondo aperto, id di una mappa lontana,
@@ -150,6 +159,11 @@ func _mostra() -> void:
 		_cristalli.visible = si
 	elif si and gioco != null and gioco.mondo != null:
 		_semina_cristalli()
+		_semina_funghi()
+	if _lucciole != null:
+		_lucciole.visible = si
+		_lucciole.emitting = si
+	_acqua(si)
 
 
 ## Nel mondo aperto la tavolozza segue il luogo: villaggi caldi, Altopiano di ghiaccio, il resto viola e rosso.
@@ -174,6 +188,10 @@ func _process(dt: float) -> void:
 	if gioco != null and gioco.cam != null:
 		_cupola.global_position = gioco.cam.global_position
 		_cupola.scale = Vector3.ONE * gioco.cam.far * 0.88
+		if _lucciole == null:
+			_crea_lucciole()
+		_lucciole.global_position = gioco.me.global_position + Vector3(0, 1.6, 0) if gioco.me != null else gioco.cam.global_position
+		_lucciole.visible = not _dentro
 	if not _dentro and _zona == "":
 		_conta -= dt
 		if _conta <= 0.0:
@@ -193,12 +211,12 @@ func _applica_valori() -> void:
 		_post.set_shader_parameter(c, _ora[c])
 	_post.set_shader_parameter("forza", float(_ora.forza))
 	_post.set_shader_parameter("soglia", float(_ora.soglia))
-	# pixel più grossi sugli schermi grandi: l'immagine resta di circa 450-500 righe (300 erano troppo poche)
-	var alto := float(get_viewport().get_visible_rect().size.y) if is_inside_tree() else 900.0
-	_post.set_shader_parameter("pixel", maxf(1.0, round(alto / 450.0)))
+	_post.set_shader_parameter("colore", float(_ora.colore))
 	for c in ["alto", "basso", "nubi", "astro"]:
 		_cielo.set_shader_parameter(c, _ora[c])
-	_cielo.set_shader_parameter("tipo", float(_ora.tipo))
+	for c in ["tipo", "grande", "stelle", "aurora", "galassia"]:
+		_cielo.set_shader_parameter(c, float(_ora[c]))
+	_cielo.set_shader_parameter("guglie_forza", float(_ora.guglie))
 	if _dentro or env == null:
 		return
 	env.background_color = _ora.basso
@@ -212,7 +230,7 @@ func _applica_valori() -> void:
 		sole.light_energy = float(_ora.sole_e)
 		# l'astro sta dalla parte del sole ma basso sull'orizzonte, dove lo si vede anche con la visuale dall'alto
 		var verso: Vector3 = sole.global_transform.basis.z
-		_cielo.set_shader_parameter("astro_dir", Vector3(verso.x, 0.0, verso.z).normalized() + Vector3(0, 0.25, 0))
+		_cielo.set_shader_parameter("astro_dir", Vector3(verso.x, 0.0, verso.z).normalized() + Vector3(0, 0.36, 0))
 
 
 # ------------------------------------------------------------------ personaggi
@@ -299,16 +317,16 @@ func _vela_un_po() -> void:
 	if e == null or e.corpo == null or e.tipo == "d":
 		return
 	var colore := Color(0.85, 0.7, 0.4)
-	var forza := 0.45
-	var bordo := 0.85
+	var forza := 0.16
+	var bordo := 0.3
 	if e.tipo == "p":
 		colore = ACCENTI.get(String(e.info.get("cls", "")), Color(0.6, 0.7, 1.0))
-		forza = 0.5
-		bordo = 1.25
+		forza = 0.18
+		bordo = 0.42
 	elif e.tipo == "m":
 		colore = Color(1.0, 0.16, 0.1)
-		forza = 0.62
-		bordo = 1.4
+		forza = 0.22
+		bordo = 0.5
 	# prima il trucco (copricapo, occhi, mantello), così le parti nuove prendono il velo nello stesso giro
 	if e.corpo.scheletro != null and not e.corpo.has_meta("ten_trucco") and (e.tipo == "p" or e.tipo == "m"):
 		e.corpo.set_meta("ten_trucco", true)
@@ -479,6 +497,213 @@ static func togli_trucco(p: Personaggio) -> void:
 		p.remove_meta("ten_nodi")
 
 
+# ------------------------------------------------------------------ funghi, fiori, lucciole, acqua
+## L'acqua di notte: più blu e più viva (il materiale è quello di sempre, gli si cambia il colore).
+func _acqua(si: bool) -> void:
+	if gioco == null or gioco.mondo == null:
+		return
+	for n in gioco.mondo.find_children("*", "MeshInstance3D", false, false):
+		var m := (n as MeshInstance3D).material_override as ShaderMaterial
+		if m != null and m.shader != null and m.shader.resource_path.ends_with("acqua.gdshader"):
+			if _acqua_base == null:
+				_acqua_base = m.get_shader_parameter("colore")
+			m.set_shader_parameter("colore", Color(0.05, 0.2, 0.72) if si else (_acqua_base if _acqua_base != null else Color(0.10, 0.33, 0.42)))
+
+
+static func _mesh_funghi() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# tre funghi di taglie diverse: gambo e cappello largo e basso
+	for f in [[0.0, 0.0, 1.0], [0.22, 0.1, 0.62], [-0.14, 0.2, 0.45]]:
+		var k := float(f[2])
+		var gambo := CylinderMesh.new()
+		gambo.radial_segments = 6
+		gambo.rings = 1
+		gambo.top_radius = 0.03 * k
+		gambo.bottom_radius = 0.045 * k
+		gambo.height = 0.3 * k
+		st.append_from(gambo, 0, Transform3D(Basis(), Vector3(float(f[0]), 0.15 * k, float(f[1]))))
+		var cap := SphereMesh.new()
+		cap.radius = 0.17 * k
+		cap.height = 0.12 * k
+		cap.is_hemisphere = true
+		cap.radial_segments = 10
+		cap.rings = 4
+		st.append_from(cap, 0, Transform3D(Basis(), Vector3(float(f[0]), 0.29 * k, float(f[1]))))
+	return st.commit()
+
+
+func _mesh_cespo() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in [[0.0, 0.0, 1.0], [0.5, 0.2, 0.7], [-0.4, 0.35, 0.6], [0.1, -0.45, 0.65]]:
+		var c := SphereMesh.new()
+		c.radius = 0.55 * float(f[2])
+		c.height = 0.5 * float(f[2])
+		c.is_hemisphere = true
+		c.radial_segments = 10
+		c.rings = 4
+		st.append_from(c, 0, Transform3D(Basis(), Vector3(float(f[0]), 0.0, float(f[1]))))
+	return st.commit()
+
+
+## Funghi luminosi ai piedi di un albero su tre e cespi fioriti accanto ai cespugli (tronchi e cespugli sono già
+## ostacoli o non intralciano): turchesi e viola, come lanterne basse lungo il bosco.
+func _semina_funghi() -> void:
+	var veg: Dictionary = Dati.gioco.get("vegetazione", {})
+	var funghi: Array = []
+	var cespi: Array = []
+	var luci: Array[Color] = [Color(0.2, 1.0, 0.85), Color(0.35, 0.6, 1.0), Color(0.75, 0.4, 1.0)]
+	var fiori: Array[Color] = [Color(0.6, 0.35, 1.0), Color(1.0, 0.4, 0.75), Color(0.45, 0.5, 1.0)]
+	var n := 0
+	for specie in veg:
+		if String(specie) == "roccia":
+			continue
+		for e in veg[specie]:
+			n += 1
+			var ang := float(n) * 2.399
+			if String(specie) == "cespuglio":
+				if n % 2 == 0:
+					var x := float(e[0]) + cos(ang) * 1.1
+					var z := float(e[2]) + sin(ang) * 1.1
+					var k := 0.7 + 0.6 * fposmod(float(n) * 0.618, 1.0)
+					var cf: Color = fiori[n % 3]
+					cespi.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * k), Vector3(x, Dati.altezza(x, z) - 0.05, z)), Color(cf.r, cf.g, cf.b, 0.0)])
+			elif n % 3 == 0:
+				var x2 := float(e[0]) + cos(ang) * 0.85
+				var z2 := float(e[2]) + sin(ang) * 0.85
+				var k2 := 0.9 + 1.1 * fposmod(float(n) * 0.618, 1.0)
+				var cl: Color = luci[n % 3]
+				funghi.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * k2), Vector3(x2, Dati.altezza(x2, z2) - 0.02, z2)), Color(cl.r, cl.g, cl.b, 1.0)])
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shader/tenebra_fungo.gdshader")
+	for coppia in [[_mesh_funghi(), funghi], [_mesh_cespo(), cespi]]:
+		var voci: Array = coppia[1]
+		if voci.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = coppia[0]
+		mm.instance_count = voci.size()
+		for i in range(voci.size()):
+			mm.set_instance_transform(i, voci[i][0])
+			mm.set_instance_color(i, voci[i][1])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_cristalli.add_child(mi)
+
+
+## Dentro una Prova: grappoli di funghi luminosi lungo i muri delle stanze, nel colore dell'ala (turchesi nelle sale
+## comuni). Stanno entro mezzo metro dal muro, dove non si cammina; un solo MultiMesh per Prova.
+static func arreda_prova(cripta: Cripta) -> void:
+	if not attivo() or cripta == null or cripta.has_node("FunghiTenebra"):
+		return
+	var voci: Array = []
+	var n := 0
+	for st in cripta._stanze:
+		var r: Array = st.r
+		var x1 := float(r[0])
+		var z1 := float(r[1])
+		var x2 := float(r[2])
+		var z2 := float(r[3])
+		if String(st.get("tipo", "")) in ["ponte", "passerella", "cancello"]:
+			continue
+		var col: Color = cripta._colore_stanza(st).lerp(Color(0.2, 1.0, 0.85), 0.45)
+		var giro := 2.0 * ((x2 - x1) + (z2 - z1))
+		for k in range(int(giro / 7.0)):
+			n += 1
+			var t := fposmod(float(n) * 0.6180339, 1.0) * giro
+			var p := Vector2.ZERO
+			var lx := x2 - x1
+			var lz := z2 - z1
+			if t < lx:
+				p = Vector2(x1 + t, z1 + 0.3)
+			elif t < lx + lz:
+				p = Vector2(x2 - 0.3, z1 + (t - lx))
+			elif t < 2.0 * lx + lz:
+				p = Vector2(x2 - (t - lx - lz), z2 - 0.3)
+			else:
+				p = Vector2(x1 + 0.3, z2 - (t - 2.0 * lx - lz))
+			if cripta.calpestabile(cripta.origine.x + p.x, cripta.origine.y + p.y, 0.5):
+				continue                       # in mezzo a un varco: lì si passa
+			var k2 := 1.0 + 1.4 * fposmod(float(n) * 0.37, 1.0)
+			voci.append([Transform3D(Basis(Vector3.UP, float(n) * 2.4).scaled(Vector3.ONE * k2), Vector3(p.x, 0.0, p.y)), Color(col.r, col.g, col.b, 1.0)])
+	if voci.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _mesh_funghi()
+	mm.instance_count = voci.size()
+	for i in range(voci.size()):
+		mm.set_instance_transform(i, voci[i][0])
+		mm.set_instance_color(i, voci[i][1])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "FunghiTenebra"
+	mi.multimesh = mm
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shader/tenebra_fungo.gdshader")
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cripta.add_child(mi)
+
+
+## Lucciole attorno a chi gioca: una sessantina di puntini che salgono piano.
+func _crea_lucciole() -> void:
+	_lucciole = GPUParticles3D.new()
+	_lucciole.amount = 70
+	_lucciole.lifetime = 7.0
+	_lucciole.preprocess = 7.0
+	_lucciole.local_coords = false
+	_lucciole.visibility_aabb = AABB(Vector3(-40, -10, -40), Vector3(80, 30, 80))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(24, 2.2, 24)
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 80.0
+	pm.initial_velocity_min = 0.1
+	pm.initial_velocity_max = 0.45
+	pm.gravity = Vector3(0, 0.03, 0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.5
+	var sfuma := Gradient.new()
+	sfuma.set_color(0, Color(0.6, 1.0, 0.7, 0.0))
+	sfuma.add_point(0.25, Color(0.6, 1.0, 0.75, 1.0))
+	sfuma.add_point(0.75, Color(0.55, 0.8, 1.0, 1.0))
+	sfuma.set_color(sfuma.get_point_count() - 1, Color(0.6, 0.8, 1.0, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = sfuma
+	pm.color_ramp = gt
+	_lucciole.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.16, 0.16)
+	var m := StandardMaterial3D.new()
+	# un puntino tondo e morbido (senza texture il quadrato si vedeva)
+	var tondo := Gradient.new()
+	tondo.set_color(0, Color(1, 1, 1, 1))
+	tondo.set_color(1, Color(1, 1, 1, 0))
+	var gt2 := GradientTexture2D.new()
+	gt2.gradient = tondo
+	gt2.fill = GradientTexture2D.FILL_RADIAL
+	gt2.fill_from = Vector2(0.5, 0.5)
+	gt2.fill_to = Vector2(0.5, 0.0)
+	gt2.width = 32
+	gt2.height = 32
+	m.albedo_texture = gt2
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(1.6, 1.8, 1.4)
+	q.material = m
+	_lucciole.draw_pass_1 = q
+	add_child(_lucciole)
+
+
 # ------------------------------------------------------------------ cristalli
 func _mesh_cristallo() -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -506,7 +731,7 @@ func _semina_cristalli() -> void:
 	var voci: Array = []
 	var centro: Dictionary = Dati.costanti.CENTER
 	for i in range(rocce.size()):
-		if i % 2 == 1:
+		if i % 3 != 0:
 			continue
 		var e: Array = rocce[i]
 		var ang := float(i) * 2.399
