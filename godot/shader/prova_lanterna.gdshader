@@ -2,6 +2,7 @@ shader_type spatial;
 // Le mille lanterne della Cripta (e i lumi appesi delle altre Prove): carta accesa da dentro, senza luce dinamica.
 // In MultiMesh: il colore dell'istanza è quello del lume, l'alfa quanto è acceso.
 render_mode unshaded, cull_disabled;
+#include "res://shader/retro.gdshaderinc"
 
 uniform float forza = 1.7;
 varying float seme;
@@ -12,6 +13,7 @@ void vertex() {
 	quota = VERTEX.y + 0.5;
 	// pancia della lanterna: più larga a metà, stretta alle due bocche
 	VERTEX.xz *= 1.0 - 0.42 * pow(abs(VERTEX.y) * 2.0, 2.2);
+	RETRO_VERTICE
 }
 
 void fragment() {

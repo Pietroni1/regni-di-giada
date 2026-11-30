@@ -1,6 +1,7 @@
 shader_type spatial;
 // Pelo degli animali: dorso più scuro, ventre più chiaro e striature lungo il corpo, calcolati nello spazio del modello.
 render_mode diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.45, 0.43, 0.42);
 uniform float strisce = 0.0;       // 1 = mantello tigrato
@@ -18,6 +19,7 @@ float rum(vec2 p) {
 void vertex() {
 	pl = VERTEX;
 	nl = NORMAL;
+	RETRO_VERTICE
 }
 
 void fragment() {

@@ -4,6 +4,7 @@ shader_type spatial;
 // che si increspa, le stelle e una grande luna riflesse (`centro`, `raggio`), ninfee col fiore acceso.
 // Senza luce: si illumina da sé.
 render_mode unshaded, cull_disabled;
+#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(1.0, 0.36, 0.06);
@@ -20,6 +21,7 @@ varying vec3 nm;
 void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origine;
 	nm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	RETRO_VERTICE
 }
 
 void fragment() {

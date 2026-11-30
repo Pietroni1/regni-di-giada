@@ -4,6 +4,7 @@ shader_type spatial;
 // Le coordinate arrivano dalla malla: UV.x = posizione sulla faccia (0-1), UV.y = quota in metri;
 // COLOR.r = 1 faccia larga / 0 spigolo smussato, COLOR.g = numero della faccia (seme dei glifi).
 render_mode diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 pietra : source_color = vec3(0.30, 0.28, 0.33);
@@ -42,6 +43,7 @@ float glifo(vec2 p, float s) {
 void vertex() {
 	vc = COLOR.rgb;
 	uv0 = UV;
+	RETRO_VERTICE
 }
 
 void fragment() {

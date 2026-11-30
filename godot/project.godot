@@ -31,3 +31,10 @@ textures/default_filters/anisotropic_filtering_level=3
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 limits/opengl/max_renderable_lights=48
+
+[shader_globals]
+
+retro_griglia={
+"type": "float",
+"value": 0.0
+}

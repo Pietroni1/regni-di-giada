@@ -5,6 +5,7 @@ shader_type spatial;
 //  tipo 2 fascio: lama di luce polverosa che scende dall'alto (quadrato in piedi rivolto alla visuale);
 //  tipo 3 nebbia: velo basso che scorre (quadrato steso).
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform int tipo = 0;
@@ -20,6 +21,7 @@ void vertex() {
 		vec3 lato = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
 		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(lato * sx, 0.0), MODEL_MATRIX[1], vec4(cross(lato, vec3(0.0, 1.0, 0.0)) * sz, 0.0), MODEL_MATRIX[3]);
 	}
+	RETRO_VERTICE
 }
 
 void fragment() {

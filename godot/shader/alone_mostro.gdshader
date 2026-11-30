@@ -2,10 +2,13 @@ shader_type spatial;
 // Segno a terra di élite e capi: un anello sottile con tacche che girano piano e un alone morbido.
 // capo = 1: doppio anello con punte (generali, custodi). Additivo, senza ombre né luci.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shader/retro.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(1.0, 0.75, 0.3);
 uniform float forza = 0.9;
 uniform float capo = 0.0;
+
+void vertex() { RETRO_VERTICE }
 
 void fragment() {
 	vec2 q = UV - 0.5;

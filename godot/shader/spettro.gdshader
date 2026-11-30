@@ -2,6 +2,7 @@ shader_type spatial;
 // Veste delle ombre: stoffa scura e traslucida che verso l'orlo si sfrangia in fumo (UV.y = 0 in alto, 1 all'orlo),
 // con un contorno di luce fredda. L'orlo ondeggia; i brandelli sono ritagliati dal rumore e salgono piano.
 render_mode blend_mix, depth_draw_always, cull_disabled, diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/comune.gdshaderinc"
 
@@ -19,6 +20,7 @@ void vertex() {
 	float a = UV.y * UV.y;
 	VERTEX.x += sin(TIME * 2.1 + VERTEX.y * 5.0 + ph + UV.x * 12.0) * ondeggia * a;
 	VERTEX.z += cos(TIME * 1.7 + VERTEX.y * 4.0 + ph + UV.x * 9.0) * ondeggia * a;
+	RETRO_VERTICE
 }
 
 void fragment() {

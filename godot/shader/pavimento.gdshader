@@ -1,6 +1,7 @@
 shader_type spatial;
 // Pavimento della cripta: grandi lastre di pietra scura con fughe e macchie, calcolate nello spazio del mondo.
 render_mode diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 varying vec3 pm;
 
@@ -11,7 +12,7 @@ float rum(vec2 p) {
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
 }
 
-void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;  RETRO_VERTICE }
 
 void fragment() {
 	vec2 g = pm.xz / 2.5;

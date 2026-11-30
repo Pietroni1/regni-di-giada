@@ -2,6 +2,7 @@ shader_type spatial;
 // Segni luminosi a terra o in aria, uno per tema: mirino, fiore di loto, costellazione, sigillo di giada, impronta di palmo,
 // spirale di vento, stella a otto punte. Si accendono, restano un momento e svaniscono (fase 0 → 1).
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shader/retro.gdshaderinc"
 uniform vec4 colore : source_color = vec4(1.0);
 uniform vec4 colore2 : source_color = vec4(1.0);
 uniform float fase = 0.0;
@@ -34,6 +35,8 @@ vec2 stella(int i) {
 	float r = 0.32 + 0.52 * h11(fi * 3.7 + seme);
 	return vec2(cos(a), sin(a)) * r;
 }
+
+void vertex() { RETRO_VERTICE }
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;

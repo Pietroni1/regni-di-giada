@@ -1,6 +1,7 @@
 shader_type spatial;
 // Rocce: venature e muschio sulla parte alta, calcolati nello spazio del mondo.
 render_mode diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 uniform float muschio_forza = 1.0;     // 0 per i muri della cripta
 uniform vec3 tinta : source_color = vec3(1.0);
@@ -20,6 +21,7 @@ float rn(vec3 p) {
 void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origine;
 	nm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	RETRO_VERTICE
 }
 
 void fragment() {

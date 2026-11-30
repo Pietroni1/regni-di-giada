@@ -1,6 +1,7 @@
 shader_type spatial;
 // Cristalli luminosi dello stile «tenebra»: luce propria nel colore dell'istanza, venature che scorrono, spigoli accesi.
 render_mode unshaded, shadows_disabled;
+#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 varying vec3 pm;
 varying vec3 tinta;
@@ -8,6 +9,7 @@ varying vec3 tinta;
 void vertex() {
 	pm = VERTEX;
 	tinta = COLOR.rgb;
+	RETRO_VERTICE
 }
 
 void fragment() {

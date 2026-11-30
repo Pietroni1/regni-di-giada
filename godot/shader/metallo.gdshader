@@ -7,6 +7,7 @@ shader_type spatial;
 // lamelle > 0: larghezza (m) delle lamelle lungo l'orlo (lacca su ferro). oro > 0: riflesso caldo (oro, bronzo).
 // grani > 0: grani di una collana (UV della sfera): due solchi incisi e un segno sul davanti.
 render_mode diffuse_burley, cull_disabled;
+#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/ornati.gdshaderinc"
 
@@ -23,7 +24,7 @@ uniform float oro = 0.0;
 uniform float grani = 0.0;
 varying vec3 pl;
 
-void vertex() { pl = VERTEX; }
+void vertex() { pl = VERTEX;  RETRO_VERTICE }
 
 void fragment() {
 	float d = usa_orlo ? 1.0 - UV2.y : 1.0;     // il glTF capovolge la v: 1 - v = metri dall'orlo

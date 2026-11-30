@@ -1,11 +1,14 @@
 shader_type spatial;
 // Crepe incandescenti nel terreno dopo un colpo: celle di Voronoi i cui bordi brillano dal centro verso fuori e poi si spengono.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shader/retro.gdshaderinc"
 uniform vec4 colore : source_color = vec4(1.0, 0.6, 0.2, 1.0);
 uniform float fase = 0.0;
 uniform float seme = 0.0;
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+
+void vertex() { RETRO_VERTICE }
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;

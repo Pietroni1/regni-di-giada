@@ -29,6 +29,7 @@ varying vec3 nl;
 void vertex() {
 	pl = VERTEX;
 	nl = NORMAL;
+	RETRO_VERTICE
 }
 
 // colore della parte; pelo = quanto è mantello (0 per denti, occhi, metallo...); em = luce propria

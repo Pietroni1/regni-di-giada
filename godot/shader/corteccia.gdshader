@@ -1,6 +1,7 @@
 shader_type spatial;
 // Tronchi: l'atlante ha 4 colonne (pino, ciliegio, acero/cespuglio, bambù).
 render_mode diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float rum(vec2 p) {
@@ -8,6 +9,8 @@ float rum(vec2 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
 }
+
+void vertex() { RETRO_VERTICE }
 
 void fragment() {
 	int c = int(floor(clamp(UV.x, 0.0, 0.999) * 4.0));

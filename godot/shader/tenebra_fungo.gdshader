@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shader/retro.gdshaderinc"
 // Funghi luminosi e cespi fioriti dello stile «notte incantata» (un MultiMesh): COLOR.rgb = colore, COLOR.a = quanto fa
 // luce (1 fungo acceso, 0 solo fiori). UV.y = altezza nella forma: il cappello brilla di più sull'orlo e a puntini.
 #include "res://shader/comune.gdshaderinc"
@@ -8,6 +9,7 @@ varying vec4 tinta;
 void vertex() {
 	pm = VERTEX;
 	tinta = COLOR;
+	RETRO_VERTICE
 }
 
 void fragment() {

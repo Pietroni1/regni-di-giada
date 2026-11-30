@@ -1,11 +1,14 @@
 shader_type spatial;
 // Tetti a coppi: file di tegole lungo la falda (UV.y scende verso la gronda), colore dipinto.
 render_mode cull_disabled, diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.3, 0.12, 0.1);
 uniform float file = 2.4;   // coppi per metro (le UV sono in metri)
 
 #include "res://shader/comune.gdshaderinc"
+
+void vertex() { RETRO_VERTICE }
 
 void fragment() {
 	vec2 g = vec2(UV.x * file, UV.y * file * 0.55);

@@ -1,6 +1,7 @@
 shader_type spatial;
 // Muratura di pietra a corsi sfalsati, con conci di tono diverso, fughe incassate e muschio in basso.
 render_mode diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.42, 0.40, 0.37);
@@ -14,6 +15,7 @@ void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origine;
 	nm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	pl = VERTEX;
+	RETRO_VERTICE
 }
 
 void fragment() {

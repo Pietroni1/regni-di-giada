@@ -1,10 +1,13 @@
 shader_type spatial;
 // Onda d'urto a terra: un anello che si allarga e svanisce (fase 0 → 1).
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shader/retro.gdshaderinc"
 uniform vec4 colore : source_color = vec4(1.0);
 uniform float fase = 0.0;
 uniform float spessore = 0.16;
 uniform float pieno = 0.0;      // 1 = disco pieno che sfuma (cerchi di cura, aree)
+void vertex() { RETRO_VERTICE }
+
 void fragment() {
 	float d = length(UV - 0.5) * 2.0;
 	float r = 1.0 - pow(1.0 - fase, 2.2);

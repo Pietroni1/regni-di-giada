@@ -2,6 +2,7 @@ shader_type spatial;
 // Finimenti dei destrieri (sella, bardatura, drappi): come destriero.gdshader ma visibili dai due lati,
 // perché coperte e gualdrappe sono fogli sottili. Vedi destriero.gdshaderinc.
 render_mode diffuse_burley, cull_disabled;
+#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/destriero.gdshaderinc"
 

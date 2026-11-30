@@ -75,6 +75,8 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			continue
 		var nome := String(mi.name)
 		if dipinto and not nome.begins_with("capo_"):
+			if Retro.attivo():
+				Retro.vesti_corpo(mi)             # stile retro: texture senza filtro, mappatura affine
 			continue
 		if not nome.begins_with("capo_"):
 			# corpo: pelle dipinta; gli occhi (superficie «occhi» dei corpi fatti con corpo_base.py) hanno il loro shader
@@ -295,6 +297,8 @@ static func quadrupede(file: String, specie: String, mat: Material, scala := 1.0
 		p.free()
 		return null
 	p.scheletro = sk
+	if Retro.attivo():
+		Retro.dettaglio(radice, Retro.BESTIE)       # le bestie hanno pochi triangoli: i livelli più poveri le sfasciano
 	for n in p.scheletro.get_children():
 		if n is MeshInstance3D:
 			n.material_override = mat

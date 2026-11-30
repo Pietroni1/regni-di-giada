@@ -32,7 +32,11 @@ func _ready() -> void:
 		var p := a.trim_prefix("--").split("=", true, 1)
 		_arg[p[0]] = p[1] if p.size() > 1 else "1"
 	if _arg.has("stile"):
-		Impostazioni.stile = int(_arg.stile)          # prove: --stile=0 grafica di sempre, 1 dark fantasy (non si salva)
+		Impostazioni.stile = int(_arg.stile)          # prove: --stile=0 grafica di sempre, 1 notte incantata, 2 retro PSX (non si salva)
+	if _arg.has("retro_righe"):
+		Retro.righe = float(_arg.retro_righe)         # prove: righe dell'immagine dello stile retro (predefinite 270)
+	if _arg.has("retro_lod"):
+		Retro.soglia_lod = float(_arg.retro_lod)      # prove: quanto sono poveri i modelli (pixel d'errore, predefiniti 24)
 	_interfaccia()
 	Rete.aperta.connect(_connesso)
 	Rete.chiusa.connect(_disconnesso)

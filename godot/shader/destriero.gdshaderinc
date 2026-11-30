@@ -47,6 +47,7 @@ void vertex() {
 	// i crini liberi ondeggiano appena (il grosso del movimento è dello scheletro)
 	float onda = sin(TIME * 2.3 + rp.y * 5.0 + rp.z * 3.0) * 0.012 + sin(TIME * 5.1 + rp.z * 9.0) * 0.005;
 	VERTEX.x += onda * libero;
+	RETRO_VERTICE
 }
 
 float casella(vec2 uv) { return floor(uv.x * 16.0); }

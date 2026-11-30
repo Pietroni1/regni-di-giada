@@ -1,6 +1,7 @@
 shader_type spatial;
 // Fiammella degli spiriti: lingua di fuoco su un quadrato sempre rivolto alla visuale, additiva, senza luce dinamica.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/comune.gdshaderinc"
 
@@ -10,6 +11,7 @@ uniform float forza = 1.4;
 void vertex() {
 	// sempre di fronte alla visuale (attorno all'asse verticale del nodo)
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], MODEL_MATRIX[1], vec4(normalize(cross(INV_VIEW_MATRIX[0].xyz, MODEL_MATRIX[1].xyz)), 0.0), MODEL_MATRIX[3]);
+	RETRO_VERTICE
 }
 
 void fragment() {

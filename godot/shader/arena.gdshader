@@ -2,6 +2,7 @@ shader_type spatial;
 // Pavimento dell'Arena del Loto Cremisi: anelli di lastre di pietra attorno a un grande loto intarsiato,
 // fascia vermiglia al bordo e quattro viali verso le porte. Tutto in coordinate polari attorno a `centro`.
 render_mode diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 uniform vec2 centro = vec2(0.0);
 uniform float raggio = 58.0;
@@ -16,7 +17,7 @@ float rum(vec2 p) {
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
 }
 
-void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;  RETRO_VERTICE }
 
 void fragment() {
 	vec2 l = pm.xz - centro;

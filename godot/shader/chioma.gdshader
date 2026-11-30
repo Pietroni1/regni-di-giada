@@ -2,6 +2,7 @@ shader_type spatial;
 // Chiome di alberi e cespugli: le UV dei modelli puntano a un atlante 2×2 (ciliegio, pino / acero, foglie);
 // qui l'atlante è disegnato dallo shader. Ondeggiano col vento.
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 uniform float soglia = 0.42;
 
@@ -16,6 +17,7 @@ void vertex() {
 	float sw = sin(TIME * 1.2 + pi.x * 0.21 + pi.z * 0.17) * 0.16 + sin(TIME * 3.3 + VERTEX.x * 1.7 + VERTEX.z * 1.3) * 0.05;
 	VERTEX.x += sw * hh;
 	VERTEX.z += sw * 0.6 * hh;
+	RETRO_VERTICE
 }
 
 void fragment() {

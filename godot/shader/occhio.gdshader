@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shader/retro.gdshaderinc"
 // Occhio: sclera, iride e pupilla disegnate dalle coordinate sul bulbo (seconda UV scritta da corpo_base.py).
 #include "res://shader/comune.gdshaderinc"
 
@@ -7,6 +8,7 @@ varying vec2 bulbo;
 
 void vertex() {
 	bulbo = UV2;
+	RETRO_VERTICE
 }
 
 void fragment() {

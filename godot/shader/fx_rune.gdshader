@@ -1,6 +1,7 @@
 shader_type spatial;
 // Cerchio di rune a terra: anelli, tacche, un doppio triangolo e dodici «glifi» fatti di tratti; ruota e pulsa.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shader/retro.gdshaderinc"
 uniform vec4 colore : source_color = vec4(1.0, 0.8, 0.4, 1.0);
 uniform float fase = 0.0;          // 0 → 1 per gli effetti a tempo; resta a 0.5 per quelli fissi
 uniform float fisso = 0.0;         // 1 = sempre acceso (aure dell'equipaggiamento)
@@ -13,6 +14,8 @@ float segmento(vec2 p, vec2 a, vec2 b, float w) {
 	float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
 	return smoothstep(w, 0.0, length(pa - ba * h));
 }
+
+void vertex() { RETRO_VERTICE }
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;

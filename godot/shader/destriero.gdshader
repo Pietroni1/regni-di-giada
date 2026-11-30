@@ -1,6 +1,7 @@
 shader_type spatial;
 // Corpo, crini e zoccoli dei destrieri: vedi destriero.gdshaderinc.
 render_mode diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/destriero.gdshaderinc"
 

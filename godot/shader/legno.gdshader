@@ -1,6 +1,7 @@
 shader_type spatial;
 // Legno scuro con venature lungo l'asse più lungo del pezzo, nodi e spigoli consumati.
 render_mode diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.20, 0.12, 0.08);
@@ -10,6 +11,7 @@ varying vec3 nl;
 void vertex() {
 	pl = VERTEX;
 	nl = NORMAL;
+	RETRO_VERTICE
 }
 
 void fragment() {

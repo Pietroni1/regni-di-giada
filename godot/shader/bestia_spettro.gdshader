@@ -1,6 +1,7 @@
 shader_type spatial;
 // Bestie spettrali (tigri dei mostri): corpo traslucido che sfuma, velature che scorrono, strisce e contorno luminosi.
 render_mode blend_mix, depth_draw_always, cull_back, diffuse_burley;
+#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/bestia.gdshaderinc"
 

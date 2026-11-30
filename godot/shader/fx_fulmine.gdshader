@@ -1,6 +1,7 @@
 shader_type spatial;
 // Saetta: una linea spezzata luminosa su un rettangolo verticale sempre rivolto alla visuale.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shader/retro.gdshaderinc"
 uniform vec4 colore : source_color = vec4(0.6, 0.85, 1.0, 1.0);
 uniform float fase = 0.0;
 uniform float seme = 0.0;
@@ -15,6 +16,7 @@ void vertex() {
 	vec3 lato = normalize(cross(vec3(0.0, 1.0, 0.0), verso));
 	mat4 m = mat4(vec4(lato * length(MODEL_MATRIX[0].xyz), 0.0), vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0), vec4(verso, 0.0), MODEL_MATRIX[3]);
 	MODELVIEW_MATRIX = VIEW_MATRIX * m;
+	RETRO_VERTICE
 }
 void fragment() {
 	float guizzo = floor(fase * 7.0);
