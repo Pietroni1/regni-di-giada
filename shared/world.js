@@ -1,8 +1,8 @@
 // Geografia del mondo, condivisa da server e client.
 // Tutto è deterministico: server e client calcolano esattamente lo stesso terreno.
 import { MAPPE_X, altezzaMappa, zonaSicuraMappa, zonaMappa } from './mappe.js';
-import { LUOGHI, luogoMondo, quotaLuoghi, inLuogo } from './luoghi.js';
-export { LUOGHI, inLuogo };
+import { LUOGHI, luogoMondo, quotaLuoghi, inLuogo, pitturaLuoghi } from './luoghi.js';
+export { LUOGHI, inLuogo, luogoMondo, pitturaLuoghi };
 
 export const WORLD_HALF = 300;
 export const PLAY_LIMIT = 280;
@@ -259,7 +259,8 @@ export function buildColliders() {
   for (const l of LUOGHI) {
     for (const u of l.urti) {
       const c = luogoMondo(l, u.x, u.z);
-      list.push({ t: 'circle', x: c.x, z: c.z, r: u.r });
+      if (u.t === 'b') list.push({ t: 'box', x: c.x, z: c.z, hw: u.hw, hd: u.hd, cos: Math.cos(l.rot + u.rot), sin: Math.sin(l.rot + u.rot) });
+      else list.push({ t: 'circle', x: c.x, z: c.z, r: u.r });
     }
   }
   return list;

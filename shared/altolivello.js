@@ -132,6 +132,34 @@ export const MOBS_ALTO = {
       scudo: { sotto: 0.5, add: 'mantice_forgia', n: 3, rid: 0.85, name: 'Corazza di Brace', distanza: 13 },
       furiaS: 420,
     } },
+
+  // --- Giardino della Luna Sommersa (terza Prova del Sigillo, livello 45+)
+  statua_muschio: { name: 'Guardiano di Muschio', lvl: 46, hp: 4000, atk: 196, def: 58, exp: 1000, speed: 4.2, aggro: 11, range: 2.8, aspd: 1900, model: 'terracotta', color: 0x4a6a4a, scale: 1.2, respawn: 0, dungeon: true, tael: [150, 280], drops: nessuno },
+  volpe_luna: { name: 'Volpe di Luna', lvl: 46, hp: 2100, atk: 172, def: 32, exp: 800, speed: 7.2, aggro: 14, range: 2.2, aspd: 1250, model: 'wolf', color: 0xc8d0f0, scale: 1.05, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
+  lume_senza_nome: { name: 'Lume dei Senza Nome', cast: { name: 'Fiamma Verde', ms: 2200, mult: 2.8, cd: 8000 }, lvl: 46, hp: 2100, atk: 200, def: 26, exp: 860, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0x70ff90, scale: 1.1, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
+  velo_spore: { name: 'Velo di Spore', lvl: 46, hp: 1900, atk: 165, def: 24, exp: 760, speed: 6.5, aggro: 13, range: 2.3, aspd: 1300, model: 'shade', color: 0x40d8c0, scale: 1, respawn: 0, dungeon: true, tael: [110, 200], drops: nessuno },
+  giardiniere_rovi: { name: 'Giardiniere dei Rovi', cast: { name: 'Falciata delle Spine', ms: 2600, mult: 2.4, cd: 12000, raggio: 7 }, lvl: 47, hp: 11500, atk: 240, def: 64, exp: 3000, speed: 3.9, aggro: 12, range: 3.0, aspd: 2200, model: 'bandit', color: 0x3a5a2a, scale: 1.5, respawn: 0, dungeon: true, tael: [400, 700], drops: nessuno },
+  custode_serra: { name: 'Custode della Serra', cast: { name: 'Schegge di Vetro', ms: 2400, mult: 3.0, cd: 9000 }, lvl: 48, hp: 15000, atk: 250, def: 60, exp: 4200, speed: 4.0, aggro: 11, range: 2.8, aspd: 2000, model: 'terracotta', color: 0x90e0ff, scale: 1.6, respawn: 0, dungeon: true, tael: [1400, 2000], drops: nessuno },
+  fiore_luna: { name: 'Fiore di Luna', lvl: 48, hp: 7000, atk: 0, def: 34, exp: 300, speed: 0, aggro: 0, range: 0.5, aspd: 99999, model: 'obelisk', color: 0xb0c8ff, scale: 0.5, respawn: 0, dungeon: true, drops: nessuno },
+  dama_luna: {
+    name: 'Lian, la Dama della Luna Sommersa', lvl: 48, hp: 300000, atk: 540, def: 70, exp: 40000, speed: 4.4, aggro: 18, range: 3.6, aspd: 2100,
+    model: 'shade', color: 0xb8a0ff, scale: 2.3, respawn: 0, dungeon: true, boss: true, dungeonBoss: true, tael: [6000, 9000], drops: nessuno,
+    mecc: {
+      fasi: [
+        { sotto: 1, nome: 'La luna si specchia' },
+        { sotto: 0.75, nome: 'Sciame di lumi', dice: 'Lian alza la mano: i Lumi dei Senza Nome salgono dallo stagno!', rinforzi: ['lume_senza_nome', 3] },
+        { sotto: 0.5, nome: 'Velo di Petali', dice: 'Lian si chiude nel Velo di Petali: recidete i Fiori di Luna!' },
+        { sotto: 0.2, nome: "L'eclissi", dice: 'La luna si oscura: Lian è in furia!', furia: { atk: 1.25, aspd: 0.7 }, zoneOgni: 8000 },
+      ],
+      lanci: [
+        { name: 'Canto della Luna Sommersa', ms: 3200, mult: 3.0, cd: 20000, raggio: 12, post: 0.35 },
+        { name: 'Lama di Petali', ms: 2200, mult: 3.6, cd: 16000, post: 0.2 },
+      ],
+      zone: { name: 'Radici di Luce', ogni: 11000, ms: 2400, raggio: 3.5, mult: 2.4, pozza: { s: 6, mult: 0.3 } },
+      anello: { name: 'Marea Lunare', ogni: 26000, ms: 3300, tipo: 'alterna', raggio: 8, mult: 3.2 },
+      scudo: { sotto: 0.5, add: 'fiore_luna', n: 3, rid: 0.85, name: 'Velo di Petali', distanza: 13 },
+      furiaS: 420,
+    } },
 };
 
 // ------------------------------------------------------------------ oggetti nuovi (aggiunti a ITEMS in data.js)
@@ -166,6 +194,18 @@ export const FORGIA = {
   // premi: pezzi di livello più alto della Cripta (dal 40), essenze e un pezzo unico della Forgia dal sigillo +6
   livPremi: 40,
   tema: { muro: '#5a4038', lume: '#ff7a30', lumeBoss: '#ff3a10', lava: '#ff5a10', nebbia: '#1a0a06', pavimento: '#7a6a62' },
+};
+
+// ------------------------------------------------------------------ Giardino della Luna Sommersa
+// Terza Prova del Sigillo (pianta in shared/prove.js): all'aperto, di notte. Stesso Sigillo delle altre due.
+export const GIARDINO = {
+  id: 'giardino', name: 'Giardino della Luna Sommersa', trial: 'Prova del Giardino',
+  desc: 'Un giardino dimenticato dove è sempre notte: la luna è caduta nello stagno e i fiori hanno imparato a fare luce da soli. Dalla Fonte Lunare tre strade portano alla Terrazza dei Glicini: sceglietene una e fate tacere Lian, la Dama della Luna Sommersa.',
+  minLevel: 45, startKey: 2, timeLimit: 1200, deathPenalty: 5, forcesNeeded: 100, maxKey: 30,
+  originX: 1200, slotSpacing: 400,
+  ...componiPianta('giardino'),
+  livPremi: 45,
+  tema: { muro: '#3a4a6a', lume: '#70c8ff', lumeBoss: '#c090ff', lava: '#3060ff', nebbia: '#0a1028', pavimento: '#5a5a80' },
 };
 
 // ------------------------------------------------------------------ Arena: stagioni settimanali e onore
@@ -206,6 +246,7 @@ export const TITOLI = {
   custode_sigillo: { nome: 'Custode del Sigillo', colore: '#90b0ff' },
   signore_prove: { nome: 'Signore delle Prove', colore: '#c08aff' },
   cuore_brace: { nome: 'Cuore di Brace', colore: '#ff7040' },
+  figlio_luna: { nome: 'Figlio della Luna', colore: '#a8c0ff' },
   lama_arena: { nome: "Lama dell'Arena", colore: '#ff6a6a' },
   loto_cremisi: { nome: 'Loto Cremisi', colore: '#ff4a6a' },
   sfidante: { nome: 'Sfidante del Loto', colore: '#e0a0a0' },
@@ -220,6 +261,7 @@ export const IMPRESE = [
   { id: 'oltre_miraggio', nome: 'Oltre il miraggio', desc: 'Abbatti il Re del Miraggio Rosso.', c: 're_miraggio', n: 1, titolo: 'oltre_miraggio' },
   { id: 'cacciatore_leggende', nome: 'Cacciatore di leggende', desc: 'Abbatti tre volte ciascuno dei tre boss del mondo.', tutti: ['colosso_ardente', 'madre_canne', 're_miraggio'], n: 3, titolo: 'cacciatore_leggende' },
   { id: 'forgia_spenta', nome: 'La fornace spenta', desc: 'Completa la Prova della Forgia.', c: 'fatte_forgia', n: 1, titolo: 'cuore_brace' },
+  { id: 'luna_ripescata', nome: 'La luna ripescata', desc: 'Completa la Prova del Giardino.', c: 'fatte_giardino', n: 1, titolo: 'figlio_luna' },
   { id: 'sigillo_8', nome: "Sigillo d'argento", desc: 'Completa in tempo una Prova del Sigillo +8 o più.', c: 'sigillo', n: 8, titolo: 'custode_sigillo' },
   { id: 'sigillo_15', nome: "Sigillo d'oro", desc: 'Completa in tempo una Prova del Sigillo +15 o più.', c: 'sigillo', n: 15, titolo: 'signore_prove' },
   { id: 'arena_25', nome: 'Venticinque duelli', desc: "Abbatti 25 avversari nell'Arena del Loto Cremisi.", c: 'arena_u', n: 25, titolo: 'lama_arena' },

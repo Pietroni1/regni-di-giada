@@ -29,6 +29,18 @@ const TAVOLOZZE := {
 		"grande": 0.09, "stelle": 1.0, "aurora": 1.0, "galassia": 0.0, "guglie": 0.0,
 		"nebbia": Color(0.1, 0.2, 0.45), "densita": 0.0045, "sole": Color(0.8, 0.9, 1.0), "sole_e": 0.9, "amb": Color(0.5, 0.65, 0.9), "amb_e": 0.7,
 		"forza": 0.66, "soglia": 0.34, "colore": 1.45},
+	# il Borgo dell'Aurora: la neve resta chiara (poca tinta, poco colore in più), cielo pieno di cortine
+	"aurora": {"ombra": Color(0.01, 0.03, 0.10), "mezzo": Color(0.46, 0.58, 0.86), "luce": Color(0.96, 0.98, 1.0),
+		"alto": Color(0.008, 0.02, 0.09), "basso": Color(0.08, 0.26, 0.40), "nubi": Color(0.15, 0.25, 0.5), "astro": Color(0.92, 0.96, 1.0), "tipo": 1.0,
+		"grande": 0.07, "stelle": 1.0, "aurora": 1.0, "galassia": 0.35, "guglie": 0.0,
+		"nebbia": Color(0.10, 0.2, 0.42), "densita": 0.0034, "sole": Color(0.86, 0.92, 1.0), "sole_e": 0.9, "amb": Color(0.56, 0.68, 0.9), "amb_e": 0.7,
+		"forza": 0.36, "soglia": 0.34, "colore": 1.08},
+	# il Giardino della Luna Sommersa (Prova all'aperto): luna enorme e galassia sopra le siepi
+	"giardino": {"ombra": Color(0.01, 0.015, 0.07), "mezzo": Color(0.3, 0.3, 0.7), "luce": Color(0.9, 0.9, 1.0),
+		"alto": Color(0.008, 0.012, 0.08), "basso": Color(0.09, 0.1, 0.4), "nubi": Color(0.2, 0.16, 0.5), "astro": Color(0.86, 0.9, 1.0), "tipo": 1.0,
+		"grande": 0.24, "stelle": 1.0, "aurora": 0.0, "galassia": 1.0, "guglie": 0.0,
+		"nebbia": Color(0.05, 0.07, 0.26), "densita": 0.005, "sole": Color(0.78, 0.84, 1.0), "sole_e": 0.9, "amb": Color(0.5, 0.56, 0.85), "amb_e": 0.95,
+		"forza": 0.45, "soglia": 0.27, "colore": 1.2},
 	"selva": {"ombra": Color(0.0, 0.02, 0.05), "mezzo": Color(0.12, 0.3, 0.45), "luce": Color(0.75, 1.0, 0.9),
 		"alto": Color(0.0, 0.02, 0.04), "basso": Color(0.03, 0.22, 0.2), "nubi": Color(0.05, 0.25, 0.2), "astro": Color(0.4, 1.0, 0.5), "tipo": 1.0,
 		"grande": 0.24, "stelle": 0.8, "aurora": 0.0, "galassia": 0.0, "guglie": 0.0,
@@ -141,6 +153,15 @@ func zona(z: String, dentro: bool, prova: String, we: WorldEnvironment, base: En
 	_mostra()
 	if not attivo():
 		return
+	if dentro and Cripta.all_aperto(prova):
+		# una Prova all'aperto (il giardino): cielo, luna e lucciole come fuori, con la sua tavolozza
+		_dentro = false
+		_mostra()
+		if env == null:
+			_prepara_env(base)
+		we.environment = env
+		_meta = prova if TAVOLOZZE.has(prova) else "sangue"
+		return
 	if dentro:
 		_meta = prova if TAVOLOZZE.has(prova) else "cripta"
 		return
@@ -176,6 +197,8 @@ func _zona_aperta() -> String:
 	if gioco == null or gioco.me == null:
 		return "sangue"
 	var n: String = gioco.nome_zona()
+	if n.contains("Aurora"):
+		return "aurora"
 	if n.contains("Altopiano"):
 		return "gelo"
 	for kid in Dati.KINGDOMS:

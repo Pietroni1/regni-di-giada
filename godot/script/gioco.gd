@@ -153,6 +153,9 @@ func nome_zona() -> String:
 		var v: Dictionary = Dati.KINGDOMS[kid].village
 		if Vector2(me.x - float(v.x), me.z - float(v.z)).length() < float(Dati.costanti.SAFE_RADIUS):
 			return String(Dati.KINGDOMS[kid].villageName)
+	for l in Dati.gioco.get("LUOGHI", []):
+		if Vector2(me.x - float(l.x), me.z - float(l.z)).length() < float(l.quiete):
+			return String(l.nome)
 	var c: Dictionary = Dati.costanti.CENTER
 	if Vector2(me.x - float(c.x), me.z - float(c.z)).length() < 95.0:
 		return "Altopiano delle Spade Spezzate"
@@ -663,10 +666,15 @@ func _ambiente(zona: String) -> void:
 	else:
 		we.environment = _amb_fuori
 	if sole != null:
-		sole.visible = not dentro
+		var aperta := dentro and cripta != null and Cripta.all_aperto(cripta.id_prova)      # il giardino: c'è la luna
+		sole.visible = not dentro or aperta
 		var tema: Dictionary = Mappe.definizioni().get(zona, {}).get("tema", {})
 		sole.light_color = Color(String(tema.sole)) if tema.has("sole") else _sole_base.colore
 		sole.light_energy = float(tema.luce) if tema.has("luce") else float(_sole_base.energia)
+		if aperta:
+			var luna := Cripta.luna(cripta.id_prova)
+			sole.light_color = luna[0]
+			sole.light_energy = luna[1]
 	mondo.visible = zona == ""
 	if tenebra != null:
 		tenebra.zona(zona, dentro, cripta.id_prova if (dentro and cripta != null) else "", we, _amb_fuori)

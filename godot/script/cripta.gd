@@ -7,7 +7,10 @@ extends Node3D
 ## Ogni Prova ha il suo tema (TEMI): la Cripta è una tomba antica (conci consumati, fregio a greca, pilastri, nicchie
 ## con statue di terracotta, sarcofagi, urne, radici, lanterne appese a centinaia, nebbia bassa, lame di luce
 ## polverosa, l'abisso sotto il ponte); la Forgia una fucina dentro un vulcano (basalto fasciato di ferro, lago e
-## cascate di lava, incudini, crogioli, mantici, catene, grate, il ponte che emerge dal lago).
+## cascate di lava, incudini, crogioli, mantici, catene, grate, il ponte che emerge dal lago); il Giardino della Luna
+## Sommersa è all'aperto, di notte (stile 2, `aperto`): siepi su uno zoccolo di pietra con i lumi in cima ai pilastri,
+## bosco di funghi giganti, viale dei glicini, campo delle lapidi, lo stagno con la luna riflessa e la passerella di
+## legno, la serra di vetro, la Porta della Luna in fondo; fuori dalle siepi un bosco di pini, sopra il cielo.
 ## Leggerezza: le parti ferme di ogni stanza si fondono per materiale (Edifici.fondi), fiamme, aloni, fasci, nebbia e
 ## lanterne sono MultiMesh additivi senza luci; le poche luci vere si accendono solo vicino alla visuale.
 
@@ -21,6 +24,11 @@ const TEMI := {
 		"lume": Color(1.0, 0.56, 0.2), "boss": Color(1.0, 0.62, 0.12), "nebbia": Color(0.75, 0.24, 0.05), "fascio": Color(1.0, 0.45, 0.15),
 		"vuoto": Color(1.0, 0.36, 0.06), "fondo": -1.7, "fluido": 0, "sfondo": Color(0.03, 0.012, 0.008), "ambiente": Color(0.80, 0.62, 0.54),
 		"amb_forza": 1.12, "foschia": Color(0.11, 0.04, 0.02), "densita": 0.013, "ferro": Color(0.075, 0.068, 0.065)},
+	"giardino": {"stile": 2, "alt": 5.8, "muro": Color(0.40, 0.38, 0.54), "pav": Color(0.32, 0.29, 0.46), "fregio": Color(0.7, 0.85, 1.0),
+		"lume": Color(0.55, 0.8, 1.0), "boss": Color(0.78, 0.6, 1.0), "nebbia": Color(0.25, 0.4, 0.75), "fascio": Color(0.6, 0.75, 1.0),
+		"vuoto": Color(0.25, 0.45, 0.95), "fondo": -0.55, "fluido": 2, "sfondo": Color(0.012, 0.022, 0.075), "ambiente": Color(0.42, 0.5, 0.78),
+		"amb_forza": 0.95, "foschia": Color(0.035, 0.06, 0.17), "densita": 0.0075, "ferro": Color(0.07, 0.07, 0.09),
+		"aperto": true, "luna": Color(0.72, 0.82, 1.0), "luna_e": 0.75},
 }
 ## Tema di ogni ALA dentro una Prova (l'autore: «dai dei temi ai dungeon, non tutti con grafica uguale»): colori di muro
 ## e pavimento, variante del muro (`prova_muro`: 1 ossario, 2 bronzo e giada, 3 lacca rossa, 4 lamiera, 5 scoria,
@@ -43,6 +51,15 @@ const ALI_TEMI := {
 		"ponte": {"muro": Color(0.15, 0.12, 0.17), "pav": Color(0.17, 0.13, 0.19), "var": 7, "motivo": 6, "emblema": 3, "fregio": Color(1.0, 0.4, 0.15), "nebbia": Color(0.8, 0.25, 0.1)},
 		"tesoro": {"muro": Color(0.15, 0.12, 0.17), "pav": Color(0.17, 0.13, 0.19), "var": 7, "motivo": 6, "emblema": 3, "fregio": Color(1.0, 0.4, 0.15), "nebbia": Color(0.8, 0.25, 0.1)},
 		"boss": {"muro": Color(0.40, 0.22, 0.16), "pav": Color(0.30, 0.2, 0.17), "var": 0, "motivo": 0, "emblema": 4},
+	},
+	# il giardino: `muro` è la pietra dello zoccolo (e dei muri di sola pietra), la siepe la mette lo shader
+	"giardino": {
+		"": {"muro": Color(0.40, 0.38, 0.54), "pav": Color(0.32, 0.29, 0.46), "var": 0, "motivo": 7, "emblema": 2, "fregio": Color(0.7, 0.85, 1.0)},
+		"ovest": {"muro": Color(0.30, 0.24, 0.22), "pav": Color(0.13, 0.10, 0.12), "var": 8, "motivo": 8, "emblema": 0, "fregio": Color(0.25, 1.0, 0.85), "nebbia": Color(0.15, 0.6, 0.55)},
+		"centro": {"muro": Color(0.44, 0.38, 0.56), "pav": Color(0.36, 0.31, 0.48), "var": 9, "motivo": 9, "emblema": 0, "fregio": Color(0.75, 0.5, 1.0), "nebbia": Color(0.45, 0.3, 0.7)},
+		"est": {"muro": Color(0.30, 0.34, 0.35), "pav": Color(0.17, 0.15, 0.13), "var": 10, "motivo": 10, "emblema": 2, "fregio": Color(0.6, 1.0, 0.4), "nebbia": Color(0.3, 0.65, 0.3)},
+		"tesoro": {"muro": Color(0.22, 0.26, 0.34), "pav": Color(0.24, 0.38, 0.48), "var": 11, "motivo": 11, "emblema": 0, "fregio": Color(0.5, 0.9, 1.0), "nebbia": Color(0.3, 0.6, 0.8)},
+		"boss": {"muro": Color(0.56, 0.56, 0.74), "pav": Color(0.40, 0.40, 0.58), "var": 12, "motivo": 11, "emblema": 2, "fregio": Color(0.8, 0.65, 1.0)},
 	},
 }
 const TIPI_PAV := {"corridoio": 0.0, "cancello": 0.0, "ingresso": 0.2, "sala": 0.2, "bivio": 0.4, "boss": 0.6, "ponte": 0.8, "passerella": 0.8, "tesoro": 1.0}
@@ -76,6 +93,7 @@ var _fasci: Array = []
 var _nebbie: Array = []
 var _lanterne: Array = []
 var _fili: Array = []
+var _cespi: Array = []               # fiori, edera, rovi (giardino): [trasformazione, colore (alfa = quanto fa luce), stanza]
 var _rng := RandomNumberGenerator.new()
 var _verso_boss: Dictionary = {}
 var _pronta := false
@@ -97,6 +115,17 @@ static func crea(ox: float, oz: float, id := "cripta", stato := {}) -> Cripta:
 	c._costruisci()
 	c.aggiorna_stato(stato.get("porte", {}), String(stato.get("rit", "")), int(stato.get("tes", 0)) == 1, true)
 	return c
+
+
+## La Prova è all'aperto (il giardino): si vede il cielo e resta accesa la luce della luna.
+static func all_aperto(id: String) -> bool:
+	return bool((TEMI.get(id, {}) as Dictionary).get("aperto", false))
+
+
+## Colore ed energia della luna nelle Prove all'aperto.
+static func luna(id: String) -> Array:
+	var t: Dictionary = TEMI.get(id, TEMI.cripta)
+	return [t.get("luna", Color(0.75, 0.82, 1.0)), float(t.get("luna_e", 0.7))]
 
 
 ## Ambiente di una Prova: buio, foschia nel colore del tema, bagliore.
@@ -288,6 +317,8 @@ func _costruisci() -> void:
 		_pericolo(t)
 	_porte_e_leve()
 	_tesoro_e_ritorni()
+	if all_aperto(id_prova):
+		_fuori_giardino()
 	# fusione per stanza e per materiale, poi le luci finte in MultiMesh
 	for k in _radici:
 		Edifici.fondi(_radici[k], VISTA)
@@ -347,6 +378,13 @@ func _materiali() -> void:
 	bronzea.set_shader_parameter("materia", 1)
 	bronzea.set_shader_parameter("colore", Color(0.38, 0.3, 0.2))
 	_mat.statua_bronzo = bronzea
+	_mat.pietra = muro
+	if int(_T.stile) == 2:
+		var sasso := statua.duplicate() as ShaderMaterial
+		sasso.set_shader_parameter("materia", 3)
+		sasso.set_shader_parameter("colore", Color(0.34, 0.36, 0.44))
+		_mat.statua = sasso
+		_mat.gambo = Edifici.mat(Color(0.62, 0.6, 0.66), 0.8)
 
 
 ## Quale tema di ALI_TEMI tocca a una stanza: boss, tesoro, la sua ala, oppure "" (sale comuni).
@@ -381,9 +419,19 @@ func _usa_tema(s: Dictionary) -> void:
 		muro.set_shader_parameter("variante", int(t.get("var", 0)))
 		pav.set_shader_parameter("motivo", int(t.get("motivo", 0)))
 		pav.set_shader_parameter("emblema", int(t.get("emblema", 0)))
-		_mat_ala[k] = {"muro": muro, "pav": pav}
+		var pietra := muro
+		if int(_T.stile) == 2:
+			# nel giardino il muro è siepe sopra lo zoccolo: pilastri e architravi vogliono la pietra fino in cima
+			pav.set_shader_parameter("brace", t.get("fregio", _T.lume))
+			pietra = muro.duplicate() as ShaderMaterial
+			pietra.set_shader_parameter("siepe", 0.0)
+			if int(t.get("var", 0)) in [8, 11]:
+				pietra.set_shader_parameter("variante", 0)
+				pietra.set_shader_parameter("colore", (ALI_TEMI.giardino[""] as Dictionary).muro)
+		_mat_ala[k] = {"muro": muro, "pav": pav, "pietra": pietra}
 	_mat.muro = _mat_ala[k].muro
 	_mat.pav = _mat_ala[k].pav
+	_mat.pietra = _mat_ala[k].pietra
 
 
 func _luce_mat(tipo: int, verso: bool, forza := 1.0) -> ShaderMaterial:
@@ -402,7 +450,7 @@ func _emissivo(c: Color, forza := 3.0) -> StandardMaterial3D:
 ## Lanterne e fili aggiunti dall'ultima chiamata prendono la stanza corrente: così ogni stanza ha il suo MultiMesh
 ## (si scarta fuori vista, a differenza di uno solo per tutta la Prova).
 func _segna() -> void:
-	for elenco in [_lanterne, _fili]:
+	for elenco in [_lanterne, _fili, _cespi]:
 		var i: int = (elenco as Array).size() - 1
 		while i >= 0 and (elenco[i] as Array).size() < 3:
 			(elenco[i] as Array).append(_chiave)
@@ -630,6 +678,9 @@ func _muro_pieno(t: Dictionary) -> void:
 	var H: float = _T.alt
 	var root: Node3D = t.root
 	var L: float = t.lung
+	if int(_T.stile) == 2:
+		_muro_giardino(t)
+		return
 	_box(root, _dm(t, L + 0.9, H, 0.9), _pm(t, 0, -0.3, H * 0.5), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 0.55, 1.1), _pm(t, 0, -0.3, 0.275), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 0.3, 1.24), _pm(t, 0, -0.25, 4.55), _mat.muro)
@@ -813,10 +864,10 @@ func _colata(t: Dictionary, al: float) -> void:
 func _parapetto(t: Dictionary) -> void:
 	var root: Node3D = t.root
 	var L: float = t.lung
-	var m: Material = _mat.ferro if int(_T.stile) == 1 else _mat.muro
+	var m: Material = _mat.ferro if int(_T.stile) == 1 else (_mat.legno if int(_T.stile) == 2 else _mat.muro)
 	# il fianco sotto il pavimento, verso il vuoto
 	_box(root, _dm(t, L + 0.2, absf(float(_T.fondo)) + 0.5, 1.0), _pm(t, 0, 0.5, float(_T.fondo) * 0.5 - 0.25), _mat.roccia)
-	if int(_T.stile) == 1:
+	if int(_T.stile) >= 1:
 		_box(root, _dm(t, L, 0.09, 0.09), _pm(t, 0, 0.12, 1.05), m)
 		_box(root, _dm(t, L, 0.06, 0.06), _pm(t, 0, 0.12, 0.55), m)
 		_box(root, _dm(t, L, 0.14, 0.5), _pm(t, 0, 0.2, 0.07), m)
@@ -826,7 +877,13 @@ func _parapetto(t: Dictionary) -> void:
 	var q := maxi(1, int(round(L / 3.0)))
 	for k in range(q + 1):
 		var al := -L * 0.5 + L * float(k) / q
-		if int(_T.stile) == 1:
+		if int(_T.stile) == 2:
+			# pali di legno; su uno ogni due una lanterna di carta
+			_box(root, _dm(t, 0.16, 1.35, 0.16), _pm(t, al, 0.12, 0.62), m)
+			if k % 2 == 0 and L > 5.0:
+				_lanterne.append([Transform3D(Basis().scaled(Vector3(0.3, 0.42, 0.3)), _pm(t, al, 0.12, 1.55)), Color(1.0, 0.72, 0.36, 0.95)])
+				_alone(_pm(t, al, 0.6, 0.035), Color(1.0, 0.7, 0.35), 1.8, 0.22)
+		elif int(_T.stile) == 1:
 			_box(root, _dm(t, 0.12, 1.1, 0.12), _pm(t, al, 0.12, 0.55), m)
 		else:
 			_box(root, _dm(t, 0.34, 1.25, 0.44), _pm(t, al, 0.18, 0.62), m)
@@ -838,6 +895,8 @@ func _parapetto(t: Dictionary) -> void:
 func _muro_roccia(t: Dictionary) -> void:
 	var fondo: float = _T.fondo
 	var H: float = float(_T.alt) + 2.0
+	if int(_T.stile) == 2:
+		H = 1.5                                   # la riva dello stagno: un argine basso, dietro c'è il bosco
 	_box(_radice("vuoti"), _dm(t, float(t.lung) + 1.6, H - fondo + 1.0, 1.6), _pm(t, 0, -0.8, (H + fondo - 1.0) * 0.5), _mat.roccia)
 
 
@@ -879,7 +938,7 @@ func _varco(sa: Dictionary, sb: Dictionary, ov: Array) -> void:
 	var su_parapetto := _in_vuoto(c + t.d * (larg * 0.5 + 1.0) - t.n * 0.6) or _in_vuoto(c - t.d * (larg * 0.5 + 1.0) - t.n * 0.6)
 	if not su_parapetto and not (sul_vuoto and larg > 7.0):
 		_box(root, _dm(t, larg + 0.9, H - alto, 0.9), _pm(t, 0, -0.3, (H + alto) * 0.5), _mat.muro)
-		_box(root, _dm(t, larg + 1.2, 0.5, 1.3), _pm(t, 0, -0.3, alto - 0.05), _mat.ferro if int(_T.stile) == 1 else _mat.muro)
+		_box(root, _dm(t, larg + 1.2, 0.5, 1.3), _pm(t, 0, -0.3, alto - 0.05), _mat.ferro if int(_T.stile) == 1 else _mat.pietra)
 		for lato in [-1.0, 1.0]:
 			_box(root, _dm(t, 0.5, 0.9, 1.2), _pm(t, lato * (larg * 0.5 - 0.1), -0.3, alto - 0.7), _mat.muro, Vector3.ZERO)
 	# che segno porta?
@@ -944,6 +1003,21 @@ func _vuoto(r: Array) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	var area := (x2 - x1) * (z2 - z1)
+	if int(_T.fluido) == 2:
+		# lo stagno: la luna riflessa (dalla parte più larga), un velo di nebbia azzurra, lucciole sull'acqua
+		var acqua := (_mat.fluido as ShaderMaterial).duplicate() as ShaderMaterial
+		var luna_qui := Vector2((x1 + x2) * 0.5 + (x2 - x1) * 0.23, (z1 + z2) * 0.5)
+		acqua.set_shader_parameter("centro", luna_qui)
+		acqua.set_shader_parameter("raggio", minf(x2 - x1, z2 - z1) * 0.19)
+		mi.material_override = acqua
+		_nebbie.append([Transform3D(Basis().scaled(Vector3(x2 - x1 + 2.0, 1, z2 - z1 + 2.0)), Vector3((x1 + x2) * 0.5, 0.2, (z1 + z2) * 0.5)), Color(_T.nebbia.r, _T.nebbia.g, _T.nebbia.b, 0.3)])
+		for i in range(int(area / 12.0)):
+			var pl := Vector3(_rng.randf_range(x1, x2), _rng.randf_range(0.2, 2.6), _rng.randf_range(z1, z2))
+			var kl := _rng.randf_range(0.14, 0.26)
+			_aloni_su.append([Transform3D(Basis().scaled(Vector3(kl, kl, kl)), pl), Color(0.85, 1.0, 0.5, 0.95)])
+		_luce(Vector3(luna_qui.x, 2.2, luna_qui.y), Color(0.65, 0.78, 1.0), 3.2, 22.0)
+		_aloni_su.append([Transform3D(Basis().scaled(Vector3(11.0, 5.0, 11.0)), Vector3(luna_qui.x, 0.6, luna_qui.y)), Color(0.5, 0.65, 1.0, 0.16)])
+		return
 	if int(_T.fluido) == 0:
 		# il lago scalda l'aria: veli arancio bassi, bagliori, poche luci vere e qualche catena che pende
 		var passo_v := 13.0
@@ -995,7 +1069,7 @@ func _arredo_stanza(s: Dictionary) -> void:
 	if not (tipo in ["ponte", "passerella"] and int(_T.fluido) == 0):
 		for i in range(nx):
 			for j in range(nz):
-				_luce(Vector3(x1 + (i + 0.5) * (x2 - x1) / nx, 3.4, z1 + (j + 0.5) * (z2 - z1) / nz), lc, 4.2 if stretto else 5.5, 13.0 if stretto else 17.0)
+				_luce(Vector3(x1 + (i + 0.5) * (x2 - x1) / nx, 3.4, z1 + (j + 0.5) * (z2 - z1) / nz), lc, (4.2 if stretto else 5.5) * (0.55 if int(_T.stile) == 2 else 1.0), 13.0 if stretto else 17.0)
 	if int(_T.stile) == 0:
 		# lanterne appese: tante, a grappoli, nel colore dell'ala; i fili salgono nel buio
 		var quante := int(area / (22.0 if tipo == "boss" else 30.0))
@@ -1018,6 +1092,19 @@ func _arredo_stanza(s: Dictionary) -> void:
 				var p2 := Vector3(_rng.randf_range(x1 + 4, x2 - 4), 0, _rng.randf_range(z1 + 4, z2 - 4))
 				_fasci.append([Transform3D(Basis().scaled(Vector3(_rng.randf_range(2.2, 3.6), H + 3.0, 1)), p2 + Vector3(0, (H + 3.0) * 0.5, 0)), Color(_T.fascio.r, _T.fascio.g, _T.fascio.b, 0.5)])
 				_alone(p2 + Vector3(0, 0.03, 0), _T.fascio, 2.4, 0.25)
+	elif int(_T.stile) == 2:
+		# il giardino: lucciole, un velo di nebbia nel colore dell'ala, un raggio di luna nelle sale grandi
+		for i in range(int(area / 15.0)):
+			var pg := Vector3(_rng.randf_range(x1 + 0.8, x2 - 0.8), _rng.randf_range(0.4, 3.4), _rng.randf_range(z1 + 0.8, z2 - 0.8))
+			var kg := _rng.randf_range(0.12, 0.24)
+			_aloni_su.append([Transform3D(Basis().scaled(Vector3(kg, kg, kg)), pg), Color(0.85, 1.0, 0.55, 0.95)])
+		if not stretto:
+			var ng: Color = _tema_ala(s).get("nebbia", _T.nebbia)
+			_nebbie.append([Transform3D(Basis().scaled(Vector3(x2 - x1 - 1.0, 1, z2 - z1 - 1.0)), c + Vector3(0, 0.3, 0)), Color(ng.r, ng.g, ng.b, 0.4)])
+			for i in range(1 + int(area / 520.0)):
+				var p3 := Vector3(_rng.randf_range(x1 + 4, x2 - 4), 0, _rng.randf_range(z1 + 4, z2 - 4))
+				_fasci.append([Transform3D(Basis().scaled(Vector3(_rng.randf_range(2.6, 4.0), 16.0, 1)), p3 + Vector3(0, 8.0, 0)), Color(_T.fascio.r, _T.fascio.g, _T.fascio.b, 0.32)])
+				_alone(p3 + Vector3(0, 0.03, 0), _T.fascio, 2.8, 0.2)
 	else:
 		# la fucina: catene dal buio, bagliore basso, grate sopra canali di lava lungo le sale
 		for i in range(int(area / 55.0)):
@@ -1087,6 +1174,24 @@ func _ingresso(s: Dictionary, root: Node3D) -> void:
 			_box(root, Vector3(1.6, 0.5, 1.2), Vector3(cx + lato * 3.6, 0.0, z1 + 0.9), _mat.muro)
 		_box(root, Vector3(4.2, 0.6, 0.5), Vector3(cx, 4.9, z1 + 0.3), _mat.muro)
 		_alone(Vector3(cx, 0.03, z1 + 2.2), _T.fregio, 3.2, 0.35)
+	elif int(_T.stile) == 2:
+		# il cancello del giardino alle spalle: due pilastri col lume, le sbarre di ferro, i rovi che lo hanno chiuso
+		for lato in [-1.0, 1.0]:
+			_box(root, Vector3(1.1, 5.4, 1.1), Vector3(cx + lato * 2.9, 2.7, z1 + 0.6), _mat.pietra)
+			_box(root, Vector3(1.45, 0.3, 1.45), Vector3(cx + lato * 2.9, 5.5, z1 + 0.6), _mat.pietra)
+			_lanterne.append([Transform3D(Basis().scaled(Vector3(0.52, 0.74, 0.52)), Vector3(cx + lato * 2.9, 6.1, z1 + 0.6)), Color(_T.lume.r, _T.lume.g, _T.lume.b, 1.0)])
+			_aloni_su.append([Transform3D(Basis().scaled(Vector3(3.2, 3.2, 3.2)), Vector3(cx + lato * 2.9, 6.1, z1 + 0.6)), Color(_T.lume.r, _T.lume.g, _T.lume.b, 0.25)])
+		for i in range(11):
+			var alta := 4.0 + 0.6 * sin(float(i) * PI / 10.0)
+			_box(root, Vector3(0.08, alta, 0.08), Vector3(cx - 2.25 + i * 0.45, alta * 0.5, z1 + 0.55), _mat.ferro)
+			_cil(root, 0.0, 0.07, 0.3, Vector3(cx - 2.25 + i * 0.45, alta + 0.15, z1 + 0.55), _mat.ferro, 4)
+		for y in [0.45, 2.2, 3.7]:
+			_box(root, Vector3(4.7, 0.1, 0.1), Vector3(cx, float(y), z1 + 0.55), _mat.ferro)
+		for i in range(9):
+			var fiore := i % 4 == 1
+			var cr: Color = Color(0.85, 0.3, 0.6) if fiore else Color(0.05, 0.13, 0.08)
+			_cespi.append([Transform3D(Basis(Vector3.UP, i * 1.3).scaled(Vector3(1.3, 1.5, 0.9)), Vector3(cx - 2.6 + i * 0.65, 0.2 + 1.0 * float(i % 3), z1 + 0.8)), Color(cr.r, cr.g, cr.b, 0.0)])
+		_alone(Vector3(cx, 0.03, z1 + 2.6), _T.lume, 3.6, 0.3)
 	else:
 		# bocca della galleria: cornice di travi, luce fredda da fuori
 		for lato in [-1.0, 1.0]:
@@ -1146,6 +1251,8 @@ func _sala_boss(s: Dictionary, root: Node3D) -> void:
 			_lanterne.append([Transform3D(Basis().scaled(Vector3(0.45, 0.62, 0.45)), p), Color(col.r, col.g, col.b, 1.0)])
 			_fili.append([Transform3D(Basis().scaled(Vector3(0.015, 6.0, 0.015)), p + Vector3(0, 3.3, 0)), Color(0.2, 0.18, 0.2)])
 		_fasci.append([Transform3D(Basis().scaled(Vector3(7.0, H + 5.0, 1)), Vector3(float(boss.x), (H + 5.0) * 0.5, float(boss.z))), Color(col.r, col.g, col.b, 0.4)])
+	elif int(_T.stile) == 2:
+		_boss_giardino(s, root)
 	else:
 		# la grande fornace: bocca ardente, colata che scende in una vasca, e sopra gli occhi socchiusi del drago
 		_box(root, Vector3(18.0, 11.0, 2.4), Vector3(cx, 5.5, z2 - 1.0), _mat.muro)
@@ -1181,6 +1288,8 @@ func _ostacolo(o: Array) -> void:
 	var root := _radice(String(st.get("id", "resto")))
 	var col := _colore_stanza(st) if not st.is_empty() else (_T.lume as Color)
 	var H: float = _T.alt
+	if int(_T.stile) == 2 and _ostacolo_giardino(forma, p, rg, root, col):
+		return
 	match forma:
 		"pilastro", "colonna":
 			var grossa := forma == "colonna"
@@ -1291,6 +1400,12 @@ func _frana(f: Dictionary) -> void:
 		_telo(root, _pm(t, lato * (larg * 0.5 + 1.9), 0.2, 2.9), 1.2, 3.0, col, _yaw_muro(t), true)
 	_fasci.append([Transform3D(Basis().scaled(Vector3(3.2, float(_T.alt) + 3.0, 1)), _pm(t, 0, 1.6, (float(_T.alt) + 3.0) * 0.5)), Color(_T.fascio.r, _T.fascio.g, _T.fascio.b, 0.7)])
 	_alone(_pm(t, 0, 1.6, 0.035), _T.fascio, 3.0, 0.4)
+	if int(_T.stile) == 2:
+		# nel giardino la strada chiusa è presa dai rovi: un groviglio scuro con qualche fiore sopra i massi
+		for i in range(14):
+			var fiore := i % 5 == 2
+			var cr: Color = col.lerp(Color(1.0, 0.4, 0.7), 0.4) if fiore else Color(0.04, 0.11, 0.07)
+			_cespi.append([Transform3D(Basis(Vector3.UP, i * 2.1).scaled(Vector3(1.5, 1.7, 1.1)), _pm(t, _rng.randf_range(-larg * 0.55, larg * 0.55), _rng.randf_range(0.7, 1.3), _rng.randf_range(0.0, 3.8))), Color(cr.r, cr.g, cr.b, 0.0), String(st.id)])
 
 
 ## Bocca di una trappola a tempo: una grata tonda nel pavimento con un filo di luce (il preavviso lo dà il server).
@@ -1299,9 +1414,9 @@ func _pericolo(tr: Dictionary) -> void:
 	var rg := float(tr.r)
 	var st := _stanza_a(Vector2(p.x, p.z))
 	var root := _radice(String(st.get("id", "resto")))
-	var col: Color = _T.boss if int(_T.stile) == 0 else Color(1.0, 0.45, 0.1)
+	var col: Color = _T.boss if int(_T.stile) == 0 else (Color(1.0, 0.45, 0.1) if int(_T.stile) == 1 else _colore_stanza(st))
 	_cil(root, rg * 0.55, rg * 0.55, 0.05, p + Vector3(0, 0.025, 0), _mat.ferro, 14)
-	_cil(root, rg * 0.42, rg * 0.42, 0.052, p + Vector3(0, 0.027, 0), _emissivo(col.darkened(0.3), 0.55), 14)
+	_cil(root, rg * 0.42, rg * 0.42, 0.052, p + Vector3(0, 0.027, 0), _emissivo(col.darkened(0.65 if int(_T.stile) == 2 else 0.3), 0.55), 14)
 	for k in range(4):
 		_box(root, Vector3(rg * 1.1, 0.07, 0.1), p + Vector3(0, 0.04, 0), _mat.ferro, Vector3(0, k * PI * 0.25, 0))
 	_alone(p + Vector3(0, 0.035, 0), col, rg, 0.3)
@@ -1524,6 +1639,10 @@ func _multimesh() -> void:
 	mf.roughness = 0.7
 	mf.metallic = 0.4
 	_per_stanza(filo, mf, _fili)
+	if not _cespi.is_empty():
+		var mc := ShaderMaterial.new()
+		mc.shader = preload("res://shader/tenebra_fungo.gdshader")
+		_per_stanza(Tenebra.mesh_cespo(), mc, _cespi)
 
 
 ## Un MultiMesh per stanza (voci = [trasformazione, colore, stanza]).
@@ -1552,6 +1671,378 @@ func _process(_dt: float) -> void:
 			var aperta := int(porte.get(String(k).substr(7), 0)) == 1
 			for a in _mobili[k]:
 				(a as Node3D).rotation.x = lerpf((a as Node3D).rotation.x, 0.7 if aperta else -0.7, minf(1.0, _dt * 4.0))
+
+
+# ------------------------------------------------------------------ il giardino (stile 2)
+## Muro del giardino: zoccolo di pietra e siepe (la disegna prova_muro), pilastri di pietra con un lume in cima.
+func _muro_giardino(t: Dictionary) -> void:
+	var H: float = _T.alt
+	var root: Node3D = t.root
+	var L: float = t.lung
+	var st: Dictionary = t.stanza
+	var col := _colore_stanza(st).lerp(_T.lume, 0.35)
+	_box(root, _dm(t, L + 0.9, H, 0.9), _pm(t, 0, -0.3, H * 0.5), _mat.muro)
+	_box(root, _dm(t, L + 0.9, 1.12, 1.14), _pm(t, 0, -0.3, 0.56), _mat.muro)
+	_box(root, _dm(t, L + 0.9, 0.14, 1.26), _pm(t, 0, -0.28, 1.17), _mat.pietra)
+	if L < 4.0:
+		return
+	var q := maxi(1, int(round(L / 7.0)))
+	var passo_c := (L - 0.8) / q
+	for k in range(q + 1):
+		var al := -L * 0.5 + 0.4 + passo_c * k
+		_box(root, _dm(t, 0.86, H + 0.35, 0.5), _pm(t, al, 0.2, (H + 0.35) * 0.5), _mat.pietra)
+		_box(root, _dm(t, 1.1, 0.22, 0.74), _pm(t, al, 0.2, H + 0.42), _mat.pietra)
+		_lanterne.append([Transform3D(Basis().scaled(Vector3(0.42, 0.6, 0.42)), _pm(t, al, 0.2, H + 0.86)), Color(col.r, col.g, col.b, 1.0)])
+		_aloni_su.append([Transform3D(Basis().scaled(Vector3(2.4, 2.4, 2.4)), _pm(t, al, 0.2, H + 0.86)), Color(col.r, col.g, col.b, 0.22)])
+	for k in range(q):
+		_campata_giardino(t, -L * 0.5 + 0.4 + passo_c * (k + 0.5), passo_c, k)
+
+
+## Fra due pilastri del giardino: cespi di fiori ai piedi della siepe e ciò che dice l'ala (funghi nel bosco, lanterne
+## di carta fra i glicini, lapidi e ceri nel campo, statue muschiose e lanterne di pietra nelle sale comuni).
+func _campata_giardino(t: Dictionary, al: float, larga: float, k: int) -> void:
+	var st: Dictionary = t.stanza
+	var root: Node3D = t.root
+	var tipo := String(st.get("tipo", ""))
+	var chiave := _chiave_tema(st)
+	var col := _colore_stanza(st)
+	if larga < 3.0:
+		return
+	var tinte: Array[Color] = [col, col.lerp(Color(1.0, 0.5, 0.85), 0.5), col.lerp(Color(0.6, 0.6, 1.0), 0.5)]
+	if chiave != "ovest" and chiave != "tesoro":
+		for i in range(3):
+			var x := al + (i - 1) * larga * 0.27 + _rng.randf_range(-0.3, 0.3)
+			var sc := _rng.randf_range(0.7, 1.1)
+			_cespi.append([Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(sc, sc * 0.9, sc)), _pm(t, x, 0.5, 0.0)), Color(tinte[i].r, tinte[i].g, tinte[i].b, 0.5 if i == 1 else 0.0)])
+	match chiave:
+		"ovest":
+			for i in range(3):
+				var grande := i == 1 and k % 2 == 0
+				_fungo(root, _pm(t, al + (i - 1) * larga * 0.3 + _rng.randf_range(-0.4, 0.4), _rng.randf_range(0.45, 0.8), 0.0), _rng.randf_range(0.45, 0.8) * (1.7 if grande else 1.0), tinte[(i + k) % 3])
+		"centro":
+			if k % 2 == 0:
+				_lanterne.append([Transform3D(Basis().scaled(Vector3(0.4, 0.56, 0.4)), _pm(t, al, 0.55, 3.2)), Color(col.r, col.g, col.b, 1.0)])
+				_fili.append([Transform3D(Basis().scaled(Vector3(0.015, 2.4, 0.015)), _pm(t, al, 0.55, 4.6)), Color(0.2, 0.18, 0.2)])
+				_alone(_pm(t, al, 0.7, 0.03), col, 2.4, 0.25)
+		"est":
+			if k % 2 == 0:
+				_lapide(root, _pm(t, al, 0.45, 0.0), _yaw_muro(t) + _rng.randf_range(-0.2, 0.2), _rng.randf_range(0.85, 1.15))
+				_fiamma(_pm(t, al + 0.75, 0.5, 0.1), col, 0.42, 1.4)
+		"tesoro":
+			# vasi di fiori di vetro: steli e corolle che fanno luce
+			for i in range(2):
+				var pv := _pm(t, al + (i - 0.5) * larga * 0.4, 0.5, 0.0)
+				_cil(root, 0.34, 0.24, 0.5, pv + Vector3(0, 0.25, 0), _mat.pietra, 8)
+				_cespi.append([Transform3D(Basis(Vector3.UP, float(i + k)).scaled(Vector3(0.8, 1.5, 0.8)), pv + Vector3(0, 0.45, 0)), Color(0.5, 0.9, 1.0, 1.0)])
+		_:
+			if tipo == "boss":
+				if k % 2 == 0:
+					_cil(root, 0.2, 0.26, 2.0, _pm(t, al, 0.5, 1.0), _mat.pietra, 6)
+					_cil(root, 0.5, 0.2, 0.36, _pm(t, al, 0.5, 2.15), _mat.pietra, 8)
+					_fiamma(_pm(t, al, 0.5, 2.3), _T.boss, 1.3, 3.4)
+			elif tipo in ["corridoio", "cancello"]:
+				if k % 2 == 0:
+					_lanterna_pietra(root, _pm(t, al, 0.5, 0.0), col)
+			elif k % 2 == 0:
+				# una statua da giardino sul piedistallo
+				_box(root, _dm(t, 1.0, 0.7, 0.8), _pm(t, al, 0.42, 0.35), _mat.pietra)
+				var sta := _statua(1.9, _mat.statua)
+				sta.position = _pm(t, al, 0.42, 0.7)
+				sta.rotation.y = _yaw_muro(t)
+				sta.scale = Vector3(1, 1, 0.6)
+				root.add_child(sta)
+			else:
+				_lanterna_pietra(root, _pm(t, al, 0.5, 0.0), col)
+
+
+## Fungo: gambo chiaro e cappello a cupola che fa un po' di luce, lamelle accese sotto (s = 1 è alto poco più di un metro).
+func _fungo(root: Node3D, pos: Vector3, s: float, col: Color) -> void:
+	_cil(root, 0.08 * s, 0.14 * s, 1.1 * s, pos + Vector3(0, 0.55 * s, 0), _mat.gambo, 7)
+	var cap := MeshInstance3D.new()
+	var sf := SphereMesh.new()
+	sf.radius = 0.7 * s
+	sf.height = 0.7 * s
+	sf.is_hemisphere = true
+	sf.radial_segments = 14 if s > 1.6 else 9
+	sf.rings = 5 if s > 1.6 else 3
+	cap.mesh = sf
+	cap.material_override = _emissivo(col.darkened(0.3), 0.45)
+	cap.position = pos + Vector3(0, 1.06 * s, 0)
+	cap.scale = Vector3(1.0, 0.62, 1.0)
+	root.add_child(cap)
+	_cil(root, 0.64 * s, 0.56 * s, 0.04 * s, pos + Vector3(0, 1.05 * s, 0), _emissivo(col, 1.8), 12)
+	if s > 1.6:
+		# le macchie chiare del cappello dei grandi
+		for i in range(5):
+			var a := i * TAU / 5.0 + pos.x
+			var q := Vector3(cos(a) * 0.42 * s, 1.06 * s + 0.3 * s, sin(a) * 0.42 * s)
+			_cil(root, 0.09 * s, 0.11 * s, 0.03 * s, pos + q, _emissivo(col.lightened(0.5), 1.4), 7, Vector3(sin(a) * -0.75, 0, cos(a) * 0.75))
+	_alone(Vector3(pos.x, 0.03, pos.z), col, 1.2 * s + 0.4, 0.3)
+
+
+func _lapide(root: Node3D, pos: Vector3, yaw: float, s: float) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation = Vector3(_rng.randf_range(-0.1, 0.1), yaw, _rng.randf_range(-0.1, 0.1))
+	root.add_child(n)
+	_box(n, Vector3(0.8, 1.1, 0.22) * s, Vector3(0, 0.55, 0) * s, _mat.pietra)
+	_cil(n, 0.4 * s, 0.4 * s, 0.22 * s, Vector3(0, 1.1, 0) * s, _mat.pietra, 10, Vector3(PI * 0.5, 0, 0))
+	_box(n, Vector3(1.0, 0.16, 0.5) * s, Vector3(0, 0.08, 0) * s, _mat.pietra)
+
+
+func _lanterna_pietra(root: Node3D, pos: Vector3, col: Color) -> void:
+	_box(root, Vector3(0.6, 0.2, 0.6), pos + Vector3(0, 0.1, 0), _mat.pietra)
+	_cil(root, 0.12, 0.17, 1.1, pos + Vector3(0, 0.75, 0), _mat.pietra, 6)
+	_box(root, Vector3(0.52, 0.1, 0.52), pos + Vector3(0, 1.35, 0), _mat.pietra)
+	_box(root, Vector3(0.34, 0.36, 0.34), pos + Vector3(0, 1.58, 0), _emissivo(col, 2.4))
+	_cil(root, 0.0, 0.46, 0.34, pos + Vector3(0, 1.93, 0), _mat.pietra, 4, Vector3(0, PI * 0.25, 0))
+	_alone(Vector3(pos.x, 0.03, pos.z), col, 2.0, 0.28)
+	_aloni_su.append([Transform3D(Basis().scaled(Vector3(1.6, 1.6, 1.6)), pos + Vector3(0, 1.58, 0)), Color(col.r, col.g, col.b, 0.22)])
+
+
+## Gli ostacoli del giardino. Vero se la forma è stata costruita qui.
+func _ostacolo_giardino(forma: String, p: Vector3, rg: float, root: Node3D, col: Color) -> bool:
+	match forma:
+		"pilastro":
+			# pilastro della pergola: fusto di pietra, travi di legno in cima, glicini che pendono, una lanterna
+			_cil(root, rg * 1.05, rg * 1.1, 0.5, p + Vector3(0, 0.25, 0), _mat.pietra, 8)
+			_cil(root, rg * 0.72, rg * 0.82, 3.9, p + Vector3(0, 2.45, 0), _mat.pietra, 8)
+			_box(root, Vector3(rg * 2.2, 0.3, rg * 2.2), p + Vector3(0, 4.5, 0), _mat.pietra)
+			for a in [0.0, PI * 0.5]:
+				_box(root, Vector3(4.6, 0.22, 0.22), p + Vector3(0, 4.78, 0), _mat.legno, Vector3(0, float(a), 0))
+			for i in range(5):
+				var an := i * TAU / 5.0
+				_cespi.append([Transform3D(Basis(Vector3.UP, an).scaled(Vector3(1.2, 1.5, 1.2)), p + Vector3(cos(an) * 1.1, 4.4 - 0.5 * float(i % 2), sin(an) * 1.1)), Color(0.72, 0.5, 1.0, 0.45 if i % 2 == 0 else 0.0)])
+			_lanterne.append([Transform3D(Basis().scaled(Vector3(0.34, 0.48, 0.34)), p + Vector3(rg + 0.25, 3.0, 0)), Color(col.r, col.g, col.b, 1.0)])
+			_alone(p + Vector3(0, 0.03, 0), col, rg + 2.4, 0.28)
+		"colonna":
+			# colonna spezzata: ognuna a un'altezza diversa, un rocchio caduto ai piedi, l'edera che sale
+			var alta := _rng.randf_range(3.0, 6.4)
+			_cil(root, rg * 1.08, rg * 1.14, 0.5, p + Vector3(0, 0.25, 0), _mat.pietra, 12)
+			_cil(root, rg * 0.8, rg * 0.9, alta, p + Vector3(0, 0.5 + alta * 0.5, 0), _mat.pietra, 12)
+			_cil(root, rg * 0.55, rg * 0.8, 0.5, p + Vector3(rg * 0.12, 0.6 + alta, 0), _mat.pietra, 7, Vector3(0.22, _rng.randf() * 3.0, 0.16))
+			var an2 := _rng.randf() * TAU
+			_cil(root, rg * 0.8, rg * 0.8, 1.1, p + Vector3(cos(an2) * (rg + 1.0), rg * 0.8, sin(an2) * (rg + 1.0)), _mat.pietra, 10, Vector3(PI * 0.5, an2, 0))
+			for i in range(3):
+				_cespi.append([Transform3D(Basis(Vector3.UP, i * 2.1).scaled(Vector3(1.0, 1.6, 1.0)), p + Vector3(cos(i * 2.1) * rg * 0.8, 0.3 + i * 0.9, sin(i * 2.1) * rg * 0.8)), Color(0.07, 0.24, 0.12, 0.0)])
+			_alone(p + Vector3(0, 0.03, 0), col, rg + 2.2, 0.2)
+		"fontana":
+			# la Fonte Lunare: vasca tonda, acqua accesa, stelo con la coppa, una colonna di luce
+			var acqua := Color(0.3, 0.62, 1.0)
+			_cil(root, rg * 1.12, rg * 1.2, 0.2, p + Vector3(0, 0.1, 0), _mat.pietra, 20)
+			_cil(root, rg * 0.98, rg * 1.04, 0.62, p + Vector3(0, 0.5, 0), _mat.pietra, 20)
+			_cil(root, rg * 0.84, rg * 0.84, 0.06, p + Vector3(0, 0.8, 0), _emissivo(acqua, 2.6), 20)
+			_cil(root, 0.3, 0.45, 1.3, p + Vector3(0, 1.3, 0), _mat.pietra, 8)
+			_cil(root, 1.0, 0.36, 0.3, p + Vector3(0, 2.05, 0), _mat.pietra, 12)
+			_cil(root, 0.86, 0.86, 0.05, p + Vector3(0, 2.2, 0), _emissivo(acqua.lightened(0.3), 3.2), 12)
+			_fasci.append([Transform3D(Basis().scaled(Vector3(1.5, 11.0, 1)), p + Vector3(0, 7.6, 0)), Color(0.45, 0.7, 1.0, 0.75)])
+			_aloni_su.append([Transform3D(Basis().scaled(Vector3(7.0, 6.0, 7.0)), p + Vector3(0, 2.2, 0)), Color(0.35, 0.6, 1.0, 0.3)])
+			_alone(p + Vector3(0, 0.035, 0), acqua, rg + 5.0, 0.4)
+			_luce(p + Vector3(0, 3.0, 0), acqua, 3.6, 18.0)
+		"lanterna":
+			_lanterna_pietra(root, p, col)
+		"fungo":
+			# fungo gigante, con due piccoli ai piedi
+			var cf := col.lerp(Color(0.35, 0.55, 1.0), 0.3 * float(int(p.x + p.z) % 3))
+			_fungo(root, p, 2.1 * rg / 1.4, cf)             # non più alto di tre metri: sopra coprirebbe la visuale
+			for i in range(2):
+				var af := _rng.randf() * TAU
+				_fungo(root, p + Vector3(cos(af) * (rg + 0.2), 0, sin(af) * (rg + 0.2)), _rng.randf_range(0.5, 0.9), col)
+			_aloni_su.append([Transform3D(Basis().scaled(Vector3(5.0, 5.0, 5.0)), p + Vector3(0, 2.5, 0)), Color(cf.r, cf.g, cf.b, 0.2)])
+			_alone(p + Vector3(0, 0.035, 0), cf, rg + 3.2, 0.4)
+		"aiuola":
+			# aiuola tonda col cordolo di pietra: rose scure e qualche fiore acceso
+			_cil(root, rg, rg + 0.08, 0.45, p + Vector3(0, 0.22, 0), _mat.pietra, 14)
+			_cil(root, rg - 0.2, rg - 0.2, 0.05, p + Vector3(0, 0.46, 0), Edifici.mat(Color(0.05, 0.04, 0.04), 1.0), 14)
+			for i in range(6):
+				var aa := i * TAU / 6.0 + p.x
+				var rr := (rg - 0.75) * (0.0 if i == 0 else 1.0)
+				var rosa := i % 2 == 0
+				var cr: Color = col.lerp(Color(1.0, 0.25, 0.5), 0.55) if rosa else Color(0.05, 0.16, 0.09)
+				_cespi.append([Transform3D(Basis(Vector3.UP, aa).scaled(Vector3(1.0, 1.5 if i == 0 else 1.1, 1.0)), p + Vector3(cos(aa) * rr, 0.4, sin(aa) * rr)), Color(cr.r, cr.g, cr.b, 0.5 if rosa else 0.0)])
+			_alone(p + Vector3(0, 0.03, 0), col, rg + 1.4, 0.2)
+		"lapide":
+			_lapide(root, p, _rng.randf_range(-0.3, 0.3), 1.45)
+			_box(root, Vector3(1.3, 0.14, 2.2), p + Vector3(0, 0.07, 1.25), Edifici.mat(Color(0.08, 0.07, 0.07), 1.0))
+			if int(p.x) % 2 == 0:
+				_fiamma(p + Vector3(0.75, 0.05, 0.3), col, 0.45, 1.5)
+		"albero":
+			# albero secco: tronco storto e rami nudi
+			_cil(root, 0.34, 0.62, 3.6, p + Vector3(0, 1.8, 0), _mat.radice, 8)
+			for q in [[0.9, 0.5, 2.8], [-0.8, 2.4, 2.4], [0.6, 4.1, 2.1], [-0.5, 5.5, 1.6], [0.25, 1.4, 2.2]]:
+				var ramo := _cil(root, 0.04, 0.17, float(q[2]), p + Vector3(0, 3.6, 0), _mat.radice, 6)
+				ramo.rotation = Vector3(0, float(q[1]), float(q[0]))
+				ramo.position += Basis.from_euler(ramo.rotation) * Vector3(0, float(q[2]) * 0.45, 0)
+			_lanterne.append([Transform3D(Basis().scaled(Vector3(0.3, 0.42, 0.3)), p + Vector3(1.1, 3.3, 0.5)), Color(col.r, col.g, col.b, 0.95)])
+			_alone(p + Vector3(0, 0.03, 0), col, 3.0, 0.22)
+		"altare":
+			_box(root, Vector3(3.2, 0.3, 2.2), p + Vector3(0, 0.15, 0), _mat.pietra)
+			_box(root, Vector3(2.5, 0.9, 1.4), p + Vector3(0, 0.75, 0), _mat.pietra)
+			_box(root, Vector3(2.8, 0.16, 1.7), p + Vector3(0, 1.28, 0), _mat.pietra)
+			_box(root, Vector3(1.5, 0.05, 0.9), p + Vector3(0, 1.38, 0), _emissivo(col, 1.0))
+			for lato in [-1.0, 1.0]:
+				_fiamma(p + Vector3(lato * 1.05, 1.36, 0), col, 0.5, 0.0)
+			_alone(p + Vector3(0, 0.03, 1.6), col, 3.2, 0.3)
+		_:
+			return false
+	return true
+
+
+## La Terrazza dell'Eclissi: gradoni, la Porta della Luna (un grande anello di pietra col disco acceso, a falce),
+## due bracieri d'argento, un giro di lumi sospesi sopra il centro, un raggio di luna dove aspetta la Dama.
+func _boss_giardino(s: Dictionary, root: Node3D) -> void:
+	var r: Array = s.r
+	var cx := (float(r[0]) + float(r[2])) * 0.5
+	var z2 := float(r[3])
+	var boss: Dictionary = composta.boss
+	var col: Color = _T.boss
+	for k in range(3):
+		_box(root, Vector3(22.0 - k * 4.0, 0.36, 7.4 - k * 1.7), Vector3(cx, 0.18 + k * 0.36, z2 - 4.1 + k * 0.6), _mat.pietra)
+	var anello := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 4.4
+	tor.outer_radius = 5.5
+	tor.rings = 30
+	tor.ring_segments = 8
+	anello.mesh = tor
+	anello.material_override = _mat.pietra
+	anello.position = Vector3(cx, 6.9, z2 - 2.3)
+	anello.rotation.x = PI * 0.5
+	root.add_child(anello)
+	for lato in [-1.0, 1.0]:
+		_box(root, Vector3(1.6, 2.4, 1.5), Vector3(cx + lato * 4.6, 2.2, z2 - 2.3), _mat.pietra)
+	# la luna dentro la porta: il disco chiaro e, davanti, l'ombra che la riduce a una falce
+	var faccia := Vector3(PI * 0.5, 0, 0)
+	_cil(root, 4.45, 4.45, 0.08, Vector3(cx, 6.9, z2 - 2.1), _emissivo(Color(0.84, 0.9, 1.0), 1.5), 30, faccia)
+	_cil(root, 4.1, 4.1, 0.1, Vector3(cx + 1.7, 7.3, z2 - 2.2), _mat.buio, 30, faccia)
+	_aloni_su.append([Transform3D(Basis().scaled(Vector3(22.0, 22.0, 22.0)), Vector3(cx, 6.9, z2 - 2.6)), Color(col.r, col.g, col.b, 0.3)])
+	_luce(Vector3(cx, 5.5, z2 - 6.5), Color(0.8, 0.86, 1.0), 6.0, 18.0)
+	for lato in [-1.0, 1.0]:
+		_cil(root, 0.5, 0.7, 0.8, Vector3(cx + lato * 8.2, 0.8, z2 - 4.8), _mat.pietra, 10)
+		_cil(root, 0.95, 0.5, 0.7, Vector3(cx + lato * 8.2, 1.55, z2 - 4.8), Edifici.mat(Color(0.72, 0.76, 0.86), 0.3, 0.8), 10)
+		_fiamma(Vector3(cx + lato * 8.2, 1.85, z2 - 4.8), col, 2.6, 6.0)
+	for k in range(18):
+		var a := TAU * k / 18.0
+		var p := Vector3(float(boss.x) + cos(a) * 10.5, 5.2 + sin(a * 3.0) * 0.5, float(boss.z) + sin(a) * 10.5)
+		_lanterne.append([Transform3D(Basis().scaled(Vector3(0.42, 0.6, 0.42)), p), Color(col.r, col.g, col.b, 1.0)])
+	_fasci.append([Transform3D(Basis().scaled(Vector3(7.0, 18.0, 1)), Vector3(float(boss.x), 9.0, float(boss.z))), Color(0.7, 0.78, 1.0, 0.4)])
+	_alone(Vector3(float(boss.x), 0.035, float(boss.z)), Color(0.7, 0.78, 1.0), 7.0, 0.3)
+
+
+## All'aperto: fuori dalle siepi un prato scuro e un bosco fitto di pini (un MultiMesh), così sopra i muri e oltre
+## lo stagno non c'è il vuoto ma una quinta di alberi sotto il cielo.
+func _fuori_giardino() -> void:
+	var mn: Array = composta.boundsMin
+	var mx: Array = composta.boundsMax
+	var bordo := 34.0
+	var x1 := float(mn[0]) - bordo
+	var z1 := float(mn[1]) - bordo
+	var x2 := float(mx[0]) + bordo
+	var z2 := float(mx[1]) + bordo
+	var rett: Array = []
+	for st in _stanze:
+		rett.append(st.r)
+	# il suolo: riquadri di 4 m, saltando quelli che toccano uno stagno
+	var passo := 4.0
+	var vv := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var ii := PackedInt32Array()
+	var x := floorf(x1 / passo) * passo
+	while x < x2:
+		var z := floorf(z1 / passo) * passo
+		while z < z2:
+			var salta := false
+			for v in composta.vuoti:
+				if x < float(v[2]) and x + passo > float(v[0]) and z < float(v[3]) and z + passo > float(v[1]):
+					salta = true
+			if not salta:
+				var b := vv.size()
+				vv.append_array([Vector3(x, -0.06, z), Vector3(x + passo, -0.06, z), Vector3(x + passo, -0.06, z + passo), Vector3(x, -0.06, z + passo)])
+				nn.append_array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+				ii.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+			z += passo
+		x += passo
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vv
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_INDEX] = ii
+	var suolo := ArrayMesh.new()
+	suolo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var ms := MeshInstance3D.new()
+	ms.mesh = suolo
+	ms.material_override = Edifici.mat(Color(0.03, 0.075, 0.06), 1.0)
+	ms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ms)
+	# il pino: tronco e tre palchi in una mesh sola
+	var stp := SurfaceTool.new()
+	stp.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tronco := CylinderMesh.new()
+	tronco.top_radius = 0.12
+	tronco.bottom_radius = 0.3
+	tronco.height = 3.0
+	tronco.radial_segments = 5
+	tronco.rings = 0
+	stp.append_from(tronco, 0, Transform3D(Basis(), Vector3(0, 1.5, 0)))
+	for k in range(3):
+		var cono := CylinderMesh.new()
+		cono.top_radius = 0.0
+		cono.bottom_radius = 2.3 - k * 0.6
+		cono.height = 3.4 - k * 0.4
+		cono.radial_segments = 7
+		cono.rings = 0
+		stp.append_from(cono, 0, Transform3D(Basis(Vector3.UP, k * 0.5), Vector3(0, 3.4 + k * 2.1, 0)))
+	var pino := stp.commit()
+	var voci: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(id_prova) + 77
+	for i in range(1500):
+		var q := Vector2(rng.randf_range(x1, x2), rng.randf_range(z1, z2))
+		var vicino := 1e9
+		for rr in rett + composta.vuoti:
+			var dx := maxf(maxf(float(rr[0]) - q.x, q.x - float(rr[2])), 0.0)
+			var dz := maxf(maxf(float(rr[1]) - q.y, q.y - float(rr[3])), 0.0)
+			vicino = minf(vicino, Vector2(dx, dz).length())
+		if vicino < 2.6 or vicino > 30.0:
+			continue
+		var sc := rng.randf_range(0.8, 1.5) * (1.0 + 0.25 * clampf(vicino / 30.0, 0.0, 1.0))
+		var verde := Color(0.03, 0.10, 0.09).lerp(Color(0.05, 0.16, 0.16), rng.randf())
+		voci.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.9, 1.25), sc)), Vector3(q.x, -0.1, q.y)), verde])
+	var mp := StandardMaterial3D.new()
+	mp.vertex_color_use_as_albedo = true
+	mp.roughness = 1.0
+	_multi(pino, mp, voci, null, 150.0)
+
+
+## Il «Fiore di Luna» che la Dama fa sbocciare a metà scontro (lo usa Entita per il mostro `fiore_luna`): un bocciolo
+## alto su uno stelo, petali chiari che fanno luce.
+static func fiore_luna(scala: float) -> Personaggio:
+	var p := Personaggio.new()
+	var k := 2.0 * scala
+	var stelo := Edifici.mat(Color(0.1, 0.3, 0.2), 0.8)
+	var petalo := Edifici.mat(Color(0.72, 0.8, 1.0), 0.4, 0.0, 2.2)
+	var cuore := Edifici.mat(Color(1.0, 0.8, 1.0), 0.4, 0.0, 4.0)
+	Edifici.cilindro(0.1 * k, 0.16 * k, 1.5 * k, Vector3(0, 0.75, 0) * k, stelo, p, 6)
+	for i in range(3):
+		var foglia := Edifici.cilindro(0.0, 0.3 * k, 0.9 * k, Vector3(0, 0.25 * k, 0), stelo, p, 4)
+		foglia.rotation = Vector3(0, i * TAU / 3.0, 1.15)
+		foglia.position += Basis.from_euler(foglia.rotation) * Vector3(0, 0.45 * k, 0)
+	for i in range(6):
+		var pe := Edifici.cilindro(0.0, 0.26 * k, 1.0 * k, Vector3(0, 1.5 * k, 0), petalo, p, 5)
+		pe.rotation = Vector3(0, i * TAU / 6.0, 0.62)
+		pe.position += Basis.from_euler(pe.rotation) * Vector3(0, 0.5 * k, 0)
+	var sf := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.3 * k
+	sm.height = 0.6 * k
+	sm.radial_segments = 10
+	sm.rings = 5
+	sf.mesh = sm
+	sf.material_override = cuore
+	sf.position = Vector3(0, 1.75 * k, 0)
+	p.add_child(sf)
+	p.altezza = 2.6 * k + 0.3
+	return p
 
 
 # ------------------------------------------------------------------ la mappa della Prova (minimappa e mappa grande)

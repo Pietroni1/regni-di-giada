@@ -191,6 +191,8 @@ Tasto N in gioco: contatore dei danni.
 /spawn campione_arenaria 1
 /spawn tigre_sole_rovente 1
 /spawn yan_fornace 1
+/spawn giardiniere_rovi 1
+/spawn dama_luna 1
 
 
 8. BOSS DEL MONDO
@@ -218,6 +220,8 @@ Tasto N in gioco: contatore dei danni.
 /tp Nome          accanto a un giocatore
 /tp -228 -228     radura libera, comoda per le prove
 /tp 0 206         Valle delle Braci (Colosso Ardente)
+/tp borgo         Borgo dell'Aurora (il villaggio sulla neve)
+/tp giardino      /tp torre      /tp cimitero      /tp ponte      gli altri luoghi
 /pos              dice dove sei
 
 
@@ -225,7 +229,8 @@ Tasto N in gioco: contatore dei danni.
 ----------------------------------
 
 /sigillo 15       imposta il Sigillo della Prova (da 2 a 30);
-                  poi dal Custode si apre la Cripta o la Forgia
+                  poi dal Custode si apre la Cripta, la Forgia o il Giardino
+                  della Luna Sommersa (dal livello 45)
 /missione c07     porta la catena a quella missione (da c01 a c34)
 /missione fatta   completa gli obiettivi delle missioni aperte
 /missione giorno  nuovi incarichi giornalieri

@@ -9,7 +9,7 @@
 //  - i mostri restano dentro le stanze mentre inseguono;
 //  - Braciere del Ritorno (si rinasce lì), scrigno del tesoro (un premio in più), Prova completata.
 // In testa, senza server: scatti che si fermano ai muri, vista attraverso i vuoti ma non attraverso i muri.
-// Uso: node tools/prove/prove_sigillo.mjs [porta] [--solo cripta|forgia] [--varianti 0,2]   (porta predefinita 4104)
+// Uso: node tools/prove/prove_sigillo.mjs [porta] [--solo cripta|forgia|giardino] [--varianti 0,2]   (porta predefinita 4104)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -360,7 +360,7 @@ async function provaVariante(A, id, v, cu, esportate) {
   const pezzi = premi ? premi.got.filter(g => /\(/.test(g)).length : 0;
   verifica(A.dg && A.dg.done && A.dg.result && premi && A.dg.forces >= base.forcesNeeded,
     `Prova completata: forze ${A.dg && A.dg.forces}%, sigillo +${A.dg && A.dg.result && A.dg.result.oldKl} → +${A.dg && A.dg.result && A.dg.result.newKl}; pezzi ${pezzi}${A.dg && A.dg.tes ? ` (${rolls} + 1 dello scrigno)` : ` (${rolls})`}`);
-  const essenze = 1 + (id === 'forgia' ? 1 : 0) + (A.dg && A.dg.tes ? 1 : 0);
+  const essenze = 1 + (base.livPremi ? 1 : 0) + (A.dg && A.dg.tes ? 1 : 0);
   if (A.dg && A.dg.tes) verifica(premi && pezzi <= rolls + 1 && premi.got.includes(`Essenza Celeste x${essenze}`), `lo scrigno aggiunge un premio (un pezzo e un'essenza in più): ${premi && premi.got.join(', ')}`);
   A.controlla = null;
   const fine = A.forse(m => m.t === 'dg_end', 6000);

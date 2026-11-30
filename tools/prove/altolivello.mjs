@@ -225,7 +225,7 @@ async function main() {
   await A.cmd('/level 30');
   A.manda({ t: 'npc', id: cu.id });
   const tr = await A.aspetta(m => m.t === 'trial');
-  verifica(tr.prove && tr.prove.map(p => p.id).join() === 'cripta,forgia' && tr.prove[1].min === FORGIA.minLevel, `il Custode offre due Prove: ${tr.prove.map(p => `${p.n} (dal ${p.min})`).join(', ')}`);
+  verifica(tr.prove && tr.prove.map(p => p.id).join() === 'cripta,forgia,giardino' && tr.prove[1].min === FORGIA.minLevel, `il Custode offre le tre Prove: ${tr.prove.map(p => `${p.n} (dal ${p.min})`).join(', ')}`);
   A.manda({ t: 'trial', npc: cu.id, a: 'open', p: 'forgia' });
   const e1 = await A.aspetta(m => m.t === 'err');
   verifica(/livello 35/.test(e1.m), `requisito della Forgia: «${e1.m}»`);

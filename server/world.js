@@ -8,7 +8,7 @@ import {
 } from '../shared/data.js';
 import {
   KINGDOMS, KINGDOM_IDS, CENTER, heightAt, villageFrame, toWorld, VILLAGE_LAYOUT, safeZoneAt, villageSpawn,
-  PLAY_LIMIT, mulberry32, DUNGEON_X, inLuogo,
+  PLAY_LIMIT, mulberry32, DUNGEON_X, inLuogo, LUOGHI, luogoMondo,
 } from '../shared/world.js';
 import { POSTURA, posturaBase, posturaColpo } from '../shared/postura.js';
 import { installaMappe, MAPPE, arrivoMappa } from './mappe.js';
@@ -178,6 +178,13 @@ export class World {
         const p = toWorld(f, lx, lz);
         const m = this.spawnMob('fantoccio', p.x, p.z, null, false);
         m.r = f.a + Math.PI;
+      }
+    }
+    // i personaggi dei luoghi del mondo aperto (shared/luoghi.js): l'erborista del Borgo dell'Aurora
+    for (const l of LUOGHI) {
+      for (const n of l.png || []) {
+        const p = luogoMondo(l, n.x, n.z);
+        this.add({ kind: 'npc', role: n.role, kingdom: '', name: n.nome || NPC_ROLES[n.role].name, x: p.x, z: p.z, r: l.rot + (n.face || 0) });
       }
     }
   }
@@ -2497,6 +2504,7 @@ export class World {
         if (a.length >= 2 && !isNaN(+a[0]) && !isNaN(+a[1])) return this.teleport(p, +a[0], +a[1]);
         if (Object.hasOwn(KINGDOMS, a[0])) { const s = villageSpawn(a[0]); return this.teleport(p, s.x, s.z); }
         if (Object.hasOwn(MAPPE, a[0] || '')) { const s = arrivoMappa(a[0]); return this.teleport(p, s.x, s.z); }   // /tp selva | distesa | arena
+        { const l = LUOGHI.find(q => q.id === a[0]); if (l) { const s = luogoMondo(l, 0, (l.cancello ? l.cancello.z : l.libero) + 4); return this.teleport(p, s.x, s.z); } }   // /tp borgo | giardino | torre | cimitero | ponte
         const q = [...this.players].find(x => x.name.toLowerCase() === String(a[0]).toLowerCase());
         if (!q) return sys('Destinazione non trovata.');
         return this.teleport(p, q.x + 1.5, q.z);

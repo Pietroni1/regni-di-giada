@@ -6,7 +6,9 @@ shader_type spatial;
 // boss un grande sigillo che pulsa); stile 1 = fucina: piastre di basalto incorniciate di ferro, vene di brace.
 // `motivo` è il tema dell'ala (Cripta.ALI_TEMI): 0 = quello della Prova; 1 lastre irregolari su terra battuta (ossario),
 // 2 scacchi diagonali lucidi (bronzo e giada, tesoro), 3 assito laccato, 4 lamiera rigata con ribattini, 5 crosta di
-// scoria piena di crepe accese, 6 ossidiana a faccette. `emblema` è il disegno al centro delle sale: 0 stella a petali,
+// scoria piena di crepe accese, 6 ossidiana a faccette; per il giardino (stile 2): 7 ciottoli tondi lilla e azzurri col
+// muschio nelle fughe, 8 sottobosco (terra, muschio, foglie, spore che brillano), 9 lastre con l'erba nelle fughe e i
+// petali caduti, 10 terra ed erba secca del cimitero, 11 lastre di pietra di luna con vene d'argento. `emblema` è il disegno al centro delle sale: 0 stella a petali,
 // 1 ruota dentata, 2 luna, 3 sigillo (due quadrati intrecciati), 4 sole a raggi.
 render_mode diffuse_burley;
 #include "res://shader/comune.gdshaderinc"
@@ -21,6 +23,16 @@ varying vec3 pm;
 void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 float anello(float r, float R, float w) { return smoothstep(w, w * 0.35, abs(r - R)); }
+
+// Fiorellini, petali o spore sparsi: x = quanto il punto lo è, y = numero casuale.
+vec2 fiori(vec2 p, float fitti, float soglia) {
+	vec2 g = p * fitti, i = floor(g);
+	vec2 o = vec2(h21(i + 1.0), h21(i + 9.0)) * 0.6 + 0.2;
+	vec2 q = fract(g) - o;
+	float chi = h21(i + 4.0);
+	float d = length(q * vec2(1.0, 1.0 + chi)) * (1.0 + 0.25 * cos(5.0 * atan(q.y, q.x) + chi * 6.0));
+	return vec2(smoothstep(0.17, 0.09, d) * step(soglia, chi), chi);
+}
 
 // Il disegno al centro della sala: p in metri dal centro, R il raggio. Restituisce quanto il punto è «segno» (0-1).
 float disegno(vec2 p, float R) {
@@ -80,11 +92,12 @@ void fragment() {
 	if (tipo > 0.7 && tipo < 0.9) {
 		// ponte o passerella: tavoloni di pietra (tomba) o grata di ferro sopra la lava (fucina)
 		float lungo = lungo_z ? p.y : p.x, trav = lungo_z ? p.x : p.y, mezza = lungo_z ? hs.x : hs.y;
-		float asse = fract(lungo / 1.25);
-		float fuga = smoothstep(0.0, 0.05, min(asse, 1.0 - asse));
-		float smusso = smoothstep(0.1, 0.0, min(asse, 1.0 - asse)) * (asse < 0.5 ? 1.0 : -1.0);
+		float pa = stile == 2 ? 0.46 : 1.25;                     // nel giardino sono tavole di legno, strette
+		float asse = fract(lungo / pa);
+		float fuga = smoothstep(0.0, 0.05, min(asse, 1.0 - asse) * pa / 1.25);
+		float smusso = smoothstep(0.1, 0.0, min(asse, 1.0 - asse) * pa / 1.25) * (asse < 0.5 ? 1.0 : -1.0);
 		inclina = lungo_z ? vec2(0.0, smusso) : vec2(smusso, 0.0);
-		float id = h21(vec2(floor(lungo / 1.25), 2.0));
+		float id = h21(vec2(floor(lungo / pa), 2.0));
 		if (stile == 1) {
 			float barra = smoothstep(0.0, 0.08, abs(fract(trav / 0.5) - 0.5) - 0.2);
 			col = vec3(0.085, 0.075, 0.07) * (0.7 + 0.6 * grana) * (0.8 + 0.4 * id);
@@ -92,13 +105,21 @@ void fragment() {
 			col *= mix(0.4, 1.0, barra);
 			h = fuga + barra * 0.6;
 			ruv = 0.55;
+		} else if (stile == 2) {
+			float vena = rum(vec2(trav * 1.3 + id * 9.0, lungo * 18.0));
+			col = vec3(0.23, 0.15, 0.10) * (0.6 + 0.7 * id) * (0.6 + 0.7 * vena);
+			col = mix(vec3(0.01, 0.012, 0.02), col, fuga);
+			float chiodo = smoothstep(0.045, 0.025, length(vec2((asse - 0.5) * pa, mezza - abs(trav) - 0.75)));
+			col = mix(col, vec3(0.06, 0.06, 0.07), chiodo);
+			h = fuga + vena * 0.5;
+			ruv = 0.8;
 		} else {
 			col = colore * (0.7 + 0.5 * id) * (0.7 + 0.6 * grana);
 			col = mix(colore * 0.15, col, fuga);
 			h = fuga + grana * 0.4;
 		}
 		float cordolo = smoothstep(0.5, 0.35, mezza - abs(trav));
-		col = mix(col, (stile == 1 ? vec3(0.06, 0.055, 0.05) : colore * 0.55), cordolo);
+		col = mix(col, (stile == 1 ? vec3(0.06, 0.055, 0.05) : (stile == 2 ? vec3(0.09, 0.06, 0.045) : colore * 0.55)), cordolo);
 	} else {
 		// lastre: nei corridoi corrono per il lungo, nelle sale sono quadrate
 		vec2 passo = tipo < 0.1 ? (lungo_z ? vec2(1.5, 3.0) : vec2(3.0, 1.5)) : vec2(2.4, 2.4);
@@ -111,6 +132,7 @@ void fragment() {
 		inclina = vec2(smoothstep(0.12, 0.0, dm.x) * (f.x < 0.5 ? 1.0 : -1.0), smoothstep(0.12, 0.0, dm.y) * (f.y < 0.5 ? 1.0 : -1.0));
 		col = colore * (0.72 + 0.45 * id) * (0.68 + 0.64 * grana);
 		bool fascia = true;                                     // la fascia intarsiata lungo i muri
+		bool medaglione = true;                                 // il disegno al centro delle sale (non su terra ed erba)
 		if (motivo == 1) {
 			// ossario: lastre irregolari affondate nella terra, schegge d'osso
 			vec2 cr = celle(p * 0.6 + hs);
@@ -180,6 +202,68 @@ void fragment() {
 			inclina = vec2(0.0);
 			ruv = 0.2;
 			fuga = 1.0;
+		} else if (motivo == 7) {
+			// ciottoli tondi, lilla e azzurri, col muschio nelle fughe e qualche sasso che riflette la luna
+			vec2 cr = celle(p * 2.7 + hs);
+			float sasso = smoothstep(0.04, 0.2, cr.x);
+			float tono = fract(cr.y * 9.7);
+			vec3 base = mix(colore, colore * vec3(0.7, 0.95, 1.28), step(0.55, tono)) * (0.5 + 0.55 * tono);
+			col = base * (0.65 + 0.6 * grana) * (0.45 + 0.7 * smoothstep(0.0, 0.34, cr.x));
+			col = mix(vec3(0.035, 0.11, 0.07) * (0.6 + 0.8 * grana), col, sasso);
+			luce = vec3(0.5, 0.62, 1.0) * smoothstep(0.3, 0.44, cr.x) * step(0.9, tono) * 0.12;
+			inclina = vec2(0.0);
+			h = sasso;
+			ruv = mix(0.96, 0.5, sasso);
+			fuga = 1.0;
+		} else if (motivo == 8) {
+			// sottobosco: terra scura, chiazze di muschio, foglie cadute, spore che brillano
+			float mus = smoothstep(0.4, 0.65, fbm(p * 0.22 + hs));
+			col = mix(colore * (0.5 + 0.8 * grana), vec3(0.045, 0.16, 0.10) * (0.6 + 0.9 * grana), mus);
+			vec2 fo = celle(p * 2.4 + hs);
+			float foglia = step(0.8, fo.y) * smoothstep(0.02, 0.1, fo.x);
+			col = mix(col, vec3(0.15, 0.09, 0.2) * (0.7 + 0.6 * grana), foglia * 0.7);
+			vec2 sp = fiori(p + hs, 1.15, 0.74);
+			col = mix(col, brace * 0.6, sp.x);
+			luce = brace * sp.x * (0.9 + 0.5 * sin(TIME * 1.3 + sp.y * 30.0));
+			inclina = vec2(0.0);
+			h = grana * 0.6 + foglia * 0.4;
+			ruv = 0.97;
+			fuga = 1.0;
+			fascia = false;
+			medaglione = false;
+		} else if (motivo == 9) {
+			// lastre consumate con l'erba nelle fughe e i petali caduti dei glicini
+			h = fuga + grana * 0.35 + id * 0.2;
+			col = mix(vec3(0.04, 0.14, 0.07) * (0.6 + 0.8 * grana), col, fuga);
+			vec2 pe = fiori(p + hs, 2.7, 0.6);
+			col = mix(col, brace * 0.7, pe.x);
+			luce = brace * pe.x * 0.3;
+			fuga = 1.0;
+		} else if (motivo == 10) {
+			// cimitero: terra smossa ed erba secca, pietre affioranti, muffa che fa un filo di luce
+			float er = smoothstep(0.35, 0.7, fbm(p * 0.3 + hs));
+			vec3 terra = colore * (0.45 + 0.8 * grana);
+			vec3 erba = vec3(0.13, 0.17, 0.11) * (0.6 + 0.9 * rum(p * vec2(9.0, 2.5)));
+			col = mix(terra, erba, er);
+			vec2 cr = celle(p * 0.9 + hs);
+			float pietra = step(0.82, cr.y) * smoothstep(0.05, 0.16, cr.x);
+			col = mix(col, vec3(0.27, 0.29, 0.33) * (0.7 + 0.5 * grana), pietra);
+			float muffa = smoothstep(0.62, 0.8, fbm(p * 0.6 + hs + 3.0)) * (1.0 - pietra);
+			col = mix(col, brace * 0.3, muffa * 0.5);
+			luce = brace * muffa * 0.14;
+			inclina = vec2(0.0);
+			h = pietra + grana * 0.5;
+			ruv = 0.97;
+			fuga = 1.0;
+			fascia = false;
+			medaglione = false;
+		} else if (motivo == 11) {
+			// pietra di luna: lastre chiare, vene d'argento che fanno un filo di luce
+			h = fuga + grana * 0.25;
+			float vena = smoothstep(0.022, 0.0, celle(p * 0.28 + hs).x);
+			col = mix(col, vec3(0.8, 0.85, 1.0), vena * 0.6);
+			luce = brace * vena * (0.35 + 0.15 * sin(TIME * 0.9 + p.x * 0.3 + p.y * 0.2));
+			ruv = 0.5;
 		} else if (stile == 1) {
 			// cornice di ferro attorno a ogni piastra e vene di brace rade
 			float cornice = smoothstep(0.06, 0.1, min(min(f.x, 1.0 - f.x) * passo.x, min(f.y, 1.0 - f.y) * passo.y));
@@ -210,7 +294,7 @@ void fragment() {
 			// medaglione al centro
 			float r = length(p);
 			float R = min(hs.x, hs.y) * (tipo > 0.5 && tipo < 0.7 ? 0.62 : 0.4);
-			if (r < R * 1.15) {
+			if (r < R * 1.15 && medaglione) {
 				float m = disegno(p, R);
 				col = mix(col * 0.85, segno * 0.3 + colore * 0.75, m);
 				h += m * 0.8;

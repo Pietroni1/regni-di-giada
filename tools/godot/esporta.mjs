@@ -190,6 +190,10 @@ function pesi(x, z) {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d < W.WALL_RADIUS + 1) verso('plaza', W.smoothstep(W.WALL_RADIUS + 1, W.WALL_RADIUS - 5, d) * 0.95);
   }
+  // neve e selciato dipinti dai luoghi (shared/luoghi.js: il Borgo dell'Aurora); la roccia ripida resta un po' scoperta
+  const pit = W.pitturaLuoghi(x, z, W.fbm(x * 0.05 + 9, z * 0.05, 2, 13));
+  if (pit.neve > 0) verso('snow', pit.neve * (1 - 0.45 * W.smoothstep(0.7, 1.3, pend)));
+  if (pit.selciato > 0) verso('plaza', pit.selciato * 0.92);
   return w;
 }
 const pa = new Uint8Array(LATO_P * LATO_P * 4), pb = new Uint8Array(LATO_P * LATO_P * 4);

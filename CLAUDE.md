@@ -962,8 +962,50 @@ Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o perso
   colonna di luce azzurra), **Torre del Guardiano Muto** (−92, −172: torre tonda diroccata su un colle fra i pini, una
   feritoia accesa), **Campo dei Senza Nome** (−100, 44: steccato, cancello con due lumi verdi, lapidi, albero secco,
   fuochi fatui). Dopo aver toccato `shared/luoghi.js`: `npm run godot:dati` e riavviare il server.
-- Da fare: versione notturna delle texture delle mappe lontane e degli edifici, un villaggio sulla neve sotto l'aurora,
-  una Prova in questo stile, luoghi più ricchi (sono forme semplici da codice).
+- **Borgo dell'Aurora** (l'autore: «procedi con il villaggio sulla neve e la Prova in questo stile»): quinto luogo in
+  `shared/luoghi.js` (`tipo: 'neve'`, 196/−196, nell'angolo sud-est a ridosso dei monti; `/tp borgo`, e così gli altri
+  luoghi: `/tp giardino|torre|cimitero|ponte`). Sei case di tronchi col tetto ricurvo carico di neve e le finestre
+  accese attorno a una piazzetta col **Lume dell'Aurora** (braciere dalla fiamma azzurra), la **Torre della Vedetta** con
+  la lanterna azzurra su una gobba alle spalle, sentiero di ciottoli dal cancello, lampioni, 40 pini innevati, il banco
+  dell'erborista **Dama Xue** (PNG `erbe`: vende come quella dei villaggi), pupazzo di neve, slitta, cataste di legna.
+  Campi nuovi dei luoghi (valgono per tutti): urti a rettangolo `{ t: 'b', x, z, hw, hd, rot }`, `colli` (gobbe sopra il
+  piano), `neve` { r0, r1 } e `sentieri` (li dipinge `pitturaLuoghi` → `tools/godot/esporta.mjs` nei pesi di neve e
+  selciato del terreno), `png` (li fa nascere `initNpcs`), più i dati che il client legge per costruire (`case`, `pini`,
+  `lampioni`, `torre`, `cancello`, `banco`). Client: `Luoghi._borgo_neve` (`_casa_neve`, `_pino_neve`, `_lampione`,
+  `_cumulo`, `_chiazza` = luce finta sulla neve; tre luci vere in tutto), `gioco.nome_zona()` ora conosce i luoghi,
+  tavolozza `aurora` di `Tenebra` (poca tinta e poco colore in più: con `gelo` la neve diventava blu elettrico).
+  Si vede bene anche a stile spento (di giorno). Visto in gioco: dal cancello, dalla piazzetta, dall'alto, di giorno.
+- **Giardino della Luna Sommersa** — terza Prova del Sigillo, in questo stile (livello 45+, 20 minuti, stesso Sigillo;
+  id `giardino`, definizione `GIARDINO` in `shared/altolivello.js`, pianta `GIARDINO_PIANTA` in `shared/prove.js`).
+  È **all'aperto**, di notte: dalla **Piazza della Fonte Lunare** tre strade fino alla **Terrazza dei Glicini**, poi la
+  Scalinata della Luna e la **Terrazza dell'Eclissi**. Ovest *Bosco dei Funghi Lucenti* (lungo: Veli di Spore, Volpi di
+  Luna, sbuffi di spore; forze 46%), centro *Viale dei Glicini* (corto: il Giardiniere dei Rovi tiene chiuso il Cancello
+  delle Spine; 33%), est *Campo dei Senza Luna* (lapidi, la **Passerella delle Lucciole** sullo **Stagno della Luna** coi
+  fuochi fatui, la Cappella Diroccata; 44%); sale comuni 42%; dalla Terrazza la **Serra dei Fiori di Vetro** (Custode
+  della Serra e scrigno, 14%). Varianti: bosco chiuso dai rovi, viale sbarrato, passerella marcita (le due metà dell'est
+  restano vicoli ciechi con le loro forze). Mostri (livello 46-48, in `MOBS_ALTO`): Guardiano di Muschio, Volpe di Luna,
+  Lume dei Senza Nome (lancia), Velo di Spore, Giardiniere dei Rovi e Custode della Serra (élite); boss **Lian, la Dama
+  della Luna Sommersa** (`dama_luna`, 300000 vita: lumi al 75%, Velo di Petali al 50% con 3 **Fiori di Luna** da recidere,
+  furia al 20%; lanci Canto della Luna Sommersa e Lama di Petali, Radici di Luce a terra, Marea Lunare ad anello).
+  Impresa «La luna ripescata» e titolo «Figlio della Luna». `varianteSettimana` sfasa le Prove per posizione in `PIANTE`.
+  Client (`cripta.gd`, **stile 2**, `"aperto": true` in `TEMI`): `Cripta.all_aperto(id)` → resta accesa la luna
+  (`gioco._ambiente`), `Tenebra.zona` mostra cielo e lucciole con la tavolozza `giardino` (luna enorme e galassia).
+  Muri = zoccolo di pietra + siepe disegnata da `prova_muro` (`stile == 2`; `siepe = 0` per pilastri e architravi:
+  materiale `_mat.pietra`), pilastri col lume in cima (`_muro_giardino`, `_campata_giardino`); varianti del muro 8 bosco
+  di tronchi coi funghetti, 9 glicini che pendono, 10 pietra con edera e muffa verde, 11 serra di vetro, 12 pietra di
+  luna col fregio delle fasi lunari; pavimenti `motivo` 7 ciottoli, 8 sottobosco con le spore, 9 lastre coi petali,
+  10 terra del cimitero, 11 pietra di luna; `prova_fluido` tipo 2 = stagno con le stelle e la luna riflessa e le ninfee.
+  Ostacoli nuovi (`_ostacolo_giardino`): `fontana`, `lanterna`, `fungo` (gigante), `aiuola`, `lapide`, `albero`,
+  `altare`, pergola (`pilastro`), colonne spezzate. `_boss_giardino`: gradoni e la **Porta della Luna** (anello di pietra
+  col disco a falce). `_fuori_giardino`: suolo scuro e ~400 pini in un MultiMesh attorno alle siepi (niente vuoto oltre
+  i muri). Fiori, edera e rovi sono cespi (`_cespi`, mesh e shader di `Tenebra`). Figure: ricette in `mostri.gd`
+  (`dungeonBoss` vale come capo), `Cripta.fiore_luna`. Anteprima: `--prova=giardino` (mette luna e cielo senza la
+  passata finale). Prove: `node tools/prove/prove_sigillo.mjs 4104 --solo giardino` (49 verifiche riuscite).
+  A stile spento resta un giardino buio sotto un cielo di colore pieno (niente luna): è pensato per lo stile acceso.
+  **Non verificati**: taratura (vita e danni dei mostri e di Lian sono messi a stima sulla scala della Forgia; i 20
+  minuti non sono misurati), la Prova giocata da un gruppo, Forward+, prestazioni su un PC vero.
+- Da fare: versione notturna delle texture delle mappe lontane e degli edifici, luoghi più ricchi (sono forme semplici
+  da codice), il cielo con la luna anche a stile spento nel Giardino.
 
 L'autore ha mandato quattro immagini di riferimento (3D «d'altri tempi», pixel grossi, cieli viola e rossi con
 l'eclissi, sagome nere, cristalli azzurri luminosi, neve blu) chiedendo di provare, in un altro ramo, a cambiare tutta

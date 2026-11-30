@@ -230,17 +230,110 @@ const FORGIA_PIANTA = {
   ],
 };
 
-export const PIANTE = { cripta: CRIPTA, forgia: FORGIA_PIANTA };
+// ------------------------------------------------------------------ Giardino della Luna Sommersa
+// Un giardino all'aperto dove è sempre notte. Dalla Piazza della Fonte Lunare tre strade portano alla Terrazza dei
+// Glicini, davanti alla scalinata della Dama:
+//  ovest  Bosco dei Funghi Lucenti: lunga, Veli di Spore e Volpi di Luna, sbuffi di spore nel sentiero;
+//  centro Viale dei Glicini: corto, ma il Giardiniere dei Rovi (élite) tiene chiuso il Cancello delle Spine;
+//  est    Campo dei Senza Luna: le lapidi, la Passerella delle Lucciole sullo Stagno della Luna (fuochi fatui, lumi
+//         che tirano dall'altra riva) e la Cappella Diroccata.
+// Dalla Terrazza si entra nella Serra dei Fiori di Vetro (tesoro facoltativo). Ogni settimana una strada è chiusa:
+// il bosco dai rovi, il viale da una frana, oppure la passerella è marcita (le due metà dell'est restano vicoli ciechi).
+const GIARDINO_PIANTA = {
+  spawn: [0, -5],
+  boss: { type: 'dama_luna', x: 0, z: 150 },
+  forze: { statua_muschio: 5, volpe_luna: 3, lume_senza_nome: 5, velo_spore: 4, giardiniere_rovi: 14, custode_serra: 14, eco_spirito: 1 },
+  dannoPericoli: 230,
+  ali: {
+    ovest: { nome: 'Bosco dei Funghi Lucenti', colore: '#40e8d0', segno: 'fungo', nota: 'lungo: Veli di Spore e Volpi di Luna, sbuffi di spore sul sentiero' },
+    centro: { nome: 'Viale dei Glicini', colore: '#c080ff', segno: 'fiore', nota: 'corto: il Giardiniere dei Rovi tiene chiuso il Cancello delle Spine' },
+    est: { nome: 'Campo dei Senza Luna', colore: '#9aff60', segno: 'lapide', nota: 'le lapidi, i fuochi fatui sulla Passerella delle Lucciole e la Cappella Diroccata' },
+  },
+  stanze: [
+    { id: 'soglia', nome: 'Soglia del Giardino', tipo: 'ingresso', r: [-9, -10, 9, 8] },
+    { id: 'viale', nome: 'Viale delle Lanterne Spente', tipo: 'corridoio', r: [-3, 7, 3, 22] },
+    { id: 'fonte', nome: 'Piazza della Fonte Lunare', tipo: 'bivio', r: [-17, 21, 17, 47] },
+    // il bosco a ovest
+    { id: 'w1', nome: 'Bosco dei Funghi Lucenti', tipo: 'corridoio', ala: 'ovest', r: [-30, 30, -16, 36] },
+    { id: 'radura', nome: 'Radura dei Funghi', tipo: 'sala', ala: 'ovest', r: [-58, 20, -29, 50] },
+    { id: 'w3', nome: 'Sentiero delle Spore', tipo: 'corridoio', ala: 'ovest', r: [-48, 49, -42, 64] },
+    { id: 'cerchio', nome: 'Cerchio dei Giganti', tipo: 'sala', ala: 'ovest', r: [-62, 63, -34, 90] },
+    { id: 'w5a', nome: 'Bosco dei Funghi Lucenti', tipo: 'corridoio', ala: 'ovest', r: [-44, 89, -38, 102] },
+    { id: 'w5b', nome: 'Bosco dei Funghi Lucenti', tipo: 'corridoio', ala: 'ovest', r: [-44, 96, -20, 102] },
+    // il viale al centro
+    { id: 'c1', nome: 'Viale dei Glicini', tipo: 'corridoio', ala: 'centro', r: [-4, 46, 4, 60] },
+    { id: 'roseto', nome: 'Roseto delle Spine', tipo: 'sala', ala: 'centro', r: [-12, 59, 12, 82] },
+    { id: 'cancello', nome: 'Cancello delle Spine', tipo: 'cancello', ala: 'centro', porta: 'spine', r: [-3, 81, 3, 89] },
+    // il campo a est
+    { id: 'e1', nome: 'Campo dei Senza Luna', tipo: 'corridoio', ala: 'est', r: [16, 30, 31, 36] },
+    { id: 'lapidi', nome: 'Campo delle Lapidi', tipo: 'sala', ala: 'est', r: [30, 20, 60, 50] },
+    { id: 'passerella', nome: 'Passerella delle Lucciole', tipo: 'ponte', ala: 'est', r: [41, 49, 47, 74] },
+    { id: 'cappella', nome: 'Cappella Diroccata', tipo: 'sala', ala: 'est', r: [30, 73, 60, 98] },
+    { id: 'e5', nome: 'Campo dei Senza Luna', tipo: 'corridoio', ala: 'est', r: [20, 90, 31, 96] },
+    // dove le strade si ritrovano
+    { id: 'terrazza', nome: 'Terrazza dei Glicini', tipo: 'sala', r: [-21, 88, 21, 110] },
+    { id: 'serra', nome: 'Serra dei Fiori di Vetro', tipo: 'tesoro', ala: 'tesoro', r: [-42, 105, -20, 124] },
+    { id: 'b1', nome: 'Scalinata della Luna', tipo: 'corridoio', r: [-4, 109, 4, 128] },
+    { id: 'eclissi', nome: "Terrazza dell'Eclissi", tipo: 'boss', r: [-24, 127, 24, 171] },
+  ],
+  vuoti: [[30, 50, 60, 73]],
+  ostacoli: [
+    [0, 34, 2.8, 'fontana'], [-10, 27, 0.7, 'lanterna'], [10, 27, 0.7, 'lanterna'], [-10, 42, 0.7, 'lanterna'], [10, 42, 0.7, 'lanterna'],   // la Fonte Lunare
+    [-52, 27, 1.4, 'fungo'], [-36, 27, 1.4, 'fungo'], [-52, 43, 1.4, 'fungo'], [-36, 43, 1.4, 'fungo'],                                  // Radura dei Funghi
+    [-48, 68.5, 1.4, 'fungo'], [-55, 72.5, 1.4, 'fungo'], [-55, 80.5, 1.4, 'fungo'], [-48, 84.5, 1.4, 'fungo'], [-41, 80.5, 1.4, 'fungo'], [-41, 72.5, 1.4, 'fungo'],   // Cerchio dei Giganti
+    [-6.5, 65, 1.9, 'aiuola'], [6.5, 65, 1.9, 'aiuola'], [-6.5, 76, 1.9, 'aiuola'], [6.5, 76, 1.9, 'aiuola'],                           // Roseto delle Spine
+    [36, 26, 0.8, 'lapide'], [42, 26, 0.8, 'lapide'], [48, 26, 0.8, 'lapide'], [54, 26, 0.8, 'lapide'],
+    [36, 44, 0.8, 'lapide'], [42, 44, 0.8, 'lapide'], [48, 44, 0.8, 'lapide'], [54, 44, 0.8, 'lapide'], [54.5, 35, 1.1, 'albero'],   // Campo delle Lapidi
+    [37, 80, 1.1, 'colonna'], [53, 80, 1.1, 'colonna'], [37, 91, 1.1, 'colonna'], [53, 91, 1.1, 'colonna'], [45, 95, 1.5, 'altare'],   // Cappella Diroccata
+    [-14, 93, 0.9, 'pilastro'], [14, 93, 0.9, 'pilastro'], [-14, 105, 0.9, 'pilastro'], [14, 105, 0.9, 'pilastro'],                 // la pergola della Terrazza
+    [-37.5, 119.5, 1.3, 'scrigno'], [-25, 119.5, 1.6, 'aiuola'],                                                                    // la Serra
+    [-16, 136, 1.2, 'colonna'], [16, 136, 1.2, 'colonna'], [-16, 150, 1.2, 'colonna'], [16, 150, 1.2, 'colonna'], [-16, 164, 1.2, 'colonna'], [16, 164, 1.2, 'colonna'],   // Terrazza dell'Eclissi
+  ],
+  porte: {
+    spine: { nome: 'Cancello delle Spine', apre: 'branco', dice: 'Il Giardiniere dei Rovi è caduto: il Cancello delle Spine si apre!' },
+  },
+  leve: [],
+  branchi: [
+    { id: 'viale', x: 0, z: 14, mobs: ['statua_muschio', 'statua_muschio'] },
+    { id: 'fonte', x: 0, z: 41.5, mobs: ['statua_muschio', 'lume_senza_nome', 'lume_senza_nome'] },
+    { id: 'radura', x: -44, z: 35, ala: 'ovest', mobs: ['velo_spore', 'velo_spore', 'velo_spore', 'velo_spore'] },
+    { id: 'cerchio', x: -48, z: 76.5, ala: 'ovest', mobs: ['velo_spore', 'velo_spore', 'volpe_luna', 'volpe_luna', 'lume_senza_nome'] },
+    { id: 'spore', x: -32, z: 99, ala: 'ovest', mobs: ['volpe_luna', 'volpe_luna', 'lume_senza_nome'] },
+    { id: 'glicini', x: 0, z: 53, ala: 'centro', mobs: ['lume_senza_nome', 'velo_spore'] },
+    { id: 'giardiniere', x: 0, z: 70.5, ala: 'centro', apre: 'spine', mobs: ['giardiniere_rovi', 'statua_muschio', 'statua_muschio'] },
+    { id: 'lapidi', x: 45, z: 35, ala: 'est', mobs: ['lume_senza_nome', 'lume_senza_nome', 'statua_muschio'] },
+    { id: 'riva', x: 44, z: 78, ala: 'est', mobs: ['lume_senza_nome', 'lume_senza_nome'] },
+    { id: 'cappella', x: 45, z: 87, ala: 'est', mobs: ['statua_muschio', 'statua_muschio', 'velo_spore', 'lume_senza_nome'] },
+    { id: 'terrazza', x: 0, z: 98, mobs: ['velo_spore', 'velo_spore', 'velo_spore', 'lume_senza_nome'] },
+    { id: 'serra', x: -31, z: 113, ala: 'tesoro', tesoro: true, mobs: ['custode_serra'] },
+  ],
+  pericoli: [
+    { id: 'spore1', nome: 'Sbuffo di spore', x: -45, z: 53.5, r: 2.8, ogni: 7000, ms: 2000, mult: 1.2, sfasa: 0 },
+    { id: 'spore2', nome: 'Sbuffo di spore', x: -45, z: 60, r: 2.8, ogni: 7000, ms: 2000, mult: 1.2, sfasa: 3500 },
+    { id: 'fatuo1', nome: 'Fuochi fatui', x: 44, z: 55, r: 2.6, ogni: 6000, ms: 1800, mult: 1.3, sfasa: 0 },
+    { id: 'fatuo2', nome: 'Fuochi fatui', x: 44, z: 61.5, r: 2.6, ogni: 6000, ms: 1800, mult: 1.3, sfasa: 2000 },
+    { id: 'fatuo3', nome: 'Fuochi fatui', x: 44, z: 68, r: 2.6, ogni: 6000, ms: 1800, mult: 1.3, sfasa: 4000 },
+  ],
+  ritorni: [{ id: 'terrazza', nome: 'Braciere del Ritorno', x: 9, z: 107, px: 6.5, pz: 105, zona: [-21, 100, 21, 128] }],
+  tesoro: { nome: 'Scrigno dei Fiori di Vetro', x: -37.5, z: 119.5, dice: 'Il Custode della Serra va in frantumi: lo Scrigno dei Fiori di Vetro si apre. Un premio in più alla fine della Prova!' },
+  varianti: [
+    { id: 'ovest', nome: 'Bosco chiuso dai rovi', nota: 'I rovi hanno chiuso il Bosco dei Funghi Lucenti: restano il Viale dei Glicini e il Campo dei Senza Luna.', chiuse: ['w1', 'radura', 'w3', 'cerchio', 'w5a', 'w5b'] },
+    { id: 'centro', nome: 'Viale sbarrato', nota: 'Il Viale dei Glicini è sbarrato dai rami caduti: restano il Bosco dei Funghi Lucenti e il Campo dei Senza Luna.', chiuse: ['c1', 'roseto', 'cancello'] },
+    { id: 'est', nome: 'Passerella marcita', nota: 'La Passerella delle Lucciole è marcita: il Campo delle Lapidi e la Cappella restano vicoli ciechi (le forze ci sono ancora), si passa dal bosco o dal viale.', allagate: ['passerella'] },
+  ],
+};
+
+export const PIANTE = { cripta: CRIPTA, forgia: FORGIA_PIANTA, giardino: GIARDINO_PIANTA };
 
 // ------------------------------------------------------------------ varianti
 // Numero della settimana (da lunedì 1 gennaio 2024, come gli affissi in data.js).
 function numeroSettimana(now) { return Math.floor((now - Date.UTC(2024, 0, 1)) / (7 * 86400000)); }
 
-// Variante della settimana: cambia ogni lunedì, e le due Prove non hanno mai la stessa posizione nel giro.
+// Variante della settimana: cambia ogni lunedì, e le Prove non hanno mai la stessa posizione nel giro.
 export function varianteSettimana(id, now = Date.now()) {
   const P = PIANTE[id];
   if (!P) return 0;
-  const n = P.varianti.length, sfasa = id === 'forgia' ? 1 : 0;
+  const n = P.varianti.length, sfasa = Math.max(0, Object.keys(PIANTE).indexOf(id));   // cripta 0, forgia 1, giardino 2
   return (((numeroSettimana(now) + sfasa) % n) + n) % n;
 }
 

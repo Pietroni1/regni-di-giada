@@ -6,6 +6,11 @@ shader_type spatial;
 // giada (pannelli lisci, lesene borchiate, filo di giada acceso), 3 lacca rossa (tavole e grata di carta illuminata),
 // 4 lamiera (piastre d'acciaio ribattute, tubi di bronzo), 5 scoria (crosta nera piena di crepe accese), 6 camera del
 // tesoro (fascia di dischi d'oro), 7 ossidiana (nera, lucida, a faccette).
+// stile 2 = giardino notturno all'aperto: zoccolo di pietra fino a 1,15 m e sopra una siepe fitta coi fiorellini che
+// fanno luce (variante 0); 8 bosco (tronchi fitti, muschio, funghetti luminosi), 9 glicini (grappoli viola che
+// pendono dalla siepe), 10 muro di pietra con l'edera e la muffa verde (cimitero), 11 serra (telai di ferro e vetri
+// accesi), 12 pietra di luna col fregio delle fasi lunari (sala del boss). `siepe` = 0 lascia la pietra fino in cima
+// (pilastri, architravi). Niente buio in alto: sopra c'è il cielo.
 render_mode diffuse_burley;
 #include "res://shader/comune.gdshaderinc"
 
@@ -17,12 +22,23 @@ uniform vec3 origine = vec3(0.0);     // origine dell'istanza: il rumore resta p
 uniform float altezza = 7.0;
 uniform int stile = 0;
 uniform int variante = 0;
+uniform float siepe = 1.0;
 varying vec3 pm;
 varying vec3 nm;
 
 void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origine;
 	nm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+// Fiorellini (o funghetti) sparsi: x = quanto il punto è fiore, y = numero casuale del fiore.
+vec2 fiori(vec2 p, float fitti, float soglia) {
+	vec2 g = p * fitti, i = floor(g);
+	vec2 o = vec2(h21(i + 1.0), h21(i + 9.0)) * 0.6 + 0.2;
+	vec2 q = fract(g) - o;
+	float chi = h21(i + 4.0);
+	float d = length(q) * (1.0 + 0.28 * cos(5.0 * atan(q.y, q.x) + chi * 6.0));
+	return vec2(smoothstep(0.17, 0.09, d) * step(soglia, chi), chi);
 }
 
 void fragment() {
@@ -197,8 +213,108 @@ void fragment() {
 			col *= 1.0 - 0.6 * vena;
 		}
 	}
-	// il buio in alto
-	col *= 1.0 - 0.85 * smoothstep(altezza * 0.42, altezza, y);
+	if (stile == 2) {
+		// --- giardino: sopra lo zoccolo di pietra la siepe, o ciò che vuole l'ala
+		float q = (sopra ? step(1.3, y) : smoothstep(1.1, 1.2, y)) * siepe;
+		vec2 su = vec2(uv.x, sopra ? uv.y : y);
+		vec3 c2 = col; float h2 = h; vec3 l2 = vec3(0.0); float r2 = 0.95;
+		if (variante == 8) {
+			// bosco: tronchi fitti, corteccia rigata, muschio in basso, funghetti che brillano
+			float tr = uv.x / 0.8 + 0.3 * sin(y * 0.4);
+			float ft = fract(tr), idt = h21(vec2(floor(tr), 2.0));
+			float tondo = sqrt(max(0.0, 1.0 - (2.0 * ft - 1.0) * (2.0 * ft - 1.0)));
+			float riga = rum(vec2(uv.x * 16.0 + idt * 9.0, y * 1.3));
+			c2 = colore * (0.45 + 0.5 * idt) * (0.25 + 1.0 * tondo) * (0.55 + 0.8 * riga);
+			float mus = smoothstep(3.4, 0.9, y) * smoothstep(0.35, 0.65, fbm(su * 0.7 + 2.0));
+			c2 = mix(c2, vec3(0.04, 0.16, 0.09) * (0.6 + 0.8 * grana), mus * 0.85);
+			vec2 fu = fiori(su + vec2(0.0, idt), 1.5, 0.6);
+			float basso = smoothstep(4.2, 2.6, y);
+			c2 = mix(c2, fregio * 0.7, fu.x * basso);
+			l2 = fregio * fu.x * basso * (1.5 + 0.7 * sin(TIME * 1.2 + fu.y * 30.0));
+			h2 = tondo * 1.6 + riga * 0.4;
+			if (sopra) { c2 = vec3(0.03, 0.10, 0.07) * (0.6 + 0.8 * grana); l2 = vec3(0.0); }
+		} else if (variante == 10 || variante == 12) {
+			// pietra fino in cima
+			c2 = col;
+			if (variante == 10) {
+				// edera a chiazze e muffa che fa un filo di luce verde
+				float ed = smoothstep(0.46, 0.62, fbm(su * 0.45 + 3.0));
+				vec2 fc = celle(su * 5.0);
+				vec3 foglia = mix(vec3(0.02, 0.08, 0.05), vec3(0.07, 0.22, 0.11), fract(fc.y * 9.7)) * (0.6 + 0.6 * smoothstep(0.0, 0.25, fc.x));
+				c2 = mix(c2, foglia, ed);
+				float muffa = smoothstep(0.035, 0.0, celle(su * 0.6 + 7.0).x) * (1.0 - ed) * smoothstep(0.4, 0.7, fbm(su * 0.25 + 9.0));
+				c2 = mix(c2, fregio * 0.4, muffa);
+				l2 = fregio * muffa * (0.7 + 0.3 * sin(TIME * 0.7 + su.x));
+				h2 = h + ed * 0.8;
+			} else if (!sopra) {
+				// fregio delle fasi lunari fra 2,5 e 3,5 m: dischi incisi, la parte in luce accesa
+				vec2 d = vec2((fract(uv.x / 1.5) - 0.5) * 1.5, y - 3.0);
+				if (abs(d.y) < 0.5) {
+					float fase = fract(floor(uv.x / 1.5) / 8.0) * 2.0 - 1.0;
+					float disco = smoothstep(0.34, 0.32, length(d));
+					float ombra = smoothstep(0.34, 0.32, length(d - vec2(fase * 0.7, 0.0)));
+					float lume = disco * (1.0 - ombra);
+					float filo = step(0.44, abs(d.y));
+					c2 = mix(c2 * 0.75, colore * 0.3, disco);
+					c2 = mix(c2, fregio * 0.8, clamp(lume + filo, 0.0, 1.0));
+					l2 = fregio * (lume * 0.8 + filo * 0.25) * (0.8 + 0.2 * sin(TIME * 0.8 + uv.x * 0.4));
+					h2 = disco * -0.8 + filo;
+				}
+			}
+			r2 = 0.8;
+		} else if (variante == 11) {
+			// serra: telai di ferro e vetri accesi d'azzurro, brina negli angoli
+			vec2 gp = vec2(uv.x / 1.3, (y - 1.2) / 1.75);
+			vec2 fr = fract(gp);
+			float telaio = clamp(step(min(fr.x, 1.0 - fr.x) * 1.3, 0.07) + step(min(fr.y, 1.0 - fr.y) * 1.75, 0.07), 0.0, 1.0);
+			float traverso = step(abs(fr.x - 0.5) * 1.3, 0.025) + step(abs(fr.y - 0.5) * 1.75, 0.025);
+			float brina = smoothstep(0.45, 0.8, fbm(su * 1.6 + 4.0));
+			vec3 vetro = fregio * (0.16 + 0.22 * brina);
+			c2 = mix(vetro, vec3(0.03, 0.035, 0.045), clamp(telaio + traverso, 0.0, 1.0));
+			l2 = fregio * (0.34 + 0.3 * brina + 0.12 * sin(TIME * 0.6 + floor(gp.x) * 2.0)) * (1.0 - clamp(telaio + traverso, 0.0, 1.0));
+			h2 = clamp(telaio + traverso, 0.0, 1.0) * 1.5;
+			r2 = mix(0.12, 0.6, telaio);
+			if (sopra) { c2 = vec3(0.03, 0.035, 0.045); l2 = vec3(0.0); }
+		} else {
+			// siepe: foglie a cellette, masse chiare e scure, fiorellini (variante 9: grappoli di glicine)
+			vec2 fc = celle(su * 10.0);
+			float foglia = fract(fc.y * 9.7);
+			c2 = mix(vec3(0.03, 0.10, 0.07), vec3(0.07, 0.23, 0.13), foglia) * (0.62 + 0.5 * smoothstep(0.0, 0.3, fc.x)) * (0.75 + 0.5 * grana);
+			c2 *= 0.62 + 0.75 * fbm(su * 0.42 + 1.0);
+			h2 = foglia * 0.9 + fbm(su * 0.42 + 1.0) * 1.2;
+			vec2 fi = fiori(su, 1.7, 0.66);
+			c2 = mix(c2, fregio * 0.75, fi.x);
+			l2 = fregio * fi.x * (0.75 + 0.35 * sin(TIME * 1.1 + fi.y * 40.0));
+			if (variante == 9 && !sopra) {
+				float cx = uv.x / 0.46;
+				float idc = h21(vec2(floor(cx), 8.0));
+				float lung = 0.7 + 2.6 * idc;
+				float dy = altezza - 0.25 - y;                         // metri sotto la cima
+				if (idc > 0.3 && dy > 0.0 && dy < lung) {
+					float larg = 0.46 * (0.2 + 0.75 * (1.0 - dy / lung));
+					float dentro = smoothstep(larg * 0.5, larg * 0.3, abs(fract(cx) - 0.5) * 0.46);
+					float acini = 0.5 + 0.5 * rum(vec2(uv.x * 17.0, y * 11.0));
+					vec3 viola = mix(fregio * 0.55, vec3(0.86, 0.74, 1.0), acini * acini * 0.6);
+					c2 = mix(c2, viola * (0.55 + 0.6 * acini), dentro);
+					l2 = mix(l2, fregio * (0.22 + 0.2 * acini), dentro);
+					h2 += dentro * acini * 1.5;
+				}
+			}
+			if (!sopra) c2 *= 1.0 + 0.3 * smoothstep(altezza - 1.4, altezza, y);      // la cima prende la luna
+		}
+		// all'aperto non c'è una volta che rimanda la luce: siepi e tronchi tengono un filo di chiarore loro (la luna
+		// diffusa), così il lato in ombra non diventa nero
+		if (variante != 11) { c2 *= 1.45; l2 += c2 * 0.3; }
+		luce += col * 0.12 * (1.0 - q);
+		col = mix(col, c2, q);
+		h = mix(h, h2, q);
+		luce = mix(luce, l2, q);
+		ruv = mix(ruv, r2, q);
+		if (variante == 11 && q > 0.5) spec = 0.7;
+	} else {
+		// il buio in alto
+		col *= 1.0 - 0.85 * smoothstep(altezza * 0.42, altezza, y);
+	}
 	ALBEDO = col;
 	ROUGHNESS = ruv;
 	SPECULAR = spec;

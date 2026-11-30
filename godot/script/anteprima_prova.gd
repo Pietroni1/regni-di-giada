@@ -14,6 +14,7 @@ var _arg := {}
 var _cripta: Cripta
 var _cam: Camera3D
 var _env: Environment
+var _cupola: MeshInstance3D          # il cielo delle Prove all'aperto: segue la visuale
 
 
 func _ready() -> void:
@@ -34,6 +35,35 @@ func _ready() -> void:
 	_env = Cripta.ambiente(id)
 	we.environment = _env
 	add_child(we)
+	if Cripta.all_aperto(id):
+		# Prova all'aperto: la luna e la cupola del cielo dello stile notturno (qui senza la passata finale)
+		var luna := DirectionalLight3D.new()
+		var lv := Cripta.luna(id)
+		luna.light_color = lv[0]
+		luna.light_energy = lv[1]
+		luna.rotation = Vector3(-0.85, 2.5, 0)
+		luna.shadow_enabled = true
+		luna.directional_shadow_max_distance = 90.0
+		add_child(luna)
+		var tav: Dictionary = Tenebra.TAVOLOZZE.get(id, Tenebra.TAVOLOZZE.sangue)
+		_cupola = MeshInstance3D.new()
+		var sf := SphereMesh.new()
+		sf.radius = 1.0
+		sf.height = 2.0
+		_cupola.mesh = sf
+		var mc := ShaderMaterial.new()
+		mc.shader = load("res://shader/tenebra_cielo.gdshader")
+		for c in ["alto", "basso", "nubi", "astro"]:
+			mc.set_shader_parameter(c, tav[c])
+		for c in ["tipo", "grande", "stelle", "aurora", "galassia"]:
+			mc.set_shader_parameter(c, float(tav[c]))
+		mc.set_shader_parameter("guglie_forza", 0.0)
+		mc.set_shader_parameter("astro_dir", Vector3(0.25, 0.38, 0.85))
+		_cupola.material_override = mc
+		_cupola.scale = Vector3.ONE * 340.0
+		_cupola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_cupola)
+		_env.background_color = tav.basso
 	_cam = Camera3D.new()
 	_cam.fov = 60.0
 	_cam.far = 400.0
@@ -107,6 +137,8 @@ func _gira() -> void:
 		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		_cam.position = Vector3(float(a[0]), float(a[1]), float(a[2]))
 		_cam.look_at(Vector3(float(b[0]), float(b[1]), float(b[2])))
+		if _cupola != null:
+			_cupola.position = _cam.position
 		await _foto(p[0])
 	if _arg.has("alto"):
 		var b1: Array = _cripta.composta.boundsMin
@@ -115,6 +147,8 @@ func _gira() -> void:
 		var cz := (float(b1[1]) + float(b2[1])) * 0.5
 		_env.fog_enabled = false
 		_env.ambient_light_energy = 3.2
+		if _cupola != null:
+			_cupola.visible = false
 		_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		var vp := get_viewport().get_visible_rect().size
 		_cam.size = maxf(float(b2[1]) - float(b1[1]) + 6.0, (float(b2[0]) - float(b1[0]) + 6.0) * vp.y / vp.x)

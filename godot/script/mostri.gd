@@ -31,6 +31,8 @@ const BESTIE := {
 	"tigre_smeraldo": {"specie": "tigre", "strisce": 1.0, "segni": Color(0.2, 1.0, 0.55), "segni_luce": 1.2, "ventre": Color(0.75, 0.9, 0.78), "occhi": Color(0.3, 1.0, 0.5), "occhi_luce": 3.0},
 	"tigre_sole_rovente": {"specie": "tigre", "strisce": 1.0, "segni": Color(1.0, 0.25, 0.05), "segni_luce": 1.6, "ventre": Color(1.0, 0.85, 0.55), "occhi": Color(1.0, 0.8, 0.2), "occhi_luce": 3.5},
 	"scimmia": {"specie": "scimmia", "taglia": 1.5, "faccia": Color(0.85, 0.42, 0.36), "criniera": Color(0.62, 0.5, 0.36), "scuro": Color(0.25, 0.15, 0.1), "occhi": Color(0.95, 0.6, 0.15)},
+	"volpe_luna": {"specie": "sciacallo", "ventre": Color(0.75, 0.85, 1.0), "ventre_luce": 0.8, "criniera": Color(0.9, 0.92, 1.0), "segni": Color(0.6, 0.7, 1.0), "sella": 0.4,
+			"occhi": Color(0.5, 0.8, 1.0), "occhi_luce": 3.5},
 	"scimmia_urlatrice": {"specie": "scimmia_urlatrice", "taglia": 1.5, "faccia": Color(0.18, 0.12, 0.12), "criniera": Color(0.42, 0.18, 0.1), "scuro": Color(0.1, 0.07, 0.06), "occhi": Color(1.0, 0.35, 0.1), "occhi_luce": 2.2},
 }
 ## Ripieghi per modello (mostri nuovi senza ricetta propria)
@@ -42,10 +44,13 @@ const LANTERNE := {
 	"lanterna_cripta": {"carta": Color(0.5, 0.42, 0.95), "fiamma": Color(0.55, 0.45, 1.0), "nastri": Color(0.12, 0.1, 0.16), "crepe": 1.0, "catene": true},
 	"lanterna_instabile": {"carta": Color(1.0, 0.35, 0.22), "fiamma": Color(1.0, 0.3, 0.08), "nastri": Color(0.2, 0.08, 0.06), "crepe": 1.5, "tremolio": 1.0},
 	"eco_spirito": {"carta": Color(0.75, 0.88, 1.0), "fiamma": Color(0.6, 0.85, 1.0), "nastri": Color(0.85, 0.9, 1.0), "luce": 1.0},
+	"lume_senza_nome": {"carta": Color(0.55, 1.0, 0.6), "fiamma": Color(0.45, 1.0, 0.5), "nastri": Color(0.1, 0.2, 0.12), "crepe": 0.8, "catene": true},
 	"spirito_canna": {"carta": Color(0.62, 0.9, 0.42), "fiamma": Color(0.55, 1.0, 0.35), "nastri": Color(0.3, 0.45, 0.18), "canne": 1.0},
 }
 const OMBRE := {
 	"ombra_cripta": {"veste": Color(0.07, 0.06, 0.1), "contorno": Color(0.45, 0.25, 0.95), "occhi": Color(0.75, 0.55, 1.0)},
+	"velo_spore": {"veste": Color(0.03, 0.12, 0.11), "contorno": Color(0.25, 1.0, 0.85), "occhi": Color(0.6, 1.0, 0.9), "opacita": 0.55},
+	"dama_luna": {"veste": Color(0.16, 0.14, 0.3), "contorno": Color(0.8, 0.75, 1.0), "occhi": Color(1.0, 0.95, 1.0), "opacita": 0.8},
 	"anima_miraggio": {"veste": Color(0.5, 0.36, 0.2), "contorno": Color(1.0, 0.65, 0.25), "occhi": Color(1.0, 0.85, 0.4), "opacita": 0.5},
 }
 
@@ -60,6 +65,7 @@ const UMANI := {
 	"cerbottaniere_selva": {"completo": ["ombra", 0], "arma": "cerbottana", "testa": "short", "capi": ["cappello_paglia"], "acc": ["fazzoletto", "foglie"], "stoffa": Color(0.24, 0.32, 0.16), "stoffa2": Color(0.14, 0.18, 0.1), "fascia": Color(0.55, 0.45, 0.2), "maschera": Color(0.35, 0.42, 0.2)},
 	"predone_dune": {"completo": ["lama", 1], "arma": "sword", "testa": "bald", "acc": ["turbante", "velo"], "stoffa": Color(0.72, 0.58, 0.38), "stoffa2": Color(0.45, 0.32, 0.2), "fascia": Color(0.6, 0.2, 0.1), "maschera": Color(0.82, 0.72, 0.52)},
 	"arciere_simun": {"completo": ["ombra", 1], "arma": "bow", "testa": "bald", "acc": ["turbante", "velo"], "stoffa": Color(0.55, 0.3, 0.16), "stoffa2": Color(0.35, 0.22, 0.14), "fascia": Color(0.75, 0.6, 0.3), "maschera": Color(0.3, 0.12, 0.08)},
+	"giardiniere_rovi": {"completo": ["lama", 3], "arma": "falcione", "testa": "hood", "capi": ["cappello_paglia"], "acc": ["foglie", "velo"], "stoffa": Color(0.12, 0.22, 0.12), "stoffa2": Color(0.08, 0.1, 0.08), "fascia": Color(0.45, 0.25, 0.5), "maschera": Color(0.06, 0.1, 0.06)},
 	"generale": {"completo": ["lama", 4], "arma": "falcione", "testa": "short", "capi": ["elmo_drago"], "acc": ["stendardi", "pennacchio"], "stoffa": Color(0.3, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.58, 0.3), "regno": Color(0.55, 0.1, 0.08)},
 }
 ## Statue (corpo base + statua.gdshader). materia: 0 argilla, 1 bronzo, 2 arenaria, 3 pietra scura.
@@ -70,6 +76,8 @@ const STATUE := {
 	"sentinella_cripta": {"completo": ["lama", 4], "arma": "lancia", "capi": ["elmo_cornuto"], "materia": 1, "colore": Color(0.38, 0.3, 0.2), "luce": Color(0.6, 0.35, 1.0)},
 	"guerriero_arenaria": {"completo": ["lama", 1], "arma": "sword", "capi": ["elmo_bronzo"], "materia": 2, "colore": Color(0.8, 0.64, 0.42)},
 	"campione_arenaria": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_drago"], "materia": 2, "colore": Color(0.78, 0.6, 0.38), "luce": Color(1.0, 0.7, 0.25), "oro": 1.0},
+	"statua_muschio": {"completo": ["lama", 2], "arma": "lancia", "testa": "topknot", "materia": 3, "colore": Color(0.24, 0.34, 0.27), "luce": Color(0.35, 1.0, 0.6)},
+	"custode_serra": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_bronzo"], "materia": 3, "colore": Color(0.42, 0.6, 0.72), "luce": Color(0.5, 0.9, 1.0), "oro": 0.4},
 	"custode_insonne": {"completo": ["lama", 4], "arma": "sword", "capi": ["elmo_drago"], "materia": 3, "colore": Color(0.22, 0.2, 0.26), "luce": Color(0.65, 0.3, 1.0), "aureola": true},
 }
 
@@ -81,7 +89,7 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 	var colore := Dati.colore(d.get("color", 0x777777))
 	var modello := String(d.get("model", ""))
 	var hp := float(d.get("hp", 0))
-	var capo := modello in ["general", "custode"]
+	var capo := modello in ["general", "custode"] or bool(d.get("dungeonBoss", false))
 	var elite := hp >= 1000.0 and not capo
 	# élite e capi un po' più grandi della taglia del server (la sagoma deve dirlo da lontano)
 	var vista := scala * (1.08 if elite else (1.12 if capo else 1.0))
@@ -101,7 +109,7 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 	if p == null:
 		return null
 	if capo:
-		segno(p, Color(1.0, 0.35, 0.15) if modello == "general" else Color(0.65, 0.35, 1.0), 1.5 * vista, true)
+		segno(p, Color(1.0, 0.35, 0.15) if modello == "general" else (Color(0.65, 0.35, 1.0) if modello == "custode" else colore), 1.5 * vista, true)
 	elif elite:
 		segno(p, Color(1.0, 0.78, 0.35), 1.0 * vista * (1.25 if modello in ["tiger", "bear"] else 1.0), false)
 	return p
