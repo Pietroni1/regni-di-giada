@@ -10,6 +10,9 @@ Gameplay alla WoW, grind coreano, dungeon a tempo (Prove del Sigillo), cavalcatu
 - Obiettivo grafico: qualità simile a un modello "orco" stilizzato e dipinto a mano (alta definizione, non low poly).
 - Non vuole i fili d'erba 3D sul terreno.
 - Usa Windows: in PowerShell `npm.cmd install` / `npm.cmd start` se gli script sono bloccati.
+- **Eseguibili e zip solo su richiesta**: non riesportare l'eseguibile Windows, i pacchetti o la cartella web a ogni
+  consegna («non serve che mi ricompili l'installer tutte le volte, te lo dico io quando farlo»). A fine lavoro basta
+  il ramo inviato su GitHub, con le immagini.
 
 ## Avvio
 ```
