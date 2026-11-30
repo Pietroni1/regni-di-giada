@@ -38,7 +38,7 @@ function vegetazione() {
     if (h < 0.9) continue;
     let salta = false;
     for (const kid of W.KINGDOM_IDS) { const v = W.KINGDOMS[kid].village; if (Math.hypot(px - v.x, pz - v.z) < 52) salta = true; }
-    if (salta || Math.hypot(px - W.CENTER.x, pz - W.CENTER.z) < 40 || W.roadDistance(px, pz) < 5) continue;
+    if (salta || Math.hypot(px - W.CENTER.x, pz - W.CENTER.z) < 40 || W.roadDistance(px, pz) < 5 || W.inLuogo(px, pz, 'libero')) continue;
     const dens = W.fbm(px * 0.018, pz * 0.018, 3, 31);
     const s = 0.8 + rnd() * 0.5, rot = rnd() * Math.PI * 2;
     const el = [r2(px), r2(h - 0.2), r2(pz), r2(s), r2(rot)];
@@ -149,6 +149,7 @@ const gioco = {
   mura: W.wallAngles().map(r2 => Math.round(r2 * 1000) / 1000),
   strade: W.ROADS.map(s => s.map(r2)),
   ostacoli: W.buildColliders(),
+  LUOGHI: W.LUOGHI,
   vegetazione: vegetazione(),
   MAPPE: mappe(),
 };

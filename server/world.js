@@ -8,7 +8,7 @@ import {
 } from '../shared/data.js';
 import {
   KINGDOMS, KINGDOM_IDS, CENTER, heightAt, villageFrame, toWorld, VILLAGE_LAYOUT, safeZoneAt, villageSpawn,
-  PLAY_LIMIT, mulberry32, DUNGEON_X,
+  PLAY_LIMIT, mulberry32, DUNGEON_X, inLuogo,
 } from '../shared/world.js';
 import { POSTURA, posturaBase, posturaColpo } from '../shared/postura.js';
 import { installaMappe, MAPPE, arrivoMappa } from './mappe.js';
@@ -191,7 +191,7 @@ export class World {
   //  · accanto ai branchi ci sono solitari più forti (élite, vita base ≥ 1000: hanno la Postura) con rinascita singola.
   initSpawns() {
     const rng = mulberry32(20261113);
-    const radura = (x, z) => Math.hypot(x + 228, z + 228) < 50 || radureBoss(x, z);   // la radura di `npm run sim` (/tp -228 -228) e le arene dei boss restano libere
+    const radura = (x, z) => Math.hypot(x + 228, z + 228) < 50 || radureBoss(x, z) || inLuogo(x, z, 'quiete');   // la radura di `npm run sim` (/tp -228 -228) e le arene dei boss restano libere
     const validPos = (x, z) => {
       if (Math.abs(x) > 245 || Math.abs(z) > 245) return false;
       if (heightAt(x, z) < 0.6 || radura(x, z)) return false;

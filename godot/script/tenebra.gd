@@ -21,7 +21,7 @@ const TAVOLOZZE := {
 		"alto": Color(0.008, 0.015, 0.09), "basso": Color(0.07, 0.13, 0.46), "nubi": Color(0.16, 0.14, 0.46), "astro": Color(0.74, 0.84, 1.0), "tipo": 1.0,
 		"grande": 0.15, "stelle": 1.0, "aurora": 0.0, "galassia": 0.75, "guglie": 0.7,
 		"nebbia": Color(0.05, 0.08, 0.3), "densita": 0.0042, "sole": Color(0.82, 0.88, 1.0), "sole_e": 0.85, "amb": Color(0.5, 0.55, 0.85), "amb_e": 0.62,
-		"forza": 0.62, "soglia": 0.36, "colore": 1.5},
+		"forza": 0.62, "soglia": 0.36, "colore": 1.3},
 	"borgo": {"ombra": Color(0.015, 0.012, 0.07), "mezzo": Color(0.34, 0.25, 0.62), "luce": Color(1.0, 0.86, 0.7),
 		"densita": 0.003, "forza": 0.5},
 	"gelo": {"ombra": Color(0.0, 0.02, 0.09), "mezzo": Color(0.2, 0.4, 0.8), "luce": Color(0.85, 0.95, 1.0),
@@ -164,6 +164,11 @@ func _mostra() -> void:
 		_lucciole.visible = si
 		_lucciole.emitting = si
 	_acqua(si)
+	# il terreno ridipinto per la notte (texture/terreno_notte.png)
+	if Mondo.notte != si:
+		Mondo.notte = si
+		if gioco != null and gioco.mondo != null and gioco.mondo._mat_terreno != null:
+			gioco.mondo._mat_terreno.set_shader_parameter("strati", Mondo.strati_terreno())
 
 
 ## Nel mondo aperto la tavolozza segue il luogo: villaggi caldi, Altopiano di ghiaccio, il resto viola e rosso.
@@ -533,7 +538,7 @@ static func _mesh_funghi() -> ArrayMesh:
 	return st.commit()
 
 
-func _mesh_cespo() -> ArrayMesh:
+static func mesh_cespo() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for f in [[0.0, 0.0, 1.0], [0.5, 0.2, 0.7], [-0.4, 0.35, 0.6], [0.1, -0.45, 0.65]]:
@@ -577,7 +582,7 @@ func _semina_funghi() -> void:
 				funghi.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * k2), Vector3(x2, Dati.altezza(x2, z2) - 0.02, z2)), Color(cl.r, cl.g, cl.b, 1.0)])
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shader/tenebra_fungo.gdshader")
-	for coppia in [[_mesh_funghi(), funghi], [_mesh_cespo(), cespi]]:
+	for coppia in [[_mesh_funghi(), funghi], [mesh_cespo(), cespi]]:
 		var voci: Array = coppia[1]
 		if voci.is_empty():
 			continue

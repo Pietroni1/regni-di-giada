@@ -942,9 +942,28 @@ Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o perso
   lungo i muri, nel colore dell'ala.
 - Il velo sui personaggi ora è appena accennato (il contorno al neon stonava col nuovo stile); i completi modellati
   (`<classe>_t`) restano.
-- Da fare se la direzione piace: texture del terreno ridipinte apposta (ora sono quelle di sempre, rese più nette dalla
-  passata), luoghi nuovi presi dagli spunti (ponte di legno, rovine, giardino con fontana di luce, villaggio sulla neve),
-  una Prova in questo stile.
+- **Terreno ridipinto per la notte** (l'autore: «procedi con texture del terreno e luoghi nuovi»):
+  `tools/godot/texture_terreno.py` ha `fai_notte()` → `godot/texture/terreno_notte.png` (gli stessi 8 materiali a
+  **1024 px** per riquadro, 8,9 MB): erba verde viva con ombre blu e fiorellini accesi, erba d'argento, sottobosco blu
+  con foglie viola e spore, sabbia lilla, terra viola coi sassolini, roccia azzurra con licheni turchesi, neve blu,
+  **selciato di ciottoli tondi** viola e azzurri col riflesso della luna (`luce_da`: ombreggiatura dipinta dal rilievo).
+  Il client lo usa a stile acceso: `Mondo.notte` (lo mette `Tenebra._mostra`), `Mondo._riquadro` sceglie l'atlante,
+  `strati_da` porta tutti i riquadri di una pila allo stesso lato (le mappe lontane mescolano riquadri da 512 e 1024).
+  Gli atlanti di giorno non cambiano. L'atlante delle mappe lontane (`terreno_mappe.png`) non ha ancora la versione notturna.
+- **Luoghi nuovi nel mondo aperto** (valgono per tutto il ramo, non solo a stile acceso, perché cambiano terreno e
+  ostacoli): `shared/luoghi.js` (`LUOGHI`: posizione, `rot`, `piano` {y, r0, r1} che spiana il terreno in `heightAt`
+  via `quotaLuoghi`, `urti` in coordinate locali aggiunti a `buildColliders`, `libero` = niente piante
+  nell'esportazione, `quiete` = niente branchi in `initSpawns` e nome della zona in `zoneAt`; `ponte` {lung, larg, y,
+  arco}). Client: `godot/script/luoghi.gd` (`Luoghi.crea(mondo)`, da `Mondo._ready`) li costruisce da codice e li fonde
+  per materiale; nomi sulla mappa grande. Sul ponte si cammina alla quota dell'impalcato: `Dati.altezza` la aggiunge,
+  `Dati.altezza_terreno` è il terreno vero (lo usa la mesh del terreno).
+  **Passerella delle Lucciole** (−116, 169: ponte di legno a schiena d'asino, pali, corde, lanterne), **Giardino della
+  Fonte Lunare** (96, 60: terrazza lastricata, emiciclo di archi con l'edera, aiuole di fiori viola, vasca con una
+  colonna di luce azzurra), **Torre del Guardiano Muto** (−92, −172: torre tonda diroccata su un colle fra i pini, una
+  feritoia accesa), **Campo dei Senza Nome** (−100, 44: steccato, cancello con due lumi verdi, lapidi, albero secco,
+  fuochi fatui). Dopo aver toccato `shared/luoghi.js`: `npm run godot:dati` e riavviare il server.
+- Da fare: versione notturna delle texture delle mappe lontane e degli edifici, un villaggio sulla neve sotto l'aurora,
+  una Prova in questo stile, luoghi più ricchi (sono forme semplici da codice).
 
 L'autore ha mandato quattro immagini di riferimento (3D «d'altri tempi», pixel grossi, cieli viola e rossi con
 l'eclissi, sagome nere, cristalli azzurri luminosi, neve blu) chiedendo di provare, in un altro ramo, a cambiare tutta

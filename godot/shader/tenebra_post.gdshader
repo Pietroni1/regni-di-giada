@@ -12,7 +12,7 @@ uniform float forza = 0.6;                 // quanto i grigi prendono la tinta d
 uniform float contrasto = 1.25;
 uniform float soglia = 0.36;
 uniform float colore = 1.45;               // saturazione dei colori veri
-uniform float nitidezza = 0.7;
+uniform float nitidezza = 0.4;
 uniform float bordi = 0.5;
 
 void fragment() {

@@ -203,6 +203,11 @@ func _draw() -> void:
 		_scritta(p, z.nome, 14, INCHIOSTRO)
 		if z.liv != "":
 			_scritta(p + Vector2(0, 16), z.liv, 12, Color(1.0, 0.82, 0.45))
+	# i luoghi del mondo aperto (shared/luoghi.js): un rombo chiaro e il nome
+	for l in Dati.gioco.get("LUOGHI", []):
+		var pl := _su(float(l.x), float(l.z))
+		draw_colored_polygon(PackedVector2Array([pl + Vector2(0, -5), pl + Vector2(5, 0), pl + Vector2(0, 5), pl + Vector2(-5, 0)]), Color(0.7, 0.85, 1.0))
+		_scritta(pl + Vector2(0, -11), String(l.nome), 11, Color(0.8, 0.9, 1.0))
 	# villaggi e i loro dintorni
 	for kid: String in Dati.KINGDOMS:
 		var reg: Dictionary = Dati.KINGDOMS[kid]
