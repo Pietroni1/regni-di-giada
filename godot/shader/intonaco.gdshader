@@ -1,7 +1,6 @@
 shader_type spatial;
 // Intonaco dipinto a mano: pennellate larghe, macchie d'umido verso terra, qualche crepa sottile.
 render_mode diffuse_burley;
-#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.80, 0.74, 0.62);
@@ -14,7 +13,6 @@ void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origine;
 	nm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	pl = VERTEX;
-	RETRO_VERTICE
 }
 
 void fragment() {

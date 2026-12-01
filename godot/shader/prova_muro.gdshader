@@ -12,7 +12,6 @@ shader_type spatial;
 // accesi), 12 pietra di luna col fregio delle fasi lunari (sala del boss). `siepe` = 0 lascia la pietra fino in cima
 // (pilastri, architravi). Niente buio in alto: sopra c'è il cielo.
 render_mode diffuse_burley;
-#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.38, 0.36, 0.45);
@@ -30,7 +29,6 @@ varying vec3 nm;
 void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origine;
 	nm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	RETRO_VERTICE
 }
 
 // Fiorellini (o funghetti) sparsi: x = quanto il punto è fiore, y = numero casuale del fiore.

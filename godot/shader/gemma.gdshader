@@ -2,12 +2,9 @@ shader_type spatial;
 // Pietre luminose dei completi alti: luce interna che pulsa piano e riflesso sul bordo.
 // Intensità bassa: col bagliore (glow) fanno un alone leggero, non un faro.
 render_mode diffuse_burley, cull_disabled;
-#include "res://shader/retro.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(1.0, 0.5, 0.1);
 uniform float forza = 1.6;
-
-void vertex() { RETRO_VERTICE }
 
 void fragment() {
 	float bordo = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);

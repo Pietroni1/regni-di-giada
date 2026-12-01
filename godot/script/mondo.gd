@@ -97,14 +97,11 @@ static func _immagine(percorso: String) -> ImageTexture:
 ## Gli 8 materiali dipinti del terreno: l'atlante 4 x 2 di texture/terreno.png diventa una pila di texture con mipmap.
 ## `notte`: lo stile «notte incantata» (tenebra.gd) usa l'atlante ridipinto texture/terreno_notte.png (riquadri da 1024).
 static var notte := false
-## `retro`: lo stile retro (retro.gd) riduce ogni riquadro a 64 punti e lo riallarga senza filtro (texel grossi).
-static var retro := false
 static var _strati: Dictionary = {}
 static func strati_terreno() -> Texture2DArray:
-	var k := "%s%s" % [notte, retro]
-	if not _strati.has(k):
-		_strati[k] = strati_da(["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"])
-	return _strati[k]
+	if not _strati.has(notte):
+		_strati[notte] = strati_da(["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"])
+	return _strati[notte]
 
 
 ## Riquadri dei due atlanti già tagliati (con mipmap): «t3» = riquadro 3 di terreno.png, «m5» = riquadro 5 di
@@ -142,14 +139,6 @@ static func strati_da(nomi: Array) -> Texture2DArray:
 			piccola.resize(lato, lato, Image.INTERPOLATE_LANCZOS)
 			piccola.generate_mipmaps()
 			lista[i] = piccola
-	if retro:
-		for i in range(lista.size()):
-			var grossa := lista[i].duplicate() as Image
-			grossa.clear_mipmaps()
-			grossa.resize(64, 64, Image.INTERPOLATE_BILINEAR)
-			grossa.resize(lato, lato, Image.INTERPOLATE_NEAREST)
-			grossa.generate_mipmaps()
-			lista[i] = grossa
 	var t := Texture2DArray.new()
 	t.create_from_images(lista)
 	return t

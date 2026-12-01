@@ -1,14 +1,11 @@
 shader_type spatial;
 // Scia di un fendente: una mezzaluna che spazza un arco (fase 0 → 1). Con giro = 1 fa tutto il cerchio.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
-#include "res://shader/retro.gdshaderinc"
 uniform vec4 colore : source_color = vec4(1.0);
 uniform float fase = 0.0;
 uniform float arco = 2.6;       // ampiezza in radianti
 uniform float interno = 0.55;   // raggio interno della lama (0..1)
 uniform float bianco = 1.0;     // quanto il filo vira al bianco (1 = come sempre, 0 = resta del colore)
-void vertex() { RETRO_VERTICE }
-
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
 	float d = length(p);

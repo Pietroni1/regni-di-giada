@@ -2,14 +2,11 @@ shader_type spatial;
 // Taglio d'ombra: una mezzaluna scura (colore2) con il bordo sottile e acceso (colore). Fusione normale, non additiva:
 // il nero resta nero anche sopra gli sfondi chiari.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-#include "res://shader/retro.gdshaderinc"
 uniform vec4 colore : source_color = vec4(0.5, 1.0, 0.2, 1.0);
 uniform vec4 colore2 : source_color = vec4(0.2, 0.05, 0.3, 1.0);
 uniform float fase = 0.0;
 uniform float arco = 2.4;
 uniform float interno = 0.7;
-void vertex() { RETRO_VERTICE }
-
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
 	float d = length(p);

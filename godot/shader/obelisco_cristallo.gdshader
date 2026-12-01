@@ -1,7 +1,6 @@
 shader_type spatial;
 // Scheggia di cristallo dell'obelisco: faccette lucide, luce interna che pulsa, bordo acceso.
 render_mode diffuse_burley;
-#include "res://shader/retro.gdshaderinc"
 
 uniform vec3 energia : source_color = vec3(0.7, 0.3, 1.0);
 uniform float luce = 1.0;
@@ -10,7 +9,6 @@ varying float alt;
 
 void vertex() {
 	alt = VERTEX.y;
-	RETRO_VERTICE
 }
 
 void fragment() {

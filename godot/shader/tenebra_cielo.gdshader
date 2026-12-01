@@ -3,7 +3,6 @@ shader_type spatial;
 // rischiarate dall'astro, un astro grande (luna con i suoi mari e l'alone colorato, oppure un'eclissi con l'anello di
 // fuoco), una galassia a spirale, un'aurora a cortine di tutti i colori e, se si vuole, guglie nere all'orizzonte.
 render_mode unshaded, cull_front, fog_disabled, shadows_disabled;
-#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 alto : source_color = vec3(0.01, 0.02, 0.10);
@@ -19,7 +18,7 @@ uniform float galassia = 0.0;
 uniform float guglie_forza = 1.0;
 varying vec3 dir;
 
-void vertex() { dir = VERTEX;  RETRO_VERTICE }
+void vertex() { dir = VERTEX; }
 
 float guglie(float az, float fitte, float seme) {
 	float n = az * fitte;

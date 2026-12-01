@@ -3,7 +3,6 @@ shader_type spatial;
 // crepe e scheggiature. Dalle crepe può filtrare una luce (élite, custodi). L'occlusione dei completi (COLOR) scurisce gli incavi.
 // materia: 0 argilla (terracotta con resti di colore), 1 bronzo (patina verde negli incavi), 2 arenaria (strati), 3 pietra scura.
 render_mode diffuse_burley;
-#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/comune.gdshaderinc"
 
@@ -22,7 +21,6 @@ void vertex() {
 	pl = VERTEX;
 	nl = NORMAL;
 	occl = COLOR.r;
-	RETRO_VERTICE
 }
 
 void fragment() {

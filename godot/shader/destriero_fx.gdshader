@@ -2,7 +2,6 @@ shader_type spatial;
 // Effetti dei destrieri al livello massimo, su quadrati sempre rivolti alla visuale (additivi, senza luci):
 // forma 0 = lingua di fuoco a due colori che sale, 1 = stella a quattro punte che palpita, 2 = ciuffo di saette.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
-#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/comune.gdshaderinc"
 
@@ -22,7 +21,6 @@ void vertex() {
 		lato = INV_VIEW_MATRIX[0].xyz * length(MODEL_MATRIX[0].xyz);
 	}
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(lato, 0.0), vec4(su, 0.0), vec4(normalize(cross(lato, su)), 0.0), MODEL_MATRIX[3]);
-	RETRO_VERTICE
 }
 
 void fragment() {

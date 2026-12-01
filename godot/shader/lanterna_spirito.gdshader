@@ -3,7 +3,6 @@ shader_type spatial;
 // un volto arrabbiato ritagliato sul davanti (UV.x = giro attorno alla lanterna, 0,25 = davanti; UV.y = dal basso in alto).
 // crepe: strappi accesi (lanterne instabili e della cripta); canne: gabbia di canne intrecciate (spiriti del canneto).
 render_mode diffuse_burley, cull_disabled;
-#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/comune.gdshaderinc"
 
@@ -13,8 +12,6 @@ uniform float accesa = 1.6;        // forza della luce che passa la carta (0 = s
 uniform float crepe = 0.0;
 uniform float canne = 0.0;
 uniform float tremolio = 0.0;      // luce che vacilla (lanterne instabili)
-
-void vertex() { RETRO_VERTICE }
 
 void fragment() {
 	vec2 uv = UV;

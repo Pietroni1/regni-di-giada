@@ -11,7 +11,6 @@ shader_type spatial;
 // petali caduti, 10 terra ed erba secca del cimitero, 11 lastre di pietra di luna con vene d'argento. `emblema` è il disegno al centro delle sale: 0 stella a petali,
 // 1 ruota dentata, 2 luna, 3 sigillo (due quadrati intrecciati), 4 sole a raggi.
 render_mode diffuse_burley;
-#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.30, 0.28, 0.33);
@@ -21,7 +20,7 @@ uniform int motivo = 0;
 uniform int emblema = 0;
 varying vec3 pm;
 
-void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;  RETRO_VERTICE }
+void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 float anello(float r, float R, float w) { return smoothstep(w, w * 0.35, abs(r - R)); }
 

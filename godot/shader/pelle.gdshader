@@ -1,7 +1,6 @@
 shader_type spatial;
 // Pelle: tono caldo con lieve variazione, più rosata dove la superficie guarda in basso.
 render_mode diffuse_burley;
-#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.86, 0.66, 0.52);
@@ -14,7 +13,6 @@ void vertex() {
 	pl = VERTEX;
 	nl = NORMAL;
 	viso = UV2;
-	RETRO_VERTICE
 }
 
 void fragment() {

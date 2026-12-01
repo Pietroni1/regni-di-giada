@@ -163,8 +163,6 @@ static func crea(classe: String, livello: int, regno := Color(0.5, 0.5, 0.5)) ->
 	p.livello = livello
 	p.passo = passo_di(livello)
 	var radice: Node3D = Personaggio._scena(FILE).instantiate()
-	if Retro.attivo():
-		Retro.dettaglio(radice, Retro.BESTIE)
 	p.add_child(radice)
 	for n in radice.get_children():
 		if n is Node3D and String(n.name) != classe + "_scheletro" and not n is AnimationPlayer:

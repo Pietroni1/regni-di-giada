@@ -3,14 +3,11 @@ shader_type spatial;
 // (cerchio con un rombo) che trattiene un po' di luce. Su un quadrato a due facce: il colore arriva dall'istanza
 // o dal parametro.
 render_mode cull_disabled, diffuse_burley;
-#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.6, 0.3, 0.9);
 uniform float luce = 0.8;
 uniform float spento = 0.0;        // 1 = stendardo di un'ala chiusa: stinto e strappato
-
-void vertex() { RETRO_VERTICE }
 
 void fragment() {
 	vec2 q = UV;                                       // (0,0) in alto a sinistra

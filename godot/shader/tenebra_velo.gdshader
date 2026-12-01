@@ -3,14 +3,13 @@ shader_type spatial;
 // texture dipinta a bassa definizione, e accende il contorno nel colore di chi è (classe, nemico, PNG): figure scure
 // con il profilo che brilla contro la nebbia.
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
-#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 uniform vec3 accento : source_color = vec3(1.0, 0.2, 0.15);
 uniform float velo = 0.4;
 uniform float bordo = 1.0;
 varying vec3 pm;
 
-void vertex() { pm = VERTEX;  RETRO_VERTICE }
+void vertex() { pm = VERTEX; }
 
 void fragment() {
 	float f = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));

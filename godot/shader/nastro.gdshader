@@ -3,7 +3,6 @@ shader_type spatial;
 // il fondo. La fase dipende dalla posizione nel mondo, così due nastri vicini non si muovono uguali. Niente parametri
 // per istanza: un solo materiale per colore.
 render_mode diffuse_burley, cull_disabled;
-#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/comune.gdshaderinc"
 
@@ -21,7 +20,6 @@ void vertex() {
 	float t = UV.y;
 	VERTEX.z += sin(TIME * velocita + ph + t * 4.0) * ampiezza * t * t * 2.0;
 	VERTEX.x += sin(TIME * velocita * 0.7 + ph * 1.3 + t * 3.0) * ampiezza * 0.5 * t * t;
-	RETRO_VERTICE
 }
 
 void fragment() {

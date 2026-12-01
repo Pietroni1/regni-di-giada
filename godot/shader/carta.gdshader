@@ -2,7 +2,6 @@ shader_type spatial;
 // Talismani di carta dei completi: carta di riso ingiallita con segni d'inchiostro inventati (non sono caratteri veri)
 // e un sigillo rosso in fondo. UV dei pezzi costruiti in Blender: x attraverso il foglio, y lungo, in metri.
 render_mode diffuse_burley, cull_disabled;
-#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/ornati.gdshaderinc"
 
@@ -11,7 +10,7 @@ uniform vec3 inchiostro : source_color = vec3(0.04, 0.03, 0.03);
 uniform vec3 sigillo : source_color = vec3(0.6, 0.06, 0.04);
 varying vec3 pl;
 
-void vertex() { pl = VERTEX;  RETRO_VERTICE }
+void vertex() { pl = VERTEX; }
 
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);          // il glTF capovolge la v

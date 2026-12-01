@@ -5,7 +5,6 @@ shader_type spatial;
 // I completi (usa_orlo) leggono la seconda UV «Orlo» (x lungo l'orlo, y distanza, in metri) e l'occlusione dipinta (rosso
 // del colore dei vertici): orlo ribattuto, fascia ricamata col motivo della classe nel colore «ricamo», cuciture.
 render_mode diffuse_burley, cull_disabled;
-#include "res://shader/retro.gdshaderinc"
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/ornati.gdshaderinc"
 
@@ -25,7 +24,6 @@ varying vec3 nl;
 void vertex() {
 	pl = VERTEX;
 	nl = NORMAL;
-	RETRO_VERTICE
 }
 
 void fragment() {

@@ -1,7 +1,6 @@
 shader_type spatial;
 // Acqua: onde leggere sulla normale, più trasparente a riva.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
-#include "res://shader/retro.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.10, 0.33, 0.42);
 
@@ -9,7 +8,7 @@ varying vec3 pm;
 
 float onda(vec2 p, float t) { return sin(p.x * 0.9 + t) * 0.5 + sin(p.y * 1.3 - t * 0.8) * 0.3 + sin((p.x + p.y) * 2.1 + t * 1.7) * 0.2; }
 
-void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;  RETRO_VERTICE }
+void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	float e = 0.15;

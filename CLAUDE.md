@@ -1015,31 +1015,11 @@ Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o perso
 - Da fare: versione notturna delle texture delle mappe lontane e degli edifici, luoghi più ricchi (sono forme semplici
   da codice), il cielo con la luna anche a stile spento nel Giardino.
 
-### Prova «retro PSX» (stile 2, stesso ramo)
-L'autore: «facciamo un test grafico stile retro low poly e shader psx». È una **terza scelta di stile** accanto alle
-altre due (Impostazioni → «Stile grafico (prove)»: Di sempre / Notte incantata / Retro PSX; `--stile=2`; nel copione
-`stile 2`). Da sapere: prima aveva bocciato i pixel grossi della prima stesura dark fantasy («troppo low res»); questo
-test l'ha chiesto lui apposta, quindi qui i pixel grossi sono voluti. Non cambia modelli né dati: cambia come si disegna.
-- `godot/script/retro.gd` (`Retro`, creato da `Gioco._ready`; `Retro.applica(we, sole)` chiamata da `Gioco._ambiente`):
-  - passata finale `retro_post.gdshader` (CanvasLayer −1, sotto l'interfaccia): immagine a ~270 righe con pixel quadrati
-    **interi** (a 1080p 4×4, a 900p 3×3; `--retro_righe=N`), colore a 15 bit con la retinatura ordinata 4×4;
-  - **vertici a scatti**: parametro globale `retro_griglia` (project.godot → `[shader_globals]`), letto da
-    `shader/retro.gdshaderinc`; **tutti i 54 shader spaziali chiudono il loro `vertex()` con `RETRO_VERTICE`** (scrive
-    `POSITION`; a griglia 0 è la proiezione di sempre). Uno shader spaziale nuovo deve includerlo e chiamarlo, sennò non
-    scatta. I materiali normali (StandardMaterial3D: piccoli arredi) non scattano;
-  - **pochi poligoni**: `Viewport.mesh_lod_threshold` = 64 (i modelli importati usano i livelli di dettaglio più poveri
-    già da vicino: personaggi e piante a facce; `--retro_lod=N`); bestie e destrieri tengono sei volte più dettaglio
-    (`Retro.dettaglio`, `lod_bias`: sennò i lupi diventavano schegge);
-  - terreno a texel grossi (`Mondo.retro`: ogni riquadro ridotto a 64 punti e riallargato senza filtro);
-  - niente ombre del sole, niente bagliore, niente antialias; nebbia piatta e vicina, cielo dello stesso colore (va
-    tolto `env.sky`: con lo sfondo a colore il renderer Compatibilità lo disegnava lo stesso);
-  - i corpi con texture passano a `retro_std.gdshader` (texture senza filtro, mappatura affine: `Retro.vesti_corpo`,
-    chiamata da `Personaggio.umano`; vale per i modelli costruiti a stile acceso).
-- Visto in gioco: villaggio, campagna con lupi e orso, personaggio da vicino, in sella; lo stile di sempre resta uguale
-  dopo il ritocco agli shader (confronto a schermo). **Non visti**: Prove, mappe lontane, effetti delle tecniche,
-  prestazioni e resa su un PC vero, browser. Non fatto: mappatura affine sugli shader procedurali (solo sui corpi),
-  luce per vertice, modelli davvero rifatti a pochi poligoni (sono i livelli di dettaglio automatici di Godot: sulle
-  vesti dei personaggi qualche faccia si apre).
+**Prova «retro PSX»: fatta e tolta.** L'autore aveva chiesto «un test grafico stile retro low poly e shader psx»
+(pixel grossi a ~270 righe, colore a 15 bit con retinatura, vertici a scatti, modelli a pochi poligoni con i livelli di
+dettaglio forzati, nebbia piatta); viste foto e video ha detto «eliminiamo questa ultima parte di test grafico e
+torniamo al nostro lavoro dark fantasy». Il commit è stato annullato per intero (resta nella storia del ramo:
+`087d36f`). **Non riproporlo**: la direzione è la «notte incantata» qui sopra.
 
 L'autore ha mandato quattro immagini di riferimento (3D «d'altri tempi», pixel grossi, cieli viola e rossi con
 l'eclissi, sagome nere, cristalli azzurri luminosi, neve blu) chiedendo di provare, in un altro ramo, a cambiare tutta

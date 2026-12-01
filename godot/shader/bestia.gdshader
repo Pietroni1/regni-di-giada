@@ -1,7 +1,6 @@
 shader_type spatial;
 // Bestie dei mostri (mostri.glb): vedi bestia.gdshaderinc.
 render_mode diffuse_burley;
-#include "res://shader/retro.gdshaderinc"
 
 #include "res://shader/bestia.gdshaderinc"
 

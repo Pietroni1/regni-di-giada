@@ -3,7 +3,6 @@ shader_type spatial;
 // texture dipinte ripetibili (texture/terreno.png, generate da tools/godot/texture_terreno.py): costa pochi campionamenti
 // al posto del rumore calcolato punto per punto. L'altezza (alfa) fa incastrare i materiali ai confini e dà il rilievo.
 render_mode diffuse_burley, specular_schlick_ggx;
-#include "res://shader/retro.gdshaderinc"
 
 uniform sampler2D pesi_a : filter_linear, repeat_disable;   // secco, bosco, sabbia, terra
 uniform sampler2D pesi_b : filter_linear, repeat_disable;   // roccia, neve, lastricato
@@ -26,7 +25,6 @@ vec3 rilievo(vec3 n, vec3 pos, float h, float forza) {
 
 void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	RETRO_VERTICE
 }
 
 void fragment() {

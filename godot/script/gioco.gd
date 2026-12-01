@@ -40,7 +40,6 @@ var lento_fino := 0.0
 var _fermo_immagine := 0.0
 var cripta: Cripta = null
 var tenebra: Tenebra                # stile dark fantasy (prova): cielo, tavolozze per zona, passata finale
-var retro: Retro                    # stile retro (prova PSX): pixel grossi, 15 bit, vertici a scatti, pochi poligoni
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
 var marchi_miei: Dictionary = {}       # id del nemico → { n, resto }: i Marchi che ho inciso io (Ombra)
@@ -85,8 +84,6 @@ func _ready() -> void:
 	tenebra = Tenebra.new()
 	tenebra.gioco = self
 	add_child(tenebra)
-	retro = Retro.new()
-	add_child(retro)
 	viaggi = Viaggi.new()
 	viaggi.gioco = self
 	hud.radice.add_child(viaggi)
@@ -681,10 +678,6 @@ func _ambiente(zona: String) -> void:
 	mondo.visible = zona == ""
 	if tenebra != null:
 		tenebra.zona(zona, dentro, cripta.id_prova if (dentro and cripta != null) else "", we, _amb_fuori)
-	if retro != null:
-		retro.applica(we, sole)
-		if mondo != null and mondo._mat_terreno != null:
-			mondo._mat_terreno.set_shader_parameter("strati", Mondo.strati_terreno())
 
 
 ## Lo stile grafico è cambiato dalle Impostazioni: si rifà l'ambiente della zona in cui si è.
