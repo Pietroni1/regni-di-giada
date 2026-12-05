@@ -1,6 +1,8 @@
 // Geografia del mondo, condivisa da server e client.
 // Tutto è deterministico: server e client calcolano esattamente lo stesso terreno.
 import { MAPPE_X, altezzaMappa, zonaSicuraMappa, zonaMappa } from './mappe.js';
+import { LUOGHI, luogoMondo, quotaLuoghi, inLuogo, pitturaLuoghi } from './luoghi.js';
+export { LUOGHI, inLuogo, luogoMondo, pitturaLuoghi };
 
 export const WORLD_HALF = 300;
 export const PLAY_LIMIT = 280;
@@ -203,7 +205,7 @@ export function heightAt(x, z) {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d < 82) h = lerp(VILLAGE_HEIGHT, h, smoothstep(47, 82, d));
   }
-  return h;
+  return quotaLuoghi(x, z, h);          // i luoghi del mondo aperto col loro piano (shared/luoghi.js)
 }
 
 // ---------------------------------------------------------------- zone
@@ -224,6 +226,7 @@ export function zoneAt(x, z) {
   const safe = safeZoneAt(x, z);
   if (safe) return { name: KINGDOMS[safe].villageName, safe };
   if (Math.max(Math.abs(x), Math.abs(z)) > 236) return { name: 'Monti Nebbiosi' };
+  for (const l of LUOGHI) if (Math.hypot(x - l.x, z - l.z) < l.quiete) return { name: l.nome };
   if (Math.hypot(x - CENTER.x, z - CENTER.z) < 95) return { name: 'Altopiano delle Spade Spezzate' };
   for (const kid of KINGDOM_IDS) {
     const v = KINGDOMS[kid].village;
@@ -250,6 +253,14 @@ export function buildColliders() {
     for (const a of wallAngles()) {
       const c = toWorld(f, Math.sin(a) * WALL_RADIUS, Math.cos(a) * WALL_RADIUS);
       list.push({ t: 'circle', x: c.x, z: c.z, r: 2.3 });
+    }
+  }
+  // gli ostacoli dei luoghi del mondo aperto
+  for (const l of LUOGHI) {
+    for (const u of l.urti) {
+      const c = luogoMondo(l, u.x, u.z);
+      if (u.t === 'b') list.push({ t: 'box', x: c.x, z: c.z, hw: u.hw, hd: u.hd, cos: Math.cos(l.rot + u.rot), sin: Math.sin(l.rot + u.rot) });
+      else list.push({ t: 'circle', x: c.x, z: c.z, r: u.r });
     }
   }
   return list;

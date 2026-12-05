@@ -712,6 +712,13 @@ func _su_prove(m: Dictionary) -> void:
 			var dd := _etichetta(_scelta_prove, String(pr.desc))
 			dd.custom_minimum_size = Vector2(450, 0)
 			dd.add_theme_font_size_override("font_size", 12)
+		if pr.get("pianta") is Dictionary and String(pr.pianta.get("nota", "")) != "":
+			# la strada che cambia ogni settimana
+			var vv := _etichetta(_scelta_prove, "Questa settimana — %s. %s" % [String(pr.pianta.nome), String(pr.pianta.nota)])
+			vv.custom_minimum_size = Vector2(450, 0)
+			vv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vv.add_theme_font_size_override("font_size", 12)
+			vv.add_theme_color_override("font_color", Color(1.0, 0.68, 0.5))
 		var riga := HBoxContainer.new()
 		_scelta_prove.add_child(riga)
 		var best := _etichetta(riga, "Migliore superata: %s" % ("+%d" % int(pr.best) if int(pr.get("best", 0)) > 0 else "—"))
@@ -741,7 +748,8 @@ func _riempi_scuderia() -> void:
 	_compra_cavallo.visible = not (c is Dictionary)
 	_addestra.visible = c is Dictionary
 	if not (c is Dictionary):
-		_testo_scuderia.text = "Un Puledro costa %d tael (dal livello %d).\nIn sella ti muovi più in fretta e usi le tecniche a cavallo; il destriero cresce combattendo con te." % [int(H.price), int(H.minLevel)]
+		_testo_scuderia.text = "Un Puledro costa %d tael (dal livello %d).\nIn sella ti muovi più in fretta e usi le tecniche a cavallo della tua classe; il destriero cresce combattendo con te." % [int(H.price), int(H.minLevel)]
+		TecnicheDestriero.elenco_scuderia(_testo_scuderia, gioco.classe, 0)
 		_compra_cavallo.text = "Compra un Puledro (%d tael)" % int(H.price)
 		return
 	var lv := int(c.lvl)
@@ -753,11 +761,9 @@ func _riempi_scuderia() -> void:
 	else:
 		righe.append("Ha raggiunto il livello massimo.")
 		_addestra.visible = false
-	righe.append("Premi R per salire in sella o scendere.")
-	for sid in Dati.gioco.MOUNT_SKILLS:
-		var sk: Dictionary = Dati.SKILLS[sid]
-		righe.append("%s%s" % [sk.name,"" if lv >= int(sk.hlvl) else "  (dal livello %d)" % int(sk.hlvl)])
+	righe.append("Premi %s per salire in sella o scendere." % Tasti.nome("cavalcatura"))
 	_testo_scuderia.text = "\n".join(PackedStringArray(righe))
+	TecnicheDestriero.elenco_scuderia(_testo_scuderia, gioco.classe, lv)
 
 
 # ------------------------------------------------------------------ menu, impostazioni, aiuto
@@ -782,7 +788,7 @@ func _crea_impostazioni() -> void:
 	impostazioni = f[0]
 	var v: VBoxContainer = f[1]
 	var intero := CheckButton.new()
-	intero.text = "Schermo intero  [F11]"
+	Tasti.registra(intero, "Schermo intero  [{schermo_intero}]")
 	intero.button_pressed = Impostazioni.schermo_intero
 	intero.toggled.connect(func(si: bool) -> void:
 		Impostazioni.schermo_intero = si
@@ -812,6 +818,15 @@ func _crea_impostazioni() -> void:
 		Impostazioni.numeri_danno = si
 		_salva_impostazioni())
 	v.add_child(num)
+	var st := CheckButton.new()
+	st.text = "Stile dark fantasy (prova)"
+	st.tooltip_text = "Cielo con l'eclissi, colori cupi per zona, pixel grossi. Spento: la grafica di sempre."
+	st.button_pressed = Impostazioni.stile == 1
+	st.toggled.connect(func(si: bool) -> void:
+		Impostazioni.stile = 1 if si else 0
+		_salva_impostazioni()
+		gioco.cambia_stile())
+	v.add_child(st)
 	_etichetta(v, "Il motore grafico (Compatibilità o Forward+) si cambia dall'editor di Godot, in alto a destra.", Color(0.65, 0.63, 0.58), 11)
 
 
@@ -839,9 +854,12 @@ func _crea_aiuto() -> void:
 	aiuto = f[0]
 	var testo := """MOVIMENTO E VISUALE
 {avanti}{sinistra}{indietro}{destra} (o frecce) o clic sul terreno: muoversi  ·  tasto destro trascinato, {ruota_sx} / {ruota_dx}: girare la visuale  ·  rotellina: zoom
+{autocorsa} (o tasto centrale del mouse): corsa automatica, si ferma con avanti, indietro o Esc
+TASTI: tutti i comandi si cambiano da Impostazioni → «Personalizza i tasti» (o dal menu Esc): due tasti per azione,
+anche con Maiusc / Ctrl / Alt e con i tasti laterali del mouse.
 
 COMBATTIMENTO
-Clic su un nemico o {bersaglio}: bersaglio e attacco automatico  ·  {barra_1}-{barra_10}: barra rapida  ·  {suprema}: Tecnica Suprema (dal livello 15)
+Clic su un nemico o {bersaglio} ({bersaglio_prec}: precedente; {attacca}: attacca il bersaglio): bersaglio e attacco automatico  ·  {barra_1}-{barra_10}: barra rapida  ·  {suprema}: Tecnica Suprema (dal livello 15)
 Pochi tasti: due COLPI BASE (tacca verde) sempre premibili, un COLPO FINALE (rosso), un'INTERRUZIONE (azzurra),
 uno SCATTO (viola), il POTENZIAMENTO di classe (arancio) e la mossa di Via. L'attacco automatico continua anche camminando.
 Il colpo base singolo dà punti di Concentrazione: il finale fa più danni su un bersaglio per ogni punto.

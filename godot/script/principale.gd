@@ -31,6 +31,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		_arg[p[0]] = p[1] if p.size() > 1 else "1"
+	if _arg.has("stile"):
+		Impostazioni.stile = int(_arg.stile)          # prove: --stile=0 grafica di sempre, 1 dark fantasy (non si salva)
 	_interfaccia()
 	Rete.aperta.connect(_connesso)
 	Rete.chiusa.connect(_disconnesso)
@@ -347,6 +349,30 @@ func _prova_automatica() -> void:
 				while Time.get_ticks_msec() < lim4 and Vector2(gioco.me.x - float(p[1]), gioco.me.z - float(p[2])).length() > 4.0:
 					await get_tree().process_frame
 			"tecnica": gioco.usa_tecnica(p[1])
+			"premi", "mouse":
+				# premi codice [maiusc] [ctrl] [alt]  ·  mouse indice [maiusc]…: un comando vero, come dalla tastiera o dal mouse
+				var evento: InputEventWithModifiers
+				if p[0] == "premi":
+					var ek := InputEventKey.new()
+					ek.physical_keycode = int(p[1]) as Key
+					ek.keycode = int(p[1]) as Key
+					evento = ek
+				else:
+					var em := InputEventMouseButton.new()
+					em.button_index = int(p[1]) as MouseButton
+					em.position = Vector2(8, 8)
+					evento = em
+				evento.shift_pressed = "maiusc" in p
+				evento.ctrl_pressed = "ctrl" in p
+				evento.alt_pressed = "alt" in p
+				evento.set("pressed", true)
+				Input.parse_input_event(evento)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				var su := evento.duplicate()
+				su.set("pressed", false)
+				Input.parse_input_event(su)
+				await get_tree().process_frame
 			"mappa": gioco.mappa.apri_chiudi()
 			"diario": gioco.missioni.apri_chiudi()
 			"imprese": gioco.altolivello.apri_imprese()
@@ -480,6 +506,17 @@ func _prova_automatica() -> void:
 					if e.tipo == "n" and String(e.info.get("role", "")) == "custode":
 						Rete.manda({"t": "trial", "npc": e.id, "a": p[1], "p": p[2] if p.size() > 2 else "cripta"})
 						break
+			"stile":   # stile 0|1: grafica di sempre o dark fantasy (come l'interruttore delle Impostazioni, senza salvare)
+				Impostazioni.stile = int(p[1])
+				gioco.cambia_stile()
+			"prova_tp":
+				# prova_tp x z: dentro una Prova, teletrasporto GM in coordinate della pianta (shared/prove.js)
+				if gioco.cripta != null:
+					Rete.manda({"t": "chat", "m": "/tp %.1f %.1f" % [gioco.cripta.origine.x + float(p[1]), gioco.cripta.origine.y + float(p[2])]})
+			"finche_prova":   # aspetta (fino a 5 minuti veri) di essere dentro una Prova
+				var fino_p := Time.get_ticks_msec() + 300000
+				while gioco.cripta == null and Time.get_ticks_msec() < fino_p:
+					await get_tree().process_frame
 			"impara": Rete.manda({"t": "skup", "s": p[1]})
 			"cammina": gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
 			"suprema": gioco.usa_suprema()

@@ -298,6 +298,95 @@ def fai_mappe():
     return out
 
 
+def luce_da(alt, forza=1.0):
+    """Ombreggiatura dipinta: luce dall'alto a sinistra ricavata dal rilievo (come una pennellata chiara sul bordo)."""
+    gx = alt - np.roll(alt, 2, axis=1)
+    gy = alt - np.roll(alt, 2, axis=0)
+    return np.clip((gx + gy) * 6.0 * forza, -1, 1)
+
+
+def fai_notte():
+    """Atlante della «notte incantata» (stile di prova, godot/script/tenebra.gd): gli stessi 8 materiali ridipinti per
+    la notte fiabesca degli spunti dell'autore: erba verde viva con le ombre blu e i fiorellini accesi, sottobosco blu,
+    sabbia lilla, selciato di ciottoli tondi viola e azzurri con il riflesso della luna, roccia azzurra, neve blu.
+    Tratti più netti e più contrasto degli atlanti di giorno; si genera a 1024 px per riquadro."""
+    out = []
+    # 0 prato: fili netti, ombre blu, fiorellini che brillano
+    c, a = erba((0.03, 0.16, 0.14), (0.08, 0.36, 0.14), (0.3, 0.62, 0.2), 110, fiori=False)
+    fili = pennellate(220, 40, 111)
+    c = mescola3(c, (0.45, 0.8, 0.3), scalino(fili, 0.66, 0.8) * 0.55)
+    c = mescola3(c, (0.02, 0.07, 0.16), scalino(pennellate(40, 150, 112), 0.62, 0.8) * 0.6)
+    m, ident = macchie(34, 0.007, 113)
+    petalo = np.where((ident > 0.66)[..., None], np.array([0.75, 0.95, 1.0]), np.where((ident > 0.33)[..., None], np.array([0.8, 0.55, 1.0]), np.array([1.0, 0.95, 0.7])))
+    c = c * (1 - m[..., None]) + petalo * m[..., None]
+    out.append((c, np.maximum(a, m * 0.9)))
+    # 1 secco → erba d'argento: steli chiari azzurri su terra viola
+    c, a = erba((0.1, 0.12, 0.26), (0.2, 0.32, 0.42), (0.55, 0.72, 0.78), 120, fiori=False)
+    nudo = scalino(frattale(5, 4, 121), 0.55, 0.75)
+    c = mescola3(c, (0.2, 0.14, 0.26), nudo * 0.75); a = a * (1 - nudo * 0.5)
+    out.append((c, a))
+    # 2 bosco: sottobosco blu-verde, foglie cadute viola e spore accese
+    c, a = erba((0.015, 0.07, 0.1), (0.04, 0.18, 0.14), (0.1, 0.34, 0.2), 130, fiori=False)
+    m, ident = macchie(110, 0.014, 131)
+    foglia = np.where((ident > 0.5)[..., None], np.array([0.34, 0.16, 0.42]), np.array([0.18, 0.12, 0.34]))
+    c = c * (1 - m[..., None] * 0.85) + foglia * m[..., None] * 0.85
+    sp, _ = macchie(26, 0.004, 132)
+    c = mescola3(c, (0.4, 1.0, 0.85), sp)
+    out.append((c, np.maximum(a, m * 0.7)))
+    # 3 sabbia: lilla chiara con le onde del vento
+    onde = np.sin((np.mgrid[0:N, 0:N][0] / N * 14 + frattale(3, 3, 140) * 2.2) * 2 * np.pi) * 0.5 + 0.5
+    grana = frattale(96, 2, 141)
+    c = mescola((0.36, 0.34, 0.6), (0.78, 0.76, 0.95), onde * 0.65 + frattale(4, 3, 142) * 0.35)
+    c *= (0.9 + 0.2 * grana)[..., None]
+    m, _ = macchie(46, 0.005, 143)
+    c = mescola3(c, (0.2, 0.18, 0.4), m * 0.8)
+    out.append((c, 0.3 + 0.35 * onde + 0.1 * grana + m * 0.3))
+    # 4 terra: sentiero viola scuro con sassolini azzurri
+    grande = frattale(4, 4, 150); solchi = pennellate(24, 110, 151)
+    c = mescola((0.12, 0.08, 0.2), (0.3, 0.2, 0.4), grande * 0.6 + solchi * 0.4)
+    c *= (0.85 + 0.3 * frattale(48, 2, 152))[..., None]
+    sasso, ident = macchie(90, 0.008, 153)
+    alt4 = 0.3 + 0.25 * solchi + sasso * 0.5
+    c = mescola3(c, (0.42, 0.46, 0.66), sasso * (0.5 + 0.4 * ident))
+    c *= (1.0 + 0.5 * luce_da(alt4))[..., None]
+    out.append((c, alt4))
+    # 5 roccia: strati azzurri, crepe nere, licheni turchesi
+    strati = pennellate(6, 48, 160) * 0.6 + frattale(8, 4, 161) * 0.4
+    d1, bordo, ident = celle_voronoi(100, 162)
+    crepa = (1 - scalino(bordo, 0.0, 0.05)) * 0.65
+    c = mescola((0.1, 0.12, 0.24), (0.42, 0.46, 0.66), strati)
+    c *= (0.8 + 0.34 * ident)[..., None]
+    c *= (0.8 + 0.4 * frattale(36, 3, 164))[..., None]                     # grana: non lastre lisce
+    alt5 = 0.25 + 0.6 * strati * (1 - crepa)
+    c *= (1.0 + 0.6 * luce_da(alt5))[..., None]
+    c = mescola3(c, (0.02, 0.02, 0.06), crepa * 0.9)
+    lichene = scalino(frattale(10, 3, 163), 0.62, 0.78)
+    c = mescola3(c, (0.15, 0.6, 0.5), lichene * 0.5)
+    out.append((c, alt5))
+    # 6 neve: cumuli chiari, ombre blu profonde, scintillii
+    cumuli = frattale(4, 4, 170)
+    vento = frattale(9, 3, 171)
+    c = mescola((0.3, 0.45, 0.85), (0.92, 0.97, 1.0), scalino(cumuli * 0.7 + vento * 0.3, 0.25, 0.7))
+    m, _ = macchie(90, 0.003, 172)
+    c = mescola3(c, (1.0, 1.0, 1.0), m)
+    out.append((c, 0.3 + 0.6 * cumuli))
+    # 7 selciato: ciottoli tondi viola, blu e ardesia, col riflesso della luna e le fughe quasi nere
+    d1, bordo, ident = celle_voronoi(324, 180)
+    fuga = 1 - scalino(bordo, 0.04, 0.16)
+    bomba = scalino(bordo, 0.0, 0.5)                                       # 0 al bordo del ciottolo, 1 al centro
+    tinta = np.where((ident > 0.66)[..., None], np.array([0.44, 0.36, 0.72]), np.where((ident > 0.33)[..., None], np.array([0.32, 0.4, 0.76]), np.array([0.4, 0.42, 0.6])))
+    c = tinta * (0.55 + 0.6 * bomba)[..., None]
+    c *= (0.85 + 0.3 * frattale(40, 3, 181))[..., None]
+    alt7 = (1 - fuga) * (0.35 + 0.55 * bomba)
+    lu = luce_da(alt7, 1.4)
+    c = c * (1.0 + 0.55 * lu)[..., None] + np.array([0.5, 0.55, 0.8]) * np.clip(lu, 0, 1)[..., None] * 0.35
+    c = mescola3(c, (0.03, 0.02, 0.08), fuga * 0.95)
+    muschio = fuga * scalino(frattale(5, 3, 182), 0.5, 0.72)
+    c = mescola3(c, (0.08, 0.4, 0.2), muschio * 0.8)
+    out.append((c, alt7))
+    return out
+
+
 def salva_atlante(tasselli, percorso):
     atlante = np.zeros((N * 2, N * 4, 4), dtype=np.uint8)
     for k, (col, alt) in enumerate(tasselli):
@@ -318,4 +407,8 @@ if __name__ == '__main__':
     var = np.stack([frattale(3, 5, 90), frattale(4, 5, 91), frattale(6, 4, 92)], axis=2)
     Image.fromarray((var * 255).astype(np.uint8), 'RGB').resize((256, 256), Image.LANCZOS).save(os.path.join(dest, 'variazione.png'), optimize=True)
     Image.fromarray(atlante[..., :3], 'RGB').save(os.path.join(dest, '..', '..', 'tools', 'godot', '_anteprima_terreno.png')) if '--anteprima' in sys.argv else None
+    # atlante della notte (stile di prova): riquadri da 1024 px
+    N = 1024
+    notte = salva_atlante(fai_notte(), os.path.join(dest, 'terreno_notte.png'))
+    Image.fromarray(notte[::2, ::2, :3], 'RGB').save(os.path.join(dest, '..', '..', 'tools', 'godot', '_anteprima_notte.png')) if '--anteprima' in sys.argv else None
     print('scritti', dest)

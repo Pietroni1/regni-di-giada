@@ -26,6 +26,7 @@ var distanza := 13.0
 var _trascina := false
 var _dist_vista := 13.0
 
+var autocorsa := false            # corsa automatica (tasto «autocorsa»): si va avanti da soli
 var intento: Dictionary = {}       # { tipo: "muovi" | "attacco" | "tecnica", ... }
 var prossimo_attacco := 0.0
 var ultimo_invio := 0.0
@@ -38,6 +39,7 @@ var stordito_fino := 0.0
 var lento_fino := 0.0
 var _fermo_immagine := 0.0
 var cripta: Cripta = null
+var tenebra: Tenebra                # stile dark fantasy (prova): cielo, tavolozze per zona, passata finale
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
 var marchi_miei: Dictionary = {}       # id del nemico → { n, resto }: i Marchi che ho inciso io (Ombra)
@@ -52,6 +54,7 @@ var _alberi_t := 0.0
 var _passo_t := 0.0
 var _amb_fuori: Environment = null
 var _amb_cripta: Environment = null
+var _amb_prove: Dictionary = {}     # id della Prova → Environment
 var _dentro := false
 var mappa: MappaGrande = null      # mappa grande delle zone (tasto M)
 var viaggi: Viaggi = null           # finestra dei viaggi e classifica dell'arena (viaggi.gd)
@@ -78,6 +81,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.gioco = self
 	add_child(hud)
+	tenebra = Tenebra.new()
+	tenebra.gioco = self
+	add_child(tenebra)
 	viaggi = Viaggi.new()
 	viaggi.gioco = self
 	hud.radice.add_child(viaggi)
@@ -147,6 +153,9 @@ func nome_zona() -> String:
 		var v: Dictionary = Dati.KINGDOMS[kid].village
 		if Vector2(me.x - float(v.x), me.z - float(v.z)).length() < float(Dati.costanti.SAFE_RADIUS):
 			return String(Dati.KINGDOMS[kid].villageName)
+	for l in Dati.gioco.get("LUOGHI", []):
+		if Vector2(me.x - float(l.x), me.z - float(l.z)).length() < float(l.quiete):
+			return String(l.nome)
 	var c: Dictionary = Dati.costanti.CENTER
 	if Vector2(me.x - float(c.x), me.z - float(c.z)).length() < 95.0:
 		return "Altopiano delle Spade Spezzate"
@@ -536,23 +545,42 @@ func _suono_tecnica(sk: Dictionary, mia: bool) -> void:
 		_: Suoni.suona("aura", vol)
 
 
+## Entrando o uscendo da una Prova il server dimentica ciò che ci aveva mostrato (e non manda le rimozioni): le
+## entità viste fin lì si tolgono qui, quelle ancora in vista tornano con il prossimo aggiornamento.
+func _svuota_entita() -> void:
+	for id in ents:
+		var e: Entita = ents[id]
+		if is_instance_valid(e):
+			e.queue_free()
+	ents.clear()
+	lanci_nemici.clear()
+	bersaglio = null
+
+
 func _su_dg_start(m: Dictionary) -> void:
 	if cripta != null:
 		cripta.queue_free()
-	cripta = Cripta.crea(float(m.ox), float(m.oz), String(m.get("dg", "cripta")))
+	_svuota_entita()
+	# la pianta (variante della settimana, porte, braciere, scrigno) la decide il server: qui si disegna quella
+	cripta = Cripta.crea(float(m.ox), float(m.oz), String(m.get("dg", "cripta")), m.get("pianta", {}))
 	add_child(cripta)
+	Tenebra.arreda_prova(cripta)          # stile notturno: funghi luminosi lungo i muri
 	prova = {"kl": m.get("kl", 2), "affixes": m.get("affixes", [])}
-	bersaglio = null
 	intento = {}
+	_zona_amb = "-"                 # l'ambiente è quello di questa Prova
 
 
 func _su_dg(m: Dictionary) -> void:
 	prova = m
 	prova["ricevuto"] = ora()
+	if cripta != null:
+		cripta.aggiorna_stato(m.get("po", {}), String(m.get("rit", "")), int(m.get("tes", 0)) == 1)
+		cripta.compagni = m.get("chi", [])
 
 
 func _su_dg_end(_m: Dictionary) -> void:
 	prova = {}
+	_svuota_entita()
 	if cripta != null:
 		cripta.queue_free()
 		cripta = null
@@ -628,17 +656,35 @@ func _ambiente(zona: String) -> void:
 	if sole != null and _sole_base.is_empty():
 		_sole_base = {"colore": sole.light_color, "energia": sole.light_energy}
 	if dentro:
-		we.environment = _amb_cripta
+		# ogni Prova ha la sua aria (Cripta.ambiente): buio violaceo la tomba, rosso di brace la fucina
+		var idp := cripta.id_prova if cripta != null else "cripta"
+		if not _amb_prove.has(idp):
+			_amb_prove[idp] = Cripta.ambiente(idp)
+		we.environment = _amb_prove[idp]
 	elif zona != "":
 		we.environment = _ambiente_mappa(zona)
 	else:
 		we.environment = _amb_fuori
 	if sole != null:
-		sole.visible = not dentro
+		var aperta := dentro and cripta != null and Cripta.all_aperto(cripta.id_prova)      # il giardino: c'è la luna
+		sole.visible = not dentro or aperta
 		var tema: Dictionary = Mappe.definizioni().get(zona, {}).get("tema", {})
 		sole.light_color = Color(String(tema.sole)) if tema.has("sole") else _sole_base.colore
 		sole.light_energy = float(tema.luce) if tema.has("luce") else float(_sole_base.energia)
+		if aperta:
+			var luna := Cripta.luna(cripta.id_prova)
+			sole.light_color = luna[0]
+			sole.light_energy = luna[1]
 	mondo.visible = zona == ""
+	if tenebra != null:
+		tenebra.zona(zona, dentro, cripta.id_prova if (dentro and cripta != null) else "", we, _amb_fuori)
+
+
+## Lo stile grafico è cambiato dalle Impostazioni: si rifà l'ambiente della zona in cui si è.
+func cambia_stile() -> void:
+	var z := _zona_amb
+	_zona_amb = "?"
+	_ambiente(z)
 
 
 ## Ambiente di una mappa lontana: copia di quello della scena con cielo e nebbia del tema.
@@ -702,7 +748,7 @@ func ostile_vicino(salta: Entita = null) -> Entita:
 	return meglio
 
 
-func prossimo_bersaglio() -> void:
+func prossimo_bersaglio(verso: int = 1) -> void:
 	var lista: Array = []
 	for e: Entita in ents.values():
 		if ostile(e) and Vector2(e.x - me.x, e.z - me.z).length() < 30.0:
@@ -711,7 +757,8 @@ func prossimo_bersaglio() -> void:
 		return
 	lista.sort_custom(func(a: Entita, b: Entita) -> bool: return Vector2(a.x - me.x, a.z - me.z).length() < Vector2(b.x - me.x, b.z - me.z).length())
 	var i := lista.find(bersaglio)
-	bersaglio = lista[(i + 1) % lista.size()]
+	# verso -1 = bersaglio precedente (dal più lontano se non ce n'è uno scelto)
+	bersaglio = lista[posmod(i + verso, lista.size())] if i >= 0 or verso > 0 else lista[lista.size() - 1]
 
 
 func portata(sk: Dictionary) -> float:
@@ -725,12 +772,12 @@ func livello_tecnica(sid: String) -> int:
 	return int(io.get("sk", {}).get(sid, 0))
 
 
-## Barra rapida in uso: in sella ci sono le tecniche a cavallo.
+## Barra rapida in uso: in sella ci sono le quattro tecniche a cavallo della propria classe.
 func barra() -> Array:
 	if int(io.get("mounted", 0)) != 1:
 		return io.get("qb", [])
 	var b: Array = []
-	for sid in Dati.gioco.MOUNT_SKILLS:
+	for sid in TecnicheDestriero.della_classe(classe):
 		b.append({"k": "s", "id": sid})
 	return b
 
@@ -794,7 +841,9 @@ func usa_tecnica(sid: String) -> void:
 			return
 		me.guarda(bersaglio)
 		id_b = bersaglio.id
-		intento = {"tipo": "attacco", "id": bersaglio.id}
+		# le tecniche a cavallo a distanza (o che attraversano il bersaglio) si lanciano galoppando: non ci si butta in mischia
+		if not (sk.get("mount", false) and (not sk.get("dash", false) or sk.has("oltre"))):
+			intento = {"tipo": "attacco", "id": bersaglio.id}
 	elif bersaglio != null:
 		id_b = bersaglio.id
 	if tipo == "blink":
@@ -816,60 +865,70 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed:
 			distanza = minf(32.0, distanza + 1.2)
 		elif ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+			autocorsa = false
 			_clic(ev.position)
+		elif ev.pressed and not hud.chat_attiva():
+			_azione(Tasti.azione_evento(ev))      # tasto centrale e tasti laterali
 	elif ev is InputEventMouseMotion and _trascina:
 		yaw -= ev.relative.x * 0.006 * Impostazioni.sensibilita
 		pitch = clampf(pitch + ev.relative.y * 0.005 * Impostazioni.sensibilita, 0.08, 1.35)
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
 		if hud.chat_attiva():
 			return
-		var k: int = ev.physical_keycode
-		# i tasti sono quelli scelti dal giocatore (tasti.gd); Esc, F1 e F11 restano fissi
-		var az := Tasti.azione_di(k)
-		if az.begins_with("barra_"):
-			usa_tasto(int(az.substr(6)) - 1)
-		elif az == "bersaglio":
-			prossimo_bersaglio()
-		elif az == "suprema":
-			usa_suprema()
-		elif az == "chat" or k == KEY_KP_ENTER:
-			hud.apri_chat()
-			get_viewport().set_input_as_handled()
-		elif k == KEY_ESCAPE:
+		# i comandi sono quelli scelti dal giocatore (tasti.gd); solo Esc resta fisso
+		if ev.physical_keycode == KEY_ESCAPE:
 			if not hud.finestre.chiudi_tutto():
-				if bersaglio != null or not intento.is_empty():
+				if bersaglio != null or not intento.is_empty() or autocorsa:
 					bersaglio = null
 					intento = {}
+					autocorsa = false
 				else:
 					hud.finestre.apri_chiudi("menu")
-		elif az == "aiuto" or k == KEY_F1:
-			hud.finestre.apri_chiudi("aiuto")
-		elif az == "impostazioni":
-			hud.finestre.apri_chiudi("impostazioni")
-		elif k == KEY_F11:
+			return
+		_azione(Tasti.azione_evento(ev))
+
+
+## Esegue un'azione dei tasti (da tastiera o dai tasti centrale e laterali del mouse).
+func _azione(az: String) -> void:
+	if az.is_empty():
+		return
+	if az.begins_with("barra_"):
+		usa_tasto(int(az.substr(6)) - 1)
+		return
+	match az:
+		"bersaglio": prossimo_bersaglio()
+		"bersaglio_prec": prossimo_bersaglio(-1)
+		"attacca":
+			if bersaglio == null or not ostile(bersaglio):
+				prossimo_bersaglio()
+			if bersaglio != null and ostile(bersaglio):
+				intento = {"tipo": "attacco", "id": bersaglio.id}
+				autocorsa = false
+		"suprema": usa_suprema()
+		"autocorsa":
+			autocorsa = not autocorsa
+			if autocorsa:
+				intento = {}
+			hud.avvisa("Corsa automatica" if autocorsa else "Corsa automatica: ferma")
+		"chat":
+			hud.apri_chat()
+			get_viewport().set_input_as_handled()
+		"aiuto": hud.finestre.apri_chiudi("aiuto")
+		"impostazioni": hud.finestre.apri_chiudi("impostazioni")
+		"schermo_intero":
 			Impostazioni.schermo_intero = not Impostazioni.schermo_intero
 			Impostazioni.applica()
 			Impostazioni.salva()
-		elif az == "mappa":
-			mappa.apri_chiudi()
-		elif az == "inventario":
-			hud.finestre.apri_chiudi("inventario")
-		elif az == "personaggio":
-			hud.finestre.apri_chiudi("personaggio")
-		elif az == "abilita":
-			hud.finestre.apri_chiudi("abilita")
-		elif az == "diario":
-			missioni.apri_chiudi()
-		elif k == KEY_J:
-			altolivello.apri_imprese()
-		elif az == "contatore":
-			contatore.apri_chiudi()
-		elif az == "amici":
-			sociale.apri_chiudi("amici")
-		elif az == "cavalcatura":
-			Rete.manda({"t": "mount"})
-		elif az == "interagisci":
-			_raccogli()
+		"mappa": mappa.apri_chiudi()
+		"inventario": hud.finestre.apri_chiudi("inventario")
+		"personaggio": hud.finestre.apri_chiudi("personaggio")
+		"abilita": hud.finestre.apri_chiudi("abilita")
+		"diario": missioni.apri_chiudi()
+		"imprese": altolivello.apri_imprese()
+		"contatore": contatore.apri_chiudi()
+		"amici": sociale.apri_chiudi("amici")
+		"cavalcatura": Rete.manda({"t": "mount"})
+		"interagisci": _raccogli()
 
 
 func _clic(p: Vector2) -> void:
@@ -1014,10 +1073,15 @@ func _process(dt: float) -> void:
 		if not hud.chat_attiva():
 			avanti = float(Tasti.premuto("avanti")) - float(Tasti.premuto("indietro"))
 			lato = float(Tasti.premuto("destra")) - float(Tasti.premuto("sinistra"))
+			# corsa automatica: si va avanti da soli finché non si preme avanti o indietro (o Esc, o un clic)
+			if avanti != 0.0:
+				autocorsa = false
 			if Tasti.premuto("ruota_sx"):
 				yaw += dt * 2.2
 			if Tasti.premuto("ruota_dx"):
 				yaw -= dt * 2.2
+		if autocorsa:
+			avanti = 1.0
 		if avanti != 0.0 or lato != 0.0:
 			intento = {}
 			dir = Vector2(-sin(yaw) * avanti + cos(yaw) * lato, -cos(yaw) * avanti - sin(yaw) * lato).normalized()
@@ -1040,20 +1104,11 @@ func _process(dt: float) -> void:
 			nx = lim.x
 			nz = lim.y
 		elif me.x > float(Dati.costanti.DUNGEON_X):
-			# nella cripta si cammina solo in stanze e corridoi, scivolando lungo i muri
-			if cripta != null and not cripta.calpestabile(me.x, me.z):
-				# finito dentro un muro (scatto, spinta, ritardo di rete): si esce verso il punto libero più vicino
-				var libero := cripta.piu_vicino(me.x, me.z)
-				nx = libero.x
-				nz = libero.y
-			elif cripta != null and not cripta.calpestabile(nx, nz):
-				if cripta.calpestabile(nx, me.z):
-					nz = me.z
-				elif cripta.calpestabile(me.x, nz):
-					nx = me.x
-				else:
-					nx = me.x
-					nz = me.z
+			# nelle Prove si cammina solo in stanze e corridoi aperti, scivolando lungo i muri e attorno agli ostacoli
+			if cripta != null:
+				var q := cripta.passo(Vector2(me.x, me.z), Vector2(nx, nz))
+				nx = q.x
+				nz = q.y
 		else:
 			var u := Dati.risolvi_urti(nx, nz, 0.5)
 			var lim := float(Dati.costanti.PLAY_LIMIT)
@@ -1135,7 +1190,7 @@ func _visuale(_dt: float) -> void:
 		var t := 1.0
 		while t < distanza and cripta != null:
 			var q := centro + d * t
-			if not cripta.calpestabile(q.x, q.z, -0.2):
+			if not cripta.visuale_libera(q.x, q.z):
 				libera = maxf(3.5, t - 0.3)
 				break
 			t += 0.5

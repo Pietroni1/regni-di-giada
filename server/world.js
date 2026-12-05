@@ -8,7 +8,7 @@ import {
 } from '../shared/data.js';
 import {
   KINGDOMS, KINGDOM_IDS, CENTER, heightAt, villageFrame, toWorld, VILLAGE_LAYOUT, safeZoneAt, villageSpawn,
-  PLAY_LIMIT, mulberry32, DUNGEON_X,
+  PLAY_LIMIT, mulberry32, DUNGEON_X, inLuogo, LUOGHI, luogoMondo,
 } from '../shared/world.js';
 import { POSTURA, posturaBase, posturaColpo } from '../shared/postura.js';
 import { installaMappe, MAPPE, arrivoMappa } from './mappe.js';
@@ -16,6 +16,7 @@ import { installaBottino } from './bottino.js';
 import { installaMissioni } from './missioni.js';
 import { installaAltoLivello, radureBoss } from './altolivello.js';
 import { installaSociale } from './sociale.js';
+import { installaProve } from './prove.js';
 
 const VIEW = 105;
 const SEP_BRANCHI = 22;          // metri minimi fra due branchi
@@ -109,7 +110,7 @@ function pulisciTecniche(ch) {
     ch.skillPts = (ch.skillPts || 0) + Math.max(0, Math.min(ch.skills[sid], SKILL_MAX_POINTS) - 1);
     delete ch.skills[sid];
   }
-  if (Array.isArray(ch.qb)) ch.qb = ch.qb.map(q => (q && q.k === 's' && !SKILLS[q.id] ? null : q));
+  if (Array.isArray(ch.qb)) ch.qb = ch.qb.map(q => (q && q.k === 's' && (!SKILLS[q.id] || SKILLS[q.id].mount) ? null : q));
 }
 
 // Adegua i personaggi creati con versioni precedenti dei dati.
@@ -179,6 +180,13 @@ export class World {
         m.r = f.a + Math.PI;
       }
     }
+    // i personaggi dei luoghi del mondo aperto (shared/luoghi.js): l'erborista del Borgo dell'Aurora
+    for (const l of LUOGHI) {
+      for (const n of l.png || []) {
+        const p = luogoMondo(l, n.x, n.z);
+        this.add({ kind: 'npc', role: n.role, kingdom: '', name: n.nome || NPC_ROLES[n.role].name, x: p.x, z: p.z, r: l.rot + (n.face || 0) });
+      }
+    }
   }
 
   // ------------------------------------------------------------ branchi (farming nel mondo aperto)
@@ -190,7 +198,7 @@ export class World {
   //  · accanto ai branchi ci sono solitari più forti (élite, vita base ≥ 1000: hanno la Postura) con rinascita singola.
   initSpawns() {
     const rng = mulberry32(20261113);
-    const radura = (x, z) => Math.hypot(x + 228, z + 228) < 50 || radureBoss(x, z);   // la radura di `npm run sim` (/tp -228 -228) e le arene dei boss restano libere
+    const radura = (x, z) => Math.hypot(x + 228, z + 228) < 50 || radureBoss(x, z) || inLuogo(x, z, 'quiete');   // la radura di `npm run sim` (/tp -228 -228) e le arene dei boss restano libere
     const validPos = (x, z) => {
       if (Math.abs(x) > 245 || Math.abs(z) > 245) return false;
       if (heightAt(x, z) < 0.6 || radura(x, z)) return false;
@@ -313,6 +321,7 @@ export class World {
 
   // Aggro di branco: chi colpisce (o viene notato da) un mostro chiama i compagni del suo branco vicini a lui.
   chiamaBranco(m, p) {
+    if (m.inst) return this.chiamaBrancoProva(m, p);   // branchi delle Prove (server/prove.js)
     const sp = m.spawner;
     if (!sp || !sp.branco || !p || p.kind !== 'player') return;
     for (const q of sp.membri) {
@@ -361,7 +370,7 @@ export class World {
       kind: 'player', sess, ch, name: ch.name, cls: ch.cls, kingdom: ch.kingdom, lvl: ch.lvl,
       x: ch.x, z: ch.z, r: 0, hp: ch.hp, buffs: [], hots: [], dots: [], debuffs: [], cds: {},
       rtype: CLASSES[ch.cls].res, res: 0, rmax: 100, pts: 0, gcdUntil: 0, casting: null, chainIdx: 0, chainAt: 0,
-      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioUntil: 0, sup: 0, waves: [],
+      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioUntil: 0, sup: 0, waves: [], scie: [],
       serie: 0, serieUntil: 0,
       nextAttack: 0, dead: false, known: new Map(), knownVis: new Map(), stunUntil: 0, slowUntil: 0,
       lastMoveAt: NOW(), lastCombat: 0, selfDirty: true, invDirty: true, resDirty: false, gm: !!sess.gm, online: true,
@@ -426,8 +435,9 @@ export class World {
       if (inst.ownerName === p.name) inst.owner = p.id;
       if (p.mounted) { p.mounted = false; this.recalc(p); p.vis++; }
       p.known.clear(); p.knownVis.clear();
-      this.teleport(p, inst.ox + inst.dg.spawn[0], inst.oz + inst.dg.spawn[1]);
-      this.send(p, { t: 'dg_start', ox: inst.ox, oz: inst.oz, kl: inst.kl, affixes: inst.affixes, dg: inst.dg.id });
+      const rit = this.puntoRinascita(inst);
+      this.teleport(p, rit.x, rit.z);
+      this.send(p, { t: 'dg_start', ox: inst.ox, oz: inst.oz, kl: inst.kl, affixes: inst.affixes, dg: inst.dg.id, pianta: this.statoPianta(inst) });
       this.sendTrialState(inst);
     }
   }
@@ -448,7 +458,8 @@ export class World {
   // Livello effettivo di un'abilità per il giocatore (0 = non disponibile).
   lvlOf(p, sid) {
     const sk = SKILLS[sid];
-    if (sk && sk.mount) return p.mounted && p.ch.horse && p.ch.horse.lvl >= sk.hlvl ? Math.min(SKILL_MAX, p.ch.horse.lvl) : 0;
+    // tecniche a cavallo: quelle della propria classe, in sella, col destriero al livello richiesto (livello = quello del destriero)
+    if (sk && sk.mount) return p.mounted && sk.cls === p.cls && p.ch.horse && p.ch.horse.lvl >= sk.hlvl ? Math.min(SKILL_MAX, p.ch.horse.lvl) : 0;
     if (!sk || sk.cls !== p.cls || p.lvl < sk.lvl) return 0;
     if (sk.via && sk.via !== p.ch.via) return 0;
     if (sk.finoVia && p.ch.via) return 0;                    // il finale di base lascia il posto a quello della Via
@@ -678,6 +689,9 @@ export class World {
       p.waves = p.waves.filter(w => w.at > t);
       for (const w of due) {
         const sk = SKILLS[w.sid], rad = sk.radius || 0;
+        if (sk.mount && !p.mounted) continue;
+        if (sk.segue === 'se') { w.x = p.x; w.z = p.z; }
+        else if (sk.segue === 'bersaglio') { const b = this.ents.get(w.tid); if (b && this.canAttack(p, b)) { w.x = b.x; w.z = b.z; } }
         const list = rad ? this.hostilesAround(p, w.x, w.z, rad) : [this.ents.get(w.tid)].filter(e => this.canAttack(p, e));
         for (const e of list) {
           for (let i = 0; i < (rad ? 1 : (sk.hits || 1)); i++) if (this.canAttack(p, e)) this.hit(p, e, w.dmg * (1 + this.vulnFrom(e, p) / 100), { sk: w.sid, aoe: rad > 0, i, post: w.post });
@@ -685,6 +699,7 @@ export class World {
         }
       }
     }
+    if (p.scie.length) this.tickScie(p, t);
     // risorsa
     const R = RESOURCES[p.rtype], ooc = t - p.lastCombat > 6000, old = p.res;
     const inSerie = p.serie > 0 && t <= p.serieUntil;
@@ -699,6 +714,29 @@ export class World {
       p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (ooc ? 0.02 : 0.004) + p.maxHp * p.hpRegen / 100);
       p.resDirty = true; this.touch(p);
     }
+  }
+
+  // Scie a terra (campo `scia` della tecnica, es. Zoccoli di Fiamma): finché dura, chi l'ha lanciata lascia un tratto
+  // dove passa; a ogni scatto chi sta su un tratto ancora acceso subisce il colpo (una volta sola, anche su più tratti)
+  // e si vede bruciare. Una tecnica a cavallo smette di lasciare tratti scendendo di sella; quelli già a terra restano.
+  tickScie(p, t) {
+    for (const s of p.scie) {
+      if (t < s.prox) continue;
+      const sk = SKILLS[s.sid], sc = sk.scia;
+      s.prox += sc.ogni * 1000;
+      if (t < s.fino && !(sk.mount && !p.mounted)) s.punti.push({ x: p.x, z: p.z, fino: t + sc.vita * 1000 });
+      s.punti = s.punti.filter(q => q.fino > t);
+      if (!s.punti.length) continue;
+      for (const e of this.ents.values()) {
+        if ((e.kind !== 'mob' && e.kind !== 'player') || !this.canAttack(p, e)) continue;
+        const rg = sc.raggio + this.radiusOf(e);
+        if (!s.punti.some(q => Math.hypot(e.x - q.x, e.z - q.z) <= rg)) continue;
+        this.hit(p, e, s.dmg * (1 + this.vulnFrom(e, p) / 100), { sk: s.sid, aoe: true });
+        this.fx(e, { k: 'aff', d: e.id, a: s.sid, ms: Math.round(sc.ogni * 1000 + 400) });
+        p.lastCombat = t;
+      }
+    }
+    p.scie = p.scie.filter(s => t < s.fino || s.punti.length);
   }
 
   tickDots(e, t) {
@@ -734,10 +772,18 @@ export class World {
   }
 
   moveToward(m, tx, tz, step, stopDist) {
+    if (m.inst) {
+      // dentro una Prova i mostri girano attorno ai muri: si va al varco verso la stanza successiva (server/prove.js)
+      const w = this.passoMostroProva(m, tx, tz);
+      if (!w) return false;
+      if (w[0] !== tx || w[1] !== tz) { tx = w[0]; tz = w[1]; stopDist = 0; }
+    }
     const dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz);
     if (d <= stopDist) return true;
+    if (d < 1e-6) return false;
     const s = Math.min(step, d - stopDist);
     m.x += dx / d * s; m.z += dz / d * s; m.r = Math.atan2(dx, dz);
+    if (m.inst) this.fuoriDagliOstacoli(m);
     this.touch(m);
     return false;
   }
@@ -790,7 +836,7 @@ export class World {
         for (const p of this.players) {
           if (!this.validMobTarget(p)) continue;
           const dd = dist(p, m);
-          if (dd < d.aggro && (!best || dd < dist(best, m))) best = p;
+          if (dd < d.aggro && (!best || dd < dist(best, m)) && (!m.inst || this.vedeProva(m, p))) best = p;
         }
       }
       if (best) { tgt = best; m.target = best.id; if (!m.chiamato) { m.chiamato = true; this.chiamaBranco(m, best); } }
@@ -819,7 +865,7 @@ export class World {
       } else {
         const dd = dist(m, tgt);
         const reach = (d.range || 2.2) + this.radiusOf(m) * 0.5 + 0.4;
-        if (dd > reach) this.moveToward(m, tgt.x, tgt.z, spd * dt, reach * 0.85);
+        if (dd > reach || (m.inst && dd > 1.2 && !this.vedeProva(m, tgt))) this.moveToward(m, tgt.x, tgt.z, spd * dt, reach * 0.85);
         else {
           const nr = Math.atan2(tgt.x - m.x, tgt.z - m.z);
           if (Math.abs(nr - m.r) > 0.05) { m.r = nr; this.touch(m); }
@@ -1128,7 +1174,7 @@ export class World {
     if (up) {
       const name = HORSE.names[HORSE.tierOf(h.lvl)];
       this.send(p, { t: 'notice', m: `Il tuo destriero è salito al livello ${h.lvl}!` });
-      const unlocked = MOUNT_SKILLS.filter(s => SKILLS[s].hlvl === h.lvl).map(s => SKILLS[s].name);
+      const unlocked = (MOUNT_SKILLS[p.cls] || []).filter(s => SKILLS[s].hlvl === h.lvl).map(s => SKILLS[s].name);
       if (unlocked.length) this.sys(p, `Nuova tecnica a cavallo: ${unlocked.join(', ')}`);
       if (h.lvl === 10 || h.lvl === 20) this.sys(p, `Il tuo cavallo è diventato un ${name}!`);
       this.recalc(p); p.vis++; this.touch(p);
@@ -1174,7 +1220,7 @@ export class World {
 
   playerDie(p, killer) {
     p.dead = true; p.hp = 0; p.deadAt = NOW();
-    p.buffs = []; p.hots = []; p.dots = []; p.waves = []; p.debuffs = []; p.casting = null; p.pts = 0; p.shield = 0; p.serie = 0;
+    p.buffs = []; p.hots = []; p.dots = []; p.waves = []; p.scie = []; p.debuffs = []; p.casting = null; p.pts = 0; p.shield = 0; p.serie = 0;
     if (p.aura) { p.aura = null; this.fx(p, { k: 'aura', s: p.id, a: '' }); }
     p.mounted = false; p.mountUntil = 0; p.vis++;
     this.recalc(p);
@@ -1204,7 +1250,7 @@ export class World {
     } else {
       if (el < 3000) return;
       const inst = p.inst ? this.instances.get(p.inst) : null;
-      const sp = inst ? { x: inst.ox + inst.dg.spawn[0], z: inst.oz + inst.dg.spawn[1] } : villageSpawn(p.kingdom);
+      const sp = inst ? this.puntoRinascita(inst) : villageSpawn(p.kingdom);
       p.x = sp.x; p.z = sp.z; p.hp = p.maxHp;
       if (p.rtype === 'mana') p.res = p.rmax;
     }
@@ -1223,6 +1269,8 @@ export class World {
 
   teleport(p, x, z) {
     [p.x, p.z] = this.clampPos(p, x, z);
+    const inst = p.inst ? this.instances.get(p.inst) : null;
+    if (inst) [p.x, p.z] = this.liberoProva(inst, p.x, p.z);   // dentro una Prova: mai dentro un muro
     this.touch(p);
     this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) });
   }
@@ -1278,6 +1326,8 @@ export class World {
     if (p.stunUntil > t) { this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) }); return; }
     const maxD = p.speed * Math.max(dt, 0.12) * 1.6 + 1.2;
     if (Math.hypot(x - p.x, z - p.z) > maxD) { this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) }); return; }
+    // dentro una Prova i muri valgono anche per il server (server/prove.js)
+    if (p.inst && !this.passoLecitoProva(p, x, z)) { this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) }); return; }
     [p.x, p.z] = this.clampPos(p, x, z);
     if (Number.isFinite(+msg.r)) p.r = +msg.r;
     if (p.casting && !SKILLS[p.casting.sid].mobile && Math.hypot(p.x - p.casting.x, p.z - p.casting.z) > 0.35) this.cancelCast(p);
@@ -1359,6 +1409,17 @@ export class World {
     return out;
   }
 
+  // Nemici entro `larg` metri dal segmento (x1,z1)-(x2,z2): cariche che travolgono, onde che corrono dritte.
+  hostilesLinea(p, x1, z1, x2, z2, larg) {
+    const out = [], dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz || 1e-6;
+    for (const e of this.ents.values()) {
+      if ((e.kind !== 'mob' && e.kind !== 'player') || !this.canAttack(p, e)) continue;
+      const k = clamp(((e.x - x1) * dx + (e.z - z1) * dz) / l2, 0, 1);
+      if (Math.hypot(e.x - (x1 + dx * k), e.z - (z1 + dz * k)) <= larg + this.radiusOf(e)) out.push(e);
+    }
+    return out;
+  }
+
   friendly(p, target, range) {
     return (target && target.kind === 'player' && this.alleato(p, target) && !target.dead && dist(target, p) <= range + 2) ? target : p;
   }
@@ -1410,7 +1471,7 @@ export class World {
     const t = NOW();
     const lvl = this.lvlOf(p, sid);
     if (p.mounted && !sk.mount) return this.skfail(p, sid, 'Scendi da cavallo per usare le tecniche della tua classe (R)');
-    if (!lvl) return this.skfail(p, sid, sk.mount ? (p.mounted ? `Il destriero deve essere di livello ${sk.hlvl}` : 'Le tecniche a cavallo si usano in sella (R)') : 'Non conosci ancora questa abilità');
+    if (!lvl) return this.skfail(p, sid, sk.mount ? (sk.cls !== p.cls ? 'Questa tecnica a cavallo è di un\'altra classe' : p.mounted ? `Il destriero deve essere di livello ${sk.hlvl}` : 'Le tecniche a cavallo si usano in sella (R)') : 'Non conosci ancora questa abilità');
     if (p.stunUntil > t) return this.skfail(p, sid, 'Sei stordito!');
     if ((p.cds[sid] || 0) > t + 150) return this.skfail(p, sid, 'Abilità in ricarica');
     if (!sk.offgcd && (p.gcdUntil > t + 150 || p.casting)) return this.skfail(p, sid);
@@ -1577,6 +1638,7 @@ export class World {
     if (ris) fxd.ris = 1;                                 // finale ad area: il client lo mostra su tutta la zona
     switch (sk.type) {
       case 'strike': {
+        const partenza = { x: p.x, z: p.z };
         if (sk.dash) {
           const ang = Math.atan2(target.x - p.x, target.z - p.z);
           const off = this.radiusOf(target) + 1.1;
@@ -1587,18 +1649,31 @@ export class World {
           if (sk.behindDash) { dx = -Math.sin(target.r || 0) * off; dz = -Math.cos(target.r || 0) * off; fxd.tp = 1; }
           // riposizionamento (Ala di Vento): si arriva a dashDist metri dal bersaglio, sulla linea fra lui e te
           if (sk.dashDist) { const l = Math.hypot(p.x - target.x, p.z - target.z) || 1; dx = (p.x - target.x) / l * sk.dashDist; dz = (p.z - target.z) / l * sk.dashDist; }
+          // passaggio (oltre): lo scatto attraversa il bersaglio e finisce più in là, sulla stessa linea
+          if (sk.oltre) { dx = Math.sin(ang) * sk.oltre; dz = Math.cos(ang) * sk.oltre; }
           // arrivo dello scatto: dentro i limiti della zona in cui si è (mondo o istanza della cripta) e, nella cripta,
           // su un punto calpestabile — altrimenti si arretra lungo la traiettoria finché lo è
           const [ax, az] = this.arrivoScatto(p, target.x + dx, target.z + dz);
           p.x = ax; p.z = az;
-          p.r = Math.atan2(target.x - p.x, target.z - p.z);
+          p.r = sk.oltre ? ang : Math.atan2(target.x - p.x, target.z - p.z);
           if (p.casting) p.casting = null;
           this.touch(p);
           this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: r2(p.r) });
           fxd.fx = from.x; fxd.fz = from.z; fxd.tx = r1(p.x); fxd.tz = r1(p.z);
         }
         for (let i = 0; i < (sk.hits || 1); i++) strikeOne(target, i, sk.hits || 1);
-        if (sk.splash) for (const e of this.hostilesAround(p, target.x, target.z, sk.splash)) if (e !== target) { strikeOne(e); control(e); }
+        const presi = new Set([target]);
+        if (sk.splash) for (const e of this.hostilesAround(p, target.x, target.z, sk.splash)) if (e !== target) { presi.add(e); strikeOne(e); control(e); }
+        if (sk.linea) {
+          // colpo in linea: dalla partenza all'arrivo dello scatto, oppure (senza scatto) fino al bersaglio e un po' oltre
+          let ax = p.x, az = p.z;
+          if (!sk.dash) {
+            const l = Math.hypot(target.x - p.x, target.z - p.z) || 1, piu = sk.lineaOltre || 0;
+            ax = target.x + (target.x - p.x) / l * piu; az = target.z + (target.z - p.z) / l * piu;
+            fxd.tx = r1(ax); fxd.tz = r1(az);
+          }
+          for (const e of this.hostilesLinea(p, partenza.x, partenza.z, ax, az, sk.linea)) if (!presi.has(e)) { presi.add(e); strikeOne(e); control(e); }
+        }
         if (ris) { for (const e of this.hostilesAround(p, target.x, target.z, COMBAT.risRaggio)) if (e !== target) { strikeOne(e); control(e); } fxd.x = r1(target.x); fxd.z = r1(target.z); }
         if (sk.interrupt) this.interrompi(p, target);
         control(target);
@@ -1653,7 +1728,7 @@ export class World {
           const party = this.parties.get(p.party);
           for (const id of (party ? party.members : [])) {
             const q = this.ents.get(id);
-            if (q && q !== p && !q.dead && this.alleato(p, q) && dist(p, q) <= sk.gruppo) { this.addBuff(q, sk.buff, lvl, true); this.recalc(q); }
+            if (q && q !== p && !q.dead && this.alleato(p, q) && dist(p, q) <= sk.gruppo) { this.addBuff(q, sk.buff, lvl, true); this.recalc(q); this.fx(q, { k: 'sk', s: q.id, sk: sid, ally: 1 }); }
           }
         }
         if (sk.manaPct && p.rtype === 'mana') { p.res = Math.min(p.rmax, p.res + p.rmax * sk.manaPct / 100); p.resDirty = true; }
@@ -1747,6 +1822,10 @@ export class World {
       }
       scalaColpo = 1;
     }
+    if (sk.scia) {
+      p.scie = p.scie.filter(s => s.sid !== sid);
+      p.scie.push({ sid, fino: t + sk.scia.dur * 1000, prox: t, punti: [], dmg: base * skillVal(sk.scia.mult, lvl) * (1 + (p.dmgPct + bonus) / 100) });
+    }
     if (sk.waves > 1 && offensive) {
       const cx = sk.type === 'aoe_self' ? p.x : target.x, cz = sk.type === 'aoe_self' ? p.z : target.z;
       const dmg = base * skillVal(sk.mult, lvl) * (1 + (p.dmgPct + bonus + (inFlusso ? cls.flusso : 0) + areaAfflitti) / 100);
@@ -1839,13 +1918,7 @@ export class World {
     [x, z] = this.clampPos(p, x, z);
     const inst = p.inst ? this.instances.get(p.inst) : null;
     if (!inst) return [x, z];
-    const ok = (qx, qz) => dungeonWalkable(qx - inst.ox, qz - inst.oz, 0.5, inst.dg);
-    if (ok(x, z)) return [x, z];
-    for (let k = 1; k <= 20; k++) {
-      const t = k / 20, qx = x + (p.x - x) * t, qz = z + (p.z - z) * t;
-      if (ok(qx, qz)) return [qx, qz];
-    }
-    return [p.x, p.z];
+    return this.scattoProva(p, inst, x, z);   // ci si ferma davanti al primo muro, vuoto od ostacolo
   }
 
   // Interruzione: spezza il lancio del bersaglio (mostro o giocatore) e rende un po' di risorsa.
@@ -1998,7 +2071,8 @@ export class World {
       t: 'trial', npc: npcId, key: key ? key.kl : null, best: p.ch.trialBest || 0, week: weeklyAffixes(),
       leader: !party || party.leader === p.id, party: party ? party.members.length : 1, minLevel: DUNGEON.minLevel,
       // le Prove fra cui scegliere (Cripta e Forgia): stesso sigillo, livelli e premi diversi
-      prove: Object.values(PROVE).map(dg => ({ id: dg.id, n: dg.name, tr: dg.trial, min: dg.minLevel, tl: dg.timeLimit, desc: dg.desc || '', best: dg.id === 'cripta' ? Math.max(p.ch.trialBest || 0, migliori.cripta || 0) : (migliori[dg.id] || 0) })),
+      prove: Object.values(PROVE).map(dg => ({ id: dg.id, n: dg.name, tr: dg.trial, min: dg.minLevel, tl: dg.timeLimit, desc: dg.desc || '', best: dg.id === 'cripta' ? Math.max(p.ch.trialBest || 0, migliori.cripta || 0) : (migliori[dg.id] || 0),
+        pianta: this.infoPianta(p, dg.id) })),   // la variante della settimana e le strade (server/prove.js)
     });
   }
 
@@ -2017,7 +2091,9 @@ export class World {
 
   openTrial(p, npc, prova) {
     if (p.inst) return;
-    const dg = Object.hasOwn(PROVE, String(prova || '')) ? PROVE[prova] : DUNGEON;
+    const base = Object.hasOwn(PROVE, String(prova || '')) ? PROVE[prova] : DUNGEON;
+    // la pianta dell'istanza: la Prova con la variante della settimana e le porte ancora chiuse (server/prove.js)
+    const dg = this.piantaProva(base, this.varianteProva(p, base.id));
     const key = p.ch.inv.find(s => s && s.id === 'sigillo_prova');
     if (!key) return this.err(p, 'Ti serve un Sigillo della Prova');
     const party = this.partyOf(p);
@@ -2038,11 +2114,15 @@ export class World {
     };
     this.instSlots[slot] = inst;
     this.instances.set(inst.id, inst);
+    this.preparaProva(inst);
     const sc = trialScale(kl, members.length);
     for (const pack of dg.packs) {
+      inst.vivi.set(pack.id, pack.mobs.length);
       pack.mobs.forEach((type, i) => {
-        const a = i / pack.mobs.length * Math.PI * 2;
-        this.spawnTrialMob(inst, type, ox + pack.x + Math.cos(a) * 2.4, oz + pack.z + Math.sin(a) * 2.4, sc);
+        const a = i / pack.mobs.length * Math.PI * 2, rg = pack.mobs.length > 1 ? 2.4 : 0;
+        const m = this.spawnTrialMob(inst, type, ox + pack.x + Math.cos(a) * rg, oz + pack.z + Math.sin(a) * rg, sc);
+        m.pk = pack.id;
+        m.r = Math.PI;   // rivolti verso chi arriva dall'ingresso
       });
     }
     const boss = this.spawnTrialMob(inst, dg.boss.type, ox + dg.boss.x, oz + dg.boss.z, sc);
@@ -2053,13 +2133,15 @@ export class World {
       if (q.mounted) { q.mounted = false; this.recalc(q); q.vis++; }
       q.known.clear(); q.knownVis.clear();
       this.teleport(q, ox + dg.spawn[0] + rand(-2, 2), oz + dg.spawn[1] + rand(-1, 1));
-      this.send(q, { t: 'dg_start', ox, oz, kl, affixes: inst.affixes, dg: dg.id });
+      this.send(q, { t: 'dg_start', ox, oz, kl, affixes: inst.affixes, dg: dg.id, pianta: this.statoPianta(inst) });
       this.send(q, { t: 'notice', m: `${dg.trial} +${kl}: ${Math.round(dg.timeLimit / 60)} minuti. Buona fortuna!` });
+      if (dg.variante.nota) this.sys(q, `Questa settimana: ${dg.variante.nota}`);
     }
     this.sendTrialState(inst);
   }
 
   spawnTrialMob(inst, type, x, z, sc) {
+    [x, z] = this.liberoProva(inst, x, z, 0.7);   // mai dentro un muro o un ostacolo
     const m = this.spawnMob(type, x, z, null, false);
     const d = m.d;
     let hpMul = sc.hp, dmgMul = sc.dmg;
@@ -2099,7 +2181,7 @@ export class World {
       const sc = trialScale(inst.kl, inst.players);
       for (let i = 0; i < 3; i++) {
         const a = Math.random() * Math.PI * 2;
-        this.spawnTrialMob(inst, 'lanterna_instabile', inst.ox + 55 + Math.cos(a) * 15, inst.oz + 100 + Math.sin(a) * 12, sc);
+        this.spawnTrialMob(inst, 'lanterna_instabile', inst.ox + inst.dg.boss.x + Math.cos(a) * 15, inst.oz + inst.dg.boss.z - 6 + Math.sin(a) * 12, sc);
       }
     }
     if (!m.enraged && m.hp / m.maxHp < 0.3) {
@@ -2125,6 +2207,7 @@ export class World {
     inst.mobs.delete(m.id);
     if (inst.done) return;
     const d = m.d;
+    this.provaMostroCaduto(inst, m);   // l'ultimo del branco apre la porta o lo scrigno legati a lui (server/prove.js)
     const dg = inst.dg;
     inst.forces += dg.forces[m.type] || 0;
     if (d.dungeonBoss) {
@@ -2172,7 +2255,7 @@ export class World {
       const left = this.addItem(q, id, n, 0, inst);
       if (left) { if (inst) this.dropInstance(inst, q.x, q.z, q.id); else this.spawnDrop(id, left, q.x, q.z, q.id); }
     };
-    const rolls = Math.min(6, 1 + Math.floor(kl / 2) + (inTime ? 1 : 0));
+    const rolls = Math.min(6, 1 + Math.floor(kl / 2) + (inTime ? 1 : 0)) + (dg.scrigno ? 1 : 0);   // scrigno del tesoro aperto: un pezzo in più
     for (let i = 0; i < rolls; i++) {
       let r = rollRarity('boss');
       if (kl >= 6) r = Math.max(r, 2);
@@ -2183,14 +2266,14 @@ export class World {
       give(it.id, 1, it);
       got.push(`${ITEMS[it.id].name} (${RARITIES[r].name})`);
     }
-    const ess = Math.ceil(kl / 2) + (dg.livPremi ? 1 : 0);   // la Forgia rende un'essenza in più
+    const ess = Math.ceil(kl / 2) + (dg.livPremi ? 1 : 0) + (dg.scrigno ? 1 : 0);   // la Forgia rende un'essenza in più, lo scrigno un'altra
     give('essenza_celeste', ess); got.push(`Essenza Celeste x${ess}`);
     const gems = Object.keys(GEM_TYPES);
     const gem = `gemma_${gems[randi(0, gems.length - 1)]}_${kl >= 8 ? 2 : 1}`;
     give(gem); got.push(ITEMS[gem].name);
     const stones = 1 + Math.floor(kl / 4);
     give('pietra_affinamento', stones); got.push(`Pietra dell'Affinamento x${stones}`);
-    const tael = Math.round(1500 * kl * (inTime ? 1 : 0.5) * (dg.livPremi ? 1.4 : 1));
+    const tael = Math.round(1500 * kl * (inTime ? 1 : 0.5) * (dg.livPremi ? 1.4 : 1) * (dg.scrigno ? 1.3 : 1));
     q.ch.tael += tael; got.push(`${tael.toLocaleString('it-IT')} tael`);
     this.gainExp(q, Math.round(expToNext(q.lvl) * (dg.livPremi ? 0.06 : 0.05) * (1 + kl * 0.1) * (inTime ? 1 : 0.5)));
     q.selfDirty = true;
@@ -2205,6 +2288,8 @@ export class World {
       forces: Math.round(inst.forces * 10) / 10, need: dg.forcesNeeded, deaths: inst.deaths, bossName: dg.id === 'cripta' ? 'Custode' : boss ? boss.name.split(',')[0] : 'Boss',
       boss: inst.bossDead ? 0 : boss ? Math.round(boss.hp / boss.maxHp * 1000) / 10 : 100, bossDead: inst.bossDead ? 1 : 0,
       done: inst.done ? 1 : 0, result: inst.result, closeIn: inst.closeAt ? Math.max(0, inst.closeAt - NOW()) : 0,
+      po: dg.porte, rit: inst.ritorno ? inst.ritorno.id : '', tes: inst.scrigno ? 1 : 0,
+      chi: this.instMembers(inst).map(q => [q.id, r1(q.x - inst.ox), r1(q.z - inst.oz), q.dead ? 1 : 0]),
     });
   }
 
@@ -2223,6 +2308,7 @@ export class World {
       inst.overtime = true;
       this.instBroadcast(inst, { t: 'notice', m: 'Tempo scaduto! Potete completare la prova, ma il sigillo scenderà.' });
     }
+    this.tickProva(inst, t);   // leve, Braciere del Ritorno, trappole (server/prove.js)
     if (t - inst.lastSend >= 1000) { inst.lastSend = t; this.sendTrialState(inst); }
     if (inst.closeAt && t >= inst.closeAt) this.closeTrial(inst);
   }
@@ -2264,7 +2350,7 @@ export class World {
     this.pozze = this.pozze.filter(z => z.inst !== inst.id);   // pozze ardenti dei boss della Prova
     for (const e of [...this.ents.values()]) {
       if (e.kind === 'mob' && e.inst === inst.id) this.remove(e);
-      if (e.kind === 'drop' && e.x > inst.ox - 40 && e.x < inst.ox + 100) this.remove(e);
+      if (e.kind === 'drop' && e.x > inst.ox + inst.dg.boundsMin[0] - 20 && e.x < inst.ox + inst.dg.boundsMax[0] + 20) this.remove(e);
     }
     this.instSlots[inst.slot] = null;
     this.instances.delete(inst.id);
@@ -2380,7 +2466,7 @@ export class World {
     switch (c) {
       case 'aiuto': case 'help':
         sys('Comandi: /online, /pos, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
-        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /via nome, /destriero livello, /sigillo livello, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id');
+        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id');
         return;
       case 'invita': return this.onPartyInvite(p, this.playerByName(a[0]));
       case 'lascia': return this.leaveParty(p);
@@ -2418,6 +2504,7 @@ export class World {
         if (a.length >= 2 && !isNaN(+a[0]) && !isNaN(+a[1])) return this.teleport(p, +a[0], +a[1]);
         if (Object.hasOwn(KINGDOMS, a[0])) { const s = villageSpawn(a[0]); return this.teleport(p, s.x, s.z); }
         if (Object.hasOwn(MAPPE, a[0] || '')) { const s = arrivoMappa(a[0]); return this.teleport(p, s.x, s.z); }   // /tp selva | distesa | arena
+        { const l = LUOGHI.find(q => q.id === a[0]); if (l) { const s = luogoMondo(l, 0, (l.cancello ? l.cancello.z : l.libero) + 4); return this.teleport(p, s.x, s.z); } }   // /tp borgo | giardino | torre | cimitero | ponte
         const q = [...this.players].find(x => x.name.toLowerCase() === String(a[0]).toLowerCase());
         if (!q) return sys('Destinazione non trovata.');
         return this.teleport(p, q.x + 1.5, q.z);
@@ -2441,7 +2528,7 @@ export class World {
       }
       case 'abilita': {                                                          // per le prove: /abilita id livello
         const sk = SKILLS[a[0]];
-        if (!sk || sk.cls !== p.cls) return sys('Abilità inesistente o di un\'altra classe.');
+        if (!sk || sk.cls !== p.cls || sk.mount) return sys('Abilità inesistente o di un\'altra classe.');
         p.ch.skills[a[0]] = clamp(parseInt(a[1], 10) || 1, 1, SKILL_MAX);
         p.selfDirty = true;
         return sys(`${sk.name} portata al livello ${p.ch.skills[a[0]]}.`);
@@ -2459,6 +2546,12 @@ export class World {
         best.aggro.set(p.id, (best.aggro.get(p.id) || 0) + best.hp);
         this.applyDamage(best, best.hp, p);
         return;
+      }
+      case 'invisibile': p.hidden = !p.hidden; return sys(p.hidden ? 'I mostri non ti vedono più (per le prove e le foto).' : 'I mostri ti vedono di nuovo.');
+      case 'pianta': {                                                           // per le prove: /pianta n forza la variante delle Prove che apri (senza numero: quella della settimana)
+        const v = parseInt(a[0], 10);
+        p.piantaForzata = Number.isInteger(v) ? v : undefined;
+        return sys(Number.isInteger(v) ? `Le Prove che apri useranno la variante ${v}.` : 'Le Prove che apri useranno la variante della settimana.');
       }
       case 'sigillo': {
         const L = clamp(parseInt(a[0], 10) || DUNGEON.startKey, DUNGEON.startKey, DUNGEON.maxKey);
@@ -2654,7 +2747,7 @@ export class World {
 
   onSkillUp(p, sid) {
     const sk = SKILLS[sid];
-    if (!sk || sk.cls !== p.cls) return;
+    if (!sk || sk.cls !== p.cls || sk.mount) return;
     if (sk.via && p.ch.via !== sk.via) return this.err(p, "Questa abilità appartiene a un'altra Via");
     const cur = this.lvlOf(p, sid);
     if (!cur) return this.err(p, `Si sblocca al livello ${sk.lvl}`);
@@ -2684,7 +2777,7 @@ export class World {
     if (i < 0 || i >= QB_SIZE) return;
     if (v === null) { p.ch.qb[i] = null; p.selfDirty = true; return; }
     if (!v || typeof v !== 'object') return;
-    if (v.k === 's' && SKILLS[v.id] && SKILLS[v.id].cls === p.cls) p.ch.qb[i] = { k: 's', id: v.id };
+    if (v.k === 's' && SKILLS[v.id] && SKILLS[v.id].cls === p.cls && !SKILLS[v.id].mount) p.ch.qb[i] = { k: 's', id: v.id };
     else if (v.k === 'i' && ITEMS[v.id]) p.ch.qb[i] = { k: 'i', id: v.id };
     else return;
     p.selfDirty = true;
@@ -2874,3 +2967,4 @@ installaBottino(World);
 installaMissioni(World);
 installaAltoLivello(World);
 installaSociale(World);
+installaProve(World);

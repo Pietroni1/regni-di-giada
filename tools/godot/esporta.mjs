@@ -11,6 +11,7 @@ import * as D from '../../shared/data.js';
 import * as W from '../../shared/world.js';
 import * as M from '../../shared/mappe.js';
 import { POSTURA } from '../../shared/postura.js';
+import { PIANTE, componiPianta } from '../../shared/prove.js';
 import { togliDraco } from './togli_draco.mjs';
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -37,7 +38,7 @@ function vegetazione() {
     if (h < 0.9) continue;
     let salta = false;
     for (const kid of W.KINGDOM_IDS) { const v = W.KINGDOMS[kid].village; if (Math.hypot(px - v.x, pz - v.z) < 52) salta = true; }
-    if (salta || Math.hypot(px - W.CENTER.x, pz - W.CENTER.z) < 40 || W.roadDistance(px, pz) < 5) continue;
+    if (salta || Math.hypot(px - W.CENTER.x, pz - W.CENTER.z) < 40 || W.roadDistance(px, pz) < 5 || W.inLuogo(px, pz, 'libero')) continue;
     const dens = W.fbm(px * 0.018, pz * 0.018, 3, 31);
     const s = 0.8 + rnd() * 0.5, rot = rnd() * Math.PI * 2;
     const el = [r2(px), r2(h - 0.2), r2(pz), r2(s), r2(rot)];
@@ -116,6 +117,17 @@ function mappe() {
   return out;
 }
 
+// Piante delle Prove del Sigillo (shared/prove.js): i dati interi più, per ogni variante, la pianta composta con le
+// porte chiuse (stanze, muri col tipo, vuoti, ostacoli, frane, branchi): il client disegna quella che il server
+// gli nomina in `dg_start` e apre le porte quando lo stato cambia.
+function piante() {
+  const out = {};
+  for (const [id, P] of Object.entries(PIANTE)) {
+    out[id] = { ...P, composte: P.varianti.map((_, v) => componiPianta(id, v)) };
+  }
+  return out;
+}
+
 const gioco = {
   versione: D.DATA_VERSION,
   costanti: {
@@ -128,6 +140,7 @@ const gioco = {
   SKILLS: D.SKILLS, ITEMS: D.ITEMS, RARITIES: D.RARITIES, MOBS: D.MOBS, NPC_ROLES: D.NPC_ROLES,
   EQUIP_NAMES: D.EQUIP_NAMES, STAT_NAMES: D.STAT_NAMES, STAT_DESC: D.STAT_DESC, BONUS_STATS: D.BONUS_STATS, SHOPS: D.SHOPS, UPGRADE: D.UPGRADE,
   DUNGEON: D.DUNGEON, AFFIXES: D.AFFIXES, MOUNT_SKILLS: D.MOUNT_SKILLS,
+  PIANTE: piante(),
   PROVE: D.PROVE, BOSS_MONDO: D.BOSS_MONDO, TITOLI: D.TITOLI, IMPRESE: D.IMPRESE,   // livello alto (shared/altolivello.js)
   HORSE: { minLevel: D.HORSE.minLevel, price: D.HORSE.price, maxLevel: D.HORSE.maxLevel, names: D.HORSE.names, trainPct: D.HORSE.trainPct,
     need: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.need(l)), trainCost: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.trainCost(l)) },
@@ -136,6 +149,7 @@ const gioco = {
   mura: W.wallAngles().map(r2 => Math.round(r2 * 1000) / 1000),
   strade: W.ROADS.map(s => s.map(r2)),
   ostacoli: W.buildColliders(),
+  LUOGHI: W.LUOGHI,
   vegetazione: vegetazione(),
   MAPPE: mappe(),
 };
@@ -176,6 +190,10 @@ function pesi(x, z) {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d < W.WALL_RADIUS + 1) verso('plaza', W.smoothstep(W.WALL_RADIUS + 1, W.WALL_RADIUS - 5, d) * 0.95);
   }
+  // neve e selciato dipinti dai luoghi (shared/luoghi.js: il Borgo dell'Aurora); la roccia ripida resta un po' scoperta
+  const pit = W.pitturaLuoghi(x, z, W.fbm(x * 0.05 + 9, z * 0.05, 2, 13));
+  if (pit.neve > 0) verso('snow', pit.neve * (1 - 0.45 * W.smoothstep(0.7, 1.3, pend)));
+  if (pit.selciato > 0) verso('plaza', pit.selciato * 0.92);
   return w;
 }
 const pa = new Uint8Array(LATO_P * LATO_P * 4), pb = new Uint8Array(LATO_P * LATO_P * 4);

@@ -10,6 +10,9 @@ Gameplay alla WoW, grind coreano, dungeon a tempo (Prove del Sigillo), cavalcatu
 - Obiettivo grafico: qualità simile a un modello "orco" stilizzato e dipinto a mano (alta definizione, non low poly).
 - Non vuole i fili d'erba 3D sul terreno.
 - Usa Windows: in PowerShell `npm.cmd install` / `npm.cmd start` se gli script sono bloccati.
+- **Eseguibili e zip solo su richiesta**: non riesportare l'eseguibile Windows, i pacchetti o la cartella web a ogni
+  consegna («non serve che mi ricompili l'installer tutte le volte, te lo dico io quando farlo»). A fine lavoro basta
+  il ramo inviato su GitHub, con le immagini.
 
 ## Avvio
 ```
@@ -19,7 +22,7 @@ npm start          # http://localhost:3000 — account GM: "admin" (server/confi
 Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z`, `/destriero 20`, `/sigillo 15`, `/risorsa`, `/punti`, `/suprema`, `/abilita id livello`, `/aiuto`.
 
 ## Struttura
-- `server/` — Node.js (HTTP + WebSocket), logica autoritativa (`world.js`; moduli installati su World: `mappe.js`, `missioni.js`, `bottino.js`, `altolivello.js`), database JSON (`db.js`).
+- `server/` — Node.js (HTTP + WebSocket), logica autoritativa (`world.js`; moduli installati su World: `mappe.js`, `missioni.js`, `bottino.js`, `altolivello.js`, `prove.js`), database JSON (`db.js`).
 - `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri, dungeon; `missioni.js`, `mappe.js`) e geografia (`world.js`: terreno, villaggi, strade).
 - `client/js/`
   - `main.js` avvio e caricamento asset; `game.js` gioco ed eventi di rete; `ui.js` interfaccia.
@@ -895,8 +898,197 @@ L'autore trova il client nel browser pesante e poco maneggevole: si passa a **Go
   redini e l'arma resta in pugno, ciocche della criniera piatte viste da vicino, la criniera lunga del Mistico al
   galoppo si alza troppo compatta, le fiamme perse dagli zoccoli del Monaco sono globi tondi, Ombra ai passi 1-2 poco
   diversa (nero su nero).
+- **Tecniche a cavallo per classe** (l'autore: «fammi anche le spell della cavalcatura dedicate per classe»): al posto
+  delle quattro uguali per tutti, quattro per classe (`MOUNT_SKILLS[classe]`, `mountSkillsOf` in `shared/data.js`), ai
+  livelli 1, 5, 10 e 15 del destriero (`hlvl`); il livello della tecnica è quello del destriero, non usano risorsa né
+  tempo di lancio, ognuna ha la sua ricarica e si usano galoppando. **Lama** Falciata dalla Sella · Carica Travolgente
+  (in linea, stordisce) · Impennata di Ferro · Galoppo del Tuono (carica lunga + tre scariche); **Ombra** Lame al Galoppo
+  (un Marchio a ogni colpito) · Passaggio Tagliente (attraversa il bersaglio, due Marchi) · Agguato dal Buio (alle
+  spalle, fa esplodere i Marchi e a catena quelli vicini) · Branco d'Ombre (quattro sagome che inseguono, un Marchio
+  l'una); **Monaco** Onda Ardente (in linea oltre il bersaglio) · Zoccoli di Fiamma (scia di fuoco per 5 s) · Balzo della
+  Gru Ardente · Ruota del Sole (tre giri che seguono il cavaliere, lasciano in fiamme); **Mistico** Dardi d'Astri · Velo
+  di Stelle (difesa e passo, anche al gruppo entro 15 m) · Cometa · Pioggia di Stelle (sei scrosci che seguono).
+  Campi nuovi del motore (`resolveSkill`, valgono per qualsiasi tecnica): `linea` (colpisce chi sta entro N metri dalla
+  linea percorsa; `lineaOltre`), `oltre` (lo scatto finisce N metri dopo il bersaglio), `segue: 'se'|'bersaglio'` (le
+  ondate seguono chi lancia o il bersaglio), `scia` (tratti a terra che bruciano chi li calpesta). Le tecniche
+  dell'Ombra erano nate con le Ferite del kit bocciato: ora usano `marca` ed `esplode` come a piedi.
+  Client: `tecniche_destriero.gd` (`TecnicheDestriero.tecnica`, chiamata da `Effetti.tecnica` quando la tecnica ha
+  `mount`: effetti per tecnica nei colori del destriero, niente segni a terra), barra in sella, icone, scuderia.
+  Prova: `node tools/prove/destriero.mjs [porta]` (134 verifiche; `--misura` dà i danni al secondo in sella).
+  Viste a schermo in gioco le quattro tecniche di ogni classe sui fantocci. **Non verificati**: taratura dei danni in
+  sella rispetto a quelli a piedi (non misurata dopo il passaggio ai Marchi), in movimento vero col galoppo, in gruppo,
+  il client nel browser (mostra le tecniche ma con gli effetti vecchi).
 - Da fare: corpi base originali con volto (il manichino resta il limite più evidente), edifici veri fatti in Blender,
   modelli per scimmie e banditi, resa con Forward+ da guardare su PC con GPU, suoni veri al posto di quelli sintetici.
+
+## Prova di grafica dark fantasy (solo sul ramo `prova-dark-fantasy`)
+**Stato attuale: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
+L'autore ha mandato una ventina di immagini di spunto (bosco notturno con ponte di legno e selciato viola, cimitero
+sotto una luna verde, torre in rovina fra i pini, giardino con edera, fiori viola e una fontana di luce, villaggio sulla
+neve sotto l'aurora, lune e galassie enormi, eclissi rosse, funghi luminosi) e ha chiesto: «uno stile così, deve essere
+originale ma con effetti ad alta risoluzione, texture in questo stile; usa questi spunti per dungeon, mappe e altro».
+Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o personaggi copiati**. Cosa vale ora:
+- **Niente più pixel grossi né retinatura** (bocciati: «troppo low res»). `tenebra_post.gdshader` è nitido: rinforza i
+  contorni delle texture (differenza con i quattro vicini, `nitidezza`), satura i colori veri (`colore` ≈ 1,5) e dà la
+  tinta della notte ai soli grigi (peso `forza × (1 − saturazione)`): pietra, selciati e tronchi diventano blu-viola,
+  erba, acqua, tetti e fiori restano del loro colore, più accesi. **Le luci restano quasi bianche** (vedi sotto).
+- `tenebra_cielo.gdshader`: stelle su due piani che tremolano, nubi sottili, astro grande (`tipo` 1 luna con mari e
+  alone nel suo colore, 0 eclissi con anello di fuoco; `grande` = raggio), `galassia` a spirale, `aurora` a cortine di
+  tutti i colori, `guglie_forza`. Per zona (`TAVOLOZZE`): mondo aperto notte blu con luna chiara e galassia; Altopiano
+  aurora; Selva luna verde; Distesa eclissi rossa su cielo viola; Arena luna magenta.
+- Nel mondo (`_semina_funghi`, `tenebra_fungo.gdshader`, un MultiMesh per tipo): funghi luminosi ai piedi di un albero
+  su tre, cespi fioriti accanto ai cespugli, cristalli accanto a una roccia su tre; `_crea_lucciole` (particelle attorno a
+  chi gioca); `_acqua` rende l'acqua blu intenso. Nelle Prove `Tenebra.arreda_prova(cripta)` mette grappoli di funghi
+  lungo i muri, nel colore dell'ala.
+- Il velo sui personaggi ora è appena accennato (il contorno al neon stonava col nuovo stile); i completi modellati
+  (`<classe>_t`) restano.
+- **Terreno ridipinto per la notte** (l'autore: «procedi con texture del terreno e luoghi nuovi»):
+  `tools/godot/texture_terreno.py` ha `fai_notte()` → `godot/texture/terreno_notte.png` (gli stessi 8 materiali a
+  **1024 px** per riquadro, 8,9 MB): erba verde viva con ombre blu e fiorellini accesi, erba d'argento, sottobosco blu
+  con foglie viola e spore, sabbia lilla, terra viola coi sassolini, roccia azzurra con licheni turchesi, neve blu,
+  **selciato di ciottoli tondi** viola e azzurri col riflesso della luna (`luce_da`: ombreggiatura dipinta dal rilievo).
+  Il client lo usa a stile acceso: `Mondo.notte` (lo mette `Tenebra._mostra`), `Mondo._riquadro` sceglie l'atlante,
+  `strati_da` porta tutti i riquadri di una pila allo stesso lato (le mappe lontane mescolano riquadri da 512 e 1024).
+  Gli atlanti di giorno non cambiano. L'atlante delle mappe lontane (`terreno_mappe.png`) non ha ancora la versione notturna.
+- **Luoghi nuovi nel mondo aperto** (valgono per tutto il ramo, non solo a stile acceso, perché cambiano terreno e
+  ostacoli): `shared/luoghi.js` (`LUOGHI`: posizione, `rot`, `piano` {y, r0, r1} che spiana il terreno in `heightAt`
+  via `quotaLuoghi`, `urti` in coordinate locali aggiunti a `buildColliders`, `libero` = niente piante
+  nell'esportazione, `quiete` = niente branchi in `initSpawns` e nome della zona in `zoneAt`; `ponte` {lung, larg, y,
+  arco}). Client: `godot/script/luoghi.gd` (`Luoghi.crea(mondo)`, da `Mondo._ready`) li costruisce da codice e li fonde
+  per materiale; nomi sulla mappa grande. Sul ponte si cammina alla quota dell'impalcato: `Dati.altezza` la aggiunge,
+  `Dati.altezza_terreno` è il terreno vero (lo usa la mesh del terreno).
+  **Passerella delle Lucciole** (−116, 169: ponte di legno a schiena d'asino, pali, corde, lanterne), **Giardino della
+  Fonte Lunare** (96, 60: terrazza lastricata, emiciclo di archi con l'edera, aiuole di fiori viola, vasca con una
+  colonna di luce azzurra), **Torre del Guardiano Muto** (−92, −172: torre tonda diroccata su un colle fra i pini, una
+  feritoia accesa), **Campo dei Senza Nome** (−100, 44: steccato, cancello con due lumi verdi, lapidi, albero secco,
+  fuochi fatui). Dopo aver toccato `shared/luoghi.js`: `npm run godot:dati` e riavviare il server.
+- **Borgo dell'Aurora** (l'autore: «procedi con il villaggio sulla neve e la Prova in questo stile»): quinto luogo in
+  `shared/luoghi.js` (`tipo: 'neve'`, 196/−196, nell'angolo sud-est a ridosso dei monti; `/tp borgo`, e così gli altri
+  luoghi: `/tp giardino|torre|cimitero|ponte`). Sei case di tronchi col tetto ricurvo carico di neve e le finestre
+  accese attorno a una piazzetta col **Lume dell'Aurora** (braciere dalla fiamma azzurra), la **Torre della Vedetta** con
+  la lanterna azzurra su una gobba alle spalle, sentiero di ciottoli dal cancello, lampioni, 40 pini innevati, il banco
+  dell'erborista **Dama Xue** (PNG `erbe`: vende come quella dei villaggi), pupazzo di neve, slitta, cataste di legna.
+  Campi nuovi dei luoghi (valgono per tutti): urti a rettangolo `{ t: 'b', x, z, hw, hd, rot }`, `colli` (gobbe sopra il
+  piano), `neve` { r0, r1 } e `sentieri` (li dipinge `pitturaLuoghi` → `tools/godot/esporta.mjs` nei pesi di neve e
+  selciato del terreno), `png` (li fa nascere `initNpcs`), più i dati che il client legge per costruire (`case`, `pini`,
+  `lampioni`, `torre`, `cancello`, `banco`). Client: `Luoghi._borgo_neve` (`_casa_neve`, `_pino_neve`, `_lampione`,
+  `_cumulo`, `_chiazza` = luce finta sulla neve; tre luci vere in tutto), `gioco.nome_zona()` ora conosce i luoghi,
+  tavolozza `aurora` di `Tenebra` (poca tinta e poco colore in più: con `gelo` la neve diventava blu elettrico).
+  Si vede bene anche a stile spento (di giorno). Visto in gioco: dal cancello, dalla piazzetta, dall'alto, di giorno.
+- **Giardino della Luna Sommersa** — terza Prova del Sigillo, in questo stile (livello 45+, 20 minuti, stesso Sigillo;
+  id `giardino`, definizione `GIARDINO` in `shared/altolivello.js`, pianta `GIARDINO_PIANTA` in `shared/prove.js`).
+  È **all'aperto**, di notte: dalla **Piazza della Fonte Lunare** tre strade fino alla **Terrazza dei Glicini**, poi la
+  Scalinata della Luna e la **Terrazza dell'Eclissi**. Ovest *Bosco dei Funghi Lucenti* (lungo: Veli di Spore, Volpi di
+  Luna, sbuffi di spore; forze 46%), centro *Viale dei Glicini* (corto: il Giardiniere dei Rovi tiene chiuso il Cancello
+  delle Spine; 33%), est *Campo dei Senza Luna* (lapidi, la **Passerella delle Lucciole** sullo **Stagno della Luna** coi
+  fuochi fatui, la Cappella Diroccata; 44%); sale comuni 42%; dalla Terrazza la **Serra dei Fiori di Vetro** (Custode
+  della Serra e scrigno, 14%). Varianti: bosco chiuso dai rovi, viale sbarrato, passerella marcita (le due metà dell'est
+  restano vicoli ciechi con le loro forze). Mostri (livello 46-48, in `MOBS_ALTO`): Guardiano di Muschio, Volpe di Luna,
+  Lume dei Senza Nome (lancia), Velo di Spore, Giardiniere dei Rovi e Custode della Serra (élite); boss **Lian, la Dama
+  della Luna Sommersa** (`dama_luna`, 300000 vita: lumi al 75%, Velo di Petali al 50% con 3 **Fiori di Luna** da recidere,
+  furia al 20%; lanci Canto della Luna Sommersa e Lama di Petali, Radici di Luce a terra, Marea Lunare ad anello).
+  Impresa «La luna ripescata» e titolo «Figlio della Luna». `varianteSettimana` sfasa le Prove per posizione in `PIANTE`.
+  Client (`cripta.gd`, **stile 2**, `"aperto": true` in `TEMI`): `Cripta.all_aperto(id)` → resta accesa la luna
+  (`gioco._ambiente`), `Tenebra.zona` mostra cielo e lucciole con la tavolozza `giardino` (luna enorme e galassia).
+  Muri = zoccolo di pietra + siepe disegnata da `prova_muro` (`stile == 2`; `siepe = 0` per pilastri e architravi:
+  materiale `_mat.pietra`), pilastri col lume in cima (`_muro_giardino`, `_campata_giardino`); varianti del muro 8 bosco
+  di tronchi coi funghetti, 9 glicini che pendono, 10 pietra con edera e muffa verde, 11 serra di vetro, 12 pietra di
+  luna col fregio delle fasi lunari; pavimenti `motivo` 7 ciottoli, 8 sottobosco con le spore, 9 lastre coi petali,
+  10 terra del cimitero, 11 pietra di luna; `prova_fluido` tipo 2 = stagno con le stelle e la luna riflessa e le ninfee.
+  Ostacoli nuovi (`_ostacolo_giardino`): `fontana`, `lanterna`, `fungo` (gigante), `aiuola`, `lapide`, `albero`,
+  `altare`, pergola (`pilastro`), colonne spezzate. `_boss_giardino`: gradoni e la **Porta della Luna** (anello di pietra
+  col disco a falce). `_fuori_giardino`: suolo scuro e ~400 pini in un MultiMesh attorno alle siepi (niente vuoto oltre
+  i muri). Fiori, edera e rovi sono cespi (`_cespi`, mesh e shader di `Tenebra`). Figure: ricette in `mostri.gd`
+  (`dungeonBoss` vale come capo), `Cripta.fiore_luna`. Anteprima: `--prova=giardino` (mette luna e cielo senza la
+  passata finale). Prove: `node tools/prove/prove_sigillo.mjs 4104 --solo giardino` (49 verifiche; tutte le Prove 137).
+  A stile spento resta un giardino buio sotto un cielo di colore pieno (niente luna): è pensato per lo stile acceso.
+  Da sapere: i funghi giganti non superano i tre metri (più alti coprivano il personaggio alla visuale); siepi e
+  tronchi hanno un filo di luce propria nello shader (all'aperto il lato in ombra diventava nero con la passata
+  finale); nel copione `/invisibile` è un interruttore (mandato due volte i mostri tornano a vederti); con la visuale
+  bassa lo stagno si vede di taglio (la luna riflessa rende meglio dall'alto o dalla passerella).
+  Misura di Lian fuori dalla Prova (`node tools/sim/boss.mjs --boss dama_luna`, velocità 3, una prova, bot di livello
+  48 con pezzi comuni): 3 bot 137 s, 2 bot 199 s, nessuna morte, niente furia.
+  Visti in gioco col server (variante «Viale sbarrato»): soglia, fonte, radura e cerchio dei funghi, passerella,
+  cappella, terrazza, serra col Custode, Terrazza dell'Eclissi con Lian; in anteprima anche il roseto coi glicini e lo
+  stagno dall'alto. **Non verificati**: taratura dei mostri normali e dei 20 minuti (messi a stima sulla scala della
+  Forgia), la Prova giocata da un gruppo, cancello e varianti viste in gioco, Forward+, prestazioni su un PC vero.
+- Da fare: versione notturna delle texture delle mappe lontane e degli edifici, luoghi più ricchi (sono forme semplici
+  da codice), il cielo con la luna anche a stile spento nel Giardino.
+
+**Prova «retro PSX»: fatta e tolta.** L'autore aveva chiesto «un test grafico stile retro low poly e shader psx»
+(pixel grossi a ~270 righe, colore a 15 bit con retinatura, vertici a scatti, modelli a pochi poligoni con i livelli di
+dettaglio forzati, nebbia piatta); viste foto e video ha detto «eliminiamo questa ultima parte di test grafico e
+torniamo al nostro lavoro dark fantasy». Il commit è stato annullato per intero (resta nella storia del ramo:
+`087d36f`). **Non riproporlo**: la direzione è la «notte incantata» qui sopra.
+
+L'autore ha mandato quattro immagini di riferimento (3D «d'altri tempi», pixel grossi, cieli viola e rossi con
+l'eclissi, sagome nere, cristalli azzurri luminosi, neve blu) chiedendo di provare, in un altro ramo, a cambiare tutta
+la grafica in quello stile: **se ne prende il genere, non si copiano personaggi o luoghi di altri giochi**.
+Fatto senza toccare modelli e dati: cambia l'aria. `godot/script/tenebra.gd` (`Tenebra`, creato da `Gioco._ready`):
+- **Seconda stesura** (l'autore, viste le foto della prima: «lo stile è quello ma anche con altri colori», «tieni i
+  colori come li avevamo prima, fallo a tuo gusto, in quello stile ma anche i personaggi», «un po' troppo low res, un
+  pelo meno»). La prima stesura ricolorava tutto in due toni per zona (viola e rosso, blu, verde acqua…) a circa 300
+  righe: **non riproporla**. Ora i colori sono quelli del gioco, incupiti: la tavolozza della zona li vela soltanto.
+- `TAVOLOZZE` per zona (ombra → mezzo → luce, cielo, nebbia, luci, `forza` ≈ 0,26, `soglia` del nero): `sangue` (mondo
+  aperto: crepuscolo con l'eclissi), `borgo` (villaggi), `gelo` (Altopiano: freddo, luna), `selva`, `distesa`, `arena`,
+  e per le Prove `cripta` / `forgia` (lì l'ambiente resta il loro). I valori si inseguono in un paio di secondi.
+- `tenebra_post.gdshader` (ColorRect su un CanvasLayer a `layer = -1`: sopra il 3D, sotto l'interfaccia, che resta
+  nitida): pixel appena ingranditi (450-500 righe), contrasto schiacciato verso il nero, velo della tavolozza,
+  retinatura a scacchi con 22 livelli, bordi scuri.
+- **Personaggi** (`tenebra_velo.gdshader` come `material_overlay`): un velo scuro a grana grossa e il contorno acceso
+  nel colore di chi è — per classe ai giocatori (`ACCENTI`), rosso ai nemici, oro spento ai PNG. `_vela_un_po` guarda
+  un'entità a fotogramma (i modelli si rifanno quando cambia l'equipaggiamento) e salta le parti che fanno luce
+  (materiali senza ombreggiatura o additivi: `_fa_luce`); spegnendo lo stile `_togli_veli` li leva. È una bozza: per
+  figure davvero in quello stile (scheletriche, incappucciate, armature nere) servono modelli nuovi.
+- **Aspetto dei personaggi nello stile** (l'autore: «possiamo provare anche un cambio di stile dei personaggi più
+  verso questo tema»). Tutto da codice sopra i completi di sempre, si toglie spegnendo lo stile:
+  `Tenebra.colori(classe, regno)` dà ai completi stoffe quasi nere e metalli bruniti con un solo accento per classe
+  (le chiavi sono le parti dei completi: il dizionario `wear` accetta un colore per ogni parte, anche `piastre`,
+  `lamelle`, `bordo`, `cuoio`, `grani`); `Tenebra.trucca(p, classe, accento)` aggancia alle ossa `head` e `chest`
+  (con gli strumenti degli accessori dei banditi: `Mostri._testa`, `_cil`, `_sfera`, `_striscia`, `_nastro`) un
+  copricapo che nasconde il volto, occhi accesi e un mantello a brandelli (`_mantello`: strisce di lunghezze diverse
+  che ondeggiano). **Lama** cavaliere: elmo chiuso nero con la feritoia accesa, cresta e corna, lungo mantello;
+  **Ombra** sicario: cappuccio, bavaglio cremisi, occhi rossi, mantellina a brandelli e code di sciarpa; **Monaco**
+  pellegrino: largo cappello a cono con strisce di carta appese, volto in ombra, occhi di brace, due stole;
+  **Mistico** veggente: cappuccio a punta, occhi pallidi, anello spezzato dietro la testa, mantello fino ai piedi.
+  I nemici in forma d'uomo prendono solo gli occhi di brace (`Tenebra.occhi`). I colori scuri valgono per i modelli
+  costruiti a stile acceso (cambiando stile in gioco restano quelli di prima finché il personaggio non si rifà).
+  Vetrina: `--tenebra=1`. Figure di genere, niente di copiato da altri giochi. Limiti della bozza: copricapi e
+  mantelli sono forme semplici e rigide (l'elmo è una sfera con becco e corna), i capelli lunghi spuntano dai
+  cappucci, PNG e bestie non cambiano forma.
+- **Completi dark fantasy modellati** (l'autore, vista la bozza da codice: «proprio di modelli e armature, fammi una
+  bozza»). In `tools/blender/completi.py`, sezione «stile tenebra»: `tenebra(S, T, classe)` (chiamata da
+  `crea_completi`) costruisce per ogni classe, su tutti e due i corpi, un completo `capo_<classe>_t__<parte>` e un
+  copricapo `capo_<classe>_te__<parte>`, con gli strumenti di sempre più `mantello_lacero` (orlo a brandelli: ogni
+  colonna finisce a una quota sua), `_elmo_chiuso` / `_calotta` / `_raggio_elmo` (guscio attorno alla testa, mai più
+  stretto del cranio), `_cappuccio` (aperto sul volto, sporge sulla fronte, ricade sulle spalle), `_occhi_accesi`.
+  **Lama** cavaliere: corazza, scarselle, bracciali e schinieri a piastre nere, spallaccio sinistro enorme con tre lame
+  e destro più piccolo, gorgiera alta, pietra accesa al petto, mantello lacero; elmo chiuso a becco con la feritoia
+  accesa (parte `gemma`), pinna sulla cima e due corna. **Ombra** sicario: gilet di cuoio, cinghie a croce, uno
+  spallaccio, lame sugli avambracci, mantellina lacera; cappuccio, mezza maschera, occhi accesi. **Monaco**
+  pellegrino: grani d'osso, due teli laceri in vita, bende a braccia e gambe, una spalla di cuoio, stendardo di
+  preghiere sulla schiena (asta di lato, tre strisce di carta, una pietra accesa in cima); largo cappello a cono con le
+  strisce appese, occhi accesi. **Mistico** veggente: mantello lacero fino ai piedi, spallacci ad ala, colletto alto,
+  catena con placca e pietra, anello di lame dietro la testa; cappuccio a punta, benda sugli occhi, un occhio solo
+  acceso in fronte. Client: `Tenebra.ha_modelli(modello, classe)` → `Entita._giocatore` e la vetrina indossano
+  `{<classe>_base, <classe>_t, <classe>_te}` (un solo completo per classe, il grado non conta; sotto il copricapo i
+  capelli corti), i colori li dà `Tenebra.colori` per parte (`gemma` = accento della classe) e il trucco da codice
+  (`Tenebra.trucca`) resta solo per i modelli che non li hanno. `base_uomo.glb` 13,7 MB, `base_donna.glb` 16,1 MB.
+  Visti in vetrina: le quattro classi davanti e dietro (Lama e Monaco uomo, Ombra e Mistico donna). Limiti: un solo
+  completo per classe (niente gradi), piedi scalzi o coi sandali, la calotta dell'elmo è liscia, mantelli rigidi (pesi
+  dal busto), niente prova in corsa e in attacco.
+- `tenebra_cielo.gdshader`: cupola che segue la visuale (non un `Sky`: così `TIME` non costa il ricalcolo della
+  radianza), nubi a fasce, eclissi con corona o luna, guglie nere all'orizzonte. L'ambiente all'aperto è uno solo
+  (`Tenebra.env`, sfondo a colore, luce d'ambiente a colore fisso, nebbia fitta colorata).
+- **Da sapere**: le luci devono restare quasi bianche. Con sole e ambiente magenta l'erba verde diventava nera (un
+  albedo verde non riflette il rosso): il colore lo dà la passata finale, non la luce.
+- Cristalli luminosi (`tenebra_cristallo.gdshader`, un MultiMesh): accanto a una roccia su due e ai piedi di un albero
+  su sei (già ostacoli); azzurri entro 110 m dal centro dell'Altopiano, rossi e viola altrove.
+- Si accende e spegne da Impostazioni → «Stile dark fantasy (prova)» (`Impostazioni.stile`, 1 di base su questo ramo;
+  `Gioco.cambia_stile()`), argomento `--stile=0|1`, comando del copione `stile 0|1`.
+- Visto a schermo: villaggio, campagna, combattimento, Altopiano, in sella, Selva, Distesa, una Prova; confronto
+  prima/dopo con `stile 0|1`. Non visto: Forward+, browser, prestazioni su un PC vero (la passata finale è leggera, la
+  cupola è una sfera sola). Non toccati: interfaccia, modelli, schermata d'accesso, client nel browser.
 
 ## Mappe da esperienza e Arena PvP
 - Definizioni in `shared/mappe.js` (nessun import: lo importano `data.js`, che aggiunge `MOBS_MAPPE` a `MOBS` e
@@ -945,7 +1137,8 @@ in `server/altolivello.js` (installato su World come `mappe.js`/`missioni.js`), 
   entro 45 m o il 3% dei danni: 2 pezzi della classe (Rari o meglio), 25% un **pezzo unico** del boss (garantito alla 4ª
   uccisione senza: `ch.pieta`) con due bonus fissi (`fissi`), trofeo, essenze, gemma, tael, 6% di livello. I pezzi unici
   (`boss` nella voce) sono esclusi dal bottino normale (`bottino.js`). Le arene dei boss restano libere dai branchi.
-- **Forgia del Drago Addormentato** (`FORGIA`, dal livello 35, 18 min, stesso Sigillo della Cripta): 9 stanze (muri
+- **Forgia del Drago Addormentato** (`FORGIA`, dal livello 35, 18 min, stesso Sigillo della Cripta; la pianta è stata
+  rifatta: vedi «Prove del Sigillo: piante a strade»): allora 9 stanze (muri
   ricavati con `muriDaStanze`), Fabbri di Cenere, Cani di Brace, Spiriti della Fornace (lancio), Martellatori (élite con
   lancio ad area), boss **Yan, il Cuore della Fornace** (`general` ×2,2 rosso scuro: Colata Ardente da interrompere, Martello
   del Drago a terra, Cani al 75%, Corazza di Brace al 50% con 3 Mantici Ardenti da spegnere, furia al 20%). Le Prove ora
@@ -984,6 +1177,90 @@ in `server/altolivello.js` (installato su World come `mappe.js`/`missioni.js`), 
 - **Non verificati**: Forgia giocata da un gruppo vero e il suo tempo, aspetto dei boss (modelli esistenti riscalati e
   tinti: servono figure proprie), annunci e premi con molti giocatori, chiusura della stagione a cavallo della mezzanotte
   di lunedì col server acceso a lungo, client nel browser (non mostra nulla di tutto questo).
+## Prove del Sigillo: piante a strade, varianti settimanali, architettura (fatto)
+Richiesta dell'autore: «rifacciamo anche i dungeon, grafiche migliori e strade diverse». Le due Prove (Cripta delle
+Mille Lanterne, Forgia del Drago Addormentato) non sono più una fila di stanze. Tempo, forze richieste (100%), sigillo,
+affissi, boss e loro meccaniche sono quelli di prima.
+- **Dati** in `shared/prove.js` (nessun import; `PIANTE.cripta|forgia`): `stanze` (id, nome, `tipo` ingresso/corridoio/
+  bivio/sala/ponte/passerella/cancello/tesoro/boss, rettangolo, `ala`, `porta`), `ali` (nome, colore, nota), `porte`
+  (`apre: 'branco'|'leva'`), `leve`, `vuoti` (abisso, lago di lava: non si calpestano ma lasciano passare vista e colpi a
+  distanza), `ostacoli` [x, z, raggio, forma], `branchi` (con `ala`, `apre`, `tesoro`), `pericoli` (trappole a tempo),
+  `ritorni` (Braciere del Ritorno), `tesoro`, `varianti`. `componiPianta(id, v, porteAperte)` dà la pianta giocabile
+  (`rooms`, `walls` con tipo 0 muro / 1 parapetto / 2 roccia, `packs`, `frane`, `porte`, confini): `DUNGEON` e `FORGIA`
+  tengono la pianta «tutta aperta» (per chi non conosce le varianti: il client nel browser), il server compone quella
+  dell'istanza. Mostri nuovi `MOBS_PROVE`: Guardiano dei Sigilli, Avaro Sepolto, Scoria Vivente (élite).
+  - **Cripta**: Soglia → Discesa → **Rotonda dei Tre Sentieri** → tre strade fino alla **Sala dei Sigilli** → Custode.
+    Ovest *Catacombe dei Sussurri* (lunga, molte Ombre, forze 46%), centro *Via dei Guardiani* (corta: il Guardiano dei
+    Sigilli tiene chiuso il cancello, 33%), est *Galleria delle Lanterne* (lanterne che tirano da oltre l'abisso e i Fuochi
+    sul ponte, 44%); sale comuni 42%; dalla Sala dei Sigilli si scende alla **Camera delle Offerte** (Avaro Sepolto, 14%).
+    Varianti: una delle tre strade è franata (il varco murato si vede dalla sala).
+  - **Forgia**: Bocca → **Sala delle Incudini** affacciata sul **Lago del Crogiolo** → due archi attorno al lago fino
+    alla **Terrazza del Drago** → Cuore della Forgia. Ovest *Fonderia* (lunga, sfiati di lava, 52%), est *Galleria dei
+    Mantici* (due Martellatori e i magli, 46%), in mezzo il **Ponte del Crogiolo**, sommerso: lo fa emergere la leva sulla
+    Terrazza (scorciatoia per chi rinasce e unica via per l'**Isola** con la Scoria Vivente e lo scrigno, 14%); sale comuni
+    42%. Varianti: colata sul tratto di mezzo dell'arco ovest o est (le due metà restano vicoli ciechi), oppure ponte già emerso.
+  - Variante = settimana (`varianteSettimana`, le due Prove sfasate); il Custode la annuncia nella finestra e in chat.
+    Forze: le due ali aperte insieme superano sempre il 100%; un'ala sola + tesoro arriva al 100% con l'ala lunga.
+- **Server** `server/prove.js` (installato su World): `inst.dg` è la pianta dell'istanza e si ricompone quando una porta
+  si apre (`apriPortaProva`); `dg_start` porta `pianta` { v, stanze, porte, rit, tes }, `dg` ogni secondo `po`, `rit`,
+  `tes` e `chi` (posizioni dei compagni). **I muri ora valgono anche per il server** (prima solo il client li
+  rispettava): `passoLecitoProva` in `onMove` (margine 0,3 m; al più due varchi fra i due punti), `scattoProva`
+  (ci si ferma al primo muro, vuoto od ostacolo: niente Passo di Luce oltre l'abisso), mostri che camminano per stanze
+  (`prossimoPasso` sul grafo dei varchi, `fuoriDagliOstacoli`) e si accorgono/colpiscono solo con la vista libera
+  (`vedeProva`); `/tp` e nascite vanno al punto libero più vicino. Branchi legati (`m.pk`: il primo che ti nota chiama i
+  suoi), leve (un vivo entro 2,6 m), Braciere del Ritorno (chi cade rinasce lì), trappole (`tickProva`: preavviso `warn`,
+  poi danno a chi è nel cerchio), scrigno (un pezzo, un'essenza e il 30% di tael in più a fine Prova).
+  GM: `/pianta n` (forza la variante delle Prove che apri), `/invisibile` (i mostri non ti vedono: per foto e prove).
+- **Client Godot** `cripta.gd` riscritto: `Cripta.crea(ox, oz, id, pianta)`, `passo` (scivola lungo muri e ostacoli),
+  `visuale_libera`, `aggiorna_stato` (cancello che scende, ponte che emerge, braciere, scrigno), `Cripta.ambiente(id)`.
+  Tema per Prova (`TEMI`). Cripta: conci con fregio a greca, pilastri, nicchie con statue, sarcofagi, urne, radici,
+  stendardi, lanterne appese nel colore dell'ala, nebbia bassa, lame di luce, abisso con lanterne sospese, guardiano
+  gigante con l'aureola nella sala del boss. Forgia: basalto fasciato di ferro con fessure incandescenti, lago e colate di
+  lava, canali sotto le grate, incudini, crogioli, mantici che soffiano, catene, la fornace con gli occhi del drago; il
+  «Mantice Ardente» di Yan è un mantice vero (`Cripta.mantice_ardente`). **Segni**: ogni varco di un'ala ha due grandi
+  fiamme, stendardi e disco nel colore dell'ala, il boss il suo; ala chiusa = varco murato con assi in croce.
+  Shader nuovi `prova_muro`, `prova_pavimento` (UV = metri dal centro, UV2 = mezze misure, COLOR = tipo e colore),
+  `prova_fluido`, `prova_luce` (fiamme, aloni, fasci, nebbia: additivi in MultiMesh, colore per istanza),
+  `prova_lanterna`, `prova_stendardo`. Leggerezza: ogni stanza fusa per materiale (`Edifici.fondi`, vista 92 m),
+  lanterne e fili in un MultiMesh per stanza, luci vere solo entro 46 m.
+  **Da sapere**: un valore costante passato per vertice (UV2) arriva al frammento sporco di un niente: dentro `h21` dava
+  righe orizzontali su tutto il pavimento → arrotondarlo (`floor(UV2 * 2.0 + 0.5) * 0.5`).
+  **Mappa della Prova**: la minimappa dentro una Prova è la pianta intera (ali colorate, porte chiuse, frane, boss,
+  tesoro, braciere, compagni); tasto M: pianta grande con nomi, variante e forze di ogni strada (`Cripta.disegna_pianta`).
+  Corretto: uscendo da una Prova o entrando in un'altra restavano a schermo i mostri di prima (`_svuota_entita`).
+- **Temi per ala** (l'autore, vedendo le prime foto: «dai dei temi ai dungeon mi raccomando, non tutti con grafica
+  uguale»): oltre al tema della Prova (`TEMI`), ogni ala ha il suo in `Cripta.ALI_TEMI[prova][chiave]` (chiave = ala,
+  `"boss"`, `"tesoro"` o `""` per le sale comuni): colori di muro e pavimento, `var` (variante di `prova_muro`),
+  `motivo` ed `emblema` (`prova_pavimento`), fregio acceso, nebbia bassa. `_usa_tema(stanza)` cambia `_mat.muro` e
+  `_mat.pav` prima di costruire stanza, muri, varchi (il varco prende il tema dell'ala in cui porta) e ostacoli.
+  **Cripta**: sale comuni pietra viola con greca e stella a petali; *Catacombe* ossario color osso (loculi coi teschi,
+  a qualcuno brillano le orbite; lastre irregolari su terra; luna); *Via dei Guardiani* bronzo e giada (pannelli lisci,
+  lesene borchiate, fili di giada accesi; scacchi diagonali lucidi; sigillo); *Galleria delle Lanterne* lacca rossa
+  (tavole, grata a rombi con la carta illuminata; assito; sole); *Camera delle Offerte* oro (fascia di dischi d'oro,
+  scacchi dorati). **Forgia**: sale comuni basalto e ferro con la ruota dentata; *Fonderia* scoria nera piena di crepe
+  accese; *Galleria dei Mantici* lamiera d'acciaio azzurra ribattuta, tubi di bronzo, filo freddo acceso; *Ponte e
+  Isola* ossidiana a faccette; *Cuore* sole a raggi. Una Prova nuova = una voce in `TEMI` e una in `ALI_TEMI`.
+  Viste in anteprima tutte le ali delle due Prove; in gioco col server ingresso, rotonda, mappa (M), sala dei sigilli
+  con i mostri e, coi temi, Catacombe e Galleria delle Lanterne. Non viste in gioco le ali della Forgia. Da sapere: i
+  pilastri non si dissolvono davanti alla visuale (in una sala piena di colonne possono coprire il personaggio).
+- **Anteprima senza server**: `godot --path godot res://scene/anteprima_prova.tscn --fixed-fps 30 -- --prova=cripta|forgia
+  --var=0 [--porte=sigilli:1] [--rit=sigilli] [--tes=1] --cartella=DIR [--viste=nome:x,y,z:tx,ty,tz;…] [--alto=1]
+  [--mappa=1] [--stat=1] [--conta=1]`.
+- **Prove**: `node tools/prove/prove_sigillo.mjs [porta]` (95 verifiche, ~12 min: per ogni Prova e variante la pianta di
+  `dg_start` coincide con server e `gioco.json`, forze per strada, muri/ali chiuse/cancello respingono, ogni strada porta
+  al boss camminando con le regole del client senza un passo respinto, leva, braciere, scrigno, completamento; in testa
+  scatti e vista senza server). Aggiornate `gruppo.mjs` e `altolivello.mjs` (seguono la pianta dell'istanza).
+- Misura (`stat`, disegni / triangoli a fotogramma in gioco, prima → dopo; i mostri in vista cambiano da una prova
+  all'altra): Cripta ingresso 1123 / 148k → 960-989 / 177-183k, sala grande 1153 / 134k → bivio 922-951 / 155-167k,
+  boss 772 / 72k → 590 / 75k; Forgia ingresso 1603 / 225k → 1011 / 158k, sala 1580 / 282k → bivio 991 / 181k,
+  boss 643 / 76k → 541 / 62k. Meno disegni ovunque, triangoli circa uguali (di più nella Cripta all'ingresso).
+- **Non verificati**: una Prova giocata da un gruppo vero e i suoi tempi (le strade allungano il cammino: 15 e 18 minuti
+  non sono stati ritarati), danni delle trappole a sigillo alto, mostri contro i muri con molti giocatori, scatti di
+  tutte le classi in gioco (provata la funzione), l'apertura di cancello e ponte vista a schermo in gioco (viste in
+  anteprima), Forward+, client nel browser (disegna la pianta tutta aperta e il server lo respinge alle porte chiuse).
+  Difetti noti: le statue sono sagome di poche forme, la fornace del boss è povera, i massi della frana si confondono col
+  muro, i mostri attraversano gli angoli dei pilastri solo scivolando (niente vero aggiramento).
+
 ## Gioco in gruppo (prova con bot)
 L'autore gioca con 2-3 amici: `node tools/prove/gruppo.mjs [porta]` (65 verifiche, ~6 min; `--solo gruppo,auree,cure,
 difensore,serie,bottino,missioni,prova,arena,disconnessione`) con difensore Montagna, guaritrice Benedizione, Monaco del
@@ -1043,10 +1320,25 @@ Il client nel browser non ne sa nulla.
   `amico_on` + riga di sistema quando un amico entra. Sussurri: `/s nome testo`, `/r testo` (e `@nome` di prima); nomi cliccabili in
   chat (menu: Sussurra, Invita nel gruppo, Scambia, Amici), «Scambia» e «Amico» nel riquadro del bersaglio, tasto **F** (finestra Amici),
   anche `/amico nome`, `/amici`, `/scambia nome`.
-- **Tasti rimappabili**: `Tasti` (`tasti.gd`: tabella `AZIONI`, `codice`, `azione_di`, `premuto`, `assegna` che scambia i due tasti se
-  uno è occupato, salvataggio in `impostazioni.cfg` sezione `tasti` via `Impostazioni`). `gioco.gd` non usa più `KEY_*` direttamente
-  (restano fissi Esc, F1, F11, frecce). Pagina «Tasti…» nelle impostazioni (`PannelloTasti`). I testi hanno segnaposto `{azione}` e si
-  registrano con `Tasti.registra(controllo, modello)`: titoli delle finestre, aiuto (H), numeri della barra rapida, «Tecnica Suprema [V]».
+- **Tasti personalizzabili** (l'autore: «anche personalizzazione dei tasti»; la prima versione aveva un tasto solo per
+  azione, senza combinazioni né mouse): `Tasti` (`tasti.gd`). Ogni azione di `AZIONI` ha **due comandi** (principale e
+  alternativo); un comando è un intero: codice fisico del tasto | `MAIUSC` | `CTRL` | `ALT`, oppure `TOPO` | indice del
+  tasto del mouse (centrale 3, laterali 8 e 9). `codici(id)`, `azione_evento(ev)` (prima il comando esatto, poi lo stesso
+  tasto senza modificatori: W cammina anche con Maiusc premuto), `comando_evento(ev)`, `premuto(id)`, `assegna(id, posto,
+  comando)` (il comando viene tolto all'azione che lo aveva e ne restituisce l'id), `togli`, `senza_tasto()`,
+  `nome_tasto` («Maiusc+1», «Mouse 4») e `nome_breve` («M-1», «C-Q», «Ms4»: barra rapida). Fissi solo Esc, tasto
+  sinistro, destro e rotella; frecce, F1, F11 e Invio del tastierino sono alternativi predefiniti che si possono cambiare.
+  Azioni aggiunte: `autocorsa` (X o tasto centrale: `gioco.autocorsa`, si ferma con avanti/indietro, Esc o un clic),
+  `bersaglio_prec` (Maiusc+Tab), `attacca` (T), `imprese` (J, prima fisso), `schermo_intero` (F11), inventario anche su B.
+  `gioco._azione(az)` esegue le azioni da tastiera e dal mouse. Salvataggio in `impostazioni.cfg`, sezione `tasti`:
+  `id = [principale, alternativo]` (il vecchio formato con un intero si legge ancora; comandi doppi si tolgono al
+  caricamento). Pagina «Personalizza i tasti» (`PannelloTasti`: due caselle per azione; clic, poi il comando; Esc annulla,
+  Backspace o clic destro svuotano; avvisa delle azioni rimaste senza tasto), da Impostazioni e dal menu Esc. I testi
+  hanno segnaposto `{azione}` e si registrano con `Tasti.registra(controllo, modello)`.
+  Copione: `premi codice [maiusc] [ctrl] [alt]` e `mouse indice` mandano un evento vero (`Input.parse_input_event`),
+  `sociale cattura azione [posto]`, `sociale ripristina_tasti`, `sociale tasto azione codice [posto]`.
+  Visto a schermo con eventi simulati: cattura di Maiusc+1, Ctrl+G e Mouse 4, inventario aperto col tasto laterale, corsa
+  automatica, «M-1» sulla barra. **Non verificato**: tastiera e mouse veri, layout non QWERTY, browser.
 - **Extra**: «Ordina» nell'inventario (`{t:'ordina'}`: raggruppa le pile, ordina per tipo/livello/nome/rarità; anche il deposito),
   «Vendi comuni» nel negozio (`{t:'vendi_comuni', npc}`: equipaggiamento bianco senza potenziamenti né gemme e trofei «Si vende ai
   mercanti»; non tocca materiali del fabbro, pozioni, gemme), Maiusc+clic su un oggetto dell'inventario lo mostra in chat (`[[3]]` →

@@ -170,6 +170,13 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
 	var foglio := _foglio()
 	draw_style_box(Hud.stile(CARTA, Hud.ORO.darkened(0.3), 10, 2), foglio)
+	if gioco.cripta != null and gioco._dentro:
+		# dentro una Prova: la sua pianta con le strade, la variante della settimana e le forze di ogni ala
+		_scritta(foglio.position + Vector2(foglio.size.x * 0.5, 32), "Mappa della Prova", 22, Hud.ORO)
+		_scritta(foglio.position + Vector2(foglio.size.x - 150, 30), "M o Esc per chiudere", 12, INCHIOSTRO.darkened(0.3), false)
+		gioco.cripta.disegna_pianta(self, Rect2(foglio.position + Vector2(20, 56), Vector2(foglio.size.x - 400, foglio.size.y - 76)),
+				Vector3(gioco.me.x, 0, gioco.me.z), gioco.me.r, true, float(gioco.prova.get("forces", -1.0)))
+		return
 	var lato := foglio.size.y - 74.0
 	_rett = Rect2(foglio.position + Vector2(14, 52), Vector2(lato, lato))
 	_scritta(foglio.position + Vector2(foglio.size.x * 0.5, 32), "Mappa dei Regni di Giada", 22, Hud.ORO)
@@ -196,6 +203,11 @@ func _draw() -> void:
 		_scritta(p, z.nome, 14, INCHIOSTRO)
 		if z.liv != "":
 			_scritta(p + Vector2(0, 16), z.liv, 12, Color(1.0, 0.82, 0.45))
+	# i luoghi del mondo aperto (shared/luoghi.js): un rombo chiaro e il nome
+	for l in Dati.gioco.get("LUOGHI", []):
+		var pl := _su(float(l.x), float(l.z))
+		draw_colored_polygon(PackedVector2Array([pl + Vector2(0, -5), pl + Vector2(5, 0), pl + Vector2(0, 5), pl + Vector2(-5, 0)]), Color(0.7, 0.85, 1.0))
+		_scritta(pl + Vector2(0, -11), String(l.nome), 11, Color(0.8, 0.9, 1.0))
 	# villaggi e i loro dintorni
 	for kid: String in Dati.KINGDOMS:
 		var reg: Dictionary = Dati.KINGDOMS[kid]
