@@ -118,6 +118,13 @@ export const VILLAGE_LAYOUT = {
   trees: [[-28, -25], [28, -25], [-12, 25], [12, 25], [-30, 28], [30, 28]],
   dummies: [[-15, 21], [15, 21]],
   well: { x: 0, z: -7 },
+  // elementi aggiunti con lo stile nuovo (li costruisce godot/script/edifici.gd): ostacoli tondi negli angoli liberi,
+  // lontani dalle strade che vanno dalle porte alla piazza
+  elementi: [
+    { tipo: 'altarino', x: -8.3, z: -24.5, r: 1.4 }, // altarino degli antenati, fra la pagoda e la sala: candele e incenso
+    { tipo: 'campana', x: 24, z: 26, r: 1.9 },       // la campana del borgo sotto la sua tettoia
+    { tipo: 'desideri', x: -24, z: 26, r: 1.4 },     // l'albero dei desideri: nastri rossi e lumini
+  ],
 };
 
 export function wallAngles() {
@@ -250,6 +257,10 @@ export function buildColliders() {
     }
     const w = toWorld(f, VILLAGE_LAYOUT.well.x, VILLAGE_LAYOUT.well.z);
     list.push({ t: 'circle', x: w.x, z: w.z, r: 1.3 });
+    for (const e of VILLAGE_LAYOUT.elementi) {
+      const c = toWorld(f, e.x, e.z);
+      list.push({ t: 'circle', x: c.x, z: c.z, r: e.r });
+    }
     for (const a of wallAngles()) {
       const c = toWorld(f, Math.sin(a) * WALL_RADIUS, Math.cos(a) * WALL_RADIUS);
       list.push({ t: 'circle', x: c.x, z: c.z, r: 2.3 });

@@ -297,6 +297,14 @@ func _villaggio(kid: String) -> void:
 		radice.add_child(lan)
 		i += 1
 
+	# altarino, campana e albero dei desideri (shared/world.js VILLAGE_LAYOUT.elementi): rivolti verso la piazza
+	for e in disp.get("elementi", []):
+		var el := Edifici.elemento(String(e.tipo), tetto_col, accento)
+		if el != null:
+			el.position = Vector3(float(e.x), 0, float(e.z))
+			el.rotation.y = atan2(-float(e.x), -float(e.z))
+			radice.add_child(el)
+
 	# mura: un tratto per ogni angolo esportato (le porte sono i vuoti)
 	var R := float(Dati.costanti.WALL_RADIUS)
 	var passo_ang := TAU / 64.0
@@ -371,6 +379,27 @@ func _dettagli_villaggio(radice: Node3D, kid: String, disp: Dictionary, tetto_co
 				Edifici.botte(c + lat * 0.4, radice)
 				Edifici.cassa(c + lat * 1.3, 0.75, a, radice)
 		k += 1
+	# aiuole di fiori che di notte si accendono, a ridosso delle mura (stessa fascia d'ostacolo), nei colori del regno
+	var fiori := MultiMesh.new()
+	fiori.transform_format = MultiMesh.TRANSFORM_3D
+	fiori.use_colors = true
+	fiori.mesh = Tenebra.mesh_cespo()
+	var angoli := [0.36, -0.36, 0.86, -0.86, 1.2, -1.2, 1.85, -1.85, 2.25, -2.25, 2.55, -2.55, 3.0, -3.0]
+	fiori.instance_count = angoli.size() * 3
+	var tinte: Array[Color] = [accento.lerp(Color(1, 0.6, 0.9), 0.35), Color(0.65, 0.45, 1.0), Color(0.5, 0.75, 1.0)]
+	for i in range(angoli.size()):
+		var a: float = angoli[i]
+		for j in range(3):
+			var a2: float = a + (j - 1) * 0.021
+			var r := 38.6 + 0.35 * sin(float(i * 3 + j) * 2.4)
+			var t: Color = tinte[(i + j) % 3]
+			fiori.set_instance_transform(i * 3 + j, Transform3D(Basis(Vector3.UP, float(i * 7 + j) * 1.3).scaled(Vector3.ONE * (0.8 + 0.25 * j)), Vector3(sin(a2) * r, -0.04, cos(a2) * r)))
+			fiori.set_instance_color(i * 3 + j, Color(t.r, t.g, t.b, 0.35))
+	var mi_fiori := MultiMeshInstance3D.new()
+	mi_fiori.multimesh = fiori
+	mi_fiori.material_override = Tenebra._mat_luce("fungo")
+	mi_fiori.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	radice.add_child(mi_fiori)
 
 
 ## L'angolo di un tratto di mura più vicino ad «a» (le torri stanno sugli ostacoli dei tratti).

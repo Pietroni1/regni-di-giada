@@ -98,6 +98,8 @@ var _prova := ""                     # dentro una Prova del Sigillo: quale
 var _giorno_mappe: Dictionary = {}   # tavolozze di giorno delle mappe lontane, ricavate dal loro tema
 var _luce_base: Transform3D          # dov'era il sole della scena (le Prove all'aperto tengono quello)
 var _seminato := false
+var _notte_ora := 0.0                # l'ultima `notte` messa agli shader
+var _t_luci := 0.0
 var _ora: Dictionary = {}
 var _meta := "sangue"
 var _zona := ""
@@ -339,6 +341,15 @@ func _process(dt: float) -> void:
 		if _conta <= 0.0:
 			_conta = 0.4
 			_meta = _zona_aperta()
+	# le luci dei villaggi (lanterne di pietra) quasi spente di giorno e piene di notte; le falene solo di notte
+	_t_luci -= dt
+	if _t_luci <= 0.0:
+		_t_luci = 0.3
+		var quanto := lerpf(0.1, 1.0, smoothstep(0.2, 0.7, _notte_ora))
+		for l in get_tree().get_nodes_in_group("luci_notte"):
+			(l as Light3D).light_energy = float(l.get_meta("energia", 1.0)) * quanto
+		for f in get_tree().get_nodes_in_group("falene"):
+			(f as GPUParticles3D).emitting = _notte_ora > 0.6
 	var meta := _meta_valori()
 	var k := 1.0 if Cielo.subito else 1.0 - exp(-dt * 1.6)
 	for c in CHIAVI_COLORE + ["orizzonte", "sole_disco"]:
@@ -369,6 +380,7 @@ func _applica_valori() -> void:
 	# la notte per gli shader (terreno che sfuma fra le due pile, funghi e cristalli che si accendono)
 	var n := 1.0 if (_prova != "" or c == null) else c.notte()
 	RenderingServer.global_shader_parameter_set(&"notte", n)
+	_notte_ora = n
 	_lucciole_e_acqua(n, c)
 	if _dentro or env == null:
 		return

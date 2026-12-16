@@ -1011,6 +1011,23 @@ L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`,
 - Visti a schermo: Selva (arrivo, dentro il bambù, giorno, tramonto, notte), Distesa (arrivo, dune, dall'alto), Arena di
   notte. Non visti: i bordi delle mappe lontano dall'arrivo, le mappe con la pioggia o la tempesta di notte.
 
+### Blocco 3 (fatto): villaggi che si accendono di notte, tre elementi nuovi
+- **`Edifici.lume(colore, acceso, spento)`** (`shader/lume.gdshader`, uniforme globale `notte`): il materiale di tutto
+  ciò che fa luce nei villaggi. Di giorno quasi spento, dal tramonto acceso, di notte tremola appena (ogni finestra
+  per conto suo). Lo usano la carta delle finestre (case, pagoda, torri), le lanterne di carta, le fiammelle delle
+  lanterne di pietra, candele e lumini. Chi aggiunge una cosa che fa luce in un villaggio usi `lume`, non
+  `mat(…, emissione)` (che resta per fuochi e braci sempre accesi).
+- **Luci vere** dei villaggi nel gruppo `luci_notte` (meta `energia`): `Tenebra._process` le tiene al 10% di giorno e
+  piene di notte. **Falene** (`Edifici.falene`, gruppo `falene`) attorno alle lanterne di pietra, solo di notte e
+  entro 38 m. **Aiuole** di fiori che si accendono lungo le mura (un MultiMesh per villaggio, `tenebra_fungo`).
+- **Elementi nuovi** (`VILLAGE_LAYOUT.elementi` in `shared/world.js`: tipo, x, z, r → ostacolo tondo in
+  `buildColliders`; `Edifici.elemento(tipo, tetto, accento)`, rivolti verso la piazza), negli angoli liberi lontano
+  dalle strade delle porte: **altarino degli antenati** (−8,3, −24,5, fra la pagoda e la sala: nicchia col tetto, tavoletta, incenso, dieci candele,
+  offerte), **campana del borgo** (24, 26: quattro colonne, tettoia, campana di bronzo col battente a tronco),
+  **albero dei desideri** (−24, 26: tronco spoglio in un'aiuola di pietra, nastri rossi, strisce coi voti, lumini e
+  candele). Per ora sono da guardare: nessuna interazione. Dopo aver toccato `VILLAGE_LAYOUT`: `npm run godot:dati` e
+  riavviare il server.
+
 ### La «notte incantata» (terza stesura della prova di stile: ora è la notte del ciclo)
 **Stato di allora: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
 L'autore ha mandato una ventina di immagini di spunto (bosco notturno con ponte di legno e selciato viola, cimitero
