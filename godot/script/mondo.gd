@@ -25,6 +25,7 @@ func _terreno() -> void:
 	_mat_terreno.set_shader_parameter("pesi_b", ImageTexture.create_from_image(Dati.pesi_b))
 	_mat_terreno.set_shader_parameter("meta", Dati.meta)
 	_mat_terreno.set_shader_parameter("strati", strati_terreno())
+	_mat_terreno.set_shader_parameter("strati_notte", strati_terreno(true))
 	_mat_terreno.set_shader_parameter("variazione", _immagine("res://texture/variazione.png"))
 	var n := Dati.lato_h - 1
 	var passo := Dati.passo_h
@@ -95,25 +96,29 @@ static func _immagine(percorso: String) -> ImageTexture:
 
 
 ## Gli 8 materiali dipinti del terreno: l'atlante 4 x 2 di texture/terreno.png diventa una pila di texture con mipmap.
-## `notte`: lo stile «notte incantata» (tenebra.gd) usa l'atlante ridipinto texture/terreno_notte.png (riquadri da 1024).
-static var notte := false
+## `di_notte`: l'atlante ridipinto per la notte, texture/terreno_notte.png (riquadri da 1024). Lo shader del terreno ha
+## tutte e due le pile e sfuma dall'una all'altra con l'ora (uniform globale `notte`, messa da tenebra.gd).
 static var _strati: Dictionary = {}
-static func strati_terreno() -> Texture2DArray:
-	if not _strati.has(notte):
-		_strati[notte] = strati_da(["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"])
-	return _strati[notte]
+static func strati_terreno(di_notte := false) -> Texture2DArray:
+	if not _strati.has(di_notte):
+		_strati[di_notte] = strati_da(["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"], di_notte)
+	return _strati[di_notte]
 
 
-## Riquadri dei due atlanti già tagliati (con mipmap): «t3» = riquadro 3 di terreno.png, «m5» = riquadro 5 di
-## terreno_mappe.png (materiali delle mappe lontane, tools/godot/texture_terreno.py).
+## Riquadri degli atlanti già tagliati (con mipmap): «t3» = riquadro 3 di terreno.png, «m5» = riquadro 5 di
+## terreno_mappe.png (materiali delle mappe lontane, tools/godot/texture_terreno.py). Di notte «t3» viene da
+## terreno_notte.png e «m5» da terreno_mappe_notte.png, se ci sono.
 static var _riquadri: Dictionary = {}
-static func _riquadro(nome: String) -> Image:
-	var di_notte := notte and nome.begins_with("t") and (FileAccess.file_exists("res://texture/terreno_notte.png") or ResourceLoader.exists("res://texture/terreno_notte.png"))
+static func _riquadro(nome: String, di_notte := false) -> Image:
+	var file := "res://texture/terreno.png" if nome.begins_with("t") else "res://texture/terreno_mappe.png"
+	if di_notte:
+		var fn := file.replace(".png", "_notte.png")
+		if FileAccess.file_exists(fn) or ResourceLoader.exists(fn):
+			file = fn
+		else:
+			di_notte = false
 	var chiave := nome + ("n" if di_notte else "")
 	if not _riquadri.has(chiave):
-		var file := "res://texture/terreno.png" if nome.begins_with("t") else "res://texture/terreno_mappe.png"
-		if di_notte:
-			file = "res://texture/terreno_notte.png"
 		var atl := leggi_immagine(file)
 		var lato := atl.get_width() / 4
 		for k in range(8):
@@ -124,10 +129,10 @@ static func _riquadro(nome: String) -> Image:
 
 
 ## Pila di 8 materiali scelti fra i due atlanti (l'ordine è quello dei pesi in terreno.gdshader).
-static func strati_da(nomi: Array) -> Texture2DArray:
+static func strati_da(nomi: Array, di_notte := false) -> Texture2DArray:
 	var lista: Array[Image] = []
 	for n in nomi:
-		lista.append(_riquadro(String(n)))
+		lista.append(_riquadro(String(n), di_notte))
 	# i riquadri di una pila devono avere lo stesso lato (l'atlante della notte è a 1024, quello delle mappe a 512)
 	var lato := 1 << 30
 	for im in lista:

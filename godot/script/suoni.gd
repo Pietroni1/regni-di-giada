@@ -35,6 +35,8 @@ func _ready() -> void:
 	_crea("raccolta", 0.2, func(t: float, d: float) -> float: return sin(t * TAU * (600.0 + t * 1800.0)) * 0.35 * _cala(t, d, 1.5))
 	_crea("morte", 0.9, func(t: float, d: float) -> float: return (sin(t * TAU * (220.0 - t * 150.0)) * 0.5 + sin(t * TAU * (110.0 - t * 60.0)) * 0.4) * _cala(t, d, 1.5))
 	_crea("passo", 0.07, func(t: float, d: float) -> float: return _filtra(_rumore(), 0.12) * 0.7 * _cala(t, d, 2.0))
+	# il tuono dei temporali (cielo.gd): uno schianto e poi il brontolio che si allontana
+	_crea("tuono", 2.4, func(t: float, d: float) -> float: return (_rumore() * 0.8 * _cala(t, 0.18, 2.0) * (1.0 if t < 0.18 else 0.0) + _filtra(_rumore(), 0.035) * 1.6 * (0.6 + 0.4 * sin(t * 17.0)) * _cala(t, d, 1.6)) * 0.9)
 
 
 var _f := 0.0

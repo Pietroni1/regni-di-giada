@@ -150,6 +150,7 @@ const gioco = {
   strade: W.ROADS.map(s => s.map(r2)),
   ostacoli: W.buildColliders(),
   LUOGHI: W.LUOGHI,
+  CIELO: D.CIELO,
   vegetazione: vegetazione(),
   MAPPE: mappe(),
 };

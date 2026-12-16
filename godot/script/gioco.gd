@@ -39,7 +39,8 @@ var stordito_fino := 0.0
 var lento_fino := 0.0
 var _fermo_immagine := 0.0
 var cripta: Cripta = null
-var tenebra: Tenebra                # stile dark fantasy (prova): cielo, tavolozze per zona, passata finale
+var cielo: Cielo                    # ora del giorno e tempo che fa (li manda il server), particelle del meteo
+var tenebra: Tenebra                # l'aria del mondo: cielo, luce, nebbia e passata finale secondo ora, zona e tempo
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
 var marchi_miei: Dictionary = {}       # id del nemico → { n, resto }: i Marchi che ho inciso io (Ombra)
@@ -81,6 +82,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.gioco = self
 	add_child(hud)
+	cielo = Cielo.new()
+	cielo.gioco = self
+	add_child(cielo)
 	tenebra = Tenebra.new()
 	tenebra.gioco = self
 	add_child(tenebra)

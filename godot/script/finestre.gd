@@ -818,16 +818,24 @@ func _crea_impostazioni() -> void:
 		Impostazioni.numeri_danno = si
 		_salva_impostazioni())
 	v.add_child(num)
-	var st := CheckButton.new()
-	st.text = "Stile dark fantasy (prova)"
-	st.tooltip_text = "Cielo con l'eclissi, colori cupi per zona, pixel grossi. Spento: la grafica di sempre."
-	st.button_pressed = Impostazioni.stile == 1
-	st.toggled.connect(func(si: bool) -> void:
-		Impostazioni.stile = 1 if si else 0
+	# il cielo: di base segue l'ora del mondo (uguale per tutti); lo si può fermare sul giorno o sulla notte
+	var rc := HBoxContainer.new()
+	var ec := Label.new()
+	ec.text = "Cielo"
+	ec.custom_minimum_size = Vector2(110, 0)
+	rc.add_child(ec)
+	var st := OptionButton.new()
+	st.add_item("Giorno e notte", 2)
+	st.add_item("Sempre giorno", 0)
+	st.add_item("Sempre notte", 1)
+	st.tooltip_text = "Giorno e notte: l'ora del mondo, uguale per tutti (un giorno dura 48 minuti).\nSempre notte: la «notte incantata» fissa, con i completi scuri della prova di stile."
+	st.select(st.get_item_index(Impostazioni.stile))
+	st.item_selected.connect(func(i: int) -> void:
+		Impostazioni.stile = st.get_item_id(i)
 		_salva_impostazioni()
 		gioco.cambia_stile())
-	v.add_child(st)
-	_etichetta(v, "Il motore grafico (Compatibilità o Forward+) si cambia dall'editor di Godot, in alto a destra.", Color(0.65, 0.63, 0.58), 11)
+	rc.add_child(st)
+	v.add_child(rc)
 
 
 func _cursore(genitore: Control, testo: String, minimo: float, massimo: float, valore: float, azione: Callable) -> void:
@@ -885,6 +893,9 @@ Scatti: Carica (Lama), Passo d'Ombra o Ala di Vento (Ombra), Calcio Volante (Mon
 I lanci del Mistico (Dardo, Sfera) si fanno anche camminando.
 Élite e boss hanno la POSTURA (barra gialla): gli scarichi la abbassano; a zero il nemico è Squilibrato, stordito e fragile.
 La TECNICA SUPREMA (tasto V) ha una ricarica di 30 secondi: ogni colpo finale la accorcia di 2.
+
+IL CIELO
+Il mondo ha il suo giorno e la sua notte, uguali per tutti (un giorno dura 48 minuti), e il tempo cambia zona per zona: pioggia e nebbia nelle Terre dei Regni, neve sull'Altopiano, vento di sabbia nella Distesa. L'ora e il tempo stanno sotto il nome della zona, in alto a destra; /ora e /meteo li scrivono in chat. Dalle Impostazioni puoi tenere sempre giorno o sempre notte.
 
 FINESTRE
 {mappa}: mappa grande delle zone  ·  {diario}: diario delle missioni  ·  J: imprese, titoli e boss del mondo  ·  {inventario}: inventario  ·  {personaggio}: personaggio e punti statistica  ·  {abilita}: abilità e Via (dal livello 5)  ·  {amici}: amici  ·  {impostazioni}: impostazioni (lì puoi cambiare i tasti)  ·  Esc: chiude / menu

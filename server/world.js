@@ -17,6 +17,7 @@ import { installaMissioni } from './missioni.js';
 import { installaAltoLivello, radureBoss } from './altolivello.js';
 import { installaSociale } from './sociale.js';
 import { installaProve } from './prove.js';
+import { installaCielo } from './cielo.js';
 
 const VIEW = 105;
 const SEP_BRANCHI = 22;          // metri minimi fra due branchi
@@ -145,6 +146,7 @@ export class World {
     this.initSpawns();
     this.initMappe();   // mappe da esperienza e arena (server/mappe.js)
     this.initAltoLivello();   // boss del mondo, stagioni dell'arena, imprese (server/altolivello.js)
+    this.initCielo();   // ora del giorno e tempo per zona (server/cielo.js)
   }
 
   start() {
@@ -394,6 +396,7 @@ export class World {
     this.altoLivelloEntra(p);   // boss del mondo, titoli, imprese (server/altolivello.js)
     this.rientra(p);         // disconnesso da poco: torna nel gruppo e nella Prova
     this.socialeEntra(p);    // pegno di scambi interrotti, amici (server/sociale.js)
+    this.cieloEntra(p);      // che ora è e che tempo fa (server/cielo.js)
     return p;
   }
 
@@ -654,6 +657,7 @@ export class World {
     this.tickBranchi(t);
     this.tickMissioni(t);
     this.tickAltoLivello(t);
+    this.tickCielo(t);
     this.tickSociale(t);
   }
 
@@ -2465,8 +2469,8 @@ export class World {
     const sys = m => this.sys(p, m);
     switch (c) {
       case 'aiuto': case 'help':
-        sys('Comandi: /online, /pos, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
-        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id');
+        sys('Comandi: /online, /pos, /ora, /meteo, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
+        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
         return;
       case 'invita': return this.onPartyInvite(p, this.playerByName(a[0]));
       case 'lascia': return this.leaveParty(p);
@@ -2476,6 +2480,7 @@ export class World {
     }
     if (this.comandoAltoLivello(p, c, a)) return;   // /titolo, e per i GM /boss, /onore, /stagione, /impresa
     if (this.comandoSociale(p, c, a)) return;   // /s /r /amico /amici /scambia (server/sociale.js)
+    if (this.comandoCielo(p, c, a)) return;   // /ora, /meteo (server/cielo.js)
     if (!p.gm) return sys('Comando sconosciuto. Scrivi /aiuto');
     switch (c) {
       case 'item': {
@@ -2968,3 +2973,4 @@ installaMissioni(World);
 installaAltoLivello(World);
 installaSociale(World);
 installaProve(World);
+installaCielo(World);

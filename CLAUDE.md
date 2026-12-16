@@ -921,8 +921,78 @@ L'autore trova il client nel browser pesante e poco maneggevole: si passa a **Go
 - Da fare: corpi base originali con volto (il manichino resta il limite più evidente), edifici veri fatti in Blender,
   modelli per scimmie e banditi, resa con Forward+ da guardare su PC con GPU, suoni veri al posto di quelli sintetici.
 
-## Prova di grafica dark fantasy (solo sul ramo `prova-dark-fantasy`)
-**Stato attuale: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
+## Sviluppo dark fantasy (ramo `prova-dark-fantasy`)
+### Decisioni dell'autore (questionario del 16 dicembre) — valgono per tutto il lavoro che segue
+L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`, 37 voci). In breve:
+- **Direzione**: non solo notte: «stile fantasy, e dark in certe istanze e situazioni». **Giorno e notte che si
+  alternano**, tono **fiabesco a colori accesi**, impronta orientale **mista** (né tutta orientale né tolta). Si resta su
+  questo ramo.
+- **Personaggi**: cinque gradi di armatura per classe (come i completi di oggi, nello stile nuovo), volto a scelta del
+  giocatore, PNG con un ritocco leggero, armi con varianti notturne per i gradi alti, destrieri con versioni spettrali
+  al livello massimo. **Nomi delle classi nuovi**: li darà lui più avanti (non inventarli).
+- **Mostri e boss**: i mostri di oggi restano, più famiglie nuove nelle zone alte; figure proprie per tutti i boss.
+- **Mondo**: villaggi con elementi nuovi in più; altri cinque o sei luoghi nel mondo aperto (rovine e templi caduti,
+  santuari e altari, accampamenti e fuochi, torri e fari, laghi cascate paludi, altri borghi come quello sulla neve),
+  alcuni con qualcosa da fare; Selva, Distesa e Arena con terreno e piante ridipinti per la notte; due o più zone nuove
+  («un tempio caduto» nel genere dei regni in rovina dei giochi d'azione cupi, e un santuario: genere, non copia).
+- **Prove**: Cripta e Forgia ritoccate nello stile, nessuna Prova nuova per ora, il Giardino lo taro io con i bot.
+- **Interfaccia, suono, meteo**: interfaccia ritoccata nello stile, accesso e creazione con sfondo e luci nello stile,
+  musiche e suoni liberi da cercare, **meteo per zona**.
+- **Tecnica**: il computer più debole è una scheda media di qualche anno fa; **si passa a Forward+**; la versione nel
+  browser non serve più e il vecchio client nel browser si abbandona (`client/` resta solo come sorgente dei modelli).
+- **Testi e gioco**: i nomi nuovi nel tono notturno, i vecchi restano; **una storia vera con missioni sue**; il
+  combattimento di Lama, Monaco e Mistico dopo la grafica.
+- **Ordine**: subito mostri nuovi, villaggi, luoghi nuovi, mappe lontane, Prove del Sigillo, meteo; dopo armature per
+  grado e figure dei boss; più avanti interfaccia, musica e suoni. **Consegne a blocchi piccoli, con le foto.**
+  Eseguibile solo quando lo chiede.
+
+### Blocco 1 (fatto): Forward+, giorno e notte, meteo per zona
+- **Forward+** è il renderer del progetto (`godot/project.godot`; uniformi globali `notte` e `bagnato` in
+  `[shader_globals]`). Nel container si prova col Vulkan software: `apt-get install -y mesa-vulkan-drivers`, poi
+  `xvfb-run … godot --rendering-driver vulkan` (lo stesso fotogramma al secondo di prima). **Da sapere**: col motore
+  nuovo il terreno veniva scuro e marrone (conversione piena da sRGB delle pile di texture) oppure slavato (nessuna):
+  `terreno.gdshader` non usa `source_color` e applica `tono` = 1,45; le notti tarate sul vecchio motore venivano troppo
+  chiare (`_meta_valori`: luce ×0,78, ambiente ×0,72, nebbia ×0,6). L'occlusione ambientale è accesa solo in qualità Alta.
+  **Luci delle Prove**: il motore Compatibilità dava al più 8 luci a ogni mesh (e le stanze sono mesh fuse, grandi);
+  Forward+ le dà tutte, e le sale venivano abbagliate: `Cripta.LUCE_PIENA` = 0,42 scala ogni lanterna (`_luce`), bagliore
+  dell'ambiente 0,6 con soglia 1,2; le siepi del Giardino hanno meno luce propria (`prova_muro`, stile 2) e la sua
+  tavolozza meno saturazione. Chi aggiunge luci altrove tenga conto che ora contano tutte.
+- **Ora del giorno** (`shared/cielo.js`, `server/cielo.js` installato su World, `godot/script/cielo.gd`): la tiene il
+  server, uguale per tutti; un giorno dura `CIELO.giornoMin` = 48 minuti veri, si parte alle 9. Alba 5-7, tramonto 18-20
+  (`fattoreNotte`). Messaggio `cielo` { h, g: secondi veri per giorno (0 = ferma), m: { zona: tempo } } all'ingresso, a
+  ogni cambio e ogni 20 s; il client fa avanzare l'ora da sé (`Cielo.ora()`, orologio vero). `Cielo.notte()` 0-1,
+  `crepuscolo()`, `dir_sole()` (sorge a est alle 6, tramonta alle 19 passando a sud: alle 10 è il sole fisso di prima),
+  `dir_luna()` (bassa sull'orizzonte, da est a ovest), `dir_luce()` (sole di giorno, luna di notte, mai radente).
+- **Meteo per zona**: zone del cielo `piana` (sereno, nuvoloso, pioggia, temporale, nebbia), `altopiano` (anche neve e
+  bufera), `borgo` (Borgo dell'Aurora: neve e bufera), `selva` (nebbia, pioggia, temporale), `distesa` (vento di sabbia,
+  tempesta rossa), `arena` (pioggia di petali); cambia ogni 5-11 minuti secondo i pesi, ogni zona per conto suo. Nel
+  client `Cielo.METEO` dice che cosa fa ogni tempo (nubi, nebbia, luce, pioggia, neve, sabbia, petali, vento, lampi,
+  bagnato), i valori si inseguono in pochi secondi; particelle attorno a chi gioca (`_crea`: pioggia e sabbia a strisce
+  allineate alla velocità, neve e petali a puntini), lampi col tuono (`Suoni` «tuono»), terreno bagnato (uniforme
+  globale `bagnato`). **Da sapere**: con `turbulence_enabled` le particelle non si vedevano (tolta). È solo aspetto:
+  nessun numero del gioco cambia.
+- **Colori** (`tenebra.gd`, che ora è «l'aria del mondo» e resta sempre accesa): `GIORNO[zona]` → `TAVOLOZZE[zona]`
+  (la notte incantata di prima) secondo `Cielo.notte()`, poi il caldo dell'alba e del tramonto, poi il meteo (cielo
+  coperto, nebbia, sabbia rossa, lampi). Di giorno la tinta della passata finale è spenta (`forza` 0) e resta solo un
+  po' di colore e di nitidezza in più. Le mappe lontane prendono il giorno dal loro `tema`. Il cielo è la cupola di
+  `tenebra_cielo.gdshader` a tutte le ore (sole con alone, nubi col lato in ombra, fascia calda all'orizzonte, stelle,
+  luna/eclissi, galassia, aurora, `coperto`, `lampo`, `foschia`). Il terreno ha due pile di texture, giorno e notte, e
+  sfuma dall'una all'altra con l'uniforme globale `notte` (`strati` / `strati_notte`; `Mondo.strati_da(nomi, di_notte)`).
+  Funghi e cristalli si accendono di notte, le lucciole escono di notte col bel tempo, l'acqua vira al blu.
+  Dentro le Prove del Sigillo niente cielo che cambia (quelle all'aperto hanno la loro notte e la luce della scena).
+- **Impostazioni → Cielo** (`Impostazioni.stile`, salvato come `cielo`): 2 «Giorno e notte» (di base), 0 «Sempre
+  giorno», 1 «Sempre notte» (la prova di stile di prima: solo qui valgono i completi scuri `<classe>_t`, il velo e gli
+  occhi accesi, `Tenebra.scuro()`). Ora e tempo compaiono sotto il nome della zona («14:05 · Pioggia»).
+- GM: `/ora 22`, `/ora ferma`, `/ora vai`, `/ora 22 ferma`, `/meteo tempo [zona | tutte]`, `/meteo auto`; per tutti
+  `/ora` e `/meteo` dicono ora e tempo. Prove a schermo: argomento `--cielo_subito=1` (i cambi non sfumano), copione
+  `stile 0|1|2`; le particelle lente (neve, petali) vogliono `attendi 7` per riempire l'aria. Filmati: `--cielo_giorno=14
+  --cielo_ora=5` (un giorno in 14 secondi di gioco, da quell'ora: vale solo nel client). Copione: `vai_png ruolo`
+  (teletrasporto GM accanto al PNG; per le Prove: `vai_png custode;prova key;chiudi;prova open giardino;finche_prova`).
+- Prove: `node tools/prove/cielo.mjs [porta]` (29 verifiche: ore, tabelle, ingresso, comandi, chi non è GM, ora che
+  avanza e tempo che cambia da sé con l'orologio accelerato).
+
+### La «notte incantata» (terza stesura della prova di stile: ora è la notte del ciclo)
+**Stato di allora: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
 L'autore ha mandato una ventina di immagini di spunto (bosco notturno con ponte di legno e selciato viola, cimitero
 sotto una luna verde, torre in rovina fra i pini, giardino con edera, fiori viola e una fontana di luce, villaggio sulla
 neve sotto l'aurora, lune e galassie enormi, eclissi rosse, funghi luminosi) e ha chiesto: «uno stile così, deve essere

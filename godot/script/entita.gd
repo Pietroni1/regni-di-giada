@@ -301,7 +301,7 @@ func _giocatore() -> Personaggio:
 		# completo della classe: colori del «look» della classe, accento nel colore del regno
 		var tinte := {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
 				"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
-		if Tenebra.attivo():
+		if Tenebra.scuro():
 			tinte = Tenebra.colori(classe, regno)          # stile dark fantasy: stoffe quasi nere, metalli bruniti
 		wear = completo(classe, grado, tinte)
 		if Tenebra.ha_modelli(modello, classe):

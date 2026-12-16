@@ -82,9 +82,12 @@ Riscrive `godot/dati/` (tabelle e terreno) e `godot/modelli/` (copie dei `.glb` 
 - `shader/` — terreno dipinto, chiome, cortecce, rocce, tetti a coppi, acqua.
 
 ## Resa grafica
-Il progetto parte con il renderer **Compatibilità** (leggero, gira anche su schede vecchie). Con una scheda video
-recente si può passare a **Forward+** dal menù in alto a destra dell'editor: aggiunge occlusione ambientale e
-ombre migliori (le impostazioni sono già nella scena), ma la luce va ricontrollata a vista.
+Il progetto usa il renderer **Forward+** (la «modalità piena», Vulkan): l'ha scelto l'autore, che gioca con gli amici
+su schede video medie di qualche anno fa. Il cielo, la luce e i colori cambiano con l'ora del giorno e col tempo che
+fa (`script/cielo.gd`, `script/tenebra.gd`; li manda il server). Su una scheda che non regge Vulkan Godot ripiega da
+solo sul renderer Compatibilità: il gioco gira, ma il terreno viene un po' più scuro e la luce non è tarata lì.
+Nel container delle prove Forward+ gira con il Vulkan software di Mesa (`apt-get install mesa-vulkan-drivers`,
+`xvfb-run … godot --rendering-driver vulkan`), circa un fotogramma al secondo.
 
 ## Cosa manca rispetto al client nel browser
 Niente di importante: restano da rifinire grafica e modelli (corpi base, edifici, mostri senza modello). I suoni sono generati da codice e sono essenziali: si possono sostituire con registrazioni vere. I mostri senza modello (scimmie, spiriti, statue) sono sagome provvisorie.

@@ -756,7 +756,8 @@ func _process(dt: float) -> void:
 		numeri[i].eta += dt
 		if numeri[i].eta > 1.1:
 			numeri.remove_at(i)
-	zona.text = "%s\n%d fps" % [gioco.nome_zona(), Engine.get_frames_per_second()]
+	var che_ora: String = gioco.cielo.testo() if gioco.cielo != null else ""
+	zona.text = "%s\n%s%d fps" % [gioco.nome_zona(), (che_ora + "\n") if che_ora != "" else "", Engine.get_frames_per_second()]
 	targhette.queue_redraw()
 	minimappa.queue_redraw()
 

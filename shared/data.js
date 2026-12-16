@@ -682,3 +682,6 @@ Object.assign(ITEMS, OGGETTI_ALTO);
 export const PROVE = { cripta: DUNGEON, forgia: FORGIA, giardino: GIARDINO };
 
 Object.assign(NPC_ROLES, NPC_SOCIALE);
+
+// Il cielo: ora del giorno e tempo per zona (shared/cielo.js).
+export { CIELO, fattoreNotte, oraTesto } from './cielo.js';

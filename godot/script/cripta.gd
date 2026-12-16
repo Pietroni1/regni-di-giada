@@ -129,6 +129,11 @@ static func luna(id: String) -> Array:
 
 
 ## Ambiente di una Prova: buio, foschia nel colore del tema, bagliore.
+## Le luci delle Prove erano tarate col motore Compatibilità, che ne dà al più 8 a ogni mesh (e le stanze sono mesh
+## fuse, grandi): con Forward+ ogni punto prende TUTTE le lanterne a portata e le sale venivano abbagliate.
+const LUCE_PIENA := 0.42
+
+
 static func ambiente(id: String) -> Environment:
 	var t: Dictionary = TEMI.get(id, TEMI.cripta)
 	var e := Environment.new()
@@ -140,8 +145,8 @@ static func ambiente(id: String) -> Environment:
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_white = 6.0
 	e.glow_enabled = true
-	e.glow_intensity = 0.9
-	e.glow_hdr_threshold = 1.0
+	e.glow_intensity = 0.6
+	e.glow_hdr_threshold = 1.2
 	e.fog_enabled = true
 	e.fog_light_color = t.foschia
 	e.fog_density = float(t.densita)
@@ -521,7 +526,7 @@ func _cil(root: Node3D, r_alto: float, r_basso: float, h: float, pos: Vector3, m
 func _luce(pos: Vector3, colore: Color, energia: float, raggio: float) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.light_color = colore
-	l.light_energy = energia
+	l.light_energy = energia * LUCE_PIENA
 	l.omni_range = raggio
 	l.omni_attenuation = 0.9
 	l.shadow_enabled = false

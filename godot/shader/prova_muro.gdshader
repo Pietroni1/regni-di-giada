@@ -304,7 +304,8 @@ void fragment() {
 		}
 		// all'aperto non c'è una volta che rimanda la luce: siepi e tronchi tengono un filo di chiarore loro (la luna
 		// diffusa), così il lato in ombra non diventa nero
-		if (variante != 11) { c2 *= 1.45; l2 += c2 * 0.3; }
+		// (col motore Compatibilità servivano 1,45 e 0,3; con Forward+ le siepi venivano accese come vetrate)
+		if (variante != 11) { c2 *= 1.05; l2 += c2 * 0.1; }
 		luce += col * 0.12 * (1.0 - q);
 		col = mix(col, c2, q);
 		h = mix(h, h2, q);

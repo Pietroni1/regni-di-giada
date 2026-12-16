@@ -31,8 +31,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		_arg[p[0]] = p[1] if p.size() > 1 else "1"
+	Cielo.subito = _arg.has("cielo_subito")      # prove: i cambi d'ora e di tempo non sfumano
+	Cielo.giorno_prova = float(_arg.get("cielo_giorno", "0"))      # filmati: un giorno in N secondi di gioco…
+	Cielo.ora_prova = float(_arg.get("cielo_ora", "9"))          # …a partire da quest'ora
 	if _arg.has("stile"):
-		Impostazioni.stile = int(_arg.stile)          # prove: --stile=0 grafica di sempre, 1 dark fantasy (non si salva)
+		Impostazioni.stile = int(_arg.stile)          # prove: --stile=0 sempre giorno, 1 sempre notte, 2 giorno e notte (non si salva)
 	_interfaccia()
 	Rete.aperta.connect(_connesso)
 	Rete.chiusa.connect(_disconnesso)
@@ -404,6 +407,15 @@ func _prova_automatica() -> void:
 							vicino = e
 				if vicino != null:
 					Rete.manda({"t": "npc", "id": vicino.id})
+			"vai_png":
+				# vai_png ruolo: teletrasporto GM accanto al PNG di quel ruolo più vicino (poi `png ruolo`, `prova key`, `prova open id`)
+				var meta_png: Entita = null
+				for e: Entita in gioco.ents.values():
+					if e.tipo == "n" and String(e.info.get("role", "")) == p[1]:
+						if meta_png == null or Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < Vector2(meta_png.x - gioco.me.x, meta_png.z - gioco.me.z).length():
+							meta_png = e
+				if meta_png != null:
+					Rete.manda({"t": "chat", "m": "/tp %.1f %.1f" % [meta_png.x + 1.4, meta_png.z + 1.4]})
 			"sella": Rete.manda({"t": "mount"})
 			"viaggio":
 				# viaggio selva|distesa|arena|torna: con la Guida dei Sentieri o l'Araldo più vicino
@@ -506,7 +518,7 @@ func _prova_automatica() -> void:
 					if e.tipo == "n" and String(e.info.get("role", "")) == "custode":
 						Rete.manda({"t": "trial", "npc": e.id, "a": p[1], "p": p[2] if p.size() > 2 else "cripta"})
 						break
-			"stile":   # stile 0|1: grafica di sempre o dark fantasy (come l'interruttore delle Impostazioni, senza salvare)
+			"stile":   # stile 0|1|2: sempre giorno, sempre notte, giorno e notte (come la scelta delle Impostazioni, senza salvare)
 				Impostazioni.stile = int(p[1])
 				gioco.cambia_stile()
 			"prova_tp":

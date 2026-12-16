@@ -1,13 +1,15 @@
 class_name Tenebra
 extends Node
-## Stile «tenebra»: prova di grafica dark fantasy (ramo `prova-dark-fantasy`). Non cambia modelli né dati: cambia l'aria.
-##  - una tavolozza di tre toni per zona (ombra → mezzo → luce) applicata a tutto il 3D da `tenebra_post` (pixel grossi,
-##    contrasto schiacciato, retinatura), sotto l'interfaccia che resta nitida;
-##  - cielo a cupola (`tenebra_cielo`): nubi a fasce, eclissi o luna, guglie nere all'orizzonte;
-##  - nebbia fitta e colorata, luce d'ambiente e sole nel colore della zona;
-##  - cristalli luminosi accanto alle rocce del mondo aperto.
-## Si accende e spegne dalle Impostazioni («Stile dark fantasy», `Impostazioni.stile`) o con l'argomento `--stile=0|1`.
-## Le zone passano una nell'altra in un paio di secondi (i valori si inseguono, non scattano).
+## L'aria del mondo: cielo, luce, nebbia e passata finale, che cambiano con l'ora, la zona e il tempo che fa.
+##  - di giorno il mondo ha i suoi colori (cielo azzurro, sole, appena un po' di colore in più: «fiabesco a colori
+##    accesi»); di notte è la «notte incantata» nata sul ramo `prova-dark-fantasy`: i grigi prendono la tinta della notte
+##    della zona (`tenebra_post`), lune enormi, galassie, aurore, funghi e cristalli che brillano, lucciole;
+##  - il cielo è una cupola (`tenebra_cielo`) che fa tutte le ore: sole, nubi, alba e tramonto, stelle e astri;
+##  - l'ora e il tempo li tiene cielo.gd (li manda il server); qui si mescolano le tavolozze: GIORNO[zona] → NOTTE della
+##    zona (`TAVOLOZZE`), il caldo dell'alba e del tramonto, poi il meteo (cielo coperto, nebbia, sabbia, lampi);
+##  - dentro le Prove del Sigillo l'ambiente resta il loro: qui solo la passata finale.
+## Impostazioni.stile: 2 giorno e notte come nel mondo (di base), 0 sempre giorno, 1 sempre notte (con i completi scuri
+## `<classe>_t` e il velo sui personaggi della prova di stile). Le zone passano una nell'altra in un paio di secondi.
 
 const Forme := preload("res://script/forme_armi.gd")
 
@@ -40,7 +42,7 @@ const TAVOLOZZE := {
 		"alto": Color(0.008, 0.012, 0.08), "basso": Color(0.09, 0.1, 0.4), "nubi": Color(0.2, 0.16, 0.5), "astro": Color(0.86, 0.9, 1.0), "tipo": 1.0,
 		"grande": 0.24, "stelle": 1.0, "aurora": 0.0, "galassia": 1.0, "guglie": 0.0,
 		"nebbia": Color(0.05, 0.07, 0.26), "densita": 0.005, "sole": Color(0.78, 0.84, 1.0), "sole_e": 0.9, "amb": Color(0.5, 0.56, 0.85), "amb_e": 0.95,
-		"forza": 0.45, "soglia": 0.27, "colore": 1.2},
+		"forza": 0.45, "soglia": 0.27, "colore": 1.02},
 	"selva": {"ombra": Color(0.0, 0.02, 0.05), "mezzo": Color(0.12, 0.3, 0.45), "luce": Color(0.75, 1.0, 0.9),
 		"alto": Color(0.0, 0.02, 0.04), "basso": Color(0.03, 0.22, 0.2), "nubi": Color(0.05, 0.25, 0.2), "astro": Color(0.4, 1.0, 0.5), "tipo": 1.0,
 		"grande": 0.24, "stelle": 0.8, "aurora": 0.0, "galassia": 0.0, "guglie": 0.0,
@@ -60,8 +62,27 @@ const TAVOLOZZE := {
 	"cripta": {"ombra": Color(0.012, 0.0, 0.05), "mezzo": Color(0.32, 0.24, 0.6), "luce": Color(1.0, 0.9, 0.95), "forza": 0.22, "soglia": 0.26, "colore": 1.4},
 	"forgia": {"ombra": Color(0.05, 0.0, 0.02), "mezzo": Color(0.55, 0.2, 0.2), "luce": Color(1.0, 0.85, 0.6), "forza": 0.2, "soglia": 0.28, "colore": 1.4},
 }
+## Di giorno, zona per zona (quello che manca viene da "sangue"; ombra/mezzo/luce e l'astro restano quelli della notte:
+## di giorno la tinta non si applica, `forza` 0). Le mappe lontane prendono cielo, nebbia e sole dal loro `tema`.
+const GIORNO := {
+	"sangue": {"alto": Color(0.15, 0.36, 0.78), "basso": Color(0.70, 0.81, 0.93), "nubi": Color(1.0, 0.98, 0.95),
+		"nebbia": Color(0.60, 0.71, 0.86), "densita": 0.0016, "sole": Color(1.0, 0.94, 0.82), "sole_e": 1.15, "amb": Color(0.62, 0.72, 0.92), "amb_e": 0.6,
+		"stelle": 0.0, "aurora": 0.0, "galassia": 0.0, "guglie": 0.0,
+		"forza": 0.0, "soglia": 0.36, "colore": 1.12, "contrasto": 1.05, "scuro": 1.0, "fondo": 0.0, "bordi": 0.16, "nitidezza": 0.22,
+		"glow": 0.7, "bloom": 0.05, "glow_soglia": 1.1},
+	"borgo": {"amb": Color(0.68, 0.74, 0.9)},
+	"gelo": {"alto": Color(0.22, 0.42, 0.76), "basso": Color(0.80, 0.87, 0.95), "nebbia": Color(0.74, 0.82, 0.92), "densita": 0.0024,
+		"sole": Color(0.96, 0.96, 0.92), "amb": Color(0.66, 0.76, 0.95), "colore": 1.06},
+	"aurora": {"alto": Color(0.20, 0.44, 0.80), "basso": Color(0.84, 0.90, 0.97), "nebbia": Color(0.80, 0.87, 0.95), "densita": 0.0022,
+		"sole": Color(1.0, 0.97, 0.9), "sole_e": 1.05, "amb": Color(0.7, 0.8, 0.97), "amb_e": 0.62, "colore": 1.04},
+}
 const CHIAVI_COLORE := ["ombra", "mezzo", "luce", "alto", "basso", "nubi", "astro", "nebbia", "sole", "amb"]
-const CHIAVI_NUMERO := ["tipo", "densita", "sole_e", "amb_e", "forza", "soglia", "colore", "grande", "stelle", "aurora", "galassia", "guglie"]
+const CHIAVI_NUMERO := ["tipo", "densita", "sole_e", "amb_e", "forza", "soglia", "colore", "grande", "stelle", "aurora", "galassia", "guglie",
+	"contrasto", "scuro", "fondo", "bordi", "nitidezza", "glow", "bloom", "glow_soglia"]
+## Quello che le tavolozze della notte non dicono (passata finale e bagliore).
+const NOTTE_BASE := {"contrasto": 1.25, "scuro": 0.82, "fondo": 1.0, "bordi": 0.5, "nitidezza": 0.4, "glow": 1.0, "bloom": 0.12, "glow_soglia": 0.95}
+## Valori in più che non stanno nelle tavolozze: li calcola `_meta_valori` dall'ora e dal tempo.
+const CHIAVI_CIELO := ["astro_forza", "sole_forza", "orizzonte_forza", "coperto", "luce_ombra"]
 
 var gioco
 var env: Environment                 # l'ambiente all'aperto di questo stile (uno solo: cambia colore con la zona)
@@ -72,6 +93,11 @@ var _cielo: ShaderMaterial
 var _cristalli: Node3D
 var _lucciole: GPUParticles3D
 var _acqua_base = null             # colore dell'acqua della grafica di sempre
+var _acque: Array = []               # i materiali dell'acqua del mondo (cercati una volta)
+var _prova := ""                     # dentro una Prova del Sigillo: quale
+var _giorno_mappe: Dictionary = {}   # tavolozze di giorno delle mappe lontane, ricavate dal loro tema
+var _luce_base: Transform3D          # dov'era il sole della scena (le Prove all'aperto tengono quello)
+var _seminato := false
 var _ora: Dictionary = {}
 var _meta := "sangue"
 var _zona := ""
@@ -85,7 +111,8 @@ var _velati := false
 const ACCENTI := {"lama": Color(0.35, 0.62, 1.0), "ombra": Color(0.72, 0.28, 1.0), "monaco": Color(1.0, 0.55, 0.15), "mistico": Color(0.5, 0.75, 1.0)}
 
 
-static func attivo() -> bool:
+## La prova di stile «sempre notte»: completi scuri `<classe>_t`, velo e occhi accesi sui personaggi.
+static func scuro() -> bool:
 	return Impostazioni.stile == 1
 
 
@@ -114,14 +141,45 @@ func _ready() -> void:
 	_cupola.extra_cull_margin = 16384.0
 	add_child(_cupola)
 	_ora = _copia(TAVOLOZZE.sangue)
-	_applica_valori()
-	_mostra()
+	for c in CHIAVI_CIELO:
+		_ora[c] = 0.0
+	_ora["orizzonte"] = Color(1.0, 0.5, 0.25)
+	_ora["sole_disco"] = Color(1.0, 0.95, 0.85)
 
 
+## La tavolozza della notte di una zona, completa (quello che manca viene da "sangue").
 func _copia(t: Dictionary) -> Dictionary:
 	var o := (TAVOLOZZE.sangue as Dictionary).duplicate()
+	for k in NOTTE_BASE:
+		o[k] = NOTTE_BASE[k]
 	for k in t:
 		o[k] = t[k]
+	return o
+
+
+## La tavolozza del giorno di una zona: parte da quella della notte (per le chiavi che di giorno non contano),
+## poi "sangue" di giorno, poi la sua. Le mappe lontane: cielo, nebbia e sole del tema (shared/mappe.js).
+func _copia_giorno(nome: String, notte: Dictionary) -> Dictionary:
+	var o := notte.duplicate()
+	for k in GIORNO.sangue:
+		o[k] = GIORNO.sangue[k]
+	var sua: Dictionary = GIORNO.get(nome, {})
+	if sua.is_empty() and Mappe.definizioni().has(nome):
+		if not _giorno_mappe.has(nome):
+			var tema: Dictionary = Mappe.definizioni()[nome].get("tema", {})
+			var g := {}
+			if tema.has("cielo"):
+				g["alto"] = Color(String(tema.cielo))
+				g["basso"] = Color(String(tema.orizzonte))
+				g["nebbia"] = Color(String(tema.nebbia))
+				g["densita"] = float(tema.densita)
+				g["sole"] = Color(String(tema.sole))
+				g["sole_e"] = float(tema.luce)
+				g["amb"] = Color(String(tema.orizzonte)).lerp(Color(0.62, 0.72, 0.92), 0.5)
+			_giorno_mappe[nome] = g
+		sua = _giorno_mappe[nome]
+	for k in sua:
+		o[k] = sua[k]
 	return o
 
 
@@ -149,50 +207,33 @@ func _prepara_env(base: Environment) -> void:
 ## oppure "cripta" (dentro una Prova: `prova` dice quale).
 func zona(z: String, dentro: bool, prova: String, we: WorldEnvironment, base: Environment) -> void:
 	_zona = z
-	_dentro = dentro
+	_prova = prova if dentro else ""
+	_dentro = dentro and not Cripta.all_aperto(prova)      # una Prova all'aperto (il giardino) ha cielo, luna e lucciole
 	_mostra()
-	if not attivo():
-		return
-	if dentro and Cripta.all_aperto(prova):
-		# una Prova all'aperto (il giardino): cielo, luna e lucciole come fuori, con la sua tavolozza
-		_dentro = false
-		_mostra()
-		if env == null:
-			_prepara_env(base)
-		we.environment = env
-		_meta = prova if TAVOLOZZE.has(prova) else "sangue"
-		return
-	if dentro:
+	if _dentro:
 		_meta = prova if TAVOLOZZE.has(prova) else "cripta"
 		return
 	if env == null:
 		_prepara_env(base)
 	we.environment = env
-	_meta = z if TAVOLOZZE.has(z) else _zona_aperta()
+	if dentro:
+		_meta = prova if TAVOLOZZE.has(prova) else "sangue"
+	else:
+		_meta = z if TAVOLOZZE.has(z) else _zona_aperta()
 	_conta = 0.0
 
 
 func _mostra() -> void:
-	var si := attivo()
-	_strato.visible = si
-	_cupola.visible = si and not _dentro
-	if _cristalli != null:
-		_cristalli.visible = si
-	elif si and gioco != null and gioco.mondo != null:
+	_cupola.visible = not _dentro
+	if not _seminato and gioco != null and gioco.mondo != null:
+		_seminato = true
 		_semina_cristalli()
 		_semina_funghi()
-	if _lucciole != null:
-		_lucciole.visible = si
-		_lucciole.emitting = si
-	_acqua(si)
-	# il terreno ridipinto per la notte (texture/terreno_notte.png)
-	if Mondo.notte != si:
-		Mondo.notte = si
-		if gioco != null and gioco.mondo != null and gioco.mondo._mat_terreno != null:
-			gioco.mondo._mat_terreno.set_shader_parameter("strati", Mondo.strati_terreno())
+	if scuro() != _velati and not scuro():
+		_togli_veli()
 
 
-## Nel mondo aperto la tavolozza segue il luogo: villaggi caldi, Altopiano di ghiaccio, il resto viola e rosso.
+## Nel mondo aperto la tavolozza segue il luogo: villaggi caldi, Altopiano di ghiaccio, il resto viola e blu.
 func _zona_aperta() -> String:
 	if gioco == null or gioco.me == null:
 		return "sangue"
@@ -207,58 +248,180 @@ func _zona_aperta() -> String:
 	return "sangue"
 
 
+## Dove devono arrivare i valori adesso: giorno → notte della zona secondo l'ora, il caldo dell'alba e del tramonto,
+## poi il tempo che fa. Dentro una Prova: la sua tavolozza e basta.
+func _meta_valori() -> Dictionary:
+	var notte := _copia(TAVOLOZZE[_meta])
+	# col motore pieno (Forward+) le notti tarate sul vecchio motore venivano troppo chiare: meno luce e nebbia più cupa
+	notte["sole_e"] = float(notte.sole_e) * 0.78
+	notte["amb_e"] = float(notte.amb_e) * 0.72
+	notte["nebbia"] = (notte.nebbia as Color) * 0.6
+	var c: Cielo = gioco.cielo if gioco != null else null
+	var v := {}
+	if _prova != "" or c == null:
+		v = notte
+		v["astro_forza"] = 1.0
+		v["sole_forza"] = 0.0
+		v["orizzonte_forza"] = 0.0
+		v["coperto"] = 0.0
+		v["luce_ombra"] = 1.0
+		v["orizzonte"] = Color(1.0, 0.5, 0.25)
+		v["sole_disco"] = Color(1.0, 0.95, 0.85)
+		return v
+	var n := c.notte()
+	var giorno := _copia_giorno(_meta, notte)
+	for k in CHIAVI_COLORE:
+		v[k] = (giorno[k] as Color).lerp(notte[k], n)
+	for k in CHIAVI_NUMERO:
+		v[k] = lerpf(float(giorno[k]), float(notte[k]), n)
+	v["tipo"] = notte.tipo
+	v["grande"] = notte.grande
+	# alba e tramonto: orizzonte caldo, sole arancio, nubi rosate
+	var cr := c.crepuscolo()
+	var caldo := Color(1.0, 0.62, 0.5) if c.mattina() else Color(1.0, 0.48, 0.22)
+	v["orizzonte"] = caldo
+	v["orizzonte_forza"] = cr * 0.9
+	v["alto"] = (v.alto as Color).lerp(Color(0.2, 0.2, 0.5), cr * 0.45)
+	v["nubi"] = (v.nubi as Color).lerp(Color(1.0, 0.62, 0.52), cr * 0.6)
+	v["nebbia"] = (v.nebbia as Color).lerp(caldo.lerp(v.nebbia, 0.45), cr * 0.55)
+	v["sole"] = (v.sole as Color).lerp(Color(1.0, 0.62, 0.36), cr * 0.85)
+	v["amb"] = (v.amb as Color).lerp(Color(0.85, 0.66, 0.72), cr * 0.4)
+	v["amb_e"] = float(v.amb_e) + cr * 0.14
+	v["sole_disco"] = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.55, 0.25), cr)
+	v["astro_forza"] = smoothstep(0.35, 0.9, n)
+	v["sole_forza"] = 1.0 - smoothstep(0.25, 0.75, n)
+	# a metà del crepuscolo la luce passa dal sole alla luna: lì è debole e le ombre svaniscono
+	var netta := absf(2.0 * n - 1.0)
+	v["luce_ombra"] = smoothstep(0.0, 0.5, netta)
+	v["sole_e"] = float(v.sole_e) * (0.3 + 0.7 * pow(netta, 0.7))
+	# il tempo che fa
+	var cop := float(c.m.nubi)
+	var chiuso := smoothstep(0.3, 1.0, cop)
+	var grigio := Color(0.46, 0.5, 0.56).lerp(Color(0.035, 0.045, 0.09), n)
+	var grigio_basso := Color(0.6, 0.63, 0.67).lerp(Color(0.09, 0.11, 0.2), n)
+	v["alto"] = (v.alto as Color).lerp(grigio, chiuso * 0.9)
+	v["basso"] = (v.basso as Color).lerp(grigio_basso, chiuso * 0.85)
+	v["nubi"] = (v.nubi as Color).lerp(grigio_basso.lightened(0.15), chiuso * 0.6)
+	v["nebbia"] = (v.nebbia as Color).lerp(grigio_basso, chiuso * 0.7)
+	var sabbia := float(c.m.sabbia)
+	if sabbia > 0.01:
+		var rossa := Color(0.78, 0.4, 0.24).lerp(Color(0.22, 0.05, 0.1), n)
+		v["nebbia"] = (v.nebbia as Color).lerp(rossa, sabbia * 0.85)
+		v["basso"] = (v.basso as Color).lerp(rossa, sabbia * 0.7)
+		v["alto"] = (v.alto as Color).lerp(rossa.darkened(0.35), sabbia * 0.5)
+	v["coperto"] = cop
+	v["densita"] = minf(float(v.densita) * float(c.m.nebbia), 0.06)
+	v["sole_e"] = float(v.sole_e) * float(c.m.luce)
+	v["amb_e"] = float(v.amb_e) * lerpf(1.0, float(c.m.luce), 0.45 * (1.0 - n)) + 0.1 * n * chiuso      # di notte il maltempo non deve spegnere tutto
+	v["stelle"] = float(v.stelle) * (1.0 - chiuso)
+	v["galassia"] = float(v.galassia) * (1.0 - chiuso)
+	v["aurora"] = float(v.aurora) * (1.0 - chiuso * 0.85)
+	v["astro_forza"] = float(v.astro_forza) * (1.0 - chiuso * 0.75)
+	v["sole_forza"] = float(v.sole_forza) * (1.0 - chiuso * 0.9)
+	v["orizzonte_forza"] = float(v.orizzonte_forza) * (1.0 - chiuso * 0.6)
+	v["colore"] = float(v.colore) * (1.0 - 0.1 * chiuso)
+	return v
+
+
 func _process(dt: float) -> void:
-	if not attivo():
-		if _velati:
-			_togli_veli()
-		return
-	_vela_un_po()
+	if scuro():
+		_vela_un_po()
+	elif _velati:
+		_togli_veli()
 	if gioco != null and gioco.cam != null:
 		_cupola.global_position = gioco.cam.global_position
 		_cupola.scale = Vector3.ONE * gioco.cam.far * 0.88
 		if _lucciole == null:
 			_crea_lucciole()
 		_lucciole.global_position = gioco.me.global_position + Vector3(0, 1.6, 0) if gioco.me != null else gioco.cam.global_position
-		_lucciole.visible = not _dentro
-	if not _dentro and _zona == "":
+	if not _dentro and _zona == "" and _prova == "":
 		_conta -= dt
 		if _conta <= 0.0:
 			_conta = 0.4
 			_meta = _zona_aperta()
-	var meta := _copia(TAVOLOZZE[_meta])
-	var k := 1.0 - exp(-dt * 1.6)
-	for c in CHIAVI_COLORE:
+	var meta := _meta_valori()
+	var k := 1.0 if Cielo.subito else 1.0 - exp(-dt * 1.6)
+	for c in CHIAVI_COLORE + ["orizzonte", "sole_disco"]:
 		_ora[c] = (_ora[c] as Color).lerp(meta[c], k)
-	for c in CHIAVI_NUMERO:
+	for c in CHIAVI_NUMERO + CHIAVI_CIELO:
 		_ora[c] = lerpf(float(_ora[c]), float(meta[c]), k)
+	_ora["tipo"] = meta.tipo                    # luna o eclissi: non si sfuma
 	_applica_valori()
 
 
 func _applica_valori() -> void:
-	for c in ["ombra", "mezzo", "luce"]:
-		_post.set_shader_parameter(c, _ora[c])
-	_post.set_shader_parameter("forza", float(_ora.forza))
-	_post.set_shader_parameter("soglia", float(_ora.soglia))
-	_post.set_shader_parameter("colore", float(_ora.colore))
-	for c in ["alto", "basso", "nubi", "astro"]:
-		_cielo.set_shader_parameter(c, _ora[c])
-	for c in ["tipo", "grande", "stelle", "aurora", "galassia"]:
-		_cielo.set_shader_parameter(c, float(_ora[c]))
+	var c: Cielo = gioco.cielo if gioco != null else null
+	var lampo := c.lampo if c != null else 0.0
+	for k in ["ombra", "mezzo", "luce"]:
+		_post.set_shader_parameter(k, _ora[k])
+	for k in ["forza", "soglia", "colore", "contrasto", "scuro", "fondo", "bordi", "nitidezza"]:
+		_post.set_shader_parameter(k, float(_ora[k]))
+	for k in ["alto", "basso", "nubi", "astro", "orizzonte"]:
+		_cielo.set_shader_parameter(k, _ora[k])
+	for k in ["tipo", "grande", "stelle", "aurora", "galassia", "astro_forza", "sole_forza", "orizzonte_forza", "coperto"]:
+		_cielo.set_shader_parameter(k, float(_ora[k]))
+	_cielo.set_shader_parameter("sole_col", _ora.sole_disco)
 	_cielo.set_shader_parameter("guglie_forza", float(_ora.guglie))
+	_cielo.set_shader_parameter("lampo", lampo)
+	# con la nebbia fitta anche il cielo si vela, soprattutto verso l'orizzonte
+	_cielo.set_shader_parameter("foschia", _ora.nebbia)
+	_cielo.set_shader_parameter("foschia_forza", clampf((float(_ora.densita) - 0.004) / 0.022, 0.0, 1.0))
+	# la notte per gli shader (terreno che sfuma fra le due pile, funghi e cristalli che si accendono)
+	var n := 1.0 if (_prova != "" or c == null) else c.notte()
+	RenderingServer.global_shader_parameter_set(&"notte", n)
+	_lucciole_e_acqua(n, c)
 	if _dentro or env == null:
 		return
 	env.background_color = _ora.basso
 	env.fog_light_color = _ora.nebbia
 	env.fog_density = float(_ora.densita)
+	env.fog_aerial_perspective = 0.35 * (1.0 - n)
 	env.ambient_light_color = _ora.amb
-	env.ambient_light_energy = float(_ora.amb_e)
+	env.ambient_light_energy = float(_ora.amb_e) + lampo * 1.6
+	env.glow_intensity = float(_ora.glow)
+	env.glow_bloom = float(_ora.bloom)
+	env.glow_hdr_threshold = float(_ora.glow_soglia)
+	env.ssao_enabled = Impostazioni.qualita >= 2        # l'occlusione ambientale solo in qualità Alta
 	var sole: DirectionalLight3D = get_tree().current_scene.get_node_or_null("Sole") if get_tree().current_scene != null else null
-	if sole != null:
-		sole.light_color = _ora.sole
-		sole.light_energy = float(_ora.sole_e)
-		# l'astro sta dalla parte del sole ma basso sull'orizzonte, dove lo si vede anche con la visuale dall'alto
-		var verso: Vector3 = sole.global_transform.basis.z
+	if sole == null:
+		return
+	if _luce_base == Transform3D():
+		_luce_base = sole.global_transform
+	sole.light_color = _ora.sole
+	sole.light_energy = float(_ora.sole_e)
+	sole.shadow_opacity = float(_ora.luce_ombra)
+	if _prova != "" or c == null:
+		# una Prova all'aperto: la luce della scena e l'astro dalla sua parte, basso sull'orizzonte
+		sole.global_transform = _luce_base
+		var verso: Vector3 = _luce_base.basis.z
 		_cielo.set_shader_parameter("astro_dir", Vector3(verso.x, 0.0, verso.z).normalized() + Vector3(0, 0.36, 0))
+		return
+	var dl := c.dir_luce()
+	sole.global_transform = Transform3D(Basis.looking_at(-dl, Vector3.UP), _luce_base.origin)
+	_cielo.set_shader_parameter("astro_dir", c.dir_luna())
+	_cielo.set_shader_parameter("sole_dir", c.dir_sole())
+
+
+## Lucciole solo di notte e col bel tempo; l'acqua di notte è più blu e più viva.
+func _lucciole_e_acqua(n: float, c: Cielo) -> void:
+	if _lucciole != null:
+		var maltempo := (float(c.m.pioggia) + float(c.m.neve) + float(c.m.sabbia)) if c != null else 0.0
+		var si := n > 0.55 and maltempo < 0.15 and not _dentro
+		_lucciole.emitting = si
+		_lucciole.visible = not _dentro and (si or n > 0.3)
+	if gioco == null or gioco.mondo == null:
+		return
+	if _acque.is_empty():
+		for nodo in gioco.mondo.find_children("*", "MeshInstance3D", false, false):
+			var m := (nodo as MeshInstance3D).material_override as ShaderMaterial
+			if m != null and m.shader != null and m.shader.resource_path.ends_with("acqua.gdshader"):
+				if _acqua_base == null:
+					_acqua_base = m.get_shader_parameter("colore")
+				_acque.append(m)
+		if _acqua_base == null:
+			_acqua_base = Color(0.10, 0.33, 0.42)
+	for m in _acque:
+		(m as ShaderMaterial).set_shader_parameter("colore", (_acqua_base as Color).lerp(Color(0.05, 0.2, 0.72), n))
 
 
 # ------------------------------------------------------------------ personaggi
@@ -303,7 +466,7 @@ static func vela_corpo(corpo: Node3D, colore: Color, forza: float, bordo: float)
 
 ## Stile acceso e modello con il completo dark fantasy della classe (`<classe>_t`, fatto in Blender)?
 static func ha_modelli(modello: String, classe: String) -> bool:
-	return attivo() and (Dati.indice.get("modelli", {}).get(modello, {}).get("capi", []) as Array).has(classe + "_t")
+	return scuro() and (Dati.indice.get("modelli", {}).get(modello, {}).get("capi", []) as Array).has(classe + "_t")
 
 
 ## I colori dei completi nello stile: stoffe quasi nere, metalli bruniti, un solo colore d'accento per classe.
@@ -526,18 +689,6 @@ static func togli_trucco(p: Personaggio) -> void:
 
 
 # ------------------------------------------------------------------ funghi, fiori, lucciole, acqua
-## L'acqua di notte: più blu e più viva (il materiale è quello di sempre, gli si cambia il colore).
-func _acqua(si: bool) -> void:
-	if gioco == null or gioco.mondo == null:
-		return
-	for n in gioco.mondo.find_children("*", "MeshInstance3D", false, false):
-		var m := (n as MeshInstance3D).material_override as ShaderMaterial
-		if m != null and m.shader != null and m.shader.resource_path.ends_with("acqua.gdshader"):
-			if _acqua_base == null:
-				_acqua_base = m.get_shader_parameter("colore")
-			m.set_shader_parameter("colore", Color(0.05, 0.2, 0.72) if si else (_acqua_base if _acqua_base != null else Color(0.10, 0.33, 0.42)))
-
-
 static func _mesh_funghi() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -627,7 +778,7 @@ func _semina_funghi() -> void:
 ## Dentro una Prova: grappoli di funghi luminosi lungo i muri delle stanze, nel colore dell'ala (turchesi nelle sale
 ## comuni). Stanno entro mezzo metro dal muro, dove non si cammina; un solo MultiMesh per Prova.
 static func arreda_prova(cripta: Cripta) -> void:
-	if not attivo() or cripta == null or cripta.has_node("FunghiTenebra"):
+	if cripta == null or cripta.has_node("FunghiTenebra"):
 		return
 	var voci: Array = []
 	var n := 0

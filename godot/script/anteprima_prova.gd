@@ -31,6 +31,7 @@ func _ready() -> void:
 	_cripta = Cripta.crea(0.0, 0.0, id, stato)
 	add_child(_cripta)
 	print("costruita in %d ms" % (Time.get_ticks_msec() - t0))
+	RenderingServer.global_shader_parameter_set(&"notte", 1.0)      # nelle Prove funghi e cristalli brillano come di notte
 	var we := WorldEnvironment.new()
 	_env = Cripta.ambiente(id)
 	we.environment = _env

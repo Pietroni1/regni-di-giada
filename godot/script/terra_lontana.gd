@@ -76,6 +76,7 @@ func _terreno() -> void:
 		mat.set_shader_parameter("meta", meta)
 		mat.set_shader_parameter("centro", Vector2(float(def.cx), float(def.cz)))
 		mat.set_shader_parameter("strati", Mondo.strati_da(STRATI.get(id, STRATI.arena)))
+		mat.set_shader_parameter("strati_notte", Mondo.strati_da(STRATI.get(id, STRATI.arena), true))
 		mat.set_shader_parameter("variazione", Mondo._immagine("res://texture/variazione.png"))
 		_materiali[id] = mat
 		print("Terreno di %s: pesi in %d ms" % [id, Time.get_ticks_msec() - t0])

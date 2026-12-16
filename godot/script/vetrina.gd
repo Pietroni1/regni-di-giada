@@ -29,6 +29,7 @@ func _ready() -> void:
 	var colori := {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
 			"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
 	if _arg.has("tenebra"):
+		Impostazioni.stile = 1               # i completi scuri valgono solo con «sempre notte» (Tenebra.scuro)
 		colori = Tenebra.colori(classe, regno)
 	var modello := String(_arg.get("modello", "base_donna" if donna else "base_uomo"))
 	var passo := float(_arg.get("passo", "1.5"))
