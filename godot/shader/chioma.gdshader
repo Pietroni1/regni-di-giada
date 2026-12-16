@@ -4,6 +4,11 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley;
 
 uniform float soglia = 0.42;
+// di notte le foglie virano verso la tinta della zona e tengono un filo di luce (tenebra.gd mette `notte`)
+uniform vec3 tinta_notte : source_color = vec3(0.6, 0.85, 1.0);
+uniform float forza_notte = 0.3;
+uniform float luce_notte = 0.0;
+global uniform float notte;
 
 varying vec3 tinta;
 
@@ -42,7 +47,11 @@ void fragment() {
 	else if (specie == 1) col = mix(vec3(0.10, 0.24, 0.13), vec3(0.34, 0.54, 0.26), id);
 	else if (specie == 2) col = mix(vec3(0.66, 0.16, 0.09), vec3(0.94, 0.60, 0.18), id);
 	else col = mix(vec3(0.22, 0.42, 0.14), vec3(0.42, 0.62, 0.22), id);
-	ALBEDO = col * luce * tinta * (1.0 - smoothstep(0.1, 0.5, d) * 0.35);
+	vec3 foglia = col * luce * tinta * (1.0 - smoothstep(0.1, 0.5, d) * 0.35);
+	float grigio = dot(foglia, vec3(0.3, 0.55, 0.15));
+	foglia = mix(foglia, mix(foglia, vec3(grigio), 0.5) * tinta_notte * 1.2, notte * forza_notte);
+	ALBEDO = foglia;
+	EMISSION = foglia * tinta_notte * (0.4 + 0.6 * id) * luce_notte * notte;
 	ALPHA = alfa;
 	ALPHA_SCISSOR_THRESHOLD = soglia;
 	ROUGHNESS = 0.9;

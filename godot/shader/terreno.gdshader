@@ -60,7 +60,12 @@ void fragment() {
 			somma += w;
 		}
 	}
-	col = pow(col / max(somma, 1e-4), vec3(tono));
+	col /= max(somma, 1e-4);
+	// di notte i puntini molto chiari e saturi delle texture (spore, crepe di brace, schegge, fiorellini) fanno un filo di luce
+	float cmax = max(col.r, max(col.g, col.b)), cmin = min(col.r, min(col.g, col.b));
+	float acceso = smoothstep(0.72, 0.95, cmax) * smoothstep(0.4, 0.68, (cmax - cmin) / max(cmax, 0.001)) * notte;
+	col = pow(col, vec3(tono));
+	EMISSION = col * acceso * 1.5;
 	alt /= max(somma, 1e-4);
 	// toni che cambiano lentamente su decine di metri: rompono la ripetizione dei riquadri
 	col *= 0.78 + 0.44 * var.r;

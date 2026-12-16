@@ -991,6 +991,26 @@ L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`,
 - Prove: `node tools/prove/cielo.mjs [porta]` (29 verifiche: ore, tabelle, ingresso, comandi, chi non è GM, ora che
   avanza e tempo che cambia da sé con l'orologio accelerato).
 
+### Blocco 2 (fatto): Selva, Distesa e Arena di notte
+- **Terreno**: `fai_mappe_notte()` in `tools/godot/texture_terreno.py` → `godot/texture/terreno_mappe_notte.png` (gli
+  stessi 8 materiali e le stesse forme di `terreno_mappe.png`, a 1024 px): muschio turchese con le spore, foglie
+  d'argento e viola, fango viola con le pozze che riflettono le stelle, roccia azzurra coi licheni; dune viola con le
+  creste chiare, arenaria prugna e malva, argilla con le crepe di brace, ciottoli scuri con schegge di cristallo.
+  `Mondo._riquadro(nome, di_notte)` la prende da sé per i riquadri «m». **Gusto**: la prima versione della Distesa era
+  troppo magenta: tenere le dune sul viola-blu, poco sature.
+- **Punti accesi del terreno**: in `terreno.gdshader`, di notte, i puntini molto chiari e saturi delle texture (spore,
+  crepe, schegge, fiorellini) fanno un filo di luce (`EMISSION`, proporzionale a `notte`); neve e riflessi chiari no
+  (poco saturi).
+- **Chiome**: `chioma.gdshader` ha `tinta_notte`, `forza_notte`, `luce_notte` (con l'uniforme globale `notte`): di notte
+  le foglie virano verso la tinta della zona. Nel mondo dei regni azzurrine (di base), nelle mappe i valori di
+  `Tenebra.LUCI_MAPPE[id].chioma`.
+- **Luci della notte nelle mappe**: `Tenebra.luci_mappa(radice, id, veg, centro)` (chiamata da `TerraLontana._piante`):
+  funghi ai piedi di un fusto ogni `ogni`, cespi fioriti accanto ai cespugli, cristalli accanto alle rocce, nei colori
+  di `LUCI_MAPPE` (Selva verde e turchese, Distesa rosso, arancio e viola, Arena rosa); quattro spicchi per tipo.
+  Di giorno restano ma quasi spenti (uniforme `notte`).
+- Visti a schermo: Selva (arrivo, dentro il bambù, giorno, tramonto, notte), Distesa (arrivo, dune, dall'alto), Arena di
+  notte. Non visti: i bordi delle mappe lontano dall'arrivo, le mappe con la pioggia o la tempesta di notte.
+
 ### La «notte incantata» (terza stesura della prova di stile: ora è la notte del ciclo)
 **Stato di allora: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
 L'autore ha mandato una ventina di immagini di spunto (bosco notturno con ponte di legno e selciato viola, cimitero

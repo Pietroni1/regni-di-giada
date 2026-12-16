@@ -52,7 +52,7 @@ const TAVOLOZZE := {
 		"alto": Color(0.07, 0.01, 0.14), "basso": Color(0.5, 0.05, 0.2), "nubi": Color(0.3, 0.08, 0.34), "astro": Color(1.0, 0.16, 0.1), "tipo": 0.0,
 		"grande": 0.17, "stelle": 0.8, "aurora": 0.0, "galassia": 0.35, "guglie": 1.0,
 		"nebbia": Color(0.26, 0.05, 0.2), "densita": 0.0055, "sole": Color(1.0, 0.85, 0.85), "sole_e": 0.9, "amb": Color(0.7, 0.5, 0.7), "amb_e": 0.62,
-		"forza": 0.72, "soglia": 0.36, "colore": 0.95},
+		"forza": 0.6, "soglia": 0.36, "colore": 0.9},
 	"arena": {"ombra": Color(0.04, 0.0, 0.06), "mezzo": Color(0.45, 0.16, 0.55), "luce": Color(1.0, 0.8, 0.9),
 		"alto": Color(0.04, 0.01, 0.1), "basso": Color(0.35, 0.06, 0.35), "nubi": Color(0.3, 0.1, 0.4), "astro": Color(1.0, 0.45, 0.95), "tipo": 1.0,
 		"grande": 0.22, "stelle": 1.0, "aurora": 0.0, "galassia": 0.0, "guglie": 0.0,
@@ -883,8 +883,93 @@ func _crea_lucciole() -> void:
 	add_child(_lucciole)
 
 
+# ------------------------------------------------------------------ le luci della notte nelle mappe lontane
+## Che cosa si accende di notte in ogni mappa: funghi ai piedi di un fusto ogni `ogni`, cespi fioriti accanto ai
+## cespugli, cristalli accanto a una roccia ogni `rocce`; `chioma`: tinta, forza e luce propria delle foglie di notte.
+const LUCI_MAPPE := {
+	"selva": {"funghi": [Color(0.3, 1.0, 0.6), Color(0.2, 0.95, 0.85), Color(0.55, 1.0, 0.35)], "ogni": 6,
+		"fiori": [Color(0.45, 1.0, 0.7), Color(0.4, 0.8, 1.0)], "cristalli": [Color(0.25, 1.0, 0.6), Color(0.3, 0.9, 1.0)], "rocce": 2,
+		"chioma": [Color(0.4, 0.95, 0.85), 0.5, 0.04]},
+	"distesa": {"funghi": [Color(1.0, 0.4, 0.3), Color(1.0, 0.3, 0.7)], "ogni": 2,
+		"fiori": [Color(1.0, 0.35, 0.3), Color(1.0, 0.55, 0.2), Color(0.9, 0.3, 0.8)],
+		"cristalli": [Color(1.0, 0.2, 0.25), Color(0.85, 0.25, 1.0), Color(1.0, 0.45, 0.15)], "rocce": 2,
+		"chioma": [Color(1.0, 0.45, 0.6), 0.55, 0.08]},
+	"arena": {"funghi": [Color(1.0, 0.5, 0.9), Color(0.8, 0.45, 1.0)], "ogni": 4,
+		"fiori": [Color(1.0, 0.45, 0.8), Color(0.8, 0.4, 1.0)], "cristalli": [Color(1.0, 0.4, 0.9)], "rocce": 3,
+		"chioma": [Color(1.0, 0.62, 0.95), 0.5, 0.1]},
+}
+static var _mat_luci: Dictionary = {}
+
+
+static func _mat_luce(quale: String) -> ShaderMaterial:
+	if not _mat_luci.has(quale):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/tenebra_%s.gdshader" % quale)
+		_mat_luci[quale] = m
+	return _mat_luci[quale]
+
+
+static func _spargi_luci(radice: Node3D, mesh: Mesh, voci: Array, mat: Material) -> void:
+	if voci.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = voci.size()
+	for i in range(voci.size()):
+		mm.set_instance_transform(i, voci[i][0])
+		mm.set_instance_color(i, voci[i][1])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	radice.add_child(mi)
+
+
+## Chiamata da terra_lontana.gd dopo aver piantato la vegetazione (`veg`: specie → [[x, y, z, …], …]).
+## Funghi, fiori e cristalli stanno accanto a fusti, cespugli e rocce (già ostacoli o che non intralciano), divisi in
+## quattro spicchi attorno al centro della mappa così quelli alle spalle si scartano.
+static func luci_mappa(radice: Node3D, id: String, veg: Dictionary, centro: Vector2) -> void:
+	var t: Dictionary = LUCI_MAPPE.get(id, {})
+	if t.is_empty():
+		return
+	var funghi: Array = [[], [], [], []]
+	var cespi: Array = [[], [], [], []]
+	var cristalli: Array = [[], [], [], []]
+	var n := 0
+	for specie in veg:
+		for e in veg[specie]:
+			n += 1
+			var ang := float(n) * 2.399
+			var chi := fposmod(float(n) * 0.618, 1.0)
+			var px := float(e[0])
+			var pz := float(e[2])
+			var spicchio := (1 if px > centro.x else 0) + (2 if pz > centro.y else 0)
+			if String(specie) == "roccia":
+				if n % int(t.rocce) == 0:
+					var x := px + cos(ang) * 1.3
+					var z := pz + sin(ang) * 1.3
+					var cc: Color = t.cristalli[n % (t.cristalli as Array).size()]
+					cristalli[spicchio].append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.6 + 1.0 * chi)), Vector3(x, Mappe.altezza(x, z) - 0.15, z)), cc])
+			elif String(specie) == "cespuglio":
+				var x2 := px + cos(ang) * 1.1
+				var z2 := pz + sin(ang) * 1.1
+				var cf: Color = t.fiori[n % (t.fiori as Array).size()]
+				cespi[spicchio].append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.7 + 0.6 * chi)), Vector3(x2, Mappe.altezza(x2, z2) - 0.05, z2)), Color(cf.r, cf.g, cf.b, 0.0)])
+			elif n % int(t.ogni) == 0:
+				var x3 := px + cos(ang) * 0.8
+				var z3 := pz + sin(ang) * 0.8
+				var cl: Color = t.funghi[n % (t.funghi as Array).size()]
+				funghi[spicchio].append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.9 + 1.2 * chi)), Vector3(x3, Mappe.altezza(x3, z3) - 0.02, z3)), Color(cl.r, cl.g, cl.b, 1.0)])
+	for k in range(4):
+		_spargi_luci(radice, _mesh_funghi(), funghi[k], _mat_luce("fungo"))
+		_spargi_luci(radice, mesh_cespo(), cespi[k], _mat_luce("fungo"))
+		_spargi_luci(radice, _mesh_cristallo(), cristalli[k], _mat_luce("cristallo"))
+
+
 # ------------------------------------------------------------------ cristalli
-func _mesh_cristallo() -> ArrayMesh:
+static func _mesh_cristallo() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# un grappolo: una punta grande e quattro più piccole inclinate attorno
