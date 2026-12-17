@@ -567,6 +567,16 @@ func _prova_automatica() -> void:
 				gioco.yaw = float(p[1])
 				gioco.pitch = float(p[2])
 				gioco.distanza = float(p[3])
+			"occhio":
+				# occhio x su z tx tsu tz: visuale libera per le foto; le quote sono metri sopra il terreno in quel punto. Senza numeri: torna normale
+				if p.size() >= 7:
+					var da := Vector3(float(p[1]), 0, float(p[3]))
+					var verso := Vector3(float(p[4]), 0, float(p[6]))
+					da.y = Dati.altezza(da.x, da.z) + float(p[2])
+					verso.y = Dati.altezza(verso.x, verso.z) + float(p[5])
+					gioco.occhio_libero = [da, verso]
+				else:
+					gioco.occhio_libero = []
 			"dietro":
 				gioco.yaw = gioco.me.r + PI + (float(p[1]) if p.size() > 1 else 0.0)
 	print("prova finita")

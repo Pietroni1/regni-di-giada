@@ -40,19 +40,22 @@ function vegetazione() {
     for (const kid of W.KINGDOM_IDS) { const v = W.KINGDOMS[kid].village; if (Math.hypot(px - v.x, pz - v.z) < 52) salta = true; }
     if (salta || Math.hypot(px - W.CENTER.x, pz - W.CENTER.z) < 40 || W.roadDistance(px, pz) < 5 || W.inLuogo(px, pz, 'libero')) continue;
     const dens = W.fbm(px * 0.018, pz * 0.018, 3, 31);
+    // nelle terre morte restano pochi pini e qualche roccia (la sorte viene dalla posizione: non sposta gli altri alberi)
+    const morta = W.terraMorta(px, pz), sorte = Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1;
     const s = 0.8 + rnd() * 0.5, rot = rnd() * Math.PI * 2;
     const el = [r2(px), r2(h - 0.2), r2(pz), r2(s), r2(rot)];
+    const viva = (lista) => { if (morta > 0.35 && sorte < (lista === liste.pino ? 0.7 : 0.94) * morta) return; lista.push(el); };
     if (dens > 0.53 && r < (dens - 0.5) * 2.6) {
       const ovest = px < -60 && pz > -60, sud = pz < -90, est = px > 60 && pz > -60;
-      if (h > 16) liste.pino.push(el);
-      else if (ovest && rr < 0.45) liste.bambu.push(el);
-      else if (sud && rr < 0.35) liste.ciliegio.push(el);
-      else if (est && rr < 0.3) liste.acero.push(el);
-      else if (rr < 0.12) liste.ciliegio.push(el);
-      else liste.pino.push(el);
+      if (h > 16) viva(liste.pino);
+      else if (ovest && rr < 0.45) viva(liste.bambu);
+      else if (sud && rr < 0.35) viva(liste.ciliegio);
+      else if (est && rr < 0.3) viva(liste.acero);
+      else if (rr < 0.12) viva(liste.ciliegio);
+      else viva(liste.pino);
     } else if (r < 0.018) liste.roccia.push(el);
-    else if (r < 0.04 && h < 20) liste.cespuglio.push(el);
-    else if (r < 0.047 && h < 14) (rnd() < 0.5 ? liste.ciliegio : liste.acero).push(el);
+    else if (r < 0.04 && h < 20) viva(liste.cespuglio);
+    else if (r < 0.047 && h < 14) viva(rnd() < 0.5 ? liste.ciliegio : liste.acero);
   }
   for (const kid of W.KINGDOM_IDS) {
     const f = W.villageFrame(kid);
@@ -151,6 +154,7 @@ const gioco = {
   ostacoli: W.buildColliders(),
   LUOGHI: W.LUOGHI,
   CIELO: D.CIELO,
+  SCENOGRAFIA: W.scenografia().map(o => [o.t, o.x, o.z, o.rot, o.s]),
   vegetazione: vegetazione(),
   MAPPE: mappe(),
 };
@@ -176,6 +180,9 @@ function pesi(x, z) {
   if (n2 > 0.55) verso('dry', (n2 - 0.55) * 3);
   const bosco = W.fbm(x * 0.018, z * 0.018, 3, 31);
   if (bosco > 0.55) verso('forest', Math.min(0.85, (bosco - 0.55) * 3.2));
+  // terre morte: terra nuda ed erba secca al posto del prato
+  const morta = W.terraMorta(x, z);
+  if (morta > 0) { verso('dry', morta * 0.6); verso('dirt', morta * 0.5 * W.fbm(x * 0.09, z * 0.09, 2, 5) * 1.6); }
   if (h < 1.3) verso('sand', W.smoothstep(1.3, 0.2, h));
   if (h < -0.5) verso('dirt', W.smoothstep(-0.5, -3, h));
   const pend = Math.hypot(W.heightAt(x + 1, z) - W.heightAt(x - 1, z), W.heightAt(x, z + 1) - W.heightAt(x, z - 1)) / 2;

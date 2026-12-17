@@ -15,6 +15,8 @@ func _ready() -> void:
 		_villaggio(kid)
 	_altopiano()
 	Luoghi.crea(self)          # ponte, giardino, torre, cimitero (shared/luoghi.js)
+	Scenografia.crea(self)     # alberi morti, lapidi, rovine, spade giganti… (shared/scenografia.js)
+	Corvi.crea(self)           # stormi sopra i posti cupi, corvi appollaiati che volano via, pipistrelli di notte
 
 
 # ------------------------------------------------------------------ terreno

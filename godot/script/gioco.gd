@@ -39,6 +39,7 @@ var stordito_fino := 0.0
 var lento_fino := 0.0
 var _fermo_immagine := 0.0
 var cripta: Cripta = null
+var occhio_libero: Array = []      # [da, verso]: visuale libera per le foto (copione `occhio x y z tx ty tz`; `occhio` la toglie)
 var cielo: Cielo                    # ora del giorno e tempo che fa (li manda il server), particelle del meteo
 var tenebra: Tenebra                # l'aria del mondo: cielo, luce, nebbia e passata finale secondo ora, zona e tempo
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
@@ -85,6 +86,9 @@ func _ready() -> void:
 	cielo = Cielo.new()
 	cielo.gioco = self
 	add_child(cielo)
+	var voci_ambiente := AmbienteSonoro.new()      # vento, pioggia, grilli, gufo, lupo, campana (ambiente_sonoro.gd)
+	voci_ambiente.gioco = self
+	add_child(voci_ambiente)
 	tenebra = Tenebra.new()
 	tenebra.gioco = self
 	add_child(tenebra)
@@ -1209,3 +1213,6 @@ func _visuale(_dt: float) -> void:
 		p += Vector3(randf_range(-f, f), randf_range(-f, f), randf_range(-f, f))
 	cam.position = p
 	cam.look_at(centro)
+	if occhio_libero.size() == 2:          # prove e foto (copione `occhio`): la visuale sta dove le si dice
+		cam.position = occhio_libero[0]
+		cam.look_at(occhio_libero[1])

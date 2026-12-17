@@ -3,6 +3,8 @@
 import { MAPPE_X, altezzaMappa, zonaSicuraMappa, zonaMappa } from './mappe.js';
 import { LUOGHI, luogoMondo, quotaLuoghi, inLuogo, pitturaLuoghi } from './luoghi.js';
 export { LUOGHI, inLuogo, luogoMondo, pitturaLuoghi };
+import { SCENA_TIPI, generaScenografia } from './scenografia.js';
+export { SCENA_TIPI };
 
 export const WORLD_HALF = 300;
 export const PLAY_LIMIT = 280;
@@ -243,6 +245,20 @@ export function zoneAt(x, z) {
 }
 
 // ---------------------------------------------------------------- collisioni
+// Le «terre morte»: chiazze del mondo aperto dove la terra è spoglia (0 = terra viva … 1 = terra morta). Lì la
+// scenografia è fitta (alberi morti, ossa, rovine), l'esportazione toglie quasi tutti gli alberi vivi e dipinge terra
+// nuda ed erba secca. È lo stesso rumore che usa shared/scenografia.js per i posti «cupi».
+export function terraMorta(x, z) {
+  return smoothstep(0.515, 0.6, fbm(x * 0.021, z * 0.021, 3, 77));
+}
+
+// La scenografia del mondo aperto (shared/scenografia.js): si genera una volta sola, uguale per server e client.
+let _scena = null;
+export function scenografia() {
+  if (!_scena) _scena = generaScenografia({ heightAt, roadDistance, fbm, mulberry32, ROADS, KINGDOMS, CENTER, LUOGHI });
+  return _scena;
+}
+
 export function buildColliders() {
   const list = [];
   for (const kid of KINGDOM_IDS) {
@@ -265,6 +281,11 @@ export function buildColliders() {
       const c = toWorld(f, Math.sin(a) * WALL_RADIUS, Math.cos(a) * WALL_RADIUS);
       list.push({ t: 'circle', x: c.x, z: c.z, r: 2.3 });
     }
+  }
+  // la scenografia: alberi morti, rovine, statue, spade giganti… (solo quelli con un raggio)
+  for (const o of scenografia()) {
+    const r = SCENA_TIPI[o.t].r;
+    if (r > 0) list.push({ t: 'circle', x: o.x, z: o.z, r: r * o.s });
   }
   // gli ostacoli dei luoghi del mondo aperto
   for (const l of LUOGHI) {

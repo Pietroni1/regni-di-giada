@@ -1028,6 +1028,38 @@ L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`,
   candele). Per ora sono da guardare: nessuna interazione. Dopo aver toccato `VILLAGE_LAYOUT`: `npm run godot:dati` e
   riavviare il server.
 
+### Blocco 4 (fatto): atmosfera — nebbia vera, scenografia cupa, vita e suoni d'ambiente
+L'autore, visti i primi tre blocchi: «lavoriamo molto anche sull'atmosfera dark fantasy, deve dare l'idea bene, è
+necessario immergersi, non avere solo i colori». **Da qui in poi ogni blocco deve portare atmosfera, non solo tinte**:
+profondità (nebbia, sagome), oggetti che raccontano (rovine, ossa, armi abbandonate), luce che conta (pozze di luce nel
+buio), cose che si muovono (corvi, pipistrelli, falene), suono.
+- **Nebbia volumetrica** (Forward+, `Tenebra._nebbia_volumetrica`, solo qualità Media e Alta): un velo leggero
+  dappertutto (fasci di luce del sole basso e della luna, aloni delle lanterne) e i **banchi bassi** che strisciano sul
+  terreno (`shader/nebbia_bassa.gdshader`, un `FogVolume` grande quanto il mondo: la quota del terreno arriva da una
+  texture fatta con `Dati.altezze`, il rumore 3D li fa muovere, ristagnano nelle conche). Crescono di notte, all'alba e
+  al tramonto, con la nebbia e la pioggia. **Da sapere**: di notte la nebbia senza luce propria diventava un sipario
+  nero → ha un chiarore suo (`volumetric_fog_emission`, colore della luna) e prende la luce d'ambiente. Vale solo nel
+  mondo dei regni (le mappe lontane e le Prove non hanno ancora i banchi bassi).
+- **Scenografia** (`shared/scenografia.js` → `W.scenografia()`, ~350 oggetti da un seme fisso; `SCENA_TIPI[tipo].r` =
+  raggio dell'ostacolo in `buildColliders`; in `gioco.json` come `SCENOGRAFIA` [tipo, x, z, rot, scala]; client
+  `godot/script/scenografia.gd`, una funzione per tipo con gli attrezzi di `Edifici`, zolle di 64 m fuse per
+  materiale): alberi morti, ceppi, lapidi storte con la candela, ossa, **carcasse** (le costole di una bestia enorme),
+  colonne e **archi in rovina** con la pietra runica in chiave, **statue** ammantate senza volto con la ciotola dalla
+  fiamma fredda, **pietre runiche** che di notte si accendono, **spaventapasseri** dagli occhi di brace; lungo le
+  strade **lanterne appese ai pali** (luce vera + falene), edicole con le candele, gabbie di ferro, carri abbandonati,
+  stendardi laceri; sull'Altopiano delle Spade Spezzate **spade giganti** piantate o spezzate e fasci di lance. A
+  chiazze: un rumore decide i «posti cupi», radi altrove; niente in villaggi, luoghi, strade, acqua, pendii, radura
+  delle simulazioni e arene dei boss. Dopo aver toccato `shared/scenografia.js`: `npm run godot:dati` e riavviare il server.
+- **Vita d'ambiente** (`godot/script/corvi.gd`, `shader/corvo.gdshader`): stormi di corvi che girano sopra i posti
+  cupi (`Scenografia.cupi`) e pipistrelli che escono col buio — due MultiMesh animati dallo shader (orbita e battito
+  d'ali in `INSTANCE_CUSTOM`, nessun conto per fotogramma); corvi appollaiati sui posatoi annotati dalla scenografia
+  (`Scenografia.posatoi`) che **volano via gracchiando** quando la visuale arriva a 10 m e tornano dopo 45 s.
+- **Lume del viandante** (`Tenebra._lume_mio`): di notte (e nelle Prove) chi gioca porta una luce calda di 11 m.
+- **Suoni d'ambiente** (`godot/script/ambiente_sonoro.gd`, generati da codice, **mai ascoltati**: sono segnaposto):
+  fondi ad anello vento, pioggia, grilli della notte (volume da ora, tempo e zona); versi ogni 28-75 s (gufo o lupo di
+  notte, corvo di giorno); la campana del borgo all'alba (6) e al tramonto (19) entro 150 m da un villaggio.
+- Copione: `occhio x su z tx tsu tz` = visuale libera per le foto (quote in metri sopra il terreno); `occhio` la toglie.
+
 ### La «notte incantata» (terza stesura della prova di stile: ora è la notte del ciclo)
 **Stato di allora: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
 L'autore ha mandato una ventina di immagini di spunto (bosco notturno con ponte di legno e selciato viola, cimitero

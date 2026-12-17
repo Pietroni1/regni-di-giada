@@ -99,6 +99,9 @@ var _giorno_mappe: Dictionary = {}   # tavolozze di giorno delle mappe lontane, 
 var _luce_base: Transform3D          # dov'era il sole della scena (le Prove all'aperto tengono quello)
 var _seminato := false
 var _notte_ora := 0.0                # l'ultima `notte` messa agli shader
+var _nebbia: FogVolume               # nebbia bassa del mondo dei regni (shader/nebbia_bassa.gdshader)
+var _lume_mio: OmniLight3D           # il lume del viandante: una luce calda attorno a chi gioca, di notte e nelle Prove
+var _mat_nebbia: ShaderMaterial
 var _t_luci := 0.0
 var _ora: Dictionary = {}
 var _meta := "sangue"
@@ -203,6 +206,15 @@ func _prepara_env(base: Environment) -> void:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.0
 	env.adjustment_saturation = 1.0
+	# nebbia volumetrica (Forward+): fasci di luce fra gli alberi, aloni attorno alle lanterne, banchi bassi sul terreno
+	env.volumetric_fog_enabled = Impostazioni.qualita >= 1
+	env.volumetric_fog_length = 110.0
+	env.volumetric_fog_detail_spread = 2.2
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_ambient_inject = 0.35
+	env.volumetric_fog_gi_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
+	env.volumetric_fog_temporal_reprojection_enabled = true
 
 
 ## Chiamata da Gioco._ambiente dopo che ha scelto l'ambiente di sempre: zona = "" mondo aperto, id di una mappa lontana,
@@ -231,6 +243,7 @@ func _mostra() -> void:
 		_seminato = true
 		_semina_cristalli()
 		_semina_funghi()
+		_crea_nebbia()
 	if scuro() != _velati and not scuro():
 		_togli_veli()
 
@@ -341,6 +354,19 @@ func _process(dt: float) -> void:
 		if _conta <= 0.0:
 			_conta = 0.4
 			_meta = _zona_aperta()
+	# il lume del viandante: di notte chi gioca porta con sé un cerchio di luce calda (nella nebbia fa alone)
+	if gioco != null and gioco.me != null:
+		if _lume_mio == null:
+			_lume_mio = OmniLight3D.new()
+			_lume_mio.light_color = Color(1.0, 0.74, 0.46)
+			_lume_mio.omni_range = 11.0
+			_lume_mio.omni_attenuation = 1.3
+			_lume_mio.shadow_enabled = false
+			_lume_mio.light_volumetric_fog_energy = 0.6
+			add_child(_lume_mio)
+		_lume_mio.global_position = gioco.me.global_position + Vector3(0, 2.4, 0)
+		_lume_mio.light_energy = 0.55 * smoothstep(0.3, 0.8, _notte_ora) * (0.75 if _dentro else 1.0)
+		_lume_mio.visible = _lume_mio.light_energy > 0.02
 	# le luci dei villaggi (lanterne di pietra) quasi spente di giorno e piene di notte; le falene solo di notte
 	_t_luci -= dt
 	if _t_luci <= 0.0:
@@ -394,6 +420,7 @@ func _applica_valori() -> void:
 	env.glow_bloom = float(_ora.bloom)
 	env.glow_hdr_threshold = float(_ora.glow_soglia)
 	env.ssao_enabled = Impostazioni.qualita >= 2        # l'occlusione ambientale solo in qualità Alta
+	_nebbia_volumetrica(n, c)
 	var sole: DirectionalLight3D = get_tree().current_scene.get_node_or_null("Sole") if get_tree().current_scene != null else null
 	if sole == null:
 		return
@@ -412,6 +439,68 @@ func _applica_valori() -> void:
 	sole.global_transform = Transform3D(Basis.looking_at(-dl, Vector3.UP), _luce_base.origin)
 	_cielo.set_shader_parameter("astro_dir", c.dir_luna())
 	_cielo.set_shader_parameter("sole_dir", c.dir_sole())
+
+
+## La nebbia volumetrica: un velo leggero dappertutto (dà i fasci di luce del sole e della luna e gli aloni delle
+## lanterne) e i banchi bassi sul terreno, che crescono di notte, all'alba e al tramonto e con la nebbia o la pioggia.
+func _nebbia_volumetrica(n: float, c: Cielo) -> void:
+	var accesa := Impostazioni.qualita >= 1
+	env.volumetric_fog_enabled = accesa
+	if not accesa:
+		if _nebbia != null:
+			_nebbia.visible = false
+		return
+	var cr := c.crepuscolo() if (c != null and _prova == "") else 0.0
+	var tempo_nebbia := clampf((float(c.m.nebbia) - 1.0) / 16.0, 0.0, 1.0) if c != null else 0.0
+	var pioggia := float(c.m.pioggia) if c != null else 0.0
+	var velo := lerpf(0.003, 0.0055, n) + cr * 0.006 + tempo_nebbia * lerpf(0.03, 0.012, n) + pioggia * 0.006
+	env.volumetric_fog_density = velo
+	var col: Color = _ora.nebbia
+	env.volumetric_fog_albedo = col.lerp(Color(0.8, 0.82, 0.9), 0.5 * (1.0 - n))
+	# di notte la nebbia ha un chiarore suo (la luna che la attraversa): senza, diventava un sipario nero
+	# (anche di giorno: col sole basso la nebbia all'ombra di un monte restava blu scuro)
+	env.volumetric_fog_emission = col.lerp(_ora.astro, 0.3 * n)
+	env.volumetric_fog_emission_energy = lerpf(0.42, 0.55, n)
+	env.volumetric_fog_ambient_inject = 0.9
+	var sole: DirectionalLight3D = get_tree().current_scene.get_node_or_null("Sole") if get_tree().current_scene != null else null
+	if sole != null:
+		sole.light_volumetric_fog_energy = lerpf(0.8, 2.2, n) + cr * 1.2      # la luna e il sole basso disegnano i fasci
+	if _nebbia == null:
+		return
+	_nebbia.visible = not _dentro and _zona == "" and _prova == ""
+	var banchi := lerpf(0.02, 0.15, n) + cr * 0.22 + tempo_nebbia * 0.55 + pioggia * 0.1
+	_mat_nebbia.set_shader_parameter("densita", banchi)
+	_mat_nebbia.set_shader_parameter("spessore", 2.4 + tempo_nebbia * 3.0 + cr * 0.8)
+	_mat_nebbia.set_shader_parameter("colore", col.lerp(Color(0.82, 0.86, 0.95), 0.45))
+	_mat_nebbia.set_shader_parameter("luce", col.lerp(_ora.astro, 0.35 * n) * lerpf(0.4, 0.7, n))
+
+
+## I banchi bassi del mondo dei regni: un volume grande quanto il mondo, la quota del terreno da una texture.
+func _crea_nebbia() -> void:
+	if Dati.lato_h <= 0 or gioco == null or gioco.mondo == null:
+		return
+	var im := Image.create_from_data(Dati.lato_h, Dati.lato_h, false, Image.FORMAT_RF, Dati.altezze.to_byte_array())
+	var fn := FastNoiseLite.new()
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.frequency = 0.045
+	fn.fractal_octaves = 3
+	var rumore := NoiseTexture3D.new()
+	rumore.width = 48
+	rumore.height = 48
+	rumore.depth = 48
+	rumore.seamless = true
+	rumore.noise = fn
+	_mat_nebbia = ShaderMaterial.new()
+	_mat_nebbia.shader = preload("res://shader/nebbia_bassa.gdshader")
+	_mat_nebbia.set_shader_parameter("altezze", ImageTexture.create_from_image(im))
+	_mat_nebbia.set_shader_parameter("rumore", rumore)
+	_mat_nebbia.set_shader_parameter("origine", Vector2(-Dati.meta, -Dati.meta))
+	_mat_nebbia.set_shader_parameter("passo", Dati.passo_h)
+	_mat_nebbia.set_shader_parameter("lato", float(Dati.lato_h))
+	_nebbia = FogVolume.new()
+	_nebbia.shape = RenderingServer.FOG_VOLUME_SHAPE_WORLD
+	_nebbia.material = _mat_nebbia
+	gioco.mondo.add_child(_nebbia)
 
 
 ## Lucciole solo di notte e col bel tempo; l'acqua di notte è più blu e più viva.
