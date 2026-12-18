@@ -69,6 +69,14 @@ const UMANI := {
 	"generale": {"completo": ["lama", 4], "arma": "falcione", "testa": "short", "capi": ["elmo_drago"], "acc": ["stendardi", "pennacchio"], "stoffa": Color(0.3, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.58, 0.3), "regno": Color(0.55, 0.1, 0.08)},
 }
 ## Statue (corpo base + statua.gdshader). materia: 0 argilla, 1 bronzo, 2 arenaria, 3 pietra scura.
+## Creature di terzi (pubblico dominio, modelli/creature/LEGGIMI.md) portate nel gioco da tools/blender/
+## importa_creature.py: tipo di mostro → file, altezza in metri, tinta facoltativa. Hanno la precedenza sulle ricette.
+const CREATURE := {
+	"lupo_anziano": {"file": "creatura_mannaro", "alta": 2.35},
+	"statua_muschio": {"file": "creatura_golem", "alta": 2.7},
+	"colosso_ardente": {"file": "creatura_golem", "alta": 6.2, "tinta": Color(1.0, 0.5, 0.36), "brace": 0.13},
+}
+
 const STATUE := {
 	"soldato_terracotta": {"completo": ["lama", 2], "arma": "sword", "testa": "topknot", "materia": 0, "colore": Color(0.66, 0.4, 0.27)},
 	"lanciere_bronzo": {"completo": ["lama", 2], "arma": "lancia", "capi": ["elmo_bronzo"], "materia": 1, "colore": Color(0.55, 0.4, 0.22)},
@@ -96,7 +104,12 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 	# élite e capi un po' più grandi della taglia del server (la sagoma deve dirlo da lontano)
 	var vista := scala * (1.08 if elite else (1.12 if capo else 1.0))
 	var p: Personaggio = null
-	if Famiglie.ha(ty, modello):
+	if CREATURE.has(ty) and ResourceLoader.exists("res://modelli/%s.glb" % String(CREATURE[ty].file)):
+		var cr: Dictionary = CREATURE[ty]
+		p = Personaggio.creatura(String(cr.file), float(cr.get("alta", 0.0)), cr.get("tinta", Color.WHITE), float(cr.get("brace", 0.0)))
+	if p != null:
+		pass
+	elif Famiglie.ha(ty, modello):
 		# le famiglie nuove delle zone alte: armi stregate, funghi, serpi (famiglie.gd)
 		p = Famiglie.crea(ty, modello, vista)
 	elif BESTIE.has(ty) or SPECIE_DI.has(modello):

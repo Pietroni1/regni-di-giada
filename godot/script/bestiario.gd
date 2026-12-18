@@ -71,6 +71,20 @@ func _ready() -> void:
 			var w: float = larghezze[j]
 			x += w * 0.5
 			n += 1
+			if ty.begins_with("@"):
+				# «@creatura_golem»: il modello nudo di una creatura importata, alla sua altezza
+				var ec := Entita.new()
+				ec.corpo = Personaggio.creatura(ty.substr(1))
+				if ec.corpo != null:
+					ec.add_child(ec.corpo)
+					add_child(ec)
+					ec.set_process(false)
+					ec.position = Vector3(x, 0, z)
+					ec.rotation.y = yaw
+					_entita.append(ec)
+					alto = maxf(alto, ec.corpo.altezza)
+				x += w * 0.5
+				continue
 			if not Dati.MOBS.has(ty):
 				push_warning("bestiario: mostro sconosciuto " + ty)
 				x += w * 0.5
@@ -110,6 +124,8 @@ func _ready() -> void:
 
 ## Spazio occupato da una figura nella fila (metri).
 func _larghezza(ty: String) -> float:
+	if ty.begins_with("@"):
+		return 3.4
 	var d: Dictionary = Dati.MOBS.get(ty, {})
 	var taglia: float = {"wolf": 1.5, "boar": 1.5, "bear": 2.1, "tiger": 2.2, "monkey": 1.8, "lantern": 1.3, "shade": 1.4,
 			"general": 1.7, "custode": 1.7, "obelisk": 3.2}.get(String(d.get("model", "")), 1.35)

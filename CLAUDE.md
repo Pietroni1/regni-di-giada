@@ -1147,6 +1147,38 @@ la figura si muove, colpisce, lancia o viene colpita, ricade dopo 5 s).
 - Prove: `node tools/prove/famiglie.mjs [porta]` (37 verifiche: dati, figure nel client, nascita senza spostare i
   branchi di prima, lanci, Postura delle élite, trofei).
 
+### Creature da modelli di terzi (prova avviata)
+L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
+tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti; **l'adattamento allo
+stile del gioco è ancora da fare** (per ora sono come escono dal pacchetto, con una tinta al più).
+- **Fonti** (`modelli/creature/LEGGIMI.md`): catalogo `oosawak/cc0-monsters` su GitHub (115 modelli CC0 di più autori).
+  I primi tre sono di **Grab3D**, CC0, **dichiarati «AI-assisted»** dal loro autore (da dichiarare dove un negozio lo
+  chiede): golem di pietra, lupo mannaro, yeti. Riggati con 24 ossa da umanoide, ~300 mila triangoli, tre texture,
+  solo camminata e corsa. I sorgenti (14 MB l'uno) non stanno nel progetto: si riprendono col `git clone --sparse`
+  scritto nel LEGGIMI. Le licenze sono quelle dichiarate nel catalogo: le pagine d'origine non sono raggiungibili dal
+  container. Nel catalogo ci sono anche modelli senza scheletro ad alta definizione (idra, viverna, cervo spirito,
+  kitsune, draghi: servirebbe riggarli) e bestie piccole (pipistrello, corvo, ratto). I pacchetti di mostri di
+  Quaternius hanno le animazioni complete ma sono a pochi poligoni (e il suo sito non si raggiunge da qui).
+- **`tools/blender/importa_creature.py`** (`python3 tools/blender/importa_creature.py -- <cartella del catalogo>
+  client/assets/modelli [--solo golem]`, tabella `CREATURE`): Decimate a 14-16 mila triangoli, texture a 1024 px,
+  `walk`/`run` → `passo`/`corsa`, e le azioni che mancano costruite da codice (`Animatore`: `fermo`, `attacco` a due
+  mani o d'artiglio, `colpito`, `morte`). **Da sapere**: la posa a riposo di questi modelli ha le braccia già
+  abbassate, quindi le braccia si danno come direzioni d'arrivo (`('verso', (x, y, z))`), non come rotazioni da una T.
+  Escono `creatura_golem.glb` 1,7 MB, `creatura_mannaro.glb` 1,6 MB, `creatura_yeti.glb` 1,5 MB.
+- **Client**: `Personaggio.creatura(file, alta, tinta)` (scheletro e animazioni del file; l'altezza si misura dalla
+  scatola della pelle, che in questi file è già in metri anche se il nodo dell'armatura è scalato 0,01: con la
+  trasformata del nodo usciva una scala enorme) e `Mostri.CREATURE` (provata prima di `Famiglie`): **Lupo Anziano** →
+  lupo mannaro (2,35 m), **Guardiano di Muschio** del Giardino → golem (2,7 m), **Colosso Ardente** → golem di 6,2 m
+  tinto di rosso brace con un filo di luce propria (`brace`: senza, di notte era una sagoma nera; a 0,55 un neon
+  rosa, ora 0,13). Lo **yeti** è pronto ma non è di nessun mostro (candidato per le nevi dell'Altopiano o del
+  Borgo dell'Aurora). Per tornare alle figure di prima basta togliere la voce da `Mostri.CREATURE`.
+- Bestiario: `--lista=lupo_anziano,@creatura_yeti` (`@creatura_<nome>` = il modello così com'è); l'attacco si
+  fotografa a `--dopo=0.38` (carica) e `0.6` (colpo), la caduta a `--dopo=2`.
+- Visti a schermo: i tre nel bestiario (fermo, corsa, carica, colpo, caduta); in gioco Lupo Anziano e Guardiano nella
+  radura, Colosso nella Valle delle Braci al tramonto e di notte. **Non fatto**: adattamento allo stile (shader del
+  gioco, occhi accesi, effetti del Colosso), lancio dei boss (usa l'attacco), taglio dei triangoli per la distanza
+  (nessun livello di dettaglio), prestazioni con più creature in vista.
+
 ### La «notte incantata» (terza stesura della prova di stile: ora è la notte del ciclo)
 **Stato di allora: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
 L'autore ha mandato una ventina di immagini di spunto (bosco notturno con ponte di legno e selciato viola, cimitero
