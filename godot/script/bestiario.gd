@@ -13,6 +13,10 @@ const GRUPPI := {
 	"banditi": ["bandito", "arciere_bandito", "predone", "razziatore_gola", "brigante_selva", "cerbottaniere_selva", "predone_dune", "arciere_simun"],
 	"statue": ["soldato_terracotta", "lanciere_bronzo", "terracotta", "sentinella_cripta", "guerriero_arenaria", "campione_arenaria"],
 	"capi": ["generale", "custode_insonne"],
+	"nuovi": ["lama_errante", "lancia_errante", "stendardo_caduti", "fungo_saltatore", "fungo_sporifero", "patriarca_micelio", "serpe_dune", "serpe_sputabraci", "cobra_eclissi"],
+	"armi": ["lama_errante", "lancia_errante", "stendardo_caduti", "lama_errante"],
+	"funghi": ["fungo_saltatore", "fungo_sporifero", "patriarca_micelio", "fungo_saltatore"],
+	"serpi": ["serpe_dune", "serpe_sputabraci", "cobra_eclissi", "serpe_dune"],
 }
 
 var _arg := {}
@@ -163,6 +167,14 @@ func _process(dt: float) -> void:
 			for e: Entita in _entita:
 				if e.corpo != null:
 					e.corpo.attacca()
+	elif posa == "lancio":
+		# il lancio (spore, sputo, affondo caricato): ogni due secondi
+		_colpo -= dt
+		if _colpo <= 0.0:
+			_colpo = 2.0
+			for e: Entita in _entita:
+				if e.corpo != null:
+					e.corpo.lancia()
 	elif posa == "morte" and not _morti and _t > 0.3:
 		_morti = true
 		for e: Entita in _entita:

@@ -1107,6 +1107,46 @@ costruiti da `godot/script/luoghi.gd`; le cose da fare stanno in `server/luoghi.
   gruppo, i suoni all'ascolto, prestazioni su un PC vero (ogni fuoco ha una luce e tre sistemi di particelle),
   la rinascita al fuoco e l'icona dei favori viste a schermo, la nebbia nelle mappe con la pioggia.
 
+### Blocco 6 (fatto): famiglie nuove di mostri nelle zone alte
+Tre famiglie, tre creature l'una (branco, tiratore con un lancio da interrompere, élite con un lancio ad area), con
+sagome proprie e **animate da codice** in `godot/script/famiglie.gd` (classi `ArmaErrante`, `Fungo`, `Serpe` sopra
+`Famiglie.Desta`, che estende `Mostri.Fluttuante`; `Mostri.crea` le prova per prime con `Famiglie.ha(ty, modello)`).
+L'idea comune, per l'atmosfera: **da ferme sembrano parte del paesaggio, poi si destano** (`desta` 0-1: sale quando
+la figura si muove, colpisce, lancia o viene colpita, ricade dopo 5 s).
+- **Armi dei Caduti** (Altopiano; `shared/data.js`): `lama_errante` (22, branchi di 4-5 con 1-2 lance),
+  `lancia_errante` (23, tira da 11 m, «Affondo del Caduto»), `stendardo_caduti` (élite 26, «Chiamata alle Armi»
+  raggio 8). Piantate nel terreno fra le spade spezzate della scenografia; sveglie fluttuano rette da una fiammella
+  fredda, volano di punta, affondano. Lo Stendardo ha il telo lacero (`nastro`) e tre lame che gli girano attorno.
+  Nascono in coda a `initSpawns` (3 branchi + 2 stendardi: i branchi di prima non si spostano).
+- **Micelio** (Selva; `shared/mappe.js`): `fungo_saltatore` «Saltafungo» (31), `fungo_sporifero` «Soffiaspore»
+  (34, «Nube di Spore»), `patriarca_micelio` (élite 38, «Pioggia di Spore» raggio 7). Fermi hanno gli occhi spenti e
+  affondano un poco: funghi come gli altri della Selva, con lamelle e macchie che di notte fanno luce
+  (`Edifici.lume`); si muovono a saltelli, la cappella ondeggia in ritardo, il lancio la gonfia e fa uno sbuffo di
+  spore. **Gusto e originalità**: la prima stesura (cappella rossa a pallini bianchi, occhi sul gambo) somigliava
+  troppo ai funghi di un gioco famoso: ora cappella a punta storta blu-verde, vescia giallo-oliva, mensola viola
+  scuro, occhi a brace con l'arcata storta, radici al posto dei piedi. **Non tornare al rosso a pallini.**
+- **Serpi delle Dune** (Distesa; `shared/mappe.js`): `serpe_dune` (41), `serpe_sputabraci` «Sputabraci» (44, «Sputo
+  Rovente»), `cobra_eclissi` (élite 48, «Sguardo dell'Eclissi» raggio 8). Corpo = 30 anelli in un MultiMesh (un
+  disegno solo), allungati lungo la spina e a fasce (colore per istanza: serve `vertex_color_is_srgb`, sennò
+  slavati). Ferme stanno arrotolate; in caccia la coda striscia a onde e il davanti si drizza; il cobra apre il
+  cappuccio con l'anello dell'eclissi. Nelle mappe i branchi nuovi stanno **in coda** a `MAPPE[..].branchi`.
+- Trofei da vendere (`scheggia_lama`, `cappella_fungo`, `pelle_serpe`: le icone le ricava `IconeOggetti` dalle
+  parole dell'id), tre incarichi giornalieri (`g_lame`, `g_funghi` di raccolta, `g_serpi`). Statistiche copiate
+  dalla scala dei vicini di livello: **non tarate coi bot**.
+- **Bestiario**: gruppi `nuovi`, `armi`, `funghi`, `serpi`; posa nuova `--posa=lancio`. Da ferme (`fermo`) si vedono
+  addormentate; `corsa`, `attacco`, `lancio` le mostrano sveglie.
+- **Da sapere**: `Personaggio` ha già un membro `_posa` (non chiamare così una funzione nelle figure); per orientare
+  un pezzo fuori dall'albero niente `look_at` (usare `Basis(Quaternion(Vector3.UP, normale))`). Nelle foto in gioco
+  con `--fixed-fps` il server va ~30 volte più svelto del client: i mostri abbattono il personaggio prima dello
+  scatto → server con l'orologio rallentato (`SRV_ENV="… SIM_VELOCITA=0.07" SRV_NODE="--import
+  ./tools/sim/orologio.mjs"` per `srv.sh`).
+- Quanti: nella Selva 3 branchi di Saltafunghi, 2 di Soffiaspore, 2 Patriarchi; nella Distesa 3 di Serpi, 2 di
+  Sputabraci, 2 Cobra. **Farming** (`npm run farming -- --minuti 3 --velocita 3 --zone alta,selva,distesa --vie
+  fulmine`, una prova; prima → dopo, esperienza al minuto): alta 17349 → 17601, selva 25570 → 26129, distesa 46381 →
+  50571; nessuna morte. Il ritmo della crescita non cambia (le differenze stanno nel rumore della misura).
+- Prove: `node tools/prove/famiglie.mjs [porta]` (37 verifiche: dati, figure nel client, nascita senza spostare i
+  branchi di prima, lanci, Postura delle élite, trofei).
+
 ### La «notte incantata» (terza stesura della prova di stile: ora è la notte del ciclo)
 **Stato di allora: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
 L'autore ha mandato una ventina di immagini di spunto (bosco notturno con ponte di legno e selciato viola, cimitero

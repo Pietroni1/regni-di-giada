@@ -178,6 +178,9 @@ Tasto N in gioco: contatore dei danni.
 /spawn lupo 8 3                  branco stretto: colpi ad area e Risonanza
 /spawn bandito 6 4
 /spawn lanterna_cripta 1         lancia incantesimi: per provare l'interruzione
+/spawn lama_errante 5 3          le famiglie nuove: lama_errante, lancia_errante, stendardo_caduti (Altopiano),
+                                 fungo_saltatore, fungo_sporifero, patriarca_micelio (Selva),
+                                 serpe_dune, serpe_sputabraci, cobra_eclissi (Distesa)
 
 Élite e capi:
 /spawn lupo_anziano 1

@@ -96,7 +96,10 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 	# élite e capi un po' più grandi della taglia del server (la sagoma deve dirlo da lontano)
 	var vista := scala * (1.08 if elite else (1.12 if capo else 1.0))
 	var p: Personaggio = null
-	if BESTIE.has(ty) or SPECIE_DI.has(modello):
+	if Famiglie.ha(ty, modello):
+		# le famiglie nuove delle zone alte: armi stregate, funghi, serpi (famiglie.gd)
+		p = Famiglie.crea(ty, modello, vista)
+	elif BESTIE.has(ty) or SPECIE_DI.has(modello):
 		var r: Dictionary = BESTIE.get(ty, {"specie": SPECIE_DI.get(modello, "lupo")})
 		p = bestia(ty, r, colore, vista)
 	elif LANTERNE.has(ty) or modello == "lantern":

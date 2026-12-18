@@ -16,7 +16,7 @@ export const MAPPE_REGIONE = 500;  // ogni mappa possiede il quadrato centro ± 
 export const MAPPE = {
   selva: {
     nome: 'Selva dei Mille Steli', tipo: 'caccia', cx: 6000, cz: 0, raggio: 160, liv: [30, 40], minLvl: 28, prezzo: 2000,
-    desc: 'Una foresta di bambù giganti dove il vento canta fra le canne. Briganti, scimmie urlatrici e spiriti cavi; nel cuore della selva si aggirano le Tigri di Smeraldo.',
+    desc: 'Una foresta di bambù giganti dove il vento canta fra le canne. Briganti, scimmie urlatrici, spiriti cavi e funghi che camminano; nel cuore della selva si aggirano le Tigri di Smeraldo.',
     arrivo: { x: 0, z: -138 }, sicuro: 14, guida: { x: 4, z: -133 },
     terreno: { forma: 'colline', base: 6, ampiezza: 22, frequenza: 0.011, seme: 301, bordo: 34 },
     branchi: [
@@ -28,6 +28,10 @@ export const MAPPE = {
       ['orso_ventre_giada', 3, [1, 1], 140, 260],
       ['tigre_smeraldo', 2, [1, 1], 220, 300],
       ['lupo_canne', 2, [10, 10], 60, 110],   // radure affollate: grind ad area
+      // il Micelio (in coda: i branchi di prima restano dove sono)
+      ['fungo_saltatore', 3, [4, 5], 60, 200],
+      ['fungo_sporifero', 2, [3, 3], 120, 260],
+      ['patriarca_micelio', 2, [1, 1], 170, 290],
     ],
     obelischi: [['obelisco_canne', -72, -20], ['obelisco_canne', 82, 12], ['obelisco_giada_marcia', 0, 112]],
     tema: {
@@ -40,7 +44,7 @@ export const MAPPE = {
   },
   distesa: {
     nome: 'Distesa dei Venti Rossi', tipo: 'caccia', cx: 7000, cz: 0, raggio: 170, liv: [40, 50], minLvl: 38, prezzo: 4000,
-    desc: "Dune color ruggine e rocce scolpite dal vento. Predoni del deserto, guerrieri d'arenaria risvegliati e miraggi che non svaniscono quando li tocchi.",
+    desc: "Dune color ruggine e rocce scolpite dal vento. Predoni del deserto, serpi arrotolate nella sabbia, guerrieri d'arenaria risvegliati e miraggi che non svaniscono quando li tocchi.",
     arrivo: { x: 0, z: -150 }, sicuro: 14, guida: { x: 4, z: -145 },
     terreno: { forma: 'dune', base: 5, ampiezza: 12, frequenza: 0.008, seme: 557, bordo: 40 },
     branchi: [
@@ -53,6 +57,10 @@ export const MAPPE = {
       ['campione_arenaria', 2, [1, 1], 200, 300],
       ['tigre_sole_rovente', 2, [1, 1], 220, 310],
       ['sciacallo_dune', 2, [10, 10], 60, 110],
+      // le Serpi delle Dune (in coda: i branchi di prima restano dove sono)
+      ['serpe_dune', 3, [4, 5], 50, 190],
+      ['serpe_sputabraci', 2, [3, 3], 130, 270],
+      ['cobra_eclissi', 2, [1, 1], 190, 300],
     ],
     obelischi: [['obelisco_sabbia', -92, -30], ['obelisco_sabbia', 96, 0], ['obelisco_miraggio', 10, 122]],
     tema: {
@@ -98,6 +106,11 @@ export const MOBS_MAPPE = {
     drops: [['tomo_tecnica', 0.3], ['frammento_obelisco', 0.6, 1, 3], ['minerale_ferro', 0.8, 2, 4], ['sigillo_fabbro', 0.06], ['ginseng_g', 0.6, 2, 3], ['essenza_celeste', 0.15]] },
   obelisco_giada_marcia: { name: 'Obelisco della Giada Marcia', lvl: 39, hp: 30000, atk: 0, def: 44, exp: 13000, stone: true, waves: ['cerbottaniere_selva', 'spirito_canna', 'brigante_selva'], wave: 3, model: 'obelisk', color: 0x7ad04a, scale: 1.5, respawn: 480, tael: [1200, 2200],
     drops: [['tomo_tecnica', 0.4], ['frammento_obelisco', 0.8, 2, 3], ['essenza_celeste', 0.3, 1, 2], ['sigillo_fabbro', 0.1], ['ginseng_g', 0.6, 2, 4]] },
+  // --- il Micelio (Selva, 31-38): funghi che camminano. Fermi sembrano funghi come gli altri (di notte la cappella fa
+  // luce); si muovono a saltelli. Figure da codice (godot/script/famiglie.gd).
+  fungo_saltatore: { name: 'Saltafungo', lvl: 31, hp: 900, atk: 95, def: 32, exp: 455, speed: 5.6, aggro: 8, range: 2.0, aspd: 1500, model: 'fungo', color: 0xc8483a, scale: 1, respawn: 18, tael: [65, 125], drops: [...comuni(1), ['cappella_fungo', 0.3]] },
+  fungo_sporifero: { name: 'Soffiaspore', cast: { name: 'Nube di Spore', ms: 2000, mult: 2.6, cd: 9000 }, lvl: 34, hp: 840, atk: 106, def: 28, exp: 545, speed: 4.4, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2000, model: 'fungo', color: 0x4ac0b0, scale: 1, respawn: 22, tael: [80, 150], drops: [...comuni(1.2), ['cappella_fungo', 0.3]] },
+  patriarca_micelio: { name: 'Patriarca del Micelio', cast: { name: 'Pioggia di Spore', ms: 2500, mult: 2.2, cd: 12000, raggio: 7 }, lvl: 38, hp: 5000, atk: 150, def: 46, exp: 2550, speed: 4.2, aggro: 11, range: 2.9, aspd: 2000, model: 'fungo', color: 0x8a4ab0, scale: 1.6, respawn: 110, tael: [330, 650], drops: [...elite(1.1), ['cappella_fungo', 0.9, 2, 4]] },
   // --- Distesa dei Venti Rossi (40-50)
   sciacallo_dune: { name: 'Sciacallo delle Dune', lvl: 40, hp: 950, atk: 128, def: 42, exp: 760, speed: 6.4, aggro: 10, range: 2.0, aspd: 1400, model: 'wolf', color: 0xb08850, scale: 0.95, respawn: 18, tael: [110, 200], drops: comuni(1.4) },
   cinghiale_zanne_ferro: { name: 'Cinghiale dalle Zanne di Ferro', lvl: 42, hp: 990, atk: 134, def: 46, exp: 820, speed: 5.4, aggro: 0, range: 2.3, aspd: 1600, model: 'boar', color: 0x6a4a3a, scale: 1.3, respawn: 20, tael: [120, 220], drops: comuni(1.4) },
@@ -107,6 +120,10 @@ export const MOBS_MAPPE = {
   guerriero_arenaria: { name: "Guerriero d'Arenaria", lvl: 47, hp: 990, atk: 152, def: 56, exp: 980, speed: 4.2, aggro: 10, range: 2.6, aspd: 1800, model: 'terracotta', color: 0xc89a62, scale: 1.1, respawn: 24, tael: [150, 280], drops: comuni(1.8) },
   campione_arenaria: { name: "Campione d'Arenaria", cast: { name: 'Fendente delle Dune', ms: 2600, mult: 2.4, cd: 13000, raggio: 8 }, lvl: 48, hp: 6500, atk: 190, def: 60, exp: 3600, speed: 4.4, aggro: 12, range: 3.0, aspd: 2000, model: 'terracotta', color: 0xb07040, scale: 1.5, respawn: 120, tael: [500, 900], drops: elite(1.5) },
   tigre_sole_rovente: { name: 'Tigre del Sole Rovente', lvl: 49, hp: 6000, atk: 200, def: 56, exp: 3800, speed: 6.8, aggro: 13, range: 2.7, aspd: 1450, model: 'tiger', color: 0xe08a30, scale: 1.4, respawn: 140, tael: [550, 950], drops: elite(1.6) },
+  // --- le Serpi delle Dune (Distesa, 41-48): ferme stanno arrotolate nella sabbia, in caccia si alzano come cobra.
+  serpe_dune: { name: 'Serpe delle Dune', lvl: 41, hp: 960, atk: 131, def: 40, exp: 790, speed: 6.2, aggro: 10, range: 2.4, aspd: 1400, model: 'serpe', color: 0xc89a5a, scale: 1, respawn: 18, tael: [115, 210], drops: [...comuni(1.4), ['pelle_serpe', 0.3]] },
+  serpe_sputabraci: { name: 'Sputabraci', cast: { name: 'Sputo Rovente', ms: 1700, mult: 2.6, cd: 9000 }, lvl: 44, hp: 900, atk: 142, def: 38, exp: 885, speed: 5, aggro: 14, range: 12, ranged: true, magic: true, aspd: 1900, model: 'serpe', color: 0x8a3a22, scale: 1, respawn: 22, tael: [130, 240], drops: [...comuni(1.6), ['pelle_serpe', 0.3]] },
+  cobra_eclissi: { name: "Cobra dell'Eclissi", cast: { name: "Sguardo dell'Eclissi", ms: 2400, mult: 2.4, cd: 12000, raggio: 8 }, lvl: 48, hp: 6300, atk: 190, def: 54, exp: 3550, speed: 5.2, aggro: 12, range: 3.0, aspd: 1800, model: 'serpe', color: 0x3a2a4a, scale: 1.5, respawn: 120, tael: [500, 900], drops: [...elite(1.5), ['pelle_serpe', 0.9, 2, 4]] },
   obelisco_sabbia: { name: 'Obelisco della Sabbia Cantante', lvl: 44, hp: 38000, atk: 0, def: 50, exp: 15000, stone: true, waves: ['predone_dune', 'sciacallo_dune', 'cinghiale_zanne_ferro'], wave: 3, model: 'obelisk', color: 0xe07a30, scale: 1.4, respawn: 420, tael: [1500, 2600],
     drops: [['tomo_tecnica', 0.4], ['frammento_obelisco', 0.8, 2, 4], ['essenza_celeste', 0.35, 1, 2], ['sigillo_fabbro', 0.1], ['ginseng_g', 0.6, 2, 4]] },
   obelisco_miraggio: { name: 'Obelisco del Miraggio', lvl: 49, hp: 50000, atk: 0, def: 56, exp: 21000, stone: true, waves: ['guerriero_arenaria', 'anima_miraggio', 'arciere_simun'], wave: 3, model: 'obelisk', color: 0xf0d060, scale: 1.6, respawn: 540, tael: [2200, 3600],

@@ -271,6 +271,10 @@ export class World {
     semina(CENTER.x, CENTER.z, 42, 90, 3, [{ peso: 1, solo: true, tipi: [['tigre_spettrale', 1, 1]] }], 16, null);
     semina(CENTER.x, CENTER.z, 45, 88, 3, [{ peso: 1, solo: true, tipi: [['obelisco_abisso', 1, 1]] }], 24, null);
     this.addSpawner('generale', CENTER.x, CENTER.z, 1);
+    // le Armi dei Caduti (in coda: i branchi di prima restano dove sono): lame e lance erranti fra le spade spezzate,
+    // e gli Stendardi (élite) attorno a cui si raccolgono
+    semina(CENTER.x, CENTER.z, 46, 93, 3, [{ peso: 1, tipi: [['lama_errante', 4, 5], ['lancia_errante', 1, 2]] }], B - 3, null);
+    semina(CENTER.x, CENTER.z, 44, 90, 2, [{ peso: 1, solo: true, tipi: [['stendardo_caduti', 1, 1]] }], 15, null);
   }
 
   // Un branco: `slots` è l'elenco dei tipi dei suoi mostri.
