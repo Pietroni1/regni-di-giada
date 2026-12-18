@@ -222,6 +222,11 @@ Tasto N in gioco: contatore dei danni.
 /tp 0 206         Valle delle Braci (Colosso Ardente)
 /tp borgo         Borgo dell'Aurora (il villaggio sulla neve)
 /tp giardino      /tp torre      /tp cimitero      /tp ponte      gli altri luoghi
+/tp tempio        Tempio dei Giuramenti Infranti (tre bracieri da accendere: destano il custode)
+/tp santuario     Santuario delle Cento Campanelle (offerta all'altare)
+/tp bivacco       Bivacco dei Senza Strada (falò, vivandiera)
+/tp fuoco_riva    /tp fuoco_pietre      i due fuochi solitari in riva ai laghi
+/rito             stato del rito del Tempio        /rito pronto     azzera l'attesa dopo il rito
 /pos              dice dove sei
 
 

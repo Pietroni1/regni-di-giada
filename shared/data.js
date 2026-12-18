@@ -6,6 +6,7 @@ import { MOBS_ALTO, OGGETTI_ALTO, FORGIA, GIARDINO } from './altolivello.js';
 import { MOBS_PROVE, componiPianta, calpestabile } from './prove.js';
 export { BOSS_MONDO, BOSS_IDS, PREMI_BOSS, FURIA, ARENA, NEGOZIO_ONORE, TITOLI, IMPRESE, FORGIA, GIARDINO } from './altolivello.js';
 import { NPC_SOCIALE } from './sociale.js';
+import { NPC_LUOGHI, MOBS_LUOGHI, BUFFS_LUOGHI } from './luoghi.js';
 export { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, ZONE_MISSIONI, SBLOCCHI } from './missioni.js';
 
 export const MAX_LEVEL = 99;
@@ -682,6 +683,12 @@ Object.assign(ITEMS, OGGETTI_ALTO);
 export const PROVE = { cripta: DUNGEON, forgia: FORGIA, giardino: GIARDINO };
 
 Object.assign(NPC_ROLES, NPC_SOCIALE);
+
+// Luoghi del mondo aperto con qualcosa da fare (shared/luoghi.js): fuochi, altare, bracieri, il custode del Tempio.
+Object.assign(NPC_ROLES, NPC_LUOGHI);
+Object.assign(MOBS, MOBS_LUOGHI);
+Object.assign(BUFFS, BUFFS_LUOGHI);
+export { RIPOSO, FRASI_VETERANO } from './luoghi.js';
 
 // Il cielo: ora del giorno e tempo per zona (shared/cielo.js).
 export { CIELO, fattoreNotte, oraTesto } from './cielo.js';

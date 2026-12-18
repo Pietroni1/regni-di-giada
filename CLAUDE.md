@@ -1060,6 +1060,53 @@ buio), cose che si muovono (corvi, pipistrelli, falene), suono.
   notte, corvo di giorno); la campana del borgo all'alba (6) e al tramonto (19) entro 150 m da un villaggio.
 - Copione: `occhio x su z tx tsu tz` = visuale libera per le foto (quote in metri sopra il terreno); `occhio` la toglie.
 
+### Blocco 5 (fatto): luoghi con qualcosa da fare — tempio caduto, santuario, bivacco, fuochi
+Cinque luoghi nuovi in `shared/luoghi.js` (campi nuovi: `punti`, `rito`, `offerta`, `branchi`, `terra`, `arida`),
+costruiti da `godot/script/luoghi.gd`; le cose da fare stanno in `server/luoghi.js` (installato su World).
+- **Punti dei luoghi** = entità di tipo PNG con ruolo `falo` | `altare` | `braciere` (ci si «parla» col clic, come
+  coi PNG: `luoghiPng` in testa a `onNpc`); stato `st` (0 spento, 1 acceso, 2 braci) e `tg` (taglia) nelle info.
+  **Da sapere**: per rimandare al client l'aspetto cambiato serve `e.vis++` oltre a `touch` (`cambia(e)`). Nel client
+  `Entita._costruisci` li disegna con `Fuoco.punto(info)` (`godot/script/fuoco.gd`), i PNG veri stanno in `_png()`.
+- **Fuoco** (`fuoco.gd`, `shader/fuoco.gdshader`): lingue di fiamma su quadrati rivolti alla visuale (uniforme
+  d'istanza `fase`), faville, colonna di fumo che si vede da lontano, luce che tremola e una **pozza di luce a terra**
+  (disco additivo `chiazza`: di notte il terreno è blu e la luce arancio vera non si vedeva). Tinte `fuoco` e
+  `spettro` (la fiamma fredda verde acqua del rito). `Tenebra.buio` (statica) = la notte di adesso, per chi non ha il
+  nodo; gruppo `nebbie_notte` (FogVolume locali con meta `densita`: radi di giorno, pieni di notte).
+- **Tempio dei Giuramenti Infranti** (−203/−101, `/tp tempio`; ovest, sotto i monti, terra morta attorno: `arida`
+  entra in `terraMorta`): viale di colonne spezzate con due sentinelle, sala senza tetto (colonne intere, mozze,
+  cadute), muro di fondo con l'occhio rotto, il **Giurato** di pietra inginocchiato e senza testa con la spada
+  piantata (la testa è rotolata fra le colonne), altare, cerchio del rito. **Rito**: accesi i tre bracieri (restano
+  accesi 90 s) si desta **Il Giurato Senza Riposo** (`giurato_caduto`, élite di livello 24, 15000 vita, lancio ad
+  area da interrompere; figura in `Mostri.STATUE`); abbattuto lascia a ciascuno di chi l'ha combattuto un pezzo della
+  sua classe del livello 25 (Pregiato 55%, Raro 33%, Epico 12%) e i bracieri restano braci per 10 minuti; lasciato
+  solo 150 s torna alla pietra. Due branchi di Spiriti della Lanterna vegliano il viale. GM: `/rito`, `/rito pronto`.
+- **Santuario delle Cento Campanelle** (147/−49, `/tp santuario`; colle a est): scala di pietra sotto sette portali
+  laccati, terrazza col padiglione (finestra tonda accesa, campana), l'**Albero Bianco** (chioma di cespi che di
+  notte fa luce, petali che cadono), corde di campanelle fra i pali (MultiMesh), conca dell'incenso. **Offerta**
+  all'altare: 15 tael per livello → «Favore delle Campanelle» 30 min (+12% tael, +8% bottino); il primo tocco dice
+  il costo, il secondo entro 20 s paga.
+- **Bivacco dei Senza Strada** (−22/158, `/tp bivacco`; a sud, 50 m dalla Valle delle Braci) e due **fuochi
+  solitari** in riva ai laghi (`/tp fuoco_riva`, `/tp fuoco_pietre`). **Riposo** (`RIPOSO`): entro 6,5 m da un
+  fuoco, fuori dal combattimento da 5 s, vita e Mana +6% al secondo; dopo 6 s «Ben riposato» 20 min (+5%
+  esperienza). Cliccando il fuoco lo si sceglie per **rinascere** (`ch.falo`; `dead` porta `falo`, `respawn` con
+  `mode: 'falo'`; solo per chi cade nel mondo aperto; terzo pulsante nella finestra della morte). Al bivacco la
+  **Vivandiera Ruo** (negozio `erbe`) e il **Vecchio Han** (ruolo `veterano`: frasi a rotazione che indicano gli
+  altri luoghi, `FRASI_VETERANO`).
+- Gli effetti dei luoghi (`BUFFS` con `luogo: true`) si salvano in `ch.favori` (id → scadenza), tornano rientrando
+  e **si perdono cadendo**. `recalc` somma ora `expPct`, `taelPct`, `dropPct` anche dagli effetti.
+- Nebbia bassa anche nelle **mappe lontane** (`Tenebra._materiale_mappa`, `BANCHI_MAPPE`: Selva ×1,5, Distesa
+  ×0,55, Arena ×0,8); nelle Prove no (lì l'aria è la loro: si farà col ritocco delle Prove).
+- Suoni (generati, mai ascoltati): fuoco che scoppietta vicino a falò e bracieri accesi, campanelle al santuario.
+  Icone degli effetti `ben_riposato` e `favore_santuario`; paragrafo «I LUOGHI» nell'aiuto (H).
+- Prove: `node tools/prove/luoghi.mjs [porta]` (54 verifiche, orologio ×6, bot invisibili ai mostri: terreno spianato, punti raggiungibili,
+  riposo, rinascita al fuoco, offerta, rientro col favore, rito intero con spegnimento, attesa e ritorno alla pietra).
+- **Da sapere**: aggiungere un luogo sposta i branchi del mondo aperto (`initSpawns` consuma lo stesso generatore:
+  i punti scartati cambiano la sequenza) e gli oggetti di scena attorno. I cespi (`Tenebra.mesh_cespo`) da vicino
+  sembrano una rete: bene per fiori e chiome luminose, male come edera sulle rovine (nel tempio c'è muschio piatto).
+- **Non verificati**: il custode del rito combattuto davvero (taratura a stima: mai misurato coi bot), il rito in
+  gruppo, i suoni all'ascolto, prestazioni su un PC vero (ogni fuoco ha una luce e tre sistemi di particelle),
+  la rinascita al fuoco e l'icona dei favori viste a schermo, la nebbia nelle mappe con la pioggia.
+
 ### La «notte incantata» (terza stesura della prova di stile: ora è la notte del ciclo)
 **Stato di allora: terza stesura, «notte incantata»** (le due prima, descritte più sotto, restano come storia).
 L'autore ha mandato una ventina di immagini di spunto (bosco notturno con ponte di legno e selciato viola, cimitero

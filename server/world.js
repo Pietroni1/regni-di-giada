@@ -18,6 +18,7 @@ import { installaAltoLivello, radureBoss } from './altolivello.js';
 import { installaSociale } from './sociale.js';
 import { installaProve } from './prove.js';
 import { installaCielo } from './cielo.js';
+import { installaLuoghi } from './luoghi.js';
 
 const VIEW = 105;
 const SEP_BRANCHI = 22;          // metri minimi fra due branchi
@@ -144,6 +145,7 @@ export class World {
     this.regenAcc = 0;
     this.initNpcs();
     this.initSpawns();
+    this.initLuoghi();   // fuochi, altare, bracieri e mostri dei luoghi del mondo aperto (server/luoghi.js)
     this.initMappe();   // mappe da esperienza e arena (server/mappe.js)
     this.initAltoLivello();   // boss del mondo, stagioni dell'arena, imprese (server/altolivello.js)
     this.initCielo();   // ora del giorno e tempo per zona (server/cielo.js)
@@ -397,6 +399,7 @@ export class World {
     this.rientra(p);         // disconnesso da poco: torna nel gruppo e nella Prova
     this.socialeEntra(p);    // pegno di scambi interrotti, amici (server/sociale.js)
     this.cieloEntra(p);      // che ora è e che tempo fa (server/cielo.js)
+    this.luoghiEntra(p);     // favori dei luoghi non ancora scaduti (server/luoghi.js)
     return p;
   }
 
@@ -515,7 +518,7 @@ export class World {
     p.speed = 8 * (1 + (spdPct + (g.moveSpd || 0) + (b.spdPct || 0) + spdSerie) / 100) * (p.mounted && p.ch.horse ? HORSE.speed(p.ch.horse.lvl) : 1);
     p.monDmg = g.monDmg || 0; p.bossDmg = g.bossDmg || 0; p.aoeDmg = g.aoeDmg || 0;
     p.lifesteal = (g.lifesteal || 0) + (b.lifesteal || 0); p.dmgRed = Math.min(50, g.dmgRed || 0);
-    p.expPct = g.expPct || 0; p.taelPct = g.taelPct || 0; p.dropPct = g.dropPct || 0;
+    p.expPct = (g.expPct || 0) + (b.expPct || 0); p.taelPct = (g.taelPct || 0) + (b.taelPct || 0); p.dropPct = (g.dropPct || 0) + (b.dropPct || 0);   // b: effetti dei luoghi (fuoco, santuario)
     p.range = range;
     p.hpRegen = b.hpRegen || 0;
     p.dmgPct = b.dmgPct || 0;
@@ -555,7 +558,7 @@ export class World {
         if (e.postMax) { o.po = Math.round(e.post / e.postMax * 100); if (e.squil) o.sq = Math.max(0, e.squilUntil - NOW()); }
         return o;
       }
-      case 'npc': return { ...base, k: 'n', role: e.role, kd: e.kingdom, n: e.name };
+      case 'npc': { const o = { ...base, k: 'n', role: e.role, kd: e.kingdom, n: e.name }; if (e.st != null) o.st = e.st; if (e.tg) o.tg = e.tg; return o; }   // st: stato dei punti dei luoghi (fuochi, bracieri)
       case 'drop': return { ...base, k: 'd', it: e.item.id, n: e.item.n, up: e.item.up, r: e.item.r || 0, own: e.owner, op: e.ownerParty || 0 };
     }
     return base;
@@ -658,6 +661,7 @@ export class World {
     this.tickMissioni(t);
     this.tickAltoLivello(t);
     this.tickCielo(t);
+    this.tickLuoghi(t);
     this.tickSociale(t);
   }
 
@@ -1153,6 +1157,7 @@ export class World {
       for (const q of members) { q.ch.tael += each; q.selfDirty = true; this.send(q, { t: 'gain', tael: each }); }
     }
     this.missioniMorte(m, killer);   // server/missioni.js
+    this.luoghiMorte(m, killer);     // il custode di un rito (server/luoghi.js)
     if (d.mondo) this.bossMondoMorto(m, top);   // boss del mondo: premi personali a chi ha partecipato (server/altolivello.js)
     if (m.inst) { this.trialMobDied(m); m.aggro.clear(); m.target = null; m.dots = []; m.debuffs = []; return; }
     const source = d.boss ? 'boss' : d.stone ? 'stone' : 'mob';
@@ -1238,7 +1243,9 @@ export class World {
     }
     this.fx(p, { k: 'die', d: p.id });
     if (p.inst) { const inst = this.instances.get(p.inst); if (inst && !inst.done) inst.deaths++; }
-    this.send(p, { t: 'dead', by: killer.name || 'sconosciuto', lost });
+    this.luoghiCaduto(p);   // i favori dei luoghi si perdono cadendo
+    const falo = this.faloPerRinascere(p);
+    this.send(p, { t: 'dead', by: killer.name || 'sconosciuto', lost, falo: falo ? falo.name : null });
   }
 
   respawn(p, mode) {
@@ -1247,6 +1254,12 @@ export class World {
     if (this.inArena(p)) {
       if (el < 3000) return;
       this.rinasciInArena(p);   // nell'arena si rinasce sempre a una porta
+    } else if (mode === 'falo' && this.faloPerRinascere(p)) {
+      // al fuoco scelto (server/luoghi.js): come al villaggio, ma accanto alle braci
+      if (el < 3000) return;
+      const f = this.faloPerRinascere(p);
+      p.x = f.x + Math.sin(f.r) * 2.4; p.z = f.z + Math.cos(f.r) * 2.4; p.hp = p.maxHp;
+      if (p.rtype === 'mana') p.res = p.rmax;
     } else if (mode === 'here') {
       if (el < 8000) return;
       p.hp = Math.round(p.maxHp * 0.5);
@@ -2481,6 +2494,7 @@ export class World {
     if (this.comandoAltoLivello(p, c, a)) return;   // /titolo, e per i GM /boss, /onore, /stagione, /impresa
     if (this.comandoSociale(p, c, a)) return;   // /s /r /amico /amici /scambia (server/sociale.js)
     if (this.comandoCielo(p, c, a)) return;   // /ora, /meteo (server/cielo.js)
+    if (this.comandoLuoghi(p, c, a)) return;  // /rito (server/luoghi.js)
     if (!p.gm) return sys('Comando sconosciuto. Scrivi /aiuto');
     switch (c) {
       case 'item': {
@@ -2799,6 +2813,7 @@ export class World {
   onNpc(p, id) {
     const n = this.nearNpc(p, id);
     if (!n) return;
+    if (this.luoghiPng(p, n)) return;   // fuochi, altare, bracieri, veterano (server/luoghi.js)
     // missioni da dare o da consegnare (server/missioni.js): il loro dialogo si apre accanto alla finestra del PNG;
     // per maestro e guardie prende il posto delle solite frasi
     const mis = this.missioniPng(p, n);
@@ -2974,3 +2989,4 @@ installaAltoLivello(World);
 installaSociale(World);
 installaProve(World);
 installaCielo(World);
+installaLuoghi(World);

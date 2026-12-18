@@ -152,7 +152,7 @@ const gioco = {
   mura: W.wallAngles().map(r2 => Math.round(r2 * 1000) / 1000),
   strade: W.ROADS.map(s => s.map(r2)),
   ostacoli: W.buildColliders(),
-  LUOGHI: W.LUOGHI,
+  LUOGHI: W.LUOGHI, RIPOSO: D.RIPOSO,
   CIELO: D.CIELO,
   SCENOGRAFIA: W.scenografia().map(o => [o.t, o.x, o.z, o.rot, o.s]),
   vegetazione: vegetazione(),
@@ -202,6 +202,7 @@ function pesi(x, z) {
   const pit = W.pitturaLuoghi(x, z, W.fbm(x * 0.05 + 9, z * 0.05, 2, 13));
   if (pit.neve > 0) verso('snow', pit.neve * (1 - 0.45 * W.smoothstep(0.7, 1.3, pend)));
   if (pit.selciato > 0) verso('plaza', pit.selciato * 0.92);
+  if (pit.terra > 0) verso('dirt', pit.terra * 0.85);          // terra battuta attorno ai fuochi dei bivacchi
   return w;
 }
 const pa = new Uint8Array(LATO_P * LATO_P * 4), pb = new Uint8Array(LATO_P * LATO_P * 4);

@@ -10,6 +10,13 @@ extends RefCounted
 ##   cimitero  Campo dei Senza Nome: steccato, cancello con due lumi verdi, lapidi storte, un albero secco;
 ##   neve      Borgo dell'Aurora: sei case dal tetto carico di neve con le finestre accese, la piazzetta col Lume
 ##             dell'Aurora, la Torre della Vedetta con la lanterna azzurra, pini innevati, lampioni lungo il sentiero.
+##   tempio    Tempio dei Giuramenti Infranti: sala senza tetto, colonne mozze e cadute, il Giurato di pietra senza
+##             testa, l'altare, il cerchio del rito coi tre bracieri (le entità: fuoco.gd), nebbia che ristagna;
+##   santuario Santuario delle Cento Campanelle: scala sotto sette portali rossi, terrazza col padiglione, l'Albero
+##             Bianco che di notte fiorisce di luce, corde di campanelle fra i pali;
+##   bivacco   Bivacco dei Senza Strada: tende, carro coperto, pentola, rastrelliera, cavalli di frisia attorno al falò;
+##   fuoco     un fuoco solitario (variante: la barca in secca, le tre pietre).
+## I fuochi, i bracieri e la cassa delle offerte sono entità del server (punti dei luoghi): li disegna fuoco.gd.
 ## Una sola luce vera per luogo (si spegne da lontano); il resto è emissione.
 
 const PIETRA_N := Color(0.36, 0.36, 0.46)
@@ -32,6 +39,10 @@ static func crea(mondo: Node3D) -> void:
 			"torre": _torre(n, solidi, l)
 			"cimitero": _cimitero(n, solidi, l)
 			"neve": _borgo_neve(n, solidi, l)
+			"tempio": _tempio(n, solidi, l)
+			"santuario": _santuario(n, solidi, l)
+			"bivacco": _bivacco(n, solidi, l)
+			"fuoco": _fuoco(n, solidi, l)
 		Edifici.fondi(solidi, 260.0)
 
 
@@ -631,3 +642,761 @@ static func _borgo_neve(n: Node3D, s: Node3D, l: Dictionary) -> void:
 	# due luci calde fra le case (le finestre fanno solo emissione)
 	_luce(n, Vector3(-8.0, 2.6, 6.0), FINESTRA, 1.5, 15.0)
 	_luce(n, Vector3(8.5, 2.6, -7.0), FINESTRA, 1.5, 15.0)
+
+
+# ------------------------------------------------------------------ mattoni dei luoghi nuovi
+## Luce vera che di giorno è quasi spenta e di notte piena (gruppo `luci_notte`, tenebra.gd).
+static func _luce_notte(g: Node3D, pos: Vector3, colore: Color, energia: float, raggio: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = colore
+	l.light_energy = energia
+	l.omni_range = raggio
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 60.0
+	l.distance_fade_length = 20.0
+	l.light_volumetric_fog_energy = 1.5
+	l.position = pos
+	l.set_meta("energia", energia)
+	l.add_to_group("luci_notte")
+	g.add_child(l)
+
+
+## Nebbia che ristagna in un luogo (un volume a ellissoide): rada di giorno, fitta di notte (gruppo `nebbie_notte`).
+static func _nebbia(g: Node3D, pos: Vector3, dim: Vector3, densita: float, colore: Color) -> void:
+	var v := FogVolume.new()
+	v.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+	v.size = dim
+	var m := FogMaterial.new()
+	m.density = densita
+	m.albedo = colore
+	m.emission = colore * 0.12
+	m.edge_fade = 0.6
+	m.height_falloff = 0.35
+	v.material = m
+	v.position = pos
+	v.set_meta("densita", densita)
+	v.add_to_group("nebbie_notte")
+	g.add_child(v)
+
+
+## Pulviscolo di luce che sale piano (solo di notte e da vicino: gruppo `falene`).
+static func _pulviscolo(g: Node3D, pos: Vector3, scatola: Vector3, quanti: int, c: Color) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = quanti
+	p.lifetime = 7.0
+	p.preprocess = 7.0
+	p.emitting = false
+	p.position = pos
+	p.visibility_aabb = AABB(-scatola - Vector3(2, 2, 2), scatola * 2.0 + Vector3(4, 10, 4))
+	p.visibility_range_end = 70.0
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = scatola
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 40.0
+	pm.initial_velocity_min = 0.15
+	pm.initial_velocity_max = 0.5
+	pm.gravity = Vector3(0.05, 0.06, 0.0)
+	var cs := Curve.new()
+	cs.add_point(Vector2(0, 0))
+	cs.add_point(Vector2(0.25, 1))
+	cs.add_point(Vector2(0.8, 0.8))
+	cs.add_point(Vector2(1, 0))
+	var ct := CurveTexture.new()
+	ct.curve = cs
+	pm.scale_curve = ct
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.09)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_color = Color(c.r, c.g, c.b, 0.9)
+	m.albedo_texture = _disco()
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA          # davanti alla visuale un granello diventava una palla
+	m.distance_fade_min_distance = 1.5
+	m.distance_fade_max_distance = 5.0
+	q.material = m
+	p.draw_pass_1 = q
+	p.add_to_group("falene")
+	g.add_child(p)
+
+
+## Un punto del luogo dove i corvi si posano (coordinate locali) e, se `cupo`, uno stormo che gira sopra.
+static func _posatoio(n: Node3D, locale: Vector3) -> void:
+	Scenografia.posatoi.append(n.transform * locale)
+
+
+static func _blocco(dim: Vector3, pos: Vector3, rot: Vector3, m: Material, g: Node3D) -> MeshInstance3D:
+	var b := Edifici.scatola(dim, pos, m, g)
+	b.rotation = rot
+	return b
+
+
+# ------------------------------------------------------------------ tempio caduto
+const PIETRA_T := Color(0.29, 0.30, 0.36)
+const RUNA := Color(0.3, 0.95, 0.8)
+
+
+## Una colonna del tempio: plinto, fusto con due anelli, capitello se è intera, cima sbrecciata se è mozza.
+static func _colonna_tempio(s: Node3D, c: Dictionary, pietra: Material, chiara: Material) -> void:
+	var viale := c.has("viale")
+	var r := 0.6 if viale else 0.8
+	var h := float(c.h)
+	var p := Vector3(float(c.x), 0, float(c.z))
+	Edifici.scatola(Vector3(r * 2.7, 0.45, r * 2.7), p + Vector3(0, 0.22, 0), chiara, s)
+	Edifici.cilindro(r * 1.12, r * 1.2, 0.3, p + Vector3(0, 0.6, 0), pietra, s, 12)
+	Edifici.cilindro(r * 0.9, r, h - 0.75, p + Vector3(0, 0.75 + (h - 0.75) * 0.5, 0), pietra, s, 12)
+	if h > 2.4:
+		Edifici.cilindro(r * 1.03, r * 1.03, 0.16, p + Vector3(0, 2.0, 0), chiara, s, 12)
+	var intera := h >= (4.0 if viale else 7.0)
+	if intera and not viale:
+		Edifici.cilindro(r * 1.2, r * 0.92, 0.4, p + Vector3(0, h + 0.2, 0), chiara, s, 12)
+		Edifici.scatola(Vector3(r * 2.7, 0.4, r * 2.7), p + Vector3(0, h + 0.6, 0), chiara, s)
+	else:
+		# la cima rotta: un moncone storto
+		var m := Edifici.cilindro(r * 0.5, r * 0.9, 0.7, p + Vector3(0.12, h + 0.25, -0.08), pietra, s, 7)
+		m.rotation = Vector3(0.25, float(c.x) * 0.7, 0.3)
+
+
+static func _tempio(n: Node3D, s: Node3D, l: Dictionary) -> void:
+	var pietra := Edifici.pietra(PIETRA_T)
+	var chiara := Edifici.pietra(PIETRA_T.lightened(0.14))
+	var scura := Edifici.pietra(PIETRA_T.darkened(0.3))
+	var runa := Edifici.lume(RUNA, 1.7, 0.2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5501
+	var muschio := Scenografia._muschio()
+	# il pavimento: lastre grandi, sconnesse, qualcuna mancante (lì spunta l'erba)
+	var ix := -3
+	while ix <= 3:
+		var iz := -5
+		while iz <= 3:
+			if rng.randf() > 0.16:
+				var q := Vector3(ix * 3.3, 0.0, -1.6 + iz * 3.3)
+				var lastra := Edifici.scatola(Vector3(3.2, 0.12, 3.2), q + Vector3(rng.randf_range(-0.08, 0.08), 0.02 + rng.randf_range(0.0, 0.05), rng.randf_range(-0.08, 0.08)), chiara if (ix + iz) % 2 == 0 else pietra, s)
+				lastra.rotation = Vector3(rng.randf_range(-0.012, 0.012), rng.randf_range(-0.03, 0.03), rng.randf_range(-0.012, 0.012))
+			iz += 1
+		ix += 1
+	# il viale: lastre più rade
+	for k in range(9):
+		if k % 4 != 2:
+			var lv := Edifici.scatola(Vector3(4.6 - 0.5 * (k % 3), 0.1, 2.9), Vector3(0.25 * sin(k * 1.9), 0.02, 15.5 + k * 3.1), pietra if k % 2 == 0 else chiara, s)
+			lv.rotation.y = 0.05 * sin(k * 2.7)
+	# le colonne, i rocchi a terra
+	for c in l.colonne:
+		_colonna_tempio(s, c, pietra, chiara)
+		if float(c.h) >= 7.0:
+			_posatoio(n, Vector3(float(c.x), float(c.h) + 0.85, float(c.z)))
+	for c in l.rocchi:
+		var ro := Edifici.cilindro(0.76, 0.8, 1.9, Vector3(float(c.x), 0.72, float(c.z)), pietra, s, 12)
+		ro.rotation = Vector3(PI / 2.0, float(c.rot), 0)
+		ro.rotation.x = PI / 2.0 + rng.randf_range(-0.06, 0.06)
+	# architravi rimasti: sul lato sinistro in fondo, la grande trave di fondo, una trave caduta di sbieco a destra
+	_blocco(Vector3(1.5, 0.85, 7.6), Vector3(-8.5, 8.25, -11), Vector3.ZERO, pietra, s)
+	_blocco(Vector3(18.6, 0.95, 1.5), Vector3(0, 8.3, -14), Vector3.ZERO, chiara, s)
+	_blocco(Vector3(1.3, 0.8, 7.4), Vector3(10.6, 4.3, -0.2), Vector3(0.0, 0.42, 0.0), pietra, s).rotation = Vector3(-0.95, 0.5, 0.1)
+	_posatoio(n, Vector3(-3.0, 8.85, -14))
+	_posatoio(n, Vector3(4.2, 8.85, -14))
+	# il muro di fondo: a gradoni, più alto a sinistra, con l'occhio rotto al centro
+	var gradoni := [[-9.2, 3.6, 9.4], [-5.6, 3.6, 7.8], [-2.6, 2.6, 3.0], [0.0, 2.8, 2.4], [2.6, 2.6, 3.2], [5.6, 3.6, 5.6], [9.2, 3.6, 3.4]]
+	for q in gradoni:
+		Edifici.scatola(Vector3(float(q[1]), float(q[2]), 1.3), Vector3(float(q[0]), float(q[2]) * 0.5, -17), pietra, s)
+		if float(q[2]) > 5.0:
+			_blocco(Vector3(1.4, 0.8, 1.25), Vector3(float(q[0]) + 0.6, float(q[2]) + 0.3, -17), Vector3(0.0, 0.2, 0.25), scura, s)
+	_posatoio(n, Vector3(-9.2, 9.6, -17))
+	for k in range(14):
+		if k in [1, 2, 3]:
+			continue          # l'occhio è rotto in alto a destra
+		var a := TAU * k / 14.0
+		var con := Edifici.scatola(Vector3(1.55, 0.75, 1.2), Vector3(sin(a) * 3.3, 6.6 + cos(a) * 3.3, -17), chiara, s)
+		con.rotation.z = -a
+	Edifici.scatola(Vector3(0.5, 5.4, 0.5), Vector3(-0.3, 6.4, -17), scura, s).rotation.z = 0.5          # una sbarra dell'occhio, storta
+	# i resti dei muri di lato
+	for q in [[-11.0, -14.6, 5.2, 5.0], [-11.0, -10.2, 4.0, 3.4], [-11.0, -7.0, 2.6, 1.8], [11.0, -15.4, 3.4, 4.2], [11.0, -12.8, 2.0, 2.2]]:
+		Edifici.scatola(Vector3(1.3, float(q[3]), float(q[2])), Vector3(float(q[0]), float(q[3]) * 0.5, float(q[1])), pietra, s)
+	# il Giurato: un gigante di pietra in ginocchio, le mani sull'elsa di una spada piantata, senza testa
+	var st := Node3D.new()
+	st.position = Vector3(float(l.statua.x), 0, float(l.statua.z))
+	s.add_child(st)
+	Edifici.scatola(Vector3(5.2, 0.8, 4.4), Vector3(0, 0.4, 0), chiara, st)
+	_blocco(Vector3(1.3, 1.2, 3.0), Vector3(-1.15, 1.4, 0.0), Vector3.ZERO, pietra, st)                 # la gamba a terra
+	_blocco(Vector3(1.3, 2.3, 1.3), Vector3(1.15, 1.95, 1.0), Vector3.ZERO, pietra, st)                 # il ginocchio alzato
+	_blocco(Vector3(1.3, 1.2, 2.2), Vector3(1.15, 2.6, -0.1), Vector3(0.35, 0, 0), pietra, st)
+	_blocco(Vector3(3.0, 3.3, 1.8), Vector3(0, 4.3, -0.5), Vector3(0.16, 0, 0), pietra, st)              # il busto, chino in avanti
+	_blocco(Vector3(3.5, 1.0, 2.0), Vector3(0, 5.9, -0.25), Vector3(0.16, 0, 0), chiara, st)             # le spalle
+	for lato in [-1.0, 1.0]:
+		_blocco(Vector3(1.5, 1.3, 1.9), Vector3(lato * 2.1, 6.0, -0.2), Vector3(0.1, 0, lato * -0.25), scura, st)      # gli spallacci
+		_blocco(Vector3(0.75, 2.4, 0.8), Vector3(lato * 1.75, 4.9, 0.75), Vector3(-0.75, 0, lato * 0.28), pietra, st)   # le braccia verso l'elsa
+		_blocco(Vector3(0.7, 0.7, 1.7), Vector3(lato * 0.75, 4.05, 1.7), Vector3(0.1, lato * -0.5, 0), pietra, st)
+	Edifici.cilindro(0.55, 0.7, 0.5, Vector3(0, 6.6, -0.15), pietra, st, 8)                                # il collo mozzo
+	_blocco(Vector3(0.5, 0.4, 0.5), Vector3(0.2, 6.95, -0.2), Vector3(0.3, 0.5, 0.2), scura, st)
+	_blocco(Vector3(3.4, 5.4, 0.35), Vector3(0, 3.3, -1.75), Vector3(0.07, 0, 0), scura, st)             # il mantello di pietra
+	# la spada: lama piantata, guardia larga, pomo
+	Edifici.scatola(Vector3(0.62, 4.6, 0.18), Vector3(0, 2.7, 2.15), chiara, st)
+	Edifici.scatola(Vector3(2.3, 0.3, 0.4), Vector3(0, 4.3, 2.15), scura, st)
+	Edifici.scatola(Vector3(0.3, 1.1, 0.3), Vector3(0, 4.95, 2.15), pietra, st)
+	Edifici.cilindro(0.3, 0.3, 0.3, Vector3(0, 5.6, 2.15), scura, st, 8)
+	Edifici.scatola(Vector3(0.06, 3.4, 0.2), st.position + Vector3(0, 2.4, 2.16), runa, n)                               # la scanalatura della lama, accesa di notte
+	Edifici.scatola(Vector3(0.9, 0.9, 0.06), Vector3(float(l.statua.x), 4.6, float(l.statua.z) + 0.52), runa, n).rotation = Vector3(0.16, 0, PI / 4.0)   # il sigillo sul petto
+	_blocco(Vector3(1.5, 0.1, 1.8), Vector3(-2.1, 6.68, -0.2), Vector3(0.1, 0, 0.25), muschio, st)
+	_blocco(Vector3(3.3, 0.1, 1.2), Vector3(0, 6.43, -0.6), Vector3(0.16, 0, 0), muschio, st)
+	_blocco(Vector3(5.0, 0.08, 1.4), Vector3(0, 0.82, -1.3), Vector3.ZERO, muschio, st)
+	_posatoio(n, st.position + Vector3(2.1, 6.75, -0.2))
+	# la testa caduta: un elmo di pietra con la feritoia, mezzo affondato
+	var tp := Vector3(float(l.testa.x), 0, float(l.testa.z))
+	var testa := Scenografia._sfera(1.15, tp + Vector3(0, 0.75, 0), pietra, s, 1.1)
+	testa.rotation = Vector3(0.5, 0.9, 0.35)
+	_blocco(Vector3(1.5, 0.22, 0.5), tp + Vector3(-0.35, 1.0, 0.75), Vector3(0.5, 0.9, 0.35), Edifici.mat(Color(0.02, 0.02, 0.03), 1.0), s)
+	_blocco(Vector3(0.25, 1.1, 1.9), tp + Vector3(0.3, 1.55, -0.25), Vector3(0.5, 0.9, 0.35), scura, s)   # la cresta dell'elmo
+	# l'altare: un blocco con la lastra sopra, la runa sul davanti, candele e una ciotola
+	var ap := Vector3(float(l.altare.x), 0, float(l.altare.z))
+	Edifici.scatola(Vector3(2.6, 0.95, 1.3), ap + Vector3(0, 0.6, 0), pietra, s)
+	Edifici.scatola(Vector3(3.0, 0.2, 1.6), ap + Vector3(0, 1.17, 0), chiara, s)
+	Edifici.scatola(Vector3(3.0, 0.18, 1.6), ap + Vector3(0, 0.1, 0), chiara, s)
+	Edifici.scatola(Vector3(1.4, 0.5, 0.05), ap + Vector3(0, 0.62, 0.67), runa, n)
+	for k in range(5):
+		Edifici.candela(ap + Vector3(-1.1 + k * 0.55, 1.27, -0.35 + 0.2 * (k % 2)), 0.22 + 0.1 * ((k * 3) % 4) * 0.5, n)
+	Edifici.cilindro(0.38, 0.2, 0.2, ap + Vector3(0, 1.37, 0.2), Edifici.mat(Color(0.2, 0.2, 0.19), 0.55, 0.25), s, 10)
+	# il cerchio del rito: due anelli incisi e le tre linee che legano i bracieri (di notte brillano)
+	var cc := Vector3(float(l.cerchio.x), 0.1, float(l.cerchio.z))
+	for rr in [float(l.cerchio.r), 2.6]:
+		var an := MeshInstance3D.new()
+		var tor := TorusMesh.new()
+		tor.inner_radius = rr - 0.055
+		tor.outer_radius = rr + 0.055
+		tor.rings = 48
+		tor.ring_segments = 4
+		an.mesh = tor
+		an.material_override = runa
+		an.position = cc
+		an.scale = Vector3(1, 0.25, 1)
+		an.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(an)
+	var punti: Array = []
+	for q in l.punti:
+		punti.append(Vector3(float(q.x), 0.1, float(q.z)))
+	for i in range(punti.size()):
+		var a: Vector3 = punti[i]
+		var b: Vector3 = punti[(i + 1) % punti.size()]
+		var linea := Edifici.scatola(Vector3(a.distance_to(b), 0.04, 0.07), (a + b) * 0.5, runa, n)
+		linea.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
+		linea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# le due sentinelle del viale (le statue ammantate della scenografia, più grandi) e gli alberi morti attorno
+	for lato in [-1.0, 1.0]:
+		var sr := RandomNumberGenerator.new()
+		sr.seed = 77 + int(lato)
+		var sen := Scenografia._statua(sr)
+		sen.position = Vector3(lato * 5.6, 0, 25)
+		sen.rotation.y = lato * -0.35
+		sen.scale = Vector3.ONE * 1.45
+		s.add_child(sen)
+	var k2 := 0
+	for a in l.alberi:
+		var ar := RandomNumberGenerator.new()
+		ar.seed = 900 + k2
+		var alb := Scenografia._albero_morto(ar)
+		alb.position = Vector3(float(a.x), _quota(l, float(a.x), float(a.z)) - 0.05, float(a.z))
+		alb.rotation.y = k2 * 1.7
+		alb.scale = Vector3.ONE * float(a.s)
+		s.add_child(alb)
+		for pp in alb.get_meta("posatoi", []):
+			_posatoio(n, alb.transform * (pp as Vector3))
+		k2 += 1
+	# macerie sparse (basse: non fanno ostacolo)
+	for k in range(16):
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(7.0, 24.0)
+		var q := Vector3(sin(a) * d, 0, cos(a) * d * 0.9 - 2.0)
+		if absf(q.x) < 3.2 and q.z > 9.0:
+			continue          # il viale resta sgombro
+		_blocco(Vector3(rng.randf_range(0.5, 1.2), rng.randf_range(0.25, 0.45), rng.randf_range(0.4, 0.9)), q + Vector3(0, 0.15, 0), Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * 3.0, rng.randf_range(-0.2, 0.2)), pietra if k % 2 == 0 else scura, s)
+	# muschio in cima ai muri e alle travi
+	for q in [[Vector3(-9.2, 9.45, -17), Vector3(3.5, 0.1, 1.2)], [Vector3(-5.6, 7.85, -17), Vector3(3.5, 0.1, 1.2)], [Vector3(5.6, 5.65, -17), Vector3(3.4, 0.1, 1.2)], [Vector3(-2.5, 8.82, -14), Vector3(7.0, 0.08, 1.3)], [Vector3(-8.5, 8.72, -11), Vector3(1.3, 0.08, 5.0)], [Vector3(-11, 5.05, -14.6), Vector3(1.2, 0.1, 4.6)]]:
+		Edifici.scatola(q[1], q[0], muschio, s)
+	# aria: nebbia che ristagna fra le colonne, pulviscolo, una luce fredda sull'altare
+	_nebbia(n, Vector3(0, 1.0, -1), Vector3(46, 5.5, 52), 0.034, Color(0.55, 0.75, 0.8))
+	_luce_notte(n, st.position + Vector3(0, 5.4, 4.6), Color(0.62, 0.78, 1.0), 3.0, 14.0)          # un filo di luna sul Giurato: la sagoma si deve leggere
+	_pulviscolo(n, Vector3(0, 1.5, -2), Vector3(9, 1.5, 13), 46, RUNA.lightened(0.3))
+	_luce_notte(n, ap + Vector3(0, 2.6, 1.6), RUNA, 1.7, 15.0)
+	Scenografia.cupi.append(n.position + Vector3(0, 0, 0))
+
+
+# ------------------------------------------------------------------ santuario
+const LACCA := Color(0.46, 0.1, 0.075)
+
+
+## Un portale laccato di rosso: due pali, la trave ricurva, la traversa, la targhetta. Sta fra y0 (palo sinistro)
+## e y1 (palo destro), le quote del terreno ai due piedi.
+static func _portale(s: Node3D, z: float, y0: float, y1: float, k: int) -> void:
+	var rosso := Edifici.legno(LACCA.darkened(0.14 * float(k % 3)).lerp(Color(0.3, 0.2, 0.17), 0.12 * float((k * 2) % 3)))          # lacca stinta, ogni portale a modo suo
+	var nero := Edifici.legno(Color(0.08, 0.07, 0.07))
+	var g := Node3D.new()
+	g.position = Vector3(0, minf(y0, y1), z)
+	g.rotation = Vector3(0.025 * sin(k * 2.3), 0.04 * sin(k * 1.1), 0.03 * sin(k * 3.7))          # storti dal tempo
+	s.add_child(g)
+	for lato in [-1.0, 1.0]:
+		Edifici.cilindro(0.26, 0.3, 0.6, Vector3(lato * 1.95, 0.2, 0), nero, g, 8)
+		Edifici.cilindro(0.19, 0.22, 4.3, Vector3(lato * 1.95, 2.35, 0), rosso, g, 8).rotation.z = lato * 0.03
+	Edifici.scatola(Vector3(5.2, 0.3, 0.42), Vector3(0, 4.55, 0), nero, g)
+	Edifici.scatola(Vector3(4.9, 0.24, 0.36), Vector3(0, 4.3, 0), rosso, g)
+	for lato in [-1.0, 1.0]:
+		_blocco(Vector3(0.9, 0.3, 0.42), Vector3(lato * 2.95, 4.68, 0), Vector3(0, 0, lato * 0.32), nero, g)      # le punte rialzate
+	Edifici.scatola(Vector3(4.2, 0.2, 0.28), Vector3(0, 3.6, 0), rosso, g)
+	Edifici.scatola(Vector3(0.5, 0.62, 0.1), Vector3(0, 3.98, 0.05), nero, g)
+	if k % 2 == 0:
+		# una corda con le strisce di carta
+		Edifici.scatola(Vector3(3.6, 0.05, 0.05), Vector3(0, 3.3, 0), Edifici.mat(Color(0.5, 0.42, 0.3), 0.95), g)
+		for j in range(5):
+			Edifici.scatola(Vector3(0.14, 0.42, 0.015), Vector3(-1.3 + j * 0.65, 3.06, 0), Edifici.mat(Color(0.9, 0.88, 0.8), 0.9), g).rotation.z = 0.12 * sin(j * 2.0 + k)
+
+
+static func _santuario(n: Node3D, s: Node3D, l: Dictionary) -> void:
+	var pietra := Edifici.pietra(Color(0.42, 0.42, 0.44))
+	var chiara := Edifici.pietra(Color(0.55, 0.55, 0.56))
+	var rosso := Edifici.legno(LACCA)
+	var nero := Edifici.legno(Color(0.08, 0.07, 0.07))
+	var bronzo := Edifici.mat(Color(0.42, 0.32, 0.16), 0.45, 0.3)
+	var cespi: Array = []
+	# la scala: gradini di pietra che seguono il pendio, coi cordoli
+	var z := 10.2
+	while z < 41.0:
+		var y := _quota(l, 0.0, z)
+		Edifici.scatola(Vector3(3.3, 0.3, 0.66), Vector3(0, y - 0.05, z), chiara if int(z * 1.6) % 2 == 0 else pietra, s)
+		z += 0.62
+	# i portali
+	for k in range((l.portali as Array).size()):
+		var pz := float(l.portali[k])
+		_portale(s, pz, _quota(l, -1.95, pz), _quota(l, 1.95, pz), k)
+		if k % 3 == 1:
+			_posatoio(n, Vector3(0.8, _quota(l, 0.0, pz) + 4.75, pz))
+	# la terrazza: lastricato, cordolo, due lanterne di pietra in cima alla scala
+	Edifici.piazzale(9.9, Vector3.ZERO, s)
+	for k in range(26):
+		var a := TAU * k / 26.0
+		if absf(sin(a)) < 0.3 and cos(a) > 0.0:
+			continue          # il varco della scala
+		var cz := Edifici.scatola(Vector3(2.3, 0.34, 0.5), Vector3(sin(a) * 10.2, 0.12, cos(a) * 10.2), pietra, s)
+		cz.rotation.y = a
+	for lato in [-1.0, 1.0]:
+		var lan := Edifici.lanterna(lato > 0.0)
+		lan.position = Vector3(lato * 3.4, 0, 9.6)
+		n.add_child(lan)
+	# il padiglione dell'altare: pedana, quattro colonne rosse, tetto ricurvo, la parete di fondo con la finestra tonda
+	var pp := Vector3(float(l.padiglione.x), 0, float(l.padiglione.z) - 0.8)
+	Edifici.scatola(Vector3(5.8, 0.4, 3.8), pp + Vector3(0, 0.2, 0), chiara, s)
+	Edifici.scatola(Vector3(3.0, 0.2, 0.7), pp + Vector3(0, 0.1, 2.2), pietra, s)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			Edifici.cilindro(0.2, 0.23, 3.1, pp + Vector3(sx * 2.45, 1.95, sz * 1.45), rosso, s, 8)
+			Edifici.cilindro(0.3, 0.3, 0.2, pp + Vector3(sx * 2.45, 0.5, sz * 1.45), nero, s, 8)
+	Edifici.scatola(Vector3(5.5, 0.3, 3.5), pp + Vector3(0, 3.6, 0), nero, s)
+	var tetto := Edifici.tetto(5.4, 3.4, 1.7, 1.0, Color(0.14, 0.2, 0.22), 0.6, true)
+	tetto.position = pp + Vector3(0, 3.75, 0)
+	s.add_child(tetto)
+	Edifici.scatola(Vector3(5.0, 3.1, 0.16), pp + Vector3(0, 1.95, -1.5), Edifici.intonaco(Color(0.62, 0.58, 0.52)), s)
+	var luna := Edifici.cilindro(0.95, 0.95, 0.06, pp + Vector3(0, 2.3, -1.4), Edifici.lume(Color(1.0, 0.78, 0.45), 3.0, 0.35), n, 20)
+	luna.rotation.x = PI / 2.0
+	for k in range(3):
+		Edifici.scatola(Vector3(1.9, 0.05, 0.05), pp + Vector3(0, 1.85 + k * 0.45, -1.36), nero, s)
+		Edifici.scatola(Vector3(0.05, 1.9, 0.05), pp + Vector3(-0.45 + k * 0.45, 2.3, -1.36), nero, s)
+	# la tavola con le candele grandi, la campana di bronzo sotto la gronda col suo cordone
+	Edifici.scatola(Vector3(2.4, 0.7, 0.8), pp + Vector3(0, 0.75, -0.7), nero, s)
+	for k in range(3):
+		Edifici.candela(pp + Vector3(-0.8 + k * 0.8, 1.1, -0.7), 0.42 - 0.1 * (k % 2), n)
+	Edifici.cilindro(0.2, 0.42, 0.62, pp + Vector3(0, 3.0, 1.75), bronzo, s, 12)
+	Edifici.cilindro(0.44, 0.44, 0.07, pp + Vector3(0, 2.68, 1.75), bronzo, s, 12)
+	Edifici.cilindro(0.045, 0.045, 1.5, pp + Vector3(0, 1.95, 1.75), Edifici.mat(Color(0.7, 0.2, 0.15), 0.95), s, 6)
+	_luce_notte(n, pp + Vector3(0, 2.6, 0.9), Color(1.0, 0.72, 0.4), 1.9, 12.0)
+	n.add_child(Edifici.falene(pp + Vector3(0, 2.7, 1.9)))
+	# la conca dell'incenso: bronzo su tre piedi, bastoncini con la punta accesa, un filo di fumo
+	var ip := Vector3(5.2, 0, 1.2)
+	for k in range(3):
+		var a := TAU * k / 3.0
+		Edifici.cilindro(0.06, 0.09, 0.6, ip + Vector3(sin(a) * 0.42, 0.3, cos(a) * 0.42), bronzo, s, 6).rotation = Vector3(cos(a) * 0.2, 0, -sin(a) * 0.2)
+	Edifici.cilindro(0.66, 0.42, 0.45, ip + Vector3(0, 0.78, 0), bronzo, s, 12)
+	Edifici.cilindro(0.6, 0.6, 0.04, ip + Vector3(0, 0.98, 0), Edifici.mat(Color(0.5, 0.48, 0.45), 0.95), s, 12)
+	for k in range(7):
+		var a := TAU * k / 7.0
+		var ba := Edifici.cilindro(0.012, 0.012, 0.55, ip + Vector3(sin(a) * 0.22, 1.25, cos(a) * 0.22), Edifici.mat(Color(0.3, 0.14, 0.1), 0.9), s, 4)
+		ba.rotation = Vector3(cos(a) * 0.12, 0, -sin(a) * 0.12)
+		Edifici.scatola(Vector3(0.03, 0.04, 0.03), ip + Vector3(sin(a) * 0.25, 1.53, cos(a) * 0.25), Edifici.mat(Color(1.0, 0.4, 0.15), 0.6, 0.0, 5.0), n)
+	var fumo := Fuoco._fumo(0.32)
+	fumo.amount = 8
+	fumo.position = ip + Vector3(0, 1.5, 0)
+	n.add_child(fumo)
+	# l'Albero Bianco: tronco chiaro e nodoso, cinque rami, la chioma di fiori che di notte fa luce, la corda coi voti
+	var ap := Vector3(float(l.albero.x), 0, float(l.albero.z))
+	var corteccia := Edifici.legno(Color(0.78, 0.76, 0.72))
+	Edifici.cilindro(0.62, 1.05, 2.6, ap + Vector3(0, 1.3, 0), corteccia, s, 10)
+	Edifici.cilindro(0.5, 0.64, 2.0, ap + Vector3(0.15, 3.5, 0.05), corteccia, s, 9).rotation.z = -0.1
+	for k in range(5):
+		Edifici.cilindro(0.3, 0.5, 0.9, ap + Vector3(sin(k * 1.26) * 0.95, 0.3, cos(k * 1.26) * 0.95), corteccia, s, 6).rotation = Vector3(cos(k * 1.26) * 0.9, 0, -sin(k * 1.26) * 0.9)     # le radici
+	var fiore_a := Color(1.0, 0.78, 0.9)
+	var fiore_b := Color(0.85, 0.9, 1.0)
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 3107
+	for k in range(6):
+		var a := TAU * k / 6.0 + 0.4
+		var cima := ap + Vector3(sin(a) * (2.6 + 0.6 * (k % 2)), 6.0 + 0.7 * (k % 3), cos(a) * (2.6 + 0.6 * (k % 2)))
+		Edifici._ramo(ap + Vector3(0.2, 4.2, 0), cima, 0.3, 0.1, corteccia, s)
+		for j in range(13):
+			var q := cima + Vector3(rr.randf_range(-1.7, 1.7), rr.randf_range(-0.7, 1.3), rr.randf_range(-1.7, 1.7))
+			cespi.append(_cespo(q, Vector3.ONE * rr.randf_range(0.75, 1.25), fiore_a if (j + k) % 3 != 0 else fiore_b, 0.7, rr.randf() * 6.0))
+	for j in range(16):
+		cespi.append(_cespo(ap + Vector3(rr.randf_range(-1.6, 1.6), 7.0 + rr.randf_range(-0.5, 1.1), rr.randf_range(-1.6, 1.6)), Vector3.ONE * rr.randf_range(0.8, 1.3), fiore_a, 0.75, rr.randf() * 6.0))
+	var corda := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.86
+	tor.outer_radius = 1.0
+	tor.rings = 16
+	tor.ring_segments = 6
+	corda.mesh = tor
+	corda.material_override = Edifici.mat(Color(0.62, 0.52, 0.34), 0.95)
+	corda.position = ap + Vector3(0, 1.7, 0)
+	corda.rotation = Vector3(0.06, 0, 0.04)
+	s.add_child(corda)
+	for k in range(8):
+		var a := TAU * k / 8.0
+		Edifici.scatola(Vector3(0.16, 0.5, 0.015), ap + Vector3(sin(a) * 1.02, 1.42, cos(a) * 1.02), Edifici.mat(Color(0.92, 0.9, 0.84), 0.9), s).rotation.y = a
+	_luce_notte(n, ap + Vector3(0.4, 5.2, 0.8), Color(1.0, 0.75, 0.92), 1.5, 13.0)
+	_petali(n, ap + Vector3(0, 6.6, 0), fiore_a)
+	# i pali e le corde con le campanelle
+	var pali: Array = l.pali
+	var scuro := Edifici.legno(Color(0.16, 0.11, 0.09))
+	var campane: Array = []
+	var voti: Array = []
+	for i in range(pali.size()):
+		var a := Vector3(float(pali[i].x), 0, float(pali[i].z))
+		Edifici.cilindro(0.11, 0.14, 3.3, a + Vector3(0, 1.65, 0), scuro, s, 7)
+		Edifici.cilindro(0.0, 0.2, 0.25, a + Vector3(0, 3.42, 0), rosso, s, 6)
+		if i == pali.size() - 1:
+			break          # fra l'ultimo e il primo c'è il varco della scala
+		var b := Vector3(float(pali[i + 1].x), 0, float(pali[i + 1].z))
+		var tratti := 12
+		var prima := a + Vector3(0, 3.1, 0)
+		for j in range(1, tratti + 1):
+			var t := float(j) / tratti
+			var q := a.lerp(b, t) + Vector3(0, 3.1 - 0.75 * sin(PI * t), 0)
+			var filo := Edifici.scatola(Vector3(prima.distance_to(q), 0.03, 0.03), (prima + q) * 0.5, scuro, s)
+			filo.look_at_from_position((prima + q) * 0.5, q, Vector3.UP)
+			filo.rotate_object_local(Vector3.UP, PI / 2.0)
+			if j < tratti:
+				campane.append(Transform3D(Basis(Vector3.UP, j * 1.3), q + Vector3(0, -0.16, 0)))
+				voti.append(Transform3D(Basis(Vector3.UP, j * 0.7 + i), q + Vector3(0, -0.42, 0)))
+			prima = q
+	_sciame(n, campane, _mesh_campanella(), bronzo)
+	_sciame(n, voti, _mesh_voto(), Edifici.mat(Color(0.9, 0.86, 0.76), 0.9))
+	# fiori chiari attorno alla terrazza (di notte fanno un filo di luce)
+	for k in range(18):
+		var a := TAU * k / 18.0 + 0.1
+		if absf(sin(a)) < 0.35 and cos(a) > 0.0:
+			continue
+		cespi.append(_cespo(Vector3(sin(a) * 11.6, _quota(l, sin(a) * 11.6, cos(a) * 11.6) + 0.1, cos(a) * 11.6), Vector3(1.3, 0.9, 1.3), fiore_b if k % 2 == 0 else fiore_a, 0.45, float(k)))
+	_cespi(n, cespi)
+
+
+## Petali che cadono piano dall'Albero Bianco (sempre: di giorno chiari, di notte prendono la luce della chioma).
+static func _petali(g: Node3D, pos: Vector3, c: Color) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = 34
+	p.lifetime = 8.0
+	p.preprocess = 8.0
+	p.position = pos
+	p.visibility_aabb = AABB(Vector3(-7, -9, -7), Vector3(14, 12, 14))
+	p.visibility_range_end = 70.0
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 3.6
+	pm.direction = Vector3(0.3, -1, 0.1)
+	pm.spread = 35.0
+	pm.initial_velocity_min = 0.3
+	pm.initial_velocity_max = 0.8
+	pm.gravity = Vector3(0.12, -0.28, 0.05)
+	pm.angle_min = 0.0
+	pm.angle_max = 360.0
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.06)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_color = c.lerp(Color.WHITE, 0.3)
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = 0.4
+	q.material = m
+	p.draw_pass_1 = q
+	g.add_child(p)
+
+
+static var _campanella: Mesh
+static var _voto: Mesh
+
+
+static func _mesh_campanella() -> Mesh:
+	if _campanella == null:
+		var c := CylinderMesh.new()
+		c.top_radius = 0.025
+		c.bottom_radius = 0.075
+		c.height = 0.13
+		c.radial_segments = 7
+		c.rings = 1
+		_campanella = c
+	return _campanella
+
+
+static func _mesh_voto() -> Mesh:
+	if _voto == null:
+		var b := BoxMesh.new()
+		b.size = Vector3(0.07, 0.3, 0.008)
+		_voto = b
+	return _voto
+
+
+## Tante copie di una mesh piccola in un MultiMesh (campanelle, strisce dei voti).
+static func _sciame(g: Node3D, posti: Array, mesh: Mesh, m: Material) -> void:
+	if posti.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = posti.size()
+	for i in range(posti.size()):
+		mm.set_instance_transform(i, posti[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 90.0
+	g.add_child(mi)
+
+
+# ------------------------------------------------------------------ bivacco e fuochi solitari
+## Tronco steso per sedersi (lungo l'asse x del nodo).
+static func _tronco_seduta(s: Node3D, pos: Vector3, yaw: float, lungo := 2.2) -> void:
+	var t := Edifici.cilindro(0.3, 0.34, lungo, pos + Vector3(0, 0.3, 0), Edifici.legno(Color(0.24, 0.17, 0.12)), s, 9)
+	t.rotation = Vector3(0, yaw, PI / 2.0)
+	for lato in [-1.0, 1.0]:
+		var testa := Edifici.cilindro(0.29, 0.29, 0.03, pos + Vector3(cos(yaw) * lato * lungo * 0.5, 0.3, -sin(yaw) * lato * lungo * 0.5), Edifici.legno(Color(0.5, 0.4, 0.26)), s, 9)
+		testa.rotation = Vector3(0, yaw, PI / 2.0)
+
+
+## Giaciglio: una stuoia e una coperta arrotolata.
+static func _giaciglio(s: Node3D, pos: Vector3, yaw: float, c: Color) -> void:
+	var st := Edifici.scatola(Vector3(0.85, 0.06, 1.9), pos + Vector3(0, 0.04, 0), Edifici.mat(Color(0.42, 0.36, 0.24), 0.95), s)
+	st.rotation.y = yaw
+	var ro := Edifici.cilindro(0.16, 0.16, 0.8, pos + Vector3(sin(yaw) * -0.8, 0.2, cos(yaw) * -0.8), Edifici.mat(c, 0.95), s, 8)
+	ro.rotation = Vector3(0, yaw, PI / 2.0)
+
+
+## Tenda a capanna: due falde di tela su un colmo, il fondo chiuso, il davanti (+z) aperto e buio, picchetti.
+static func _tenda(s: Node3D, pos: Vector3, yaw: float, tela_c: Color, seme: int) -> void:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation.y = yaw
+	s.add_child(g)
+	var tela := Edifici.mat(tela_c, 0.95)
+	var scuro := Edifici.mat(tela_c.darkened(0.45), 0.95)
+	var palo := Edifici.legno(Color(0.2, 0.14, 0.1))
+	var lung := 3.0
+	var alto := 2.0
+	var mezza := 1.7
+	var falda := sqrt(alto * alto + mezza * mezza)
+	var ang := atan2(alto, mezza)
+	for lato in [-1.0, 1.0]:
+		var f := Edifici.scatola(Vector3(falda + 0.2, 0.05, lung), Vector3(lato * mezza * 0.5, alto * 0.5, 0), tela, g)
+		f.rotation.z = lato * -ang
+		# una toppa
+		if (seme + int(lato)) % 2 == 0:
+			var t := Edifici.scatola(Vector3(0.6, 0.06, 0.7), Vector3(lato * mezza * 0.55, alto * 0.47, 0.5 * lato), scuro, g)
+			t.rotation.z = lato * -ang
+		Edifici.cilindro(0.03, 0.04, 0.4, Vector3(lato * (mezza + 0.5), 0.15, lung * 0.5), palo, g, 5).rotation.z = lato * 0.5
+		Edifici.cilindro(0.03, 0.04, 0.4, Vector3(lato * (mezza + 0.5), 0.15, -lung * 0.5), palo, g, 5).rotation.z = lato * 0.5
+	for sz in [-1.0, 1.0]:
+		Edifici.cilindro(0.06, 0.07, alto + 0.35, Vector3(0, (alto + 0.35) * 0.5, sz * lung * 0.5), palo, g, 6)
+	Edifici.scatola(Vector3(0.09, 0.09, lung + 0.5), Vector3(0, alto + 0.03, 0), palo, g)
+	# il fondo: un triangolo di tela scura (tre strisce a scalare)
+	for k in range(4):
+		var w := (mezza * 2.0) * (1.0 - float(k) / 4.0) - 0.15
+		Edifici.scatola(Vector3(w, alto / 4.0 + 0.02, 0.05), Vector3(0, alto / 8.0 + k * alto / 4.0, -lung * 0.5 + 0.05), scuro, g)
+	# dentro: il buio e un giaciglio
+	Edifici.scatola(Vector3(mezza * 1.5, 0.04, lung - 0.3), Vector3(0, 0.03, 0), Edifici.mat(Color(0.3, 0.26, 0.2), 0.95), g)
+	_giaciglio(g, Vector3(0.35, 0.03, -0.1), 0.0, tela_c.lerp(Color(0.5, 0.2, 0.15), 0.5))
+
+
+## Carro coperto: cassone, quattro ruote, telone ad arco, stanghe a terra.
+static func _carro_coperto(s: Node3D, pos: Vector3, yaw: float) -> void:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation.y = yaw
+	s.add_child(g)
+	var legno := Edifici.legno(Color(0.3, 0.21, 0.14))
+	var scuro := Edifici.legno(Color(0.16, 0.11, 0.08))
+	var tela := Edifici.mat(Color(0.62, 0.56, 0.44), 0.95)
+	Edifici.scatola(Vector3(4.0, 0.16, 1.9), Vector3(0, 0.95, 0), legno, g)
+	for lato in [-1.0, 1.0]:
+		Edifici.scatola(Vector3(4.0, 0.6, 0.08), Vector3(0, 1.3, lato * 0.92), legno, g)
+		for sx in [-1.0, 1.0]:
+			var ruota := Edifici.cilindro(0.62, 0.62, 0.12, Vector3(sx * 1.35, 0.62, lato * 1.08), scuro, g, 12)
+			ruota.rotation.x = PI / 2.0
+			var mozzo := Edifici.cilindro(0.14, 0.14, 0.2, Vector3(sx * 1.35, 0.62, lato * 1.12), legno, g, 8)
+			mozzo.rotation.x = PI / 2.0
+	for sx in [-1.0, 1.0]:
+		Edifici.scatola(Vector3(0.08, 0.6, 1.9), Vector3(sx * 1.96, 1.3, 0), legno, g)
+	# il telone: cinque centine e la tela fra l'una e l'altra (un mezzo tubo schiacciato)
+	var telo := Edifici.cilindro(1.0, 1.0, 3.7, Vector3(0, 1.62, 0), tela, g, 12)
+	telo.rotation.z = PI / 2.0
+	telo.scale = Vector3(1.15, 1.0, 0.95)
+	for k in range(5):
+		var ce := MeshInstance3D.new()
+		var tor := TorusMesh.new()
+		tor.inner_radius = 1.0
+		tor.outer_radius = 1.08
+		tor.rings = 14
+		tor.ring_segments = 4
+		ce.mesh = tor
+		ce.material_override = scuro
+		ce.position = Vector3(-1.8 + k * 0.9, 1.62, 0)
+		ce.rotation.z = PI / 2.0
+		ce.scale = Vector3(1.15, 1.0, 0.95)
+		g.add_child(ce)
+	for lato in [-1.0, 1.0]:
+		var st := Edifici.scatola(Vector3(2.6, 0.08, 0.08), Vector3(3.2, 0.55, lato * 0.5), scuro, g)
+		st.rotation.z = -0.3
+	Edifici.cassa(Vector3(-2.9, 0, 0.9), 0.8, 0.3, g)
+	Edifici.cassa(Vector3(-3.0, 0, -0.3), 0.65, -0.2, g)
+	Edifici.botte(Vector3(-2.5, 0, -1.4), g)
+
+
+## Cavallo di frisia: una trave e pali appuntiti incrociati.
+static func _frisia(s: Node3D, pos: Vector3, yaw: float) -> void:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation.y = yaw
+	s.add_child(g)
+	var legno := Edifici.legno(Color(0.22, 0.16, 0.11))
+	Edifici.cilindro(0.1, 0.1, 3.3, Vector3(0, 0.75, 0), legno, g, 6).rotation.z = PI / 2.0
+	for k in range(5):
+		for lato in [-1.0, 1.0]:
+			var p := Edifici.cilindro(0.0, 0.07, 2.0, Vector3(-1.3 + k * 0.65, 0.75, 0), legno, g, 5)
+			p.rotation.x = lato * 0.85
+
+
+static func _bivacco(n: Node3D, s: Node3D, l: Dictionary) -> void:
+	var legno := Edifici.legno(Color(0.22, 0.15, 0.1))
+	var ferro := Edifici.mat(Color(0.14, 0.14, 0.15), 0.6, 0.3)
+	var tele: Array[Color] = [Color(0.52, 0.44, 0.3), Color(0.44, 0.24, 0.2), Color(0.36, 0.4, 0.32)]
+	var k := 0
+	for t in l.tende:
+		_tenda(s, Vector3(float(t.x), 0, float(t.z)), float(t.rot), tele[k % 3], k)
+		k += 1
+	_carro_coperto(s, Vector3(float(l.carro.x), 0, float(l.carro.z)), float(l.carro.rot))
+	for b in l.barriere:
+		_frisia(s, Vector3(float(b.x), _quota(l, float(b.x), float(b.z)), float(b.z)), float(b.rot))
+	# i tronchi per sedersi attorno al falò (messi di traverso rispetto al fuoco)
+	for q in [Vector2(-3.4, -2.2), Vector2(0.2, 3.9)]:
+		_tronco_seduta(s, Vector3(q.x, 0, q.y), atan2(q.x, q.y) + PI / 2.0)
+	# la pentola sul treppiede, con le sue braci
+	var pp := Vector3(3.2, 0, -3.0)
+	for j in range(3):
+		var a := TAU * j / 3.0
+		Edifici.cilindro(0.04, 0.05, 2.1, pp + Vector3(sin(a) * 0.42, 0.95, cos(a) * 0.42), legno, s, 5).rotation = Vector3(cos(a) * 0.42, 0, -sin(a) * 0.42)
+	Edifici.cilindro(0.012, 0.012, 0.8, pp + Vector3(0, 1.4, 0), ferro, s, 4)
+	Scenografia._sfera(0.36, pp + Vector3(0, 0.82, 0), ferro, s, 0.8)
+	Edifici.cilindro(0.33, 0.33, 0.03, pp + Vector3(0, 0.98, 0), Edifici.mat(Color(0.5, 0.36, 0.2), 0.7), s, 10)
+	Edifici.cilindro(0.32, 0.32, 0.05, pp + Vector3(0, 0.04, 0), Edifici.mat(Color(1.0, 0.35, 0.08), 0.7, 0.0, 2.6), n, 8)
+	# la rastrelliera: due cavalletti, una traversa, tre lance e uno scudo tondo
+	var rp := Vector3(6.4, 0, 3.6)
+	var ry := atan2(rp.x, rp.z)
+	var rg := Node3D.new()
+	rg.position = rp
+	rg.rotation.y = ry
+	s.add_child(rg)
+	for lato in [-1.0, 1.0]:
+		Edifici.cilindro(0.05, 0.06, 1.5, Vector3(lato * 0.75, 0.72, 0.18), legno, rg, 5).rotation.x = 0.25
+		Edifici.cilindro(0.05, 0.06, 1.5, Vector3(lato * 0.75, 0.72, -0.18), legno, rg, 5).rotation.x = -0.25
+	Edifici.scatola(Vector3(1.8, 0.07, 0.07), Vector3(0, 1.38, 0), legno, rg)
+	for j in range(3):
+		var asta := Edifici.cilindro(0.028, 0.032, 2.5, Vector3(-0.5 + j * 0.5, 1.2, -0.2), legno, rg, 5)
+		asta.rotation.x = 0.2
+		var punta := Edifici.cilindro(0.0, 0.055, 0.3, Vector3(-0.5 + j * 0.5, 2.55, 0.07), Edifici.mat(Color(0.5, 0.52, 0.55), 0.45, 0.3), rg, 4)
+		punta.rotation.x = 0.2
+	var scudo := Edifici.cilindro(0.48, 0.48, 0.07, Vector3(0.1, 0.5, -0.36), Edifici.mat(Color(0.36, 0.14, 0.1), 0.8), rg, 12)
+	scudo.rotation.x = PI / 2.0 - 0.3
+	# l'entrata: due pali con la lanterna di carta e una corda di bandierine stinte
+	var cime: Array = []
+	for lato in [-1.0, 1.0]:
+		var base := Vector3(lato * 3.6, 0, 10.4)
+		Edifici.cilindro(0.08, 0.11, 3.4, base + Vector3(0, 1.7, 0), legno, s, 6)
+		Edifici.scatola(Vector3(0.7, 0.06, 0.06), base + Vector3(lato * -0.3, 3.1, 0), legno, s)
+		Edifici.lanterna_carta(base + Vector3(lato * -0.55, 2.6, 0), Color(1.0, 0.62, 0.3), n, 1.1)
+		n.add_child(Edifici.falene(base + Vector3(lato * -0.55, 2.6, 0)))
+		cime.append(base + Vector3(0, 3.3, 0))
+	for j in range(1, 9):
+		var t := float(j) / 9.0
+		var q := (cime[0] as Vector3).lerp(cime[1], t) + Vector3(0, -0.5 * sin(PI * t), 0)
+		var band := Edifici.scatola(Vector3(0.3, 0.36, 0.015), q + Vector3(0, -0.2, 0), Edifici.mat([Color(0.5, 0.2, 0.16), Color(0.5, 0.44, 0.3), Color(0.24, 0.3, 0.36)][j % 3], 0.95), s)
+		band.rotation.z = 0.1 * sin(j * 2.1)
+	Edifici.scatola(Vector3(7.2, 0.03, 0.03), (cime[0] as Vector3 + cime[1] as Vector3) * 0.5 + Vector3(0, -0.3, 0), legno, s)
+	# casse, sacchi, legna da ardere, il giaciglio di chi fa la guardia
+	Edifici.cassa(Vector3(5.2, 0, -7.6), 0.8, 0.4, s)
+	Edifici.botte(Vector3(-4.6, 0, -8.6), s)
+	for j in range(7):
+		var ce := Edifici.cilindro(0.1, 0.12, 1.1, Vector3(4.6 + (j % 4) * 0.24, 0.12 + 0.2 * (j / 4), 0.2 + (j % 2) * 0.05), legno, s, 6)
+		ce.rotation = Vector3(PI / 2.0, 0.3, 0)
+	_giaciglio(s, Vector3(-2.6, 0, 5.6), 0.9, Color(0.4, 0.2, 0.16))
+	# lo stendardo dei Senza Strada: un'asta alta con un telo lacero
+	Edifici.cilindro(0.07, 0.09, 6.2, Vector3(-3.2, 3.1, -11.2), legno, s, 6)
+	for j in range(4):
+		var telo := Edifici.scatola(Vector3(1.1 - j * 0.12, 0.72, 0.03), Vector3(-2.6 + j * 0.03, 5.6 - j * 0.7, -11.2), Edifici.mat(Color(0.4, 0.13, 0.1).darkened(0.08 * j), 0.95), s)
+		telo.rotation.z = 0.05 * sin(j * 2.0)
+	_posatoio(n, Vector3(-3.2, 6.25, -11.2))
+
+
+static func _fuoco(n: Node3D, s: Node3D, l: Dictionary) -> void:
+	var legno := Edifici.legno(Color(0.22, 0.15, 0.1))
+	_tronco_seduta(s, Vector3(-2.6, 0, 1.2), atan2(-2.6, 1.2) + PI / 2.0, 1.9)
+	_giaciglio(s, Vector3(1.9, 0, -1.9), -0.8, Color(0.3, 0.3, 0.4))
+	# un'asta piantata con la lanterna di chi è passato di qui
+	Edifici.cilindro(0.04, 0.05, 2.6, Vector3(-1.3, 1.25, -2.5), legno, s, 5).rotation.z = 0.08
+	Edifici.lanterna_carta(Vector3(-1.05, 2.2, -2.5), Color(1.0, 0.66, 0.34), n, 0.8)
+	Edifici.scatola(Vector3(0.5, 0.04, 0.04), Vector3(-1.2, 2.5, -2.5), legno, s)
+	match String(l.get("variante", "")):
+		"barca":
+			# la barca in secca: lo scafo rovesciato su un fianco, il remo, la canna piantata sulla riva
+			var g := Node3D.new()
+			g.position = Vector3(3.4, 0, 2.6)
+			g.rotation = Vector3(0, 0.6, 0.0)
+			s.add_child(g)
+			var fasc := Edifici.legno(Color(0.26, 0.2, 0.15))
+			var scafo := Edifici.cilindro(0.75, 0.75, 3.8, Vector3(0, 0.38, 0), fasc, g, 8)
+			scafo.rotation.z = PI / 2.0
+			scafo.scale = Vector3(0.62, 1.0, 1.0)
+			for sx in [-1.0, 1.0]:
+				var prua := Edifici.cilindro(0.0, 0.74, 1.1, Vector3(sx * 2.4, 0.38, 0), fasc, g, 8)
+				prua.rotation.z = sx * -PI / 2.0
+				prua.scale = Vector3(0.62, 1.0, 1.0)
+			for j in range(3):
+				Edifici.scatola(Vector3(0.1, 0.06, 1.5), Vector3(-1.2 + j * 1.2, 0.88, 0), legno, g)
+			var remo := Edifici.cilindro(0.03, 0.03, 2.6, Vector3(0.4, 0.9, 0.85), legno, g, 5)
+			remo.rotation = Vector3(0.3, 0, 1.2)
+			Edifici.cilindro(0.015, 0.03, 3.2, Vector3(5.8, 1.4, 4.4), legno, s, 5).rotation = Vector3(0.5, 0.6, 0)
+		"pietre":
+			# tre pietre ritte con le rune (quelle della scenografia), dove il server ha messo gli ostacoli
+			var j := 0
+			for u in l.urti:
+				if float(u.r) < 0.7 or j > 2 or (absf(float(u.x)) < 0.01 and absf(float(u.z)) < 0.01):
+					continue
+				var pr := RandomNumberGenerator.new()
+				pr.seed = 410 + j
+				var pi := Scenografia._pietra_runica(pr)
+				pi.position = Vector3(float(u.x), 0, float(u.z))
+				pi.rotation.y = j * 1.9
+				pi.scale = Vector3.ONE * (1.15 + 0.2 * j)
+				s.add_child(pi)
+				j += 1

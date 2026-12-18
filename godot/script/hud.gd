@@ -69,6 +69,7 @@ var esperienza: ProgressBar
 var esperienza_txt: Label
 var bott_qui: Button
 var bott_villaggio: Button
+var bott_falo: Button                # rinascita al fuoco scelto (solo se il server la offre: messaggio `dead` con `falo`)
 var _firma_effetti := ""
 var _firma_effetti_b := ""
 var lancio_b: ProgressBar
@@ -366,6 +367,10 @@ func _ready() -> void:
 	bott_villaggio = Button.new()
 	bott_villaggio.pressed.connect(func() -> void: Rete.manda({"t": "respawn", "mode": "town"}))
 	vm.add_child(bott_villaggio)
+	bott_falo = Button.new()
+	bott_falo.pressed.connect(func() -> void: Rete.manda({"t": "respawn", "mode": "falo"}))
+	bott_falo.visible = false
+	vm.add_child(bott_falo)
 
 
 func chat_attiva() -> bool:
@@ -695,6 +700,9 @@ func _process(dt: float) -> void:
 		bott_qui.text = "Rinasci qui con metà vita" if da >= 8.0 else "Rinasci qui (fra %d s)" % int(ceil(8.0 - da))
 		bott_villaggio.disabled = da < 3.0
 		bott_villaggio.text = ("Torna all'ingresso della Prova" if not gioco.prova.is_empty() else "Torna al villaggio") if da >= 3.0 else "Torna al villaggio (fra %d s)" % int(ceil(3.0 - da))
+		bott_falo.visible = gioco.falo_morte != ""
+		bott_falo.disabled = da < 3.0
+		bott_falo.text = ("Rinasci al fuoco: %s" % gioco.falo_morte) if da >= 3.0 else "Rinasci al fuoco (fra %d s)" % int(ceil(3.0 - da))
 		if Mappe.in_arena(gioco.me.x, gioco.me.z):
 			# nell'arena si rinasce sempre a una porta, anche da soli dopo 5 secondi
 			bott_qui.visible = false

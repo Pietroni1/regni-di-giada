@@ -79,6 +79,8 @@ const STATUE := {
 	"statua_muschio": {"completo": ["lama", 2], "arma": "lancia", "testa": "topknot", "materia": 3, "colore": Color(0.24, 0.34, 0.27), "luce": Color(0.35, 1.0, 0.6)},
 	"custode_serra": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_bronzo"], "materia": 3, "colore": Color(0.42, 0.6, 0.72), "luce": Color(0.5, 0.9, 1.0), "oro": 0.4},
 	"custode_insonne": {"completo": ["lama", 4], "arma": "sword", "capi": ["elmo_drago"], "materia": 3, "colore": Color(0.22, 0.2, 0.26), "luce": Color(0.65, 0.3, 1.0), "aureola": true},
+	# il custode del rito del Tempio dei Giuramenti Infranti: pietra scura, crepe e occhi di fiamma fredda
+	"giurato_caduto": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_cornuto"], "materia": 3, "colore": Color(0.2, 0.23, 0.3), "luce": Color(0.3, 0.95, 0.8), "aureola": true},
 }
 
 

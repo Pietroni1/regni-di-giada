@@ -46,6 +46,7 @@ var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messa
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
 var marchi_miei: Dictionary = {}       # id del nemico → { n, resto }: i Marchi che ho inciso io (Ombra)
 var ultima_tecnica := ""               # ultima tecnica di rotazione usata (Flusso: ripeterla lo spezza)
+var falo_morte := ""                 # il fuoco a cui si può rinascere (dal messaggio `dead`; "" = nessuno)
 var effetti_bersagli: Dictionary = {}   # id → { nome effetto: millisecondi di fine } (ferite, veleni, marchi, stordimenti)
 var lanci_nemici: Dictionary = {}  # id → { nome, fine, durata }: lanci in corso di mostri e giocatori nemici (da interrompere)
 var coda: Dictionary = {}          # tecnica premuta poco prima che fosse pronta: { sid, quando }
@@ -426,6 +427,35 @@ func _su_fx(m: Dictionary) -> void:
 					s.corpo.metti_aura(String(m.get("a", "")))
 				if s == me:
 					Suoni.suona("aura", -6.0, 1.0 if String(m.get("a", "")) != "" else 0.7)
+		"luogo":
+			# qualcosa è successo in un luogo (server/luoghi.js): un fuoco scelto, un braciere acceso, un'offerta, il custode
+			if s == null:
+				return
+			var p0 := s.global_position
+			var freddo := Color(0.3, 0.95, 0.8)
+			match String(m.get("a", "")):
+				"falo":
+					fx.bagliore(p0 + Vector3(0, 1.3, 0), Color(1.0, 0.6, 0.25), 3.2, 0.6)
+					fx.scintille(p0 + Vector3(0, 0.9, 0), Color(1.0, 0.7, 0.3), 28, 4.0, 1.1, 1.5, 0.16)
+					Suoni.suona("magia", -8.0, 0.7)
+				"braciere":
+					fx.bagliore(p0 + Vector3(0, 1.7, 0), freddo, 2.6, 0.5)
+					fx.scintille(p0 + Vector3(0, 1.6, 0), freddo, 20, 3.5, 0.9, 1.0, 0.14)
+					Suoni.suona("magia", -8.0, 0.55)
+				"offerta":
+					fx.colonna(p0, Color(1.0, 0.85, 0.5), 0.9, 6.0, 1.2)
+					fx.scintille(p0 + Vector3(0, 1.2, 0), Color(1.0, 0.9, 0.6), 24, 3.0, 1.2, 1.0, 0.12)
+					Suoni.suona("aura", -6.0, 1.6)
+				"desto":
+					fx.rune(p0, freddo, 6.0, 2.2)
+					fx.colonna(p0, freddo, 2.2, 11.0, 1.5)
+					fx.crepe(p0, freddo, 6.0, 2.6)
+					fx.lampo(p0 + Vector3(0, 3, 0), freddo, 7.0, 22.0, 0.6)
+					fx.polvere(p0, 4.0, 30)
+					Suoni.suona("tuono", -4.0, 0.8)
+				"pietra":
+					fx.polvere(p0, 3.0, 34)
+					fx.bagliore(p0 + Vector3(0, 2.0, 0), freddo, 3.0, 0.7)
 		"proc":
 			if s == me:
 				var b: Dictionary = Dati.BUFFS.get(String(m.get("b", "")), {})
@@ -477,6 +507,7 @@ func _su_pos(m: Dictionary) -> void:
 
 func _su_dead(m: Dictionary) -> void:
 	morto_da = ora()
+	falo_morte = str(m.falo) if m.get("falo") != null else ""
 	coda = {}
 	intento = {}
 	Suoni.suona("morte")

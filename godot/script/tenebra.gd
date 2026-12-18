@@ -99,9 +99,14 @@ var _giorno_mappe: Dictionary = {}   # tavolozze di giorno delle mappe lontane, 
 var _luce_base: Transform3D          # dov'era il sole della scena (le Prove all'aperto tengono quello)
 var _seminato := false
 var _notte_ora := 0.0                # l'ultima `notte` messa agli shader
+static var buio := 0.0              # la stessa, per chi non ha il nodo sotto mano (fuochi: di giorno fanno meno luce)
 var _nebbia: FogVolume               # nebbia bassa del mondo dei regni (shader/nebbia_bassa.gdshader)
 var _lume_mio: OmniLight3D           # il lume del viandante: una luce calda attorno a chi gioca, di notte e nelle Prove
 var _mat_nebbia: ShaderMaterial
+var _nebbia_mappa: FogVolume          # i banchi bassi delle mappe lontane (Selva, Distesa, Arena)
+var _mat_mappe: Dictionary = {}       # id della mappa → materiale con le sue altezze
+var _rumore_nebbia: NoiseTexture3D
+const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.8}     # quanta nebbia bassa, rispetto al mondo dei regni
 var _t_luci := 0.0
 var _ora: Dictionary = {}
 var _meta := "sangue"
@@ -376,6 +381,12 @@ func _process(dt: float) -> void:
 			(l as Light3D).light_energy = float(l.get_meta("energia", 1.0)) * quanto
 		for f in get_tree().get_nodes_in_group("falene"):
 			(f as GPUParticles3D).emitting = _notte_ora > 0.6
+		# le nebbie dei luoghi (tempio, rive): rade di giorno, fitte di notte e al crepuscolo
+		var cr: float = gioco.cielo.crepuscolo() if (gioco != null and gioco.cielo != null) else 0.0
+		for v in get_tree().get_nodes_in_group("nebbie_notte"):
+			var fv := v as FogVolume
+			fv.visible = Impostazioni.qualita >= 1
+			(fv.material as FogMaterial).density = float(fv.get_meta("densita", 0.05)) * clampf(0.2 + 0.8 * _notte_ora + 0.05 * cr, 0.0, 1.0)
 	var meta := _meta_valori()
 	var k := 1.0 if Cielo.subito else 1.0 - exp(-dt * 1.6)
 	for c in CHIAVI_COLORE + ["orizzonte", "sole_disco"]:
@@ -407,6 +418,7 @@ func _applica_valori() -> void:
 	var n := 1.0 if (_prova != "" or c == null) else c.notte()
 	RenderingServer.global_shader_parameter_set(&"notte", n)
 	_notte_ora = n
+	buio = n
 	_lucciole_e_acqua(n, c)
 	if _dentro or env == null:
 		return
@@ -469,10 +481,53 @@ func _nebbia_volumetrica(n: float, c: Cielo) -> void:
 		return
 	_nebbia.visible = not _dentro and _zona == "" and _prova == ""
 	var banchi := lerpf(0.02, 0.15, n) + cr * 0.22 + tempo_nebbia * 0.55 + pioggia * 0.1
-	_mat_nebbia.set_shader_parameter("densita", banchi)
-	_mat_nebbia.set_shader_parameter("spessore", 2.4 + tempo_nebbia * 3.0 + cr * 0.8)
-	_mat_nebbia.set_shader_parameter("colore", col.lerp(Color(0.82, 0.86, 0.95), 0.45))
-	_mat_nebbia.set_shader_parameter("luce", col.lerp(_ora.astro, 0.35 * n) * lerpf(0.4, 0.7, n))
+	# nelle mappe lontane gli stessi banchi, con le altezze della mappa (la Selva ne ha di più, la Distesa di meno)
+	var mat := _mat_nebbia
+	var in_mappa := not _dentro and _prova == "" and BANCHI_MAPPE.has(_zona)
+	if in_mappa:
+		mat = _materiale_mappa(_zona)
+		banchi *= float(BANCHI_MAPPE[_zona])
+	if _nebbia_mappa != null:
+		_nebbia_mappa.visible = in_mappa and mat != null
+		if _nebbia_mappa.visible:
+			_nebbia_mappa.material = mat
+	if mat == null:
+		return
+	mat.set_shader_parameter("densita", banchi)
+	mat.set_shader_parameter("spessore", 2.4 + tempo_nebbia * 3.0 + cr * 0.8)
+	mat.set_shader_parameter("colore", col.lerp(Color(0.82, 0.86, 0.95), 0.45))
+	mat.set_shader_parameter("luce", col.lerp(_ora.astro, 0.35 * n) * lerpf(0.4, 0.7, n))
+
+
+## Il materiale dei banchi bassi di una mappa lontana (si fa la prima volta che ci si entra).
+func _materiale_mappa(id: String) -> ShaderMaterial:
+	if _mat_mappe.has(id):
+		return _mat_mappe[id]
+	var defs := Mappe.definizioni()
+	var arr := Mappe.griglia(id)
+	if not defs.has(id) or arr.is_empty() or _rumore_nebbia == null:
+		return null
+	var g: Dictionary = defs[id].griglia
+	var lato := int(g.lato)
+	var im := Image.create_from_data(lato, lato, false, Image.FORMAT_RF, arr.to_byte_array())
+	var basso := INF
+	for v in arr:
+		basso = minf(basso, v)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shader/nebbia_bassa.gdshader")
+	m.set_shader_parameter("altezze", ImageTexture.create_from_image(im))
+	m.set_shader_parameter("rumore", _rumore_nebbia)
+	m.set_shader_parameter("origine", Vector2(float(g.x0), float(g.z0)))
+	m.set_shader_parameter("passo", float(g.passo))
+	m.set_shader_parameter("lato", float(lato))
+	m.set_shader_parameter("quota_base", basso + 5.0)
+	_mat_mappe[id] = m
+	if _nebbia_mappa == null:
+		_nebbia_mappa = FogVolume.new()
+		_nebbia_mappa.shape = RenderingServer.FOG_VOLUME_SHAPE_WORLD
+		_nebbia_mappa.visible = false
+		add_child(_nebbia_mappa)
+	return m
 
 
 ## I banchi bassi del mondo dei regni: un volume grande quanto il mondo, la quota del terreno da una texture.
@@ -490,6 +545,7 @@ func _crea_nebbia() -> void:
 	rumore.depth = 48
 	rumore.seamless = true
 	rumore.noise = fn
+	_rumore_nebbia = rumore
 	_mat_nebbia = ShaderMaterial.new()
 	_mat_nebbia.shader = preload("res://shader/nebbia_bassa.gdshader")
 	_mat_nebbia.set_shader_parameter("altezze", ImageTexture.create_from_image(im))

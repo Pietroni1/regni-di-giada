@@ -897,6 +897,9 @@ La TECNICA SUPREMA (tasto V) ha una ricarica di 30 secondi: ogni colpo finale la
 IL CIELO
 Il mondo ha il suo giorno e la sua notte, uguali per tutti (un giorno dura 48 minuti), e il tempo cambia zona per zona: pioggia e nebbia nelle Terre dei Regni, neve sull'Altopiano, vento di sabbia nella Distesa. L'ora e il tempo stanno sotto il nome della zona, in alto a destra; /ora e /meteo li scrivono in chat. Dalle Impostazioni puoi tenere sempre giorno o sempre notte.
 
+I LUOGHI
+Nel mondo aperto ci sono luoghi con qualcosa da fare (i nomi stanno sulla mappa). FUOCHI e BIVACCHI: restando accanto alle fiamme, fuori dal combattimento, vita e Mana tornano in fretta e dopo qualche secondo sei «Ben riposato» (più esperienza); clicca il fuoco per sceglierlo come punto di rinascita. SANTUARIO delle Cento Campanelle: un'offerta all'altare dà più tael e più bottino per mezz'ora. TEMPIO dei Giuramenti Infranti: accendi i tre bracieri prima che si spengano e affronta chi si desta. Chi cade perde i favori dei luoghi.
+
 FINESTRE
 {mappa}: mappa grande delle zone  ·  {diario}: diario delle missioni  ·  J: imprese, titoli e boss del mondo  ·  {inventario}: inventario  ·  {personaggio}: personaggio e punti statistica  ·  {abilita}: abilità e Via (dal livello 5)  ·  {amici}: amici  ·  {impostazioni}: impostazioni (lì puoi cambiare i tasti)  ·  Esc: chiude / menu
 Trascina tecniche e pozioni sulla barra rapida; tasto destro su un tasto della barra per svuotarlo.

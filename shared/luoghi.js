@@ -9,6 +9,10 @@
 // neve dipinta sul terreno, `sentieri` [[[x, z], …], …] selciato dipinto lungo le linee, `png` [{ role, nome, x, z,
 // face }] personaggi che il server fa nascere lì. Gli urti sono cerchi { t: 'c', x, z, r } o rettangoli ruotati
 // { t: 'b', x, z, hw, hd, rot }.
+// Cose da fare (server/luoghi.js): `punti` [{ ruolo: 'falo' | 'altare' | 'braciere', nome, x, z }] diventano entità
+// con cui si parla come coi PNG; `rito` (i tre bracieri che destano un custode), `offerta` (l'altare), `branchi`
+// [{ tipi, x, z }] mostri propri del luogo, `terra` { r0, r1 } terra battuta dipinta attorno al centro, `arida`
+// { r0, r1 } erba secca e terra nuda (terra morta) attorno al luogo.
 const giro = (n, r, salta = () => false) => {
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -60,6 +64,41 @@ const PINI_BORGO = (() => {
   }
   return out;
 })();
+
+// ------------------------------------------------------------------ Tempio dei Giuramenti Infranti (tempio caduto)
+// Ai piedi dei monti dell'ovest, in terra morta. Si arriva da est (z locale positivo) lungo un viale di colonne
+// spezzate; la sala è senza tetto: due file di colonne (alcune intere, altre mozze o a terra), il muro di fondo col
+// grande occhio rotto, il Giurato di pietra inginocchiato e senza testa (la testa è rotolata fra le colonne), l'altare
+// e tre bracieri spenti attorno al cerchio del rito. `h` = altezza della colonna (7.2 intera, meno = spezzata);
+// `giu` = verso in cui è caduto il resto (angolo locale), per i rocchi a terra.
+const COLONNE_TEMPIO = [
+  { x: -8.5, z: -14, h: 7.2 }, { x: -8.5, z: -8, h: 7.2 }, { x: -8.5, z: -2, h: 3.4 }, { x: -8.5, z: 4, h: 7.2 }, { x: -8.5, z: 10, h: 1.3, giu: -1.9 },
+  { x: 8.5, z: -14, h: 7.2 }, { x: 8.5, z: -8, h: 2.2, giu: 1.3 }, { x: 8.5, z: -2, h: 7.2 }, { x: 8.5, z: 4, h: 4.6 }, { x: 8.5, z: 10, h: 7.2 },
+  // il viale: colonne più basse, quasi tutte rotte
+  { x: -4.6, z: 19, h: 2.6, viale: 1 }, { x: 4.6, z: 19, h: 4.2, viale: 1 }, { x: -4.6, z: 31, h: 4.2, viale: 1 }, { x: 4.6, z: 31, h: 1.1, viale: 1, giu: 0.9 },
+];
+// rocchi a terra (cerchi d'urto): dove sono cadute le colonne spezzate, e la testa del Giurato
+const ROCCHI_TEMPIO = COLONNE_TEMPIO.filter(c => c.giu != null).flatMap(c => [2.2, 4.3].map(d => ({
+  x: +(c.x + Math.sin(c.giu) * d).toFixed(2), z: +(c.z + Math.cos(c.giu) * d).toFixed(2), r: 0.75, rot: c.giu })));
+const BRACIERI_TEMPIO = [{ x: 0, z: 9 }, { x: -5.2, z: 0 }, { x: 5.2, z: 0 }];
+// alberi morti attorno al tempio (sempre gli stessi: il server ci mette gli urti, il client i tronchi)
+const ALBERI_TEMPIO = [[-17, 23, 1.2], [19, 30, 1.0], [-24, 6, 1.3], [23, 9, 1.1], [-21, -13, 1.0], [20, -24, 1.25], [-9, -27, 1.1], [9, 37, 0.9], [-13, 36, 1.05], [27, -8, 0.95]]
+  .map(([x, z, s]) => ({ x, z, s }));
+
+// ------------------------------------------------------------------ Santuario delle Cento Campanelle
+// In cima a un colle a est, sopra il lago. Una scala di pietra sale da sud (z locale positivo) sotto sette portali
+// laccati di rosso, storti dal tempo; in cima la terrazza col padiglione dell'altare, l'Albero Bianco che di notte
+// fiorisce di luce, e le corde con le campanelle tese fra i pali.
+const PORTALI_SANTUARIO = [13.5, 17.2, 20.9, 24.6, 28.3, 32, 35.7];
+const PALI_SANTUARIO = [-150, -110, -70, -30, 30, 70, 110, 150].map(g => ({
+  x: +(Math.sin(g * Math.PI / 180) * 9.6).toFixed(2), z: +(-Math.cos(g * Math.PI / 180) * 9.6).toFixed(2) }));
+
+// ------------------------------------------------------------------ Bivacco dei Senza Strada (accampamento)
+// A sud, fra i due regni, poco sopra la Valle delle Braci. Un grande falò in un cerchio di pietre, tronchi per sedersi,
+// tre tende, un carro coperto, la pentola sul treppiede, la rastrelliera delle armi. L'entrata guarda a nord.
+const TENDE_BIVACCO = [{ x: -7.5, z: -5.5, rot: 0.95 }, { x: 0.5, z: -9.2, rot: 0 }, { x: 8, z: -5, rot: -1.0 }];
+// cavalli di frisia (pali incrociati e appuntiti) sul lato da cui arrivano le bestie
+const BARRIERE_BIVACCO = [{ x: -11.6, z: -1.5, rot: 1.45 }, { x: -6.2, z: -10.4, rot: 0.55 }, { x: 6.6, z: -10.2, rot: -0.6 }, { x: 11.8, z: -1.0, rot: -1.5 }];
 
 export const LUOGHI = [
   {
@@ -117,6 +156,116 @@ export const LUOGHI = [
       ...PINI_BORGO.map(p => ({ t: 'c', x: p.x, z: p.z, r: +(0.55 * p.s).toFixed(2) })),
     ],
   },
+  {
+    id: 'tempio', nome: 'Tempio dei Giuramenti Infranti', tipo: 'tempio', x: -203, z: -101, rot: 1.571,
+    piano: { y: 6.2, r0: 28, r1: 44 }, libero: 42, quiete: 48, cancello: { z: 36 },
+    arida: { r0: 30, r1: 58 },                         // terra morta tutt'attorno: erba secca e terra nuda
+    sentieri: [[[0, 42], [0, 15]]], piazza: 0,
+    colonne: COLONNE_TEMPIO, rocchi: ROCCHI_TEMPIO, testa: { x: 5.4, z: 5.6, r: 1.15 },
+    statua: { x: 0, z: -12.5, r: 2.7 }, altare: { x: 0, z: -5.6 }, cerchio: { x: 0, z: 3, r: 6 }, alberi: ALBERI_TEMPIO,
+    // il rito: accesi tutti e tre i bracieri si desta il custode (server/luoghi.js)
+    rito: { mostro: 'giurato_caduto', x: 0, z: 3, accesoS: 90, riposoS: 600, pazienzaS: 150 },
+    punti: [
+      ...BRACIERI_TEMPIO.map((b, i) => ({ ruolo: 'braciere', nome: 'Braciere del Giuramento', x: b.x, z: b.z, k: i })),
+    ],
+    // gli spiriti che vegliano il viale (branchi propri del luogo: fuori di qui non ce ne sono)
+    branchi: [{ tipi: ['spirito_lanterna', 'spirito_lanterna', 'spirito_lanterna'], x: -15, z: 27 }, { tipi: ['spirito_lanterna', 'spirito_lanterna', 'spirito_lanterna', 'spirito_lanterna'], x: 17, z: 21 }],
+    urti: [
+      ...COLONNE_TEMPIO.map(c => ({ t: 'c', x: c.x, z: c.z, r: c.viale ? 0.75 : 0.95 })),
+      ...ROCCHI_TEMPIO.map(c => ({ t: 'c', x: c.x, z: c.z, r: c.r })),
+      { t: 'c', x: 5.4, z: 5.6, r: 1.15 },                                       // la testa caduta
+      { t: 'c', x: 0, z: -12.5, r: 2.7 },                                        // il Giurato di pietra
+      { t: 'b', x: 0, z: -5.6, hw: 1.5, hd: 0.8, rot: 0 },                       // l'altare
+      { t: 'b', x: -6.6, z: -17, hw: 4.4, hd: 0.7, rot: 0 }, { t: 'b', x: 6.6, z: -17, hw: 4.4, hd: 0.7, rot: 0 }, { t: 'b', x: 0, z: -17, hw: 2.4, hd: 0.7, rot: 0 },   // il muro di fondo
+      { t: 'b', x: -11, z: -11.5, hw: 0.7, hd: 5.6, rot: 0 }, { t: 'b', x: 11, z: -14.6, hw: 0.7, hd: 2.6, rot: 0 },   // i resti dei muri di lato
+      ...BRACIERI_TEMPIO.map(b => ({ t: 'c', x: b.x, z: b.z, r: 0.6 })),
+      { t: 'c', x: -5.6, z: 25, r: 1.0 }, { t: 'c', x: 5.6, z: 25, r: 1.0 },      // le due statue del viale
+      ...ALBERI_TEMPIO.map(a => ({ t: 'c', x: a.x, z: a.z, r: +(0.45 * a.s).toFixed(2) })),
+    ],
+  },
+  {
+    id: 'santuario', nome: 'Santuario delle Cento Campanelle', tipo: 'santuario', x: 147, z: -49, rot: 0,
+    piano: { y: 10.3, r0: 11, r1: 20 }, libero: 21, quiete: 30, cancello: { z: 38 },
+    sentieri: [[[0, 41], [0, 9]]], piazza: 9.4,
+    portali: PORTALI_SANTUARIO, pali: PALI_SANTUARIO, albero: { x: -5.6, z: 2.6 }, padiglione: { x: 0, z: -4.6 },
+    // l'offerta all'altare: costo in tael per livello, effetto `favore_santuario`
+    offerta: { taelPerLivello: 15, buff: 'favore_santuario' },
+    punti: [{ ruolo: 'altare', nome: "Altare delle Campanelle", x: 0, z: -1.6 }],
+    urti: [
+      { t: 'b', x: 0, z: -5.4, hw: 2.9, hd: 1.9, rot: 0 },                        // il padiglione (dietro l'altare)
+      { t: 'c', x: 0, z: -1.6, r: 0.75 },                                         // la cassa delle offerte
+      { t: 'c', x: -5.6, z: 2.6, r: 1.25 },                                       // l'Albero Bianco
+      ...PALI_SANTUARIO.map(p => ({ t: 'c', x: p.x, z: p.z, r: 0.3 })),
+      ...PORTALI_SANTUARIO.flatMap(z => [{ t: 'c', x: -1.95, z, r: 0.32 }, { t: 'c', x: 1.95, z, r: 0.32 }]),
+      { t: 'c', x: -3.4, z: 9.6, r: 0.5 }, { t: 'c', x: 3.4, z: 9.6, r: 0.5 },     // le lanterne in cima alla scala
+      { t: 'c', x: 5.2, z: 1.2, r: 0.7 },                                         // la conca dell'incenso
+    ],
+  },
+  {
+    id: 'bivacco', nome: 'Bivacco dei Senza Strada', tipo: 'bivacco', x: -22, z: 158, rot: 3.1416,
+    piano: { y: 3.9, r0: 12, r1: 20 }, libero: 16, quiete: 26, terra: { r0: 7, r1: 13 },
+    tende: TENDE_BIVACCO, carro: { x: -8.6, z: 5.4, rot: 0.5 }, barriere: BARRIERE_BIVACCO,
+    punti: [{ ruolo: 'falo', nome: 'Falò del Bivacco', x: 0, z: 0, tg: 1.5 }],
+    png: [
+      { role: 'erbe', nome: 'Vivandiera Ruo', x: -6.2, z: 3.2, face: versoCentro(-6.2, 3.2) },
+      { role: 'veterano', nome: 'Vecchio Han', x: 2.9, z: 1.5, face: versoCentro(2.9, 1.5) },
+    ],
+    urti: [
+      { t: 'c', x: 0, z: 0, r: 1.25 },                                            // il falò
+      ...TENDE_BIVACCO.map(t => ({ t: 'b', x: t.x, z: t.z, hw: 1.9, hd: 1.6, rot: t.rot })),
+      { t: 'b', x: -8.6, z: 5.4, hw: 2.3, hd: 1.2, rot: 0.5 },                    // il carro
+      { t: 'c', x: 3.2, z: -3.0, r: 0.6 },                                        // la pentola sul treppiede
+      { t: 'c', x: 6.4, z: 3.6, r: 0.7 },                                         // la rastrelliera delle armi
+      { t: 'c', x: -3.6, z: 10.4, r: 0.3 }, { t: 'c', x: 3.6, z: 10.4, r: 0.3 },   // i pali con le lanterne all'entrata
+      { t: 'c', x: -3.4, z: -2.2, r: 0.55 }, { t: 'c', x: 0.2, z: 3.9, r: 0.55 },  // due tronchi per sedersi
+      ...BARRIERE_BIVACCO.map(b => ({ t: 'b', x: b.x, z: b.z, hw: 1.7, hd: 0.55, rot: b.rot })),
+    ],
+  },
+  {
+    id: 'fuoco_riva', nome: 'Fuoco del Barcaiolo', tipo: 'fuoco', variante: 'barca', x: -214, z: -27, rot: 0.3,
+    piano: { y: 2.6, r0: 5, r1: 11 }, libero: 7, quiete: 15, terra: { r0: 2.5, r1: 6 },
+    punti: [{ ruolo: 'falo', nome: 'Fuoco del Barcaiolo', x: 0, z: 0 }],
+    urti: [{ t: 'c', x: 0, z: 0, r: 0.95 }, { t: 'c', x: -2.6, z: 1.2, r: 0.5 }, { t: 'b', x: 3.4, z: 2.6, hw: 2.0, hd: 0.8, rot: 0.6 }],
+  },
+  {
+    id: 'fuoco_pietre', nome: 'Fuoco delle Tre Pietre', tipo: 'fuoco', variante: 'pietre', x: 117, z: -138, rot: 0.7,
+    piano: { y: 4.9, r0: 5, r1: 11 }, libero: 7, quiete: 15, terra: { r0: 2.5, r1: 6 },
+    punti: [{ ruolo: 'falo', nome: 'Fuoco delle Tre Pietre', x: 0, z: 0 }],
+    urti: [{ t: 'c', x: 0, z: 0, r: 0.95 }, { t: 'c', x: -2.6, z: 1.2, r: 0.5 },
+      { t: 'c', x: -1.6, z: -4.2, r: 0.8 }, { t: 'c', x: 1.5, z: -4.6, r: 0.9 }, { t: 'c', x: 4.2, z: -2.6, r: 0.75 }],
+  },
+];
+
+// ------------------------------------------------------------------ cose da fare nei luoghi (server/luoghi.js)
+// Riposo accanto a un fuoco (`punti` di ruolo «falo»): fuori dal combattimento, entro `raggio` metri, vita e Mana
+// tornano in fretta; dopo `dopoS` secondi si è «Ben riposati» (effetto `ben_riposato`). Parlando col fuoco lo si
+// sceglie come punto di rinascita (al posto del villaggio, solo per chi cade nel mondo aperto).
+export const RIPOSO = { raggio: 6.5, quieteMs: 5000, pctS: 6, dopoS: 6, buff: 'ben_riposato' };
+// Effetti dati dai luoghi (aggiunti a BUFFS in shared/data.js): durano a lungo e si ritrovano rientrando in gioco.
+export const BUFFS_LUOGHI = {
+  ben_riposato: { name: 'Ben riposato', glyph: '休', dur: 1200, luogo: true, stats: { expPct: [5, 0] }, desc: 'Ti sei scaldato a un fuoco: 5% di esperienza in più dai mostri.' },
+  favore_santuario: { name: 'Favore delle Campanelle', glyph: '鈴', dur: 1800, luogo: true, stats: { taelPct: [12, 0], dropPct: [8, 0] }, desc: "Hai lasciato un'offerta al Santuario: più tael e più bottino dai mostri." },
+};
+// Personaggi e cose con cui si parla nei luoghi (aggiunti a NPC_ROLES in shared/data.js).
+export const NPC_LUOGHI = {
+  falo: { name: 'Fuoco', title: 'Riposo' },
+  altare: { name: 'Altare', title: 'Offerta' },
+  braciere: { name: 'Braciere', title: 'Rito' },
+  veterano: { name: 'Vecchio Han', title: 'Veterano dei Senza Strada' },
+};
+// Il custode che il rito dei tre bracieri desta nel Tempio (aggiunto a MOBS in shared/data.js).
+export const MOBS_LUOGHI = {
+  giurato_caduto: { name: 'Il Giurato Senza Riposo', cast: { name: 'Giuramento Infranto', ms: 2600, mult: 2.5, cd: 12000, raggio: 8 },
+    lvl: 24, hp: 15000, atk: 104, def: 40, exp: 5200, speed: 4.6, aggro: 16, range: 3.2, aspd: 2000, model: 'terracotta', color: 0x3a4a5a, scale: 1.55,
+    respawn: 0, rito: true, tael: [900, 1600],
+    drops: [['ginseng_g', 0.6, 1, 2], ['loto_g', 0.4, 1, 2], ['minerale_ferro', 0.5, 1, 3], ['frammento_obelisco', 0.12]] },
+};
+export const FRASI_VETERANO = [
+  'Siediti, il fuoco è di tutti. Chi si scalda qui riparte con la testa più sgombra, e se cade si risveglia accanto alle braci: basta dirlo al fuoco.',
+  'A sud la valle ogni tanto si accende. Quando senti la terra tremare non andarci da solo: il Colosso non ha fretta, e non ha pietà.',
+  "A ovest, sotto i monti, c'è un tempio senza tetto. Tre bracieri freddi attorno a un cerchio: dicono che accesi tutti e tre destino chi giurò di custodirlo. Io non ho mai avuto il coraggio.",
+  "Sul colle a est suonano cento campanelle. Lascia un'offerta all'altare, se passi: la fortuna, da queste parti, va pagata in anticipo.",
+  'Senza Strada ci chiamano, perché le strade dei tre regni non arrivano fin qui. Meglio così: dove finiscono le strade cominciano le storie.',
 ];
 
 // Da locale a mondo, come i box dei villaggi in shared/world.js.
@@ -147,9 +296,10 @@ export function luogoLocale(l, x, z) {
   return { x: dx * c - dz * s, z: dx * s + dz * c };
 }
 
-// Quanta neve e quanto selciato dipingere in un punto del mondo (0-1): li usa l'esportazione del terreno.
+// Quanta neve, quanto selciato e quanta terra battuta dipingere in un punto del mondo (0-1): li usa
+// l'esportazione del terreno.
 export function pitturaLuoghi(x, z, rumore = 0) {
-  let neve = 0, selciato = 0;
+  let neve = 0, selciato = 0, terra = 0, arida = 0;
   for (const l of LUOGHI) {
     const d = Math.hypot(x - l.x, z - l.z);
     if (l.neve && d < l.neve.r1) {
@@ -163,8 +313,16 @@ export function pitturaLuoghi(x, z, rumore = 0) {
       const t = Math.min(1, Math.max(0, (2.6 - m) / 1.3));
       selciato = Math.max(selciato, t * t * (3 - 2 * t));
     }
+    if (l.arida && d < l.arida.r1) {
+      const t = Math.min(1, Math.max(0, (l.arida.r1 - d - rumore * 14) / (l.arida.r1 - l.arida.r0)));
+      arida = Math.max(arida, t * t * (3 - 2 * t));
+    }
+    if (l.terra && d < l.terra.r1) {
+      const t = Math.min(1, Math.max(0, (l.terra.r1 - d - rumore * 3) / (l.terra.r1 - l.terra.r0)));
+      terra = Math.max(terra, t * t * (3 - 2 * t));
+    }
   }
-  return { neve, selciato };
+  return { neve, selciato, terra, arida };
 }
 
 // Sta dentro lo spazio di un luogo? (campo: 'libero' per le piante, 'quiete' per i branchi)

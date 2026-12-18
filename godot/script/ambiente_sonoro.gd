@@ -15,6 +15,7 @@ var _prossimo_verso := 20.0
 var _ora_prima := -1.0
 var _f := 0.0
 var _f2 := 0.0
+var _scoppio := 0.0
 
 
 func _ready() -> void:
@@ -27,6 +28,22 @@ func _ready() -> void:
 		var canto := 0.5 + 0.5 * signf(sin(t * TAU * 31.0))            # il trillo
 		var frase := smoothstep(0.0, 0.08, fmod(t, 1.0)) * (1.0 - smoothstep(0.55, 0.7, fmod(t, 1.0)))
 		return (sin(t * TAU * 4100.0) * 0.5 + sin(t * TAU * 4720.0) * 0.3) * canto * frase * 0.5)
+	# il fuoco che scoppietta (vicino a un falò o a un braciere acceso) e le campanelle del santuario
+	_fondo("fuoco", 5.0, func(t: float) -> float:
+		var soffio := _filtra(_rumore(), 0.06) * 1.6
+		var scoppio := 0.0
+		if randf() < 0.00025:
+			_scoppio = 1.0
+		_scoppio *= 0.9965
+		scoppio = _rumore() * _scoppio * _scoppio * 0.9
+		return soffio * (0.7 + 0.3 * sin(t * TAU * 0.6)) + scoppio)
+	_fondo("campanelle", 8.0, func(t: float) -> float:
+		var v := 0.0
+		for nota in [[0.3, 2093.0], [1.1, 2637.0], [1.9, 3136.0], [2.2, 2349.0], [3.6, 2793.0], [4.4, 3520.0], [4.7, 2093.0], [5.9, 3136.0], [6.8, 2637.0]]:
+			var dt := t - float(nota[0])
+			if dt > 0.0 and dt < 1.4:
+				v += (sin(dt * TAU * float(nota[1])) + 0.4 * sin(dt * TAU * float(nota[1]) * 2.76)) * exp(-dt * 5.0) * 0.22
+		return v)
 	# versi
 	_verso("gufo", 1.6, func(t: float, _d: float) -> float:
 		return (_soffio(t, 0.0, 0.32, 392.0) + _soffio(t, 0.55, 0.6, 349.0)) * 0.6)
@@ -143,6 +160,19 @@ func _process(dt: float) -> void:
 	_volume("pioggia", 0.0 if dentro else pioggia * 0.42, dt)
 	var grilli := n * (1.0 - clampf(pioggia * 2.0 + float(c.m.neve) * 2.0 + float(c.m.sabbia) * 2.0, 0.0, 1.0))
 	_volume("grilli", 0.0 if (dentro or freddo or zona == "distesa" or zona == "arena") else grilli * 0.07, dt)
+	# vicino a un fuoco acceso si sente scoppiettare; al santuario tintinnano le campanelle (di più col vento)
+	var d_fuoco := INF
+	if not dentro:
+		for e: Entita in gioco.ents.values():
+			if e.tipo == "n" and (String(e.info.get("role", "")) == "falo" or (String(e.info.get("role", "")) == "braciere" and int(e.info.get("st", 0)) == 1)):
+				d_fuoco = minf(d_fuoco, Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length())
+	_volume("fuoco", 0.0 if d_fuoco > 22.0 else 0.3 * pow(1.0 - d_fuoco / 22.0, 1.5), dt)
+	var d_camp := INF
+	if not dentro:
+		for l in Dati.gioco.get("LUOGHI", []):
+			if String(l.tipo) == "santuario":
+				d_camp = Vector2(float(l.x) - gioco.me.x, float(l.z) - gioco.me.z).length()
+	_volume("campanelle", 0.0 if d_camp > 45.0 else (0.1 + vento * 0.2) * (1.0 - d_camp / 45.0), dt)
 	if dentro:
 		return
 	# la campana del borgo: all'alba (6) e al tramonto (19), per chi è entro 150 m da un villaggio

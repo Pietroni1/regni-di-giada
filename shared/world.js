@@ -249,7 +249,9 @@ export function zoneAt(x, z) {
 // scenografia è fitta (alberi morti, ossa, rovine), l'esportazione toglie quasi tutti gli alberi vivi e dipinge terra
 // nuda ed erba secca. È lo stesso rumore che usa shared/scenografia.js per i posti «cupi».
 export function terraMorta(x, z) {
-  return smoothstep(0.515, 0.6, fbm(x * 0.021, z * 0.021, 3, 77));
+  const m = smoothstep(0.515, 0.6, fbm(x * 0.021, z * 0.021, 3, 77));
+  // attorno ai luoghi «aridi» (il Tempio) la terra è morta comunque
+  return Math.max(m, pitturaLuoghi(x, z, fbm(x * 0.05 + 9, z * 0.05, 2, 13)).arida);
 }
 
 // La scenografia del mondo aperto (shared/scenografia.js): si genera una volta sola, uguale per server e client.

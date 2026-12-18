@@ -86,6 +86,8 @@ const MAPPA := {
 	"benedizione": ["cura", "loto_cura"], "risonanza": ["chi", "risonanza"], "baluardo": ["terra", "baluardo"],
 	"veleno": ["veleno", "veleno"], "marchio_morte": ["sangue", "teschio"], "scudo": ["cura", "scudo_giada"],
 	"stordimento": ["luce", "stordito"], "__stordito": ["luce", "stordito"],
+	# effetti dei luoghi (fuochi, santuario)
+	"ben_riposato": ["ira", "falo"], "favore_santuario": ["luce", "campanella"],
 	"squilibrio": ["ira", "squilibrato"], "__squilibrato": ["ira", "squilibrato"],
 	# oggetti
 	"ginseng_p": ["sangue", "pozione_p"], "ginseng_m": ["sangue", "pozione_m"], "ginseng_g": ["sangue", "pozione_g"],
@@ -1006,6 +1008,20 @@ class Pennello:
 				crepa(50, 96, 72, 70, ORO, 2.2)
 				busto(50, 54, 0.95, BRONZO)
 				arco(50, 58, 44, 200, 340, 4.0, AMBRA_C)
+			"falo":
+				# il fuoco del bivacco: due ceppi incrociati e la fiamma
+				pol([16, 80, 24, 70, 84, 86, 78, 94], LEGNO, SCURO, 2.0)
+				pol([84, 80, 76, 70, 16, 86, 22, 94], LEGNO.lightened(0.15), SCURO, 2.0)
+				fiamma(50, 46, 1.0, AMBRA, AMBRA_C)
+				disco(30, 30, 3, AMBRA_C, 0.0)
+				disco(72, 22, 2.4, AMBRA_C, 0.0)
+			"campanella":
+				# la campanella del santuario con la striscia del voto
+				lin(50, 8, 50, 22, 3.0, ORO_O)
+				pol([50, 20, 62, 26, 68, 50, 74, 60, 26, 60, 32, 50, 38, 26], ORO, SCURO, 2.0)
+				pol([26, 60, 74, 60, 70, 66, 30, 66], ORO_O, SCURO, 1.6)
+				disco(50, 70, 5, ORO_O, 1.4)
+				pol([45, 74, 55, 74, 57, 96, 43, 92], BIANCO, SCURO, 1.4)
 			"occasione":
 				# un varco di luce: l'occhio del momento giusto
 				esplosione(50, 50, 18, 46, 8, ORO, 22, 1.4)
