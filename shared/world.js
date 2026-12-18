@@ -1,6 +1,10 @@
 // Geografia del mondo, condivisa da server e client.
 // Tutto è deterministico: server e client calcolano esattamente lo stesso terreno.
 import { MAPPE_X, altezzaMappa, zonaSicuraMappa, zonaMappa } from './mappe.js';
+import { LUOGHI, luogoMondo, quotaLuoghi, inLuogo, pitturaLuoghi } from './luoghi.js';
+export { LUOGHI, inLuogo, luogoMondo, pitturaLuoghi };
+import { SCENA_TIPI, generaScenografia } from './scenografia.js';
+export { SCENA_TIPI };
 
 export const WORLD_HALF = 300;
 export const PLAY_LIMIT = 280;
@@ -116,6 +120,13 @@ export const VILLAGE_LAYOUT = {
   trees: [[-28, -25], [28, -25], [-12, 25], [12, 25], [-30, 28], [30, 28]],
   dummies: [[-15, 21], [15, 21]],
   well: { x: 0, z: -7 },
+  // elementi aggiunti con lo stile nuovo (li costruisce godot/script/edifici.gd): ostacoli tondi negli angoli liberi,
+  // lontani dalle strade che vanno dalle porte alla piazza
+  elementi: [
+    { tipo: 'altarino', x: -8.3, z: -24.5, r: 1.4 }, // altarino degli antenati, fra la pagoda e la sala: candele e incenso
+    { tipo: 'campana', x: 24, z: 26, r: 1.9 },       // la campana del borgo sotto la sua tettoia
+    { tipo: 'desideri', x: -24, z: 26, r: 1.4 },     // l'albero dei desideri: nastri rossi e lumini
+  ],
 };
 
 export function wallAngles() {
@@ -203,7 +214,7 @@ export function heightAt(x, z) {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d < 82) h = lerp(VILLAGE_HEIGHT, h, smoothstep(47, 82, d));
   }
-  return h;
+  return quotaLuoghi(x, z, h);          // i luoghi del mondo aperto col loro piano (shared/luoghi.js)
 }
 
 // ---------------------------------------------------------------- zone
@@ -224,6 +235,7 @@ export function zoneAt(x, z) {
   const safe = safeZoneAt(x, z);
   if (safe) return { name: KINGDOMS[safe].villageName, safe };
   if (Math.max(Math.abs(x), Math.abs(z)) > 236) return { name: 'Monti Nebbiosi' };
+  for (const l of LUOGHI) if (Math.hypot(x - l.x, z - l.z) < l.quiete) return { name: l.nome };
   if (Math.hypot(x - CENTER.x, z - CENTER.z) < 95) return { name: 'Altopiano delle Spade Spezzate' };
   for (const kid of KINGDOM_IDS) {
     const v = KINGDOMS[kid].village;
@@ -233,6 +245,22 @@ export function zoneAt(x, z) {
 }
 
 // ---------------------------------------------------------------- collisioni
+// Le «terre morte»: chiazze del mondo aperto dove la terra è spoglia (0 = terra viva … 1 = terra morta). Lì la
+// scenografia è fitta (alberi morti, ossa, rovine), l'esportazione toglie quasi tutti gli alberi vivi e dipinge terra
+// nuda ed erba secca. È lo stesso rumore che usa shared/scenografia.js per i posti «cupi».
+export function terraMorta(x, z) {
+  const m = smoothstep(0.515, 0.6, fbm(x * 0.021, z * 0.021, 3, 77));
+  // attorno ai luoghi «aridi» (il Tempio) la terra è morta comunque
+  return Math.max(m, pitturaLuoghi(x, z, fbm(x * 0.05 + 9, z * 0.05, 2, 13)).arida);
+}
+
+// La scenografia del mondo aperto (shared/scenografia.js): si genera una volta sola, uguale per server e client.
+let _scena = null;
+export function scenografia() {
+  if (!_scena) _scena = generaScenografia({ heightAt, roadDistance, fbm, mulberry32, ROADS, KINGDOMS, CENTER, LUOGHI });
+  return _scena;
+}
+
 export function buildColliders() {
   const list = [];
   for (const kid of KINGDOM_IDS) {
@@ -247,9 +275,26 @@ export function buildColliders() {
     }
     const w = toWorld(f, VILLAGE_LAYOUT.well.x, VILLAGE_LAYOUT.well.z);
     list.push({ t: 'circle', x: w.x, z: w.z, r: 1.3 });
+    for (const e of VILLAGE_LAYOUT.elementi) {
+      const c = toWorld(f, e.x, e.z);
+      list.push({ t: 'circle', x: c.x, z: c.z, r: e.r });
+    }
     for (const a of wallAngles()) {
       const c = toWorld(f, Math.sin(a) * WALL_RADIUS, Math.cos(a) * WALL_RADIUS);
       list.push({ t: 'circle', x: c.x, z: c.z, r: 2.3 });
+    }
+  }
+  // la scenografia: alberi morti, rovine, statue, spade giganti… (solo quelli con un raggio)
+  for (const o of scenografia()) {
+    const r = SCENA_TIPI[o.t].r;
+    if (r > 0) list.push({ t: 'circle', x: o.x, z: o.z, r: r * o.s });
+  }
+  // gli ostacoli dei luoghi del mondo aperto
+  for (const l of LUOGHI) {
+    for (const u of l.urti) {
+      const c = luogoMondo(l, u.x, u.z);
+      if (u.t === 'b') list.push({ t: 'box', x: c.x, z: c.z, hw: u.hw, hd: u.hd, cos: Math.cos(l.rot + u.rot), sin: Math.sin(l.rot + u.rot) });
+      else list.push({ t: 'circle', x: c.x, z: c.z, r: u.r });
     }
   }
   return list;

@@ -125,6 +125,70 @@ static func da_info(i: Dictionary, mio := false) -> Entita:
 	return e
 
 
+## La figura di un PNG (abitanti, guardie, maestri, viandanti…) dal suo ruolo.
+func _png() -> Personaggio:
+	var k: Dictionary = Dati.KINGDOMS.get(String(info.get("kd", "")), {})
+	var regno := Dati.colore(k.get("hex", 0x888888))
+	var veste := {"veste": regno.darkened(0.35), "pantaloni": Color(0.18, 0.15, 0.13), "sandali": true}
+	var arma := "fists"
+	if String(info.get("role", "")) == "guardia":
+		veste["lamellare"] = {"stoffa": regno}
+		veste["elmo_bronzo"] = true
+		arma = "sword"
+	elif String(info.get("role", "")) in ["maestro", "custode"]:
+		veste["cappello_paglia"] = true
+		arma = "staff"
+	elif String(info.get("role", "")) == "veterano":
+		veste["cappello_paglia"] = true
+		arma = "sword"
+	elif String(info.get("role", "")) == "guida":
+		# viandante delle mappe lontane: cappello di paglia, bastone, veste color terra
+		veste = {"veste": Color(0.45, 0.36, 0.22), "pantaloni": Color(0.22, 0.18, 0.13), "cappello_paglia": true, "sandali": true}
+		arma = "staff"
+	elif String(info.get("role", "")) == "araldo":
+		# araldo dell'arena: armatura laccata vermiglia
+		veste = {"veste": Color(0.42, 0.08, 0.06), "pantaloni": Color(0.12, 0.08, 0.07), "lamellare": {"stoffa": Color(0.6, 0.1, 0.08), "piastre": Color(0.75, 0.6, 0.3)}, "elmo_bronzo": true, "stivali_cuoio": true}
+		arma = "sword"
+	var ruolo := String(info.get("role", ""))
+	if ha_completi("base_uomo"):
+		# PNG con i completi delle classi: abitanti con tunica e pantaloni, guardie e araldo in corazza,
+		# maestri, guide ed erboriste con la veste lunga
+		var tinte := {"stoffa": regno.darkened(0.35), "stoffa2": Color(0.18, 0.15, 0.13), "fascia": regno.darkened(0.6), "regno": regno}
+		var extra := {}
+		for c in ["sandali", "cappello_paglia", "elmo_bronzo", "stivali_cuoio"]:
+			if veste.has(c):
+				extra[c] = true
+		match ruolo:
+			"guardia": veste = completo("lama", 2, tinte)
+			"araldo": veste = completo("lama", 3, {"stoffa": Color(0.42, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.6, 0.3), "regno": Color(0.6, 0.1, 0.08), "lamelle": Color(0.55, 0.08, 0.05)})
+			"maestro", "custode": veste = completo("mistico", 1, {"stoffa": Color(0.82, 0.78, 0.68), "stoffa2": Color(0.6, 0.56, 0.48), "fascia": regno.darkened(0.3), "regno": regno})
+			"guida": veste = completo("mistico", 0, {"stoffa": Color(0.45, 0.36, 0.22), "stoffa2": Color(0.22, 0.18, 0.13), "fascia": Color(0.3, 0.22, 0.12), "regno": Color(0.5, 0.4, 0.2)})
+			"veterano": veste = completo("lama", 1, {"stoffa": Color(0.3, 0.27, 0.24), "stoffa2": Color(0.16, 0.14, 0.13), "fascia": Color(0.35, 0.2, 0.12), "regno": Color(0.42, 0.16, 0.12), "cuoio": Color(0.24, 0.17, 0.12)})
+			"erbe": veste = completo("mistico", 0, {"stoffa": Color(0.45, 0.55, 0.35), "stoffa2": Color(0.3, 0.28, 0.22), "fascia": Color(0.6, 0.5, 0.3), "regno": regno})
+			_: veste = completo("lama", 0, tinte)
+		veste.merge(extra)
+	# PNG donne (richiesta dell'autore: più provocanti): speziale, scrivana, cassiera, viandante e una guardia su due.
+	# Abiti `dama_0|1|2` di tools/blender/completi.py (abito a spacco, danzatrice, guerriera), solo sul corpo femminile.
+	var donna := ruolo in ["erbe", "scrivano", "magazziniere", "guida"] or (ruolo == "guardia" and id % 2 == 0)
+	if donna and (Dati.indice.get("modelli", {}).get("base_donna", {}).get("capi", []) as Array).has("dama_0"):
+		var oro_scuro := Color(0.1, 0.08, 0.1)
+		match ruolo:
+			"erbe": veste = {"dama_1": {"stoffa": Color(0.1, 0.42, 0.3), "stoffa2": Color(0.05, 0.14, 0.11), "fascia": oro_scuro, "regno": regno}}
+			"guida": veste = {"dama_1": {"stoffa": Color(0.6, 0.38, 0.12), "stoffa2": Color(0.2, 0.12, 0.06), "fascia": oro_scuro, "regno": regno}}
+			"scrivano": veste = {"dama_0": {"stoffa": regno.darkened(0.25), "fascia": oro_scuro, "regno": Color(0.85, 0.8, 0.7)}}
+			"magazziniere": veste = {"dama_0": {"stoffa": Color(0.3, 0.1, 0.4), "fascia": oro_scuro, "regno": regno}}
+			_: veste = {"dama_2": {"lamelle": regno.darkened(0.3), "regno": regno}, "elmo_bronzo": false}
+		veste["sandali"] = true
+		veste.erase("elmo_bronzo")
+	var fig := Personaggio.umano("base_donna" if donna else "base_uomo", veste, arma, 2 if (donna and ruolo == "guardia") else 1)
+	var chioma := Color(0.75, 0.75, 0.72) if ruolo == "maestro" else Color(0.1, 0.08, 0.07)
+	if donna:
+		chioma = [Color(0.1, 0.07, 0.06), Color(0.32, 0.14, 0.08), Color(0.06, 0.05, 0.08), Color(0.45, 0.25, 0.1)][id % 4]
+	# le PNG donne alternano chioma lunga e caschetto
+	fig.metti_testa(("chioma" if (id / 2) % 2 == 0 else "long") if donna else ("short" if veste.has("elmo_bronzo") or veste.has("cappello_paglia") else "topknot"), chioma)
+	return fig
+
+
 func _costruisci() -> void:
 	if corpo != null:
 		corpo.queue_free()
@@ -139,7 +203,11 @@ func _costruisci() -> void:
 			var colore := Dati.colore(d.get("color", 0x777777))
 			var modello := String(d.get("model", ""))
 			# figure dei mostri (mostri.gd): bestie, spiriti, banditi, statue, capi; sotto i ripieghi di prima
-			if not d.get("dummy", false) and modello != "obelisk":
+			if String(info.get("ty", "")) == "mantice_forgia":
+				corpo = Cripta.mantice_ardente(scala)      # il mantice di cuoio e ferro della Forgia (cripta.gd)
+			elif String(info.get("ty", "")) == "fiore_luna":
+				corpo = Cripta.fiore_luna(scala)           # il fiore che la Dama fa sbocciare nel Giardino (cripta.gd)
+			elif not d.get("dummy", false) and modello != "obelisk":
 				corpo = Mostri.crea(String(info.get("ty", "")), d)
 			if corpo != null:
 				pass
@@ -189,61 +257,15 @@ func _costruisci() -> void:
 			else:
 				corpo = Personaggio.sagoma(colore, scala, 1.8)
 		"n":
-			var k: Dictionary = Dati.KINGDOMS.get(String(info.get("kd", "")), {})
-			var regno := Dati.colore(k.get("hex", 0x888888))
-			var veste := {"veste": regno.darkened(0.35), "pantaloni": Color(0.18, 0.15, 0.13), "sandali": true}
-			var arma := "fists"
-			if String(info.get("role", "")) == "guardia":
-				veste["lamellare"] = {"stoffa": regno}
-				veste["elmo_bronzo"] = true
-				arma = "sword"
-			elif String(info.get("role", "")) in ["maestro", "custode"]:
-				veste["cappello_paglia"] = true
-				arma = "staff"
-			elif String(info.get("role", "")) == "guida":
-				# viandante delle mappe lontane: cappello di paglia, bastone, veste color terra
-				veste = {"veste": Color(0.45, 0.36, 0.22), "pantaloni": Color(0.22, 0.18, 0.13), "cappello_paglia": true, "sandali": true}
-				arma = "staff"
-			elif String(info.get("role", "")) == "araldo":
-				# araldo dell'arena: armatura laccata vermiglia
-				veste = {"veste": Color(0.42, 0.08, 0.06), "pantaloni": Color(0.12, 0.08, 0.07), "lamellare": {"stoffa": Color(0.6, 0.1, 0.08), "piastre": Color(0.75, 0.6, 0.3)}, "elmo_bronzo": true, "stivali_cuoio": true}
-				arma = "sword"
-			var ruolo := String(info.get("role", ""))
-			if ha_completi("base_uomo"):
-				# PNG con i completi delle classi: abitanti con tunica e pantaloni, guardie e araldo in corazza,
-				# maestri, guide ed erboriste con la veste lunga
-				var tinte := {"stoffa": regno.darkened(0.35), "stoffa2": Color(0.18, 0.15, 0.13), "fascia": regno.darkened(0.6), "regno": regno}
-				var extra := {}
-				for c in ["sandali", "cappello_paglia", "elmo_bronzo", "stivali_cuoio"]:
-					if veste.has(c):
-						extra[c] = true
-				match ruolo:
-					"guardia": veste = completo("lama", 2, tinte)
-					"araldo": veste = completo("lama", 3, {"stoffa": Color(0.42, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.6, 0.3), "regno": Color(0.6, 0.1, 0.08), "lamelle": Color(0.55, 0.08, 0.05)})
-					"maestro", "custode": veste = completo("mistico", 1, {"stoffa": Color(0.82, 0.78, 0.68), "stoffa2": Color(0.6, 0.56, 0.48), "fascia": regno.darkened(0.3), "regno": regno})
-					"guida": veste = completo("mistico", 0, {"stoffa": Color(0.45, 0.36, 0.22), "stoffa2": Color(0.22, 0.18, 0.13), "fascia": Color(0.3, 0.22, 0.12), "regno": Color(0.5, 0.4, 0.2)})
-					"erbe": veste = completo("mistico", 0, {"stoffa": Color(0.45, 0.55, 0.35), "stoffa2": Color(0.3, 0.28, 0.22), "fascia": Color(0.6, 0.5, 0.3), "regno": regno})
-					_: veste = completo("lama", 0, tinte)
-				veste.merge(extra)
-			# PNG donne (richiesta dell'autore: più provocanti): speziale, scrivana, cassiera, viandante e una guardia su due.
-			# Abiti `dama_0|1|2` di tools/blender/completi.py (abito a spacco, danzatrice, guerriera), solo sul corpo femminile.
-			var donna := ruolo in ["erbe", "scrivano", "magazziniere", "guida"] or (ruolo == "guardia" and id % 2 == 0)
-			if donna and (Dati.indice.get("modelli", {}).get("base_donna", {}).get("capi", []) as Array).has("dama_0"):
-				var oro_scuro := Color(0.1, 0.08, 0.1)
-				match ruolo:
-					"erbe": veste = {"dama_1": {"stoffa": Color(0.1, 0.42, 0.3), "stoffa2": Color(0.05, 0.14, 0.11), "fascia": oro_scuro, "regno": regno}}
-					"guida": veste = {"dama_1": {"stoffa": Color(0.6, 0.38, 0.12), "stoffa2": Color(0.2, 0.12, 0.06), "fascia": oro_scuro, "regno": regno}}
-					"scrivano": veste = {"dama_0": {"stoffa": regno.darkened(0.25), "fascia": oro_scuro, "regno": Color(0.85, 0.8, 0.7)}}
-					"magazziniere": veste = {"dama_0": {"stoffa": Color(0.3, 0.1, 0.4), "fascia": oro_scuro, "regno": regno}}
-					_: veste = {"dama_2": {"lamelle": regno.darkened(0.3), "regno": regno}, "elmo_bronzo": false}
-				veste["sandali"] = true
-				veste.erase("elmo_bronzo")
-			corpo = Personaggio.umano("base_donna" if donna else "base_uomo", veste, arma, 2 if (donna and ruolo == "guardia") else 1)
-			var chioma := Color(0.75, 0.75, 0.72) if ruolo == "maestro" else Color(0.1, 0.08, 0.07)
-			if donna:
-				chioma = [Color(0.1, 0.07, 0.06), Color(0.32, 0.14, 0.08), Color(0.06, 0.05, 0.08), Color(0.45, 0.25, 0.1)][id % 4]
-			# le PNG donne alternano chioma lunga e caschetto
-			corpo.metti_testa(("chioma" if (id / 2) % 2 == 0 else "long") if donna else ("short" if veste.has("elmo_bronzo") or veste.has("cappello_paglia") else "topknot"), chioma)
+			if String(info.get("role", "")) in Fuoco.RUOLI:
+				# un punto di un luogo (fuoco, altare, braciere): non è una persona, ma ci si «parla» allo stesso modo
+				corpo = Personaggio.new()
+				corpo.add_child(Fuoco.punto(info))
+				corpo.altezza = 1.5
+				nome = Fuoco.nome_punto(info)
+				colore_nome = Color(1.0, 0.8, 0.5) if String(info.get("role", "")) != "braciere" else Color(0.55, 0.95, 0.85)
+			else:
+				corpo = _png()
 		"d":
 			# oggetto caduto: modellino riconoscibile, alone e colonna di luce della rarità (oggetto_terra.gd)
 			corpo = Personaggio.new()
@@ -295,8 +317,14 @@ func _giocatore() -> Personaggio:
 	var wear := {}
 	if ha_completi(modello, classe):
 		# completo della classe: colori del «look» della classe, accento nel colore del regno
-		wear = completo(classe, grado, {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
-				"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno})
+		var tinte := {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
+				"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
+		if Tenebra.scuro():
+			tinte = Tenebra.colori(classe, regno)          # stile dark fantasy: stoffe quasi nere, metalli bruniti
+		wear = completo(classe, grado, tinte)
+		if Tenebra.ha_modelli(modello, classe):
+			# completo e copricapo dark fantasy modellati (tools/blender/completi.py, `tenebra`): al posto di quelli per grado
+			wear = {classe + "_base": tinte, classe + "_t": tinte, classe + "_te": tinte}
 	else:
 		# modelli senza completi: vesti ricavate dal corpo e armature uguali per tutte le classi
 		wear = {"veste": Dati.colore(look.get("robe", 0x555555)), "pantaloni": Dati.colore(look.get("pants", 0x333333))}
@@ -310,7 +338,8 @@ func _giocatore() -> Personaggio:
 		wear[String(Dati.ITEMS.get(String(info.f), {}).get("aspetto", info.f))] = true
 	else:
 		wear["sandali"] = true          # senza calzari equipaggiati: sandali, non piedi nudi
-	if info.get("h") != null:
+	var oscuro := Tenebra.ha_modelli(modello, classe)
+	if info.get("h") != null and not oscuro:
 		# copricapo della classe (fasce, frontali, diademi: tools/blender/completi.py) secondo il grado del pezzo;
 		# sui modelli che non li hanno resta l'elmo uguale per tutti
 		var voce_h: Dictionary = Dati.ITEMS.get(String(info.h), {})
@@ -331,7 +360,7 @@ func _giocatore() -> Personaggio:
 	var stile := String(look.get("hairStyle", "short"))
 	if donna and stile in ["topknot", "bald"]:
 		stile = "long"
-	if info.get("h") != null:
+	if info.get("h") != null or oscuro:
 		stile = "short" if stile != "bald" else "bald"      # sotto l'elmo niente crocchie o code
 	p.metti_testa(stile, Dati.colore(look.get("hair", 0x1a1210)) if look.get("hair") != null else Color(0.1, 0.08, 0.07), Dati.colore(look.get("robe", 0x26293a)))
 	p.metti_effetti(int(info.get("wu", 0)), int(info.get("wr", 0)), int(info.get("bu", 0)), int(info.get("br", 0)), io)

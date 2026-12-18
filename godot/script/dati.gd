@@ -20,6 +20,7 @@ var lato_p := 0
 var passo_p := 1.0
 var meta := 300.0
 var altezze: PackedFloat32Array
+var _ponti: Array = []           # luoghi con un ponte: sopra l'impalcato si cammina alla sua quota
 var pesi_a: Image
 var pesi_b: Image
 
@@ -36,6 +37,9 @@ func _ready() -> void:
 	RESOURCES = gioco.RESOURCES
 	KINGDOMS = gioco.KINGDOMS
 	costanti = gioco.costanti
+	for l in gioco.get("LUOGHI", []):
+		if l.has("ponte"):
+			_ponti.append(l)
 	meta = float(costanti.WORLD_HALF)
 	_terreno()
 
@@ -64,7 +68,26 @@ func _terreno() -> void:
 
 
 ## Altezza del terreno in un punto (interpolazione sulla griglia esportata dal server).
+## Quota a cui si cammina: il terreno, oppure l'impalcato di un ponte se ci si sta sopra (shared/luoghi.js).
 func altezza(x: float, z: float) -> float:
+	var h := altezza_terreno(x, z)
+	for l in _ponti:
+		var dx := x - float(l.x)
+		var dz := z - float(l.z)
+		if absf(dx) > 30.0 or absf(dz) > 30.0:
+			continue
+		var c := cos(float(l.rot))
+		var s := sin(float(l.rot))
+		var lx := dx * c - dz * s
+		var lz := dx * s + dz * c
+		var p: Dictionary = l.ponte
+		if absf(lx) <= float(p.lung) * 0.5 and absf(lz) <= float(p.larg) * 0.5:
+			h = maxf(h, Luoghi.quota_ponte(p, lx))
+	return h
+
+
+## Quota del terreno vero (senza i ponti): la usa chi costruisce la mesh del terreno.
+func altezza_terreno(x: float, z: float) -> float:
 	if x > float(costanti.DUNGEON_X) or lato_h == 0:
 		return Mappe.altezza(x, z) if costanti.has("MAPPE_X") and x > float(costanti.MAPPE_X) else 0.0   # cripta piatta, poi le mappe lontane
 	var gx := clampf((x + meta) / passo_h, 0.0, lato_h - 1.001)

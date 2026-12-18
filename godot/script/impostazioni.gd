@@ -9,6 +9,7 @@ var volume := 0.7              # 0..1
 var sensibilita := 1.0         # visuale col mouse
 var numeri_danno := true
 var contatore := true          # contatore dei danni visibile
+var stile := 2                 # il cielo: 2 giorno e notte come nel mondo, 0 sempre giorno, 1 sempre notte (tenebra.gd)
 var server := "localhost:3000"
 var utente := ""
 var _tema: Theme
@@ -24,6 +25,7 @@ func _ready() -> void:
 		sensibilita = c.get_value("comandi", "sensibilita", sensibilita)
 		numeri_danno = c.get_value("comandi", "numeri_danno", numeri_danno)
 		contatore = c.get_value("comandi", "contatore", contatore)
+		stile = clampi(int(c.get_value("schermo", "cielo", stile)), 0, 2)      # («stile» era l'interruttore della prova: non si legge più)
 		server = c.get_value("accesso", "server", server)
 		utente = c.get_value("accesso", "utente", utente)
 		Tasti.carica(c)
@@ -38,6 +40,7 @@ func salva() -> void:
 	c.set_value("comandi", "sensibilita", sensibilita)
 	c.set_value("comandi", "numeri_danno", numeri_danno)
 	c.set_value("comandi", "contatore", contatore)
+	c.set_value("schermo", "cielo", stile)
 	c.set_value("accesso", "server", server)
 	c.set_value("accesso", "utente", utente)
 	Tasti.salva(c)

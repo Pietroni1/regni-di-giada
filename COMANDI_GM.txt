@@ -178,6 +178,9 @@ Tasto N in gioco: contatore dei danni.
 /spawn lupo 8 3                  branco stretto: colpi ad area e Risonanza
 /spawn bandito 6 4
 /spawn lanterna_cripta 1         lancia incantesimi: per provare l'interruzione
+/spawn lama_errante 5 3          le famiglie nuove: lama_errante, lancia_errante, stendardo_caduti (Altopiano),
+                                 fungo_saltatore, fungo_sporifero, patriarca_micelio (Selva),
+                                 serpe_dune, serpe_sputabraci, cobra_eclissi (Distesa)
 
 Élite e capi:
 /spawn lupo_anziano 1
@@ -191,6 +194,8 @@ Tasto N in gioco: contatore dei danni.
 /spawn campione_arenaria 1
 /spawn tigre_sole_rovente 1
 /spawn yan_fornace 1
+/spawn giardiniere_rovi 1
+/spawn dama_luna 1
 
 
 8. BOSS DEL MONDO
@@ -218,6 +223,13 @@ Tasto N in gioco: contatore dei danni.
 /tp Nome          accanto a un giocatore
 /tp -228 -228     radura libera, comoda per le prove
 /tp 0 206         Valle delle Braci (Colosso Ardente)
+/tp borgo         Borgo dell'Aurora (il villaggio sulla neve)
+/tp giardino      /tp torre      /tp cimitero      /tp ponte      gli altri luoghi
+/tp tempio        Tempio dei Giuramenti Infranti (tre bracieri da accendere: destano il custode)
+/tp santuario     Santuario delle Cento Campanelle (offerta all'altare)
+/tp bivacco       Bivacco dei Senza Strada (falò, vivandiera)
+/tp fuoco_riva    /tp fuoco_pietre      i due fuochi solitari in riva ai laghi
+/rito             stato del rito del Tempio        /rito pronto     azzera l'attesa dopo il rito
 /pos              dice dove sei
 
 
@@ -225,7 +237,8 @@ Tasto N in gioco: contatore dei danni.
 ----------------------------------
 
 /sigillo 15       imposta il Sigillo della Prova (da 2 a 30);
-                  poi dal Custode si apre la Cripta o la Forgia
+                  poi dal Custode si apre la Cripta, la Forgia o il Giardino
+                  della Luna Sommersa (dal livello 45)
 /missione c07     porta la catena a quella missione (da c01 a c34)
 /missione fatta   completa gli obiettivi delle missioni aperte
 /missione giorno  nuovi incarichi giornalieri
@@ -253,11 +266,20 @@ Tasto N in gioco: contatore dei danni.
 /items            tutti gli id degli oggetti
 /online           chi è in linea
 
+/ora 22           mette l'ora del giorno (0-24): la vedono tutti. Un giorno dura 48 minuti
+/ora ferma        ferma l'ora dov'è        /ora vai     la fa ripartire
+/ora 22 ferma     mette l'ora e la ferma (comodo per le foto)
+/meteo pioggia    quel tempo dappertutto: sereno, nuvoloso, pioggia, temporale, nebbia,
+                  neve, bufera, vento (di sabbia), tempesta (rossa), petali
+/meteo neve altopiano   solo in una zona: piana, altopiano, borgo, selva, distesa, arena
+/meteo auto       il tempo torna a cambiare da sé (ogni 5-11 minuti, zona per zona)
+
 
 12. COMANDI PER TUTTI (anche senza GM)
 --------------------------------------
 
 /aiuto            elenco dei comandi
+/ora              che ora è nel mondo       /meteo     che tempo fa, zona per zona
 /invita nome      /lascia      /espelli nome        gruppo
 /s nome testo     sussurro     /r testo             rispondi
 /amico nome       /amici       /scambia nome

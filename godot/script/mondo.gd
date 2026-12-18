@@ -14,6 +14,9 @@ func _ready() -> void:
 	for kid in Dati.KINGDOMS:
 		_villaggio(kid)
 	_altopiano()
+	Scenografia.crea(self)     # alberi morti, lapidi, rovine, spade giganti… (shared/scenografia.js)
+	Luoghi.crea(self)          # ponte, giardino, torre, cimitero, borgo, tempio, santuario, bivacco (shared/luoghi.js): dopo la scenografia, perché le aggiunge posatoi
+	Corvi.crea(self)           # stormi sopra i posti cupi, corvi appollaiati che volano via, pipistrelli di notte
 
 
 # ------------------------------------------------------------------ terreno
@@ -24,6 +27,7 @@ func _terreno() -> void:
 	_mat_terreno.set_shader_parameter("pesi_b", ImageTexture.create_from_image(Dati.pesi_b))
 	_mat_terreno.set_shader_parameter("meta", Dati.meta)
 	_mat_terreno.set_shader_parameter("strati", strati_terreno())
+	_mat_terreno.set_shader_parameter("strati_notte", strati_terreno(true))
 	_mat_terreno.set_shader_parameter("variazione", _immagine("res://texture/variazione.png"))
 	var n := Dati.lato_h - 1
 	var passo := Dati.passo_h
@@ -41,9 +45,9 @@ func _terreno() -> void:
 				for i in range(ni + 1):
 					var x := -Dati.meta + (i0 + i) * passo
 					var z := -Dati.meta + (j0 + j) * passo
-					vert.append(Vector3(x, Dati.altezza(x, z), z))
-					var dx := Dati.altezza(x + passo, z) - Dati.altezza(x - passo, z)
-					var dz := Dati.altezza(x, z + passo) - Dati.altezza(x, z - passo)
+					vert.append(Vector3(x, Dati.altezza_terreno(x, z), z))
+					var dx := Dati.altezza_terreno(x + passo, z) - Dati.altezza_terreno(x - passo, z)
+					var dz := Dati.altezza_terreno(x, z + passo) - Dati.altezza_terreno(x, z - passo)
 					norm.append(Vector3(-dx, 2.0 * passo, -dz).normalized())
 			for j in range(nj):
 				for i in range(ni):
@@ -94,33 +98,54 @@ static func _immagine(percorso: String) -> ImageTexture:
 
 
 ## Gli 8 materiali dipinti del terreno: l'atlante 4 x 2 di texture/terreno.png diventa una pila di texture con mipmap.
-static var _strati: Texture2DArray = null
-static func strati_terreno() -> Texture2DArray:
-	if _strati == null:
-		_strati = strati_da(["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"])
-	return _strati
+## `di_notte`: l'atlante ridipinto per la notte, texture/terreno_notte.png (riquadri da 1024). Lo shader del terreno ha
+## tutte e due le pile e sfuma dall'una all'altra con l'ora (uniform globale `notte`, messa da tenebra.gd).
+static var _strati: Dictionary = {}
+static func strati_terreno(di_notte := false) -> Texture2DArray:
+	if not _strati.has(di_notte):
+		_strati[di_notte] = strati_da(["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"], di_notte)
+	return _strati[di_notte]
 
 
-## Riquadri dei due atlanti già tagliati (con mipmap): «t3» = riquadro 3 di terreno.png, «m5» = riquadro 5 di
-## terreno_mappe.png (materiali delle mappe lontane, tools/godot/texture_terreno.py).
+## Riquadri degli atlanti già tagliati (con mipmap): «t3» = riquadro 3 di terreno.png, «m5» = riquadro 5 di
+## terreno_mappe.png (materiali delle mappe lontane, tools/godot/texture_terreno.py). Di notte «t3» viene da
+## terreno_notte.png e «m5» da terreno_mappe_notte.png, se ci sono.
 static var _riquadri: Dictionary = {}
-static func _riquadro(nome: String) -> Image:
-	if not _riquadri.has(nome):
-		var file := "res://texture/terreno.png" if nome.begins_with("t") else "res://texture/terreno_mappe.png"
+static func _riquadro(nome: String, di_notte := false) -> Image:
+	var file := "res://texture/terreno.png" if nome.begins_with("t") else "res://texture/terreno_mappe.png"
+	if di_notte:
+		var fn := file.replace(".png", "_notte.png")
+		if FileAccess.file_exists(fn) or ResourceLoader.exists(fn):
+			file = fn
+		else:
+			di_notte = false
+	var chiave := nome + ("n" if di_notte else "")
+	if not _riquadri.has(chiave):
 		var atl := leggi_immagine(file)
 		var lato := atl.get_width() / 4
 		for k in range(8):
 			var im := atl.get_region(Rect2i((k % 4) * lato, (k / 4) * lato, lato, lato))
 			im.generate_mipmaps()
-			_riquadri[nome.substr(0, 1) + str(k)] = im
-	return _riquadri[nome]
+			_riquadri[nome.substr(0, 1) + str(k) + ("n" if di_notte else "")] = im
+	return _riquadri[chiave]
 
 
 ## Pila di 8 materiali scelti fra i due atlanti (l'ordine è quello dei pesi in terreno.gdshader).
-static func strati_da(nomi: Array) -> Texture2DArray:
+static func strati_da(nomi: Array, di_notte := false) -> Texture2DArray:
 	var lista: Array[Image] = []
 	for n in nomi:
-		lista.append(_riquadro(String(n)))
+		lista.append(_riquadro(String(n), di_notte))
+	# i riquadri di una pila devono avere lo stesso lato (l'atlante della notte è a 1024, quello delle mappe a 512)
+	var lato := 1 << 30
+	for im in lista:
+		lato = mini(lato, im.get_width())
+	for i in range(lista.size()):
+		if lista[i].get_width() != lato:
+			var piccola := lista[i].duplicate() as Image
+			piccola.clear_mipmaps()
+			piccola.resize(lato, lato, Image.INTERPOLATE_LANCZOS)
+			piccola.generate_mipmaps()
+			lista[i] = piccola
 	var t := Texture2DArray.new()
 	t.create_from_images(lista)
 	return t
@@ -274,6 +299,14 @@ func _villaggio(kid: String) -> void:
 		radice.add_child(lan)
 		i += 1
 
+	# altarino, campana e albero dei desideri (shared/world.js VILLAGE_LAYOUT.elementi): rivolti verso la piazza
+	for e in disp.get("elementi", []):
+		var el := Edifici.elemento(String(e.tipo), tetto_col, accento)
+		if el != null:
+			el.position = Vector3(float(e.x), 0, float(e.z))
+			el.rotation.y = atan2(-float(e.x), -float(e.z))
+			radice.add_child(el)
+
 	# mura: un tratto per ogni angolo esportato (le porte sono i vuoti)
 	var R := float(Dati.costanti.WALL_RADIUS)
 	var passo_ang := TAU / 64.0
@@ -348,6 +381,27 @@ func _dettagli_villaggio(radice: Node3D, kid: String, disp: Dictionary, tetto_co
 				Edifici.botte(c + lat * 0.4, radice)
 				Edifici.cassa(c + lat * 1.3, 0.75, a, radice)
 		k += 1
+	# aiuole di fiori che di notte si accendono, a ridosso delle mura (stessa fascia d'ostacolo), nei colori del regno
+	var fiori := MultiMesh.new()
+	fiori.transform_format = MultiMesh.TRANSFORM_3D
+	fiori.use_colors = true
+	fiori.mesh = Tenebra.mesh_cespo()
+	var angoli := [0.36, -0.36, 0.86, -0.86, 1.2, -1.2, 1.85, -1.85, 2.25, -2.25, 2.55, -2.55, 3.0, -3.0]
+	fiori.instance_count = angoli.size() * 3
+	var tinte: Array[Color] = [accento.lerp(Color(1, 0.6, 0.9), 0.35), Color(0.65, 0.45, 1.0), Color(0.5, 0.75, 1.0)]
+	for i in range(angoli.size()):
+		var a: float = angoli[i]
+		for j in range(3):
+			var a2: float = a + (j - 1) * 0.021
+			var r := 38.6 + 0.35 * sin(float(i * 3 + j) * 2.4)
+			var t: Color = tinte[(i + j) % 3]
+			fiori.set_instance_transform(i * 3 + j, Transform3D(Basis(Vector3.UP, float(i * 7 + j) * 1.3).scaled(Vector3.ONE * (0.8 + 0.25 * j)), Vector3(sin(a2) * r, -0.04, cos(a2) * r)))
+			fiori.set_instance_color(i * 3 + j, Color(t.r, t.g, t.b, 0.35))
+	var mi_fiori := MultiMeshInstance3D.new()
+	mi_fiori.multimesh = fiori
+	mi_fiori.material_override = Tenebra._mat_luce("fungo")
+	mi_fiori.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	radice.add_child(mi_fiori)
 
 
 ## L'angolo di un tratto di mura più vicino ad «a» (le torri stanno sugli ostacoli dei tratti).

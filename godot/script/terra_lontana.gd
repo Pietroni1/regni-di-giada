@@ -76,6 +76,7 @@ func _terreno() -> void:
 		mat.set_shader_parameter("meta", meta)
 		mat.set_shader_parameter("centro", Vector2(float(def.cx), float(def.cz)))
 		mat.set_shader_parameter("strati", Mondo.strati_da(STRATI.get(id, STRATI.arena)))
+		mat.set_shader_parameter("strati_notte", Mondo.strati_da(STRATI.get(id, STRATI.arena), true))
 		mat.set_shader_parameter("variazione", Mondo._immagine("res://texture/variazione.png"))
 		_materiali[id] = mat
 		print("Terreno di %s: pesi in %d ms" % [id, Time.get_ticks_msec() - t0])
@@ -313,6 +314,12 @@ func _piante() -> void:
 		return
 	var chioma := ShaderMaterial.new()
 	chioma.shader = preload("res://shader/chioma.gdshader")
+	# di notte le chiome virano verso la tinta della mappa e tengono un filo di luce (Tenebra.LUCI_MAPPE)
+	var di_notte: Array = Tenebra.LUCI_MAPPE.get(id, {}).get("chioma", [])
+	if di_notte.size() == 3:
+		chioma.set_shader_parameter("tinta_notte", di_notte[0])
+		chioma.set_shader_parameter("forza_notte", float(di_notte[1]))
+		chioma.set_shader_parameter("luce_notte", float(di_notte[2]))
 	var corteccia := ShaderMaterial.new()
 	corteccia.shader = preload("res://shader/corteccia.gdshader")
 	var roccia := ShaderMaterial.new()
@@ -343,6 +350,8 @@ func _piante() -> void:
 		var bambu: bool = specie == "bambu"
 		Mondo.semina(self, _forme.get(specie + "_tronco"), corteccia, arr, 1.0, 0.0, [], specie != "cespuglio" and not bambu, 120.0 if bambu else minf(vista, 170.0))
 		Mondo.semina(self, _forme.get(specie + "_chioma"), chioma, arr, 1.0, 0.0, tinte, true, vista)
+	# funghi, fiori e cristalli che si accendono di notte, nei colori della mappa
+	Tenebra.luci_mappa(self, id, liste, Vector2(float(def.cx), float(def.cz)))
 
 
 # ------------------------------------------------------------------ arrivo delle mappe da esperienza

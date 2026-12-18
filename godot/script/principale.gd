@@ -31,6 +31,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		_arg[p[0]] = p[1] if p.size() > 1 else "1"
+	Cielo.subito = _arg.has("cielo_subito")      # prove: i cambi d'ora e di tempo non sfumano
+	Cielo.giorno_prova = float(_arg.get("cielo_giorno", "0"))      # filmati: un giorno in N secondi di gioco…
+	Cielo.ora_prova = float(_arg.get("cielo_ora", "9"))          # …a partire da quest'ora
+	if _arg.has("stile"):
+		Impostazioni.stile = int(_arg.stile)          # prove: --stile=0 sempre giorno, 1 sempre notte, 2 giorno e notte (non si salva)
 	_interfaccia()
 	Rete.aperta.connect(_connesso)
 	Rete.chiusa.connect(_disconnesso)
@@ -347,6 +352,30 @@ func _prova_automatica() -> void:
 				while Time.get_ticks_msec() < lim4 and Vector2(gioco.me.x - float(p[1]), gioco.me.z - float(p[2])).length() > 4.0:
 					await get_tree().process_frame
 			"tecnica": gioco.usa_tecnica(p[1])
+			"premi", "mouse":
+				# premi codice [maiusc] [ctrl] [alt]  ·  mouse indice [maiusc]…: un comando vero, come dalla tastiera o dal mouse
+				var evento: InputEventWithModifiers
+				if p[0] == "premi":
+					var ek := InputEventKey.new()
+					ek.physical_keycode = int(p[1]) as Key
+					ek.keycode = int(p[1]) as Key
+					evento = ek
+				else:
+					var em := InputEventMouseButton.new()
+					em.button_index = int(p[1]) as MouseButton
+					em.position = Vector2(8, 8)
+					evento = em
+				evento.shift_pressed = "maiusc" in p
+				evento.ctrl_pressed = "ctrl" in p
+				evento.alt_pressed = "alt" in p
+				evento.set("pressed", true)
+				Input.parse_input_event(evento)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				var su := evento.duplicate()
+				su.set("pressed", false)
+				Input.parse_input_event(su)
+				await get_tree().process_frame
 			"mappa": gioco.mappa.apri_chiudi()
 			"diario": gioco.missioni.apri_chiudi()
 			"imprese": gioco.altolivello.apri_imprese()
@@ -378,6 +407,15 @@ func _prova_automatica() -> void:
 							vicino = e
 				if vicino != null:
 					Rete.manda({"t": "npc", "id": vicino.id})
+			"vai_png":
+				# vai_png ruolo: teletrasporto GM accanto al PNG di quel ruolo più vicino (poi `png ruolo`, `prova key`, `prova open id`)
+				var meta_png: Entita = null
+				for e: Entita in gioco.ents.values():
+					if e.tipo == "n" and String(e.info.get("role", "")) == p[1]:
+						if meta_png == null or Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < Vector2(meta_png.x - gioco.me.x, meta_png.z - gioco.me.z).length():
+							meta_png = e
+				if meta_png != null:
+					Rete.manda({"t": "chat", "m": "/tp %.1f %.1f" % [meta_png.x + 1.4, meta_png.z + 1.4]})
 			"sella": Rete.manda({"t": "mount"})
 			"viaggio":
 				# viaggio selva|distesa|arena|torna: con la Guida dei Sentieri o l'Araldo più vicino
@@ -480,6 +518,17 @@ func _prova_automatica() -> void:
 					if e.tipo == "n" and String(e.info.get("role", "")) == "custode":
 						Rete.manda({"t": "trial", "npc": e.id, "a": p[1], "p": p[2] if p.size() > 2 else "cripta"})
 						break
+			"stile":   # stile 0|1|2: sempre giorno, sempre notte, giorno e notte (come la scelta delle Impostazioni, senza salvare)
+				Impostazioni.stile = int(p[1])
+				gioco.cambia_stile()
+			"prova_tp":
+				# prova_tp x z: dentro una Prova, teletrasporto GM in coordinate della pianta (shared/prove.js)
+				if gioco.cripta != null:
+					Rete.manda({"t": "chat", "m": "/tp %.1f %.1f" % [gioco.cripta.origine.x + float(p[1]), gioco.cripta.origine.y + float(p[2])]})
+			"finche_prova":   # aspetta (fino a 5 minuti veri) di essere dentro una Prova
+				var fino_p := Time.get_ticks_msec() + 300000
+				while gioco.cripta == null and Time.get_ticks_msec() < fino_p:
+					await get_tree().process_frame
 			"impara": Rete.manda({"t": "skup", "s": p[1]})
 			"cammina": gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
 			"suprema": gioco.usa_suprema()
@@ -518,6 +567,16 @@ func _prova_automatica() -> void:
 				gioco.yaw = float(p[1])
 				gioco.pitch = float(p[2])
 				gioco.distanza = float(p[3])
+			"occhio":
+				# occhio x su z tx tsu tz: visuale libera per le foto; le quote sono metri sopra il terreno in quel punto. Senza numeri: torna normale
+				if p.size() >= 7:
+					var da := Vector3(float(p[1]), 0, float(p[3]))
+					var verso := Vector3(float(p[4]), 0, float(p[6]))
+					da.y = Dati.altezza(da.x, da.z) + float(p[2])
+					verso.y = Dati.altezza(verso.x, verso.z) + float(p[5])
+					gioco.occhio_libero = [da, verso]
+				else:
+					gioco.occhio_libero = []
 			"dietro":
 				gioco.yaw = gioco.me.r + PI + (float(p[1]) if p.size() > 1 else 0.0)
 	print("prova finita")

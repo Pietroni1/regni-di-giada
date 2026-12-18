@@ -11,6 +11,7 @@ import * as D from '../../shared/data.js';
 import * as W from '../../shared/world.js';
 import * as M from '../../shared/mappe.js';
 import { POSTURA } from '../../shared/postura.js';
+import { PIANTE, componiPianta } from '../../shared/prove.js';
 import { togliDraco } from './togli_draco.mjs';
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -37,21 +38,24 @@ function vegetazione() {
     if (h < 0.9) continue;
     let salta = false;
     for (const kid of W.KINGDOM_IDS) { const v = W.KINGDOMS[kid].village; if (Math.hypot(px - v.x, pz - v.z) < 52) salta = true; }
-    if (salta || Math.hypot(px - W.CENTER.x, pz - W.CENTER.z) < 40 || W.roadDistance(px, pz) < 5) continue;
+    if (salta || Math.hypot(px - W.CENTER.x, pz - W.CENTER.z) < 40 || W.roadDistance(px, pz) < 5 || W.inLuogo(px, pz, 'libero')) continue;
     const dens = W.fbm(px * 0.018, pz * 0.018, 3, 31);
+    // nelle terre morte restano pochi pini e qualche roccia (la sorte viene dalla posizione: non sposta gli altri alberi)
+    const morta = W.terraMorta(px, pz), sorte = Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1;
     const s = 0.8 + rnd() * 0.5, rot = rnd() * Math.PI * 2;
     const el = [r2(px), r2(h - 0.2), r2(pz), r2(s), r2(rot)];
+    const viva = (lista) => { if (morta > 0.35 && sorte < (lista === liste.pino ? 0.7 : 0.94) * morta) return; lista.push(el); };
     if (dens > 0.53 && r < (dens - 0.5) * 2.6) {
       const ovest = px < -60 && pz > -60, sud = pz < -90, est = px > 60 && pz > -60;
-      if (h > 16) liste.pino.push(el);
-      else if (ovest && rr < 0.45) liste.bambu.push(el);
-      else if (sud && rr < 0.35) liste.ciliegio.push(el);
-      else if (est && rr < 0.3) liste.acero.push(el);
-      else if (rr < 0.12) liste.ciliegio.push(el);
-      else liste.pino.push(el);
+      if (h > 16) viva(liste.pino);
+      else if (ovest && rr < 0.45) viva(liste.bambu);
+      else if (sud && rr < 0.35) viva(liste.ciliegio);
+      else if (est && rr < 0.3) viva(liste.acero);
+      else if (rr < 0.12) viva(liste.ciliegio);
+      else viva(liste.pino);
     } else if (r < 0.018) liste.roccia.push(el);
-    else if (r < 0.04 && h < 20) liste.cespuglio.push(el);
-    else if (r < 0.047 && h < 14) (rnd() < 0.5 ? liste.ciliegio : liste.acero).push(el);
+    else if (r < 0.04 && h < 20) viva(liste.cespuglio);
+    else if (r < 0.047 && h < 14) viva(rnd() < 0.5 ? liste.ciliegio : liste.acero);
   }
   for (const kid of W.KINGDOM_IDS) {
     const f = W.villageFrame(kid);
@@ -116,6 +120,17 @@ function mappe() {
   return out;
 }
 
+// Piante delle Prove del Sigillo (shared/prove.js): i dati interi più, per ogni variante, la pianta composta con le
+// porte chiuse (stanze, muri col tipo, vuoti, ostacoli, frane, branchi): il client disegna quella che il server
+// gli nomina in `dg_start` e apre le porte quando lo stato cambia.
+function piante() {
+  const out = {};
+  for (const [id, P] of Object.entries(PIANTE)) {
+    out[id] = { ...P, composte: P.varianti.map((_, v) => componiPianta(id, v)) };
+  }
+  return out;
+}
+
 const gioco = {
   versione: D.DATA_VERSION,
   costanti: {
@@ -128,6 +143,7 @@ const gioco = {
   SKILLS: D.SKILLS, ITEMS: D.ITEMS, RARITIES: D.RARITIES, MOBS: D.MOBS, NPC_ROLES: D.NPC_ROLES,
   EQUIP_NAMES: D.EQUIP_NAMES, STAT_NAMES: D.STAT_NAMES, STAT_DESC: D.STAT_DESC, BONUS_STATS: D.BONUS_STATS, SHOPS: D.SHOPS, UPGRADE: D.UPGRADE,
   DUNGEON: D.DUNGEON, AFFIXES: D.AFFIXES, MOUNT_SKILLS: D.MOUNT_SKILLS,
+  PIANTE: piante(),
   PROVE: D.PROVE, BOSS_MONDO: D.BOSS_MONDO, TITOLI: D.TITOLI, IMPRESE: D.IMPRESE,   // livello alto (shared/altolivello.js)
   HORSE: { minLevel: D.HORSE.minLevel, price: D.HORSE.price, maxLevel: D.HORSE.maxLevel, names: D.HORSE.names, trainPct: D.HORSE.trainPct,
     need: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.need(l)), trainCost: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.trainCost(l)) },
@@ -136,6 +152,9 @@ const gioco = {
   mura: W.wallAngles().map(r2 => Math.round(r2 * 1000) / 1000),
   strade: W.ROADS.map(s => s.map(r2)),
   ostacoli: W.buildColliders(),
+  LUOGHI: W.LUOGHI, RIPOSO: D.RIPOSO,
+  CIELO: D.CIELO,
+  SCENOGRAFIA: W.scenografia().map(o => [o.t, o.x, o.z, o.rot, o.s]),
   vegetazione: vegetazione(),
   MAPPE: mappe(),
 };
@@ -161,6 +180,9 @@ function pesi(x, z) {
   if (n2 > 0.55) verso('dry', (n2 - 0.55) * 3);
   const bosco = W.fbm(x * 0.018, z * 0.018, 3, 31);
   if (bosco > 0.55) verso('forest', Math.min(0.85, (bosco - 0.55) * 3.2));
+  // terre morte: terra nuda ed erba secca al posto del prato
+  const morta = W.terraMorta(x, z);
+  if (morta > 0) { verso('dry', morta * 0.6); verso('dirt', morta * 0.5 * W.fbm(x * 0.09, z * 0.09, 2, 5) * 1.6); }
   if (h < 1.3) verso('sand', W.smoothstep(1.3, 0.2, h));
   if (h < -0.5) verso('dirt', W.smoothstep(-0.5, -3, h));
   const pend = Math.hypot(W.heightAt(x + 1, z) - W.heightAt(x - 1, z), W.heightAt(x, z + 1) - W.heightAt(x, z - 1)) / 2;
@@ -176,6 +198,11 @@ function pesi(x, z) {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d < W.WALL_RADIUS + 1) verso('plaza', W.smoothstep(W.WALL_RADIUS + 1, W.WALL_RADIUS - 5, d) * 0.95);
   }
+  // neve e selciato dipinti dai luoghi (shared/luoghi.js: il Borgo dell'Aurora); la roccia ripida resta un po' scoperta
+  const pit = W.pitturaLuoghi(x, z, W.fbm(x * 0.05 + 9, z * 0.05, 2, 13));
+  if (pit.neve > 0) verso('snow', pit.neve * (1 - 0.45 * W.smoothstep(0.7, 1.3, pend)));
+  if (pit.selciato > 0) verso('plaza', pit.selciato * 0.92);
+  if (pit.terra > 0) verso('dirt', pit.terra * 0.85);          // terra battuta attorno ai fuochi dei bivacchi
   return w;
 }
 const pa = new Uint8Array(LATO_P * LATO_P * 4), pb = new Uint8Array(LATO_P * LATO_P * 4);

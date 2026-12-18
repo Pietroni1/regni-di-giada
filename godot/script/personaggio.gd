@@ -16,6 +16,7 @@ const RICAMO_ORO := Color(0.85, 0.62, 0.25)
 
 static var _scene: Dictionary = {}
 static var _librerie: Dictionary = {}
+static var _tinte: Dictionary = {}      # materiali tinti delle creature (uno per file, superficie e tinta)
 
 var player: AnimationPlayer
 var scheletro: Skeleton3D
@@ -311,6 +312,61 @@ static func quadrupede(file: String, specie: String, mat: Material, scala := 1.0
 	radice.scale = Vector3.ONE * scala
 	var testa := p.scheletro.find_bone("head")
 	p.altezza = (p.scheletro.get_bone_global_rest(testa).origin.y + 0.35) * scala if testa >= 0 else 1.3 * scala
+	p._suona("fermo", 0.0)
+	return p
+
+
+## Creatura di terzi con le sue texture e le sue azioni (tools/blender/importa_creature.py → `creatura_<nome>.glb`):
+## fermo, passo, corsa, attacco, colpito, morte. `alta` = altezza voluta in metri (0 = quella del modello);
+## `tinta` moltiplica il colore delle texture (varianti: il Colosso di brace dal golem di pietra).
+## `brace` > 0: il corpo fa un po' di luce sua nel colore della tinta (per chi di notte deve restare leggibile).
+static func creatura(file: String, alta := 0.0, tinta := Color.WHITE, brace := 0.0) -> Personaggio:
+	var p := Personaggio.new()
+	var radice: Node3D = _scena(file).instantiate()
+	p.add_child(radice)
+	var sks := radice.find_children("*", "Skeleton3D", true, false)
+	var aps := radice.find_children("*", "AnimationPlayer", true, false)
+	if sks.is_empty() or aps.is_empty():
+		p.free()
+		return null
+	p.scheletro = sks[0]
+	p.player = aps[0]
+	for n in p.player.get_animation_list():
+		p.player.get_animation(n).loop_mode = Animation.LOOP_LINEAR if String(n) in ["fermo", "passo", "corsa"] else Animation.LOOP_NONE
+	p._cammina = "passo"
+	p._lancio = "attacco"
+	p.attacchi = ["attacco"]
+	# l'altezza vera si misura sulla pelle (lo scheletro di questi modelli è in centimetri, scalato da un nodo)
+	var cima := 0.01
+	for nodo in radice.find_children("*", "MeshInstance3D", true, false):
+		var mi := nodo as MeshInstance3D
+		var t := Transform3D.IDENTITY
+		var su: Node = mi
+		while su != radice and su != null:
+			t = (su as Node3D).transform * t
+			su = su.get_parent()
+		# la pelle segue le ossa, non il suo nodo: di solito la sua scatola è già in metri (se non lo è, vale quella trasformata)
+		var grezza := mi.get_aabb().end.y
+		cima = maxf(cima, grezza if (grezza > 0.3 and grezza < 30.0) else (t * mi.get_aabb()).end.y)
+		if tinta != Color.WHITE or brace > 0.0:
+			for si in range(mi.mesh.get_surface_count()):
+				var m := mi.mesh.surface_get_material(si)
+				if m is StandardMaterial3D:
+					var k := "%s:%d:%s:%.2f" % [file, si, tinta.to_html(), brace]
+					if not _tinte.has(k):
+						var copia: StandardMaterial3D = m.duplicate()
+						copia.albedo_color = tinta
+						if brace > 0.0:
+							copia.emission_enabled = true
+							# brace scura e calda: con la tinta piena il corpo diventava un neon rosa
+							copia.emission = Color(tinta.r, tinta.g * 0.55, tinta.b * 0.3)
+							copia.emission_texture = copia.albedo_texture
+							copia.emission_energy_multiplier = brace
+						_tinte[k] = copia
+					mi.set_surface_override_material(si, _tinte[k])
+	var scala := alta / cima if alta > 0.0 else 1.0
+	radice.scale = Vector3.ONE * scala
+	p.altezza = cima * scala + 0.3
 	p._suona("fermo", 0.0)
 	return p
 
@@ -615,7 +671,7 @@ func _singola(n: String, durata_max := 0.8) -> void:
 	var vel := maxf(1.0, lung / durata_max)
 	if _albero != null:
 		_nodo_colpo.animation = nome
-		_nodo_singola.filter_enabled = _muove
+		_nodo_singola.filter_enabled = _muove or in_sella      # in sella il colpo prende solo la parte alta: le gambe restano sul cavallo
 		_albero.set("parameters/vel_colpo/scale", vel)
 		_albero.set("parameters/singola/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 		return

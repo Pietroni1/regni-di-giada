@@ -13,6 +13,10 @@ const GRUPPI := {
 	"banditi": ["bandito", "arciere_bandito", "predone", "razziatore_gola", "brigante_selva", "cerbottaniere_selva", "predone_dune", "arciere_simun"],
 	"statue": ["soldato_terracotta", "lanciere_bronzo", "terracotta", "sentinella_cripta", "guerriero_arenaria", "campione_arenaria"],
 	"capi": ["generale", "custode_insonne"],
+	"nuovi": ["lama_errante", "lancia_errante", "stendardo_caduti", "fungo_saltatore", "fungo_sporifero", "patriarca_micelio", "serpe_dune", "serpe_sputabraci", "cobra_eclissi"],
+	"armi": ["lama_errante", "lancia_errante", "stendardo_caduti", "lama_errante"],
+	"funghi": ["fungo_saltatore", "fungo_sporifero", "patriarca_micelio", "fungo_saltatore"],
+	"serpi": ["serpe_dune", "serpe_sputabraci", "cobra_eclissi", "serpe_dune"],
 }
 
 var _arg := {}
@@ -67,6 +71,20 @@ func _ready() -> void:
 			var w: float = larghezze[j]
 			x += w * 0.5
 			n += 1
+			if ty.begins_with("@"):
+				# «@creatura_golem»: il modello nudo di una creatura importata, alla sua altezza
+				var ec := Entita.new()
+				ec.corpo = Personaggio.creatura(ty.substr(1))
+				if ec.corpo != null:
+					ec.add_child(ec.corpo)
+					add_child(ec)
+					ec.set_process(false)
+					ec.position = Vector3(x, 0, z)
+					ec.rotation.y = yaw
+					_entita.append(ec)
+					alto = maxf(alto, ec.corpo.altezza)
+				x += w * 0.5
+				continue
 			if not Dati.MOBS.has(ty):
 				push_warning("bestiario: mostro sconosciuto " + ty)
 				x += w * 0.5
@@ -106,6 +124,8 @@ func _ready() -> void:
 
 ## Spazio occupato da una figura nella fila (metri).
 func _larghezza(ty: String) -> float:
+	if ty.begins_with("@"):
+		return 3.4
 	var d: Dictionary = Dati.MOBS.get(ty, {})
 	var taglia: float = {"wolf": 1.5, "boar": 1.5, "bear": 2.1, "tiger": 2.2, "monkey": 1.8, "lantern": 1.3, "shade": 1.4,
 			"general": 1.7, "custode": 1.7, "obelisk": 3.2}.get(String(d.get("model", "")), 1.35)
@@ -163,6 +183,14 @@ func _process(dt: float) -> void:
 			for e: Entita in _entita:
 				if e.corpo != null:
 					e.corpo.attacca()
+	elif posa == "lancio":
+		# il lancio (spore, sputo, affondo caricato): ogni due secondi
+		_colpo -= dt
+		if _colpo <= 0.0:
+			_colpo = 2.0
+			for e: Entita in _entita:
+				if e.corpo != null:
+					e.corpo.lancia()
 	elif posa == "morte" and not _morti and _t > 0.3:
 		_morti = true
 		for e: Entita in _entita:
