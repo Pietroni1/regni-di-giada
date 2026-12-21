@@ -72,9 +72,26 @@ const UMANI := {
 ## Creature di terzi (pubblico dominio, modelli/creature/LEGGIMI.md) portate nel gioco da tools/blender/
 ## importa_creature.py: tipo di mostro → file, altezza in metri, tinta facoltativa. Hanno la precedenza sulle ricette.
 const CREATURE := {
-	"lupo_anziano": {"file": "creatura_mannaro", "alta": 2.35},
-	"statua_muschio": {"file": "creatura_golem", "alta": 2.7},
-	"colosso_ardente": {"file": "creatura_golem", "alta": 6.2, "tinta": Color(1.0, 0.5, 0.36), "brace": 0.13},
+	# lupo mannaro: pelo più freddo, occhi azzurri che di notte si accendono, taglio di luna sul pelo
+	"lupo_anziano": {"file": "creatura_mannaro", "alta": 2.35, "aspetto": {
+		"tinta": Color(0.92, 0.95, 1.08), "dipinto": 0.45,
+		"accesi_tono": Vector3(0.1, 0.75, 1.0), "accesi_soglia": 0.6, "accesi_sat": 0.2, "accesi_col": Color(0.35, 0.9, 1.0),
+		"accesi_giorno": 1.2, "accesi_notte": 5.0, "bordo": 0.8, "bordo_col": Color(0.5, 0.65, 1.0)}},
+	# golem di pietra e muschio: vene e gemma turchesi che fanno luce (di più di notte)
+	"statua_muschio": {"file": "creatura_golem", "alta": 2.7, "aspetto": {
+		"dipinto": 0.4, "accesi_tono": Vector3(0.0, 0.8, 0.7), "accesi_soglia": 0.72, "accesi_sat": 0.16,
+		"accesi_col": Color(0.25, 1.0, 0.8), "accesi_giorno": 0.5, "accesi_notte": 3.2, "bordo": 0.6, "bordo_col": Color(0.4, 0.9, 0.8)}},
+	# Colosso Ardente: lo stesso golem in roccia nera, il muschio è cenere, vene e gemma di lava, gli incavi ardono
+	"colosso_ardente": {"file": "creatura_golem", "alta": 6.2, "aspetto": {
+		"tinta": Color(0.5, 0.36, 0.33), "grigio": 0.92, "dipinto": 0.5, "ruvido": 0.7,
+		"accesi_tono": Vector3(0.0, 0.8, 0.7), "accesi_soglia": 0.6, "accesi_sat": 0.12, "accesi_col": Color(1.0, 0.5, 0.1),
+		"accesi_giorno": 2.6, "accesi_notte": 4.2, "crepe_col": Color(1.0, 0.28, 0.05), "crepe_forza": 1.5, "crepe_buio": 0.2,
+		"bordo": 0.5, "bordo_col": Color(1.0, 0.4, 0.15)}},
+	# yeti: il Vegliardo delle Nevi, pelle di ghiaccio che di notte ha un chiarore freddo
+	"vegliardo_nevi": {"file": "creatura_yeti", "alta": 3.1, "aspetto": {
+		"tinta": Color(0.9, 0.95, 1.05), "dipinto": 0.3, "ruvido": 0.9,
+		"accesi_tono": Vector3(0.2, 0.55, 1.0), "accesi_soglia": 0.7, "accesi_sat": 0.14, "accesi_col": Color(0.35, 0.7, 1.0),
+		"accesi_giorno": 0.15, "accesi_notte": 1.6, "bordo": 0.45, "bordo_col": Color(0.6, 0.8, 1.0)}},
 }
 
 const STATUE := {
@@ -106,7 +123,7 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 	var p: Personaggio = null
 	if CREATURE.has(ty) and ResourceLoader.exists("res://modelli/%s.glb" % String(CREATURE[ty].file)):
 		var cr: Dictionary = CREATURE[ty]
-		p = Personaggio.creatura(String(cr.file), float(cr.get("alta", 0.0)), cr.get("tinta", Color.WHITE), float(cr.get("brace", 0.0)))
+		p = Personaggio.creatura(String(cr.file), float(cr.get("alta", 0.0)), cr.get("aspetto", {}))
 	if p != null:
 		pass
 	elif Famiglie.ha(ty, modello):

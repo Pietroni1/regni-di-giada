@@ -69,6 +69,16 @@ try { fs.unlinkSync(FILE); } catch {}
   verifica('i branchi di prima ci sono ancora', n.soldato_terracotta >= 50 && n.lanciere_bronzo >= 20 && n.lupo_canne >= 40 && n.sciacallo_dune >= 40);
   const armi = [...w.ents.values()].filter((e) => e.kind === 'mob' && FAMIGLIE.armi.tipi.includes(e.type));
   verifica("le Armi dei Caduti stanno sull'Altopiano", armi.every((e) => Math.hypot(e.x, e.z - 10) < 100), String(armi.length));
+  // il Vegliardo delle Nevi (élite sulla neve attorno al Borgo dell'Aurora; figura: lo yeti importato)
+  const { LUOGHI } = await import(path.join(RADICE, 'shared/luoghi.js'));
+  const borgo = LUOGHI.find((l) => l.id === 'borgo');
+  const vegliardi = [...w.ents.values()].filter((e) => e.kind === 'mob' && e.type === 'vegliardo_nevi');
+  const v = MOBS.vegliardo_nevi;
+  verifica('il Vegliardo delle Nevi è una élite con un lancio ad area', !!v && v.hp >= 1000 && v.cast && v.cast.raggio > 0 && !!ITEMS.vello_nevi);
+  verifica('due Vegliardi sulla neve attorno al Borgo, fuori dalla sua quiete', vegliardi.length === 2
+    && vegliardi.every((e) => { const d = Math.hypot(e.x - borgo.x, e.z - borgo.z); return d > borgo.quiete && d < borgo.neve.r1 + 6; }),
+    vegliardi.map((e) => `${e.x.toFixed(0)},${e.z.toFixed(0)}`).join(' '));
+  verifica("c'è l'incarico dei Vegliardi", !!MISSIONI.g_nevi);
   try { fs.unlinkSync(FILE + '.conta'); } catch {}
 }
 

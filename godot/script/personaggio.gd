@@ -318,9 +318,9 @@ static func quadrupede(file: String, specie: String, mat: Material, scala := 1.0
 
 ## Creatura di terzi con le sue texture e le sue azioni (tools/blender/importa_creature.py → `creatura_<nome>.glb`):
 ## fermo, passo, corsa, attacco, colpito, morte. `alta` = altezza voluta in metri (0 = quella del modello);
-## `tinta` moltiplica il colore delle texture (varianti: il Colosso di brace dal golem di pietra).
-## `brace` > 0: il corpo fa un po' di luce sua nel colore della tinta (per chi di notte deve restare leggibile).
-static func creatura(file: String, alta := 0.0, tinta := Color.WHITE, brace := 0.0) -> Personaggio:
+## `aspetto`: i parametri di `creatura.gdshader` (tinta, parti accese, crepe che ardono, bordo di luce di notte);
+## vuoto = il modello resta coi suoi materiali.
+static func creatura(file: String, alta := 0.0, aspetto := {}) -> Personaggio:
 	var p := Personaggio.new()
 	var radice: Node3D = _scena(file).instantiate()
 	p.add_child(radice)
@@ -334,7 +334,7 @@ static func creatura(file: String, alta := 0.0, tinta := Color.WHITE, brace := 0
 	for n in p.player.get_animation_list():
 		p.player.get_animation(n).loop_mode = Animation.LOOP_LINEAR if String(n) in ["fermo", "passo", "corsa"] else Animation.LOOP_NONE
 	p._cammina = "passo"
-	p._lancio = "attacco"
+	p._lancio = "lancio" if p.player.has_animation("lancio") else "attacco"
 	p.attacchi = ["attacco"]
 	# l'altezza vera si misura sulla pelle (lo scheletro di questi modelli è in centimetri, scalato da un nodo)
 	var cima := 0.01
@@ -348,21 +348,19 @@ static func creatura(file: String, alta := 0.0, tinta := Color.WHITE, brace := 0
 		# la pelle segue le ossa, non il suo nodo: di solito la sua scatola è già in metri (se non lo è, vale quella trasformata)
 		var grezza := mi.get_aabb().end.y
 		cima = maxf(cima, grezza if (grezza > 0.3 and grezza < 30.0) else (t * mi.get_aabb()).end.y)
-		if tinta != Color.WHITE or brace > 0.0:
+		if not aspetto.is_empty():
 			for si in range(mi.mesh.get_surface_count()):
 				var m := mi.mesh.surface_get_material(si)
 				if m is StandardMaterial3D:
-					var k := "%s:%d:%s:%.2f" % [file, si, tinta.to_html(), brace]
+					var k := "%s:%d:%d" % [file, si, aspetto.hash()]
 					if not _tinte.has(k):
-						var copia: StandardMaterial3D = m.duplicate()
-						copia.albedo_color = tinta
-						if brace > 0.0:
-							copia.emission_enabled = true
-							# brace scura e calda: con la tinta piena il corpo diventava un neon rosa
-							copia.emission = Color(tinta.r, tinta.g * 0.55, tinta.b * 0.3)
-							copia.emission_texture = copia.albedo_texture
-							copia.emission_energy_multiplier = brace
-						_tinte[k] = copia
+						var sm := ShaderMaterial.new()
+						sm.shader = load("res://shader/creatura.gdshader")
+						sm.set_shader_parameter("albedo_tex", (m as StandardMaterial3D).albedo_texture)
+						sm.set_shader_parameter("normale_tex", (m as StandardMaterial3D).normal_texture)
+						for chiave in aspetto:
+							sm.set_shader_parameter(String(chiave), aspetto[chiave])
+						_tinte[k] = sm
 					mi.set_surface_override_material(si, _tinte[k])
 	var scala := alta / cima if alta > 0.0 else 1.0
 	radice.scale = Vector3.ONE * scala

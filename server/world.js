@@ -275,6 +275,9 @@ export class World {
     // e gli Stendardi (élite) attorno a cui si raccolgono
     semina(CENTER.x, CENTER.z, 46, 93, 3, [{ peso: 1, tipi: [['lama_errante', 4, 5], ['lancia_errante', 1, 2]] }], B - 3, null);
     semina(CENTER.x, CENTER.z, 44, 90, 2, [{ peso: 1, solo: true, tipi: [['stendardo_caduti', 1, 1]] }], 15, null);
+    // i Vegliardi delle Nevi (élite, sempre in coda): sulla neve attorno al Borgo dell'Aurora, fuori dalla sua quiete
+    const borgo = LUOGHI.find(l => l.id === 'borgo');
+    if (borgo) semina(borgo.x, borgo.z, 61, 73, 2, [{ peso: 1, solo: true, tipi: [['vegliardo_nevi', 1, 1]] }], 22, null);
   }
 
   // Un branco: `slots` è l'elenco dei tipi dei suoi mostri.

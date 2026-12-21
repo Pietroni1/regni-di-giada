@@ -1,7 +1,7 @@
 # Importa le creature di terzi (pubblico dominio, vedi modelli/creature/LEGGIMI.md) e le prepara per il gioco:
 #   · alleggerisce la mesh (da ~300 mila triangoli a `triangoli`) e rimpicciolisce le texture (`texture` px, JPEG);
 #   · tiene le animazioni che il modello ha già (camminata e corsa) col nome del gioco: `passo`, `corsa`;
-#   · costruisce da codice quelle che mancano — `fermo`, `attacco`, `colpito`, `morte` — con pose date nello spazio
+#   · costruisce da codice quelle che mancano — `fermo`, `attacco`, `lancio` (ruggito), `colpito`, `morte` — con pose date nello spazio
 #     dell'armatura: le braccia come direzioni d'arrivo (`'verso'`: non dipendono dalla posa a riposo, che in questi
 #     modelli è con le braccia già abbassate), schiena e gambe come rotazioni attorno agli assi dell'armatura;
 #   · scrive un `.glb` per creatura (scheletro, pelle, materiali con le texture, una traccia NLA per azione).
@@ -178,17 +178,26 @@ def pose_di(c):
     # a terra sulla schiena: il corpo ruota attorno ai fianchi, le braccia restano aperte sul suolo
     a_terra = unisci({'Hips': [('x', -86)], 'Head': [('z', 22)], 'LeftUpLeg': [('z', 8)], 'RightUpLeg': [('z', -10)], 'LeftLeg': [('x', 12)]},
                      braccia((0.86, 0.50, 0.04), (0.74, 0.66, 0.06), None, None))
-    return guardia, respiro, carica, colpo, sussulto, barcolla, a_terra, c['forza']
+    # il lancio (ruggito): si raccoglie su di sé, poi si apre con le braccia larghe e la testa rovesciata
+    raccolta = unisci(braccia((0.22, -0.55, -0.80), (0.22, -0.55, -0.80), (-0.45, -0.60, 0.20), (-0.45, -0.60, 0.20)), {
+        'Spine02': [('x', 14)], 'Spine01': [('x', 14)], 'Spine': [('x', 8)], 'Head': [('x', 14)],
+        'LeftUpLeg': [('x', -16)], 'RightUpLeg': [('x', -16)], 'LeftLeg': [('x', 28)], 'RightLeg': [('x', 28)]})
+    ruggito = unisci(braccia((0.84, 0.10, 0.52), (0.84, 0.10, 0.52), (0.70, -0.25, 0.66), (0.70, -0.25, 0.66)), {
+        'Spine02': [('x', -9)], 'Spine01': [('x', -11)], 'Spine': [('x', -7)], 'Head': [('x', -22)]})
+    ruggito2 = unisci(braccia((0.88, 0.02, 0.46), (0.80, 0.16, 0.58), (0.76, -0.20, 0.60), (0.64, -0.30, 0.70)), {
+        'Spine02': [('x', -11), ('z', 5)], 'Spine01': [('x', -12)], 'Spine': [('x', -7)], 'Head': [('x', -26), ('z', -6)]})
+    return guardia, respiro, carica, colpo, sussulto, barcolla, a_terra, (raccolta, ruggito, ruggito2), c['forza']
 
 
 def crea_azioni(arm, c):
     A = Animatore(arm)
-    guardia, respiro, carica, colpo, sussulto, barcolla, a_terra, f = pose_di(c)
+    guardia, respiro, carica, colpo, sussulto, barcolla, a_terra, (raccolta, ruggito, ruggito2), f = pose_di(c)
     # quanto scendono i fianchi quando la creatura è a terra: dalla quota dei fianchi a poco più dello spessore del busto
     quota = (arm.matrix_world @ A.fianchi.bone.head_local).z if A.fianchi else 1.0
     fatte = [
         A.azione('fermo', [(1, guardia, 0, 0), (38, respiro, 0, 0), (75, guardia, 0, 0)]),
         A.azione('attacco', [(1, guardia, 0, 0), (9, carica, 0, 0), (14, colpo, 0.10 * quota, -0.06), (18, colpo, 0.12 * quota, -0.06), (28, guardia, 0, 0)]),
+        A.azione('lancio', [(1, guardia, 0, 0), (10, raccolta, 0.08 * quota, 0), (17, ruggito, 0, 0.03), (27, ruggito2, 0, 0.03), (37, ruggito, 0, 0.03), (46, guardia, 0, 0)]),
         A.azione('colpito', [(1, guardia, 0, 0), (4, sussulto, 0, 0.04), (12, guardia, 0, 0)]),
         A.azione('morte', [(1, guardia, 0, 0), (10, barcolla, 0.04 * quota, 0.05), (26, a_terra, quota * 0.78, 0.3 * quota), (30, a_terra, quota * 0.80, 0.3 * quota)]),
     ]

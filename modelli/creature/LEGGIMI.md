@@ -29,10 +29,13 @@ godot --headless --path godot --import
 ```
 (`pip install bpy`, oppure `blender -b --factory-startup --python tools/blender/importa_creature.py -- …`).
 Lo strumento (tabella `CREATURE` nel file) riduce i triangoli, porta le texture a 1024 px, tiene `passo` e `corsa`
-del modello e costruisce da codice `fermo`, `attacco`, `colpito` e `morte` sulle sue 24 ossa.
+del modello e costruisce da codice `fermo`, `attacco`, `lancio` (un ruggito), `colpito` e `morte` sulle sue 24 ossa.
 
-Nel client: `Personaggio.creatura(file, altezza, tinta)` carica il modello con le sue animazioni; la tabella
-`Mostri.CREATURE` (`godot/script/mostri.gd`) dice quale mostro lo usa, a che altezza e con che tinta.
+Nel client: `Personaggio.creatura(file, altezza, aspetto)` carica il modello con le sue animazioni; la tabella
+`Mostri.CREATURE` (`godot/script/mostri.gd`) dice quale mostro lo usa, a che altezza e con che `aspetto`: i parametri
+di `godot/shader/creatura.gdshader`, il materiale del gioco messo sopra le texture del modello (tinta, parti della
+texture che fanno luce di notte, incavi che ardono). Oggi: Lupo Anziano (lupo mannaro), Guardiano di Muschio e
+Colosso Ardente (golem, in due vesti), Vegliardo delle Nevi (yeti).
 Prova senza server: `godot --path godot res://scene/bestiario.tscn --fixed-fps 30 -- --lista=lupo_anziano,@creatura_yeti
 --posa=attacco --dopo=0.6 --foto=x.png` (`@creatura_<nome>` mostra il modello così com'è).
 

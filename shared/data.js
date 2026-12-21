@@ -408,6 +408,7 @@ export const ITEMS = {
   // trofei delle famiglie nuove delle zone alte (armi stregate, funghi, serpi)
   scheggia_lama: { name: 'Scheggia di Lama Errante', type: 'material', price: 240, stack: true, glyph: '刃', color: '#9ab8d8', desc: "Un pezzo d'acciaio ancora freddo di chi lo impugnava. Si vende ai mercanti." },
   cappella_fungo: { name: 'Cappella di Fungo Lucente', type: 'material', price: 600, stack: true, glyph: '茸', color: '#d8584a', desc: 'Al buio fa ancora un filo di luce. Si vende ai mercanti.' },
+  vello_nevi: { name: 'Vello delle Nevi', type: 'material', price: 420, stack: true, glyph: '雪', color: '#dfe8f6', desc: 'Un ciuffo di pelo bianco, freddo anche accanto al fuoco. Si vende ai mercanti.' },
   pelle_serpe: { name: 'Pelle di Serpe delle Dune', type: 'material', price: 900, stack: true, glyph: '蛇', color: '#c89a5a', desc: 'Scaglie color sabbia, dure come unghie. Si vende ai mercanti.' },
   minerale_ferro: { name: 'Minerale di Ferro Grezzo', type: 'material', price: 300, stack: true, glyph: '鉄', color: '#4a5a6a', desc: 'Il fabbro lo richiede per i potenziamenti da +4 a +6.' },
   frammento_obelisco: { name: "Frammento d'Obelisco", type: 'material', price: 1200, stack: true, glyph: '晶', color: '#6a3a8a', desc: 'Il fabbro lo richiede per i potenziamenti da +7 a +9.' },
@@ -587,6 +588,9 @@ export const MOBS = {
     drops: [['scheggia_lama', 0.25], ['ginseng_g', 0.02], ['minerale_ferro', 0.06]] },
   stendardo_caduti: { name: 'Stendardo dei Caduti', cast: { name: 'Chiamata alle Armi', ms: 2600, mult: 2.3, cd: 12000, raggio: 8 }, lvl: 26, hp: 2600, atk: 96, def: 34, exp: 980, speed: 4.2, aggro: 12, range: 3.0, aspd: 1900, model: 'arma_errante', color: 0x7a1a1a, scale: 1.25, respawn: 70, tael: [160, 300],
     drops: [['scheggia_lama', 0.8, 1, 3], ['ginseng_g', 0.1], ['minerale_ferro', 0.2], ['frammento_obelisco', 0.03]] },
+  // il Vegliardo delle Nevi: élite solitaria sulla neve attorno al Borgo dell'Aurora (figura: lo yeti importato)
+  vegliardo_nevi: { name: 'Vegliardo delle Nevi', cast: { name: 'Urlo della Valanga', ms: 2400, mult: 2.2, cd: 12000, raggio: 7 }, lvl: 18, hp: 1500, atk: 62, def: 26, exp: 540, speed: 4.6, aggro: 9, range: 2.9, aspd: 1900, model: 'bear', color: 0xe8f0ff, scale: 1.3, respawn: 60, tael: [90, 170],
+    drops: [['vello_nevi', 0.8, 1, 2], ['ginseng_m', 0.25, 1, 2], ['minerale_ferro', 0.15], ['frammento_obelisco', 0.02]] },
   sentinella_cripta: { name: 'Sentinella di Bronzo', lvl: 26, hp: 2600, atk: 72, def: 40, exp: 420, speed: 4, aggro: 11, range: 2.7, aspd: 1900, model: 'terracotta', color: 0x8a6a3a, scale: 1.25, respawn: 0, dungeon: true, tael: [60, 120], drops: [] },
   ombra_cripta: { name: 'Ombra Velata', lvl: 26, hp: 1400, atk: 66, def: 20, exp: 300, speed: 6.5, aggro: 13, range: 2.3, aspd: 1300, model: 'shade', color: 0x3a2a5a, scale: 1, respawn: 0, dungeon: true, tael: [40, 90], drops: [] },
   lanterna_cripta: { name: 'Lanterna Insonne', cast: { name: 'Fiamma Spettrale', ms: 2200, mult: 2.6, cd: 8000 }, lvl: 26, hp: 1300, atk: 78, def: 18, exp: 320, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0x8a5aff, scale: 1.05, respawn: 0, dungeon: true, tael: [40, 90], drops: [] },

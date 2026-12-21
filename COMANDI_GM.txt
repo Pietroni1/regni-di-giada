@@ -181,6 +181,8 @@ Tasto N in gioco: contatore dei danni.
 /spawn lama_errante 5 3          le famiglie nuove: lama_errante, lancia_errante, stendardo_caduti (Altopiano),
                                  fungo_saltatore, fungo_sporifero, patriarca_micelio (Selva),
                                  serpe_dune, serpe_sputabraci, cobra_eclissi (Distesa)
+/spawn vegliardo_nevi 1          lo yeti delle nevi (élite; i suoi stanno attorno al Borgo dell'Aurora: /tp borgo)
+/spawn lupo_anziano 1            le creature dai modelli importati: lupo_anziano, statua_muschio, vegliardo_nevi
 
 Élite e capi:
 /spawn lupo_anziano 1
