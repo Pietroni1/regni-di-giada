@@ -239,6 +239,31 @@ def gonfia_seno(ob, arm, quanto=0.034, raggio=0.115):
     me.update()
 
 
+def sotto_i_panni(ob, arm, quanto=0.012):
+    """Chiave di forma «sotto_gambe»: dalla vita a sotto il ginocchio la pelle rientra di un centimetro. Il client la
+    porta a 1 quando il personaggio indossa i pantaloni di un completo (`<classe>_base`): piegando la gamba la pelle non
+    buca più la stoffa. Va chiamata DOPO aver costruito i capi (che si misurano sulla forma di base)."""
+    u = M.H / 1.8
+    B = arm.data.bones
+    z_su, z_giu = B['spine'].head_local.z - 0.02 * u, B['shin_L'].head_local.z - 0.16 * u
+    sfuma = 0.05 * u
+    gambe = {ob.vertex_groups[n].index for n in ('hips', 'spine', 'thigh_L', 'thigh_R', 'shin_L', 'shin_R') if n in ob.vertex_groups}
+    if not ob.data.shape_keys:
+        ob.shape_key_add(name='Basis')
+    chiave = ob.shape_key_add(name='sotto_gambe')
+    mossi = 0
+    for v in ob.data.vertices:
+        if not z_giu < v.co.z < z_su:
+            continue
+        peso = sum(g.weight for g in v.groups if g.group in gambe)          # le mani pendono a quell'altezza: fuori
+        w = min(1.0, (v.co.z - z_giu) / sfuma, (z_su - v.co.z) / sfuma) * min(1.0, peso * 2 - 1.0 if peso > 0.5 else 0.0)
+        if w > 0:
+            chiave.data[v.index].co = v.co - v.normal * quanto * u * w
+            mossi += 1
+    chiave.value = 0.0
+    return mossi
+
+
 def corpo(nome, file, capigliature):
     ob, arm, extra = prepara(file, capigliature)
     if nome.endswith('donna'):
@@ -246,9 +271,10 @@ def corpo(nome, file, capigliature):
     # capi e armature di prima (li usa ancora il client nel browser) + completi per classe e grado (client Godot)
     capi = (M.crea_capi(ob, arm) + M.crea_armature(ob, arm, M.H) + crea_completi(ob, arm, M.H, donna=nome.endswith('donna'))
             + sorted({o.name[5:].split('__')[0] for o in extra}))
+    sotto_i_panni(ob, arm)
     arm.data.pose_position = 'POSE'
     out = os.path.join(OUT, nome + '.glb')
-    kw = dict(export_animations=False, export_materials='EXPORT')
+    kw = dict(export_animations=False, export_materials='EXPORT', export_morph=True, export_morph_normal=False)
     try:
         M.esporta(out, export_image_format='WEBP', **kw)
     except TypeError:

@@ -41,7 +41,7 @@ func _ready() -> void:
 			wear = {classe + "_base": colori, classe + "_t": colori, classe + "_te": colori}
 		if _arg.has("nuovo"):
 			# --nuovo=1: i cinque gradi nello stile nuovo (capi `<classe>_n<g>`, tools/blender/completi.py `nuovo`)
-			wear = {classe + "_base": colori, "%s_n%d" % [classe, g]: colori}
+			wear = Entita.completo_nuovo(modello, classe, g, colori)
 		if classe == "dama":
 			# --classe=dama: gli abiti delle PNG donne (gradi 0-2), con le tinte di prova
 			wear = {"dama_%d" % g: {"stoffa": [Color(0.55, 0.08, 0.12), Color(0.1, 0.35, 0.45), Color(0.5, 0.06, 0.05)][clampi(g, 0, 2)],

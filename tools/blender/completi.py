@@ -1122,7 +1122,7 @@ def veste_busto(S, C, parte, colore, z_orlo, scollo=0.18, scollo_c=-100, scollo_
     return orli
 
 
-def pantaloni(S, C, parte, colore, z_fondo, largo=0.02, stacco=0.008, liscia=5, z_su=None):
+def pantaloni(S, C, parte, colore, z_fondo, largo=0.02, stacco=0.013, liscia=5, z_su=None):
     """Pantaloni dalla vita a z_fondo; largo: quanto si gonfiano attorno a coscia e ginocchio (in u)."""
     u = S.u
     zt = z_su if z_su is not None else S.z_vita + 0.02 * u
@@ -2881,7 +2881,7 @@ DISEGNI = {'lama': lama, 'ombra': ombra, 'monaco': monaco, 'mistico': mistico}
 # ------------------------------------------------------------------ stile nuovo: cinque gradi per classe (bozza: la Lama)
 # L'autore ha deciso «cinque gradi di armatura per classe, come i completi di oggi, nello stile nuovo»: fantasy con
 # un'impronta orientale mista, a colori accesi, cupo solo in cima. Capi `<classe>_n<g>` (g = 0-4), sopra `<classe>_base`.
-ACCIAIO = (0.40, 0.42, 0.47)
+ACCIAIO_CHIARO = (0.40, 0.42, 0.47)
 ACCIAIO_BLU = (0.13, 0.22, 0.44)
 ORO_VIVO = (0.95, 0.66, 0.20)
 
@@ -2897,17 +2897,62 @@ def _lame_spalla(S, C, lato, quante, colore, scala=1.0):
                Vector((0, -1, 0)), spessore=0.008 * u, colore=colore, n=5)
 
 
-def stivali_nuovi(S, C, parte, colore, alto, risvolto=None):
-    """Stivali ricavati dalla pelle del piede e della caviglia fino a `alto` u sopra la caviglia; risvolto: (parte, colore)."""
+def stivali_nuovi(S, C, parte, colore, alto, risvolto=None, stacco=0.018):
+    """Stivali ricavati dalla pelle del piede e della caviglia fino a `alto` u sopra la caviglia; risvolto: (parte, colore).
+    Lo stacco è più largo di quello dei pantaloni: il gambale li tiene dentro."""
     u = S.u
     z_su = S.z_caviglia + alto * u
-    S.guscio(C, parte, lambda co: z_su - co.z, 0.012 * u, colore, liscia=4)
+    S.guscio(C, parte, lambda co: z_su - co.z, stacco * u, colore, liscia=14)      # molto lisciato: le dita non si leggono
     if risvolto:
         for lato in 'LR':
             a, b = S.ossa('shin_' + lato)
             t = _lim((a.z - z_su) / max(1e-4, a.z - b.z), 0.05, 0.98)
-            S.arto(C, risvolto[0], [a, b], t - 0.07, t + 0.02, nv=3, na=14, stacco=0.02 * u, colore=risvolto[1], spessore=0.004 * u,
+            S.arto(C, risvolto[0], [a, b], t - 0.07, t + 0.02, nv=3, na=14, stacco=(stacco + 0.008) * u, colore=risvolto[1], spessore=0.004 * u,
                    rmax=0.12)
+
+
+def aggiunte_nuove(S, T, classe, g):
+    """Ombra, Monaco e Mistico tengono i completi di oggi (le sagome erano già le loro): lo stile nuovo ci mette sopra
+    un capo in più per grado, `<classe>_x<g>`, da indossare INSIEME a `<classe>_<g>`: stivali veri, la stoffa del regno
+    che cresce col grado (drappo sul fianco, sopravveste, mantello) e in cima il mantello a brandelli."""
+    u = S.u
+    C = f'{classe}_x{g}'
+    zv = S.z_vita
+    z_polp = S.z_caviglia + (S.z_ginocchio - S.z_caviglia) * 0.40
+    if classe == 'ombra':
+        cu = (0.05, 0.04, 0.045)
+        bo = ARGENTO if g < 4 else (0.75, 0.12, 0.12)
+        stivali_nuovi(S, C, 'cuoio', cu, 0.2 + 0.03 * g, risvolto=('cuoio', (0.09, 0.07, 0.07)))
+        # il drappo del regno sul fianco destro e dietro, più lungo a ogni grado
+        S.falde(C, 'regno', [150, 200] if g < 2 else [110, 155, 200], 40, zv - 0.11 * u, (0.20 + 0.08 * g) * u, apri=0.04 * u, cols=5,
+                gioco=0.055 * u, colore=(1, 1, 1), spessore=0.0, orlo=(0.016 * u, 'bordo', bo) if g >= 3 else None)
+        # sulle spalle: cappa corta e lacera del predone, poi il mantello del regno a brandelli fino al ginocchio
+        if g in (1, 2):
+            mantello_lacero(S, C, 'stoffa2', (1, 1, 1), S.z_ascella - (0.06 + 0.08 * g) * u, largo=104, stacco=0.075 * u, cols=17,
+                            strappo=0.14, seme=9)
+        elif g >= 3:
+            mantello_lacero(S, C, 'regno', (1, 1, 1), zv - 0.30 * u if g == 3 else S.z_ginocchio + 0.02 * u, largo=88 + 14 * (g - 3),
+                            stacco=0.095 * u, cols=19, strappo=0.3, seme=13)
+    elif classe == 'monaco':
+        bor = BRONZO if g < 3 else ORO
+        stivali_nuovi(S, C, 'fascia', (1, 1, 1), 0.12)            # scarpe di stoffa fasciate
+        # la sopravveste del regno, davanti e dietro, appesa alla fascia in vita
+        S.falde(C, 'regno', [-90, 90], 26 + 2 * g, zv - 0.12 * u, (0.24 + 0.07 * g) * u, apri=0.02 * u, cols=5, gioco=0.08 * u,
+                colore=(1, 1, 1), spessore=0.0, orlo=(0.018 * u, 'bordo', bor) if g >= 2 else None)
+        if g >= 4:
+            # il mantello del maestro, stretto, sotto gli anelli: lungo e a brandelli
+            mantello_lacero(S, C, 'regno', (1, 1, 1), S.z_ginocchio, largo=70, stacco=0.07 * u, cols=13, strappo=0.28, seme=11)
+    elif classe == 'mistico':
+        bor = BRONZO if g < 3 else ORO
+        stivali_nuovi(S, C, 'cuoio', CUOIO, 0.24, risvolto=('fascia', (1, 1, 1)), stacco=0.026)      # gambale alto: tiene dentro i pantaloni
+        if g < 4:
+            # sopravveste del regno davanti, sopra le falde della veste (al grado 4 c'è già la seconda falda)
+            S.falde(C, 'regno', [-90], 30 + 2 * g, zv - 0.07 * u, (0.30 + 0.07 * g) * u, apri=0.02 * u, cols=5, gioco=0.06 * u,
+                    colore=(1, 1, 1), spessore=0.0, orlo=(0.02 * u, 'bordo', bor) if g >= 2 else None)
+        if g == 3:
+            mantello(S, C, 'regno', (1, 1, 1), z_polp + 0.05 * u, largo=98, stacco=0.125 * u, orlo=('bordo', ORO))
+        elif g == 4:
+            mantello_lacero(S, C, 'regno', (1, 1, 1), S.z_caviglia + 0.14 * u, largo=118, stacco=0.135 * u, cols=21, strappo=0.26, seme=17)
 
 
 def nuovo(S, T, classe, g):
@@ -2917,7 +2962,7 @@ def nuovo(S, T, classe, g):
     oro, spallaccio grande, mantello del regno) → 4 signore della guerra (piastre nere e oro, lame sugli spallacci,
     aureola di lame, mantello a brandelli, pietre accese)."""
     if classe != 'lama':
-        return
+        return aggiunte_nuove(S, T, classe, g)
     u = S.u
     C = f'lama_n{g}'
     zv, zc = S.z_vita, S.z_collo
@@ -2937,8 +2982,8 @@ def nuovo(S, T, classe, g):
         p, n = _sul_busto(S, z_cint, -30, 0.05 * u)
         borsa(S, C, 'cuoio', CUOIO_CHIARO, p, n, {'hips': 1.0}, bottone=('bordo', BRONZO))
         return
-    pal = {1: dict(cor=CUOIO_CHIARO, met=ACCIAIO, bor=BRONZO),
-           2: dict(cor=ACCIAIO, met=ACCIAIO, bor=BRONZO),
+    pal = {1: dict(cor=CUOIO_CHIARO, met=ACCIAIO_CHIARO, bor=BRONZO),
+           2: dict(cor=ACCIAIO_CHIARO, met=ACCIAIO_CHIARO, bor=BRONZO),
            3: dict(cor=ACCIAIO_BLU, met=ACCIAIO_BLU, bor=ORO_VIVO, gem=(0.35, 0.75, 1.0)),
            4: dict(cor=FERRO_N, met=FERRO_N, bor=ORO_VIVO, gem=(1.0, 0.42, 0.08))}[g]
     pc = 'cuoio' if g == 1 else 'piastre'
@@ -3021,7 +3066,8 @@ def crea_completi(corpo, arm, H, classi=CLASSI, gradi=('base', 0, 1, 2, 3, 4), d
     if os.environ.get('SOLO_NUOVO'):
         # prova rapida dello stile nuovo: solo le vesti di sotto e i cinque gradi nuovi della classe indicata
         cl = os.environ['SOLO_NUOVO']
-        DISEGNI[cl](S, 'base')
+        for g in ('base',) if cl == 'lama' else gradi:      # le aggiunte delle altre classi vanno sopra i completi di oggi
+            DISEGNI[cl](S, g)
         T = Testa(S)
         for g in range(5):
             nuovo(S, T, cl, g)
@@ -3045,7 +3091,7 @@ def crea_completi(corpo, arm, H, classi=CLASSI, gradi=('base', 0, 1, 2, 3, 4), d
     for c in classi:
         if c in DISEGNI and elmi:
             tenebra(S, T, c)
-    # stile nuovo: cinque gradi per classe (bozza: solo la Lama)
+    # stile nuovo: cinque gradi per classe (la Lama rifatta, le altre con un capo in più sopra quello di oggi)
     for c in classi:
         for g in range(5):
             nuovo(S, T, c, g)

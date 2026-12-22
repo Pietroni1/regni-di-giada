@@ -1354,29 +1354,56 @@ La chiusa della vecchia ultima missione (`c34`) non congeda più: rimanda alla V
 trova la `c35` alla prossima visita. `missioni.mjs` 31/31. È una prima stesura dei testi: **la storia «vera» resta
 da decidere con l'autore** (nomi, tono, che cosa custodiva il re).
 
-### Blocco 14 (bozza, in attesa del giudizio dell'autore): armature a cinque gradi nello stile nuovo — la Lama
-La decisione era «cinque gradi di armatura per classe, come i completi di oggi, nello stile nuovo». Prima di rifare
-venti completi ho fatto **una classe sola** da far vedere. `tools/blender/completi.py`, `nuovo(S, T, classe, g)` →
-capi `capo_lama_n0` … `capo_lama_n4` (sopra `lama_base`), su tutti e due i corpi; i completi di oggi restano e **il
-gioco usa ancora quelli** (la bozza si vede solo in vetrina: `--nuovo=1`).
-- L'idea: meno lamellare laccato, più cavaliere da fiaba, con la **sopravveste nel colore del regno** che cresce col
-  grado e il cupo solo in cima. 0 **viandante** (mantellina lacera sulla schiena, sciarpa, tracolla, borsa, stivali
-  di cuoio) → 1 **scudiero** (gambesone con le maniche, pettorale di cuoio, un solo spallaccio d'acciaio, sopravveste
-  corta) → 2 **cavaliere** (piastre d'acciaio chiaro a poche file larghe, due spallacci, gorgiera bassa, scarselle,
-  schinieri, scarpe di ferro, cordoni) → 3 **campione** (acciaio azzurrato e oro, spallaccio sinistro più grande,
-  pietra accesa sul petto in una corona di borchie, mantello del regno) → 4 **signore della guerra** (piastre nere e
-  oro, lame sugli spallacci, aureola di lame dietro le spalle, mantello lungo a brandelli, pietre accese).
-- Strumenti nuovi: `stivali_nuovi` (guscio su piede e caviglia + risvolto: finalmente niente piedi nudi), `_lame_spalla`.
-  Prova rapida (12 s): `SOLO_CORPO=base_uomo SOLO_NUOVO=lama python3 tools/blender/importa_eroi.py -- modelli/eroi
-  <cartella di prova>` (un corpo, solo vesti di sotto e gradi nuovi, non tocca `indice.json`).
-- `base_uomo.glb` 13,7 → 15,8 MB, `base_donna.glb` 16,1 → 19,0 MB (cinque completi in più per una classe: con quattro
-  classi sarebbero ~+9 MB a corpo; se lo stile passa, i completi vecchi si possono togliere).
-- Visti in vetrina: uomo davanti, dietro, in corsa e in attacco; donna davanti; primo piano del grado 3.
-  Difetti noti: una macchia scura sulla schiena del pettorale di cuoio (grado 1), la parte alta della schiena del
-  grado 2 resta di stoffa, il pettorale della donna è largo, i pantaloni di sotto si bucano al ginocchio in corsa
-  (c'era già), nessun copricapo nuovo (restano quelli per classe di oggi).
-- **Da decidere con l'autore prima di andare avanti**: se la direzione va (sagome, colori, quanto «cavaliere» e quanto
-  orientale), poi le altre tre classi e i copricapi. Non estendere alle altre classi senza il suo sì.
+### Blocco 14 (fatto): armature a cinque gradi nello stile nuovo, tutte le classi — ora in gioco
+La decisione era «cinque gradi di armatura per classe, come i completi di oggi, nello stile nuovo». Fatta prima la
+Lama da sola come bozza; l'autore: «ci sta, per ora va bene così, continuiamo». Poi le altre tre classi.
+- **L'idea comune**: fantasia da fiaba con impronta mista, **stivali veri** (niente piedi nudi), la **stoffa nel colore
+  del regno che cresce col grado** (drappo, sopravveste, mantello) e il cupo solo in cima (mantello a brandelli al 4).
+- **Lama rifatta** (`tools/blender/completi.py`, `nuovo(S, T, 'lama', g)` → `capo_lama_n0` … `n4`, sopra `lama_base`):
+  meno lamellare laccato, più cavaliere. 0 **viandante** (mantellina lacera sulla schiena, sciarpa, tracolla, borsa,
+  stivali di cuoio) → 1 **scudiero** (gambesone con le maniche, pettorale di cuoio, un solo spallaccio d'acciaio,
+  sopravveste corta) → 2 **cavaliere** (piastre d'acciaio chiaro a poche file larghe, due spallacci, gorgiera bassa,
+  scarselle, schinieri, scarpe di ferro, cordoni) → 3 **campione** (acciaio azzurrato e oro, spallaccio sinistro più
+  grande, pietra accesa sul petto in una corona di borchie, mantello del regno) → 4 **signore della guerra** (piastre
+  nere e oro, lame sugli spallacci, aureola di lame dietro le spalle, mantello lungo a brandelli, pietre accese).
+- **Ombra, Monaco, Mistico: le sagome di oggi restano** (erano già le loro, e all'autore piacevano) e lo stile nuovo ci
+  mette sopra **un capo in più per grado**, `capo_<classe>_x0` … `x4` (`aggiunte_nuove`), da indossare INSIEME a
+  `<classe>_<g>`. **Ombra**: stivali scuri col risvolto, drappo del regno sul fianco e dietro che si allunga, cappa
+  corta e lacera scura (1-2), mantello del regno a brandelli (3 a mezza coscia, 4 al ginocchio). **Monaco**: scarpe di
+  stoffa fasciate, sopravveste del regno davanti e dietro appesa alla fascia (orlo di bronzo dal 2, d'oro dal 3), al 4
+  un mantello stretto a brandelli sotto gli anelli. **Mistico**: gambali di cuoio che tengono dentro i pantaloni,
+  sopravveste del regno davanti (0-3), mantello del regno lungo con l'orlo d'oro (3), a brandelli fino alle caviglie (4).
+- **Nel gioco**: `Entita.completo_nuovo(modello, classe, grado, colori)` (e `ha_nuovi`) sceglie i capi — `lama_n<g>`
+  oppure completo di sempre + `<classe>_x<g>` — e **`Entita._giocatore` lo usa per tutti i giocatori**. Con lo stile
+  nuovo gli stivali fanno parte del completo: il pezzo `feet` non cambia più l'aspetto (né si mettono i sandali).
+  PNG e mostri tengono i completi di prima (le guardie `lama_2` restano lamellari: si distinguono dai giocatori).
+  Per tornare indietro: in `_giocatore` rimettere `completo(classe, grado, tinte)` e togliere il ramo `ha_nuovi`.
+- **Copricapi**: quelli per classe di oggi (`<classe>_e1..e4`: fasce, frontali, diademi, corone) stanno bene sopra i
+  completi nuovi di tutte le classi (visti in vetrina): **non rifatti**. L'autore li aveva voluti piccoli e a tema.
+- Strumenti: `stivali_nuovi(S, C, parte, colore, alto, risvolto, stacco)` (guscio su piede e caviglia, più largo dei
+  pantaloni), `_lame_spalla`. `pantaloni` ha lo stacco di base a 0,013 (era 0,008: in corsa la pelle bucava la stoffa
+  sulla coscia). **Da sapere**: più sopra nel file c'era già `ACCIAIO` (scuro, usato dai completi di oggi): l'acciaio
+  chiaro dello stile nuovo si chiama `ACCIAIO_CHIARO` (la bozza lo aveva coperto per sbaglio, schiarendo i vecchi).
+  Prova rapida su un corpo (12-40 s): `SOLO_CORPO=base_uomo SOLO_NUOVO=<classe> python3 tools/blender/importa_eroi.py
+  -- modelli/eroi <cartella di prova>` (non tocca `indice.json`). Vetrina: `--nuovo=1 [--elmo=1]`.
+- Peso: `base_uomo.glb` 16,9 MB, `base_donna.glb` 20,5 MB (erano 13,7 e 16,1 prima dello stile nuovo). I cinque
+  completi vecchi della Lama (`lama_0..4`) servono ancora a PNG e mostri.
+- **Pelle che rientra sotto i pantaloni**: `sotto_i_panni` in `importa_eroi.py` dà al corpo la chiave di forma
+  `sotto_gambe` (dalla vita a sotto il ginocchio la pelle rientra di 1,2 cm; si esporta con `export_morph=True`);
+  `Personaggio.umano` la porta a 1 quando fra i capi indossati c'è un `<classe>_base` (gli abiti a gambe nude delle
+  dame no). Prima, in corsa, la coscia bucava i pantaloni a ogni falcata (si vedeva su Lama e Ombra ai gradi 0-1).
+  Lo stesso sistema può servire per busto e braccia (un'altra chiave, un'altra regola): non fatto.
+- Visti in vetrina: le quattro classi ai cinque gradi, uomo davanti e dietro, in corsa, in attacco (Lama, Ombra,
+  Monaco), donna coi copricapi. Visti **in gioco col server** i quattro personaggi di prova (Lama e Monaco uomini, Ombra
+  e Mistica donne) ai gradi 2 e 4 nella piazza del villaggio, davanti e dietro.
+  Difetti noti: sulla Lama una macchia scura sulla schiena del pettorale di cuoio (grado 1), la parte alta della
+  schiena del grado 2 resta di stoffa, il pettorale della donna è largo; gli stivali sono un guscio sul piede (da
+  vicino la punta ricorda ancora la forma del piede); mantelli e sopravvesti sono rigidi (pesi dal corpo, niente
+  fisica); al Mistico in corsa il ginocchio esce ancora dalle falde della veste (c'era già); le ginocchiere
+  dell'Ombra al grado 2 sono due sfere chiare (c'erano già). **Non visti**: i completi nuovi in sella, nelle Prove,
+  con la schermata di creazione del personaggio; morte e tiro con l'arco.
+- Da decidere con l'autore: se rifare anche le sagome di Ombra, Monaco e Mistico come quella della Lama (ora hanno
+  solo le aggiunte), se togliere i completi vecchi della Lama dai PNG, se i calzari devono tornare a cambiare aspetto.
 
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu

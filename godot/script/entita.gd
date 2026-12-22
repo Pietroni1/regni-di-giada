@@ -297,6 +297,25 @@ static func completo(classe: String, grado: int, colori: Dictionary) -> Dictiona
 	return {classe + "_base": colori, "%s_%d" % [classe, clampi(grado, 0, 4)]: colori}
 
 
+## Il modello ha i capi dello stile nuovo per la classe?
+static func ha_nuovi(modello: String, classe: String) -> bool:
+	var capi: Array = Dati.indice.get("modelli", {}).get(modello, {}).get("capi", [])
+	return capi.has(classe + "_n0") or capi.has(classe + "_x0")
+
+
+## I capi del grado nello stile nuovo: la Lama ha completi suoi (`lama_n<g>`), le altre classi il completo di sempre
+## più un capo di aggiunte (`<classe>_x<g>`: stivali, stoffa del regno, mantello). Senza capi nuovi: quelli di sempre.
+static func completo_nuovo(modello: String, classe: String, grado: int, colori: Dictionary) -> Dictionary:
+	var capi: Array = Dati.indice.get("modelli", {}).get(modello, {}).get("capi", [])
+	var g := clampi(grado, 0, 4)
+	if capi.has("%s_n%d" % [classe, g]):
+		return {classe + "_base": colori, "%s_n%d" % [classe, g]: colori}
+	var wear := completo(classe, g, colori)
+	if capi.has("%s_x%d" % [classe, g]):
+		wear["%s_x%d" % [classe, g]] = colori
+	return wear
+
+
 ## Il modello ha i completi per classe? (indice.json, capi del modello)
 static func ha_completi(modello: String, classe := "lama") -> bool:
 	return (Dati.indice.get("modelli", {}).get(modello, {}).get("capi", []) as Array).has(classe + "_base")
@@ -321,7 +340,7 @@ func _giocatore() -> Personaggio:
 				"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
 		if Tenebra.scuro():
 			tinte = Tenebra.colori(classe, regno)          # stile dark fantasy: stoffe quasi nere, metalli bruniti
-		wear = completo(classe, grado, tinte)
+		wear = completo_nuovo(modello, classe, grado, tinte)       # stile nuovo se il modello lo ha, sennò i capi di sempre
 		if Tenebra.ha_modelli(modello, classe):
 			# completo e copricapo dark fantasy modellati (tools/blender/completi.py, `tenebra`): al posto di quelli per grado
 			wear = {classe + "_base": tinte, classe + "_t": tinte, classe + "_te": tinte}
@@ -334,7 +353,9 @@ func _giocatore() -> Personaggio:
 			var capo: String = ["", "tunica", "lamellare", "giada", "nubi"][grado]
 			wear[capo] = {"stoffa": regno, "piastre": Dati.colore(look.get("trim", 0x999999))} if grado == 1 else {"stoffa": regno}
 	# copricapi e calzari dei gradi intermedi usano il modello di un pezzo dei quattro gradi (campo `aspetto`)
-	if info.get("f") != null:
+	if ha_nuovi(modello, classe) and not Tenebra.ha_modelli(modello, classe):
+		pass                            # stile nuovo: gli stivali fanno parte del completo (crescono col grado della corazza)
+	elif info.get("f") != null:
 		wear[String(Dati.ITEMS.get(String(info.f), {}).get("aspetto", info.f))] = true
 	else:
 		wear["sandali"] = true          # senza calzari equipaggiati: sandali, non piedi nudi

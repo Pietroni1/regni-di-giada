@@ -76,6 +76,14 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			continue
 		var nome := String(mi.name)
 		if dipinto and not nome.begins_with("capo_"):
+			# sotto i pantaloni dei completi la pelle rientra (chiave di forma «sotto_gambe», importa_eroi.py): piegando
+			# la gamba non buca più la stoffa. Gli abiti a gambe nude (dama) non hanno il capo `_base`: resta com'è.
+			var chiave := mi.find_blend_shape_by_name("sotto_gambe")
+			if chiave >= 0:
+				var coperte := false
+				for c in wear:
+					coperte = coperte or String(c).ends_with("_base")
+				mi.set_blend_shape_value(chiave, 1.0 if coperte else 0.0)
 			continue
 		if not nome.begins_with("capo_"):
 			# corpo: pelle dipinta; gli occhi (superficie «occhi» dei corpi fatti con corpo_base.py) hanno il loro shader
