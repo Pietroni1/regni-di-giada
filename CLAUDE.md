@@ -1354,6 +1354,30 @@ La chiusa della vecchia ultima missione (`c34`) non congeda più: rimanda alla V
 trova la `c35` alla prossima visita. `missioni.mjs` 31/31. È una prima stesura dei testi: **la storia «vera» resta
 da decidere con l'autore** (nomi, tono, che cosa custodiva il re).
 
+### Blocco 14 (bozza, in attesa del giudizio dell'autore): armature a cinque gradi nello stile nuovo — la Lama
+La decisione era «cinque gradi di armatura per classe, come i completi di oggi, nello stile nuovo». Prima di rifare
+venti completi ho fatto **una classe sola** da far vedere. `tools/blender/completi.py`, `nuovo(S, T, classe, g)` →
+capi `capo_lama_n0` … `capo_lama_n4` (sopra `lama_base`), su tutti e due i corpi; i completi di oggi restano e **il
+gioco usa ancora quelli** (la bozza si vede solo in vetrina: `--nuovo=1`).
+- L'idea: meno lamellare laccato, più cavaliere da fiaba, con la **sopravveste nel colore del regno** che cresce col
+  grado e il cupo solo in cima. 0 **viandante** (mantellina lacera sulla schiena, sciarpa, tracolla, borsa, stivali
+  di cuoio) → 1 **scudiero** (gambesone con le maniche, pettorale di cuoio, un solo spallaccio d'acciaio, sopravveste
+  corta) → 2 **cavaliere** (piastre d'acciaio chiaro a poche file larghe, due spallacci, gorgiera bassa, scarselle,
+  schinieri, scarpe di ferro, cordoni) → 3 **campione** (acciaio azzurrato e oro, spallaccio sinistro più grande,
+  pietra accesa sul petto in una corona di borchie, mantello del regno) → 4 **signore della guerra** (piastre nere e
+  oro, lame sugli spallacci, aureola di lame dietro le spalle, mantello lungo a brandelli, pietre accese).
+- Strumenti nuovi: `stivali_nuovi` (guscio su piede e caviglia + risvolto: finalmente niente piedi nudi), `_lame_spalla`.
+  Prova rapida (12 s): `SOLO_CORPO=base_uomo SOLO_NUOVO=lama python3 tools/blender/importa_eroi.py -- modelli/eroi
+  <cartella di prova>` (un corpo, solo vesti di sotto e gradi nuovi, non tocca `indice.json`).
+- `base_uomo.glb` 13,7 → 15,8 MB, `base_donna.glb` 16,1 → 19,0 MB (cinque completi in più per una classe: con quattro
+  classi sarebbero ~+9 MB a corpo; se lo stile passa, i completi vecchi si possono togliere).
+- Visti in vetrina: uomo davanti, dietro, in corsa e in attacco; donna davanti; primo piano del grado 3.
+  Difetti noti: una macchia scura sulla schiena del pettorale di cuoio (grado 1), la parte alta della schiena del
+  grado 2 resta di stoffa, il pettorale della donna è largo, i pantaloni di sotto si bucano al ginocchio in corsa
+  (c'era già), nessun copricapo nuovo (restano quelli per classe di oggi).
+- **Da decidere con l'autore prima di andare avanti**: se la direzione va (sagome, colori, quanto «cavaliere» e quanto
+  orientale), poi le altre tre classi e i copricapi. Non estendere alle altre classi senza il suo sì.
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il

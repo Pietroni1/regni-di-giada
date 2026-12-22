@@ -258,6 +258,11 @@ def corpo(nome, file, capigliature):
 
 
 if __name__ == '__main__':
+    if os.environ.get('SOLO_CORPO'):
+        # prova rapida: un corpo solo, senza animazioni e senza toccare indice.json (vedi SOLO_NUOVO in completi.py)
+        nome = os.environ['SOLO_CORPO']
+        print('capi:', corpo(nome, *CORPI[nome]))
+        raise SystemExit(0)
     fatte = animazioni()
     idx_path = os.path.join(OUT, 'indice.json')
     with open(idx_path, encoding='utf-8') as fh:

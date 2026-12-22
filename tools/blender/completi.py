@@ -14,7 +14,7 @@
 # (le vesti seguono la pelle), pesi rigidi per i pezzi duri (spallacci, ornamenti), pesi bacino → coscia per le falde.
 # Convenzioni: Z in alto, personaggio rivolto verso -Y, sinistra del personaggio = +X, trasformazioni già applicate.
 # Angoli attorno al busto in gradi: 0 = sinistra (+X), -90 = davanti, 90 = dietro, 180 = destra.
-import bpy, bmesh, math
+import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 from mathutils.interpolate import poly_3d_calc
@@ -2878,9 +2878,154 @@ def tenebra(S, T, classe):
 DISEGNI = {'lama': lama, 'ombra': ombra, 'monaco': monaco, 'mistico': mistico}
 
 
+# ------------------------------------------------------------------ stile nuovo: cinque gradi per classe (bozza: la Lama)
+# L'autore ha deciso «cinque gradi di armatura per classe, come i completi di oggi, nello stile nuovo»: fantasy con
+# un'impronta orientale mista, a colori accesi, cupo solo in cima. Capi `<classe>_n<g>` (g = 0-4), sopra `<classe>_base`.
+ACCIAIO = (0.40, 0.42, 0.47)
+ACCIAIO_BLU = (0.13, 0.22, 0.44)
+ORO_VIVO = (0.95, 0.66, 0.20)
+
+
+def _lame_spalla(S, C, lato, quante, colore, scala=1.0):
+    """Lame che salgono dallo spallaccio (come sul completo scuro), sul braccio `lato` ('L' o 'R')."""
+    u = S.u
+    a, _ = S.ossa('upper_arm_' + lato)
+    sx = 1 if a.x > 0 else -1
+    for k in range(quante):
+        base = a + Vector((sx * (0.02 + 0.055 * k), 0.0, 0.10 - 0.012 * k)) * u
+        S.lama(C, 'bordo', base, base + Vector((sx * (0.09 + 0.03 * k), 0.03 * (k - 1), 0.19 - 0.035 * k)) * u * scala, 0.05 * u,
+               Vector((0, -1, 0)), spessore=0.008 * u, colore=colore, n=5)
+
+
+def stivali_nuovi(S, C, parte, colore, alto, risvolto=None):
+    """Stivali ricavati dalla pelle del piede e della caviglia fino a `alto` u sopra la caviglia; risvolto: (parte, colore)."""
+    u = S.u
+    z_su = S.z_caviglia + alto * u
+    S.guscio(C, parte, lambda co: z_su - co.z, 0.012 * u, colore, liscia=4)
+    if risvolto:
+        for lato in 'LR':
+            a, b = S.ossa('shin_' + lato)
+            t = _lim((a.z - z_su) / max(1e-4, a.z - b.z), 0.05, 0.98)
+            S.arto(C, risvolto[0], [a, b], t - 0.07, t + 0.02, nv=3, na=14, stacco=0.02 * u, colore=risvolto[1], spessore=0.004 * u,
+                   rmax=0.12)
+
+
+def nuovo(S, T, classe, g):
+    """Il completo del grado g nello stile nuovo. Per ora solo la Lama (bozza da far vedere all'autore):
+    0 viandante (mantellina lacera, tracolla) → 1 scudiero (gambesone, pettorale di cuoio, uno spallaccio d'acciaio,
+    sopravveste del regno) → 2 cavaliere (piastre d'acciaio, scarselle, sopravveste) → 3 campione (acciaio azzurrato e
+    oro, spallaccio grande, mantello del regno) → 4 signore della guerra (piastre nere e oro, lame sugli spallacci,
+    aureola di lame, mantello a brandelli, pietre accese)."""
+    if classe != 'lama':
+        return
+    u = S.u
+    C = f'lama_n{g}'
+    zv, zc = S.z_vita, S.z_collo
+    xs = S.B['upper_arm_L'].head_local.x
+    zp = S.B['chest'].head_local.z + S.B['chest'].length * 0.42
+    z_cint = zv - 0.08 * u
+    if g == 0:
+        # viandante: mantellina corta e lacera sulle spalle, tracolla di cuoio, cintura larga, fasce agli avambracci
+        mantello_lacero(S, C, 'stoffa2', (1, 1, 1), zv + 0.06 * u, largo=96, stacco=0.05 * u, cols=17, strappo=0.16, seme=5)
+        giro = anello_collo(S, 0.06 * u, 0.02 * u, n=28)
+        S.striscia(C, 'fascia', giro + giro[:1], 0.075 * u, stacco=0.022 * u, spessore=0.012 * u, colore=(1, 1, 1))
+        stivali_nuovi(S, C, 'cuoio', CUOIO, 0.2, risvolto=('cuoio', CUOIO_CHIARO))
+        bandoliera(S, C, 'cuoio', CUOIO, da_destra=True, largo=0.05, stacco=0.03)
+        cintura(S, C, 'cuoio', CUOIO, z_cint, alto=0.08, stacco=0.03, fibbia=('bordo', BRONZO, 0.04))
+        spirale(S, C, 'cuoio', CUOIO_CHIARO, 'forearm_L', 0.4, 0.94, giri=5)
+        spirale(S, C, 'cuoio', CUOIO_CHIARO, 'forearm_R', 0.4, 0.94, giri=5)
+        p, n = _sul_busto(S, z_cint, -30, 0.05 * u)
+        borsa(S, C, 'cuoio', CUOIO_CHIARO, p, n, {'hips': 1.0}, bottone=('bordo', BRONZO))
+        return
+    pal = {1: dict(cor=CUOIO_CHIARO, met=ACCIAIO, bor=BRONZO),
+           2: dict(cor=ACCIAIO, met=ACCIAIO, bor=BRONZO),
+           3: dict(cor=ACCIAIO_BLU, met=ACCIAIO_BLU, bor=ORO_VIVO, gem=(0.35, 0.75, 1.0)),
+           4: dict(cor=FERRO_N, met=FERRO_N, bor=ORO_VIVO, gem=(1.0, 0.42, 0.08))}[g]
+    pc = 'cuoio' if g == 1 else 'piastre'
+    st = (0.046 if g == 1 else 0.034 + 0.004 * g)
+    if S.donna:
+        st += 0.014          # il pettorale non deve farsi bucare dal busto
+    # sotto: gambesone con le maniche (al gomito per lo scudiero, a metà avambraccio dal cavaliere in su)
+    veste_busto(S, C, 'stoffa2', (1, 1, 1), zv - 0.16 * u, scollo=0.07, stacco=0.024, maniche=0.0 if g == 1 else 0.45)
+    # pettorale: liscio di cuoio, poi a poche piastre larghe (più «piastra» che lamellare)
+    corazza(S, C, pc, pal['cor'], zv - 0.10 * u, file=1 if g == 1 else 2 + (g >= 4) + (3 if S.donna else 0), dente=0.012 + 0.003 * g, stacco=st,
+            scollo=0.10 if g == 1 else 0.045)
+    # spallacci: uno solo per lo scudiero, poi due; dal campione il sinistro è più grande
+    if g == 1:
+        spallacci(S, C, 'piastre', pal['met'], file=2, lungo=0.4, stacco=0.034, dente=0.014, apertura=150,
+                  borchie=('bordo', pal['bor']), lati='L')
+    elif g == 2:
+        spallacci(S, C, 'piastre', pal['met'], file=3, lungo=0.5, stacco=0.04, dente=0.016, apertura=160, gonfia=0.015,
+                  orlo=(0.022 * u, 'bordo', pal['bor']), calotta=(0.6, 'piastre', pal['met']))
+    else:
+        spallacci(S, C, 'piastre', pal['met'], file=4 + (g - 3), lungo=0.64 + 0.1 * (g - 3), stacco=0.05, dente=0.018, apertura=172,
+                  gonfia=0.03, orlo=(0.024 * u, 'bordo', pal['bor']), calotta=(0.74, 'bordo' if g >= 4 else 'piastre',
+                  pal['bor'] if g >= 4 else pal['met']), gemma=pal['gem'], lati='L')
+        spallacci(S, C, 'piastre', pal['met'], file=3 + (g - 3), lungo=0.5 + 0.12 * (g - 3), stacco=0.042, dente=0.016, apertura=162,
+                  gonfia=0.018, orlo=(0.024 * u, 'bordo', pal['bor']), calotta=(0.62, 'piastre', pal['met']) if g >= 4 else None,
+                  gemma=pal['gem'] if g >= 4 else None, lati='R')
+    # cinturone, scarselle e sopravveste nel colore del regno (davanti e dietro, sopra le scarselle)
+    st_cint = 0.052 + 0.006 * g
+    cintura(S, C, 'cuoio', CUOIO, z_cint, alto=0.075 + 0.008 * g, stacco=st_cint, fibbia=('bordo', pal['bor'], 0.04 + 0.008 * g),
+            gemma=pal.get('gem'))
+    centri = [-60, -120, 30, 150] if g == 1 else [-90 + 360 / 6 * (k + 0.5) for k in range(6)]
+    lungo_f = [0, 0.24, 0.30, 0.36, 0.44][g] * u
+    S.falde(C, pc, centri, 50 if g == 1 else 52, zv - 0.09 * u, lungo_f, apri=0.03 * g * u, file=1 if g == 1 else g, dente=0.012 * u,
+            cols=5, gioco=0.05 * u, colore=pal['cor'], spessore=0.005 * u, orlo=(0.022 * u, 'bordo', pal['bor']) if g >= 3 else None)
+    S.falde(C, 'regno', [-90, 90], 30 + 2 * g, zv - 0.09 * u, lungo_f + (0.12 + 0.05 * g) * u, apri=0.02 * u, cols=5,
+            gioco=0.085 * u, colore=(1, 1, 1), spessore=0.0, orlo=(0.02 * u, 'bordo', pal['bor']) if g >= 2 else None)
+    # braccia e gambe
+    bracciale(S, C, 'piastre', pal['met'], 0.35, 0.92, stacco=0.02, file=1 if g < 3 else 3, bordo=('bordo', pal['bor']) if g >= 2 else None)
+    if g >= 2:
+        schiniere(S, C, 'piastre', pal['met'], 0.08, 0.64, stacco=0.035, file=1 if g < 3 else 3, ginocchiera=0.07 if g >= 3 else None,
+                  bordo=('bordo', pal['bor']) if g >= 3 else None)
+        stivali_nuovi(S, C, 'piastre', pal['met'], 0.07)
+    else:
+        stivali_nuovi(S, C, 'cuoio', CUOIO, 0.26, risvolto=('cuoio', CUOIO_CHIARO))
+    if g == 1:
+        # la cinghia dello spallaccio di traverso sul petto, con la fibbia
+        bandoliera(S, C, 'cuoio', CUOIO, da_destra=False, largo=0.045, stacco=st + 0.012)
+    # gorgiera: bassa per il cavaliere, alta dal campione
+    if g >= 2:
+        na, nb = S.ossa('neck')
+        alto = [0, 0, 0.32, 0.48, 0.6][g]
+        S.arto(C, 'bordo' if g >= 4 else 'piastre', [na - (nb - na) * 0.12, nb], 0.0, alto, na=24, colore=pal['bor'] if g >= 4 else pal['met'],
+               livelli=[(0.0, 0.012 * u), (alto * 0.5, 0.004 * u), (alto, 0.014 * u + 0.004 * u * g)], stacco=0.022 * u, spessore=0.006 * u,
+               rmax=0.115, pesi={'chest': 0.5, 'neck': 0.5})
+    if g == 2:
+        # borchie sul pettorale a V e cordoni dalle spalle
+        cordoni_spalle(S, C, xs, zp - 0.06 * u, (st + 0.03) * u, nappe=0.1 * u)
+    if g >= 3:
+        # la pietra accesa al centro del petto, in una cornice a raggi
+        p, n = _sul_busto(S, zp, -90, (st + 0.03) * u)
+        S.gemma(C, 'gemma', p, (0.03 + 0.006 * (g - 3)) * u, (0, -1, 0.12), pal['gem'], pesi={'chest': 1.0})
+        giro = [p + Vector((math.cos(2 * math.pi * (i + 0.5) / 8) * 0.05 * u, -0.002 * u, math.sin(2 * math.pi * (i + 0.5) / 8) * 0.05 * u))
+                for i in range(8)]
+        fila_borchie(S, C, 'bordo', pal['bor'], giro, 0.009 * u, fuori=[Vector((0, -1, 0.12))] * 8, pesi={'chest': 1.0})
+    if g == 3:
+        mantello(S, C, 'regno', (1, 1, 1), S.z_ginocchio + 0.04 * u, largo=104, stacco=0.075 * u, orlo=('bordo', pal['bor']))
+    if g == 4:
+        # il signore della guerra: lame sugli spallacci, aureola di lame dietro le spalle, mantello lungo a brandelli
+        _lame_spalla(S, C, 'L', 3, pal['bor'])
+        _lame_spalla(S, C, 'R', 2, pal['bor'], scala=0.85)
+        aureola(S, C, 'bordo', pal['bor'], 0.30 * u, dietro=0.2, spessore=0.010, raggi=9, gemme=pal['gem'])
+        mantello_lacero(S, C, 'regno', (1, 1, 1), S.z_ginocchio - 0.16 * u, largo=124, stacco=0.09 * u, strappo=0.3, seme=7)
+        for a in (-160, -20):
+            p, n = _sul_busto(S, z_cint, a, (st_cint + 0.012) * u)
+            nappa(S, C, 'cordone', (0.55, 0.08, 0.06), p, 0.2 * u, r=0.022 * u, cappuccio=('bordo', pal['bor']), pesi={'hips': 1.0})
+
+
 def crea_completi(corpo, arm, H, classi=CLASSI, gradi=('base', 0, 1, 2, 3, 4), donna=False, elmi=True):
     """Costruisce tutti i completi sul corpo; ritorna i nomi dei capi (lama_base, lama_0 ... mistico_4)."""
     S = Sarto(corpo, arm, H, donna)
+    if os.environ.get('SOLO_NUOVO'):
+        # prova rapida dello stile nuovo: solo le vesti di sotto e i cinque gradi nuovi della classe indicata
+        cl = os.environ['SOLO_NUOVO']
+        DISEGNI[cl](S, 'base')
+        T = Testa(S)
+        for g in range(5):
+            nuovo(S, T, cl, g)
+        return S.oggetti()
     for c in classi:
         if c not in DISEGNI:
             continue
@@ -2900,4 +3045,8 @@ def crea_completi(corpo, arm, H, classi=CLASSI, gradi=('base', 0, 1, 2, 3, 4), d
     for c in classi:
         if c in DISEGNI and elmi:
             tenebra(S, T, c)
+    # stile nuovo: cinque gradi per classe (bozza: solo la Lama)
+    for c in classi:
+        for g in range(5):
+            nuovo(S, T, c, g)
     return S.oggetti()

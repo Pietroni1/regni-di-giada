@@ -39,11 +39,15 @@ func _ready() -> void:
 		var wear := Entita.completo(classe, g, colori)
 		if _arg.has("tenebra") and Tenebra.ha_modelli(modello, classe):
 			wear = {classe + "_base": colori, classe + "_t": colori, classe + "_te": colori}
+		if _arg.has("nuovo"):
+			# --nuovo=1: i cinque gradi nello stile nuovo (capi `<classe>_n<g>`, tools/blender/completi.py `nuovo`)
+			wear = {classe + "_base": colori, "%s_n%d" % [classe, g]: colori}
 		if classe == "dama":
 			# --classe=dama: gli abiti delle PNG donne (gradi 0-2), con le tinte di prova
 			wear = {"dama_%d" % g: {"stoffa": [Color(0.55, 0.08, 0.12), Color(0.1, 0.35, 0.45), Color(0.5, 0.06, 0.05)][clampi(g, 0, 2)],
 					"stoffa2": Color(0.12, 0.08, 0.1), "fascia": Color(0.1, 0.08, 0.1), "regno": regno}}
-		wear[String(_arg.get("piedi", "sandali"))] = true
+		if not _arg.has("nuovo"):          # i completi nuovi hanno i loro stivali
+			wear[String(_arg.get("piedi", "sandali"))] = true
 		if _arg.has("elmo"):
 			# --elmo=1: ogni figura porta il copricapo della classe del suo grado (1-4); --elmo=vecchio: gli elmi di prima
 			if String(_arg.elmo) == "vecchio":
