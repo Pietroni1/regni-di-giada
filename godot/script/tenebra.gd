@@ -53,6 +53,12 @@ const TAVOLOZZE := {
 		"grande": 0.17, "stelle": 0.8, "aurora": 0.0, "galassia": 0.35, "guglie": 1.0,
 		"nebbia": Color(0.26, 0.05, 0.2), "densita": 0.0055, "sole": Color(1.0, 0.85, 0.85), "sole_e": 0.9, "amb": Color(0.7, 0.5, 0.7), "amb_e": 0.62,
 		"forza": 0.6, "soglia": 0.36, "colore": 0.9},
+	# Lago del Cielo Capovolto: la notte più limpida del gioco, galassia e aurora sopra lo specchio
+	"lago": {"ombra": Color(0.01, 0.02, 0.08), "mezzo": Color(0.2, 0.36, 0.72), "luce": Color(0.9, 0.96, 1.0),
+		"alto": Color(0.01, 0.02, 0.1), "basso": Color(0.1, 0.24, 0.52), "nubi": Color(0.16, 0.24, 0.5), "astro": Color(0.94, 0.97, 1.0), "tipo": 1.0,
+		"grande": 0.1, "stelle": 1.0, "aurora": 0.7, "galassia": 1.0, "guglie": 0.0,
+		"nebbia": Color(0.08, 0.16, 0.38), "densita": 0.0028, "sole": Color(0.84, 0.9, 1.0), "sole_e": 1.0, "amb": Color(0.52, 0.64, 0.92), "amb_e": 0.9,
+		"forza": 0.34, "soglia": 0.26, "colore": 1.15},
 	# Vestigia del Trono Vuoto: notte di cenere, luna pallida enorme e bassa, guglie nere all'orizzonte
 	"vestigia": {"ombra": Color(0.03, 0.03, 0.08), "mezzo": Color(0.34, 0.3, 0.55), "luce": Color(0.94, 0.9, 1.0),
 		"alto": Color(0.03, 0.03, 0.1), "basso": Color(0.3, 0.24, 0.46), "nubi": Color(0.26, 0.22, 0.38), "astro": Color(0.9, 0.86, 1.0), "tipo": 1.0,
@@ -107,13 +113,16 @@ var _luce_base: Transform3D          # dov'era il sole della scena (le Prove all
 var _seminato := false
 var _notte_ora := 0.0                # l'ultima `notte` messa agli shader
 static var buio := 0.0              # la stessa, per chi non ha il nodo sotto mano (fuochi: di giorno fanno meno luce)
+static var cielo_alto := Color(0.3, 0.55, 0.85)     # i colori del cielo di adesso, per chi li riflette (lago.gd)
+static var cielo_basso := Color(1.0, 0.85, 0.76)
+static var cielo_stelle := 0.0
 var _nebbia: FogVolume               # nebbia bassa del mondo dei regni (shader/nebbia_bassa.gdshader)
 var _lume_mio: OmniLight3D           # il lume del viandante: una luce calda attorno a chi gioca, di notte e nelle Prove
 var _mat_nebbia: ShaderMaterial
 var _nebbia_mappa: FogVolume          # i banchi bassi delle mappe lontane (Selva, Distesa, Arena)
 var _mat_mappe: Dictionary = {}       # id della mappa → materiale con le sue altezze
 var _rumore_nebbia: NoiseTexture3D
-const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.8, "vestigia": 1.3}     # quanta nebbia bassa, rispetto al mondo dei regni
+const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.8, "vestigia": 1.3, "lago": 0.35}     # quanta nebbia bassa, rispetto al mondo dei regni
 var _t_luci := 0.0
 var _ora: Dictionary = {}
 var _meta := "sangue"
@@ -418,6 +427,9 @@ func _applica_valori() -> void:
 		_post.set_shader_parameter(k, float(_ora[k]))
 	for k in ["alto", "basso", "nubi", "astro", "orizzonte"]:
 		_cielo.set_shader_parameter(k, _ora[k])
+	cielo_alto = _ora.alto
+	cielo_basso = _ora.basso
+	cielo_stelle = float(_ora.stelle)
 	for k in ["tipo", "grande", "stelle", "aurora", "galassia", "astro_forza", "sole_forza", "orizzonte_forza", "coperto"]:
 		_cielo.set_shader_parameter(k, float(_ora[k]))
 	_cielo.set_shader_parameter("sole_col", _ora.sole_disco)
@@ -1065,6 +1077,9 @@ const LUCI_MAPPE := {
 		"fiori": [Color(1.0, 0.35, 0.3), Color(1.0, 0.55, 0.2), Color(0.9, 0.3, 0.8)],
 		"cristalli": [Color(1.0, 0.2, 0.25), Color(0.85, 0.25, 1.0), Color(1.0, 0.45, 0.15)], "rocce": 2,
 		"chioma": [Color(1.0, 0.45, 0.6), 0.55, 0.08]},
+	"lago": {"funghi": [Color(1.0, 0.6, 0.85), Color(0.5, 0.9, 1.0)], "ogni": 4,
+		"fiori": [Color(1.0, 0.55, 0.8), Color(0.55, 0.9, 1.0), Color(1.0, 0.85, 0.5)], "cristalli": [Color(0.5, 0.9, 1.0), Color(0.8, 0.7, 1.0)], "rocce": 2,
+		"chioma": [Color(1.0, 0.7, 0.95), 0.45, 0.12]},
 	"vestigia": {"funghi": [Color(0.7, 0.5, 1.0), Color(0.5, 0.6, 1.0)], "ogni": 3,
 		"fiori": [Color(0.75, 0.6, 1.0), Color(0.6, 0.7, 1.0)], "cristalli": [Color(0.7, 0.45, 1.0), Color(0.55, 0.6, 1.0)], "rocce": 3,
 		"chioma": [Color(0.55, 0.5, 0.75), 0.5, 0.03]},

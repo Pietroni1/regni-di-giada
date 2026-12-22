@@ -34,9 +34,11 @@ func _costruisci() -> void:
 		_rovine()
 		if def.has("citta"):
 			Vestigia.crea(self)
+		if String(def.terreno.get("forma", "")) == "lago":
+			LagoSacro.crea(self)
 	_localizza(self)
 	# centinaia di pezzi (portali, gradinate, parapetto, pinnacoli) diventano poche mesh, una per materiale
-	for nome in ["Arrivo", "Rovine", "Arena", "Citta"]:
+	for nome in ["Arrivo", "Rovine", "Arena", "Citta", "Santuario"]:
 		var n := get_node_or_null(nome)
 		if n != null:
 			Edifici.fondi(n, 0.0)
@@ -62,6 +64,7 @@ const STRATI := {
 	"selva": ["m0", "m1", "m2", "t2", "t4", "m3", "t0", "t7"],     # muschio, foglie di bambù, terra umida, sottobosco, sentiero, roccia muschiosa, radure, lastricato
 	"distesa": ["m4", "m6", "m7", "t1", "t4", "m5", "t5", "t7"],   # sabbia rossa, argilla crepata, ghiaia, erba secca, pista, arenaria, roccia, lastricato
 	"arena": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"],     # come il mondo dei regni
+	"lago": ["t3", "t0", "m0", "t2", "m7", "t5", "t4", "t7"],      # sabbia del fondo, erba delle isole, muschio a riva, sottobosco, ghiaia, roccia, terra, lastricato
 	"vestigia": ["m7", "m6", "t1", "t4", "t3", "t5", "m5", "t7"],  # ghiaia, terra crepata, erba morta, terra battuta, cenere fine, roccia, pietra a strati, lastricato
 }
 static var _materiali: Dictionary = {}     # id → ShaderMaterial (i pesi si calcolano una volta sola)
@@ -162,6 +165,9 @@ func _pesi(meta: float) -> Array:
 		"selva":
 			_spargi(dens_a, lato, meta, veg.get("bambu", []), 3.5)
 			_spargi(dens_b, lato, meta, veg.get("pino", []) + veg.get("acero", []), 4.0)
+		"lago":
+			_spargi(dens_a, lato, meta, veg.get("ciliegio", []) + veg.get("acero", []) + veg.get("pino", []), 5.0)
+			_spargi(dens_b, lato, meta, veg.get("roccia", []), 2.6)
 		"vestigia":
 			_spargi(dens_a, lato, meta, veg.get("cespuglio", []) + veg.get("pino", []), 4.5)
 			_spargi(dens_b, lato, meta, veg.get("roccia", []), 2.6)
@@ -227,6 +233,22 @@ func _pesi(meta: float) -> Array:
 				w[0] = maxf(smoothstep(0.08, 0.55, dens_a[k] + (n4 - 0.5) * 0.3), smoothstep(0.62, 0.78, n3) * 0.6)   # foglie di bambù
 				w[3] = sentiero * 0.95
 				w[4] = roccia
+			elif id == "lago":
+				# sotto il pelo dell'acqua sabbia e ghiaia; sulle isole erba, muschio a riva; pietra su spiazzi e passerelle
+				var TT: Dictionary = def.terreno
+				var su := h - float(TT.acqua)
+				var asciutto := smoothstep(-0.05, 0.25, su)
+				var lastre := 0.0
+				for sp in TT.spiazzi:
+					lastre = maxf(lastre, 1.0 - smoothstep(float(sp[2]) - 1.0 + n4, float(sp[2]) + 2.5 + n4, l.distance_to(Vector2(float(sp[0]), float(sp[1])))))
+				for ps in TT.passerelle:
+					lastre = maxf(lastre, 1.0 - smoothstep(2.0 + n4 * 0.4, 3.0 + n4 * 0.6, _dist_tratto(l, Vector2(float(ps[0]), float(ps[1])), Vector2(float(ps[2]), float(ps[3])))))
+				w[0] = asciutto * (1.0 - lastre)                                                             # erba delle isole
+				w[1] = asciutto * (1.0 - smoothstep(0.2, 0.7, su)) * 0.9 + asciutto * smoothstep(0.6, 0.75, n2) * 0.5   # muschio a riva
+				w[2] = asciutto * smoothstep(0.15, 0.6, dens_a[k] + (n4 - 0.5) * 0.3) * 0.8                 # sotto gli alberi
+				w[3] = (1.0 - asciutto) * smoothstep(0.5, 0.7, n1) * 0.8                                     # ghiaia sul fondo
+				w[4] = maxf(roccia, smoothstep(0.2, 0.7, dens_b[k]) * 0.85)
+				w[6] = lastre
 			elif id == "vestigia":
 				# la città: lastricato sulla via regia, sulla terrazza del tempio e attorno alle case; cenere negli avvallamenti
 				var C: Dictionary = def.citta

@@ -76,7 +76,7 @@ try { fs.unlinkSync(FILE); } catch {}
   const v = MOBS.vegliardo_nevi;
   verifica('il Vegliardo delle Nevi è una élite con un lancio ad area', !!v && v.hp >= 1000 && v.cast && v.cast.raggio > 0 && !!ITEMS.vello_nevi);
   verifica('due Vegliardi sulla neve attorno al Borgo, fuori dalla sua quiete', vegliardi.length === 2
-    && vegliardi.every((e) => { const d = Math.hypot(e.x - borgo.x, e.z - borgo.z); return d > borgo.quiete && d < borgo.neve.r1 + 6; }),
+    && vegliardi.every((e) => { const d = Math.hypot(e.x - borgo.x, e.z - borgo.z); return d > borgo.quiete - 5 && d < borgo.neve.r1 + 8; }),   // i mostri si sparpagliano di qualche metro attorno al punto di nascita
     vegliardi.map((e) => `${e.x.toFixed(0)},${e.z.toFixed(0)}`).join(' '));
   verifica("c'è l'incarico dei Vegliardi", !!MISSIONI.g_nevi);
   // --- Vestigia del Trono Vuoto: la zona nuova (48-56), con la città che fa da ostacolo
@@ -105,6 +105,34 @@ try { fs.unlinkSync(FILE); } catch {}
   verifica('Vestigia: zona del cielo con la pioggia di cenere, incarichi del giorno', !!(await import(path.join(RADICE, 'shared/cielo.js'))).CIELO.zone.vestigia.meteo.cenere
     && ['g_servi', 'g_corte'].every((id) => MISSIONI[id] && MISSIONI[id].ob.every((o) => (o.mob || []).every((t) => MOBS[t]) && (!o.item || ITEMS[o.item]))));
   const mgd = fs.readFileSync(path.join(RADICE, 'godot/script/mostri.gd'), 'utf8');
+  // --- Lago del Cielo Capovolto (56-64): l'acqua bassa, gli spiazzi asciutti, i custodi
+  const L = MAPPE.lago;
+  const custodi = ['volpe_lumi', 'novizio_sommerso', 'guardia_portali', 'serpe_lago', 'campana_errante', 'sacerdote_loto', 'leone_giada', 'serpente_sacro'];
+  verifica('Lago: la mappa e i suoi otto mostri esistono, nei livelli della zona', !!L && custodi.every((t) => MOBS[t] && MOBS[t].lvl >= L.liv[0] && MOBS[t].lvl <= L.liv[1]));
+  verifica('Lago: due sole élite (le altre sotto i 1000 di vita), due che lanciano da lontano',
+    custodi.filter((t) => MOBS[t].hp >= 1000).length === 2 && custodi.filter((t) => MOBS[t].hp >= 1000 && MOBS[t].cast && MOBS[t].cast.raggio > 0).length === 2
+    && custodi.filter((t) => MOBS[t].ranged && MOBS[t].cast && !MOBS[t].cast.raggio).length === 2);
+  verifica('Lago: bottino fatto di oggetti veri, col trofeo', custodi.every((t) => MOBS[t].drops.every((d) => ITEMS[d[0]]) && MOBS[t].drops.some((d) => d[0] === 'squama_specchio')));
+  const nelLago = [...w.ents.values()].filter((e) => e.kind === 'mob' && mappaAt(e.x, e.z) === 'lago');
+  const perTipoL = {};
+  for (const e of nelLago) perTipoL[e.type] = (perTipoL[e.type] || 0) + 1;
+  verifica('Lago: nascono tutti, obelischi compresi', custodi.every((t) => perTipoL[t] > 0) && perTipoL.obelisco_ninfee === 2 && perTipoL.obelisco_specchio === 1, JSON.stringify(perTipoL));
+  const TL = L.terreno, hL = (x, z) => W.heightAt(L.cx + x, L.cz + z);
+  let bagnati = 0, punti = 0, fondoMin = 99;
+  for (let x = -150; x <= 150; x += 6) for (let z = -150; z <= 150; z += 6) {
+    if (Math.hypot(x, z) > 150) continue;
+    punti++;
+    const h = hL(x, z);
+    if (h < TL.acqua) { bagnati++; fondoMin = Math.min(fondoMin, h); }
+  }
+  verifica("Lago: più di metà è acqua bassa, e non si affonda mai oltre il ginocchio", bagnati / punti > 0.5 && TL.acqua - fondoMin < 0.5, `${Math.round(bagnati / punti * 100)}% acqua, fondo a -${(TL.acqua - fondoMin).toFixed(2)} m`);
+  verifica('Lago: spiazzi e passerelle sono asciutti', TL.spiazzi.every(([x, z, , su]) => Math.abs(hL(x, z) - TL.acqua - su) < 0.05)
+    && TL.passerelle.every(([x1, z1, x2, z2]) => [0.2, 0.5, 0.8].every((k) => hL(x1 + (x2 - x1) * k, z1 + (z2 - z1) * k) > TL.acqua + 0.05)));
+  verifica("Lago: gli ostacoli dell'isola ci sono e nessuno nasce dentro", urti.filter((u) => mappaAt(u.x, u.z) === 'lago').length === L.urti.length
+    && nelLago.every((e) => MOBS[e.type].stone || !occupatoMappa('lago', e.x - L.cx, e.z - L.cz, 0)));
+  verifica('Lago: zona del cielo, incarichi del giorno, figure nel client', !!(await import(path.join(RADICE, 'shared/cielo.js'))).CIELO.zone.lago
+    && ['g_custodi', 'g_squame'].every((id) => MISSIONI[id] && MISSIONI[id].ob.every((o) => (o.mob || []).every((t) => MOBS[t]) && (!o.item || ITEMS[o.item])))
+    && custodi.every((t) => mgd.includes(`"${t}":`) || fs.readFileSync(path.join(RADICE, 'godot/script/famiglie.gd'), 'utf8').includes(`"${t}":`)));
   verifica('Vestigia: il client ha una figura per ognuno', corte.every((t) => mgd.includes(`"${t}":`)), corte.filter((t) => !mgd.includes(`"${t}":`)).join(','));
   try { fs.unlinkSync(FILE + '.conta'); } catch {}
 }

@@ -409,6 +409,7 @@ export const ITEMS = {
   scheggia_lama: { name: 'Scheggia di Lama Errante', type: 'material', price: 240, stack: true, glyph: '刃', color: '#9ab8d8', desc: "Un pezzo d'acciaio ancora freddo di chi lo impugnava. Si vende ai mercanti." },
   cappella_fungo: { name: 'Cappella di Fungo Lucente', type: 'material', price: 600, stack: true, glyph: '茸', color: '#d8584a', desc: 'Al buio fa ancora un filo di luce. Si vende ai mercanti.' },
   vello_nevi: { name: 'Vello delle Nevi', type: 'material', price: 420, stack: true, glyph: '雪', color: '#dfe8f6', desc: 'Un ciuffo di pelo bianco, freddo anche accanto al fuoco. Si vende ai mercanti.' },
+  squama_specchio: { name: 'Squama di Specchio', type: 'material', price: 1700, stack: true, glyph: '鱗', color: '#a8e8ff', desc: "Una scaglia che riflette il cielo anche al chiuso. Si vende ai mercanti." },
   polvere_trono: { name: 'Polvere del Trono', type: 'material', price: 1200, stack: true, glyph: '塵', color: '#b8a8e0', desc: 'Cenere fine che non si posa mai del tutto. Si vende ai mercanti.' },
   pelle_serpe: { name: 'Pelle di Serpe delle Dune', type: 'material', price: 900, stack: true, glyph: '蛇', color: '#c89a5a', desc: 'Scaglie color sabbia, dure come unghie. Si vende ai mercanti.' },
   minerale_ferro: { name: 'Minerale di Ferro Grezzo', type: 'material', price: 300, stack: true, glyph: '鉄', color: '#4a5a6a', desc: 'Il fabbro lo richiede per i potenziamenti da +4 a +6.' },
@@ -425,34 +426,35 @@ export const ITEMS = {
 };
 
 // ------------------------------------------------------------------ gradi intermedi (un pezzo ogni 5 livelli)
-// Fra i quattro gradi dei livelli 1/10/20/30 c'erano dieci livelli vuoti: qui un pezzo ai livelli 5, 15, 25, 35, 40 e 45
+// Fra i quattro gradi dei livelli 1/10/20/30 c'erano dieci livelli vuoti: qui un pezzo ai livelli 5, 15, 25, 35, 40, 45
+// (e 50, 55, 60 per le zone nuove)
 // per ogni arma e per armatura, copricapo e calzari. L'aspetto nel client viene dal grado (`tier`, 1-4) come per gli
 // altri; copricapi e calzari hanno anche `aspetto`, l'id del pezzo di cui usano il modello (i modelli si chiamano come
 // gli oggetti dei quattro gradi). Statistiche e prezzi stanno a metà fra i gradi vicini (oltre il 30 crescono allo stesso passo).
-export const LIV_INTERMEDI = [5, 15, 25, 35, 40, 45];
+export const LIV_INTERMEDI = [5, 15, 25, 35, 40, 45, 50, 55, 60];   // 50-60: i pezzi delle Vestigia e del Lago
 const tierDi = (l) => (l < 10 ? 1 : l < 20 ? 2 : l < 30 ? 3 : 4);
 const ELMO_DI = ['', 'cappello_paglia', 'elmo_bronzo', 'elmo_cornuto', 'elmo_drago'];
 const CALZARE_DI = ['', 'sandali', 'stivali_cuoio', 'stivali_vento', 'stivali_nube'];
-const PREZZI_ARMI = [1000, 7000, 24000, 60000, 85000, 115000];
-const PREZZI_CORAZZE = [800, 6500, 22000, 55000, 78000, 105000];
+const PREZZI_ARMI = [1000, 7000, 24000, 60000, 85000, 115000, 150000, 190000, 235000];
+const PREZZI_CORAZZE = [800, 6500, 22000, 55000, 78000, 105000, 137000, 174000, 215000];
 const INTERMEDI = [
   // [prefisso dell'id, campi comuni, valori per livello, nomi per livello]
-  ['spada', { type: 'weapon', wt: 'sword', glyph: '剣' }, { atk: [22, 43, 68, 95, 108, 121] },
-    ['Spada del Viandante', 'Lama di Ferro Temprato', 'Spada del Fiume di Giada', 'Spada della Gru Argentata', 'Spada del Vento Rosso', 'Spada delle Dune Cantanti']],
-  ['pugnali', { type: 'weapon', wt: 'daggers', glyph: '刃' }, { atk: [18, 35, 56, 79, 90, 101] },
-    ['Pugnali del Cacciatore', 'Pugnali a Dente di Lupo', 'Pugnali della Vipera Verde', 'Pugnali della Luna Nuova', 'Pugnali dello Scorpione Rosso', 'Pugnali del Miraggio']],
-  ['arco', { type: 'weapon', wt: 'bow', glyph: '弓' }, { atk: [16, 33, 53, 75, 86, 97], range: [15, 16, 17, 18, 18, 18] },
-    ['Arco di Gelso', 'Arco del Cacciatore di Gole', 'Arco del Salice Piangente', 'Arco della Canna Cava', 'Arco del Simun', 'Arco del Sole Calante']],
-  ['pugni', { type: 'weapon', wt: 'fists', glyph: '拳' }, { atk: [16, 33, 52, 72, 82, 92], matk: [9, 20, 33, 47, 54, 61] },
-    ['Fasce di Cuoio Intrecciato', 'Nocche di Bronzo', 'Artigli della Gru di Giada', 'Guanti del Tuono Verde', 'Guanti della Sabbia Rovente', 'Pugni del Leone delle Dune']],
-  ['bastone', { type: 'weapon', wt: 'staff', glyph: '杖' }, { atk: [7, 13, 19, 25, 28, 31], matk: [22, 43, 67, 93, 106, 119], range: [15, 16, 17, 18, 18, 18] },
-    ['Bastone di Bambù Nero', 'Bastone della Lanterna', "Bastone del Loto d'Argento", 'Bastone dello Smeraldo Cavo', 'Bastone del Vento Rosso', 'Bastone del Miraggio Eterno']],
-  ['corazza', { type: 'body', glyph: '鎧' }, { def: [10, 23, 38, 54, 62, 70] },
-    ['Giubba Imbottita', 'Corazza di Cuoio Borchiato', 'Corazza del Guardiano di Giada', 'Armatura della Gru Celeste', 'Armatura delle Dune', 'Armatura del Sole Rosso']],
-  ['elmo', { type: 'head', glyph: '兜' }, { def: [4, 8, 14, 20, 23, 26] },
-    ['Fascia del Viandante', 'Elmo del Predone', 'Elmo del Guardiano di Giada', 'Elmo della Gru Celeste', 'Elmo delle Dune', 'Elmo del Sole Rosso']],
-  ['calzari', { type: 'feet', glyph: '靴' }, { def: [2, 4, 6, 9, 10, 11], speed: [2, 7, 12, 15, 16, 17] },
-    ['Calzari di Feltro', 'Stivali delle Gole', 'Stivali del Guardiano di Giada', 'Stivali della Gru Celeste', 'Stivali delle Dune', 'Stivali del Sole Rosso']],
+  ['spada', { type: 'weapon', wt: 'sword', glyph: '剣' }, { atk: [22, 43, 68, 95, 108, 121, 134, 147, 160] },
+    ['Spada del Viandante', 'Lama di Ferro Temprato', 'Spada del Fiume di Giada', 'Spada della Gru Argentata', 'Spada del Vento Rosso', 'Spada delle Dune Cantanti', 'Spada del Giuramento Infranto', 'Lama del Trono Vuoto', 'Spada del Cielo Capovolto']],
+  ['pugnali', { type: 'weapon', wt: 'daggers', glyph: '刃' }, { atk: [18, 35, 56, 79, 90, 101, 112, 123, 134] },
+    ['Pugnali del Cacciatore', 'Pugnali a Dente di Lupo', 'Pugnali della Vipera Verde', 'Pugnali della Luna Nuova', 'Pugnali dello Scorpione Rosso', 'Pugnali del Miraggio', 'Pugnali del Sicario Velato', 'Zanne di Cenere', 'Pugnali delle Due Lune']],
+  ['arco', { type: 'weapon', wt: 'bow', glyph: '弓' }, { atk: [16, 33, 53, 75, 86, 97, 108, 119, 130], range: [15, 16, 17, 18, 18, 18, 18, 18, 18] },
+    ['Arco di Gelso', 'Arco del Cacciatore di Gole', 'Arco del Salice Piangente', 'Arco della Canna Cava', 'Arco del Simun', 'Arco del Sole Calante', 'Arco della Corte Caduta', 'Arco della Cenere Lenta', 'Arco delle Stelle Sommerse']],
+  ['pugni', { type: 'weapon', wt: 'fists', glyph: '拳' }, { atk: [16, 33, 52, 72, 82, 92, 102, 112, 122], matk: [9, 20, 33, 47, 54, 61, 68, 75, 82] },
+    ['Fasce di Cuoio Intrecciato', 'Nocche di Bronzo', 'Artigli della Gru di Giada', 'Guanti del Tuono Verde', 'Guanti della Sabbia Rovente', 'Pugni del Leone delle Dune', 'Fasce del Pellegrino di Cenere', 'Pugni del Guardiano delle Porte', 'Guanti del Leone di Giada']],
+  ['bastone', { type: 'weapon', wt: 'staff', glyph: '杖' }, { atk: [7, 13, 19, 25, 28, 31, 34, 37, 40], matk: [22, 43, 67, 93, 106, 119, 132, 145, 158], range: [15, 16, 17, 18, 18, 18, 18, 18, 18] },
+    ['Bastone di Bambù Nero', 'Bastone della Lanterna', "Bastone del Loto d'Argento", 'Bastone dello Smeraldo Cavo', 'Bastone del Vento Rosso', 'Bastone del Miraggio Eterno', "Bastone dell'Officiante Cieco", 'Bastone della Litania Spenta', 'Bastone del Loto Chiuso']],
+  ['corazza', { type: 'body', glyph: '鎧' }, { def: [10, 23, 38, 54, 62, 70, 78, 86, 94] },
+    ['Giubba Imbottita', 'Corazza di Cuoio Borchiato', 'Corazza del Guardiano di Giada', 'Armatura della Gru Celeste', 'Armatura delle Dune', 'Armatura del Sole Rosso', "Armatura dell'Armigero", 'Armatura del Trono Vuoto', 'Armatura dei Portali']],
+  ['elmo', { type: 'head', glyph: '兜' }, { def: [4, 8, 14, 20, 23, 26, 29, 32, 35] },
+    ['Fascia del Viandante', 'Elmo del Predone', 'Elmo del Guardiano di Giada', 'Elmo della Gru Celeste', 'Elmo delle Dune', 'Elmo del Sole Rosso', "Elmo dell'Armigero", 'Elmo del Trono Vuoto', 'Elmo dei Portali']],
+  ['calzari', { type: 'feet', glyph: '靴' }, { def: [2, 4, 6, 9, 10, 11, 12, 13, 14], speed: [2, 7, 12, 15, 16, 17, 18, 19, 20] },
+    ['Calzari di Feltro', 'Stivali delle Gole', 'Stivali del Guardiano di Giada', 'Stivali della Gru Celeste', 'Stivali delle Dune', 'Stivali del Sole Rosso', "Stivali dell'Armigero", 'Stivali del Trono Vuoto', 'Calzari delle Acque Quiete']],
 ];
 for (const [pre, comuni, valori, nomi] of INTERMEDI) {
   LIV_INTERMEDI.forEach((lvl, i) => {

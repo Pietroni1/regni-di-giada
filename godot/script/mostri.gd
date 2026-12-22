@@ -22,6 +22,10 @@ const BESTIE := {
 	"sciacallo_dune": {"specie": "sciacallo", "sella": 1.0, "segni": Color(0.12, 0.1, 0.09), "ventre": Color(0.95, 0.85, 0.66), "occhi": Color(1.0, 0.6, 0.15)},
 	"segugio_cenere": {"specie": "lupo_capo", "criniera": Color(0.1, 0.09, 0.1), "ventre": Color(0.3, 0.28, 0.3), "sella": 0.8, "segni": Color(0.06, 0.05, 0.07),
 			"occhi": Color(0.8, 0.55, 1.0), "occhi_luce": 3.2},
+	"volpe_lumi": {"specie": "sciacallo", "ventre": Color(1.0, 0.97, 0.9), "ventre_luce": 0.6, "criniera": Color(1.0, 0.96, 0.86), "segni": Color(0.8, 0.5, 0.2), "sella": 0.7,
+			"occhi": Color(1.0, 0.8, 0.3), "occhi_luce": 3.5},
+	"leone_giada": {"specie": "tigre", "strisce": 0.35, "segni": Color(0.75, 1.0, 0.85), "segni_luce": 1.3, "ventre": Color(0.7, 0.95, 0.82), "criniera": Color(0.16, 0.42, 0.34),
+			"occhi": Color(1.0, 0.85, 0.35), "occhi_luce": 3.5},
 	"lupo_alfa": {"specie": "lupo_capo", "criniera": Color(0.2, 0.19, 0.22), "ventre": Color(0.35, 0.34, 0.37), "occhi": Color(1.0, 0.18, 0.1), "occhi_luce": 3.0},
 	"lupo_anziano": {"specie": "lupo_capo", "criniera": Color(0.82, 0.82, 0.88), "ventre": Color(0.95, 0.95, 0.98), "sella": 0.5, "segni": Color(0.45, 0.47, 0.55),
 			"occhi": Color(0.4, 0.8, 1.0), "occhi_luce": 3.0},
@@ -46,6 +50,7 @@ const LANTERNE := {
 	"lanterna_cripta": {"carta": Color(0.5, 0.42, 0.95), "fiamma": Color(0.55, 0.45, 1.0), "nastri": Color(0.12, 0.1, 0.16), "crepe": 1.0, "catene": true},
 	"lanterna_instabile": {"carta": Color(1.0, 0.35, 0.22), "fiamma": Color(1.0, 0.3, 0.08), "nastri": Color(0.2, 0.08, 0.06), "crepe": 1.5, "tremolio": 1.0},
 	"eco_spirito": {"carta": Color(0.75, 0.88, 1.0), "fiamma": Color(0.6, 0.85, 1.0), "nastri": Color(0.85, 0.9, 1.0), "luce": 1.0},
+	"campana_errante": {"carta": Color(1.0, 0.66, 0.8), "fiamma": Color(1.0, 0.8, 0.5), "nastri": Color(0.9, 0.82, 0.6), "luce": 1.0},
 	"lume_senza_nome": {"carta": Color(0.55, 1.0, 0.6), "fiamma": Color(0.45, 1.0, 0.5), "nastri": Color(0.1, 0.2, 0.12), "crepe": 0.8, "catene": true},
 	"spirito_canna": {"carta": Color(0.62, 0.9, 0.42), "fiamma": Color(0.55, 1.0, 0.35), "nastri": Color(0.3, 0.45, 0.18), "canne": 1.0},
 }
@@ -68,6 +73,10 @@ const UMANI := {
 	"predone_dune": {"completo": ["lama", 1], "arma": "sword", "testa": "bald", "acc": ["turbante", "velo"], "stoffa": Color(0.72, 0.58, 0.38), "stoffa2": Color(0.45, 0.32, 0.2), "fascia": Color(0.6, 0.2, 0.1), "maschera": Color(0.82, 0.72, 0.52)},
 	"arciere_simun": {"completo": ["ombra", 1], "arma": "bow", "testa": "bald", "acc": ["turbante", "velo"], "stoffa": Color(0.55, 0.3, 0.16), "stoffa2": Color(0.35, 0.22, 0.14), "fascia": Color(0.75, 0.6, 0.3), "maschera": Color(0.3, 0.12, 0.08)},
 	"giardiniere_rovi": {"completo": ["lama", 3], "arma": "falcione", "testa": "hood", "capi": ["cappello_paglia"], "acc": ["foglie", "velo"], "stoffa": Color(0.12, 0.22, 0.12), "stoffa2": Color(0.08, 0.1, 0.08), "fascia": Color(0.45, 0.25, 0.5), "maschera": Color(0.06, 0.1, 0.06)},
+	# Lago del Cielo Capovolto: i custodi del santuario, in bianco, turchese e lacca rossa
+	"novizio_sommerso": {"completo": ["monaco", 2], "arma": "fists", "testa": "bald", "acc": ["fascia_fronte"], "stoffa": Color(0.2, 0.5, 0.56), "stoffa2": Color(0.86, 0.88, 0.84), "fascia": Color(0.8, 0.66, 0.3), "regno": Color(0.16, 0.42, 0.5), "maschera": Color(0.85, 0.9, 0.9)},
+	"guardia_portali": {"completo": ["lama", 3], "arma": "falcione", "testa": "topknot", "capi": ["elmo_bronzo"], "stoffa": Color(0.86, 0.84, 0.78), "stoffa2": Color(0.24, 0.26, 0.3), "fascia": Color(0.72, 0.16, 0.12), "regno": Color(0.72, 0.14, 0.1)},
+	"sacerdote_loto": {"completo": ["mistico", 3], "arma": "staff", "testa": "long", "acc": ["velo"], "stoffa": Color(0.9, 0.9, 0.94), "stoffa2": Color(0.5, 0.72, 0.8), "fascia": Color(0.82, 0.68, 0.32), "regno": Color(0.86, 0.5, 0.66), "maschera": Color(0.95, 0.95, 1.0)},
 	# Vestigia del Trono Vuoto: la corte caduta porta i completi scuri
 	"pellegrino_cenere": {"completo": ["monaco", 2], "scuro": "monaco", "arma": "fists", "testa": "short", "stoffa": Color(0.3, 0.28, 0.26), "stoffa2": Color(0.17, 0.16, 0.16), "fascia": Color(0.42, 0.38, 0.32), "regno": Color(0.3, 0.2, 0.42), "luce": Color(0.85, 0.6, 1.0)},
 	"armigero_trono": {"completo": ["lama", 3], "scuro": "lama", "arma": "lancia", "testa": "short", "regno": Color(0.24, 0.16, 0.36), "luce": Color(0.7, 0.5, 1.0)},

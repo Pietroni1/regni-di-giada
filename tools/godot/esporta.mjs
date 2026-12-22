@@ -97,6 +97,16 @@ function pianteMappa(id) {
     if (vuoti.some(([vx, vz, vr]) => Math.hypot(px - vx, pz - vz) < vr)) continue;
     // sentiero libero dall'arrivo verso il centro (serpeggia appena)
     if (m.arrivo && pz > m.arrivo.z && pz < 30 && Math.abs(px - Math.sin(pz * 0.03) * 10) < 5) continue;
+    if (m.terreno.forma === 'lago') {
+      // le piante stanno solo sulle isole, mai su spiazzi e passerelle
+      if (M.altezzaMappa(m.cx + px, m.cz + pz) < m.terreno.acqua + 0.45) continue;
+      if (d > m.raggio - 4) {
+        // sulle rive oltre il confine solo pini, fitti: fanno da cornice
+        if (r < 0.55) liste.pino.push([r2(m.cx + px), r2(M.altezzaMappa(m.cx + px, m.cz + pz) - 0.2), r2(m.cz + pz), r2(s * 1.25), r2(rot)]);
+        continue;
+      }
+      if (m.terreno.spiazzi.some(([sx, sz, sr]) => Math.hypot(px - sx, pz - sz) < sr + 3)) continue;
+    }
     const dens = M.fbmMappa(px * 0.02, pz * 0.02, 3, m.terreno.seme + 31);
     let acc = 0;
     for (const [sp, p] of Object.entries(T.piante)) {
@@ -120,7 +130,7 @@ function mappe() {
     const h = new Float32Array(lato * lato);
     for (let j = 0; j < lato; j++) for (let i = 0; i < lato; i++) h[j * lato + i] = M.altezzaMappa(x0 + i * PASSO_M, z0 + j * PASSO_M);
     griglieMappe.push(Buffer.from(h.buffer));
-    const { branchi, terreno, ...resto } = m;
+    const { branchi, ...resto } = m;   // `terreno` serve anche al client (acqua, spiazzi e passerelle del lago)
     out[id] = { ...resto, id, griglia: { x0, z0, lato, passo: PASSO_M, offset: offsetMappe }, vegetazione: pianteMappa(id) };
     offsetMappe += h.byteLength;
   }

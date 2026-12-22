@@ -1259,6 +1259,49 @@ cupi: genere, non copia). Quarta mappa lontana (`vestigia` in `shared/mappe.js`,
   e la finestra della guida con la quarta mappa, le prestazioni su un PC vero (~820 disegni, 465 mila triangoli
   dalla via), un boss del mondo per la zona (non c'è), missioni della storia (la catena finisce al 40).
 
+### Blocco 10 (fatto): zona nuova — Lago del Cielo Capovolto (il santuario, livelli 56-64)
+La seconda zona nuova («un santuario»), pensata come il contrario delle Vestigia: fiabesca e a colori accesi di giorno,
+la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, raggio 165, minimo 54, 8000 tael;
+`/tp lago`): un lago basso come uno specchio in cima ai monti, dove **si cammina nell'acqua**.
+- **Terreno** (`terreno.forma: 'lago'` in `grezza`, `shared/mappe.js`): fondo quasi piano 30 cm sotto il pelo
+  (`acqua`, `fondo`), isole dove il rumore sale, `spiazzi` asciutti [x, z, raggio, metri sopra l'acqua] (arrivo, isola del
+  santuario, obelischi, due isolotti) e `passerelle` [x1, z1, x2, z2] di pietra 12 cm sopra l'acqua. Due terzi della
+  mappa sono acqua bassa: nessuna regola di movimento nuova (il server non sa niente dell'acqua).
+  **Da sapere**: `tools/godot/esporta.mjs` ora manda al client anche `terreno` delle mappe (prima lo toglieva).
+- **Lo specchio** (`shader/specchio.gdshader`, un piano solo alla quota dell'acqua; `godot/script/lago.gd`,
+  `LagoSacro`): riflette il cielo di adesso (`Tenebra.cielo_alto` / `cielo_basso` / `cielo_stelle`, statiche nuove,
+  passate ogni 0,15 s), di notte ha le stelle nel riflesso, guardando in giù lascia vedere il fondo, a riva sfuma con un
+  filo di schiuma (legge la profondità della scena). **Da sapere**: un `FogVolume` grande quanto il lago, visto di
+  taglio, sbiancava tutto: tolto (bastano i banchi bassi di `Tenebra`).
+- **Il santuario**: isola centrale col cordolo di pietre e i gradini, due leoni di pietra, il **grande albero** in
+  fiore (chioma di cespi che di notte fa luce, corda dei voti con le strisce di carta, petali che cadono), altare dei
+  voti coi ceri, la sala (`Edifici.pagoda`) e la campana (`Edifici.campana`); **portali rossi** lungo la passerella
+  dell'arrivo e ai capi delle altre, lanterne di pietra; ninfee, loti e **lanterne di carta che galleggiano**
+  (MultiMesh; i loti e le lanterne si accendono di notte); sette **cascate** sulle rupi del bordo
+  (`shader/cascata.gdshader` + nuvola d'acqua); tre **mani di pietra** enormi che escono dal lago (una regge una
+  lanterna, su una cresce un pino): «quello che dorme sotto l'acqua». Ostacoli: `MAPPE.lago.urti` (elenco esplicito,
+  accanto a `citta`: `urtiMappe` legge tutti e due).
+- **Cielo**: zona `lago` (sereno, pioggia di petali, poco altro); notte con galassia e aurora (`TAVOLOZZE.lago`).
+- **I custodi** (8 mostri, tutti con figure già esistenti in vesti nuove): Volpe dei Lumi (56), Novizio Sommerso
+  (57), Guardia dei Portali (58), Serpe del Lago (59), Lanterna dei Voti Dimenticati (60, lancia; id
+  `campana_errante`), Sacerdote del Loto Chiuso (61, lancia), élite **Leone di Giada** (62) e **Serpente del Sonno
+  Leggero** (64, la serpe col cappuccio in bianco e azzurro). Obelischi delle Ninfee e dello Specchio, trofeo
+  `squama_specchio`, incarichi `g_custodi` e `g_squame`.
+- **Pezzi dei livelli 50, 55 e 60** (`LIV_INTERMEDI` in `shared/data.js`: 24 pezzi nuovi, id `spada_50`,
+  `corazza_60`…; stesso passo dei gradini di prima, aspetto del grado 4): prima l'equipaggiamento si fermava al 45 e
+  nelle zone nuove non c'era niente di utile da trovare. Il bottino li prende da sé (livello della zona).
+- Misura (`npm run farming -- --minuti 3 --velocita 3 --zone vestigia,lago`, una prova, coi pezzi nuovi): Vestigia
+  368% di un livello all'ora, Lago 355% (Fulmine) e 265% (Arco); 60-120 pezzi utili all'ora; nessuna morte.
+  **Da sapere**: coi mostri normali fermi sotto i 1000 di vita (soglia delle élite) oltre il 55 cadono in fretta:
+  al Lago ho alzato la difesa (60-94) al posto della vita. Se si aggiungono zone più alte conviene far dipendere la
+  soglia delle élite dal livello (oggi `hp >= 1000` è scritto in più punti: server, bottino, client).
+  Mancano ancora: un boss del mondo per le due zone nuove e le missioni della storia oltre il 40.
+- Bestiario: `--gruppo=lago`. Prove: `famiglie.mjs` 60 verifiche (8 per il lago: acqua bassa mai oltre il ginocchio,
+  spiazzi e passerelle asciutti, nascite fuori dagli ostacoli).
+- **Non verificati**: i mostri che camminano nell'acqua visti da vicino (affondano fino alla caviglia, come chi
+  gioca), i destrieri nell'acqua, la pioggia sullo specchio, le prestazioni su un PC vero (il piano d'acqua è
+  trasparente su tutto lo schermo), la chioma del grande albero da vicino (i cespi da vicino sembrano una rete).
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il

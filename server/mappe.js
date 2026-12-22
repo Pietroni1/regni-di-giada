@@ -37,7 +37,7 @@ const metodi = {
           const a = rng() * Math.PI * 2, d = dmin + rng() * (dmax - dmin);
           const lx = m.arrivo.x + Math.sin(a) * d, lz = m.arrivo.z + Math.cos(a) * d;
           if (Math.hypot(lx, lz) > m.raggio - 14 || !libero(lx, lz, nmax >= 8 ? 26 : 17)) continue;
-          if (occupatoMappa(id, lx, lz, nmax >= 8 ? 8 : 5)) continue;   // non dentro i muri della città
+          if (occupatoMappa(id, lx, lz, nmax >= 8 ? 11 : 7)) continue;   // non dentro i muri della città (il branco si sparpaglia di 6-10 m)
           presi.push([lx, lz]);
           const n = nmin + Math.floor(rng() * (nmax - nmin + 1));
           this.addSpawner(tipo, m.cx + lx, m.cz + lz, n, nmax >= 8 ? 10 : 6);

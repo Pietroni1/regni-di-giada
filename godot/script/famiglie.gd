@@ -29,6 +29,9 @@ const FUNGHI := {
 const SERPI := {
 	"serpe_dune": {"dorso": Color(0.74, 0.54, 0.3), "fascia": Color(0.4, 0.25, 0.14), "occhi": Color(1.0, 0.8, 0.2), "cappuccio": 0.0},
 	"serpe_sputabraci": {"dorso": Color(0.44, 0.15, 0.1), "fascia": Color(0.1, 0.07, 0.07), "occhi": Color(1.0, 0.55, 0.1), "cappuccio": 0.45, "gola": Color(1.0, 0.45, 0.1)},
+	# le serpi del Lago del Cielo Capovolto: azzurre e d'argento; quella sacra ha il cappuccio col disco della luna
+	"serpe_lago": {"dorso": Color(0.36, 0.72, 0.8), "fascia": Color(0.9, 0.95, 1.0), "occhi": Color(0.6, 1.0, 1.0), "cappuccio": 0.2},
+	"serpente_sacro": {"dorso": Color(0.86, 0.92, 1.0), "fascia": Color(0.45, 0.62, 0.95), "occhi": Color(0.5, 0.85, 1.0), "cappuccio": 1.0, "emblema": Color(0.6, 0.9, 1.0)},
 	"cobra_eclissi": {"dorso": Color(0.27, 0.2, 0.4), "fascia": Color(0.62, 0.12, 0.14), "occhi": Color(1.0, 0.28, 0.15), "cappuccio": 1.0, "emblema": Color(1.0, 0.42, 0.15)},
 }
 const MODELLI := {"arma_errante": "lama_errante", "fungo": "fungo_saltatore", "serpe": "serpe_dune"}

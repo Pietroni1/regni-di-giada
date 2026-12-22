@@ -113,6 +113,43 @@ export const MAPPE = {
       fitta: 6.0, tetto: '#2a2630', accento: '#6a2a30', quotaRoccia: 40, grigio: 0.82, tinta: '#b4aeb8',
     },
   },
+  // Il santuario: un lago basso come uno specchio in cima ai monti, isole fiorite, passerelle di pietra e portali rossi.
+  // Si cammina nell'acqua bassa (il fondo sta 30 cm sotto il pelo); al centro l'isola del santuario.
+  lago: {
+    nome: 'Lago del Cielo Capovolto', tipo: 'caccia', cx: 10000, cz: 0, raggio: 165, liv: [56, 64], minLvl: 54, prezzo: 8000,
+    desc: "Un lago così fermo che il cielo ci si specchia intero: di notte si cammina sulle stelle. I custodi del santuario non riconoscono più i vivi, e quello che dorme sotto l'acqua ha il sonno leggero.",
+    arrivo: { x: 0, z: -146 }, sicuro: 14, guida: { x: 4, z: -141 },
+    terreno: {
+      forma: 'lago', base: 8, acqua: 8, fondo: 0.3, frequenza: 0.016, seme: 941, bordo: 14,
+      // spiazzi asciutti [x, z, raggio, metri sopra l'acqua] e passerelle [x1, z1, x2, z2] (larghe 5 m, 12 cm sopra l'acqua)
+      spiazzi: [[0, -146, 18, 0.5], [0, 0, 26, 1.1], [-92, -24, 9, 0.35], [94, 8, 9, 0.35], [0, 118, 10, 0.35], [-70, 78, 12, 0.6], [78, -84, 12, 0.6]],
+      passerelle: [[0, -130, 0, -24], [-24, -4, -84, -22], [24, 2, 86, 8], [0, 24, 0, 110], [-18, 18, -62, 70], [16, -20, 70, -76]],
+    },
+    branchi: [
+      ['volpe_lumi', 7, [4, 5], 38, 150],
+      ['novizio_sommerso', 6, [4, 5], 45, 180],
+      ['guardia_portali', 5, [3, 4], 100, 230],
+      ['serpe_lago', 5, [3, 4], 110, 240],
+      ['campana_errante', 4, [3, 3], 130, 260],
+      ['sacerdote_loto', 4, [3, 3], 160, 290],
+      ['leone_giada', 2, [1, 1], 150, 280],
+      ['serpente_sacro', 2, [1, 1], 200, 300],
+      ['volpe_lumi', 2, [10, 10], 60, 115],
+    ],
+    obelischi: [['obelisco_ninfee', -92, -24], ['obelisco_ninfee', 94, 8], ['obelisco_specchio', 0, 118]],
+    // ostacoli dell'isola del santuario (locali): il grande albero, la sala, la campana, i due leoni di pietra
+    urti: [
+      { t: 'c', x: 0, z: 9, r: 3.4 }, { t: 'b', x: -15, z: 6, hw: 4.2, hd: 4.2, rot: 0 }, { t: 'c', x: 15, z: 4, r: 2.6 },
+      { t: 'c', x: -5.5, z: -22, r: 1.3 }, { t: 'c', x: 5.5, z: -22, r: 1.3 },
+    ],
+    tema: {
+      cielo: '#3f8ee0', orizzonte: '#ffdcc8', nebbia: '#cfe4f2', densita: 0.0013, sole: '#fff0d8', luce: 1.15,
+      suolo: ['#2f6a34', '#5a9a44'], macchie: '#8ab04a', terra: '#6a5a3a', roccia: '#6a6e72', lastrico: '#9a948a',
+      piante: { ciliegio: 0.2, acero: 0.12, pino: 0.05, cespuglio: 0.14, roccia: 0.03 },
+      tinte: { ciliegio: ['#ffffff', '#ffd0e6', '#ffe6f2'], acero: ['#ffb060', '#ff7848', '#ffd070'], pino: ['#d8ffe0'], cespuglio: ['#ffffff', '#e8ffd0', '#ffe0f0'] },
+      fitta: 4.6, tetto: '#2c3a4a', accento: '#c8322a', quotaRoccia: 26,
+    },
+  },
   arena: {
     nome: 'Arena del Loto Cremisi', tipo: 'arena', cx: 8000, cz: 0, raggio: 58, liv: null, minLvl: 10, prezzo: 0,
     desc: 'Un anello di pietra dove i guerrieri dei tre regni si sfidano senza bandiere: dentro tutti possono colpire tutti, tranne i compagni di gruppo. Nessuna perdita alla morte; si rinasce alle porte.',
@@ -170,6 +207,20 @@ export const MOBS_MAPPE = {
     drops: [['tomo_tecnica', 0.4], ['frammento_obelisco', 0.8, 2, 4], ['essenza_celeste', 0.35, 1, 2], ['sigillo_fabbro', 0.1], ['ginseng_g', 0.6, 2, 4]] },
   obelisco_miraggio: { name: 'Obelisco del Miraggio', lvl: 49, hp: 50000, atk: 0, def: 56, exp: 21000, stone: true, waves: ['guerriero_arenaria', 'anima_miraggio', 'arciere_simun'], wave: 3, model: 'obelisk', color: 0xf0d060, scale: 1.6, respawn: 540, tael: [2200, 3600],
     drops: [['tomo_tecnica', 0.5, 1, 2], ['frammento_obelisco', 0.9, 2, 4], ['essenza_celeste', 0.5, 1, 3], ['sigillo_fabbro', 0.15], ['sigillo_ascensione', 0.06]] },
+  // --- Lago del Cielo Capovolto (56-64): i custodi del santuario e quello che vive nell'acqua bassa.
+  // I mostri normali restano sotto i 1000 di vita (da 1000 in su sono élite).
+  volpe_lumi: { name: 'Volpe dei Lumi', lvl: 56, hp: 965, atk: 204, def: 72, exp: 1420, speed: 7.0, aggro: 12, range: 2.1, aspd: 1300, model: 'wolf', color: 0xe6c48a, scale: 1.0, respawn: 18, tael: [190, 330], drops: [...comuni(2.2), ['squama_specchio', 0.18]] },
+  novizio_sommerso: { name: 'Novizio Sommerso', lvl: 57, hp: 990, atk: 210, def: 74, exp: 1480, speed: 5.4, aggro: 10, range: 2.2, aspd: 1350, model: 'bandit', color: 0x3a7a8a, scale: 1, respawn: 18, tael: [190, 340], drops: [...comuni(2.2), ['squama_specchio', 0.2]] },
+  guardia_portali: { name: 'Guardia dei Portali', lvl: 58, hp: 995, atk: 218, def: 94, exp: 1540, speed: 4.8, aggro: 11, range: 2.7, aspd: 1700, model: 'bandit', color: 0xc8322a, scale: 1.05, respawn: 22, tael: [200, 350], drops: [...comuni(2.3), ['squama_specchio', 0.22]] },
+  serpe_lago: { name: 'Serpe del Lago', lvl: 59, hp: 975, atk: 222, def: 70, exp: 1600, speed: 6.4, aggro: 11, range: 2.4, aspd: 1400, model: 'serpe', color: 0x6ac8d8, scale: 1, respawn: 20, tael: [200, 360], drops: [...comuni(2.3), ['squama_specchio', 0.3]] },
+  campana_errante: { name: 'Lanterna dei Voti Dimenticati', cast: { name: 'Voto Spezzato', ms: 2000, mult: 2.7, cd: 8500 }, lvl: 60, hp: 940, atk: 232, def: 62, exp: 1670, speed: 4.0, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2000, model: 'lantern', color: 0xff9ac0, scale: 1.15, respawn: 24, tael: [210, 370], drops: [...comuni(2.4), ['squama_specchio', 0.22]] },
+  sacerdote_loto: { name: 'Sacerdote del Loto Chiuso', cast: { name: 'Preghiera Capovolta', ms: 2200, mult: 2.8, cd: 8500 }, lvl: 61, hp: 960, atk: 240, def: 60, exp: 1740, speed: 4.4, aggro: 14, range: 12, ranged: true, magic: true, aspd: 2000, model: 'bandit', color: 0xe8e0f0, scale: 1.05, respawn: 24, tael: [220, 380], drops: [...comuni(2.4), ['squama_specchio', 0.25]] },
+  leone_giada: { name: 'Leone di Giada', cast: { name: 'Ruggito di Pietra', ms: 2500, mult: 2.3, cd: 12000, raggio: 8 }, lvl: 62, hp: 9800, atk: 292, def: 84, exp: 6200, speed: 6.2, aggro: 12, range: 2.9, aspd: 1700, model: 'tiger', color: 0x4ab08a, scale: 1.5, respawn: 120, tael: [1000, 1600], drops: [...elite(1.9), ['squama_specchio', 0.9, 2, 4]] },
+  serpente_sacro: { name: 'Serpente del Sonno Leggero', cast: { name: 'Onda Capovolta', ms: 2700, mult: 2.4, cd: 12000, raggio: 9 }, lvl: 64, hp: 11000, atk: 305, def: 78, exp: 6900, speed: 5.4, aggro: 12, range: 3.2, aspd: 1900, model: 'serpe', color: 0xd8f0ff, scale: 1.7, respawn: 130, tael: [1100, 1800], drops: [...elite(2.0), ['squama_specchio', 0.9, 2, 4]] },
+  obelisco_ninfee: { name: 'Obelisco delle Ninfee', lvl: 59, hp: 82000, atk: 0, def: 66, exp: 33000, stone: true, waves: ['guardia_portali', 'novizio_sommerso', 'volpe_lumi'], wave: 3, model: 'obelisk', color: 0xff9ac8, scale: 1.4, respawn: 480, tael: [3400, 5200],
+    drops: [['tomo_tecnica', 0.6, 1, 2], ['frammento_obelisco', 1, 2, 5], ['essenza_celeste', 0.6, 2, 3], ['sigillo_fabbro', 0.2], ['ginseng_g', 0.6, 2, 4]] },
+  obelisco_specchio: { name: 'Obelisco dello Specchio', lvl: 64, hp: 104000, atk: 0, def: 72, exp: 42000, stone: true, waves: ['sacerdote_loto', 'campana_errante', 'serpe_lago'], wave: 3, model: 'obelisk', color: 0xa8e8ff, scale: 1.65, respawn: 600, tael: [4400, 6400],
+    drops: [['tomo_tecnica', 0.7, 1, 2], ['frammento_obelisco', 1, 3, 5], ['essenza_celeste', 0.7, 2, 4], ['sigillo_fabbro', 0.25], ['sigillo_ascensione', 0.12]] },
   // --- Vestigia del Trono Vuoto (48-56): la corte di un regno caduto. Servi (lo zombie importato), segugi, pellegrini,
   // armigeri, sicari e officianti coi completi scuri (`<classe>_t`), il Guardiano delle Porte (il golem in pietra nera).
   // ATTENZIONE: i mostri normali restano sotto i 1000 di vita (da 1000 in su il gioco li tratta da élite: Postura e bottino).
@@ -239,7 +290,22 @@ function grezza(m, lx, lz) {
     return T.base + t * t * T.bordo + fbmMappa(lx * 0.03, lz * 0.03, 3, T.seme) * Math.min(1, t) * 7;
   }
   let h;
-  if (T.forma === 'dune') {
+  if (T.forma === 'lago') {
+    // fondo basso e quasi piano; isole dove il rumore sale; spiazzi e passerelle asciutti
+    const n = fbmMappa(lx * T.frequenza, lz * T.frequenza, 4, T.seme);
+    h = T.acqua - T.fondo + (fbmMappa(lx * 0.09, lz * 0.09, 2, T.seme + 4) - 0.5) * 0.12;
+    const isola = lisc(0.56, 0.66, n);
+    h += isola * (T.fondo + 0.5 + (n - 0.56) * 9 + fbmMappa(lx * 0.06, lz * 0.06, 2, T.seme + 7) * 1.2);
+    for (const [x1, z1, x2, z2] of T.passerelle) {
+      const dx = x2 - x1, dz = z2 - z1, t = Math.min(1, Math.max(0, ((lx - x1) * dx + (lz - z1) * dz) / (dx * dx + dz * dz)));
+      const dp = Math.hypot(lx - x1 - dx * t, lz - z1 - dz * t);
+      if (dp < 4.2) { const k = lisc(4.2, 2.5, dp), su = T.acqua + 0.12; h = h > su ? h + (su - h) * k * 0.85 : h + (su - h) * k; }
+    }
+    for (const [sx, sz, r, su] of T.spiazzi) {
+      const ds = Math.hypot(lx - sx, lz - sz);
+      if (ds < r + 5) h += (T.acqua + su - h) * lisc(r + 5, r, ds);
+    }
+  } else if (T.forma === 'dune') {
     // dune lunghe e ondulate, increspate dal vento
     const larga = (fbmMappa(lx * T.frequenza, lz * T.frequenza, 3, T.seme) - 0.45) * T.ampiezza;
     const fase = (lx * 0.75 + lz * 0.35) * 0.045 + fbmMappa(lx * 0.01, lz * 0.01, 2, T.seme + 3) * 6;
@@ -286,6 +352,10 @@ export function urtiMappe() {
   const list = [];
   for (const id of MAPPE_IDS) {
     const m = MAPPE[id], C = m.citta;
+    for (const u of m.urti || []) {
+      if (u.t === 'b') list.push({ t: 'box', x: m.cx + u.x, z: m.cz + u.z, hw: u.hw, hd: u.hd, cos: Math.cos(u.rot || 0), sin: Math.sin(u.rot || 0) });
+      else list.push({ t: 'circle', x: m.cx + u.x, z: m.cz + u.z, r: u.r });
+    }
     if (!C) continue;
     const cerchio = (x, z, r) => list.push({ t: 'circle', x: m.cx + x, z: m.cz + z, r });
     const scatola = (x, z, hw, hd, rot = 0) => list.push({ t: 'box', x: m.cx + x, z: m.cz + z, hw, hd, cos: Math.cos(rot), sin: Math.sin(rot) });
@@ -317,7 +387,7 @@ export function colonneTempio(T) {
 // Il punto (locale) tocca un ostacolo della città? (margine in metri: per i branchi)
 export function occupatoMappa(id, lx, lz, margine = 0) {
   const m = MAPPE[id];
-  if (!m.citta) return false;
+  if (!m.citta && !m.urti) return false;
   if (!m._urti) Object.defineProperty(m, '_urti', { value: urtiMappe().filter(u => mappaAt(u.x, u.z) === id), enumerable: false });
   for (const u of m._urti) {
     const r = (u.t === 'circle' ? u.r : Math.hypot(u.hw, u.hd)) + margine;

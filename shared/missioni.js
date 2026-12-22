@@ -285,6 +285,14 @@ export const INCARICHI = [
     testo: "Armigeri, sicari e officianti custodiscono ancora la terrazza del tempio. Raccogli la polvere che lasciano: gli scrivani vogliono capire che cosa li tiene in piedi.",
     ob: [{ tipo: 'raccogli', item: 'polvere_trono', prob: 0.5, n: 8, mob: ['armigero_trono', 'sicario_velato', 'officiante_cieco', 'cavaliere_giuramento', 'guardiano_porte'], testo: 'Polvere del Trono' }],
     premio: { exp: 0.14, tael: 5200, oggetti: [['essenza_celeste', 1]] } },
+  { id: 'g_custodi', titolo: 'I custodi che non vedono', liv: [54, 99],
+    testo: "Sul Lago del Cielo Capovolto novizi e guardie fanno ancora la ronda fra i portali, ma non distinguono più un pellegrino da un ladro. Sfoltisci la ronda.",
+    ob: [{ tipo: 'uccidi', mob: ['novizio_sommerso', 'guardia_portali', 'volpe_lumi'], n: 18, testo: 'Novizi, guardie e volpi' }],
+    premio: { exp: 0.12, tael: 5600, oggetti: [['ginseng_g', 4]] } },
+  { id: 'g_squame', titolo: 'Il cielo in tasca', liv: [56, 99],
+    testo: "Le squame di chi vive nel lago riflettono il cielo anche al chiuso: gli scrivani le vogliono per le lanterne della festa.",
+    ob: [{ tipo: 'raccogli', item: 'squama_specchio', prob: 0.5, n: 8, mob: ['serpe_lago', 'campana_errante', 'sacerdote_loto', 'leone_giada', 'serpente_sacro'], testo: 'Squame di Specchio' }],
+    premio: { exp: 0.14, tael: 6800, oggetti: [['essenza_celeste', 1]] } },
   { id: 'g_prova', titolo: 'Il sigillo chiama', liv: [20, 99],
     testo: 'Il Custode Yun cerca chi scenda nella cripta: completa una Prova del Sigillo.',
     ob: [{ tipo: 'prova', n: 1, testo: 'Prova del Sigillo completata' }],
@@ -331,7 +339,7 @@ for (const m of INCARICHI) { m.giornaliera = true; m.da = 'scrivano'; m.a = 'scr
 // Zone dei luoghi da raggiungere: nome e livelli (per i testi).
 export const ZONE_MISSIONI = {
   confine: 'Terre di Confine', altopiano: 'Altopiano delle Spade Spezzate', selva: 'Selva dei Mille Steli',
-  distesa: 'Distesa dei Venti Rossi', arena: 'Arena del Loto Cremisi', vestigia: 'Vestigia del Trono Vuoto',
+  distesa: 'Distesa dei Venti Rossi', arena: 'Arena del Loto Cremisi', vestigia: 'Vestigia del Trono Vuoto', lago: 'Lago del Cielo Capovolto',
 };
 
 // PNG degli incarichi (aggiunto a NPC_ROLES in data.js).
