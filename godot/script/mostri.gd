@@ -20,6 +20,8 @@ const BESTIE := {
 	"lupo_branco": {"specie": "lupo", "sella": 0.9, "segni": Color(0.18, 0.14, 0.12), "ventre": Color(0.86, 0.8, 0.7), "occhi": Color(0.95, 0.75, 0.25)},
 	"lupo_canne": {"specie": "lupo", "strisce": 0.7, "segni": Color(0.12, 0.17, 0.1), "criniera": Color(0.22, 0.3, 0.16), "occhi": Color(0.7, 1.0, 0.35)},
 	"sciacallo_dune": {"specie": "sciacallo", "sella": 1.0, "segni": Color(0.12, 0.1, 0.09), "ventre": Color(0.95, 0.85, 0.66), "occhi": Color(1.0, 0.6, 0.15)},
+	"segugio_cenere": {"specie": "lupo_capo", "criniera": Color(0.1, 0.09, 0.1), "ventre": Color(0.3, 0.28, 0.3), "sella": 0.8, "segni": Color(0.06, 0.05, 0.07),
+			"occhi": Color(0.8, 0.55, 1.0), "occhi_luce": 3.2},
 	"lupo_alfa": {"specie": "lupo_capo", "criniera": Color(0.2, 0.19, 0.22), "ventre": Color(0.35, 0.34, 0.37), "occhi": Color(1.0, 0.18, 0.1), "occhi_luce": 3.0},
 	"lupo_anziano": {"specie": "lupo_capo", "criniera": Color(0.82, 0.82, 0.88), "ventre": Color(0.95, 0.95, 0.98), "sella": 0.5, "segni": Color(0.45, 0.47, 0.55),
 			"occhi": Color(0.4, 0.8, 1.0), "occhi_luce": 3.0},
@@ -66,6 +68,14 @@ const UMANI := {
 	"predone_dune": {"completo": ["lama", 1], "arma": "sword", "testa": "bald", "acc": ["turbante", "velo"], "stoffa": Color(0.72, 0.58, 0.38), "stoffa2": Color(0.45, 0.32, 0.2), "fascia": Color(0.6, 0.2, 0.1), "maschera": Color(0.82, 0.72, 0.52)},
 	"arciere_simun": {"completo": ["ombra", 1], "arma": "bow", "testa": "bald", "acc": ["turbante", "velo"], "stoffa": Color(0.55, 0.3, 0.16), "stoffa2": Color(0.35, 0.22, 0.14), "fascia": Color(0.75, 0.6, 0.3), "maschera": Color(0.3, 0.12, 0.08)},
 	"giardiniere_rovi": {"completo": ["lama", 3], "arma": "falcione", "testa": "hood", "capi": ["cappello_paglia"], "acc": ["foglie", "velo"], "stoffa": Color(0.12, 0.22, 0.12), "stoffa2": Color(0.08, 0.1, 0.08), "fascia": Color(0.45, 0.25, 0.5), "maschera": Color(0.06, 0.1, 0.06)},
+	# Vestigia del Trono Vuoto: la corte caduta porta i completi scuri
+	"pellegrino_cenere": {"completo": ["monaco", 2], "scuro": "monaco", "arma": "fists", "testa": "short", "stoffa": Color(0.3, 0.28, 0.26), "stoffa2": Color(0.17, 0.16, 0.16), "fascia": Color(0.42, 0.38, 0.32), "regno": Color(0.3, 0.2, 0.42), "luce": Color(0.85, 0.6, 1.0)},
+	"armigero_trono": {"completo": ["lama", 3], "scuro": "lama", "arma": "lancia", "testa": "short", "regno": Color(0.24, 0.16, 0.36), "luce": Color(0.7, 0.5, 1.0)},
+	"sicario_velato": {"completo": ["ombra", 3], "scuro": "ombra", "arma": "bow", "testa": "short", "regno": Color(0.3, 0.08, 0.14), "luce": Color(1.0, 0.3, 0.4)},
+	"officiante_cieco": {"completo": ["mistico", 3], "scuro": "mistico", "arma": "staff", "testa": "short", "regno": Color(0.26, 0.2, 0.4), "luce": Color(0.75, 0.6, 1.0)},
+	"cavaliere_giuramento": {"completo": ["lama", 4], "scuro": "lama", "arma": "falcione", "testa": "short", "acc": ["stendardi"], "regno": Color(0.34, 0.2, 0.5),
+			"stendardo": Color(0.16, 0.12, 0.22), "stendardo_oro": Color(0.6, 0.5, 0.8),
+			"piastre": Color(0.1, 0.09, 0.13), "bordo": Color(0.5, 0.42, 0.26), "luce": Color(0.85, 0.65, 1.0)},
 	"generale": {"completo": ["lama", 4], "arma": "falcione", "testa": "short", "capi": ["elmo_drago"], "acc": ["stendardi", "pennacchio"], "stoffa": Color(0.3, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.58, 0.3), "regno": Color(0.55, 0.1, 0.08)},
 }
 ## Statue (corpo base + statua.gdshader). materia: 0 argilla, 1 bronzo, 2 arenaria, 3 pietra scura.
@@ -77,6 +87,15 @@ const CREATURE := {
 		"tinta": Color(0.92, 0.95, 1.08), "dipinto": 0.45,
 		"accesi_tono": Vector3(0.1, 0.75, 1.0), "accesi_soglia": 0.6, "accesi_sat": 0.2, "accesi_col": Color(0.35, 0.9, 1.0),
 		"accesi_giorno": 1.2, "accesi_notte": 5.0, "bordo": 0.8, "bordo_col": Color(0.5, 0.65, 1.0)}},
+	# i servi delle Vestigia: il morto che cammina, ingrigito dalla cenere, con un chiarore viola negli occhi
+	"servo_senza_nome": {"file": "creatura_servo", "alta": 2.15, "aspetto": {
+		"tinta": Color(0.86, 0.8, 0.84), "grigio": 0.9, "dipinto": 0.3, "ruvido": 0.95,
+		"bordo": 0.35, "bordo_col": Color(0.6, 0.5, 0.9)}},
+	# Guardiano delle Porte: il golem in pietra nera, vene e gemma viola
+	"guardiano_porte": {"file": "creatura_golem", "alta": 3.9, "aspetto": {
+		"tinta": Color(0.5, 0.48, 0.56), "grigio": 0.9, "dipinto": 0.3,
+		"accesi_tono": Vector3(0.0, 0.8, 0.7), "accesi_soglia": 0.72, "accesi_sat": 0.16,
+		"accesi_col": Color(0.7, 0.4, 1.0), "accesi_giorno": 1.0, "accesi_notte": 3.4, "bordo": 0.6, "bordo_col": Color(0.6, 0.45, 1.0)}},
 	# golem di pietra e muschio: vene e gemma turchesi che fanno luce (di più di notte)
 	"statua_muschio": {"file": "creatura_golem", "alta": 2.7, "aspetto": {
 		"dipinto": 0.4, "accesi_tono": Vector3(0.0, 0.8, 0.7), "accesi_soglia": 0.72, "accesi_sat": 0.16,
@@ -129,6 +148,8 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 	elif Famiglie.ha(ty, modello):
 		# le famiglie nuove delle zone alte: armi stregate, funghi, serpi (famiglie.gd)
 		p = Famiglie.crea(ty, modello, vista)
+	elif UMANI.has(ty):
+		p = umanoide(ty, UMANI[ty], vista)          # chi ha una ricetta da umano la usa, qualunque sia il `model` dei dati
 	elif BESTIE.has(ty) or SPECIE_DI.has(modello):
 		var r: Dictionary = BESTIE.get(ty, {"specie": SPECIE_DI.get(modello, "lupo")})
 		p = bestia(ty, r, colore, vista)
@@ -217,7 +238,19 @@ static func umanoide(ty: String, u: Dictionary, scala: float) -> Personaggio:
 	var cl: Array = u.completo
 	var wear := {}
 	var tinte := _tinte(u)
-	if Entita.ha_completi("base_uomo"):
+	var scuro := String(u.get("scuro", ""))
+	if scuro != "" and (Dati.indice.get("modelli", {}).get("base_uomo", {}).get("capi", []) as Array).has(scuro + "_t"):
+		# la corte caduta: i completi scuri modellati (`<classe>_t` e il copricapo `<classe>_te`), con la luce nel colore dato
+		var c := Tenebra._colori_classe(scuro, tinte.regno)
+		for k in ["stoffa", "stoffa2", "fascia", "piastre", "lamelle", "bordo", "cuoio"]:
+			if u.has(k):
+				c[k] = u[k]
+		c["regno"] = tinte.regno
+		c["gemma"] = u.get("luce", Color(0.7, 0.5, 1.0))
+		if not c.has("carta"):
+			c["carta"] = Color(0.5, 0.46, 0.38)
+		wear = {scuro + "_base": c, scuro + "_t": c, scuro + "_te": c}
+	elif Entita.ha_completi("base_uomo"):
 		wear = Entita.completo(String(cl[0]), int(cl[1]), tinte)
 	else:
 		wear = {"veste": tinte.stoffa, "pantaloni": tinte.stoffa2}
@@ -482,7 +515,7 @@ static func _accessorio(p: Personaggio, a: String, u: Dictionary, tinte: Diction
 				Mostri._cil(0.0, 0.03, 0.09, base + Vector3(-sx * 0.12, 1.55, 0), Forme.acciaio(Color(0.85, 0.65, 0.3)), ps, Vector3(0, 0, -sx * 0.08), 6)
 				var f := MeshInstance3D.new()
 				f.mesh = _striscia(0.3, 0.75)
-				f.material_override = _nastro(Color(0.62, 0.08, 0.06), Color(0.85, 0.65, 0.3), 0.08, 1.0, 0.0, 1.0)
+				f.material_override = _nastro(u.get("stendardo", Color(0.62, 0.08, 0.06)), u.get("stendardo_oro", Color(0.85, 0.65, 0.3)), 0.08, 1.0, 0.0, 1.0)
 				f.position = base + Vector3(sx * 0.17, 1.48, -0.01)
 				f.rotation = Vector3(0, 0, -sx * 0.08)
 				ps.add_child(f)

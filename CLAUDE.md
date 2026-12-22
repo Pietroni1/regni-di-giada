@@ -1216,6 +1216,49 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
   montagna+ferro+pugnali +5 in 3:22. I 20 minuti restano: non stringono prima di +12.
 - Prove dopo il ritocco: `prove_sigillo.mjs --solo giardino` 49/49, `altolivello.mjs` 33/33.
 
+### Blocco 9 (fatto): zona nuova — Vestigia del Trono Vuoto (il regno caduto, livelli 48-56)
+La prima delle zone nuove chieste dall'autore («un tempio caduto» nel genere dei regni in rovina dei giochi d'azione
+cupi: genere, non copia). Quarta mappa lontana (`vestigia` in `shared/mappe.js`, centro 9000/0, raggio 165, minimo 46,
+6000 tael dalla guida; `/tp vestigia`): la capitale di un regno che ha rotto i suoi giuramenti.
+- **La città** (`MAPPE.vestigia.citta`, coordinate locali): Porta dei Giuramenti (due piloni, uno mozzo, architrave
+  caduto, drappi cremisi), **Via Regia** fra otto re di pietra (interi, senza testa, spezzati alla vita, col volto
+  spaccato e i ceri ai piedi), la **terrazza del tempio** (rialzo piatto di 7 m: `terreno.forma: 'rovine'` con
+  `tempio` in `grezza`), anello di 16 colonne con gli architravi rimasti, il **trono vuoto** (schienale a guglia, la
+  corona posata sul seggio sotto un fascio di luce, due bracieri dalla fiamma fredda, l'anello di pietra spezzato
+  alle spalle), 16 case sventrate, la torre mozza, l'acquedotto oltre il confine come sagoma nella foschia.
+  Client: `godot/script/vestigia.gd` (`Vestigia.crea(terra)`, chiamata da `TerraLontana` se la mappa ha `citta`):
+  nodo «Citta» fuso per materiale, «CittaViva» per fuochi, luci, nebbia; ~64 oggetti di `Scenografia` sparsi.
+- **Ostacoli nelle mappe** (novità: prima le mappe lontane non ne avevano): `urtiMappe()` in `shared/mappe.js` li
+  ricava da `citta`, `buildColliders` li aggiunge (li usa il client; il server non applica urti a nessuno),
+  `occupatoMappa` tiene i branchi fuori dai muri (`initMappe`), `tools/godot/esporta.mjs` tiene libere dalle piante
+  terrazza, via e case. Una mappa nuova con una città = una voce `citta` con gli stessi campi.
+- **Terreno**: `TerraLontana.STRATI.vestigia` usa i riquadri di sempre ingrigiti: `terreno.gdshader` ha `grigio` e
+  `tinta` (dal `tema` della mappa). Lastricato rotto su via, terrazza e attorno alle case; cenere a cumuli.
+- **Cielo**: zona `vestigia` (sereno raro, nuvoloso, nebbia, temporale e **pioggia di cenere**: tempo nuovo `cenere`,
+  particelle grigie lente in `cielo.gd`); di notte luna pallida enorme, guglie nere all'orizzonte, banchi di nebbia
+  viola (`Tenebra.TAVOLOZZE.vestigia`, `BANCHI_MAPPE` 1,3). **Da sapere**: la prima stesura della notte era nera
+  (soglia 0,3 e ambiente basso: pietra grigia e terreno ingrigito non riflettono niente): ora `soglia` 0,2, `amb_e`
+  0,95, luna 1,15. `Corvi.crea_in(genitore, cupi, posatoi)`: stormi e corvi appollaiati anche fuori dal mondo dei regni.
+- **La corte caduta** (8 mostri, `MOBS_MAPPE`): Segugio di Cenere (48), **Servo Senza Nome** (49, lo zombie CC0 di
+  Grab3D importato come `creatura_servo.glb`, 6,5 mila triangoli, ingrigito: i vestiti moderni spariscono),
+  Pellegrino di Cenere (50), Armigero del Trono Vuoto (51), Sicario Velato (52, tira), Officiante Cieco (53, lancia),
+  élite **Cavaliere dell'Ultimo Giuramento** (54) e **Guardiano delle Porte** (55, il golem in pietra nera e viola).
+  Pellegrini, armigeri, sicari, officianti e cavaliere portano i **completi scuri** `<classe>_t` e i copricapi
+  `<classe>_te` (voce `"scuro": classe` in `Mostri.UMANI`, luce nel colore `luce`): prima servivano solo ai giocatori
+  con «Sempre notte». In `Mostri.crea` le ricette `UMANI` hanno ora la precedenza sul `model` dei dati.
+  Due obelischi dei Giuramenti Infranti e l'Obelisco del Trono Vuoto, trofeo `polvere_trono`, incarichi `g_servi` e
+  `g_corte`. **Da sapere**: un mostro normale deve restare **sotto i 1000 di vita** (da 1000 il gioco lo tratta da
+  élite: Postura e bottino da élite; la prima stesura, a 1010-1100, dava 1140 pezzi all'ora).
+- Misura (`npm run farming -- --minuti 3 --velocita 3 --zone distesa,vestigia`, una prova): esperienza all'ora in
+  livelli, Distesa (43) 384%, Vestigia (51) 347% Fulmine e 294% Arco; nessuna morte, 80-160 pezzi all'ora.
+  Statistiche messe in scala coi vicini: **non tarate oltre questo**.
+- Bestiario: `--gruppo=vestigia`. Corretto di passaggio: l'arco non ha più la scia dei colpi (un velo bianco).
+- Prove: `famiglie.mjs` 52 verifiche (12 per le Vestigia: dati, nascite fuori dai muri, terrazza piana, viaggio).
+- Visti in gioco: arrivo, porta, via, terrazza e trono, dall'alto, una casa, la torre; giorno, tramonto, pioggia di
+  cenere, notte. **Non verificati**: i corvi appollaiati da vicino, l'interno delle case, il confine, la mappa grande
+  e la finestra della guida con la quarta mappa, le prestazioni su un PC vero (~820 disegni, 465 mila triangoli
+  dalla via), un boss del mondo per la zona (non c'è), missioni della storia (la catena finisce al 40).
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il
@@ -1437,6 +1480,7 @@ Fatto senza toccare modelli e dati: cambia l'aria. `godot/script/tenebra.gd` (`T
   `NPC_MAPPE` a `NPC_ROLES`, e `world.js`, dove `heightAt`, `safeZoneAt` e `zoneAt` passano alle mappe per x > `MAPPE_X` = 5000).
   **Selva dei Mille Steli** (centro 6000, 0; raggio 160; livelli 30-40, minimo 28), **Distesa dei Venti Rossi** (7000, 0;
   raggio 170; 40-50, minimo 38), **Arena del Loto Cremisi** (8000, 0; pavimento di raggio 58, 4 porte con nicchie sicure).
+  Poi le **Vestigia del Trono Vuoto** (9000, 0; raggio 165; 48-56, minimo 46: vedi «Blocco 9»).
   Terreno da `altezzaMappa` (stessa funzione per server ed esportazione), arrivo pianeggiante e sicuro, confine circolare.
 - Server in `server/mappe.js` (metodi aggiunti a World con `installaMappe`): branchi e obelischi (`initMappe`), PNG `guida`
   (anche nei villaggi, `VILLAGE_LAYOUT.npcs`) e `araldo` (nicchie dell'arena), messaggio `viaggio` (`info`/`vai`/`torna`),

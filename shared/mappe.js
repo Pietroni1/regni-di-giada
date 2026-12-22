@@ -71,6 +71,48 @@ export const MAPPE = {
       fitta: 5.5, dune: 1, tetto: '#6a3220', accento: '#c8742c', quotaRoccia: 60,
     },
   },
+  // Il regno caduto: una capitale in rovina attorno alla terrazza del tempio, sotto un cielo di cenere.
+  vestigia: {
+    nome: 'Vestigia del Trono Vuoto', tipo: 'caccia', cx: 9000, cz: 0, raggio: 165, liv: [48, 56], minLvl: 46, prezzo: 6000,
+    desc: "La capitale di un regno che ha giurato troppo e mantenuto niente. Fra le colonne spezzate i servi senza nome continuano a servire, gli armigeri a fare la guardia, gli officianti a pregare un trono su cui non siede più nessuno.",
+    arrivo: { x: 0, z: -146 }, sicuro: 14, guida: { x: 4, z: -141 },
+    terreno: { forma: 'rovine', base: 6, ampiezza: 11, frequenza: 0.012, seme: 733, bordo: 38, tempio: { x: 0, z: 36, r: 40, h: 7 } },
+    branchi: [
+      ['segugio_cenere', 6, [4, 5], 38, 150],
+      ['servo_senza_nome', 6, [5, 6], 45, 180],
+      ['pellegrino_cenere', 5, [3, 4], 100, 230],
+      ['armigero_trono', 5, [3, 4], 120, 250],
+      ['sicario_velato', 4, [3, 3], 130, 260],
+      ['officiante_cieco', 4, [3, 3], 160, 290],
+      ['cavaliere_giuramento', 2, [1, 1], 190, 300],
+      ['guardiano_porte', 2, [1, 1], 150, 280],
+      ['servo_senza_nome', 2, [10, 10], 60, 115],   // i cortili dei servi: grind ad area
+    ],
+    obelischi: [['obelisco_cenere', -88, -30], ['obelisco_cenere', 92, -6], ['obelisco_trono', 0, 122]],
+    // La città: quello che resta in piedi. Coordinate locali; da qui nascono gli ostacoli (urtiMappe) e, nel client,
+    // le rovine (godot/script/vestigia.gd). Case: [x, z, rotazione, larghezza, profondità] = un muro di fondo e uno di lato.
+    citta: {
+      tempio: { x: 0, z: 36, r: 40, colonne: 16, anello: 31 },
+      porta: { x: 0, z: -112 },
+      via: { z0: -104, z1: -8, larga: 10 },
+      statue: [[-9, -92], [9, -92], [-9, -70], [9, -70], [-9, -48], [9, -48], [-9, -26], [9, -26]],
+      trono: { x: 0, z: 55 },
+      bracieri: [[-8, 45], [8, 45]],
+      torre: { x: -98, z: 72, r: 4.6 },
+      case: [
+        [-34, -84, 0.3, 9, 7], [-56, -60, -0.5, 10, 7], [-30, -44, 1.2, 8, 6], [-66, -4, 0.8, 10, 8], [-72, 34, -0.3, 9, 7],
+        [-60, 96, 2.0, 10, 7], [-30, 104, 2.8, 8, 6], [34, -82, -0.4, 9, 7], [58, -54, 0.6, 10, 7], [30, -38, -1.3, 8, 6],
+        [66, 22, -0.9, 10, 8], [78, 58, 0.4, 9, 7], [54, 92, -2.2, 10, 7], [26, 108, 3.4, 8, 6], [-110, 20, 1.5, 9, 7], [112, 40, -1.6, 9, 7],
+      ],
+    },
+    tema: {
+      cielo: '#8d8a9e', orizzonte: '#cdc0b2', nebbia: '#a09aa4', densita: 0.0036, sole: '#f0e4d0', luce: 1.0,
+      suolo: ['#3a3836', '#55504a'], macchie: '#6a6458', terra: '#3c342e', roccia: '#55525a', lastrico: '#7c7880',
+      piante: { roccia: 0.05, cespuglio: 0.03 },
+      tinte: { cespuglio: ['#8a8a78', '#6c6a5c'], pino: ['#56645a', '#4a5650'] },
+      fitta: 6.0, tetto: '#2a2630', accento: '#6a2a30', quotaRoccia: 40, grigio: 0.82, tinta: '#b4aeb8',
+    },
+  },
   arena: {
     nome: 'Arena del Loto Cremisi', tipo: 'arena', cx: 8000, cz: 0, raggio: 58, liv: null, minLvl: 10, prezzo: 0,
     desc: 'Un anello di pietra dove i guerrieri dei tre regni si sfidano senza bandiere: dentro tutti possono colpire tutti, tranne i compagni di gruppo. Nessuna perdita alla morte; si rinasce alle porte.',
@@ -128,6 +170,21 @@ export const MOBS_MAPPE = {
     drops: [['tomo_tecnica', 0.4], ['frammento_obelisco', 0.8, 2, 4], ['essenza_celeste', 0.35, 1, 2], ['sigillo_fabbro', 0.1], ['ginseng_g', 0.6, 2, 4]] },
   obelisco_miraggio: { name: 'Obelisco del Miraggio', lvl: 49, hp: 50000, atk: 0, def: 56, exp: 21000, stone: true, waves: ['guerriero_arenaria', 'anima_miraggio', 'arciere_simun'], wave: 3, model: 'obelisk', color: 0xf0d060, scale: 1.6, respawn: 540, tael: [2200, 3600],
     drops: [['tomo_tecnica', 0.5, 1, 2], ['frammento_obelisco', 0.9, 2, 4], ['essenza_celeste', 0.5, 1, 3], ['sigillo_fabbro', 0.15], ['sigillo_ascensione', 0.06]] },
+  // --- Vestigia del Trono Vuoto (48-56): la corte di un regno caduto. Servi (lo zombie importato), segugi, pellegrini,
+  // armigeri, sicari e officianti coi completi scuri (`<classe>_t`), il Guardiano delle Porte (il golem in pietra nera).
+  // ATTENZIONE: i mostri normali restano sotto i 1000 di vita (da 1000 in su il gioco li tratta da élite: Postura e bottino).
+  segugio_cenere: { name: 'Segugio di Cenere', lvl: 48, hp: 960, atk: 158, def: 48, exp: 1010, speed: 6.6, aggro: 11, range: 2.1, aspd: 1400, model: 'wolf', color: 0x3a3634, scale: 1.1, respawn: 18, tael: [140, 250], drops: [...comuni(1.8), ['polvere_trono', 0.18]] },
+  servo_senza_nome: { name: 'Servo Senza Nome', lvl: 49, hp: 990, atk: 160, def: 44, exp: 1040, speed: 4.4, aggro: 9, range: 2.2, aspd: 1700, model: 'bandit', color: 0x5a6a52, scale: 1, respawn: 18, tael: [140, 250], drops: [...comuni(1.8), ['polvere_trono', 0.2]] },
+  pellegrino_cenere: { name: 'Pellegrino di Cenere', lvl: 50, hp: 970, atk: 170, def: 52, exp: 1090, speed: 5.6, aggro: 11, range: 2.2, aspd: 1300, model: 'bandit', color: 0x6a6258, scale: 1, respawn: 20, tael: [150, 270], drops: [...comuni(1.9), ['polvere_trono', 0.22]] },
+  armigero_trono: { name: 'Armigero del Trono Vuoto', lvl: 51, hp: 995, atk: 176, def: 68, exp: 1140, speed: 4.8, aggro: 11, range: 2.6, aspd: 1700, model: 'terracotta', color: 0x2a2830, scale: 1.05, respawn: 22, tael: [160, 280], drops: [...comuni(2), ['polvere_trono', 0.25]] },
+  sicario_velato: { name: 'Sicario Velato', cast: { name: 'Dardo Senza Voce', ms: 1700, mult: 2.6, cd: 9000 }, lvl: 52, hp: 930, atk: 182, def: 46, exp: 1190, speed: 5.2, aggro: 14, range: 13, ranged: true, aspd: 1900, model: 'bandit_archer', color: 0x2a2226, scale: 1, respawn: 24, tael: [160, 290], drops: [...comuni(2), ['polvere_trono', 0.25]] },
+  officiante_cieco: { name: 'Officiante Cieco', cast: { name: 'Litania del Trono', ms: 2200, mult: 2.8, cd: 8500 }, lvl: 53, hp: 950, atk: 190, def: 40, exp: 1250, speed: 4.2, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2000, model: 'shade', color: 0x7a5ac8, scale: 1.05, respawn: 24, tael: [170, 300], drops: [...comuni(2.1), ['polvere_trono', 0.25]] },
+  cavaliere_giuramento: { name: "Cavaliere dell'Ultimo Giuramento", cast: { name: "Fendente dell'Ultimo Giuramento", ms: 2600, mult: 2.4, cd: 13000, raggio: 8 }, lvl: 54, hp: 7600, atk: 232, def: 66, exp: 4500, speed: 4.6, aggro: 12, range: 3.0, aspd: 1900, model: 'bandit', color: 0x1e1c24, scale: 1.25, respawn: 110, tael: [700, 1200], drops: [...elite(1.6), ['polvere_trono', 0.9, 2, 4]] },
+  guardiano_porte: { name: 'Guardiano delle Porte', cast: { name: 'Schianto delle Porte', ms: 2800, mult: 2.3, cd: 12000, raggio: 8 }, lvl: 55, hp: 8600, atk: 240, def: 72, exp: 4900, speed: 3.8, aggro: 10, range: 3.2, aspd: 2200, model: 'terracotta', color: 0x3a3840, scale: 1.6, respawn: 120, tael: [800, 1300], drops: [...elite(1.7), ['polvere_trono', 0.9, 2, 4]] },
+  obelisco_cenere: { name: 'Obelisco dei Giuramenti Infranti', lvl: 51, hp: 56000, atk: 0, def: 58, exp: 23000, stone: true, waves: ['armigero_trono', 'servo_senza_nome', 'segugio_cenere'], wave: 3, model: 'obelisk', color: 0x9a8ad0, scale: 1.4, respawn: 480, tael: [2400, 3800],
+    drops: [['tomo_tecnica', 0.5, 1, 2], ['frammento_obelisco', 0.9, 2, 4], ['essenza_celeste', 0.5, 1, 3], ['sigillo_fabbro', 0.15], ['ginseng_g', 0.6, 2, 4]] },
+  obelisco_trono: { name: 'Obelisco del Trono Vuoto', lvl: 56, hp: 72000, atk: 0, def: 64, exp: 30000, stone: true, waves: ['cavaliere_giuramento', 'officiante_cieco', 'sicario_velato'], wave: 3, model: 'obelisk', color: 0xc8b0ff, scale: 1.65, respawn: 600, tael: [3200, 4800],
+    drops: [['tomo_tecnica', 0.6, 1, 2], ['frammento_obelisco', 1, 2, 5], ['essenza_celeste', 0.6, 2, 3], ['sigillo_fabbro', 0.2], ['sigillo_ascensione', 0.09]] },
 };
 
 // PNG delle mappe (aggiunti a NPC_ROLES in data.js)
@@ -191,7 +248,12 @@ function grezza(m, lx, lz) {
   } else {
     // colline e vallette
     h = T.base + (fbmMappa(lx * T.frequenza, lz * T.frequenza, 4, T.seme) - 0.45) * T.ampiezza;
-    h += (fbmMappa(lx * 0.05 + 30, lz * 0.05, 2, T.seme + 9) - 0.5) * 2.5;
+    h += (fbmMappa(lx * 0.05 + 30, lz * 0.05, 2, T.seme + 9) - 0.5) * 2.5;    if (T.tempio) {
+      // la terrazza del tempio: un rialzo piatto, con una rampa dolce tutto attorno
+      const dt = Math.hypot(lx - T.tempio.x, lz - T.tempio.z);
+      const piano = T.base + T.tempio.h;
+      h += (piano - h) * lisc(T.tempio.r + 18, T.tempio.r, dt);
+    }
   }
   // oltre il cerchio percorribile il terreno sale: montagne o dune alte fanno da confine
   const fuori = d - (m.raggio - 8);
@@ -216,6 +278,52 @@ export function altezzaMappa(x, z) {
     if (da < 32) h = m._hArrivo + (h - m._hArrivo) * lisc(16, 32, da);
   }
   return h;
+}
+
+// Gli ostacoli delle mappe che hanno una città (coordinate del mondo, stesso formato di buildColliders in world.js).
+// Li usa il client per fermare chi cammina; il server li evita quando fa nascere i branchi.
+export function urtiMappe() {
+  const list = [];
+  for (const id of MAPPE_IDS) {
+    const m = MAPPE[id], C = m.citta;
+    if (!C) continue;
+    const cerchio = (x, z, r) => list.push({ t: 'circle', x: m.cx + x, z: m.cz + z, r });
+    const scatola = (x, z, hw, hd, rot = 0) => list.push({ t: 'box', x: m.cx + x, z: m.cz + z, hw, hd, cos: Math.cos(rot), sin: Math.sin(rot) });
+    for (const sx of [-1, 1]) scatola(C.porta.x + sx * 7.5, C.porta.z, 2.4, 2.4);
+    for (const [x, z] of C.statue) cerchio(x, z, 1.7);
+    for (const [x, z] of colonneTempio(C.tempio)) cerchio(x, z, 1.05);
+    scatola(C.trono.x, C.trono.z, 5.5, 3.2);
+    for (const [x, z] of C.bracieri) cerchio(x, z, 0.9);
+    cerchio(C.torre.x, C.torre.z, C.torre.r);
+    for (const [x, z, rot, w, d] of C.case) {
+      const c = Math.cos(rot), sn = Math.sin(rot);
+      const loc = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
+      const [fx, fz] = loc(0, d / 2), [lx, lz] = loc(-w / 2, 0);
+      scatola(fx, fz, w / 2, 0.55, rot);       // muro di fondo
+      scatola(lx, lz, 0.55, d / 2, rot);       // muro di lato
+    }
+  }
+  return list;
+}
+// Le colonne attorno alla terrazza del tempio (locali): un anello, con il varco a sud fra due di loro.
+export function colonneTempio(T) {
+  const out = [];
+  for (let k = 0; k < T.colonne; k++) {
+    const a = Math.PI * 2 * (k + 0.5) / T.colonne;
+    out.push([T.x + Math.sin(a) * T.anello, T.z + Math.cos(a) * T.anello]);
+  }
+  return out;
+}
+// Il punto (locale) tocca un ostacolo della città? (margine in metri: per i branchi)
+export function occupatoMappa(id, lx, lz, margine = 0) {
+  const m = MAPPE[id];
+  if (!m.citta) return false;
+  if (!m._urti) Object.defineProperty(m, '_urti', { value: urtiMappe().filter(u => mappaAt(u.x, u.z) === id), enumerable: false });
+  for (const u of m._urti) {
+    const r = (u.t === 'circle' ? u.r : Math.hypot(u.hw, u.hd)) + margine;
+    if (Math.hypot(m.cx + lx - u.x, m.cz + lz - u.z) < r) return true;
+  }
+  return false;
 }
 
 // Angoli (radianti, come in world.js: direzione (sin a, cos a)) delle porte dell'arena.

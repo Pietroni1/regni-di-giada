@@ -79,6 +79,33 @@ try { fs.unlinkSync(FILE); } catch {}
     && vegliardi.every((e) => { const d = Math.hypot(e.x - borgo.x, e.z - borgo.z); return d > borgo.quiete && d < borgo.neve.r1 + 6; }),
     vegliardi.map((e) => `${e.x.toFixed(0)},${e.z.toFixed(0)}`).join(' '));
   verifica("c'è l'incarico dei Vegliardi", !!MISSIONI.g_nevi);
+  // --- Vestigia del Trono Vuoto: la zona nuova (48-56), con la città che fa da ostacolo
+  const { urtiMappe, occupatoMappa, mappaAt } = await import(path.join(RADICE, 'shared/mappe.js'));
+  const W = await import(path.join(RADICE, 'shared/world.js'));
+  const V = MAPPE.vestigia;
+  const corte = ['segugio_cenere', 'servo_senza_nome', 'pellegrino_cenere', 'armigero_trono', 'sicario_velato', 'officiante_cieco', 'cavaliere_giuramento', 'guardiano_porte'];
+  verifica('Vestigia: la mappa e i suoi otto mostri esistono, nei livelli della zona', !!V && corte.every((t) => MOBS[t] && MOBS[t].lvl >= V.liv[0] && MOBS[t].lvl <= V.liv[1]));
+  verifica('Vestigia: due élite con lancio ad area, due tiratori con un lancio da interrompere',
+    corte.filter((t) => MOBS[t].hp >= 1000).length === 2 && corte.filter((t) => MOBS[t].hp >= 1000 && MOBS[t].cast && MOBS[t].cast.raggio > 0).length === 2
+    && corte.filter((t) => MOBS[t].ranged && MOBS[t].cast && !MOBS[t].cast.raggio).length === 2);
+  verifica('Vestigia: bottino fatto di oggetti veri, col trofeo', corte.every((t) => MOBS[t].drops.every((d) => ITEMS[d[0]]) && MOBS[t].drops.some((d) => d[0] === 'polvere_trono')));
+  const qui = [...w.ents.values()].filter((e) => e.kind === 'mob' && mappaAt(e.x, e.z) === 'vestigia');
+  const perTipo = {};
+  for (const e of qui) perTipo[e.type] = (perTipo[e.type] || 0) + 1;
+  verifica('Vestigia: nascono tutti, obelischi compresi', corte.every((t) => perTipo[t] > 0) && perTipo.obelisco_cenere === 2 && perTipo.obelisco_trono === 1, JSON.stringify(perTipo));
+  const urti = urtiMappe();
+  verifica('Vestigia: la città ha i suoi ostacoli e buildColliders li porta', urti.length > 50 && W.buildColliders().filter((c) => c.x > 8500).length === urti.length, String(urti.length));
+  const dentro = qui.filter((e) => MOBS[e.type].stone !== true && occupatoMappa('vestigia', e.x - V.cx, e.z - V.cz, 0));
+  verifica('Vestigia: nessun mostro nasce dentro un muro', dentro.length === 0, dentro.map((e) => e.type).join(','));
+  const liberi = [[V.arrivo.x, V.arrivo.z], [0, -60], [0, 20], ...V.obelischi.map((o) => [o[1], o[2]])];
+  verifica('Vestigia: arrivo, via, terrazza e obelischi sono liberi', liberi.every(([x, z]) => !occupatoMappa('vestigia', x, z, 1)));
+  const hT = W.heightAt(V.cx + V.citta.tempio.x, V.cz + V.citta.tempio.z);
+  verifica('Vestigia: la terrazza del tempio è piana e rialzata', [[10, 0], [-20, 15], [0, -30], [25, 20]].every(([x, z]) => Math.abs(W.heightAt(V.cx + x, V.cz + V.citta.tempio.z + z) - hT) < 0.05)
+    && hT > W.heightAt(V.cx, V.cz + V.citta.tempio.z - 70) + 3, hT.toFixed(1));
+  verifica('Vestigia: zona del cielo con la pioggia di cenere, incarichi del giorno', !!(await import(path.join(RADICE, 'shared/cielo.js'))).CIELO.zone.vestigia.meteo.cenere
+    && ['g_servi', 'g_corte'].every((id) => MISSIONI[id] && MISSIONI[id].ob.every((o) => (o.mob || []).every((t) => MOBS[t]) && (!o.item || ITEMS[o.item]))));
+  const mgd = fs.readFileSync(path.join(RADICE, 'godot/script/mostri.gd'), 'utf8');
+  verifica('Vestigia: il client ha una figura per ognuno', corte.every((t) => mgd.includes(`"${t}":`)), corte.filter((t) => !mgd.includes(`"${t}":`)).join(','));
   try { fs.unlinkSync(FILE + '.conta'); } catch {}
 }
 
@@ -120,6 +147,7 @@ class Bot {
       for (const id of m.r || []) this.ents.delete(id);
     }
     if (m.t === 'me' || m.t === 'r') Object.assign(this.me, m);
+    if (m.t === 'pos') { this.me.x = m.x; this.me.z = m.z; }
     for (const w of [...this.attese]) if (w.f(m)) { this.attese.splice(this.attese.indexOf(w), 1); w.ok(m); }
   }
   aspetta(f, ms = 15000) {
@@ -169,6 +197,21 @@ try {
     await gm.cmd('/invisibile');                 // di nuovo visibile per il lancio della famiglia dopo
     await gm.cmd('/heal');
   }
+  // il viaggio alle Vestigia: dal livello minimo, e ci si arriva nello spiazzo sicuro
+  await gm.cmd('/level 40');
+  await gm.cmd('/tp fenice', 600);
+  const guida = [...gm.ents.values()].find((e) => e.k === 'n' && e.role === 'guida');
+  if (guida) {
+    await gm.cmd(`/tp ${guida.x.toFixed(1)} ${(guida.z + 1.5).toFixed(1)}`, 500);
+    await gm.cmd('/tael 20000');
+    gm.manda({ t: 'viaggio', npc: guida.id, a: 'vai', m: 'vestigia' });
+    await attesa(700);
+    verifica('Vestigia: al livello 40 la guida non ti ci porta', !(gm.me.x > 2000), `x ${gm.me.x}`);
+    await gm.cmd('/level 50');
+    gm.manda({ t: 'viaggio', npc: guida.id, a: 'vai', m: 'vestigia' });
+    await attesa(900);
+    verifica('Vestigia: al livello 50 si arriva allo spiazzo', Math.hypot(gm.me.x - 9000, gm.me.z + 146) < 8, `${gm.me.x},${gm.me.z}`);
+  } else verifica('Vestigia: la guida del villaggio si trova', false);
   gm.esci();
 } catch (e) {
   fallite++;

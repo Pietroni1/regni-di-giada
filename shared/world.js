@@ -1,6 +1,6 @@
 // Geografia del mondo, condivisa da server e client.
 // Tutto è deterministico: server e client calcolano esattamente lo stesso terreno.
-import { MAPPE_X, altezzaMappa, zonaSicuraMappa, zonaMappa } from './mappe.js';
+import { MAPPE_X, altezzaMappa, zonaSicuraMappa, zonaMappa, urtiMappe } from './mappe.js';
 import { LUOGHI, luogoMondo, quotaLuoghi, inLuogo, pitturaLuoghi } from './luoghi.js';
 export { LUOGHI, inLuogo, luogoMondo, pitturaLuoghi };
 import { SCENA_TIPI, generaScenografia } from './scenografia.js';
@@ -297,6 +297,8 @@ export function buildColliders() {
       else list.push({ t: 'circle', x: c.x, z: c.z, r: u.r });
     }
   }
+  // le città delle mappe lontane (shared/mappe.js)
+  for (const u of urtiMappe()) list.push(u);
   return list;
 }
 

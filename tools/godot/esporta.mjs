@@ -81,6 +81,13 @@ function pianteMappa(id) {
   const vuoti = [];   // spiazzi senza piante: arrivo e obelischi
   if (m.arrivo) vuoti.push([m.arrivo.x, m.arrivo.z, 22]);
   for (const o of m.obelischi || []) vuoti.push([o[1], o[2], 10]);
+  if (m.citta) {
+    // niente piante sulla terrazza del tempio, lungo la via, dentro e attorno alle case
+    const C = m.citta;
+    vuoti.push([C.tempio.x, C.tempio.z, C.tempio.r + 20], [C.porta.x, C.porta.z, 14], [C.torre.x, C.torre.z, C.torre.r + 5]);
+    for (let z = C.via.z0; z <= C.via.z1; z += 8) vuoti.push([0, z, C.via.larga + 4]);
+    for (const [x, z, , w] of C.case) vuoti.push([x, z, w * 0.9]);
+  }
   for (let lx = -est; lx < est; lx += passo) for (let lz = -est; lz < est; lz += passo) {
     const px = lx + (rnd() - 0.5) * passo, pz = lz + (rnd() - 0.5) * passo;
     const r = rnd(), s = 0.8 + rnd() * 0.5, rot = rnd() * Math.PI * 2;

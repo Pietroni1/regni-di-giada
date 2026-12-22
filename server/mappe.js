@@ -2,7 +2,7 @@
 // a server/world.js). Definizioni, terreno e confini sono in shared/mappe.js.
 import { NPC_ROLES } from '../shared/data.js';
 import { KINGDOMS, villageSpawn, mulberry32 } from '../shared/world.js';
-import { MAPPE, MAPPE_IDS, mappaAt, limitaMappa, arrivoMappa, portaArena, zonaSicuraMappa } from '../shared/mappe.js';
+import { MAPPE, MAPPE_IDS, mappaAt, limitaMappa, arrivoMappa, portaArena, zonaSicuraMappa, occupatoMappa } from '../shared/mappe.js';
 import { BOSS_MONDO } from '../shared/altolivello.js';
 
 const RINASCITA_ARENA_MS = 5000;   // nell'arena si rinasce da soli dopo 5 secondi
@@ -37,6 +37,7 @@ const metodi = {
           const a = rng() * Math.PI * 2, d = dmin + rng() * (dmax - dmin);
           const lx = m.arrivo.x + Math.sin(a) * d, lz = m.arrivo.z + Math.cos(a) * d;
           if (Math.hypot(lx, lz) > m.raggio - 14 || !libero(lx, lz, nmax >= 8 ? 26 : 17)) continue;
+          if (occupatoMappa(id, lx, lz, nmax >= 8 ? 8 : 5)) continue;   // non dentro i muri della città
           presi.push([lx, lz]);
           const n = nmin + Math.floor(rng() * (nmax - nmin + 1));
           this.addSpawner(tipo, m.cx + lx, m.cz + lz, n, nmax >= 8 ? 10 : 6);

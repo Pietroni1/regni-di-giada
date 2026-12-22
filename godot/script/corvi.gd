@@ -12,6 +12,9 @@ var _posati: MultiMesh
 var _dove: Array[Vector3] = []
 var _via: Array[float] = []         # secondi che mancano al ritorno (0 = è sul posatoio)
 var _conta := 0.0
+var _propri := false               # true: usa `_cupi` e `_posatoi` al posto di quelli della scenografia
+var _cupi: Array = []
+var _posatoi: Array = []
 var _mat_libero: ShaderMaterial
 static var _mesh_volo: ArrayMesh
 static var _mesh_posato: ArrayMesh
@@ -23,14 +26,26 @@ static func crea(mondo: Node3D) -> void:
 	mondo.add_child(c)
 
 
+## Corvi e pipistrelli per un posto che non è il mondo dei regni (le mappe lontane): posti cupi e posatoi dati qui.
+static func crea_in(genitore: Node3D, cupi: Array, posatoi: Array) -> void:
+	var c := Corvi.new()
+	c.name = "Corvi"
+	c._propri = true
+	c._cupi = cupi
+	c._posatoi = posatoi
+	genitore.add_child(c)
+
+
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7741
 	# stormi sopra un posto cupo su due
 	var voci: Array = []
 	var pipistrelli: Array = []
-	for i in range(Scenografia.cupi.size()):
-		var c: Vector3 = Scenografia.cupi[i]
+	var cupi: Array = _cupi if _propri else Scenografia.cupi
+	var posatoi: Array = _posatoi if _propri else Scenografia.posatoi
+	for i in range(cupi.size()):
+		var c: Vector3 = cupi[i]
 		if i % 2 == 0:
 			var quanti := rng.randi_range(4, 8)
 			var verso := -1.0 if rng.randf() < 0.5 else 1.0
@@ -44,9 +59,9 @@ func _ready() -> void:
 	_stormo(voci, _materiale(Color(0.03, 0.03, 0.04), 8.5, 0.3, false))
 	_stormo(pipistrelli, _materiale(Color(0.05, 0.03, 0.06), 17.0, 0.22, true))
 	# corvi appollaiati: uno ogni due posatoi
-	for i in range(Scenografia.posatoi.size()):
+	for i in range(posatoi.size()):
 		if i % 2 == 0:
-			_dove.append(Scenografia.posatoi[i])
+			_dove.append(posatoi[i])
 			_via.append(0.0)
 	if _dove.is_empty():
 		return

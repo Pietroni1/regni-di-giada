@@ -55,6 +55,7 @@ const ZONE = {
   cuore: { centro: CENTER, rmin: 30, rmax: 66, livello: 25, tipi: ['lanciere_bronzo', 'soldato_terracotta', 'terracotta', 'spirito_lanterna', 'tigre_spettrale'] },
   selva: { centro: { x: 6000, z: 0 }, rmin: 15, rmax: 140, livello: 33, tipi: ['lupo_canne', 'scimmia_urlatrice', 'brigante_selva', 'cerbottaniere_selva', 'spirito_canna', 'orso_ventre_giada', 'tigre_smeraldo'] },
   distesa: { centro: { x: 7000, z: 0 }, rmin: 15, rmax: 150, livello: 43, tipi: ['sciacallo_dune', 'cinghiale_zanne_ferro', 'predone_dune', 'arciere_simun', 'anima_miraggio', 'guerriero_arenaria', 'campione_arenaria', 'tigre_sole_rovente'] },
+  vestigia: { centro: { x: 9000, z: 0 }, rmin: 15, rmax: 150, livello: 51, tipi: ['segugio_cenere', 'servo_senza_nome', 'pellegrino_cenere', 'armigero_trono', 'sicario_velato', 'officiante_cieco', 'cavaliere_giuramento', 'guardiano_porte'] },
 };
 
 // ------------------------------------------------------------------ opzioni

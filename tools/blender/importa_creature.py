@@ -24,6 +24,8 @@ CREATURE = {
     'golem': {'file': 'files/grab3d/stone-golem/rigged/stone-golem-rigged.glb', 'triangoli': 16000, 'texture': 1024, 'attacco': 'due_mani', 'forza': 1.0},
     'mannaro': {'file': 'files/grab3d/werewolf/rigged/werewolf-rigged.glb', 'triangoli': 15000, 'texture': 1024, 'attacco': 'artiglio', 'forza': 0.8},
     'yeti': {'file': 'files/grab3d/yeti/rigged/yeti-rigged.glb', 'triangoli': 14000, 'texture': 1024, 'attacco': 'due_mani', 'forza': 0.9},
+    # il morto che cammina: va in branchi di cinque o sei, quindi più leggero degli altri
+    'servo': {'file': 'files/grab3d/stylized-zombie/rigged/stylized-zombie-rigged.glb', 'triangoli': 6500, 'texture': 512, 'attacco': 'artiglio', 'forza': 0.7},
 }
 NOMI_AZIONI = {'walk': 'passo', 'run': 'corsa'}
 FPS = 30

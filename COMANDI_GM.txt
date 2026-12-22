@@ -220,6 +220,7 @@ Tasto N in gioco: contatore dei danni.
 /tp fenice        /tp tigre        /tp drago        i tre villaggi
 /tp selva         Selva dei Mille Steli (livelli 30-40)
 /tp distesa       Distesa dei Venti Rossi (livelli 40-50)
+/tp vestigia      Vestigia del Trono Vuoto (livelli 48-56)
 /tp arena         Arena del Loto Cremisi (PvP)
 /tp x z           coordinate
 /tp Nome          accanto a un giocatore
@@ -273,7 +274,8 @@ Tasto N in gioco: contatore dei danni.
 /ora 22 ferma     mette l'ora e la ferma (comodo per le foto)
 /meteo pioggia    quel tempo dappertutto: sereno, nuvoloso, pioggia, temporale, nebbia,
                   neve, bufera, vento (di sabbia), tempesta (rossa), petali
-/meteo neve altopiano   solo in una zona: piana, altopiano, borgo, selva, distesa, arena
+/meteo neve altopiano   solo in una zona: piana, altopiano, borgo, selva, distesa, arena, vestigia
+                        (tempi delle Vestigia: sereno, nuvoloso, cenere, nebbia, temporale)
 /meteo auto       il tempo torna a cambiare da sé (ogni 5-11 minuti, zona per zona)
 
 

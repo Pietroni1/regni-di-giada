@@ -277,6 +277,14 @@ export const INCARICHI = [
     testo: "Attorno al Borgo dell'Aurora la neve porta orme larghe come scudi. Dama Xue non dorme più: abbatti i Vegliardi delle Nevi.",
     ob: [{ tipo: 'uccidi', mob: ['vegliardo_nevi'], n: 2, testo: 'Vegliardi delle Nevi' }],
     premio: { exp: 0.15, tael: 1300, oggetti: [['ginseng_m', 3]] } },
+  { id: 'g_servi', titolo: 'Chi serve ancora', liv: [46, 99],
+    testo: "Nelle Vestigia i servi senza nome spazzano cortili che nessuno attraversa più. Dà loro il riposo che il trono ha negato.",
+    ob: [{ tipo: 'uccidi', mob: ['servo_senza_nome', 'segugio_cenere', 'pellegrino_cenere'], n: 18, testo: 'Servi, segugi e pellegrini' }],
+    premio: { exp: 0.12, tael: 4200, oggetti: [['ginseng_g', 4]] } },
+  { id: 'g_corte', titolo: 'La corte del trono vuoto', liv: [50, 99],
+    testo: "Armigeri, sicari e officianti custodiscono ancora la terrazza del tempio. Raccogli la polvere che lasciano: gli scrivani vogliono capire che cosa li tiene in piedi.",
+    ob: [{ tipo: 'raccogli', item: 'polvere_trono', prob: 0.5, n: 8, mob: ['armigero_trono', 'sicario_velato', 'officiante_cieco', 'cavaliere_giuramento', 'guardiano_porte'], testo: 'Polvere del Trono' }],
+    premio: { exp: 0.14, tael: 5200, oggetti: [['essenza_celeste', 1]] } },
   { id: 'g_prova', titolo: 'Il sigillo chiama', liv: [20, 99],
     testo: 'Il Custode Yun cerca chi scenda nella cripta: completa una Prova del Sigillo.',
     ob: [{ tipo: 'prova', n: 1, testo: 'Prova del Sigillo completata' }],
@@ -323,7 +331,7 @@ for (const m of INCARICHI) { m.giornaliera = true; m.da = 'scrivano'; m.a = 'scr
 // Zone dei luoghi da raggiungere: nome e livelli (per i testi).
 export const ZONE_MISSIONI = {
   confine: 'Terre di Confine', altopiano: 'Altopiano delle Spade Spezzate', selva: 'Selva dei Mille Steli',
-  distesa: 'Distesa dei Venti Rossi', arena: 'Arena del Loto Cremisi',
+  distesa: 'Distesa dei Venti Rossi', arena: 'Arena del Loto Cremisi', vestigia: 'Vestigia del Trono Vuoto',
 };
 
 // PNG degli incarichi (aggiunto a NPC_ROLES in data.js).

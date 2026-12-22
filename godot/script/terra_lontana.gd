@@ -32,9 +32,11 @@ func _costruisci() -> void:
 	else:
 		_arrivo()
 		_rovine()
+		if def.has("citta"):
+			Vestigia.crea(self)
 	_localizza(self)
 	# centinaia di pezzi (portali, gradinate, parapetto, pinnacoli) diventano poche mesh, una per materiale
-	for nome in ["Arrivo", "Rovine", "Arena"]:
+	for nome in ["Arrivo", "Rovine", "Arena", "Citta"]:
 		var n := get_node_or_null(nome)
 		if n != null:
 			Edifici.fondi(n, 0.0)
@@ -60,6 +62,7 @@ const STRATI := {
 	"selva": ["m0", "m1", "m2", "t2", "t4", "m3", "t0", "t7"],     # muschio, foglie di bambù, terra umida, sottobosco, sentiero, roccia muschiosa, radure, lastricato
 	"distesa": ["m4", "m6", "m7", "t1", "t4", "m5", "t5", "t7"],   # sabbia rossa, argilla crepata, ghiaia, erba secca, pista, arenaria, roccia, lastricato
 	"arena": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"],     # come il mondo dei regni
+	"vestigia": ["m7", "m6", "t1", "t4", "t3", "t5", "m5", "t7"],  # ghiaia, terra crepata, erba morta, terra battuta, cenere fine, roccia, pietra a strati, lastricato
 }
 static var _materiali: Dictionary = {}     # id → ShaderMaterial (i pesi si calcolano una volta sola)
 
@@ -78,6 +81,9 @@ func _terreno() -> void:
 		mat.set_shader_parameter("strati", Mondo.strati_da(STRATI.get(id, STRATI.arena)))
 		mat.set_shader_parameter("strati_notte", Mondo.strati_da(STRATI.get(id, STRATI.arena), true))
 		mat.set_shader_parameter("variazione", Mondo._immagine("res://texture/variazione.png"))
+		if def.tema.has("grigio"):
+			mat.set_shader_parameter("grigio", float(def.tema.grigio))
+			mat.set_shader_parameter("tinta", Color(String(def.tema.get("tinta", "#ffffff"))))
 		_materiali[id] = mat
 		print("Terreno di %s: pesi in %d ms" % [id, Time.get_ticks_msec() - t0])
 	var mat: ShaderMaterial = _materiali[id]
@@ -156,6 +162,9 @@ func _pesi(meta: float) -> Array:
 		"selva":
 			_spargi(dens_a, lato, meta, veg.get("bambu", []), 3.5)
 			_spargi(dens_b, lato, meta, veg.get("pino", []) + veg.get("acero", []), 4.0)
+		"vestigia":
+			_spargi(dens_a, lato, meta, veg.get("cespuglio", []) + veg.get("pino", []), 4.5)
+			_spargi(dens_b, lato, meta, veg.get("roccia", []), 2.6)
 		"distesa":
 			_spargi(dens_a, lato, meta, veg.get("cespuglio", []) + veg.get("acero", []) + veg.get("pino", []), 4.5)
 			_spargi(dens_b, lato, meta, veg.get("roccia", []), 2.6)
@@ -218,6 +227,27 @@ func _pesi(meta: float) -> Array:
 				w[0] = maxf(smoothstep(0.08, 0.55, dens_a[k] + (n4 - 0.5) * 0.3), smoothstep(0.62, 0.78, n3) * 0.6)   # foglie di bambù
 				w[3] = sentiero * 0.95
 				w[4] = roccia
+			elif id == "vestigia":
+				# la città: lastricato sulla via regia, sulla terrazza del tempio e attorno alle case; cenere negli avvallamenti
+				var C: Dictionary = def.citta
+				var tc := Vector2(float(C.tempio.x), float(C.tempio.z))
+				var dt := l.distance_to(tc)
+				var lastre := 1.0 - smoothstep(float(C.tempio.r) + 14.0 + n4 * 3.0, float(C.tempio.r) + 20.0 + n4 * 3.0, dt)
+				var via: Dictionary = C.via
+				if l.y > float(via.z0) - 14.0 and l.y < float(via.z1) + 12.0:
+					lastre = maxf(lastre, 1.0 - smoothstep(float(via.larga) * 0.5 + 1.5 + n4 * 2.0, float(via.larga) * 0.5 + 4.5 + n4 * 2.5, absf(l.x)))
+				for cs in C["case"]:
+					var dc := l.distance_to(Vector2(float(cs[0]), float(cs[1])))
+					lastre = maxf(lastre, (1.0 - smoothstep(float(cs[3]) * 0.55 + n4 * 2.0, float(cs[3]) * 0.95 + n4 * 2.0, dc)) * 0.9)
+				# le lastre sono rotte: a chiazze torna fuori la terra
+				lastre *= 1.0 - smoothstep(0.62, 0.78, n2) * 0.75
+				w[0] = smoothstep(0.52, 0.68, n1) * (1.0 - smoothstep(0.05, 0.18, pend)) * 0.9              # terra crepata nei piani
+				w[1] = smoothstep(0.1, 0.6, dens_a[k] + (n4 - 0.5) * 0.4) * 0.8                             # erba morta
+				w[2] = sentiero * 0.9
+				w[3] = smoothstep(0.56, 0.74, n3) * 0.85                                                     # cenere fine a cumuli
+				w[4] = maxf(roccia, smoothstep(0.2, 0.7, dens_b[k]) * 0.85)
+				w[5] = smoothstep(0.66, 0.8, n2) * smoothstep(R * 0.45, R * 0.8, l.length()) * 0.7           # pietra a strati verso i bordi
+				w[6] = lastre
 			elif id == "distesa":
 				w[0] = smoothstep(0.55, 0.7, n1) * (1.0 - smoothstep(0.05, 0.16, pend))                      # argilla crepata nei piani
 				w[1] = smoothstep(0.58, 0.72, n2) * 0.85                                                     # ghiaia

@@ -16,6 +16,7 @@ export const CIELO = {
     selva: { nome: 'Selva dei Mille Steli', meteo: { sereno: 26, nebbia: 34, pioggia: 28, temporale: 12 } },
     distesa: { nome: 'Distesa dei Venti Rossi', meteo: { sereno: 44, vento: 34, tempesta: 22 } },
     arena: { nome: 'Arena del Loto Cremisi', meteo: { sereno: 52, petali: 32, nuvoloso: 16 } },
+    vestigia: { nome: 'Vestigia del Trono Vuoto', meteo: { sereno: 12, nuvoloso: 30, cenere: 30, nebbia: 18, temporale: 10 } },
   },
   meteo: {
     sereno: { nome: 'Sereno' },
@@ -28,6 +29,7 @@ export const CIELO = {
     vento: { nome: 'Vento di sabbia' },
     tempesta: { nome: 'Tempesta rossa' },
     petali: { nome: 'Pioggia di petali' },
+    cenere: { nome: 'Pioggia di cenere' },
   },
 };
 

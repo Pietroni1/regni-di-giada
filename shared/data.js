@@ -409,6 +409,7 @@ export const ITEMS = {
   scheggia_lama: { name: 'Scheggia di Lama Errante', type: 'material', price: 240, stack: true, glyph: '刃', color: '#9ab8d8', desc: "Un pezzo d'acciaio ancora freddo di chi lo impugnava. Si vende ai mercanti." },
   cappella_fungo: { name: 'Cappella di Fungo Lucente', type: 'material', price: 600, stack: true, glyph: '茸', color: '#d8584a', desc: 'Al buio fa ancora un filo di luce. Si vende ai mercanti.' },
   vello_nevi: { name: 'Vello delle Nevi', type: 'material', price: 420, stack: true, glyph: '雪', color: '#dfe8f6', desc: 'Un ciuffo di pelo bianco, freddo anche accanto al fuoco. Si vende ai mercanti.' },
+  polvere_trono: { name: 'Polvere del Trono', type: 'material', price: 1200, stack: true, glyph: '塵', color: '#b8a8e0', desc: 'Cenere fine che non si posa mai del tutto. Si vende ai mercanti.' },
   pelle_serpe: { name: 'Pelle di Serpe delle Dune', type: 'material', price: 900, stack: true, glyph: '蛇', color: '#c89a5a', desc: 'Scaglie color sabbia, dure come unghie. Si vende ai mercanti.' },
   minerale_ferro: { name: 'Minerale di Ferro Grezzo', type: 'material', price: 300, stack: true, glyph: '鉄', color: '#4a5a6a', desc: 'Il fabbro lo richiede per i potenziamenti da +4 a +6.' },
   frammento_obelisco: { name: "Frammento d'Obelisco", type: 'material', price: 1200, stack: true, glyph: '晶', color: '#6a3a8a', desc: 'Il fabbro lo richiede per i potenziamenti da +7 a +9.' },

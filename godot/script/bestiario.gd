@@ -17,6 +17,7 @@ const GRUPPI := {
 	"armi": ["lama_errante", "lancia_errante", "stendardo_caduti", "lama_errante"],
 	"funghi": ["fungo_saltatore", "fungo_sporifero", "patriarca_micelio", "fungo_saltatore"],
 	"serpi": ["serpe_dune", "serpe_sputabraci", "cobra_eclissi", "serpe_dune"],
+	"vestigia": ["segugio_cenere", "servo_senza_nome", "pellegrino_cenere", "armigero_trono", "sicario_velato", "officiante_cieco", "cavaliere_giuramento", "guardiano_porte"],
 }
 
 var _arg := {}

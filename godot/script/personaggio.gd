@@ -520,6 +520,8 @@ func _metti_arma(tipo: String, grado: int) -> void:
 		_posa.presa_arco = (armi[0] as Node3D).get_parent().transform
 	scheletro.add_child(_posa)
 	for a in armi:
+		if tipo == "bow":
+			break          # l'arco non fende: niente scia (era un velo bianco attorno a chi tira)
 		var sc := Equip.Scia.new()
 		sc.arma = a
 		add_child(sc)

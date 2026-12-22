@@ -20,9 +20,10 @@ const METEO := {
 	"vento": {"nubi": 0.3, "nebbia": 4.5, "luce": 0.88, "sabbia": 0.5, "vento": 0.7},
 	"tempesta": {"nubi": 0.75, "nebbia": 13.0, "luce": 0.6, "sabbia": 1.0, "vento": 1.0},
 	"petali": {"nubi": 0.18, "nebbia": 1.0, "luce": 1.0, "petali": 1.0, "vento": 0.2},
+	"cenere": {"nubi": 0.85, "nebbia": 3.4, "luce": 0.66, "cenere": 1.0, "vento": 0.15},
 }
-const CHIAVI := ["nubi", "nebbia", "luce", "pioggia", "neve", "sabbia", "petali", "vento", "lampi", "bagnato"]
-const NEUTRO := {"nubi": 0.12, "nebbia": 1.0, "luce": 1.0, "pioggia": 0.0, "neve": 0.0, "sabbia": 0.0, "petali": 0.0, "vento": 0.0, "lampi": 0.0, "bagnato": 0.0}
+const CHIAVI := ["nubi", "nebbia", "luce", "pioggia", "neve", "sabbia", "petali", "cenere", "vento", "lampi", "bagnato"]
+const NEUTRO := {"nubi": 0.12, "nebbia": 1.0, "luce": 1.0, "pioggia": 0.0, "neve": 0.0, "sabbia": 0.0, "petali": 0.0, "cenere": 0.0, "vento": 0.0, "lampi": 0.0, "bagnato": 0.0}
 const INCLINA := 0.5236              # il sole passa a sud (+z), inclinato di 30°
 const ORA_GIORNO := 10.0             # «sempre giorno»: il sole della grafica di prima
 const ORA_NOTTE := 0.0               # «sempre notte»
@@ -42,6 +43,7 @@ var _attesa_lampo := 5.0
 var _coda_lampo := 0.0
 var _pioggia: GPUParticles3D
 var _neve: GPUParticles3D
+var _cenere: GPUParticles3D
 var _sabbia: GPUParticles3D
 var _petali: GPUParticles3D
 
@@ -268,6 +270,13 @@ func _crea() -> void:
 	_neve = _nuvola(3400, 6.5, Vector3(19, 0.5, 19), 1.3, 2.4, fiocco, Color(1, 1, 1, 0.92), _puntino(), false)
 	var pn := _neve.process_material as ParticleProcessMaterial
 	pn.spread = 25.0                 # (niente turbolenza: con quella accesa i fiocchi non si vedevano)
+	# la cenere delle Vestigia: fiocchi grigi, radi, che scendono piano e di traverso
+	var falda := QuadMesh.new()
+	falda.size = Vector2(0.07, 0.07)
+	_cenere = _nuvola(1500, 9.0, Vector3(19, 0.5, 19), 0.5, 1.1, falda, Color(0.62, 0.6, 0.64, 0.85), _puntino(), false)
+	var pc := _cenere.process_material as ParticleProcessMaterial
+	pc.spread = 40.0
+	pc.gravity = Vector3(0.5, -0.35, 0.2)
 	var granello := QuadMesh.new()
 	granello.size = Vector2(0.035, 0.6)
 	_sabbia = _nuvola(1100, 1.5, Vector3(3, 3.5, 22), 13.0, 21.0, granello, Color(0.95, 0.62, 0.4, 0.3), null, true)
@@ -295,6 +304,7 @@ func _particelle() -> void:
 	_dose(_neve, float(m.neve), qui + Vector3(-vento * 9.0, 8.5, -vento * 3.0))
 	(_neve.process_material as ParticleProcessMaterial).gravity = Vector3(vento * 7.0, -vento * 1.5, vento * 2.5)
 	_dose(_sabbia, float(m.sabbia), qui + Vector3(-16.0, 3.0, -4.0))
+	_dose(_cenere, float(m.cenere), qui + Vector3(-3.0, 7.5, -1.0))
 	_dose(_petali, float(m.petali), qui + Vector3(-vento * 4.0, 8.0, 0))
 	(_petali.process_material as ParticleProcessMaterial).gravity = Vector3(vento * 2.5, 0, vento * 1.0)
 

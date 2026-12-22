@@ -53,6 +53,12 @@ const TAVOLOZZE := {
 		"grande": 0.17, "stelle": 0.8, "aurora": 0.0, "galassia": 0.35, "guglie": 1.0,
 		"nebbia": Color(0.26, 0.05, 0.2), "densita": 0.0055, "sole": Color(1.0, 0.85, 0.85), "sole_e": 0.9, "amb": Color(0.7, 0.5, 0.7), "amb_e": 0.62,
 		"forza": 0.6, "soglia": 0.36, "colore": 0.9},
+	# Vestigia del Trono Vuoto: notte di cenere, luna pallida enorme e bassa, guglie nere all'orizzonte
+	"vestigia": {"ombra": Color(0.03, 0.03, 0.08), "mezzo": Color(0.34, 0.3, 0.55), "luce": Color(0.94, 0.9, 1.0),
+		"alto": Color(0.03, 0.03, 0.1), "basso": Color(0.3, 0.24, 0.46), "nubi": Color(0.26, 0.22, 0.38), "astro": Color(0.9, 0.86, 1.0), "tipo": 1.0,
+		"grande": 0.26, "stelle": 1.0, "aurora": 0.0, "galassia": 0.3, "guglie": 1.0,
+		"nebbia": Color(0.17, 0.15, 0.3), "densita": 0.0048, "sole": Color(0.84, 0.84, 1.0), "sole_e": 1.15, "amb": Color(0.56, 0.54, 0.8), "amb_e": 0.95,
+		"forza": 0.4, "soglia": 0.2, "colore": 1.0},
 	"arena": {"ombra": Color(0.04, 0.0, 0.06), "mezzo": Color(0.45, 0.16, 0.55), "luce": Color(1.0, 0.8, 0.9),
 		"alto": Color(0.04, 0.01, 0.1), "basso": Color(0.35, 0.06, 0.35), "nubi": Color(0.3, 0.1, 0.4), "astro": Color(1.0, 0.45, 0.95), "tipo": 1.0,
 		"grande": 0.22, "stelle": 1.0, "aurora": 0.0, "galassia": 0.0, "guglie": 0.0,
@@ -107,7 +113,7 @@ var _mat_nebbia: ShaderMaterial
 var _nebbia_mappa: FogVolume          # i banchi bassi delle mappe lontane (Selva, Distesa, Arena)
 var _mat_mappe: Dictionary = {}       # id della mappa → materiale con le sue altezze
 var _rumore_nebbia: NoiseTexture3D
-const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.8}     # quanta nebbia bassa, rispetto al mondo dei regni
+const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.8, "vestigia": 1.3}     # quanta nebbia bassa, rispetto al mondo dei regni
 var _t_luci := 0.0
 var _ora: Dictionary = {}
 var _meta := "sangue"
@@ -330,6 +336,11 @@ func _meta_valori() -> Dictionary:
 		v["nebbia"] = (v.nebbia as Color).lerp(rossa, sabbia * 0.85)
 		v["basso"] = (v.basso as Color).lerp(rossa, sabbia * 0.7)
 		v["alto"] = (v.alto as Color).lerp(rossa.darkened(0.35), sabbia * 0.5)
+	var cenere := float(c.m.get("cenere", 0.0))
+	if cenere > 0.01:
+		var cinerea := Color(0.5, 0.48, 0.5).lerp(Color(0.12, 0.11, 0.16), n)
+		v["nebbia"] = (v.nebbia as Color).lerp(cinerea, cenere * 0.7)
+		v["basso"] = (v.basso as Color).lerp(cinerea, cenere * 0.5)
 	v["coperto"] = cop
 	v["densita"] = minf(float(v.densita) * float(c.m.nebbia), 0.06)
 	v["sole_e"] = float(v.sole_e) * float(c.m.luce)
@@ -1054,6 +1065,9 @@ const LUCI_MAPPE := {
 		"fiori": [Color(1.0, 0.35, 0.3), Color(1.0, 0.55, 0.2), Color(0.9, 0.3, 0.8)],
 		"cristalli": [Color(1.0, 0.2, 0.25), Color(0.85, 0.25, 1.0), Color(1.0, 0.45, 0.15)], "rocce": 2,
 		"chioma": [Color(1.0, 0.45, 0.6), 0.55, 0.08]},
+	"vestigia": {"funghi": [Color(0.7, 0.5, 1.0), Color(0.5, 0.6, 1.0)], "ogni": 3,
+		"fiori": [Color(0.75, 0.6, 1.0), Color(0.6, 0.7, 1.0)], "cristalli": [Color(0.7, 0.45, 1.0), Color(0.55, 0.6, 1.0)], "rocce": 3,
+		"chioma": [Color(0.55, 0.5, 0.75), 0.5, 0.03]},
 	"arena": {"funghi": [Color(1.0, 0.5, 0.9), Color(0.8, 0.45, 1.0)], "ogni": 4,
 		"fiori": [Color(1.0, 0.45, 0.8), Color(0.8, 0.4, 1.0)], "cristalli": [Color(1.0, 0.4, 0.9)], "rocce": 3,
 		"chioma": [Color(1.0, 0.62, 0.95), 0.5, 0.1]},
