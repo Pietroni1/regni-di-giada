@@ -2,6 +2,7 @@ class_name AmbienteSonoro
 extends Node
 ## I suoni dell'ambiente: tre fondi che girano sempre e cambiano volume (vento, pioggia, grilli della notte) e i versi
 ## che arrivano ogni tanto (gufo e lupo di notte, corvi di giorno, la campana del borgo all'alba e al tramonto).
+## Dentro le Prove al chiuso: un fondo cupo (più il rombo della fornace nella Forgia), gocce, lamenti, incudini lontane.
 ## Tutto generato da codice all'avvio, come gli altri suoni (nessun file audio): sono segnaposto finché non arrivano
 ## registrazioni vere. Che cosa si sente lo decidono l'ora e il tempo che fa (cielo.gd) e il posto in cui si è.
 
@@ -12,6 +13,7 @@ var _fondi: Dictionary = {}          # nome → AudioStreamPlayer
 var _versi: Dictionary = {}          # nome → AudioStreamWAV
 var _voce: AudioStreamPlayer
 var _prossimo_verso := 20.0
+var _prossimo_sotto := 4.0
 var _ora_prima := -1.0
 var _f := 0.0
 var _f2 := 0.0
@@ -44,6 +46,34 @@ func _ready() -> void:
 			if dt > 0.0 and dt < 1.4:
 				v += (sin(dt * TAU * float(nota[1])) + 0.4 * sin(dt * TAU * float(nota[1]) * 2.76)) * exp(-dt * 5.0) * 0.22
 		return v)
+	# sottoterra (le Prove al chiuso): un soffio cupo e lento nella Cripta, il rombo della fornace nella Forgia
+	_fondo("sotterraneo", 9.0, func(t: float) -> float:
+		return _filtra(_rumore(), 0.012 + 0.006 * sin(t * TAU / 9.0)) * (5.0 + 1.6 * sin(t * TAU * 2.0 / 9.0)))
+	_fondo("fornace", 6.0, func(t: float) -> float:
+		var rombo := _filtra(_rumore(), 0.02) * (4.2 + 1.2 * sin(t * TAU / 3.0))
+		return rombo + sin(t * TAU * 46.0) * 0.12 * (0.6 + 0.4 * sin(t * TAU / 6.0)))
+	_verso("goccia", 1.5, func(t: float, _d: float) -> float:
+		# la goccia e la sua eco contro i muri
+		var v := 0.0
+		for eco in [[0.0, 1.0], [0.19, 0.3], [0.41, 0.12]]:
+			var dt := t - float(eco[0])
+			if dt > 0.0:
+				v += sin(dt * TAU * (1500.0 - 2600.0 * dt)) * exp(-dt * 26.0) * float(eco[1])
+		return v * 0.5)
+	_verso("martello", 2.2, func(t: float, _d: float) -> float:
+		# un colpo d'incudine lontano: il battito e l'anello del ferro che si spegne, poi il rimbalzo
+		var v := 0.0
+		for colpo in [[0.0, 1.0], [0.34, 0.45]]:
+			var dt := t - float(colpo[0])
+			if dt > 0.0:
+				v += (sin(dt * TAU * 1310.0) * 0.5 + sin(dt * TAU * 2470.0) * 0.3 + sin(dt * TAU * 3920.0) * 0.16) * exp(-dt * 7.0) * float(colpo[1])
+				v += _rumore() * exp(-dt * 90.0) * 0.5 * float(colpo[1])
+		return v * 0.4)
+	_verso("lamento", 4.0, func(t: float, d: float) -> float:
+		# il vento che passa in una fessura: quasi una voce
+		var hz := 170.0 + 38.0 * sin(t * 1.7) + 5.0 * sin(t * 23.0)
+		_f2 += hz / FREQ
+		return (sin(_f2 * TAU) * 0.35 + _filtra(_rumore(), 0.05) * 1.2) * pow(sin(PI * t / d), 2.0) * 0.5)
 	# versi
 	_verso("gufo", 1.6, func(t: float, _d: float) -> float:
 		return (_soffio(t, 0.0, 0.32, 392.0) + _soffio(t, 0.55, 0.6, 349.0)) * 0.6)
@@ -173,6 +203,24 @@ func _process(dt: float) -> void:
 			if String(l.tipo) == "santuario":
 				d_camp = Vector2(float(l.x) - gioco.me.x, float(l.z) - gioco.me.z).length()
 	_volume("campanelle", 0.0 if d_camp > 45.0 else (0.1 + vento * 0.2) * (1.0 - d_camp / 45.0), dt)
+	# sottoterra: il fondo della Prova e ogni tanto un suono lontano (gocce e lamenti nella Cripta, incudini nella Forgia)
+	var prova := ""
+	if dentro and gioco.cripta != null and not Cripta.all_aperto(gioco.cripta.id_prova):
+		prova = String(gioco.cripta.id_prova)
+	_volume("sotterraneo", 0.0 if prova == "" else (0.2 if prova == "forgia" else 0.34), dt)
+	_volume("fornace", 0.3 if prova == "forgia" else 0.0, dt)
+	if prova != "":
+		_prossimo_sotto -= dt
+		if _prossimo_sotto <= 0.0:
+			if prova == "forgia":
+				_prossimo_sotto = randf_range(5.0, 14.0)
+				_suona_verso("martello", randf_range(-26.0, -17.0), randf_range(0.82, 1.12))
+			else:
+				_prossimo_sotto = randf_range(3.5, 11.0)
+				if randf() < 0.14:
+					_suona_verso("lamento", randf_range(-25.0, -19.0), randf_range(0.8, 1.1))
+				else:
+					_suona_verso("goccia", randf_range(-22.0, -13.0), randf_range(0.8, 1.3))
 	if dentro:
 		return
 	# la campana del borgo: all'alba (6) e al tramonto (19), per chi è entro 150 m da un villaggio

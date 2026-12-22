@@ -4,7 +4,8 @@ shader_type spatial;
 //  tipo 1 alone: chiazza di luce tonda (stesa sul pavimento sotto un lume, o in piedi rivolta alla visuale);
 //  tipo 2 fascio: lama di luce polverosa che scende dall'alto (quadrato in piedi rivolto alla visuale);
 //  tipo 3 nebbia: velo basso che scorre (quadrato steso).
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+// `fog_disabled`: dentro la nebbia volumetrica un quadrato additivo prendeva la luce della nebbia e mostrava i suoi bordi
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://shader/comune.gdshaderinc"
 
 uniform int tipo = 0;

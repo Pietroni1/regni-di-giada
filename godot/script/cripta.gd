@@ -19,11 +19,11 @@ const TEMI := {
 	"cripta": {"stile": 0, "alt": 7.0, "muro": Color(0.42, 0.40, 0.50), "pav": Color(0.36, 0.34, 0.40), "fregio": Color(0.3, 0.85, 0.7),
 		"lume": Color(1.0, 0.66, 0.3), "boss": Color(0.75, 0.36, 1.0), "nebbia": Color(0.32, 0.38, 0.6), "fascio": Color(0.5, 0.62, 0.95),
 		"vuoto": Color(0.3, 0.22, 0.5), "fondo": -16.0, "fluido": 1, "sfondo": Color(0.012, 0.012, 0.022), "ambiente": Color(0.44, 0.43, 0.56),
-		"amb_forza": 1.05, "foschia": Color(0.045, 0.04, 0.085), "densita": 0.0155, "ferro": Color(0.09, 0.085, 0.09)},
-	"forgia": {"stile": 1, "alt": 9.0, "muro": Color(0.52, 0.44, 0.40), "pav": Color(0.40, 0.36, 0.35), "fregio": Color(1.0, 0.5, 0.15),
+		"amb_forza": 0.92, "foschia": Color(0.045, 0.04, 0.085), "densita": 0.0155, "ferro": Color(0.09, 0.085, 0.09)},
+	"forgia": {"stile": 1, "alt": 9.0, "muro": Color(0.37, 0.33, 0.34), "pav": Color(0.31, 0.28, 0.29), "fregio": Color(1.0, 0.5, 0.15),
 		"lume": Color(1.0, 0.56, 0.2), "boss": Color(1.0, 0.62, 0.12), "nebbia": Color(0.75, 0.24, 0.05), "fascio": Color(1.0, 0.45, 0.15),
-		"vuoto": Color(1.0, 0.36, 0.06), "fondo": -1.7, "fluido": 0, "sfondo": Color(0.03, 0.012, 0.008), "ambiente": Color(0.80, 0.62, 0.54),
-		"amb_forza": 1.12, "foschia": Color(0.11, 0.04, 0.02), "densita": 0.013, "ferro": Color(0.075, 0.068, 0.065)},
+		"vuoto": Color(1.0, 0.36, 0.06), "fondo": -1.7, "fluido": 0, "sfondo": Color(0.03, 0.012, 0.008), "ambiente": Color(0.56, 0.47, 0.50),
+		"amb_forza": 0.78, "foschia": Color(0.11, 0.04, 0.02), "densita": 0.013, "ferro": Color(0.075, 0.068, 0.065)},
 	"giardino": {"stile": 2, "alt": 5.8, "muro": Color(0.40, 0.38, 0.54), "pav": Color(0.32, 0.29, 0.46), "fregio": Color(0.7, 0.85, 1.0),
 		"lume": Color(0.55, 0.8, 1.0), "boss": Color(0.78, 0.6, 1.0), "nebbia": Color(0.25, 0.4, 0.75), "fascio": Color(0.6, 0.75, 1.0),
 		"vuoto": Color(0.25, 0.45, 0.95), "fondo": -0.55, "fluido": 2, "sfondo": Color(0.012, 0.022, 0.075), "ambiente": Color(0.42, 0.5, 0.78),
@@ -98,6 +98,9 @@ var _rng := RandomNumberGenerator.new()
 var _verso_boss: Dictionary = {}
 var _pronta := false
 var _chiave := "resto"              # stanza a cui appartengono lanterne e fili che si stanno aggiungendo
+var _telai: Array = []               # i muri pieni (telaio: centro, direzione, normale, lunghezza, stanza): li usano gli arredi
+var _pulviscolo: GPUParticles3D      # granelli nell'aria (faville nella Forgia): segue la visuale
+var _pulviscolo_y := 2.8
 
 
 static func crea(ox: float, oz: float, id := "cripta", stato := {}) -> Cripta:
@@ -151,6 +154,16 @@ static func ambiente(id: String) -> Environment:
 	e.fog_light_color = t.foschia
 	e.fog_density = float(t.densita)
 	e.fog_sky_affect = 1.0
+	# la nebbia vera (solo qualità Media e Alta): un velo appena accennato che fa l'alone alle luci, e i banchi bassi
+	# stanza per stanza (`_aria`); al chiuso il chiarore suo è quasi nullo, sennò le sale tornano piatte
+	if Impostazioni.qualita >= 1 and not bool(t.get("aperto", false)):
+		e.volumetric_fog_enabled = true
+		e.volumetric_fog_density = 0.006
+		e.volumetric_fog_albedo = (t.nebbia as Color).lerp(Color(0.75, 0.75, 0.8), 0.6)
+		e.volumetric_fog_emission = t.nebbia
+		e.volumetric_fog_emission_energy = 0.05
+		e.volumetric_fog_ambient_inject = 0.4
+		e.volumetric_fog_length = 72.0
 	return e
 
 
@@ -324,6 +337,9 @@ func _costruisci() -> void:
 	_tesoro_e_ritorni()
 	if all_aperto(id_prova):
 		_fuori_giardino()
+	else:
+		ArrediProva.arreda(self)
+		_aria()
 	# fusione per stanza e per materiale, poi le luci finte in MultiMesh
 	for k in _radici:
 		Edifici.fondi(_radici[k], VISTA)
@@ -530,6 +546,7 @@ func _luce(pos: Vector3, colore: Color, energia: float, raggio: float) -> OmniLi
 	l.omni_range = raggio
 	l.omni_attenuation = 0.9
 	l.shadow_enabled = false
+	l.light_volumetric_fog_energy = 0.35
 	l.position = pos
 	add_child(l)
 	_luci.append(l)
@@ -547,6 +564,85 @@ func _fiamma(pos: Vector3, colore: Color, alta := 0.9, alone := 2.6) -> void:
 func _alone(pos: Vector3, colore: Color, raggio: float, forza := 0.35) -> void:
 	var b := Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3(raggio * 2.0, raggio * 2.0, raggio * 2.0))
 	_aloni.append([Transform3D(b, pos), Color(colore.r, colore.g, colore.b, forza)])
+
+
+# ------------------------------------------------------------------ l'aria
+static var _rumore3d: NoiseTexture3D
+
+
+static func rumore3d() -> NoiseTexture3D:
+	if _rumore3d == null:
+		var fn := FastNoiseLite.new()
+		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		fn.frequency = 0.045
+		fn.fractal_octaves = 3
+		_rumore3d = NoiseTexture3D.new()
+		_rumore3d.width = 48
+		_rumore3d.height = 48
+		_rumore3d.depth = 48
+		_rumore3d.seamless = true
+		_rumore3d.noise = fn
+	return _rumore3d
+
+
+func _volume_nebbia(centro: Vector3, misura: Vector3, colore: Color, densita: float, spessore: float, luce := Color.BLACK, sale := 0.0, base := 0.0, grana := 0.035, contrasto := 0.35) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shader/prova_nebbia.gdshader")
+	m.set_shader_parameter("rumore", rumore3d())
+	m.set_shader_parameter("colore", colore)
+	m.set_shader_parameter("luce", luce)
+	m.set_shader_parameter("densita", densita)
+	m.set_shader_parameter("spessore", spessore)
+	m.set_shader_parameter("sale", sale)
+	m.set_shader_parameter("base", base)
+	if sale > 0.0:
+		# vapori di lava e d'abisso: masse grandi e morbide (banchi piccoli e luminosi, da lontano, si vedevano a blocchi)
+		m.set_shader_parameter("grana", grana)
+		m.set_shader_parameter("contrasto", contrasto)
+	var v := FogVolume.new()
+	v.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	v.size = misura
+	v.material = m
+	v.position = centro
+	add_child(v)
+
+
+## L'aria delle Prove al chiuso (qualità Media e Alta): banchi di nebbia bassa in ogni stanza, nel colore della sua
+## ala; sopra l'abisso una foschia fredda che sale, sopra la lava un'aria rovente che fa luce.
+func _aria() -> void:
+	if Impostazioni.qualita < 1:
+		return
+	for s in _stanze:
+		var r: Array = s.r
+		var lx := float(r[2]) - float(r[0])
+		var lz := float(r[3]) - float(r[1])
+		var c := Vector3((float(r[0]) + float(r[2])) * 0.5, 1.6, (float(r[1]) + float(r[3])) * 0.5)
+		var nb: Color = _tema_ala(s).get("nebbia", _T.nebbia)
+		var tipo := String(s.tipo)
+		var fitta := 1.0
+		if tipo in ["corridoio", "cancello"]:
+			fitta = 0.7
+		elif tipo == "boss":
+			fitta = 1.25
+		elif tipo in ["ponte", "passerella"]:
+			fitta = 0.5
+		if int(_T.stile) == 1:
+			# la fucina: meno nebbia a terra, calda, con un po' di luce sua
+			_volume_nebbia(c, Vector3(lx + 1.0, 3.2, lz + 1.0), nb.lerp(Color(0.5, 0.3, 0.25), 0.4), 0.3 * fitta, 1.2, nb * 0.3)
+		else:
+			_volume_nebbia(c, Vector3(lx + 1.0, 3.2, lz + 1.0), nb.lerp(Color(0.6, 0.62, 0.75), 0.35), 0.7 * fitta, 1.6, nb * 0.32)
+	for r in composta.vuoti:
+		var lx2 := float(r[2]) - float(r[0])
+		var lz2 := float(r[3]) - float(r[1])
+		var fondo: float = _T.fondo
+		var cv := Vector3((float(r[0]) + float(r[2])) * 0.5, 0.0, (float(r[1]) + float(r[3])) * 0.5)
+		var vc: Color = _T.vuoto
+		if int(_T.fluido) == 0:
+			# lava: aria rovente che sale dal lago e lo fa vedere da lontano
+			_volume_nebbia(cv + Vector3(0, fondo + 3.5, 0), Vector3(lx2, 7.0, lz2), vc.lerp(Color(0.4, 0.2, 0.15), 0.5), 0.3, 2.4, vc * 0.36, 0.8, fondo)
+		else:
+			# abisso: una foschia fredda che trabocca dal bordo
+			_volume_nebbia(cv + Vector3(0, -4.0, 0), Vector3(lx2, 9.0, lz2), vc.lerp(Color(0.5, 0.55, 0.8), 0.4), 0.3, 6.8, vc * 0.6, 0.6, -8.0, 0.05, 0.85)
 
 
 # ------------------------------------------------------------------ pavimenti
@@ -686,6 +782,7 @@ func _muro_pieno(t: Dictionary) -> void:
 	if int(_T.stile) == 2:
 		_muro_giardino(t)
 		return
+	_telai.append(t)
 	_box(root, _dm(t, L + 0.9, H, 0.9), _pm(t, 0, -0.3, H * 0.5), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 0.55, 1.1), _pm(t, 0, -0.3, 0.275), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 0.3, 1.24), _pm(t, 0, -0.25, 4.55), _mat.muro)
@@ -1203,13 +1300,18 @@ func _ingresso(s: Dictionary, root: Node3D) -> void:
 			_box(root, Vector3(0.6, 5.0, 0.6), Vector3(cx + lato * 2.6, 2.5, z1 + 0.5), _mat.legno)
 		_box(root, Vector3(6.4, 0.6, 0.7), Vector3(cx, 5.2, z1 + 0.5), _mat.legno)
 		_box(root, Vector3(4.6, 4.9, 0.1), Vector3(cx, 2.45, z1 + 0.22), _emissivo(Color(0.55, 0.7, 0.95), 2.2))
-		_fasci.append([Transform3D(Basis().scaled(Vector3(4.6, 6.5, 1)), Vector3(cx, 2.6, z1 + 1.6)), Color(0.6, 0.75, 1.0, 0.55)])
-		_alone(Vector3(cx, 0.03, z1 + 3.0), Color(0.6, 0.75, 1.0), 4.5, 0.45)
+		# (il fascio era largo e forte: con la visuale alle spalle di chi entra velava di latte tutta la sala)
+		_fasci.append([Transform3D(Basis().scaled(Vector3(3.4, 5.6, 1)), Vector3(cx, 2.6, z1 + 1.2)), Color(0.6, 0.75, 1.0, 0.2)])
+		_alone(Vector3(cx, 0.03, z1 + 2.6), Color(0.6, 0.75, 1.0), 3.8, 0.3)
 		# binari e un carrello di minerale
 		for lato in [-1.0, 1.0]:
 			_box(root, Vector3(0.1, 0.08, 9.0), Vector3(cx + lato * 0.6, 0.04, z1 + 5.0), _mat.ferro)
 		_box(root, Vector3(1.5, 0.8, 2.0), Vector3(cx, 0.75, z1 + 4.4), _mat.ferro)
-		_box(root, Vector3(1.3, 0.3, 1.8), Vector3(cx, 1.2, z1 + 4.4), _emissivo(Color(1.0, 0.45, 0.1), 1.6))
+		# il minerale nel carrello: pezzi scuri e qualcuno ancora rovente
+		for i in range(11):
+			var pm_ := Vector3(cx + _rng.randf_range(-0.5, 0.5), 1.18 + _rng.randf_range(0.0, 0.22), z1 + 4.4 + _rng.randf_range(-0.7, 0.7))
+			var km := _rng.randf_range(0.22, 0.4)
+			_box(root, Vector3(km, km * 0.8, km), pm_, _emissivo(Color(1.0, 0.4, 0.08), 2.2) if i % 4 == 0 else Edifici.mat(Color(0.1, 0.09, 0.09), 0.9), Vector3(_rng.randf(), _rng.randf() * 3.0, _rng.randf()))
 
 
 ## Il bivio: al centro una stele che indica le strade (un lume per ala, nel suo colore, dal lato della sua porta).
@@ -1624,7 +1726,8 @@ func _multimesh() -> void:
 	steso.size = Vector2(1, 1)
 	steso.subdivide_width = 5
 	steso.subdivide_depth = 5
-	_multi(steso, _luce_mat(3, false, 1.0), _nebbie)
+	if Impostazioni.qualita < 1 or all_aperto(id_prova):
+		_multi(steso, _luce_mat(3, false, 1.0), _nebbie)         # la nebbia finta: dove c'è quella vera non serve
 	var lume := CylinderMesh.new()
 	lume.top_radius = 0.38
 	lume.bottom_radius = 0.38
@@ -1668,6 +1771,11 @@ func _process(_dt: float) -> void:
 	if cam == null:
 		return
 	var qui := cam.global_position
+	if _pulviscolo != null:
+		# attorno a dove si guarda (la visuale sta in alto e indietro), alla quota della gente
+		var avanti := -cam.global_transform.basis.z
+		var sotto := qui + Vector3(avanti.x, 0, avanti.z).normalized() * 9.0
+		_pulviscolo.global_position = Vector3(sotto.x, global_position.y + _pulviscolo_y, sotto.z)
 	for l: OmniLight3D in _luci:
 		l.visible = l.global_position.distance_squared_to(qui) < 46.0 * 46.0
 	# la leva resta tirata quando la sua porta è aperta
@@ -1686,6 +1794,7 @@ func _muro_giardino(t: Dictionary) -> void:
 	var L: float = t.lung
 	var st: Dictionary = t.stanza
 	var col := _colore_stanza(st).lerp(_T.lume, 0.35)
+	_telai.append(t)
 	_box(root, _dm(t, L + 0.9, H, 0.9), _pm(t, 0, -0.3, H * 0.5), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 1.12, 1.14), _pm(t, 0, -0.3, 0.56), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 0.14, 1.26), _pm(t, 0, -0.28, 1.17), _mat.pietra)

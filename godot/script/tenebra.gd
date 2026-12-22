@@ -59,8 +59,9 @@ const TAVOLOZZE := {
 		"nebbia": Color(0.16, 0.05, 0.22), "densita": 0.0045, "sole": Color(1.0, 0.86, 0.95), "sole_e": 0.9, "amb": Color(0.65, 0.5, 0.75), "amb_e": 0.62,
 		"forza": 0.6, "soglia": 0.36, "colore": 1.45},
 	# dentro le Prove l'ambiente resta il loro (ogni ala ha il suo tema): solo più colore e contorni
-	"cripta": {"ombra": Color(0.012, 0.0, 0.05), "mezzo": Color(0.32, 0.24, 0.6), "luce": Color(1.0, 0.9, 0.95), "forza": 0.22, "soglia": 0.26, "colore": 1.4},
-	"forgia": {"ombra": Color(0.05, 0.0, 0.02), "mezzo": Color(0.55, 0.2, 0.2), "luce": Color(1.0, 0.85, 0.6), "forza": 0.2, "soglia": 0.28, "colore": 1.4},
+	# (le Prove al chiuso sono buie con pozze di luce: soglia bassa e poco contrasto, sennò i muri in ombra diventano neri)
+	"cripta": {"ombra": Color(0.012, 0.0, 0.05), "mezzo": Color(0.32, 0.24, 0.6), "luce": Color(1.0, 0.9, 0.95), "forza": 0.22, "soglia": 0.15, "colore": 1.4, "contrasto": 1.12, "scuro": 0.95},
+	"forgia": {"ombra": Color(0.05, 0.0, 0.02), "mezzo": Color(0.55, 0.2, 0.2), "luce": Color(1.0, 0.85, 0.6), "forza": 0.2, "soglia": 0.16, "colore": 1.4, "contrasto": 1.12, "scuro": 0.95},
 }
 ## Di giorno, zona per zona (quello che manca viene da "sangue"; ombra/mezzo/luce e l'astro restano quelli della notte:
 ## di giorno la tinta non si applica, `forza` 0). Le mappe lontane prendono cielo, nebbia e sole dal loro `tema`.
@@ -937,6 +938,8 @@ func _semina_funghi() -> void:
 static func arreda_prova(cripta: Cripta) -> void:
 	if cripta == null or cripta.has_node("FunghiTenebra"):
 		return
+	if int(cripta._T.stile) == 1:
+		return                  # nella Forgia niente funghi: lì ci sono scorie e braci (arredi_prova.gd)
 	var voci: Array = []
 	var n := 0
 	for st in cripta._stanze:

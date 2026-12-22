@@ -1147,6 +1147,52 @@ la figura si muove, colpisce, lancia o viene colpita, ricade dopo 5 s).
 - Prove: `node tools/prove/famiglie.mjs [porta]` (37 verifiche: dati, figure nel client, nascita senza spostare i
   branchi di prima, lanci, Postura delle élite, trofei).
 
+### Blocco 7 (fatto): Cripta e Forgia nello stile — buio, nebbia vera, arredi che raccontano, volte, suoni
+Le due Prove al chiuso erano pulite ma piatte: luce uniforme, nero sopra i muri, niente per terra, niente che si
+muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifica al server**): è tutto nel client.
+- **Buio con pozze di luce**: `TEMI.cripta|forgia` hanno meno luce d'ambiente (`amb_forza` 0,92 e 0,78, erano 1,05 e
+  1,12) e la Forgia ha basalto più scuro e freddo (muro e pavimento), così lava e fuochi fanno contrasto. **Da
+  sapere**: la passata finale (`Tenebra.TAVOLOZZE.cripta|forgia`) schiacciava i toni scuri sul nero (`soglia` 0,26):
+  con meno ambiente i muri in ombra sparivano. Ora dentro le Prove `soglia` 0,15-0,16, `contrasto` 1,12, `scuro` 0,95.
+  L'anteprima (`anteprima_prova.tscn`) non ha la passata finale: **la luce delle Prove va giudicata in gioco**.
+- **Nebbia vera** (solo qualità Media e Alta; `Cripta.ambiente` accende la nebbia volumetrica, `_aria` mette i volumi):
+  un `FogVolume` a scatola per stanza con `shader/prova_nebbia.gdshader` (banchi bassi nel colore dell'ala, fitti al
+  suolo, sfumati ai bordi della scatola), uno sopra ogni vuoto: aria rovente sopra la lava (fa luce e si vede da
+  lontano), foschia fredda che sale dall'abisso. La nebbia finta a quadrati resta solo in qualità Bassa.
+  **Da sapere**: (1) la nebbia senza luce propria, al buio, non si vede: ha un chiarore suo (`luce`); (2) banchi
+  piccoli e luminosi visti da lontano vengono **a blocchi** (la griglia della nebbia è grossa): per lava e abisso
+  masse grandi e poco contrasto (`grana`, `contrasto`); (3) dentro la nebbia i quadrati additivi (aloni, fiamme,
+  fasci di `prova_luce`) prendevano la sua luce e mostravano i bordi: `render_mode fog_disabled`.
+- **Arredi** (`godot/script/arredi_prova.gd`, `ArrediProva.arreda(cripta)`, chiamata da `Cripta._costruisci`): oggetti
+  senza urti addossati ai muri, fra il pilastro e la torcia di ogni campata (i muri pieni stanno in `Cripta._telai`),
+  mai nei vuoti né accanto agli ostacoli; si fondono con la stanza. **Cripta**: mucchi d'ossa e teschi, grappoli di
+  candele accese (fiammelle e alone nei MultiMesh di sempre), macerie, urne rotte con la cenere, scheletri seduti
+  contro il muro, ragnatele fra pilastro e fregio (`shader/ragnatela.gdshader`); le dosi cambiano per ala (ossario a
+  ovest, candele a est, macerie al centro). **Forgia**: mucchi di scorie con le braci, carbone con la pala,
+  rastrelliere di lame (una rovente), banchi con martello e tenaglie, pile di lingotti, barili di tempra; il
+  carrello all'ingresso porta minerale a pezzi (prima una lastra gialla). Nella Forgia non ci sono più i funghi luminosi
+  di `Tenebra.arreda_prova`; il fascio di luce fredda dell'ingresso è più stretto e tenue (velava di latte la sala).
+- **Volte**: sopra ogni sala le costole (`_volta`): archi a sesto acuto di pietra nella Cripta, con qualche catena
+  che pende dal colmo; travi di ferro con catena e gancio nella Forgia. Materiale con dissolvenza vicino alla
+  visuale (`distance_fade`), così non la coprono.
+- **Movimento**: pipistrelli che girano nelle sale grandi della Cripta (MultiMesh e shader dei corvi), pulviscolo
+  chiaro nell'aria e, nella Forgia, faville che salgono (un `GPUParticles3D` che segue la visuale, `Cripta._process`).
+- **Suoni** (`ambiente_sonoro.gd`, generati, **mai ascoltati**): fondo `sotterraneo` (soffio cupo) e `fornace` (rombo),
+  versi `goccia` (con l'eco), `lamento` (raro), `martello` (incudine lontana). Il Giardino (all'aperto) non li ha.
+- Copione: `prova_occhio x su z tx tsu tz` (visuale libera in coordinate della pianta; senza numeri torna normale),
+  accanto a `prova_tp x z`; dopo `finche_prova` serve `chiudi` (la finestra delle Prove resta aperta).
+- **Peso** (anteprima, senza mostri: disegni / triangoli per vista, prima → dopo): Cripta ingresso 88 / 19k →
+  131 / 46k, rotonda 93 / 18k → 128 / 38k, boss 15 / 11k → 23 / 26k; Forgia ingresso 127 / 15k → 163 / 23k, sala
+  84 / 15k → 99 / 19k, boss 31 / 12k → 50 / 20k. Gli arredi sono centinaia: sfere a 48 triangoli, cilindri a 4-7 lati
+  (la prima stesura, con le sfere di `Scenografia`, pesava il doppio). In gioco (con mostri e funghi, prima
+  dell'alleggerimento): Cripta 810-840 disegni e 240-260k triangoli, Forgia 900-910 e 170-190k.
+- Visti in gioco col server (Cripta variante 0, Forgia variante 2): soglia, rotonda, ossario, sala dei sigilli, ponte
+  sull'abisso, sala del Custode; bocca, sala delle incudini, lago, fonderia, cuore. In anteprima il prima/dopo.
+  **Non verificati**: i suoni all'ascolto; le prestazioni su un PC vero (nebbia volumetrica con un volume per stanza);
+  la qualità Bassa (senza nebbia vera il buio nuovo non è stato guardato); le costole della volta con la visuale mossa
+  a mano; i pipistrelli da vicino; il Giardino non è stato toccato.
+
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il

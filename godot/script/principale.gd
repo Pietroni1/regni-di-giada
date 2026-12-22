@@ -525,6 +525,13 @@ func _prova_automatica() -> void:
 				# prova_tp x z: dentro una Prova, teletrasporto GM in coordinate della pianta (shared/prove.js)
 				if gioco.cripta != null:
 					Rete.manda({"t": "chat", "m": "/tp %.1f %.1f" % [gioco.cripta.origine.x + float(p[1]), gioco.cripta.origine.y + float(p[2])]})
+			"prova_occhio":
+				# prova_occhio x su z tx tsu tz: visuale libera in coordinate della pianta (come `occhio`, dentro una Prova)
+				if gioco.cripta != null and p.size() >= 7:
+					var o2: Vector2 = gioco.cripta.origine
+					gioco.occhio_libero = [Vector3(o2.x + float(p[1]), float(p[2]), o2.y + float(p[3])), Vector3(o2.x + float(p[4]), float(p[5]), o2.y + float(p[6]))]
+				else:
+					gioco.occhio_libero = []
 			"finche_prova":   # aspetta (fino a 5 minuti veri) di essere dentro una Prova
 				var fino_p := Time.get_ticks_msec() + 300000
 				while gioco.cripta == null and Time.get_ticks_msec() < fino_p:
