@@ -113,7 +113,7 @@ async function main() {
 
   // ------------------------------------------------ boss del mondo: elenco, annunci, comparsa
   const el = A.trova(m => m.t === 'boss_mondo');
-  verifica(el && el.l.length === 3 && el.l.every(x => !x.vivo && x.tra > 0), `elenco dei boss del mondo all'ingresso: ${el && el.l.map(x => `${x.id} fra ${Math.round(x.tra / 60000)} min`).join(', ')}`);
+  verifica(el && el.l.length === 5 && el.l.every(x => !x.vivo && x.tra > 0), `elenco dei boss del mondo all'ingresso: ${el && el.l.map(x => `${x.id} fra ${Math.round(x.tra / 60000)} min`).join(', ')}`);
   const n0 = A.log.length;
   await A.cmd('/boss colosso_ardente tra 0.06');
   const avv = await A.prendi(m => m.t === 'notice' && /Fra 1 minuto/.test(m.m) && /Colosso/.test(m.m), n0, 8000);

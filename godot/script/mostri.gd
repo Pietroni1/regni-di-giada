@@ -87,6 +87,8 @@ const UMANI := {
 	"cavaliere_giuramento": {"completo": ["lama", 4], "scuro": "lama", "arma": "falcione", "testa": "short", "acc": ["stendardi"], "regno": Color(0.34, 0.2, 0.5),
 			"stendardo": Color(0.16, 0.12, 0.22), "stendardo_oro": Color(0.6, 0.5, 0.8),
 			"piastre": Color(0.1, 0.09, 0.13), "bordo": Color(0.5, 0.42, 0.26), "luce": Color(0.85, 0.65, 1.0)},
+	"colui_che_sedeva": {"completo": ["lama", 4], "scuro": "lama", "arma": "falcione", "testa": "short", "regno": Color(0.4, 0.09, 0.1),
+			"piastre": Color(0.09, 0.08, 0.11), "bordo": Color(0.55, 0.46, 0.26), "luce": Color(0.85, 0.65, 1.0)},
 	"generale": {"completo": ["lama", 4], "arma": "falcione", "testa": "short", "capi": ["elmo_drago"], "acc": ["stendardi", "pennacchio"], "stoffa": Color(0.3, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.58, 0.3), "regno": Color(0.55, 0.1, 0.08)},
 }
 ## Statue (corpo base + statua.gdshader). materia: 0 argilla, 1 bronzo, 2 arenaria, 3 pietra scura.
@@ -102,6 +104,11 @@ const CREATURE := {
 	"servo_senza_nome": {"file": "creatura_servo", "alta": 2.15, "aspetto": {
 		"tinta": Color(0.86, 0.8, 0.84), "grigio": 0.9, "dipinto": 0.3, "ruvido": 0.95,
 		"bordo": 0.35, "bordo_col": Color(0.6, 0.5, 0.9)}},
+	# Il Dormiente del Lago: il golem in pietra chiara bagnata, vene e gemma d'acqua (le mani di pietra del lago sono le sue)
+	"dormiente_lago": {"file": "creatura_golem", "alta": 6.6, "aspetto": {
+		"tinta": Color(0.78, 0.9, 0.9), "grigio": 0.7, "dipinto": 0.35, "ruvido": 0.45,
+		"accesi_tono": Vector3(0.0, 0.8, 0.7), "accesi_soglia": 0.72, "accesi_sat": 0.16,
+		"accesi_col": Color(0.4, 0.95, 1.0), "accesi_giorno": 1.4, "accesi_notte": 3.6, "bordo": 0.7, "bordo_col": Color(0.6, 0.9, 1.0)}},
 	# Guardiano delle Porte: il golem in pietra nera, vene e gemma viola
 	"guardiano_porte": {"file": "creatura_golem", "alta": 3.9, "aspetto": {
 		"tinta": Color(0.5, 0.48, 0.56), "grigio": 0.9, "dipinto": 0.3,

@@ -207,6 +207,8 @@ Tasto N in gioco: contatore dei danni.
 /boss colosso_ardente qui        compare accanto a te (livello 32)
 /boss madre_canne qui            (livello 40)
 /boss re_miraggio qui            (livello 50)
+/boss colui_che_sedeva qui       (livello 56, Vestigia del Trono Vuoto)
+/boss dormiente_lago qui         (livello 64, Lago del Cielo Capovolto)
 /boss colosso_ardente            compare al suo posto nel mondo
 /boss colosso_ardente tra 5      comparirà fra 5 minuti
 /boss colosso_ardente via        lo toglie

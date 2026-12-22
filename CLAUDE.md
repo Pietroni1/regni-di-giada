@@ -1295,7 +1295,7 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
   **Da sapere**: coi mostri normali fermi sotto i 1000 di vita (soglia delle élite) oltre il 55 cadono in fretta:
   al Lago ho alzato la difesa (60-94) al posto della vita. Se si aggiungono zone più alte conviene far dipendere la
   soglia delle élite dal livello (oggi `hp >= 1000` è scritto in più punti: server, bottino, client).
-  Mancano ancora: un boss del mondo per le due zone nuove e le missioni della storia oltre il 40.
+  Mancano ancora le missioni della storia oltre il 40 (i boss del mondo delle due zone: vedi «Blocco 12»).
 - Bestiario: `--gruppo=lago`. Prove: `famiglie.mjs` 60 verifiche (8 per il lago: acqua bassa mai oltre il ginocchio,
   spiazzi e passerelle asciutti, nascite fuori dagli ostacoli).
 - **Non verificati**: i mostri che camminano nell'acqua visti da vicino (affondano fino alla caviglia, come chi
@@ -1317,7 +1317,27 @@ perni delle figure fluttuanti): segue le animazioni. **Da sapere**: nei file con
 (`chest_7`): `Capi._su(p, osso)` le trova anche così e dà la posa a riposo per mettere i pezzi «in alto» nello
 spazio dello scheletro. Bestiario: `--gruppo=capi` (tutti gli otto boss).
 Visti nel bestiario: fermi, in attacco, in corsa. **Non visti**: in gioco, la caduta, i lanci; i boss delle Prove
-(Generale, Custode Insonne) e il Giurato restano com'erano; mancano ancora boss del mondo per Vestigia e Lago.
+(Generale, Custode Insonne) e il Giurato restano com'erano.
+
+### Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
+Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).
+- **Colui che Sedeva** (`colui_che_sedeva`, liv. 56, 430000 vita, sulla terrazza del tempio delle Vestigia, 0/28): l'ultimo
+  re. Armigeri al 70%, officianti e cenere a terra al 40%, furia al 15%; lanci «Editto del Trono Vuoto» (ad area, da
+  interrompere) e «Spada del Giuramento»; anello «In ginocchio» (stringersi). Figura: armatura nera dell'armigero +
+  `Capi._sedeva` (corona di ferro con le punte spezzate, manto cremisi a brandelli, l'anello di pietra spezzato dietro
+  le spalle, lo stesso che sta dietro il trono). Pezzi unici del 55: Corazza dell'Ultimo Giuramento, Corona di Colui
+  che Sedeva, Passi sulla Cenere; trofeo Sigillo Reale Spezzato; impresa «Il trono resta vuoto», titolo «Senza Re».
+- **Il Dormiente del Lago** (`dormiente_lago`, liv. 64, 540000 vita, nelle acque dell'est, 62/62): le mani di pietra
+  del lago sono le sue. Serpi al 75%, sacerdoti e gorghi al 45%, furia al 15%; «Marea del Risveglio» e «Palmo di
+  Pietra»; anello «Onda Capovolta» (alterna stringersi e allontanarsi). Figura: il golem importato, 6,6 m, in pietra
+  chiara bagnata con vene e gemma d'acqua. Pezzi unici del 60: Veste dello Specchio Quieto, Diadema del Dormiente,
+  Passi sulle Acque; trofeo Scheggia del Palmo di Pietra; impresa «Buonanotte», titolo «Veglia sul Lago».
+- Misura (`node tools/sim/boss.mjs`, velocità 3, una prova, bot perfetti con pezzi comuni): Colui che Sedeva in due
+  204 s (in tre, con 560000 di vita, 267 s: per questo è sceso a 430000); Dormiente in tre 168 s (con 680000: 247 s).
+  In linea con gli altri (146-178 s in tre, 208-256 in due). Nessuna furia.
+- `altolivello.mjs` 33/33 (l'elenco dei boss ora ne ha cinque). L'impresa «Cacciatore di leggende» resta sui primi tre.
+- **Non visti in gioco** (solo nel bestiario): comparsa, annunci, teschio sulla mappa nelle due mappe nuove.
+  Da sapere: `famiglie.mjs` con la macchina molto carica può fallire una verifica a tempo (rilanciata da sola passa).
 
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu

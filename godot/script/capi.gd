@@ -7,7 +7,7 @@ extends RefCounted
 ## Tutto è agganciato alle ossa (o ai perni delle figure fluttuanti): segue le animazioni senza conti in più.
 
 const Forme := preload("res://script/forme_armi.gd")
-const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "dama_luna"]
+const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "dama_luna", "colui_che_sedeva"]
 
 
 static func vesti(p: Personaggio, ty: String) -> void:
@@ -16,6 +16,7 @@ static func vesti(p: Personaggio, ty: String) -> void:
 		"re_miraggio": _re(p)
 		"madre_canne": _madre(p)
 		"dama_luna": _lian(p)
+		"colui_che_sedeva": _sedeva(p)
 
 
 static func _senza_ombra(mi: MeshInstance3D) -> MeshInstance3D:
@@ -220,3 +221,54 @@ static func _lian(p: Personaggio) -> void:
 		velo.rotation.z = sx * 0.12
 		_senza_ombra(velo)
 		corpo.add_child(velo)
+
+
+# ------------------------------------------------------------------ Colui che Sedeva (Vestigia del Trono Vuoto)
+## L'ultimo re: sopra l'armatura nera dell'armigero la corona di ferro con le punte spezzate, il manto cremisi a
+## brandelli e, dietro le spalle, l'anello di pietra spezzato che sta anche dietro il suo trono.
+static func _sedeva(p: Personaggio) -> void:
+	if p.scheletro == null:
+		return
+	var t := Mostri._testa(p)
+	var ba: Node3D = t[0]
+	var centro: Vector3 = t[1]
+	var r: float = t[2]
+	var ferro := Forme.acciaio(Color(0.12, 0.11, 0.14), 0.45)
+	var oro := Forme.acciaio(Color(0.62, 0.5, 0.26), 0.35)
+	var viola := Forme.luce(Color(0.8, 0.6, 1.0), 3.0)
+	# la corona: una fascia sull'elmo, nove punte di cui tre mozze, e la pietra accesa
+	Mostri._cil(r * 1.3, r * 1.34, 0.05, centro + Vector3(0, r * 0.95, 0), oro, ba, Vector3.ZERO, 12)
+	for k in range(9):
+		var a := TAU * k / 9.0
+		var alta := 0.06 if k in [2, 5, 7] else (0.24 if k == 0 else 0.16)
+		Mostri._cil(0.0 if alta > 0.1 else 0.016, 0.024, alta, centro + Vector3(sin(a) * r * 1.24, r * 0.95 + alta * 0.5, cos(a) * r * 1.24), ferro, ba, Vector3(cos(a) * 0.2, 0, -sin(a) * 0.2), 4)
+	_senza_ombra(Mostri._sfera(0.024, centro + Vector3(0, r * 1.0, r * 1.33), viola, ba))
+	var petto := Mostri._osso(p, "chest")
+	# il manto reale: sette strisce lunghe e lacere, cremisi con l'orlo d'oro
+	for k in range(7):
+		var m := MeshInstance3D.new()
+		m.mesh = Mostri._striscia(0.12, 1.45 - absf(k - 3.0) * 0.14 - (0.3 if k in [1, 4] else 0.0))
+		m.material_override = Mostri._nastro(Color(0.42, 0.07, 0.08) if k % 2 == 0 else Color(0.3, 0.05, 0.07), Color(0.62, 0.5, 0.26), 0.12, 0.0, 0.0, 1.0)
+		m.position = Vector3(-0.36 + k * 0.12, 0.32, -0.2 - absf(k - 3.0) * 0.012)
+		petto.add_child(m)
+	Mostri._cil(0.24, 0.3, 0.08, Vector3(0, 0.33, -0.03), oro, petto, Vector3.ZERO, 10)
+	# l'anello spezzato: tre quarti di cerchio di pietra dietro le spalle, con le rune accese
+	var pietra := Forme.opaco(Color(0.3, 0.29, 0.34), 0.9)
+	var anello := Node3D.new()
+	anello.position = Vector3(0, 0.38, -0.34)
+	petto.add_child(anello)
+	for k in range(26):
+		var a := TAU * k / 26.0
+		if a > 0.5 and a < 1.7:
+			continue
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.14, 0.09, 0.07)
+		b.mesh = bm
+		b.material_override = pietra
+		b.position = Vector3(sin(a) * 0.55, cos(a) * 0.55, 0)
+		b.rotation.z = -a
+		anello.add_child(b)
+		if k % 3 == 0:
+			var runa := _senza_ombra(Mostri._sfera(0.018, Vector3(sin(a) * 0.55, cos(a) * 0.55, 0.04), viola, anello, Vector3(1.2, 1.2, 0.4)))
+			runa.rotation.z = -a

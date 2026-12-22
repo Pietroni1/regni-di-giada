@@ -12,7 +12,7 @@ const GRUPPI := {
 	"spiriti": ["spirito_lanterna", "lanterna_cripta", "lanterna_instabile", "eco_spirito", "spirito_canna", "ombra_cripta", "anima_miraggio"],
 	"banditi": ["bandito", "arciere_bandito", "predone", "razziatore_gola", "brigante_selva", "cerbottaniere_selva", "predone_dune", "arciere_simun"],
 	"statue": ["soldato_terracotta", "lanciere_bronzo", "terracotta", "sentinella_cripta", "guerriero_arenaria", "campione_arenaria"],
-	"capi": ["generale", "custode_insonne", "yan_fornace", "dama_luna", "colosso_ardente", "madre_canne", "re_miraggio", "giurato_caduto"],
+	"capi": ["generale", "custode_insonne", "yan_fornace", "dama_luna", "colosso_ardente", "madre_canne", "re_miraggio", "giurato_caduto", "colui_che_sedeva", "dormiente_lago"],
 	"nuovi": ["lama_errante", "lancia_errante", "stendardo_caduti", "fungo_saltatore", "fungo_sporifero", "patriarca_micelio", "serpe_dune", "serpe_sputabraci", "cobra_eclissi"],
 	"armi": ["lama_errante", "lancia_errante", "stendardo_caduti", "lama_errante"],
 	"funghi": ["fungo_saltatore", "fungo_sporifero", "patriarca_micelio", "fungo_saltatore"],
