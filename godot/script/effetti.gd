@@ -2,7 +2,7 @@ class_name Effetti
 extends Node3D
 ## Effetti a vista delle tecniche. Mattoni riusabili (anello, fendente, saetta, colonna, crepe, rune, spirale, bagliore,
 ## scintille, proiettile, lampo) composti in base al campo `fx` della tecnica e al suo ruolo; le quattro Tecniche Supreme
-## hanno una regia propria (`_suprema`).
+## hanno una regia propria (tecniche.gd, `Tecniche.suprema`).
 
 const SH_ANELLO := preload("res://shader/fx_anello.gdshader")
 const SH_FENDENTE := preload("res://shader/fx_fendente.gdshader")
@@ -827,8 +827,7 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 		TecnicheDestriero.tecnica(self, c)      # tecniche a cavallo: effetti propri per classe, niente segni a terra
 		return
 	if sk.get("sup", false):
-		_suprema(c)
-		_arricchisci(c)
+		Tecniche.suprema(self, c)             # le quattro Supreme: regie in tecniche.gd
 		return
 	if String(c.fx) == "risveglio":
 		_risveglio_accendi(c)
@@ -866,11 +865,13 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 	if c.fx == "dash":
 		match String(c.tema):
 			"vento": _folata(c)
-			"fiamma", "loto": _balzo(c)
 			"astrale", "giada": _passo_luce(c)
+			"fiamma", "loto": Tecniche.balzo(self, c)
 			_:
 				if c.cls == "ombra":
 					_teletrasporto(c)
+				elif c.cls == "lama":
+					Tecniche.carica(self, c)
 				else:
 					_carica(c)
 		return
@@ -1818,36 +1819,6 @@ func _folata(c: Dictionary) -> void:
 				scintille(su.petto(), c.c2, 10, 4.0, 0.35, -8.0, 0.1))
 
 
-## Calcio Volante (Monaco): balzo ad arco con scia di chi (fiamme, o petali con il Loto) e scoppio all'arrivo.
-func _balzo(c: Dictionary) -> void:
-	var pp := _punti_scatto(c, false)
-	var partenza: Vector3 = pp[0]
-	var arrivo: Vector3 = pp[1]
-	var col: Color = c.colore
-	var su: Entita = c.su
-	var loto := String(c.tema) == "loto"
-	anello(partenza, col, 1.6, 0.35, 0.12)
-	polvere(partenza, 1.0, 8)
-	var prima := partenza + Vector3(0, 0.9, 0)
-	for i in range(1, 7):
-		var t := i / 6.0
-		var p := partenza.lerp(arrivo, t) + Vector3(0, 0.9 + sin(t * PI) * 2.2, 0)
-		_dopo(0.03 * i, scia.bind(prima, p, col, 0.9, 0.4))
-		if loto:
-			_dopo(0.03 * i, petali.bind(p, c.c2, 4, 0.4, 0.9, -0.3))
-		else:
-			_dopo(0.03 * i, fiamme.bind(p - Vector3(0, 0.4, 0), col, 5, 0.25, 0.9, 0.45))
-		prima = p
-	_dopo(0.2, func() -> void:
-		var q := (su.petto() if is_instance_valid(su) else arrivo + Vector3(0, 1.2, 0))
-		var yaw := atan2(arrivo.x - partenza.x, arrivo.z - partenza.z)
-		taglio(q, yaw, col, 2.4, 2.2, 0.26, -0.9)
-		bagliore(q, col.lightened(0.3), 2.6, 0.22)
-		scintille(q, c.c2, 18, 6.5, 0.45, -12.0, 0.14)
-		anello(arrivo, col, 2.6, 0.4, 0.14)
-		scuoti(0.45))
-
-
 ## Passo di Luce (Mistico): ci si scioglie in una colonna di stelle e si riappare più avanti in un cerchio di rune.
 func _passo_luce(c: Dictionary) -> void:
 	var pp := _punti_scatto(c, false)
@@ -2230,149 +2201,6 @@ func _esplosione(pos: Vector3, colore: Color, raggio: float) -> void:
 
 func _freccia_dal_cielo(p: Vector3, colore: Color, esplode: bool) -> void:
 	proiettile(p + Vector3(randf_range(-1, 1), 14.0, randf_range(-1, 1)), p + Vector3(0, 0.2, 0), colore, 60.0, 0.08, anello.bind(p, colore, 2.2 if esplode else 0.9, 0.3), false, 14)
-
-
-# ------------------------------------------------------------------ Tecniche Supreme
-## Ogni classe ha la sua regia, distesa sulle ondate della tecnica (waves × waveGap), nel tema della classe.
-func _suprema(c: Dictionary) -> void:
-	var sk: Dictionary = c.sk
-	var da: Entita = c.da
-	var su: Entita = c.su
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var c3: Color = c.c3
-	var qui: Vector3 = c.qui
-	var la: Vector3 = c.la
-	var ondate := int(sk.get("waves", 1))
-	var passo := float(sk.get("waveGap", 0.35))
-	var r := maxf(float(c.raggio), 6.0)
-	scuoti(0.9)
-	match String(sk.get("cls", "")):
-		"lama":
-			# Giudizio dei Cento Tuoni: la Lama carica sul bersaglio (acciaio), il cielo si spezza in saette a ogni ondata e la
-			# terra si solleva in lastre; in chiusura cade il fulmine maestro
-			var azzurro: Color = PALETTE.fulmine[0]
-			var pp := _punti_scatto(c, false)
-			var partenza: Vector3 = pp[0]
-			var arrivo: Vector3 = pp[1]
-			scia(partenza, arrivo, col, 2.2, 0.55)
-			scia(partenza, arrivo, azzurro, 0.8, 0.4)
-			anello(partenza, col, 6.0, 0.6, 0.12)
-			for i in range(6):
-				var a := TAU * i / 6.0
-				colonna(Dati.suolo(partenza.x + cos(a) * 2.0, partenza.z + sin(a) * 2.0), col if i % 2 == 0 else c2, 0.25, 7.0, 0.8)
-			var p0 := su.global_position if is_instance_valid(su) else la
-			lampo(arrivo + Vector3(0, 2, 0), azzurro, 10.0, 24.0, 0.8)
-			for i in range(ondate):
-				_dopo(0.12 + passo * i, func() -> void:
-					var p := su.global_position if is_instance_valid(su) else la
-					taglio(p + Vector3(0, 1.3, 0), da.r, col, 4.6, 3.0, 0.32, 0.9 if i % 2 == 0 else -0.9)
-					fulmine(p, azzurro, 24.0, 8.0, 0.45, i == 0)
-					lastre(p, 3.5 + i, 4 + i, 1.8, 0.5)
-					anello(p, col, 5.0 + i, 0.5)
-					polvere(p, 3.0, 10)
-					scuoti(0.6))
-			_dopo(0.12 + passo * ondate + 0.05, func() -> void:
-				var p := su.global_position if is_instance_valid(su) else p0
-				for k in range(5):
-					var a := TAU * k / 5.0
-					fulmine(Dati.suolo(p.x + cos(a) * 2.6, p.z + sin(a) * 2.6), azzurro.lightened(0.3), 20.0, 5.0, 0.5, false)
-				fulmine(p, Color(0.85, 0.95, 1.0), 30.0, 10.0, 0.6)
-				lastre(p, 6.0, 10, 2.6, 1.1)
-				taglio(p + Vector3(0, 1.4, 0), 0.0, col, 5.5, 3.0, 0.4, 0.8)
-				taglio(p + Vector3(0, 1.4, 0), 0.0, col, 5.5, 3.0, 0.4, -0.8)
-				crepe(p, col.lerp(c.c3, 0.4), 6.0, 3.0)
-				schegge(p + Vector3(0, 0.4, 0), 20, 9.0)
-				scuoti(1.0))
-		"ombra":
-			# Danza delle Mille Ombre: sparisce in fumo, copie d'ombra circondano il bersaglio e lo colpiscono da ogni lato in
-			# una raffica di tagli scuri col bordo acido, poi la croce finale
-			var pp := _punti_scatto(c, true)
-			var partenza: Vector3 = pp[0]
-			var arrivo: Vector3 = pp[1]
-			sbuffo_ombra(partenza, c, 1.6)
-			_dopo(0.15, sbuffo_ombra.bind(arrivo, c, 1.8))
-			var tot := passo * ondate
-			var copie := 7
-			for i in range(copie):
-				var a := TAU * i / copie + 0.3
-				var pos := Dati.suolo(la.x + cos(a) * 2.6, la.z + sin(a) * 2.6)
-				_dopo(0.2 + tot * float(i) / copie, sagoma.bind(pos, -a - PI * 0.5, c2, Vector3(la.x - pos.x, 0, la.z - pos.z) * 0.85, 0.5))
-			var quanti := maxi(10, ondate * 4)
-			for i in range(quanti):
-				_dopo(0.25 + tot * float(i) / quanti, func() -> void:
-					var p := (su.petto() if is_instance_valid(su) else la + Vector3(0, 1.2, 0))
-					taglio_ombra(p, randf() * TAU, col, c2, randf_range(2.6, 3.6), 2.2, 0.22, randf_range(-1.4, 1.4))
-					if i % 3 == 0:
-						fumo(p, c2, 4, 0.5, 0.7, 0.9)
-						gocce(p, col, 6)
-					scuoti(0.25))
-			nube(la, 5.5, 2.2, c2, col)
-			anello(la, col, r, 1.0, 0.07)
-			_dopo(0.3 + tot, func() -> void:
-				var p := (su.petto() if is_instance_valid(su) else la + Vector3(0, 1.2, 0))
-				taglio(p, 0.0, Color(1, 1, 1), 5.0, 3.0, 0.4, 0.8)
-				taglio(p, 0.0, Color(1, 1, 1), 5.0, 3.0, 0.4, -0.8)
-				taglio_ombra(p, 0.0, col, c2, 5.5, 3.0, 0.45, 0.8)
-				taglio_ombra(p, 0.0, col, c2, 5.5, 3.0, 0.45, -0.8)
-				forma(la, F_MIRINO, col, c3, 4.0, 1.0)
-				anello(la, col, 6.5, 0.6, 0.1)
-				gocce(p, col, 24)
-				scuoti(0.9))
-		"monaco":
-			# Ascesa del Drago Celeste: il chi sale in spirali di fuoco, onde calde a ogni ondata, la terra si spacca e dal
-			# suolo si alza la colonna del drago
-			forma(qui, F_PALMO, col, c2, r * 0.55, 0.8 + ondate * passo)
-			spirale(qui, col, 2.2, 9.0, 0.5 + ondate * passo, 4.0)
-			spirale(qui + Vector3(0, 0.5, 0), c2, 1.2, 8.0, 0.4 + ondate * passo, 5.0)
-			fiamme(qui, col, 36, r * 0.4, 4.5, 1.0)
-			crepe(qui, Color(col.r, col.g * 0.7, col.b * 0.4, 0.7), r * 0.85, 3.5)
-			bagliore(qui + Vector3(0, 1.4, 0), c2, 5.0, 0.4)
-			lampo(qui + Vector3(0, 2, 0), col, 10.0, 24.0, 0.8)
-			for i in range(maxi(ondate, 3)):
-				_dopo(passo * i, func() -> void:
-					anello(qui, col, r * (0.7 + 0.25 * i), 0.7, 0.14, 0.25)
-					fiamme(qui, col, 20, r * 0.5, 3.0, 0.8)
-					polvere(qui, r * 0.8, 16)
-					taglio(qui + Vector3(0, 1.0 + 0.5 * i, 0), randf() * TAU, col, r * 0.7, TAU, 0.4, 0.2, 0.2)
-					scuoti(0.7))
-			_dopo(passo * maxi(ondate, 3), func() -> void:
-				colonna(qui, col, 2.6, 20.0, 1.1)
-				colonna(qui, c2, 1.2, 24.0, 0.9)
-				anello(qui, c2, r * 1.3, 0.8, 0.1)
-				fiamme(qui, col, 40, r * 0.3, 6.0, 1.2)
-				scuoti(1.0))
-		_:
-			# Collera del Cielo: il cielo stellato si dipinge sull'area (una costellazione a terra e una in alto), poi cadono
-			# comete e lance di luce per tutta la durata e il cerchio si chiude con una colonna di luce
-			var tot := passo * ondate
-			forma(la, F_COSTELLAZIONE, col, c2, r, 1.0 + tot)
-			forma(la + Vector3(0, 9.0, 0), F_COSTELLAZIONE, c2, col, r * 0.8, 1.0 + tot, 0.0)
-			forma(la, F_STELLA, col, c3, r * 0.85, 1.0 + tot, 0.14)
-			anello(la, c3, r, 1.0, 0.06)
-			colonna(qui, col, 1.4, 12.0, 1.0)
-			bagliore(qui + Vector3(0, 1.4, 0), c2, 5.0, 0.4)
-			lampo(qui + Vector3(0, 2, 0), col, 10.0, 24.0, 0.8)
-			pioggia_stelle(la, r * 0.8, tot, 30, c2)
-			var comete := 6 + ondate * 4
-			for i in range(comete):
-				_dopo(tot * float(i) / comete, func() -> void:
-					var a := randf() * TAU
-					var d := r * sqrt(randf())
-					var p := Dati.suolo(la.x + cos(a) * d, la.z + sin(a) * d)
-					if i % 3 == 0:
-						raggio_luce(p + Vector3(5.0, 20.0, 3.0), p, c2, 1.3, 0.4)
-						anello(p, col, 2.6, 0.45, 0.1)
-					else:
-						proiettile(p + Vector3(randf_range(-3, 3), 18.0, randf_range(-3, 3)), p, c3, 40.0, 0.2, stelle.bind(p + Vector3(0, 0.6, 0), c2, 8, 3.5, 0.6), false, 16)
-					scuoti(0.3))
-			_dopo(tot + 0.1, func() -> void:
-				colonna(la, col, 2.2, 24.0, 1.0)
-				raggio_luce(la + Vector3(5.0, 22.0, 3.0), la, Color(1, 1, 1), 2.4, 0.6)
-				stelle(la + Vector3(0, 1.0, 0), c2, 30, 8.0, 1.2)
-				forma(la, F_STELLA, c2, col, r, 1.1)
-				_esplosione(la, col, r)
-				scuoti(1.0))
 
 
 ## Colpo andato a segno: scintille e un piccolo bagliore sul bersaglio.

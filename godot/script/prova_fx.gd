@@ -109,7 +109,10 @@ func _regia() -> void:
 				_io.corpo.attacca()
 			else:
 				_io.corpo.lancia()
-		var onde := int(sk.get("waves", 1))
+		var onde := int(sk.get("waves", 1)) if not sk.get("sup", false) else 1      # le Supreme distendono da sé le ondate
+		if String(sk.get("fx", "")) == "dash" and su != null:
+			m["fx"] = _io.x
+			m["fz"] = _io.z
 		for w in range(onde):
 			get_tree().create_timer(maxf(0.001, w * float(sk.get("waveGap", 0.3)))).timeout.connect(_lancia.bind(sk, su, m, w))
 		if _arg.has("film"):

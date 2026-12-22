@@ -916,30 +916,7 @@ static func _giudizio_cielo(fx: Effetti, c: Dictionary) -> void:
 	var g: int = c.g
 	var la: Vector3 = c.la
 	var alto := la + Vector3(0, 7.2, 0)
-	var m := mat(c2, Color.WHITE, 0.6, 1.7, 1.5, 0.75)
-	var porta := Node3D.new()
-	var fuori := Node3D.new()
-	var dentro := Node3D.new()
-	porta.add_child(fuori)
-	porta.add_child(dentro)
-	Forme.anello(3.3, 0.11, m, fuori, Vector3.ZERO, Vector3.ZERO, 40)
-	Forme.anello(2.3, 0.07, m, dentro, Vector3.ZERO, Vector3.ZERO, 32)
-	for i in range(8):
-		var a := TAU * i / 8.0
-		var st := scheggia(m, 0.9 if i % 2 == 0 else 0.55)
-		st.position = Vector3(cos(a), 0, sin(a)) * 3.3
-		fuori.add_child(st)
-	vesti(porta, m)
-	fx.add_child(porta)
-	porta.global_position = alto
-	porta.scale = Vector3.ONE * 0.15
-	var t := porta.create_tween()
-	t.tween_property(porta, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_interval(0.5)
-	t.tween_property(porta, "scale", Vector3.ONE * 0.1, 0.25)
-	fuori.create_tween().tween_property(fuori, "rotation:y", TAU * 0.6, 1.0)
-	dentro.create_tween().tween_property(dentro, "rotation:y", -TAU * 0.9, 1.0)
-	fx._anima(m, 1.0, porta)
+	_porta(fx, mat(c2, Color.WHITE, 0.6, 1.7, 1.5, 0.75), alto, 3.3, 1.0)
 	fx.bagliore(c.mano, c2, 2.0, 0.2)
 	var t0 := 0.24
 	fx._dopo(t0, fascio.bind(fx, alto, la, c2, Color(1.0, 0.97, 0.85), 1.4 + 0.1 * g, 0.6))
@@ -1108,3 +1085,393 @@ static func _benedizione(fx: Effetti, c: Dictionary) -> void:
 	fx.petali(la + Vector3(0, 3.4, 0), c2, 16 + 2 * g, 1.2, 1.5, -1.0, Vector2(0.1, 0.32), true, col)
 	fx._dopo(0.55, onda.bind(fx, la + Vector3(0, 0.4, 0), SU, col, c2, 0.5, 2.4, 0.45, 0.03))
 	fx._dopo(0.2, fx.bagliore.bind(chi.petto(), c2, 2.6, 0.3))
+
+
+# ====================================================================== scatti
+## Carica della Lama: una spada di luce apre la strada da dove parte a dove arriva, le sagome di chi carica restano
+## indietro nell'aria, e all'arrivo l'urto si allarga in piedi davanti al bersaglio. Saette o lastre secondo la Via.
+static func carica(fx: Effetti, c: Dictionary) -> void:
+	var pp: Array = fx._punti_scatto(c, false)
+	var partenza: Vector3 = pp[0]
+	var arrivo: Vector3 = pp[1]
+	var col: Color = c.colore
+	var c2: Color = c.c2
+	var d := arrivo - partenza
+	d.y = 0.0
+	if d.length() < 0.5:
+		d = _dir(c) * 0.5
+	var dir := d.normalized()
+	var yaw := atan2(dir.x, dir.z)
+	var m := mat(col, col.lightened(0.5), 0.4, 1.5, 3.0, 0.5)
+	var s := spadone(m, maxi(1, int(c.g)), 3.6, true)
+	s.basis = base(-dir + SU * 0.05, SU)
+	nasce(fx, s, m, 0.42, partenza + Vector3(0, 1.3, 0) + dir * 1.5)
+	vola(s, arrivo + Vector3(0, 1.3, 0) + dir * 2.4, 0.16)
+	for i in range(4):
+		var p := partenza.lerp(arrivo, (i + 0.3) / 4.0)
+		fx._dopo(0.04 * i, fx.sagoma.bind(Dati.suolo(p.x, p.z), yaw, col.darkened(0.2), dir * 0.8, 0.4))
+		fx._dopo(0.04 * i, fx.scintille.bind(Dati.suolo(p.x, p.z) + Vector3(0, 0.4, 0), c2, 8, 5.0, 0.35, -14.0, 0.12))
+	match String(c.tema):
+		"fulmine":
+			for i in range(4):
+				var a := partenza.lerp(arrivo, i / 4.0) + Vector3(0, 1.2, 0)
+				var b := partenza.lerp(arrivo, (i + 1) / 4.0) + Vector3(randf_range(-0.6, 0.6), randf_range(0.6, 1.8), randf_range(-0.6, 0.6))
+				fx._dopo(0.04 * i, TecnicheDestriero._arco_elettrico.bind(fx, a, b, c2, col, 0.25, 0.04, 0.45, 2))
+		"roccia":
+			fx.lastre_linea(partenza, arrivo, 6, 0.7)
+	var p1 := arrivo + Vector3(0, 1.2, 0) + dir * 1.0
+	fx._dopo(0.16, onda.bind(fx, p1, dir, col, c2, 0.4, 2.4, 0.3, 0.06))
+	fx._dopo(0.16, fx.taglio.bind(arrivo + Vector3(0, 1.2, 0), yaw, col, 3.2, 2.6, 0.28, 0.0))
+	fx._dopo(0.16, fx.scintille.bind(p1, c2, 24, 9.0, 0.45, -14.0, 0.14))
+	fx._dopo(0.16, fx.bagliore.bind(p1, col.lightened(0.4), 2.8, 0.18))
+	fx._dopo(0.16, fx.polvere.bind(arrivo, 1.6, 12))
+	fx._dopo(0.16, fx.scuoti.bind(0.5))
+
+
+## Calcio Volante del Monaco: un arco di fuoco nell'aria da dove salta a dove cade, le ali della gru si aprono in cima
+## al salto e l'atterraggio alza fiamme e un'onda.
+static func balzo(fx: Effetti, c: Dictionary) -> void:
+	var pp: Array = fx._punti_scatto(c, false)
+	var partenza: Vector3 = pp[0]
+	var arrivo: Vector3 = pp[1]
+	var col: Color = c.colore
+	var c2: Color = c.c2
+	var d := arrivo - partenza
+	d.y = 0.0
+	var dir := d.normalized() if d.length() > 0.3 else _dir(c)
+	var alto := clampf(d.length() * 0.3, 1.2, 3.2)
+	# la cometa che disegna l'arco
+	var testa := Node3D.new()
+	fx.add_child(testa)
+	testa.global_position = partenza + Vector3(0, 1.0, 0)
+	TecnicheDestriero._coda(fx, testa, "", col, 40, 0.45, 0.5, 0.18, c2)
+	TecnicheDestriero._lume(testa, 1.5, c2)
+	var t := testa.create_tween()
+	var passi := 8
+	for i in range(1, passi + 1):
+		var k := float(i) / passi
+		t.tween_property(testa, "global_position", partenza.lerp(arrivo, k) + Vector3(0, 1.0 + alto * sin(PI * k), 0), 0.24 / passi)
+	t.tween_interval(0.5)
+	t.tween_callback(testa.queue_free)
+	fx.fiamme(partenza, col, 10, 0.5, 1.6, 0.5)
+	# le ali della gru in cima al salto
+	var m := mat(col, c2, 0.35, 1.4, 2.0, 0.45)
+	var perno := Node3D.new()
+	fx.add_child(perno)
+	perno.global_position = partenza.lerp(arrivo, 0.5) + Vector3(0, 1.4 + alto, 0)
+	perno.rotation.y = atan2(dir.x, dir.z)
+	for sgn: float in [-1.0, 1.0]:
+		var a := ala(m, 6, 2.4)
+		a.rotation = Vector3(0.0, 0.0 if sgn > 0.0 else PI, 0.35)
+		a.scale = Vector3(0.2, 1.0, 1.0)
+		perno.add_child(a)
+		a.create_tween().tween_property(a, "scale", Vector3.ONE, 0.14)
+	fx._anima(m, 0.42, perno)
+	# l'atterraggio
+	var t0 := 0.25
+	fx._dopo(t0, onda.bind(fx, arrivo + Vector3(0, 0.35, 0), SU, col, c2, 0.5, 3.0, 0.4, 0.05))
+	fx._dopo(t0, fx.fiamme.bind(arrivo, col, 20, 1.2, 2.2, 0.6))
+	fx._dopo(t0, fx.polvere.bind(arrivo, 1.8, 12))
+	fx._dopo(t0, fx.scintille.bind(arrivo + Vector3(0, 0.8, 0), c2, 18, 7.0, 0.45, -10.0, 0.14))
+	fx._dopo(t0, fx.scuoti.bind(0.45))
+
+
+# ====================================================================== Tecniche Supreme
+## Ogni classe ha la sua regia, distesa sulle ondate della tecnica (waves × waveGap). Il server manda l'effetto una
+## volta sola: le ondate le conta la regia.
+static func suprema(fx: Effetti, c: Dictionary) -> void:
+	fx.scuoti(0.9)
+	match String(c.cls):
+		"lama": _giudizio_tuoni(fx, c)
+		"ombra": _mille_ombre(fx, c)
+		"monaco": _drago_celeste(fx, c)
+		_: _collera_cielo(fx, c)
+	if int(c.g) >= 4:
+		fx.scintille((c.qui as Vector3) + Vector3(0, 1.0, 0), Effetti.ORO_PERFETTO, 30, 4.0, 1.0, 2.5, 0.18)
+
+
+static func _dove(c: Dictionary) -> Vector3:
+	return (c.su as Entita).global_position if _vivo(c.su) else (c.la as Vector3)
+
+
+## Giudizio dei Cento Tuoni (Lama): la carica, poi sei spade di fulmine cadono una dopo l'altra in cerchio attorno al
+## bersaglio e lo chiudono in una gabbia di archi elettrici; in fondo cade la spada maestra, alta dodici metri.
+static func _giudizio_tuoni(fx: Effetti, c: Dictionary) -> void:
+	var sk: Dictionary = c.sk
+	var tot := int(sk.get("waves", 4)) * float(sk.get("waveGap", 0.28))
+	var azz: Color = Effetti.PALETTE.fulmine[0]
+	var bianco: Color = Effetti.PALETTE.fulmine[1]
+	var viola: Color = Effetti.PALETTE.fulmine[2]
+	var c2 := c.duplicate()
+	c2["tema"] = "fulmine"
+	c2["colore"] = azz
+	c2["c2"] = bianco
+	carica(fx, c2)
+	var p0 := _dove(c)
+	var quante := 6
+	var R := 3.3
+	var cime: Array = []
+	for k in range(quante):
+		var a := TAU * k / quante + 0.4
+		var fuori := Vector3(cos(a), 0, sin(a))
+		var pp := Dati.suolo(p0.x + fuori.x * R, p0.z + fuori.z * R)
+		var quando := 0.18 + tot * k / quante
+		lama_cade(fx, pp, azz, bianco, 3, 5.2, quando, tot - tot * k / quante + 0.45, fuori * 0.14)
+		fx._dopo(quando + 0.15, TecnicheDestriero._saetta_cielo.bind(fx, pp, bianco, 14.0, 3.0, 0.3, 8))
+		fx._dopo(quando + 0.15, fx.scuoti.bind(0.45))
+		cime.append([pp + Vector3(0, 3.6, 0) + fuori * 0.5, quando + 0.18])
+	# la gabbia: archi fra una spada e la successiva, e da ogni spada al bersaglio
+	for k in range(quante):
+		var a: Array = cime[k]
+		var b: Array = cime[(k + 1) % quante]
+		var da_t := maxf(float(a[1]), float(b[1]))
+		var volte := int((0.3 + tot - da_t) / 0.22) + 1
+		for j in range(maxi(1, volte)):
+			fx._dopo(da_t + 0.22 * j, TecnicheDestriero._arco_elettrico.bind(fx, a[0], b[0], bianco, azz, 0.2, 0.045, 0.5, 2))
+		fx._dopo(float(a[1]) + 0.05, TecnicheDestriero._arco_elettrico.bind(fx, a[0], p0 + Vector3(0, 1.3, 0), bianco, viola, 0.3, 0.04, 0.4, 2))
+	fx.lampo(p0 + Vector3(0, 3, 0), azz, 9.0, 22.0, tot + 0.6)
+	# la spada maestra
+	var fine := 0.3 + tot
+	fx._dopo(fine - 0.15, fx.bagliore.bind(p0 + Vector3(0, 14.0, 0), bianco, 9.0, 0.3))
+	lama_cade(fx, p0, azz, bianco, 4, 12.0, fine - 0.15, 0.55)
+	fx._dopo(fine, TecnicheDestriero._saetta_cielo.bind(fx, p0, bianco, 26.0, 8.0, 0.5, 24))
+	fx._dopo(fine, onda.bind(fx, p0 + Vector3(0, 0.4, 0), SU, azz, bianco, 0.8, 8.0, 0.5, 0.045))
+	fx._dopo(fine + 0.08, onda.bind(fx, p0 + Vector3(0, 2.4, 0), SU, viola, bianco, 0.6, 5.0, 0.45, 0.04))
+	fx._dopo(fine, fx.lastre.bind(p0, 5.5, 10, 2.4, 1.0))
+	fx._dopo(fine, fx.schegge.bind(p0 + Vector3(0, 0.4, 0), 22, 9.0))
+	fx._dopo(fine, fx.scuoti.bind(1.0))
+	for k in range(quante):
+		fx._dopo(fine + 0.02 * k, fx.scintille.bind((cime[k][0] as Vector3), bianco, 14, 8.0, 0.5, -8.0, 0.15))
+
+
+## Pugnale di luce: la forma vera dei pugnali, ingrandita. La punta sta nell'origine, +Y verso il manico.
+static func pugnalone(m: Material, grado: int, lung: float) -> Node3D:
+	var p := Node3D.new()
+	var a := Node3D.new()
+	p.add_child(a)
+	Forme.pugnale(a, clampi(grado, 1, 4))
+	vesti(a, m)
+	a.scale = Vector3.ONE * (lung / 0.5)
+	a.rotation.x = PI
+	a.position.y = lung * 0.95
+	return p
+
+
+## Danza delle Mille Ombre (Ombra): sparisce in fumo; le sue copie circondano il bersaglio e, una dopo l'altra, gli
+## piantano addosso un pugnale d'ombra lungo due metri, da ogni lato; in fondo tutte le lame si strappano via insieme.
+## Niente segni a terra.
+static func _mille_ombre(fx: Effetti, c: Dictionary) -> void:
+	var sk: Dictionary = c.sk
+	var tot := int(sk.get("waves", 3)) * float(sk.get("waveGap", 0.22))
+	var acido: Color = c.colore
+	var scuro: Color = c.c2
+	var viola: Color = c.c3
+	var cremisi := Color(0.95, 0.1, 0.2)
+	var pp: Array = fx._punti_scatto(c, true)
+	fx.sbuffo_ombra(pp[0], c, 1.6)
+	fx._dopo(0.15, fx.sbuffo_ombra.bind(pp[1], c, 1.8))
+	var p0 := _dove(c)
+	var petto := _petto(c)
+	var copie := 8 + int(c.g)
+	var fine := 0.32 + tot
+	for i in range(copie):
+		var a := TAU * i * 0.381966 * 2.0 + 0.3            # sparse: ogni copia lontana dalla precedente
+		var fuori := Vector3(cos(a), 0, sin(a))
+		var pos := Dati.suolo(p0.x + fuori.x * 3.0, p0.z + fuori.z * 3.0)
+		var quando := 0.2 + tot * i / copie
+		fx._dopo(quando, fx.sagoma.bind(pos, atan2(-fuori.x, -fuori.z), scuro, -fuori * 2.2, 0.45))
+		fx._dopo(quando, _pugnale_pianta.bind(fx, petto, fuori + Vector3(0, randf_range(0.15, 0.7), 0), scuro.lerp(viola, 0.25), cremisi, int(c.g), fine - quando))
+		fx._dopo(quando + 0.07, fx.taglio_ombra.bind(petto, a, acido, scuro, randf_range(2.2, 3.0), 2.2, 0.22, randf_range(-1.3, 1.3)))
+		fx._dopo(quando + 0.07, fx.scuoti.bind(0.25))
+		if i % 3 == 0:
+			fx._dopo(quando + 0.07, fx.gocce.bind(petto, acido, 6))
+	# chi sta attorno prende la sua lama
+	for q: Entita in TecnicheDestriero._nemici(fx, c.da, p0, 5.0, 6):
+		if q != c.su:
+			fx._dopo(0.25 + tot * 0.5, _pugnale_pianta.bind(fx, q.petto(), Vector3(randf_range(-0.4, 0.4), 1.0, randf_range(-0.4, 0.4)), scuro.lerp(viola, 0.25), cremisi, 1, tot * 0.5 + 0.1))
+	fx.fumo(p0 + Vector3(0, 0.6, 0), scuro, 14, 2.2, tot + 0.6, 1.6, 0.3)
+	# lo strappo finale: la croce bianca e cremisi
+	fx._dopo(fine, fx.taglio.bind(petto, 0.0, Color(1, 1, 1), 5.0, 3.0, 0.36, 0.8))
+	fx._dopo(fine, fx.taglio.bind(petto, 0.0, cremisi, 5.3, 3.0, 0.4, -0.8))
+	fx._dopo(fine, fx.taglio_ombra.bind(petto, 0.0, acido, scuro, 5.6, 3.0, 0.45, 0.8))
+	fx._dopo(fine, onda.bind(fx, petto, SU, cremisi, Color.WHITE, 0.5, 4.5, 0.4, 0.04))
+	fx._dopo(fine, fx.gocce.bind(petto, acido, 24))
+	fx._dopo(fine, fx.fumo.bind(petto, scuro, 12, 1.2, 0.9, 1.6, 0.6))
+	fx._dopo(fine, fx.scuoti.bind(0.9))
+
+
+## Un pugnale d'ombra arriva da una direzione, si pianta nel punto e resta finché non viene strappato via.
+static func _pugnale_pianta(fx: Effetti, punto: Vector3, da_dove: Vector3, c1: Color, c2: Color, grado: int, resta: float) -> void:
+	var asse := da_dove.normalized()                  # dalla punta verso il manico
+	var m := mat(c1, c2, 0.7, 1.15, 4.0, 0.8)
+	var n := pugnalone(m, maxi(1, grado), 2.0)
+	n.basis = base(asse, SU)
+	var durata := 0.09 + maxf(0.1, resta) + 0.16
+	nasce(fx, n, m, durata, punto + asse * 5.0)
+	var t := vola(n, punto - asse * 0.25, 0.08)
+	t.tween_interval(maxf(0.05, resta))
+	t.tween_property(n, "global_position", punto + asse * 3.5, 0.12)
+	fx._dopo(0.08, fx.scintille.bind(punto, c2, 6, 5.0, 0.3, -8.0, 0.11))
+
+
+## Il drago di fuoco dell'Ascesa: testa con corna e baffi, corpo a segmenti con la cresta, che sale a spirale.
+class Drago:
+	extends Node3D
+	var pezzi: Array = []
+	var t := 0.0
+	var durata := 1.6
+	var raggio := 3.0
+	var alto := 11.0
+	var giri := 2.0
+	var passo := 0.03
+
+	func punto(u: float) -> Vector3:
+		var a := TAU * giri * u
+		var r := raggio * (1.0 - 0.6 * clampf(u, 0.0, 1.0))
+		return Vector3(cos(a) * r, alto * u - 0.4, sin(a) * r)
+
+	func _process(dt: float) -> void:
+		t += dt
+		var u0 := t / durata
+		for i in range(pezzi.size()):
+			var u := u0 - i * passo
+			var n: Node3D = pezzi[i]
+			n.visible = u > 0.0
+			if u > 0.0:
+				var p := punto(u)
+				n.position = p
+				n.basis = Tecniche.base(punto(u + 0.01) - p, Vector3.UP)
+
+
+static func _drago(m: Material, grosso: float, segmenti: int) -> Drago:
+	var d := Drago.new()
+	# la testa: muso lungo +Y, mascella, corna all'indietro, baffi
+	var testa := Node3D.new()
+	Forme.scatola(Vector3(0.9, 1.5, 0.8) * grosso, Vector3(0, 0.3, 0.1) * grosso, m, testa)
+	Forme.scatola(Vector3(0.7, 0.9, 0.5) * grosso, Vector3(0, 1.2, 0.0) * grosso, m, testa)
+	Forme.scatola(Vector3(0.6, 1.3, 0.22) * grosso, Vector3(0, 0.75, -0.5) * grosso, m, testa, Vector3(-0.3, 0, 0))
+	for sgn: float in [-1.0, 1.0]:
+		Forme.cil(0.0, 0.14 * grosso, 1.5 * grosso, Vector3(sgn * 0.32, -0.55, 0.75) * grosso, m, testa, Vector3(-2.3, 0, sgn * 0.25), 5)
+		Forme.tubo([Vector3(sgn * 0.3, 1.5, 0.0) * grosso, Vector3(sgn * 0.9, 1.9, 0.3) * grosso, Vector3(sgn * 1.3, 1.2, 0.6) * grosso, Vector3(sgn * 1.5, 0.2, 0.5) * grosso],
+				[0.05 * grosso, 0.04 * grosso, 0.03 * grosso, 0.01 * grosso], m, testa, 5)
+	d.add_child(testa)
+	d.pezzi.append(testa)
+	for i in range(segmenti):
+		var k := 1.0 - 0.75 * i / float(segmenti)
+		var seg := Node3D.new()
+		Forme.sfera(0.42 * grosso * k, Vector3.ZERO, m, seg, Vector3(1.0, 1.7, 1.0), 8)
+		if i % 2 == 0:
+			Forme.foglia(0.8 * grosso * k, 0.3 * grosso * k, m, seg, Vector3(0, 0, 0.3 * grosso * k), Vector3(0, -PI * 0.5, 0.5), 0.03)
+		d.add_child(seg)
+		d.pezzi.append(seg)
+	vesti(d, m)
+	return d
+
+
+## Ascesa del Drago Celeste (Monaco): un drago di fuoco esce dalla terra e sale a spirale attorno al Monaco; a ogni
+## ondata un anello di fiamma si allarga a un'altezza diversa; in cima il drago ruggisce e la vampa ricade su tutto.
+static func _drago_celeste(fx: Effetti, c: Dictionary) -> void:
+	var sk: Dictionary = c.sk
+	var ondate := maxi(int(sk.get("waves", 3)), 3)
+	var passo := float(sk.get("waveGap", 0.4))
+	var tot := ondate * passo
+	var col: Color = c.colore
+	var c2: Color = c.c2
+	var c3: Color = c.c3
+	var qui: Vector3 = c.qui
+	var r := maxf(float(c.raggio), 6.0)
+	var m := mat(col, c2, 0.5, 1.5, 1.6, 0.8)
+	var d := _drago(m, 0.9 + 0.06 * int(c.g), 24)
+	d.durata = tot + 0.25
+	fx.add_child(d)
+	d.global_position = qui
+	fx._anima(m, tot + 0.85, d)
+	fx.fiamme(qui, col, 30, 1.6, 3.5, 0.9)
+	fx.crepe(qui, Color(col.r, col.g * 0.7, col.b * 0.4, 0.7), r * 0.6, 3.0)
+	fx.lampo(qui + Vector3(0, 2, 0), col, 9.0, 22.0, tot + 0.5)
+	for i in range(ondate):
+		fx._dopo(passo * i, onda.bind(fx, qui + Vector3(0, 0.5 + 1.1 * i, 0), SU, col if i % 2 == 0 else c3, c2, 0.8, r * (0.75 + 0.12 * i), 0.55, 0.035))
+		fx._dopo(passo * i, fx.fiamme.bind(qui, col, 22, r * 0.5, 2.8, 0.8))
+		fx._dopo(passo * i, fx.polvere.bind(qui, r * 0.7, 14))
+		fx._dopo(passo * i, fx.scuoti.bind(0.7))
+		for q: Entita in TecnicheDestriero._nemici(fx, c.da, qui, r, 8):
+			fx._dopo(passo * i + 0.05, fx.fiamme.bind(q.global_position, c3, 8, 0.4, 2.0, 0.5))
+	# il ruggito in cima
+	var cima := qui + Vector3(0, 10.5, 0)
+	var fine := tot + 0.2
+	fx._dopo(fine, onda.bind(fx, cima, SU, c2, Color.WHITE, 0.6, r * 0.9, 0.6, 0.04))
+	fx._dopo(fine + 0.1, onda.bind(fx, cima - Vector3(0, 4.0, 0), SU, col, c2, 0.6, r * 1.1, 0.6, 0.035))
+	fx._dopo(fine, fascio.bind(fx, cima, qui, col, c2, 1.5, 0.6))
+	fx._dopo(fine, fx.bagliore.bind(cima, c2, 9.0, 0.35))
+	fx._dopo(fine, fx.fiamme.bind(qui, col, 40, r * 0.45, 5.0, 1.1))
+	fx._dopo(fine, fx.scintille.bind(cima, c2, 40, 12.0, 1.0, -9.0, 0.2))
+	fx._dopo(fine, fx.scuoti.bind(1.0))
+
+
+## La porta del cielo: due cerchi che girano uno dentro l'altro, con le schegge di stella incastonate.
+static func _porta(fx: Effetti, m: ShaderMaterial, pos: Vector3, raggio: float, durata: float) -> void:
+	var porta := Node3D.new()
+	var fuori := Node3D.new()
+	var dentro := Node3D.new()
+	porta.add_child(fuori)
+	porta.add_child(dentro)
+	Forme.anello(raggio, raggio * 0.033, m, fuori, Vector3.ZERO, Vector3.ZERO, 44)
+	Forme.anello(raggio * 0.7, raggio * 0.021, m, dentro, Vector3.ZERO, Vector3.ZERO, 36)
+	for i in range(8):
+		var a := TAU * i / 8.0
+		var st := scheggia(m, raggio * (0.27 if i % 2 == 0 else 0.17))
+		st.position = Vector3(cos(a), 0, sin(a)) * raggio
+		fuori.add_child(st)
+	vesti(porta, m)
+	fx.add_child(porta)
+	porta.global_position = pos
+	porta.scale = Vector3.ONE * 0.15
+	var t := porta.create_tween()
+	t.tween_property(porta, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(maxf(0.1, durata - 0.5))
+	t.tween_property(porta, "scale", Vector3.ONE * 0.1, 0.25)
+	fuori.create_tween().tween_property(fuori, "rotation:y", TAU * 0.6 * durata, durata)
+	dentro.create_tween().tween_property(dentro, "rotation:y", -TAU * 0.9 * durata, durata)
+	fx._anima(m, durata, porta)
+
+
+## Collera del Cielo (Mistico): la porta del cielo si spalanca sopra tutta l'area e per tutta la durata ne piovono
+## lance di luce e schegge di stella; in fondo scende la lancia maestra dentro una colonna di luce e la porta si chiude.
+static func _collera_cielo(fx: Effetti, c: Dictionary) -> void:
+	var sk: Dictionary = c.sk
+	var ondate := int(sk.get("waves", 5))
+	var tot := ondate * float(sk.get("waveGap", 0.35))
+	var col: Color = c.colore
+	var c2: Color = c.c2
+	var c3: Color = c.c3
+	var la: Vector3 = c.la
+	var r := maxf(float(c.raggio), 6.0)
+	var alto := la + Vector3(0, 8.0, 0)
+	var m := mat(c2, Color.WHITE, 0.6, 1.6, 1.0, 0.85)
+	_porta(fx, m, alto, r * 0.75, tot + 0.9)
+	fx.bagliore((c.qui as Vector3) + Vector3(0, 1.4, 0), c2, 4.0, 0.4)
+	fx.colonna(c.qui, col, 1.2, 9.0, 0.9)
+	fx.lampo(la + Vector3(0, 3, 0), c2, 8.0, 22.0, tot + 0.6)
+	fx.pioggia_stelle(la, r * 0.8, tot, 24, c2)
+	var lance := ondate * 3
+	for i in range(lance):
+		var a := randf() * TAU
+		var dd := r * sqrt(randf()) * 0.9
+		var p := Dati.suolo(la.x + cos(a) * dd, la.z + sin(a) * dd)
+		fx._dopo(0.15 + tot * i / lance, _lancia_cade.bind(fx, p, c2 if i % 2 == 0 else c3, Color.WHITE, randf_range(3.6, 5.2), Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)), 0.4))
+		fx._dopo(0.27 + tot * i / lance, fx.scuoti.bind(0.3))
+	for i in range(ondate):
+		fx._dopo(0.2 + tot * i / ondate, onda.bind(fx, la + Vector3(0, 0.4, 0), SU, col if i % 2 == 0 else c3, c2, 0.8, r * (0.6 + 0.1 * i), 0.5, 0.03))
+		for k in range(2):
+			var a := randf() * TAU
+			var giu := Dati.suolo(la.x + cos(a) * r * 0.7 * randf(), la.z + sin(a) * r * 0.7 * randf()) + Vector3(0, 1.0, 0)
+			fx._dopo(0.2 + tot * i / ondate + 0.1 * k, _scheggia_vola.bind(fx, alto + Vector3(cos(a), 0, sin(a)) * r * 0.5, giu, c3, c2, 1.1, 40.0))
+	# la lancia maestra
+	var fine := tot + 0.35
+	fx._dopo(fine - 0.13, _lancia_cade.bind(fx, la, c2, Color.WHITE, 12.0, Vector3.ZERO, 0.5))
+	fx._dopo(fine, fascio.bind(fx, alto, la, c2, Color(1.0, 0.97, 0.85), 1.8, 0.6))
+	fx._dopo(fine, fx.colonna.bind(la, col, 2.4, 10.0, 0.7))
+	fx._dopo(fine, onda.bind(fx, la + Vector3(0, 0.4, 0), SU, c2, Color.WHITE, 1.0, r * 1.1, 0.55, 0.04))
+	fx._dopo(fine + 0.1, onda.bind(fx, la + Vector3(0, 3.0, 0), SU, c3, c2, 0.8, r * 0.7, 0.5, 0.035))
+	fx._dopo(fine, fx.stelle.bind(la + Vector3(0, 1.0, 0), c2, 34, 8.0, 1.2, 0.0, 0.32))
+	fx._dopo(fine, fx.scuoti.bind(1.0))

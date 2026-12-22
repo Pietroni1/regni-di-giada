@@ -1452,7 +1452,27 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
 - Visti nel banco di prova: tutte le 22 tecniche a quattro istanti; in gioco col server Squarcio, Fendente, Lama del
   Tuono con la Risonanza (di notte) e Lancia di Luce (di giorno). **Non visti**: le altre in gioco, con molti giocatori
   insieme (ogni spada gigante è una decina di mesh; la Raffica lancia 12-28 pugni da 7 mesh l'uno in mezzo secondo),
-  le cure su un alleato vero, i gradi 0 e 4 di tutte. Non toccati: scatti, auree, Risvegli, le quattro Supreme, Ombra.
+  le cure su un alleato vero, i gradi 0 e 4 di tutte.
+- **Le quattro Supreme rifatte** nello stesso stile (`Tecniche.suprema`, una chiamata sola: le ondate le conta la
+  regia; la vecchia `_suprema` di effetti.gd è stata tolta). **Giudizio dei Cento Tuoni** (Lama): la carica, sei spade
+  di fulmine cadono in cerchio attorno al bersaglio e lo chiudono in una gabbia di archi elettrici, poi la spada
+  maestra di dodici metri. **Danza delle Mille Ombre** (Ombra): le copie piantano nel bersaglio, da ogni lato, pugnali
+  d'ombra lunghi due metri (`pugnalone`: la forma vera dei pugnali) che restano conficcati e vengono strappati via
+  tutti insieme; una lama anche sui vicini; **nessun segno a terra** (prima c'erano nube, anello e mirino).
+  **Ascesa del Drago Celeste** (Monaco): un drago di fuoco vero (`Tecniche.Drago`: testa con corna e baffi, 24
+  segmenti con la cresta, sale a spirale attorno al Monaco), un anello di fiamma a ogni ondata, il ruggito in cima.
+  **Collera del Cielo** (Mistico): la porta del cielo (`_porta`, la stessa del Giudizio del Cielo) sopra l'area, una
+  pioggia di lance di luce e schegge di stella, in fondo la lancia maestra dentro una colonna.
+- **Scatti**: `Tecniche.carica` (Lama: una spada di luce apre la strada, sagome lungo il percorso, urto in piedi
+  all'arrivo; archi elettrici o lastre secondo la Via) e `Tecniche.balzo` (Monaco: arco di fuoco nell'aria, ali della
+  gru in cima al salto, atterraggio). Passo d'Ombra, Ala di Vento e Passo di Luce restano quelli di prima.
+  Non toccati: auree, Risvegli, le tecniche dell'Ombra (avevano già regie proprie).
+  Viste nel banco di prova le quattro Supreme e i due scatti; in gioco col server il Giudizio dei Cento Tuoni (di
+  notte) e l'Ascesa del Drago (di giorno). **Non viste in gioco**: Mille Ombre e Collera del Cielo, i due scatti (nel
+  banco chi scatta non si sposta), le Supreme con molti giocatori (la gabbia della Lama tiene sette spade giganti e
+  una quarantina di archi elettrici per un secondo e mezzo). Difetti: le sagome lungo la carica sono capsule (il
+  mattone `sagoma` dell'Ombra), il drago ha la testa a blocchi, la porta del cielo sta a 8 m e con la visuale bassa
+  può restare fuori dallo schermo.
 
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
