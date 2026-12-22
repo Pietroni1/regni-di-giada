@@ -8,6 +8,7 @@
     "start": "node server/index.js",
     "sim": "node tools/sim/simula.mjs",
     "farming": "node tools/sim/farming.mjs",
+    "prova": "node tools/sim/prova.mjs",
     "godot:dati": "node tools/godot/esporta.mjs",
     "web:comprimi": "node tools/web/comprimi.mjs",
     "pacchetto": "node tools/pacchetto/solo.mjs"

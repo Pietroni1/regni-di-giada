@@ -134,15 +134,15 @@ export const MOBS_ALTO = {
     } },
 
   // --- Giardino della Luna Sommersa (terza Prova del Sigillo, livello 45+)
-  statua_muschio: { name: 'Guardiano di Muschio', lvl: 46, hp: 4000, atk: 196, def: 58, exp: 1000, speed: 4.2, aggro: 11, range: 2.8, aspd: 1900, model: 'terracotta', color: 0x4a6a4a, scale: 1.2, respawn: 0, dungeon: true, tael: [150, 280], drops: nessuno },
-  volpe_luna: { name: 'Volpe di Luna', lvl: 46, hp: 2100, atk: 172, def: 32, exp: 800, speed: 7.2, aggro: 14, range: 2.2, aspd: 1250, model: 'wolf', color: 0xc8d0f0, scale: 1.05, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
-  lume_senza_nome: { name: 'Lume dei Senza Nome', cast: { name: 'Fiamma Verde', ms: 2200, mult: 2.8, cd: 8000 }, lvl: 46, hp: 2100, atk: 200, def: 26, exp: 860, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0x70ff90, scale: 1.1, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
-  velo_spore: { name: 'Velo di Spore', lvl: 46, hp: 1900, atk: 165, def: 24, exp: 760, speed: 6.5, aggro: 13, range: 2.3, aspd: 1300, model: 'shade', color: 0x40d8c0, scale: 1, respawn: 0, dungeon: true, tael: [110, 200], drops: nessuno },
-  giardiniere_rovi: { name: 'Giardiniere dei Rovi', cast: { name: 'Falciata delle Spine', ms: 2600, mult: 2.4, cd: 12000, raggio: 7 }, lvl: 47, hp: 11500, atk: 240, def: 64, exp: 3000, speed: 3.9, aggro: 12, range: 3.0, aspd: 2200, model: 'bandit', color: 0x3a5a2a, scale: 1.5, respawn: 0, dungeon: true, tael: [400, 700], drops: nessuno },
-  custode_serra: { name: 'Custode della Serra', cast: { name: 'Schegge di Vetro', ms: 2400, mult: 3.0, cd: 9000 }, lvl: 48, hp: 15000, atk: 250, def: 60, exp: 4200, speed: 4.0, aggro: 11, range: 2.8, aspd: 2000, model: 'terracotta', color: 0x90e0ff, scale: 1.6, respawn: 0, dungeon: true, tael: [1400, 2000], drops: nessuno },
+  statua_muschio: { name: 'Guardiano di Muschio', lvl: 46, hp: 10000, atk: 196, def: 58, exp: 1000, speed: 4.2, aggro: 11, range: 2.8, aspd: 1900, model: 'terracotta', color: 0x4a6a4a, scale: 1.2, respawn: 0, dungeon: true, tael: [150, 280], drops: nessuno },
+  volpe_luna: { name: 'Volpe di Luna', lvl: 46, hp: 5200, atk: 172, def: 32, exp: 800, speed: 7.2, aggro: 14, range: 2.2, aspd: 1250, model: 'wolf', color: 0xc8d0f0, scale: 1.05, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
+  lume_senza_nome: { name: 'Lume dei Senza Nome', cast: { name: 'Fiamma Verde', ms: 2200, mult: 2.8, cd: 8000 }, lvl: 46, hp: 5200, atk: 200, def: 26, exp: 860, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0x70ff90, scale: 1.1, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
+  velo_spore: { name: 'Velo di Spore', lvl: 46, hp: 4800, atk: 165, def: 24, exp: 760, speed: 6.5, aggro: 13, range: 2.3, aspd: 1300, model: 'shade', color: 0x40d8c0, scale: 1, respawn: 0, dungeon: true, tael: [110, 200], drops: nessuno },
+  giardiniere_rovi: { name: 'Giardiniere dei Rovi', cast: { name: 'Falciata delle Spine', ms: 2600, mult: 2.4, cd: 12000, raggio: 7 }, lvl: 47, hp: 26000, atk: 240, def: 64, exp: 3000, speed: 3.9, aggro: 12, range: 3.0, aspd: 2200, model: 'bandit', color: 0x3a5a2a, scale: 1.5, respawn: 0, dungeon: true, tael: [400, 700], drops: nessuno },
+  custode_serra: { name: 'Custode della Serra', cast: { name: 'Schegge di Vetro', ms: 2400, mult: 3.0, cd: 9000 }, lvl: 48, hp: 34000, atk: 250, def: 60, exp: 4200, speed: 4.0, aggro: 11, range: 2.8, aspd: 2000, model: 'terracotta', color: 0x90e0ff, scale: 1.6, respawn: 0, dungeon: true, tael: [1400, 2000], drops: nessuno },
   fiore_luna: { name: 'Fiore di Luna', lvl: 48, hp: 7000, atk: 0, def: 34, exp: 300, speed: 0, aggro: 0, range: 0.5, aspd: 99999, model: 'obelisk', color: 0xb0c8ff, scale: 0.5, respawn: 0, dungeon: true, drops: nessuno },
   dama_luna: {
-    name: 'Lian, la Dama della Luna Sommersa', lvl: 48, hp: 300000, atk: 540, def: 70, exp: 40000, speed: 4.4, aggro: 18, range: 3.6, aspd: 2100,
+    name: 'Lian, la Dama della Luna Sommersa', lvl: 48, hp: 240000, atk: 540, def: 70, exp: 40000, speed: 4.4, aggro: 18, range: 3.6, aspd: 2100,
     model: 'shade', color: 0xb8a0ff, scale: 2.3, respawn: 0, dungeon: true, boss: true, dungeonBoss: true, tael: [6000, 9000], drops: nessuno,
     mecc: {
       fasi: [

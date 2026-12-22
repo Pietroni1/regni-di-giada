@@ -1193,6 +1193,29 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
   a mano; i pipistrelli da vicino; il Giardino non è stato toccato.
 
 
+### Blocco 8 (fatto): una Prova giocata dai bot, Giardino tarato
+- **`npm run prova`** (`tools/sim/prova.mjs`): un gruppo di bot di `farming.mjs` gioca una Prova del Sigillo per intero.
+  Si mettono in gruppo, il capo apre la Prova dal Custode (`/pianta`, `/sigillo`), camminano per le stanze come il
+  client (`prossimoPasso` + il passo di `cripta.gd`), abbattono i branchi dal più vicino per stanze finché le forze
+  bastano, tirano le leve, poi il boss (prima i servitori della corazza); interrompono, escono dai cerchi, bevono
+  ginseng, rinascono dove la Prova li rimette. Opzioni: `--prova giardino|cripta|forgia --vie a,b,c --livello N
+  --sigillo 2 --variante 0 --velocita 3 --ripeti 1 --porte 3960-3961 --verboso` (diario: obiettivi e forze).
+  Un obiettivo che non si chiude in 4 minuti viene lasciato. Le Vie senza rotazione in `farming.mjs` (Benedizione) non
+  si possono usare. Più prove insieme: una per intervallo di `--porte`.
+- **Che cosa ha mostrato** (tre bot fulmine+arco+tempesta al livello minimo, pezzi comuni +0; il bot non sbaglia e non
+  esita: un gruppo vero conta un 50-100% in più): le Prove sono corte rispetto al limite e **i branchi non pesano**:
+  Cripta +2 1:42 e +8 3:12 su 15 minuti; Forgia +2 2:06 e +8 4:18 su 18; in tutte le forze si raggiungono in 30-60
+  secondi e il resto è il boss. Il limite di tempo comincia a contare solo verso +12/+15 (la scala è +10% di vita e
+  +8% di danni a sigillo). **Cripta e Forgia non sono state toccate**: se si vogliono branchi che contano, la stessa
+  cura del Giardino (vita ×2,5 ai mostri normali, boss un po' più corto) vale anche lì — da decidere con l'autore.
+- **Giardino tarato**: vita dei mostri normali ×2,5 (Guardiano di Muschio 10000, Volpe, Lume 5200, Velo 4800,
+  Giardiniere 26000, Custode della Serra 34000) e Lian 300000 → 240000: la durata resta quella, ma un terzo del tempo
+  ora si passa nelle stanze. Misura (velocità 3, una o due prove; il boss varia di ±30 s): +2 2:31-2:38 (due bot 3:46),
+  nessuna caduta, 7-11 ginseng; +5 3:59 (1 caduta); +8 6:01-6:09 (1 caduta, 45 ginseng); +12 8:44 (13 cadute, ancora in
+  tempo); +15 13:47 più 8 minuti di penalità: fuori tempo. Le tre varianti si completano (forze 115-133%); con
+  montagna+ferro+pugnali +5 in 3:22. I 20 minuti restano: non stringono prima di +12.
+- Prove dopo il ritocco: `prove_sigillo.mjs --solo giardino` 49/49, `altolivello.mjs` 33/33.
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il
