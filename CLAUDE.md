@@ -1336,7 +1336,9 @@ Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`
   204 s (in tre, con 560000 di vita, 267 s: per questo è sceso a 430000); Dormiente in tre 168 s (con 680000: 247 s).
   In linea con gli altri (146-178 s in tre, 208-256 in due). Nessuna furia.
 - `altolivello.mjs` 33/33 (l'elenco dei boss ora ne ha cinque). L'impresa «Cacciatore di leggende» resta sui primi tre.
-- **Non visti in gioco** (solo nel bestiario): comparsa, annunci, teschio sulla mappa nelle due mappe nuove.
+- Visti in gioco col server: i due boss comparsi al loro posto (`/boss id`), l'annuncio in chat, la mappa grande con
+  le cinque mappe lontane e i tempi dei boss, la finestra della guida con le due mete nuove, la finestra delle Imprese
+  coi cinque boss, la missione `c37` offerta a un personaggio del 60. **Non visti**: i combattimenti veri (solo coi bot).
   Da sapere: `famiglie.mjs` con la macchina molto carica può fallire una verifica a tempo (rilanciata da sola passa).
 
 ### Blocco 13 (fatto): la catena delle missioni continua fino al 63
