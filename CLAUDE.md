@@ -1339,6 +1339,19 @@ Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`
 - **Non visti in gioco** (solo nel bestiario): comparsa, annunci, teschio sulla mappa nelle due mappe nuove.
   Da sapere: `famiglie.mjs` con la macchina molto carica può fallire una verifica a tempo (rilanciata da sola passa).
 
+### Blocco 13 (fatto): la catena delle missioni continua fino al 63
+`shared/missioni.js`: dodici missioni nuove (`c35`-`c46`, in tutto 46), tutte dalla Viandante Lu (`guida`, che sta nei
+villaggi e all'arrivo di ogni mappa): **oltre le dune** (42-47: serpi, l'esercito d'arenaria, il Campione che porta
+l'insegna di un trono vuoto), **le Vestigia** (48-55: arrivarci, servi e segugi, la guardia della Via Regia, la
+litania scritta nella polvere degli officianti, il Cavaliere dell'Ultimo Giuramento), **il Lago** (56-63: arrivarci,
+la ronda dei portali, le squame che mostrano quello che l'acqua ha visto, Leone di Giada e Serpente del Sonno
+Leggero). Il filo: un re giurò ai tre regni di custodire qualcosa, smise di rispondere e consegnò la sua parola al
+lago; i due boss del mondo (Colui che Sedeva, il Dormiente) sono il seguito facoltativo, **non** obiettivi della
+catena (compaiono a tempo: avrebbero bloccato chi gioca da solo). Premi: pezzi della classe dei livelli 40-60.
+La chiusa della vecchia ultima missione (`c34`) non congeda più: rimanda alla Viandante. Chi aveva finito la catena
+trova la `c35` alla prossima visita. `missioni.mjs` 31/31. È una prima stesura dei testi: **la storia «vera» resta
+da decidere con l'autore** (nomi, tono, che cosa custodiva il re).
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il
