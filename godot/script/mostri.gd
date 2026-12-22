@@ -34,6 +34,8 @@ const BESTIE := {
 	"orso_nero": {"specie": "orso", "mezzaluna": 1.0, "ventre": Color(0.2, 0.16, 0.14), "criniera": Color(0.1, 0.08, 0.08), "occhi": Color(1.0, 0.45, 0.1)},
 	"orso_ventre_giada": {"specie": "orso", "ventre": Color(0.35, 0.85, 0.55), "ventre_luce": 0.9, "criniera": Color(0.08, 0.16, 0.1), "occhi": Color(0.4, 1.0, 0.6), "occhi_luce": 3.0},
 	"tigre_spettrale": {"specie": "tigre", "spettro": Color(0.55, 0.8, 1.0), "strisce": 1.0, "segni": Color(0.7, 0.9, 1.0), "segni_luce": 1.6, "occhi": Color(0.6, 0.9, 1.0), "occhi_luce": 4.0},
+	"madre_canne": {"specie": "tigre", "strisce": 1.0, "segni": Color(0.7, 1.0, 0.55), "segni_luce": 1.9, "ventre": Color(0.86, 0.95, 0.8), "criniera": Color(0.1, 0.26, 0.14),
+			"occhi": Color(1.0, 0.85, 0.3), "occhi_luce": 4.0},
 	"tigre_smeraldo": {"specie": "tigre", "strisce": 1.0, "segni": Color(0.2, 1.0, 0.55), "segni_luce": 1.2, "ventre": Color(0.75, 0.9, 0.78), "occhi": Color(0.3, 1.0, 0.5), "occhi_luce": 3.0},
 	"tigre_sole_rovente": {"specie": "tigre", "strisce": 1.0, "segni": Color(1.0, 0.25, 0.05), "segni_luce": 1.6, "ventre": Color(1.0, 0.85, 0.55), "occhi": Color(1.0, 0.8, 0.2), "occhi_luce": 3.5},
 	"scimmia": {"specie": "scimmia", "taglia": 1.5, "faccia": Color(0.85, 0.42, 0.36), "criniera": Color(0.62, 0.5, 0.36), "scuro": Color(0.25, 0.15, 0.1), "occhi": Color(0.95, 0.6, 0.15)},
@@ -129,6 +131,9 @@ const STATUE := {
 	"sentinella_cripta": {"completo": ["lama", 4], "arma": "lancia", "capi": ["elmo_cornuto"], "materia": 1, "colore": Color(0.38, 0.3, 0.2), "luce": Color(0.6, 0.35, 1.0)},
 	"guerriero_arenaria": {"completo": ["lama", 1], "arma": "sword", "capi": ["elmo_bronzo"], "materia": 2, "colore": Color(0.8, 0.64, 0.42)},
 	"campione_arenaria": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_drago"], "materia": 2, "colore": Color(0.78, 0.6, 0.38), "luce": Color(1.0, 0.7, 0.25), "oro": 1.0},
+	# i capi che prima erano un bandito ingrandito: il resto della figura lo mette capi.gd
+	"yan_fornace": {"completo": ["monaco", 4], "arma": "martello", "testa": "bald", "materia": 3, "colore": Color(0.2, 0.16, 0.15), "luce": Color(1.0, 0.42, 0.08)},
+	"re_miraggio": {"completo": ["mistico", 4], "arma": "scettro", "testa": "bald", "materia": 2, "colore": Color(0.74, 0.5, 0.3), "luce": Color(1.0, 0.5, 0.15), "oro": 1.0},
 	"statua_muschio": {"completo": ["lama", 2], "arma": "lancia", "testa": "topknot", "materia": 3, "colore": Color(0.24, 0.34, 0.27), "luce": Color(0.35, 1.0, 0.6)},
 	"custode_serra": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_bronzo"], "materia": 3, "colore": Color(0.42, 0.6, 0.72), "luce": Color(0.5, 0.9, 1.0), "oro": 0.4},
 	"custode_insonne": {"completo": ["lama", 4], "arma": "sword", "capi": ["elmo_drago"], "materia": 3, "colore": Color(0.22, 0.2, 0.26), "luce": Color(0.65, 0.3, 1.0), "aureola": true},
@@ -173,6 +178,8 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 		p = umanoide(ty, u, vista)
 	if p == null:
 		return null
+	if ty in Capi.CHI:
+		Capi.vesti(p, ty)
 	if capo:
 		segno(p, Color(1.0, 0.35, 0.15) if modello == "general" else (Color(0.65, 0.35, 1.0) if modello == "custode" else colore), 1.5 * vista, true)
 	elif elite:
@@ -240,7 +247,7 @@ static func _tinte(u: Dictionary) -> Dictionary:
 
 
 static func _arma_gioco(arma: String) -> String:
-	return {"lancia": "staff", "falcione": "staff", "cerbottana": "staff"}.get(arma, arma)
+	return {"lancia": "staff", "falcione": "staff", "cerbottana": "staff", "martello": "staff", "scettro": "staff"}.get(arma, arma)
 
 
 static func umanoide(ty: String, u: Dictionary, scala: float) -> Personaggio:
@@ -268,7 +275,7 @@ static func umanoide(ty: String, u: Dictionary, scala: float) -> Personaggio:
 	wear["stivali_cuoio" if int(cl[1]) >= 1 else "sandali"] = true
 	var arma := String(u.get("arma", "sword"))
 	# armi speciali: forma rifatta su un bastone di grado 1 (quelli di grado più alto hanno parti animate)
-	var grado := 1 if arma in ["lancia", "falcione", "cerbottana"] else clampi(int(cl[1]), 1, 4)
+	var grado := 1 if arma in ["lancia", "falcione", "cerbottana", "martello", "scettro"] else clampi(int(cl[1]), 1, 4)
 	var p := Personaggio.umano("base_uomo", wear, _arma_gioco(arma), grado, Color(0.62, 0.47, 0.36), tinte.fascia)
 	p.metti_testa(String(u.get("testa", "short")), Color(0.08, 0.07, 0.06), tinte.stoffa.darkened(0.25))
 	_arma_speciale(p, arma, tinte)
@@ -532,7 +539,7 @@ static func _accessorio(p: Personaggio, a: String, u: Dictionary, tinte: Diction
 
 ## Armi che il gioco non ha: si tiene la presa del bastone (verticale, puntale a terra) e si cambia la forma.
 static func _arma_speciale(p: Personaggio, arma: String, tinte: Dictionary) -> void:
-	if not arma in ["lancia", "falcione", "cerbottana"]:
+	if not arma in ["lancia", "falcione", "cerbottana", "martello", "scettro"]:
 		return
 	for a in p.armi:
 		var n := a as Node3D
@@ -560,6 +567,37 @@ static func _arma_speciale(p: Personaggio, arma: String, tinte: Dictionary) -> v
 				lama.set_meta(Forme.ACCENDI, true)
 				Mostri._cil(0.04, 0.034, 0.1, Vector3(0, 1.36, 0), oro, n, Vector3.ZERO, 8)
 				Mostri._cil(0.0, 0.04, 0.12, Vector3(0, -0.98, 0), oro, n, Vector3.ZERO, 6)
+			"martello":
+				# il maglio di Yan: asta di ferro, testa squadrata con la fascia rovente, punta dietro
+				var scuro := Forme.acciaio(Color(0.18, 0.17, 0.18), 0.5)
+				Mostri._cil(0.028, 0.03, 2.1, Vector3(0, 0.25, 0), scuro, n, Vector3.ZERO, 8)
+				var testa := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.24, 0.26, 0.42)
+				testa.mesh = bm
+				testa.material_override = scuro
+				testa.position = Vector3(0, 1.2, 0.04)
+				n.add_child(testa)
+				var fascia := MeshInstance3D.new()
+				var bf := BoxMesh.new()
+				bf.size = Vector3(0.25, 0.08, 0.43)
+				fascia.mesh = bf
+				fascia.material_override = Forme.luce(Color(1.0, 0.45, 0.08), 3.0)
+				fascia.position = Vector3(0, 1.2, 0.04)
+				fascia.set_meta(Forme.ACCENDI, true)
+				n.add_child(fascia)
+				Mostri._cil(0.0, 0.07, 0.24, Vector3(0, 1.2, -0.28), scuro, n, Vector3(-PI * 0.5, 0, 0), 4)
+				Mostri._cil(0.05, 0.04, 0.1, Vector3(0, 1.02, 0), oro, n, Vector3.ZERO, 8)
+			"scettro":
+				# lo scettro del Re: asta d'oro, disco del sole coi raggi
+				Mostri._cil(0.018, 0.022, 2.3, Vector3(0, 0.2, 0), oro, n, Vector3.ZERO, 8)
+				var sole := Forme.luce(Color(1.0, 0.6, 0.2), 3.0)
+				var disco := Mostri._cil(0.15, 0.15, 0.03, Vector3(0, 1.5, 0), sole, n, Vector3(PI * 0.5, 0, 0), 14)
+				disco.set_meta(Forme.ACCENDI, true)
+				for i in range(8):
+					var ang := TAU * i / 8.0
+					Mostri._cil(0.0, 0.02, 0.14, Vector3(sin(ang) * 0.23, 1.5 + cos(ang) * 0.23, 0), oro, n, Vector3(0, 0, -ang), 4)
+				Mostri._cil(0.19, 0.19, 0.02, Vector3(0, 1.5, 0), oro, n, Vector3(PI * 0.5, 0, 0), 14)
 			"cerbottana":
 				Mostri._cil(0.016, 0.018, 1.7, Vector3(0, 0.45, 0), Forme.opaco(Color(0.55, 0.5, 0.3), 0.6), n, Vector3.ZERO, 8)
 				for i in range(4):

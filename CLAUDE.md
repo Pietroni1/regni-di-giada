@@ -1302,6 +1302,23 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
   gioca), i destrieri nell'acqua, la pioggia sullo specchio, le prestazioni su un PC vero (il piano d'acqua è
   trasparente su tutto lo schermo), la chioma del grande albero da vicino (i cespi da vicino sembrano una rete).
 
+### Blocco 11 (fatto): figure proprie per quattro boss
+Yan e il Re del Miraggio erano un bandito ingrandito in tunica, la Madre delle Canne una tigre verde, Lian un'ombra
+qualsiasi. Ora (`godot/script/capi.gd`, `Capi.vesti(p, ty)` chiamata da `Mostri.crea` per i tipi in `Capi.CHI`; le
+ricette di base stanno in `mostri.gd`): **Yan, il Cuore della Fornace** = corpo di basalto con le crepe di lava
+(`STATUE`, materia 3), maglio con la fascia rovente (arma speciale `martello`), bocca di fornace con la grata nel
+petto, catene a croce, lastra d'incudine sulla spalla, tre camini accesi sulla schiena, fasce roventi alle braccia;
+**Re del Miraggio Rosso** = re d'arenaria e oro (`STATUE`, materia 2, veste del Mistico), corona alta a sette punte
+con la pietra rossa, maschera d'oro con due fessure accese, pendenti, manto a cinque strisce, collare, due anelli
+d'oro che gli girano attorno, scettro col disco del sole (arma speciale `scettro`); **Madre delle Canne Cantanti** =
+tigre a strisce accese con le canne cave che le crescono dal dorso (bocche luminose, nodi, foglie) e una collana di
+canne; **Lian** = falce di luna dietro il capo, tiara di petali, due veli lunghi. Tutto agganciato alle ossa (o ai
+perni delle figure fluttuanti): segue le animazioni. **Da sapere**: nei file con più scheletri Godot rinomina le ossa
+(`chest_7`): `Capi._su(p, osso)` le trova anche così e dà la posa a riposo per mettere i pezzi «in alto» nello
+spazio dello scheletro. Bestiario: `--gruppo=capi` (tutti gli otto boss).
+Visti nel bestiario: fermi, in attacco, in corsa. **Non visti**: in gioco, la caduta, i lanci; i boss delle Prove
+(Generale, Custode Insonne) e il Giurato restano com'erano; mancano ancora boss del mondo per Vestigia e Lago.
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il
