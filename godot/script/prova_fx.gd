@@ -1,0 +1,202 @@
+extends Node3D
+## Banco di prova degli effetti delle tecniche, senza server: un personaggio della classe, uno o più fantocci, e le
+## tecniche chieste lanciate una dopo l'altra; di ognuna si scattano le foto agli istanti dati.
+##   godot --path godot res://scene/prova_fx.tscn --fixed-fps 30 -- --classe=lama --lista=squarcio,lama_tuono
+##         --t=0.12,0.3,0.6 --cartella=/percorso [--l=20] [--ris=1] [--pot=1] [--bersagli=5] [--dist=6] [--sesso=f]
+##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1]
+## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
+## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
+
+const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
+		"monaco": ["bende", "artigli", "guanti_tigre", "guanti_sole"], "mistico": ["bastone_salice", "bastone_luna", "bastone_anello", "bastone_nubi"]}
+
+var ents := {}              # come in Gioco: gli effetti cercano qui i nemici vicini
+var fx: Effetti
+var _arg := {}
+var _io: Entita
+var _bersagli: Array = []
+var _centro := Vector3.ZERO
+var _cam: Camera3D
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--") and a.contains("="):
+			var kv := a.substr(2).split("=", true, 1)
+			_arg[kv[0]] = kv[1]
+	var classe := String(_arg.get("classe", "lama"))
+	var x0 := float(_arg.get("x", "-228"))
+	var z0 := float(_arg.get("z", "-228"))
+	_centro = Vector3(x0, Dati.altezza(x0, z0), z0)
+	_ambiente()
+	_terreno()
+	fx = Effetti.new()
+	add_child(fx)
+	var dist := float(_arg.get("dist", "6"))
+	var grado := clampi(int(_arg.get("grado", "4")), 1, 4)
+	var arma := ""
+	for id in ARMI.get(classe, []):
+		if Dati.ITEMS.has(id):
+			arma = id
+	var armi: Array = []
+	for id in Dati.ITEMS:
+		var v: Dictionary = Dati.ITEMS[id]
+		if String(v.get("type", "")) == "weapon" and String(v.get("wt", "")) == String(Dati.CLASSES.get(classe, {}).get("weapon", "")) and int(v.get("tier", 0)) == grado:
+			armi.append(id)
+	if arma == "" and not armi.is_empty():
+		arma = armi[0]
+	if _arg.has("arma"):
+		arma = String(_arg.arma)
+	_io = Entita.da_info({"id": 1, "k": "p", "n": "", "x": x0, "z": z0 - dist * 0.5, "r": 0.0, "cls": classe, "sx": String(_arg.get("sesso", "m")),
+			"kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": arma, "b": "armatura_nubi" if grado >= 4 else "corazza_lamelle"}, true)
+	add_child(_io)
+	ents[1] = _io
+	var quanti := int(_arg.get("bersagli", "1"))
+	for i in range(quanti):
+		var off := Vector3.ZERO
+		if i > 0:
+			var a := TAU * (i - 1) / maxf(1.0, quanti - 1.0) + 0.4
+			off = Vector3(cos(a), 0, sin(a)) * 3.0
+		var b := Entita.da_info({"id": 10 + i, "k": "m", "ty": String(_arg.get("mostro", "fantoccio")), "n": "", "x": x0 + off.x, "z": z0 + dist * 0.5 + off.z, "r": PI, "lvl": 30, "hp": 100, "mhp": 100})
+		add_child(b)
+		ents[10 + i] = b
+		_bersagli.append(b)
+	_cam = Camera3D.new()
+	_cam.fov = 38.0
+	add_child(_cam)
+	var yaw := float(_arg.get("yaw", "0.95"))
+	var zoom := float(_arg.get("zoom", "1"))
+	var lontano := (dist * 1.25 + 9.0) / zoom
+	var su := float(_arg.get("su", "0.3"))
+	var mira := _centro + Vector3(0, float(_arg.get("mira", "2.2")), 0)
+	_cam.position = mira + Vector3(sin(yaw) * cos(su), sin(su), -cos(yaw) * cos(su)).rotated(Vector3.UP, PI * 0.5) * lontano
+	_cam.look_at(mira)
+	_cam.current = true
+	_regia.call_deferred()
+
+
+func _regia() -> void:
+	await get_tree().create_timer(0.7).timeout
+	var cartella := String(_arg.get("cartella", "user://"))
+	var tempi: Array = []
+	for t in String(_arg.get("t", "0.15,0.4")).split(","):
+		tempi.append(float(t))
+	tempi.sort()
+	for voce in String(_arg.get("lista", "squarcio")).split(","):
+		var id := voce.get_slice("@", 0)
+		var sk: Dictionary = (Dati.SKILLS.get(id, {}) as Dictionary).duplicate()
+		if sk.is_empty():
+			print("tecnica sconosciuta: ", id)
+			continue
+		if voce.contains("@"):
+			sk["via"] = voce.get_slice("@", 1)
+		var su: Entita = _bersagli[0] if not _bersagli.is_empty() else null
+		var tipo := String(sk.get("type", ""))
+		var m := {"sk": id, "l": int(_arg.get("l", "1"))}
+		if _arg.has("ris"):
+			m["ris"] = 1
+		if _arg.has("pot"):
+			m["pot"] = 1
+		if tipo == "aoe_target" and su != null:
+			m["x"] = su.x
+			m["z"] = su.z
+		if tipo in ["buff", "aura", "hot_self", "shield", "aoe_self"] or tipo.begins_with("heal"):
+			su = _io if tipo != "aoe_self" else null
+		if su != null and su != _io:
+			_io.guarda(su)
+		if _io.corpo != null:
+			if String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"]:
+				_io.corpo.attacca()
+			else:
+				_io.corpo.lancia()
+		var onde := int(sk.get("waves", 1))
+		for w in range(onde):
+			get_tree().create_timer(maxf(0.001, w * float(sk.get("waveGap", 0.3)))).timeout.connect(_lancia.bind(sk, su, m, w))
+		if _arg.has("film"):
+			await get_tree().create_timer(float(_arg.get("film", "2.5"))).timeout
+			continue
+		var prima := 0.0
+		for t: float in tempi:
+			await get_tree().create_timer(maxf(0.001, t - prima)).timeout
+			prima = t
+			await RenderingServer.frame_post_draw
+			var nome := "%s/%s_%04d.png" % [cartella, voce.replace("@", "-"), int(round(t * 1000.0))]
+			get_viewport().get_texture().get_image().save_png(nome)
+			print("foto: ", nome)
+		await get_tree().create_timer(2.2).timeout
+	print("prova finita")
+	get_tree().quit()
+
+
+func _lancia(sk: Dictionary, su: Entita, m: Dictionary, onda: int) -> void:
+	if onda == 0:
+		fx.tecnica(sk, _io, su, m)
+	else:
+		var m2 := m.duplicate()
+		m2["w"] = onda
+		fx.tecnica(sk, _io, su, m2)
+
+
+func _process(_dt: float) -> void:
+	# la scossa dei colpi, come la visuale del gioco
+	if fx != null and fx.tremore > 0.0:
+		_cam.h_offset = randf_range(-1, 1) * fx.tremore * 0.06
+		_cam.v_offset = randf_range(-1, 1) * fx.tremore * 0.06
+	else:
+		_cam.h_offset = 0.0
+		_cam.v_offset = 0.0
+
+
+func _ambiente() -> void:
+	var notte := _arg.has("notte")
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	var cielo := Sky.new()
+	var mat := ProceduralSkyMaterial.new()
+	mat.sky_top_color = Color(0.03, 0.04, 0.1) if notte else Color(0.3, 0.46, 0.72)
+	mat.sky_horizon_color = Color(0.1, 0.11, 0.2) if notte else Color(0.7, 0.75, 0.8)
+	mat.ground_horizon_color = Color(0.06, 0.07, 0.12) if notte else Color(0.45, 0.48, 0.46)
+	mat.ground_bottom_color = mat.ground_horizon_color
+	cielo.sky_material = mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = cielo
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 1.6 if notte else 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 6.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.8
+	env.glow_hdr_threshold = 1.0
+	we.environment = env
+	add_child(we)
+	var sole := DirectionalLight3D.new()
+	sole.rotation_degrees = Vector3(-48, 30, 0)
+	sole.light_energy = 0.22 if notte else 1.25
+	sole.light_color = Color(0.6, 0.7, 1.0) if notte else Color(1, 0.97, 0.9)
+	sole.shadow_enabled = true
+	add_child(sole)
+
+
+## Un quadrato del terreno vero attorno al punto (le tecniche posano le cose con Dati.suolo).
+func _terreno() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 40
+	var passo := 2.0
+	for iz in range(n):
+		for ix in range(n):
+			var q: Array = []
+			for d: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+				var x: float = _centro.x + (ix + d.x - n * 0.5) * passo
+				var z: float = _centro.z + (iz + d.y - n * 0.5) * passo
+				q.append(Vector3(x, Dati.altezza(x, z), z))
+			for k in [0, 1, 2, 0, 2, 3]:
+				st.add_vertex(q[k])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var tm := StandardMaterial3D.new()
+	tm.albedo_color = Color(0.2, 0.26, 0.17) if not _arg.has("notte") else Color(0.16, 0.2, 0.22)
+	tm.roughness = 1.0
+	mi.material_override = tm
+	add_child(mi)

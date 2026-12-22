@@ -1405,6 +1405,55 @@ Lama da sola come bozza; l'autore: «ci sta, per ora va bene così, continuiamo�
 - Da decidere con l'autore: se rifare anche le sagome di Ombra, Monaco e Mistico come quella della Lama (ora hanno
   solo le aggiunte), se togliere i completi vecchi della Lama dai PNG, se i calzari devono tornare a cambiare aspetto.
 
+### Blocco 15 (fatto): una regia propria per ogni tecnica di Lama, Monaco e Mistico
+L'autore: «personalizziamo ed epicizziamo gli effetti delle spell». Prima Lama, Monaco e Mistico avevano effetti per
+TIPO (`fx`: slash, spin, bolt…) dentro il tema della Via: due tecniche dello stesso tipo si somigliavano, ed erano
+quasi tutte segni piatti a terra (anelli, sigilli, rune) più particelle. Ora **ogni tecnica ha la sua figura**, fatta
+di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a cavallo pure).
+- `godot/script/tecniche.gd` (`Tecniche.ha(sk)` / `Tecniche.tecnica(fx, c)`, chiamata da `Effetti.tecnica` prima dei
+  temi; elenco `REGIE`, una funzione per tecnica). Chi non è nell'elenco (scatti, auree, Risvegli, Supreme, Ombra)
+  passa per le strade di prima. Queste tecniche **non** passano più da `_arricchisci` né da `_firma` (niente segni a
+  terra d'annuncio): la figura cresce da sé col grado di padronanza (`c.g`: più lame, più pugni, forme più grandi) e
+  al grado Perfetta c'è una salita di scintille d'oro. `_potenziato` (Risveglio) resta; la Risonanza ha una versione
+  sua (`Tecniche._risonanza`: un anello vero e una figura del tema su ogni nemico vicino — spade che cadono, lastre,
+  pugni dall'alto, loti, lance, colonne di giada).
+- **Oggetti spettrali**: `shader/fx_spettro.gdshader` (corpo velato nel colore, contorno e venature accesi, `fase`
+  0-1: nasce, resta, si sbriciola dal rumore) e `Tecniche.mat(c1, c2, pieno, forza, grana, esce)`. Attrezzi:
+  `spadone` (la forma VERA della spada del grado, `Forme.spada`, ingrandita; `punta = true` mette l'origine in punta),
+  `pugno`, `palmo`, `lancia`, `scheggia` (rombo di stella), `loto` (petali che si aprono: `_sboccia`), `ala` (ventaglio
+  di penne), `onda` (anello vero, un toro attorno a un asse qualsiasi: sostituisce gli anelli a terra), `fascio`
+  (cilindro di luce fra due punti), `_scaglie` (piastre che si chiudono sul corpo), `lama_cade`, `_lancia_cade`,
+  `_pugno_vola`, `nasce`/`vola`, `base(dir, su)` (asse Y lungo una direzione). **Da sapere**: i colori chiari dei temi
+  moltiplicati diventano bianco (`mat` satura il colore del corpo); le lame a facce piatte non hanno contorno acceso
+  (la luce di taglio vuole normali curve): contano le venature.
+- **Lama**: *Squarcio* spada di luce che spazza davanti (croce dal grado Esperta); *Fendente Rotante* ruota di 3-5
+  spade attorno a sé; *Affondo dell'Ira* l'ira prende fuoco, una spada di sei metri parte da dietro le spalle e
+  trapassa il bersaglio (lame di scorta col grado); *Lama del Tuono* una spada di fulmine alta come una casa cade dal
+  cielo, resta piantata a scaricare archi elettrici, poi esplode; *Martello della Montagna* un maglio di roccia con
+  le fasce di brace cala dall'alto, lastre e schegge; *Radici della Montagna* tre onde di lastre, un filo di brace
+  da ogni nemico provocato, scaglie di pietra che si chiudono addosso.
+- **Monaco**: *Pugno di Ferro* un pugno di fuoco grande come uno scudo (due dal grado Esperta); *Calcio della Gru* due
+  ali di fuoco che spazzano il giro e penne ardenti; *Onda di Chi* carica fra le mani e un fascio con gli anelli che
+  gli corrono lungo; *Palmo che Spezza* una mano aperta alta due metri; *Raffica dei Cento Pugni* grandinata di pugni
+  e un pugno enorme in fondo; *Pelle di Bronzo* piastre di bronzo che si chiudono sul corpo, gong; *Vortice Interiore*
+  un loto grande quanto una stanza sboccia sotto il bersaglio; *Meditazione* loto sotto chi medita, luci di giada.
+- **Mistico**: *Dardo di Luce* scheggia di stella che gira con la coda (due di scorta); *Sfera Celeste* sfera
+  armillare che vola e si spalanca in cupola e pioggia di stelle; *Lancia di Luce* una lancia di otto metri scende di
+  sbieco, ventaglio di lance minori; *Giudizio del Cielo* la porta del cielo (due cerchi con le stelle incastonate) e
+  una colonna larga come una torre; *Sigillo del Silenzio* talismani di carta che girano attorno alla testa e
+  bruciano; *Occhio del Ciclone* archi di vento che salgono girando; *Scudo di Giada* piastre esagonali che si
+  incastrano in cupola; *Benedizione di Giada* aureola che scende, due ali di luce, penne d'oro.
+- **Banco di prova** (ora nel progetto): `godot --path godot res://scene/prova_fx.tscn --fixed-fps 30 -- --classe=lama
+  --lista=squarcio,lama_tuono@fulmine --t=0.12,0.3,0.6 --cartella=DIR [--l=20] [--ris=1] [--pot=1] [--bersagli=5]
+  [--notte=1] [--zoom=1.3] [--mira=2.2] [--film=2.3]` (`id@via` forza la Via; foto `<id>_<ms>.png`; con `--film` e
+  `--write-movie` lancia e aspetta). Usa un quadrato del terreno vero attorno a (-228, -228).
+  **Da sapere**: i veli bianchi a triangolo accanto a chi attacca nelle foto sono la scia dell'arma (`Equip.Scia`) a
+  pochi fotogrammi al secondo, non un difetto delle tecniche.
+- Visti nel banco di prova: tutte le 22 tecniche a quattro istanti; in gioco col server Squarcio, Fendente, Lama del
+  Tuono con la Risonanza (di notte) e Lancia di Luce (di giorno). **Non visti**: le altre in gioco, con molti giocatori
+  insieme (ogni spada gigante è una decina di mesh; la Raffica lancia 12-28 pugni da 7 mesh l'uno in mezzo secondo),
+  le cure su un alleato vero, i gradi 0 e 4 di tutte. Non toccati: scatti, auree, Risvegli, le quattro Supreme, Ombra.
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il

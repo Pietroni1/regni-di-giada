@@ -850,6 +850,10 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 		if c.pot:
 			_potenziato(c)
 		return
+	if Tecniche.ha(sk):
+		# Lama, Monaco, Mistico: una regia propria per tecnica (tecniche.gd), fatta di oggetti veri e non di segni a terra
+		Tecniche.tecnica(self, c)
+		return
 	if c.pot:
 		_potenziato(c)
 	_arricchisci(c)
