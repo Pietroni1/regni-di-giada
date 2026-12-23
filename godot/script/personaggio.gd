@@ -3,7 +3,7 @@ extends Node3D
 ## Aspetto di una creatura: modello con scheletro, capi indossati, arma e animazioni.
 ## Umani: corpo base di modelli/ + animazioni condivise di mixamo_anim.glb. Animali: animali.glb.
 
-const CICLICHE := ["fermo", "camminata", "corsa", "sella", "passo"]
+const CICLICHE := ["fermo", "camminata", "corsa", "sella", "passo", "guardia", "lancio"]
 const ATTACCHI := {
 	"sword": ["spada_1", "spada_2", "spada_3"], "daggers": ["pugnali", "pugni", "pugni_2"], "bow": ["arco"],
 	"fists": ["pugni", "calcio"], "staff": ["magia"],
@@ -11,6 +11,8 @@ const ATTACCHI := {
 ## Dopo quanti secondi, da quando parte, un gesto arriva a segno: l'istante in cui la mano, la zampa o il morso va più veloce (misurato
 ## sulle ossa di ogni figura; l'arco: quando la corda scatta). Le bestie hanno tutte «attacco»: si distinguono dalla durata.
 const A_SEGNO := {"spada_1": 0.25, "spada_2": 0.25, "spada_3": 0.25, "pugnali": 0.25, "pugni": 0.13, "pugni_2": 0.15, "calcio": 0.25, "arco": 0.34, "magia": 0.16}
+const GUARDIE := {"sword": "guardia_spada", "daggers": "guardia_pugnali", "bow": "guardia_arco", "fists": "guardia_pugni", "staff": "guardia_bastone"}
+const IN_LOTTA := 4500           # millisecondi in cui, dopo l'ultimo gesto, si resta in guardia
 const PosaArmaScript := preload("res://script/posa_arma.gd")
 const SPECIE := {"wolf": "lupo", "boar": "cinghiale", "bear": "orso", "tiger": "tigre", "horse": "cavallo"}
 ## motivo ornamentale degli orli dei completi (ornati.gdshaderinc): onde e nuvole, denti, grani, rombi ricamati
@@ -28,7 +30,13 @@ var modello := ""         # nome del modello in indice.json (per le misure della
 var morto := false
 var attacchi: Array = ["spada_1", "spada_2", "spada_3"]
 var _lancio := "magia"
+var famiglia := ""               # di chi sono i gesti: "" le persone, sennò la specie o il file della creatura (gesti.gd)
+var ritmo := 0.0                 # ogni quanti secondi attacca (0 = non si sa): un gesto più lungo si affretta, uno più corto resta com'è
 var _a_segno := 0                # millisecondi dell'orologio: quando il gesto in corso arriva a segno
+var _fine_gesto := 0             # … quando finisce
+var _da_libero := 0              # … da quando può partirne un altro senza tagliare niente che conti
+var _tecnica_fino := 0           # … lo stesso, se è il gesto di una tecnica
+var _scia := Vector2i.ZERO       # … fra quando e quando l'arma lascia la scia
 var _cammina := "camminata"
 var _corsa := "corsa"
 var _blocco := 0.0         # secondi rimasti di un'animazione singola (attacco, colpito)
@@ -42,8 +50,10 @@ var _tipo_arma := ""
 var _tween_tiro: Tween = null
 var _posa: SkeletonModifier3D = null    # chiude le dita sull'arma, ruota il polso, piega il gomito (posa_arma.gd)
 var _albero: AnimationTree = null      # solo umani: movimento sotto, colpi sulla parte alta del corpo
-var _nodo_colpo: AnimationNodeAnimation
-var _nodo_singola: AnimationNodeOneShot
+var _posti: Array = []                 # i due posti dei gesti: { gesto, su, giu } (vedi _crea_albero)
+var _posto := 0                        # … e quale è in uso
+var _gambe := false                    # il gesto in corso muove anche le gambe
+var _prepara := false                  # sta preparando un incantesimo (gesto ad anello)
 var _stato := ""
 var _muove := false
 ## stoffe sciolte (mantelli, sopravvesti, stole, capelli lunghi) e il vento della corsa che le muove: vedi _soffia
@@ -259,49 +269,62 @@ static func _libreria_umani(modello: String, sk: Skeleton3D) -> AnimationLibrary
 				for k in range(a.track_get_key_count(i)):
 					var v: Vector3 = a.track_get_key_value(i, k)
 					a.track_set_key_value(i, k, v * fatt if intero else Vector3(0.0, v.y * fatt, 0.0))
-		a.loop_mode = Animation.LOOP_LINEAR if nome in CICLICHE else Animation.LOOP_NONE
+		a.loop_mode = Animation.LOOP_LINEAR if nome in CICLICHE or String(nome).begins_with("guardia_") else Animation.LOOP_NONE
 		lib.add_animation(nome, a)
 	sorgente.free()
 	_librerie[modello] = lib
 	return lib
 
 
-## Albero di animazione degli umani: fermo/camminata/corsa/morte sfumati fra loro, e sopra un colpo singolo che,
-## se ci si sta muovendo, prende solo la parte alta del corpo (così si colpisce correndo senza far scivolare i piedi).
+## Albero di animazione degli umani: fermo/camminata/corsa/morte sfumati fra loro e, sopra, i gesti singoli (attacchi, tecniche, colpi presi).
+## I gesti hanno **due posti** che si alternano: quello nuovo sale mentre il vecchio scende, sennò passando dall'uno all'altro la figura scattava.
+## In ogni posto il gesto gira due volte insieme: `su` dalla vita in su, `giu` bacino e gambe. Così chi comincia a camminare a metà di un colpo
+## lo finisce con le braccia mentre le gambe passano, sfumando, alla camminata.
 func _crea_albero(radice: Node3D) -> void:
 	var bt := AnimationNodeBlendTree.new()
 	var tr := AnimationNodeTransition.new()
 	tr.xfade_time = 0.2
-	var stati := ["fermo", "camminata", "corsa", "morte", "sella"]
+	var stati := ["fermo", "camminata", "corsa", "morte", "sella", "guardia"]
 	tr.input_count = stati.size()
 	bt.add_node("base", tr)
 	for i in range(stati.size()):
 		tr.set_input_name(i, stati[i])
 		var an := AnimationNodeAnimation.new()
-		an.animation = stati[i]
+		an.animation = stati[i] if stati[i] != "guardia" else _guardia()
 		bt.add_node("a_" + stati[i], an)
 		bt.connect_node("base", i, "a_" + stati[i])
 	bt.add_node("vel_base", AnimationNodeTimeScale.new())
 	bt.connect_node("vel_base", 0, "base")
-	_nodo_colpo = AnimationNodeAnimation.new()
-	_nodo_colpo.animation = attacchi[0] if not attacchi.is_empty() else "colpito"
-	bt.add_node("colpo", _nodo_colpo)
-	bt.add_node("vel_colpo", AnimationNodeTimeScale.new())
-	bt.connect_node("vel_colpo", 0, "colpo")
-	_nodo_singola = AnimationNodeOneShot.new()
-	_nodo_singola.fadein_time = 0.08
-	_nodo_singola.fadeout_time = 0.18
 	var percorso := String(radice.get_path_to(scheletro))
-	for osso in PARTE_ALTA:
-		_nodo_singola.set_filter_path(NodePath("%s:%s" % [percorso, osso]), true)
+	var alte: Array[NodePath] = []
+	var basse: Array[NodePath] = []
 	for i in range(scheletro.get_bone_count()):
 		var nome := scheletro.get_bone_name(i)
-		if nome.begins_with("hand_L_") or nome.begins_with("hand_R_"):
-			_nodo_singola.set_filter_path(NodePath("%s:%s" % [percorso, nome]), true)
-	bt.add_node("singola", _nodo_singola)
-	bt.connect_node("singola", 0, "vel_base")
-	bt.connect_node("singola", 1, "vel_colpo")
-	bt.connect_node("output", 0, "singola")
+		var alta := nome in PARTE_ALTA or nome.begins_with("hand_L_") or nome.begins_with("hand_R_")
+		(alte if alta else basse).append(NodePath("%s:%s" % [percorso, nome]))
+	var sotto := "vel_base"
+	for strato in ["giu", "su"]:
+		for k in range(2):
+			if strato == "giu":
+				_posti.append({})
+			var gesto := AnimationNodeAnimation.new()
+			gesto.animation = "colpito"
+			var sigla := "%s_%d" % [strato, k]
+			bt.add_node("gesto_" + sigla, gesto)
+			bt.add_node("vel_" + sigla, AnimationNodeTimeScale.new())
+			bt.connect_node("vel_" + sigla, 0, "gesto_" + sigla)
+			var uno := AnimationNodeOneShot.new()
+			uno.fadein_time = 0.1
+			uno.fadeout_time = 0.2
+			uno.filter_enabled = true
+			for osso in (alte if strato == "su" else basse):
+				uno.set_filter_path(osso, true)
+			bt.add_node(sigla, uno)
+			bt.connect_node(sigla, 0, sotto)
+			bt.connect_node(sigla, 1, "vel_" + sigla)
+			sotto = sigla
+			_posti[k][strato] = gesto
+	bt.connect_node("output", 0, sotto)
 	_albero = AnimationTree.new()
 	_albero.tree_root = bt
 	radice.add_child(_albero)
@@ -309,6 +332,14 @@ func _crea_albero(radice: Node3D) -> void:
 	_albero.active = true
 	_stato = "fermo"
 	_albero.set("parameters/base/transition_request", "fermo")
+
+
+## La posa di chi è pronto a colpire, con la sua arma in mano.
+func _guardia() -> String:
+	var sua: String = GUARDIE.get(_tipo_arma, "")
+	if player.has_animation(sua):
+		return sua
+	return "guardia" if player.has_animation("guardia") else "fermo"
 
 
 # ------------------------------------------------------------------ animali
@@ -379,6 +410,7 @@ static func quadrupede(file: String, specie: String, mat: Material, scala := 1.0
 	p.player.add_animation_library("", lib)
 	p._cammina = "passo"
 	p._lancio = "attacco"
+	p.famiglia = specie
 	p.attacchi = ["attacco"]
 	radice.scale = Vector3.ONE * scala
 	var testa := p.scheletro.find_bone("head")
@@ -405,6 +437,7 @@ static func creatura(file: String, alta := 0.0, aspetto := {}) -> Personaggio:
 	for n in p.player.get_animation_list():
 		p.player.get_animation(n).loop_mode = Animation.LOOP_LINEAR if String(n) in ["fermo", "passo", "corsa"] else Animation.LOOP_NONE
 	p._cammina = "passo"
+	p.famiglia = file.trim_prefix("creatura_")
 	p._lancio = "lancio" if p.player.has_animation("lancio") else "attacco"
 	p.attacchi = ["attacco"]
 	# l'altezza vera si misura sulla pelle (lo scheletro di questi modelli è in centimetri, scalato da un nodo)
@@ -813,10 +846,16 @@ func muovi(velocita: float, dt: float) -> void:
 	if _piedi != null:
 		# piedi dritti in cammino e in corsa; da fermi resta un filo dell'apertura naturale
 		_piedi.peso = lerpf(_piedi.peso, 0.0 if in_sella else (1.0 if _muove else 0.7), minf(1.0, dt * 8.0))
+	var adesso := Time.get_ticks_msec()
 	if not _scie.is_empty() and _albero != null:
-		var colpisce: bool = _albero.get("parameters/singola/active")
+		var colpisce := adesso >= _scia.x and adesso < _scia.y and not morto
 		for sc in _scie:
-			(sc as Equip.Scia).attiva = colpisce and not morto
+			(sc as Equip.Scia).attiva = colpisce
+	if _prepara and adesso > _fine_gesto + 150:
+		smetti()                              # il lancio è finito e nessuna tecnica ne ha preso il posto
+	if _gambe and (_muove or in_sella):
+		_gambe = false                        # si è messo a camminare a metà del gesto: le braccia lo finiscono, le gambe camminano
+		_chiedi("giu", _posto, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	if in_sella:
 		if _stato != "sella" and _albero != null:
 			_stato = "sella"
@@ -832,6 +871,8 @@ func muovi(velocita: float, dt: float) -> void:
 		elif _muove:
 			stato = "camminata"
 			passo = clampf(velocita / 2.0, 0.7, 1.6)
+		elif adesso < _fine_gesto + IN_LOTTA:
+			stato = "guardia"
 		if stato != _stato:
 			_stato = stato
 			_albero.set("parameters/base/transition_request", stato)
@@ -857,24 +898,115 @@ func muovi(velocita: float, dt: float) -> void:
 		player.speed_scale = ritmo
 
 
-func _singola(n: String, durata_max := 0.8) -> void:
-	if player == null or morto:
-		return
+## Fa un gesto alla velocità in cui è disegnato, o più in fretta se ha meno tempo (`entro` secondi), mai oltre Gesti.FRETTA. Quelli non ancora
+## misurati (gesti.json) si stringono come prima dentro `entro`. Rende fra quanti secondi arriva a segno (0 = non si fa).
+func fai(n: String, entro := 0.0) -> float:
 	var nome := _nome(n)
-	if not player.has_animation(nome):
-		return
-	var lung := player.get_animation(nome).length
-	var vel := maxf(1.0, lung / durata_max)
+	if player == null or morto or not player.has_animation(nome):
+		return 0.0
+	var m := Gesti.di(nome, famiglia)
+	var lunga := player.get_animation(nome).length
+	var vel := maxf(1.0, lunga / entro) if entro > 0.0 else 1.0
+	if not m.is_empty():
+		vel = minf(vel, Gesti.FRETTA)
+	var ora := Time.get_ticks_msec()
+	var segno := Gesti.segno(nome, famiglia)
+	segno = (segno if segno >= 0.0 else A_SEGNO.get(nome, 0.25) * vel) / vel
+	_a_segno = ora + int(1000.0 * segno)
+	_fine_gesto = ora + int(1000.0 * lunga / vel)
+	_da_libero = ora + int(1000.0 * float(m.get("libero", lunga * 0.8)) / vel)
+	var scia: Array = m.get("scia", [])
+	_scia = Vector2i(ora + int(1000.0 * float(scia[0]) / vel), ora + int(1000.0 * float(scia[1]) / vel)) if scia.size() == 2 else Vector2i(ora, _fine_gesto)
+	_prepara = false
 	if _albero != null:
-		_nodo_colpo.animation = nome
-		_nodo_singola.filter_enabled = _muove or in_sella      # in sella il colpo prende solo la parte alta: le gambe restano sul cavallo
-		_albero.set("parameters/vel_colpo/scale", vel)
-		_albero.set("parameters/singola/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
-		return
+		var prima := _posto
+		_posto = 1 - _posto
+		_gambe = not (_muove or in_sella)       # in sella e camminando il gesto prende solo la parte alta: le gambe restano dove sono
+		for strato in ["giu", "su"]:
+			_chiedi(strato, prima, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+			if strato == "giu" and not _gambe:
+				continue
+			(_posti[_posto][strato] as AnimationNodeAnimation).animation = nome
+			_albero.set("parameters/vel_%s_%d/scale" % [strato, _posto], vel)
+			_chiedi(strato, _posto, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+		return segno
 	player.speed_scale = 1.0
-	player.play(nome, 0.08, vel)
-	_blocco = lung / vel
+	player.play(nome, 0.1, vel)
+	if player.current_animation_position > 0.0:
+		player.seek(0.0)                       # lo stesso gesto due volte di fila: riparte
+	_blocco = lunga / vel
 	_base = ""
+	return segno
+
+
+## Il gesto disegnato per una tecnica: il suo id, o `id__arco` con l'arco in mano. "" = non ce n'è uno.
+func gesto_di(id: String) -> String:
+	if player == null or _albero == null:
+		return ""
+	if _tipo_arma == "bow" and player.has_animation(id + "__arco"):
+		return id + "__arco"
+	return id if player.has_animation(id) else ""
+
+
+## Fa il gesto di una tecnica; se non ne ha uno suo, uno dell'attacco normale (`colpo`) o quello del lancio.
+func tecnica(id: String, colpo: bool) -> void:
+	var g := gesto_di(id)
+	if g != "":
+		fai(g)
+		scuoti(3.0 if _att_i % 2 == 0 else -3.0, -6.0)
+	elif colpo:
+		attacca()
+	else:
+		lancia()
+	_tecnica_fino = _da_libero
+
+
+## Quanto deve aspettare la regia di una tecnica (effetti, suoni, colpi) perché il gesto arrivi a segno: la regia, da sola, fa cadere il
+## suo colpo dopo `arriva` secondi (SuoniLotta.ARRIVO).
+func ritardo(id: String, arriva: float) -> float:
+	var g := gesto_di(id)
+	return maxf(0.0, Gesti.segno(g) - arriva) if g != "" else 0.0
+
+
+## Quanto dopo il primo arriva l'i-esimo colpo di una tecnica che ne dà più d'uno.
+func colpo_dopo(id: String, i: int) -> float:
+	var segni: Array = Gesti.di(gesto_di(id)).get("segni", []) if i > 0 else []
+	return float(segni[mini(i, segni.size() - 1)]) - float(segni[0]) + 0.09 * maxi(0, i - segni.size() + 1) if segni.size() > 1 else 0.09 * i
+
+
+## Mentre si prepara un incantesimo: le mani raccolgono la luce, ad anello, finché `smetti` o il gesto della tecnica non lo interrompe.
+func prepara_lancio(ms: float) -> void:
+	if _albero == null or not player.has_animation("lancio"):
+		lancia()
+		return
+	fai("lancio")
+	_prepara = true
+	_fine_gesto = Time.get_ticks_msec() + int(ms)
+	_da_libero = 0
+	_scia = Vector2i.ZERO
+	scuoti(0.0, -4.0)
+
+
+## Lascia a metà il gesto in corso (un lancio interrotto): si torna in guardia sfumando.
+func smetti() -> void:
+	if _albero != null:
+		for strato in ["giu", "su"]:
+			_chiedi(strato, _posto, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	_fine_gesto = mini(_fine_gesto, Time.get_ticks_msec())
+	_prepara = false
+	_tecnica_fino = 0
+	_scia = Vector2i.ZERO
+
+
+func _chiedi(strato: String, posto: int, che: int) -> void:
+	if che == AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT and not _albero.get("parameters/%s_%d/active" % [strato, posto]):
+		return
+	_albero.set("parameters/%s_%d/request" % [strato, posto], che)
+
+
+## È in corso il gesto di una tecnica che non va ancora tagliato? Un attacco normale, intanto, non fa il suo.
+func impegnato() -> bool:
+	return Time.get_ticks_msec() < _tecnica_fino
 
 
 ## Uno strattone alle stoffe sciolte (un colpo dato, un lancio, un colpo preso): x di lato, y avanti (negativo = la stoffa
@@ -883,43 +1015,36 @@ func scuoti(x: float, y: float) -> void:
 	_spinta_v += Vector2(x, y)
 
 
-func attacca() -> void:
+## L'attacco normale: i gesti dell'arma uno dopo l'altro. Rende fra quanti secondi arriva a segno.
+func attacca() -> float:
 	if attacchi.is_empty():
-		return
+		return 0.0
 	var gesto: String = attacchi[_att_i % attacchi.size()]
-	_a_segno = Time.get_ticks_msec() + int(1000.0 * _fra_quanto(gesto))
-	_singola(gesto)
-	scuoti(3.5 if _att_i % 2 == 0 else -3.5, -5.5)
 	_att_i += 1
+	var misurato := not Gesti.di(gesto, famiglia).is_empty()
+	var segno := fai(gesto, ritmo * 0.96 if misurato else 0.8)
+	scuoti(3.5 if _att_i % 2 == 0 else -3.5, -5.5)
 	if _tipo_arma == "bow":
 		tira_arco()
-
-
-func _fra_quanto(gesto: String) -> float:
-	if A_SEGNO.has(gesto) or player == null or not player.has_animation(_nome(gesto)):
-		return A_SEGNO.get(gesto, 0.12)
-	var lunga := player.get_animation(_nome(gesto)).length      # lupi, cinghiali, orsi, tigri 0,60; scimmie 0,73; giganti 0,93
-	return 0.25 if lunga < 0.66 else (0.39 if lunga < 0.8 else 0.33)
+	return segno
 
 
 ## Quanti secondi mancano perché il gesto in corso arrivi a segno (0 = già arrivato, o niente in corso).
 func manca_al_colpo() -> float:
-	return clampf((_a_segno - Time.get_ticks_msec()) / 1000.0, 0.0, 0.6)
+	return clampf((_a_segno - Time.get_ticks_msec()) / 1000.0, 0.0, 0.8)
 
 
-func lancia() -> void:
-	_singola(_lancio, 0.9)
+func lancia() -> float:
 	scuoti(0.0, -6.0)
+	return fai(_lancio, 0.9)
 
 
 func colpito() -> void:
 	scuoti(0.0, 3.0)
-	if _albero != null:
-		if not _albero.get("parameters/singola/active"):
-			_singola("colpito", 0.45)
-		return
-	if _blocco <= 0.0:
-		_singola("colpito", 0.45)
+	if Time.get_ticks_msec() >= _fine_gesto and (_albero != null or _blocco <= 0.0):
+		var fine := _fine_gesto
+		fai("colpito", 0.45)
+		_da_libero = fine              # un sobbalzo si può sempre interrompere
 
 
 func muori() -> void:
@@ -927,7 +1052,9 @@ func muori() -> void:
 		return
 	_segno_elite(false)
 	if _albero != null:
-		_albero.set("parameters/singola/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+		for strato in ["giu", "su"]:
+			for k in range(2):
+				_chiedi(strato, k, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 		_albero.set("parameters/vel_base/scale", 1.0)
 		_albero.set("parameters/base/transition_request", "morte")
 		_stato = "morte"

@@ -464,12 +464,12 @@ func muovi(_velocita: float, _dt: float) -> void:
 	pass
 
 
-func attacca() -> void:
-	pass
+func attacca() -> float:
+	return 0.0
 
 
-func lancia() -> void:
-	pass
+func lancia() -> float:
+	return 0.0
 
 
 func _anello(raggio: float, durata: float, ritardo: float) -> void:

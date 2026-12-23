@@ -9,14 +9,13 @@
 CASA_MADRE="$(cd "$(dirname "$0")/../.." && pwd)"; ALBERI="${ALBERI:-${BANCO:-/tmp/regni-banco}/alberi}"
 nome=$1; qui="$ALBERI/$nome"
 [ -n "$nome" ] || { sed -n 2,9p "$0"; exit 1; }
-differenze() { git -C "$qui" add -A -N . && git -C "$qui" diff --binary HEAD; }
+differenze() { git -C "$qui" add -A -N -- . ':!node_modules' && git -C "$qui" diff --binary HEAD; }
 case $2 in
   "") if [ ! -d "$qui" ]; then
         mkdir -p "$ALBERI"
         git -C "$CASA_MADRE" worktree add --detach -q "$qui" HEAD || exit 1
         cp -r "$CASA_MADRE/godot/.godot" "$qui/godot/.godot"          # 140 MB: senza, Godot reimporta tutto da capo
         ln -s "$CASA_MADRE/node_modules" "$qui/node_modules"
-        echo node_modules >> "$(git -C "$qui" rev-parse --git-dir)/info/exclude" 2>/dev/null
       fi
       echo "$qui" ;;
   differenze) differenze ;;

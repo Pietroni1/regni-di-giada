@@ -141,10 +141,11 @@ class Desta:
 		soffio = maxf(0.0, soffio - dt / 1.1)
 		super.muovi(v, dt)
 
-	func lancia() -> void:
+	func lancia() -> float:
 		if not morto:
 			soffio = 1.0
 			_sveglia = 5.0
+		return 0.0
 
 
 # ------------------------------------------------------------------ Armi dei Caduti
@@ -435,10 +436,10 @@ class Fungo:
 		corpo.add_child(p.sbuffo)
 		return p
 
-	func lancia() -> void:
-		super.lancia()
+	func lancia() -> float:
 		if not morto and sbuffo != null:
 			sbuffo.restart()
+		return super.lancia()
 
 	func muori() -> void:
 		super.muori()

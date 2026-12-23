@@ -761,13 +761,15 @@ class Fluttuante:
 	func anima(_dt: float) -> void:
 		pass
 
-	func attacca() -> void:
-		if not morto:
-			colpo = 1.0
-			_a_segno = Time.get_ticks_msec() + 120
+	func attacca() -> float:
+		if morto:
+			return 0.0
+		colpo = 1.0
+		_a_segno = Time.get_ticks_msec() + 120
+		return 0.12
 
-	func lancia() -> void:
-		attacca()
+	func lancia() -> float:
+		return attacca()
 
 	func colpito() -> void:
 		urto = 1.0

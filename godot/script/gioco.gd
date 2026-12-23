@@ -452,15 +452,19 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 		if come > 0:
 			if s != me:
 				s.guarda(d)
-				s.corpo.attacca()
-				lotta.gesto(s, s.corpo.manca_al_colpo())
+				s.corpo.ritmo = s.ritmo_attacchi()
+				if not s.corpo.impegnato():
+					lotta.gesto(s, s.corpo.attacca())
 			fra = s.corpo.manca_al_colpo()
 			if come >= 2:
 				if s != me:
 					fra = minf(fra, 0.12)
 				fra += fx.tiro(s, d, come == 3, fra)
 		else:
-			fra = lotta.arrivo(String(m.get("sk", "")), s, d) + 0.09 * int(m.get("i", 0))
+			var sk := String(m.get("sk", ""))
+			fra = lotta.arrivo(sk, s, d) + s.corpo.colpo_dopo(sk, int(m.get("i", 0)))
+			s.colpo_fra = lotta.aspetta(sk, s)
+			s.colpo_quando = Time.get_ticks_msec()
 	if fra > 0.02:
 		d.colpo_in_volo = maxi(d.colpo_in_volo, Time.get_ticks_msec() + int(fra * 1000.0))
 		get_tree().create_timer(fra).timeout.connect(_colpo_arrivato.bind(m, _sopra(d)))
@@ -518,6 +522,31 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 		_fermo_immagine = 0.09
 
 
+func _marchi(m: Dictionary) -> void:
+	var s := _ent(m.get("s"))
+	var d := _ent(m.get("d"))
+	if d == null or me == null:
+		return
+	d.marchi(int(m.get("n", 0)), float(m.get("ms", 14000)))
+	var boom := int(m.get("boom", 0))
+	if s != null:
+		lotta.marchi(s, d, int(m.get("n", 0)), boom)
+	if boom > 0:
+		fx.esplosione_marchi(d, boom)
+		if s == me:
+			hud.numero(_sopra(d) + Vector3(0, 0.6, 0), "ESECUZIONE  ✦×%d" % boom, Color(1.0, 0.3, 0.4), 1.0 + 0.12 * boom)
+			_fermo_immagine = maxf(_fermo_immagine, 0.05 + 0.025 * boom)
+
+
+## Gli effetti e i suoni di una tecnica, quando il gesto è arrivato al punto giusto.
+func _regia_tecnica(sk: Dictionary, chi: int, su: int, m: Dictionary) -> void:
+	var s := _ent(chi)
+	if me == null or s == null:
+		return
+	fx.tecnica(sk, s, _ent(su), m)
+	lotta.tecnica(sk, s, _ent(su), m)
+
+
 func _su_fx(m: Dictionary) -> void:
 	var s := _ent(m.get("s"))
 	var d := _ent(m.get("d"))
@@ -526,7 +555,7 @@ func _su_fx(m: Dictionary) -> void:
 			if d != null:
 				_su_colpo(m, s, d)
 		"auto":
-			if s != null and s != me and s.corpo != null:
+			if s != null and s != me and s.corpo != null and not s.corpo.impegnato():
 				s.corpo.attacca()
 		"wave":
 			# un obelisco evoca un'ondata di nemici
@@ -540,19 +569,21 @@ func _su_fx(m: Dictionary) -> void:
 				return
 			if d != null and d != s:
 				s.guarda(d)
+			var aspetta := 0.0
 			if s.corpo != null:
-				if String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"]:
-					s.corpo.attacca()
-				else:
-					s.corpo.lancia()
-			fx.tecnica(sk, s, d, m)
-			lotta.tecnica(sk, s, d, m)
+				aspetta = lotta.aspetta(String(sk.id), s)
+				if int(m.get("ally", 0)) != 1:             # chi riceve l'aura o lo scudo di un altro non fa il gesto
+					s.corpo.tecnica(String(sk.id), String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"])
+			if aspetta > 0.02:
+				get_tree().create_timer(aspetta).timeout.connect(_regia_tecnica.bind(sk, s.id, int(m.get("d", 0)), m))
+			else:
+				_regia_tecnica(sk, s.id, int(m.get("d", 0)), m)
 			if s == me and sk.has("ruolo"):
 				ultima_tecnica = String(sk.id)
 			if s == me:
 				_fermo_su = String(sk.id) if String(sk.get("ruolo", "")) == "potente" else ""
 				if sk.get("sup", false):
-					get_tree().create_timer(SuoniLotta.fine_suprema(sk)).timeout.connect(func() -> void: _fermo_immagine = 0.16)
+					get_tree().create_timer(aspetta + SuoniLotta.fine_suprema(sk)).timeout.connect(func() -> void: _fermo_immagine = 0.16)
 		"heal":
 			if d != null and int(m.get("v", 0)) > 0 and int(m.get("q", 0)) != 1:
 				hud.numero(_sopra(d), "+" + str(int(m.v)), Color(0.4, 1.0, 0.5))
@@ -579,20 +610,17 @@ func _su_fx(m: Dictionary) -> void:
 		"marchi":
 			# Marchi dell'Ombra su un nemico: si vedono addosso a lui; `boom` = l'Esecuzione li ha fatti esplodere
 			if d != null:
-				var quanti := int(m.get("n", 0))
-				d.marchi(quanti, float(m.get("ms", 14000)))
-				if s != null:
-					lotta.marchi(s, d, quanti, int(m.get("boom", 0)))
 				if s == me:
-					if quanti > 0:
-						marchi_miei[d.id] = {"n": quanti, "resto": float(m.get("ms", 14000)) / 1000.0}
+					if int(m.get("n", 0)) > 0:
+						marchi_miei[d.id] = {"n": int(m.n), "resto": float(m.get("ms", 14000)) / 1000.0}
 					else:
 						marchi_miei.erase(d.id)
-				if int(m.get("boom", 0)) > 0:
-					fx.esplosione_marchi(d, int(m.boom))
-					if s == me:
-						hud.numero(_sopra(d) + Vector3(0, 0.6, 0), "ESECUZIONE  ✦×%d" % int(m.boom), Color(1.0, 0.3, 0.4), 1.0 + 0.12 * int(m.boom))
-						_fermo_immagine = maxf(_fermo_immagine, 0.05 + 0.025 * int(m.boom))
+				# il segno si posa (o scoppia) quando l'arma arriva: il server lo dice subito dopo il colpo che l'ha inciso
+				var fra := s.colpo_fra if s != null and Time.get_ticks_msec() - s.colpo_quando < 60 else 0.0
+				if fra > 0.02:
+					get_tree().create_timer(fra).timeout.connect(_marchi.bind(m))
+				else:
+					_marchi(m)
 		"risveglio":
 			if s != null:
 				lotta.risveglio(s, String(m.get("a", "")))
@@ -617,8 +645,11 @@ func _su_fx(m: Dictionary) -> void:
 				_segna_effetto(d.id, "__squilibrato", float(m.get("ms", 4000)))
 		"cast":
 			if s != null and s != me and s.corpo != null:
-				s.corpo.lancia()
+				s.corpo.prepara_lancio(float(m.get("ms", 1000)))
 				lotta.raccoglie(s, float(m.get("ms", 1000)))
+		"castend":
+			if s != null and s != me and s.corpo != null:
+				s.corpo.smetti()
 		"mcast":
 			if s != null:
 				var ms := float(m.get("ms", 2000))
@@ -727,13 +758,15 @@ func _su_cast(m: Dictionary) -> void:
 		gcd_fine = ora() + g
 		gcd_durata = g
 	if me != null and me.corpo != null:
-		me.corpo.lancia()
+		me.corpo.prepara_lancio(ms)
 	if not sk.is_empty():                    # (montare in sella è un lancio senza tecnica)
 		lotta.raccoglie(me, ms)
 
 
 func _su_castend(m: Dictionary) -> void:
 	lancio = {}
+	if int(m.get("ok", 0)) != 1 and me != null and me.corpo != null:
+		me.corpo.smetti()
 	lotta.lancio_finito(int(m.get("ok", 0)) == 1)
 
 
@@ -1307,8 +1340,9 @@ func _segui_intento(t: float) -> Vector2:
 
 
 func _colpisci() -> void:
-	me.corpo.attacca()
-	lotta.gesto(me, me.corpo.manca_al_colpo())
+	me.corpo.ritmo = float(io.get("aspd", 1000)) / 1000.0
+	if not me.corpo.impegnato():           # durante il gesto di una tecnica il colpo arriva insieme al suo (_su_colpo)
+		lotta.gesto(me, me.corpo.attacca())
 
 
 ## Attacco automatico che non si spegne camminando: se si è già ingaggiato il bersaglio e lo si ha a portata,

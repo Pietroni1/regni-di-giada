@@ -33,6 +33,9 @@ var _fianchi_letti := false
 var _segni_qui := Vector3.INF      # dove si sono posati l'ultima volta i segni a terra, e di quale figura
 var _segni_di := 0
 var colpo_in_volo := 0           # millisecondi dell'orologio: quando arriva l'ultimo colpo che il server ha già dato (gioco.gd)
+var colpo_fra := 0.0             # l'ultima tecnica con cui ha colpito: quanto aspetta che il gesto arrivi a segno …
+var colpo_quando := 0            # … e quando il server l'ha detta
+var _colpo_prima := 0            # quando ha dato l'ultimo attacco normale (per stimarne il ritmo)
 var _cade := false
 
 const MANTELLI := [Color(0.54, 0.37, 0.22), Color(0.54, 0.37, 0.22), Color(0.29, 0.18, 0.11), Color(0.12, 0.1, 0.11)]
@@ -485,6 +488,16 @@ func aggiorna(u: Array) -> void:
 		elif era_morto and not morto:
 			_cade = false
 			corpo.rialza()
+
+
+## Ogni quanti secondi dà un attacco normale: per i mostri lo dicono i dati, per gli altri giocatori si misura fra un colpo e l'altro.
+func ritmo_attacchi() -> float:
+	if tipo == "m":
+		return float(Dati.MOBS.get(String(info.get("ty", "")), {}).get("aspd", 1500)) / 1000.0
+	var ora := Time.get_ticks_msec()
+	var passati := (ora - _colpo_prima) / 1000.0
+	_colpo_prima = ora
+	return passati if passati < 3.0 else 1.5
 
 
 ## Cade quando arriva il colpo che l'ha ucciso: il server lo dice appena l'ha deciso, e la lama (o la freccia) è ancora a mezz'aria.

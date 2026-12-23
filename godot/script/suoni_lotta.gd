@@ -114,6 +114,8 @@ const ARRIVO_ARCO := {
 	"danza_lame": [0.50, 0.0, "", -6.0, -8.0], "freccia_perforante": [0.0, 64.0, "", 0.0, -3.0], "pioggia_frecce": [0.50, 0.0, "", -6.0, -8.0],
 }
 
+const SENZA_ARRIVO := 0.15       # auree, cure, scudi: quando «succede» la regia di chi non colpisce nessuno
+
 const GESTO := {"sword": "fendente", "daggers": "pugnale", "bow": "arco", "fists": "pugno", "staff": "luce_dardo"}       # l'arma nell'aria
 const ARMA := {"sword": "taglio", "daggers": "punta", "bow": "freccia", "fists": "percossa", "staff": "luce_colpo"}       # e quando arriva
 ## Di che cosa sono fatti i mostri («» = carne: basta il colpo). I nomi sono i `model` di MOBS; sotto, i tipi che fanno eccezione.
@@ -192,12 +194,20 @@ func gesto(chi: Entita, fra: float) -> void:
 		_metti(fra, nome, chi, _io(chi), -8.0 if nome != "luce_dardo" else -9.0)
 
 
-## Fra quanti secondi un colpo di tecnica arriva su chi lo prende.
+## Fra quanti secondi un colpo di tecnica arriva su chi lo prende, contando da quando parte la sua regia (`aspetta`: il gesto che la precede).
 func arrivo(sk: String, s: Entita, d: Entita) -> float:
 	var a := _voce_arrivo(sk, s)
 	if a.is_empty():
+		return aspetta(sk, s)
+	return aspetta(sk, s) + float(a[0]) + (s.global_position.distance_to(d.global_position) / float(a[1]) if float(a[1]) > 0.0 else 0.0)
+
+
+## Quanto aspettano effetti, suoni e colpi di una tecnica perché il gesto di chi la fa arrivi a segno insieme a loro.
+func aspetta(sk: String, s: Entita) -> float:
+	if s == null or s.corpo == null:
 		return 0.0
-	return float(a[0]) + (s.global_position.distance_to(d.global_position) / float(a[1]) if float(a[1]) > 0.0 else 0.0)
+	var a := _voce_arrivo(sk, s)
+	return s.corpo.ritardo(sk, float(a[0]) if not a.is_empty() else SENZA_ARRIVO)
 
 
 static func _voce_arrivo(sk: String, s: Entita) -> Array:
