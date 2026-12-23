@@ -9,7 +9,8 @@ extends Node3D
 ##     [--dopo=2.5]          secondi di gioco prima della foto
 ##     [--copione="attendi 2;scelta 1;attendi 1;premi Nuovo;scheda volto;foto x" --cartella=DIR]   passi in fila, per prove e
 ##                           filmati (con --write-movie); alla fine si chiude. I passi: `copione_soglia.gd` e, solo qui, `_passo`.
-##     [--avviso=testo]      un messaggio d'errore      [--velo=0.4]  il velo del caricamento a quel punto
+##     [--avviso=testo]      un messaggio d'errore      [--velo=0.4 --dove="Selva dei Mille Steli"]  il velo del caricamento a quel punto
+##     [--schermata=velo --velo=0.7 "--copione=dove Selva dei Mille Steli;attendi 1.2;foto selva"]   il velo da solo, leggero
 ##     [--musica=1]          tema e ambiente della soglia, come nel gioco (di solito zitti: i filmati si girano a pezzi e la
 ##                           musica si mette sotto dopo averli uniti)
 
@@ -27,6 +28,10 @@ func _ready() -> void:
 		if a.begins_with("--") and a.contains("="):
 			var kv := a.substr(2).split("=", true, 1)
 			_arg[kv[0]] = kv[1]
+	if String(_arg.get("schermata", "")) == "velo":            # solo il velo, senza la scena (leggero)
+		_velo_subito()
+		_copione()
+		return
 	soglia = Soglia.crea()
 	add_child(soglia)
 	accesso = Accesso.new()
@@ -71,15 +76,20 @@ func _ready() -> void:
 	if _arg.has("avviso"):
 		accesso.avviso(String(_arg.avviso))
 	if _arg.has("velo"):
-		velo = Velo.new()
-		add_child(velo)
-		velo.mostra(true)
-		velo.avanza(float(_arg.velo), "I villaggi accendono le lanterne")
+		_velo_subito()
 	if _arg.has("musica"):
 		Suoni.musica("tema_soglia", 4.0)
 		Suoni.fondo("ambiente_soglia", 3.0)
 	if _arg.has("copione"):
 		_copione()
+
+
+func _velo_subito() -> void:
+	velo = Velo.new()
+	velo.luogo = String(_arg.get("dove", ""))
+	add_child(velo)
+	velo.mostra(true)
+	velo.avanza(float(_arg.get("velo", "0.7")), "I villaggi accendono le lanterne")
 
 
 ## Quattro personaggi finti, uno per classe, con aspetto ed equipaggiamento diversi (voci come nel messaggio `chars`).
@@ -116,7 +126,8 @@ func _copione() -> void:
 		get_tree().quit()
 
 
-## I passi che valgono solo nella scena di prova: porta · scelta [quale] · creazione [{…}] · varca · velo 0.4 testo · togli_velo
+## I passi che valgono solo nella scena di prova: porta · scelta [quale] · creazione [{…}] · varca · velo 0.4 testo · dove luogo ·
+## togli_velo
 ## · attesa [testo] (senza testo finisce) · avviso testo · solo (come se ci fosse il server interno)
 ## · tasto nome [maiusc] (Tab, Enter, Escape, Left…) · clic x y [doppio] · trascina x1 y1 x2 y2 · puntatore x y (misure 1600×900)
 func _passo(cosa: String, resto: String) -> void:
@@ -139,6 +150,8 @@ func _passo(cosa: String, resto: String) -> void:
 				add_child(velo)
 				velo.mostra()
 			velo.avanza(float(kv[0]), kv[1] if kv.size() > 1 else "")
+		"dove":
+			velo.dove(resto)
 		"togli_velo":
 			if velo != null:
 				velo.togli()

@@ -13,6 +13,7 @@ uniform vec3 vivo : source_color = vec3(0.98, 0.72, 0.34);          // il filo d
 uniform float acceso = 1.0;
 uniform float soffio_r = 0.0;                                        // raggio dell'onda di luce (metri; 0 = nessuna)
 uniform vec3 soffio_col : source_color = vec3(1.0);
+uniform vec3 lume = vec3(0.0);                                       // luce sotto chi è scelto: x, z, forza
 varying vec3 pl;
 varying vec3 rifl;
 
@@ -215,6 +216,10 @@ void fragment() {
 	if (soffio_r > 0.0) {
 		float o = exp(-al2((r - soffio_r) / 0.34)) * (1.0 - smoothstep(1.5, 6.5, soffio_r));
 		EMISSION += soffio_col * o * (0.10 + 0.9 * oro + 0.25 * liscio);
+	}
+	if (lume.z > 0.01) {
+		float e = length(p - lume.xy);
+		EMISSION += mix(vivo, vec3(1.0, 0.86, 0.66), 0.45) * lume.z * exp(-al2(e / 0.72)) * (0.05 + 0.20 * c.g + 0.30 * oro + 0.06 * n3);
 	}
 	AO = 1.0 - 0.6 * max(fuga, crepa);
 }

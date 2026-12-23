@@ -12,7 +12,7 @@ signal abbandona
 const SCHEDE := {"regno": "Regno", "classe": "Classe", "volto": "Volto", "capelli": "Capelli", "pelle": "Pelle", "segni": "Segni"}
 const TITOLI := {"regno": "Il tuo regno", "classe": "La tua classe", "volto": "Il volto", "capelli": "I capelli", "pelle": "Carnagione e occhi", "segni": "Segni e trucco"}
 const ASPETTO := ["volto", "capelli", "pelle", "segni"]
-const GIRI := {"capelli": 0.55, "volto": 0.22}               # quanto è girata la figura nelle schede del viso
+const GIRI := {"capelli": 0.55, "volto": 0.46}               # quanto è girata la figura nelle schede del viso (di tre quarti rende di più)
 const TRUCCO := "Trascina per girare la figura, rotella per avvicinarti."
 const LINGUE := 92.0                                         # larghezza delle linguette, del pannello e della colonna di destra
 const SIN := 376.0
@@ -50,6 +50,7 @@ var _fumetto_err := false
 var _rifiutato := ""                                         # il nome che il server non ha voluto (già in uso)…
 var _perche := ""                                            # …e che cosa si dice a chi lo riscrive
 var _saluto: Control = null
+var _consiglio: Control = null
 var _quadri: Array = []                                      # riquadri coi ritratti della scheda aperta: [Quadro, vista, aspetto]
 var _da_applicare := false
 var _da_ritrarre := -1.0
@@ -200,6 +201,8 @@ func _costruisci() -> void:
 	_fai_barra()
 	if primo:
 		_fai_saluto()
+	else:
+		_fai_consiglio(1.0)
 	Stile.appari(sin, Vector2.ZERO, 0.5, 0.15)
 	Stile.appari(l, Vector2.ZERO, 0.5)
 	Stile.appari(des, Vector2.ZERO, 0.5, 0.3)
@@ -306,11 +309,13 @@ class Quadro:
 			Stile.d_linea(ci, Stile.d_smussi(r.grow(-3), 4.0), Color(Stile.GIADA_CHIARA, 0.9), 1.6, true)
 
 
-## Un grado dell'armatura: l'icona vera del pezzo, o la figura per «senza armatura».
+## Un grado dell'armatura: il ritratto del busto della propria classe con quell'armatura (finché non è pronto, l'icona del
+## pezzo, o la figura per «senza armatura»).
 class Grado:
 	extends Button
 	var pezzo := ""
 	var donna := false
+	var ritratto: Texture2D = null
 
 	func _init(p: String, f: bool) -> void:
 		pezzo = p
@@ -322,16 +327,28 @@ class Grado:
 			add_theme_stylebox_override(s, StyleBoxEmpty.new())
 		Stile.sonoro(self, "ui_scelta")
 
+	func mostra(t: Texture2D) -> void:
+		ritratto = t
+		queue_redraw()
+
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var r := Rect2(Vector2(2, 2), size - Vector2(4, 4))
 		var s := Stile.d_smussi(r, 6.0)
 		if button_pressed:
 			Stile.d_ombra(ci, r.grow(-1), 9.0, Color(Stile.ORO, 0.42))
-		Stile.d_riempi(ci, s, Color(0.17, 0.22, 0.45) if button_pressed or is_hovered() else Color(0.10, 0.13, 0.29), Color(0.045, 0.06, 0.155))
+		var chiaro := button_pressed or is_hovered()
+		if ritratto != null:
+			Stile.d_riempi(ci, s, Color(0.26, 0.33, 0.60) if chiaro else Color(0.17, 0.22, 0.44), Color(0.06, 0.08, 0.20))
+		else:
+			Stile.d_riempi(ci, s, Color(0.17, 0.22, 0.45) if chiaro else Color(0.10, 0.13, 0.29), Color(0.045, 0.06, 0.155))
 		var l := minf(r.size.x, r.size.y) - 8.0
 		var q := Rect2(r.get_center() - Vector2(l, l) * 0.5, Vector2(l, l))
-		if pezzo != "":
+		if ritratto != null:
+			var t := ritratto.get_size()
+			var parte := t * (r.size / maxf(r.size.x, r.size.y))
+			draw_texture_rect_region(ritratto, r.grow(-1), Rect2((t - parte) * 0.5, parte))
+		elif pezzo != "":
 			IconeOggetti.disegna(self, pezzo, q)
 		else:
 			Emblemi.disegna(self, "donna" if donna else "uomo", q.grow(-3))
@@ -360,12 +377,8 @@ func apri(nome: String) -> void:
 				soglia.avvicina(-0.30)
 		elif era_viso or prima == "":
 			_inquadra("figura")
-	if _saluto != null and prima != "":
-		var s := _saluto
-		_saluto = null
-		var t := s.create_tween()
-		t.tween_property(s, "modulate:a", 0.0, 0.4)
-		t.tween_callback(s.queue_free)
+	if prima != "":
+		_togli_saluto()
 
 
 ## Il contenuto della scheda aperta (si rifà quando cambia tutto in un colpo: «A caso», uomo o donna).
@@ -457,6 +470,8 @@ func _ritrai() -> void:
 		_ritratti.chiedi(info, (q[2] as Callable).call(), q[1], func(t: Texture2D) -> void:
 			if is_instance_valid(riq):
 				riq.mostra(t))
+	if scheda == "pelle":
+		_ritrai_gradi()
 
 
 ## Una fila di campioni di colore.
@@ -694,6 +709,7 @@ func _cambia_regno(id: String) -> void:
 		soglia.regno(id)
 	_vesti()
 	_fai_info()
+	_ritrai_gradi()
 
 
 func _cambia_classe(id: String) -> void:
@@ -957,6 +973,7 @@ func _fai_come() -> void:
 			h.add_child(b)
 			_gradi.append(b)
 		_grado_nome.text = _nome_grado(grado)
+		_ritrai_gradi()
 	var q := Stile.riga(6)
 	v.add_child(q)
 	var colpo := Emblemi.Tasto.new("colpo", "", "Vedi un colpo", "Piccolo")
@@ -979,6 +996,20 @@ func _fai_come() -> void:
 		v.add_child(Stile.segmenti(["Senza copricapo", "Col copricapo"], 1 if _col_copricapo else 0, func(i: int) -> void:
 			_col_copricapo = i == 1
 			_vesti()))
+
+
+## I busti dei cinque gradi: di nuovo quando cambiano classe, corpo, regno o pelle.
+func _ritrai_gradi() -> void:
+	if soglia == null or _gradi.is_empty():
+		return
+	_ritratti.svuota("busto")
+	for i in range(_gradi.size()):
+		var veste := info.duplicate()
+		veste.merge(Soglia.vesti(String(info.cls), i), true)
+		var b: Grado = _gradi[i]
+		_ritratti.chiedi(veste, _asp(), "busto", func(t: Texture2D) -> void:
+			if is_instance_valid(b):
+				b.mostra(t))
 
 
 func _nome_grado(i: int) -> String:
@@ -1024,8 +1055,6 @@ func _fai_barra() -> void:
 	_fumetto_t = Stile.testo("", 16, Stile.TESTO, true)
 	_fumetto_t.custom_minimum_size.x = 440
 	_fumetto.add_child(_fumetto_t)
-	_dici(TRUCCO, false)
-	get_tree().create_timer(9.0).timeout.connect(_togli_trucco)
 	var p := PanelContainer.new()
 	var s := Stile.Cornice.new(13)
 	s.stelle = 0
@@ -1135,8 +1164,21 @@ func _dici(cosa: String, errore: bool) -> void:
 
 ## Il consiglio d'apertura se ne va da sé, o appena si muove la figura.
 func _togli_trucco() -> void:
-	if is_instance_valid(self) and _fumetto_t.text == TRUCCO and _fumetto.modulate.a > 0.9:
-		create_tween().tween_property(_fumetto, "modulate:a", 0.0, 0.5)
+	_consiglio = _svanisce(_consiglio)
+
+
+func _togli_saluto() -> void:
+	if _saluto != null:
+		_saluto = _svanisce(_saluto)
+		_fai_consiglio(0.5)
+
+
+func _svanisce(c: Control) -> Control:
+	if c != null and is_instance_valid(c):
+		var t := c.create_tween()
+		t.tween_property(c, "modulate:a", 0.0, 0.5)
+		t.tween_callback(c.queue_free)
+	return null
 
 
 func avviso(testo: String, errore := true) -> void:
@@ -1170,8 +1212,8 @@ func esci() -> void:
 	abbandona.emit()
 
 
-## Il benvenuto di chi non ha ancora nessuno: resta finché non si cambia scheda.
-func _fai_saluto() -> void:
+## Una fascia in alto, fra i due pannelli.
+func _in_alto() -> CenterContainer:
 	var c := CenterContainer.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.anchor_right = 1.0
@@ -1179,6 +1221,28 @@ func _fai_saluto() -> void:
 	c.offset_right = -BORDO - DES - 12.0
 	c.offset_top = BORDO
 	add_child(c)
+	return c
+
+
+## Come si gira la figura: in alto (sopra la barra del nome le copriva i piedi), per pochi secondi.
+func _fai_consiglio(dopo: float) -> void:
+	_consiglio = _in_alto()
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fascia := Stile.Cartiglio.new(56, 5)
+	fascia.sfuma = 0.2
+	p.add_theme_stylebox_override("panel", fascia)
+	var t := Stile.testo(TRUCCO, 16, Stile.TESTO, true)
+	t.autowrap_mode = TextServer.AUTOWRAP_OFF
+	p.add_child(t)
+	_consiglio.add_child(p)
+	Stile.appari(_consiglio, Vector2.ZERO, 0.6, dopo)
+	get_tree().create_timer(dopo + 7.0).timeout.connect(_togli_trucco)
+
+
+## Il benvenuto di chi non ha ancora nessuno: qualche secondo, o finché non si cambia scheda.
+func _fai_saluto() -> void:
+	var c := _in_alto()
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fascia := Stile.Cartiglio.new(70, 10)
@@ -1193,6 +1257,7 @@ func _fai_saluto() -> void:
 	v.add_child(t)
 	_saluto = c
 	Stile.appari(c, Vector2.ZERO, 0.8, 0.5)
+	get_tree().create_timer(8.0).timeout.connect(_togli_saluto)
 
 
 # ------------------------------------------------------------------ ogni fotogramma, tastiera, mouse

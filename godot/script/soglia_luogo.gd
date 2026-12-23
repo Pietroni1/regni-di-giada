@@ -17,6 +17,8 @@ const RAGGIO := 7.5                      # terrazza
 const RIFLESSA := 2
 const VICINA := 4
 const RAMO := 8                          # il ciliegio: come VICINA, ma i bracieri non lo toccano (i petali vicini diventavano rossi)
+const POSTI := [32, 64, 128, 256]        # le figure della schiera, un livello per posto: ognuna ha la sua luce calda
+const SCHIERA := 32 | 64 | 128 | 256
 const TELO := 16                         # lo sfondo sfocato dietro al volto: lo vede solo la visuale vera
 const LUNA := Vector3(0.0, 0.150, -0.9887)          # dove si vede la luna: dentro l'anello, a tutte le inquadrature
 const LUCE_LUNA := Vector3(0.0, 0.36, -0.933)       # da dove viene la sua luce (più alta: scende su capelli e spalle)
@@ -63,6 +65,15 @@ var _luci_lontane: MultiMeshInstance3D
 var _quanto_regno := 0.0                 # 0 nessuno scelto, 1 tinte del regno piene
 var _luce_regno: OmniLight3D
 var _orlo: OmniLight3D
+var _riempie: OmniLight3D                # nei primi piani, da destra: un filo di fresco sul lato in ombra
+var _fari: Array[OmniLight3D] = []       # le luci calde della schiera, una per figura
+var _in_fila := 0
+var _scelta := -1
+var piedi := Vector3.ZERO                # dove sta chi è scelto (lo dice Soglia): lì il pavimento ha una pozza di luce
+var _pozza := Vector3.ZERO
+var _pozza_forza := 0.0
+var _scura := 0.0                        # 0 pelle chiara … 1 la più scura: da vicino vuole più luce e più di fronte
+var _scura_voluta := 0.0
 var _bracieri: Array = []                # le due luci dei bracieri
 var _frammenti: Array = []               # [nodo, centro del pezzo, posto, giro (Euler), fase]: i pezzi staccati dell'anello
 var _soffi: Array = []                   # sbuffi in corso: [materiale, nodo, quanto è passato (secondi)]
@@ -125,6 +136,29 @@ func regno(id: String) -> void:
 		_colori(99.0)
 
 
+## Le figure della schiera e quella scelta: lei ha la luce calda piena, le altre restano quasi solo alla luna.
+func schiera(quante: int, quale: int, subito := false) -> void:
+	_in_fila = mini(quante, POSTI.size())
+	_scelta = quale
+	while _fari.size() < _in_fila:
+		var l := _luce_posa("LuceFigura%d" % _fari.size(), Color(1.0, 0.85, 0.70), 0.6)
+		l.light_cull_mask = POSTI[_fari.size()]
+		l.light_energy = 0.0
+		_fari.append(l)
+	if subito:
+		for i in range(_in_fila):
+			_fari[i].light_energy = _faro(i)
+
+
+func _faro(i: int) -> float:
+	return 0.0 if i >= _in_fila else (1.05 if i == _scelta else 0.20)
+
+
+## La carnagione della figura della creazione (cambia le luci dei primi piani).
+func carnagione(c: Color) -> void:
+	_scura_voluta = clampf((0.47 - sqrt(c.srgb_to_linear().get_luminance())) / 0.31, 0.0, 1.0)
+
+
 ## Uno sbuffo di petali e un'onda di luce sul pavimento quando la figura cambia.
 func soffio(pos: Vector3, colore: Color) -> void:
 	var c := colore.lerp(Color(1.0, 0.86, 0.90), 0.16)
@@ -148,7 +182,7 @@ func varco(t: float) -> void:
 	for nome in ["cielo", "specchio", "monte", "pini", "cascata", "torre_fenice", "torre_tigre", "torre_drago"]:
 		_mat[nome].set_shader_parameter("varco_aria", t)
 	_mat.luce.set_shader_parameter("forza", 1.0 - smoothstep(0.5, 0.9, t))
-	_lampo.color.a = 0.94 * smoothstep(0.66, 1.0, t)
+	_lampo.color.a = 0.80 * smoothstep(0.68, 1.0, t)
 	_lampo.visible = _lampo.color.a > 0.0
 
 
@@ -230,19 +264,34 @@ func _luci_vive(cam: Camera3D) -> void:
 	var qui := to_local(cam.global_position)
 	var az := atan2(qui.x, qui.z)
 	var giro := Basis(Vector3.UP, az)
-	_calda.position = giro * Vector3(-5.6, 4.6 - 0.8 * volto, 5.4)
-	_calda.light_energy = lerpf(0.95 - 0.16 * volto, 0.16, sagoma)
+	var dt := get_process_delta_time()
+	_scura = lerpf(_scura, _scura_voluta, 1.0 - exp(-dt * 6.0))
+	_calda.position = giro * Vector3(-5.6 + 2.2 * _scura * volto, 4.6 - 0.8 * volto, 5.4)
+	_calda.light_energy = lerpf(0.95 - 0.16 * volto, 0.16, sagoma) * (1.0 + (0.35 + 0.50 * volto) * _scura)
 	_calda.light_color = Color(1.0, 0.85, 0.70).lerp(Color(1.0, 0.93, 0.87), volto)          # da vicino più bianca: la pelle è già calda
 	_mat.passata.set_shader_parameter("colore", 1.10 - 0.14 * volto)
-	_orlo.position = giro * Vector3(5.4 - 1.4 * volto, 3.9 + 0.5 * volto, -4.6 - 2.0 * volto)          # da vicino più di dietro: sul naso faceva una riga
+	# queste luci non fanno ombra e attraversano la testa: da vicino l'orlo va quasi dietro (di lato meno di un terzo di quanto
+	# sta in fondo) e luccica meno, sennò fa una riga bagnata sul fianco del naso
+	_orlo.position = giro * Vector3(5.4 - 3.4 * volto, 3.9 + 0.5 * volto, -4.6 - 2.9 * volto)
 	_orlo.light_energy = lerpf(1.30 - 0.45 * volto, 2.0, sagoma)
+	_orlo.light_specular = 1.2 - 0.8 * volto
+	_riempie.position = giro * Vector3(4.4, 2.2, 5.0)
+	_riempie.light_energy = volto * (0.10 + 0.45 * _scura)
+	_riempie.visible = volto > 0.01
+	for i in range(_fari.size()):
+		_fari[i].position = _calda.position
+		_fari[i].light_energy = lerpf(_fari[i].light_energy, _faro(i), 1.0 - exp(-dt * 4.5))
+		_fari[i].visible = _fari[i].light_energy > 0.005
+	_pozza_forza = lerpf(_pozza_forza, 1.0 if _in_fila > 0 else 0.0, 1.0 - exp(-dt * 3.0))
+	_pozza = _pozza.lerp(piedi, 1.0 - exp(-dt * 5.0)) if _pozza_forza > 0.02 else piedi
+	_mat.lastre.set_shader_parameter("lume", Vector3(_pozza.x, _pozza.z, _pozza_forza))
 	_env.background_energy_multiplier = lerpf(0.74, 0.40, sagoma)          # con la luce d'ambiente dal cielo vale questo, non ambient_light_energy
 	_luce_regno.position = giro * Vector3(-5.6, 2.9, -4.2)
 	_luce_regno.light_energy = 0.66 + 0.24 * _quanto_regno
 	for i in range(_bracieri.size()):
 		var t := _tempo * 1.0 + i * 31.7
 		# nei primi piani il fuoco resta un orlo d'ambra: a piena forza arrossava mezzo volto
-		(_bracieri[i] as OmniLight3D).light_energy = 1.55 * lerpf(1.0, 0.52, volto) * (0.88 + 0.12 * sin(t * 7.1) * sin(t * 3.3) + 0.08 * sin(t * 13.7))
+		(_bracieri[i] as OmniLight3D).light_energy = 1.55 * lerpf(1.0, 0.26, volto) * (0.88 + 0.12 * sin(t * 7.1) * sin(t * 3.3) + 0.08 * sin(t * 13.7))
 		(_bracieri[i] as OmniLight3D).light_color = Color(1.0, 0.56, 0.24).lerp(Color(1.0, 0.70, 0.44), volto)
 
 
@@ -453,13 +502,17 @@ func _fai_luci() -> void:
 	_luna_luce.directional_shadow_max_distance = 24.0
 	_luna_luce.shadow_blur = 1.0
 	_luna_luce.layers = 1
-	_luna_luce.light_cull_mask = 1 | VICINA | RAMO
+	_luna_luce.light_cull_mask = 1 | SCHIERA | VICINA | RAMO
 	add_child(_luna_luce)
 	_luna_luce.look_at_from_position(global_position, global_position - LUCE_LUNA)
 	# le luci di posa: toccano solo le figure e non calano con la distanza (posizioni e forza: _luci_vive)
 	_calda = _luce_posa("LuceVolti", Color(1.0, 0.85, 0.70), 0.6)
 	_orlo = _luce_posa("LuceOrlo", Color(0.52, 0.74, 1.0), 1.2)
 	_luce_regno = _luce_posa("LuceRegno", NEUTRO.luce, 1.0)
+	for l in [_orlo, _luce_regno]:
+		l.light_cull_mask = 1 | SCHIERA
+	_riempie = _luce_posa("LuceRiempie", Color(0.78, 0.84, 1.0), 0.5)
+	_riempie.visible = false
 
 
 func _luce_posa(nome: String, colore: Color, lucido: float) -> OmniLight3D:
@@ -502,7 +555,7 @@ func _fai_passata() -> void:
 	_lampo = ColorRect.new()          # la luce dell'anello che riempie lo schermo (varco)
 	_lampo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_lampo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lampo.color = Color(0.80, 0.88, 1.0, 0.0)
+	_lampo.color = Color(0.50, 0.63, 0.96, 0.0)
 	_lampo.visible = false
 	strato.add_child(_lampo)
 
@@ -1067,7 +1120,7 @@ func _fai_bracieri() -> void:
 		l.omni_range = 10.0
 		l.omni_attenuation = 1.15
 		l.layers = 1
-		l.light_cull_mask = 1 | VICINA
+		l.light_cull_mask = 1 | SCHIERA | VICINA
 		l.position = dove + Vector3(0, 1.75, 0.15)
 		add_child(l)
 		_bracieri.append(l)

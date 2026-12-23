@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+#include "res://shader/velo_luoghi.gdshaderinc"
 // Il velo del caricamento (velo.gd): la notte dei Regni e, in mezzo, l'anello di luna del gioco: giada spezzata in alto,
 // orlata d'oro, con la luna dentro. La luce sale dal basso lungo i due bracci fino alla rottura (`quanto`) e intanto la
 // luna cresce, da falce a piena. Le misure dell'anello sono quelle dell'emblema (emblemi.gd).
@@ -13,6 +14,9 @@ uniform float coperto : hint_range(0.0, 1.0) = 1.0; // si chiude: 0 niente, 1 co
 uniform bool dalla_luna = true;                     // si chiude nella luce della luna (sennò: la nebbia della notte)
 uniform float chiaro : hint_range(0.0, 1.0) = 0.0;  // la luce della luna che si ritira
 uniform float apre : hint_range(0.0, 1.0) = 0.0;    // si apre: l'anello si allarga e dentro c'è il mondo
+uniform int posto = 0;                              // le sagome in fondo (velo_luoghi.gdshaderinc), 0 = nessuna
+uniform vec3 tinta : source_color = vec3(0.45, 0.60, 1.0);       // l'aria del posto dove si arriva
+uniform float arrivo : hint_range(0.0, 1.0) = 0.0;  // quanto si vedono sagome e aria del posto
 
 const float ROTTO = 0.40;                           // mezza apertura della rottura (radianti)
 const vec3 LUCE_LUNA = vec3(0.80, 0.88, 1.0);
@@ -38,13 +42,13 @@ float stelle(vec2 p, float fitte, float quante) {
 
 vec3 notte(vec2 uv, vec2 q, float luna) {
 	// blu profondo in alto, più chiaro e un poco violetto verso il basso, dove la nebbia si raccoglie
-	vec3 c = mix(vec3(0.016, 0.024, 0.078), vec3(0.052, 0.074, 0.200), smoothstep(0.05, 0.95, uv.y));
+	vec3 c = mix(vec3(0.016, 0.024, 0.078), (vec3(0.052, 0.074, 0.200) * (1.0 - 0.22 * arrivo) + tinta * 0.050 * arrivo), smoothstep(0.05, 0.95, uv.y));
 	float nubi = fbm(q * 1.15 + vec2(TIME * 0.010, 2.0)) - 0.42;
-	c += vec3(0.070, 0.045, 0.150) * max(nubi, 0.0) * 1.7;
-	c += vec3(0.010, 0.070, 0.085) * max(fbm(q * 0.9 + vec2(9.0 - TIME * 0.007, 5.0)) - 0.45, 0.0) * 1.8;
+	c += (vec3(0.070, 0.045, 0.150) * (1.0 - 0.15 * arrivo) + tinta * 0.075 * arrivo) * max(nubi, 0.0) * 1.7;
+	c += (vec3(0.010, 0.070, 0.085) * (1.0 - 0.45 * arrivo) + tinta * 0.055 * arrivo) * max(fbm(q * 0.9 + vec2(9.0 - TIME * 0.007, 5.0)) - 0.45, 0.0) * 1.8;
 	c += vec3(0.80, 0.88, 1.0) * (stelle(q, 7.0, 0.30) * 0.75 + stelle(q + 4.0, 15.0, 0.22) * 0.40) * smoothstep(1.02, 0.35, uv.y);
 	float bassa = fbm(vec2(q.x * 0.9 - TIME * 0.022, q.y * 2.6 + 4.0));
-	c += vec3(0.095, 0.145, 0.290) * smoothstep(0.30, 0.80, bassa) * smoothstep(0.55, 1.0, uv.y) * (0.55 + 0.45 * luna);
+	c += (vec3(0.095, 0.145, 0.290) * (1.0 - 0.35 * arrivo) + tinta * 0.120 * arrivo) * smoothstep(0.30, 0.80, bassa) * smoothstep(0.55, 1.0, uv.y) * (0.55 + 0.45 * luna);
 	return c;
 }
 
@@ -65,7 +69,7 @@ void fragment() {
 	float aa = abs(ang);
 	float pieno = smoothstep(0.965, 1.0, quanto);     // alla fine la luce salta la rottura
 
-	vec3 col = notte(UV, q, quanto);
+	vec3 col = sagome(notte(UV, q, quanto), vec2((UV.x - 0.5) * misura.x / misura.y, 1.0 - UV.y), posto, tinta, quanto, 1.1 / misura.y, arrivo);
 
 	// ---- la luna: mari larghi e morbidi, crateri; cresce da falce a piena
 	const float RL = 0.585;

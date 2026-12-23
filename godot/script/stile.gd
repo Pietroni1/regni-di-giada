@@ -36,7 +36,7 @@ const GIADA_SCURA := Color(0.045, 0.215, 0.215)
 const LUNA := Color(0.80, 0.87, 1.0)
 const TESTO := Color(0.92, 0.93, 0.98)
 const TESTO_2 := Color(0.72, 0.77, 0.90)             # spiegazioni
-const TESTO_3 := Color(0.55, 0.60, 0.76)             # note e voci spente
+const TESTO_3 := Color(0.64, 0.69, 0.85)             # note e voci spente
 const BRACE := Color(1.0, 0.56, 0.44)                # errori
 const CORPO := 17                                    # misura dei testi
 

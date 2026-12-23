@@ -24,7 +24,13 @@ pinnacoli, cascate, lanterne che salgono, glicini, bracieri; stendardi, sigillo 
   dell'acqua a −0,55); 4 `VICINA`; 8 `RAMO`, non toccato dai bracieri; 16 `TELO`, lo sfondo sfocato dietro al volto (la sfocatura del
   motore vuole la profondità, che nel container vale zero).
 - Sei luci vere, una con le ombre; quelle di posa cambiano col campo visivo (`_luci_vive`). Il chiarore delle lanterne sulla passerella
-  è finto (`lumi` in `soglia_pietra`).
+  è finto (`lumi` in `soglia_pietra`). Nella schiera chi è scelto fa un passo avanti ed entra nella luce calda dei bracieri, gli altri
+  restano in quella della luna.
+- La figura della creazione si inquadra dalla sua altezza vera, aureola e bastone compresi (`_cima`, `_inquadra`), nella fascia che la barra
+  del nome lascia libera (`FASCIA`). Il soggetto sta al centro di ciò che i pannelli lasciano: `volta` dice quanta parte di quello
+  spostamento si fa girando la visuale (all'accesso così la testa dell'eroe resta dentro la luna) e quanta spostandola di lato.
+- Ogni figura della schiera ha il suo livello di resa, cioè la sua luce (`SogliaLuogo.POSTI`); chi aspetta sta in `RIPOSO`.
+- I ritrattini della creazione sono busti presi dalla figura vera, con la testa di tre quarti; quelli degli abiti si fermano al petto.
 - Volo nell'anello (2,2 s, come il culmine di `varco.ogg`): la luce è un fronte che parte dalla luna (`sommerge` in
   `soglia_comune.gdshaderinc`). Un materiale nuovo oltre la terrazza va aggiunto agli elenchi di `varco()`, sennò resta scuro nella luce.
 - **Da sapere**: in uno shader Godot un parametro di funzione con lo stesso nome di un uniform del file che include viene letto come
@@ -50,6 +56,9 @@ pinnacoli, cascate, lanterne che salgono, glicini, bracieri; stendardi, sigillo 
 - `Mondo.costruisci()` scorre i passi di `_passi()` (nome, funzione, testo per il velo, peso in millisecondi): ogni 12 ms un
   `await respira(quota)`, che torna `false` se si è annullato (allora ci si ferma lì). I passi che mostrano materiali mai visti stanno in
   `NUOVI`. Un pezzo nuovo del gioco va in `Gioco._passi()`; ciò che `Gioco` cambia fuori da sé si rimette a posto in `_exit_tree`.
+- Il velo prende l'aria del posto dove si va (`Velo.aria(nome)`, `velo_luoghi.gdshaderinc`): pagode e monti per i borghi, bambù per la
+  Selva, dune, rovine, specchio d'acqua, neve… Un luogo nuovo = una voce in `Velo.POSTI` (id del luogo o della mappa → sagoma, tinta) e, se
+  serve una sagoma nuova, il suo disegno in `velo_luoghi`. Per vederlo da solo, leggero: `scena.sh soglia nome --schermata=velo --velo=0.7 "--copione=dove Selva dei Mille Steli;attendi 1.2;foto selva"`.
 - `Velo`: `mostra(subito, dalla_luna)` → segnale `chiuso`, `dove(nome)`, `avanza(0-1, testo)` (non torna mai indietro), `daccapo()`, `togli()`.
 - Chiudere dicendo perché: dal server `ws.close(4000, testo)` → `Rete.motivo`; dal client `Rete.chiudi()` (non manda il segnale `chiusa`).
 - Tempi nel container (senza scheda video, contano i rapporti; prima → dopo): nascita del gioco 6,7 → 2,2 s la prima volta e 1,7 le altre,
@@ -81,8 +90,9 @@ pinnacoli, cascate, lanterne che salgono, glicini, bracieri; stendardi, sigillo 
   (`Accesso._fermi`), sennò Tab e frecce ci escono.
 
 ## Prove
-- Le schermate senza disegnare niente e senza server: `tools/prove/accesso.sh` (`tools/prove/accesso.gd`, 106 verifiche in mezzo minuto:
-  segnali, tastiera, errori, suoni, volumi, bozza della creazione).
+- Le schermate senza disegnare niente e senza server: `tools/prove/accesso.sh` (`tools/prove/accesso.gd`, 118 verifiche in mezzo minuto:
+  segnali, tastiera, errori, suoni, volumi, bozza della creazione anche se il server cade mentre il personaggio nasce, indirizzi).
+- Il server durante uscite, rientri e cadute: `node tools/prove/ingresso.mjs` (69 verifiche, vedi `note/server.md`).
 - Senza server: `tools/banco/scena.sh soglia NOME --schermata=porta|scelta|creazione …` (argomenti in testa a `prova_soglia.gd`);
   `--copione="scelta 1;attendi 1;premi nuovo;scheda volto;foto x"`; filmati con l'audio: `tools/banco/gira.sh soglia NOME …`.
 - Nel gioco vero, gli stessi passi: `--ingresso="aspetta porta;scrivi 0 nome;scrivi 1 parola;premi entra;aspetta scelta;…"`

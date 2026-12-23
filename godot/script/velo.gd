@@ -19,6 +19,16 @@ const APRE := 1.35                             # secondi dell'apertura
 const CONSIGLIO := 6.5                         # ogni quanto cambia il consiglio
 const LEGGIBILE := 0.7                         # la riga di che cosa si fa non cambia più spesso di così
 const MISURA_CONSIGLIO := 18
+## Che cosa si vede in fondo secondo il posto dove si arriva: [sagome (velo_luoghi.gdshaderinc), colore dell'aria]. Per id di
+## mappe e luoghi; i villaggi prendono il colore del regno, il resto del mondo aperto i ciliegi.
+const POSTI := {
+	"selva": [2, Color(0.22, 0.80, 0.46)], "distesa": [3, Color(0.98, 0.36, 0.20)], "vestigia": [4, Color(0.60, 0.46, 0.80)],
+	"lago": [5, Color(0.24, 0.74, 0.98)], "arena": [8, Color(0.98, 0.25, 0.48)], "borgo": [6, Color(0.30, 0.86, 0.84)],
+	"tempio": [4, Color(0.36, 0.72, 0.62)], "cimitero": [4, Color(0.40, 0.76, 0.42)], "torre": [6, Color(0.46, 0.56, 0.92)],
+	"santuario": [5, Color(0.98, 0.56, 0.72)], "giardino": [9, Color(0.56, 0.52, 0.98)], "ponte": [9, Color(0.56, 0.86, 0.44)],
+	"bivacco": [6, Color(0.98, 0.56, 0.26)], "fuoco_riva": [6, Color(0.98, 0.56, 0.26)], "fuoco_pietre": [6, Color(0.98, 0.56, 0.26)],
+}
+const REGNI := {"fenice": Color(1.0, 0.42, 0.22), "tigre": Color(0.66, 0.78, 1.0), "drago": Color(0.24, 0.84, 0.64)}
 
 var luogo := ""                                # il titolo sotto l'anello («» = nessuno)
 var quanto := 0.0                              # l'avanzamento chiesto
@@ -47,7 +57,7 @@ func _ready() -> void:
 	_fondo.mouse_filter = Control.MOUSE_FILTER_STOP          # quello che sta dietro non si tocca
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shader/velo.gdshader")
-	for k in ["quanto", "coperto", "chiaro", "apre"]:
+	for k in ["quanto", "coperto", "chiaro", "apre", "arrivo"]:
 		_mat.set_shader_parameter(k, 0.0)                    # (un Tween anima solo i parametri già messi)
 	_fondo.material = _mat
 	add_child(_fondo)
@@ -122,6 +132,24 @@ func mostra(subito := false, dalla_luna := true) -> void:
 		t.tween_property(_scritte, "modulate:a", 1.0, 0.4)
 
 
+## Sagome e aria di un posto, dal nome che si legge sotto l'anello.
+static func aria(nome: String) -> Array:
+	for kid: String in Dati.KINGDOMS:
+		if String(Dati.KINGDOMS[kid].villageName) == nome:
+			return [1, REGNI.get(kid, Color(0.6, 0.7, 1.0))]
+	for id: String in Dati.gioco.get("MAPPE", {}):
+		if String(Dati.gioco.MAPPE[id].get("nome", "")) == nome:
+			return POSTI.get(id, [9, Color(0.6, 0.7, 1.0)])
+	for l: Dictionary in Dati.gioco.get("LUOGHI", []):
+		if String(l.nome) == nome:
+			return POSTI.get(String(l.id), [9, Color(0.6, 0.7, 1.0)])
+	if nome.begins_with("Altopiano"):
+		return [7, Color(0.56, 0.68, 0.98)]
+	if nome.begins_with("Monti"):
+		return [6, Color(0.50, 0.62, 0.95)]
+	return [9, Color(0.98, 0.52, 0.66)]
+
+
 ## Il nome del luogo dove si arriva.
 func dove(nome: String) -> void:
 	luogo = nome
@@ -131,7 +159,12 @@ func dove(nome: String) -> void:
 		_titolo.queue_free()
 		_titolo = null
 	if nome == "":
+		create_tween().tween_property(_mat, "shader_parameter/arrivo", 0.0, 0.6)
 		return
+	var a := aria(nome)
+	_mat.set_shader_parameter("posto", a[0])
+	_mat.set_shader_parameter("tinta", a[1])
+	create_tween().tween_property(_mat, "shader_parameter/arrivo", 1.0, 0.9)
 	_titolo = Stile.titolo(nome, 46, true)
 	_titolo.set_meta("nome", nome)
 	_posto_titolo.add_child(_titolo)

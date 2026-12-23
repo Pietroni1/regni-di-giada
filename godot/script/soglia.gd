@@ -15,14 +15,18 @@ const ORIGINE := Vector3(3000, 0, 0)     # lontano dal mondo: lì Dati.altezza v
 const ANELLO := Vector3(0, 6.6, -26)     # centro dell'anello di luna
 
 ## Le inquadrature: `mira` punto guardato, `dist` distanza, `alza` quota della visuale rispetto alla mira, `giro` angolo
-## attorno alla mira (0 = da +Z), `fov` campo visivo verticale.
+## attorno alla mira (0 = da +Z), `fov` campo visivo verticale. Il soggetto sta al centro di ciò che i pannelli lasciano
+## libero: `volta` dice quanta parte di quello spostamento si fa girando la visuale (si muovono con lui anche anello e luna,
+## così all'accesso la testa resta dentro la luna) e quanta spostandola di lato (si muove solo chi è vicino).
 const POSE := {
-	"porta": {"mira": Vector3(0.0, 2.75, 0.0), "dist": 7.4, "alza": -1.0, "giro": 0.0, "fov": 46.0},
-	"schiera": {"mira": Vector3(0.0, 1.42, 0.4), "dist": 9.0, "alza": 0.55, "giro": 0.0, "fov": 33.0},
-	"figura": {"mira": Vector3(0.0, 1.22, 0.0), "dist": 6.2, "alza": 0.25, "giro": 0.0, "fov": 28.0},
-	"volto": {"mira": Vector3(0.0, 2.04, 0.0), "dist": 2.35, "alza": 0.04, "giro": 0.0, "fov": 20.0},
+	"porta": {"mira": Vector3(0.0, 2.75, 0.0), "dist": 7.4, "alza": -1.0, "giro": 0.0, "fov": 46.0, "volta": 0.55},
+	"schiera": {"mira": Vector3(0.0, 1.42, 0.4), "dist": 9.0, "alza": 0.55, "giro": 0.0, "fov": 33.0, "volta": 0.0},
+	"figura": {"mira": Vector3(0.0, 1.15, 0.0), "dist": 6.6, "alza": 0.25, "giro": 0.0, "fov": 28.0, "volta": 0.0},
+	"volto": {"mira": Vector3(0.0, 2.04, 0.0), "dist": 2.35, "alza": 0.04, "giro": 0.0, "fov": 20.0, "volta": 0.0},
 }
+const FASCIA := Vector2(0.03, 0.145)     # figura intera: quanto dello schermo resta sopra la sua cima e sotto i piedi (la barra del nome)
 const PASSO := 1.6                       # distanza fra le figure della schiera
+const RIPOSO := {"monaco": "guardia", "ombra": "guardia"}      # come aspetta nella schiera chi non sta dritto
 
 var cam: Camera3D
 var luogo: SogliaLuogo
@@ -46,6 +50,9 @@ var _giro_voluto := 0.0
 var _firma := ""
 var _infos: Array = []
 var _tempo := 0.0
+var _alta := 2.6                         # cima della figura della creazione, con aureola e bastone (metri), e quella che si insegue
+var _alta_ora := 2.6
+var _da_misurare := -1.0
 var _varco := -1.0                       # 0-1 mentre si attraversa l'anello
 var _varco_da := Transform3D.IDENTITY
 var _sole: DirectionalLight3D = null     # il sole del gioco, spento finché si sta qui
@@ -105,6 +112,7 @@ func posa(nome: String, durata := 1.8) -> void:
 		_vicino = _vicino_voluto
 	_da = _ora.duplicate()
 	_a = (POSE["figura" if nome == "volto" else nome] as Dictionary).duplicate()
+	_inquadra()
 	_durata = maxf(durata, 0.001)
 	_t = 0.0 if durata > 0.0 else 1.0
 	if durata <= 0.0:
@@ -154,18 +162,26 @@ func _process(dt: float) -> void:
 			p.muovi(0.0, dt)
 	if modella_p != null and modella_p.visible:
 		modella_p.muovi(0.0, dt)
+		if _da_misurare >= 0.0:
+			_da_misurare -= dt
+			if _da_misurare < 0.0:
+				_alta = _cima(modella_p)
 	_giro_figura = lerp_angle(_giro_figura, _giro_voluto, minf(1.0, dt * 9.0))
 	if modella_p != null:
 		modella_p.rotation.y = _giro_figura
 	for i in range(figure.size()):
 		var voluto := _posto(i)
 		figure[i].position = figure[i].position.lerp(voluto, minf(1.0, dt * 5.0))
+	if scelto >= 0 and scelto < figure.size():
+		luogo.piedi = figure[scelto].position
 	if _varco >= 0.0:
 		_attraversa(dt)
 		luogo.segui(cam)
 		return
 	if _t < 1.0:
 		_t = minf(1.0, _t + dt / _durata)
+	_alta_ora = lerpf(_alta_ora, _alta, minf(1.0, dt * 4.0))
+	_inquadra()
 	var f := _dolce(_t)
 	for k in _a:
 		_ora[k] = lerp(_da[k], _a[k], f)
@@ -173,6 +189,26 @@ func _process(dt: float) -> void:
 	_libero_ora = _libero_ora.lerp(_libero, minf(1.0, dt * 4.0))
 	_metti_visuale()
 	luogo.segui(cam)
+
+
+## La figura intera: dai piedi alla cima di ciò che porta, nella fascia che la barra del nome lascia libera.
+func _inquadra() -> void:
+	if not _posa in ["figura", "volto"]:
+		return
+	var alto := (_alta_ora + 0.11) / (1.0 - FASCIA.x - FASCIA.y)          # metri coperti dallo schermo in altezza
+	_a.dist = alto / (2.0 * tan(deg_to_rad(float(_a.fov) * 0.5)))
+	_a.mira = Vector3(0.0, alto * (0.5 - FASCIA.y) - 0.05, 0.0)
+
+
+## La quota più alta della figura con vesti, aureola e arma in mano.
+static func _cima(p: Personaggio) -> float:
+	var su := 2.4
+	for n in p.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh != null and mi.is_visible_in_tree() and not mi.top_level:
+			var b := mi.global_transform * mi.get_aabb()
+			su = maxf(su, b.end.y - p.global_position.y)
+	return minf(su, 3.5)
 
 
 func _metti_visuale() -> void:
@@ -197,9 +233,12 @@ func _metti_visuale() -> void:
 	var schermo := get_viewport().get_visible_rect().size
 	var mezza := float(o.dist) * tan(deg_to_rad(cam.fov * 0.5)) * schermo.x / maxf(1.0, schermo.y)
 	var centro := (_libero_ora.x + _libero_ora.y) - 1.0
-	var lato := dir * Vector3(-centro * mezza, 0.0, 0.0)
+	var girando := centro * float(o.volta)
+	var lato := dir * Vector3(-(centro - girando) * mezza, 0.0, 0.0)
 	cam.position = pos + lato
 	cam.look_at(global_position + mira + lato + respiro * 0.4)
+	if absf(girando) > 0.0001:
+		cam.rotate_y(atan(girando * mezza / float(o.dist)))
 
 
 ## La visuale vola nell'anello di luna; alla fine emette `varcata` (si entra nel mondo).
@@ -266,14 +305,25 @@ func _posto(i: int) -> Vector3:
 
 
 func _disponi(subito: bool) -> void:
+	luogo.schiera(figure.size() if _posa == "schiera" else 0, scelto, subito)
 	for i in range(figure.size()):
 		var p := figure[i]
+		# ognuno col suo livello di resa, cioè con la sua luce: chi è scelto si accende, gli altri restano alla luna
+		_livello(p, SogliaLuogo.POSTI[i % SogliaLuogo.POSTI.size()] if _posa == "schiera" else 1)
+		p.riposo(String(RIPOSO.get(String(_infos[i].get("cls", "")), "fermo")) if _posa == "schiera" and i < _infos.size() else "fermo")
 		var verso := PI if _posa == "porta" else -_posto(i).x * 0.06
 		if subito:
 			p.position = _posto(i)
 			p.rotation.y = verso
 		elif absf(angle_difference(p.rotation.y, verso)) > 0.01:
 			create_tween().tween_property(p, "rotation:y", p.rotation.y + angle_difference(p.rotation.y, verso), 0.9).set_trans(Tween.TRANS_SINE)
+
+
+static func _livello(p: Personaggio, quale: int) -> void:
+	for n in p.find_children("*", "VisualInstance3D", true, false):
+		var v := n as VisualInstance3D
+		if v.layers & (1 | SogliaLuogo.SCHIERA) != 0 and not v is Light3D:
+			v.layers = quale
 
 
 ## La figura della creazione. `info` come nel messaggio `chars` (cls, kd, sx, asp e, per l'anteprima dei gradi, b/w/h):
@@ -286,6 +336,8 @@ func modella(info: Dictionary) -> void:
 		aspetto(info)
 		return
 	_firma = firma
+	_da_misurare = 0.35                              # quando l'animazione è partita: a riposo il bastone sta più in alto
+	luogo.carnagione(Aspetto.carnagione(info.get("asp", {})))
 	var nuova := Entita.figura_giocatore(info, true)
 	nuova.da_ritoccare = true
 	add_child(nuova)
@@ -302,7 +354,8 @@ func aspetto(info: Dictionary) -> void:
 	if modella_p == null:
 		return
 	var asp: Dictionary = info.get("asp", {})
-	var regno := Dati.colore(Dati.KINGDOMS.get(String(info.get("kd", "")), {}).get("hex", 0x888888))
+	luogo.carnagione(Aspetto.carnagione(asp))
+	var regno := Dati.stoffa_regno(info.get("kd"))
 	modella_p.metti_testa(Aspetto.stile(asp), Aspetto.tinta(asp), Color(0.15, 0.15, 0.2), regno)
 	Aspetto.applica(modella_p, asp, String(info.get("sx", "m")) == "f")
 
