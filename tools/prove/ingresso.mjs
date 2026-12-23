@@ -1,9 +1,10 @@
 // Prova di «Cambia personaggio» e del rientro nel mezzo di qualcosa (server/index.js, addPlayer/removePlayer in server/world.js,
 // server/sociale.js): in combattimento, in sella, da caduti, in una Prova da soli e in due, in gruppo, con uno scambio aperto e la
-// borsa piena; lo stesso account aperto due volte in ognuno di questi momenti; nomi e messaggi che non devono far cadere il server.
+// borsa piena; lo stesso account aperto due volte in ognuno di questi momenti; nomi e messaggi che non devono far cadere il server;
+// un salvataggio che non riesce, la finestra del server chiusa, due server sulla stessa porta.
 // In ogni giro si contano oggetti e tael nel database: non se ne deve perdere né raddoppiare nessuno.
 // Avvia da sé un server con un database temporaneo.
-// Uso: node tools/prove/ingresso.mjs [porta] [--solo oggetti,combattimento,sella,prova,gruppo,scambio,doppio,caso,nomi,salvataggio]
+// Uso: node tools/prove/ingresso.mjs [porta] [--solo oggetti,ricariche,combattimento,sella,prova,gruppo,scambio,doppio,muto,caso,nomi,salvataggio,chiusura,riserva]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,7 +34,7 @@ const cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'rdg-ingresso-'));
 const DB = path.join(cartella, 'db.json');
 let server = null, errori = '';
 async function accendi() {
-  server = spawn('node', ['server/index.js'], { cwd: RADICE, env: { ...process.env, PORT: String(PORTA), DB_FILE: DB, GM_ACCOUNTS: 'conto_a,conto_b,caso_a,caso_b' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  server = spawn('node', ['server/index.js'], { cwd: RADICE, env: { ...process.env, PORT: String(PORTA), DB_FILE: DB, PING_MS: '1000', GM_ACCOUNTS: 'conto_a,conto_b,conto_x,caso_a,caso_b' }, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stderr.on('data', (d) => { errori += d; });
   await new Promise((ok, no) => {
     const t = setTimeout(() => no(new Error('il server non parte ' + errori)), 40000);
@@ -129,6 +130,22 @@ await fa('oggetti', 'Avanti e indietro: oggetti, tael, barra, stato', async () =
   a.arrivati = []; for (const m of [{ t: 'scelta' }, { t: 'play', id: A2 }, { t: 'scelta' }, { t: 'play', id: A1 }, { t: 'scelta' }]) a.manda(m);
   await attesa(500);
   verifica('esci-entra-esci in un istante: tre elenchi, due entrate', a.arrivati.filter((m) => m.t === 'chars').length === 3 && a.arrivati.filter((m) => m.t === 'enter').length === 2);
+});
+
+await fa('ricariche', 'Le ricariche non ripartono da zero', async () => {
+  await a.entra(A1); a.gm('/level 40'); await attesa(200);
+  a.manda({ t: 'skill', s: 'risveglio_drago' });
+  verifica('(il Risveglio parte)', !!(await a.aspetta('cd', (m) => m.s === 'risveglio_drago' && m.ms > 50000)));
+  await a.scelta(); await attesa(300);
+  await a.entra(A2);
+  verifica('l\'altro personaggio non ne sa nulla', !(await a.aspetta('cd', () => true, 500)));
+  await a.scelta();
+  await a.entra(A1);
+  const cd = await a.aspetta('cd', (m) => m.s === 'risveglio_drago', 1500);
+  verifica('rientrando manca ancora quasi un minuto', !!cd && cd.ms > 45000 && cd.ms < 60000 && cd.tot === 60000, cd ? `${cd.ms} ms su ${cd.tot}` : 'nessuna ricarica');
+  a.arrivati = []; a.manda({ t: 'skill', s: 'risveglio_drago' });
+  verifica('e il server la rispetta', !(await a.aspetta('cd', (m) => m.s === 'risveglio_drago' && m.ms > 50000, 700)));
+  await a.scelta();
 });
 
 await fa('combattimento', 'Nel mezzo di un combattimento', async () => {
@@ -278,7 +295,15 @@ await fa('scambio', 'Con uno scambio aperto', async () => {
     const ce = averi(c).includes('spada_15');
     verifica('borsa piena: la spada offerta non si perde uscendo', ce, `${piene}/${INV_SIZE} caselle, spada ${ce ? 'conservata' : 'fuori dal personaggio'}`);
     const e = await a.entra(A1);
-    const aTerra = await a.aspetta('v', (m) => JSON.stringify(m).includes('spada_15'), 2500);
+    const aTerra = await a.aspetta('v', (m) => JSON.stringify(m).includes('spada_15'), 1200);
+    if (ce) {
+      verifica('rientrando a borsa piena non cade a terra: aspetta', !aTerra && (nelDb('Primo').escrow || { o: [] }).o.length === 1);
+      a.manda({ t: 'drop', i: nelDb('Primo').inv.findIndex((s) => s && s.id === 'tunica_canapa') }); await attesa(1600);
+      await a.scelta();
+      const c2 = nelDb('Primo');
+      verifica('fatto posto, torna da sola nella borsa', !c2.escrow && c2.inv.some((s) => s && s.id === 'spada_15'));
+      await a.entra(A1);
+    }
     if (!ce) {
       let preso = null;
       if (aTerra) { const d = Object.values(aTerra).filter(Array.isArray).flat().find((x) => x && x.it === 'spada_15'); a.gm(`/tp ${d.x} ${d.z}`); a.manda({ t: 'mv', a: { k: 'i', i: 0 }, b: { k: 'i', i: 0 } }); a.manda({ t: 'drop', i: 5 }); await attesa(300); a.arrivati = []; a.manda({ t: 'pick', id: d.id }); preso = await a.aspetta('err', () => true, 1500); }
@@ -310,6 +335,21 @@ await fa('doppio', 'Lo stesso account aperto due volte', async () => {
   await attesa(500);
   verifica('quattro nello stesso istante: ne resta uno', insieme.filter((c) => c.ws.readyState === 1).length === 1);
   a.ws = insieme.find((c) => c.ws.readyState === 1).ws; a.arrivati = []; a.ws.removeAllListeners('message'); a.ws.on('message', (d) => { const m = JSON.parse(d); m._t = Date.now(); a.arrivati.push(m); });
+  await b.scelta();
+});
+
+await fa('muto', 'Chi non risponde più', async () => {
+  const c = new Cliente('conto_m'); await c.apri('register'); const id = await c.crea('Lontano', 'ombra', 'tigre'); c.chiudi();
+  await b.entra(B1);
+  const ws = new WebSocket(`ws://localhost:${PORTA}/ws`, { autoPong: false });     // la rete è caduta: niente risposte, niente chiusura
+  await new Promise((r) => ws.once('open', r));
+  ws.send(JSON.stringify({ t: 'login', user: 'conto_m', pass: 'prova' })); ws.send(JSON.stringify({ t: 'play', id }));
+  verifica('(è nel mondo)', !!(await b.aspetta('sys', (m) => m.m.startsWith('Lontano') && m.m.includes('entrat'))));
+  const via = await b.aspetta('sys', (m) => m.m === 'Lontano ha lasciato il mondo.', 9000);
+  verifica('dopo quattro domande senza risposta il server lo fa uscire', !!via);
+  verifica('chi risponde resta', b.ws.readyState === 1);
+  ws.terminate();
+  await b.chiedi({ t: 'eco' }, 'eco'); verifica('«ci sei?» ha sempre risposta', !!(await b.chiedi({ t: 'eco' }, 'eco')));
   await b.scelta();
 });
 
@@ -393,6 +433,42 @@ await fa('salvataggio', 'Un salvataggio che non riesce', async () => {
   if (fs.existsSync(DB + '.tmp') && fs.statSync(DB + '.tmp').isDirectory()) fs.rmdirSync(DB + '.tmp');
   verifica('il server resta in piedi (e riproverà)', vivo, vivo ? '' : 'IL SERVER È CADUTO: fuori tutti, e si perde ciò che è successo dopo l\'ultimo salvataggio');
   if (vivo) c.chiudi();
+});
+
+await fa('chiusura', 'Chi ospita chiude il server, o ne apre due', async () => {
+  for (const [segnale, come] of [['SIGINT', 'Ctrl+C'], ['SIGHUP', 'la X della finestra (su Windows Node la riceve come SIGHUP)']]) {
+    const c = new Cliente('conto_x'), nome = segnale === 'SIGINT' ? 'Chiudino' : 'Chiudina';
+    await c.apri(segnale === 'SIGINT' ? 'register' : 'login');
+    await c.entra(await c.crea(nome, 'lama', 'fenice'));
+    const prima = nelDb(nome).tael;
+    c.gm('/tael 5000'); await attesa(400);
+    const fine = new Promise((r) => server.once('exit', r));
+    server.kill(segnale); await Promise.race([fine, attesa(4000)]);
+    verifica(`${come}: l'ultimo mezzo minuto di gioco è salvato`, nelDb(nome).tael === prima + 5000, `tael ${nelDb(nome).tael}, erano ${prima + 5000}`);
+    await accendi();
+  }
+  // un secondo server sulla stessa porta (la finestra di prima era ancora aperta): lo si dice, non si mostra una pila di errori
+  const secondo = spawn('node', ['server/index.js'], { cwd: RADICE, env: { ...process.env, PORT: String(PORTA), DB_FILE: path.join(cartella, 'altro.json') }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let detto = ''; secondo.stdout.on('data', (d) => { detto += d; }); secondo.stderr.on('data', (d) => { detto += d; });
+  const uscita = await Promise.race([new Promise((r) => secondo.once('close', r)), attesa(15000)]);
+  verifica('porta già occupata: il server lo dice (uscita 3)', uscita === 3 && detto.includes('già occupata'), `uscita ${uscita}: ${detto.trim().split('\n').find((r) => r.includes('Error') || r.includes('occupata')) || ''}`);
+});
+
+await fa('riserva', 'I salvataggi rovinati', async () => {
+  const prima = Object.keys(JSON.parse(fs.readFileSync(DB, 'utf8')).chars).length;
+  await spegni(); await accendi(); await spegni();       // (all'avvio si fa la copia di riserva)
+  fs.writeFileSync(DB, '');                               // la corrente è saltata a metà scrittura
+  await accendi();
+  await spegni();
+  verifica('file vuoto: si riparte dalla copia di riserva, coi personaggi di tutti', Object.keys(JSON.parse(fs.readFileSync(DB, 'utf8')).chars).length === prima, String(prima));
+  verifica('e quello rovinato resta da parte', fs.readdirSync(cartella).some((f) => f.includes('.rovinato-')));
+  fs.writeFileSync(DB, '{"accounts":'); fs.writeFileSync(DB + '.riserva', 'niente');
+  const terzo = spawn('node', ['server/index.js'], { cwd: RADICE, env: { ...process.env, PORT: String(PORTA), DB_FILE: DB }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let detto = ''; terzo.stderr.on('data', (d) => { detto += d; });
+  const uscita = await Promise.race([new Promise((r) => terzo.once('close', r)), attesa(15000)]);
+  verifica('senza una riserva buona non riparte da zero di nascosto', uscita > 0 && detto.includes('non si leggono') && fs.readFileSync(DB, 'utf8') === '{"accounts":', `uscita ${uscita}`);
+  fs.unlinkSync(DB); fs.unlinkSync(DB + '.riserva');
+  await accendi();
 });
 
 await spegni();

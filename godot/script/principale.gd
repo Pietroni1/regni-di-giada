@@ -104,7 +104,11 @@ func _ascolta() -> void:
 			Rete.manda({"t": "register", "user": Solo.UTENTE, "pass": Solo.PASSWORD})
 			return
 		_risposta()
-		accesso.avviso(String(m.get("m", ""))))
+		accesso.avviso(String(m.get("m", "")))
+		if _arg.has("auto") and not _dentro:
+			# entrata automatica (script, prove): nessuno può correggere la password, si dice e si chiude
+			printerr("Non si entra: ", m.get("m", ""))
+			get_tree().quit(2))
 	Rete.su("auth_ok", func(_m: Dictionary) -> void:
 		_dentro = true
 		if not _solo:
@@ -185,7 +189,7 @@ func _fotogrammi(minimo: int, massimo := 0) -> void:
 func _accedi(server: String, utente: String, password: String, registra: bool) -> void:
 	if stato != "soglia" or _aspetto:
 		return
-	_server = Rete.ospite_web() if OS.has_feature("web") else server.strip_edges()
+	_server = Rete.ospite_web() if OS.has_feature("web") else Rete.pulisci_indirizzo(server)
 	_utente = utente.strip_edges()
 	_pass = password
 	_registra = registra

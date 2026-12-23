@@ -777,12 +777,37 @@ func _crea_menu() -> void:
 	Tasti.registra(_bottone(f[1], "", func() -> void:
 		menu.visible = false
 		aiuto.visible = true), "Comandi e aiuto  [{aiuto}]")
-	_bottone(f[1], "Cambia personaggio", func() -> void:
-		menu.visible = false
-		var avvio := get_tree().current_scene
-		if avvio != null and avvio.has_method("cambia_personaggio"):
-			avvio.call_deferred("cambia_personaggio"))
-	_bottone(f[1], "Esci dal gioco", func() -> void: get_tree().quit())
+	_bottone(f[1], "Cambia personaggio", _lascia_il_mondo.bind("personaggio"))
+	_bottone(f[1], "Esci dal gioco", _lascia_il_mondo.bind("gioco"))
+	_costo_uscita = Label.new()
+	_costo_uscita.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_costo_uscita.custom_minimum_size.x = 250
+	_costo_uscita.add_theme_color_override("font_color", Color(1.0, 0.72, 0.42))
+	_costo_uscita.visible = false
+	(f[1] as Control).add_child(_costo_uscita)
+	menu.visibility_changed.connect(func() -> void:
+		if not menu.visible:
+			_costo_uscita.visible = false
+			_verso = "")
+
+
+## «Cambia personaggio» o «Esci dal gioco». Da dentro una Prova non finita prima si dice che cosa costa: serve un secondo clic.
+var _costo_uscita: Label = null
+var _verso := ""
+func _lascia_il_mondo(dove: String) -> void:
+	if gioco.cripta != null and int(gioco.prova.get("done", 0)) == 0 and _verso != dove:
+		_verso = dove
+		_costo_uscita.text = "La Prova continua senza di te: con questo personaggio puoi rientrarci entro 5 minuti. Premi ancora per uscire." \
+				if (gioco.prova.get("chi", []) as Array).size() > 1 else "Sei da solo nella Prova: uscendo si chiude e il sigillo scende di uno. Premi ancora per uscire."
+		_costo_uscita.visible = true
+		return
+	menu.visible = false
+	if dove == "gioco":
+		get_tree().quit()
+		return
+	var avvio := get_tree().current_scene
+	if avvio != null and avvio.has_method("cambia_personaggio"):
+		avvio.call_deferred("cambia_personaggio")
 
 
 func _crea_impostazioni() -> void:

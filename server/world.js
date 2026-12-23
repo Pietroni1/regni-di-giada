@@ -26,6 +26,7 @@ const SEP_BRANCHI = 22;          // metri minimi fra due branchi
 const RAGGIO_BRANCO = 10;        // metri entro cui i compagni accorrono se ne colpisci uno
 const RAGGIO_DISPERSIONE = 3.4;  // raggio entro cui compaiono i mostri di un branco
 const RIENTRO_MS = 5 * 60000;    // chi si disconnette ritrova gruppo e Prova se rientra entro 5 minuti
+const RIPARO_MS = 6000;          // chi entra nel mondo fra i mostri: per questo tempo non lo notano (o finché non colpisce lui)
 const NOW = () => Date.now();
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
@@ -144,7 +145,8 @@ export class World {
     this.spawners = [];
     this.nextId = 1;
     this.parties = new Map();
-    this.assenti = new Map();   // nome (minuscolo) → { party, inst, until }: disconnessi che possono rientrare
+    this.assenti = new Map();   // id del personaggio → { party, inst, until }: disconnessi che possono rientrare
+    this.sospese = new Map();   // id del personaggio → { cds, supAt }: ricariche lasciate a metà uscendo dal mondo
     this.instances = new Map();
     this.instSlots = [];
     this.nextInst = 1;
@@ -392,6 +394,7 @@ export class World {
       serie: 0, serieUntil: 0,
       nextAttack: 0, dead: false, known: new Map(), knownVis: new Map(), stunUntil: 0, slowUntil: 0,
       lastMoveAt: NOW(), lastCombat: 0, selfDirty: true, invDirty: true, resDirty: false, gm: !!sess.gm, online: true,
+      riparoFino: NOW() + RIPARO_MS,
     };
     this.add(p);
     this.players.add(p);
@@ -410,6 +413,7 @@ export class World {
     this.broadcast({ t: 'sys', m: `${p.name} (${KINGDOMS[p.kingdom].short}) è entrat${oa(p)} nel mondo.` });
     this.missioniEntra(p);   // missioni (server/missioni.js): stato, incarichi del giorno, segni sui PNG
     this.altoLivelloEntra(p);   // boss del mondo, titoli, imprese (server/altolivello.js)
+    this.riprendiRicariche(p);
     this.rientra(p);         // disconnesso da poco: torna nel gruppo e nella Prova
     this.socialeEntra(p);    // pegno di scambi interrotti, amici (server/sociale.js)
     this.cieloEntra(p);      // che ora è e che tempo fa (server/cielo.js)
@@ -422,7 +426,8 @@ export class World {
     const assente = { party: p.party || 0, inst: p.inst || 0, until: NOW() + RIENTRO_MS };
     this.leaveTrial(p, true, true);
     this.leaveParty(p, true, true);
-    if (assente.party || assente.inst) this.assenti.set(p.name.toLowerCase(), assente);
+    if (assente.party || assente.inst) this.assenti.set(p.ch.id, assente);
+    this.sospendiRicariche(p);
     p.online = false;
     this.saveChar(p);
     p.ch.ult = Date.now();   // ultima volta in gioco: la schermata di scelta propone lui
@@ -431,29 +436,61 @@ export class World {
     this.broadcast({ t: 'sys', m: `${p.name} ha lasciato il mondo.` });
     this.socialeEsci(p);   // scambio aperto annullato, amici avvisati (server/sociale.js)
     // lo stesso personaggio è già rientrato da un'altra sessione (la vecchia si chiude dopo): torna subito al suo posto
-    const altro = [...this.players].find(q => q.name === p.name);
+    const altro = [...this.players].find(q => q.ch.id === p.ch.id);
     if (altro) this.rientra(altro);
+  }
+
+  // Le ricariche non ripartono da zero uscendo e rientrando (il Risveglio ne ha 60 s): restano dove sono, a mondo acceso.
+  sospendiRicariche(p) {
+    const t = NOW();
+    for (const [id, s] of this.sospese) if (Math.max(s.supAt, ...Object.values(s.cds)) <= t) this.sospese.delete(id);
+    const cds = Object.fromEntries(Object.entries(p.cds).filter(([, fine]) => fine > t + 1000));
+    if (Object.keys(cds).length || (p.supAt || 0) > t + 1000) this.sospese.set(p.ch.id, { cds, supAt: p.supAt || 0 });
+    else this.sospese.delete(p.ch.id);
+  }
+
+  riprendiRicariche(p) {
+    const s = this.sospese.get(p.ch.id), t = NOW();
+    if (!s) return;
+    this.sospese.delete(p.ch.id);
+    p.supAt = s.supAt;
+    for (const [id, fine] of Object.entries(s.cds)) {
+      if (fine <= t || !SKILLS[id]) continue;
+      p.cds[id] = fine;
+      this.send(p, { t: 'cd', s: id, ms: fine - t, tot: SKILLS[id].cd * 1000, rid: 1 });
+    }
+  }
+
+  // Un personaggio eliminato: nessuno lo aspetta più, né nel gruppo né nella Prova (chi poi ne riusa il nome è un altro).
+  dimentica(ch) {
+    this.assenti.delete(ch.id);
+    this.sospese.delete(ch.id);
+    for (const party of [...this.parties.values()]) {
+      if (!party.assenti || !party.assenti.delete(ch.id)) continue;
+      party.last = '';
+      this.controllaAssenti(party);
+    }
   }
 
   // Rientro dopo una disconnessione: di nuovo nel gruppo (se esiste ancora e ha posto) e nella Prova non ancora finita.
   rientra(p) {
-    const nome = p.name.toLowerCase(), a = this.assenti.get(nome);
+    const chi = p.ch.id, a = this.assenti.get(chi);
     if (!a) return;
-    this.assenti.delete(nome);
+    this.assenti.delete(chi);
     const party = a.party ? this.parties.get(a.party) : null;
-    if (party && party.assenti) party.assenti.delete(nome);
+    if (party && party.assenti) party.assenti.delete(chi);
     if (NOW() > a.until) return;
     if (party && !p.party && party.members.length < 5) {
       party.members.push(p.id);
       p.party = party.id;
       party.last = '';
-      this.partySys(party, `${p.name} è tornato nel gruppo.`);
+      this.partySys(party, `${p.name} è tornat${oa(p)} nel gruppo.`);
     }
     const inst = a.inst ? this.instances.get(a.inst) : null;
     if (inst && !inst.done && !p.inst) {
       inst.members.add(p.id);
       p.inst = inst.id;
-      if (inst.ownerName === p.name) inst.owner = p.id;
+      if (inst.ownerCh === p.ch.id) inst.owner = p.id;
       if (p.mounted) { p.mounted = false; this.recalc(p); p.vis++; }
       p.known.clear(); p.knownVis.clear();
       const rit = this.puntoRinascita(inst);
@@ -791,7 +828,7 @@ export class World {
 
   // ------------------------------------------------------------ IA dei mostri
   validMobTarget(p) {
-    return p && p.kind === 'player' && p.online && !p.dead && !safeZoneAt(p.x, p.z) && !p.hidden;
+    return p && p.kind === 'player' && p.online && !p.dead && !safeZoneAt(p.x, p.z) && !p.hidden && !(p.riparoFino > NOW());
   }
 
   moveToward(m, tx, tz, step, stopDist) {
@@ -1037,6 +1074,7 @@ export class World {
       if (src.kind === 'player') {
         tgt.aggro.set(src.id, (tgt.aggro.get(src.id) || 0) + dmg * threat * (src.threat || 1));
         if (!tgt.target && tgt.state !== 'return') tgt.target = src.id;
+        src.riparoFino = 0;          // appena entrato ma già all'attacco: niente più riparo
         if (!tgt.chiamato) { tgt.chiamato = true; this.chiamaBranco(tgt, src); }
         src.lastCombat = NOW();
       }
@@ -2140,7 +2178,7 @@ export class World {
     const ox = dg.originX + slot * dg.slotSpacing, oz = 0;
     const kl = key.kl || dg.startKey;
     const inst = {
-      id: this.nextInst++, slot, ox, oz, kl, dg, affixes: activeAffixes(kl), members: new Set(members.map(q => q.id)), owner: p.id, ownerName: p.name, key,
+      id: this.nextInst++, slot, ox, oz, kl, dg, affixes: activeAffixes(kl), members: new Set(members.map(q => q.id)), owner: p.id, ownerCh: p.ch.id, key,
       players: members.length, start: NOW(), deaths: 0, forces: 0, bossDead: false, bossId: 0, done: false, result: null,
       mobs: new Set(), hazards: [], timers: [], closeAt: 0, lastSend: 0, overtime: false,
     };
@@ -2441,7 +2479,7 @@ export class World {
     if (!silent) this.sys(p, 'Hai lasciato il gruppo.');
     if (disconnesso) {
       party.assenti = party.assenti || new Map();
-      party.assenti.set(p.name.toLowerCase(), { n: p.name, cls: p.cls, lvl: p.lvl, until: NOW() + RIENTRO_MS });
+      party.assenti.set(p.ch.id, { n: p.name, cls: p.cls, lvl: p.lvl, until: NOW() + RIENTRO_MS });
     }
     if (this.controllaAssenti(party)) return;
     if (party.leader === p.id) party.leader = party.members[0];

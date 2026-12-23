@@ -360,6 +360,19 @@ func prova() -> void:
 	ok("con la tastiera sul nome", fuoco() == k._nome, nome_fuoco())
 	await scrivi(0, "Nerinella")
 	ok("un altro nome: il messaggio sparisce", k._fumetto.modulate.a < 0.1, k._fumetto_t.text)
+	await premi("crea")
+	a.porta()                                  # il server cade prima di farla nascere…
+	await aspetta(3)
+	a.scelta(finti, 4, 0)                      # …e rientrando nell'elenco non c'è
+	await aspetta(3)
+	await premi("nuovo")
+	k = a._creazione
+	ok("server caduto mentre nasceva: la bozza c'è ancora", k._nome.text == "Nerinella" and String(k.info.cls) == "ombra" and int(k.info.asp.vis[2]) == 7, [k._nome.text, k.info.cls])
+	a.avviso("Questo nome è già in uso")
+	await scrivi(0, "Altra")
+	await scrivi(0, "Nerina")
+	a.avviso("Questo nome è già in uso")
+	await scrivi(0, "Altra")
 	await scrivi(0, "Nerina")
 	ok("riscrivendo quello rifiutato lo si ridice", k._fumetto.modulate.a > 0.9 and k._fumetto_t.text.contains("già in uso"), k._fumetto_t.text)
 	await premi("crea")
@@ -408,6 +421,11 @@ func prova() -> void:
 	eventi.clear()
 	await premi("indietro")
 	ok("«Cambia account»", ultimo("indietro") == ["indietro"], eventi)
+	print("— l'indirizzo del server, come lo si copia")
+	for caso: Array in [["localhost:3000", "localhost:3000"], [" http://localhost:4300 ", "localhost:4300"], ["http://192.168.1.5:3000/gioca/", "192.168.1.5:3000"],
+			["  Su questo computer:   http://localhost:3000", "localhost:3000"], ["192.168.1.5", "192.168.1.5:3000"], ["HTTPS://Tunnel.example.com/", "https://Tunnel.example.com"],
+			["ws://localhost:3000/ws", "localhost:3000"], ["wss://example.com:8443", "https://example.com:8443"], ["[::1]:4000", "[::1]:4000"], ["::1", "[::1]:3000"], ["", ""]]:
+		ok("«%s»" % caso[0], Rete.pulisci_indirizzo(caso[0]) == caso[1], Rete.pulisci_indirizzo(caso[0]))
 	a.chiudi()
 	ok("chiuso: schermata vuota", a.schermata == "")
 	await get_tree().create_timer(0.7).timeout

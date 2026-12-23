@@ -397,20 +397,22 @@ func scelta(lista: Array, quanti_max := 4, scelto_id := 0) -> void:
 	var gia := schermata == "scelta"
 	_apri("scelta")
 	_i = 0
+	var nato := false
 	for k in range(lista.size()):
-		if int(lista[k].get("id", 0)) == scelto_id:
+		if int(lista[k].get("id", 0)) == scelto_id and not nato:
 			_i = k
 		if _appena_nato != "" and String(lista[k].get("name", "")) == _appena_nato:
 			_i = k
+			nato = true
 	if soglia != null:
 		soglia.togli_modella()
 		soglia.schiera(lista, _i)
 		soglia.posa("schiera", 0.0 if gia else 1.8)
-		soglia.margini(0.295, 0.055 if personaggi.size() > 3 else 0.0)      # in quattro si allargano: la fila si scosta dal bordo
+		soglia.margini(0.295, 0.0)
 	_fai_scelta(not gia)
-	if _appena_nato != "":
-		_bozza = {}
-		_appena_nato = ""
+	_appena_nato = ""
+	if nato:
+		_bozza = {}              # (se il server è caduto prima di farlo nascere, la bozza serve ancora)
 		if soglia != null:
 			get_tree().create_timer(1.6).timeout.connect(func() -> void:
 				if schermata == "scelta" and soglia != null and is_instance_valid(soglia):
@@ -531,7 +533,11 @@ func _scheda(v: Dictionary) -> Stile.Carta:
 	r.add_child(_una_riga(String(Dati.KINGDOMS.get(kd, {}).get("short", kd)), 16, Stile.regno(kd, true)))
 	t.add_child(r)
 	t.add_child(Stile.testo(String(v.get("zona", "")), 15, Stile.TESTO_2, false, 1))
-	t.add_child(Stile.testo(da_quando(float(v.get("ult", 0.0))), 15, Stile.TESTO_3, false, 1))
+	var quando := da_quando(float(v.get("ult", 0.0)))
+	if quando == "" and int(v.get("lvl", 1)) <= 1:
+		quando = "mai giocato"
+	if quando != "":             # (di un personaggio di prima che lo si segnasse non lo si sa)
+		t.add_child(Stile.testo(quando, 15, Stile.TESTO_3, false, 1))
 	var l := Stile.colonna(-6)
 	l.alignment = BoxContainer.ALIGNMENT_CENTER
 	l.custom_minimum_size.x = 46
@@ -545,7 +551,7 @@ func _scheda(v: Dictionary) -> Stile.Carta:
 ## Quanto tempo fa si è giocato (millisecondi dell'orologio), in parole.
 static func da_quando(ms: float) -> String:
 	if ms <= 0.0:
-		return "mai giocato"
+		return ""
 	var s := Time.get_unix_time_from_system() - ms / 1000.0
 	if s < 3600.0:
 		return "giocato poco fa"
@@ -618,15 +624,13 @@ func _fai_targa() -> void:
 	_metti_targhe(1.0)
 
 
-## La targa segue la figura scelta, i nomi stanno sopra le altre.
+## La targa e il pulsante stanno fermi al centro dello spazio libero (seguendo la figura scelta il pulsante scappava da sotto il
+## dito); i nomi stanno sopra le altre figure.
 func _metti_targhe(quanto: float) -> void:
 	if _targa == null or not is_instance_valid(_targa):
 		return
 	var w := _radice.size.x
-	var x := lerpf(ELENCO + 24.0, w, 0.5)
-	if soglia != null and is_instance_valid(soglia) and _i < soglia.figure.size() and soglia.cam != null:
-		x = soglia.cam.unproject_position(soglia.figure[_i].global_position).x
-	x = clampf(x, ELENCO + 24.0 + 210.0, maxf(ELENCO + 240.0, w - 190.0)) - _targa.custom_minimum_size.x * 0.5
+	var x := lerpf(ELENCO + 24.0, w, 0.5) - _targa.custom_minimum_size.x * 0.5
 	var alta := _targa.get_combined_minimum_size().y
 	var y := _radice.size.y - alta - 14.0
 	_targa.position = Vector2(lerpf(_targa.position.x, x, quanto) if quanto < 1.0 and _targa.position != Vector2.ZERO else x, y)

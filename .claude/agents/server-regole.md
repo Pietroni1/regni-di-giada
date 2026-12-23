@@ -22,11 +22,12 @@ installano su World), `shared/` (dati e geografia usati da server, client e stru
 - `initSpawns` consuma un generatore a seme fisso: le aggiunte vanno **in coda**, sennò si spostano tutti i branchi.
 - Un mostro con 1000 o più punti vita diventa élite (Postura e bottino da élite).
 - Oggetti e scambi: un oggetto sta sempre in un posto solo. Pensa a chi si disconnette a metà.
+- Salvataggi, collegamento, uscite e rientri: prima di toccarli leggi `note/server.md`.
 
 ## Prove
 Ogni regola nuova ha le sue verifiche in `tools/prove/` (guarda `aspetto.mjs` per la forma). Suite:
-`aspetto`, `cielo`, `luoghi`, `famiglie`, `mappe`, `missioni`, `sociale`, `destriero`, `altolivello` (fino a un paio di
-minuti), `gruppo` (6 min), `prove_sigillo` (12 min, `--solo giardino|cripta|forgia`): `node tools/prove/NOME.mjs PORTA`, più
+`aspetto`, `ingresso`, `cielo`, `luoghi`, `famiglie`, `mappe`, `missioni`, `sociale`, `destriero`, `altolivello` (fino a un paio
+di minuti), `gruppo` (6 min), `prove_sigillo` (12 min, `--solo giardino|cripta|forgia`): `node tools/prove/NOME.mjs PORTA`, più
 insieme su porte diverse. Con la macchina carica una verifica a tempo può fallire: rilanciala da sola prima di dire che è rotta.
 
 ## Regole dell'autore (valgono sempre)

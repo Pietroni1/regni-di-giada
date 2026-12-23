@@ -291,7 +291,7 @@ func _draw() -> void:
 		draw_circle(Vector2(lx + 5, ly - 4), 4.0, voce[0])
 		_scritta(Vector2(lx + 14, ly), voce[1], 12, INCHIOSTRO.darkened(0.1), false)
 		lx += 26.0 + ThemeDB.fallback_font.get_string_size(voce[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	var dove := Mappe.nome_zona(io.x, io.z) if qui != "" else ("Cripta delle Mille Lanterne" if not nel_mondo else zona_mondo(io.x, io.z))
+	var dove := Mappe.nome_zona(io.x, io.z) if qui != "" else ("Prova del Sigillo" if not nel_mondo else zona_mondo(io.x, io.z))
 	_scritta(Vector2(foglio.end.x - 16.0 - ThemeDB.fallback_font.get_string_size("Sei qui: " + dove, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, ly), "Sei qui: " + dove, 13, Color(1.0, 0.93, 0.55), false)
 	# zona sotto il puntatore
 	var mouse := get_local_mouse_position()

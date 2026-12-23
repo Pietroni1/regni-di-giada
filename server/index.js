@@ -8,7 +8,8 @@ import { WebSocketServer } from 'ws';
 import { DB } from './db.js';
 import { World, newCharacter } from './world.js';
 import { CLASSES } from '../shared/data.js';
-import { KINGDOMS, zoneAt } from '../shared/world.js';
+import { KINGDOMS, DUNGEON_X, zoneAt } from '../shared/world.js';
+import { MAPPE, mappaAt } from '../shared/mappe.js';
 import { pulisciAspetto } from '../shared/aspetto.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -114,16 +115,26 @@ const online = new Map(); // account -> sessione
 const NAME_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9_]{2,15}$/;
 const USER_RE = /^[A-Za-z0-9_]{3,20}$/;
 
+// Dove ricomparirà il personaggio (le stesse regole di addPlayer): da una Prova, dall'Arena o da caduti si riparte dal villaggio.
+function doveRiparte(c) {
+  const villaggio = (KINGDOMS[c.kingdom] || {}).villageName || '';
+  if (!Number.isFinite(c.x) || !Number.isFinite(c.z) || c.hp === 0) return villaggio;
+  if (c.x > DUNGEON_X) {
+    const m = MAPPE[mappaAt(c.x, c.z)];
+    if (!m || m.tipo !== 'caccia' || c.lvl < m.minLvl) return villaggio;
+  }
+  return zoneAt(c.x, c.z).name;
+}
+
 // Un personaggio nella schermata di scelta: abbastanza per disegnarlo com'è nel mondo (equipaggiamento e aspetto scelto) e
-// per dire dov'era. `ult` = quando ci si è giocato l'ultima volta.
+// per dire dov'è. `ult` = quando ci si è giocato l'ultima volta (`visto` per chi non è più entrato da quando lo si segna).
 function charSummary(c) {
   const e = c.equip || {}, w = e.weapon, b = e.body;
-  let zona = '';
-  try { zona = zoneAt(c.x, c.z).name; } catch { /* posizione rovinata: si riparte dal villaggio */ }
+  const zona = doveRiparte(c);
   return {
     id: c.id, name: c.name, cls: c.cls, kd: c.kingdom, lvl: c.lvl, sx: c.sex === 'f' ? 'f' : 'm', asp: c.asp || null,
     w: w ? w.id : null, wu: w ? w.up : 0, wr: w ? w.r || 0 : 0, b: b ? b.id : null, bu: b ? b.up : 0, br: b ? b.r || 0 : 0,
-    h: e.head ? e.head.id : null, f: e.feet ? e.feet.id : null, via: c.via || null, ti: c.titolo || null, zona, ult: c.ult || 0,
+    h: e.head ? e.head.id : null, f: e.feet ? e.feet.id : null, via: c.via || null, ti: c.titolo || null, zona, ult: c.ult || c.visto || 0,
   };
 }
 
@@ -138,7 +149,14 @@ wss.on('connection', (ws) => {
   const reply = (obj) => sess.send(obj);
   const sendChars = () => reply({ t: 'chars', list: db.charsOf(sess.user).map(charSummary), max: cfg.maxCharsPerAccount });
 
+  // Un messaggio malfatto (di un client modificato, o di un errore nostro) non deve far cadere il server per tutti.
+  ws.on('pong', () => { ws.muti = 0; });
   ws.on('message', (raw) => {
+    ws.muti = 0;
+    try { suMessaggio(raw); } catch (e) { console.error('Errore in un messaggio di', sess.user || 'chi non è entrato', e); reply({ t: 'auth_err', m: 'Richiesta non valida' }); }
+  });
+
+  const suMessaggio = (raw) => {
     const t = Date.now();
     sess.tokens = Math.min(80, sess.tokens + (t - sess.last) * 0.05);
     sess.last = t;
@@ -147,6 +165,7 @@ wss.on('connection', (ws) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
     if (!msg || typeof msg.t !== 'string') return;
+    if (msg.t === 'eco') return reply({ t: 'eco' });   // «ci sei?»: se nessuno risponde il client sa che il server non c'è più
 
     if (sess.player && msg.t === 'scelta') {
       // «Cambia personaggio»: si esce dal mondo ma non dall'account
@@ -188,10 +207,11 @@ wss.on('connection', (ws) => {
       case 'create': {
         const name = String(msg.name || '').trim();
         if (!NAME_RE.test(name)) return reply({ t: 'auth_err', m: 'Nome: 3-16 caratteri, deve iniziare con una lettera' });
-        if (!CLASSES[msg.cls] || !KINGDOMS[msg.kd]) return reply({ t: 'auth_err', m: 'Classe o regno non validi' });
+        const cls = String(msg.cls), kd = String(msg.kd);
+        if (!Object.hasOwn(CLASSES, cls) || !Object.hasOwn(KINGDOMS, kd)) return reply({ t: 'auth_err', m: 'Classe o regno non validi' });
         if (db.charsOf(sess.user).length >= cfg.maxCharsPerAccount) return reply({ t: 'auth_err', m: 'Hai raggiunto il numero massimo di personaggi' });
         if (db.nameTaken(name)) return reply({ t: 'auth_err', m: 'Questo nome è già in uso' });
-        const nuovo = db.createChar(sess.user, newCharacter(name, msg.cls, msg.kd, msg.sex === 'f' ? 'f' : 'm', msg.asp));
+        const nuovo = db.createChar(sess.user, newCharacter(name, cls, kd, msg.sex === 'f' ? 'f' : 'm', msg.asp));
         reply({ t: 'creato', id: nuovo.id });   // il client lo sceglie da sé quando arriva l'elenco
         return sendChars();
       }
@@ -206,7 +226,8 @@ wss.on('connection', (ws) => {
         return sendChars();
       }
       case 'delete': {
-        db.deleteChar(sess.user, msg.id | 0);
+        const ch = db.charsOf(sess.user).find(c => c.id === (msg.id | 0));
+        if (ch && db.deleteChar(sess.user, ch.id)) world.dimentica(ch);
         return sendChars();
       }
       case 'play': {
@@ -217,7 +238,7 @@ wss.on('connection', (ws) => {
         return;
       }
     }
-  });
+  };
 
   ws.on('close', () => {
     if (sess.player) { world.removePlayer(sess.player); sess.player = null; db.save(); }
@@ -227,13 +248,28 @@ wss.on('connection', (ws) => {
 
 setInterval(() => { world.saveAll(); db.save(); }, cfg.saveIntervalSec * 1000);
 
+// Chi non risponde più (rete caduta, computer spento) esce dal mondo dopo un minuto: sennò il suo personaggio resterebbe lì
+// fermo, coi mostri addosso, finché il sistema non si accorge del filo tagliato (anche un quarto d'ora).
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.muti >= 4) { ws.terminate(); continue; }
+    ws.muti = (ws.muti || 0) + 1;
+    ws.ping();
+  }
+}, Number(process.env.PING_MS) || 15000);
+
+let chiudendo = false;
 function shutdown() {
+  if (chiudendo) return;
+  chiudendo = true;
   console.log('\nSalvataggio in corso...');
-  world.saveAll(); db.save();
-  process.exit(0);
+  world.saveAll();
+  const fatto = db.salvaInsistendo();
+  if (!fatto) console.error('Non è stato possibile salvare: resta il salvataggio di prima.');
+  process.exit(fatto ? 0 : 1);
 }
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+// SIGHUP è la X della finestra (su Windows Node la riceve così), SIGBREAK è Ctrl+Pausa
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(s, shutdown);
 
 if (SOLO) {
   // nessuno collegato: all'avvio si aspetta il gioco per due minuti, poi bastano 10 secondi senza nessuno (il gioco è
@@ -245,11 +281,13 @@ if (SOLO) {
   }, 1000);
 }
 
-server.on('error', (e) => {
+const nonParte = (e) => {
   // porta già occupata (un altro server, o un altro programma): si esce con un codice riconoscibile
-  console.error(e.code === 'EADDRINUSE' ? `La porta ${PORT} è già occupata.` : e);
+  console.error(e.code === 'EADDRINUSE' ? `La porta ${PORT} è già occupata: forse il server è già acceso in un'altra finestra.` : e);
   process.exit(e.code === 'EADDRINUSE' ? 3 : 1);
-});
+};
+server.on('error', nonParte);
+wss.on('error', nonParte);   // ascolta lo stesso errore per primo e lo rilancia: senza nessuno in ascolto si cadeva qui
 server.listen(PORT, SOLO ? '127.0.0.1' : undefined, () => {
   console.log('=====================================================');
   console.log('  Regni di Giada — server avviato');
