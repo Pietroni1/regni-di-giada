@@ -278,7 +278,7 @@ func aggiorna_stato(nuove: Dictionary, rit: String, tes: bool, subito := false) 
 					tw.tween_property(nodo, "position", meta, 2.2).set_trans(Tween.TRANS_SINE)
 					if v == 1 and m.sparisce:
 						tw.tween_callback(nodo.hide)
-					Suoni.suona("terra", -6.0, 0.7)
+					Suoni.qui("terra", nodo.global_position, 0.0, 0.7, 2)
 	if rit != ritorno:
 		ritorno = rit
 		for n in _accesi.get("rit:" + rit, []):

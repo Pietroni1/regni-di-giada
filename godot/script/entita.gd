@@ -32,6 +32,8 @@ var _quota_seduta := 0.55    # quota dei fianchi del cavaliere nella posa «sell
 var _fianchi_letti := false
 var _segni_qui := Vector3.INF      # dove si sono posati l'ultima volta i segni a terra, e di quale figura
 var _segni_di := 0
+var colpo_in_volo := 0           # millisecondi dell'orologio: quando arriva l'ultimo colpo che il server ha già dato (gioco.gd)
+var _cade := false
 
 const MANTELLI := [Color(0.54, 0.37, 0.22), Color(0.54, 0.37, 0.22), Color(0.29, 0.18, 0.11), Color(0.12, 0.1, 0.11)]
 ## il cavaliere rispetto al seggio della sella: un po' sopra (spessore della sella) e un filo indietro
@@ -477,11 +479,29 @@ func aggiorna(u: Array) -> void:
 		if corpo.has_method("stato"):
 			corpo.call("stato", hp / mhp)
 		if morto and not era_morto:
-			corpo.muori()
+			cadi()
 			if _aff != null:
 				_aff.togli_tutto()
 		elif era_morto and not morto:
+			_cade = false
 			corpo.rialza()
+
+
+## Cade quando arriva il colpo che l'ha ucciso: il server lo dice appena l'ha deciso, e la lama (o la freccia) è ancora a mezz'aria.
+func cadi() -> void:
+	if _cade or corpo == null:
+		return
+	_cade = true
+	var manca := (colpo_in_volo - Time.get_ticks_msec()) / 1000.0
+	if manca > 0.02 and is_inside_tree():
+		get_tree().create_timer(minf(manca, 1.2)).timeout.connect(_giu)
+	else:
+		_giu()
+
+
+func _giu() -> void:
+	if _cade and corpo != null:
+		corpo.muori()
 
 
 ## Un effetto messo addosso (veleno, ferita, stordimento, rallentamento, marchio): si vede sul corpo finché dura.

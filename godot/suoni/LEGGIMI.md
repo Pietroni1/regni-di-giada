@@ -1,16 +1,20 @@
 # Suoni e musiche
 
 Tutto ciò che sta qui è **originale**: melodie, armonie e arrangiamenti sono nostri, e i file li calcolano gli script di `tools/suoni/`
-(Python con numpy, più `ffmpeg` per scrivere gli Ogg Vorbis). Il tema della soglia, i fondi e i suoni non usano niente di terzi; le
-**musiche del mondo** suonano anche strumenti campionati di una raccolta libera (licenza MIT: vedi «Strumenti» in fondo). Non si
-ritoccano i file a mano: si cambia lo script e si rigenera. Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome.
+(Python con numpy, più `ffmpeg` per scrivere gli Ogg Vorbis). Il tema della soglia, i fondi e i suoni dell'interfaccia non usano niente di
+terzi; le **musiche del mondo** suonano anche strumenti campionati di una raccolta libera, i **suoni del combattimento** mescolano a quelli
+calcolati anche registrazioni di pubblico dominio (vedi «Strumenti e registrazioni» in fondo). Non si ritoccano i file a mano: si cambia lo
+script e si rigenera. Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome.
 
 ```
 python3 tools/suoni/genera.py                         i suoni e il tema della soglia (circa un minuto e mezzo)
+python3 tools/suoni/genera.py lotta                   i suoni del combattimento (12 secondi)
 python3 tools/suoni/genera.py musiche                 le musiche del mondo e i momenti (circa un quarto d'ora)
 python3 tools/suoni/genera.py vento boss              solo questi  (--in CARTELLA per provare altrove)
 python3 tools/suoni/controlla.py [nome …] --immagini CARTELLA --intonazione      livelli, picchi, giunte, spettri
 python3 tools/suoni/tema.py                           la partitura del tema, nota per nota
+python3 tools/suoni/orecchio.py --attesi              a che cosa somigliano i suoni della lotta, contro quello che devono essere
+python3 tools/suoni/ricette.py                        quanto è forte ogni tecnica nel gioco, contro quanto deve per il suo ruolo
 tools/banco/importa.sh                                poi: Godot li deve importare (gli `.import` vanno consegnati)
 ```
 
@@ -27,7 +31,28 @@ tools/banco/importa.sh                                poi: Godot li deve importa
 | `vento` `pioggia` `grilli` `fuoco` `campanelle` `sotterraneo` `fornace` | i fondi del mondo e delle Prove, 12-26 s ad anello | `ambiente_sonoro.gd` |
 | `goccia` `martello` `lamento` `gufo` `lupo` `campana` | i versi che arrivano ogni tanto | `ambiente_sonoro.gd` |
 
-Gli effetti di combattimento non sono qui: li calcola `godot/script/suoni.gd` all'avvio (0,2 s in tutto).
+Restano calcolati da `godot/script/suoni.gd` all'avvio: `clic`, `errore`, `moneta`, `raccolta`, `morte`, `passo`, `corvo`, `tuono`.
+
+## I suoni del combattimento (`lotta/`, 126 file, 1,8 MB)
+Li sceglie `godot/script/suoni_lotta.gd`. Più versioni dello stesso suono hanno un numero in coda (`taglio_1`…`taglio_4`): si chiama
+`taglio` e il gioco ne prende una a caso, mai due volte la stessa di fila.
+
+| file | che cosa si sente |
+|---|---|
+| `fendente` `pugnale` `pugno` `arco` | l'arma nell'aria: spadone, pugnale, pugno o calcio, la corda dell'arco |
+| `taglio` `punta` `percossa` `freccia` `luce_colpo` | l'arma che arriva: lama, pugnale, pugno, freccia, luce del Mistico |
+| `su_metallo` `su_pietra` `su_legno` `su_spirito` `su_molle` | di che cosa è fatto chi prende il colpo (la carne non aggiunge niente) |
+| `critico` `subito` `parata` `scudo_rompe` | lo schianto dei critici · un colpo preso · lo scudo che lo ferma · qualcosa che si spezza |
+| `carica` `tuono_colpo` `scossa` `terra` `roccia` `martello` `lama_cade` | Lama: lo scatto, il fulmine e i suoi archi, il suolo che si apre, le spade che cadono |
+| `ventaglio` `ombra_lama` `ombra_passo` `esecuzione` `marchio` `marchio_scoppia` `pugnale_pianta` `freccia_potente` `frecce_pioggia` | Ombra |
+| `pugno_fuoco` `fiamma` `onda` `bronzo` `vortice` `meditazione` `drago_ruggito` | Monaco |
+| `luce_dardo` `raccoglie` `lancia_luce` `raggio` `sigillo` `ciclone` `stelle` `cura` `scudo` | Mistico (`raccoglie` è il lancio: culmina quando il dardo parte) |
+| `aura_…` `aura_spenta` `risveglio_…` `suprema_carica` `suprema_…` | uno per classe |
+| `veleno` | pronto, non lo usa ancora nessuno |
+
+**Una tecnica nuova** vuole una riga in `TECNICHE` di `suoni_lotta.gd` (che suoni, quando culminano, dove) e una in `ARRIVO` (quando l'arma arriva: lo
+stesso istante in cui compaiono numero e scintille). Poi `ricette.py NOME` dice se è forte quanto il suo ruolo, `ricette.py --correggi NOME` la
+pareggia. **Un suono nuovo** è una funzione in `tools/suoni/lotta.py`, con che cosa deve sembrare; se il culmine non è all'inizio va in `CULMINE`.
 
 ## Quando suona che cosa
 Lo decide `godot/script/regia_musicale.gd`. Un luogo ha un brano di giorno e uno di notte: si sente **una volta**, poi uno o due minuti di
@@ -56,15 +81,21 @@ Va bene anche un `NOME.ogg` fatto altrove, se la licenza lo permette: si mette q
   suoni che sostituiscono: i volumi scritti in `ambiente_sonoro.gd` valgono per quelli.
 - **Un fondo non deve cantare dove canta la musica**: il lago ha poca voce fra 300 e 700 Hz. Si misura mettendoli insieme,
   non uno per volta: da solo il primo lago era a posto, sotto al tema lo copriva un istante su otto.
-- **Canali**: `Musica`, `Ambiente`, `Effetti` sotto `Master` (li crea `suoni.gd`); i cursori sono in Impostazioni.
-- 44,1 kHz per musica e varco, 32 kHz il resto: sopra i 14 kHz non hanno nulla.
+- **Canali**: `Musica`, `Ambiente`, `Effetti` sotto `Master`, e `Mondo` (colpi e tecniche, con l'eco delle Prove) sotto `Effetti`: li crea
+  `suoni.gd`; i cursori sono in Impostazioni.
+- 44,1 kHz per musica, varco e combattimento, 32 kHz il resto: sopra i 14 kHz non hanno nulla.
 
-## Strumenti
+## Strumenti e registrazioni
 Nostri, calcolati (`sintesi.py`): cetra, flauto di bambù, viella, giada, vetro, tamburone. Campionati: la raccolta **MuseScore General**,
 suonata da `fluidsynth` (`apt-get install fluidsynth musescore-general-soundfont-lossless`). La raccolta non sta nel progetto: qui ci sono solo
 le nostre musiche. È libera anche per giochi in vendita (MIT, con parti di pubblico dominio e CC0); i crediti da tenere:
 MuseScore General © 2018-2021 S. Christian Collins · Fluid (R3) Mono © 2014-2017 Michael Cowgill · Fluid (R3) GM © 2000-2002, 2008 Frank Wen ·
 Temple Blocks © 2002 Ethan Winer · Drumline Cymbals © 2016 Michael Schorsch · archi da VSCO 2 Community Edition (CC0, Versilian Studios).
+
+Nei suoni del combattimento, oltre a tamburi e piatti di quella raccolta, ci sono pezzi di sette registrazioni di freesound.org di **pubblico
+dominio** (CC0: nessun obbligo, ma si dice grazie), dal pacchetto di Ubuntu `sonic-pi-samples`: `perc_swash` di qubodup (60009) · `misc_cineboom` di
+Northern_Monkey (177242) · `perc_snap2` di Peram (158615) · `perc_impact1` (415578) e `ambi_sauna` (415551) di hullum · `ambi_dark_woosh` di EcoDTR
+(27281) · `ambi_swoosh` di Halgrimm (169867). Il pacchetto serve solo a chi rigenera i suoni: `apt-get install sonic-pi-samples`.
 
 ## Il tema
 Re minore pentatonico (re fa sol la do) più il **mi**, che la cetra non ha: si ottiene solo tirando la corda del re o

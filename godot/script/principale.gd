@@ -690,6 +690,9 @@ func _voce_del_copione(v: String) -> void:
 			var lim4 := Time.get_ticks_msec() + 900000
 			while Time.get_ticks_msec() < lim4 and Vector2(gioco.me.x - float(p[1]), gioco.me.z - float(p[2])).length() > 4.0:
 				await get_tree().process_frame
+		"suoni": Suoni.racconta = p.size() < 2 or p[1] != "0"        # nel registro, uno per uno, i suoni di colpi e tecniche
+		"nastro":      # nastro nome … nastro: quello che si sente fra i due, in nome.wav nella cartella delle foto (vale anche con CIECO=1)
+			Suoni.registra(String(_arg.get("foto", ".")).path_join(p[1] + ".wav") if p.size() > 1 else "")
 		"tecnica": gioco.usa_tecnica(p[1])
 		"premi", "mouse":
 			# premi codice [maiusc] [ctrl] [alt]  ·  mouse indice [maiusc]…: un comando vero, come dalla tastiera o dal mouse

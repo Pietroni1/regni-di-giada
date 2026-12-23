@@ -8,6 +8,7 @@ var qualita := 2               # 0 bassa, 1 media, 2 alta
 var volume := 0.7              # 0..1, su tutto
 var volume_musica := 0.6       # 0..1, sotto al generale: canale Musica (suoni.gd)
 var volume_ambiente := 0.8     # 0..1, canale Ambiente (vento, pioggia, lago, fuoco…)
+var volume_effetti := 0.8      # 0..1, canale Effetti (colpi e tecniche, passi, monete, pulsanti)
 var sensibilita := 1.0         # visuale col mouse
 var numeri_danno := true
 var contatore := true          # contatore dei danni visibile
@@ -30,6 +31,7 @@ func _ready() -> void:
 		volume = c.get_value("audio", "volume", volume)
 		volume_musica = c.get_value("audio", "musica", volume_musica)
 		volume_ambiente = c.get_value("audio", "ambiente", volume_ambiente)
+		volume_effetti = c.get_value("audio", "effetti", volume_effetti)
 		sensibilita = c.get_value("comandi", "sensibilita", sensibilita)
 		numeri_danno = c.get_value("comandi", "numeri_danno", numeri_danno)
 		contatore = c.get_value("comandi", "contatore", contatore)
@@ -53,6 +55,7 @@ func salva() -> void:
 	c.set_value("audio", "volume", volume)
 	c.set_value("audio", "musica", volume_musica)
 	c.set_value("audio", "ambiente", volume_ambiente)
+	c.set_value("audio", "effetti", volume_effetti)
 	c.set_value("comandi", "sensibilita", sensibilita)
 	c.set_value("comandi", "numeri_danno", numeri_danno)
 	c.set_value("comandi", "contatore", contatore)
@@ -85,7 +88,7 @@ func applica() -> void:
 		sole.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		sole.directional_shadow_blend_splits = false
 		sole.directional_shadow_max_distance = [45.0, 70.0, 95.0][q]
-	for canale in [["Master", volume], ["Musica", volume_musica], ["Ambiente", volume_ambiente]]:
+	for canale in [["Master", volume], ["Musica", volume_musica], ["Ambiente", volume_ambiente], ["Effetti", volume_effetti]]:
 		var i := AudioServer.get_bus_index(canale[0])
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(canale[1], 0.0001)))

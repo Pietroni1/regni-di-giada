@@ -92,7 +92,7 @@ func _su_evento(m: Dictionary) -> void:
 			hud.riga_chat(cosa, ORO)
 			if String(m.get("d", "")) != "":
 				hud.riga_chat(String(m.d), Color(0.82, 0.8, 0.72))
-			Suoni.suona("aura", -10.0, 1.3)
+			Suoni.suona("stelle", -7.0)
 		"avanza":
 			hud.momenti.passo(cosa)
 			elenco.lampo(String(m.get("id", "")))

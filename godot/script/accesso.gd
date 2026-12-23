@@ -967,6 +967,7 @@ func _apri_impostazioni() -> void:
 		Impostazioni.stile = [2, 0, 1][i]
 		_salva_impostazioni()))
 	_voce(v, "Volume", _livello("volume", Impostazioni.volume, func(x: float) -> void: Impostazioni.volume = x))
+	_voce(v, "Colpi e tecniche", _livello("effetti", Impostazioni.volume_effetti, func(x: float) -> void: Impostazioni.volume_effetti = x))
 	_voce(v, "Musica", _livello("musica", Impostazioni.volume_musica, func(x: float) -> void: Impostazioni.volume_musica = x))
 	_voce(v, "Suoni dell'ambiente", _livello("ambiente", Impostazioni.volume_ambiente, func(x: float) -> void: Impostazioni.volume_ambiente = x))
 	v.add_child(Stile.spazio(2))

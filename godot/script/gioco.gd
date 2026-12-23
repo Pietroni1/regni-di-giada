@@ -54,6 +54,7 @@ var lancio: Dictionary = {}
 var stordito_fino := 0.0
 var lento_fino := 0.0
 var _fermo_immagine := 0.0
+var _fermo_su := ""                # la tecnica potente appena lanciata: il fotogramma si ferma quando arriva il suo colpo
 var cripta: Cripta = null
 var occhio_libero: Array = []      # [da, verso]: visuale libera per le foto (copione `occhio x y z tx ty tz`; `occhio` la toglie)
 var cielo: Cielo                    # ora del giorno e tempo che fa (li manda il server), particelle del meteo
@@ -77,6 +78,7 @@ var mappa: MappaGrande = null      # mappa grande delle zone (tasto M)
 var viaggi: Viaggi = null           # finestra dei viaggi e classifica dell'arena (viaggi.gd)
 var missioni: Missioni = null       # diario, elenco a lato e segni sopra i PNG (missioni.gd)
 var regia: RegiaMusicale = null     # la musica dei luoghi e dei boss (regia_musicale.gd)
+var lotta: SuoniLotta = null        # che cosa si sente quando si combatte (suoni_lotta.gd)
 var altolivello: AltoLivello = null # boss del mondo, imprese e titoli, onori dell'arena (altolivello.gd)
 var contatore: Contatore = null     # contatore dei danni (contatore.gd)
 var sociale: Sociale = null         # scambio, deposito, amici, tasti (sociale.gd)
@@ -206,6 +208,10 @@ func _fai_suoni() -> void:
 	regia = RegiaMusicale.new()                    # quale musica, e quando (regia_musicale.gd)
 	regia.gioco = self
 	add_child(regia)
+	lotta = SuoniLotta.new()
+	lotta.gioco = self
+	add_child(lotta)
+	Suoni.prepara_lotta()
 
 
 func _fai_pannelli() -> void:
@@ -283,6 +289,7 @@ func _ricorda_scena() -> void:
 ## Uscendo (cambio di personaggio, collegamento perduto) tutto torna com'era: la partita dopo deve partire da capo.
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	Suoni.eco("")
 	Personaggio.vento = Vector2.ZERO
 	Scenografia.posatoi.clear()
 	Scenografia.cupi.clear()
@@ -396,7 +403,10 @@ func _su_v(m: Dictionary) -> void:
 		add_child(e)
 		if e.tipo == "d" and e.rarita >= 2 and me != null and Vector2(e.x - me.x, e.z - me.z).length() < 30.0:
 			# un oggetto raro o migliore è caduto qui vicino: piccolo suono (il lampo della colonna lo fa l'oggetto stesso)
-			Suoni.suona("aura" if e.rarita >= 4 else ("magia" if e.rarita == 3 else "raccolta"), -11.0 if e.rarita >= 3 else -14.0, 1.0 if e.rarita >= 3 else 1.5)
+			if e.rarita >= 3:
+				Suoni.qui("stelle", e.global_position, -2.0 if e.rarita >= 4 else -5.0, 0.9 if e.rarita >= 4 else 1.1)
+			else:
+				Suoni.suona("raccolta", -14.0, 1.5)
 	for u in m.get("u", []):
 		var e2: Entita = ents.get(int(u[0]))
 		if e2 != null:
@@ -427,53 +437,94 @@ func _sopra(d: Entita) -> Vector3:
 	return p
 
 
+## Un colpo deciso dal server. Chi l'ha dato fa il gesto; quello che se ne vede e se ne sente (numero, scintille, sobbalzo, suono)
+## aspetta che l'arma arrivi davvero: la lama a metà del suo giro, la freccia in fondo al volo, la tecnica quando lo dice la sua regia.
+func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
+	var v := int(m.get("v", 0))
+	var fra := 0.0
+	var veleno := int(m.get("dot", 0)) == 1
+	if contatore != null and s != null and v > 0:
+		contatore.colpo(s, v, String(m.get("sk", "")))
+	if d == me and bersaglio == null and ostile(s) and int(m.get("miss", 0)) != 1:
+		bersaglio = s
+	if s != null and s.corpo != null and not veleno:
+		var come := int(m.get("a", 0))               # 1 corpo a corpo, 2 freccia, 3 magia; 0 = una tecnica o la botta di un boss
+		if come > 0:
+			if s != me:
+				s.guarda(d)
+				s.corpo.attacca()
+				lotta.gesto(s, s.corpo.manca_al_colpo())
+			fra = s.corpo.manca_al_colpo()
+			if come >= 2:
+				if s != me:
+					fra = minf(fra, 0.12)
+				fra += fx.tiro(s, d, come == 3, fra)
+		else:
+			fra = lotta.arrivo(String(m.get("sk", "")), s, d) + 0.09 * int(m.get("i", 0))
+	if fra > 0.02:
+		d.colpo_in_volo = maxi(d.colpo_in_volo, Time.get_ticks_msec() + int(fra * 1000.0))
+		get_tree().create_timer(fra).timeout.connect(_colpo_arrivato.bind(m, _sopra(d)))
+	else:
+		_colpo_arrivato(m, _sopra(d))
+
+
+## `dove` = dove stava chi l'ha preso quando il colpo è partito: se intanto è sparito, il numero si legge lì.
+func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
+	if me == null:
+		return
+	var s := _ent(m.get("s"))
+	var d := _ent(m.get("d"))
+	var id := int(m.get("d", 0))
+	if d != null:
+		dove = _sopra(d)
+	var v := int(m.get("v", 0))
+	if int(m.get("miss", 0)) == 1:
+		hud.numero(dove, "schivato", Color(0.8, 0.8, 0.8), 0.8, "schivato%d" % id)
+		lotta.a_vuoto(s, d)
+		return
+	var critico := int(m.get("c", 0)) == 1
+	var veleno := int(m.get("dot", 0)) == 1
+	var mio := s == me
+	var colore := Color(1.0, 0.95, 0.8) if mio else Color(0.85, 0.85, 0.85)
+	if d == me:
+		colore = Color(1.0, 0.35, 0.3)
+	elif critico:
+		colore = Color(1.0, 0.8, 0.25)
+	if veleno:
+		colore = Color(0.75, 0.9, 0.45) if mio else Color(0.7, 0.7, 0.7)
+	if d == me and v == 0 and int(m.get("ab", 0)) > 0:
+		hud.numero(dove, "assorbito", Color(0.6, 0.95, 0.8), 0.8, "assorbito")
+	elif mio or d == me or v > 0:
+		# i propri colpi si leggono uno per uno; quelli subiti, i veleni e i colpi degli altri si sommano
+		var insieme := ""
+		if d == me:
+			insieme = "subiti"
+		elif veleno:
+			insieme = "dot%d" % id
+		elif not mio:
+			insieme = "altri%d" % id
+		hud.numero(dove, str(v) + ("!" if critico and insieme == "" else ""), colore, 1.35 if critico and insieme == "" else (0.8 if veleno else 1.0), insieme)
+	if veleno or d == null:
+		return
+	lotta.colpo(s, d, String(m.get("sk", "")), v, critico, int(m.get("ab", 0)))
+	fx.colpo(d, critico)
+	if d.corpo != null and d != me and not d.morto:
+		d.corpo.colpito()
+	if mio and critico:
+		fx.scuoti(0.25)
+	if mio and _fermo_su == String(m.get("sk", "")):
+		# le tecniche potenti tengono il fotogramma nell'istante in cui arrivano, una volta sola per lancio
+		_fermo_su = ""
+		_fermo_immagine = 0.09
+
+
 func _su_fx(m: Dictionary) -> void:
 	var s := _ent(m.get("s"))
 	var d := _ent(m.get("d"))
 	match String(m.get("k", "")):
 		"hit":
-			if d == null:
-				return
-			var v := int(m.get("v", 0))
-			if int(m.get("miss", 0)) == 1:
-				hud.numero(_sopra(d), "schivato", Color(0.8, 0.8, 0.8), 0.8, "schivato%d" % d.id)
-				return
-			var critico := int(m.get("c", 0)) == 1
-			var mio := s == me
-			var colore := Color(1.0, 0.95, 0.8) if mio else Color(0.85, 0.85, 0.85)
-			if d == me:
-				colore = Color(1.0, 0.35, 0.3)
-			elif critico:
-				colore = Color(1.0, 0.8, 0.25)
-			if int(m.get("dot", 0)) == 1:
-				colore = Color(0.75, 0.9, 0.45) if mio else Color(0.7, 0.7, 0.7)
-			if contatore != null and s != null and v > 0:
-				contatore.colpo(s, v, String(m.get("sk", "")))
-			if mio or d == me or v > 0:
-				# i propri colpi si leggono uno per uno; quelli subiti, i veleni e i colpi degli altri si sommano
-				var insieme := ""
-				if d == me:
-					insieme = "subiti"
-				elif int(m.get("dot", 0)) == 1:
-					insieme = "dot%d" % d.id
-				elif not mio:
-					insieme = "altri%d" % d.id
-				hud.numero(_sopra(d), str(v) + ("!" if critico and insieme == "" else ""), colore, 1.35 if critico and insieme == "" else (0.8 if int(m.get("dot", 0)) == 1 else 1.0), insieme)
-			if d == me and bersaglio == null and ostile(s):
-				bersaglio = s
-			if int(m.get("dot", 0)) != 1:
-				if mio:
-					Suoni.suona("critico" if critico else "colpo", -2.0 if critico else -6.0)
-				elif d == me:
-					Suoni.suona("subito", -5.0)
-				fx.colpo(d, critico)
-				if d.corpo != null and d != me:
-					d.corpo.colpito()
-				if s != null and s != me and String(m.get("sk", "")) == "auto" and s.corpo != null:
-					s.guarda(d)
-					s.corpo.attacca()
-				if mio and critico:
-					fx.scuoti(0.25)
+			if d != null:
+				_su_colpo(m, s, d)
 		"auto":
 			if s != null and s != me and s.corpo != null:
 				s.corpo.attacca()
@@ -495,22 +546,22 @@ func _su_fx(m: Dictionary) -> void:
 				else:
 					s.corpo.lancia()
 			fx.tecnica(sk, s, d, m)
-			_suono_tecnica(sk, s == me)
+			lotta.tecnica(sk, s, d, m)
 			if s == me and sk.has("ruolo"):
 				ultima_tecnica = String(sk.id)
 			if s == me:
-				var forte: bool = String(sk.get("ruolo", "")) == "potente" or sk.get("sup", false)
-				if forte:
-					_fermo_immagine = 0.09 if not sk.get("sup", false) else 0.16
+				_fermo_su = String(sk.id) if String(sk.get("ruolo", "")) == "potente" else ""
+				if sk.get("sup", false):
+					get_tree().create_timer(SuoniLotta.fine_suprema(sk)).timeout.connect(func() -> void: _fermo_immagine = 0.16)
 		"heal":
 			if d != null and int(m.get("v", 0)) > 0 and int(m.get("q", 0)) != 1:
 				hud.numero(_sopra(d), "+" + str(int(m.v)), Color(0.4, 1.0, 0.5))
 				if d == me:
-					Suoni.suona("cura", -10.0)
+					lotta.cura()
 		"die":
 			if d != null and d.corpo != null:
-				d.corpo.muori()
 				d.morto = true
+				d.cadi()
 				regia.caduto(d)
 				if d == bersaglio:
 					get_tree().create_timer(0.8).timeout.connect(func() -> void:
@@ -530,6 +581,8 @@ func _su_fx(m: Dictionary) -> void:
 			if d != null:
 				var quanti := int(m.get("n", 0))
 				d.marchi(quanti, float(m.get("ms", 14000)))
+				if s != null:
+					lotta.marchi(s, d, quanti, int(m.get("boom", 0)))
 				if s == me:
 					if quanti > 0:
 						marchi_miei[d.id] = {"n": quanti, "resto": float(m.get("ms", 14000)) / 1000.0}
@@ -542,7 +595,11 @@ func _su_fx(m: Dictionary) -> void:
 						_fermo_immagine = maxf(_fermo_immagine, 0.05 + 0.025 * int(m.boom))
 		"risveglio":
 			if s != null:
-				fx.risveglio(s, String(m.get("a", "")), float(m.get("ms", 12000)))
+				lotta.risveglio(s, String(m.get("a", "")))
+				var chi := s.id
+				get_tree().create_timer(SuoniLotta.RISVEGLIO_FRA).timeout.connect(func() -> void:
+					if _ent(chi) != null:
+						fx.risveglio(_ent(chi), String(m.get("a", "")), float(m.get("ms", 12000))))
 		"aff":
 			# effetto messo su qualcuno (veleno, ferita, rallentamento, marchio...): si vede addosso a lui finché dura
 			if d != null:
@@ -556,11 +613,12 @@ func _su_fx(m: Dictionary) -> void:
 				fx.anello(d.global_position, Color(1.0, 0.85, 0.3), 4.0, 0.6, 0.2)
 				fx.scintille(d.petto(), Color(1.0, 0.85, 0.3), 30, 7.0, 0.6)
 				fx.scuoti(0.5)
-				Suoni.suona("squilibrio")
+				lotta.squilibrio(d)
 				_segna_effetto(d.id, "__squilibrato", float(m.get("ms", 4000)))
 		"cast":
 			if s != null and s != me and s.corpo != null:
 				s.corpo.lancia()
+				lotta.raccoglie(s, float(m.get("ms", 1000)))
 		"mcast":
 			if s != null:
 				var ms := float(m.get("ms", 2000))
@@ -577,10 +635,11 @@ func _su_fx(m: Dictionary) -> void:
 				if int(m.get("int", 0)) == 1:
 					hud.numero(_sopra(s) + Vector3(0, 0.4, 0), "INTERROTTO", Color(0.5, 0.85, 1.0), 1.3)
 					fx.scintille(s.testa(), Color(0.5, 0.85, 1.0), 16, 5.0, 0.4)
-					Suoni.suona("squilibrio", -6.0, 1.3)
+					lotta.interrotto(s)
 		"slam":
 			fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(1.0, 0.25, 0.12), float(m.get("r", 5)), 0.6, 0.2, 1.0)
 			fx.scuoti(0.5)
+			lotta.schianto(Dati.suolo(float(m.x), float(m.z)), float(m.get("r", 5)))
 			if s != null and s.corpo != null:
 				s.corpo.attacca()
 		"warn":
@@ -595,17 +654,18 @@ func _su_fx(m: Dictionary) -> void:
 			var pz := Dati.suolo(float(m.x), float(m.z))
 			fx.anello(pz, Color(1.0, 0.32, 0.08), float(m.get("r", 3)), float(m.get("ms", 6000)) / 1000.0, 0.12, 0.55)
 			fx.fiamme(pz, Color(1.0, 0.45, 0.12), 14, float(m.get("r", 3)) * 0.7, 1.4, 1.2)
+			lotta.pozza(pz)
 		"tp":
 			if s != null:
 				fx.colonna(s.global_position, Color(0.55, 0.82, 1.0), 1.2, 12.0, 1.0)
+				lotta.trasporto(s.petto())
 		"aura":
 			# aura di classe accesa o spenta (a = id dell'effetto, vuoto = spenta)
 			if s != null:
 				s.info["au"] = String(m.get("a", ""))
 				if s.corpo != null:
 					s.corpo.metti_aura(String(m.get("a", "")))
-				if s == me:
-					Suoni.suona("aura", -6.0, 1.0 if String(m.get("a", "")) != "" else 0.7)
+				lotta.aura(s, String(m.get("a", "")))
 		"luogo":
 			# qualcosa è successo in un luogo (server/luoghi.js): un fuoco scelto, un braciere acceso, un'offerta, il custode
 			if s == null:
@@ -616,31 +676,34 @@ func _su_fx(m: Dictionary) -> void:
 				"falo":
 					fx.bagliore(p0 + Vector3(0, 1.3, 0), Color(1.0, 0.6, 0.25), 3.2, 0.6)
 					fx.scintille(p0 + Vector3(0, 0.9, 0), Color(1.0, 0.7, 0.3), 28, 4.0, 1.1, 1.5, 0.16)
-					Suoni.suona("magia", -8.0, 0.7)
+					Suoni.qui("fiamma", p0, 2.0, 0.9)
 				"braciere":
 					fx.bagliore(p0 + Vector3(0, 1.7, 0), freddo, 2.6, 0.5)
 					fx.scintille(p0 + Vector3(0, 1.6, 0), freddo, 20, 3.5, 0.9, 1.0, 0.14)
-					Suoni.suona("magia", -8.0, 0.55)
+					Suoni.qui("fiamma", p0, 0.0, 1.15)
+					Suoni.qui("stelle", p0, -4.0, 0.85)
 				"offerta":
 					fx.colonna(p0, Color(1.0, 0.85, 0.5), 0.9, 6.0, 1.2)
 					fx.scintille(p0 + Vector3(0, 1.2, 0), Color(1.0, 0.9, 0.6), 24, 3.0, 1.2, 1.0, 0.12)
-					Suoni.suona("aura", -6.0, 1.6)
+					Suoni.qui("cura", p0, -2.0)
 				"desto":
 					fx.rune(p0, freddo, 6.0, 2.2)
 					fx.colonna(p0, freddo, 2.2, 11.0, 1.5)
 					fx.crepe(p0, freddo, 6.0, 2.6)
 					fx.lampo(p0 + Vector3(0, 3, 0), freddo, 7.0, 22.0, 0.6)
 					fx.polvere(p0, 4.0, 30)
-					Suoni.suona("tuono", -4.0, 0.8)
+					Suoni.qui("terra", p0, 2.0, 0.8, 3)
+					Suoni.qui("tuono_colpo", p0, 0.0, 0.8, 3)
 				"pietra":
 					fx.polvere(p0, 3.0, 34)
 					fx.bagliore(p0 + Vector3(0, 2.0, 0), freddo, 3.0, 0.7)
+					Suoni.qui("roccia", p0, 2.0, 0.85, 3)
 		"proc":
 			if s == me:
 				var b: Dictionary = Dati.BUFFS.get(String(m.get("b", "")), {})
 				if b.has("name"):
 					hud.avvisa(String(b.name))
-					Suoni.suona("aura", -6.0, 1.4)
+					lotta.acceso()
 
 
 func _su_cd(m: Dictionary) -> void:
@@ -665,10 +728,13 @@ func _su_cast(m: Dictionary) -> void:
 		gcd_durata = g
 	if me != null and me.corpo != null:
 		me.corpo.lancia()
+	if not sk.is_empty():                    # (montare in sella è un lancio senza tecnica)
+		lotta.raccoglie(me, ms)
 
 
-func _su_castend(_m: Dictionary) -> void:
+func _su_castend(m: Dictionary) -> void:
 	lancio = {}
+	lotta.lancio_finito(int(m.get("ok", 0)) == 1)
 
 
 func _su_pos(m: Dictionary) -> void:
@@ -748,20 +814,6 @@ func _segna_effetto(id: int, nome: String, ms: float) -> void:
 	if not effetti_bersagli.has(id):
 		effetti_bersagli[id] = {}
 	effetti_bersagli[id][nome] = ora() + ms
-
-
-func _suono_tecnica(sk: Dictionary, mia: bool) -> void:
-	var vol := -4.0 if mia else -12.0
-	if sk.get("sup", false):
-		Suoni.suona("suprema", vol + 3.0)
-	match String(sk.get("fx", "")):
-		"spin", "slash", "dash": Suoni.suona("fendente", vol, 0.8 if String(sk.get("ruolo", "")) == "potente" else 1.0)
-		"lightning": Suoni.suona("fulmine", vol)
-		"quake": Suoni.suona("terra", vol)
-		"arrow", "rain": Suoni.suona("freccia", vol)
-		"bolt": Suoni.suona("magia", vol)
-		"heal", "shield": Suoni.suona("cura", vol)
-		_: Suoni.suona("aura", vol)
 
 
 ## Entrando o uscendo da una Prova il server dimentica ciò che ci aveva mostrato (e non manda le rimozioni): le
@@ -850,6 +902,7 @@ func _ambiente(zona: String) -> void:
 	_zona_amb = zona
 	var dentro := zona == "cripta"
 	_dentro = dentro
+	Suoni.eco((cripta.id_prova if cripta != null else "cripta") if dentro else "")
 	var radice := get_tree().current_scene
 	var we: WorldEnvironment = radice.get_node_or_null("Ambiente")
 	var sole: DirectionalLight3D = radice.get_node_or_null("Sole")
@@ -1241,7 +1294,7 @@ func _segui_intento(t: float) -> Vector2:
 		if t >= prossimo_attacco:
 			Rete.manda({"t": "atk", "id": e.id})
 			prossimo_attacco = t + float(io.get("aspd", 1000))
-			me.corpo.attacca()
+			_colpisci()
 		return Vector2.ZERO
 	if intento.tipo == "tecnica":
 		var sk: Dictionary = Dati.SKILLS.get(String(intento.sid), {})
@@ -1251,6 +1304,11 @@ func _segui_intento(t: float) -> Vector2:
 		intento = {"tipo": "attacco", "id": e.id}
 		usa_tecnica(sid)
 	return Vector2.ZERO
+
+
+func _colpisci() -> void:
+	me.corpo.attacca()
+	lotta.gesto(me, me.corpo.manca_al_colpo())
 
 
 ## Attacco automatico che non si spegne camminando: se si è già ingaggiato il bersaglio e lo si ha a portata,
@@ -1265,7 +1323,7 @@ func _attacco_in_movimento(t: float) -> void:
 		return
 	Rete.manda({"t": "atk", "id": bersaglio.id})
 	prossimo_attacco = t + float(io.get("aspd", 1000))
-	me.corpo.attacca()
+	_colpisci()
 
 
 func _process(dt: float) -> void:
@@ -1407,6 +1465,7 @@ func _visuale(_dt: float) -> void:
 	if occhio_libero.size() == 2:          # prove e foto (copione `occhio`): la visuale sta dove le si dice
 		cam.position = occhio_libero[0]
 		cam.look_at(occhio_libero[1])
+	Suoni.ascolta(centro if occhio_libero.size() != 2 else cam.position, cam.global_basis)
 	# pilastri, alberi e legni che capitano in mezzo si aprono attorno a chi gioca (shader/traspare.gdshaderinc)
 	RenderingServer.global_shader_parameter_set("chi_gioca", Vector4(centro.x, centro.y - 0.6, centro.z, 0.0 if occhio_libero.size() == 2 else 2.3))
 	RenderingServer.global_shader_parameter_set("da_dove", cam.position)

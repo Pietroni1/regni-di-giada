@@ -1,11 +1,13 @@
 """Genera i suoni e le musiche del gioco in godot/suoni (Ogg Vorbis).
 
   python3 tools/suoni/genera.py                    i suoni e il tema della soglia (circa un minuto e mezzo)
+  python3 tools/suoni/genera.py lotta              i suoni del combattimento, in godot/suoni/lotta (mezzo minuto)
   python3 tools/suoni/genera.py musiche            le musiche del mondo e i momenti (circa un quarto d'ora)
   python3 tools/suoni/genera.py vento boss         solo questi
   python3 tools/suoni/genera.py --in CARTELLA …    in un'altra cartella (per provare)
 
-Servono numpy e ffmpeg; per le musiche del mondo (brani.py) anche fluidsynth e la raccolta libera di strumenti: vedi orchestra.py.
+Servono numpy e ffmpeg; per le musiche del mondo (brani.py) anche fluidsynth e la raccolta libera di strumenti: vedi orchestra.py;
+per i suoni del combattimento (lotta.py) anche le registrazioni di pubblico dominio di sonic-pi-samples: vedi materia.py.
 Le musiche una alla volta: usano già quattro processi da 1-2 GB l'uno (`QUANTI=2` ne usa due); due generatori insieme si fanno chiudere.
 Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome del suono.
 Poi: `python3 tools/suoni/controlla.py --immagini CARTELLA` per misurarli e `tools/banco/importa.sh` per Godot."""
@@ -16,6 +18,7 @@ import time
 import numpy as np
 
 import brani
+import lotta
 import mondo
 import orchestra
 import sintesi as S
@@ -52,6 +55,9 @@ SUONI = {
 }
 MUSICHE = {n: {'fa': (lambda f=f: orchestra.genera(f())), 'q': 5, 'brano': f, 'anello': f().giro, 'fermo': True} for n, f in brani.BRANI.items()}
 
+LOTTA = lotta.RICETTE                                                 # stessa forma, con in più la sottocartella e che cosa devono sembrare
+TUTTI = SUONI | MUSICHE | LOTTA
+
 
 def inizio_quieto(x, sr, finestra=0.12):
     """Gira l'anello perché cominci nel punto più quieto: la giunta è già esatta, ma lì la compressione non ha nulla da sbagliare."""
@@ -63,12 +69,13 @@ def inizio_quieto(x, sr, finestra=0.12):
 
 
 def genera(nome, cartella=SUONI_GODOT):
-    voce = SUONI.get(nome) or MUSICHE[nome]
+    voce = TUTTI[nome]
     x, sr = voce['fa']()
     x = np.atleast_2d(x)
     if voce.get('anello') and not voce.get('fermo'):               # le musiche cominciano dove dice la partitura
         x = inizio_quieto(x, sr)
-    percorso = os.path.join(cartella, nome + '.ogg')
+    percorso = os.path.join(cartella, voce.get('cartella', ''), nome + '.ogg')
+    os.makedirs(os.path.dirname(percorso), exist_ok=True)
     S.scrivi_ogg(percorso, x, sr, voce['q'], voce['brano']().titolo if 'brano' in voce else voce.get('titolo'))
     return percorso
 
@@ -82,9 +89,21 @@ def main():
         del arg[i:i + 2]
     if 'musiche' in arg:
         arg = [a for a in arg if a != 'musiche'] + list(MUSICHE)
-    ignoti = [a for a in arg if a not in SUONI and a not in MUSICHE]
+    if 'lotta' in arg:
+        arg = [a for a in arg if a != 'lotta'] + list(LOTTA)
+    ignoti = [a for a in arg if a not in TUTTI]
     if ignoti:
-        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join([*SUONI, 'musiche', *MUSICHE]))
+        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join([*SUONI, 'musiche', *MUSICHE, 'lotta', *LOTTA]))
+    corti = [a for a in arg if a in LOTTA]
+    if corti:                                                         # tanti file da pochi centesimi di secondo: quattro alla volta
+        from concurrent.futures import ProcessPoolExecutor
+        t = time.time()
+        with ProcessPoolExecutor(int(os.environ.get('QUANTI', 4))) as e:
+            peso = sum(os.path.getsize(p) for p in e.map(genera, corti, [cartella] * len(corti)))
+        print(f'{len(corti)} suoni della lotta, {peso / 1024:.0f} kB   ({time.time() - t:.1f} s)', flush=True)
+        arg = [a for a in arg if a not in LOTTA]
+        if not arg:
+            return
     for nome in arg or SUONI:
         t = time.time()
         p = genera(nome, cartella)

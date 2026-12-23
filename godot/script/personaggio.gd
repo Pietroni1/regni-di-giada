@@ -8,6 +8,9 @@ const ATTACCHI := {
 	"sword": ["spada_1", "spada_2", "spada_3"], "daggers": ["pugnali", "pugni", "pugni_2"], "bow": ["arco"],
 	"fists": ["pugni", "calcio"], "staff": ["magia"],
 }
+## Dopo quanti secondi, da quando parte, un gesto arriva a segno: l'istante in cui la mano, la zampa o il morso va più veloce (misurato
+## sulle ossa di ogni figura; l'arco: quando la corda scatta). Le bestie hanno tutte «attacco»: si distinguono dalla durata.
+const A_SEGNO := {"spada_1": 0.25, "spada_2": 0.25, "spada_3": 0.25, "pugnali": 0.25, "pugni": 0.13, "pugni_2": 0.15, "calcio": 0.25, "arco": 0.34, "magia": 0.16}
 const PosaArmaScript := preload("res://script/posa_arma.gd")
 const SPECIE := {"wolf": "lupo", "boar": "cinghiale", "bear": "orso", "tiger": "tigre", "horse": "cavallo"}
 ## motivo ornamentale degli orli dei completi (ornati.gdshaderinc): onde e nuvole, denti, grani, rombi ricamati
@@ -25,6 +28,7 @@ var modello := ""         # nome del modello in indice.json (per le misure della
 var morto := false
 var attacchi: Array = ["spada_1", "spada_2", "spada_3"]
 var _lancio := "magia"
+var _a_segno := 0                # millisecondi dell'orologio: quando il gesto in corso arriva a segno
 var _cammina := "camminata"
 var _corsa := "corsa"
 var _blocco := 0.0         # secondi rimasti di un'animazione singola (attacco, colpito)
@@ -882,11 +886,25 @@ func scuoti(x: float, y: float) -> void:
 func attacca() -> void:
 	if attacchi.is_empty():
 		return
-	_singola(attacchi[_att_i % attacchi.size()])
+	var gesto: String = attacchi[_att_i % attacchi.size()]
+	_a_segno = Time.get_ticks_msec() + int(1000.0 * _fra_quanto(gesto))
+	_singola(gesto)
 	scuoti(3.5 if _att_i % 2 == 0 else -3.5, -5.5)
 	_att_i += 1
 	if _tipo_arma == "bow":
 		tira_arco()
+
+
+func _fra_quanto(gesto: String) -> float:
+	if A_SEGNO.has(gesto) or player == null or not player.has_animation(_nome(gesto)):
+		return A_SEGNO.get(gesto, 0.12)
+	var lunga := player.get_animation(_nome(gesto)).length      # lupi, cinghiali, orsi, tigri 0,60; scimmie 0,73; giganti 0,93
+	return 0.25 if lunga < 0.66 else (0.39 if lunga < 0.8 else 0.33)
+
+
+## Quanti secondi mancano perché il gesto in corso arrivi a segno (0 = già arrivato, o niente in corso).
+func manca_al_colpo() -> float:
+	return clampf((_a_segno - Time.get_ticks_msec()) / 1000.0, 0.0, 0.6)
 
 
 func lancia() -> void:

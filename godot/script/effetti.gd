@@ -699,6 +699,31 @@ func stelle(pos: Vector3, colore: Color, quante := 12, velocita := 3.0, durata :
 	_dopo(durata + 0.4, p.queue_free)
 
 
+## Il tiro di un attacco normale: una freccia, o una scheggia di luce (di chi gioca o di un mostro). Parte fra `fra` secondi e segue il
+## bersaglio; ritorna quanto ci mette ad arrivare.
+func tiro(da: Entita, su: Entita, magico: bool, fra: float) -> float:
+	var volo := clampf(da.petto().distance_to(su.petto()) / (30.0 if magico else 52.0), 0.06, 0.6)
+	var colore := Color(0.96, 0.93, 0.8)
+	if da.tipo == "m":
+		colore = vivo(Dati.colore(Dati.MOBS.get(String(da.info.get("ty", "")), {}).get("color", 0xffffff))) if magico else Color(0.78, 0.66, 0.5)
+	elif magico:
+		colore = PALETTE.astrale[1]
+	var chi := da.get_instance_id()
+	var bersaglio := su.get_instance_id()
+	_dopo(fra, func() -> void:
+		var a: Entita = instance_from_id(chi) as Entita if is_instance_id_valid(chi) else null
+		var b: Entita = instance_from_id(bersaglio) as Entita if is_instance_id_valid(bersaglio) else null
+		if a == null or b == null or not a.is_inside_tree() or not b.is_inside_tree():
+			return
+		var mano := a.petto() + Vector3(sin(a.r), 0.25, cos(a.r)) * 0.55
+		if magico:
+			Tecniche._scheggia_vola(self, mano, b.petto(), colore, Color.WHITE, 0.62, 30.0)
+			bagliore(mano, colore, 0.9, 0.12)
+		else:
+			dardo(mano, b, colore, 52.0, "freccia"))
+	return volo
+
+
 ## Pioggia di stelle che cade da un'area sopra un punto (buff del Mistico, Suprema).
 func pioggia_stelle(centro: Vector3, raggio: float, durata := 1.4, quante := 26, colore := Color(1.0, 0.9, 0.5)) -> void:
 	var p := _pezzi(centro + Vector3(0, 6.0, 0), "stella", colore, quante, 1.0, Vector2(0.5, 0.5), true)
@@ -824,7 +849,8 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 		Tecniche.suprema(self, c)             # le quattro Supreme: regie in tecniche.gd
 		return
 	if String(c.fx) == "risveglio":
-		_risveglio_accendi(c)
+		_fiato(da, PALETTE_RISVEGLIO.get(c.cls, [Color.WHITE, Color.WHITE, Color.WHITE]))
+		_dopo(SuoniLotta.RISVEGLIO_FRA, _divampa.bind(c))
 		return
 	# colpo base durante il Risveglio: colori del Risveglio e un effetto in più, diverso per classe
 	c["pot"] = int(m.get("pot", 0)) == 1 and PALETTE_RISVEGLIO.has(c.cls)
@@ -1015,6 +1041,31 @@ const PALETTE_RISVEGLIO := {
 	"mistico": [Color(1.0, 0.85, 0.3), Color(1.0, 1.0, 0.9), Color(1.0, 0.6, 0.15)],
 }
 const RISVEGLIO_DI := {"risveglio_drago": "lama", "eclissi": "ombra", "cuore_sole": "monaco", "congiunzione": "mistico"}
+
+
+## Il fiato trattenuto prima del Risveglio: faville e due anelli che da ogni parte corrono verso il petto (col suono: suoni_lotta.gd).
+func _fiato(chi: Entita, pr: Array) -> void:
+	var tempo := SuoniLotta.RISVEGLIO_FRA
+	var petto := chi.petto()
+	var p := _particelle(petto, pr[0], 46, tempo, 0.17)
+	p.one_shot = true
+	p.explosiveness = 0.55
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
+	p.emission_sphere_radius = 2.7
+	p.gravity = Vector3.ZERO
+	p.spread = 0.0
+	p.radial_accel_min = -46.0
+	p.radial_accel_max = -38.0
+	p.emitting = true
+	_dopo(tempo * 2.0 + 0.1, p.queue_free)
+	Tecniche.onda(self, petto, Vector3(0.25, 1.0, 0.1), pr[0], Color.WHITE, 2.9, 0.25, tempo, 0.03)
+	_dopo(0.08, Tecniche.onda.bind(self, petto + Vector3(0, 0.3, 0), Vector3(-0.35, 1.0, 0.2), pr[1], pr[0], 2.3, 0.2, tempo - 0.08, 0.025))
+
+
+func _divampa(c: Dictionary) -> void:
+	if is_instance_valid(c.da):
+		c.qui = (c.da as Entita).global_position        # intanto può essersi mosso
+	_risveglio_accendi(c)
 
 
 ## Accensione del Risveglio: uno scoppio attorno al corpo nei colori della classe (niente segni a terra).

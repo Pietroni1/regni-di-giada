@@ -1,6 +1,7 @@
 """Controlla i suoni di godot/suoni: qui non si ascolta, si misura e si guarda.
 
   python3 tools/suoni/controlla.py [nome …] [--da CARTELLA] [--immagini CARTELLA] [--intonazione]
+  python3 tools/suoni/controlla.py --da godot/suoni/lotta          i suoni del combattimento (che cosa sembrano: orecchio.py)
 
 Per ogni file: durata, canali, frequenza, peso, intensità percepita e picco vero (con ffmpeg), e per gli anelli la giunta:
   · scatto  = salto fra l'ultimo e il primo campione, in rapporto ai salti normali del suono (sotto 1 non si sente);
@@ -207,7 +208,7 @@ def main():
         kb = os.path.getsize(p) / 1024
         peso += kb
         riga = f'{nome:18s}{x.shape[1] / sr:8.2f} {x.shape[0]:4d} {sr:6d} {kb:6.0f} {i:7.1f} {m:8.1f} {k:6.1f}'
-        anello = (genera.SUONI | genera.MUSICHE).get(nome, {}).get('anello')
+        anello = genera.TUTTI.get(nome, {}).get('anello')
         if anello:
             s, l, alt, t = giunta(x, sr, i)
             riga += f'           {s:6.2f}  {l:+5.1f} dB ({alt:4.1f} dB)  {t:+5.0f} dB'

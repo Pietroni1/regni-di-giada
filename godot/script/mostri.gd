@@ -764,6 +764,7 @@ class Fluttuante:
 	func attacca() -> void:
 		if not morto:
 			colpo = 1.0
+			_a_segno = Time.get_ticks_msec() + 120
 
 	func lancia() -> void:
 		attacca()
