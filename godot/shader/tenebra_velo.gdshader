@@ -4,12 +4,18 @@ shader_type spatial;
 // con il profilo che brilla contro la nebbia.
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 #include "res://shader/comune.gdshaderinc"
+#include "res://shader/panno.gdshaderinc"
 uniform vec3 accento : source_color = vec3(1.0, 0.2, 0.15);
 uniform float velo = 0.4;
 uniform float bordo = 1.0;
 varying vec3 pm;
 
-void vertex() { pm = VERTEX; }
+uniform bool appesa = false;          // sui capi con la stoffa sciolta: si muove con loro
+
+void vertex() {
+	pm = VERTEX;
+	if (appesa) { panno(VERTEX, NORMAL, COLOR.g * 1.5, NODE_POSITION_WORLD); }
+}
 
 void fragment() {
 	float f = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));

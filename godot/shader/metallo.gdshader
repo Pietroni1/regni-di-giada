@@ -9,6 +9,7 @@ shader_type spatial;
 render_mode diffuse_burley, cull_disabled;
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/ornati.gdshaderinc"
+#include "res://shader/panno.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.5, 0.5, 0.55);
 uniform float metallico = 0.6;
@@ -23,7 +24,10 @@ uniform float oro = 0.0;
 uniform float grani = 0.0;
 varying vec3 pl;
 
-void vertex() { pl = VERTEX; }
+void vertex() {
+	pl = VERTEX;
+	if (usa_orlo) { panno(VERTEX, NORMAL, COLOR.g * 1.5, NODE_POSITION_WORLD); }     // orli e placche appesi alla stoffa sciolta la seguono
+}
 
 void fragment() {
 	float d = usa_orlo ? 1.0 - UV2.y : 1.0;     // il glTF capovolge la v: 1 - v = metri dall'orlo

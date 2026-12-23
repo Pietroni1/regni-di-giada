@@ -749,52 +749,92 @@ static func cerchio_rune(raggio: float, colore: Color, fisso: bool) -> MeshInsta
 
 
 # ------------------------------------------------------------------ scia dei colpi
+## Colore della scia senza potenziamenti: acciaio, ombra, fiamma, astri.
+const SCIA_DI := {"sword": Color(0.72, 0.86, 1.0), "daggers": Color(0.72, 0.42, 0.98), "fists": Color(1.0, 0.58, 0.22), "staff": Color(0.55, 0.78, 1.0)}
+
+
 class Scia:
 	extends MeshInstance3D
-	## Nastro luminoso che segue la lama durante gli attacchi (campioni nel mondo degli ultimi istanti).
-	const VITA := 0.22
+	## La scia del colpo: una falce di luce che segue la punta dell'arma. Fra un fotogramma e l'altro la lama gira anche di
+	## 60 gradi: l'arco si ricostruisce facendo ruotare la lama fra le due pose (sennò si vedono teli squadrati), e si
+	## accende solo quando la punta corre davvero: niente veli mentre si carica il colpo.
+	const VITA := 0.17
 	var arma: Node3D
-	var colore := Color(1.0, 0.95, 0.85)
 	var attiva := false
-	var _campioni: Array = []       # [base, punta, età]
-	var _im: ImmediateMesh
+	var colore := Color(0.72, 0.86, 1.0):
+		set(v):
+			colore = v
+			_mat.set_shader_parameter("colore", v)
+	var _campioni: Array = []       # [base, punta, età, forza], dal più nuovo
+	var _im := ImmediateMesh.new()
+	var _mat := ShaderMaterial.new()
+	var _chi := Vector3.INF         # dov'era il personaggio
 
 	func _init() -> void:
-		_im = ImmediateMesh.new()
 		mesh = _im
 		top_level = true
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.vertex_color_use_as_albedo = true
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		material_override = m
+		_mat.shader = preload("res://shader/fx_falce.gdshader")
+		material_override = _mat
 
 	func _process(dt: float) -> void:
+		if not attiva and _campioni.is_empty():
+			_chi = Vector3.INF
+			return
 		global_transform = Transform3D.IDENTITY
 		for c in _campioni:
 			c[2] += dt
 		while not _campioni.is_empty() and _campioni[-1][2] > VITA:
 			_campioni.pop_back()
-		if attiva and is_instance_valid(arma):
-			var punti: Array = arma.get_meta("lama", [Vector3.ZERO, Vector3(0, 1, 0)])
-			var a: Vector3 = arma.global_transform * (punti[0] as Vector3)
-			var b: Vector3 = arma.global_transform * (punti[1] as Vector3)
-			if not _campioni.is_empty() and (_campioni[0][1] as Vector3).distance_to(b) > 4.0:
-				_campioni.clear()                # teletrasporto o scatto: niente scia
-			_campioni.push_front([a, b, 0.0])
+		if attiva and is_instance_valid(arma) and dt > 0.0:
+			_campiona(dt)
 		_im.clear_surfaces()
-		if _campioni.size() < 2:
-			return
+		if _campioni.size() >= 2:
+			_disegna()
+
+	## Una striscia sola: fra due pose l'impugnatura e la direzione della lama seguono una curva che tiene conto delle pose
+	## prima e dopo, così la punta disegna un arco liscio anche con tre o quattro fotogrammi per colpo.
+	func _disegna() -> void:
+		var n := _campioni.size()
 		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for i in range(_campioni.size()):
-			var c: Array = _campioni[i]
-			var f := maxf(0.0, 1.0 - float(c[2]) / VITA) * (1.0 - float(i) / _campioni.size())
-			_im.surface_set_color(Color(colore.r, colore.g, colore.b, f * 0.15))
-			_im.surface_add_vertex(c[0])
-			_im.surface_set_color(Color(colore.r, colore.g, colore.b, f * 0.9))
-			_im.surface_add_vertex(c[1])
+		for i in range(n - 1):
+			var c0: Array = _campioni[maxi(i - 1, 0)]
+			var c1: Array = _campioni[i]
+			var c2: Array = _campioni[i + 1]
+			var c3: Array = _campioni[mini(i + 2, n - 1)]
+			var d0: Vector3 = (c0[1] - c0[0]).normalized()
+			var d1: Vector3 = (c1[1] - c1[0]).normalized()
+			var d2: Vector3 = (c2[1] - c2[0]).normalized()
+			var d3: Vector3 = (c3[1] - c3[0]).normalized()
+			var lungo: float = (c1[1] - c1[0]).length()
+			var largo := maxf(lungo * 0.8, 0.45)          # artigli e pugnali sono corti: la falce resta larga mezzo metro
+			var passi := clampi(ceili(d1.angle_to(d2) / 0.07 + (c1[1] as Vector3).distance_to(c2[1]) / 0.3), 1, 16)
+			for k in range(passi + (1 if i == n - 2 else 0)):
+				var t := float(k) / passi
+				var base := (c1[0] as Vector3).cubic_interpolate(c2[0], c0[0], c3[0], t)
+				var punta := base + d1.cubic_interpolate(d2, d0, d3, t).normalized() * lungo
+				var eta := clampf(lerpf(float(c1[2]), float(c2[2]), t) / VITA, 0.0, 1.0)
+				var forza := Color(1, 1, 1, lerpf(float(c1[3]), float(c2[3]), t))
+				# verso la coda la falce si assottiglia sulla punta
+				_im.surface_set_color(forza)
+				_im.surface_set_uv(Vector2(0.0, eta))
+				_im.surface_add_vertex(punta + (base - punta).normalized() * largo * (pow(1.0 - eta, 0.7) + 0.03))
+				_im.surface_set_color(forza)
+				_im.surface_set_uv(Vector2(1.0, eta))
+				_im.surface_add_vertex(punta)
 		_im.surface_end()
+
+	func _campiona(dt: float) -> void:
+		var punti: Array = arma.get_meta("lama", [Vector3.ZERO, Vector3(0, 1, 0)])
+		var a: Vector3 = arma.global_transform * (punti[0] as Vector3)
+		var b: Vector3 = arma.global_transform * (punti[1] as Vector3)
+		var chi: Vector3 = (get_parent() as Node3D).global_position
+		var mosso := Vector3.ZERO if _chi == Vector3.INF else chi - _chi
+		_chi = chi
+		if not _campioni.is_empty() and mosso.length() > 2.0:
+			_campioni.clear()                # teletrasporto o scatto: niente scia
+		if _campioni.is_empty():
+			_campioni.push_front([a, b, 0.0, 0.0])
+			return
+		var veloce := (b - (_campioni[0][1] as Vector3) - mosso).length() / dt
+		_campioni.push_front([a, b, 0.0, smoothstep(4.0, 12.0, veloce)])

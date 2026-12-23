@@ -603,17 +603,21 @@ func _lucciole_e_acqua(n: float, c: Cielo) -> void:
 			_acqua_base = Color(0.10, 0.33, 0.42)
 	for m in _acque:
 		(m as ShaderMaterial).set_shader_parameter("colore", (_acqua_base as Color).lerp(Color(0.05, 0.2, 0.72), n))
+		(m as ShaderMaterial).set_shader_parameter("alto", cielo_alto)
+		(m as ShaderMaterial).set_shader_parameter("basso", cielo_basso)
+		(m as ShaderMaterial).set_shader_parameter("stelle", cielo_stelle)
 
 
 # ------------------------------------------------------------------ personaggi
-static func _velo(colore: Color, forza: float, bordo: float) -> ShaderMaterial:
-	var chiave := "%s:%.2f:%.2f" % [colore.to_html(false), forza, bordo]
+static func _velo(colore: Color, forza: float, bordo: float, appesa := false) -> ShaderMaterial:
+	var chiave := "%s:%.2f:%.2f:%s" % [colore.to_html(false), forza, bordo, appesa]
 	if not _veli.has(chiave):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shader/tenebra_velo.gdshader")
 		m.set_shader_parameter("accento", colore)
 		m.set_shader_parameter("velo", forza)
 		m.set_shader_parameter("bordo", bordo)
+		m.set_shader_parameter("appesa", appesa)
 		_veli[chiave] = m
 	return _veli[chiave]
 
@@ -635,13 +639,17 @@ static func _fa_luce(mi: MeshInstance3D) -> bool:
 ## Mette il velo alle mesh del modello che ancora non l'hanno (e non fanno luce).
 static func vela_corpo(corpo: Node3D, colore: Color, forza: float, bordo: float) -> void:
 	var velo := _velo(colore, forza, bordo)
+	var stoffe: Array[MeshInstance3D] = []
+	if corpo is Personaggio:
+		stoffe = (corpo as Personaggio)._stoffe
 	for n in corpo.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.has_meta("ten"):
 			continue
 		mi.set_meta("ten", true)
 		if mi.material_overlay == null and not _fa_luce(mi):
-			mi.material_overlay = velo
+			# mantelli e vesti sciolte si muovono: il velo deve seguirle
+			mi.material_overlay = _velo(colore, forza, bordo, true) if stoffe.has(mi) else velo
 			mi.set_meta("ten_velo", true)
 
 

@@ -239,8 +239,67 @@ def gonfia_seno(ob, arm, quanto=0.034, raggio=0.115):
     me.update()
 
 
+def cuoio_capelluto(ob, capelli, stacco=0.005):
+    """Una calotta nel colore dei capelli sotto le ciocche: le capigliature del pacchetto sulla nuca lasciavano vedere
+    chiazze di pelle (e si gioca guardando il personaggio da dietro). Si prende la pelle della testa coperta dalle
+    ciocche (due terzi dei raggi a ventaglio le incontrano: così non sconfina sulla fronte), la si alza di mezzo
+    centimetro e la si aggiunge ai capelli, con le UV della ciocca più vicina."""
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    u = M.H / 1.8
+    me = ob.data
+    testa = ob.vertex_groups['head'].index
+    bm = bmesh.new()
+    bm.from_mesh(capelli.data)
+    bm.faces.ensure_lookup_table()
+    bvh = BVHTree.FromBMesh(bm)
+    uvl = bm.loops.layers.uv.active
+    dl = bm.verts.layers.deform.verify()
+    bm.faces.ensure_lookup_table()
+    ciocche = list(bm.faces)             # le facce di partenza: l'albero dei raggi conta con questi numeri
+    gh = capelli.vertex_groups['head'].index
+    coperti = set()
+    for v in me.vertices:
+        if not any(g.group == testa and g.weight > 0.5 for g in v.groups):
+            continue
+        n = v.normal
+        x = n.orthogonal().normalized()
+        y = n.cross(x)
+        colpi = 0
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            d = (n + (x * math.cos(a) + y * math.sin(a)) * 1.1).normalized()
+            colpi += bvh.ray_cast(v.co - n * 0.006 * u, d, 0.07 * u)[0] is not None
+        if colpi >= 8:
+            coperti.add(v.index)
+    nuovi, fatte = {}, 0
+    for p in me.polygons:
+        if not all(i in coperti for i in p.vertices):
+            continue
+        for i in p.vertices:
+            if i not in nuovi:
+                w = bm.verts.new(me.vertices[i].co + me.vertices[i].normal * stacco * u)
+                w[dl][gh] = 1.0
+                nuovi[i] = w
+        f = bm.faces.new([nuovi[i] for i in p.vertices])
+        f.smooth = True
+        f.material_index = 0
+        fatte += 1
+        if uvl is not None:
+            for l in f.loops:
+                loc, _, idx, _ = bvh.find_nearest(l.vert.co)
+                src = ciocche[idx]
+                pesi = poly_3d_calc([q.co for q in src.verts], loc)
+                l[uvl].uv = sum((q[uvl].uv * t for q, t in zip(src.loops, pesi)), Vector((0, 0)))
+    bm.to_mesh(capelli.data)
+    bm.free()
+    capelli.data.update()
+    return fatte
+
+
 def sotto_i_panni(ob, arm, quanto=0.012):
-    """Chiave di forma «sotto_gambe»: dalla vita a sotto il ginocchio la pelle rientra di un centimetro. Il client la
+    """Chiavi di forma del corpo sotto i vestiti. «sotto_gambe»: dalla vita a sotto il ginocchio la pelle rientra di un centimetro. Il client la
     porta a 1 quando il personaggio indossa i pantaloni di un completo (`<classe>_base`): piegando la gamba la pelle non
     buca più la stoffa. Va chiamata DOPO aver costruito i capi (che si misurano sulla forma di base)."""
     u = M.H / 1.8
@@ -261,6 +320,29 @@ def sotto_i_panni(ob, arm, quanto=0.012):
             chiave.data[v.index].co = v.co - v.normal * quanto * u * w
             mossi += 1
     chiave.value = 0.0
+    # «sotto_braccia»: la stessa cosa attorno al gomito, per chi indossa le maniche lunghe (piegandolo la pelle le bucava)
+    chiave = ob.shape_key_add(name='sotto_braccia')
+    for lato in 'LR':
+        ga = {ob.vertex_groups[n + lato].index for n in ('upper_arm_', 'forearm_')}
+        gomito = B['forearm_' + lato].head_local
+        for v in ob.data.vertices:
+            if sum(g.weight for g in v.groups if g.group in ga) < 0.6:
+                continue
+            d = (v.co - gomito).length          # piena entro 9 cm dal gomito, sfuma a 17
+            w = max(0.0, min(1.0, (0.17 * u - d) / (0.08 * u)))
+            if w > 0:
+                chiave.data[v.index].co = v.co - v.normal * 0.021 * u * w
+                mossi += 1
+    chiave.value = 0.0
+    # «sotto_piedi»: per chi porta gli stivali veri (completi `_n<g>` e `_x<g>`): la pianta del piede bucava la suola
+    chiave = ob.shape_key_add(name='sotto_piedi')
+    pi = {g.index for g in ob.vertex_groups if g.name.startswith(('foot_', 'toe_'))}
+    for v in ob.data.vertices:
+        w = sum(g.weight for g in v.groups if g.group in pi)
+        if w > 0.3:
+            chiave.data[v.index].co = v.co - v.normal * 0.012 * u * min(1.0, w * 1.4)
+            mossi += 1
+    chiave.value = 0.0
     return mossi
 
 
@@ -268,6 +350,9 @@ def corpo(nome, file, capigliature):
     ob, arm, extra = prepara(file, capigliature)
     if nome.endswith('donna'):
         gonfia_seno(ob, arm)
+    for o in extra:
+        if any(k in o.name for k in ('capelli_corti__1', 'capelli_crocchia__1', 'capelli_lunghi__1', 'capelli_rasati__1')):
+            print(f'cuoio capelluto {o.name}: {cuoio_capelluto(ob, o, 0.0035 if "rasati" in o.name else 0.005)} facce')
     # capi e armature di prima (li usa ancora il client nel browser) + completi per classe e grado (client Godot)
     capi = (M.crea_capi(ob, arm) + M.crea_armature(ob, arm, M.H) + crea_completi(ob, arm, M.H, donna=nome.endswith('donna'))
             + sorted({o.name[5:].split('__')[0] for o in extra}))

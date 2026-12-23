@@ -3,8 +3,14 @@ shader_type spatial;
 // Intensità bassa: col bagliore (glow) fanno un alone leggero, non un faro.
 render_mode diffuse_burley, cull_disabled;
 
+#include "res://shader/panno.gdshaderinc"
 uniform vec3 colore : source_color = vec3(1.0, 0.5, 0.1);
 uniform float forza = 1.6;
+uniform bool appesa = false;          // pietre dei completi: possono stare su una stoffa sciolta
+
+void vertex() {
+	if (appesa) { panno(VERTEX, NORMAL, COLOR.g * 1.5, NODE_POSITION_WORLD); }
+}
 
 void fragment() {
 	float bordo = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);

@@ -42,6 +42,17 @@ var _nodo_colpo: AnimationNodeAnimation
 var _nodo_singola: AnimationNodeOneShot
 var _stato := ""
 var _muove := false
+## stoffe sciolte (mantelli, sopravvesti, stole, capelli lunghi) e il vento della corsa che le muove: vedi _soffia
+var _stoffe: Array[MeshInstance3D] = []
+var _spinta := Vector2.ZERO
+var _spinta_v := Vector2.ZERO
+var _spinta_data := Vector2.ZERO
+var _fase_onde := 0.0
+var _ultimo_qui := Vector3.INF
+var _ultimo_giro := 0.0
+var _conto_lontano := 0.0
+var _lontano := false
+static var vento := Vector2.ZERO      # vento del tempo che fa (x, z nel mondo, 0-1): lo aggiorna Cielo
 var in_sella := false
 
 const PARTE_ALTA := ["spine", "spine_1", "chest", "neck", "head", "shoulder_L", "upper_arm_L", "forearm_L", "hand_L", "shoulder_R", "upper_arm_R", "forearm_R", "hand_R"]
@@ -84,6 +95,21 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 				for c in wear:
 					coperte = coperte or String(c).ends_with("_base")
 				mi.set_blend_shape_value(chiave, 1.0 if coperte else 0.0)
+			# lo stesso ai gomiti, per chi porta le maniche lunghe
+			chiave = mi.find_blend_shape_by_name("sotto_braccia")
+			if chiave >= 0:
+				var maniche := false
+				for c in ["mistico_base", "lama_n2", "lama_n3", "lama_n4"]:
+					maniche = maniche or wear.has(c)
+				mi.set_blend_shape_value(chiave, 1.0 if maniche else 0.0)
+			# e ai piedi, per chi porta gli stivali veri (completi dello stile nuovo: `lama_n2`, `ombra_x1`…)
+			chiave = mi.find_blend_shape_by_name("sotto_piedi")
+			if chiave >= 0:
+				var stivali := false
+				for c in wear:
+					var g := String(c).get_slice("_", 1)
+					stivali = stivali or (g.length() == 2 and g[0] in ["n", "x"] and g[1].is_valid_int())
+				mi.set_blend_shape_value(chiave, 1.0 if stivali else 0.0)
 			continue
 		if not nome.begins_with("capo_"):
 			# corpo: pelle dipinta; gli occhi (superficie «occhi» dei corpi fatti con corpo_base.py) hanno il loro shader
@@ -134,6 +160,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			mi.material_override = met
 		elif parte == "gemma":
 			var gm := _dipinto("gemma", colore)
+			gm.set_shader_parameter("appesa", orlato)
 			mi.material_override = gm
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif parte == "carta":
@@ -142,7 +169,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			var st := _dipinto("stoffa", colore)
 			# il ricamo delle stoffe è nel colore delle finiture; sulle finiture stesse e sul colore del regno è d'oro
 			st.set_shader_parameter("ricamo", RICAMO_ORO if parte in ["fascia", "regno"] else ricamo)
-			if parte == "cuoio":
+			if parte == "cuoio" or parte == "suola":
 				st.set_shader_parameter("cuoio", 1.0)
 			elif parte == "piume":
 				st.set_shader_parameter("piume", 1.0)
@@ -153,8 +180,11 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			if orlato:
 				st.set_shader_parameter("usa_orlo", true)
 				st.set_shader_parameter("motivo_classe", motivo)
-				st.set_shader_parameter("fascia", 0.0 if parte in ["cuoio", "piume", "cordone", "nappa"] else (0.02 if parte == "stoffa2" else 0.028))
+				st.set_shader_parameter("fascia", 0.0 if parte in ["cuoio", "suola", "piume", "cordone", "nappa"] else (0.02 if parte == "stoffa2" else 0.028))
 			mi.material_override = st
+		if orlato and not parte in ["cuoio", "suola", "lamelle", "grani", "piume"]:
+			p._stoffe.append(mi)
+			mi.extra_cull_margin = 1.2          # la stoffa che vola esce dalla scatola del modello
 	var testa := p.scheletro.find_bone("head")
 	if testa >= 0:
 		p.altezza = p.scheletro.get_bone_global_rest(testa).origin.y + 0.28
@@ -446,7 +476,12 @@ func metti_testa(stile: String, capelli: Color, cappuccio := Color(0.15, 0.15, 0
 			if nome == "sopracciglia" or (quale != "" and nome.begins_with("capo_" + quale)):
 				mi.visible = true
 				var orig := mi.mesh.surface_get_material(0) as BaseMaterial3D
-				if orig != null:
+				if nome.begins_with("capo_capelli_chioma"):
+					# la chioma lunga è fatta da codice: fili disegnati dallo shader e ciocche che si muovono in corsa
+					mi.material_override = _dipinto("ciocche", capelli.lightened(0.06))
+					mi.extra_cull_margin = 0.8
+					_stoffe.append(mi)
+				elif orig != null:
 					var tinta: BaseMaterial3D = orig.duplicate()
 					tinta.albedo_color = capelli.lightened(0.12)             # la texture è chiara: il colore la tinge
 					tinta.albedo_color.a = 1.0
@@ -532,6 +567,7 @@ func _metti_arma(tipo: String, grado: int) -> void:
 			break          # l'arco non fende: niente scia (era un velo bianco attorno a chi tira)
 		var sc := Equip.Scia.new()
 		sc.arma = a
+		sc.colore = Equip.SCIA_DI.get(tipo, Color(0.72, 0.86, 1.0))
 		add_child(sc)
 		_scie.append(sc)
 
@@ -562,7 +598,7 @@ func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
 	for a in armi:
 		Equip.effetti_arma(a, wu, wr, mio, _tipo_arma)
 	for sc in _scie:
-		(sc as Equip.Scia).colore = l.c1.lightened(0.3) if not l.is_empty() else Color(1.0, 0.96, 0.88)
+		(sc as Equip.Scia).colore = l.c1.lightened(0.15) if not l.is_empty() else Equip.SCIA_DI.get(_tipo_arma, Color(0.72, 0.86, 1.0))
 	Equip.aura_armatura(self, bu, br, _tipo_arma)
 
 
@@ -620,7 +656,54 @@ func _suona(n: String, sfuma := 0.18, velocita := 1.0) -> void:
 
 
 ## Da chiamare a ogni fotogramma con la velocità di spostamento (m/s).
+## Il vento della corsa sulle stoffe sciolte (panno.gdshaderinc). Viene dallo spostamento vero del personaggio, quindi vale
+## per corsa, passi di lato, scatti e sella; la stoffa ha un po' di inerzia (si alza in ritardo, ricade oltre e si calma)
+## e nelle svolte resta indietro. Dove il personaggio corre sul posto (vetrina) conta la velocità dell'animazione.
+func _soffia(velocita: float, dt: float) -> void:
+	if _stoffe.is_empty() or dt <= 0.0 or not is_inside_tree():
+		return
+	_conto_lontano -= dt
+	if _conto_lontano <= 0.0:
+		_conto_lontano = 0.5
+		var cam := get_viewport().get_camera_3d()
+		_lontano = cam != null and cam.global_position.distance_squared_to(global_position) > 3000.0
+	var qui := scheletro.global_transform
+	var giro := qui.basis.get_euler().y
+	if _ultimo_qui == Vector3.INF:
+		_ultimo_qui = qui.origin
+		_ultimo_giro = giro
+	var moto := (qui.origin - _ultimo_qui) / dt
+	var svolta := clampf(angle_difference(_ultimo_giro, giro) / dt, -9.0, 9.0)
+	_ultimo_qui = qui.origin
+	_ultimo_giro = giro
+	if _lontano:
+		return
+	var loc := qui.basis.inverse() * moto
+	if Vector2(loc.x, loc.z).length() < velocita * 0.4:
+		loc = Vector3(0, 0, velocita)
+	var aria := qui.basis.orthonormalized().inverse() * Vector3(vento.x, 0, vento.y)
+	var raffica := 0.55 + 0.45 * sin(_fase_onde * 0.31 + qui.origin.x)
+	var voluta := Vector2(-loc.x / 8.0 + svolta * 0.07 + aria.x * raffica, -loc.z / 8.0 + aria.z * raffica).limit_length(1.3)
+	var h := minf(dt, 0.05)
+	_spinta_v += ((voluta - _spinta) * 46.0 - _spinta_v * 8.0) * h
+	_spinta = (_spinta + _spinta_v * h).limit_length(1.4)
+	var f := _spinta.length()
+	if f > 0.02:
+		_fase_onde = fmod(_fase_onde + h * (3.0 + 8.0 * f), TAU * 10.0)
+	elif _spinta.distance_to(_spinta_data) < 0.004:
+		return          # ferma e senza vento: ondeggia da sola nello shader, non serve mandare nulla
+	_spinta_data = _spinta
+	var s := Vector3(_spinta.x, _fase_onde, _spinta.y)
+	for i in range(_stoffe.size() - 1, -1, -1):
+		var mi := _stoffe[i]
+		if is_instance_valid(mi):
+			mi.set_instance_shader_parameter("spinta", s)
+		else:
+			_stoffe.remove_at(i)
+
+
 func muovi(velocita: float, dt: float) -> void:
+	_soffia(velocita, dt)
 	if player == null or morto:
 		return
 	_muove = velocita > 0.3
@@ -691,10 +774,17 @@ func _singola(n: String, durata_max := 0.8) -> void:
 	_base = ""
 
 
+## Uno strattone alle stoffe sciolte (un colpo dato, un lancio, un colpo preso): x di lato, y avanti (negativo = la stoffa
+## va indietro). La molla di _soffia lo smorza in mezzo secondo.
+func scuoti(x: float, y: float) -> void:
+	_spinta_v += Vector2(x, y)
+
+
 func attacca() -> void:
 	if attacchi.is_empty():
 		return
 	_singola(attacchi[_att_i % attacchi.size()])
+	scuoti(3.5 if _att_i % 2 == 0 else -3.5, -5.5)
 	_att_i += 1
 	if _tipo_arma == "bow":
 		tira_arco()
@@ -702,9 +792,11 @@ func attacca() -> void:
 
 func lancia() -> void:
 	_singola(_lancio, 0.9)
+	scuoti(0.0, -6.0)
 
 
 func colpito() -> void:
+	scuoti(0.0, 3.0)
 	if _albero != null:
 		if not _albero.get("parameters/singola/active"):
 			_singola("colpito", 0.45)

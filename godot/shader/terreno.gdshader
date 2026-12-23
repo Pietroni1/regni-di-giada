@@ -19,6 +19,7 @@ uniform float passo = 5.0;          // metri coperti da un riquadro di texture
 uniform vec2 centro = vec2(0.0);    // centro dei pesi (mappe lontane: il centro della mappa; tiene piccoli i numeri)
 uniform vec3 tinta = vec3(1.0);     // colore sopra le texture (mappe: la cenere delle Vestigia)
 uniform float grigio = 0.0;         // quanto colore si toglie alle texture prima della tinta
+uniform float pelo = -1000.0;       // quota dell'acqua: a riva la terra è bagnata, più scura e lucida
 
 varying vec3 pm;   // posizione nel mondo
 
@@ -73,9 +74,11 @@ void fragment() {
 	col *= 0.78 + 0.44 * var.r;
 	col = mix(col, col * vec3(1.12, 1.04, 0.82), (var.g - 0.5) * 0.7 * pesi[0]);
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), grigio) * tinta;
-	ALBEDO = col * (1.0 - 0.22 * bagnato);
+	float riva = 1.0 - smoothstep(0.02, 0.34 + 0.12 * alt, pm.y - pelo);
+	ALBEDO = col * (1.0 - 0.22 * bagnato) * (1.0 - 0.38 * riva);
 	float lontano = smoothstep(30.0, 110.0, length(VERTEX));
 	NORMAL = rilievo(NORMAL, VERTEX, alt, 0.05 * (1.0 - lontano));
-	ROUGHNESS = mix(0.95, 0.75, b.b) * (1.0 - 0.45 * bagnato);
-	SPECULAR = 0.22 + 0.25 * bagnato;
+	float acqua = max(bagnato, riva);
+	ROUGHNESS = mix(0.95, 0.75, b.b) * (1.0 - 0.45 * acqua);
+	SPECULAR = 0.22 + 0.25 * acqua;
 }

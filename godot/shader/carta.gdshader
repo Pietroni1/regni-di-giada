@@ -4,13 +4,17 @@ shader_type spatial;
 render_mode diffuse_burley, cull_disabled;
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/ornati.gdshaderinc"
+#include "res://shader/panno.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.8, 0.7, 0.45);
 uniform vec3 inchiostro : source_color = vec3(0.04, 0.03, 0.03);
 uniform vec3 sigillo : source_color = vec3(0.6, 0.06, 0.04);
 varying vec3 pl;
 
-void vertex() { pl = VERTEX; }
+void vertex() {
+	pl = VERTEX;
+	panno(VERTEX, NORMAL, COLOR.g * 1.5, NODE_POSITION_WORLD);
+}
 
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);          // il glTF capovolge la v

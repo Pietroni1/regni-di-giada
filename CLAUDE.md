@@ -1271,7 +1271,7 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
 - **Lo specchio** (`shader/specchio.gdshader`, un piano solo alla quota dell'acqua; `godot/script/lago.gd`,
   `LagoSacro`): riflette il cielo di adesso (`Tenebra.cielo_alto` / `cielo_basso` / `cielo_stelle`, statiche nuove,
   passate ogni 0,15 s), di notte ha le stelle nel riflesso, guardando in giù lascia vedere il fondo, a riva sfuma con un
-  filo di schiuma (legge la profondità della scena). **Da sapere**: un `FogVolume` grande quanto il lago, visto di
+  filo di schiuma (dalle quote del terreno: vedi «Blocco 16»). **Da sapere**: un `FogVolume` grande quanto il lago, visto di
   taglio, sbiancava tutto: tolto (bastano i banchi bassi di `Tenebra`).
 - **Il santuario**: isola centrale col cordolo di pietre e i gradini, due leoni di pietra, il **grande albero** in
   fiore (chioma di cespi che di notte fa luce, corda dei voti con le strisce di carta, petali che cadono), altare dei
@@ -1396,12 +1396,9 @@ Lama da sola come bozza; l'autore: «ci sta, per ora va bene così, continuiamo�
 - Visti in vetrina: le quattro classi ai cinque gradi, uomo davanti e dietro, in corsa, in attacco (Lama, Ombra,
   Monaco), donna coi copricapi. Visti **in gioco col server** i quattro personaggi di prova (Lama e Monaco uomini, Ombra
   e Mistica donne) ai gradi 2 e 4 nella piazza del villaggio, davanti e dietro.
-  Difetti noti: sulla Lama una macchia scura sulla schiena del pettorale di cuoio (grado 1), la parte alta della
-  schiena del grado 2 resta di stoffa, il pettorale della donna è largo; gli stivali sono un guscio sul piede (da
-  vicino la punta ricorda ancora la forma del piede); mantelli e sopravvesti sono rigidi (pesi dal corpo, niente
-  fisica); al Mistico in corsa il ginocchio esce ancora dalle falde della veste (c'era già); le ginocchiere
-  dell'Ombra al grado 2 sono due sfere chiare (c'erano già). **Non visti**: i completi nuovi in sella, nelle Prove,
-  con la schermata di creazione del personaggio; morte e tiro con l'arco.
+  I difetti elencati qui in origine (schiena di stoffa, pettorale largo della donna, stivali a forma di piede, mantelli
+  rigidi, ginocchio del Mistico, ginocchiere a sfera) sono stati tolti: vedi «Blocco 16». **Non visti**: i completi
+  nuovi nelle Prove, con la schermata di creazione del personaggio; morte e tiro con l'arco.
 - Da decidere con l'autore: se rifare anche le sagome di Ombra, Monaco e Mistico come quella della Lama (ora hanno
   solo le aggiunte), se togliere i completi vecchi della Lama dai PNG, se i calzari devono tornare a cambiare aspetto.
 
@@ -1503,6 +1500,53 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   sistema, codice 137): al massimo tre insieme. Il banco di prova e la vetrina ne usano molta meno. Prato aperto e piano
   per le foto in gioco: `/tp -200 -168` (la radura delle prove a −228/−228 ha alberi davanti alla visuale);
   `visuale 0 0.36 7.5;dietro` avvicina la visuale alle spalle.
+
+### Blocco 16 (fatto): stoffe che si muovono, stivali veri, difetti delle armature, falce dei colpi
+- **Stoffa sciolta** (`shader/panno.gdshaderinc`): mantelli, sopravvesti, falde di stoffa, stola e talismani del Mistico,
+  code della sciarpa, nappe e chioma lunga si alzano col vento della corsa, ondeggiano, restano indietro nelle svolte e
+  ricadono quando ci si ferma. Nessuna simulazione: ogni vertice sa quanti **metri di stoffa** lo separano dalla
+  cucitura (verde del colore dei vertici × 1,5; il rosso resta l'occlusione) e si comporta come un pendolo piegato dal
+  vento. In Blender tutto ciò che si costruisce dentro `with S.sciolto(metri_fn):` è sciolto (`Sarto.sciolto`, strato
+  `lib`): orli, placche e nappe appesi alla stessa stoffa vanno costruiti **nello stesso blocco**, così restano
+  attaccati. `falde(vivo=…)` = quanto è sciolta (0,8 le stoffe, 0 cuoio e piastre). Lo usano `stoffa`, `metallo`,
+  `carta`, `gemma`, `ciocche` (nuovo: fili e lucentezza della chioma lunga) e il velo di «sempre notte».
+  Nel client `Personaggio._soffia` (chiamata da `muovi`) ricava il vento dallo spostamento vero della figura (quindi
+  anche passi di lato, scatti, sella), lo passa in una molla smorzata e manda `spinta` alle mesh sciolte (uniforme
+  d'istanza; oltre 55 m non si aggiorna); `scuoti(x, y)` = strattone (colpo dato, lancio, colpo preso);
+  `Personaggio.vento` = il vento del tempo che fa, lo aggiorna `Cielo` (con la bufera i mantelli sbattono da fermi).
+  **Da sapere**: `NODE_POSITION_WORLD` si legge solo dentro `vertex()`, non nelle funzioni incluse; un modello senza
+  colore dei vertici vale bianco = tutto sciolto, perciò gli shader comuni leggono la libertà solo con `usa_orlo` /
+  `appesa`; dietro la stoffa non viene mai avanti e davanti non va mai indietro (ci sono le gambe).
+- **Vesti lunghe che seguono le gambe**: `Sarto.pesi_gambe` (bacino → coscia → stinco del proprio lato, divise in mezzo);
+  la stola del Mistico si appoggia sulla veste vera (`davanti_a(capo, parte, x, z)` = raggio contro un pezzo già
+  costruito). `stoffa.gdshader`: trama fine (`trama` 1100: prima ogni «filo» era largo 4 cm e i mantelli parevano
+  trapuntati) e pieghe morbide sulla stoffa che pende.
+- **Stivali veri** (`stivali_nuovi`): tomaia tirata sulla forma del piede senza dita, suola (parte nuova `suola`),
+  gambale, risvolto, cinturino con fibbia; scarpe di ferro a lame per la Lama dal grado 2 (`piastre=5`).
+- **Pelle che rientra sotto i panni**: accanto a `sotto_gambe` ci sono `sotto_braccia` (gomiti, per chi ha le maniche
+  lunghe: `mistico_base`, `lama_n2..4`) e `sotto_piedi` (per chi porta gli stivali veri: la pianta del piede bucava la
+  suola). Le accende `Personaggio.umano` guardando i capi indossati.
+- **Mantelli sopra le scarselle** (`_tela`, `_sopra_a_tutto`, `Sarto.ingombro` = raggio dall'esterno contro i pezzi già
+  costruiti): il mantello va costruito **per ultimo**, così cade da solo sopra quello che c'è sotto la vita; un poco
+  segue le cosce (`_pesi_mantello`).
+- **Corazza a piastre grandi** che seguono il corpo (`griglia(per_fila=…)`: più anelli per fila): prima la piastra
+  dritta tagliava la curva della schiena e spuntava la stoffa. La donna ha le stesse piastre dell'uomo e la vita segnata
+  (`corazza(drappo=2.6)`). `scudetto_ginocchio` al posto delle cupole; tracolla che scende sulla spalla (`spalla=`).
+- **Nuca**: `cuoio_capelluto` (`importa_eroi.py`) mette una calotta nel colore dei capelli sotto le ciocche del pacchetto
+  (da dietro si vedevano chiazze di pelle).
+- **Falce dei colpi** (`Equip.Scia`, `shader/fx_falce.gdshader`): al posto dei teli bianchi squadrati un arco liscio
+  (curva fra le pose della lama) acceso sul filo della punta, solo quando la punta corre davvero; colore dalla classe
+  (`SCIA_DI`) o dal potenziamento.
+- **Rive dei laghi** (`acqua.gdshader`, `specchio.gdshader`, `fondale.gdshaderinc`): il piano dell'acqua tagliava il
+  terreno con un bordo netto. Ora la trasparenza segue quanta acqua c'è sotto ogni punto (le quote del terreno in una
+  texture: `Mondo.passa_quote`), a riva c'è un filo di schiuma che va e viene e si intravede il fondale; onde da una
+  texture di rilievo che scorre, riflesso del cielo di adesso (`Tenebra` passa `alto` e `basso`). La terra a riva è
+  bagnata (`pelo` in `terreno.gdshader`: quota dell'acqua, anche nel Lago del Cielo Capovolto). **Da sapere**: la
+  profondità della scena (`hint_depth_texture`) nel container vale sempre zero: non usarla.
+- Vetrina: `--posa=giro --film=6.4` (corsa in tondo, fermata, due colpi; `--segue=1` = visuale da dietro come in gioco),
+  `--classe=lama,ombra,monaco,mistico` (una figura per classe), `--sessi=`, `--su=`. Corpi: ricostruiti in 50 s lanciando
+  i due `SOLO_CORPO` insieme. Copione: `ripresa nome fotogrammi` = un'immagine per fotogramma mentre il gioco va avanti
+  (da montare con ffmpeg); per salire in sella bisogna essere fermi.
 
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu

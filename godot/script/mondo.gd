@@ -29,6 +29,7 @@ func _terreno() -> void:
 	_mat_terreno.set_shader_parameter("strati", strati_terreno())
 	_mat_terreno.set_shader_parameter("strati_notte", strati_terreno(true))
 	_mat_terreno.set_shader_parameter("variazione", _immagine("res://texture/variazione.png"))
+	_mat_terreno.set_shader_parameter("pelo", -0.05)          # quota dell'acqua (_acqua): a riva la terra è bagnata
 	var n := Dati.lato_h - 1
 	var passo := Dati.passo_h
 	var pezzi := int(ceil(float(n) / CELLE_PER_PEZZO))
@@ -151,6 +152,33 @@ static func strati_da(nomi: Array, di_notte := false) -> Texture2DArray:
 	return t
 
 
+static var _onde: NoiseTexture2D
+
+
+## Dà a uno shader d'acqua (fondale.gdshaderinc) le quote del terreno sotto e la texture delle onde (una per tutti).
+static func passa_quote(m: ShaderMaterial, altezze: PackedFloat32Array, lato: int, origine: Vector2, passo: float) -> void:
+	if altezze.size() < lato * lato or lato <= 0:
+		return
+	if _onde == null:
+		var fn := FastNoiseLite.new()
+		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		fn.frequency = 0.014
+		fn.fractal_octaves = 4
+		_onde = NoiseTexture2D.new()
+		_onde.width = 256
+		_onde.height = 256
+		_onde.seamless = true
+		_onde.as_normal_map = true
+		_onde.bump_strength = 6.0
+		_onde.generate_mipmaps = true
+		_onde.noise = fn
+	m.set_shader_parameter("onde", _onde)
+	m.set_shader_parameter("altezze", ImageTexture.create_from_image(Image.create_from_data(lato, lato, false, Image.FORMAT_RF, altezze.to_byte_array())))
+	m.set_shader_parameter("quote_origine", origine)
+	m.set_shader_parameter("quote_passo", passo)
+	m.set_shader_parameter("quote_lato", float(lato))
+
+
 func _acqua() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Acqua"
@@ -159,6 +187,7 @@ func _acqua() -> void:
 	mi.mesh = p
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shader/acqua.gdshader")
+	passa_quote(m, Dati.altezze, Dati.lato_h, Vector2(-Dati.meta, -Dati.meta), Dati.passo_h)
 	mi.material_override = m
 	mi.position.y = -0.05
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

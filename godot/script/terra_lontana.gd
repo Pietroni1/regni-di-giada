@@ -87,6 +87,8 @@ func _terreno() -> void:
 		if def.tema.has("grigio"):
 			mat.set_shader_parameter("grigio", float(def.tema.grigio))
 			mat.set_shader_parameter("tinta", Color(String(def.tema.get("tinta", "#ffffff"))))
+		if (def.get("terreno", {}) as Dictionary).has("acqua"):
+			mat.set_shader_parameter("pelo", float(def.terreno.acqua))      # riva bagnata (Lago del Cielo Capovolto)
 		_materiali[id] = mat
 		print("Terreno di %s: pesi in %d ms" % [id, Time.get_ticks_msec() - t0])
 	var mat: ShaderMaterial = _materiali[id]

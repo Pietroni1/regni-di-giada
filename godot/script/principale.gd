@@ -311,6 +311,12 @@ func _attendi(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 
 
+func _riprendi(nome: String, quanti: int) -> void:
+	for k in range(quanti):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/%s_%04d.jpg" % [String(_arg.get("foto", ".")), nome, k], 0.92)
+
+
 func _foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	var cartella := String(_arg.get("foto", "user://"))
@@ -346,6 +352,10 @@ func _prova_automatica() -> void:
 						int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 						int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
 			"foto": await _foto(p[1])
+			"ripresa":
+				# ripresa nome fotogrammi: un'immagine per fotogramma (nome_0000.jpg…) nella cartella delle foto, da montare con
+				# ffmpeg; intanto il gioco va avanti. Con --fixed-fps 30 ogni immagine è un trentesimo di secondo di gioco.
+				_riprendi(p[1], int(p[2]))
 			"vicino":
 				# vicino x z: aspetta (fino a 15 minuti veri) che il personaggio sia entro 4 m dal punto (dopo un /tp, col server lento)
 				var lim4 := Time.get_ticks_msec() + 900000

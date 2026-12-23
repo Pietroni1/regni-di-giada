@@ -3,6 +3,9 @@ extends Node3D
 ## Serve a guardare (e fotografare) i completi di tools/blender/completi.py con gli shader del gioco.
 ##   godot --path godot res://scene/vetrina.tscn -- --classe=lama --sesso=m --posa=fermo|corsa|attacco
 ##         [--gradi=0,1,2,3,4] [--yaw=0] [--foto=cartella/nome.png] [--zoom=3 --mira=1.45 --fuoco=2]
+##   --posa=giro --film=9: corre in tondo, si ferma, colpisce (per guardare mantelli e vesti che si muovono; con --write-movie)
+##   --segue=1 [--raggio=7 --lontano=5.4]: la visuale segue la prima figura da dietro, come in gioco
+##   --classe=lama,ombra,monaco,mistico --gradi=4: una figura per classe invece che una per grado (--sessi=m,f,m,f)
 ## Il grado 4 porta anche gli effetti dell'armatura +15 Leggendaria (aura e cerchio di rune di Equip).
 
 const ARMI := {"lama": "sword", "ombra": "daggers", "monaco": "fists", "mistico": "staff"}
@@ -11,6 +14,10 @@ var _arg := {}
 var _figure: Array = []
 var _t := 0.0
 var _colpo := 0.0
+var _posti: Array = []           # --posa=giro: centro del giro di ogni figura
+var _corsa := 0.0                # e quanto hanno corso
+var _cam: Camera3D
+var _cam_yaw := INF
 
 
 func _ready() -> void:
@@ -18,67 +25,19 @@ func _ready() -> void:
 		if a.begins_with("--") and a.contains("="):
 			var kv := a.substr(2).split("=", true, 1)
 			_arg[kv[0]] = kv[1]
-	var classe := String(_arg.get("classe", "lama"))
-	var donna := String(_arg.get("sesso", "m")) == "f"
+	var classi := String(_arg.get("classe", "lama")).split(",")
+	var sessi := String(_arg.get("sessi", _arg.get("sesso", "m"))).split(",")
 	var gradi: Array = []
 	for g in String(_arg.get("gradi", "0,1,2,3,4")).split(","):
 		gradi.append(int(g))
+	while gradi.size() < classi.size():
+		gradi.append(gradi[-1])
 	_ambiente()
-	var look: Dictionary = Dati.CLASSES.get(classe, {}).get("look", {})
 	var regno := Color(0.16, 0.42, 0.82)
-	var colori := {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
-			"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
-	if _arg.has("tenebra"):
-		Impostazioni.stile = 1               # i completi scuri valgono solo con «sempre notte» (Tenebra.scuro)
-		colori = Tenebra.colori(classe, regno)
-	var modello := String(_arg.get("modello", "base_donna" if donna else "base_uomo"))
 	var passo := float(_arg.get("passo", "1.5"))
 	var yaw := float(_arg.get("yaw", "0"))
 	for i in range(gradi.size()):
-		var g: int = gradi[i]
-		var wear := Entita.completo(classe, g, colori)
-		if _arg.has("tenebra") and Tenebra.ha_modelli(modello, classe):
-			wear = {classe + "_base": colori, classe + "_t": colori, classe + "_te": colori}
-		if _arg.has("nuovo"):
-			# --nuovo=1: i cinque gradi nello stile nuovo (capi `<classe>_n<g>`, tools/blender/completi.py `nuovo`)
-			wear = Entita.completo_nuovo(modello, classe, g, colori)
-		if classe == "dama":
-			# --classe=dama: gli abiti delle PNG donne (gradi 0-2), con le tinte di prova
-			wear = {"dama_%d" % g: {"stoffa": [Color(0.55, 0.08, 0.12), Color(0.1, 0.35, 0.45), Color(0.5, 0.06, 0.05)][clampi(g, 0, 2)],
-					"stoffa2": Color(0.12, 0.08, 0.1), "fascia": Color(0.1, 0.08, 0.1), "regno": regno}}
-		if not _arg.has("nuovo"):          # i completi nuovi hanno i loro stivali
-			wear[String(_arg.get("piedi", "sandali"))] = true
-		if _arg.has("elmo"):
-			# --elmo=1: ogni figura porta il copricapo della classe del suo grado (1-4); --elmo=vecchio: gli elmi di prima
-			if String(_arg.elmo) == "vecchio":
-				wear[["cappello_paglia", "elmo_bronzo", "elmo_cornuto", "elmo_drago"][clampi(g, 1, 4) - 1]] = true
-			else:
-				wear["%s_e%d" % [classe, clampi(g, 1, 4)]] = colori
-		var p := Personaggio.umano(modello, wear, ARMI.get(classe, "sword"), clampi(g, 1, 4), Color(0.8, 0.56, 0.4), colori.fascia)
-		if _arg.has("tenebra"):                    # prova dello stile dark fantasy: copricapo, occhi, mantello e velo
-			var acc: Color = Tenebra.ACCENTI.get(classe, Color(0.6, 0.7, 1.0))
-			if not Tenebra.ha_modelli(modello, classe):
-				Tenebra.trucca(p, classe, acc)
-			Tenebra.vela_corpo(p, acc, 0.5, 1.25)
-		var stile := String(look.get("hairStyle", "short"))
-		if donna and stile in ["topknot", "bald"]:
-			stile = "long"
-		if _arg.has("elmo"):
-			stile = "short" if stile != "bald" else "bald"
-		if _arg.has("capelli"):
-			stile = String(_arg.capelli)          # --capelli=long|short|topknot|hood|bald
-		p.metti_testa(stile, Dati.colore(look.get("hair", 0x1a1210)) if look.get("hair") != null else Color(0.1, 0.08, 0.07), colori.stoffa)
-		if _arg.has("up"):
-			# --up=7,9,12,15: un potenziamento per figura (arma e armatura), per provare gli effetti
-			var ups := String(_arg.up).split(",")
-			var u := int(ups[mini(i, ups.size() - 1)])
-			p.metti_effetti(u, 0, u, 0, false)
-		elif g >= 4:
-			p.metti_effetti(15, 4, 15, 4, false)
-		p.position = Vector3((i - (gradi.size() - 1) / 2.0) * passo, 0, 0)
-		p.rotation.y = yaw
-		add_child(p)
-		_figure.append(p)
+		_figura(i, gradi, classi[mini(i, classi.size() - 1)], sessi[mini(i, sessi.size() - 1)] == "f", regno, passo, yaw)
 	var cam := Camera3D.new()
 	cam.fov = 26.0
 	var largo := gradi.size() * passo
@@ -89,10 +48,69 @@ func _ready() -> void:
 	var cx := 0.0
 	if _arg.has("fuoco"):
 		cx = (int(_arg.fuoco) - (gradi.size() - 1) / 2.0) * passo
-	cam.position = Vector3(cx, mira + 0.1, dist / zoom)
+	cam.position = Vector3(cx, mira + float(_arg.get("su", "0.1")), dist / zoom)
 	add_child(cam)
 	cam.look_at(Vector3(cx, mira, 0))
 	cam.current = true
+	_cam = cam
+	if _arg.has("segue"):
+		cam.fov = 48.0
+		_sassi()
+
+
+func _figura(i: int, gradi: Array, classe: String, donna: bool, regno: Color, passo: float, yaw: float) -> void:
+	var look: Dictionary = Dati.CLASSES.get(classe, {}).get("look", {})
+	var colori := {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
+			"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
+	if _arg.has("tenebra"):
+		Impostazioni.stile = 1               # i completi scuri valgono solo con «sempre notte» (Tenebra.scuro)
+		colori = Tenebra.colori(classe, regno)
+	var modello := String(_arg.get("modello", "base_donna" if donna else "base_uomo"))
+	var g: int = gradi[i]
+	var wear := Entita.completo(classe, g, colori)
+	if _arg.has("tenebra") and Tenebra.ha_modelli(modello, classe):
+		wear = {classe + "_base": colori, classe + "_t": colori, classe + "_te": colori}
+	if _arg.has("nuovo"):
+		# --nuovo=1: i cinque gradi nello stile nuovo (capi `<classe>_n<g>`, tools/blender/completi.py `nuovo`)
+		wear = Entita.completo_nuovo(modello, classe, g, colori)
+	if classe == "dama":
+		# --classe=dama: gli abiti delle PNG donne (gradi 0-2), con le tinte di prova
+		wear = {"dama_%d" % g: {"stoffa": [Color(0.55, 0.08, 0.12), Color(0.1, 0.35, 0.45), Color(0.5, 0.06, 0.05)][clampi(g, 0, 2)],
+				"stoffa2": Color(0.12, 0.08, 0.1), "fascia": Color(0.1, 0.08, 0.1), "regno": regno}}
+	if not _arg.has("nuovo"):          # i completi nuovi hanno i loro stivali
+		wear[String(_arg.get("piedi", "sandali"))] = true
+	if _arg.has("elmo"):
+		# --elmo=1: ogni figura porta il copricapo della classe del suo grado (1-4); --elmo=vecchio: gli elmi di prima
+		if String(_arg.elmo) == "vecchio":
+			wear[["cappello_paglia", "elmo_bronzo", "elmo_cornuto", "elmo_drago"][clampi(g, 1, 4) - 1]] = true
+		else:
+			wear["%s_e%d" % [classe, clampi(g, 1, 4)]] = colori
+	var p := Personaggio.umano(modello, wear, ARMI.get(classe, "sword"), clampi(g, 1, 4), Color(0.8, 0.56, 0.4), colori.fascia)
+	if _arg.has("tenebra"):                    # prova dello stile dark fantasy: copricapo, occhi, mantello e velo
+		var acc: Color = Tenebra.ACCENTI.get(classe, Color(0.6, 0.7, 1.0))
+		if not Tenebra.ha_modelli(modello, classe):
+			Tenebra.trucca(p, classe, acc)
+		Tenebra.vela_corpo(p, acc, 0.5, 1.25)
+	var stile := String(look.get("hairStyle", "short"))
+	if donna and stile in ["topknot", "bald"]:
+		stile = "long"
+	if _arg.has("elmo"):
+		stile = "short" if stile != "bald" else "bald"
+	if _arg.has("capelli"):
+		stile = String(_arg.capelli)          # --capelli=long|short|topknot|hood|bald
+	p.metti_testa(stile, Dati.colore(look.get("hair", 0x1a1210)) if look.get("hair") != null else Color(0.1, 0.08, 0.07), colori.stoffa)
+	if _arg.has("up"):
+		# --up=7,9,12,15: un potenziamento per figura (arma e armatura), per provare gli effetti
+		var ups := String(_arg.up).split(",")
+		var u := int(ups[mini(i, ups.size() - 1)])
+		p.metti_effetti(u, 0, u, 0, false)
+	elif g >= 4:
+		p.metti_effetti(15, 4, 15, 4, false)
+	p.position = Vector3((i - (gradi.size() - 1) / 2.0) * passo, 0, 0)
+	p.rotation.y = yaw
+	add_child(p)
+	_figure.append(p)
+	_posti.append(p.position)
 
 
 func _ambiente() -> void:
@@ -134,8 +152,13 @@ func _ambiente() -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	var posa := String(_arg.get("posa", "fermo"))
-	for p: Personaggio in _figure:
-		p.muovi(6.5 if posa == "corsa" else 0.0, dt)
+	if posa == "giro":
+		_giro(dt)
+	else:
+		for p: Personaggio in _figure:
+			p.muovi(6.5 if posa == "corsa" else 0.0, dt)
+	if _arg.has("film") and _t >= float(_arg.film):
+		get_tree().quit()
 	if posa == "attacco":
 		_colpo -= dt
 		if _colpo <= 0.0:
@@ -148,3 +171,58 @@ func _process(dt: float) -> void:
 		print("foto: ", _arg.foto)
 		_arg.erase("foto")
 		get_tree().quit()
+
+
+## Corsa vera in tondo (raggio --raggio=2.6), poi una fermata con due colpi: i mantelli si alzano, restano indietro nella
+## svolta, ricadono e si calmano.
+func _giro(dt: float) -> void:
+	var r := float(_arg.get("raggio", "2.6"))
+	var fase := fmod(_t, 6.4)
+	var corre := fase < 3.6
+	if corre:
+		_corsa += 6.5 * dt
+	for i in range(_figure.size()):
+		var p: Personaggio = _figure[i]
+		var a := _corsa / r + 1.2
+		p.position = (_posti[i] as Vector3) + Vector3(cos(a), 0, -sin(a)) * r
+		p.rotation.y = atan2(-sin(a), -cos(a))
+		p.muovi(6.5 if corre else 0.0, dt)
+	if _arg.has("segue"):
+		var p0: Personaggio = _figure[0]
+		_cam_yaw = p0.rotation.y + 0.9 if _cam_yaw == INF else lerp_angle(_cam_yaw, p0.rotation.y, minf(1.0, dt * 1.5))
+		var lontano := float(_arg.get("lontano", "5.4"))
+		_cam.position = p0.position - Vector3(sin(_cam_yaw), 0, cos(_cam_yaw)) * lontano + Vector3.UP * 2.5
+		_cam.look_at(p0.position + Vector3.UP * 1.25)
+	if not corre and (fase > 4.5 and _colpo < 1.0 or fase > 5.3 and _colpo < 2.0):
+		_colpo += 1.0
+		for p: Personaggio in _figure:
+			p.attacca()
+	if corre:
+		_colpo = 0.0
+
+
+## Sassi e ciuffi sul prato, così si vede che la figura corre davvero.
+func _sassi() -> void:
+	var caso := RandomNumberGenerator.new()
+	caso.seed = 7
+	for tipo in range(2):
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var m := StandardMaterial3D.new()
+		m.roughness = 1.0
+		var forma := SphereMesh.new()
+		forma.radial_segments = 8
+		forma.rings = 4
+		forma.radius = 0.5
+		forma.height = 0.6 if tipo == 0 else 0.1
+		m.albedo_color = Color(0.36, 0.37, 0.4) if tipo == 0 else Color(0.17, 0.25, 0.12)
+		forma.material = m
+		mm.mesh = forma
+		mm.instance_count = 170 if tipo == 0 else 420
+		for i in range(mm.instance_count):
+			var quanto := caso.randf_range(0.08, 0.34) if tipo == 0 else caso.randf_range(0.5, 1.7)
+			var b := Basis(Vector3.UP, caso.randf() * TAU).scaled(Vector3(quanto, quanto * caso.randf_range(0.5, 1.0) if tipo == 0 else 0.3, quanto * caso.randf_range(0.6, 1.0)))
+			mm.set_instance_transform(i, Transform3D(b, Vector3(caso.randf_range(-19, 19), 0, caso.randf_range(-19, 19))))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		add_child(mi)

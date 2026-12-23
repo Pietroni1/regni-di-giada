@@ -299,6 +299,8 @@ func _particelle() -> void:
 		_crea()
 	var qui: Vector3 = gioco.me.global_position
 	var vento := float(m.vento)
+	# lo stesso vento muove mantelli e vesti (dentro le Prove non soffia)
+	Personaggio.vento = Vector2.ZERO if in_prova() else Vector2(vento * 0.75, vento * 0.25)
 	_dose(_pioggia, float(m.pioggia), qui + Vector3(-vento * 3.0, 13.0, 0))
 	(_pioggia.process_material as ParticleProcessMaterial).direction = Vector3(vento * 0.3, -1, vento * 0.08)
 	_dose(_neve, float(m.neve), qui + Vector3(-vento * 9.0, 8.5, -vento * 3.0))

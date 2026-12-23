@@ -14,7 +14,7 @@
 # (le vesti seguono la pelle), pesi rigidi per i pezzi duri (spallacci, ornamenti), pesi bacino → coscia per le falde.
 # Convenzioni: Z in alto, personaggio rivolto verso -Y, sinistra del personaggio = +X, trasformazioni già applicate.
 # Angoli attorno al busto in gradi: 0 = sinistra (+X), -90 = davanti, 90 = dietro, 180 = destra.
-import bpy, bmesh, math, os
+import bpy, bmesh, contextlib, math, os
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 from mathutils.interpolate import poly_3d_calc
@@ -67,6 +67,7 @@ class Sarto:
         self.parti = {}            # (capo, parte) -> bmesh
         self.colori = {}           # (capo, parte) -> colore
         self.specifiche = []       # pesi: 0 = dal corpo, altrimenti indice + 1 in questa lista (dict o funzione)
+        self._libero = None        # stoffa sciolta: vedi `sciolto`
         self._centri = {}
         u = self.u
         B = self.B
@@ -155,11 +156,74 @@ class Sarto:
         if k not in self.parti:
             bm = bmesh.new()
             bm.verts.layers.int.new('spec')
+            bm.verts.layers.float.new('lib')        # metri di stoffa sciolta sopra il vertice (0 = cucita): vedi `sciolto`
             bm.loops.layers.uv.new('UVMap')
             bm.loops.layers.uv.new('Orlo')          # seconda UV: (lungo l'orlo, distanza dall'orlo) in metri → shader
             self.parti[k] = bm
             self.colori[k] = colore
         return self.parti[k]
+
+    @contextlib.contextmanager
+    def sciolto(self, metri):
+        """Tutto quello che si costruisce qui dentro è stoffa SCIOLTA: metri(co) = metri di stoffa fra il punto e dove è
+        cucita (≤ 0 = cucita). Arriva al gioco nel verde del colore dei vertici e lo legge `panno.gdshaderinc`: la stoffa
+        si alza col vento della corsa e ondeggia tanto più quanto è lontana dalla cucitura. Orli, nappe e placche appesi
+        allo stesso pezzo vanno costruiti nello stesso blocco, così si muovono insieme a lui."""
+        prima, self._libero = self._libero, metri
+        try:
+            yield
+        finally:
+            self._libero = prima
+
+    def _lib(self, co):
+        return max(0.0, self._libero(co)) if self._libero is not None else 0.0
+
+    def davanti_a(self, capo, parte, x, z, verso=-1):
+        """Il punto più in fuori (davanti: verso = -1, dietro: 1) di un pezzo già costruito, a quella x e quella quota:
+        serve ad appoggiare un pezzo sopra un altro. None se lì il pezzo non c'è."""
+        bm = self.parti.get((capo, parte))
+        if bm is None:
+            return None
+        k = (capo, parte, len(bm.verts))
+        if getattr(self, '_sopra', (None,))[0] != k:
+            bm.faces.ensure_lookup_table()
+            self._sopra = (k, BVHTree.FromBMesh(bm))
+        return self._sopra[1].ray_cast(Vector((x, 3.0 * verso, z)), Vector((0, -verso, 0)))[0]
+
+    def ingombro(self, capi, o, d):
+        """Quanto sporge, dal punto o nella direzione d, la cosa più in fuori già costruita nei capi dati (0 = niente)."""
+        fuori = 0.0
+        lontano = 1.2 * self.u
+        for (capo, parte), bm in self.parti.items():
+            if capo not in capi or not bm.faces:
+                continue
+            k = (capo, parte)
+            alberi = self.__dict__.setdefault('_alberi', {})
+            if alberi.get(k, (0,))[0] != len(bm.verts):
+                bm.faces.ensure_lookup_table()
+                alberi[k] = (len(bm.verts), BVHTree.FromBMesh(bm))
+            q = alberi[k][1].ray_cast(o + d * lontano, -d, lontano)[0]
+            if q is not None:
+                fuori = max(fuori, (q - o).dot(d))
+        return fuori
+
+    def pesi_gambe(self, z0, coscia=0.96, stinco=0.92):
+        """Pesi della stoffa lunga che pende attorno alle gambe: bacino in vita, poi la coscia del suo lato e, sotto il
+        ginocchio, lo stinco. In mezzo il peso si divide fra le due gambe (la stoffa resta tesa). Così in corsa il
+        ginocchio alza la veste invece di bucarla."""
+        u = self.u
+        z1 = min(self.z_cavallo, self.z_anca - 0.08 * u)
+        zg = self.z_ginocchio
+
+        def pesi(co):
+            t = _lim((z0 - co.z) / max(1e-3, z0 - z1), 0, 1)
+            w = coscia * t * t * (3 - 2 * t)
+            k = _lim(0.5 + co.x / (0.16 * u), 0, 1)
+            q = _lim((zg + 0.08 * u - co.z) / (0.16 * u), 0, 1)        # si piega al ginocchio, come la gamba
+            q = stinco * q * q * (3 - 2 * q)
+            return {'hips': 1 - w, 'thigh_L': w * (1 - q) * k, 'thigh_R': w * (1 - q) * (1 - k),
+                    'shin_L': w * q * k, 'shin_R': w * q * (1 - k)}
+        return pesi
 
     def _spec(self, pesi):
         if pesi is None or pesi == 'corpo':
@@ -168,15 +232,17 @@ class Sarto:
         return len(self.specifiche)
 
     def griglia(self, capo, parte, righe, colore=(1, 1, 1), chiusa=False, spessore=0.0, pesi='corpo', fuori=None,
-                uv=None, chiudi_fondo=False, orli='bordi'):
+                uv=None, chiudi_fondo=False, orli='bordi', per_fila=2):
         """Superficie da righe di punti (tutte lunghe uguali). spessore > 0: guscio solido verso l'interno.
         fuori(p) → verso esterno (di base: lontano dal corpo). uv: righe di (u, v); di base in metri lungo righe e colonne.
         orli: come si calcola la seconda UV «Orlo» (x lungo l'orlo, y distanza dall'orlo), letta dagli shader per
         filetti, ribattini, ricami e usura: 'bordi' = prima e ultima riga (e prima e ultima colonna se aperta);
-        'nastro' = i lati di un nastro (righe = sezioni); 'file0' / 'file1' = righe a coppie (una fila di piastre per coppia), l'orlo esposto è la prima / la seconda della
-        coppia; None = nessun orlo (y grande)."""
+        'nastro' = i lati di un nastro (righe = sezioni); 'file0' / 'file1' = una fila di piastre ogni `per_fila` righe
+        (due = piastra dritta, di più = piastra che segue la curva del corpo), l'orlo esposto è la prima / l'ultima della
+        fila; None = nessun orlo (y grande)."""
         bm = self._bm(capo, parte, colore)
         spec = bm.verts.layers.int['spec']
+        lib = bm.verts.layers.float['lib']
         uvl = bm.loops.layers.uv['UVMap']
         orl = bm.loops.layers.uv['Orlo']
         s = self._spec(pesi)
@@ -212,14 +278,14 @@ class Sarto:
                     D[j][i] = min(UU[j][i], UU[j][-1] - UU[j][i])
                     X[j][i] = VV[j][i]
         elif orli in ('file0', 'file1'):
-            lip = 0 if orli == 'file0' else 1
-            for j0 in range(0, m - 1, 2):
-                jl, jo = j0 + lip, j0 + 1 - lip
-                for i in range(n):
-                    D[jl][i] = 0.0
-                    D[jo][i] = abs(VV[jo][i] - VV[jl][i])
-                X[jo] = list(UU[jl])           # la fila intera usa le misure del suo orlo: giunture dritte
-            if m % 2:
+            for j0 in range(0, m - per_fila + 1, per_fila):
+                jl = j0 if orli == 'file0' else j0 + per_fila - 1
+                for jo in range(j0, j0 + per_fila):
+                    for i in range(n):
+                        D[jo][i] = abs(VV[jo][i] - VV[jl][i])
+                    if jo != jl:
+                        X[jo] = list(UU[jl])       # la fila intera usa le misure del suo orlo: giunture dritte
+            if m % per_fila:
                 D[-1] = [0.0] * n
             if not chiusa:
                 for j in range(m):
@@ -231,6 +297,7 @@ class Sarto:
             for p in r:
                 v = bm.verts.new(p)
                 v[spec] = s
+                v[lib] = self._lib(v.co)
                 riga.append(v)
             vs.append(riga)
         facce = []
@@ -289,6 +356,7 @@ class Sarto:
         prima = set(bm.verts)
         ret = bmesh.ops.extrude_edge_only(bm, edges=lati)
         spec = bm.verts.layers.int.get('spec')
+        lib = bm.verts.layers.float.get('lib')
         orl = bm.loops.layers.uv.get('Orlo')
         for v in ret['geom']:
             if isinstance(v, bmesh.types.BMVert) and v not in prima:
@@ -297,6 +365,8 @@ class Sarto:
                     v.co = orig.co - nor[orig] * spessore
                     if spec is not None:
                         v[spec] = orig[spec]
+                    if lib is not None:
+                        v[lib] = orig[lib]
         for f in ret['geom']:
             if orl is not None and isinstance(f, bmesh.types.BMFace):
                 for l in f.loops:
@@ -317,10 +387,12 @@ class Sarto:
         bm.from_mesh(me)
         bpy.data.meshes.remove(me)
         s = self._spec(pesi)
+        lib = bm.verts.layers.float['lib']
         orl = bm.loops.layers.uv['Orlo']
         for v in bm.verts:
             if v not in prima:
                 v[spec] = s
+                v[lib] = self._lib(v.co)
                 for l in v.link_loops:
                     l[orl].uv = (0.0, 1.0)          # lontano dagli orli
 
@@ -479,9 +551,11 @@ class Sarto:
         dest.from_mesh(me)
         bpy.data.meshes.remove(me)
         s = self._spec(pesi)
+        lib = dest.verts.layers.float['lib']
         for v in dest.verts:
             if v not in prima:
                 v[spec] = s
+                v[lib] = self._lib(v.co)
         if bordo:
             r, p2, c2 = bordo
             for o in orli:
@@ -550,7 +624,7 @@ class Sarto:
 
     # ------------------------------------------------------------------ rivestimenti
     def busto(self, capo, parte, zb, zt, a0, a1, na=24, livelli=None, nv=8, stacco=0.02, colore=(1, 1, 1), spessore=0.0,
-              drappo=0.55, convesso=True, rmax=0.40, pesi='corpo', chiusa=None, ritorna_raggi=False, orli='bordi'):
+              drappo=0.55, convesso=True, rmax=0.40, pesi='corpo', chiusa=None, ritorna_raggi=False, orli='bordi', per_fila=2):
         """Rivestimento del busto: per ogni angolo da a0 ad a1 (gradi) quote da zb(a) a zt(a) (numeri o funzioni).
         livelli: [(frazione 0=basso..1=alto, scostamento extra in m)] al posto di nv quote uniformi.
         stacco: m (o funzione (z, a) → m) dalla pelle. drappo: quanto la stoffa può rientrare scendendo (pendenza)."""
@@ -594,7 +668,7 @@ class Sarto:
                 riga.append(self.centro(z) + self.dir(a) * (R[j][i] + st_f(z, a) + extra))
             righe.append(riga)
         righe.reverse()                                       # dal basso in alto
-        vs = self.griglia(capo, parte, righe, colore, chiusa=chiusa, spessore=spessore, pesi=pesi, orli=orli,
+        vs = self.griglia(capo, parte, righe, colore, chiusa=chiusa, spessore=spessore, pesi=pesi, orli=orli, per_fila=per_fila,
                           fuori=lambda p: Vector((p.x, p.y - self.centro(p.z).y, 0)))
         return righe
 
@@ -664,16 +738,17 @@ class Sarto:
         for _ in range(3):
             N = [(N[i - 1] + N[i] * 2 + N[(i + 1) % len(N)]).normalized() if (chiusa or 0 < i < len(N) - 1) else N[i] for i in range(len(N))]
         if proietta:
+            st = stacco if callable(stacco) else (lambda p, v=stacco: v)
             Q = []
             for p, nn in zip(P, N):
                 loc, _ = self.vicino(p)
-                Q.append(loc + nn * stacco)
+                Q.append(loc + nn * st(p))
             for _ in range(2):
                 Q = [(Q[i - 1] + Q[i] * 2 + Q[(i + 1) % len(Q)]) / 4 if (chiusa or 0 < i < len(Q) - 1) else Q[i] for i in range(len(Q))]
             for i, q in enumerate(Q):           # mai dentro la pelle
                 loc, _ = self.vicino(q)
-                if (q - loc).dot(N[i]) < stacco * 0.8:
-                    Q[i] = loc + N[i] * stacco
+                if (q - loc).dot(N[i]) < st(q) * 0.8:
+                    Q[i] = loc + N[i] * st(q)
             P = Q
         m = len(P)
         L = largo if isinstance(largo, (list, tuple)) else [largo] * m
@@ -806,10 +881,19 @@ class Sarto:
 
     # ------------------------------------------------------------------ pannelli
     def falde(self, capo, parte, centri, largo, z_top, lungo, apri=0.06, cols=7, file=1, dente=0.0, gioco=0.025,
-              colore=(1, 1, 1), spessore=0.004, coscia=0.8, stinco=0.0, curva=0.0, orlo=None, fondo=None):
+              colore=(1, 1, 1), spessore=0.004, coscia=0.8, stinco=0.0, curva=0.0, orlo=None, fondo=None, vivo=None):
         """Pannelli appesi in vita (scarselle, falde della veste). centri: angoli; largo: ampiezza in gradi.
         Raggio: inviluppo del bacino e delle gambe + gioco, che si apre di «apri» m in fondo.
-        coscia/stinco: peso massimo sull'osso della gamba del lato del pannello. orlo: (alto, parte, colore) di un bordo."""
+        coscia/stinco: peso massimo sull'osso della gamba del lato del pannello; con stinco > 0 (vesti lunghe) la stoffa
+        segue la gamba fino in fondo (`pesi_gambe`). orlo: (alto, parte, colore) di un bordo.
+        vivo: quanto la stoffa è sciolta (0-1, vedi `sciolto`); di base 0,8 per le stoffe e 0 per cuoio e piastre."""
+        if vivo is None:
+            vivo = 0.8 if parte in ('regno', 'stoffa', 'stoffa2', 'fascia') else 0.0
+        with self.sciolto(lambda co: (z_top - 0.05 * self.u - co.z) * vivo):
+            return self._falde(capo, parte, centri, largo, z_top, lungo, apri, cols, file, dente, gioco, colore, spessore, coscia,
+                               stinco, orlo)
+
+    def _falde(self, capo, parte, centri, largo, z_top, lungo, apri, cols, file, dente, gioco, colore, spessore, coscia, stinco, orlo):
         u = self.u
         z_fondo = z_top - lungo
         out = []
@@ -840,7 +924,10 @@ class Sarto:
                     if z < self.z_cavallo + 0.05 * u:
                         o = self.centro(min(z, self.z_cavallo))
                         gamba = self.uscita(o, self.dir(a), 0.45 * u)
-                        r = max(r, gamba + gioco * 1.2 + extra)
+                        largo_v = 0.0
+                        if stinco > 0:           # le vesti lunghe stanno più larghe, soprattutto sul ginocchio che si piega
+                            largo_v = (0.022 + 0.024 * math.exp(-((z - self.z_ginocchio) / (0.11 * u)) ** 2)) * u
+                        r = max(r, gamba + gioco * 1.2 + largo_v + extra)
                     c = self.centro(_lim(z, self.z_cavallo, 3.0))
                     riga.append(Vector((c.x, c.y, z)) + self.dir(a) * r)
                 righe.append(riga)
@@ -854,21 +941,17 @@ class Sarto:
                     if rq < rp - 0.02 * u * (abs(p.z - q.z) / (0.045 * u)) * 0.3:
                         dd = Vector((q.x, q.y - c.y, 0)).normalized()
                         righe[j][i] = Vector((c.x, c.y, q.z)) + dd * (rp - 0.002 * u)
-            lato = 'L' if math.cos(math.radians(cen)) > 0 else 'R'
-            z0, zg = z_top, self.z_ginocchio
+            z0 = z_top
 
-            def pesi(co, lato=lato, z0=z0, zg=zg):
+            def pesi(co, z0=z0):
                 # scendendo il pannello passa dal bacino alla coscia (curva morbida); i pannelli davanti e dietro si
                 # dividono fra le due cosce secondo il lato, così in corsa si aprono invece di seguire rigidi una gamba
                 t = _lim((z0 - co.z) / max(1e-3, z0 - self.z_cavallo + 0.25 * u), 0, 1)
-                t = t * t * (3 - 2 * t)
+                w = coscia * t * t * (3 - 2 * t)
                 k = _lim(0.5 + co.x / (0.22 * u), 0, 1)
-                w = coscia * t
-                s = stinco * _lim((zg - co.z) / (0.2 * u), 0, 1)
-                out = {'hips': max(0.0, 1 - w - s), 'thigh_L': w * k, 'thigh_R': w * (1 - k)}
-                if s > 0:
-                    out['shin_' + lato] = s
-                return out
+                return {'hips': 1 - w, 'thigh_L': w * k, 'thigh_R': w * (1 - k)}
+            if stinco > 0:
+                pesi = self.pesi_gambe(z0, coscia, stinco)          # vesti lunghe: ogni pannello segue la sua gamba
             righe.reverse()
             self.griglia(capo, parte, righe, colore, spessore=spessore, pesi=pesi, orli='file0' if file > 1 else 'bordi',
                          fuori=lambda p: Vector((p.x, p.y - self.centro(_lim(p.z, self.z_cavallo, 3.0)).y, 0)))
@@ -997,12 +1080,14 @@ class Sarto:
             nome = f'capo_{capo}__{parte}'
             spec = bm.verts.layers.int['spec']
             specs = [v[spec] for v in bm.verts]
+            lay = bm.verts.layers.float['lib']
+            liberi = [_lim(v[lay] / 1.5, 0.0, 1.0) for v in bm.verts]
             me = bpy.data.meshes.new(nome)
             bm.to_mesh(me)
             ao = occl[(capo, parte)]
             ca = me.color_attributes.new('Occl', 'FLOAT_COLOR', 'POINT')
             for i, a in enumerate(ao):
-                ca.data[i].color = (a, a, a, 1.0)
+                ca.data[i].color = (a, liberi[i], 0.0, 1.0)      # rosso: occlusione · verde: stoffa sciolta (1 = 1,5 m)
             ob = bpy.data.objects.new(nome, me)
             bpy.context.scene.collection.objects.link(ob)
             gruppi = {}
@@ -1189,15 +1274,46 @@ def schiniere(S, C, parte, colore, t0, t1, stacco=0.022, spessore=0.006, file=1,
             S.arto(C, bordo[0], [a, b], t0 - 0.02, t0 + 0.02, nv=2, na=18, colore=bordo[1], stacco=(stacco + 0.006) * u,
                    spessore=spessore * u, pesi={'shin_' + s: 1.0})
         if ginocchiera:
-            k = a.copy()
-            hit = S.bvh.ray_cast(k + Vector((0, -0.5, 0)), Vector((0, 1, 0)), 1.0)[0]
-            if hit:
-                c = hit + Vector((0, -0.012 * u, 0))
-                r = ginocchiera * u
-                S.sfera(C, parte, c, r, colore, pesi={'shin_' + s: 0.6, 'thigh_' + s: 0.4}, seg=(10, 6), scala=(1.0, 0.55, 1.15))
-                if bordo:
-                    S.borchia(C, bordo[0], c + Vector((0, -0.55 * r, 0)), r * 0.35, (0, -1, 0), colore=bordo[1],
-                              pesi={'shin_' + s: 0.6, 'thigh_' + s: 0.4})
+            scudetto_ginocchio(S, C, s, parte, colore, alto=ginocchiera * 3.0, stacco=stacco + 0.012, bordo=bordo)
+
+
+
+def scudetto_ginocchio(S, C, s, parte, colore, alto=0.2, largo=64, stacco=0.034, bordo=None):
+    """Ginocchiera: uno scudo a punta che abbraccia il ginocchio, con una costa rialzata in mezzo e l'orlo di metallo.
+    Un pezzo rigido, a metà fra coscia e stinco. alto in u, largo = mezza apertura in gradi."""
+    u = S.u
+    an, gi = S.ossa('thigh_' + s)
+    ca = S.ossa('shin_' + s)[1]
+    pesi = {'shin_' + s: 0.5, 'thigh_' + s: 0.5}
+
+    def asse(z):
+        if z >= gi.z:
+            return gi.lerp(an, _lim((z - gi.z) / max(1e-4, an.z - gi.z), 0, 1))
+        return gi.lerp(ca, _lim((gi.z - z) / max(1e-4, gi.z - ca.z), 0, 1))
+    #        quota (0 in cima, 1 in punta) · apertura · costa
+    sagoma = ((0.0, 0.42, 0.2), (0.1, 0.78, 0.5), (0.26, 1.0, 0.9), (0.44, 1.0, 1.0), (0.62, 0.8, 0.8), (0.8, 0.48, 0.55), (0.92, 0.22, 0.35), (1.0, 0.05, 0.2))
+    nc = 9
+    R = []
+    for t, ap, _ in sagoma:
+        z = gi.z + alto * u * (0.40 - t)
+        c = asse(z)
+        R.append([S.raggio(c, S.dir(-90 + largo * ap * (-1 + 2 * i / (nc - 1))), 0.02 * u, 0.13 * u) for i in range(nc)])
+    r_max = max(max(r) for r in R)
+    righe = []
+    for (t, ap, co), riga_r in zip(sagoma, R):
+        z = gi.z + alto * u * (0.40 - t)
+        c = asse(z)
+        riga = []
+        for i in range(nc):
+            k = -1 + 2 * i / (nc - 1)
+            r = 0.45 * riga_r[i] + 0.55 * r_max                  # non segue le fossette del ginocchio
+            riga.append(c + S.dir(-90 + largo * ap * k) * (r + (stacco + 0.02 * co * max(0.0, 1 - abs(k) * 1.6)) * u))
+        righe.append(riga)
+    righe.reverse()
+    S.griglia(C, parte, righe, colore, spessore=0.006 * u, pesi=pesi)
+    if bordo:
+        giro = [r[0] for r in righe] + righe[-1][1:-1] + [r[-1] for r in reversed(righe)]
+        S.tubo(C, bordo[0], [q + S.fuori(q) * 0.002 * u for q in giro], 0.0055 * u, bordo[1], lati=5, pesi=pesi, chiuso=True)
 
 
 def cintura(S, C, parte, colore, z, alto=0.06, stacco=0.03, spessore=0.006, fibbia=None, gemma=None):
@@ -1267,8 +1383,9 @@ def spallacci(S, C, parte, colore, file, lungo, stacco=0.03, dente=0.014, apertu
 
 
 def corazza(S, C, parte, colore, z_fondo, z_cima=None, file=6, dente=0.016, stacco=0.035, scollo=0.10, giro=0.16, spessore=0.006,
-            pesi='corpo', rmax=0.36):
-    """Corazza del busto a file di lamelle (dente > 0) o liscia (file = 1), aperta sotto le ascelle."""
+            pesi='corpo', rmax=0.36, drappo=0.55):
+    """Corazza del busto a file di lamelle (dente > 0) o liscia (file = 1), aperta sotto le ascelle.
+    drappo: quanto può rientrare scendendo (alto = segue la vita, basso = cade dritta dal petto)."""
     u = S.u
     zt = z_cima if z_cima is not None else S.z_collo - 0.05 * u
     zb = z_fondo
@@ -1276,14 +1393,19 @@ def corazza(S, C, parte, colore, z_fondo, z_cima=None, file=6, dente=0.016, stac
 
     def cima(a):
         return min(zt - _croce_v(a, scollo * u, -90, 70), zt - _giromanica(a, zt - za + giro * u * 0.5, 4))
+    seg = 1
     if file > 1:
+        # poche file = piastre alte: si piegano sul corpo (più anelli per fila), sennò tagliano la curva della schiena
+        # e la veste di sotto spunta fuori
+        seg = (5 if S.donna else 4) if file <= 2 else (4 if S.donna else 3) if file == 3 else 1
         liv = []
         for j in range(file):
-            liv += [(1 - j / file, 0.0), (1 - (j + 1) / file + 1e-3, dente * u)]
+            for k in range(seg + 1):
+                liv.append((1 - (j + k / seg) / file + (1e-3 if k == seg else 0.0), dente * u * (k / seg) ** 1.5))
     else:
         liv = None
     return S.busto(C, parte, zb, cima, 0, 360, na=40, livelli=liv, nv=9, stacco=stacco * u, colore=colore, spessore=spessore * u,
-                   pesi=pesi, rmax=rmax, orli='file0' if file > 1 else 'bordi'), cima
+                   pesi=pesi, rmax=rmax, drappo=drappo, orli='file0' if file > 1 else 'bordi', per_fila=seg + 1), cima
 
 
 # ---------------------------------------------------------------------- dettagli piccoli (pochi triangoli l'uno)
@@ -1585,31 +1707,83 @@ def lama(S, g):
             nappa(S, C, 'cordone', (0.55, 0.08, 0.06), p, 0.2 * u, r=0.022 * u, cappuccio=('bordo', pal['bor']), pesi={'hips': 1.0})
 
 
+def _sopra_a_tutto(S, C, angoli, Z, R, margine=0.04):
+    """Il mantello cade sopra quello che c'è già sotto la vita (scarselle, falde, veste): dove sporgono di più la stoffa
+    si allarga, tesa dalle spalle fino a lì e senza rientrare più in basso. Z[k][i] quote e R[k][i] raggi, dall'alto."""
+    capi = {C, C.replace('_x', '_').replace('_n', '_'), C.split('_')[0] + '_base'}
+    n = len(R)
+    for i, a in enumerate(angoli):
+        d = S.dir(a)
+        cima = R[0][i]
+        for j in range(1, n):
+            z = Z[j][i]
+            if z > S.z_vita:
+                continue
+            c = S.centro(_lim(z, S.z_cavallo, S.z_collo))
+            q = S.ingombro(capi, Vector((c.x, c.y, z)), d)
+            q += margine * S.u if q > 0 else 0
+            if q > R[j][i]:
+                for k in range(1, n):
+                    R[k][i] = max(R[k][i], cima + (q - cima) * min(1.0, k / j) ** 1.2)
+    for k in range(1, n):
+        L = _liscia(R[k], 3)
+        R[k] = [max(p, q) for p, q in zip(R[k], L)]
+
+
+def _tela(S, C, angoli, Z, stacco):
+    """Le righe di un mantello (dal basso in alto): pieghe verticali, mai più stretto del corpo e dei capi che copre."""
+    u = S.u
+    n, cols = len(Z) - 1, len(angoli)
+    inv = [0.0] * cols
+    R = []
+    for k in range(n + 1):
+        t = k / n
+        riga = []
+        for i, a in enumerate(angoli):
+            inv[i] = max(inv[i], S.raggio(S.centro(_lim(Z[k][i], S.z_cavallo, S.z_collo)), S.dir(a), 0.04 * u, 0.32 * u))
+            riga.append(inv[i] + stacco + 0.05 * u * t ** 1.5)
+        R.append(riga)
+    _sopra_a_tutto(S, C, angoli, Z, R)
+    righe = []
+    for k in range(n + 1):
+        riga = []
+        for i, a in enumerate(angoli):
+            c = S.centro(_lim(Z[k][i], S.z_cavallo, S.z_collo))
+            piega = 0.022 * u * k / n * (0.5 + 0.5 * math.cos(2 * math.pi * 4 * i / (cols - 1)))
+            riga.append(Vector((c.x, c.y, Z[k][i])) + S.dir(a) * (R[k][i] + piega))
+        righe.append(riga)
+    righe.reverse()
+    return righe
+
+
+def _pesi_mantello(S, zt, z_fondo):
+    """Busto in alto, schiena in basso; sotto la vita un poco segue la coscia del suo lato (la gamba che va indietro lo
+    spinge fuori, invece di bucarlo)."""
+    u = S.u
+
+    def pesi(co):
+        t = _lim((zt - co.z) / (zt - z_fondo), 0, 1)
+        q = _lim((S.z_vita - 0.05 * u - co.z) / (0.3 * u), 0, 1)
+        q = 0.22 * q * q * (3 - 2 * q)
+        k = _lim(0.5 + co.x / (0.3 * u), 0, 1)
+        return {'chest': (1 - t) * (1 - q), 'spine_1': t * 0.6 * (1 - q), 'spine': t * 0.4 * (1 - q), 'thigh_L': q * k, 'thigh_R': q * (1 - k)}
+    return pesi
+
+
 def mantello(S, C, parte, colore, z_fondo, largo=100, stacco=0.06, orlo=None, cols=19):
     """Mantello appeso dietro le spalle fino a z_fondo; non rientra mai sotto il corpo che copre."""
     u = S.u
     zt = S.z_collo - 0.03 * u
     angoli = [90 - largo / 2 + largo * i / (cols - 1) for i in range(cols)]
     n = max(4, int((zt - z_fondo) / (0.05 * u)))
-    inv = [0.0] * cols
-    righe = []
-    for k in range(n + 1):
-        t = k / n
-        z = zt - (zt - z_fondo) * t
-        c = S.centro(_lim(z, S.z_cavallo, S.z_collo))
-        riga = []
-        for i, a in enumerate(angoli):
-            r = S.raggio(c, S.dir(a), 0.04 * u, 0.32 * u)
-            inv[i] = max(inv[i], r)
-            rr = inv[i] + stacco + 0.05 * u * t ** 1.5 + 0.022 * u * t * (0.5 + 0.5 * math.cos(2 * math.pi * 4 * i / (cols - 1)))
-            riga.append(Vector((c.x, c.y, z)) + S.dir(a) * rr)
-        righe.append(riga)
-    righe.reverse()
-    pesi = lambda co: (lambda t: {'chest': 1 - t, 'spine_1': t * 0.6, 'spine': t * 0.4})(_lim((zt - co.z) / (zt - z_fondo), 0, 1))
-    S.griglia(C, parte, righe, colore, spessore=0.006 * u, pesi=pesi)
-    if orlo:
-        f = righe[0]
-        S.tubo(C, orlo[0], [q + Vector((0, 0.004 * u, 0)) for q in f], 0.009 * u, orlo[1], pesi=pesi)
+    Z = [[zt - (zt - z_fondo) * k / n] * cols for k in range(n + 1)]
+    righe = _tela(S, C, angoli, Z, stacco)
+    pesi = _pesi_mantello(S, zt, z_fondo)
+    with S.sciolto(lambda co: zt - 0.10 * u - co.z):
+        S.griglia(C, parte, righe, colore, spessore=0.006 * u, pesi=pesi)
+        if orlo:
+            f = righe[0]
+            S.tubo(C, orlo[0], [q + Vector((0, 0.004 * u, 0)) for q in f], 0.009 * u, orlo[1], pesi=pesi)
 
 
 def _sul_corpo(S, p, stacco):
@@ -1652,8 +1826,10 @@ def collana(S, C, parte, colore, r, caduta, stacco=None, centro=None, alterna=No
     return pts
 
 
-def bandoliera(S, C, parte, colore, da_destra=True, largo=0.05, stacco=0.05, coltelli=None, n_col=3):
-    """Cinghia a tracolla dalla spalla al fianco opposto, chiusa attorno al busto. coltelli: (parte, colore, gemma o None)."""
+def bandoliera(S, C, parte, colore, da_destra=True, largo=0.05, stacco=0.05, coltelli=None, n_col=3, spalla=None):
+    """Cinghia a tracolla dalla spalla al fianco opposto, chiusa attorno al busto. coltelli: (parte, colore, gemma o None).
+    spalla: distanza dalla pelle in cima alla spalla (di base come sul petto): sopra una corazza, che lì non arriva, la
+    cinghia deve scendere sulla veste, sennò sta sollevata accanto al collo."""
     u = S.u
     sg = -1 if da_destra else 1
     xs = S.B['upper_arm_L'].head_local.x
@@ -1662,8 +1838,13 @@ def bandoliera(S, C, parte, colore, da_destra=True, largo=0.05, stacco=0.05, col
              Vector((-sg * 0.45 * xs, -0.3, zv + 0.02 * u)), Vector((-sg * 0.8 * xs, 0.0, zv - 0.04 * u)),
              Vector((-sg * 0.45 * xs, 0.3, zv + 0.02 * u)), Vector((sg * 0.1 * xs, 0.3, zc - 0.25 * u)),
              Vector((sg * 0.55 * xs, 0.3, zc - 0.03 * u)), Vector((sg * 0.62 * xs, 0.0, zc + 0.02 * u))]
-    pts = [_sul_corpo(S, g, stacco * u) for g in guida]
-    P, N = S.striscia(C, parte, pts, largo * u, stacco=stacco * u, spessore=0.006 * u, colore=colore, n=48, chiusa=True)
+    def dist(p):
+        if spalla is None:
+            return stacco * u
+        t = _lim((p.z - (zc - 0.17 * u)) / (0.13 * u), 0, 1)
+        return (stacco + (spalla - stacco) * t * t * (3 - 2 * t)) * u
+    pts = [_sul_corpo(S, g, dist(g)) for g in guida]
+    P, N = S.striscia(C, parte, pts, largo * u, stacco=dist, spessore=0.006 * u, colore=colore, n=48, chiusa=True)
     if coltelli:
         p2, c2, gem = coltelli
         for k in range(n_col):
@@ -1686,15 +1867,17 @@ def nappa(S, C, parte, colore, attacco, lungo, r=0.02, cappuccio=None, pesi='cor
     u = S.u
     a = Vector(attacco)
     P = S._rigido(a) if pesi == 'corpo' else pesi
-    S.tubo(C, parte, [a, a + Vector((0, 0, -lungo * 0.35))], r * 0.18, colore, lati=6, pesi=P)
-    c = a + Vector((0, 0, -lungo * 0.35))
-    righe = []
-    for k, (rr, dz) in enumerate(((0.25, 0), (0.55, 0.12), (0.8, 0.45), (1.0, 1.0), (0.9, 1.04))):
-        righe.append([c + Vector((math.cos(2 * math.pi * i / 10) * r * rr, math.sin(2 * math.pi * i / 10) * r * rr, -dz * lungo * 0.65)) for i in range(10)])
-    S.griglia(C, 'nappa' if parte == 'cordone' else parte, righe, colore, chiusa=True, pesi=P,
-              fuori=lambda p: Vector((p.x - c.x, p.y - c.y, 0.01)), orli=None)
-    if cappuccio:
-        S.sfera(C, cappuccio[0], c + Vector((0, 0, -0.01 * u)), r * 0.45, cappuccio[1], pesi=P, seg=(8, 5), scala=(1, 1, 0.8))
+    prima = S._lib(a)
+    with S.sciolto(lambda co: prima + a.z - co.z):          # se è appesa a una stoffa sciolta, parte dalla sua libertà
+        S.tubo(C, parte, [a, a + Vector((0, 0, -lungo * 0.35))], r * 0.18, colore, lati=6, pesi=P)
+        c = a + Vector((0, 0, -lungo * 0.35))
+        righe = []
+        for k, (rr, dz) in enumerate(((0.25, 0), (0.55, 0.12), (0.8, 0.45), (1.0, 1.0), (0.9, 1.04))):
+            righe.append([c + Vector((math.cos(2 * math.pi * i / 10) * r * rr, math.sin(2 * math.pi * i / 10) * r * rr, -dz * lungo * 0.65)) for i in range(10)])
+        S.griglia(C, 'nappa' if parte == 'cordone' else parte, righe, colore, chiusa=True, pesi=P,
+                  fuori=lambda p: Vector((p.x - c.x, p.y - c.y, 0.01)), orli=None)
+        if cappuccio:
+            S.sfera(C, cappuccio[0], c + Vector((0, 0, -0.01 * u)), r * 0.45, cappuccio[1], pesi=P, seg=(8, 5), scala=(1, 1, 0.8))
 
 
 def aureola(S, C, parte, colore, R, dietro=0.14, z=None, spessore=0.012, raggi=0, gemme=None, grani=None, osso='chest'):
@@ -1828,7 +2011,12 @@ def ombra(S, g):
         # falda di cuoio sul fianco sinistro e ginocchiere
         S.falde(C, 'cuoio', [10], 50, zv - 0.10 * u, 0.30 * u, apri=0.03 * u, file=2, dente=0.01 * u, gioco=0.04 * u,
                 colore=pal['cu'], orlo=(0.016 * u, 'bordo', pal['bo']) if g >= 3 else None)
-        schiniere(S, C, 'piastre', pal['me'], 0.02, 0.1, stacco=0.02, ginocchiera=0.042)
+        for s in 'LR':
+            # ginocchiere a scudetto, tenute da una cinghia di cuoio che passa dietro il ginocchio
+            scudetto_ginocchio(S, C, s, 'piastre', pal['me'], alto=0.145, stacco=0.03, bordo=('bordo', pal['bo']))
+            a, b = S.ossa('shin_' + s)
+            S.arto(C, 'cuoio', [a, b], 0.03, 0.1, nv=2, na=16, colore=pal['cu'], stacco=0.028 * u, spessore=0.005 * u,
+                   pesi={'shin_' + s: 0.6, 'thigh_' + s: 0.4})
         for ang in (120, -150):
             p, n = _sul_busto(S, z_cint - 0.04 * u, ang, 0.06 * u)
             borsa(S, C, 'cuoio', CUOIO_CHIARO if g < 3 else pal['cu'], p, n, {'hips': 1.0}, largo=0.07, alto=0.06,
@@ -1837,11 +2025,12 @@ def ombra(S, g):
         # coda della sciarpa che scende dietro
         a, b = S.ossa('neck')
         for k, sx in enumerate((-1, 1)):
-            top = _sul_corpo(S, Vector((sx * 0.04 * u, a.y + 0.2, S.z_collo - 0.04 * u)), 0.07 * u)
-            pts = [top + Vector((sx * 0.015 * u * t, 0.03 * u * t, -(0.45 + 0.12 * k + 0.12 * (g - 3)) * u * t)) for t in (i / 8 for i in range(9))]
-            S.striscia(C, 'fascia', pts, 0.07 * u, proietta=False, spessore=0.004 * u, colore=(1, 1, 1),
-                       normali=[Vector((0, 1, 0))] * 9,
-                       pesi=lambda co, zt=top.z: (lambda t: {'chest': 1 - t, 'spine_1': t})(_lim((zt - co.z) / (0.4 * u), 0, 1)))
+            top = _sul_corpo(S, Vector((sx * 0.04 * u, a.y + 0.2, S.z_collo - 0.04 * u)), 0.055 * u)
+            pts = [top + Vector((sx * 0.015 * u * t, 0.012 * u * t, -(0.45 + 0.12 * k + 0.12 * (g - 3)) * u * t)) for t in (i / 8 for i in range(9))]
+            with S.sciolto(lambda co: (S.z_collo - 0.13 * u - co.z) * 0.92):          # come il mantello che le copre
+                S.striscia(C, 'fascia', pts, 0.07 * u, proietta=False, spessore=0.004 * u, colore=(1, 1, 1),
+                           normali=[Vector((0, 1, 0))] * 9,
+                           pesi=lambda co, zt=top.z: (lambda t: {'chest': 1 - t, 'spine_1': t})(_lim((zt - co.z) / (0.4 * u), 0, 1)))
         # manica sinistra aderente sotto lo spallaccio, lame sugli avambracci
         a, b = S.ossa('upper_arm_L')
         S.arto(C, 'stoffa', [a, b], 0.12, 0.95, nv=8, na=14, stacco=0.012 * u, colore=(1, 1, 1))
@@ -2029,10 +2218,10 @@ def mistico(S, g):
             S.arto(C, 'stoffa', [a, b], 0.05, 0.85, nv=9, na=20, colore=(1, 1, 1), spessore=0.004 * u,
                    stacco=lambda t, ang: (0.02 + 0.09 * _lim((t - 0.1) / 0.75, 0, 1) ** 1.5) * u, rmax=0.12, drappo=0.0)
             S.arto(C, 'fascia', [a, b], 0.80, 0.86, nv=2, na=20, colore=(1, 1, 1), spessore=0.004 * u, stacco=0.107 * u, rmax=0.12, drappo=0.0)
-        pantaloni(S, C, 'stoffa2', (1, 1, 1), S.z_caviglia + 0.05 * u, largo=0.015)
+        pantaloni(S, C, 'stoffa2', (1, 1, 1), S.z_caviglia + 0.05 * u, largo=0.0)          # stretti: sopra c'è la veste
         centri = [-112.5, -67.5, -22.5, 22.5, 67.5, 112.5, 157.5, -157.5]
         S.falde(C, 'stoffa', centri, 44, zv - 0.06 * u, zv - 0.06 * u - z_polp, apri=0.07 * u, cols=5, gioco=0.03 * u, colore=(1, 1, 1),
-                spessore=0.004 * u, coscia=0.55, orlo=(0.03 * u, 'fascia', (1, 1, 1)))
+                spessore=0.004 * u, coscia=0.96, stinco=0.92, vivo=0.45, orlo=(0.03 * u, 'fascia', (1, 1, 1)))
         return
     bor = BRONZO if g < 3 else ORO
     gem = (0.35, 0.75, 1.0) if g >= 3 else None
@@ -2072,25 +2261,34 @@ def mistico(S, g):
         ult = sup[-1]
         c = S.centro(zv - 0.1 * u)
         avanti = S.raggio(c, S.dir(-90 + sx * 25), 0.05 * u, 0.4 * u) + 0.10 * u
-        giu = [Vector((ult.x, min(ult.y, c.y - avanti), z)) for z in (zv - 0.12 * u, zv - 0.3 * u, lungo_stola + 0.1 * u, lungo_stola)]
+
+        def sulla_veste(z):
+            # due centimetri davanti alla veste vera, che scendendo si allarga
+            q = S.davanti_a('mistico_base', 'stoffa', ult.x, z)
+            return Vector((ult.x, min(ult.y, c.y - avanti, q.y - 0.022 * u if q else 9.0), z))
+        giu = [sulla_veste(z) for z in (zv - 0.12 * u, zv - 0.24 * u, zv - 0.36 * u, lungo_stola + 0.1 * u, lungo_stola)]
+        for i in range(1, len(giu)):                 # scendendo non rientra
+            giu[i].y = min(giu[i].y, giu[i - 1].y)
         pts = sup + giu
         N = [S.fuori(p) for p in sup] + [Vector((0, -1, 0))] * len(giu)
-        pes = lambda co: S.pesi_in(co) if co.z > zv - 0.1 * u else {'hips': 0.6, 'thigh_L' if co.x > 0 else 'thigh_R': 0.4}
-        S.striscia(C, 'fascia', pts, (0.07 + 0.008 * g) * u, proietta=False, spessore=0.005 * u, colore=(1, 1, 1),
-                   normali=N, pesi=pes)
-        fondo = Vector((ult.x, min(ult.y, c.y - avanti) - 0.008 * u, lungo_stola))
-        # nodo ornamentale sulla stola all'altezza del petto; più in basso una placca di giada sopra il talismano
-        nodo(S, C, sup[4] + N[4] * 0.008 * u, 0.032 * u, N[4], S._rigido(sup[4]), su=SU)
-        if g >= 2:
-            placca(S, C, 'piastre', GIADA, fondo + Vector((0, -0.004 * u, 0.07 * u)), 0.05 * u, 0.07 * u, (0, -1, 0), SU,
-                   {'hips': 0.6, 'thigh_L' if sx > 0 else 'thigh_R': 0.4})
-        # talismano di carta appeso
-        t0 = fondo + Vector((0, 0, -0.01 * u))
-        S.griglia(C, 'carta', [[t0 + Vector((-0.03 * u, 0, -z)), t0 + Vector((0.03 * u, 0, -z))] for z in (0, 0.07 * u, 0.14 * u)], CARTA,
-                  pesi={'hips': 0.6, 'thigh_L' if sx > 0 else 'thigh_R': 0.4}, fuori=lambda p: Vector((0, -1, 0)))
-        if g >= 3:
-            S.gemma(C, 'gemma', fondo + Vector((0, -0.01 * u, 0.02 * u)), 0.02 * u, (0, -1, 0), gem,
-                    pesi={'hips': 0.6, 'thigh_L' if sx > 0 else 'thigh_R': 0.4})
+        # sotto la vita la stola segue le gambe come la veste; ciò che le è appeso in fondo si muove con lei
+        gambe = S.pesi_gambe(zv - 0.06 * u)
+        pes = lambda co: S.pesi_in(co) if co.z > zv - 0.06 * u else gambe(co)
+        with S.sciolto(lambda co: (zv - 0.11 * u - co.z) * 0.45):          # libera quanto la veste che ha sotto
+            S.striscia(C, 'fascia', pts, (0.07 + 0.008 * g) * u, proietta=False, spessore=0.005 * u, colore=(1, 1, 1),
+                       normali=N, pesi=pes)
+            fondo = giu[-1] + Vector((0, -0.008 * u, 0))
+            pf = gambe(fondo)
+            # nodo ornamentale sulla stola all'altezza del petto; più in basso una placca di giada sopra il talismano
+            nodo(S, C, sup[4] + N[4] * 0.008 * u, 0.032 * u, N[4], S._rigido(sup[4]), su=SU)
+            if g >= 2:
+                placca(S, C, 'piastre', GIADA, fondo + Vector((0, -0.004 * u, 0.07 * u)), 0.05 * u, 0.07 * u, (0, -1, 0), SU, pf)
+            # talismano di carta appeso
+            t0 = fondo + Vector((0, 0, -0.01 * u))
+            S.griglia(C, 'carta', [[t0 + Vector((-0.03 * u, 0, -z)), t0 + Vector((0.03 * u, 0, -z))] for z in (0, 0.07 * u, 0.14 * u)], CARTA,
+                      pesi=pf, fuori=lambda p: Vector((0, -1, 0)))
+            if g >= 3:
+                S.gemma(C, 'gemma', fondo + Vector((0, -0.01 * u, 0.02 * u)), 0.02 * u, (0, -1, 0), gem, pesi=pf)
     if g >= 2:
         # mantellina sulle spalle con l'orlo d'oro
         za = S.z_ascella
@@ -2106,8 +2304,9 @@ def mistico(S, g):
             p = c + S.dir(a) * (S.raggio(c, S.dir(a), 0.05 * u, 0.4 * u) + 0.06 * u)
             d = S.dir(a)
             lat = Vector((-d.y, d.x, 0))
-            S.griglia(C, 'carta', [[p + lat * -0.025 * u + Vector((0, 0, -z)), p + lat * 0.025 * u + Vector((0, 0, -z))] for z in (0.02 * u, 0.1 * u, 0.17 * u)],
-                      CARTA, pesi={'hips': 0.7, 'thigh_L' if d.x > 0 else 'thigh_R': 0.3}, fuori=lambda q, d=d: d)
+            with S.sciolto(lambda co, z0=p.z: z0 - 0.02 * u - co.z):
+                S.griglia(C, 'carta', [[p + lat * -0.025 * u + Vector((0, 0, -z)), p + lat * 0.025 * u + Vector((0, 0, -z))] for z in (0.02 * u, 0.1 * u, 0.17 * u)],
+                          CARTA, pesi={'hips': 0.7, 'thigh_L' if d.x > 0 else 'thigh_R': 0.3}, fuori=lambda q, d=d: d)
     if g == 2:
         # pendente di giada sul petto appeso a un cordone, con il nodo sopra
         zp = S.B['chest'].head_local.z + S.B['chest'].length * 0.3
@@ -2572,7 +2771,8 @@ def chioma(S, T):
             k = min(int(s), nl - 1)
             L.append((larghezze[k] + (larghezze[k + 1] - larghezze[k]) * (s - k)) * u)
         N = [normale(p) for p in P]
-        S.striscia(C, 'ciocche', P, L, spessore=spess * u, colore=col, pesi='corpo', proietta=False, normali=N, arco=arco * u)
+        with S.sciolto(lambda co: (T.z_collo - 0.02 * u - co.z) * 0.9):          # sotto la nuca i capelli sono sciolti
+            S.striscia(C, 'ciocche', P, L, spessore=spess * u, colore=col, pesi='corpo', proietta=False, normali=N, arco=arco * u)
 
     def n_testa(p):
         d = Vector((p.x, p.y - T.cy, 0))
@@ -2644,23 +2844,11 @@ def mantello_lacero(S, C, parte, colore, z_fondo, largo=110, stacco=0.07, cols=2
         rotto = 0.55 + 0.45 * abs(math.sin(i * 12.9898 + seme * 78.233))
         fondi.append(z_fondo + strappo * u * (0.12 + 0.88 * dente * rotto))
     n = max(5, int((zt - z_fondo) / (0.05 * u)))
-    inv = [0.0] * cols
-    righe = []
-    for k in range(n + 1):
-        t = k / n
-        riga = []
-        for i, a in enumerate(angoli):
-            z = zt - (zt - fondi[i]) * t
-            c = S.centro(_lim(z, S.z_cavallo, S.z_collo))
-            r = S.raggio(c, S.dir(a), 0.04 * u, 0.32 * u)
-            inv[i] = max(inv[i], r)
-            rr = inv[i] + stacco + 0.05 * u * t ** 1.5 + 0.022 * u * t * (0.5 + 0.5 * math.cos(2 * math.pi * 4 * i / (cols - 1)))
-            riga.append(Vector((c.x, c.y, z)) + S.dir(a) * rr)
-        righe.append(riga)
-    righe.reverse()
-    zmin = min(fondi)
-    pesi = lambda co: (lambda t: {'chest': 1 - t, 'spine_1': t * 0.6, 'spine': t * 0.4})(_lim((zt - co.z) / (zt - zmin), 0, 1))
-    S.griglia(C, parte, righe, colore, spessore=0.006 * u, pesi=pesi)
+    Z = [[zt - (zt - f) * k / n for f in fondi] for k in range(n + 1)]
+    righe = _tela(S, C, angoli, Z, stacco)
+    pesi = _pesi_mantello(S, zt, min(fondi))
+    with S.sciolto(lambda co: zt - 0.10 * u - co.z):
+        S.griglia(C, parte, righe, colore, spessore=0.006 * u, pesi=pesi)
 
 
 def _raggio_elmo(T, stacco, becco=0.0):
@@ -2897,18 +3085,130 @@ def _lame_spalla(S, C, lato, quante, colore, scala=1.0):
                Vector((0, -1, 0)), spessore=0.008 * u, colore=colore, n=5)
 
 
-def stivali_nuovi(S, C, parte, colore, alto, risvolto=None, stacco=0.018):
-    """Stivali ricavati dalla pelle del piede e della caviglia fino a `alto` u sopra la caviglia; risvolto: (parte, colore).
-    Lo stacco è più largo di quello dei pantaloni: il gambale li tiene dentro."""
+SUOLA = (0.028, 0.019, 0.014)
+
+
+def _forma_piede(S, lato, n=15):
+    """Misure del piede lungo il suo asse: torna (O, d, l, quote) con quote = lista di (s, centro, mezza larghezza, altezza)
+    dal tallone alla punta, lisciate (le dita spariscono). O = caviglia a terra, d = verso la punta, l = verso l'esterno."""
+    u = S.u
+    cav = S.ossa('foot_' + lato)[0]
+    pt = S.ossa('toe_' + lato)[1]
+    O = Vector((cav.x, cav.y, 0))
+    d = Vector((pt.x - cav.x, pt.y - cav.y, 0)).normalized()
+    l = SU.cross(d)
+    nomi = ('foot_' + lato, 'toe_' + lato, 'toe_end_' + lato)
+    P = [v.co for v, w in zip(S.bm.verts, S.vpesi) if sum(w.get(k, 0) for k in nomi) > 0.5]
+    Q = [((p - O).dot(d), (p - O).dot(l), p.z) for p in P]
+    s0, s1 = min(q[0] for q in Q), max(q[0] for q in Q)
+    quote = []
+    passo = (s1 - s0) / (n - 1)
+    for i in range(n):
+        x = s0 + passo * i
+        vic = [q for q in Q if abs(q[0] - x) < passo * 0.9] or Q
+        a, b = min(q[1] for q in vic), max(q[1] for q in vic)
+        quote.append([x, (a + b) / 2, (b - a) / 2, max(q[2] for q in vic)])
+    for k in (1, 2, 3):
+        col = _liscia([q[k] for q in quote], 3)
+        for q, v in zip(quote, col):
+            q[k] = max(v, q[k]) if k == 2 else v
+    return O, d, l, quote
+
+
+def stivali_nuovi(S, C, parte, colore, alto, risvolto=None, stacco=0.018, punta=0.012, piastre=0, cinturino=None):
+    """Stivali veri: una tomaia tirata sulla forma del piede (niente dita), la suola col suo bordo, il gambale fino a
+    `alto` u sopra la caviglia. risvolto: (parte, colore) in cima al gambale. piastre > 0: scarpe di ferro a lame
+    sovrapposte. cinturino: (parte, colore, parte_fibbia, colore_fibbia) sul collo del piede. Lo stacco è più largo di
+    quello dei pantaloni: il gambale li tiene dentro."""
     u = S.u
     z_su = S.z_caviglia + alto * u
-    S.guscio(C, parte, lambda co: z_su - co.z, stacco * u, colore, liscia=14)      # molto lisciato: le dita non si leggono
-    if risvolto:
-        for lato in 'LR':
-            a, b = S.ossa('shin_' + lato)
-            t = _lim((a.z - z_su) / max(1e-4, a.z - b.z), 0.05, 0.98)
-            S.arto(C, risvolto[0], [a, b], t - 0.07, t + 0.02, nv=3, na=14, stacco=(stacco + 0.008) * u, colore=risvolto[1], spessore=0.004 * u,
+    st = stacco * u
+    for lato in 'LR':
+        O, d, l, quote = _forma_piede(S, lato)
+        s0, s1 = quote[0][0] - st, quote[-1][0] + st * 0.8 + punta * u
+        tacco_z = S.z_caviglia * 1.02
+
+        def mis(x):
+            """(centro, mezza larghezza, altezza) della tomaia nel punto x, coi due capi arrotondati."""
+            xs = _lim(x, quote[0][0], quote[-1][0])
+            k = 0
+            while k < len(quote) - 2 and quote[k + 1][0] < xs:
+                k += 1
+            a, b = quote[k], quote[k + 1]
+            t = _lim((xs - a[0]) / max(1e-6, b[0] - a[0]), 0, 1)
+            c, w, h = (a[j] + (b[j] - a[j]) * t for j in (1, 2, 3))
+            w, h = w + st, max(min(h, tacco_z) + st * 0.7, 0.062 * u)
+            # punta tonda e tallone tondo
+            giro_p, giro_t = 0.085 * u, 0.045 * u
+            if x > s1 - giro_p:
+                q = _lim((x - (s1 - giro_p)) / giro_p, 0, 1)
+                w *= math.sqrt(max(0.0, 1 - q ** 2.4))
+                h *= 0.45 + 0.55 * math.sqrt(max(0.0, 1 - q ** 2.6))
+            if x < s0 + giro_t:
+                q = _lim(((s0 + giro_t) - x) / giro_t, 0, 1)
+                w *= math.sqrt(max(0.0, 1 - q ** 2.6))              # si chiude: dietro non deve restare un buco
+            return c, max(w, 0.0004 * u), h
+
+        def sezione(x, extra=0.0):
+            c, w, h = mis(x)
+            w += extra
+            h += extra
+            zb = 0.012 * u
+            pts = [(-0.95, 0.0), (-1.0, 0.24)]                 # fianco basso, poi l'arco sopra
+            for k in range(1, 8):
+                f = math.pi * (1 - k / 8)
+                pts.append((math.copysign(abs(math.cos(f)) ** 0.82, math.cos(f)), 0.30 + 0.70 * math.sin(f) ** 0.86))
+            pts += [(1.0, 0.24), (0.95, 0.0)]
+            return [O + d * x + l * (c + w * a) + SU * (zb + (h - zb) * b) for a, b in pts]
+        fuori = lambda p, O=O, d=d: (p - (O + d * (p - O).dot(d) + SU * 0.03 * u))
+        if piastre:
+            # lame sovrapposte dal collo del piede alla punta; il tallone resta un pezzo solo
+            xc = 0.03 * u
+            righe = [sezione(x) for x in (s0, s0 + 0.002 * u, s0 + 0.007 * u, s0 + 0.016 * u, s0 + 0.03 * u, xc)]
+            S.griglia(C, parte, righe, colore, spessore=0.004 * u, fuori=fuori)
+            righe = []
+            for k in range(piastre):
+                x0, x1 = xc + (s1 - xc) * k / piastre - 0.012 * u, xc + (s1 - xc) * (k + 1) / piastre
+                righe += [sezione(max(x0, s0), 0.002 * u), sezione(x1, 0.007 * u if k < piastre - 1 else 0.0)]
+            S.griglia(C, parte, righe, colore, spessore=0.004 * u, fuori=fuori, orli='file1')
+        else:
+            n = 16
+            xx = [s0 + (s1 - s0) * k / n for k in range(n + 1)]
+            xx = sorted(set(xx + [s0 + 0.002 * u, s0 + 0.007 * u, s1 - 0.003 * u, s1 - 0.01 * u, s1 - 0.024 * u]))
+            S.griglia(C, parte, [sezione(x) for x in xx], colore, fuori=fuori, orli=None)
+        # suola: una lastra sottile che sporge appena, col bordo dritto, chiusa anche sotto (correndo la si vede da dietro)
+        righe = []
+        n = 14
+        for k in range(n + 1):
+            x = (s0 - 0.005 * u) + (s1 + 0.007 * u - s0 + 0.005 * u) * k / n
+            c, w, _ = mis(_lim(x, s0 + 0.002 * u, s1 - 0.002 * u))
+            w += 0.007 * u
+            q = O + d * x + l * c
+            giu = q - SU * 0.007 * u
+            righe.append([giu, giu - l * w * 0.5, giu - l * w * 0.94, q - l * w + SU * 0.002 * u, q - l * w + SU * 0.02 * u, q - l * w * 0.8 + SU * 0.021 * u,
+                          q + l * w * 0.8 + SU * 0.021 * u, q + l * w + SU * 0.02 * u, q + l * w + SU * 0.002 * u, giu + l * w * 0.94, giu + l * w * 0.5, giu])
+        S.griglia(C, 'suola', righe, SUOLA, fuori=fuori, orli=None)
+        # gambale, dalla caviglia in su
+        a, b = S.ossa('shin_' + lato)
+        t1 = _lim((a.z - z_su) / max(1e-4, a.z - b.z), 0.05, 0.97)
+        giu = b - SU * 0.035 * u
+        L = (b - a).length + (giu - b).length
+        f = (b - a).length / L
+        S.arto(C, parte, [a, b, giu], t1 * f, 0.995, nv=max(3, int((1 - t1) * 9) + 2), na=16, stacco=st, colore=colore, rmax=0.085, drappo=0.9)
+        if risvolto:
+            S.arto(C, risvolto[0], [a, b], t1 - 0.06, t1 + 0.03, nv=3, na=16, stacco=st + 0.008 * u, colore=risvolto[1], spessore=0.004 * u,
                    rmax=0.12)
+        if cinturino:
+            # cinturino sul collo del piede, con la fibbia verso l'esterno
+            p2, c2, p3, c3 = cinturino
+            xs0 = 0.055 * u
+            righe = [[q + (q - (O + d * xs0 + SU * 0.03 * u)).normalized() * 0.005 * u + d * dx for q in sezione(xs0)[1:-1]] for dx in (-0.013 * u, 0.013 * u)]
+            S.griglia(C, p2, righe, c2, spessore=0.003 * u, fuori=fuori)
+            segno = 1 if l.x * (1 if lato == 'L' else -1) > 0 else -1
+            c, w, h = mis(xs0)
+            q = O + d * xs0 + l * (c + segno * (w + 0.007 * u)) + SU * h * 0.45
+            fibbia(S, C, p3, c3, q, 0.034 * u, 0.03 * u, l * segno, SU, S._rigido(q))
+
 
 
 def aggiunte_nuove(S, T, classe, g):
@@ -2922,33 +3222,33 @@ def aggiunte_nuove(S, T, classe, g):
     if classe == 'ombra':
         cu = (0.05, 0.04, 0.045)
         bo = ARGENTO if g < 4 else (0.75, 0.12, 0.12)
-        stivali_nuovi(S, C, 'cuoio', cu, 0.2 + 0.03 * g, risvolto=('cuoio', (0.09, 0.07, 0.07)))
+        stivali_nuovi(S, C, 'cuoio', cu, 0.2 + 0.03 * g, risvolto=('cuoio', (0.09, 0.07, 0.07)), cinturino=('cuoio', cu, 'bordo', bo))
         # il drappo del regno sul fianco destro e dietro, più lungo a ogni grado
-        S.falde(C, 'regno', [150, 200] if g < 2 else [110, 155, 200], 40, zv - 0.11 * u, (0.20 + 0.08 * g) * u, apri=0.04 * u, cols=5,
-                gioco=0.055 * u, colore=(1, 1, 1), spessore=0.0, orlo=(0.016 * u, 'bordo', bo) if g >= 3 else None)
+        S.falde(C, 'regno', [150, 200] if g < 2 else [110, 155, 200], 40, zv - 0.11 * u, (0.20 + 0.08 * g) * u, apri=0.05 * u, cols=5,
+                gioco=0.078 * u, colore=(1, 1, 1), spessore=0.0, orlo=(0.016 * u, 'bordo', bo) if g >= 3 else None)
         # sulle spalle: cappa corta e lacera del predone, poi il mantello del regno a brandelli fino al ginocchio
         if g in (1, 2):
             mantello_lacero(S, C, 'stoffa2', (1, 1, 1), S.z_ascella - (0.06 + 0.08 * g) * u, largo=104, stacco=0.075 * u, cols=17,
                             strappo=0.14, seme=9)
         elif g >= 3:
             mantello_lacero(S, C, 'regno', (1, 1, 1), zv - 0.30 * u if g == 3 else S.z_ginocchio + 0.02 * u, largo=88 + 14 * (g - 3),
-                            stacco=0.095 * u, cols=19, strappo=0.3, seme=13)
+                            stacco=0.115 * u, cols=19, strappo=0.3, seme=13)
     elif classe == 'monaco':
         bor = BRONZO if g < 3 else ORO
         stivali_nuovi(S, C, 'fascia', (1, 1, 1), 0.12)            # scarpe di stoffa fasciate
         # la sopravveste del regno, davanti e dietro, appesa alla fascia in vita
         S.falde(C, 'regno', [-90, 90], 26 + 2 * g, zv - 0.12 * u, (0.24 + 0.07 * g) * u, apri=0.02 * u, cols=5, gioco=0.08 * u,
-                colore=(1, 1, 1), spessore=0.0, orlo=(0.018 * u, 'bordo', bor) if g >= 2 else None)
+                colore=(1, 1, 1), spessore=0.0, orlo=(0.018 * u, 'bordo', bor) if g >= 2 else None, coscia=0.9, stinco=0.4)
         if g >= 4:
             # il mantello del maestro, stretto, sotto gli anelli: lungo e a brandelli
             mantello_lacero(S, C, 'regno', (1, 1, 1), S.z_ginocchio, largo=70, stacco=0.07 * u, cols=13, strappo=0.28, seme=11)
     elif classe == 'mistico':
         bor = BRONZO if g < 3 else ORO
-        stivali_nuovi(S, C, 'cuoio', CUOIO, 0.24, risvolto=('fascia', (1, 1, 1)), stacco=0.026)      # gambale alto: tiene dentro i pantaloni
+        stivali_nuovi(S, C, 'cuoio', CUOIO, 0.24, risvolto=('fascia', (1, 1, 1)), stacco=0.026, cinturino=('cuoio', CUOIO, 'bordo', bor))      # gambale alto: tiene dentro i pantaloni
         if g < 4:
             # sopravveste del regno davanti, sopra le falde della veste (al grado 4 c'è già la seconda falda)
-            S.falde(C, 'regno', [-90], 30 + 2 * g, zv - 0.07 * u, (0.30 + 0.07 * g) * u, apri=0.02 * u, cols=5, gioco=0.06 * u,
-                    colore=(1, 1, 1), spessore=0.0, orlo=(0.02 * u, 'bordo', bor) if g >= 2 else None)
+            S.falde(C, 'regno', [-90], 30 + 2 * g, zv - 0.06 * u, (0.30 + 0.07 * g) * u, apri=0.06 * u, cols=5, gioco=0.055 * u,
+                    colore=(1, 1, 1), spessore=0.0, orlo=(0.02 * u, 'bordo', bor) if g >= 2 else None, coscia=0.96, stinco=0.92, vivo=0.45)
         if g == 3:
             mantello(S, C, 'regno', (1, 1, 1), z_polp + 0.05 * u, largo=98, stacco=0.125 * u, orlo=('bordo', ORO))
         elif g == 4:
@@ -2974,7 +3274,7 @@ def nuovo(S, T, classe, g):
         mantello_lacero(S, C, 'stoffa2', (1, 1, 1), zv + 0.06 * u, largo=96, stacco=0.05 * u, cols=17, strappo=0.16, seme=5)
         giro = anello_collo(S, 0.06 * u, 0.02 * u, n=28)
         S.striscia(C, 'fascia', giro + giro[:1], 0.075 * u, stacco=0.022 * u, spessore=0.012 * u, colore=(1, 1, 1))
-        stivali_nuovi(S, C, 'cuoio', CUOIO, 0.2, risvolto=('cuoio', CUOIO_CHIARO))
+        stivali_nuovi(S, C, 'cuoio', CUOIO, 0.2, risvolto=('cuoio', CUOIO_CHIARO), cinturino=('cuoio', CUOIO, 'bordo', BRONZO))
         bandoliera(S, C, 'cuoio', CUOIO, da_destra=True, largo=0.05, stacco=0.03)
         cintura(S, C, 'cuoio', CUOIO, z_cint, alto=0.08, stacco=0.03, fibbia=('bordo', BRONZO, 0.04))
         spirale(S, C, 'cuoio', CUOIO_CHIARO, 'forearm_L', 0.4, 0.94, giri=5)
@@ -2989,12 +3289,12 @@ def nuovo(S, T, classe, g):
     pc = 'cuoio' if g == 1 else 'piastre'
     st = (0.046 if g == 1 else 0.034 + 0.004 * g)
     if S.donna:
-        st += 0.014          # il pettorale non deve farsi bucare dal busto
+        st += 0.004          # il pettorale segue la figura (piastre curve): basta un filo d'aria in più
     # sotto: gambesone con le maniche (al gomito per lo scudiero, a metà avambraccio dal cavaliere in su)
     veste_busto(S, C, 'stoffa2', (1, 1, 1), zv - 0.16 * u, scollo=0.07, stacco=0.024, maniche=0.0 if g == 1 else 0.45)
     # pettorale: liscio di cuoio, poi a poche piastre larghe (più «piastra» che lamellare)
-    corazza(S, C, pc, pal['cor'], zv - 0.10 * u, file=1 if g == 1 else 2 + (g >= 4) + (3 if S.donna else 0), dente=0.012 + 0.003 * g, stacco=st,
-            scollo=0.10 if g == 1 else 0.045)
+    corazza(S, C, pc, pal['cor'], zv - 0.10 * u, file=1 if g == 1 else 2 + (g >= 4), dente=0.012 + 0.003 * g, stacco=st,
+            scollo=0.10 if g == 1 else 0.045, drappo=2.6 if S.donna else 0.55)
     # spallacci: uno solo per lo scudiero, poi due; dal campione il sinistro è più grande
     if g == 1:
         spallacci(S, C, 'piastre', pal['met'], file=2, lungo=0.4, stacco=0.034, dente=0.014, apertura=150,
@@ -3015,21 +3315,25 @@ def nuovo(S, T, classe, g):
             gemma=pal.get('gem'))
     centri = [-60, -120, 30, 150] if g == 1 else [-90 + 360 / 6 * (k + 0.5) for k in range(6)]
     lungo_f = [0, 0.24, 0.30, 0.36, 0.44][g] * u
-    S.falde(C, pc, centri, 50 if g == 1 else 52, zv - 0.09 * u, lungo_f, apri=0.03 * g * u, file=1 if g == 1 else g, dente=0.012 * u,
-            cols=5, gioco=0.05 * u, colore=pal['cor'], spessore=0.005 * u, orlo=(0.022 * u, 'bordo', pal['bor']) if g >= 3 else None)
+    for dietro in (False, True):          # sotto il mantello quelle dietro seguono meno la gamba (sennò lo bucano)
+        quali = [c for c in centri if (g >= 3 and 0 < c % 360 < 180) == dietro]
+        S.falde(C, pc, quali, 50 if g == 1 else 52, zv - 0.09 * u, lungo_f, apri=(0.075 if g == 1 else 0.03 * g) * u, file=1 if g == 1 else g,
+                dente=0.012 * u, cols=5, gioco=(0.062 if g == 1 else 0.058) * u, colore=pal['cor'], spessore=0.005 * u,
+                orlo=(0.022 * u, 'bordo', pal['bor']) if g >= 3 else None, **({'coscia': 0.5} if dietro else {}))
     S.falde(C, 'regno', [-90, 90], 30 + 2 * g, zv - 0.09 * u, lungo_f + (0.12 + 0.05 * g) * u, apri=0.02 * u, cols=5,
-            gioco=0.085 * u, colore=(1, 1, 1), spessore=0.0, orlo=(0.02 * u, 'bordo', pal['bor']) if g >= 2 else None)
+            gioco=0.085 * u, colore=(1, 1, 1), spessore=0.0, orlo=(0.02 * u, 'bordo', pal['bor']) if g >= 2 else None,
+            coscia=0.9, stinco=0.4)
     # braccia e gambe
     bracciale(S, C, 'piastre', pal['met'], 0.35, 0.92, stacco=0.02, file=1 if g < 3 else 3, bordo=('bordo', pal['bor']) if g >= 2 else None)
     if g >= 2:
         schiniere(S, C, 'piastre', pal['met'], 0.08, 0.64, stacco=0.035, file=1 if g < 3 else 3, ginocchiera=0.07 if g >= 3 else None,
                   bordo=('bordo', pal['bor']) if g >= 3 else None)
-        stivali_nuovi(S, C, 'piastre', pal['met'], 0.07)
+        stivali_nuovi(S, C, 'piastre', pal['met'], 0.1, punta=0.03, piastre=5)
     else:
-        stivali_nuovi(S, C, 'cuoio', CUOIO, 0.26, risvolto=('cuoio', CUOIO_CHIARO))
+        stivali_nuovi(S, C, 'cuoio', CUOIO, 0.26, risvolto=('cuoio', CUOIO_CHIARO), cinturino=('cuoio', CUOIO, 'bordo', pal['bor']))
     if g == 1:
         # la cinghia dello spallaccio di traverso sul petto, con la fibbia
-        bandoliera(S, C, 'cuoio', CUOIO, da_destra=False, largo=0.045, stacco=st + 0.012)
+        bandoliera(S, C, 'cuoio', CUOIO, da_destra=False, largo=0.045, stacco=st + 0.012, spalla=0.036)
     # gorgiera: bassa per il cavaliere, alta dal campione
     if g >= 2:
         na, nb = S.ossa('neck')
