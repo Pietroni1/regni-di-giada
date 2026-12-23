@@ -3,7 +3,7 @@ extends Node3D
 ## tecniche chieste lanciate una dopo l'altra; di ognuna si scattano le foto agli istanti dati.
 ##   godot --path godot res://scene/prova_fx.tscn --fixed-fps 30 -- --classe=lama --lista=squarcio,lama_tuono
 ##         --t=0.12,0.3,0.6 --cartella=/percorso [--l=20] [--ris=1] [--pot=1] [--bersagli=5] [--dist=6] [--sesso=f]
-##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1]
+##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1] [--io=1 --lontano=7] [--dura=3]
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
 ## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
 
@@ -69,6 +69,10 @@ func _ready() -> void:
 	var lontano := (dist * 1.25 + 9.0) / zoom
 	var su := float(_arg.get("su", "0.3"))
 	var mira := _centro + Vector3(0, float(_arg.get("mira", "2.2")), 0)
+	if _arg.has("io"):
+		# --io=1: inquadra chi lancia (auree, Risvegli) invece di metà strada; --yaw=1.57 lo guarda da dietro, come in gioco
+		mira = Vector3(_io.x, Dati.altezza(_io.x, _io.z) + float(_arg.get("mira", "1.7")), _io.z)
+		lontano = float(_arg.get("lontano", "7"))
 	_cam.position = mira + Vector3(sin(yaw) * cos(su), sin(su), -cos(yaw) * cos(su)).rotated(Vector3.UP, PI * 0.5) * lontano
 	_cam.look_at(mira)
 	_cam.current = true
@@ -109,6 +113,11 @@ func _regia() -> void:
 				_io.corpo.attacca()
 			else:
 				_io.corpo.lancia()
+		# come fa il gioco quando arrivano i messaggi `aura` e `risveglio`
+		if tipo == "aura" and _io.corpo != null:
+			_io.corpo.metti_aura(id)
+		if sk.get("risveglio", false):
+			fx.risveglio(_io, id, float(_arg.get("dura", "3")) * 1000.0)
 		var onde := int(sk.get("waves", 1)) if not sk.get("sup", false) else 1      # le Supreme distendono da sé le ondate
 		if String(sk.get("fx", "")) == "dash" and su != null:
 			m["fx"] = _io.x

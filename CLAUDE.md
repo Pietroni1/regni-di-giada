@@ -1474,6 +1474,36 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   mattone `sagoma` dell'Ombra), il drago ha la testa a blocchi, la porta del cielo sta a 8 m e con la visuale bassa
   può restare fuori dallo schermo.
 
+- **Auree e Risvegli nello stesso stile, drago rifatto** (seguito: «continuiamo»).
+  **Auree** (`Tecniche.aura(id)`, usata da `Personaggio.metti_aura`; `Equip.aura_classe` resta come ripiego): oggetti
+  che girano attorno al corpo al posto del cerchio di rune. *Aura di Guerra* tre spade di luce puntate in giù attorno
+  alle spalle e faville; *Aura d'Ombra* quattro pugnali viola che corrono bassi e fumo; *Aura del Drago* un
+  draghetto di fuoco che gira attorno al corpo senza fermarsi (`Drago.ciclo`); *Aura degli Astri* due cerchi azzurri a
+  quote diverse con le schegge di stella d'oro e una coroncina sopra la testa. Girano con `Tecniche.Orbita`; materiale
+  spettrale con `fase` ferma a 0,3. L'accensione (`Tecniche.aura_accendi`) è un'onda dal petto: la vecchia
+  `_buff_classe`, con cerchi e colonne a terra, è stata tolta. Peso: 15-30 mesh per aura, finché resta accesa.
+  **Risvegli**: all'accensione la figura della classe (`Tecniche.risveglio_accendi`, sopra lo scoppio di prima) —
+  Lama un drago rosso e oro che le sale attorno a spirale e ruggisce; Ombra le ombre convergono e due anelli si
+  stringono sul corpo; Monaco raggi di sole che partono dal petto; Mistico tre astri arrivano da lontano, si allineano
+  sopra la testa e scende la luce — e finché dura **un segno addosso** (`Tecniche.emblema_risveglio`, tenuto da
+  `tieni`): due ali di spade ai lati delle spalle che battono piano (`Battito`), l'eclissi nera con la corona cremisi
+  sopra la testa (`VersoVisuale`), un cerchio di sole coi raggi attorno alla figura, tre astri in fila sopra la testa.
+  **Regola per i segni addosso**: si gioca guardando il personaggio da dietro, quindi il segno deve INCORNICIARLO, non
+  coprirgli la schiena (la prima stesura aveva un disco di sole e un ventaglio di spade sulla schiena: non si vedeva più
+  il personaggio), e ciò che sta in alto va sopra il nome (`Tecniche.SOPRA` = 3,35 m). Due cerchi incrociati alla
+  stessa altezza sembrano il simbolo dell'atomo: tenerli a quote diverse.
+  **Drago** (`Tecniche._drago(m, grosso, segmenti, ricco)`): muso, mascella aperta, zanne, arcate, occhi accesi, corna,
+  baffi lunghi, criniera, corpo a segmenti con la cresta (distanza in proporzione alla loro grandezza: `scarti`), due
+  paia di zampe con gli artigli, coda a ventaglio (`ricco = false` per il draghetto dell'aura).
+  Banco di prova: le auree e i Risvegli si provano con il loro id (`--lista=grido_guerra,risveglio_drago --dura=3`);
+  `--io=1 --lontano=7 --yaw=1.57` inquadra chi lancia, da dietro come in gioco.
+  Viste nel banco di prova e **in gioco col server** le quattro auree e i quattro Risvegli (da dietro, di giorno e di
+  notte). **Non visti**: aura e Risveglio di un altro giocatore, lo spegnimento, in sella, peso con molti giocatori.
+- **Da sapere per le prove**: ogni client intero nel container usa ~4 GB (il quarto in parallelo viene chiuso dal
+  sistema, codice 137): al massimo tre insieme. Il banco di prova e la vetrina ne usano molta meno. Prato aperto e piano
+  per le foto in gioco: `/tp -200 -168` (la radura delle prove a −228/−228 ha alberi davanti alla visuale);
+  `visuale 0 0.36 7.5;dietro` avvicina la visuale alle spalle.
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il

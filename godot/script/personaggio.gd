@@ -573,7 +573,9 @@ func metti_aura(id: String) -> void:
 		vecchia.name = "AuraSpenta"
 		vecchia.queue_free()
 	if id != "":
-		var a := Equip.aura_classe(id)
+		var a := Tecniche.aura(id)            # oggetti che girano attorno al corpo (tecniche.gd)
+		if a == null:
+			a = Equip.aura_classe(id)
 		if a != null:
 			a.name = "AuraClasse"
 			add_child(a)

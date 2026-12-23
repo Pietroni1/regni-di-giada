@@ -1314,18 +1314,25 @@ static func _pugnale_pianta(fx: Effetti, punto: Vector3, da_dove: Vector3, c1: C
 	fx._dopo(0.08, fx.scintille.bind(punto, c2, 6, 5.0, 0.3, -8.0, 0.11))
 
 
-## Il drago di fuoco dell'Ascesa: testa con corna e baffi, corpo a segmenti con la cresta, che sale a spirale.
+## Il drago di fuoco: testa con muso, mascella aperta, zanne, corna, baffi lunghi e criniera; corpo a segmenti che si
+## sovrappongono con la cresta sul dorso, due paia di zampe con gli artigli, coda a ventaglio. Sale a spirale lungo
+## `punto(u)`; con `ciclo` gira in tondo senza fine (il draghetto dell'Aura del Drago).
 class Drago:
 	extends Node3D
 	var pezzi: Array = []
+	var scarti: Array = []       # distanza di ogni pezzo dalla testa, in passi: si accorcia verso la coda coi segmenti
 	var t := 0.0
 	var durata := 1.6
 	var raggio := 3.0
 	var alto := 11.0
 	var giri := 2.0
-	var passo := 0.03
+	var passo := 0.036
+	var ciclo := false
 
 	func punto(u: float) -> Vector3:
+		if ciclo:
+			var ac := TAU * u
+			return Vector3(cos(ac) * raggio, alto + sin(ac * 2.0) * 0.4, sin(ac) * raggio)
 		var a := TAU * giri * u
 		var r := raggio * (1.0 - 0.6 * clampf(u, 0.0, 1.0))
 		return Vector3(cos(a) * r, alto * u - 0.4, sin(a) * r)
@@ -1334,37 +1341,71 @@ class Drago:
 		t += dt
 		var u0 := t / durata
 		for i in range(pezzi.size()):
-			var u := u0 - i * passo
+			var u: float = u0 - float(scarti[i]) * passo
 			var n: Node3D = pezzi[i]
-			n.visible = u > 0.0
-			if u > 0.0:
+			n.visible = ciclo or u > 0.0
+			if n.visible:
 				var p := punto(u)
 				n.position = p
 				n.basis = Tecniche.base(punto(u + 0.01) - p, Vector3.UP)
 
 
-static func _drago(m: Material, grosso: float, segmenti: int) -> Drago:
+## I pezzi guardano avanti lungo +Y, con +Z verso l'alto (così li orienta `base`). ricco = false: la versione leggera.
+static func _drago(m: Material, grosso: float, segmenti: int, ricco := true) -> Drago:
 	var d := Drago.new()
-	# la testa: muso lungo +Y, mascella, corna all'indietro, baffi
+	var g := grosso
 	var testa := Node3D.new()
-	Forme.scatola(Vector3(0.9, 1.5, 0.8) * grosso, Vector3(0, 0.3, 0.1) * grosso, m, testa)
-	Forme.scatola(Vector3(0.7, 0.9, 0.5) * grosso, Vector3(0, 1.2, 0.0) * grosso, m, testa)
-	Forme.scatola(Vector3(0.6, 1.3, 0.22) * grosso, Vector3(0, 0.75, -0.5) * grosso, m, testa, Vector3(-0.3, 0, 0))
+	Forme.sfera(0.5 * g, Vector3(0, 0.1, 0.08) * g, m, testa, Vector3(1.0, 1.25, 0.9), 10)
+	Forme.cil(0.2 * g, 0.36 * g, 1.0 * g, Vector3(0, 0.9, 0.05) * g, m, testa, Vector3.ZERO, 8)
+	Forme.cil(0.12 * g, 0.27 * g, 0.95 * g, Vector3(0, 0.78, -0.34) * g, m, testa, Vector3(-0.34, 0, 0), 7)
 	for sgn: float in [-1.0, 1.0]:
-		Forme.cil(0.0, 0.14 * grosso, 1.5 * grosso, Vector3(sgn * 0.32, -0.55, 0.75) * grosso, m, testa, Vector3(-2.3, 0, sgn * 0.25), 5)
-		Forme.tubo([Vector3(sgn * 0.3, 1.5, 0.0) * grosso, Vector3(sgn * 0.9, 1.9, 0.3) * grosso, Vector3(sgn * 1.3, 1.2, 0.6) * grosso, Vector3(sgn * 1.5, 0.2, 0.5) * grosso],
-				[0.05 * grosso, 0.04 * grosso, 0.03 * grosso, 0.01 * grosso], m, testa, 5)
+		Forme.tubo([Vector3(sgn * 0.25, 0.1, 0.45) * g, Vector3(sgn * 0.42, -0.5, 0.85) * g, Vector3(sgn * 0.32, -1.2, 1.0) * g, Vector3(sgn * 0.15, -1.7, 0.9) * g],
+				[0.1 * g, 0.08 * g, 0.05 * g, 0.01 * g], m, testa, 5)
+		Forme.tubo([Vector3(sgn * 0.22, 1.3, 0.0) * g, Vector3(sgn * 0.7, 1.5, 0.1) * g, Vector3(sgn * 1.2, 1.0, 0.3) * g, Vector3(sgn * 1.5, 0.2, 0.2) * g, Vector3(sgn * 1.6, -0.6, 0.4) * g],
+				[0.04 * g, 0.035 * g, 0.03 * g, 0.02 * g, 0.006 * g], m, testa, 4)
+		if ricco:
+			Forme.sfera(0.15 * g, Vector3(sgn * 0.1, 1.38, 0.13) * g, m, testa, Vector3.ONE, 6)
+			Forme.cil(0.0, 0.05 * g, 0.24 * g, Vector3(sgn * 0.15, 1.2, -0.14) * g, m, testa, Vector3(-PI * 0.5, 0, 0), 4)
+			Forme.cil(0.0, 0.04 * g, 0.18 * g, Vector3(sgn * 0.2, 0.9, -0.16) * g, m, testa, Vector3(-PI * 0.5, 0, 0), 4)
+			Forme.scatola(Vector3(0.3, 0.36, 0.1) * g, Vector3(sgn * 0.27, 0.46, 0.43) * g, m, testa, Vector3(0.3, 0, sgn * 0.3))
+	if ricco:
+		for k in range(7):
+			var giro := Node3D.new()
+			giro.rotation.y = TAU * (k + 0.5) / 7.0
+			testa.add_child(giro)
+			Forme.foglia(0.95 * g, 0.3 * g, m, giro, Vector3(0.36, -0.15, 0) * g, Vector3(0, 0, -2.05), 0.03 * g)
+	vesti(testa, m)
+	if ricco:
+		# gli occhi restano accesi: materiale loro, pieno e chiaro
+		var occhio := mat(Color(1.0, 1.0, 0.8), Color.WHITE, 1.0, 2.4)
+		occhio.set_shader_parameter("fase", 0.3)
+		for sgn: float in [-1.0, 1.0]:
+			var o := Forme.sfera(0.09 * g, Vector3(sgn * 0.31, 0.52, 0.3) * g, occhio, testa, Vector3.ONE, 6)
+			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	d.add_child(testa)
 	d.pezzi.append(testa)
+	d.scarti.append(0.0)
+	var dietro := 1.0
 	for i in range(segmenti):
-		var k := 1.0 - 0.75 * i / float(segmenti)
+		var k := 1.0 - 0.78 * i / float(segmenti)
 		var seg := Node3D.new()
-		Forme.sfera(0.42 * grosso * k, Vector3.ZERO, m, seg, Vector3(1.0, 1.7, 1.0), 8)
-		if i % 2 == 0:
-			Forme.foglia(0.8 * grosso * k, 0.3 * grosso * k, m, seg, Vector3(0, 0, 0.3 * grosso * k), Vector3(0, -PI * 0.5, 0.5), 0.03)
+		Forme.sfera(0.42 * g * k, Vector3.ZERO, m, seg, Vector3(1.0, 2.3, 1.0), 8)
+		if ricco or i % 3 == 0:
+			Forme.foglia(0.75 * g * k, 0.28 * g * k, m, seg, Vector3(0, 0, 0.3 * g * k), Vector3(0, -PI * 0.5, 0.55), 0.03 * g)
+		if ricco and i in [4, 13]:
+			for sgn: float in [-1.0, 1.0]:
+				var piede := Vector3(sgn * 0.8, 0.5, -0.9) * g * k
+				Forme.tubo([Vector3(sgn * 0.3, 0.0, -0.1) * g * k, Vector3(sgn * 0.75, 0.15, -0.5) * g * k, piede], [0.13 * g * k, 0.1 * g * k, 0.07 * g * k], m, seg, 5)
+				for a in range(3):
+					Forme.cil(0.0, 0.045 * g * k, 0.3 * g * k, piede + Vector3((a - 1) * 0.09, 0.15, -0.05) * g * k, m, seg, Vector3(-0.6, 0, (a - 1) * -0.35), 4)
+		if ricco and i == segmenti - 1:
+			for a in range(3):
+				Forme.foglia(0.9 * g * k * 2.0, 0.3 * g * k * 2.0, m, seg, Vector3.ZERO, Vector3(0, (a - 1) * 0.5, -PI * 0.5), 0.02 * g)
+		vesti(seg, m)
 		d.add_child(seg)
 		d.pezzi.append(seg)
-	vesti(d, m)
+		d.scarti.append(dietro)
+		dietro += k
 	return d
 
 
@@ -1381,7 +1422,7 @@ static func _drago_celeste(fx: Effetti, c: Dictionary) -> void:
 	var qui: Vector3 = c.qui
 	var r := maxf(float(c.raggio), 6.0)
 	var m := mat(col, c2, 0.5, 1.5, 1.6, 0.8)
-	var d := _drago(m, 0.9 + 0.06 * int(c.g), 24)
+	var d := _drago(m, 0.9 + 0.06 * int(c.g), 28)
 	d.durata = tot + 0.25
 	fx.add_child(d)
 	d.global_position = qui
@@ -1475,3 +1516,339 @@ static func _collera_cielo(fx: Effetti, c: Dictionary) -> void:
 	fx._dopo(fine + 0.1, onda.bind(fx, la + Vector3(0, 3.0, 0), SU, c3, c2, 0.8, r * 0.7, 0.5, 0.035))
 	fx._dopo(fine, fx.stelle.bind(la + Vector3(0, 1.0, 0), c2, 34, 8.0, 1.2, 0.0, 0.32))
 	fx._dopo(fine, fx.scuoti.bind(1.0))
+
+
+# ====================================================================== auree di classe
+## Gira piano attorno al proprio asse (lame, pugnali, cerchi e stelle delle auree) e, se serve, sale e scende.
+class Orbita:
+	extends Node3D
+	var giri := 0.8
+	var onda := 0.0
+	var _t := 0.0
+	var _y := 0.0
+
+	func _ready() -> void:
+		_y = position.y
+		_t = randf() * 6.0
+
+	func _process(dt: float) -> void:
+		_t += dt
+		rotate_object_local(Vector3.UP, dt * giri)
+		if onda > 0.0:
+			position.y = _y + sin(_t * 1.7) * onda
+
+
+## L'aura accesa attorno al corpo: oggetti che girano, niente cerchi a terra. Torna null se l'id non è un'aura.
+##   Aura di Guerra   tre spade di luce puntate in giù che girano attorno alle spalle, faville
+##   Aura d'Ombra     quattro pugnali d'ombra che corrono bassi in senso contrario, fumo che striscia
+##   Aura del Drago   un draghetto di fuoco che gira attorno al corpo senza fermarsi
+##   Aura degli Astri due cerchi armillari con le schegge di stella e una coroncina sopra la testa
+static func aura(id: String) -> Node3D:
+	if not Equip.AURE.has(id):
+		return null
+	var a: Dictionary = Equip.AURE[id]
+	var c1: Color = a.c1
+	var c2: Color = a.c2
+	var radice := Node3D.new()
+	var m := mat(c1, c2, 0.42, 1.3, 4.0)
+	m.set_shader_parameter("fase", 0.3)
+	match String(a.stile):
+		"guerra":
+			var o := Orbita.new()
+			o.position.y = 1.3
+			o.giri = 0.9
+			o.onda = 0.07
+			radice.add_child(o)
+			for i in range(3):
+				var ang := TAU * i / 3.0
+				var fuori := Vector3(sin(ang), 0, cos(ang))
+				var sp := spadone(m, 1, 1.2, true)
+				sp.basis = base(SU + fuori * 0.18, fuori)
+				sp.position = fuori * 0.95
+				o.add_child(sp)
+			var f := Equip.particelle(radice, 18, 0.2, 1.0, c1, c2, 0.7)
+			f.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+			f.emission_ring_axis = Vector3.UP
+			f.emission_ring_radius = 0.9
+			f.emission_ring_inner_radius = 0.7
+			f.emission_ring_height = 0.1
+			f.position.y = 0.3
+			f.direction = Vector3.UP
+			f.spread = 6.0
+			f.initial_velocity_min = 1.0
+			f.initial_velocity_max = 2.0
+			f.gravity = Vector3.ZERO
+		"ombra":
+			var o := Orbita.new()
+			o.position.y = 0.95
+			o.giri = -2.0
+			o.onda = 0.12
+			radice.add_child(o)
+			var ms := mat(c1.darkened(0.35), c1.lightened(0.3).lerp(c2, 0.3), 0.6, 1.1, 6.0)
+			ms.set_shader_parameter("fase", 0.3)
+			for i in range(4):
+				var ang := TAU * i / 4.0
+				var fuori := Vector3(sin(ang), 0, cos(ang))
+				var pu := pugnalone(ms, 2, 0.55)
+				pu.basis = base(SU.cross(fuori) + SU * 0.25, fuori)
+				pu.position = fuori * 0.85 + Vector3(0, 0.25 * (i % 2), 0)
+				o.add_child(pu)
+			var fumo := Equip.particelle(radice, 20, 0.5, 2.0, c1, Color(0.02, 0.02, 0.03), 0.5, true)
+			fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+			fumo.emission_ring_axis = Vector3.UP
+			fumo.emission_ring_radius = 0.85
+			fumo.emission_ring_inner_radius = 0.1
+			fumo.emission_ring_height = 0.1
+			fumo.position.y = 0.2
+			fumo.gravity = Vector3(0, 0.35, 0)
+			fumo.initial_velocity_max = 0.25
+		"drago":
+			var d := _drago(m, 0.23, 14, false)
+			d.ciclo = true
+			d.raggio = 1.0
+			d.alto = 1.15
+			d.durata = 3.0
+			d.passo = 0.029
+			d.t = randf() * 3.0
+			radice.add_child(d)
+			var fi := Equip.particelle(radice, 14, 0.22, 0.8, c1, c2, 0.6)
+			fi.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+			fi.emission_ring_axis = Vector3.UP
+			fi.emission_ring_radius = 0.6
+			fi.emission_ring_inner_radius = 0.35
+			fi.emission_ring_height = 0.1
+			fi.position.y = 0.1
+			fi.direction = Vector3.UP
+			fi.spread = 10.0
+			fi.initial_velocity_min = 1.0
+			fi.initial_velocity_max = 1.8
+			fi.gravity = Vector3(0, 1.2, 0)
+		"astri":
+			# due cerchi a quote diverse (incrociati alla stessa altezza sembravano il simbolo dell'atomo): azzurri i cerchi,
+			# d'oro le schegge di stella e la coroncina
+			var oro := mat(c2, Color(1.0, 0.97, 0.85), 0.6, 1.2, 5.0)
+			oro.set_shader_parameter("fase", 0.3)
+			var az := mat(c1, c1.lightened(0.45), 0.6, 1.2, 4.0)
+			az.set_shader_parameter("fase", 0.3)
+			for k in range(2):
+				var o := Orbita.new()
+				o.position.y = 0.72 if k == 0 else 1.72
+				o.rotation = Vector3(0.17 if k == 0 else -0.14, 0, 0.1 if k == 0 else -0.16)
+				o.giri = 0.8 if k == 0 else -0.6
+				o.onda = 0.05
+				radice.add_child(o)
+				var r := 1.08 if k == 0 else 0.76
+				vesti(Forme.anello(r, 0.013, az, o, Vector3.ZERO, Vector3.ZERO, 40), az)
+				for i in range(4 - k):
+					var ang := TAU * i / (4.0 - k) + k
+					var st := scheggia(oro, 0.32 if i % 2 == 0 else 0.2)
+					st.position = Vector3(cos(ang), 0, sin(ang)) * r
+					o.add_child(st)
+			var corona := Orbita.new()
+			corona.position.y = 2.32
+			corona.giri = 1.1
+			radice.add_child(corona)
+			vesti(Forme.anello(0.3, 0.012, oro, corona, Vector3.ZERO, Vector3.ZERO, 24), oro)
+			for i in range(5):
+				var ang := TAU * i / 5.0
+				var st := scheggia(oro, 0.16)
+				st.position = Vector3(cos(ang) * 0.3, 0.07, sin(ang) * 0.3)
+				corona.add_child(st)
+	return radice
+
+
+## L'accensione di un'aura: un'onda che si allarga dal petto nei colori dell'aura e le faville; niente cerchi a terra.
+## Con `ally` (l'aura arriva da un compagno) solo un'onda piccola.
+static func aura_accendi(fx: Effetti, c: Dictionary) -> void:
+	var id := String((c.sk as Dictionary).get("id", ""))
+	var a: Dictionary = Equip.AURE.get(id, {"c1": c.colore, "c2": c.c2})
+	var c1: Color = a.c1
+	var c2: Color = a.c2
+	var petto: Vector3 = (c.qui as Vector3) + Vector3(0, 1.2, 0)
+	if int((c.m as Dictionary).get("ally", 0)) == 1:
+		onda(fx, petto, SU, c1, c2, 0.3, 1.4, 0.4, 0.03)
+		fx.scintille(petto, c2, 8, 3.0, 0.6, 1.5, 0.12)
+		return
+	onda(fx, petto, SU, c1, c2, 0.4, 3.2, 0.5, 0.04)
+	fx._dopo(0.12, onda.bind(fx, petto + Vector3(0, 0.8, 0), SU, c2, Color.WHITE, 0.3, 2.0, 0.45, 0.03))
+	fx._dopo(0.06, onda.bind(fx, petto - Vector3(0, 0.7, 0), SU, c1, c2, 0.3, 2.4, 0.45, 0.03))
+	fx.scintille(petto, c2, 26, 6.0, 0.8, 1.0, 0.15)
+	fx.bagliore(petto, c1, 3.2, 0.3)
+	var gruppo := float((c.sk as Dictionary).get("gruppo", 0.0))
+	if gruppo > 0.0:
+		# le auree che valgono per il gruppo: un'onda larga quanto il loro raggio, sottile
+		fx._dopo(0.2, onda.bind(fx, petto, SU, c1, c2, 1.0, minf(gruppo, 12.0), 0.7, 0.012))
+	fx.scuoti(0.25)
+
+
+# ====================================================================== Risvegli
+## Tiene acceso un oggetto spettrale per `durata` secondi (nasce in fretta, resta, poi si sbriciola) e lo toglie.
+static func tieni(nodo: Node3D, m: ShaderMaterial, durata: float) -> void:
+	m.set_shader_parameter("esce", 0.4)
+	var t := nodo.create_tween()
+	t.tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.0, 0.25, 0.3)
+	t.tween_interval(maxf(0.1, durata - 0.3))
+	t.tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.25, 1.0, 0.8)
+	t.tween_callback(nodo.queue_free)
+
+
+## Quota dei segni che stanno sopra la testa: sopra il nome del personaggio, che altrimenti ci finiva in mezzo.
+const SOPRA := 3.35
+
+
+## Dondola piano attorno all'asse Z (le ali di spade).
+class Battito:
+	extends Node3D
+	var ampio := 0.09
+	var _t := 0.0
+	var _z := 0.0
+
+	func _ready() -> void:
+		_z = rotation.z
+
+	func _process(dt: float) -> void:
+		_t += dt
+		rotation.z = _z + sin(_t * 2.4) * ampio
+
+
+## Resta rivolto alla visuale (il disco dell'eclissi).
+class VersoVisuale:
+	extends Node3D
+
+	func _process(_dt: float) -> void:
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			global_basis = cam.global_basis
+
+
+## Il segno addosso finché dura il Risveglio. Si gioca guardando il personaggio da dietro: il segno lo INCORNICIA, non
+## gli copre la schiena, e quelli in alto stanno sopra il nome. pr = PALETTE_RISVEGLIO della classe.
+##   Risveglio del Drago  due ali di tre spade l'una, aperte ai lati delle spalle, che battono piano
+##   Eclissi              il disco nero con la corona cremisi sopra la testa
+##   Cuore del Sole       un cerchio di sole attorno alla figura, coi raggi che girano
+##   Congiunzione         tre astri in fila dentro il loro cerchio, sopra la testa
+static func emblema_risveglio(chi: Node3D, cls: String, pr: Array, durata: float) -> void:
+	var n := Node3D.new()
+	var m: ShaderMaterial
+	match cls:
+		"lama":
+			m = mat(pr[0], pr[1], 0.45, 1.4, 4.0)
+			n.position = Vector3(0, 1.45, -0.35)
+			for sgn: float in [-1.0, 1.0]:
+				var lato := Battito.new()
+				lato.ampio = 0.09 * sgn
+				n.add_child(lato)
+				for i in range(3):
+					var ang := sgn * (0.66 + 0.44 * i)
+					var s := spadone(m, 2, 1.5 - 0.22 * i)
+					s.rotation.z = -ang
+					s.position = Vector3(sin(ang), cos(ang), 0.0) * 0.55
+					lato.add_child(s)
+		"ombra":
+			m = mat(pr[2], pr[0], 0.75, 1.5, 3.0)
+			n.position = Vector3(0, SOPRA, 0)
+			var disco := VersoVisuale.new()
+			n.add_child(disco)
+			var nero := StandardMaterial3D.new()
+			nero.albedo_color = Color(0.02, 0.01, 0.03)
+			nero.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			Forme.sfera(0.32, Vector3.ZERO, nero, disco, Vector3(1.0, 1.0, 0.2), 20)
+			vesti(Forme.anello(0.37, 0.028, m, disco, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 36), m)
+			for i in range(12):
+				var ang := TAU * i / 12.0
+				var fuori := Vector3(cos(ang), sin(ang), 0)
+				var st := scheggia(m, 0.34 if i % 3 == 0 else 0.18)
+				st.basis = base(fuori, Vector3.BACK)
+				st.position = fuori * (0.52 if i % 3 == 0 else 0.46)
+				disco.add_child(st)
+		"monaco":
+			m = mat(pr[1], pr[0], 0.55, 1.25, 3.0)
+			n.position = Vector3(0, 1.3, -0.4)
+			vesti(Forme.anello(1.04, 0.02, m, n, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 56), m)
+			var giro := Orbita.new()
+			giro.rotation.x = PI * 0.5
+			giro.giri = 0.5
+			n.add_child(giro)
+			for i in range(16):
+				var ang := TAU * i / 16.0
+				var fuori := Vector3(cos(ang), 0, sin(ang))
+				var lungo := 0.62 if i % 2 == 0 else 0.34
+				var st := scheggia(m, lungo)
+				st.basis = base(fuori, SU)
+				st.position = fuori * (1.12 + lungo * 0.5)
+				giro.add_child(st)
+		"mistico":
+			m = mat(pr[0], pr[1], 0.7, 1.4, 3.0)
+			n.position = Vector3(0, SOPRA, 0)
+			var giro := Orbita.new()
+			giro.giri = 0.9
+			giro.rotation.z = 0.25
+			n.add_child(giro)
+			Forme.sfera(0.16, Vector3.ZERO, m, giro, Vector3.ONE, 12)
+			Forme.sfera(0.1, Vector3(-0.46, 0, 0), m, giro, Vector3.ONE, 10)
+			Forme.sfera(0.08, Vector3(0.46, 0, 0), m, giro, Vector3.ONE, 10)
+			Forme.anello(0.46, 0.012, m, giro, Vector3.ZERO, Vector3.ZERO, 36)
+			Forme.anello(0.66, 0.009, m, giro, Vector3.ZERO, Vector3(0.45, 0, 0), 36)
+			vesti(giro, m)
+		_:
+			n.free()
+			return
+	chi.add_child(n)
+	tieni(n, m, durata)
+
+
+## L'accensione del Risveglio: la figura della classe, sopra lo scoppio di sempre.
+static func risveglio_accendi(fx: Effetti, c: Dictionary, pr: Array) -> void:
+	var qui: Vector3 = c.qui
+	var petto := qui + Vector3(0, 1.2, 0)
+	match String(c.cls):
+		"lama":
+			# il drago si desta: sale a spirale attorno alla Lama e ruggisce
+			var m := mat(pr[0], pr[1], 0.5, 1.5, 1.8, 0.75)
+			var d := _drago(m, 0.5, 20)
+			d.durata = 0.85
+			d.raggio = 1.9
+			d.alto = 6.5
+			d.giri = 1.6
+			fx.add_child(d)
+			d.global_position = qui
+			fx._anima(m, 1.35, d)
+			fx._dopo(0.85, onda.bind(fx, qui + Vector3(0, 6.0, 0), SU, pr[1], Color.WHITE, 0.5, 4.5, 0.5, 0.04))
+			fx._dopo(0.85, fx.scintille.bind(qui + Vector3(0, 6.0, 0), pr[1], 30, 9.0, 0.8, -8.0, 0.18))
+			onda(fx, petto, SU, pr[0], pr[1], 0.5, 3.5, 0.45, 0.04)
+		"ombra":
+			# l'eclissi si chiude: le ombre convergono, due anelli si stringono sul corpo
+			for i in range(5):
+				var a := TAU * i / 5.0
+				var fuori := Vector3(cos(a), 0, sin(a))
+				fx._dopo(0.04 * i, fx.sagoma.bind(Dati.suolo(qui.x + fuori.x * 3.2, qui.z + fuori.z * 3.2), atan2(-fuori.x, -fuori.z), pr[1], -fuori * 2.8, 0.45))
+			onda(fx, petto, SU, pr[2], pr[0], 3.6, 0.5, 0.4, 0.035)
+			fx._dopo(0.12, onda.bind(fx, petto + Vector3(0, 1.0, 0), SU, pr[0], Color.WHITE, 2.6, 0.4, 0.36, 0.03))
+			fx._dopo(0.4, onda.bind(fx, qui + Vector3(0, SOPRA, 0), SU, pr[2], pr[0], 0.4, 1.6, 0.4, 0.03))
+		"monaco":
+			# il sole esplode dal petto: raggi che partono in ogni direzione
+			var m := mat(pr[1], pr[2], 0.6, 1.7, 5.0, 0.55)
+			for i in range(14):
+				var dir := Vector3(randf_range(-1, 1), randf_range(-0.2, 1), randf_range(-1, 1)).normalized()
+				var st := scheggia(m, randf_range(0.7, 1.2))
+				fx.add_child(st)
+				st.global_transform = Transform3D(base(dir, SU), petto + dir * 0.4)
+				vola(st, petto + dir * randf_range(3.0, 4.6), 0.35, 0.0, true)
+				if i == 0:
+					fx._anima(m, 0.55, st)
+				else:
+					fx._dopo(0.55, st.queue_free)
+			onda(fx, petto, SU, pr[1], pr[2], 0.5, 4.0, 0.45, 0.04)
+			fx._dopo(0.1, onda.bind(fx, petto, SU + Vector3(0.6, 0, 0.3), pr[0], pr[2], 0.4, 3.0, 0.4, 0.035))
+		_:
+			# la congiunzione: tre astri arrivano da lontano e si allineano sopra la testa, poi scende la luce
+			var cima := qui + Vector3(0, SOPRA, 0)
+			for i in range(3):
+				var a := TAU * i / 3.0 + 0.5
+				var da := cima + Vector3(cos(a) * 5.0, 3.0 + i, sin(a) * 5.0)
+				var tempo := _scheggia_vola(fx, da, cima + Vector3((i - 1) * 0.46, 0, 0), pr[0], pr[1], 0.6, 16.0)
+				fx._dopo(tempo, fx.stelle.bind(cima, pr[1], 6, 3.0, 0.5, 0.0, 0.24))
+			fx._dopo(0.42, fascio.bind(fx, cima + Vector3(0, 6.0, 0), qui, pr[0], pr[1], 0.7, 0.5))
+			fx._dopo(0.42, onda.bind(fx, cima, SU, pr[0], pr[1], 0.4, 2.6, 0.45, 0.03))
+			fx._dopo(0.42, onda.bind(fx, petto, SU, pr[2], pr[1], 0.5, 3.4, 0.45, 0.035))
+	fx.scuoti(0.4)

@@ -841,7 +841,7 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 		c.c3 = pr[2]
 	if String(c.fx).begins_with("buff_"):
 		if int(m.get("off", 0)) == 0:      # spegnendo l'aura non si rifà l'effetto d'accensione
-			_buff_classe(c)
+			Tecniche.aura_accendi(self, c)
 		return
 	if c.cls == "ombra" and not c.fx in ["dash"]:
 		# Ombra: effetti propri per ogni tecnica, lame o frecce secondo l'arma; niente segni a terra
@@ -1045,6 +1045,7 @@ func _risveglio_accendi(c: Dictionary) -> void:
 			stelle(p, pr[0], 28, 7.0, 1.0, 2.0, 0.34)
 			spirale(c.qui, pr[1], 1.0, 3.0, 1.0, 2.5, "stella", 0.3)
 	scuoti(0.35)
+	Tecniche.risveglio_accendi(self, c, pr)        # la figura della classe (drago, eclissi, sole, congiunzione)
 
 
 ## L'effetto in più di un colpo base risvegliato (il server ha già fatto il secondo colpo o lo scoppio).
@@ -1112,6 +1113,7 @@ func risveglio(chi: Entita, id: String, ms: float) -> void:
 	g.resto = ms / 1000.0
 	chi.add_child(g)
 	var h := chi.corpo.altezza if chi.corpo != null else 2.0
+	Tecniche.emblema_risveglio(g, cls, pr, ms / 1000.0)      # il segno che resta dietro le spalle finché dura
 	# lingue che salgono lungo il corpo
 	var su := Equip.particelle(g, 22, 0.42, 0.8, pr[0], pr[2], 0.85, cls == "ombra")
 	su.position = Vector3(0, 0.3, 0)
@@ -1836,98 +1838,6 @@ func _passo_luce(c: Dictionary) -> void:
 		colonna(arrivo, col.lightened(0.3), 0.5, 4.0, 0.45)
 		stelle(arrivo + Vector3(0, 1.0, 0), c.c2, 12, 3.0, 0.8, 0.8)
 		bagliore(arrivo + Vector3(0, 1.2, 0), col, 2.4, 0.25))
-
-
-# ------------------------------------------------------------------ buff di classe
-## Attivazione breve e d'effetto in tema (fx buff_lama, buff_ombra, buff_monaco, buff_mistico). Con `ally` (il server
-## manda l'effetto anche agli alleati colpiti) la versione è ridotta.
-func _buff_classe(c: Dictionary) -> void:
-	var da: Entita = c.da
-	var qui: Vector3 = c.qui
-	var ally := int(c.m.get("ally", 0)) == 1
-	var s := 0.55 if ally else 1.0
-	match String(c.fx):
-		"buff_lama":
-			# Grido di Guerra: onda d'urto rosso-oro dal personaggio e lame di luce come uno stendardo
-			var rosso := Color(1.0, 0.2, 0.12)
-			var oro := Color(1.0, 0.78, 0.25)
-			anello(qui, rosso, 9.0 * s, 0.7, 0.16)
-			_dopo(0.12, anello.bind(qui, oro, 7.0 * s, 0.6, 0.1))
-			anello(qui, oro, 4.0 * s, 0.5, 0.3, 1.0)
-			taglio(qui + Vector3(0, 1.2, 0), da.r, oro, 3.4 * s, TAU, 0.35)
-			for i in range(6):
-				var a := TAU * i / 6.0
-				colonna(Dati.suolo(qui.x + cos(a) * 2.0 * s, qui.z + sin(a) * 2.0 * s), rosso if i % 2 == 0 else oro, 0.28, (6.5 + (i % 2) * 1.5) * s, 0.9)
-			polvere(qui, 4.0 * s, 16)
-			bagliore(qui + Vector3(0, 1.4, 0), oro, 4.0 * s, 0.3)
-			scuoti(0.5 * s)
-		"buff_ombra":
-			# Velo d'Ombra: il fumo scuro si stringe attorno al personaggio e lo avvolge
-			var scuro: Color = PALETTE.ombra[1]
-			var acido: Color = PALETTE.ombra[0]
-			_avvolgi_fumo(qui + Vector3(0, 0.9, 0), scuro)
-			nube(qui, 2.2 * s, 1.2, scuro, acido)
-			_dopo(0.7, func() -> void:
-				fumo(qui + Vector3(0, 1.0, 0), scuro, 12, 0.5, 0.9, 1.3, 0.3)
-				anello(qui, acido, 2.4, 0.4, 0.06)
-				scintille(qui + Vector3(0, 1.0, 0), acido, 10, 3.0, 0.5, 0.0, 0.14))
-		"buff_monaco":
-			# Respiro del Drago: una colonna di chi dorata sale dal personaggio, anelli a terra
-			var f: Color = PALETTE.fiamma[0]
-			var o: Color = PALETTE.fiamma[1]
-			colonna(qui, f, 1.2 * s, 10.0 * s, 1.1)
-			colonna(qui, o, 0.5 * s, 12.0 * s, 0.9)
-			anello(qui, f, 3.0 * s, 0.7, 0.14)
-			_dopo(0.15, anello.bind(qui, o, 4.4 * s, 0.7, 0.1))
-			_dopo(0.3, anello.bind(qui, f, 5.8 * s, 0.7, 0.07))
-			fiamme(qui, f, 24, 1.0 * s, 3.5, 1.0)
-			spirale(qui, o, 1.1, 4.5, 1.0, 3.0)
-			forma(qui, F_SIGILLO, o, f, 2.6 * s, 1.2)
-			bagliore(qui + Vector3(0, 1.3, 0), o, 3.6 * s, 0.35)
-		"buff_mistico":
-			# Benedizione degli Astri: sopra la testa si disegna una costellazione, poi piove una pioggia di stelle
-			var v: Color = PALETTE.astrale[0]
-			var d: Color = PALETTE.astrale[1]
-			if not ally:
-				forma(qui + Vector3(0, 3.8, 0), F_COSTELLAZIONE, v, d, 3.2, 1.7, 0.0)
-				forma(qui, F_STELLA, v, d, 2.6, 1.3)
-			pioggia_stelle(qui, 3.0 if ally else 5.0, 1.2, 18 if ally else 36, d)
-			_dopo(0.5, func() -> void:
-				stelle(qui + Vector3(0, 1.4, 0), d, 10, 3.0, 0.8)
-				anello(qui, v, 3.2 * s, 0.6, 0.08))
-		_:
-			_aura(c)
-
-
-## Fumo che arriva da un anello attorno al punto e si richiude su di esso.
-func _avvolgi_fumo(pos: Vector3, colore: Color) -> void:
-	var p := CPUParticles3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(1.3, 1.3)
-	p.mesh = q
-	p.material_override = Equip.mat_fumo()
-	p.amount = 20
-	p.lifetime = 0.8
-	p.one_shot = true
-	p.explosiveness = 0.9
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 2.0
-	p.gravity = Vector3.ZERO
-	p.initial_velocity_min = 0.0
-	p.initial_velocity_max = 0.2
-	p.radial_accel_min = -9.0
-	p.radial_accel_max = -6.0
-	p.scale_amount_min = 0.7
-	p.scale_amount_max = 1.5
-	var sf := Gradient.new()
-	sf.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	sf.colors = PackedColorArray([Color(colore.r, colore.g, colore.b, 0.0), Color(colore.r, colore.g, colore.b, 0.8), Color(colore.r, colore.g, colore.b, 0.0)])
-	p.color_ramp = sf
-	p.position = pos
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(p)
-	p.emitting = true
-	_dopo(1.4, p.queue_free)
 
 
 # ------------------------------------------------------------------ cavalcature e tecniche senza classe (aspetto neutro)
