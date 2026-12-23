@@ -19,7 +19,8 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/cielo-luce.md` | giorno e notte, meteo, nebbia, passata finale, luci, acqua |
 | `note/prove.md` | Cripta, Forgia, Giardino: piante, varianti, temi, arredi, tempi |
 | `note/arena-sociale.md` | Arena, onori, imprese, scambio, deposito, amici, tasti |
-| `note/soglia.md` | accesso, scelta, creazione, caricamento; suoni e musica |
+| `note/soglia.md` | accesso, scelta, creazione, caricamento |
+| `note/suoni.md` | suoni, musiche, quando suona che cosa; scrivere musica senza sentirla |
 | `note/interfaccia.md` | riquadri, barra, finestre, mappa dipinta, banco `prova_hud` |
 | `note/server.md` | salvataggi, collegamento, uscite e rientri |
 | `note/client-godot.md` | storia del client, esportazioni, versione web, pacchetto «gioca da solo», icone degli oggetti |
@@ -70,15 +71,16 @@ Fatto, in ordine: Forward+, giorno e notte, meteo (Blocco 1) · mappe lontane di
 (4) · luoghi con qualcosa da fare (5) · famiglie nuove di mostri (6) · Cripta e Forgia (7) · Prove coi bot e Giardino tarato (8) · Vestigia del Trono
 Vuoto, livelli 48-56 (9) · Lago del Cielo Capovolto, 56-64 (10) · figure dei boss (11) · boss del mondo delle zone nuove (12) · missioni fino
 al 63 (13) · armature a cinque gradi (14) · regie delle tecniche, Supreme, auree, Risvegli (15) · stoffe, stivali, falce dei colpi (16) ·
-accesso, scelta, creazione (17) · armi e destrieri di notte, terreno ridipinto (18) · interfaccia in gioco (19).
+accesso, scelta, creazione (17) · armi e destrieri di notte, terreno ridipinto (18) · interfaccia in gioco (19) · musica del mondo, prima parte:
+villaggi, terre aperte, boss, momenti (20).
 
-**Da fare**: musica e suoni; combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
+**Da fare**: musica delle mappe lontane, delle Prove e dell'Arena; suoni di combattimento nuovi; combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; livelli di dettaglio per creature e personaggi; materiali del terreno di Selva, Distesa e Arena
 (ancora quelli di prima); branchi di Cripta e Forgia che contino come quelli del Giardino.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); che cosa custodiva il re delle Vestigia e gli altri particolari inventati
 della storia; se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie
-passano allo stile nuovo; un parere sul tema musicale.
+passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltate).
 
 **Mai verificato da nessuno**: Windows, una scheda video vera (prestazioni, resa), tastiera e mouse veri, i suoni all'ascolto, molti giocatori insieme.
 

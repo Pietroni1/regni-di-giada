@@ -308,6 +308,8 @@ func _guarda_zona(dt: float) -> void:
 	_zona = z
 	var ora: float = gioco.ora()
 	var recente: bool = _viste.has(z) and ora - float(_viste[z]) < 90000.0
+	if prima != "" and not _viste.has(z) and Suoni.che_musica() == "" and gioco.regia != null and gioco.regia.boss == 0:
+		Suoni.momento("momento_luogo")       # la prima volta che ci si arriva, se non c'è già altra musica
 	_viste[z] = ora
 	if prima != "" and not recente:          # il primo luogo l'ha già detto il velo del caricamento
 		momento_zona(z)

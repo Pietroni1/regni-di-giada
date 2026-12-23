@@ -673,10 +673,18 @@ func _voce_del_copione(v: String) -> void:
 					int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 					int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
 		"foto": await _foto(p[1])
+		"musica":
+			# musica: scrive che cosa suona · musica ora: finisce il silenzio (sennò fra un brano e l'altro passano minuti)
+			if p.size() > 1:
+				gioco.regia._attesa = 0.0
+			print("MUSICA «%s» momento «%s» luogo «%s» boss %d silenzio %.0f s" % [Suoni.che_musica(), Suoni.che_momento(), gioco.regia.luogo, gioco.regia.boss, gioco.regia._attesa])
 		"ripresa":
 			# ripresa nome fotogrammi: un'immagine per fotogramma (nome_0000.jpg…) nella cartella delle foto, da montare con
 			# ffmpeg; intanto il gioco va avanti. Con --fixed-fps 30 ogni immagine è un trentesimo di secondo di gioco.
-			_riprendi(p[1], int(p[2]))
+			if Engine.get_write_movie_path() != "":          # FILM=1 in gioco.sh: si sta già girando tutto, col suono; qui si segna il pezzo
+				print("RIPRESA %s %d %s" % [p[1], Engine.get_process_frames(), p[2]])
+			else:
+				_riprendi(p[1], int(p[2]))
 		"vicino":
 			# vicino x z: aspetta (fino a 15 minuti veri) che il personaggio sia entro 4 m dal punto (dopo un /tp, col server lento)
 			var lim4 := Time.get_ticks_msec() + 900000
@@ -910,6 +918,11 @@ func _voce_del_copione(v: String) -> void:
 			gioco.yaw = float(p[1])
 			gioco.pitch = float(p[2])
 			gioco.distanza = float(p[3])
+		"gira":          # gira yaw pitch distanza secondi: la visuale ci arriva piano, mentre il copione va avanti
+			var tg := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tg.tween_property(gioco, "yaw", float(p[1]), float(p[4]))
+			tg.tween_property(gioco, "pitch", float(p[2]), float(p[4]))
+			tg.tween_property(gioco, "distanza", float(p[3]), float(p[4]))
 		"interfaccia":   # interfaccia 0 | 1: la nasconde, per le foto del solo mondo (la passata finale sta sotto lo zero e resta)
 			for c in gioco.find_children("*", "CanvasLayer", true, false):
 				if (c as CanvasLayer).layer >= 0:

@@ -21,6 +21,7 @@ sua cartella `BANCO` e la sua porta. Chi scrive uno script suo che apre Godot in
 | `tools/banco/importa.sh` | importa i file nuovi (`.glb`, immagini, font, classi nuove) senza disturbare le foto in corso |
 | `tools/banco/corpi.sh` | ricostruisce i due corpi dei personaggi in Blender, dati e importazione (~50 s) |
 | `python3 tools/banco/tavola.py out.png 2 0.5 prima.png:prima dopo.png:dopo` | tavola di confronto con le etichette |
+| `FILM=1 FPS=20 tools/banco/gioco.sh 4100 Kaede cartella "…;ripresa nome 400;…"` | un filmato del gioco vero **col suo suono**, già montato in `cartella/nome.mp4` (server a `SIM_VELOCITA=0.085`, nient'altro che giri sulla macchina) |
 | `python3 tools/banco/filmato.py out.mp4 nome cartella` | monta in un video i fotogrammi di `ripresa nome N` |
 | `tools/banco/gira.sh soglia nome --schermata=porta "--copione=…"` | un filmato con l'audio da una scena di prova (`gira.sh unisci nome parte1 parte2` attacca i pezzi) |
 

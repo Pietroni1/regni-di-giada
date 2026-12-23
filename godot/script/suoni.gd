@@ -1,9 +1,12 @@
 extends Node
-## I suoni del gioco (autoload: sopravvive al passaggio fra la soglia e il mondo). Tre modi di chiamarli:
-##   Suoni.suona("fulmine", -4.0, 0.9)   un colpo solo, con volume in dB e intonazione;
-##   Suoni.musica("tema_soglia")         la musica ad anello, in dissolvenza incrociata con quella di prima ("" = silenzio);
-##   Suoni.fondo("ambiente_soglia")      il fondo d'ambiente ad anello, allo stesso modo; per tutti e due valgono anche i secondi
-##                                       della dissolvenza e il volume in dB: Suoni.fondo("vento", 3.0, -14.0).
+## I suoni del gioco (autoload: sopravvive al passaggio fra la soglia e il mondo). Quattro modi di chiamarli:
+##   Suoni.suona("fulmine", -4.0, 0.9)     un colpo solo, con volume in dB e intonazione;
+##   Suoni.musica("tema_soglia")           la musica ad anello, in dissolvenza incrociata con quella di prima ("" = silenzio);
+##   Suoni.fondo("ambiente_soglia")        il fondo d'ambiente ad anello, allo stesso modo; per tutti e due valgono anche i secondi
+##                                         della dissolvenza e il volume in dB: Suoni.fondo("vento", 3.0, -14.0);
+##   Suoni.momento("momento_livello")      qualche secondo di musica per un fatto (vittoria, caduta, livello, missione, luogo nuovo):
+##                                         quella che c'era si fa da parte e poi torna.
+## Quale musica si sente nel mondo, e quando si tace, lo decide regia_musicale.gd.
 ## Gli effetti di combattimento si calcolano all'avvio (`_crea`: 0,2 s in tutto); musica, fondi, versi e interfaccia sono file
 ## `res://suoni/NOME.ogg` generati da `tools/suoni/genera.py`: per aggiungerne uno basta metterlo lì e chiamarlo per nome.
 ## Un nome che non c'è tace, e lo scrive una volta sola nel registro.
@@ -11,11 +14,17 @@ extends Node
 
 const FREQ := 22050
 const CANALI := ["Musica", "Ambiente", "Effetti"]
+## I momenti, dal meno al più importante: se due cadono insieme (il boss muore, la missione finisce, si sale di livello) suona per
+## primo quello che conta di più e l'altro, se conta almeno quanto un livello, aspetta il suo turno.
+const MOMENTI := ["momento_luogo", "momento_missione", "momento_livello", "momento_caduta", "momento_vittoria"]
 
 var _campioni: Dictionary = {}
 var _file: Dictionary = {}       # nome → AudioStream di res://suoni (null se non c'è)
 var _musica: Pista
 var _fondo: Pista
+var _momento: Pista
+var _momento_poi := ""           # chi aspetta che il momento di adesso finisca
+var _momento_poi_t := 0
 var _voci: Array = []
 var _prossima := 0
 var _ultimo: Dictionary = {}     # nome → millisecondi dell'ultima volta (per non sovrapporre dieci colpi identici)
@@ -32,6 +41,8 @@ func _ready() -> void:
 	add_child(_musica)
 	_fondo = Pista.new("Ambiente")
 	add_child(_fondo)
+	_momento = Pista.new("Musica")
+	add_child(_momento)
 	for i in range(12):
 		var p := AudioStreamPlayer.new()
 		p.bus = "Effetti"
@@ -122,9 +133,52 @@ func suona(nome: String, volume_db := 0.0, intonazione := 1.0) -> void:
 	p.play()
 
 
-## La musica: passa a `nome` in `sfuma` secondi, "" la spegne. Lo stesso nome due volte non la fa ricominciare.
-func musica(nome: String, sfuma := 3.0, volume_db := 0.0) -> void:
-	_musica.passa(nome, anello(nome), sfuma, volume_db)
+## La musica: passa a `nome` in `sfuma` secondi, "" la spegne. Lo stesso nome due volte non la fa ricominciare. Con `gira` falso si
+## suona una volta e poi tace. `via` = in quanto se ne va quella di prima, se non nello stesso tempo.
+func musica(nome: String, sfuma := 3.0, volume_db := 0.0, gira := true, via := -1.0) -> void:
+	var suono := anello(nome)
+	if suono is AudioStreamOggVorbis:
+		suono.loop = gira
+	_musica.passa(nome, suono, sfuma, volume_db, via)
+
+
+## Che cosa sta suonando ("" = niente, o il brano è finito).
+func che_musica() -> String:
+	return _musica.nome
+
+
+func che_momento() -> String:
+	return _momento.nome
+
+
+## Un momento, uno alla volta (vedi MOMENTI).
+func momento(nome: String) -> void:
+	var peso := MOMENTI.find(nome)
+	if _momento.nome != "" and peso <= MOMENTI.find(_momento.nome):
+		if peso >= 2 and nome != _momento.nome and peso > MOMENTI.find(_momento_poi):
+			_momento_poi = nome
+			_momento_poi_t = Time.get_ticks_msec()
+		return
+	if _momento.nome != "" and MOMENTI.find(_momento.nome) >= 2:          # quello interrotto torna dopo
+		_momento_poi = _momento.nome
+		_momento_poi_t = Time.get_ticks_msec()
+	var suono := flusso(nome)
+	if suono is AudioStreamOggVorbis:
+		suono.loop = false
+	_momento.passa(nome, suono, 0.02, 0.0, 0.25)
+
+
+func _process(_dt: float) -> void:
+	# sotto a un momento la musica si abbassa; ricomincia a salire quando la coda è ancora nell'aria
+	_musica.china = -15.0 if _momento.nome != "" and _momento.resta() > 2.0 else 0.0
+	if _momento_poi != "" and (_momento.nome == "" or _momento.resta() < 1.6):
+		var poi := _momento_poi
+		_momento_poi = ""
+		if Time.get_ticks_msec() - _momento_poi_t < 14000:
+			var suono := flusso(poi)
+			if suono is AudioStreamOggVorbis:
+				suono.loop = false
+			_momento.passa(poi, suono, 0.02, 0.0, 1.2)
 
 
 ## Il fondo d'ambiente fuori dal mondo (nel mondo ci pensa ambiente_sonoro.gd): come `musica`, sul canale Ambiente.
@@ -155,24 +209,25 @@ func anello(nome: String) -> AudioStream:
 	return suono
 
 
-## Una pista ad anello: ciò che arriva sale mentre ciò che c'era scende, a potenza costante (a metà strada non c'è un buco).
+## Una pista: ciò che arriva sale mentre ciò che c'era scende, a potenza costante (a metà strada non c'è un buco).
 class Pista extends Node:
-	var nome := ""                         # che cosa suona adesso ("" = niente)
+	var nome := ""                         # che cosa suona adesso ("" = niente, o è finito)
+	var china := 0.0                       # dB in meno da raggiungere (la musica sotto a un momento): giù in fretta, su piano
+	var _china := 0.0
 	var _canale := "Master"
 	var _voci: Array[Dictionary] = []      # { nome, p: AudioStreamPlayer, forza: dB, quota: 0-1, passo: quanto al secondo }
 
 	func _init(canale: String) -> void:
 		_canale = canale
 
-	func passa(nuovo: String, suono: AudioStream, sfuma: float, volume_db: float) -> void:
+	func passa(nuovo: String, suono: AudioStream, sfuma: float, volume_db: float, via := -1.0) -> void:
 		if nuovo == nome:
 			return
-		nome = nuovo
-		var passo := 1.0 / maxf(sfuma, 0.02)
+		nome = nuovo if suono != null else ""
 		var gia := false
 		for v in _voci:
-			var lui: bool = v.nome == nuovo      # si stava spegnendo: risale da dov'era
-			v.passo = passo if lui else -passo
+			var lui: bool = v.nome == nuovo and not v.fine     # si stava spegnendo: risale da dov'era
+			v.passo = 1.0 / maxf(sfuma, 0.02) if lui else -1.0 / maxf(via if via >= 0.0 else sfuma, 0.02)
 			gia = gia or lui
 		if suono == null or gia:
 			return
@@ -181,15 +236,31 @@ class Pista extends Node:
 		p.stream = suono
 		p.volume_db = -80.0
 		add_child(p)
+		var v := {"nome": nuovo, "p": p, "forza": volume_db, "quota": 0.0, "passo": 1.0 / maxf(sfuma, 0.02), "fine": false}
+		p.finished.connect(func() -> void: v.fine = true)      # solo chi non gira: gli anelli non finiscono mai
+		if sfuma <= 0.02:                                      # chi comincia con un colpo lo si deve sentire tutto
+			v.quota = 1.0
+			p.volume_db = volume_db + _china
 		p.play()
-		_voci.append({"nome": nuovo, "p": p, "forza": volume_db, "quota": 0.0, "passo": passo})
+		_voci.append(v)
+
+	## Secondi che mancano alla fine di ciò che suona (0 = niente).
+	func resta() -> float:
+		for v in _voci:
+			if v.nome == nome and not v.fine and v.passo > 0.0:
+				return maxf(v.p.stream.get_length() - v.p.get_playback_position(), 0.0)
+		return 0.0
 
 	func _process(dt: float) -> void:
+		# mentre si carica un fotogramma può durare secondi: la dissolvenza va a passi piccoli lo stesso
+		dt = minf(dt, 0.1)
+		_china = move_toward(_china, china, dt * (60.0 if china < _china else 6.0))
 		for i in range(_voci.size() - 1, -1, -1):
 			var v := _voci[i]
-			# mentre si carica un fotogramma può durare secondi: la dissolvenza va a passi piccoli lo stesso
-			v.quota = clampf(v.quota + v.passo * minf(dt, 0.1), 0.0, 1.0)
-			v.p.volume_db = v.forza + linear_to_db(maxf(sin(v.quota * PI * 0.5), 0.0001))
-			if v.quota <= 0.0 and v.passo < 0.0:
+			v.quota = clampf(v.quota + v.passo * dt, 0.0, 1.0)
+			v.p.volume_db = v.forza + _china + linear_to_db(maxf(sin(v.quota * PI * 0.5), 0.0001))
+			if v.fine or (v.quota <= 0.0 and v.passo < 0.0):
+				if v.fine and v.nome == nome and v.passo > 0.0:
+					nome = ""
 				v.p.queue_free()
 				_voci.remove_at(i)

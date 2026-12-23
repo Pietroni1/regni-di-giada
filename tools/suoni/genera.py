@@ -1,10 +1,13 @@
-"""Genera i suoni del gioco in godot/suoni (Ogg Vorbis). Tutto originale, sintetizzato da qui: nessun file di terzi.
+"""Genera i suoni e le musiche del gioco in godot/suoni (Ogg Vorbis).
 
-  python3 tools/suoni/genera.py                    tutti (circa un minuto e mezzo)
-  python3 tools/suoni/genera.py vento ui_dado      solo questi
+  python3 tools/suoni/genera.py                    i suoni e il tema della soglia (circa un minuto e mezzo)
+  python3 tools/suoni/genera.py musiche            le musiche del mondo e i momenti (circa un quarto d'ora)
+  python3 tools/suoni/genera.py vento boss         solo questi
   python3 tools/suoni/genera.py --in CARTELLA …    in un'altra cartella (per provare)
 
-Servono numpy e ffmpeg. Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome del suono.
+Servono numpy e ffmpeg; per le musiche del mondo (brani.py) anche fluidsynth e la raccolta libera di strumenti: vedi orchestra.py.
+Le musiche una alla volta: usano già quattro processi da 1-2 GB l'uno (`QUANTI=2` ne usa due); due generatori insieme si fanno chiudere.
+Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome del suono.
 Poi: `python3 tools/suoni/controlla.py --immagini CARTELLA` per misurarli e `tools/banco/importa.sh` per Godot."""
 import os
 import sys
@@ -12,7 +15,9 @@ import time
 
 import numpy as np
 
+import brani
 import mondo
+import orchestra
 import sintesi as S
 import soglia
 import tema
@@ -22,7 +27,7 @@ SUONI_GODOT = os.path.normpath(os.path.join(QUI, '..', '..', 'godot', 'suoni'))
 
 # nome → chi lo fa, qualità Vorbis, se è un anello
 SUONI = {
-    'tema_soglia': {'fa': tema.genera, 'q': 6, 'anello': True, 'titolo': tema.TITOLO},
+    'tema_soglia': {'fa': tema.genera, 'q': 6, 'anello': True, 'fermo': True, 'titolo': tema.TITOLO},
     'ambiente_soglia': {'fa': soglia.lago, 'q': 5, 'anello': True},
     'varco': {'fa': soglia.varco, 'q': 6},
     'ui_tocco': {'fa': soglia.ui_tocco, 'q': 6},
@@ -45,6 +50,7 @@ SUONI = {
     'lupo': {'fa': mondo.lupo, 'q': 5},
     'campana': {'fa': mondo.campana, 'q': 5},
 }
+MUSICHE = {n: {'fa': (lambda f=f: orchestra.genera(f())), 'q': 5, 'brano': f, 'anello': f().giro, 'fermo': True} for n, f in brani.BRANI.items()}
 
 
 def inizio_quieto(x, sr, finestra=0.12):
@@ -57,13 +63,13 @@ def inizio_quieto(x, sr, finestra=0.12):
 
 
 def genera(nome, cartella=SUONI_GODOT):
-    voce = SUONI[nome]
+    voce = SUONI.get(nome) or MUSICHE[nome]
     x, sr = voce['fa']()
     x = np.atleast_2d(x)
-    if voce.get('anello') and nome != 'tema_soglia':
+    if voce.get('anello') and not voce.get('fermo'):               # le musiche cominciano dove dice la partitura
         x = inizio_quieto(x, sr)
     percorso = os.path.join(cartella, nome + '.ogg')
-    S.scrivi_ogg(percorso, x, sr, voce['q'], voce.get('titolo'))
+    S.scrivi_ogg(percorso, x, sr, voce['q'], voce['brano']().titolo if 'brano' in voce else voce.get('titolo'))
     return percorso
 
 
@@ -74,9 +80,11 @@ def main():
         i = arg.index('--in')
         cartella = os.path.abspath(arg[i + 1])
         del arg[i:i + 2]
-    ignoti = [a for a in arg if a not in SUONI]
+    if 'musiche' in arg:
+        arg = [a for a in arg if a != 'musiche'] + list(MUSICHE)
+    ignoti = [a for a in arg if a not in SUONI and a not in MUSICHE]
     if ignoti:
-        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join(SUONI))
+        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join([*SUONI, 'musiche', *MUSICHE]))
     for nome in arg or SUONI:
         t = time.time()
         p = genera(nome, cartella)

@@ -76,6 +76,7 @@ var _dentro := false
 var mappa: MappaGrande = null      # mappa grande delle zone (tasto M)
 var viaggi: Viaggi = null           # finestra dei viaggi e classifica dell'arena (viaggi.gd)
 var missioni: Missioni = null       # diario, elenco a lato e segni sopra i PNG (missioni.gd)
+var regia: RegiaMusicale = null     # la musica dei luoghi e dei boss (regia_musicale.gd)
 var altolivello: AltoLivello = null # boss del mondo, imprese e titoli, onori dell'arena (altolivello.gd)
 var contatore: Contatore = null     # contatore dei danni (contatore.gd)
 var sociale: Sociale = null         # scambio, deposito, amici, tasti (sociale.gd)
@@ -202,6 +203,9 @@ func _fai_suoni() -> void:
 	var voci_ambiente := AmbienteSonoro.new()      # vento, pioggia, grilli, gufo, lupo, campana (ambiente_sonoro.gd)
 	voci_ambiente.gioco = self
 	add_child(voci_ambiente)
+	regia = RegiaMusicale.new()                    # quale musica, e quando (regia_musicale.gd)
+	regia.gioco = self
+	add_child(regia)
 
 
 func _fai_pannelli() -> void:
@@ -507,6 +511,7 @@ func _su_fx(m: Dictionary) -> void:
 			if d != null and d.corpo != null:
 				d.corpo.muori()
 				d.morto = true
+				regia.caduto(d)
 				if d == bersaglio:
 					get_tree().create_timer(0.8).timeout.connect(func() -> void:
 						if bersaglio == d:
@@ -515,7 +520,7 @@ func _su_fx(m: Dictionary) -> void:
 			if s != null:
 				fx.salita_livello(s)
 				if s == me:
-					Suoni.suona("livello")
+					Suoni.momento("momento_livello")
 		"stun":
 			if d != null:
 				d.afflizione("__stordito", float(m.get("ms", 1000)))
@@ -684,7 +689,8 @@ func _su_dead(m: Dictionary) -> void:
 	falo_morte = str(m.falo) if m.get("falo") != null else ""
 	coda = {}
 	intento = {}
-	Suoni.suona("morte")
+	Suoni.suona("morte", -4.0)
+	Suoni.momento("momento_caduta")
 	hud.riga_chat("Sei stato sconfitto da %s." % m.get("by", "?"), Color(1.0, 0.45, 0.4))
 
 

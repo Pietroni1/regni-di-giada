@@ -106,7 +106,7 @@ func _su_evento(m: Dictionary) -> void:
 			hud.riga_chat(cosa, Hud.ORO)
 			if String(m.get("d", "")) != "":
 				hud.riga_chat(String(m.d), Color(0.86, 0.84, 0.76))
-			Suoni.suona("moneta", -6.0)
+			Suoni.momento("momento_missione")
 		"via":
 			hud.riga_chat(cosa, Stile.TESTO_3)
 

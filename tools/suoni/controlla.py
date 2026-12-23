@@ -207,7 +207,7 @@ def main():
         kb = os.path.getsize(p) / 1024
         peso += kb
         riga = f'{nome:18s}{x.shape[1] / sr:8.2f} {x.shape[0]:4d} {sr:6d} {kb:6.0f} {i:7.1f} {m:8.1f} {k:6.1f}'
-        anello = genera.SUONI.get(nome, {}).get('anello')
+        anello = (genera.SUONI | genera.MUSICHE).get(nome, {}).get('anello')
         if anello:
             s, l, alt, t = giunta(x, sr, i)
             riga += f'           {s:6.2f}  {l:+5.1f} dB ({alt:4.1f} dB)  {t:+5.0f} dB'

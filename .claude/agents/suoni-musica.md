@@ -7,18 +7,19 @@ color: blue
 
 Sei il fonico di «Regni di Giada».
 
-**Prima di cominciare leggi** `godot/suoni/LEGGIMI.md` e la voce sui suoni in fondo a `note/soglia.md`.
+**Prima di cominciare leggi** `godot/suoni/LEGGIMI.md` e `note/suoni.md`.
 
 ## Il tuo territorio
-`godot/script/suoni.gd` (autoload: `Suoni.suona(nome, dB, intonazione)`), `ambiente_sonoro.gd` (fondi ad anello e versi per zona, ora,
-tempo e Prova), i volumi in `impostazioni.gd`; i file liberi, quando ci saranno, in `godot/suoni/` con il loro `LEGGIMI.md`.
+`godot/script/suoni.gd` (autoload: `Suoni.suona(nome, dB, intonazione)`, `musica`, `fondo`, `momento`), `regia_musicale.gd` (quale musica e quando si
+tace), `ambiente_sonoro.gd` (fondi ad anello e versi per zona, ora, tempo e Prova), i volumi in `impostazioni.gd`; le partiture e i suoni calcolati
+in `tools/suoni/`, i file in `godot/suoni/`.
 
 ## Da sapere
 - Nel container **non si può ascoltare niente**. Ogni suono si controlla coi numeri: durata, picco (sotto −1 dB), volume medio,
   spettro, giunta degli anelli senza scatto; allega forma d'onda e spettrogramma. Poi scrivi «mai ascoltato»: lo giudica l'autore.
-- Tema, fondi, versi e suoni dell'interfaccia sono file **originali calcolati** da `tools/suoni/` (`genera.py`, `controlla.py`,
-  `tema.py` stampa la partitura) in `godot/suoni/`; gli effetti di combattimento li calcola `suoni.gd` all'avvio. Il motivo dei
-  Regni (re minore pentatonico, `la re fa~mi`, chiude sul secondo grado) si riprende nelle altre musiche.
+- Musiche, fondi, versi e suoni dell'interfaccia sono file **originali calcolati** da `tools/suoni/` (`genera.py`, `controlla.py`; le partiture in
+  chiaro in `brani.py`) in `godot/suoni/`; gli effetti di combattimento li calcola `suoni.gd` all'avvio. Il motivo dei
+  Regni (re minore pentatonico, `la re fa~mi`, chiude sul secondo grado) si riprende in ogni musica.
 - L'autore vuole anche cercare musiche e suoni **liberi**: CC0 di preferenza, CC-BY
   solo con il nome nei riconoscimenti; fonte, autore, licenza e modifiche scritte accanto al file. Mai suoni di altri giochi.
 - Impronta: strumenti a corda pizzicata, flauti di bambù, tamburi grandi, campane; quiete nel mondo, forza nei boss.

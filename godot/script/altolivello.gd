@@ -30,7 +30,7 @@ func _ready() -> void:
 		ultime_imprese = m
 		libro.riempi())
 	Rete.su("impresa", func(_m: Dictionary) -> void:       # il testo arriva come avviso: qui il suono e la finestra aggiornata
-		Suoni.suona("livello", -4.0, 0.9)
+		Suoni.momento("momento_livello")
 		if libro.visible:
 			Rete.manda({"t": "alto", "a": "imprese"}))
 	Rete.su("onori", func(m: Dictionary) -> void: gioco.hud.finestre.servizio(m, "Agli onori dell'Arena", onori, onori.mostra.bind(m)))
@@ -76,7 +76,7 @@ func _su_premi(m: Dictionary) -> void:
 			if nome.ends_with("(%s)" % String(Dati.gioco.RARITIES[r].name)):
 				rr = r
 		gioco.hud.riga_chat_oggetto("  " + nome, Hud.ORO if id_ogg == "tael" else IconeOggetti.colore_rarita(rr), id_ogg, rr)
-	Suoni.suona("livello", -6.0, 1.2)
+	Suoni.suona("moneta", -4.0)          # la vittoria la suona regia_musicale.gd
 
 
 # ------------------------------------------------------------------ boss del mondo

@@ -1,4 +1,4 @@
-"""Attrezzi di sintesi per i suoni di Regni di Giada: corde pizzicate, flauto di bambù, giada e vetro, tamburo, acqua,
+"""Attrezzi di sintesi per i suoni di Regni di Giada: corde pizzicate, flauto di bambù, viella, giada e vetro, tamburo, acqua,
 rumori, riverbero, misure e scrittura dei file. Solo numpy (più ffmpeg per scrivere gli .ogg).
 
 Due idee valgono per tutto:
@@ -350,6 +350,83 @@ def flauto(frase, rng, sr=SR, vibrato=13.0, soffio=1.0, prima=0.60, dopo=0.55, r
     y = filtra(y, sr, ('alto', basso, 0.7), ('alto', basso * 0.6, 0.7))
     y += respiro * rumore(n, sr, rng, banda(900, 4200, 1.6)) * dolce((t + 0.52) / 0.30) * (1.0 - dolce((t + 0.17) / 0.08))
     return y, prima
+
+
+# ------------------------------------------------------------------ viella a due corde
+def _corpo_viella(rng, f_min=60.0, f_max=17000.0, punti=6000):
+    """Quanto risponde a ogni frequenza la cassetta di legno con la pelle tesa: poche risonanze grosse (la voce di naso) e una
+    quarantina di piccole. Torna (log2 delle frequenze, guadagni)."""
+    f = np.geomspace(f_min, f_max, punti)
+    modi = [(300, 5, .50), (455, 7, .92), (690, 8, 1.20), (1080, 8, 1.70), (1520, 9, 1.50), (2150, 8, 1.25), (2950, 8, 1.10), (4100, 7, .55), (6200, 6, .20)]
+    h = np.zeros(punti, dtype=complex)
+    for f0, q, g in modi:
+        h += g / (1 - (f / f0) ** 2 + 1j * f / (f0 * q)) / q * np.exp(1j * rng.uniform(0, 2 * np.pi))
+    for f0 in np.geomspace(240, 7500, 42) * rng.uniform(0.95, 1.05, 42):
+        q = rng.uniform(18, 34)
+        h += 0.30 * (1.0 / (1.0 + (f0 / 3200.0) ** 2)) / (1 - (f / f0) ** 2 + 1j * f / (f0 * q)) / q * np.exp(1j * rng.uniform(0, 2 * np.pi))
+    m = np.abs(h) + 0.045 * (1.0 / (1.0 + (f / 5000.0) ** 4)) * dolce((np.log2(f) - np.log2(150)) / 1.0)
+    return np.log2(f), m / np.sqrt((m[(f > 300) & (f < 3000)] ** 2).mean())
+
+
+def viella(frase, rng, sr=SR, vibrato=21.0, prima=0.25, dopo=0.55, archetto=1.0):
+    """Una frase di viella a due corde. frase = [(inizio, fine, Hz, forza, opzioni)] come per `flauto`; opzioni: 'porta' (secondi
+    di scivolo dalla nota prima), 'arco' (cambio d'arco: la nota si riattacca), 'dritta' (niente vibrato). Torna (mono, anticipo).
+    È la corda strofinata (tante armoniche, ognuna 1/k) vista attraverso la cassa: col vibrato ogni armonica sale e scende sulle
+    risonanze e cambia forza per conto suo, ed è questo che la fa sembrare una voce e non un organo."""
+    fine = frase[-1][1]
+    n = int((prima + fine + dopo) * sr)
+    t = np.arange(n) / sr - prima
+    cento = [1200.0 * np.log2(f[2] / 440.0) for f in frase]
+    c = np.full(n, cento[0])
+    fiato = np.zeros(n)
+    vib = np.zeros(n)
+    morso = np.zeros(n)                                                            # dove l'archetto gratta di più
+    stacco = np.ones(n)
+    for k, nota in enumerate(frase):
+        t0, t1, _, fo = nota[:4]
+        op = nota[4] if len(nota) > 4 else {}
+        nuovo = k == 0 or bool(op.get('arco'))
+        if k > 0:
+            porta = op.get('porta', 0.055 if nuovo else 0.10)
+            c += (cento[k] - cento[k - 1]) * dolce((t - t0 + porta * 0.6) / porta)
+        if nuovo:                                                                  # il dito cerca la nota dal basso
+            c += -38.0 * np.exp(-np.maximum(t - t0, 0) / 0.045) * dolce((t - t0 + 0.05) / 0.05) * (t < t0 + 0.5)
+        ultima = k == len(frase) - 1
+        dentro = dolce((t - t0 + 0.035) / 0.085) * (1.0 - (dolce((t - t1 + 0.035) / 0.085) if not ultima else 0.0))
+        lungo = max(t1 - t0, 0.05)
+        u = np.clip((t - t0) / lungo, 0, 1)
+        gonfia = 0.80 + 0.24 * np.sin(np.pi * u ** 0.75) if lungo > 0.55 else 0.96
+        fiato += fo * gonfia * dentro
+        if lungo > 0.38 and not op.get('dritta'):
+            vib += dolce((t - t0 - 0.16) / 0.42) * dentro * (0.72 + 0.45 * u)
+        if k > 0:
+            stacco *= 1.0 - (0.72 if nuovo else 0.14) * np.exp(-((t - t0 + 0.008) / 0.024) ** 2)
+        morso += (1.0 if nuovo else 0.25) * np.exp(-np.maximum(t - t0 + 0.02, 0) / 0.05) * (t > t0 - 0.02)
+    arco = dolce((t + 0.03) / 0.11) * (1.0 - dolce((t - fine + 0.05) / 0.26)) * stacco
+    lento = rumore(n, sr, rng, lambda f: 1.0 / (1.0 + (f / 1.6) ** 3))
+    giri = np.cumsum(5.7 + 0.30 * rumore(n, sr, rng, lambda f: 1.0 / (1.0 + (f / 0.8) ** 3))) / sr
+    onda = np.sin(2 * np.pi * giri + rng.uniform(0, 2 * np.pi))
+    c += 2.4 * lento + vibrato * vib * onda + 0.8 * rumore(n, sr, rng, banda(9, 40))
+    forza = np.maximum(arco * fiato * (1.0 + 0.05 * rumore(n, sr, rng, banda(3, 16))) * (1.0 + 0.05 * vib * onda), 0.0)
+    f0 = 440.0 * 2.0 ** (c / 1200.0)
+    lf0 = np.log2(f0)
+    fase = 2 * np.pi * np.cumsum(f0) / sr
+    lf, corpo = _corpo_viella(rng)
+    chiaro = 2300.0 + 5200.0 * np.minimum(forza, 1.1)                              # più arco, più armoniche alte
+    y = np.zeros(n)
+    for k in range(1, int(min(56, sr * 0.42 / f0.max())) + 1):
+        a = np.interp(lf0 + np.log2(k), lf, corpo) / k * np.exp(-(k * f0 / chiaro) ** 1.25)
+        if k < 14:
+            a = a * (1.0 + 0.10 * rumore(n, sr, rng, lambda f: 1.0 / (1.0 + (f / 5.0) ** 3)))
+        y += a * np.sin(k * fase + rng.uniform(0, 2 * np.pi))
+    y *= forza
+    fr = np.fft.rfftfreq(n, 1.0 / sr)
+    colore = np.interp(np.log2(np.maximum(fr, 61.0)), lf, corpo) * np.where(fr > 400, 1.0, 0.2)
+    pece = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * colore, n)
+    pece /= pece.std()
+    y += archetto * pece * (0.012 * forza + 0.050 * morso * arco * fiato) * (0.7 + 0.3 * np.cos(fase))
+    basso = min(f[2] for f in frase) * 0.8
+    return filtra(y, sr, ('alto', basso, 0.7)), prima
 
 
 # ------------------------------------------------------------------ percussioni a modi

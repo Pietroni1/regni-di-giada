@@ -1,6 +1,6 @@
 # La soglia dei Regni: accesso, scelta, creazione, caricamento
 
-Le schermate prima del gioco. In fondo c'è il riassunto del Blocco 17, con suoni e musica.
+Le schermate prima del gioco. In fondo c'è il riassunto del Blocco 17. Suoni e musica: `note/suoni.md`.
 
 ## Chi fa che cosa
 - `principale.gd` tiene il collegamento e passa da una schermata all'altra.
@@ -129,13 +129,7 @@ rientri): **leggerli prima di toccare quei file**.
   tetto, attorno a chi gioca i banchi si aprono (`qui` in `nebbia_bassa`) e di giorno sono color perla.
 - **Avvisi dei boss del mondo** solo a chi è a meno di 10 livelli dal boss, o oltre (`annunciaBossMondo`): prima chi comincia ne leggeva una
   quindicina all'ora. Gli altri li trovano nelle Imprese e sulla mappa.
-- **Suoni e musica, mai ascoltati da nessuno** (controllati solo coi numeri): tutto originale e calcolato in `tools/suoni/`
-  (`genera.py`, `controlla.py`; `tema.py` stampa la partitura) → `godot/suoni/*.ogg`, 3,4 MB, istruzioni nel `LEGGIMI.md` lì accanto.
-  Gli effetti di combattimento li calcola ancora `suoni.gd` all'avvio. `Suoni.musica(nome, sfuma, dB)` e `Suoni.fondo(…)`: ad
-  anello, in dissolvenza incrociata, "" spegne; una musica nuova = `godot/suoni/NOME.ogg` + `importa.sh` + `Suoni.musica("NOME")`.
-  Canali `Musica`, `Ambiente`, `Effetti`, coi cursori nelle impostazioni. Il tema della soglia (re minore pentatonico più il
-  mi, motivo `la re fa~mi`, chiude senza risolvere) è il motivo dei Regni: riprenderlo nelle altre musiche. `varco.ogg`
-  culmina a 2,2 s come il volo di `soglia.gd`: se cambia l'uno va cambiato l'altro (`CULMINE` in `tools/suoni/soglia.py`).
+- **Suoni e musica**: tema «L'anello spezzato», lago di notte, varco, suoni dei pulsanti; tutto in `note/suoni.md`.
 - **Banco**: una fila sola a gettoni di memoria (`posto <GB>` in `comune.sh`: i comandi della sessione hanno un tetto comune di 13
   GB e oltre vengono chiusi tutti). Dopo **ogni** ritocco: `sintassi.sh [script.gd …]` (4 s) per gli script, `shader.sh [nome …]`
   (5-10 s) per gli shader, che `--headless` non compila. `importa.sh` = importazione di Godot, aspetta le foto in corso;
