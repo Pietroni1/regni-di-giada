@@ -1542,11 +1542,18 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   texture: `Mondo.passa_quote`), a riva c'è un filo di schiuma che va e viene e si intravede il fondale; onde da una
   texture di rilievo che scorre, riflesso del cielo di adesso (`Tenebra` passa `alto` e `basso`). La terra a riva è
   bagnata (`pelo` in `terreno.gdshader`: quota dell'acqua, anche nel Lago del Cielo Capovolto). **Da sapere**: la
-  profondità della scena (`hint_depth_texture`) nel container vale sempre zero: non usarla.
+  profondità della scena (`hint_depth_texture`) nel container vale sempre zero: non usarla. Di notte l'acqua ha un blu
+  suo e le stelle nel riflesso; i banchi di nebbia bassa poggiano sul pelo dell'acqua (`pelo` in `nebbia_bassa`), prima
+  finivano sotto, sul fondale.
 - Vetrina: `--posa=giro --film=6.4` (corsa in tondo, fermata, due colpi; `--segue=1` = visuale da dietro come in gioco),
   `--classe=lama,ombra,monaco,mistico` (una figura per classe), `--sessi=`, `--su=`. Corpi: ricostruiti in 50 s lanciando
   i due `SOLO_CORPO` insieme. Copione: `ripresa nome fotogrammi` = un'immagine per fotogramma mentre il gioco va avanti
-  (da montare con ffmpeg); per salire in sella bisogna essere fermi.
+  (da montare con ffmpeg, seguita da un `attendi` lungo quanto la ripresa); per salire in sella bisogna essere fermi.
+- Visti in gioco col server: Lama a piedi e al galoppo (grado 4), Mistica in corsa (gradi 3 e 4), Ombra in «sempre
+  notte», la bufera al Borgo, le rive di giorno, all'alba e di notte, il Lago del Cielo Capovolto; in vetrina tutte le
+  classi ai gradi 1-4 (uomo e donna), gli abiti delle dame con la chioma lunga. **Non visti**: i completi vecchi di PNG e
+  mostri da vicino con le stoffe nuove, il mantello da fermi in sella (scende dentro la groppa), le Prove, le
+  prestazioni su un PC vero, la falce dei colpi in un combattimento vero.
 
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu

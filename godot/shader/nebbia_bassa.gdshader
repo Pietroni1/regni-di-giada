@@ -9,13 +9,14 @@ uniform float passo = 2.0;                 // metri fra due campioni
 uniform float lato = 301.0;                // campioni per lato
 uniform float densita = 0.0;
 uniform float spessore = 2.6;              // metri sopra il terreno
+uniform float pelo = -1000.0;               // quota dell'acqua
 uniform float quota_base = 6.0;            // sotto questa quota la nebbia ristagna di più (conche e rive)
 uniform vec3 colore : source_color = vec3(0.6, 0.7, 0.9);
 uniform vec3 luce : source_color = vec3(0.0);
 
 void fog() {
 	vec2 uv = ((WORLD_POSITION.xz - origine) / passo + 0.5) / lato;
-	float h = texture(altezze, uv).r;
+	float h = max(texture(altezze, uv).r, pelo);          // sui laghi i banchi poggiano sull'acqua, non sul fondale
 	float su = WORLD_POSITION.y - h;
 	vec3 p = WORLD_POSITION * vec3(0.022, 0.07, 0.022) + vec3(TIME * 0.012, TIME * 0.004, TIME * 0.007);
 	float n = texture(rumore, p).r * 0.65 + texture(rumore, p * 2.3 + 0.37).r * 0.35;

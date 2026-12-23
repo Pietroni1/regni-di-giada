@@ -545,6 +545,8 @@ func _materiale_mappa(id: String) -> ShaderMaterial:
 	m.set_shader_parameter("passo", float(g.passo))
 	m.set_shader_parameter("lato", float(lato))
 	m.set_shader_parameter("quota_base", basso + 5.0)
+	if (defs[id].get("terreno", {}) as Dictionary).has("acqua"):
+		m.set_shader_parameter("pelo", float(defs[id].terreno.acqua))
 	_mat_mappe[id] = m
 	if _nebbia_mappa == null:
 		_nebbia_mappa = FogVolume.new()
@@ -575,6 +577,7 @@ func _crea_nebbia() -> void:
 	_mat_nebbia.set_shader_parameter("altezze", ImageTexture.create_from_image(im))
 	_mat_nebbia.set_shader_parameter("rumore", rumore)
 	_mat_nebbia.set_shader_parameter("origine", Vector2(-Dati.meta, -Dati.meta))
+	_mat_nebbia.set_shader_parameter("pelo", -0.05)          # l'acqua dei laghi (Mondo._acqua)
 	_mat_nebbia.set_shader_parameter("passo", Dati.passo_h)
 	_mat_nebbia.set_shader_parameter("lato", float(Dati.lato_h))
 	_nebbia = FogVolume.new()
