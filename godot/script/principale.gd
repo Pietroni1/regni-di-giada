@@ -894,6 +894,10 @@ func _voce_del_copione(v: String) -> void:
 			gioco.yaw = float(p[1])
 			gioco.pitch = float(p[2])
 			gioco.distanza = float(p[3])
+		"interfaccia":   # interfaccia 0 | 1: la nasconde, per le foto del solo mondo (la passata finale sta sotto lo zero e resta)
+			for c in gioco.find_children("*", "CanvasLayer", true, false):
+				if (c as CanvasLayer).layer >= 0:
+					(c as CanvasLayer).visible = p[1] != "0"
 		"occhio":
 			# occhio x su z tx tsu tz: visuale libera per le foto; le quote sono metri sopra il terreno in quel punto. Senza numeri: torna normale
 			if p.size() >= 7:

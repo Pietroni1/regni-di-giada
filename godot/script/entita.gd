@@ -30,6 +30,8 @@ var colore_nome := Color(0.95, 0.9, 0.6)     # oggetti a terra: colore della rar
 var rarita := 0
 var _quota_seduta := 0.55    # quota dei fianchi del cavaliere nella posa «sella»
 var _fianchi_letti := false
+var _segni_qui := Vector3.INF      # dove si sono posati l'ultima volta i segni a terra, e di quale figura
+var _segni_di := 0
 
 const MANTELLI := [Color(0.54, 0.37, 0.22), Color(0.54, 0.37, 0.22), Color(0.29, 0.18, 0.11), Color(0.12, 0.1, 0.11)]
 ## il cavaliere rispetto al seggio della sella: un po' sopra (spessore della sella) e un filo indietro
@@ -49,8 +51,7 @@ func in_sella(livello: int) -> void:
 	corpo.in_sella = livello > 0
 	corpo.transform = Transform3D.IDENTITY
 	if livello > 0:
-		var k: Dictionary = Dati.KINGDOMS.get(String(info.get("kd", "")), {})
-		cavallo = Destrieri.crea(String(info.get("cls", "lama")), livello, Dati.colore(k.get("hex", 0x888888)))
+		cavallo = Destrieri.crea(String(info.get("cls", "lama")), livello, Dati.stoffa_regno(info.get("kd")))
 		if cavallo != null:
 			add_child(cavallo)
 			_quota_seduta = Destrieri.quota_seduta(corpo)
@@ -89,6 +90,20 @@ func _siedi() -> void:
 			_fianchi_letti = true
 			_quota_seduta = fianchi.y
 	corpo.transform = Transform3D(inclina, t.origin + inclina * (SEGGIO - fianchi))
+	_posa_segni()
+
+
+## Il cerchio di rune, le scintille e il fumo ai piedi si posano sul terreno com'è (in piano, su un pendio, metà spariva sotto
+## l'erba); in sella stanno sotto il cavallo, più larghi.
+func _posa_segni() -> void:
+	if corpo == null or not corpo.ha_segni() or not is_inside_tree():
+		return
+	var largo := 1.55 if sella > 0 else 1.0
+	var p := global_position
+	var passo := 1.1 * largo
+	var su := Vector3(Dati.altezza(p.x - passo, p.z) - Dati.altezza(p.x + passo, p.z), 2.0 * passo, Dati.altezza(p.x, p.z - passo) - Dati.altezza(p.x, p.z + passo))
+	var giu := global_basis.orthonormalized().inverse() * su.normalized()
+	corpo.segni_a_terra(corpo.transform.affine_inverse() * Transform3D(Basis(Quaternion(Vector3.UP, giu)) * Basis.from_scale(Vector3(largo, 1.0, largo)), Vector3.ZERO))
 
 
 ## Un fotogramma di animazione di cavaliere e cavallo (chiamato da _process; la scuderia lo chiama da sé).
@@ -127,8 +142,7 @@ static func da_info(i: Dictionary, mio := false) -> Entita:
 
 ## La figura di un PNG (abitanti, guardie, maestri, viandanti…) dal suo ruolo.
 func _png() -> Personaggio:
-	var k: Dictionary = Dati.KINGDOMS.get(String(info.get("kd", "")), {})
-	var regno := Dati.colore(k.get("hex", 0x888888))
+	var regno := Dati.stoffa_regno(info.get("kd"))
 	var veste := {"veste": regno.darkened(0.35), "pantaloni": Color(0.18, 0.15, 0.13), "sandali": true}
 	var arma := "fists"
 	if String(info.get("role", "")) == "guardia":
@@ -358,8 +372,7 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	var classe := String(info.get("cls", "lama"))
 	var cls: Dictionary = Dati.CLASSES.get(classe, {})
 	var look: Dictionary = cls.get("look", {})
-	var k: Dictionary = Dati.KINGDOMS.get(String(info.get("kd", "")), {})
-	var regno := Dati.colore(k.get("hex", 0x888888))
+	var regno := Dati.stoffa_regno(info.get("kd"))
 	var grado := 0
 	var corazza = info.get("b")
 	if corazza != null and Dati.ITEMS.has(corazza):
@@ -526,3 +539,11 @@ func _process(dt: float) -> void:
 		velocita = lerpf(velocita, v, minf(1.0, dt * 8.0))
 	_posa()
 	passo_sella(dt)
+	if cavallo == null and corpo != null and corpo.ha_segni():
+		var qui := Vector3(x, r, z)
+		if qui != _segni_qui or corpo.get_instance_id() != _segni_di:          # si è mosso, è appena comparso o è stato rifatto
+			_segni_qui = qui
+			_segni_di = corpo.get_instance_id()
+			_posa_segni()
+	else:
+		_segni_di = 0

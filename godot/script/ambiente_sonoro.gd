@@ -93,6 +93,8 @@ func _process(dt: float) -> void:
 		for e: Entita in gioco.ents.values():
 			if e.tipo == "n" and (String(e.info.get("role", "")) == "falo" or (String(e.info.get("role", "")) == "braciere" and int(e.info.get("st", 0)) == 1)):
 				d_fuoco = minf(d_fuoco, Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length())
+		for f in get_tree().get_nodes_in_group("fuochi"):          # il braciere della piazza della Fenice
+			d_fuoco = minf(d_fuoco, (f as Node3D).global_position.distance_to(gioco.me.global_position))
 	_volume("fuoco", 0.0 if d_fuoco > 22.0 else 0.3 * pow(1.0 - d_fuoco / 22.0, 1.5), dt)
 	var d_camp := INF
 	if not dentro:

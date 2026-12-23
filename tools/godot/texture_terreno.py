@@ -334,18 +334,19 @@ def neve(tav, seme, media):
     return mescola3(c, (1.0, 1.0, 1.0), m), np.clip(alt, 0, 1)
 
 
-def selciato(colori, seme, fuga_col, muschio, riflesso, media):
+def selciato(colori, seme, fuga_col, muschio, riflesso, media, salto=0.30):
     """Ciottoli tondi: ognuno bombato, con la sua tinta, la scheggiatura e il riflesso in alto a sinistra."""
     bordo, ide, piano, lp = faccette(18, 18, seme)
     bordo, ide = deforma(bordo, 0.006, 40, seme + 1), deforma(ide, 0.006, 40, seme + 1)
-    fuga = 1 - scalino(bordo, 0.04, 0.16); bomba = scalino(bordo, 0.0, 0.5); grana = frattale(60, 3, seme + 2)
-    tinta = np.asarray(colori)[np.minimum((ide * len(colori)).astype(int), len(colori) - 1)] * (0.85 + 0.3 * ((ide * 9.7) % 1.0))[..., None]
+    # (fughe strette e mai nere: larghe e scure facevano una rete che riempiva la piazza e si mangiava le figure)
+    fuga = 1 - scalino(bordo, 0.025, 0.12); bomba = scalino(bordo, 0.0, 0.5); grana = frattale(60, 3, seme + 2)
+    tinta = np.asarray(colori)[np.minimum((ide * len(colori)).astype(int), len(colori) - 1)] * (1 - salto / 2 + salto * ((ide * 9.7) % 1.0))[..., None]
     alt = (1 - fuga) * (0.35 + 0.50 * bomba + 0.06 * piano + 0.05 * grana)
     lu = luce_da(alt, 1.4)
-    c = tinta * (0.55 + 0.6 * bomba)[..., None] * (0.82 + 0.36 * grana)[..., None]
-    c = c * (1.0 + 0.55 * lu)[..., None] + np.asarray(riflesso) * np.clip(lu, 0, 1)[..., None] * 0.35
-    c = mescola3(c, fuga_col, fuga * 0.95)
-    c = mescola3(c, muschio, fuga * scalino(frattale(5, 3, seme + 3), 0.5, 0.72) * 0.8)
+    c = tinta * (0.74 + 0.34 * bomba)[..., None] * (0.86 + 0.28 * grana)[..., None]
+    c = c * (1.0 + 0.45 * np.clip(lu, 0, 1) - 0.24 * np.clip(-lu, 0, 1))[..., None] + np.asarray(riflesso) * np.clip(lu, 0, 1)[..., None] * 0.22
+    c = mescola3(c, fuga_col, fuga * 0.88)
+    c = mescola3(c, muschio, fuga * scalino(frattale(5, 3, seme + 3), 0.5, 0.72) * 0.7)
     return pari(c, media), np.clip(alt, 0, 1)
 
 
@@ -388,8 +389,8 @@ def fai():
     # 6 neve
     out.append(neve(((0.58, 0.68, 0.86), (0.83, 0.88, 0.96), (0.99, 0.99, 1.0)), 570, (0.84, 0.88, 0.945)))
     # 7 selciato
-    out.append(selciato([(0.56, 0.50, 0.42), (0.47, 0.44, 0.40), (0.52, 0.42, 0.34), (0.60, 0.56, 0.48)], 580, (0.12, 0.11, 0.09),
-                        (0.20, 0.30, 0.12), (0.7, 0.66, 0.55), (0.385, 0.36, 0.31)))
+    out.append(selciato([(0.56, 0.50, 0.42), (0.47, 0.44, 0.40), (0.52, 0.42, 0.34), (0.60, 0.56, 0.48)], 580, (0.27, 0.245, 0.20),
+                        (0.24, 0.32, 0.15), (0.6, 0.56, 0.47), (0.385, 0.36, 0.31), salto=0.20))
     return out
 
 
@@ -553,9 +554,10 @@ def fai_notte():
                       (0.235, 0.285, 0.43), (0.45, 0.75, 0.85)))
     # 6 neve: ombre blu profonde
     out.append(neve(((0.26, 0.40, 0.82), (0.62, 0.74, 0.97), (0.95, 0.98, 1.0)), 570, (0.645, 0.74, 0.935)))
-    # 7 selciato: ciottoli viola, blu e ardesia, col riflesso della luna e le fughe quasi nere
-    out.append(selciato([(0.44, 0.36, 0.72), (0.32, 0.40, 0.76), (0.40, 0.42, 0.60), (0.36, 0.34, 0.66)], 580, (0.03, 0.02, 0.08),
-                        (0.08, 0.40, 0.20), (0.5, 0.55, 0.8), (0.345, 0.37, 0.597)))
+    # 7 selciato: ciottoli viola, blu e ardesia, col riflesso della luna e le fughe quasi nere (tinte vicine: a tinte vive la piazza
+    # sembrava un mosaico e le figure ci si perdevano)
+    out.append(selciato([(0.37, 0.35, 0.60), (0.32, 0.37, 0.62), (0.38, 0.40, 0.57), (0.34, 0.34, 0.58)], 580, (0.16, 0.18, 0.34),
+                        (0.12, 0.32, 0.27), (0.32, 0.38, 0.58), (0.335, 0.365, 0.55), salto=0.16))
     return out
 
 

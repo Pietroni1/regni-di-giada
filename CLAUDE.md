@@ -1591,7 +1591,8 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
 ### Blocco 17 (fatto): accesso, scelta e creazione del personaggio; il volto lo sceglie chi gioca
 Richiesta dell'autore: «vai con accesso e creazione del personaggio» (nel questionario: «accesso e creazione con sfondo e
 luci nello stile», «volto a scelta del giocatore»). I particolari stanno in `note/soglia.md` (schermate, luogo,
-caricamento, testi) e `note/aspetto.md` (volti, capelli, capi visti da vicino): **leggerli prima di toccare quei file**.
+caricamento, testi), `note/aspetto.md` (volti, capelli, capi visti da vicino) e `note/server.md` (salvataggi, collegamento,
+rientri): **leggerli prima di toccare quei file**.
 - **La soglia dei Regni** (`soglia.gd` visuale e figure, `soglia_luogo.gd` il posto): terrazza su un lago di notte, l'anello
   spezzato dei tre regni con la luna dentro, pagode, glicini, bracieri. Accesso → scelta (fino a quattro personaggi in
   piedi, coi loro abiti veri) → creazione in sei schede (`accesso.gd`, `creazione.gd`, `ritratti.gd`) → volo nell'anello →
@@ -1603,12 +1604,17 @@ caricamento, testi) e `note/aspetto.md` (volti, capelli, capi visti da vicino): 
   Gli altri ti vedono come sei; i PNG hanno ognuno il suo volto. L'aspetto si ritocca quando si vuole dalla scelta.
 - **Capi visti da vicino** (`completi.py`): pietre tagliate col castone, colletto aperto del Mistico, sciarpa dell'Ombra, stola,
   gambesone, cordoncini e grani lisci, chioma e maschera rifatte. Anteprima senza GPU in 10 s: `tools/blender/anteprima_capi.py`.
+  Ogni ricostruzione dei corpi mandata su GitHub pesa 50 MB nella storia: mandarla solo quando è quella buona.
+- **Colore dei regni**: `hex` è quello degli emblemi, `stoffa` (dove c'è) quello di mantelli e drappi: `Dati.stoffa_regno(id)`.
+- **Il server regge** (nato dal collaudo): un salvataggio che non riesce o un messaggio malfatto non lo fanno più cadere, c'è una
+  copia di riserva dei salvataggi, chi perde la rete esce dopo un minuto, le ricariche non si azzerano uscendo e rientrando, gli
+  oggetti di uno scambio interrotto non cadono più a terra. L'indirizzo si scrive come viene (`http://…`, senza porta, con percorso).
 - **Mai caricare modelli in un altro filo** (`load_threaded_request`): Godot 4.4.1 crollava o restava fermo all'avvio, circa una
   volta su tre. Il mondo si costruisce a passi nel filo principale (`Mondo.costruisci`, `Personaggio.prepara`/`arrivati`).
 - **Testi del server**: i tasti sono segnaposto `{azione}` (li scrive il client), mai lettere fisse; `oa(p)` dà «entrato/entrata».
 - **Nebbia** (`tenebra.gd`): col tempo «nebbia» non si vedeva nemmeno il proprio personaggio. Le tre nebbie hanno ognuna un
   tetto, attorno a chi gioca i banchi si aprono (`qui` in `nebbia_bassa`) e di giorno sono color perla.
-- **Avvisi dei boss del mondo** solo a chi è entro 10 livelli dal boss (`annunciaBossMondo`): prima chi comincia ne leggeva una
+- **Avvisi dei boss del mondo** solo a chi è a meno di 10 livelli dal boss, o oltre (`annunciaBossMondo`): prima chi comincia ne leggeva una
   quindicina all'ora. Gli altri li trovano nelle Imprese e sulla mappa.
 - **Suoni e musica, mai ascoltati da nessuno** (controllati solo coi numeri): tutto originale e calcolato in `tools/suoni/`
   (`genera.py`, `controlla.py`; `tema.py` stampa la partitura) → `godot/suoni/*.ogg`, 3,4 MB, istruzioni nel `LEGGIMI.md` lì accanto.
@@ -1621,7 +1627,9 @@ caricamento, testi) e `note/aspetto.md` (volti, capelli, capi visti da vicino): 
   GB e oltre vengono chiusi tutti). Dopo **ogni** ritocco: `sintassi.sh [script.gd …]` (4 s) per gli script, `shader.sh [nome …]`
   (5-10 s) per gli shader, che `--headless` non compila. `importa.sh` = importazione di Godot, aspetta le foto in corso;
   `gira.sh` = filmati con l'audio; `ingresso.sh` = le schermate nel gioco vero; `CASA=cartella` tiene separate le impostazioni.
-- Prove: `node tools/prove/aspetto.mjs [porta]` (68 verifiche).
+- Prove: `tools/prove/accesso.sh` (118 verifiche sulle schermate, senza disegnare e senza server), `node tools/prove/ingresso.mjs`
+  (69: uscite, rientri, salvataggi, rete), `node tools/prove/aspetto.mjs` (68).
+- **Non verificati**: Windows, un PC con la scheda video, tastiera e mouse veri, i suoni all'ascolto, una rete che cade davvero.
 
 ### Blocco 18 (fatto): armi e destrieri che di notte si destano, i tre boss rimasti, terreno dipinto da capo
 Le voci del questionario «armi con varianti notturne per i gradi alti», «destrieri con versioni spettrali al livello
@@ -1682,8 +1690,27 @@ massimo», «figure proprie per tutti i boss».
   `python3 tools/godot/texture_terreno.py [--solo terreno,terreno_notte] [--anteprima cartella]` (4 processi, 3 min), poi
   `tools/banco/importa.sh`. **Non rigenerare mentre un gioco si sta avviando**: legge il file a metà.
   Contro la ripetizione ogni 5 m: i materiali senza un verso (`Mondo.senza_verso` → `giranti` in `terreno.gdshader`) si leggono
-  girati a chiazze; sabbia, neve, roccia e selciato no.
-- **Acqua di notte** (`acqua.gdshader`): il largo era un buco nero; ora ha un blu suo, più vivo sul fianco delle onde.
+  girati a chiazze; sabbia, neve, roccia e selciato no. La **roccia lontana** (oltre ~40 m) si legge molto più larga, due volte, con
+  canaloni che scendono (`roccia()` nello shader): sui monti in fondo lo stesso riquadro ogni 5 m faceva una griglia. Il selciato
+  ha fughe strette e mai nere: larghe e scure facevano una rete che riempiva la piazza e si mangiava le figure.
+- **Luce calda nella notte**: le lanterne non lasciavano pozze di luce, e i banchi con chi vende erano sagome nere. Tre cose insieme:
+  la passata finale non dà più la tinta della notte a ciò che è illuminato da un fuoco (`tiene_caldo` in `tenebra_post`, solo
+  all'aperto); il terreno, che di notte è dipinto di blu, sotto una luce calda torna del suo colore (`light()` in
+  `terreno.gdshader`: le formule del motore più `di_lume`); luci vere più forti e dove servono (`Edifici.luce_notte`: sotto il telo
+  di ogni banco, su tutte le lanterne di pietra, sotto i fili di lanterne di carta con `filo_lanterne(…, luci)`, stele, fontana).
+  Nel braciere della Fenice arde un fuoco vero (`Fuoco`, prima cinque coni gialli) e si sente.
+  **Da sapere**: il colore di una luce si scrive come quello di una foto, ma il motore lo legge in luce vera: l'arancio di una
+  lanterna diventa quasi rosso e chi sta dietro un banco sembrava una carota. `luce_notte` lo schiarisce da sé; chi mette una
+  luce calda sopra una figura parta da un colore chiaro (1,0 0,8 0,6), non dall'arancio della fiamma.
+- **Foto senza interfaccia**: comando del copione `interfaccia 0|1`.
+- **Segni a terra** (cerchio di rune, scintille e fumo ai piedi): stanno sotto `Personaggio.terra()` ed `Entita._posa_segni` li posa sul
+  terreno com'è, anche su un pendio e sotto il cavallo (prima galleggiavano alla sua pancia). In sella la luce di un'arma
+  potenziata si abbassa a un quarto. L'**alone delle armi** è steso lungo la lama (`alone_arma.gdshader`): prima era una fascia
+  sempre verticale, staccata dalla spada, e in sella copriva il petto.
+- **Aria della notte**: i banchi di nebbia bassa si diradano verso l'alto (`nebbia_bassa.gdshader`: finivano con una riga dritta) e
+  la nebbia lontana prende il colore del cielo basso (`tenebra.gd`): i monti in fondo erano un muro nero.
+- **Acqua di notte** (`acqua.gdshader`): il largo era un buco nero; ora ha un blu suo, più vivo sul fianco delle onde. **Da sapere**:
+  la passata finale satura di una volta e mezzo: un blu di notte senza un po' di verde diventa nero, uno troppo vivo elettrico.
 - **Non verificati**: prestazioni su un PC vero, le mappe lontane coi materiali nuovi del mondo aperto (i loro, muschio, arenaria,
   argilla e ghiaia, sono ancora quelli di prima), i tre boss nelle loro Prove, i destrieri di notte in un gruppo.
 

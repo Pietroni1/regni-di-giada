@@ -10,7 +10,8 @@ const [uscita, ...resto] = process.argv.slice(2);
 if (!uscita) { console.error('uso: node tools/banco/db_prova.mjs uscita.json [--livello 48] [--gradi]'); process.exit(1); }
 const opz = (n, pred) => { const i = resto.indexOf('--' + n); return i < 0 ? pred : (resto[i + 1] && !resto[i + 1].startsWith('--') ? resto[i + 1] : true); };
 const livello = parseInt(opz('livello', 48), 10);
-fs.rmSync(uscita, { force: true });
+// anche la copia di riserva: col file che manca il server riparte da quella, e il database «fresco» era quello di prima
+for (const f of [uscita, uscita + '.riserva']) fs.rmSync(f, { force: true });
 fs.mkdirSync(path.dirname(path.resolve(uscita)), { recursive: true });
 const db = new DB(uscita);
 db.createAccount('admin', 'prova1');

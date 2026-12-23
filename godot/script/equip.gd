@@ -534,24 +534,17 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 				st.initial_velocity_max = 0.02
 				var giro := arma.create_tween().set_loops()
 				giro.tween_property(perno, "rotation:y", TAU * (1.0 if k % 2 == 0 else -1.0), 1.6 + 0.4 * k).from(TAU * k / 5.0)
-	# alone attorno alla lama
+	# alone attorno alla lama: steso lungo l'arma (sulle armi corte più tenue)
 	var al := MeshInstance3D.new()
 	var qa := QuadMesh.new()
 	var largo: float = arma.get_meta("largo", 0.5)
-	var lungo_y := absf(punta.y - base.y) > absf(punta.z - base.z)
-	qa.size = Vector2(largo, (punta - base).length() * 1.25) if lungo_y else Vector2(largo, largo)
+	qa.size = Vector2(largo, maxf(largo, lunga * 1.25))
 	al.mesh = qa
-	var ma := StandardMaterial3D.new()
-	ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ma.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ma.albedo_texture = alone()
-	ma.albedo_color = Color(l.c1.r, l.c1.g, l.c1.b, (0.22 + 0.04 * (up - 7)) * (0.4 if lunga < 0.6 else 1.0))     # armi corte: alone più tenue
-	ma.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	ma.billboard_keep_scale = true
-	ma.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var ma := ShaderMaterial.new()
+	ma.shader = preload("res://shader/alone_arma.gdshader")
+	ma.set_shader_parameter("colore", Color(l.c1.r, l.c1.g, l.c1.b, (0.22 + 0.04 * (up - 7)) * (0.4 if lunga < 0.6 or tipo == "bow" else 1.0)))
 	al.material_override = ma
-	al.position = centro
+	al.transform = Transform3D(Basis(Quaternion(Vector3.UP, (punta - base).normalized())), centro) if lunga > 0.01 else Transform3D(Basis.IDENTITY, centro)
 	al.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arma.add_child(al)
 	if con_luce and up >= 9:
@@ -560,6 +553,7 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 		luce.light_color = (l.c1 as Color).lerp(Color.WHITE, 0.3)
 		luce.light_energy = (0.6 + 0.07 * (up - 9)) * (0.3 if lunga < 0.6 else 0.75)
 		luce.omni_range = 2.2 if lunga < 0.6 else 3.5
+		luce.omni_attenuation = 0.4          # senza il picco a un palmo dalla lama: in sella la spada sta sulle gambe, e tingeva il petto
 		luce.light_specular = 0.3
 		luce.position = centro
 		arma.add_child(luce)
@@ -600,8 +594,10 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 	var passo := int(l.passo)
 	var c1: Color = l.c1
 	var c2: Color = l.c2
+	# ciò che sta a terra ha un nodo suo: in sella resta sul terreno, sotto il cavallo (Personaggio.segni_a_terra)
+	var terra: Node3D = (corpo as Personaggio).terra() if corpo is Personaggio else corpo
 	# base comune: scintille che salgono attorno ai piedi
-	var p := particelle(corpo, 10 + 9 * passo, 0.1, 1.6, c1, c2, 0.85)
+	var p := particelle(terra, 10 + 9 * passo, 0.1, 1.6, c1, c2, 0.85)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	p.emission_ring_axis = Vector3.UP
 	p.emission_ring_radius = 0.75
@@ -624,7 +620,7 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 			p.lifetime = 0.5
 			p.initial_velocity_max = 2.2
 		"ombra":        # fumo scuro che striscia ai piedi
-			var fumo := particelle(corpo, 14 + 8 * passo, 0.42, 2.0, c2.lerp(c1, 0.18), c2, 0.34, true)
+			var fumo := particelle(terra, 14 + 8 * passo, 0.42, 2.0, c2.lerp(c1, 0.18), c2, 0.34, true)
 			fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 			fumo.emission_ring_axis = Vector3.UP
 			fumo.emission_ring_radius = 0.85
@@ -634,7 +630,7 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 			fumo.gravity = Vector3(0, 0.25, 0)
 			fumo.initial_velocity_max = 0.2
 		"fiamma":       # fiamme del chi che salgono dal suolo
-			var f := particelle(corpo, 16 + 10 * passo, 0.22, 0.8, c1, c2, 0.7)
+			var f := particelle(terra, 16 + 10 * passo, 0.22, 0.8, c1, c2, 0.7)
 			f.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 			f.emission_ring_axis = Vector3.UP
 			f.emission_ring_radius = 0.7
@@ -649,7 +645,7 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 		"astrale":      # stelle in orbita attorno al busto
 			# corona di luci che brillano a terra e sopra la testa
 			for quota in [0.08, 2.5]:
-				var cor := particelle(corpo, 22 + 10 * passo, 0.11, 1.0, c1, c2, 0.9)
+				var cor := particelle(terra if quota < 1.0 else corpo, 22 + 10 * passo, 0.11, 1.0, c1, c2, 0.9)
 				cor.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 				cor.emission_ring_axis = Vector3.UP
 				cor.emission_ring_radius = 0.95 if quota < 1.0 else 0.5
@@ -667,7 +663,7 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 				var giro := corpo.create_tween().set_loops()
 				giro.tween_property(perno, "rotation:y", TAU * (1.0 if k % 2 == 0 else -1.0), 2.4 + 0.5 * k).from(TAU * k / 4.0)
 	if passo >= 2:
-		corpo.add_child(cerchio_rune(1.2 if passo == 2 else 1.5, c1, true))
+		terra.add_child(cerchio_rune(1.2 if passo == 2 else 1.5, c1, true))
 
 
 ## Cerchio di rune a terra. fisso = resta acceso (aure); altrimenti chi lo crea anima il parametro «fase».

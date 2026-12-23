@@ -432,7 +432,7 @@ static func _edicola(rng: RandomNumberGenerator) -> Node3D:
 	Edifici.candela(Vector3(-0.42, 0.3, 0.42), 0.18, g)
 	Edifici.candela(Vector3(0.44, 0.3, 0.4), 0.13, g)
 	Edifici.cilindro(0.1, 0.07, 0.06, Vector3(0.15, 1.23, 0.02), Edifici.mat(Color(0.7, 0.68, 0.6), 0.4), g, 7)
-	var l := _luce(Vector3(0, 1.5, 0.5), Color(1.0, 0.68, 0.36), 1.0, 5.5)
+	var l := _luce(Vector3(0, 1.5, 0.5), Color(1.0, 0.66, 0.32), 1.8, 6.0)
 	g.add_child(l)
 	return g
 
@@ -456,7 +456,7 @@ static func _lanterna_palo(rng: RandomNumberGenerator) -> Node3D:
 	# pietre al piede
 	for k in range(3):
 		_sfera(0.16, Vector3(cos(k * 2.1) * 0.3, 0.05, sin(k * 2.1) * 0.3), _sasso_scuro(), g, 0.7)
-	g.add_child(_luce(Vector3(0, 2.6, 0.95), Color(1.0, 0.7, 0.38), 1.5, 8.5))
+	g.add_child(_luce(Vector3(0, 2.6, 0.95), Color(1.0, 0.66, 0.32), 2.8, 9.5))
 	g.add_child(Edifici.falene(Vector3(0, 2.65, 0.95)))
 	return g
 

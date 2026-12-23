@@ -22,6 +22,7 @@ sua cartella `BANCO` e la sua porta. Chi scrive uno script suo che apre Godot in
 | `tools/banco/gira.sh soglia nome --schermata=porta "--copione=…"` | un filmato con l'audio da una scena di prova (`gira.sh unisci nome parte1 parte2` attacca i pezzi) |
 
 `RIS=1500x420` cambia la misura, `T=200` i secondi al massimo, `ARGS="--cielo_subito=1"` aggiunge argomenti al client,
-`CASA=cartella` tiene a parte le impostazioni salvate (server, account, qualità).
+`FPS=24` i fotogrammi al secondo di gioco, `CASA=cartella` tiene a parte le impostazioni salvate (server, account, qualità:
+senza, una prova cambia quelle di chi gioca su questo computer). Su un server un account ha un client alla volta.
 Il disegno è software: 1-2 fotogrammi al secondo in gioco. Per le foto in combattimento conviene rallentare l'orologio del
 server: `SRV_ENV="SIM_VELOCITA=0.2" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100`.

@@ -281,6 +281,9 @@ static func bancarella(telo: Color, ruolo := "") -> Node3D:
 		scatola(Vector3(0.24, 0.16, 0.035), Vector3(-2.0 + k * 0.5, 2.4, 1.33), mat(telo.darkened(0.25), 0.9), g).rotation.z = PI / 4.0
 	merci(ruolo, g)
 	lanterna_carta(Vector3(1.85, 2.75, 1.15), CARTA, g, 0.7)
+	# una lanterna sotto il telo: di notte i banchi erano sagome nere, con chi vende
+	lanterna_carta(Vector3(-0.7, 2.86, -0.25), CARTA, g, 0.8)
+	luce_notte(Vector3(-0.7, 2.25, -0.35), Color(1.0, 0.68, 0.36), 3.0, 6.5, g)
 	return g
 
 
@@ -296,7 +299,26 @@ static func pozzo() -> Node3D:
 	return g
 
 
-## Lanterna di pietra con la fiamma accesa (la luce vera si aggiunge solo ad alcune, per non pesare).
+## Luce vera di una lanterna: di giorno quasi spenta, di notte piena (gruppo `luci_notte`, tenebra.gd); si spegne da lontano,
+## perché ogni luce accesa costa.
+static func luce_notte(pos: Vector3, colore: Color, energia: float, raggio: float, genitore: Node3D) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	# schiarita: i colori delle luci si leggono come quelli di una foto, e l'arancio di una lanterna in luce vera è quasi rosso
+	# (sulla pelle di chi sta dietro un banco non restava altro). Il terreno il suo tepore lo riprende da sé (`di_lume`)
+	l.light_color = colore.lerp(Color(1.0, 0.93, 0.82), 0.48)
+	l.light_energy = energia
+	l.omni_range = raggio
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 45.0
+	l.distance_fade_length = 15.0
+	l.position = pos
+	l.set_meta("energia", energia)
+	l.add_to_group("luci_notte")
+	genitore.add_child(l)
+	return l
+
+
+## Lanterna di pietra con la fiamma accesa (con_luce: anche la luce vera, e le falene attorno).
 static func lanterna(con_luce: bool) -> Node3D:
 	var g := Node3D.new()
 	var pietra := pietra(PIETRA.lightened(0.08))
@@ -306,17 +328,7 @@ static func lanterna(con_luce: bool) -> Node3D:
 	scatola(Vector3(0.36, 0.42, 0.36), Vector3(0, 1.73, 0), lume(Color(1.0, 0.72, 0.32), 4.5, 0.5), g)
 	cilindro(0.0, 0.55, 0.38, Vector3(0, 2.13, 0), pietra, g, 4).rotation.y = PI / 4.0
 	if con_luce:
-		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.7, 0.35)
-		l.light_energy = 1.6
-		l.omni_range = 8.0
-		l.distance_fade_enabled = true       # le luci lontane si spengono: ogni luce accesa costa
-		l.distance_fade_begin = 45.0
-		l.distance_fade_length = 15.0
-		l.position = Vector3(0, 1.8, 0)
-		l.set_meta("energia", l.light_energy)
-		l.add_to_group("luci_notte")          # di giorno quasi spenta, di notte piena (tenebra.gd)
-		g.add_child(l)
+		luce_notte(Vector3(0, 1.8, 0), Color(1.0, 0.66, 0.3), 3.2, 9.0, g)
 		g.add_child(falene(Vector3(0, 1.85, 0)))
 	return g
 
@@ -407,13 +419,9 @@ static func falene(pos: Vector3) -> GPUParticles3D:
 	p.process_material = pm
 	if _mesh_falena == null:
 		_mesh_falena = QuadMesh.new()
-		_mesh_falena.size = Vector2(0.055, 0.055)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.albedo_color = Color(1.0, 0.9, 0.65, 0.9)
+		_mesh_falena.size = Vector2(0.085, 0.085)
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/falena.gdshader")
 		_mesh_falena.material = m
 	p.draw_pass_1 = _mesh_falena
 	p.add_to_group("falene")
@@ -442,7 +450,8 @@ static func lanterna_carta(pos: Vector3, colore: Color, genitore: Node3D, scala 
 
 
 ## Filo teso fra due punti con lanterne appese (catenaria approssimata a tratti dritti).
-static func filo_lanterne(a: Vector3, b: Vector3, quante: int, colori: Array, genitore: Node3D, freccia := 0.6) -> void:
+## luci: quante luci vere sotto il filo, a distanze uguali (le lanterne di carta da sole non illuminano niente).
+static func filo_lanterne(a: Vector3, b: Vector3, quante: int, colori: Array, genitore: Node3D, freccia := 0.6, luci := 0) -> void:
 	var corda := mat(Color(0.12, 0.08, 0.05), 0.9)
 	var tratti := 8
 	var punto := func(t: float) -> Vector3: return a.lerp(b, t) - Vector3(0, freccia * 4.0 * t * (1.0 - t), 0)
@@ -453,6 +462,8 @@ static func filo_lanterne(a: Vector3, b: Vector3, quante: int, colori: Array, ge
 		seg.transform = Transform3D(Basis.looking_at(p1 - p0, Vector3.UP), (p0 + p1) * 0.5)
 	for k in range(quante):
 		lanterna_carta(punto.call((k + 1.0) / (quante + 1.0)), colori[k % colori.size()], genitore, 0.75)
+	for k in range(luci):
+		luce_notte(punto.call((k + 0.5) / luci) - Vector3(0, 0.45, 0), Color(1.0, 0.66, 0.36), 2.6, 10.0, genitore)
 
 
 ## Insegna verticale di legno con pannello laccato e segni dorati (motivo astratto, non scrittura vera).
@@ -586,27 +597,18 @@ static func centro_piazza(regno: String, accento: Color) -> Node3D:
 			cilindro(1.0, 1.0, 0.08, Vector3(0, 2.28, 0), oro, g, 14)
 			var braci := cilindro(0.85, 0.85, 0.06, Vector3(0, 2.25, 0), mat(Color(1.0, 0.42, 0.1), 0.6, 0.0, 4.0), g, 14)
 			braci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var fuoco := mat(Color(1.0, 0.55, 0.15), 0.6, 0.0, 5.0)
-			for k in range(5):
-				var a := TAU * k / 5.0 + 0.3
-				var f := cilindro(0.0, 0.2, 0.9 - (k % 2) * 0.3, Vector3(sin(a) * 0.35, 2.7 - (k % 2) * 0.12, cos(a) * 0.35), fuoco, g, 5)
-				f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var cuore := cilindro(0.0, 0.3, 1.4, Vector3(0, 2.95, 0), mat(Color(1.0, 0.8, 0.35), 0.6, 0.0, 6.0), g, 6)
-			cuore.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# il fuoco del giuramento: vivo, come quello dei falò (fuoco.gd); la pozza di luce la fa la pietra della piazza
+			var fuoco := Fuoco.crea(0.92, "fuoco", false, 17.0, 5.0)
+			fuoco.position = Vector3(0, 2.26, 0)
+			fuoco.chiazza.free()
+			fuoco.chiazza = null
+			fuoco.add_to_group("fuochi")          # si sente scoppiettare (ambiente_sonoro.gd)
+			g.add_child(fuoco)
 			for k in range(6):
 				var a := TAU * k / 6.0
 				var piuma := scatola(Vector3(0.14, 0.7, 0.04), Vector3(sin(a) * 1.0, 2.55, cos(a) * 1.0), oro, g)
 				piuma.rotation = Vector3(0, a, 0)
 				piuma.rotate_object_local(Vector3.RIGHT, 0.5)
-			var l := OmniLight3D.new()
-			l.light_color = Color(1.0, 0.6, 0.25)
-			l.light_energy = 2.2
-			l.omni_range = 10.0
-			l.distance_fade_enabled = true
-			l.distance_fade_begin = 45.0
-			l.distance_fade_length = 15.0
-			l.position = Vector3(0, 3.0, 0)
-			g.add_child(l)
 		"tigre":
 			# stele della tigre: lastra di pietra con fasce incise, volto stilizzato, cappello a tetto, due lanterne
 			var lastra := pietra(Color(0.55, 0.55, 0.53))
@@ -627,6 +629,7 @@ static func centro_piazza(regno: String, accento: Color) -> Node3D:
 				cilindro(0.13, 0.15, 1.6, Vector3(sx * 0.95, 1.5, 0.45), lastra, g, 6)
 				scatola(Vector3(0.36, 0.3, 0.36), Vector3(sx * 0.95, 2.45, 0.45), lume(Color(1.0, 0.75, 0.4), 3.5, 0.4), g)
 				scatola(Vector3(0.48, 0.08, 0.48), Vector3(sx * 0.95, 2.64, 0.45), lastra, g)
+			luce_notte(Vector3(0, 2.6, 1.1), Color(1.0, 0.72, 0.38), 3.4, 10.0, g)
 		_:
 			# fontana del drago: vasca d'acqua, colonna di giada con spire che salgono, testa e perla in cima
 			cilindro(0.98, 0.98, 0.04, Vector3(0, 0.72, 0), mat(Color(0.12, 0.3, 0.32), 0.05, 0.3), g, 16)
@@ -651,6 +654,7 @@ static func centro_piazza(regno: String, accento: Color) -> Node3D:
 			perla.material_override = mat(Color(0.85, 0.95, 0.9), 0.2, 0.0, 1.2)
 			perla.position = Vector3(0, 3.62, 0.55)
 			g.add_child(perla)
+			luce_notte(Vector3(0, 3.5, 0.9), Color(0.55, 1.0, 0.84), 3.0, 11.0, g)
 			for k in range(4):
 				var a := TAU * k / 4.0 + PI / 4.0
 				var bocca := cilindro(0.06, 0.09, 0.2, Vector3(sin(a) * 1.15, 0.62, cos(a) * 1.15), giada, g, 6)
@@ -764,17 +768,7 @@ static func altarino(tetto_col: Color, accento: Color) -> Node3D:
 		cilindro(0.05, 0.06, 1.9, Vector3(sx * 1.0, 0.95, -0.55), laccato, g, 6)
 		scatola(Vector3(0.5, 0.06, 0.06), Vector3(sx * 0.82, 1.86, -0.55), laccato, g)
 		lanterna_carta(Vector3(sx * 0.62, 1.86, -0.55), CARTA, g, 0.7)
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.66, 0.34)
-	l.light_energy = 1.3
-	l.omni_range = 6.0
-	l.distance_fade_enabled = true
-	l.distance_fade_begin = 40.0
-	l.distance_fade_length = 12.0
-	l.position = Vector3(0, 1.3, 0.5)
-	l.set_meta("energia", l.light_energy)
-	l.add_to_group("luci_notte")
-	g.add_child(l)
+	luce_notte(Vector3(0, 1.3, 0.5), Color(1.0, 0.66, 0.34), 2.3, 7.0, g)
 	return g
 
 
@@ -817,17 +811,7 @@ static func campana(tetto_col: Color, accento: Color) -> Node3D:
 	for sx in [-1.0, 1.0]:
 		scatola(Vector3(0.06, 0.06, 0.5), Vector3(sx * 1.15, 3.05, 1.4), laccato, g)
 		lanterna_carta(Vector3(sx * 1.15, 3.05, 1.6), CARTA, g, 0.8)
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.7, 0.4)
-	l.light_energy = 1.2
-	l.omni_range = 7.0
-	l.distance_fade_enabled = true
-	l.distance_fade_begin = 40.0
-	l.distance_fade_length = 12.0
-	l.position = Vector3(0, 2.9, 1.5)
-	l.set_meta("energia", l.light_energy)
-	l.add_to_group("luci_notte")
-	g.add_child(l)
+	luce_notte(Vector3(0, 2.9, 1.5), Color(1.0, 0.7, 0.4), 2.2, 8.0, g)
 	return g
 
 
@@ -886,17 +870,7 @@ static func albero_desideri(accento: Color) -> Node3D:
 	for k in range(7):
 		var ca := TAU * k / 7.0 + 0.3
 		candela(Vector3(cos(ca) * 1.22, 0.45, sin(ca) * 1.22), 0.12 + 0.08 * (k % 3), g)
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.62, 0.5)
-	l.light_energy = 1.4
-	l.omni_range = 7.5
-	l.distance_fade_enabled = true
-	l.distance_fade_begin = 40.0
-	l.distance_fade_length = 12.0
-	l.position = Vector3(0, 3.0, 0)
-	l.set_meta("energia", l.light_energy)
-	l.add_to_group("luci_notte")
-	g.add_child(l)
+	luce_notte(Vector3(0, 3.0, 0), Color(1.0, 0.62, 0.5), 2.5, 8.5, g)
 	return g
 
 
@@ -975,7 +949,7 @@ static func fondi(radice: Node3D, vista := 0.0, respira := Callable()) -> void:
 		visti += 1
 		if visti % 24 == 0 and respira.is_valid() and not await respira.call():
 			return
-		if mi.mesh == null or not mi.visible or mi.get_script() != null:
+		if mi.mesh == null or not mi.visible or mi.get_script() != null or mi.get_parent() is Fuoco:
 			continue
 		# trasformazione rispetto alla radice
 		var rel := Transform3D.IDENTITY

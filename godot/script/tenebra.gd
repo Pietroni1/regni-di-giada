@@ -445,7 +445,7 @@ func _schiarisci_figure() -> void:
 		_luce_figure = _luce_di_figura(Color(0.74, 0.83, 1.0), 0.6)
 		_controluce = _luce_di_figura(Color(0.55, 0.76, 1.0), 1.0)
 	var quanta := smoothstep(0.35, 0.9, _notte_ora) * (0.6 if _dentro else 1.0)
-	_luce_figure.light_energy = 0.55 * quanta
+	_luce_figure.light_energy = 0.8 * quanta
 	_controluce.light_energy = 1.7 * quanta
 	_luce_figure.visible = quanta > 0.05
 	_controluce.visible = quanta > 0.05
@@ -494,6 +494,7 @@ func _applica_valori() -> void:
 		_post.set_shader_parameter(k, _ora[k])
 	for k in ["forza", "soglia", "colore", "contrasto", "scuro", "fondo", "bordi", "nitidezza"]:
 		_post.set_shader_parameter(k, float(_ora[k]))
+	_post.set_shader_parameter("tiene_caldo", 0.0 if _dentro else 1.0)
 	for k in ["alto", "basso", "nubi", "astro", "orizzonte"]:
 		_cielo.set_shader_parameter(k, _ora[k])
 	cielo_alto = _ora.alto
@@ -516,7 +517,10 @@ func _applica_valori() -> void:
 	if _dentro or env == null:
 		return
 	env.background_color = _ora.basso
-	env.fog_light_color = _ora.nebbia
+	# di notte l'aria lontana prende il colore del cielo basso (con un filo di verde, sennò la passata finale lo schiaccia sul nero):
+	# con la nebbia quasi nera i monti in fondo erano un muro nero sopra i banchi bassi
+	var aria: Color = (_ora.nebbia as Color).lerp(_ora.basso, 0.55 * n)
+	env.fog_light_color = Color(aria.r, aria.g + 0.04 * n, aria.b)
 	env.fog_density = float(_ora.densita)
 	env.fog_aerial_perspective = 0.35 * (1.0 - n)
 	env.ambient_light_color = _ora.amb

@@ -450,12 +450,10 @@ func _villaggio(kid: String) -> void:
 	cp.position = piazza
 	radice.add_child(cp)
 
-	var i := 0
 	for l in disp.lanterns:
-		var lan := Edifici.lanterna(i % 2 == 0)
+		var lan := Edifici.lanterna(true)
 		lan.position = Vector3(l[0], 0, l[1])
 		radice.add_child(lan)
-		i += 1
 
 	# altarino, campana e albero dei desideri (shared/world.js VILLAGE_LAYOUT.elementi): rivolti verso la piazza
 	for e in disp.get("elementi", []):
@@ -524,9 +522,9 @@ func _dettagli_villaggio(radice: Node3D, kid: String, disp: Dictionary, tetto_co
 	var colori := [Edifici.CARTA, accento.lerp(Color(1, 0.95, 0.85), 0.35)]
 	var case_x := 18.4
 	for z in [14.0, -11.0]:
-		Edifici.filo_lanterne(Vector3(-case_x + 1.2, 3.35, z), Vector3(case_x - 1.2, 3.35, z), 7, colori, radice, 0.45)
+		Edifici.filo_lanterne(Vector3(-case_x + 1.2, 3.35, z), Vector3(case_x - 1.2, 3.35, z), 7, colori, radice, 0.45, 2)
 	for sx in [-1.0, 1.0]:
-		Edifici.filo_lanterne(Vector3(sx * (case_x - 1.0), 3.35, -5.0), Vector3(sx * (case_x - 1.0), 3.35, 8.0), 4, colori, radice, 0.35)
+		Edifici.filo_lanterne(Vector3(sx * (case_x - 1.0), 3.35, -5.0), Vector3(sx * (case_x - 1.0), 3.35, 8.0), 4, colori, radice, 0.35, 1)
 	# casse, botti e alberi in vaso a ridosso delle mura, dentro l'ostacolo dei tratti (fra 38 e 39,2 m dal centro)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kid)

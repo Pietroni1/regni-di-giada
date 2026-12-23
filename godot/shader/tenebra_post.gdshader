@@ -16,6 +16,7 @@ uniform float soglia = 0.36;
 uniform float colore = 1.45;               // saturazione dei colori veri
 uniform float nitidezza = 0.4;
 uniform float bordi = 0.5;
+uniform float tiene_caldo = 0.0;            // 1 = la pietra illuminata da un fuoco resta arancio (all'aperto)
 
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
@@ -29,14 +30,19 @@ void fragment() {
 	float mn = min(c.r, min(c.g, c.b));
 	float sat = mx > 0.001 ? (mx - mn) / mx : 0.0;
 	// il colore vero: più saturo, con il contrasto della notte
-	vec3 vero = mix(vec3(l), c, colore);
-	vero = clamp((vero - soglia) * contrasto + soglia * scuro, 0.0, 1.0);
+	float caldo = tiene_caldo * smoothstep(0.01, 0.12, c.r - c.b);
+	vec3 vero = clamp((mix(vec3(l), c, colore) - soglia) * contrasto + soglia * scuro, 0.0, 1.0);
 	// la tinta della notte secondo la luminosità
 	float lc = clamp((l - soglia) * contrasto + soglia * scuro, 0.0, 1.0);
+	// pelle, legno e pietra sotto una lanterna no: il contrasto canale per canale spegneva verde e blu e la pelle diventava
+	// carota. Lì cambia solo la luminosità e il colore resta il suo; fiamme e stoffe rosse (senza verde) restano accese
+	float pelle = caldo * (1.0 - smoothstep(0.86, 0.98, sat)) * smoothstep(0.20, 0.38, c.g / max(c.r, 0.001));
+	vero = mix(vero, min(c * lc / max(l, 0.03), vec3(1.0)), 0.9 * pelle);
 	vec3 tinta = lc < 0.6 ? mix(ombra, mezzo, lc / 0.6) : mix(mezzo, luce, (lc - 0.6) / 0.4);
 	// i grigi la prendono quasi tutta, i colori saturi quasi per niente
 	float grigio = 1.0 - smoothstep(0.12, 0.6, sat);
-	vec3 col = mix(vero, tinta, forza * (0.25 + 0.75 * grigio));
+	// tranne dove arriva la luce di un fuoco o di una lanterna: con la tinta della notte anche le pozze di luce erano viola
+	vec3 col = mix(vero, tinta, forza * (0.25 + 0.75 * grigio) * (1.0 - 0.85 * caldo));
 	// le ombre profonde scivolano comunque nel colore della notte
 	col = mix(col, mix(ombra, col, smoothstep(0.0, 0.22, lc + 0.04)), fondo);
 	vec2 q = SCREEN_UV - 0.5;

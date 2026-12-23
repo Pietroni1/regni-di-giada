@@ -54,6 +54,7 @@ var _conto_lontano := 0.0
 var _lontano := false
 static var vento := Vector2.ZERO      # vento del tempo che fa (x, z nel mondo, 0-1): lo aggiorna Cielo
 var in_sella := false
+var _terra: Node3D
 var sottoveste := Color(0, 0, 0, 0)       # colore della veste di sotto (vedi Aspetto.base)
 var da_ritoccare := false      # tiene pronte tutte le capigliature e le barbe (creazione del personaggio)
 var coperto := 0.0                   # quanto maschere ed elmi chiusi nascondono la parte bassa del viso (vedi Aspetto.applica)
@@ -191,7 +192,8 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			mi.material_override = gm
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif parte == "carta":
-			mi.material_override = _dipinto("carta", colore)
+			# carta gialla da talismano: quella del modello, quasi bianca, sulla veste chiara del Mistico non si vedeva
+			mi.material_override = _dipinto("carta", c if c != null else Color(0.88, 0.70, 0.37))
 		else:
 			var st := _dipinto("stoffa", colore)
 			# il ricamo delle stoffe è nel colore delle finiture; sulle finiture stesse e sul colore del regno è d'oro
@@ -543,6 +545,8 @@ func metti_testa(stile: String, capelli: Color, cappuccio := Color(0.15, 0.15, 0
 ## Capigliature del modello (capo_capelli_*): una accesa, le altre spente; sopracciglia nella stessa tinta, ciglia sempre scure.
 func _acconcia(stile: String, capelli: Color, laccio: Color, capi_modello: Array) -> void:
 	var quale: String = Aspetto.CAPI.get(stile, "capelli_corti")
+	if stile == "topknot" and not modello.contains("donna"):
+		quale = "capelli_nodo"          # le due crocchie sono da donna: su predoni e soldati di terracotta ci va il nodo solo
 	if quale != "" and not capi_modello.has(quale):
 		quale = "capelli_lunghi" if stile == "chioma" else "capelli_corti"
 	for n in scheletro.get_children():
@@ -658,6 +662,25 @@ func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
 	Equip.aura_armatura(self, bu, br, _tipo_arma)
 
 
+## Il nodo di ciò che sta sul terreno sotto la figura (cerchio di rune, scintille e fumo ai piedi).
+func terra() -> Node3D:
+	if _terra == null:
+		_terra = Node3D.new()
+		_terra.name = "Terra"
+		add_child(_terra)
+	return _terra
+
+
+func ha_segni() -> bool:
+	return _terra != null
+
+
+## Dove stanno i segni a terra rispetto al corpo: in sella Entita li riporta sotto il cavallo, e più larghi.
+func segni_a_terra(dove: Transform3D) -> void:
+	if _terra != null:
+		_terra.transform = dove
+
+
 ## Aura di classe (effetto permanente, id in BUFFS): la accende attorno al corpo, o la spegne con id vuoto.
 func metti_aura(id: String) -> void:
 	var vecchia := get_node_or_null("AuraClasse")
@@ -676,6 +699,14 @@ func metti_aura(id: String) -> void:
 ## Posa da cavaliere sopra l'animazione «sella»: gambe aperte attorno al destriero (posa_sella.gd).
 var _posa_sella: SkeletonModifier3D = null
 func metti_posa_sella(attiva: bool) -> void:
+	# in sella l'arma sta di traverso sulle gambe: con la luce piena di una spada potenziata il cavaliere diventava tutto viola
+	for a in armi:
+		for l in a.find_children("*", "OmniLight3D", true, false):
+			if not l.has_meta("piena"):
+				l.set_meta("piena", (l as OmniLight3D).light_energy)
+			(l as OmniLight3D).light_energy = float(l.get_meta("piena")) * (0.25 if attiva else 1.0)
+	if not attiva:
+		segni_a_terra(Transform3D.IDENTITY)
 	if scheletro == null:
 		return
 	if attiva and _posa_sella == null:
@@ -759,6 +790,15 @@ func _soffia(velocita: float, dt: float) -> void:
 			mi.set_instance_shader_parameter("spinta", s)
 		else:
 			_stoffe.remove_at(i)
+
+
+## Come sta quando è ferma: "fermo", o un'altra animazione a ciclo ("guardia": le ginocchia piegate, pronta a colpire).
+func riposo(quale: String) -> void:
+	if _albero == null or player == null or not player.has_animation(quale):
+		return
+	var a := (_albero.tree_root as AnimationNodeBlendTree).get_node("a_fermo") as AnimationNodeAnimation
+	if a.animation != quale:
+		a.animation = quale
 
 
 func muovi(velocita: float, dt: float) -> void:

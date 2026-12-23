@@ -787,11 +787,15 @@ static func _tempio(n: Node3D, s: Node3D, l: Dictionary) -> void:
 				lastra.rotation = Vector3(rng.randf_range(-0.012, 0.012), rng.randf_range(-0.03, 0.03), rng.randf_range(-0.012, 0.012))
 			iz += 1
 		ix += 1
-	# il viale: lastre più rade
+	# il viale: lastre più rade, distese sul terreno (oltre i 28 m comincia a scendere)
 	for k in range(9):
 		if k % 4 != 2:
-			var lv := Edifici.scatola(Vector3(4.6 - 0.5 * (k % 3), 0.1, 2.9), Vector3(0.25 * sin(k * 1.9), 0.02, 15.5 + k * 3.1), pietra if k % 2 == 0 else chiara, s)
-			lv.rotation.y = 0.05 * sin(k * 2.7)
+			var lx := 0.25 * sin(k * 1.9)
+			var lz := 15.5 + k * 3.1
+			var larga := 4.6 - 0.5 * (k % 3)
+			var lv := Edifici.scatola(Vector3(larga, 0.24, 2.9), Vector3(lx, _quota(l, lx, lz) - 0.05, lz), pietra if k % 2 == 0 else chiara, s)
+			lv.rotation = Vector3(atan2(_quota(l, lx, lz - 1.3) - _quota(l, lx, lz + 1.3), 2.6), 0.05 * sin(k * 2.7),
+					atan2(_quota(l, lx + larga * 0.45, lz) - _quota(l, lx - larga * 0.45, lz), larga * 0.9))
 	# le colonne, i rocchi a terra
 	for c in l.colonne:
 		_colonna_tempio(s, c, pietra, chiara)
@@ -1127,10 +1131,13 @@ static func _petali(g: Node3D, pos: Vector3, c: Color) -> void:
 	pm.angle_max = 360.0
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.09, 0.06)
+	q.size = Vector2(0.11, 0.11)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR          # la forma del petalo (prima erano rettangolini)
+	m.alpha_scissor_threshold = 0.4
+	m.albedo_texture = Cielo._petalo()
 	m.albedo_color = c.lerp(Color.WHITE, 0.3)
 	m.emission_enabled = true
 	m.emission = c

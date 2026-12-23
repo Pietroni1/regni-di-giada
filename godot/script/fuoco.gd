@@ -9,7 +9,7 @@ extends Node3D
 
 const RUOLI := ["falo", "altare", "braciere"]
 const TINTE := {
-	"fuoco": {"colore": Color(1.0, 0.42, 0.08), "cuore": Color(1.0, 0.9, 0.5), "punta": Color(0.75, 0.1, 0.02), "luce": Color(1.0, 0.58, 0.24), "faville": Color(1.0, 0.6, 0.2)},
+	"fuoco": {"colore": Color(1.0, 0.42, 0.08), "cuore": Color(1.0, 0.9, 0.5), "punta": Color(0.75, 0.1, 0.02), "luce": Color(1.0, 0.70, 0.44), "faville": Color(1.0, 0.6, 0.2)},
 	"spettro": {"colore": Color(0.1, 0.85, 0.7), "cuore": Color(0.85, 1.0, 0.95), "punta": Color(0.05, 0.25, 0.55), "luce": Color(0.3, 0.95, 0.8), "faville": Color(0.5, 1.0, 0.9)},
 }
 
@@ -187,12 +187,13 @@ static func _faville(taglia: float, c: Color) -> GPUParticles3D:
 	pm.scale_curve = ct
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.06, 0.06)
+	q.size = Vector2(0.1, 0.1)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_texture = Equip.alone()          # tonde: senza immagine erano quadratini
 	m.albedo_color = Color(c.r, c.g, c.b, 0.95)
 	q.material = m
 	p.draw_pass_1 = q
@@ -202,7 +203,7 @@ static func _faville(taglia: float, c: Color) -> GPUParticles3D:
 ## Colonna di fumo che sale e si allarga (si vede da lontano: dice «lì c'è un fuoco»).
 static func _fumo(taglia: float) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = 16
+	p.amount = 26
 	p.lifetime = 9.0
 	p.preprocess = 9.0
 	p.position = Vector3(0, 1.6 * taglia, 0)
@@ -219,6 +220,8 @@ static func _fumo(taglia: float) -> GPUParticles3D:
 	pm.gravity = Vector3(0.22, 0.12, 0.08)             # il vento la piega appena
 	pm.angle_min = 0.0
 	pm.angle_max = 360.0
+	pm.angular_velocity_min = -14.0                    # gli sbuffi si girano piano salendo
+	pm.angular_velocity_max = 14.0
 	pm.scale_min = 0.9 * taglia
 	pm.scale_max = 1.4 * taglia
 	var cs := Curve.new()
@@ -237,13 +240,14 @@ static func _fumo(taglia: float) -> GPUParticles3D:
 	pm.color_ramp = gt
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(1.5, 1.5)
+	q.size = Vector2(1.9, 1.9)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = _disco()
+	m.albedo_texture = Equip.sbuffo()          # sfilacciati: coi dischi il fumo saliva a palle
+	m.billboard_keep_scale = true
 	m.disable_receive_shadows = true
 	q.material = m
 	p.draw_pass_1 = q

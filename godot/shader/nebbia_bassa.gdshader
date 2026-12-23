@@ -24,7 +24,9 @@ void fog() {
 	float n = texture(rumore, p).r * 0.65 + texture(rumore, p * 2.3 + 0.37).r * 0.35;
 	float banchi = smoothstep(0.38, 0.72, n);
 	float conca = 1.0 + 1.2 * smoothstep(quota_base + 4.0, quota_base - 2.0, h);
-	float strato = smoothstep(spessore * conca, 0.0, su) * step(-1.5, su);
+	// verso l'alto si dirada piano: quando finiva di colpo, in lontananza il tetto dei banchi era una riga dritta
+	float alta = spessore * conca;
+	float strato = exp(-max(su, 0.0) / (alta * 0.42)) * smoothstep(alta * 3.4, alta * 1.4, su) * step(-1.5, su);
 	float dentro = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
 	float aperto = mix(0.22, 1.0, smoothstep(5.0, 13.0, distance(WORLD_POSITION.xz, qui.xz)));
 	DENSITY = densita * banchi * strato * conca * dentro * aperto;
