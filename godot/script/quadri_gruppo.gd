@@ -193,5 +193,5 @@ class Compagno:
 		if capo:                                 # il capogruppo porta la corona
 			Pezzi.rango(self, Vector2(dopo + 6.0, y - 5.5), 7.0, 2, Stile.ORO)
 			dopo += 20.0
-		var nota := "caduto" if _giu else ("disconnesso" if assente else "")
+		var nota := "a terra" if _giu else ("non in linea" if assente else "")
 		Pezzi.scrivi(self, Vector2(dopo, y), nota if nota != "" else str(_liv), 15, Color(1.0, 0.55, 0.45) if _giu else Stile.TESTO_3, -1)

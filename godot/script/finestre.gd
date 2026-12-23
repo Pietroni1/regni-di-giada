@@ -50,8 +50,12 @@ func _ready() -> void:
 		fabbro.esito(m)
 		aggiorna())
 	Rete.su("dialog", func(m: Dictionary) -> void: dialogo.mostra(m))
-	Rete.su("stable", func(m: Dictionary) -> void: scuderia.mostra(m))
-	Rete.su("trial", func(m: Dictionary) -> void: prove.mostra(m))
+	Rete.su("stable", func(m: Dictionary) -> void:
+		scuderia.mostra(m)
+		prima_le_missioni())
+	Rete.su("trial", func(m: Dictionary) -> void:
+		prove.mostra(m)
+		prima_le_missioni())
 	Rete.su("applied", func(m: Dictionary) -> void: gioco.hud.avvisa(String(m.get("m", ""))))
 
 
@@ -70,6 +74,13 @@ func _accanto(f: Finestra) -> void:
 	inventario.apri()
 	f.davanti()
 	aggiorna()
+	prima_le_missioni()
+
+
+## Chi vende e insieme affida una missione apre due finestre: quella della missione resta davanti.
+func prima_le_missioni() -> void:
+	if gioco.missioni != null and gioco.missioni.colloquio != null and gioco.missioni.colloquio.visible:
+		gioco.missioni.colloquio.davanti()
 
 
 ## Toglie subito quello che c'è in un contenitore (così i nuovi pezzi non si mescolano ai vecchi per un fotogramma).

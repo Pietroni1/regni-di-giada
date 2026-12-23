@@ -51,6 +51,7 @@ func _ready() -> void:
 	_metti_sfondo(String(_arg.get("sfondo", "")))
 	if _arg.has("scala"):
 		Impostazioni.set("scala", float(_arg.scala))
+		Impostazioni.scala_interfaccia(true)
 	if _arg.has("icone"):
 		await _tavola_icone(String(_arg.icone))
 		get_tree().quit()
@@ -158,7 +159,7 @@ func _figura(info: Dictionary, x: float, z: float, mio := false) -> Entita:
 	e.id = int(info.id)
 	e.info = info
 	e.tipo = String(info.k)
-	e.nome = String(info.n)
+	e.nome = str(info.n)
 	e.io = mio
 	e.x = x
 	e.z = z
@@ -237,16 +238,22 @@ func _borsa() -> Dictionary:
 func _missioni() -> Dictionary:
 	return {"cat": 37, "tot": 46, "a": [
 		{"id": "c38", "g": 0, "liv": 48, "ti": "Un re che non risponde", "d": "Oltre la Porta dei Giuramenti c'è una città che nessuno abita più. Raggiungila e guarda se il trono è davvero vuoto.", "a": "Viandante Lu", "ok": 0,
-			"ob": [{"t": "Raggiungi le Vestigia del Trono Vuoto", "p": 1, "n": 1}, {"t": "Abbatti i Servi Senza Nome", "p": 3, "n": 8}], "pr": "12% di livello, 4200 tael, Corazza della Gru", "dove": {"x": 60, "z": -60, "n": "Vestigia del Trono Vuoto"}},
-		{"id": "g_lame", "g": 1, "liv": 45, "ti": "Lame che non dormono", "d": "Le spade dell'Altopiano si sono rialzate da sole.", "a": "Scrivana Mei", "ok": 0, "ob": [{"t": "Schegge di lama", "p": 5, "n": 6}], "pr": "3% di livello, 900 tael"},
-		{"id": "g_serpi", "g": 1, "liv": 45, "ti": "La sabbia si muove", "d": "", "a": "Scrivana Mei", "ok": 1, "ob": [{"t": "Serpi delle Dune", "p": 10, "n": 10}], "pr": "3% di livello, 850 tael"}],
+			"ob": [{"t": "Raggiungi le Vestigia del Trono Vuoto", "p": 1, "n": 1}, {"t": "Abbatti i Servi Senza Nome", "p": 3, "n": 8}], "pr": "", "prd": [{"k": "exp", "n": 124000}, {"k": "tael", "n": 4200}, {"k": "ogg", "v": {"id": "corazza_45", "r": 2, "b": [["vit", 14]], "s": [null]}}, {"k": "ogg", "v": {"id": "ginseng_g", "n": 10}}], "dove": {"x": 60, "z": -60, "n": "Vestigia del Trono Vuoto"}},
+		{"id": "g_lame", "g": 1, "liv": 45, "ti": "Lame che non dormono", "d": "Le spade dell'Altopiano si sono rialzate da sole.", "a": "Scrivana Mei", "ok": 0, "ob": [{"t": "Schegge di lama", "p": 5, "n": 6}], "pr": "", "prd": [{"k": "exp", "n": 31000}, {"k": "tael", "n": 900}, {"k": "scrigno"}], "dove": {"x": 20, "z": 30, "n": "Lama Errante"}},
+		{"id": "g_serpi", "g": 1, "liv": 45, "ti": "La sabbia si muove", "d": "", "a": "Scrivana Mei", "ok": 1, "ob": [{"t": "Serpi delle Dune", "p": 10, "n": 10}], "pr": "", "prd": [{"k": "exp", "n": 31000}, {"k": "tael", "n": 850}], "dove": {"x": -170, "z": 172, "n": "Scrivana Mei"}}],
 		"png": {"guida": "?", "scrivano": "?"}, "gg": {"fatte": 1, "tot": 4, "libere": 1}, "pross": {"ti": "La litania nella polvere", "liv": 51, "da": "Viandante Lu", "ok": 0}}
 
 
 func _boss_mondo() -> Array:
-	return [{"id": "colosso_ardente", "n": "Colosso Ardente", "liv": 32, "zona": "Valle delle Braci", "x": 0, "z": 206, "vivo": 1, "hp": 64, "tra": 0},
-			{"id": "madre_canne", "n": "Madre delle Canne Cantanti", "liv": 40, "zona": "Selva dei Mille Steli", "x": 6060, "z": 40, "vivo": 0, "hp": 0, "tra": 1260000},
-			{"id": "re_miraggio", "n": "Re del Miraggio Rosso", "liv": 50, "zona": "Distesa dei Venti Rossi", "x": 7040, "z": -60, "vivo": 0, "hp": 0, "tra": 2460000}]
+	var out: Array = []
+	for id: String in Dati.gioco.BOSS_MONDO:
+		var d: Dictionary = Dati.gioco.BOSS_MONDO[id]
+		var c := Vector2.ZERO
+		if String(d.luogo) != "mondo":
+			c = Vector2(float(Mappe.definizioni()[d.luogo].cx), float(Mappe.definizioni()[d.luogo].cz))
+		var desto := out.is_empty()
+		out.append({"id": id, "n": String(Dati.gioco.MOBS[id].name), "liv": int(d.liv), "zona": d.zona, "x": c.x + float(d.x), "z": c.y + float(d.z), "vivo": 1 if desto else 0, "hp": 64 if desto else 0, "tra": 0 if desto else 1260000 * out.size() - 700000 * (out.size() / 2)})
+	return out
 
 
 # ------------------------------------------------------------------ gli stati
@@ -308,6 +315,25 @@ func _stato(s: String) -> void:
 			_figura({"id": 301, "k": "n", "role": "fabbro", "n": "Mastro Goro", "kd": g.regno}, m.x - 3.4, m.z - 3.0)
 		"prova":
 			g.prova = {"kl": 7, "elapsed": 312000, "limit": 900000, "penalty": 15000, "forces": 61, "need": 100, "boss": 100, "bossName": "Shen, il Custode Insonne", "bossDead": 0, "deaths": 1, "rit": "sigilli", "tes": 1, "done": 0, "affixes": Dati.gioco.AFFIXES.keys().slice(0, 2), "ricevuto": ora}
+		"bottino":
+			var i := 0
+			for q in [["spada_45", 3, 2], ["ginseng_g", 0, 0], ["gemma_rubino_1", 0, 0], ["zanna_lupo", 0, 0], ["corazza_45", 1, 0], ["elmo_40", 2, 0], ["minerale_ferro", 0, 0], ["calzari_45", 4, 0]]:
+				var o := _figura({"id": 700 + i, "k": "d", "it": q[0], "n": 1 + (i * 3) % 5, "r": q[1], "up": q[2]}, m.x - 1.2 + 0.34 * i, m.z - 3.0 + 0.5 * (i % 3))
+				o.rarita = q[1]
+				o.nome = Oggetti.nome({"id": q[0], "up": q[2]})
+				o.colore_nome = IconeOggetti.colore_rarita(q[1])
+				i += 1
+			for n in [420, 420, 510]:
+				g.hud.targhette.esperienza(m.testa() + Vector3(0, 0.6, 0), n)
+		"cripta", "forgia", "giardino":
+			# dentro una Prova: solo la pianta, senza costruire le stanze
+			g.cripta = Cripta.solo_pianta(800.0, 0.0, s, {"v": 1})
+			g.cripta.ritorno = String((g.cripta.composta.ritorni as Array)[0].id) if not (g.cripta.composta.ritorni as Array).is_empty() else ""
+			g._dentro = true
+			var s_p: Array = g.cripta.composta.spawn
+			m.x = 800.0 + float(s_p[0])
+			m.z = float(s_p[1]) + 14.0
+			g.cripta.compagni = [[2, float(s_p[0]) + 2.0, float(s_p[1]) + 9.0, 0], [3, float(s_p[0]) - 3.0, float(s_p[1]) + 5.0, 1]]
 		"arena":
 			Rete._gestori["arena"][0].call({"n": 5, "io": {"u": 7, "m": 2, "s": 4, "b": 5}, "cl": [{"n": m.nome, "kd": "fenice", "u": 7, "m": 2, "s": 4}, {"n": "Shiro", "kd": "tigre", "u": 5, "m": 3, "s": 0}, {"n": "Aiko", "kd": "drago", "u": 2, "m": 6, "s": 0}]})
 			m.x = 8000.0
@@ -365,15 +391,29 @@ func _apri(f: String) -> void:
 				{"id": "giardino", "n": "Giardino della Luna Sommersa", "min": 50, "tl": 1200, "best": 0, "desc": "Una notte che non passa."}]})
 		"scuderia": tratta.call("stable", {"npc": 0})
 		"viaggi": tratta.call("viaggio", {"npc": 0, "qui": "", "n": {"selva": 2, "arena": 4}})
-		"imprese":
-			tratta.call("imprese", {"l": [{"n": "Il trono resta vuoto", "desc": "Abbatti Colui che Sedeva", "fatto": 0, "v": 0, "max": 1, "ti": "senza_re"}, {"n": "La luna ripescata", "desc": "Supera il Giardino della Luna Sommersa", "fatto": 1, "v": 1, "max": 1},
-					{"n": "Cento cadute altrui", "desc": "Abbatti 100 avversari nell'Arena", "fatto": 0, "v": 37, "max": 100}], "titoli": Dati.gioco.TITOLI.keys().slice(0, 3), "tit": Dati.gioco.TITOLI.keys()[0], "boss": {"colosso_ardente": 3}})
+		"imprese", "imprese_1", "imprese_2":
+			var l: Array = []
+			var titoli: Array = []
+			for q: Dictionary in Dati.gioco.IMPRESE:
+				var n := l.size()
+				var fatta := n in [0, 6, 8]
+				if fatta and String(q.get("titolo", "")) != "":
+					titoli.append(String(q.titolo))
+				l.append({"id": q.id, "n": q.nome, "desc": q.desc, "v": q.n if fatta else int(float(q.n) * 0.37), "max": q.n, "fatto": 1 if fatta else 0, "ti": q.get("titolo", "")})
+			tratta.call("imprese", {"l": l, "titoli": titoli, "tit": titoli[0], "boss": {"colosso_ardente": 3, "madre_canne": 1}})
 			g.altolivello.apri_imprese()
-		"onori": tratta.call("onori", {"npc": 0, "onore": 340, "sett": 12, "fine": 260000000, "io": {"pos": 2, "p": 84, "u": 9, "m": 4, "b": 5}, "cl": [{"n": "Shiro", "kd": "tigre", "p": 120, "u": 13, "m": 6}, {"n": g.me.nome, "kd": g.regno, "p": 84, "u": 9, "m": 4}],
-				"campioni": ["Aiko"], "negozio": [{"i": 0, "titolo": Dati.gioco.TITOLI.keys()[1], "costo": 200}, {"i": 1, "id": "gemma_rubino_1", "n": 2, "costo": 120}, {"i": 2, "tael": 5000, "costo": 90}]})
+			if f != "imprese":
+				var voce := g.altolivello.libro._voci.get_child(int(f.right(1))) as Button
+				voce.button_pressed = true
+				voce.pressed.emit()
+		"onori": tratta.call("onori", {"npc": 0, "onore": 340, "sett": 12, "fine": 260000000, "io": {"pos": 2, "p": 84, "u": 9, "m": 4, "b": 5}, "cl": [{"n": "Shiro", "kd": "tigre", "p": 120, "u": 13, "m": 6}, {"n": g.me.nome, "kd": g.regno, "p": 84, "u": 9, "m": 4}, {"n": "Yumi", "kd": "drago", "p": 61, "u": 7, "m": 5}, {"n": "Ren", "kd": g.regno, "p": 22, "u": 3, "m": 9}],
+				"campioni": ["Aiko"], "negozio": [{"i": 0, "titolo": "sfidante", "costo": 300, "ha": 1}, {"i": 1, "titolo": "lama_cremisi", "costo": 1500}, {"i": 2, "id": "essenza_celeste", "n": 1, "costo": 120}, {"i": 3, "id": "gemma_rubino_2", "n": 1, "costo": 450},
+						{"i": 4, "id": "gemma_zaffiro_2", "n": 1, "costo": 450}, {"i": 5, "id": "sigillo_ascensione", "n": 1, "costo": 700}, {"i": 6, "tael": 25000, "costo": 100}]})
 		"diario": g.missioni.apri_chiudi()
+		"offerta": tratta.call("mis_png", {"npc": 0, "n": "Guardia Bo — Guardia della porta", "offerte": [{"id": "c02", "g": 0, "ti": "Lupi alle porte", "d": "«Di notte i lupi grigi ululano sotto le mura. Esci dalla porta e sfoltisci il branco, poi riferisci alla guardia.»",
+				"ob": [{"t": "Lupi abbattuti", "n": 6}], "prd": [{"k": "exp", "n": 90}, {"k": "tael", "n": 50}, {"k": "ogg", "v": {"id": "ginseng_p", "n": 5}}, {"k": "destriero"}]}], "consegne": []})
 		"missione": tratta.call("mis_png", {"npc": 0, "n": "Viandante Lu", "offerte": [{"id": "c39", "g": 0, "ti": "La guardia della Via Regia", "d": "Lungo la via stanno otto re di pietra e davanti a loro marcia ancora chi giurò di difenderli. Non sanno che la guerra è finita. Diglielo tu, nell'unico modo che capiscono.",
-				"ob": [{"t": "Abbatti gli Armigeri del Trono Vuoto", "n": 10}, {"t": "Abbatti i Segugi di Cenere", "n": 6}], "pr": "14% di livello, 4800 tael, Elmo della Gru"}], "consegne": [{"id": "g_serpi", "g": 1, "ti": "La sabbia si muove", "pr": "3% di livello, 850 tael"}]})
+				"ob": [{"t": "Abbatti gli Armigeri del Trono Vuoto", "n": 10}, {"t": "Abbatti i Segugi di Cenere", "n": 6}], "pr": "", "prd": [{"k": "exp", "n": 140000}, {"k": "tael", "n": 4800}, {"k": "ogg", "v": {"id": "elmo_45", "r": 2}, "forse": 1}]}, {"id": "g_corte", "g": 1, "ti": "La corte caduta", "d": "", "ob": [{"t": "Mostri delle Vestigia", "n": 20}], "prd": [{"k": "exp", "n": 31000}, {"k": "scrigno"}]}], "consegne": [{"id": "g_serpi", "g": 1, "ti": "La sabbia si muove", "prd": [{"k": "exp", "n": 31000}, {"k": "tael", "n": 850}, {"k": "scrigno"}]}]})
 		"amici":
 			tratta.call("amici", {"list": [{"n": "Yumi", "on": 1, "lvl": 48, "cls": "mistico", "z": "Borgo delle Braci"}, {"n": "Ren", "on": 1, "lvl": 47, "cls": "monaco", "z": "Altopiano delle Spade Spezzate"}, {"n": "Hana", "on": 0, "lvl": 44, "cls": "lama"}, {"n": "Tetsu", "on": 0, "lvl": 12, "cls": "ombra"}]})
 			g.sociale.apri_chiudi("amici")
@@ -386,6 +426,13 @@ func _apri(f: String) -> void:
 		"tasti": g.sociale.apri_chiudi("tasti")
 		"quantita": g.sociale._chiedi_quantita("Quanti ne depositi?", 42, func(_n: int) -> void: pass)
 		"mappa": g.mappa.apri_chiudi()
+		"mappa_selva", "mappa_distesa", "mappa_vestigia", "mappa_lago", "mappa_arena":
+			g.mappa.apri()
+			g.mappa.scegli(f.substr(6))
+		"mappa_vicino":
+			g.mappa.segno = Vector2(38, -120)
+			g.mappa.mostra(Vector2(float(Dati.KINGDOMS[g.regno].village.x), float(Dati.KINGDOMS[g.regno].village.z)))
+			g.mappa.veduta.guarda(Vector2(float(Dati.KINGDOMS[g.regno].village.x), float(Dati.KINGDOMS[g.regno].village.z)), 4.0)
 
 
 # ------------------------------------------------------------------ la tavola delle icone
@@ -397,7 +444,7 @@ func _tavola_icone(quali: String) -> void:
 	var voci: Array = []
 	match quali:
 		"emblemi": voci = ["lama", "ombra", "monaco", "mistico", "fenice", "tigre", "drago", "regno", "classe", "volto", "capelli", "pelle", "segni", "dado", "indietro", "avanti", "piu", "cestino", "ingranaggio", "colpo", "esci", "gira", "uomo", "donna",
-				"borsa", "diario", "mappa", "amici", "coppa", "moneta", "incudine", "cavallo", "sigillo", "bussola", "baratto", "forziere", "tastiera", "voce", "aiuto", "fuoco", "pietra", "tiranno", "furia", "eco"]
+				"borsa", "diario", "mappa", "amici", "coppa", "moneta", "incudine", "cavallo", "sigillo", "bussola", "baratto", "forziere", "tastiera", "voce", "aiuto", "fuoco", "pietra", "tiranno", "furia", "eco", "scrigno", "villaggio", "ponte", "giardino", "torre", "cimitero", "neve", "tempio", "santuario", "obelisco"]
 		"oggetti": voci = Dati.ITEMS.keys()
 		_: voci = Icone.MAPPA.keys()
 	var lato := 72.0 if quali == "emblemi" else 56.0

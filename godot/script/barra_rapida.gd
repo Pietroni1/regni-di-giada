@@ -494,8 +494,7 @@ class Gemma:
 			ci.draw_circle(c, R, Color(1.0, 0.97, 0.82, 0.55 * _lampo), true, -1.0, true)
 			ci.draw_arc(c, R + 8.0 + 34.0 * (1.0 - _lampo), 0.0, TAU, 64, Color(1.0, 0.90, 0.58, 0.8 * _lampo), 3.0, true)
 		var chiave := Tasti.nome_breve_di("suprema")
-		var l := Pezzi.larga(chiave, 15) + 9.0
-		Pezzi.targa_tasto(ci, Vector2(c.x - maxf(l, 20.0) * 0.5, c.y + R - 6.0), chiave, 15, _pronta)
+		Pezzi.targa_tasto(ci, Vector2(c.x - R - 6.0, c.y - R - 3.0), chiave, 15, _pronta)          # in alto a sinistra, come sugli altri tasti
 
 	func _make_custom_tooltip(_t: String) -> Object:
 		var S: Dictionary = Dati.gioco.SUPREMA

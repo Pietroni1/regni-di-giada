@@ -8,7 +8,8 @@ extends RefCounted
 ##   Emblemi.anello(150)                                             l'anello di luna, animato
 ## Segni: lama ombra monaco mistico · fenice tigre drago · regno classe volto capelli pelle segni · dado indietro avanti
 ## piu cestino ingranaggio colpo esci gira uomo donna · borsa diario mappa amici coppa moneta incudine cavallo sigillo
-## bussola baratto forziere tastiera voce aiuto fuoco · pietra tiranno furia brace eco (gli affissi delle Prove) · scrigno.
+## bussola baratto forziere tastiera voce aiuto fuoco · pietra tiranno furia brace eco (gli affissi delle Prove) · scrigno
+## · i luoghi sulla mappa: villaggio ponte giardino torre cimitero neve tempio santuario obelisco.
 
 const LUCE := Color(1.0, 0.93, 0.74)
 const MEZZO := Color(0.88, 0.71, 0.40)
@@ -278,6 +279,100 @@ class Penna:
 			"tiranno": _corona()
 			"furia": _artigli()
 			"eco": _spirito()
+			"villaggio": _pagoda()
+			"ponte": _ponte()
+			"giardino": _fonte()
+			"torre": _torre()
+			"cimitero": _lapide()
+			"neve": _casa()
+			"tempio": _colonne()
+			"santuario": _portale()
+			"obelisco": _obelisco()
+
+	# ------------------------------------------------------------------ i luoghi della mappa: poche forme piene, si leggono a 20 punti
+	func _tetto(y: float, mezzo: float, alto: float, c: Color) -> void:
+		forma([50, y - alto, 50 + mezzo * 0.52, y - alto * 0.34, 50 + mezzo, y - alto * 0.16, 50 + mezzo * 0.92, y + 4, 50 - mezzo * 0.92, y + 4, 50 - mezzo, y - alto * 0.16, 50 - mezzo * 0.52, y - alto * 0.34], c)
+
+	func _pagoda() -> void:
+		forma([32, 54, 68, 54, 68, 88, 32, 88], B)
+		forma([43, 66, 57, 66, 57, 88, 43, 88], Color(0.05, 0.06, 0.15))
+		forma([38, 28, 62, 28, 62, 46, 38, 46], M)
+		_tetto(54, 42, 24, L)
+		_tetto(28, 30, 22, L)
+		forma([46, 2, 54, 2, 52, 12, 48, 12], M)
+		forma([22, 86, 78, 86, 82, 94, 18, 94], M)
+
+	func _ponte() -> void:
+		var su := []
+		var giu := []
+		for i in range(13):
+			var t := i / 12.0
+			su.append(Vector2(8 + 84 * t, 62 - 26 * sin(PI * t)))
+			giu.append(Vector2(8 + 84 * t, 74 - 24 * sin(PI * t)))
+		giu.reverse()
+		forma(su + giu, L)
+		for i in range(5):
+			var t := 0.08 + 0.21 * i
+			var y := 62.0 - 26.0 * sin(PI * t)
+			linea([8 + 84 * t, y, 8 + 84 * t, y - 18], 6, M)
+		var c := []
+		for i in range(13):
+			c.append(Vector2(8 + 84 * i / 12.0, 46 - 26 * sin(PI * i / 12.0)))
+		linea(c, 5, M)
+		for y: float in [82.0, 92.0]:
+			linea([14, y, 26, y - 4, 38, y, 50, y - 4, 62, y, 74, y - 4, 86, y], 4, B)
+
+	func _fonte() -> void:
+		forma([14, 62, 86, 62, 76, 82, 24, 82], L)
+		forma([34, 82, 66, 82, 70, 92, 30, 92], M)
+		linea([10, 62, 90, 62], 7, M)
+		foglia(50, 60, 50, 6, 13, 0.0, L, 0.7)
+		foglia(46, 58, 22, 26, 9, -0.30, M, 0.8)
+		foglia(54, 58, 78, 26, 9, 0.30, M, 0.8)
+
+	func _torre() -> void:
+		forma([32, 92, 30, 26, 38, 20, 42, 30, 50, 14, 57, 24, 62, 18, 70, 34, 68, 92], M)
+		forma([50, 92, 50, 14, 57, 24, 62, 18, 70, 34, 68, 92], B)
+		forma([45, 40, 55, 40, 55, 58, 45, 58], Color(1.0, 0.96, 0.75))
+		forma([20, 88, 80, 88, 86, 95, 14, 95], L)
+
+	func _lapide() -> void:
+		var g := [Vector2(26, 86), Vector2(26, 40)]
+		for i in range(11):
+			g.append(Vector2(50, 40) + Vector2.from_angle(PI + PI * i / 10.0) * Vector2(24, 26))
+		g.append(Vector2(74, 86))
+		forma(g, M)
+		linea([38, 44, 62, 44], 5, B)
+		linea([38, 56, 62, 56], 5, B)
+		linea([38, 68, 54, 68], 5, B)
+		forma([14, 84, 86, 84, 90, 94, 10, 94], L)
+
+	func _casa() -> void:
+		forma([24, 52, 76, 52, 76, 88, 24, 88], B)
+		forma([42, 62, 58, 62, 58, 88, 42, 88], Color(1.0, 0.88, 0.55))
+		forma([50, 14, 92, 54, 84, 60, 50, 32, 16, 60, 8, 54], L)
+		forma([50, 32, 78, 55, 22, 55], M)
+		linea([10, 92, 90, 92], 8, L)
+
+	func _colonne() -> void:
+		forma([12, 18, 74, 18, 68, 32, 12, 32], L)
+		for x: float in [18.0, 42.0]:
+			forma([x, 34, x + 14, 34, x + 13, 84, x + 1, 84], M)
+			linea([x + 7, 38, x + 7, 80], 3, B)
+		forma([70, 54, 77, 48, 84, 58, 83, 84, 71, 84], M)
+		forma([8, 84, 92, 84, 92, 94, 8, 94], L)
+
+	func _portale() -> void:
+		forma([4, 18, 50, 24, 96, 18, 92, 34, 50, 38, 8, 34], L)
+		forma([16, 48, 84, 48, 84, 57, 16, 57], M)
+		for x: float in [24.0, 66.0]:
+			forma([x, 36, x + 10, 36, x + 11, 94, x - 1, 94], M)
+		forma([46, 36, 54, 36, 54, 48, 46, 48], B)
+
+	func _obelisco() -> void:
+		forma([50, 4, 66, 26, 62, 82, 38, 82, 34, 26], M)
+		forma([50, 4, 50, 82, 38, 82, 34, 26], L)
+		forma([24, 82, 76, 82, 82, 94, 18, 94], B)
 
 	## Una lama dritta: impugnatura in (x1,y1), punta in (x2,y2).
 	func _spada(x1: float, y1: float, x2: float, y2: float, larga: float, chiaro: Color, scuro: Color, elsa := 1.0) -> void:

@@ -385,6 +385,15 @@ func _stendi_velo(dove: String) -> void:
 	velo = Velo.new()
 	velo.luogo = dove
 	add_child(velo)
+	velo.resta(get_tree().root.content_scale_factor)
+
+
+## La grandezza dell'interfaccia scelta nelle impostazioni vale nel mondo; le schermate d'ingresso restano a misura intera.
+## Si cambia solo a velo chiuso.
+func _grandezza(nel_mondo: bool) -> void:
+	Impostazioni.scala_interfaccia(nel_mondo)
+	if velo != null:
+		velo.resta(get_tree().root.content_scale_factor)
 
 
 func _apri_velo() -> void:
@@ -431,6 +440,7 @@ func _vai_nel_mondo(id: int) -> void:
 	if not await _finche(func() -> bool: return gioco.me != null, PAZIENZA, "Il server non ha fatto entrare %s. Riprova." % String(chi.get("name", ""))):
 		_torna_alla_soglia()
 		return
+	_grandezza(true)
 	# le prime entità arrivano subito dopo; in un posto deserto non ce ne sono, e non si aspetta a lungo
 	await _finche(func() -> bool: return gioco.ents.size() > 1, 1.5)
 	await _fotogrammi(3, 8)
@@ -485,6 +495,7 @@ func _torna_alla_soglia() -> void:
 		_stendi_velo("")
 		velo.mostra(false, false)
 		await velo.chiuso
+	_grandezza(false)
 	velo.daccapo("La soglia dei Regni")
 	velo.avanza(0.0, "Il sentiero si richiude alle spalle")
 	if gioco != null:

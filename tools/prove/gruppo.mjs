@@ -225,7 +225,7 @@ async function provaGruppo() {
   // espulsione
   await invita(T, D);
   T.manda({ t: 'pkick', id: D.id });
-  const esp = await D.forse(m => m.t === 'sys' && /espulso/.test(m.m), 2000);
+  const esp = await D.forse(m => m.t === 'sys' && /ti ha tolto dal gruppo/.test(m.m), 2000);
   await T.finche(() => T.party && T.party.members.length === 2, 3000);
   verifica(esp && !D.party && T.party.members.length === 2, `espulsione: «${esp && esp.m}»`);
   // il capo esce: passa al primo rimasto; poi il gruppo di due si scioglie

@@ -321,7 +321,7 @@ export const IMPRESE = [
   { id: 'oltre_miraggio', nome: 'Oltre il miraggio', desc: 'Abbatti il Re del Miraggio Rosso.', c: 're_miraggio', n: 1, titolo: 'oltre_miraggio' },
   { id: 'senza_re', nome: 'Il trono resta vuoto', desc: 'Abbatti Colui che Sedeva nelle Vestigia del Trono Vuoto.', c: 'colui_che_sedeva', n: 1, titolo: 'senza_re' },
   { id: 'veglia_lago', nome: 'Buonanotte', desc: 'Rimetti a dormire il Dormiente del Lago.', c: 'dormiente_lago', n: 1, titolo: 'veglia_lago' },
-  { id: 'cacciatore_leggende', nome: 'Cacciatore di leggende', desc: 'Abbatti tre volte ciascuno dei tre boss del mondo.', tutti: ['colosso_ardente', 'madre_canne', 're_miraggio'], n: 3, titolo: 'cacciatore_leggende' },
+  { id: 'cacciatore_leggende', nome: 'Cacciatore di leggende', desc: 'Abbatti tre volte ciascuno il Colosso Ardente, la Madre delle Canne e il Re del Miraggio.', tutti: ['colosso_ardente', 'madre_canne', 're_miraggio'], n: 3, titolo: 'cacciatore_leggende' },
   { id: 'forgia_spenta', nome: 'La fornace spenta', desc: 'Completa la Prova della Forgia.', c: 'fatte_forgia', n: 1, titolo: 'cuore_brace' },
   { id: 'luna_ripescata', nome: 'La luna ripescata', desc: 'Completa la Prova del Giardino.', c: 'fatte_giardino', n: 1, titolo: 'figlio_luna' },
   { id: 'sigillo_8', nome: "Sigillo d'argento", desc: 'Completa in tempo una Prova del Sigillo +8 o più.', c: 'sigillo', n: 8, titolo: 'custode_sigillo' },

@@ -33,18 +33,6 @@ static func ruolo_di(sk: Dictionary) -> String:
 	return ruolo
 
 
-const SFONDO := Color(0.06, 0.05, 0.05, 0.82)          # DA TOGLIERE quando le finestre sono tutte nello stile nuovo
-static func stile(colore: Color, bordo := Color(0, 0, 0, 0), raggio := 4, spessore := 1) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = colore
-	s.set_corner_radius_all(raggio)
-	if bordo.a > 0.0:
-		s.border_color = bordo
-		s.set_border_width_all(spessore)
-	s.set_content_margin_all(6)
-	return s
-
-
 var gioco                                    # Gioco (non tipizzato per evitare il riferimento circolare)
 var radice: Control
 var targhette: Targhette
@@ -138,7 +126,7 @@ func _disponi() -> void:
 	var s := radice.size
 	_misura = s
 	quadro.position = Vector2(BORDO, 10)
-	gruppo.position = Vector2(BORDO + 6.0, 198)
+	gruppo.position = Vector2(BORDO + 6.0, 204)
 	minimappa.position = Vector2(s.x - Minimappa.LATO - Minimappa.ANELLO - BORDO, BORDO + Minimappa.ANELLO)
 	var libero := s.x * 0.5 - BarraRapida.LARGA * 0.5 - 11.0 - BORDO - 20.0
 	var stretto := libero < 350.0

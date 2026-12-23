@@ -33,6 +33,24 @@ func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0) -> void:
 		numeri.pop_front()
 
 
+## L'esperienza guadagnata: più uccisioni in fila si sommano nella stessa scritta, che riparte.
+func esperienza(pos: Vector3, quanta: int) -> void:
+	if not Impostazioni.numeri_danno or quanta <= 0:
+		return
+	var n: Dictionary = {}
+	for q in numeri:
+		if q.has("esp") and q.eta < 0.85:
+			n = q
+	if n.is_empty():
+		n = {"p": pos, "c": Color(0.78, 0.66, 1.0), "g": 0.8, "m": 20, "lato": 0.0, "esp": 0, "t": "", "l": 0.0, "eta": 0.0}
+		numeri.append(n)
+	n.esp += quanta
+	n.t = "+%s esp" % Pezzi.migliaia(n.esp)
+	n.l = Pezzi.larga(n.t, n.m, Stile.titoli())
+	n.p = pos
+	n.eta = 0.0
+
+
 func _process(dt: float) -> void:
 	for i in range(numeri.size() - 1, -1, -1):
 		numeri[i].eta += dt
@@ -194,6 +212,19 @@ func _oggetto(e: Entita, d: float, cam: Camera3D) -> void:
 		return
 	var l := Pezzi.larga(e.nome, 15)
 	var r := Rect2(p + Vector2(-l * 0.5 - 8.0, -16.0), Vector2(l + 16.0, 21.0))
+	# un mucchio d'oggetti: i nomi si impilano verso l'alto, un filo riporta al proprio
+	var salti := 0
+	while _occupato(r):
+		salti += 1
+		if salti > 9:
+			return
+		r.position.y -= 23.0
+	_posti.append(r)
+	if salti > 0:
+		draw_line(p + Vector2(0, 4), Vector2(p.x, r.end.y), Color(0.01, 0.015, 0.05, 0.55), 3.0, true)
+		draw_line(p + Vector2(0, 4), Vector2(p.x, r.end.y), Color(e.colore_nome, 0.55), 1.2, true)
+		draw_circle(p + Vector2(0, 4), 2.4, Color(e.colore_nome, 0.8), true, -1.0, true)
+		p.y = r.position.y + 16.0
 	var rid := get_canvas_item()
 	var s := Stile.d_smussi(r, 4.0)
 	Stile.d_riempi(rid, s, Color(0.04, 0.05, 0.12, 0.72), Color(0.012, 0.018, 0.055, 0.82))

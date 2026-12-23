@@ -373,12 +373,30 @@ const metodi = {
     return out.join(' · ');
   },
 
+  // Lo stesso premio a pezzi, per chi lo disegna: { k: 'exp' | 'tael', n } · { k: 'ogg', v: oggetto } (con `forse: 1` prima di
+  // accettare: il pezzo è quello, i suoi bonus no) · { k: 'scrigno' } · { k: 'destriero' }.
+  premioDati(p, def, a) {
+    const pr = def.premio || {}, out = [];
+    const exp = Math.round((pr.exp || 0) * expToNext(def.giornaliera ? p.lvl : def.liv) * this.cfg.rates.exp);
+    if (exp) out.push({ k: 'exp', n: exp });
+    if (pr.tael) out.push({ k: 'tael', n: pr.tael });
+    if (a && a.eq) for (const v of a.eq) out.push({ k: 'ogg', v });
+    else for (const e of pr.equip || []) {
+      const id = this.idPremioEquip(p, e.liv, e.slot);
+      if (id) out.push({ k: 'ogg', v: { id, r: e.r || 0 }, forse: 1 });
+    }
+    for (const [id, n] of pr.oggetti || []) out.push({ k: 'ogg', v: { id, n } });
+    if (pr.scrigno) out.push({ k: 'scrigno' });
+    if (pr.destriero && !p.ch.horse) out.push({ k: 'destriero' });
+    return out;
+  },
+
   // Una missione per il client: titolo, testo, obiettivi con l'avanzamento, premio, dove andare.
   voceMissione(p, def, a) {
     const ob = def.ob.map((o, i) => ({ t: o.testo || o.tipo, p: a ? a.p[i] : 0, n: o.n || 1 }));
     const v = {
       id: def.id, ti: def.titolo, d: def.testo, liv: def.giornaliera ? 0 : def.liv, g: def.giornaliera ? 1 : 0, ob,
-      ok: a && this.missioneCompleta(def, a) ? 1 : 0, pr: this.testoPremio(p, def, a),
+      ok: a && this.missioneCompleta(def, a) ? 1 : 0, pr: this.testoPremio(p, def, a), prd: this.premioDati(p, def, a),
       a: def.giornaliera ? `${NPC_ROLES.scrivano.name} o ${NPC_ROLES.guida.name}` : NPC_ROLES[def.a].name,
     };
     if (a) v.dove = this.doveMissione(p, def, a);

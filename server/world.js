@@ -1542,7 +1542,7 @@ export class World {
     const lvl = this.lvlOf(p, sid);
     if (p.mounted && !sk.mount) return this.skfail(p, sid, 'Scendi da cavallo per usare le tecniche della tua classe ({cavalcatura})');
     if (!lvl) return this.skfail(p, sid, sk.mount ? (sk.cls !== p.cls ? 'Questa tecnica a cavallo è di un\'altra classe' : p.mounted ? `Il destriero deve essere di livello ${sk.hlvl}` : 'Le tecniche a cavallo si usano in sella ({cavalcatura})') : 'Non conosci ancora questa abilità');
-    if (p.stunUntil > t) return this.skfail(p, sid, 'Sei stordito!');
+    if (p.stunUntil > t) return this.skfail(p, sid, 'Stordimento: aspetta che passi');
     if ((p.cds[sid] || 0) > t + 150) return this.skfail(p, sid, 'Abilità in ricarica');
     if (!sk.offgcd && (p.gcdUntil > t + 150 || p.casting)) return this.skfail(p, sid);
     const chk = this.checkSkill(p, sk, lvl, tid);
@@ -2120,7 +2120,7 @@ export class World {
       p.ch.tael -= HORSE.price;
       p.ch.horse = { lvl: 1, exp: 0 };
       p.selfDirty = true;
-      this.send(p, { t: 'notice', m: 'Hai un nuovo Puledro! Premi R per salire in sella.' });
+      this.send(p, { t: 'notice', m: 'Hai un nuovo Puledro! Premi {cavalcatura} per salire in sella.' });
     } else if (action === 'train') {
       if (!h) return;
       if (h.lvl >= HORSE.maxLevel) return this.err(p, 'Il destriero ha raggiunto il massimo');
@@ -2492,7 +2492,7 @@ export class World {
     if (!party || party.leader !== p.id) return this.err(p, 'Solo il capogruppo può espellere');
     const q = this.ents.get(id);
     if (!q || !party.members.includes(q.id) || q === p) return;
-    this.sys(q, 'Sei stato espulso dal gruppo.');
+    this.sys(q, 'Il capogruppo ti ha tolto dal gruppo.');
     this.leaveParty(q, true);
   }
 

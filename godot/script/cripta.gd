@@ -104,6 +104,14 @@ var _pulviscolo_y := 2.8
 
 
 static func crea(ox: float, oz: float, id := "cripta", stato := {}) -> Cripta:
+	var c := solo_pianta(ox, oz, id, stato)
+	c._costruisci()
+	c.aggiorna_stato(stato.get("porte", {}), String(stato.get("rit", "")), int(stato.get("tes", 0)) == 1, true)
+	return c
+
+
+## I dati della Prova senza le stanze costruite: bastano a disegnarne la pianta (la usa il banco dell'interfaccia).
+static func solo_pianta(ox: float, oz: float, id := "cripta", stato := {}) -> Cripta:
 	var c := Cripta.new()
 	c.origine = Vector2(ox, oz)
 	c.id_prova = id if Dati.gioco.get("PIANTE", {}).has(id) else "cripta"
@@ -115,8 +123,11 @@ static func crea(ox: float, oz: float, id := "cripta", stato := {}) -> Cripta:
 	c.position = Vector3(ox, 0, oz)
 	for k in c.composta.porte:
 		c.porte[k] = int(c.composta.porte[k])
-	c._costruisci()
-	c.aggiorna_stato(stato.get("porte", {}), String(stato.get("rit", "")), int(stato.get("tes", 0)) == 1, true)
+	var per_id := {}
+	for s in c.pianta.stanze:
+		per_id[String(s.id)] = s
+	for sid in c.composta.stanze:
+		c._stanze.append(per_id[String(sid)])
 	return c
 
 
@@ -288,11 +299,6 @@ func aggiorna_stato(nuove: Dictionary, rit: String, tes: bool, subito := false) 
 # ------------------------------------------------------------------ costruzione
 func _costruisci() -> void:
 	_rng.seed = hash(id_prova) + variante * 977
-	var per_id := {}
-	for s in pianta.stanze:
-		per_id[String(s.id)] = s
-	for sid in composta.stanze:
-		_stanze.append(per_id[String(sid)])
 	_ostacoli = composta.ostacoli
 	_materiali()
 	# i corridoi che portano alla sala del boss: i loro varchi hanno il colore del boss
@@ -2160,106 +2166,8 @@ static func fiore_luna(scala: float) -> Personaggio:
 
 
 # ------------------------------------------------------------------ la mappa della Prova (minimappa e mappa grande)
-## Disegna la pianta nel rettangolo dato: stanze nel colore della loro ala, vuoti, porte chiuse, ali franate, boss,
-## tesoro, braciere, la propria posizione e quella dei compagni. `io` in coordinate del mondo.
-func disegna_pianta(ci: CanvasItem, rett: Rect2, io: Vector3, rot: float, grande := false, forze := -1.0) -> void:
-	var b1: Array = composta.boundsMin
-	var b2: Array = composta.boundsMax
-	var lx := float(b2[0]) - float(b1[0])
-	var lz := float(b2[1]) - float(b1[1])
-	var sc := minf(rett.size.x / lx, rett.size.y / lz)
-	var o := rett.position + (rett.size - Vector2(lx, lz) * sc) * 0.5
-	var su := func(x: float, z: float) -> Vector2: return o + Vector2(float(b2[0]) - x, float(b2[1]) - z) * sc     # nord (il boss) in alto, come si guarda entrando
-	var rr := func(r: Array) -> Rect2:
-		var a: Vector2 = su.call(float(r[2]), float(r[3]))
-		var b: Vector2 = su.call(float(r[0]), float(r[1]))
-		return Rect2(a, b - a)
-	for r in composta.vuoti:
-		ci.draw_rect(rr.call(r), Color(0.55, 0.16, 0.04, 0.75) if int(_T.fluido) == 0 else Color(0.1, 0.07, 0.2, 0.85))
-	# prima il contorno scuro, poi le stanze
-	for s in _stanze:
-		ci.draw_rect((rr.call(s.r) as Rect2).grow(1.5 if grande else 1.0), Color(0.03, 0.03, 0.04, 0.9))
-	for s in _stanze:
-		var chiusa: bool = s.has("porta") and int(porte.get(String(s.porta), 0)) != 1
-		var col := Color(0.42, 0.42, 0.46)
-		var tipo := String(s.tipo)
-		if tipo == "boss":
-			col = (_T.boss as Color).darkened(0.25)
-		elif String(s.get("ala", "")) != "" or tipo == "tesoro":
-			col = _colore_stanza(s).darkened(0.35)
-		if chiusa:
-			col = col.darkened(0.6)
-		ci.draw_rect(rr.call(s.r), col)
-		if chiusa:
-			var q: Rect2 = rr.call(s.r)
-			ci.draw_line(q.position, q.end, Color(1, 0.9, 0.6, 0.9), 1.5)
-			ci.draw_line(Vector2(q.end.x, q.position.y), Vector2(q.position.x, q.end.y), Color(1, 0.9, 0.6, 0.9), 1.5)
-	for f in composta.frane:
-		var p: Vector2 = su.call(float(f.x), float(f.z))
-		var k := 4.0 if grande else 2.5
-		ci.draw_line(p - Vector2(k, k), p + Vector2(k, k), Color(1.0, 0.3, 0.25), 2.0)
-		ci.draw_line(p - Vector2(k, -k), p + Vector2(k, -k), Color(1.0, 0.3, 0.25), 2.0)
-	for t in composta.pericoli:
-		ci.draw_arc(su.call(float(t.x), float(t.z)), float(t.r) * sc, 0.0, TAU, 12, Color(1.0, 0.5, 0.2, 0.8), 1.0)
-	# boss, tesoro, braciere, leve
-	var boss: Dictionary = composta.boss
-	var pb: Vector2 = su.call(float(boss.x), float(boss.z))
-	var kb := 10.0 if grande else 4.5
-	ci.draw_colored_polygon(PackedVector2Array([pb + Vector2(0, -kb), pb + Vector2(kb, 0), pb + Vector2(0, kb), pb + Vector2(-kb, 0)]), Color(1.0, 0.25, 0.2))
-	ci.draw_polyline(PackedVector2Array([pb + Vector2(0, -kb), pb + Vector2(kb, 0), pb + Vector2(0, kb), pb + Vector2(-kb, 0), pb + Vector2(0, -kb)]), Color(1, 1, 1, 0.9), 1.0)
-	if composta.get("tesoro") is Dictionary:
-		var pt: Vector2 = su.call(float(composta.tesoro.x), float(composta.tesoro.z))
-		var kt := 4.5 if grande else 3.0
-		ci.draw_rect(Rect2(pt - Vector2(kt, kt * 0.8), Vector2(kt * 2.0, kt * 1.6)), Color(0.5, 0.42, 0.2) if scrigno else Color(1.0, 0.82, 0.25))
-		ci.draw_rect(Rect2(pt - Vector2(kt, kt * 0.8), Vector2(kt * 2.0, kt * 1.6)), Color(0.1, 0.08, 0.02), false, 1.0)
-	for rt in composta.ritorni:
-		var pr: Vector2 = su.call(float(rt.x), float(rt.z))
-		ci.draw_circle(pr, 4.0 if grande else 2.6, Color(0.45, 0.85, 1.0) if ritorno == String(rt.id) else Color(0.25, 0.3, 0.35))
-	for l in composta.leve:
-		var pl: Vector2 = su.call(float(l.x), float(l.z))
-		var aperta := int(porte.get(String(l.porta), 0)) == 1
-		ci.draw_rect(Rect2(pl - Vector2(2.5, 2.5), Vector2(5, 5)), Color(0.4, 0.9, 0.4) if aperta else Color(1.0, 0.6, 0.2))
-	# l'ingresso
-	var pi: Vector2 = su.call(float(composta.spawn[0]), float(composta.spawn[1]))
-	ci.draw_circle(pi, 3.0 if grande else 2.0, Color(0.9, 0.9, 0.9, 0.8))
-	# compagni e io
-	for c in compagni:
-		var pc: Vector2 = su.call(float(c[1]), float(c[2]))
-		if Vector2(float(c[1]) + origine.x - io.x, float(c[2]) + origine.y - io.z).length() < 0.6:
-			continue
-		ci.draw_circle(pc, 4.0 if grande else 2.8, Color(0.45, 0.45, 0.45) if int(c[3]) == 1 else Color(0.45, 0.75, 1.0))
-	var p_io: Vector2 = su.call(io.x - origine.x, io.z - origine.y)
-	var dir := Vector2(-sin(rot), -cos(rot))
-	var lat := Vector2(dir.y, -dir.x)
-	var ki := 1.5 if grande else 1.0
-	ci.draw_colored_polygon(PackedVector2Array([p_io + dir * 7.0 * ki, p_io - dir * 4.0 * ki + lat * 4.0 * ki, p_io - dir * 4.0 * ki - lat * 4.0 * ki]), Color(1.0, 0.95, 0.6))
-	if not grande:
-		return
-	# nomi delle sale, legenda delle strade e nota della variante
-	var f := ThemeDB.fallback_font
-	var visti := {}
-	for s in _stanze:
-		var nome := String(s.nome)
-		if String(s.tipo) in ["corridoio", "cancello"] or visti.has(nome):
-			continue
-		visti[nome] = true
-		var q: Rect2 = rr.call(s.r)
-		var w := f.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		var dove := Vector2(q.get_center().x - w * 0.5, q.position.y + 15.0)
-		ci.draw_string_outline(f, dove, nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0, 0, 0, 0.85))
-		ci.draw_string(f, dove, nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.96, 0.93, 0.85))
-	var y := rett.position.y + 6.0
-	var x := rett.end.x + 18.0
-	ci.draw_string(f, Vector2(x, y + 14), String(definizione.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.85, 0.45))
-	y += 30.0
-	var V: Dictionary = composta.variante
-	if String(V.get("nome", "")) != "":
-		ci.draw_string(f, Vector2(x, y + 12), "Questa settimana: " + String(V.nome), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.6, 0.45))
-		y += 20.0
-		ci.draw_multiline_string(f, Vector2(x, y + 12), String(V.nota), HORIZONTAL_ALIGNMENT_LEFT, 330.0, 12, 4, Color(0.85, 0.85, 0.8))
-		y += 56.0
-	ci.draw_string(f, Vector2(x, y + 12), "Le strade", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.85, 0.45))
-	y += 22.0
+## Le strade della Prova per chi le racconta (la mappa grande): [{ nome, nota, colore, forze, aperta }], prima le ali.
+func strade() -> Array:
 	var per_ala := {}
 	for b in composta.packs:
 		var n := 0.0
@@ -2267,29 +2175,145 @@ func disegna_pianta(ci: CanvasItem, rett: Rect2, io: Vector3, rot: float, grande
 			n += float(composta.forces.get(String(m), 0))
 		var k := String(b.get("ala", "tronco"))
 		per_ala[k] = float(per_ala.get(k, 0.0)) + n
+	var out: Array = []
 	for ala in pianta.ali:
 		var A: Dictionary = pianta.ali[ala]
-		var c := Color.html(String(A.colore))
-		var aperta := per_ala.has(ala)
-		ci.draw_rect(Rect2(x, y + 2, 14, 14), c if aperta else c.darkened(0.7))
-		ci.draw_string(f, Vector2(x + 22, y + 14), "%s%s" % [String(A.nome), ("  ·  forze %d%%" % int(per_ala[ala])) if aperta else "  ·  chiusa"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.95, 0.93, 0.88) if aperta else Color(0.55, 0.55, 0.55))
-		y += 19.0
-		ci.draw_multiline_string(f, Vector2(x + 22, y + 11), String(A.nota), HORIZONTAL_ALIGNMENT_LEFT, 310.0, 11, 3, Color(0.7, 0.7, 0.68))
-		y += 34.0
-	ci.draw_rect(Rect2(x, y + 2, 14, 14), Color(0.42, 0.42, 0.46))
-	ci.draw_string(f, Vector2(x + 22, y + 14), "Sale comuni  ·  forze %d%%" % int(per_ala.get("tronco", 0.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.95, 0.93, 0.88))
-	y += 22.0
+		out.append({"nome": String(A.nome), "nota": String(A.nota), "colore": Color.html(String(A.colore)), "forze": int(per_ala.get(ala, 0.0)), "aperta": per_ala.has(ala)})
+	out.append({"nome": "Sale comuni", "nota": "", "colore": Color(0.62, 0.65, 0.78), "forze": int(per_ala.get("tronco", 0.0)), "aperta": true})
 	if per_ala.has("tesoro"):
-		ci.draw_rect(Rect2(x, y + 2, 14, 14), Color(1.0, 0.82, 0.25))
-		ci.draw_string(f, Vector2(x + 22, y + 14), "Tesoro (facoltativo)  ·  forze %d%%" % int(per_ala.tesoro), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.95, 0.93, 0.88))
-		y += 22.0
-	y += 8.0
-	var righe := ["◆ rosso: il boss      ● azzurro: Braciere del Ritorno", "✕ rosso: strada franata      ╳ chiaro: porta chiusa"]
-	if forze >= 0.0:
-		righe.push_front("Forze abbattute: %d%% di %d%%" % [int(forze), int(definizione.forcesNeeded)])
-	for t in righe:
-		ci.draw_string(f, Vector2(x, y + 12), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.8, 0.8, 0.76))
-		y += 18.0
+		out.append({"nome": "Tesoro, se si vuole", "nota": "", "colore": Color(1.0, 0.82, 0.30), "forze": int(per_ala.tesoro), "aperta": true})
+	return out
+
+
+## Disegna la pianta nel rettangolo dato: stanze nel colore della loro ala, vuoti, porte chiuse, ali franate, boss,
+## tesoro, braciere, la propria posizione e quella dei compagni. `io` in coordinate del mondo. `grande` = con i nomi delle sale.
+func disegna_pianta(ci: CanvasItem, rett: Rect2, io: Vector3, rot: float, grande := false, _forze := -1.0) -> void:
+	var b1: Array = composta.boundsMin
+	var b2: Array = composta.boundsMax
+	var lx := float(b2[0]) - float(b1[0])
+	var lz := float(b2[1]) - float(b1[1])
+	var sc := minf(rett.size.x / lx, rett.size.y / lz)
+	var o := rett.position + (rett.size - Vector2(lx, lz) * sc) * 0.5
+	var rid := ci.get_canvas_item()
+	var su := func(x: float, z: float) -> Vector2: return o + Vector2(float(b2[0]) - x, float(b2[1]) - z) * sc     # nord (il boss) in alto, come si guarda entrando
+	var rr := func(r: Array) -> Rect2:
+		var a: Vector2 = su.call(float(r[2]), float(r[3]))
+		var b: Vector2 = su.call(float(r[0]), float(r[1]))
+		return Rect2(a, b - a)
+	var lava := int(_T.fluido) == 0
+	for r in composta.vuoti:
+		var q: Rect2 = rr.call(r)
+		var q4 := PackedVector2Array([q.position, Vector2(q.end.x, q.position.y), q.end, Vector2(q.position.x, q.end.y)])
+		Stile.d_riempi(rid, q4, Color(0.72, 0.24, 0.06, 0.8) if lava else Color(0.10, 0.12, 0.34, 0.85), Color(0.36, 0.08, 0.03, 0.85) if lava else Color(0.03, 0.03, 0.12, 0.9))
+	# prima l'orlo scuro, poi il filo d'oro, poi i pavimenti: le stanze che si toccano diventano una sagoma sola
+	for s in _stanze:
+		ci.draw_rect((rr.call(s.r) as Rect2).grow(3.6 if grande else 1.6), Color(0.008, 0.012, 0.04, 0.95))
+	if grande:
+		for s in _stanze:
+			ci.draw_rect((rr.call(s.r) as Rect2).grow(1.5), Stile.ORO.darkened(0.12))
+	for s in _stanze:
+		var chiusa: bool = s.has("porta") and int(porte.get(String(s.porta), 0)) != 1
+		var col := Color(0.36, 0.38, 0.50)
+		var tipo := String(s.tipo)
+		if tipo == "boss":
+			col = Color(0.62, 0.17, 0.17)
+		elif String(s.get("ala", "")) != "" or tipo == "tesoro":
+			col = _colore_stanza(s).darkened(0.32)
+		if chiusa:
+			col = col.darkened(0.6)
+		var q: Rect2 = rr.call(s.r)
+		if grande:
+			Stile.d_riempi(rid, PackedVector2Array([q.position, Vector2(q.end.x, q.position.y), q.end, Vector2(q.position.x, q.end.y)]), col.lightened(0.10), col.darkened(0.18))
+		else:
+			ci.draw_rect(q, col)
+		if chiusa:
+			for d in [[q.position, q.end], [Vector2(q.end.x, q.position.y), Vector2(q.position.x, q.end.y)]]:
+				ci.draw_line(d[0], d[1], Color(1, 0.88, 0.58, 0.9), 1.6, true)
+	var e: Pezzi.Etichette = Pezzi.Etichette.new(rett.grow(14.0)) if grande else null
+	for f in composta.frane:
+		var p: Vector2 = su.call(float(f.x), float(f.z))
+		var k := 6.0 if grande else 2.8
+		for g in [[k * 0.9, Color(0.01, 0.01, 0.04, 0.9)], [2.2 if grande else 1.6, Color(1.0, 0.42, 0.34)]]:
+			ci.draw_line(p - Vector2(k, k), p + Vector2(k, k), g[1], g[0], true)
+			ci.draw_line(p - Vector2(k, -k), p + Vector2(k, -k), g[1], g[0], true)
+		if grande:
+			e.tieni(p, k + 2.0)
+	for t in composta.pericoli:
+		ci.draw_arc(su.call(float(t.x), float(t.z)), float(t.r) * sc, 0.0, TAU, 20, Color(1.0, 0.58, 0.28, 0.85), 1.4, true)
+	# leve, bracieri, tesoro, boss
+	for l in composta.leve:
+		var pl: Vector2 = su.call(float(l.x), float(l.z))
+		var aperta := int(porte.get(String(l.porta), 0)) == 1
+		var kl := 6.0 if grande else 3.2
+		Stile.d_riempi(rid, Stile.d_rombo(pl, kl + 2.0, kl + 2.0), Pezzi.BUIO, Pezzi.BUIO)
+		Stile.d_riempi(rid, Stile.d_rombo(pl, kl, kl), Color(0.70, 1.0, 0.74) if aperta else Color(1.0, 0.82, 0.46), Color(0.24, 0.66, 0.36) if aperta else Color(0.80, 0.44, 0.12))
+		if grande:
+			e.tieni(pl, kl + 3.0)
+			e.metti(ci, pl, [["leva" if not aperta else "leva tirata", 15, Color(1.0, 0.88, 0.62) if not aperta else Color(0.72, 1.0, 0.78), false]], kl + 2.0)
+	for rt in composta.ritorni:
+		var pr: Vector2 = su.call(float(rt.x), float(rt.z))
+		var acceso := ritorno == String(rt.id)
+		if grande:
+			_tondo_pianta(ci, "fuoco", pr, 11.0, Color(1.0, 0.56, 0.20) if acceso else Color(0.30, 0.34, 0.44))
+			e.tieni(pr, 12.0)
+		else:
+			ci.draw_circle(pr, 2.8, Color(1.0, 0.70, 0.30) if acceso else Color(0.34, 0.38, 0.48), true, -1.0, true)
+	if composta.get("tesoro") is Dictionary:
+		var pt: Vector2 = su.call(float(composta.tesoro.x), float(composta.tesoro.z))
+		if grande:
+			_tondo_pianta(ci, "scrigno", pt, 12.0, Color(0.95, 0.72, 0.24) if not scrigno else Color(0.36, 0.34, 0.30))
+			e.tieni(pt, 13.0)
+		else:
+			ci.draw_rect(Rect2(pt - Vector2(3, 2.4), Vector2(6, 4.8)), Color(0.5, 0.42, 0.2) if scrigno else Color(1.0, 0.82, 0.25))
+	var boss: Dictionary = composta.boss
+	var pb: Vector2 = su.call(float(boss.x), float(boss.z))
+	Pezzi.rango(ci, pb, 13.0 if grande else 5.5, 2, Color(1.0, 0.40, 0.30))
+	# l'ingresso
+	var pi: Vector2 = su.call(float(composta.spawn[0]), float(composta.spawn[1]))
+	if grande:
+		_tondo_pianta(ci, "bussola", pi, 10.0, Color(0.24, 0.62, 0.44))
+		e.tieni(pi, 11.0)
+		e.tieni(pb, 14.0)
+	else:
+		ci.draw_circle(pi, 2.4, Color(0.66, 1.0, 0.76), true, -1.0, true)
+	var p_io: Vector2 = su.call(io.x - origine.x, io.z - origine.y)
+	if grande:
+		e.tieni(p_io, 13.0)
+		# i nomi delle sale, ognuno una volta sola: prima le sale grandi
+		var visti := {}
+		var sale: Array = _stanze.duplicate()
+		sale.sort_custom(func(a, b) -> bool: return (rr.call(a.r) as Rect2).get_area() > (rr.call(b.r) as Rect2).get_area())
+		for s in sale:
+			var nome := String(s.nome)
+			if String(s.tipo) in ["corridoio", "cancello"] or visti.has(nome):
+				continue
+			var q: Rect2 = rr.call(s.r)
+			for d: float in [0.0, -0.32, 0.32, -0.62, 0.62]:
+				if e.metti(ci, q.get_center() + Vector2(0, q.size.y * d), [[nome, 16, Color(1.0, 0.96, 0.84), true]]):
+					visti[nome] = true
+					break
+	# compagni e io
+	for c in compagni:
+		var pc: Vector2 = su.call(float(c[1]), float(c[2]))
+		if Vector2(float(c[1]) + origine.x - io.x, float(c[2]) + origine.y - io.z).length() < 0.6:
+			continue
+		var kc := 5.0 if grande else 3.0
+		ci.draw_circle(pc, kc + 1.6, Pezzi.BUIO, true, -1.0, true)
+		ci.draw_circle(pc, kc, Color(0.46, 0.48, 0.55) if int(c[3]) == 1 else Color(0.48, 0.92, 1.0), true, -1.0, true)
+	if grande:
+		var bat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+		ci.draw_arc(p_io, 14.0 + 4.0 * bat, 0.0, TAU, 32, Color(1.0, 0.94, 0.62, 0.95 - 0.45 * bat), 2.0, true)
+	Minimappa.freccia(ci, p_io, rot + PI, 11.0 if grande else 7.0)
+
+
+## Un emblema su un dischetto, nella pianta grande.
+static func _tondo_pianta(ci: CanvasItem, id: String, p: Vector2, r: float, colore: Color) -> void:
+	ci.draw_circle(p, r + 1.6, Pezzi.BUIO, true, -1.0, true)
+	ci.draw_circle(p, r, colore.darkened(0.55), true, -1.0, true)
+	ci.draw_circle(p - Vector2(0, r * 0.22), r * 0.72, Color(colore, 0.40), true, -1.0, true)
+	ci.draw_arc(p, r - 0.4, 0.0, TAU, 32, Stile.ORO, 1.5, true)
+	var g := r * 1.36
+	Emblemi.disegna(ci, id, Rect2(p - Vector2(g, g) * 0.5, Vector2(g, g)))
 
 
 ## Il «Mantice Ardente» che Yan chiama a metà scontro: un mantice vero di cuoio e ferro con la brace viva sotto, al

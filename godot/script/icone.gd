@@ -138,6 +138,7 @@ class Pennello:
 	var ci: CanvasItem
 	var spento := false
 	var al := 1.0
+	var tinta := Color(0, 0, 0, 0)        # vira le tinte vive verso questa (a = quanto): il bianco, il nero e i grigi restano
 	var m := Transform2D.IDENTITY
 	var k := 1.0
 	var pila: Array = []
@@ -145,6 +146,8 @@ class Pennello:
 	# ---------------------------------------------------------------- base
 	func col(c: Color) -> Color:
 		var r := Color(c.r, c.g, c.b, c.a * al)
+		if tinta.a > 0.0 and c.s > 0.04:
+			r = r.lerp(Color.from_hsv(tinta.h, lerpf(c.s, tinta.s, 0.55), c.v, r.a), tinta.a)
 		if spento:
 			var g := c.get_luminance()
 			r = Color(c.r, c.g, c.b, r.a).lerp(Color(g, g, g, r.a), 0.65)

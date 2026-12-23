@@ -16,6 +16,7 @@ export const MAPPE_REGIONE = 500;  // ogni mappa possiede il quadrato centro ± 
 export const MAPPE = {
   selva: {
     nome: 'Selva dei Mille Steli', tipo: 'caccia', cx: 6000, cz: 0, raggio: 160, liv: [30, 40], minLvl: 28, prezzo: 2000,
+    breve: "Bambù alti come torri: briganti, scimmie urlatrici, funghi che camminano.",
     desc: 'Una foresta di bambù giganti dove il vento canta fra le canne. Briganti, scimmie urlatrici, spiriti cavi e funghi che camminano; nel cuore della selva si aggirano le Tigri di Smeraldo.',
     arrivo: { x: 0, z: -138 }, sicuro: 14, guida: { x: 4, z: -133 },
     terreno: { forma: 'colline', base: 6, ampiezza: 22, frequenza: 0.011, seme: 301, bordo: 34 },
@@ -44,6 +45,7 @@ export const MAPPE = {
   },
   distesa: {
     nome: 'Distesa dei Venti Rossi', tipo: 'caccia', cx: 7000, cz: 0, raggio: 170, liv: [40, 50], minLvl: 38, prezzo: 4000,
+    breve: "Dune color ruggine: predoni, serpi nella sabbia, statue che si svegliano.",
     desc: "Dune color ruggine e rocce scolpite dal vento. Predoni del deserto, serpi arrotolate nella sabbia, guerrieri d'arenaria risvegliati e miraggi che non svaniscono quando li tocchi.",
     arrivo: { x: 0, z: -150 }, sicuro: 14, guida: { x: 4, z: -145 },
     terreno: { forma: 'dune', base: 5, ampiezza: 12, frequenza: 0.008, seme: 557, bordo: 40 },
@@ -74,6 +76,7 @@ export const MAPPE = {
   // Il regno caduto: una capitale in rovina attorno alla terrazza del tempio, sotto un cielo di cenere.
   vestigia: {
     nome: 'Vestigia del Trono Vuoto', tipo: 'caccia', cx: 9000, cz: 0, raggio: 165, liv: [48, 56], minLvl: 46, prezzo: 6000,
+    breve: "La capitale di un regno caduto. I suoi servi continuano a servire.",
     desc: "La capitale di un regno che ha giurato troppo e mantenuto niente. Fra le colonne spezzate i servi senza nome continuano a servire, gli armigeri a fare la guardia, gli officianti a pregare un trono su cui non siede più nessuno.",
     arrivo: { x: 0, z: -146 }, sicuro: 14, guida: { x: 4, z: -141 },
     terreno: { forma: 'rovine', base: 6, ampiezza: 11, frequenza: 0.012, seme: 733, bordo: 38, tempio: { x: 0, z: 36, r: 40, h: 7 } },
@@ -117,6 +120,7 @@ export const MAPPE = {
   // Si cammina nell'acqua bassa (il fondo sta 30 cm sotto il pelo); al centro l'isola del santuario.
   lago: {
     nome: 'Lago del Cielo Capovolto', tipo: 'caccia', cx: 10000, cz: 0, raggio: 165, liv: [56, 64], minLvl: 54, prezzo: 8000,
+    breve: "Di notte si cammina sulle stelle. I custodi non riconoscono più i vivi.",
     desc: "Un lago così fermo che il cielo ci si specchia intero: di notte si cammina sulle stelle. I custodi del santuario non riconoscono più i vivi, e quello che dorme sotto l'acqua ha il sonno leggero.",
     arrivo: { x: 0, z: -146 }, sicuro: 14, guida: { x: 4, z: -141 },
     terreno: {
@@ -152,6 +156,7 @@ export const MAPPE = {
   },
   arena: {
     nome: 'Arena del Loto Cremisi', tipo: 'arena', cx: 8000, cz: 0, raggio: 58, liv: null, minLvl: 10, prezzo: 0,
+    breve: "I tre regni si sfidano senza bandiere. Chi cade non perde niente.",
     desc: 'Un anello di pietra dove i guerrieri dei tre regni si sfidano senza bandiere: dentro tutti possono colpire tutti, tranne i compagni di gruppo. Nessuna perdita alla morte; si rinasce alle porte.',
     porte: 4, distNicchia: 67, nicchia: 6.5, corridoio: 3,
     terreno: { forma: 'arena', base: 2, piano: 78, bordo: 18, seme: 911 },

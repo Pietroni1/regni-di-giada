@@ -495,6 +495,16 @@ func _materiale(incl: Node3D, it: Dictionary) -> void:
 		"lingotto":
 			Forme.scatola(Vector3(0.26, 0.09, 0.12), Vector3(0, 0.045, 0), _met(c.lightened(0.2)), incl)
 			Forme.scatola(Vector3(0.24, 0.02, 0.1), Vector3(0, 0.1, 0), _met(c.lightened(0.5)), incl)
+		"cuore", "specchio":
+			Forme.sfera(0.12, Vector3(0, 0.13, 0), _lum(c, 1.6), incl, Vector3(1, 1, 0.55), 14)
+			Forme.anello(0.12, 0.018, _met(Color(1.0, 0.82, 0.3)), incl, Vector3(0, 0.13, 0), Vector3(PI / 2, 0, 0), 20)
+		"canna":
+			Forme.cil(0.035, 0.035, 0.42, Vector3(0, 0.05, 0), _lum(c, 0.6), incl, Vector3(0, 0, PI / 2), 10)
+			for s in [-0.12, 0.06]:
+				Forme.cil(0.042, 0.042, 0.02, Vector3(s, 0.05, 0), _mat(c.darkened(0.3), 0.7), incl, Vector3(0, 0, PI / 2), 10)
+		"sigillo":
+			Forme.cil(0.14, 0.14, 0.035, Vector3(0, 0.14, 0), _met(Color(1.0, 0.82, 0.3)), incl, Vector3(PI / 2, 0, 0), 20)
+			Forme.cil(0.11, 0.11, 0.045, Vector3(0, 0.14, 0), _lum(c, 0.8), incl, Vector3(PI / 2, 0, 0), 20)
 		"essenza":
 			Forme.sfera(0.1, Vector3(0, 0.12, 0), _lum(c, 1.5), incl, Vector3.ONE, 12)
 			Forme.sfera(0.04, Vector3(0, 0.26, 0), _lum(c.lightened(0.4), 1.5), incl, Vector3(0.6, 1.2, 0.6))

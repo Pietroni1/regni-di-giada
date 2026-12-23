@@ -112,6 +112,18 @@ func _misura() -> void:
 	_consiglio.position = Vector2((_fondo.size.x - larga) * 0.5, _fondo.size.y * 0.885)
 
 
+## Nel mondo l'interfaccia può avere un'altra grandezza (`Impostazioni.scala_interfaccia`): il velo si disegna sempre uguale,
+## così quando dietro si cambia grandezza qui davanti non salta niente. `k` = la grandezza di adesso.
+func resta(k: float) -> void:
+	scale = Vector2.ONE / k
+	for c: Control in [_fondo, _scritte]:
+		if is_equal_approx(k, 1.0):
+			c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		else:
+			c.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			c.size = _fondo.get_viewport_rect().size * k
+
+
 func mostra(subito := false, dalla_luna := true) -> void:
 	visible = true
 	_mat.set_shader_parameter("dalla_luna", dalla_luna)

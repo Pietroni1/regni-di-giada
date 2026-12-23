@@ -170,7 +170,22 @@ func _disegna() -> void:
 		draw_circle(p, g, col, true, -1.0, true)
 		if mio:
 			draw_arc(p, g + 3.4, 0.0, TAU, 20, Color(1, 1, 1, 0.95), 1.6, true)
+	# il segno messo sulla mappa grande: la bandierina, o una punta sul bordo se è più lontano
+	if gioco.mappa != null and gioco.mappa.segno != null and Mappe.mappa_a(gioco.mappa.segno.x, gioco.mappa.segno.y) == id:
+		var rel: Vector2 = (gioco.mappa.segno - Vector2(io.x, io.z)) * scala
+		if rel.length() < r - 12.0:
+			MappaGrande.bandierina(self, c + rel, 0.62)
+		else:
+			punta(self, c + rel.normalized() * (r - 10.0), rel.normalized(), Color(0.62, 0.78, 1.0))
 	freccia(self, c, io.r, 9.5)
+
+
+## Una punta sul bordo del disco: qualcosa sta da quella parte, più lontano.
+static func punta(ci: CanvasItem, p: Vector2, v: Vector2, colore: Color) -> void:
+	var n := Vector2(v.y, -v.x)
+	for k in [[3.0, Color(0.01, 0.015, 0.05, 0.92)], [0.0, colore]]:
+		var g: float = k[0]
+		ci.draw_colored_polygon(PackedVector2Array([p + v * (7.0 + g * 1.4), p - v * (4.0 + g * 0.8) + n * (5.6 + g), p - v * (4.0 + g * 0.8) - n * (5.6 + g)]), k[1])
 
 
 ## La freccia di chi gioca: un cuneo d'oro col bordo scuro.
@@ -210,7 +225,8 @@ func _disegna_cornice() -> void:
 			ci.draw_line(c + v * (m - 2.2), c + v * (m + 2.2), Color(Stile.ORO_CHIARO, 0.55), 1.2, true)
 	# il nord
 	var pn := c + Vector2(0, -r + 11.0)
-	Pezzi.scrivi(ci, pn + Vector2(0, 6), "N", 17, Color(1.0, 0.95, 0.82), 0, Stile.titoli(), 5)
+	if not (gioco != null and gioco.cripta != null and gioco._dentro):      # nelle Prove la pianta è girata come si cammina
+		Pezzi.scrivi(ci, pn + Vector2(0, 6), "N", 17, Color(1.0, 0.95, 0.82), 0, Stile.titoli(), 5)
 	# l'astro dell'ora
 	if _ora >= 0.0 and not (gioco != null and gioco.cripta != null and gioco._dentro):
 		var a := TAU * (_ora - 12.0) / 24.0 - PI * 0.5

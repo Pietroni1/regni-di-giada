@@ -177,7 +177,7 @@ const metodi = {
       if (!mappaAt(p.x, p.z)) return this.err(p, 'Sei già nelle terre dei regni');
       const s = villageSpawn(p.kingdom);
       this.viaggia(p, s.x, s.z);
-      return this.send(p, { t: 'notice', m: `Sei tornato a ${KINGDOMS[p.kingdom].villageName}.` });
+      return this.send(p, { t: 'notice', m: `Di nuovo a ${KINGDOMS[p.kingdom].villageName}.` });
     }
     if (msg.a !== 'vai') return;
     const id = String(msg.m || '');

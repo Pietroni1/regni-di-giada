@@ -226,8 +226,7 @@ func _fai_pannelli() -> void:
 	contatore.gioco = self
 	hud.radice.add_child(contatore)
 	mappa = MappaGrande.new()
-	mappa.gioco = self
-	hud.radice.add_child(mappa)
+	hud.finestre.aggiungi(mappa)
 	hud.radice.move_child(hud.finestre, -1)          # le finestre stanno sopra a tutti i riquadri, gli annunci sopra alle finestre
 	hud.radice.move_child(hud.momenti, -1)
 
@@ -699,7 +698,7 @@ func _su_st(m: Dictionary) -> void:
 
 func _su_gain(m: Dictionary) -> void:
 	if m.has("exp") and me != null:
-		hud.numero(me.testa() + Vector3(0, 0.6, 0), "+%d esp" % int(m.exp), Color(0.75, 0.6, 1.0), 0.8)
+		hud.targhette.esperienza(me.testa() + Vector3(0, 0.6, 0), int(m.exp))
 	if m.has("tael"):
 		hud.riga_chat("Hai ottenuto %d tael." % int(m.tael), Color(1.0, 0.85, 0.4))
 		Suoni.suona("moneta", -8.0)
@@ -1075,7 +1074,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			return
 		# i comandi sono quelli scelti dal giocatore (tasti.gd); solo Esc resta fisso
 		if ev.physical_keycode == KEY_ESCAPE:
-			if not (Finestra.chiudi_ultima() or _chiudi_pannelli()):
+			if not Finestra.chiudi_ultima():
 				if bersaglio != null or not intento.is_empty() or autocorsa:
 					bersaglio = null
 					intento = {}
@@ -1084,15 +1083,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 					hud.finestre.apri_chiudi("menu")
 			return
 		_azione(Tasti.azione_evento(ev))
-
-
-## I pannelli che non sono ancora finestre (Esc li chiude tutti insieme).
-func _chiudi_pannelli() -> bool:
-	var chiusi := false
-	for p in [viaggi, mappa, missioni, altolivello]:
-		if p != null and p.chiudi():
-			chiusi = true
-	return chiusi
 
 
 ## Esegue un'azione dei tasti (da tastiera o dai tasti centrale e laterali del mouse).

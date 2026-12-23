@@ -9,6 +9,7 @@
 // neve dipinta sul terreno, `sentieri` [[[x, z], …], …] selciato dipinto lungo le linee, `png` [{ role, nome, x, z,
 // face }] personaggi che il server fa nascere lì. Gli urti sono cerchi { t: 'c', x, z, r } o rettangoli ruotati
 // { t: 'b', x, z, hw, hd, rot }.
+// `nota`: che cosa c'è, in una riga (la legge chi passa sul luogo nella mappa).
 // Cose da fare (server/luoghi.js): `punti` [{ ruolo: 'falo' | 'altare' | 'braciere', nome, x, z }] diventano entità
 // con cui si parla come coi PNG; `rito` (i tre bracieri che destano un custode), `offerta` (l'altare), `branchi`
 // [{ tipi, x, z }] mostri propri del luogo, `terra` { r0, r1 } terra battuta dipinta attorno al centro, `arida`
@@ -102,14 +103,14 @@ const BARRIERE_BIVACCO = [{ x: -11.6, z: -1.5, rot: 1.45 }, { x: -6.2, z: -10.4,
 
 export const LUOGHI = [
   {
-    id: 'ponte', nome: 'Passerella delle Lucciole', tipo: 'ponte', x: -116.3, z: 169, rot: 0,
+    id: 'ponte', nome: 'Passerella delle Lucciole', tipo: 'ponte', nota: "Un ponte di legno nel bosco: di notte lo accendono le lucciole.", x: -116.3, z: 169, rot: 0,
     libero: 7, quiete: 12,
     // impalcato di legno lungo l'asse x locale: chi ci cammina sopra sta alla quota del ponte, non sul fondo dell'acqua
     ponte: { lung: 19, larg: 3.4, y: 1.0, arco: 0.35 },
     urti: [],
   },
   {
-    id: 'giardino', nome: 'Giardino della Fonte Lunare', tipo: 'giardino', x: 96, z: 60, rot: 0.5,
+    id: 'giardino', nome: 'Giardino della Fonte Lunare', tipo: 'giardino', nota: "Archi, edera e una vasca da cui sale una luce azzurra.", x: 96, z: 60, rot: 0.5,
     piano: { y: 1.9, r0: 16, r1: 26 }, libero: 22, quiete: 32,
     urti: [
       { t: 'c', x: 0, z: 0, r: 2.5 },                                             // la vasca
@@ -120,7 +121,7 @@ export const LUOGHI = [
     ],
   },
   {
-    id: 'torre', nome: 'Torre del Guardiano Muto', tipo: 'torre', x: -92, z: -172, rot: 0.9,
+    id: 'torre', nome: 'Torre del Guardiano Muto', tipo: 'torre', nota: "Una torre diroccata fra i pini. Una feritoia, lassù, è ancora accesa.", x: -92, z: -172, rot: 0.9,
     piano: { y: 11.6, r0: 7, r1: 14 }, libero: 6, quiete: 16,
     urti: [
       { t: 'c', x: 0, z: 0, r: 3.5 },
@@ -128,7 +129,7 @@ export const LUOGHI = [
     ],
   },
   {
-    id: 'cimitero', nome: 'Campo dei Senza Nome', tipo: 'cimitero', x: -100, z: 44, rot: 2.2,
+    id: 'cimitero', nome: 'Campo dei Senza Nome', tipo: 'cimitero', nota: "Lapidi senza nome e fuochi fatui, dentro uno steccato.", x: -100, z: 44, rot: 2.2,
     piano: { y: 3.7, r0: 12, r1: 20 }, libero: 14, quiete: 22,
     urti: [
       ...giro(30, 10.5, a => Math.abs(a - Math.PI) < 0.24),                        // lo steccato, col varco del cancello
@@ -138,7 +139,7 @@ export const LUOGHI = [
     ],
   },
   {
-    id: 'borgo', nome: "Borgo dell'Aurora", tipo: 'neve', x: 196, z: -196, rot: -0.785,
+    id: 'borgo', nome: "Borgo dell'Aurora", tipo: 'neve', nota: "Sei case sulla neve attorno a un braciere azzurro. Dama Xue vende pozioni.", x: 196, z: -196, rot: -0.785,
     piano: { y: 9.5, r0: 30, r1: 54 }, libero: 46, quiete: 60,
     colli: [{ x: 0, z: -25, h: 5.5, r: 13 }],          // la gobba della torre
     neve: { r0: 52, r1: 92 },
@@ -157,7 +158,7 @@ export const LUOGHI = [
     ],
   },
   {
-    id: 'tempio', nome: 'Tempio dei Giuramenti Infranti', tipo: 'tempio', x: -203, z: -101, rot: 1.571,
+    id: 'tempio', nome: 'Tempio dei Giuramenti Infranti', tipo: 'tempio', nota: "Tre bracieri spenti. Accesi tutti e tre si desta chi giurò di custodirlo: livello 24, meglio in compagnia.", x: -203, z: -101, rot: 1.571,
     piano: { y: 6.2, r0: 28, r1: 44 }, libero: 42, quiete: 48, cancello: { z: 36 },
     arida: { r0: 30, r1: 58 },                         // terra morta tutt'attorno: erba secca e terra nuda
     sentieri: [[[0, 42], [0, 15]]], piazza: 0,
@@ -184,7 +185,7 @@ export const LUOGHI = [
     ],
   },
   {
-    id: 'santuario', nome: 'Santuario delle Cento Campanelle', tipo: 'santuario', x: 147, z: -49, rot: 0,
+    id: 'santuario', nome: 'Santuario delle Cento Campanelle', tipo: 'santuario', nota: "Un'offerta all'altare porta per mezz'ora più tael e più bottino.", x: 147, z: -49, rot: 0,
     piano: { y: 10.3, r0: 11, r1: 20 }, libero: 21, quiete: 30, cancello: { z: 38 },
     sentieri: [[[0, 41], [0, 9]]], piazza: 9.4,
     portali: PORTALI_SANTUARIO, pali: PALI_SANTUARIO, albero: { x: -5.6, z: 2.6 }, padiglione: { x: 0, z: -4.6 },
@@ -202,7 +203,7 @@ export const LUOGHI = [
     ],
   },
   {
-    id: 'bivacco', nome: 'Bivacco dei Senza Strada', tipo: 'bivacco', x: -22, z: 158, rot: 3.1416,
+    id: 'bivacco', nome: 'Bivacco dei Senza Strada', tipo: 'bivacco', nota: "Un fuoco per riposare, una vivandiera e un veterano che sa dove andare.", x: -22, z: 158, rot: 3.1416,
     piano: { y: 3.9, r0: 12, r1: 20 }, libero: 16, quiete: 26, terra: { r0: 7, r1: 13 },
     tende: TENDE_BIVACCO, carro: { x: -8.6, z: 5.4, rot: 0.5 }, barriere: BARRIERE_BIVACCO,
     punti: [{ ruolo: 'falo', nome: 'Falò del Bivacco', x: 0, z: 0, tg: 1.5 }],
@@ -222,13 +223,13 @@ export const LUOGHI = [
     ],
   },
   {
-    id: 'fuoco_riva', nome: 'Fuoco del Barcaiolo', tipo: 'fuoco', variante: 'barca', x: -214, z: -27, rot: 0.3,
+    id: 'fuoco_riva', nome: 'Fuoco del Barcaiolo', tipo: 'fuoco', nota: "Un fuoco per riposare, in riva al lago. Puoi sceglierlo come posto dove rinascere.", variante: 'barca', x: -214, z: -27, rot: 0.3,
     piano: { y: 2.6, r0: 5, r1: 11 }, libero: 7, quiete: 15, terra: { r0: 2.5, r1: 6 },
     punti: [{ ruolo: 'falo', nome: 'Fuoco del Barcaiolo', x: 0, z: 0 }],
     urti: [{ t: 'c', x: 0, z: 0, r: 0.95 }, { t: 'c', x: -2.6, z: 1.2, r: 0.5 }, { t: 'b', x: 3.4, z: 2.6, hw: 2.0, hd: 0.8, rot: 0.6 }],
   },
   {
-    id: 'fuoco_pietre', nome: 'Fuoco delle Tre Pietre', tipo: 'fuoco', variante: 'pietre', x: 117, z: -138, rot: 0.7,
+    id: 'fuoco_pietre', nome: 'Fuoco delle Tre Pietre', tipo: 'fuoco', nota: "Un fuoco per riposare, al riparo di tre pietre. Puoi sceglierlo come posto dove rinascere.", variante: 'pietre', x: 117, z: -138, rot: 0.7,
     piano: { y: 4.9, r0: 5, r1: 11 }, libero: 7, quiete: 15, terra: { r0: 2.5, r1: 6 },
     punti: [{ ruolo: 'falo', nome: 'Fuoco delle Tre Pietre', x: 0, z: 0 }],
     urti: [{ t: 'c', x: 0, z: 0, r: 0.95 }, { t: 'c', x: -2.6, z: 1.2, r: 0.5 },

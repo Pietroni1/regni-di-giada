@@ -19,6 +19,8 @@ var _coda: Array = []
 var _annuncio_t := 0.0
 var _errore: Label
 var _errore_t := 0.0
+var _passo: Label                             # un passo avanti in una missione: «Lupi abbattuti: 3/6»
+var _passo_t := 0.0
 var _in_attesa: Array = []                    # le domande arrivate mentre un'altra è aperta
 var _chiede_testo: Label
 var _chiede_barra: Pezzi.Barra
@@ -65,6 +67,7 @@ void fragment() {
 	var f := Stile.Cartiglio.new(60, 5)
 	f.filo = Color(1.0, 0.45, 0.35)
 	_errore.add_theme_stylebox_override("normal", f)
+	_passo = _etichetta(18, Missioni.ORO.lightened(0.25), false)
 	_muto = _etichetta(18, Color(1.0, 0.72, 0.50), true)
 	_muto.add_theme_stylebox_override("normal", Stile.Cartiglio.new(54, 7))
 	_fai_domanda()
@@ -100,6 +103,14 @@ func errore(cosa: String) -> void:
 	_errore.text = cosa
 	_errore.visible = true
 	_errore_t = 1.8
+
+
+## Una riga piccola sotto agli annunci, che resta un paio di secondi: l'avanzamento di una missione.
+func passo(cosa: String) -> void:
+	_passo.text = cosa
+	_passo.visible = true
+	_passo.reset_size()
+	_passo_t = 2.2
 
 
 # ------------------------------------------------------------------ luoghi e livelli
@@ -234,6 +245,8 @@ func _process(dt: float) -> void:
 		(_bordi.material as ShaderMaterial).set_shader_parameter("forza", grave)
 	# annunci, uno alla volta
 	var y := maxf(sotto + 18.0, 118.0)
+	if _luogo.visible:                             # il nome del luogo ha il suo posto: il resto sta sotto
+		y = maxf(y, size.y * 0.235 + 78.0)
 	_annuncio_t -= dt
 	if _annuncio_t <= 0.0 or (_annuncio_t < 1.6 and not _coda.is_empty()):
 		if _coda.is_empty():
@@ -258,6 +271,12 @@ func _process(dt: float) -> void:
 			_muto.reset_size()
 		_muto.position.y = y
 		y += _muto.size.y + 8.0
+	_passo_t -= dt
+	_passo.visible = _passo_t > 0.0
+	if _passo.visible:
+		_passo.modulate.a = clampf(_passo_t / 0.5, 0.0, 1.0)
+		_passo.position.y = y
+		y += _passo.size.y + 6.0
 	if domanda.visible:
 		domanda.position.y = y + 4.0
 		_chiede_resta -= dt

@@ -9,6 +9,7 @@ extends RefCounted
 ##   Pezzi.Effetto                                       un effetto attivo: icona, cornice, secondi, descrizione
 ##   Pezzi.descrizione(titolo, colore, righe, icona)     il contenuto di una descrizione al passaggio del mouse
 ##   Pezzi.Tondo.new("lama", 34)                         medaglione di classe, regno o altro emblema, col bordo del colore dato
+##   Pezzi.Etichette.new(rettangolo)                     mette i nomi su una carta senza che si coprano
 
 const VITA := Color(0.82, 0.16, 0.17)
 const VITA_AMICA := Color(0.24, 0.66, 0.42)
@@ -79,6 +80,26 @@ static func targa_tasto(ci: CanvasItem, pos: Vector2, nome: String, misura := 14
 	Stile.d_linea(rid, s, Color(Stile.ORO_CHIARO if acceso else Stile.ORO, 0.95 if acceso else 0.55), 1.0, true)
 	ci.draw_string(ThemeDB.fallback_font, Vector2(roundf(r.position.x + (r.size.x - l) * 0.5), roundf(r.position.y + misura * 0.93 + 0.5)), nome, HORIZONTAL_ALIGNMENT_LEFT, -1, misura, Stile.ORO_CHIARO if acceso else Color(0.88, 0.89, 0.96))
 	return r.size
+
+
+## L'ombra dietro le scritte senza finestra che stanno sul bordo destro: piena sul bordo dello schermo, svanisce verso il centro,
+## sopra e sotto. `r` = lo spazio delle scritte; `sfuma` = quanto è lunga la parte che svanisce a sinistra.
+static func ombra_destra(ci: CanvasItem, r: Rect2, sfuma := 70.0, forza := 0.50) -> void:
+	var buio := Color(0.006, 0.010, 0.036, forza)
+	var xs := [r.position.x - sfuma, r.position.x, r.end.x]
+	var ys := [r.position.y - 12.0, r.position.y + 8.0, r.end.y - 8.0, r.end.y + 14.0]
+	var pts := PackedVector2Array()
+	var tinte := PackedColorArray()
+	for j in range(4):
+		for i in range(3):
+			pts.append(Vector2(xs[i], ys[j]))
+			tinte.append(Color(buio, 0.0) if i == 0 or j == 0 or j == 3 else (Color(buio, forza * 0.8) if i == 1 else buio))
+	var idx := PackedInt32Array()
+	for j in range(3):
+		for i in range(2):
+			var k := j * 3 + i
+			idx.append_array([k, k + 1, k + 4, k, k + 4, k + 3])
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, tinte)
 
 
 # ------------------------------------------------------------------ forme
@@ -418,6 +439,58 @@ class Tondo:
 		draw_arc(c, r - 1.4, 0.0, TAU, 40, colore.lerp(Stile.ORO_CHIARO, 0.25) if not spento else Color(0.45, 0.48, 0.58), 1.7, true)
 
 
+# ------------------------------------------------------------------ nomi su una carta
+## Mette i nomi senza farli finire uno sull'altro: chi viene prima ha la precedenza, chi non trova posto non si scrive.
+## Prima si tengono i posti delle icone (`tieni`), poi si scrivono i nomi, dal più importante.
+class Etichette:
+	extends RefCounted
+	var dentro: Rect2
+	var presi: Array[Rect2] = []
+
+	func _init(r: Rect2) -> void:
+		dentro = r.grow(-5.0)
+
+	func tieni(p: Vector2, r: float) -> void:
+		presi.append(Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0))
+
+	func libero(r: Rect2) -> bool:
+		if not dentro.encloses(r):
+			return false
+		for q in presi:
+			if q.intersects(r):
+				return false
+		return true
+
+	## `righe`: [[testo, misura, colore, coi titoli], …]. `raggio` = quanto è grande l'icona sotto il punto (0 = il nome sta sul punto).
+	## Prova sotto, sopra, a destra, a sinistra; `sempre` = se è tutto preso si scrive lo stesso sotto. Vero se si è scritto.
+	func metti(ci: CanvasItem, p: Vector2, righe: Array, raggio := 0.0, sempre := false) -> bool:
+		var l := 0.0
+		var h := 0.0
+		for r in righe:
+			l = maxf(l, Pezzi.larga(r[0], r[1], Stile.titoli() if r[3] else null))
+			h += float(r[1]) * 1.17
+		var prove := [[Vector2(-l * 0.5, -h * 0.5), 0]]
+		if raggio > 0.0:
+			prove = [[Vector2(-l * 0.5, raggio + 1.0), 0], [Vector2(-l * 0.5, -raggio - h - 1.0), 0], [Vector2(raggio + 5.0, -h * 0.5), -1], [Vector2(-raggio - 5.0 - l, -h * 0.5), 1]]
+		var dove: Array = []
+		for q in prove:
+			if libero(Rect2(p + q[0], Vector2(l, h)).grow_individual(4.0, 0.0, 4.0, 1.0)):
+				dove = q
+				break
+		if dove.is_empty():
+			if not sempre:
+				return false
+			dove = prove[0]
+		var a: Vector2 = p + dove[0]
+		presi.append(Rect2(a, Vector2(l, h)).grow_individual(4.0, 0.0, 4.0, 1.0))
+		var y := a.y
+		for r in righe:
+			var m: int = r[1]
+			Pezzi.scrivi(ci, Vector2(a.x + l * 0.5 * (int(dove[1]) + 1), y + m * 0.93), r[0], m, r[2], dove[1], Stile.titoli() if r[3] else null, 6 if r[3] else 5)
+			y += m * 1.17
+		return true
+
+
 # ------------------------------------------------------------------ nelle finestre
 ## Il titoletto di una parte: la scritta e un filo che svanisce verso destra.
 static func capitolo(cosa: String, colore := Stile.ORO, misura := 19) -> HBoxContainer:
@@ -428,6 +501,18 @@ static func capitolo(cosa: String, colore := Stile.ORO, misura := 19) -> HBoxCon
 		var y := roundf(f.size.y * 0.5) + 0.5
 		Stile.d_linea_sfumata(f.get_canvas_item(), PackedVector2Array([Vector2(0, y), Vector2(f.size.x, y)]), PackedColorArray([Color(colore, 0.60), Color(colore, 0.0)]), 1.2))
 	h.add_child(f)
+	return h
+
+
+## Più cose su una riga, separate da un puntino: [[testo, colore], …]. Le voci vuote si saltano.
+static func puntini(voci: Array, misura := 15) -> HBoxContainer:
+	var h := Stile.riga(8)
+	for v in voci:
+		if String(v[0]) == "":
+			continue
+		if h.get_child_count() > 0:
+			h.add_child(Stile.una_riga("·", misura, Stile.TESTO_3))
+		h.add_child(Stile.una_riga(String(v[0]), misura, v[1]))
 	return h
 
 
