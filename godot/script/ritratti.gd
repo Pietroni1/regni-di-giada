@@ -1,11 +1,12 @@
 class_name Ritratti
 extends Node
-## Ritratti veri della testa di un personaggio, per i riquadri della creazione (acconciature, barbe, volti pronti, segni,
-## trucco): una figura sola in un piccolo mondo a parte, fotografata una richiesta per volta, una a fotogramma.
+## Ritratti veri di un personaggio, per i riquadri della creazione (acconciature, barbe, volti pronti, segni, trucco, e il
+## busto con l'armatura di ogni grado): una figura sola in un piccolo mondo a parte, fotografata una richiesta per volta.
 ##   var r := Ritratti.new(); add_child(r)
 ##   r.chiedi({"cls": "lama", "kd": "drago", "sx": "m"}, asp, "capelli", func(t: Texture2D): …)
-##   r.svuota()                    dimentica le richieste ancora in coda (si è cambiata scheda)
-## Viste: "volto" (di fronte, stretta) · "capelli" (tre quarti, larga) · "barba" (tre quarti, bassa) · "segni" (di fronte).
+##   r.svuota()                    dimentica le richieste ancora in coda (si è cambiata scheda); non quelle dei busti
+## Viste: "volto" (di fronte, stretta) · "capelli" (tre quarti, larga) · "barba" (tre quarti, bassa) · "segni" (di fronte) ·
+## "busto" (dal mento alla vita, con l'armatura che c'è in `info`; il volto resta fuori e non serve rifarlo se cambia).
 ## Gli occhi di una figura stanno a 2,13 m da terra, la cima della testa a 2,35.
 
 const LATO := 176                                  # punti dell'immagine
@@ -14,6 +15,7 @@ const VISTE := {                                   # quota guardata, metri inqua
 	"segni": [2.105, 0.345, 0.0],
 	"barba": [2.055, 0.37, 0.38],
 	"capelli": [2.125, 0.56, 0.62],
+	"busto": [1.585, 0.92, 0.42],
 }
 
 static var _fatti := {}                            # ritratti già fatti (chiave: corpo, aspetto e vista)
@@ -57,8 +59,8 @@ func _init() -> void:
 		_vp.add_child(s)
 
 
-func svuota() -> void:
-	_coda.clear()
+func svuota(vista := "") -> void:
+	_coda = _coda.filter(func(r: Dictionary) -> bool: return r.vista != vista if vista != "" else r.vista == "busto")
 
 
 ## Butta i ritratti tenuti da parte (si entra nel mondo: non servono più).
@@ -69,7 +71,9 @@ static func dimentica() -> void:
 ## `su` riceve la texture (subito, se quel ritratto è già stato fatto).
 func chiedi(info: Dictionary, asp: Dictionary, vista: String, su: Callable) -> void:
 	var chi := "%s|%s|%s" % [info.get("cls"), info.get("kd"), info.get("sx")]
-	var k := chi + "|" + vista + "|" + JSON.stringify(asp)
+	if vista == "busto":
+		chi += "|%s" % info.get("b")
+	var k := chi + "|" + vista + "|" + (JSON.stringify(asp) if vista != "busto" else str(asp.get("pel")))
 	if _fatti.has(k):
 		su.call(_fatti[k])
 		return
@@ -99,8 +103,8 @@ func _nuova_figura(r: Dictionary) -> void:
 	_chi = r.chi
 	if _p != null:
 		_p.queue_free()
-	# senza armatura e senza copricapo: si devono vedere testa e collo
-	_p = Entita.figura_giocatore({"cls": r.info.cls, "kd": r.info.kd, "sx": r.info.sx, "asp": r.asp, "b": null, "w": null, "h": null, "f": null})
+	# senza armatura (tranne per i busti) e senza copricapo: si devono vedere testa e collo
+	_p = Entita.figura_giocatore({"cls": r.info.cls, "kd": r.info.kd, "sx": r.info.sx, "asp": r.asp, "b": r.info.get("b") if r.vista == "busto" else null, "w": null, "h": null, "f": null})
 	_p.da_ritoccare = true
 	_vp.add_child(_p)
 	_p.muovi(0.0, 0.1)

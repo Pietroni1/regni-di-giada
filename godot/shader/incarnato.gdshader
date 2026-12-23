@@ -156,8 +156,9 @@ void fragment() {
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(ruvido, 0.25, 1.0);
-	SPECULAR = 0.36;
+	// con di più, sotto le luci di posa della soglia il naso sembrava bagnato; le pelli scure invece si leggono dai riflessi
+	SPECULAR = mix(0.24, 0.62, 1.0 - smoothstep(0.015, 0.14, dot(c, vec3(0.2126, 0.7152, 0.0722))));
 	NORMAL_MAP = texture(rilievo_t, UV).rgb;
 	// un filo di rosso dove la luce passa: la pelle non è argilla
-	BACKLIGHT = c * vec3(0.30, 0.09, 0.05) * pelle;
+	BACKLIGHT = c * vec3(0.17, 0.06, 0.04) * pelle;
 }

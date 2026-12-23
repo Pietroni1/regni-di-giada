@@ -65,6 +65,10 @@ static func stile(asp: Dictionary) -> String:
 	return "short"
 
 
+static func carnagione(asp: Variant) -> Color:
+	return Dati.colore(_voce("PELLI", (asp as Dictionary).get("pel", 2) if asp is Dictionary else 2).get("c", 0xd8a17a))
+
+
 static func tinta(asp: Dictionary) -> Color:
 	return Dati.colore(_voce("tinte", asp.get("tin", 0)).get("c", 0x17130f))
 

@@ -110,6 +110,12 @@ func suolo(x: float, z: float) -> Vector3:
 
 
 ## Colore da un numero 0xRRGGBB delle tabelle.
+## Il colore delle stoffe di un regno (mantelli, drappi, gualdrappe); quello dell'interfaccia è `hex`.
+func stoffa_regno(id: Variant, altrimenti := 0x888888) -> Color:
+	var k: Dictionary = KINGDOMS.get(String(id) if id != null else "", {})
+	return colore(k.get("stoffa", k.get("hex", altrimenti)))
+
+
 func colore(v, alfa := 1.0) -> Color:
 	if v == null:
 		return Color(1, 1, 1, alfa)

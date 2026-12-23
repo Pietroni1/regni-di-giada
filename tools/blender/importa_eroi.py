@@ -22,7 +22,7 @@ sys.argv = sys.argv[:sys.argv.index('--') + 1] + [tempfile.mkdtemp(), OUT] + arg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importa_mixamo as M
 from completi import SCHIENE, crea_completi
-from volti import crea_volti
+from volti import crea_volti, rilassa
 
 ANIM_FILE = 'eroe_anim.glb'
 # nome nel gioco → azione della libreria (la prima che esiste)
@@ -418,10 +418,17 @@ def sotto_i_panni(ob, arm, quanto=0.012):
     return mossi
 
 
+def _del_viso():
+    """Ciò che si muove col viso: occhi, sopracciglia, ciglia, barbe e capigliature."""
+    return [o for o in bpy.data.objects if o.type == 'MESH' and (o.name in ('occhi', 'sopracciglia', 'ciglia')
+            or o.name.startswith(('capo_barba', 'capo_baffi', 'capo_pizzetto', 'capo_eremita', 'capo_capelli_')))]
+
+
 def corpo(nome, file, capigliature):
     ob, arm, extra = prepara(file, capigliature)
     if nome.endswith('donna'):
         gonfia_seno(ob, arm)
+    rilassa(ob, _del_viso(), *((1.3, 1.2) if nome.endswith('donna') else (0.8, 0.5)))
     for o in extra:
         if any(k in o.name for k in ('capelli_corti__1', 'capelli_crocchia__1', 'capelli_lunghi__1', 'capelli_rasati__1')):
             print(f'cuoio capelluto {o.name}: {cuoio_capelluto(ob, o, 0.0035 if "rasati" in o.name else 0.005)} facce')
@@ -430,9 +437,7 @@ def corpo(nome, file, capigliature):
             + sorted({o.name[5:].split('__')[0] for o in extra}))
     sotto_i_panni(ob, arm)
     # lineamenti regolabili (volti.py): stesse chiavi di forma su pelle, sopracciglia, ciglia, barba e capelli
-    viso = [o for o in bpy.data.objects if o.type == 'MESH' and (o.name in ('occhi', 'sopracciglia', 'ciglia')
-            or o.name.startswith(('capo_barba', 'capo_baffi', 'capo_pizzetto', 'capo_eremita', 'capo_capelli_')))]
-    print(f'lineamenti: {crea_volti(ob, viso)} chiavi di forma')
+    print(f'lineamenti: {crea_volti(ob, _del_viso())} chiavi di forma')
     arm.data.pose_position = 'POSE'
     out = os.path.join(OUT, nome + '.glb')
     kw = dict(export_animations=False, export_materials='EXPORT', export_morph=True, export_morph_normal=True)

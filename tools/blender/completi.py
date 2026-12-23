@@ -35,6 +35,12 @@ def _lim(x, a, b):
     return a if x < a else (b if x > b else x)
 
 
+def _liscio(t):
+    """Salita morbida da 0 a 1."""
+    t = _lim(t, 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
 def _liscia(v, giri=1, chiusa=False):
     """Media mobile su una lista di numeri."""
     v = list(v)
@@ -337,19 +343,34 @@ class Sarto:
                 q = (vs[j][i], vs[j][i2], vs[j + 1][i2], vs[j + 1][i])
                 if len(set(q)) < 4:
                     continue
-                try:
-                    f = bm.faces.new(q)
-                except ValueError:
-                    continue
                 cu = [uv[j][i], uv[j][i2] if i2 else (uv[j][i][0] + (righe[j][i2] - righe[j][i]).length, uv[j][i][1]),
                       uv[j + 1][i2] if i2 else (uv[j + 1][i][0] + (righe[j + 1][i2] - righe[j + 1][i]).length, uv[j + 1][i][1]), uv[j + 1][i]]
                 co = [(X[j][i], D[j][i]), (X[j][i2] if i2 else X[j][i] + (righe[j][i2] - righe[j][i]).length, D[j][i2]),
                       (X[j + 1][i2] if i2 else X[j + 1][i] + (righe[j + 1][i2] - righe[j + 1][i]).length, D[j + 1][i2]),
                       (X[j + 1][i], D[j + 1][i])]
-                for l, c, o in zip(f.loops, cu, co):
-                    l[uvl].uv = c
-                    l[orl].uv = o                      # (Godot la legge così com'è)
-                facce.append(f)
+                pezzi = [((0, 1, 2, 3), co)]
+                if orli == 'bordi' and not chiusa:
+                    # lungo i fianchi l'orlo corre in verticale, e la coordinata lungo l'orlo è quella delle colonne (con quella
+                    # delle righe il ricamo si stirava in fili storti)
+                    angoli = ((j, i), (j, i2), (j + 1, i2), (j + 1, i))
+                    cv = [(VV[a][b], D[a][b]) for a, b in angoli]
+                    d_lato = sum(min(UU[a][b], UU[a][-1] - UU[a][b]) for a, b in angoli)
+                    d_capo = sum(min(VV[a][b] - VV[0][b], VV[-1][b] - VV[a][b]) for a, b in angoli)
+                    pezzi = [((0, 1, 2, 3), cv if d_lato < d_capo else co)]
+                    if m > 2 and n > 2 and i in (0, n - 2) and j in (0, m - 2):
+                        # nell'angolo del pannello il ricamo gira: la faccia si divide sulla diagonale che parte dall'angolo
+                        giu, sin = j == 0, i == 0
+                        pezzi = ([((0, 1, 2), co if giu else cv), ((0, 2, 3), cv if giu else co)] if giu == sin else
+                                 [((0, 1, 3), co if giu else cv), ((1, 2, 3), cv if giu else co)])
+                for quali, orlo_uv in pezzi:
+                    try:
+                        f = bm.faces.new([q[k] for k in quali])
+                    except ValueError:
+                        continue
+                    for l, k in zip(f.loops, quali):
+                        l[uvl].uv = cu[k]
+                        l[orl].uv = orlo_uv[k]                      # (Godot la legge così com'è)
+                    facce.append(f)
         if chiudi_fondo and chiusa:
             for riga in (vs[0], vs[-1]):
                 try:
@@ -1382,9 +1403,10 @@ def fascia_scollo(S, C, parte, orlo, largo, p2, c2, chiuso):
     S.griglia(C, p2, righe + ([righe[0]] if chiuso else []), c2, spessore=0.004 * u, orli='nastro')
 
 
-def pantaloni(S, C, parte, colore, z_fondo, largo=0.02, stacco=0.013, liscia=5, z_su=None, infilati=None):
+def pantaloni(S, C, parte, colore, z_fondo, largo=0.02, stacco=0.013, liscia=5, z_su=None, infilati=None, pieghe=0.0):
     """Pantaloni dalla vita a z_fondo; largo: quanto si gonfiano attorno a coscia e ginocchio (in u). infilati: quota (u sopra la
-    caviglia) sotto la quale restano aderenti, perché ci vanno sopra gli stivali."""
+    caviglia) sotto la quale restano aderenti, perché ci vanno sopra gli stivali. pieghe: quanto è mossa la stoffa larga (in u):
+    poche onde storte che cambiano scendendo (a passo uguale sembrano canne d'organo)."""
     u = S.u
     zt = z_su if z_su is not None else S.z_vita + 0.02 * u
     zk, zh = S.z_ginocchio, S.z_cavallo
@@ -1396,7 +1418,18 @@ def pantaloni(S, C, parte, colore, z_fondo, largo=0.02, stacco=0.013, liscia=5, 
         if infilati:
             k = _lim((co.z - S.z_caviglia - (infilati - 0.03) * u) / (0.14 * u), 0, 1)
             dentro *= k * k * (3 - 2 * k)
-        return (stacco + largo * dentro * math.sin(math.pi * t) ** 0.7) * u if co.z < zh + 0.05 * u else stacco * u
+        if co.z >= zh + 0.05 * u:
+            return stacco * u
+        gonfio = dentro * math.sin(math.pi * t) ** 0.7
+        mossa = 0.0
+        if pieghe:
+            s = 'L' if co.x > 0 else 'R'
+            a, b = S.ossa(('thigh_' if co.z > zk else 'shin_') + s)
+            c = a.lerp(b, _lim((a.z - co.z) / max(1e-4, a.z - b.z), 0, 1))
+            g = math.atan2(co.y - c.y, (co.x - c.x) * (1 if co.x > 0 else -1)) + (0.6 if co.x > 0 else 0.0)
+            mossa = pieghe * gonfio * (0.50 * math.sin(3 * g + 2.6 * math.sin(4.1 * t + 0.5) + 1.3) + 0.32 * math.sin(5 * g - 6.5 * t + 0.7)
+                                       + 0.18 * math.sin(8 * g + 9.0 * t))
+        return (stacco + largo * gonfio + mossa) * u
     return S.guscio(C, parte, lambda co: min(zt - co.z, co.z - z_fondo), st, colore, seme=(0, 0, S.z_cavallo + 0.05 * u), liscia=liscia)
 
 
@@ -1564,9 +1597,10 @@ def spallacci(S, C, parte, colore, file, lungo, stacco=0.03, dente=0.014, apertu
 
 
 def corazza(S, C, parte, colore, z_fondo, z_cima=None, file=6, dente=0.016, stacco=0.035, scollo=0.10, giro=0.16, spessore=0.006,
-            pesi='corpo', rmax=0.36, drappo=0.55):
+            pesi='corpo', rmax=0.36, drappo=0.55, dente_fondo=None):
     """Corazza del busto a file di lamelle (dente > 0) o liscia (file = 1), aperta sotto le ascelle.
-    drappo: quanto può rientrare scendendo (alto = segue la vita, basso = cade dritta dal petto)."""
+    drappo: quanto può rientrare scendendo (alto = segue la vita, basso = cade dritta dal petto). stacco: in u, o funzione della
+    quota. dente_fondo: il gradino dell'ultima fila, se diverso (accostata alla vita, sotto la cintura)."""
     u = S.u
     zt = z_cima if z_cima is not None else S.z_collo - 0.05 * u
     zb = z_fondo
@@ -1582,11 +1616,12 @@ def corazza(S, C, parte, colore, z_fondo, z_cima=None, file=6, dente=0.016, stac
         liv = []
         for j in range(file):
             for k in range(seg + 1):
-                liv.append((1 - (j + k / seg) / file + (1e-3 if k == seg else 0.0), dente * u * (k / seg) ** 1.5))
+                dj = dente if dente_fondo is None or j < file - 1 else dente_fondo
+                liv.append((1 - (j + k / seg) / file + (1e-3 if k == seg else 0.0), dj * u * (k / seg) ** 1.5))
     else:
         liv = None
-    return S.busto(C, parte, zb, cima, 0, 360, na=40, livelli=liv, nv=9, stacco=stacco * u, colore=colore, spessore=spessore * u,
-                   pesi=pesi, rmax=rmax, drappo=drappo, orli='file0' if file > 1 else 'bordi', per_fila=seg + 1), cima
+    return S.busto(C, parte, zb, cima, 0, 360, na=40, livelli=liv, nv=9, stacco=(lambda z, a: stacco(z) * u) if callable(stacco) else stacco * u,
+                   colore=colore, spessore=spessore * u, pesi=pesi, rmax=rmax, drappo=drappo, orli='file0' if file > 1 else 'bordi', per_fila=seg + 1), cima
 
 
 # ---------------------------------------------------------------------- dettagli piccoli (pochi triangoli l'uno)
@@ -2457,7 +2492,7 @@ def monaco(S, g):
     LEGNO = (0.16, 0.08, 0.035)
     xs = S.B['upper_arm_L'].head_local.x
     if g == 'base':
-        pantaloni(S, C, 'stoffa', (1, 1, 1), S.z_ginocchio - 0.13 * u, largo=0.055, stacco=0.012)
+        pantaloni(S, C, 'stoffa', (1, 1, 1), S.z_ginocchio - 0.13 * u, largo=0.034, stacco=0.012, pieghe=0.008, z_su=zv - 0.03 * u)
         for s in 'LR':
             spirale(S, C, 'fascia', (1, 1, 1), 'shin_' + s, 0.26, 0.88, giri=5, stacco=0.016)
         if S.donna:
@@ -3408,6 +3443,15 @@ def chioma(S, T):
                    Vector((xx * 0.96, 0.62 * yv.y + 0.38 * (davanti(xx * 0.8, z1) - 0.018 * u), T.z_collo + 0.01 * u)),
                    Vector((xx, davanti(xx, z1) - (0.022 + su) * u, z1)), Vector((xx * 0.95, davanti(xx * 0.95, z2) - (0.022 + su) * u, z2))]
             ciocca(pts, [0.005, larga, larga * 1.12, larga, larga * 0.8, 0.002], verso(True), m=16, spess=0.0, arco=0.006)
+    # una ciocca che cade dritta dietro l'orecchio: riempie lo spicchio fra quelle che vanno avanti e quelle che vanno dietro (di tre
+    # quarti ci si vedeva dentro, una fessura scura nei capelli chiari)
+    for s in (1, -1):
+        for fa, larga in ((94, 0.034), (104, 0.044)):
+            yv = cal(s * fa, 1.0, 0.003 * u)
+            giu = Vector((yv.x * 0.96, yv.y + 0.006 * u, T.z_collo + 0.005 * u))
+            fine = Vector((yv.x * 1.02, yv.y + 0.012 * u, S.z_spalla + 0.022 * u))
+            ciocca([cal(s * fa * 0.97, 0.26, -0.004 * u), cal(s * fa, 0.64, 0.002 * u), yv, giu, fine],
+                   [0.006, larga, larga * 1.15, larga * 0.95, 0.004], n_testa, m=12, spess=0.0, arco=0.005)
     # e qualche filo sciolto sopra, più sottile: senza, di profilo i lati erano un foglio liscio
     for s in (1, -1):
         for fa, xx, su, giu, larga in ((58, 0.074, 0.013, 0.150, 0.009), (78, 0.094, 0.018, 0.172, 0.012), (91, 0.108, 0.019, 0.118, 0.012)):
@@ -3905,8 +3949,13 @@ def nuovo(S, T, classe, g):
     st = (0.046 if g == 1 else 0.034 + 0.004 * g)
     if S.donna:
         st += 0.004          # il pettorale segue la figura (piastre curve): basta un filo d'aria in più
-    # pettorale: liscio di cuoio, poi a poche piastre larghe (più «piastra» che lamellare)
-    corazza(S, C, pc, pal['cor'], zv - 0.10 * u, file=1 if g == 1 else 2 + (g >= 4), dente=0.012 + 0.003 * g, stacco=st,
+    # la donna in piastre ha la vita segnata: la corazza si accosta scendendo e finisce sotto la cintura, che così sta più stretta
+    # (prima, fra gambesone, piastre e cintura, c'erano sette centimetri di roba e i fianchi sparivano)
+    stretta = S.donna and g >= 2
+    st_cor = (lambda z: 0.024 + (st - 0.024) * _liscio((z - z_cint) / (0.17 * u))) if stretta else st
+    # pettorale: liscio di cuoio, poi a poche piastre larghe (più «piastra» che lamellare); dal campione sale fin sotto la gorgiera
+    corazza(S, C, pc, pal['cor'], z_cint - 0.045 * u if stretta else zv - 0.10 * u, zc - 0.022 * u if g >= 3 else None,
+            file=1 if g == 1 else 2 + (g >= 4), dente=0.012 + 0.003 * g, stacco=st_cor, dente_fondo=0.008 if stretta else None,
             scollo=0.10 if g == 1 else 0.045, drappo=2.6 if S.donna else 0.55)
 
     # sotto: gambesone con le maniche (al gomito per lo scudiero, a metà avambraccio dal cavaliere in su)
@@ -3924,7 +3973,7 @@ def nuovo(S, T, classe, g):
             if d is not None:
                 return min(q, max(0.02 * u, d - 0.010 * u))
         return q
-    veste_busto(S, C, 'stoffa2', (1, 1, 1), zv - 0.16 * u, scollo=0.07 if g == 1 else 0.02, stacco=st_gamb, maniche=0.0 if g == 1 else 0.45,
+    veste_busto(S, C, 'stoffa2', (1, 1, 1), S.z_ascella - 0.17 * u if stretta else zv - 0.16 * u, scollo=0.07 if g == 1 else 0.02, stacco=st_gamb, maniche=0.0 if g == 1 else 0.45,
                 alto=0.0 if g == 1 else -0.03, collo=(0.036, 'fascia', (1, 1, 1)) if g == 1 else None)          # (dal cavaliere in su c'è la gorgiera, e l'orlo sta più basso: non deve spuntarci dentro)
     # gorgiera: bassa per il cavaliere, alta dal campione; si posa sul gambesone e sulla corazza
     if g >= 2:
@@ -3945,7 +3994,7 @@ def nuovo(S, T, classe, g):
                   gonfia=0.018, orlo=(0.024 * u, 'bordo', pal['bor']), calotta=(0.62, 'piastre', pal['met']) if g >= 4 else None,
                   gemma=pal['gem'] if g >= 4 else None, lati='R')
     # cinturone, scarselle e sopravveste nel colore del regno (davanti e dietro, sopra le scarselle)
-    st_cint = 0.052 + 0.006 * g
+    st_cint = 0.040 + 0.002 * g if stretta else 0.052 + 0.006 * g
     cintura(S, C, 'cuoio', CUOIO, z_cint, alto=0.075 + 0.008 * g, stacco=st_cint, fibbia=('bordo', pal['bor'], 0.04 + 0.008 * g),
             gemma=pal.get('gem'))
     centri = [-60, -120, 30, 150] if g == 1 else [-90 + 360 / 6 * (k + 0.5) for k in range(6)]
@@ -3954,12 +4003,12 @@ def nuovo(S, T, classe, g):
         quali = [c for c in centri if (g >= 3 and 0 < c % 360 < 180) == dietro]
         S.falde(C, pc, quali, 50 if g == 1 else 52, z_cint - 0.01 * u, lungo_f + (z_cint - zv + 0.08 * u), segue=True,
                 apri=((0.05 if g == 1 else 0.016 * g) if S.donna else (0.065 if g == 1 else 0.024 * g)) * u, file=1 if g == 1 else g,
-                dente=0.012 * u, cols=5, gioco=(0.062 if g == 1 else 0.058) * u, colore=pal['cor'], spessore=0.005 * u,
+                dente=0.012 * u, cols=5, gioco=(0.062 if g == 1 else 0.037 if stretta else 0.058) * u, colore=pal['cor'], spessore=0.005 * u,
                 orlo=(0.022 * u, 'bordo', pal['bor']) if g >= 3 else None, **({'coscia': 0.5} if dietro else {}))
     # (posata su di loro: prima, a metà, ci passava sotto)
     S.falde(C, 'regno', [-90, 90], 30 + 2 * g, z_cint - 0.01 * u, lungo_f + (0.12 + 0.05 * g) * u + (z_cint - zv + 0.08 * u),
-            apri=0.02 * u, cols=5, sopra=(C, pc), gioco=0.085 * u, colore=(1, 1, 1), spessore=0.0, orlo=(0.02 * u, 'bordo', pal['bor']) if g >= 2 else None,
-            coscia=0.9, stinco=0.4, segue=True)
+            apri=0.02 * u, cols=5, sopra=(C, pc), gioco=(0.062 if stretta else 0.085) * u, colore=(1, 1, 1), spessore=0.0,
+            orlo=(0.02 * u, 'bordo', pal['bor']) if g >= 2 else None, coscia=0.9, stinco=0.4, segue=True)
     # braccia e gambe
     bracciale(S, C, 'piastre', pal['met'], 0.35, 0.92, stacco=0.02, file=1 if g < 3 else 3, bordo=('bordo', pal['bor']) if g >= 2 else None)
     if g >= 2:
@@ -3984,8 +4033,13 @@ def nuovo(S, T, classe, g):
         su, giu = sulla_piastra(0, zp + 0.045 * u), sulla_piastra(0, zp - 0.045 * u)
         n = Vector((0, -(su.z - giu.z), _lim(su.y - giu.y, -0.05 * u, 0.07 * u))).normalized()
         p = sulla_piastra(0, zp)
+        r_gem = (0.03 + 0.006 * (g - 3)) * u
         p.y = min(p.y, (su.y + giu.y) / 2) - 0.012 * u
-        S.gemma(C, 'gemma', p, (0.03 + 0.006 * (g - 3)) * u, n, pal['gem'], pesi={'chest': 1.0}, castone=('bordo', pal['bor']))
+        for i in range(12):          # il petto della donna sporge ai lati: la cornice ci affondava e se ne vedevano due spicchi
+            a = 2 * math.pi * i / 12
+            q = sulla_piastra(math.cos(a) * r_gem * 1.35, zp + math.sin(a) * r_gem * 1.35)
+            p.y = min(p.y, q.y + (q.z - zp) * (n.z / n.y) - 0.004 * u)
+        S.gemma(C, 'gemma', p, r_gem, n, pal['gem'], pesi={'chest': 1.0}, castone=('bordo', pal['bor']))
         giro = []
         for i in range(8):
             a = 2 * math.pi * (i + 0.5) / 8
@@ -4017,6 +4071,8 @@ def crea_completi(corpo, arm, H, classi=CLASSI, gradi=('base', 0, 1, 2, 3, 4), d
         T = Testa(S)
         for g in range(5):
             nuovo(S, T, cl, g)
+        if donna:
+            chioma(S, T)
         return S.oggetti()
     for c in classi:
         if c not in DISEGNI:

@@ -158,6 +158,39 @@ def campo(nome, co, no, L):
     return d
 
 
+def espressione(co, no, L, sorriso, fronte):
+    """Spostamento (n×3) che toglie il broncio alla forma di partenza: gli angoli della bocca salgono di un paio di millimetri
+    (un accenno di sorriso, non di più: è gente che va in battaglia) e l'inizio delle sopracciglia si distende."""
+    x, y, z = co[:, 0], co[:, 1], co[:, 2]
+    d = np.zeros_like(co)
+    u, zb = L['u'], L['zb']
+    ze = float(L['occhio_s'][2])
+    fuori = _sal(L['yb'] + 0.040 * u, L['yb'] + 0.022 * u, y)
+    davanti = _sal(0.0, -0.05, y)
+    for s in (1, -1):
+        w = _camp(np.sqrt(((x - s * 0.0285 * u) * 0.9) ** 2 + ((z - zb) * 1.25) ** 2), 0.024 * u) * fuori * sorriso
+        d[:, 2] += 0.0034 * u * w
+        d[:, 0] += s * 0.0012 * u * w
+        d[:, 1] += 0.0006 * u * w
+        # la guancia si solleva appena
+        w = _camp(np.hypot(x - s * 0.055 * u, z - (zb + 0.026 * u)), 0.030 * u) * davanti * sorriso
+        d += no * (0.0014 * u * w)[:, None]
+        w = _camp(np.hypot(x - s * 0.016 * u, z - (ze + 0.024 * u)), 0.024 * u) * davanti * fronte * _sal(ze + 0.004 * u, ze + 0.014 * u, z)
+        d[:, 2] += 0.0030 * u * w
+    return d
+
+
+def rilassa(ob, altri, sorriso=1.0, fronte=1.0):
+    """Applica `espressione` alla forma di base del corpo, delle sopracciglia, delle ciglia e delle barbe. Prima delle chiavi di
+    forma e dei capi."""
+    per_nome = {o.name: o for o in altri}
+    L = misure(_matrice(ob, 'co'), _matrice(per_nome['occhi'], 'co'))
+    for o in [ob] + [q for q in altri if q.name in ('sopracciglia', 'ciglia') or q.name.startswith('capo_barba')]:
+        co = _matrice(o, 'co')
+        o.data.vertices.foreach_set('co', (co + espressione(co, _matrice(o, 'normal'), L, sorriso, fronte)).ravel())
+        o.data.update()
+
+
 # capigliature e barba seguono solo la forma larga del viso
 SEGUONO = {'capelli': ('mascella', 'zigomi', 'guance')}
 SEGUONO.update({b: ('mascella', 'mento', 'zigomi', 'guance', 'labbra', 'bocca') for b in ('barba', 'baffi', 'pizzetto', 'eremita')})

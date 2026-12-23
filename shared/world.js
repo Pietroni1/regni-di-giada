@@ -13,9 +13,11 @@ export const WALL_RADIUS = 40;
 export const VILLAGE_HEIGHT = 3;
 export const CENTER = { x: 0, z: 10 };
 
+// `hex` è il colore del regno nell'interfaccia; `stoffa`, dove c'è, quello di mantelli e drappi (il vermiglio, giusto in un
+// emblema, su un mantello intero abbagliava).
 export const KINGDOMS = {
   fenice: {
-    name: 'Regno della Fenice Vermiglia', short: 'Fenice', color: '#d0452f', hex: 0xd0452f, roof: 0x6e2a22,
+    name: 'Regno della Fenice Vermiglia', short: 'Fenice', color: '#d0452f', hex: 0xd0452f, stoffa: 0x8c3430, roof: 0x6e2a22,
     village: { x: 0, z: -195 }, villageName: 'Borgo delle Braci',
     desc: 'Popolo fiero delle pianure del nord. Onora il fuoco, il coraggio e la parola data.',
   },
@@ -231,7 +233,7 @@ export function safeZoneAt(x, z) {
 
 export function zoneAt(x, z) {
   if (x > MAPPE_X) return zonaMappa(x, z);
-  if (x > DUNGEON_X) return { name: 'Cripta delle Mille Lanterne', dungeon: true };
+  if (x > DUNGEON_X) return { name: 'Prova del Sigillo', dungeon: true };
   const safe = safeZoneAt(x, z);
   if (safe) return { name: KINGDOMS[safe].villageName, safe };
   for (const l of LUOGHI) if (Math.hypot(x - l.x, z - l.z) < l.quiete) return { name: l.nome };

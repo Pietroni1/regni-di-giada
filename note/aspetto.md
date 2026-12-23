@@ -33,6 +33,10 @@ In breve sta in `CLAUDE.md`, «Blocco 17»; qui il resto.
   mento, ricaduta sul collo) con pieghe, cordoncino e lacci. Prima ricalcava labbra e narici. Chi la porta (`p.coperto`) non mostra la
   barba e perde i lineamenti sotto gli occhi.
 
+- **Espressione a riposo** (`rilassa` in `volti.py`): il volto del modello di partenza aveva la bocca piegata in giù e le sopracciglia
+  aggrottate, e i lineamenti le accentuavano. Angoli della bocca, guance e sopracciglia si distendono sulla forma di base, prima dei capi e
+  delle chiavi, su pelle, sopracciglia, ciglia, occhi e barbe insieme.
+
 ## Client
 - `aspetto.gd`: `Aspetto.applica(p, asp, donna)` si richiama quante volte si vuole sulla stessa figura; `a_caso`, `di_classe`,
   `capelli_per`. Shader `incarnato` (ricolora la pelle dipinta tenendone le ombre; barba rasata, trucco, segni), `sguardo` (iride),
@@ -40,6 +44,9 @@ In breve sta in `CLAUDE.md`, «Blocco 17»; qui il resto.
 - `Personaggio.da_ritoccare = true` prima del primo fotogramma tiene pronte tutte le capigliature e le barbe (di solito `sfoltisci`
   butta quelle non indossate).
 - L'acconciatura resta anche sotto i copricapi di classe, che la lasciano libera; solo i cappucci di «sempre notte» mettono i capelli corti.
+- Lo stile `topknot` (i mostri umani e le statue di prima: chi gioca non lo sceglie) sul corpo maschile diventa `capelli_nodo`: la
+  crocchia del pacchetto è doppia ed è pensata per la donna. I talismani di carta (parte `carta`) sono gialli se nessuno chiede altro:
+  bianchi, sulla veste bianca del Mistico, non si vedevano.
 - I PNG hanno ognuno il suo volto (`Entita._volto_png`: sempre lo stesso per quella persona; donne con chioma o caschetto, le guardie
   anche coda e treccia; il maestro con la barba bianca, il Vecchio Han con la cicatrice sull'occhio).
 
@@ -70,6 +77,11 @@ Nella creazione le armature si guardano a mezzo metro. Rifatto ciò che lì most
 - **Ordine**: si costruisce prima ciò che sta sotto, e ciò che sta sopra lo misura (`S.ingombro`, `S.distanza`, `davanti_a`) invece di
   fidarsi di uno stacco fisso dalla pelle: uomo e donna hanno busti troppo diversi.
 - Cordoncini degli orli (`guscio(bordo=…)`) su una linea lisciata, non sugli spigoli della maglia.
+- **Ricamo degli orli** (`griglia(orli='bordi')`): la coordinata lungo l'orlo gira attorno al pannello — orizzontale sopra e sotto, verticale
+  sui fianchi — e nei quattro angoli il quadretto si divide sulla diagonale. Prima correva solo in orizzontale e sui fianchi di drappi,
+  sopravvesti e mantelli il motivo della classe si spezzava.
+- **Vita della Lama donna** (`corazza(stretta=…, dente_fondo=…)`): la piastra segue la vita, il cinturone le sta sopra e le scarselle
+  partono da lì. **Pantaloni** (`pantaloni(pieghe=…)`): pieghe irregolari vere nella maglia, non solo nello shader.
 - **Prova veloce, senza GPU**: `SOLO_CORPO=base_uomo SOLO_NUOVO=mistico python3 tools/blender/importa_eroi.py -- modelli/eroi CARTELLA`
   e poi `python3 tools/blender/anteprima_capi.py CARTELLA/base_uomo.glb mistico_base,mistico_4,mistico_x4 foto.png --da 1.35`.
   Guardare sempre uomo **e** donna, di fronte e di tre quarti: quasi tutti i difetti erano su uno solo dei due.

@@ -33,7 +33,7 @@ func _ready() -> void:
 	var yaw := float(_arg.get("yaw", "1.1"))
 	var passo := float(_arg.get("passo", "2.9"))
 	var regno_id := String(_arg.get("regno", "drago"))
-	var regno := Dati.colore(Dati.KINGDOMS.get(regno_id, {}).get("hex", 0x2f6ebe))
+	var regno := Dati.stoffa_regno(regno_id, 0x2f6ebe)
 	var cavaliere := String(_arg.get("cavaliere", "0")) != "0"
 	var fasi := int(_arg.get("fasi", "0"))
 	var elenco: Array = []
