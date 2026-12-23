@@ -3,7 +3,7 @@ extends RefCounted
 ## (`prova_soglia.gd`, --copione) e il gioco vero (`principale.gd`, --ingresso).
 ##   attendi N · foto nome · aspetta porta|scelta|creazione [secondi]   (finché la schermata è quella)
 ##   premi nome-o-testo   (il metadato `nome` del pulsante, oppure un pezzo di ciò che c'è scritto) · scrivi n testo   (campo n, da 0)
-##   scheda nome · figura i · gira radianti · vicino 0-1 · gesto attacco|magia · regno id · nascondi · mostra
+##   scheda nome · figura i · gira radianti · vicino 0-1 · gesto attacco|saluto · regno id · nascondi · mostra
 ## Senza class_name apposta: si prende con preload, così non serve rifare la memoria delle classi.
 
 

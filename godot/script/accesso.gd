@@ -416,11 +416,7 @@ func scelta(lista: Array, quanti_max := 4, scelto_id := 0) -> void:
 		if soglia != null:
 			get_tree().create_timer(1.6).timeout.connect(func() -> void:
 				if schermata == "scelta" and soglia != null and is_instance_valid(soglia):
-					soglia.gesto(_gesto_di(String(personaggi[_i].cls))))
-
-
-static func _gesto_di(classe: String) -> String:
-	return "magia" if classe == "mistico" else "attacco"
+					soglia.gesto("saluto"))
 
 
 func _fai_scelta(entrata: bool) -> void:

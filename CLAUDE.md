@@ -12,6 +12,7 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/aspetto.md` | volti, capelli, pelli, segni scelti da chi gioca; capi visti da vicino |
 | `note/armi-destrieri.md` | armi, presa, effetti del potenziamento, destrieri e tecniche a cavallo |
 | `note/effetti.md` | effetti delle tecniche, Supreme, scatti, auree, Risvegli, `prova_fx` |
+| `note/gesti.md` | animazioni d'attacco di persone e bestie: tempi, regole, come si legano a effetti e suoni (`tools/gesti/LEGGIMI.md` per farne) |
 | `note/combattimento.md` | kit delle classi, regole del server, taratura coi bot, gioco in gruppo |
 | `note/crescita.md` | branchi e farming, curva dei livelli, missioni, bottino |
 | `note/mostri.md` | figure, famiglie, creature importate, boss e loro meccaniche |
@@ -36,7 +37,8 @@ Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono
   farlo»). A fine lavoro basta il ramo inviato su GitHub, con le immagini. Usa Windows (PowerShell: `npm.cmd install`, `npm.cmd start`).
 - **Gli piacciono**: colori accesi e puliti nella notte, lune e cieli enormi, fisici forti da eroe, uomo e donna belli, armature sempre più
   epiche col grado con una particolarità per classe, elmi piccoli e a tema, il caschetto e la chioma lunga con la frangia sulle donne,
-  effetti epici fatti di oggetti veri nello spazio, colpi che si sentono, pochi tasti.
+  effetti epici fatti di oggetti veri nello spazio, colpi che si sentono, pochi tasti; attacchi che si leggono e pesano, non frenetici («la velocità
+  di animazione di attacco è molto alta»: 23 dicembre).
 - **Bocciati, da non riproporre**: pixel grossi, retinatura, stile «retro PSX» a pochi poligoni; tutto ricolorato in due toni; fili d'erba 3D;
   lineamenti orientali marcati e fisici snelli; corpi generati da codice; il ciuffo corto sulle donne; cerchi e linee piatte a terra per gli
   effetti; il tempo globale da mezzo secondo («troppo spammoso»); la schivata; sequenze obbligate di tasti; barre da caricare per la Suprema;
@@ -72,9 +74,10 @@ Fatto, in ordine: Forward+, giorno e notte, meteo (Blocco 1) · mappe lontane di
 Vuoto, livelli 48-56 (9) · Lago del Cielo Capovolto, 56-64 (10) · figure dei boss (11) · boss del mondo delle zone nuove (12) · missioni fino
 al 63 (13) · armature a cinque gradi (14) · regie delle tecniche, Supreme, auree, Risvegli (15) · stoffe, stivali, falce dei colpi (16) ·
 accesso, scelta, creazione (17) · armi e destrieri di notte, terreno ridipinto (18) · interfaccia in gioco (19) · musica del mondo, prima parte:
-villaggi, terre aperte, boss, momenti (20).
+villaggi, terre aperte, boss, momenti (20) · suoni di combattimento (21) · gesti d'attacco nuovi, uno per tecnica, ritmo più lento, scatti che si
+vedono (22).
 
-**Da fare**: musica delle mappe lontane, delle Prove e dell'Arena; suoni di combattimento nuovi; combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
+**Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; livelli di dettaglio per creature e personaggi; materiali del terreno di Selva, Distesa e Arena
 (ancora quelli di prima); branchi di Cripta e Forgia che contino come quelli del Giardino.
 
@@ -146,6 +149,8 @@ e prove del suo mestiere; le regole dell'autore e quelle per lavorare insieme so
   `collaudo` e `direzione-artistica` sul risultato. Commit e push li fa sempre la sessione principale, che guarda le foto prima.
 - Ognuno ha un suo intervallo di porte. Conviene affidare compiti stretti, coi file da leggere già nominati: ogni agente
   parte da zero (riceve questo file, non la conversazione) e legge da sé la nota del suo mestiere.
+- Più agenti insieme: **una copia di lavoro a testa** (`tools/banco/albero.sh NOME`), così chi sbaglia non ferma gli altri; la sessione principale guarda
+  le differenze, rifà le prove e poi le prende.
 - **Banco di prova** (`tools/banco/`, istruzioni in `LEGGIMI.md`): gli script per foto, client, server e corpi, che prima stavano
   in una cartella temporanea. Fanno la fila da soli (a gettoni di memoria: vedi `posto` in `comune.sh`), perciò più agenti
   possono lanciarli insieme. In un container nuovo: `tools/banco/prepara.sh [blender]`.

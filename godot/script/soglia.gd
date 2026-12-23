@@ -27,6 +27,7 @@ const POSE := {
 const FASCIA := Vector2(0.03, 0.145)     # figura intera: quanto dello schermo resta sopra la sua cima e sotto i piedi (la barra del nome)
 const PASSO := 1.6                       # distanza fra le figure della schiera
 const RIPOSO := {"monaco": "guardia", "ombra": "guardia"}      # come aspetta nella schiera chi non sta dritto
+const SALUTO := {"lama": "grido_guerra", "ombra": "velo_ombra", "monaco": "respiro_drago", "mistico": "benedizione_astri"}      # come si presenta chi è scelto
 
 var cam: Camera3D
 var luogo: SogliaLuogo
@@ -367,13 +368,15 @@ func togli_modella() -> void:
 	_firma = ""
 
 
-## Un gesto della classe: "attacco" o "magia".
+## Un gesto della classe: "attacco" (quelli della sua arma, uno dopo l'altro) o "saluto" (come si presenta chi è appena stato scelto).
 func gesto(nome := "attacco") -> void:
-	var p: Personaggio = modella_p if _posa in ["figura", "volto"] else (figure[scelto] if scelto >= 0 and scelto < figure.size() else null)
+	var da_sola := _posa in ["figura", "volto"]
+	var p: Personaggio = modella_p if da_sola else (figure[scelto] if scelto >= 0 and scelto < figure.size() else null)
 	if p == null:
 		return
-	if nome == "magia":
-		p.lancia()
+	var suo := p.gesto_di(String(SALUTO.get(String(_infos[scelto].get("cls", "")), ""))) if not da_sola and scelto < _infos.size() else ""
+	if nome != "attacco" and suo != "":
+		p.fai(suo)
 	else:
 		p.attacca()
 

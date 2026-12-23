@@ -789,7 +789,7 @@ func _colpo() -> void:
 	if _vista == "volto":
 		_inquadra("figura")
 	if soglia != null:
-		soglia.gesto("magia" if String(info.cls) == "mistico" else "attacco")
+		soglia.gesto("attacco")
 
 
 ## "volto" (primo piano), "figura" (intera) o "spalle" (intera, di schiena).
