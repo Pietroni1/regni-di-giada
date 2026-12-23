@@ -1,0 +1,77 @@
+# -*- coding: utf-8 -*-
+"""gesti.py — l'elenco dei gesti e come si costruiscono. Ogni classe ha il suo file (lama.py, ombra.py, monaco.py, mistico.py): una funzione per
+gesto, con davanti `@gesto(nome, arma, …)`, che rende un Moto. Le regole e le misure: note/gesti.md; gli strumenti: LEGGIMI.md."""
+import importlib
+import os
+import numpy as np
+import moto as M
+
+CLASSI = ['lama', 'ombra', 'monaco', 'mistico']
+GUARDIE = {'sword': 'guardia_spada', 'daggers': 'guardia_pugnali', 'bow': 'guardia_arco', 'fists': 'guardia_pugni', 'staff': 'guardia_bastone'}
+GESTI = {}
+_fatti = {}
+
+
+def gesto(nome, arma, segni=(), scia=None, libero=None, anello=False, sella=False, corda=None, freccia=None, mano=None, da=None, intero=None):
+    """Dichiara un gesto.  segni: quando arriva a segno (secondi; uno o più)   scia: [da, a] in cui l'arma lascia la scia   libero: da quando se ne può
+    fare un altro (se non lo si dice: ultimo segno + 0,35)   anello: gira finché serve (guardie, `lancio`)   sella: solo dalla vita in su, seduti
+    corda: [da, a] in cui la mano tiene la corda dell'arco   freccia: da quando la freccia è in mano (prima della corda)
+    mano: che cosa colpisce, per i controlli ('R', 'L', 'piede_R', …; se non lo si dice: l'arma)
+    da: il gesto ad anello da cui si parte, se non è la guardia (chi rilascia un incantesimo parte da `lancio`)
+    intero: fino a quell'istante comanda anche le gambe pure se chi gioca cammina (scatti, salti, giri su sé stessi)"""
+    def dentro(f):
+        GESTI[nome] = dict(fn=f, arma=arma, segni=[round(float(x), 3) for x in segni], scia=scia, libero=libero, anello=anello, sella=sella,
+                           corda=corda, freccia=freccia, mano=mano, da=da, intero=intero, file=os.path.basename(f.__code__.co_filename))
+        return f
+    return dentro
+
+
+def costruisci(nome):
+    if nome not in _fatti:
+        if nome not in GESTI:
+            raise SystemExit('gesto «%s» sconosciuto. Ci sono: %s' % (nome, ', '.join(GESTI)))
+        m = GESTI[nome]['fn']()
+        m.arma = GESTI[nome]['arma']
+        _fatti[nome] = m
+    return _fatti[nome]
+
+
+def guardia(arma):
+    """La posa da cui partono e in cui finiscono tutti i gesti di un'arma: il primo istante della sua guardia ad anello."""
+    m = costruisci(GUARDIE[arma])
+    return M.Posa(m, 0.0, arma)
+
+
+def sella(arma=''):
+    """Seduti sul destriero, mani sulle redini: da qui partono i gesti in sella (contano solo dalla vita in su)."""
+    return M.Posa(M.clip('gioco:sella'), 0.0, arma)
+
+
+def inizio(nome):
+    """La posa da cui deve partire un gesto."""
+    v = GESTI[nome]
+    return M.Posa(costruisci(v['da']), 0.0, v['arma']) if v['da'] else sella(v['arma']) if v['sella'] else guardia(v['arma'])
+
+
+def misure(nome):
+    """Quello che finisce in godot/dati/gesti.json."""
+    v, m = GESTI[nome], costruisci(nome)
+    d = {'dura': round(m.dura, 3)}
+    if v['segni']:
+        d['segni'] = v['segni']
+    if not v['anello']:
+        d['libero'] = round(min(m.dura, v['libero'] if v['libero'] is not None else (max(v['segni']) + 0.35 if v['segni'] else m.dura * 0.7)), 3)
+    if v['scia']:
+        d['scia'] = [round(float(x), 3) for x in v['scia']]
+    if v['corda']:
+        d['corda'] = [round(float(x), 3) for x in v['corda']]
+    if v['intero'] is not None:
+        d['intero'] = round(min(m.dura, float(v['intero'])), 3)
+    if v['freccia'] is not None:
+        d['freccia'] = round(float(v['freccia']), 3)
+    return d
+
+
+for _c in CLASSI:
+    if os.path.exists(os.path.join(M.QUI, _c + '.py')):
+        importlib.import_module(_c)

@@ -282,6 +282,7 @@ class Corda:
 	var mano: Node3D = null            # nodo della mano destra (la corda va lì quando si tira)
 	var arco: Node3D = null
 	var tiro := 0.0
+	var in_mano := false               # la freccia è nella mano destra (la prende, la porta alla corda), anche prima di tirare
 	var _su: MeshInstance3D
 	var _giu: MeshInstance3D
 	var _freccia: Node3D
@@ -343,8 +344,16 @@ class Corda:
 			p = riposo.lerp(arco.to_local(mano.global_position), tiro)
 		_segmento(_su, alto, p)
 		_segmento(_giu, p, basso)
-		_freccia.visible = tiro > 0.05
+		_freccia.visible = tiro > 0.05 or in_mano
 		_freccia.position = p
+		_freccia.basis = Basis.IDENTITY
+		if in_mano and tiro <= 0.05 and mano != null and mano.is_inside_tree():
+			# non ancora incoccata: la tiene la mano, e la punta cerca l'arco man mano che ci arriva
+			_freccia.position = arco.to_local(mano.global_position)
+			var verso := (Vector3(0, 0, 0.1) - _freccia.position)
+			var sua := (arco.global_basis.inverse() * mano.global_basis.y).normalized()
+			var d := sua.slerp(verso.normalized(), smoothstep(0.75, 0.3, verso.length())) if verso.length() > 0.05 else sua
+			_freccia.basis = Basis(Quaternion(Vector3(0, 0, 1), d.normalized()))
 
 	func _segmento(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 		var d := b - a

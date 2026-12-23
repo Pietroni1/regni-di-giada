@@ -40,8 +40,13 @@ func _ruota(sk: Skeleton3D, i: int, asse: Vector3, gradi: float) -> void:
 var _arco_dopo := false
 
 
+var prima: Callable                      # che cosa fare fra l'animazione e questi ritocchi (Personaggio._dopo_animazione)
+
+
 func _process_modification() -> void:
 	_arco_dopo = false
+	if prima.is_valid():
+		prima.call(get_skeleton())
 	_principale()
 	if _arco_dopo:
 		_arco()

@@ -229,7 +229,7 @@ func colpo(s: Entita, d: Entita, sk: String, danno: int, critico: bool, assorbit
 		return
 	# molti presi insieme dalla stessa tecnica: il primo pieno, altri due più piano, gli altri taciuti
 	var chi := "%d %s" % [s.id, sk]
-	var ora := Time.get_ticks_msec()
+	var ora := Gesti.ora()
 	var gia: Array = _presi.get(chi, [0, 0])
 	var n: int = int(gia[1]) + 1 if ora - int(gia[0]) < 90 else 0
 	_presi[chi] = [ora if n == 0 else gia[0], n]
@@ -288,7 +288,7 @@ func tecnica(sk: Dictionary, s: Entita, d: Entita, m: Dictionary) -> void:
 	if String(sk.get("fx", "")).begins_with("buff_") or sk.get("risveglio", false):
 		return                              # auree e Risvegli: li dicono i loro eventi (`aura`, `risveglio`)
 	if String(sk.get("fx", "")) == "heal":
-		_cura_mia = Time.get_ticks_msec()
+		_cura_mia = Gesti.ora()
 	var voci: Array = CON_ARCO[id] if CON_ARCO.has(id) and arma_di(s) == "bow" else TECNICHE.get(id, [])
 	for v in voci:
 		_voce(v, s, lui, la)
@@ -403,7 +403,7 @@ func lancio_finito(riuscito: bool) -> void:
 # ------------------------------------------------------------------ il resto della lotta
 ## Una cura ricevuta che non viene da una tecnica già sentita: al più una ogni secondo e mezzo.
 func cura() -> void:
-	var ora := Time.get_ticks_msec()
+	var ora := Gesti.ora()
 	if ora - _cura_t > 1500:
 		_cura_t = ora
 		await get_tree().create_timer(0.06).timeout       # il server manda la cura un attimo prima della tecnica che la fa

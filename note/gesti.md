@@ -26,6 +26,8 @@ per esempio `lupo:attacco`); le legge `Gesti.di(nome, famiglia)`. In secondi, al
 | `segni` | quando arriva a segno: uno o più istanti (lì cadono numero, scintille, suono) |
 | `libero` | da quando può partirne un altro senza tagliare niente che conti (di solito: `segno` + 0,35) |
 | `scia` | [da, a]: quando l'arma lascia la scia |
+| `corda`, `freccia` | [da, a]: quando la mano destra tiene la corda dell'arco (a = scocca); da quando la freccia è in mano |
+| `intero` | fino a quando il gesto comanda anche le gambe pure se si cammina (scatti, salti, giri su sé stessi) |
 
 | | quanto dura | quando arriva a segno |
 |---|---|---|

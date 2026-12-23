@@ -1,0 +1,4 @@
+{
+ "guardia_spada": {"dura": 1.667},
+ "spada_1": {"dura": 1.317, "segni": [0.45], "libero": 0.8, "scia": [0.34, 0.58]}
+}

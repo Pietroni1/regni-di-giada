@@ -464,9 +464,9 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 			var sk := String(m.get("sk", ""))
 			fra = lotta.arrivo(sk, s, d) + s.corpo.colpo_dopo(sk, int(m.get("i", 0)))
 			s.colpo_fra = lotta.aspetta(sk, s)
-			s.colpo_quando = Time.get_ticks_msec()
+			s.colpo_quando = Gesti.ora()
 	if fra > 0.02:
-		d.colpo_in_volo = maxi(d.colpo_in_volo, Time.get_ticks_msec() + int(fra * 1000.0))
+		d.colpo_in_volo = maxi(d.colpo_in_volo, Gesti.ora() + int(fra * 1000.0))
 		get_tree().create_timer(fra).timeout.connect(_colpo_arrivato.bind(m, _sopra(d)))
 	else:
 		_colpo_arrivato(m, _sopra(d))
@@ -616,7 +616,7 @@ func _su_fx(m: Dictionary) -> void:
 					else:
 						marchi_miei.erase(d.id)
 				# il segno si posa (o scoppia) quando l'arma arriva: il server lo dice subito dopo il colpo che l'ha inciso
-				var fra := s.colpo_fra if s != null and Time.get_ticks_msec() - s.colpo_quando < 60 else 0.0
+				var fra := s.colpo_fra if s != null and Gesti.ora() - s.colpo_quando < 60 else 0.0
 				if fra > 0.02:
 					get_tree().create_timer(fra).timeout.connect(_marchi.bind(m))
 				else:

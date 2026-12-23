@@ -765,7 +765,7 @@ class Fluttuante:
 		if morto:
 			return 0.0
 		colpo = 1.0
-		_a_segno = Time.get_ticks_msec() + 120
+		_a_segno = Gesti.ora() + 120
 		return 0.12
 
 	func lancia() -> float:

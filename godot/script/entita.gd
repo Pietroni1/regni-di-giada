@@ -494,7 +494,7 @@ func aggiorna(u: Array) -> void:
 func ritmo_attacchi() -> float:
 	if tipo == "m":
 		return float(Dati.MOBS.get(String(info.get("ty", "")), {}).get("aspd", 1500)) / 1000.0
-	var ora := Time.get_ticks_msec()
+	var ora := Gesti.ora()
 	var passati := (ora - _colpo_prima) / 1000.0
 	_colpo_prima = ora
 	return passati if passati < 3.0 else 1.5
@@ -505,7 +505,7 @@ func cadi() -> void:
 	if _cade or corpo == null:
 		return
 	_cade = true
-	var manca := (colpo_in_volo - Time.get_ticks_msec()) / 1000.0
+	var manca := (colpo_in_volo - Gesti.ora()) / 1000.0
 	if manca > 0.02 and is_inside_tree():
 		get_tree().create_timer(minf(manca, 1.2)).timeout.connect(_giu)
 	else:

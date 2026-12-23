@@ -105,6 +105,7 @@ func manda(m: Dictionary) -> void:
 
 
 func _process(dt: float) -> void:
+	Gesti.passa(dt)
 	# (un fotogramma lunghissimo — si costruisce qualcosa, la finestra viene trascinata — non è silenzio del server)
 	var ora := Time.get_ticks_msec()
 	var passato := minf(minf(dt, (ora - _prima) / 1000.0), 0.5)

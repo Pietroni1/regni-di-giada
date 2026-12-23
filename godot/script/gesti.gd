@@ -1,11 +1,23 @@
 class_name Gesti
 ## Le misure dei gesti d'attacco, alla velocità in cui sono disegnati (vedi note/gesti.md): quanto durano (`dura`), quando arrivano a segno
-## (`segni`), da quando se ne può attaccare un altro (`libero`), quando l'arma lascia la scia (`scia`: [da, a]).
+## (`segni`), da quando se ne può attaccare un altro (`libero`), quando l'arma lascia la scia (`scia`: [da, a]), la corda dell'arco (`corda`,
+## `freccia`), fino a quando comanda anche le gambe di chi cammina (`intero`).
 ## Le scrivono gli attrezzi che fanno i gesti: `dati/gesti.json` le persone (tools/gesti/), `dati/gesti_bestie.json` bestie e mostri.
 
 const FRETTA := 1.35               # un gesto non si accelera mai più di così
 static var _misure: Dictionary = {}
 static var _letti := false
+static var _t := 0.0
+
+
+## L'orologio dei combattimenti, in millisecondi: scorre col gioco, non col computer. Così gesti, scie e colpi in volo restano insieme anche
+## quando l'immagine si ferma un istante sul colpo, e nei filmati, dove ogni fotogramma costa più di quanto dura. Lo manda avanti Rete.
+static func ora() -> int:
+	return int(_t)
+
+
+static func passa(dt: float) -> void:
+	_t += dt * 1000.0
 
 
 ## Le misure di un gesto; vuoto se nessuno l'ha misurato. `famiglia`: "" le persone, sennò la specie («lupo») o il file della creatura.
