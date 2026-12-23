@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""Le carte dipinte: il mondo dei tre regni e le mappe lontane viste dall'alto, a pennello, dai dati veri del terreno.
+
+  python3 tools/godot/mappe_dipinte.py [--solo mondo,selva] [--anteprima cartella]
+
+Legge godot/dati/gioco.json, terreno.bin e mappe.bin (`npm run godot:dati`) e scrive godot/texture/mappe/<id>.webp:
+`mondo` copre da -300 a +300 metri, le altre tutta la griglia delle loro altezze (gioco.json -> MAPPE[id].griglia).
+Il nord (z negativa) sta in alto. Le usano la mappa grande e la minimappa: nel gioco non si dipinge più niente a ogni avvio.
+Dopo: tools/banco/importa.sh. Va rilanciato quando cambiano terreno, villaggi, luoghi o piante.
+"""
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+RADICE = Path(__file__).resolve().parents[2]
+DATI = RADICE / 'godot' / 'dati'
+USCITA = RADICE / 'godot' / 'texture' / 'mappe'
+SS = 2                                   # si dipinge al doppio e si riduce: orli puliti
+INCHIOSTRO = (26, 30, 58)
+
+
+def hexa(s):
+    s = s.lstrip('#')
+    return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def mescola(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def grande(a, n):
+    """Ingrandisce una griglia (float) a n x n, morbida."""
+    return np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((n, n), Image.BICUBIC))
+
+
+def nube(n, cella, seme, ottave=3):
+    """Rumore morbido 0-1: macchie larghe `cella` pixel."""
+    r = np.random.default_rng(seme)
+    out = np.zeros((n, n), np.float32)
+    tot, amp = 0.0, 1.0
+    for _ in range(ottave):
+        k = max(2, int(math.ceil(n / cella)) + 1)
+        out += amp * grande(r.random((k, k), np.float32), n)
+        tot += amp
+        amp *= 0.5
+        cella = max(2.0, cella * 0.5)
+    return np.clip(out / tot, 0, 1)
+
+
+def liscia(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def verso(c, colore, f):
+    f = np.clip(f, 0, 1)[..., None]
+    c += (np.array(colore, np.float32) - c) * f
+
+
+class Carta:
+    """Una carta quadrata: metri da `x0`,`z0` per `lato` metri, `n` pixel di lato (prima della riduzione)."""
+
+    def __init__(self, x0, z0, lato, px, seme):
+        self.x0, self.z0, self.lato, self.px = x0, z0, lato, px
+        self.n = px * SS
+        self.k = self.n / lato               # pixel per metro
+        self.seme = seme
+
+    def p(self, x, z):
+        return ((x - self.x0) * self.k, (z - self.z0) * self.k)
+
+    # ---------------------------------------------------------------- terreno
+    def rilievo(self, h, monti=None, storto=None):
+        """Luce radente da nord-ovest, inchiostro nelle pieghe, filo chiaro sulle creste.
+        monti: da quale quota in su la roccia si corruga (i monti di confine sono una rampa liscia: sulla carta servono creste);
+        storto: maschera 0-1 di dove spostare un poco le quote (il confine è un quadrato, e i laghi ci finivano contro a filo di squadra)."""
+        n = self.n
+        H = grande(h, n)
+        if storto is not None:
+            f = storto(n)
+            yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+            sx = (nube(n, 46 * SS, self.seme + 40) - 0.5) * 46 * self.k * f
+            sz = (nube(n, 46 * SS, self.seme + 41) - 0.5) * 46 * self.k * f
+            H = H[np.clip(yy + sz, 0, n - 1).astype(np.int32), np.clip(xx + sx, 0, n - 1).astype(np.int32)]
+            H = self.sfoca(H, 0.8 * self.k) * f + H * (1 - f)
+        if monti is not None:
+            alto = liscia(monti, monti + 16, H)
+            creste = 1 - np.abs(nube(n, 58 * SS, self.seme + 42, 4) * 2 - 1) * 2.4
+            fini = 1 - np.abs(nube(n, 24 * SS, self.seme + 43, 3) * 2 - 1) * 2.4
+            H = H + alto * (np.clip(creste, -0.4, 1) * 22 + np.clip(fini, -0.4, 1) * 7)
+        gy, gx = np.gradient(H, 1.0 / self.k)
+        self.H = H
+        self.pend = np.hypot(gx, gy)
+        luce = (-(gx + gy) * 0.75) / np.sqrt(1 + gx * gx + gy * gy)
+        lisc = self.sfoca(H, 3.2 * self.k)
+        self.piega = (H - lisc)              # >0 cresta, <0 conca
+        return luce
+
+    def sfoca(self, a, r):
+        """Sfocatura svelta di una griglia float (riduce, sfoca, ingrandisce)."""
+        n = self.n
+        m = max(32, int(n / max(1.0, r)))
+        return grande(np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((m, m), Image.BOX)), n)
+
+    def ombreggia(self, c, luce, forza=1.0):
+        su = np.clip(luce, 0, 1) * forza
+        giu = np.clip(-luce, 0, 1) * forza
+        c += (np.array((255, 246, 214), np.float32) - c) * (np.clip(su, 0, 0.55) * 0.72)[..., None]
+        c += (np.array((24, 34, 84), np.float32) - c) * (np.clip(giu, 0, 0.75) * 0.80)[..., None]
+        cresta = np.clip(self.piega / 3.0, 0, 1) * liscia(0.25, 0.8, self.pend + np.abs(self.piega) * 0.12)
+        conca = np.clip(-self.piega / 3.0, 0, 1)
+        c += (np.array((255, 250, 228), np.float32) - c) * (cresta * 0.30)[..., None]
+        c += (np.array(INCHIOSTRO, np.float32) - c) * (conca * 0.34)[..., None]
+
+    def acqua(self, c, prof, basso, alto, riva=(236, 244, 232)):
+        """prof: metri d'acqua (>0 sotto). Riva chiara, onde a filo che seguono la costa, più cupa al largo."""
+        dentro = liscia(-0.02, 0.10, prof)
+        n = self.n
+        tono = np.clip(prof / 4.0, 0, 1)[..., None]
+        col = np.array(basso, np.float32) * (1 - tono) + np.array(alto, np.float32) * tono
+        # fili d'onda paralleli alla riva, che si perdono al largo
+        d = prof * 2.2 + (nube(n, 60 * SS, self.seme + 5) - 0.5) * 1.6
+        filo = np.clip(1 - np.abs((d % 1.0) - 0.5) * 9.0, 0, 1) * np.clip(1 - prof / 3.4, 0, 1) * liscia(0.25, 0.6, nube(n, 26 * SS, self.seme + 6))
+        col += (np.array((214, 238, 246), np.float32) - col) * (filo * 0.42)[..., None]
+        c += (col - c) * dentro[..., None]
+        bordo = np.exp(-((prof - 0.05) / 0.16) ** 2)
+        c += (np.array(riva, np.float32) - c) * (np.clip(bordo, 0, 1) * 0.62)[..., None]
+        fuori = np.exp(-((prof + 0.35) / 0.28) ** 2)
+        c += (np.array(INCHIOSTRO, np.float32) - c) * (np.clip(fuori, 0, 1) * 0.20)[..., None]
+
+    def grana(self, c):
+        """Il pennello e la carta: chiazze larghe, setole, grana fine."""
+        n = self.n
+        c *= (1 + (nube(n, 90 * SS, self.seme + 1) - 0.5) * 0.20)[..., None]
+        r = np.random.default_rng(self.seme + 2)
+        set_ = grande(r.random((n // (2 * SS), n // (9 * SS)), np.float32), n)
+        c *= (1 + (set_ - 0.5) * 0.055)[..., None]
+        c *= (1 + (grande(r.random((n // SS, n // SS), np.float32), n) - 0.5) * 0.045)[..., None]
+
+    def inizia(self, c):
+        self.im = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
+        self.sopra = Image.new('RGBA', self.im.size, (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.sopra)
+
+    def posa(self, sfoca=0.0):
+        s = self.sopra
+        if sfoca > 0:
+            s = s.filter(ImageFilter.GaussianBlur(sfoca * SS))
+        self.im = Image.alpha_composite(self.im, s)
+        self.sopra = Image.new('RGBA', self.im.size, (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.sopra)
+
+    # ---------------------------------------------------------------- cose disegnate
+    def linea(self, pts, larga, colore, chiusa=False):
+        q = [self.p(x, z) for x, z in pts]
+        if chiusa:
+            q.append(q[0])
+        w = max(1, int(round(larga * self.k)))
+        self.d.line(q, fill=colore, width=w, joint='curve')
+        for a in (q[0], q[-1]):
+            self.d.ellipse((a[0] - w / 2, a[1] - w / 2, a[0] + w / 2, a[1] + w / 2), fill=colore)
+
+    def disco(self, x, z, r, colore, bordo=None, spesso=0.4):
+        a = self.p(x, z)
+        q = r * self.k
+        self.d.ellipse((a[0] - q, a[1] - q, a[0] + q, a[1] + q), fill=colore, outline=bordo, width=max(1, int(spesso * self.k)) if bordo else 0)
+
+    def quadro(self, x, z, hw, hd, c, s, colore, bordo=None):
+        """Un rettangolo girato come gli ostacoli del gioco (x locale = cos,-sin; z locale = sin,cos)."""
+        pts = []
+        for lx, lz in ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)):
+            pts.append(self.p(x + lx * c + lz * s, z - lx * s + lz * c))
+        self.d.polygon(pts, fill=colore, outline=bordo)
+        return pts
+
+    def tetto(self, x, z, hw, hd, c, s, colore):
+        """Una casa dall'alto: ombra a terra, due falde (una in luce), il colmo."""
+        o = 0.9
+        self.quadro(x + o, z + o, hw + 0.7, hd + 0.7, c, s, (14, 18, 48, 105))
+        pts = self.quadro(x, z, hw + 0.6, hd + 0.6, c, s, colore + (255,), INCHIOSTRO + (255,))
+        lungo = hw >= hd
+        a, b, e, f = pts
+        if lungo:
+            m1, m2 = _mezzo(a, f), _mezzo(b, e)
+            f1, f2 = [a, b, m2, m1], [m1, m2, e, f]
+        else:
+            m1, m2 = _mezzo(a, b), _mezzo(f, e)
+            f1, f2 = [a, m1, m2, f], [m1, b, e, m2]
+        chiaro = tuple(int(v) for v in mescola(colore, (255, 236, 200), 0.30))
+        scuro = tuple(int(v) for v in mescola(colore, (16, 18, 52), 0.36))
+        luce1 = _su_sinistra(f1) >= _su_sinistra(f2)
+        self.d.polygon(f1, fill=(chiaro if luce1 else scuro) + (255,))
+        self.d.polygon(f2, fill=(scuro if luce1 else chiaro) + (255,))
+        self.d.line([m1, m2], fill=tuple(int(v) for v in mescola(colore, (255, 244, 214), 0.62)) + (255,), width=max(1, int(0.45 * self.k)))
+        self.d.line(pts + [pts[0]], fill=INCHIOSTRO + (230,), width=max(1, int(0.32 * self.k)))
+
+    def albero(self, specie, x, z, s, tinta=None):
+        r = np.random.default_rng(int(abs(x * 37 + z * 91)) + 7)
+        a = self.p(x, z)
+        k = self.k * s
+        T = {'pino': ((30, 74, 74), (84, 140, 110)), 'bambu': ((66, 118, 62), (164, 204, 112)), 'ciliegio': ((176, 92, 132), (255, 206, 222)),
+             'acero': ((170, 74, 38), (250, 172, 88)), 'cespuglio': ((62, 100, 56), (132, 168, 92))}
+        if specie == 'roccia':
+            q = 1.25 * k
+            pts = [(a[0] + math.cos(t) * q * r.uniform(0.75, 1.15), a[1] + math.sin(t) * q * r.uniform(0.6, 0.95)) for t in np.linspace(0, math.tau, 7)[:-1]]
+            self.d.polygon([(p[0] + 0.5 * k, p[1] + 0.6 * k) for p in pts], fill=(16, 20, 50, 95))
+            col = tinta or (132, 134, 148)
+            self.d.polygon(pts, fill=col + (255,), outline=INCHIOSTRO + (200,))
+            self.d.polygon([pts[2], pts[3], pts[4], a], fill=tuple(int(v) for v in mescola(col, (255, 250, 236), 0.42)) + (255,))
+            return
+        buio, luce = T.get(specie, T['pino'])
+        if tinta:
+            buio, luce = tuple(int(v) for v in mescola(tinta, (14, 22, 54), 0.52)), tuple(int(v) for v in mescola(tinta, (255, 250, 224), 0.24))
+        if specie == 'pino':
+            q = 2.5 * k
+            self.d.ellipse((a[0] - q * 0.7 + 0.8 * k, a[1] - q * 0.35 + 0.5 * k, a[0] + q * 0.9 + 0.8 * k, a[1] + q * 0.5 + 0.5 * k), fill=(14, 18, 48, 95))
+            for i in range(3):               # tre palchi, il più alto in luce
+                w = q * (0.95 - i * 0.26)
+                y = a[1] - i * q * 0.52
+                col = mescola(buio, luce, i / 2.0)
+                self.d.polygon([(a[0], y - q * 0.80), (a[0] + w, y + q * 0.22), (a[0] + w * 0.3, y + q * 0.10), (a[0] - w * 0.3, y + q * 0.10), (a[0] - w, y + q * 0.22)], fill=tuple(int(v) for v in col) + (255,))
+            return
+        q = {'bambu': 1.9, 'cespuglio': 1.2}.get(specie, 2.7) * k
+        self.d.ellipse((a[0] - q * 0.8 + 0.7 * k, a[1] - q * 0.4 + 0.8 * k, a[0] + q + 0.7 * k, a[1] + q * 0.7 + 0.8 * k), fill=(14, 18, 48, 90))
+        for i in range(7):                   # una chioma a batuffoli, più chiara verso la luce
+            t = i / 6.0
+            ang = r.uniform(0, math.tau)
+            dist = q * 0.55 * (1 - t * 0.55)
+            cx = a[0] + math.cos(ang) * dist - q * 0.22 * t
+            cy = a[1] + math.sin(ang) * dist * 0.75 - q * 0.30 * t
+            w = q * (0.62 - 0.22 * t)
+            col = mescola(buio, luce, t)
+            self.d.ellipse((cx - w, cy - w * 0.86, cx + w, cy + w * 0.86), fill=tuple(int(v) for v in col) + (255,))
+
+    def strade(self, segmenti, larga=2.6):
+        for s in segmenti:
+            self.linea([(s[0], s[1]), (s[2], s[3])], larga + 1.5, (58, 44, 44, 130))
+        for s in segmenti:
+            self.linea([(s[0], s[1]), (s[2], s[3])], larga, (222, 196, 148, 255))
+
+    def nuvole(self, forza=1.0, da=0.80):
+        """Agli orli la carta si perde in banchi di nuvole a riccioli (fuori c'è solo monte e nebbia)."""
+        n = self.n
+        yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n * 2 - 1
+        d = np.maximum(np.abs(xx), np.abs(yy)) + (nube(n, 120 * SS, self.seme + 9) - 0.5) * 0.24
+        v = liscia(da, da + 0.17, d) * forza
+        c = np.asarray(self.im.convert('RGB')).astype(np.float32)
+        nub = nube(n, 70 * SS, self.seme + 10)
+        col = np.array((52, 62, 118), np.float32) + (np.array((122, 134, 190), np.float32) - np.array((52, 62, 118), np.float32)) * nub[..., None]
+        c += (col - c) * v[..., None]
+        self.im = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
+
+    def salva(self, nome, anteprima=None):
+        USCITA.mkdir(parents=True, exist_ok=True)
+        im = self.im.convert('RGB').resize((self.px, self.px), Image.LANCZOS)
+        f = USCITA / f'{nome}.webp'
+        im.save(f, 'WEBP', quality=88, method=6)
+        if anteprima:
+            Path(anteprima).mkdir(parents=True, exist_ok=True)
+            im.save(Path(anteprima) / f'{nome}.png')
+        print(f'{nome}: {self.px} px, {f.stat().st_size // 1024} KB')
+
+
+def _mezzo(a, b):
+    return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+
+
+def _su_sinistra(pts):
+    """Quanto una falda guarda a nord-ovest, dov'è la luce."""
+    return -(sum(p[0] for p in pts) + sum(p[1] for p in pts)) / len(pts)
+
+
+# ------------------------------------------------------------------ il mondo dei tre regni
+def terreno_mondo():
+    b = (DATI / 'terreno.bin').read_bytes()
+    lh, ph, lp, pp = struct.unpack_from('<IfIf', b, 4)
+    o = 20
+    h = np.frombuffer(b, '<f4', lh * lh, o).reshape(lh, lh)
+    o += lh * lh * 4
+    a = np.frombuffer(b, np.uint8, lp * lp * 4, o).reshape(lp, lp, 4).astype(np.float32) / 255
+    o += lp * lp * 4
+    q = np.frombuffer(b, np.uint8, lp * lp * 4, o).reshape(lp, lp, 4).astype(np.float32) / 255
+    return h, a, q
+
+
+def mondo(G, anteprima):
+    meta = float(G['costanti']['WORLD_HALF'])
+    m = Carta(-meta, -meta, meta * 2, 1536, 11)
+    n = m.n
+    h, pa, pb = terreno_mondo()
+    def confine(n):                                  # dove il confine quadrato va storto: a cavallo dei piedi dei monti
+        yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n * 2 - 1
+        d = np.maximum(np.abs(xx), np.abs(yy)) * meta
+        fuori = liscia(206, 226, d)
+        for l in G['LUOGHI']:                        # i luoghi accanto al confine restano dove sono
+            q = np.hypot(xx * meta - l['x'], yy * meta - l['z'])
+            fuori = fuori * liscia(26, 46, q)
+        return fuori
+    luce = m.rilievo(h, 15.0, confine)
+    c = np.zeros((n, n, 3), np.float32) + np.array((118, 156, 88), np.float32)
+    # prati di due verdi, a chiazze larghe
+    verso(c, (150, 178, 96), liscia(0.42, 0.66, nube(n, 130 * SS, 21)) * 0.8)
+    verso(c, (92, 142, 96), liscia(0.50, 0.75, nube(n, 90 * SS, 22)) * 0.7)
+    # ogni regno tinge un poco le sue terre
+    for kid, v in G['villaggi'].items():
+        yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / m.k
+        d = np.hypot(xx + m.x0 - v['x'], yy + m.z0 - v['z'])
+        verso(c, {'fenice': (190, 150, 84), 'tigre': (72, 128, 78), 'drago': (112, 170, 126)}[kid], (1 - liscia(60, 135, d)) * 0.46)
+    dis = (nube(n, 14 * SS, 23, 2) - 0.5) * 0.55     # orli frastagliati fra un colore e l'altro
+    W = lambda a, i: np.clip(grande(a[..., i], n) * 1.25 + dis * np.clip(grande(a[..., i], n) * 4, 0, 1), 0, 1)
+    verso(c, (184, 176, 108), W(pa, 0) * 0.85)       # erba secca
+    verso(c, (64, 108, 76), W(pa, 1) * 0.9)          # bosco
+    verso(c, (222, 202, 150), W(pa, 2))              # sabbia
+    verso(c, (146, 112, 84), W(pa, 3) * 0.9)         # terra
+    verso(c, (142, 146, 166), W(pb, 0))              # roccia
+    verso(c, (238, 244, 252), np.maximum(W(pb, 1), liscia(46, 66, m.H + (nube(n, 20 * SS, 24) - 0.5) * 14)))   # neve
+    verso(c, (196, 184, 164), W(pb, 2) * 0.95)       # lastricato
+    m.grana(c)
+    m.ombreggia(c, luce, 1.0)
+    m.acqua(c, -m.H, (104, 176, 196), (34, 78, 138))
+    m.inizia(c)
+    m.strade(G['strade'])
+    for l in G['LUOGHI']:                            # i sentieri dei luoghi
+        cc, ss = math.cos(l.get('rot', 0)), math.sin(l.get('rot', 0))
+        for t in l.get('sentieri') or []:
+            m.linea([(l['x'] + x * cc + z * ss, l['z'] - x * ss + z * cc) for x, z in t], 1.7, (214, 190, 150, 235))
+    m.posa()
+    # mura dei villaggi: tratti attorno alla piazza, aperti sulle porte
+    R = float(G['costanti']['WALL_RADIUS'])
+    for kid, v in G['villaggi'].items():
+        am = sorted(G['mura'])
+        for a in am:
+            pts = []
+            for t in (a - 0.052, a + 0.052):
+                lx, lz = math.sin(t) * R, math.cos(t) * R
+                pts.append((v['x'] + lx * v['cos'] + lz * v['sin'], v['z'] - lx * v['sin'] + lz * v['cos']))
+            m.linea([(x + 0.7, z + 0.8) for x, z in pts], 2.6, (14, 18, 48, 70))
+        for a in am:
+            pts = []
+            for t in (a - 0.052, a + 0.052):
+                lx, lz = math.sin(t) * R, math.cos(t) * R
+                pts.append((v['x'] + lx * v['cos'] + lz * v['sin'], v['z'] - lx * v['sin'] + lz * v['cos']))
+            m.linea(pts, 2.6, INCHIOSTRO + (255,))
+        for a in am:
+            pts = []
+            for t in (a - 0.052, a + 0.052):
+                lx, lz = math.sin(t) * R, math.cos(t) * R
+                pts.append((v['x'] + lx * v['cos'] + lz * v['sin'], v['z'] - lx * v['sin'] + lz * v['cos']))
+            m.linea(pts, 1.6, (232, 220, 202, 255))
+    m.posa()
+    cose = []
+    for sp, elenco in G['vegetazione'].items():
+        cose += [(e[2], sp, e) for e in elenco if e[1] > -0.5]
+    tetti = {'fenice': (176, 62, 50), 'tigre': (74, 92, 84), 'drago': (44, 116, 122)}
+    for o in G['ostacoli']:
+        if o['t'] == 'box':
+            cose.append((o['z'], 'casa', o))
+        elif o.get('r', 0) >= 1.1 and not any(abs(math.hypot(o['x'] - v['x'], o['z'] - v['z']) - R) < 3.5 for v in G['villaggi'].values()):
+            cose.append((o['z'], 'tondo', o))        # (le mura sono file di tondi: quelle si disegnano per conto loro)
+    cose.sort(key=lambda e: e[0])
+    neve = next((l for l in G['LUOGHI'] if l['id'] == 'borgo'), None)
+    for _, sp, e in cose:
+        if sp == 'casa':
+            col = (150, 142, 140)
+            for kid, v in G['villaggi'].items():
+                if math.hypot(e['x'] - v['x'], e['z'] - v['z']) < 46:
+                    col = tetti[kid]
+            if neve and math.hypot(e['x'] - neve['x'], e['z'] - neve['z']) < 60:
+                col = (206, 220, 240)
+            if min(e['hw'], e['hd']) < 0.7:          # muretti e steccati: solo una riga
+                m.quadro(e['x'], e['z'], max(0.45, e['hw']), max(0.45, e['hd']), e['cos'], e['sin'], (120, 108, 108, 255), INCHIOSTRO + (220,))
+            else:
+                m.tetto(e['x'], e['z'], e['hw'], e['hd'], e['cos'], e['sin'], col)
+        elif sp == 'tondo':
+            m.disco(e['x'] + 0.5, e['z'] + 0.6, e['r'], (14, 18, 48, 80))
+            m.disco(e['x'], e['z'], e['r'], (176, 172, 178, 255), INCHIOSTRO + (230,), 0.35)
+        else:
+            tinta = (214, 226, 242) if sp == 'pino' and e[1] > 40 else None
+            m.albero(sp, e[0], e[2], e[3], tinta)
+    m.posa()
+    m.nuvole(1.0, 0.845)
+    m.salva('mondo', anteprima)
+
+
+# ------------------------------------------------------------------ le mappe lontane
+def lontana(G, mid, griglie, anteprima):
+    M = G['MAPPE'][mid]
+    g = M['griglia']
+    la = int(g['lato'])
+    h = np.frombuffer(griglie, '<f4', la * la, int(g['offset'])).reshape(la, la)
+    estesa = (la - 1) * float(g['passo'])
+    m = Carta(float(g['x0']), float(g['z0']), estesa, 896, 100 + int(M['terreno'].get('seme', 1)))
+    n = m.n
+    cx, cz = float(M['cx']), float(M['cz'])
+    T = M['tema']
+    luce = m.rilievo(h, float(M['terreno'].get('base', 6)) + float(M['terreno'].get('ampiezza', 12)) * 0.9 + 4 if M['terreno'].get('bordo', 0) >= 30 else None)
+    chiara = lambda s, t: mescola(hexa(s), (255, 246, 220), t)
+    suolo = T.get('suolo', ['#3a5a30', '#56703c'])
+    c = np.zeros((n, n, 3), np.float32) + np.array(chiara(suolo[0], 0.22), np.float32)
+    verso(c, chiara(suolo[1], 0.28), liscia(0.35, 0.65, nube(n, 80 * SS, m.seme + 20)))
+    verso(c, chiara(T.get('macchie', suolo[1]), 0.22), liscia(0.56, 0.74, nube(n, 46 * SS, m.seme + 21)) * 0.75)
+    verso(c, chiara(T.get('terra', '#5a4630'), 0.30), liscia(0.62, 0.80, nube(n, 30 * SS, m.seme + 22)) * 0.55)
+    verso(c, chiara(T.get('roccia', '#5a5650'), 0.30), liscia(0.45, 0.95, m.pend))
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / m.k
+    X, Z = xx + m.x0 - cx, yy + m.z0 - cz
+    D = np.hypot(X, Z)
+    lastra = chiara(T.get('lastrico', '#8a7e6e'), 0.30)
+    forma = M['terreno'].get('forma', '')
+    if M['tipo'] == 'arena':
+        verso(c, (204, 196, 188), 1 - liscia(float(M.get('pavimento', 58)) - 1, float(M.get('pavimento', 58)), D))
+        for i in range(int(M['porte'])):
+            a = math.tau * i / int(M['porte'])
+            nx, nz = math.sin(a) * float(M['distNicchia']), math.cos(a) * float(M['distNicchia'])
+            verso(c, lastra, 1 - liscia(float(M['nicchia']) - 1, float(M['nicchia']), np.hypot(X - nx, Z - nz)))
+    if M.get('arrivo'):
+        ar = np.hypot(X - float(M['arrivo']['x']), Z - float(M['arrivo']['z']))
+        verso(c, lastra, (1 - liscia(9, 13, ar)) * 0.9)
+    if M.get('citta'):
+        C = M['citta']
+        verso(c, lastra, 1 - liscia(C['tempio']['r'] - 2, C['tempio']['r'] + 2, np.hypot(X - C['tempio']['x'], Z - C['tempio']['z'])))
+        via = (np.abs(X) < C['via']['larga']) & (Z > C['via']['z0']) & (Z < C['via']['z1'])
+        verso(c, lastra, via.astype(np.float32) * 0.95)
+    m.grana(c)
+    m.ombreggia(c, luce, 1.15 if forma == 'dune' else 1.0)
+    if forma == 'lago':
+        m.acqua(c, float(M['terreno']['acqua']) - m.H, (128, 206, 214), (66, 150, 184))
+    m.inizia(c)
+    if forma == 'lago':
+        for x1, z1, x2, z2 in M['terreno'].get('passerelle', []):
+            m.linea([(cx + x1, cz + z1), (cx + x2, cz + z2)], 3.6, INCHIOSTRO + (200,))
+            m.linea([(cx + x1, cz + z1), (cx + x2, cz + z2)], 2.6, (232, 222, 204, 255))
+    elif M.get('arrivo') and not M.get('citta'):
+        pts = []                                     # il sentiero dall'arrivo al centro (serpeggia come in esporta.mjs)
+        z = float(M['arrivo']['z'])
+        while z < 6:
+            pts.append((cx + math.sin(z * 0.03) * 10, cz + z))
+            z += 3
+        if len(pts) > 1:
+            m.linea(pts, 4.0, (50, 40, 44, 90))
+            m.linea(pts, 2.8, tuple(int(v) for v in mescola(lastra, (240, 214, 170), 0.5)) + (235,))
+    m.posa()
+    cose = []
+    tinte = T.get('tinte', {})
+    for sp, elenco in M['vegetazione'].items():
+        cose += [(e[2], sp, e) for e in elenco]
+    r = np.random.default_rng(5)
+    if M.get('citta'):
+        C = M['citta']
+        for q in C['case']:
+            x, z, rot, w = q[0], q[1], q[2], q[3]
+            p = q[4] if len(q) > 4 else w
+            cose.append((cz + z, 'rovina', (cx + x, cz + z, w * 0.5, p * 0.5, math.cos(rot), math.sin(rot))))
+        for i in range(16):
+            a = math.tau * i / 16
+            t = C['tempio']
+            cose.append((cz + t['z'] + math.cos(a) * t['r'] * 0.8, 'colonna', (cx + t['x'] + math.sin(a) * t['r'] * 0.8, cz + t['z'] + math.cos(a) * t['r'] * 0.8)))
+    cose.sort(key=lambda e: e[0])
+    base = {'bambu': (120, 172, 84), 'pino': (52, 104, 88), 'cespuglio': (104, 142, 78), 'ciliegio': (240, 160, 192), 'acero': (220, 120, 62), 'roccia': tuple(int(v) for v in chiara(T.get('roccia', '#5a5650'), 0.36))}
+    for _, sp, e in cose:
+        if sp == 'rovina':
+            m.quadro(e[0] + 0.8, e[1] + 0.9, e[2], e[3], e[4], e[5], (14, 18, 48, 80))
+            m.quadro(e[0], e[1], e[2], e[3], e[4], e[5], (156, 150, 158, 255), INCHIOSTRO + (255,))
+            m.quadro(e[0], e[1], e[2] - 1.0, e[3] - 1.0, e[4], e[5], (92, 86, 98, 255), INCHIOSTRO + (180,))
+        elif sp == 'colonna':
+            m.disco(e[0] + 0.5, e[1] + 0.6, 1.5, (14, 18, 48, 80))
+            m.disco(e[0], e[1], 1.4, (208, 202, 204, 255), INCHIOSTRO + (255,), 0.4)
+        else:
+            tn = tinte.get(sp)
+            col = base.get(sp, base['pino'])
+            if tn:                                   # la tinta della mappa moltiplica il colore della pianta
+                q = hexa(tn[int(r.integers(len(tn)))])
+                col = tuple(int(col[i] * q[i] / 255) for i in range(3))
+            m.albero(sp, e[0], e[2], e[3] * (0.85 if sp == 'bambu' else 1.0), col)
+    for u in M.get('urti', []) or []:
+        x, z = float(u.get('x', 0)), float(u.get('z', 0))
+        if u.get('t') in ('b', 'box'):
+            m.tetto(cx + x, cz + z, float(u['hw']), float(u['hd']), math.cos(float(u.get('rot', 0))), math.sin(float(u.get('rot', 0))), (176, 62, 58))
+        elif float(u.get('r', 0)) >= 1.0:
+            m.disco(cx + x, cz + z, float(u['r']), (198, 192, 196, 255), INCHIOSTRO + (230,), 0.35)
+    if M['tipo'] == 'arena':
+        for i in range(8):                           # il loto cremisi inciso nel pavimento
+            a = math.tau * i / 8
+            m.disco(cx + math.cos(a) * 9.4, cz + math.sin(a) * 9.4, 6.0, (186, 44, 52, 120), (120, 20, 34, 230), 0.5)
+        m.disco(cx, cz, 4.6, (246, 206, 128, 255), (120, 20, 34, 255), 0.6)
+        m.linea([(cx + math.cos(t) * (float(M.get('pavimento', 58)) - 1), cz + math.sin(t) * (float(M.get('pavimento', 58)) - 1)) for t in np.linspace(0, math.tau, 90)], 1.6, (150, 40, 44, 255))
+    m.posa()
+    # oltre il confine si va nella nebbia
+    raggio = float(M['raggio']) if M['tipo'] != 'arena' else float(M['distNicchia']) + float(M['nicchia'])
+    c = np.asarray(m.im.convert('RGB')).astype(np.float32)
+    v = liscia(raggio + 6, raggio + 44, D + (nube(n, 60 * SS, m.seme + 30) - 0.5) * 26)
+    nub = nube(n, 60 * SS, m.seme + 31)[..., None]
+    col = np.array((44, 52, 104), np.float32) * (1 - nub) + np.array((104, 114, 172), np.float32) * nub
+    c += (col - c) * v[..., None]
+    m.im = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
+    m.salva(mid, anteprima)
+
+
+def main():
+    arg = sys.argv[1:]
+    solo = arg[arg.index('--solo') + 1].split(',') if '--solo' in arg else None
+    ant = arg[arg.index('--anteprima') + 1] if '--anteprima' in arg else None
+    G = json.loads((DATI / 'gioco.json').read_text())
+    griglie = (DATI / 'mappe.bin').read_bytes()
+    if solo is None or 'mondo' in solo:
+        mondo(G, ant)
+    for mid in G['MAPPE']:
+        if solo is None or mid in solo:
+            lontana(G, mid, griglie, ant)
+
+
+if __name__ == '__main__':
+    main()

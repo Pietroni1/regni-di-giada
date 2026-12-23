@@ -14,6 +14,9 @@ var contatore := true          # contatore dei danni visibile
 var stile := 2                 # il cielo: 2 giorno e notte come nel mondo, 0 sempre giorno, 1 sempre notte (tenebra.gd)
 var server := "localhost:3000"
 var utente := ""
+var scala := 1.0               # grandezza dell'interfaccia nel mondo (0.85 … 1.3): la applica `scala_interfaccia`
+var fps := true                # fotogrammi al secondo accanto all'ora
+var posti := {}                # dove chi gioca ha messo le finestre: id → Vector2 (finestra.gd)
 var ultimo := {}              # l'ultimo personaggio con cui si è entrati (voce del messaggio `chars`): sta nella scena d'accesso (soglia.gd)
 var _tema: Theme
 
@@ -31,6 +34,10 @@ func _ready() -> void:
 		numeri_danno = c.get_value("comandi", "numeri_danno", numeri_danno)
 		contatore = c.get_value("comandi", "contatore", contatore)
 		stile = clampi(int(c.get_value("schermo", "cielo", stile)), 0, 2)      # («stile» era l'interruttore della prova: non si legge più)
+		scala = clampf(float(c.get_value("interfaccia", "scala", scala)), 0.85, 1.3)
+		fps = c.get_value("interfaccia", "fps", fps)
+		var dove = c.get_value("interfaccia", "posti", {})
+		posti = dove if dove is Dictionary else {}
 		server = c.get_value("accesso", "server", server)
 		utente = c.get_value("accesso", "utente", utente)
 		var u = c.get_value("accesso", "ultimo", {})
@@ -50,6 +57,9 @@ func salva() -> void:
 	c.set_value("comandi", "numeri_danno", numeri_danno)
 	c.set_value("comandi", "contatore", contatore)
 	c.set_value("schermo", "cielo", stile)
+	c.set_value("interfaccia", "scala", scala)
+	c.set_value("interfaccia", "fps", fps)
+	c.set_value("interfaccia", "posti", posti)
 	c.set_value("accesso", "server", server)
 	c.set_value("accesso", "utente", utente)
 	c.set_value("accesso", "ultimo", ultimo)
@@ -80,6 +90,11 @@ func applica() -> void:
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(canale[1], 0.0001)))
 			AudioServer.set_bus_mute(i, canale[1] <= 0.001)
+
+
+## La grandezza dell'interfaccia vale solo nel mondo: le schermate d'ingresso sono composte per la misura intera.
+func scala_interfaccia(nel_mondo: bool) -> void:
+	get_tree().root.content_scale_factor = clampf(scala, 0.85, 1.3) if nel_mondo else 1.0
 
 
 ## Font dei testi: Tahoma libero (vedi font/LEGGIMI.md); kanji e simboli mancanti dal font predefinito di Godot.

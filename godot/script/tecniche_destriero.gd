@@ -1008,7 +1008,7 @@ static func imposta_tasto(tasto: Control, sk: Dictionary, io: Dictionary) -> voi
 
 
 ## Sopra il tasto di una tecnica a cavallo non ancora sbloccata: un velo scuro e il livello del destriero che serve.
-static func disegna_tasto(tasto: Control) -> void:
+static func disegna_tasto(tasto: Control, ci: CanvasItem) -> void:
 	var v = tasto.get("voce")
 	if not (v is Dictionary) or String((v as Dictionary).get("k", "")) != "s":
 		return
@@ -1018,16 +1018,9 @@ static func disegna_tasto(tasto: Control) -> void:
 	var serve := int(sk.get("hlvl", 1))
 	if int(tasto.get_meta("liv_destriero", 0)) >= serve:
 		return
-	var f := ThemeDB.fallback_font
 	var s := tasto.size
-	tasto.draw_rect(Rect2(3, 3, s.x - 6, s.y - 6), Color(0.03, 0.02, 0.02, 0.55))
-	var riga := "liv. %d" % serve
-	var l1 := f.get_string_size("destriero", HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-	var l2 := f.get_string_size(riga, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	tasto.draw_string_outline(f, Vector2((s.x - l1) * 0.5, s.y * 0.5 - 2), "destriero", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color(0, 0, 0, 0.9))
-	tasto.draw_string(f, Vector2((s.x - l1) * 0.5, s.y * 0.5 - 2), "destriero", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.9, 0.86, 0.75))
-	tasto.draw_string_outline(f, Vector2((s.x - l2) * 0.5, s.y * 0.5 + 14), riga, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.95))
-	tasto.draw_string(f, Vector2((s.x - l2) * 0.5, s.y * 0.5 + 14), riga, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.82, 0.35))
+	ci.draw_rect(Rect2(3, 3, s.x - 6, s.y - 6), Color(0.008, 0.012, 0.045, 0.62))
+	Pezzi.scrivi(ci, Vector2(s.x * 0.5, s.y * 0.5 + 6.0), "Liv. %d" % serve, 16, Stile.ORO_CHIARO, 0)
 
 
 ## Elenco delle tecniche a cavallo della classe sotto il testo della scuderia: icona, nome, livello del destriero

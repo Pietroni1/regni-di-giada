@@ -1,0 +1,448 @@
+extends Node3D
+## Banco di prova dell'interfaccia di gioco, senza server e senza mondo: l'interfaccia vera, con una partita finta, sopra una
+## foto del gioco. Una prova costa pochi secondi.
+##   godot --path godot res://scene/prova_hud.tscn --fixed-fps 30 -- --foto=x.png [--sfondo=foto.png] [--classe=lama|ombra|
+##     monaco|mistico] [--sesso=m|f] [--stato=scontro,gruppo] [--mostra=inventario,personaggio] [--dopo=1.2]
+##     [--serie="pace:;lupi:scontro;borsa:pace:inventario,personaggio" --cartella=DIR]     più foto in un colpo solo: nome:stati:finestre
+##     [--icone=tecniche|oggetti|emblemi]   la tavola di tutte le icone disegnate da codice, col loro nome
+##     [--tempi=1]     quanto costa l'interfaccia a ogni fotogramma (µs, media su 120 fotogrammi, scontro col gruppo)
+## Stati (si sommano): pace scontro pronto lancio boss furia gruppo prova arena morto livello zona invito avviso sella chat vuoto
+## muto. Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
+## imprese onori · diario missione · amici scambio deposito tasti quantita · mappa.
+## In fondo a ogni prova: il copione può aggiungere `--topo=x,y` (il puntatore sopra un punto: descrizioni e tasti accesi).
+
+class GiocoFinto:
+	extends Gioco
+	var mandati: Array = []
+
+	func _ready() -> void:
+		pass
+
+	func _exit_tree() -> void:
+		pass
+
+	func _process(_dt: float) -> void:
+		pass
+
+	func _unhandled_input(_ev: InputEvent) -> void:
+		pass
+
+
+var _arg := {}
+var g: GiocoFinto
+var _sfondo: TextureRect
+var _passi: Array = []
+var _t := 0.0
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--") and a.contains("="):
+			var kv := a.substr(2).split("=", true, 1)
+			_arg[kv[0]] = kv[1]
+	var strato := CanvasLayer.new()
+	strato.layer = -5
+	add_child(strato)
+	_sfondo = TextureRect.new()
+	_sfondo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sfondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sfondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	strato.add_child(_sfondo)
+	_metti_sfondo(String(_arg.get("sfondo", "")))
+	if _arg.has("scala"):
+		Impostazioni.set("scala", float(_arg.scala))
+	if _arg.has("icone"):
+		await _tavola_icone(String(_arg.icone))
+		get_tree().quit()
+		return
+	if _arg.has("tempi"):
+		await _misura()
+		get_tree().quit()
+		return
+	if _arg.has("serie"):
+		for v in String(_arg.serie).split(";", false):
+			var p: PackedStringArray = v.strip_edges().split(":")
+			_passi.append({"nome": p[0], "stato": p[1] if p.size() > 1 else "pace", "mostra": p[2] if p.size() > 2 else "", "sfondo": p[3] if p.size() > 3 else ""})
+	else:
+		_passi.append({"nome": "", "stato": String(_arg.get("stato", "pace")), "mostra": String(_arg.get("mostra", "")), "sfondo": ""})
+	for p in _passi:
+		if p.sfondo != "":
+			_metti_sfondo(p.sfondo)
+		await _monta(String(p.stato), String(p.mostra))
+		await _aspetta(float(_arg.get("dopo", "1.2")))
+		await RenderingServer.frame_post_draw
+		var dove := String(_arg.get("foto", "")) if p.nome == "" else String(_arg.get("cartella", ".")).path_join(p.nome + ".png")
+		if dove != "":
+			DirAccess.make_dir_recursive_absolute(dove.get_base_dir())
+			get_viewport().get_texture().get_image().save_png(dove)
+			print("foto: ", dove)
+	get_tree().quit()
+
+
+func _metti_sfondo(f: String) -> void:
+	if f == "":
+		var gr := Gradient.new()
+		gr.set_color(0, Color(0.36, 0.5, 0.72))
+		gr.set_color(1, Color(0.42, 0.5, 0.3))
+		var t := GradientTexture2D.new()
+		t.gradient = gr
+		t.fill_from = Vector2(0, 0)
+		t.fill_to = Vector2(0, 1)
+		_sfondo.texture = t
+		return
+	var im := Image.load_from_file(f)
+	if im != null:
+		_sfondo.texture = ImageTexture.create_from_image(im)
+
+
+func _aspetta(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout if not _arg.has("fermo") else get_tree().process_frame
+
+
+# ------------------------------------------------------------------ la partita finta
+func _monta(stati: String, mostra: String) -> void:
+	Rete.muto = 0.0
+	if g != null:
+		g.queue_free()
+		Rete.togli_gestori()
+		await get_tree().process_frame
+	g = GiocoFinto.new()
+	add_child(g)
+	g.classe = String(_arg.get("classe", "lama"))
+	g.regno = String(_arg.get("regno", "fenice"))
+	g.mio_id = 1
+	g.cam = Camera3D.new()
+	g.cam.fov = 60.0
+	g.add_child(g.cam)
+	g.hud = Hud.new()
+	g.hud.gioco = g
+	g.add_child(g.hud)
+	g._fai_pannelli()
+	var donna := String(_arg.get("sesso", "m")) == "f"
+	var v: Dictionary = Dati.KINGDOMS[g.regno].village
+	var x0 := float(v.x) + 4.0
+	var z0 := float(v.z) + 62.0
+	g.me = _figura({"id": 1, "k": "p", "n": {"lama": "Kaede", "ombra": "Ombrina", "monaco": "Monachino", "mistico": "Mistichina"}[g.classe], "cls": g.classe, "kd": g.regno, "sx": "f" if donna else "m",
+			"asp": Aspetto.di_classe(g.classe, donna), "lvl": 48, "hp": 2890, "mhp": 3445}, x0, z0, true)
+	g.cam.position = g.me.position + Vector3(0, 4.2, 9.5)
+	g.cam.look_at(g.me.position + Vector3(0, 1.4, 0))
+	g.io = _io()
+	g.inv = _borsa()
+	g.hud.presenta()
+
+	Rete._gestori.get("mis", [func(_m: Dictionary) -> void: pass])[0].call(_missioni())
+	Rete._gestori.get("boss_mondo", [func(_m: Dictionary) -> void: pass])[0].call({"l": _boss_mondo()})
+	for s in stati.split(",", false):
+		_stato(s.strip_edges())
+	g.hud.aggiorna_io(g.io, g.me.nome)
+	for riga in [["Benvenuto nei Regni di Giada. WASD per muoverti, tasto destro per girare la visuale.", Hud.ORO], ["Yumi: qualcuno viene alle Prove stasera?", Color(0.95, 0.95, 0.9)],
+			["[Gruppo] Ren: arrivo, prendo due pozioni", Color(0.5, 0.8, 1.0)], ["Hai ottenuto 214 tael.", Color(1.0, 0.85, 0.4)], ["Il Colosso Ardente si è destato nella Valle delle Braci!", Hud.ORO]]:
+		g.hud.riga_chat(riga[0], riga[1])
+	g.hud.riga_chat_oggetto("Hai raccolto: Corazza della Gru +3 (Epico)", IconeOggetti.colore_rarita(3), "corazza_45", 3, 3)
+	await get_tree().process_frame
+	for f in mostra.split(",", false):
+		_apri(f.strip_edges())
+	if _arg.has("topo"):
+		var p := String(_arg.topo).split(",")
+		get_viewport().warp_mouse(Vector2(float(p[0]), float(p[1])))
+		var ev := InputEventMouseMotion.new()
+		ev.position = Vector2(float(p[0]), float(p[1]))
+		ev.global_position = ev.position
+		Input.parse_input_event(ev)
+
+
+func _figura(info: Dictionary, x: float, z: float, mio := false) -> Entita:
+	var e := Entita.new()
+	info["x"] = x
+	info["z"] = z
+	e.id = int(info.id)
+	e.info = info
+	e.tipo = String(info.k)
+	e.nome = String(info.n)
+	e.io = mio
+	e.x = x
+	e.z = z
+	e.r = PI
+	e.hp = float(info.get("hp", 100))
+	e.mhp = float(info.get("mhp", 100))
+	e.lvl = int(info.get("lvl", 1))
+	e.postura = int(info.get("po", -1))
+	e.position = Vector3(x, Dati.altezza(x, z), z)
+	g.add_child(e)
+	e.set_process(false)                  # dopo: entrando nella scena Godot lo riaccende
+	if not mio:
+		g.ents[e.id] = e
+	return e
+
+
+func _io() -> Dictionary:
+	var via: String = {"lama": "fulmine", "ombra": "pugnali", "monaco": "ferro", "mistico": "tempesta"}[g.classe]
+	var rt: String = {"lama": "ira", "ombra": "energia", "monaco": "chi", "mistico": "mana"}[g.classe]
+	var tecniche := {}
+	var qb: Array = []
+	var lista: Array = []
+	for sid in Dati.SKILLS:
+		var sk: Dictionary = Dati.SKILLS[sid]
+		if String(sk.get("cls", "")) != g.classe or sk.get("mount", false) or (sk.has("via") and String(sk.via) != via) or sk.get("sup", false) or sk.get("finoVia", false):
+			continue
+		lista.append(sid)
+	lista.sort_custom(func(a: String, b: String) -> bool: return int(Dati.SKILLS[a].get("lvl", 1)) < int(Dati.SKILLS[b].get("lvl", 1)))
+	for sid in lista:
+		tecniche[sid] = 12
+		if qb.size() < 8:
+			qb.append({"k": "s", "id": sid})
+	while qb.size() < 8:
+		qb.append(null)
+	qb.append({"k": "i", "id": "ginseng_g"})
+	qb.append({"k": "i", "id": "loto_g"} if g.classe == "mistico" else null)
+	var ora := g.ora()
+	return {"lvl": 48, "exp": 341250, "need": 912400, "hp": 2890, "mhp": 3445, "res": 62 if rt != "mana" else 1240, "rmax": 100 if rt != "mana" else 1900, "rt": rt, "pts": 3, "sl": 4, "su": 60,
+			"sums": 9000, "_su_t": ora, "_se_t": ora, "_t": ora, "se": 0, "shield": 0, "atk": 812, "matk": 94, "def": 368, "crit": 18.4, "ev": 6.2, "haste": 12, "dmgPct": 14, "spd": 6.4, "range": 2.6,
+			"sp": 3, "kp": 2, "st": {"vit": 38, "str": 96, "dex": 21, "int": 6}, "via": via, "sk": tecniche, "tael": 128450, "qb": qb,
+			"buffs": [{"b": {"lama": "grido_guerra", "ombra": "velo_ombra", "monaco": "respiro_drago", "mistico": "benedizione_astri"}[g.classe], "ms": 1e11}, {"b": "ben_riposato", "ms": 754000}, {"b": "favore_santuario", "ms": 1310000}],
+			"dead": 0, "mounted": 0, "horse": {"lvl": 14, "exp": 320, "need": 900}}
+
+
+func _borsa() -> Dictionary:
+	var l: Array = []
+	for v in [["spada_45", 1, 12, 4], ["corazza_45", 1, 3, 3], ["elmo_40", 1, 0, 2], ["bastone_35", 1, 0, 1], ["arco_45", 1, 7, 2], ["ginseng_g", 42], ["ginseng_m", 18], ["loto_g", 7], ["pugni_40", 1, 0, 0],
+			["gemma_rubino_1", 3], ["gemma_giada_1", 1], ["gemma_onice_1", 2], ["pietra_affinamento", 4], ["pergamena_ritorno", 5], ["sigillo_fabbro", 2], ["zanna_lupo", 23], ["minerale_ferro", 31], ["frammento_obelisco", 4], ["essenza_celeste", 6], ["calzari_45", 1, 2, 2], ["tomo_tecnica", 1], ["sigillo_prova", 1], ["spada_35", 1, 9, 2]]:
+		if Dati.ITEMS.has(v[0]):
+			var d := {"id": v[0]}
+			if int(v[1]) > 1:
+				d["n"] = v[1]
+			if v.size() > 2:
+				d["up"] = v[2]
+				d["r"] = v[3]
+				d["b"] = [["str", 12], ["crit", 2.5]] if int(v[3]) > 2 else []
+				d["s"] = [[], [], [null], ["gemma_rubino_1", null], ["gemma_rubino_1", "gemma_onice_1", null]][int(v[3])]
+			l.append(d)
+	for id in Dati.ITEMS:                 # un po' di tutto, finché ci sono caselle da riempire
+		if l.size() >= 31:
+			break
+		if String(Dati.ITEMS[id].get("type", "")) in ["material", "gem", "scroll", "mod", "seal", "key", "book"] and not l.any(func(q) -> bool: return q.id == id):
+			l.append({"id": id, "n": 1 + l.size() % 7})
+	while l.size() < int(Dati.costanti.INV_SIZE):
+		l.append(null)
+	l[24] = null
+	l[27] = null
+	var arma: String = {"lama": "spada_45", "ombra": "pugnali_45", "monaco": "pugni_45", "mistico": "bastone_45"}[g.classe]
+	var eq := {}
+	for c in [["weapon", arma, 12, 4], ["body", "corazza_45", 9, 3], ["head", "elmo_45", 3, 2], ["feet", "calzari_45", 0, 1]]:
+		if Dati.ITEMS.has(c[1]):
+			eq[c[0]] = {"id": c[1], "up": c[2], "r": c[3], "b": [["str", 10], ["vit", 8]]}
+	return {"inv": l, "eq": eq}
+
+
+func _missioni() -> Dictionary:
+	return {"cat": 37, "tot": 46, "a": [
+		{"id": "c38", "g": 0, "liv": 48, "ti": "Un re che non risponde", "d": "Oltre la Porta dei Giuramenti c'è una città che nessuno abita più. Raggiungila e guarda se il trono è davvero vuoto.", "a": "Viandante Lu", "ok": 0,
+			"ob": [{"t": "Raggiungi le Vestigia del Trono Vuoto", "p": 1, "n": 1}, {"t": "Abbatti i Servi Senza Nome", "p": 3, "n": 8}], "pr": "12% di livello, 4200 tael, Corazza della Gru", "dove": {"x": 60, "z": -60, "n": "Vestigia del Trono Vuoto"}},
+		{"id": "g_lame", "g": 1, "liv": 45, "ti": "Lame che non dormono", "d": "Le spade dell'Altopiano si sono rialzate da sole.", "a": "Scrivana Mei", "ok": 0, "ob": [{"t": "Schegge di lama", "p": 5, "n": 6}], "pr": "3% di livello, 900 tael"},
+		{"id": "g_serpi", "g": 1, "liv": 45, "ti": "La sabbia si muove", "d": "", "a": "Scrivana Mei", "ok": 1, "ob": [{"t": "Serpi delle Dune", "p": 10, "n": 10}], "pr": "3% di livello, 850 tael"}],
+		"png": {"guida": "?", "scrivano": "?"}, "gg": {"fatte": 1, "tot": 4, "libere": 1}, "pross": {"ti": "La litania nella polvere", "liv": 51, "da": "Viandante Lu", "ok": 0}}
+
+
+func _boss_mondo() -> Array:
+	return [{"id": "colosso_ardente", "n": "Colosso Ardente", "liv": 32, "zona": "Valle delle Braci", "x": 0, "z": 206, "vivo": 1, "hp": 64, "tra": 0},
+			{"id": "madre_canne", "n": "Madre delle Canne Cantanti", "liv": 40, "zona": "Selva dei Mille Steli", "x": 6060, "z": 40, "vivo": 0, "hp": 0, "tra": 1260000},
+			{"id": "re_miraggio", "n": "Re del Miraggio Rosso", "liv": 50, "zona": "Distesa dei Venti Rossi", "x": 7040, "z": -60, "vivo": 0, "hp": 0, "tra": 2460000}]
+
+
+# ------------------------------------------------------------------ gli stati
+func _stato(s: String) -> void:
+	var m := g.me
+	var ora := g.ora()
+	match s:
+		"scontro", "pronto", "lancio":
+			var q: Array = []
+			for i in range(5):
+				var a := -0.9 + 0.45 * i
+				q.append(_figura({"id": 100 + i, "k": "m", "ty": "lupo", "n": "Lupo del Branco" if i != 2 else "Lupo Anziano", "lvl": 44 + i % 3, "hp": 300 + 120 * i, "mhp": 820 if i != 2 else 2400, "po": 64 if i == 2 else -1},
+						m.x + sin(a) * (4.0 + i % 2), m.z - cos(a) * (3.4 + i % 2)))
+			g.bersaglio = q[2]
+			g.io.se = 7
+			g.io.sems = 5200
+			g.io.sl = 5
+			g.io.pts = 5 if s == "pronto" else 3
+			g.marchi_miei[102] = {"n": 5 if s == "pronto" else 3, "resto": 11.0}
+			g.effetti_bersagli[102] = {"veleno": ora + 6400.0, "__stordito": ora + 1700.0}
+			var i := 0
+			for t in g.io.qb:
+				if t is Dictionary and t.k == "s" and i in [3, 5, 6]:
+					g.ricariche[t.id] = {"fine": ora + 3300.0 + 4100.0 * i, "durata": 9000.0 + 6000.0 * i}
+				i += 1
+			for n in [[100, "214", Color(1.0, 0.95, 0.8), 1.0], [101, "1.482!", Color(1.0, 0.8, 0.25), 1.35], [103, "198", Color(1.0, 0.95, 0.8), 1.0]]:
+				g.hud.numero(g.ents[n[0]].testa(), n[1], n[2], n[3])
+			if s == "pronto":
+				g.io.sums = 0
+				g.io.buffs.append({"b": "risonanza", "ms": 7000})
+				g.io.buffs.append({"b": {"lama": "risveglio_drago", "ombra": "eclissi", "monaco": "cuore_sole", "mistico": "congiunzione"}[g.classe], "ms": 9400})
+				g.ricariche.clear()
+			if s == "lancio":
+				g.lanci_nemici[102] = {"nome": "Ululato del Branco", "fine": ora + 9000.0, "durata": 14000.0}
+				g.lancio = {"nome": "Sfera Celeste", "fine": ora + 7000.0, "durata": 11000.0}
+			if g.contatore != null:
+				for k in range(26):
+					g.contatore.colpo(m, 320 + 37 * (k % 7), ["squarcio", "fendente", "lama_tuono", "auto"][k % 4])
+		"boss", "furia":
+			var b := _figura({"id": 200, "k": "m", "ty": "colui_che_sedeva", "n": "Colui che Sedeva", "lvl": 56, "hp": 251000, "mhp": 430000, "po": 38}, m.x - 0.5, m.z - 7.0)
+			g.bersaglio = b
+			Rete._gestori["boss"][0].call({"id": 200, "ty": "colui_che_sedeva", "n": "Colui che Sedeva", "hp": 251000, "mhp": 430000, "f": 1, "sc": 0 if s == "boss" else 2, "fu": 0 if s == "boss" else 1, "fuS": 143})
+			g.lanci_nemici[200] = {"nome": "Editto del Trono Vuoto", "fine": ora + 9000.0, "durata": 14000.0}
+			g.effetti_bersagli[200] = {"veleno": ora + 6400.0}
+			g.io.sums = 0
+		"gruppo":
+			var mm: Array = [{"id": 1, "n": m.nome, "cls": g.classe, "lvl": 48, "hp": 2890, "mhp": 3445, "res": 62, "rmax": 100, "rt": "ira", "dead": 0}]
+			var i := 0
+			for c in [["Ren", "monaco", 47, 0.86, "chi"], ["Yumi", "mistico", 48, 0.41, "mana"], ["Shiro", "ombra", 45, 0.0, "energia"]]:
+				mm.append({"id": 10 + i, "n": c[0], "cls": c[1], "lvl": c[2], "hp": int(3000 * c[3]), "mhp": 3000, "res": 70, "rmax": 100, "rt": c[4], "dead": 1 if c[3] == 0.0 else 0})
+				_figura({"id": 10 + i, "k": "p", "n": c[0], "cls": c[1], "kd": g.regno, "sx": "m", "lvl": c[2], "hp": 3000 * c[3], "mhp": 3000}, m.x - 3.0 + 2.6 * i, m.z + 1.4)
+				i += 1
+			g.gruppo = {"id": 1, "leader": 10, "members": mm, "off": [{"n": "Hana", "cls": "lama", "lvl": 44}]}
+		"compagno":
+			if g.ents.has(11):
+				g.bersaglio = g.ents[11]
+		"png":
+			g.bersaglio = _figura({"id": 300, "k": "n", "role": "guida", "n": "Viandante Lu", "kd": g.regno}, m.x + 2.6, m.z - 2.0)
+			_figura({"id": 301, "k": "n", "role": "fabbro", "n": "Mastro Goro", "kd": g.regno}, m.x - 3.4, m.z - 3.0)
+		"prova":
+			g.prova = {"kl": 7, "elapsed": 312000, "limit": 900000, "penalty": 15000, "forces": 61, "need": 100, "boss": 100, "bossName": "Shen, il Custode Insonne", "bossDead": 0, "deaths": 1, "rit": "sigilli", "tes": 1, "done": 0, "affixes": Dati.gioco.AFFIXES.keys().slice(0, 2), "ricevuto": ora}
+		"arena":
+			Rete._gestori["arena"][0].call({"n": 5, "io": {"u": 7, "m": 2, "s": 4, "b": 5}, "cl": [{"n": m.nome, "kd": "fenice", "u": 7, "m": 2, "s": 4}, {"n": "Shiro", "kd": "tigre", "u": 5, "m": 3, "s": 0}, {"n": "Aiko", "kd": "drago", "u": 2, "m": 6, "s": 0}]})
+			m.x = 8000.0
+			m.z = 10.0
+		"morto":
+			g.io.dead = 1
+			g.io.hp = 0
+			g.morto_da = ora - 9000.0
+			g.falo_morte = "Bivacco dei Senza Strada"
+		"livello":
+			Rete._gestori["sblocchi"][0].call({"lvl": 12, "m": ["Nuova tecnica: Risveglio del Drago", "Puoi indossare l'equipaggiamento del livello 12", "Nuova zona: Terre di Confine"]})
+		"zona":
+			if g.hud.has_method("momento_zona"):
+				g.hud.call("momento_zona", "Borgo delle Braci")
+		"invito":
+			g.hud.invito("Yumi")
+		"scambio?":
+			Rete._gestori["scambio"][0].call({"a": "richiesta", "n": "Ren"})
+		"avviso":
+			g.hud.avvisa("Il Colosso Ardente si desterà fra 5 minuti")
+		"errore":
+			g.hud.avvisa("Tecnica in ricarica", true)
+		"sella":
+			g.io.mounted = 1
+		"chat":
+			g.hud.apri_chat()
+			g.hud.scrivi.text = "/s Yumi ci vediamo al bivacco"
+		"bassa":
+			g.io.hp = 510
+			g.io.shield = 400
+		"vuoto":
+			g.ents.clear()
+		"muto":
+			Rete.muto = 12.0
+
+
+# ------------------------------------------------------------------ le finestre
+func _apri(f: String) -> void:
+	var fin := g.hud.finestre
+	var tratta := func(t: String, m: Dictionary) -> void:
+		for q in Rete._gestori.get(t, []):
+			q.call(m)
+	match f:
+		"inventario", "personaggio", "abilita", "menu", "impostazioni", "aiuto":
+			fin.apri_chiudi(f)
+		"negozio": tratta.call("shop", {"npc": 0, "items": ["ginseng_p", "ginseng_m", "ginseng_g", "loto_p", "loto_m", "loto_g", "spada_15", "corazza_15", "elmo_15", "calzari_15"]})
+		"fabbro":
+			tratta.call("smith", {"npc": 0})
+			fin.scelta = 0
+			fin.aggiorna()
+		"dialogo": tratta.call("dialog", {"n": "Vecchio Han", "m": "Ai Mille Steli ci andai una volta sola. Le canne cantavano, e una delle voci era la mia. Se ci vai, tappati un orecchio: l'altro ti serve per sentire da che parte si torna."})
+		"prove": tratta.call("trial", {"npc": 0, "key": 7, "party": 3, "leader": true, "week": Dati.gioco.AFFIXES.keys().slice(0, 2), "prove": [
+				{"id": "cripta", "n": "Cripta delle Mille Lanterne", "min": 20, "tl": 900, "best": 6, "desc": "Una tomba piena di luci che nessuno ha acceso. Tre sentieri, un custode che non dorme.", "pianta": {"nome": "Galleria franata", "nota": "La strada a est è chiusa da una frana."}},
+				{"id": "forgia", "n": "Forgia del Drago Addormentato", "min": 35, "tl": 1080, "best": 0, "desc": "Il crogiolo batte ancora, da solo.", "pianta": {"nome": "Ponte emerso", "nota": "Il ponte sul lago è già fuori dalla lava."}},
+				{"id": "giardino", "n": "Giardino della Luna Sommersa", "min": 50, "tl": 1200, "best": 0, "desc": "Una notte che non passa."}]})
+		"scuderia": tratta.call("stable", {"npc": 0})
+		"viaggi": tratta.call("viaggio", {"npc": 0, "qui": "", "n": {"selva": 2, "arena": 4}})
+		"imprese":
+			tratta.call("imprese", {"l": [{"n": "Il trono resta vuoto", "desc": "Abbatti Colui che Sedeva", "fatto": 0, "v": 0, "max": 1, "ti": "senza_re"}, {"n": "La luna ripescata", "desc": "Supera il Giardino della Luna Sommersa", "fatto": 1, "v": 1, "max": 1},
+					{"n": "Cento cadute altrui", "desc": "Abbatti 100 avversari nell'Arena", "fatto": 0, "v": 37, "max": 100}], "titoli": Dati.gioco.TITOLI.keys().slice(0, 3), "tit": Dati.gioco.TITOLI.keys()[0], "boss": {"colosso_ardente": 3}})
+			g.altolivello.apri_imprese()
+		"onori": tratta.call("onori", {"npc": 0, "onore": 340, "sett": 12, "fine": 260000000, "io": {"pos": 2, "p": 84, "u": 9, "m": 4, "b": 5}, "cl": [{"n": "Shiro", "kd": "tigre", "p": 120, "u": 13, "m": 6}, {"n": g.me.nome, "kd": g.regno, "p": 84, "u": 9, "m": 4}],
+				"campioni": ["Aiko"], "negozio": [{"i": 0, "titolo": Dati.gioco.TITOLI.keys()[1], "costo": 200}, {"i": 1, "id": "gemma_rubino_1", "n": 2, "costo": 120}, {"i": 2, "tael": 5000, "costo": 90}]})
+		"diario": g.missioni.apri_chiudi()
+		"missione": tratta.call("mis_png", {"npc": 0, "n": "Viandante Lu", "offerte": [{"id": "c39", "g": 0, "ti": "La guardia della Via Regia", "d": "Lungo la via stanno otto re di pietra e davanti a loro marcia ancora chi giurò di difenderli. Non sanno che la guerra è finita. Diglielo tu, nell'unico modo che capiscono.",
+				"ob": [{"t": "Abbatti gli Armigeri del Trono Vuoto", "n": 10}, {"t": "Abbatti i Segugi di Cenere", "n": 6}], "pr": "14% di livello, 4800 tael, Elmo della Gru"}], "consegne": [{"id": "g_serpi", "g": 1, "ti": "La sabbia si muove", "pr": "3% di livello, 850 tael"}]})
+		"amici":
+			tratta.call("amici", {"list": [{"n": "Yumi", "on": 1, "lvl": 48, "cls": "mistico", "z": "Borgo delle Braci"}, {"n": "Ren", "on": 1, "lvl": 47, "cls": "monaco", "z": "Altopiano delle Spade Spezzate"}, {"n": "Hana", "on": 0, "lvl": 44, "cls": "lama"}, {"n": "Tetsu", "on": 0, "lvl": 12, "cls": "ombra"}]})
+			g.sociale.apri_chiudi("amici")
+		"scambio": tratta.call("scambio", {"a": "stato", "con": "Yumi", "v": 3, "mio": {"o": [{"id": "gemma_rubino_1", "n": 2}, {"id": "arco_45", "up": 7, "r": 2}], "tael": 1500, "ok": 1}, "suo": {"o": [{"id": "bastone_45", "up": 3, "r": 3}], "tael": 0, "ok": 0}})
+		"deposito":
+			var dep: Array = g.inv.inv.slice(5, 22)
+			while dep.size() < 48:
+				dep.append(null)
+			tratta.call("dep", {"a": "stato", "npc": 0, "slots": dep})
+		"tasti": g.sociale.apri_chiudi("tasti")
+		"quantita": g.sociale._chiedi_quantita("Quanti ne depositi?", 42, func(_n: int) -> void: pass)
+		"mappa": g.mappa.apri_chiudi()
+
+
+# ------------------------------------------------------------------ la tavola delle icone
+func _tavola_icone(quali: String) -> void:
+	var tela := ColorRect.new()
+	tela.color = Color(0.10, 0.12, 0.20)
+	tela.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(tela)
+	var voci: Array = []
+	match quali:
+		"emblemi": voci = ["lama", "ombra", "monaco", "mistico", "fenice", "tigre", "drago", "regno", "classe", "volto", "capelli", "pelle", "segni", "dado", "indietro", "avanti", "piu", "cestino", "ingranaggio", "colpo", "esci", "gira", "uomo", "donna",
+				"borsa", "diario", "mappa", "amici", "coppa", "moneta", "incudine", "cavallo", "sigillo", "bussola", "baratto", "forziere", "tastiera", "voce", "aiuto", "fuoco", "pietra", "tiranno", "furia", "eco"]
+		"oggetti": voci = Dati.ITEMS.keys()
+		_: voci = Icone.MAPPA.keys()
+	var lato := 72.0 if quali == "emblemi" else 56.0
+	var passo := Vector2(lato + 44.0, lato + 26.0)
+	var colonne := int((get_viewport().get_visible_rect().size.x - 20.0) / passo.x)
+	for i in range(voci.size()):
+		var q := Control.new()
+		var id := String(voci[i])
+		q.position = Vector2(20, 14) + Vector2(i % colonne, i / colonne) * passo
+		q.size = Vector2(lato, lato)
+		q.draw.connect(func() -> void:
+			var r := Rect2(Vector2.ZERO, q.size)
+			match quali:
+				"emblemi": Emblemi.disegna(q, id, r)
+				"oggetti": IconeOggetti.disegna(q, id, r)
+				_: Icone.disegna(q, id, r)
+			Pezzi.scrivi(q, Vector2(lato * 0.5, lato + 16.0), id.left(15), 13, Color(0.9, 0.92, 1.0), 0))
+		tela.add_child(q)
+	await _aspetta(0.6)
+	await RenderingServer.frame_post_draw
+	var dove := String(_arg.get("cartella", ".")).path_join("icone_%s.png" % quali)
+	DirAccess.make_dir_recursive_absolute(dove.get_base_dir())
+	get_viewport().get_texture().get_image().save_png(dove)
+	print("foto: ", dove)
+
+
+# ------------------------------------------------------------------ i tempi
+## Quanto lavora l'interfaccia in uno scontro col gruppo: il tempo dei `_process` e dei `_draw` (non quello della scheda video).
+func _misura() -> void:
+	var quanti := 120
+	await _monta("scontro,gruppo", "")
+	await _aspetta(1.0)
+	var somma := 0.0
+	for i in range(quanti):
+		g.io.hp = 2400 + (i * 37) % 900
+		g.io.res = (i * 7) % 100
+		if i % 4 == 0:
+			g.hud.aggiorna_io(g.io, g.me.nome)
+		await get_tree().process_frame
+		somma += Performance.get_monitor(Performance.TIME_PROCESS)
+	print("TEMPI interfaccia: %d µs a fotogramma (processo e disegno), %d disegni 2D, %d nodi" % [int(somma / quanti * 1e6), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), _conta(g.hud)])
+
+
+func _conta(n: Node) -> int:
+	var q := 1
+	for c in n.get_children():
+		q += _conta(c)
+	return q

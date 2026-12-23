@@ -566,10 +566,13 @@ class Pennello:
 				lin(16, 68, 84, 47, 1.8, ROSSO_C)
 			"risv_drago":
 				# occhio di drago fra le fiamme
-				fiamma(50, 54, 1.9, ROSSO, AMBRA_C)
-				occhio_forma(50, 54, 30, 15, AMBRA_C)
-				pol([48, 44, 52, 44, 53, 64, 47, 64], SCURO, SCURO, 0.0)
-				esplosione(50, 54, 30, 44, 8, ORO, 0.4, 1.0)
+				fiamma(23, 58, 0.72, ROSSO, ROSSO)
+				fiamma(77, 58, 0.72, ROSSO, ROSSO)
+				fiamma(50, 50, 1.02, ROSSO, ROSSO)
+				occhio_forma(50, 59, 37, 20, ORO)
+				occhio_forma(50, 59, 28, 14, AMBRA_C)
+				pol([50, 41, 55, 59, 50, 77, 45, 59], SCURO, SCURO, 0.0)
+				disco(40, 53, 3.4, BIANCO, 0.0)
 			"risv_eclissi":
 				# sole nero con la corona bianca
 				esplosione(50, 50, 30, 46, 16, BIANCO, 0.0, 1.0)

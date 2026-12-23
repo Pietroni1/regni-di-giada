@@ -142,6 +142,24 @@ static func testo(scritta: String, misura := CORPO, colore := TESTO, centrato :=
 	return l
 
 
+## Un testo che occupa sempre `righe` righe e, se non ci sta, finisce coi puntini (le schede tutte alte uguali).
+static func testo_breve(scritta: String, misura: int, colore: Color, righe: int, interlinea := 0) -> Label:
+	var l := testo(scritta, misura, colore)
+	l.max_lines_visible = righe
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	l.add_theme_constant_override("line_spacing", interlinea)
+	l.custom_minimum_size.y = ceilf(righe * tema().default_font.get_height(misura) + (righe - 1) * interlinea + 1.0)
+	return l
+
+
+## Un testo su una riga sola, largo quanto serve (dentro le righe: `testo` va a capo e lì si schiaccerebbe).
+static func una_riga(scritta: String, misura := CORPO, colore := TESTO, centrato := false) -> Label:
+	var l := testo(scritta, misura, colore, centrato)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
+
+
 ## Dà la tastiera a un controllo appena messo a schermo (al fotogramma dopo; se intanto è sparito, niente).
 static func fuoco(c: Control) -> void:
 	if c == null:
@@ -589,6 +607,33 @@ static func tema() -> Theme:
 		t.set_stylebox("grabber_highlight", b, Solco.new(Color(ORO, 0.9), 5.0, ritta))
 		t.set_stylebox("grabber_pressed", b, Solco.new(ORO_CHIARO, 5.0, ritta))
 	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
+	# menu a comparsa (clic su un nome)
+	var mp := Targa.new(10, 8)
+	mp.alto = Color(NOTTE_ALTA, 0.98)
+	mp.basso = Color(NOTTE, 0.99)
+	mp.riflesso = 0.0
+	t.set_stylebox("panel", "PopupMenu", mp)
+	var mv := Targa.new(8, 3)
+	mv.alto = Color(0.10, 0.34, 0.33)
+	mv.basso = Color(0.04, 0.17, 0.20)
+	mv.filo = Color(ORO, 0.75)
+	mv.smusso = 4.0
+	t.set_stylebox("hover", "PopupMenu", mv)
+	for l in ["separator", "labeled_separator_left", "labeled_separator_right"]:
+		var sl := StyleBoxLine.new()
+		sl.color = Color(ORO, 0.40)
+		sl.grow_begin = -4
+		sl.grow_end = -4
+		t.set_stylebox(l, "PopupMenu", sl)
+	t.set_font("font_separator", "PopupMenu", titoli())
+	t.set_font_size("font_separator_size", "PopupMenu", 19)
+	t.set_color("font_separator_color", "PopupMenu", ORO_CHIARO)
+	t.set_color("font_color", "PopupMenu", TESTO)
+	t.set_color("font_hover_color", "PopupMenu", Color(1.0, 0.98, 0.90))
+	t.set_font_size("font_size", "PopupMenu", 17)
+	t.set_constant("v_separation", "PopupMenu", 9)
+	t.set_constant("item_start_padding", "PopupMenu", 8)
+	t.set_constant("item_end_padding", "PopupMenu", 12)
 	# avanzamento
 	var vuota := Targa.new(0, 0)
 	vuota.alto = Color(POZZO, 0.9)

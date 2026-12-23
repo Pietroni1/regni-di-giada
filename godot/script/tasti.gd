@@ -66,7 +66,7 @@ const NOMI_SPECIALI := {
 	KEY_PAGEUP: "Pag su", KEY_PAGEDOWN: "Pag giù", KEY_QUOTELEFT: "\\", KEY_CAPSLOCK: "Bloc Maiusc",
 	KEY_UP: "Freccia su", KEY_DOWN: "Freccia giù", KEY_LEFT: "Freccia sx", KEY_RIGHT: "Freccia dx",
 }
-const NOMI_TOPO := {3: "Tasto centrale", 8: "Mouse 4", 9: "Mouse 5"}
+const NOMI_TOPO := {3: "Rotella", 8: "Mouse 4", 9: "Mouse 5"}
 const BREVI_TOPO := {3: "Rot", 8: "Ms4", 9: "Ms5"}
 const BREVI_SPECIALI := {
 	KEY_ENTER: "Inv", KEY_KP_ENTER: "Inv", KEY_SPACE: "Spz", KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→",
@@ -246,18 +246,24 @@ static func nome_barra(indice: int) -> String:
 	return nome_breve(_mostrato("barra_%d" % (indice + 1)))
 
 
-## Sostituisce i segnaposto «{azione}» col tasto vero.
-static func sostituisci(modello: String) -> String:
+## Il tasto di un'azione scritto in breve («V», «M-1»): per le targhette dell'interfaccia.
+static func nome_breve_di(id: String) -> String:
+	return nome_breve(_mostrato(id))
+
+
+## Sostituisce i segnaposto «{azione}» col tasto vero. `ricco`: per un RichTextLabel (una parentesi quadra può essere un tasto).
+static func sostituisci(modello: String, ricco := false) -> String:
 	var out := modello
 	for a in AZIONI:
 		var seg := "{%s}" % a[0]
 		if out.contains(seg):
 			# i tasti della barra rapida si scrivono in breve («M-1»), gli altri per esteso
-			out = out.replace(seg, nome_breve(_mostrato(String(a[0]))) if String(a[0]).begins_with("barra_") else nome(String(a[0])))
+			var t := nome_breve(_mostrato(String(a[0]))) if String(a[0]).begins_with("barra_") else nome(String(a[0]))
+			out = out.replace(seg, t.replace("[", "[lb]") if ricco else t)
 	return out
 
 
-## Registra un controllo di testo (Label, Button): il suo testo si ricalcola quando cambiano i tasti.
+## Registra un controllo di testo (Label, Button, RichTextLabel): il suo testo si ricalcola quando cambiano i tasti.
 static func registra(c: Control, modello: String) -> void:
 	registrati = registrati.filter(func(r: Dictionary) -> bool: return is_instance_valid(r.c))
 	registrati.append({"c": c, "m": modello})
@@ -267,6 +273,8 @@ static func registra(c: Control, modello: String) -> void:
 static func _metti(c: Control, modello: String) -> void:
 	if c is Label or c is Button:
 		c.text = sostituisci(modello)
+	elif c is RichTextLabel:
+		c.text = sostituisci(modello, true)
 
 
 static func aggiorna_testi() -> void:

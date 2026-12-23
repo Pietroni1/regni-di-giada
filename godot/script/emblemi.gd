@@ -7,7 +7,8 @@ extends RefCounted
 ##   Emblemi.Vista.new("drago", 72, colore)                          controllo pronto (colore trasparente = segno da solo)
 ##   Emblemi.anello(150)                                             l'anello di luna, animato
 ## Segni: lama ombra monaco mistico · fenice tigre drago · regno classe volto capelli pelle segni · dado indietro avanti
-## piu cestino ingranaggio colpo esci gira uomo donna.
+## piu cestino ingranaggio colpo esci gira uomo donna · borsa diario mappa amici coppa moneta incudine cavallo sigillo
+## bussola baratto forziere tastiera voce aiuto fuoco · pietra tiranno furia brace eco (gli affissi delle Prove) · scrigno.
 
 const LUCE := Color(1.0, 0.93, 0.74)
 const MEZZO := Color(0.88, 0.71, 0.40)
@@ -256,6 +257,27 @@ class Penna:
 			"gira": _gira()
 			"uomo": _busto(false)
 			"donna": _busto(true)
+			"borsa": _borsa()
+			"diario": _diario()
+			"mappa": _foglio()
+			"amici": _amici()
+			"coppa": _coppa()
+			"moneta": _moneta()
+			"incudine": _incudine()
+			"cavallo": _ferro()
+			"sigillo": _sigillo()
+			"bussola": _bussola()
+			"baratto": _baratto()
+			"forziere": _forziere()
+			"tastiera": _tasto()
+			"voce": _voce()
+			"aiuto": _domanda()
+			"fuoco", "brace": _fuoco()
+			"scrigno": _forziere()
+			"pietra": _masso()
+			"tiranno": _corona()
+			"furia": _artigli()
+			"eco": _spirito()
 
 	## Una lama dritta: impugnatura in (x1,y1), punta in (x2,y2).
 	func _spada(x1: float, y1: float, x2: float, y2: float, larga: float, chiaro: Color, scuro: Color, elsa := 1.0) -> void:
@@ -555,6 +577,173 @@ class Penna:
 			forma(morbida([32, 34, 32, 16, 46, 6, 62, 8, 69, 20, 68, 34, 62, 24, 46, 22, 36, 26], 4, true), B)
 		else:
 			forma(morbida([34, 34, 35, 16, 50, 9, 65, 16, 66, 34, 58, 22, 44, 21], 4, true), B)
+
+	# ---- le voci del gioco
+	func _borsa() -> void:
+		forma(morbida([31, 11, 42, 17, 50, 7, 58, 17, 69, 11, 64, 32, 36, 32], 4, true), M)
+		forma(morbida([36, 33, 64, 33, 80, 52, 89, 74, 78, 92, 50, 97, 22, 92, 11, 74, 20, 52], 5, true), M)
+		forma(morbida([36, 34, 48, 34, 41, 58, 40, 80, 50, 96, 24, 91, 13, 74, 22, 52], 5, true), L)
+		linea([32, 33, 68, 33], 7.5, B)
+		linea(morbida([60, 34, 72, 44, 71, 58], 5), 3.6, B)
+		disco(71, 61, 4.4, B)
+		disco(52, 69, 11.0, B)
+		rombo(52, 69, 6.0, 6.0, L)
+
+	func _diario() -> void:
+		forma([49, 25, 7, 14, 7, 82, 49, 94], L)
+		forma([51, 25, 93, 14, 93, 82, 51, 94], M)
+		linea([50, 24, 50, 94], 3.6, B)
+		for i in range(4):
+			linea([16, 30 + i * 13, 41, 36.5 + i * 13], 3.4, B)
+			if i > 0:
+				linea([59, 36.5 + i * 13, 84, 30 + i * 13], 3.4, B)
+		forma([66, 6, 79, 4, 79, 46, 72.5, 39, 66, 48], B)
+
+	func _foglio() -> void:
+		forma([5, 21, 34, 10, 34, 80, 5, 91], L)
+		forma([36, 10, 64, 20, 64, 90, 36, 80], M)
+		forma([66, 20, 95, 10, 95, 80, 66, 91], L)
+		var via := morbida([14, 72, 25, 58, 42, 60, 54, 46, 70, 50], 5)
+		for i in range(0, via.size(), 3):
+			disco(via[i].x, via[i].y, 2.7, B)
+		linea([73, 28, 87, 42], 5.6, B)
+		linea([87, 28, 73, 42], 5.6, B)
+
+	func _amici() -> void:
+		disco(68, 31, 13.0, B)
+		forma(morbida([42, 86, 48, 60, 68, 51, 90, 60, 97, 86], 5), B)
+		disco(37, 36, 18.6, FONDO)
+		forma(morbida([2, 98, 7, 68, 37, 56, 67, 68, 72, 98], 5), FONDO)
+		disco(37, 36, 15.5, L)
+		forma(morbida([5, 95, 10, 71, 37, 60, 64, 71, 69, 95], 5), M)
+		forma(morbida([5, 95, 10, 71, 37, 60, 36, 78, 32, 95], 5), L)
+
+	func _coppa() -> void:
+		arco(25, 31, 14, 80, 280, 6.0, B)
+		arco(75, 31, 14, -100, 100, 6.0, B)
+		forma([22, 9, 78, 9, 75, 38, 62, 57, 38, 57, 25, 38], M)
+		forma([22, 9, 49, 9, 48, 57, 38, 57, 25, 38], L)
+		forma([45, 56, 55, 56, 58, 78, 42, 78], B)
+		forma([27, 77, 73, 77, 78, 93, 22, 93], M)
+		linea([27, 78, 73, 78], 3.0, L)
+		stella(50, 31, 12, 4.9, 5, B)
+
+	func _moneta() -> void:
+		# un lingotto a barchetta
+		forma(morbida([3, 34, 14, 60, 30, 80, 70, 80, 86, 60, 97, 34, 76, 48, 50, 52, 24, 48], 4, true), M)
+		forma(morbida([28, 48, 32, 28, 50, 20, 68, 28, 72, 48, 50, 55], 4, true), L)
+		linea(morbida([15, 55, 32, 70, 50, 73, 68, 70, 85, 55], 5), 3.4, L)
+		linea(morbida([28, 48, 50, 55, 72, 48], 5), 2.6, B)
+
+	func _incudine() -> void:
+		forma([6, 55, 90, 55, 80, 70, 63, 73, 63, 82, 76, 94, 26, 94, 39, 82, 39, 73, 22, 68], M)
+		forma([6, 55, 90, 55, 86, 61, 13, 61], L)
+		linea([42, 26, 90, 40], 6.6, B)
+		forma([24, 14, 43, 8, 53, 37, 34, 43], L)
+		linea([34, 43, 53, 37], 3.0, M)
+		for p in [[66, 16, 6], [78, 24, 4], [70, 4, 3.4]]:
+			stella(p[0], p[1], p[2], p[2] * 0.3, 4, L)
+
+	func _ferro() -> void:
+		# un ferro di cavallo coi suoi chiodi
+		arco(50, 45, 31, 128, 412, 19.0, M)
+		arco(50, 45, 37, 150, 330, 5.0, L)
+		for s in [1.0, -1.0]:
+			forma([50 + 13 * s, 66, 50 + 27 * s, 74, 50 + 25 * s, 92, 50 + 8 * s, 84], M)
+			for a in [20.0, -18.0, -54.0]:
+				var v := Vector2(cos(deg_to_rad(a)) * s, sin(deg_to_rad(a))) * 31.0
+				disco(50 + v.x, 45 + v.y, 3.4, FONDO)
+
+	func _sigillo() -> void:
+		var o := []
+		for i in range(8):
+			o.append(Vector2(50, 50) + Vector2.from_angle(PI * 0.125 + PI * 0.25 * i) * 47.0)
+		forma(o, M)
+		arco(50, 50, 36, 0, 360, 4.4, L)
+		disco(50, 41, 12.0, FONDO)
+		forma([44, 46, 56, 46, 63, 74, 37, 74], FONDO)
+		for i in range(4):
+			var v := Vector2.from_angle(PI * 0.25 + PI * 0.5 * i) * 41.0
+			disco(50 + v.x, 50 + v.y, 3.0, L)
+
+	func _bussola() -> void:
+		disco(50, 50, 46, M)
+		disco(50, 50, 38, FONDO)
+		arco(50, 50, 42, 190, 350, 3.0, L)
+		for i in range(4):
+			var v := Vector2.from_angle(PI * 0.5 * i)
+			linea([50 + v.x * 29, 50 + v.y * 29, 50 + v.x * 36, 50 + v.y * 36], 4.0, B)
+		var d := Vector2.from_angle(deg_to_rad(-62.0))
+		var n := Vector2(-d.y, d.x)
+		var c := Vector2(50, 50)
+		forma([c + d * 34, c + n * 9, c - n * 9], L)
+		forma([c - d * 34, c + n * 9, c - n * 9], B)
+		disco(50, 50, 4.2, M)
+
+	func _baratto() -> void:
+		linea([12, 32, 72, 32], 10.0, L)
+		forma([95, 32, 66, 12, 73, 32, 66, 52], L)
+		linea([88, 68, 28, 68], 10.0, M)
+		forma([5, 68, 34, 48, 27, 68, 34, 88], M)
+
+	func _forziere() -> void:
+		forma(morbida([9, 42, 13, 21, 26, 12, 74, 12, 87, 21, 91, 42], 4), L)
+		forma([9, 46, 91, 46, 91, 90, 9, 90], M)
+		for x in [23, 77]:
+			linea([x, 13, x, 90], 6.0, B)
+		linea([9, 44, 91, 44], 5.0, B)
+		forma([40, 36, 60, 36, 60, 58, 50, 65, 40, 58], L)
+		disco(50, 47, 4.0, FONDO)
+		linea([50, 47, 50, 57], 3.4, FONDO)
+
+	func _tasto() -> void:
+		forma([14, 12, 86, 12, 94, 20, 94, 82, 86, 92, 14, 92, 6, 82, 6, 20], B)
+		forma([22, 15, 78, 15, 84, 21, 84, 66, 78, 72, 22, 72, 16, 66, 16, 21], L)
+		forma([33, 62, 46, 25, 54, 25, 67, 62, 58, 62, 55, 53, 45, 53, 42, 62], B)
+		forma([47.3, 46, 52.7, 46, 50, 36], L)
+
+	func _voce() -> void:
+		forma(morbida([50, 9, 82, 15, 95, 40, 82, 65, 54, 72, 34, 94, 35, 71, 14, 62, 5, 40, 18, 15], 4, true), M)
+		forma(morbida([50, 13, 24, 19, 11, 40, 20, 58, 40, 66, 38, 40, 56, 22], 5, true), L)
+		for i in range(3):
+			disco(31 + 19 * i, 41, 5.4, FONDO)
+
+	func _domanda() -> void:
+		linea(morbida([31, 32, 34, 16, 50, 10, 67, 17, 69, 33, 57, 46, 50, 56, 50, 68], 5), 11.0, L)
+		rombo(50, 87, 8.0, 8.0, M)
+
+	func _masso() -> void:
+		forma([30, 12, 66, 8, 92, 34, 94, 70, 68, 93, 26, 90, 6, 62, 10, 30], M)
+		forma([30, 12, 66, 8, 58, 36, 24, 42], L)
+		forma([24, 42, 58, 36, 52, 70, 26, 90, 6, 62, 10, 30, 30, 12], Color(L, 0.55))
+		forma([58, 36, 92, 34, 94, 70, 68, 93, 52, 70], B)
+		linea([24, 42, 58, 36, 52, 70, 68, 93], 2.4, FONDO)
+		linea([58, 36, 66, 8], 2.0, FONDO)
+
+	func _corona() -> void:
+		forma([8, 26, 30, 50, 50, 10, 70, 50, 92, 26, 82, 84, 18, 84], M)
+		forma([8, 26, 30, 50, 50, 10, 50, 84, 18, 84], L)
+		linea([18, 78, 82, 78], 5.0, B)
+		for q in [[8, 24], [50, 9], [92, 24]]:
+			disco(q[0], q[1], 5.4, L)
+		rombo(50, 60, 7.0, 9.0, FONDO)
+
+	func _artigli() -> void:
+		for i in range(3):
+			var x := 24.0 + 24.0 * i
+			foglia(x + 14, 5 + absf(i - 1) * 6, x - 10, 95 - absf(i - 1) * 6, 13.0, 0.10, M, 0.8)
+			foglia(x + 14, 5 + absf(i - 1) * 6, x - 10, 95 - absf(i - 1) * 6, 5.4, 0.13, L, 0.8)
+
+	func _spirito() -> void:
+		# una fiammella con gli occhi e la coda che si perde
+		forma(morbida([52, 5, 74, 20, 82, 44, 72, 64, 60, 72, 66, 84, 56, 82, 46, 97, 42, 80, 24, 66, 16, 44, 26, 20], 5, true), M)
+		forma(morbida([50, 10, 34, 20, 24, 42, 32, 62, 44, 70, 42, 46, 46, 26], 5, true), L)
+		for s in [1.0, -1.0]:
+			foglia(50 + 21 * s, 36, 50 + 7 * s, 44, 9.0, 0.12 * s, FONDO)
+
+	func _fuoco() -> void:
+		forma(morbida([50, 3, 62, 26, 80, 44, 82, 68, 68, 90, 50, 96, 32, 90, 18, 68, 24, 46, 36, 36, 40, 20], 5, true), M)
+		forma(morbida([52, 34, 60, 50, 68, 64, 62, 82, 50, 90, 38, 82, 33, 66, 44, 54], 5, true), L)
 
 
 # ------------------------------------------------------------------ l'anello di luna

@@ -228,6 +228,8 @@ func _fai_pannelli() -> void:
 	mappa = MappaGrande.new()
 	mappa.gioco = self
 	hud.radice.add_child(mappa)
+	hud.radice.move_child(hud.finestre, -1)          # le finestre stanno sopra a tutti i riquadri, gli annunci sopra alle finestre
+	hud.radice.move_child(hud.momenti, -1)
 
 
 ## Funghi, cristalli e banchi di nebbia (tenebra.gd li semina la prima volta che si mostra una zona) e l'anello del bersaglio.
@@ -309,6 +311,7 @@ func entra(m: Dictionary) -> void:
 	var c: Dictionary = Dati.costanti.CENTER
 	yaw = atan2(me.x - float(c.x), me.z - float(c.z))
 	me.r = yaw + PI
+	hud.presenta()
 	hud.riga_chat(Tasti.sostituisci("Benvenut" + ("a" if String(m.get("sx", "m")) == "f" else "o") + " nei Regni di Giada. {avanti}{sinistra}{indietro}{destra} per muoverti, tasto destro per girare la visuale, {bersaglio} per il bersaglio, {barra_1}-{barra_10} per le tecniche, {amici} per gli amici."), Hud.ORO)
 
 
@@ -1072,7 +1075,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			return
 		# i comandi sono quelli scelti dal giocatore (tasti.gd); solo Esc resta fisso
 		if ev.physical_keycode == KEY_ESCAPE:
-			if not hud.finestre.chiudi_tutto():
+			if not (Finestra.chiudi_ultima() or _chiudi_pannelli()):
 				if bersaglio != null or not intento.is_empty() or autocorsa:
 					bersaglio = null
 					intento = {}
@@ -1081,6 +1084,15 @@ func _unhandled_input(ev: InputEvent) -> void:
 					hud.finestre.apri_chiudi("menu")
 			return
 		_azione(Tasti.azione_evento(ev))
+
+
+## I pannelli che non sono ancora finestre (Esc li chiude tutti insieme).
+func _chiudi_pannelli() -> bool:
+	var chiusi := false
+	for p in [viaggi, mappa, missioni, altolivello]:
+		if p != null and p.chiudi():
+			chiusi = true
+	return chiusi
 
 
 ## Esegue un'azione dei tasti (da tastiera o dai tasti centrale e laterali del mouse).

@@ -14,10 +14,6 @@ var boss_mondo: Array = []          # ultimo elenco `boss_mondo` (con `ricevuto`
 var _boss_ricevuto := 0.0
 var stato_boss: Dictionary = {}     # ultimo messaggio `boss` (combattimento in corso)
 var _stato_t := 0.0
-var riquadro: PanelContainer
-var _nome_boss: Label
-var _barra_boss: BarraFasi
-var _riga_boss: Label
 var imprese: PanelContainer
 var _corpo_imprese: VBoxContainer
 var _ultime_imprese: Dictionary = {}
@@ -25,13 +21,11 @@ var onori: PanelContainer
 var _corpo_onori: VBoxContainer
 var _ultimi_onori: Dictionary = {}
 var _onori_ricevuti := 0.0
-var titoli: Control                 # titoli sopra i nomi (disegnati sopra le targhette)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_crea_riquadro()
 	imprese = _finestra("Imprese e titoli", Vector2(80, 120), 500)
 	_corpo_imprese = imprese.get_meta("corpo")
 	onori = _finestra("Onori dell'Arena", Vector2(24, 190), 490)
@@ -44,14 +38,8 @@ func _ready() -> void:
 	Rete.su("onori", _su_onori)
 
 
-## Da chiamare dopo che il gioco ha creato l'interfaccia: titoli sopra le targhette e segni sulla minimappa.
+## Da chiamare dopo che il gioco ha creato l'interfaccia: i segni sulla minimappa.
 func aggancia() -> void:
-	titoli = Control.new()
-	titoli.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	titoli.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	titoli.draw.connect(_disegna_titoli)
-	gioco.hud.radice.add_child(titoli)
-	gioco.hud.radice.move_child(titoli, gioco.hud.targhette.get_index() + 1)
 	gioco.hud.minimappa.draw.connect(_disegna_minimappa)
 
 
@@ -122,37 +110,6 @@ func _svuota(c: Control) -> void:
 	for f in c.get_children():
 		c.remove_child(f)
 		f.queue_free()
-
-
-func _crea_riquadro() -> void:
-	riquadro = PanelContainer.new()
-	riquadro.add_theme_stylebox_override("panel", Hud.stile(Color(0.06, 0.03, 0.03, 0.86), Color(0.8, 0.3, 0.15), 6, 2))
-	riquadro.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	riquadro.offset_left = -260.0
-	riquadro.offset_right = 260.0
-	riquadro.offset_top = 176.0   # sotto il riquadro del bersaglio e gli avvisi
-	riquadro.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	riquadro.visible = false
-	add_child(riquadro)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
-	riquadro.add_child(v)
-	_nome_boss = Label.new()
-	_nome_boss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_nome_boss.add_theme_font_size_override("font_size", 17)
-	_nome_boss.add_theme_color_override("font_color", Color(1.0, 0.78, 0.5))
-	_nome_boss.add_theme_color_override("font_outline_color", Color.BLACK)
-	_nome_boss.add_theme_constant_override("outline_size", 4)
-	v.add_child(_nome_boss)
-	_barra_boss = BarraFasi.new()
-	_barra_boss.custom_minimum_size = Vector2(500, 22)
-	v.add_child(_barra_boss)
-	_riga_boss = Label.new()
-	_riga_boss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_riga_boss.add_theme_font_size_override("font_size", 13)
-	_riga_boss.add_theme_color_override("font_outline_color", Color.BLACK)
-	_riga_boss.add_theme_constant_override("outline_size", 3)
-	v.add_child(_riga_boss)
 
 
 # ------------------------------------------------------------------ messaggi
@@ -366,105 +323,30 @@ func _disegna_minimappa() -> void:
 			mm.draw_colored_polygon(PackedVector2Array([p + dir * 7.0, p - dir * 4.0 + lat * 6.0, p - dir * 4.0 - lat * 6.0]), ROSSO)
 
 
-# ------------------------------------------------------------------ titoli sopra i nomi
-func _disegna_titoli() -> void:
-	if gioco == null or gioco.cam == null:
-		return
-	var cam: Camera3D = gioco.cam
-	var f := ThemeDB.fallback_font
-	var T: Dictionary = Dati.gioco.get("TITOLI", {})
-	var tutti: Array = gioco.ents.values()
-	if gioco.me != null:
-		tutti.append(gioco.me)
-	for v in tutti:
-		if not is_instance_valid(v):
-			continue
-		var e: Entita = v
-		if e.tipo != "p":
-			continue
-		var id = e.info.get("ti")
-		if e == gioco.me:
-			id = _ultime_imprese.get("tit", "")   # il proprio titolo arriva con le imprese (il server non rimanda le proprie info)
-		if id == null or String(id) == "" or not T.has(String(id)):
-			continue
-		var p3 := e.testa() + Vector3(0, 0.3, 0)
-		var dist := p3.distance_to(cam.global_position)
-		if dist > 45.0 or cam.is_position_behind(p3):
-			continue
-		var p := cam.unproject_position(p3) + Vector2(0, -17)
-		var testo := "«%s»" % String(T[String(id)].nome)
-		var larg := f.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		titoli.draw_string_outline(f, p + Vector2(-larg * 0.5, 0), testo, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0, 0, 0, 0.9))
-		titoli.draw_string(f, p + Vector2(-larg * 0.5, 0), testo, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.html(String(T[String(id)].colore)))
+## Il proprio titolo (arriva con le imprese: il server non rimanda le proprie informazioni). Lo scrive targhette.gd.
+func titolo_mio() -> String:
+	return String(_ultime_imprese.get("tit", ""))
+
+
+## Lo stato del boss che si sta combattendo, {} se non c'è: resta finché è vicino e vivo, fino a 20 s dall'ultimo messaggio (il
+## server lo manda solo mentre combatte). Lo mostra hud.gd nel suo riquadro.
+func boss_vicino() -> Dictionary:
+	if stato_boss.is_empty() or gioco == null or gioco.me == null or gioco.ora() - _stato_t > 20000.0 or int(stato_boss.get("hp", 0)) <= 0:
+		return {}
+	var e = gioco.ents.get(int(stato_boss.get("id", 0)))
+	if e != null and is_instance_valid(e):
+		if e.morto or e.hp <= 0.0 or Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() > 90.0:
+			return {}
+		stato_boss["hp"] = e.hp
+	return stato_boss
 
 
 # ------------------------------------------------------------------ ogni fotogramma
 func _process(_dt: float) -> void:
 	if gioco == null or gioco.me == null:
 		return
-	if titoli != null:
-		titoli.queue_redraw()
-	# riquadro del boss: durante il combattimento (il server manda lo stato ogni mezzo secondo)
-	# resta visibile finché il boss è vicino e vivo (fino a 20 s dall'ultimo stato: il server lo manda solo mentre combatte)
-	var ent = gioco.ents.get(int(stato_boss.get("id", 0))) if not stato_boss.is_empty() else null
-	var vivo: bool = not stato_boss.is_empty() and gioco.ora() - _stato_t < 20000.0 and int(stato_boss.get("hp", 0)) > 0
-	if ent != null and is_instance_valid(ent):
-		vivo = vivo and not ent.morto and ent.hp > 0.0 and Vector2(ent.x - gioco.me.x, ent.z - gioco.me.z).length() < 90.0
-		stato_boss["hp"] = ent.hp
-	riquadro.visible = vivo
-	if vivo:
-		var d: Dictionary = Dati.MOBS.get(String(stato_boss.get("ty", "")), {})
-		var fasi: Array = d.get("mecc", {}).get("fasi", [])
-		var f := int(stato_boss.get("f", 0))
-		var nome_fase := String(fasi[f].nome) if f < fasi.size() else ""
-		_nome_boss.text = "%s  —  %s" % [String(stato_boss.get("n", "")), nome_fase]
-		_barra_boss.quota = float(stato_boss.hp) / maxf(1.0, float(stato_boss.mhp))
-		var soglie: Array = []
-		for i in range(1, fasi.size()):
-			soglie.append(float(fasi[i].sotto))
-		_barra_boss.soglie = soglie
-		_barra_boss.testo = "%d / %d" % [int(stato_boss.hp), int(stato_boss.mhp)]
-		_barra_boss.corazza = int(stato_boss.get("sc", 0)) > 0
-		_barra_boss.queue_redraw()
-		var righe: Array = []
-		var le: Dictionary = gioco.lanci_nemici.get(int(stato_boss.get("id", 0)), {})
-		if not le.is_empty() and float(le.fine) > gioco.ora():
-			righe.append("Lancia: %s — INTERROMPI!" % String(le.nome))
-		if int(stato_boss.get("sc", 0)) > 0:
-			righe.append("Corazza: abbattete i servitori (%d)" % int(stato_boss.sc))
-		if int(stato_boss.get("fu", 0)) == 1:
-			righe.append("IN FURIA")
-		elif int(stato_boss.get("fuS", -1)) >= 0:
-			righe.append("Furia fra %s" % _tempo(float(stato_boss.fuS) * 1000.0))
-		_riga_boss.text = "   ·   ".join(PackedStringArray(righe))
-		_riga_boss.add_theme_color_override("font_color", ROSSO if int(stato_boss.get("fu", 0)) == 1 or not le.is_empty() else ORO_CHIARO)
 	# la finestra dell'Araldo si chiude allontanandosi
 	if onori.visible and int(_ultimi_onori.get("npc", 0)) != 0:
 		var n = gioco.ents.get(int(_ultimi_onori.npc))
 		if n == null or Vector2(n.x - gioco.me.x, n.z - gioco.me.z).length() > 10.0:
 			onori.visible = false
-
-
-# ------------------------------------------------------------------ barra della vita con le soglie delle fasi
-class BarraFasi:
-	extends Control
-	var quota := 1.0
-	var soglie: Array = []
-	var testo := ""
-	var corazza := false
-
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color(0.05, 0.02, 0.02, 0.95))
-		var piena := Rect2(r.position + Vector2(2, 2), Vector2((r.size.x - 4) * clampf(quota, 0.0, 1.0), r.size.y - 4))
-		draw_rect(piena, Color(0.62, 0.12, 0.08) if not corazza else Color(0.55, 0.45, 0.35))
-		draw_rect(Rect2(piena.position, Vector2(piena.size.x, piena.size.y * 0.4)), Color(1, 0.5, 0.35, 0.25))
-		for s in soglie:
-			var x := 2.0 + (r.size.x - 4) * float(s)
-			draw_line(Vector2(x, 0), Vector2(x, r.size.y), Color(1.0, 0.85, 0.4, 0.9), 2.0)
-			draw_colored_polygon(PackedVector2Array([Vector2(x - 4, 0), Vector2(x + 4, 0), Vector2(x, 5)]), Color(1.0, 0.85, 0.4))
-		draw_rect(r, Color(0.85, 0.45, 0.2), false, 1.5)
-		var f := ThemeDB.fallback_font
-		var larg := f.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_string_outline(f, Vector2((r.size.x - larg) * 0.5, r.size.y * 0.5 + 5), testo, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color.BLACK)
-		draw_string(f, Vector2((r.size.x - larg) * 0.5, r.size.y * 0.5 + 5), testo, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)

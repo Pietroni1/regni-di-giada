@@ -9,7 +9,10 @@ if [ $# -gt 0 ]; then for f in "$@"; do case $f in */*) elenco+=("$(realpath "$f
 else mapfile -t elenco < <(git -C "$RADICE" status --porcelain -- godot/script | awk '{print $NF}' | grep '\.gd$' | sed 's#^godot/#res://#'); fi
 [ ${#elenco[@]} -eq 0 ] && { echo "nessuno script cambiato"; exit; }
 esito=$(cd "$RADICE/godot" && timeout 100 "$GODOT" --headless --path . "$RADICE/tools/banco/sintassi.tscn" -- "${elenco[@]}" 2>&1)
-echo "$esito" | grep -A 1 "Parse Error\|Compile Error" | grep -v "^--" | paste - - | sed 's/ *at: GDScript::reload//; s/SCRIPT ERROR: //' | grep -v "depended scripts\|Could not resolve class\|Cannot infer the type" | sort -u | head -12
+# prima gli errori veri; quelli che spesso sono solo la conseguenza di un altro file rotto si mostrano se non c'è altro
+errori=$(echo "$esito" | grep -A 1 "Parse Error\|Compile Error" | grep -v "^--" | paste - - | sed 's/ *at: GDScript::reload//; s/SCRIPT ERROR: //' | sort -u)
+veri=$(echo "$errori" | grep -v "depended scripts\|Could not resolve class\|Cannot infer the type")
+echo "${veri:-$errori}" | grep -v "^$" | head -12
 echo "$esito" | grep "^ROTTO"
 n=$(echo "$esito" | grep -c "^LETTO"); echo "$n di ${#elenco[@]} si leggono"
 [ "$n" -eq "${#elenco[@]}" ]
