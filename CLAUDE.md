@@ -34,7 +34,39 @@ Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/s
   - `vfx.js` effetti delle abilità; `gear-fx.js` effetti di armi/armature; `post.js` bloom e qualità.
 - `tools/blender/` — script Python per Blender che generano i `.glb` in `client/assets/`.
 - `tools/sim/` — simulazione del combattimento senza browser (`npm run sim`, vedi «Sistema di combattimento»).
+- `tools/banco/` — foto, client di prova e server di prova senza scheda video (vedi «Squadra di agenti»).
 - `godot/` — client Godot 4.4 (vedi «Client Godot»); `tools/godot/` — esportazione dei dati per Godot.
+
+## Squadra di agenti (`.claude/agents/`)
+Richiesta dell'autore: «crea agenti adatti a coprire ogni ruolo di sviluppo». Un agente per ruolo, con competenze, file, insidie
+e prove del suo mestiere; le regole dell'autore e quelle per lavorare insieme sono uguali in tutti. Li si usa per nome.
+
+| agente | di che cosa si occupa | modifica? |
+|---|---|---|
+| `progettista-gioco` | regole e contenuti prima del codice: kit, meccaniche, piani di blocco | no |
+| `server-regole` | server Node, dati condivisi, salvataggi, prove automatiche | sì |
+| `client-godot` | codice del client: stato, entità, personaggi, rete, visuale | sì |
+| `modelli-blender` | corpi, volti, capelli, armature, animazioni, importazioni | sì |
+| `effetti-shader` | shader, tecniche, auree, stoffe, acqua, cielo | sì |
+| `interfaccia` | accesso, creazione, barra, finestre, mappa, icone, tasti | sì |
+| `mondo-atmosfera` | terreno, villaggi, luoghi, mappe, Prove come ambienti, meteo | sì |
+| `mostri-boss` | figure, famiglie, boss, scontri | sì |
+| `bilanciamento` | taratura con i bot | solo i numeri |
+| `storia-testi` | missioni, dialoghi, descrizioni | i testi |
+| `suoni-musica` | effetti sonori, fondi, musiche libere | sì |
+| `collaudo` | prove e controllo qualità: segnala, non corregge | solo `tools/prove/` |
+| `direzione-artistica` | giudica le foto coi gusti dell'autore | no |
+| `prestazioni` | disegni, triangoli, luci, caricamento | sì |
+| `rilascio` | eseguibili e pacchetti, **solo su richiesta** | sì |
+
+- Come si divide un blocco: `progettista-gioco` se c'è da decidere; poi chi costruisce, insieme se i file sono diversi; poi
+  `collaudo` e `direzione-artistica` sul risultato. Commit e push li fa sempre la sessione principale, che guarda le foto prima.
+- Ognuno ha un suo intervallo di porte. Conviene affidare compiti stretti, coi file da leggere già nominati: ogni agente
+  parte da zero (riceve questo file, non la conversazione).
+- **Banco di prova** (`tools/banco/`, istruzioni in `LEGGIMI.md`): gli script per foto, client, server e corpi, che prima stavano
+  in una cartella temporanea. Fanno la fila da soli (due client interi e tre scene di prova al massimo), perciò più agenti
+  possono lanciarli insieme. In un container nuovo: `tools/banco/prepara.sh [blender]`.
+- Quando cambia una regola di un ruolo (un gusto nuovo dell'autore, un'insidia scoperta) si aggiorna il suo file, non solo questo.
 
 ## Pipeline Blender
 ```
@@ -1497,7 +1529,7 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   Viste nel banco di prova e **in gioco col server** le quattro auree e i quattro Risvegli (da dietro, di giorno e di
   notte). **Non visti**: aura e Risveglio di un altro giocatore, lo spegnimento, in sella, peso con molti giocatori.
 - **Da sapere per le prove**: ogni client intero nel container usa ~4 GB (il quarto in parallelo viene chiuso dal
-  sistema, codice 137): al massimo tre insieme. Il banco di prova e la vetrina ne usano molta meno. Prato aperto e piano
+  sistema, codice 137): due insieme sono sicuri, tre solo se non gira altro (`tools/banco/gioco.sh` fa la fila da sé). Il banco di prova e la vetrina ne usano molta meno. Prato aperto e piano
   per le foto in gioco: `/tp -200 -168` (la radura delle prove a −228/−228 ha alberi davanti alla visuale);
   `visuale 0 0.36 7.5;dietro` avvicina la visuale alle spalle.
 
