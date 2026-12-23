@@ -10,10 +10,12 @@ client interi e tre scene di prova per volta), basta dare a ognuno la sua cartel
 | `tools/banco/scena.sh vetrina nome --nuovo=1 --classe=lama …` | una foto da una scena senza server: `vetrina`, `bestiario`, `scuderia`, `prova_fx`, `anteprima_prova`, `soglia` |
 | `tools/banco/server.sh 4100` · `… 4100 spegni` | server di prova con un database fresco (account `admin` / `prova1`, un personaggio per classe) |
 | `tools/banco/gioco.sh 4100 Kaede villaggio "/ora 22;foto notte"` | il client intero su quel server, guidato dal copione |
+| `tools/banco/importa.sh` | importa i file nuovi (`.glb`, immagini, font, classi nuove) senza disturbare le foto in corso |
 | `tools/banco/corpi.sh` | ricostruisce i due corpi dei personaggi in Blender, dati e importazione (~50 s) |
 | `python3 tools/banco/tavola.py out.png 2 0.5 prima.png:prima dopo.png:dopo` | tavola di confronto con le etichette |
 | `python3 tools/banco/filmato.py out.mp4 nome cartella` | monta in un video i fotogrammi di `ripresa nome N` |
 
-`RIS=1500x420` cambia la misura, `T=200` i secondi al massimo, `ARGS="--cielo_subito=1"` aggiunge argomenti al client.
+`RIS=1500x420` cambia la misura, `T=200` i secondi al massimo, `ARGS="--cielo_subito=1"` aggiunge argomenti al client,
+`CASA=cartella` tiene a parte le impostazioni salvate (server, account, qualità).
 Il disegno è software: 1-2 fotogrammi al secondo in gioco. Per le foto in combattimento conviene rallentare l'orologio del
 server: `SRV_ENV="SIM_VELOCITA=0.2" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100`.

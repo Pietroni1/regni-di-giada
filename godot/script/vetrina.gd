@@ -6,6 +6,9 @@ extends Node3D
 ##   --posa=giro --film=9: corre in tondo, si ferma, colpisce (per guardare mantelli e vesti che si muovono; con --write-movie)
 ##   --segue=1 [--raggio=7 --lontano=5.4]: la visuale segue la prima figura da dietro, come in gioco
 ##   --classe=lama,ombra,monaco,mistico --gradi=4: una figura per classe invece che una per grado (--sessi=m,f,m,f)
+##   --varia=cap|tin|pel|occ|bar|seg|tru|volto [--sesso=f --classe=ombra]: una figura per ogni valore di quella voce
+##   dell'aspetto (shared/aspetto.js), partendo da quello della classe; [--asp={"seg":3}] fissa altre voci; [--elmo=1] il
+##   copricapo del grado in --gradi. --png=maestro,erbe,guardia [--regno=tigre]: i PNG di quei ruoli. Primo piano: --zoom=1 --passo=0.42 --mira=2.1
 ## Il grado 4 porta anche gli effetti dell'armatura +15 Leggendaria (aura e cerchio di rune di Equip).
 
 const ARMI := {"lama": "sword", "ombra": "daggers", "monaco": "fists", "mistico": "staff"}
@@ -36,7 +39,11 @@ func _ready() -> void:
 	var regno := Color(0.16, 0.42, 0.82)
 	var passo := float(_arg.get("passo", "1.5"))
 	var yaw := float(_arg.get("yaw", "0"))
-	for i in range(gradi.size()):
+	if _arg.has("varia"):
+		gradi = _varianti(classi[0], sessi[0], gradi[0], passo, yaw)
+	elif _arg.has("png"):
+		gradi = _persone(String(_arg.png).split(","), passo, yaw)
+	for i in range(gradi.size() if not (_arg.has("varia") or _arg.has("png")) else 0):
 		_figura(i, gradi, classi[mini(i, classi.size() - 1)], sessi[mini(i, sessi.size() - 1)] == "f", regno, passo, yaw)
 	var cam := Camera3D.new()
 	cam.fov = 26.0
@@ -56,6 +63,58 @@ func _ready() -> void:
 	if _arg.has("segue"):
 		cam.fov = 48.0
 		_sassi()
+
+
+## Una fila di figure che cambiano in una sola voce dell'aspetto. Risponde con un elenco lungo quante sono le figure.
+func _varianti(classe: String, sesso: String, grado: int, passo: float, yaw: float) -> Array:
+	var voce := String(_arg.varia)
+	var donna := sesso == "f"
+	var t := Aspetto.tabelle()
+	var elenco: Array = {"cap": Aspetto.capelli_per(donna), "tin": t.tinte, "pel": t.pelli, "occ": t.occhi, "bar": t.barbe, "seg": t.segni,
+			"tru": t.trucchi, "volto": t.volti["f" if donna else "m"], "vis": range(12)}[voce]
+	var fatti := []
+	for i in range(elenco.size()):
+		var asp := Aspetto.di_classe(classe, donna)
+		if _arg.has("asp"):
+			asp.merge(JSON.parse_string(String(_arg.asp)), true)
+		match voce:
+			"cap": asp.cap = elenco[i].id
+			"volto": asp.vis = elenco[i].vis
+			"vis":
+				asp.vis = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+				asp.vis[i] = int(_arg.get("quanto", "10"))
+			_: asp[voce] = i
+		var info := {"cls": classe, "sx": sesso, "kd": String(_arg.get("regno", "drago")), "asp": asp}
+		if grado > 0:
+			info["b"] = "corazza_%d" % [5, 15, 25, 40][clampi(grado, 1, 4) - 1]
+		if _arg.has("elmo"):
+			info["h"] = "elmo_%d" % [5, 15, 25, 40][clampi(int(_arg.elmo), 1, 4) - 1]
+		var p := Entita.figura_giocatore(info, false)
+		p.position = Vector3((i - (elenco.size() - 1) / 2.0) * passo, 0, 0)
+		p.rotation.y = yaw
+		add_child(p)
+		_figure.append(p)
+		_posti.append(p.position)
+		fatti.append(i)
+	return fatti
+
+
+## I PNG di quei ruoli, come nascono nel mondo (Entita._png).
+func _persone(ruoli: PackedStringArray, passo: float, yaw: float) -> Array:
+	var fatti := []
+	for i in range(ruoli.size()):
+		var e := Entita.new()
+		e.id = i * 2 + int(_arg.get("dado", "0"))
+		e.info = {"role": ruoli[i], "kd": String(_arg.get("regno", "drago")), "n": ruoli[i] + str(i), "x": i * 10.0, "z": 0.0}
+		var p := e._png()
+		e.free()
+		p.position = Vector3((i - (ruoli.size() - 1) / 2.0) * passo, 0, 0)
+		p.rotation.y = yaw
+		add_child(p)
+		_figure.append(p)
+		_posti.append(p.position)
+		fatti.append(i)
+	return fatti
 
 
 func _figura(i: int, gradi: Array, classe: String, donna: bool, regno: Color, passo: float, yaw: float) -> void:

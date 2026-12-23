@@ -54,6 +54,9 @@ var _conto_lontano := 0.0
 var _lontano := false
 static var vento := Vector2.ZERO      # vento del tempo che fa (x, z nel mondo, 0-1): lo aggiorna Cielo
 var in_sella := false
+var sottoveste := Color(0, 0, 0, 0)       # colore della veste di sotto (vedi Aspetto.base)
+var da_ritoccare := false      # tiene pronte tutte le capigliature e le barbe (creazione del personaggio)
+var coperto := 0.0                   # quanto maschere ed elmi chiusi nascondono la parte bassa del viso (vedi Aspetto.applica)
 
 const PARTE_ALTA := ["spine", "spine_1", "chest", "neck", "head", "shoulder_L", "upper_arm_L", "forearm_L", "hand_L", "shoulder_R", "upper_arm_R", "forearm_R", "hand_R"]
 
@@ -81,6 +84,9 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 	p.scheletro = radice.find_children("*", "Skeleton3D", true, false)[0]
 	# «dipinto»: corpo con le sue texture dipinte a mano (modelli/eroi): non gli si mette la pelle da shader
 	var dipinto := bool(Dati.indice.get("modelli", {}).get(modello, {}).get("dipinto", false))
+	for c in wear:
+		if String(c).ends_with("_base") and wear[c] is Dictionary and wear[c].has("stoffa"):
+			p.sottoveste = Color(wear[c].stoffa, 1.0)
 	for n in p.scheletro.get_children():
 		var mi := n as MeshInstance3D
 		if mi == null:
@@ -110,6 +116,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 					var g := String(c).get_slice("_", 1)
 					stivali = stivali or (g.length() == 2 and g[0] in ["n", "x"] and g[1].is_valid_int())
 				mi.set_blend_shape_value(chiave, 1.0 if stivali else 0.0)
+			Aspetto.base(modello, mi, p.sottoveste)          # pelle e occhi (aspetto.gd): poi chi ha scelto il suo volto li ricolora
 			continue
 		if not nome.begins_with("capo_"):
 			# corpo: pelle dipinta; gli occhi (superficie «occhi» dei corpi fatti con corpo_base.py) hanno il loro shader
@@ -454,38 +461,15 @@ static func fantoccio() -> Personaggio:
 
 
 # ------------------------------------------------------------------ capelli e volto
-## Acconciatura agganciata all'osso della testa (i volti arriveranno con i corpi base veri: sul manichino non rendono). stile: topknot, long, hood, bald, short.
-func metti_testa(stile: String, capelli: Color, cappuccio := Color(0.15, 0.15, 0.2)) -> void:
+## Acconciatura: sui corpi con le capigliature modellate (base_uomo, base_donna) accende quella dello stile, sugli altri la
+## costruisce attorno all'osso della testa. stile: short, long (caschetto), chioma, coda, nodo, treccia, topknot, hood
+## (rasati), bald. laccio: la seta che lega code e trecce.
+func metti_testa(stile: String, capelli: Color, cappuccio := Color(0.15, 0.15, 0.2), laccio := Aspetto.SETA) -> void:
 	if scheletro == null or scheletro.find_bone("head") < 0:
 		return
 	var capi_modello: Array = Dati.indice.get("modelli", {}).get(modello, {}).get("capi", [])
 	if capi_modello.has("capelli_corti"):
-		# capigliature vere del modello (capo_capelli_*): si accende quella dello stile e la si tinge
-		var quale: String = {"short": "capelli_corti", "topknot": "capelli_crocchia", "long": "capelli_lunghi", "hood": "capelli_rasati", "bald": ""}.get(stile, "capelli_corti")
-		# "long" = il caschetto del pacchetto (all'autore piace); "chioma" = chioma lunga fino a metà schiena con la
-		# frangia, costruita da tools/blender/completi.py (solo corpo femminile; se manca si ripiega sul caschetto)
-		if stile == "chioma":
-			quale = "capelli_chioma" if capi_modello.has("capelli_chioma") else "capelli_lunghi"
-		if quale in ["capelli_crocchia", "capelli_lunghi"] and modello.ends_with("uomo"):
-			quale = "capelli_corti"       # crocchia e chioma lunga del pacchetto sono da donna (sull'uomo: calvizie in cima)
-		for n in scheletro.get_children():
-			var mi := n as MeshInstance3D
-			if mi == null:
-				continue
-			var nome := String(mi.name)
-			if nome == "sopracciglia" or (quale != "" and nome.begins_with("capo_" + quale)):
-				mi.visible = true
-				var orig := mi.mesh.surface_get_material(0) as BaseMaterial3D
-				if nome.begins_with("capo_capelli_chioma"):
-					# la chioma lunga è fatta da codice: fili disegnati dallo shader e ciocche che si muovono in corsa
-					mi.material_override = _dipinto("ciocche", capelli.lightened(0.06))
-					mi.extra_cull_margin = 0.8
-					_stoffe.append(mi)
-				elif orig != null:
-					var tinta: BaseMaterial3D = orig.duplicate()
-					tinta.albedo_color = capelli.lightened(0.12)             # la texture è chiara: il colore la tinge
-					tinta.albedo_color.a = 1.0
-					mi.material_override = tinta
+		_acconcia(stile, capelli, laccio, capi_modello)
 		return
 	var ba := BoneAttachment3D.new()
 	ba.bone_name = "head"
@@ -534,6 +518,52 @@ func metti_testa(stile: String, capelli: Color, cappuccio := Color(0.15, 0.15, 0
 				coda.rotation.x = -0.12
 				for sx in [-1.0, 1.0]:
 					Edifici.scatola(Vector3(0.035, 0.26, 0.05), centro + Vector3(sx * r * 0.95, -0.16, 0.03), m, ba)
+
+
+## Capigliature del modello (capo_capelli_*): una accesa, le altre spente; sopracciglia nella stessa tinta, ciglia sempre scure.
+func _acconcia(stile: String, capelli: Color, laccio: Color, capi_modello: Array) -> void:
+	var quale: String = Aspetto.CAPI.get(stile, "capelli_corti")
+	if quale != "" and not capi_modello.has(quale):
+		quale = "capelli_lunghi" if stile == "chioma" else "capelli_corti"
+	for n in scheletro.get_children():
+		var mi := n as MeshInstance3D
+		if mi == null:
+			continue
+		var nome := String(mi.name)
+		if nome == "sopracciglia":
+			mi.material_override = Aspetto.pelo(mi, capelli.darkened(0.15), 0.3)
+		elif nome == "ciglia":
+			mi.material_override = Aspetto.pelo(mi, Color(0.035, 0.025, 0.025), 0.2)
+		if not nome.begins_with("capo_capelli_"):
+			continue
+		mi.visible = quale != "" and nome.begins_with("capo_%s__" % quale)
+		if not mi.visible:
+			continue
+		match nome.get_slice("__", 1):
+			"ciocche":
+				# acconciature fatte da codice: fili disegnati dallo shader, ciocche sciolte che si muovono in corsa
+				var fili := _dipinto("ciocche", capelli)
+				# sopra mantello e corazza: quanto sporgono dietro meno quanto la ciocca sta già lontana dalla schiena
+				var gia: float = {"coda": 0.055, "treccia": 0.026}.get(stile, 0.018)
+				fili.set_shader_parameter("scosta", clampf(Aspetto.sporge(self) + 0.022 - gia, 0.0, 0.16))
+				mi.material_override = fili
+				mi.extra_cull_margin = 0.8
+				if not _stoffe.has(mi):
+					_stoffe.append(mi)
+			"laccio":
+				var seta := _dipinto("stoffa", laccio)
+				seta.set_shader_parameter("ritorto", 0.008)
+				mi.material_override = seta
+			"fermaglio":
+				var oro := _dipinto("metallo", Color(0.86, 0.62, 0.24))
+				oro.set_shader_parameter("metallico", 0.8)
+				oro.set_shader_parameter("ruvido", 0.3)
+				oro.set_shader_parameter("oro", 1.0)
+				mi.material_override = oro
+			_:
+				mi.material_override = Aspetto.pelo(mi, capelli)
+				if quale == "capelli_rasati":
+					mi.material_override.set_shader_parameter("ombre", 0.15)
 
 
 func _sfera(genitore: Node3D, pos: Vector3, raggio: float, m: Material, scala := Vector3.ONE, mezza := false) -> MeshInstance3D:
@@ -637,8 +667,11 @@ func sfoltisci() -> void:
 		return
 	for n in scheletro.get_children():
 		var mi := n as MeshInstance3D
-		if mi != null and not mi.visible and String(mi.name).begins_with("capo_"):
-			mi.queue_free()
+		if mi == null or mi.visible or not String(mi.name).begins_with("capo_"):
+			continue
+		if da_ritoccare and String(mi.name).get_slice("_", 1) in ["capelli", "baffi", "pizzetto", "barba", "eremita"]:
+			continue                    # schermata di creazione: capelli e barbe si cambiano dal vivo
+		mi.queue_free()
 
 
 # ------------------------------------------------------------------ animazioni

@@ -95,7 +95,10 @@
         "capelli_corti",
         "capelli_crocchia",
         "capelli_lunghi",
-        "capelli_rasati"
+        "capelli_rasati",
+        "capelli_coda",
+        "capelli_nodo",
+        "capelli_treccia"
       ],
       "dipinto": true
     },
@@ -191,7 +194,14 @@
         "capelli_corti",
         "capelli_crocchia",
         "capelli_lunghi",
-        "capelli_rasati"
+        "capelli_rasati",
+        "baffi",
+        "capelli_chioma",
+        "capelli_coda",
+        "capelli_nodo",
+        "capelli_treccia",
+        "eremita",
+        "pizzetto"
       ],
       "dipinto": true
     }

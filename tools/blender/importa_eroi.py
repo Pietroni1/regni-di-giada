@@ -22,6 +22,7 @@ sys.argv = sys.argv[:sys.argv.index('--') + 1] + [tempfile.mkdtemp(), OUT] + arg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importa_mixamo as M
 from completi import crea_completi
+from volti import crea_volti
 
 ANIM_FILE = 'eroe_anim.glb'
 # nome nel gioco → azione della libreria (la prima che esiste)
@@ -39,6 +40,13 @@ CORPI = {'base_uomo': ('Superhero_Male_FullBody.gltf', ['Hair_SimpleParted', 'Ha
          'base_donna': ('Superhero_Female_FullBody.gltf', ['Hair_SimpleParted', 'Hair_Buns', 'Hair_Long', 'Hair_BuzzedFemale'])}
 CAPELLI = {'Hair_SimpleParted': 'capelli_corti', 'Hair_Buns': 'capelli_crocchia', 'Hair_Long': 'capelli_lunghi',
            'Hair_Buzzed': 'capelli_rasati', 'Hair_BuzzedFemale': 'capelli_rasati', 'Hair_Beard': 'barba'}
+# Ogni capigliatura del pacchetto è modellata su UNA delle due teste: ciuffo corto, rasati e barba su quella dell'uomo,
+# crocchie e lunghi su quella della donna. Sull'altra finivano 5 cm troppo in basso (la «calvizie» dell'uomo coi capelli
+# lunghi) o troppo in alto (la fronte altissima della donna col ciuffo). Per asse (x, y, z): scala e spostamento che
+# portano la capigliatura sul cranio giusto, nello spazio del corpo alto 2,35 m (crani sovrapposti ai minimi quadrati).
+ALLINEA = {('Male', 'capelli_crocchia'): ((1.00326, 0.0), (0.95907, -0.0038), (0.96061, 0.14683)),
+           ('Male', 'capelli_lunghi'): ((1.00326, 0.0), (0.95907, -0.0038), (0.96061, 0.14683)),
+           ('Female', 'capelli_corti'): ((0.99675, 0.0), (1.04267, 0.00406), (1.04101, -0.15663))}
 
 
 def nome_gioco(n):
@@ -207,7 +215,71 @@ def prepara(file, capigliature):
     for img in bpy.data.images:
         if img.size[0] > M.TEX or img.size[1] > M.TEX:
             img.scale(min(M.TEX, img.size[0]), min(M.TEX, img.size[1]))
+    allinea_capelli(ob, extra, 'Female' if 'Female' in file else 'Male')
+    stacca_ciglia(ob)
+    from capigliature import barbe
+    barbe(ob)
     return ob, arm, extra
+
+
+def allinea_capelli(ob, extra, corpo):
+    """Porta le capigliature fatte per l'altra testa sul cranio di questo corpo (tabella ALLINEA); chi finisce sotto la
+    pelle viene riportato a due millimetri sopra."""
+    from mathutils.bvhtree import BVHTree
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bvh = BVHTree.FromBMesh(bm)
+    for o in extra:
+        t = ALLINEA.get((corpo, o.name[5:].split('__')[0]))
+        if t is None:
+            continue
+        for v in o.data.vertices:
+            v.co = Vector([v.co[i] * t[i][0] + t[i][1] for i in range(3)])
+            loc, nor, _, _ = bvh.find_nearest(v.co)
+            if loc is not None and (v.co - loc).dot(nor) < 0.002:
+                v.co = loc + nor * 0.002
+        o.data.update()
+    bm.free()
+
+
+def stacca_ciglia(ob):
+    """Nel pacchetto le ciglia stanno nella stessa mesh delle sopracciglia: si dividono, così restano scure anche quando le
+    sopracciglia prendono il colore dei capelli (coi capelli bianchi le ciglia chiare facevano lo sguardo spento)."""
+    import bmesh
+    sop = bpy.data.objects.get('sopracciglia')
+    occhi = bpy.data.objects.get('occhi')
+    if sop is None or occhi is None:
+        return
+    zo = [v.co.z for v in occhi.data.vertices]
+    ze = (min(zo) + max(zo)) / 2 + 0.0115 * M.H / 2.35
+    cig = sop.copy()
+    cig.data = sop.data.copy()
+    cig.name = cig.data.name = 'ciglia'
+    bpy.context.scene.collection.objects.link(cig)
+    for o, tieni_ciglia in ((sop, False), (cig, True)):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        visti, via = set(), []
+        for v in bm.verts:
+            if v in visti:
+                continue
+            isola, coda = [], [v]
+            visti.add(v)
+            while coda:
+                w = coda.pop()
+                isola.append(w)
+                for e in w.link_edges:
+                    q = e.other_vert(w)
+                    if q not in visti:
+                        visti.add(q)
+                        coda.append(q)
+            e_ciglia = sum(w.co.z for w in isola) / len(isola) < ze
+            if e_ciglia != tieni_ciglia:
+                via += isola
+        bmesh.ops.delete(bm, geom=via, context='VERTS')
+        bm.to_mesh(o.data)
+        bm.free()
 
 
 def gonfia_seno(ob, arm, quanto=0.034, raggio=0.115):
@@ -357,9 +429,13 @@ def corpo(nome, file, capigliature):
     capi = (M.crea_capi(ob, arm) + M.crea_armature(ob, arm, M.H) + crea_completi(ob, arm, M.H, donna=nome.endswith('donna'))
             + sorted({o.name[5:].split('__')[0] for o in extra}))
     sotto_i_panni(ob, arm)
+    # lineamenti regolabili (volti.py): stesse chiavi di forma su pelle, sopracciglia, ciglia, barba e capelli
+    viso = [o for o in bpy.data.objects if o.type == 'MESH' and (o.name in ('occhi', 'sopracciglia', 'ciglia')
+            or o.name.startswith(('capo_barba', 'capo_baffi', 'capo_pizzetto', 'capo_eremita', 'capo_capelli_')))]
+    print(f'lineamenti: {crea_volti(ob, viso)} chiavi di forma')
     arm.data.pose_position = 'POSE'
     out = os.path.join(OUT, nome + '.glb')
-    kw = dict(export_animations=False, export_materials='EXPORT', export_morph=True, export_morph_normal=False)
+    kw = dict(export_animations=False, export_materials='EXPORT', export_morph=True, export_morph_normal=True)
     try:
         M.esporta(out, export_image_format='WEBP', **kw)
     except TypeError:

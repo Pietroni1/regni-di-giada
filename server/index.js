@@ -8,7 +8,8 @@ import { WebSocketServer } from 'ws';
 import { DB } from './db.js';
 import { World, newCharacter } from './world.js';
 import { CLASSES } from '../shared/data.js';
-import { KINGDOMS } from '../shared/world.js';
+import { KINGDOMS, zoneAt } from '../shared/world.js';
+import { pulisciAspetto } from '../shared/aspetto.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_FILE = path.join(ROOT, 'server', 'config.json');
@@ -113,7 +114,18 @@ const online = new Map(); // account -> sessione
 const NAME_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9_]{2,15}$/;
 const USER_RE = /^[A-Za-z0-9_]{3,20}$/;
 
-function charSummary(c) { return { id: c.id, name: c.name, cls: c.cls, kd: c.kingdom, lvl: c.lvl, sx: c.sex === 'f' ? 'f' : 'm' }; }
+// Un personaggio nella schermata di scelta: abbastanza per disegnarlo com'è nel mondo (equipaggiamento e aspetto scelto) e
+// per dire dov'era. `ult` = quando ci si è giocato l'ultima volta.
+function charSummary(c) {
+  const e = c.equip || {}, w = e.weapon, b = e.body;
+  let zona = '';
+  try { zona = zoneAt(c.x, c.z).name; } catch { /* posizione rovinata: si riparte dal villaggio */ }
+  return {
+    id: c.id, name: c.name, cls: c.cls, kd: c.kingdom, lvl: c.lvl, sx: c.sex === 'f' ? 'f' : 'm', asp: c.asp || null,
+    w: w ? w.id : null, wu: w ? w.up : 0, wr: w ? w.r || 0 : 0, b: b ? b.id : null, bu: b ? b.up : 0, br: b ? b.r || 0 : 0,
+    h: e.head ? e.head.id : null, f: e.feet ? e.feet.id : null, via: c.via || null, ti: c.titolo || null, zona, ult: c.ult || 0,
+  };
+}
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
 
@@ -136,6 +148,11 @@ wss.on('connection', (ws) => {
     try { msg = JSON.parse(raw); } catch { return; }
     if (!msg || typeof msg.t !== 'string') return;
 
+    if (sess.player && msg.t === 'scelta') {
+      // «Cambia personaggio»: si esce dal mondo ma non dall'account
+      world.removePlayer(sess.player); sess.player = null; db.save();
+      return sendChars();
+    }
     if (sess.player) { try { world.handle(sess.player, msg); } catch (e) { console.error('Errore nel messaggio', msg.t, e); } return; }
 
     if (!sess.user) {
@@ -166,7 +183,18 @@ wss.on('connection', (ws) => {
         if (!CLASSES[msg.cls] || !KINGDOMS[msg.kd]) return reply({ t: 'auth_err', m: 'Classe o regno non validi' });
         if (db.charsOf(sess.user).length >= cfg.maxCharsPerAccount) return reply({ t: 'auth_err', m: 'Hai raggiunto il numero massimo di personaggi' });
         if (db.nameTaken(name)) return reply({ t: 'auth_err', m: 'Questo nome è già in uso' });
-        db.createChar(sess.user, newCharacter(name, msg.cls, msg.kd, msg.sex === 'f' ? 'f' : 'm'));
+        const nuovo = db.createChar(sess.user, newCharacter(name, msg.cls, msg.kd, msg.sex === 'f' ? 'f' : 'm', msg.asp));
+        reply({ t: 'creato', id: nuovo.id });   // il client lo sceglie da sé quando arriva l'elenco
+        return sendChars();
+      }
+      case 'aspetto': {
+        // cambiare volto, capelli e segni di un personaggio già creato (dalla schermata di scelta; anche uomo ↔ donna)
+        const ch = db.charsOf(sess.user).find(c => c.id === (msg.id | 0));
+        if (!ch) return reply({ t: 'auth_err', m: 'Questo personaggio non esiste più' });
+        const sesso = msg.sex === 'f' ? 'f' : 'm', asp = pulisciAspetto(msg.asp, sesso);
+        if (!asp) return reply({ t: 'auth_err', m: 'Aspetto non valido' });
+        ch.sex = sesso; ch.asp = asp;
+        db.save();
         return sendChars();
       }
       case 'delete': {
@@ -176,6 +204,7 @@ wss.on('connection', (ws) => {
       case 'play': {
         const ch = db.charsOf(sess.user).find(c => c.id === (msg.id | 0));
         if (!ch) return;
+        ch.ult = Date.now();
         sess.player = world.addPlayer(sess, ch);
         return;
       }

@@ -181,12 +181,33 @@ func _png() -> Personaggio:
 		veste["sandali"] = true
 		veste.erase("elmo_bronzo")
 	var fig := Personaggio.umano("base_donna" if donna else "base_uomo", veste, arma, 2 if (donna and ruolo == "guardia") else 1)
-	var chioma := Color(0.75, 0.75, 0.72) if ruolo == "maestro" else Color(0.1, 0.08, 0.07)
-	if donna:
-		chioma = [Color(0.1, 0.07, 0.06), Color(0.32, 0.14, 0.08), Color(0.06, 0.05, 0.08), Color(0.45, 0.25, 0.1)][id % 4]
-	# le PNG donne alternano chioma lunga e caschetto
-	fig.metti_testa(("chioma" if (id / 2) % 2 == 0 else "long") if donna else ("short" if veste.has("elmo_bronzo") or veste.has("cappello_paglia") else "topknot"), chioma)
+	var asp := _volto_png(ruolo, donna, veste.has("cappello_paglia") or veste.has("elmo_bronzo"))
+	fig.metti_testa(Aspetto.stile(asp), Aspetto.tinta(asp), Color(0.15, 0.15, 0.2), regno)
+	Aspetto.applica(fig, asp, donna)
 	return fig
+
+
+## Il volto di un PNG: sempre lo stesso per quella persona (nome, regno e posto), diverso da quello degli altri.
+func _volto_png(ruolo: String, donna: bool, a_capo_coperto: bool) -> Dictionary:
+	var dado := RandomNumberGenerator.new()
+	dado.seed = hash("%s|%s|%s|%d|%d" % [info.get("n", ""), ruolo, info.get("kd", ""), int(float(info.get("x", 0)) / 3.0), int(float(info.get("z", 0)) / 3.0)])
+	var asp := Aspetto.a_caso(donna, dado, true)
+	if asp.is_empty():
+		return asp
+	if donna:
+		# le PNG donne portano la chioma lunga o il caschetto (piacciono all'autore); le guardie anche coda e treccia
+		var acconciature := ["chioma", "caschetto", "coda", "treccia"] if ruolo == "guardia" else ["chioma", "caschetto"]
+		asp.cap = acconciature[(id / 2) % acconciature.size()]
+		asp.tin = [0, 1, 2, 3, 0, 1][dado.randi_range(0, 5)]
+		asp.tru = dado.randi_range(1, 5)
+		asp.seg = 0
+	elif a_capo_coperto:
+		asp.cap = "corti"
+	match ruolo:
+		"maestro": asp.merge({"tin": 8, "bar": 5, "seg": 0}, true)          # il vecchio maestro: barba da eremita, bianca
+		"custode": asp.merge({"tin": 7, "bar": 3}, true)
+		"veterano": asp.merge({"tin": 7, "bar": 4, "seg": 1}, true)         # il Vecchio Han: barba piena e la cicatrice sull'occhio
+	return asp
 
 
 func _costruisci() -> void:
@@ -322,6 +343,12 @@ static func ha_completi(modello: String, classe := "lama") -> bool:
 
 
 func _giocatore() -> Personaggio:
+	return figura_giocatore(info, io)
+
+
+## La figura di un giocatore dalle sue informazioni (cls, sx, kd, asp, w/b/h/f e potenziamenti): in gioco e, senza server,
+## nelle schermate d'accesso e di creazione. mio: gli effetti dell'equipaggiamento in versione piena.
+static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	var classe := String(info.get("cls", "lama"))
 	var cls: Dictionary = Dati.CLASSES.get(classe, {})
 	var look: Dictionary = cls.get("look", {})
@@ -378,13 +405,22 @@ func _giocatore() -> Personaggio:
 		grado_arma = int(Dati.ITEMS[arma].get("tier", 1))
 	var p := Personaggio.umano(modello, wear, tipo_arma, grado_arma, Color(0.8, 0.56, 0.4), Dati.colore(look.get("trim", 0xb8a070)))
 	var donna := String(info.get("sx", "m")) == "f"
+	var asp: Dictionary = info.asp if info.get("asp") is Dictionary else {}
 	var stile := String(look.get("hairStyle", "short"))
 	if donna and stile in ["topknot", "bald"]:
 		stile = "long"
-	if info.get("h") != null or oscuro:
-		stile = "short" if stile != "bald" else "bald"      # sotto l'elmo niente crocchie o code
-	p.metti_testa(stile, Dati.colore(look.get("hair", 0x1a1210)) if look.get("hair") != null else Color(0.1, 0.08, 0.07), Dati.colore(look.get("robe", 0x26293a)))
-	p.metti_effetti(int(info.get("wu", 0)), int(info.get("wr", 0)), int(info.get("bu", 0)), int(info.get("br", 0)), io)
+	var capelli := Dati.colore(look.get("hair", 0x1a1210)) if look.get("hair") != null else Color(0.1, 0.08, 0.07)
+	if not asp.is_empty():
+		stile = Aspetto.stile(asp)               # l'aspetto scelto da chi gioca vince su quello della classe
+		capelli = Aspetto.tinta(asp)
+	if oscuro and stile != "bald":
+		stile = "short"          # sotto elmi chiusi e cappucci niente crocchie o code (i copricapi di classe lasciano liberi i capelli)
+	p.metti_testa(stile, capelli, Dati.colore(look.get("robe", 0x26293a)), regno)
+	# chi porta una maschera (cappucci scuri, Ombra dal secondo copricapo in su o in corazza di quarto grado): vedi Aspetto.applica
+	p.coperto = 1.0 if oscuro or (classe == "ombra" and (grado >= 4 or wear.has("ombra_e2") or wear.has("ombra_e3") or wear.has("ombra_e4"))) else 0.0
+	if not asp.is_empty():
+		Aspetto.applica(p, asp, donna)
+	p.metti_effetti(int(info.get("wu", 0)), int(info.get("wr", 0)), int(info.get("bu", 0)), int(info.get("br", 0)), mio)
 	if info.get("au") != null:
 		p.metti_aura(String(info.au))
 	return p
@@ -397,6 +433,10 @@ func cambia_aspetto(nuovo: Dictionary) -> void:
 		if info.get(c) != nuovo.get(c):
 			diverso = true
 		info[c] = nuovo.get(c)
+	for c in ["asp", "sx"]:                      # il volto non arriva con l'equipaggiamento: conta solo se c'è
+		if nuovo.has(c) and nuovo[c] != info.get(c):
+			info[c] = nuovo[c]
+			diverso = true
 	if diverso:
 		_costruisci()
 

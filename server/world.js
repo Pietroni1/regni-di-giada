@@ -11,6 +11,7 @@ import {
   PLAY_LIMIT, mulberry32, DUNGEON_X, inLuogo, LUOGHI, luogoMondo,
 } from '../shared/world.js';
 import { POSTURA, posturaBase, posturaColpo } from '../shared/postura.js';
+import { pulisciAspetto } from '../shared/aspetto.js';
 import { installaMappe, MAPPE, arrivoMappa } from './mappe.js';
 import { installaBottino } from './bottino.js';
 import { installaMissioni } from './missioni.js';
@@ -77,7 +78,7 @@ function normalizeEquip(s) {
   return s;
 }
 
-export function newCharacter(name, cls, kingdom, sex = 'm') {
+export function newCharacter(name, cls, kingdom, sex = 'm', aspetto = null) {
   const c = CLASSES[cls];
   const sp = villageSpawn(kingdom);
   const inv = Array(INV_SIZE).fill(null);
@@ -87,6 +88,9 @@ export function newCharacter(name, cls, kingdom, sex = 'm') {
     inv, equip: { weapon: makeEquip(c.startWeapon), head: null, body: makeEquip('tunica_canapa'), feet: makeEquip('sandali') },
     tael: 300, x: sp.x, z: sp.z, hp: -1, mp: -1, qb: Array(QB_SIZE).fill(null), created: Date.now(),
   };
+  // volto, capelli, carnagione e segni scelti alla creazione (shared/aspetto.js); senza, quelli della classe
+  const asp = pulisciAspetto(aspetto, ch.sex);
+  if (asp) ch.asp = asp;
   let i = 0;
   for (const id of c.extraItems) inv[i++] = makeEquip(id);
   inv[i++] = { id: 'ginseng_p', n: 10, up: 0 };
@@ -397,7 +401,7 @@ export class World {
     }
     if (p.hp < 0 || p.hp > p.maxHp) p.hp = p.maxHp;
     this.send(p, {
-      t: 'enter', id: p.id, name: p.name, cls: p.cls, kd: p.kingdom, sx: ch.sex === 'f' ? 'f' : 'm', gm: p.gm ? 1 : 0, x: r1(p.x), z: r1(p.z),
+      t: 'enter', id: p.id, name: p.name, cls: p.cls, kd: p.kingdom, sx: ch.sex === 'f' ? 'f' : 'm', asp: ch.asp || null, gm: p.gm ? 1 : 0, x: r1(p.x), z: r1(p.z),
       pvp: this.cfg.pvp ? 1 : 0, pvpMin: this.cfg.pvpMinLevel,
     });
     this.broadcast({ t: 'sys', m: `${p.name} (${KINGDOMS[p.kingdom].short}) è entrato nel mondo.` });
@@ -418,6 +422,7 @@ export class World {
     if (assente.party || assente.inst) this.assenti.set(p.name.toLowerCase(), assente);
     p.online = false;
     this.saveChar(p);
+    p.ch.ult = Date.now();   // ultima volta in gioco: la schermata di scelta propone lui
     this.remove(p);
     this.players.delete(p);
     this.broadcast({ t: 'sys', m: `${p.name} ha lasciato il mondo.` });
@@ -554,7 +559,7 @@ export class World {
     switch (e.kind) {
       case 'player': {
         const eq = e.ch.equip;
-        return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
+        return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', asp: e.ch.asp || null, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
           w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0,
           b: eq.body ? eq.body.id : null, bu: eq.body ? eq.body.up : 0, br: eq.body ? eq.body.r || 0 : 0, h: eq.head ? eq.head.id : null, f: eq.feet ? eq.feet.id : null,
           gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };

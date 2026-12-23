@@ -6,10 +6,12 @@ render_mode diffuse_burley, cull_disabled;
 #include "res://shader/panno.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.12, 0.08, 0.06);
+uniform float scosta = 0.0;         // metri di cui i capelli dietro stanno più indietro: passano SOPRA mantello e colletto (peso: blu dei vertici)
 varying vec3 pl;
 
 void vertex() {
 	pl = VERTEX;
+	VERTEX.z -= scosta * smoothstep(0.0, 0.32, COLOR.b);          // già all'altezza del colletto sta fuori del tutto
 	panno(VERTEX, NORMAL, COLOR.g * 1.5, NODE_POSITION_WORLD);
 }
 

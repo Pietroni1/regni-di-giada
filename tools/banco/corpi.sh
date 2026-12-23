@@ -14,6 +14,5 @@ done
 cp "$N/base_uomo/base_uomo.glb" "$N/base_donna/base_donna.glb" client/assets/modelli/
 python3 tools/banco/indice.py
 npm run godot:dati 2>&1 | tail -1 | cut -c1-80
-"$GODOT" --headless --path godot --import > "$BANCO/registri/importa.log" 2>&1 9>&-
-errori "$BANCO/registri/importa.log"
+"$RADICE/tools/banco/importa.sh"
 echo pronti

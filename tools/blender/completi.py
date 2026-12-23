@@ -1082,12 +1082,21 @@ class Sarto:
             specs = [v[spec] for v in bm.verts]
             lay = bm.verts.layers.float['lib']
             liberi = [_lim(v[lay] / 1.5, 0.0, 1.0) for v in bm.verts]
+            # capelli: quanto il punto si scosta all'indietro per passare sopra mantello e colletto (0 sulla testa, 1 sotto il
+            # collo; niente per le ciocche davanti). Il client moltiplica per quanto sporge quello che si porta addosso
+            passa = [0.0] * len(liberi)
+            if capo.startswith('capelli_'):
+                zc, cy = self.zcollo, self.ycollo
+                for i, v in enumerate(bm.verts):
+                    t = _lim((zc + 0.055 * self.u - v.co.z) / (0.085 * self.u), 0.0, 1.0)
+                    d = _lim((v.co.y - cy) / (0.05 * self.u), 0.0, 1.0)
+                    passa[i] = t * t * (3 - 2 * t) * d
             me = bpy.data.meshes.new(nome)
             bm.to_mesh(me)
             ao = occl[(capo, parte)]
             ca = me.color_attributes.new('Occl', 'FLOAT_COLOR', 'POINT')
             for i, a in enumerate(ao):
-                ca.data[i].color = (a, liberi[i], 0.0, 1.0)      # rosso: occlusione · verde: stoffa sciolta (1 = 1,5 m)
+                ca.data[i].color = (a, liberi[i], passa[i], 1.0)      # rosso: occlusione · verde: stoffa sciolta (1 = 1,5 m) · blu: capelli sopra il mantello
             ob = bpy.data.objects.new(nome, me)
             bpy.context.scene.collection.objects.link(ob)
             gruppi = {}
@@ -2047,10 +2056,7 @@ def ombra(S, g):
               {'shoulder_L': 0.6, 'upper_arm_L': 0.4}, fuori=(0.3, 0.0, 1.0))
     if g >= 4:
         # mezza maschera sul viso e ventaglio di lame dietro le spalle
-        h0, h1 = S.ossa('head')
-        zmax = h0.z + 0.10 * u
-        S.guscio(C, 'stoffa2', lambda co: min(zmax - co.z, co.z - (S.z_collo + 0.0 * u), (h0.y + 0.03 * u) - co.y, 0.12 * u - abs(co.x)),
-                 0.012 * u, (1, 1, 1), seme=(0, -0.5, zmax - 0.04 * u), bordo=(0.004 * u, 'fascia', (1, 1, 1)), liscia=4)
+        _maschera(S, C, 'stoffa2')
         hit = S.bvh.ray_cast(Vector((0, 3, S.z_ascella)), Vector((0, -1, 0)))[0]
         cen = Vector((0, (hit.y if hit else 0.15) + 0.07 * u, S.z_ascella + 0.02 * u))
         for k in range(5):
@@ -2463,12 +2469,161 @@ def _frontale(S, T, C, parte, colore, zb, alto, mezzo=60, stacco=0.012, spessore
     return fas
 
 
-def _maschera(S, C, parte, stacco=0.012, bordo='fascia'):
+def _involucro(punti):
+    """Involucro convesso di punti (x, y), in ordine antiorario."""
+    punti = sorted(set(punti))
+
+    def meta(pp):
+        o = []
+        for q in pp:
+            while len(o) > 1 and (o[-1][0] - o[-2][0]) * (q[1] - o[-2][1]) - (o[-1][1] - o[-2][1]) * (q[0] - o[-2][0]) <= 0:
+                o.pop()
+            o.append(q)
+        return o
+    return meta(punti)[:-1] + meta(punti[::-1])[:-1]
+
+
+def _telo_viso(S, z_sotto, z_sopra, nz=24, passo=6):
+    """Il raggio di un telo teso sul volto: per ogni quota la figura convessa della pelle (niente labbra, narici, orecchie),
+    dal naso al mento la tangente, sotto il mento la stoffa che ricade verso il collo. Ritorna (centro y, r(fa, z))."""
     u = S.u
-    h0, h1 = S.ossa('head')
-    zmax = h0.z + 0.10 * u
-    S.guscio(C, parte, lambda co: min(zmax - co.z, co.z - (S.z_collo + 0.0 * u), (h0.y + 0.03 * u) - co.y, 0.12 * u - abs(co.x)),
-             stacco * u, (1, 1, 1), seme=(0, -0.5, zmax - 0.04 * u), bordo=(0.004 * u, bordo, (1, 1, 1)), liscia=4)
+    cy = S.B['head'].head_local.y
+    n = 360 // passo
+    zz = [z_sotto + (z_sopra - z_sotto) * k / (nz - 1) for k in range(nz)]
+    z_mento = S.B['head'].head_local.z
+    # il mento: la quota più bassa dove la pelle davanti sporge ancora parecchio dal collo
+    for k in range(60):
+        z = z_sopra - 0.14 * u + 0.002 * u * k
+        hit = S.bvh.ray_cast(Vector((0, cy - 0.5, z)), Vector((0, 1, 0)))[0]
+        if hit and cy - hit.y > 0.062 * u:
+            z_mento = z
+            break
+    R = []
+    for z in zz:
+        r = []
+        for i in range(n):
+            a = math.radians(i * passo - 90)
+            d = Vector((math.cos(a), math.sin(a), 0))
+            if z > z_mento + 0.005 * u:
+                hit = S.bvh.ray_cast(Vector((0, cy, z)) + d * 0.18 * u, -d)[0]          # il viso da fuori
+            else:
+                hit = S.bvh.ray_cast(Vector((0, cy, z)), d)[0]                          # il collo da dentro (fuori ci sono le spalle)
+            r.append(min(0.135 * u, (Vector((hit.x, hit.y - cy, 0))).length) if hit else 0.05 * u)
+        # le orecchie non contano: fra l'attacco davanti e la nuca si passa dritti
+        for lato in (1, -1):
+            i0, i1 = round(78 / passo), round(132 / passo)
+            for i in range(i0 + 1, i1):
+                t = (i - i0) / (i1 - i0)
+                r[lato * i] = r[lato * i0] * (1 - t) + r[lato * i1] * t
+        if z > z_mento:
+            giro = _involucro([(math.cos(math.radians(i * passo - 90)) * r[i], math.sin(math.radians(i * passo - 90)) * r[i]) for i in range(n)])
+            for i in range(n):
+                a = math.radians(i * passo - 90)
+                c, s_ = math.cos(a), math.sin(a)
+                for k in range(len(giro)):
+                    (x0, y0), (x1, y1) = giro[k], giro[(k + 1) % len(giro)]
+                    den = c * (y1 - y0) - s_ * (x1 - x0)
+                    if abs(den) < 1e-12:
+                        continue
+                    t = (x0 * (y1 - y0) - y0 * (x1 - x0)) / den
+                    w = (x0 * s_ - y0 * c) / den
+                    if t > 0 and -1e-6 <= w <= 1 + 1e-6:
+                        r[i] = max(r[i], t)
+        R.append(r)
+    km = next(k for k in range(nz) if zz[k] > z_mento + 0.012 * u)
+    for i in range(n):
+        # davanti: tesa dalla punta del naso al mento
+        fa = min(i, n - i) * passo
+        if fa < 70:
+            alto = max(range(km, nz), key=lambda k: R[k][i])
+            for k in range(km, alto):
+                t = (zz[k] - zz[km]) / max(1e-6, zz[alto] - zz[km])
+                R[k][i] = max(R[k][i], R[km][i] * (1 - t) + R[alto][i] * t)
+        # sotto il mento la stoffa ricade
+        for k in range(km - 1, -1, -1):
+            R[k][i] = max(R[k][i], R[k + 1][i] - 0.62 * (zz[k + 1] - zz[k]))
+    for _ in range(2):
+        Q = [[(R[k][i - 1] + 2 * R[k][i] + R[k][(i + 1) % n]) / 4 for i in range(n)] for k in range(nz)]
+        R = [[max((Q[max(0, k - 1)][i] + 2 * Q[k][i] + Q[min(nz - 1, k + 1)][i]) / 4, R[k][i] - 0.004 * u) for i in range(n)] for k in range(nz)]
+    # quello che il campionamento ha mancato (la punta del naso): nessun punto della pelle davanti resta fuori dal telo
+    for v in S.corpo.data.vertices:
+        c = v.co
+        if not (z_mento < c.z < z_sopra) or c.y > cy - 0.03 * u or abs(c.x) > 0.09 * u:
+            continue
+        x = (math.degrees(math.atan2(c.y - cy, c.x)) + 90) % 360 / passo
+        y = (c.z - z_sotto) / (z_sopra - z_sotto) * (nz - 1)
+        rr = math.hypot(c.x, c.y - cy)
+        for k in (int(y), min(nz - 1, int(y) + 1)):
+            for i in (int(x) % n, (int(x) + 1) % n):
+                R[k][i] = max(R[k][i], rr)
+
+    def raggio(fa, z):
+        x = (fa % 360) / passo
+        y = _lim((z - z_sotto) / (z_sopra - z_sotto), 0.0, 1.0) * (nz - 1)
+        i, k = int(x) % n, min(nz - 2, int(y))
+        fx, fy = x - int(x), y - k
+        g = lambda kk: R[kk][i] * (1 - fx) + R[kk][(i + 1) % n] * fx
+        return g(k) * (1 - fy) + g(k + 1) * fy
+    return cy, z_mento, raggio
+
+
+def _maschera(S, C, parte, stacco=0.006, bordo='fascia'):
+    """Mezza maschera di stoffa: un telo teso dal naso agli zigomi, che sotto il mento ricade nel colletto, con le pieghe che
+    partono dal naso, un cordoncino lungo l'orlo e i lacci che passano sopra le orecchie."""
+    u = S.u
+    occhi = next((o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('occhi')), None)
+    if occhi is not None:
+        zo = sum(v.co.z for v in occhi.data.vertices) / len(occhi.data.vertices)
+    else:
+        zo = S.B['head'].head_local.z + 0.12 * u
+    z_sotto = S.z_collo
+    cy, z_mento, raggio = _telo_viso(S, z_sotto, zo)
+
+    def z_orlo(fa):
+        # sul dorso del naso, giù sotto gli occhi, su verso le tempie
+        f = abs(fa)
+        punti = [(0, -0.017), (14, -0.021), (28, -0.0285), (48, -0.026), (82, -0.012), (180, -0.012)]
+        for (f0, a), (f1, b) in zip(punti, punti[1:]):
+            if f <= f1:
+                t = (f - f0) / (f1 - f0)
+                return zo + (a + (b - a) * t * t * (3 - 2 * t)) * u
+    P = lambda fa, z, su=0.0: Vector((0, cy, z)) + Vector((math.cos(math.radians(fa - 90)), math.sin(math.radians(fa - 90)), 0)) * (raggio(fa, z) + su)
+    nc, nr = 33, 17
+    zn = zo - 0.042 * u               # la punta del naso
+    righe = []
+    for j in range(nr):
+        t = j / (nr - 1)
+        # sopra finisce davanti alle orecchie, sotto gira fin dietro il collo
+        apre = 150 - 68 * _lim((t - 0.34) / 0.26, 0.0, 1.0) ** 0.8
+        riga = []
+        for i in range(nc):
+            fa = (i / (nc - 1) * 2 - 1) * apre
+            basso = z_sotto + 0.016 * u * max(0.0, math.cos(math.radians(fa))) ** 2          # davanti finisce nel colletto
+            z = basso + (z_orlo(fa) - basso) * t
+            lato = abs(math.radians(fa)) * 0.085 * u
+            giu = zn - z
+            dist = math.hypot(lato, giu)
+            molle = _lim((dist - 0.018 * u) / (0.05 * u), 0.0, 1.0) * _lim((1.0 - t) / 0.22, 0.0, 1.0)
+            pieghe = math.sin(math.atan2(giu, lato + 1e-6) * 11.0 + (0.9 if fa > 0 else 0.0)) * 0.0022 * u
+            sotto = _lim((z_mento - z) / (0.03 * u), 0.0, 1.0)
+            pieghe += math.sin((z_mento - z) / (0.0075 * u) + abs(fa) * 0.03) * 0.0026 * u * sotto * max(0.0, math.cos(math.radians(fa) * 0.8))
+            riga.append(P(fa, z, stacco * u + pieghe * molle))
+        righe.append(riga)
+    cen = Vector((0, cy, zo - 0.05 * u))
+    S.griglia(C, parte, righe, (1, 1, 1), spessore=0.003 * u, fuori=lambda p: Vector((p[0] - cen.x, p[1] - cen.y, 0.0)))
+    orlo = [P(-82 + 164 * i / 28, z_orlo(-82 + 164 * i / 28), (stacco + 0.0015) * u) for i in range(29)]
+    S.tubo(C, bordo, orlo, 0.0026 * u, (1, 1, 1), lati=5, pesi=PT)
+    # i lacci: dagli angoli della maschera, sopra le orecchie, fino alla nuca (sotto i capelli)
+    for lato in (1, -1):
+        pt, nn = [], []
+        for k in range(12):
+            t = k / 11
+            fa = lato * (81 + 99 * t)
+            su = math.sin(min(1.0, t / 0.55) * math.pi * 0.5) * 0.040 - max(0.0, t - 0.5) * 0.050
+            z = z_orlo(82) - 0.006 * u + su * u
+            pt.append(P(fa, min(z, zo - 1e-4), 0.004 * u) + Vector((0, 0, max(0.0, z - zo))))
+            nn.append(Vector((pt[-1].x, pt[-1].y - cy, 0)))
+        S.striscia(C, parte, pt, 0.011 * u, spessore=0.0025 * u, pesi=PT, proietta=False, normali=nn)
 
 
 def _pendente(S, T, C, fa, z, lungo, gemma_col, metallo=ORO, nappa_col=None):
@@ -2550,7 +2705,7 @@ def copricapo(S, T, classe, g):
             _fascia_testa(S, T, C, 'stoffa2', (1, 1, 1), zf + 0.004 * u, 0.05, cala=0.035)
             _code(S, T, C, 'stoffa2', (1, 1, 1), zf + 0.004 * u, 0.035, lungo=0.13, fa=150, largo=0.034)
             return
-        _maschera(S, C, 'stoffa2', stacco=0.014 if g == 4 else 0.012)
+        _maschera(S, C, 'stoffa2', stacco=0.0085 if g == 4 else 0.0072)          # appena sopra quella del completo di grado 4
         if g == 2:
             _fascia_testa(S, T, C, 'regno', (1, 1, 1), zf, 0.022, cala=0.03)
             _code(S, T, C, 'regno', (1, 1, 1), zf, 0.03, lungo=0.20, fa=165, largo=0.022, apri=0.02, nodo_r=0.011)
@@ -2787,22 +2942,23 @@ def chioma(S, T):
         return hit.y if hit else T.cy - 0.08 * u
 
     za = S.z_ascella
-    # ciocche lunghe sulla schiena: due strati sfalsati, più lunghe al centro
-    for strato, (n, lato, lungo, fuori) in enumerate(((9, 0.118, 0.20, 0.018), (8, 0.098, 0.13, 0.030))):
+    # ciocche lunghe sulla schiena: due strati sfalsati, più lunghe al centro. Dal punto più largo della testa cadono a
+    # piombo, senza seguire la rientranza del collo (come `_sulla_schiena` in capigliature.py)
+    for strato, (n, lato, lungo, fuori) in enumerate(((9, 0.118, 0.20, 0.010), (8, 0.100, 0.13, 0.024))):
         for k in range(n):
-            f = (k + 0.5) / n * 2 - 1                    # -1 … 1 da sinistra a destra
-            fa = 180 + f * (88 - 8 * strato)
+            f = (k + 0.5) / n * 2 - 1                    # -1 … 1 da un lato all'altro
+            fa = 180 - f * (88 - 8 * strato)
             x = f * lato * u
             z_fine = za - (lungo + 0.06 * (1 - f * f) + 0.02 * ((k * 7) % 3)) * u
-            pts = [cal(fa, 0.5, 0.004 * u), cal(fa, 0.8, 0.008 * u + fuori * 0.3 * u), cal(fa, 1.0, 0.016 * u + fuori * 0.5 * u)]
-            zn = T.z_collo - 0.01 * u
-            xn = f * 0.062 * u                      # dietro il collo: stretta, poi si allarga sulle spalle
-            pn = Vector((xn, dietro(xn, zn) + 0.016 * u + fuori * u, zn))
-            pts.append(pn)
-            for zz in (S.z_spalla - 0.01 * u, (S.z_spalla + z_fine) / 2, z_fine):
-                pts.append(Vector((x * (1.0 if zz > z_fine + 0.01 * u else 0.9), dietro(x, zz) + (0.018 * u + fuori * u) * (1.0 if zz > z_fine + 0.01 * u else 0.6), zz)))
-            ciocca(pts, [0.05, 0.062, 0.064, 0.058, 0.05, 0.016],
-                   lambda p: n_testa(p) if p.z > T.z_collo + 0.03 * u else Vector((p.x * 1.5, 1, 0)).normalized())
+            q1, q2, q3 = cal(fa, 0.45, (0.003 + fuori * 0.2) * u), cal(fa, 0.74, (0.005 + fuori * 0.5) * u), cal(fa, 0.96, (0.006 + fuori * 0.7) * u)
+            zn = T.z_collo - 0.012 * u
+            yn = 0.60 * q3.y + 0.40 * (dietro(0, zn) + (0.030 + fuori) * u) - 0.020 * u * f * f
+            q4 = Vector((q3.x * 0.97, max(yn, dietro(q3.x * 0.5, zn) + 0.012 * u), zn))
+            pts = [q1, q2, q3, q4]
+            for zz, st in ((S.z_spalla - 0.01 * u, 1.0), ((S.z_spalla + z_fine) / 2, 0.9), (z_fine, 0.55)):
+                pts.append(Vector((x * (1.0 if st > 0.6 else 0.86), dietro(x, zz) + (0.018 + fuori) * st * u, zz)))
+            ciocca(pts, [0.05, 0.058, 0.060, 0.058, 0.052, 0.040, 0.010],
+                   lambda p: n_testa(p) if p.z > T.z_collo + 0.03 * u else Vector((p.x * 1.6, 1, 0)).normalized(), m=14, spess=0.0)
     # due ciocche davanti alle spalle, lungo il viso fin sopra il petto
     for s in (1, -1):
         fa = s * 78
@@ -3003,7 +3159,7 @@ def tenebra(S, T, classe):
         schiniere(S, C, 'cuoio', CUOIO_N, 0.05, 0.6, stacco=0.024, file=1)
         mantello_lacero(S, C, 'stoffa', (1, 1, 1), zv - 0.02 * u, largo=104, stacco=0.055 * u, strappo=0.26, seme=5)
         _cappuccio(S, T, E, 'stoffa', (1, 1, 1), 0.02 * u, punta=0.03 * u, indietro=0.07 * u)
-        _maschera(S, E, 'fascia', stacco=0.012)
+        _maschera(S, E, 'fascia')
         _occhi_accesi(S, T, E, z_occhi, BRACE)
         return
     if classe == 'monaco':
@@ -3385,8 +3541,11 @@ def crea_completi(corpo, arm, H, classi=CLASSI, gradi=('base', 0, 1, 2, 3, 4), d
         for g in (0, 1, 2):
             dama(S, g)
     T = Testa(S)
+    S.zcollo, S.ycollo = T.z_collo, T.cy
     if donna:
         chioma(S, T)
+    import capigliature            # coda alta, nodo, treccia (tools/blender/capigliature.py)
+    capigliature.crea(S, T)
     for c in classi:
         if c in DISEGNI and elmi:
             for g in (1, 2, 3, 4):

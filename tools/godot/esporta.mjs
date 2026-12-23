@@ -11,6 +11,8 @@ import * as D from '../../shared/data.js';
 import * as W from '../../shared/world.js';
 import * as M from '../../shared/mappe.js';
 import { POSTURA } from '../../shared/postura.js';
+import * as A from '../../shared/aspetto.js';
+import { PRESENTAZIONI } from '../../shared/presentazioni.js';
 import { PIANTE, componiPianta } from '../../shared/prove.js';
 import { togliDraco } from './togli_draco.mjs';
 
@@ -171,6 +173,13 @@ const gioco = {
   ostacoli: W.buildColliders(),
   LUOGHI: W.LUOGHI, RIPOSO: D.RIPOSO,
   CIELO: D.CIELO,
+  PRESENTAZIONI,
+  // aspetto scelto alla creazione (shared/aspetto.js): capigliature, tinte, carnagioni, segni, lineamenti e volti pronti
+  ASPETTO: {
+    capelli: A.CAPELLI, tinte: A.TINTE_CAPELLI, pelli: A.PELLI, occhi: A.OCCHI, barbe: A.BARBE, segni: A.SEGNI, tinteSegni: A.TINTE_SEGNI,
+    trucchi: A.TRUCCHI, lineamenti: A.LINEAMENTI, volti: A.VOLTI,
+    classe: Object.fromEntries(Object.keys(D.CLASSES).map(c => [c, { m: A.aspettoDi(c, 'm'), f: A.aspettoDi(c, 'f') }])),
+  },
   SCENOGRAFIA: W.scenografia().map(o => [o.t, o.x, o.z, o.rot, o.s]),
   vegetazione: vegetazione(),
   MAPPE: mappe(),

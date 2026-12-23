@@ -137,7 +137,7 @@ func entra(m: Dictionary) -> void:
 	regno = String(m.kd)
 	pvp = int(m.get("pvp", 0)) == 1
 	pvp_min = int(m.get("pvpMin", 1))
-	var info := {"id": m.id, "k": "p", "n": m.name, "cls": m.cls, "kd": m.kd, "sx": m.get("sx", "m"), "x": m.x, "z": m.z, "r": 0.0, "hp": 1, "mhp": 1}
+	var info := {"id": m.id, "k": "p", "n": m.name, "cls": m.cls, "kd": m.kd, "sx": m.get("sx", "m"), "asp": m.get("asp"), "x": m.x, "z": m.z, "r": 0.0, "hp": 1, "mhp": 1}
 	me = Entita.da_info(info, true)
 	add_child(me)
 	var c: Dictionary = Dati.costanti.CENTER
