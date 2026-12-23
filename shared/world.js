@@ -17,7 +17,7 @@ export const KINGDOMS = {
   fenice: {
     name: 'Regno della Fenice Vermiglia', short: 'Fenice', color: '#d0452f', hex: 0xd0452f, roof: 0x6e2a22,
     village: { x: 0, z: -195 }, villageName: 'Borgo delle Braci',
-    desc: 'Popolo fiero delle pianure del sud. Onora il fuoco, il coraggio e la parola data.',
+    desc: 'Popolo fiero delle pianure del nord. Onora il fuoco, il coraggio e la parola data.',
   },
   tigre: {
     name: 'Regno della Tigre Bianca', short: 'Tigre', color: '#d8dce4', hex: 0xd8dce4, roof: 0x45484e,
@@ -234,8 +234,8 @@ export function zoneAt(x, z) {
   if (x > DUNGEON_X) return { name: 'Cripta delle Mille Lanterne', dungeon: true };
   const safe = safeZoneAt(x, z);
   if (safe) return { name: KINGDOMS[safe].villageName, safe };
-  if (Math.max(Math.abs(x), Math.abs(z)) > 236) return { name: 'Monti Nebbiosi' };
   for (const l of LUOGHI) if (Math.hypot(x - l.x, z - l.z) < l.quiete) return { name: l.nome };
+  if (Math.max(Math.abs(x), Math.abs(z)) > 236) return { name: 'Monti Nebbiosi' };
   if (Math.hypot(x - CENTER.x, z - CENTER.z) < 95) return { name: 'Altopiano delle Spade Spezzate' };
   for (const kid of KINGDOM_IDS) {
     const v = KINGDOMS[kid].village;

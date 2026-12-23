@@ -13,6 +13,7 @@
 // sessione alla volta, quindi niente accessi in parallelo). AMICI: acc.amici = [nomi di personaggi].
 import { ITEMS, INV_SIZE, STACK_MAX, equipSlotOf } from '../shared/data.js';
 import { zoneAt } from '../shared/world.js';
+import { oa } from './world.js';
 import { DEPOSITO_SIZE, SCAMBIO_CASELLE, SCAMBIO_RAGGIO, SCAMBIO_RAGGIO_MAX, AMICI_MAX } from '../shared/sociale.js';
 
 const NOW = () => Date.now();
@@ -477,7 +478,7 @@ const metodi = {
       if (q === p || !q.online) continue;
       if (!this.amiciDi(q).some((n) => n.toLowerCase() === mio)) continue;
       if (entra) this.send(q, { t: 'amico_on', n: p.name });
-      if (entra) this.sys(q, `Il tuo amico ${p.name} è entrato nel mondo.`);
+      if (entra) this.sys(q, `${p.ch.sex === 'f' ? 'La tua amica' : 'Il tuo amico'} ${p.name} è entrat${oa(p)} nel mondo.`);
       this.mandaAmici(q);
     }
   },

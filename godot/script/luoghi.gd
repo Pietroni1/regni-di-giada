@@ -23,14 +23,19 @@ const PIETRA_N := Color(0.36, 0.36, 0.46)
 const LEGNO_N := Color(0.2, 0.14, 0.11)
 
 
-static func crea(mondo: Node3D) -> void:
-	for l in Dati.gioco.get("LUOGHI", []):
+## `respira` (facoltativa, Mondo.respira): chiamata ogni tanto con la parte già fatta; se torna falso si smette.
+static func crea(mondo: Node3D, respira := Callable()) -> void:
+	var tutti: Array = Dati.gioco.get("LUOGHI", [])
+	var fatti := 0
+	for l in tutti:
+		if respira.is_valid() and not await respira.call(float(fatti) / tutti.size()):
+			return
+		fatti += 1
 		var n := Node3D.new()
 		n.name = "Luogo_" + String(l.id)
 		var y := float(l.piano.y) if l.has("piano") else 0.0
 		n.position = Vector3(float(l.x), y, float(l.z))
 		n.rotation.y = float(l.rot)
-		mondo.add_child(n)
 		var solidi := Node3D.new()           # ciò che si può fondere per materiale
 		n.add_child(solidi)
 		match String(l.tipo):
@@ -43,7 +48,8 @@ static func crea(mondo: Node3D) -> void:
 			"santuario": _santuario(n, solidi, l)
 			"bivacco": _bivacco(n, solidi, l)
 			"fuoco": _fuoco(n, solidi, l)
-		Edifici.fondi(solidi, 260.0)
+		await Edifici.fondi(solidi, 260.0, respira)
+		mondo.add_child(n)                   # nella scena entra già fuso: aggiungere i pezzi uno a uno costa di più
 
 
 # ------------------------------------------------------------------ mattoni

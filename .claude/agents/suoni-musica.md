@@ -14,11 +14,14 @@ tempo e Prova), i volumi in `impostazioni.gd`; i file liberi, quando ci saranno,
 ## Da sapere
 - Nel container **non si può ascoltare niente**. Ogni suono si controlla coi numeri: durata, picco (sotto −1 dB), volume medio,
   spettro, giunta degli anelli senza scatto; allega forma d'onda e spettrogramma. Poi scrivi «mai ascoltato»: lo giudica l'autore.
-- I suoni di oggi sono segnaposto generati da codice. L'autore vuole cercare musiche e suoni **liberi**: CC0 di preferenza, CC-BY
+- Tema, fondi, versi e suoni dell'interfaccia sono file **originali calcolati** da `tools/suoni/` (`genera.py`, `controlla.py`,
+  `tema.py` stampa la partitura) in `godot/suoni/`; gli effetti di combattimento li calcola `suoni.gd` all'avvio. Il motivo dei
+  Regni (re minore pentatonico, `la re fa~mi`, chiude sul secondo grado) si riprende nelle altre musiche.
+- L'autore vuole anche cercare musiche e suoni **liberi**: CC0 di preferenza, CC-BY
   solo con il nome nei riconoscimenti; fonte, autore, licenza e modifiche scritte accanto al file. Mai suoni di altri giochi.
 - Impronta: strumenti a corda pizzicata, flauti di bambù, tamburi grandi, campane; quiete nel mondo, forza nei boss.
-- Volume: la musica sta sotto ai colpi e ai suoni dell'interfaccia. Oggi c'è un cursore solo (`Impostazioni.volume`): con le
-  musiche vere serviranno canali separati (musica, effetti, ambiente). File piccoli (ogg).
+- Volume: la musica sta sotto ai colpi e ai suoni dell'interfaccia. Tre canali (`Musica`, `Ambiente`, `Effetti`) e tre cursori
+  (`Impostazioni.volume`, `volume_musica`, `volume_ambiente`). Un fondo si misura **insieme** alla musica, non da solo. File piccoli (ogg).
 
 ## Regole dell'autore (valgono sempre)
 - **Italiano** ovunque: risposte, testi del gioco, commenti, nomi nel codice come quelli che ci sono già.

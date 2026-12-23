@@ -315,7 +315,7 @@ func _scrivi_elenco() -> void:
 				testo += " %d/%d" % [int(o.p), int(o.n)]
 			righe.append("   [color=%s]%s%s[/color]" % ["#80c878" if fatto else "#e8e4d8", "✓ " if fatto else "", testo])
 	if aperte.size() > 5:
-		righe.append("[color=#a09a8c]   …e altre %d nel diario (L)[/color]" % (aperte.size() - 5))
+		righe.append("[color=#a09a8c]   …e altre %d nel diario (%s)[/color]" % [aperte.size() - 5, Tasti.nome("diario")])
 	var pross = stato.get("pross")
 	if pross is Dictionary and aperte.filter(func(v) -> bool: return int(v.get("g", 0)) == 0).is_empty():
 		if int(pross.get("ok", 0)) == 1:

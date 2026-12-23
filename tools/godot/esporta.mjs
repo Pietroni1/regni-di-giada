@@ -251,6 +251,7 @@ for (const f of modelli) {
   fs.writeFileSync(path.join(uscita, 'modelli', path.basename(f)), dati);
 }
 fs.copyFileSync(path.join(origine, 'modelli', 'indice.json'), path.join(uscita, 'dati', 'indice.json'));
+fs.copyFileSync(path.join(origine, 'modelli', 'schiena.json'), path.join(uscita, 'dati', 'schiena.json'));     // quanto sporgono i capi dietro (capelli lunghi)
 
 const n = Object.values(gioco.vegetazione).reduce((a, l) => a + l.length, 0);
 const nm = Object.values(gioco.MAPPE).map(m => `${m.id} ${m.griglia.lato}×${m.griglia.lato} (${Object.values(m.vegetazione).reduce((a, l) => a + l.length, 0)} piante)`).join(', ');

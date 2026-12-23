@@ -10,7 +10,7 @@ uniform vec3 bordo_col : source_color = vec3(0.0);   // (solo per avere gli stes
 void fragment() {
 	vec3 alb, emi;
 	float rough, metal;
-	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	vec3 n = NORMAL;          // sul rovescio la gira già Godot (cull_disabled)
 	destriero(UV, UV2, n, VIEW, alb, emi, rough, metal);
 	NORMAL = n;
 	ALBEDO = alb * (FRONT_FACING ? 1.0 : 0.6);

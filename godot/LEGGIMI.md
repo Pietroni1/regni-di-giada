@@ -69,7 +69,10 @@ Riscrive `godot/dati/` (tabelle e terreno) e `godot/modelli/` (copie dei `.glb` 
 ## Struttura
 - `scene/principale.tscn` — scena d'avvio: qui si regolano **dall'editor** cielo, nebbia, sole e correzione colore.
 - `script/dati.gd`, `script/rete.gd` — caricati sempre (autoload): tabelle + terreno, connessione al server.
-- `script/principale.gd` — accesso, scelta e creazione del personaggio.
+- `script/principale.gd` — il collegamento e il passaggio fra le schermate: accesso, scelta, caricamento, mondo, ritorno.
+- `script/soglia.gd`, `script/soglia_luogo.gd`, `script/accesso.gd`, `script/creazione.gd`, `script/velo.gd` — la notte dell'accesso, la
+  scelta e la creazione del personaggio, il velo del caricamento (particolari in `note/soglia.md` e `note/aspetto.md`).
+- `script/stile.gd` — colori, cornici e pulsanti dell'interfaccia: le finestre nuove partono da qui.
 - `script/gioco.gd` — la partita: messaggi del server, movimento, visuale, bersagli, tecniche.
 - `script/entita.gd`, `script/personaggio.gd` — creature del mondo e loro aspetto (capi indossati, armi, animazioni).
 - `script/mondo.gd`, `script/edifici.gd` — terreno, acqua, vegetazione, villaggi (edifici costruiti da codice).
@@ -78,7 +81,8 @@ Riscrive `godot/dati/` (tabelle e terreno) e `godot/modelli/` (copie dei `.glb` 
 - `script/cripta.gd` — la cripta delle Prove del Sigillo.
 - `script/mappe.gd`, `script/terra_lontana.gd`, `script/viaggi.gd` — mappe da esperienza (Selva dei Mille Steli, Distesa dei
   Venti Rossi) e Arena del Loto Cremisi: geografia, costruzione da codice, finestra della Guida dei Sentieri e classifica.
-- `script/impostazioni.gd`, `script/suoni.gd` — caricati sempre: impostazioni salvate e suoni (generati da codice, nessun file audio).
+- `script/impostazioni.gd`, `script/suoni.gd` — caricati sempre: impostazioni salvate, suoni e musica. Musiche, fondi e suoni
+  dell'interfaccia stanno in `suoni/` (originali, calcolati dagli script di `tools/suoni/`); quelli di combattimento li calcola il gioco.
 - `shader/` — terreno dipinto, chiome, cortecce, rocce, tetti a coppi, acqua.
 
 ## Resa grafica
@@ -90,4 +94,9 @@ Nel container delle prove Forward+ gira con il Vulkan software di Mesa (`apt-get
 `xvfb-run … godot --rendering-driver vulkan`), circa un fotogramma al secondo.
 
 ## Cosa manca rispetto al client nel browser
-Niente di importante: restano da rifinire grafica e modelli (corpi base, edifici, mostri senza modello). I suoni sono generati da codice e sono essenziali: si possono sostituire con registrazioni vere. I mostri senza modello (scimmie, spiriti, statue) sono sagome provvisorie.
+Niente di importante: restano da rifinire grafica e modelli (corpi base, edifici, mostri senza modello). I suoni sono calcolati, non registrati: si possono sostituire con registrazioni vere mettendo un file con lo stesso nome in `suoni/`.
+
+## Prove dalla riga di comando
+Il gioco sa seguire un copione, per foto e controlli: `--auto=account:password:Personaggio "--comandi=…"` entra da solo e lavora nel
+mondo, `"--ingresso=aspetta porta;scrivi 0 nome;…"` parte dalla prima schermata, `--foto=cartella` dice dove salvare le immagini,
+`--tempi=1` stampa quanto dura ogni passo del caricamento. Gli script pronti sono in `tools/banco/` (`LEGGIMI.md`).

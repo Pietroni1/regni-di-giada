@@ -16,7 +16,7 @@ import { MOBS, ITEMS, RARITIES, GEM_TYPES, expToNext, trialScale, BOSS_MONDO, BO
 import { MAPPE } from '../shared/mappe.js';
 import { KINGDOMS } from '../shared/world.js';
 import { settimana, fineSettimana } from '../shared/altolivello.js';
-import { makeEquip, rollRarity } from './world.js';
+import { makeEquip, rollRarity, oa } from './world.js';
 
 const NOW = () => Date.now();
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -265,6 +265,12 @@ const metodi = {
   },
 
   // ------------------------------------------------------------ boss del mondo a tempo
+  // Gli avvisi a tutto schermo vanno a chi può farsene qualcosa: con cinque boss chi comincia ne leggeva una quindicina
+  // all'ora. Sotto quel livello restano il calendario delle Imprese e i segni sulla mappa.
+  annunciaBossMondo(id, m) {
+    for (const p of this.players) if (p.lvl >= BOSS_MONDO[id].liv - 10) this.send(p, { t: 'notice', m });
+  },
+
   tickBossMondo(t) {
     for (const id of BOSS_IDS) {
       const S = this.bossStato[id], b = BOSS_MONDO[id];
@@ -275,7 +281,7 @@ const metodi = {
         if (t - S.comparso > b.restaMin * 60000 && t - m.lastActive > 60000 && !m.target) {
           this.fx(m, { k: 'tp', s: m.id });
           this.remove(m);
-          this.broadcast({ t: 'notice', m: `${MOBS[id].name} torna a dormire: nessuno lo ha sfidato.` });
+          this.annunciaBossMondo(id, `${MOBS[id].name} torna a dormire: nessuno l'ha sfidat${oa(MOBS[id])}.`);
           this.riprogramma(id, t);
         }
         continue;
@@ -284,7 +290,7 @@ const metodi = {
       for (const minuti of b.avvisi) {
         if (mancano <= minuti * 60000 && mancano > 0 && !S.avvisi.has(minuti)) {
           S.avvisi.add(minuti);
-          this.broadcast({ t: 'notice', m: `Fra ${minuti} ${minuti === 1 ? 'minuto' : 'minuti'} ${MOBS[id].name} comparirà: ${b.zona} (livello ${b.liv}).` });
+          this.annunciaBossMondo(id, `Fra ${minuti} ${minuti === 1 ? 'minuto' : 'minuti'} ${MOBS[id].name} comparirà: ${b.zona} (livello ${b.liv}).`);
           this.mandaBossMondo();
         }
       }
@@ -301,7 +307,7 @@ const metodi = {
     m.bossMondo = id;
     S.mob = m.id; S.comparso = NOW(); S.avvisi.clear();
     this.fx(m, { k: 'tp', s: m.id });
-    this.broadcast({ t: 'notice', m: `${MOBS[id].name} è comparso: ${b.zona}! Serve un gruppo del livello ${b.liv} o più.` });
+    this.annunciaBossMondo(id, `${MOBS[id].name} è compars${oa(MOBS[id])}: ${b.zona}! Serve un gruppo del livello ${b.liv} o più.`);
     this.mandaBossMondo();
     return m;
   },
@@ -341,7 +347,7 @@ const metodi = {
     if (top && top.kind === 'player') chi.add(top);
     for (const q of chi) this.premiBoss(q, id, b, d);
     const nomi = [...chi].map(q => q.name);
-    this.broadcast({ t: 'notice', m: `${d.name} è stato abbattuto${nomi.length ? ' da ' + (nomi.length > 1 ? nomi.slice(0, -1).join(', ') + ' e ' + nomi[nomi.length - 1] : nomi[0]) : ''}!` });
+    this.broadcast({ t: 'notice', m: `${d.name} è stat${oa(d)} abbattut${oa(d)}${nomi.length ? ' da ' + (nomi.length > 1 ? nomi.slice(0, -1).join(', ') + ' e ' + nomi[nomi.length - 1] : nomi[0]) : ''}!` });
     this.statoBoss(m);
     if (this.bossStato[id] && this.bossStato[id].mob === m.id) this.riprogramma(id, NOW());
   },
@@ -459,7 +465,7 @@ const metodi = {
     if (v.titolo) {
       if (this.titoliDi(ch).includes(v.titolo)) return this.err(p, 'Hai già questo titolo');
       ch.titoli = [...(ch.titoli || []), v.titolo];
-      this.sys(p, `Nuovo titolo: «${TITOLI[v.titolo].nome}». Sceglilo dalla finestra delle Imprese (J).`);
+      this.sys(p, `Nuovo titolo: «${TITOLI[v.titolo].nome}». Sceglilo dalla finestra delle Imprese ({imprese}).`);
     } else if (v.tael) {
       ch.tael += v.tael; p.selfDirty = true;
     } else {
@@ -485,7 +491,7 @@ const metodi = {
       ch.onore = (ch.onore || 0) + premio.onore;
       ch.tael = (ch.tael || 0) + premio.tael;
       nomi.push(`${i + 1}. ${v.n} (${v.p})`);
-      if (p) { p.selfDirty = true; this.sys(p, `Stagione dell'Arena chiusa: sei arrivato ${i + 1}°! +${premio.onore} onore, +${migliaia(premio.tael)} tael.`); }
+      if (p) { p.selfDirty = true; this.sys(p, `Stagione dell'Arena chiusa: sei arrivat${oa(p)} ${i + 1}${p.ch.sex === 'f' ? 'ª' : '°'}! +${premio.onore} onore, +${migliaia(premio.tael)} tael.`); }
     });
     A.storico = [...(A.storico || []), { sett: A.sett, top }].slice(-12);
     A.campioni = top.length ? [top[0].n] : [];

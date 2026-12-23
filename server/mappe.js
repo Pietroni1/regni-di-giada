@@ -4,6 +4,7 @@ import { NPC_ROLES } from '../shared/data.js';
 import { KINGDOMS, villageSpawn, mulberry32 } from '../shared/world.js';
 import { MAPPE, MAPPE_IDS, mappaAt, limitaMappa, arrivoMappa, portaArena, zonaSicuraMappa, occupatoMappa } from '../shared/mappe.js';
 import { BOSS_MONDO } from '../shared/altolivello.js';
+import { oa } from './world.js';
 
 const RINASCITA_ARENA_MS = 5000;   // nell'arena si rinasce da soli dopo 5 secondi
 const CLASSIFICA_RIGHE = 10;
@@ -129,7 +130,7 @@ const metodi = {
     }
     this.puntiArena(ka ? killer : null, vittima, ka ? ka.s : 0, serieSpezzata);   // stagione e onore (server/altolivello.js)
     const nome = (q) => `${q.name} (${KINGDOMS[q.kingdom] ? KINGDOMS[q.kingdom].short : '?'})`;
-    let testo = ka ? `${nome(killer)} ha abbattuto ${nome(vittima)}` : `${nome(vittima)} è caduto`;
+    let testo = ka ? `${nome(killer)} ha abbattuto ${nome(vittima)}` : `${nome(vittima)} è cadut${oa(vittima)}`;
     if (ka && ka.s >= 3) testo += ` — ${ka.s} di fila!`;
     if (serieSpezzata >= 3) testo += ` (serie di ${serieSpezzata} spezzata)`;
     const msg = { t: 'arena_k', a: ka ? killer.name : '', akd: ka ? killer.kingdom : '', v: vittima.name, vkd: vittima.kingdom, s: ka ? ka.s : 0, m: testo };
@@ -191,7 +192,7 @@ const metodi = {
     this.viaggia(p, a.x, a.z);
     const fascia = m.liv ? ` (livelli ${m.liv[0]}-${m.liv[1]})` : '';
     this.send(p, { t: 'notice', m: `${m.nome}${fascia}` });
-    if (m.tipo === 'caccia') this.sys(p, `Sei arrivato a ${m.nome}. Lo spiazzo dell'arrivo è sicuro; per tornare parla con ${NPC_ROLES.guida.name}.`);
+    if (m.tipo === 'caccia') this.sys(p, `Sei arrivat${oa(p)} a ${m.nome}. Lo spiazzo dell'arrivo è sicuro; per tornare parla con ${NPC_ROLES.guida.name}.`);
   },
 
   // Spostamento lontano: annulla lanci e salite in sella, colonna di luce alla partenza e all'arrivo.

@@ -1,0 +1,92 @@
+# La soglia dei Regni: accesso, scelta, creazione, caricamento
+
+Le schermate prima del gioco. In breve sta in `CLAUDE.md`, «Blocco 17»; qui il resto.
+
+## Chi fa che cosa
+- `principale.gd` tiene il collegamento e passa da una schermata all'altra.
+- `soglia.gd` (`Soglia`) = visuale e figure: `POSE` (porta, schiera, figura, volto), `posa(nome)`, `margini(sinistra, destra)` (la figura
+  sta nel posto che i pannelli lasciano libero), `schiera(personaggi)`, `modella(info)` (rifà la figura solo se cambia ciò che lo
+  richiede), `aspetto(info)`, `varca()`. Sta a x = 3000 e non ha niente del mondo. All'accesso si vede di spalle l'ultimo personaggio
+  giocato (`Impostazioni.ultimo`).
+- `soglia_luogo.gd` (`SogliaLuogo`) = il posto. Da fuori si usano solo `ambiente()`, `regno(id)`, `soffio(pos, colore)`, `varco(t)`, `segui(cam)`.
+- `accesso.gd` (`Accesso`): solo pannelli, parla coi segnali; `schermata` dice quale c'è. `creazione.gd` (`Creazione`): sei schede (Regno,
+  Classe, Volto, Capelli, Pelle, Segni), a destra la presentazione, sotto «Come sarai» (gli abiti ai livelli alti, «Vedi un colpo», tre
+  inquadrature) e il nome controllato mentre si scrive. Tutto si usa anche da tastiera (Tab, frecce, Invio, Esc).
+- `ritratti.gd` disegna le miniature con la figura vera (una scenetta fuori campo). `stile.gd` (`Stile`) = tavolozza, tema e pezzi pronti
+  dell'interfaccia: in testa al file c'è come si usa. `emblemi.gd` = emblemi e pulsanti disegnati. Titoli col carattere Amarante (OFL,
+  `font/titoli.woff2`).
+- `velo.gd` (`Velo`): il caricamento, con la luna che si riempie a ogni passo e i consigli.
+
+## Il luogo
+Una terrazza sul lago di notte, l'anello di pietra e giada dei tre regni (spezzato in cima) con la luna enorme dentro, tre pagode sui
+pinnacoli, cascate, lanterne che salgono, glicini, bracieri; stendardi, sigillo a terra e pagoda prendono il colore del regno scelto.
+- Strati di visibilità: 1 figure e luci vere; 2 `RIFLESSA`, disegnato due volte (shader senza luci vere, niente geometria sotto il pelo
+  dell'acqua a −0,55); 4 `VICINA`; 8 `RAMO`, non toccato dai bracieri; 16 `TELO`, lo sfondo sfocato dietro al volto (la sfocatura del
+  motore vuole la profondità, che nel container vale zero).
+- Sei luci vere, una con le ombre; quelle di posa cambiano col campo visivo (`_luci_vive`). Il chiarore delle lanterne sulla passerella
+  è finto (`lumi` in `soglia_pietra`).
+- Volo nell'anello (2,2 s, come il culmine di `varco.ogg`): la luce è un fronte che parte dalla luna (`sommerge` in
+  `soglia_comune.gdshaderinc`). Un materiale nuovo oltre la terrazza va aggiunto agli elenchi di `varco()`, sennò resta scuro nella luce.
+- **Da sapere**: in uno shader Godot un parametro di funzione con lo stesso nome di un uniform del file che include viene letto come
+  l'uniform, senza errori. La curva ACES di Godot schiarisce di circa 1,8 volte: i colori della notte si scrivono molto bassi. Davanti
+  alla luna chiara l'MSAA non basta: i contorni li liscia `soglia_passata`, dopo la curva dei toni.
+- Peso col riflesso (disegni / triangoli): porta 158 / 371 mila, scelta con quattro figure 340 / 509 mila.
+
+## Il caricamento
+- Il mondo si costruisce **a passi** (`Mondo.costruisci`, `Edifici`, `Luoghi`, `Scenografia` cedono il fotogramma): la finestra non si blocca.
+- **Mai caricare modelli in un altro filo** (`ResourceLoader.load_threaded_request`): in Godot 4.4.1 un `.glb` che arriva in un altro filo crea
+  lì i suoi materiali, e l'elenco dei materiali di uno shader non ha blocchi (`MaterialStorage::material_set_shader`). Con due file insieme,
+  o uno solo mentre il gioco costruisce il mondo, all'avvio il gioco **crollava (segnale 11) o restava fermo per sempre, circa una volta
+  su tre**. Ora `Personaggio.prepara(nomi)` li mette in fila e ogni `arrivati()` ne carica uno nel filo principale, col velo che si
+  ridisegna fra l'uno e l'altro. Il taglio degli atlanti del terreno in `WorkerThreadPool` va bene: tocca solo `Image`.
+- Dal menu Esc «Cambia personaggio» (messaggio `scelta`): si esce dal mondo e non dall'account. Server spento, caduto alla scelta,
+  nell'anello o nel mondo: si torna all'accesso con l'account scritto e la ragione detta in chiaro. Chi entra con lo stesso account da
+  un'altra parte scalza il primo, che lo viene a sapere (il motivo viaggia nella chiusura del collegamento, `ws.close(4000, testo)`:
+  mandato come messaggio si perdeva).
+
+## Dalla soglia al mondo e ritorno
+- `principale.gd`: `stato` = `soglia` | `andata` | `mondo` | `ritorno` (`_vai_nel_mondo`, `_torna_alla_soglia`). Chi li deve fermare scrive il
+  motivo in `_caduta`; il messaggio `play` parte solo quando il mondo è pronto (prima i vicini e i colpi arrivavano a un mondo a metà).
+- `Mondo.costruisci()` scorre i passi di `_passi()` (nome, funzione, testo per il velo, peso in millisecondi): ogni 12 ms un
+  `await respira(quota)`, che torna `false` se si è annullato (allora ci si ferma lì). I passi che mostrano materiali mai visti stanno in
+  `NUOVI`. Un pezzo nuovo del gioco va in `Gioco._passi()`; ciò che `Gioco` cambia fuori da sé si rimette a posto in `_exit_tree`.
+- `Velo`: `mostra(subito, dalla_luna)` → segnale `chiuso`, `dove(nome)`, `avanza(0-1, testo)` (non torna mai indietro), `daccapo()`, `togli()`.
+- Chiudere dicendo perché: dal server `ws.close(4000, testo)` → `Rete.motivo`; dal client `Rete.chiudi()` (non manda il segnale `chiusa`).
+- Tempi nel container (senza scheda video, contano i rapporti; prima → dopo): nascita del gioco 6,7 → 2,2 s la prima volta e 1,7 le altre,
+  mondo 4,8 → 1,9 s, blocco più lungo 6,7 → 0,2 s. La prima volta che compaiono gli abitanti il velo resta al 97% per 7-9 secondi: è la
+  scheda finta che prepara i materiali, **su un PC vero non è misurato**.
+- **Da sapere** (GDScript): `return funzione_che_aspetta()` senza `await` è un errore; un `Tween` su `shader_parameter/x` vuole che il
+  parametro sia già stato scritto una volta.
+
+## I testi
+- `shared/presentazioni.js` → `Dati.gioco.PRESENTAZIONI`: motto, classi, Vie, regni, schede, 40 consigli (due utili e uno di sapore a giro).
+  I consigli dicono regole vere: se cambia la regola si cambia anche il consiglio. Il nome della classe non compare nei suoi testi (i nomi
+  nuovi li darà l'autore).
+- Storia introdotta qui, **da confermare con l'autore**: il braciere della Fenice arde dal giorno del giuramento; il solco del re levigato
+  via dalla stele della Tigre; l'ultima lettera del Drago tornata chiusa e bagnata; tre copie del giuramento mai confrontate.
+- **Tasti nei testi del server**: `sys`, `err`, `dialog`, `mis*`, `sblocchi`, `notice` portano i tasti come segnaposto (`{abilita}`,
+  `{cavalcatura}`, `{suprema}`: gli id di `Tasti.AZIONI`) e li scrive il client (`Rete._scrivi_tasti`). Mai più lettere fisse nei testi di
+  `shared/` e `server/`. **Maschile e femminile**: `oa(p)` in `server/world.js` dà la desinenza («è entrat${oa(p)}»); i mostri donna hanno
+  `fem: true`.
+
+## Finestre nuove nello stile
+- `Stile.tema()` al primo `Control` della finestra; un solo pulsante «Grande» (verde) per schermata. Nell'`_input` di chi apre le finestre
+  `Stile.guarda(ev, get_viewport())`: il contorno verde dei comandi compare solo a chi usa i tasti.
+- Amarante (`Stile.titoli()`) solo dai 18 punti in su; niente testi sotto i 15.
+- Suoni: `ui_tocco` al passaggio, `ui_scelta` sui pulsanti, `ui_conferma` per l'azione principale, `ui_indietro`, `ui_nega`, `ui_dado`.
+  `Stile.pulsante` li mette da sé; su un comando fatto a mano `Stile.sonoro(b)`.
+- I copioni premono i comandi per nome: metadato `nome` sul comando. Dall'esterno `Accesso.apri_scheda(nome)` e `Accesso.schermata`.
+- **Da sapere**: un'etichetta che va a capo e finisce coi puntini ha altezza minima quasi zero (le va data); un `PanelContainer` fuori da un
+  contenitore vuole `reset_size()` quando cambia il contenuto; una finestrella deve togliere il fuoco ai comandi che ha sotto
+  (`Accesso._fermi`), sennò Tab e frecce ci escono.
+
+## Prove
+- Le schermate senza disegnare niente e senza server: `tools/prove/accesso.sh` (`tools/prove/accesso.gd`, 106 verifiche in mezzo minuto:
+  segnali, tastiera, errori, suoni, volumi, bozza della creazione).
+- Senza server: `tools/banco/scena.sh soglia NOME --schermata=porta|scelta|creazione …` (argomenti in testa a `prova_soglia.gd`);
+  `--copione="scelta 1;attendi 1;premi nuovo;scheda volto;foto x"`; filmati con l'audio: `tools/banco/gira.sh soglia NOME …`.
+- Nel gioco vero, gli stessi passi: `--ingresso="aspetta porta;scrivi 0 nome;scrivi 1 parola;premi entra;aspetta scelta;…"`
+  (`copione_soglia.gd`, `tools/banco/ingresso.sh`), più quelli di `_passo_del_giro` in `principale.gd`: `entra Nome`, `clicca`,
+  `finche andata 0.4` (o `soglia`, `ritorno`), `mondo`, `cambia_personaggio`, `avviso` (stampa il messaggio a schermo), `conta nome`
+  (nodi, orfani, ascoltatori: alla soglia devono restare 5 ascoltatori e 0 orfani). `--tempi=1` stampa quanto dura ogni passo.
+- Cadute del server: `CIECO=1 tools/banco/cadute.sh porta nome "…;segna spegni;…"` (senza disegnare, un minuto o due).

@@ -330,7 +330,13 @@ static func completo_nuovo(modello: String, classe: String, grado: int, colori: 
 	var capi: Array = Dati.indice.get("modelli", {}).get(modello, {}).get("capi", [])
 	var g := clampi(grado, 0, 4)
 	if capi.has("%s_n%d" % [classe, g]):
-		return {classe + "_base": colori, "%s_n%d" % [classe, g]: colori}
+		var sotto := colori
+		if g >= 2:
+			# dal cavaliere in su gambesone, gorgiera e schinieri coprono tutta la veste di sotto: restano solo i pantaloni
+			# (un lembo del colletto spuntava dalla corazza, e sono tre disegni in meno)
+			sotto = colori.duplicate()
+			sotto["senza"] = ["stoffa", "fascia", "cuoio"]
+		return {classe + "_base": sotto, "%s_n%d" % [classe, g]: colori}
 	var wear := completo(classe, g, colori)
 	if capi.has("%s_x%d" % [classe, g]):
 		wear["%s_x%d" % [classe, g]] = colori

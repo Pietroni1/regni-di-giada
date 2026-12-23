@@ -335,7 +335,7 @@ const metodi = {
     }
     if (pr.destriero && !p.ch.horse) {
       p.ch.horse = { lvl: 1, exp: 0 };
-      got.push(`un ${HORSE.names[1]} (tasto R per salire in sella)`);
+      got.push(`un ${HORSE.names[1]} ({cavalcatura} per salire in sella)`);
     }
     if (exp > 0) got.unshift(`${migliaia(exp)} esperienza`);
     p.selfDirty = true; p.invDirty = true;

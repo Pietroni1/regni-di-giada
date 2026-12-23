@@ -4,7 +4,7 @@
 # L'ultima riga è «pronti» oppure «NON riuscito».
 source "$(dirname "$0")/comune.sh"
 cd "$RADICE" || exit 1
-posto corpi 1
+posto 3
 N="$BANCO/corpi"; rm -rf "${N:?}"; mkdir -p "$N/base_uomo" "$N/base_donna"
 for c in base_uomo base_donna; do ( SOLO_CORPO=$c python3 tools/blender/importa_eroi.py -- modelli/eroi "$N/$c" > "$N/$c.log" 2>&1 ) & done; wait
 for c in base_uomo base_donna; do
@@ -12,7 +12,7 @@ for c in base_uomo base_donna; do
   echo "$c: $(stat -c %s "$N/$c/$c.glb" | awk '{printf "%.1f MB", $1/1000000}')"
 done
 cp "$N/base_uomo/base_uomo.glb" "$N/base_donna/base_donna.glb" client/assets/modelli/
-python3 tools/banco/indice.py
+python3 tools/banco/indice.py "$N"
 npm run godot:dati 2>&1 | tail -1 | cut -c1-80
 "$RADICE/tools/banco/importa.sh"
 echo pronti

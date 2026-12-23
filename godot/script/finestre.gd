@@ -778,8 +778,10 @@ func _crea_menu() -> void:
 		menu.visible = false
 		aiuto.visible = true), "Comandi e aiuto  [{aiuto}]")
 	_bottone(f[1], "Cambia personaggio", func() -> void:
-		if Rete.ws != null:
-			Rete.ws.close())
+		menu.visible = false
+		var avvio := get_tree().current_scene
+		if avvio != null and avvio.has_method("cambia_personaggio"):
+			avvio.call_deferred("cambia_personaggio"))
 	_bottone(f[1], "Esci dal gioco", func() -> void: get_tree().quit())
 
 
@@ -807,6 +809,12 @@ func _crea_impostazioni() -> void:
 	riga.add_child(q)
 	_cursore(v, "Volume", 0.0, 1.0, Impostazioni.volume, func(x: float) -> void:
 		Impostazioni.volume = x
+		_salva_impostazioni())
+	_cursore(v, "Volume della musica", 0.0, 1.0, Impostazioni.volume_musica, func(x: float) -> void:
+		Impostazioni.volume_musica = x
+		_salva_impostazioni())
+	_cursore(v, "Volume dell'ambiente", 0.0, 1.0, Impostazioni.volume_ambiente, func(x: float) -> void:
+		Impostazioni.volume_ambiente = x
 		_salva_impostazioni())
 	_cursore(v, "Sensibilità della visuale", 0.3, 2.5, Impostazioni.sensibilita, func(x: float) -> void:
 		Impostazioni.sensibilita = x
@@ -869,7 +877,7 @@ anche con Maiusc / Ctrl / Alt e con i tasti laterali del mouse.
 COMBATTIMENTO
 Clic su un nemico o {bersaglio} ({bersaglio_prec}: precedente; {attacca}: attacca il bersaglio): bersaglio e attacco automatico  ·  {barra_1}-{barra_10}: barra rapida  ·  {suprema}: Tecnica Suprema (dal livello 15)
 Pochi tasti: due COLPI BASE (tacca verde) sempre premibili, un COLPO FINALE (rosso), un'INTERRUZIONE (azzurra),
-uno SCATTO (viola), il POTENZIAMENTO di classe (arancio) e la mossa di Via. L'attacco automatico continua anche camminando.
+uno SCATTO (viola), l'AURA di classe (si accende e resta accesa) e la mossa di Via. L'attacco automatico continua anche camminando.
 Il colpo base singolo dà punti di Concentrazione: il finale fa più danni su un bersaglio per ogni punto.
 Il colpo base ad area, se prende 3 o più nemici, accende la RISONANZA: il prossimo finale colpisce tutti (il tasto lampeggia).
 OCCASIONE (il finale lampeggia): il prossimo finale è gratuito e a Concentrazione piena. Arriva a volte da un colpo base,
@@ -891,8 +899,8 @@ SERIE: uccidi un nemico dopo l'altro (entro 7 s) e corri più veloce (fino a +24
 ogni uccisione accorcia di 2 s la ricarica dello scatto; le auree di classe restano accese finché non le spegni.
 Scatti: Carica (Lama), Passo d'Ombra o Ala di Vento (Ombra), Calcio Volante (Monaco), Passo di Luce (Mistico, verso dove guardi).
 I lanci del Mistico (Dardo, Sfera) si fanno anche camminando.
-Élite e boss hanno la POSTURA (barra gialla): gli scarichi la abbassano; a zero il nemico è Squilibrato, stordito e fragile.
-La TECNICA SUPREMA (tasto V) ha una ricarica di 30 secondi: ogni colpo finale la accorcia di 2.
+Élite e boss hanno la POSTURA (barra gialla): i colpi finali la abbassano di più; a zero il nemico è Squilibrato, stordito e fragile.
+La TECNICA SUPREMA ({suprema}) ha una ricarica di 30 secondi: ogni colpo finale la accorcia di 2.
 
 IL CIELO
 Il mondo ha il suo giorno e la sua notte, uguali per tutti (un giorno dura 48 minuti), e il tempo cambia zona per zona: pioggia e nebbia nelle Terre dei Regni, neve sull'Altopiano, vento di sabbia nella Distesa. L'ora e il tempo stanno sotto il nome della zona, in alto a destra; /ora e /meteo li scrivono in chat. Dalle Impostazioni puoi tenere sempre giorno o sempre notte.
@@ -901,13 +909,13 @@ I LUOGHI
 Nel mondo aperto ci sono luoghi con qualcosa da fare (i nomi stanno sulla mappa). FUOCHI e BIVACCHI: restando accanto alle fiamme, fuori dal combattimento, vita e Mana tornano in fretta e dopo qualche secondo sei «Ben riposato» (più esperienza); clicca il fuoco per sceglierlo come punto di rinascita. SANTUARIO delle Cento Campanelle: un'offerta all'altare dà più tael e più bottino per mezz'ora. TEMPIO dei Giuramenti Infranti: accendi i tre bracieri prima che si spengano e affronta chi si desta. Chi cade perde i favori dei luoghi.
 
 FINESTRE
-{mappa}: mappa grande delle zone  ·  {diario}: diario delle missioni  ·  J: imprese, titoli e boss del mondo  ·  {inventario}: inventario  ·  {personaggio}: personaggio e punti statistica  ·  {abilita}: abilità e Via (dal livello 5)  ·  {amici}: amici  ·  {impostazioni}: impostazioni (lì puoi cambiare i tasti)  ·  Esc: chiude / menu
+{mappa}: mappa grande delle zone  ·  {diario}: diario delle missioni  ·  {imprese}: imprese, titoli e boss del mondo  ·  {inventario}: inventario  ·  {personaggio}: personaggio e punti statistica  ·  {abilita}: abilità e Via (dal livello 5)  ·  {amici}: amici  ·  {impostazioni}: impostazioni (lì puoi cambiare i tasti)  ·  Esc: chiude / menu
 Trascina tecniche e pozioni sulla barra rapida; tasto destro su un tasto della barra per svuotarlo.
 {interagisci}: raccoglie il bottino  ·  {cavalcatura}: sale o scende da cavallo  ·  {chat}: chat
 
 MISSIONI
 «!» sopra un abitante: ha una missione per te  ·  «?»: puoi consegnargliela (o devi parlargli). Le missioni aperte sono a destra,
-sotto la minimappa; il punto dorato sulla minimappa e sulla mappa (M) indica dove andare. La Scrivana Mei, vicino all'arrivo del
+sotto la minimappa; il punto dorato sulla minimappa e sulla mappa ({mappa}) indica dove andare. La Scrivana Mei, vicino all'arrivo del
 villaggio, affida ogni giorno 3-4 incarichi adatti al tuo livello (nelle terre lontane: la Viandante Lu).
 
 IN GIRO PER IL MONDO
@@ -918,7 +926,7 @@ Chat: !testo grida al regno  ·  #testo al gruppo  ·  /s nome testo (o @nome te
 
 AMICI, SCAMBI E DEPOSITO
 Clic su un giocatore e «Scambia»: si aprono due colonne con gli oggetti e i tael; l'affare si chiude solo quando entrambi confermano (ogni modifica azzera le conferme).
-Il Magazziniere dei villaggi custodisce 48 caselle per tutti i tuoi personaggi: trascina o clic destro. Nell'inventario il tasto «Ordina» mette tutto in fila;
+La Cassiera Zhou, nei villaggi, custodisce 48 caselle per tutti i tuoi personaggi: trascina o clic destro. Nell'inventario il tasto «Ordina» mette tutto in fila;
 Maiusc+clic su un oggetto dell'inventario lo mostra in chat; col mercante «Vendi comuni» cede in un colpo le armi e le armature comuni e i trofei di caccia. Gli amici ({amici}): /amico nome, avviso quando entrano."""
 	var scorri := ScrollContainer.new()   # il testo è lungo: scorre invece di uscire dallo schermo
 	scorri.custom_minimum_size = Vector2(660, 560)

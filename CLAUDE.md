@@ -36,6 +36,7 @@ Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/s
 - `tools/sim/` — simulazione del combattimento senza browser (`npm run sim`, vedi «Sistema di combattimento»).
 - `tools/banco/` — foto, client di prova e server di prova senza scheda video (vedi «Squadra di agenti»).
 - `godot/` — client Godot 4.4 (vedi «Client Godot»); `tools/godot/` — esportazione dei dati per Godot.
+- `note/` — i particolari di un argomento, da leggere prima di metterci mano (questo file resta il riassunto); `tools/suoni/` — musica e suoni.
 
 ## Squadra di agenti (`.claude/agents/`)
 Richiesta dell'autore: «crea agenti adatti a coprire ogni ruolo di sviluppo». Un agente per ruolo, con competenze, file, insidie
@@ -64,7 +65,7 @@ e prove del suo mestiere; le regole dell'autore e quelle per lavorare insieme so
 - Ognuno ha un suo intervallo di porte. Conviene affidare compiti stretti, coi file da leggere già nominati: ogni agente
   parte da zero (riceve questo file, non la conversazione).
 - **Banco di prova** (`tools/banco/`, istruzioni in `LEGGIMI.md`): gli script per foto, client, server e corpi, che prima stavano
-  in una cartella temporanea. Fanno la fila da soli (due client interi e tre scene di prova al massimo), perciò più agenti
+  in una cartella temporanea. Fanno la fila da soli (a gettoni di memoria: vedi `posto` in `comune.sh`), perciò più agenti
   possono lanciarli insieme. In un container nuovo: `tools/banco/prepara.sh [blender]`.
 - Quando cambia una regola di un ruolo (un gusto nuovo dell'autore, un'insidia scoperta) si aggiorna il suo file, non solo questo.
 
@@ -795,7 +796,7 @@ L'autore trova il client nel browser pesante e poco maneggevole: si passa a **Go
   texture migliori ma non più pesanti»). Misura con il comando `stat nome` del copione (disegni, triangoli, ms): nel
   container da ~3600-4000 disegni e ~4,2 milioni di triangoli a fotogramma a ~1200-2200 disegni e ~0,7-0,9 milioni; tempo
   del fotogramma (resa software, senza GPU: vale solo come rapporto) da ~1,3-1,6 s a ~0,76-1,0 s. Cosa è cambiato:
-  `terreno.gdshader` campiona 8 materiali dipinti (`godot/texture/terreno.png`, atlante 4×2 da 512 px con altezza in
+  `terreno.gdshader` campiona 8 materiali dipinti (`godot/texture/terreno.png`, atlante 4×2, ora da 1024 px, con altezza in
   alfa, generato da `python3 tools/godot/texture_terreno.py`; caricato come file in una `Texture2DArray` da
   `Mondo.strati_terreno`) al posto del rumore calcolato a ogni punto, con incastro per altezza ai confini e
   `texture/variazione.png` contro la ripetizione; piante divise in zolle di 64 m con distanza di vista (`_semina`);
@@ -1587,6 +1588,105 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   mostri da vicino con le stoffe nuove, il mantello da fermi in sella (scende dentro la groppa), le Prove, le
   prestazioni su un PC vero, la falce dei colpi in un combattimento vero.
 
+### Blocco 17 (fatto): accesso, scelta e creazione del personaggio; il volto lo sceglie chi gioca
+Richiesta dell'autore: «vai con accesso e creazione del personaggio» (nel questionario: «accesso e creazione con sfondo e
+luci nello stile», «volto a scelta del giocatore»). I particolari stanno in `note/soglia.md` (schermate, luogo,
+caricamento, testi) e `note/aspetto.md` (volti, capelli, capi visti da vicino): **leggerli prima di toccare quei file**.
+- **La soglia dei Regni** (`soglia.gd` visuale e figure, `soglia_luogo.gd` il posto): terrazza su un lago di notte, l'anello
+  spezzato dei tre regni con la luna dentro, pagode, glicini, bracieri. Accesso → scelta (fino a quattro personaggi in
+  piedi, coi loro abiti veri) → creazione in sei schede (`accesso.gd`, `creazione.gd`, `ritratti.gd`) → volo nell'anello →
+  caricamento (`velo.gd`). Dal menu Esc «Cambia personaggio».
+- **Stile dell'interfaccia** in `stile.gd`: tavolozza, tema, cornici, pulsanti, campi, schede (in testa al file c'è come si
+  usa). Le finestre nuove partono da lì; quelle in gioco sono ancora del prototipo (prossimo blocco).
+- **Aspetto** (`shared/aspetto.js`, `asp` nel personaggio; client `aspetto.gd`): 9 acconciature, 13 tinte, 8 pelli, 9 occhi, 6
+  barbe, 9 segni, 6 trucchi, 12 lineamenti. Alle tabelle si aggiunge sempre **in coda** (nei salvataggi ci sono gli indici).
+  Gli altri ti vedono come sei; i PNG hanno ognuno il suo volto. L'aspetto si ritocca quando si vuole dalla scelta.
+- **Capi visti da vicino** (`completi.py`): pietre tagliate col castone, colletto aperto del Mistico, sciarpa dell'Ombra, stola,
+  gambesone, cordoncini e grani lisci, chioma e maschera rifatte. Anteprima senza GPU in 10 s: `tools/blender/anteprima_capi.py`.
+- **Mai caricare modelli in un altro filo** (`load_threaded_request`): Godot 4.4.1 crollava o restava fermo all'avvio, circa una
+  volta su tre. Il mondo si costruisce a passi nel filo principale (`Mondo.costruisci`, `Personaggio.prepara`/`arrivati`).
+- **Testi del server**: i tasti sono segnaposto `{azione}` (li scrive il client), mai lettere fisse; `oa(p)` dà «entrato/entrata».
+- **Nebbia** (`tenebra.gd`): col tempo «nebbia» non si vedeva nemmeno il proprio personaggio. Le tre nebbie hanno ognuna un
+  tetto, attorno a chi gioca i banchi si aprono (`qui` in `nebbia_bassa`) e di giorno sono color perla.
+- **Avvisi dei boss del mondo** solo a chi è entro 10 livelli dal boss (`annunciaBossMondo`): prima chi comincia ne leggeva una
+  quindicina all'ora. Gli altri li trovano nelle Imprese e sulla mappa.
+- **Suoni e musica, mai ascoltati da nessuno** (controllati solo coi numeri): tutto originale e calcolato in `tools/suoni/`
+  (`genera.py`, `controlla.py`; `tema.py` stampa la partitura) → `godot/suoni/*.ogg`, 3,4 MB, istruzioni nel `LEGGIMI.md` lì accanto.
+  Gli effetti di combattimento li calcola ancora `suoni.gd` all'avvio. `Suoni.musica(nome, sfuma, dB)` e `Suoni.fondo(…)`: ad
+  anello, in dissolvenza incrociata, "" spegne; una musica nuova = `godot/suoni/NOME.ogg` + `importa.sh` + `Suoni.musica("NOME")`.
+  Canali `Musica`, `Ambiente`, `Effetti`, coi cursori nelle impostazioni. Il tema della soglia (re minore pentatonico più il
+  mi, motivo `la re fa~mi`, chiude senza risolvere) è il motivo dei Regni: riprenderlo nelle altre musiche. `varco.ogg`
+  culmina a 2,2 s come il volo di `soglia.gd`: se cambia l'uno va cambiato l'altro (`CULMINE` in `tools/suoni/soglia.py`).
+- **Banco**: una fila sola a gettoni di memoria (`posto <GB>` in `comune.sh`: i comandi della sessione hanno un tetto comune di 13
+  GB e oltre vengono chiusi tutti). Dopo **ogni** ritocco: `sintassi.sh [script.gd …]` (4 s) per gli script, `shader.sh [nome …]`
+  (5-10 s) per gli shader, che `--headless` non compila. `importa.sh` = importazione di Godot, aspetta le foto in corso;
+  `gira.sh` = filmati con l'audio; `ingresso.sh` = le schermate nel gioco vero; `CASA=cartella` tiene separate le impostazioni.
+- Prove: `node tools/prove/aspetto.mjs [porta]` (68 verifiche).
+
+### Blocco 18 (fatto): armi e destrieri che di notte si destano, i tre boss rimasti, terreno dipinto da capo
+Le voci del questionario «armi con varianti notturne per i gradi alti», «destrieri con versioni spettrali al livello
+massimo», «figure proprie per tutti i boss».
+- **Armi** (`shader/arma.gdshader`, `Forme.mat_arma(tipo, grado, parte, colore, ruvido, tratto, largo)` in
+  `forme_armi.gd`): al posto del metallo piatto di prima, acciaio battuto (pieghe, graffi della mola, tempra ondulata
+  lungo il filo, solchi), legno con le venature, ferro e oro delle guardie macchiati. `parte` 0 metallo, 1 lama (UV.x 0
+  filo … 1 dorso, UV.y metri: le mette `Forme.lama`), 2 asta (UV.x giro, UV.y metri, UV2.x giro in metri: le mette
+  `Forme.tubo`). Dal **grado 3** ogni tipo porta segni incisi (`NOTTE`: disegno, colore del metallo al buio, luce): spada
+  scrittura inventata e una vena di fulmine sul dorso, pugnali falci di luna e spine, arco le fasi della luna, pugni
+  crepe di brace, bastone una costellazione che sale a spirale. Di giorno sono incisioni; seguendo l'uniforme globale
+  `notte` si accendono dall'impugnatura alla punta mentre cala il sole, e il metallo si fa blu notte. Il grado 4 ha un
+  filo di luce anche di giorno. I potenziamenti (+7…+15) passano dagli uniformi `brace` e `brace_forza` (l'arma arde a
+  chiazze che corrono lungo la lama, più forte sul filo, e lascia leggibili i segni): `Equip.effetti_arma`.
+  **Da sapere**: i segni della prima stesura somigliavano a ideogrammi veri: ora `glifo()` li compone da cuori, cappelli e
+  piedi astratti. `Forme.tubo` aveva i triangoli al rovescio (la luce arrivava dal lato sbagliato): corretto.
+  Vetrina: `--armi=spada,pugnale,arco,pugni,bastone --gradi=3,4 [--up=12] --notte=1` (le armi in fila, senza figure),
+  `--arma=bow`, `--notte=0…1`.
+- **Destrieri del livello massimo** (`mantello_notturno` in `destriero.gdshaderinc`, solo con `stile_luce` > 0): di notte il
+  corpo non ha più un mantello, è un pezzo di cielo della sua classe — Lama una nube di tempesta coi lampi dentro, Ombra
+  un'eclissi nera con le vene viola, Monaco carbone con la brace che sale dalle zampe, Mistico una galassia con le stelle —
+  e sotto il ginocchio le zampe si sfrangiano in fumo (`discard`). Il cambio sale dalle zampe alla testa mentre cala il
+  sole. Finimenti e particelle restano quelli. La prima stesura del Monaco, a celle, sembrava una giraffa: venature.
+  Scuderia: `--notte=1`.
+- **Tre boss** (`capi.gd`): il **Generale Senza Volto** (maschera liscia di porcellana con la crepa che arde, falce d'oro
+  sull'elmo, raggiera di sette maschere d'argilla dietro il capo: le facce prese ai suoi soldati); **Shen, il Custode
+  Insonne** (giogo di ferro con sei lanterne, candele colate sulle spalle, aureola di nove occhi spalancati che guardano
+  ognuno per conto suo — `shader/occhio_insonne.gdshader` — e un occhio nel petto); **il Giurato Senza Riposo** (la statua
+  del tempio: senza testa, con la fiamma fredda del rito al suo posto, il sigillo sul petto, le catene e la lastra del
+  giuramento spezzata sulla schiena, la spada di pietra: arma speciale `spadone`).
+- **Fumo e particelle fantasma**: il fumo dell'Ombra ai piedi era una palla nera. Le `CPUParticles3D` non ancora nate hanno
+  colore nero opaco e matrice zero, ma un materiale `BILLBOARD_PARTICLES` senza `billboard_keep_scale` ignora la scala: si
+  vedevano tutte, a misura piena, nell'origine del corpo (con la fusione additiva il nero non si nota, con quella normale
+  sì). Chi fa particelle **non additive** metta `billboard_keep_scale = true` (`Equip.mat_fumo`, `Effetti._materiale`,
+  `Afflizioni.mat_goccia`). Il fumo ora è a sbuffi sfilacciati (`Equip.sbuffo`), girati e che si allargano salendo.
+- **Le figure di notte** (`Tenebra._schiarisci_figure`, livello `FIGURE`): controluna personaggi, mostri e boss erano sagome nere e
+  delle armature non restava niente. Una luce tenue color luna viene da sopra la spalla di chi guarda, un controluce più
+  vivo ne disegna il contorno da dietro; toccano solo loro (il livello si dà a un'entità per fotogramma): terreno, case e
+  nebbia non le vedono. Il lume del viandante sta un passo verso
+  la visuale, non più sopra la testa. Le lucciole hanno un cuore piccolo e un alone, e sfumano vicino alla visuale.
+- **Pendii del terreno** (`terreno.gdshader`): sui fianchi ripidi (oltre ~40°) affiora la roccia proiettata di lato: le texture
+  stese dall'alto vi si stiravano a strisce (si vedeva sulle rive). Da lontano le texture si sfumano: di notte i pendii in
+  fondo erano una grana di puntini.
+- **Normali sul rovescio**: con `cull_disabled` Godot le gira già da sé; i nostri shader le giravano una seconda volta (stoffe,
+  metalli, capelli, talismani e tetti illuminati al contrario visti da dietro o dal rovescio). Tolto.
+- **Luce delle armi potenziate**: quella dei pugnali (+9 in su, due, a un palmo dal corpo) tingeva tutta la figura.
+- **Attrezzo nuovo** `tools/banco/shader.sh [nome …]`: compila gli shader su una figura vera in pochi secondi (`--headless` non li
+  compila). Da lanciare dopo ogni ritocco, come `sintassi.sh` per gli script.
+- **Statue** (`statua.gdshader`): le crepe che ardono erano una rete di celle che da lontano si sbriciolava in puntini bianchi, e
+  di notte il corpo spariva. Ora sono vene continue (rumore 3D storto, mai più sottili di un punto dello schermo) con un alone, più
+  forti di notte, e la pietra ha un filo di luna sul bordo. **Niente capelli sotto un elmo** (`Mostri.umanoide`): bucavano la calotta.
+- **Terreno ridipinto da capo** (`tools/godot/texture_terreno.py`, tutti e quattro gli atlanti a 1024 px per riquadro): il prato era
+  una stuoia di trattini coi fiori a coriandoli. Ora `prato()` dipinge ciuffi veri a tre strati che seguono una corrente lenta,
+  con fiori a petali e foglioline; `sottobosco()` ci posa le foglie cadute; `roccia()` blocchi sfaccettati che sporgono, a strati, col
+  muschio dove si ferma l'acqua; `terra()` impasto, crepe, sassolini mezzi sepolti e fili pestati; `neve()`, `sabbia()`, `selciato()`.
+  Giorno e notte hanno **le stesse forme** (stessi semi): all'alba e al tramonto un'immagine sfuma nell'altra senza nuotare.
+  `pari(c, media)` tiene il colore medio di prima: le luci tarate restano valide, chi ridipinge un riquadro la usi.
+  `python3 tools/godot/texture_terreno.py [--solo terreno,terreno_notte] [--anteprima cartella]` (4 processi, 3 min), poi
+  `tools/banco/importa.sh`. **Non rigenerare mentre un gioco si sta avviando**: legge il file a metà.
+  Contro la ripetizione ogni 5 m: i materiali senza un verso (`Mondo.senza_verso` → `giranti` in `terreno.gdshader`) si leggono
+  girati a chiazze; sabbia, neve, roccia e selciato no.
+- **Acqua di notte** (`acqua.gdshader`): il largo era un buco nero; ora ha un blu suo, più vivo sul fianco delle onde.
+- **Non verificati**: prestazioni su un PC vero, le mappe lontane coi materiali nuovi del mondo aperto (i loro, muschio, arenaria,
+  argilla e ghiaia, sono ancora quelli di prima), i tre boss nelle loro Prove, i destrieri di notte in un gruppo.
+
 ### Creature da modelli di terzi (fatto: importate e adattate allo stile)
 L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
 tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il
@@ -1657,12 +1757,11 @@ Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o perso
   (`<classe>_t`) restano.
 - **Terreno ridipinto per la notte** (l'autore: «procedi con texture del terreno e luoghi nuovi»):
   `tools/godot/texture_terreno.py` ha `fai_notte()` → `godot/texture/terreno_notte.png` (gli stessi 8 materiali a
-  **1024 px** per riquadro, 8,9 MB): erba verde viva con ombre blu e fiorellini accesi, erba d'argento, sottobosco blu
+  **1024 px** per riquadro; tutti ridipinti nel «Blocco 18»): erba verde viva con ombre blu e fiorellini accesi, erba d'argento, sottobosco blu
   con foglie viola e spore, sabbia lilla, terra viola coi sassolini, roccia azzurra con licheni turchesi, neve blu,
   **selciato di ciottoli tondi** viola e azzurri col riflesso della luna (`luce_da`: ombreggiatura dipinta dal rilievo).
   Il client lo usa a stile acceso: `Mondo.notte` (lo mette `Tenebra._mostra`), `Mondo._riquadro` sceglie l'atlante,
-  `strati_da` porta tutti i riquadri di una pila allo stesso lato (le mappe lontane mescolano riquadri da 512 e 1024).
-  Gli atlanti di giorno non cambiano. L'atlante delle mappe lontane (`terreno_mappe.png`) non ha ancora la versione notturna.
+  `strati_da` porta tutti i riquadri di una pila allo stesso lato (le mappe lontane mescolano riquadri dei due atlanti).
 - **Luoghi nuovi nel mondo aperto** (valgono per tutto il ramo, non solo a stile acceso, perché cambiano terreno e
   ostacoli): `shared/luoghi.js` (`LUOGHI`: posizione, `rot`, `piano` {y, r0, r1} che spiana il terreno in `heightAt`
   via `quotaLuoghi`, `urti` in coordinate locali aggiunti a `buildColliders`, `libero` = niente piante
@@ -1676,7 +1775,7 @@ Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o perso
   feritoia accesa), **Campo dei Senza Nome** (−100, 44: steccato, cancello con due lumi verdi, lapidi, albero secco,
   fuochi fatui). Dopo aver toccato `shared/luoghi.js`: `npm run godot:dati` e riavviare il server.
 - **Borgo dell'Aurora** (l'autore: «procedi con il villaggio sulla neve e la Prova in questo stile»): quinto luogo in
-  `shared/luoghi.js` (`tipo: 'neve'`, 196/−196, nell'angolo sud-est a ridosso dei monti; `/tp borgo`, e così gli altri
+  `shared/luoghi.js` (`tipo: 'neve'`, 196/−196, nell'angolo nord-est a ridosso dei monti: sulla mappa il nord è z negativa; `/tp borgo`, e così gli altri
   luoghi: `/tp giardino|torre|cimitero|ponte`). Sei case di tronchi col tetto ricurvo carico di neve e le finestre
   accese attorno a una piazzetta col **Lume dell'Aurora** (braciere dalla fiamma azzurra), la **Torre della Vedetta** con
   la lanterna azzurra su una gobba alle spalle, sentiero di ciottoli dal cancello, lampioni, 40 pini innevati, il banco

@@ -17,6 +17,9 @@ Sei il programmatore del client Godot 4.4 di «Regni di Giada» (`godot/`, GDScr
 - Una classe nuova (`class_name`) dà errori finché la cache non è rifatta: `godot --headless --path godot --import`, due volte.
 - Dopo aver cambiato un `.glb`, un'immagine o uno shader nuovo serve `--import`; negli eseguibili esistono solo le risorse
   importate (mai leggere un file del progetto come file).
+- **Mai caricare modelli in un altro filo** (`ResourceLoader.load_threaded_request`): in Godot 4.4.1 i materiali creati in due
+  fili insieme rovinano l'elenco dello shader, e il gioco crolla (segnale 11) o si ferma per sempre, una volta su tre. Si usa
+  `Personaggio.prepara` / `arrivati`: uno per volta nel filo principale. Negli altri fili solo conti e `Image`.
 - Nei file con più scheletri Godot rinomina le ossa (`hips_2`): mai `find_bone` col nome nudo su destrieri, bestie e boss.
 - `Personaggio` ha già `_posa`; per girare un pezzo fuori dall'albero niente `look_at`.
 - Niente luci dinamiche in serie, mesh e materiali condivisi quando le figure sono tante, nessun conto pesante per fotogramma.
@@ -24,7 +27,8 @@ Sei il programmatore del client Godot 4.4 di «Regni di Giada» (`godot/`, GDScr
 
 ## Prove
 `tools/banco/scena.sh` per le scene senza server, `tools/banco/server.sh` + `gioco.sh` per il gioco vero (comandi del copione in
-`_prova_automatica`, `principale.gd`). Zero `SCRIPT ERROR` nei registri. Con `--fixed-fps` il server corre più del client:
+`_prova_automatica`, `principale.gd`). Dopo ogni ritocco `tools/banco/sintassi.sh [script.gd …]` (4 s) e, per gli shader,
+`tools/banco/shader.sh [nome …]`. Zero `SCRIPT ERROR` nei registri. Con `--fixed-fps` il server corre più del client:
 rallenta l'orologio (vedi `tools/banco/LEGGIMI.md`).
 
 ## Regole dell'autore (valgono sempre)

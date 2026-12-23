@@ -64,7 +64,27 @@ const PARTE_ALTA := ["spine", "spine_1", "chest", "neck", "head", "shoulder_L", 
 static func _scena(nome: String) -> PackedScene:
 	if not _scene.has(nome):
 		_scene[nome] = load("res://modelli/%s.glb" % nome)
+		_in_arrivo.erase(nome)
 	return _scene[nome]
+
+
+## Modelli da caricare un poco alla volta sotto il velo: `prepara` li mette in fila, ogni chiamata ad `arrivati` ne carica
+## uno, così fra l'uno e l'altro lo schermo si ridisegna. Chi ne ha bisogno prima li chiede a `_scena` come sempre.
+## **Nel filo principale, mai con `load_threaded_request`**: in Godot 4.4.1 un modello che arriva in un altro filo crea lì i
+## suoi materiali, e l'elenco dei materiali di uno shader non ha blocchi. Se nello stesso istante ne crea un altro file, o il
+## gioco che costruisce il mondo, l'elenco si rovina: all'avvio il gioco crollava o restava fermo per sempre (1 volta su 3).
+static var _in_arrivo: Array = []
+static func prepara(nomi: Array) -> void:
+	for nome in nomi:
+		if not _scene.has(nome) and not _in_arrivo.has(nome):
+			_in_arrivo.append(nome)
+
+
+## Carica il prossimo. Vero quando ci sono tutti.
+static func arrivati() -> bool:
+	if not _in_arrivo.is_empty():
+		_scena(_in_arrivo[0])
+	return _in_arrivo.is_empty()
 
 
 static func _dipinto(nome: String, c: Color) -> ShaderMaterial:
@@ -129,7 +149,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 		var parti := nome.trim_prefix("capo_").split("__")
 		var capo := parti[0]
 		var parte := parti[1] if parti.size() > 1 else ""
-		if not wear.has(capo):
+		if not wear.has(capo) or (wear[capo] is Dictionary and parte in wear[capo].get("senza", [])):
 			mi.visible = false
 			continue
 		var v = wear[capo]
@@ -543,10 +563,16 @@ func _acconcia(stile: String, capelli: Color, laccio: Color, capi_modello: Array
 			"ciocche":
 				# acconciature fatte da codice: fili disegnati dallo shader, ciocche sciolte che si muovono in corsa
 				var fili := _dipinto("ciocche", capelli)
-				# sopra mantello e corazza: quanto sporgono dietro meno quanto la ciocca sta già lontana dalla schiena
-				var gia: float = {"coda": 0.055, "treccia": 0.026}.get(stile, 0.018)
-				fili.set_shader_parameter("scosta", clampf(Aspetto.sporge(self) + 0.022 - gia, 0.0, 0.16))
+				Aspetto.scosta(fili, self, quale)          # sopra mantello e corazza
 				mi.material_override = fili
+				mi.extra_cull_margin = 0.8
+				if not _stoffe.has(mi):
+					_stoffe.append(mi)
+			"laccio" when stile == "treccia":
+				# sta in fondo alla treccia: si scosta e ondeggia con lei
+				var nastro := _dipinto("ciocche", laccio)
+				Aspetto.scosta(nastro, self, quale)
+				mi.material_override = nastro
 				mi.extra_cull_margin = 0.8
 				if not _stoffe.has(mi):
 					_stoffe.append(mi)

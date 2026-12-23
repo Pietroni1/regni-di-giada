@@ -1,6 +1,7 @@
 // Prova di accesso, scelta e creazione del personaggio (server/index.js, shared/aspetto.js): registrazione, creazione con
 // l'aspetto scelto, elenco con equipaggiamento e zona, cambio d'aspetto, eliminazione, aspetto visto dagli altri giocatori,
-// dati malfatti, personaggi creati prima, conservazione nel database.
+// «Cambia personaggio» (`scelta`: si esce dal mondo e si rientra con un altro), account aperto altrove, dati malfatti,
+// personaggi creati prima, conservazione nel database.
 // Avvia da sé un server con un database temporaneo.
 // Uso: node tools/prove/aspetto.mjs [porta]   (predefinita 3984)
 import { spawn } from 'node:child_process';
@@ -171,14 +172,103 @@ const visto = await trova(b, 'Fiammetta');
 verifica('un altro giocatore vede l\'aspetto scelto', visto && uguali(visto.asp, nuovoAsp), visto ? '' : 'non arrivato');
 const vistoB = await trova(a, 'Vicino');
 verifica('e viceversa', vistoB && uguali(vistoB.asp, A.aspettoDi('monaco', 'm')));
+
+console.log('Cambia personaggio');
+// `scelta`: si esce dal mondo ma non dall'account, e si può rientrare con un altro (client: Principale.cambia_personaggio)
+const sparito = (c, id) => c.aspetta('v', (m) => (m.r || []).includes(id));
+const zitto = async (c, tipo, ms = 700) => { c.arrivati = c.arrivati.filter((m) => m.t !== tipo); await attesa(ms); return !c.arrivati.some((m) => m.t === tipo); };
+const prima = Date.now();
+elenco = await a.chiedi({ t: 'scelta' }, 'chars');
+verifica('risponde l\'elenco dei personaggi', elenco && elenco.list.length === 3 && elenco.max === 4);
+verifica('l\'ultimo giocato si riconosce', elenco && elenco.list[0].ult >= prima - 1000 && elenco.list.every((c, i) => i === 0 || c.ult < elenco.list[0].ult));
+verifica('chi stava accanto non lo vede più', !!(await sparito(b, entrA.id)));
+verifica('e legge che è uscito', !!(await b.aspetta('sys', (m) => String(m.m).includes('Fiammetta ha lasciato il mondo'))));
+a.manda({ t: 'move', x: 0, z: 0, r: 0 }); a.manda({ t: 'chat', m: 'c\'è nessuno?' }); a.manda({ t: 'scelta' });
+verifica('fuori dal mondo non arriva più niente, e una seconda `scelta` non fa nulla', (await zitto(a, 'v')) && !a.arrivati.some((m) => m.t === 'chars'));
+verifica('la chat di chi è uscito non si sente', !b.arrivati.some((m) => m.t === 'chat' && String(m.m).includes('nessuno')));
+verifica('un personaggio che non esiste non entra', (a.manda({ t: 'play', id: 999999 }), await zitto(a, 'enter')));
+
+const antico = elenco.list.find((c) => c.name === 'Antico');
+a.arrivati = [];
+a.manda({ t: 'play', id: antico.id });
+const entrAnt = await a.aspetta('enter');
+verifica('si rientra con un altro personaggio', entrAnt && entrAnt.name === 'Antico' && entrAnt.cls === 'ombra' && entrAnt.id !== entrA.id);
+verifica('nel suo regno', entrAnt && entrAnt.kd === 'drago');
+const suoi = await a.aspetta('me');
+verifica('con il suo stato, non quello di prima', suoi && suoi.lvl === 1);
+a.manda({ t: 'chat', m: '/tp -200 -168' });
+const spostato = await a.aspetta('pos', (m) => Math.abs(m.x + 200) < 3 && Math.abs(m.z + 168) < 3);
+verifica('(si sposta lontano dal villaggio)', !!spostato);
+elenco = await a.chiedi({ t: 'scelta' }, 'chars');
+const dopo = elenco.list.find((c) => c.name === 'Antico');
+verifica('nell\'elenco la zona è quella dove lo si è lasciato', dopo && dopo.zona !== antico.zona && dopo.zona !== KINGDOMS.drago.villageName, dopo ? `${antico.zona} → ${dopo.zona}` : '');
+a.arrivati = [];
+a.manda({ t: 'play', id: antico.id });
+const ancora = await a.aspetta('enter');
+verifica('rientrando riparte da lì', ancora && Math.abs(ancora.x + 200) < 6 && Math.abs(ancora.z + 168) < 6, ancora ? `${ancora.x}, ${ancora.z}` : '');
+
+// a metà di qualcosa: in gruppo, con uno scambio aperto, da caduti (Fiammetta e Vicino sono dello stesso regno)
+await a.chiedi({ t: 'scelta' }, 'chars');
+a.arrivati = []; b.arrivati = [];
+a.manda({ t: 'play', id: f.id });
+const colPrimo = await a.aspetta('enter');
+verifica('si torna col primo, dov\'era e com\'era', colPrimo && colPrimo.name === 'Fiammetta' && Math.hypot(colPrimo.x - entrA.x, colPrimo.z - entrA.z) < 6 && uguali(colPrimo.asp, nuovoAsp));
+await trova(b, 'Fiammetta');
+b.manda({ t: 'pinv', n: 'Fiammetta' });
+await a.aspetta('pinv');
+a.manda({ t: 'preply', ok: true });
+verifica('(sono in gruppo)', !!(await b.aspetta('party', (m) => (m.members || []).length === 2)));
+b.manda({ t: 'chat', m: '/scambia Fiammetta' });
+const richiesta = await a.aspetta('scambio', (m) => m.a === 'richiesta');
+if (richiesta) a.manda({ t: 'scambio', a: 'rispondi', ok: true });
+verifica('(e hanno uno scambio aperto)', !!richiesta && !!(await b.aspetta('scambio', (m) => m.a === 'stato')));
+elenco = await a.chiedi({ t: 'scelta' }, 'chars');
+const daSolo = await b.aspetta('party', (m) => (m.members || []).length === 1);
+verifica('uscendo, il compagno la vede assente nel gruppo', !!elenco && daSolo && (daSolo.off || []).some((q) => q.n === 'Fiammetta'));
+verifica('e lo scambio si annulla', !!(await b.aspetta('scambio', (m) => m.a === 'fine')));
+a.manda({ t: 'play', id: f.id });
+verifica('rientrando con la stessa, torna nel gruppo', !!(await b.aspetta('party', (m) => (m.members || []).length === 2)));
+a.manda({ t: 'chat', m: '/vita 0' });
+verifica('(cade)', !!(await a.aspetta('dead')));
+elenco = await a.chiedi({ t: 'scelta' }, 'chars');
+verifica('si esce anche da caduti', elenco && elenco.list.length === 3);
+a.arrivati = [];
+a.manda({ t: 'play', id: f.id });
+verifica('e si può rientrare', !!(await a.aspetta('enter')) && !!(await a.aspetta('me')));
 a.chiudi();
 await attesa(400);
 const a2 = new Cliente('prova1');
 elenco = await a2.apri('login');
 verifica('uscendo si segna l\'ultima volta in gioco', elenco.list[0].ult > Date.now() - 60000 && elenco.list[2].ult === 0);
 
+console.log('Account aperto altrove');
+// chi c'era prima ha perso la rete: il suo collegamento è ancora aperto per il server ma non risponde più (qui: non legge)
+a2.manda({ t: 'play', id: f.id });
+const vecchia = await a2.aspetta('enter');
+await a2.aspetta('me');
+b.arrivati = [];
+const chiusura = new Promise((r) => a2.ws.once('close', (codice, motivo) => r({ codice, motivo: String(motivo) })));
+a2.ws._socket.pause();
+const a4 = new Cliente('prova1');
+elenco = await a4.apri('login');
+verifica('si entra lo stesso, con l\'elenco aggiornato', elenco && elenco.list.length === 3 && elenco.list[0].ult > Date.now() - 5000);
+verifica('chi c\'era prima esce subito dal mondo', !!(await b.aspetta('sys', (m) => String(m.m).includes('Fiammetta ha lasciato il mondo'), 1500)));
+a4.manda({ t: 'play', id: f.id });
+const nuova = await a4.aspetta('enter');
+verifica('si rientra con lo stesso personaggio', nuova && nuova.name === 'Fiammetta' && nuova.id !== vecchia.id);
+const viste = new Set();
+await attesa(600);
+for (const m of b.arrivati) if (m.t === 'v') { for (const id of m.r || []) viste.delete(id); for (const l of Object.values(m)) if (Array.isArray(l)) for (const x of l) if (x && x.n === 'Fiammetta' && x.k === 'p') viste.add(x.id ?? x.i); }
+verifica('nel mondo ce n\'è una sola', viste.size === 1 && viste.has(nuova.id), [...viste].join(', '));
+a2.ws._socket.resume();
+const come = await Promise.race([chiusura, attesa(5000).then(() => null)]);
+verifica('l\'altro legge perché, nella chiusura stessa', come && come.codice === 4000 && come.motivo.includes('altro dispositivo'), come ? `${come.codice} «${come.motivo}»` : 'mai chiuso');
+elenco = await a4.chiedi({ t: 'scelta' }, 'chars');
+verifica('e chi è entrato dopo resta collegato', !!elenco && elenco.list.length === 3);
+a4.chiudi();
+
 console.log('Nel database');
-b.chiudi(); a2.chiudi();
+b.chiudi();
 await attesa(300);
 await spegni();
 await accendi();

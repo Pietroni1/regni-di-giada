@@ -924,13 +924,57 @@ static func _firma(m: Material) -> String:
 	return str(m.get_instance_id()) if m != null else "nullo"
 
 
+## I vertici di una mesh, per la fusione: [dati della superficie, scala da applicare]. Scatole, cilindri e sfere sono quasi
+## tutti i pezzi del mondo e rileggerli uno a uno dalla scheda video costava più del resto della fusione: se ne tiene una
+## copia di misura uno per forma e la si scala (stessi vertici, stesse normali, stesse coordinate).
+static var _unitarie: Dictionary = {}
+static func _dati_mesh(m: Mesh, si: int) -> Array:
+	var scala := Vector3.ONE
+	var chiave := ""
+	if m is BoxMesh:
+		if m.subdivide_width == 0 and m.subdivide_height == 0 and m.subdivide_depth == 0:
+			scala = m.size
+			chiave = "scatola"
+	elif m is CylinderMesh:
+		var r := maxf(m.top_radius, m.bottom_radius)
+		if r > 0.0 and m.height > 0.0:
+			scala = Vector3(r, m.height, r)
+			chiave = "cilindro|%d|%d|%s|%s|%.7f|%.7f" % [m.radial_segments, m.rings, m.cap_top, m.cap_bottom, m.top_radius / r, m.bottom_radius / r]
+	elif m is SphereMesh:
+		if m.radius > 0.0 and m.height > 0.0 and not m.is_hemisphere:
+			scala = Vector3(m.radius, m.height, m.radius)
+			chiave = "sfera|%d|%d" % [m.radial_segments, m.rings]
+	if chiave == "":
+		return [m.surface_get_arrays(si), scala]
+	if not _unitarie.has(chiave):
+		var u := m.duplicate() as PrimitiveMesh
+		if u is BoxMesh:
+			u.size = Vector3.ONE
+		elif u is CylinderMesh:
+			u.top_radius = m.top_radius / scala.x
+			u.bottom_radius = m.bottom_radius / scala.x
+			u.height = 1.0
+		elif u is SphereMesh:
+			u.radius = 1.0
+			u.height = 1.0
+		_unitarie[chiave] = u.surface_get_arrays(0)
+	return [_unitarie[chiave], scala]
+
+
 ## Fonde tutte le mesh ferme sotto «radice» in poche mesh, una per materiale (e per ombra sì/no): meno disegni.
 ## Restano fuori quelli trasparenti e ciò che non è fatto di triangoli; una mesh con figli si fonde e resta come nodo vuoto.
 ## vista: oltre questa distanza (metri) il gruppo non si disegna.
-static func fondi(radice: Node3D, vista := 0.0) -> void:
+## respira (facoltativa, Mondo.respira): chiamata ogni tanto, perché un villaggio intero dura più di un fotogramma (allora
+## si aspetta con `await`); se torna falso si smette e la radice resta a metà: chi l'ha chiamata la butta via.
+static func fondi(radice: Node3D, vista := 0.0, respira := Callable()) -> void:
 	var gruppi := {}
+	var firme := {}                  # materiale → firma: pochi materiali per migliaia di pezzi
+	var visti := 0
 	for n in radice.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
+		visti += 1
+		if visti % 24 == 0 and respira.is_valid() and not await respira.call():
+			return
 		if mi.mesh == null or not mi.visible or mi.get_script() != null:
 			continue
 		# trasformazione rispetto alla radice
@@ -940,36 +984,47 @@ static func fondi(radice: Node3D, vista := 0.0) -> void:
 			if p is Node3D:
 				rel = (p as Node3D).transform * rel
 			p = p.get_parent()
-		var nb := rel.basis.inverse().transposed()
 		var tolte := true
 		for si in range(mi.mesh.get_surface_count()):
 			var mat: Material = mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(si)
-			var arr := mi.mesh.surface_get_arrays(si)
-			if mat == null or arr.is_empty() or arr[Mesh.ARRAY_VERTEX] == null:
-				tolte = false
-				continue
 			if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				tolte = false
 				continue
-			var chiave := "%s#%d" % [_firma(mat), mi.cast_shadow]
+			var dati := _dati_mesh(mi.mesh, si) if mat != null else [[], Vector3.ONE]
+			var arr: Array = dati[0]
+			if arr.is_empty() or arr[Mesh.ARRAY_VERTEX] == null:
+				tolte = false
+				continue
+			if not firme.has(mat):
+				firme[mat] = _firma(mat)
+			var chiave := "%s#%d" % [firme[mat], mi.cast_shadow]
 			if not gruppi.has(chiave):
 				gruppi[chiave] = {"mat": mat, "ombra": mi.cast_shadow, "v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(), "i": PackedInt32Array()}
 			var g: Dictionary = gruppi[chiave]
+			# (le normali di una scatola non dipendono dalle sue misure: così vanno bene anche quelle senza spessore)
+			var base_t := rel.basis * Basis.from_scale(dati[1])
+			var base_n := (rel.basis if mi.mesh is BoxMesh else base_t).inverse().transposed()
 			var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var base: int = (g.v as PackedVector3Array).size()
-			var nn = arr[Mesh.ARRAY_NORMAL]
-			var uu = arr[Mesh.ARRAY_TEX_UV]
-			for k in range(vv.size()):
-				g.v.append(rel * vv[k])
-				g.n.append((nb * (nn[k] as Vector3)).normalized() if nn != null else Vector3.UP)
-				g.uv.append(uu[k] if uu != null else Vector2.ZERO)
-			var ii = arr[Mesh.ARRAY_INDEX]
-			if ii != null:
-				for k in ii:
-					g.i.append(base + int(k))
+			g.v.append_array(Transform3D(base_t, rel.origin) * vv)
+			if arr[Mesh.ARRAY_NORMAL] != null:
+				g.n.append_array(Transform3D(base_n, Vector3.ZERO) * (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array))
 			else:
-				for k in range(vv.size()):
-					g.i.append(base + k)
+				var su := PackedVector3Array()
+				su.resize(vv.size())
+				su.fill(Vector3.UP)
+				g.n.append_array(su)
+			if arr[Mesh.ARRAY_TEX_UV] != null:
+				g.uv.append_array(arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
+			else:
+				(g.uv as PackedVector2Array).resize(base + vv.size())
+			if arr[Mesh.ARRAY_INDEX] != null:
+				var ii := (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
+				for k in range(ii.size()):
+					ii[k] += base
+				g.i.append_array(ii)
+			else:
+				g.i.append_array(PackedInt32Array(range(base, base + vv.size())))
 		if tolte and mi.get_child_count() > 0:
 			mi.mesh = null          # resta come nodo vuoto: i figli (colmo del tetto, telo dello stendardo) si fondono a parte
 		elif tolte:

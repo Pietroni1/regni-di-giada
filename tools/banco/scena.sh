@@ -9,7 +9,7 @@ source "$(dirname "$0")/comune.sh"
 scena=$1; nome=$2; shift 2
 foto="$BANCO/foto/$nome.png"; cartella="$BANCO/foto/$nome"; reg="$BANCO/registri/$nome.log"
 rm -f "$foto"
-posto scena 3
+posto "$(peso_scena "$scena")"
 case $scena in
   prova_fx|anteprima_prova) mkdir -p "$cartella"; uscita="--cartella=$cartella"; prova="$cartella" ;;
   *) uscita="--foto=$foto"; prova="$foto" ;;

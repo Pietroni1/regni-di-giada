@@ -25,7 +25,7 @@ export const FURIA = { ogniMs: 2000, raggio: 40, mult: 1.6, antiCura: 0.75, anti
 // avvisi: minuti di preavviso annunciati a tutti; restaMin: se nessuno lo ingaggia, dopo questi minuti se ne va.
 export const BOSS_MONDO = {
   colosso_ardente: {
-    luogo: 'mondo', x: 0, z: 206, zona: 'Valle delle Braci (Terre di Confine, a nord)', liv: 32,
+    luogo: 'mondo', x: 0, z: 206, zona: 'Valle delle Braci (Terre di Confine, a sud)', liv: 32,
     ogniMin: [45, 60], primaMin: [6, 10], avvisi: [5, 1], restaMin: 20,
     trofeo: 'trofeo_colosso', pezzi: ['corazza_colosso', 'elmo_colosso', 'calzari_colosso'],
     desc: 'Un gigante di terracotta e bronzo con il cuore ancora acceso. Si sveglia quando la brace sotto la valle si scalda.',
@@ -91,7 +91,7 @@ export const MOBS_ALTO = {
   soldato_brace: { name: 'Soldato di Brace', lvl: 30, hp: 2400, atk: 150, def: 30, exp: 300, speed: 4.6, aggro: 14, range: 2.6, aspd: 1700, model: 'terracotta', color: 0xd06a30, scale: 1.0, respawn: 0, bott: 0.3, tael: [40, 80], drops: nessuno },
   madre_canne: {
     name: 'Madre delle Canne Cantanti', lvl: 40, hp: 400000, atk: 680, def: 58, exp: 52000, speed: 6.2, aggro: 15, range: 3.4, aspd: 1800,
-    model: 'tiger', color: 0x2a8a5a, scale: 2.6, respawn: 0, boss: true, mondo: true, tael: [7000, 11000], drops: nessuno,
+    model: 'tiger', color: 0x2a8a5a, scale: 2.6, respawn: 0, boss: true, mondo: true, fem: true, tael: [7000, 11000], drops: nessuno,
     mecc: {
       fasi: [
         { sotto: 1, nome: 'La Madre si desta' },
@@ -193,7 +193,7 @@ export const MOBS_ALTO = {
   fiore_luna: { name: 'Fiore di Luna', lvl: 48, hp: 7000, atk: 0, def: 34, exp: 300, speed: 0, aggro: 0, range: 0.5, aspd: 99999, model: 'obelisk', color: 0xb0c8ff, scale: 0.5, respawn: 0, dungeon: true, drops: nessuno },
   dama_luna: {
     name: 'Lian, la Dama della Luna Sommersa', lvl: 48, hp: 240000, atk: 540, def: 70, exp: 40000, speed: 4.4, aggro: 18, range: 3.6, aspd: 2100,
-    model: 'shade', color: 0xb8a0ff, scale: 2.3, respawn: 0, dungeon: true, boss: true, dungeonBoss: true, tael: [6000, 9000], drops: nessuno,
+    model: 'shade', color: 0xb8a0ff, scale: 2.3, respawn: 0, dungeon: true, boss: true, dungeonBoss: true, fem: true, tael: [6000, 9000], drops: nessuno,
     mecc: {
       fasi: [
         { sotto: 1, nome: 'La luna si specchia' },

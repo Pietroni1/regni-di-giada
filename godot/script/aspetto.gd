@@ -14,7 +14,6 @@ const VISO := {"base_uomo": [0.186, 0.049, 0.179], "base_donna": [0.183, 0.054, 
 const SETA := Color(0.42, 0.05, 0.05)
 
 static var _shader := {}
-static var _schiene := {}               # profilo della schiena dei capi (vedi sporge)
 static var _pelli := {}                 # pelle e occhi del modello senza scelte: un materiale per corpo, condiviso
 
 
@@ -114,40 +113,48 @@ static func base(modello: String, mi: MeshInstance3D, veste: Color) -> void:
 	mi.material_override = _pelli[k]
 
 
-## Di quanti metri quello che la figura porta addosso sporge dietro la schiena, vicino alla spina: i capelli lunghi devono
-## passarci sopra. I profili si misurano una volta per capo.
-static func sporge(p: Personaggio) -> float:
-	var pelle := PackedFloat32Array()
-	var capi: Array = []
+## I capelli lunghi passano SOPRA mantello, collare e corazza (ciocche.gdshader).
+static func scosta(m: ShaderMaterial, p: Personaggio, capigliatura: String) -> void:
+	m.set_shader_parameter("scarti", scarti(p, capigliatura))
+	m.set_shader_parameter("passo", Dati.schiena.get(p.modello, {}).get("passo", 0.0587))
+
+
+## Di quanti metri spostarli indietro, a 16 quote dalla nuca in giù. Le misure le fa Blender (dati/schiena.json,
+## `misura_schiene` in completi.py): quanto sporge dietro ogni capo e dove comincia la ciocca più interna, in cinque punti
+## attorno alla spina.
+static func scarti(p: Personaggio, capigliatura: String) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(16)
+	var tutte: Dictionary = Dati.schiena.get(p.modello, {}).get("capi", {})
+	if not tutte.has(capigliatura):
+		return out
+	var capi := {}
 	for n in p.scheletro.get_children():
 		var mi := n as MeshInstance3D
-		if mi == null or not mi.visible or mi.is_queued_for_deletion():
-			continue
-		var nome := String(mi.name)
-		if nome == "personaggio":
-			pelle = _profilo(p.modello, nome, mi.mesh)
-		elif nome.begins_with("capo_") and not nome.get_slice("_", 1) in ["capelli", "barba", "baffi", "pizzetto", "eremita"]:
-			capi.append(_profilo(p.modello, nome, mi.mesh))
-	var m := 0.0
-	for f: PackedFloat32Array in capi:
-		for b in range(pelle.size()):
-			if f[b] > -1.0 and pelle[b] > -1.0:
-				m = maxf(m, f[b] - pelle[b])
-	return m
-
-
-static func _profilo(modello: String, nome: String, mesh: Mesh) -> PackedFloat32Array:
-	var k := modello + "/" + nome
-	if not _schiene.has(k):
-		var f := PackedFloat32Array()
-		f.resize(20)
-		f.fill(-1.0)
-		for q: Vector3 in (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-			if absf(q.x) < 0.11 and q.y > 1.5 and q.y < 2.0:
-				var b := mini(19, int((q.y - 1.5) / 0.025))
-				f[b] = maxf(f[b], -q.z)
-		_schiene[k] = f
-	return _schiene[k]
+		if mi != null and mi.visible and not mi.is_queued_for_deletion():
+			var capo := String(mi.name).trim_prefix("capo_").get_slice("__", 0)
+			if tutte.has(capo) and not capo.begins_with("capelli_"):
+				capi[capo] = tutte[capo]
+	for q in range(16):
+		var ciocche: Array = tutte[capigliatura][q]
+		var c_e := false
+		for i in range(5):
+			if ciocche[i] <= 0.0:
+				continue
+			c_e = true
+			for capo in capi:
+				# conta anche la quota sopra e quella sotto: l'orlo del mantello può cadere fra due misure
+				for v in range(maxi(0, q - 1), mini(15, q + 1) + 1):
+					if capi[capo][v][i] > 0.0:
+						out[q] = maxf(out[q], capi[capo][v][i] + 0.015 - ciocche[i])
+		if not c_e and q > 0:
+			out[q] = out[q - 1]          # il raggio è passato fra due ciocche
+	# niente gradini: si scosta già sopra il colletto e segue le quote vicine
+	for q in range(14, -1, -1):
+		out[q] = maxf(out[q], out[q + 1] - 0.07)
+	for q in range(1, 15):
+		out[q] = clampf(maxf(out[q], (out[q - 1] + out[q + 1]) * 0.5), 0.0, 0.28)
+	return out
 
 
 ## Il materiale dei capelli del pacchetto (e di barba e sopracciglia) in una tinta.

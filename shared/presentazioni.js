@@ -49,7 +49,7 @@ export const PRESENTAZIONI = {
       motto: 'Il cielo è lontano. Per fortuna, anche i nemici.',
       ruolo: 'Magia o cure',
       passo: 2,
-      testo: 'Tieni le stelle in mano e i nemici a venti passi. Dardi e sfere partono anche camminando; quando le Cariche sono piene, il colpo finale non si fa aspettare. Hai meno vita di tutti: il Passo di Luce serve a non farti trovare dove ti cercano.',
+      testo: 'Stelle in mano, nemici a venti passi. Dardi e sfere partono anche camminando e, a Cariche piene, il colpo finale non si fa aspettare. Hai meno vita di tutti: il Passo di Luce serve a non farti trovare dove ti cercano.',
       come: [
         'Dardo di Luce: una Carica a colpo, anche camminando.',
         'Sfera Celeste: tanti nemici, un lancio solo.',

@@ -114,13 +114,17 @@ async function main() {
   // ------------------------------------------------ boss del mondo: elenco, annunci, comparsa
   const el = A.trova(m => m.t === 'boss_mondo');
   verifica(el && el.l.length === 5 && el.l.every(x => !x.vivo && x.tra > 0), `elenco dei boss del mondo all'ingresso: ${el && el.l.map(x => `${x.id} fra ${Math.round(x.tra / 60000)} min`).join(', ')}`);
-  const n0 = A.log.length;
+  await A.cmd('/level 30');                                   // l'avviso va a chi è vicino al livello del boss (32)…
+  await B.cmd('/level 1');
+  const n0 = A.log.length, nB0 = B.log.length;
   await A.cmd('/boss colosso_ardente tra 0.06');
   const avv = await A.prendi(m => m.t === 'notice' && /Fra 1 minuto/.test(m.m) && /Colosso/.test(m.m), n0, 8000);
-  verifica(avv, `annuncio a tutti prima della comparsa: «${avv.m}»`);
+  verifica(avv, `annuncio prima della comparsa: «${avv.m}»`);
   const comp = await A.prendi(m => m.t === 'notice' && /Colosso Ardente è comparso/.test(m.m), n0, 12000);
   const el2 = await A.prendi(m => m.t === 'boss_mondo' && m.l.find(x => x.id === 'colosso_ardente').vivo, n0);
   const bm = el2.l.find(x => x.id === 'colosso_ardente');
+  verifica(!B.log.slice(nB0).some(m => m.t === 'notice' && /Colosso/.test(m.m)) && B.log.slice(nB0).some(m => m.t === 'boss_mondo'),
+    '…e non a chi è di livello 1, che lo vede solo nel calendario e sulla mappa');
   verifica(comp && Math.hypot(bm.x - BOSS_MONDO.colosso_ardente.x, bm.z - BOSS_MONDO.colosso_ardente.z) < 1, `comparsa annunciata («${comp.m}») e segnata sulla mappa a ${bm.x}, ${bm.z}`);
 
   // ------------------------------------------------ combattimento: fase, lancio interrotto, zone a terra

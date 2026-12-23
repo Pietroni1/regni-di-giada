@@ -4,6 +4,7 @@ extends Node
 
 var gioco: Dictionary = {}
 var indice: Dictionary = {}
+var schiena: Dictionary = {}     # quanto sporgono dietro i capi di ogni corpo (Aspetto.scosta)
 var SKILLS: Dictionary
 var CLASSES: Dictionary
 var VIE: Dictionary
@@ -28,6 +29,7 @@ var pesi_b: Image
 func _ready() -> void:
 	gioco = _json("res://dati/gioco.json")
 	indice = _json("res://dati/indice.json")
+	schiena = _json("res://dati/schiena.json")
 	SKILLS = gioco.SKILLS
 	CLASSES = gioco.CLASSES
 	VIE = gioco.VIE

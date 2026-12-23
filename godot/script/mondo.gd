@@ -1,38 +1,121 @@
 class_name Mondo
 extends Node3D
 ## Il mondo statico: terreno, acqua, vegetazione e i tre villaggi. Tutto è ricavato dai dati esportati dal server.
+## Non si costruisce da solo: chi lo crea lo mette nella scena e aspetta `costruisci()`, che lavora un pezzo per volta e
+## ogni tanto lascia passare un fotogramma (il velo del caricamento si muove).
+##   mondo.avanzamento.connect(func(quanto, testo): …)      0-1 e che cosa si sta facendo
+##   if not await mondo.costruisci(): …                     falso se intanto qualcuno ha messo `mondo.annulla = true`
+
+signal avanzamento(quanto: float, testo: String)
 
 const CELLE_PER_PEZZO := 50
+const RESPIRO := 12000             # microsecondi di lavoro fra un fotogramma e l'altro
+const NUOVI := ["terreno", "vegetazione", "villaggio fenice", "altopiano"]      # i passi che portano materiali mai visti: aprono un gruppo
 
+var annulla := false               # chi se ne va a metà: la costruzione si ferma al primo respiro
+var tempi := {}                    # passo → millisecondi di lavoro, attese escluse (principale.gd, --tempi=1)
+var gruppi: Array = []             # i nodi nati, a gruppi: Gioco li scopre uno per volta
 var _mat_terreno: ShaderMaterial
+var _da := 0                       # da quando si lavora in questo fotogramma (µs)
+var _lavoro := 0
+var _passo := Vector2(0.0, 1.0)    # il passo in corso: da dove parte e quanto vale nell'avanzamento
+var _testo := ""
 
 
-func _ready() -> void:
-	_terreno()
-	_acqua()
-	_vegetazione()
+## I passi, in ordine: nome, funzione, testo per chi aspetta, peso (millisecondi misurati). L'ordine conta: i luoghi
+## aggiungono posatoi e posti cupi a quelli della scenografia, i corvi leggono gli uni e gli altri.
+func _passi() -> Array:
+	var p := [
+		["terreno", _terreno, "I monti si alzano attorno ai tre regni", 170.0],
+		["acqua", _acqua, "L'acqua torna nei laghi", 5.0],
+		["vegetazione", _vegetazione, "I ciliegi si vestono di petali", 40.0]]
+	var testi := {"fenice": "Si accendono le lanterne dei villaggi", "tigre": "Le guardie salgono sulle mura", "drago": "I mercanti aprono i banchi"}
 	for kid in Dati.KINGDOMS:
-		_villaggio(kid)
-	_altopiano()
-	Scenografia.crea(self)     # alberi morti, lapidi, rovine, spade giganti… (shared/scenografia.js)
-	Luoghi.crea(self)          # ponte, giardino, torre, cimitero, borgo, tempio, santuario, bivacco (shared/luoghi.js): dopo la scenografia, perché le aggiunge posatoi
-	Corvi.crea(self)           # stormi sopra i posti cupi, corvi appollaiati che volano via, pipistrelli di notte
+		p.append(["villaggio " + String(kid), _villaggio.bind(kid), testi.get(kid, testi.fenice), 200.0])
+	p.append_array([
+		["altopiano", _altopiano, "Le spade spezzate tornano al loro posto", 1.0],
+		["scenografia", Scenografia.crea.bind(self, respira), "Le spade spezzate tornano al loro posto", 450.0],       # shared/scenografia.js
+		["luoghi", Luoghi.crea.bind(self, respira), "Qualcuno ravviva i fuochi dei viandanti", 250.0],                    # shared/luoghi.js
+		["corvi", Corvi.crea.bind(self), "I corvi scelgono un ramo", 5.0]])       # stormi, corvi appollaiati, pipistrelli di notte
+	return p
+
+
+## Costruisce tutto. Falso se è stata annullata.
+func costruisci() -> bool:
+	prepara_strati()
+	var passi := _passi()
+	var totale := 0.0
+	for p in passi:
+		totale += float(p[3])
+	var fatto := 0.0
+	for p in passi:
+		_passo = Vector2(fatto, float(p[3])) / totale
+		_testo = p[2]
+		avanzamento.emit(_passo.x, _testo)
+		_lavoro = 0
+		_da = Time.get_ticks_usec()
+		var prima := get_child_count()
+		await (p[1] as Callable).call()
+		_lavoro += Time.get_ticks_usec() - _da
+		tempi[p[0]] = _lavoro / 1000.0
+		if gruppi.is_empty() or p[0] in NUOVI:
+			gruppi.append([])
+		gruppi[-1].append_array(get_children().slice(prima))
+		if annulla:
+			return false
+		fatto += float(p[3])
+	avanzamento.emit(1.0, _testo)
+	return true
+
+
+## Lascia passare un fotogramma se si lavora da un po'. `quota` (0-1) = quanto del passo in corso è fatto (negativa: non
+## si sa). Falso quando la costruzione è stata annullata: chi la chiama deve smettere subito.
+func respira(quota := -1.0) -> bool:
+	var ora := Time.get_ticks_usec()
+	if ora - _da >= RESPIRO:
+		_lavoro += ora - _da
+		if quota >= 0.0:
+			avanzamento.emit(_passo.x + _passo.y * minf(quota, 1.0), _testo)
+		await get_tree().process_frame
+		_da = Time.get_ticks_usec()
+	return not annulla
+
+
+## Aspetta, senza fermare il gioco, che `finito` torni vero (un lavoro in un altro filo).
+func _aspetta(finito: Callable) -> bool:
+	_lavoro += Time.get_ticks_usec() - _da
+	while not finito.call() and not annulla:
+		await get_tree().process_frame
+	_da = Time.get_ticks_usec()
+	return not annulla
 
 
 # ------------------------------------------------------------------ terreno
 func _terreno() -> void:
 	_mat_terreno = ShaderMaterial.new()
 	_mat_terreno.shader = preload("res://shader/terreno.gdshader")
+	await _pezzi_terreno()
+	if annulla or not await _aspetta(strati_pronti):
+		return
 	_mat_terreno.set_shader_parameter("pesi_a", ImageTexture.create_from_image(Dati.pesi_a))
 	_mat_terreno.set_shader_parameter("pesi_b", ImageTexture.create_from_image(Dati.pesi_b))
 	_mat_terreno.set_shader_parameter("meta", Dati.meta)
-	_mat_terreno.set_shader_parameter("strati", strati_terreno())
-	_mat_terreno.set_shader_parameter("strati_notte", strati_terreno(true))
-	_mat_terreno.set_shader_parameter("variazione", _immagine("res://texture/variazione.png"))
 	_mat_terreno.set_shader_parameter("pelo", -0.05)          # quota dell'acqua (_acqua): a riva la terra è bagnata
+	_mat_terreno.set_shader_parameter("variazione", _immagine("res://texture/variazione.png"))
+	_mat_terreno.set_shader_parameter("strati", strati_terreno())
+	if await respira(0.8):
+		_mat_terreno.set_shader_parameter("strati_notte", strati_terreno(true))
+
+
+## La mesh del terreno a pezzi di 100 m (quelli fuori vista non si disegnano). I vertici cadono sui punti della griglia del
+## server: le quote si leggono da lì, senza passare da `Dati.altezza_terreno` (cinque interpolazioni a vertice).
+func _pezzi_terreno() -> void:
 	var n := Dati.lato_h - 1
 	var passo := Dati.passo_h
+	var h := Dati.altezze
+	var lato := Dati.lato_h
 	var pezzi := int(ceil(float(n) / CELLE_PER_PEZZO))
+	var indici := {}                    # stessa misura del pezzo → stessi triangoli
 	for pj in range(pezzi):
 		for pi in range(pezzi):
 			var i0 := pi * CELLE_PER_PEZZO
@@ -41,27 +124,28 @@ func _terreno() -> void:
 			var nj := mini(CELLE_PER_PEZZO, n - j0)
 			var vert := PackedVector3Array()
 			var norm := PackedVector3Array()
-			var ind := PackedInt32Array()
-			for j in range(nj + 1):
-				for i in range(ni + 1):
-					var x := -Dati.meta + (i0 + i) * passo
-					var z := -Dati.meta + (j0 + j) * passo
-					vert.append(Vector3(x, Dati.altezza_terreno(x, z), z))
-					var dx := Dati.altezza_terreno(x + passo, z) - Dati.altezza_terreno(x - passo, z)
-					var dz := Dati.altezza_terreno(x, z + passo) - Dati.altezza_terreno(x, z - passo)
-					norm.append(Vector3(-dx, 2.0 * passo, -dz).normalized())
-			for j in range(nj):
-				for i in range(ni):
-					var a := j * (ni + 1) + i
-					var b := a + 1
-					var c := a + ni + 1
-					var d := c + 1
-					ind.append_array([a, b, c, b, d, c])
+			for j in range(j0, j0 + nj + 1):
+				var riga := j * lato
+				var su := maxi(j - 1, 0) * lato
+				var giu := mini(j + 1, n) * lato
+				var z := -Dati.meta + j * passo
+				for i in range(i0, i0 + ni + 1):
+					vert.append(Vector3(-Dati.meta + i * passo, h[riga + i], z))
+					norm.append(Vector3(h[riga + maxi(i - 1, 0)] - h[riga + mini(i + 1, n)], 2.0 * passo, h[su + i] - h[giu + i]).normalized())
+			var misura := Vector2i(ni, nj)
+			if not indici.has(misura):
+				var ind := PackedInt32Array()
+				for j in range(nj):
+					for i in range(ni):
+						var a := j * (ni + 1) + i
+						var c := a + ni + 1
+						ind.append_array([a, a + 1, c, a + 1, c + 1, c])
+				indici[misura] = ind
 			var arr := []
 			arr.resize(Mesh.ARRAY_MAX)
 			arr[Mesh.ARRAY_VERTEX] = vert
 			arr[Mesh.ARRAY_NORMAL] = norm
-			arr[Mesh.ARRAY_INDEX] = ind
+			arr[Mesh.ARRAY_INDEX] = indici[misura]
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			var mi := MeshInstance3D.new()
@@ -69,6 +153,8 @@ func _terreno() -> void:
 			mi.mesh = mesh
 			mi.material_override = _mat_terreno
 			add_child(mi)
+			if not await respira(0.7 * (pj * pezzi + pi + 1.0) / (pezzi * pezzi)):
+				return
 
 
 ## Legge un'immagine del progetto. Dall'editor (o dai sorgenti) c'è il file PNG e lo si legge direttamente; negli
@@ -108,27 +194,64 @@ static func strati_terreno(di_notte := false) -> Texture2DArray:
 	return _strati[di_notte]
 
 
+## I due atlanti dei regni si leggono, si tagliano e si riducono in un altro filo mentre si costruisce il resto. Negli
+## eseguibili esportati il PNG non c'è e l'immagine va chiesta alla scheda video: lì si fa quando serve, nel filo di sempre.
+static var _compito_strati := -1
+static func prepara_strati() -> void:
+	if _compito_strati < 0 and _strati.size() < 2 and FileAccess.file_exists("res://texture/terreno.png"):
+		_compito_strati = WorkerThreadPool.add_task(func() -> void:
+			_taglia("t", false)
+			_taglia("t", true), false, "atlanti del terreno")
+
+
+static func strati_pronti() -> bool:
+	return _compito_strati < 0 or WorkerThreadPool.is_task_completed(_compito_strati)
+
+
 ## Riquadri degli atlanti già tagliati (con mipmap): «t3» = riquadro 3 di terreno.png, «m5» = riquadro 5 di
 ## terreno_mappe.png (materiali delle mappe lontane, tools/godot/texture_terreno.py). Di notte «t3» viene da
 ## terreno_notte.png e «m5» da terreno_mappe_notte.png, se ci sono.
 static var _riquadri: Dictionary = {}
 static func _riquadro(nome: String, di_notte := false) -> Image:
-	var file := "res://texture/terreno.png" if nome.begins_with("t") else "res://texture/terreno_mappe.png"
+	if _compito_strati >= 0:
+		WorkerThreadPool.wait_for_task_completion(_compito_strati)       # l'altro filo sta scrivendo in _riquadri
+		_compito_strati = -1
+	var chiave := nome + ("n" if di_notte else "")
+	if not _riquadri.has(chiave):
+		_taglia(nome.substr(0, 1), di_notte)
+	return _riquadri[chiave]
+
+
+## Taglia un atlante («t» o «m») negli 8 riquadri. Se quello della notte non c'è si usano i riquadri del giorno.
+static func _taglia(quale: String, di_notte: bool) -> void:
+	var file := "res://texture/terreno.png" if quale == "t" else "res://texture/terreno_mappe.png"
+	var coda := "n" if di_notte else ""
 	if di_notte:
 		var fn := file.replace(".png", "_notte.png")
 		if FileAccess.file_exists(fn) or ResourceLoader.exists(fn):
 			file = fn
-		else:
-			di_notte = false
-	var chiave := nome + ("n" if di_notte else "")
-	if not _riquadri.has(chiave):
-		var atl := leggi_immagine(file)
-		var lato := atl.get_width() / 4
-		for k in range(8):
-			var im := atl.get_region(Rect2i((k % 4) * lato, (k / 4) * lato, lato, lato))
-			im.generate_mipmaps()
-			_riquadri[nome.substr(0, 1) + str(k) + ("n" if di_notte else "")] = im
-	return _riquadri[chiave]
+		elif _riquadri.has(quale + "0"):
+			for k in range(8):
+				_riquadri[quale + str(k) + coda] = _riquadri[quale + str(k)]
+			return
+	if _riquadri.has(quale + "0" + coda):
+		return
+	var atl := leggi_immagine(file)
+	var lato := atl.get_width() / 4
+	for k in range(8):
+		var im := atl.get_region(Rect2i((k % 4) * lato, (k / 4) * lato, lato, lato))
+		im.generate_mipmaps()
+		_riquadri[quale + str(k) + coda] = im
+
+
+## Quali strati di una pila non hanno un verso (erba, terra, muschio, foglie; non le onde della sabbia né i corsi di pietre): un
+## bit per strato, per `giranti` in terreno.gdshader.
+static func senza_verso(nomi: Array) -> int:
+	var out := 0
+	for i in range(nomi.size()):
+		if String(nomi[i]) in ["t0", "t1", "t2", "t4", "m0", "m1", "m2", "m6", "m7"]:
+			out |= 1 << i
+	return out
 
 
 ## Pila di 8 materiali scelti fra i due atlanti (l'ordine è quello dei pesi in terreno.gdshader).
@@ -195,6 +318,7 @@ func _acqua() -> void:
 
 
 # ------------------------------------------------------------------ vegetazione
+const NATURA := "res://modelli/natura.glb"
 const TINTE := {
 	"pino": [Color(0.85, 1.0, 0.85), Color(1.0, 1.05, 0.9), Color(0.9, 1.0, 1.0)],
 	"ciliegio": [Color(1, 1, 1), Color(1.05, 0.95, 1), Color(0.95, 0.92, 0.98)],
@@ -205,7 +329,7 @@ const TINTE := {
 
 
 func _vegetazione() -> void:
-	var scena: PackedScene = load("res://modelli/natura.glb")
+	var scena := load(NATURA) as PackedScene         # (non in un altro filo: vedi Personaggio.prepara)
 	if scena == null:
 		push_warning("natura.glb non importato: apri il progetto nell'editor una volta.")
 		return
@@ -228,6 +352,8 @@ func _vegetazione() -> void:
 		var vista := 130.0 if specie == "cespuglio" else 240.0
 		_semina(forme.get(specie + "_tronco"), corteccia, arr, 1.0, 0.0, [], specie != "cespuglio", minf(vista, 170.0))
 		_semina(forme.get(specie + "_chioma"), chioma, arr, 1.0, 0.0, TINTE[specie], true, vista)
+		if not await respira():
+			return
 	var rocce: Array = liste.get("roccia", [])
 	for v in range(3):
 		var parte := []
@@ -292,8 +418,8 @@ func _villaggio(kid: String) -> void:
 	radice.name = "Villaggio_" + kid
 	radice.position = Vector3(f.x, y0, f.z)
 	radice.rotation.y = f.a
-	add_child(radice)
 
+	# (la radice entra nella scena solo alla fine, già fusa: aggiungere al volo un migliaio di pezzi costa di più)
 	for b in disp.buildings:
 		var ruotata := absf(absf(float(b.face)) - PI / 2.0) < 0.1
 		var w: float = b.d if ruotata else b.w
@@ -307,6 +433,9 @@ func _villaggio(kid: String) -> void:
 		m.position = Vector3(b.x, 0, b.z)
 		m.rotation.y = float(b.face)
 		radice.add_child(m)
+		if not await respira(0.1):
+			radice.free()
+			return
 
 	var teli := {"armi": Color(0.62, 0.16, 0.14), "erbe": Color(0.20, 0.46, 0.26)}
 	for s in disp.stalls:
@@ -344,6 +473,9 @@ func _villaggio(kid: String) -> void:
 		tr.position = Vector3(sin(a) * R, 0, cos(a) * R)
 		tr.rotation.y = a
 		radice.add_child(tr)
+		if not await respira(0.3):
+			radice.free()
+			return
 	for a in disp.gates:
 		var luce: float = R * float(disp.gateHalf) * 2.0 + 1.2
 		var p := Edifici.porta(luce, tetto_col, accento)
@@ -357,7 +489,12 @@ func _villaggio(kid: String) -> void:
 		var asta := Edifici.cilindro(0.07, 0.09, 6.0, Vector3(sx * 10.5, 3.0, 36.5), Edifici.legno(Edifici.LEGNO), radice, 8)
 		Edifici.scatola(Vector3(0.9, 2.6, 0.04), Vector3(0.52, 1.5, 0), Edifici.mat(accento, 0.85), asta)
 	# centinaia di pezzi (travi, muri, coppi) diventano poche mesh, una per materiale
-	Edifici.fondi(radice, 330.0)
+	if await respira(0.45):
+		await Edifici.fondi(radice, 330.0, respira)
+	if annulla:
+		radice.free()
+	else:
+		add_child(radice)
 
 
 ## Torri, lanterne appese, merci e alberi in vaso. Tutto sta sopra ostacoli che il server conosce già (mura, case)

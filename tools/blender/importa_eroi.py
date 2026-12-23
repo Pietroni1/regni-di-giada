@@ -21,7 +21,7 @@ SRC, OUT = os.path.abspath(argv[0]), os.path.abspath(argv[1])
 sys.argv = sys.argv[:sys.argv.index('--') + 1] + [tempfile.mkdtemp(), OUT] + argv[2:]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importa_mixamo as M
-from completi import crea_completi
+from completi import SCHIENE, crea_completi
 from volti import crea_volti
 
 ANIM_FILE = 'eroe_anim.glb'
@@ -440,6 +440,16 @@ def corpo(nome, file, capigliature):
         M.esporta(out, export_image_format='WEBP', **kw)
     except TypeError:
         M.esporta(out, **kw)
+    if SCHIENE:
+        # per i capelli lunghi sopra i mantelli (completi.py, `misura_schiene`)
+        fs = os.path.join(OUT, 'schiena.json')
+        tutte = {}
+        if os.path.exists(fs):
+            with open(fs, encoding='utf-8') as fh:
+                tutte = json.load(fh)
+        tutte[nome] = SCHIENE
+        with open(fs, 'w', encoding='utf-8') as fh:
+            json.dump(tutte, fh, separators=(',', ':'))
     print(f'corpo {nome}: {len(ob.data.vertices)} vertici, ossa {len(arm.data.bones)}, capi {capi}, {os.path.getsize(out) / 1e6:.1f} MB')
     return capi
 

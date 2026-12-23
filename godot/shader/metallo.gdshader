@@ -109,5 +109,4 @@ void fragment() {
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.25;
 	NORMAL = rilievo(NORMAL, VERTEX, h, 0.0035 * (1.0 - lacca * 0.5));
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 }

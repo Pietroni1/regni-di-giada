@@ -2,7 +2,23 @@ class_name Gioco
 extends Node3D
 ## La partita: riceve lo stato dal server, muove il proprio personaggio, gestisce visuale, bersagli e tecniche.
 ## Il server resta autoritativo: qui si mandano intenzioni (`move`, `atk`, `skill`) e si mostra quello che risponde.
+##
+## Nasce un pezzo per volta (il mondo dura un paio di secondi e intanto il velo deve muoversi):
+##   gioco = Gioco.new(); gioco.avanzamento.connect(velo.avanza); add_child(gioco)
+##   if await gioco.pronto: …        ora si può chiedere al server di entrare (`play`); falso = nel frattempo si è
+##                                   chiamata `smetti()` e il nodo si toglie da sé
+## Finché non è pronto il ramo è fermo (process_mode): nessuno dei suoi pezzi lavora con gli altri ancora mancanti.
+## Uscendo rimette a posto ciò che non è suo: luce e ambiente della scena, tempo, uniformi, statiche (vedi _exit_tree).
 
+signal avanzamento(quanto: float, testo: String)
+signal pronto(riuscito: bool)
+
+const MODELLI := ["base_uomo", "base_donna", "eroe_anim", "animali", "mostri", "destrieri", "creatura_mannaro"]      # si caricano uno per volta (Personaggio.prepara)
+
+var costruito := false
+var tempi := {}                    # quanto è durato ogni pezzo della costruzione (millisecondi di lavoro)
+var _smesso := false
+var _scena_prima := {}             # luce e ambiente come li ha trovati
 var mondo: Mondo
 var hud: Hud
 var fx: Effetti
@@ -72,27 +88,125 @@ var _sole_base: Dictionary = {}
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_DISABLED
+	_ricorda_scena()
+	_costruisci()
+
+
+## Chi se ne va mentre si costruisce: ci si ferma al primo respiro, si avvisa (`pronto` falso) e il nodo si toglie.
+func smetti() -> void:
+	_smesso = true
+	if mondo != null:
+		mondo.annulla = true
+	if costruito:
+		queue_free()
+
+
+## I pezzi della partita dopo il mondo: [funzione, testo per chi aspetta, peso (millisecondi misurati)]. L'ordine conta:
+## Tenebra cerca l'acqua del mondo, i pannelli vanno dentro l'interfaccia, i messaggi si ascoltano quando c'è tutto.
+func _passi() -> Array:
+	return [
+		[_fai_interfaccia, "Si srotolano le mappe", 100.0],
+		[_fai_aria, "Il cielo prende il suo colore", 10.0],
+		[_fai_suoni, "Si alza il vento", 15.0],
+		[_fai_pannelli, "Qualcuno appende gli incarichi del giorno", 90.0],
+		[_fai_luci, "Le lucciole aspettano la sera", 40.0],
+		[_ascolta, "", 5.0]]
+
+
+const PESO_MONDO := 1700.0
+const PESO_MODELLI := 450.0         # senza i due corpi, che di solito ha già caricato la soglia
+const PESO_FOTOGRAMMA := 150.0       # uno dei primi fotogrammi: la scheda video prepara i colori di ciò che vede
+
+func _costruisci() -> void:
+	var passi := _passi()
+	var totale := PESO_MONDO + PESO_MODELLI + PESO_FOTOGRAMMA * (1 + Mondo.NUOVI.size())
+	for p in passi:
+		totale += float(p[2])
+	Personaggio.prepara(MODELLI)
 	mondo = Mondo.new()
 	add_child(mondo)
+	mondo.avanzamento.connect(func(quanto: float, testo: String) -> void: avanzamento.emit(quanto * PESO_MONDO / totale, testo))
+	var bene: bool = await mondo.costruisci()
+	tempi = mondo.tempi
+	var fatto := PESO_MONDO
+	for p in passi:
+		if not bene or _smesso:
+			return _finisci(false)
+		avanzamento.emit(fatto / totale, p[1])
+		var da := Time.get_ticks_usec()
+		(p[0] as Callable).call()
+		tempi[(p[0] as Callable).get_method().trim_prefix("_")] = snappedf((Time.get_ticks_usec() - da) / 1000.0, 0.1)
+		fatto += float(p[2])
+		bene = await mondo.respira()
+	var modelli := 0.0
+	while not _smesso:
+		avanzamento.emit((fatto + modelli) / totale, "Gli abitanti escono di casa")
+		await get_tree().process_frame               # prima si ridisegna il velo, poi si carica il prossimo
+		if Personaggio.arrivati():
+			break
+		modelli = minf(modelli + PESO_MODELLI / 4.0, PESO_MODELLI)
+	fatto += PESO_MODELLI
+	# i primi fotogrammi si disegnano qui, prima di entrare: ogni cosa nuova che appare ferma tutto il tempo di preparare i
+	# suoi shader, e il personaggio non deve stare intanto nel mondo senza che chi gioca lo veda. Prima il cielo e l'aria da
+	# soli, poi il mondo un gruppo per volta: il velo si ferma poco e spesso, invece di una volta sola e a lungo
+	var gruppi := [[]]
+	for g: Array in mondo.gruppi:
+		gruppi.append(g.filter(func(n: Node) -> bool: return n is Node3D and n.visible))
+		for n: Node3D in gruppi[-1]:
+			n.hide()
+	if not _smesso:
+		_guarda_il_borgo()
+	for g: Array in gruppi:
+		if _smesso:
+			return _finisci(false)
+		avanzamento.emit(fatto / totale, "Il mondo si desta")
+		for n: Node3D in g:
+			n.show()
+		await get_tree().process_frame
+		fatto += PESO_FOTOGRAMMA
+	_finisci(not _smesso)
+
+
+func _finisci(bene: bool) -> void:
+	if bene:
+		costruito = true
+		process_mode = Node.PROCESS_MODE_INHERIT
+		avanzamento.emit(1.0, "")
+	pronto.emit(bene)
+	if not bene:
+		if cam != null and cam.get_parent() == null:
+			cam.free()                   # la visuale entra nella scena solo alla fine: qui è ancora di nessuno
+		queue_free()
+
+
+func _fai_interfaccia() -> void:
 	fx = Effetti.new()
 	add_child(fx)
-	cam = Camera3D.new()
+	cam = Camera3D.new()             # entra nella scena solo alla fine (_guarda_il_borgo): finché non c'è una visuale il mondo non si disegna
 	cam.far = 620.0
 	cam.fov = 60.0
-	add_child(cam)
-	cam.make_current()
 	hud = Hud.new()
 	hud.gioco = self
 	add_child(hud)
+
+
+func _fai_aria() -> void:
 	cielo = Cielo.new()
 	cielo.gioco = self
 	add_child(cielo)
-	var voci_ambiente := AmbienteSonoro.new()      # vento, pioggia, grilli, gufo, lupo, campana (ambiente_sonoro.gd)
-	voci_ambiente.gioco = self
-	add_child(voci_ambiente)
 	tenebra = Tenebra.new()
 	tenebra.gioco = self
 	add_child(tenebra)
+
+
+func _fai_suoni() -> void:
+	var voci_ambiente := AmbienteSonoro.new()      # vento, pioggia, grilli, gufo, lupo, campana (ambiente_sonoro.gd)
+	voci_ambiente.gioco = self
+	add_child(voci_ambiente)
+
+
+func _fai_pannelli() -> void:
 	viaggi = Viaggi.new()
 	viaggi.gioco = self
 	hud.radice.add_child(viaggi)
@@ -114,6 +228,11 @@ func _ready() -> void:
 	mappa = MappaGrande.new()
 	mappa.gioco = self
 	hud.radice.add_child(mappa)
+
+
+## Funghi, cristalli e banchi di nebbia (tenebra.gd li semina la prima volta che si mostra una zona) e l'anello del bersaglio.
+func _fai_luci() -> void:
+	_ambiente("")
 	anello_bersaglio = MeshInstance3D.new()
 	var t := TorusMesh.new()
 	t.inner_radius = 0.92
@@ -126,8 +245,55 @@ func _ready() -> void:
 	anello_bersaglio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	anello_bersaglio.visible = false
 	add_child(anello_bersaglio)
+
+
+func _ascolta() -> void:
 	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
+
+
+## La visuale si accende davanti a una porta del borgo più vicino a chi sta per arrivare: lì c'è un po' di tutto.
+var partenza := ""                   # il regno di chi entra (principale.gd)
+func _guarda_il_borgo() -> void:
+	add_child(cam)
+	cam.make_current()
+	var kid: String = partenza if Dati.KINGDOMS.has(partenza) else String(Dati.KINGDOMS.keys()[0])
+	var da := Dati.nel_villaggio(kid, 0.0, 34.0)
+	var a := Dati.nel_villaggio(kid, 0.0, 0.0)
+	cam.position = Dati.suolo(da.x, da.y) + Vector3(0, 7.0, 0)
+	cam.look_at(Dati.suolo(a.x, a.y) + Vector3(0, 2.0, 0))
+
+
+# ------------------------------------------------------------------ ciò che non è della partita
+func _ricorda_scena() -> void:
+	var radice := get_tree().current_scene
+	var we: WorldEnvironment = radice.get_node_or_null("Ambiente") if radice != null else null
+	var sole: DirectionalLight3D = radice.get_node_or_null("Sole") if radice != null else null
+	if we != null:
+		_scena_prima["ambiente"] = we.environment
+	if sole != null:
+		_scena_prima["sole"] = {}
+		for k in ["visible", "global_transform", "light_color", "light_energy", "shadow_opacity", "light_volumetric_fog_energy"]:
+			_scena_prima.sole[k] = sole.get(k)
+
+
+## Uscendo (cambio di personaggio, collegamento perduto) tutto torna com'era: la partita dopo deve partire da capo.
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	Personaggio.vento = Vector2.ZERO
+	Scenografia.posatoi.clear()
+	Scenografia.cupi.clear()
+	RenderingServer.global_shader_parameter_set(&"notte", 0.0)
+	RenderingServer.global_shader_parameter_set(&"bagnato", 0.0)
+	Tenebra.buio = 0.0
+	var radice := get_tree().current_scene
+	var we: WorldEnvironment = radice.get_node_or_null("Ambiente") if radice != null else null
+	var sole: DirectionalLight3D = radice.get_node_or_null("Sole") if radice != null else null
+	if we != null and _scena_prima.has("ambiente"):
+		we.environment = _scena_prima.ambiente
+	if sole != null and _scena_prima.has("sole"):
+		for k in _scena_prima.sole:
+			sole.set(k, _scena_prima.sole[k])
 
 
 ## Primo messaggio dopo `play`: chi sono e dove.
@@ -143,7 +309,7 @@ func entra(m: Dictionary) -> void:
 	var c: Dictionary = Dati.costanti.CENTER
 	yaw = atan2(me.x - float(c.x), me.z - float(c.z))
 	me.r = yaw + PI
-	hud.riga_chat(Tasti.sostituisci("Benvenuto nei Regni di Giada. {avanti}{sinistra}{indietro}{destra} per muoverti, tasto destro per girare la visuale, {bersaglio} per il bersaglio, {barra_1}-{barra_10} per le tecniche, {amici} per gli amici."), Hud.ORO)
+	hud.riga_chat(Tasti.sostituisci("Benvenut" + ("a" if String(m.get("sx", "m")) == "f" else "o") + " nei Regni di Giada. {avanti}{sinistra}{indietro}{destra} per muoverti, tasto destro per girare la visuale, {bersaglio} per il bersaglio, {barra_1}-{barra_10} per le tecniche, {amici} per gli amici."), Hud.ORO)
 
 
 func ora() -> float:
@@ -158,17 +324,7 @@ func nome_zona() -> String:
 		return lontana
 	if me.x > float(Dati.costanti.DUNGEON_X):
 		return String(cripta.definizione.name) if cripta != null else String(Dati.gioco.DUNGEON.name)
-	for kid in Dati.KINGDOMS:
-		var v: Dictionary = Dati.KINGDOMS[kid].village
-		if Vector2(me.x - float(v.x), me.z - float(v.z)).length() < float(Dati.costanti.SAFE_RADIUS):
-			return String(Dati.KINGDOMS[kid].villageName)
-	for l in Dati.gioco.get("LUOGHI", []):
-		if Vector2(me.x - float(l.x), me.z - float(l.z)).length() < float(l.quiete):
-			return String(l.nome)
-	var c: Dictionary = Dati.costanti.CENTER
-	if Vector2(me.x - float(c.x), me.z - float(c.z)).length() < 95.0:
-		return "Altopiano delle Spade Spezzate"
-	return "Terre di Confine"
+	return MappaGrande.zona_mondo(me.x, me.z)
 
 
 # ------------------------------------------------------------------ messaggi dal server

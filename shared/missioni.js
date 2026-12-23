@@ -49,9 +49,9 @@ export const CATENA = [
     ob: [{ tipo: 'uccidi', mob: ['cinghiale'], n: 8, testo: 'Cinghiali cacciati' }],
     premio: { exp: 0.6, equip: [{ slot: 'weapon', liv: 5, r: 1 }] } },
   { id: 'c05', titolo: 'Il sentiero delle Vie', liv: 5, da: 'armi', a: 'maestro',
-    testo: "«Le armi non bastano: ogni guerriero cammina su una Via. Torna dall'Eremita: apri la finestra Abilità (K) e scegli la tua.»",
+    testo: "«Le armi non bastano: ogni guerriero cammina su una Via. Torna dall'Eremita: apri la finestra Abilità ({abilita}) e scegli la tua.»",
     fine: "«La scelta è fatta, e non si torna indietro. Ora la tua tecnica ha un nome.»",
-    ob: [{ tipo: 'via', testo: 'Scegli la tua Via (finestra Abilità, K)' }],
+    ob: [{ tipo: 'via', testo: 'Scegli la tua Via (finestra Abilità, {abilita})' }],
     premio: { exp: 0.5, oggetti: [['ginseng_p', 10], ['loto_p', 5]] } },
   { id: 'c06', titolo: 'Il Lupo Anziano', liv: 5, da: 'maestro', a: 'guardia',
     testo: "«Un lupo dal pelo d'argento guida i branchi della piana. È vecchio, ma ha ucciso cacciatori più esperti di te.»",
@@ -148,7 +148,7 @@ export const CATENA = [
   // ---------------------------------------------------------------- Sentieri Lontani: la Selva (28-37)
   { id: 'c24', titolo: 'Sentieri Lontani', liv: 28, da: 'maestro', a: 'guida',
     testo: "«Oltre i monti c'è la Selva dei Mille Steli. La Viandante Lu, alla porta est del villaggio, conosce la strada.»",
-    fine: "«Benvenuto fra le canne. Ascolta: quando il vento si ferma, qualcosa sta cacciando.»",
+    fine: "«Eccoti fra le canne. Ascolta: quando il vento si ferma, qualcosa sta cacciando.»",
     ob: [{ tipo: 'luogo', zona: 'selva', testo: 'Raggiungi la Selva dei Mille Steli' }],
     premio: { exp: 0.4, tael: 1000 } },
   { id: 'c25', titolo: 'Lupi delle Canne', liv: 29, da: 'guida', a: 'guida',
@@ -257,7 +257,7 @@ export const CATENA = [
     premio: { exp: 0.6, equip: [{ slot: 'feet', liv: 55, r: 2 }] } },
   { id: 'c45', titolo: 'Il cielo in tasca', liv: 60, da: 'guida', a: 'guida',
     testo: "«Le squame di chi vive nel lago riflettono il cielo anche al chiuso. Mettendone insieme abbastanza si legge quello che l'acqua ha visto.»",
-    fine: "«Si vede un re che consegna qualcosa al lago, e due mani di pietra che lo prendono. Non era un tesoro: era la sua parola.»",
+    fine: "«Si vede un re che consegna qualcosa al lago, e una mano di pietra che si chiude piano. Non era un tesoro: era la sua parola.»",
     ob: [{ tipo: 'raccogli', item: 'squama_specchio', prob: 0.5, n: 8, mob: ['serpe_lago', 'campana_errante', 'sacerdote_loto'], testo: 'Squame di Specchio' }],
     premio: { exp: 0.8, equip: [{ slot: 'weapon', liv: 60, r: 2 }] } },
   { id: 'c46', titolo: 'Il sonno leggero', liv: 63, da: 'guida', a: 'guida',
@@ -411,16 +411,21 @@ export const NPC_MISSIONI = {
 };
 
 // Cosa si sblocca a ogni livello (avviso al passaggio di livello; quelli delle tecniche e degli oggetti li aggiunge il server).
+// I tasti sono segnaposto {azione} di godot/script/tasti.gd: li scrive il client (Rete), perché chi gioca può cambiarli.
 export const SBLOCCHI = {
   2: 'Colpo finale: scarica la risorsa e i punti accumulati.',
   3: "Interruzione: spezza i lanci dei nemici e li stordisce.",
-  5: "Puoi scegliere la Via dall'Eremita Shou (finestra Abilità, K).",
-  8: 'Potenziamento di classe e primi obelischi corrotti nelle Terre di Confine.',
+  5: "Puoi scegliere la Via dall'Eremita Shou (finestra Abilità, {abilita}).",
+  8: 'Aura di classe: un tasto la accende, e resta accesa. Nelle Terre di Confine, i primi obelischi corrotti.',
   10: "Cavalcature dallo Stalliere, PvP fuori dalle mura, Arena del Loto Cremisi (dalla Viandante Lu).",
-  15: 'Tecnica Suprema (tasto V) e Razziatori delle Gole nelle Terre di Confine.',
+  15: 'Tecnica Suprema ({suprema}) e Razziatori delle Gole nelle Terre di Confine.',
   17: "L'Altopiano delle Spade Spezzate ti aspetta.",
-  20: 'Prove del Sigillo dal Custode Yun: la cripta, da soli o in gruppo. Un incarico giornaliero in più.',
+  20: 'Prove del Sigillo dal Custode Yun: la Cripta, da soli o in gruppo. Un incarico giornaliero in più.',
   25: 'Il Generale Senza Volto, al centro dell\'Altopiano: meglio in gruppo.',
   28: 'Selva dei Mille Steli (livelli 30-40), dalla Viandante Lu.',
+  35: 'Forgia del Drago Addormentato, la seconda Prova del Sigillo: dal Custode Yun.',
   38: 'Distesa dei Venti Rossi (livelli 40-50), dalla Viandante Lu.',
+  45: 'Giardino della Luna Sommersa, la terza Prova del Sigillo: dal Custode Yun.',
+  46: 'Vestigia del Trono Vuoto (livelli 48-56), dalla Viandante Lu.',
+  54: 'Lago del Cielo Capovolto (livelli 56-64), dalla Viandante Lu.',
 };

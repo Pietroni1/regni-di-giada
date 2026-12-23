@@ -1,18 +1,40 @@
 extends Node
-## Suoni del gioco, tutti generati da codice all'avvio (nessun file audio): colpi, fendenti, saette, magie, interfaccia.
-## Uso: Suoni.suona("colpo") oppure Suoni.suona("fulmine", -4.0, 0.9) con volume in dB e intonazione.
+## I suoni del gioco (autoload: sopravvive al passaggio fra la soglia e il mondo). Tre modi di chiamarli:
+##   Suoni.suona("fulmine", -4.0, 0.9)   un colpo solo, con volume in dB e intonazione;
+##   Suoni.musica("tema_soglia")         la musica ad anello, in dissolvenza incrociata con quella di prima ("" = silenzio);
+##   Suoni.fondo("ambiente_soglia")      il fondo d'ambiente ad anello, allo stesso modo; per tutti e due valgono anche i secondi
+##                                       della dissolvenza e il volume in dB: Suoni.fondo("vento", 3.0, -14.0).
+## Gli effetti di combattimento si calcolano all'avvio (`_crea`: 0,2 s in tutto); musica, fondi, versi e interfaccia sono file
+## `res://suoni/NOME.ogg` generati da `tools/suoni/genera.py`: per aggiungerne uno basta metterlo lì e chiamarlo per nome.
+## Un nome che non c'è tace, e lo scrive una volta sola nel registro.
+## Canali sotto `Master`: `Musica`, `Ambiente`, `Effetti`; i volumi li tiene Impostazioni.
 
 const FREQ := 22050
+const CANALI := ["Musica", "Ambiente", "Effetti"]
 
 var _campioni: Dictionary = {}
+var _file: Dictionary = {}       # nome → AudioStream di res://suoni (null se non c'è)
+var _musica: Pista
+var _fondo: Pista
 var _voci: Array = []
 var _prossima := 0
 var _ultimo: Dictionary = {}     # nome → millisecondi dell'ultima volta (per non sovrapporre dieci colpi identici)
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for canale: String in CANALI:
+		if AudioServer.get_bus_index(canale) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, canale)
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	_musica = Pista.new("Musica")
+	add_child(_musica)
+	_fondo = Pista.new("Ambiente")
+	add_child(_fondo)
 	for i in range(12):
 		var p := AudioStreamPlayer.new()
+		p.bus = "Effetti"
 		add_child(p)
 		_voci.append(p)
 	# nome: [durata, funzione(t, durata) → ampiezza -1..1]
@@ -83,7 +105,9 @@ func _crea(nome: String, durata: float, f: Callable) -> void:
 
 
 func suona(nome: String, volume_db := 0.0, intonazione := 1.0) -> void:
-	if not _campioni.has(nome):
+	var calcolato := _campioni.has(nome)
+	var suono: AudioStream = _campioni[nome] if calcolato else flusso(nome)
+	if suono == null:
 		return
 	var ora := Time.get_ticks_msec()
 	if ora - int(_ultimo.get(nome, -1000)) < 45:
@@ -91,7 +115,81 @@ func suona(nome: String, volume_db := 0.0, intonazione := 1.0) -> void:
 	_ultimo[nome] = ora
 	var p: AudioStreamPlayer = _voci[_prossima]
 	_prossima = (_prossima + 1) % _voci.size()
-	p.stream = _campioni[nome]
+	p.stream = suono
 	p.volume_db = volume_db - 4.0
-	p.pitch_scale = intonazione * randf_range(0.95, 1.05)
+	# i colpi variano un poco ogni volta; i file sono accordati alla musica e a tempo con la scena: restano come sono
+	p.pitch_scale = intonazione * (randf_range(0.95, 1.05) if calcolato else 1.0)
 	p.play()
+
+
+## La musica: passa a `nome` in `sfuma` secondi, "" la spegne. Lo stesso nome due volte non la fa ricominciare.
+func musica(nome: String, sfuma := 3.0, volume_db := 0.0) -> void:
+	_musica.passa(nome, anello(nome), sfuma, volume_db)
+
+
+## Il fondo d'ambiente fuori dal mondo (nel mondo ci pensa ambiente_sonoro.gd): come `musica`, sul canale Ambiente.
+func fondo(nome: String, sfuma := 3.0, volume_db := 0.0) -> void:
+	_fondo.passa(nome, anello(nome), sfuma, volume_db)
+
+
+## Il file `res://suoni/NOME.ogg`, tenuto da parte dopo la prima volta; null se non c'è.
+func flusso(nome: String) -> AudioStream:
+	if not _file.has(nome):
+		var percorso := "res://suoni/%s.ogg" % nome
+		var suono: AudioStream = null
+		if ResourceLoader.exists(percorso):
+			suono = load(percorso)
+		if suono == null and FileAccess.file_exists(percorso):          # appena generato, non ancora importato
+			suono = AudioStreamOggVorbis.load_from_file(percorso)
+		if suono == null:
+			print("Suoni: «%s» non c'è, si tace" % nome)
+		_file[nome] = suono
+	return _file[nome]
+
+
+## Lo stesso, ma che ricomincia da capo senza stacco. Il ciclo si mette qui e non nell'importazione: rigenerando il file resta.
+func anello(nome: String) -> AudioStream:
+	var suono: AudioStream = null if nome == "" else flusso(nome)
+	if suono is AudioStreamOggVorbis:
+		suono.loop = true
+	return suono
+
+
+## Una pista ad anello: ciò che arriva sale mentre ciò che c'era scende, a potenza costante (a metà strada non c'è un buco).
+class Pista extends Node:
+	var nome := ""                         # che cosa suona adesso ("" = niente)
+	var _canale := "Master"
+	var _voci: Array[Dictionary] = []      # { nome, p: AudioStreamPlayer, forza: dB, quota: 0-1, passo: quanto al secondo }
+
+	func _init(canale: String) -> void:
+		_canale = canale
+
+	func passa(nuovo: String, suono: AudioStream, sfuma: float, volume_db: float) -> void:
+		if nuovo == nome:
+			return
+		nome = nuovo
+		var passo := 1.0 / maxf(sfuma, 0.02)
+		var gia := false
+		for v in _voci:
+			var lui: bool = v.nome == nuovo      # si stava spegnendo: risale da dov'era
+			v.passo = passo if lui else -passo
+			gia = gia or lui
+		if suono == null or gia:
+			return
+		var p := AudioStreamPlayer.new()
+		p.bus = _canale
+		p.stream = suono
+		p.volume_db = -80.0
+		add_child(p)
+		p.play()
+		_voci.append({"nome": nuovo, "p": p, "forza": volume_db, "quota": 0.0, "passo": passo})
+
+	func _process(dt: float) -> void:
+		for i in range(_voci.size() - 1, -1, -1):
+			var v := _voci[i]
+			# mentre si carica un fotogramma può durare secondi: la dissolvenza va a passi piccoli lo stesso
+			v.quota = clampf(v.quota + v.passo * minf(dt, 0.1), 0.0, 1.0)
+			v.p.volume_db = v.forza + linear_to_db(maxf(sin(v.quota * PI * 0.5), 0.0001))
+			if v.quota <= 0.0 and v.passo < 0.0:
+				v.p.queue_free()
+				_voci.remove_at(i)

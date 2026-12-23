@@ -166,7 +166,15 @@ wss.on('connection', (ws) => {
       const acc = db.account(user);
       const key = acc.user.toLowerCase();
       const prev = online.get(key);
-      if (prev && prev !== sess) { prev.send({ t: 'kicked', m: 'Il tuo account è stato aperto da un altro dispositivo.' }); prev.ws.close(); }
+      if (prev && prev !== sess) {
+        // chi c'era prima esce subito dal mondo: se gli è caduta la rete il suo collegamento resta muto per un pezzo, e chi
+        // rientra troverebbe un'altra copia di sé. Il motivo viaggia nella chiusura: un messaggio mandato un istante prima il
+        // client Godot lo perde (chiudendosi svuota la coda)
+        if (prev.player) { world.removePlayer(prev.player); prev.player = null; db.save(); }
+        prev.user = null;
+        const m = 'Il tuo account è stato aperto da un altro dispositivo.';
+        prev.send({ t: 'kicked', m }); prev.ws.close(4000, m);
+      }
       online.set(key, sess);
       sess.user = acc.user;
       // GM_EXTRA / GM_ACCOUNTS (variabili d'ambiente, solo per le prove con più bot): altri account GM oltre a quelli di config.json

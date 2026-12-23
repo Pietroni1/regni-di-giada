@@ -40,5 +40,4 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.15;
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 }

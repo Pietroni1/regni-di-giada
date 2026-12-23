@@ -20,5 +20,4 @@ void fragment() {
 	NORMAL = rilievo(NORMAL, VERTEX, (1.0 - colonna * colonna) * 0.8 + smoothstep(0.0, 0.18, riga) * 0.3, 0.05);
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.3;
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 }

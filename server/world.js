@@ -78,6 +78,9 @@ function normalizeEquip(s) {
   return s;
 }
 
+// La desinenza giusta per un personaggio (giocatore, voce salvata) o per un mostro (`fem: true` nei suoi dati): «entrat${oa(p)}».
+export const oa = (x) => ((x.ch || x).sex === 'f' || x.fem ? 'a' : 'o');
+
 export function newCharacter(name, cls, kingdom, sex = 'm', aspetto = null) {
   const c = CLASSES[cls];
   const sp = villageSpawn(kingdom);
@@ -404,7 +407,7 @@ export class World {
       t: 'enter', id: p.id, name: p.name, cls: p.cls, kd: p.kingdom, sx: ch.sex === 'f' ? 'f' : 'm', asp: ch.asp || null, gm: p.gm ? 1 : 0, x: r1(p.x), z: r1(p.z),
       pvp: this.cfg.pvp ? 1 : 0, pvpMin: this.cfg.pvpMinLevel,
     });
-    this.broadcast({ t: 'sys', m: `${p.name} (${KINGDOMS[p.kingdom].short}) è entrato nel mondo.` });
+    this.broadcast({ t: 'sys', m: `${p.name} (${KINGDOMS[p.kingdom].short}) è entrat${oa(p)} nel mondo.` });
     this.missioniEntra(p);   // missioni (server/missioni.js): stato, incarichi del giorno, segni sui PNG
     this.altoLivelloEntra(p);   // boss del mondo, titoli, imprese (server/altolivello.js)
     this.rientra(p);         // disconnesso da poco: torna nel gruppo e nella Prova
@@ -1499,8 +1502,8 @@ export class World {
     if (!sk || p.dead) return;
     const t = NOW();
     const lvl = this.lvlOf(p, sid);
-    if (p.mounted && !sk.mount) return this.skfail(p, sid, 'Scendi da cavallo per usare le tecniche della tua classe (R)');
-    if (!lvl) return this.skfail(p, sid, sk.mount ? (sk.cls !== p.cls ? 'Questa tecnica a cavallo è di un\'altra classe' : p.mounted ? `Il destriero deve essere di livello ${sk.hlvl}` : 'Le tecniche a cavallo si usano in sella (R)') : 'Non conosci ancora questa abilità');
+    if (p.mounted && !sk.mount) return this.skfail(p, sid, 'Scendi da cavallo per usare le tecniche della tua classe ({cavalcatura})');
+    if (!lvl) return this.skfail(p, sid, sk.mount ? (sk.cls !== p.cls ? 'Questa tecnica a cavallo è di un\'altra classe' : p.mounted ? `Il destriero deve essere di livello ${sk.hlvl}` : 'Le tecniche a cavallo si usano in sella ({cavalcatura})') : 'Non conosci ancora questa abilità');
     if (p.stunUntil > t) return this.skfail(p, sid, 'Sei stordito!');
     if ((p.cds[sid] || 0) > t + 150) return this.skfail(p, sid, 'Abilità in ricarica');
     if (!sk.offgcd && (p.gcdUntil > t + 150 || p.casting)) return this.skfail(p, sid);
@@ -2241,7 +2244,7 @@ export class World {
     inst.forces += dg.forces[m.type] || 0;
     if (d.dungeonBoss) {
       inst.bossDead = true;
-      if (inst.forces < dg.forcesNeeded) this.instBroadcast(inst, { t: 'notice', m: `${d.name.split(',')[0]} è caduto! Mancano ancora forze nemiche (${Math.round(inst.forces)}%/${dg.forcesNeeded}%).` });
+      if (inst.forces < dg.forcesNeeded) this.instBroadcast(inst, { t: 'notice', m: `${d.name.split(',')[0]} è cadut${oa(d)}! Mancano ancora forze nemiche (${Math.round(inst.forces)}%/${dg.forcesNeeded}%).` });
     }
     if (inst.affixes.includes('brace') && !d.boss && !d.explode) {
       inst.hazards.push({ x: m.x, z: m.z, r: 3, until: NOW() + 6000, dmg: Math.max(1, Math.round(m.atk * 0.35)) });
@@ -2425,7 +2428,7 @@ export class World {
     if (party.members.length >= 5) return this.err(q, 'Il gruppo è al completo');
     party.members.push(q.id);
     q.party = party.id;
-    this.partySys(party, `${q.name} si è unito al gruppo.`);
+    this.partySys(party, `${q.name} si è unit${oa(q)} al gruppo.`);
   }
 
   // disconnesso: il posto resta tenuto per RIENTRO_MS (party.assenti) e il gruppo non si scioglie nel frattempo
@@ -2443,7 +2446,7 @@ export class World {
     if (this.controllaAssenti(party)) return;
     if (party.leader === p.id) party.leader = party.members[0];
     party.last = '';
-    this.partySys(party, disconnesso ? `${p.name} si è disconnesso: se rientra entro 5 minuti torna nel gruppo.` : `${p.name} ha lasciato il gruppo.`);
+    this.partySys(party, disconnesso ? `${p.name} si è disconness${oa(p)}: se rientra entro 5 minuti torna nel gruppo.` : `${p.name} ha lasciato il gruppo.`);
   }
 
   onPartyKick(p, id) {
@@ -2763,7 +2766,7 @@ export class World {
       this.fx(p, { k: 'tp', s: p.id });
       return this.teleport(p, sp.x, sp.z);
     }
-    if (it.type === 'book') return this.sys(p, "I tomi si usano dalla finestra Abilità (K): premi + su un'abilità di livello 10 o superiore.");
+    if (it.type === 'book') return this.sys(p, "I tomi si usano dalla finestra Abilità ({abilita}): premi + su un'abilità di livello 10 o superiore.");
     if (it.type === 'seal') return this.sys(p, 'Il sigillo si usa dal Fabbro, durante un potenziamento.');
     if (it.type === 'material') return this.sys(p, 'Questo oggetto si vende ai mercanti o serve al fabbro.');
   }
@@ -2843,7 +2846,7 @@ export class World {
       const c = CLASSES[p.cls];
       if (p.ch.via) m = `Cammini sulla ${VIE[p.ch.via].name}. Allenati con costanza: oltre il decimo livello di un'abilità serviranno i Tomi della Tecnica.`;
       else if (p.lvl < VIA_LEVEL) m = `Giovane ${c.name}, torna da me quando avrai raggiunto il livello ${VIA_LEVEL}. Allora potrai scegliere tra ${c.vie.map(v => VIE[v].name).join(' e ')}.`;
-      else m = `Sei pronto. Apri la finestra Abilità (K) e scegli tra ${c.vie.map(v => VIE[v].name).join(' e ')}. La scelta è definitiva.`;
+      else m = `Sei pronto. Apri la finestra Abilità ({abilita}) e scegli tra ${c.vie.map(v => VIE[v].name).join(' e ')}. La scelta è definitiva.`;
     } else {
       m = n.kingdom === p.kingdom ? GUARD_LINES[randi(0, GUARD_LINES.length - 1)] : 'Straniero... tieni la spada nel fodero finché sei tra queste mura.';
     }

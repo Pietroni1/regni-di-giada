@@ -490,7 +490,7 @@ async function provaBottino() {
   for (let i = 0; i < 25 && !drop; i++) {
     await D.cmd('/spawn orso_ventre_giada 1 0.5', 200);
     await D.cmd('/uccidi', 400);
-    drop = D.vicino(e => e.k === 'd' && e.own === D.id);
+    drop = D.vicino(e => e.k === 'd' && e.own === D.id && e.op);          // (op 0: l'oggetto di una sua missione, che è solo suo)
   }
   if (drop) {
     await E.tp(drop.x, drop.z);

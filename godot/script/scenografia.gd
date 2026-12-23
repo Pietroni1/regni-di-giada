@@ -15,13 +15,19 @@ static var posatoi: Array[Vector3] = []          # punti alti dove i corvi stann
 static var cupi: Array[Vector3] = []             # i posti più cupi (carcasse, archi, statue): sopra ci girano gli stormi
 
 
-static func crea(mondo: Node3D) -> void:
+## `respira` (facoltativa, Mondo.respira): chiamata ogni tanto con la parte già fatta; se torna falso si smette.
+static func crea(mondo: Node3D, respira := Callable()) -> void:
 	posatoi.clear()
 	cupi.clear()
 	var zolle := {}
 	var n := 0
-	for v in Dati.gioco.get("SCENOGRAFIA", []):
+	var tutti: Array = Dati.gioco.get("SCENOGRAFIA", [])
+	for v in tutti:
 		n += 1
+		if respira.is_valid() and not await respira.call(0.5 * n / tutti.size()):
+			for chiave in zolle:
+				zolle[chiave].free()
+			return
 		var x := float(v[1])
 		var z := float(v[2])
 		var chiave := Vector2i(floori(x / ZOLLA), floori(z / ZOLLA))
@@ -44,10 +50,16 @@ static func crea(mondo: Node3D) -> void:
 			posatoi.append(ogg.transform * (p as Vector3))
 		if ogg.has_meta("cupo"):
 			cupi.append(Vector3(x, y, z))
+	var fatte := 0
 	for chiave in zolle:
 		var radice: Node3D = zolle[chiave]
 		Edifici.fondi(radice, VISTA)
 		mondo.add_child(radice)
+		fatte += 1
+		if respira.is_valid() and not await respira.call(0.5 + 0.5 * fatte / zolle.size()):
+			for altra in zolle.values().slice(fatte):
+				altra.free()
+			return
 
 
 static func _fai(tipo: String, rng: RandomNumberGenerator) -> Node3D:

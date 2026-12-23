@@ -291,13 +291,13 @@ func _draw() -> void:
 		draw_circle(Vector2(lx + 5, ly - 4), 4.0, voce[0])
 		_scritta(Vector2(lx + 14, ly), voce[1], 12, INCHIOSTRO.darkened(0.1), false)
 		lx += 26.0 + ThemeDB.fallback_font.get_string_size(voce[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	var dove := Mappe.nome_zona(io.x, io.z) if qui != "" else ("Cripta delle Mille Lanterne" if not nel_mondo else _zona_mondo(io.x, io.z))
+	var dove := Mappe.nome_zona(io.x, io.z) if qui != "" else ("Cripta delle Mille Lanterne" if not nel_mondo else zona_mondo(io.x, io.z))
 	_scritta(Vector2(foglio.end.x - 16.0 - ThemeDB.fallback_font.get_string_size("Sei qui: " + dove, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, ly), "Sei qui: " + dove, 13, Color(1.0, 0.93, 0.55), false)
 	# zona sotto il puntatore
 	var mouse := get_local_mouse_position()
 	if _rett.has_point(mouse):
 		var w := (mouse - _rett.position) / _rett.size * MEZZO * 2.0 - Vector2(MEZZO, MEZZO)
-		_scritta(mouse + Vector2(0, -12), "%s  (%d, %d)" % [_zona_mondo(w.x, w.y), int(w.x), int(w.y)], 12, Color.WHITE)
+		_scritta(mouse + Vector2(0, -12), "%s  (%d, %d)" % [zona_mondo(w.x, w.y), int(w.x), int(w.y)], 12, Color.WHITE)
 	# obiettivi delle missioni (missioni.gd)
 	if gioco.missioni != null:
 		gioco.missioni.disegna_mappa(self)
@@ -324,18 +324,23 @@ func _articolo(corto: String) -> String:
 	return ("del " if corto == "Drago" else "della ") + corto
 
 
-## Nome della zona nel mondo aperto (stessa logica di `zoneAt` nel server).
-func _zona_mondo(x: float, z: float) -> String:
+## Nome della zona nel mondo aperto, con gli stessi nomi di `zoneAt` nel server (la usa anche l'interfaccia: `Gioco.nome_zona`).
+static func zona_mondo(x: float, z: float) -> String:
+	var qui := Vector2(x, z)
 	for kid: String in Dati.KINGDOMS:
 		var v: Dictionary = Dati.KINGDOMS[kid].village
-		if Vector2(x - float(v.x), z - float(v.z)).length() < float(Dati.costanti.get("SAFE_RADIUS", 30)):
+		if qui.distance_to(Vector2(float(v.x), float(v.z))) < float(Dati.costanti.SAFE_RADIUS):
 			return String(Dati.KINGDOMS[kid].villageName)
+	for l: Dictionary in Dati.gioco.get("LUOGHI", []):
+		if qui.distance_to(Vector2(float(l.x), float(l.z))) < float(l.quiete):
+			return String(l.nome)
 	if maxf(absf(x), absf(z)) > 236.0:
 		return "Monti Nebbiosi"
-	if Vector2(x, z).length() < 95.0:
+	var c: Dictionary = Dati.costanti.CENTER
+	if qui.distance_to(Vector2(float(c.x), float(c.z))) < 95.0:
 		return "Altopiano delle Spade Spezzate"
 	for kid: String in Dati.KINGDOMS:
 		var v: Dictionary = Dati.KINGDOMS[kid].village
-		if Vector2(x - float(v.x), z - float(v.z)).length() < 125.0:
+		if qui.distance_to(Vector2(float(v.x), float(v.z))) < 125.0:
 			return String(ANELLI.get(kid, ""))
 	return "Terre di Confine"

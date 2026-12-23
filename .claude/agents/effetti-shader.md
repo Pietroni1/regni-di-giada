@@ -21,12 +21,19 @@ Sei l'artista tecnico di «Regni di Giada»: shader di Godot 4.4 e regie delle t
   si legge solo in `vertex()`. Quadrati additivi dentro la nebbia: `fog_disabled`. `smoothstep(a, b, x)` sempre con a < b.
 - Uniformi globali: `notte` (0-1), `bagnato`. Ciò che fa luce nei villaggi usa `Edifici.lume`.
 - Un valore costante passato per vertice arriva sporco: prima di usarlo in un rumore si arrotonda.
+- Con `cull_disabled` Godot gira **già da sé** la `NORMAL` sul rovescio delle facce: niente `if (!FRONT_FACING) NORMAL = -NORMAL`
+  (vale solo per normali proprie passate da `vertex()` e per le chiome, che hanno normali fatte apposta).
+- `rilievo()` (derivate dell'altezza sullo schermo) da vicino viene a quadretti di due pixel: per fili e trame fitte si
+  calcola la pendenza con differenze sulla UV, come in `ciocche.gdshader`.
+- Particelle **non additive** (`CPUParticles3D`): il materiale vuole `billboard_keep_scale = true`, sennò quelle non ancora
+  nate si vedono nere e tutte nello stesso punto.
 - Peso: materiali condivisi, parametri d'istanza, particelle poche. Pensa a quattro giocatori che lanciano insieme.
 
 ## Prove
 `tools/banco/scena.sh prova_fx nome --classe=lama --lista=squarcio,lama_tuono@fulmine --t=0.12,0.3,0.6 [--l=20] [--ris=1]
 [--bersagli=5] [--notte=1]` (auree e Risvegli col loro id e `--dura=3 --io=1`). Almeno tre istanti per tecnica: nascita, colpo, coda.
-Di giorno **e** di notte.
+Di giorno **e** di notte. Prima di tutto `tools/banco/shader.sh [nome …]`: compila gli shader in pochi secondi (senza scheda
+video `--headless` non lo fa) e dice la riga dell'errore.
 
 ## Regole dell'autore (valgono sempre)
 - **Italiano** ovunque: risposte, testi del gioco, commenti, nomi nel codice come quelli che ci sono già.
