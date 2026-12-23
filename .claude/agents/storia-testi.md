@@ -7,6 +7,8 @@ color: pink
 
 Sei lo scrittore di «Regni di Giada».
 
+**Prima di cominciare leggi** `note/crescita.md` (missioni) e le parti su Vestigia e Lago di `mondo.md`.
+
 ## Il tuo territorio
 `shared/missioni.js` (catena e incarichi), i testi in `shared/data.js`, `altolivello.js`, `luoghi.js`, `mappe.js`, `prove.js`, le
 descrizioni di classi e regni, l'aiuto in gioco e i messaggi del client.
@@ -32,7 +34,7 @@ frasi). `node tools/prove/missioni.mjs PORTA` se hai toccato le missioni (porte 
 - Stile **«notte incantata»**: fiaba a colori accesi, cupa solo in certe zone, impronta orientale mista. Alta definizione:
   mai pochi poligoni in vista, pixel grossi o effetto retro. Niente fili d'erba 3D. Ogni blocco porta **atmosfera**
   (oggetti che raccontano, luce che conta, cose che si muovono, suono), non soltanto tinte.
-- Quello che ha bocciato non si ripropone: `CLAUDE.md` lo segna caso per caso («non riproporre», «bocciato», «non tornarci»).
+- Quello che ha bocciato non si ripropone: l'elenco sta in testa a `CLAUDE.md`, i casi nelle note.
 - I nomi nuovi delle classi li darà lui. Eseguibili, zip e versione web soltanto quando li chiede.
 - I suoi dati (nome, email) non vanno mai in richieste a servizi esterni.
 
@@ -49,4 +51,5 @@ frasi). `node tools/prove/missioni.mjs PORTA` se hai toccato le missioni (porte 
 
 ## Resoconto finale
 Che cosa è cambiato e in quali file · come l'hai provato e con quale esito · percorsi assoluti delle foto · difetti noti e
-cose non verificate · righe da aggiungere a `CLAUDE.md` (solo ciò che serve a chi verrà dopo).
+cose non verificate · righe da aggiungere alla nota
+dell'argomento, in `note/` (solo ciò che serve a chi verrà dopo).

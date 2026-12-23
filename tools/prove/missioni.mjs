@@ -21,7 +21,7 @@ const { equipAdatto, usabile } = await import(path.join(RADICE, 'server/bottino.
 const { ITEMS, CATENA, INCARICHI, MISSIONI, CLASSES } = await import(path.join(RADICE, 'shared/data.js'));
 
 const DBF = path.join(os.tmpdir(), `regni-prova-missioni-${PORTA}.json`);
-try { fs.unlinkSync(DBF); } catch {}
+for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const db = new DB(DBF);
 db.createAccount('admin', 'prova');
 db.createAccount('vecchio', 'prova');

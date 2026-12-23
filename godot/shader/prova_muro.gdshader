@@ -13,6 +13,7 @@ shader_type spatial;
 // (pilastri, architravi). Niente buio in alto: sopra c'è il cielo.
 render_mode diffuse_burley;
 #include "res://shader/comune.gdshaderinc"
+#include "res://shader/traspare.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.38, 0.36, 0.45);
 uniform vec3 fregio : source_color = vec3(0.35, 0.85, 0.7);
@@ -42,6 +43,7 @@ vec2 fiori(vec2 p, float fitti, float soglia) {
 }
 
 void fragment() {
+	if (mi_copre(pm + origine, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 	vec2 uv = piano(pm, nm);
 	float y = pm.y;
 	bool sopra = abs(nm.y) > 0.7;                    // facce orizzontali (cornici, sommità): niente corsi

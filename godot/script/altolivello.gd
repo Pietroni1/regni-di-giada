@@ -33,7 +33,7 @@ func _ready() -> void:
 		Suoni.suona("livello", -4.0, 0.9)
 		if libro.visible:
 			Rete.manda({"t": "alto", "a": "imprese"}))
-	Rete.su("onori", func(m: Dictionary) -> void: onori.mostra(m))
+	Rete.su("onori", func(m: Dictionary) -> void: gioco.hud.finestre.servizio(m, "Agli onori dell'Arena", onori, onori.mostra.bind(m)))
 
 
 ## Da chiamare dopo che il gioco ha creato l'interfaccia: finestre e segni sulla minimappa.
@@ -90,6 +90,11 @@ static func tempo(ms: float) -> String:
 	return "%d min" % ceili(s / 60.0) if s >= 600 else "%d:%02d" % [s / 60, s % 60]
 
 
+## «fra 12 min», «a momenti».
+static func fra(ms: float) -> String:
+	return "fra " + tempo(ms) if ms > 2000.0 else "a momenti"
+
+
 ## I boss del mondo adesso: [ { id, p: Vector2, n, vivo, tra (ms), liv, hp } ]
 func segni_boss() -> Array:
 	var out: Array = []
@@ -115,7 +120,7 @@ func disegna_mappa(v: MappaGrande.Veduta, e: Pezzi.Etichette) -> void:
 			v.draw_arc(p, 17.0 + bat, 0.0, TAU, 36, Color(ROSSO, 0.85), 2.0, true)
 		Pezzi.rango(v, p, 7.0, 2, Color(1.0, 0.78, 0.44) if b.vivo else Color(0.62, 0.56, 0.52))
 		var nome := String(b.n)
-		var detto := "si è destato: %d%%" % int(b.hp) if b.vivo else "livello %d  ·  fra %s" % [int(b.liv), tempo(b.tra)]
+		var detto := "si è destato: %d%%" % int(b.hp) if b.vivo else "livello %d  ·  %s" % [int(b.liv), fra(b.tra)]
 		e.metti(v, p, [[nome, 17, Color(1.0, 0.66, 0.56) if b.vivo else Color(0.95, 0.86, 0.80), true], [detto, 15, Color(1.0, 0.80, 0.70) if b.vivo else Stile.TESTO_2, false]], 15.0, b.vivo)
 
 

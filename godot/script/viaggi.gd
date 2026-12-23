@@ -26,8 +26,7 @@ func _su_viaggio(m: Dictionary) -> void:
 	var png = gioco.ents.get(int(m.get("npc", 0)))
 	if png != null and String(png.info.get("role", "")) == "araldo":
 		return                                   # l'Araldo parla prima dell'Arena: ai viaggi si arriva dal suo pulsante (onori.gd)
-	sentieri.apri()
-	gioco.hud.finestre.prima_le_missioni()
+	gioco.hud.finestre.servizio(m, "Ai Sentieri Lontani", sentieri, sentieri.apri)
 
 
 func _su_uccisione(m: Dictionary) -> void:

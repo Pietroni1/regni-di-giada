@@ -5,7 +5,7 @@ extends Node3D
 ##         [--viste=nome:x,y,z:tx,ty,tz;nome2:…]   visuali (coordinate locali della Prova: occhio e punto guardato)
 ##         [--alto=1]                               vista dall'alto di tutta la pianta (senza nebbia) → pianta_alto.png
 ##         [--mappa=1]                              la mappa della Prova come nel gioco (tasto M) → pianta_mappa.png
-##         [--omino=x,z]                            una sagoma alta 1,8 m per la scala
+##         [--omino=x,z [--foro=1]]                 una sagoma alta 1,8 m per la scala (foro: ciò che la copre si apre, come in gioco)
 ##         [--stat=1]                               stampa disegni e triangoli di ogni visuale
 ##         [--conta=1]                              triangoli di tutta la Prova per famiglia (MultiMesh, stanze, pavimenti)
 ##         [--senza=0,2] [--grigio=1] [--buio=1]    spegne luci finte di un tipo, shader dei pavimenti, luci vere
@@ -140,6 +140,10 @@ func _gira() -> void:
 		_cam.look_at(Vector3(float(b[0]), float(b[1]), float(b[2])))
 		if _cupola != null:
 			_cupola.position = _cam.position
+		if _arg.has("foro") and _arg.has("omino"):             # ciò che copre la sagoma si apre, come nel gioco con chi gioca
+			var o := String(_arg.omino).split(",")
+			RenderingServer.global_shader_parameter_set("chi_gioca", Vector4(float(o[0]), 1.1, float(o[1]), 2.3))
+			RenderingServer.global_shader_parameter_set("da_dove", _cam.position)
 		await _foto(p[0])
 	if _arg.has("alto"):
 		var b1: Array = _cripta.composta.boundsMin

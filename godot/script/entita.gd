@@ -490,7 +490,7 @@ func afflizione(nome: String, ms: float) -> void:
 		return
 	if _aff == null:
 		_aff = Afflizioni.new()
-		_aff.altezza = corpo.altezza if corpo != null else 2.0
+		_aff.altezza = alta()
 		add_child(_aff)
 	_aff.metti(nome, ms)
 
@@ -503,7 +503,7 @@ func marchi(n: int, ms: float) -> void:
 		if n <= 0:
 			return
 		_aff = Afflizioni.new()
-		_aff.altezza = corpo.altezza if corpo != null else 2.0
+		_aff.altezza = alta()
 		add_child(_aff)
 	_aff.marchi(n, ms)
 
@@ -514,12 +514,18 @@ func guarda(verso: Entita) -> void:
 		br = r
 
 
+## Quanto è alta la figura: élite e boss in armatura sono corpi normali ingranditi, e `corpo.altezza` da sola è quella di un uomo.
+func alta() -> float:
+	return corpo.altezza * corpo.scale.y if corpo != null else 2.0
+
+
 func testa() -> Vector3:
-	return global_position + Vector3(0, ((corpo.altezza if corpo != null else 2.0) + (corpo.position.y if corpo != null and sella > 0 else 0.0)) * scale.y, 0)
+	return global_position + Vector3(0, (alta() + (corpo.position.y if corpo != null and sella > 0 else 0.0)) * scale.y, 0)
 
 
+## Dove si vedono i colpi: il petto, ma su un gigante non più su di dove arriva una lama.
 func petto() -> Vector3:
-	return global_position + Vector3(0, (corpo.altezza if corpo != null else 2.0) * 0.55, 0)
+	return global_position + Vector3(0, minf(alta() * 0.55, 2.6), 0)
 
 
 func _posa() -> void:

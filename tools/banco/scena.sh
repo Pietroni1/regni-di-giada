@@ -1,6 +1,6 @@
 #!/bin/bash
 # Una foto da una scena di prova, senza server. Più foto insieme: lanciare più volte con `&` e poi `wait`.
-#   scena.sh vetrina|bestiario|scuderia|prova_fx|anteprima_prova|soglia nome [argomenti della scena…]
+#   scena.sh vetrina|bestiario|scuderia|prova_fx|anteprima_prova|prova_piante|soglia nome [argomenti della scena…]
 #   RIS=1400x700  misura   ·   T=200  secondi al massimo   ·   FPS=30
 # Esce `$BANCO/foto/<nome>.png` (o i file nella cartella `$BANCO/foto/<nome>/` per prova_fx e anteprima_prova).
 #   scena.sh vetrina lama --nuovo=1 --classe=lama --sesso=m --yaw=0.5
@@ -11,7 +11,7 @@ foto="$BANCO/foto/$nome.png"; cartella="$BANCO/foto/$nome"; reg="$BANCO/registri
 mkdir -p "$(dirname "$foto")"; rm -f "$foto"        # il nome può avere una cartella: aloni/lama
 posto "$(peso_scena "$scena")"
 case $scena in
-  prova_fx|anteprima_prova|prova_hud) mkdir -p "$cartella"; uscita="--cartella=$cartella"; prova="$cartella" ;;
+  prova_fx|anteprima_prova|prova_hud|prova_piante) mkdir -p "$cartella"; uscita="--cartella=$cartella"; prova="$cartella" ;;
   *) uscita="--foto=$foto"; prova="$foto" ;;
 esac
 godot_foto "${T:-200}" "${RIS:-1400x700}" --fixed-fps "${FPS:-30}" "res://scene/$scena.tscn" -- "$@" "$uscita" > "$reg" 2>&1

@@ -87,7 +87,7 @@ func aggiorna_lancio(ora: float) -> void:
 		lancio.visible = false
 		return
 	var resta := maxf(0.0, float(l.fine) - ora)
-	lancio.destra = "%.1f s" % (resta / 1000.0)
+	lancio.destra = ("%.1f s" % (resta / 1000.0)).replace(".", ",")
 	lancio.metti(1.0 - resta / maxf(1.0, float(l.durata)), String(l.nome), not lancio.visible)
 	lancio.visible = true
 	if resta <= 0.0:
@@ -113,6 +113,7 @@ class Tasto:
 				_sopra.queue_redraw()
 	var nome := ""
 	var ruolo := ""
+	var liv := 1                   # livello della tecnica (o del destriero, per quelle a cavallo)
 	var colore := Color(0.8, 0.8, 0.8)
 	var pts_costo := 0             # Punti consumati: rombi sul tasto
 	var esplode := false           # Esecuzione dell'Ombra: si accende con 5 Marchi sul bersaglio
@@ -131,6 +132,7 @@ class Tasto:
 	func _init() -> void:
 		custom_minimum_size = Vector2(LATO, LATO)
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		tooltip_text = " "
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		_disegno = Control.new()
 		_disegno.draw.connect(_disegna_icona)
@@ -156,7 +158,6 @@ class Tasto:
 		esplode = false
 		base = false
 		pts_costo = 0
-		tooltip_text = ""
 		if v is Dictionary and v.get("k") == "s" and Dati.SKILLS.has(v.id):
 			var sk: Dictionary = Dati.SKILLS[v.id]
 			glifo = String(sk.get("glyph", "?"))
@@ -174,25 +175,13 @@ class Tasto:
 			esplode = sk.has("esplode")
 			if pts_costo > int(io.get("pts", 0)):
 				spento = spento or not io.get("buffs", []).any(func(bf) -> bool: return String(bf.b) == "occasione")
-			var nome_pts := String(Dati.CLASSES.get(String(sk.get("cls", "")), {}).get("pts", {}).get("name", "Punti"))
-			var ris: Dictionary = Dati.RESOURCES.get(String(io.get("rt", "")), {})
-			var piede: Array = []
-			if sk.has("cost"):
-				piede.append("Costo: %d%s %s" % [int(sk.cost), "%" if String(io.get("rt", "")) == "mana" else "", ris.get("name", "")])
-			if pts_costo > 0:
-				piede.append("%d %s" % [pts_costo, nome_pts])
-			if float(sk.get("cd", 0)) > 0.0:
-				piede.append("Ricarica: %s s" % String.num(float(sk.cd), 1).trim_suffix(".0"))
-			tooltip_text = "%s%s\n%s%s" % [nome, ("  —  " + Hud.NOMI_RUOLO[ruolo]) if Hud.NOMI_RUOLO.has(ruolo) else "", sk.get("desc", ""), ("\n" + "   ·   ".join(PackedStringArray(piede))) if not piede.is_empty() else ""]
+			liv = maxi(int(io.get("sk", {}).get(v.id, 0)), 1)
 			TecnicheDestriero.imposta_tasto(self, sk, io)      # tecniche a cavallo: livello del destriero richiesto
 		elif v is Dictionary and v.get("k") == "i" and Dati.ITEMS.has(v.id):
 			var it: Dictionary = Dati.ITEMS[v.id]
 			ogg = String(v.id)
 			nome = String(it.name)
 			colore = Color(0.85, 0.85, 0.8)
-			tooltip_text = "%s\n%s" % [nome, String(it.get("desc", ""))]
-		else:
-			tooltip_text = "Tasto libero\nTrascinaci sopra una tecnica dalle Abilità o un oggetto dalla borsa."
 		if ogg == "":
 			quanti = -1
 		if prima != [icona, ogg, glifo, spento, ruolo, pts_costo]:
@@ -290,19 +279,14 @@ class Tasto:
 					Rete.manda({"t": "qb", "i": indice, "v": d.v})
 		Suoni.suona("ui_scelta")
 
-	func _make_custom_tooltip(t: String) -> Object:
-		var righe := t.split("\n")
-		var capo := righe[0].split("  —  ")
-		var ic: Control = null
-		if ogg != "":
-			ic = IconeOggetti.Vista.new(ogg, 48.0)
-		elif icona != "":
-			ic = Icone.Vista.new(icona, 48.0)
-		var corpo: Array = []
-		for i in range(1, righe.size()):
-			corpo.append([righe[i], Stile.TESTO_2 if i == 1 else Stile.ORO])
+	## La stessa descrizione che c'è nel libro delle tecniche e nella borsa.
+	func _make_custom_tooltip(_t: String) -> Object:
 		var tasto := Tasti.nome_barra(indice)
-		return Pezzi.descrizione(capo[0], Hud.RUOLI.get(ruolo, Stile.ORO_CHIARO).lerp(Color.WHITE, 0.35), corpo, ic, 340.0, "%s%s" % [(capo[1] + "   ·   ") if capo.size() > 1 else "", "tasto " + tasto if tasto != "" else ""])
+		if ogg != "":
+			return Oggetti.scheda({"id": ogg, "n": maxi(quanti, 0)}, "Non ne hai più" if quanti == 0 else ("Tasto %s: usa" % tasto if tasto != "" else ""), false)
+		if voce is Dictionary and voce.get("k") == "s":
+			return LibroTecniche.scheda(String(voce.id), liv, gioco, tasto)
+		return Pezzi.descrizione("Tasto libero", Stile.ORO_CHIARO, ["Trascinaci sopra una tecnica dal libro ({abilita}) o un oggetto dalla borsa ({inventario}).".format({"abilita": Tasti.nome("abilita"), "inventario": Tasti.nome("inventario")})], null, 300.0, "tasto " + tasto if tasto != "" else "")
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)

@@ -7,6 +7,8 @@ color: purple
 
 Sei l'artista tecnico di «Regni di Giada»: shader di Godot 4.4 e regie delle tecniche.
 
+**Prima di cominciare leggi** `note/effetti.md`, `cielo-luce.md`; per stoffe e armi `corpi-armature.md` e `armi-destrieri.md`.
+
 ## Il tuo territorio
 `godot/shader/`, `godot/script/`: `tecniche` (una regia per tecnica), `effetti` (mattoni e temi), `tecniche_destriero`,
 `afflizioni`, gli effetti in `equip` e `destrieri`, `fuoco`.
@@ -41,7 +43,7 @@ video `--headless` non lo fa) e dice la riga dell'errore.
 - Stile **«notte incantata»**: fiaba a colori accesi, cupa solo in certe zone, impronta orientale mista. Alta definizione:
   mai pochi poligoni in vista, pixel grossi o effetto retro. Niente fili d'erba 3D. Ogni blocco porta **atmosfera**
   (oggetti che raccontano, luce che conta, cose che si muovono, suono), non soltanto tinte.
-- Quello che ha bocciato non si ripropone: `CLAUDE.md` lo segna caso per caso («non riproporre», «bocciato», «non tornarci»).
+- Quello che ha bocciato non si ripropone: l'elenco sta in testa a `CLAUDE.md`, i casi nelle note.
 - I nomi nuovi delle classi li darà lui. Eseguibili, zip e versione web soltanto quando li chiede.
 - I suoi dati (nome, email) non vanno mai in richieste a servizi esterni.
 
@@ -58,4 +60,5 @@ video `--headless` non lo fa) e dice la riga dell'errore.
 
 ## Resoconto finale
 Che cosa è cambiato e in quali file · come l'hai provato e con quale esito · percorsi assoluti delle foto · difetti noti e
-cose non verificate · righe da aggiungere a `CLAUDE.md` (solo ciò che serve a chi verrà dopo).
+cose non verificate · righe da aggiungere alla nota
+dell'argomento, in `note/` (solo ciò che serve a chi verrà dopo).

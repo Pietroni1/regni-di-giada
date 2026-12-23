@@ -320,12 +320,14 @@ class Terra:
 			sotto = "Livelli %d-%d" % [int(d.liv[0]), int(d.liv[1])] if d.get("liv") is Array else "Duelli fra i regni"
 			if chiusa:
 				sotto = "Si apre al livello %d" % int(d.minLvl)
-		v.add_child(Stile.una_riga(sotto, 15, Stile.BRACE if chiusa else Stile.TESTO_2))
-		_segni = Control.new()
+		var due := Stile.riga(6)
+		v.add_child(due)
+		due.add_child(Stile.una_riga(sotto, 15, Stile.BRACE if chiusa else Stile.TESTO_2))
+		_segni = Control.new()                       # accanto ai livelli: sulla riga del nome lo accorciavano
 		_segni.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_segni.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_segni.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_segni.draw.connect(_disegna_segni)
-		dentro.add_child(_segni)
+		due.add_child(_segni)
 		guarda()
 
 	## Che cosa c'è lì adesso: io, missioni, un boss sveglio.
@@ -347,7 +349,6 @@ class Terra:
 		var s := "%d %d %s %s" % [_missioni, _pronte, _boss, _qui]
 		if s != _stato:
 			_stato = s
-			_segni.custom_minimum_size.x = (22.0 if _missioni > 0 or _boss else 0.0) + (20.0 if _qui else 0.0)
 			_segni.queue_redraw()
 
 	func _disegna_segni() -> void:
@@ -355,11 +356,12 @@ class Terra:
 		var y := _segni.size.y * 0.5
 		if _qui:
 			Minimappa.freccia(_segni, Vector2(x, y), PI, 8.5)
-			x -= 21.0
+			x -= 22.0
 		if _boss:
-			Pezzi.rango(_segni, Vector2(x, y - (11.0 if _missioni > 0 else 0.0)), 7.5, 2, Color(0.95, 0.32, 0.26))
+			Pezzi.rango(_segni, Vector2(x, y), 7.5, 2, Color(0.95, 0.32, 0.26))
+			x -= 22.0
 		if _missioni > 0:
-			Missioni.rombo(_segni, Vector2(x, y + (11.0 if _boss else 0.0)), 5.6, Missioni.VERDE if _pronte > 0 else Missioni.ORO)
+			Missioni.rombo(_segni, Vector2(x, y), 5.6, Missioni.VERDE if _pronte > 0 else Missioni.ORO)
 
 
 # ------------------------------------------------------------------ la carta

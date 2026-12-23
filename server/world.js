@@ -2395,7 +2395,8 @@ export class World {
         inst.key.kl = Math.max(inst.dg.startKey, inst.kl - 1);
         p.invDirty = true;
         inst.key = null;
-        if (!silent) this.sys(p, `Hai abbandonato la prova: il sigillo scende a +${Math.max(inst.dg.startKey, inst.kl - 1)}.`);
+        const giu = Math.max(inst.dg.startKey, inst.kl - 1);
+        if (!silent) this.sys(p, `Hai abbandonato la prova: il sigillo ${giu < inst.kl ? 'scende' : 'resta'} a +${giu}.`);
       }
       if (!inst.members.size) this.closeTrial(inst);
     }

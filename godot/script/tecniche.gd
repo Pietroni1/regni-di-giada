@@ -216,7 +216,7 @@ static func _risonanza(fx: Effetti, c: Dictionary) -> void:
 				lama_cade(fx, p, c.colore, c.c2, 2, 3.4, 0.08 + 0.05 * k, 0.35)
 				fx._dopo(0.23 + 0.05 * k, TecnicheDestriero._saetta_cielo.bind(fx, p, c.colore, 12.0, 2.6, 0.28, 6))
 			"roccia":
-				fx._dopo(0.06 * k, fx.lastre.bind(p, 1.1, 4, 2.0, 0.8))
+				fx._dopo(0.06 * k, fx.lastre.bind(p, 1.1, 4, 2.0, 0.8, c.c3))
 				fx._dopo(0.06 * k, fx.schegge.bind(p + Vector3(0, 0.4, 0), 8, 6.0))
 			"fiamma":
 				fx._dopo(0.05 * k, _pugno_vola.bind(fx, p + Vector3(0, 6.0, 0), p + Vector3(0, 0.9, 0), c.colore, c.c2, 1.3, 0.1))
@@ -430,7 +430,7 @@ static func _martello(fx: Effetti, c: Dictionary) -> void:
 	fx.polvere(qui, 1.2, 8)
 	var t0 := 0.2
 	var r := 2.7 * k
-	fx._dopo(t0, fx.lastre.bind(la, r, 8 + g, 2.4 * k, 1.0))
+	fx._dopo(t0, fx.lastre.bind(la, r, 8 + g, 2.4 * k, 1.0, c3))
 	fx._dopo(t0, fx.schegge.bind(la + Vector3(0, 0.5, 0), 22, 9.0))
 	fx._dopo(t0, fx.polvere.bind(la, r * 1.3, 32))
 	fx._dopo(t0, fx.crepe.bind(la, col.lerp(c3, 0.3), r * 1.35, 2.8))
@@ -439,7 +439,7 @@ static func _martello(fx: Effetti, c: Dictionary) -> void:
 	fx._dopo(t0, fx.scuoti.bind(0.95))
 	fx._dopo(t0 + 0.4, fx.schegge.bind(la + Vector3(0, 0.9, 0), 14, 6.0))       # il maglio va in pezzi
 	if g >= 3:
-		fx._dopo(t0 + 0.22, fx.lastre.bind(la, r * 1.75, 10, 1.6 * k, 0.8))
+		fx._dopo(t0 + 0.22, fx.lastre.bind(la, r * 1.75, 10, 1.6 * k, 0.8, c3))
 		fx._dopo(t0 + 0.22, fx.polvere.bind(la, r * 2.0, 18))
 		fx._dopo(t0 + 0.22, fx.scuoti.bind(0.4))
 
@@ -456,7 +456,7 @@ static func _radici(fx: Effetti, c: Dictionary) -> void:
 	var R: float = float(c.raggio)
 	for i in range(3):
 		var r := R * (0.3 + 0.32 * i)
-		fx._dopo(0.11 * i, fx.lastre.bind(qui, r, 6 + 2 * i + g, 1.3 + 0.35 * i, 0.9))
+		fx._dopo(0.11 * i, fx.lastre.bind(qui, r, 6 + 2 * i + g, 1.3 + 0.35 * i, 0.9, c3))
 		fx._dopo(0.11 * i, fx.polvere.bind(qui, r, 10 + 4 * i))
 	onda(fx, qui + Vector3(0, 0.4, 0), SU, c3, col, 0.8, R, 0.5, 0.035)
 	fx.scuoti(0.6)
@@ -1118,7 +1118,7 @@ static func carica(fx: Effetti, c: Dictionary) -> void:
 				var b := partenza.lerp(arrivo, (i + 1) / 4.0) + Vector3(randf_range(-0.6, 0.6), randf_range(0.6, 1.8), randf_range(-0.6, 0.6))
 				fx._dopo(0.04 * i, TecnicheDestriero._arco_elettrico.bind(fx, a, b, c2, col, 0.25, 0.04, 0.45, 2))
 		"roccia":
-			fx.lastre_linea(partenza, arrivo, 6, 0.7)
+			fx.lastre_linea(partenza, arrivo, 6, 0.7, c.c3)
 	var p1 := arrivo + Vector3(0, 1.2, 0) + dir * 1.0
 	fx._dopo(0.16, onda.bind(fx, p1, dir, col, c2, 0.4, 2.4, 0.3, 0.06))
 	fx._dopo(0.16, fx.taglio.bind(arrivo + Vector3(0, 1.2, 0), yaw, col, 3.2, 2.6, 0.28, 0.0))
@@ -1237,7 +1237,7 @@ static func _giudizio_tuoni(fx: Effetti, c: Dictionary) -> void:
 	fx._dopo(fine, TecnicheDestriero._saetta_cielo.bind(fx, p0, bianco, 26.0, 8.0, 0.5, 24))
 	fx._dopo(fine, onda.bind(fx, p0 + Vector3(0, 0.4, 0), SU, azz, bianco, 0.8, 8.0, 0.5, 0.045))
 	fx._dopo(fine + 0.08, onda.bind(fx, p0 + Vector3(0, 2.4, 0), SU, viola, bianco, 0.6, 5.0, 0.45, 0.04))
-	fx._dopo(fine, fx.lastre.bind(p0, 5.5, 10, 2.4, 1.0))
+	fx._dopo(fine, fx.lastre.bind(p0, 5.5, 10, 2.4, 1.0, azz))
 	fx._dopo(fine, fx.schegge.bind(p0 + Vector3(0, 0.4, 0), 22, 9.0))
 	fx._dopo(fine, fx.scuoti.bind(1.0))
 	for k in range(quante):

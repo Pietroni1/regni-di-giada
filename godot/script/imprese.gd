@@ -76,7 +76,12 @@ func _process(dt: float) -> void:
 		ora[b.id] = b
 	for c in _conti:
 		if is_instance_valid(c[0]) and ora.has(c[1]):
-			(c[0] as Label).text = "Fra " + AltoLivello.tempo(ora[c[1]].tra)
+			(c[0] as Label).text = _quando(ora[c[1]].tra)
+
+
+func _quando(ms: float) -> String:
+	var t := AltoLivello.fra(ms)
+	return t.left(1).to_upper() + t.substr(1)
 
 
 # ------------------------------------------------------------------ i boss del mondo
@@ -131,7 +136,7 @@ func _un_boss(b: Dictionary, volte: int) -> Control:
 	if b.vivo:
 		fine.add_child(Stile.testo("È desto: %d%%" % int(b.hp), 17, Color(1.0, 0.62, 0.52), true, 1))
 	else:
-		var l := Stile.testo("Fra " + AltoLivello.tempo(b.tra), 16, Stile.TESTO, true, 1)
+		var l := Stile.testo(_quando(b.tra), 16, Stile.TESTO, true, 1)
 		_conti.append([l, b.id])
 		fine.add_child(l)
 	var dove: Vector2 = b.p

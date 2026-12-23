@@ -68,8 +68,6 @@ var lanci_nemici: Dictionary = {}  # id → { nome, fine, durata }: lanci in cor
 var coda: Dictionary = {}          # tecnica premuta poco prima che fosse pronta: { sid, quando }
 var attacco_auto_id := 0           # nemico su cui l'attacco automatico continua anche camminando (WASD)
 var morto_da := 0.0
-var _alberi_vicini: Array = []
-var _alberi_t := 0.0
 var _passo_t := 0.0
 var _amb_fuori: Environment = null
 var _amb_cripta: Environment = null
@@ -367,6 +365,8 @@ func _su_r(m: Dictionary) -> void:
 
 func _su_inv(m: Dictionary) -> void:
 	inv = m
+	if hud != null:
+		hud.barra.conta(inv.get("inv", []))      # pozioni e pergamene sulla barra: la borsa arriva anche da sola
 	if me == null:
 		return
 	hud.finestre.aggiorna()
@@ -415,6 +415,14 @@ func _ent(id) -> Entita:
 	return ents.get(int(id))
 
 
+## Dove nascono i numeri di un colpo: sopra la testa, ma non oltre l'altezza degli occhi di chi gioca. Sopra un boss di sei metri
+## finivano dietro il suo riquadro.
+func _sopra(d: Entita) -> Vector3:
+	var p := d.testa()
+	p.y = minf(p.y, d.global_position.y + 2.7)
+	return p
+
+
 func _su_fx(m: Dictionary) -> void:
 	var s := _ent(m.get("s"))
 	var d := _ent(m.get("d"))
@@ -424,7 +432,7 @@ func _su_fx(m: Dictionary) -> void:
 				return
 			var v := int(m.get("v", 0))
 			if int(m.get("miss", 0)) == 1:
-				hud.numero(d.testa(), "schivato", Color(0.8, 0.8, 0.8), 0.8)
+				hud.numero(_sopra(d), "schivato", Color(0.8, 0.8, 0.8), 0.8, "schivato%d" % d.id)
 				return
 			var critico := int(m.get("c", 0)) == 1
 			var mio := s == me
@@ -438,7 +446,15 @@ func _su_fx(m: Dictionary) -> void:
 			if contatore != null and s != null and v > 0:
 				contatore.colpo(s, v, String(m.get("sk", "")))
 			if mio or d == me or v > 0:
-				hud.numero(d.testa(), str(v) + ("!" if critico else ""), colore, 1.35 if critico else (0.8 if int(m.get("dot", 0)) == 1 else 1.0))
+				# i propri colpi si leggono uno per uno; quelli subiti, i veleni e i colpi degli altri si sommano
+				var insieme := ""
+				if d == me:
+					insieme = "subiti"
+				elif int(m.get("dot", 0)) == 1:
+					insieme = "dot%d" % d.id
+				elif not mio:
+					insieme = "altri%d" % d.id
+				hud.numero(_sopra(d), str(v) + ("!" if critico and insieme == "" else ""), colore, 1.35 if critico and insieme == "" else (0.8 if int(m.get("dot", 0)) == 1 else 1.0), insieme)
 			if d == me and bersaglio == null and ostile(s):
 				bersaglio = s
 			if int(m.get("dot", 0)) != 1:
@@ -484,7 +500,7 @@ func _su_fx(m: Dictionary) -> void:
 					_fermo_immagine = 0.09 if not sk.get("sup", false) else 0.16
 		"heal":
 			if d != null and int(m.get("v", 0)) > 0 and int(m.get("q", 0)) != 1:
-				hud.numero(d.testa(), "+" + str(int(m.v)), Color(0.4, 1.0, 0.5))
+				hud.numero(_sopra(d), "+" + str(int(m.v)), Color(0.4, 1.0, 0.5))
 				if d == me:
 					Suoni.suona("cura", -10.0)
 		"die":
@@ -517,7 +533,7 @@ func _su_fx(m: Dictionary) -> void:
 				if int(m.get("boom", 0)) > 0:
 					fx.esplosione_marchi(d, int(m.boom))
 					if s == me:
-						hud.numero(d.testa() + Vector3(0, 0.6, 0), "ESECUZIONE  ✦×%d" % int(m.boom), Color(1.0, 0.3, 0.4), 1.0 + 0.12 * int(m.boom))
+						hud.numero(_sopra(d) + Vector3(0, 0.6, 0), "ESECUZIONE  ✦×%d" % int(m.boom), Color(1.0, 0.3, 0.4), 1.0 + 0.12 * int(m.boom))
 						_fermo_immagine = maxf(_fermo_immagine, 0.05 + 0.025 * int(m.boom))
 		"risveglio":
 			if s != null:
@@ -531,7 +547,7 @@ func _su_fx(m: Dictionary) -> void:
 				hud.numero(me.testa() + Vector3(0, 0.4, 0), "Flusso spezzato", Color(0.75, 0.6, 0.95), 0.9)
 		"post":
 			if d != null:
-				hud.numero(d.testa() + Vector3(0, 0.5, 0), "SQUILIBRATO", Color(1.0, 0.85, 0.3), 1.5)
+				hud.numero(_sopra(d) + Vector3(0, 0.5, 0), "SQUILIBRATO", Color(1.0, 0.85, 0.3), 1.5)
 				fx.anello(d.global_position, Color(1.0, 0.85, 0.3), 4.0, 0.6, 0.2)
 				fx.scintille(d.petto(), Color(1.0, 0.85, 0.3), 30, 7.0, 0.6)
 				fx.scuoti(0.5)
@@ -554,7 +570,7 @@ func _su_fx(m: Dictionary) -> void:
 			if s != null:
 				lanci_nemici.erase(s.id)
 				if int(m.get("int", 0)) == 1:
-					hud.numero(s.testa() + Vector3(0, 0.4, 0), "INTERROTTO", Color(0.5, 0.85, 1.0), 1.3)
+					hud.numero(_sopra(s) + Vector3(0, 0.4, 0), "INTERROTTO", Color(0.5, 0.85, 1.0), 1.3)
 					fx.scintille(s.testa(), Color(0.5, 0.85, 1.0), 16, 5.0, 0.4)
 					Suoni.suona("squilibrio", -6.0, 1.3)
 		"slam":
@@ -1323,7 +1339,6 @@ func _process(dt: float) -> void:
 			inviata = Vector3(me.x, me.r, me.z)
 		ultimo_invio = t
 	_aggiorna_zona()
-	_aggiorna_alberi(dt)
 	_visuale(dt)
 	if bersaglio != null and is_instance_valid(bersaglio):
 		anello_bersaglio.visible = true
@@ -1354,27 +1369,8 @@ func _distanza_libera(centro: Vector3) -> float:
 				var lz: float = dx * o.sin + dz * o.cos
 				if absf(lx) < o.hw + 1.6 and absf(lz) < o.hd + 1.6:
 					return maxf(2.5, t - 0.6)
-		# chiome degli alberi vicini: sfere a circa 4,5 m da terra
-		for a in _alberi_vicini:
-			var c := Vector3(a[0], float(a[1]) + 4.6 * float(a[3]), a[2])
-			if q.distance_squared_to(c) < pow(2.9 * float(a[3]), 2.0):
-				return maxf(3.0, t - 0.8)
 		t += 0.5
 	return distanza
-
-
-## Ogni mezzo secondo si aggiorna l'elenco degli alberi abbastanza vicini da poter coprire la visuale.
-func _aggiorna_alberi(dt: float) -> void:
-	_alberi_t -= dt
-	if _alberi_t > 0.0:
-		return
-	_alberi_t = 0.5
-	_alberi_vicini.clear()
-	var veg: Dictionary = Dati.gioco.vegetazione
-	for specie in ["ciliegio", "acero", "pino"]:
-		for a in veg.get(specie, []):
-			if absf(float(a[0]) - me.x) < 34.0 and absf(float(a[2]) - me.z) < 34.0:
-				_alberi_vicini.append(a)
 
 
 func _visuale(_dt: float) -> void:
@@ -1405,3 +1401,6 @@ func _visuale(_dt: float) -> void:
 	if occhio_libero.size() == 2:          # prove e foto (copione `occhio`): la visuale sta dove le si dice
 		cam.position = occhio_libero[0]
 		cam.look_at(occhio_libero[1])
+	# pilastri, alberi e legni che capitano in mezzo si aprono attorno a chi gioca (shader/traspare.gdshaderinc)
+	RenderingServer.global_shader_parameter_set("chi_gioca", Vector4(centro.x, centro.y - 0.6, centro.z, 0.0 if occhio_libero.size() == 2 else 2.3))
+	RenderingServer.global_shader_parameter_set("da_dove", cam.position)

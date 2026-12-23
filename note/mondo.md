@@ -1,0 +1,334 @@
+# Il mondo: terreno, villaggi, luoghi, mappe lontane
+
+## Terreno, mappe lontane e villaggi (prime stesure)
+- **Mondo più leggero e terreno con texture dipinte** (l'autore: «la mappa principale è molto pesante… più bello con
+  texture migliori ma non più pesanti»). Misura con il comando `stat nome` del copione (disegni, triangoli, ms): nel
+  container da ~3600-4000 disegni e ~4,2 milioni di triangoli a fotogramma a ~1200-2200 disegni e ~0,7-0,9 milioni; tempo
+  del fotogramma (resa software, senza GPU: vale solo come rapporto) da ~1,3-1,6 s a ~0,76-1,0 s. Cosa è cambiato:
+  `terreno.gdshader` campiona 8 materiali dipinti (`godot/texture/terreno.png`, atlante 4×2, ora da 1024 px, con altezza in
+  alfa, generato da `python3 tools/godot/texture_terreno.py`; caricato come file in una `Texture2DArray` da
+  `Mondo.strati_terreno`) al posto del rumore calcolato a ogni punto, con incastro per altezza ai confini e
+  `texture/variazione.png` contro la ripetizione; piante divise in zolle di 64 m con distanza di vista (`_semina`);
+  edifici dei villaggi fusi per materiale (`Edifici.fondi`); ombre del sole a 2 fasce fino a 95 m, atlante 2048, MSAA 2x
+  in Alta e FXAA in Media; luci di lanterne e fucina che si spengono oltre 45-60 m; `Personaggio.sfoltisci` toglie i
+  capi non indossati (erano un centinaio di mesh nascoste per personaggio); visuale fino a 620 m, nebbia un po' più fitta.
+  Visti a schermo: villaggio, strada, campagna, altopiano. Non visti: altri due villaggi, neve e sabbia da vicino, mappe
+  lontane (usano ancora `terreno_mappa` con il rumore). Restano ~1200 disegni nel villaggio: personaggi, PNG e obelischi.
+- **Mappe lontane con texture dipinte e villaggi con più carattere** (seguito della voce sopra: «migliora tutto il
+  migliorabile»). Mappe: `terra_lontana.gd` usa ora `terreno.gdshader` (nuovo parametro `centro`) con 8 strati scelti fra
+  due atlanti (`TerraLontana.STRATI`, `Mondo.strati_da(["m0", "t4", …])`); secondo atlante `godot/texture/terreno_mappe.png`
+  (`fai_mappe()` in `tools/godot/texture_terreno.py`: muschio, foglie di bambù, terra umida, roccia muschiosa, sabbia
+  rossa, arenaria, argilla crepata, ghiaia del deserto). I pesi (1 px = 2 m) si calcolano una volta per mappa in
+  `_pesi` da pendenza, quota, rumori `FastNoiseLite` in blocco, sentieri arrivo → centro → obelischi, lettiera sotto i
+  bambù, erba secca attorno ai cespugli, lastricato attorno all'arena e viali dalle porte (0,3-0,7 s nel container
+  carico). Piante a zolle con `Mondo.semina` (statica, condivisa); i fusti dei bambù (1372 triangoli l'uno, 4017 nella
+  Selva) senza ombra e visibili fino a 120 m. Arrivo, rovine e arena passano da `Edifici.fondi`. `terreno_mappa.gdshader`
+  tolto. Villaggi (`edifici.gd`, `Mondo._dettagli_villaggio`): tetti con code ricurve al colmo, punte e campanelle agli
+  angoli (`tetto(..., ornati)`), griglia dei tetti in proporzione (le mura passano da 1568 a ~190 triangoli a tratto);
+  case con tendina sulla porta, insegna dorata (motivo astratto) e lanterne di carta alla gronda; porte con basi di
+  bronzo, mensole, targa e secondo tetto; mura più alte con coronamento; torri ottagonali sugli ostacoli dei tratti ai lati
+  di ogni porta e lungo il giro, con stendardi del regno; fili di lanterne fra le gronde (sopra la testa); bancarelle con
+  merci (armi: lame, scudi, lance; erbe: ceste, vasi, mazzi appesi); piazza lastricata con cordolo e, al posto del pozzo
+  (stesso ostacolo), un elemento per regno: braciere della Fenice (con luce), stele della Tigre, fontana del Drago;
+  casse, botti e pini in vaso dentro la fascia d'ostacolo delle mura. Niente di nuovo sta dove il server lascia passare.
+  `Edifici.fondi` ora fonde anche le mesh con figli (prima tetti e stendardi restavano fuori: un disegno ciascuno).
+  Copione: `vicino x z` aspetta che il personaggio arrivi dopo un `/tp` (con la macchina carica la risposta tarda minuti).
+  Misura (`stat`, vecchio e nuovo in parallelo con due server; ms molto rumorosi, contano disegni e triangoli):
+  Selva 841 → 887 disegni, 7,03 → 2,19 milioni di triangoli; Distesa 958 → 959, 514k → 391k; Arena 1326 → 836, 438k →
+  472k. Villaggi (dalla porta / in piazza): Fenice 1386 → 1341 e 727k → 665k / 1226 → 1249 e 659k → 681k; Tigre
+  1427 → 1389 e 669k → 605k / 1186 → 1236 e 593k → 662k; Drago 1355 → 1306 e 643k → 581k / 1162 → 1209 e 483k → 536k.
+  In piazza i triangoli salgono del 3-12% (i tetti fusi non si scartano più a pezzi fuori vista; i PNG che si muovono
+  danno ±7% fra una prova e l'altra), dalla porta scendono dell'8-10%; ms invariati entro il rumore.
+  Visti a schermo: le tre mappe (arrivo, dall'alto), i tre villaggi (porta e piazza). Non visti: Forward+, l'interno delle
+  mappe lontano dall'arrivo, i villaggi di notte; le lanterne di carta non fanno luce vera (solo emissione).
+
+## Mappe da esperienza e Arena PvP
+- Definizioni in `shared/mappe.js` (nessun import: lo importano `data.js`, che aggiunge `MOBS_MAPPE` a `MOBS` e
+  `NPC_MAPPE` a `NPC_ROLES`, e `world.js`, dove `heightAt`, `safeZoneAt` e `zoneAt` passano alle mappe per x > `MAPPE_X` = 5000).
+  **Selva dei Mille Steli** (centro 6000, 0; raggio 160; livelli 30-40, minimo 28), **Distesa dei Venti Rossi** (7000, 0;
+  raggio 170; 40-50, minimo 38), **Arena del Loto Cremisi** (8000, 0; pavimento di raggio 58, 4 porte con nicchie sicure).
+  Poi le **Vestigia del Trono Vuoto** (9000, 0; raggio 165; 48-56, minimo 46: vedi «Blocco 9»).
+  Terreno da `altezzaMappa` (stessa funzione per server ed esportazione), arrivo pianeggiante e sicuro, confine circolare.
+- Server in `server/mappe.js` (metodi aggiunti a World con `installaMappe`): branchi e obelischi (`initMappe`), PNG `guida`
+  (anche nei villaggi, `VILLAGE_LAYOUT.npcs`) e `araldo` (nicchie dell'arena), messaggio `viaggio` (`info`/`vai`/`torna`),
+  PvP dell'arena (`pvpArena` in `canAttack`, `alleato` per cure e sostegno), uccisioni annunciate (`arena_k`) e classifica
+  della sessione (`arena`), rinascita a una porta (da soli dopo 5 s), nessuna perdita alla morte nell'arena.
+  Al login: chi era in una mappa da esperienza riparte dal suo arrivo (se ha il livello), dall'arena si torna al villaggio.
+  Comandi GM: `/tp selva|distesa|arena`.
+- Client Godot: `mappe.gd` (geografia e altezze da `dati/mappe.bin`), `terra_lontana.gd` (terreno, piante, arrivo, rovine,
+  arena costruita da codice), `viaggi.gd` (finestra della guida, classifica, annunci); shader `terreno_mappa` e `arena`.
+  Gli shader `pietra`, `intonaco` e `roccia` hanno il parametro `origine`: lontano dall'origine il rumore perde precisione,
+  quindi nelle mappe i materiali si copiano con il centro della mappa (`TerraLontana._localizza`).
+- Prova con bot: `node tools/prove/mappe.mjs [porta]` (27 verifiche: viaggi, mostri, obelisco, ritorno, confini, arena, gruppo, rientro).
+  Viste a schermo nel client Godot: le tre mappe con i loro temi e gli obelischi dentro Selva e Distesa.
+  Non viste: la finestra dei viaggi, la classifica dell'arena, i branchi del mondo aperto e l'uscita dai muri nella cripta.
+- Revisione del server (controllore): corretti viaggio con mappa inesistente (faceva cadere il server; ora `Object.hasOwn`
+  e try/catch attorno a `world.handle`), sostegno dalle nicchie dell'arena (`alleato`), finale della Via nella barra al
+  login (`autoQuickbar` in `addPlayer`), veleni e ondate azzerati da `viaggia` e alla morte, `interrompi` con `canAttack`.
+  Deciso: l'arena resta PvP anche con `cfg.pvp` spento (ci si entra apposta dall'Araldo; `cfg.pvp` vale per il mondo
+  aperto). Corretto: un tentativo di stordimento respinto in PvP non rinnova più la finestra di 15 s (prima l'immunità
+  con più storditori non finiva mai); la finestra riparte solo dagli stordimenti andati a segno.
+- Nota per l'orchestrazione con agenti: mai `pkill -f "node server/index.js"` (uccide i server degli altri agenti):
+  chiudere solo per porta, `kill $(lsof -ti tcp:PORTA)`.
+
+## Blocco 2 (fatto): Selva, Distesa e Arena di notte
+- **Terreno**: `fai_mappe_notte()` in `tools/godot/texture_terreno.py` → `godot/texture/terreno_mappe_notte.png` (gli
+  stessi 8 materiali e le stesse forme di `terreno_mappe.png`, a 1024 px): muschio turchese con le spore, foglie
+  d'argento e viola, fango viola con le pozze che riflettono le stelle, roccia azzurra coi licheni; dune viola con le
+  creste chiare, arenaria prugna e malva, argilla con le crepe di brace, ciottoli scuri con schegge di cristallo.
+  `Mondo._riquadro(nome, di_notte)` la prende da sé per i riquadri «m». **Gusto**: la prima versione della Distesa era
+  troppo magenta: tenere le dune sul viola-blu, poco sature.
+- **Punti accesi del terreno**: in `terreno.gdshader`, di notte, i puntini molto chiari e saturi delle texture (spore,
+  crepe, schegge, fiorellini) fanno un filo di luce (`EMISSION`, proporzionale a `notte`); neve e riflessi chiari no
+  (poco saturi).
+- **Chiome**: `chioma.gdshader` ha `tinta_notte`, `forza_notte`, `luce_notte` (con l'uniforme globale `notte`): di notte
+  le foglie virano verso la tinta della zona. Nel mondo dei regni azzurrine (di base), nelle mappe i valori di
+  `Tenebra.LUCI_MAPPE[id].chioma`.
+- **Luci della notte nelle mappe**: `Tenebra.luci_mappa(radice, id, veg, centro)` (chiamata da `TerraLontana._piante`):
+  funghi ai piedi di un fusto ogni `ogni`, cespi fioriti accanto ai cespugli, cristalli accanto alle rocce, nei colori
+  di `LUCI_MAPPE` (Selva verde e turchese, Distesa rosso, arancio e viola, Arena rosa); quattro spicchi per tipo.
+  Di giorno restano ma quasi spenti (uniforme `notte`).
+- Visti a schermo: Selva (arrivo, dentro il bambù, giorno, tramonto, notte), Distesa (arrivo, dune, dall'alto), Arena di
+  notte. Non visti: i bordi delle mappe lontano dall'arrivo, le mappe con la pioggia o la tempesta di notte.
+
+## Blocco 3 (fatto): villaggi che si accendono di notte, tre elementi nuovi
+- **`Edifici.lume(colore, acceso, spento)`** (`shader/lume.gdshader`, uniforme globale `notte`): il materiale di tutto
+  ciò che fa luce nei villaggi. Di giorno quasi spento, dal tramonto acceso, di notte tremola appena (ogni finestra
+  per conto suo). Lo usano la carta delle finestre (case, pagoda, torri), le lanterne di carta, le fiammelle delle
+  lanterne di pietra, candele e lumini. Chi aggiunge una cosa che fa luce in un villaggio usi `lume`, non
+  `mat(…, emissione)` (che resta per fuochi e braci sempre accesi).
+- **Luci vere** dei villaggi nel gruppo `luci_notte` (meta `energia`): `Tenebra._process` le tiene al 10% di giorno e
+  piene di notte. **Falene** (`Edifici.falene`, gruppo `falene`) attorno alle lanterne di pietra, solo di notte e
+  entro 38 m. **Aiuole** di fiori che si accendono lungo le mura (un MultiMesh per villaggio, `tenebra_fungo`).
+- **Elementi nuovi** (`VILLAGE_LAYOUT.elementi` in `shared/world.js`: tipo, x, z, r → ostacolo tondo in
+  `buildColliders`; `Edifici.elemento(tipo, tetto, accento)`, rivolti verso la piazza), negli angoli liberi lontano
+  dalle strade delle porte: **altarino degli antenati** (−8,3, −24,5, fra la pagoda e la sala: nicchia col tetto, tavoletta, incenso, dieci candele,
+  offerte), **campana del borgo** (24, 26: quattro colonne, tettoia, campana di bronzo col battente a tronco),
+  **albero dei desideri** (−24, 26: tronco spoglio in un'aiuola di pietra, nastri rossi, strisce coi voti, lumini e
+  candele). Per ora sono da guardare: nessuna interazione. Dopo aver toccato `VILLAGE_LAYOUT`: `npm run godot:dati` e
+  riavviare il server.
+
+## Blocco 4 (fatto): atmosfera — nebbia vera, scenografia cupa, vita e suoni d'ambiente
+L'autore, visti i primi tre blocchi: «lavoriamo molto anche sull'atmosfera dark fantasy, deve dare l'idea bene, è
+necessario immergersi, non avere solo i colori». **Da qui in poi ogni blocco deve portare atmosfera, non solo tinte**:
+profondità (nebbia, sagome), oggetti che raccontano (rovine, ossa, armi abbandonate), luce che conta (pozze di luce nel
+buio), cose che si muovono (corvi, pipistrelli, falene), suono.
+- **Nebbia volumetrica** (Forward+, `Tenebra._nebbia_volumetrica`, solo qualità Media e Alta): un velo leggero
+  dappertutto (fasci di luce del sole basso e della luna, aloni delle lanterne) e i **banchi bassi** che strisciano sul
+  terreno (`shader/nebbia_bassa.gdshader`, un `FogVolume` grande quanto il mondo: la quota del terreno arriva da una
+  texture fatta con `Dati.altezze`, il rumore 3D li fa muovere, ristagnano nelle conche). Crescono di notte, all'alba e
+  al tramonto, con la nebbia e la pioggia. **Da sapere**: di notte la nebbia senza luce propria diventava un sipario
+  nero → ha un chiarore suo (`volumetric_fog_emission`, colore della luna) e prende la luce d'ambiente. Vale solo nel
+  mondo dei regni (le mappe lontane e le Prove non hanno ancora i banchi bassi).
+- **Scenografia** (`shared/scenografia.js` → `W.scenografia()`, ~350 oggetti da un seme fisso; `SCENA_TIPI[tipo].r` =
+  raggio dell'ostacolo in `buildColliders`; in `gioco.json` come `SCENOGRAFIA` [tipo, x, z, rot, scala]; client
+  `godot/script/scenografia.gd`, una funzione per tipo con gli attrezzi di `Edifici`, zolle di 64 m fuse per
+  materiale): alberi morti, ceppi, lapidi storte con la candela, ossa, **carcasse** (le costole di una bestia enorme),
+  colonne e **archi in rovina** con la pietra runica in chiave, **statue** ammantate senza volto con la ciotola dalla
+  fiamma fredda, **pietre runiche** che di notte si accendono, **spaventapasseri** dagli occhi di brace; lungo le
+  strade **lanterne appese ai pali** (luce vera + falene), edicole con le candele, gabbie di ferro, carri abbandonati,
+  stendardi laceri; sull'Altopiano delle Spade Spezzate **spade giganti** piantate o spezzate e fasci di lance. A
+  chiazze: un rumore decide i «posti cupi», radi altrove; niente in villaggi, luoghi, strade, acqua, pendii, radura
+  delle simulazioni e arene dei boss. Dopo aver toccato `shared/scenografia.js`: `npm run godot:dati` e riavviare il server.
+- **Vita d'ambiente** (`godot/script/corvi.gd`, `shader/corvo.gdshader`): stormi di corvi che girano sopra i posti
+  cupi (`Scenografia.cupi`) e pipistrelli che escono col buio — due MultiMesh animati dallo shader (orbita e battito
+  d'ali in `INSTANCE_CUSTOM`, nessun conto per fotogramma); corvi appollaiati sui posatoi annotati dalla scenografia
+  (`Scenografia.posatoi`) che **volano via gracchiando** quando la visuale arriva a 10 m e tornano dopo 45 s.
+- **Lume del viandante** (`Tenebra._lume_mio`): di notte (e nelle Prove) chi gioca porta una luce calda di 11 m.
+- **Suoni d'ambiente** (`godot/script/ambiente_sonoro.gd`, generati da codice, **mai ascoltati**: sono segnaposto):
+  fondi ad anello vento, pioggia, grilli della notte (volume da ora, tempo e zona); versi ogni 28-75 s (gufo o lupo di
+  notte, corvo di giorno); la campana del borgo all'alba (6) e al tramonto (19) entro 150 m da un villaggio.
+- Copione: `occhio x su z tx tsu tz` = visuale libera per le foto (quote in metri sopra il terreno); `occhio` la toglie.
+
+## Terreno di notte, luoghi, Borgo dell'Aurora
+- **Terreno ridipinto per la notte** (l'autore: «procedi con texture del terreno e luoghi nuovi»):
+  `tools/godot/texture_terreno.py` ha `fai_notte()` → `godot/texture/terreno_notte.png` (gli stessi 8 materiali a
+  **1024 px** per riquadro; tutti ridipinti nel «Blocco 18»): erba verde viva con ombre blu e fiorellini accesi, erba d'argento, sottobosco blu
+  con foglie viola e spore, sabbia lilla, terra viola coi sassolini, roccia azzurra con licheni turchesi, neve blu,
+  **selciato di ciottoli tondi** viola e azzurri col riflesso della luna (`luce_da`: ombreggiatura dipinta dal rilievo).
+  Il client lo usa a stile acceso: `Mondo.notte` (lo mette `Tenebra._mostra`), `Mondo._riquadro` sceglie l'atlante,
+  `strati_da` porta tutti i riquadri di una pila allo stesso lato (le mappe lontane mescolano riquadri dei due atlanti).
+- **Luoghi nuovi nel mondo aperto** (valgono per tutto il ramo, non solo a stile acceso, perché cambiano terreno e
+  ostacoli): `shared/luoghi.js` (`LUOGHI`: posizione, `rot`, `piano` {y, r0, r1} che spiana il terreno in `heightAt`
+  via `quotaLuoghi`, `urti` in coordinate locali aggiunti a `buildColliders`, `libero` = niente piante
+  nell'esportazione, `quiete` = niente branchi in `initSpawns` e nome della zona in `zoneAt`; `ponte` {lung, larg, y,
+  arco}). Client: `godot/script/luoghi.gd` (`Luoghi.crea(mondo)`, da `Mondo._ready`) li costruisce da codice e li fonde
+  per materiale; nomi sulla mappa grande. Sul ponte si cammina alla quota dell'impalcato: `Dati.altezza` la aggiunge,
+  `Dati.altezza_terreno` è il terreno vero (lo usa la mesh del terreno).
+  **Passerella delle Lucciole** (−116, 169: ponte di legno a schiena d'asino, pali, corde, lanterne), **Giardino della
+  Fonte Lunare** (96, 60: terrazza lastricata, emiciclo di archi con l'edera, aiuole di fiori viola, vasca con una
+  colonna di luce azzurra), **Torre del Guardiano Muto** (−92, −172: torre tonda diroccata su un colle fra i pini, una
+  feritoia accesa), **Campo dei Senza Nome** (−100, 44: steccato, cancello con due lumi verdi, lapidi, albero secco,
+  fuochi fatui). Dopo aver toccato `shared/luoghi.js`: `npm run godot:dati` e riavviare il server.
+- **Borgo dell'Aurora** (l'autore: «procedi con il villaggio sulla neve e la Prova in questo stile»): quinto luogo in
+  `shared/luoghi.js` (`tipo: 'neve'`, 196/−196, nell'angolo nord-est a ridosso dei monti: sulla mappa il nord è z negativa; `/tp borgo`, e così gli altri
+  luoghi: `/tp giardino|torre|cimitero|ponte`). Sei case di tronchi col tetto ricurvo carico di neve e le finestre
+  accese attorno a una piazzetta col **Lume dell'Aurora** (braciere dalla fiamma azzurra), la **Torre della Vedetta** con
+  la lanterna azzurra su una gobba alle spalle, sentiero di ciottoli dal cancello, lampioni, 40 pini innevati, il banco
+  dell'erborista **Dama Xue** (PNG `erbe`: vende come quella dei villaggi), pupazzo di neve, slitta, cataste di legna.
+  Campi nuovi dei luoghi (valgono per tutti): urti a rettangolo `{ t: 'b', x, z, hw, hd, rot }`, `colli` (gobbe sopra il
+  piano), `neve` { r0, r1 } e `sentieri` (li dipinge `pitturaLuoghi` → `tools/godot/esporta.mjs` nei pesi di neve e
+  selciato del terreno), `png` (li fa nascere `initNpcs`), più i dati che il client legge per costruire (`case`, `pini`,
+  `lampioni`, `torre`, `cancello`, `banco`). Client: `Luoghi._borgo_neve` (`_casa_neve`, `_pino_neve`, `_lampione`,
+  `_cumulo`, `_chiazza` = luce finta sulla neve; tre luci vere in tutto), `gioco.nome_zona()` ora conosce i luoghi,
+  tavolozza `aurora` di `Tenebra` (poca tinta e poco colore in più: con `gelo` la neve diventava blu elettrico).
+  Si vede bene anche a stile spento (di giorno). Visto in gioco: dal cancello, dalla piazzetta, dall'alto, di giorno.
+
+## Blocco 5 (fatto): luoghi con qualcosa da fare — tempio caduto, santuario, bivacco, fuochi
+Cinque luoghi nuovi in `shared/luoghi.js` (campi nuovi: `punti`, `rito`, `offerta`, `branchi`, `terra`, `arida`),
+costruiti da `godot/script/luoghi.gd`; le cose da fare stanno in `server/luoghi.js` (installato su World).
+- **Punti dei luoghi** = entità di tipo PNG con ruolo `falo` | `altare` | `braciere` (ci si «parla» col clic, come
+  coi PNG: `luoghiPng` in testa a `onNpc`); stato `st` (0 spento, 1 acceso, 2 braci) e `tg` (taglia) nelle info.
+  **Da sapere**: per rimandare al client l'aspetto cambiato serve `e.vis++` oltre a `touch` (`cambia(e)`). Nel client
+  `Entita._costruisci` li disegna con `Fuoco.punto(info)` (`godot/script/fuoco.gd`), i PNG veri stanno in `_png()`.
+- **Fuoco** (`fuoco.gd`, `shader/fuoco.gdshader`): lingue di fiamma su quadrati rivolti alla visuale (uniforme
+  d'istanza `fase`), faville, colonna di fumo che si vede da lontano, luce che tremola e una **pozza di luce a terra**
+  (disco additivo `chiazza`: di notte il terreno è blu e la luce arancio vera non si vedeva). Tinte `fuoco` e
+  `spettro` (la fiamma fredda verde acqua del rito). `Tenebra.buio` (statica) = la notte di adesso, per chi non ha il
+  nodo; gruppo `nebbie_notte` (FogVolume locali con meta `densita`: radi di giorno, pieni di notte).
+- **Tempio dei Giuramenti Infranti** (−203/−101, `/tp tempio`; ovest, sotto i monti, terra morta attorno: `arida`
+  entra in `terraMorta`): viale di colonne spezzate con due sentinelle, sala senza tetto (colonne intere, mozze,
+  cadute), muro di fondo con l'occhio rotto, il **Giurato** di pietra inginocchiato e senza testa con la spada
+  piantata (la testa è rotolata fra le colonne), altare, cerchio del rito. **Rito**: accesi i tre bracieri (restano
+  accesi 90 s) si desta **Il Giurato Senza Riposo** (`giurato_caduto`, élite di livello 24, 15000 vita, lancio ad
+  area da interrompere; figura in `Mostri.STATUE`); abbattuto lascia a ciascuno di chi l'ha combattuto un pezzo della
+  sua classe del livello 25 (Pregiato 55%, Raro 33%, Epico 12%) e i bracieri restano braci per 10 minuti; lasciato
+  solo 150 s torna alla pietra. Due branchi di Spiriti della Lanterna vegliano il viale. GM: `/rito`, `/rito pronto`.
+- **Santuario delle Cento Campanelle** (147/−49, `/tp santuario`; colle a est): scala di pietra sotto sette portali
+  laccati, terrazza col padiglione (finestra tonda accesa, campana), l'**Albero Bianco** (chioma di cespi che di
+  notte fa luce, petali che cadono), corde di campanelle fra i pali (MultiMesh), conca dell'incenso. **Offerta**
+  all'altare: 15 tael per livello → «Favore delle Campanelle» 30 min (+12% tael, +8% bottino); il primo tocco dice
+  il costo, il secondo entro 20 s paga.
+- **Bivacco dei Senza Strada** (−22/158, `/tp bivacco`; a sud, 50 m dalla Valle delle Braci) e due **fuochi
+  solitari** in riva ai laghi (`/tp fuoco_riva`, `/tp fuoco_pietre`). **Riposo** (`RIPOSO`): entro 6,5 m da un
+  fuoco, fuori dal combattimento da 5 s, vita e Mana +6% al secondo; dopo 6 s «Ben riposato» 20 min (+5%
+  esperienza). Cliccando il fuoco lo si sceglie per **rinascere** (`ch.falo`; `dead` porta `falo`, `respawn` con
+  `mode: 'falo'`; solo per chi cade nel mondo aperto; terzo pulsante nella finestra della morte). Al bivacco la
+  **Vivandiera Ruo** (negozio `erbe`) e il **Vecchio Han** (ruolo `veterano`: frasi a rotazione che indicano gli
+  altri luoghi, `FRASI_VETERANO`).
+- Gli effetti dei luoghi (`BUFFS` con `luogo: true`) si salvano in `ch.favori` (id → scadenza), tornano rientrando
+  e **si perdono cadendo**. `recalc` somma ora `expPct`, `taelPct`, `dropPct` anche dagli effetti.
+- Nebbia bassa anche nelle **mappe lontane** (`Tenebra._materiale_mappa`, `BANCHI_MAPPE`: Selva ×1,5, Distesa
+  ×0,55, Arena ×0,8); nelle Prove no (lì l'aria è la loro: si farà col ritocco delle Prove).
+- Suoni (generati, mai ascoltati): fuoco che scoppietta vicino a falò e bracieri accesi, campanelle al santuario.
+  Icone degli effetti `ben_riposato` e `favore_santuario`; paragrafo «I LUOGHI» nell'aiuto (H).
+- Prove: `node tools/prove/luoghi.mjs [porta]` (54 verifiche, orologio ×6, bot invisibili ai mostri: terreno spianato, punti raggiungibili,
+  riposo, rinascita al fuoco, offerta, rientro col favore, rito intero con spegnimento, attesa e ritorno alla pietra).
+- **Da sapere**: aggiungere un luogo sposta i branchi del mondo aperto (`initSpawns` consuma lo stesso generatore:
+  i punti scartati cambiano la sequenza) e gli oggetti di scena attorno. I cespi (`Tenebra.mesh_cespo`) da vicino
+  sembrano una rete: bene per fiori e chiome luminose, male come edera sulle rovine (nel tempio c'è muschio piatto).
+- **Non verificati**: il custode del rito combattuto davvero (taratura a stima: mai misurato coi bot), il rito in
+  gruppo, i suoni all'ascolto, prestazioni su un PC vero (ogni fuoco ha una luce e tre sistemi di particelle),
+  la rinascita al fuoco e l'icona dei favori viste a schermo, la nebbia nelle mappe con la pioggia.
+
+## Blocco 9 (fatto): zona nuova — Vestigia del Trono Vuoto (il regno caduto, livelli 48-56)
+La prima delle zone nuove chieste dall'autore («un tempio caduto» nel genere dei regni in rovina dei giochi d'azione
+cupi: genere, non copia). Quarta mappa lontana (`vestigia` in `shared/mappe.js`, centro 9000/0, raggio 165, minimo 46,
+6000 tael dalla guida; `/tp vestigia`): la capitale di un regno che ha rotto i suoi giuramenti.
+- **La città** (`MAPPE.vestigia.citta`, coordinate locali): Porta dei Giuramenti (due piloni, uno mozzo, architrave
+  caduto, drappi cremisi), **Via Regia** fra otto re di pietra (interi, senza testa, spezzati alla vita, col volto
+  spaccato e i ceri ai piedi), la **terrazza del tempio** (rialzo piatto di 7 m: `terreno.forma: 'rovine'` con
+  `tempio` in `grezza`), anello di 16 colonne con gli architravi rimasti, il **trono vuoto** (schienale a guglia, la
+  corona posata sul seggio sotto un fascio di luce, due bracieri dalla fiamma fredda, l'anello di pietra spezzato
+  alle spalle), 16 case sventrate, la torre mozza, l'acquedotto oltre il confine come sagoma nella foschia.
+  Client: `godot/script/vestigia.gd` (`Vestigia.crea(terra)`, chiamata da `TerraLontana` se la mappa ha `citta`):
+  nodo «Citta» fuso per materiale, «CittaViva» per fuochi, luci, nebbia; ~64 oggetti di `Scenografia` sparsi.
+- **Ostacoli nelle mappe** (novità: prima le mappe lontane non ne avevano): `urtiMappe()` in `shared/mappe.js` li
+  ricava da `citta`, `buildColliders` li aggiunge (li usa il client; il server non applica urti a nessuno),
+  `occupatoMappa` tiene i branchi fuori dai muri (`initMappe`), `tools/godot/esporta.mjs` tiene libere dalle piante
+  terrazza, via e case. Una mappa nuova con una città = una voce `citta` con gli stessi campi.
+- **Terreno**: `TerraLontana.STRATI.vestigia` usa i riquadri di sempre ingrigiti: `terreno.gdshader` ha `grigio` e
+  `tinta` (dal `tema` della mappa). Lastricato rotto su via, terrazza e attorno alle case; cenere a cumuli.
+- **Cielo**: zona `vestigia` (sereno raro, nuvoloso, nebbia, temporale e **pioggia di cenere**: tempo nuovo `cenere`,
+  particelle grigie lente in `cielo.gd`); di notte luna pallida enorme, guglie nere all'orizzonte, banchi di nebbia
+  viola (`Tenebra.TAVOLOZZE.vestigia`, `BANCHI_MAPPE` 1,3). **Da sapere**: la prima stesura della notte era nera
+  (soglia 0,3 e ambiente basso: pietra grigia e terreno ingrigito non riflettono niente): ora `soglia` 0,2, `amb_e`
+  0,95, luna 1,15. `Corvi.crea_in(genitore, cupi, posatoi)`: stormi e corvi appollaiati anche fuori dal mondo dei regni.
+- **La corte caduta** (8 mostri, `MOBS_MAPPE`): Segugio di Cenere (48), **Servo Senza Nome** (49, lo zombie CC0 di
+  Grab3D importato come `creatura_servo.glb`, 6,5 mila triangoli, ingrigito: i vestiti moderni spariscono),
+  Pellegrino di Cenere (50), Armigero del Trono Vuoto (51), Sicario Velato (52, tira), Officiante Cieco (53, lancia),
+  élite **Cavaliere dell'Ultimo Giuramento** (54) e **Guardiano delle Porte** (55, il golem in pietra nera e viola).
+  Pellegrini, armigeri, sicari, officianti e cavaliere portano i **completi scuri** `<classe>_t` e i copricapi
+  `<classe>_te` (voce `"scuro": classe` in `Mostri.UMANI`, luce nel colore `luce`): prima servivano solo ai giocatori
+  con «Sempre notte». In `Mostri.crea` le ricette `UMANI` hanno ora la precedenza sul `model` dei dati.
+  Due obelischi dei Giuramenti Infranti e l'Obelisco del Trono Vuoto, trofeo `polvere_trono`, incarichi `g_servi` e
+  `g_corte`. **Da sapere**: un mostro normale deve restare **sotto i 1000 di vita** (da 1000 il gioco lo tratta da
+  élite: Postura e bottino da élite; la prima stesura, a 1010-1100, dava 1140 pezzi all'ora).
+- Misura (`npm run farming -- --minuti 3 --velocita 3 --zone distesa,vestigia`, una prova): esperienza all'ora in
+  livelli, Distesa (43) 384%, Vestigia (51) 347% Fulmine e 294% Arco; nessuna morte, 80-160 pezzi all'ora.
+  Statistiche messe in scala coi vicini: **non tarate oltre questo**.
+- Bestiario: `--gruppo=vestigia`. Corretto di passaggio: l'arco non ha più la scia dei colpi (un velo bianco).
+- Prove: `famiglie.mjs` 52 verifiche (12 per le Vestigia: dati, nascite fuori dai muri, terrazza piana, viaggio).
+- Visti in gioco: arrivo, porta, via, terrazza e trono, dall'alto, una casa, la torre; giorno, tramonto, pioggia di
+  cenere, notte. **Non verificati**: i corvi appollaiati da vicino, l'interno delle case, il confine, la mappa grande
+  e la finestra della guida con la quarta mappa, le prestazioni su un PC vero (~820 disegni, 465 mila triangoli
+  dalla via), un boss del mondo per la zona (non c'è), missioni della storia (la catena finisce al 40).
+
+## Blocco 10 (fatto): zona nuova — Lago del Cielo Capovolto (il santuario, livelli 56-64)
+La seconda zona nuova («un santuario»), pensata come il contrario delle Vestigia: fiabesca e a colori accesi di giorno,
+la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, raggio 165, minimo 54, 8000 tael;
+`/tp lago`): un lago basso come uno specchio in cima ai monti, dove **si cammina nell'acqua**.
+- **Terreno** (`terreno.forma: 'lago'` in `grezza`, `shared/mappe.js`): fondo quasi piano 30 cm sotto il pelo
+  (`acqua`, `fondo`), isole dove il rumore sale, `spiazzi` asciutti [x, z, raggio, metri sopra l'acqua] (arrivo, isola del
+  santuario, obelischi, due isolotti) e `passerelle` [x1, z1, x2, z2] di pietra 12 cm sopra l'acqua. Due terzi della
+  mappa sono acqua bassa: nessuna regola di movimento nuova (il server non sa niente dell'acqua).
+  **Da sapere**: `tools/godot/esporta.mjs` ora manda al client anche `terreno` delle mappe (prima lo toglieva).
+- **Lo specchio** (`shader/specchio.gdshader`, un piano solo alla quota dell'acqua; `godot/script/lago.gd`,
+  `LagoSacro`): riflette il cielo di adesso (`Tenebra.cielo_alto` / `cielo_basso` / `cielo_stelle`, statiche nuove,
+  passate ogni 0,15 s), di notte ha le stelle nel riflesso, guardando in giù lascia vedere il fondo, a riva sfuma con un
+  filo di schiuma (dalle quote del terreno: vedi «Blocco 16»). **Da sapere**: un `FogVolume` grande quanto il lago, visto di
+  taglio, sbiancava tutto: tolto (bastano i banchi bassi di `Tenebra`).
+- **Il santuario**: isola centrale col cordolo di pietre e i gradini, due leoni di pietra, il **grande albero** in
+  fiore (chioma di cespi che di notte fa luce, corda dei voti con le strisce di carta, petali che cadono), altare dei
+  voti coi ceri, la sala (`Edifici.pagoda`) e la campana (`Edifici.campana`); **portali rossi** lungo la passerella
+  dell'arrivo e ai capi delle altre, lanterne di pietra; ninfee, loti e **lanterne di carta che galleggiano**
+  (MultiMesh; i loti e le lanterne si accendono di notte); sette **cascate** sulle rupi del bordo
+  (`shader/cascata.gdshader` + nuvola d'acqua); tre **mani di pietra** enormi che escono dal lago (una regge una
+  lanterna, su una cresce un pino): «quello che dorme sotto l'acqua». Ostacoli: `MAPPE.lago.urti` (elenco esplicito,
+  accanto a `citta`: `urtiMappe` legge tutti e due).
+- **Cielo**: zona `lago` (sereno, pioggia di petali, poco altro); notte con galassia e aurora (`TAVOLOZZE.lago`).
+- **I custodi** (8 mostri, tutti con figure già esistenti in vesti nuove): Volpe dei Lumi (56), Novizio Sommerso
+  (57), Guardia dei Portali (58), Serpe del Lago (59), Lanterna dei Voti Dimenticati (60, lancia; id
+  `campana_errante`), Sacerdote del Loto Chiuso (61, lancia), élite **Leone di Giada** (62) e **Serpente del Sonno
+  Leggero** (64, la serpe col cappuccio in bianco e azzurro). Obelischi delle Ninfee e dello Specchio, trofeo
+  `squama_specchio`, incarichi `g_custodi` e `g_squame`.
+- **Pezzi dei livelli 50, 55 e 60** (`LIV_INTERMEDI` in `shared/data.js`: 24 pezzi nuovi, id `spada_50`,
+  `corazza_60`…; stesso passo dei gradini di prima, aspetto del grado 4): prima l'equipaggiamento si fermava al 45 e
+  nelle zone nuove non c'era niente di utile da trovare. Il bottino li prende da sé (livello della zona).
+- Misura (`npm run farming -- --minuti 3 --velocita 3 --zone vestigia,lago`, una prova, coi pezzi nuovi): Vestigia
+  368% di un livello all'ora, Lago 355% (Fulmine) e 265% (Arco); 60-120 pezzi utili all'ora; nessuna morte.
+  **Da sapere**: coi mostri normali fermi sotto i 1000 di vita (soglia delle élite) oltre il 55 cadono in fretta:
+  al Lago ho alzato la difesa (60-94) al posto della vita. Se si aggiungono zone più alte conviene far dipendere la
+  soglia delle élite dal livello (oggi `hp >= 1000` è scritto in più punti: server, bottino, client).
+  Mancano ancora le missioni della storia oltre il 40 (i boss del mondo delle due zone: vedi «Blocco 12»).
+- Bestiario: `--gruppo=lago`. Prove: `famiglie.mjs` 60 verifiche (8 per il lago: acqua bassa mai oltre il ginocchio,
+  spiazzi e passerelle asciutti, nascite fuori dagli ostacoli).
+- **Non verificati**: i mostri che camminano nell'acqua visti da vicino (affondano fino alla caviglia, come chi
+  gioca), i destrieri nell'acqua, la pioggia sullo specchio, le prestazioni su un PC vero (il piano d'acqua è
+  trasparente su tutto lo schermo), la chioma del grande albero da vicino (i cespi da vicino sembrano una rete).
+
+## Pendii e terreno ridipinto da capo (Blocco 18)
+- **Pendii del terreno** (`terreno.gdshader`): sui fianchi ripidi (oltre ~40°) affiora la roccia proiettata di lato: le texture
+  stese dall'alto vi si stiravano a strisce (si vedeva sulle rive). Da lontano le texture si sfumano: di notte i pendii in
+  fondo erano una grana di puntini.
+- **Terreno ridipinto da capo** (`tools/godot/texture_terreno.py`, tutti e quattro gli atlanti a 1024 px per riquadro): il prato era
+  una stuoia di trattini coi fiori a coriandoli. Ora `prato()` dipinge ciuffi veri a tre strati che seguono una corrente lenta,
+  con fiori a petali e foglioline; `sottobosco()` ci posa le foglie cadute; `roccia()` blocchi sfaccettati che sporgono, a strati, col
+  muschio dove si ferma l'acqua; `terra()` impasto, crepe, sassolini mezzi sepolti e fili pestati; `neve()`, `sabbia()`, `selciato()`.
+  Giorno e notte hanno **le stesse forme** (stessi semi): all'alba e al tramonto un'immagine sfuma nell'altra senza nuotare.
+  `pari(c, media)` tiene il colore medio di prima: le luci tarate restano valide, chi ridipinge un riquadro la usi.
+  `python3 tools/godot/texture_terreno.py [--solo terreno,terreno_notte] [--anteprima cartella]` (4 processi, 3 min), poi
+  `tools/banco/importa.sh`. **Non rigenerare mentre un gioco si sta avviando**: legge il file a metà.
+  Contro la ripetizione ogni 5 m: i materiali senza un verso (`Mondo.senza_verso` → `giranti` in `terreno.gdshader`) si leggono
+  girati a chiazze; sabbia, neve, roccia e selciato no. La **roccia lontana** (oltre ~40 m) si legge molto più larga, due volte, con
+  canaloni che scendono (`roccia()` nello shader): sui monti in fondo lo stesso riquadro ogni 5 m faceva una griglia. Il selciato
+  ha fughe strette e mai nere: larghe e scure facevano una rete che riempiva la piazza e si mangiava le figure.
+
+## Le chiome da vicino (Blocco 19)
+- **Foglie vere** (`shader/chioma.gdshader`): da vicino i ritagli rotondi della chioma sembravano dischi di plastica. Ora ogni riquadro porta
+  una foglia della sua specie (fiore di ciliegio a cinque petali, acero a punte col picciolo, aghi di pino, foglia a mandorla con le
+  nervature), a strati, ognuna con la sua luce; da lontano (quando un riquadro scende sotto pochi punti dello schermo: `lontano`) tornano
+  le macchie di prima, che tremano meno.
+- Le foglie a meno di 4,6 m dalla visuale si diradano (`mi_copre_da(…, 4.6)` in `traspare.gdshaderinc`), e con loro si apre il foro davanti a chi
+  gioca (vedi `prove.md`).
+- Banco: `tools/banco/scena.sh prova_piante nome [--specie=ciliegio,acero] [--ora=giorno|notte|tutte] [--dist=2.5,7,22] [--foro=1]`.

@@ -45,7 +45,7 @@ if (fs.existsSync(dati)) {
 
 // ------------------------------------------------------------------ con il server
 function database(file) {
-  try { fs.unlinkSync(file); } catch {}
+  for (const f of [file, file + '.riserva']) fs.rmSync(f, { force: true });
   const db = new DB(file);
   db.createAccount('admin', 'prova');
   db.createAccount('ospite', 'prova');
@@ -189,7 +189,7 @@ try {
 } finally {
   if (s1) s1.kill();
   if (s2) s2.kill();
-  for (const f of [F1, F2]) try { fs.unlinkSync(f); } catch {}
+  for (const f of [F1, F2]) for (const g of [f, f + '.riserva']) fs.rmSync(g, { force: true });
 }
 console.log(`\n${fatte - fallite}/${fatte} verifiche passate`);
 process.exit(fallite ? 1 : 0);

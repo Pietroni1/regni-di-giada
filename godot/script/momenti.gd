@@ -4,16 +4,19 @@ extends Control
 ## la caduta con le sue rinascite, il rosso ai bordi quando la vita è agli sgoccioli, il server che non risponde.
 ##   zona("Borgo delle Braci", "Regno della Fenice")     livello(12, ["Nuova tecnica: …"])     annuncia("Il Colosso si desta")
 ##   errore("Tecnica in ricarica")        chiedi("Yumi ti invita nel suo gruppo", su_si, su_no)     morte(true)
-## Sta davanti a tutto, tranne `dietro` (il rosso ai bordi e la caduta), che hud.gd mette sotto i riquadri.
+## Sta davanti a tutto, tranne `dietro` (il rosso ai bordi e la caduta), che hud.gd mette sotto i riquadri, e `mezzo` (nome del
+## luogo, livello, annunci, passi delle missioni), che mette sotto le finestre: chi ne sta leggendo una non se li trova sopra.
 
 var gioco                                     # Gioco
 var dietro: Control
+var mezzo: Control
 var domanda: PanelContainer                   # la domanda aperta (inviti, scambi)
 var genere := ""                              # di che cosa si tratta («gruppo», «scambio»…)
 var stretto := false                          # chat e menu stanno sopra la barra: gli errori più in alto
 var _bordi: ColorRect
 var _luogo: Luogo
 var _livello: Control
+var _livello_poi: Array = []                  # [numero, sblocchi, quando]: aspetta che al centro non ci sia una finestra
 var _annuncio: Label
 var _coda: Array = []
 var _annuncio_t := 0.0
@@ -58,22 +61,25 @@ void fragment() {
 	_morte = Morte.new()
 	_morte.momenti = self
 	dietro.add_child(_morte)
+	mezzo = Control.new()
+	mezzo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mezzo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_luogo = Luogo.new()
-	add_child(_luogo)
-	_annuncio = _etichetta(21, Stile.ORO_CHIARO, true)
+	mezzo.add_child(_luogo)
+	_annuncio = _etichetta(21, Stile.ORO_CHIARO, true, mezzo)
 	var c := Stile.Cartiglio.new(54, 7)
 	_annuncio.add_theme_stylebox_override("normal", c)
 	_errore = _etichetta(18, Color(1.0, 0.68, 0.58), false)
 	var f := Stile.Cartiglio.new(60, 5)
 	f.filo = Color(1.0, 0.45, 0.35)
 	_errore.add_theme_stylebox_override("normal", f)
-	_passo = _etichetta(18, Missioni.ORO.lightened(0.25), false)
+	_passo = _etichetta(18, Missioni.ORO.lightened(0.25), false, mezzo)
 	_muto = _etichetta(18, Color(1.0, 0.72, 0.50), true)
 	_muto.add_theme_stylebox_override("normal", Stile.Cartiglio.new(54, 7))
 	_fai_domanda()
 
 
-func _etichetta(misura: int, col: Color, titoli: bool) -> Label:
+func _etichetta(misura: int, col: Color, titoli: bool, dove: Control = null) -> Label:
 	var l := Label.new()
 	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -85,13 +91,37 @@ func _etichetta(misura: int, col: Color, titoli: bool) -> Label:
 	l.add_theme_color_override("font_color", col)
 	Pezzi.con_orlo(l, 6)
 	l.visible = false
-	add_child(l)
+	(dove if dove != null else self).add_child(l)
 	return l
+
+
+## Una scritta nuova: su due righe se è lunga, spezzata dove finisce una frase o a metà, e di nuovo al centro (`reset_size` tiene
+## fermo il bordo sinistro: dopo una scritta corta quella lunga usciva dallo schermo).
+func _di(l: Label, cosa: String, ampia := 660.0) -> void:
+	var f: Font = l.get_theme_font("font")
+	var m: int = l.get_theme_font_size("font_size")
+	if Pezzi.larga(cosa, m, f) > ampia:
+		var meglio := -1
+		var quanto := INF
+		for i in range(1, cosa.length() - 1):
+			if cosa[i] != " ":
+				continue
+			var d := absf(i - cosa.length() * 0.5)
+			if cosa[i - 1] in [".", "!", "?", ":"]:
+				d -= cosa.length() * 0.25                  # la fine di una frase vale una riga un po' più lunga dell'altra
+			if d < quanto:
+				quanto = d
+				meglio = i
+		if meglio > 0:
+			cosa = cosa.left(meglio) + "\n" + cosa.substr(meglio + 1)
+	l.text = cosa
+	l.reset_size()
+	l.position.x = roundf((size.x - l.size.x) * 0.5)
 
 
 # ------------------------------------------------------------------ annunci ed errori
 func annuncia(cosa: String) -> void:
-	if cosa == "" or (_annuncio.visible and _annuncio.text == cosa) or _coda.has(cosa):
+	if cosa == "" or (_annuncio.visible and _annuncio.text.replace("\n", " ") == cosa) or _coda.has(cosa):
 		return
 	_coda.append(cosa)
 	if _coda.size() > 4:
@@ -100,16 +130,15 @@ func annuncia(cosa: String) -> void:
 
 func errore(cosa: String) -> void:
 	Suoni.suona("errore", -12.0)
-	_errore.text = cosa
 	_errore.visible = true
+	_di(_errore, cosa)
 	_errore_t = 1.8
 
 
 ## Una riga piccola sotto agli annunci, che resta un paio di secondi: l'avanzamento di una missione.
 func passo(cosa: String) -> void:
-	_passo.text = cosa
 	_passo.visible = true
-	_passo.reset_size()
+	_di(_passo, cosa)
 	_passo_t = 2.2
 
 
@@ -118,8 +147,20 @@ func zona(nome: String, riga := "") -> void:
 	_luogo.mostra(nome, riga)
 
 
-## Passaggio di livello: il numero in un medaglione, sotto ciò che si è sbloccato.
+## Passaggio di livello: il numero in un medaglione, sotto ciò che si è sbloccato. Se una finestra copre il centro dello schermo
+## (di solito il dialogo in cui si è appena consegnata la missione) aspetta che la si chiuda.
 func livello(n: int, righe: Array) -> void:
+	_livello_poi = [n, righe, Time.get_ticks_msec()]
+
+
+func _centro_libero() -> bool:
+	for quota in [0.20, 0.32, 0.44]:
+		if Finestra.sopra(size * Vector2(0.5, quota)) != null:
+			return false
+	return true
+
+
+func _mostra_livello(n: int, righe: Array) -> void:
 	if _livello != null:
 		_livello.queue_free()
 	var v := Stile.colonna(6)
@@ -127,7 +168,7 @@ func livello(n: int, righe: Array) -> void:
 	v.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_livello = v
-	add_child(v)
+	mezzo.add_child(v)
 	var t := Traguardo.new()
 	t.livello = n
 	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -140,7 +181,9 @@ func livello(n: int, righe: Array) -> void:
 		var q := Stile.colonna(3)
 		p.add_child(q)
 		for r in righe.slice(0, 7):
-			q.add_child(Pezzi.con_orlo(Stile.testo(String(r), 18, Stile.TESTO, true, 1)))
+			var l := Stile.una_riga(String(r), 18, Stile.TESTO)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			q.add_child(Pezzi.con_orlo(l))
 		v.add_child(p)
 	v.position.y = get_viewport_rect().size.y * 0.17
 	v.modulate.a = 0.0
@@ -195,6 +238,7 @@ func chiedi(cosa: String, si: Callable, no := Callable(), secondi := 30.0, di :=
 	_chiede_tutto = secondi
 	domanda.visible = true
 	domanda.reset_size()
+	domanda.position.x = roundf((size.x - domanda.size.x) * 0.5)
 	Stile.appari(domanda, Vector2(0, -14), 0.3)
 	Suoni.suona("ui_conferma", -6.0)
 
@@ -243,6 +287,10 @@ func _process(dt: float) -> void:
 	_bordi.visible = grave > 0.0
 	if grave > 0.0:
 		(_bordi.material as ShaderMaterial).set_shader_parameter("forza", grave)
+	if not _livello_poi.is_empty() and _centro_libero():
+		if Time.get_ticks_msec() - int(_livello_poi[2]) < 90000:
+			_mostra_livello(int(_livello_poi[0]), _livello_poi[1])
+		_livello_poi = []
 	# annunci, uno alla volta
 	var y := maxf(sotto + 18.0, 118.0)
 	if _luogo.visible:                             # il nome del luogo ha il suo posto: il resto sta sotto
@@ -252,9 +300,8 @@ func _process(dt: float) -> void:
 		if _coda.is_empty():
 			_annuncio.visible = false
 		else:
-			_annuncio.text = _coda.pop_front()
 			_annuncio.visible = true
-			_annuncio.reset_size()
+			_di(_annuncio, _coda.pop_front())
 			_annuncio_t = 3.4 + 0.02 * _annuncio.text.length()
 			_annuncio.set_meta("nato", Time.get_ticks_msec())
 	if _annuncio.visible:
@@ -267,8 +314,7 @@ func _process(dt: float) -> void:
 	if _muto.visible:
 		var t := "Il server non risponde da %d secondi…" % int(Rete.muto)
 		if _muto.text != t:
-			_muto.text = t
-			_muto.reset_size()
+			_di(_muto, t)
 		_muto.position.y = y
 		y += _muto.size.y + 8.0
 	_passo_t -= dt

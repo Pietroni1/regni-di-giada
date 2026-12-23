@@ -3,6 +3,7 @@
 #   server.sh porta [database.json]      ·      server.sh porta spegni
 # Senza database usa quello di prova: account `admin` (GM), password `prova1`, personaggi Kaede (Lama), Ombrina (Ombra),
 # Monachino (Monaco), Mistichina (Mistico) di livello 48.
+#   DB_ARG=--veri      personaggi come dopo settimane di gioco: Via, tecniche, quattro pezzi potenziati, destriero, borsa mezza piena
 #   SRV_ENV="SIM_VELOCITA=0.2" SRV_NODE="--import ./tools/sim/orologio.mjs"   orologio rallentato, per le foto in gioco
 RADICE="$(cd "$(dirname "$0")/../.." && pwd)"; BANCO="${BANCO:-/tmp/regni-banco}"; mkdir -p "$BANCO/registri"
 P=$1

@@ -40,22 +40,18 @@ func _ready() -> void:
 	menu = aggiungi(MenuGioco.new())
 	impostazioni = aggiungi(PannelloImpostazioni.new())
 	aiuto = aggiungi(PannelloAiuto.new())
-	Rete.su("shop", func(m: Dictionary) -> void:
+	Rete.su("shop", func(m: Dictionary) -> void: servizio(m, "Alla bottega", negozio, func() -> void:
 		negozio.mostra(m)
-		_accanto(negozio))
-	Rete.su("smith", func(m: Dictionary) -> void:
+		_accanto(negozio)))
+	Rete.su("smith", func(m: Dictionary) -> void: servizio(m, "Alla fucina", fabbro, func() -> void:
 		fabbro.mostra(m)
-		_accanto(fabbro))
+		_accanto(fabbro)))
 	Rete.su("smith_res", func(m: Dictionary) -> void:
 		fabbro.esito(m)
 		aggiorna())
 	Rete.su("dialog", func(m: Dictionary) -> void: dialogo.mostra(m))
-	Rete.su("stable", func(m: Dictionary) -> void:
-		scuderia.mostra(m)
-		prima_le_missioni())
-	Rete.su("trial", func(m: Dictionary) -> void:
-		prove.mostra(m)
-		prima_le_missioni())
+	Rete.su("stable", func(m: Dictionary) -> void: servizio(m, "Alla scuderia", scuderia, scuderia.mostra.bind(m)))
+	Rete.su("trial", func(m: Dictionary) -> void: servizio(m, "Alle Prove", prove, prove.mostra.bind(m)))
 	Rete.su("applied", func(m: Dictionary) -> void: gioco.hud.avvisa(String(m.get("m", ""))))
 
 
@@ -74,13 +70,17 @@ func _accanto(f: Finestra) -> void:
 	inventario.apri()
 	f.davanti()
 	aggiorna()
-	prima_le_missioni()
 
 
-## Chi vende e insieme affida una missione apre due finestre: quella della missione resta davanti.
-func prima_le_missioni() -> void:
-	if gioco.missioni != null and gioco.missioni.colloquio != null and gioco.missioni.colloquio.visible:
-		gioco.missioni.colloquio.davanti()
+## Chi affida missioni ha spesso anche un mestiere (vende, porta via, apre le Prove) e il server manda le due cose insieme. Una
+## alla volta: prima il dialogo delle missioni; la finestra del mestiere aspetta e si apre dal pulsante in fondo al dialogo, o
+## da sé quando non c'è più niente da accettare o consegnare.
+func servizio(m: Dictionary, invito: String, f: Finestra, apri_la: Callable) -> void:
+	var c = gioco.missioni.colloquio if gioco.missioni != null else null
+	if c != null and c.visible and not f.visible and gioco.missioni._png_dialogo == int(m.get("npc", -1)):
+		c.poi(invito, apri_la)
+	else:
+		apri_la.call()
 
 
 ## Toglie subito quello che c'è in un contenitore (così i nuovi pezzi non si mescolano ai vecchi per un fotogramma).

@@ -17,6 +17,7 @@ var _sveglia := VEGLIA
 var _letti := 0
 var _guarda := 0.0
 var _pieno := 0.0                             # quanto si vede il fondo
+var _riga := 23.0                             # quanto è alta una riga: si misura su quelle scritte
 
 
 func _init() -> void:
@@ -92,13 +93,25 @@ func _init() -> void:
 ## Quanto può essere larga (hud.gd: fra il bordo e la barra rapida).
 func larga(l: float) -> void:
 	size = Vector2(l, ALTA + 40.0)
-	testo.size = Vector2(l, ALTA)
+	_righe_intere()
 	_invito.size.x = l
 	scrivi.size.x = l + 20.0
 	_fondo.size.x = l + 20.0
 	_fondo.queue_redraw()
 	_ombra.size.x = l + 60.0
 	_ombra.queue_redraw()
+
+
+## Un numero intero di righe: quella in cima non si vede tagliata a metà.
+func _righe_intere() -> void:
+	var alte := floorf(ALTA / _riga) * _riga
+	testo.size = Vector2(size.x, alte)
+	testo.position.y = ALTA - alte
+
+
+## Il posto occupato dalle righe che si vedono.
+func scritto() -> Rect2:
+	return Rect2(position + testo.position, Vector2(testo.size.x, minf(testo.get_content_height(), testo.size.y)))
 
 
 func apri() -> void:
@@ -125,6 +138,11 @@ func _process(dt: float) -> void:
 		if n != _letti:
 			_letti = n
 			_sveglia = VEGLIA
+			if testo.get_line_count() > 1:
+				var alta := testo.get_line_offset(1) - testo.get_line_offset(0)
+				if alta > 8.0 and absf(alta - _riga) > 0.1:
+					_riga = alta
+					_righe_intere()
 	var sopra := false
 	var rett := testo.get_global_rect().grow(8.0)
 	if rett.has_point(get_viewport().get_mouse_position()) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):

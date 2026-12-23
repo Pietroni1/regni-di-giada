@@ -1003,8 +1003,7 @@ static func imposta_tasto(tasto: Control, sk: Dictionary, io: Dictionary) -> voi
 	tasto.set_meta("liv_destriero", liv)
 	if liv < serve:
 		tasto.set("spento", true)
-	var stato := "disponibile" if liv >= serve else "si sblocca col destriero al livello %d (ora %d)" % [serve, liv]
-	tasto.tooltip_text = "%s  —  Tecnica a cavallo\n%s\nRicarica: %s s · nessun costo · %s" % [sk.get("name", ""), sk.get("desc", ""), String.num(float(sk.get("cd", 0)), 1).trim_suffix(".0"), stato]
+	tasto.set("liv", liv)
 
 
 ## Sopra il tasto di una tecnica a cavallo non ancora sbloccata: un velo scuro e il livello del destriero che serve.

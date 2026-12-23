@@ -40,3 +40,11 @@ bagnato={
 "type": "float",
 "value": 0.0
 }
+chi_gioca={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+da_dove={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}

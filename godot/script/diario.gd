@@ -178,12 +178,12 @@ func _leggi(quale: Array) -> void:
 		_dove.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_dove.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_dove.set_meta("p", Vector2(float(d.x), float(d.z)))
-		_dove.set_meta("n", ("Torna da %s" if ok else "%s") % String(d.get("n", "")))
+		_dove.set_meta("n", ("Torna " + Missioni.da(String(d.get("n", "")))) if ok else String(d.get("n", "")))
 		h.add_child(_dove)
 		h.add_child(Stile.pulsante("Sulla mappa", "Piccolo", func() -> void: gioco.mappa.mostra(Vector2(float(d.x), float(d.z)))))
 		_aggiorna_dove()
 	if not ok:
-		_foglio.add_child(Stile.testo("Poi torna da %s." % String(v.get("a", "")), 17, Stile.TESTO_2))
+		_foglio.add_child(Stile.testo("Poi torna %s." % Missioni.da(String(v.get("a", ""))), 17, Stile.TESTO_2))
 	_foglio.add_child(Stile.molla())
 	_foglio.add_child(Pezzi.capitolo("Premio"))
 	_foglio.add_child(Missioni.premi(v))

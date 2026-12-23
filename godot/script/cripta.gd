@@ -82,6 +82,7 @@ var _ostacoli: Array = []
 var _radici: Dictionary = {}
 var _luci: Array = []
 var _mat: Dictionary = {}
+var _emblemi: Dictionary = {}        # colore e verso → materiale del disco inciso (_emblema)
 var _mat_ala: Dictionary = {}        # chiave del tema → { muro, pav } (materiali dell'ala)
 var _base: Dictionary = {}           # i materiali delle sale comuni
 var _mobili: Dictionary = {}         # id porta → [{nodo, chiuso: Vector3, aperto: Vector3, sparisce: bool}]
@@ -474,6 +475,19 @@ func _emissivo(c: Color, forza := 3.0) -> StandardMaterial3D:
 	return Edifici.mat(c, 0.5, 0.0, forza)
 
 
+## Il disco inciso delle ali e dei cancelli (sopra le porte, sui sigilli), su un cilindro coricato lungo z (`lungo_x`: la porta è
+## larga in x) o lungo x.
+func _emblema(c: Color, lungo_x: bool) -> ShaderMaterial:
+	var k := "%s:%s" % [c.to_html(false), lungo_x]
+	if not _emblemi.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/prova_emblema.gdshader")
+		m.set_shader_parameter("colore", c)
+		m.set_shader_parameter("su", Vector2(0, -1) if lungo_x else Vector2(1, 0))
+		_emblemi[k] = m
+	return _emblemi[k]
+
+
 ## Lanterne e fili aggiunti dall'ultima chiamata prendono la stanza corrente: così ogni stanza ha il suo MultiMesh
 ## (si scarta fuori vista, a differenza di uno solo per tutta la Prova).
 func _segna() -> void:
@@ -798,10 +812,21 @@ func _muro_pieno(t: Dictionary) -> void:
 	var passo_c := (L - 0.8) / q
 	for k in range(q + 1):
 		var al := -L * 0.5 + 0.4 + passo_c * k
+		if _davanti_porta(t, al):
+			continue
 		_box(root, _dm(t, 0.8, 4.4, 0.3), _pm(t, al, 0.28, 2.2), _mat.muro)
 		_box(root, _dm(t, 1.06, 0.3, 0.42), _pm(t, al, 0.28, 4.25), _mat.muro)
 	for k in range(q):
 		_campata(t, -L * 0.5 + 0.4 + passo_c * (k + 0.5), passo_c, k)
+
+
+## Il posto del portone (o della bocca della galleria) è già preso: lì niente pilastri, nicchie o colate.
+func _davanti_porta(t: Dictionary, al: float) -> bool:
+	var st: Dictionary = t.stanza
+	if String(st.get("tipo", "")) != "ingresso":
+		return false
+	var r: Array = st.r
+	return _pm(t, al, 0.0, 0.0).distance_to(Vector3((float(r[0]) + float(r[2])) * 0.5, 0.0, float(r[1]))) < 2.6
 
 
 ## Fra due pilastri: torce, nicchie con statue, radici (Cripta); bracieri a gabbia, catene, colate (Forgia).
@@ -813,6 +838,8 @@ func _campata(t: Dictionary, al: float, larga: float, k: int) -> void:
 	var col := _colore_stanza(st).lerp(_T.lume, 0.45)
 	var caso := _rng.randf()
 	if larga < 3.0:
+		return
+	if _davanti_porta(t, al):
 		return
 	if int(_T.stile) == 0:
 		if tipo == "corridoio" or tipo == "cancello":
@@ -1081,8 +1108,8 @@ func _varco(sa: Dictionary, sb: Dictionary, ov: Array) -> void:
 		_alone(_pm(t, 0, 0.4, 0.035), colore, larg * 0.75, 0.55)
 		return
 	for faccia in [0.2, -0.82]:
-		_cil(root, 0.62 * grande, 0.62 * grande, 0.08, _pm(t, 0, faccia, alto + 0.85 * grande), _emissivo(colore, 1.1), 14, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
-		_cil(root, 0.82 * grande, 0.82 * grande, 0.06, _pm(t, 0, faccia - 0.03 * signf(faccia), alto + 0.85 * grande), _mat.bronzo, 14, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
+		_cil(root, 0.72 * grande, 0.72 * grande, 0.08, _pm(t, 0, faccia, alto + 0.85 * grande), _emblema(colore, lungo_x), 24, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
+		_cil(root, 0.82 * grande, 0.82 * grande, 0.06, _pm(t, 0, faccia - 0.03 * signf(faccia), alto + 0.85 * grande), _mat.bronzo, 24, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
 	# stendardi ai lati e luce sulla soglia
 	for lato in [-1.0, 1.0]:
 		var al2: float = lato * (larg * 0.5 + 1.9)
@@ -1264,6 +1291,53 @@ func _canale(s: Dictionary, root: Node3D) -> void:
 			_alone(mi.position + (Vector3(0, 0.03, al2) if lungo_z else Vector3(al2, 0.03, 0)), Color(1.0, 0.4, 0.1), 3.2, 0.4)
 
 
+## Il portone sigillato: due battenti di bronzo con le fasce e le borchie, quattro catene tirate dagli angoli e in mezzo il sigillo:
+## l'anello spezzato in alto con la falce di luna dentro (il segno del gioco), inciso e acceso. Solo linee di luce, mai superfici.
+func _portone(root: Node3D, cx: float, z: float) -> void:
+	var luce := _emissivo(_T.fregio, 1.7)
+	for lato in [-1.0, 1.0]:
+		_box(root, Vector3(0.46, 4.7, 0.5), Vector3(cx + lato * 1.98, 2.35, z + 0.06), _mat.muro)
+		_box(root, Vector3(1.70, 4.6, 0.16), Vector3(cx + lato * 0.87, 2.3, z), _mat.bronzo)
+		for b in [0.10, 1.60]:                                   # i due montanti del battente
+			_box(root, Vector3(0.17, 4.6, 0.10), Vector3(cx + lato * (b + 0.02), 2.3, z + 0.10), _mat.ferro)
+		for y in [0.14, 1.18, 2.24, 3.40, 4.46]:                 # le fasce con le borchie
+			_box(root, Vector3(1.66, 0.20, 0.08), Vector3(cx + lato * 0.87, y, z + 0.10), _mat.ferro)
+			for k in 5:
+				_cil(root, 0.025, 0.065, 0.06, Vector3(cx + lato * (0.27 + k * 0.30), y, z + 0.16), _mat.oro, 6, Vector3(PI * 0.5, 0, 0))
+		# l'anello per tirarlo, sulla sua rosetta
+		_cil(root, 0.13, 0.17, 0.07, Vector3(cx + lato * 0.62, 1.70, z + 0.12), _mat.oro, 8, Vector3(PI * 0.5, 0, 0))
+		for k in 10:
+			var g := TAU * k / 10.0
+			_box(root, Vector3(0.115, 0.045, 0.045), Vector3(cx + lato * 0.62 + sin(g) * 0.17, 1.52 + cos(g) * 0.17, z + 0.19), _mat.oro, Vector3(0, 0, -g))
+	var c := Vector3(cx, 2.82, z + 0.14)
+	# le catene, anello per anello: uno di piatto e uno di taglio
+	for q in [Vector2(-1.62, 4.30), Vector2(1.62, 4.30), Vector2(-1.62, 0.55), Vector2(1.62, 0.55)]:
+		var da := Vector2(q.x, q.y - c.y)
+		var dir := da.normalized()
+		var lung := da.length() - 1.0
+		var n := int(lung / 0.15)
+		for k in n:
+			var p := dir * (1.0 + (k + 0.5) * lung / n)
+			_box(root, Vector3(0.19, 0.095 if k % 2 == 0 else 0.03, 0.03 if k % 2 == 0 else 0.095), c + Vector3(p.x, p.y, 0.06), _mat.ferro, Vector3(0, 0, dir.angle()))
+	# il disco del sigillo col suo orlo d'oro
+	_cil(root, 1.0, 1.05, 0.14, c, _mat.ferro, 24, Vector3(PI * 0.5, 0, 0))
+	for k in 24:
+		var g := TAU * k / 24.0
+		_box(root, Vector3(0.28, 0.09, 0.10), c + Vector3(sin(g) * 1.0, cos(g) * 1.0, 0.07), _mat.oro, Vector3(0, 0, -g))
+	for k in range(1, 27):                                       # l'anello di giada, spezzato in alto
+		var g := TAU * (k + 0.5) / 28.0
+		_box(root, Vector3(0.165, 0.055, 0.03), c + Vector3(sin(g) * 0.72, cos(g) * 0.72, 0.085), luce, Vector3(0, 0, -g))
+	for k in 8:                                                  # le tacche fra l'anello e l'orlo
+		var g := TAU * (k + 0.5) / 8.0
+		_box(root, Vector3(0.028, 0.10, 0.03), c + Vector3(sin(g) * 0.855, cos(g) * 0.855, 0.085), luce, Vector3(0, 0, -g))
+	for k in 13:                                                 # la falce di luna: larga in mezzo, sottile alle punte
+		var u := (k - 6.0) / 6.0
+		var g := -PI * 0.5 + u * PI * 0.64
+		_box(root, Vector3(0.115, 0.018 + 0.135 * (1.0 - u * u), 0.03), c + Vector3(sin(g) * 0.33 + 0.05, cos(g) * 0.33, 0.085), luce, Vector3(0, 0, -g))
+	for q in [[3.86, 1.0], [0.88, 1.6]]:                         # la fessura fra i battenti lascia passare un filo di luce
+		_box(root, Vector3(0.03, float(q[1]), 0.03), Vector3(cx, float(q[0]), z + 0.09), luce)
+
+
 ## L'ingresso: nella Cripta il portone sigillato alle spalle con due guardiani di bronzo; nella Forgia la bocca della
 ## montagna, da cui entra la luce del giorno.
 func _ingresso(s: Dictionary, root: Node3D) -> void:
@@ -1271,17 +1345,15 @@ func _ingresso(s: Dictionary, root: Node3D) -> void:
 	var cx := (float(r[0]) + float(r[2])) * 0.5
 	var z1 := float(r[1])
 	if int(_T.stile) == 0:
+		_portone(root, cx, z1 + 0.26)
 		for lato in [-1.0, 1.0]:
-			_box(root, Vector3(1.7, 4.6, 0.2), Vector3(cx + lato * 0.87, 2.3, z1 + 0.26), _mat.bronzo)
-			_box(root, Vector3(0.12, 3.6, 0.06), Vector3(cx + lato * 0.3, 2.3, z1 + 0.38), _emissivo(_T.fregio, 1.8))
-			_box(root, Vector3(0.9, 0.9, 0.06), Vector3(cx + lato * 0.95, 2.6, z1 + 0.38), _emissivo(_T.fregio, 1.2), Vector3(0, 0, PI * 0.25))
 			var st := _statua(3.3, _mat.statua_bronzo)
 			st.position = Vector3(cx + lato * 3.6, 0.0, z1 + 0.95)
 			st.scale = Vector3(1, 1, 0.8)
 			root.add_child(st)
 			_box(root, Vector3(1.6, 0.5, 1.2), Vector3(cx + lato * 3.6, 0.0, z1 + 0.9), _mat.muro)
-		_box(root, Vector3(4.2, 0.6, 0.5), Vector3(cx, 4.9, z1 + 0.3), _mat.muro)
-		_alone(Vector3(cx, 0.03, z1 + 2.2), _T.fregio, 3.2, 0.35)
+		_box(root, Vector3(4.6, 0.6, 0.6), Vector3(cx, 4.9, z1 + 0.32), _mat.muro)
+		_alone(Vector3(cx, 0.03, z1 + 2.2), _T.fregio, 3.0, 0.22)
 	elif int(_T.stile) == 2:
 		# il cancello del giardino alle spalle: due pilastri col lume, le sbarre di ferro, i rovi che lo hanno chiuso
 		for lato in [-1.0, 1.0]:
@@ -1305,7 +1377,9 @@ func _ingresso(s: Dictionary, root: Node3D) -> void:
 		for lato in [-1.0, 1.0]:
 			_box(root, Vector3(0.6, 5.0, 0.6), Vector3(cx + lato * 2.6, 2.5, z1 + 0.5), _mat.legno)
 		_box(root, Vector3(6.4, 0.6, 0.7), Vector3(cx, 5.2, z1 + 0.5), _mat.legno)
-		_box(root, Vector3(4.6, 4.9, 0.1), Vector3(cx, 2.45, z1 + 0.22), _emissivo(Color(0.55, 0.7, 0.95), 2.2))
+		var fuori := ShaderMaterial.new()
+		fuori.shader = load("res://shader/prova_bocca.gdshader")
+		_box(root, Vector3(4.6, 4.9, 0.1), Vector3(cx, 2.45, z1 + 0.22), fuori)
 		# (il fascio era largo e forte: con la visuale alle spalle di chi entra velava di latte tutta la sala)
 		_fasci.append([Transform3D(Basis().scaled(Vector3(3.4, 5.6, 1)), Vector3(cx, 2.6, z1 + 1.2)), Color(0.6, 0.75, 1.0, 0.2)])
 		_alone(Vector3(cx, 0.03, z1 + 2.6), Color(0.6, 0.75, 1.0), 3.8, 0.3)
@@ -1606,8 +1680,8 @@ func _porte_e_leve() -> void:
 				_cil(n, 0.0, 0.1, 0.3, Vector3(al, 4.65, 0) if lungo_x else Vector3(0, 4.65, al), _mat.bronzo, 6)
 			for y in [0.5, 2.3, 4.1]:
 				_box(n, Vector3(larg - 0.3, 0.16, 0.16) if lungo_x else Vector3(0.16, 0.16, larg - 0.3), Vector3(0, y, 0), _mat.ferro)
-			_cil(n, 1.0, 1.0, 0.12, Vector3(0, 2.4, 0), _mat.bronzo, 16, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
-			_cil(n, 0.78, 0.78, 0.16, Vector3(0, 2.4, 0), _emissivo(col, 1.2), 16, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
+			_cil(n, 1.0, 1.0, 0.12, Vector3(0, 2.4, 0), _mat.bronzo, 24, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
+			_cil(n, 0.86, 0.86, 0.16, Vector3(0, 2.4, 0), _emblema(col, lungo_x), 24, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
 			Edifici.fondi(n)
 			_mobile(pid, n, c, c + Vector3(0, -5.2, 0), true)
 			_alone(c + Vector3(0, 0.03, 0), col, 3.0, 0.4)

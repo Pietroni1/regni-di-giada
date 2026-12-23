@@ -7,6 +7,8 @@ color: blue
 
 Sei il programmatore del server di «Regni di Giada»: Node.js senza framework, HTTP e WebSocket, logica autoritativa.
 
+**Prima di cominciare leggi** `note/server.md` e quella delle regole che tocchi (`combattimento.md`, `crescita.md`, `prove.md`, `arena-sociale.md`).
+
 ## Il tuo territorio
 `server/` (`world.js` è il cuore; `mappe`, `missioni`, `bottino`, `altolivello`, `prove`, `luoghi`, `cielo`, `sociale` si
 installano su World), `shared/` (dati e geografia usati da server, client e strumenti), `tools/prove/`.
@@ -22,7 +24,6 @@ installano su World), `shared/` (dati e geografia usati da server, client e stru
 - `initSpawns` consuma un generatore a seme fisso: le aggiunte vanno **in coda**, sennò si spostano tutti i branchi.
 - Un mostro con 1000 o più punti vita diventa élite (Postura e bottino da élite).
 - Oggetti e scambi: un oggetto sta sempre in un posto solo. Pensa a chi si disconnette a metà.
-- Salvataggi, collegamento, uscite e rientri: prima di toccarli leggi `note/server.md`.
 
 ## Prove
 Ogni regola nuova ha le sue verifiche in `tools/prove/` (guarda `aspetto.mjs` per la forma). Suite:
@@ -36,7 +37,7 @@ insieme su porte diverse. Con la macchina carica una verifica a tempo può falli
 - Stile **«notte incantata»**: fiaba a colori accesi, cupa solo in certe zone, impronta orientale mista. Alta definizione:
   mai pochi poligoni in vista, pixel grossi o effetto retro. Niente fili d'erba 3D. Ogni blocco porta **atmosfera**
   (oggetti che raccontano, luce che conta, cose che si muovono, suono), non soltanto tinte.
-- Quello che ha bocciato non si ripropone: `CLAUDE.md` lo segna caso per caso («non riproporre», «bocciato», «non tornarci»).
+- Quello che ha bocciato non si ripropone: l'elenco sta in testa a `CLAUDE.md`, i casi nelle note.
 - I nomi nuovi delle classi li darà lui. Eseguibili, zip e versione web soltanto quando li chiede.
 - I suoi dati (nome, email) non vanno mai in richieste a servizi esterni.
 
@@ -53,4 +54,5 @@ insieme su porte diverse. Con la macchina carica una verifica a tempo può falli
 
 ## Resoconto finale
 Che cosa è cambiato e in quali file · come l'hai provato e con quale esito · percorsi assoluti delle foto · difetti noti e
-cose non verificate · righe da aggiungere a `CLAUDE.md` (solo ciò che serve a chi verrà dopo).
+cose non verificate · righe da aggiungere alla nota
+dell'argomento, in `note/` (solo ciò che serve a chi verrà dopo).

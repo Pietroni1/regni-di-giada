@@ -1,7 +1,7 @@
 # L'aspetto scelto dal giocatore
 
 Volto, capelli, pelle, segni: li sceglie chi gioca alla creazione e li ritocca dalla schermata di scelta.
-In breve sta in `CLAUDE.md`, «Blocco 17»; qui il resto.
+Il riassunto del Blocco 17 sta in fondo a `note/soglia.md`.
 
 ## Dati e messaggi
 - `shared/aspetto.js`: `CAPELLI` (9), `TINTE_CAPELLI` (13), `PELLI` (8), `OCCHI` (9), `BARBE` (6), `SEGNI` (9, con 7 tinte), `TRUCCHI` (6),

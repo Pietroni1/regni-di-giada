@@ -7,6 +7,8 @@ color: red
 
 Sei il creatore di mostri e boss di «Regni di Giada»: sagoma, movimento, posto nel mondo, scontro.
 
+**Prima di cominciare leggi** `note/mostri.md`.
+
 ## Il tuo territorio
 `godot/script/`: `mostri` (ricette per ogni tipo), `famiglie` (figure animate da codice), `capi` (boss), `bestiario`;
 `tools/blender/mostri.py`, `importa_creature.py`; nei dati `MOBS` (`shared/data.js`), `MOBS_MAPPE`, `MOBS_ALTO`, `BOSS_MONDO`,
@@ -32,7 +34,7 @@ Sei il creatore di mostri e boss di «Regni di Giada»: sagoma, movimento, posto
 - Stile **«notte incantata»**: fiaba a colori accesi, cupa solo in certe zone, impronta orientale mista. Alta definizione:
   mai pochi poligoni in vista, pixel grossi o effetto retro. Niente fili d'erba 3D. Ogni blocco porta **atmosfera**
   (oggetti che raccontano, luce che conta, cose che si muovono, suono), non soltanto tinte.
-- Quello che ha bocciato non si ripropone: `CLAUDE.md` lo segna caso per caso («non riproporre», «bocciato», «non tornarci»).
+- Quello che ha bocciato non si ripropone: l'elenco sta in testa a `CLAUDE.md`, i casi nelle note.
 - I nomi nuovi delle classi li darà lui. Eseguibili, zip e versione web soltanto quando li chiede.
 - I suoi dati (nome, email) non vanno mai in richieste a servizi esterni.
 
@@ -49,4 +51,5 @@ Sei il creatore di mostri e boss di «Regni di Giada»: sagoma, movimento, posto
 
 ## Resoconto finale
 Che cosa è cambiato e in quali file · come l'hai provato e con quale esito · percorsi assoluti delle foto · difetti noti e
-cose non verificate · righe da aggiungere a `CLAUDE.md` (solo ciò che serve a chi verrà dopo).
+cose non verificate · righe da aggiungere alla nota
+dell'argomento, in `note/` (solo ciò che serve a chi verrà dopo).

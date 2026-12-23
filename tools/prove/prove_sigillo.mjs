@@ -32,7 +32,7 @@ const { villageFrame, toWorld } = await import(path.join(RADICE, 'shared/world.j
 const { PIANTE, componiPianta, calpestabile, vistaLibera, grafoStanze, forzePianta } = await import(path.join(RADICE, 'shared/prove.js'));
 
 const DBF = path.join(os.tmpdir(), `regni-prova-sigillo-${PORTA}.json`);
-try { fs.unlinkSync(DBF); } catch {}
+for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const db = new DB(DBF);
 db.createAccount('admin', 'prova');
 const a = newCharacter('Provalama', 'lama', 'fenice', 'm'); a.lvl = 45; a.tael = 100000;
@@ -424,7 +424,7 @@ async function main() {
   console.log(`\n${ok}/${esiti.length} verifiche riuscite`);
   A.chiudi();
   srv.kill();
-  try { fs.unlinkSync(DBF); } catch {}
+  for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
   process.exit(ok === esiti.length ? 0 : 1);
 }
 

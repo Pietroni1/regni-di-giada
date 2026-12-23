@@ -1,0 +1,226 @@
+# Mostri, creature, boss
+
+Figure, famiglie, boss e i loro scontri.
+
+## Le figure dei mostri
+- **Figure dei mostri** (richiesta dell'autore: ogni famiglia riconoscibile dalla sagoma, élite e capi col loro segno):
+  `godot/script/mostri.gd` (`Mostri.crea(ty, voce)`, chiamato da `Entita._costruisci` prima dei ripieghi di prima) ha una
+  ricetta per ogni tipo di `MOBS` (tabelle `BESTIE`, `LANTERNE`, `OMBRE`, `UMANI`, `STATUE`; ripiego per `model`).
+  - Bestie: `tools/blender/mostri.py` → `client/assets/modelli/mostri.glb` (`python3 tools/blender/mostri.py --
+    client/assets/modelli/mostri.glb`, poi `npm run godot:dati` e `--import`): stesso scheletro e stesse azioni di
+    `animali.py` (`animali.glb` resta a cavallo e browser), 3400 triangoli a specie (suddivisione e poi Decimate; i pezzi a
+    punta — orecchie, artigli, zanne, cresta — restano fuori dalla suddivisione, `netto=True`). Specie: `lupo` (con
+    criniera corta), `lupo_capo` (alfa e anziano: petto e criniera grandi), `sciacallo` (snello, orecchie enormi),
+    `cinghiale` (zanne ricurve, cresta irta), `cinghiale_ferro` (zanne di ferro e piastra borchiata), `orso`, `tigre`
+    (basette), `scimmia` e `scimmia_urlatrice` (spalle alte, braccia lunghe sulle nocche, faccia nuda, coda arricciata;
+    l'urlatrice con mantello di pelo e barba; attacco: si alza e schiaccia a due braccia). Orso e tigre attaccano di zampata,
+    il cinghiale di zanne. Nel glTF: UV.x = casella della parte, UV.y = curvatura, UV2.y = occlusione dipinta.
+    `Personaggio.quadrupede(file, specie, materiale, scala)` (prima era dentro `animale`; la libreria delle azioni ora
+    tiene solo le sei azioni della specie esatta). Shader `bestia.gdshader` (+ `bestia.gdshaderinc`): colore per parte
+    (pelo, ventre, criniera, occhi accesi, zanne, faccia, metallo, artigli), dorso scuro, ciuffi, strisce, sella scura,
+    mezzaluna sul petto dell'orso, ventre luminoso; `bestia_spettro.gdshader` per la Tigre Spettrale (traslucida, strisce
+    e contorno di luce). Un materiale per tipo di mostro, condiviso dal branco.
+  - Lanterne (`Mostri.Lanterna`): carta a tornio con costole, volto arrabbiato ritagliato e luce da dentro
+    (`lanterna_spirito.gdshader`: `crepe` per instabili e della cripta, `canne` per gli spiriti del canneto, `tremolio`),
+    fiammella dello spirito sopra (`fiammella.gdshader`, quadrato rivolto alla visuale), nastri o catene che ondeggiano
+    (`nastro.gdshader`). Ombre (`Mostri.Ombra`): veste e cappuccio traslucidi che si sfrangiano in fumo (`spettro.gdshader`),
+    occhi accesi, maniche con artigli. Entrambe si animano da codice (`Mostri.Fluttuante`: fluttuare, inclinarsi in corsa,
+    affondo, scossa da colpo, morte: la lanterna si spegne e cade, l'ombra si scioglie nel suolo).
+  - Banditi: completi delle classi nei loro colori più accessori agganciati alla testa o al petto (`_accessorio`:
+    `fazzoletto`, `velo`, `turbante`, `fascia_fronte`, `pittura`, `pelliccia`, `foglie`, `pennacchio`, `stendardi`) e capi
+    del modello (cappello di paglia, elmo cornuto). Armi nuove sulla presa del bastone (`_arma_speciale`: `lancia`,
+    `falcione`, `cerbottana`; il bastone resta di grado 1, quelli più alti hanno parti animate che si romperebbero).
+  - Statue (`STATUE`): corpo e vesti con `statua.gdshader` (`materia` 0 argilla con resti di pittura, 1 bronzo con patina,
+    2 arenaria a strati, 3 pietra scura; crepe che possono brillare, foglia d'oro), occhi accesi per le élite; il Custode
+    Insonne ha l'aureola di rune. Generale: corazza nera e oro, falcione, pennacchio e due stendardi sulla schiena.
+  - Élite (vita ≥ 1000, come il server) e capi: figura più grande dell'8-12% e anello a terra (`alone_mostro.gdshader`,
+    additivo, doppio con punte per i capi). Nessuna luce dinamica, mesh e materiali condivisi (`Mostri._cil`, `_sfera`).
+  - **Bestiario** senza server: `godot --path godot res://scene/bestiario.tscn --fixed-fps 30 -- --gruppo=lupi|bestie|
+    spiriti|banditi|statue|capi [--lista=id,id] [--posa=fermo|passo|corsa|attacco|morte] [--yaw=3.6] --foto=x.png`.
+  L'anello si spegne alla morte (`Personaggio._segno_elite`). Visti a schermo: tutte le figure nel bestiario (davanti e
+  dietro per capi e banditi; bestie in corsa, attacco e morte; lanterne e ombre in attacco e morte); in gioco col server
+  un branco di lupi, branchi di cinghiali, banditi e lanterne che combattono. Non visti: in gioco scimmie, statue, tigri,
+  ombre e capi (i `/spawn` in fila del copione ne fanno nascere solo i primi); camminata delle figure fluttuanti;
+  prestazioni con molti branchi in vista; resa Forward+. Gli obelischi restano quelli di `obelischi.gd`.
+  Difetti noti: niente stivali sui corpi (i capi `stivali_*` del modello sono solo piastre: piedi nudi anche per
+  generale e statue), criniere dei lupi a ciocche un po' regolari, la morte delle bestie è quella di `animali.py`.
+
+## Blocco 6 (fatto): famiglie nuove di mostri nelle zone alte
+Tre famiglie, tre creature l'una (branco, tiratore con un lancio da interrompere, élite con un lancio ad area), con
+sagome proprie e **animate da codice** in `godot/script/famiglie.gd` (classi `ArmaErrante`, `Fungo`, `Serpe` sopra
+`Famiglie.Desta`, che estende `Mostri.Fluttuante`; `Mostri.crea` le prova per prime con `Famiglie.ha(ty, modello)`).
+L'idea comune, per l'atmosfera: **da ferme sembrano parte del paesaggio, poi si destano** (`desta` 0-1: sale quando
+la figura si muove, colpisce, lancia o viene colpita, ricade dopo 5 s).
+- **Armi dei Caduti** (Altopiano; `shared/data.js`): `lama_errante` (22, branchi di 4-5 con 1-2 lance),
+  `lancia_errante` (23, tira da 11 m, «Affondo del Caduto»), `stendardo_caduti` (élite 26, «Chiamata alle Armi»
+  raggio 8). Piantate nel terreno fra le spade spezzate della scenografia; sveglie fluttuano rette da una fiammella
+  fredda, volano di punta, affondano. Lo Stendardo ha il telo lacero (`nastro`) e tre lame che gli girano attorno.
+  Nascono in coda a `initSpawns` (3 branchi + 2 stendardi: i branchi di prima non si spostano).
+- **Micelio** (Selva; `shared/mappe.js`): `fungo_saltatore` «Saltafungo» (31), `fungo_sporifero` «Soffiaspore»
+  (34, «Nube di Spore»), `patriarca_micelio` (élite 38, «Pioggia di Spore» raggio 7). Fermi hanno gli occhi spenti e
+  affondano un poco: funghi come gli altri della Selva, con lamelle e macchie che di notte fanno luce
+  (`Edifici.lume`); si muovono a saltelli, la cappella ondeggia in ritardo, il lancio la gonfia e fa uno sbuffo di
+  spore. **Gusto e originalità**: la prima stesura (cappella rossa a pallini bianchi, occhi sul gambo) somigliava
+  troppo ai funghi di un gioco famoso: ora cappella a punta storta blu-verde, vescia giallo-oliva, mensola viola
+  scuro, occhi a brace con l'arcata storta, radici al posto dei piedi. **Non tornare al rosso a pallini.**
+- **Serpi delle Dune** (Distesa; `shared/mappe.js`): `serpe_dune` (41), `serpe_sputabraci` «Sputabraci» (44, «Sputo
+  Rovente»), `cobra_eclissi` (élite 48, «Sguardo dell'Eclissi» raggio 8). Corpo = 30 anelli in un MultiMesh (un
+  disegno solo), allungati lungo la spina e a fasce (colore per istanza: serve `vertex_color_is_srgb`, sennò
+  slavati). Ferme stanno arrotolate; in caccia la coda striscia a onde e il davanti si drizza; il cobra apre il
+  cappuccio con l'anello dell'eclissi. Nelle mappe i branchi nuovi stanno **in coda** a `MAPPE[..].branchi`.
+- Trofei da vendere (`scheggia_lama`, `cappella_fungo`, `pelle_serpe`: le icone le ricava `IconeOggetti` dalle
+  parole dell'id), tre incarichi giornalieri (`g_lame`, `g_funghi` di raccolta, `g_serpi`). Statistiche copiate
+  dalla scala dei vicini di livello: **non tarate coi bot**.
+- **Bestiario**: gruppi `nuovi`, `armi`, `funghi`, `serpi`; posa nuova `--posa=lancio`. Da ferme (`fermo`) si vedono
+  addormentate; `corsa`, `attacco`, `lancio` le mostrano sveglie.
+- **Da sapere**: `Personaggio` ha già un membro `_posa` (non chiamare così una funzione nelle figure); per orientare
+  un pezzo fuori dall'albero niente `look_at` (usare `Basis(Quaternion(Vector3.UP, normale))`). Nelle foto in gioco
+  con `--fixed-fps` il server va ~30 volte più svelto del client: i mostri abbattono il personaggio prima dello
+  scatto → server con l'orologio rallentato (`SRV_ENV="… SIM_VELOCITA=0.07" SRV_NODE="--import
+  ./tools/sim/orologio.mjs"` per `srv.sh`).
+- Quanti: nella Selva 3 branchi di Saltafunghi, 2 di Soffiaspore, 2 Patriarchi; nella Distesa 3 di Serpi, 2 di
+  Sputabraci, 2 Cobra. **Farming** (`npm run farming -- --minuti 3 --velocita 3 --zone alta,selva,distesa --vie
+  fulmine`, una prova; prima → dopo, esperienza al minuto): alta 17349 → 17601, selva 25570 → 26129, distesa 46381 →
+  50571; nessuna morte. Il ritmo della crescita non cambia (le differenze stanno nel rumore della misura).
+- Prove: `node tools/prove/famiglie.mjs [porta]` (37 verifiche: dati, figure nel client, nascita senza spostare i
+  branchi di prima, lanci, Postura delle élite, trofei).
+
+## Creature da modelli di terzi (fatto: importate e adattate allo stile)
+L'autore: «per i mostri non possiamo trovare dei modelli base, importarli e lavorare su quelli?», poi «scaricali tu
+tanto dopo li adattiamo alla grafica del gioco». Si parte quindi da modelli liberi già fatti e ci si mette sopra il
+materiale del gioco.
+- **Fonti** (`modelli/creature/LEGGIMI.md`): catalogo `oosawak/cc0-monsters` su GitHub (115 modelli CC0 di più autori).
+  I primi tre sono di **Grab3D**, CC0, **dichiarati «AI-assisted»** dal loro autore (da dichiarare dove un negozio lo
+  chiede): golem di pietra, lupo mannaro, yeti. Riggati con 24 ossa da umanoide, ~300 mila triangoli, tre texture,
+  solo camminata e corsa. I sorgenti (14 MB l'uno) non stanno nel progetto: si riprendono col `git clone --sparse`
+  scritto nel LEGGIMI. Le licenze sono quelle dichiarate nel catalogo: le pagine d'origine non sono raggiungibili dal
+  container. Nel catalogo ci sono anche uno zombie riggato allo stesso modo (non usato), modelli senza scheletro ad
+  alta definizione (idra, viverna, cervo spirito, kitsune, draghi, gargolla: servirebbe riggarli) e bestie piccole
+  (pipistrello, corvo, ratto). I pacchetti di mostri di Quaternius hanno le animazioni complete ma sono a pochi
+  poligoni (e il suo sito non si raggiunge da qui).
+- **`tools/blender/importa_creature.py`** (`python3 tools/blender/importa_creature.py -- <cartella del catalogo>
+  client/assets/modelli [--solo golem]`, tabella `CREATURE`, ~1 min l'una): Decimate a 14-16 mila triangoli, texture a
+  1024 px, `walk`/`run` → `passo`/`corsa`, e le azioni che mancano costruite da codice (`Animatore`: `fermo`, `attacco`
+  a due mani o d'artiglio, `lancio` = ruggito a braccia larghe per i lanci, `colpito`, `morte`). **Da sapere**: la posa
+  a riposo di questi modelli ha le braccia già abbassate, quindi le braccia si danno come direzioni d'arrivo
+  (`('verso', (x, y, z))`), non come rotazioni da una T. Escono `creatura_golem.glb` 1,7 MB, `creatura_mannaro.glb`
+  1,6 MB, `creatura_yeti.glb` 1,5 MB.
+- **Stile** (`shader/creatura.gdshader`, parametri nella voce `aspetto` di `Mostri.CREATURE`): sopra le texture del
+  modello colore più pieno (`dipinto`), `tinta`, `grigio` (toglie il colore del modello e lascia la tinta); **parti
+  accese** = i punti della texture di una certa tonalità (`accesi_tono`, `accesi_soglia`, `accesi_sat`) fanno luce nel
+  colore `accesi_col`, poco di giorno e di più di notte (`accesi_giorno` / `accesi_notte`, uniforme globale `notte`);
+  **crepe** = gli incavi scuri della texture ardono (`crepe_forza`, `crepe_buio`); `bordo` = filo di luce di taglio di
+  notte. Le texture sono atlanti a frammenti (niente maschere per zona): per questo si lavora per tonalità.
+  Una variante nuova dello stesso modello = una voce con un altro `aspetto` (un materiale per voce, condiviso).
+- **Chi sono** (`Mostri.CREATURE`, provata prima di `Famiglie`; `Personaggio.creatura(file, alta, aspetto)`; l'altezza
+  si misura dalla scatola della pelle, che in questi file è già in metri anche se il nodo dell'armatura è scalato 0,01):
+  **Lupo Anziano** → lupo mannaro (2,35 m, occhi azzurri accesi); **Guardiano di Muschio** del Giardino → golem (2,7 m,
+  vene e gemma turchesi accese); **Colosso Ardente** → lo stesso golem di 6,2 m in roccia nera, vene e gemma di lava,
+  incavi che ardono (prima stesura: tinta rosso mattone, di notte sagoma nera o neon rosa: **non tornarci**);
+  **Vegliardo delle Nevi** → yeti (3,1 m, pelle di ghiaccio con un chiarore freddo di notte). Per tornare alle figure
+  di prima basta togliere la voce da `Mostri.CREATURE`.
+- **Vegliardo delle Nevi** (mostro nuovo, `vegliardo_nevi` in `shared/data.js`): élite solitaria di livello 18 (1500
+  vita, lancio ad area «Urlo della Valanga», raggio 7), due sulla neve a 61-73 m dal Borgo dell'Aurora (in coda a
+  `initSpawns`: gli altri branchi non si spostano), trofeo `vello_nevi`, incarico giornaliero `g_nevi` (15-24).
+  Statistiche messe fra Orso Nero e Tigre Spettrale: **non tarate coi bot**.
+- Bestiario: `--lista=lupo_anziano,@creatura_yeti` (`@creatura_<nome>` = il modello così com'è, senza il materiale
+  del gioco); l'attacco si fotografa a `--dopo=0.38` (carica) e `0.6` (colpo), il lancio a `0.75`, la caduta a `2`.
+- Prove: `famiglie.mjs` ha tre verifiche per il Vegliardo (40 in tutto).
+- Visti a schermo: i quattro nel bestiario (fermo, lancio; prima anche corsa, attacco, caduta); in gioco il Colosso
+  al tramonto e di notte (da lontano e da vicino), il Vegliardo che lancia l'urlo, Lupo Anziano e Guardiano nella
+  radura. **Non fatto**: taglio dei triangoli per la distanza (nessun livello di dettaglio: ~15 mila triangoli a
+  creatura, il Lupo Anziano ha 9 punti di nascita), prestazioni con più creature in vista, il Guardiano dentro la
+  Prova, la texture del metallo/ruvidità del modello (non usata: ruvidità fissa), figure proprie per gli altri boss.
+
+## Blocco 11 (fatto): figure proprie per quattro boss
+Yan e il Re del Miraggio erano un bandito ingrandito in tunica, la Madre delle Canne una tigre verde, Lian un'ombra
+qualsiasi. Ora (`godot/script/capi.gd`, `Capi.vesti(p, ty)` chiamata da `Mostri.crea` per i tipi in `Capi.CHI`; le
+ricette di base stanno in `mostri.gd`): **Yan, il Cuore della Fornace** = corpo di basalto con le crepe di lava
+(`STATUE`, materia 3), maglio con la fascia rovente (arma speciale `martello`), bocca di fornace con la grata nel
+petto, catene a croce, lastra d'incudine sulla spalla, tre camini accesi sulla schiena, fasce roventi alle braccia;
+**Re del Miraggio Rosso** = re d'arenaria e oro (`STATUE`, materia 2, veste del Mistico), corona alta a sette punte
+con la pietra rossa, maschera d'oro con due fessure accese, pendenti, manto a cinque strisce, collare, due anelli
+d'oro che gli girano attorno, scettro col disco del sole (arma speciale `scettro`); **Madre delle Canne Cantanti** =
+tigre a strisce accese con le canne cave che le crescono dal dorso (bocche luminose, nodi, foglie) e una collana di
+canne; **Lian** = falce di luna dietro il capo, tiara di petali, due veli lunghi. Tutto agganciato alle ossa (o ai
+perni delle figure fluttuanti): segue le animazioni. **Da sapere**: nei file con più scheletri Godot rinomina le ossa
+(`chest_7`): `Capi._su(p, osso)` le trova anche così e dà la posa a riposo per mettere i pezzi «in alto» nello
+spazio dello scheletro. Bestiario: `--gruppo=capi` (tutti gli otto boss).
+Visti nel bestiario: fermi, in attacco, in corsa. **Non visti**: in gioco, la caduta, i lanci; i boss delle Prove
+(Generale, Custode Insonne) e il Giurato restano com'erano.
+
+## I tre boss rimasti e le statue (Blocco 18)
+- **Tre boss** (`capi.gd`): il **Generale Senza Volto** (maschera liscia di porcellana con la crepa che arde, falce d'oro
+  sull'elmo, raggiera di sette maschere d'argilla dietro il capo: le facce prese ai suoi soldati); **Shen, il Custode
+  Insonne** (giogo di ferro con sei lanterne, candele colate sulle spalle, aureola di nove occhi spalancati che guardano
+  ognuno per conto suo — `shader/occhio_insonne.gdshader` — e un occhio nel petto); **il Giurato Senza Riposo** (la statua
+  del tempio: senza testa, con la fiamma fredda del rito al suo posto, il sigillo sul petto, le catene e la lastra del
+  giuramento spezzata sulla schiena, la spada di pietra: arma speciale `spadone`).
+- **Statue** (`statua.gdshader`): le crepe che ardono erano una rete di celle che da lontano si sbriciolava in puntini bianchi, e
+  di notte il corpo spariva. Ora sono vene continue (rumore 3D storto, mai più sottili di un punto dello schermo) con un alone, più
+  forti di notte, e la pietra ha un filo di luna sul bordo. **Niente capelli sotto un elmo** (`Mostri.umanoide`): bucavano la calotta.
+
+## La corte calzata, il re che non sorride, l'altezza vera (Blocco 19)
+- La corte delle Vestigia e il suo re erano **scalzi**: portano ora il capo di base dello stile nuovo della classe (`"sopra": ["ombra_x0"]`
+  e fratelli: stivali veri e un drappo). Chi ha gli stivali veri non mette più `stivali_cuoio` (sono solo piastre e li bucavano: succedeva
+  anche al Generale). Scalzi restano banditi, guardie dei portali, sacerdoti del loto: stesso rimedio, quando si rifaranno.
+- **Elmo chiuso della Lama** (`lama_te`): la fessura accesa è una riga sola che sale ai lati e da lontano pareva un sorriso. `Mostri._ciglia_elmo`
+  ci mette davanti un nasale e due ciglia di ferro: due occhi stretti verso il naso. Il re ha anche un collo di panno scuro nella gorgiera.
+- **`Entita.alta()`** è l'altezza vera, scala compresa: `corpo.altezza` è quella del modello, e un élite o un boss umanoide ingrandito
+  dichiarava quella di un uomo (il nome gli stava a metà corpo, i numeri sul ventre). `testa()`, `petto()`, afflizioni e Risveglio la usano.
+
+## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
+Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).
+- **Colui che Sedeva** (`colui_che_sedeva`, liv. 56, 430000 vita, sulla terrazza del tempio delle Vestigia, 0/28): l'ultimo
+  re. Armigeri al 70%, officianti e cenere a terra al 40%, furia al 15%; lanci «Editto del Trono Vuoto» (ad area, da
+  interrompere) e «Spada del Giuramento»; anello «In ginocchio» (stringersi). Figura: armatura nera dell'armigero +
+  `Capi._sedeva` (corona di ferro con le punte spezzate, manto cremisi a brandelli, l'anello di pietra spezzato dietro
+  le spalle, lo stesso che sta dietro il trono). Pezzi unici del 55: Corazza dell'Ultimo Giuramento, Corona di Colui
+  che Sedeva, Passi sulla Cenere; trofeo Sigillo Reale Spezzato; impresa «Il trono resta vuoto», titolo «Senza Re».
+- **Il Dormiente del Lago** (`dormiente_lago`, liv. 64, 540000 vita, nelle acque dell'est, 62/62): le mani di pietra
+  del lago sono le sue. Serpi al 75%, sacerdoti e gorghi al 45%, furia al 15%; «Marea del Risveglio» e «Palmo di
+  Pietra»; anello «Onda Capovolta» (alterna stringersi e allontanarsi). Figura: il golem importato, 6,6 m, in pietra
+  chiara bagnata con vene e gemma d'acqua. Pezzi unici del 60: Veste dello Specchio Quieto, Diadema del Dormiente,
+  Passi sulle Acque; trofeo Scheggia del Palmo di Pietra; impresa «Buonanotte», titolo «Veglia sul Lago».
+- Misura (`node tools/sim/boss.mjs`, velocità 3, una prova, bot perfetti con pezzi comuni): Colui che Sedeva in due
+  204 s (in tre, con 560000 di vita, 267 s: per questo è sceso a 430000); Dormiente in tre 168 s (con 680000: 247 s).
+  In linea con gli altri (146-178 s in tre, 208-256 in due). Nessuna furia.
+- `altolivello.mjs` 33/33 (l'elenco dei boss ora ne ha cinque). L'impresa «Cacciatore di leggende» resta sui primi tre.
+- Visti in gioco col server: i due boss comparsi al loro posto (`/boss id`), l'annuncio in chat, la mappa grande con
+  le cinque mappe lontane e i tempi dei boss, la finestra della guida con le due mete nuove, la finestra delle Imprese
+  coi cinque boss, la missione `c37` offerta a un personaggio del 60. **Non visti**: i combattimenti veri (solo coi bot).
+  Da sapere: `famiglie.mjs` con la macchina molto carica può fallire una verifica a tempo (rilanciata da sola passa).
+
+## Livello alto: boss del mondo, Forgia, stagioni dell'Arena, imprese (fatto)
+Richiesta: contenuto dal 30-40 in su e ragioni per rigiocare. Dati in `shared/altolivello.js` (nessun import: `data.js`
+aggiunge `MOBS_ALTO` a `MOBS`, `OGGETTI_ALTO` a `ITEMS` ed esporta `PROVE = { cripta: DUNGEON, forgia: FORGIA }`), logica
+in `server/altolivello.js` (installato su World come `mappe.js`/`missioni.js`), client in `godot/script/altolivello.gd`.
+- **Meccaniche dei boss** (campo `mecc` del mostro, `bossMecc`): fasi a soglie di vita (annuncio, `rinforzi`, `furia`,
+  `zoneOgni`), lanci interrompibili a rotazione (usano `m.cast` di `updateMob` con `def`: interrotti tolgono `post` di
+  Postura), cerchi a terra sotto ogni giocatore con pozze ardenti (`warn` → colpo, `hazard`; `this.pozze`), anello attorno
+  al boss (`lontano` = allontanarsi, `vicino` = stringersi, fx `warn` con `in: 1`), corazza (`scudo`: danni −85% finché i
+  servitori sono in piedi, poi Squilibrio; `m.riduzione` in `mitigate`), **furia a tempo** (`furiaS`, `FURIA`: onda ogni
+  2 s e cure ricevute −75%, `antiCura` in `heal`). Senza avversari per 6 s un boss con `mecc` torna al suo posto e si
+  ricompone (niente vittorie rinascendo sul posto). Stato al client ogni 0,5 s (`boss`: fase, corazza, secondi alla furia).
+- **Boss del mondo a tempo** (`BOSS_MONDO`): Colosso Ardente (liv. 32, Valle delle Braci a nord, 0/206; modello
+  `terracotta` ×2,8 color brace), Madre delle Canne Cantanti (liv. 40, Selva; `tiger` ×2,6 verde giada), Re del Miraggio
+  Rosso (liv. 50, Distesa; `general` ×2,5 rosso sabbia). Ogni 45-75 min, avvisi a tutti 5 e 1 minuto prima e alla
+  comparsa, `boss_mondo` (elenco con posizione e conto alla rovescia: teschio sulla mappa grande e sulla minimappa). Se
+  nessuno lo sfida se ne va dopo 20 min. Premi personali (`premiBoss`) a chi ha almeno 20 s di presenza in combattimento
+  entro 45 m o il 3% dei danni: 2 pezzi della classe (Rari o meglio), 25% un **pezzo unico** del boss (garantito alla 4ª
+  uccisione senza: `ch.pieta`) con due bonus fissi (`fissi`), trofeo, essenze, gemma, tael, 6% di livello. I pezzi unici
+  (`boss` nella voce) sono esclusi dal bottino normale (`bottino.js`). Le arene dei boss restano libere dai branchi.
+- **Prove**: `node tools/prove/altolivello.mjs [porta]` (33 verifiche). **Taratura**: `node tools/sim/boss.mjs --boss id
+  --vie fulmine,arco,tempesta [--livello N] [--goffi] --porte 3977-3978` (bot di `farming.mjs`, ora anche modulo: rinascono
+  sul posto, interrompono, schivano). Misura (velocità 3, una prova, equipaggiamento comune +0 del livello del boss):
+
+  | boss | 3 bot | 2 bot | 1 bot |
+  |---|---|---|---|
+  | Colosso (32) | 155-167 s (goffi 118 s, 4 morti) | 208 s, 1 morto | furia a 300 s, muore, boss si ricompone |
+  | Madre (40) | 146 s | 216 s | furia, al 80% |
+  | Re (50) | 178 s | 256 s, 2 morti | furia, al 77% |
+  | Yan (38, fuori dalla Prova, 180000 vita = sigillo +2 per 4 giocatori) | 70 s | — | 208 s |
+
+  Il bot è perfetto e a latenza zero: i giocatori veri ci metteranno di più. Da sapere: i bot «goffi» (che non schivano)
+  battono il Colosso bevendo più ginseng (le pozioni non hanno ricarica: è il limite del sistema), la Forgia non è stata
+  misurata in una Prova vera con la scala del sigillo.

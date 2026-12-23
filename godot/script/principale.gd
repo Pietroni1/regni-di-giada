@@ -726,7 +726,7 @@ func _voce_del_copione(v: String) -> void:
 			if mid == "*":
 				var voci: Array = gioco.missioni._ultimo_dialogo.get("consegne" if p[1] == "consegna" else "offerte", [])
 				mid = String(voci[0].id) if not voci.is_empty() else ""
-			Rete.manda({"t": "mis", "a": p[1], "id": mid, "npc": gioco.missioni._png_dialogo})
+			gioco.missioni.colloquio.rispondi(mid, p[1] == "consegna")
 			gioco.missioni._ultimo_dialogo = {}
 		"finestra": gioco.hud.finestre.apri_chiudi(p[1])
 		"png":
@@ -740,11 +740,16 @@ func _voce_del_copione(v: String) -> void:
 				Rete.manda({"t": "npc", "id": vicino.id})
 		"vai_png":
 			# vai_png ruolo: teletrasporto GM accanto al PNG di quel ruolo più vicino (poi `png ruolo`, `prova key`, `prova open id`)
+			# dopo un viaggio i PNG arrivano un po' alla volta: si aspetta che ci sia (fino a tre minuti veri)
 			var meta_png: Entita = null
-			for e: Entita in gioco.ents.values():
-				if e.tipo == "n" and String(e.info.get("role", "")) == p[1]:
-					if meta_png == null or Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < Vector2(meta_png.x - gioco.me.x, meta_png.z - gioco.me.z).length():
-						meta_png = e
+			var lim6 := Time.get_ticks_msec() + 180000
+			while meta_png == null and Time.get_ticks_msec() < lim6:
+				for e: Entita in gioco.ents.values():
+					if e.tipo == "n" and String(e.info.get("role", "")) == p[1]:
+						if meta_png == null or Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < Vector2(meta_png.x - gioco.me.x, meta_png.z - gioco.me.z).length():
+							meta_png = e
+				if meta_png == null:
+					await get_tree().process_frame
 			if meta_png != null:
 				Rete.manda({"t": "chat", "m": "/tp %.1f %.1f" % [meta_png.x + 1.4, meta_png.z + 1.4]})
 		"sella": Rete.manda({"t": "mount"})

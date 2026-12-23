@@ -256,7 +256,9 @@ static func _sedeva(p: Personaggio) -> void:
 		m.material_override = Mostri._nastro(Color(0.42, 0.07, 0.08) if k % 2 == 0 else Color(0.3, 0.05, 0.07), Color(0.62, 0.5, 0.26), 0.12, 0.0, 0.0, 1.0)
 		m.position = Vector3(-0.36 + k * 0.12, 0.32, -0.2 - absf(k - 3.0) * 0.012)
 		petto.add_child(m)
-	Mostri._cil(0.24, 0.3, 0.08, Vector3(0, 0.33, -0.03), oro, petto, Vector3.ZERO, 10)
+	Mostri._cil(0.24, 0.3, 0.08, Vector3(0, 0.33, -0.03), oro, petto, Vector3.ZERO, 28)
+	# dentro la gorgiera un collo di panno scuro: del re non si vede la pelle
+	Mostri._cil(0.125, 0.27, 0.26, Vector3(0, 0.37, -0.025), Mostri._stoffa(Color(0.07, 0.05, 0.08)), petto, Vector3.ZERO, 20)
 	# l'anello spezzato: tre quarti di cerchio di pietra dietro le spalle, con le rune accese
 	var pietra := Forme.opaco(Color(0.3, 0.29, 0.34), 0.9)
 	var anello := Node3D.new()

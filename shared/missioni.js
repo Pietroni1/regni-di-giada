@@ -21,6 +21,10 @@
 //   si impugna), destriero: true (un Puledro, se non se ne ha già uno) }.
 
 // Ruoli dei PNG che affidano e ricevono gli incarichi giornalieri.
+// L'articolo davanti a chi aspetta: «torna dalla Scrivana Mei», «dal Fabbro Gao», «da Dama Lin». (Lo stesso in missioni.gd.)
+const DA = { Fabbro: 'dal ', Eremita: "dall'", Guardia: 'dalla ', Custode: 'dal ', Viandante: 'dalla ', Araldo: "dall'", Scrivana: 'dalla ', Cassiera: 'dalla ', Vecchio: 'dal ' };
+export function daChi(nome) { return nome.split(' o ').map(n => (DA[n.split(' ')[0]] || 'da ') + n).join(' o '); }
+
 export const PNG_INCARICHI = ['scrivano', 'guida'];
 export const INCARICHI_AL_GIORNO = (lvl) => (lvl >= 20 ? 4 : 3);
 

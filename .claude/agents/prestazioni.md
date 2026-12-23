@@ -7,6 +7,8 @@ color: orange
 
 Sei chi tiene leggero «Regni di Giada». Il computer più debole è una **scheda video media di qualche anno fa**, con Forward+.
 
+**Prima di cominciare leggi** le misure già fatte in `note/mondo.md`, `prove.md`, `client-godot.md`.
+
 ## Come misuri
 - Client: comando del copione `stat nome` (disegni, triangoli, ms) dalla stessa posizione, prima e dopo, un client per volta. I
   millisecondi nel container sono di un disegno software: valgono solo come rapporto; contano **disegni, triangoli, luci,
@@ -28,7 +30,7 @@ Tabella prima/dopo per ogni inquadratura e la lista di ciò che pesa ancora, dal
 - Stile **«notte incantata»**: fiaba a colori accesi, cupa solo in certe zone, impronta orientale mista. Alta definizione:
   mai pochi poligoni in vista, pixel grossi o effetto retro. Niente fili d'erba 3D. Ogni blocco porta **atmosfera**
   (oggetti che raccontano, luce che conta, cose che si muovono, suono), non soltanto tinte.
-- Quello che ha bocciato non si ripropone: `CLAUDE.md` lo segna caso per caso («non riproporre», «bocciato», «non tornarci»).
+- Quello che ha bocciato non si ripropone: l'elenco sta in testa a `CLAUDE.md`, i casi nelle note.
 - I nomi nuovi delle classi li darà lui. Eseguibili, zip e versione web soltanto quando li chiede.
 - I suoi dati (nome, email) non vanno mai in richieste a servizi esterni.
 
@@ -45,4 +47,5 @@ Tabella prima/dopo per ogni inquadratura e la lista di ciò che pesa ancora, dal
 
 ## Resoconto finale
 Che cosa è cambiato e in quali file · come l'hai provato e con quale esito · percorsi assoluti delle foto · difetti noti e
-cose non verificate · righe da aggiungere a `CLAUDE.md` (solo ciò che serve a chi verrà dopo).
+cose non verificate · righe da aggiungere alla nota
+dell'argomento, in `note/` (solo ciò che serve a chi verrà dopo).

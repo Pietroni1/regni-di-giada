@@ -210,7 +210,7 @@ func spirale(pos: Vector3, colore: Color, raggio := 1.0, altezza := 3.0, durata 
 		t.tween_property(perno, "rotation:y", k * PI + TAU * giri, durata)
 		t.tween_property(perno, "position:y", pos.y + altezza, durata)
 		t.tween_property(p, "position:x", raggio * 0.35, durata)
-		t.chain().tween_callback(func() -> void: p.emitting = false)
+		t.chain().tween_callback(p.set_emitting.bind(false))
 		_dopo(durata + 0.7, perno.queue_free)
 
 
@@ -330,7 +330,6 @@ func vivo(c: Color) -> Color:
 ## Texture piccole generate da codice per le particelle: stella a quattro punte, petalo/penna.
 static var _tex: Dictionary = {}
 static var _mat_p: Dictionary = {}
-static var _mat_roccia: StandardMaterial3D = null
 const F_MIRINO := 0
 const F_LOTO := 1
 const F_COSTELLAZIONE := 2
@@ -363,14 +362,8 @@ static func _texture(nome: String) -> Texture2D:
 	return t
 
 
-static func _mat_sasso() -> StandardMaterial3D:
-	if _mat_roccia == null:
-		_mat_roccia = StandardMaterial3D.new()
-		_mat_roccia.albedo_color = Color(0.5, 0.45, 0.4)
-		_mat_roccia.roughness = 1.0
-		_mat_roccia.emission_enabled = true
-		_mat_roccia.emission = Color(0.22, 0.13, 0.04)
-	return _mat_roccia
+static func _mat_sasso() -> Material:
+	return RocceRotte.materiale(Color.BLACK, true)
 
 
 static func _materiale(tex: String, add: bool) -> StandardMaterial3D:
@@ -425,10 +418,8 @@ func forma(pos: Vector3, tipo: int, colore: Color, c2: Color, raggio: float, dur
 ## Pezzi di roccia (cubetti scuri) lanciati in aria da un colpo a terra.
 func schegge(pos: Vector3, quante := 14, velocita := 7.0) -> void:
 	var p := CPUParticles3D.new()
-	var b := BoxMesh.new()
-	b.size = Vector3(0.2, 0.14, 0.17)
-	p.mesh = b
-	p.material_override = _mat_sasso()
+	p.mesh = RocceRotte.sasso(randi())
+	p.material_override = RocceRotte.materiale()
 	p.amount = quante
 	p.lifetime = 0.9
 	p.one_shot = true
@@ -438,8 +429,8 @@ func schegge(pos: Vector3, quante := 14, velocita := 7.0) -> void:
 	p.initial_velocity_min = velocita * 0.5
 	p.initial_velocity_max = velocita
 	p.gravity = Vector3(0, -20, 0)
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.6
+	p.scale_amount_min = 0.09
+	p.scale_amount_max = 0.34
 	p.angular_velocity_min = -300.0
 	p.angular_velocity_max = 300.0
 	p.position = pos
@@ -449,45 +440,47 @@ func schegge(pos: Vector3, quante := 14, velocita := 7.0) -> void:
 	_dopo(1.4, p.queue_free)
 
 
-## Lastre di roccia che spuntano dal suolo in cerchio attorno a un punto, restano e poi rientrano.
-func lastre(centro: Vector3, raggio: float, quante := 8, alt := 1.8, durata := 1.0) -> void:
+## Lastre di roccia che spuntano dal suolo in cerchio attorno a un punto, restano e poi rientrano. `vene`: il colore che arde nelle
+## crepe e si spegne (nero = pietra e basta).
+func lastre(centro: Vector3, raggio: float, quante := 8, alt := 1.8, durata := 1.0, vene := Color.BLACK) -> void:
 	for i in range(quante):
 		var a := TAU * i / quante + randf() * 0.4
 		var d := raggio * (0.55 + 0.4 * randf())
 		var base := Dati.suolo(centro.x + cos(a) * d, centro.z + sin(a) * d)
-		_lastra(base, PI * 0.5 - a, alt * (0.6 + 0.8 * randf()), randf_range(0.5, 0.95), deg_to_rad(randf_range(12.0, 28.0)), durata, 0.03 * i)
+		_lastra(base, PI * 0.5 - a, alt * (0.6 + 0.8 * randf()), randf_range(0.6, 1.05), deg_to_rad(randf_range(12.0, 28.0)), durata, 0.03 * i, vene)
 
 
-func _lastra(base: Vector3, yaw: float, h: float, larg: float, inclina: float, durata: float, ritardo: float) -> void:
+func _lastra(base: Vector3, yaw: float, h: float, larg: float, inclina: float, durata: float, ritardo: float, vene := Color.BLACK) -> void:
 	var perno := Node3D.new()
-	perno.position = base - Vector3(0, 0.1, 0)
-	perno.rotation = Vector3(inclina, yaw, 0.0)
-	perno.scale = Vector3(1, 0.02, 1)
-	var mi := MeshInstance3D.new()
-	if randf() < 0.45:
-		var pr := PrismMesh.new()
-		pr.size = Vector3(larg, h, 0.34)
-		pr.left_to_right = randf_range(0.3, 0.7)
-		mi.mesh = pr
-	else:
-		var b := BoxMesh.new()
-		b.size = Vector3(larg, h, 0.3)
-		mi.mesh = b
-	mi.position = Vector3(0, h * 0.5, 0)
-	mi.material_override = _mat_sasso()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	perno.add_child(mi)
+	perno.position = base - Vector3(0, 0.1 + h * 1.05, 0)
+	perno.rotation = Vector3(inclina, yaw, randf_range(-0.10, 0.10))
 	add_child(perno)
+	# la grande e, quasi sempre, una scheggia più bassa appoggiata al fianco
+	for q in range(2 if randf() < 0.75 else 1):
+		var mi := MeshInstance3D.new()
+		mi.mesh = RocceRotte.lastra(randi())
+		mi.material_override = RocceRotte.materiale(vene)
+		mi.scale = Vector3(larg, h, larg * randf_range(0.42, 0.62)) * (1.0 if q == 0 else randf_range(0.42, 0.62))
+		if q == 1:
+			var lato := -1.0 if randf() < 0.5 else 1.0
+			mi.position = Vector3(lato * larg * 0.52, 0, randf_range(0.0, 0.22) * larg)
+			mi.rotation = Vector3(randf_range(-0.05, 0.2), randf_range(-0.5, 0.5), -lato * randf_range(0.10, 0.30))
+		mi.set_instance_shader_parameter("seme", randf())
+		perno.add_child(mi)
+		if vene != Color.BLACK:
+			mi.set_instance_shader_parameter("acceso", 1.6)
+			var f := mi.create_tween()
+			f.tween_method(func(x: float) -> void: mi.set_instance_shader_parameter("acceso", x), 1.6, 0.0, ritardo + 0.2 + durata).set_ease(Tween.EASE_IN)
 	var t := create_tween()
 	t.tween_interval(ritardo)
-	t.tween_property(perno, "scale", Vector3.ONE, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	t.tween_property(perno, "position:y", base.y - 0.1, 0.15).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	t.tween_interval(durata)
-	t.tween_property(perno, "position:y", perno.position.y - h * 0.9, 0.45).set_ease(Tween.EASE_IN)
+	t.tween_property(perno, "position:y", base.y - 0.1 - h * 1.05, 0.45).set_ease(Tween.EASE_IN)
 	t.tween_callback(perno.queue_free)
 
 
 ## Una fila di lastre che sale lungo il percorso da un punto a un altro (onda di roccia).
-func lastre_linea(da: Vector3, a: Vector3, quante := 6, durata := 0.8) -> void:
+func lastre_linea(da: Vector3, a: Vector3, quante := 6, durata := 0.8, vene := Color.BLACK) -> void:
 	var d := a - da
 	var lung := d.length()
 	if lung < 1.0:
@@ -497,7 +490,7 @@ func lastre_linea(da: Vector3, a: Vector3, quante := 6, durata := 0.8) -> void:
 		var f := (i + 0.7) / quante
 		var lato := randf_range(-0.5, 0.5)
 		var p := da + d * f + Vector3(d.z, 0, -d.x).normalized() * lato
-		_lastra(Dati.suolo(p.x, p.z), yaw + randf_range(-0.4, 0.4), randf_range(0.8, 1.6), randf_range(0.4, 0.8), deg_to_rad(randf_range(10.0, 25.0)), durata, 0.05 * i)
+		_lastra(Dati.suolo(p.x, p.z), yaw + randf_range(-0.4, 0.4), randf_range(0.8, 1.6), randf_range(0.5, 0.9), deg_to_rad(randf_range(10.0, 25.0)), durata, 0.05 * i, vene)
 
 
 ## Nube di fumo che sale da un punto: scura, non additiva. raggio = estensione a terra.
@@ -720,7 +713,7 @@ func pioggia_stelle(centro: Vector3, raggio: float, durata := 1.4, quante := 26,
 	p.angle_max = 90.0
 	p.local_coords = false
 	p.emitting = true
-	_dopo(durata, func() -> void: p.emitting = false)
+	_dopo(durata, p.set_emitting.bind(false))
 	_dopo(durata + 1.4, p.queue_free)
 
 
@@ -958,8 +951,8 @@ func _roccia(c: Dictionary) -> void:
 			anello(centro, c.c2, r * 0.7, 0.45, 0.3, 1.0)
 			crepe(centro, col.lerp(c.c3, 0.25), r, 2.6)
 			if c.tipo == "strike":
-				lastre_linea(qui, la, 5, 0.7)
-			_dopo(0.1, lastre.bind(centro, r * 0.8, 7 + int(c.g), 2.2 * k, 1.0))
+				lastre_linea(qui, la, 5, 0.7, c.c3)
+			_dopo(0.1, lastre.bind(centro, r * 0.8, 7 + int(c.g), 2.2 * k, 1.0, c.c3))
 			polvere(centro, r, 28 if c.forte else 14)
 			schegge(centro + Vector3(0, 0.4, 0), 16, 7.0)
 			bagliore(centro + Vector3(0, 0.5, 0), col.lightened(0.3), r * 1.1, 0.25)
@@ -1113,7 +1106,7 @@ func risveglio(chi: Entita, id: String, ms: float) -> void:
 	g.name = "risveglio"
 	g.resto = ms / 1000.0
 	chi.add_child(g)
-	var h := chi.corpo.altezza if chi.corpo != null else 2.0
+	var h := chi.alta()
 	Tecniche.emblema_risveglio(g, cls, pr, ms / 1000.0)      # il segno che resta dietro le spalle finché dura
 	# lingue che salgono lungo il corpo
 	var su := Equip.particelle(g, 22, 0.42, 0.8, pr[0], pr[2], 0.85, cls == "ombra")
@@ -1763,7 +1756,7 @@ func _carica(c: Dictionary) -> void:
 				var p := partenza.lerp(arrivo, (i + 0.6) / 3.4) + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
 				_dopo(0.06 * i, fulmine.bind(Dati.suolo(p.x, p.z), col, 9.0, 2.4, 0.3, false))
 		"roccia":
-			lastre_linea(partenza, arrivo, 6, 0.7)
+			lastre_linea(partenza, arrivo, 6, 0.7, c.c3)
 		_:
 			for i in range(3):
 				var p := partenza.lerp(arrivo, (i + 0.5) / 3.0)
@@ -1983,7 +1976,7 @@ func _risonanza(c: Dictionary) -> void:
 			scintille(la + Vector3(0, 1.0, 0), c2, 36, 9.0, 0.5, -14.0, 0.12)
 		"roccia":
 			crepe(la, col.lerp(c.c3, 0.25), R, 2.6)
-			lastre(la, R * 0.8, 9, 2.0, 0.9)
+			lastre(la, R * 0.8, 9, 2.0, 0.9, c.c3)
 			polvere(la, R, 30)
 		"ombra":
 			nube(la, R, 1.6, c2, col)
@@ -2034,7 +2027,7 @@ func _arricchisci(c: Dictionary) -> void:
 		# Esperta (10): l'effetto ha un'eco
 		match tema:
 			"roccia":
-				_dopo(0.12, lastre.bind(sul_bersaglio, 2.4, 3 + g, 1.4, 0.8))
+				_dopo(0.12, lastre.bind(sul_bersaglio, 2.4, 3 + g, 1.4, 0.8, c.c3))
 			"ombra":
 				_dopo(0.1, taglio_ombra.bind(sul_bersaglio + Vector3(0, 1.2, 0), randf() * TAU, col, c.c2, 2.8 + 0.3 * g, 2.2, 0.28, randf_range(-1.0, 1.0)))
 				if su != null:

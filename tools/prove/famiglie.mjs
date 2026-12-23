@@ -60,7 +60,7 @@ if (fs.existsSync(dati)) {
 // ------------------------------------------------------------------ nascita nel mondo (senza rete)
 console.log('\nNascita');
 const FILE = path.join(os.tmpdir(), `regni-prova-famiglie-${PORTA}.json`);
-try { fs.unlinkSync(FILE); } catch {}
+for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
 {
   const w = new World(new DB(FILE + '.conta'), { rates: { exp: 1, drop: 1, tael: 1 }, pvp: false });
   const n = {};
@@ -246,7 +246,7 @@ try {
   console.error('ERRORE', e);
 } finally {
   if (srv) srv.kill();
-  try { fs.unlinkSync(FILE); } catch {}
+  for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
 }
 console.log(`\n${fatte - fallite} di ${fatte} verifiche superate${fallite ? ` — ${fallite} FALLITE` : ''}.`);
 process.exit(fallite ? 1 : 0);

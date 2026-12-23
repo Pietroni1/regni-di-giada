@@ -33,7 +33,7 @@ const CAMPO = { lama: [-24, -24], ombra: [24, -24], monaco: [-24, 24], mistico: 
 
 // ------------------------------------------------------------------ database di prova
 const DBF = path.join(os.tmpdir(), `regni-prova-destriero-${PORTA}.json`);
-try { fs.unlinkSync(DBF); } catch {}
+for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const db = new DB(DBF);
 db.createAccount('admin', 'prova');
 db.createAccount('compagno', 'prova');
@@ -472,7 +472,7 @@ async function main() {
 
 main().catch(e => { console.error(e); esiti.push([false, 'errore: ' + e.message]); }).finally(() => {
   if (srv) srv.kill();
-  try { fs.unlinkSync(DBF); } catch {}
+  for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
   if (!MISURA) {
     const no = esiti.filter(e => !e[0]);
     console.log(`\n${esiti.length - no.length}/${esiti.length} verifiche superate`);

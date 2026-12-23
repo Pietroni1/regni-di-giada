@@ -7,6 +7,7 @@ const LONTANO := 46.0
 
 var gioco                                     # Gioco
 var _posti: Array = []                        # rettangoli dei nomi già scritti in questo fotogramma
+var _coperti: Array = []                      # rettangoli dei riquadri fissi: lì sotto i nomi svaniscono
 var numeri: Array = []                        # {p: Vector3, t, c: Color, eta, g, lato, l: larghezza}
 
 
@@ -15,20 +16,34 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0) -> void:
+## `chi` non vuoto: i colpi della stessa specie arrivati quasi insieme (quelli subiti da un branco, il veleno, i compagni) fanno un
+## numero solo che cresce, invece di una pioggia di cifre piccole.
+func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := "") -> void:
 	if not Impostazioni.numeri_danno:
 		return
-	# i numeri recenti sullo stesso punto si scalano di lato, così non si coprono
+	var nudo := testo.trim_suffix("!")
+	if chi != "":
+		for n in numeri:
+			if n.get("chi", "") == chi and n.eta < 0.55:
+				if nudo.is_valid_int() and not nudo.begins_with("+"):
+					n.v += int(nudo)
+					n.t = Pezzi.migliaia(n.v)
+					n.l = Pezzi.larga(n.t, n.m, Stile.titoli())
+				n.p = pos
+				n.eta = minf(n.eta, 0.09)
+				return
+	# i numeri recenti sullo stesso punto si scalano di lato, cinque per fila, così non si coprono
 	var vicini := 0
 	for n in numeri:
 		if n.eta < 0.5 and (n.p as Vector3).distance_to(pos) < 1.5:
 			vicini += 1
 	var t := testo
-	var nudo := testo.trim_suffix("!")
 	if nudo.is_valid_int() and not nudo.begins_with("+"):
 		t = Pezzi.migliaia(int(nudo)) + ("!" if testo.ends_with("!") else "")
 	var mis := 30 if grande > 1.15 else (18 if grande < 0.9 else 23)
-	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": Pezzi.larga(t, mis, Stile.titoli()), "lato": (((vicini + 1) / 2) * (1 if vicini % 2 == 0 else -1)) * 50.0})
+	var posto := vicini % 5
+	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": Pezzi.larga(t, mis, Stile.titoli()), "chi": chi, "v": int(nudo) if nudo.is_valid_int() else 0,
+			"lato": (((posto + 1) / 2) * (1 if posto % 2 == 0 else -1)) * 50.0, "su": (vicini / 5) * 26.0})
 	if numeri.size() > 60:
 		numeri.pop_front()
 
@@ -76,12 +91,15 @@ func _draw() -> void:
 		tutti.append([0.0, gioco.me])
 	tutti.sort_custom(func(a, c) -> bool: return (-1.0 if a[1] == b else a[0]) < (-1.0 if c[1] == b else c[0]))
 	_posti.clear()
+	_coperti = gioco.hud.coperti()
 	for v in tutti:
 		var e: Entita = v[1]
 		if e.tipo == "d":
 			_oggetto(e, v[0], cam)
 			continue
-		var p3 := e.testa() + Vector3(0, 0.3, 0)
+		# più la figura è grande, più in alto: corone, creste ed elmi salgono con lei (il nome copriva la corona dei boss)
+		var grande := maxf(1.0, e.corpo.scale.y) if e.corpo != null else 1.0
+		var p3 := e.testa() + Vector3(0, 0.3 * grande + (0.22 if e.tipo == "m" and QuadroNemico.rango_di(e) == 2 else 0.0), 0)
 		if cam.is_position_behind(p3):
 			continue
 		var p := cam.unproject_position(p3).round()
@@ -91,7 +109,7 @@ func _draw() -> void:
 		var p3: Vector3 = n.p + Vector3(0, n.eta * 1.6, 0)
 		if cam.is_position_behind(p3):
 			continue
-		var p := cam.unproject_position(p3) + Vector2(float(n.lato), 0.0)
+		var p := cam.unproject_position(p3) + Vector2(float(n.lato), -float(n.get("su", 0.0)))
 		# nasce grande e si assesta; i critici di più. Si scala il disegno, non il carattere: un corpo solo da preparare
 		var k := 1.0 + (0.75 if n.g > 1.15 else 0.4) * pow(maxf(0.0, 1.0 - n.eta / 0.16), 2.0)
 		draw_set_transform(p, 0.0, Vector2(k, k))
@@ -121,12 +139,27 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 			var l := Pezzi.larga(e.nome, mis, f)
 			var ll := Pezzi.larga(liv, 15)
 			var x := p.x - (l + ll + 7.0) * 0.5
-			# in un branco i nomi sono tutti uguali: chi finirebbe sopra un nome già scritto tiene solo la barretta
-			if not mira and rango == 0 and _occupato(Rect2(x - 4.0, p.y - 15.0, l + ll + 15.0, 19.0)):
-				if ferito:
-					_vita(e, p + Vector2(0, 7), 78.0, Pezzi.VITA, false, a)
+			# anche il bersaglio: un boss alto finisce sotto il proprio riquadro, che dice già tutto
+			a *= _scoperto(Rect2(x - 20.0, p.y - 15.0, l + ll + 27.0, 28.0))
+			if a <= 0.0:
 				return
-			_posti.append(Rect2(x - 4.0, p.y - 15.0, l + ll + 15.0, 19.0))
+			# in un branco i nomi sono tutti uguali: chi finirebbe sopra un nome già scritto tiene solo la barretta; élite e capi
+			# provano prima a salire di una o due righe
+			var targa := Rect2(x - 4.0 - (18.0 if rango > 0 else 0.0), p.y - 15.0, l + ll + 15.0 + (18.0 if rango > 0 else 0.0), 19.0)
+			if not mira and _occupato(targa):
+				var alza := 0.0
+				if rango > 0:
+					for k in [21.0, 42.0]:
+						if not _occupato(Rect2(targa.position - Vector2(0, k), targa.size)):
+							alza = k
+							break
+				if alza == 0.0:
+					if ferito:
+						_vita(e, p + Vector2(0, 7), 78.0, Pezzi.VITA, false, a)
+					return
+				p.y -= alza
+				targa.position.y -= alza
+			_posti.append(targa)
 			Pezzi.scrivi(self, Vector2(x, p.y), liv, 15, Color(QuadroNemico.colore_livello(e.lvl, int(gioco.io.get("lvl", 1))), a), -1)
 			Pezzi.scrivi(self, Vector2(x + ll + 7.0, p.y), e.nome, mis, Color(col, a), -1, f)
 			if rango > 0:
@@ -137,11 +170,17 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 			var a := clampf((30.0 - d) / 6.0, 0.0, 1.0) if not mira else 1.0
 			if a <= 0.0:
 				return
+			var mestiere := String(Dati.gioco.NPC_ROLES.get(String(e.info.get("role", "")), {}).get("title", ""))
+			var am := clampf((15.0 - d) / 3.0, 0.0, 1.0)
+			if not mira:
+				var l := maxf(Pezzi.larga(e.nome, 18, f), Pezzi.larga(mestiere, 15) if am > 0.0 else 0.0)
+				a *= _scoperto(Rect2(p.x - l * 0.5, p.y - 15.0, l, 36.0 if am > 0.0 and mestiere != "" else 19.0))
+				if a <= 0.0:
+					return
+			am *= a
 			var fuoco: bool = String(e.info.get("role", "")) in Fuoco.RUOLI
 			var col := e.colore_nome if fuoco else Color(0.74, 0.98, 0.80)
 			Pezzi.scrivi(self, p, e.nome, 18, Color(col, a), 0, f)
-			var mestiere := String(Dati.gioco.NPC_ROLES.get(String(e.info.get("role", "")), {}).get("title", ""))
-			var am := a * clampf((15.0 - d) / 3.0, 0.0, 1.0)
 			if mestiere != "" and am > 0.0:
 				Pezzi.scrivi(self, p + Vector2(0, 17), mestiere, 15, Color(Stile.TESTO_2, am), 0)
 		"p":
@@ -152,12 +191,26 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 			var a := clampf((LONTANO - d) / 6.0, 0.0, 1.0) if not mira else 1.0
 			if e.io:
 				a = 0.80
+			elif not mira:
+				var l := Pezzi.larga(e.nome, 18, f)
+				a *= _scoperto(Rect2(p.x - l * 0.5, p.y - 15.0, l, 24.0))
+				if a <= 0.0:
+					return
 			var ti := _titolo(e)
 			if not ti.is_empty():
 				Pezzi.scrivi(self, p - Vector2(0, 18), ti.nome, 15, Color(Color.html(String(ti.colore)).lightened(0.2), a), 0)
 			Pezzi.scrivi(self, p, e.nome, 18, Color(col, a), 0, f)
 			if not e.io and not e.morto and (e.hp < e.mhp or mira):
 				_vita(e, p + Vector2(0, 7), 96.0, Pezzi.VITA_AMICA if amico else Pezzi.VITA, mira, a)
+
+
+## Quanto resta di un nome che si avvicina a un riquadro fisso: niente quando ci finisce sotto.
+func _scoperto(r: Rect2) -> float:
+	var a := 1.0
+	for q: Rect2 in _coperti:
+		var stacco := maxf(maxf(q.position.x - r.end.x, r.position.x - q.end.x), maxf(q.position.y - r.end.y, r.position.y - q.end.y))
+		a = minf(a, clampf(stacco / 14.0, 0.0, 1.0))
+	return a
 
 
 func _occupato(r: Rect2) -> bool:

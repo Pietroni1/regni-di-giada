@@ -1,13 +1,16 @@
 class_name ColloquioMissioni
 extends Finestra
 ## Chi affida e chi riceve missioni: il nome, che cosa dice, gli obiettivi, il premio, «Accetta» o «Consegna». Se ne ha più
-## d'una si apre la prima e le altre stanno chiuse sotto il loro titolo.
+## d'una si apre la prima e le altre stanno chiuse sotto il loro titolo. Chi ha anche un mestiere tiene in fondo il pulsante per
+## la sua finestra (`poi`, vedi Finestre.servizio).
 
 var gioco
 var missioni                           # Missioni
 var _mestiere: Label
 var _aperta := ""
 var _m: Dictionary = {}
+var _poi := Callable()                 # la finestra del suo mestiere, che aspetta la fine del dialogo
+var _risposto := false                 # accettato o consegnato: si aspetta che cosa dice il server
 
 
 func _init() -> void:
@@ -19,10 +22,22 @@ func costruisci() -> void:
 	_mestiere = Stile.una_riga("", 16, Stile.TESTO_3)
 	titolo.add_sibling(_mestiere)
 	corpo.add_theme_constant_override("separation", 8)
+	chiusa.connect(func() -> void:
+		_poi = Callable()
+		_risposto = false)
 
 
 func mostra(m: Dictionary) -> void:
 	_m = m
+	if _risposto:                              # la risposta a ciò che si è appena accettato o consegnato
+		_risposto = false
+		if _tutte().is_empty():
+			_avanti()
+			return
+	else:
+		_poi = Callable()
+		Finestre.svuota(piede)
+		piede.visible = false
 	var nome := String(m.get("n", "")).split(" — ")
 	titolo.text = nome[0]
 	_mestiere.text = nome[1] if nome.size() > 1 else ""
@@ -34,6 +49,28 @@ func mostra(m: Dictionary) -> void:
 		davanti()
 	else:
 		apri()
+
+
+## La finestra del suo mestiere, che si apre dopo.
+func poi(invito: String, apri_la: Callable) -> void:
+	_poi = apri_la
+	Finestre.svuota(piede)
+	piede.add_child(Stile.molla())
+	piede.add_child(Stile.pulsante(invito, "", _avanti))
+
+
+## Il dialogo è finito: si chiude, e se c'era una finestra che aspettava tocca a lei.
+func _avanti() -> void:
+	var f := _poi
+	chiudi()
+	if f.is_valid():
+		f.call()
+
+
+## Accetta o consegna. Il server risponde col dialogo aggiornato; se rifiuta (borsa piena) il dialogo resta com'è.
+func rispondi(id_missione: String, consegna: bool) -> void:
+	_risposto = visible
+	Rete.manda({"t": "mis", "a": "consegna" if consegna else "accetta", "id": id_missione, "npc": missioni._png_dialogo})
 
 
 ## Prima le consegne, poi la storia, poi gli incarichi: [[voce, è una consegna]].
@@ -104,10 +141,7 @@ func _foglio(v: Dictionary, consegna: bool, sola: bool) -> Control:
 			c.add_child(_da_fare(o))
 	c.add_child(Pezzi.capitolo("Premio"))
 	c.add_child(Missioni.premi(v, 50.0))
-	var b := Stile.pulsante("Consegna" if consegna else "Accetta", "", func() -> void:
-		Rete.manda({"t": "mis", "a": "consegna" if consegna else "accetta", "id": String(v.id), "npc": missioni._png_dialogo})
-		if _tutte().size() <= 1:
-			chiudi(), "ui_conferma")
+	var b := Stile.pulsante("Consegna" if consegna else "Accetta", "Grande", rispondi.bind(String(v.id), consegna), "ui_conferma")
 	b.custom_minimum_size.x = 170
 	b.size_flags_horizontal = Control.SIZE_SHRINK_END
 	c.add_child(b)

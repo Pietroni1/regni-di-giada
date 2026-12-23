@@ -142,6 +142,17 @@ func quanto_manca(p: Vector2) -> String:
 	return "%d m" % (int(d) if d < 100.0 else int(roundf(d / 5.0) * 5.0))
 
 
+## L'articolo davanti a chi aspetta: «Torna dalla Scrivana Mei», «dal Fabbro Gao», «da Dama Lin». (Lo stesso in shared/missioni.js.)
+const DA := {"Fabbro": "dal ", "Eremita": "dall'", "Guardia": "dalla ", "Custode": "dal ", "Viandante": "dalla ", "Araldo": "dall'", "Scrivana": "dalla ", "Cassiera": "dalla ", "Vecchio": "dal "}
+static func da(nome: String) -> String:
+	return " o ".join(PackedStringArray(Array(nome.split(" o ")).map(func(n: String) -> String: return String(DA.get(n.get_slice(" ", 0), "da ")) + n)))
+
+
+## «La Viandante Lu», «L'Eremita Shou», «Dama Lin»: lo stesso, a inizio frase.
+static func chi(nome: String) -> String:
+	return String({"dal ": "Il ", "dalla ": "La ", "dall'": "L'"}.get(DA.get(nome.get_slice(" ", 0), ""), "")) + nome
+
+
 ## Il segno di una missione: un rombo pieno (la storia) o vuoto (gli incarichi).
 static func rombo(ci: CanvasItem, c: Vector2, r: float, colore: Color, pieno := true) -> void:
 	var rid := ci.get_canvas_item()

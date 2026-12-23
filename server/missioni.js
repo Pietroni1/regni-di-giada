@@ -10,7 +10,7 @@
 // I personaggi creati prima delle missioni ricevono ch.mis al primo ingresso: la catena riparte dalla missione del
 // loro livello (quelle più basse si saltano), nient'altro cambia.
 import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, expToNext } from '../shared/data.js';
-import { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI } from '../shared/missioni.js';
+import { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI, daChi } from '../shared/missioni.js';
 import { KINGDOMS, CENTER, DUNGEON_X, mulberry32 } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
 
@@ -168,7 +168,7 @@ const metodi = {
     if (a.p[i] === prima) return;
     if (this.missioneCompleta(def, a)) {
       const dove = def.giornaliera ? NPC_ROLES.scrivano.name : NPC_ROLES[def.a].name;
-      this.send(p, { t: 'mis_ev', k: 'pronta', id, ti: def.titolo, m: `«${def.titolo}» completata: torna da ${dove}.` });
+      this.send(p, { t: 'mis_ev', k: 'pronta', id, ti: def.titolo, m: `«${def.titolo}» completata: torna ${daChi(dove)}.` });
     } else {
       this.send(p, { t: 'mis_ev', k: 'avanza', id, ti: def.titolo, m: `${o.testo}: ${a.p[i]}/${n}` });
     }

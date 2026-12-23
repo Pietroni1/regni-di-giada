@@ -84,7 +84,7 @@ func _ready() -> void:
 					ec.position = Vector3(x, 0, z)
 					ec.rotation.y = yaw
 					_entita.append(ec)
-					alto = maxf(alto, ec.corpo.altezza)
+					alto = maxf(alto, ec.alta())
 				x += w * 0.5
 				continue
 			if not Dati.MOBS.has(ty):

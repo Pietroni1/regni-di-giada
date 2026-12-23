@@ -88,6 +88,7 @@ func _ready() -> void:
 	scrivi = riq_chat.scrivi
 	scrivi.text_submitted.connect(_manda_chat)
 	menu = MenuRapido.new()
+	radice.add_child(momenti.mezzo)
 	finestre = _metti(Finestre.new())
 	radice.add_child(momenti)
 	riq_invito = momenti.domanda
@@ -136,6 +137,21 @@ func _disponi() -> void:
 	momenti.stretto = stretto
 
 
+## I posti occupati dai riquadri fissi, com'è in questo momento: i nomi sopra le teste ci svaniscono sotto, sennò si leggevano
+## due scritte una sull'altra.
+func coperti() -> Array:
+	var r: Array = [Rect2(quadro.position, Vector2(quadro.size.x, 124.0)), barra.get_rect(), menu.get_rect(),
+			Rect2(minimappa.position - Vector2.ONE * Minimappa.ANELLO, Vector2(Minimappa.LATO + Minimappa.ANELLO * 2.0, minimappa.fondo() + Minimappa.ANELLO))]
+	for c: Control in [quadro_b, quadro_boss, riq_prova, gioco.contatore]:
+		if c != null and c.is_visible_in_tree():
+			r.append(c.get_rect())
+	if gioco.missioni != null and gioco.missioni.elenco.is_visible_in_tree() and gioco.missioni.elenco.modulate.a > 0.5:
+		r.append(gioco.missioni.elenco.scritto())
+	if riq_chat.testo.modulate.a > 0.4:
+		r.append(riq_chat.scritto())
+	return r
+
+
 # ------------------------------------------------------------------ chat, avvisi, numeri
 func chat_attiva() -> bool:
 	return riq_chat.attiva()
@@ -171,8 +187,8 @@ func avvisa(testo: String, errore := false) -> void:
 		momenti.annuncia(testo)
 
 
-func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0) -> void:
-	targhette.numero(pos, testo, colore, grande)
+func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := "") -> void:
+	targhette.numero(pos, testo, colore, grande, chi)
 
 
 func invito(da: String) -> void:

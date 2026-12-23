@@ -1,6 +1,6 @@
 # La soglia dei Regni: accesso, scelta, creazione, caricamento
 
-Le schermate prima del gioco. In breve sta in `CLAUDE.md`, «Blocco 17»; qui il resto.
+Le schermate prima del gioco. In fondo c'è il riassunto del Blocco 17, con suoni e musica.
 
 ## Chi fa che cosa
 - `principale.gd` tiene il collegamento e passa da una schermata all'altra.
@@ -100,3 +100,46 @@ pinnacoli, cascate, lanterne che salgono, glicini, bracieri; stendardi, sigillo 
   `finche andata 0.4` (o `soglia`, `ritorno`), `mondo`, `cambia_personaggio`, `avviso` (stampa il messaggio a schermo), `conta nome`
   (nodi, orfani, ascoltatori: alla soglia devono restare 5 ascoltatori e 0 orfani). `--tempi=1` stampa quanto dura ogni passo.
 - Cadute del server: `CIECO=1 tools/banco/cadute.sh porta nome "…;segna spegni;…"` (senza disegnare, un minuto o due).
+
+## Il Blocco 17 in breve
+Richiesta dell'autore: «vai con accesso e creazione del personaggio» (nel questionario: «accesso e creazione con sfondo e
+luci nello stile», «volto a scelta del giocatore»). I particolari stanno in `note/soglia.md` (schermate, luogo,
+caricamento, testi), `note/aspetto.md` (volti, capelli, capi visti da vicino) e `note/server.md` (salvataggi, collegamento,
+rientri): **leggerli prima di toccare quei file**.
+- **La soglia dei Regni** (`soglia.gd` visuale e figure, `soglia_luogo.gd` il posto): terrazza su un lago di notte, l'anello
+  spezzato dei tre regni con la luna dentro, pagode, glicini, bracieri. Accesso → scelta (fino a quattro personaggi in
+  piedi, coi loro abiti veri) → creazione in sei schede (`accesso.gd`, `creazione.gd`, `ritratti.gd`) → volo nell'anello →
+  caricamento (`velo.gd`). Dal menu Esc «Cambia personaggio».
+- **Stile dell'interfaccia** in `stile.gd`: tavolozza, tema, cornici, pulsanti, campi, schede (in testa al file c'è come si
+  usa). Le finestre nuove partono da lì; quelle in gioco sono ancora del prototipo (prossimo blocco).
+- **Aspetto** (`shared/aspetto.js`, `asp` nel personaggio; client `aspetto.gd`): 9 acconciature, 13 tinte, 8 pelli, 9 occhi, 6
+  barbe, 9 segni, 6 trucchi, 12 lineamenti. Alle tabelle si aggiunge sempre **in coda** (nei salvataggi ci sono gli indici).
+  Gli altri ti vedono come sei; i PNG hanno ognuno il suo volto. L'aspetto si ritocca quando si vuole dalla scelta.
+- **Capi visti da vicino** (`completi.py`): pietre tagliate col castone, colletto aperto del Mistico, sciarpa dell'Ombra, stola,
+  gambesone, cordoncini e grani lisci, chioma e maschera rifatte. Anteprima senza GPU in 10 s: `tools/blender/anteprima_capi.py`.
+  Ogni ricostruzione dei corpi mandata su GitHub pesa 50 MB nella storia: mandarla solo quando è quella buona.
+- **Colore dei regni**: `hex` è quello degli emblemi, `stoffa` (dove c'è) quello di mantelli e drappi: `Dati.stoffa_regno(id)`.
+- **Il server regge** (nato dal collaudo): un salvataggio che non riesce o un messaggio malfatto non lo fanno più cadere, c'è una
+  copia di riserva dei salvataggi, chi perde la rete esce dopo un minuto, le ricariche non si azzerano uscendo e rientrando, gli
+  oggetti di uno scambio interrotto non cadono più a terra. L'indirizzo si scrive come viene (`http://…`, senza porta, con percorso).
+- **Mai caricare modelli in un altro filo** (`load_threaded_request`): Godot 4.4.1 crollava o restava fermo all'avvio, circa una
+  volta su tre. Il mondo si costruisce a passi nel filo principale (`Mondo.costruisci`, `Personaggio.prepara`/`arrivati`).
+- **Testi del server**: i tasti sono segnaposto `{azione}` (li scrive il client), mai lettere fisse; `oa(p)` dà «entrato/entrata».
+- **Nebbia** (`tenebra.gd`): col tempo «nebbia» non si vedeva nemmeno il proprio personaggio. Le tre nebbie hanno ognuna un
+  tetto, attorno a chi gioca i banchi si aprono (`qui` in `nebbia_bassa`) e di giorno sono color perla.
+- **Avvisi dei boss del mondo** solo a chi è a meno di 10 livelli dal boss, o oltre (`annunciaBossMondo`): prima chi comincia ne leggeva una
+  quindicina all'ora. Gli altri li trovano nelle Imprese e sulla mappa.
+- **Suoni e musica, mai ascoltati da nessuno** (controllati solo coi numeri): tutto originale e calcolato in `tools/suoni/`
+  (`genera.py`, `controlla.py`; `tema.py` stampa la partitura) → `godot/suoni/*.ogg`, 3,4 MB, istruzioni nel `LEGGIMI.md` lì accanto.
+  Gli effetti di combattimento li calcola ancora `suoni.gd` all'avvio. `Suoni.musica(nome, sfuma, dB)` e `Suoni.fondo(…)`: ad
+  anello, in dissolvenza incrociata, "" spegne; una musica nuova = `godot/suoni/NOME.ogg` + `importa.sh` + `Suoni.musica("NOME")`.
+  Canali `Musica`, `Ambiente`, `Effetti`, coi cursori nelle impostazioni. Il tema della soglia (re minore pentatonico più il
+  mi, motivo `la re fa~mi`, chiude senza risolvere) è il motivo dei Regni: riprenderlo nelle altre musiche. `varco.ogg`
+  culmina a 2,2 s come il volo di `soglia.gd`: se cambia l'uno va cambiato l'altro (`CULMINE` in `tools/suoni/soglia.py`).
+- **Banco**: una fila sola a gettoni di memoria (`posto <GB>` in `comune.sh`: i comandi della sessione hanno un tetto comune di 13
+  GB e oltre vengono chiusi tutti). Dopo **ogni** ritocco: `sintassi.sh [script.gd …]` (4 s) per gli script, `shader.sh [nome …]`
+  (5-10 s) per gli shader, che `--headless` non compila. `importa.sh` = importazione di Godot, aspetta le foto in corso;
+  `gira.sh` = filmati con l'audio; `ingresso.sh` = le schermate nel gioco vero; `CASA=cartella` tiene separate le impostazioni.
+- Prove: `tools/prove/accesso.sh` (118 verifiche sulle schermate, senza disegnare e senza server), `node tools/prove/ingresso.mjs`
+  (69: uscite, rientri, salvataggi, rete), `node tools/prove/aspetto.mjs` (68).
+- **Non verificati**: Windows, un PC con la scheda video, tastiera e mouse veri, i suoni all'ascolto, una rete che cade davvero.

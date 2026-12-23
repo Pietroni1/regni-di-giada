@@ -352,6 +352,9 @@ func _stato(s: String) -> void:
 			g.hud.invito("Yumi")
 		"scambio?":
 			Rete._gestori["scambio"][0].call({"a": "richiesta", "n": "Ren"})
+		"annuncio":                             # uno corto, poi uno lungo: il secondo deve stare al centro, su due righe
+			g.hud.avvisa("Risonanza")
+			g.hud.avvisa("Colui che Sedeva è comparso: Terrazza del Tempio (Vestigia del Trono Vuoto)! Serve un gruppo del livello 56 o più.")
 		"avviso":
 			g.hud.avvisa("Il Colosso Ardente si desterà fra 5 minuti")
 		"errore":

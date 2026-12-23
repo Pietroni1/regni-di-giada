@@ -57,6 +57,11 @@ func _gui_input(ev: InputEvent) -> void:
 		accept_event()
 
 
+## Il posto occupato davvero dalle scritte (il riquadro è largo quanto la riga più lunga che ci può stare).
+func scritto() -> Rect2:
+	return Rect2(position + Vector2(LARGA - RIENTRO - _larga, 0.0), Vector2(_larga + RIENTRO, size.y))
+
+
 ## Un obiettivo è andato avanti: la missione si accende per un paio di secondi.
 func lampo(id: String) -> void:
 	_lampi[id] = 1.0
@@ -71,7 +76,7 @@ func aggiorna() -> void:
 		var ok := int(v.get("ok", 0)) == 1
 		var righe: Array = []
 		if ok:
-			for r in _a_capo("Torna da %s" % String(v.get("a", "")), ampia, f):
+			for r in _a_capo("Torna " + Missioni.da(String(v.get("a", ""))), ampia, f):
 				righe.append([r, "", true])
 		else:
 			for o in v.get("ob", []):
@@ -92,7 +97,7 @@ func aggiorna() -> void:
 	var pross = stato.get("pross")
 	if pross is Dictionary:
 		if int(pross.get("ok", 0)) == 1:
-			_note.append(["%s ha una missione per te" % String(pross.da), Missioni.ORO])
+			_note.append(["%s ha una missione per te" % Missioni.chi(String(pross.da)), Missioni.ORO])
 		else:
 			_note.append(["La storia riprende al livello %d" % int(pross.liv), Stile.TESTO_2])
 	var gg = stato.get("gg")

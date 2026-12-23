@@ -166,7 +166,7 @@ func _metti_lancio(id: int) -> void:
 		if prima:
 			_targa.queue_redraw()
 		return
-	lancio.destra = "%.1f s" % (resta / 1000.0)
+	lancio.destra = ("%.1f s" % (resta / 1000.0)).replace(".", ",")
 	lancio.metti(1.0 - resta / maxf(1.0, float(l.durata)), String(l.nome), not prima)
 	# l'Interruzione: quale tasto, e se è pronta
 	var cosa := ""

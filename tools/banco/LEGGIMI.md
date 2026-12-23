@@ -11,7 +11,10 @@ sua cartella `BANCO` e la sua porta. Chi scrive uno script suo che apre Godot in
 | `tools/banco/sintassi.sh [mostri.gd …]` | in 4 secondi dice se gli script cambiati si leggono: **subito dopo ogni modifica**, un errore in un file comune ferma le prove di tutti |
 | `tools/banco/shader.sh [terreno …]` | lo stesso per gli shader (5-10 secondi): li compila su una figura vera, cosa che `--headless` non fa |
 | `tools/banco/scena.sh vetrina nome --nuovo=1 --classe=lama …` | una foto da una scena senza server: `vetrina`, `bestiario`, `scuderia`, `prova_fx`, `anteprima_prova`, `soglia` |
-| `tools/banco/server.sh 4100` · `… 4100 spegni` | server di prova con un database fresco (account `admin` / `prova1`, un personaggio per classe) |
+| `tools/banco/scena.sh prova_hud nome --sfondo=foto.png "--serie=lupi:scontro;borsa:pace:inventario"` | l'interfaccia vera sopra una foto del gioco, con una partita finta: stati e finestre in testa a `prova_hud.gd`; `--scala=1.3`, `--topo=x,y`, `--tempi=1` |
+| `tools/banco/scena.sh prova_piante nome --specie=ciliegio --ora=tutte --dist=2.5,7,22` | un albero da vicino, a mezza strada e da lontano, di giorno e di notte; `--foro=1` ci mette dietro chi gioca |
+| `tools/banco/classi.sh` | dopo una classe nuova (`class_name`) o cambiata di base: aggiorna l'elenco di Godot senza aspettare un'importazione |
+| `tools/banco/server.sh 4100` · `… 4100 spegni` | server di prova con un database fresco (account `admin` / `prova1`, un personaggio per classe); con `DB_ARG=--veri` i personaggi sono come dopo settimane di gioco: Via, tecniche, quattro pezzi potenziati, destriero, borsa mezza piena |
 | `tools/banco/gioco.sh 4100 Kaede villaggio "/ora 22;foto notte"` | il client intero su quel server, guidato dal copione |
 | `tools/banco/ingresso.sh 4100 cartella "aspetta porta;scrivi 0 admin;…"` | il gioco vero dalla prima schermata: accesso, scelta, creazione, caricamento, mondo e ritorno (`CIECO=1`: senza disegnare, un minuto o due) |
 | `CIECO=1 tools/banco/cadute.sh 4120 nome "…;segna spegni;…"` | lo stesso giro con un server che si accende e si spegne davvero a metà strada, o con un altro che entra con lo stesso account |

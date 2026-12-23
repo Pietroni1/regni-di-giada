@@ -62,7 +62,7 @@ if (fs.existsSync(dati)) {
 // ------------------------------------------------------------------ con il server
 const FILE = path.join(os.tmpdir(), `regni-prova-luoghi-${PORTA}.json`);
 function database() {
-  try { fs.unlinkSync(FILE); } catch {}
+  for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
   const db = new DB(FILE);
   db.createAccount('admin', 'prova');
   db.createAccount('ospite', 'prova');
@@ -269,7 +269,7 @@ try {
   console.error('ERRORE', e);
 } finally {
   if (srv) srv.kill();
-  try { fs.unlinkSync(FILE); } catch {}
+  for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
 }
 console.log(`\n${fatte - fallite} di ${fatte} verifiche superate${fallite ? ` — ${fallite} FALLITE` : ''}.`);
 process.exit(fallite ? 1 : 0);

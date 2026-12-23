@@ -44,7 +44,7 @@ const { componiPianta } = await import(path.join(RADICE, 'shared/prove.js'));
 
 // ---------------------------------------------------------------- personaggi
 const DBF = path.join(os.tmpdir(), `regni-prova-gruppo-${PORTA}.json`);
-try { fs.unlinkSync(DBF); } catch {}
+for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const db = new DB(DBF);
 // equipaggiamento del livello 40 di tutti: potenziamento e rarità (--equip 9,2); la misura parte da pezzi comuni +0
 const [EQ_UP, EQ_R] = String(opz('equip', MISURA ? '0,0' : '9,2')).split(',').map(Number);

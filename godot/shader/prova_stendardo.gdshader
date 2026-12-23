@@ -4,12 +4,20 @@ shader_type spatial;
 // o dal parametro.
 render_mode cull_disabled, diffuse_burley;
 #include "res://shader/comune.gdshaderinc"
+#include "res://shader/traspare.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.6, 0.3, 0.9);
 uniform float luce = 0.8;
 uniform float spento = 0.0;        // 1 = stendardo di un'ala chiusa: stinto e strappato
 
+varying vec3 mondo;
+
+void vertex() {
+	mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 void fragment() {
+	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 	vec2 q = UV;                                       // (0,0) in alto a sinistra
 	float coda = 1.0 - 0.14 * (1.0 - abs(q.x - 0.5) * 2.0);
 	float strappo = spento * (0.28 + 0.2 * fbm(vec2(q.x * 7.0, 3.0)));
