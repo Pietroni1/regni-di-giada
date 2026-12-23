@@ -37,10 +37,16 @@ var colpo_fra := 0.0             # l'ultima tecnica con cui ha colpito: quanto a
 var colpo_quando := 0            # … e quando il server l'ha detta
 var _colpo_prima := 0            # quando ha dato l'ultimo attacco normale (per stimarne il ritmo)
 var _cade := false
+var _da := Vector2.ZERO          # scatti: il server lo ha già spostato, qui lo si vede correre da questo punto (vedi scatta)
+var _corre := 0.0                # … secondi rimasti
+var _corre_in := 1.0             # … su quanti
+var _arco := 0.0                 # … quanto sale a metà strada (calci volanti, balzi)
+var _stacco := -1.0              # … teletrasporto: per quanto resta dov'era, prima di essere di là (-1 = corre)
 
 const MANTELLI := [Color(0.54, 0.37, 0.22), Color(0.54, 0.37, 0.22), Color(0.29, 0.18, 0.11), Color(0.12, 0.1, 0.11)]
 ## il cavaliere rispetto al seggio della sella: un po' sopra (spessore della sella) e un filo indietro
 const SEGGIO := Vector3(0.0, 0.11, 0.0)
+const SEGGIO_PIEDI := 0.02            # … e dove poggiano i piedi di chi ci sta in piedi sopra
 
 
 ## Sale o scende da cavallo (livello del destriero, 0 = a piedi). Il destriero è quello della classe (destrieri.gd):
@@ -84,7 +90,8 @@ func _siedi() -> void:
 	if d == null or corpo == null:
 		return
 	var t := d.posto()
-	var inclina := Basis.IDENTITY.slerp(t.basis.orthonormalized(), 0.75)
+	var ritto := smoothstep(0.0, 1.0, corpo.ritto)
+	var inclina := Basis.IDENTITY.slerp(t.basis.orthonormalized(), 0.75 - 0.5 * ritto)
 	var fianchi := Vector3(0, _quota_seduta, 0)
 	var sk := corpo.scheletro
 	if sk != null and sk.is_inside_tree():
@@ -94,7 +101,8 @@ func _siedi() -> void:
 			fianchi = fianchi.lerp(Vector3(0, h.y, h.z), 0.5) if _fianchi_letti else Vector3(0, h.y, h.z)
 			_fianchi_letti = true
 			_quota_seduta = fianchi.y
-	corpo.transform = Transform3D(inclina, t.origin + inclina * (SEGGIO - fianchi))
+	# seduto: i fianchi sul seggio; in piedi (gesti a corpo intero): i piedi
+	corpo.transform = Transform3D(inclina, t.origin + inclina * (SEGGIO - fianchi).lerp(Vector3(0, SEGGIO_PIEDI, 0), ritto))
 	_posa_segni()
 
 
@@ -114,6 +122,7 @@ func _posa_segni() -> void:
 ## Un fotogramma di animazione di cavaliere e cavallo (chiamato da _process; la scuderia lo chiama da sé).
 func passo_sella(dt: float) -> void:
 	if corpo != null:
+		corpo.di_corsa = scatta_ora()
 		corpo.muovi(velocita, dt)
 	if cavallo != null:
 		cavallo.muovi(velocita, dt)
@@ -562,11 +571,41 @@ func petto() -> Vector3:
 
 
 func _posa() -> void:
-	position = Vector3(x, Dati.altezza(x, z), z)
+	var q := dove()
+	var alto := sin(PI * (1.0 - _corre / _corre_in)) * _arco if _corre > 0.0 and _stacco < 0.0 else 0.0
+	position = Vector3(q.x, Dati.altezza(q.x, q.y) + alto, q.y)
 	rotation.y = r
 
 
+## Uno scatto: chi lo fa è già arrivato (x, z), ma lo si vede correre lì da `da` in `durata` secondi, salendo di `arco` metri a metà strada.
+## Con `stacco` >= 0 è un teletrasporto: resta dov'era per `stacco` secondi, poi è di là, e a scorrere è solo la visuale.
+func scatta(da: Vector2, durata: float, arco := 0.0, stacco := -1.0) -> void:
+	_da = da
+	_corre_in = maxf(durata, 0.05)
+	_corre = _corre_in
+	_arco = arco
+	_stacco = stacco
+	_posa()
+
+
+## Dove lo si vede, in pianta: (x, z), o lungo la strada durante uno scatto. `visuale`: dove deve guardare la visuale, che non salta mai.
+func dove(visuale := false) -> Vector2:
+	var qui := Vector2(x, z)
+	if _corre <= 0.0:
+		return qui
+	var u := 1.0 - _corre / _corre_in
+	if _stacco >= 0.0 and not visuale:
+		return _da if _corre_in - _corre < _stacco else qui
+	return _da.lerp(qui, smoothstep(0.0, 1.0, u) if _stacco >= 0.0 else pow(u, 1.35))
+
+
+## Sta correndo uno scatto (l'arma non lascia la scia: sarebbe un telo lungo metri).
+func scatta_ora() -> bool:
+	return _corre > 0.0
+
+
 func _process(dt: float) -> void:
+	_corre = maxf(0.0, _corre - dt)
 	if not io:
 		var px := x
 		var pz := z

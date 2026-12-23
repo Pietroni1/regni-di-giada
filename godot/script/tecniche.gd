@@ -16,6 +16,10 @@ extends RefCounted
 
 const Forme := preload("res://script/forme_armi.gd")
 const SH_SPETTRO := preload("res://shader/fx_spettro.gdshader")
+const SH_CRISTALLO := preload("res://shader/fx_cristallo.gdshader")
+const SH_CODA := preload("res://shader/fx_coda.gdshader")
+const SH_FASCIO := preload("res://shader/fx_fascio.gdshader")
+const SH_ONDA := preload("res://shader/fx_onda.gdshader")
 const SU := Vector3.UP
 
 const REGIE := ["squarcio", "fendente", "affondo_ira", "lama_tuono", "martello_monte", "radici_monte",
@@ -161,22 +165,57 @@ static func spadone(m: Material, grado: int, lung: float, punta := false) -> Nod
 	return p
 
 
-## Onda d'urto come anello vero nello spazio (un toro) attorno all'asse dato: si allarga da r0 a r1 e svanisce.
+## Nastro chiuso ad anello, da far muovere allo shader fx_onda: UV.x = giro, UV.y = dalla parte di dentro (0) a quella di fuori (1).
+static var _nastro_onda: ArrayMesh = null
+static func _fascia() -> ArrayMesh:
+	if _nastro_onda != null:
+		return _nastro_onda
+	const GIRO := 72
+	const FILE := 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in range(FILE + 1):
+		for i in range(GIRO + 1):
+			var a := TAU * i / GIRO
+			st.set_uv(Vector2(float(i) / GIRO, float(r) / FILE))
+			st.add_vertex(Vector3(sin(a), 0, cos(a)))
+	for r in range(FILE):
+		for i in range(GIRO):
+			var q := r * (GIRO + 1) + i
+			for v: int in [q, q + 1, q + GIRO + 1, q + 1, q + GIRO + 2, q + GIRO + 1]:
+				st.add_index(v)
+	_nastro_onda = st.commit()
+	return _nastro_onda
+
+
+## Onda d'urto che si allarga (o si stringe) attorno a un asse, da `r0` a `r1` metri. Se sta a terra (asse in su, a meno di 0,8 m dal suolo) è una
+## cresta che si alza e si rompe, posata sul pendio; in aria un anello largo e morbido. (Era un toro sottile: dall'alto pareva un cerchio disegnato.)
 static func onda(fx: Effetti, pos: Vector3, asse: Vector3, c1: Color, c2: Color, r0: float, r1: float, durata := 0.4, spess := 0.07) -> void:
 	var mi := MeshInstance3D.new()
-	var t := TorusMesh.new()
-	t.inner_radius = 1.0 - spess
-	t.outer_radius = 1.0 + spess
-	t.rings = 40
-	t.ring_segments = 6
-	mi.mesh = t
-	var m := mat(c1, c2, 0.75, 1.9, 3.0, 0.3)
-	vesti(mi, m)
+	mi.mesh = _fascia()
+	var suolo := Dati.altezza(pos.x, pos.z)
+	var a_terra := asse.normalized().y > 0.95 and pos.y - suolo < 0.8 and r1 > r0
+	var grande := maxf(r0, r1)
+	var m := ShaderMaterial.new()
+	m.shader = SH_ONDA
+	m.set_shader_parameter("colore", Color.from_hsv(c1.h, maxf(c1.s, 0.55), minf(c1.v, 0.95)))
+	m.set_shader_parameter("colore2", c2)
+	m.set_shader_parameter("r0", r0)
+	m.set_shader_parameter("r1", r1)
+	m.set_shader_parameter("terra", 1.0 if a_terra else 0.0)
+	m.set_shader_parameter("larga", clampf(grande * 0.22, 0.25, 1.1) if a_terra else grande * clampf(spess * 6.0, 0.16, 0.36))
+	m.set_shader_parameter("alto", clampf(spess * 12.0, 0.35, 0.8) if a_terra else grande * 0.14)
+	m.set_shader_parameter("seme", randf() * 50.0)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-grande, -1.0, -grande) - Vector3.ONE * 0.5, Vector3(grande * 2.0, 2.0, grande * 2.0) + Vector3.ONE)
 	fx.add_child(mi)
-	mi.global_transform = Transform3D(base(asse) * Basis.from_scale(Vector3.ONE * r0), pos)
-	var tw := mi.create_tween()
-	tw.tween_property(mi, "scale", Vector3.ONE * r1, durata).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	fx._anima(m, durata, mi)
+	if a_terra:
+		var p := maxf(0.6, r1 * 0.7)
+		asse = Vector3(Dati.altezza(pos.x - p, pos.z) - Dati.altezza(pos.x + p, pos.z), 2.0 * p, Dati.altezza(pos.x, pos.z - p) - Dati.altezza(pos.x, pos.z + p))
+		pos.y = suolo + 0.03
+	mi.global_transform = Transform3D(base(asse), pos)
+	fx._anima(m, durata * (1.35 if a_terra else 1.1), mi)
 
 
 ## Una spada di luce che cade di punta su un punto, resta piantata un momento e si sbriciola.
@@ -612,14 +651,19 @@ static func fascio(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Color, r
 	for k in range(2):
 		var mi := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = raggio * (1.0 if k == 0 else 0.42)
-		cm.bottom_radius = cm.top_radius * 0.7
+		cm.top_radius = raggio * (1.0 if k == 0 else 0.45)
+		cm.bottom_radius = cm.top_radius * 0.75
 		cm.height = d.length()
-		cm.radial_segments = 14
+		cm.radial_segments = 32
 		cm.cap_top = false
 		cm.cap_bottom = false
 		mi.mesh = cm
-		var m := mat(c1 if k == 0 else c2, c2 if k == 0 else Color.WHITE, 0.3 if k == 0 else 0.7, 1.25, 0.35, 0.5)
+		var m := ShaderMaterial.new()
+		m.shader = SH_FASCIO
+		m.set_shader_parameter("colore", Color.from_hsv(c1.h, clampf(c1.s, 0.45, 0.85), 1.0))
+		m.set_shader_parameter("cuore", c2)
+		m.set_shader_parameter("forza", 0.8 if k == 0 else 0.55)
+		m.set_shader_parameter("lungo", d.length())
 		vesti(mi, m)
 		fx.add_child(mi)
 		mi.global_transform = Transform3D(base(d, SU), (da + a) * 0.5)
@@ -802,16 +846,60 @@ static func scheggia(m: Material, lung: float) -> Node3D:
 	return n
 
 
+## Un cristallo sfaccettato: punta lunga davanti (+Y), coda corta dietro.
+static func cristallo(c1: Color, c2: Color, lung: float) -> Node3D:
+	var m := ShaderMaterial.new()
+	m.shader = SH_CRISTALLO
+	m.set_shader_parameter("colore", Color.from_hsv(c1.h, clampf(c1.s, 0.55, 0.8), 1.0))
+	m.set_shader_parameter("cuore", c2)
+	m.set_shader_parameter("lungo", lung)
+	var n := Node3D.new()
+	Forme.cil(0.0, lung * 0.115, lung * 0.66, Vector3(0, lung * 0.17, 0), m, n, Vector3.ZERO, 6)
+	Forme.cil(lung * 0.115, 0.0, lung * 0.34, Vector3(0, -lung * 0.33, 0), m, n, Vector3.ZERO, 6)
+	vesti(n, m)
+	n.set_meta("m", m)
+	return n
+
+
+## La coda di luce di ciò che vola lungo +Y: due piani in croce che partono da `dietro` e si allungano mentre parte.
+static func coda_luce(n: Node3D, c1: Color, c2: Color, lunga: float, larga: float, dietro: float, forza := 1.0) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = SH_CODA
+	m.set_shader_parameter("colore", c1)
+	m.set_shader_parameter("cuore", c2)
+	m.set_shader_parameter("forza", forza)
+	var perno := Node3D.new()
+	perno.position = Vector3(0, dietro, 0)
+	perno.scale = Vector3(1, 0.05, 1)
+	n.add_child(perno)
+	for i in range(2):
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(larga, lunga)
+		q.center_offset = Vector3(0, -lunga * 0.5, 0)
+		mi.mesh = q
+		mi.rotation.y = PI * 0.5 * i
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		perno.add_child(mi)
+	perno.create_tween().tween_property(perno, "scale:y", 1.0, 0.12)
+
+
+## Una scheggia di stella che vola: il cristallo, l'alone, la coda di luce e la polvere d'astri.
 static func _scheggia_vola(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Color, lung: float, velocita := 34.0) -> float:
-	var m := mat(c1, c2, 0.55, 1.6, 6.0, 0.7)
-	var n := scheggia(m, lung)
+	var n := cristallo(c1, c2, lung)
 	fx.add_child(n)
 	n.global_transform = Transform3D(base(a - da, SU), da)
 	var tempo := maxf(0.06, (a - da).length() / velocita)
 	vola(n, a, tempo)
-	n.create_tween().tween_property(n, "rotation", n.rotation + (a - da).normalized() * 9.0, tempo)
-	TecnicheDestriero._coda(fx, n, "stella", c2, 12, 0.35, 0.22, 0.08)
-	fx._anima(m, tempo + 0.05, n)
+	var dir := (a - da).normalized()
+	var b0 := n.basis
+	n.create_tween().tween_method(func(k: float) -> void: n.basis = Basis(dir, k * 7.0) * b0, 0.0, 1.0, tempo)      # gira sul suo asse
+	var tinta := Color.from_hsv(c1.h, clampf(c1.s, 0.5, 0.75), 1.0)
+	TecnicheDestriero._lume(n, lung * 1.25, Color(tinta.r, tinta.g, tinta.b, 0.32))
+	coda_luce(n, tinta, c2, lung * 3.4, lung * 0.42, -lung * 0.25)
+	TecnicheDestriero._coda(fx, n, "stella", c2, 12, 0.35, 0.2, 0.08)
+	fx._anima(n.get_meta("m"), tempo + 0.05, n)
 	return tempo
 
 

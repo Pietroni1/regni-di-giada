@@ -41,3 +41,16 @@ per esempio `lupo:attacco`); le legge `Gesti.di(nome, famiglia)`. In secondi, al
 
 I nomi: `guardia_spada|pugnali|arco|pugni|bastone` (ad anello), attacchi normali `spada_1…3`, `pugnali_1…3`, `pugni_1…4`, `arco_1`, `bastone_1…2`, ogni
 tecnica col suo id (`squarcio`), `id__arco` se con l'arco il gesto è un altro, `lancio` (ad anello, mentre si prepara un incantesimo), `sella_ARMA` in sella.
+
+## Come si vedono nel gioco
+- **Orologio**: `Gesti.ora()` (millisecondi di gioco, avanza coi fotogrammi: `rete.gd`), non `Time.get_ticks_msec()`: con le immagini lente gesto, scia e
+  suono restavano sfasati.
+- **La regia aspetta il gesto**: effetti, suoni e numeri di una tecnica partono dopo `Personaggio.ritardo(id, SuoniLotta.ARRIVO[id])`, così il loro colpo cade
+  sul `segno` del gesto. `fx.tecnica` prende la mano com'è in quell'istante (`Personaggio.da_dove`: cima del bastone, arco, lama, in mezzo ai pugni).
+- **Camminando e in sella** il gesto vale dalla vita in su; le ossa della schiena sono disegnate sopra il bacino del gesto, perciò `_dopo_animazione`
+  torce la vita di quanto manca (al più 80 gradi). Con `intero` il gesto tiene anche le gambe; in sella vuol dire **in piedi sulla sella**
+  (`Personaggio.ritto`, `Entita._siedi`), come nel Balzo della Gru e nella Ruota del Sole.
+- **Scatti** (`Entita.scatta`): il server sposta subito chi scatta, il client lo fa correre dal punto di partenza in 0,22 s (0,28 in sella; i calci volanti
+  in arco), con la visuale che lo segue. I teletrasporti restano dov'erano finché il gesto non arriva a segno, poi sono di là: a scorrere è solo la
+  visuale. Durante lo scatto l'arma non lascia la scia.
+- Si guardano col banco: `tools/banco/scena.sh prova_gesti` (a piedi, `--corsa=1`, `--sella=20`), poi nel gioco vero.

@@ -61,7 +61,7 @@ const TECNICHE := {
 	"meditazione": [[0.50, "meditazione", 0.0, "io", 1.0]],
 	"onda_ardente": [[0.12, "onda", -2.5, "io", 0.95], [0.30, "fiamma", -7.5, "lui", 1.0]],
 	"zoccoli_fiamma": [[0.10, "fiamma", 0.0, "io", 1.0], [0.62, "fiamma", -6.0, "io", 0.9]],
-	"balzo_gru": [[0.12, "carica", -6.0, "io", 1.1], [0.20, "martello", -5.0, "la", 1.2], [0.26, "fiamma", -6.0, "la", 1.0]],
+	"balzo_gru": [[0.10, "carica", -6.0, "io", 1.1], [0.34, "martello", -5.0, "la", 1.2], [0.40, "fiamma", -6.0, "la", 1.0]],
 	"ruota_sole": [[0.08, "fendente", -8.0, "io", 1.1], [0.12, "fiamma", -3.0, "io", 1.0], [0.38, "fendente", -8.0, "io", 1.16], [0.42, "fiamma", -6.0, "io", 1.1], [0.68, "fendente", -7.0, "io", 1.05], [0.72, "fiamma", -4.0, "io", 0.92]],
 	# — Mistico
 	"dardo_luce": [[0.04, "luce_dardo", -0.5, "io", 1.0]],
@@ -104,7 +104,7 @@ const ARRIVO := {
 	"passaggio_tagliente": [0.16, 0.0, "", -3.5, -5.5], "agguato_buio": [0.21, 0.0, "", -3.5, -5.5], "branco_ombre": [0.14, 0.0, "punta", -4.5, -6.5],
 	"pugno_ferro": [0.07, 0.0, "", -3.0, -6.0], "calcio_gru": [0.10, 0.0, "", -4.0, -8.0], "onda_chi": [0.19, 0.0, "", -4.0, -3.0], "calcio_volante": [0.25, 0.0, "", -3.5, -5.5],
 	"palmo_chi": [0.13, 0.0, "", -3.5, -5.5], "raffica": [0.56, 0.0, "", -2.5, -3.5], "vortice_interiore": [0.22, 0.0, "", -5.5, -5.5], "drago_celeste": [0.10, 0.0, "", -6.0, -5.0],
-	"onda_ardente": [0.20, 0.0, "", -8.5, -7.5], "zoccoli_fiamma": [0.10, 0.0, "", -8.0, -8.0], "balzo_gru": [0.20, 0.0, "", -5.0, -5.0], "ruota_sole": [0.10, 0.0, "", -7.0, -8.0],
+	"onda_ardente": [0.20, 0.0, "", -8.5, -7.5], "zoccoli_fiamma": [0.10, 0.0, "", -8.0, -8.0], "balzo_gru": [0.34, 0.0, "", -5.0, -5.0], "ruota_sole": [0.10, 0.0, "", -7.0, -8.0],
 	"dardo_luce": [0.0, 34.0, "luce_colpo", 0.5, -5.5], "sfera_celeste": [0.30, 0.0, "luce_colpo", -9.0, -8.0], "lancia_luce": [0.20, 0.0, "luce_colpo", -7.0, -3.0], "giudizio_cielo": [0.26, 0.0, "luce_colpo", -6.0, -3.0],
 	"occhio_ciclone": [0.20, 0.0, "", -30.0, -11.0], "sigillo_silenzio": [0.18, 0.0, "", -30.0, -10.0], "collera_cielo": [0.27, 0.0, "luce_colpo", -8.0, -7.0],
 	"dardi_astri": [0.02, 34.0, "luce_colpo", -0.5, -5.5], "cometa": [0.42, 0.0, "luce_colpo", -9.5, -5.5], "pioggia_stelle": [0.20, 0.0, "luce_colpo", -4.0, -5.0],

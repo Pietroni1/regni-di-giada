@@ -9,6 +9,7 @@ const VISTE := {"dietro": [22.0, 16.0], "lato": [90.0, 3.0], "fronte": [205.0, 8
 
 var _arg := {}
 var _p: Personaggio
+var _e: Entita = null             # con --sella: il cavaliere col suo destriero
 var _riquadri: Array = []         # [SubViewport, Camera3D]
 
 
@@ -28,11 +29,18 @@ func _ready() -> void:
 	for id in Dati.ITEMS:
 		if String(Dati.ITEMS[id].get("wt", "")) == arma:
 			info["w"] = id
-	_p = Entita.figura_giocatore(info, false)
-	add_child(_p)
-	if _arg.has("sella"):
-		_p.in_sella = true
-		_p.metti_posa_sella(true)
+	var sella := _arg.has("sella")
+	if sella:
+		# un cavaliere vero, col suo destriero (--sella=20: il livello; 1 = uno qualunque), fermo sul piano del banco
+		_e = Entita.da_info(info.merged({"id": 1, "k": "p", "n": "", "x": 0.0, "z": 0.0, "r": 0.0, "lvl": 40, "hp": 100, "mhp": 100}), true)
+		add_child(_e)
+		_e.set_process(false)
+		_e.position = Vector3.ZERO
+		_e.in_sella(int(_arg.sella) if int(_arg.sella) > 1 else 12)
+		_p = _e.corpo
+	else:
+		_p = Entita.figura_giocatore(info, false)
+		add_child(_p)
 	var lato := int(_arg.get("cella", "240"))
 	for v in String(_arg.get("viste", "dietro,lato")).split(","):
 		var sv := SubViewport.new()
@@ -41,12 +49,12 @@ func _ready() -> void:
 		add_child(sv)
 		var cam := Camera3D.new()
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		cam.size = 3.9 / float(_arg.get("zoom", "1"))
+		cam.size = (5.0 if sella else 3.9) / float(_arg.get("zoom", "1"))
 		sv.add_child(cam)
 		var voce: Array = VISTE[v]
 		var gira := deg_to_rad(float(voce[0]))
 		var su := deg_to_rad(float(voce[1]))
-		var mira := Vector3(0, 1.35 if not _arg.has("sella") else 1.25, 0.2)
+		var mira := Vector3(0, 1.35 if not sella else 2.0, 0.2)
 		# gira = 0: di spalle; 90: dalla sua destra
 		cam.position = mira + Vector3(-sin(gira) * cos(su), sin(su), -cos(gira) * cos(su)) * 8.0
 		cam.look_at_from_position(cam.position, mira)
@@ -55,12 +63,21 @@ func _ready() -> void:
 	_lavora()
 
 
+func _avanza(dt: float) -> void:
+	var v := 6.5 if _arg.has("corsa") else 0.0
+	if _e != null:
+		_e.velocita = v
+		_e.passo_sella(dt)
+	else:
+		_p.muovi(v, dt)
+
+
 func _passa(secondi: float) -> void:
 	var fatto := 0.0
 	while fatto < secondi - 0.0001:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
-		_p.muovi(6.5 if _arg.has("corsa") else 0.0, dt)
+		_avanza(dt)
 		fatto += dt
 
 
@@ -100,7 +117,7 @@ func _lavora() -> void:
 		while i < n if not film else t < dura + 0.35:
 			await get_tree().process_frame
 			var dt := get_process_delta_time()
-			_p.muovi(6.5 if _arg.has("corsa") else 0.0, dt)
+			_avanza(dt)
 			t += dt
 			if film or t >= float(tempi[i]) - dt * 0.5:
 				for r in _riquadri:

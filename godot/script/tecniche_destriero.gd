@@ -236,19 +236,11 @@ static func _spegni_sagoma(g: MeshInstance3D, durata: float, sposta := Vector3.Z
 	t.chain().tween_callback(g.queue_free)
 
 
-## Scatto a cavallo: il destriero galoppa per un momento e, per chi gioca (la cui posizione è già quella d'arrivo), scivola
-## dal punto di partenza. Gli altri giocatori si vedono già correre lungo il tratto.
-static func _scatto(da: Entita, partenza: Vector3, arrivo: Vector3, durata := 0.28) -> void:
+## Scatto a cavallo: il destriero galoppa per un momento (la corsa dal punto di partenza la fa vedere Entita.scatta).
+static func _scatto(da: Entita, _partenza: Vector3, _arrivo: Vector3, durata := 0.28) -> void:
 	var d := _cav(da)
 	if d != null:
 		d.galoppa(durata + 0.3)
-	if da.io and da.cavallo != null and Vector2(partenza.x - arrivo.x, partenza.z - arrivo.z).length() > 1.0:
-		var s := Scivolo.new()
-		s.e = da
-		s.scarto = Vector3(partenza.x - arrivo.x, 0.0, partenza.z - arrivo.z)
-		s.durata = durata
-		da.add_child(s)
-		da.move_child(s, 0)        # prima del corpo: così spegne le scie delle lame prima che campionino la scivolata
 
 
 ## Alone di luce rivolto alla visuale, appeso a un nodo (teste di stelle e comete).
@@ -673,6 +665,8 @@ static func _zoccoli_fiamma(fx: Effetti, c: Dictionary) -> void:
 				ultima[0] = p)
 
 
+const BALZO_GRU := 0.34            # quanto dura il salto: il gesto `balzo_gru` batte il palmo a terra in quell'istante (e così SuoniLotta.ARRIVO)
+
 ## Balzo della Gru Ardente: il cavaliere lascia la sella con una capriola, colpisce il suolo dov'è il bersaglio con un
 ## palmo di fuoco e torna in sella.
 static func _balzo(fx: Effetti, c: Dictionary) -> void:
@@ -694,11 +688,11 @@ static func _balzo(fx: Effetti, c: Dictionary) -> void:
 			var r := R * randf_range(0.45, 0.8)
 			var p := Dati.suolo(centro.x + cos(ang) * r, centro.z + sin(ang) * r)
 			fx._dopo(0.02 * i, func() -> void: _lingua(fx, p, Vector2(0.9, randf_range(1.4, 2.1)), P[0], P[1], 0.7, 0, 1.1))
-		if _vivo(da) and da.corpo != null:
+		if _vivo(da) and da.corpo != null and da.corpo.gesto_di("balzo_gru") == "":
 			da.corpo.attacca()
 		fx.scuoti(0.65)
 	if _cav(da) == null or da.corpo == null:
-		fx._dopo(0.2, scoppio)
+		fx._dopo(BALZO_GRU, scoppio)
 		return
 	fx.scintille(_petto(da), P[1], 10, 4.0, 0.3, 2.0, 0.12)
 	var s := Salto.new()
@@ -706,7 +700,7 @@ static func _balzo(fx: Effetti, c: Dictionary) -> void:
 	s.meta = atterra
 	s.all_arrivo = scoppio
 	s.scia = _coda(fx, fx, "", P[0], 30, 0.5, 0.75, 0.25, P[2])
-	_nastro(fx, s.scia, P[0], P[1], 0.4, 0.45, 0.9)
+	_nastro(fx, s.scia, P[0], P[1], 0.4, 0.45, 1.2)
 	da.add_child(s)
 
 
@@ -721,8 +715,7 @@ static func _ruota(fx: Effetti, c: Dictionary) -> void:
 	if _cav(da) != null and da.corpo != null:
 		var g := Giro.new()
 		g.e = da
-		g.durata = onde * passo + 0.15
-		g.giri = float(onde)
+		g.durata = onde * passo + 0.2
 		da.add_child(g)
 	for w in range(onde):
 		fx._dopo(maxf(0.01, w * passo), func() -> void:
@@ -877,41 +870,15 @@ static func _pioggia(fx: Effetti, c: Dictionary) -> void:
 
 
 # ====================================================================== cavaliere e cavallo in movimento
-## Scivolata dello scatto per chi gioca: la posizione è già quella d'arrivo, il destriero vi arriva di corsa dalla partenza.
-class Scivolo:
-	extends Node
-	var e: Entita
-	var scarto := Vector3.ZERO      # nel mondo: partenza − arrivo
-	var durata := 0.28
-	var _t := 0.0
-
-	func _process(dt: float) -> void:
-		if e == null or not is_instance_valid(e) or e.cavallo == null or not is_instance_valid(e.cavallo):
-			queue_free()
-			return
-		_t += dt
-		var k := clampf(_t / durata, 0.0, 1.0)
-		var resto := (1.0 - k) * (1.0 - k)
-		e.cavallo.position = e.global_transform.basis.inverse() * (scarto * resto)
-		e._siedi()
-		if e.corpo != null:
-			for sc in e.corpo._scie:      # la scia del colpo, trascinata per tutta la corsa, sarebbe un telo lungo metri
-				(sc as Equip.Scia).attiva = false
-		if k >= 1.0:
-			e.cavallo.position = Vector3.ZERO
-			e._siedi()
-			queue_free()
-
-
 ## Salto dalla sella: capriola fino a `meta`, un attimo a terra (lì scatta `all_arrivo`), capriola di ritorno. Sta sotto
 ## l'entità, quindi lavora dopo che questa ha rimesso il cavaliere in sella a ogni fotogramma.
 class Salto:
 	extends Node
 	var e: Entita
 	var meta := Vector3.ZERO
-	var andata := 0.26
-	var sosta := 0.16
-	var ritorno := 0.3
+	var andata := BALZO_GRU
+	var sosta := 0.24
+	var ritorno := 0.44
 	var all_arrivo := Callable()
 	var scia: CPUParticles3D = null
 	var _t := 0.0
@@ -952,7 +919,7 @@ class Salto:
 		var base := c.global_transform
 		var b := base.basis.orthonormalized()
 		var dolce := k * k * (3.0 - 2.0 * k)
-		var p := base.origin.lerp(meta + Vector3(0, 0.15, 0), dolce) + Vector3(0, sin(k * PI) * 2.8, 0)
+		var p := base.origin.lerp(meta + Vector3(0, 0.15 * (1.0 - c.ritto), 0), dolce) + Vector3(0, sin(k * PI) * 2.8, 0)
 		var perno := b * Vector3(0, 0.75, 0)
 		var rot := Basis(b.x, giro * TAU)
 		c.global_transform = Transform3D(rot * b, p + perno - rot * perno)
@@ -964,8 +931,8 @@ class Salto:
 class Giro:
 	extends Node
 	var e: Entita
-	var durata := 0.9
-	var giri := 3.0
+	var durata := 1.1
+	var giri := 2.0
 	var _t := 0.0
 
 	func _process(dt: float) -> void:
@@ -979,7 +946,8 @@ class Giro:
 			return
 		var c := e.corpo
 		var base := c.global_transform
-		c.global_transform = Transform3D(Basis(Vector3.UP, k * giri * TAU) * base.basis, base.origin + Vector3(0, sin(k * PI) * 0.4, 0))
+		# parte e si ferma piano: a velocità uguale dall'inizio alla fine pareva una trottola
+		c.global_transform = Transform3D(Basis(Vector3.UP, smoothstep(0.0, 1.0, k) * giri * TAU) * base.basis, base.origin + Vector3(0, sin(k * PI) * 0.4 * (1.0 - c.ritto), 0))
 
 
 # ====================================================================== interfaccia

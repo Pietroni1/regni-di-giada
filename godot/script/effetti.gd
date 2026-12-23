@@ -699,6 +699,12 @@ func stelle(pos: Vector3, colore: Color, quante := 12, velocita := 3.0, durata :
 	_dopo(durata + 0.4, p.queue_free)
 
 
+## Da dove parte ciò che una figura lancia: la sua arma com'è adesso, o `sennò`.
+func _mano(da: Entita, senno: Vector3) -> Vector3:
+	var p := da.corpo.da_dove() if da.corpo != null else Vector3.INF
+	return p if p != Vector3.INF and p.distance_to(senno) < 4.0 else senno
+
+
 ## Il tiro di un attacco normale: una freccia, o una scheggia di luce (di chi gioca o di un mostro). Parte fra `fra` secondi e segue il
 ## bersaglio; ritorna quanto ci mette ad arrivare.
 func tiro(da: Entita, su: Entita, magico: bool, fra: float) -> float:
@@ -715,7 +721,7 @@ func tiro(da: Entita, su: Entita, magico: bool, fra: float) -> float:
 		var b: Entita = instance_from_id(bersaglio) as Entita if is_instance_id_valid(bersaglio) else null
 		if a == null or b == null or not a.is_inside_tree() or not b.is_inside_tree():
 			return
-		var mano := a.petto() + Vector3(sin(a.r), 0.25, cos(a.r)) * 0.55
+		var mano := _mano(a, a.petto() + Vector3(sin(a.r), 0.25, cos(a.r)) * 0.55)
 		if magico:
 			Tecniche._scheggia_vola(self, mano, b.petto(), colore, Color.WHITE, 0.62, 30.0)
 			bagliore(mano, colore, 0.9, 0.12)
@@ -840,7 +846,7 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 		colore = colore.lerp(ORO_PERFETTO, 0.55 if pal.is_empty() else 0.35)   # una tecnica Perfetta vira verso l'oro
 	var c := {"sk": sk, "da": da, "su": su, "m": m, "colore": colore, "c2": c2, "c3": c3, "qui": qui, "la": la,
 			"raggio": float(sk.get("radius", 3.0)), "forte": String(sk.get("ruolo", "")) == "potente", "tipo": tipo,
-			"area": tipo.begins_with("aoe"), "g": g, "k": 1.0 + 0.08 * g, "mano": qui + Vector3(0, 1.5, 0),
+			"area": tipo.begins_with("aoe"), "g": g, "k": 1.0 + 0.08 * g, "mano": _mano(da, qui + Vector3(0, 1.5, 0)),
 			"fx": String(sk.get("fx", "")), "tema": tema, "cls": String(sk.get("cls", ""))}
 	if sk.get("mount", false):
 		TecnicheDestriero.tecnica(self, c)      # tecniche a cavallo: effetti propri per classe, niente segni a terra

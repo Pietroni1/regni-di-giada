@@ -512,6 +512,8 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 		return
 	lotta.colpo(s, d, String(m.get("sk", "")), v, critico, int(m.get("ab", 0)))
 	fx.colpo(d, critico)
+	if s != null and s.corpo != null and s.corpo.da_vicino() and Vector2(s.x - d.x, s.z - d.z).length() < 4.0 + d.raggio:
+		s.corpo.ferma_sul_colpo((0.045 if int(m.get("a", 0)) > 0 else 0.06) + (0.03 if critico else 0.0))
 	if d.corpo != null and d != me and not d.morto:
 		d.corpo.colpito()
 	if mio and critico:
@@ -536,6 +538,33 @@ func _marchi(m: Dictionary) -> void:
 		if s == me:
 			hud.numero(_sopra(d) + Vector3(0, 0.6, 0), "ESECUZIONE  ✦×%d" % boom, Color(1.0, 0.3, 0.4), 1.0 + 0.12 * boom)
 			_fermo_immagine = maxf(_fermo_immagine, 0.05 + 0.025 * boom)
+
+
+const SCATTO := 0.22                # quanto dura la corsa di uno scatto a piedi (tools/gesti/LEGGIMI.md: i gesti ci contano)
+const SCATTO_SELLA := 0.28
+const BALZI := {"calcio_volante": [0.26, 0.24, 2.4], "ala_vento": [0.26, 0.12, 1.1]}          # quanto dura, metri di altezza per metro di strada, al più
+
+## Uno scatto si vede: il server ha già messo chi scatta all'arrivo, qui ci corre dal punto di partenza (o svanisce e ricompare, se è un teletrasporto).
+func _scatto(s: Entita, sk: Dictionary, m: Dictionary, aspetta: float) -> void:
+	var da := Vector2(float(m.fx), float(m.fz))
+	var a := Vector2(float(m.tx), float(m.tz))
+	if s != me:
+		s.bx = a.x
+		s.bz = a.y
+		s.x = a.x
+		s.z = a.y
+	var strada := da.distance_to(a)
+	if strada < 0.8 or strada > 40.0:
+		return
+	if int(m.get("tp", 0)) == 1:
+		s.scatta(da, 0.24, 0.0, aspetta + 0.04)
+	elif BALZI.has(String(sk.id)):
+		var b: Array = BALZI[String(sk.id)]
+		s.scatta(da, b[0], minf(strada * float(b[1]), b[2]))
+	else:
+		s.scatta(da, SCATTO_SELLA if s.sella > 0 else SCATTO)
+		if s.cavallo is Destrieri.Destriero:
+			(s.cavallo as Destrieri.Destriero).galoppa(SCATTO_SELLA + 0.3)
 
 
 ## Gli effetti e i suoni di una tecnica, quando il gesto è arrivato al punto giusto.
@@ -572,6 +601,8 @@ func _su_fx(m: Dictionary) -> void:
 			var aspetta := 0.0
 			if s.corpo != null:
 				aspetta = lotta.aspetta(String(sk.id), s)
+				if m.has("fx") and m.has("tx"):
+					_scatto(s, sk, m, aspetta)
 				if int(m.get("ally", 0)) != 1:             # chi riceve l'aura o lo scudo di un altro non fa il gesto
 					s.corpo.tecnica(String(sk.id), String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"])
 			if aspetta > 0.02:
@@ -1472,7 +1503,8 @@ func _distanza_libera(centro: Vector3) -> float:
 
 
 func _visuale(_dt: float) -> void:
-	var centro := Vector3(me.x, Dati.altezza(me.x, me.z) + 1.7 + (1.0 if me.sella > 0 else 0.0), me.z)
+	var qui := me.dove(true)
+	var centro := Vector3(qui.x, Dati.altezza(qui.x, qui.y) + 1.7 + (1.0 if me.sella > 0 else 0.0), qui.y)
 	var libera := _distanza_libera(centro)
 	if _dentro:
 		# nella cripta la visuale non esce dai muri: si accorcia finché resta in una stanza

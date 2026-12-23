@@ -41,6 +41,11 @@ var _fine_gesto := 0             # … quando finisce
 var _da_libero := 0              # … da quando può partirne un altro senza tagliare niente che conti
 var _tecnica_fino := 0           # … lo stesso, se è il gesto di una tecnica
 var _scia := Vector2i.ZERO       # … fra quando e quando l'arma lascia la scia
+var _sosta := 0                   # il colpo è arrivato: fino a questo istante il gesto resta fermo contro ciò che ha colpito (vedi ferma_sul_colpo)
+var _sosta_data := false          # … una volta sola per gesto
+var _vel_gesto := 1.0            # a che velocità sta andando il gesto in corso
+var ritto := 0.0                 # in sella: quanto è in piedi (0 seduto, 1 in piedi sulla sella), quando il gesto comanda anche le gambe
+var di_corsa := false            # sta attraversando metri in un attimo (Entita.scatta): niente scia dell'arma
 var _cammina := "camminata"
 var _corsa := "corsa"
 var _blocco := 0.0         # secondi rimasti di un'animazione singola (attacco, colpito)
@@ -722,6 +727,27 @@ func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
 	Equip.aura_armatura(self, bu, br, _tipo_arma)
 
 
+## Ha in mano un'arma che tocca chi colpisce?
+func da_vicino() -> bool:
+	return _tipo_arma in ["sword", "daggers", "fists"]
+
+
+## Da dove parte quello che lancia, nel mondo: la cima del bastone, l'arco, la lama destra, in mezzo ai pugni. Vector3.INF se non si sa.
+func da_dove() -> Vector3:
+	if armi.is_empty() or not is_instance_valid(armi[0]) or not (armi[0] as Node3D).is_inside_tree():
+		return Vector3.INF
+	var a := armi[0] as Node3D
+	match _tipo_arma:
+		"staff", "daggers":
+			var l: Array = a.get_meta("lama", [])
+			if l.size() == 2:
+				return a.to_global(l[1] if _tipo_arma == "daggers" else (l[0] as Vector3).lerp(l[1], 0.4))
+		"fists":
+			if armi.size() > 1 and is_instance_valid(armi[1]):
+				return a.global_position.lerp((armi[1] as Node3D).global_position, 0.5)
+	return a.global_position
+
+
 ## Il nodo di ciò che sta sul terreno sotto la figura (cerchio di rune, scintille e fumo ai piedi).
 func terra() -> Node3D:
 	if _terra == null:
@@ -852,8 +878,10 @@ func _soffia(velocita: float, dt: float) -> void:
 			_stoffe.remove_at(i)
 
 
-## Come sta quando è ferma: "fermo", o un'altra animazione a ciclo ("guardia": le ginocchia piegate, pronta a colpire).
+## Come sta quando è ferma: "fermo", o un'altra animazione a ciclo ("guardia": quella dell'arma che ha in mano).
 func riposo(quale: String) -> void:
+	if quale == "guardia" and player != null:
+		quale = _guardia()
 	if _albero == null or player == null or not player.has_animation(quale):
 		return
 	var a := (_albero.tree_root as AnimationNodeBlendTree).get_node("a_fermo") as AnimationNodeAnimation
@@ -871,9 +899,16 @@ func muovi(velocita: float, dt: float) -> void:
 		_piedi.peso = lerpf(_piedi.peso, 0.0 if in_sella else (1.0 if _muove else 0.7), minf(1.0, dt * 8.0))
 	var adesso := Gesti.ora()
 	if not _scie.is_empty() and _albero != null:
-		var colpisce := adesso >= _scia.x and adesso < _scia.y and not morto
+		var colpisce := adesso >= _scia.x and adesso < _scia.y and not morto and not di_corsa
 		for sc in _scie:
 			(sc as Equip.Scia).attiva = colpisce
+	if _sosta > 0 and adesso >= _sosta:
+		_sosta = 0
+		_andatura(1.0)
+	# in sella un gesto a corpo intero si fa in piedi: si alza, e verso la fine torna a sedersi
+	ritto = move_toward(ritto, 1.0 if in_sella and _gambe and adesso < _intero - 160 else 0.0, dt / 0.13)
+	if _posa_sella != null:
+		_posa_sella.set("peso", 1.0 - ritto)
 	if _prepara and adesso > _fine_gesto + 150:
 		smetti()                              # il lancio è finito e nessuna tecnica ne ha preso il posto
 	if _gambe and (_muove or in_sella) and adesso >= _intero:
@@ -941,6 +976,9 @@ func fai(n: String, entro := 0.0) -> float:
 	var scia: Array = m.get("scia", [])
 	_scia = Vector2i(ora + int(1000.0 * float(scia[0]) / vel), ora + int(1000.0 * float(scia[1]) / vel)) if scia.size() == 2 else Vector2i(ora, _fine_gesto)
 	_prepara = false
+	_vel_gesto = vel
+	_sosta = 0
+	_sosta_data = (m.get("segni", []) as Array).size() != 1       # chi colpisce più volte ha i tempi contati: non si ferma
 	if _albero != null:
 		var prima := _posto
 		_posto = 1 - _posto
@@ -962,6 +1000,30 @@ func fai(n: String, entro := 0.0) -> float:
 	_blocco = lunga / vel
 	_base = ""
 	return segno
+
+
+## Il colpo è arrivato addosso a qualcuno: per `secondi` il gesto resta fermo lì, poi riprende. È quello che dà peso ai colpi da vicino.
+func ferma_sul_colpo(secondi: float) -> void:
+	var ora := Gesti.ora()
+	if _albero == null or morto or _sosta_data or ora >= _fine_gesto or absf(ora - _a_segno) > 120:
+		return
+	_sosta_data = true
+	var ms := int(secondi * 1000.0)
+	_sosta = ora + ms
+	_fine_gesto += ms
+	_da_libero += ms
+	_scia.y += ms
+	if _tecnica_fino > ora:
+		_tecnica_fino += ms
+	if _intero > ora:
+		_intero += ms
+	_andatura(0.04)
+
+
+## Il gesto in corso va a `quanto` della sua velocità.
+func _andatura(quanto: float) -> void:
+	for strato in ["giu", "su"]:
+		_albero.set("parameters/vel_%s_%d/scale" % [strato, _posto], _vel_gesto * quanto)
 
 
 ## Quanto pesa adesso, dalla vita in su, il gesto di un posto (0 = niente, 1 = tutto): come lo sfuma l'albero.

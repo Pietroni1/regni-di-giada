@@ -18,7 +18,9 @@ in `tools/suoni/`, i file in `godot/suoni/`.
 - Nel container **non si può ascoltare niente**. Ogni suono si controlla coi numeri: durata, picco (sotto −1 dB), volume medio,
   spettro, giunta degli anelli senza scatto; allega forma d'onda e spettrogramma. Poi scrivi «mai ascoltato»: lo giudica l'autore.
 - Musiche, fondi, versi e suoni dell'interfaccia sono file **originali calcolati** da `tools/suoni/` (`genera.py`, `controlla.py`; le partiture in
-  chiaro in `brani.py`) in `godot/suoni/`; gli effetti di combattimento li calcola `suoni.gd` all'avvio. Il motivo dei
+  chiaro in `brani.py`) in `godot/suoni/`. I colpi e le tecniche sono anch'essi file (`tools/suoni/ricette.py`, registrazioni libere lavorate più
+  suoni calcolati) e li mette in fila `godot/script/suoni_lotta.gd`: che cosa suona, quanto dopo, quanto forte. `orecchio.py --attesi` controlla
+  che ogni suono somigli a quello che deve essere. Il motivo dei
   Regni (re minore pentatonico, `la re fa~mi`, chiude sul secondo grado) si riprende in ogni musica.
 - L'autore vuole anche cercare musiche e suoni **liberi**: CC0 di preferenza, CC-BY
   solo con il nome nei riconoscimenti; fonte, autore, licenza e modifiche scritte accanto al file. Mai suoni di altri giochi.

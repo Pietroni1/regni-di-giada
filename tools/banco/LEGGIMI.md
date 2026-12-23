@@ -13,11 +13,13 @@ sua cartella `BANCO` e la sua porta. Chi scrive uno script suo che apre Godot in
 | `tools/banco/scena.sh vetrina nome --nuovo=1 --classe=lama …` | una foto da una scena senza server: `vetrina`, `bestiario`, `scuderia`, `prova_fx`, `anteprima_prova`, `soglia` |
 | `tools/banco/scena.sh prova_hud nome --sfondo=foto.png "--serie=lupi:scontro;borsa:pace:inventario"` | l'interfaccia vera sopra una foto del gioco, con una partita finta: stati e finestre in testa a `prova_hud.gd`; `--scala=1.3`, `--topo=x,y`, `--tempi=1` |
 | `tools/banco/scena.sh prova_piante nome --specie=ciliegio --ora=tutte --dist=2.5,7,22` | un albero da vicino, a mezza strada e da lontano, di giorno e di notte; `--foro=1` ci mette dietro chi gioca |
+| `RIS=200x200 FPS=60 tools/banco/scena.sh prova_gesti nome --gesti=spada_1,squarcio --classe=lama [--sesso=f] [--corsa=1] [--sella=1]` | un foglio per gesto sul personaggio vero: dodici istanti di spalle e di lato, riga rossa sull'istante del colpo; gli altri argomenti (viste, istanti, film) in testa a `prova_gesti.gd` |
 | `tools/banco/classi.sh` | dopo una classe nuova (`class_name`) o cambiata di base: aggiorna l'elenco di Godot senza aspettare un'importazione |
 | `tools/banco/server.sh 4100` · `… 4100 spegni` | server di prova con un database fresco (account `admin` / `prova1`, un personaggio per classe); con `DB_ARG=--veri` i personaggi sono come dopo settimane di gioco: Via, tecniche, quattro pezzi potenziati, destriero, borsa mezza piena |
 | `tools/banco/gioco.sh 4100 Kaede villaggio "/ora 22;foto notte"` | il client intero su quel server, guidato dal copione |
 | `tools/banco/ingresso.sh 4100 cartella "aspetta porta;scrivi 0 admin;…"` | il gioco vero dalla prima schermata: accesso, scelta, creazione, caricamento, mondo e ritorno (`CIECO=1`: senza disegnare, un minuto o due) |
 | `CIECO=1 tools/banco/cadute.sh 4120 nome "…;segna spegni;…"` | lo stesso giro con un server che si accende e si spegne davvero a metà strada, o con un altro che entra con lo stesso account |
+| `tools/banco/albero.sh NOME` · `… differenze` · `… prendi` · `… via` | una copia di lavoro del progetto in `$ALBERI/NOME`, pronta in pochi secondi (memoria di Godot compresa): **un agente, una copia**, così chi sbaglia non ferma gli altri. `prendi` porta qui le sue modifiche dopo averle guardate con `differenze` |
 | `tools/banco/importa.sh` | importa i file nuovi (`.glb`, immagini, font, classi nuove) senza disturbare le foto in corso |
 | `tools/banco/corpi.sh` | ricostruisce i due corpi dei personaggi in Blender, dati e importazione (~50 s) |
 | `python3 tools/banco/tavola.py out.png 2 0.5 prima.png:prima dopo.png:dopo` | tavola di confronto con le etichette |
@@ -29,4 +31,9 @@ sua cartella `BANCO` e la sua porta. Chi scrive uno script suo che apre Godot in
 `FPS=24` i fotogrammi al secondo di gioco, `CASA=cartella` tiene a parte le impostazioni salvate (server, account, qualità:
 senza, una prova cambia quelle di chi gioca su questo computer). Su un server un account ha un client alla volta.
 Il disegno è software: 1-2 fotogrammi al secondo in gioco. Per le foto in combattimento conviene rallentare l'orologio del
-server: `SRV_ENV="SIM_VELOCITA=0.2" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100`.
+server: `SRV_ENV="SIM_VELOCITA=0.055" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100` (0,055 va bene
+con due client che riprendono a 1280×720; da solo 0,085: se il server corre più del client i colpi si vedono in anticipo).
+
+**Suoni**: `suoni 1` nel copione scrive nel registro ogni suono di combattimento (quando, quale, quanto forte, da dove); `nastro nome` …
+`nastro` registra quello che si sente in `nome.wav`, anche con `CIECO=1`; in quel caso `SCHEDA=1` usa una scheda audio finta col tempo
+esatto (senza, l'uscita muta di Godot va a scatti di 93 ms).

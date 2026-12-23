@@ -155,3 +155,12 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
 - `Effetti.lastre(centro, raggio, quante, alt, durata, vene)` e `lastre_linea(…, vene)`: `vene` nero = pietra spenta. `schegge` usa i sassi.
 - Una funzione anonima che cattura un nodo e scatta dopo che il nodo è sparito scrive «Lambda capture at index 0 was freed»: per
   spegnere le particelle si usa `p.set_emitting.bind(false)`.
+
+## Luce che è luce (Blocco 22)
+- **Cristallo del Mistico** (`Tecniche.cristallo`, `shader/fx_cristallo.gdshader`): sei facce piane con toni diversi, spigoli accesi, **pieno**. La scheggia di prima
+  era un velo piatto e bianco: di giorno non si capiva che cosa volasse. Dietro ha una coda (`coda_luce`, `fx_coda.gdshader`): due piani in croce che si
+  assottigliano, attaccati all'oggetto; un nastro disegnato dai fotogrammi, su un volo di due decimi, si staccava e pareva un'asse.
+- **Fasci e colonne** (`fascio` con `fx_fascio.gdshader`, `Effetti.colonna` con `fx_colonna.gdshader`): un cilindro si vede come luce se la forza segue quanto lo si
+  guarda di fronte (`dot(NORMAL, VIEW)`: chiaro in mezzo, niente sul bordo). `blend_premul_alpha` copre in parte lo sfondo: la luce solo sommata, sul prato di
+  giorno, sparisce. Niente strisce a gradini (`floor(UV…)`): sembrano pixel.
+- `prova_fx` fa il gesto vero della tecnica e aspetta che arrivi a segno, come il gioco: i tempi delle foto (`--t`) contano da lì.

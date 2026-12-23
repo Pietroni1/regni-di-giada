@@ -109,10 +109,7 @@ func _regia() -> void:
 		if su != null and su != _io:
 			_io.guarda(su)
 		if _io.corpo != null:
-			if String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"]:
-				_io.corpo.attacca()
-			else:
-				_io.corpo.lancia()
+			_io.corpo.tecnica(id, String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"])
 		# come fa il gioco quando arrivano i messaggi `aura` e `risveglio`
 		if tipo == "aura" and _io.corpo != null:
 			_io.corpo.metti_aura(id)
@@ -122,6 +119,11 @@ func _regia() -> void:
 		if String(sk.get("fx", "")) == "dash" and su != null:
 			m["fx"] = _io.x
 			m["fz"] = _io.z
+		# come nel gioco: la regia aspetta che il gesto arrivi a segno (i tempi delle foto contano da quando parte lei)
+		if _io.corpo != null:
+			var aspetta := _io.corpo.ritardo(id, float((SuoniLotta.ARRIVO.get(id, [SuoniLotta.SENZA_ARRIVO]) as Array)[0]))
+			if aspetta > 0.02:
+				await get_tree().create_timer(aspetta).timeout
 		for w in range(onde):
 			get_tree().create_timer(maxf(0.001, w * float(sk.get("waveGap", 0.3)))).timeout.connect(_lancia.bind(sk, su, m, w))
 		if _arg.has("film"):

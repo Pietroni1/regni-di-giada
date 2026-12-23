@@ -15,4 +15,6 @@ veri=$(echo "$errori" | grep -v "depended scripts\|Could not resolve class\|Cann
 echo "${veri:-$errori}" | grep -v "^$" | head -12
 echo "$esito" | grep "^ROTTO"
 n=$(echo "$esito" | grep -c "^LETTO"); echo "$n di ${#elenco[@]} si leggono"
-[ "$n" -eq "${#elenco[@]}" ]
+# un errore in un file non in elenco (una classe figlia che aveva già quel nome) vale come gli altri
+altri=$(echo "$veri" | grep -c "Parse Error\|Compile Error"); [ "$n" -eq "${#elenco[@]}" ] && [ "$altri" -gt 0 ] && echo "ATTENZIONE: si rompe un altro script (vedi sopra)"
+[ "$n" -eq "${#elenco[@]}" ] && [ "$altri" -eq 0 ]

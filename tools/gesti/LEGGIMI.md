@@ -147,7 +147,7 @@ Tempi in secondi. «Arrivo» = `ARRIVO` di oggi. Sono indicazioni: se un tempo d
 | `drago_celeste` (0,10; 3 ondate ogni 0,4) Suprema | 2,1 · 0,40 | si raccoglie a terra, montante che sale con tutto il corpo, poi pugno a terra a ogni ondata |
 | `respiro_drago` aura, `cuore_sole` Risveglio | 1,1 · 0,45 / 1,5 · 0,35 | pugni al petto che si aprono; si raccoglie e spalanca le braccia col volto al sole |
 | in sella: `sella_pugni` `onda_ardente` (0,20) `zoccoli_fiamma` (0,10) | 0,95-1,1 | pugno di lato; palmo avanti; pugno alzato che cala |
-| `balzo_gru`, `ruota_sole` (0,10; 3 ondate ogni 0,3) | 0,8 · 0,20 / 1,2 | **in piedi, tutto il corpo** (`sella=False`, `intero` fino alla fine): il primo è chi atterra col palmo a terra; il secondo tiene la gamba tesa di lato (il giro lo fa già il gioco) |
+| `balzo_gru` (0,34), `ruota_sole` (0,10; 3 ondate ogni 0,3) | 1,05 · 0,34 / 1,25 · 0,16 | **in piedi, tutto il corpo** (`sella=False`, `intero` fino alla fine): il primo salta raccolto (la capriola la fa il gioco), batte il palmo a terra, resta fino a 0,58 e torna su raccolto; il secondo tiene la gamba tesa di lato (due giri: li fa il gioco). Il gioco alza in piedi il cavaliere finché dura `intero` |
 
 ### Mistico — bastone. Alto, elegante, sicuro: comanda la luce, non la spinge
 | gesto | dura · segno | che cosa si vede |
