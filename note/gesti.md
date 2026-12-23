@@ -1,0 +1,41 @@
+# Gesti d'attacco
+
+Richiesta dell'autore (23 dicembre): «migliora anche le animazioni, in termini di attacco e la velocità di animazione di attacco che è molto alta».
+
+## Che cosa non andava
+Ogni gesto veniva schiacciato dentro 0,8 s (uno di 2 s girava a due volte e mezzo), ripartiva ogni 0,5-0,9 s e veniva tagliato da quello dopo senza
+sfumatura; quelli corti erano mezzi gesti senza il ritorno. Tutte le tecniche usavano a caso i gesti dell'attacco normale. L'arciere e il Mistico,
+fra un colpo e l'altro, restavano immobili nella posa del tiro.
+
+## Le regole
+- **Un gesto ha tre tempi**: si carica (lento, si legge che cosa sta per fare), colpisce (un decimo di secondo: è l'unica parte veloce), si ricompone.
+  Il peso viene dal corpo: bacino e busto partono prima del braccio, un piede si pianta, la testa resta sul bersaglio.
+- **Si vede alla velocità in cui è disegnato.** Il client lo accelera solo se chi colpisce ha meno tempo del gesto, e mai oltre 1,35 volte.
+- **Parte e finisce nella posa di guardia** della sua arma: così due gesti qualsiasi si attaccano. Il bacino torna dov'era (mai spostamenti che restano).
+- **Mentre si cammina o si è in sella** vale solo dalla vita in su: il gesto deve reggere anche senza le gambe.
+- Chi gioca lo guarda **di spalle**: un gesto che si legge solo di fronte non serve. Braccia larghe, archi ampi, mai mani nascoste dal corpo.
+- Mentre è in corso il gesto di una tecnica, l'attacco normale non ne ha uno suo: il suo colpo arriva insieme a quello della tecnica.
+
+## Le misure
+Stanno in `godot/dati/gesti.json` (persone, scritte da `tools/gesti/genera.py`) e `godot/dati/gesti_bestie.json` (bestie e mostri, chiave `famiglia:azione`,
+per esempio `lupo:attacco`); le legge `Gesti.di(nome, famiglia)`. In secondi, alla velocità in cui il gesto è disegnato:
+
+| campo | che cosa |
+|---|---|
+| `dura` | quanto dura tutto |
+| `segni` | quando arriva a segno: uno o più istanti (lì cadono numero, scintille, suono) |
+| `libero` | da quando può partirne un altro senza tagliare niente che conti (di solito: `segno` + 0,35) |
+| `scia` | [da, a]: quando l'arma lascia la scia |
+
+| | quanto dura | quando arriva a segno |
+|---|---|---|
+| attacco normale: spada, arco, bastone | 1,2-1,4 | 0,42-0,50 |
+| attacco normale: pugnali, pugni | 0,9-1,05 | 0,28-0,36 |
+| colpo base di una tecnica | 1,0 | 0,30-0,38 |
+| finale (colpo potente) | 1,2-1,35 | 0,42-0,52 |
+| mossa libera (interruzione, scatto) | 0,75-0,9 | 0,18-0,28 |
+| Suprema | 1,6-2,2 | come dice la sua regia |
+| bestie | 0,9-1,2 | 0,38-0,50 |
+
+I nomi: `guardia_spada|pugnali|arco|pugni|bastone` (ad anello), attacchi normali `spada_1…3`, `pugnali_1…3`, `pugni_1…4`, `arco_1`, `bastone_1…2`, ogni
+tecnica col suo id (`squarcio`), `id__arco` se con l'arco il gesto è un altro, `lancio` (ad anello, mentre si prepara un incantesimo), `sella_ARMA` in sella.

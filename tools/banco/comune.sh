@@ -39,9 +39,10 @@ presi=(); numeri=()
 # Importare mentre un altro Godot legge il progetto dà foto rotte: chi legge prende il blocco in comune, chi importa lo vuole
 # tutto per sé (importa.sh).
 progetto() {
+  local suo="/tmp/regni-posti/$(echo "$PROGETTO" | md5sum | cut -c1-8)"        # ogni albero di lavoro (albero.sh) ha il suo blocco
   mkdir -p /tmp/regni-posti
-  exec 7>/tmp/regni-posti/tornello; flock 7          # tornello: mentre chi importa aspetta, i nuovi arrivati stanno dietro di lui
-  exec 8>/tmp/regni-posti/progetto; flock "$1" 8
+  exec 7>"$suo.tornello"; flock 7          # tornello: mentre chi importa aspetta, i nuovi arrivati stanno dietro di lui
+  exec 8>"$suo.progetto"; flock "$1" 8
   exec 7>&-
 }
 

@@ -170,22 +170,24 @@ func prova() -> void:
 	ok("Esc richiude il server", campi().size() == 2, campi().size())
 	await tasto(KEY_ESCAPE)
 	ok("Esc senza nulla da chiudere apre le impostazioni", scritte().contains("Impostazioni") and a._sopra.get_child_count() > 0)
-	var volumi := [Impostazioni.volume, Impostazioni.volume_musica, Impostazioni.volume_ambiente]
+	var volumi := [Impostazioni.volume, Impostazioni.volume_effetti, Impostazioni.volume_musica, Impostazioni.volume_ambiente]
 	var cursori := a._sopra.find_children("*", "HSlider", true, false)
-	ok("tre cursori: volume, musica, ambiente", cursori.map(func(c): return c.get_meta("nome")) == ["volume", "musica", "ambiente"], cursori.size())
+	ok("quattro cursori: volume, colpi, musica, ambiente", cursori.map(func(c): return c.get_meta("nome")) == ["volume", "effetti", "musica", "ambiente"], cursori.map(func(c): return c.get_meta("nome")))
 	ok("partono dai valori salvati", cursori.map(func(c): return c.value) == volumi.map(func(x): return roundf(x * 100.0)), volumi)
-	(cursori[1] as HSlider).value = 0
-	(cursori[2] as HSlider).value = 35
+	(cursori[1] as HSlider).value = 55
+	(cursori[2] as HSlider).value = 0
+	(cursori[3] as HSlider).value = 35
 	await aspetta(2)
-	ok("ognuno muove il suo", [Impostazioni.volume, Impostazioni.volume_musica, Impostazioni.volume_ambiente] == [volumi[0], 0.0, 0.35], [Impostazioni.volume, Impostazioni.volume_musica, Impostazioni.volume_ambiente])
+	var adesso := [Impostazioni.volume, Impostazioni.volume_effetti, Impostazioni.volume_musica, Impostazioni.volume_ambiente]
+	ok("ognuno muove il suo", adesso == [volumi[0], 0.55, 0.0, 0.35], adesso)
 	ok("la percentuale accanto, «muto» a zero", scritte().contains("muto") and scritte().contains("35%"), scritte())
 	var canale := AudioServer.get_bus_index("Musica")
 	ok("a zero il canale della musica tace", canale >= 0 and AudioServer.is_bus_mute(canale), canale)
 	var salvato := ConfigFile.new()
 	salvato.load(Impostazioni.FILE)
-	ok("si salva subito", salvato.get_value("audio", "musica", -1.0) == 0.0 and is_equal_approx(salvato.get_value("audio", "ambiente", -1.0), 0.35), salvato.get_section_keys("audio"))
-	(cursori[1] as HSlider).value = volumi[1] * 100.0
-	(cursori[2] as HSlider).value = volumi[2] * 100.0
+	ok("si salva subito", salvato.get_value("audio", "musica", -1.0) == 0.0 and is_equal_approx(salvato.get_value("audio", "ambiente", -1.0), 0.35) and is_equal_approx(salvato.get_value("audio", "effetti", -1.0), 0.55), salvato.get_section_keys("audio"))
+	for i in range(1, 4):
+		(cursori[i] as HSlider).value = volumi[i] * 100.0
 	Suoni._ultimo.clear()
 	var fatto: Button = a._sopra.find_children("*", "Button", true, false).back()
 	fatto.mouse_entered.emit()
