@@ -33,6 +33,7 @@ static func mat_goccia() -> StandardMaterial3D:
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		m.vertex_color_use_as_albedo = true
 		m.albedo_texture = Equip.alone()
+		m.billboard_keep_scale = true          # vedi Equip.mat_fumo
 		_mat_goccia = m
 	return _mat_goccia
 

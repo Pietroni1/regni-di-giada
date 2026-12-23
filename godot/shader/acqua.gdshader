@@ -30,8 +30,10 @@ void fragment() {
 	vec3 bassa = mix(colore, vec3(0.16, 0.60, 0.56) * (0.25 + dot(colore, vec3(1.3))), 0.65);
 	vec3 corpo = mix(bassa, colore, smoothstep(0.05, 1.6, fondo));
 	ALBEDO = mix(corpo * (1.0 - f * 0.6), vec3(0.92, 0.97, 1.0), schiuma * 0.8);
-	// di notte un blu suo (sennò il largo diventa un buco nero) e le stelle nel riflesso
-	vec3 luce = cielo * f * 0.5 + corpo * notte * 0.2 + stelle_riflesse(r, TIME) * stelle * notte * vicino * (0.25 + f) * 0.8;
+	// di notte un blu suo (sennò il largo diventa un buco nero), più vivo sul fianco delle onde rivolto a chi guarda, e le stelle
+	// nel riflesso
+	float cresta = clamp(0.5 + dot(n.xz, v.xz) * 4.0, 0.0, 1.0);
+	vec3 luce = cielo * f * 0.5 + corpo * notte * mix(0.32, 0.7, cresta) + stelle_riflesse(r, TIME) * stelle * notte * vicino * (0.25 + f) * 0.8;
 	EMISSION = luce * (1.0 - schiuma);
 	ROUGHNESS = mix(0.07, 0.6, schiuma);
 	SPECULAR = 0.6;

@@ -89,7 +89,7 @@ const UMANI := {
 			"piastre": Color(0.1, 0.09, 0.13), "bordo": Color(0.5, 0.42, 0.26), "luce": Color(0.85, 0.65, 1.0)},
 	"colui_che_sedeva": {"completo": ["lama", 4], "scuro": "lama", "arma": "falcione", "testa": "short", "regno": Color(0.4, 0.09, 0.1),
 			"piastre": Color(0.09, 0.08, 0.11), "bordo": Color(0.55, 0.46, 0.26), "luce": Color(0.85, 0.65, 1.0)},
-	"generale": {"completo": ["lama", 4], "arma": "falcione", "testa": "short", "capi": ["elmo_drago"], "acc": ["stendardi", "pennacchio"], "stoffa": Color(0.3, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.58, 0.3), "regno": Color(0.55, 0.1, 0.08)},
+	"generale": {"completo": ["lama", 4], "sopra": ["mistico_x0"], "arma": "falcione", "testa": "bald", "capi": ["elmo_bronzo"], "acc": ["stendardi"], "stoffa": Color(0.3, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.58, 0.3), "regno": Color(0.55, 0.1, 0.08)},
 }
 ## Statue (corpo base + statua.gdshader). materia: 0 argilla, 1 bronzo, 2 arenaria, 3 pietra scura.
 ## Creature di terzi (pubblico dominio, modelli/creature/LEGGIMI.md) portate nel gioco da tools/blender/
@@ -143,9 +143,9 @@ const STATUE := {
 	"re_miraggio": {"completo": ["mistico", 4], "arma": "scettro", "testa": "bald", "materia": 2, "colore": Color(0.74, 0.5, 0.3), "luce": Color(1.0, 0.5, 0.15), "oro": 1.0},
 	"statua_muschio": {"completo": ["lama", 2], "arma": "lancia", "testa": "topknot", "materia": 3, "colore": Color(0.24, 0.34, 0.27), "luce": Color(0.35, 1.0, 0.6)},
 	"custode_serra": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_bronzo"], "materia": 3, "colore": Color(0.42, 0.6, 0.72), "luce": Color(0.5, 0.9, 1.0), "oro": 0.4},
-	"custode_insonne": {"completo": ["lama", 4], "arma": "sword", "capi": ["elmo_drago"], "materia": 3, "colore": Color(0.22, 0.2, 0.26), "luce": Color(0.65, 0.3, 1.0), "aureola": true},
-	# il custode del rito del Tempio dei Giuramenti Infranti: pietra scura, crepe e occhi di fiamma fredda
-	"giurato_caduto": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_cornuto"], "materia": 3, "colore": Color(0.2, 0.23, 0.3), "luce": Color(0.3, 0.95, 0.8), "aureola": true},
+	"custode_insonne": {"completo": ["lama", 4], "sopra": ["ombra_x0"], "arma": "pastorale", "testa": "bald", "materia": 3, "colore": Color(0.34, 0.31, 0.42), "luce": Color(0.65, 0.3, 1.0)},
+	# il custode del rito del Tempio dei Giuramenti Infranti: pietra scura con le crepe di fiamma fredda, senza testa (capi.gd)
+	"giurato_caduto": {"completo": ["lama", 4], "sopra": ["ombra_x0"], "arma": "spadone", "testa": "bald", "materia": 3, "colore": Color(0.32, 0.37, 0.47), "luce": Color(0.3, 0.95, 0.8)},
 }
 
 
@@ -254,7 +254,7 @@ static func _tinte(u: Dictionary) -> Dictionary:
 
 
 static func _arma_gioco(arma: String) -> String:
-	return {"lancia": "staff", "falcione": "staff", "cerbottana": "staff", "martello": "staff", "scettro": "staff"}.get(arma, arma)
+	return {"lancia": "staff", "falcione": "staff", "cerbottana": "staff", "martello": "staff", "scettro": "staff", "spadone": "staff", "pastorale": "staff"}.get(arma, arma)
 
 
 static func umanoide(ty: String, u: Dictionary, scala: float) -> Personaggio:
@@ -279,12 +279,17 @@ static func umanoide(ty: String, u: Dictionary, scala: float) -> Personaggio:
 		wear = {"veste": tinte.stoffa, "pantaloni": tinte.stoffa2}
 	for c in u.get("capi", []):
 		wear[c] = true
+	for c in u.get("sopra", []):             # capi dello stile nuovo sopra il completo («ombra_x0»: gli stivali veri e un drappo)
+		if (Dati.indice.get("modelli", {}).get("base_uomo", {}).get("capi", []) as Array).has(c):
+			wear[c] = wear.get(String(cl[0]) + "_base", true)
 	wear["stivali_cuoio" if int(cl[1]) >= 1 else "sandali"] = true
 	var arma := String(u.get("arma", "sword"))
 	# armi speciali: forma rifatta su un bastone di grado 1 (quelli di grado più alto hanno parti animate)
-	var grado := 1 if arma in ["lancia", "falcione", "cerbottana", "martello", "scettro"] else clampi(int(cl[1]), 1, 4)
+	var grado := 1 if arma in ["lancia", "falcione", "cerbottana", "martello", "scettro", "spadone", "pastorale"] else clampi(int(cl[1]), 1, 4)
 	var p := Personaggio.umano("base_uomo", wear, _arma_gioco(arma), grado, Color(0.62, 0.47, 0.36), tinte.fascia)
-	p.metti_testa(String(u.get("testa", "short")), Color(0.08, 0.07, 0.06), tinte.stoffa.darkened(0.25))
+	# sotto un elmo niente capelli: ciuffi e crocchie bucavano la calotta
+	var elmo := (u.get("capi", []) as Array).any(func(c: Variant) -> bool: return String(c).begins_with("elmo_"))
+	p.metti_testa("bald" if elmo else String(u.get("testa", "short")), Color(0.08, 0.07, 0.06), tinte.stoffa.darkened(0.25))
 	_arma_speciale(p, arma, tinte)
 	for a in u.get("acc", []):
 		_accessorio(p, String(a), u, tinte)
@@ -546,7 +551,7 @@ static func _accessorio(p: Personaggio, a: String, u: Dictionary, tinte: Diction
 
 ## Armi che il gioco non ha: si tiene la presa del bastone (verticale, puntale a terra) e si cambia la forma.
 static func _arma_speciale(p: Personaggio, arma: String, tinte: Dictionary) -> void:
-	if not arma in ["lancia", "falcione", "cerbottana", "martello", "scettro"]:
+	if not arma in ["lancia", "falcione", "cerbottana", "martello", "scettro", "spadone", "pastorale"]:
 		return
 	for a in p.armi:
 		var n := a as Node3D
@@ -595,6 +600,72 @@ static func _arma_speciale(p: Personaggio, arma: String, tinte: Dictionary) -> v
 				n.add_child(fascia)
 				Mostri._cil(0.0, 0.07, 0.24, Vector3(0, 1.2, -0.28), scuro, n, Vector3(-PI * 0.5, 0, 0), 4)
 				Mostri._cil(0.05, 0.04, 0.1, Vector3(0, 1.02, 0), oro, n, Vector3.ZERO, 8)
+			"pastorale":
+				# il bastone di Shen: ferro nero, un uncino a voluta e la lanterna più grande della Cripta appesa in cima
+				var nero := Forme.acciaio(Color(0.15, 0.14, 0.18), 0.5)
+				var br := Forme.acciaio(Color(0.52, 0.42, 0.24), 0.38)
+				Mostri._cil(0.022, 0.026, 2.75, Vector3(0, 0.39, 0), nero, n, Vector3.ZERO, 8)
+				var pt: Array = []
+				var ra: Array = []
+				for i in range(15):
+					var giro := PI - 4.6 * i / 14.0
+					var rr := 0.21 - 0.0075 * i
+					pt.append(Vector3(0, 1.80 + sin(giro) * rr, 0.20 + cos(giro) * rr))
+					ra.append(0.022 - 0.0011 * i)
+				Forme.tubo(pt, ra, nero, n, 7)
+				for y in [-0.9, -0.2, 0.75, 1.55]:
+					Mostri._cil(0.034, 0.034, 0.045, Vector3(0, y, 0), br, n, Vector3.ZERO, 8)
+				Mostri._cil(0.0, 0.035, 0.14, Vector3(0, -1.05, 0), br, n, Vector3(PI, 0, 0), 6)
+				var cen := Vector3(0, 1.50, 0.375)
+				Mostri._cil(0.005, 0.005, 0.12, cen + Vector3(0, 0.29, 0), nero, n, Vector3.ZERO, 4)
+				Mostri._cil(0.07, 0.115, 0.035, cen + Vector3(0, 0.205, 0), br, n, Vector3.ZERO, 10)
+				Mostri._cil(0.10, 0.06, 0.03, cen - Vector3(0, 0.200, 0), br, n, Vector3.ZERO, 10)
+				Mostri._cil(0.006, 0.018, 0.16, cen - Vector3(0, 0.29, 0), Forme.opaco(Color(0.36, 0.12, 0.42), 0.9), n, Vector3.ZERO, 5)
+				var cl := CylinderMesh.new()
+				cl.top_radius = 0.5
+				cl.bottom_radius = 0.5
+				cl.height = 1.0
+				cl.radial_segments = 14
+				cl.rings = 9
+				var ml := MultiMesh.new()
+				ml.transform_format = MultiMesh.TRANSFORM_3D
+				ml.use_colors = true
+				ml.mesh = cl
+				ml.instance_count = 1
+				ml.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3(0.33, 0.40, 0.33)), cen))
+				ml.set_instance_color(0, Color(0.60, 0.26, 1.0))
+				var lz := ShaderMaterial.new()
+				lz.shader = load("res://shader/prova_lanterna.gdshader")
+				lz.set_shader_parameter("forza", 1.8)
+				var lm := MultiMeshInstance3D.new()
+				lm.multimesh = ml
+				lm.material_override = lz
+				lm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				n.add_child(lm)
+			"spadone":
+				# la spada di pietra del Giurato, quella piantata davanti alla statua: larga, sbreccata, con la scanalatura accesa
+				var pietra := Forme.opaco(Color(0.36, 0.39, 0.45), 0.9)
+				var scura := Forme.opaco(Color(0.17, 0.19, 0.23), 0.9)
+				var runa := Forme.luce(Color(0.3, 0.98, 0.8), 2.4)
+				Mostri._cil(0.026, 0.030, 1.30, Vector3(0, -0.28, 0), scura, n, Vector3.ZERO, 8)
+				Mostri._cil(0.05, 0.05, 0.07, Vector3(0, -0.95, 0), pietra, n, Vector3.ZERO, 8)
+				var gu := BoxMesh.new()
+				gu.size = Vector3(0.62, 0.085, 0.11)
+				var mg := MeshInstance3D.new()
+				mg.mesh = gu
+				mg.material_override = scura
+				mg.position = Vector3(0, 0.38, 0)
+				n.add_child(mg)
+				Forme.lama(Forme.profilo(0.41, 1.52, 0.200, 0.165, 0.0, 0.036, 0.13, [[0.34, 0.06, -0.035], [0.71, 0.05, -0.028]], 0.0, 0.0, [[0.52, 0.07, -0.032]]), pietra, n)
+				var sc := BoxMesh.new()
+				sc.size = Vector3(0.022, 1.02, 0.078)
+				var ms := MeshInstance3D.new()
+				ms.mesh = sc
+				ms.material_override = runa
+				ms.position = Vector3(0, 0.98, 0)
+				ms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				ms.set_meta(Forme.ACCENDI, true)
+				n.add_child(ms)
 			"scettro":
 				# lo scettro del Re: asta d'oro, disco del sole coi raggi
 				Mostri._cil(0.018, 0.022, 2.3, Vector3(0, 0.2, 0), oro, n, Vector3.ZERO, 8)

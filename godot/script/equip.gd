@@ -78,6 +78,27 @@ static func tema(tipo: String, up: int) -> Dictionary:
 	return {"nome": l.nome, "stile": stile, "c1": c[0], "c2": c[1], "quante": l.quante, "passo": passo}
 
 
+## Uno sbuffo di fumo, a fiocchi e con gli orli sfilacciati: con la sfumatura tonda dell'alone il fumo scuro ai piedi sembrava
+## una palla nera.
+static var _tex_fumo: ImageTexture = null
+static func sbuffo() -> ImageTexture:
+	if _tex_fumo == null:
+		var n := 96
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var rumore := FastNoiseLite.new()
+		rumore.seed = 7
+		rumore.frequency = 0.034
+		rumore.fractal_octaves = 4
+		for y in range(n):
+			for x in range(n):
+				var r := (Vector2(x + 0.5, y + 0.5) / n * 2.0 - Vector2.ONE).length()
+				var f := clampf(rumore.get_noise_2d(x, y) * 0.9 + 0.5, 0.0, 1.0)
+				var a := smoothstep(1.05, 0.1, r + (0.5 - f) * 0.9) * smoothstep(0.18, 0.72, f) * smoothstep(1.0, 0.66, r)
+				img.set_pixel(x, y, Color(1, 1, 1, a * 0.8))
+		_tex_fumo = ImageTexture.create_from_image(img)
+	return _tex_fumo
+
+
 ## Materiale per il fumo (non additivo: resta scuro sopra gli sfondi chiari).
 static var _mat_fumo: StandardMaterial3D = null
 static func mat_fumo() -> StandardMaterial3D:
@@ -87,7 +108,9 @@ static func mat_fumo() -> StandardMaterial3D:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = alone()
+		m.albedo_texture = sbuffo()
+		# senza, le particelle non ancora nate si vedono: nere, opache e tutte nell'origine del corpo (era la «palla nera»)
+		m.billboard_keep_scale = true
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		_mat_fumo = m
 	return _mat_fumo
@@ -111,6 +134,16 @@ static func particelle(genitore: Node3D, quante: int, misura: float, vita: float
 	g.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
 	g.colors = PackedColorArray([Color(c1.r, c1.g, c1.b, 0.0), Color(c1.r, c1.g, c1.b, alfa), Color(c2.r, c2.g, c2.b, 0.0)])
 	p.color_ramp = g
+	if fumo:                     # ogni sbuffo per conto suo: girato, si allarga mentre sale
+		p.angle_min = -180.0
+		p.angle_max = 180.0
+		p.angular_velocity_min = -28.0
+		p.angular_velocity_max = 28.0
+		var cresce := Curve.new()
+		cresce.max_value = 2.0
+		cresce.add_point(Vector2(0.0, 0.55))
+		cresce.add_point(Vector2(1.0, 1.75))
+		p.scale_amount_curve = cresce
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	genitore.add_child(p)
 	return p
@@ -396,7 +429,12 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 	# la lama si accende
 	for n in arma.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		if mi != null and mi.has_meta(Forme.ACCENDI) and mi.material_override is StandardMaterial3D:
+		if mi != null and mi.has_meta(Forme.ACCENDI) and mi.material_override is ShaderMaterial:
+			var ms: ShaderMaterial = mi.material_override.duplicate()
+			ms.set_shader_parameter("brace", colore)
+			ms.set_shader_parameter("brace_forza", 0.45 if l.is_empty() else (0.8 + 0.13 * (up - 7)))
+			mi.material_override = ms
+		elif mi != null and mi.has_meta(Forme.ACCENDI) and mi.material_override is StandardMaterial3D:
 			var m: StandardMaterial3D = (mi.material_override as StandardMaterial3D).duplicate()
 			m.emission_enabled = true
 			m.emission = colore
@@ -518,9 +556,11 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 	arma.add_child(al)
 	if con_luce and up >= 9:
 		var luce := OmniLight3D.new()
-		luce.light_color = l.c1
-		luce.light_energy = 0.6 + 0.07 * (up - 9)
-		luce.omni_range = 3.5
+		# le armi corte stanno a un palmo dal corpo, e sono due: con la luce di una spada la figura diventava tutta verde
+		luce.light_color = (l.c1 as Color).lerp(Color.WHITE, 0.3)
+		luce.light_energy = (0.6 + 0.07 * (up - 9)) * (0.3 if lunga < 0.6 else 0.75)
+		luce.omni_range = 2.2 if lunga < 0.6 else 3.5
+		luce.light_specular = 0.3
 		luce.position = centro
 		arma.add_child(luce)
 	if String(l.nome) == "leggenda" and lunga >= 0.6:
@@ -584,11 +624,11 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 			p.lifetime = 0.5
 			p.initial_velocity_max = 2.2
 		"ombra":        # fumo scuro che striscia ai piedi
-			var fumo := particelle(corpo, 14 + 8 * passo, 0.45, 2.0, c2, Color(0.02, 0.02, 0.03), 0.5, true)
+			var fumo := particelle(corpo, 14 + 8 * passo, 0.42, 2.0, c2.lerp(c1, 0.18), c2, 0.34, true)
 			fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 			fumo.emission_ring_axis = Vector3.UP
-			fumo.emission_ring_radius = 0.8
-			fumo.emission_ring_inner_radius = 0.1
+			fumo.emission_ring_radius = 0.85
+			fumo.emission_ring_inner_radius = 0.45        # attorno ai piedi: in mezzo si ammassava in una macchia nera
 			fumo.emission_ring_height = 0.1
 			fumo.position.y = 0.15
 			fumo.gravity = Vector3(0, 0.25, 0)

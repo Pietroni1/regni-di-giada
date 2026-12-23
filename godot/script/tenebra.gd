@@ -339,6 +339,10 @@ func _meta_valori() -> Dictionary:
 	v["basso"] = (v.basso as Color).lerp(grigio_basso, chiuso * 0.85)
 	v["nubi"] = (v.nubi as Color).lerp(grigio_basso.lightened(0.15), chiuso * 0.6)
 	v["nebbia"] = (v.nebbia as Color).lerp(grigio_basso, chiuso * 0.7)
+	# la nebbia fitta è chiara: perla di giorno, del colore della luna che la attraversa di notte. Coi colori della zona
+	# (azzurro, blu) diventava un muro scuro anche alle nove del mattino
+	var fitta := clampf((float(c.m.nebbia) - 4.0) / 13.0, 0.0, 1.0)
+	v["nebbia"] = (v.nebbia as Color).lerp(Color(0.82, 0.82, 0.81).lerp(Color(0.14, 0.17, 0.26), n), 0.65 * fitta)
 	var sabbia := float(c.m.sabbia)
 	if sabbia > 0.01:
 		var rossa := Color(0.78, 0.4, 0.24).lerp(Color(0.22, 0.05, 0.1), n)
@@ -351,7 +355,9 @@ func _meta_valori() -> Dictionary:
 		v["nebbia"] = (v.nebbia as Color).lerp(cinerea, cenere * 0.7)
 		v["basso"] = (v.basso as Color).lerp(cinerea, cenere * 0.5)
 	v["coperto"] = cop
-	v["densita"] = minf(float(v.densita) * float(c.m.nebbia), 0.06)
+	# il tetto: a trenta metri si deve ancora vedere la sagoma di chi ti viene addosso (di notte l'aria è già più densa di
+	# suo, e a questa si somma la nebbia vera di `_nebbia_volumetrica`); la tempesta di sabbia può di più
+	v["densita"] = minf(float(v.densita) * float(c.m.nebbia), lerpf(0.0125, 0.0105, n) + 0.009 * sabbia)
 	v["sole_e"] = float(v.sole_e) * float(c.m.luce)
 	v["amb_e"] = float(v.amb_e) * lerpf(1.0, float(c.m.luce), 0.45 * (1.0 - n)) + 0.1 * n * chiuso      # di notte il maltempo non deve spegnere tutto
 	v["stelle"] = float(v.stelle) * (1.0 - chiuso)
@@ -380,7 +386,8 @@ func _process(dt: float) -> void:
 		if _conta <= 0.0:
 			_conta = 0.4
 			_meta = _zona_aperta()
-	# il lume del viandante: di notte chi gioca porta con sé un cerchio di luce calda (nella nebbia fa alone)
+	# il lume del viandante: di notte chi gioca porta con sé un cerchio di luce calda (nella nebbia fa alone). Sta un passo
+	# verso la visuale: si gioca vedendo le figure di spalle, e col lume sopra la testa erano sagome nere
 	if gioco != null and gioco.me != null:
 		if _lume_mio == null:
 			_lume_mio = OmniLight3D.new()
@@ -390,9 +397,13 @@ func _process(dt: float) -> void:
 			_lume_mio.shadow_enabled = false
 			_lume_mio.light_volumetric_fog_energy = 0.6
 			add_child(_lume_mio)
-		_lume_mio.global_position = gioco.me.global_position + Vector3(0, 2.4, 0)
-		_lume_mio.light_energy = 0.55 * smoothstep(0.3, 0.8, _notte_ora) * (0.75 if _dentro else 1.0)
+		var verso: Vector3 = gioco.cam.global_position - gioco.me.global_position if gioco.cam != null else Vector3.ZERO
+		verso.y = 0.0
+		verso = verso.limit_length(1.0) * 1.9
+		_lume_mio.global_position = gioco.me.global_position + Vector3(0, 2.9, 0) + verso + verso.cross(Vector3.UP) * 0.35
+		_lume_mio.light_energy = 0.85 * smoothstep(0.3, 0.8, _notte_ora) * (0.75 if _dentro else 1.0)
 		_lume_mio.visible = _lume_mio.light_energy > 0.02
+	_schiarisci_figure()
 	# le luci dei villaggi (lanterne di pietra) quasi spente di giorno e piene di notte; le falene solo di notte
 	_t_luci -= dt
 	if _t_luci <= 0.0:
@@ -418,6 +429,64 @@ func _process(dt: float) -> void:
 	_applica_valori()
 
 
+## Le luci delle figure: di notte personaggi e mostri controluna erano sagome nere e di vesti, corazze e volti non restava
+## niente. Una luce tenue, color luna, viene da sopra la spalla di chi guarda; un'altra, più viva, da dietro la figura e
+## dall'alto, e ne disegna il contorno (spalle, elmi, lame) anche quando la pietra o la stoffa sono nere. Toccano SOLO
+## loro (livello FIGURE): terreno, case e nebbia non le vedono, così la notte resta notte. Il livello si dà a ogni figura
+## appena nasce, e poi a una per fotogramma, a turno: armi, auree e capi si rifanno quando cambia l'equipaggiamento.
+const FIGURE := 1 << 9
+var _luce_figure: DirectionalLight3D
+var _controluce: DirectionalLight3D
+var _giro_f := 0
+func _schiarisci_figure() -> void:
+	if gioco == null or gioco.me == null or gioco.cam == null:
+		return
+	if _luce_figure == null:
+		_luce_figure = _luce_di_figura(Color(0.74, 0.83, 1.0), 0.6)
+		_controluce = _luce_di_figura(Color(0.55, 0.76, 1.0), 1.0)
+	var quanta := smoothstep(0.35, 0.9, _notte_ora) * (0.6 if _dentro else 1.0)
+	_luce_figure.light_energy = 0.55 * quanta
+	_controluce.light_energy = 1.7 * quanta
+	_luce_figure.visible = quanta > 0.05
+	_controluce.visible = quanta > 0.05
+	if quanta <= 0.05:
+		return
+	_luce_figure.global_basis = gioco.cam.global_basis * Basis.from_euler(Vector3(-0.35, 0.5, 0.0))
+	_controluce.global_basis = gioco.cam.global_basis * Basis.from_euler(Vector3(-0.55, PI - 0.55, 0.0))
+	var nuove := 0
+	for e: Entita in gioco.ents.values():
+		if e.corpo != null and e.tipo != "d" and not e.corpo.has_meta("figura"):
+			_e_figura(e)
+			nuove += 1
+			if nuove >= 12:                  # entrando in un villaggio ne arrivano decine insieme
+				break
+	_giro_f += 1
+	if _giro_f % 4 == 0:                     # un fotogramma su quattro tocca a chi gioca, gli altri a turno
+		_e_figura(gioco.me)
+	elif not gioco.ents.is_empty():
+		_e_figura(gioco.ents.values()[(_giro_f - _giro_f / 4) % gioco.ents.size()])
+
+
+func _e_figura(e: Entita) -> void:
+	if e == null or e.corpo == null or e.tipo == "d":
+		return
+	e.corpo.set_meta("figura", true)
+	for n in e.corpo.find_children("*", "GeometryInstance3D", true, false):          # anche i MultiMesh: le serpi, le raggiere dei boss
+		(n as GeometryInstance3D).layers |= FIGURE
+
+
+func _luce_di_figura(colore: Color, lucido: float) -> DirectionalLight3D:
+	var l := DirectionalLight3D.new()
+	l.light_cull_mask = FIGURE
+	l.light_color = colore
+	l.light_specular = lucido
+	l.light_volumetric_fog_energy = 0.0
+	l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	l.shadow_enabled = false
+	add_child(l)
+	return l
+
+
 func _applica_valori() -> void:
 	var c: Cielo = gioco.cielo if gioco != null else null
 	var lampo := c.lampo if c != null else 0.0
@@ -437,7 +506,7 @@ func _applica_valori() -> void:
 	_cielo.set_shader_parameter("lampo", lampo)
 	# con la nebbia fitta anche il cielo si vela, soprattutto verso l'orizzonte
 	_cielo.set_shader_parameter("foschia", _ora.nebbia)
-	_cielo.set_shader_parameter("foschia_forza", clampf((float(_ora.densita) - 0.004) / 0.022, 0.0, 1.0))
+	_cielo.set_shader_parameter("foschia_forza", clampf((float(_ora.densita) - 0.0055) / 0.012, 0.0, 1.0))
 	# la notte per gli shader (terreno che sfuma fra le due pile, funghi e cristalli che si accendono)
 	var n := 1.0 if (_prova != "" or c == null) else c.notte()
 	RenderingServer.global_shader_parameter_set(&"notte", n)
@@ -489,14 +558,14 @@ func _nebbia_volumetrica(n: float, c: Cielo) -> void:
 	var cr := c.crepuscolo() if (c != null and _prova == "") else 0.0
 	var tempo_nebbia := clampf((float(c.m.nebbia) - 1.0) / 16.0, 0.0, 1.0) if c != null else 0.0
 	var pioggia := float(c.m.pioggia) if c != null else 0.0
-	var velo := lerpf(0.003, 0.0055, n) + cr * 0.006 + tempo_nebbia * lerpf(0.03, 0.012, n) + pioggia * 0.006
+	var velo := lerpf(0.003, 0.0055, n) + cr * 0.004 + tempo_nebbia * lerpf(0.005, 0.0035, n) + pioggia * 0.004
 	env.volumetric_fog_density = velo
 	var col: Color = _ora.nebbia
 	env.volumetric_fog_albedo = col.lerp(Color(0.8, 0.82, 0.9), 0.5 * (1.0 - n))
 	# di notte la nebbia ha un chiarore suo (la luna che la attraversa): senza, diventava un sipario nero
 	# (anche di giorno: col sole basso la nebbia all'ombra di un monte restava blu scuro)
 	env.volumetric_fog_emission = col.lerp(_ora.astro, 0.3 * n)
-	env.volumetric_fog_emission_energy = lerpf(0.42, 0.55, n)
+	env.volumetric_fog_emission_energy = lerpf(0.42 + 0.35 * tempo_nebbia, 0.55, n)
 	env.volumetric_fog_ambient_inject = 0.9
 	var sole: DirectionalLight3D = get_tree().current_scene.get_node_or_null("Sole") if get_tree().current_scene != null else null
 	if sole != null:
@@ -504,7 +573,8 @@ func _nebbia_volumetrica(n: float, c: Cielo) -> void:
 	if _nebbia == null:
 		return
 	_nebbia.visible = not _dentro and _zona == "" and _prova == ""
-	var banchi := lerpf(0.02, 0.15, n) + cr * 0.22 + tempo_nebbia * 0.55 + pioggia * 0.1
+	# (con la nebbia i banchi crescono di poco: a mezzo metro di densità per metro non si vedeva più nemmeno chi gioca)
+	var banchi := lerpf(0.02, 0.15, n) + cr * 0.09 * (1.0 - 0.5 * tempo_nebbia) + tempo_nebbia * lerpf(0.16, 0.08, n) + pioggia * 0.1
 	# nelle mappe lontane gli stessi banchi, con le altezze della mappa (la Selva ne ha di più, la Distesa di meno)
 	var mat := _mat_nebbia
 	var in_mappa := not _dentro and _prova == "" and BANCHI_MAPPE.has(_zona)
@@ -518,9 +588,11 @@ func _nebbia_volumetrica(n: float, c: Cielo) -> void:
 	if mat == null:
 		return
 	mat.set_shader_parameter("densita", banchi)
-	mat.set_shader_parameter("spessore", 2.4 + tempo_nebbia * 3.0 + cr * 0.8)
+	if gioco != null and gioco.me != null:
+		mat.set_shader_parameter("qui", gioco.me.global_position)
+	mat.set_shader_parameter("spessore", 2.4 + tempo_nebbia * 1.6 + cr * 0.8)
 	mat.set_shader_parameter("colore", col.lerp(Color(0.82, 0.86, 0.95), 0.45))
-	mat.set_shader_parameter("luce", col.lerp(_ora.astro, 0.35 * n) * lerpf(0.4, 0.7, n))
+	mat.set_shader_parameter("luce", col.lerp(_ora.astro, 0.35 * n) * lerpf(0.4 + 0.35 * tempo_nebbia, 0.7, n))
 
 
 ## Il materiale dei banchi bassi di una mappa lontana (si fa la prima volta che ci si entra).
@@ -1043,21 +1115,28 @@ func _crea_lucciole() -> void:
 	pm.scale_min = 0.6
 	pm.scale_max = 1.5
 	var sfuma := Gradient.new()
-	sfuma.set_color(0, Color(0.6, 1.0, 0.7, 0.0))
-	sfuma.add_point(0.25, Color(0.6, 1.0, 0.75, 1.0))
-	sfuma.add_point(0.75, Color(0.55, 0.8, 1.0, 1.0))
-	sfuma.set_color(sfuma.get_point_count() - 1, Color(0.6, 0.8, 1.0, 0.0))
+	# s'accendono e si spengono due volte nella loro vita, dal giallo verde al turchese
+	sfuma.set_color(0, Color(0.85, 1.0, 0.42, 0.0))
+	sfuma.set_color(1, Color(0.45, 0.95, 0.8, 0.0))
+	for k in [[0.18, Color(0.88, 1.0, 0.42, 1.0)], [0.42, Color(0.8, 1.0, 0.5, 0.7)], [0.52, Color(0.7, 1.0, 0.6, 0.12)], [0.66, Color(0.6, 1.0, 0.7, 1.0)], [0.84, Color(0.5, 0.98, 0.78, 0.8)]]:
+		sfuma.add_point(k[0], k[1])
 	var gt := GradientTexture1D.new()
 	gt.gradient = sfuma
 	pm.color_ramp = gt
 	_lucciole.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.16, 0.16)
+	q.size = Vector2(0.26, 0.26)
 	var m := StandardMaterial3D.new()
-	# un puntino tondo e morbido (senza texture il quadrato si vedeva)
+	# un cuore minuscolo e un alone largo e tenue: a disco pieno, da vicino, parevano palle di neve
 	var tondo := Gradient.new()
 	tondo.set_color(0, Color(1, 1, 1, 1))
 	tondo.set_color(1, Color(1, 1, 1, 0))
+	tondo.add_point(0.13, Color(1, 1, 1, 0.95))
+	tondo.add_point(0.22, Color(1, 1, 1, 0.24))
+	tondo.add_point(0.55, Color(1, 1, 1, 0.06))
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 1.5
+	m.distance_fade_max_distance = 6.0
 	var gt2 := GradientTexture2D.new()
 	gt2.gradient = tondo
 	gt2.fill = GradientTexture2D.FILL_RADIAL

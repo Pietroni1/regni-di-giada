@@ -37,6 +37,7 @@ uniform int stile_luce = 0;         // 1 fulmine, 2 ombra, 3 fiamma, 4 astrale
 uniform vec3 luce1 : source_color = vec3(0.5, 0.8, 1.0);
 uniform vec3 luce2 : source_color = vec3(1.0);
 uniform float forza_luce = 0.0;
+global uniform float notte;
 
 varying vec3 rp;        // posizione a riposo (x, quota, lunghezza)
 varying float libero;
@@ -69,6 +70,59 @@ float bianco(vec3 p) {
 		b = max(b, smoothstep(larg, larg * 0.7, dist) * step(-0.02, dors));
 	}
 	return b;
+}
+
+// Il destriero del livello massimo, di notte, non ha più un mantello: il corpo è un pezzo di cielo della sua classe.
+//   1 Lama: nube di tempesta coi lampi dentro · 2 Ombra: eclissi, nero con vene viola che respirano ·
+//   3 Monaco: carbone che cova brace · 4 Mistico: una galassia, con le stelle legate in costellazioni
+// Lavora sulla posizione a riposo: il disegno resta fermo sul corpo che si muove.
+void mantello_notturno(vec3 p, vec3 n, vec3 v, out vec3 alb, out vec3 emi) {
+	float t = TIME;
+	float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.2);
+	vec3 q = p * 3.2;
+	float nube = fbm3(q + vec3(0.0, -t * 0.05, t * 0.07));
+	float fina = fbm3(q * 2.6 + vec3(t * 0.06, 0.0, -t * 0.09) + nube * 1.5);
+	if (stile_luce == 1) {
+		alb = mix(vec3(0.012, 0.018, 0.04), vec3(0.09, 0.13, 0.24), smoothstep(0.30, 0.75, nube));
+		// i lampi: ora qui ora là, dietro la nube
+		float k = floor(t * 1.7);
+		vec3 dove = vec3((h21(vec2(k, 1.0)) - 0.5) * 0.5, 0.85 + 0.7 * h21(vec2(k, 2.0)), (h21(vec2(k, 3.0)) - 0.5) * 1.8);
+		float f = fract(t * 1.7);
+		float colpo = exp(-f * 7.0) * (0.55 + 0.45 * step(0.5, fract(f * 9.0)));
+		float dentro = exp(-dot(p - dove, p - dove) * 5.5) * colpo;
+		float vena = 1.0 - smoothstep(0.0, 0.045, abs(fina - 0.5));
+		emi = luce1 * (dentro * (0.5 + 1.6 * fina) + vena * (0.10 + 2.4 * dentro)) * 1.6;
+		emi += luce1 * fr * 0.55;
+	} else if (stile_luce == 2) {
+		alb = vec3(0.004, 0.003, 0.008) + vec3(0.035, 0.012, 0.055) * smoothstep(0.45, 0.8, nube);
+		float respiro = 0.6 + 0.4 * sin(t * 0.9 + p.z * 2.0);
+		float vena = 1.0 - smoothstep(0.0, 0.03, abs(fina - 0.52));
+		emi = luce1 * vena * 0.55 * respiro + mix(luce1, vec3(1.0, 0.1, 0.25), 0.55) * pow(fr, 1.6) * 1.5;
+	} else if (stile_luce == 3) {
+		// (niente celle regolari: sembrava una giraffa) venature storte di brace, grosse e sottili, che si accendono
+		// a chiazze salendo dalle zampe al dorso, sotto una crosta di cenere
+		alb = vec3(0.016, 0.011, 0.010) + vec3(0.075, 0.060, 0.055) * smoothstep(0.4, 0.8, nube);
+		float cova = smoothstep(0.38, 0.72, fbm3(p * 1.9 + vec3(0.0, -t * 0.25, t * 0.05)));
+		float g = fbm3(p * vec3(7.0, 4.5, 7.0) + nube * 1.6), h = fbm3(p * vec3(17.0, 11.0, 17.0) + fina * 1.3);
+		float grossa = 1.0 - smoothstep(0.0, 0.012 + 0.026 * cova, abs(g - 0.5));
+		float sottile = (1.0 - smoothstep(0.0, 0.022, abs(h - 0.5))) * 0.55;
+		float crepa = max(grossa, sottile * cova);
+		emi = mix(luce1, luce2, crepa * cova) * (crepa * (0.22 + 2.1 * cova) + 0.16 * cova * cova);
+		emi += luce1 * fr * 0.40;
+	} else {
+		alb = vec3(0.010, 0.014, 0.045);
+		// due bracci di nebulosa, uno azzurro e uno rosa
+		vec3 neb = mix(vec3(0.10, 0.22, 0.62), vec3(0.55, 0.20, 0.52), smoothstep(0.35, 0.7, fina)) * smoothstep(0.42, 0.85, nube);
+		// le stelle: due grandezze, che tremano ognuna per conto suo
+		vec2 a = vec2(p.z * 1.0 + sign(p.x) * 3.7, p.y) ;
+		vec2 g1 = a * 26.0, g2 = a * 11.0;
+		vec2 c1 = floor(g1), c2 = floor(g2);
+		float s1 = length(fract(g1) - 0.2 - 0.6 * vec2(h21(c1), h21(c1 + 7.0)));
+		float s2 = length(fract(g2) - 0.25 - 0.5 * vec2(h21(c2 + 3.0), h21(c2 + 11.0)));
+		float st = (1.0 - smoothstep(0.02, 0.10, s1)) * step(0.55, h21(c1 + 19.0)) * (0.5 + 0.5 * sin(t * 2.0 + h21(c1) * 40.0));
+		st += (1.0 - smoothstep(0.02, 0.09, s2)) * step(0.45, h21(c2 + 23.0)) * 1.8 * (0.7 + 0.3 * sin(t * 1.3 + h21(c2) * 40.0));
+		emi = neb * 1.7 + mix(luce1, luce2, h21(c2)) * st * 1.9 + luce1 * fr * 0.8;
+	}
 }
 
 // materiali: colore, luce propria, ruvidità, metallo
@@ -109,6 +163,15 @@ void destriero(vec2 uv, vec2 uv2, vec3 n_vista, vec3 vista, out vec3 alb, out ve
 		float cv = (uv.y - 0.5) * 2.0;
 		c *= (0.5 + 0.5 * ao) * (1.0 + 0.18 * cv);
 		rough = 0.5;
+		// il cielo della notte sale dalle zampe alla testa mentre cala il sole
+		if (stile_luce > 0 && notte > 0.02) {
+			float desto = smoothstep(0.0, 0.35, notte * 1.35 - 0.36 * clamp(rp.y / 2.2, 0.0, 1.0) - 0.12 * rum(rp.zy * 9.0));
+			vec3 na, ne;
+			mantello_notturno(rp, n_vista, vista, na, ne);
+			c = mix(c, na * (0.6 + 0.4 * ao), desto);
+			emi += ne * desto * (0.55 + 0.45 * ao) * max(forza_luce, 0.8) * 0.8;
+			rough = mix(rough, 0.38, desto);
+		}
 	} else if (s < 1.5) {
 		// ---------------- crini: fili lungo la ciocca, radice scura, punta sfibrata
 		float filo = rum(vec2(uv.y * 9.0 + rp.z * 70.0 + rp.x * 40.0, lungo * 4.0));

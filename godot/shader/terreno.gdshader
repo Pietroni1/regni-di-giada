@@ -16,12 +16,14 @@ uniform sampler2D variazione : filter_linear_mipmap, repeat_enable;
 uniform float tono = 1.45;          // esponente applicato ai colori delle texture (2.2 = conversione piena da sRGB)
 uniform float meta = 300.0;
 uniform float passo = 5.0;          // metri coperti da un riquadro di texture
+uniform int giranti = 23;           // materiali senza un verso, un bit per strato (Mondo.senza_verso): prato, secco, bosco, terra
 uniform vec2 centro = vec2(0.0);    // centro dei pesi (mappe lontane: il centro della mappa; tiene piccoli i numeri)
 uniform vec3 tinta = vec3(1.0);     // colore sopra le texture (mappe: la cenere delle Vestigia)
 uniform float grigio = 0.0;         // quanto colore si toglie alle texture prima della tinta
 uniform float pelo = -1000.0;       // quota dell'acqua: a riva la terra è bagnata, più scura e lucida
 
 varying vec3 pm;   // posizione nel mondo
+varying vec3 nm;   // normale nel mondo
 
 vec3 rilievo(vec3 n, vec3 pos, float h, float forza) {
 	vec3 dpx = dFdx(pos), dpy = dFdy(pos);
@@ -34,6 +36,26 @@ vec3 rilievo(vec3 n, vec3 pos, float h, float forza) {
 
 void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	nm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+}
+
+// un materiale nella pila dell'ora che è (tutte e due solo all'alba e al tramonto)
+vec4 strato(vec2 uv, float i, vec2 dx, vec2 dy) {
+	if (notte < 0.01) return textureGrad(strati, vec3(uv, i), dx, dy);
+	if (notte > 0.99) return textureGrad(strati_notte, vec3(uv, i), dx, dy);
+	return mix(textureGrad(strati, vec3(uv, i), dx, dy), textureGrad(strati_notte, vec3(uv, i), dx, dy), notte);
+}
+
+// Lo stesso riquadro ogni cinque metri si vedeva (i fiori in griglia): i materiali senza un verso, a chiazze, si leggono girati di
+// 126 gradi e spostati; dove le due versioni si incontrano vince la più alta, come fra due materiali.
+const mat2 GIRO = mat2(vec2(-0.55, 0.76), vec2(-0.76, -0.55));
+vec4 strato_vario(vec2 uv, int i, vec2 dx, vec2 dy, float giro) {
+	float k = ((giranti >> i) & 1) == 1 ? giro : 0.0;
+	if (k < 0.01) return strato(uv, float(i), dx, dy);
+	vec4 b = strato(GIRO * uv + 0.37, float(i), GIRO * dx, GIRO * dy);
+	if (k > 0.99) return b;
+	vec4 a = strato(uv, float(i), dx, dy);
+	return mix(a, b, smoothstep(-0.12, 0.12, (k - 0.5) * 1.2 + (b.a - a.a) * 0.5));
 }
 
 void fragment() {
@@ -43,19 +65,19 @@ void fragment() {
 	vec4 b = texture(pesi_b, uvm);
 	vec3 var = texture(variazione, lp / 97.0).rgb;
 	vec2 uv = lp / passo;
-	vec2 dx = dFdx(uv), dy = dFdy(uv);
+	// da lontano si prendono livelli più sfumati: i pendii in fondo, di notte e col contrasto della passata finale, erano una
+	// grana di puntini
+	float sfuma = 1.0 + (1.8 + 7.0 * notte) * smoothstep(28.0, 150.0, length(VERTEX));
+	vec2 dx = dFdx(uv) * sfuma, dy = dFdy(uv) * sfuma;
 	float tot = a.r + a.g + a.b + a.a + b.r + b.g + b.b;
 	float pesi[8] = float[8](max(0.0, 1.0 - tot), a.r, a.g, a.b, a.a, b.r, b.g, b.b);
+	float giro = smoothstep(0.45, 0.55, texture(variazione, lp / 26.0).b);
 	// si campionano solo i materiali presenti in quel punto (di solito uno o due)
 	vec3 col = vec3(0.0);
 	float somma = 0.0, alt = 0.0;
 	for (int i = 0; i < 8; i++) {
 		if (pesi[i] > 0.02) {
-			// si campiona una pila sola quando è giorno pieno o notte piena, tutte e due solo all'alba e al tramonto
-			vec4 t;
-			if (notte < 0.01) t = textureGrad(strati, vec3(uv, float(i)), dx, dy);
-			else if (notte > 0.99) t = textureGrad(strati_notte, vec3(uv, float(i)), dx, dy);
-			else t = mix(textureGrad(strati, vec3(uv, float(i)), dx, dy), textureGrad(strati_notte, vec3(uv, float(i)), dx, dy), notte);
+			vec4 t = strato_vario(uv, i, dx, dy, giro);
 			// incastro: dove due materiali si incontrano vince quello più «alto» (ciuffi d'erba sopra la terra, lastre sopra l'erba)
 			float w = pesi[i] * (0.35 + t.a) * pesi[i];
 			col += t.rgb * w;
@@ -64,12 +86,27 @@ void fragment() {
 		}
 	}
 	col /= max(somma, 1e-4);
+	alt /= max(somma, 1e-4);
+	// i fianchi ripidi (rive scavate, salti di quota): le texture stese dall'alto vi si stiravano a strisce. Lì affiora la
+	// roccia, proiettata di lato, che sale fra le zolle secondo l'altezza dipinta
+	vec3 n = normalize(nm);
+	vec3 mx = dFdx(pm) * sfuma / passo, my = dFdy(pm) * sfuma / passo;
+	float ripido = 1.0 - smoothstep(0.58, 0.80, n.y);
+	if (ripido > 0.01) {
+		vec3 l3 = vec3(lp.x, -pm.y, lp.y) / passo;
+		float k = smoothstep(0.32, 0.68, abs(n.x) / (abs(n.x) + abs(n.z) + 1e-4));
+		vec4 r = vec4(0.0);
+		if (k > 0.01) r += strato(l3.zy, 5.0, vec2(mx.z, -mx.y), vec2(my.z, -my.y)) * k;
+		if (k < 0.99) r += strato(l3.xy + 0.37, 5.0, vec2(mx.x, -mx.y), vec2(my.x, -my.y)) * (1.0 - k);
+		float w = smoothstep(0.0, 0.5, ripido * 1.5 - (1.0 - r.a) * 0.5 - alt * 0.25);
+		col = mix(col, r.rgb, w);
+		alt = mix(alt, r.a, w);
+	}
 	// di notte i puntini molto chiari e saturi delle texture (spore, crepe di brace, schegge, fiorellini) fanno un filo di luce
 	float cmax = max(col.r, max(col.g, col.b)), cmin = min(col.r, min(col.g, col.b));
 	float acceso = smoothstep(0.72, 0.95, cmax) * smoothstep(0.4, 0.68, (cmax - cmin) / max(cmax, 0.001)) * notte;
 	col = pow(col, vec3(tono));
 	EMISSION = col * acceso * 1.5;
-	alt /= max(somma, 1e-4);
 	// toni che cambiano lentamente su decine di metri: rompono la ripetizione dei riquadri
 	col *= 0.78 + 0.44 * var.r;
 	col = mix(col, col * vec3(1.12, 1.04, 0.82), (var.g - 0.5) * 0.7 * pesi[0]);

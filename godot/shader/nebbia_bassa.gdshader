@@ -9,6 +9,8 @@ uniform float passo = 2.0;                 // metri fra due campioni
 uniform float lato = 301.0;                // campioni per lato
 uniform float densita = 0.0;
 uniform float spessore = 2.6;              // metri sopra il terreno
+uniform vec3 qui = vec3(0.0, -10000.0, 0.0);  // chi gioca: attorno a lui i banchi si aprono, sennò la visuale (otto metri alle spalle)
+                                           // lo guarda attraverso la nebbia
 uniform float pelo = -1000.0;               // quota dell'acqua
 uniform float quota_base = 6.0;            // sotto questa quota la nebbia ristagna di più (conche e rive)
 uniform vec3 colore : source_color = vec3(0.6, 0.7, 0.9);
@@ -24,7 +26,8 @@ void fog() {
 	float conca = 1.0 + 1.2 * smoothstep(quota_base + 4.0, quota_base - 2.0, h);
 	float strato = smoothstep(spessore * conca, 0.0, su) * step(-1.5, su);
 	float dentro = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-	DENSITY = densita * banchi * strato * conca * dentro;
+	float aperto = mix(0.22, 1.0, smoothstep(5.0, 13.0, distance(WORLD_POSITION.xz, qui.xz)));
+	DENSITY = densita * banchi * strato * conca * dentro * aperto;
 	ALBEDO = colore;
 	EMISSION = luce;
 }

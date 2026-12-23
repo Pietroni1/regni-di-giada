@@ -386,6 +386,7 @@ static func _materiale(tex: String, add: bool) -> StandardMaterial3D:
 	m.vertex_color_use_as_albedo = true
 	m.albedo_texture = _texture(tex) if tex != "" else Equip.alone()
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.billboard_keep_scale = not add          # vedi Equip.mat_fumo: le particelle non ancora nate non si devono vedere
 	_mat_p[k] = m
 	return m
 

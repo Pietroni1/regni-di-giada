@@ -10,6 +10,8 @@ extends Node3D
 ##   dell'aspetto (shared/aspetto.js), partendo da quello della classe; [--asp={"seg":3}] fissa altre voci; [--elmo=1] il
 ##   copricapo del grado in --gradi. --png=maestro,erbe,guardia [--regno=tigre]: i PNG di quei ruoli. Primo piano: --zoom=1 --passo=0.42 --mira=2.1
 ## Il grado 4 porta anche gli effetti dell'armatura +15 Leggendaria (aura e cerchio di rune di Equip).
+##   --notte=1 (o 0.5): luce di notte e l'uniforme globale `notte` a quel valore   --arma=bow: un'altra arma in mano
+##   --armi=spada,pugnale,arco,pugni,bastone --gradi=3,4 [--up=12]: le armi da sole, in fila (con --passo=0.5)
 
 const ARMI := {"lama": "sword", "ombra": "daggers", "monaco": "fists", "mistico": "staff"}
 
@@ -39,11 +41,13 @@ func _ready() -> void:
 	var regno := Color(0.16, 0.42, 0.82)
 	var passo := float(_arg.get("passo", "1.5"))
 	var yaw := float(_arg.get("yaw", "0"))
-	if _arg.has("varia"):
+	if _arg.has("armi"):
+		gradi = _rastrelliera(String(_arg.armi).split(","), gradi, passo, yaw)
+	elif _arg.has("varia"):
 		gradi = _varianti(classi[0], sessi[0], gradi[0], passo, yaw)
 	elif _arg.has("png"):
 		gradi = _persone(String(_arg.png).split(","), passo, yaw)
-	for i in range(gradi.size() if not (_arg.has("varia") or _arg.has("png")) else 0):
+	for i in range(gradi.size() if not (_arg.has("varia") or _arg.has("png") or _arg.has("armi")) else 0):
 		_figura(i, gradi, classi[mini(i, classi.size() - 1)], sessi[mini(i, sessi.size() - 1)] == "f", regno, passo, yaw)
 	var cam := Camera3D.new()
 	cam.fov = 26.0
@@ -144,7 +148,7 @@ func _figura(i: int, gradi: Array, classe: String, donna: bool, regno: Color, pa
 			wear[["cappello_paglia", "elmo_bronzo", "elmo_cornuto", "elmo_drago"][clampi(g, 1, 4) - 1]] = true
 		else:
 			wear["%s_e%d" % [classe, clampi(g, 1, 4)]] = colori
-	var p := Personaggio.umano(modello, wear, ARMI.get(classe, "sword"), clampi(g, 1, 4), Color(0.8, 0.56, 0.4), colori.fascia)
+	var p := Personaggio.umano(modello, wear, String(_arg.get("arma", ARMI.get(classe, "sword"))), clampi(g, 1, 4), Color(0.8, 0.56, 0.4), colori.fascia)
 	if _arg.has("tenebra"):                    # prova dello stile dark fantasy: copricapo, occhi, mantello e velo
 		var acc: Color = Tenebra.ACCENTI.get(classe, Color(0.6, 0.7, 1.0))
 		if not Tenebra.ha_modelli(modello, classe):
@@ -172,19 +176,59 @@ func _figura(i: int, gradi: Array, classe: String, donna: bool, regno: Color, pa
 	_posti.append(p.position)
 
 
+## Le armi da sole, sospese a mezz'aria, ognuna col lato piatto verso la visuale.
+func _rastrelliera(quali: PackedStringArray, gradi: Array, passo: float, yaw: float) -> Array:
+	const Forme := preload("res://script/forme_armi.gd")
+	const TIPO := {"spada": "sword", "pugnale": "daggers", "arco": "bow", "pugni": "fists", "bastone": "staff"}
+	var posti: Array = []
+	for q in quali:
+		for g in gradi:
+			posti.append([q, clampi(int(g), 1, 4)])
+	for i in range(posti.size()):
+		var n := Node3D.new()
+		n.position = Vector3((i - (posti.size() - 1) / 2.0) * passo, float(_arg.get("mira", "1.2")), 0)
+		n.rotation.y = yaw
+		add_child(n)
+		var a := Node3D.new()
+		n.add_child(a)
+		match String(posti[i][0]):
+			"spada":
+				Forme.spada(a, posti[i][1])
+				a.position.y = -0.55
+			"pugnale":
+				Forme.pugnale(a, posti[i][1])
+				a.position.y = -0.2
+			"arco":
+				Forme.arco(a, posti[i][1])
+				a.rotation.y = PI * 0.5
+			"pugni":
+				Forme.pugni(a, posti[i][1], -1.0)
+				a.rotation.y = PI * 0.5
+				a.rotation.x = 0.0
+			"bastone":
+				Forme.bastone(a, posti[i][1], 1.14)
+				a.position.y = -float(_arg.get("abbassa", "0.0"))
+		if _arg.has("up"):
+			Equip.effetti_arma(a, int(_arg.up), 3, false, TIPO[posti[i][0]])
+	return posti
+
+
 func _ambiente() -> void:
+	var notte := float(_arg.get("notte", "0"))
+	RenderingServer.global_shader_parameter_set("notte", notte)
+	Tenebra.buio = notte
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	var cielo := Sky.new()
 	var mat := ProceduralSkyMaterial.new()
-	mat.sky_top_color = Color(0.36, 0.55, 0.82)
-	mat.sky_horizon_color = Color(0.75, 0.8, 0.85)
-	mat.ground_horizon_color = Color(0.5, 0.52, 0.5)
+	mat.sky_top_color = Color(0.36, 0.55, 0.82).lerp(Color(0.03, 0.05, 0.14), notte)
+	mat.sky_horizon_color = Color(0.75, 0.8, 0.85).lerp(Color(0.10, 0.13, 0.28), notte)
+	mat.ground_horizon_color = Color(0.5, 0.52, 0.5).lerp(Color(0.05, 0.07, 0.14), notte)
 	cielo.sky_material = mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = cielo
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = lerpf(0.55, 1.5, notte)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
@@ -194,7 +238,8 @@ func _ambiente() -> void:
 	add_child(we)
 	var sole := DirectionalLight3D.new()
 	sole.rotation_degrees = Vector3(-48, 30, 0)
-	sole.light_energy = 1.3
+	sole.light_energy = lerpf(1.3, 0.55, notte)
+	sole.light_color = Color.WHITE.lerp(Color(0.62, 0.74, 1.0), notte)
 	sole.shadow_enabled = true
 	add_child(sole)
 	var terra := MeshInstance3D.new()

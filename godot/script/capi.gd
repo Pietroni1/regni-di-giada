@@ -3,11 +3,13 @@ extends RefCounted
 ## Le figure proprie dei boss: quello che si aggiunge sopra la ricetta di base (mostri.gd) perché ogni capo si
 ## riconosca dalla sagoma. Yan ha il cuore di fornace nel petto, le catene e i camini sulla schiena; il Re del Miraggio
 ## la corona alta, la maschera d'oro, il manto a strisce e i due anelli che gli girano attorno; la Madre delle Canne le
-## canne cave che le crescono dalla schiena; Lian la falce di luna dietro il capo e la tiara di petali.
+## canne cave che le crescono dalla schiena; Lian la falce di luna dietro il capo e la tiara di petali; il Generale Senza
+## Volto la maschera liscia e la raggiera delle facce che ha preso ai suoi soldati; Shen, il Custode Insonne, il giogo
+## con le lanterne e l'aureola di occhi che non si chiudono; il Giurato una fiamma fredda al posto della testa.
 ## Tutto è agganciato alle ossa (o ai perni delle figure fluttuanti): segue le animazioni senza conti in più.
 
 const Forme := preload("res://script/forme_armi.gd")
-const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "dama_luna", "colui_che_sedeva"]
+const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "dama_luna", "colui_che_sedeva", "generale", "custode_insonne", "giurato_caduto"]
 
 
 static func vesti(p: Personaggio, ty: String) -> void:
@@ -17,6 +19,9 @@ static func vesti(p: Personaggio, ty: String) -> void:
 		"madre_canne": _madre(p)
 		"dama_luna": _lian(p)
 		"colui_che_sedeva": _sedeva(p)
+		"generale": _generale(p)
+		"custode_insonne": _insonne(p)
+		"giurato_caduto": _giurato(p)
 
 
 static func _senza_ombra(mi: MeshInstance3D) -> MeshInstance3D:
@@ -272,3 +277,267 @@ static func _sedeva(p: Personaggio) -> void:
 		if k % 3 == 0:
 			var runa := _senza_ombra(Mostri._sfera(0.018, Vector3(sin(a) * 0.55, cos(a) * 0.55, 0.04), viola, anello, Vector3(1.2, 1.2, 0.4)))
 			runa.rotation.z = -a
+
+
+# ------------------------------------------------------------------ il Generale Senza Volto (Altopiano)
+## Sotto l'elmo non c'è nessuno: una maschera liscia di porcellana, senza occhi né bocca, con una crepa che arde. Le facce
+## le ha prese ai suoi: sette maschere d'argilla aperte a raggiera dietro il capo, ognuna con la sua ultima espressione.
+static func _generale(p: Personaggio) -> void:
+	if p.scheletro == null:
+		return
+	var t := Mostri._testa(p)
+	var ba: Node3D = t[0]
+	var centro: Vector3 = t[1]
+	var r: float = t[2]
+	var porcellana := Forme.opaco(Color(0.93, 0.89, 0.81), 0.42)
+	var argilla := Forme.opaco(Color(0.60, 0.36, 0.24), 0.85)
+	var scura := Forme.opaco(Color(0.44, 0.25, 0.17), 0.9)
+	var brace := Forme.luce(Color(1.0, 0.40, 0.10), 3.0)
+	var oro := Forme.acciaio(Color(0.86, 0.62, 0.24), 0.3)
+	# il volto che non c'è, e la crepa che lo attraversa dalla fronte al mento
+	var cv := centro + Vector3(0, -0.026, r * 0.60)
+	var rv := Vector3(0.86, 1.16, 0.84) * r * 0.92
+	Mostri._sfera(r * 0.92, cv, porcellana, ba, Vector3(0.86, 1.16, 0.84))
+	var pt: Array = []
+	var ra: Array = []
+	for q: Vector2 in [Vector2(0.030, 0.100), Vector2(0.008, 0.070), Vector2(0.027, 0.044), Vector2(0.002, 0.014), Vector2(0.020, -0.014), Vector2(-0.012, -0.052), Vector2(0.0, -0.088)]:
+		pt.append(cv + Vector3(q.x, q.y, rv.z * sqrt(maxf(0.0, 1.0 - pow(q.x / rv.x, 2.0) - pow(q.y / rv.y, 2.0)))))
+		ra.append(0.0042 if ra.size() in [2, 3] else 0.0026)
+	_senza_ombra(Forme.tubo(pt, ra, brace, ba, 5))
+	_senza_ombra(Forme.tubo([pt[3], cv + Vector3(-0.030, 0.030, rv.z * 0.93), cv + Vector3(-0.052, 0.022, rv.z * 0.80)], [0.003, 0.0022, 0.001], brace, ba, 5))
+	# sull'elmo una falce di luna d'oro, con le punte in su
+	var pf: Array = []
+	var rf: Array = []
+	for k in range(17):
+		var u := k / 16.0
+		var giro := lerpf(PI * 0.86, PI * 2.14, u)
+		pf.append(centro + Vector3(cos(giro) * 0.235, r * 2.55 + sin(giro) * 0.235, r * (1.34 - 0.55 * absf(u - 0.5) * 2.0)))
+		rf.append(0.0015 + 0.036 * pow(sin(PI * u), 0.8))
+	Forme.tubo(pf, rf, oro, ba, 8)
+	# la raggiera delle facce: un cerchio di ferro e sette maschere legate
+	var rag := Node3D.new()
+	rag.position = centro + Vector3(0, 0.02, -r * 1.75)
+	ba.add_child(rag)
+	Mostri._anello(0.46, 0.011, Forme.acciaio(Color(0.2, 0.17, 0.15), 0.5), rag, Vector3(0, 0, -0.03), Vector3(PI * 0.5, 0, 0), 28)
+	for k in range(7):
+		var a := (k - 3.0) * 0.50
+		var g := Node3D.new()
+		g.position = Vector3(sin(a) * 0.50, cos(a) * 0.50, 0.0)
+		g.rotation = Vector3(0.0, a * 0.16, -a * 0.34)           # appena inclinate: si devono leggere come facce
+		g.scale = Vector3.ONE * 1.34
+		rag.add_child(g)
+		Mostri._sfera(0.092, Vector3.ZERO, argilla if k % 2 == 0 else scura, g, Vector3(0.80, 1.14, 0.46))
+		# arcata e naso appena accennati
+		Mostri._cil(0.006, 0.013, 0.05, Vector3(0, 0.004, 0.043), argilla if k % 2 == 0 else scura, g, Vector3(0.12, 0, 0), 5)
+		var occhi: Vector3 = [Vector3(1.3, 0.5, 0.6), Vector3(1.0, 1.2, 0.6), Vector3(1.4, 0.35, 0.6), Vector3(1.1, 1.5, 0.6), Vector3(1.2, 0.8, 0.6), Vector3(1.5, 0.4, 0.6), Vector3(0.9, 1.3, 0.6)][k]
+		var bocca: Vector3 = [Vector3(1.3, 1.6, 0.6), Vector3(1.8, 0.4, 0.6), Vector3(1.1, 2.0, 0.6), Vector3(1.5, 2.3, 0.6), Vector3(2.0, 0.6, 0.6), Vector3(1.0, 1.5, 0.6), Vector3(1.9, 0.5, 0.6)][k]
+		for sx in [-1.0, 1.0]:
+			var o := _senza_ombra(Mostri._sfera(0.0125, Vector3(sx * 0.031, 0.026, 0.0345), brace, g, occhi))
+			o.rotation.z = sx * (0.35 if k in [0, 2, 5] else -0.25)
+		_senza_ombra(Mostri._sfera(0.0125, Vector3(0, -0.047, 0.0335), brace, g, bocca))
+
+
+# ------------------------------------------------------------------ Shen, il Custode Insonne (Cripta delle Mille Lanterne)
+## Veglia da mille anni sulle lanterne della Cripta e se ne porta addosso una parte: un giogo di ferro sulle spalle da
+## cui pendono, candele colate sugli spallacci, e dietro il capo l'aureola di occhi che non ha mai potuto chiudere.
+static func _insonne(p: Personaggio) -> void:
+	if p.scheletro == null:
+		return
+	var t := Mostri._testa(p)
+	var ba: Node3D = t[0]
+	var centro: Vector3 = t[1]
+	var r: float = t[2]
+	var petto := Mostri._osso(p, "chest")
+	var ferro := Forme.acciaio(Color(0.15, 0.14, 0.18), 0.5)
+	var bronzo := Forme.acciaio(Color(0.52, 0.42, 0.24), 0.38)
+	var cera := Forme.opaco(Color(0.86, 0.80, 0.66), 0.6)
+	# ---- l'aureola di occhi
+	if not Mostri._mat.has("occhi:insonne"):
+		var mo := ShaderMaterial.new()
+		mo.shader = load("res://shader/occhio_insonne.gdshader")
+		Mostri._mat["occhi:insonne"] = mo
+	var au := Node3D.new()
+	au.position = centro + Vector3(0, 0.05, -r * 1.7)
+	ba.add_child(au)
+	Mostri._anello(0.36, 0.012, bronzo, au, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 32)
+	Mostri._anello(0.52, 0.007, bronzo, au, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 36)
+	var q := QuadMesh.new()
+	q.size = Vector2(1.6, 1.0)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = q
+	mm.instance_count = 10
+	for k in range(9):
+		var a := (k - 4.0) * 0.56
+		var grande := 0.135 if k == 4 else 0.100
+		var b := Basis(Vector3(0, 0, 1), -a) * Basis.from_scale(Vector3(grande, grande, 1.0))
+		mm.set_instance_transform(k, Transform3D(b, Vector3(sin(a) * 0.44, cos(a) * 0.44, 0.012)))
+		# un raggio di bronzo fuori da ogni occhio
+		Mostri._cil(0.0, 0.016, 0.13, Vector3(sin(a) * 0.60, cos(a) * 0.60, 0), bronzo, au, Vector3(0, 0, -a), 4)
+	mm.set_instance_transform(9, Transform3D(Basis.from_scale(Vector3(0.001, 0.001, 0.001)), Vector3.ZERO))
+	var occhi := MultiMeshInstance3D.new()
+	occhi.multimesh = mm
+	occhi.material_override = Mostri._mat["occhi:insonne"]
+	occhi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	au.add_child(occhi)
+	# il più grande, in mezzo al petto, dentro una cornice di bronzo
+	var op := MeshInstance3D.new()
+	op.mesh = q
+	op.material_override = Mostri._mat["occhi:insonne"]
+	op.scale = Vector3(0.175, 0.175, 1.0)
+	op.position = Vector3(0, 0.115, 0.292)
+	op.rotation.x = -0.10
+	petto.add_child(_senza_ombra(op))
+	Mostri._sfera(0.16, Vector3(0, 0.115, 0.222), bronzo, petto, Vector3(1.12, 0.76, 0.40))
+	# una fascia di bronzo sulla fronte
+	Mostri._cil(r * 1.03, r * 1.05, 0.034, centro + Vector3(0, r * 0.52, 0.0), bronzo, ba, Vector3(0.10, 0, 0), 16)
+	# ---- il giogo e le lanterne appese
+	Forme.tubo([Vector3(-0.92, 0.36, -0.20), Vector3(-0.62, 0.47, -0.19), Vector3(-0.22, 0.45, -0.20), Vector3(0.22, 0.45, -0.20), Vector3(0.62, 0.47, -0.19), Vector3(0.92, 0.36, -0.20)],
+			[0.014, 0.024, 0.030, 0.030, 0.024, 0.014], ferro, petto, 7)
+	var posti := [[-0.90, 0.36, 0.30, 0.17], [-0.70, 0.44, 0.52, 0.14], [-0.50, 0.46, 0.20, 0.12], [0.50, 0.46, 0.34, 0.13], [0.70, 0.44, 0.16, 0.12], [0.90, 0.36, 0.48, 0.18]]
+	var cl := CylinderMesh.new()
+	cl.top_radius = 0.5
+	cl.bottom_radius = 0.5
+	cl.height = 1.0
+	cl.radial_segments = 12
+	cl.rings = 7
+	var ml := MultiMesh.new()
+	ml.transform_format = MultiMesh.TRANSFORM_3D
+	ml.use_colors = true
+	ml.mesh = cl
+	ml.instance_count = posti.size()
+	if not Mostri._mat.has("lanterne:insonne"):
+		var mz := ShaderMaterial.new()
+		mz.shader = load("res://shader/prova_lanterna.gdshader")
+		mz.set_shader_parameter("forza", 1.35)
+		Mostri._mat["lanterne:insonne"] = mz
+	for k in range(posti.size()):
+		var x: float = posti[k][0]
+		var y: float = posti[k][1]
+		var giu: float = posti[k][2]
+		var g: float = posti[k][3]
+		Mostri._cil(0.005, 0.005, giu, Vector3(x, y - giu * 0.5, -0.20), ferro, petto, Vector3.ZERO, 4)
+		var cen := Vector3(x, y - giu - g * 0.68, -0.20)
+		Mostri._cil(g * 0.30, g * 0.42, 0.022, cen + Vector3(0, g * 0.68, 0), bronzo, petto, Vector3.ZERO, 8)
+		Mostri._cil(g * 0.40, g * 0.26, 0.020, cen - Vector3(0, g * 0.68, 0), bronzo, petto, Vector3.ZERO, 8)
+		Mostri._cil(0.004, 0.012, 0.09, cen - Vector3(0, g * 0.68 + 0.05, 0), Forme.opaco(Color(0.36, 0.12, 0.42), 0.9), petto, Vector3.ZERO, 5)
+		ml.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(g * 1.12, g * 1.34, g * 1.12)), cen))
+		ml.set_instance_color(k, Color(1.0, 0.56, 0.18) if k in [1, 4] else Color(0.55, 0.24, 1.0))
+	var lan := MultiMeshInstance3D.new()
+	lan.multimesh = ml
+	lan.material_override = Mostri._mat["lanterne:insonne"]
+	lan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	petto.add_child(lan)
+	# ---- candele colate sulle spalle (nello shader della fiammella la larghezza è quella del quadrato, in metri veri)
+	if not Mostri._mesh.has("insonne:fiammella"):
+		var qf := QuadMesh.new()
+		qf.size = Vector2(0.15, 0.17)
+		Mostri._mesh["insonne:fiammella"] = qf
+	for c in [[-0.30, 0.335, 0.02, 0.10], [-0.25, 0.35, -0.06, 0.07], [-0.35, 0.31, -0.05, 0.05], [0.29, 0.34, 0.0, 0.08], [0.34, 0.315, -0.06, 0.11]]:
+		var alta: float = c[3]
+		var pos := Vector3(c[0], c[1], c[2])
+		Mostri._cil(0.020, 0.030, alta, pos + Vector3(0, alta * 0.5, 0), cera, petto, Vector3.ZERO, 7)
+		var fi := MeshInstance3D.new()
+		fi.mesh = Mostri._mesh["insonne:fiammella"]
+		fi.material_override = Famiglie._fiamma("insonne", Color(0.80, 0.52, 1.0), 1.9)
+		fi.position = pos + Vector3(0, alta + 0.075, 0)
+		petto.add_child(_senza_ombra(fi))
+
+
+# ------------------------------------------------------------------ il Giurato Senza Riposo (Tempio dei Giuramenti Infranti)
+## È la statua del tempio, quella senza testa: dal collo mozzo esce la fiamma fredda del rito. Porta incatenata alla schiena
+## la lastra su cui aveva giurato, spezzata, e sul petto il sigillo ancora acceso. (La testa è rimasta fra le colonne.)
+class SenzaTesta:
+	extends SkeletonModifier3D
+	# la testa si ritira nel collo dopo ogni animazione (e con lei capelli, elmo e quant'altro le sta attaccato)
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		var i := sk.find_bone("head") if sk != null else -1
+		if i >= 0:
+			sk.set_bone_pose_scale(i, Vector3.ONE * 0.001)
+
+
+## Un tratto inciso sulla faccia della lastra (z = 4 cm) da `a` a `b`, in metri.
+static func _tratto(lista: Array[Transform3D], a: Vector2, b: Vector2) -> void:
+	var d := b - a
+	var base := Basis(Vector3(d.x, d.y, 0.0), Vector3(-d.y, d.x, 0.0).normalized() * 0.0085, Vector3(0, 0, 0.012))
+	lista.append(Transform3D(base, Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 0.042)))
+
+
+static func _giurato(p: Personaggio) -> void:
+	if p.scheletro == null:
+		return
+	var via := SenzaTesta.new()
+	p.scheletro.add_child(via)
+	var collo := Mostri._osso(p, "neck")
+	var petto := Mostri._osso(p, "chest")
+	var pietra := Forme.opaco(Color(0.27, 0.30, 0.36), 0.95)
+	var chiara := Forme.opaco(Color(0.40, 0.43, 0.48), 0.95)
+	var ferro := Forme.acciaio(Color(0.13, 0.14, 0.16), 0.6)
+	var fredda := Color(0.30, 0.98, 0.80)
+	var runa := Forme.luce(fredda, 2.4)
+	# il collo mozzo: un moncone di pietra coi bordi rotti
+	Mostri._cil(0.088, 0.108, 0.10, Vector3(0, 0.055, 0.0), pietra, collo, Vector3.ZERO, 9)
+	for k in range(7):
+		var a := TAU * k / 7.0 + 0.3
+		var alta := 0.05 + 0.05 * float((k * 5) % 3)
+		Mostri._cil(0.004, 0.030, alta, Vector3(sin(a) * 0.072, 0.10 + alta * 0.4, cos(a) * 0.072), chiara if k % 2 == 0 else pietra, collo, Vector3(cos(a) * 0.2, a, -sin(a) * 0.2), 4)
+	_senza_ombra(Mostri._cil(0.070, 0.070, 0.012, Vector3(0, 0.108, 0), runa, collo, Vector3.ZERO, 9))
+	# la fiamma al posto della testa: una lingua grande e due più piccole, storte
+	for f in [[0.0, 0.50, 0.78, 1.04, 1.5], [-0.065, 0.33, 0.42, 0.60, 1.1], [0.07, 0.30, 0.38, 0.54, 1.1]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Famiglie._quadro()
+		mi.material_override = Famiglie._fiamma("giurato%s" % f[4], fredda, f[4])
+		mi.scale = Vector3(f[2], f[3], 1.0)
+		mi.position = Vector3(f[0], 0.06 + f[1], 0.0)
+		collo.add_child(_senza_ombra(mi))
+	# il sigillo sul petto (lo stesso rombo della statua) e le catene che ci si incrociano sopra
+	Forme.scatola(Vector3(0.15, 0.15, 0.035), Vector3(0, 0.12, 0.262), ferro, petto, Vector3(-0.10, 0, PI * 0.25))
+	_senza_ombra(Forme.scatola(Vector3(0.10, 0.10, 0.037), Vector3(0, 0.12, 0.268), runa, petto, Vector3(-0.10, 0, PI * 0.25)))
+	for sx in [-1.0, 1.0]:
+		for j in range(13):
+			var u := j / 12.0
+			var x := lerpf(sx * 0.225, -sx * 0.20, u)
+			var y := lerpf(0.33, -0.10, u)
+			var z := 0.262 - pow(absf(x) / 0.225, 2.0) * 0.095 - 0.020 * u
+			Mostri._anello(0.021, 0.0062, ferro, petto, Vector3(x, y, z), Vector3(PI * 0.5 if j % 2 == 0 else 0.25, 0.0, sx * 0.80), 8)
+	# la lastra del giuramento sulla schiena, più larga di lui, con un angolo rotto e le righe incise che ardono fredde
+	var la := Node3D.new()
+	la.position = Vector3(0, 0.16, -0.30)
+	la.rotation = Vector3(0.05, PI, 0.09)
+	petto.add_child(la)
+	var sag := PackedVector2Array([Vector2(-0.33, -0.52), Vector2(0.27, -0.56), Vector2(0.35, -0.30), Vector2(0.33, 0.30), Vector2(0.17, 0.36), Vector2(0.11, 0.52), Vector2(-0.10, 0.62), Vector2(-0.31, 0.50)])
+	Forme.estrudi(sag, 0.085, pietra, la)
+	# la scrittura è inventata: ogni segno un fusto con uno o due rami, e qualche punto (tutti i tratti in un disegno solo)
+	var tratti: Array[Transform3D] = []
+	var caso := RandomNumberGenerator.new()
+	caso.seed = 11
+	for j in range(7):
+		var y := 0.41 - j * 0.125
+		var x := -0.255
+		while x < [-0.02, 0.17, 0.23, 0.03, 0.25, 0.17, -0.09][j]:
+			var h := caso.randf_range(0.050, 0.076)
+			_tratto(tratti, Vector2(x, y - h * 0.5), Vector2(x + caso.randf_range(-0.008, 0.008), y + h * 0.5))
+			for r in range(caso.randi_range(1, 2)):
+				var alto := y + caso.randf_range(-0.40, 0.42) * h
+				_tratto(tratti, Vector2(x - caso.randf_range(0.0, 0.013), alto), Vector2(x + caso.randf_range(0.013, 0.028), alto + caso.randf_range(-0.020, 0.020)))
+			if caso.randf() < 0.35:
+				_tratto(tratti, Vector2(x + 0.020, y - 0.026), Vector2(x + 0.029, y - 0.026))
+			x += caso.randf_range(0.048, 0.064)
+	var scatolina := BoxMesh.new()
+	scatolina.size = Vector3.ONE
+	var ms := MultiMesh.new()
+	ms.transform_format = MultiMesh.TRANSFORM_3D
+	ms.mesh = scatolina
+	ms.instance_count = tratti.size()
+	for k in range(tratti.size()):
+		ms.set_instance_transform(k, tratti[k])
+	var scritta := MultiMeshInstance3D.new()
+	scritta.multimesh = ms
+	scritta.material_override = runa
+	scritta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	la.add_child(scritta)
+	# le catene che la reggono pendono spezzate dai fianchi
+	for sx in [-1.0, 1.0]:
+		for j in range(8):
+			Mostri._anello(0.024, 0.007, ferro, petto, Vector3(sx * (0.30 + 0.012 * j), 0.02 - j * 0.052, -0.26), Vector3(PI * 0.5 if j % 2 == 0 else 0.0, 0.0, PI * 0.5), 8)

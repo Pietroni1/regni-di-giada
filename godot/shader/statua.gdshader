@@ -12,6 +12,7 @@ uniform vec3 crepe_col : source_color = vec3(1.0, 0.45, 0.1);
 uniform float crepe_luce = 0.0;
 uniform float crepe = 1.0;         // quante crepe
 uniform float oro = 0.0;           // foglia d'oro sui rilievi (campioni)
+global uniform float notte;
 
 varying vec3 pl;
 varying vec3 nl;
@@ -45,11 +46,25 @@ void fragment() {
 	} else {
 		c *= 0.85 + 0.2 * fine;
 	}
-	// crepe e scheggiature
-	vec2 v = celle(p * 5.0 + m * 0.6);
-	float crepa = smoothstep(0.03, 0.0, v.x) * step(0.62, v.y) * crepe;
+	// crepe e scheggiature. Mai più sottili di un pixel e mezzo: da lontano si allargano e si smorzano, invece di rompersi in
+	// una manciata di puntini
+	float crepa, smorza, alone = 0.0;
+	if (crepe_luce > 0.0) {
+		// vene accese: corrono nella pietra senza spezzarsi (rumore nello spazio, non su un piano), a tratti
+		float n = rum3(pl * 4.2 + vec3(rum3(pl * 10.0), rum3(pl * 10.0 + 7.3), rum3(pl * 10.0 + 13.1)) * 0.6);
+		float largo = max(0.022, fwidth(n) * 1.4);
+		float tratto = smoothstep(0.40, 0.58, rum3(pl * 2.3 + 5.0));
+		crepa = smoothstep(largo, 0.0, abs(n - 0.5)) * tratto;
+		smorza = 0.022 / largo;
+		alone = exp(-abs(n - 0.5) * 13.0) * tratto;
+	} else {
+		vec2 v = celle(p * 5.0 + m * 0.6);
+		float largo = max(0.03, fwidth(v.x) * 1.4);
+		smorza = 0.03 / largo;
+		crepa = smoothstep(largo, 0.0, v.x) * step(0.62, v.y) * min(crepe, 1.0) * smorza;
+	}
 	float scheggia = smoothstep(0.7, 0.75, fbm3(pl * 9.0 + 5.0)) * crepe;
-	c = mix(c, c * 0.3, crepa);
+	c = mix(c, c * 0.3, min(crepa, 1.0));
 	c = mix(c, c * 1.25 + 0.04, scheggia * 0.6);
 	// foglia d'oro sugli spigoli in alto
 	float foglia = oro * smoothstep(0.55, 0.65, fbm3(pl * 4.0 + 2.0)) * smoothstep(0.0, 0.5, nl.y + 0.3);
@@ -59,8 +74,13 @@ void fragment() {
 	float ao = mix(1.0, occl, 0.8);
 	ALBEDO = c * (0.45 + 0.55 * ao);
 	NORMAL = rilievo(NORMAL, VERTEX, -crepa * 0.6 + m * 0.4 + fine * 0.15, 0.04);
-	EMISSION = crepe_col * crepe_luce * crepa * (0.75 + 0.25 * sin(TIME * 2.0 + m * 6.0));
-	ROUGHNESS = rough;
+	// attorno alle vene la pietra si scalda del loro colore; di notte di più, e un filo di luna sui bordi stacca la figura dal
+	// buio (la pietra scura non riflette quasi niente: restava una sagoma nera piena di puntini)
+	float respiro = 0.75 + 0.25 * sin(TIME * 2.0 + m * 6.0);
+	float bordo = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	EMISSION = crepe_col * crepe_luce * (crepa * smorza + alone * mix(0.05, 0.16, notte)) * respiro
+		+ mix(vec3(0.34, 0.44, 0.85), crepe_col, crepe_luce > 0.0 ? 0.3 : 0.0) * bordo * notte * 0.22 * (0.3 + 0.7 * ao);
+	ROUGHNESS = materia == 3 ? mix(rough, 0.5, notte) : rough;
 	METALLIC = metal;
 	SPECULAR = 0.3;
 }

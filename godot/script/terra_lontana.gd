@@ -83,6 +83,7 @@ func _terreno() -> void:
 		mat.set_shader_parameter("centro", Vector2(float(def.cx), float(def.cz)))
 		mat.set_shader_parameter("strati", Mondo.strati_da(STRATI.get(id, STRATI.arena)))
 		mat.set_shader_parameter("strati_notte", Mondo.strati_da(STRATI.get(id, STRATI.arena), true))
+		mat.set_shader_parameter("giranti", Mondo.senza_verso(STRATI.get(id, STRATI.arena)))
 		mat.set_shader_parameter("variazione", Mondo._immagine("res://texture/variazione.png"))
 		if def.tema.has("grigio"):
 			mat.set_shader_parameter("grigio", float(def.tema.grigio))

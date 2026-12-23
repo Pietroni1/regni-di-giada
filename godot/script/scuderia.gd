@@ -109,18 +109,22 @@ func _ready() -> void:
 
 
 func _ambiente() -> void:
+	# --notte=1: luce di notte e uniforme globale `notte` (i destrieri del livello massimo cambiano mantello)
+	var notte := float(_arg.get("notte", "0"))
+	RenderingServer.global_shader_parameter_set("notte", notte)
+	Tenebra.buio = notte
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	var cielo := Sky.new()
 	var mat := ProceduralSkyMaterial.new()
-	mat.sky_top_color = Color(0.36, 0.55, 0.82)
-	mat.sky_horizon_color = Color(0.75, 0.8, 0.85)
-	mat.ground_horizon_color = Color(0.5, 0.52, 0.5)
+	mat.sky_top_color = Color(0.36, 0.55, 0.82).lerp(Color(0.03, 0.05, 0.14), notte)
+	mat.sky_horizon_color = Color(0.75, 0.8, 0.85).lerp(Color(0.10, 0.13, 0.28), notte)
+	mat.ground_horizon_color = Color(0.5, 0.52, 0.5).lerp(Color(0.05, 0.07, 0.14), notte)
 	cielo.sky_material = mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = cielo
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = lerpf(0.55, 1.5, notte)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
@@ -130,7 +134,8 @@ func _ambiente() -> void:
 	add_child(we)
 	var sole := DirectionalLight3D.new()
 	sole.rotation_degrees = Vector3(-48, 30, 0)
-	sole.light_energy = 1.3
+	sole.light_energy = lerpf(1.3, 0.55, notte)
+	sole.light_color = Color.WHITE.lerp(Color(0.62, 0.74, 1.0), notte)
 	sole.shadow_enabled = true
 	sole.directional_shadow_max_distance = 60.0
 	add_child(sole)
