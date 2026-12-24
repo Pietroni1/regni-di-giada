@@ -3,7 +3,7 @@ extends Node3D
 ## Serve a guardare (e fotografare) le figure dei mostri: sagome, taglie, élite, animazioni.
 ##   godot --path godot res://scene/bestiario.tscn --fixed-fps 30 -- [--gruppo=lupi|bestie|spiriti|banditi|statue|capi|tutti]
 ##         [--lista=lupo,orso_nero,...] [--posa=fermo|passo|corsa|attacco|morte] [--colonne=6] [--yaw=0.5] [--notte=1] [--su=0.33: altezza della visuale]
-##         [--dopo=1.6] [--foto=cartella/nome.png] [--zoom=1] [--mira=1.0] [--nomi=0] [--pesa=1: disegni e triangoli]
+##         [--dopo=1.6] [--foto=cartella/nome.png] [--zoom=1] [--mira=1.0] [--nomi=0] [--pesa=1: disegni e triangoli] [--ferite=0.7: quanta vita ha perso]
 ## Gli obelischi hanno la loro figura (obelischi.gd) e qui si vedono solo con --lista.
 ##
 ## La striscia di un gesto (note/gesti.md, «Bestie»): tante copie della stessa figura, ferme a istanti diversi, in una foto sola. Più fitte
@@ -437,7 +437,11 @@ func _process(dt: float) -> void:
 			for e: Entita in _entita:
 				if e.corpo != null:
 					e.corpo.lancia()
-	elif posa == "morte" and not _morti and _t > 0.3:
+	if _arg.has("ferite") and _t > 0.15:                  # quanta vita ha perso: le crepe dei guerrieri vuoti
+		for e: Entita in _entita:
+			if e.corpo != null and e.corpo.has_method("stato"):
+				e.corpo.stato(1.0 - float(_arg.ferite))
+	if posa == "morte" and not _morti and _t > 0.3:
 		_morti = true
 		for e: Entita in _entita:
 			if e.corpo != null:

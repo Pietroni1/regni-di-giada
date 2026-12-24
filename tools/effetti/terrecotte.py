@@ -154,7 +154,12 @@ def _firma(f, *altro):
                 leggi(h)
             elif n in mod.__dict__ and not hasattr(cavi_forme, n) and isinstance(h, (int, float, str, tuple, list, dict, np.ndarray)):
                 testi.append(n + '=' + (repr(h.tolist()) if isinstance(h, np.ndarray) else repr(h)))          # le misure scritte fuori dalle formule contano anche loro
-    leggi(f); testi.append(inspect.getsource(cavi_forme)); testi.append(repr(altro)); return hashlib.sha1('\n'.join(testi).encode()).hexdigest()[:20]
+    leggi(f)
+    if f.__closure__ or f.__defaults__:                          # le formule fatte in serie (uno stendardo per faccia) si distinguono solo da quello che si portano dentro
+        testi.append(repr([getattr(c.cell_contents, '__name__', c.cell_contents) for c in f.__closure__ or ()] + list(f.__defaults__ or ())))
+    if hasattr(f, 'importa'):                                    # chi conta di più quando si tolgono triangoli
+        leggi(f.importa)
+    testi.append(inspect.getsource(cavi_forme)); testi.append(repr(altro)); return hashlib.sha1('\n'.join(testi).encode()).hexdigest()[:20]
 
 
 def _fatto(f, st, mn, mx, passo, meta):
@@ -163,7 +168,7 @@ def _fatto(f, st, mn, mx, passo, meta):
     dove = os.path.join(SERBO, _firma(f, pulito, mn, mx, passo, meta) + '.npz')
     if os.path.exists(dove):
         z = np.load(dove); return tuple(z['a%d' % i] for i in range(5))
-    z = pezzo(lambda p: f(p, st), mn, mx, passo, meta); os.makedirs(SERBO, exist_ok=True)
+    z = pezzo(lambda p: f(p, st), mn, mx, passo, meta, getattr(f, 'importa', None)); os.makedirs(SERBO, exist_ok=True)
     np.savez(dove + '.%d.npz' % os.getpid(), **{'a%d' % i: q for i, q in enumerate(z)}); os.replace(dove + '.%d.npz' % os.getpid(), dove); return z
 
 

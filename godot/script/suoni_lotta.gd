@@ -123,7 +123,7 @@ const ARMA := {"sword": "taglio", "daggers": "punta", "bow": "freccia", "fists":
 const MATERIA := {"arma_errante": "su_metallo", "terracotta": "su_pietra", "general": "su_pietra", "custode": "su_metallo", "obelisk": "su_pietra", "lantern": "su_spirito", "shade": "su_spirito",
 	"dummy": "su_legno", "fungo": "su_molle"}
 const MATERIA_DI := {"stendardo_caduti": "su_legno", "lanciere_bronzo": "su_metallo", "martellatore_bronzo": "su_metallo", "armigero_trono": "su_metallo", "giurato_caduto": "su_metallo", "guardia_portali": "su_metallo",
-	"cavaliere_giuramento": "su_metallo", "colui_che_sedeva": "su_metallo", "yan_fornace": "su_metallo", "campana_errante": "su_metallo", "fiore_luna": "su_molle", "statua_muschio": "su_pietra", "giardiniere_rovi": "su_legno"}
+	"cavaliere_giuramento": "su_metallo", "colui_che_sedeva": "su_pietra", "yan_fornace": "su_metallo", "campana_errante": "su_metallo", "fiore_luna": "su_molle", "statua_muschio": "su_pietra", "giardiniere_rovi": "su_legno"}
 ## Con che cosa colpiscono i mostri, sotto al colpo preso da chi gioca: [suono, dB, intonazione].
 const COLPO_DEI := {"bandit": ["taglio", -8.0, 1.0], "terracotta": ["percossa", -6.0, 0.8], "general": ["taglio", -4.0, 0.85], "custode": ["taglio", -4.0, 0.85], "arma_errante": ["taglio", -6.0, 1.1], "bandit_archer": ["freccia", -3.0, 1.0],
 	"lantern": ["luce_colpo", -9.0, 0.7], "shade": ["ombra_lama", -8.0, 0.8], "fungo": ["su_molle", -6.0, 1.0], "serpe": ["punta", -6.0, 0.9]}

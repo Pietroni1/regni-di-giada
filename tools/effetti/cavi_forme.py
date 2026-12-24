@@ -130,11 +130,34 @@ def posa(f, P, passo, giri=3):
     return P
 
 
+def _di_che(f, p):
+    """Il materiale in ogni punto; 8 = dentro al vuoto."""
+    e = f(p)[1]; return np.where(e['brace'] > 0.5, 8, np.round(e['m'])).astype(int)
+
+
+def _rifila(f, P, T, parte, passo, giri=2):
+    """I confini fra due materiali, e gli orli dei vuoti, seguono i quadretti della griglia: a scalini. Fra i due triangoli di ogni lato di confine si cerca dove il
+    materiale cambia davvero (sei dimezzamenti), e lì si portano i punti. Gli occhi, i galloni e le borchie hanno così un bordo pulito."""
+    P = P.copy(); nv = len(P); s = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); t = np.tile(np.arange(len(T)), 3)
+    k = s[:, 0] * nv + s[:, 1]; o = np.argsort(k, kind='stable'); k, s, t = k[o], s[o], t[o]
+    u = np.flatnonzero((k[1:] == k[:-1]) & (parte[t[1:]] != parte[t[:-1]]))
+    if not len(u):
+        return P
+    lati, chi = s[u], parte[t[u]]; quanti = np.bincount(lati.ravel(), minlength=nv); v = np.flatnonzero(quanti)
+    for _ in range(giri):
+        a, b = P[T[t[u]]].mean(1), P[T[t[u + 1]]].mean(1)
+        for _ in range(6):
+            m = (a + b) / 2; di_a = (_di_che(f, m) == chi)[:, None]; a, b = np.where(di_a, m, a), np.where(di_a, b, m)
+        x = np.repeat((a + b) / 2, 2, 0); dove = np.stack([np.bincount(lati.ravel(), x[:, i], nv) for i in range(3)], 1)[v] / quanti[v, None]
+        P[v] = posa(f, P[v] + np.clip(dove - P[v], -passo * 0.6, passo * 0.6), passo, 2)
+    return P
+
+
 def pezzo(f, mn, mx, passo, meta, importa=None):
-    """Un guscio finito: punti, normali, colori (4), materiale di ogni punto, triangoli. `meta`: quanti triangoli tenere. Dove cambia il materiale, e sull'orlo dove
-    comincia il vuoto, i punti sono doppi: lo spigolo resta vivo e il fuoco non sbava fuori."""
+    """Un guscio finito: punti, normali, colori (4), materiale di ogni punto, triangoli. `meta`: quanti triangoli tenere; `importa`: quanto conta ogni punto quando se ne
+    tolgono (gli occhi più della nuca). Dove cambia il materiale, e sull'orlo dove comincia il vuoto, i punti sono doppi: lo spigolo resta vivo e il fuoco non sbava fuori."""
     P, T = pelle(f, mn, mx, passo)
-    e = f(P[T].mean(1))[1]; parte = np.where(e['brace'] > 0.5, 8, np.round(e['m'])).astype(int)
+    parte = _di_che(f, P[T].mean(1)); P = _rifila(f, P, T, parte, passo)
     if meta and len(T) > meta:
         P, T, parte = semplifica(P, T, meta, peso=np.ones(len(P)) if importa is None else importa(P), parte=parte)
     fuori = []; n0 = 0

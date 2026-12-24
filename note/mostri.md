@@ -265,14 +265,30 @@ Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si 
   - **Trappole**: la cera a ciocche regolari pareva una capigliatura bionda (servono strati e colature disuguali); cinque punti regolari sulla bocca parevano denti (tre, di
     sbieco, su labbra piene); le piastrine a scacchi parevano un pavimento (file sfalsate, contrasto basso); gli occhi di ferro sulle lanterne parevano bersagli (ora
     sono dipinti a inchiostro sulla carta, nello shader).
+- **Colui che Sedeva** (`capo_sedeva.py`, `Capi._sedeva`): è stato seduto così a lungo che il trono non l'ha più lasciato: quando si alza gli viene via lo schienale, sette
+  lame di pietra (una rotta) col segno del regno traforato in quella di mezzo, e lui lo porta sulle spalle. Il corpo sta diventando la pietra del seggio (voluta di un bracciolo sulla spalla destra, dita di pietra che lo stringono in vita,
+  ginocchia a colonna, piedi ad artiglio); addosso ha ancora il velluto, l'ermellino, la corona a otto punte (una rotta: è quella che sta sul seggio del mondo), la barba a trecce
+  legate d'oro; l'arma è la spada dei giuramenti montata su un'asta, a cui manca un pezzo.
+  - In `_sedeva` resta ciò che non sta fermo: la luna nel foro (`luna_foro`: disco e alone, una MultiMesh di tre), quattro schegge della lama rotta che provano a tornare al loro
+    posto (`Sospesa`), nove giuramenti scritti inchiodati allo schienale, il fiato, una luce. `Alzato`: finché lui è in piedi, corona e manto spariscono dal seggio delle Vestigia
+    (gruppo `seggio_del_re`, contati perché l'entità può essere ricreata) e ci tornano quando muore.
+  - **Trappola**: il segno del regno (anello spezzato e spada) ripetuto in oro sul velluto rosso pareva un simbolo politico. Sulla stoffa c'è la **sua** insegna, il trono a
+    cinque lame visto di fronte (`insegna`, uguale nello scultore e nello shader); le lame stanno affiancate, non a ventaglio (da un punto solo parevano una foglia).
+- **Orli puliti** (`_rifila` in `cavi_forme.py`, vale per tutte le figure): il materiale si decide triangolo per triangolo, e gli orli fra oro e stoffa, le palpebre, i labbri dei
+  vuoti seguivano i gradini della griglia. Ora i punti di confine si spostano dove la formula cambia davvero. Dove i triangoli contano di più (un volto) si scrive
+  `funzione.importa = _guarda`, una funzione dei punti che dà un peso.
+- **I pezzi già scolpiti stanno in un serbo**, con per nome la firma della formula: contano il sorgente, le costanti scritte fuori, `cavi_forme.py` intero e quello che una formula
+  fatta in serie si porta dentro (`def stendardo(k): def f(p, st)…`: senza, erano tutti uguali al primo).
+- **Le ferite**: poche crepe larghe che si interrompono e si ramificano, e più la vita scende più ci passa il fuoco. Un reticolo fitto e regolare copriva la scultura, da giraffa. Al
+  banco si guardano con `--ferite=0.8`. Lo stesso per le crepe che uno ha di suo (`crepe`, `accese`): stanno **in poche zone** (`dove` in `cotto_corpo`: da un ventesimo a mezzo
+  corpo, diverse da uno all'altro). Al bestiario un campione d'arenaria ne aveva poche, nel gioco un altro ne era coperto: la copertura si misura su molti individui, non su uno.
 
 ## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
 Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).
 - **Colui che Sedeva** (`colui_che_sedeva`, liv. 56, 430000 vita, sulla terrazza del tempio delle Vestigia, 0/28): l'ultimo
   re. Armigeri al 70%, officianti e cenere a terra al 40%, furia al 15%; lanci «Editto del Trono Vuoto» (ad area, da
-  interrompere) e «Spada del Giuramento»; anello «In ginocchio» (stringersi). Figura: armatura nera dell'armigero +
-  `Capi._sedeva` (corona di ferro con le punte spezzate, manto cremisi a brandelli, l'anello di pietra spezzato dietro
-  le spalle, lo stesso che sta dietro il trono). Pezzi unici del 55: Corazza dell'Ultimo Giuramento, Corona di Colui
+  interrompere) e «Spada del Giuramento»; anello «In ginocchio» (stringersi). Figura: scolpita nel Blocco 33 (vedi «I capi
+  scolpiti»). Pezzi unici del 55: Corazza dell'Ultimo Giuramento, Corona di Colui
   che Sedeva, Passi sulla Cenere; trofeo Sigillo Reale Spezzato; impresa «Il trono resta vuoto», titolo «Senza Re».
 - **Il Dormiente del Lago** (`dormiente_lago`, liv. 64, 540000 vita, nelle acque dell'est, 62/62): le mani di pietra
   del lago sono le sue. Serpi al 75%, sacerdoti e gorghi al 45%, furia al 15%; «Marea del Risveglio» e «Palmo di

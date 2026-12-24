@@ -94,8 +94,6 @@ const UMANI := {
 	"cavaliere_giuramento": {"completo": ["lama", 4], "scuro": "lama", "sopra": ["ombra_x0"], "arma": "falcione", "testa": "short", "acc": ["stendardi"], "regno": Color(0.34, 0.2, 0.5),
 			"stendardo": Color(0.16, 0.12, 0.22), "stendardo_oro": Color(0.6, 0.5, 0.8),
 			"piastre": Color(0.1, 0.09, 0.13), "bordo": Color(0.5, 0.42, 0.26), "luce": Color(0.85, 0.65, 1.0)},
-	"colui_che_sedeva": {"completo": ["lama", 4], "scuro": "lama", "sopra": ["ombra_x0"], "arma": "falcione", "testa": "short", "regno": Color(0.4, 0.09, 0.1),
-			"piastre": Color(0.09, 0.08, 0.11), "bordo": Color(0.55, 0.46, 0.26), "luce": Color(0.85, 0.65, 1.0)},
 	"generale": {"completo": ["lama", 4], "sopra": ["mistico_x0"], "arma": "falcione", "testa": "bald", "capi": ["elmo_bronzo"], "acc": ["stendardi"], "stoffa": Color(0.3, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.58, 0.3), "regno": Color(0.55, 0.1, 0.08)},
 }
 ## Statue (corpo base + statua.gdshader). materia: 0 argilla, 1 bronzo, 2 arenaria, 3 pietra scura.
@@ -186,12 +184,16 @@ const CAVI := {
 			"brace": Color(1.0, 0.68, 0.22), "forza": 1.3, "crepe": 0.7, "accese": 0.3}},
 	"scoria_vivente": {"figure": ["scoria_1"], "arma": "martello", "lama": "arma_incudine", "materia": 3,
 		"mat": {"nudo": Color(0.24, 0.205, 0.20), "cuoio": Color(0.17, 0.15, 0.15), "borchie": Color(0.50, 0.48, 0.50), "polvere": Color(0.42, 0.39, 0.40), "patina": 0.3,
-			"crepe": 0.85, "accese": 1.2, "forza": 1.5},
-		"ferro": {"patina": 0.05, "cuoio": Color(0.17, 0.15, 0.15), "crepe": 0.8, "accese": 0.9}},
+			"crepe": 1.45, "accese": 1.2, "forza": 1.5},
+		"ferro": {"patina": 0.05, "cuoio": Color(0.17, 0.15, 0.15), "crepe": 1.35, "accese": 0.9}},
 	# i capi, ognuno col suo modulo (tools/effetti/capo_NOME.py) e il suo file
 	"custode_insonne": {"file": "capo_shen", "figure": ["shen_1"], "arma": "pastorale", "lama": "arma_pastorale", "materia": 1, "pelle": "capo_shen", "pelle_arma": "capo_shen", "rompe": "coccio",
 		"mat": {"nudo": Color(0.52, 0.47, 0.40), "borchie": Color(0.95, 0.70, 0.30), "patina": 0.10, "crepe": 0.30, "brace": Color(0.60, 0.33, 1.0), "forza": 1.25, "polvere": Color(0.60, 0.56, 0.60)},
 		"ferro": {"nudo": Color(0.52, 0.47, 0.40), "borchie": Color(0.95, 0.70, 0.30), "patina": 0.10}},
+	"colui_che_sedeva": {"file": "capo_sedeva", "figure": ["sedeva_1"], "arma": "falcione", "lama": "arma_giuramento", "materia": 1, "pelle": "capo_sedeva", "pelle_arma": "capo_sedeva", "rompe": "arenaria",
+		"schegge": {"chest": 11, "hips": 3},
+		"mat": {"nudo": Color(0.46, 0.45, 0.52), "borchie": Color(0.93, 0.66, 0.27), "patina": 0.10, "crepe": 0.35, "brace": Color(0.62, 0.46, 1.0), "forza": 1.25, "polvere": Color(0.55, 0.53, 0.62)},
+		"ferro": {"nudo": Color(0.46, 0.45, 0.52), "borchie": Color(0.93, 0.66, 0.27), "patina": 0.10}},
 	# -- Yan
 	# -- il Re del Miraggio
 	# -- il Custode della Serra

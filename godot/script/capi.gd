@@ -302,56 +302,134 @@ static func _lian(p: Personaggio) -> void:
 
 
 # ------------------------------------------------------------------ Colui che Sedeva (Vestigia del Trono Vuoto)
-## L'ultimo re: sopra l'armatura nera dell'armigero la corona di ferro con le punte spezzate, il manto cremisi a
-## brandelli e, dietro le spalle, l'anello di pietra spezzato che sta anche dietro il suo trono.
+## L'ultimo re è rimasto seduto così a lungo che quando si alza il trono viene con lui (tools/effetti/capo_sedeva.py). Qui c'è quello che la pietra non può fare: la luna che si
+## vede dal foro dello schienale, i pezzi della lama rotta che le stanno sospesi sopra, dove dovrebbero essere, i giuramenti inchiodati da chi si è inchinato, e il fiato.
 static func _sedeva(p: Personaggio) -> void:
 	if p.scheletro == null:
 		return
-	var t := Mostri._testa(p)
-	var ba: Node3D = t[0]
-	var centro: Vector3 = t[1]
-	var r: float = t[2]
-	var ferro := Forme.acciaio(Color(0.12, 0.11, 0.14), 0.45)
-	var oro := Forme.acciaio(Color(0.62, 0.5, 0.26), 0.35)
-	var viola := Forme.luce(Color(0.8, 0.6, 1.0), 3.0)
-	# la corona: una fascia sull'elmo, nove punte di cui tre mozze, e la pietra accesa
-	Mostri._cil(r * 1.3, r * 1.34, 0.05, centro + Vector3(0, r * 0.95, 0), oro, ba, Vector3.ZERO, 12)
-	for k in range(9):
-		var a := TAU * k / 9.0
-		var alta := 0.06 if k in [2, 5, 7] else (0.24 if k == 0 else 0.16)
-		Mostri._cil(0.0 if alta > 0.1 else 0.016, 0.024, alta, centro + Vector3(sin(a) * r * 1.24, r * 0.95 + alta * 0.5, cos(a) * r * 1.24), ferro, ba, Vector3(cos(a) * 0.2, 0, -sin(a) * 0.2), 4)
-	_senza_ombra(Mostri._sfera(0.024, centro + Vector3(0, r * 1.0, r * 1.33), viola, ba))
+	var pezzi: Dictionary = Mostri._gusci["capo_sedeva"]
 	var petto := Mostri._osso(p, "chest")
-	# il manto reale: sette strisce lunghe e lacere, cremisi con l'orlo d'oro
-	for k in range(7):
-		var m := MeshInstance3D.new()
-		m.mesh = Mostri._striscia(0.12, 1.45 - absf(k - 3.0) * 0.14 - (0.3 if k in [1, 4] else 0.0))
-		m.material_override = Mostri._nastro(Color(0.42, 0.07, 0.08) if k % 2 == 0 else Color(0.3, 0.05, 0.07), Color(0.62, 0.5, 0.26), 0.12, 0.0, 0.0, 1.0)
-		m.position = Vector3(-0.36 + k * 0.12, 0.32, -0.2 - absf(k - 3.0) * 0.012)
-		petto.add_child(m)
-	Mostri._cil(0.24, 0.3, 0.08, Vector3(0, 0.33, -0.03), oro, petto, Vector3.ZERO, 28)
-	# dentro la gorgiera un collo di panno scuro: del re non si vede la pelle
-	Mostri._cil(0.125, 0.27, 0.26, Vector3(0, 0.37, -0.025), Mostri._stoffa(Color(0.07, 0.05, 0.08)), petto, Vector3.ZERO, 20)
-	# l'anello spezzato: tre quarti di cerchio di pietra dietro le spalle, con le rune accese
-	var pietra := Forme.opaco(Color(0.3, 0.29, 0.34), 0.9)
-	var anello := Node3D.new()
-	anello.position = Vector3(0, 0.38, -0.34)
-	petto.add_child(anello)
-	for k in range(26):
-		var a := TAU * k / 26.0
-		if a > 0.5 and a < 1.7:
-			continue
-		var b := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.14, 0.09, 0.07)
-		b.mesh = bm
-		b.material_override = pietra
-		b.position = Vector3(sin(a) * 0.55, cos(a) * 0.55, 0)
-		b.rotation.z = -a
-		anello.add_child(b)
-		if k % 3 == 0:
-			var runa := _senza_ombra(Mostri._sfera(0.018, Vector3(sin(a) * 0.55, cos(a) * 0.55, 0.04), viola, anello, Vector3(1.2, 1.2, 0.4)))
-			runa.rotation.z = -a
+	var qp := _riposo(p, "chest")
+	const ZS := -0.318                                          # il mezzo dello schienale, il foro e le lame: i numeri di ZS, FORO e LAME in capo_sedeva.py
+	var foro := Vector3(0, 2.785, ZS)
+	# ---- la luna nel foro, e la luce che trabocca sulla pietra davanti e dietro
+	if not Mostri._mat.has("sedeva:luna"):
+		var ml := ShaderMaterial.new()
+		ml.shader = load("res://shader/luna_foro.gdshader")
+		Mostri._mat["sedeva:luna"] = ml
+		var qm := QuadMesh.new()
+		qm.size = Vector2.ONE * 2.0
+		Mostri._mesh["sedeva:luna"] = qm
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Mostri._mesh["sedeva:luna"]
+	mm.instance_count = 3
+	mm.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3(0.152, 0.152, 1)), foro))
+	mm.set_instance_transform(1, Transform3D(Basis.from_scale(Vector3(0.47, 0.47, 1)), foro + Vector3(0, 0, 0.075)))
+	mm.set_instance_transform(2, Transform3D(Basis.from_scale(Vector3(0.47, 0.47, 1)), foro - Vector3(0, 0, 0.075)))
+	var luna := MultiMeshInstance3D.new()
+	luna.multimesh = mm
+	luna.transform = qp
+	luna.material_override = Mostri._mat["sedeva:luna"]
+	luna.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	luna.set_meta("svanisce", true)
+	petto.add_child(luna)
+	var luce := OmniLight3D.new()
+	luce.position = qp * Vector3(0, 2.86, 0.16)
+	luce.light_color = Color(0.84, 0.78, 1.0)
+	luce.light_energy = 1.3
+	luce.omni_range = 7.0
+	luce.shadow_enabled = false
+	petto.add_child(luce)
+	# ---- la lama rotta: i suoi quattro pezzi stanno su da soli, staccati, e non smettono di provare a tornare a posto
+	for k in range(4):
+		var v: float = [2.370, 2.475, 2.590, 2.735][k] - 1.34 + 0.050 + 0.052 * k
+		var u: float = [0.022, -0.030, 0.034, -0.012][k]
+		var s := Sospesa.new()
+		s.mesh = (pezzi["scheggia_sedeva_%d" % k] as Array)[0]
+		s.material_override = Mostri._mat["cavo:colui_che_sedeva:arma"]
+		s.sta = qp * Transform3D(Basis(Vector3(0, 0, 1), 0.10472), Vector3(-0.262 - v * sin(0.10472), 1.34 + v * cos(0.10472), ZS)) * Transform3D(Basis.IDENTITY, Vector3(-u, 0, [0.010, -0.022, 0.030, 0.006][k]))
+		s.storto = Vector3([0.10, -0.16, 0.12, -0.08][k], [0.22, -0.34, 0.30, 0.16][k], [0.13, -0.20, 0.26, -0.10][k])
+		s.fase = k * 1.9
+		s.transform = s.sta
+		petto.add_child(s)
+	# ---- i giuramenti, inchiodati allo schienale: davanti e dietro. [lama, lato, quanto in alto, di fianco, dietro?, lungo]
+	var mn := MultiMesh.new()
+	mn.transform_format = MultiMesh.TRANSFORM_3D
+	mn.mesh = Mostri._striscia(0.092, 0.46)
+	const LAME := [[0.0, 1.30, 0.0, 0.040], [0.262, 1.34, 0.10472, 0.034], [0.410, 1.38, 0.24435, 0.031], [0.520, 1.44, 0.41888, 0.028]]
+	const FOGLI := [[1, 1.0, 2.33, 0.030, false, 1.0], [2, 1.0, 1.96, -0.012, false, 0.78], [2, -1.0, 2.05, 0.014, false, 0.90], [3, -1.0, 1.78, -0.010, false, 0.62], [1, -1.0, 2.10, -0.026, false, 0.72],
+		[0, 1.0, 2.30, 0.128, true, 1.05], [0, 1.0, 2.44, -0.136, true, 0.86], [1, 1.0, 2.16, 0.0, true, 0.80], [2, -1.0, 1.92, 0.0, true, 0.92]]
+	mn.instance_count = FOGLI.size()
+	for k in range(FOGLI.size()):
+		var f: Array = FOGLI[k]
+		var l: Array = LAME[int(f[0])]
+		var su: float = float(f[2]) - float(l[1])
+		var x: float = float(l[0]) + float(f[3]) * cos(float(l[2])) + su * sin(float(l[2]))
+		var y: float = float(l[1]) - float(f[3]) * sin(float(l[2])) + su * cos(float(l[2]))
+		var fuori: float = float(l[3]) + 0.012
+		var gira := Basis(Vector3(0, 0, 1), 0.10 * sin(k * 2.4)) * (Basis(Vector3(0, 1, 0), PI) if f[4] else Basis.IDENTITY)
+		mn.set_instance_transform(k, Transform3D(gira * Basis.from_scale(Vector3(1, float(f[5]), 1)), Vector3(x * float(f[1]), y, ZS - fuori if f[4] else ZS + fuori)))
+	var fogli := MultiMeshInstance3D.new()
+	fogli.multimesh = mn
+	fogli.transform = qp
+	var mat_n := Mostri._nastro(Color(0.80, 0.70, 0.54), Color(0.46, 0.07, 0.10), 0.050, 0.0, 0.06, 1.0)
+	mat_n.set_shader_parameter("scritto", 0.092 / 0.46)
+	fogli.material_override = mat_n
+	fogli.set_meta("peso", 0.2)
+	petto.add_child(fogli)
+	petto.add_child(Alzato.new())
+	# ---- il fiato di una parola che non finisce
+	var testa := Mostri._osso(p, "head")
+	var fiato := Equip.particelle(testa, 9, 0.17, 1.9, Color(0.74, 0.62, 1.0), Color(0.42, 0.30, 0.85), 0.42, true)
+	fiato.position = _riposo(p, "head") * Vector3(0, 2.120, 0.150)
+	fiato.direction = Vector3(0, -0.15, 1)
+	fiato.spread = 16.0
+	fiato.initial_velocity_min = 0.25
+	fiato.initial_velocity_max = 0.55
+	fiato.damping_min = 0.15
+	fiato.damping_max = 0.35
+	fiato.gravity = Vector3(0, 0.16, 0)
+
+
+## Finché il re cammina, corona e manto non stanno sul seggio (Vestigia: gruppo «seggio_del_re»): li ha addosso. Conta solo quello del mondo: nei ritratti e al banco non c'è
+## un'entità sopra di lui.
+class Alzato:
+	extends Node
+	static var in_piedi := 0
+	var _conta := false
+
+	func _enter_tree() -> void:
+		var su := get_parent()
+		while su != null and not (su is Entita):
+			su = su.get_parent()
+		if su != null and not _conta:
+			_conta = true
+			in_piedi += 1
+			get_tree().set_group("seggio_del_re", "visible", false)
+
+	func _exit_tree() -> void:
+		if _conta:
+			_conta = false
+			in_piedi -= 1
+			get_tree().set_group("seggio_del_re", "visible", in_piedi == 0)
+
+
+## Un pezzo che sta sospeso accanto a dove dovrebbe essere: ondeggia, si avvicina, e non ci arriva mai.
+class Sospesa:
+	extends MeshInstance3D
+	var sta := Transform3D.IDENTITY
+	var storto := Vector3.ZERO
+	var fase := 0.0
+	var _t := 0.0
+
+	func _process(dt: float) -> void:
+		if get_parent() is Cocci or not is_visible_in_tree():
+			return
+		_t += dt
+		var prova := 0.5 + 0.5 * sin(_t * 0.55 + fase * 0.4)                       # 0 lontano, 1 quasi a posto
+		var via := (1.0 - prova * prova)
+		transform = sta * Transform3D(Basis.from_euler(storto * (0.35 + 0.65 * via) + Vector3(0.05, 0.07, 0.04) * sin(_t * 0.9 + fase)), Vector3(0.012 * sin(_t * 0.7 + fase), 0.034 * via + 0.010 * sin(_t * 1.1 + fase * 2.0), 0.0))
 
 
 # ------------------------------------------------------------------ il Generale Senza Volto (Altopiano)

@@ -20,16 +20,31 @@ void fragment() {
 	c = mix(c, polvere * (0.78 + 0.34 * fine), posata);
 	ruvida = mix(ruvida, 0.95, posata);
 	met *= 1.0 - posata;
-	// ------------------------------------------------ crepe a schegge: si aprono sul fuoco quando c'è
+	// ------------------------------------------------ le crepe vecchie: piccole, a schegge, raccolte in poche zone (diverse da uno all'altro; mai più di mezzo corpo), si aprono sul fuoco
 	vec2 v = celle3(q * 5.2 + 0.55 * vec3(rum3(q * 9.0), rum3(q * 9.0 + 5.0), rum3(q * 9.0 + 11.0)));
-	float rotto = max(crepe, ferite * 1.15) * s.crepe, acceso = max(accese, smoothstep(0.15, 0.85, ferite) * 1.1);
-	float dove = smoothstep(0.50, 0.66, fbm3(q * 2.6 + 21.0) + 0.22 * (crepe - 0.5) + 0.30 * ferite);
-	float apre = (0.020 + 0.022 * ferite) * mix(0.40, 1.80, rum3(q * 6.0 + 50.0)), largo = max(apre, passo * 9.0);
+	float rotto = min(crepe, 1.0) * s.crepe, acceso = accese;
+	float dove = smoothstep(0.56, 0.68, fbm3(q * 2.6 + 21.0) + 0.12 * (crepe - 0.5)), apre = 0.020 * mix(0.40, 1.80, rum3(q * 6.0 + 50.0));
+	// e quelle dei colpi presi: poche, larghe, che si interrompono e si ramificano solo lì accanto. Più è ferito, più sono e più ci passa il fuoco: la forma sotto si deve
+	// sempre leggere (un reticolo fitto dappertutto pareva il manto di una giraffa)
+	float taglio = 0.0, bagliore = 0.0;
+	if (ferite > 0.01) {
+		vec2 g = celle3(q * 2.3 + 0.80 * vec3(rum3(q * 4.6 + 2.0), rum3(q * 4.6 + 7.0), rum3(q * 4.6 + 13.0)) + 0.16 * vec3(rum3(q * 19.0), rum3(q * 19.0 + 5.0), 0.0));
+		float ce = smoothstep(0.0, 0.16, rum3(q * 3.3 + 70.0) - mix(0.76, 0.26, ferite)) * s.crepe;
+		float larga = (0.022 + 0.034 * ferite) * mix(0.35, 1.45, rum3(q * 8.0 + 30.0)) * ce, vista = max(larga, passo * 4.2);
+		taglio = smoothstep(vista, vista * 0.25, g.x) * step(0.004, larga) * larga / vista;
+		bagliore = exp(-g.x * 8.0) * ce;
+		float rami = smoothstep(0.34, 0.10, g.x) * ce * smoothstep(0.25, 0.90, ferite);
+		dove = max(dove, rami);
+		rotto = max(rotto, rami * 0.9);
+		acceso = max(acceso, rami);
+		h += (0.0045 * (g.y - 0.5) - 0.0060 * taglio) * ce * vicino;
+	}
+	float largo = max(apre, passo * 7.0);
 	float crepa = smoothstep(largo, 0.0, v.x) * dove * rotto * (apre / largo);
 	float alone = exp(-v.x * 11.0) * dove * rotto;
-	c *= 1.0 - 0.80 * crepa;
+	c *= 1.0 - 0.80 * max(crepa, taglio);
 	h -= 0.0030 * crepa * vicino;
-	h += (0.0010 + 0.0030 * ferite) * (v.y - 0.5) * dove * rotto;
+	h += 0.0010 * (v.y - 0.5) * dove * rotto;
 	// spigoli consumati e fondo delle pieghe
 	c = mix(c, mix(c, nudo, s.nuda) * 1.28 + 0.015, smoothstep(0.42, 0.95, spigolo) * (0.25 + 0.6 * media));
 	c *= mix(vec3(0.26, 0.24, 0.30), vec3(1.0), smoothstep(0.02, 0.80, pieghe));
@@ -50,6 +65,7 @@ void fragment() {
 	float bordo = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
 	float viva = fuoco * forza * battito;
 	EMISSION = carbone * dentro * viva * mix(1.9, 2.6, notte)
-		+ (1.0 - dentro) * (s.luce * viva + brace * viva * (acceso * (crepa * 2.6 + alone * mix(0.10, 0.26, notte)) + (c + 0.02) * fumo * fumo * mix(0.30, 0.80, notte))
+		+ (1.0 - dentro) * (s.luce * viva + brace * viva * (acceso * (crepa * 2.6 + alone * mix(0.10, 0.26, notte)) + taglio * 3.0 + bagliore * mix(0.10, 0.30, notte) + (c + 0.02) * fumo * fumo * mix(0.30, 0.80, notte))
+			+ vec3(0.34, 0.28, 0.13) * viva * taglio * taglio
 			+ mix(vec3(0.32, 0.42, 0.85), brace, 0.18) * bordo * notte * 0.20 * (0.3 + 0.7 * pieghe));
 }

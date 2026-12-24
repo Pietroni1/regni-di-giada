@@ -428,9 +428,13 @@ static func _tempio(t: TerraLontana, s: Node3D, v: Node3D, C: Dictionary, M: Dic
 	# --- il trono: un fascio di lame di pietra, il segno del regno traforato da cui passa la luna. Sul seggio il mantello e la corona: di chi c'era resta quello
 	var tr := _gruppo(s, _q(t, float(C.trono.x), float(C.trono.z)), PI)       # guarda verso sud, verso chi sale
 	_pezzo("trono", "trono", tr)
-	_pezzo("mantello", "mantello", tr)
+	var mantello := _pezzo("mantello", "mantello", tr)
 	var corona := _pezzo("corona", "corona", tr, Vector3(-0.42, 3.62, -0.35))
 	corona.rotation = Vector3(0.16, 0.4, -0.12)
+	# finché il re è in piedi se li è ripresi lui (Capi.Alzato): tornano sul seggio quando ricade
+	for q: Statue in [mantello, corona]:
+		q.add_to_group("seggio_del_re")
+		q.visible = Capi.Alzato.in_piedi == 0
 	# ceri consumati sui gradini
 	for sx in [-1.0, 1.0]:
 		_candele(tr, Vector3(sx * 3.2, 1.5, 0.9), 9, M, rng, 0.6)
