@@ -4,7 +4,8 @@ Attrezzi per vedere il lavoro in un container (o su Linux). Le uscite vanno in `
 foto in `foto/`, registri in `registri/`. Più agenti o più prove insieme: gli script fanno la fila da soli, a gettoni
 da 1 GB di memoria (11 in tutto: client intero 7, soglia e mappe lontane 3, altre scene 2; vedi `posto` in `comune.sh`), basta dare a
 ognuno la sua cartella `BANCO` e la sua porta. Chi vuole più di tre gettoni aspetta a uno sportello suo: finché non sono liberi tutti insieme passano
-le scene piccole, dopo cinque minuti (`PAZIENZA`) tocca a lui. Chi scrive uno script suo che apre Godot includa `comune.sh` e chiami `posto <GB>`.
+le scene piccole, dopo cinque minuti (`PAZIENZA`) tocca a lui. Un client che disegna tiene quello sportello finché gira: il secondo aspetta lì, e intanto le scene
+piccole vanno avanti coi gettoni che avanzano. Chi scrive uno script suo che apre Godot includa `comune.sh` e chiami `posto <GB>`.
 
 | comando | che cosa fa |
 |---|---|

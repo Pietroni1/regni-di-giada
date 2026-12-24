@@ -18,14 +18,15 @@ peso_scena() { case $1 in soglia|prova_mappa) echo 3 ;; *) echo 2 ;; esac; }    
 PESO_CLIENT=7                                                              # GB: un client intero 5,4-6,6 (24 dicembre, con le rocce e le statue scolpite)
 # Due sportelli: chi vuole più di tre gettoni (un client che disegna) sta al suo, e per cinque minuti li prende solo tutti insieme, così nel frattempo le
 # scene piccole usano quelli che avanzano; poi chiude anche lo sportello dei piccoli e se li tiene man mano che si liberano. Con uno sportello solo bastava
-# un client in attesa e cinque GB stavano fermi per un quarto d'ora.
+# un client in attesa e cinque GB stavano fermi per un quarto d'ora. Due client insieme non ci stanno: chi gira tiene il suo sportello fino alla fine, così
+# il secondo aspetta lì, senza fermare i piccoli per tutto il tempo di un filmato.
 posto() {
   local quanti=$1 dove="${POSTI:-/tmp/regni-posti}" da=$SECONDS prima=${#presi[@]}
   case $quanti in client) quanti=$PESO_CLIENT ;; *[!0-9]*) quanti=3 ;; esac      # la forma vecchia: posto client 2, posto scena 3
   [ "$quanti" -gt "$GETTONI" ] && quanti=$GETTONI
   mkdir -p "$dove"
   if [ "$quanti" -gt 3 ]; then
-    exec 5>"$dove/sportello.grossi"; flock 5
+    if [ $((quanti * 2)) -gt "$GETTONI" ]; then exec 5>"$dove/sportello.grossi"; flock 5; fi
     while [ $((SECONDS - da)) -lt "${PAZIENZA:-300}" ]; do
       _gettoni "$quanti" "$dove" && break
       _rendi "$prima"; sleep 1
@@ -36,7 +37,6 @@ posto() {
     until _gettoni "$quanti" "$dove"; do sleep 0.5; done
     exec 6>&-
   fi
-  exec 5>&-
 }
 # Prende i gettoni liberi fino ad averne $1; vero se bastano.
 _gettoni() {
@@ -73,7 +73,7 @@ godot_foto() {
   [ "$(realpath "$RADICE/godot")" = "$PROGETTO" ] && progetto -s      # chi gira da una copia (RADICE cambiato dopo) non ferma le importazioni
   (
     for f in "${presi[@]}"; do exec {f}>&-; done
-    exec 8>&-
+    exec 5>&- 8>&-
     exec timeout "$limite" xvfb-run -a -s "-screen 0 ${misura}x24" "$GODOT" --rendering-driver vulkan --path "$RADICE/godot" --resolution "$misura" "$@"
   )
 }
