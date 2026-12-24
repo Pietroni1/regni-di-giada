@@ -2,8 +2,8 @@
 
 Tutto ciò che sta qui è **originale**: melodie, armonie e arrangiamenti sono nostri, e i file li calcolano gli script di `tools/suoni/`
 (Python con numpy, più `ffmpeg` per scrivere gli Ogg Vorbis). Il tema della soglia e i suoni dell'interfaccia non usano niente di terzi; le
-**musiche del mondo** suonano anche strumenti campionati di una raccolta libera, i **suoni del combattimento e delle creature**, il vento e il
-gufo mescolano a quelli calcolati anche registrazioni libere (vedi «Strumenti e registrazioni» in fondo). Non si ritoccano i file a mano: si
+**musiche del mondo** suonano anche strumenti campionati di una raccolta libera, i **suoni del combattimento e delle creature** e quasi tutti i
+fondi del mondo mescolano a quelli calcolati anche registrazioni libere (vedi «Strumenti e registrazioni» in fondo). Non si ritoccano i file a mano: si
 cambia lo script e si rigenera. Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome.
 
 ```
@@ -38,7 +38,7 @@ tools/banco/importa.sh                                poi: Godot li deve importa
 | `varco` | si attraversa l'anello di luna: 4,7 s, il culmine a **2,2 s** (la durata del volo in `soglia.gd`: se cambia l'uno va cambiato l'altro, `CULMINE` in `tools/suoni/soglia.py`) | `Suoni.suona("varco")` |
 | `ui_tocco` `ui_scelta` `ui_conferma` `ui_indietro` `ui_nega` `ui_dado` | il puntatore passa sopra · una voce fra tante · l'azione principale · indietro · non si può · «A caso» | `Suoni.suona("ui_…")` |
 | `vento` `pioggia` `grilli` `fuoco` `campanelle` `sotterraneo` `fornace` | i fondi del mondo e delle Prove, 12-26 s ad anello | `ambiente_sonoro.gd` |
-| `goccia` `martello` `lamento` `gufo` `lupo` `campana` | i versi che arrivano ogni tanto | `ambiente_sonoro.gd` |
+| `goccia` `incudine` `lamento` `gufo` `lupo` `campana` | i versi che arrivano ogni tanto | `ambiente_sonoro.gd` |
 
 ## I suoni del combattimento (`lotta/`, 126 file, 1,8 MB)
 Li sceglie `godot/script/suoni_lotta.gd`. Più versioni dello stesso suono hanno un numero in coda (`taglio_1`…`taglio_4`): si chiama
@@ -131,9 +131,9 @@ qubodup (60009) · `perc_snap2` di Peram (158615) · `misc_cineboom` di Northern
 di veezay (130393: è il vento) · `ambi_choir` di Exsomniel (207809) · `ambi_glass_rub` di ani_music (198403) · `ambi_haunted_hum` di kaligari (35392) ·
 `ambi_lunar_land` di maqsim (172157) · `ambi_swoosh` di Halgrimm (169867) · `ambi_dark_woosh` di EcoDTR (27281) · di hullum `ambi_sauna` (415551),
 `perc_door` (415579), `perc_impact1` e `2` (415578, 415581), `glitch_perc1`-`4` (415548, 415555, 415554, 415553), `mehackit_phone3` e `4` (415562,
-415563), `mehackit_robot1`, `2` e `4` (415560, 415561, 415567).
+415563), `mehackit_robot1`, `2` e `4` (415560, 415561, 415567) · `elec_plip` di looppool (13093: è la goccia).
 
-Le voci delle creature nascono anche dagli **effetti della raccolta Fluid R3 GS** (una frenata, una porta, un cane, un fiume, un passo, il cuore…):
+Le voci delle creature e la pioggia nascono anche dagli **effetti della raccolta Fluid R3 GS** (una frenata, una porta, un cane, un fiume, un passo, il cuore…):
 licenza MIT, da tenere: Fluid (R3) GS © 2000-2002, 2008 Frank Wen, © 2008 Toby Smithe. I pacchetti servono solo a chi rigenera i suoni:
 `apt-get install sonic-pi-samples fluid-soundfont-gs`.
 

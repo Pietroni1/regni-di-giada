@@ -1,5 +1,5 @@
 """I fondi ad anello e i versi del mondo di gioco (li suona godot/script/ambiente_sonoro.gd): vento, pioggia, grilli, fuoco,
-campanelle, sotterraneo, fornace; goccia, martello, lamento, gufo, lupo, campana.
+campanelle, sotterraneo, fornace; goccia, incudine, lamento, gufo, lupo, campana.
 Prima li calcolava il gioco a ogni ingresso: stesse idee e stessa intensità percepita (i volumi nel gioco non cambiano), ma
 in stereo, più lunghi (l'orecchio riconosce presto un giro corto) e con lo spazio attorno."""
 import numpy as np
@@ -63,47 +63,64 @@ def vento():
 
 
 def pioggia():
-    """Migliaia di gocce: il fruscio lontano, il ticchettio vicino sulle foglie e le bolle nelle pozze."""
-    n, y, _ = _tela(12)
-    rng = caso('pioggia')
+    """Una pioggia vera (la registrazione di Fluid, a pezzi uno sull'altro: tre secondi che non si riconoscono mai), e davanti le gocce
+    calcolate: il velo fitto, il ticchettio sulle foglie, qualche bolla nelle pozze. Tutta calcolata sembrava un ruscello."""
+    n, y, _ = _tela(16)
+    rng = caso('pioggia vera')
+    y += (_tappeto(rng, n, 'gs_seattlerain_r', 1.0) + 0.8 * _tappeto(rng, n, 'gs_seattlerain_l', 0.92)) * 0.08
     for c in range(2):
-        y[c] += S.rumore(n, SR, rng, lambda f: S.banda(350, 13500, 1.6)(f) * S.pendenza(-2.2)(f)) * 0.050 * S.onda_lenta(n, SR, rng, [2, 3, 5, 8], 0.86, 1.0)
+        y[c] += S.rumore(n, SR, rng, lambda f: S.banda(350, 13500, 1.6)(f) * S.pendenza(-2.2)(f)) * 0.05
     foglie = []
     for _ in range(14):
         k = int(rng.uniform(0.0016, 0.0050) * SR)
         f = 1500.0 * 2.0 ** rng.uniform(0, 2.5)
         foglie.append(S.rumore(k * 4, SR, rng, S.banda(f * 0.7, min(f * 1.5, 14500), 0.6)) * np.exp(-np.arange(k * 4) / k) * dolce(np.arange(k * 4) / 6.0))
-    y += _gocce(n, rng, 1500, foglie) * 0.045
+    y += _gocce(n, rng, 500, foglie) * 0.022
     pozze = [S.bolla(900.0 * 2.0 ** rng.uniform(0, 2.0), rng, SR, sale=rng.uniform(0.05, 0.2)) for _ in range(16)]
-    y += _gocce(n, rng, 130, pozze) * 0.060
+    y += _gocce(n, rng, 40, pozze) * 0.030
+    y *= np.stack([S.onda_lenta(n, SR, rng, [1, 2, 3, 5], 0.80, 1.0) for _ in range(2)])
     y = S.filtra(y, SR, ('alto', 140, 0.6), giro=True)
     return S.a_livello(y, SR, -12.0, -3.4, giro=True), SR
 
 
 def grilli():
-    """Un prato di notte: tre grilli vicini e quattro lontani, ognuno con la sua nota, il suo passo e le sue pause."""
-    n, secco, spazio = _tela(18)
-    rng = caso('grilli')
+    """Un prato di notte: un coro di ventitré grilli lontani, e davanti quattro che fanno cri-cri-cri e tacciono un poco. La voce di ognuno è un
+    filo di rumore largo cento hertz che trema con le ali (ventisei battiti al secondo): con una nota pura parevano campanelli, o uccelli."""
+    n, y, _ = _tela(18)
+    rng = caso('grilli veri')
     durata = n / SR
-    for i, (f, forza, battiti) in enumerate(((4080, 1.0, 3), (4620, .72, 4), (4310, .50, 3), (4880, .30, 4), (3850, .24, 3), (4470, .20, 5), (5150, .13, 4))):
-        lato, passo, ala = rng.uniform(-0.9, 0.9), rng.uniform(0.52, 1.05), rng.uniform(0.030, 0.038)
-        t, canta = rng.uniform(0, passo), rng.uniform(2.5, 6.0)
-        while t < durata - 0.25:
+    t = np.arange(n) / SR
+
+    def voce(f, larga):
+        return S.rumore(n, SR, rng, lambda x: np.exp(-0.5 * ((x - f) / larga) ** 2))
+    for _ in range(23):
+        ala = round(rng.uniform(24.2, 28.5) * durata) / durata                                     # battiti interi: il giro si richiude
+        b = np.clip(np.sin(2 * np.pi * (ala * t + rng.uniform(0, 1))) * 0.5, 0, None) ** 0.6
+        x = voce(rng.uniform(5100, 7400), 105) * b * S.onda_lenta(n, SR, rng, [1, 2, 3, 5], 0.3, 1.0) * rng.uniform(0.15, 1.0) ** 2.3
+        lato = rng.uniform(0, np.pi / 2)
+        y += np.stack([x * np.cos(lato), x * np.sin(lato)])
+    y /= y.std()
+    vicini = np.zeros((2, n))
+    for f, forza, battiti, lato in ((4350, 1.0, 3, -0.6), (4750, .62, 4, 0.7), (4560, .42, 3, 0.15), (4980, .30, 4, -0.2)):
+        x, g = voce(f, 60), np.zeros(n)
+        ala, passo = rng.uniform(0.024, 0.030), rng.uniform(0.42, 0.80)
+        q, canta = rng.uniform(0, passo), rng.uniform(3.0, 7.0)
+        while q < durata - 0.25:
             for k in range(battiti):
-                m = int(ala * 0.62 * SR)
-                u = np.arange(m) / m
-                y = np.sin(2 * np.pi * f * (1.0 - 0.014 * u) * np.arange(m) / SR) * np.sin(np.pi * u ** 0.8) ** 1.4
-                y *= 1.0 + 0.22 * np.sin(2 * np.pi * 390.0 * np.arange(m) / SR)                    # i denti della lima
-                forte = forza * (0.6 + 0.4 * (k + 1) / battiti) * rng.uniform(0.9, 1.05)
-                posa(secco, y * forte, t + k * ala, SR, lato)
-                posa(spazio, y * forte ** 0.6 * 0.30, t + k * ala, SR, lato * 0.4)
-            t += passo * rng.uniform(0.95, 1.06)
+                m, i = int(ala * 0.7 * SR), int((q + k * ala) * SR)
+                g[i:i + m] += np.sin(np.pi * (np.arange(m) / m) ** 0.7) ** 1.2 * (0.6 + 0.4 * (k + 1) / battiti)
+            q += passo * rng.uniform(0.95, 1.06)
             canta -= passo
             if canta < 0:                                                                        # tace un poco e riprende
-                t += rng.uniform(0.6, 2.4)
-                canta = rng.uniform(2.5, 6.5)
+                q += rng.uniform(1.0, 3.5)
+                canta = rng.uniform(3.0, 7.0)
+        a = (lato + 1) * np.pi / 4
+        vicini += np.stack([x * g * np.cos(a), x * g * np.sin(a)]) * forza
+    y += vicini * 0.4 / vicini.std()
+    for c in range(2):
+        y[c] += 0.2 * S.rumore(n, SR, rng, lambda f: S.banda(300, 9000, 1.5)(f) * S.pendenza(-3.0)(f))
     ir = S.riverbero(SR, caso('prato'), t60=((500, .7), (2000, .8), (8000, .45)), durata=1.2, anticipo=0.03, cresce=0.05, taglio=900)
-    y = S.filtra(secco + S.convolvi(spazio, ir, giro=True), SR, ('alto', 900, 0.7), giro=True)
+    y = S.filtra(y + S.convolvi(y, ir, giro=True) * 0.15, SR, ('alto', 700, 0.7), giro=True)
     return S.a_livello(y, SR, -16.2, -3.4, giro=True), SR
 
 
@@ -162,36 +179,47 @@ def campanelle():
 
 
 def sotterraneo():
-    """L'aria ferma della Cripta: un soffio cupo che va e viene nelle gallerie e due note bassissime della pietra."""
+    """L'aria ferma della Cripta: un vento lontanissimo che va e viene nelle gallerie, un filo d'aria umida, e tre note bassissime della pietra."""
     n, y, _ = _tela(22)
     rng = caso('sotterraneo')
+    soffio, aria = _tappeto(rng, n, 'vinyl_hiss', 0.13), _tappeto(rng, n, 'ambi_sauna', 0.58)
+    vento_ = [_tappeto(rng, n, 'vinyl_hiss', k) for k in (0.10, 0.16, 0.24)]
     for c in range(2):
         g = S.onda_lenta(n, SR, rng, [1, 2, 3, 5], 0.12, 1.0)
-        y[c] += S.bande_mobili(n, SR, rng, 105.0 * 2.0 ** (0.9 * g), 0.75, 0.22 + 0.78 * g, 45, 1200)
-        y[c] += S.bande_mobili(n, SR, rng, 430.0 * 2.0 ** (0.5 * S.onda_lenta(n, SR, rng, [2, 3, 7], -1, 1)), 0.22, 0.16 * g ** 2, 180, 1600, 6)
+        y[c] += 0.142 * soffio[c] * (0.25 + 0.75 * g) + 0.045 * aria[c] * (0.4 + 0.6 * g)
+        for i, x in enumerate(vento_):
+            y[c] += 0.268 * x[c] * np.sqrt(np.clip(1 - np.abs(2.2 * g - i), 0, 1))
         for f, a in ((73.42, 0.75), (110.0, 0.55), (146.83, 0.22)):                              # la galleria che risuona
-            y[c] += S.rumore(n, SR, rng, lambda x, f=f: np.exp(-0.5 * ((x - f) / 0.9) ** 2)) * a * S.onda_lenta(n, SR, rng, [1, 2, 4], 0.3, 1.0)
-        y[c] += S.rumore(n, SR, rng, S.banda(900, 3200, 1.5)) * 0.012 * g
-    y = S.filtra(y, SR, ('alto', 38, 0.7), giro=True)
+            y[c] += 0.113 * S.rumore(n, SR, rng, lambda x, f=f: np.exp(-0.5 * ((x - f) / 0.9) ** 2)) * a * S.onda_lenta(n, SR, rng, [1, 2, 4], 0.3, 1.0)
+    y = S.filtra(S.filtra(y, SR, ('alto', 38, 0.7), giro=True), SR, ('basso', 965, 0.6), giro=True)
     return S.a_livello(y, SR, -17.7, -3.4, giro=True), SR
 
 
 def fornace():
-    """La Forgia: il rombo del fuoco che respira coi mantici, il ronzio del metallo e la lava che gorgoglia sotto."""
+    """La Forgia: un fuoco grande che respira coi mantici e scoppietta fitto, il ronzio del metallo, qualche bolla di lava sotto. Il rombo solo,
+    com'era prima, sembrava un temporale: sono gli schiocchi (cinquantotto al secondo) a dire che brucia."""
     n, y, _ = _tela(16)
     rng = caso('fornace')
     t = np.arange(n) / n
     respiro = 0.5 + 0.5 * np.sin(2 * np.pi * (3 * t + 0.10 * np.sin(2 * np.pi * t)))              # tre mantici a giro
+    soffio = _tappeto(rng, n, 'vinyl_hiss', 0.64)
     for c in range(2):
-        trema = np.clip(1.0 + 0.22 * S.rumore(n, SR, rng, S.banda(3, 15, 1.0)), 0.3, 2.0)
-        y[c] += S.bande_mobili(n, SR, rng, 120.0 * 2.0 ** (0.8 * respiro), 0.95, (0.55 + 0.45 * respiro) * trema, 45, 3000)
-        y[c] += S.rumore(n, SR, rng, S.banda(1300, 6000, 1.6)) * 0.030 * respiro ** 2 * trema
+        y[c] += 0.162 * S.filtra(np.tanh(2.3 * S.rumore(n, SR, rng, S.banda(40, 100, 0.5))), SR, ('alto', 25, 0.7), giro=True) * (0.6 + 0.8 * respiro)
+        sbuffi = np.clip(S.rumore(n, SR, rng, S.banda(0.3, 13, 1.0)) * 0.5 + 0.5, 0, 2.2) ** 1.27
+        y[c] += 0.0031 * S.rumore(n, SR, rng, S.banda(890, 11000, 1.2)) * sbuffi / sbuffi.mean()
+        y[c] += 0.056 * S.rumore(n, SR, rng, S.banda(100, 287, 0.8)) * np.clip(1.0 + 0.9 * S.rumore(n, SR, rng, S.banda(3, 23.5, 1.0)), 0.1, 3.0) * (0.6 + 0.8 * respiro)
+        y[c] += 0.045 * soffio[c] * (0.25 + 0.95 * respiro ** 1.5)
+    schiocchi = []
+    for _ in range(26):
+        spento, f = 0.0013 * 2.0 ** rng.uniform(0, 1.2), 2508.0 * 2.0 ** rng.uniform(0, 1.0)
+        a = np.arange(int(spento * 5 * SR)) / SR
+        x = S.rumore(len(a), SR, rng, S.banda(f * 0.42, min(f * 2.38, 15000), 0.6)) * np.exp(-a / spento) * dolce(a / 0.0003)
+        schiocchi.append(x / np.abs(x).max())
+    y += _gocce(n, rng, 58, schiocchi) * 0.18
     for k, a in ((1, .30), (2, .34), (3, .16), (4, .07)):                                          # il ronzio: giri interi
-        giri = round(46.25 * k * n / SR)
-        y += a * np.sin(2 * np.pi * giri * t + rng.uniform(0, 6.28)) * (0.8 + 0.2 * respiro)
-    for _ in range(int(n / SR * 3.2)):
-        f = rng.uniform(75, 210)
-        posa(y, S.bolla(f, rng, SR, smorza=rng.uniform(11, 26), sale=rng.uniform(0.15, 0.4)) * rng.uniform(0.25, 1.0), rng.uniform(0, n / SR), SR, rng.uniform(-0.7, 0.7))
+        y += 0.049 * a * np.sin(2 * np.pi * round(46.25 * k * n / SR) * t + rng.uniform(0, 6.28)) * (0.8 + 0.2 * respiro)
+    for _ in range(int(n / SR * 1.2)):
+        posa(y, S.bolla(rng.uniform(75, 210), rng, SR, smorza=rng.uniform(11, 26), sale=rng.uniform(0.15, 0.4)) * rng.uniform(0.03, 0.10), rng.uniform(0, n / SR), SR, rng.uniform(-0.7, 0.7))
     y = S.filtra(y, SR, ('alto', 38, 0.7), giro=True)
     return S.a_livello(y, SR, -15.8, -3.4, giro=True), SR
 
@@ -212,31 +240,41 @@ def _verso(secco, livello, ir, manda, distanza=None, coda=0.6, sr=SR):
 
 
 def goccia():
-    """Una goccia nella pozza, e un'altra più piccola dietro: la caverna risponde."""
+    """Una goccia nella pozza, e un'altra più piccola dietro: la caverna risponde. Il corpo sono due registrazioni (il «plop» di sonic-pi e le bolle di
+    Fluid) con appena un filo di nota: solo calcolata, con quell'eco, era un sonar."""
     rng = caso('goccia')
     y = np.zeros((2, int(2.9 * SR)))
-    for q, f, forza, lato in ((0.02, 1010, 1.0, -0.15), (0.055, 1480, .35, -0.1), (0.66, 1290, .42, 0.2), (0.69, 1900, .14, 0.2)):
-        posa(y, S.bolla(f, rng, SR, smorza=20 + f / 75, sale=0.10) * forza, q, SR, lato)
-        k = int(0.004 * SR)
-        posa(y, S.rumore(k, SR, rng, S.banda(2500, 9000, 1)) * np.exp(-np.arange(k) / (0.0008 * SR)) * 0.05 * forza, q - 0.004, SR, lato)
-    ir = S.riverbero(SR, caso('caverna'), t60=((125, 2.0), (500, 2.6), (2000, 2.0), (8000, 0.8)), durata=2.8, anticipo=0.06, cresce=0.02, taglio=250)
-    return _verso(y, -21.9, ir, -9.0, coda=1.2)
-
-
-def martello():
-    """L'incudine in fondo alla Forgia: un colpo pieno e il rimbalzo."""
-    rng = caso('martello')
-    y = np.zeros(int(3.2 * SR))
-    modi = [(1.0, .8), (1.886, 1.0), (2.992, .62), (4.18, .34), (5.63, .18)]
-    for q, forza in ((0.0, 1.0), (0.34, 0.45), (0.47, 0.13)):
-        a = S.rintocco(1310.0, 1.6, rng, SR, modi, t60=1.5, duro=0.55 + 0.4 * forza, doppi=0.0022, colpo=0.0)
+    plop, bolle = (x / np.abs(x).max() for x in (M.ricampiona(M.mono(M.registrato('elec_plip')), M.SR, SR), M.ricampiona(M.effetto('bubbles'), M.SR, SR)))
+    for q, r, forza, lato in ((0.02, 1.0, 1.0, -0.15), (0.094, 1.46, .20, -0.1), (0.81, 1.27, .50, 0.2), (0.884, 1.9, .10, 0.2)):
+        f = 548 * r
+        posa(y, S.bolla(f, rng, SR, smorza=(20 + f / 75) * 1.22, sale=0.45) * forza * 0.27, q, SR, lato)
+        x = bolle[int(0.42 * len(bolle)):]
+        i = np.arange(int(0.204 * SR)) * 2.32 * r ** 0.5
+        i = i[i < len(x) - 1]
+        u = np.arange(len(i)) / len(i)
+        posa(y, np.interp(i, np.arange(len(x)), x) * np.sin(np.pi * u) ** 0.4 * np.exp(-3.0 * u) * forza * 0.69, q + 0.004, SR, lato)
+        posa(y, plop * forza, q, SR, lato)
         k = int(0.03 * SR)
-        a[:k] += S.rumore(k, SR, rng, S.banda(500, 9000, 1)) * np.exp(-np.arange(k) / (0.0022 * SR)) * 0.5
-        a[:k] += np.sin(2 * np.pi * 190 * np.arange(k) / SR) * np.exp(-np.arange(k) / (0.010 * SR)) * 0.6
-        i = int(q * SR)
-        y[i:i + len(a)] += a * forza
+        posa(y, S.rumore(k, SR, rng, S.banda(3850, 13475, 1)) * np.exp(-np.arange(k) / (0.002 * SR)) * 0.31 * forza, q, SR, lato)
+    ir = S.riverbero(SR, caso('caverna'), t60=((125, 1.6), (500, 2.0), (2000, 1.6), (8000, 0.7)), durata=2.6, anticipo=0.05, cresce=0.02, taglio=250)
+    return _verso(y, -21.9, ir, -19.0, coda=1.2)
+
+
+def incudine():
+    """L'incudine in fondo alla Forgia: tre martellate, la seconda e la terza un poco più leggere. È lo stesso acciaio della finestra del fabbro
+    (`_incudine` di creature.py: una campanella vera riletta più lenta), con davanti tutta la sala."""
+    rng = caso('martello')
+    y = np.zeros(int(3.4 * M.SR))
+    for q, g in ((0.0, 0.0), (0.74, -1.0), (1.31, -2.5)):
+        k = 0.677 * rng.uniform(0.985, 1.015)
+        m = int(0.65 * M.SR)
+        canta = M.rilegge('perc_bell', 0.0, np.full(m, k)) * dolce((m - np.arange(m)) / (0.05 * M.SR))
+        a = M.somma(1.4, (canta, 0, 0), (M.piastra(rng, 1550, 0.6, 0.10, 15, 0.6, 0.85), 0, -9.5), (M.botta(rng, 900, 8000, 0.004, 0.05), 0, -10.8), (M.tonfo(210, 95, 0.03, 0.02, 1.5, 0.3), 0, -9.8))
+        i = int(q * M.SR)
+        m = min(len(a), len(y) - i)
+        y[i:i + m] += a[:m] * db(g)
     ir = S.riverbero(SR, caso('forgia'), t60=((125, 2.6), (500, 2.4), (2000, 1.9), (8000, 0.8)), durata=3.0, anticipo=0.05, cresce=0.03, taglio=180)
-    return _verso(y, -21.5, ir, -3.0, distanza=5200, coda=1.2)
+    return _verso(M.ricampiona(y, M.SR, SR), -21.5, ir, -9.5, distanza=10000, coda=1.0)
 
 
 def _voce(f0, forza, formanti, rng, soffio=0.05, pendio=1.35, armoniche=26):

@@ -77,9 +77,10 @@ Nessuna raccolta libera ha lupi e orsi, e una gola tutta calcolata sembra un gio
 - **Le versioni dello stesso suono devono essere forti uguali**: `finisci` le porta tutte alla stessa forza sul 0,4 s più forte. A parità di volume, i suoni
   con le punte alte restavano 4 dB sotto agli altri.
 - I file mono il gioco li manda interi in tutte e due le casse: contano 3 dB in più di quello che misura `controlla.py`; `ricette.py` ne tiene conto.
-- Suoni vecchi che l'orecchio **non** riconosce ancora: `martello` della Forgia (un fuoco d'artificio: rifarlo come `_incudine` di `creature.py`; `genera.py
-  martello` però rifà quello omonimo della lotta), `goccia` (un sonar), `fornace` (un temporale), `grilli` (uccelli), `pioggia` (un ruscello: con sotto
-  `_tappeto(…, 'gs_seattlerain_r', 1.0)`, una pioggia vera, in prova diventa «pioggia» 63 da 4), `sotterraneo` (solo rumore).
+- **I fondi del mondo rifatti con l'orecchio** (prima → adesso): `pioggia` (un ruscello → pioggia 86: sotto c'è una pioggia vera, `_tappeto`), `grilli` (uccelli →
+  grilli 89: la voce di un grillo è un filo di rumore largo cento hertz, mai una nota pura, che trema 26 volte al secondo), `goccia` (un sonar → un «plop» 92: poco
+  eco, la nota quasi niente), `fornace` (un temporale → fuoco 34: sono gli schiocchi fitti a dire che brucia, non il rombo), `sotterraneo` (solo rumore → vento 55)
+  e `incudine` (un fuoco d'artificio → acciaio battuto 85; si chiamava `martello`, come quello della lotta: due suoni con lo stesso nome si coprono).
 
 ## La musica del mondo (prima parte: villaggi, terre aperte, boss, momenti)
 - **Tutto nasce da `la re fa~mi`**, il motivo della soglia: tre note che salgono e una che ricade senza arrivare a casa. Si resta in re minore

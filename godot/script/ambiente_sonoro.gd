@@ -9,7 +9,7 @@ extends Node
 ## cui si è. I fondi che non si sentono stanno fermi: non si decodificano per niente.
 
 const FONDI := ["vento", "pioggia", "grilli", "fuoco", "campanelle", "sotterraneo", "fornace"]
-const VERSI := ["goccia", "martello", "lamento", "gufo", "lupo", "campana"]
+const VERSI := ["goccia", "incudine", "lamento", "gufo", "lupo", "campana"]
 ## I volumi qui sotto sono nati per suoni a un canale solo, che uscendo da due casse suonano 3 dB più forte di quanto si
 ## misuri; i file sono in stereo, misurati per quello che sono.
 const GUADAGNO := 3.0
@@ -127,7 +127,7 @@ func _process(dt: float) -> void:
 		if _prossimo_sotto <= 0.0:
 			if prova == "forgia":
 				_prossimo_sotto = randf_range(5.0, 14.0)
-				_suona_verso("martello", randf_range(-26.0, -17.0), randf_range(0.82, 1.12))
+				_suona_verso("incudine", randf_range(-26.0, -17.0), randf_range(0.82, 1.12))
 			else:
 				_prossimo_sotto = randf_range(3.5, 11.0)
 				if randf() < 0.14:
