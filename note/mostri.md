@@ -306,6 +306,27 @@ Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si 
 - **Le ferite**: poche crepe larghe che si interrompono e si ramificano, e più la vita scende più ci passa il fuoco. Un reticolo fitto e regolare copriva la scultura, da giraffa. Al
   banco si guardano con `--ferite=0.8`. Lo stesso per le crepe che uno ha di suo (`crepe`, `accese`): stanno **in poche zone** (`dove` in `cotto_corpo`: da un ventesimo a mezzo
   corpo, diverse da uno all'altro). Al bestiario un campione d'arenaria ne aveva poche, nel gioco un altro ne era coperto: la copertura si misura su molti individui, non su uno.
+  `set_meta("svanisce", true)` e sparisce subito.
+- **Yan, il Cuore della Fornace** (`capo_yan.py`, `capo_yan.gdshader`): non è un fabbro, **è la fornace**, che si è alzata e cammina. Il busto è un altoforno di mattoni col muso di
+  un drago di rame verde che dorme: la bocca del drago è quella del forno, i denti sono la griglia, i baffi sono i tubi che gli portano l'aria dal mantice che ha sulla schiena.
+  Dietro le spalle quattro bocche che fumano (la canna di mattoni col tettuccio, quella di ferro col cappello, una spezzata, un tubo di rame a tromba): è da lì che lo si riconosce
+  da lontano. Una spalla è un'incudine, l'altra un crogiolo che cola; la testa è una stufa e la maschera il suo sportello, rimasto socchiuso (dietro non c'è una faccia, c'è il
+  fuoco), con la barba di metallo fuso; la vita è un soffietto di cuoio, e in fondo alle pieghe si vede il fuoco; le gambe sono due fornetti con la bocchetta; il maglio è
+  un lingotto rovente stretto nelle spire di un drago addormentato.
+  - **Nello scontro**: con le ferite si accendono, a chiazze, le fughe fra i mattoni, e i muri si crepano a fulmine (`crepa`: un gomito per corso, un ramo, sempre più lunga);
+    all'ultimo quinto di vita, quando il server annuncia che «il drago sotto la forgia apre un occhio», il drago del petto apre davvero il sinistro (l'altro dorme ancora). Va in
+    pezzi come i guerrieri di bronzo; la voce resta la sua. Nei copioni `/uccidi` colpisce il nemico più vicino: coi Cani attorno va dato più volte.
+  - **In `capi.gd`** resta quello che si muove: il mantice (`Capi.Soffietto`: un pezzo dello stesso `.glb`, si gonfia piano e soffia in fretta, e a ogni soffio la luce della bocca si
+    ravviva), una luce, un fumo solo e un solo getto di faville per tutte le bocche (`EMISSION_SHAPE_POINTS`), le gocce del crogiolo. Otto disegni in tutto.
+  - **Trappole di forma**: il petto in guardia sta chinato di 28 gradi sulla vita e arretrato di quindici centimetri (in corsa quasi 50): la vita è un soffietto scolpito a
+    ventaglio, tagliato in cima più storto del busto, sennò davanti spunta nella bocca e dietro si apre. Per lo stesso motivo quello che deve stare a piombo (camini, pozza, colate)
+    è storto nella scultura (`SU`, `SU_SPALLA`). I denti si aggiungono dopo `fine()`, sennò lo scavo della bocca se li mangia.
+  - **Trappole di pelle**: un'apertura più piccola di dieci centimetri **non si scava, si disegna**: occhi, prese d'aria e feritoie sono distanze calcolate (`sguardo`, `feritoia`), col
+    bordo netto, lo spessore del ferro in alto e i colori del rinvenimento attorno. L'indice del materiale è interpolato fra i vertici: dove ghisa (3) e rame vivo (6) si toccano si
+    passa per il metallo fuso (5) e si vedeva un filo acceso; un materiale che brilla vale solo nei posti dove deve esserci. Le squame si disegnano dal verso in cui guarda la
+    superficie (davanti, da sopra, di fianco): da un verso solo si stiravano in righine che sfarfallavano; e spariscono prima che un punto dello schermo ne copra un terzo. Un mattone
+    è cotto o affumicato **tutto intero** (il calore si misura nel suo mezzo, `mezzo`), e la malta non è uguale dappertutto: rifatta qui, caduta lì, nera vicino al fuoco. Dove la
+    superficie è vista di taglio il rilievo si spegne, sennò lascia punti neri lungo i bordi. Una griglia curva sotto gli occhi pare un sorriso: le prese d'aria sono dritte.
 
 ## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
 Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).

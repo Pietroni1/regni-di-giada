@@ -144,7 +144,6 @@ const STATUE := {
 	"guerriero_arenaria": {"completo": ["lama", 1], "arma": "sword", "capi": ["elmo_bronzo"], "materia": 2, "colore": Color(0.8, 0.64, 0.42)},
 	"campione_arenaria": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_drago"], "materia": 2, "colore": Color(0.78, 0.6, 0.38), "luce": Color(1.0, 0.7, 0.25), "oro": 1.0},
 	# i capi che prima erano un bandito ingrandito: il resto della figura lo mette capi.gd
-	"yan_fornace": {"completo": ["monaco", 4], "arma": "martello", "testa": "bald", "materia": 3, "colore": Color(0.2, 0.16, 0.15), "luce": Color(1.0, 0.42, 0.08)},
 	"re_miraggio": {"completo": ["mistico", 4], "arma": "scettro", "testa": "bald", "materia": 2, "colore": Color(0.74, 0.5, 0.3), "luce": Color(1.0, 0.5, 0.15), "oro": 1.0},
 	"statua_muschio": {"completo": ["lama", 2], "arma": "lancia", "testa": "topknot", "materia": 3, "colore": Color(0.24, 0.34, 0.27), "luce": Color(0.35, 1.0, 0.6)},
 	"custode_serra": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_bronzo"], "materia": 3, "colore": Color(0.42, 0.6, 0.72), "luce": Color(0.5, 0.9, 1.0), "oro": 0.4},
@@ -199,6 +198,8 @@ const CAVI := {
 		"mat": {"nudo": Color(0.63, 0.45, 0.35), "borchie": Color(0.95, 0.69, 0.28), "patina": 0.05, "crepe": 0.35, "brace": Color(1.0, 0.36, 0.07), "forza": 1.25, "pittura": 0.55},
 		"ferro": {"materia": 0, "nudo": Color(0.63, 0.45, 0.35), "borchie": Color(0.95, 0.69, 0.28), "patina": 0.05, "crepe": 0.25, "pittura": 0.55}},
 	# -- Yan
+	"yan_fornace": {"file": "capo_yan", "figure": ["yan_1"], "arma": "martello", "lama": "arma_yan", "materia": 1, "pelle": "capo_yan", "pelle_arma": "capo_yan", "rompe": "bronzo",
+		"mat": {"polvere": Color(0.50, 0.46, 0.45), "brace": Color(1.0, 0.36, 0.07), "crepe": 0.4, "forza": 1.35}},
 	# -- il Re del Miraggio
 	# -- il Custode della Serra
 	# -- il Giurato Senza Riposo

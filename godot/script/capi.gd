@@ -1,7 +1,7 @@
 class_name Capi
 extends RefCounted
 ## Le figure proprie dei boss: quello che si aggiunge sopra la ricetta di base (mostri.gd) perché ogni capo si
-## riconosca dalla sagoma. Yan ha il cuore di fornace nel petto, le catene e i camini sulla schiena; il Re del Miraggio
+## riconosca dalla sagoma. Yan (scolpito) ha il mantice che respira, il fumo dei camini, le gocce del crogiolo; il Re del Miraggio
 ## la corona alta, la maschera d'oro, il manto a strisce e i due anelli che gli girano attorno; la Madre delle Canne le
 ## canne cave che le crescono dalla schiena; Lian la falce di luna dietro il capo e la tiara di petali; il Generale Senza
 ## Volto la maschera liscia e la raggiera delle facce che ha preso ai suoi soldati; Shen, il Custode Insonne, il giogo
@@ -36,49 +36,71 @@ static func _senza_ombra(mi: MeshInstance3D) -> MeshInstance3D:
 
 
 # ------------------------------------------------------------------ Yan, il Cuore della Fornace
+## Il corpo è scolpito (tools/effetti/capo_yan.py, da cui vengono i numeri; la pelle è capo_yan.gdshader). Qui resta quello che si muove: il mantice che gli respira sulla
+## schiena, il fumo dei quattro camini, le faville, le gocce che cadono dal crogiolo e la luce della bocca, che si ravviva a ogni soffio.
 static func _yan(p: Personaggio) -> void:
 	if p.scheletro == null:
 		return
 	var petto := Mostri._osso(p, "chest")
-	var ferro := Forme.acciaio(Color(0.16, 0.15, 0.16), 0.55)
-	var brace := Forme.luce(Color(1.0, 0.45, 0.08), 3.2)
-	var giallo := Forme.luce(Color(1.0, 0.8, 0.3), 4.0)
-	# il cuore: una bocca di fornace nel petto, con la grata davanti
-	_senza_ombra(Mostri._sfera(0.1, Vector3(0, 0.1, 0.12), giallo, petto, Vector3(1.0, 1.0, 0.55)))
-	var bocca := TorusMesh.new()
-	bocca.inner_radius = 0.1
-	bocca.outer_radius = 0.135
-	bocca.rings = 14
-	bocca.ring_segments = 6
-	var mb := MeshInstance3D.new()
-	mb.mesh = bocca
-	mb.material_override = ferro
-	mb.position = Vector3(0, 0.1, 0.15)
-	mb.rotation.x = PI * 0.5
-	petto.add_child(mb)
-	for k in range(3):
-		Mostri._cil(0.008, 0.008, 0.22, Vector3(-0.06 + k * 0.06, 0.1, 0.17), ferro, petto, Vector3.ZERO, 5)
-	# due catene a croce sul busto
-	for sx in [-1.0, 1.0]:
-		for j in range(9):
-			var t := j / 8.0
-			var pos := Vector3(lerpf(sx * 0.2, -sx * 0.16, t), lerpf(0.3, -0.12, t), 0.14 - absf(t - 0.5) * 0.06)
-			Mostri._sfera(0.022, pos, ferro, petto, Vector3(1.0, 1.4, 0.7))
-	# la spalla destra: una lastra d'incudine, con le borchie
-	Mostri._cil(0.13, 0.17, 0.09, Vector3(-0.27, 0.28, 0.0), ferro, petto, Vector3(0, 0, 0.35), 6)
-	Mostri._cil(0.0, 0.06, 0.2, Vector3(-0.38, 0.32, 0.0), ferro, petto, Vector3(0, 0, 1.3), 5)
-	# i camini sulla schiena: tre canne di ferro storte, con la bocca accesa
-	for k in range(3):
-		var x := -0.12 + k * 0.12
-		var alto := 0.42 + (0.12 if k == 1 else 0.0)
-		Mostri._cil(0.036, 0.046, alto, Vector3(x, 0.22 + alto * 0.5, -0.19), ferro, petto, Vector3(-0.22, 0, (k - 1) * -0.14), 7)
-		_senza_ombra(Mostri._cil(0.03, 0.03, 0.03, Vector3(x + (k - 1) * 0.03, 0.24 + alto, -0.24), brace, petto, Vector3(-0.22, 0, 0), 7))
-	# le braccia fasciate di ferro rovente
-	for osso in ["forearm_L", "forearm_R"]:
-		if p.scheletro.find_bone(osso) >= 0:
-			var b := Mostri._osso(p, osso)
-			for j in range(3):
-				Mostri._cil(0.052, 0.056, 0.03, Vector3(0, 0.06 + j * 0.075, 0), ferro if j != 1 else brace, b, Vector3.ZERO, 8)
+	var q := _riposo(p, "chest")
+	var luce := OmniLight3D.new()
+	luce.position = q * Vector3(0, 1.66, 0.58)
+	luce.light_color = Color(1.0, 0.80, 0.60)
+	luce.light_energy = 1.4
+	luce.omni_range = 9.0
+	luce.shadow_enabled = false
+	luce.distance_fade_enabled = true
+	luce.distance_fade_begin = 50.0
+	luce.distance_fade_length = 20.0
+	petto.add_child(luce)
+	var perno := Node3D.new()                                   # dove il mantice è imbullonato (MONTA in capo_yan.py): cade con lui, il soffietto ci si muove sopra
+	perno.transform = q * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-15.0)).scaled(Vector3.ONE * 1.22), Vector3(0, 1.640, -0.268))
+	petto.add_child(perno)
+	var m := Soffietto.new()
+	m.mesh = (Mostri._gusci["capo_yan"]["mantice_yan"] as Array)[0]
+	m.material_override = Mostri._mat["cavo:yan_fornace:arma"]
+	m.chi = p
+	m.luce = luce
+	perno.add_child(m)
+	# il fumo e le faville: un disegno solo per tutte le bocche
+	var bocche := PackedVector3Array([q * Vector3(0.266, 2.756, -0.641), q * Vector3(-0.253, 2.484, -0.519), q * Vector3(0.462, 2.224, -0.335), q * Vector3(-0.540, 2.340, -0.430)])
+	var fumo := Equip.particelle(petto, 40, 1.05, 3.0, Color(0.20, 0.16, 0.15), Color(0.06, 0.06, 0.075), 0.62, true)
+	fumo.color_ramp.offsets = PackedFloat32Array([0.0, 0.05, 0.22, 1.0])                                          # appena uscito lo tinge il fuoco che ha sotto
+	fumo.color_ramp.colors = PackedColorArray([Color(0.60, 0.24, 0.08, 0.0), Color(0.46, 0.20, 0.09, 0.62), Color(0.17, 0.14, 0.14, 0.60), Color(0.06, 0.06, 0.075, 0.0)])
+	var faville := Equip.particelle(petto, 26, 0.060, 1.5, Color(1.0, 0.42, 0.08), Color(0.85, 0.12, 0.02), 0.95)
+	for c: CPUParticles3D in [fumo, faville]:
+		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		c.emission_points = bocche if c == fumo else bocche + PackedVector3Array([q * Vector3(0.05, 1.60, 0.34), q * Vector3(-0.07, 1.58, 0.34)])
+		c.direction = q.basis * Vector3(0, 0.906, -0.423)
+		c.spread = 14.0 if c == fumo else 34.0
+	fumo.gravity = Vector3(0.18, 0.95, 0.08)
+	fumo.initial_velocity_min = 0.18
+	fumo.initial_velocity_max = 0.36
+	faville.gravity = Vector3(0.2, 1.7, 0.1)
+	faville.initial_velocity_min = 0.25
+	faville.initial_velocity_max = 0.80
+	# le gocce che si staccano dalla colata del crogiolo
+	var gocce := Equip.particelle(Mostri._osso(p, "shoulder_R"), 5, 0.085, 0.80, Color(1.0, 0.46, 0.10), Color(0.90, 0.16, 0.02), 1.0)
+	gocce.position = _riposo(p, "shoulder_R") * Vector3(-0.597, 1.767, -0.043)
+	gocce.gravity = Vector3(0, -7.0, 0)
+	gocce.spread = 6.0
+	gocce.initial_velocity_max = 0.05
+
+
+## Il mantice di Yan: si gonfia piano, soffia in fretta, e quando soffia la bocca del forno fa più luce.
+class Soffietto:
+	extends MeshInstance3D
+	var chi: Personaggio
+	var luce: OmniLight3D
+	var _t := 0.0
+
+	func _process(dt: float) -> void:
+		if not is_instance_valid(chi) or chi.morto:               # da morto tace; se lo si rialza riprende a respirare
+			return
+		_t = fmod(_t + dt / 2.6, 1.0)
+		var pieno := smoothstep(0.0, 0.66, _t) * (1.0 - smoothstep(0.70, 0.96, _t))
+		scale.z = 0.66 + 0.46 * pieno
+		luce.light_energy = 1.4 + 1.4 * smoothstep(0.68, 0.80, _t) * (1.0 - smoothstep(0.84, 1.0, _t))
 
 
 # ------------------------------------------------------------------ il Re del Miraggio Rosso
