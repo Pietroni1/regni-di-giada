@@ -34,6 +34,14 @@ animation/import_rest_as_RESET=false
 import_script/path=""
 _subresources={
 "meshes": {
+"mostri_leone_001": {
+"generate/lightmap_uv": 0,
+"generate/lods": 0,
+"generate/shadow_meshes": 0,
+"lods/normal_merge_angle": 180.0,
+"save_to_file/enabled": false,
+"save_to_file/path": ""
+},
 "mostri_lupo_001": {
 "generate/lightmap_uv": 0,
 "generate/lods": 0,
@@ -43,6 +51,22 @@ _subresources={
 "save_to_file/path": ""
 },
 "mostri_lupo_capo_001": {
+"generate/lightmap_uv": 0,
+"generate/lods": 0,
+"generate/shadow_meshes": 0,
+"lods/normal_merge_angle": 180.0,
+"save_to_file/enabled": false,
+"save_to_file/path": ""
+},
+"mostri_orso_001": {
+"generate/lightmap_uv": 0,
+"generate/lods": 0,
+"generate/shadow_meshes": 0,
+"lods/normal_merge_angle": 180.0,
+"save_to_file/enabled": false,
+"save_to_file/path": ""
+},
+"mostri_tigre_001": {
 "generate/lightmap_uv": 0,
 "generate/lods": 0,
 "generate/shadow_meshes": 0,

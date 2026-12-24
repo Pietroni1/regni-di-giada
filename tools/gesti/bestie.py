@@ -413,6 +413,12 @@ def ritocca(g, da, **comandi):
     return {**g, 'pose': [(p[0], {**p[1], **comandi}) + tuple(p[2:]) if p[0] >= da else p for p in g['pose']]}
 
 
+def aggiusta(g, *cambi):
+    """Lo stesso gesto con qualche comando in più, o diverso, in certe pose: (istante, {comandi}), …"""
+    nuovi = dict(cambi); assert set(nuovi) <= {p[0] for p in g['pose']}, 'pose che non ci sono'
+    return {**g, 'pose': [(p[0], {**p[1], **nuovi.get(p[0], {})}) + tuple(p[2:]) for p in g['pose']]}
+
+
 BRACCIA = ('bs', 'bd', 'vs', 'vd')
 GESTI = {}
 # La bocca nelle azioni che vengono da Blender, a frazioni del ciclo: respira da fermo, ansima di passo e di corsa. Ci vuole in OGNI azione di chi ha la mandibola:
@@ -537,6 +543,8 @@ for _s in ('cinghiale', 'cinghiale_ferro'):
     GESTI[_s + ':morte'] = MORTE
 
 # --- orso -------------------------------------------------------------------------------------------------------------------------------------
+# (un comando che una posa non dice va dritto dalla posa prima a quella dopo: chi poggia dice perciò anche `_f: 0` e `_s: 0`, sennò il tallone comincia ad alzarsi mentre
+# la zampa regge ancora il peso, e con le zampe grosse e gli artigli lunghi di orso, tigre e leone le dita andavano cinque centimetri sotto terra)
 # Si alza sulle zampe di dietro, apre la destra in alto e la cala con tutto il peso; atterra pesante e ci mette un attimo a rialzarsi.
 GESTI['orso:attacco'] = gesto(1.2, 'paw_fR', [
     (0.00, {}),
@@ -546,12 +554,12 @@ GESTI['orso:attacco'] = gesto(1.2, 'paw_fR', [
     (0.50, {'bacino': (.02, -.04, .22), 'bacino_r': (10, 9, 6), 'dorso': (0, 10, 5), 'petto': (-4, 9, 4), 'collo': (-6, -8, 0), 'testa': (0, -10, 0),
             'ad': (.24, .30, .86), 'ad_f': -15, 'ad_s': .3, 'as': (0, .14, .16), 'as_f': 20, 'as_s': .3}, 0.7),
     (0.59, {'bacino': (.02, -.19, .24), 'bacino_r': (-6, 8, 5), 'dorso': (-6, 7, 2), 'petto': (-6, 6, 2), 'collo': (-10, -8, 0), 'testa': (4, -8, 0), 'ad': (.26, 0, .52), 'ad_f': 0, 'ad_s': 0, 'as': (0, 0, .14), 'as_f': 0, 'as_s': 0}),
-    (0.74, {'bacino': (.02, -.16, .18), 'bacino_r': (-5, 5, 3), 'dorso': (-3, 4, 0), 'petto': (-2, 3, 0), 'collo': (-2, -4, 0), 'testa': (-2, -3, 0), 'ad': (.26, 0, .52), 'as': (0, 0, .14)}),
-    (0.88, {'bacino': (.02, -.08, .07), 'bacino_r': (-2, 2, 0), 'ad': (.12, .12, .24), 'ad_f': 25, 'as': (0, 0, .14)}),
+    (0.74, {'bacino': (.02, -.16, .18), 'bacino_r': (-5, 5, 3), 'dorso': (-3, 4, 0), 'petto': (-2, 3, 0), 'collo': (-2, -4, 0), 'testa': (-2, -3, 0), 'ad': (.26, 0, .52), 'ad_f': 0, 'as': (0, 0, .14)}),
+    (0.88, {'bacino': (.02, -.08, .07), 'bacino_r': (-2, 2, 0), 'ad': (.12, .12, .24), 'ad_f': 25, 'as': (0, 0, .14), 'as_f': 0}),
     (0.99, {'bacino': (.01, -.03, .02), 'ad': (0, 0, 0), 'ad_f': 0, 'as': (0, .06, .07), 'as_f': 15}),
     (1.08, {'bacino': (0, -.01, 0), 'as': (0, 0, 0), 'as_f': 0}),
     (1.20, {}),
-], ritardi={})
+], ritardi={}, fauci=[(0, 0), (.12, 6), (.30, 27), (.40, 31), (.50, 21), (.60, 9), (.80, 4), (1.2, 0)])
 
 # Il manrovescio: carica sulla destra, la zampa sinistra larga di fuori all'altezza delle spalle, e passa davanti al petto da parte a parte.
 GESTI['orso:attacco_2'] = gesto(1.15, 'paw_fL', [
@@ -562,11 +570,11 @@ GESTI['orso:attacco_2'] = gesto(1.15, 'paw_fL', [
     (0.47, {'bacino': (-.05, -.13, .18), 'bacino_r': (-1, -8, -3), 'dorso': (-2, -9, -3), 'petto': (-3, -11, -2), 'collo': (2, 11, 0), 'testa': (4, 11, 0),
             'as': (-.18, .46, .88), 'as_f': 0, 'as_s': .45, 'ad': (0, 0, 0)}, 0.8),
     (0.56, {'bacino': (-.03, -.20, .20), 'bacino_r': (-5, -7, -4), 'dorso': (-4, -7, -3), 'petto': (-5, -7, -2), 'collo': (-6, 10, 0), 'testa': (4, 9, 0), 'as': (-.26, 0, .50), 'as_f': 0, 'as_s': 0, 'ad': (0, 0, 0)}),
-    (0.72, {'bacino': (-.02, -.14, .13), 'bacino_r': (-3, -5, -2), 'dorso': (-2, -4, 0), 'petto': (-1, -3, 0), 'collo': (0, 4, 0), 'testa': (-2, 3, 0), 'as': (-.26, 0, .50)}),
+    (0.72, {'bacino': (-.02, -.14, .13), 'bacino_r': (-3, -5, -2), 'dorso': (-2, -4, 0), 'petto': (-1, -3, 0), 'collo': (0, 4, 0), 'testa': (-2, 3, 0), 'as': (-.26, 0, .50), 'as_f': 0}),
     (0.86, {'bacino': (-.01, -.06, .04), 'as': (-.12, .13, .22), 'as_f': 25}),
     (0.98, {'bacino': (0, -.02, 0), 'as': (0, 0, 0), 'as_f': 0}),
     (1.15, {}),
-], ritardi={})
+], ritardi={}, fauci=[(0, 0), (.14, 5), (.34, 15), (.47, 27), (.60, 21), (.80, 8), (1.15, 0)])
 
 # Il lancio («Zampata Sismica»): dritto sulle zampe di dietro, ruggisce con le due zampe in alto, e le cala a terra insieme.
 GESTI['orso:lancio'] = gesto(1.9, 'paw_fR', [
@@ -581,14 +589,19 @@ GESTI['orso:lancio'] = gesto(1.9, 'paw_fR', [
     (1.17, {'bacino': (0, -.08, .20), 'bacino_r': (6, 0, 0), 'dorso': (-2, 0, 0), 'petto': (-6, 0, 0), 'collo': (-6, 0, 0), 'testa': (4, 0, 0),
             'ad': (.02, .06, .62), 'ad_f': -5, 'ad_s': 0, 'as': (-.02, .06, .62), 'as_f': -5, 'as_s': 0}, 0.7),
     (1.23, {'bacino': (0, -.17, .22), 'bacino_r': (-6, 0, 0), 'dorso': (-5, 0, 0), 'petto': (-5, 0, 0), 'collo': (-3, 0, 0), 'testa': (4, 0, 0), 'ad': (.02, 0, .56), 'ad_f': 0, 'as': (-.02, 0, .56), 'as_f': 0}),
-    (1.40, {'bacino': (0, -.15, .20), 'bacino_r': (-5, 0, 0), 'dorso': (-3, 0, 0), 'petto': (-2, 0, 0), 'collo': (2, 0, 0), 'testa': (0, 0, 0), 'ad': (.02, 0, .56), 'as': (-.02, 0, .56)}),
-    (1.53, {'bacino': (0, -.13, .15), 'bacino_r': (-4, 0, 0), 'ad': (.02, .11, .28), 'ad_f': 25, 'as': (-.02, 0, .56)}),
+    (1.40, {'bacino': (0, -.15, .20), 'bacino_r': (-5, 0, 0), 'dorso': (-3, 0, 0), 'petto': (-2, 0, 0), 'collo': (2, 0, 0), 'testa': (0, 0, 0), 'ad': (.02, 0, .56), 'ad_f': 0, 'as': (-.02, 0, .56)}),
+    (1.53, {'bacino': (0, -.13, .15), 'bacino_r': (-4, 0, 0), 'ad': (.02, .11, .28), 'ad_f': 25, 'as': (-.02, 0, .56), 'as_f': 0}),
     (1.65, {'bacino': (0, -.08, .07), 'bacino_r': (-2, 0, 0), 'ad': (0, 0, 0), 'ad_f': 0, 'as': (0, .11, .28), 'as_f': 25}),
     (1.77, {'bacino': (0, -.02, .01), 'as': (0, 0, 0), 'as_f': 0}),
     (1.90, {}),
-], ritardi={}, tieni=(0.55, 1.04))
+], ritardi={}, tieni=(0.55, 1.04), fauci=[(0, 0), (.16, 6), (.50, 30), (.72, 37), (.88, 33), (1.04, 39), (1.17, 16), (1.25, 9), (1.45, 14), (1.70, 5), (1.9, 0)])
 GESTI['orso:colpito'] = varia(SOBBALZO, .5, .7)
-GESTI['orso:morte'] = varia(ritocca(MORTE, 1.02, collo=(-7, -16, 4), testa=(-10, -14, 4)), 1.6)       # il fianco è alto: la testa deve scendere di più
+# La caduta di chi ha le zampe grosse: finché reggono il peso la pianta resta tutta giù; mentre il corpo si rovescia si raccolgono, e quelle di sotto (la destra) si
+# scostano dall'erba, sennò la spinta del fianco le manda dieci centimetri sotto terra.
+MORTE_PESANTE = aggiusta(MORTE, *((t, {'as_f': 0, 'ad_f': 0, 'ps_f': 0, 'pd_f': 0}) for t in (0.13, 0.42)),
+                         (0.66, {'as': (0, .12, .10), 'as_f': 12, 'as_s': .3, 'ad': (0, .16, .12), 'ad_f': 12, 'ad_s': .35, 'ps_f': 8, 'ps_s': .4, 'pd': (.12, .18, .08), 'pd_f': 8, 'pd_s': .45}),
+                         (0.80, {'ad': (.08, .14, .28), 'pd': (.18, .10, .18)}), (1.02, {'ad': (.06, .12, .27), 'pd': (.12, .09, .165)}))
+GESTI['orso:morte'] = varia(ritocca(MORTE_PESANTE, 1.02, collo=(-7, -16, 4), testa=(-10, -14, 4)), 1.6)       # il fianco è alto: la testa deve scendere di più
 
 # --- tigri e leoni ------------------------------------------------------------------------------------------------------------------------------
 # La zampata: il gatto si raccoglie di lato, la zampa va larga e alta e passa di netto davanti al muso; il corpo ci va dietro.
@@ -605,23 +618,23 @@ GESTI['tigre:attacco'] = gesto(1.05, 'paw_fR', [
     (0.88, {'bacino': (0, -.03, .01), 'ad': (0, 0, 0), 'ad_f': 0, 'as': (.01, .05, .04), 'as_f': 10}),
     (0.96, {'as': (0, 0, 0), 'as_f': 0}),
     (1.05, {}),
-])
+], fauci=[(0, 0), (.11, 5), (.29, 22), (.41, 29), (.55, 20), (.75, 8), (1.05, 0)])
 
 # Il balzo: si acquatta fino a terra, scatta con le due zampe davanti e il muso in mezzo, atterra, tira a sé e si ritira.
 GESTI['tigre:attacco_2'] = gesto(1.15, 'paw_fL', [
     (0.00, {}),
     (0.14, {'bacino': (0, -.13, -.10), 'collo': (4, 0, 0), 'testa': (-3, 0, 0)}),
-    (0.34, {'bacino': (0, -.32, -.26), 'bacino_r': (-3, 0, 0), 'dorso': (-6, 0, 0), 'petto': (3, 0, 0), 'collo': (18, 0, 0), 'testa': (-10, 0, 0), 'coda': (12, 12), 'coda2': (18, 12), 'as': (0, 0, 0), 'ad': (0, 0, 0)}),
+    (0.34, {'bacino': (0, -.32, -.26), 'bacino_r': (-3, 0, 0), 'dorso': (-6, 0, 0), 'petto': (3, 0, 0), 'collo': (18, 0, 0), 'testa': (-10, 0, 0), 'coda': (12, 12), 'coda2': (18, 12), 'as': (0, 0, 0), 'as_s': 0, 'ad': (0, 0, 0), 'ad_s': 0}),
     (0.45, {'bacino': (0, .08, .40), 'bacino_r': (19, 0, 0), 'dorso': (8, 0, 0), 'petto': (-2, 0, 0), 'collo': (-10, 0, 0), 'testa': (-10, 0, 0), 'coda': (-18, -8), 'coda2': (-14, -8),
             'as': (.10, .80, .92), 'as_f': 0, 'as_s': .2, 'ad': (-.10, .72, .88), 'ad_f': 0, 'ad_s': .2}, 0.6),
     (0.56, {'bacino': (0, -.12, .42), 'bacino_r': (-5, 0, 0), 'dorso': (-6, 0, 0), 'petto': (-4, 0, 0), 'collo': (-18, 5, 5), 'testa': (4, 8, 14), 'coda': (10, 6), 'coda2': (14, 6),
             'as': (.05, 0, .62), 'as_f': 0, 'as_s': 0, 'ad': (-.05, 0, .56), 'ad_f': 0, 'ad_s': 0}),
-    (0.67, {'bacino': (0, -.20, .30), 'bacino_r': (-6, 0, 0), 'dorso': (-4, 0, 0), 'petto': (-2, 0, 0), 'collo': (-6, -6, -4), 'testa': (-4, -8, -14), 'as': (.05, 0, .62), 'ad': (-.05, 0, .56)}),
-    (0.79, {'bacino': (0, -.15, .18), 'bacino_r': (-4, 0, 0), 'dorso': (-1, 0, 0), 'petto': (0, 0, 0), 'collo': (4, 0, 0), 'testa': (-3, 0, 0), 'as': (.02, .13, .32), 'as_f': 25, 'ad': (-.05, 0, .56)}),
+    (0.67, {'bacino': (0, -.20, .30), 'bacino_r': (-6, 0, 0), 'dorso': (-4, 0, 0), 'petto': (-2, 0, 0), 'collo': (-6, -6, -4), 'testa': (-4, -8, -14), 'as': (.05, 0, .62), 'as_f': 0, 'ad': (-.05, 0, .56)}),
+    (0.79, {'bacino': (0, -.15, .18), 'bacino_r': (-4, 0, 0), 'dorso': (-1, 0, 0), 'petto': (0, 0, 0), 'collo': (4, 0, 0), 'testa': (-3, 0, 0), 'as': (.02, .13, .32), 'as_f': 25, 'ad': (-.05, 0, .56), 'ad_f': 0}),
     (0.90, {'bacino': (0, -.09, .08), 'as': (0, 0, 0), 'as_f': 0, 'ad': (-.02, .12, .28), 'ad_f': 25}),
     (1.01, {'bacino': (0, -.02, .01), 'ad': (0, 0, 0), 'ad_f': 0}),
     (1.15, {}),
-])
+], fauci=[(0, 0), (.14, 4), (.32, 10), (.42, 34), (.47, 38), (.54, 4), (.67, 3), (.80, 10), (.95, 5), (1.15, 0)])
 
 # Il lancio («Ruggito di Pietra», il canto della Madre): prende fiato a testa alta, trattiene, e ruggisce buttando avanti il collo e battendo le zampe.
 GESTI['tigre:lancio'] = gesto(1.9, 'head', [
@@ -630,21 +643,25 @@ GESTI['tigre:lancio'] = gesto(1.9, 'head', [
     (0.52, {'bacino': (0, -.33, -.15), 'bacino_r': (6, 0, 0), 'dorso': (2, 0, 0), 'petto': (2, 0, 0), 'collo': (32, 0, 0), 'testa': (14, 0, 0), 'coda': (34, 0), 'coda2': (26, 0),
             'as': (.06, 0, .04), 'ad': (-.06, 0, .04)}),
     (0.70, {'bacino': (0, -.35, -.16), 'collo': (34, 4, 0), 'testa': (12, 5, 4), 'coda': (36, 8), 'coda2': (28, 10), 'as': (.06, 0, .04), 'ad': (-.06, 0, .04)}),
-    (0.86, {'bacino': (0, -.34, -.17), 'as': (.06, 0, .04), 'ad': (-.06, 0, .04), 'collo': (35, -4, 0), 'testa': (12, -5, -4), 'coda': (36, -8), 'coda2': (28, -10), 'bacino_r': (6, 0, 0), 'dorso': (2, 0, 0), 'petto': (2, 0, 0)}),
+    (0.86, {'bacino': (0, -.34, -.17), 'as': (.06, 0, .04), 'as_f': 0, 'ad': (-.06, 0, .04), 'ad_f': 0, 'collo': (35, -4, 0), 'testa': (12, -5, -4), 'coda': (36, -8), 'coda2': (28, -10), 'bacino_r': (6, 0, 0), 'dorso': (2, 0, 0), 'petto': (2, 0, 0)}),
     (1.02, {'bacino': (0, -.34, -.18), 'bacino_r': (13, 0, 0), 'dorso': (6, 0, 0), 'petto': (5, 0, 0), 'collo': (36, 0, 0), 'testa': (14, 0, 0), 'coda': (38, 0), 'coda2': (30, 0),
             'as': (.08, .22, .12), 'as_f': 40, 'ad': (-.08, .22, .12), 'ad_f': 40}),
     (1.15, {'bacino': (0, -.17, .20), 'bacino_r': (-5, 0, 0), 'dorso': (-6, 0, 0), 'petto': (-2, 0, 0), 'collo': (-10, 0, 0), 'testa': (18, 0, 0), 'coda': (-6, 0), 'coda2': (-10, 0),
             'as': (.12, 0, .34), 'as_f': 0, 'ad': (-.12, 0, .34), 'ad_f': 0}, 0.6),
     (1.27, {'bacino': (0, -.19, .22), 'collo': (-9, 5, 0), 'testa': (18, 6, 7), 'as': (.12, 0, .34), 'ad': (-.12, 0, .34)}),
     (1.38, {'bacino': (0, -.19, .21), 'collo': (-8, -5, 0), 'testa': (17, -6, -7), 'coda': (10, 0), 'coda2': (12, 0)}),
-    (1.50, {'bacino': (0, -.17, .16), 'bacino_r': (-4, 0, 0), 'dorso': (-3, 0, 0), 'petto': (0, 0, 0), 'collo': (-4, 0, 0), 'testa': (6, 0, 0), 'as': (.12, 0, .34), 'ad': (-.12, 0, .34)}),
-    (1.62, {'bacino': (0, -.10, .08), 'as': (.05, .10, .16), 'as_f': 22, 'ad': (-.12, 0, .34)}),
+    (1.50, {'bacino': (0, -.17, .16), 'bacino_r': (-4, 0, 0), 'dorso': (-3, 0, 0), 'petto': (0, 0, 0), 'collo': (-4, 0, 0), 'testa': (6, 0, 0), 'as': (.12, 0, .34), 'as_f': 0, 'ad': (-.12, 0, .34)}),
+    (1.62, {'bacino': (0, -.10, .08), 'as': (.05, .10, .16), 'as_f': 22, 'ad': (-.12, 0, .34), 'ad_f': 0}),
     (1.72, {'bacino': (0, -.05, .03), 'as': (0, 0, 0), 'as_f': 0, 'ad': (-.05, .10, .16), 'ad_f': 22}),
     (1.82, {'bacino': (0, -.01, 0), 'ad': (0, 0, 0), 'ad_f': 0}),
     (1.90, {}),
-], tieni=(0.52, 1.02))
+], tieni=(0.52, 1.02), fauci=[(0, 0), (.18, 6), (.52, 4), (1.02, 8), (1.13, 36), (1.22, 42), (1.38, 38), (1.52, 20), (1.70, 6), (1.9, 0)])
 GESTI['tigre:colpito'] = varia(SOBBALZO, .45, .9)
-GESTI['tigre:morte'] = ritocca(MORTE, 1.02, coda=(-12, 20), coda2=(-8, -6))       # la coda è lunga: più in giù solleverebbe il corpo
+GESTI['tigre:morte'] = ritocca(MORTE_PESANTE, 1.02, coda=(-12, 14), coda2=(-8, -6))       # la coda è lunga: si posa sull'erba (a 20 gradi ci spariva sotto per tre quarti)
+for k in [k for k in GESTI if k.startswith('tigre:')]:                             # il leone di giada sta sullo scheletro della tigre (`Glb.nuova_specie`) e si muove come lei
+    GESTI['leone:' + k.split(':')[1]] = GESTI[k]
+# Da morto non si corica sulla criniera come su un cuscino (il fianco restava a dieci centimetri da terra): i riccioli si schiacciano sotto il collo.
+GESTI['leone:morte'] = {**ritocca(GESTI['tigre:morte'], 1.02, coda=(-12, 11)), 'cade': [(0.25, 0), (0.80, -.10), (0.90, -.05), (1.02, -.10), (1.5, -.10)]}
 
 # --- scimmie --------------------------------------------------------------------------------------------------------------------------------------
 # Due pugni dall'alto: si alza sulle gambe con le braccia sopra la testa e le pesta davanti a sé.

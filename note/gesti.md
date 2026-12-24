@@ -84,6 +84,9 @@ Ognuna ha **due attacchi che si alternano**, sobbalzo, morte, e un `lancio` suo 
 - Il server non ferma chi attacca: se il bersaglio scappa il mostro lo insegue a metà del gesto (0,5-2 m). Perciò le zampe corrono sotto l'attacco (`Zampe`):
   chi morde corre con tutte e quattro, e del gesto restano collo, testa e bocca; chi colpisce con una zampa corre con quelle che il gesto non stacca da terra
   (`alza` nelle misure). Dato il colpo, si torna alla corsa senza finire di ricomporsi.
+- Nelle tabelle di `bestie.py` un comando non nominato in una posa **si interpola** fra quelle che lo nominano: la zampa che regge il peso vuole `_s: 0` e `_f: 0` scritti
+  in ogni posa in cui poggia, sennò con zampe grosse le dita vanno 4-6 cm sotto terra. `aggiusta(g, (istante, {comandi}), …)` ritocca pose singole;
+  `MORTE_PESANTE` è per chi ha zampe grosse; `cade` negativo per chi ha una criniera dura, che si schiaccia (il leone).
 - **Passo e corsa** delle bestie di `mostri.glb` li disegna `tools/gesti/andature.py` e li scrive `bestie.py`: non pose ma ruote (quando tocca, quanto resta e
   dove poggia ogni zampa) più le onde del corpo. Prima la zampa a terra scivolava in avanti e affondava di 5-12 cm; ora affonda meno di 1,5 cm e pattina meno
   di 5. Ogni andatura ha nelle misure la sua velocità, `va` (metri al secondo della zampa piantata, a ritmo 1 e grandezza 1): il client ci regola il ritmo e

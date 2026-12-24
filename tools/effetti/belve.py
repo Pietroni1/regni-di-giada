@@ -15,7 +15,8 @@ qui il pelo va di là, è lungo tanto, si stacca tanto, è di questo colore; in 
 se ne tolgono quasi tutti dove la forma è piatta, e normali, pieghe, ombre, verso del pelo e pesi delle ossa si leggono dalle formule.
 
 COME SI FA UNA SPECIE NUOVA (lo sciacallo, l'orso…): una funzione come `lupo(b)`, e il suo nome nel dizionario SPECIE, qui o in un file belve_<gruppo>.py (li
-raccoglie `raccogli`; da lì si importa: `from belve import Bestia, testa_di_canide, trasporta, …`).
+raccoglie `raccogli`; da lì si importa: `from belve import Bestia, testa_di_canide, trasporta, …`). Una specie che nel file non c'è si scrive
+`'volpe': (volpe, 'sciacallo')`: nasce copiando scheletro, passo, corsa e gesti dello sciacallo (`Glb.nuova_specie`), poi ha la mesh sua.
   1. Le ossa. `b.o` dice dove stanno a riposo: tutto si appoggia lì (`b.o['leg_fL_up']`…), non a numeri inventati. Le misure sono metri, il muso va verso
      +z, y in alto, x positiva è la sua sinistra; si disegna la parte sinistra, l'altra è lo specchio.
   2. La carne in `b.corpo`: `busto` (il profilo: per ogni z cima, fondo e mezza larghezza), `zampa_davanti`, `zampa_dietro` (k = quanto grossa, muscoli),
@@ -78,6 +79,9 @@ class Bestia:
         self.nome, self.glb = nome, glb; self.o = self.ossa_di(nome); self.cura = []
         self.corpo, self.bocca, self.pezzi, self.guide, self.guide_bocca, self.vietate = Volumi(), Volumi(), [], [], [], []
         self.testa = None; self.seme = 7; self.triangoli = 27000; self.passo = .0050; self.vento = .22; self.bozza = False
+
+    briciole = 60           # le isole più piccole di così (triangoli della griglia) si buttano: sono punte di pelo staccate dalla loro ciocca
+    muscoli = None          # pelo raso: quanto la luce dipinta segna i solchi fra un muscolo e l'altro (funzione dei punti, 0…1)
 
     def ossa_di(self, nome):
         """Dove stanno a riposo le ossa di una specie: nome → punto."""
@@ -338,6 +342,8 @@ class Pelliccia:
                 Z.append(r[i]); O.append(lt); C.append(self.ciocche + i); H0.append(h0 + caso.normal(0, .02))
         L, G, S, A, Z, O, C, H0 = (np.array(q, float) for q in (L, G, S, A, Z, O, C, H0))
         self.ciocche += m
+        if not len(Z):                     # niente radici (guide tutte corte, come sotto un muso raso): niente ciocche
+            return
         d, mis = self.campo(Z)
         if verso is not None:
             d = np.tile(unito(V(*verso)), (len(Z), 1))
@@ -433,7 +439,7 @@ def quattro(W):
 RAGGI = np.concatenate([[(0, 0, 1)], [(np.cos(a) * .62, np.sin(a) * .62, .785) for a in np.arange(5) * 2 * np.pi / 5], [(np.cos(a) * .93, np.sin(a) * .93, .37) for a in (np.arange(6) + .5) * 2 * np.pi / 6]])
 
 
-def luce_e_pieghe(v, P, N, misure=(.010, .028, .070, .150), raggi=RAGGI):
+def luce_e_pieghe(v, P, N, misure=(.010, .028, .070, .150), raggi=RAGGI, muscoli=None):
     """Quanta luce arriva a ogni punto (1 = tutta, per dodici direzioni e quattro distanze) e quanto è sporgente (+) o incavato (-)."""
     u = unito(np.cross(N, np.where(np.abs(N[:, 1:2]) < .9, V(0, 1, 0), V(1, 0, 0)))); w = np.cross(N, u); lu = np.zeros(len(P)); tot = 0
     for r in raggi:
@@ -443,8 +449,11 @@ def luce_e_pieghe(v, P, N, misure=(.010, .028, .070, .150), raggi=RAGGI):
             chiuso = np.maximum(chiuso, np.clip(1 - s / (m * .55), 0, 1) * np.interp(m, [.01, .15], [1.0, .55]))
         lu += (1 - chiuso) * r[2]; tot += r[2]
     e = .0065
-    cv = sum(v.in_punti(P + q * e).astype(float) for q in (u, -u, w, -w)) / (4 * e)
-    return np.clip(lu / tot, 0, 1), np.clip(cv * 1.5, -1, 1)
+    cv = sum(v.in_punti(P + q * e).astype(float) for q in (u, -u, w, -w)) / (4 * e); lu = lu / tot
+    if muscoli is not None:                                                                    # lo stesso, guardato a quattro centimetri: gonfio il muscolo, incavato il solco
+        largo = sum(v.in_punti(P + q * .042, margine=.05).astype(float) for q in (u, -u, w, -w)) / (4 * .042)
+        lu = lu * (1 + muscoli(P) * np.clip((largo - .06) / .14, -1, .25))
+    return np.clip(lu, 0, 1), np.clip(cv * 1.5, -1, 1)
 
 
 class Rete:
@@ -471,15 +480,15 @@ class Rete:
 def rete_di(b, v, meta, passo, fine=None, peso=None, pelle=None, pe=None, osso=None, nomi=None, tono=None, parla=''):
     """Dai volumi alla rete finita. `pelle` = (punti, pesi) della pelle nuda; `pe` il pelo già cresciuto; `osso`: tutto rigido su quello."""
     t = time.time()
-    P, T = superficie(v, passo, fine); P, T = tieni_grandi(P, T)
+    P, T = superficie(v, passo, fine); P, T = tieni_grandi(P, T, b.briciole)
     _, c = v.in_punti(P[T].mean(1), margine=.004, chi=True)
     pv = np.array([PELO if q.parte is None else q.parte for q in v.voci] + [PELO]); parte = pv[c]
     n0 = len(T)
     if b.bozza:
-        N = normali_di(P, T); di, T2 = np.arange(len(P)), T; lu, cv = luce_e_pieghe(v, P, N, (.02, .07), RAGGI[:6])
+        N = normali_di(P, T); di, T2 = np.arange(len(P)), T; lu, cv = luce_e_pieghe(v, P, N, (.02, .07), RAGGI[:6], None if osso else b.muscoli)
     else:
         P, T, parte = semplifica(P, T, meta, None if peso is None else peso(P), parte)
-        P = assesta(v, P, T, passo * .9); di, T2, N = spigoli(P, T, unito(v.pendenza(P, .0030))); lu, cv = luce_e_pieghe(v, P[di], N)
+        P = assesta(v, P, T, passo * .9); di, T2, N = spigoli(P, T, unito(v.pendenza(P, .0030))); lu, cv = luce_e_pieghe(v, P[di], N, muscoli=None if osso else b.muscoli)
         # delle copie di uno spigolo comanda la più in luce, che è quella che si vede: sta davanti alle altre e dà loro luce e piega. Con le stesse UV Godot le
         # rifonde in una sola per i livelli lontani (vedi `livelli_lontani`)
         o = np.lexsort((-lu, di)); primo = o[np.concatenate([[True], di[o][1:] != di[o][:-1]])]; altre = np.ones(len(di), bool); altre[primo] = False
@@ -847,7 +856,10 @@ def main():
     a.add_argument('--bozza', action='store_true')
     raccogli(); a = a.parse_args(); glb = Glb(a.file); prima = glb.impronta(); a.prova |= a.bozza; nomi = a.solo.split(',') if a.solo else list(SPECIE)
     for nome in nomi:
-        b = Bestia(nome, glb); b.bozza = a.bozza; SPECIE[nome](b); b.passo *= 1.5 if a.bozza else 1; r = scolpisci(b)
+        fa, da = SPECIE[nome] if isinstance(SPECIE[nome], tuple) else (SPECIE[nome], None)      # (funzione, specie): una specie che nel file non c'è, sulle ossa di quella
+        if da:
+            glb.nuova_specie(da, nome)
+        b = Bestia(nome, glb); b.bozza = a.bozza; fa(b); b.passo *= 1.5 if a.bozza else 1; r = scolpisci(b)
         if a.foto:
             fotografa(a.foto, b, r)
         if not a.prova:

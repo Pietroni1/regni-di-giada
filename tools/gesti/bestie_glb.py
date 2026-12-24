@@ -360,6 +360,30 @@ class Glb:
         m['primitives'] = [{'attributes': a, 'indices': self.dato(np.asarray(tri).reshape(-1), 'SCALAR', np.uint16, 34963), **pr}]
         self._letti = {}
 
+    def nuova_specie(self, da, nome):
+        """Una specie nuova sulle ossa di un'altra: nodi, pelle, mesh e azioni di `da` copiati col nome nuovo (i dati restano in comune finché non li si cambia con
+        `metti_mesh` e `metti`). Se nel file c'è già non fa nulla."""
+        j = self.j; n = j['nodes']; copia = {}; dopo = lambda x: json.loads(json.dumps(x))
+        if any(p['name'] == nome + '_scheletro' for p in j['skins']):
+            return
+
+        def giu(i):
+            q = dopo(n[i]); copia[i] = len(n); n.append(q)
+            if q['name'] in (da, da + '_scheletro'):
+                q['name'] = nome + q['name'][len(da):]
+            if 'mesh' in q:
+                m = dopo(j['meshes'][q['mesh']]); m['name'] = m['name'].replace(da, nome); q['mesh'], q['skin'] = len(j['meshes']), len(j['skins']); j['meshes'].append(m)
+            if 'children' in q:
+                q['children'] = [giu(c) for c in q['children']]
+            return copia[i]
+        for sc in j['scenes']:
+            sc['nodes'] += [giu(i) for i in sc['nodes'] if n[i]['name'] == da + '_scheletro']
+        p = dopo(next(x for x in j['skins'] if x['name'] == da + '_scheletro')); p['name'] = nome + '_scheletro'; p['joints'] = [copia[g] for g in p['joints']]; j['skins'].append(p)
+        for a in [x for x in j['animations'] if x['name'].startswith(da + ':')]:
+            a = dopo(a); a['name'] = nome + a['name'][len(da):]; j['animations'].append(a)
+            for c in a['channels']:
+                c['target']['node'] = copia[c['target']['node']]
+
     def osso(self, pelle, nome, padre, dove):
         """Aggiunge (o rimette a posto) un osso in fondo a uno scheletro, figlio di `padre`, col giunto nel punto `dove` a riposo e gli assi di suo padre.
         Le altre ossa e i loro numeri non cambiano."""

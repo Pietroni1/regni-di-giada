@@ -156,7 +156,8 @@ def ciclo(corpo, a, zampe):
     return tempi, pose, c
 
 
-def _ciclo(corpo, a, zampe, piante, cala, giri=4):
+def _ciclo(corpo, a, zampe, piante, cala):
+    giri = a.get('giri', 4)                                                # (con gli artigli lunghi le dita ruotano molto: l'altezza giusta si trova più piano)
     N, H = a['quadri'], corpo.H; dura = N / FPS; fasi = np.linspace(0, 1, N + 1); tempi = fasi * dura
     a = {**a, **{k: (onda_piu(a.get(k, 0.0), v)) for k, v in cala.items()}}; c = comandi_di(corpo, a, fasi); vie = {}
     for z in zampe:
@@ -289,7 +290,7 @@ ANDATURE['cinghiale_ferro:corsa'] = {**ANDATURE['cinghiale:corsa'],
 # L'orso: quattro tempi lenti, quasi d'ambio, tutto il peso che passa da una parte all'altra e la testa che spazzola bassa; di corsa un galoppo che rotola.
 ANDATURE['orso:passo'] = {
     'quadri': 32, 'va': 1.25, 'ps': (0, 19), 'as': (6.5, 19), 'pd': (16, 19), 'ad': (22.5, 19),
-    'davanti': {'centro': -.10, 'alza': .13, 'oltre': (.02, .04), 'tallone': (-6, 30, 56), 'largo': -.03, 'giro': .05},
+    'davanti': {'centro': -.10, 'alza': .15, 'oltre': (.02, .04), 'tallone': (-6, 24, 38), 'largo': -.03, 'giro': .05}, 'giri': 12,
     'dietro': {'centro': .04, 'alza': .10, 'oltre': (.02, .03), 'tallone': (-3, 14, 34), 'largo': -.03, 'giro': .04},
     'groppa': (-.035, (.012, .14, 2)), 'spalle': (-.060, (.018, .02, 2)), 'arco': (3, (2.5, .0, 2)), 'scapola': (.040, .050),
     'imbarda': (0, (-5, .02)), 'imbarda_petto': (0, (-5, .24)), 'rolla': (0, (6, .30)), 'rolla_petto': (0, (6.5, .48)), 'ondeggia': (0, (.038, .32)),
@@ -297,9 +298,9 @@ ANDATURE['orso:passo'] = {
     'coda': {'su': (0, 0), 'forza': .5, 'freq': 3.5}}
 ANDATURE['orso:corsa'] = {
     'quadri': 20, 'va': 3.2, 'ps': (0, 6), 'pd': (3, 6), 'ad': (8, 6), 'as': (11.2, 6),
-    'davanti': {'centro': -.10, 'alza': .27, 'oltre': (.05, .10), 'tallone': (-8, 38, 66), 'largo': -.03, 'giro': .04},
+    'davanti': {'centro': -.10, 'alza': .31, 'cima': (.34, .45), 'oltre': (.05, .10), 'tallone': (-8, 30, 44), 'largo': -.03, 'giro': .04}, 'giri': 12,
     'dietro': {'centro': .10, 'alza': .19, 'oltre': (.07, .08), 'tallone': (-4, 22, 44), 'largo': -.02, 'giro': .03},
-    'groppa': (-.05, (.062, .60), (.012, .90, 2)), 'spalle': (-.09, (.070, .13), (.012, .90, 2)), 'arco': (4, (18, .92)), 'scapola': (.040, .050),
+    'groppa': (-.05, (.062, .60), (.012, .90, 2)), 'spalle': (-.06, (.050, .13), (.012, .90, 2)), 'arco': (4, (18, .92)), 'scapola': (.040, .050),
     'imbarda': (0, (-3, .05)), 'rolla': (0, (6, .24)), 'rolla_petto': (0, (6, .70)), 'ondeggia': (0, (.022, .30)), 'spinta': (0, (.03, .36)),
     'testa_alta': -.16, 'testa_segue': .45, 'guarda': (-6, (5, .20)), 'ciondola': (0, (4, .60)),
     'coda': {'su': (10, 5), 'forza': .5, 'freq': 3.5}}
@@ -307,7 +308,7 @@ ANDATURE['orso:corsa'] = {
 # La tigre: passi lunghi e bassi, la testa ferma in fila con la schiena, le scapole che salgono e scendono; di corsa si allunga tutta.
 ANDATURE['tigre:passo'] = {
     'quadri': 28, 'va': 1.75, 'ps': (0, 15), 'as': (7.5, 15), 'pd': (14, 15), 'ad': (21.5, 15),
-    'davanti': {'centro': -.12, 'alza': .13, 'oltre': (.03, .05), 'tallone': (-5, 36, 62), 'largo': -.07},
+    'davanti': {'centro': -.12, 'alza': .15, 'oltre': (.03, .05), 'tallone': (-5, 30, 44), 'largo': -.07}, 'giri': 12,
     'dietro': {'centro': .06, 'alza': .11, 'oltre': (.03, .04), 'tallone': (-2, 14, 38), 'largo': -.07},
     'groppa': (-.055, (.014, .14, 2)), 'spalle': (-.100, (.014, .02, 2)), 'arco': (0, (2, .0, 2)), 'scapola': (.062, .075),
     'imbarda': (0, (-6, .02)), 'imbarda_petto': (0, (-4.5, .28)), 'rolla': (0, (4.5, .27)), 'rolla_petto': (0, (4, .54)), 'ondeggia': (0, (.022, .28)),
@@ -315,7 +316,7 @@ ANDATURE['tigre:passo'] = {
     'coda': {'su': (10, 24), 'forza': .8, 'freq': 1.4, 'lato': (0, (11, .34)), 'dopo': .20}}
 ANDATURE['tigre:corsa'] = {
     'quadri': 18, 'va': 4.7, 'ps': (0, 4), 'pd': (1.8, 4), 'ad': (8, 4), 'as': (9.8, 4),
-    'davanti': {'centro': -.10, 'alza': .33, 'oltre': (.10, .20), 'tallone': (-8, 42, 70), 'largo': -.06},
+    'davanti': {'centro': -.10, 'alza': .33, 'oltre': (.10, .20), 'tallone': (-8, 42, 70), 'largo': -.06}, 'giri': 12,
     'dietro': {'centro': .20, 'alza': .23, 'oltre': (.18, .18), 'tallone': (-4, 22, 48), 'largo': -.04},
     'groppa': (-.075, (.060, .62), (.022, .88, 2)), 'spalle': (-.115, (.072, .18), (.022, .88, 2)), 'arco': (4, (36, .93)), 'scapola': (.050, .080),
     'rolla': (0, (2.5, .2)), 'rolla_petto': (0, (3, .75)), 'spinta': (0, (.05, .40)),

@@ -143,16 +143,68 @@ static func _su(p: Personaggio, osso: String) -> Array:
 	return [Mostri._osso(p, p.scheletro.get_bone_name(i)), p.scheletro.get_bone_global_rest(i)]
 
 
+## Un ciuffo di foglie di canna: quattro lame lunghe, piegate a V, che escono dallo stesso nodo e ricadono col peso. Una mesh sola per tutti.
+static func _ciuffo_foglie() -> Mesh:
+	if Mostri._mesh.has("foglie_canna"):
+		return Mostri._mesh["foglie_canna"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f: Vector3 in [Vector3(0.0, 0.27, 0.75), Vector3(1.9, 0.21, 0.35), Vector3(3.4, 0.25, 0.95), Vector3(4.9, 0.18, 0.5)]:          # da che parte (radianti), lunga (metri), quanto sale prima di ricadere
+		var fuori := Vector3(cos(f.x), 0, sin(f.x))
+		var lato := Vector3(-sin(f.x), 0, cos(f.x))
+		var righe := []
+		for k in range(7):
+			var u := k / 6.0
+			var largo := 0.019 * sin(PI * pow(u, 0.62))
+			var mezzo := fuori * (0.02 + f.y * u * (1.0 - 0.16 * u)) + Vector3.UP * f.y * (f.z * u - 1.05 * u * u)
+			righe.append([mezzo - lato * largo + Vector3.UP * largo * 0.4, mezzo, mezzo + lato * largo + Vector3.UP * largo * 0.4])
+		for k in range(6):
+			for q in range(2):
+				for v: Vector3 in [righe[k][q], righe[k + 1][q], righe[k + 1][q + 1], righe[k][q], righe[k + 1][q + 1], righe[k][q + 1]]:
+					st.add_vertex(v)
+	st.generate_normals()
+	var m := st.commit()
+	Mostri._mesh["foglie_canna"] = m
+	return m
+
+
+## La bocca di una canna che canta: un foro buio, con la voce che fa luce in fondo. Un disco solo per tutte, coi colori nei vertici; `r` il raggio, `y` a che altezza.
+static func _bocca_canna(r: float, y: float) -> MeshInstance3D:
+	if not Mostri._mesh.has("bocca_canna"):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var giri := [[0.0, Color(0.72, 1.0, 0.5)], [0.36, Color(0.3, 0.78, 0.26)], [0.74, Color(0.05, 0.15, 0.06)], [1.0, Color(0.02, 0.045, 0.02)]]
+		for k in range(3):
+			for j in range(10):
+				for v: Vector2i in [Vector2i(k, j), Vector2i(k + 1, j), Vector2i(k + 1, j + 1), Vector2i(k, j), Vector2i(k + 1, j + 1), Vector2i(k, j + 1)]:
+					st.set_color(giri[v.x][1])
+					st.add_vertex(Vector3(cos(v.y * TAU / 10.0), 0, sin(v.y * TAU / 10.0)) * float(giri[v.x][0]))
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.albedo_color = Color(1.5, 1.5, 1.5)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		st.set_material(m)
+		Mostri._mesh["bocca_canna"] = st.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = Mostri._mesh["bocca_canna"]
+	mi.position.y = y
+	mi.scale = Vector3(r, 1.0, r)
+	return _senza_ombra(mi)
+
+
 static func _madre(p: Personaggio) -> void:
 	if p.scheletro == null:
 		return
-	var canna := Forme.opaco(Color(0.36, 0.5, 0.22), 0.6)
+	var canne := [Forme.opaco(Color(0.36, 0.5, 0.22), 0.6), Forme.opaco(Color(0.47, 0.51, 0.24), 0.6), Forme.opaco(Color(0.25, 0.41, 0.2), 0.6)]          # verdi, ingiallite, giovani
+	var canna: Material = canne[0]
 	var nodo := Forme.opaco(Color(0.2, 0.3, 0.14), 0.7)
-	var voce := Forme.luce(Color(0.6, 1.0, 0.55), 2.6)
-	var foglia := Forme.opaco(Color(0.2, 0.46, 0.2), 0.8)
+	var foglie := [Forme.opaco(Color(0.2, 0.46, 0.2), 0.8), Forme.opaco(Color(0.36, 0.52, 0.2), 0.8)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 404
 	var ossa := ["chest", "spine", "hips"]
+	var pelle := [[0.105, 0.115, 0.085], [0.075, 0.095, 0.02], [0.125, 0.135, 0.12]]          # quanto sopra l'osso sta la schiena della tigre: in mezzo, sui muscoli, di lato
 	for oi in range(ossa.size()):
 		var su := _su(p, ossa[oi])
 		if su.is_empty():
@@ -160,38 +212,53 @@ static func _madre(p: Personaggio) -> void:
 		var ba: Node3D = su[0]
 		var riposo: Transform3D = su[1]
 		var inv := riposo.affine_inverse()
-		# la schiena sta poco sopra l'osso; le canne salgono a ventaglio, più alte al centro del dorso
+		# le canne spuntano dalla schiena e salgono a ventaglio, più alte al centro del dorso
 		for k in range(5):
 			var lato := (k - 2.0) * 0.075
 			var avanti := rng.randf_range(-0.1, 0.1)
 			var alta := (0.6 if oi == 1 else 0.44) * rng.randf_range(0.7, 1.15) * (1.0 - absf(k - 2.0) * 0.12)
-			var base := riposo.origin + Vector3(lato, 0.16, avanti)
+			var base := riposo.origin + Vector3(lato, pelle[oi][absi(k - 2)], avanti)
 			var dir := Vector3(lato * 1.6, 1.0, (0.25 if oi == 0 else (-0.3 if oi == 2 else 0.0)) + rng.randf_range(-0.12, 0.12)).normalized()
 			var g := Node3D.new()
 			g.transform = inv * Transform3D(Basis(Quaternion(Vector3.UP, dir)), base)
 			ba.add_child(g)
 			var r := rng.randf_range(0.032, 0.048)
-			Mostri._cil(r * 0.9, r, alta, Vector3(0, alta * 0.5, 0), canna, g, Vector3.ZERO, 7)
+			Mostri._cil(r * 0.9, r, alta, Vector3(0, alta * 0.5, 0), canne[(k + oi) % 3], g, Vector3.ZERO, 9)
 			var y := 0.14
 			while y < alta - 0.05:
 				Mostri._cil(r * 1.15, r * 1.15, 0.016, Vector3(0, y, 0), nodo, g, Vector3.ZERO, 7)
 				y += 0.17
 			# la bocca della canna: è da lì che canta
-			_senza_ombra(Mostri._cil(r * 0.7, r * 0.7, 0.012, Vector3(0, alta + 0.004, 0), voce, g, Vector3.ZERO, 7))
-			if k % 2 == 0:
-				for j in range(2):
-					var f := Mostri._cil(0.0, 0.03, 0.2, Vector3(0.05 * (1 if j == 0 else -1), alta * (0.55 + j * 0.25), 0), foglia, g, Vector3(0, 0, (1.1 if j == 0 else -1.1)), 4)
-					f.scale = Vector3(1.0, 1.0, 0.25)
-	# una collana di canne corte sotto la gola
+			g.add_child(_bocca_canna(r * 0.74, alta + 0.002))
+			for j in range(2):          # le foglie escono dai nodi
+				var f := MeshInstance3D.new()
+				f.mesh = _ciuffo_foglie()
+				f.material_override = foglie[(k + j) % 2]
+				f.position.y = 0.14 + 0.17 * maxf(0.0, floorf((alta * (0.5 + j * 0.36) - 0.14) / 0.17))
+				f.rotation.y = k * 2.1 + j * 1.3 + oi
+				f.scale = Vector3.ONE * (1.0 - j * 0.22) * clampf(alta / 0.5, 0.75, 1.15)
+				g.add_child(_senza_ombra(f))
+	# una collana di canne corte sul petto, sotto la gola, infilate in un cordone
 	var collo := _su(p, "neck")
 	if not collo.is_empty():
 		var inv: Transform3D = (collo[1] as Transform3D).affine_inverse()
-		for k in range(7):
-			var a := -1.2 + k * 0.4
+		var fibra := Forme.opaco(Color(0.5, 0.38, 0.2), 0.8)
+		var prima := Vector3.ZERO
+		for k in range(9):
+			var a := -1.6 + k * 0.4
+			var capo := Vector3(sin(a) * 0.185, 0.84 - cos(a) * 0.075, 0.80 + cos(a) * 0.115)
+			if k > 0:
+				var filo := Node3D.new()
+				filo.transform = inv * Transform3D(Basis(Quaternion(Vector3.UP, (capo - prima).normalized())), prima)
+				(collo[0] as Node3D).add_child(filo)
+				Mostri._cil(0.008, 0.008, prima.distance_to(capo), Vector3(0, prima.distance_to(capo) * 0.5, 0), fibra, filo, Vector3.ZERO, 5)
+			prima = capo
 			var g := Node3D.new()
-			g.transform = inv * Transform3D(Basis(Quaternion(Vector3.UP, Vector3(sin(a) * 0.5, -1.0, 0.2).normalized())), (collo[1] as Transform3D).origin + Vector3(sin(a) * 0.14, -0.06 - cos(a) * 0.05, 0.02))
+			g.transform = inv * Transform3D(Basis(Quaternion(Vector3.UP, Vector3(sin(a) * 0.35, -1.0, 0.12 * cos(a)).normalized())), capo)
 			(collo[0] as Node3D).add_child(g)
-			Mostri._cil(0.014, 0.016, 0.12 + (k % 3) * 0.03, Vector3(0, 0.07, 0), canna, g, Vector3.ZERO, 6)
+			var alta := 0.13 + (k % 3) * 0.035
+			Mostri._cil(0.013, 0.016, alta, Vector3(0, alta * 0.5, 0), canna, g, Vector3.ZERO, 7)
+			g.add_child(_bocca_canna(0.0105, alta + 0.001))
 
 
 # ------------------------------------------------------------------ Lian, la Dama della Luna Sommersa

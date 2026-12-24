@@ -32,6 +32,15 @@ Figure, famiglie, boss e i loro scontri.
     I livelli lontani dipendono da `godot/modelli/mostri.glb.import` (angolo di fusione 180, niente tangenti: lo scrive `belve.py`); se si rompono dalle foto non
     si vede, lo dice `tools/banco/bestie.sh` (riga «scolpita: …»). Dopo ogni mesh nuova si rilancia `tools/gesti/bestie.py`: passo e corsa si adattano da soli
     alla pelle nuova, e le zampe scolpite devono poggiare entro 1,2 cm da zero.
+    **Le grandi** (`belve_grandi.py`): `orso`, `tigre`, `leone`; il leone di giada è una specie nuova sulle ossa della tigre (`'leone': (leone, 'tigre')`,
+    `Glb.nuova_specie`). Parametri di scultura: `b.briciole` (900 per le grandi: con 60 restano punte di pelo staccate), `b.muscoli` (solo sul corpo: sulla testa
+    fa un livido). Il seme si sceglie contando quanta pelle resta scoperta; cambiare `passo`, `larga`, `vietate`, le guide o l'altezza dei piedi rimescola le ciocche.
+    Nello shader, tutto a 0 per le altre: `raso` (pelo corto), `tigrato` (solo la tigre: i segni della testa stanno dov'è la sua), `segni_pieni` (spettrale), `filtra`
+    (la luce del ventre fra le ciocche), `giada` (pietra con le crepe d'oro), `luna` (di notte orla le punte dei manti scuri, sennò contro luce sono una macchia
+    nera: si giudica nel gioco, la passata finale la smorza; orso nero 1,6, di giada 0,6).
+    Trappole: i baffi sono la casella dei denti con tono oltre 0,85 e da lontano non si disegnano; `PROJECTION_MATRIX[1][1]` è negativa in Vulkan; i numeri a caso delle
+    crepe non usano seni, sennò cambiano da scheda a scheda; le figure dello stesso mostro hanno il materiale in comune (per confrontare due valori servono due
+    scatti); piedi grandi nuovi vogliono `'giri': 12` in `andature.py`.
   - Lanterne (`Mostri.Lanterna`): carta a tornio con costole, volto arrabbiato ritagliato e luce da dentro
     (`lanterna_spirito.gdshader`: `crepe` per instabili e della cripta, `canne` per gli spiriti del canneto, `tremolio`),
     fiammella dello spirito sopra (`fiammella.gdshader`, quadrato rivolto alla visuale), nastri o catene che ondeggiano
@@ -154,8 +163,8 @@ petto, catene a croce, lastra d'incudine sulla spalla, tre camini accesi sulla s
 **Re del Miraggio Rosso** = re d'arenaria e oro (`STATUE`, materia 2, veste del Mistico), corona alta a sette punte
 con la pietra rossa, maschera d'oro con due fessure accese, pendenti, manto a cinque strisce, collare, due anelli
 d'oro che gli girano attorno, scettro col disco del sole (arma speciale `scettro`); **Madre delle Canne Cantanti** =
-tigre a strisce accese con le canne cave che le crescono dal dorso (bocche luminose, nodi, foglie) e una collana di
-canne; **Lian** = falce di luna dietro il capo, tiara di petali, due veli lunghi. Tutto agganciato alle ossa (o ai
+tigre a strisce accese con le canne cave radicate nella schiena (tre tinte, nodi, foglie che ricadono, bocche buie con la luce in fondo) e una collana di
+nove cannucce; **Lian** = falce di luna dietro il capo, tiara di petali, due veli lunghi. Tutto agganciato alle ossa (o ai
 perni delle figure fluttuanti): segue le animazioni. **Da sapere**: nei file con più scheletri Godot rinomina le ossa
 (`chest_7`): `Capi._su(p, osso)` le trova anche così e dà la posa a riposo per mettere i pezzi «in alto» nello
 spazio dello scheletro. Bestiario: `--gruppo=capi` (tutti gli otto boss).

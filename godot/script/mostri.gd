@@ -25,20 +25,24 @@ const BESTIE := {
 	"cane_brace": {"specie": "lupo", "criniera": Color(0.13, 0.06, 0.06), "ventre": Color(0.17, 0.09, 0.09), "punte": Color(1.0, 0.5, 0.14), "occhi": Color(1.0, 0.6, 0.12), "occhi_luce": 2.2},
 	"volpe_lumi": {"specie": "sciacallo", "ventre": Color(1.0, 0.97, 0.9), "ventre_luce": 0.6, "criniera": Color(1.0, 0.96, 0.86), "segni": Color(0.8, 0.5, 0.2), "sella": 0.7,
 			"occhi": Color(1.0, 0.8, 0.3), "occhi_luce": 3.5},
-	"leone_giada": {"specie": "tigre", "strisce": 0.35, "segni": Color(0.75, 1.0, 0.85), "segni_luce": 1.3, "ventre": Color(0.7, 0.95, 0.82), "criniera": Color(0.16, 0.42, 0.34),
-			"occhi": Color(1.0, 0.85, 0.35), "occhi_luce": 3.5},
+	"leone_giada": {"specie": "leone", "raso": 1.0, "giada": 1.0, "pennello": 0.3, "colore": Color(0.25, 0.6, 0.43), "ventre": Color(0.74, 0.95, 0.8), "criniera": Color(0.045, 0.24, 0.2), "punte": Color(0.31, 0.64, 0.48), "segni": Color(1.0, 0.68, 0.2), "segni_luce": 1.6,
+			"scuro": Color(0.04, 0.08, 0.075), "faccia": Color(0.06, 0.25, 0.2), "interno": Color(0.66, 0.1, 0.07), "metallo": Color(0.96, 0.7, 0.26), "zanne": Color(0.93, 0.9, 0.78), "artigli": Color(0.85, 0.62, 0.25), "occhi": Color(1.0, 0.78, 0.25), "occhi_luce": 3.0},
 	"lupo_alfa": {"specie": "lupo_capo", "criniera": Color(0.13, 0.12, 0.17), "ventre": Color(0.46, 0.43, 0.44), "punte": Color(0.34, 0.35, 0.46), "faccia": Color(0.46, 0.3, 0.31), "occhi": Color(1.0, 0.18, 0.1), "occhi_luce": 3.0},
 	"lupo_anziano": {"specie": "lupo_capo", "criniera": Color(0.82, 0.82, 0.88), "ventre": Color(0.95, 0.95, 0.98), "sella": 0.5, "segni": Color(0.45, 0.47, 0.55),
 			"occhi": Color(0.4, 0.8, 1.0), "occhi_luce": 3.0},
 	"cinghiale": {"specie": "cinghiale", "criniera": Color(0.16, 0.11, 0.08), "interno": Color(0.32, 0.2, 0.18)},
 	"cinghiale_zanne_ferro": {"specie": "cinghiale_ferro", "criniera": Color(0.12, 0.08, 0.06), "metallo": Color(0.42, 0.42, 0.46), "interno": Color(0.3, 0.18, 0.16), "occhi": Color(1.0, 0.3, 0.1), "occhi_luce": 2.5},
-	"orso_nero": {"specie": "orso", "mezzaluna": 1.0, "ventre": Color(0.2, 0.16, 0.14), "criniera": Color(0.1, 0.08, 0.08), "occhi": Color(1.0, 0.45, 0.1)},
-	"orso_ventre_giada": {"specie": "orso", "ventre": Color(0.35, 0.85, 0.55), "ventre_luce": 0.9, "criniera": Color(0.08, 0.16, 0.1), "occhi": Color(0.4, 1.0, 0.6), "occhi_luce": 3.0},
-	"tigre_spettrale": {"specie": "tigre", "spettro": Color(0.55, 0.8, 1.0), "strisce": 1.0, "segni": Color(0.7, 0.9, 1.0), "segni_luce": 1.6, "occhi": Color(0.6, 0.9, 1.0), "occhi_luce": 4.0},
-	"madre_canne": {"specie": "tigre", "strisce": 1.0, "segni": Color(0.7, 1.0, 0.55), "segni_luce": 1.9, "ventre": Color(0.86, 0.95, 0.8), "criniera": Color(0.1, 0.26, 0.14),
-			"occhi": Color(1.0, 0.85, 0.3), "occhi_luce": 4.0},
-	"tigre_smeraldo": {"specie": "tigre", "strisce": 1.0, "segni": Color(0.2, 1.0, 0.55), "segni_luce": 1.2, "ventre": Color(0.75, 0.9, 0.78), "occhi": Color(0.3, 1.0, 0.5), "occhi_luce": 3.0},
-	"tigre_sole_rovente": {"specie": "tigre", "strisce": 1.0, "segni": Color(1.0, 0.25, 0.05), "segni_luce": 1.6, "ventre": Color(1.0, 0.85, 0.55), "occhi": Color(1.0, 0.8, 0.2), "occhi_luce": 3.5},
+	"orso_nero": {"specie": "orso", "colore": Color(0.21, 0.17, 0.15), "mezzaluna": 1.0, "luna": 1.6, "ventre": Color(0.5, 0.37, 0.25), "criniera": Color(0.115, 0.095, 0.1), "punte": Color(0.37, 0.28, 0.21), "faccia": Color(0.5, 0.31, 0.29),
+			"scuro": Color(0.13, 0.11, 0.115), "zanne": Color(0.8, 0.7, 0.5), "artigli": Color(0.4, 0.32, 0.24), "occhi": Color(1.0, 0.45, 0.1)},
+	"orso_ventre_giada": {"specie": "orso", "colore": Color(0.11, 0.18, 0.15), "ventre": Color(0.17, 0.42, 0.31), "ventre_luce": 2.6, "filtra": 2.0, "luna": 0.6, "criniera": Color(0.07, 0.14, 0.12), "punte": Color(0.3, 0.64, 0.46), "faccia": Color(0.36, 0.56, 0.45),
+			"scuro": Color(0.1, 0.12, 0.115), "zanne": Color(0.8, 0.74, 0.56), "artigli": Color(0.3, 0.6, 0.45), "occhi": Color(0.4, 1.0, 0.6), "occhi_luce": 3.0},
+	"tigre_spettrale": {"specie": "tigre", "spettro": Color(0.55, 0.8, 1.0), "raso": 1.0, "tigrato": 1.0, "segni_pieni": 1.0, "segni": Color(0.7, 0.9, 1.0), "segni_luce": 1.6, "occhi": Color(0.6, 0.9, 1.0), "occhi_luce": 4.0},
+	"madre_canne": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.2, 0.42, 0.22), "ventre": Color(0.86, 0.86, 0.58), "criniera": Color(0.08, 0.2, 0.1), "segni": Color(0.72, 1.0, 0.4), "segni_luce": 2.2,
+			"faccia": Color(0.5, 0.36, 0.3), "zanne": Color(0.84, 0.78, 0.56), "artigli": Color(0.3, 0.26, 0.16), "occhi": Color(1.0, 0.72, 0.16), "occhi_luce": 2.6},
+	"tigre_smeraldo": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.12, 0.44, 0.3), "ventre": Color(0.72, 0.88, 0.74), "criniera": Color(0.04, 0.19, 0.14), "segni": Color(0.2, 1.0, 0.55), "segni_luce": 2.0,
+			"faccia": Color(0.42, 0.34, 0.36), "artigli": Color(0.1, 0.13, 0.12), "occhi": Color(0.3, 1.0, 0.5), "occhi_luce": 2.4},
+	"tigre_sole_rovente": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.82, 0.4, 0.11), "ventre": Color(0.94, 0.82, 0.62), "criniera": Color(0.4, 0.16, 0.06), "segni": Color(1.0, 0.27, 0.05), "segni_luce": 2.6,
+			"faccia": Color(0.6, 0.3, 0.27), "artigli": Color(0.13, 0.1, 0.09), "occhi": Color(1.0, 0.58, 0.1), "occhi_luce": 2.2},
 	"scimmia": {"specie": "scimmia", "taglia": 1.5, "faccia": Color(0.85, 0.42, 0.36), "criniera": Color(0.62, 0.5, 0.36), "scuro": Color(0.25, 0.15, 0.1), "occhi": Color(0.95, 0.6, 0.15)},
 	"volpe_luna": {"specie": "sciacallo", "ventre": Color(0.75, 0.85, 1.0), "ventre_luce": 0.8, "criniera": Color(0.9, 0.92, 1.0), "segni": Color(0.6, 0.7, 1.0), "sella": 0.4,
 			"occhi": Color(0.5, 0.8, 1.0), "occhi_luce": 3.5},
@@ -215,10 +219,10 @@ static func bestia(ty: String, r: Dictionary, colore: Color, scala: float) -> Pe
 		var spettro := r.has("spettro")
 		m.shader = load("res://shader/bestia_spettro.gdshader" if spettro else "res://shader/bestia.gdshader")
 		m.set_shader_parameter("colore", r.get("colore", colore))
-		for nome in ["ventre", "criniera", "scuro", "occhi", "zanne", "faccia", "metallo", "segni", "interno", "punte"]:
+		for nome in ["ventre", "criniera", "scuro", "occhi", "zanne", "faccia", "metallo", "segni", "interno", "punte", "artigli"]:
 			if r.has(nome):
 				m.set_shader_parameter(nome, r[nome])
-		for nome in ["occhi_luce", "strisce", "sella", "mezzaluna", "segni_luce", "ventre_luce"]:
+		for nome in ["occhi_luce", "strisce", "sella", "mezzaluna", "segni_luce", "ventre_luce", "pennello", "raso", "tigrato", "segni_pieni", "filtra", "giada", "luna"]:
 			if r.has(nome):
 				m.set_shader_parameter(nome, r[nome])
 		if spettro:
