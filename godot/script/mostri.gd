@@ -150,7 +150,6 @@ const STATUE := {
 	"re_miraggio": {"completo": ["mistico", 4], "arma": "scettro", "testa": "bald", "materia": 2, "colore": Color(0.74, 0.5, 0.3), "luce": Color(1.0, 0.5, 0.15), "oro": 1.0},
 	"statua_muschio": {"completo": ["lama", 2], "arma": "lancia", "testa": "topknot", "materia": 3, "colore": Color(0.24, 0.34, 0.27), "luce": Color(0.35, 1.0, 0.6)},
 	"custode_serra": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_bronzo"], "materia": 3, "colore": Color(0.42, 0.6, 0.72), "luce": Color(0.5, 0.9, 1.0), "oro": 0.4},
-	"custode_insonne": {"completo": ["lama", 4], "sopra": ["ombra_x0"], "arma": "pastorale", "testa": "bald", "materia": 3, "colore": Color(0.34, 0.31, 0.42), "luce": Color(0.65, 0.3, 1.0)},
 	# il custode del rito del Tempio dei Giuramenti Infranti: pietra scura con le crepe di fiamma fredda, senza testa (capi.gd)
 	"giurato_caduto": {"completo": ["lama", 4], "sopra": ["ombra_x0"], "arma": "spadone", "testa": "bald", "materia": 3, "colore": Color(0.32, 0.37, 0.47), "luce": Color(0.3, 0.95, 0.8)},
 }
@@ -190,7 +189,9 @@ const CAVI := {
 			"crepe": 0.85, "accese": 1.2, "forza": 1.5},
 		"ferro": {"patina": 0.05, "cuoio": Color(0.17, 0.15, 0.15), "crepe": 0.8, "accese": 0.9}},
 	# i capi, ognuno col suo modulo (tools/effetti/capo_NOME.py) e il suo file
-	# -- Shen
+	"custode_insonne": {"file": "capo_shen", "figure": ["shen_1"], "arma": "pastorale", "lama": "arma_pastorale", "materia": 1, "pelle": "capo_shen", "pelle_arma": "capo_shen", "rompe": "coccio",
+		"mat": {"nudo": Color(0.52, 0.47, 0.40), "borchie": Color(0.95, 0.70, 0.30), "patina": 0.10, "crepe": 0.30, "brace": Color(0.60, 0.33, 1.0), "forza": 1.25, "polvere": Color(0.60, 0.56, 0.60)},
+		"ferro": {"nudo": Color(0.52, 0.47, 0.40), "borchie": Color(0.95, 0.70, 0.30), "patina": 0.10}},
 	# -- Yan
 	# -- il Re del Miraggio
 	# -- il Custode della Serra
@@ -255,7 +256,7 @@ static func cavo(ty: String, s: Dictionary, scala: float) -> Personaggio:
 		ferro.set_instance_shader_parameter("suo", fposmod(_nati * 0.37, 1.0))
 	p.cavo = String(s.get("rompe", ["coccio", "bronzo", "arenaria", "arenaria"][int(s.materia)]))          # il suono di quando va in pezzi
 	p.set_meta("monete", int(s.get("monete", 0)))
-	Cocci.prepara(mi.mesh as ArrayMesh, mi.skin, p.scheletro)
+	Cocci.prepara(mi.mesh as ArrayMesh, mi.skin, p.scheletro, s.get("schegge", {}))
 	p.scale = Vector3.ONE * scala
 	return p
 

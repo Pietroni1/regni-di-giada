@@ -24,6 +24,12 @@ static func vesti(p: Personaggio, ty: String) -> void:
 		"giurato_caduto": _giurato(p)
 
 
+## Dallo spazio della scultura (la figura ferma a braccia aperte, in metri: quello di tools/effetti/capo_*.py) a quello di un osso. Non basta togliere la sua origine: a riposo
+## le ossa sono girate (il petto pende di tredici gradi, il bacino e il collo di sedici, le braccia di novanta).
+static func _riposo(p: Personaggio, osso: String) -> Transform3D:
+	return p.scheletro.get_bone_global_rest(p.scheletro.find_bone(osso)).affine_inverse()
+
+
 static func _senza_ombra(mi: MeshInstance3D) -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
@@ -409,108 +415,188 @@ static func _generale(p: Personaggio) -> void:
 # ------------------------------------------------------------------ Shen, il Custode Insonne (Cripta delle Mille Lanterne)
 ## Veglia da mille anni sulle lanterne della Cripta e se ne porta addosso una parte: un giogo di ferro sulle spalle da
 ## cui pendono, candele colate sugli spallacci, e dietro il capo l'aureola di occhi che non ha mai potuto chiudere.
+## Quello che di Shen si muove o arde (il corpo è scolpito: tools/effetti/capo_shen.py, da cui vengono i numeri): l'aureola di nove occhi che guardano per conto loro, quello
+## nel petto, i due dietro la maschera; le fiammelle sulle candele, in testa e sul giogo; le lanterne di turno, che pendono a piombo; i nastri coi nomi di chi dorme.
 static func _insonne(p: Personaggio) -> void:
 	if p.scheletro == null:
 		return
-	var t := Mostri._testa(p)
-	var ba: Node3D = t[0]
-	var centro: Vector3 = t[1]
-	var r: float = t[2]
+	var pezzi: Dictionary = Mostri._gusci["capo_shen"]
+	var pelle: Material = Mostri._mat["cavo:custode_insonne:arma"]
 	var petto := Mostri._osso(p, "chest")
-	var ferro := Forme.acciaio(Color(0.15, 0.14, 0.18), 0.5)
-	var bronzo := Forme.acciaio(Color(0.52, 0.42, 0.24), 0.38)
-	var cera := Forme.opaco(Color(0.86, 0.80, 0.66), 0.6)
-	# ---- l'aureola di occhi
+	var testa := Mostri._osso(p, "head")
+	var qp := _riposo(p, "chest")
+	var qt := _riposo(p, "head")
 	if not Mostri._mat.has("occhi:insonne"):
 		var mo := ShaderMaterial.new()
 		mo.shader = load("res://shader/occhio_insonne.gdshader")
 		Mostri._mat["occhi:insonne"] = mo
-	var au := Node3D.new()
-	au.position = centro + Vector3(0, 0.05, -r * 1.7)
-	ba.add_child(au)
-	Mostri._anello(0.36, 0.012, bronzo, au, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 32)
-	Mostri._anello(0.52, 0.007, bronzo, au, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 36)
-	var q := QuadMesh.new()
-	q.size = Vector2(1.6, 1.0)
+	# ---- l'aureola: sta sul giogo, non sulla testa, e resta ferma mentre lui si guarda attorno
+	var au := MeshInstance3D.new()
+	au.mesh = (pezzi["aureola_shen"] as Array)[0]
+	au.material_override = pelle
+	var centro := Vector3(0, 2.480, -0.262)
+	au.transform = qp * Transform3D(Basis.IDENTITY, centro)
+	petto.add_child(au)
+	var q := _bulbo()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = q
 	mm.instance_count = 10
 	for k in range(9):
 		var a := (k - 4.0) * 0.56
-		var grande := 0.135 if k == 4 else 0.100
-		var b := Basis(Vector3(0, 0, 1), -a) * Basis.from_scale(Vector3(grande, grande, 1.0))
-		mm.set_instance_transform(k, Transform3D(b, Vector3(sin(a) * 0.44, cos(a) * 0.44, 0.012)))
-		# un raggio di bronzo fuori da ogni occhio
-		Mostri._cil(0.0, 0.016, 0.13, Vector3(sin(a) * 0.60, cos(a) * 0.60, 0), bronzo, au, Vector3(0, 0, -a), 4)
-	mm.set_instance_transform(9, Transform3D(Basis.from_scale(Vector3(0.001, 0.001, 0.001)), Vector3.ZERO))
+		var g := 0.172 if k == 4 else 0.130
+		mm.set_instance_transform(k, Transform3D(Basis(Vector3(0, 0, 1), -a) * Basis.from_scale(Vector3.ONE * g), centro + Vector3(sin(a) * 0.440, cos(a) * 0.440, 0.0)))
+	mm.set_instance_transform(9, Transform3D(Basis.from_scale(Vector3.ONE * 0.204), Vector3(0, 1.772, 0.186)))
 	var occhi := MultiMeshInstance3D.new()
 	occhi.multimesh = mm
+	occhi.transform = qp
 	occhi.material_override = Mostri._mat["occhi:insonne"]
 	occhi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	au.add_child(occhi)
-	# il più grande, in mezzo al petto, dentro una cornice di bronzo
-	var op := MeshInstance3D.new()
-	op.mesh = q
-	op.material_override = Mostri._mat["occhi:insonne"]
-	op.scale = Vector3(0.175, 0.175, 1.0)
-	op.position = Vector3(0, 0.115, 0.292)
-	op.rotation.x = -0.10
-	petto.add_child(_senza_ombra(op))
-	Mostri._sfera(0.16, Vector3(0, 0.115, 0.222), bronzo, petto, Vector3(1.12, 0.76, 0.40))
-	# una fascia di bronzo sulla fronte
-	Mostri._cil(r * 1.03, r * 1.05, 0.034, centro + Vector3(0, r * 0.52, 0.0), bronzo, ba, Vector3(0.10, 0, 0), 16)
-	# ---- il giogo e le lanterne appese
-	Forme.tubo([Vector3(-0.92, 0.36, -0.20), Vector3(-0.62, 0.47, -0.19), Vector3(-0.22, 0.45, -0.20), Vector3(0.22, 0.45, -0.20), Vector3(0.62, 0.47, -0.19), Vector3(0.92, 0.36, -0.20)],
-			[0.014, 0.024, 0.030, 0.030, 0.024, 0.014], ferro, petto, 7)
-	var posti := [[-0.90, 0.36, 0.30, 0.17], [-0.70, 0.44, 0.52, 0.14], [-0.50, 0.46, 0.20, 0.12], [0.50, 0.46, 0.34, 0.13], [0.70, 0.44, 0.16, 0.12], [0.90, 0.36, 0.48, 0.18]]
-	var cl := CylinderMesh.new()
-	cl.top_radius = 0.5
-	cl.bottom_radius = 0.5
-	cl.height = 1.0
-	cl.radial_segments = 12
-	cl.rings = 7
-	var ml := MultiMesh.new()
-	ml.transform_format = MultiMesh.TRANSFORM_3D
-	ml.use_colors = true
-	ml.mesh = cl
-	ml.instance_count = posti.size()
-	if not Mostri._mat.has("lanterne:insonne"):
-		var mz := ShaderMaterial.new()
-		mz.shader = load("res://shader/prova_lanterna.gdshader")
-		mz.set_shader_parameter("forza", 1.35)
-		Mostri._mat["lanterne:insonne"] = mz
-	for k in range(posti.size()):
-		var x: float = posti[k][0]
-		var y: float = posti[k][1]
-		var giu: float = posti[k][2]
-		var g: float = posti[k][3]
-		Mostri._cil(0.005, 0.005, giu, Vector3(x, y - giu * 0.5, -0.20), ferro, petto, Vector3.ZERO, 4)
-		var cen := Vector3(x, y - giu - g * 0.68, -0.20)
-		Mostri._cil(g * 0.30, g * 0.42, 0.022, cen + Vector3(0, g * 0.68, 0), bronzo, petto, Vector3.ZERO, 8)
-		Mostri._cil(g * 0.40, g * 0.26, 0.020, cen - Vector3(0, g * 0.68, 0), bronzo, petto, Vector3.ZERO, 8)
-		Mostri._cil(0.004, 0.012, 0.09, cen - Vector3(0, g * 0.68 + 0.05, 0), Forme.opaco(Color(0.36, 0.12, 0.42), 0.9), petto, Vector3.ZERO, 5)
-		ml.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(g * 1.12, g * 1.34, g * 1.12)), cen))
-		ml.set_instance_color(k, Color(1.0, 0.56, 0.18) if k in [1, 4] else Color(0.55, 0.24, 1.0))
-	var lan := MultiMeshInstance3D.new()
-	lan.multimesh = ml
-	lan.material_override = Mostri._mat["lanterne:insonne"]
-	lan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	petto.add_child(lan)
-	# ---- candele colate sulle spalle (nello shader della fiammella la larghezza è quella del quadrato, in metri veri)
+	occhi.set_meta("svanisce", true)
+	petto.add_child(occhi)
+	# gli occhi dietro la maschera: una mesh sola, perché guardino tutti e due dalla stessa parte
+	if not Mostri._mesh.has("insonne:sguardo"):
+		var st := SurfaceTool.new()
+		for lato in [-1.0, 1.0]:
+			st.append_from(q, 0, Transform3D(Basis(Vector3(0, 1, 0), lato * 0.22) * Basis(Vector3(0, 0, 1), lato * 0.12) * Basis.from_scale(Vector3.ONE * 0.060), Vector3(lato * 0.0462, 2.2263, 0.086)))
+		Mostri._mesh["insonne:sguardo"] = st.commit()
+	var sg := MeshInstance3D.new()
+	sg.mesh = Mostri._mesh["insonne:sguardo"]
+	sg.transform = qt
+	sg.material_override = Mostri._mat["occhi:insonne"]
+	sg.set_meta("svanisce", true)
+	testa.add_child(_senza_ombra(sg))
+	# ---- le fiammelle: salgono dritte anche quando si china
 	if not Mostri._mesh.has("insonne:fiammella"):
 		var qf := QuadMesh.new()
-		qf.size = Vector2(0.15, 0.17)
+		qf.size = Vector2(0.24, 0.150)                       # la larghezza è in metri veri (vedi fiammella.gdshader), l'altezza cresce con lui
+		qf.center_offset = Vector3(0, 0.064, 0)
 		Mostri._mesh["insonne:fiammella"] = qf
-	for c in [[-0.30, 0.335, 0.02, 0.10], [-0.25, 0.35, -0.06, 0.07], [-0.35, 0.31, -0.05, 0.05], [0.29, 0.34, 0.0, 0.08], [0.34, 0.315, -0.06, 0.11]]:
-		var alta: float = c[3]
-		var pos := Vector3(c[0], c[1], c[2])
-		Mostri._cil(0.020, 0.030, alta, pos + Vector3(0, alta * 0.5, 0), cera, petto, Vector3.ZERO, 7)
-		var fi := MeshInstance3D.new()
-		fi.mesh = Mostri._mesh["insonne:fiammella"]
-		fi.material_override = Famiglie._fiamma("insonne", Color(0.80, 0.52, 1.0), 1.9)
-		fi.position = pos + Vector3(0, alta + 0.075, 0)
-		petto.add_child(_senza_ombra(fi))
+		var mf := Famiglie._fiamma("insonne", Color(1.0, 0.60, 0.20), 2.3) as ShaderMaterial
+		mf.set_shader_parameter("ritta", 1.0)
+	for z: Array in [[testa, qt, [Vector3(0.000, 2.678, -0.030), Vector3(0.087, 2.583, -0.010), Vector3(-0.079, 2.548, 0.004), Vector3(0.053, 2.603, -0.100), Vector3(-0.060, 2.523, -0.088), Vector3(0.010, 2.498, 0.046),
+				Vector3(0.115, 2.488, -0.066), Vector3(-0.117, 2.473, -0.042)]],
+			[petto, qp, [Vector3(0.300, 2.252, -0.200), Vector3(0.380, 2.191, -0.200), Vector3(0.590, 2.307, -0.200), Vector3(0.815, 2.187, -0.200), Vector3(-0.300, 2.252, -0.200), Vector3(-0.380, 2.191, -0.200),
+				Vector3(-0.590, 2.307, -0.200), Vector3(-0.815, 2.187, -0.200)]]]:
+		var mf := MultiMesh.new()
+		mf.transform_format = MultiMesh.TRANSFORM_3D
+		mf.mesh = Mostri._mesh["insonne:fiammella"]
+		mf.instance_count = (z[2] as Array).size()
+		for k in range(mf.instance_count):
+			mf.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * (0.86 + 0.28 * fposmod(k * 0.618, 1.0))), (z[2] as Array)[k]))
+		var fi := MultiMeshInstance3D.new()
+		fi.multimesh = mf
+		fi.transform = z[1]
+		fi.material_override = Famiglie._fiamma("insonne", Color(1.0, 0.60, 0.20), 2.3)
+		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fi.set_meta("svanisce", true)
+		(z[0] as Node3D).add_child(fi)
+	var luce := OmniLight3D.new()
+	luce.position = qp * Vector3(0, 2.92, 0.42)
+	luce.light_color = Color(1.0, 0.82, 0.62)
+	luce.light_energy = 1.1
+	luce.omni_range = 7.0
+	luce.shadow_enabled = false
+	petto.add_child(luce)
+	# ---- le lanterne: quattro al giogo, e la più grande al pastorale
+	var viola := Color(0.60, 0.33, 1.0)
+	var ambra := Color(1.0, 0.56, 0.18)
+	for z: Array in [[Vector3(-0.900, 1.912, -0.198), 1.30, viola], [Vector3(-0.700, 1.974, -0.198), 1.02, ambra], [Vector3(0.700, 1.974, -0.198), 1.12, viola], [Vector3(0.900, 1.912, -0.198), 1.22, ambra]]:
+		petto.add_child(_lanterna(p, pezzi, pelle, qp * (z[0] as Vector3), float(z[1]), z[2]))
+	for a in p.armi:
+		(a as Node3D).add_child(_lanterna(p, pezzi, pelle, Vector3(0, 1.646, 0.385), 1.62, viola))
+	# ---- i nomi di chi dorme, scritti sui nastri
+	var mn := MultiMesh.new()
+	mn.transform_format = MultiMesh.TRANSFORM_3D
+	mn.mesh = Mostri._striscia(0.105, 0.66)
+	mn.instance_count = 4
+	for k in range(4):
+		var x: float = [-0.985, -0.500, 0.500, 0.985][k]
+		mn.set_instance_transform(k, Transform3D(Basis(Vector3(0, 1, 0), 0.22 * signf(x)) * Basis.from_scale(Vector3(1, [1.10, 0.78, 0.92, 1.0][k], 1)), Vector3(x, 1.915 if absf(x) > 0.6 else 2.000, -0.236)))
+	var nastri := MultiMeshInstance3D.new()
+	nastri.multimesh = mn
+	nastri.transform = qp
+	var mat_n := Mostri._nastro(Color(0.86, 0.79, 0.64), Color(0.62, 0.36, 0.70), 0.055, 0.0, 0.10, 1.0)
+	mat_n.set_shader_parameter("scritto", 0.105 / 0.66)
+	nastri.material_override = mat_n
+	nastri.set_meta("peso", 0.2)
+	petto.add_child(nastri)
+
+
+## La faccia di un occhio, larga 1,6 volte l'altezza e tonda come un bulbo: di sbieco si vede che sporge.
+static func _bulbo() -> ArrayMesh:
+	if Mostri._mesh.has("insonne:bulbo"):
+		return Mostri._mesh["insonne:bulbo"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in range(7):
+		for k in range(11):
+			var u := Vector2(k / 10.0, r / 6.0)
+			var q := Vector2(u.x - 0.5, 0.5 - u.y)
+			st.set_uv(u)
+			st.set_normal(Vector3.BACK)
+			st.add_vertex(Vector3(q.x * 1.6, q.y, 0.17 * (1.0 - 4.0 * q.x * q.x) * (1.0 - 2.4 * q.y * q.y)))
+	for r in range(6):
+		for k in range(10):
+			var a := r * 11 + k
+			for i in [a, a + 1, a + 11, a + 1, a + 12, a + 11]:
+				st.add_index(i)
+	Mostri._mesh["insonne:bulbo"] = st.commit()
+	return Mostri._mesh["insonne:bulbo"]
+
+
+static func _lanterna(p: Personaggio, pezzi: Dictionary, pelle: Material, perno: Vector3, taglia: float, tinta: Color) -> Appesa:
+	var l := Appesa.new()
+	l.mesh = (pezzi["lanterna_shen"] as Array)[0]
+	l.material_override = pelle
+	l.set_instance_shader_parameter("veste", Color(tinta, 1.0))
+	l.set_instance_shader_parameter("suo", fposmod(perno.x * 1.7 + 0.5, 1.0))
+	l.di = p
+	l.perno = perno
+	l.taglia = taglia
+	l.gancio = 0.327
+	l.position = perno + Vector3.DOWN * l.gancio * taglia
+	l.scale = Vector3.ONE * taglia
+	return l
+
+
+## Una cosa che pende da un osso o da un'arma: resta a piombo mentre chi la porta si muove, e dondola. `perno` è il punto da cui pende, nello spazio di chi la tiene; la mesh
+## ha il suo anello in (0, gancio, 0). Quando chi la porta va in pezzi ed è rimasta fra i cocci, la muovono loro.
+class Appesa:
+	extends MeshInstance3D
+	var di: Personaggio = null
+	var perno := Vector3.ZERO
+	var gancio := 0.3
+	var taglia := 1.0
+	var _qui := Vector3.INF
+	var _v := Vector3.ZERO
+	var _t := randf() * 9.0
+
+	func _process(dt: float) -> void:
+		var da := get_parent() as Node3D
+		if da == null or da is Cocci or dt <= 0.0 or not is_visible_in_tree():
+			return
+		dt = minf(dt, 0.05)
+		_t += dt
+		var w := da.global_transform
+		var s := absf(w.basis.get_scale().y) * taglia
+		var q := w * perno
+		var lungo := gancio * s
+		if _qui == Vector3.INF or _qui.distance_to(q) > lungo * 4.0:
+			_qui = q + Vector3.DOWN * lungo
+			_v = Vector3.ZERO
+		_v += (Vector3.DOWN * 12.0 + Vector3(sin(_t * 1.3), 0.0, cos(_t * 0.9)) * 0.35) * dt
+		_v *= exp(-1.3 * dt)
+		var nuovo := _qui + _v * dt
+		nuovo = q + (nuovo - q).normalized() * lungo
+		if di != null and nuovo.y < di.global_position.y + 0.10 * s:
+			nuovo.y = di.global_position.y + 0.10 * s
+		_v = ((nuovo - _qui) / dt).limit_length(14.0)
+		_qui = nuovo
+		var su := (q - _qui).normalized()
+		var x := w.basis.x.normalized()
+		x = (x - su * su.dot(x)).normalized().rotated(su, 0.25 * sin(_t * 0.7))
+		global_transform = Transform3D(Basis(x * s, su * s, x.cross(su) * s), q - su * lungo)
 
 
 # ------------------------------------------------------------------ il Giurato Senza Riposo (Tempio dei Giuramenti Infranti)

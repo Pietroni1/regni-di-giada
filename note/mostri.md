@@ -250,7 +250,21 @@ Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si 
   ```
 - **Quello che si muove o arde da sé** (fiammelle, occhi, lanterne che dondolano, nastri) resta in `capi.gd`, appeso alle ossa. Quando il capo va in pezzi (`Cocci.rompi`) le cose
   appese cadono con gli altri cocci, le particelle smettono, le luci si spengono; quello che non può cadere (aloni, fiamme, occhi di luce) si segna con
-  `set_meta("svanisce", true)` e sparisce subito.
+  `set_meta("svanisce", true)` e sparisce subito. Le cose disegnate in un colpo solo (una MultiMesh: i nastri scritti) si separano e cadono una per una; `set_meta("peso", 0.2)` per la
+  carta, che l'aria tiene su. `schegge` nella voce di `Mostri.CAVI` dice in quanti pezzi si rompono i gusci di quel capo (`{"chest": 11}`: gli altri come `Cocci.SCHEGGE`).
+- **Un pezzo appeso a un osso si mette con `Capi._riposo(p, osso) * Transform3D(…)`**, nelle coordinate della scultura: le ossa a riposo **non** sono diritte (bacino +16°, petto
+  -13°, collo +17°, braccia ±90°), e togliere solo la loro origine lascia i pezzi storti e fuori posto di cinque o dieci centimetri.
+- **Shen, il Custode Insonne** (`capo_shen.py`, `Capi._insonne`): il principe che giurò di non chiudere gli occhi finché bruciavano le lanterne. Il corpo è una veste funebre di
+  piastrine di giada cucite col filo d'oro, sopra il vuoto acceso di viola; la testa una maschera di giada bianca con le palpebre tenute su dagli uncini, le lacrime
+  d'oro, la bocca cucita e, al posto dei capelli, mille anni di cera colata dalle candele; sulle spalle il giogo di ferro con le lanterne; la seta è tessuta di occhi.
+  - Scolpiti: corpo, giogo, maschera, cera, bastone a voluta di felce, aureola di nove cornici (il file dà anche `lanterna_shen` e `aureola_shen`). In `capi.gd` resta ciò che si
+    muove o brilla: gli occhi (una sola MultiMesh di dieci più due dietro la maschera, `occhio_insonne`), le fiammelle sulle candele (`fiammella`, `ritta` = 1: restano
+    verticali anche se lui si china), le cinque lanterne che dondolano (`Appesa`: un pendolo nello spazio del mondo), quattro strisce coi nomi delle anime
+    (`nastro`, `scritto`: segni di pennello inventati, nessuna lettera vera), una luce sola.
+  - `punte()` in `capo_shen.py` dice dove bruciano le candele: gli stessi numeri stanno in `_insonne`.
+  - **Trappole**: la cera a ciocche regolari pareva una capigliatura bionda (servono strati e colature disuguali); cinque punti regolari sulla bocca parevano denti (tre, di
+    sbieco, su labbra piene); le piastrine a scacchi parevano un pavimento (file sfalsate, contrasto basso); gli occhi di ferro sulle lanterne parevano bersagli (ora
+    sono dipinti a inchiostro sulla carta, nello shader).
 
 ## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
 Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).

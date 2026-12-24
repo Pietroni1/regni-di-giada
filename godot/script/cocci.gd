@@ -6,8 +6,8 @@ extends Node3D
 
 const GRAVITA := 11.5
 const SPEGNE := 1.5                       # in quanti secondi si spegne la brace
-const FERMI := 1.25                       # dopo tanto non si muove più niente
-## In quante schegge si spezza ogni guscio (gli altri restano interi); le dita vanno col palmo.
+const FERMI := 1.9                        # dopo tanto non si muove più niente (i capi sono alti: dalla cima del trono si cade per più di un secondo)
+## In quante schegge si spezza ogni guscio (gli altri restano interi); le dita vanno col palmo. Una figura può chiederne altre (Mostri.CAVI, voce `schegge`).
 const SCHEGGE := {"chest": 5, "hips": 2, "thigh_L": 3, "thigh_R": 3, "head": 3, "upper_arm_L": 2, "upper_arm_R": 2, "shin_L": 2, "shin_R": 2}
 
 ## Di che cosa sono fatti: i suoni (`<nome>_rompe`, `<nome>_cade`), il colore della polvere, quanta.
@@ -20,7 +20,7 @@ const MATERIE := {
 static var _fatti := {}                   # per ogni mesh, le schegge già separate: [[osso, centro a riposo, mesh, raggio], …]
 static var _in_corso := {}                # per ogni mesh, [il lavoro che le separa in un altro filo, dove le mette]
 
-var _pezzi: Array = []                    # [nodo, velocità, giro al secondo, raggio, a terra da]
+var _pezzi: Array = []                    # [nodo, velocità, giro al secondo, raggio, quanto pesa: 1 la pietra, 0,2 la carta]
 var _accesi: Array[MeshInstance3D] = []   # quelli con la brace dentro
 var _scala := 1.0
 var _t := 0.0
@@ -33,7 +33,7 @@ var _sul_terreno := false                 # nei banchi di prova si sta su un pia
 
 
 ## Separa le schegge di una figura quando la si vede la prima volta, in un altro filo: sono venticinquemila triangoli, e farlo alla prima morte si sentirebbe.
-static func prepara(m: ArrayMesh, pelle: Skin, sk: Skeleton3D) -> void:
+static func prepara(m: ArrayMesh, pelle: Skin, sk: Skeleton3D, altre := {}) -> void:
 	if _fatti.has(m) or _in_corso.has(m):
 		return
 	var a := m.surface_get_arrays(0)
@@ -42,7 +42,7 @@ static func prepara(m: ArrayMesh, pelle: Skin, sk: Skeleton3D) -> void:
 		var nome := String(pelle.get_bind_name(i))
 		nomi.append(nome if nome != "" else sk.get_bone_name(pelle.get_bind_bone(i)))
 	var esce: Array = []
-	_in_corso[m] = [WorkerThreadPool.add_task(_separa.bind(a, nomi, esce)), esce]
+	_in_corso[m] = [WorkerThreadPool.add_task(_separa.bind(a, nomi, SCHEGGE.merged(altre, true), esce)), esce]
 
 
 ## Le schegge di una figura, pronte da mostrare.
@@ -136,7 +136,12 @@ static func rompi(p: Personaggio, da := Vector3.INF) -> Cocci:
 			elif cosa.has_meta("svanisce"):                       # aloni, occhi, fiamme: non sono cose che cadono
 				cosa.visible = false
 			else:
-				c._lancia(cosa, 0.06, via, 0.7)
+				if cosa is MultiMeshInstance3D:
+					c._spargi(cosa, via)
+					continue
+				if cosa is MeshInstance3D:
+					c._accesi.append(cosa)
+				c._lancia(cosa, 0.06, via, 0.7, float(cosa.get_meta("peso", 1.0)))
 	c._sbuffo(via, corpo.material_override as ShaderMaterial)
 	if int(p.get_meta("monete", 0)) > 0:
 		c._monete(int(p.get_meta("monete")), via)
@@ -167,6 +172,8 @@ static func ricomponi(p: Personaggio) -> void:
 			(n as CPUParticles3D).emitting = true
 		elif n is Light3D:
 			(n as Light3D).light_energy = float(a[3])
+		elif n is MeshInstance3D:
+			(n as MeshInstance3D).set_instance_shader_parameter("fuoco", 1.0)
 	c._corpo.visible = true
 	c.name = "CocciVecchi"
 	c.queue_free()
@@ -239,14 +246,27 @@ func _monete(quante: int, via: Vector3) -> void:
 		get_tree().create_timer(q).timeout.connect(Suoni.qui.bind("moneta", global_position, -9.0, randf_range(0.85, 1.25), 0))
 
 
-func _lancia(n: Node3D, raggio: float, via: Vector3, piano := 1.0) -> void:
+## Una fila di cose uguali disegnate in un colpo solo (i nastri scritti): qui si separano, e ognuna cade per conto suo.
+func _spargi(m: MultiMeshInstance3D, via: Vector3) -> void:
+	m.visible = false
+	for i in range(m.multimesh.instance_count):
+		var n := MeshInstance3D.new()
+		n.mesh = m.multimesh.mesh
+		n.material_override = m.material_override
+		n.cast_shadow = m.cast_shadow
+		n.transform = m.transform * m.multimesh.get_instance_transform(i)
+		add_child(n)
+		_lancia(n, 0.10, via, 0.45, float(m.get_meta("peso", 1.0)))
+
+
+func _lancia(n: Node3D, raggio: float, via: Vector3, piano := 1.0, peso := 1.0) -> void:
 	var o := n.position
 	var fuori := Vector3(o.x, 0.0, o.z)
 	fuori = (fuori.normalized() if fuori.length() > 0.05 else Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized())
 	var alto := clampf(o.y / 2.0, 0.0, 1.2)
 	var v := (fuori * randf_range(0.35, 1.25) + via * randf_range(0.5, 1.9) * alto + Vector3.UP * randf_range(-0.2, 1.7) * alto) * piano
 	var g := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)).normalized() * randf_range(1.5, 8.0) * piano
-	_pezzi.append([n, v / sqrt(_scala), g / sqrt(_scala), raggio, -1.0])
+	_pezzi.append([n, v / sqrt(_scala), g / sqrt(_scala), raggio, peso])
 
 
 func _process(dt: float) -> void:
@@ -264,6 +284,8 @@ func _process(dt: float) -> void:
 		if v == Vector3.INF:
 			continue
 		v.y -= GRAVITA / _scala * dt
+		if float(z[4]) < 1.0:                                        # quello che è leggero lo tiene l'aria, e dondola
+			v -= v * minf(1.0, dt * 1.1 / (float(z[4]) * _scala)) + Vector3(cos(_t * 5.0 + n.position.x * 7.0), 0.0, sin(_t * 4.1 + n.position.x * 9.0)) * dt * 0.8
 		n.position += v * dt
 		var g: Vector3 = z[2]
 		if g.length() > 0.01:
@@ -286,7 +308,7 @@ func _process(dt: float) -> void:
 
 ## Separa i triangoli di una mesh: raccolti per osso, e nei gusci grandi per il seme più vicino (sporcato, sennò il taglio è dritto). Sta in un altro filo: tocca solo
 ## quello che riceve. In `esce`: [osso, centro a riposo, le liste della mesh, raggio].
-static func _separa(a: Array, nomi: PackedStringArray, esce: Array) -> void:
+static func _separa(a: Array, nomi: PackedStringArray, quante: Dictionary, esce: Array) -> void:
 	var punti: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var norm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
@@ -308,7 +330,7 @@ static func _separa(a: Array, nomi: PackedStringArray, esce: Array) -> void:
 	for o: String in scatole:
 		var b: AABB = scatole[o]
 		var lista: Array = []
-		for k in range(int(SCHEGGE.get(o, 1))):
+		for k in range(int(quante.get(o, 1))):
 			lista.append(b.position + b.size * Vector3(dado.randf_range(0.1, 0.9), dado.randf_range(0.1, 0.9), dado.randf_range(0.1, 0.9)))
 		semi[o] = lista
 	var mucchi := {}
