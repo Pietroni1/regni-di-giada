@@ -1143,22 +1143,15 @@ static func _scudo_giada(fx: Effetti, c: Dictionary) -> void:
 	fx._dopo(0.3, onda.bind(fx, chi.global_position + Vector3(0, 0.3, 0), SU, c2, Color.WHITE, 0.6, 2.6, 0.45, 0.03))
 
 
-## Benedizione di Giada: un'aureola scende dal cielo attorno a chi viene curato, due ali di luce gli si aprono alle
-## spalle e piovono penne d'oro e di giada.
+## Benedizione di Giada: un loto di luce sboccia attorno a chi viene curato, due ali gli si aprono alle spalle e piovono
+## penne d'oro e di giada.
 static func _benedizione(fx: Effetti, c: Dictionary) -> void:
 	var col: Color = c.colore
 	var c2: Color = c.c2
 	var g: int = c.g
 	var chi: Entita = c.su if _vivo(c.su) else c.da
 	var la := chi.global_position
-	var m := mat(c2, Color.WHITE, 0.6, 1.6, 3.0, 0.7)
-	var aur := Node3D.new()
-	Forme.anello(1.05, 0.05, m, aur, Vector3.ZERO, Vector3.ZERO, 32)
-	Forme.anello(0.8, 0.025, m, aur, Vector3(0, 0.12, 0), Vector3.ZERO, 28)
-	vesti(aur, m)
-	nasce(fx, aur, m, 1.0, la + Vector3(0, 5.5, 0))
-	vola(aur, la + Vector3(0, 0.35, 0), 0.6, 0.0, true)
-	aur.create_tween().tween_property(aur, "rotation:y", TAU * 1.5, 1.0)
+	_sboccia(fx, la, c2.lerp(col, 0.25), Color.WHITE, 8, 1.05 + 0.06 * g, 1.15)          # chi è guarito sta in mezzo a un loto di luce che si apre
 	var ma := mat(col, c2, 0.5, 1.25, 5.5, 0.55)
 	var spalle := Node3D.new()
 	chi.add_child(spalle)
@@ -1443,6 +1436,7 @@ class Drago:
 		var tubo := Tecniche.scolpita("drago_corpo", m)
 		var mi := tubo.get_child(0) as MeshInstance3D
 		mi.material_override = _fondo
+		mi.lod_bias = 64.0                     # la mesh è diritta: semplificata da lontano perderebbe gli anelli che servono alla piega
 		var largo := raggio + 2.0 * grosso + 1.0
 		mi.custom_aabb = AABB(Vector3(-largo, -3.0, -largo), Vector3(largo * 2.0, alto * 1.8 + 6.0, largo * 2.0))
 		add_child(tubo)
