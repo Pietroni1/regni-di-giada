@@ -74,8 +74,9 @@ Obiettivo dell'autore: aspetto alla WoW, cioè corpo base + capi separati che ca
   `PiediDritti`), `"anim": "eroe_anim.glb"` (`_libreria_umani` legge il file dall'indice; con l'osso `root` il movimento
   del bacino resta intero). `metti_testa` accende la capigliatura dello stile e la tinge insieme alle sopracciglia.
   I corpi generati con MakeHuman (`corpo_base.py`, `modelli/corpi/`) restano come strumento ma non sono più usati.
-  Visti a schermo: uomo e donna da fermi, viso, profilo, schiena. Non visti: corsa e attacchi con le animazioni nuove
-  (l'arco usa un'animazione di tiro con la pistola, la sella una seduta), armature ed elmi sul corpo nuovo, PNG, cavallo.
+  **Dal Blocco 22 (24 dicembre) in `eroe_anim.glb` restano di Quaternius solo fermo, camminata, corsa, colpito, morte e sella**:
+  guardie e attacchi sono i nostri, calcolati da `tools/gesti/` (`note/gesti.md`). Se si rilancia `importa_eroi.py`, che riscrive il file con le
+  animazioni di prima, dopo si rilancia `python3 tools/gesti/genera.py`.
   Le vesti di prima (gusci ricavati dal corpo) restano nel `.glb` solo per il client nel browser.
 - **Completi per classe e grado (fatto, client Godot)** — richiesta dell'autore: «rifacciamo le armature, mantieni gli
   effetti, sempre più epiche col livello, una particolarità per classe». `tools/blender/completi.py` (chiamato da
