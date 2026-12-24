@@ -122,7 +122,8 @@ func _regia() -> void:
 		# come nel gioco: la regia aspetta che il gesto arrivi a segno (i tempi delle foto contano da quando parte lei)
 		var aspetta := 0.0
 		if _io.corpo != null:
-			aspetta = _io.corpo.ritardo(id, float((SuoniLotta.ARRIVO.get(id, [SuoniLotta.SENZA_ARRIVO]) as Array)[0]))
+			var arriva := SuoniLotta._voce_arrivo(id, _io)          # con l'arco in mano vale ARRIVO_ARCO, come nel gioco
+			aspetta = _io.corpo.ritardo(id, float(arriva[0]) if not arriva.is_empty() else SuoniLotta.SENZA_ARRIVO)
 		if String(sk.get("fx", "")) == "dash":
 			_corri(sk, su, m, aspetta)
 		if aspetta > 0.02 and not _arg.has("subito"):          # --subito=1: le foto contano dall'inizio del gesto (per vedere la corsa)

@@ -112,6 +112,7 @@ const ARRIVO := {
 const ARRIVO_ARCO := {
 	"colpo_rapido": [0.0, 52.0, "", -1.0, -5.0], "ventaglio": [0.0, 50.0, "", -3.5, -7.5], "taglio_netto": [0.0, 64.0, "", 1.0, -2.0], "colpo_gola": [0.0, 60.0, "", 0.5, -3.5], "taglio_finale": [0.0, 64.0, "", 0.5, -2.5],
 	"danza_lame": [0.50, 0.0, "", -6.0, -8.0], "freccia_perforante": [0.0, 64.0, "", 0.0, -3.0], "pioggia_frecce": [0.50, 0.0, "", -6.0, -8.0],
+	"ala_vento": [0.15, 34.0, "", -2.5, -6.0],
 }
 
 const SENZA_ARRIVO := 0.15       # auree, cure, scudi: quando «succede» la regia di chi non colpisce nessuno

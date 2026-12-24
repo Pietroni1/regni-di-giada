@@ -365,7 +365,20 @@ class Corda:
 		_freccia.visible = false
 		add_child(_freccia)
 
+	## Corda e freccia seguono le mani: si mettono quando lo scheletro ha finito la posa di questo fotogramma. In `_process` si leggeva
+	## la mano del fotogramma prima: quando corre, la freccia restava 15-25 cm indietro.
+	func _ready() -> void:
+		var n: Node = mano
+		while n != null and not n is Skeleton3D:
+			n = n.get_parent()
+		if n != null:
+			(n as Skeleton3D).skeleton_updated.connect(_segui)
+			set_process(false)
+
 	func _process(_dt: float) -> void:
+		_segui()
+
+	func _segui() -> void:
 		var riposo := (alto + basso) * 0.5
 		var p := riposo
 		if tiro > 0.001 and mano != null and arco != null and mano.is_inside_tree():

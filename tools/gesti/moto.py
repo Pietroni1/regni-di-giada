@@ -40,9 +40,9 @@ def qv(q, v):
 
 
 def giro(asse, gradi):
-    """Rotazione di `gradi` attorno a un asse."""
+    """Rotazione di `gradi` attorno a un asse (uno solo, o uno per ogni fotogramma)."""
     asse = np.asarray(asse, float)
-    asse = asse / max(np.linalg.norm(asse), 1e-12)
+    asse = asse / np.maximum(np.linalg.norm(asse, axis=-1, keepdims=True), 1e-12)
     m = np.radians(np.asarray(gradi, float)) * 0.5
     return np.concatenate([asse * np.sin(m)[..., None], np.cos(m)[..., None]], -1)
 
