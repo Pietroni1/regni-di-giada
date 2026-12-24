@@ -8,13 +8,17 @@ separa di nuovo osso per osso e i cocci cadono (`godot/script/cocci.gd`).
     python3 tools/effetti/terrecotte.py                          scrive godot/modelli/terrecotte.glb (poi tools/banco/importa.sh)
     python3 tools/effetti/terrecotte.py --foto cartella          anche un foglio di anteprima per ogni figura
     python3 tools/effetti/terrecotte.py --solo coccio_1 --foto cartella [--pezzi busto,testa] [--svelto]      soltanto l'anteprima
+    python3 tools/effetti/terrecotte.py --capo shen              un capo solo: scrive godot/modelli/capo_shen.glb (con --svelto è una bozza: non si tiene)
+
+I capi delle Prove (note/mostri.md, Blocco 33) hanno un modulo a testa, `capo_NOME.py`, con le loro FIGURE, PARTI, ARMI e TINTE, e un file a testa,
+`godot/modelli/capo_NOME.glb`: il gioco lo carica solo quando quel capo c'è (Mostri.CAVI, voce `file`).
 
 Si scolpisce nella posa a braccia aperte di `base_uomo.glb`, nelle sue misure (2,35 m da terra alla cima del capo): da lì si prendono le ossa, e nel gioco la pelle
 si aggancia al suo scheletro, perciò camminano, combattono e impugnano le armi come tutti gli altri.
 Colori dei vertici: R = luce nelle pieghe, G = 1 dentro al vuoto (dove si vede la brace), B = spigolo, A = 1 - fuliggine. UV = (materiale, parte del corpo):
 materiali 0 argilla, 1 stoffa, 2 lamelle, 3 capelli e cuoio, 4 borchie; le parti in PARTI, servono al materiale per sapere come girano le file di piastre.
 """
-import argparse, hashlib, inspect, json, os, re, struct, sys, time
+import argparse, glob, hashlib, importlib, inspect, json, os, re, struct, sys, time
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
@@ -26,7 +30,6 @@ from belve_rete import disegna, tavola
 from bestie_glb import Glb
 
 RADICE = os.path.join(QUI, '..', '..', 'godot', 'modelli')
-USCITA = os.path.join(RADICE, 'terrecotte.glb')
 
 
 # ------------------------------------------------------------------ le figure
@@ -145,10 +148,12 @@ def _firma(f, *altro):
         if g in visti:
             return
         visti.add(g); s = inspect.getsource(g); testi.append(s)
-        for n in sorted(set(re.findall(r'\b_?[a-z][a-z_0-9]*\b', s))):
+        for n in sorted(set(re.findall(r'\b[A-Za-z_][A-Za-z_0-9]*\b', s))):
             h = getattr(mod, n, None)
             if inspect.isfunction(h) and h.__module__ == f.__module__:
                 leggi(h)
+            elif n in mod.__dict__ and not hasattr(cavi_forme, n) and isinstance(h, (int, float, str, tuple, list, dict, np.ndarray)):
+                testi.append(n + '=' + (repr(h.tolist()) if isinstance(h, np.ndarray) else repr(h)))          # le misure scritte fuori dalle formule contano anche loro
     leggi(f); testi.append(inspect.getsource(cavi_forme)); testi.append(repr(altro)); return hashlib.sha1('\n'.join(testi).encode()).hexdigest()[:20]
 
 
@@ -269,6 +274,14 @@ TINTE['arma'] = TINTE['sigilli'] = TINTE['bronzo']
 TINTE['avaro'] = ((0.36, 0.22, 0.13), (0.27, 0.10, 0.16), (0.09, 0.22, 0.20), (0.075, 0.060, 0.055), (0.66, 0.47, 0.16), (3.0, 2.0, 0.6))
 TINTE['scoria'] = ((0.085, 0.072, 0.072), (0.085, 0.072, 0.072), (0.1, 0.1, 0.1), (0.10, 0.09, 0.09), (0.26, 0.24, 0.24), (3.0, 0.75, 0.08))
 
+# i capi: un modulo a testa, un file a testa
+CAPI = {}
+for _f in sorted(glob.glob(os.path.join(QUI, 'capo_*.py'))):
+    _nome = os.path.basename(_f)[:-3]; _m = importlib.import_module(_nome); CAPI[_nome] = list(_m.FIGURE) + list(_m.ARMI)
+    for _tutti, _suoi in ((FIGURE, _m.FIGURE), (PARTI, _m.PARTI), (ARMI, _m.ARMI), (TINTE, _m.TINTE)):
+        assert not set(_tutti) & set(_suoi), 'nomi già usati: %s' % (set(_tutti) & set(_suoi)); _tutti.update(_suoi)
+DI_CHI = {n: capo for capo, nomi_ in CAPI.items() for n in nomi_}          # figura o arma → il file in cui va (quelle che non ci sono: terrecotte.glb)
+
 
 def in_posa(P, N, O, dove, nomi):
     """Le braccia giù, per guardarle come nel gioco: una posa di prova, senza animazioni."""
@@ -293,16 +306,16 @@ def foto(dove, nome, fig, ossa_dove, nomi, posa_=True, viste=((25, 6), (-50, 8),
     P, N, C, U, T, O = fig
     if posa_:
         P, N = in_posa(P, N, O, ossa_dove, nomi)
-    t = TINTE[nome.split('_')[0]]; base = np.array(t[:5])[np.round(U[:, 0]).astype(int)]
-    base = base * (0.30 + 0.70 * C[:, 0:1]) * (0.35 + 0.65 * C[:, 3:4]) + 0.10 * C[:, 2:3] * V(1, 0.8, 0.6); luc = C[:, 1:2] * V(*t[5]); base = base * (1 - C[:, 1:2])
+    t = TINTE.get(nome) or TINTE.get(FIGURE.get(nome, {}).get('fam')) or TINTE[nome.split('_')[0]]; base = np.array(t[:-1])[np.round(U[:, 0]).astype(int)]
+    base = base * (0.30 + 0.70 * C[:, 0:1]) * (0.35 + 0.65 * C[:, 3:4]) + 0.10 * C[:, 2:3] * V(1, 0.8, 0.6); luc = C[:, 1:2] * V(*t[-1]); base = base * (1 - C[:, 1:2])
     tavola([disegna(P, N, T, base, y, s, lato=lato, largo=largo, centro=centro, fondo=(52, 48, 58), lucore=luc) for y, s in viste], len(viste)).save(os.path.join(dove, nome + '.png'))
 
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--solo', default=''); a.add_argument('--foto', default=''); a.add_argument('--pezzi', default=''); a.add_argument('--svelto', action='store_true')
     a.add_argument('--viste', default=''); a.add_argument('--largo', type=float, default=1.75); a.add_argument('--centro', default='0,1.22,0'); a.add_argument('--tesa', action='store_true')
-    a.add_argument('--fili', type=int, default=2); a = a.parse_args()
-    g, pelle_, nomi, inv, dove = ossa(); chieste = a.solo.split(',') if a.solo else list(FIGURE) + list(ARMI)
+    a.add_argument('--fili', type=int, default=2); a.add_argument('--capo', default=''); a = a.parse_args()
+    g, pelle_, nomi, inv, dove = ossa(); chieste = a.solo.split(',') if a.solo else (CAPI['capo_' + a.capo] if a.capo else list(FIGURE) + list(ARMI))
     v = tuple(tuple(float(q) for q in w.split(':')) for w in a.viste.split(',')) if a.viste else ((25, 6), (-50, 8), (180, 8))
     if a.foto:
         os.makedirs(a.foto, exist_ok=True)
@@ -317,7 +330,9 @@ def main():
             if a.foto:
                 alto = P[:, 1].max() - P[:, 1].min(); foto(a.foto, nome, (P, N, C, np.stack([m, m], 1), T, np.zeros(len(P))), dove, nomi, False, ((0, 0), (35, 8), (90, 0)), (420, 1100), alto * 1.06 * 420 / 1100, (0, (P[:, 1].max() + P[:, 1].min()) / 2, 0))
     if not a.solo and not a.pezzi:
-        scrivi(USCITA, tutte, armi, g, pelle_, inv); print('scritto', os.path.normpath(USCITA), '%.2f MB' % (os.path.getsize(USCITA) / 1e6))
+        for file in (['capo_' + a.capo] if a.capo else ['terrecotte'] + list(CAPI)):
+            esce = os.path.join(RADICE, file + '.glb'); suoi = lambda d: {n: z for n, z in d.items() if DI_CHI.get(n, 'terrecotte') == file}
+            scrivi(esce, suoi(tutte), suoi(armi), g, pelle_, inv); print('scritto', os.path.normpath(esce), '%.2f MB' % (os.path.getsize(esce) / 1e6), '(BOZZA: da rifare senza --svelto)' if a.svelto else '')
 
 
 if __name__ == '__main__':

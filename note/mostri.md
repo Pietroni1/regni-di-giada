@@ -222,6 +222,29 @@ I nove mostri «di terracotta» e i tre élite delle Prove non sono più il corp
   la prima volta: `Cocci.prepara`); ogni coccio cade con un peso e un rimbalzo, via da dove è arrivato il colpo (`colpito_da`), l'arma cade con loro, la polvere
   esce tutta insieme e la brace si spegne, anche nell'arma. Al posto del grido, il vaso che si rompe (`coccio_rompe`, `bronzo_rompe`, `arenaria_rompe`, e `_cade` quando toccano terra).
 
+## I capi scolpiti (Blocco 33)
+Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si rifanno con la stessa tecnica, uno alla volta.
+- **Un capo = un modulo, un file, uno shader suoi**: `tools/effetti/capo_NOME.py` (dà `FIGURE`, `PARTI`, `ARMI`, `TINTE`: `terrecotte.py` li raccoglie da sé), `python3
+  tools/effetti/terrecotte.py --capo NOME` → `godot/modelli/capo_NOME.glb` (il gioco lo carica solo quando quel capo c'è), `godot/shader/capo_NOME.gdshader` se la
+  materia è sua. Nessuno tocca i file degli altri.
+- **In `Mostri.CAVI`**: `file` = `capo_NOME`, `pelle` = lo shader del corpo (senza: `cotto`), `pelle_arma` quello dell'arma, `rompe` = il suono dei cocci (coccio, bronzo,
+  arenaria). Il resto come gli altri; il boss si toglie da `STATUE` o da `UMANI`.
+- **Lo shader** è diviso: `cotto_comune.gdshaderinc` (i numeri, `Punto`, `Pelle`, e `pelle_cotta` con le quattro materie di base), `cotto_corpo.gdshaderinc` (polvere,
+  crepe, ferite, spigoli, fuliggine, brace: uguali per tutti). Un capo scrive solo la sua `void pelle_NOME(Punto o, inout Pelle s)`, che può chiamare `pelle_cotta` per
+  stoffa, cuoio e oro e fare da sé il resto; `s.luce` brilla da sé e si spegne con lui, `s.fuoco` decide che cosa si vede nel vuoto (`o.dentro` = 1).
+
+  ```glsl
+  shader_type spatial;
+  render_mode diffuse_burley;
+  #include "res://shader/cotto_comune.gdshaderinc"
+  void pelle_shen(Punto o, inout Pelle s) { … }
+  #define PELLE pelle_shen
+  #include "res://shader/cotto_corpo.gdshaderinc"
+  ```
+- **Quello che si muove o arde da sé** (fiammelle, occhi, lanterne che dondolano, nastri) resta in `capi.gd`, appeso alle ossa. Quando il capo va in pezzi (`Cocci.rompi`) le cose
+  appese cadono con gli altri cocci, le particelle smettono, le luci si spengono; quello che non può cadere (aloni, fiamme, occhi di luce) si segna con
+  `set_meta("svanisce", true)` e sparisce subito.
+
 ## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
 Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).
 - **Colui che Sedeva** (`colui_che_sedeva`, liv. 56, 430000 vita, sulla terrazza del tempio delle Vestigia, 0/28): l'ultimo

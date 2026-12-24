@@ -28,6 +28,7 @@ var _toni := 0
 var _di := "coccio"
 var _corpo: MeshInstance3D = null         # quello nascosto, e da dove vengono le armi: per ricomporlo
 var _armi: Array = []
+var _addosso: Array = []                  # quello che un capo portava addosso (capi.gd): [nodo, da chi pendeva, com'era messo, quanta luce faceva]
 var _sul_terreno := false                 # nei banchi di prova si sta su un piano, non sul terreno del mondo
 
 
@@ -115,6 +116,27 @@ static func rompi(p: Personaggio, da := Vector3.INF) -> Cocci:
 				if ferro is MeshInstance3D:
 					c._accesi.append(ferro)
 			c._lancia(n, 0.05, via, 0.6)
+	# quello che i capi hanno addosso (capi.gd): le cose cadono con gli altri pezzi, i fuochi e il fumo si spengono dove sono
+	for osso in sk.get_children():
+		if not osso is BoneAttachment3D:
+			continue
+		for n in osso.get_children():
+			if not n is Node3D or not (n as Node3D).visible:
+				continue
+			var cosa := n as Node3D
+			var dove := c.global_transform.affine_inverse() * cosa.global_transform
+			c._addosso.append([cosa, osso, cosa.transform, (cosa as Light3D).light_energy if cosa is Light3D else 0.0])
+			osso.remove_child(cosa)
+			c.add_child(cosa)
+			cosa.transform = dove
+			if cosa is CPUParticles3D:
+				(cosa as CPUParticles3D).emitting = false
+			elif cosa is Light3D:
+				c.create_tween().tween_property(cosa, "light_energy", 0.0, SPEGNE * 0.6)
+			elif cosa.has_meta("svanisce"):                       # aloni, occhi, fiamme: non sono cose che cadono
+				cosa.visible = false
+			else:
+				c._lancia(cosa, 0.06, via, 0.7)
 	c._sbuffo(via, corpo.material_override as ShaderMaterial)
 	if int(p.get_meta("monete", 0)) > 0:
 		c._monete(int(p.get_meta("monete")), via)
@@ -135,6 +157,16 @@ static func ricomponi(p: Personaggio) -> void:
 		for ferro in n.get_children():
 			if ferro is MeshInstance3D:
 				(ferro as MeshInstance3D).set_instance_shader_parameter("fuoco", 1.0)
+	for a: Array in c._addosso:
+		var n := a[0] as Node3D
+		c.remove_child(n)
+		(a[1] as Node).add_child(n)
+		n.transform = a[2]
+		n.visible = true
+		if n is CPUParticles3D:
+			(n as CPUParticles3D).emitting = true
+		elif n is Light3D:
+			(n as Light3D).light_energy = float(a[3])
 	c._corpo.visible = true
 	c.name = "CocciVecchi"
 	c.queue_free()

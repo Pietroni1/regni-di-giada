@@ -157,6 +157,8 @@ const STATUE := {
 ## I guerrieri vuoti: vasi e bruciaprofumi a forma d'uomo, con la brace dentro (tools/effetti/terrecotte.py → modelli/terrecotte.glb, shader/cotto.gdshader). Camminano e
 ## combattono con lo scheletro e i gesti di tutti; quando muoiono vanno in cocci (cocci.gd). `figure`: le mesh fra cui si alternano; `materia`: 0 argilla dipinta, 1 bronzo,
 ## 2 arenaria; `mat`: gli altri numeri dello shader; `vesti`: le tinte della stoffa fra cui cambiano.
+## I capi scolpiti (Blocco 33) stanno qui come gli altri, e in più dicono `file` (il loro modello, `capo_NOME`: si carica solo quando ci sono), `pelle` (il loro shader, se la
+## materia è loro: `capo_NOME`) e `rompe` (il suono dei cocci: coccio, bronzo o arenaria).
 const CAVI := {
 	"soldato_terracotta": {"figure": ["coccio_1", "coccio_2", "coccio_1"], "arma": "sword", "lama": "arma_spada", "materia": 0,
 		"vesti": [Color(0.66, 0.20, 0.15), Color(0.24, 0.47, 0.42), Color(0.66, 0.45, 0.17), Color(0.25, 0.31, 0.47)]},
@@ -185,17 +187,27 @@ const CAVI := {
 		"mat": {"nudo": Color(0.24, 0.205, 0.20), "cuoio": Color(0.17, 0.15, 0.15), "borchie": Color(0.50, 0.48, 0.50), "polvere": Color(0.42, 0.39, 0.40), "patina": 0.3,
 			"crepe": 0.85, "accese": 1.2, "forza": 1.5},
 		"ferro": {"patina": 0.05, "cuoio": Color(0.17, 0.15, 0.15), "crepe": 0.8, "accese": 0.9}},
+	# i capi, ognuno col suo modulo (tools/effetti/capo_NOME.py) e il suo file
+	# -- Shen
+	# -- Yan
+	# -- il Re del Miraggio
+	# -- il Custode della Serra
+	# -- il Giurato Senza Riposo
 }
-static var _gusci := {}                   # nome → [mesh, pelle]
+static var _gusci := {}                   # file → {nome: [mesh, pelle]}
 static var _nati := 0                     # i cavi si alternano: figura, tinta, scrostature
 
 
 static func cavo(ty: String, s: Dictionary, scala: float) -> Personaggio:
-	if _gusci.is_empty():
-		var sc: Node = Personaggio._scena("terrecotte").instantiate()
+	var file := String(s.get("file", "terrecotte"))
+	if not _gusci.has(file):
+		var trovati := {}
+		var sc: Node = Personaggio._scena(file).instantiate()
 		for mi: MeshInstance3D in sc.find_children("*", "MeshInstance3D", true, false):
-			_gusci[String(mi.name)] = [_da_ferma(mi.mesh as ArrayMesh), mi.skin]
+			trovati[String(mi.name)] = [_da_ferma(mi.mesh as ArrayMesh), mi.skin]
 		sc.free()
+		_gusci[file] = trovati
+	var gusci: Dictionary = _gusci[file]
 	var arma := String(s.arma)
 	var p := Personaggio.umano("base_uomo", {}, _arma_gioco(arma), int(s.get("grado", 2)))
 	for n in p.scheletro.get_children():
@@ -205,7 +217,7 @@ static func cavo(ty: String, s: Dictionary, scala: float) -> Personaggio:
 	if not _mat.has(k):
 		for x in ["", ":arma"]:                                  # il corpo, e l'arma: sempre di bronzo, con la stessa brace
 			var m := ShaderMaterial.new()
-			m.shader = load("res://shader/cotto.gdshader")
+			m.shader = load("res://shader/%s.gdshader" % String(s.get("pelle", "cotto") if x == "" else s.get("pelle_arma", "cotto")))
 			m.set_shader_parameter("materia", int(s.materia) if x == "" else 1)
 			for nome in s.get("mat", {}):
 				if x == "" or nome in ["brace", "forza"]:
@@ -218,7 +230,7 @@ static func cavo(ty: String, s: Dictionary, scala: float) -> Personaggio:
 					m.set_shader_parameter(nome, s.ferro[nome])
 			_mat[k + x] = m
 	_nati += 1
-	var g: Array = _gusci[(s.figure as Array)[_nati % (s.figure as Array).size()]]
+	var g: Array = gusci[(s.figure as Array)[_nati % (s.figure as Array).size()]]
 	var mi := MeshInstance3D.new()
 	mi.name = "personaggio"
 	mi.mesh = g[0]
@@ -235,11 +247,11 @@ static func cavo(ty: String, s: Dictionary, scala: float) -> Personaggio:
 		for c in n.get_children():
 			c.free()
 		var ferro := MeshInstance3D.new()
-		ferro.mesh = (_gusci[s.lama] as Array)[0]
+		ferro.mesh = (gusci[s.lama] as Array)[0]
 		ferro.material_override = _mat[k + ":arma"]
 		n.add_child(ferro)
 		ferro.set_instance_shader_parameter("suo", fposmod(_nati * 0.37, 1.0))
-	p.cavo = ["coccio", "bronzo", "arenaria", "arenaria"][int(s.materia)]          # il suono di quando va in pezzi
+	p.cavo = String(s.get("rompe", ["coccio", "bronzo", "arenaria", "arenaria"][int(s.materia)]))          # il suono di quando va in pezzi
 	p.set_meta("monete", int(s.get("monete", 0)))
 	Cocci.prepara(mi.mesh as ArrayMesh, mi.skin, p.scheletro)
 	p.scale = Vector3.ONE * scala
