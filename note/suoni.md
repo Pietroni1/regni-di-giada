@@ -134,4 +134,4 @@ scala, strumenti). Un brano nuovo parte da lì, non da un elenco di strumenti.
 - `suoni 1` scrive nel registro ogni suono di colpi e tecniche, con istante, volume e distanza: così si trova una tecnica muta o in ritardo.
   `nastro NOME` … `nastro` salva in `NOME.wav` quello che il gioco manda alle casse, anche senza disegnare; con `SCHEDA=1` il tempo è esatto. Ci si
   misura anche la musica: allineato il file al registrato, quello che avanza sono i fondi e i colpi (e la giunta di un anello: esatta al campione).
-- Un filmato del gioco vero col suo suono: `FILM=1 FPS=20 tools/banco/gioco.sh 4100 Kaede cartella "…;ripresa lotta 400;…"`.
+- Un filmato del gioco vero col suo suono: `PASSO=1 FILM=1 FPS=24 tools/banco/gioco.sh 4100 Kaede cartella "…;ripresa lotta 400;…"` (server con `PASSO=1`).

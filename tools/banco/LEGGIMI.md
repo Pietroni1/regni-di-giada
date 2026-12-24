@@ -28,16 +28,19 @@ sua cartella `BANCO` e la sua porta. Chi scrive uno script suo che apre Godot in
 | `tools/banco/importa.sh` | importa i file nuovi (`.glb`, immagini, font, classi nuove) senza disturbare le foto in corso |
 | `tools/banco/corpi.sh` | ricostruisce i due corpi dei personaggi in Blender, dati e importazione (~50 s) |
 | `python3 tools/banco/tavola.py out.png 2 0.5 prima.png:prima dopo.png:dopo` | tavola di confronto con le etichette |
-| `FILM=1 FPS=20 tools/banco/gioco.sh 4100 Kaede cartella "…;ripresa nome 400;…"` | un filmato del gioco vero **col suo suono**, già montato in `cartella/nome.mp4` (server a `SIM_VELOCITA=0.085`, nient'altro che giri sulla macchina) |
+| `PASSO=1 FILM=1 FPS=24 tools/banco/gioco.sh 4100 Kaede cartella "…;ripresa nome 400;…"` | un filmato del gioco vero **col suo suono**, già montato in `cartella/nome.mp4` (server avviato con `PASSO=1`) |
 | `python3 tools/banco/filmato.py out.mp4 nome cartella` | monta in un video i fotogrammi di `ripresa nome N` |
 | `tools/banco/gira.sh soglia nome --schermata=porta "--copione=…"` | un filmato con l'audio da una scena di prova (`gira.sh unisci nome parte1 parte2` attacca i pezzi) |
 
 `RIS=1500x420` cambia la misura, `T=200` i secondi al massimo, `ARGS="--cielo_subito=1"` aggiunge argomenti al client,
 `FPS=24` i fotogrammi al secondo di gioco, `CASA=cartella` tiene a parte le impostazioni salvate (server, account, qualità:
 senza, una prova cambia quelle di chi gioca su questo computer). Su un server un account ha un client alla volta.
-Il disegno è software: 1-2 fotogrammi al secondo in gioco. Per le foto in combattimento conviene rallentare l'orologio del
-server: `SRV_ENV="SIM_VELOCITA=0.055" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100` (0,055 va bene
-con due client che riprendono a 1280×720; da solo 0,085: se il server corre più del client i colpi si vedono in anticipo).
+Il disegno è software: 1-2 fotogrammi al secondo in gioco. **Foto e filmati in combattimento si fanno con l'orologio a passo**: `PASSO=1` al server e al client
+(`PASSO=1 tools/banco/server.sh 4100`, `PASSO=1 tools/banco/gioco.sh 4100 …`). Il server manda avanti il mondo di un fotogramma alla volta, quando glielo chiede il
+client che disegna, e i colpi si vedono nell'istante giusto anche col computer pieno. Guida un client solo: gli altri collegati allo stesso server seguono i suoi
+tempi. L'altro modo, per due client che riprendono insieme, è rallentare l'orologio del server
+(`SRV_ENV="SIM_VELOCITA=0.055" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100`): va tarato a mano, e se il server corre più del client
+i colpi si vedono in anticipo.
 
 **Suoni**: `suoni 1` nel copione scrive nel registro ogni suono di combattimento (quando, quale, quanto forte, da dove); `nastro nome` …
 `nastro` registra quello che si sente in `nome.wav`, anche con `CIECO=1`; in quel caso `SCHEDA=1` usa una scheda audio finta col tempo

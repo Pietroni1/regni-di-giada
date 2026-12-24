@@ -20,10 +20,10 @@ if [ -n "$CIECO" ]; then
     pactl info > /dev/null 2>&1 && suono=(--audio-driver PulseAudio) || echo "scheda finta: non parte, si usa l'uscita muta" >&2
   fi
   ( for f in "${presi[@]}"; do exec {f}>&-; done; exec 8>&-
-    exec timeout "${T:-420}" "$GODOT" --headless ${MISURA:+--debug --profiling} "${suono[@]}" --path "$RADICE/godot" --max-fps "${FPS:-30}" -- "--server=${SERVER:-localhost:$porta}" "--foto=$BANCO/foto/$cartella" ${ARGS} "--ingresso=$passi" ) > "$reg" 2>&1
+    exec timeout "${T:-420}" "$GODOT" --headless ${MISURA:+--debug --profiling} "${suono[@]}" --path "$RADICE/godot" --max-fps "${FPS:-30}" -- "--server=${SERVER:-localhost:$porta}" ${PASSO:+--passo=$porta} "--foto=$BANCO/foto/$cartella" ${ARGS} "--ingresso=$passi" ) > "$reg" 2>&1
 else
   posto "$PESO_CLIENT"
-  godot_foto "${T:-420}" "${RIS:-1280x720}" --fixed-fps "${FPS:-30}" -- "--server=${SERVER:-localhost:$porta}" "--foto=$BANCO/foto/$cartella" ${ARGS} "--ingresso=$passi" > "$reg" 2>&1
+  godot_foto "${T:-420}" "${RIS:-1280x720}" --fixed-fps "${FPS:-30}" -- "--server=${SERVER:-localhost:$porta}" ${PASSO:+--passo=$porta} "--foto=$BANCO/foto/$cartella" ${ARGS} "--ingresso=$passi" > "$reg" 2>&1
 fi
 echo "ingresso: uscita $?, errori di script $(grep -c 'SCRIPT ERROR' "$reg"), foto in $BANCO/foto/$cartella"
 grep "^copione:" "$reg" | head; errori "$reg"

@@ -327,7 +327,7 @@ func entra(m: Dictionary) -> void:
 
 
 func ora() -> float:
-	return float(Time.get_ticks_msec())
+	return AlPasso.ora if AlPasso.ora >= 0.0 else float(Time.get_ticks_msec())
 
 
 func nome_zona() -> String:

@@ -59,6 +59,8 @@ func _ready() -> void:
 		Impostazioni.stile = int(_arg.stile)          # prove: --stile=0 sempre giorno, 1 sempre notte, 2 giorno e notte (non si salva)
 	if _arg.has("server"):
 		Impostazioni.server = String(_arg.server)
+	if _arg.has("passo"):
+		add_child(AlPasso.new(int(_arg.passo)))          # filmati: il server avanza un fotogramma alla volta, insieme al disegno
 	accesso = Accesso.new()
 	add_child(accesso)
 	accesso.accedi.connect(_accedi)
