@@ -905,6 +905,10 @@ func muovi(velocita: float, dt: float) -> void:
 	if _sosta > 0 and adesso >= _sosta:
 		_sosta = 0
 		_andatura(1.0)
+	if adesso > _fine_gesto + 400:
+		for a in armi:
+			if a is Equip.Piombo:
+				(a as Equip.Piombo).quanto = _a_piombo(0.0)
 	# in sella un gesto a corpo intero si fa in piedi: si alza, e verso la fine torna a sedersi
 	ritto = move_toward(ritto, 1.0 if in_sella and _gambe and adesso < _intero - 160 else 0.0, dt / 0.13)
 	if _posa_sella != null:
@@ -1076,12 +1080,18 @@ func _dopo_animazione(sk: Skeleton3D) -> void:
 		sk.set_bone_pose_rotation(_i_spine_1, (qui * mezzo).inverse() * meta * s1)
 	for a in armi:
 		if a is Equip.Piombo:
-			(a as Equip.Piombo).quanto = 0.85 * (1.0 - disegnato)
+			(a as Equip.Piombo).quanto = _a_piombo(disegnato)
 		elif a.has_meta("corda") and (disegnato > 0.0 or _corda_era):
 			var cd := a.get_meta("corda") as Equip.Corda
 			cd.tiro = corda
 			cd.in_mano = freccia
 			_corda_era = corda > 0.0 or freccia
+
+
+## Quanto sta a piombo il bastone mentre un gesto pesa `gesto` (0-1). Lascia la verticale solo quando il gesto comanda quasi del tutto: a mezza
+## strada la cima sbandava di sessanta gradi. In sella, fermo, è dritto del tutto: inclinato come a piedi passava a un palmo dalla testa.
+func _a_piombo(gesto: float) -> float:
+	return (1.0 if in_sella else 0.85) * (1.0 - pow(gesto, 5.0))
 
 
 static var _bacini: Dictionary = {}

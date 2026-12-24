@@ -73,9 +73,9 @@ Fatto, in ordine: Forward+, giorno e notte, meteo (Blocco 1) · mappe lontane di
 (4) · luoghi con qualcosa da fare (5) · famiglie nuove di mostri (6) · Cripta e Forgia (7) · Prove coi bot e Giardino tarato (8) · Vestigia del Trono
 Vuoto, livelli 48-56 (9) · Lago del Cielo Capovolto, 56-64 (10) · figure dei boss (11) · boss del mondo delle zone nuove (12) · missioni fino
 al 63 (13) · armature a cinque gradi (14) · regie delle tecniche, Supreme, auree, Risvegli (15) · stoffe, stivali, falce dei colpi (16) ·
-accesso, scelta, creazione (17) · armi e destrieri di notte, terreno ridipinto (18) · interfaccia in gioco (19) · musica del mondo, prima parte:
-villaggi, terre aperte, boss, momenti (20) · suoni di combattimento (21) · gesti d'attacco nuovi, uno per tecnica, ritmo più lento, scatti che si
-vedono (22).
+accesso, scelta, creazione (17) · armi e destrieri di notte, terreno ridipinto (18) · interfaccia in gioco (19) · musica del mondo:
+villaggi, terre aperte, mappe lontane, Prove, Arena, boss, momenti (20) · suoni di combattimento, versi delle creature, passi (21) · gesti
+d'attacco nuovi, uno per tecnica, ritmo più lento, scatti che si vedono (22).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; livelli di dettaglio per creature e personaggi; materiali del terreno di Selva, Distesa e Arena
