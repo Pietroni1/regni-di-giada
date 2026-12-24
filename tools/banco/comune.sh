@@ -14,25 +14,45 @@ if [ ! -x "$GODOT" ]; then echo "Godot non trovato ($GODOT): vedi tools/banco/pr
 # li tiene finché il suo script vive; chi arriva dopo aspetta. Prima c'erano due file separate (client e scene) e insieme
 # arrivavano a finire la memoria: il sistema chiudeva una prova a caso.
 GETTONI=11                                                                 # la sessione nel cloud può usare 13,3 GB in tutto
-peso_scena() { case $1 in soglia) echo 3 ;; *) echo 2 ;; esac; }          # GB misurati: la soglia ~3, le altre scene ~2
-PESO_CLIENT=6                                                              # GB: un client intero 5,4-5,8 (24 dicembre, con le rocce e le statue scolpite)
+peso_scena() { case $1 in soglia|prova_mappa) echo 3 ;; *) echo 2 ;; esac; }          # GB misurati: soglia e mappe lontane ~3, le altre scene ~2
+PESO_CLIENT=7                                                              # GB: un client intero 5,4-6,6 (24 dicembre, con le rocce e le statue scolpite)
+# Due sportelli: chi vuole più di tre gettoni (un client che disegna) sta al suo, e per cinque minuti li prende solo tutti insieme, così nel frattempo le
+# scene piccole usano quelli che avanzano; poi chiude anche lo sportello dei piccoli e se li tiene man mano che si liberano. Con uno sportello solo bastava
+# un client in attesa e cinque GB stavano fermi per un quarto d'ora.
 posto() {
-  local quanti=$1 dove="/tmp/regni-posti" i f
+  local quanti=$1 dove="${POSTI:-/tmp/regni-posti}" da=$SECONDS prima=${#presi[@]}
   case $quanti in client) quanti=$PESO_CLIENT ;; *[!0-9]*) quanti=3 ;; esac      # la forma vecchia: posto client 2, posto scena 3
   [ "$quanti" -gt "$GETTONI" ] && quanti=$GETTONI
   mkdir -p "$dove"
-  exec 6>"$dove/sportello"; flock 6                  # si serve uno alla volta: chi chiede molto non resta scavalcato
-  while :; do
-    for i in $(seq "$GETTONI"); do
-      [ "${#presi[@]}" -ge "$quanti" ] && break 2
-      [[ " ${numeri[*]} " == *" $i "* ]] && continue
-      exec {f}>"$dove/gettone.$i"
-      if flock -n "$f"; then presi+=("$f"); numeri+=("$i"); else exec {f}>&-; fi
+  if [ "$quanti" -gt 3 ]; then
+    exec 5>"$dove/sportello.grossi"; flock 5
+    while [ $((SECONDS - da)) -lt "${PAZIENZA:-300}" ]; do
+      _gettoni "$quanti" "$dove" && break
+      _rendi "$prima"; sleep 1
     done
-    [ "${#presi[@]}" -ge "$quanti" ] && break
-    sleep 0.5
+  fi
+  if [ "${#presi[@]}" -lt "$quanti" ]; then
+    exec 6>"$dove/sportello"; flock 6                  # si serve uno alla volta: chi chiede molto non resta scavalcato per sempre
+    until _gettoni "$quanti" "$dove"; do sleep 0.5; done
+    exec 6>&-
+  fi
+  exec 5>&-
+}
+# Prende i gettoni liberi fino ad averne $1; vero se bastano.
+_gettoni() {
+  local i f
+  for i in $(seq "$GETTONI"); do
+    [ "${#presi[@]}" -ge "$1" ] && return 0
+    [[ " ${numeri[*]} " == *" $i "* ]] && continue
+    exec {f}>"$2/gettone.$i"
+    if flock -n "$f"; then presi+=("$f"); numeri+=("$i"); else exec {f}>&-; fi
   done
-  exec 6>&-
+  [ "${#presi[@]}" -ge "$1" ]
+}
+# Rende quelli presi oltre i primi $1.
+_rendi() {
+  local k f
+  for ((k = ${#presi[@]} - 1; k >= $1; k--)); do f=${presi[$k]}; exec {f}>&-; unset "presi[$k]" "numeri[$k]"; done
 }
 presi=(); numeri=()
 

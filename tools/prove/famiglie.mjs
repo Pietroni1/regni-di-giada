@@ -228,12 +228,15 @@ try {
     const exp0 = gm.me.exp;
     await gm.cmd('/uccidi', 700);
     verifica(`${nome}: abbattuta dà esperienza`, gm.me.exp > exp0 || gm.me.lvl > 50, `${exp0} → ${gm.me.exp}`);
-    // i trofei cadono (venti creature del branco: almeno uno)
+    // i trofei cadono (a sorte: si prova con venti creature del branco alla volta, al più quattro volte)
     const prima = [...gm.ents.values()].filter((e) => e.k === 'd' && e.it === f.trofeo).length;
-    await gm.cmd(`/spawn ${f.tipi[0]} 20 5`, 700);
-    for (let i = 0; i < 20; i++) await gm.cmd('/uccidi', 120);
-    await attesa(500);
-    const dopo = [...gm.ents.values()].filter((e) => e.k === 'd' && e.it === f.trofeo).length;
+    let dopo = prima;
+    for (let giro = 0; giro < 4 && dopo <= prima; giro++) {
+      await gm.cmd(`/spawn ${f.tipi[0]} 20 5`, 700);
+      for (let i = 0; i < 20; i++) await gm.cmd('/uccidi', 120);
+      await attesa(500);
+      dopo = [...gm.ents.values()].filter((e) => e.k === 'd' && e.it === f.trofeo).length;
+    }
     verifica(`${nome}: il trofeo cade (${ITEMS[f.trofeo].name})`, dopo > prima, `${prima} → ${dopo}`);
     await gm.cmd('/invisibile');                 // di nuovo visibile per il lancio della famiglia dopo
     await gm.cmd('/heal');

@@ -132,9 +132,10 @@ function pianteMappa(id) {
   return liste;
 }
 // Le rupi che chiudono la vista: rocce scolpite (tools/effetti/rocce.py → modelli/rupi.glb) oltre il cerchio dove si cammina. Per ogni mappa le sue
-// corone: quali forme, quante, a quanti metri dal confine, quanto grandi; `lungo` = di traverso alla vista (mura, archi); `dove` = angoli scelti.
+// corone: quali forme, quante, a quanti metri dal confine, quanto grandi; `lungo` = di traverso alla vista (mura, archi); `dove` = angoli scelti; `tranne` = da un angolo a un altro nessuna.
 // Le disegna godot/script/rupi.gd; i pini stanno in piedi sulle cenge misurate da rocce.py (dati/rupi.json).
 const RUPI = JSON.parse(fs.readFileSync(path.join(uscita, 'dati', 'rupi.json'), 'utf8'));
+const ACQUEDOTTO = (A => [A.da - 0.08, A.da + A.passo * (A.quante - 1) + 0.08])(M.MAPPE.vestigia.citta.acquedotto);
 const CORONE = {
   selva: [
     { forme: ['stelo_doppio', 'stelo_alto', 'stelo_ago', 'stelo_alto', 'stelo_largo', 'stelo_doppio'], quante: 16, da: 34, a: 52, misura: [1.05, 1.65] },
@@ -147,8 +148,10 @@ const CORONE = {
     { forme: ['camino_gemelli', 'camino_alto', 'camino_alto'], quante: 13, da: 5, a: 16, misura: [0.8, 1.5] },
   ],
   vestigia: [
-    { forme: ['mura_rotte'], quante: 10, da: 5, a: 9, misura: [0.95, 1.15], lungo: 1 },
-    { forme: ['torre_rotta'], quante: 7, da: 12, a: 20, misura: [0.85, 1.1] },
+    // dove passa l'acquedotto (`tranne`) niente mura né torri sul confine; dietro, tre torri alte sulla cresta
+    { forme: ['mura_rotte'], quante: 10, da: 5, a: 9, misura: [0.95, 1.15], lungo: 1, tranne: ACQUEDOTTO },
+    { forme: ['torre_rotta'], quante: 7, da: 12, a: 20, misura: [0.85, 1.1], tranne: ACQUEDOTTO },
+    { forme: ['torre_rotta'], dove: [-0.46, 0.66, 1.36], da: 30, a: 34, misura: [1.1, 1.3] },
   ],
   lago: [
     { forme: ['salto'], dove: M.MAPPE.lago.terreno.cascate, da: 22, a: 22, misura: [0.95, 1.12], lungo: 1 },
@@ -187,6 +190,7 @@ function rupiMappa(id) {
       const forma = c.forme[k % c.forme.length], s = c.misura[0] + (c.misura[1] - c.misura[0]) * rnd(), largo = RUPI[forma].largo * s;
       const a = c.dove ? c.dove[k] : (k + 0.1 + 0.8 * rnd()) / quante * Math.PI * 2, d = R + c.da + (c.a - c.da) * rnd();
       const x = Math.sin(a) * d, z = Math.cos(a) * d, giro = c.lungo ? a + (rnd() - 0.5) * (c.dove ? 0.06 : 0.3) : rnd() * Math.PI * 2;
+      if (c.tranne && ((a > Math.PI ? a - 2 * Math.PI : a) > c.tranne[0] && (a > Math.PI ? a - 2 * Math.PI : a) < c.tranne[1])) break;
       if (!c.dove && messe.some(([mx, mz, ml]) => Math.hypot(mx - x, mz - z) < (ml + largo) * 0.85)) continue;
       messe.push([x, z, largo]);
       posa(forma, x, z, giro, s, [[x, z, largo]], rnd);

@@ -499,6 +499,16 @@ def lontana(G, mid, griglie, anteprima):
             a = math.tau * i / 16
             t = C['tempio']
             cose.append((cz + t['z'] + math.cos(a) * t['r'] * 0.8, 'colonna', (cx + t['x'] + math.sin(a) * t['r'] * 0.8, cz + t['z'] + math.cos(a) * t['r'] * 0.8)))
+    A = (M.get('citta') or {}).get('acquedotto')
+    if A:                                            # le pile, e il canale fra quelle rimaste in piedi
+        d = float(M['raggio']) + float(A['oltre'])
+        pile = [(cx + math.sin(A['da'] + k * A['passo']) * d, cz + math.cos(A['da'] + k * A['passo']) * d) for k in range(int(A['quante']))]
+        for k, (a, b) in enumerate(zip(pile, pile[1:])):
+            if k in A['rotti'] or k + 1 in A['rotti']:
+                continue
+            cose.append((max(a[1], b[1]), 'canale', (a, b)))
+        for k, q in enumerate(pile):
+            cose.append((q[1] + 0.01, 'colonna', (q[0], q[1])) if k in A['rotti'] else (q[1] + 0.01, 'pila', (q[0], q[1], A['da'] + k * A['passo'])))
     # le rocce scolpite: quelle dentro la mappa e la corona sul confine
     forme = json.loads((DATI / 'rupi.json').read_text())
     R = M.get('rupi') or {}
@@ -513,6 +523,13 @@ def lontana(G, mid, griglie, anteprima):
             m.quadro(e[0] + 0.8, e[1] + 0.9, e[2], e[3], e[4], e[5], (14, 18, 48, 80))
             m.quadro(e[0], e[1], e[2], e[3], e[4], e[5], (156, 150, 158, 255), INCHIOSTRO + (255,))
             m.quadro(e[0], e[1], e[2] - 1.0, e[3] - 1.0, e[4], e[5], (92, 86, 98, 255), INCHIOSTRO + (180,))
+        elif sp == 'canale':
+            m.linea([(e[0][0] + 2.6, e[0][1] + 3.0), (e[1][0] + 2.6, e[1][1] + 3.0)], 4.4, (14, 18, 48, 70))
+            m.linea(list(e), 4.4, INCHIOSTRO + (255,))
+            m.linea(list(e), 3.2, (186, 180, 186, 255))
+            m.linea(list(e), 1.0, (96, 92, 108, 255))
+        elif sp == 'pila':
+            m.quadro(e[0], e[1], 3.0, 3.6, math.cos(e[2]), math.sin(e[2]), (204, 198, 202, 255), INCHIOSTRO + (255,))
         elif sp == 'colonna':
             m.disco(e[0] + 0.5, e[1] + 0.6, 1.5, (14, 18, 48, 80))
             m.disco(e[0], e[1], 1.4, (208, 202, 204, 255), INCHIOSTRO + (255,), 0.4)
@@ -527,7 +544,9 @@ def lontana(G, mid, griglie, anteprima):
             m.albero(sp, e[0], e[2], e[3] * (0.85 if sp == 'bambu' else 1.0), col)
     for u in M.get('urti', []) or []:
         x, z = float(u.get('x', 0)), float(u.get('z', 0))
-        if u.get('t') in ('b', 'box'):
+        if u.get('t') in ('b', 'box') and M.get('citta'):          # nelle Vestigia sono muri in rovina, non tetti
+            m.quadro(cx + x, cz + z, float(u['hw']), float(u['hd']), math.cos(float(u.get('rot', 0))), math.sin(float(u.get('rot', 0))), (156, 150, 158, 255), INCHIOSTRO + (255,))
+        elif u.get('t') in ('b', 'box'):
             m.tetto(cx + x, cz + z, float(u['hw']), float(u['hd']), math.cos(float(u.get('rot', 0))), math.sin(float(u.get('rot', 0))), (176, 62, 58))
         elif float(u.get('r', 0)) >= 1.0:
             m.disco(cx + x, cz + z, float(u['r']), (198, 192, 196, 255), INCHIOSTRO + (230,), 0.35)

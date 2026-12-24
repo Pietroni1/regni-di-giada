@@ -9,6 +9,7 @@ const SHADER := preload("res://shader/scolpita.gdshader")
 
 static var _forme: Dictionary = {}
 static var _materie: Dictionary = {}
+static var _pelle: Texture2D
 static var _fiamme: Dictionary = {}
 static var _quadro: QuadMesh
 
@@ -20,6 +21,13 @@ static func forma(nome: String) -> Mesh:
 			_forme[String(q.name)] = (q as MeshInstance3D).mesh
 		tutte.free()
 	return _forme[nome]
+
+
+## La pietra dipinta (parametro `pelle` di scolpita.gdshader, con `forza_pelle`): colpi di scalpello, scaglie, buchi del gelo, licheni.
+static func pelle() -> Texture2D:
+	if _pelle == null:
+		_pelle = Mondo._immagine("res://texture/pietra.png")
+	return _pelle
 
 
 ## Un materiale per ogni ricetta (i nomi sono quelli dello shader), riusato da tutte le statue uguali.

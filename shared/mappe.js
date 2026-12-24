@@ -105,6 +105,8 @@ export const MAPPE = {
     // La città: quello che resta in piedi. Coordinate locali; da qui nascono gli ostacoli (urtiMappe) e, nel client,
     // le rovine (godot/script/vestigia.gd). Case: [x, z, rotazione, larghezza, profondità] = un muro di fondo e uno di lato.
     citta: {
+      // l'acquedotto oltre il confine: `quante` pile ogni `passo` radianti da `da` (da nord, verso est), a `oltre` metri dal confine, l'acqua a `quota`; `rotti`: pile cadute
+      acquedotto: { da: -0.759, passo: 0.138, quante: 19, oltre: 5, quota: 38, rotti: [5, 6, 13] },
       tempio: { x: 0, z: 36, r: 40, colonne: 16, anello: 31 },
       porta: { x: 0, z: -112 },
       via: { z0: -104, z1: -8, larga: 10 },
@@ -118,6 +120,14 @@ export const MAPPE = {
         [66, 22, -0.9, 10, 8], [78, 58, 0.4, 9, 7], [54, 92, -2.2, 10, 7], [26, 108, 3.4, 8, 6], [-110, 20, 1.5, 9, 7], [112, 40, -1.6, 9, 7],
       ],
     },
+    // quello che è caduto: la mano e la manica di pietra accanto alla Porta, la cima della torre
+    urti: [
+      { t: 'c', x: 8.9, z: -117.2, r: 0.9 }, { t: 'c', x: 7.6, z: -119.6, r: 1.25 }, { t: 'c', x: 6.5, z: -121.5, r: 0.9 }, { t: 'c', x: 8.4, z: -105.6, r: 1.6 },
+      { t: 'b', x: -87.4, z: 67.8, hw: 3.4, hd: 3.2, rot: 0.7 },
+      // la soglia dei pellegrini, dove si arriva: le colonne del portale, il braciere della guida, i due muri della cappella (vestigia.gd, `arrivo`)
+      { t: 'c', x: -3.03, z: -135.5, r: 0.62 }, { t: 'c', x: 3.03, z: -135.5, r: 0.62 }, { t: 'c', x: 7, z: -142.8, r: 0.75 },
+      { t: 'b', x: -9.65, z: -152.67, hw: 2.79, hd: 0.44, rot: -1.42 }, { t: 'b', x: -7.92, z: -155.76, hw: 0.44, hd: 2.17, rot: -1.42 },
+    ],
     tema: {
       cielo: '#8d8a9e', orizzonte: '#cdc0b2', nebbia: '#a09aa4', densita: 0.0036, sole: '#f0e4d0', luce: 1.0,
       suolo: ['#3a3836', '#55504a'], macchie: '#6a6458', terra: '#3c342e', roccia: '#55525a', lastrico: '#7c7880',
@@ -425,12 +435,13 @@ export function urtiMappe() {
     scatola(C.trono.x, C.trono.z, 5.5, 3.2);
     for (const [x, z] of C.bracieri) cerchio(x, z, 0.9);
     cerchio(C.torre.x, C.torre.z, C.torre.r);
-    for (const [x, z, rot, w, d] of C.case) {
+    for (const [i, [x, z, rot, w, d]] of C.case.entries()) {
       const c = Math.cos(rot), sn = Math.sin(rot);
       const loc = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
       const [fx, fz] = loc(0, d / 2), [lx, lz] = loc(-w / 2, 0);
       scatola(fx, fz, w / 2, 0.55, rot);       // muro di fondo
       scatola(lx, lz, 0.55, d / 2, rot);       // muro di lato
+      if (i % 3 === 2) cerchio(...loc(-w / 2, d / 2), 1.55 * Math.max(w / 9, d / 7));       // la torretta d'angolo (vestigia.gd, CASE)
     }
   }
   return list;

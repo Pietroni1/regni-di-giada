@@ -414,3 +414,30 @@ quello che si alza è roccia scolpita, diversa per ogni luogo; dietro, tre file 
   pietra veniva rifiutata («Invalid array format for surface» nel registro). Un errore nel registro si cerca, anche se il gioco va avanti: qui mancava mezza mappa.
 - **Banco**: `RIS=960x540 T=1500 tools/banco/scena.sh prova_mappa nome --mappa=lago --ore=22,13 --viste=nome:x:su:z:tx:tsu:tz,…` (`su` = metri sopra il suolo),
   senza server, un paio di minuti. Le carte dipinte (`mappe_dipinte.py`) mostrano rocce, archi e insenature.
+
+## Le Vestigia scolpite (Blocco 29)
+La città in rovina era fatta di scatole: ora ogni pezzo è scolpito, e racconta un regno di un re gigante che si fidava delle promesse. Le misure sono quelle di prima (gli ostacoli sono di
+`shared/mappe.js`): è cambiato quello che si vede.
+- **Che cosa c'è**: la *Porta dei Giuramenti* (due piloni da cui due braccia di pietra si stringevano la mano sopra la via: una è ancora tesa sul vuoto con lo straccio del giuramento al polso,
+  l'altra è a terra col palmo in su); la *corona del tempio* (sedici colonne; da quelle intere partono le costole della volta crollata, che si piegano verso il centro come dita); due colonne col drago
+  all'ingresso; il *trono*, un fascio di lame di pietra col segno del regno traforato, e sul seggio il mantello e la corona di chi non c'è più; l'*anello spezzato* con le rune accese; tre case
+  sventrate diverse (la finestra a luna, le bifore, la torretta); la *torre mozza* con la breccia che lascia vedere la scala; l'acquedotto a due ordini.
+- **La soglia dei pellegrini** (`Vestigia.arrivo`): dove si arriva non c'è più la porta laccata delle altre mappe ma un portale di colonne con lo stendardo, sei lampioni caldi, una cappella coi ceri e il
+  braciere accanto alla guida. È l'unica luce calda della mappa: qualcuno la tiene accesa. I tre portali sparsi nella piana (`TerraLontana._rovine`) qui sono `Vestigia.portale(…, false)`.
+- **Le forme** (`tools/effetti/rovine.py` → `godot/modelli/rovine.glb`, 41 pezzi, 18 MB): `--solo trono --foto CARTELLA` per l'anteprima, `--solo trono --dentro` per rimetterla nel file;
+  tutte insieme 20-30 minuti con tre processi. `--deposito CARTELLA` tiene da parte le forme intere: cambiando solo `RESTA` (quanti triangoli restano) bastano quattro minuti.
+- **`consuma`, `rottura`, `conci`**: la pietra vecchia si fa con schegge angolose a chiazze (i buchi tondi sembravano tarli); un taglio di rottura non deve cambiare lungo il proprio asse (`asse`):
+  col rumore in tre dimensioni veniva carta stagnola con le briciole per aria; i conci sporgono o rientrano appena, la fuga fra l'uno e l'altro la dipinge lo shader.
+- **L'acquedotto** (`citta.acquedotto` in `shared/mappe.js`: lo leggono il client, la carta e la corona di rocce) sta 5 metri oltre il confine, davanti ai monti: a 34, dov'era quando i monti erano
+  bassi, le creste nuove lo coprivano. Il varco crollato è alle spalle del trono; sul suo tratto la corona di mura e torri non c'è (`tranne` in `CORONE`), tre torri stanno alte sulla cresta dietro.
+- **Meno triangoli** (`rada.snellisci`): dove la pietra è piana ne bastano pochi. Da 2,9 milioni a 0,9 senza differenze a tre passi di distanza. E `FINEZZA` (`lod_bias` 0,45) passa prima
+  alle versioni leggere. Di notte a 1280×720, prima (scatole) → adesso: arrivo 282 → 439 disegni e 1,3 → 1,9 milioni di triangoli, scala del tempio 196 → 331 e 1,3 → 2,3, dall'alto
+  185 → 285 e 1,1 → 1,7; 293 → 332 MB di memoria video. La Selva ne fa 933 e 3,2.
+- **La pietra dipinta** (`godot/texture/pietra.png`, da `tools/godot/pietra_dipinta.py`): colpi di scalpello, scaglie, vene e licheni; il grigio medio lascia il colore com'è, l'alfa è il rilievo. In
+  `scolpita.gdshader`: `pelle`, `forza_pelle`, `lato_pelle` (metri per piastrella), `corsi` (altezza della fila e lunghezza del concio: ogni concio ha il suo tono, la sua pendenza e il suo pezzo di
+  pelle, con la fuga scura), `tondo` per le torri (i conci si contano sul giro). Serve anche alle altre statue: per ora la portano i re della Via Regia.
+- **Ricette** in `Vestigia.pietra(nome)`; un pezzo si posa con `_pezzo(forma, pietra, genitore, dove, giro, misura, vista)`; i piccoli e ripetuti (cordoli, spallette) con `_molti` (un MultiMesh ogni 24 m).
+- **Il mantello**: seguendo i gradini uno per uno, coi rigonfi, sembrava un materasso. Una stoffa che scende sta tesa sugli spigoli, e le pieghe partono da dove è appoggiata e si aprono a ventaglio.
+- **Le costole lunghe stanno ai lati** del tempio: di fronte, dietro il trono, una curva vista di punta è un palo.
+- **Il fascio di luna sul trono** sono due quadrati polverosi girati verso chi guarda (`prova_luce.gdshader`, tipo 2) più un faro vero: il cono di prima da vicino mostrava i bordi.
+- **Oro e luci colorate**: con `altro_metallo` alto il gallone d'oro rifletteva i bracieri spettrali e diventava verde. Per l'oro che deve restare oro: 0,35.

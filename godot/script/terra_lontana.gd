@@ -435,6 +435,9 @@ func _arrivo() -> void:
 	radice.name = "Arrivo"
 	radice.position = _suolo(ax, az)
 	add_child(radice)
+	if id == "vestigia":
+		Vestigia.arrivo(radice)
+		return
 	# portale verso l'interno della mappa (+z locale), santuario alle spalle, lanterne attorno allo spiazzo
 	var portale := Edifici.porta(6.0, tetto, accento)
 	portale.position = Vector3(0, 0, 10.5)
@@ -450,7 +453,7 @@ func _arrivo() -> void:
 		radice.add_child(lan)
 	# stendardi della mappa
 	for sx in [-1.0, 1.0]:
-		Edifici.gonfalone(Vector3(sx * 5.5, 0, 12.5), 6.2, accento, radice, 1.1, 3.8, 0.45 if id == "vestigia" else 0.08, 2.0 if id == "vestigia" else 1.0, sx)
+		Edifici.gonfalone(Vector3(sx * 5.5, 0, 12.5), 6.2, accento, radice, 1.1, 3.8, 0.08, 1.0, sx)
 
 
 # ------------------------------------------------------------------ rovine e paesaggio (solo decorazione)
@@ -475,7 +478,12 @@ func _rovine() -> void:
 		var lz := cos(a) * d
 		if Vector2(lx - float(def.arrivo.x), lz - float(def.arrivo.z)).length() < 45.0 or _vicino_obelisco(lx, lz, 14.0):
 			continue
-		var p := Edifici.porta(5.0, tetto, _tema("accento").darkened(0.45))
+		var p: Node3D
+		if id == "vestigia":
+			p = Node3D.new()
+			Vestigia.portale(p, false)
+		else:
+			p = Edifici.porta(5.0, tetto, _tema("accento").darkened(0.45))
 		p.position = _suolo(lx, lz) - origine - Vector3(0, 0.3, 0)
 		p.rotation = Vector3(rng.randf_range(-0.05, 0.05), rng.randf() * TAU, rng.randf_range(-0.06, 0.06))
 		rovine.add_child(p)
