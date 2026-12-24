@@ -7,11 +7,12 @@
     python3 tools/gesti/bestie.py --foglio=cartella --viste=90,150,0 --istanti=6 --misura=330x250 --colonne=6 lupo:passo lupo:corsa
     python3 tools/gesti/bestie.py --controlla                      # quello che c'è nei file è quello che scriverebbe questo script?
 
-Nei .glb si toccano SOLO le animazioni che stanno in GESTI, il passo e la corsa di chi sta in andature.py (e in tutte le sue azioni una traccia ferma per le due
-spalle, che in passo e corsa scivolano: vedi SCARTO); a passo e corsa delle creature importate si aggiunge il fotogramma che mancava in fondo
-(Glb.chiudi_ciclo), e a fermo, passo e corsa delle bestie scolpite (effetti/belve.py) la traccia della mandibola (FAUCI). Mesh, pelli, texture e il
-resto restano uguali byte per byte (lo script lo verifica prima di scrivere). Dopo aver rifatto una bestia con belve.py va rilanciato: dove poggia, dove
-morde, come cade e come cammina si misurano dalla sua pelle; la riga di ogni andatura dice quanto affonda e scivola, e «! NON VA» se è troppo.
+Nei .glb si toccano SOLO le animazioni che stanno in GESTI, il passo e la corsa di chi sta in andature.py (e in tutte le sue azioni una traccia ferma per le
+due spalle, che in passo e corsa scivolano: vedi SCARTO); a passo e corsa delle creature importate si aggiunge il fotogramma che mancava in fondo
+(Glb.chiudi_ciclo), e a fermo, passo e corsa delle bestie scolpite (effetti/belve.py) la traccia della mandibola (FAUCI); in tutte le azioni di chi ne ha le
+ossa, quella delle orecchie (orecchie.py). Mesh, pelli, texture e il resto restano uguali byte per byte (lo script lo verifica prima di scrivere). Dopo aver
+rifatto una bestia con belve.py va rilanciato: dove poggia, dove morde, come cade e come cammina si misurano dalla sua pelle; la riga di ogni andatura dice
+quanto affonda e scivola, e «! NON VA» se è troppo.
 Regole e misure: note/gesti.md, sezione «Bestie».
 
 Come si disegna un gesto. È una tabella di pose nel tempo; ogni comando passa liscio da una posa all'altra (Hermite monotona: agli estremi si ferma,
@@ -37,6 +38,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import andature  # noqa: E402
+import orecchie  # noqa: E402
 from bestie_glb import Glb, disegna, fra_due, giro, mat_q, q_mat, unito  # noqa: E402
 
 RADICE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -175,6 +177,9 @@ class Quadrupede:
         sk.parti_da(fermo)
         for osso in ('leg_fL_up', 'leg_fR_up') if scarto else ():                      # (la spalla a riposo, che lo scarto ci sia già o no)
             sk.base_t[sk.indice[osso]] = sk.t0[sk.indice[osso]]
+        self.orecchie = [o for o in ('ear_L', 'ear_R') if o in sk.indice]               # chi le ha: qui stanno ferme sulla testa, le muove poi orecchie.py
+        for osso in self.orecchie:
+            sk.base_r[sk.indice[osso]] = sk.r0[sk.indice[osso]]
         g = sk.globali(sk.base_t[None], sk.base_r[None], sk.base_s[None])[0]
         self.P, self.R = g[:, :3, 3], g[:, :3, :3]
         self.i = sk.indice
@@ -208,6 +213,8 @@ class Quadrupede:
             attacca(figlio, padre, rotazione(c[com]))
         if 'jaw' in i:                                                                 # la mandibola gira sulla sua cerniera, sotto le orecchie
             attacca('jaw', 'head', giro(0, c['fauci']))
+        for o in self.orecchie:
+            attacca(o, 'head', np.eye(3)[None])
         for figlio, padre, com in (('tail1', 'hips', 'coda'), ('tail2', 'tail1', 'coda2')):
             attacca(figlio, padre, rotazione(np.stack([-c[com][:, 0], c[com][:, 1], np.zeros(len(c[com]))], 1)))
         return D, Q
@@ -424,6 +431,7 @@ GESTI = {}
 # La bocca nelle azioni che vengono da Blender, a frazioni del ciclo: respira da fermo, ansima di passo e di corsa. Ci vuole in OGNI azione di chi ha la mandibola:
 # il lettore di Godot un osso senza traccia non lo rimette a posto, e chi ha morso resterebbe a bocca aperta.
 FAUCI = {'fermo': [(0, 0), (.32, 3.2), (.55, 3.5), (1, 0)], 'passo': [(0, 5), (.25, 8), (.5, 5), (.75, 8), (1, 5)], 'corsa': [(0, 14), (.25, 20), (.5, 14), (.75, 20), (1, 14)]}
+FAUCI_DI = {f: {'passo': [(0, 2), (.25, 5), (.5, 2), (.75, 5), (1, 2)], 'corsa': [(0, 5), (.25, 9), (.5, 5), (.75, 9), (1, 5)]} for f in ('cinghiale', 'cinghiale_ferro')}      # non ansima: carica a denti stretti
 
 # --- lupi, segugi, volpi -------------------------------------------------------------------------------------------------------------------
 # Il lupo si schiaccia, porta le spalle indietro, e si butta a mordere: le zampe davanti saltano in avanti, strattona, e torna un passo alla volta.
@@ -476,7 +484,7 @@ GESTI['sciacallo:attacco_2'] = gesto(1.15, 'head', [
     (0.85, {'bacino': (0, .06, .12), 'bacino_r': (4, 0, 0), 'as': (0, .16, .22), 'as_f': 30, 'ad': (0, .20, .18), 'ad_f': 30, 'ps': (0, .10, .14), 'ps_f': 20, 'pd': (0, .13, .10), 'pd_f': 20}),
     (0.97, {'bacino': (0, -.10, -.02), 'bacino_r': (-2, 0, 0), 'dorso': (0, 0, 0), 'as': (0, 0, 0), 'as_f': 0, 'ad': (0, 0, 0), 'ad_f': 0, 'ps': (0, 0, 0), 'ps_f': 0, 'pd': (0, 0, 0), 'pd_f': 0}),
     (1.15, {}),
-])
+], fauci=[(0, 0), (.25, 9), (.40, 33), (.45, 37), (.51, 2), (.72, 4), (.88, 11), (1.15, 0)])
 
 # --- sobbalzi e morti dei quadrupedi ----------------------------------------------------------------------------------------------------------
 # Il sobbalzo: la testa scatta via, le spalle incassano sulle zampe piantate, e in mezzo secondo è di nuovo su.
@@ -521,7 +529,7 @@ GESTI['cinghiale:attacco'] = gesto(1.2, 'head', [
     (0.90, {'bacino': (0, -.05, .06), 'as': (0, 0, 0), 'as_f': 0, 'ad': (0, .09, .18), 'ad_f': 30}),
     (1.02, {'bacino': (0, -.01, 0), 'ad': (0, 0, 0), 'ad_f': 0}),
     (1.20, {}),
-], ritardi={'coda': 0.05, 'coda2': 0.08})
+], ritardi={'coda': 0.05, 'coda2': 0.08}, fauci=[(0, 0), (.14, 4), (.32, 13), (.44, 3), (.54, 21), (.68, 16), (.86, 6), (1.20, 0)])      # chi incorna strilla dopo il colpo
 
 # La testata di fianco: gira il muso tutto a sinistra, si pianta, e la tira a destra con le spalle dietro.
 GESTI['cinghiale:attacco_2'] = gesto(1.1, 'head', [
@@ -535,7 +543,7 @@ GESTI['cinghiale:attacco_2'] = gesto(1.1, 'head', [
     (0.84, {'bacino': (0, -.04, .02), 'ad': (-.10, .10, .12), 'ad_f': 28}),
     (0.94, {'bacino': (0, -.01, 0), 'ad': (0, 0, 0), 'ad_f': 0}),
     (1.10, {}),
-], ritardi={'coda': 0.05, 'coda2': 0.08})
+], ritardi={'coda': 0.05, 'coda2': 0.08}, fauci=[(0, 0), (.14, 4), (.32, 13), (.43, 3), (.53, 18), (.70, 12), (.88, 4), (1.10, 0)])
 GESTI['cinghiale_ferro:attacco'] = varia(GESTI['cinghiale:attacco'], 1.2, 1.05)
 GESTI['cinghiale_ferro:attacco_2'] = varia(GESTI['cinghiale:attacco_2'], 1.15, 1.05)
 for _s in ('cinghiale', 'cinghiale_ferro'):
@@ -937,7 +945,12 @@ GESTI['mannaro:morte'] = varia(specchia(ritocca(MORTE_AVANTI, 1.22, bs=(.76, .58
 
 
 # ------------------------------------------------------------------ dai gesti alle ossa
-COLORI = {'lupo': (176, 178, 186), 'cinghiale': (150, 118, 92), 'orso': (120, 92, 74), 'tigre': (222, 160, 92), 'scimmia': (170, 140, 104), 'sciacallo': (206, 158, 104)}
+# Le specie nate sulle ossa di un'altra fanno i suoi gesti finché qui non hanno i loro.
+for _nuova, _come in andature.COME.items():
+    for _n in [n for n in GESTI if n.startswith(_come + ':')]:
+        GESTI.setdefault(_nuova + _n[len(_come):], GESTI[_n])
+
+COLORI = {'lupo': (176, 178, 186), 'cinghiale': (150, 118, 92), 'orso': (120, 92, 74), 'tigre': (222, 160, 92), 'scimmia': (170, 140, 104), 'sciacallo': (206, 158, 104), 'volpe': (222, 142, 78)}
 
 
 def tempi_di(g):
@@ -1104,9 +1117,10 @@ def scrivi_tutto(prova=False):
                 mie.append('azione %s:fermo' % fam)
                 for osso in ('leg_fL_up', 'leg_fR_up'):
                     glb.posa_osso(fam + ':fermo', corpo.sk, osso, corpo.sk.t0[corpo.i[osso]] + SCARTO)
-            for azione, chiavi in FAUCI.items() if 'jaw' in corpo.sk.indice else ():
+            for azione, chiavi in {**FAUCI, **FAUCI_DI.get(fam, {})}.items() if 'jaw' in corpo.sk.indice else ():
                 glb.metti_osso('%s:%s' % (fam, azione), corpo.sk, 'jaw', lambda tt, dura: mat_q(corpo.R[corpo.i['head']].T @ giro(0, curva([(x * dura, y) for x, y in chiavi], tt)) @ corpo.R[corpo.i['jaw']]))
                 mie.append('azione %s:%s' % (fam, azione))
+            mie += ['azione ' + n for n in orecchie.scrivi(glb, fam, corpo, misure)]     # (per ultime: sentono come si muove la testa)
         for ciclo in ('passo', 'corsa') if f in CREATURE else ():
             manca = glb.chiudi_ciclo(ciclo)
             if manca >= 1.0:

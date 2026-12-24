@@ -124,3 +124,7 @@ Ognuna ha **due attacchi che si alternano**, sobbalzo, morte, e un `lancio` suo 
 - **La bocca**: le bestie scolpite hanno l'osso `jaw`. In `bestie.py` si comanda con `fauci=[(quando, gradi), …]`, una fila a parte dalle pose: si spalanca nel
   caricamento e si serra sul colpo. `FAUCI` la muove da fermo, nel passo e in corsa: ci vuole in ogni azione, sennò chi ha morso resta a bocca aperta. Dove poggia
   il corpo caduto si misura sulla carne, non sulle ciocche (`che_regge`).
+- **Le orecchie**: chi ha le ossa `ear_L` ed `ear_R` (lupi, sciacallo, volpe, cinghiali) le muove `tools/gesti/orecchie.py`, che `bestie.py` chiama per ultimo.
+  L'umore lo dice il nome dell'azione (`UMORE`: tese mentre carica, schiacciate sul colpo e quando è colpito, indietro in corsa; da fermo ogni tanto uno scatto) e una
+  molla le fa arrivare dopo la testa. La traccia sta in ogni azione, sennò restano basse. `FAUCI_DI` è la bocca di chi non ansima: i cinghiali corrono a denti stretti.
+  Una specie nata sulle ossa di un'altra fa i suoi gesti finché in `GESTI` non ha i propri.

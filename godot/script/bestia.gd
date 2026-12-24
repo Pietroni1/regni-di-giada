@@ -25,6 +25,7 @@ var _fermata := false            # … una volta sola per gesto
 var _zampe: Zampe = null
 var _scossa: Scossa = null
 var _sobbalzo_fra := 0.0         # secondi prima di un altro sobbalzo di tutto il corpo (i colossi ne fanno pochi)
+var _fuochi: Tween = null        # i lumi delle volpi che si spengono o si riaccendono
 static var _coro := {}           # specie → l'ultimo attacco partito (vedi non_in_coro)
 
 
@@ -219,6 +220,7 @@ func colpito() -> void:
 func muori() -> void:
 	if morto:
 		return
+	_lumi(false)
 	if player == null or not player.has_animation(_nome("morte")):
 		super.muori()
 		return
@@ -231,6 +233,28 @@ func muori() -> void:
 	_tiene = false
 	if _scossa != null:
 		_scossa.ferma()
+
+
+func rialza() -> void:
+	super.rialza()
+	_lumi(true)
+
+
+## I fuochi che si porta dietro (le volpi: `fuoco` nella ricetta di mostri.gd): quando muore si raccolgono sopra di lei e si spengono.
+func _lumi(accesi: bool) -> void:
+	if not has_meta("fuoco") or scheletro == null:
+		return
+	if _fuochi != null:
+		_fuochi.kill()
+	var a := 1.0 if accesi else 0.0
+	_fuochi = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_fuochi.tween_method(_vivi, 1.0 - a, a, 0.3 if accesi else 1.1)
+
+
+func _vivi(quanto: float) -> void:
+	for n in scheletro.get_children():
+		if n is MeshInstance3D:
+			(n as MeshInstance3D).set_instance_shader_parameter("vivo", quanto)
 
 
 ## Le zampe di chi attacca mentre si sposta: vengono dal passo o dalla corsa insieme al bacino, e la schiena si torce di quanto manca perché il

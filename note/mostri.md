@@ -10,7 +10,7 @@ Figure, famiglie, boss e i loro scontri.
     client/assets/modelli/mostri.glb`, poi `npm run godot:dati` e `--import`): stesso scheletro e stesse azioni di
     `animali.py` (`animali.glb` resta a cavallo e browser), 3400 triangoli a specie tranne quelle scolpite, qui sotto (suddivisione e poi Decimate; i pezzi a
     punta — orecchie, artigli, zanne, cresta — restano fuori dalla suddivisione, `netto=True`). Specie: `lupo` (con
-    criniera corta), `lupo_capo` (alfa e anziano: petto e criniera grandi), `sciacallo` (snello, orecchie enormi),
+    criniera corta), `lupo_capo` (alfa e anziano: petto e criniera grandi), `sciacallo` (snello, orecchie enormi), `volpe` (coda di fuoco),
     `cinghiale` (zanne ricurve, cresta irta), `cinghiale_ferro` (zanne di ferro e piastra borchiata), `orso`, `tigre`
     (basette), `scimmia` e `scimmia_urlatrice` (spalle alte, braccia lunghe sulle nocche, faccia nuda, coda arricciata;
     l'urlatrice con mantello di pelo e barba; attacco: si alza e schiaccia a due braccia). Orso e tigre attaccano di zampata,
@@ -41,6 +41,13 @@ Figure, famiglie, boss e i loro scontri.
     Trappole: i baffi sono la casella dei denti con tono oltre 0,85 e da lontano non si disegnano; `PROJECTION_MATRIX[1][1]` è negativa in Vulkan; i numeri a caso delle
     crepe non usano seni, sennò cambiano da scheda a scheda; le figure dello stesso mostro hanno il materiale in comune (per confrontare due valori servono due
     scatti); piedi grandi nuovi vogliono `'giri': 12` in `andature.py`.
+    **Canidi e cinghiali**: `belve_canidi.py` (`sciacallo`; `volpe`, specie nuova sulle ossa dello sciacallo: la indossano `volpe_lumi` e `volpe_luna`) e
+    `belve_cinghiali.py` (`cinghiale`, `cinghiale_ferro`). Nelle ricette, a 0 per le altre: `umida` (la `faccia` è naso bagnato e pelle viva), `ruggine` (il `metallo` è
+    ferro battuto), `fuoco` (il `cristallo` è fiamma: guizza di più dov'è più alta, lo dice la `piega` del pezzo; non fa ombra). Alla morte `Bestia._lumi` porta `vivo`
+    da 1 a 0: i fuochi si raccolgono sopra di lei e si spengono, `rialza` li riaccende, `bestie.sh` lo controlla.
+    Trappole: `Bestia` riscrive `muori` senza chiamare quella di `Personaggio`: ciò che si aggiunge lì alle bestie non arriva. Mentre si disegnano le ombre
+    `INV_VIEW_MATRIX` è della luce, `MAIN_CAM_INV_VIEW_MATRIX` di chi guarda. Quello che una bestia porta addosso si chiude anche sotto: i bordi aperti fermano i
+    livelli lontani. Una ciocca di troppo si toglie da `pe.lame` in `b.ciocche`, una in più si mette in coda, sennò si rimescolano tutte.
   - Lanterne (`Mostri.Lanterna`): carta a tornio con costole, volto arrabbiato ritagliato e luce da dentro
     (`lanterna_spirito.gdshader`: `crepe` per instabili e della cripta, `canne` per gli spiriti del canneto, `tremolio`),
     fiammella dello spirito sopra (`fiammella.gdshader`, quadrato rivolto alla visuale), nastri o catene che ondeggiano

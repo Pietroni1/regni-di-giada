@@ -35,11 +35,16 @@ global uniform float notte;
 uniform float pennello = 1.0;      // quanto si vedono le pennellate del pelo
 uniform vec3 punte : source_color = vec3(0.0);                    // punte delle ciocche di un altro colore, brina o cenere (nero = no)
 uniform float raso = 0.0;          // pelo raso (tigre, leone): pennellate corte e fini, e dorso e ventre non si mescolano a macchie
+uniform float umida = 0.0;         // la casella della faccia è un naso bagnato (il disco del cinghiale) e pelle viva (i suoi graffi)
+uniform float fuoco = 0.0;         // la casella del cristallo è fiamma: guizza, chiara in mezzo e del suo colore all'orlo; non fa ombra (le volpi)
+uniform float ruggine = 0.0;       // la casella del metallo è ferro battuto: annerito, con la ruggine che cola dagli incavi, lustro sugli spigoli e dove striscia
+instance uniform float vivo = 1.0;    // i fuochi di chi muore (Bestia._lumi): da 1 a 0 si raccolgono sopra di lei e si spengono
 
 varying vec3 pl;
 varying vec3 nl;
 varying vec4 ciocca;               // verso del pelo a bestia ferma, e quanto si è vicini alla punta
 varying flat float scolpita;
+varying float centro;               // la superficie vista di faccia (1) o di taglio (0): una fiamma è chiara in mezzo e del suo colore all'orlo
 
 void vertex() {
 	// i baffi (casella dei denti, tono alto): più sottili di mezzo punto dello schermo sarebbero puntini che ballano, e allora non si disegnano
@@ -50,6 +55,14 @@ void vertex() {
 	nl = ferma ? CUSTOM1.xyz : NORMAL;
 	scolpita = step(COLOR.r + COLOR.g + COLOR.b, 2.9);
 	ciocca = vec4(COLOR.rgb * 2.0 - 1.0, COLOR.a);
+	centro = abs(dot(normalize((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz), normalize(MODELVIEW_NORMAL_MATRIX * NORMAL)));
+	if (fuoco > 0.5 && floor(UV.x * 16.0) == 8.0) {
+		// guizza, tanto di più quanto si è in alto nella fiamma (UV.y); e non fa ombra: mentre si disegnano le ombre la visuale è quella della luce, non quella
+		// di chi guarda, e lui sta raccolto dentro il corpo
+		float su = (UV.y - 0.5) * 2.0, onda = su * 4.2 - TIME * 6.5 + pl.x * 9.0 + pl.z * 7.0;
+		VERTEX += vec3(sin(onda), 0.0, cos(onda * 0.83 + 1.7)) * su * su * 0.034 + vec3(0.0, su * 0.024 * sin(TIME * 4.1 + pl.x * 11.0 + pl.z * 5.0), 0.0);
+		VERTEX = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? vec3(0.0, 0.5, 0.0) : mix(vec3(0.0, 1.25, 0.0), VERTEX, vivo);
+	}
 }
 
 // colore della parte; pelo = quanto è mantello (0 per denti, occhi, metallo...); em = luce propria
@@ -199,6 +212,31 @@ float occhio_dipinto() {
 	return smoothstep(0.62, 0.76, c) * (1.0 - pupilla) * mix(0.40, 1.10, smoothstep(0.66, 0.93, c));
 }
 
+// Faccia, cristallo e metallo delle bestie scolpite quando la ricetta li vuole di pelle bagnata, di fuoco, di ferro battuto.
+void parti_dipinte(float slot, vec2 uv, vec2 uv2, inout vec3 c, inout vec3 emi, inout float rough, inout float metal) {
+	float cv = (uv.y - 0.5) * 2.0;
+	if (slot < 7.5) {
+		float m = fbm3(pl * 38.0);
+		c *= mix(1.0, 0.62 + 0.76 * m, umida);
+		rough = mix(rough, 0.26 + 0.30 * m, umida);
+	} else if (slot < 8.5) {
+		float v = fbm3(vec3(pl.x * 13.0, pl.y * 8.0 - TIME * 1.1, pl.z * 13.0)), cuore = smoothstep(0.35, 1.0, centro * 0.85 + (v - 0.5) * 0.8);
+		vec3 f = mix(cristallo, vec3(1.0), 0.60 * cuore * cuore) * mix(0.75, 1.45, cuore) * mix(0.40, 1.0, ciocca.w) * (0.92 + 0.08 * sin(TIME * 2.3 + pl.z * 9.0));
+		emi = mix(emi, f, fuoco);
+		c = mix(c, f * 0.10, fuoco);                                                     // non riflette: al sole, chiara com'è, diventerebbe bianca
+		rough = mix(rough, 0.8, fuoco);
+	} else {
+		float m = fbm3(pl * 12.0) * 0.7 + rum3(pl * 70.0) * 0.3;
+		float cola = ruggine > 0.0 ? fbm3(vec3(pl.x * 34.0, pl.y * 6.0, pl.z * 34.0)) : 0.0;
+		float r = smoothstep(0.47, 0.76, m * 0.45 + cola * 0.55 + (1.0 - uv2.y) * 0.45 - max(cv, 0.0) * 0.22 + max(-cv, 0.0) * 0.14) * ruggine;
+		float lustro = smoothstep(0.45, 0.90, cv + (rum3(pl * 48.0) - 0.5) * 0.7) * ruggine;
+		c = mix(c * mix(1.0, 0.52 + 0.75 * m, ruggine), mix(vec3(0.055, 0.022, 0.013), vec3(0.21, 0.074, 0.027), smoothstep(0.30, 0.95, r)) * (0.55 + 0.9 * m), smoothstep(0.0, 0.45, r) * 0.92);
+		c = mix(c, metallo * 1.7 + 0.06, lustro * 0.75);
+		rough = mix(mix(rough, 0.55, ruggine), mix(0.92, 0.27, lustro), max(r, lustro));
+		metal = mix(mix(metal, 0.42, ruggine), mix(0.05, 0.80, lustro), max(r, lustro));            // annerito dal fuoco: più lucido, prende il cielo e diventa azzurro
+	}
+}
+
 // colore, luce propria, ruvidità e metallo del mantello; restituisce quanto è «segno» (strisce o sella)
 float mantello(vec2 uv, vec2 uv2, out vec3 alb, out vec3 emi, out float rough, out float metal, out float alto) {
 	float slot = floor(uv.x * 16.0);
@@ -212,6 +250,7 @@ float mantello(vec2 uv, vec2 uv2, out vec3 alb, out vec3 emi, out float rough, o
 		emi *= iride * 0.75;
 	}
 	if (dipinto && slot > 1.5 && slot < 2.5) rough = 0.36;        // tartufo e labbra umidi
+	if (dipinto && slot > 6.5 && slot < 9.5) parti_dipinte(slot, uv, uv2, c, emi, rough, metal);
 	float sopra = smoothstep(-0.5, 0.7, nl.y);
 	float ciuffi = rum(vec2(pl.x * 26.0 + pl.y * 9.0, pl.z * 5.0)) * 0.6 + rum(pl.xz * 60.0) * 0.4;
 	float segno = 0.0;

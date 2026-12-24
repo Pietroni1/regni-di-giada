@@ -34,6 +34,22 @@ animation/import_rest_as_RESET=false
 import_script/path=""
 _subresources={
 "meshes": {
+"mostri_cinghiale_001": {
+"generate/lightmap_uv": 0,
+"generate/lods": 0,
+"generate/shadow_meshes": 0,
+"lods/normal_merge_angle": 180.0,
+"save_to_file/enabled": false,
+"save_to_file/path": ""
+},
+"mostri_cinghiale_ferro_001": {
+"generate/lightmap_uv": 0,
+"generate/lods": 0,
+"generate/shadow_meshes": 0,
+"lods/normal_merge_angle": 180.0,
+"save_to_file/enabled": false,
+"save_to_file/path": ""
+},
 "mostri_leone_001": {
 "generate/lightmap_uv": 0,
 "generate/lods": 0,
@@ -66,7 +82,23 @@ _subresources={
 "save_to_file/enabled": false,
 "save_to_file/path": ""
 },
+"mostri_sciacallo_001": {
+"generate/lightmap_uv": 0,
+"generate/lods": 0,
+"generate/shadow_meshes": 0,
+"lods/normal_merge_angle": 180.0,
+"save_to_file/enabled": false,
+"save_to_file/path": ""
+},
 "mostri_tigre_001": {
+"generate/lightmap_uv": 0,
+"generate/lods": 0,
+"generate/shadow_meshes": 0,
+"lods/normal_merge_angle": 180.0,
+"save_to_file/enabled": false,
+"save_to_file/path": ""
+},
+"mostri_volpe_001": {
 "generate/lightmap_uv": 0,
 "generate/lods": 0,
 "generate/shadow_meshes": 0,

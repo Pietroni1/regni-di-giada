@@ -266,9 +266,9 @@ ANDATURE['sciacallo:corsa'] = {
 # Il cinghiale: passetti svelti a schiena dura; quando carica è un tronco che dondola fra groppa e spalle, la testa bassa e le zanne avanti.
 ANDATURE['cinghiale:passo'] = {
     'quadri': 20, 'va': 1.9, 'ps': (0, 10), 'as': (8, 10), 'pd': (10, 10), 'ad': (18, 10),
-    'davanti': {'centro': -.12, 'alza': .13, 'oltre': (.02, .04), 'tallone': (-2, 34, 52), 'largo': -.05},
+    'davanti': {'centro': -.11, 'alza': .13, 'oltre': (.02, .04), 'tallone': (-2, 34, 52), 'largo': -.05},
     'dietro': {'centro': .02, 'alza': .10, 'oltre': (.02, .03), 'tallone': (0, 16, 34), 'largo': -.05},
-    'groppa': (-.030, (.012, .10, 2)), 'spalle': (-.050, (.014, .05, 2)), 'arco': (0, (1, .0, 2)), 'scapola': (.022, .035),
+    'groppa': (-.030, (.012, .10, 2)), 'spalle': (-.056, (.014, .05, 2)), 'arco': (0, (1, .0, 2)), 'scapola': (.022, .035),
     'imbarda': (0, (-3, .0)), 'imbarda_petto': (0, (-2.5, .40)), 'rolla': (0, (3.5, .25)), 'rolla_petto': (0, (3.5, .65)), 'ondeggia': (0, (.014, .25)),
     'testa_alta': -.10, 'testa_nodo': (0, (.020, .25, 2)), 'guarda': (-8, (4, .30, 2)), 'ciondola': (0, (4, .76)), 'testa_segue': .5,
     'coda': {'su': (14, 10), 'forza': .8, 'freq': 3.5, 'lato': (0, (10, .30, 2)), 'dopo': .08}}

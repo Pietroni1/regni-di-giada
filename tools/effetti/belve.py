@@ -30,7 +30,10 @@ raccoglie `raccogli`; da lì si importa: `from belve import Bestia, testa_di_can
      il tono servono lo stesso: li usa lo shader per dipingere. Ciò che le guide non fanno (cresta, ciuffi nelle orecchie, punta della coda) in `b.ciocche`.
   5. `--bozza --foto` finché la sagoma è giusta, poi la passata intera, poi Godot: il giudizio si dà lì, a 9 metri e in movimento.
   6. I gesti: bestie.py misura la mesh nuova (dove poggia, dove morde) e scrive la bocca (`fauci=[(quando, gradi)…]` in GESTI, `FAUCI` per passo e corsa).
-  7. I colori: le ricette in godot/script/mostri.gd (BESTIE). `criniera` e `ventre` contano più di prima, `punte` stacca le ciocche una dall'altra (serve alle
+  7. Le orecchie, se si devono muovere: i loro volumi nel gruppo 'orecchio' e `ossa_orecchie(b, L, radice, cima)`; il movimento lo scrive tools/gesti/orecchie.py.
+  8. Quello che porta addosso (placche, cinghie, una lancia) è fatto di `b.pezzo`: il ferro rigido su un osso solo, il cuoio con `osso=None`, che segue la pelle.
+     Le ciocche nate lì attorno lo bucano da sotto: `b.vietate` attorno, e via quelle che ci passano sotto (`scopri` in belve_cinghiali.py).
+  9. I colori: le ricette in godot/script/mostri.gd (BESTIE). `criniera` e `ventre` contano più di prima, `punte` stacca le ciocche una dall'altra (serve alle
      bestie nere), `faccia` è la pelle nuda. Si guardano tutte le varianti della specie, anche quelle senza ricetta.
 
 TRAPPOLE (ognuna è costata una passata)
@@ -44,6 +47,16 @@ TRAPPOLE (ognuna è costata una passata)
     gradi, e `assesta` non riporta sulla formula i punti che così ribalterebbero un triangolo. È quello che fa leggere le ciocche una per una.
   - Quei punti doppi fermano i livelli di dettaglio di Godot al primo, e dalle foto non si vede: le copie devono avere le stesse UV e l'importazione l'angolo di
     fusione a 180 gradi e niente tangenti. Ci pensa l'attrezzo; `tools/banco/bestie.sh` controlla (riga «scolpita: …»).
+  - Li fermano anche i bordi aperti, che Godot non tocca: ciò che la bestia porta addosso si chiude pure dove nessuno guarda. Un dente o una borchia aperti alla
+    radice costano pochi triangoli, ma li costano fino in fondo al prato.
+  - Una guida con `lunga` 0 vuol dire «niente pelo» anche tutt'attorno (la groppa del cinghiale, vicino alla coda, restava nuda): lì le ciocche si mettono a mano, in
+    coda a `b.ciocche`, che le altre non si spostano. E nessuna deve finire sotto terra: a riposo la zampa più bassa sta a zero.
+  - Il pelo raso (sciacallo, zampe) non si fa con le ciocche: corte e distese sono verruche. Pelle liscia, che lo shader dipinge a pennellate, e poche ciocche lunghe
+    e fitte dove la sagoma le vuole (collo, dorso, coda), con `b.corta` a 2,3-2,6.
+  - Due colori vicini con l'orlo netto (il dorso e la conca di un orecchio) le guide li mescolano: `b.tinta`.
+  - Un muso più stretto di quello del lupo si tira dietro i denti: i ferini bucano il labbro (`dentro` in `testa_di_canide`).
+  - Dove lo scavo della bocca passa a meno di 5 mm da un solco di fuori (sopra il labbro) la parete si buca e si vede dentro: da vicino e di tre quarti, sennò sfugge.
+    Uno spessore in più da dentro (la «gengiva» in belve_cinghiali.py) e la volta del palato più bassa.
   - Occhi piccoli e dentro: la palla sta 2 mm sotto la pelle; pupilla e iride le dipinge lo shader attorno allo sguardo (`verso` dei loro punti).
   - Sotto i 20 mila triangoli le ciocche si mangiano: 28-30 mila sono 23-25 mila vertici (con gli spigoli sdoppiati) e 1,6 MB nel file.
   - Il pelo nasce a caso ma sempre uguale (`b.seme`): cambiare di una guida solo `lunga` e `alza` lascia le ciocche dov'erano; cambiare `passo`, `larga`, `b.vietate`
@@ -74,11 +87,16 @@ PELO, VENTRE, SCURO, OCCHI, ZANNE, CRINIERA, INTERNO, FACCIA, CRISTALLO, METALLO
 
 class Bestia:
     """Una specie mentre la si scolpisce. `o`: dove stanno le ossa a riposo (nome → punto). `corpo` e `bocca` (la mandibola) sono volumi; `pezzi` i corpi a
-    parte coi bordi netti (occhi, denti, artigli); `guide` il pelo; `testa` lo spazio suo della testa."""
+    parte coi bordi netti (occhi, denti, artigli); `guide` il pelo; `testa` lo spazio suo della testa; `ossicini` le ossa in più, oltre alla mandibola: per ora le
+    orecchie, (nome, padre, perno, verso, quanto è lunga): comandano ciò che sta nel gruppo 'orecchio' dalla loro parte, sempre di più verso la punta. `corta`: sotto
+    quante volte la sua larghezza una ciocca non nasce (chi ha il pelo raso ne vuole poche e vere: 2,6). `tinta(punti, toni)` ritocca
+    il tono del mantello dove le guide, che sfumano, non bastano: la conca chiara di un orecchio dal dorso nero. `inguine` (metri, 0 = no): dove la coscia nuda
+    si attacca al fianco la pelle resta al tronco, sfumata per tanto; senza, in corsa le spunta un corno sopra l'anca (sotto il pelo del lupo non si vede)."""
     def __init__(self, nome, glb):
         self.nome, self.glb = nome, glb; self.o = self.ossa_di(nome); self.cura = []
         self.corpo, self.bocca, self.pezzi, self.guide, self.guide_bocca, self.vietate = Volumi(), Volumi(), [], [], [], []
-        self.testa = None; self.seme = 7; self.triangoli = 27000; self.passo = .0050; self.vento = .22; self.bozza = False
+        self.testa = None; self.seme = 7; self.triangoli = 27000; self.passo = .0050; self.vento = .22; self.corta = 1.9; self.bozza = False
+        self.ossicini, self.orecchie_nude, self.tinta, self.inguine = [], np.bool_(False), None, 0.0
 
     briciole = 60           # le isole più piccole di così (triangoli della griglia) si buttano: sono punte di pelo staccate dalla loro ciocca
     muscoli = None          # pelo raso: quanto la luce dipinta segna i solchi fra un muscolo e l'altro (funzione dei punti, 0…1)
@@ -88,9 +106,10 @@ class Bestia:
         sk = self.glb.scheletro(nome + '_scheletro'); g = sk.globali(sk.t0[None], sk.r0[None], sk.s0[None])[0]
         return {n: g[i, :3, 3].copy() for n, i in sk.indice.items()}
 
-    def pezzo(self, rete, parte, osso, tono=.5, verso=(0, 0, -1)):
-        """Un corpo a parte: (punti, normali, triangoli), di che colore, a che osso è attaccato. `verso`: per un occhio è lo sguardo."""
-        self.pezzi.append((*rete, parte, osso, tono, V(*verso)))
+    def pezzo(self, rete, parte, osso, tono=.5, verso=(0, 0, -1), piega=.1, luce=.95):
+        """Un corpo a parte: (punti, normali, triangoli), di che colore, a che osso è attaccato (None = segue la pelle che ha sotto: una cinghia). `verso`: per un
+        occhio è lo sguardo. `piega` e `luce`: uno per tutti o uno per punto (l'orlo consumato di una placca, il fondo di un'ammaccatura)."""
+        self.pezzi.append((*rete, parte, osso, tono, V(*verso), piega, luce))
 
 
 # ------------------------------------------------------------------ corpi a parte: poligoni messi uno per uno
@@ -268,12 +287,12 @@ def testa_canide(v, m, L, orecchie=1.0):
     L.piu(v, Tubo(lab + V(.0005, -.0080, .0005), [.0045, .0048, .0052, .0054, .0054, .0052, .0050, .0040], n=5), .002, SCURO, due=True)
     L.meno(v, Tubo([(0, .010, .388), (0, -.022, .3715)], [.0020, .0020]), .002, None)
     L.meno(v, Tronco([(.105, -.004, -.12, .040), (.180, -.012, -.12, .036), (.260, -.016, -.12, .031), (.315, -.018, -.12, .025), (.346, -.022, -.12, .013)], 3.0), .004, INTERNO)     # palato
-    # le orecchie: guscio e incavo
-    a = orecchie
-    o = curva([(.047, .066, .044), (.054, .066 + .040 * a, .046), (.062, .066 + .076 * a, .043), (.069, .066 + .104 * a, .036), (.073, .066 + .122 * a, .029)], n=3); t = np.linspace(0, 1, len(o))
-    no = np.tile(unito(V(.50, .08, .86)), (len(o), 1)); g = lambda *a: np.interp(t, np.linspace(0, 1, len(a)), a)
-    L.piu(v, Lama(o, no, g(.043, .047, .0360, .0205, .0045), g(.024, .018, .0140, .011, .0050), .0), .020, due=True)
-    L.meno(v, Lama(o + no * .0165 + V(.001, .002, 0), no, g(.018, .0335, .0255, .0125, .0010), g(.016, .0165, .0150, .0115, .0010), .0), .003, PELO, due=True)
+    if orecchie:                                                                       # le orecchie: guscio e incavo (0 = la specie ha le sue)
+        a = orecchie
+        o = curva([(.047, .066, .044), (.054, .066 + .040 * a, .046), (.062, .066 + .076 * a, .043), (.069, .066 + .104 * a, .036), (.073, .066 + .122 * a, .029)], n=3); t = np.linspace(0, 1, len(o))
+        no = np.tile(unito(V(.50, .08, .86)), (len(o), 1)); g = lambda *a: np.interp(t, np.linspace(0, 1, len(a)), a)
+        L.piu(v, Lama(o, no, g(.043, .047, .0360, .0205, .0045), g(.024, .018, .0140, .011, .0050), .0), .020, gruppo='orecchio', due=True)
+        L.meno(v, Lama(o + no * .0165 + V(.001, .002, 0), no, g(.018, .0335, .0255, .0125, .0010), g(.016, .0165, .0150, .0115, .0010), .0), .003, PELO, 'orecchio', due=True)
     # la mandibola
     L.piu(m, Tronco([(.066, -.014, -.078, .044, .0), (.110, -.038, -.094, .050, .05), (.175, -.054, -.095, .0430, .08), (.235, -.056, -.090, .0360, .08), (.290, -.053, -.084, .0315, .08),
                      (.322, -.047, -.076, .0265, .05), (.344, -.042, -.060, .0165, .0)], 2.5))
@@ -297,8 +316,8 @@ class Pelliccia:
     larga una ciocca, quanto si stacca in punta (0 = distesa, 1 = 45 gradi), quanto distano fra loro (lunga 0 = lì niente ciocche) e di che colore è il
     mantello (0 = criniera, 0,5 = pelo, 1 = ventre). In mezzo si sfuma da una guida all'altra. Le guide stanno dalla parte sinistra (x positiva): la destra
     è lo specchio, ma le ciocche no, sennò il pelo pare stampato."""
-    def __init__(self, v, guide, seme=1, vento=.22):
-        self.v, self.caso, self.vento = v, np.random.default_rng(seme), vento
+    def __init__(self, v, guide, seme=1, vento=.22, corta=1.9):
+        self.v, self.caso, self.vento, self.corta = v, np.random.default_rng(seme), vento, corta
         self.gp = np.array([V(*g[0]) for g in guide]); self.gd = np.array([unito(V(*g[1])) for g in guide]); self.gm = np.array([g[2:7] for g in guide], float)
         d = np.linalg.norm(self.gp[:, None] - self.gp[None], axis=2) + 9 * np.eye(len(guide))
         self.gr = np.clip(np.sort(d, 1)[:, :2].mean(1) * .62, .025, .16)                      # ognuna comanda fin verso le vicine
@@ -315,7 +334,7 @@ class Pelliccia:
 
     def semina(self, P):
         """Le radici: punti sparsi sulla pelle P, a distanza varia ma mai troppo vicini."""
-        mis = self.campo(P)[1]; passo = np.maximum(mis[:, 3], .012); libero = mis[:, 0] > np.maximum(.036, 1.9 * mis[:, 1])      # più corta di così è un bozzo
+        mis = self.campo(P)[1]; passo = np.maximum(mis[:, 3], .012); libero = mis[:, 0] > np.maximum(.036, self.corta * mis[:, 1])      # più corta di così è un bozzo
         for c, r, *uno in self.vietate:
             libero &= ((P - V(*c) if uno else np.abs(P) - np.abs(V(*c))) ** 2).sum(1) > r * r
         semi = []
@@ -400,10 +419,10 @@ def pesi_quadrupede(b, P, T, gruppo, giri=26):
     naso = b.testa((0, 0, .35)) if b.testa else o['head'] + V(0, -.05, .4)
     a1 = _oltre(P, o['spine'], o['hips'], o['chest'], .16); a2 = _oltre(P, o['chest'], o['spine'], o['neck'], .13)
     a3 = _oltre(P, o['neck'], o['chest'], o['head'], .11) * liscio(o['neck'][1] - .24, o['neck'][1] - .02, P[:, 1])      # la pettorina resta col torace
-    a4 = _oltre(P, o['head'], o['neck'], naso, .055)
+    a4 = _oltre(P, o['head'], o['neck'], naso, .055); g = np.asarray(gruppo)
+    te = np.isin(g, ['testa', 'orecchio']); a3 = np.where(te, np.maximum(a3, a4), a3)                                   # un muso tenuto più basso del collo non è pettorina: tutto alla testa
     tr = {'hips': 1 - a1, 'spine': a1 * (1 - a2), 'chest': a1 * a2 * (1 - a3), 'neck': a1 * a2 * a3 * (1 - a4), 'head': a1 * a2 * a3 * a4}
-    g = np.asarray(gruppo)
-    te = np.isin(g, ['testa']); tr['head'] = np.where(te, np.maximum(tr['head'], a4), tr['head'])
+    tr['head'] = np.where(te, np.maximum(tr['head'], a4), tr['head'])
     co = g == 'coda'
     c1 = _oltre(P, o['tail1'], o['hips'], o['tail2'], .06); c2 = _oltre(P, o['tail2'], o['tail1'], o['tail2'] + V(0, -.24, -.12), .10)
     sul = np.zeros(len(P)); per = {}
@@ -416,6 +435,8 @@ def pesi_quadrupede(b, P, T, gruppo, giri=26):
             vic &= (P[:, 2] > meta) == (z == 'f')
             m = np.where(suo(*basso) & vic, 1.0, 0.0)
             m = np.where(suo(alto) & vic, .10 + .90 * liscio(su[1] + .16, su[1] - .13, P[:, 1]), m)
+            if z == 'b' and b.inguine:                                                         # davanti all'anca la pelle resta al fianco: a gamba raccolta la coscia ci entra sotto
+                m = m * liscio(-b.inguine, b.inguine, (P - su) @ unito(unito((me - su) * V(0, 1, 1)) - unito(V(0, .05, 1))))
             e1 = _oltre(P, me, su, gi, .05); e2 = _oltre(P, gi, me, V(gi[0], .03, gi[2] + .06), .035)
             for n, w in (('leg_%s%s_up' % (z, lato), 1 - e1), ('leg_%s%s_low' % (z, lato), e1 * (1 - e2)), ('paw_%s%s' % (z, lato), e1 * e2)):
                 per[n] = m * w
@@ -427,6 +448,28 @@ def pesi_quadrupede(b, P, T, gruppo, giri=26):
     W['hips'] = np.where(co, 1 - c1, W['hips']); W['tail1'] = np.where(co, c1 * (1 - c2), 0); W['tail2'] = np.where(co, c1 * c2, 0)
     M = np.stack([W[n] for n in nomi], 1); M /= np.maximum(M.sum(1, keepdims=True), 1e-9)
     return spiana(M, T, giri, .6), nomi
+
+
+def quanto_osso(ossicino, P):
+    """Quanto un punto va con l'osso di un orecchio: niente alla radice, tutto da metà in su."""
+    _, _, perno, su, lungo = ossicino; return liscio(-.10 * lungo, .55 * lungo, (P - perno) @ unito(su))
+
+
+def pesi_ossicini(b, P, T, W, nomi, gruppo):
+    """Le ossa di `b.ossicini` (le orecchie) prendono al loro padre la pelle del gruppo 'orecchio' dalla loro parte."""
+    for o in b.ossicini:
+        n, padre, perno = o[:3]
+        if n not in nomi:
+            nomi = nomi + [n]; W = np.concatenate([W, np.zeros((len(W), 1))], 1)
+        i, j = nomi.index(n), nomi.index(padre); q = quanto_osso(o, P) * ((gruppo == 'orecchio') & (P[:, 0] * perno[0] > 0))
+        W[:, i] = W[:, j] * q; W[:, j] -= W[:, i]
+    return (spiana(W, T, 4, .5) if b.ossicini else W), nomi
+
+
+def ossa_orecchie(b, L, radice, cima):
+    """Dà un osso a ciascun orecchio (`ear_L`, `ear_R`), dalla radice alla punta, punti nello spazio della testa (quello di sinistra). Li muove tools/gesti/orecchie.py."""
+    for n, s in (('ear_L', 1), ('ear_R', -1)):
+        a, c = L(V(*radice) * V(s, 1, 1)), L(V(*cima) * V(s, 1, 1)); b.ossicini.append((n, 'head', a, c - a, float(np.linalg.norm(c - a))))
 
 
 def quattro(W):
@@ -497,7 +540,7 @@ def rete_di(b, v, meta, passo, fine=None, peso=None, pelle=None, pe=None, osso=N
     _, c = v.in_punti(P, margine=.004, chi=True)
     verso = np.tile(V(0, 0, -1), (len(P), 1)); to = np.full(len(P), .5); punta_ = np.full(len(P), .50); W = np.zeros((len(P), len(nomi)))
     if pe is not None:
-        verso, mis = pe.campo(P); to = mis[:, 4].copy()
+        verso, mis = pe.campo(P); to = mis[:, 4].copy(); to = b.tinta(P, to) if b.tinta else to
     if osso:
         W[:, nomi.index(osso)] = 1
     else:
@@ -523,20 +566,24 @@ def scolpisci(b):
     """Tutta la strada, dai volumi di una bestia alla sua rete."""
     t = time.time(); v = b.corpo
     P0, T0 = tieni_grandi(*superficie(v, .008)); _, c = v.in_punti(P0, margine=.004, chi=True); gruppo = np.array([q.gruppo for q in v.voci] + ['busto'])[c]
-    pelosa = np.array([q.parte in (PELO, None) for q in v.voci] + [True])[c]
+    pelosa = np.array([q.parte in (PELO, None) for q in v.voci] + [True])[c] & ((gruppo != 'orecchio') | ~b.orecchie_nude)
     W0, nomi = pesi_quadrupede(b, P0, T0, gruppo)
     if 'jaw' not in nomi:
         nomi = nomi + ['jaw']; W0 = np.concatenate([W0, np.zeros((len(W0), 1))], 1)
-    pe = Pelliccia(v, b.guide, b.seme, b.vento); pe.vietate = b.vietate; pe.cresce(pe.semina(P0[pelosa]))
+    W0, nomi = pesi_ossicini(b, P0, T0, W0, nomi, gruppo)
+    pe = Pelliccia(v, b.guide, b.seme, b.vento, b.corta); pe.vietate = b.vietate; pe.cresce(pe.semina(P0[pelosa]))
     if hasattr(b, 'ciocche'):
         b.ciocche(pe)
     tutti = np.array([la.piedi for la, _, _ in pe.lame]); m, n = tutti.shape[:2]
     w = presta(tutti.reshape(-1, 3), P0, W0).reshape(m, n, -1); lontano = np.abs(v.in_punti(tutti.reshape(-1, 3), margine=.06)).reshape(m, n) > .035
-    toni = pe.campo(tutti.reshape(-1, 3))[1][:, 4].reshape(m, n)
+    toni = pe.campo(tutti.reshape(-1, 3))[1][:, 4]; toni = (b.tinta(tutti.reshape(-1, 3), toni) if b.tinta else toni).reshape(m, n)
     for i in range(1, n):                                                                     # la punta che pende libera segue l'ultimo pezzo di pelle toccato
         w[:, i] = np.where(lontano[:, i, None], w[:, i - 1], w[:, i]); toni[:, i] = np.where(lontano[:, i], toni[:, i - 1], toni[:, i])
     salto = np.abs(w - w[:, :1]).sum(2) * .5                                                  # chi scavalca un giunto (gomito, ginocchio) resta con la radice: seguendo la pelle si torcerebbe ad anello
     w = w + (w[:, :1] - w) * (.25 + .65 * liscio(.25, .80, salto.max(1)))[:, None, None]
+    for j in (j for j, (la, _, _) in enumerate(pe.lame) if getattr(la, 'orecchio', False)):    # i ciuffi dentro l'orecchio si piegano con lui, sennò quando si schiaccia restano ritti
+        for o in (o for o in b.ossicini if o[2][0] * tutti[j, 0, 0] > 0):
+            q = quanto_osso(o, tutti[j]); w[j] = 0; w[j][:, nomi.index(o[0])], w[j][:, nomi.index(o[1])] = q, 1 - q
     for j, (la, k, parte) in enumerate(pe.lame):
         la.pesi, la.toni = w[j], toni[j] if la.tono is None else np.full(n, la.tono); v.lama(la, k, .001, parte)
     print('%s: %d ciocche, %d lame (%.0f s)' % (b.nome, pe.ciocche, len(pe.lame), time.time() - t), flush=True)
@@ -557,9 +604,13 @@ def scolpisci(b):
                 la.pesi, la.toni = np.zeros((len(la.piedi), len(nomi))), pb.campo(la.piedi)[1][:, 4]; b.bocca.lama(la, k, .001, parte)
         reti.append(rete_di(b, b.bocca, b.triangoli_bocca, .0050 if b.bozza else .0026, pe=pb or pe, osso='jaw', nomi=nomi, parla='mandibola')); boc = len(reti[0].T)
     reti.insert(0, rete_di(b, v, b.triangoli - pz - boc, b.passo, None if L is None else (ang.min(0), ang.max(0)), peso if L else None, (P0, W0), pe, nomi=nomi, parla='corpo'))
-    for P, N, T, parte, osso, to, ve in b.pezzi:
-        W = np.zeros((len(P), len(nomi))); W[:, nomi.index(osso)] = 1; u = np.ones(len(P))
-        reti.append(Rete(T, np.full(len(T), parte), P=P, N=N, cv=u * .1, lu=u * .95, tono=u * to, verso=np.tile(ve, (len(P), 1)), punta=u, W=W))
+    for P, N, T, parte, osso, to, ve, piega, luce in b.pezzi:
+        W = np.zeros((len(P), len(nomi))); u = np.ones(len(P))
+        if osso is None:
+            W[:] = presta(P, P0, W0)
+        else:
+            W[:, nomi.index(osso)] = 1
+        reti.append(Rete(T, np.full(len(T), parte), P=P, N=N, cv=u * piega, lu=u * luce, tono=u * to, verso=np.tile(ve, (len(P), 1)), punta=u, W=W))
     r = Rete.unisci(reti).per_casella(); r.nomi = nomi
     print('%s: %d triangoli, %d punti (%.0f s)' % (b.nome, len(r.T), len(r.P), time.time() - t), flush=True)
     return r
@@ -571,6 +622,8 @@ def metti_nel_file(glb, b, r):
     pelle = b.nome + '_scheletro'
     if b.bocca.voci:
         glb.osso(pelle, 'jaw', 'head', b.cerniera)
+    for n, padre, perno, *_ in b.ossicini:
+        glb.osso(pelle, n, padre, perno)
     sk = next(p for p in glb.j['skins'] if p['name'] == pelle); ordine = [glb.j['nodes'][g]['name'] for g in sk['joints']]
     i, w = quattro(r.W); giunti = np.array([ordine.index(n) if n in ordine else 0 for n in r.nomi])[i]
     uv = np.stack([(r.casella + .5) / 16, .5 + .5 * r.cv], 1); uv2 = np.stack([r.tono, r.lu], 1)
@@ -587,8 +640,9 @@ def occhi(b, L, d, r=.0200):
     b.cura.append((L(e), .042 * L.k, 11.0))
 
 
-def denti_canide(b, L, rotto=None):
-    """I denti di un canide, nello spazio della testa. `rotto`: 1 o -1, il lato del canino spezzato (i vecchi capi)."""
+def denti_canide(b, L, rotto=None, dentro=0.0):
+    """I denti di un canide, nello spazio della testa. `rotto`: 1 o -1, il lato del canino spezzato (i vecchi capi). `dentro`: di quanto rientrano i ferini di
+    sopra (in un muso più stretto di quello del lupo bucherebbero il labbro)."""
     def due(punti, raggi, osso, lati=5, piatto=1.0, su=(0, 0, 1)):
         for s in (1, -1):
             q = np.asarray(punti, float) * V(s, 1, 1); g = list(raggi)
@@ -602,7 +656,7 @@ def denti_canide(b, L, rotto=None):
     for x, z in ((.0036, .3310), (.0092, .3295), (.0134, .3260)):
         due([(x, -.060, z - .002), (x, -.050, z + .001), (x, -.038, z + .002)], [.0038, .0034, 0], 'jaw', 4)
     for x, z, giu, r in ((.0300, .300, -.043, .0062), (.0320, .276, -.046, .0074), (.0350, .250, -.050, .0090), (.0395, .222, -.054, .0108), (.0440, .194, -.046, .0095)):
-        due([(x, -.018, z), (x, -.030, z), (x + .0006, giu, z - .002)], [r, r * .95, 0], 'head', 5, .52)
+        due([(x - dentro, -.018, z), (x - dentro, -.030, z), (x + .0006 - dentro, giu, z - .002)], [r, r * .95, 0], 'head', 5, .52)
     for x, z, su, r in ((.0215, .302, -.041, .0058), (.0232, .281, -.038, .0070), (.0256, .257, -.035, .0084), (.0290, .230, -.032, .0104), (.0330, .203, -.037, .0092)):
         due([(x, -.064, z), (x, -.053, z), (x - .0004, su, z - .002)], [r, r * .95, 0], 'jaw', 5, .52)
 
@@ -693,20 +747,23 @@ def guide_in(L, guide):
 
 
 def trasporta(guide, da, a, k=1.0):
-    """Le guide del pelo di una specie sul corpo di un'altra: ognuna segue le ossa che ha più vicine; lunghezze per `k`."""
-    n = [x for x in da if x in a]; A, B = (np.array([o[x] for x in n]) for o in (da, a)); fuori = []
+    """Le guide del pelo di una specie sul corpo di un'altra: ognuna segue le ossa che ha più vicine; lunghezze per `k`. Contano solo le ossa di partenza: la
+    mandibola e le orecchie ce le mette questo programma, e il pelo verrebbe diverso secondo chi è già passato."""
+    n = [x for x in da if x in a and x not in ('jaw', 'ear_L', 'ear_R')]; A, B = (np.array([o[x] for x in n]) for o in (da, a)); fuori = []
     for dove, verso, lunga, larga, alza, passo, tono in guide:
         w = 1 / (((V(*dove) - A) ** 2).sum(1) + 1e-4); w /= w.sum()
         fuori.append((V(*dove) + w @ (B - A), verso, lunga * k, larga * k, alza, passo * k, tono))
     return fuori
 
 
-def testa_di_canide(b, L, orecchie=1.0, rotto=None):
+def testa_di_canide(b, L, orecchie=1.0, rotto=None, dentro=0.0):
     """Tutta la testa in un colpo: cranio, mandibola con la sua cerniera, occhi, denti, dove il pelo non cresce e dove servono più triangoli."""
-    d = testa_canide(b.corpo, b.bocca, L, orecchie); occhi(b, L, d); denti_canide(b, L, rotto)
+    d = testa_canide(b.corpo, b.bocca, L, orecchie); occhi(b, L, d); denti_canide(b, L, rotto, dentro)
     b.testa, b.cerniera, b.triangoli_bocca = L, L((0, -.020, .078)), 1700; b.guide_bocca = guide_in(L, GUIDE_BOCCA_CANIDE)
-    b.vietate += [(L((.052, .058, .199)), .048 * L.k), (L((.058, .108, .044)), .050 * L.k), (L((.070, .165, .040)), .040 * L.k)]
-    b.cura += [(L((0, .015, .372)), .040 * L.k, 5.0), (L((.064, .145, .040)), .085 * L.k, 2.4)]
+    b.vietate.append((L((.052, .058, .199)), .048 * L.k)); b.cura.append((L((0, .015, .372)), .040 * L.k, 5.0))
+    if orecchie:
+        b.vietate += [(L((.058, .108, .044)), .050 * L.k), (L((.070, .165, .040)), .040 * L.k)]; b.cura.append((L((.064, .145, .040)), .085 * L.k, 2.4))
+        ossa_orecchie(b, L, (.050, .070, .044), (.073, .066 + .122 * orecchie, .029))
     return d
 
 
@@ -718,7 +775,7 @@ def ciuffi_orecchie(pe, L, a=1.0):
         t = np.linspace(0, 1, 6)[:, None]
         q = V(.050, .074, .044) + no * (.026 - .006 * t) + di * (lato + piega * t ** 1.4) + V(.012, alto * a, -.010) * t
         for s in (1, -1):
-            pe.posa(L(q * V(s, 1, 1)), L.verso(no * V(s, 1, 1)), largo * L.k, .0050 * L.k, .90)
+            pe.posa(L(q * V(s, 1, 1)), L.verso(no * V(s, 1, 1)), largo * L.k, .0050 * L.k, .90); pe.lame[-1][0].orecchio = True
 
 
 def graffi(v, L, file, largo=.0048, fondo=.0010, parte=FACCIA, gruppo='testa'):

@@ -80,8 +80,8 @@ d'attacco nuovi, uno per tecnica e due per ogni bestia, ritmo più lento, scatti
 luna e monti velati, specchio del Lago, gigli, teli al vento, terreni e cieli di notte ridipinti (24) · il gioco pesa un terzo in meno: figure,
 interfaccia e alberi più leggeri (28) · la città delle Vestigia scolpita: porta, corona del tempio, trono, anello, case, torre, acquedotto (29) · gli arrivi di Selva,
 Distesa e Lago scolpiti: il Cantore, le costole del cobra, i loti di alabastro e l'anello di luna; corvi veri (30) · l'Arena del
-Loto scolpita: ventiquattro petali di pietra attorno agli spalti, pavimento intarsiato, porte con tamburo e gong, bracieri (26) · orso, tigri e leone
-di giada riscolpiti (25, prima parte) · i guerrieri vuoti: esercito di terracotta, sentinelle di bronzo, soldati d'arenaria, Avaro, Scoria e Guardiano dei
+Loto scolpita: ventiquattro petali di pietra attorno agli spalti, pavimento intarsiato, porte con tamburo e gong, bracieri (26) · orso, tigri, leone
+di giada, volpi, sciacalli e cinghiali riscolpiti (25; mancano le scimmie) · i guerrieri vuoti: esercito di terracotta, sentinelle di bronzo, soldati d'arenaria, Avaro, Scoria e Guardiano dei
 Sigilli sono vasi a forma d'uomo con la brace dentro, e quando cadono vanno in pezzi (31).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno

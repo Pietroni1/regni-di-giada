@@ -35,7 +35,7 @@ func _ready() -> void:
 	for i in range(chi.size()):
 		_prova(chi[i], Vector3(i * 8.0, 0, 0))
 	_insieme(["lupo", "lama_errante", "statua_muschio"])
-	_uccisi(["lupo", "statua_muschio", "spirito_lanterna", "bandito"])
+	_uccisi(["lupo", "statua_muschio", "spirito_lanterna", "bandito", "volpe_lumi"])
 	chi = chi + ["insieme", "uccisi"]
 	while restano > 0:
 		await get_tree().process_frame
@@ -159,6 +159,8 @@ func _prova(ty: String, posto: Vector3) -> void:
 	c.muori()
 	var v: Array = await _corri(c, 2.2)
 	_dice(ty, v[0] < 12.0, "morte a metà di un attacco: al più %.1f altezze al secondo (a %.2f)" % v)
+	if c.has_meta("fuoco"):
+		_dice(ty, _spenta(c), "i fuochi che si porta dietro si spengono con lei")
 	c.queue_free()
 	restano -= 1
 
@@ -212,8 +214,17 @@ func _uccisi(chi: Array) -> void:
 		var e: Entita = morti[k]
 		var ora := _cima(e)
 		_dice("uccisi", e.corpo.morto and ora < alte[k] * 0.6 and e.corpo.position.y < -0.05, "%s: in piedi la testa è a %.2f m, due secondi dopo il colpo mortale a %.2f, e il corpo affonda (%.2f)" % [chi[k], alte[k], ora, e.corpo.position.y])
+		if e.corpo.has_meta("fuoco"):
+			_dice("uccisi", _spenta(e.corpo), "%s: e i suoi fuochi sono spenti" % chi[k])
 		e.queue_free()
 	restano -= 1
+
+
+## I fuochi di una volpe sono spenti (`vivo` in bestia.gdshaderinc).
+func _spenta(c: Personaggio) -> bool:
+	return c.scheletro.get_children().all(func(n: Node) -> bool:
+		var vivo: Variant = (n as MeshInstance3D).get_instance_shader_parameter("vivo") if n is MeshInstance3D else 0.0
+		return vivo != null and float(vivo) < 0.001)
 
 
 ## Il punto più alto della figura (un osso, o il perno di quelle mosse da codice), dal suo suolo.

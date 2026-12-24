@@ -539,8 +539,10 @@ def semplifica(P, T, meta, peso=None, parte=None, seme=3, parla=False):
             P, Q, peso, guai, T, nv = P[u], Q[u], peso[u], guai[u] * .7, nuovo[T], len(u)
         if parla and giri % 10 == 0:
             print('   giro %d: %d triangoli' % (giri, len(T)), flush=True)
-    P, T = compatta(P, T)
-    return P, T, parte
+    # una punta di pelo staccata dalla griglia, ridotta così, è due triangoli a mezz'aria: via
+    lab = pezzi_uniti(T, nv)[T[:, 0]]; sta = np.bincount(lab, minlength=nv)[lab] >= 12
+    P, T = compatta(P, T[sta])
+    return P, T, parte[sta]
 
 
 # ------------------------------------------------------------------ sulla rete
