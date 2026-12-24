@@ -100,6 +100,8 @@ func _terreno() -> void:
 	_mat_terreno.set_shader_parameter("pesi_a", ImageTexture.create_from_image(Dati.pesi_a))
 	_mat_terreno.set_shader_parameter("pesi_b", ImageTexture.create_from_image(Dati.pesi_b))
 	_mat_terreno.set_shader_parameter("meta", Dati.meta)
+	_mat_terreno.set_shader_parameter("confine", 214.0)
+	_mat_terreno.set_shader_parameter("quadro", 1.0)
 	_mat_terreno.set_shader_parameter("pelo", -0.05)          # quota dell'acqua (_acqua): a riva la terra è bagnata
 	_mat_terreno.set_shader_parameter("variazione", _immagine("res://texture/variazione.png"))
 	_mat_terreno.set_shader_parameter("strati", strati_terreno())
@@ -343,8 +345,7 @@ func _vegetazione() -> void:
 	chioma.shader = preload("res://shader/chioma.gdshader")
 	var corteccia := ShaderMaterial.new()
 	corteccia.shader = preload("res://shader/corteccia.gdshader")
-	var roccia := ShaderMaterial.new()
-	roccia.shader = preload("res://shader/roccia.gdshader")
+	var roccia := Rupi.materia("", _mat_terreno, Rupi.MASSI)
 	var liste: Dictionary = Dati.gioco.vegetazione
 	for specie in TINTE:
 		var arr: Array = liste.get(specie, [])
@@ -361,7 +362,7 @@ func _vegetazione() -> void:
 		for i in range(rocce.size()):
 			if i % 3 == v:
 				parte.append(rocce[i])
-		_semina(forme.get("roccia_%d" % (v + 1)), roccia, parte, 1.1, 0.15, [], true, 190.0)
+		_semina(Rupi.forma("masso_%d" % (v + 1)), roccia, parte, 1.1, 0.15, [], true, 190.0)
 
 
 ## Le piante si dividono in zolle di ZOLLA metri: così quelle fuori vista o lontane non vengono disegnate
@@ -485,8 +486,7 @@ func _villaggio(kid: String) -> void:
 	_dettagli_villaggio(radice, kid, disp, tetto_col, accento)
 	# stendardi del regno ai lati della piazza
 	for sx in [-1.0, 1.0]:
-		var asta := Edifici.cilindro(0.07, 0.09, 6.0, Vector3(sx * 10.5, 3.0, 36.5), Edifici.legno(Edifici.LEGNO), radice, 8)
-		Edifici.scatola(Vector3(0.9, 2.6, 0.04), Vector3(0.52, 1.5, 0), Edifici.mat(accento, 0.85), asta)
+		Edifici.gonfalone(Vector3(sx * 10.5, 0, 36.5), 6.4, accento, radice, 1.15, 4.0, 0.06, 1.0, sx)
 	# centinaia di pezzi (travi, muri, coppi) diventano poche mesh, una per materiale
 	if await respira(0.45):
 		await Edifici.fondi(radice, 330.0, respira)
@@ -550,7 +550,7 @@ func _dettagli_villaggio(radice: Node3D, kid: String, disp: Dictionary, tetto_co
 	var fiori := MultiMesh.new()
 	fiori.transform_format = MultiMesh.TRANSFORM_3D
 	fiori.use_colors = true
-	fiori.mesh = Tenebra.mesh_cespo()
+	fiori.mesh = Tenebra.mesh_fiori()
 	var angoli := [0.36, -0.36, 0.86, -0.86, 1.2, -1.2, 1.85, -1.85, 2.25, -2.25, 2.55, -2.55, 3.0, -3.0]
 	fiori.instance_count = angoli.size() * 3
 	var tinte: Array[Color] = [accento.lerp(Color(1, 0.6, 0.9), 0.35), Color(0.65, 0.45, 1.0), Color(0.5, 0.75, 1.0)]
@@ -564,7 +564,7 @@ func _dettagli_villaggio(radice: Node3D, kid: String, disp: Dictionary, tetto_co
 			fiori.set_instance_color(i * 3 + j, Color(t.r, t.g, t.b, 0.35))
 	var mi_fiori := MultiMeshInstance3D.new()
 	mi_fiori.multimesh = fiori
-	mi_fiori.material_override = Tenebra._mat_luce("fungo")
+	mi_fiori.material_override = Tenebra.materia_fiori()
 	mi_fiori.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	radice.add_child(mi_fiori)
 

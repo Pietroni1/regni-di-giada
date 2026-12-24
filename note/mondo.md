@@ -358,3 +358,44 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
   le stesse funzioni del gioco. Le tinte si giudicano poi nel gioco vero: di giorno la pietra chiara brucia presto (sotto 0,45 di chiaro).
 - **Che cosa ha funzionato**: volumi pieni e non gusci sottili (il consumo li bucava); una sola idea forte per statua (la spada, la perla, il cucciolo sotto la
   zampa); la rottura a piano storto e a schegge, mai una conca tonda; roccia di un'altra tinta sotto la figura, sennò la sagoma si impasta.
+
+## Orizzonti veri nelle mappe lontane (Blocco 24)
+Prima ogni mappa lontana finiva contro un muro di monti liscio e scuro, alto mezzo schermo: chiudeva il cielo e la luna non si vedeva. Ora il confine è basso e
+quello che si alza è roccia scolpita, diversa per ogni luogo; dietro, tre file di monti dipinti nel cielo si perdono nell'aria.
+- **Le rocce** (`tools/effetti/rocce.py` → `godot/modelli/rupi.glb`, 20 MB, e `godot/dati/rupi.json` con altezza, larghezza e i posti dei pini): sedici forme
+  scolpite a formula come le statue. *Steli* di calcare (`stelo_alto`, `stelo_doppio`, `stelo_largo`, `stelo_ago`), camini di fata (`camino_alto`,
+  `camino_gemelli`), `arco`, `bastione` (un gruppo di tavolati a strati), `torre_rotta` e `mura_rotte`, `salto` (la parete di una cascata), `isola_sospesa`,
+  `tronco_sacro` (il ciliegio del Lago), `masso_1..3`. Rifarne una: `python3 tools/effetti/rocce.py --solo arco --foto CARTELLA`, poi `--solo arco --dentro`,
+  `npm run godot:dati`, `tools/banco/importa.sh`. **Sotto i 65535 vertici** a forma: il file ha gli indici a 16 bit.
+- **Come si scolpisce una roccia che sembri roccia**: blocchi grandi spostati di molto (`lastroni`) e crepe sottili. Spostamenti piccoli e solchi larghi
+  fanno un guscio di tartaruga. I tavolati squadrati sembravano castelli: piante a lobi, strati duri che sporgono, un cappello scuro, il pietrisco ai piedi.
+- **I buchi nelle pareti** (puntini di cielo fra le crepe) erano triangoli girati al contrario: lo scultore ne decideva il verso uno per uno dalle normali, che nelle
+  fessure si contraddicono. Ora il verso è uno per tutta la forma (`scolpisci.superficie`); raddrizzate anche le statue.
+- **Dove stanno**: la corona sul confine in `CORONE` di `tools/godot/esporta.mjs` (`rupiMappa`), quelle dentro la mappa in `MAPPE[id].pietre` di `shared/mappe.js`:
+  queste **fermano chi cammina** (`PIEDI`, cerchi alla base di ogni forma, diventano `urti`), tengono lontani branchi e obelischi (`occupatoMappa`) e
+  piante. Spostarne una può spostare i branchi: prima e dopo si confrontano le posizioni.
+- **Com'è fatto il confine**: `terreno.monti = { forma, alto }`: `poggi` (Selva e Arena), `tavolati` (dune su cui poggiano i bastioni della Distesa), `creste`
+  (Vestigia), `dolci` (Lago), con le insenature delle cascate in `terreno.cascate`.
+- **La Distesa**: un grande arco a cavallo della pista, un altro nel varco in fondo; camini di fata fra le dune; i tavolati attorno.
+- **Il Lago**: sette isole sospese coi loro pini, da qualcuna un filo d'acqua che si scioglie prima di arrivare; quattro cascate in fondo alle insenature; il
+  ciliegio sacro scolpito, col cavo e la corda dei voti; loti veri, lanterne di carta; e lo **specchio** (`note/cielo-luce.md`).
+- **Le rocce non si fondono** (`Rupi` ha uno script, come `Statue`): tengono i livelli di dettaglio. Il materiale è `Rupi.materia(id, terreno)`: la roccia dipinta di
+  quella mappa proiettata dai tre lati (`shader/rupe.gdshader`), con strati di colore, muschio sui ripiani, e il buco attorno a chi gioca quando si mettono davanti.
+- **La roccia dei monti da vicino**: sui pendii di confine il terreno usa i blocchi larghi anche a due passi (`confine` in `terreno.gdshader`); coi blocchi da
+  mezzo metro le sponde delle cascate erano un muro di ciottoli.
+- **Pareti della pagoda** (`Edifici._parete_pagoda`): campate, finestre a grata che si accendono, porta, balaustre, mensole. Erano muri lisci.
+- **I fiori sono fiori**: `Tenebra.mesh_fiori()` (un ciuffo di cinque gigli ragno coi petali arricciati, gli stami e le foglie, un migliaio di triangoli) con
+  `Tenebra.materia_fiori()` (`shader/fiore_notte.gdshader`: stelo verde, petali del colore dell'istanza, che di notte si accendono dalla punta). Stanno attorno ai
+  cespugli, fuori dalle foglie, quanti ne dice `ciuffi` in `LUCI_MAPPE`; nelle Vestigia sono **rossi** (nella tradizione segnano la via di chi se n'è andato) con
+  qualcuno bianco. `mesh_cespo()` resta per edera e cuscini fioriti (Cripta): i pallini in rete sono diventati fiorellini a cinque petali.
+- **Teli al vento** (`Drappo.crea`, `shader/drappo.gdshader`): stendardi di villaggi, torri e pagode, aste piantate nelle terre aperte, drappi delle Vestigia. Un solo
+  quadrato suddiviso scalato alle misure del telo; `logoro` lo fa a strisce, buchi e fili, `segno` ci ricama il loto o la spada nell'anello spezzato (il segno delle
+  Vestigia). `Edifici.gonfalone` è l'asta piantata a terra col telo lungo (portali, piazze, Arena), `Edifici.stendardo` quello appeso. Prima erano cinque scatole sottili. Un segno va guardato da lontano: il primo (un trono stilizzato) si leggeva come una «H» da eliporto.
+- **La Via Regia è bordata di gigli rossi** (`Vestigia._gigli`, a chiazze, mai sulle lastre) e nelle nicchie della Porta e nelle lanterne arde una fiamma vera.
+- **Piante delle Vestigia**: `cenere` in `chioma.gdshader` toglie colore alle foglie quanto `tema.grigio`: i cespugli erano verde vivo in mezzo alla cenere.
+- **Pini e cespugli di notte** (`verdi` in `LUCI_MAPPE`): nel Lago e nell'Arena prendevano il rosa dei ciliegi e venivano grigi; ora hanno la loro tinta.
+- **La roccia di notte** (`spenta` in `Rupi.RICETTE`): quasi grigia. Il blu lo mettono già la luna e la passata finale; una roccia blu di suo diventava elettrica.
+- **Le gradinate dell'Arena non si erano mai viste**: `Edifici.fondi` allungava una copia delle coordinate (`(g.uv as PackedVector2Array).resize`), e la mesh fusa di tutta la
+  pietra veniva rifiutata («Invalid array format for surface» nel registro). Un errore nel registro si cerca, anche se il gioco va avanti: qui mancava mezza mappa.
+- **Banco**: `RIS=960x540 T=1500 tools/banco/scena.sh prova_mappa nome --mappa=lago --ore=22,13 --viste=nome:x:su:z:tx:tsu:tz,…` (`su` = metri sopra il suolo),
+  senza server, un paio di minuti. Le carte dipinte (`mappe_dipinte.py`) mostrano rocce, archi e insenature.

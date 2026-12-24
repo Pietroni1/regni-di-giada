@@ -75,6 +75,11 @@ function vegetazione() {
 const PASSO_M = 2;
 const griglieMappe = [];
 let offsetMappe = 0;
+// quanto è ripido un punto (metri di salita per metro)
+function ripido(m, x, z) {
+  const q = (a, b) => M.altezzaMappa(m.cx + a, m.cz + b);
+  return Math.hypot(q(x + 1.5, z) - q(x - 1.5, z), q(x, z + 1.5) - q(x, z - 1.5)) / 3;
+}
 function pianteMappa(id) {
   const m = M.MAPPE[id], T = m.tema, rnd = W.mulberry32(9100 + m.terreno.seme);
   const liste = {};
@@ -83,6 +88,7 @@ function pianteMappa(id) {
   const vuoti = [];   // spiazzi senza piante: arrivo e obelischi
   if (m.arrivo) vuoti.push([m.arrivo.x, m.arrivo.z, 22]);
   for (const o of m.obelischi || []) vuoti.push([o[1], o[2], 10]);
+  for (const p of m.pietre || []) for (const [x, z, r] of M.piediPietra(p)) vuoti.push([x, z, r + 1.2]);
   if (m.citta) {
     // niente piante sulla terrazza del tempio, lungo la via, dentro e attorno alle case
     const C = m.citta;
@@ -104,11 +110,13 @@ function pianteMappa(id) {
       if (M.altezzaMappa(m.cx + px, m.cz + pz) < m.terreno.acqua + 0.45) continue;
       if (d > m.raggio - 4) {
         // sulle rive oltre il confine solo pini, fitti: fanno da cornice
-        if (r < 0.55) liste.pino.push([r2(m.cx + px), r2(M.altezzaMappa(m.cx + px, m.cz + pz) - 0.2), r2(m.cz + pz), r2(s * 1.25), r2(rot)]);
+        if (r < 0.55 && ripido(m, px, pz) < 1.05) liste.pino.push([r2(m.cx + px), r2(M.altezzaMappa(m.cx + px, m.cz + pz) - 0.2), r2(m.cz + pz), r2(s * 1.25), r2(rot)]);
         continue;
       }
       if (m.terreno.spiazzi.some(([sx, sz, sr]) => Math.hypot(px - sx, pz - sz) < sr + 3)) continue;
     }
+    // sui monti che chiudono la mappa le piante stanno sulle cime e nelle valli, non appese alle pareti
+    if (d > m.raggio && ripido(m, px, pz) > 0.95) continue;
     const dens = M.fbmMappa(px * 0.02, pz * 0.02, 3, m.terreno.seme + 31);
     let acc = 0;
     for (const [sp, p] of Object.entries(T.piante)) {
@@ -123,6 +131,73 @@ function pianteMappa(id) {
   }
   return liste;
 }
+// Le rupi che chiudono la vista: rocce scolpite (tools/effetti/rocce.py → modelli/rupi.glb) oltre il cerchio dove si cammina. Per ogni mappa le sue
+// corone: quali forme, quante, a quanti metri dal confine, quanto grandi; `lungo` = di traverso alla vista (mura, archi); `dove` = angoli scelti.
+// Le disegna godot/script/rupi.gd; i pini stanno in piedi sulle cenge misurate da rocce.py (dati/rupi.json).
+const RUPI = JSON.parse(fs.readFileSync(path.join(uscita, 'dati', 'rupi.json'), 'utf8'));
+const CORONE = {
+  selva: [
+    { forme: ['stelo_doppio', 'stelo_alto', 'stelo_ago', 'stelo_alto', 'stelo_largo', 'stelo_doppio'], quante: 16, da: 34, a: 52, misura: [1.05, 1.65] },
+    { forme: ['stelo_largo', 'stelo_ago', 'stelo_doppio'], quante: 10, da: 15, a: 26, misura: [0.6, 0.95] },
+  ],
+  distesa: [
+    // un secondo arco nel varco dei tavolati: ci passa la luna
+    { forme: ['arco'], dove: [5.59], da: 10, a: 10, misura: [1.7, 1.7], lungo: 1 },
+    { forme: ['bastione'], quante: 14, da: 21, a: 27, misura: [0.95, 1.4], lungo: 1 },
+    { forme: ['camino_gemelli', 'camino_alto', 'camino_alto'], quante: 13, da: 5, a: 16, misura: [0.8, 1.5] },
+  ],
+  vestigia: [
+    { forme: ['mura_rotte'], quante: 10, da: 5, a: 9, misura: [0.95, 1.15], lungo: 1 },
+    { forme: ['torre_rotta'], quante: 7, da: 12, a: 20, misura: [0.85, 1.1] },
+  ],
+  lago: [
+    { forme: ['salto'], dove: M.MAPPE.lago.terreno.cascate, da: 22, a: 22, misura: [0.95, 1.12], lungo: 1 },
+    { forme: ['stelo_doppio', 'stelo_ago', 'stelo_alto'], quante: 9, da: 34, a: 52, misura: [0.6, 1.0] },
+  ],
+  arena: [
+    { forme: ['stelo_alto', 'stelo_ago', 'stelo_doppio', 'stelo_largo'], quante: 12, da: 20, a: 34, misura: [0.5, 0.85] },
+  ],
+};
+// Le isole sospese sopra il Lago del Cielo Capovolto: [x, z, metri sopra l'acqua, giro, misura, 1 = ne cade un filo d'acqua]. Fuori dalla strada della luna.
+const ISOLE = {
+  lago: [[-104, 30, 30, 0.4, 1.25, 1], [116, 92, 44, 2.1, 2.0, 1], [-62, 176, 62, 3.6, 2.6, 0], [150, -46, 34, 5.0, 1.15, 0], [-150, -72, 50, 1.2, 1.7, 0], [46, 214, 88, 4.3, 1.6, 0], [-20, 128, 40, 2.8, 0.7, 0]],
+};
+function rupiMappa(id) {
+  const m = M.MAPPE[id], rnd = W.mulberry32(5200 + m.terreno.seme), R = m.tipo === 'arena' ? m.terreno.piano : m.raggio;
+  const messe = [], pezzi = [], pini = [], q = (x, z) => M.altezzaMappa(m.cx + x, m.cz + z);
+  // `piedi`: i cerchi dove tocca terra. Posata sul terreno più basso che ha sotto: mai un bordo per aria
+  const posa = (forma, x, z, giro, s, piedi, caso) => {
+    let y = 1e9;
+    for (const [px, pz, r] of piedi) { y = Math.min(y, q(px, pz)); for (let i = 0; i < 8; i++) y = Math.min(y, q(px + Math.cos(i * 0.785) * r * 0.8, pz + Math.sin(i * 0.785) * r * 0.8)); }
+    pezzi.push([forma, r2(m.cx + x), r2(y - 0.3), r2(m.cz + z), r2(giro), r2(s)]);
+    for (const [px, py, pz, ps] of RUPI[forma].cenge) {
+      if (caso() < 0.2) continue;
+      const cg = Math.cos(giro), sg = Math.sin(giro);
+      pini.push([r2(m.cx + x + (px * cg + pz * sg) * s), r2(y - 0.3 + py * s - 0.25), r2(m.cz + z + (pz * cg - px * sg) * s), r2(ps * (0.55 + 0.45 * s)), r2(caso() * 6.28)]);
+    }
+  };
+  // quelle dentro la mappa (shared/mappe.js, `pietre`), con un caso loro
+  const caso = W.mulberry32(5300 + m.terreno.seme);
+  for (const p of m.pietre || []) posa(p[0], p[1], p[2], p[3], p[4], M.piediPietra(p), caso);
+  // le pagode dell'arena (terra_lontana.gd) hanno già il loro posto
+  if (m.tipo === 'arena') for (let i = 0; i < m.porte; i++) { const a = (2 * i + 1) * Math.PI / m.porte; messe.push([Math.sin(a) * 92, Math.cos(a) * 92, 9]); }
+  for (const c of CORONE[id] || []) {
+    const quante = c.dove ? c.dove.length : c.quante;
+    for (let k = 0; k < quante; k++) for (let prova = 0; prova < 20; prova++) {
+      const forma = c.forme[k % c.forme.length], s = c.misura[0] + (c.misura[1] - c.misura[0]) * rnd(), largo = RUPI[forma].largo * s;
+      const a = c.dove ? c.dove[k] : (k + 0.1 + 0.8 * rnd()) / quante * Math.PI * 2, d = R + c.da + (c.a - c.da) * rnd();
+      const x = Math.sin(a) * d, z = Math.cos(a) * d, giro = c.lungo ? a + (rnd() - 0.5) * (c.dove ? 0.06 : 0.3) : rnd() * Math.PI * 2;
+      if (!c.dove && messe.some(([mx, mz, ml]) => Math.hypot(mx - x, mz - z) < (ml + largo) * 0.85)) continue;
+      messe.push([x, z, largo]);
+      posa(forma, x, z, giro, s, [[x, z, largo]], rnd);
+      break;
+    }
+  }
+  const altre = {};
+  if (ISOLE[id]) altre.isole = ISOLE[id].map(([x, z, su, giro, s, filo]) => ({ x: r2(m.cx + x), y: r2(m.terreno.acqua + su), z: r2(m.cz + z), giro, misura: s, filo, pini: RUPI.isola_sospesa.cenge.map(([px, py, pz, ps]) => [px, r2(py - 0.2), pz, r2(ps * 0.9 / Math.sqrt(s)), r2(rnd() * 6.28)]) }));
+  if (id === 'lago') altre.chioma = RUPI.tronco_sacro.cenge;
+  return { pezzi, pini, ...altre };
+}
 function mappe() {
   const out = {};
   for (const id of M.MAPPE_IDS) {
@@ -133,7 +208,7 @@ function mappe() {
     for (let j = 0; j < lato; j++) for (let i = 0; i < lato; i++) h[j * lato + i] = M.altezzaMappa(x0 + i * PASSO_M, z0 + j * PASSO_M);
     griglieMappe.push(Buffer.from(h.buffer));
     const { branchi, ...resto } = m;   // `terreno` serve anche al client (acqua, spiazzi e passerelle del lago)
-    out[id] = { ...resto, id, griglia: { x0, z0, lato, passo: PASSO_M, offset: offsetMappe }, vegetazione: pianteMappa(id) };
+    out[id] = { ...resto, id, griglia: { x0, z0, lato, passo: PASSO_M, offset: offsetMappe }, vegetazione: pianteMappa(id), rupi: rupiMappa(id) };
     offsetMappe += h.byteLength;
   }
   return out;

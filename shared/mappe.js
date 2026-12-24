@@ -19,7 +19,7 @@ export const MAPPE = {
     breve: "Bambù alti come torri: briganti, scimmie urlatrici, funghi che camminano.",
     desc: 'Una foresta di bambù giganti dove il vento canta fra le canne. Briganti, scimmie urlatrici, spiriti cavi e funghi che camminano; nel cuore della selva si aggirano le Tigri di Smeraldo.',
     arrivo: { x: 0, z: -138 }, sicuro: 14, guida: { x: 4, z: -133 },
-    terreno: { forma: 'colline', base: 6, ampiezza: 22, frequenza: 0.011, seme: 301, bordo: 34 },
+    terreno: { forma: 'colline', base: 6, ampiezza: 22, frequenza: 0.011, seme: 301, monti: { forma: 'poggi', alto: 15 } },
     branchi: [
       ['lupo_canne', 7, [4, 5], 38, 140],
       ['scimmia_urlatrice', 6, [4, 4], 50, 170],
@@ -35,6 +35,11 @@ export const MAPPE = {
       ['patriarca_micelio', 2, [1, 1], 170, 290],
     ],
     obelischi: [['obelisco_canne', -72, -20], ['obelisco_canne', 82, 12], ['obelisco_giada_marcia', 0, 112]],
+    // gli steli di pietra che spuntano dal bosco: due fanno da porta sul sentiero
+    pietre: [
+      ['stelo_ago', -20, -92, 0, 0.6], ['stelo_ago', 18.5, -82.5, 0.79, 0.5], ['stelo_doppio', -38, -44, 0.6, 0.55],
+      ['stelo_ago', 40, 14, 2.1, 0.7], ['stelo_ago', -36, 38, 4.2, 0.62], ['stelo_doppio', 44, 58, 1.9, 0.6],
+    ],
     tema: {
       cielo: '#5d8fb0', orizzonte: '#c8dcc0', nebbia: '#9cc0a2', densita: 0.0042, sole: '#f2f0d0', luce: 0.95,
       suolo: ['#1d3417', '#34502a'], macchie: '#6a6a2c', terra: '#4a3a24', roccia: '#4a4f44', lastrico: '#7a7466',
@@ -48,7 +53,7 @@ export const MAPPE = {
     breve: "Dune color ruggine: predoni, serpi nella sabbia, statue che si svegliano.",
     desc: "Dune color ruggine e rocce scolpite dal vento. Predoni del deserto, serpi arrotolate nella sabbia, guerrieri d'arenaria risvegliati e miraggi che non svaniscono quando li tocchi.",
     arrivo: { x: 0, z: -150 }, sicuro: 14, guida: { x: 4, z: -145 },
-    terreno: { forma: 'dune', base: 5, ampiezza: 12, frequenza: 0.008, seme: 557, bordo: 40 },
+    terreno: { forma: 'dune', base: 5, ampiezza: 12, frequenza: 0.008, seme: 557, monti: { forma: 'tavolati', alto: 13 } },
     branchi: [
       ['sciacallo_dune', 7, [4, 5], 38, 150],
       ['cinghiale_zanne_ferro', 5, [3, 4], 50, 170],
@@ -65,6 +70,11 @@ export const MAPPE = {
       ['cobra_eclissi', 2, [1, 1], 190, 300],
     ],
     obelischi: [['obelisco_sabbia', -92, -30], ['obelisco_sabbia', 96, 0], ['obelisco_miraggio', 10, 122]],
+    // l'arco sopra la pista che viene dall'arrivo, e i camini sparsi (vedi PIEDI: chi ne aggiunge controlli che i branchi non si spostino)
+    pietre: [
+      ['arco', -7, -74, 0.2, 1.25], ['camino_alto', 34, -104, 0.4, 1.05], ['camino_gemelli', -40, -52, 1.1, 0.9], ['camino_alto', 44, -46, 2.2, 0.9],
+      ['camino_gemelli', -58, 22, 0.3, 1.0], ['camino_alto', 58, 48, 4.0, 1.1], ['camino_gemelli', -20, -116, 2.6, 0.85], ['camino_alto', -34, 84, 5.1, 0.95],
+    ],
     tema: {
       cielo: '#c08850', orizzonte: '#f0c890', nebbia: '#e0a870', densita: 0.0036, sole: '#ffd8a0', luce: 1.25,
       suolo: ['#a0582c', '#d08a4c'], macchie: '#e8b070', terra: '#6a3a20', roccia: '#7a4a32', lastrico: '#9a7a5a',
@@ -79,7 +89,7 @@ export const MAPPE = {
     breve: "La capitale di un regno caduto. I suoi servi continuano a servire.",
     desc: "La capitale di un regno che ha giurato troppo e mantenuto niente. Fra le colonne spezzate i servi senza nome continuano a servire, gli armigeri a fare la guardia, gli officianti a pregare un trono su cui non siede più nessuno.",
     arrivo: { x: 0, z: -146 }, sicuro: 14, guida: { x: 4, z: -141 },
-    terreno: { forma: 'rovine', base: 6, ampiezza: 11, frequenza: 0.012, seme: 733, bordo: 38, tempio: { x: 0, z: 36, r: 40, h: 7 } },
+    terreno: { forma: 'rovine', base: 6, ampiezza: 11, frequenza: 0.012, seme: 733, monti: { forma: 'creste', alto: 46 }, tempio: { x: 0, z: 36, r: 40, h: 7 } },
     branchi: [
       ['segugio_cenere', 6, [4, 5], 38, 150],
       ['servo_senza_nome', 6, [5, 6], 45, 180],
@@ -124,7 +134,9 @@ export const MAPPE = {
     desc: "Un lago così fermo che il cielo ci si specchia intero: di notte si cammina sulle stelle. I custodi del santuario non riconoscono più i vivi, e quello che dorme sotto l'acqua ha il sonno leggero.",
     arrivo: { x: 0, z: -146 }, sicuro: 14, guida: { x: 4, z: -141 },
     terreno: {
-      forma: 'lago', base: 8, acqua: 8, fondo: 0.3, frequenza: 0.016, seme: 941, bordo: 14,
+      forma: 'lago', base: 8, acqua: 8, fondo: 0.3, frequenza: 0.016, seme: 941, monti: { forma: 'dolci', alto: 40 },
+      // dove cadono le cascate: in quelle direzioni (sin a, cos a) i monti si aprono e l'acqua arriva fino ai piedi della parete
+      cascate: [0.66, -0.80, 1.98, -2.08],
       // spiazzi asciutti [x, z, raggio, metri sopra l'acqua] e passerelle [x1, z1, x2, z2] (larghe 5 m, 12 cm sopra l'acqua)
       spiazzi: [[0, -146, 18, 0.5], [0, 0, 26, 1.1], [-92, -24, 9, 0.35], [94, 8, 9, 0.35], [0, 118, 10, 0.35], [-70, 78, 12, 0.6], [78, -84, 12, 0.6]],
       passerelle: [[0, -130, 0, -24], [-24, -4, -84, -22], [24, 2, 86, 8], [0, 24, 0, 110], [-18, 18, -62, 70], [16, -20, 70, -76]],
@@ -141,6 +153,12 @@ export const MAPPE = {
       ['volpe_lumi', 2, [10, 10], 60, 115],
     ],
     obelischi: [['obelisco_ninfee', -92, -24], ['obelisco_ninfee', 94, 8], ['obelisco_specchio', 0, 118]],
+    // gli scogli coi pini che escono dall'acqua
+    pietre: [
+      ['stelo_ago', -26, -84, 0, 0.45], ['stelo_ago', 33, -101, 1.96, 0.36], ['stelo_ago', -34, -118, 3.0, 0.33], ['stelo_ago', 40, 20.5, 0, 0.42],
+      ['stelo_ago', -30, 82, 1.96, 0.55], ['stelo_ago', 18, 102.5, 1.57, 0.4], ['stelo_doppio', -112, 42, 0.4, 0.4], ['stelo_doppio', 122, -24, 1.3, 0.42],
+      ['stelo_ago', 73.5, -26.5, 1.18, 0.5],
+    ],
     // ostacoli (locali): sull'isola del santuario il grande albero, la sala, la campana, i due leoni di pietra
     urti: [
       { t: 'c', x: 0, z: 9, r: 3.4 }, { t: 'b', x: -15, z: 6, hw: 4.2, hd: 4.2, rot: 0 }, { t: 'c', x: 15, z: 4, r: 2.6 },
@@ -161,7 +179,7 @@ export const MAPPE = {
     breve: "I tre regni si sfidano senza bandiere. Chi cade non perde niente.",
     desc: 'Un anello di pietra dove i guerrieri dei tre regni si sfidano senza bandiere: dentro tutti possono colpire tutti, tranne i compagni di gruppo. Nessuna perdita alla morte; si rinasce alle porte.',
     porte: 4, distNicchia: 67, nicchia: 6.5, corridoio: 3,
-    terreno: { forma: 'arena', base: 2, piano: 78, bordo: 18, seme: 911 },
+    terreno: { forma: 'arena', base: 2, piano: 78, seme: 911, monti: { forma: 'poggi', alto: 12 } },
     tema: {
       cielo: '#4a6a9a', orizzonte: '#e8c8b0', nebbia: '#d0b0a0', densita: 0.0025, sole: '#ffe8c8', luce: 1.1,
       suolo: ['#3a5a26', '#5a7034'], macchie: '#7a7a3a', terra: '#5a4630', roccia: '#5a5650', lastrico: '#8a7e6e',
@@ -274,6 +292,19 @@ export function fbmMappa(x, z, oct, seed) {
   }
   return s / norm;
 }
+// Le rupi scolpite che stanno DENTRO le mappe (`pietre`: [forma, x, z, giro, misura], coordinate locali; le forme sono quelle di tools/effetti/rocce.py):
+// dove toccano terra, in cerchi [x, z, raggio] a misura 1. Da qui nascono gli ostacoli (urtiMappe) e gli spiazzi senza piante (tools/godot/esporta.mjs).
+export const PIEDI = {
+  arco: [[-13.9, 0, 5.6], [13.7, 0, 4.7]],
+  camino_alto: [[0.6, 0.4, 5.6]],
+  camino_gemelli: [[0.4, -0.8, 5.8]],
+  stelo_ago: [[0, 0, 6.4], [-4.8, 2.0, 4.4], [2.6, -5.2, 4.6]],
+  stelo_doppio: [[-3.9, 0, 7.2], [5.0, 1.6, 6.3]],
+  stelo_largo: [[0, 0, 12.0], [-9.8, -3.0, 6.0]],
+};
+export const piediPietra = ([forma, x, z, giro, misura]) => PIEDI[forma].map(([px, pz, r]) => [
+  x + (px * Math.cos(giro) + pz * Math.sin(giro)) * misura, z + (pz * Math.cos(giro) - px * Math.sin(giro)) * misura, r * misura]);
+
 const lisc = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 // ------------------------------------------------------------------ geografia
@@ -287,14 +318,33 @@ export function mappaAt(x, z) {
   return null;
 }
 
+// I monti che chiudono la mappa, a `fuori` metri dal cerchio dove si cammina: salgono in fretta fino alla prima cresta e poi restano a quell'altezza
+// (il cielo sta sopra: luna, aurora e nuvole si devono vedere da dentro). Ognuna ha i suoi: `T.monti` = { forma, alto in metri }.
+function monti(T, lx, lz, fuori) {
+  const { forma, alto } = T.monti, seme = T.seme + 5;
+  const piede = lisc(0, 34, fuori), largo = fbmMappa(lx * 0.013 + 7, lz * 0.013, 2, seme), n = fbmMappa(lx * 0.035, lz * 0.035, 3, seme + 3);
+  if (forma === 'poggi') {
+    // colline basse e tonde: a chiudere la vista ci pensano le rupi scolpite che ci stanno sopra (rupiMappa in tools/godot/esporta.mjs)
+    return piede * (5 + 6 * largo) + lisc(4, 44, fuori) * alto * lisc(0.30, 0.72, 0.62 * largo + 0.38 * n);
+  }
+  if (forma === 'tavolati') {
+    // dune alte che si appoggiano ai tavolati: le pareti sono scolpite e ci stanno sopra (rupiMappa, `bastione`)
+    return piede * (4 + 5 * n) + lisc(6, 44, fuori) * alto * lisc(0.30, 0.70, largo * 0.62 + n * 0.38);
+  }
+  // creste: dorsali affilate (`creste`) o monti larghi (`dolci`)
+  const aspro = forma === 'creste', f = aspro ? 0.021 : 0.014;
+  let c = 0, amp = 0.62;
+  for (let o = 0; o < 3; o++) { const k = 1 - Math.abs(2 * noise2(lx * f * (1 << o), lz * f * (1 << o), seme + 11 + o) - 1); c += amp * (aspro ? k * k : k); amp *= 0.42; }
+  return piede * (aspro ? 9 : 10) + lisc(2, 46, fuori) * alto * Math.min(1.15, c * (0.55 + 0.9 * largo));
+}
+
 // Altezza «grezza» in coordinate locali (senza lo spiazzo dell'arrivo).
 function grezza(m, lx, lz) {
   const T = m.terreno, d = Math.hypot(lx, lz);
   if (T.forma === 'arena') {
     // anello piano (pavimento, porte e nicchie), poi colline tutto intorno
     if (d <= T.piano) return T.base;
-    const t = (d - T.piano) / 40;
-    return T.base + t * t * T.bordo + fbmMappa(lx * 0.03, lz * 0.03, 3, T.seme) * Math.min(1, t) * 7;
+    return T.base + monti(T, lx, lz, d - T.piano);
   }
   let h;
   if (T.forma === 'lago') {
@@ -330,9 +380,11 @@ function grezza(m, lx, lz) {
   }
   // oltre il cerchio percorribile il terreno sale: montagne o dune alte fanno da confine
   const fuori = d - (m.raggio - 8);
-  if (fuori > 0) {
-    const t = fuori / 30;
-    h += t * t * T.bordo + fbmMappa(lx * 0.04, lz * 0.04, 3, T.seme + 5) * Math.min(1, t) * 14;
+  if (fuori > 0) h += monti(T, lx, lz, fuori);
+  if (fuori > -12) for (const a of T.cascate || []) {
+    if (lx * Math.sin(a) + lz * Math.cos(a) < 0) continue;
+    const k = lisc(21, 12, Math.abs(lx * Math.cos(a) - lz * Math.sin(a))) * lisc(-12, -3, fuori) * lisc(46, 32, fuori);
+    h += (T.acqua - T.fondo - 0.6 * lisc(8, 14, fuori) - h) * k;
   }
   return Math.max(1.2, h);
 }
@@ -359,6 +411,7 @@ export function urtiMappe() {
   const list = [];
   for (const id of MAPPE_IDS) {
     const m = MAPPE[id], C = m.citta;
+    for (const p of m.pietre || []) for (const [x, z, r] of piediPietra(p)) list.push({ t: 'circle', x: m.cx + x, z: m.cz + z, r });
     for (const u of m.urti || []) {
       if (u.t === 'b') list.push({ t: 'box', x: m.cx + u.x, z: m.cz + u.z, hw: u.hw, hd: u.hd, cos: Math.cos(u.rot || 0), sin: Math.sin(u.rot || 0) });
       else list.push({ t: 'circle', x: m.cx + u.x, z: m.cz + u.z, r: u.r });
@@ -394,7 +447,7 @@ export function colonneTempio(T) {
 // Il punto (locale) tocca un ostacolo della città? (margine in metri: per i branchi)
 export function occupatoMappa(id, lx, lz, margine = 0) {
   const m = MAPPE[id];
-  if (!m.citta && !m.urti) return false;
+  if (!m.citta && !m.urti && !m.pietre) return false;
   if (!m._urti) Object.defineProperty(m, '_urti', { value: urtiMappe().filter(u => mappaAt(u.x, u.z) === id), enumerable: false });
   for (const u of m._urti) {
     const r = (u.t === 'circle' ? u.r : Math.hypot(u.hw, u.hd)) + margine;

@@ -237,6 +237,46 @@ class Carta:
             col = mescola(buio, luce, t)
             self.d.ellipse((cx - w, cy - w * 0.86, cx + w, cy + w * 0.86), fill=tuple(int(v) for v in col) + (255,))
 
+    def rupe(self, forma, x, z, giro, misura, largo, alto, roccia, erba=None):
+        """Una roccia scolpita (godot/modelli/rupi.glb) vista dall'alto: ombra lunga quanto è alta, fianchi scuri, la cima chiara spostata verso la luce."""
+        r = np.random.default_rng(int(abs(x * 31 + z * 57)) + 3)
+        prof = {'bastione': 0.55, 'mura_rotte': 0.22, 'salto': 0.45, 'arco': 0.30}.get(forma, 0.86)      # quanto è profonda rispetto a quanto è larga
+        c, s = math.cos(giro), math.sin(giro)
+        ombra = min(alto * misura * 0.10, 5.0)
+
+        def orlo(k, dx=0.0, dz=0.0, lati=18, mosso=0.10, da=0.0, a=math.tau, cx=0.0, cz=0.0, rx=1.0, rz=1.0):
+            pts = []
+            for i in range(lati):
+                t = da + (a - da) * i / lati
+                q = k * misura * (1 + mosso * math.cos(3 * t + x) + mosso * 0.7 * math.cos(5 * t + z) + mosso * 0.6 * float(r.uniform(-1, 1)))
+                lx, lz = cx * misura + math.cos(t) * q * rx, cz * misura + math.sin(t) * q * rz
+                pts.append(self.p(x + dx + lx * c + lz * s, z + dz - lx * s + lz * c))
+            return pts
+        buio, piena = mescola(roccia, (18, 20, 54), 0.42), mescola(roccia, (255, 246, 222), 0.16)
+        cima = mescola(roccia, (255, 246, 222), 0.46)
+        tinta = lambda v, al=255: tuple(int(q) for q in v) + (al,)
+
+        def blocco(k, **come):
+            stato = r.bit_generator.state
+            for passo in (1.0, 0.55):
+                r.bit_generator.state = stato
+                self.d.polygon(orlo(k * 1.02, ombra * passo, ombra * passo * 1.1, **come), fill=(14, 18, 48, 62))
+            r.bit_generator.state = stato
+            self.d.polygon(orlo(k, **come), fill=tinta(buio), outline=INCHIOSTRO + (255,))
+            r.bit_generator.state = stato
+            self.d.polygon(orlo(k * 0.86, -ombra * 0.10, -ombra * 0.14, **come), fill=tinta(piena))
+            r.bit_generator.state = stato
+            self.d.polygon(orlo(k * 0.62, -ombra * 0.22, -ombra * 0.30, **come), fill=tinta(erba if erba else cima))
+        if forma == 'arco':                          # due piedi e il ponte di pietra che li unisce
+            for cx, q in ((-13.8, 5.4), (13.8, 4.8)):
+                blocco(q, cx=cx, lati=12)
+            blocco(12.5, rz=0.24, lati=22, mosso=0.05)
+        elif forma == 'torre_rotta':                 # una canna vuota
+            blocco(largo * 0.62, lati=16, mosso=0.05)
+            self.d.polygon(orlo(largo * 0.30, lati=12), fill=tinta(mescola(roccia, (12, 12, 40), 0.72)), outline=INCHIOSTRO + (200,))
+        else:
+            blocco(largo * (0.80 if forma.startswith('stelo') else 0.92), rz=prof, lati=26 if forma == 'bastione' else 18, mosso=0.07 if forma == 'mura_rotte' else 0.10)
+
     def strade(self, segmenti, larga=2.6):
         for s in segmenti:
             self.linea([(s[0], s[1]), (s[2], s[3])], larga + 1.5, (58, 44, 44, 130))
@@ -459,6 +499,13 @@ def lontana(G, mid, griglie, anteprima):
             a = math.tau * i / 16
             t = C['tempio']
             cose.append((cz + t['z'] + math.cos(a) * t['r'] * 0.8, 'colonna', (cx + t['x'] + math.sin(a) * t['r'] * 0.8, cz + t['z'] + math.cos(a) * t['r'] * 0.8)))
+    # le rocce scolpite: quelle dentro la mappa e la corona sul confine
+    forme = json.loads((DATI / 'rupi.json').read_text())
+    R = M.get('rupi') or {}
+    pietra = tuple(int(v) for v in chiara(T.get('roccia', '#5a5650'), 0.30))
+    verde = tuple(int(v) for v in chiara(suolo[1], 0.20)) if mid in ('selva', 'lago', 'arena') else None
+    for f, x, y, z, giro, mis in R.get('pezzi', []):
+        cose.append((z, 'rupe', (f, x, z, giro, mis, forme[f]['largo'], forme[f]['alto'], pietra, verde)))
     cose.sort(key=lambda e: e[0])
     base = {'bambu': (120, 172, 84), 'pino': (52, 104, 88), 'cespuglio': (104, 142, 78), 'ciliegio': (240, 160, 192), 'acero': (220, 120, 62), 'roccia': tuple(int(v) for v in chiara(T.get('roccia', '#5a5650'), 0.36))}
     for _, sp, e in cose:
@@ -469,6 +516,8 @@ def lontana(G, mid, griglie, anteprima):
         elif sp == 'colonna':
             m.disco(e[0] + 0.5, e[1] + 0.6, 1.5, (14, 18, 48, 80))
             m.disco(e[0], e[1], 1.4, (208, 202, 204, 255), INCHIOSTRO + (255,), 0.4)
+        elif sp == 'rupe':
+            m.rupe(*e)
         else:
             tn = tinte.get(sp)
             col = base.get(sp, base['pino'])
@@ -482,6 +531,9 @@ def lontana(G, mid, griglie, anteprima):
             m.tetto(cx + x, cz + z, float(u['hw']), float(u['hd']), math.cos(float(u.get('rot', 0))), math.sin(float(u.get('rot', 0))), (176, 62, 58))
         elif float(u.get('r', 0)) >= 1.0:
             m.disco(cx + x, cz + z, float(u['r']), (198, 192, 196, 255), INCHIOSTRO + (230,), 0.35)
+    if R.get('chioma'):                              # il ciliegio sacro: una chioma che copre mezza isola
+        for q in sorted(R['chioma'], key=lambda q: q[1]):          # (posti rispetto al tronco, che sta in 0,9: vedi lago.gd `_isola`)
+            m.albero('ciliegio', cx + float(q[0]), cz + 9 + float(q[2]), 1.25, (246, 168, 200))
     if M['tipo'] == 'arena':
         for i in range(8):                           # il loto cremisi inciso nel pavimento
             a = math.tau * i / 8

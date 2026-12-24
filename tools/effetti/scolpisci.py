@@ -161,10 +161,11 @@ def superficie(f, mn, mx, passo):
             else:
                 facce += [(c[1], c[2], c[3]), (c[1], c[3], c[0])]
     facce = np.array(facce, dtype=np.int64)
-    # verso delle facce: d'accordo con le normali (Godot e glTF: antiorario)
+    # verso delle facce (Godot e glTF: antiorario): lo dà la griglia, uguale per tutte; le normali dicono solo se sono tutte da girare. Deciderlo faccia per
+    # faccia lasciava dei buchi: nelle fessure le normali si contraddicono, e la faccia girata al contrario non si disegna
     fn = np.cross(p[facce[:, 1]] - p[facce[:, 0]], p[facce[:, 2]] - p[facce[:, 0]])
-    gira = (fn * nn[facce].mean(1)).sum(1) < 0
-    facce[gira] = facce[gira][:, ::-1]
+    if ((fn * nn[facce].mean(1)).sum(1) < 0).mean() > 0.5:
+        facce = facce[:, ::-1].copy()
     # le pieghe: quanto spazio libero c'è davanti alla superficie
     luce = np.zeros(len(p)); tot = 0.0
     for h, w in ((2.0, 0.45), (4.0, 0.33), (8.0, 0.22)):

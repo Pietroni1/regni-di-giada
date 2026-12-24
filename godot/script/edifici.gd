@@ -224,10 +224,12 @@ static func pagoda(lato: float, tetto_col: Color, accento: Color) -> Node3D:
 			for sz in [-1.0, 1.0]:
 				cilindro(0.2, 0.22, hm, Vector3(sx * l * 0.47, y + hm * 0.5, sz * l * 0.47), lacca, g, 10)
 		scatola(Vector3(l + 0.1, 0.26, l + 0.1), Vector3(0, y + hm - 0.13, 0), lacca, g)
-		if piano == 0:
-			scatola(Vector3(1.9, 2.4, 0.12), Vector3(0, y + 1.2, l * 0.43 + 0.05), mat(Color(0.25, 0.12, 0.08), 0.6), g)
-		else:
-			scatola(Vector3(l * 0.5, hm * 0.4, l * 0.87), Vector3(0, y + hm * 0.55, 0), lume(Color(1.0, 0.82, 0.52), 2.6, 0.4), g)
+		for lato_k in range(4):
+			var parete := Node3D.new()
+			parete.rotation.y = lato_k * PI * 0.5
+			parete.position.y = y
+			g.add_child(parete)
+			_parete_pagoda(parete, l, hm, piano, lato_k == 0, lacca)
 		var sporto := 1.5 - 0.2 * piano
 		var t := tetto(l, l, 1.5 if piano < 2 else 2.4, sporto, tetto_col, 0.8, true)
 		t.position.y = y + hm
@@ -245,6 +247,55 @@ static func pagoda(lato: float, tetto_col: Color, accento: Color) -> Node3D:
 	for sx in [-1.0, 1.0]:
 		stendardo(Vector3(sx * lato * 0.3, 0.85 + 3.0, lato * 0.43 + 0.12), 2.2, accento, g)
 	return g
+
+
+## Una parete di pagoda, sul lato +Z: tre campate fra montanti laccati, zoccolo di tavole, finestre di carta a grata che di notte si accendono; al pianterreno
+## davanti c'è la porta a due ante, ai piani alti la balaustra; sotto la gronda le mensole a incastro.
+static func _parete_pagoda(g: Node3D, l: float, hm: float, piano: int, con_porta: bool, lacca: Material) -> void:
+	var travi := legno(LEGNO)
+	var carta := lume(Color(1.0, 0.68, 0.34), 1.25, 0.4)
+	var z := l * 0.43
+	var campata := l * 0.86 / 3.0
+	for i in range(4):
+		var x := -l * 0.43 + campata * i
+		if i == 1 or i == 2:
+			scatola(Vector3(0.2, hm, 0.16), Vector3(x, hm * 0.5, z + 0.05), lacca, g)
+		# le mensole: tre pezzi incrociati, ognuno più largo di quello sotto
+		scatola(Vector3(0.24, 0.15, 0.44), Vector3(x, hm - 0.50, z + 0.20), travi, g)
+		scatola(Vector3(0.62, 0.13, 0.20), Vector3(x, hm - 0.37, z + 0.30), lacca, g)
+		scatola(Vector3(0.24, 0.13, 0.78), Vector3(x, hm - 0.25, z + 0.36), travi, g)
+	for i in range(3):
+		var x := -l * 0.43 + campata * (i + 0.5)
+		var largo := campata - 0.30
+		if con_porta and piano == 0 and i == 1:
+			for sx in [-1.0, 1.0]:
+				var xa: float = x + sx * largo * 0.25
+				scatola(Vector3(largo * 0.5 - 0.03, 2.35, 0.10), Vector3(xa, 1.18, z + 0.07), mat(Color(0.30, 0.10, 0.07), 0.55), g)
+				for yy in [0.42, 1.12, 1.86]:
+					scatola(Vector3(largo * 0.5 - 0.16, 0.05, 0.03), Vector3(xa, yy, z + 0.13), mat(ORO, 0.4, 0.8), g)
+				cilindro(0.07, 0.07, 0.05, Vector3(x + sx * 0.12, 1.2, z + 0.14), mat(ORO, 0.35, 0.9), g, 10).rotation.x = PI * 0.5
+			scatola(Vector3(largo + 0.1, 0.14, 0.2), Vector3(x, 2.43, z + 0.06), lacca, g)
+			continue
+		var zoccolo := hm * 0.26
+		scatola(Vector3(largo, zoccolo, 0.08), Vector3(x, zoccolo * 0.5, z + 0.03), travi, g)
+		scatola(Vector3(largo + 0.06, 0.09, 0.14), Vector3(x, zoccolo + 0.04, z + 0.05), lacca, g)
+		var alta := hm - zoccolo - 0.78
+		var cy := zoccolo + 0.09 + alta * 0.5
+		scatola(Vector3(largo - 0.10, alta, 0.05), Vector3(x, cy, z + 0.02), carta, g)
+		for k in range(1, 5):
+			scatola(Vector3(0.045, alta, 0.05), Vector3(x + (k / 5.0 - 0.5) * largo, cy, z + 0.055), travi, g)
+		for k in range(1, 4):
+			scatola(Vector3(largo - 0.10, 0.045, 0.05), Vector3(x, cy + (k / 4.0 - 0.5) * alta, z + 0.055), travi, g)
+		for sx in [-1.0, 1.0]:
+			scatola(Vector3(0.09, alta + 0.06, 0.09), Vector3(x + sx * (largo * 0.5 - 0.02), cy, z + 0.05), travi, g)
+	if piano > 0:
+		# la balaustra attorno al piano
+		var fuori := z + 0.46
+		scatola(Vector3(l * 0.86 + 1.1, 0.10, 0.62), Vector3(0, 0.16, z + 0.28), travi, g)
+		for yy in [0.42, 0.78]:
+			scatola(Vector3(fuori * 2.0, 0.07, 0.07), Vector3(0, yy, fuori), lacca, g)
+		for i in range(7):
+			scatola(Vector3(0.08, 0.68, 0.08), Vector3((i / 6.0 - 0.5) * fuori * 2.0, 0.50, fuori), lacca, g)
 
 
 ## Fucina: casa bassa con camino e bagliore del fuoco.
@@ -478,20 +529,40 @@ static func insegna(pos: Vector3, accento: Color, genitore: Node3D) -> void:
 		scatola(Vector3(0.14, 0.04, 0.02), pos + Vector3(0.04, y - 0.1, 0.07), oro, genitore)
 
 
+## Asta piantata a terra con un gonfalone lungo che si muove al vento (portali, arena, accampamenti): `pos` è il piede, `verso` da che parte pende.
+static func gonfalone(pos: Vector3, alta: float, accento: Color, genitore: Node3D, largo := 1.05, lungo := 3.6, logoro := 0.08, segno := 1.0, verso := 1.0) -> Node3D:
+	var g := Node3D.new()
+	g.position = pos
+	genitore.add_child(g)
+	var m := legno(LEGNO)
+	var oro := mat(ORO, 0.35, 0.8)
+	cilindro(0.055, 0.085, alta, Vector3(0, alta * 0.5, 0), m, g, 10)
+	cilindro(0.16, 0.22, 0.3, Vector3(0, 0.12, 0), pietra(PIETRA), g, 10)
+	cilindro(0.032, 0.032, largo + 0.3, Vector3(verso * (largo * 0.5 + 0.04), alta - 0.42, 0), m, g, 8).rotation.z = PI / 2.0
+	cilindro(0.1, 0.1, 0.06, Vector3(0, alta, 0), oro, g, 12)
+	cilindro(0.0, 0.07, 0.44, Vector3(0, alta + 0.24, 0), oro, g, 8)
+	Drappo.crea(g, Vector3(verso * (largo * 0.5 + 0.10), alta - 0.44, 0), largo, lungo, accento, logoro, segno)
+	return g
+
+
 ## Stendardo appeso a un'asta orizzontale (torri, pagode): telo nel colore del regno, bordo e disco d'oro, due code.
 ## La faccia guarda +z del genitore.
 static func stendardo(pos: Vector3, alto: float, accento: Color, genitore: Node3D) -> void:
-	scatola(Vector3(1.2, 0.08, 0.08), pos, legno(LEGNO), genitore)
-	scatola(Vector3(0.95, alto, 0.04), pos + Vector3(0, -alto * 0.5 - 0.05, 0), mat(accento, 0.85), genitore)
+	var asta := cilindro(0.045, 0.045, 1.3, pos, legno(LEGNO), genitore, 8)
+	asta.rotation.z = PI / 2.0
 	var oro := mat(ORO, 0.35, 0.8)
-	scatola(Vector3(0.95, 0.1, 0.05), pos + Vector3(0, -alto - 0.05, 0), oro, genitore)
-	var disco := cilindro(0.26, 0.26, 0.03, pos + Vector3(0, -alto * 0.38, 0.03), oro, genitore, 12)
-	disco.rotation.x = PI / 2.0
-	var rombo := scatola(Vector3(0.2, 0.2, 0.02), pos + Vector3(0, -alto * 0.38, 0.05), mat(accento.darkened(0.3), 0.85), genitore)
-	rombo.rotation.z = PI / 4.0
 	for sx in [-1.0, 1.0]:
-		var coda := scatola(Vector3(0.22, 0.45, 0.03), pos + Vector3(sx * 0.32, -alto - 0.3, 0), mat(accento.darkened(0.25), 0.85), genitore)
-		coda.rotation.z = sx * 0.08
+		var pomo := MeshInstance3D.new()
+		var sfera := SphereMesh.new()
+		sfera.radius = 0.08
+		sfera.height = 0.16
+		sfera.radial_segments = 12
+		sfera.rings = 6
+		pomo.mesh = sfera
+		pomo.material_override = oro
+		pomo.position = pos + Vector3(sx * 0.68, 0, 0)
+		genitore.add_child(pomo)
+	Drappo.crea(genitore, pos + Vector3(0, -0.03, 0.02), 1.05, alto + 0.55, accento, 0.06, 1.0)
 
 
 ## Torre ottagonale di pietra e intonaco con tetto ornato (sta sopra un ostacolo delle mura: raggio ≤ 2 m).
@@ -972,7 +1043,10 @@ static func fondi(radice: Node3D, vista := 0.0, respira := Callable()) -> void:
 			if arr[Mesh.ARRAY_TEX_UV] != null:
 				g.uv.append_array(arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
 			else:
-				(g.uv as PackedVector2Array).resize(base + vv.size())
+				# (non `(g.uv as PackedVector2Array).resize(…)`: allungava una copia, la mesh fusa veniva rifiutata intera e l'Arena restava senza gradinate)
+				var senza := PackedVector2Array()
+				senza.resize(vv.size())
+				g.uv.append_array(senza)
 			if arr[Mesh.ARRAY_INDEX] != null:
 				var ii := (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
 				for k in range(ii.size()):

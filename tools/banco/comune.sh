@@ -15,7 +15,7 @@ if [ ! -x "$GODOT" ]; then echo "Godot non trovato ($GODOT): vedi tools/banco/pr
 # arrivavano a finire la memoria: il sistema chiudeva una prova a caso.
 GETTONI=11                                                                 # la sessione nel cloud può usare 13,3 GB in tutto
 peso_scena() { case $1 in soglia) echo 3 ;; *) echo 2 ;; esac; }          # GB misurati: la soglia ~3, le altre scene ~2
-PESO_CLIENT=5                                                              # GB: un client intero ~5
+PESO_CLIENT=6                                                              # GB: un client intero 5,4-5,8 (24 dicembre, con le rocce e le statue scolpite)
 posto() {
   local quanti=$1 dove="/tmp/regni-posti" i f
   case $quanti in client) quanti=$PESO_CLIENT ;; *[!0-9]*) quanti=3 ;; esac      # la forma vecchia: posto client 2, posto scena 3

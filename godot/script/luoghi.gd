@@ -1348,10 +1348,7 @@ static func _bivacco(n: Node3D, s: Node3D, l: Dictionary) -> void:
 		ce.rotation = Vector3(PI / 2.0, 0.3, 0)
 	_giaciglio(s, Vector3(-2.6, 0, 5.6), 0.9, Color(0.4, 0.2, 0.16))
 	# lo stendardo dei Senza Strada: un'asta alta con un telo lacero
-	Edifici.cilindro(0.07, 0.09, 6.2, Vector3(-3.2, 3.1, -11.2), legno, s, 6)
-	for j in range(4):
-		var telo := Edifici.scatola(Vector3(1.1 - j * 0.12, 0.72, 0.03), Vector3(-2.6 + j * 0.03, 5.6 - j * 0.7, -11.2), Edifici.mat(Color(0.4, 0.13, 0.1).darkened(0.08 * j), 0.95), s)
-		telo.rotation.z = 0.05 * sin(j * 2.0)
+	Edifici.gonfalone(Vector3(-3.2, 0, -11.2), 6.2, Color(0.46, 0.14, 0.11), s, 1.2, 3.8, 0.55, 0.0)
 	_posatoio(n, Vector3(-3.2, 6.25, -11.2))
 
 

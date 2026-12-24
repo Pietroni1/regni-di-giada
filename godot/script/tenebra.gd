@@ -44,15 +44,15 @@ const TAVOLOZZE := {
 		"nebbia": Color(0.05, 0.07, 0.26), "densita": 0.005, "sole": Color(0.78, 0.84, 1.0), "sole_e": 0.9, "amb": Color(0.5, 0.56, 0.85), "amb_e": 0.95,
 		"forza": 0.45, "soglia": 0.27, "colore": 1.02},
 	"selva": {"ombra": Color(0.0, 0.02, 0.05), "mezzo": Color(0.12, 0.3, 0.45), "luce": Color(0.75, 1.0, 0.9),
-		"alto": Color(0.0, 0.02, 0.04), "basso": Color(0.03, 0.22, 0.2), "nubi": Color(0.05, 0.25, 0.2), "astro": Color(0.4, 1.0, 0.5), "tipo": 1.0,
+		"alto": Color(0.0, 0.03, 0.07), "basso": Color(0.05, 0.36, 0.36), "nubi": Color(0.05, 0.25, 0.2), "astro": Color(0.4, 1.0, 0.5), "tipo": 1.0,
 		"grande": 0.24, "stelle": 0.8, "aurora": 0.0, "galassia": 0.0, "guglie": 0.0,
-		"nebbia": Color(0.02, 0.1, 0.14), "densita": 0.0075, "sole": Color(0.85, 0.92, 1.0), "sole_e": 0.75, "amb": Color(0.5, 0.6, 0.8), "amb_e": 0.6,
-		"forza": 0.62, "soglia": 0.36, "colore": 1.0},
+		"nebbia": Color(0.03, 0.17, 0.2), "densita": 0.0062, "sole": Color(0.85, 0.92, 1.0), "sole_e": 1.0, "amb": Color(0.5, 0.62, 0.82), "amb_e": 0.9,
+		"forza": 0.5, "soglia": 0.25, "colore": 1.05},
 	"distesa": {"ombra": Color(0.05, 0.0, 0.05), "mezzo": Color(0.42, 0.16, 0.6), "luce": Color(1.0, 0.7, 0.6),
 		"alto": Color(0.07, 0.01, 0.14), "basso": Color(0.5, 0.05, 0.2), "nubi": Color(0.3, 0.08, 0.34), "astro": Color(1.0, 0.16, 0.1), "tipo": 0.0,
-		"grande": 0.17, "stelle": 0.8, "aurora": 0.0, "galassia": 0.35, "guglie": 1.0,
-		"nebbia": Color(0.26, 0.05, 0.2), "densita": 0.0055, "sole": Color(1.0, 0.85, 0.85), "sole_e": 0.9, "amb": Color(0.7, 0.5, 0.7), "amb_e": 0.62,
-		"forza": 0.6, "soglia": 0.36, "colore": 0.9},
+		"grande": 0.17, "stelle": 0.8, "aurora": 0.0, "galassia": 0.35, "guglie": 0.0,
+		"nebbia": Color(0.27, 0.07, 0.21), "densita": 0.005, "sole": Color(1.0, 0.85, 0.85), "sole_e": 1.15, "amb": Color(0.82, 0.58, 0.76), "amb_e": 0.95,
+		"forza": 0.5, "soglia": 0.25, "colore": 1.0},
 	# Lago del Cielo Capovolto: la notte più limpida del gioco, galassia e aurora sopra lo specchio
 	"lago": {"ombra": Color(0.01, 0.02, 0.08), "mezzo": Color(0.2, 0.36, 0.72), "luce": Color(0.9, 0.96, 1.0),
 		"alto": Color(0.01, 0.02, 0.1), "basso": Color(0.1, 0.24, 0.52), "nubi": Color(0.16, 0.24, 0.5), "astro": Color(0.94, 0.97, 1.0), "tipo": 1.0,
@@ -63,7 +63,7 @@ const TAVOLOZZE := {
 	"vestigia": {"ombra": Color(0.03, 0.03, 0.08), "mezzo": Color(0.34, 0.3, 0.55), "luce": Color(0.94, 0.9, 1.0),
 		"alto": Color(0.03, 0.03, 0.1), "basso": Color(0.3, 0.24, 0.46), "nubi": Color(0.26, 0.22, 0.38), "astro": Color(0.9, 0.86, 1.0), "tipo": 1.0,
 		"grande": 0.26, "stelle": 1.0, "aurora": 0.0, "galassia": 0.3, "guglie": 1.0,
-		"nebbia": Color(0.17, 0.15, 0.3), "densita": 0.0048, "sole": Color(0.84, 0.84, 1.0), "sole_e": 1.15, "amb": Color(0.56, 0.54, 0.8), "amb_e": 0.95,
+		"nebbia": Color(0.17, 0.15, 0.3), "densita": 0.0048, "sole": Color(0.84, 0.84, 1.0), "sole_e": 1.15, "amb": Color(0.58, 0.56, 0.8), "amb_e": 1.2,
 		"forza": 0.4, "soglia": 0.2, "colore": 1.0},
 	"arena": {"ombra": Color(0.04, 0.0, 0.06), "mezzo": Color(0.45, 0.16, 0.55), "luce": Color(1.0, 0.8, 0.9),
 		"alto": Color(0.04, 0.01, 0.1), "basso": Color(0.35, 0.06, 0.35), "nubi": Color(0.3, 0.1, 0.4), "astro": Color(1.0, 0.45, 0.95), "tipo": 1.0,
@@ -89,6 +89,13 @@ const GIORNO := {
 	"aurora": {"alto": Color(0.20, 0.44, 0.80), "basso": Color(0.84, 0.90, 0.97), "nebbia": Color(0.80, 0.87, 0.95), "densita": 0.0022,
 		"sole": Color(1.0, 0.97, 0.9), "sole_e": 1.05, "amb": Color(0.7, 0.8, 0.97), "amb_e": 0.62, "colore": 1.04},
 }
+## Le catene di monti dipinte in fondo al cielo (tenebra_cielo.gdshader), dietro a quelle vere: quanto sono alte e di che forma
+## (0 pilastri, 1 tavolati, 2 creste, 3 monti innevati). Le stesse di giorno e di notte: cambia solo l'aria.
+const MONTI := {"selva": [1.0, 0.0], "arena": [0.9, 0.0], "distesa": [0.85, 1.0], "vestigia": [1.0, 2.0], "lago": [1.0, 3.0]}
+## I valori che servono a dipingere il cielo altrove (cielo.gdshaderinc): li copia `copia_cielo`.
+const VALORI_CIELO := ["alto", "basso", "nubi", "astro", "astro_dir", "astro_forza", "tipo", "grande", "sole_dir", "sole_col", "sole_forza", "orizzonte",
+	"orizzonte_forza", "coperto", "lampo", "foschia", "foschia_forza", "stelle", "aurora", "galassia", "guglie_forza", "monti", "monti_forma"]
+static var volta: ShaderMaterial        # la cupola di adesso
 const CHIAVI_COLORE := ["ombra", "mezzo", "luce", "alto", "basso", "nubi", "astro", "nebbia", "sole", "amb"]
 const CHIAVI_NUMERO := ["tipo", "densita", "sole_e", "amb_e", "forza", "soglia", "colore", "grande", "stelle", "aurora", "galassia", "guglie",
 	"contrasto", "scuro", "fondo", "bordi", "nitidezza", "glow", "bloom", "glow_soglia"]
@@ -122,7 +129,7 @@ var _mat_nebbia: ShaderMaterial
 var _nebbia_mappa: FogVolume          # i banchi bassi delle mappe lontane (Selva, Distesa, Arena)
 var _mat_mappe: Dictionary = {}       # id della mappa → materiale con le sue altezze
 var _rumore_nebbia: NoiseTexture3D
-const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.8, "vestigia": 1.3, "lago": 0.35}     # quanta nebbia bassa, rispetto al mondo dei regni
+const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.8, "vestigia": 0.85, "lago": 0.35}     # quanta nebbia bassa, rispetto al mondo dei regni
 var _t_luci := 0.0
 var _ora: Dictionary = {}
 var _meta := "sangue"
@@ -162,6 +169,7 @@ func _ready() -> void:
 	_cupola.mesh = sfera
 	_cielo = ShaderMaterial.new()
 	_cielo.shader = preload("res://shader/tenebra_cielo.gdshader")
+	volta = _cielo
 	_cupola.material_override = _cielo
 	_cupola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cupola.extra_cull_margin = 16384.0
@@ -370,6 +378,16 @@ func _meta_valori() -> Dictionary:
 	return v
 
 
+## Passa a un altro materiale il cielo di adesso, com'è dipinto sulla volta.
+static func copia_cielo(m: ShaderMaterial) -> void:
+	if volta == null:
+		return
+	for k in VALORI_CIELO:
+		var v = volta.get_shader_parameter(k)
+		if v != null:
+			m.set_shader_parameter(k, v)
+
+
 func _process(dt: float) -> void:
 	if scuro():
 		_vela_un_po()
@@ -504,6 +522,9 @@ func _applica_valori() -> void:
 		_cielo.set_shader_parameter(k, float(_ora[k]))
 	_cielo.set_shader_parameter("sole_col", _ora.sole_disco)
 	_cielo.set_shader_parameter("guglie_forza", float(_ora.guglie))
+	var in_fondo: Array = MONTI.get(_meta, [0.0, 0.0])
+	_cielo.set_shader_parameter("monti", float(in_fondo[0]))
+	_cielo.set_shader_parameter("monti_forma", float(in_fondo[1]))
 	_cielo.set_shader_parameter("lampo", lampo)
 	# con la nebbia fitta anche il cielo si vela, soprattutto verso l'orizzonte
 	_cielo.set_shader_parameter("foschia", _ora.nebbia)
@@ -983,15 +1004,100 @@ static func _mesh_funghi() -> ArrayMesh:
 static func mesh_cespo() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const LATI := 12
+	const GIRI := 5
+	var base := 0
 	for f in [[0.0, 0.0, 1.0], [0.5, 0.2, 0.7], [-0.4, 0.35, 0.6], [0.1, -0.45, 0.65]]:
-		var c := SphereMesh.new()
-		c.radius = 0.55 * float(f[2])
-		c.height = 0.5 * float(f[2])
-		c.is_hemisphere = true
-		c.radial_segments = 10
-		c.rings = 4
-		st.append_from(c, 0, Transform3D(Basis(), Vector3(float(f[0]), 0.0, float(f[1]))))
+		var r := 0.55 * float(f[2])
+		for j in range(GIRI + 1):
+			var su := float(j) / GIRI * PI * 0.5
+			for i in range(LATI + 1):
+				var a := TAU * (i % LATI) / LATI
+				# bozzi di foglie: il contorno liscio di una mezza palla si vedeva
+				var bozzo := 1.0 + 0.10 * sin(a * 5.0 + j * 2.1 + float(f[0]) * 9.0) * cos(su) + 0.07 * sin(a * 3.0 - j * 1.7 + float(f[1]) * 7.0)
+				st.set_uv(Vector2(float(i) / LATI, float(j) / GIRI))
+				st.add_vertex(Vector3(float(f[0]) + cos(a) * cos(su) * r * bozzo, sin(su) * r * 0.92 * bozzo, float(f[1]) + sin(a) * cos(su) * r * bozzo))
+		for j in range(GIRI):
+			for i in range(LATI):
+				var q := base + j * (LATI + 1) + i
+				for v in [q, q + LATI + 1, q + 1, q + 1, q + LATI + 1, q + LATI + 2]:
+					st.add_index(v)
+		base += (GIRI + 1) * (LATI + 1)
+	st.generate_normals()
 	return st.commit()
+
+
+static var _fiori: ArrayMesh
+static var _mat_fiori: ShaderMaterial
+
+
+## I fiori dei prati: un ciuffo di gigli ragno (sei petali stretti che si arricciano all'indietro e gli stami lunghi in su), con le foglie a nastro ai piedi.
+## Nella tradizione orientale segnano i sentieri di chi se n'è andato: per questo nelle Vestigia sono rossi.
+static func mesh_fiori() -> ArrayMesh:
+	if _fiori != null:
+		return _fiori
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quanti := [0]                   # (in un elenco: una funzione al volo si porta dietro una copia dei numeri, non il numero)
+	# una lista di sezioni (punto, mezza larghezza, direzione di lato, verso il dentro): una striscia piegata a V
+	var striscia := func(sezioni: Array, che: float) -> void:
+		var da: int = quanti[0]
+		for k in range(sezioni.size()):
+			var t := float(k) / (sezioni.size() - 1)
+			var p: Vector3 = sezioni[k][0]
+			var w: float = sezioni[k][1]
+			for u in [-1.0, 0.0, 1.0]:
+				st.set_uv(Vector2(che, t))
+				st.add_vertex(p + (sezioni[k][2] as Vector3) * u * w + (sezioni[k][3] as Vector3) * absf(u) * w * 0.35)
+		quanti[0] = da + sezioni.size() * 3
+		for k in range(sezioni.size() - 1):
+			for i in range(2):
+				var q := da + k * 3 + i
+				for v in [q, q + 3, q + 1, q + 1, q + 3, q + 4]:
+					st.add_index(v)
+	for f in [[0.02, 0.03, 0.62, 1.0, 0.0], [0.30, 0.12, 0.47, 0.82, 1.1], [-0.27, 0.20, 0.52, 0.88, 2.3], [0.10, -0.32, 0.42, 0.78, 3.9], [-0.20, -0.22, 0.34, 0.66, 5.2]]:
+		var piede := Vector3(float(f[0]) * 0.55, -0.03, float(f[1]) * 0.55)
+		var cima := Vector3(float(f[0]), float(f[2]), float(f[1]))
+		var g: float = f[3]
+		var asse := (cima - Vector3(float(f[0]) * 0.55, 0, float(f[1]) * 0.55)).normalized()
+		striscia.call([[piede, 0.016, Vector3(1, 0, 0), Vector3(0, 0, 1)], [piede.lerp(cima, 0.5) + Vector3(0, 0.03, 0), 0.013, Vector3(1, 0, 0), Vector3(0, 0, 1)], [cima, 0.012, Vector3(1, 0, 0), Vector3(0, 0, 1)]], 0.0)
+		for k in range(6):
+			var a := TAU * k / 6.0 + float(f[4])
+			var fuori := Vector3(sin(a), 0, cos(a))
+			var lato := Vector3(fuori.z, 0, -fuori.x)
+			var p := cima
+			var sez: Array = []
+			for j in range(5):
+				var t := j / 4.0
+				# sale, si apre e si arriccia all'indietro
+				var verso := 0.55 + 2.55 * t * t
+				var avanti := fuori * sin(verso) + asse * cos(verso)
+				if j > 0:
+					p += avanti * 0.27 * g / 4.0 * (1.25 - 0.4 * t)
+				sez.append([p, 0.030 * g * pow(sin(PI * (0.12 + 0.86 * t)), 0.8), lato, asse * sin(verso) - fuori * cos(verso)])
+			striscia.call(sez, 1.0)
+			# uno stame per petalo: esce fra due petali e si piega in su
+			var b := a + PI / 6.0
+			var fs := Vector3(sin(b), 0, cos(b))
+			var ls := Vector3(fs.z, 0, -fs.x)
+			striscia.call([[cima, 0.004, ls, Vector3.ZERO], [cima + (fs * 0.13 + asse * 0.05) * g, 0.004, ls, Vector3.ZERO], [cima + (fs * 0.20 + asse * 0.17) * g, 0.008, ls, Vector3.ZERO]], 0.5)
+	for k in range(9):
+		var a := TAU * k / 9.0 + 0.4 * sin(k * 2.3)
+		var fuori := Vector3(sin(a), 0, cos(a))
+		var lato := Vector3(fuori.z, 0, -fuori.x)
+		var l := 0.30 + 0.12 * sin(k * 1.9)
+		striscia.call([[fuori * 0.05 + Vector3(0, -0.03, 0), 0.020, lato, Vector3.UP], [fuori * 0.18 + Vector3(0, l * 0.75, 0), 0.024, lato, Vector3.UP], [fuori * 0.38 + Vector3(0, l * 0.80, 0), 0.016, lato, Vector3.UP],
+			[fuori * 0.52 + Vector3(0, l * 0.45, 0), 0.002, lato, Vector3.UP]], 0.0)
+	st.generate_normals()
+	_fiori = st.commit()
+	return _fiori
+
+
+static func materia_fiori() -> ShaderMaterial:
+	if _mat_fiori == null:
+		_mat_fiori = ShaderMaterial.new()
+		_mat_fiori.shader = load("res://shader/fiore_notte.gdshader")
+	return _mat_fiori
 
 
 ## Funghi luminosi ai piedi di un albero su tre e cespi fioriti accanto ai cespugli (tronchi e cespugli sono già
@@ -1011,11 +1117,11 @@ func _semina_funghi() -> void:
 			var ang := float(n) * 2.399
 			if String(specie) == "cespuglio":
 				if n % 2 == 0:
-					var x := float(e[0]) + cos(ang) * 1.1
-					var z := float(e[2]) + sin(ang) * 1.1
-					var k := 0.7 + 0.6 * fposmod(float(n) * 0.618, 1.0)
+					var x := float(e[0]) + cos(ang) * 1.9
+					var z := float(e[2]) + sin(ang) * 1.9
+					var k := 0.95 + 0.55 * fposmod(float(n) * 0.618, 1.0)
 					var cf: Color = fiori[n % 3]
-					cespi.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * k), Vector3(x, Dati.altezza(x, z) - 0.05, z)), Color(cf.r, cf.g, cf.b, 0.0)])
+					cespi.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * k), Vector3(x, Dati.altezza(x, z) - 0.03, z)), Color(cf.r, cf.g, cf.b, 0.0)])
 			elif n % 3 == 0:
 				var x2 := float(e[0]) + cos(ang) * 0.85
 				var z2 := float(e[2]) + sin(ang) * 0.85
@@ -1024,7 +1130,7 @@ func _semina_funghi() -> void:
 				funghi.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * k2), Vector3(x2, Dati.altezza(x2, z2) - 0.02, z2)), Color(cl.r, cl.g, cl.b, 1.0)])
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shader/tenebra_fungo.gdshader")
-	for coppia in [[_mesh_funghi(), funghi], [mesh_cespo(), cespi]]:
+	for coppia in [[_mesh_funghi(), funghi, mat], [mesh_fiori(), cespi, materia_fiori()]]:
 		var voci: Array = coppia[1]
 		if voci.is_empty():
 			continue
@@ -1038,7 +1144,7 @@ func _semina_funghi() -> void:
 			mm.set_instance_color(i, voci[i][1])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.material_override = mat
+		mi.material_override = coppia[2]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_cristalli.add_child(mi)
 
@@ -1171,15 +1277,15 @@ const LUCI_MAPPE := {
 		"fiori": [Color(1.0, 0.35, 0.3), Color(1.0, 0.55, 0.2), Color(0.9, 0.3, 0.8)],
 		"cristalli": [Color(1.0, 0.2, 0.25), Color(0.85, 0.25, 1.0), Color(1.0, 0.45, 0.15)], "rocce": 2,
 		"chioma": [Color(1.0, 0.45, 0.6), 0.55, 0.08]},
-	"lago": {"funghi": [Color(1.0, 0.6, 0.85), Color(0.5, 0.9, 1.0)], "ogni": 4,
+	"lago": {"funghi": [Color(1.0, 0.6, 0.85), Color(0.5, 0.9, 1.0)], "ogni": 4, "ciuffi": 2,
 		"fiori": [Color(1.0, 0.55, 0.8), Color(0.55, 0.9, 1.0), Color(1.0, 0.85, 0.5)], "cristalli": [Color(0.5, 0.9, 1.0), Color(0.8, 0.7, 1.0)], "rocce": 2,
-		"chioma": [Color(1.0, 0.7, 0.95), 0.45, 0.12]},
-	"vestigia": {"funghi": [Color(0.7, 0.5, 1.0), Color(0.5, 0.6, 1.0)], "ogni": 3,
-		"fiori": [Color(0.75, 0.6, 1.0), Color(0.6, 0.7, 1.0)], "cristalli": [Color(0.7, 0.45, 1.0), Color(0.55, 0.6, 1.0)], "rocce": 3,
+		"chioma": [Color(1.0, 0.7, 0.95), 0.45, 0.12], "verdi": [Color(0.42, 0.86, 0.96), 0.5, 0.05]},          # verdi: pini e cespugli (col rosa dei ciliegi erano grigi)
+	"vestigia": {"funghi": [Color(0.7, 0.5, 1.0), Color(0.5, 0.6, 1.0)], "ogni": 3, "ciuffi": 4,
+		"fiori": [Color(1.0, 0.10, 0.14), Color(0.95, 0.08, 0.20), Color(1.0, 0.16, 0.12), Color(0.86, 0.78, 1.0)], "cristalli": [Color(0.7, 0.45, 1.0), Color(0.55, 0.6, 1.0)], "rocce": 3,
 		"chioma": [Color(0.55, 0.5, 0.75), 0.5, 0.03]},
-	"arena": {"funghi": [Color(1.0, 0.5, 0.9), Color(0.8, 0.45, 1.0)], "ogni": 4,
+	"arena": {"funghi": [Color(1.0, 0.5, 0.9), Color(0.8, 0.45, 1.0)], "ogni": 4, "ciuffi": 3,
 		"fiori": [Color(1.0, 0.45, 0.8), Color(0.8, 0.4, 1.0)], "cristalli": [Color(1.0, 0.4, 0.9)], "rocce": 3,
-		"chioma": [Color(1.0, 0.62, 0.95), 0.5, 0.1]},
+		"chioma": [Color(1.0, 0.62, 0.95), 0.5, 0.1], "verdi": [Color(0.55, 0.62, 1.0), 0.5, 0.04]},
 }
 static var _mat_luci: Dictionary = {}
 
@@ -1220,6 +1326,7 @@ static func luci_mappa(radice: Node3D, id: String, veg: Dictionary, centro: Vect
 	var funghi: Array = [[], [], [], []]
 	var cespi: Array = [[], [], [], []]
 	var cristalli: Array = [[], [], [], []]
+	var acqua := float((Dati.gioco.MAPPE[id].terreno as Dictionary).get("acqua", -1000.0)) + 0.12
 	var n := 0
 	for specie in veg:
 		for e in veg[specie]:
@@ -1236,10 +1343,17 @@ static func luci_mappa(radice: Node3D, id: String, veg: Dictionary, centro: Vect
 					var cc: Color = t.cristalli[n % (t.cristalli as Array).size()]
 					cristalli[spicchio].append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.6 + 1.0 * chi)), Vector3(x, Mappe.altezza(x, z) - 0.15, z)), cc])
 			elif String(specie) == "cespuglio":
-				var x2 := px + cos(ang) * 1.1
-				var z2 := pz + sin(ang) * 1.1
-				var cf: Color = t.fiori[n % (t.fiori as Array).size()]
-				cespi[spicchio].append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.7 + 0.6 * chi)), Vector3(x2, Mappe.altezza(x2, z2) - 0.05, z2)), Color(cf.r, cf.g, cf.b, 0.0)])
+				# i ciuffi di gigli attorno al cespuglio, fuori dalle sue foglie (a un metro dal centro ci stavano dentro)
+				for k in range(int(t.get("ciuffi", 1))):
+					var a2 := ang + k * 2.2
+					var lungi := 1.75 + 0.55 * fposmod(chi + k * 0.37, 1.0) + 0.45 * k
+					var x2 := px + cos(a2) * lungi
+					var z2 := pz + sin(a2) * lungi
+					var y2 := Mappe.altezza(x2, z2)
+					if y2 < acqua:
+						continue
+					var cf: Color = t.fiori[(n + k) % (t.fiori as Array).size()]
+					cespi[spicchio].append([Transform3D(Basis(Vector3.UP, a2).scaled(Vector3.ONE * (0.95 + 0.55 * fposmod(chi + k * 0.618, 1.0))), Vector3(x2, y2 - 0.03, z2)), Color(cf.r, cf.g, cf.b, 0.0)])
 			elif n % int(t.ogni) == 0:
 				var x3 := px + cos(ang) * 0.8
 				var z3 := pz + sin(ang) * 0.8
@@ -1247,7 +1361,7 @@ static func luci_mappa(radice: Node3D, id: String, veg: Dictionary, centro: Vect
 				funghi[spicchio].append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.9 + 1.2 * chi)), Vector3(x3, Mappe.altezza(x3, z3) - 0.02, z3)), Color(cl.r, cl.g, cl.b, 1.0)])
 	for k in range(4):
 		_spargi_luci(radice, _mesh_funghi(), funghi[k], _mat_luce("fungo"))
-		_spargi_luci(radice, mesh_cespo(), cespi[k], _mat_luce("fungo"))
+		_spargi_luci(radice, mesh_fiori(), cespi[k], materia_fiori())
 		_spargi_luci(radice, _mesh_cristallo(), cristalli[k], _mat_luce("cristallo"))
 
 

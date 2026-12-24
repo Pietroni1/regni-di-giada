@@ -12,6 +12,7 @@ uniform float soglia = 0.42;
 uniform vec3 tinta_notte : source_color = vec3(0.6, 0.85, 1.0);
 uniform float forza_notte = 0.3;
 uniform float luce_notte = 0.0;
+uniform float cenere = 0.0;          // quanto colore perdono le foglie (le Vestigia)
 global uniform float notte;
 
 varying vec3 tinta;
@@ -107,6 +108,7 @@ void fragment() {
 	else { col = mix(vec3(0.22, 0.42, 0.14), vec3(0.42, 0.62, 0.22), id); segno = vec3(0.62, 0.78, 0.36); }
 	vec3 foglia = mix(col, segno, clamp(vena, 0.0, 1.0) * 0.55) * luce * tinta * scuro;
 	float grigio = dot(foglia, vec3(0.3, 0.55, 0.15));
+	foglia = mix(foglia, vec3(1.06, 1.0, 0.92) * grigio, cenere);
 	foglia = mix(foglia, mix(foglia, vec3(grigio), 0.5) * tinta_notte * 1.2, notte * forza_notte);
 	ALBEDO = foglia;
 	EMISSION = foglia * tinta_notte * (0.4 + 0.6 * id) * luce_notte * notte;

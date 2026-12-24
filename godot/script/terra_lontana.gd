@@ -27,6 +27,7 @@ static func crea(id_mappa: String) -> TerraLontana:
 func _costruisci() -> void:
 	_terreno()
 	_piante()
+	Rupi.semina(self, id, def, _materiali[id])
 	if String(def.tipo) == "arena":
 		_arena()
 	else:
@@ -87,6 +88,7 @@ func _terreno() -> void:
 		mat.set_shader_parameter("strati_notte", Mondo.strati_da(STRATI.get(id, STRATI.arena), true))
 		mat.set_shader_parameter("giranti", Mondo.senza_verso(STRATI.get(id, STRATI.arena)))
 		mat.set_shader_parameter("variazione", Mondo._immagine("res://texture/variazione.png"))
+		mat.set_shader_parameter("confine", float(def.raggio) + (30.0 if def.tipo == "arena" else 2.0))
 		if def.tema.has("grigio"):
 			mat.set_shader_parameter("grigio", float(def.tema.grigio))
 			mat.set_shader_parameter("tinta", Color(String(def.tema.get("tinta", "#ffffff"))))
@@ -377,12 +379,17 @@ func _piante() -> void:
 		chioma.set_shader_parameter("tinta_notte", di_notte[0])
 		chioma.set_shader_parameter("forza_notte", float(di_notte[1]))
 		chioma.set_shader_parameter("luce_notte", float(di_notte[2]))
+	chioma.set_shader_parameter("cenere", float(def.tema.get("grigio", 0.0)))
+	var verdi := chioma
+	var altri: Array = Tenebra.LUCI_MAPPE.get(id, {}).get("verdi", [])
+	if altri.size() == 3:
+		verdi = chioma.duplicate()
+		verdi.set_shader_parameter("tinta_notte", altri[0])
+		verdi.set_shader_parameter("forza_notte", float(altri[1]))
+		verdi.set_shader_parameter("luce_notte", float(altri[2]))
 	var corteccia := ShaderMaterial.new()
 	corteccia.shader = preload("res://shader/corteccia.gdshader")
-	var roccia := ShaderMaterial.new()
-	roccia.shader = preload("res://shader/roccia.gdshader")
-	roccia.set_shader_parameter("tinta", _tema("roccia", Color.WHITE).lightened(0.35))
-	roccia.set_shader_parameter("muschio_forza", 0.0 if float(def.tema.get("dune", 0)) > 0.0 else 0.8)
+	var roccia := Rupi.materia(id, _materiali[id], Rupi.MASSI)
 	var tinte_tema: Dictionary = def.tema.get("tinte", {})
 	var liste: Dictionary = def.vegetazione
 	for specie in liste:
@@ -395,7 +402,7 @@ func _piante() -> void:
 				for i in range(arr.size()):
 					if i % 3 == v:
 						parte.append(arr[i])
-				Mondo.semina(self, _forme.get("roccia_%d" % (v + 1)), roccia, parte, 1.2, 0.15, [], true, 200.0)
+				Mondo.semina(self, Rupi.forma("masso_%d" % (v + 1)), roccia, parte, 1.2, 0.15, [], true, 200.0)
 			continue
 		var tinte: Array = []
 		for c in tinte_tema.get(specie, ["#ffffff"]):
@@ -406,7 +413,14 @@ func _piante() -> void:
 		# più in là, nella nebbia, bastano le chiome
 		var bambu: bool = specie == "bambu"
 		Mondo.semina(self, _forme.get(specie + "_tronco"), corteccia, arr, 1.0, 0.0, [], specie != "cespuglio" and not bambu, 120.0 if bambu else minf(vista, 170.0))
-		Mondo.semina(self, _forme.get(specie + "_chioma"), chioma, arr, 1.0, 0.0, tinte, true, vista)
+		Mondo.semina(self, _forme.get(specie + "_chioma"), verdi if specie in ["pino", "cespuglio"] else chioma, arr, 1.0, 0.0, tinte, true, vista)
+	# i pini in piedi sulle rupi che chiudono la vista (rupi.gd): si vedono da tutta la mappa
+	var pini: Array = def.rupi.pini if def.get("rupi") != null else []
+	var tinte_pini: Array = []
+	for c in tinte_tema.get("pino", ["#ffffff"]):
+		tinte_pini.append(Color(String(c)))
+	Mondo.semina(self, _forme.get("pino_tronco"), corteccia, pini, 1.0, 0.0, [], false, 260.0)
+	Mondo.semina(self, _forme.get("pino_chioma"), verdi, pini, 1.0, 0.0, tinte_pini, false, 420.0)
 	# funghi, fiori e cristalli che si accendono di notte, nei colori della mappa
 	Tenebra.luci_mappa(self, id, liste, Vector2(float(def.cx), float(def.cz)))
 
@@ -436,8 +450,7 @@ func _arrivo() -> void:
 		radice.add_child(lan)
 	# stendardi della mappa
 	for sx in [-1.0, 1.0]:
-		var asta := Edifici.cilindro(0.07, 0.09, 6.0, Vector3(sx * 5.5, 3.0, 12.5), Edifici.legno(Edifici.LEGNO), radice, 8)
-		Edifici.scatola(Vector3(0.9, 2.6, 0.04), Vector3(0.52, 1.5, 0), Edifici.mat(accento, 0.85), asta)
+		Edifici.gonfalone(Vector3(sx * 5.5, 0, 12.5), 6.2, accento, radice, 1.1, 3.8, 0.45 if id == "vestigia" else 0.08, 2.0 if id == "vestigia" else 1.0, sx)
 
 
 # ------------------------------------------------------------------ rovine e paesaggio (solo decorazione)
@@ -446,10 +459,6 @@ func _rovine() -> void:
 	rng.seed = hash(id)
 	var R := float(def.raggio)
 	var dune := float(def.tema.get("dune", 0)) > 0.0
-	var roccia := ShaderMaterial.new()
-	roccia.shader = preload("res://shader/roccia.gdshader")
-	roccia.set_shader_parameter("muschio_forza", 0.0 if dune else 0.7)
-	roccia.set_shader_parameter("tinta", _tema("roccia").lightened(0.45))
 	var tetto := _tema("tetto", Color(0.3, 0.15, 0.1)).darkened(0.25)
 	var rovine := Node3D.new()
 	rovine.name = "Rovine"
@@ -471,38 +480,6 @@ func _rovine() -> void:
 		p.rotation = Vector3(rng.randf_range(-0.05, 0.05), rng.randf() * TAU, rng.randf_range(-0.06, 0.06))
 		rovine.add_child(p)
 		fatti += 1
-	# pinnacoli e massi oltre il confine percorribile: fanno da cornice
-	for k in range(26 if dune else 14):
-		var a := TAU * (k + rng.randf() * 0.6) / (26.0 if dune else 14.0)
-		var d := R + rng.randf_range(6.0, 30.0)
-		var lx := sin(a) * d
-		var lz := cos(a) * d
-		var alto := rng.randf_range(8.0, 22.0) if dune else rng.randf_range(5.0, 12.0)
-		var base := rng.randf_range(2.2, 4.5)
-		var pin := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = base * rng.randf_range(0.45, 0.8)
-		c.bottom_radius = base
-		c.height = alto
-		c.radial_segments = 7
-		c.rings = 3
-		pin.mesh = c
-		pin.material_override = roccia
-		pin.position = _suolo(lx, lz) - origine + Vector3(0, alto * 0.45, 0)
-		pin.rotation = Vector3(rng.randf_range(-0.08, 0.08), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))
-		rovine.add_child(pin)
-		if dune and rng.randf() < 0.5:
-			# cappello di roccia più larga in cima (erosione del vento)
-			var cap := MeshInstance3D.new()
-			var cc := CylinderMesh.new()
-			cc.top_radius = base * 1.1
-			cc.bottom_radius = base * 0.7
-			cc.height = 1.6
-			cc.radial_segments = 7
-			cap.mesh = cc
-			cap.material_override = roccia
-			cap.transform = pin.transform * Transform3D(Basis.IDENTITY, Vector3(0, alto * 0.5 + 0.6, 0))
-			rovine.add_child(cap)
 
 
 func _vicino_obelisco(lx: float, lz: float, r: float) -> bool:
@@ -612,9 +589,8 @@ func _arena() -> void:
 		if _vicino_porta(a, porte, vuoto + 0.05):
 			continue
 		var r := R + 2.0 + 4 * 2.6 - 0.6
-		var asta := Edifici.cilindro(0.08, 0.1, 7.0, Vector3(sin(a) * r, 1.0 + 3 * 0.95 + 3.5, cos(a) * r), Edifici.legno(Edifici.LEGNO), radice, 8)
-		Edifici.scatola(Vector3(1.0, 3.0, 0.05), Vector3(0.55, 1.6, 0), Edifici.mat(colori[k % colori.size()], 0.85), asta)
-		asta.rotation.y = a
+		var gonfalone := Edifici.gonfalone(Vector3(sin(a) * r, 1.0 + 3 * 0.95, cos(a) * r), 7.0, colori[k % colori.size()], radice, 1.3, 4.6)
+		gonfalone.rotation.y = a
 
 
 func _vicino_porta(a: float, porte: int, mezzo: float) -> bool:

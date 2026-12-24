@@ -44,6 +44,7 @@ static func crea(t: TerraLontana) -> void:
 	_torre(t, s, v, C, M, posatoi)
 	_sparsi(t, s, C, rng, posatoi, cupi)
 	_acquedotto(t, s, M, rng)
+	_gigli(t, C)
 	cupi.append(t._suolo(float(C.tempio.x), float(C.tempio.z) + 14.0))
 	cupi.append(t._suolo(float(C.porta.x), float(C.porta.z)))
 	cupi.append(t._suolo(float(C.torre.x), float(C.torre.z)))
@@ -82,15 +83,11 @@ static func _macerie(g: Node3D, pos: Vector3, quante: int, raggio: float, m: Mat
 		b.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
 
 
-## Uno stendardo lacero appeso a un'asta orizzontale: strisce di stoffa di lunghezze diverse.
-static func _drappo(g: Node3D, pos: Vector3, largo: float, lungo: float, M: Dictionary, rng: RandomNumberGenerator, lungo_x := true) -> void:
-	var n := 5
-	for k in range(n):
-		var l := lungo * rng.randf_range(0.45, 1.0)
-		var o := (float(k) + 0.5) / n - 0.5
-		var dim := Vector3(largo / n * 0.92, l, 0.03) if lungo_x else Vector3(0.03, l, largo / n * 0.92)
-		var p := pos + (Vector3(o * largo, -l * 0.5, 0) if lungo_x else Vector3(0, -l * 0.5, o * largo))
-		Scenografia._senza_ombra(Edifici.scatola(dim, p, M.straccio, g))
+## Uno stendardo lacero appeso a un'asta orizzontale, col segno dell'anello spezzato.
+static func _drappo(g: Node3D, pos: Vector3, largo: float, lungo: float, _M: Dictionary, rng: RandomNumberGenerator, lungo_x := true) -> void:
+	for k in range(5):
+		rng.randf()          # (le cinque strisce di prima: quello che viene dopo resta dov'era)
+	Drappo.crea(g, pos, largo, lungo, Color(0.52, 0.09, 0.11), 0.6, 2.0, 0.0 if lungo_x else PI / 2.0, 200.0)
 
 
 # ------------------------------------------------------------------ la Porta dei Giuramenti
@@ -113,7 +110,8 @@ static func _porta(t: TerraLontana, s: Node3D, C: Dictionary, M: Dictionary, pos
 			Edifici.scatola(Vector3(0.5, alto, 0.3), c + Vector3(ax * 1.5, 1.3 + alto * 0.5, -2.3), M.chiara, g)
 		# la nicchia col lume, verso chi arriva
 		Edifici.scatola(Vector3(1.3, 2.2, 0.25), c + Vector3(0, 3.6, -2.22), M.nera, g)
-		Scenografia._senza_ombra(Edifici.scatola(Vector3(0.5, 0.9, 0.12), c + Vector3(0, 3.3, -2.34), M.lume, g))
+		Edifici.cilindro(0.34, 0.14, 0.26, c + Vector3(0, 2.83, -2.46), M.ferro, g, 12)
+		Statue.fiammella(VIOLA, g, c + Vector3(0, 2.95, -2.46), 1.35, 170.0)
 		if sx < 0.0:
 			# il pilone intero: cornice, merli rotti e il moncone dell'architrave che sporge sul vuoto
 			Edifici.scatola(Vector3(5.2, 0.5, 5.2), c + Vector3(0, 1.3 + alto + 0.25, 0), M.chiara, g)
@@ -211,10 +209,45 @@ static func _via(t: TerraLontana, s: Node3D, v: Node3D, C: Dictionary, M: Dictio
 			Edifici.scatola(Vector3(0.44, 0.05, 0.44), Vector3(-sx * 1.15, 3.98, 0), M.ferro, g)
 			Edifici.scatola(Vector3(0.44, 0.05, 0.44), Vector3(-sx * 1.15, 3.42, 0), M.ferro, g)
 			if acceso:
-				Scenografia._senza_ombra(Edifici.scatola(Vector3(0.24, 0.36, 0.24), Vector3(-sx * 1.15, 3.68, 0), M.lume, g))
+				Statue.fiammella(VIOLA, g, Vector3(-sx * 1.15, 3.47, 0), 0.52, 130.0)
 				Luoghi._luce_notte(v, g.position + Vector3(-sx * 1.15, 3.4, 0), VIOLA, 3.6, 17.0)
 		z += 3.6
 		i += 1
+
+
+# ------------------------------------------------------------------ i gigli ragno
+## Rossi, a chiazze lungo la Via Regia fino ai piedi della terrazza, mai sulle lastre: segnano la strada di chi non è tornato. (I ciuffi attorno ai
+## cespugli del resto della mappa li semina Tenebra.luci_mappa.)
+static func _gigli(t: TerraLontana, C: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90417
+	var chiazze := FastNoiseLite.new()
+	chiazze.seed = 417
+	chiazze.frequency = 0.075
+	var urti: Array = []
+	for o in Dati.gioco.ostacoli:
+		if absf(float(o.x) - t.origine.x) < 60.0 and absf(float(o.z) - t.origine.z) < 130.0:
+			urti.append([float(o.x), float(o.z), (float(o.r) if o.has("r") else maxf(float(o.hw), float(o.hd))) + 0.35])
+	var mezza := float(C.via.larga) * 0.5
+	var posti: Array = []
+	for k in range(2600):
+		if posti.size() >= 380:
+			break
+		var lato := 1.0 if rng.randf() < 0.5 else -1.0
+		var d := 0.5 + 15.0 * pow(rng.randf(), 1.7)                  # fitti contro le lastre, radi verso le case
+		var z := rng.randf_range(float(C.via.z0) - 14.0, float(C.via.z1) + 4.0)
+		if chiazze.get_noise_2d(lato * d, z) < 0.02 + d * 0.012:
+			continue
+		var p := t._suolo(lato * (mezza + d), z)
+		var libero := true
+		for u in urti:
+			if Vector2(p.x - u[0], p.z - u[1]).length() < u[2]:
+				libero = false
+				break
+		if libero:
+			posti.append([p.x, p.y - 0.03, p.z, rng.randf_range(0.8, 1.3), rng.randf() * TAU])
+	var tinte := [Color(1.0, 0.10, 0.14, 0), Color(0.95, 0.08, 0.20, 0), Color(1.0, 0.16, 0.12, 0), Color(0.90, 0.06, 0.12, 0), Color(1.0, 0.13, 0.18, 0), Color(0.86, 0.80, 1.0, 0)]
+	Mondo.semina(t, Tenebra.mesh_fiori(), Tenebra.materia_fiori(), posti, 1.0, 0.0, tinte, false, 90.0)
 
 
 # ------------------------------------------------------------------ la terrazza del tempio e il trono vuoto

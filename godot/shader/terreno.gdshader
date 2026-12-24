@@ -19,6 +19,8 @@ uniform int giranti = 23;           // materiali senza un verso, un bit per stra
 uniform vec2 centro = vec2(0.0);    // centro dei pesi (mappe lontane: il centro della mappa; tiene piccoli i numeri)
 uniform vec3 tinta = vec3(1.0);     // colore sopra le texture (mappe: la cenere delle Vestigia)
 uniform float grigio = 0.0;         // quanto colore si toglie alle texture prima della tinta
+uniform float confine = 100000.0;   // da questa distanza dal centro in fuori ci sono i monti: la roccia ha i blocchi larghi anche da vicino
+uniform float quadro = 0.0;         // 1 = il confine è un quadrato (i tre regni), 0 = un cerchio (le mappe lontane)
 uniform float pelo = -1000.0;       // quota dell'acqua: a riva la terra è bagnata, più scura e lucida
 
 varying vec3 pm;   // posizione nel mondo
@@ -63,14 +65,21 @@ vec4 strato_vario(vec2 uv, int i, vec2 dx, vec2 dy, float giro) {
 // una quarantina di metri si legge due volte, molto più larga (31 e 84 metri, la seconda girata): una lettura sola faceva del monte
 // dietro il borgo un muro di ciottoli tutti uguali. `alta` < 1 stira i blocchi verso l'alto (le pareti proiettate di lato).
 const float LARGA = 6.3;
-vec4 roccia(vec2 uv, vec2 dx, vec2 dy, float sfuma, float lungi, float alta) {
+// Sui monti di confine i blocchi sono larghi anche a due passi: lì quelli fitti ci si posano sopra, solo come chiari e scuri (`accanto`).
+vec4 roccia(vec2 uv, vec2 dx, vec2 dy, float sfuma, float lungi, float alta, float accanto) {
 	if (lungi < 0.01) return strato(uv, 5.0, dx * sfuma, dy * sfuma);
 	vec2 m = vec2(1.0, alta) / LARGA;
 	float s2 = 1.0 + 0.8 * notte;
 	vec2 u = uv * m, ux = dx * m * s2, uy = dy * m * s2;
 	vec4 b = mix(strato(u + 0.21, 5.0, ux, uy), strato(u.yx * 0.37 + 0.6, 5.0, ux.yx * 0.37, uy.yx * 0.37), 0.5);
-	if (lungi > 0.99) return b;
+	if (lungi > 0.99 && accanto < 0.01) return b;
 	vec4 a = strato(uv, 5.0, dx * sfuma, dy * sfuma);
+	if (accanto > 0.01) {
+		float media = dot(mix(textureLod(strati, vec3(0.5, 0.5, 5.0), 12.0), textureLod(strati_notte, vec3(0.5, 0.5, 5.0), 12.0), notte).rgb, vec3(0.3, 0.59, 0.11));
+		b.rgb *= mix(1.0, clamp(dot(a.rgb, vec3(0.3, 0.59, 0.11)) / max(media, 0.01), 0.55, 1.5), accanto * 0.7);
+		b.a = mix(b.a, a.a, accanto * 0.35);
+		if (lungi > 0.99) return b;
+	}
 	return mix(a, b, smoothstep(-0.15, 0.15, (lungi - 0.5) * 1.3 + (b.a - a.a) * 0.4));
 }
 
@@ -85,7 +94,9 @@ void fragment() {
 	// grana di puntini
 	float dist = length(VERTEX);
 	float sfuma = 1.0 + (1.8 + 7.0 * notte) * smoothstep(28.0, 150.0, dist);
-	float lungi = smoothstep(38.0, 95.0, dist);
+	float dal_centro = mix(length(lp), max(abs(lp.x), abs(lp.y)), quadro);
+	float lungi = max(smoothstep(38.0, 95.0, dist), smoothstep(confine - 5.0, confine + 9.0, dal_centro));
+	float accanto = (1.0 - smoothstep(14.0, 40.0, dist)) * step(0.01, lungi);
 	vec2 dx = dFdx(uv) * sfuma, dy = dFdy(uv) * sfuma;
 	float tot = a.r + a.g + a.b + a.a + b.r + b.g + b.b;
 	float pesi[8] = float[8](max(0.0, 1.0 - tot), a.r, a.g, a.b, a.a, b.r, b.g, b.b);
@@ -95,7 +106,7 @@ void fragment() {
 	float somma = 0.0, alt = 0.0, sasso = 0.0;
 	for (int i = 0; i < 8; i++) {
 		if (pesi[i] > 0.02) {
-			vec4 t = i == 5 ? roccia(uv, dFdx(uv), dFdy(uv), sfuma, lungi, 1.0) : strato_vario(uv, i, dx, dy, giro);
+			vec4 t = i == 5 ? roccia(uv, dFdx(uv), dFdy(uv), sfuma, lungi, 1.0, accanto) : strato_vario(uv, i, dx, dy, giro);
 			// incastro: dove due materiali si incontrano vince quello più «alto» (ciuffi d'erba sopra la terra, lastre sopra l'erba)
 			float w = pesi[i] * (0.35 + t.a) * pesi[i];
 			col += t.rgb * w;
@@ -116,8 +127,8 @@ void fragment() {
 		vec3 l3 = vec3(lp.x, -pm.y, lp.y) / passo;
 		float k = smoothstep(0.32, 0.68, abs(n.x) / (abs(n.x) + abs(n.z) + 1e-4));
 		vec4 r = vec4(0.0);
-		if (k > 0.01) r += roccia(l3.zy, vec2(mx.z, -mx.y), vec2(my.z, -my.y), sfuma, lungi, 0.5) * k;
-		if (k < 0.99) r += roccia(l3.xy + 0.37, vec2(mx.x, -mx.y), vec2(my.x, -my.y), sfuma, lungi, 0.5) * (1.0 - k);
+		if (k > 0.01) r += roccia(l3.zy, vec2(mx.z, -mx.y), vec2(my.z, -my.y), sfuma, lungi, 0.5, accanto) * k;
+		if (k < 0.99) r += roccia(l3.xy + 0.37, vec2(mx.x, -mx.y), vec2(my.x, -my.y), sfuma, lungi, 0.5, accanto) * (1.0 - k);
 		// sulle pareti lontane, canaloni e costoni che scendono: larghi una ventina di metri, alti cinque volte tanto
 		if (lungi > 0.01) r.rgb *= mix(1.0, clamp(1.0 + (texture(variazione, vec2(k > 0.5 ? lp.y : lp.x, pm.y * 0.2) / 70.0).g - 0.5) * 1.6, 0.55, 1.5), lungi);
 		float w = smoothstep(0.0, 0.5, ripido * 1.5 - (1.0 - r.a) * 0.5 - alt * 0.25);
@@ -135,6 +146,8 @@ void fragment() {
 	// toni che cambiano lentamente su decine di metri: rompono la ripetizione dei riquadri
 	col *= 0.78 + 0.44 * var.r;
 	col = mix(col, col * vec3(1.12, 1.04, 0.82), (var.g - 0.5) * 0.7 * pesi[0]);
+	// la roccia di notte è quasi grigia: il blu lo mettono già la luna e la passata finale (dipinta di blu, diventava elettrica)
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.98, 1.0, 1.10), 0.55 * sasso * notte);
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), grigio) * tinta;
 	float riva = 1.0 - smoothstep(0.02, 0.34 + 0.12 * alt, pm.y - pelo);
 	ALBEDO = col * (1.0 - 0.22 * bagnato) * (1.0 - 0.38 * riva);
