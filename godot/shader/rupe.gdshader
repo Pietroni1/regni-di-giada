@@ -68,8 +68,10 @@ void fragment() {
 	float accanto = 1.0 - smoothstep(6.0, 20.0, dist);
 	if (accanto > 0.01) {
 		vec4 f = tre_lati(l * 4.3 + 0.19, dx * 4.3, dy * 4.3, w);
-		float media = dot(mix(textureLod(strati, vec3(0.5, 0.5, 5.0), 12.0), textureLod(strati_notte, vec3(0.5, 0.5, 5.0), 12.0), notte).rgb, vec3(0.3, 0.59, 0.11));
-		r.rgb *= mix(1.0, clamp(dot(f.rgb, vec3(0.3, 0.59, 0.11)) / max(media, 0.01), 0.55, 1.5), accanto * 0.75 * (1.0 - piatto));
+		// divisa per sé stessa sfocata (32 punti) e senza il muschio (`nuda`): contro la media del riquadro il muschio, in grigio, faceva una mimetica
+		float media = dot(tre_lati(l * 4.3 + 0.19, vec3(1.0, 0.0, 1.0) / 32.0, vec3(0.0, 1.0, 0.0) / 32.0, w).rgb, vec3(0.3, 0.59, 0.11));
+		float nuda = 1.0 - smoothstep(0.01, 0.07, f.g - max(f.r, f.b));
+		r.rgb *= mix(1.0, clamp(dot(f.rgb, vec3(0.3, 0.59, 0.11)) / max(media, 0.01), 0.55, 1.5), accanto * 0.75 * (1.0 - piatto) * nuda);
 		r.a += (f.a - 0.5) * 0.24 * accanto;
 	}
 	vec3 col = mix(r.rgb, vec3(dot(r.rgb, vec3(0.3, 0.59, 0.11))) * vec3(1.02, 1.0, 0.97) * 0.55 + 0.22, piatto);

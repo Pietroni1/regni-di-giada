@@ -1,9 +1,10 @@
 # Texture dipinte del terreno per il client Godot: 8 materiali ripetibili in un solo atlante (4 x 2 riquadri da 1024 px),
 # colore in RGB e altezza nel canale alfa (serve per le transizioni «a incastro» e per il rilievo).
-#   python3 tools/godot/texture_terreno.py [--solo terreno,terreno_notte] [--anteprima cartella]
+#   python3 tools/godot/texture_terreno.py [--solo terreno,terreno_notte] [--riquadri 3,5] [--anteprima cartella]
 #        → godot/texture/terreno.png, terreno_mappe.png, variazione.png e i due atlanti della notte terreno_notte.png e
-#          terreno_mappe_notte.png (un minuto; poi tools/banco/importa.sh)
-# Il secondo atlante (terreno_mappe.png) ha i materiali delle mappe lontane (Selva, Distesa): vedi fai_mappe().
+#          terreno_mappe_notte.png (tre minuti; poi tools/banco/importa.sh)
+# Se altri lavorano sulla stessa macchina si lancia in fila: `source tools/banco/comune.sh; posto 2` per i due atlanti delle mappe, 3 per tutti.
+# Il secondo atlante (terreno_mappe.png) ha i materiali delle mappe lontane (Selva, Distesa, Vestigia, Lago): li dipinge terreno_mappe.py.
 # Tutto è generato da codice (numpy): nessuna immagine presa altrove. Ordine dei riquadri:
 #   0 prato, 1 secco, 2 bosco, 3 sabbia, 4 terra, 5 roccia, 6 neve, 7 lastricato
 import math, os, sys
@@ -39,20 +40,6 @@ def frattale(base, ottave=4, seme=0):
     return tot / somma
 
 
-def pennellate(base_x, base_y, seme):
-    """Tratti allungati: rumore con più celle in una direzione che nell'altra, poi contrasto."""
-    r = np.random.default_rng(seme)
-    g = r.random((base_y, base_x))
-    yy, xx = np.arange(N) * base_y / N, np.arange(N) * base_x / N
-    y0, x0 = np.floor(yy).astype(int), np.floor(xx).astype(int)
-    fy, fx = yy - y0, xx - x0
-    fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
-    y1, x1 = (y0 + 1) % base_y, (x0 + 1) % base_x
-    a = g[y0][:, x0] * (1 - fx) + g[y0][:, x1] * fx
-    b = g[y1][:, x0] * (1 - fx) + g[y1][:, x1] * fx
-    return a * (1 - fy)[:, None] + b * fy[:, None]
-
-
 def scalino(v, a, b):
     t = np.clip((v - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -60,27 +47,6 @@ def scalino(v, a, b):
 
 def mescola(c1, c2, t):
     return np.asarray(c1)[None, None, :] * (1 - t[..., None]) + np.asarray(c2)[None, None, :] * t[..., None]
-
-
-def celle_voronoi(quante, seme):
-    """Distanze ripetibili dai due semi più vicini e identificativo della cella (per ciottoli e lastre)."""
-    r = np.random.default_rng(seme)
-    lato = int(np.sqrt(quante))
-    pts = []
-    for j in range(lato):
-        for i in range(lato):
-            pts.append(((i + 0.15 + 0.7 * r.random()) / lato, (j + 0.15 + 0.7 * r.random()) / lato, r.random()))
-    y, x = np.mgrid[0:N, 0:N] / N
-    d1 = np.full((N, N), 9.0); d2 = np.full((N, N), 9.0); ident = np.zeros((N, N))
-    for px, py, pid in pts:
-        dx = np.abs(x - px); dx = np.minimum(dx, 1 - dx)
-        dy = np.abs(y - py); dy = np.minimum(dy, 1 - dy)
-        d = np.sqrt(dx * dx + dy * dy)
-        piu = d < d1
-        d2 = np.where(piu, d1, np.minimum(d2, d))
-        ident = np.where(piu, pid, ident)
-        d1 = np.where(piu, d, d1)
-    return d1 * lato, (d2 - d1) * lato, ident
 
 
 def macchie(quante, raggio, seme):
@@ -436,100 +402,6 @@ def sottobosco(tav, seme, suolo, colori, spore=None, media=None):
     return c, a
 
 
-def fai_mappe():
-    """Secondo atlante per le mappe lontane: 0 muschio, 1 foglie di bambù, 2 terra umida, 3 roccia muschiosa,
-    4 sabbia rossa, 5 arenaria, 6 argilla crepata, 7 ghiaia del deserto."""
-    out = []
-    # 0 muschio: cuscinetti morbidi con punte chiare e fessure scure
-    cusc = frattale(6, 4, 100); fine = frattale(48, 2, 101)
-    pun, _ = macchie(220, 0.004, 102)
-    c = mescola((0.06, 0.13, 0.05), (0.17, 0.31, 0.09), scalino(cusc, 0.25, 0.7))
-    c = mescola3(c, (0.34, 0.46, 0.15), scalino(fine, 0.55, 0.85) * 0.55 * cusc)
-    c = mescola3(c, (0.45, 0.55, 0.2), pun * 0.6)
-    fessura = 1 - scalino(np.abs(frattale(5, 3, 103) - 0.5), 0.0, 0.035)    # solchi sinuosi fra i cuscinetti
-    c = mescola3(c, (0.04, 0.07, 0.03), fessura * 0.55)
-    out.append((c, 0.25 + 0.55 * cusc * (1 - fessura * 0.6) + 0.15 * fine))
-    # 1 foglie di bambù cadute su terra scura e muschio
-    fondo = frattale(5, 4, 110)
-    c = mescola((0.10, 0.08, 0.05), (0.16, 0.2, 0.08), scalino(fondo, 0.4, 0.7))
-    m, ident, nerv = foglie(420, 0.05, 0.007, 111)
-    tinta = np.where((ident > 0.66)[..., None], np.array([0.62, 0.53, 0.26]),
-            np.where((ident > 0.3)[..., None], np.array([0.46, 0.44, 0.18]), np.array([0.35, 0.24, 0.11])))
-    tinta = tinta * (0.8 + 0.35 * ident)[..., None]
-    tinta = tinta * (1 + 0.25 * nerv)[..., None]
-    c = c * (1 - m[..., None]) + tinta * m[..., None]
-    out.append((c, 0.2 + 0.25 * fondo + m * (0.45 + 0.2 * ident)))
-    # 2 terra umida: fango scuro, pozzanghere lucide, sassolini e rametti
-    grande = frattale(4, 4, 120); grana = frattale(56, 2, 121)
-    c = mescola((0.17, 0.11, 0.07), (0.36, 0.26, 0.15), grande * 0.7 + grana * 0.3)
-    vena = 1 - scalino(np.abs(frattale(6, 3, 125) - 0.5), 0.0, 0.03)           # rivoli d'acqua e radici sottili
-    c = mescola3(c, (0.1, 0.07, 0.05), vena * 0.6)
-    mus = scalino(frattale(8, 3, 126), 0.6, 0.75)
-    c = mescola3(c, (0.15, 0.24, 0.07), mus * 0.7)
-    pozza = scalino(frattale(3, 4, 122), 0.64, 0.7)
-    c = mescola3(c, (0.08, 0.08, 0.07), pozza * 0.75)
-    c = mescola3(c, (0.28, 0.3, 0.3), pozza * scalino(frattale(12, 2, 127), 0.6, 0.8) * 0.4)   # riflessi del cielo
-    sasso, ident = macchie(110, 0.007, 123)
-    c = mescola3(c, (0.38, 0.35, 0.3), sasso * (0.4 + 0.5 * ident) * (1 - pozza))
-    ram, _, _ = foglie(26, 0.08, 0.0035, 124)
-    c = mescola3(c, (0.22, 0.14, 0.08), ram * 0.8)
-    out.append((c, (0.3 + 0.3 * grande + 0.1 * grana) * (1 - pozza * 0.8) + sasso * 0.4 + ram * 0.3))
-    # 3 roccia muschiosa: pietra grigio-verde con muschio sulle facce e nelle crepe
-    strati = pennellate(8, 30, 130) * 0.5 + frattale(6, 4, 131) * 0.5
-    d1, bordo, ident = celle_voronoi(9, 132)
-    crepa = np.maximum(1 - scalino(bordo, 0.0, 0.025), 1 - scalino(np.abs(frattale(4, 3, 134) - 0.5), 0.0, 0.02))
-    c = mescola((0.22, 0.23, 0.21), (0.46, 0.47, 0.42), strati) * (0.88 + 0.16 * ident)[..., None]
-    c = mescola3(c, (0.08, 0.09, 0.07), crepa * 0.8)
-    mus = scalino(frattale(7, 4, 133) + crepa * 0.25 - d1 * 0.15, 0.5, 0.68)
-    c = mescola3(c, (0.17, 0.3, 0.09), mus * 0.85)
-    out.append((c, 0.25 + 0.55 * strati * (1 - crepa) + mus * 0.15))
-    # 4 sabbia rossa: increspature del vento, granelli scuri e creste chiare
-    yy = np.mgrid[0:N, 0:N][0] / N
-    torsione = frattale(3, 3, 140) * 2.6
-    onda = np.sin((yy * 18 + torsione) * 2 * np.pi)
-    cresta = scalino(onda, 0.55, 0.95)
-    grana = frattale(80, 2, 141)
-    c = mescola((0.48, 0.21, 0.10), (0.78, 0.43, 0.22), (onda * 0.5 + 0.5) * 0.55 + frattale(4, 3, 142) * 0.45)
-    c = mescola3(c, (0.92, 0.62, 0.36), cresta * 0.35)
-    c *= (0.9 + 0.18 * grana)[..., None]
-    m, _ = macchie(70, 0.004, 143)
-    c = mescola3(c, (0.25, 0.12, 0.07), m * 0.7)
-    out.append((c, 0.3 + 0.35 * (onda * 0.5 + 0.5) + 0.1 * grana))
-    # 5 arenaria: strati orizzontali in toni ruggine e crema, fori del vento, spaccature
-    strato = frattale(3, 3, 150) * 0.6
-    banda = (yy * 9 + strato) % 1.0
-    tono = np.floor((yy * 9 + strato)) % 3
-    base = np.where((tono == 0)[..., None], np.array([0.62, 0.34, 0.18]),
-           np.where((tono == 1)[..., None], np.array([0.78, 0.52, 0.32]), np.array([0.52, 0.27, 0.15])))
-    c = base * (0.82 + 0.3 * frattale(24, 3, 151))[..., None]
-    sottile = np.abs(np.sin((yy * 9 + strato) * np.pi * 6)) ** 6
-    c = mescola3(c, (0.36, 0.17, 0.09), sottile * 0.35)
-    gradino = 1 - scalino(banda, 0.0, 0.06)
-    c = mescola3(c, (0.25, 0.12, 0.07), gradino * 0.7)
-    fori, _ = macchie(30, 0.012, 152)
-    c = mescola3(c, (0.3, 0.14, 0.08), fori * 0.6)
-    crepa = 1 - scalino(celle_voronoi(9, 153)[1], 0.0, 0.03)
-    c = mescola3(c, (0.2, 0.1, 0.06), crepa * 0.7)
-    out.append((c, (0.35 + 0.45 * banda) * (1 - gradino * 0.5) * (1 - fori * 0.6) * (1 - crepa * 0.7)))
-    # 6 argilla crepata: zolle seccate con bordi sollevati e chiari, crepe profonde
-    d1, bordo, ident = celle_voronoi(36, 160)
-    crepa = 1 - scalino(bordo, 0.015, 0.07)
-    c = mescola((0.55, 0.32, 0.18), (0.74, 0.5, 0.32), ident * 0.6 + frattale(20, 3, 161) * 0.4)
-    c = mescola3(c, (0.86, 0.66, 0.46), scalino(1 - bordo, 0.85, 0.95) * 0.25)
-    c = mescola3(c, (0.17, 0.08, 0.05), crepa * 0.9)
-    out.append((c, (1 - crepa) * (0.5 + 0.2 * scalino(bordo, 0.0, 0.25) + 0.15 * ident)))
-    # 7 ghiaia del deserto: ciottoli scuri lucidati dal vento sopra sabbia rossa
-    d1, bordo, ident = celle_voronoi(400, 170)
-    forma = d1 + (frattale(40, 2, 172) - 0.5) * 0.35                           # ciottoli irregolari
-    sasso = scalino(0.5 - forma, 0.0, 0.12) * (ident > 0.35)
-    c = mescola((0.55, 0.3, 0.16), (0.7, 0.42, 0.24), frattale(30, 3, 171))
-    pietre = np.where((ident > 0.75)[..., None], np.array([0.24, 0.15, 0.11]), np.where((ident > 0.5)[..., None], np.array([0.4, 0.24, 0.15]), np.array([0.56, 0.38, 0.26])))
-    pietre = pietre * (0.85 + 0.3 * (1 - d1))[..., None]
-    c = c * (1 - sasso[..., None]) + pietre * sasso[..., None]
-    out.append((c, 0.25 + 0.15 * frattale(30, 3, 171) + sasso * (0.4 + 0.3 * (1 - d1))))
-    return out
-
-
 def fai_notte():
     """Atlante della «notte incantata» (godot/script/tenebra.gd): gli stessi 8 materiali ridipinti per la notte fiabesca degli
     spunti dell'autore: erba verde viva con le ombre blu e i fiorellini accesi, sottobosco blu, sabbia lilla, selciato di
@@ -561,123 +433,18 @@ def fai_notte():
     return out
 
 
-def fai_mappe_notte():
-    """Atlante della notte per le mappe lontane (stessi 8 materiali e stesse forme di fai_mappe, ridipinti): la Selva
-    sotto la luna verde (muschio turchese con le spore accese, foglie d'argento, fango viola con le pozze che
-    riflettono le stelle, roccia azzurra coi licheni) e la Distesa sotto l'eclissi (dune viola con le creste rosa,
-    arenaria color vino, argilla con le crepe di brace, ciottoli scuri con schegge di cristallo). I puntini molto
-    saturi e chiari (spore, crepe, schegge) di notte fanno un filo di luce: li accende terreno.gdshader."""
-    out = []
-    # 0 muschio di luna: cuscinetti turchesi, punte chiare, spore accese, fessure blu notte
-    cusc = frattale(6, 4, 100); fine = frattale(48, 2, 101)
-    pun, ident = macchie(220, 0.004, 102)
-    c = mescola((0.02, 0.09, 0.12), (0.05, 0.30, 0.27), scalino(cusc, 0.25, 0.7))
-    c = mescola3(c, (0.12, 0.52, 0.42), scalino(fine, 0.55, 0.85) * 0.55 * cusc)
-    fessura = 1 - scalino(np.abs(frattale(5, 3, 103) - 0.5), 0.0, 0.035)
-    c = mescola3(c, (0.01, 0.03, 0.09), fessura * 0.7)
-    spora = np.where((ident > 0.5)[..., None], np.array([0.25, 1.0, 0.75]), np.array([0.45, 0.9, 1.0]))
-    c = c * (1 - pun[..., None]) + spora * pun[..., None]
-    alt = 0.25 + 0.55 * cusc * (1 - fessura * 0.6) + 0.15 * fine
-    c *= (1 + 0.35 * luce_da(alt))[..., None]
-    out.append((c, alt))
-    # 1 foglie cadute: argento e viola su terra indaco, qualche foglia con la nervatura che brilla
-    fondo = frattale(5, 4, 110)
-    c = mescola((0.04, 0.04, 0.11), (0.06, 0.13, 0.17), scalino(fondo, 0.4, 0.7))
-    m, ident, nerv = foglie(420, 0.05, 0.007, 111)
-    tinta = np.where((ident > 0.66)[..., None], np.array([0.52, 0.66, 0.74]),
-            np.where((ident > 0.3)[..., None], np.array([0.30, 0.42, 0.56]), np.array([0.34, 0.22, 0.48])))
-    tinta = tinta * (0.8 + 0.35 * ident)[..., None]
-    accesa = (ident > 0.9)[..., None] * nerv[..., None]
-    tinta = tinta * (1 + 0.3 * nerv)[..., None] * (1 - accesa) + np.array([0.3, 1.0, 0.85]) * accesa
-    c = c * (1 - m[..., None]) + tinta * m[..., None]
-    out.append((c, 0.2 + 0.25 * fondo + m * (0.45 + 0.2 * ident)))
-    # 2 terra umida: fango viola scuro, rivoli, pozze che riflettono il cielo con le stelle
-    grande = frattale(4, 4, 120); grana = frattale(56, 2, 121)
-    c = mescola((0.08, 0.05, 0.13), (0.20, 0.14, 0.30), grande * 0.7 + grana * 0.3)
-    vena = 1 - scalino(np.abs(frattale(6, 3, 125) - 0.5), 0.0, 0.03)
-    c = mescola3(c, (0.03, 0.03, 0.08), vena * 0.6)
-    mus = scalino(frattale(8, 3, 126), 0.6, 0.75)
-    c = mescola3(c, (0.05, 0.26, 0.22), mus * 0.7)
-    pozza = scalino(frattale(3, 4, 122), 0.64, 0.7)
-    c = mescola3(c, (0.04, 0.07, 0.22), pozza * 0.85)
-    c = mescola3(c, (0.30, 0.42, 0.75), pozza * scalino(frattale(12, 2, 127), 0.6, 0.8) * 0.5)
-    stella, _ = macchie(90, 0.0028, 128)
-    c = mescola3(c, (0.85, 0.95, 1.0), stella * pozza)
-    sasso, ident = macchie(110, 0.007, 123)
-    c = mescola3(c, (0.34, 0.32, 0.5), sasso * (0.4 + 0.5 * ident) * (1 - pozza))
-    ram, _, _ = foglie(26, 0.08, 0.0035, 124)
-    c = mescola3(c, (0.06, 0.05, 0.1), ram * 0.8)
-    out.append((c, (0.3 + 0.3 * grande + 0.1 * grana) * (1 - pozza * 0.8) + sasso * 0.4 + ram * 0.3))
-    # 3 roccia muschiosa: pietra azzurra con il muschio turchese sulle facce e i licheni accesi nelle crepe
-    strati = pennellate(8, 30, 130) * 0.5 + frattale(6, 4, 131) * 0.5
-    d1, bordo, ident = celle_voronoi(9, 132)
-    crepa = np.maximum(1 - scalino(bordo, 0.0, 0.025), 1 - scalino(np.abs(frattale(4, 3, 134) - 0.5), 0.0, 0.02))
-    c = mescola((0.12, 0.16, 0.30), (0.34, 0.44, 0.64), strati) * (0.88 + 0.16 * ident)[..., None]
-    c = mescola3(c, (0.03, 0.04, 0.10), crepa * 0.8)
-    mus = scalino(frattale(7, 4, 133) + crepa * 0.25 - d1 * 0.15, 0.5, 0.68)
-    c = mescola3(c, (0.06, 0.36, 0.30), mus * 0.85)
-    lichene, _ = macchie(70, 0.005, 135)
-    c = mescola3(c, (0.3, 1.0, 0.8), lichene * mus)
-    alt = 0.25 + 0.55 * strati * (1 - crepa) + mus * 0.15
-    c *= (1 + 0.3 * luce_da(alt))[..., None]
-    out.append((c, alt))
-    # 4 sabbia rossa → dune sotto l'eclissi: viola e magenta, creste rosa di luna, granelli che luccicano
-    yy = np.mgrid[0:N, 0:N][0] / N
-    torsione = frattale(3, 3, 140) * 2.6
-    onda = np.sin((yy * 18 + torsione) * 2 * np.pi)
-    cresta = scalino(onda, 0.55, 0.95)
-    grana = frattale(80, 2, 141)
-    c = mescola((0.12, 0.07, 0.24), (0.29, 0.17, 0.45), (onda * 0.5 + 0.5) * 0.55 + frattale(4, 3, 142) * 0.45)
-    c = mescola3(c, (0.68, 0.56, 0.88), cresta * 0.34)
-    c *= (0.9 + 0.18 * grana)[..., None]
-    m, _ = macchie(70, 0.004, 143)
-    c = mescola3(c, (0.10, 0.03, 0.12), m * 0.7)
-    brillo, _ = macchie(110, 0.0016, 144)
-    c = mescola3(c, (1.0, 0.5, 0.9), brillo * 0.95)
-    out.append((c, 0.3 + 0.35 * (onda * 0.5 + 0.5) + 0.1 * grana))
-    # 5 arenaria: strati color vino, prugna e malva, fori e spaccature nere
-    strato = frattale(3, 3, 150) * 0.6
-    banda = (yy * 9 + strato) % 1.0
-    tono = np.floor((yy * 9 + strato)) % 3
-    base = np.where((tono == 0)[..., None], np.array([0.27, 0.13, 0.33]),
-           np.where((tono == 1)[..., None], np.array([0.43, 0.29, 0.54]), np.array([0.19, 0.10, 0.28])))
-    c = base * (0.82 + 0.3 * frattale(24, 3, 151))[..., None]
-    sottile = np.abs(np.sin((yy * 9 + strato) * np.pi * 6)) ** 6
-    c = mescola3(c, (0.14, 0.05, 0.16), sottile * 0.35)
-    gradino = 1 - scalino(banda, 0.0, 0.06)
-    c = mescola3(c, (0.08, 0.03, 0.10), gradino * 0.75)
-    c = mescola3(c, (0.72, 0.56, 0.86), scalino(banda, 0.9, 1.0) * 0.3)          # il bordo dello strato prende la luna
-    fori, _ = macchie(30, 0.012, 152)
-    c = mescola3(c, (0.06, 0.02, 0.08), fori * 0.7)
-    crepa = 1 - scalino(celle_voronoi(9, 153)[1], 0.0, 0.03)
-    c = mescola3(c, (0.05, 0.02, 0.07), crepa * 0.8)
-    out.append((c, (0.35 + 0.45 * banda) * (1 - gradino * 0.5) * (1 - fori * 0.6) * (1 - crepa * 0.7)))
-    # 6 argilla crepata: zolle color prugna, e dentro le crepe la brace dell'eclissi
-    d1, bordo, ident = celle_voronoi(36, 160)
-    crepa = 1 - scalino(bordo, 0.015, 0.07)
-    c = mescola((0.17, 0.10, 0.25), (0.32, 0.21, 0.42), ident * 0.6 + frattale(20, 3, 161) * 0.4)
-    c = mescola3(c, (0.6, 0.48, 0.74), scalino(1 - bordo, 0.85, 0.95) * 0.25)
-    c = mescola3(c, (0.10, 0.02, 0.05), crepa * 0.9)
-    brace = (1 - scalino(bordo, 0.0, 0.03)) * scalino(frattale(5, 3, 162), 0.35, 0.7)
-    c = mescola3(c, (1.0, 0.25, 0.3), brace * 0.95)
-    out.append((c, (1 - crepa) * (0.5 + 0.2 * scalino(bordo, 0.0, 0.25) + 0.15 * ident)))
-    # 7 ghiaia del deserto: ciottoli scuri sopra sabbia viola, e qua e là una scheggia di cristallo che brilla
-    d1, bordo, ident = celle_voronoi(400, 170)
-    forma = d1 + (frattale(40, 2, 172) - 0.5) * 0.35
-    sasso = scalino(0.5 - forma, 0.0, 0.12) * (ident > 0.35)
-    c = mescola((0.16, 0.09, 0.27), (0.31, 0.18, 0.43), frattale(30, 3, 171))
-    pietre = np.where((ident > 0.75)[..., None], np.array([0.10, 0.07, 0.14]), np.where((ident > 0.5)[..., None], np.array([0.22, 0.14, 0.28]), np.array([0.36, 0.26, 0.44])))
-    pietre = pietre * (0.85 + 0.45 * (1 - d1))[..., None]
-    scheggia = (ident > 0.965)[..., None]
-    pietre = np.where(scheggia, np.array([1.0, 0.3, 0.55]) * (0.7 + 0.5 * (1 - d1))[..., None], pietre)
-    c = c * (1 - sasso[..., None]) + pietre * sasso[..., None]
-    out.append((c, 0.25 + 0.15 * frattale(30, 3, 171) + sasso * (0.4 + 0.3 * (1 - d1))))
-    return out
+def fai_mappe(ore=(False, True), quali=range(8)):
+    """Secondo atlante, per le mappe lontane, di giorno (False) e di notte (True): 0 muschio, 1 foglie di bambù, 2 terra umida, 3 roccia
+    muschiosa, 4 sabbia rossa, 5 arenaria, 6 argilla crepata, 7 ghiaia del deserto. Li dipinge terreno_mappe.py, qui accanto: le due ore
+    insieme, perché le forme sono le stesse. I punti molto saturi e chiari della notte (spore, braci) li accende terreno.gdshader."""
+    import terreno_mappe
+    return terreno_mappe.riquadri(ore, quali)
 
 
-def salva_atlante(tasselli, percorso):
-    atlante = np.zeros((N * 2, N * 4, 4), dtype=np.uint8)
-    for k, (col, alt) in enumerate(tasselli):
+def salva_atlante(tasselli, percorso, quali=None):
+    """Mette i riquadri nell'atlante e lo scrive. Con `quali` si rifanno solo quelli: gli altri restano com'erano nel file."""
+    atlante = np.array(Image.open(percorso)) if quali else np.zeros((N * 2, N * 4, 4), dtype=np.uint8)
+    for k, (col, alt) in zip(quali or range(8), tasselli):
         r, c = divmod(k, 4)
         rgba = np.concatenate([np.clip(col, 0, 1), np.clip(alt, 0, 1)[..., None]], axis=2)
         atlante[r * N:(r + 1) * N, c * N:(c + 1) * N] = (rgba * 255 + 0.5).astype(np.uint8)
@@ -691,25 +458,36 @@ def variazione():
     return Image.fromarray((var * 255).astype(np.uint8), 'RGB').resize((256, 256), Image.LANCZOS)
 
 
-ATLANTI = {'terreno': fai, 'terreno_mappe': fai_mappe, 'terreno_notte': fai_notte, 'terreno_mappe_notte': fai_mappe_notte}
+ATLANTI = ('terreno', 'terreno_mappe', 'terreno_notte', 'terreno_mappe_notte')
 
 
 def scrivi(lavoro):
-    nome, dest, anteprima = lavoro
-    atlante = salva_atlante(ATLANTI[nome](), os.path.join(dest, nome + '.png'))
-    if anteprima:
-        Image.fromarray(atlante[..., :3], 'RGB').resize((2048, 1024), Image.LANCZOS).save(os.path.join(anteprima, nome + '.png'))
-    return nome
+    """Un lavoro: un atlante del mondo, oppure i due delle mappe insieme."""
+    nomi, dest, anteprima, quali = lavoro
+    if 'mappe' in nomi[0]:
+        fatti = fai_mappe([n.endswith('notte') for n in nomi], quali or range(8))
+    else:
+        fatti = [fai_notte() if n.endswith('notte') else fai() for n in nomi]
+    for nome, tasselli in zip(nomi, fatti):
+        atlante = salva_atlante(tasselli, os.path.join(dest, nome + '.png'), quali)
+        if anteprima:
+            Image.fromarray(atlante[..., :3], 'RGB').resize((2048, 1024), Image.LANCZOS).save(os.path.join(anteprima, nome + '.png'))
+    return ', '.join(nomi)
 
 
 if __name__ == '__main__':
-    # [--solo terreno,terreno_notte] [--anteprima cartella]     (dopo: tools/banco/importa.sh)
+    # [--solo terreno,terreno_notte] [--riquadri 3,5: solo quelli, e solo per gli atlanti delle mappe] [--anteprima cartella]
     arg = dict(zip(sys.argv[1::2], sys.argv[2::2]))
     dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot', 'texture')
     os.makedirs(dest, exist_ok=True)
     quali = arg.get('--solo', ','.join(ATLANTI)).split(',')
+    riquadri = [int(k) for k in arg['--riquadri'].split(',')] if '--riquadri' in arg else None
+    if riquadri and not all('mappe' in q for q in quali):
+        sys.exit('--riquadri vale solo con --solo terreno_mappe,terreno_mappe_notte')
     variazione().save(os.path.join(dest, 'variazione.png'), optimize=True)
     from multiprocessing import Pool
-    with Pool(min(4, len(quali))) as p:
-        for nome in p.imap_unordered(scrivi, [(q, dest, arg.get('--anteprima')) for q in quali]):
-            print('scritto', nome)
+    mappe = [q for q in quali if 'mappe' in q]
+    lavori = [([q], dest, arg.get('--anteprima'), None) for q in quali if q not in mappe] + ([(mappe, dest, arg.get('--anteprima'), riquadri)] if mappe else [])
+    with Pool(len(lavori)) as p:
+        for nomi in p.imap_unordered(scrivi, lavori):
+            print('scritto', nomi)

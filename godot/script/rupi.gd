@@ -14,7 +14,7 @@ const RICETTE := {
 	"selva": {"verde": 1.0, "strato_verde": 0.0, "tinta": Color(1.10, 1.14, 1.05), "spenta": 0.75, "tinta_notte": Vector3(0.80, 1.30, 0.66)},
 	"lago": {"verde": 1.0, "strato_verde": 1.0, "tinta": Color(1.05, 1.08, 1.12), "spenta": 0.65},
 	"arena": {"verde": 1.0, "strato_verde": 0.0, "tinta": Color(1.08, 1.06, 1.04), "spenta": 0.6},
-	"distesa": {"righe": 0.75, "altro": Color(0.62, 0.52, 0.50), "passo": 7.0, "tinta": Color(1.12, 1.0, 0.92), "spenta": 0.45},
+	"distesa": {"righe": 0.75, "altro": Color(0.62, 0.52, 0.50), "passo": 7.0, "tinta": Color(1.12, 1.0, 0.92), "spenta": 0.45, "tinta_notte": Vector3(0.72, 0.52, 0.80)},
 	"vestigia": {"verde": 0.35, "strato_verde": 2.0, "spenta": 0.25},
 }
 const RICETTA_MURA := {"piatto": 0.72, "passo": 5.0, "alta": 1.0, "altro": Color(0.42, 0.40, 0.55), "verde": 0.45}

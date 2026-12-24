@@ -15,7 +15,7 @@ uniform sampler2D variazione : filter_linear_mipmap, repeat_enable;
 uniform float tono = 1.45;          // esponente applicato ai colori delle texture (2.2 = conversione piena da sRGB)
 uniform float meta = 300.0;
 uniform float passo = 5.0;          // metri coperti da un riquadro di texture
-uniform int giranti = 23;           // materiali senza un verso, un bit per strato (Mondo.senza_verso): prato, secco, bosco, terra
+uniform int giranti = 23;           // materiali senza un verso, un bit per strato (Mondo.senza_verso): prato, secco, bosco, terra; +256: a corsi
 uniform vec2 centro = vec2(0.0);    // centro dei pesi (mappe lontane: il centro della mappa; tiene piccoli i numeri)
 uniform vec3 tinta = vec3(1.0);     // colore sopra le texture (mappe: la cenere delle Vestigia)
 uniform float grigio = 0.0;         // quanto colore si toglie alle texture prima della tinta
@@ -50,8 +50,9 @@ vec4 strato(vec2 uv, float i, vec2 dx, vec2 dy) {
 }
 
 // Lo stesso riquadro ogni cinque metri si vedeva (i fiori in griglia): i materiali senza un verso, a chiazze, si leggono girati di
-// 126 gradi e spostati; dove le due versioni si incontrano vince la più alta, come fra due materiali.
-const mat2 GIRO = mat2(vec2(-0.55, 0.76), vec2(-0.76, -0.55));
+// 37 gradi e spostati; dove le due versioni si incontrano vince la più alta, come fra due materiali. (Erano 126: contro la griglia fa
+// lo stesso, ma la luce dipinta finiva dalla parte opposta e i sassi della ghiaia sembravano buchi)
+const mat2 GIRO = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 vec4 strato_vario(vec2 uv, int i, vec2 dx, vec2 dy, float giro) {
 	float k = ((giranti >> i) & 1) == 1 ? giro : 0.0;
 	if (k < 0.01) return strato(uv, float(i), dx, dy);
@@ -64,22 +65,35 @@ vec4 strato_vario(vec2 uv, int i, vec2 dx, vec2 dy, float giro) {
 // La roccia da vicino ha blocchi di mezzo metro; sui monti lontani lo stesso riquadro ogni cinque metri faceva una griglia. Oltre
 // una quarantina di metri si legge due volte, molto più larga (31 e 84 metri, la seconda girata): una lettura sola faceva del monte
 // dietro il borgo un muro di ciottoli tutti uguali. `alta` < 1 stira i blocchi verso l'alto (le pareti proiettate di lato).
+// L'arenaria è a corsi: la seconda lettura non si gira (da lontano gli strati scendevano in verticale), e anche da vicino la lettura
+// larga, sfocata, tinge i banchi: sennò su una parete alta trenta metri i cinque del riquadro si contavano.
 const float LARGA = 6.3;
 // Sui monti di confine i blocchi sono larghi anche a due passi: lì quelli fitti ci si posano sopra, solo come chiari e scuri (`accanto`).
 vec4 roccia(vec2 uv, vec2 dx, vec2 dy, float sfuma, float lungi, float alta, float accanto) {
-	if (lungi < 0.01) return strato(uv, 5.0, dx * sfuma, dy * sfuma);
+	bool corsi = ((giranti >> 13) & 1) == 1;
 	vec2 m = vec2(1.0, alta) / LARGA;
-	float s2 = 1.0 + 0.8 * notte;
-	vec2 u = uv * m, ux = dx * m * s2, uy = dy * m * s2;
-	vec4 b = mix(strato(u + 0.21, 5.0, ux, uy), strato(u.yx * 0.37 + 0.6, 5.0, ux.yx * 0.37, uy.yx * 0.37), 0.5);
-	if (lungi > 0.99 && accanto < 0.01) return b;
-	vec4 a = strato(uv, 5.0, dx * sfuma, dy * sfuma);
-	if (accanto > 0.01) {
-		float media = dot(mix(textureLod(strati, vec3(0.5, 0.5, 5.0), 12.0), textureLod(strati_notte, vec3(0.5, 0.5, 5.0), 12.0), notte).rgb, vec3(0.3, 0.59, 0.11));
-		b.rgb *= mix(1.0, clamp(dot(a.rgb, vec3(0.3, 0.59, 0.11)) / max(media, 0.01), 0.55, 1.5), accanto * 0.7);
-		b.a = mix(b.a, a.a, accanto * 0.35);
+	vec4 a = vec4(0.0), b = vec4(0.0);
+	if (lungi < 0.99 || accanto > 0.01) a = strato(uv, 5.0, dx * sfuma, dy * sfuma);
+	if (lungi > 0.01) {
+		float s2 = 1.0 + 0.8 * notte;
+		vec2 u = uv * m, ux = dx * m * s2, uy = dy * m * s2;
+		b = mix(strato(u + 0.21, 5.0, ux, uy), corsi ? strato(u * 0.37 + 0.6, 5.0, ux * 0.37, uy * 0.37)
+				: strato(u.yx * 0.37 + 0.6, 5.0, ux.yx * 0.37, uy.yx * 0.37), 0.5);
+		if (accanto > 0.01) {
+			// contro sé stessa sfocata e senza il muschio (`nuda`): contro la media del riquadro il muschio, in grigio, faceva una mimetica
+			float media = dot(mix(textureLod(strati, vec3(uv, 5.0), 5.0), textureLod(strati_notte, vec3(uv, 5.0), 5.0), notte).rgb, vec3(0.3, 0.59, 0.11));
+			float nuda = 1.0 - smoothstep(0.01, 0.07, a.g - max(a.r, a.b));
+			b.rgb *= mix(1.0, clamp(dot(a.rgb, vec3(0.3, 0.59, 0.11)) / max(media, 0.01), 0.55, 1.5), accanto * 0.7 * nuda);
+			b.a = mix(b.a, a.a, accanto * 0.35);
+		}
 		if (lungi > 0.99) return b;
 	}
+	if (corsi) {
+		vec3 banchi = textureLod(strati, vec3(uv * m + 0.21, 5.0), 3.5).rgb / textureLod(strati, vec3(0.5, 0.5, 5.0), 10.0).rgb;
+		banchi = mix(banchi, vec3(dot(banchi, vec3(0.3, 0.59, 0.11))), notte);   // le tinte del giorno, di notte, erano strisce viola elettrico
+		a.rgb *= mix(vec3(1.0), banchi, 0.7);
+	}
+	if (lungi < 0.01) return a;
 	return mix(a, b, smoothstep(-0.15, 0.15, (lungi - 0.5) * 1.3 + (b.a - a.a) * 0.4));
 }
 
@@ -140,7 +154,7 @@ void fragment() {
 	float cmax = max(col.r, max(col.g, col.b)), cmin = min(col.r, min(col.g, col.b));
 	float acceso = smoothstep(0.72, 0.95, cmax) * smoothstep(0.4, 0.68, (cmax - cmin) / max(cmax, 0.001)) * notte;
 	col = pow(col, vec3(tono));
-	EMISSION = col * acceso * 1.5;
+	EMISSION = col * acceso * 1.5 * (1.0 - 0.75 * grigio);     // dove la cenere spegne i colori (Vestigia) le crepe accese erano fili bianchi
 	// l'aria della notte davanti ai monti lontani: quelli in ombra di luna erano neri pieni
 	EMISSION += vec3(0.010, 0.030, 0.072) * notte * smoothstep(60.0, 260.0, dist);
 	// toni che cambiano lentamente su decine di metri: rompono la ripetizione dei riquadri

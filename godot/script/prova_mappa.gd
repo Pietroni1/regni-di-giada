@@ -4,6 +4,7 @@ extends Node3D
 ##   tools/banco/scena.sh prova_mappa nome --mappa=selva|distesa|vestigia|lago|arena [--ore=13,22] [--tempo=sereno|nebbia|pioggia…]
 ##         --viste=nome:x:su:z:tx:tsu:tz,…   da dove si guarda e che cosa (coordinate della mappa, metri sopra il suolo)
 ##         [--giro=x:z]                      invece delle viste: otto direzioni da quel punto, a 2,6 m da terra
+##         [--aria=sangue|gelo|aurora…]      il cielo e l'aria di un'altra zona (Tenebra.TAVOLOZZE): «sangue» sono i tre Regni
 ## Esce una foto per vista e ora nella cartella del banco.
 
 class Segnaposto extends Node:
@@ -68,6 +69,8 @@ func _giro() -> void:
 	_finto._zona_amb = id
 	var we: WorldEnvironment = $Ambiente
 	ten.zona(id, false, "", we, we.environment)
+	if _arg.has("aria"):
+		ten._meta = String(_arg.aria)
 	_finto.mondo.visible = false
 	var viste: Array = []
 	if _arg.has("giro"):

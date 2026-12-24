@@ -63,7 +63,7 @@ func _suolo(lx: float, lz: float) -> Vector3:
 const STRATI := {
 	# 0 = materiale di fondo; poi pesi_a.rgba = 1-4, pesi_b.rgb = 5-7
 	"selva": ["m0", "m1", "m2", "t2", "t4", "m3", "t0", "t7"],     # muschio, foglie di bambù, terra umida, sottobosco, sentiero, roccia muschiosa, radure, lastricato
-	"distesa": ["m4", "m6", "m7", "t1", "t4", "m5", "t5", "t7"],   # sabbia rossa, argilla crepata, ghiaia, erba secca, pista, arenaria, roccia, lastricato
+	"distesa": ["m4", "m6", "m7", "t1", "t4", "m5", "m5", "t7"],   # sabbia rossa, argilla crepata, ghiaia, erba secca, pista, arenaria, ancora arenaria, lastricato
 	"arena": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"],     # come il mondo dei regni
 	"lago": ["t3", "t0", "m0", "t2", "m7", "t5", "t4", "t7"],      # sabbia del fondo, erba delle isole, muschio a riva, sottobosco, ghiaia, roccia, terra, lastricato
 	"vestigia": ["m7", "m6", "t1", "t4", "t3", "t5", "m5", "t7"],  # ghiaia, terra crepata, erba morta, terra battuta, cenere fine, roccia, pietra a strati, lastricato

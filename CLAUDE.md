@@ -77,11 +77,12 @@ al 63 (13) · armature a cinque gradi (14) · regie delle tecniche, Supreme, aur
 accesso, scelta, creazione (17) · armi e destrieri di notte, terreno ridipinto (18) · interfaccia in gioco (19) · musica del mondo:
 villaggi, terre aperte, mappe lontane, Prove, Arena, boss, momenti (20) · suoni di combattimento, versi delle creature, passi (21) · gesti
 d'attacco nuovi, uno per tecnica e due per ogni bestia, ritmo più lento, scatti che si vedono (22) · statue vere, scolpite (23) · orizzonti veri nelle mappe lontane: rocce scolpite,
-luna e monti velati, specchio del Lago, gigli, teli al vento (24).
+luna e monti velati, specchio del Lago, gigli, teli al vento, terreni e cieli di notte ridipinti (24) · il gioco pesa un terzo in meno: figure,
+interfaccia e alberi più leggeri (28).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
-schema nuovo, chiedere); la storia «vera»; livelli di dettaglio per creature e personaggi; materiali del terreno di Selva, Distesa e Arena
-(ancora quelli di prima); branchi di Cripta e Forgia che contino come quelli del Giardino.
+schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; le architetture delle Vestigia, ancora fatte di scatole;
+branchi di Cripta e Forgia che contino come quelli del Giardino.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); che cosa custodiva il re delle Vestigia e gli altri particolari inventati
 della storia; se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie

@@ -56,7 +56,7 @@ Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o perso
   contorni delle texture (differenza con i quattro vicini, `nitidezza`), satura i colori veri (`colore` ≈ 1,5) e dà la
   tinta della notte ai soli grigi (peso `forza × (1 − saturazione)`): pietra, selciati e tronchi diventano blu-viola,
   erba, acqua, tetti e fiori restano del loro colore, più accesi. **Le luci restano quasi bianche** (vedi sotto).
-- `tenebra_cielo.gdshader`: stelle su due piani che tremolano, nubi sottili, astro grande (`tipo` 1 luna con mari e
+- `tenebra_cielo.gdshader` (la sostanza in `cielo.gdshaderinc`, che serve anche allo specchio): stelle su due piani, nubi sottili, astro grande (`tipo` 1 luna con mari e
   alone nel suo colore, 0 eclissi con anello di fuoco; `grande` = raggio), `galassia` a spirale, `aurora` a cortine di
   tutti i colori, `guglie_forza`. Per zona (`TAVOLOZZE`): mondo aperto notte blu con luna chiara e galassia; Altopiano
   aurora; Selva luna verde; Distesa eclissi rossa su cielo viola; Arena luna magenta.
@@ -139,3 +139,12 @@ massimo», «figure proprie per tutti i boss».
   profondità (nel container vale zero). Con la qualità più bassa (`intero` = 0) resta la versione semplice di prima.
 - **Le luci vicino all'acqua**: `light_specular = 0`, sennò nello specchio si vede la lampadina.
 - **I lumi**: la passata finale del Lago porta al bianco freddo tutto quello che è molto chiaro. Finestre e lanterne lì vanno sature e non forti (1,0 0,68 0,34 a 1,9).
+- **Le notti sfumano** (`chiaro_di_luna`): la corona dell'astro era stretta e, a trenta gradi dalla luna, il cielo diventava nero quasi di colpo, perché la passata
+  finale porta a zero tutto ciò che sta sotto un ottavo di luce (0,086 a schermo). Ora c'è un alone largo che si spegne passando per il colore della zona, e dalla parte
+  opposta resta il colore della sua notte (0,085). Regola: di notte ciò che è lontano o scuro va **alzato sopra quella soglia**, sennò non è scuro, è un buco.
+  Prende anche i monti dipinti, le guglie e le nubi (che lontano dalla luna erano fumo nero).
+- **Le stelle** sono molte fioche e poche vive, azzurre e qualcuna d'oro, le più grandi con l'alone: tutte uguali sembravano polvere sullo schermo.
+- La galassia è disegnata solo nella sua metà di cielo: il confine va sfumato (`smoothstep`, non `step`), sennò di notte si vede una riga dritta.
+- I **monti dipinti dietro alla nebbia** uscivano più neri delle rocce vere che avevano davanti: `foschia` dev'essere il colore che la nebbia ha *adesso*
+  (`Tenebra` lo calcola una volta, per la nebbia e per il cielo), non quello scritto nella zona.
+- `prova_mappa --aria=sangue|gelo|aurora…`: il cielo e la nebbia di un'altra zona sopra una mappa qualunque («sangue» sono i tre regni).

@@ -86,13 +86,24 @@ float catena(float az, vec2 g, float fitte, float seme, float alta) {
 	return p * alta;
 }
 
-float strato_stelle(vec3 d, float fitte, float soglia) {
+// Molte stelle fioche e poche vive, azzurre e qualcuna d'oro; le più grandi hanno il loro alone. (Tutte uguali sembravano polvere sullo schermo.)
+vec3 strato_stelle(vec3 d, float fitte, float soglia) {
 	vec2 g = d.xz / (abs(d.y) + 0.35) * fitte;
 	vec2 id = floor(g);
 	float chi = h21(id);
-	vec2 dove = vec2(h21(id + 7.0), h21(id + 13.0)) * 0.6 + 0.2;
-	float luce = smoothstep(0.07 + 0.11 * chi, 0.0, length(fract(g) - dove));
-	return step(soglia, chi) * luce * (0.55 + 0.45 * sin(TIME * (1.5 + chi * 4.0) + chi * 60.0));
+	if (chi < soglia) return vec3(0.0);
+	float viva = pow(h21(id + 31.0), 7.0), q = length(fract(g) - vec2(h21(id + 7.0), h21(id + 13.0)) * 0.6 - 0.2);
+	float luce = smoothstep(0.075 + 0.075 * viva, 0.0, q) * (0.16 + 1.9 * viva) + 0.22 * viva * smoothstep(0.45, 0.0, q) * smoothstep(0.45, 0.0, q);
+	vec3 tinta = mix(vec3(0.66, 0.80, 1.0), vec3(1.0, 0.84, 0.62), step(0.80, h21(id + 3.0)));
+	return tinta * luce * (0.72 + 0.28 * sin(TIME * (1.0 + chi * 3.0) + chi * 60.0));
+}
+
+// L'alone largo dell'astro. Con la sola corona stretta il cielo, a trenta gradi dalla luna, diventava nero quasi di colpo: la passata finale della notte
+// (tenebra_post) porta a zero tutto ciò che sta sotto un ottavo di luce. Così invece si spegne piano, passando per il blu (o il viola, o il verde) della zona.
+vec3 chiaro_di_luna(float ang) {
+	vec3 notte = alto / max(max(alto.r, alto.g), max(alto.b, 0.001));          // e dalla parte opposta non è mai nero: il colore della notte di quel posto
+	vec3 l = mix(basso * 1.6, astro, 0.40) * 0.20 * exp(-max(ang - grande, 0.0) * 1.05) + notte * 0.085 + astro * 0.010;
+	return l * astro_forza * (1.0 - 0.8 * coperto);
 }
 
 // Il colore del cielo nella direzione `d` (di lunghezza 1).
@@ -104,6 +115,7 @@ vec3 cielo(vec3 d) {
 	vec3 s = normalize(sole_dir);
 	float ang = acos(clamp(dot(d, a), -1.0, 1.0));
 	float ang_s = acos(clamp(dot(d, s), -1.0, 1.0));
+	col += chiaro_di_luna(ang);
 	// alba e tramonto: una fascia calda sull'orizzonte, più viva dalla parte del sole
 	if (orizzonte_forza > 0.01) {
 		float verso = 0.3 + 0.7 * pow(max(0.0, dot(normalize(d.xz + 1e-5), normalize(s.xz + 1e-5))) * 0.5 + 0.5, 2.0);
@@ -112,8 +124,8 @@ vec3 cielo(vec3 d) {
 	}
 	// stelle
 	if (stelle > 0.01) {
-		float st = strato_stelle(d, 55.0, 0.8) + strato_stelle(d, 120.0, 0.84) * 0.6;
-		col += vec3(0.85, 0.9, 1.0) * st * stelle * smoothstep(0.02, 0.3, y);
+		vec3 st = strato_stelle(d, 40.0, 0.70) * 1.25 + strato_stelle(d, 110.0, 0.72) * 0.75;
+		col += st * stelle * smoothstep(0.02, 0.3, y);
 	}
 	// galassia a spirale, alta nel cielo dalla parte opposta all'astro
 	if (galassia > 0.01) {
@@ -125,8 +137,9 @@ vec3 cielo(vec3 d) {
 		float ga = atan(gp.y, gp.x);
 		float braccia = 0.5 + 0.5 * cos(ga * 2.0 - log(gr * 9.0 + 0.2) * 4.2 + TIME * 0.015);
 		float polvere = fbm(gp * 7.0 + 3.0);
-		float gi = exp(-gr * 3.4) * (0.2 + 0.8 * pow(braccia, 1.6)) * (0.5 + polvere) * step(0.0, dot(d, gc));
+		float gi = exp(-gr * 3.4) * (0.2 + 0.8 * pow(braccia, 1.6)) * (0.5 + polvere) * smoothstep(0.0, 0.4, dot(d, gc));          // (tagliata di netto lasciava una riga dritta nel cielo)
 		col += (nubi * 2.6 + vec3(0.25, 0.3, 0.6)) * gi * galassia;
+		col += (nubi * 0.9 + basso * 0.5) * exp(-gr * 2.0) * 0.5 * galassia * smoothstep(-0.2, 0.4, dot(d, gc));          // il suo chiarore attorno
 		col += vec3(1.0, 0.95, 1.0) * exp(-gr * 26.0) * galassia * step(0.0, dot(d, gc));
 	}
 	// aurora: cortine verticali che ondeggiano, di tutti i colori
@@ -181,6 +194,7 @@ vec3 cielo(vec3 d) {
 	float lato = clamp(0.62 + (n - n2) * 2.4, 0.25, 1.0);
 	float chiarore = exp(-ang * 2.2) * astro_forza + exp(-ang_s * 2.2) * sole_forza * 0.6;
 	vec3 nube = nubi * (lato * mix(1.0, 0.62, coperto) + 1.3 * chiarore);
+	nube += chiaro_di_luna(ang) * 0.7;          // davanti al cielo blu della notte, lontano dalla luna, erano strisce di fumo nero
 	nube = mix(nube, orizzonte * 1.15, orizzonte_forza * 0.55 * (1.0 - coperto) * exp(-max(y, 0.0) * 2.0));
 	nube += vec3(0.8, 0.86, 1.0) * lampo * (0.5 + 0.9 * n);
 	col = mix(col, nube, c * mix(0.62, 0.97, coperto));
@@ -191,7 +205,7 @@ vec3 cielo(vec3 d) {
 		vec2 g = normalize(d.xz + 1e-5);
 		vec3 aria = mix(basso, alto, pow(smoothstep(-0.05, 0.75, max(y, 0.0)), 0.7) * 0.5);
 		aria = mix(aria, orizzonte, orizzonte_forza * 0.45 * exp(-max(y, 0.0) * 4.5));
-		aria += astro * astro_forza * exp(-max(ang - grande, 0.0) * 6.5) * 0.36 + sole_col * sole_forza * exp(-ang_s * 2.6) * 0.16;
+		aria += chiaro_di_luna(ang) * 0.75 + astro * astro_forza * exp(-max(ang - grande, 0.0) * 6.5) * 0.36 + sole_col * sole_forza * exp(-ang_s * 2.6) * 0.16;
 		vec3 pietra = alto * 0.5;
 		for (int k = 0; k < 3; k++) {
 			float q = float(k), alta = (0.225 - 0.052 * q) * monti, giro = q * 1.3;
@@ -199,20 +213,21 @@ vec3 cielo(vec3 d) {
 			float dentro = smoothstep(-0.0006, 0.0018, cima - y);
 			if (dentro > 0.001) {
 				float su = smoothstep(0.0, 0.8, y / max(cima, 0.01));
-				vec3 m = mix(aria, pietra, (0.30 + 0.17 * q) * (0.35 + 0.65 * su));
+				// (di notte più chiare e coi piedi più persi: la catena vicina usciva nera, dietro a rocce vere che la nebbia fa già del colore del cielo)
+				vec3 m = mix(aria, pietra, (0.30 + 0.17 * q) * (1.0 - 0.40 * astro_forza) * (0.35 + 0.65 * su));
 				m *= 0.92 + 0.16 * rum(vec2(az * (95.0 - 20.0 * q), y * 24.0 + q * 5.0));                 // canaloni appena accennati
 				if (monti_forma > 0.5 && monti_forma < 1.5) m *= 0.90 + 0.22 * rum(vec2(az * 2.0 + q, y * 210.0));                 // gli strati dell'arenaria
 				if (monti_forma > 2.5) {
 					float neve = smoothstep(0.42, 0.62, y / alta + (rum(g * 70.0 + q * 9.0) - 0.5) * 0.22 + (rum(vec2(az * 130.0, y * 60.0)) - 0.5) * 0.12);
 					m = mix(m, mix(aria, vec3(1.0), 0.55) * sole_forza + (aria * 1.5 + astro * 0.10) * (1.0 - sole_forza), neve * (0.5 + 0.12 * q));
 				}
-				col = mix(col, mix(m, foschia, 0.45 * (1.0 - su)), dentro);
+				col = mix(col, mix(m, foschia, (0.45 + 0.35 * astro_forza) * (1.0 - su)), dentro);
 			}
 		}
 	}
 	// le torri di una città lontana, velate dall'aria come i monti che hanno attorno
 	if (guglie_forza > 0.01 && y < 0.2) {
-		vec3 aria = mix(basso, alto, 0.10 + 0.5 * max(y, 0.0)) + astro * astro_forza * exp(-max(ang - grande, 0.0) * 6.5) * 0.30 + sole_col * sole_forza * exp(-ang_s * 2.6) * 0.14;
+		vec3 aria = mix(basso, alto, 0.10 + 0.5 * max(y, 0.0)) + chiaro_di_luna(ang) * 0.75 + astro * astro_forza * exp(-max(ang - grande, 0.0) * 6.5) * 0.30 + sole_col * sole_forza * exp(-ang_s * 2.6) * 0.14;
 		for (int k = 0; k < 2; k++) {
 			float q = float(k);
 			vec2 t = guglie(az + q * 0.9, y, 23.0 - 6.0 * q, 7.0 - 5.0 * q);

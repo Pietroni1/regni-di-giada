@@ -532,11 +532,16 @@ func _applica_valori() -> void:
 	_cielo.set_shader_parameter("monti", float(in_fondo[0]))
 	_cielo.set_shader_parameter("monti_forma", float(in_fondo[1]))
 	_cielo.set_shader_parameter("lampo", lampo)
+	# di notte l'aria lontana prende il colore del cielo basso (con un filo di verde, sennò la passata finale lo schiaccia sul nero):
+	# con la nebbia quasi nera i monti in fondo erano un muro nero sopra i banchi bassi
+	var buia := 1.0 if (_prova != "" or c == null) else c.notte()
+	var aria: Color = (_ora.nebbia as Color).lerp(_ora.basso, 0.55 * buia)
+	aria.g += 0.04 * buia
 	# con la nebbia fitta anche il cielo si vela, soprattutto verso l'orizzonte
-	_cielo.set_shader_parameter("foschia", _ora.nebbia)
+	_cielo.set_shader_parameter("foschia", aria)
 	_cielo.set_shader_parameter("foschia_forza", clampf((float(_ora.densita) - 0.0055) / 0.012, 0.0, 1.0))
 	# la notte per gli shader (terreno che sfuma fra le due pile, funghi e cristalli che si accendono)
-	var n := 1.0 if (_prova != "" or c == null) else c.notte()
+	var n := buia
 	RenderingServer.global_shader_parameter_set(&"notte", n)
 	_notte_ora = n
 	buio = n
@@ -544,10 +549,7 @@ func _applica_valori() -> void:
 	if _dentro or env == null:
 		return
 	env.background_color = _ora.basso
-	# di notte l'aria lontana prende il colore del cielo basso (con un filo di verde, sennò la passata finale lo schiaccia sul nero):
-	# con la nebbia quasi nera i monti in fondo erano un muro nero sopra i banchi bassi
-	var aria: Color = (_ora.nebbia as Color).lerp(_ora.basso, 0.55 * n)
-	env.fog_light_color = Color(aria.r, aria.g + 0.04 * n, aria.b)
+	env.fog_light_color = aria
 	env.fog_density = float(_ora.densita)
 	env.fog_aerial_perspective = 0.35 * (1.0 - n)
 	env.ambient_light_color = _ora.amb

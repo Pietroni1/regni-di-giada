@@ -17,8 +17,8 @@
 - **Mappe lontane con texture dipinte e villaggi con più carattere** (seguito della voce sopra: «migliora tutto il
   migliorabile»). Mappe: `terra_lontana.gd` usa ora `terreno.gdshader` (nuovo parametro `centro`) con 8 strati scelti fra
   due atlanti (`TerraLontana.STRATI`, `Mondo.strati_da(["m0", "t4", …])`); secondo atlante `godot/texture/terreno_mappe.png`
-  (`fai_mappe()` in `tools/godot/texture_terreno.py`: muschio, foglie di bambù, terra umida, roccia muschiosa, sabbia
-  rossa, arenaria, argilla crepata, ghiaia del deserto). I pesi (1 px = 2 m) si calcolano una volta per mappa in
+  (muschio, foglie di bambù, terra umida, roccia muschiosa, sabbia rossa, arenaria, argilla crepata, ghiaia del deserto;
+  ora li dipinge `tools/godot/terreno_mappe.py`: vedi «Terreni delle mappe lontane ridipinti»). I pesi (1 px = 2 m) si calcolano una volta per mappa in
   `_pesi` da pendenza, quota, rumori `FastNoiseLite` in blocco, sentieri arrivo → centro → obelischi, lettiera sotto i
   bambù, erba secca attorno ai cespugli, lastricato attorno all'arena e viali dalle porte (0,3-0,7 s nel container
   carico). Piante a zolle con `Mondo.semina` (statica, condivisa); i fusti dei bambù (1372 triangoli l'uno, 4017 nella
@@ -72,10 +72,8 @@
   chiudere solo per porta, `kill $(lsof -ti tcp:PORTA)`.
 
 ## Blocco 2 (fatto): Selva, Distesa e Arena di notte
-- **Terreno**: `fai_mappe_notte()` in `tools/godot/texture_terreno.py` → `godot/texture/terreno_mappe_notte.png` (gli
-  stessi 8 materiali e le stesse forme di `terreno_mappe.png`, a 1024 px): muschio turchese con le spore, foglie
-  d'argento e viola, fango viola con le pozze che riflettono le stelle, roccia azzurra coi licheni; dune viola con le
-  creste chiare, arenaria prugna e malva, argilla con le crepe di brace, ciottoli scuri con schegge di cristallo.
+- **Terreno**: `godot/texture/terreno_mappe_notte.png` ha gli stessi 8 materiali e le stesse forme di `terreno_mappe.png` (rifatti
+  tutti nel Blocco 24: vedi «Terreni delle mappe lontane ridipinti»).
   `Mondo._riquadro(nome, di_notte)` la prende da sé per i riquadri «m». **Gusto**: la prima versione della Distesa era
   troppo magenta: tenere le dune sul viola-blu, poco sature.
 - **Punti accesi del terreno**: in `terreno.gdshader`, di notte, i puntini molto chiari e saturi delle texture (spore,
@@ -317,12 +315,29 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
   muschio dove si ferma l'acqua; `terra()` impasto, crepe, sassolini mezzi sepolti e fili pestati; `neve()`, `sabbia()`, `selciato()`.
   Giorno e notte hanno **le stesse forme** (stessi semi): all'alba e al tramonto un'immagine sfuma nell'altra senza nuotare.
   `pari(c, media)` tiene il colore medio di prima: le luci tarate restano valide, chi ridipinge un riquadro la usi.
-  `python3 tools/godot/texture_terreno.py [--solo terreno,terreno_notte] [--anteprima cartella]` (4 processi, 3 min), poi
-  `tools/banco/importa.sh`. **Non rigenerare mentre un gioco si sta avviando**: legge il file a metà.
+  `python3 tools/godot/texture_terreno.py [--solo terreno,terreno_notte] [--anteprima cartella]` (4 processi, 3 min: in fila con
+  `posto 3` se fa tutti e quattro gli atlanti), poi `tools/banco/importa.sh`. **Non rigenerare mentre un gioco si sta avviando**: legge il file a metà.
   Contro la ripetizione ogni 5 m: i materiali senza un verso (`Mondo.senza_verso` → `giranti` in `terreno.gdshader`) si leggono
   girati a chiazze; sabbia, neve, roccia e selciato no. La **roccia lontana** (oltre ~40 m) si legge molto più larga, due volte, con
   canaloni che scendono (`roccia()` nello shader): sui monti in fondo lo stesso riquadro ogni 5 m faceva una griglia. Il selciato
   ha fughe strette e mai nere: larghe e scure facevano una rete che riempiva la piazza e si mangiava le figure.
+
+## Terreni delle mappe lontane ridipinti (Blocco 24)
+- **Gli otto riquadri «m» da capo** in `tools/godot/terreno_mappe.py` (lo chiama `texture_terreno.py`). Pittura a rilievo: ogni cuscino di muschio, foglia, sasso o
+  placca ha una quota su una tela da 2048, e da lì vengono luce, ombra e l'altezza nell'alfa. Le forme si calcolano una volta e si tingono con due tavolozze:
+  giorno e notte combaciano al pixel.
+- **Di notte** pietre, sabbia e argilla sono quasi grigie e chiare (medie 0,26-0,40): il blu e il viola li mettono la luna e la passata finale. Colore pieno solo a
+  muschio, spore e braci. Si accende solo ciò che sta in `accesi`; `finisci` smorza il resto. (Prima mezza Distesa, di notte, usciva quasi nera.)
+- **Contro la ripetizione**: niente oggetti unici, macchie larghe livellate (`livella`), strati dell'arenaria di spessori diversi. Nella roccia muschiosa il muschio
+  segue spacchi e bordi: a macchie grandi, sulle guglie faceva una mimetica.
+- **Shader** (`terreno.gdshader`): i materiali senza verso si leggono girati di 37 gradi (a 126 la luce dipinta si capovolgeva e i sassi sembravano buchi: vale anche per i
+  Regni). L'arenaria è «a corsi» (`Mondo.senza_verso`, bit 8 + strato): la lettura larga non la gira, e da vicino tinge i banchi. L'emissione cala con `grigio`
+  (Vestigia): le crepe accese erano fili bianchi.
+- **Rupi** (`rupe.gdshader`): la lettura fitta da vicino si divide per sé stessa sfocata e salta il muschio. Il `passo` delle guglie resta 11: a 7,5 è un muro di sassi.
+- **Rifarli**: `bash -c 'source tools/banco/comune.sh; posto 2; exec python3 tools/godot/texture_terreno.py --solo terreno_mappe,terreno_mappe_notte [--riquadri 3,5]
+  [--anteprima cartella]'` (3 minuti, 1,6 GB), poi `tools/banco/importa.sh`. I due PNG pesano 15,0 e 14,6 MB: il limite che ci si dà è 16.
+- **Restano**: da venti metri le guglie della Selva sono un po' a chiazze di pietra e di verde; a uno o due metri da una guglia la texture è molle (1024 punti stesi su
+  undici metri); in piena ombra di luna fango e foglie della Selva sono quasi neri. In `terreno_notte.png` t3, t5 e t7 sono più blu e viola dei riquadri nuovi.
 
 ## Le chiome da vicino (Blocco 19)
 - **Foglie vere** (`shader/chioma.gdshader`): da vicino i ritagli rotondi della chioma sembravano dischi di plastica. Ora ogni riquadro porta

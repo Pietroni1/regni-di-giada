@@ -247,12 +247,14 @@ static func _taglia(quale: String, di_notte: bool) -> void:
 
 
 ## Quali strati di una pila non hanno un verso (erba, terra, muschio, foglie; non le onde della sabbia né i corsi di pietre): un
-## bit per strato, per `giranti` in terreno.gdshader.
+## bit per strato, per `giranti` in terreno.gdshader. Otto posti più su, un bit per l'arenaria, che è a corsi orizzontali.
 static func senza_verso(nomi: Array) -> int:
 	var out := 0
 	for i in range(nomi.size()):
 		if String(nomi[i]) in ["t0", "t1", "t2", "t4", "m0", "m1", "m2", "m6", "m7"]:
 			out |= 1 << i
+		elif String(nomi[i]) == "m5":
+			out |= 256 << i
 	return out
 
 
