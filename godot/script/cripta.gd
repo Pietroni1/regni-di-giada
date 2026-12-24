@@ -83,6 +83,7 @@ var scrigno := false                 # lo scrigno del tesoro è aperto
 var compagni: Array = []             # [[id, x, z, caduto], …] in coordinate locali (dal messaggio `dg`)
 
 var _T: Dictionary = {}
+var _sale: Sale                      # chi veste la Prova con forme scolpite (null = nessuno): a ogni pezzo si chiede prima a lui
 var _stanze: Array = []              # dizionari delle stanze della variante (anche dietro porte chiuse)
 var _vive: Array = []                # rettangoli calpestabili adesso
 var _ostacoli: Array = []
@@ -309,6 +310,9 @@ func _costruisci() -> void:
 	_rng.seed = hash(id_prova) + variante * 977
 	_ostacoli = composta.ostacoli
 	_materiali()
+	_sale = Sale.per(id_prova)
+	if _sale == null:
+		_sale = Sale.new()
 	# i corridoi che portano alla sala del boss: i loro varchi hanno il colore del boss
 	for s in _stanze:
 		if String(s.tipo) != "boss":
@@ -354,9 +358,10 @@ func _costruisci() -> void:
 	else:
 		ArrediProva.arreda(self)
 		_aria()
-	# fusione per stanza e per materiale, poi le luci finte in MultiMesh
+	# fusione per stanza e per materiale, poi i mucchi dei pezzi scolpiti e le luci finte in MultiMesh
 	for k in _radici:
 		Edifici.fondi(_radici[k], VISTA)
+	_sale.chiudi(self)
 	_multimesh()
 
 
@@ -806,6 +811,8 @@ func _muro_pieno(t: Dictionary) -> void:
 		_muro_giardino(t)
 		return
 	_telai.append(t)
+	if _sale.muro(self, t):
+		return
 	_box(root, _dm(t, L + 0.9, H, 0.9), _pm(t, 0, -0.3, H * 0.5), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 0.55, 1.1), _pm(t, 0, -0.3, 0.275), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 0.3, 1.24), _pm(t, 0, -0.25, 4.55), _mat.muro)
@@ -815,7 +822,7 @@ func _muro_pieno(t: Dictionary) -> void:
 	var passo_c := (L - 0.8) / q
 	for k in range(q + 1):
 		var al := -L * 0.5 + 0.4 + passo_c * k
-		if _davanti_porta(t, al):
+		if _davanti_porta(t, al) or _sale.pilastrino(self, t, al):
 			continue
 		_box(root, _dm(t, 0.8, 4.4, 0.3), _pm(t, al, 0.28, 2.2), _mat.muro)
 		_box(root, _dm(t, 1.06, 0.3, 0.42), _pm(t, al, 0.28, 4.25), _mat.muro)
@@ -842,7 +849,7 @@ func _campata(t: Dictionary, al: float, larga: float, k: int) -> void:
 	var caso := _rng.randf()
 	if larga < 3.0:
 		return
-	if _davanti_porta(t, al):
+	if _davanti_porta(t, al) or _sale.campata(self, t, al, larga, k):
 		return
 	if int(_T.stile) == 0:
 		if tipo == "corridoio" or tipo == "cancello":
@@ -880,6 +887,8 @@ func _campata(t: Dictionary, al: float, larga: float, k: int) -> void:
 
 
 func _torcia(t: Dictionary, al: float, colore: Color) -> void:
+	if _sale.torcia(self, t, al, colore):
+		return
 	var root: Node3D = t.root
 	_box(root, _dm(t, 0.1, 0.1, 0.34), _pm(t, al, 0.3, 2.35), _mat.ferro)
 	_cil(root, 0.2, 0.08, 0.32, _pm(t, al, 0.42, 2.5), _mat.ferro, 6)
@@ -887,6 +896,8 @@ func _torcia(t: Dictionary, al: float, colore: Color) -> void:
 
 
 func _stendardo(t: Dictionary, al: float, colore: Color) -> void:
+	if _sale.stendardo(self, t, al, colore):
+		return
 	var root: Node3D = t.root
 	_box(root, _dm(t, 1.5, 0.09, 0.12), _pm(t, al, 0.24, 4.15), _mat.legno)
 	_telo(root, _pm(t, al, 0.22, 2.75), 1.3, 2.8, colore, _yaw_muro(t))
@@ -912,6 +923,8 @@ func _telo(root: Node3D, pos: Vector3, larga: float, alta: float, colore: Color,
 
 ## Nicchia ad arco con una statua di terracotta (nella sala del boss: guerrieri di bronzo più grandi).
 func _nicchia(t: Dictionary, al: float, grande: bool) -> void:
+	if _sale.nicchia(self, t, al, grande):
+		return
 	var root: Node3D = t.root
 	var s := 1.25 if grande else 1.0
 	_box(root, _dm(t, 1.9 * s, 3.3 * s, 0.06), _pm(t, al, 0.17, 0.5 + 1.65 * s), _mat.buio)
@@ -952,6 +965,8 @@ func _ceri(piede: Vector3, lato: Vector3, quanti: int, da: float, col: Color, s 
 
 ## Radici che scendono lungo il muro (catacombe).
 func _radice_muro(t: Dictionary, al: float) -> void:
+	if _sale.radici(self, t, al):
+		return
 	var root: Node3D = t.root
 	for i in range(3):
 		var x := al + _rng.randf_range(-0.8, 0.8)
@@ -968,6 +983,8 @@ func _radice_muro(t: Dictionary, al: float) -> void:
 
 
 func _catene(t: Dictionary, al: float, quante: int) -> void:
+	if _sale.catene(self, t, al, quante):
+		return
 	for i in range(quante):
 		var lunga := _rng.randf_range(2.5, 5.5)
 		var p := _pm(t, al + (i - (quante - 1) * 0.5) * 0.5, 0.3, float(_T.alt) - lunga * 0.5)
@@ -977,6 +994,8 @@ func _catene(t: Dictionary, al: float, quante: int) -> void:
 
 
 func _tubi(t: Dictionary, al: float) -> void:
+	if _sale.tubi(self, t, al):
+		return
 	var root: Node3D = t.root
 	for i in range(2):
 		var x := al + (i - 0.5) * 0.7
@@ -987,6 +1006,8 @@ func _tubi(t: Dictionary, al: float) -> void:
 
 ## Colata di lava da una bocca nel muro fino a una vasca: illumina (alone e, in poche, una luce vera).
 func _colata(t: Dictionary, al: float) -> void:
+	if _sale.colata(self, t, al):
+		return
 	var root: Node3D = t.root
 	_box(root, _dm(t, 1.5, 0.7, 0.4), _pm(t, al, 0.28, 4.0), _mat.ferro)
 	_box(root, _dm(t, 1.9, 0.5, 0.5), _pm(t, al, 0.3, 0.25), _mat.ferro)
@@ -1005,6 +1026,8 @@ func _colata(t: Dictionary, al: float) -> void:
 
 
 func _parapetto(t: Dictionary) -> void:
+	if _sale.parapetto(self, t):
+		return
 	var root: Node3D = t.root
 	var L: float = t.lung
 	var m: Material = _mat.ferro if int(_T.stile) == 1 else (_mat.legno if int(_T.stile) == 2 else _mat.muro)
@@ -1079,11 +1102,6 @@ func _varco(sa: Dictionary, sb: Dictionary, ov: Array) -> void:
 	var boss := "boss" in tipi or (_verso_boss.has(String(entra.id)) or _verso_boss.has(String(sala.id)))
 	var alto := 5.4 if boss else 4.6
 	var su_parapetto := _in_vuoto(c + t.d * (larg * 0.5 + 1.0) - t.n * 0.6) or _in_vuoto(c - t.d * (larg * 0.5 + 1.0) - t.n * 0.6)
-	if not su_parapetto and not (sul_vuoto and larg > 7.0):
-		_box(root, _dm(t, larg + 0.9, H - alto, 0.9), _pm(t, 0, -0.3, (H + alto) * 0.5), _mat.muro)
-		_box(root, _dm(t, larg + 1.2, 0.5, 1.3), _pm(t, 0, -0.3, alto - 0.05), _mat.ferro if int(_T.stile) == 1 else _mat.pietra)
-		for lato in [-1.0, 1.0]:
-			_box(root, _dm(t, 0.5, 0.9, 1.2), _pm(t, lato * (larg * 0.5 - 0.1), -0.3, alto - 0.7), _mat.muro, Vector3.ZERO)
 	# che segno porta?
 	var ala := ""
 	if String(sala.tipo) in ["bivio", "sala", "ingresso"] and String(sala.get("ala", "")) == "" and String(entra.get("ala", "")) != "":
@@ -1095,6 +1113,13 @@ func _varco(sa: Dictionary, sb: Dictionary, ov: Array) -> void:
 		colore = Color(1.0, 0.8, 0.3)
 	elif ala != "" and pianta.ali.has(ala):
 		colore = Color.html(String(pianta.ali[ala].colore))
+	if _sale.varco(self, t, {"larg": larg, "alto": alto, "boss": boss, "ala": ala, "colore": colore, "su_parapetto": su_parapetto, "sul_vuoto": sul_vuoto, "entra": entra, "sala": sala}):
+		return
+	if not su_parapetto and not (sul_vuoto and larg > 7.0):
+		_box(root, _dm(t, larg + 0.9, H - alto, 0.9), _pm(t, 0, -0.3, (H + alto) * 0.5), _mat.muro)
+		_box(root, _dm(t, larg + 1.2, 0.5, 1.3), _pm(t, 0, -0.3, alto - 0.05), _mat.ferro if int(_T.stile) == 1 else _mat.pietra)
+		for lato in [-1.0, 1.0]:
+			_box(root, _dm(t, 0.5, 0.9, 1.2), _pm(t, lato * (larg * 0.5 - 0.1), -0.3, alto - 0.7), _mat.muro, Vector3.ZERO)
 	if colore.a <= 0.0:
 		return
 	var grande := 1.5 if boss else 1.0
@@ -1269,6 +1294,8 @@ func _arredo_stanza(s: Dictionary) -> void:
 
 ## Canale di lava coperto da una grata, lungo il lato lungo della sala (si cammina sopra).
 func _canale(s: Dictionary, root: Node3D) -> void:
+	if _sale.canale(self, s, root):
+		return
 	var r: Array = s.r
 	var x1 := float(r[0])
 	var z1 := float(r[1])
@@ -1302,6 +1329,8 @@ func _canale(s: Dictionary, root: Node3D) -> void:
 ## Il portone sigillato: due battenti di bronzo con le fasce e le borchie, quattro catene tirate dagli angoli e in mezzo il sigillo:
 ## l'anello spezzato in alto con la falce di luna dentro (il segno del gioco), inciso e acceso. Solo linee di luce, mai superfici.
 func _portone(root: Node3D, cx: float, z: float) -> void:
+	if _sale.portone(self, root, cx, z):
+		return
 	var luce := _emissivo(_T.fregio, 1.7)
 	for lato in [-1.0, 1.0]:
 		_box(root, Vector3(0.46, 4.7, 0.5), Vector3(cx + lato * 1.98, 2.35, z + 0.06), _mat.muro)
@@ -1349,6 +1378,8 @@ func _portone(root: Node3D, cx: float, z: float) -> void:
 ## L'ingresso: nella Cripta il portone sigillato alle spalle con due guardiani di bronzo; nella Forgia la bocca della
 ## montagna, da cui entra la luce del giorno.
 func _ingresso(s: Dictionary, root: Node3D) -> void:
+	if _sale.ingresso(self, s, root):
+		return
 	var r: Array = s.r
 	var cx := (float(r[0]) + float(r[2])) * 0.5
 	var z1 := float(r[1])
@@ -1404,6 +1435,8 @@ func _ingresso(s: Dictionary, root: Node3D) -> void:
 
 ## Il bivio: al centro una stele che indica le strade (un lume per ala, nel suo colore, dal lato della sua porta).
 func _bivio(s: Dictionary, root: Node3D) -> void:
+	if _sale.bivio(self, s, root):
+		return
 	var r: Array = s.r
 	var c := Vector3((float(r[0]) + float(r[2])) * 0.5, 0, (float(r[1]) + float(r[3])) * 0.5)
 	_alone(c + Vector3(0, 0.03, 0), _T.lume, 7.5, 0.3)
@@ -1411,6 +1444,8 @@ func _bivio(s: Dictionary, root: Node3D) -> void:
 
 ## La sala del boss: pedana, trono o fornace in fondo, grandi bracieri, il segno che la rende riconoscibile da lontano.
 func _sala_boss(s: Dictionary, root: Node3D) -> void:
+	if _sale.sala_boss(self, s, root):
+		return
 	var r: Array = s.r
 	var x1 := float(r[0])
 	var x2 := float(r[2])
@@ -1483,6 +1518,8 @@ func _ostacolo(o: Array) -> void:
 	var root := _radice(String(st.get("id", "resto")))
 	var col := _colore_stanza(st) if not st.is_empty() else (_T.lume as Color)
 	var H: float = _T.alt
+	if _sale.ostacolo(self, forma, p, rg, root, col):
+		return
 	if int(_T.stile) == 2 and _ostacolo_giardino(forma, p, rg, root, col):
 		return
 	match forma:
@@ -1563,6 +1600,8 @@ func _frana(f: Dictionary) -> void:
 	var ala := String(f.get("ala", ""))
 	if pianta.ali.has(ala):
 		col = Color.html(String(pianta.ali[ala].colore))
+	if _sale.frana(self, f, t, col):
+		return
 	var tavola := Edifici.legno(Color(0.34, 0.24, 0.15))
 	_box(root, _dm(t, larg + 0.4, 4.4, 0.1), _pm(t, 0, 0.17, 2.2), _mat.buio)
 	for lato in [-1.0, 1.0]:
@@ -1610,6 +1649,8 @@ func _pericolo(tr: Dictionary) -> void:
 	var st := _stanza_a(Vector2(p.x, p.z))
 	var root := _radice(String(st.get("id", "resto")))
 	var col: Color = _T.boss if int(_T.stile) == 0 else (Color(1.0, 0.45, 0.1) if int(_T.stile) == 1 else _colore_stanza(st))
+	if _sale.pericolo(self, tr, root, col):
+		return
 	_cil(root, rg * 0.55, rg * 0.55, 0.05, p + Vector3(0, 0.025, 0), _mat.ferro, 14)
 	_cil(root, rg * 0.42, rg * 0.42, 0.052, p + Vector3(0, 0.027, 0), _emissivo(col.darkened(0.65 if int(_T.stile) == 2 else 0.3), 0.55), 14)
 	for k in range(4):
@@ -1648,15 +1689,16 @@ func _porte_e_leve() -> void:
 			# il ponte mobile: impalcato di ferro con le sponde; chiuso è sommerso nel lago, aperto emerge
 			var lungo_z := (z2 - z1) >= (x2 - x1)
 			var d := Vector3(x2 - x1, 0.5, z2 - z1)
-			_box(n, d, Vector3(0, -0.27, 0), _mat.ferro)
-			for lato in [-1.0, 1.0]:
-				var off := Vector3(lato * (x2 - x1) * 0.5, 0, 0) if lungo_z else Vector3(0, 0, lato * (z2 - z1) * 0.5)
-				_box(n, Vector3(0.1, 0.1, z2 - z1) if lungo_z else Vector3(x2 - x1, 0.1, 0.1), off + Vector3(0, 1.05, 0), _mat.ferro)
-				var lung := (z2 - z1) if lungo_z else (x2 - x1)
-				for k in range(int(lung / 3.0) + 1):
-					var al := -lung * 0.5 + k * lung / int(lung / 3.0)
-					_box(n, Vector3(0.12, 1.1, 0.12), off + (Vector3(0, 0.55, al) if lungo_z else Vector3(al, 0.55, 0)), _mat.ferro)
-			Edifici.fondi(n)
+			if not _sale.ponte(self, n, d, lungo_z, col):
+				_box(n, d, Vector3(0, -0.27, 0), _mat.ferro)
+				for lato in [-1.0, 1.0]:
+					var off := Vector3(lato * (x2 - x1) * 0.5, 0, 0) if lungo_z else Vector3(0, 0, lato * (z2 - z1) * 0.5)
+					_box(n, Vector3(0.1, 0.1, z2 - z1) if lungo_z else Vector3(x2 - x1, 0.1, 0.1), off + Vector3(0, 1.05, 0), _mat.ferro)
+					var lung := (z2 - z1) if lungo_z else (x2 - x1)
+					for k in range(int(lung / 3.0) + 1):
+						var al := -lung * 0.5 + k * lung / int(lung / 3.0)
+						_box(n, Vector3(0.12, 1.1, 0.12), off + (Vector3(0, 0.55, al) if lungo_z else Vector3(al, 0.55, 0)), _mat.ferro)
+				Edifici.fondi(n)
 			var mi := MeshInstance3D.new()
 			mi.mesh = _mesh_pavimento([x1 - c.x, z1 - c.z, x2 - c.x, z2 - c.z], 0.8, col, 0.0)
 			mi.material_override = _mat.pav
@@ -1681,22 +1723,25 @@ func _porte_e_leve() -> void:
 			# cancello a sbarre con il sigillo: aperto, scende nel pavimento
 			var lungo_x := (x2 - x1) <= (z2 - z1)          # la stanza è un corridoio lungo z: il cancello è largo in x
 			var larg := (x2 - x1) if lungo_x else (z2 - z1)
-			var nb := int(larg / 0.55)
-			for k in range(nb + 1):
-				var al := -larg * 0.5 + 0.25 + k * (larg - 0.5) / nb
-				_cil(n, 0.07, 0.07, 4.5, Vector3(al, 2.25, 0) if lungo_x else Vector3(0, 2.25, al), _mat.ferro, 6)
-				_cil(n, 0.0, 0.1, 0.3, Vector3(al, 4.65, 0) if lungo_x else Vector3(0, 4.65, al), _mat.bronzo, 6)
-			for y in [0.5, 2.3, 4.1]:
-				_box(n, Vector3(larg - 0.3, 0.16, 0.16) if lungo_x else Vector3(0.16, 0.16, larg - 0.3), Vector3(0, y, 0), _mat.ferro)
-			_cil(n, 1.0, 1.0, 0.12, Vector3(0, 2.4, 0), _mat.bronzo, 24, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
-			_cil(n, 0.86, 0.86, 0.16, Vector3(0, 2.4, 0), _emblema(col, lungo_x), 24, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
-			Edifici.fondi(n)
+			if not _sale.cancello(self, n, larg, lungo_x, col):
+				var nb := int(larg / 0.55)
+				for k in range(nb + 1):
+					var al := -larg * 0.5 + 0.25 + k * (larg - 0.5) / nb
+					_cil(n, 0.07, 0.07, 4.5, Vector3(al, 2.25, 0) if lungo_x else Vector3(0, 2.25, al), _mat.ferro, 6)
+					_cil(n, 0.0, 0.1, 0.3, Vector3(al, 4.65, 0) if lungo_x else Vector3(0, 4.65, al), _mat.bronzo, 6)
+				for y in [0.5, 2.3, 4.1]:
+					_box(n, Vector3(larg - 0.3, 0.16, 0.16) if lungo_x else Vector3(0.16, 0.16, larg - 0.3), Vector3(0, y, 0), _mat.ferro)
+				_cil(n, 1.0, 1.0, 0.12, Vector3(0, 2.4, 0), _mat.bronzo, 24, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
+				_cil(n, 0.86, 0.86, 0.16, Vector3(0, 2.4, 0), _emblema(col, lungo_x), 24, Vector3(PI * 0.5, 0, 0) if lungo_x else Vector3(0, 0, PI * 0.5))
+				Edifici.fondi(n)
 			_mobile(pid, n, c, c + Vector3(0, -5.2, 0), true)
 			_alone(c + Vector3(0, 0.03, 0), col, 3.0, 0.4)
 	for l in composta.leve:
 		var p := Vector3(float(l.x), 0, float(l.z))
 		var root := _radice(String(_stanza_a(Vector2(p.x, p.z)).get("id", "resto")))
 		var col2: Color = Color.html(String(pianta.ali[String(l.porta)].colore)) if pianta.ali.has(String(l.porta)) else (_T.boss as Color)
+		if _sale.leva(self, l, p, root, col2):
+			continue
 		_box(root, Vector3(0.9, 0.35, 0.9), p + Vector3(0, 0.17, 0), _mat.ferro)
 		_box(root, Vector3(0.3, 1.0, 0.5), p + Vector3(0, 0.8, 0), _mat.ferro)
 		var asta := Node3D.new()
@@ -1714,10 +1759,12 @@ func _porte_e_leve() -> void:
 
 func _tesoro_e_ritorni() -> void:
 	# lo scrigno: chiuso finché il suo guardiano è in piedi, poi il coperchio si alza e l'oro brilla
-	if composta.get("tesoro") is Dictionary:
-		var T: Dictionary = composta.tesoro
-		var p := Vector3(float(T.x), 0, float(T.z))
-		var root := _radice(String(_stanza_a(Vector2(p.x, p.z)).get("id", "resto")))
+	var T: Dictionary = composta.tesoro if composta.get("tesoro") is Dictionary else {}
+	var p := Vector3(float(T.get("x", 0.0)), 0, float(T.get("z", 0.0)))
+	var root: Node3D = null
+	if not T.is_empty():
+		root = _radice(String(_stanza_a(Vector2(p.x, p.z)).get("id", "resto")))
+	if not T.is_empty() and not _sale.tesoro(self, p, root):
 		var oro := Color(1.0, 0.8, 0.3)
 		_box(root, Vector3(3.2, 0.3, 2.4), p + Vector3(0, 0.15, 0), _mat.muro)
 		_box(root, Vector3(1.9, 0.9, 1.2), p + Vector3(0, 0.75, 0), _mat.legno)
@@ -1759,6 +1806,8 @@ func _tesoro_e_ritorni() -> void:
 		if _stanza_a(Vector2(p2.x, p2.z)).is_empty():
 			continue
 		var root2 := _radice(String(_stanza_a(Vector2(p2.x, p2.z)).get("id", "resto")))
+		if _sale.ritorno(self, rt, p2, root2):
+			continue
 		_cil(root2, 0.5, 0.65, 0.3, p2 + Vector3(0, 0.15, 0), _mat.muro, 10)
 		for k in range(3):
 			var a := k * TAU / 3.0
@@ -1883,6 +1932,8 @@ func _muro_giardino(t: Dictionary) -> void:
 	var st: Dictionary = t.stanza
 	var col := _colore_stanza(st).lerp(_T.lume, 0.35)
 	_telai.append(t)
+	if _sale.muro(self, t):
+		return
 	_box(root, _dm(t, L + 0.9, H, 0.9), _pm(t, 0, -0.3, H * 0.5), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 1.12, 1.14), _pm(t, 0, -0.3, 0.56), _mat.muro)
 	_box(root, _dm(t, L + 0.9, 0.14, 1.26), _pm(t, 0, -0.28, 1.17), _mat.pietra)

@@ -245,7 +245,7 @@ vec3 cielo(vec3 d) {
 				// (di notte più chiare e coi piedi più persi: la catena vicina usciva nera, dietro a rocce vere che la nebbia fa già del colore del cielo)
 				vec3 m = mix(aria, pietra, (0.30 + 0.17 * q) * (1.0 - 0.40 * astro_forza) * (0.35 + 0.65 * su));
 				m *= chiara;
-				if (monti_forma > 0.5 && monti_forma < 1.5) m *= vec3(1.05, 0.90, 0.87);                 // arenaria: il giallo dell'aria, scurito, diventava verde oliva
+				if (monti_forma > 0.5 && monti_forma < 1.5) m *= vec3(1.05, 0.87, 1.00);                 // arenaria rosata, a mezza via fra i tavolati veri e il cielo: il giallo dell'aria, scurito, diventava verde oliva
 				if (monti_forma > 2.5) {
 					float neve = smoothstep(0.42, 0.62, y / alta + (rum(g * 70.0 + q * 9.0) - 0.5) * 0.22 + (rum(vec2(az * 130.0, y * 60.0)) - 0.5) * 0.12);
 					m = mix(m, mix(aria, vec3(1.0), 0.55) * sole_forza + (aria * 1.5 + astro * 0.10) * (1.0 - sole_forza), neve * (0.5 + 0.12 * q));

@@ -1204,7 +1204,7 @@ static func arreda_prova(cripta: Cripta) -> void:
 				continue                       # in mezzo a un varco: lì si passa
 			var k2 := 1.0 + 1.4 * fposmod(float(n) * 0.37, 1.0)
 			voci.append([Transform3D(Basis(Vector3.UP, float(n) * 2.4).scaled(Vector3.ONE * k2), Vector3(p.x, 0.0, p.y)), Color(col.r, col.g, col.b, 1.0)])
-	if voci.is_empty():
+	if voci.is_empty() or cripta._sale.funghi(cripta, voci):
 		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

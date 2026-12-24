@@ -450,8 +450,9 @@ quello che si alza è roccia scolpita, diversa per ogni luogo; dietro, tre file 
   cespugli, fuori dalle foglie, quanti ne dice `ciuffi` in `LUCI_MAPPE`; nelle Vestigia sono **rossi** (nella tradizione segnano la via di chi se n'è andato) con
   qualcuno bianco. `mesh_cespo()` resta per edera e cuscini fioriti (Cripta): i pallini in rete sono diventati fiorellini a cinque petali.
 - **Teli al vento** (`Drappo.crea`, `shader/drappo.gdshader`): stendardi di villaggi, torri e pagode, aste piantate nelle terre aperte, drappi delle Vestigia. Un solo
-  quadrato suddiviso scalato alle misure del telo; `logoro` lo fa a strisce, buchi e fili, `segno` ci ricama il loto o la spada nell'anello spezzato (il segno delle
-  Vestigia). `Edifici.gonfalone` è l'asta piantata a terra col telo lungo (portali, piazze, Arena), `Edifici.stendardo` quello appeso. Prima erano cinque scatole sottili. Un segno va guardato da lontano: il primo (un trono stilizzato) si leggeva come una «H» da eliporto.
+  quadrato suddiviso scalato alle misure del telo; `logoro` lo fa a strisce, buchi e fili, `segno` ci ricama il loto o il trono a cinque lame (l'insegna del re delle
+  Vestigia). `Edifici.gonfalone` è l'asta piantata a terra col telo lungo (portali, piazze, Arena), `Edifici.stendardo` quello appeso. Prima erano cinque scatole sottili. Un segno va guardato da lontano: il primo (un trono stilizzato) si leggeva come una «H» da eliporto, il secondo (la spada nell'anello
+  spezzato, oro su rosso) come la bandiera di un partito: quello è rimasto solo nella pietra.
 - **La Via Regia è bordata di gigli rossi** (`Vestigia._gigli`, a chiazze, mai sulle lastre) e nelle nicchie della Porta e nelle lanterne arde una fiamma vera.
 - **Piante delle Vestigia**: `cenere` in `chioma.gdshader` toglie colore alle foglie quanto `tema.grigio`: i cespugli erano verde vivo in mezzo alla cenere.
 - **Pini e cespugli di notte** (`verdi` in `LUCI_MAPPE`): nel Lago e nell'Arena prendevano il rosa dei ciliegi e venivano grigi; ora hanno la loro tinta.

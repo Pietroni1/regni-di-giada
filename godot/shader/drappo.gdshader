@@ -7,7 +7,7 @@ render_mode cull_disabled, diffuse_burley;
 
 instance uniform vec3 colore = vec3(0.14, 0.006, 0.01);       // (lineare: lo converte Drappo.crea)
 instance uniform float logoro = 0.0;                          // 0 nuovo … 1 a brandelli
-instance uniform float segno = 0.0;                           // 0 niente, 1 loto nel disco, 2 anello spezzato, -1 uno straccio: nemmeno il gallone
+instance uniform float segno = 0.0;                           // 0 niente, 1 loto nel disco, 2 il trono a cinque lame, -1 uno straccio: nemmeno il gallone
 uniform vec3 filo : source_color = vec3(0.80, 0.60, 0.24);
 global uniform float notte;
 
@@ -32,6 +32,19 @@ void vertex() {
 	float zx = mossa(m + vec2(e, 0.0), UV.y, seme, t) - z, zy = mossa(m - vec2(0.0, e), UV.y + e / misura.y, seme, t) - z;
 	VERTEX.z += z;
 	NORMAL = normalize(vec3(-zx / e * misura.x, zy / e * misura.y, 1.0));
+}
+
+// Il trono visto di fronte, cinque lame su un seggio, alto r: la distanza dal bordo (la stessa formula di capo_sedeva.gdshader).
+float insegna(vec2 p, float r) {
+	const vec4 L[3] = vec4[3](vec4(0.0, 0.0, 1.0, 0.135), vec4(0.295, 0.105, 0.74, 0.105), vec4(0.530, 0.244, 0.52, 0.088));
+	vec2 q = vec2(abs(p.x), p.y) / r;
+	float d = max(q.x - 0.70, abs(q.y + 0.115) - 0.050);
+	for (int i = 0; i < 3; i++) {
+		vec2 o = q - vec2(L[i].x, 0.0), g = vec2(o.x * cos(L[i].y) - o.y * sin(L[i].y), o.x * sin(L[i].y) + o.y * cos(L[i].y));
+		float k = clamp((g.y / L[i].z - 0.60) / 0.40, 0.0, 1.0);
+		d = min(d, max(abs(g.x) - L[i].w * sqrt(1.0 - pow(k, 1.6)), max(-g.y, g.y - L[i].z)));
+	}
+	return d * r;
 }
 
 void fragment() {
@@ -67,12 +80,8 @@ void fragment() {
 			float petalo = 0.40 + 0.32 * pow(abs(cos(a * 4.0)), 0.7);
 			ricamo += anello + smoothstep(0.04, 0.0, abs(r - petalo) - 0.035) + smoothstep(0.17, 0.12, r);
 		} else {
-			// le Vestigia: una spada piantata (quella dei re di pietra) dentro l'anello spezzato
-			float crepa = step(0.10, abs(a - 0.75 - 0.35 * (r - 0.94))) * step(0.06, abs(a + 1.9 + 0.5 * (r - 0.94)));
-			float lama = smoothstep(0.03, 0.0, abs(e.x) - 0.085 * smoothstep(0.98, 0.72, e.y)) * step(-0.34, e.y) * step(e.y, 0.98);
-			float guardia = smoothstep(0.03, 0.0, abs(e.y + 0.36 - 0.25 * e.x * e.x) - 0.045) * step(abs(e.x), 0.38);
-			float manico = smoothstep(0.03, 0.0, abs(e.x) - 0.045) * step(-0.72, e.y) * step(e.y, -0.36);
-			ricamo += anello * crepa * step(0.13, abs(e.x) + step(e.y, 0.0)) + lama + guardia + manico + smoothstep(0.11, 0.07, length(e - vec2(0.0, -0.76)));
+			// le Vestigia: l'insegna del re, il suo trono a cinque lame (la stessa del velluto che ha addosso)
+			ricamo += smoothstep(0.02, -0.02, insegna(vec2(e.x, 0.95 - e.y), 1.75));
 		}
 	}
 	ricamo = clamp(ricamo, 0.0, 1.0) * mix(1.0, 0.35 + 0.35 * rum(m * 9.0), logoro) * step(-0.5, segno);

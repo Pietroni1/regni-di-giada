@@ -196,8 +196,8 @@ const CAVI := {
 		"ferro": {"nudo": Color(0.46, 0.45, 0.52), "borchie": Color(0.93, 0.66, 0.27), "patina": 0.10}},
 	"generale": {"file": "capo_generale", "figure": ["generale_1"], "arma": "falcione", "lama": "arma_urlo", "materia": 0, "pelle": "capo_generale", "pelle_arma": "capo_generale", "rompe": "coccio",
 		"schegge": {"chest": 9, "hips": 3, "head": 4},
-		"mat": {"nudo": Color(0.60, 0.38, 0.27), "borchie": Color(0.95, 0.69, 0.28), "patina": 0.05, "crepe": 0.35, "brace": Color(1.0, 0.36, 0.07), "forza": 1.25, "pittura": 0.55},
-		"ferro": {"materia": 0, "nudo": Color(0.60, 0.38, 0.27), "borchie": Color(0.95, 0.69, 0.28), "patina": 0.05, "crepe": 0.25, "pittura": 0.55}},
+		"mat": {"nudo": Color(0.63, 0.45, 0.35), "borchie": Color(0.95, 0.69, 0.28), "patina": 0.05, "crepe": 0.35, "brace": Color(1.0, 0.36, 0.07), "forza": 1.25, "pittura": 0.55},
+		"ferro": {"materia": 0, "nudo": Color(0.63, 0.45, 0.35), "borchie": Color(0.95, 0.69, 0.28), "patina": 0.05, "crepe": 0.25, "pittura": 0.55}},
 	# -- Yan
 	# -- il Re del Miraggio
 	# -- il Custode della Serra

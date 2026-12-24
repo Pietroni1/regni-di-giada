@@ -219,3 +219,12 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
 - **L'emblema sopra le porte e sui cancelli** (`shader/prova_emblema.gdshader`, `Cripta._emblema`) era un disco di luce piena, un bottone colorato
   nel buio: ora è ferro battuto con l'anello spezzato, il rombo e otto tacche accese, lo stesso segno degli stendardi. Il disegno si legge
   dalle UV delle facce del cilindro: `Edifici.fondi` fonde le parti ferme di una stanza in una mesh sola e di ogni pezzo restano solo quelle.
+
+## Le sale scolpite (Blocco 35, in corso)
+- **Perché**: guardie e boss sono sculture (Blocchi 31 e 33) e stavano in stanze fatte di scatole.
+- **Come ci si aggancia** (`script/sale.gd`, `class_name Sale`): `Cripta` compone la pianta e a ogni pezzo (muro, campata, pilastrino, torcia, nicchia, varco, ostacolo, cancello, ponte, tesoro, braciere, volta…) chiede prima a
+  `_sale`; chi risponde `true` l'ha già messo, sennò si fanno le scatole di sempre. Una Prova ha la sua classe, `script/sale_ID.gd` (si carica da sé se il file c'è: `Sale.per`), che riscrive solo le funzioni dei pezzi scolpiti, e le sue forme in
+  `modelli/sale_ID.glb` (le scrive `tools/effetti/sale_ID.py`). `metti` raccoglie i pezzi che si ripetono e alla fine ne fa un disegno solo per forma, materia e stanza; `nodo` mette quelli unici o che si muovono, coi loro livelli di dettaglio.
+- **Quello che si rifà deve restare al suo posto**: dove si cammina lo decide il server. Scrigno, leve e bracieri registrano le stesse voci di prima in `_mobili` e `_accesi` (`__scrigno`, `__leva:porta`, `tes`, `rit:id`), sennò `aggiorna_stato` non li muove.
+- Un MultiMesh usa **lo stesso dettaglio per tutti i suoi pezzi**, quello del più vicino: un pezzo che si ripete molto resta sotto i cinquemila triangoli.
+- Messi i ganci e nessuna forma, le Prove sono identiche a prima (stessi triangoli in tutte le varianti: `anteprima_prova --conta=1`).

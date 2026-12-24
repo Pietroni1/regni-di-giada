@@ -26,7 +26,8 @@ static func arreda(c: Cripta) -> void:
 	for s in c._stanze:
 		c._chiave = String(s.id)
 		c._usa_tema(s)
-		_volta(c, s, rng)
+		if not c._sale.volta(c, s, rng):
+			_volta(c, s, rng)
 		c._segna()
 	c._usa_tema({})
 	c._chiave = "resto"
@@ -119,6 +120,8 @@ static func _lungo_muro(c: Cripta, t: Dictionary, rng: RandomNumberGenerator) ->
 				continue
 			var yaw := c._yaw_muro(t) + rng.randf_range(-0.35, 0.35)
 			var caso := rng.randf()
+			if c._sale.arredo(c, root, p, yaw, caso, ala, tipo, rng):
+				continue
 			if stile == 0:
 				_arredo_cripta(c, root, p, yaw, caso, ala, tipo, rng)
 			else:

@@ -91,6 +91,9 @@ void pelle_generale(Punto o, inout Pelle s) {
 		s.polvere = lancia ? 0.30 : 0.10;
 		s.crepe = 1.0;
 		if (lancia) {
+			// sono le facce dei soldati: la loro argilla, più chiara e più smunta, con la calce su cui era steso il colore ancora attaccata a chiazze
+			c = c * vec3(1.14, 1.20, 1.26) + 0.025;
+			c = mix(c, vec3(0.76, 0.70, 0.61) * (0.78 + 0.34 * o.media), 0.72 * smoothstep(0.44, 0.58, fbm3(q * 8.0 + 2.0)));
 			vec2 f = (o.p.xy - vec2(0.0, 0.98)) / 0.335;                                        // le guance e la bocca erano dipinte
 			float rosa = smoothstep(0.15, 0.04, length(vec2(abs(f.x) - 0.215, f.y + 0.06))) * 0.30 + smoothstep(0.13, 0.08, length(vec2(f.x * 0.75, f.y + 0.25))) * 0.55;
 			c = mix(c, vec3(0.62, 0.13, 0.09) * (0.7 + 0.5 * o.media), rosa * smoothstep(0.38, 0.56, fbm3(q * 19.0 + 5.0)));
