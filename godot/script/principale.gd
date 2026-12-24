@@ -627,8 +627,104 @@ func _passo_del_giro(cosa: String, resto: String) -> bool:
 					Scenografia.posatoi.size(), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Engine.time_scale,
 					sole.light_energy, sole.rotation_degrees.round(), aria.ambient_light_energy, aria.fog_density,
 					", ".join(get_children().map(func(n: Node) -> String: return n.get_script().get_global_name() if n.get_script() != null else n.get_class()))])
+		"censo": _censo(resto)
 		_: return false
 	return true
+
+
+## Copione: chi fa i disegni. Per famiglia (la classe con uno script più vicina e il nome della parte): quanti oggetti, quante superfici disegnate, quante di quelle
+## fanno ombra entro la distanza delle ombre, quanti triangoli a pieno dettaglio. Conta quello che è nel cono della telecamera e dentro la sua distanza di vista
+## (per l'ombra, anche quello che sta alle spalle): una stima per difetto, ma i rapporti fra le famiglie sono quelli veri.
+func _censo(nome: String) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var occhio := cam.global_position
+	var piani := cam.get_frustum()
+	var ombre_fino: float = ($Sole as DirectionalLight3D).directional_shadow_max_distance
+	var conti := {}
+	var per_tipo := {}            # quanto pesa una figura di ogni specie: quante ce ne sono, pezzi in vista, pezzi che fanno ombra
+	for n: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		if not n.is_visible_in_tree():
+			continue
+		var scatola := n.global_transform * n.get_aabb()
+		var lontano := maxf(0.0, occhio.distance_to(scatola.get_center()))
+		var fuori := lontano - scatola.size.length() * 0.5
+		if n.visibility_range_end > 0.0 and lontano > n.visibility_range_end + n.visibility_range_end_margin:
+			continue
+		var dentro := true
+		for pi: Plane in piani:
+			if pi.is_point_over(scatola.get_center()) and pi.distance_to(scatola.get_center()) > scatola.size.length() * 0.5:
+				dentro = false
+				break
+		var ombra := n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and fuori < ombre_fino
+		if not dentro and not ombra:
+			continue
+		var pezzi := 1
+		var tri := 0
+		var forma: Mesh = null
+		if n is MeshInstance3D:
+			forma = (n as MeshInstance3D).mesh
+		elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null:
+			forma = (n as MultiMeshInstance3D).multimesh.mesh
+		if forma == null and (n is MeshInstance3D or n is MultiMeshInstance3D):
+			continue                                            # nodi rimasti vuoti dopo la fusione
+		if forma != null:
+			pezzi = forma.get_surface_count()
+			for q in range(pezzi):
+				if forma is ArrayMesh:
+					var ind := (forma as ArrayMesh).surface_get_array_index_len(q)
+					tri += (ind if ind > 0 else (forma as ArrayMesh).surface_get_array_len(q)) / 3
+			if n is MultiMeshInstance3D:
+				tri *= maxi((n as MultiMeshInstance3D).multimesh.visible_instance_count, 0) if (n as MultiMeshInstance3D).multimesh.visible_instance_count >= 0 else (n as MultiMeshInstance3D).multimesh.instance_count
+		var chi := ""
+		var su: Node = n
+		while su != null and su != self and chi.is_empty():
+			if su.get_script() != null:
+				chi = String(su.get_script().get_global_name())
+				if chi.is_empty():
+					chi = String(su.get_script().resource_path).get_file()
+			su = su.get_parent()
+		var parte := String(n.name).rstrip("0123456789@").get_slice("@", 1) if String(n.name).begins_with("@") else String(n.name).rstrip("0123456789")
+		if parte == "MeshInstance3D" or parte == "MultiMeshInstance3D":      # senza nome: chi lo tiene, la forma, il materiale
+			var genitori := ""
+			var sopra := n.get_parent()
+			for q in range(3):
+				if sopra == null or sopra == self:
+					break
+				genitori = String(sopra.name).rstrip("0123456789@").trim_prefix("@") + "/" + genitori
+				sopra = sopra.get_parent()
+			var m: Material = n.material_override
+			if m == null and forma != null and forma.get_surface_count() > 0:
+				m = forma.surface_get_material(0)
+			parte = "%s%s %s" % [genitori, forma.get_class() if forma != null else "?", (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial and (m as ShaderMaterial).shader != null else ("standard" if m != null else "-")]
+		var chiave := "%s / %s%s" % [chi, parte, " (molti)" if n is MultiMeshInstance3D else ""]
+		var c: Array = conti.get_or_add(chiave, [0, 0, 0, 0])
+		c[0] += 1
+		c[1] += pezzi if dentro else 0
+		c[2] += pezzi if ombra else 0
+		c[3] += tri if dentro else 0
+		var figura := n as Node
+		while figura != null and figura != self and not figura is Entita:
+			figura = figura.get_parent()
+		if figura is Entita:
+			var e := figura as Entita
+			var t: Dictionary = per_tipo.get_or_add("%s %s" % [e.tipo, e.info.get("ty", e.info.get("role", e.nome))], {"chi": {}, "sup": 0, "ombra": 0, "pezzi": {}})
+			t.chi[e.id] = true
+			t.sup += pezzi if dentro else 0
+			t.ombra += pezzi if ombra else 0
+			if t.chi.size() == 1:
+				t.pezzi[parte] = int(t.pezzi.get(parte, 0)) + pezzi
+	var righe := conti.keys()
+	righe.sort_custom(func(a, b) -> bool: return conti[a][1] + conti[a][2] > conti[b][1] + conti[b][2])
+	var somma := [0, 0, 0, 0]
+	for k in righe:
+		for q in range(4):
+			somma[q] += conti[k][q]
+	print("CENSO %s: %d oggetti, %d superfici in vista, %d fanno ombra, %d triangoli" % ([nome] + somma))
+	for k in righe.slice(0, 44):
+		print("CENSO %s   %5d ogg %5d sup %5d ombra %8d tri   %s" % [nome, conti[k][0], conti[k][1], conti[k][2], conti[k][3], k])
+	for k in per_tipo:
+		var t: Dictionary = per_tipo[k]
+		print("CENSO %s   SPECIE %s: %d, in vista %d, ombra %d; una: %s" % [nome, k, t.chi.size(), t.sup, t.ombra, t.pezzi])
 
 
 ## Copione di gioco (--comandi): voci separate da «;». Una voce che inizia con «/» è un comando di chat; le altre:
@@ -672,6 +768,21 @@ func _voce_del_copione(v: String) -> void:
 					int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
 					int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 					int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
+		"tempi":
+			# quanto lavora il filo principale a ogni fotogramma, senza contare le attese: così il numero vale anche col container pieno di altri programmi.
+			# Da leggere nel gioco senza disegno; per sapere quali funzioni pesano c'è MISURA=1 (tools/banco/ingresso.sh)
+			var cpu := func() -> float:
+				var f := FileAccess.open("/proc/self/schedstat", FileAccess.READ)          # (solo Linux: altrove il tempo dell'orologio)
+				return float(f.get_line().get_slice(" ", 0)) / 1e6 if f != null else Time.get_ticks_usec() / 1000.0
+			var freno := Engine.max_fps
+			Engine.max_fps = 60                                                # chi è lontano si aggiorna tot volte al secondo: conta quanti fotogrammi si fanno
+			for _k in range(10):
+				await get_tree().process_frame
+			var prima: float = cpu.call()
+			for _k in range(240):
+				await get_tree().process_frame
+			print("TEMPI %s: %.2f ms di processore a fotogramma, %d entità" % [p[1] if p.size() > 1 else "", (float(cpu.call()) - prima) / 240.0, gioco.ents.size()])
+			Engine.max_fps = freno
 		"foto": await _foto(p[1])
 		"musica":
 			# musica: scrive che cosa suona · musica ora: finisce il silenzio (sennò fra un brano e l'altro passano minuti)

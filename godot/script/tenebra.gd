@@ -136,6 +136,8 @@ var _meta := "sangue"
 var _zona := ""
 var _dentro := false
 var _conta := 0.0
+var _t_meta := 0.0
+var _meta_v := {}
 static var _veli: Dictionary = {}    # colore → materiale del velo dei personaggi
 var _giro := 0                       # a ogni fotogramma si guarda un'entità (i modelli si rifanno quando cambia l'equipaggiamento)
 var _velati := false
@@ -437,7 +439,11 @@ func _process(dt: float) -> void:
 			var fv := v as FogVolume
 			fv.visible = Impostazioni.qualita >= 1
 			(fv.material as FogMaterial).density = float(fv.get_meta("densita", 0.05)) * clampf(0.2 + 0.8 * _notte_ora + 0.05 * cr, 0.0, 1.0)
-	var meta := _meta_valori()
+	_t_meta -= dt
+	if _t_meta <= 0.0 or Cielo.subito or _meta_v.is_empty():      # dove si va cambia piano: basta guardarlo dieci volte al secondo
+		_t_meta = 0.1
+		_meta_v = _meta_valori()
+	var meta := _meta_v
 	var k := 1.0 if Cielo.subito else 1.0 - exp(-dt * 1.6)
 	for c in CHIAVI_COLORE + ["orizzonte", "sole_disco"]:
 		_ora[c] = (_ora[c] as Color).lerp(meta[c], k)
@@ -844,6 +850,8 @@ func _togli_veli() -> void:
 				mi.remove_meta("ten_velo")
 			if mi.has_meta("ten"):
 				mi.remove_meta("ten")
+			if mi.has_meta("velo"):                  # quello messo da parte da chi è lontano (Personaggio._da_lontano)
+				mi.remove_meta("velo")
 
 
 # ------------------------------------------------------------------ trucco dei personaggi

@@ -71,6 +71,9 @@ func _suona_verso(nome: String, db: float, intonazione := 1.0) -> void:
 	_voce.play()
 
 
+var d_fuoco := INF
+var d_camp := INF
+var _guarda := 0.0
 func _process(dt: float) -> void:
 	if gioco == null or gioco.me == null or gioco.cielo == null:
 		return
@@ -92,19 +95,25 @@ func _process(dt: float) -> void:
 	var grilli := n * (1.0 - clampf(pioggia * 2.0 + float(c.m.neve) * 2.0 + float(c.m.sabbia) * 2.0, 0.0, 1.0))
 	_volume("grilli", 0.0 if (dentro or freddo or zona == "distesa" or zona == "arena") else grilli * 0.07, dt)
 	# vicino a un fuoco acceso si sente scoppiettare; al santuario tintinnano le campanelle (di più col vento)
-	var d_fuoco := INF
-	if not dentro:
+	_guarda -= dt
+	if _guarda > 0.0:
+		pass                                    # fuochi e campanelle si cercano cinque volte al secondo
+	elif dentro:
+		d_fuoco = INF
+		d_camp = INF
+	else:
+		_guarda = 0.2
+		d_fuoco = INF
 		for e: Entita in gioco.ents.values():
 			if e.tipo == "n" and (String(e.info.get("role", "")) == "falo" or (String(e.info.get("role", "")) == "braciere" and int(e.info.get("st", 0)) == 1)):
 				d_fuoco = minf(d_fuoco, Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length())
 		for f in get_tree().get_nodes_in_group("fuochi"):          # il braciere della piazza della Fenice
 			d_fuoco = minf(d_fuoco, (f as Node3D).global_position.distance_to(gioco.me.global_position))
-	_volume("fuoco", 0.0 if d_fuoco > 22.0 else 0.3 * pow(1.0 - d_fuoco / 22.0, 1.5), dt)
-	var d_camp := INF
-	if not dentro:
+		d_camp = INF
 		for l in Dati.gioco.get("LUOGHI", []):
 			if String(l.tipo) == "santuario":
 				d_camp = Vector2(float(l.x) - gioco.me.x, float(l.z) - gioco.me.z).length()
+	_volume("fuoco", 0.0 if d_fuoco > 22.0 else 0.3 * pow(1.0 - d_fuoco / 22.0, 1.5), dt)
 	_volume("campanelle", 0.0 if d_camp > 45.0 else (0.1 + vento * 0.2) * (1.0 - d_camp / 45.0), dt)
 	# sottoterra: il fondo della Prova e ogni tanto un suono lontano (gocce e lamenti nella Cripta, incudini nella Forgia)
 	var prova := ""

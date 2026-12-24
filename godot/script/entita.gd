@@ -120,12 +120,16 @@ func _posa_segni() -> void:
 
 
 ## Un fotogramma di animazione di cavaliere e cavallo (chiamato da _process; la scuderia lo chiama da sé).
-func passo_sella(dt: float) -> void:
+func passo_sella(dt: float, guida := false) -> void:
 	if corpo != null:
 		corpo.di_corsa = scatta_ora()
 		corpo.muovi(velocita, dt)
+		if guida:
+			corpo.avanza(dt)
 	if cavallo != null:
 		cavallo.muovi(velocita, dt)
+		if guida:
+			cavallo.avanza(dt)
 		_siedi()
 
 
@@ -326,6 +330,7 @@ func _costruisci() -> void:
 			corpo.altezza = 0.75
 	if corpo != null:
 		add_child(corpo)
+		corpo.alleggerisci.call_deferred()        # dopo `sfoltisci`: che cosa si disegna da lontano
 		if corpo.has_method("stato"):
 			corpo.call("stato", hp / mhp)
 		if morto:
@@ -581,11 +586,20 @@ func petto() -> Vector3:
 	return global_position + Vector3(0, minf(alta() * 0.55, 2.6), 0)
 
 
+var _posata := Vector2.INF
+var _girata := INF
+var _alzata := 0.0
 func _posa() -> void:
 	var q := dove()
 	var alto := sin(PI * (1.0 - _corre / _corre_in)) * _arco if _corre > 0.0 and _stacco < 0.0 else 0.0
+	if r != _girata:
+		_girata = r
+		rotation.y = r
+	if q == _posata and alto == 0.0 and _alzata == 0.0:
+		return                                  # chi sta fermo è già al suo posto
+	_posata = q
+	_alzata = alto
 	position = Vector3(q.x, Dati.altezza(q.x, q.y) + alto, q.y)
-	rotation.y = r
 
 
 ## Uno scatto: chi lo fa è già arrivato (x, z), ma lo si vede correre lì da `da` in `durata` secondi, salendo di `arco` metri a metà strada.
@@ -615,19 +629,63 @@ func scatta_ora() -> bool:
 	return _corre > 0.0
 
 
+## Quanti secondi passano fra un aggiornamento e l'altro. Una scena di regno ha duecento figure, e muoverle tutte a ogni fotogramma si prendeva due terzi del tempo
+## del processore: chi è lontano, o fuori dallo sguardo, si muove meno volte al secondo. Il tempo saltato si somma, perciò passi e gesti vanno alla stessa velocità.
+const VICINO := 15.0                     # fin qui sempre, anche alle spalle: l'ombra si vede
+const LONTANO := 36.0
+const LONTANISSIMO := 62.0
+var _ogni := 0.0
+var _attesa := 0.0
+var _saltato := 0.0
+static var _visto := -1                  # dov'è la telecamera: si legge una volta sola a fotogramma
+static var _occhio := Vector3.ZERO
+static var _sguardo := Vector3.FORWARD
+
+
+func _ritmo() -> float:
+	if io or _corre > 0.0:
+		return 0.0
+	var f := Engine.get_process_frames()
+	if f != _visto:
+		_visto = f
+		var cam := get_viewport().get_camera_3d()
+		if cam == null:
+			return 0.0
+		_occhio = cam.global_position
+		_sguardo = -cam.global_basis.z
+	var verso := position - _occhio
+	var d := verso.length() - raggio * 2.0          # (un boss si vede da più lontano)
+	if d < VICINO:
+		return 0.0
+	if verso.dot(_sguardo) < 0.5 * verso.length():
+		return 0.09
+	if d > 24.0 and velocita < 0.15 and (corpo == null or corpo.quieto()):
+		return 0.075                                  # chi respira e basta
+	return 0.0 if d < LONTANO else (0.03 if d < LONTANISSIMO else 0.046)
+
+
 func _process(dt: float) -> void:
+	_saltato += dt
+	_attesa -= dt
+	if _attesa > 0.0 and _corre <= 0.0:
+		return
+	dt = _saltato
+	_saltato = 0.0
+	var ogni := _ritmo()
+	_attesa = ogni if ogni == _ogni else ogni * randf_range(0.4, 1.0)      # chi cambia ritmo si sfalsa dagli altri: sennò si muovono tutti nello stesso fotogramma
+	_ogni = ogni
 	_corre = maxf(0.0, _corre - dt)
 	if not io:
 		var px := x
 		var pz := z
 		var k := minf(1.0, dt * 10.0)
-		x = lerpf(x, bx, k)
-		z = lerpf(z, bz, k)
-		r = lerp_angle(r, br, minf(1.0, dt * 12.0))
+		x = lerpf(x, bx, k) if absf(bx - x) + absf(bz - z) > 0.001 else bx
+		z = lerpf(z, bz, k) if absf(bz - z) > 0.001 else bz
+		r = lerp_angle(r, br, minf(1.0, dt * 12.0)) if absf(angle_difference(r, br)) > 0.001 else r
 		var v := Vector2(x - px, z - pz).length() / maxf(dt, 1e-4)
 		velocita = lerpf(velocita, v, minf(1.0, dt * 8.0))
 	_posa()
-	passo_sella(dt)
+	passo_sella(dt, true)
 	if cavallo == null and corpo != null and corpo.ha_segni():
 		var qui := Vector3(x, r, z)
 		if qui != _segni_qui or corpo.get_instance_id() != _segni_di:          # si è mosso, è appena comparso o è stato rifatto

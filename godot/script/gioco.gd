@@ -1482,7 +1482,7 @@ func _distanza_libera(centro: Vector3) -> float:
 	while t < distanza:
 		var q := centro + dir * t
 		if q.y < base + 8.5:
-			for o in Dati.gioco.ostacoli:
+			for o: Dictionary in Dati.ostacoli_vicini(q.x, q.z):
 				if o.t != "box" or float(o.hd) < 2.0:
 					continue
 				var dx: float = q.x - o.x

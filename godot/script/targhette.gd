@@ -81,9 +81,14 @@ func _draw() -> void:
 	var qui: Vector3 = gioco.me.global_position
 	var schermo := Rect2(Vector2.ZERO, size).grow(60.0)
 	var tutti: Array = []
+	var spalle := cam.global_basis.z
+	var occhio := cam.global_position
 	for e: Entita in gioco.ents.values():
-		var d := e.global_position.distance_to(qui)
-		if d < LONTANO or (e == gioco.bersaglio and d < 90.0):
+		var d := e.position.distance_to(qui)
+		if e == gioco.bersaglio:
+			if d < 90.0:
+				tutti.append([d, e])
+		elif d < LONTANO and not (e.tipo == "m" and e.morto) and (e.position - occhio).dot(spalle) < 6.0:      # chi è alle spalle non ha nome
 			tutti.append([d, e])
 	# il proprio nome non serve mentre si combatte: copriva quello di chi si ha davanti
 	var b: Entita = gioco.bersaglio if is_instance_valid(gioco.bersaglio) else null

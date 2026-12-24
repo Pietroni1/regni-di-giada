@@ -24,6 +24,7 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/suoni.md` | suoni, musiche, quando suona che cosa; scrivere musica senza sentirla |
 | `note/interfaccia.md` | riquadri, barra, finestre, mappa dipinta, banco `prova_hud` |
 | `note/server.md` | salvataggi, collegamento, uscite e rientri |
+| `note/leggerezza.md` | prestazioni: che cosa pesa, come si misura, le regole per chi aggiunge figure, armi, case o pezzi d'interfaccia |
 | `note/client-godot.md` | storia del client, esportazioni, versione web, pacchetto «gioca da solo», icone degli oggetti |
 
 Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono vale la più recente (i «Blocchi» sono in ordine).

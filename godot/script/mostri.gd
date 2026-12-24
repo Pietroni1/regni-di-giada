@@ -535,6 +535,7 @@ static func _accessorio(p: Personaggio, a: String, u: Dictionary, tinte: Diction
 			ba.add_child(cad)
 		"turbante":
 			var m := _stoffa(tinte.stoffa.lightened(0.15))
+			var giri: Array = []
 			for i in range(3):
 				var giro := TorusMesh.new()
 				giro.inner_radius = r * (0.82 - i * 0.12)
@@ -547,7 +548,9 @@ static func _accessorio(p: Personaggio, a: String, u: Dictionary, tinte: Diction
 				mi.position = centro + Vector3(0, 0.065 + i * 0.04, -0.012)
 				mi.rotation.x = -0.12 + i * 0.05
 				ba.add_child(mi)
-			_sfera(r * 0.85, centro + Vector3(0, 0.07, -0.012), m, ba, Vector3(1.0, 0.95, 1.0), true)
+				giri.append(mi)
+			giri.append(_sfera(r * 0.85, centro + Vector3(0, 0.07, -0.012), m, ba, Vector3(1.0, 0.95, 1.0), true))
+			Forme.raduna("turbante:%s:%s:%s" % [r, centro, tinte.stoffa.to_html()], ba, giri)
 			_sfera(0.022, centro + Vector3(0, 0.085, r * 1.08), Forme.luce(Color(0.9, 0.2, 0.15), 1.2), ba)    # gemma sulla fronte
 		"fascia_fronte":
 			var m := _stoffa(masc)
@@ -580,10 +583,13 @@ static func _accessorio(p: Personaggio, a: String, u: Dictionary, tinte: Diction
 			c.position = Vector3(0, 0.27, -0.02)
 			c.scale = Vector3(1.05, 0.55, 0.85)
 			ps.add_child(c)
+			var ciuffi: Array = [c]
 			for i in range(9):
 				var ang := -PI * 0.6 + PI * 1.2 * float(i) / 8.0
 				var ciuffo := _sfera(0.07, Vector3(sin(ang) * 0.2, 0.25, -cos(ang) * 0.16 - 0.03), m, ps, Vector3(1.0, 0.7, 1.6))
 				ciuffo.rotation.y = ang
+				ciuffi.append(ciuffo)
+			Forme.raduna("pelliccia", ps, ciuffi)
 		"foglie":
 			# mantellina di foglie e frasche sulle spalle
 			var ps := _osso(p, "chest")
@@ -824,6 +830,7 @@ class Fluttuante:
 		_att_i = randi() % 2
 
 	func muovi(v: float, dt: float) -> void:
+		_da_lontano(dt)
 		t += dt
 		vel = lerpf(vel, v, minf(1.0, dt * 6.0))
 		_tempi(dt * 0.05 if _ferma > 0.0 else dt)
@@ -840,6 +847,9 @@ class Fluttuante:
 
 	func anima(_dt: float) -> void:
 		pass
+
+	func quieto() -> bool:
+		return not in_gesto and (not morto or fine >= 1.0)
 
 	## Chiamata una volta sola, nell'istante in cui il gesto arriva a segno (le spore, le braci).
 	func a_segno() -> void:

@@ -90,6 +90,11 @@ var _ultimo_qui := Vector3.INF
 var _ultimo_giro := 0.0
 var _conto_lontano := 0.0
 var _lontano := false
+var _ombre_fini: Array[GeometryInstance3D] = []       # i pezzi che fanno ombra soltanto da vicino (vedi alleggerisci)
+var _ombre_panni: Array[GeometryInstance3D] = []
+var _grande := 1.0
+var _ombre_vesti := true
+var _ombre_piene := true
 static var vento := Vector2.ZERO      # vento del tempo che fa (x, z nel mondo, 0-1): lo aggiorna Cielo
 var in_sella := false
 var _terra: Node3D
@@ -829,6 +834,85 @@ func sfoltisci() -> void:
 		mi.queue_free()
 
 
+## Quanto si disegna di una figura secondo la distanza. Ogni pezzo in vista costa due disegni (profondità e colore), ogni pezzo che fa ombra uno o due in più, e una
+## figura vestita ne ha fra dodici e venticinque: i quaranta banditi di un prato erano millecinquecento disegni. Da vicino non cambia nulla; da lontano spariscono i
+## pezzi più piccoli di un punto dello schermo, e l'ombra la fanno il corpo e la veste, che da soli ne danno già la sagoma.
+const MINUTI := ["ciglia", "sopracciglia", "occhi", "gemma", "nappa", "cordone", "laccio", "fermaglio", "carta", "grani"]
+const ORLI := ["bordo", "regno", "suola"]                    # liste sottili sopra un pezzo più grande: la loro ombra cade dentro la sua
+const VISTA_MINUTI := 40.0
+const VISTA_ORLI := 60.0
+const OMBRE_FINI := 34.0
+const OMBRE_VESTI := 52.0
+func alleggerisci() -> void:
+	if not is_inside_tree():
+		return
+	var grande := maxf(1.0, (scheletro if scheletro != null and is_instance_valid(scheletro) else self as Node3D).global_basis.get_scale().x)      # un boss si vede da più lontano
+	_grande = maxf(grande, altezza / 2.4)
+	_ombre_fini.clear()
+	_ombre_panni.clear()
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if mi.is_queued_for_deletion() or mi.mesh == null or mi.visibility_range_end > 0.0:
+			continue
+		var nome := String(mi.name)
+		var parte := nome.get_slice("__", 1) if nome.contains("__") else nome
+		var vista := 0.0
+		if parte in MINUTI:
+			vista = VISTA_MINUTI * grande
+		elif parte in ORLI:
+			vista = VISTA_ORLI * grande
+		elif nome.begins_with("capo_"):
+			if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				(_ombre_panni if parte.begins_with("stoffa") else _ombre_fini).append(mi)
+		elif not mi.get_parent() is Skeleton3D:              # le cose appese alle ossa: armi, fregi, accessori
+			var misura := (mi.global_basis * mi.get_aabb().size).length()
+			if misura < 0.35:
+				vista = maxf(30.0, misura * 300.0)
+			elif mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				_ombre_fini.append(mi)
+		if vista > 0.0:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = vista
+			mi.visibility_range_end_margin = 2.0
+	_ombre_piene = true                          # (appena vestita le ha tutte: al prossimo sguardo si tolgono quelle di troppo)
+	_ombre_vesti = true
+	_conto_lontano = 0.0
+
+
+## Ogni mezzo secondo guarda quanto è lontana la telecamera: oltre OMBRE_FINI fanno ombra solo il corpo e la veste, oltre OMBRE_VESTI solo il corpo, oltre i 55 metri le stoffe smettono di seguire la corsa.
+func _da_lontano(dt: float) -> void:
+	_conto_lontano -= dt
+	if _conto_lontano > 0.0 or not is_inside_tree():
+		return
+	_conto_lontano = randf_range(0.4, 0.6)
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var d := cam.global_position.distance_to(global_position)
+	_lontano = d > 55.0
+	_ombre_piene = _fanno_ombra(_ombre_fini, d < OMBRE_FINI * _grande + (4.0 if _ombre_piene else 0.0), _ombre_piene)
+	_ombre_vesti = _fanno_ombra(_ombre_panni, d < OMBRE_VESTI * _grande + (4.0 if _ombre_vesti else 0.0), _ombre_vesti)
+	if scheletro == null:                  # spiriti e armi volanti: il contorno acceso è quasi tutto quello che se ne vede
+		return
+	# il velo che accende il contorno (Tenebra.vela_corpo) è un disegno in più per pezzo: da lontano lo tengono corpo e veste. Arriva quando vuole, perciò si guarda ogni volta
+	for mi in _ombre_fini:
+		if not is_instance_valid(mi):
+			continue
+		if not _ombre_piene and mi.material_overlay != null:
+			mi.set_meta("velo", mi.material_overlay)
+			mi.material_overlay = null
+		elif _ombre_piene and mi.has_meta("velo"):
+			mi.material_overlay = mi.get_meta("velo")
+			mi.remove_meta("velo")
+
+
+static func _fanno_ombra(pezzi: Array[GeometryInstance3D], ora: bool, prima: bool) -> bool:
+	if ora != prima:
+		for mi in pezzi:
+			if is_instance_valid(mi):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ora else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return ora
+
+
 # ------------------------------------------------------------------ animazioni
 func _nome(n: String) -> String:
 	return n
@@ -850,11 +934,6 @@ func _suona(n: String, sfuma := 0.18, velocita := 1.0) -> void:
 func _soffia(velocita: float, dt: float) -> void:
 	if _stoffe.is_empty() or dt <= 0.0 or not is_inside_tree():
 		return
-	_conto_lontano -= dt
-	if _conto_lontano <= 0.0:
-		_conto_lontano = 0.5
-		var cam := get_viewport().get_camera_3d()
-		_lontano = cam != null and cam.global_position.distance_squared_to(global_position) > 3000.0
 	var qui := scheletro.global_transform
 	var giro := qui.basis.get_euler().y
 	if _ultimo_qui == Vector3.INF:
@@ -902,6 +981,7 @@ func riposo(quale: String) -> void:
 
 
 func muovi(velocita: float, dt: float) -> void:
+	_da_lontano(dt)
 	_soffia(velocita, dt)
 	if player == null or morto:
 		return
@@ -972,6 +1052,30 @@ func muovi(velocita: float, dt: float) -> void:
 		_suona(voglio, 0.2, ritmo)
 	elif voglio != "fermo":
 		player.speed_scale = ritmo
+
+
+## Sta fermo e non fa niente.
+func quieto() -> bool:
+	return Gesti.ora() > _fine_gesto and not in_sella
+
+
+## L'animazione va avanti solo quando lo dice chi la guida: Entita, che muove di rado chi è lontano. Fuori dal gioco (vetrina, banchi) ci pensa Godot da sé.
+var _guidato := 0
+func avanza(dt: float) -> void:
+	var m: AnimationMixer = _albero if _albero != null else player
+	if m == null:
+		return
+	if _guidato != m.get_instance_id():
+		_guidato = m.get_instance_id()
+		m.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		if scheletro != null:
+			# gli scheletri di Godot rifanno da capo tutte le ossa a ogni fotogramma se hanno un figlio che le ritocca, e di serie ne hanno uno (le ossa fisiche)
+			for n in scheletro.get_children(true):
+				if n is PhysicalBoneSimulator3D:
+					scheletro.remove_child(n)
+					n.queue_free()
+			scheletro.set_process_internal(false)
+	m.advance(dt)
 
 
 ## Fa un gesto alla velocità in cui è disegnato, o più in fretta se ha meno tempo (`entro` secondi), mai oltre Gesti.FRETTA. Quelli non ancora

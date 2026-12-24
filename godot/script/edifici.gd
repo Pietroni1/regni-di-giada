@@ -936,7 +936,31 @@ static func _ramo(a: Vector3, b: Vector3, ra: float, rb: float, m: Material, gen
 		c.basis = Basis(asse.normalized(), Vector3.UP.angle_to(su))
 
 
+## Un colore liscio e basta: né luce né trame. Una casa ne ha una ventina, diversi solo nella tinta: fusi in un materiale solo, col colore scritto nei vertici.
+static func _piano(m: Material) -> bool:
+	var b := m as StandardMaterial3D
+	return b != null and not b.emission_enabled and b.albedo_texture == null and not b.normal_enabled and b.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED \
+			and b.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and b.cull_mode == BaseMaterial3D.CULL_BACK and b.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED \
+			and not b.rim_enabled and not b.clearcoat_enabled and not b.backlight_enabled and not b.vertex_color_use_as_albedo and b.next_pass == null \
+			and maxf(b.albedo_color.r, maxf(b.albedo_color.g, b.albedo_color.b)) <= 1.0
+
+
+static var _piani: Dictionary = {}
+static func _materia_piana(m: StandardMaterial3D) -> StandardMaterial3D:
+	var k := Vector2i(roundi(m.roughness * 8.0), roundi(m.metallic * 5.0))          # (la ruvidezza a ottavi: la differenza non si vede)
+	if not _piani.has(k):
+		var u := StandardMaterial3D.new()
+		u.roughness = k.x / 8.0
+		u.metallic = k.y / 5.0
+		u.vertex_color_use_as_albedo = true
+		u.vertex_color_is_srgb = true
+		_piani[k] = u
+	return _piani[k]
+
+
 static func _firma(m: Material) -> String:
+	if _piano(m):
+		return "piano|%d" % _materia_piana(m).get_instance_id()
 	if m is ShaderMaterial:
 		var sm := m as ShaderMaterial
 		var t := sm.shader.resource_path
@@ -1024,8 +1048,10 @@ static func fondi(radice: Node3D, vista := 0.0, respira := Callable()) -> void:
 			if not firme.has(mat):
 				firme[mat] = _firma(mat)
 			var chiave := "%s#%d" % [firme[mat], mi.cast_shadow]
+			var piano: bool = String(firme[mat]).begins_with("piano|")
 			if not gruppi.has(chiave):
-				gruppi[chiave] = {"mat": mat, "ombra": mi.cast_shadow, "v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(), "i": PackedInt32Array()}
+				gruppi[chiave] = {"mat": _materia_piana(mat) if piano else mat, "ombra": mi.cast_shadow, "v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(),
+						"c": PackedColorArray(), "i": PackedInt32Array()}
 			var g: Dictionary = gruppi[chiave]
 			# (le normali di una scatola non dipendono dalle sue misure: così vanno bene anche quelle senza spessore)
 			var base_t := rel.basis * Basis.from_scale(dati[1])
@@ -1047,6 +1073,11 @@ static func fondi(radice: Node3D, vista := 0.0, respira := Callable()) -> void:
 				var senza := PackedVector2Array()
 				senza.resize(vv.size())
 				g.uv.append_array(senza)
+			if piano:
+				var tinta := PackedColorArray()
+				tinta.resize(vv.size())
+				tinta.fill(Color((mat as StandardMaterial3D).albedo_color, 1.0))
+				g.c.append_array(tinta)
 			if arr[Mesh.ARRAY_INDEX] != null:
 				var ii := (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
 				for k in range(ii.size()):
@@ -1066,6 +1097,8 @@ static func fondi(radice: Node3D, vista := 0.0, respira := Callable()) -> void:
 		arr[Mesh.ARRAY_VERTEX] = g.v
 		arr[Mesh.ARRAY_NORMAL] = g.n
 		arr[Mesh.ARRAY_TEX_UV] = g.uv
+		if not (g.c as PackedColorArray).is_empty():
+			arr[Mesh.ARRAY_COLOR] = g.c
 		arr[Mesh.ARRAY_INDEX] = g.i
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

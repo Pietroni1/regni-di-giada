@@ -87,9 +87,15 @@ func fondo() -> float:
 	return size.y + ANELLO + (52.0 if _riga != "" else 32.0) + (18.0 if _zona.contains(" — ") else 0.0)
 
 
+var _disegnata := 0
+static var tondo: GradientTexture2D = null
 func aggiorna() -> void:
 	if gioco == null or gioco.me == null:
 		return
+	var t := Time.get_ticks_msec()
+	if t - _disegnata < 30:                       # trenta volte al secondo bastano
+		return
+	_disegnata = t
 	queue_redraw()
 	var z: String = gioco.nome_zona()
 	var r: String = gioco.cielo.testo() if gioco.cielo != null else ""
@@ -142,6 +148,17 @@ func _disegna() -> void:
 	draw_polygon(cono, tinte)
 	# chi c'è attorno
 	var ordine: Array = gioco.ents.values()
+	if tondo == null:                          # un disco già pronto: cento cerchi calcolati a ogni disegno costavano un millisecondo
+		var g := Gradient.new()
+		g.offsets = [0.0, 0.80, 1.0]
+		g.colors = [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]
+		tondo = GradientTexture2D.new()
+		tondo.gradient = g
+		tondo.width = 32
+		tondo.height = 32
+		tondo.fill = GradientTexture2D.FILL_RADIAL
+		tondo.fill_from = Vector2(0.5, 0.5)
+		tondo.fill_to = Vector2(1.0, 0.5)
 	for e: Entita in ordine:
 		if e.tipo == "d":
 			continue
@@ -166,8 +183,8 @@ func _disegna() -> void:
 		if e.morto:
 			col = Color(0.45, 0.46, 0.52)
 			g = 2.2
-		draw_circle(p, g + 1.5, Color(0.01, 0.015, 0.05, 0.85), true, -1.0, true)
-		draw_circle(p, g, col, true, -1.0, true)
+		draw_texture_rect(tondo, Rect2(p - Vector2.ONE * (g + 2.2), Vector2.ONE * (g + 2.2) * 2.0), false, Color(0.01, 0.015, 0.05, 0.85))
+		draw_texture_rect(tondo, Rect2(p - Vector2.ONE * (g + 0.6), Vector2.ONE * (g + 0.6) * 2.0), false, col)
 		if mio:
 			draw_arc(p, g + 3.4, 0.0, TAU, 20, Color(1, 1, 1, 0.95), 1.6, true)
 	# il segno messo sulla mappa grande: la bandierina, o una punta sul bordo se è più lontano

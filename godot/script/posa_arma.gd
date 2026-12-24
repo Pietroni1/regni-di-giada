@@ -31,10 +31,11 @@ func _segno(sk: Skeleton3D, i: int, asse: Vector3, da: Vector3, verso: Vector3) 
 	return 1.0 if s >= 0.0 else -1.0
 
 
-func _ruota(sk: Skeleton3D, i: int, asse: Vector3, gradi: float) -> void:
+func _ruota(i: int, asse: Vector3, gradi: float) -> void:
 	if i < 0 or absf(gradi) < 0.01:
 		return
-	sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i) * Quaternion(asse, deg_to_rad(gradi)))
+	_quali.append(i)
+	_giri.append(Quaternion(asse, deg_to_rad(gradi)))
 
 
 var _arco_dopo := false
@@ -61,6 +62,22 @@ func _principale() -> void:
 		return
 	if arco and tiro > 0.001:
 		_arco_dopo = true
+	if not is_same(braccia, _preparate) or absf(peso - _peso_pronto) > 0.002:
+		_prepara(sk)
+	for n in range(_quali.size()):
+		sk.set_bone_pose_rotation(_quali[n], sk.get_bone_pose_rotation(_quali[n]) * _giri[n])
+
+
+## Quali ossa girare e di quanto: cambia solo quando cambia l'arma, e cercarle per nome a ogni fotogramma costava più dell'animazione.
+var _quali := PackedInt32Array()
+var _giri: Array[Quaternion] = []
+var _preparate: Dictionary = {}
+var _peso_pronto := -1.0
+func _prepara(sk: Skeleton3D) -> void:
+	_preparate = braccia
+	_peso_pronto = peso
+	_quali.clear()
+	_giri.clear()
 	for lato in braccia:
 		var c: Dictionary = braccia[lato]
 		var mano := _osso(sk, "hand_" + lato)
@@ -82,18 +99,18 @@ func _principale() -> void:
 			}
 		var sg: Dictionary = _segni[k]
 		var w := peso
-		_ruota(sk, brac, Vector3.RIGHT, float(sg.alza) * float(c.get("alza", 0.0)) * w)
-		_ruota(sk, avam, Vector3.RIGHT, float(sg.flex) * float(c.get("flex", 0.0)) * w)
-		_ruota(sk, mano, Vector3.UP, float(sg.roll) * float(c.get("roll", 0.0)) * w)
+		_ruota(brac, Vector3.RIGHT, float(sg.alza) * float(c.get("alza", 0.0)) * w)
+		_ruota(avam, Vector3.RIGHT, float(sg.flex) * float(c.get("flex", 0.0)) * w)
+		_ruota(mano, Vector3.UP, float(sg.roll) * float(c.get("roll", 0.0)) * w)
 		var curl := float(c.get("curl", 0.0)) * w
 		if curl > 0.01:
 			for d in DITA:
 				for n in range(3):
-					_ruota(sk, _osso(sk, "hand_%s_%s%d" % [lato, d, n + 1]), Vector3.RIGHT, float(sg.curl) * CURVE[n] * curl)
+					_ruota(_osso(sk, "hand_%s_%s%d" % [lato, d, n + 1]), Vector3.RIGHT, float(sg.curl) * CURVE[n] * curl)
 			# pollice: si piega sopra le altre dita
 			var pol := float(c.get("pollice", 1.0)) * curl
-			_ruota(sk, _osso(sk, "hand_%s_thumb2" % lato), Vector3.RIGHT, float(sg.curl) * 25.0 * pol)
-			_ruota(sk, _osso(sk, "hand_%s_thumb3" % lato), Vector3.RIGHT, float(sg.curl) * 30.0 * pol)
+			_ruota(_osso(sk, "hand_%s_thumb2" % lato), Vector3.RIGHT, float(sg.curl) * 25.0 * pol)
+			_ruota(_osso(sk, "hand_%s_thumb3" % lato), Vector3.RIGHT, float(sg.curl) * 30.0 * pol)
 
 
 # ------------------------------------------------------------------ la seconda mano sull'arma

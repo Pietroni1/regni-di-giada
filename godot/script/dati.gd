@@ -131,9 +131,23 @@ func nel_villaggio(kid: String, lx: float, lz: float) -> Vector2:
 	return Vector2(f.x + lx * f.cos + lz * f.sin, f.z - lx * f.sin + lz * f.cos)
 
 
+## Gli ostacoli attorno a un punto (tutti quelli col centro entro venti metri, nel loro ordine). Sono settecentocinquanta: chi li guarda a ogni fotogramma, come la
+## visuale che li prova sedici volte, scorre solo quelli della sua casella.
+const CASELLA := 24.0
+var _caselle := {}
+func ostacoli_vicini(x: float, z: float) -> Array:
+	var k := Vector2i(floori(x / CASELLA), floori(z / CASELLA))
+	if _caselle.has(k):
+		return _caselle[k]
+	var c := (Vector2(k) + Vector2(0.5, 0.5)) * CASELLA
+	var r: Array = (gioco.ostacoli as Array).filter(func(o: Dictionary) -> bool: return absf(float(o.x) - c.x) < CASELLA * 0.5 + 24.0 and absf(float(o.z) - c.y) < CASELLA * 0.5 + 24.0)
+	_caselle[k] = r
+	return r
+
+
 ## Spinge fuori dagli ostacoli (edifici, mura, pozzo): come resolveCollisions in shared/world.js.
 func risolvi_urti(x: float, z: float, raggio: float) -> Vector2:
-	for c in gioco.ostacoli:
+	for c in ostacoli_vicini(x, z):
 		var dx: float = x - c.x
 		var dz: float = z - c.z
 		if dx * dx + dz * dz > 400.0:

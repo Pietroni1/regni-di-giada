@@ -42,3 +42,6 @@ con due client che riprendono a 1280×720; da solo 0,085: se il server corre pi�
 **Suoni**: `suoni 1` nel copione scrive nel registro ogni suono di combattimento (quando, quale, quanto forte, da dove); `nastro nome` …
 `nastro` registra quello che si sente in `nome.wav`, anche con `CIECO=1`; in quel caso `SCHEDA=1` usa una scheda audio finta col tempo
 esatto (senza, l'uscita muta di Godot va a scatti di 93 ms).
+
+**Prestazioni**: `tempi nome` (con `CIECO=1`) dà i millisecondi di processore a fotogramma, `MISURA=1` il profilo funzione per funzione, `stat nome` i disegni e i
+triangoli, `censo nome` chi li fa. Punti fissi, numeri di partenza e regole in `note/leggerezza.md`.
