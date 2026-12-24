@@ -14,6 +14,10 @@ const VERSI := ["goccia", "martello", "lamento", "gufo", "lupo", "campana"]
 ## misuri; i file sono in stereo, misurati per quello che sono.
 const GUADAGNO := 3.0
 const MUTO := -58.0                  # sotto questi dB un fondo si ferma
+## Il fondo delle Prove è nato quando laggiù non c'era musica, ed era forte quanto lei: finché suona si abbassa di 12 dB.
+const CON_MUSICA := 0.25
+## La pioggia piena stava 9 dB sopra la musica del mondo: mentre suona un brano scende di 7, poi torna.
+const PIOGGIA_CON_MUSICA := 0.45
 
 var gioco
 var _fondi: Dictionary = {}          # nome → AudioStreamPlayer
@@ -84,7 +88,7 @@ func _process(dt: float) -> void:
 	var freddo := zona == "altopiano" or zona == "borgo"
 	# fondi
 	_volume("vento", 0.0 if dentro else (0.05 + 0.05 * n + (0.06 if freddo or zona == "distesa" else 0.0) + vento * 0.3 + float(c.m.neve) * 0.08), dt)
-	_volume("pioggia", 0.0 if dentro else pioggia * 0.42, dt)
+	_volume("pioggia", 0.0 if dentro else pioggia * 0.42 * (1.0 if Suoni.che_musica() == "" else PIOGGIA_CON_MUSICA), dt)
 	var grilli := n * (1.0 - clampf(pioggia * 2.0 + float(c.m.neve) * 2.0 + float(c.m.sabbia) * 2.0, 0.0, 1.0))
 	_volume("grilli", 0.0 if (dentro or freddo or zona == "distesa" or zona == "arena") else grilli * 0.07, dt)
 	# vicino a un fuoco acceso si sente scoppiettare; al santuario tintinnano le campanelle (di più col vento)
@@ -106,8 +110,9 @@ func _process(dt: float) -> void:
 	var prova := ""
 	if dentro and gioco.cripta != null and not Cripta.all_aperto(gioco.cripta.id_prova):
 		prova = String(gioco.cripta.id_prova)
-	_volume("sotterraneo", 0.0 if prova == "" else (0.2 if prova == "forgia" else 0.34), dt)
-	_volume("fornace", 0.3 if prova == "forgia" else 0.0, dt)
+	var piano := 1.0 if Suoni.che_musica() == "" else CON_MUSICA
+	_volume("sotterraneo", 0.0 if prova == "" else (0.2 if prova == "forgia" else 0.34) * piano, dt)
+	_volume("fornace", 0.3 * piano if prova == "forgia" else 0.0, dt)
 	if prova != "":
 		_prossimo_sotto -= dt
 		if _prossimo_sotto <= 0.0:

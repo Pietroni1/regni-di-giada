@@ -2,11 +2,12 @@
 
   python3 tools/suoni/genera.py                    i suoni e il tema della soglia (circa un minuto e mezzo)
   python3 tools/suoni/genera.py lotta              i suoni del combattimento, in godot/suoni/lotta (mezzo minuto)
-  python3 tools/suoni/genera.py musiche            le musiche del mondo e i momenti (circa un quarto d'ora)
+  python3 tools/suoni/genera.py musiche            tutte le musiche del mondo e i momenti (circa un quarto d'ora)
+  python3 tools/suoni/genera.py lontane            solo quelle dei posti lontani, delle Prove e dell'Arena (una decina di minuti)
   python3 tools/suoni/genera.py vento boss         solo questi
   python3 tools/suoni/genera.py --in CARTELLA …    in un'altra cartella (per provare)
 
-Servono numpy e ffmpeg; per le musiche del mondo (brani.py) anche fluidsynth e la raccolta libera di strumenti: vedi orchestra.py;
+Servono numpy e ffmpeg; per le musiche del mondo (brani.py, brani_lontani.py) anche fluidsynth e la raccolta libera di strumenti: vedi orchestra.py;
 per i suoni del combattimento (lotta.py) anche le registrazioni di pubblico dominio di sonic-pi-samples: vedi materia.py.
 Le musiche una alla volta: usano già quattro processi da 1-2 GB l'uno (`QUANTI=2` ne usa due); due generatori insieme si fanno chiudere.
 Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome del suono.
@@ -18,6 +19,7 @@ import time
 import numpy as np
 
 import brani
+import brani_lontani
 import lotta
 import mondo
 import orchestra
@@ -53,7 +55,8 @@ SUONI = {
     'lupo': {'fa': mondo.lupo, 'q': 5},
     'campana': {'fa': mondo.campana, 'q': 5},
 }
-MUSICHE = {n: {'fa': (lambda f=f: orchestra.genera(f())), 'q': 5, 'brano': f, 'anello': f().giro, 'fermo': True} for n, f in brani.BRANI.items()}
+MUSICHE = {n: {'fa': (lambda f=f: orchestra.genera(f())), 'q': 5, 'brano': f, 'anello': f().giro, 'fermo': True}
+           for n, f in (brani.BRANI | brani_lontani.BRANI).items()}
 
 LOTTA = lotta.RICETTE                                                 # stessa forma, con in più la sottocartella e che cosa devono sembrare
 TUTTI = SUONI | MUSICHE | LOTTA
@@ -89,11 +92,13 @@ def main():
         del arg[i:i + 2]
     if 'musiche' in arg:
         arg = [a for a in arg if a != 'musiche'] + list(MUSICHE)
+    if 'lontane' in arg:
+        arg = [a for a in arg if a != 'lontane'] + list(brani_lontani.BRANI)
     if 'lotta' in arg:
         arg = [a for a in arg if a != 'lotta'] + list(LOTTA)
     ignoti = [a for a in arg if a not in TUTTI]
     if ignoti:
-        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join([*SUONI, 'musiche', *MUSICHE, 'lotta', *LOTTA]))
+        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join([*SUONI, 'musiche', 'lontane', *MUSICHE, 'lotta', *LOTTA]))
     corti = [a for a in arg if a in LOTTA]
     if corti:                                                         # tanti file da pochi centesimi di secondo: quattro alla volta
         from concurrent.futures import ProcessPoolExecutor

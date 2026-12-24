@@ -132,11 +132,11 @@ def filtra(x, sr, *stadi, giro=False):
     return np.fft.irfft(np.fft.rfft(x, m) * h, m)[..., :n]
 
 
-def fft_comoda(n):
-    """La prima lunghezza ≥ n con soli fattori 2, 3, 5 (trasformate veloci)."""
+def fft_comoda(n, primi=(2, 3, 5)):
+    """La prima lunghezza ≥ n coi soli fattori `primi` (trasformate veloci)."""
     while True:
         m = n
-        for p in (2, 3, 5):
+        for p in primi:
             while m % p == 0:
                 m //= p
         if m == 1:
@@ -429,9 +429,74 @@ def viella(frase, rng, sr=SR, vibrato=21.0, prima=0.25, dopo=0.55, archetto=1.0)
     return filtra(y, sr, ('alto', basso, 0.7)), prima
 
 
+# ------------------------------------------------------------------ canna ad ancia
+def _corpo_ancia(f):
+    """Quanto passa a ogni frequenza dal tubo di legno tenero: una gobba larga in basso (il calore) e tre più strette (la voce)."""
+    y = 0.05 + 0.0 * f
+    for f0, larga, g in ((430, .62, .86), (1010, .30, 1.0), (1620, .20, .78), (2650, .22, .62), (3900, .24, .26)):
+        y = y + g * np.exp(-0.5 * (np.log2(f / f0) / larga) ** 2)
+    return y
+
+
+def ancia(frase, rng, sr=SR, vibrato=19.0, prima=0.30, dopo=0.55, raspa=1.0):
+    """Una frase di canna ad ancia doppia (un tubo diritto con un'ancia larga: scura, vicina alla voce). frase = [(inizio, fine, Hz,
+    forza, opzioni)] come per `flauto`; opzioni: 'porta' (secondi di scivolo), 'lingua' (la nota si ristacca), 'dritta' (niente
+    vibrato). Torna (mono, anticipo).
+    Il tubo diritto chiuso dall'ancia fa forti le armoniche dispari e deboli le prime pari; col fiato crescono le alte. L'ancia larga
+    si piega con le labbra: la nota si prende quasi un quarto di tono sotto e il vibrato è lento, più di forza che d'altezza."""
+    fine = frase[-1][1]
+    n = int((prima + fine + dopo) * sr)
+    t = np.arange(n) / sr - prima
+    cento = [1200.0 * np.log2(f[2] / 440.0) for f in frase]
+    c = np.full(n, cento[0])
+    fiato, vib, colpi, stacco = np.zeros(n), np.zeros(n), np.zeros(n), np.ones(n)
+    for k, nota in enumerate(frase):
+        t0, t1, _, fo = nota[:4]
+        op = nota[4] if len(nota) > 4 else {}
+        nuova = k == 0 or bool(op.get('lingua'))
+        if k > 0:
+            porta = op.get('porta', 0.085)
+            c += (cento[k] - cento[k - 1]) * dolce((t - t0 + porta * 0.55) / porta)
+        if nuova:
+            c += -46.0 * np.exp(-np.maximum(t - t0, 0) / 0.065) * dolce((t - t0 + 0.05) / 0.05) * (t < t0 + 0.6)
+        ultima = k == len(frase) - 1
+        dentro = dolce((t - t0 + 0.035) / 0.09) * (1.0 - (dolce((t - t1 + 0.035) / 0.09) if not ultima else 0.0))
+        lungo = max(t1 - t0, 0.05)
+        u = np.clip((t - t0) / lungo, 0, 1)
+        fiato += fo * (0.78 + 0.26 * np.sin(np.pi * u ** 0.8) if lungo > 0.6 else 0.96) * dentro
+        if lungo > 0.5 and not op.get('dritta'):
+            vib += dolce((t - t0 - 0.24) / 0.55) * dentro * (0.60 + 0.55 * u)
+        if k > 0:
+            stacco *= 1.0 - (0.80 if nuova else 0.10) * np.exp(-((t - t0 + 0.010) / 0.026) ** 2)
+        colpi += (1.0 if nuova else 0.2) * np.exp(-np.maximum(t - t0 + 0.02, 0) / 0.040) * (t > t0 - 0.02)
+    p = dolce((t + 0.03) / 0.085) * (1.0 - dolce((t - fine + 0.06) / 0.24)) * stacco
+    giri = np.cumsum(5.05 + 0.35 * rumore(n, sr, rng, lambda f: 1.0 / (1.0 + (f / 0.8) ** 3))) / sr
+    onda = np.sin(2 * np.pi * giri + rng.uniform(0, 2 * np.pi))
+    c += 2.0 * rumore(n, sr, rng, lambda f: 1.0 / (1.0 + (f / 1.4) ** 3)) + vibrato * vib * onda + 0.7 * rumore(n, sr, rng, banda(8, 35))
+    forza = np.maximum(p * fiato * (1.0 + 0.13 * vib * onda) * (1.0 + 0.035 * rumore(n, sr, rng, banda(3, 16))), 0.0)
+    f0 = 440.0 * 2.0 ** (c / 1200.0)
+    fase = 2 * np.pi * np.cumsum(f0) / sr
+    chiaro = 1700.0 + 4200.0 * np.minimum(forza, 1.1)
+    y = np.zeros(n)
+    for k in range(1, int(min(34, sr * 0.40 / f0.max())) + 1):
+        f = k * f0
+        pari = 1.0 if k % 2 else 0.26 + 0.60 * (1.0 - np.exp(-k / 7.0))            # le pari tornano salendo
+        a = pari * _corpo_ancia(f) / k ** 0.42 * np.exp(-(f / chiaro) ** 1.15)
+        if k < 12:
+            a = a * (1.0 + 0.09 * rumore(n, sr, rng, lambda f: 1.0 / (1.0 + (f / 4.0) ** 3)))
+        y += a * np.sin(k * fase + 0.5 * (k - 1))
+    y *= forza
+    sfiato = rumore(n, sr, rng, banda(900, 5200, 1.4))                             # l'ancia che frigge, a ogni battito dell'onda
+    y += raspa * sfiato * (0.034 * forza * (0.4 + 0.6 * np.cos(fase)) + 0.085 * colpi * p * fiato)
+    basso = min(f[2] for f in frase) * 0.75
+    return filtra(y, sr, ('alto', basso, 0.7), ('basso', 7500, 0.7)), prima
+
+
 # ------------------------------------------------------------------ percussioni a modi
 VETRO = [(1.0, 1.0), (2.32, 0.30), (4.25, 0.13), (6.63, 0.05), (9.38, 0.02)]            # coppa di vetro
 GIADA = [(1.0, 1.0), (2.756, 0.20), (5.404, 0.07), (8.933, 0.022)]                      # lastra di pietra appesa
+BAMBU = [(1.0, 1.0), (2.03, 0.12), (3.02, 0.34), (4.71, 0.20), (7.1, 0.09)]             # tubo di bambù chiuso da un nodo
+INCUDINE = [(0.530, 0.40), (1.0, 1.0), (1.586, 0.85), (2.216, 0.74), (2.985, 0.55), (3.97, 0.34), (5.21, 0.18)]      # ferro battuto: la nota è il secondo modo
 
 
 def rintocco(f0, durata, rng, sr=SR, modi=GIADA, t60=3.0, duro=0.5, doppi=0.0010, colpo=0.10):
@@ -477,6 +542,26 @@ LEGNO = [(1.0, 1.0), (2.572, 0.42), (4.644, 0.20), (6.984, 0.08)]               
 def legno(f0, rng, sr=SR, t60=0.09, duro=0.5, colpo=0.30):
     """Un tocco di legno: modi molto smorzati e il rumore secco del colpo."""
     return rintocco(f0, max(0.05, t60 * 1.6), rng, sr, LEGNO, t60, duro, 0.002, colpo)
+
+
+def tubo(f0, forza, rng, sr=SR):
+    """Un tubo di bambù accordato, battuto con una mazzetta: l'aria dentro dà la nota (breve), il legno il colpo cavo."""
+    t60 = 0.62 * (330.0 / f0) ** 0.4
+    y = rintocco(f0, t60 * 1.7, rng, sr, BAMBU, t60, 0.30 + 0.6 * forza, 0.0016, 0.16 + 0.2 * forza)
+    k = min(len(y), int(0.05 * sr))
+    cavo = rumore(k, sr, rng, banda(f0 * 0.9, min(f0 * 5.0, 5000.0), 0.8)) * np.exp(-np.arange(k) / (0.007 * sr)) * dolce(np.arange(k) / (0.0006 * sr))
+    y[:k] += (0.22 + 0.22 * forza) * cavo
+    return y
+
+
+def ferro(f0, forza, rng, sr=SR, t60=1.15):
+    """Un colpo d'incudine accordato su `f0`: il ferro che canta, lo schiocco del martello e il tonfo del ceppo."""
+    y = rintocco(f0, t60 * 1.5, rng, sr, INCUDINE, t60, 0.50 + 0.45 * forza, 0.0022, 0.0)
+    k = min(len(y), int(0.05 * sr))
+    q = np.arange(k) / sr
+    y[:k] += rumore(k, sr, rng, banda(700, 9000, 1.0)) * np.exp(-q / 0.0026) * (0.45 + 0.55 * forza)
+    y[:k] += np.sin(2 * np.pi * 185.0 * q) * np.exp(-q / 0.010) * 0.45
+    return y
 
 
 def bande_mobili(n, sr, rng, centro, larga, forza, da=70.0, a=13000.0, per_ottava=3):

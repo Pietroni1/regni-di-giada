@@ -10,7 +10,7 @@ quello che si è imparato. **Nessuno ha mai ascoltato niente**: nel container si
 - `godot/script/suoni_lotta.gd` (`gioco.lotta`) decide **che cosa si sente combattendo**: gesti, colpi, tecniche, Supreme, auree, Risvegli, boss.
 - `godot/script/regia_musicale.gd` decide **quale** musica e **quando si tace**; `ambiente_sonoro.gd` i fondi e i versi per zona, ora, tempo e Prova.
 - `tools/suoni/`: `sintesi.py` (strumenti calcolati, riverbero, livelli), `tema.py` e `soglia.py` (l'accesso), `mondo.py` (fondi e versi),
-  `orchestra.py` (la notazione, gli strumenti campionati, il missaggio), `brani.py` (le partiture), `materia.py` e `lotta.py` (il combattimento),
+  `orchestra.py` (la notazione, gli strumenti campionati, il missaggio), `brani.py` e `brani_lontani.py` (le partiture), `materia.py` e `lotta.py` (il combattimento),
   `genera.py`, `controlla.py`, `orecchio.py` (a che cosa somiglia un suono), `ricette.py` (quanto è forte ogni tecnica nel gioco).
 - `varco.ogg` culmina a 2,2 s come il volo di `soglia.gd`: se cambia l'uno va cambiato l'altro (`CULMINE` in `tools/suoni/soglia.py`).
 
@@ -54,20 +54,48 @@ quello che si è imparato. **Nessuno ha mai ascoltato niente**: nel container si
   solo per chi ha meccaniche: `custode_insonne` e `generale` ne restano fuori.
 - **I momenti** hanno un ordine d'importanza (`MOMENTI` in `suoni.gd`): boss caduto, missione finita e livello arrivano spesso nello stesso istante.
 
+## La musica del mondo (seconda parte: mappe lontane, Prove, Arena)
+Le partiture sono in `brani_lontani.py`; in testa c'è **la cosa sola che ogni posto fa al motivo**, ed è l'idea da cui è nato tutto il resto (passo,
+scala, strumenti). Un brano nuovo parte da lì, non da un elenco di strumenti.
+- **La notte è la stessa musica vista da un'altra parte**, non un brano nuovo: la Selva una quarta sotto con lo shakuhachi e il clarinetto basso; il
+  freddo della Distesa raddrizza il motivo che il caldo storceva; la corte delle Vestigia balla con un passo che manca; nel Lago canta il riflesso.
+- **Nelle Vestigia non c'è un mi**, di giorno in tutto il brano tranne una volta (la voce, alla battuta 30), di notte mai: se ci si rimette mano, si
+  controlla (è la nota che chiude il motivo, il trono vuoto). **Nel Lago** melodia e riflesso sono esatti attorno al sol4: si cambiano insieme.
+- **Le Prove spingono senza stancare**: anelli di 2'08"-2'17" con dentro cinque o sei stanze diverse (una sempre quasi vuota) e nessuna battuta
+  uguale a un'altra. In dieci minuti di Prova un anello si sente quattro o cinque volte: è la varietà dentro, non la lunghezza, che lo regge.
+- **Il boss di una Prova** ha il brano dei boss, più svelto e con sotto l'orologio di legno della Cripta (`boss_prova`): è lo stesso giuramento, ma
+  il tempo corre. Un brano intero per ogni boss non serve finché non si è sentito questo.
+- **Nelle Prove non c'è silenzio**, perché corre il tempo; all'Arena sì, se si resta soli. Volumi: luoghi −3 dB, Prove e Arena −1,5, boss 0.
+- **Il fondo delle Prove copriva la musica**, e dai file non si vedeva: registrando il gioco (`nastro`), i passi nel basso della Cripta stavano 8 dB
+  sotto il suo brusio, nato quando laggiù la musica non c'era. Finché suona, brusio e fornace scendono di 12 dB (`CON_MUSICA` in
+  `ambiente_sonoro.gd`) e tornano quando tace. Nel mondo aperto la pioggia piena stava 9 dB sopra la musica: mentre suona un brano scende di 7 (`PIOGGIA_CON_MUSICA`).
+
 ## Scrivere musica senza sentirla
 - **Prima i conti, poi il suono**: battute che tornano e note che si pestano i piedi (`attriti`) si trovano leggendo la partitura, in un secondo;
-  suonare un brano costa due o tre minuti.
+  suonare un brano costa un minuto o due.
 - **La melodia coperta** è il difetto più comune, e a guardare i volumi non si vede: coi corni 8 dB sotto l'ostinazione il brano del boss era giusto
   sulla carta e muto nella melodia (53% del tempo). `in_evidenza` lo dice; si abbassa chi accompagna mentre qualcuno canta (`curva=fa_posto`), non il contrario.
 - **Corde pizzicate**: se ogni corda suona finché muore, l'accordo di prima stona su quello dopo. `arpeggio` le smorza al cambio d'accordo.
 - **Archi**: a certe note arrivano mezzo secondo dopo. `calibra` anticipa ogni nota del suo ritardo, e negli `INSIEMI` ognuna la prende la sezione più svelta.
 - **Note ribattute**: sullo stesso canale MIDI la fine della prima spegne la seconda; una parte gira su otto canali.
+- **Il margine non è il volume**: quello che `in_evidenza` scrive accanto alla percentuale vale nella banda dove la melodia esce meglio; +25 dB vuol
+  dire che ha un registro tutto suo, non che copre gli altri. Misurata contro tutto il resto insieme, nei nostri brani la melodia sta fra −9 e +3 dB.
+- **Il segno del posto si controlla a parte**: `in_evidenza` guarda chi canta, non chi batte. Nella Forgia le incudini sparivano appena entravano tutti;
+  ora crescono col pieno. Un colpo breve si misura nei suoi primi 50 millesimi: sulla media della battuta sembra sempre muto.
+- **La forma si legge dalla forza di ogni battuta**: se la tempesta non esce dalla carovana, o l'anello sale una volta sola e resta lì, sulla partitura
+  sembrava giusto. `Brano(forma=…)` muove tutti insieme; `curva` una parte sola.
+- **Trappole della notazione**: la durata va prima dell'articolazione (`sol1:.5/a`); `ritmo` ha il passo di mezzo battito (sedicesimi: `passo=.25`);
+  `blocchi` della raccolta ha una nota sola (do4), per i legni intonati c'è `legnetti`; lo shenai della raccolta è un clacson: l'ancia è la nostra.
+- **La lunghezza conta**: con un numero di campioni qualunque le trasformate vanno dieci volte più piano. Ai brani ci pensa `Brano` allungando la coda;
+  a un anello no: gli si sceglie il passo (la Forgia va a 236,25 perché duri 128 secondi esatti).
 - **I momenti durano poco**: i primi erano da 13-17 secondi e coprivano quello che succedeva dopo. Da 5 a 10 bastano, con la coda che sfuma da sé.
 
 ## Provarla nel gioco
 - Senza disegnare, in due minuti: `CIECO=1 tools/banco/ingresso.sh 4100 cartella "…;mondo;gioco /tp fenice;gioco attendi 7;gioco musica;…"`. La voce
   `musica` scrive che cosa suona, il momento, il luogo, il boss e il silenzio che resta; `musica ora` salta il silenzio. Aiutano `/ora 23 ferma`,
-  `/spawn generale 1 6`, `/uccidi`, `/vita 0`, `/tp`.
+  `/spawn generale 1 6`, `/uccidi`, `/vita 0`, `/tp`. Il boss di una Prova va colpito davvero (`bersaglio`, `attacca`): a chi non combatte la vita
+  torna piena in un attimo, e per la regia non è in lotta.
 - `suoni 1` scrive nel registro ogni suono di colpi e tecniche, con istante, volume e distanza: così si trova una tecnica muta o in ritardo.
-  `nastro NOME` … `nastro` salva in `NOME.wav` quello che il gioco manda alle casse, anche senza disegnare; con `SCHEDA=1` il tempo è esatto.
+  `nastro NOME` … `nastro` salva in `NOME.wav` quello che il gioco manda alle casse, anche senza disegnare; con `SCHEDA=1` il tempo è esatto. Ci si
+  misura anche la musica: allineato il file al registrato, quello che avanza sono i fondi e i colpi (e la giunta di un anello: esatta al campione).
 - Un filmato del gioco vero col suo suono: `FILM=1 FPS=20 tools/banco/gioco.sh 4100 Kaede cartella "…;ripresa lotta 400;…"`.

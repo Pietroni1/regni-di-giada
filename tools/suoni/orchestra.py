@@ -1,7 +1,8 @@
-"""L'orchestra dei Regni: le partiture stanno in chiaro nel codice (brani.py), qui c'è chi le suona.
+"""L'orchestra dei Regni: le partiture stanno in chiaro nel codice (brani.py e brani_lontani.py), qui c'è chi le suona.
 
 Un brano è fatto di parti; ogni parte è uno spartito in riga dato a uno strumento. Gli strumenti sono di due specie:
-  · **nostri**, calcolati da sintesi.py: cetra, flauto (di bambù), viella, giada, vetro, tamburone;
+  · **nostri**, calcolati da sintesi.py: cetra, flauto (di bambù), viella, ancia (canna scura ad ancia doppia), giada, vetro, tubi (di bambù,
+    accordati), incudine (accordata), tamburone;
   · **campionati**, dalla raccolta libera MuseScore General (licenza MIT) suonata da fluidsynth: archi, corni, arpa, koto,
     salterio, tamburi, coro… La raccolta dà solo il suono di uno strumento che fa una nota: le musiche sono nostre.
        apt-get install fluidsynth musescore-general-soundfont-lossless      (o SOUNDFONT=/percorso/altro.sf2)
@@ -39,20 +40,23 @@ CALIBRI = os.path.expanduser('~/.cache/regni/strumenti.json')
 CAMPIONI = {
     'arpa': (0, 46, 'p'), 'koto': (0, 107, 'p'), 'koto_dolce': (8, 107, 'p'), 'salterio': (0, 15, 'p'), 'liuto': (0, 106, 'p'), 'celesta': (0, 8, 'p'),
     'campanelli': (0, 9, 'p'), 'carillon': (0, 10, 'p'), 'marimba': (0, 12, 'p'), 'kalimba': (0, 108, 'p'), 'campana': (8, 14, 'p'),
+    'xilofono': (0, 13, 'p'), 'vibrafono': (0, 11, 'p'), 'mandolino': (16, 25, 'p'),
     'violini': (20, 49, 'a'), 'violini_svelti': (20, 48, 'a'), 'violini_tremolo': (20, 44, 'a'), 'violini_pizzicati': (20, 45, 'p'),
     'secondi': (25, 49, 'a'), 'secondi_svelti': (25, 48, 'a'), 'secondi_tremolo': (25, 44, 'a'), 'secondi_pizzicati': (25, 45, 'p'),
     'viole': (30, 49, 'a'), 'viole_svelte': (30, 48, 'a'), 'viole_tremolo': (30, 44, 'a'), 'viole_pizzicate': (30, 45, 'p'),
     'celli': (40, 49, 'a'), 'celli_svelti': (40, 48, 'a'), 'celli_tremolo': (40, 44, 'a'), 'celli_pizzicati': (40, 45, 'p'),
-    'bassi': (50, 49, 'a'), 'bassi_svelti': (50, 48, 'a'), 'bassi_pizzicati': (50, 45, 'p'),
-    'violoncello': (0, 42, 'a'), 'violino': (8, 40, 'a'), 'corni': (0, 60, 'a'), 'tromboni': (0, 57, 'a'), 'tuba': (0, 58, 'a'), 'trombe': (0, 56, 'a'),
-    'ottoni': (0, 61, 'a'), 'oboe': (0, 68, 'a'), 'fagotto': (0, 70, 'a'), 'clarinetto': (0, 71, 'a'), 'ocarina': (0, 79, 'a'), 'shakuhachi': (0, 77, 'a'),
-    'coro': (0, 52, 'a'), 'voci': (0, 53, 'a'), 'vetro_strofinato': (0, 92, 'a'),
-    'taiko': (0, 116, 'p'), 'grancassa': (8, 116, 'p'), 'timpani': (0, 47, 'p'), 'blocchi': (1, 115, 'p'), 'legnetti': (0, 115, 'p'), 'nacchere': (8, 115, 'p'),
+    'bassi': (50, 49, 'a'), 'bassi_svelti': (50, 48, 'a'), 'bassi_tremolo': (50, 44, 'a'), 'bassi_pizzicati': (50, 45, 'p'),
+    'violoncello': (0, 42, 'a'), 'viola_sola': (0, 41, 'a'), 'violino': (8, 40, 'a'), 'corni': (0, 60, 'a'), 'tromboni': (0, 57, 'a'), 'tuba': (0, 58, 'a'), 'trombe': (0, 56, 'a'),
+    'ottoni': (0, 61, 'a'), 'oboe': (0, 68, 'a'), 'corno_inglese': (0, 69, 'a'), 'fagotto': (0, 70, 'a'), 'clarinetto': (0, 71, 'a'), 'ocarina': (0, 79, 'a'), 'shakuhachi': (0, 77, 'a'),
+    'flauto_di_pan': (0, 75, 'a'), 'flauto_dolce': (0, 74, 'a'), 'organetto': (0, 20, 'a'),
+    'coro': (0, 52, 'a'), 'voci': (0, 53, 'a'), 'voce_sola': (0, 85, 'a'), 'vetro_strofinato': (0, 92, 'a'),
+    'taiko': (0, 116, 'p'), 'grancassa': (8, 116, 'p'), 'timpani': (0, 47, 'p'), 'tom': (0, 117, 'p'), 'blocchi': (1, 115, 'p'), 'legnetti': (0, 115, 'p'), 'nacchere': (8, 115, 'p'),
     'percussioni': (128, 48, 'p'),
 }
 # sezioni che si aiutano: ogni nota la prende chi, fra questi, attacca più svelto (a certe note i violini arrivano dopo mezzo secondo)
 INSIEMI = {'archi_canto': ('violini_svelti', 'secondi_svelti', 'viole_svelte'), 'archi_gravi': ('celli_svelti', 'viole_svelte')}
-NOSTRI = ('cetra', 'cetra_bassa', 'flauto', 'viella', 'giada', 'vetro', 'tamburone')
+NOSTRI = ('cetra', 'cetra_bassa', 'flauto', 'viella', 'ancia', 'giada', 'vetro', 'tubi', 'incudine', 'tamburone')
+SENZA_NOTA = ('taiko', 'grancassa', 'tom', 'blocchi', 'legnetti', 'nacchere', 'percussioni', 'tamburone', 'incudine')      # per `attriti` non contano
 
 
 # ------------------------------------------------------------------ partitura
@@ -176,18 +180,22 @@ class Parte:
 
 
 class Brano:
-    def __init__(self, nome, titolo, battute, respiro, tempo=4, giro=False, testa=0.25, coda=6.0, sala=None, lufs=-20.0, aria=1.5):
+    def __init__(self, nome, titolo, battute, respiro, tempo=4, giro=False, testa=0.25, coda=6.0, sala=None, lufs=-20.0, aria=1.5, forma=None):
         """`respiro` = [(battuta, battiti al minuto), …]. `giro` = anello esatto (niente testa né coda: ciò che esce rientra). `sala` =
-        opzioni di `S.riverbero` · `aria` = dB sopra i 5 kHz (i brani di notte, tutti corde e legni, ne hanno poca)."""
+        opzioni di `S.riverbero` · `aria` = dB sopra i 5 kHz (i brani di notte, tutti corde e legni, ne hanno poca) · `forma` = [(battuta,
+        dB), …] il volume di tutti insieme nel tempo, dove il brano respira e dove arriva in cima (in un anello parte e finisce uguale)."""
         self.nome, self.titolo, self.battute, self.tempo, self.giro, self.lufs = nome, titolo, battute, tempo, giro, lufs
         self.testa, self.coda = (0.0, 0.0) if giro else (testa, coda)
-        self.aria = aria
+        self.aria, self.forma = aria, forma
         self.sala = sala or {}
         self.parti = []
         self.canti = []                                            # chi porta la melodia, e dove: vedi `canta`
         n = battute * tempo
         bpm = np.interp(np.arange(n) / tempo + 1.0, [r[0] for r in respiro], [r[1] for r in respiro])
         self._b = np.concatenate([[0.0], np.cumsum(60.0 / bpm)])
+        if not giro:                                               # un numero di campioni comodo: con uno qualunque le trasformate vanno dieci volte più piano
+            m = int(round(self.durata * SR))
+            self.coda += (S.fft_comoda(m, (2, 3, 5, 7)) - m) / SR
 
     def parte(self, nome, strumento, **come):
         p = Parte(self, nome, strumento, **come)
@@ -399,7 +407,7 @@ def _mono(tela, y, quando, giro):
 
 
 def _frasi(brano, parte, rng):
-    """Le note legate in frasi (un fiato, un'arcata) per flauto e viella: [(battito, [(t0, t1, Hz, forza, opzioni)])] coi tempi da t0."""
+    """Le note legate in frasi (un fiato, un'arcata) per flauto, viella e ancia: [(battito, [(t0, t1, Hz, forza, opzioni)])] coi tempi da t0."""
     frasi, prima = [], None
     for v in sorted(parte.voci, key=lambda v: v.b):
         nuova = v.respiro or prima is None or v.b > prima.b + prima.dur + 1e-6
@@ -438,9 +446,9 @@ def _frasi(brano, parte, rng):
 def _nostro(brano, parte, tela):
     rng = caso(brano.nome + ' ' + parte.nome)
     s = parte.strumento
-    if s in ('flauto', 'viella'):
+    if s in ('flauto', 'viella', 'ancia'):
         for t0, note in _frasi(brano, parte, rng):
-            y, prima = S.flauto(note, rng) if s == 'flauto' else S.viella(note, rng)
+            y, prima = {'flauto': S.flauto, 'viella': S.viella, 'ancia': S.ancia}[s](note, rng)
             _mono(tela, y, t0 - prima, brano.giro)
         return
     for v in parte.voci:
@@ -465,6 +473,8 @@ def _nostro(brano, parte, tela):
             elif s in ('giada', 'vetro'):
                 y = S.rintocco(frequenza(n), 6.0, rng, modi=S.VETRO if s == 'vetro' else S.GIADA, t60=4.8 if s == 'vetro' else 3.4, duro=0.45)
                 _mono(tela, y * forza, q, brano.giro)
+            elif s in ('tubi', 'incudine'):
+                _mono(tela, (S.tubo if s == 'tubi' else S.ferro)(frequenza(n), forza, rng) * forza ** 1.2, q, brano.giro)
             else:
                 _mono(tela, S.tamburo(frequenza(n) * rng.uniform(0.99, 1.01), 2.6, rng, t60=1.3) * forza ** 1.3, q, brano.giro)
 
@@ -519,10 +529,13 @@ def mescola(brano, parti, solo=None):
     """La sala: il suono diretto più il riverbero comune, a cui ogni parte manda quanto è lontana."""
     n = int(round(brano.durata * SR))
     secco, spazio = np.zeros((2, n)), np.zeros((2, n))
+    forma = 1.0
+    if brano.forma:
+        forma = S.db(np.interp(np.arange(n) / SR, [brano.istante((q - 1) * brano.tempo) for q, _ in brano.forma], [v for _, v in brano.forma]))
     for p in brano.parti:
         if solo and p.nome not in solo:
             continue
-        y = parti[p.nome].astype(float)
+        y = parti[p.nome].astype(float) * forma
         secco += y
         spazio += y * S.db(p.spazio)
     sala = dict(t60=((125, 2.6), (500, 2.7), (2000, 2.2), (8000, 1.0)), durata=4.5, anticipo=0.026, cresce=0.030, taglio=190.0)
@@ -550,8 +563,7 @@ def attriti(brano, passo=0.5, soglia=0.75):
     """I semitoni che due parti tengono insieme per più di `soglia` battiti: quelli voluti si riconoscono, gli altri sono errori di
     scrittura. (Dentro una stessa parte sono una scelta: la nona stretta dell'arpa, le corde lasciate risuonare.)"""
     trovati = {}
-    righe = [(p.nome, v.b, v.b + v.dur, n) for p in brano.parti if p.strumento not in ('taiko', 'grancassa', 'blocchi', 'legnetti', 'nacchere', 'percussioni', 'tamburone')
-             for v in p.voci for n in v.note]
+    righe = [(p.nome, v.b, v.b + v.dur, n) for p in brano.parti if p.strumento not in SENZA_NOTA for v in p.voci for n in v.note]
     for b in np.arange(0, brano.battute * brano.tempo, passo):
         vive = [r for r in righe if r[1] <= b + 1e-6 < r[2] - 1e-6]
         for i, x in enumerate(vive):
