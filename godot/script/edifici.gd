@@ -587,74 +587,55 @@ static func centro_piazza(regno: String, accento: Color) -> Node3D:
 	cilindro(1.05, 1.15, 0.2, Vector3(0, 0.6, 0), pietra(PIETRA.darkened(0.1)), g, 8).rotation.y = PI / 8.0
 	match regno:
 		"fenice":
-			# braciere sacro: treppiede di bronzo, conca con le braci, fiamme stilizzate e piume d'oro attorno
-			var bronzo := mat(BRONZO, 0.4, 0.7)
-			for k in range(3):
-				var a := TAU * k / 3.0
-				var gamba := cilindro(0.06, 0.1, 1.3, Vector3(sin(a) * 0.55, 1.25, cos(a) * 0.55), bronzo, g, 6)
-				gamba.rotation = Vector3(cos(a) * 0.25, 0, -sin(a) * 0.25)
-			cilindro(0.95, 0.5, 0.55, Vector3(0, 2.0, 0), bronzo, g, 14)
-			cilindro(1.0, 1.0, 0.08, Vector3(0, 2.28, 0), oro, g, 14)
-			var braci := cilindro(0.85, 0.85, 0.06, Vector3(0, 2.25, 0), mat(Color(1.0, 0.42, 0.1), 0.6, 0.0, 4.0), g, 14)
+			# braciere sacro: tre fenici di bronzo spalla a spalla reggono la conca con le ali alzate (scolpite: statue.glb)
+			Statue.crea("braciere_fenice", {"colore": BRONZO, "metallo": 1.0, "altro": ORO, "altro_metallo": 0.9, "altro_luce": Color(1.0, 0.55, 0.15), "forza_luce": 0.5, "verderame": 0.25, "muschio": 0.0, "colature": 0.3, "crepe": 0.0,
+				"fiamma": Vector4(0, 1.75, 0, 1.75), "fiamma_colore": Color(1.0, 0.52, 0.18)}, g, Vector3(0, 0.7, 0))
+			var braci := cilindro(0.78, 0.6, 0.1, Vector3(0, 2.08, 0), mat(Color(1.0, 0.42, 0.1), 0.6, 0.0, 4.0), g, 16)
 			braci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# il fuoco del giuramento: vivo, come quello dei falò (fuoco.gd); la pozza di luce la fa la pietra della piazza
 			var fuoco := Fuoco.crea(0.92, "fuoco", false, 17.0, 5.0)
-			fuoco.position = Vector3(0, 2.26, 0)
+			fuoco.position = Vector3(0, 2.12, 0)
 			fuoco.chiazza.free()
 			fuoco.chiazza = null
 			fuoco.add_to_group("fuochi")          # si sente scoppiettare (ambiente_sonoro.gd)
 			g.add_child(fuoco)
-			for k in range(6):
-				var a := TAU * k / 6.0
-				var piuma := scatola(Vector3(0.14, 0.7, 0.04), Vector3(sin(a) * 1.0, 2.55, cos(a) * 1.0), oro, g)
-				piuma.rotation = Vector3(0, a, 0)
-				piuma.rotate_object_local(Vector3.RIGHT, 0.5)
 		"tigre":
-			# stele della tigre: lastra di pietra con fasce incise, volto stilizzato, cappello a tetto, due lanterne
-			var lastra := pietra(Color(0.55, 0.55, 0.53))
-			scatola(Vector3(1.6, 0.35, 0.8), Vector3(0, 0.88, 0), lastra, g)
-			scatola(Vector3(1.0, 3.0, 0.32), Vector3(0, 2.55, 0), lastra, g)
-			for k in range(3):
-				scatola(Vector3(0.78, 0.05, 0.36), Vector3(0, 1.6 + k * 0.85, 0), pietra(PIETRA.darkened(0.25)), g)
-			for lato in [1.0, -1.0]:
-				for sx in [-1.0, 1.0]:
-					for k in range(3):
-						var st := scatola(Vector3(0.32, 0.06, 0.04), Vector3(sx * 0.2, 3.5 - k * 0.15, lato * 0.17), mat(Color(0.1, 0.1, 0.1), 0.7), g)
-						st.rotation.z = sx * 0.45
-					scatola(Vector3(0.1, 0.06, 0.04), Vector3(sx * 0.16, 3.72, lato * 0.18), oro, g)
-			var cap := tetto(1.0, 0.32, 0.35, 0.25, Color(0.28, 0.27, 0.28), 0.25)
-			cap.position.y = 4.05
-			g.add_child(cap)
-			for sx in [-1.0, 1.0]:
-				cilindro(0.13, 0.15, 1.6, Vector3(sx * 0.95, 1.5, 0.45), lastra, g, 6)
-				scatola(Vector3(0.36, 0.3, 0.36), Vector3(sx * 0.95, 2.45, 0.45), lume(Color(1.0, 0.75, 0.4), 3.5, 0.4), g)
-				scatola(Vector3(0.48, 0.08, 0.48), Vector3(sx * 0.95, 2.64, 0.45), lastra, g)
-			luce_notte(Vector3(0, 2.6, 1.1), Color(1.0, 0.72, 0.38), 3.4, 10.0, g)
+			# la tigre che scende dal monte: pietra chiara, le strisce incise e scure (scolpita: statue.glb); ceri sulla rupe
+			Statue.crea("tigre", {"colore": Color(0.52, 0.50, 0.46), "rupe": Color(0.31, 0.30, 0.32), "altro": Color(0.055, 0.055, 0.065), "altro_metallo": 0.0, "muschio": 0.45, "colature": 0.45, "crepe": 0.35}, g, Vector3(0, 0.62, 0))
+			var occhio := SphereMesh.new()
+			occhio.radius = 0.5
+			occhio.height = 1.0
+			occhio.radial_segments = 12
+			occhio.rings = 6
+			occhio.material = lume(Color(1.0, 0.72, 0.2), 5.0, 0.8)
+			for q in [Vector3(-0.131, 2.931, 1.082), Vector3(0.109, 2.931, 1.039)]:
+				var o := MeshInstance3D.new()
+				o.mesh = occhio
+				o.position = q
+				o.scale = Vector3(0.062, 0.036, 0.05)
+				o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				g.add_child(o)
+			for q in [[-0.74, 0.60, 0.84, 0.2], [-0.58, 0.74, 0.82, 0.13], [0.0, 0.92, 0.77, 0.17], [0.60, 0.88, 0.82, 0.25], [0.76, 0.76, 0.83, 0.12]]:      # sul gradino basso della rupe
+				candela(Vector3(float(q[0]), 0.62 + float(q[2]), float(q[1])), float(q[3]), g)
+			luce_notte(Vector3(0, 2.6, 1.5), Color(1.0, 0.72, 0.38), 3.4, 10.0, g)
 		_:
-			# fontana del drago: vasca d'acqua, colonna di giada con spire che salgono, testa e perla in cima
+			# fontana del drago: vasca d'acqua, il drago di giada attorno alla rupe, la perla davanti al muso
 			cilindro(0.98, 0.98, 0.04, Vector3(0, 0.72, 0), mat(Color(0.12, 0.3, 0.32), 0.05, 0.3), g, 16)
-			var giada := mat(accento.lerp(Color(0.2, 0.55, 0.4), 0.5), 0.35, 0.1)
-			cilindro(0.2, 0.26, 2.6, Vector3(0, 2.0, 0), giada, g, 8)
-			for k in range(14):
-				var a := k * 0.9
-				var sp := cilindro(0.11, 0.11, 0.42, Vector3(sin(a) * 0.32, 1.0 + k * 0.17, cos(a) * 0.32), giada, g, 6)
-				sp.rotation = Vector3(0, a, PI / 2.0 - 0.35)
-			var testa := scatola(Vector3(0.3, 0.26, 0.55), Vector3(0, 3.35, 0.22), giada, g)
-			testa.rotation.x = 0.35
-			for sx in [-1.0, 1.0]:
-				var corno := cilindro(0.0, 0.05, 0.4, Vector3(sx * 0.1, 3.6, 0.05), oro, g, 4)
-				corno.rotation.x = -0.7
+			var tinta := accento.lerp(Color(0.2, 0.55, 0.4), 0.5)
+			var giada := mat(tinta.darkened(0.4), 0.35, 0.1)
+			# il drago s'avvolge alla rupe che esce dalle onde (scolpito: statue.glb) e insegue la perla
+			Statue.crea("fonte_drago", {"colore": tinta.darkened(0.08), "rupe": Color(0.30, 0.31, 0.35), "lucida": 0.9, "altro": ORO, "altro_metallo": 0.85, "muschio": 0.2, "colature": 0.35, "crepe": 0.12}, g, Vector3(0, 0.72, 0))
 			var perla := MeshInstance3D.new()
 			var sf := SphereMesh.new()
-			sf.radius = 0.2
-			sf.height = 0.4
-			sf.radial_segments = 12
-			sf.rings = 6
+			sf.radius = 0.16
+			sf.height = 0.32
+			sf.radial_segments = 28
+			sf.rings = 14
 			perla.mesh = sf
-			perla.material_override = mat(Color(0.85, 0.95, 0.9), 0.2, 0.0, 1.2)
-			perla.position = Vector3(0, 3.62, 0.55)
+			perla.material_override = lume(Color(0.62, 1.0, 0.86), 1.3, 0.30)
+			perla.position = Vector3(0, 3.46, 1.50)
 			g.add_child(perla)
-			luce_notte(Vector3(0, 3.5, 0.9), Color(0.55, 1.0, 0.84), 3.0, 11.0, g)
+			luce_notte(Vector3(0, 3.4, 1.6), Color(0.55, 1.0, 0.84), 3.0, 11.0, g)
 			for k in range(4):
 				var a := TAU * k / 4.0 + PI / 4.0
 				var bocca := cilindro(0.06, 0.09, 0.2, Vector3(sin(a) * 1.15, 0.62, cos(a) * 1.15), giada, g, 6)

@@ -83,7 +83,7 @@ affissi, boss e loro meccaniche sono quelli di prima.
   non sono stati ritarati), danni delle trappole a sigillo alto, mostri contro i muri con molti giocatori, scatti di
   tutte le classi in gioco (provata la funzione), l'apertura di cancello e ponte vista a schermo in gioco (viste in
   anteprima), Forward+, client nel browser (disegna la pianta tutta aperta e il server lo respinge alle porte chiuse).
-  Difetti noti: le statue sono sagome di poche forme, la fornace del boss è povera, i massi della frana si confondono col
+  Difetti noti: la fornace del boss è povera, i massi della frana si confondono col
   muro, i mostri attraversano gli angoli dei pilastri solo scivolando (niente vero aggiramento).
 
 ## La Forgia: come è nata
@@ -213,8 +213,9 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
   (`_davanti_porta`): una statua spuntava dai battenti.
 - **Bocca della Forgia** (`shader/prova_bocca.gdshader`): fuori si vedono cielo, tre file di monti innevati e neve che cade; prima era un
   rettangolo bianco.
-- **Da rifare un giorno**: le statue di Cripta, Vestigia e templi sono ancora coni con le braccia. L'idea: statue di pietra vere, cotte in Blender dai
-  corpi e dalle armature che ci sono già (un guerriero con la spada piantata, una figura in veste, un re).
+- **Le statue** (Blocco 23) sono guerrieri veri, con l'armatura a lamelle e la spada piantata davanti; i grandi, di bronzo, hanno l'elmo con le corna:
+  `Cripta._statua(alta, guardiano, luce)`, con le pietre di `Cripta.PIETRE` (quasi neutre: il caldo lo mette la passata finale), forme in `modelli/statue.glb`.
+  Come si fanno: `note/mondo.md`, «Le statue».
 - **L'emblema sopra le porte e sui cancelli** (`shader/prova_emblema.gdshader`, `Cripta._emblema`) era un disco di luce piena, un bottone colorato
   nel buio: ora è ferro battuto con l'anello spezzato, il rombo e otto tacche accese, lo stesso segno degli stendardi. Il disegno si legge
   dalle UV delle facce del cilindro: `Edifici.fondi` fonde le parti ferme di una stanza in una mesh sola e di ogni pezzo restano solo quelle.

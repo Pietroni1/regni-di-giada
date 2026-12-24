@@ -97,26 +97,13 @@ func _costruisci(t: TerraLontana) -> void:
 
 
 # ------------------------------------------------------------------ l'isola del santuario
+## Uno dei due leoni che guardano chi arriva (scolpiti: statue.glb): la sfera sotto la zampa dell'uno, il cucciolo sotto quella dell'altro.
 func _leone(g: Node3D, M: Dictionary, specchiato: bool) -> void:
-	var sx := -1.0 if specchiato else 1.0
-	Edifici.scatola(Vector3(2.0, 0.5, 2.6), Vector3(0, 0.25, 0), M.scura, g)
-	Edifici.scatola(Vector3(1.7, 0.9, 2.3), Vector3(0, 0.95, 0), M.pietra, g)
-	Edifici.scatola(Vector3(1.9, 0.18, 2.5), Vector3(0, 1.48, 0), M.scura, g)
-	# seduto: groppa, petto eretto, zampe davanti, testa con la criniera a riccioli
-	Scenografia._sfera(0.62, Vector3(0, 2.0, 0.45), M.pietra, g, 0.9)
-	Edifici.cilindro(0.42, 0.56, 1.1, Vector3(0, 2.35, -0.3), M.pietra, g, 8).rotation.x = -0.25
-	for k in [-1.0, 1.0]:
-		Edifici.cilindro(0.15, 0.19, 1.1, Vector3(k * 0.32, 2.1, -0.75), M.pietra, g, 6)
-		Scenografia._sfera(0.2, Vector3(k * 0.32, 1.62, -0.85), M.pietra, g, 0.7)
-	Scenografia._sfera(0.5, Vector3(0, 3.15, -0.55), M.pietra, g)
-	for k in range(9):
-		var a := TAU * k / 9.0
-		Scenografia._sfera(0.2, Vector3(sin(a) * 0.48, 3.15 + cos(a) * 0.48, -0.42), M.scura, g)
-	Edifici.scatola(Vector3(0.42, 0.3, 0.4), Vector3(0, 3.02, -1.0), M.pietra, g)             # il muso
-	Scenografia._senza_ombra(Edifici.scatola(Vector3(0.1, 0.07, 0.05), Vector3(0.16, 3.26, -1.0), M.lume, g))
-	Scenografia._senza_ombra(Edifici.scatola(Vector3(0.1, 0.07, 0.05), Vector3(-0.16, 3.26, -1.0), M.lume, g))
-	# sotto la zampa la sfera (uno) o il cucciolo (l'altro)
-	Scenografia._sfera(0.24, Vector3(sx * 0.34, 1.82, -1.0), M.oro if not specchiato else M.pietra, g)
+	Edifici.scatola(Vector3(2.0, 0.5, 2.7), Vector3(0, 0.25, 0), M.scura, g)
+	Edifici.scatola(Vector3(1.7, 0.9, 2.4), Vector3(0, 0.95, 0), M.pietra, g)
+	Edifici.scatola(Vector3(1.95, 0.18, 2.6), Vector3(0, 1.48, 0), M.scura, g)
+	var marmo := {"colore": Color(0.50, 0.50, 0.49), "altro": Color(0.80, 0.60, 0.24), "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.9, "muschio": 0.6, "colature": 0.7, "crepe": 0.4}
+	Statue.crea("leone_cucciolo" if specchiato else "leone_sfera", marmo, g, Vector3(0, 1.57, 0.05), PI)
 
 
 func _isola(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNumberGenerator, tetto: Color) -> void:
@@ -433,25 +420,15 @@ func _cascate(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomN
 # ------------------------------------------------------------------ quello che dorme sotto l'acqua
 ## Una mano di pietra enorme che esce dal lago, il palmo in su: in una c'è una lanterna, sull'altra cresce un pino.
 func _mani(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, acqua: float) -> void:
-	var posti := [[-112.0, -70.0, 0.8, true], [108.0, 78.0, -2.1, false], [-40.0, 132.0, 2.6, true]]
+	var posti := [[-86.0, -64.0, 0.8, true], [62.0, 86.0, -2.1, false], [-40.0, 132.0, 2.6, true]]          # nell'acqua aperta; gli stessi in MAPPE.lago.urti
 	for ps in posti:
 		var g := _gruppo(s, Vector3(float(ps[0]), acqua - 1.2, float(ps[1])), float(ps[2]))
 		g.rotation.x = 0.12
-		# polso e palmo
-		Edifici.cilindro(2.3, 2.7, 5.0, Vector3(0, 1.6, 0), M.pietra, g, 9)
-		Edifici.scatola(Vector3(6.2, 1.5, 6.6), Vector3(0, 4.7, 0.6), M.pietra, g).rotation.x = -0.12
-		Edifici.scatola(Vector3(6.4, 0.3, 6.8), Vector3(0, 3.95, 0.6), M.muschio, g).rotation.x = -0.12
-		# quattro dita che si piegano verso l'alto e il pollice di lato
-		for k in range(4):
-			var x := -2.3 + k * 1.55
-			var lung: float = [3.4, 4.2, 4.0, 3.0][k]
-			Edifici._ramo(Vector3(x, 5.0, 3.6), Vector3(x, 6.6, 3.6 + lung * 0.55), 0.72, 0.62, M.pietra, g)
-			Edifici._ramo(Vector3(x, 6.6, 3.6 + lung * 0.55), Vector3(x * 0.9, 8.8 + lung * 0.3, 3.4 + lung * 0.4), 0.62, 0.42, M.pietra, g)
-		Edifici._ramo(Vector3(3.2, 4.8, 0.0), Vector3(5.2, 6.4, 1.0), 0.85, 0.7, M.pietra, g)
-		Edifici._ramo(Vector3(5.2, 6.4, 1.0), Vector3(5.0, 8.6, 2.2), 0.7, 0.46, M.pietra, g)
+		# (scolpita: statue.glb; l'indice è spezzato, al polso ha una fascia incisa)
+		Statue.crea("mano", {"colore": Color(0.42, 0.44, 0.45), "muschio": 1.0, "colature": 0.9, "crepe": 0.6}, g)
 		if bool(ps[3]):
 			# la lanterna nel palmo
-			Edifici.cilindro(0.7, 0.9, 0.4, Vector3(0, 5.7, 0.8), M.scura, g, 8)
+			Edifici.cilindro(0.7, 0.9, 0.5, Vector3(0, 5.62, 0.8), M.scura, g, 8)
 			Scenografia._senza_ombra(Edifici.scatola(Vector3(1.0, 1.3, 1.0), Vector3(0, 6.55, 0.8), M.lume, g))
 			Edifici.scatola(Vector3(1.6, 0.2, 1.6), Vector3(0, 7.3, 0.8), M.nero, g)
 			Luoghi._luce_notte(v, g.position + Vector3(0, 7.2, 0.8), Color(1.0, 0.8, 0.5), 3.0, 22.0)

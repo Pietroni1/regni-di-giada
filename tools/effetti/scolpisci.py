@@ -534,7 +534,8 @@ def lancia():
 
 
 # ------------------------------------------------------------------ il drago (Suprema e aura del Monaco): avanti è +Y, in alto +Z, collo di raggio 0,42
-def drago_testa():
+def drago_testa_formula(barba_e_baffi=True):
+    """La testa come formula: il collo parte da -Y, il muso va verso +Y, +Z in alto."""
     due = lambda f, k=0.0: (lambda p: f(np.abs(p) * V(1, 0, 0) + p * V(0, 1, 1)))       # specchiato a destra e a sinistra
     cranio = lambda p: ellissoide(p, (0, -0.04, 0.10), (0.46, 0.62, 0.42))
     muso = lambda p: catena(p, [(0, 0.22, 0.15), (0, 0.72, 0.11), (0, 1.16, 0.11), (0, 1.40, 0.09)], [0.36, 0.28, 0.24, 0.19], 0.05, (0.94, 1, 1.18))
@@ -564,12 +565,17 @@ def drago_testa():
     for x, l in ((0.0, 1.0), (0.10, 0.72), (-0.10, 0.72)):
         barba.append(lambda p, x=x, l=l: catena(p, *curva([(x * 0.6, 1.14, -0.80), (x, 1.02, -0.80 - 0.32 * l), (x * 1.8, 0.66, -0.80 - 0.50 * l)], [0.07, 0.06, 0.010], 4), 0.01))
     baffi = due(lambda p: catena(p, *curva([(0.20, 1.44, 0.04), (0.62, 1.52, 0.10), (1.08, 1.08, 0.30), (1.24, 0.40, 0.20), (1.20, -0.30, 0.40), (1.34, -0.90, 0.36)], [0.045, 0.043, 0.040, 0.036, 0.030, 0.018], 5), 0.01))
+    peli = ((_unisci(barba, 0.03), 0.04, 0), (baffi, 0.02, 0)) if barba_e_baffi else ()
     f = pezzi((cranio, 0, 0), (muso, 0.12, 0), (naso, 0.05, 0), (labbro, 0.04, 0), (sotto, 0.08, 0), (orlo, 0.04, 0), (ciglio, 0.06, 0), (corna, 0.03, 0), (ramo, 0.03, 0),
-            (orecchio, 0.04, 0), (_unisci(fiamme, 0.03), 0.05, 0), (_unisci(barba, 0.03), 0.04, 0), (baffi, 0.02, 0), (due(_unisci(denti, 0.0)), 0.012, 0), (lingua, 0.0, 1), (occhio, 0.0, 1))
+            (orecchio, 0.04, 0), (_unisci(fiamme, 0.03), 0.05, 0), *peli, (due(_unisci(denti, 0.0)), 0.012, 0), (lingua, 0.0, 1), (occhio, 0.0, 1))
     def con_narici(p):
         d, e = f(p)
         return togli(d, narici(p), 0.03), e
-    return superficie(con_narici, (-1.52, -1.72, -1.52), (1.52, 1.84, 1.52), 0.047)
+    return con_narici
+
+
+def drago_testa():
+    return superficie(drago_testa_formula(), (-1.52, -1.72, -1.52), (1.52, 1.84, 1.52), 0.047)
 
 
 def drago_zampa():

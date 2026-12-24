@@ -141,10 +141,12 @@ export const MAPPE = {
       ['volpe_lumi', 2, [10, 10], 60, 115],
     ],
     obelischi: [['obelisco_ninfee', -92, -24], ['obelisco_ninfee', 94, 8], ['obelisco_specchio', 0, 118]],
-    // ostacoli dell'isola del santuario (locali): il grande albero, la sala, la campana, i due leoni di pietra
+    // ostacoli (locali): sull'isola del santuario il grande albero, la sala, la campana, i due leoni di pietra
     urti: [
       { t: 'c', x: 0, z: 9, r: 3.4 }, { t: 'b', x: -15, z: 6, hw: 4.2, hd: 4.2, rot: 0 }, { t: 'c', x: 15, z: 4, r: 2.6 },
       { t: 'c', x: -5.5, z: -22, r: 1.3 }, { t: 'c', x: 5.5, z: -22, r: 1.3 },
+      // i polsi delle tre mani di pietra che escono dall'acqua (godot/script/lago.gd, `_mani`)
+      { t: 'c', x: -86, z: -64, r: 1.9 }, { t: 'c', x: 62, z: 86, r: 1.9 }, { t: 'c', x: -40, z: 132, r: 1.9 },
     ],
     tema: {
       cielo: '#3f8ee0', orizzonte: '#ffdcc8', nebbia: '#cfe4f2', densita: 0.0013, sole: '#fff0d8', luce: 1.15,

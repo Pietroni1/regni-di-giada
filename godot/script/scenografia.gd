@@ -321,32 +321,24 @@ static func _arco(rng: RandomNumberGenerator) -> Node3D:
 	return g
 
 
-## Statua consumata dal tempo: una figura ammantata senza volto, con una ciotola in cui di notte arde una fiamma fredda.
+## La dolente: una figura velata senza volto (scolpita: statue.glb), con una ciotola in cui arde una fiamma fredda. Una su tre ha perso la testa.
 static func _statua(rng: RandomNumberGenerator) -> Node3D:
 	var g := Node3D.new()
-	var m := _sasso()
 	Edifici.scatola(Vector3(1.3, 0.5, 1.3), Vector3(0, 0.25, 0), _sasso_scuro(), g)
-	Edifici.scatola(Vector3(1.0, 0.25, 1.0), Vector3(0, 0.62, 0), m, g)
-	Edifici.cilindro(0.3, 0.52, 1.7, Vector3(0, 1.6, 0), m, g, 9)            # la veste
-	Edifici.cilindro(0.34, 0.3, 0.55, Vector3(0, 2.7, 0), m, g, 9)           # il busto
-	for sx in [-1.0, 1.0]:
-		Edifici._ramo(Vector3(sx * 0.33, 2.85, 0), Vector3(sx * 0.3, 2.35, 0.3), 0.11, 0.09, m, g)
-		Edifici._ramo(Vector3(sx * 0.3, 2.35, 0.3), Vector3(sx * 0.08, 2.3, 0.5), 0.09, 0.07, m, g)
+	Edifici.scatola(Vector3(1.0, 0.25, 1.0), Vector3(0, 0.62, 0), _sasso(), g)
 	var senza_testa := rng.randf() < 0.35
-	if senza_testa:
-		Edifici.cilindro(0.1, 0.14, 0.12, Vector3(0, 3.02, 0), _sasso_scuro(), g, 7)
-		_sfera(0.2, Vector3(0.7, 0.2, 0.75), m, g)                            # la testa rotolata ai piedi
-	else:
-		# il cappuccio: nessun volto, solo l'ombra
-		_sfera(0.25, Vector3(0, 3.18, 0), m, g, 1.15)
-		_sfera(0.17, Vector3(0, 3.14, 0.13), Edifici.mat(Color(0.03, 0.03, 0.04), 1.0), g)
-	Edifici.cilindro(0.2, 0.1, 0.12, Vector3(0, 2.36, 0.52), _sasso_scuro(), g, 8)
 	var freddo: Color = [Color(0.4, 0.85, 1.0), Color(0.55, 1.0, 0.7), Color(0.75, 0.55, 1.0)][rng.randi() % 3]
-	_senza_ombra(Edifici.cilindro(0.0, 0.11, 0.3, Vector3(0, 2.57, 0.52), Edifici.lume(freddo, 6.0, 0.0), g, 6))
-	# muschio sulle spalle e ai piedi
-	Edifici.cilindro(0.36, 0.36, 0.06, Vector3(0, 2.98, 0), _muschio(), g, 9)
+	# il buio dentro il cappuccio e la ciotola prendono appena il colore della fiamma
+	var pietra := {"colore": Color(0.37, 0.37, 0.40), "altro": Color(0.03, 0.03, 0.045), "altro_metallo": 0.0, "altro_luce": freddo, "forza_luce": 0.05, "muschio": 0.75,
+		"fiamma": Vector4(0, 1.86, 0.62, 1.35), "fiamma_colore": freddo}
+	if senza_testa:
+		Statue.crea("dolente_rotta", pietra, g, Vector3(0, 0.75, 0), 0.0, 1.0, VISTA)
+		Statue.crea("dolente_testa", pietra, g, Vector3(0.74, 0.22, 0.78), 0.0, 1.0, VISTA).rotation = Vector3(-1.15, 0.7, 0.35)
+	else:
+		Statue.crea("dolente", pietra, g, Vector3(0, 0.75, 0), 0.0, 1.0, VISTA)
+	Statue.fiammella(freddo, g, Vector3(0, 0.75 + 1.74, 0.55), 0.62, 130.0)
 	Edifici.scatola(Vector3(1.34, 0.08, 0.5), Vector3(0, 0.5, -0.42), _muschio(), g)
-	g.set_meta("posatoi", [Vector3(0, 3.5 if not senza_testa else 3.15, 0)])
+	g.set_meta("posatoi", [Vector3(0, 3.5 if not senza_testa else 2.95, 0)])
 	g.set_meta("cupo", true)
 	return g
 

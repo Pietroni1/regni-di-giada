@@ -15,6 +15,13 @@ extends Node3D
 ## lanterne sono MultiMesh additivi senza luci; le poche luci vere si accendono solo vicino alla visuale.
 
 const VISTA := 74.0
+## Di che cosa sono fatte le statue delle Prove (i nomi sono quelli di scolpita.gdshader).
+const PIETRE := {
+	# (la passata finale delle Prove accende ogni colore caldo: una terracotta color terracotta, sotto le torce, era brace)
+	"terracotta": {"colore": Color(0.41, 0.385, 0.42), "muschio": 0.0, "colature": 0.6, "crepe": 0.85},
+	"bronzo": {"colore": Color(0.27, 0.285, 0.31), "metallo": 0.4, "verderame": 0.4, "muschio": 0.0, "colature": 0.45, "crepe": 0.0},
+	"muschiosa": {"colore": Color(0.38, 0.40, 0.48), "muschio": 0.8, "colature": 0.7, "crepe": 0.5, "verde": Color(0.13, 0.30, 0.18)},
+}
 const TEMI := {
 	"cripta": {"stile": 0, "alt": 7.0, "muro": Color(0.42, 0.40, 0.50), "pav": Color(0.36, 0.34, 0.40), "fregio": Color(0.3, 0.85, 0.7),
 		"lume": Color(1.0, 0.66, 0.3), "boss": Color(0.75, 0.36, 1.0), "nebbia": Color(0.32, 0.38, 0.6), "fascio": Color(0.5, 0.62, 0.95),
@@ -402,10 +409,6 @@ func _materiali() -> void:
 	statua.set_shader_parameter("colore", Color(0.46, 0.33, 0.27))
 	statua.set_shader_parameter("materia", 0)
 	_mat.statua = statua
-	var bronzea := statua.duplicate() as ShaderMaterial
-	bronzea.set_shader_parameter("materia", 1)
-	bronzea.set_shader_parameter("colore", Color(0.38, 0.3, 0.2))
-	_mat.statua_bronzo = bronzea
 	_mat.pietra = muro
 	if int(_T.stile) == 2:
 		var sasso := statua.duplicate() as ShaderMaterial
@@ -915,31 +918,36 @@ func _nicchia(t: Dictionary, al: float, grande: bool) -> void:
 	for lato in [-1.0, 1.0]:
 		_box(root, _dm(t, 0.16, 3.3 * s, 0.26), _pm(t, al + lato * 1.0 * s, 0.26, 0.5 + 1.65 * s), _mat.muro)
 	_box(root, _dm(t, 2.3 * s, 0.24, 0.3), _pm(t, al, 0.27, 0.5 + 3.4 * s), _mat.muro)
-	_box(root, _dm(t, 2.3 * s, 0.5, 0.36), _pm(t, al, 0.3, 0.3), _mat.muro)
-	var st := _statua(1.9 * s, _mat.statua_bronzo if grande else _mat.statua)
-	st.position = _pm(t, al, 0.3, 0.55)
+	_box(root, _dm(t, 2.3 * s, 0.5, 0.62), _pm(t, al, 0.42, 0.3), _mat.muro)
+	var lume: Color = _T.boss.lightened(0.25) if grande else _T.lume.lightened(0.12)
+	var st := _statua(1.9 * s, grande, lume)
+	st.position = _pm(t, al, 0.36, 0.55)
 	st.rotation.y = _yaw_muro(t)
-	st.scale = Vector3(1, 1, 0.55)
+	st.scale = Vector3(1, 1, 0.82 if grande else 0.9)
 	root.add_child(st)
+	_ceri(_pm(t, al, 0.62, 0.55), (_pm(t, al + 1.0, 0.62, 0.55) - _pm(t, al, 0.62, 0.55)).normalized(), 5, 0.42 * s, lume)
 	if grande:
 		_alone(_pm(t, al, 1.2, 0.03), _T.boss, 2.2, 0.22)
 
 
-## Statua stilizzata di un guerriero (poche forme): base, veste, busto, spalle, testa con crocchia, spada a terra.
-func _statua(alta: float, m: Material) -> Node3D:
+## Un guerriero di terracotta con la spada piantata davanti (nel Giardino di pietra muschiosa); `guardiano`: di bronzo, con l'elmo e le corna.
+## `luce`: il colore dei ceri che gli bruciano ai piedi e lo rischiarano dal basso (nero = nessuno). Le forme sono scolpite: statue.glb, alte 1,95 m.
+func _statua(alta: float, guardiano := false, luce := Color.BLACK) -> Node3D:
 	var n := Node3D.new()
-	var k := alta / 1.95
-	_box(n, Vector3(0.62, 0.14, 0.5) * k, Vector3(0, 0.07, 0) * k, m)
-	_cil(n, 0.2 * k, 0.33 * k, 0.95 * k, Vector3(0, 0.61, 0) * k, m, 6)
-	_cil(n, 0.25 * k, 0.2 * k, 0.5 * k, Vector3(0, 1.33, 0) * k, m, 6)
-	_box(n, Vector3(0.66, 0.15, 0.3) * k, Vector3(0, 1.53, 0) * k, m)
-	_cil(n, 0.11 * k, 0.13 * k, 0.24 * k, Vector3(0, 1.74, 0) * k, m, 6)
-	_cil(n, 0.05 * k, 0.07 * k, 0.12 * k, Vector3(0, 1.91, 0) * k, m, 5)
-	for lato in [-1.0, 1.0]:
-		_box(n, Vector3(0.13, 0.62, 0.15) * k, Vector3(lato * 0.25, 1.22, 0.1) * k, m, Vector3(-0.35, 0, lato * 0.5))
-	_box(n, Vector3(0.07, 1.05, 0.03) * k, Vector3(0, 0.62, 0.26) * k, m)
-	_box(n, Vector3(0.3, 0.05, 0.05) * k, Vector3(0, 1.06, 0.26) * k, m)
+	var ricetta: Dictionary = PIETRE["bronzo" if guardiano else ("muschiosa" if int(_T.stile) == 2 else "terracotta")]
+	if luce != Color.BLACK:
+		ricetta = ricetta.merged({"fiamma": Vector4(0, 0.12, 0.62, 2.5), "fiamma_colore": luce})
+	Statue.crea("guardiano" if guardiano else "guerriero", ricetta, n, Vector3.ZERO, 0.0, alta / 1.95, VISTA)
 	return n
+
+
+## Ceri accesi ai due lati di una statua, tutti nei mucchi (non pesano): `lato` la direzione della fila, `da` quanto distano dal centro i primi due.
+func _ceri(piede: Vector3, lato: Vector3, quanti: int, da: float, col: Color, s := 1.0) -> void:
+	for i in range(quanti):
+		var alto := (0.10 + 0.075 * float((i * 5 + quanti) % 3)) * s
+		var p := piede + lato * ((da + 0.17 * s * floorf(i * 0.5)) * (1.0 if i % 2 == 0 else -1.0))
+		_fili.append([Transform3D(Basis().scaled(Vector3(0.062 * s, alto, 0.062 * s)), p + Vector3(0, alto * 0.5, 0)), Color(0.86, 0.78, 0.64)])
+		_fiamma(p + Vector3(0, alto - 0.01, 0), col, 0.15 * s, 0.0)
 
 
 ## Radici che scendono lungo il muro (catacombe).
@@ -1347,11 +1355,11 @@ func _ingresso(s: Dictionary, root: Node3D) -> void:
 	if int(_T.stile) == 0:
 		_portone(root, cx, z1 + 0.26)
 		for lato in [-1.0, 1.0]:
-			var st := _statua(3.3, _mat.statua_bronzo)
-			st.position = Vector3(cx + lato * 3.6, 0.0, z1 + 0.95)
-			st.scale = Vector3(1, 1, 0.8)
+			var st := _statua(3.3, true, _T.lume.lightened(0.12))
+			st.position = Vector3(cx + lato * 3.6, 0.24, z1 + 0.85)
 			root.add_child(st)
-			_box(root, Vector3(1.6, 0.5, 1.2), Vector3(cx + lato * 3.6, 0.0, z1 + 0.9), _mat.muro)
+			_ceri(Vector3(cx + lato * 3.6, 0.25, z1 + 1.35), Vector3.RIGHT, 4, 0.60, _T.lume.lightened(0.12), 1.15)
+			_box(root, Vector3(1.6, 0.5, 1.4), Vector3(cx + lato * 3.6, 0.0, z1 + 0.95), _mat.muro)
 		_box(root, Vector3(4.6, 0.6, 0.6), Vector3(cx, 4.9, z1 + 0.32), _mat.muro)
 		_alone(Vector3(cx, 0.03, z1 + 2.2), _T.fregio, 3.0, 0.22)
 	elif int(_T.stile) == 2:
@@ -1416,7 +1424,7 @@ func _sala_boss(s: Dictionary, root: Node3D) -> void:
 		# gradoni e trono del Custode, con un guardiano gigantesco alle spalle
 		for k in range(3):
 			_box(root, Vector3(20.0 - k * 4.0, 0.4, 7.0 - k * 1.6), Vector3(cx, 0.2 + k * 0.4, z2 - 3.9 + k * 0.6), _mat.muro)
-		var st := _statua(8.5, _mat.statua_bronzo)
+		var st := _statua(8.5, true, col.lightened(0.25))
 		st.position = Vector3(cx, 1.2, z2 - 2.2)
 		st.rotation.y = PI
 		root.add_child(st)
@@ -1424,7 +1432,7 @@ func _sala_boss(s: Dictionary, root: Node3D) -> void:
 		_cil(root, 2.5, 2.5, 0.1, Vector3(cx, 8.9, z2 - 1.3), _emissivo(col, 0.9), 20, Vector3(PI * 0.5, 0, 0))
 		_cil(root, 2.05, 2.05, 0.14, Vector3(cx, 8.9, z2 - 1.32), _mat.buio, 20, Vector3(PI * 0.5, 0, 0))
 		for lato in [-1.0, 1.0]:
-			_box(root, Vector3(0.26, 0.09, 0.06), Vector3(cx + lato * 0.24, 8.92, z2 - 2.76), _emissivo(col.lightened(0.4), 3.0))
+			_box(root, Vector3(0.17, 0.065, 0.06), Vector3(cx + lato * 0.161, 8.78, z2 - 2.62), _emissivo(col.lightened(0.4), 3.0))
 		_aloni_su.append([Transform3D(Basis().scaled(Vector3(16.0, 16.0, 16.0)), Vector3(cx, 7.0, z2 - 2.0)), Color(col.r, col.g, col.b, 0.3)])
 		_luce(Vector3(cx, 5.5, z2 - 6.5), col.lightened(0.35), 6.0, 16.0)
 		for lato in [-1.0, 1.0]:
@@ -1940,11 +1948,12 @@ func _campata_giardino(t: Dictionary, al: float, larga: float, k: int) -> void:
 			elif k % 2 == 0:
 				# una statua da giardino sul piedistallo
 				_box(root, _dm(t, 1.0, 0.7, 0.8), _pm(t, al, 0.42, 0.35), _mat.pietra)
-				var sta := _statua(1.9, _mat.statua)
+				var sta := _statua(1.9, false, _T.lume)
 				sta.position = _pm(t, al, 0.42, 0.7)
 				sta.rotation.y = _yaw_muro(t)
-				sta.scale = Vector3(1, 1, 0.6)
+				sta.scale = Vector3(1, 1, 0.9)
 				root.add_child(sta)
+				_ceri(_pm(t, al, 0.62, 0.7), (_pm(t, al + 1.0, 0.62, 0.7) - _pm(t, al, 0.62, 0.7)).normalized(), 2, 0.41, _T.lume)
 			else:
 				_lanterna_pietra(root, _pm(t, al, 0.5, 0.0), col)
 

@@ -75,7 +75,7 @@ Vuoto, livelli 48-56 (9) · Lago del Cielo Capovolto, 56-64 (10) · figure dei b
 al 63 (13) · armature a cinque gradi (14) · regie delle tecniche, Supreme, auree, Risvegli (15) · stoffe, stivali, falce dei colpi (16) ·
 accesso, scelta, creazione (17) · armi e destrieri di notte, terreno ridipinto (18) · interfaccia in gioco (19) · musica del mondo:
 villaggi, terre aperte, mappe lontane, Prove, Arena, boss, momenti (20) · suoni di combattimento, versi delle creature, passi (21) · gesti
-d'attacco nuovi, uno per tecnica, ritmo più lento, scatti che si vedono (22).
+d'attacco nuovi, uno per tecnica e due per ogni bestia, ritmo più lento, scatti che si vedono (22) · statue vere, scolpite (23).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; livelli di dettaglio per creature e personaggi; materiali del terreno di Selva, Distesa e Arena
@@ -106,7 +106,7 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
 - `client/` — il vecchio client nel browser, **abbandonato**: `client/assets/` resta la sorgente dei modelli (`.glb`) che `npm run godot:dati` copia.
 - `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`) ·
   `tools/prove/` prove automatiche del server e delle schermate · `tools/suoni/` musica e suoni calcolati · `tools/gesti/` animazioni d'attacco calcolate ·
-  `tools/effetti/` forme di luce scolpite (mani, armi, drago) · `tools/banco/` foto, client e server di prova.
+  `tools/effetti/` forme scolpite da codice: quelle di luce (mani, armi, drago) e le statue · `tools/banco/` foto, client e server di prova.
 
 ## Come si lavora
 - Dopo **ogni** ritocco: `tools/banco/sintassi.sh [script.gd …]` per gli script (4 s), `tools/banco/shader.sh [nome …]` per gli shader (5-10 s:

@@ -29,7 +29,7 @@
   bronzo, mensole, targa e secondo tetto; mura più alte con coronamento; torri ottagonali sugli ostacoli dei tratti ai lati
   di ogni porta e lungo il giro, con stendardi del regno; fili di lanterne fra le gronde (sopra la testa); bancarelle con
   merci (armi: lame, scudi, lance; erbe: ceste, vasi, mazzi appesi); piazza lastricata con cordolo e, al posto del pozzo
-  (stesso ostacolo), un elemento per regno: braciere della Fenice (con luce), stele della Tigre, fontana del Drago;
+  (stesso ostacolo), un elemento per regno: braciere della Fenice (con luce), tigre che scende dal monte, fontana del Drago (scolpiti: «Le statue»);
   casse, botti e pini in vaso dentro la fascia d'ostacolo delle mura. Niente di nuovo sta dove il server lascia passare.
   `Edifici.fondi` ora fonde anche le mesh con figli (prima tetti e stendardi restavano fuori: un disegno ciascuno).
   Copione: `vicino x z` aspetta che il personaggio arrivi dopo un `/tp` (con la macchina carica la risposta tarda minuti).
@@ -332,3 +332,29 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
 - Le foglie a meno di 4,6 m dalla visuale si diradano (`mi_copre_da(…, 4.6)` in `traspare.gdshaderinc`), e con loro si apre il foro davanti a chi
   gioca (vedi `prove.md`).
 - Banco: `tools/banco/scena.sh prova_piante nome [--specie=ciliegio,acero] [--ora=giorno|notte|tutte] [--dist=2.5,7,22] [--foro=1]`.
+
+## Le statue (Blocco 23)
+- **Scolpite a formula** (`tools/effetti/statue.py`, gli stessi strumenti delle forme di luce): ogni statua è una somma di volumi morbidi con pieghe,
+  crepe, scheggiature e pezzi mancanti già dentro; ne escono la mesh, le normali e nei **colori dei vertici** le pieghe (R), il secondo materiale (G = 0: oro,
+  gemma, strisce, buio di un cappuccio), gli spigoli consumati (B) e la rupe di sotto (A = 0). Ventuno forme in `godot/modelli/statue.glb` (15 MB):
+  i re della Via Regia (`re_corpo`, `re_moncone`, `re_busto`, `re_testa`, `re_testa_rotta`, `re_spada`), la piangente col cappuccio (`dolente`,
+  `dolente_rotta`, `dolente_testa`), il Giurato (`giurato`, `giurato_elmo`, `giurato_spada`), i leoni del Lago (`leone_sfera`, `leone_cucciolo`), la mano
+  che esce dal Lago (`mano`), i tre centri di piazza (`fonte_drago`, `braciere_fenice`, `tigre`), i guerrieri delle Prove (`guerriero`, `guardiano`).
+- **Nel gioco**: `Statue.crea("tigre", {"colore": …, "altro": …, "muschio": 0.4}, genitore, dove, giro, misura, vista)` (`godot/script/statue.gd`); le voci della
+  ricetta sono i valori di `shader/scolpita.gdshader`: `colore`, `rupe`, `altro` con `altro_metallo` e `altro_luce` (di notte si accende), `muschio`,
+  `colature` (le righe scure della pioggia), `crepe`, `metallo` e `verderame` (bronzo), `lucida` (giada). La stessa ricetta = lo stesso materiale.
+  `fiamma` (dove arde un fuoco addosso alla statua e fin dove arriva) e `fiamma_colore`: la pietra si scalda da quella parte senza costare una luce.
+- **Dentro le Prove la pietra va quasi neutra** (`Cripta.PIETRE`: terracotta, bronzo, muschiosa). La passata finale lì accende ogni colore caldo: una terracotta
+  color terracotta, sotto le torce, era brace. Si giudica con le ore del banco `cripta`, `custode`, `forgia`, che montano l'aria e la passata di quella Prova.
+- **Le statue non si fondono**: `Edifici.fondi` salta le mesh con uno script, e `Statue` ne ha uno apposta. Fuse perderebbero i livelli di dettaglio che
+  Godot fa all'importazione (una tigre ha 60 mila triangoli da vicino, poche centinaia in fondo alla strada). `vista` = oltre quanti metri non si disegna.
+- **I volti si scolpiscono a parte**, più fini del corpo, e si incollano: la testa della tigre a 1,5 cm su un corpo a 2,7, quelle dei guerrieri a mezzo centimetro
+  su un corpo a 1,4 (`senza`, `insieme`, `_due_finezze`). Con un passo solo gli occhi sparivano, i baffi diventavano un becco e le punte delle corna si staccavano:
+  un particolare vuole almeno tre passi di griglia nel punto più sottile.
+- **Le mani del Lago** stanno in acqua aperta, tre, dove si vedono arrivando; hanno l'ostacolo loro (`MAPPE.lago.urti`, raggio 1,9).
+- **Rifarne una**: `python3 tools/effetti/statue.py --solo tigre --foto CARTELLA` (l'anteprima, 10-30 s), poi `--solo tigre --dentro` (la mette nel file senza rifare
+  le altre) e `tools/banco/importa.sh`. Tutte insieme: 3 minuti. Se avvisa «la forma tocca il bordo», allargare la griglia nell'ultima riga della funzione.
+- **Banco**: `RIS=520x640 tools/banco/scena.sh prova_statue nome --cosa=tigre,drago --giri=25,180 --ora=tutte [--dist=0.4 --alza=1]` (20 s): monta le statue con
+  le stesse funzioni del gioco. Le tinte si giudicano poi nel gioco vero: di giorno la pietra chiara brucia presto (sotto 0,45 di chiaro).
+- **Che cosa ha funzionato**: volumi pieni e non gusci sottili (il consumo li bucava); una sola idea forte per statua (la spada, la perla, il cucciolo sotto la
+  zampa); la rottura a piano storto e a schegge, mai una conca tonda; roccia di un'altra tinta sotto la figura, sennò la sagoma si impasta.

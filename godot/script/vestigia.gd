@@ -138,61 +138,45 @@ static func _porta(t: TerraLontana, s: Node3D, C: Dictionary, M: Dictionary, pos
 
 
 # ------------------------------------------------------------------ la Via Regia
-## Un re di pietra: plinto, veste, spalle, mani sulla spada piantata, corona. `stato`: 0 intero, 1 senza testa,
+## Un re di pietra (scolpito: statue.glb) sul suo plinto, le mani sulla spada piantata. `stato`: 0 intero, 1 senza testa,
 ## 2 spezzato alla vita (il busto giace accanto), 3 intero col volto spaccato e i ceri ai piedi.
 static func _re(g: Node3D, stato: int, M: Dictionary, rng: RandomNumberGenerator, posatoi: Array) -> void:
 	Edifici.scatola(Vector3(3.3, 0.7, 3.3), Vector3(0, 0.25, 0), M.scura, g)
 	Edifici.scatola(Vector3(2.8, 1.0, 2.8), Vector3(0, 1.0, 0), M.chiara, g)
 	Edifici.scatola(Vector3(3.0, 0.22, 3.0), Vector3(0, 1.6, 0), M.scura, g)
 	var y0 := 1.7
-	# la veste: un tronco di cono a otto facce, con le pieghe davanti
-	Edifici.cilindro(0.78, 1.12, 3.0, Vector3(0, y0 + 1.5, 0), M.pietra, g, 8)
-	for k in range(3):
-		Edifici.scatola(Vector3(0.14, 2.7, 0.12), Vector3(-0.42 + k * 0.42, y0 + 1.4, 0.98 - absf(k - 1.0) * 0.1), M.scura, g)
-	# la spada piantata davanti ai piedi (resta anche quando il re è spezzato)
-	Edifici.scatola(Vector3(0.3, 3.3, 0.09), Vector3(0, y0 + 1.65, 1.22), M.nera, g)
-	Edifici.scatola(Vector3(1.15, 0.16, 0.2), Vector3(0, y0 + 3.3, 1.22), M.nera, g)
+	var pietra := {"colore": Color(0.34, 0.33, 0.37), "muschio": 0.45, "colature": 0.75, "crepe": 0.7}
+	var ferro := {"colore": Color(0.20, 0.20, 0.23), "metallo": 0.55, "muschio": 0.2, "altro": Color(0.62, 0.46, 0.20)}
+	# la spada piantata davanti ai piedi resta anche quando il re è spezzato
+	Statue.crea("re_spada", ferro, g, Vector3(0, y0, 1.22))
 	if stato == 2:
 		# spezzato alla vita: il moncone, e il busto riverso accanto al plinto
-		Edifici.cilindro(0.5, 0.76, 0.35, Vector3(0.1, y0 + 3.1, 0), M.scura, g, 7).rotation = Vector3(0.2, 0.4, 0.15)
-		var b := _gruppo(g, Vector3(2.9, 0.75, 1.0))
+		Statue.crea("re_moncone", pietra, g, Vector3(0, y0, 0))
+		var b := Statue.crea("re_busto", pietra, g, Vector3(2.9, 0.75, 1.0))
 		b.rotation = Vector3(1.35, 0.7, 0.2)
-		Edifici.cilindro(0.95, 0.76, 1.7, Vector3(0, 0.85, 0), M.pietra, b, 8)
-		Edifici.scatola(Vector3(2.5, 0.55, 1.0), Vector3(0, 1.75, 0), M.pietra, b)
-		Scenografia._sfera(0.52, Vector3(0, 2.4, 0), M.pietra, b, 1.1)
+		var rm := RandomNumberGenerator.new()          # uno suo: quello di tutti mette in fila anche i cordoli e i lampioni
+		rm.seed = 31 + int(absf(g.position.z))
+		_macerie(g, Vector3(2.0, 0, -0.8), 5, 0.9, M.pietra, rm, 0.8)
 		posatoi.append(g.position + Vector3(0.1, y0 + 3.4, 0))
 		return
-	# busto, spalle e braccia che scendono all'elsa
-	Edifici.cilindro(0.95, 0.76, 1.7, Vector3(0, y0 + 3.85, 0), M.pietra, g, 8)
-	Edifici.scatola(Vector3(2.6, 0.55, 1.05), Vector3(0, y0 + 4.75, 0), M.pietra, g)
-	Edifici.scatola(Vector3(2.9, 0.2, 1.2), Vector3(0, y0 + 5.05, 0), M.scura, g)      # il mantello sulle spalle
-	Edifici.scatola(Vector3(2.2, 4.4, 0.22), Vector3(0, y0 + 2.9, -0.82), M.scura, g)     # e giù per la schiena
-	for sx in [-1.0, 1.0]:
-		Edifici._ramo(Vector3(sx * 1.1, y0 + 4.7, 0.1), Vector3(sx * 0.75, y0 + 3.6, 0.85), 0.3, 0.25, M.pietra, g)
-		Edifici._ramo(Vector3(sx * 0.75, y0 + 3.6, 0.85), Vector3(sx * 0.16, y0 + 3.45, 1.2), 0.25, 0.2, M.pietra, g)
-	Edifici.cilindro(0.3, 0.36, 0.4, Vector3(0, y0 + 5.3, 0), M.pietra, g, 8)
+	# quello coi ceri ai piedi ne prende la luce, dal basso
+	var veste := pietra if stato != 3 else pietra.merged({"fiamma": Vector4(0, 0.25, 1.75, 3.0), "fiamma_colore": Color(1.0, 0.68, 0.36)})
+	Statue.crea("re_corpo", veste, g, Vector3(0, y0, 0))
 	if stato == 1:
 		# senza testa: il collo mozzo, la testa coronata rotolata ai piedi del plinto
-		Edifici.cilindro(0.2, 0.3, 0.18, Vector3(0.04, y0 + 5.55, 0), M.scura, g, 6)
-		var te := _gruppo(g, Vector3(-2.3, 0.5, 1.6))
-		te.rotation = Vector3(1.2, 0.5, 0.4)
-		Scenografia._sfera(0.55, Vector3.ZERO, M.pietra, te, 1.1)
-		Edifici.cilindro(0.5, 0.5, 0.3, Vector3(0, 0.5, 0), M.scura, te, 8)
+		var te := Statue.crea("re_testa", pietra, g, Vector3(-2.3, 0.62, 1.7))
+		te.rotation = Vector3(1.25, 0.55, 0.5)
 		posatoi.append(g.position + Vector3(0, y0 + 5.8, 0))
 		return
-	Scenografia._sfera(0.55, Vector3(0, y0 + 6.05, 0), M.pietra, g, 1.1)
-	# il volto: una maschera liscia, senza occhi; la corona a punte
-	Edifici.scatola(Vector3(0.62, 0.7, 0.2), Vector3(0, y0 + 6.0, 0.44), M.chiara, g)
-	Edifici.cilindro(0.52, 0.5, 0.3, Vector3(0, y0 + 6.52, 0), M.scura, g, 8)
-	for k in range(8):
-		var a := TAU * k / 8.0
-		Edifici.cilindro(0.0, 0.08, 0.5, Vector3(sin(a) * 0.48, y0 + 6.9, cos(a) * 0.48), M.scura, g, 4)
 	posatoi.append(g.position + Vector3(0, y0 + 7.2, 0))
 	if stato == 3:
 		# il volto spaccato: nella crepa un filo di luce; ceri e una ciotola di offerte ai piedi
-		Scenografia._senza_ombra(Edifici.scatola(Vector3(0.07, 0.75, 0.05), Vector3(0.08, y0 + 6.0, 0.55), M.lume, g)).rotation.z = 0.25
+		var viva := pietra.merged({"altro": Color(0.05, 0.04, 0.09), "altro_metallo": 0.0, "altro_luce": VIOLA, "forza_luce": 1.8})
+		Statue.crea("re_testa_rotta", viva, g, Vector3(0, y0 + 5.3, 0))
 		_candele(g, Vector3(0, 1.72, 1.2), 7, M, rng, 0.9)
 		Edifici.cilindro(0.3, 0.16, 0.14, Vector3(0.9, 1.78, 1.1), M.scura, g, 8)
+	else:
+		Statue.crea("re_testa", pietra, g, Vector3(0, y0 + 5.3, 0))
 
 
 static func _via(t: TerraLontana, s: Node3D, v: Node3D, C: Dictionary, M: Dictionary, rng: RandomNumberGenerator, posatoi: Array) -> void:

@@ -768,6 +768,23 @@ static func _colonna_tempio(s: Node3D, c: Dictionary, pietra: Material, chiara: 
 		m.rotation = Vector3(0.25, float(c.x) * 0.7, 0.3)
 
 
+## Il Giurato del Tempio: un gigante di pietra in ginocchio, le mani sull'elsa di una spada piantata, senza testa; l'elmo è caduto più in là, mezzo
+## affondato (scolpiti: statue.glb). Il sigillo sul petto e la scanalatura della lama si accendono di notte. `n` ciò che è vivo, `s` la pietra che si fonde.
+static func _giurato(n: Node3D, s: Node3D, dove: Vector3, elmo_a: Vector3) -> void:
+	var st := Node3D.new()
+	st.position = dove
+	s.add_child(st)
+	Edifici.scatola(Vector3(5.2, 0.8, 4.4), Vector3(0, 0.4, 0), Edifici.pietra(PIETRA_T.lightened(0.14)), st)
+	_blocco(Vector3(5.0, 0.08, 1.0), Vector3(0, 0.82, -1.65), Vector3.ZERO, Scenografia._muschio(), st)
+	var antica := {"colore": PIETRA_T.lightened(0.17), "altro": RUNA.darkened(0.55), "altro_metallo": 0.0, "altro_luce": RUNA, "forza_luce": 2.0, "muschio": 0.85, "colature": 0.85, "crepe": 0.8}
+	Statue.crea("giurato", antica, st, Vector3(0, 0.78, 0))
+	Statue.crea("giurato_spada", antica.merged({"colore": PIETRA_T.darkened(0.12), "muschio": 0.4}, true), st, Vector3(0, 0.78, 2.2))
+	Edifici.scatola(Vector3(0.07, 2.8, 0.19), dove + Vector3(0, 2.58, 2.2), Edifici.lume(RUNA, 1.7, 0.2), n)
+	_posatoio(n, dove + Vector3(2.1, 6.75, -0.2))
+	var elmo := Statue.crea("giurato_elmo", antica.merged({"altro": Color(0.015, 0.015, 0.02), "altro_luce": RUNA.darkened(0.3), "forza_luce": 0.10}, true), s, elmo_a + Vector3(0, 0.66, 0))
+	elmo.rotation = Vector3(-0.42, 0.35, 0.40)          # la feritoia guarda chi sale dal viale
+
+
 static func _tempio(n: Node3D, s: Node3D, l: Dictionary) -> void:
 	var pietra := Edifici.pietra(PIETRA_T)
 	var chiara := Edifici.pietra(PIETRA_T.lightened(0.14))
@@ -828,40 +845,7 @@ static func _tempio(n: Node3D, s: Node3D, l: Dictionary) -> void:
 	# i resti dei muri di lato
 	for q in [[-11.0, -14.6, 5.2, 5.0], [-11.0, -10.2, 4.0, 3.4], [-11.0, -7.0, 2.6, 1.8], [11.0, -15.4, 3.4, 4.2], [11.0, -12.8, 2.0, 2.2]]:
 		Edifici.scatola(Vector3(1.3, float(q[3]), float(q[2])), Vector3(float(q[0]), float(q[3]) * 0.5, float(q[1])), pietra, s)
-	# il Giurato: un gigante di pietra in ginocchio, le mani sull'elsa di una spada piantata, senza testa
-	var st := Node3D.new()
-	st.position = Vector3(float(l.statua.x), 0, float(l.statua.z))
-	s.add_child(st)
-	Edifici.scatola(Vector3(5.2, 0.8, 4.4), Vector3(0, 0.4, 0), chiara, st)
-	_blocco(Vector3(1.3, 1.2, 3.0), Vector3(-1.15, 1.4, 0.0), Vector3.ZERO, pietra, st)                 # la gamba a terra
-	_blocco(Vector3(1.3, 2.3, 1.3), Vector3(1.15, 1.95, 1.0), Vector3.ZERO, pietra, st)                 # il ginocchio alzato
-	_blocco(Vector3(1.3, 1.2, 2.2), Vector3(1.15, 2.6, -0.1), Vector3(0.35, 0, 0), pietra, st)
-	_blocco(Vector3(3.0, 3.3, 1.8), Vector3(0, 4.3, -0.5), Vector3(0.16, 0, 0), pietra, st)              # il busto, chino in avanti
-	_blocco(Vector3(3.5, 1.0, 2.0), Vector3(0, 5.9, -0.25), Vector3(0.16, 0, 0), chiara, st)             # le spalle
-	for lato in [-1.0, 1.0]:
-		_blocco(Vector3(1.5, 1.3, 1.9), Vector3(lato * 2.1, 6.0, -0.2), Vector3(0.1, 0, lato * -0.25), scura, st)      # gli spallacci
-		_blocco(Vector3(0.75, 2.4, 0.8), Vector3(lato * 1.75, 4.9, 0.75), Vector3(-0.75, 0, lato * 0.28), pietra, st)   # le braccia verso l'elsa
-		_blocco(Vector3(0.7, 0.7, 1.7), Vector3(lato * 0.75, 4.05, 1.7), Vector3(0.1, lato * -0.5, 0), pietra, st)
-	Edifici.cilindro(0.55, 0.7, 0.5, Vector3(0, 6.6, -0.15), pietra, st, 8)                                # il collo mozzo
-	_blocco(Vector3(0.5, 0.4, 0.5), Vector3(0.2, 6.95, -0.2), Vector3(0.3, 0.5, 0.2), scura, st)
-	_blocco(Vector3(3.4, 5.4, 0.35), Vector3(0, 3.3, -1.75), Vector3(0.07, 0, 0), scura, st)             # il mantello di pietra
-	# la spada: lama piantata, guardia larga, pomo
-	Edifici.scatola(Vector3(0.62, 4.6, 0.18), Vector3(0, 2.7, 2.15), chiara, st)
-	Edifici.scatola(Vector3(2.3, 0.3, 0.4), Vector3(0, 4.3, 2.15), scura, st)
-	Edifici.scatola(Vector3(0.3, 1.1, 0.3), Vector3(0, 4.95, 2.15), pietra, st)
-	Edifici.cilindro(0.3, 0.3, 0.3, Vector3(0, 5.6, 2.15), scura, st, 8)
-	Edifici.scatola(Vector3(0.06, 3.4, 0.2), st.position + Vector3(0, 2.4, 2.16), runa, n)                               # la scanalatura della lama, accesa di notte
-	Edifici.scatola(Vector3(0.9, 0.9, 0.06), Vector3(float(l.statua.x), 4.6, float(l.statua.z) + 0.52), runa, n).rotation = Vector3(0.16, 0, PI / 4.0)   # il sigillo sul petto
-	_blocco(Vector3(1.5, 0.1, 1.8), Vector3(-2.1, 6.68, -0.2), Vector3(0.1, 0, 0.25), muschio, st)
-	_blocco(Vector3(3.3, 0.1, 1.2), Vector3(0, 6.43, -0.6), Vector3(0.16, 0, 0), muschio, st)
-	_blocco(Vector3(5.0, 0.08, 1.4), Vector3(0, 0.82, -1.3), Vector3.ZERO, muschio, st)
-	_posatoio(n, st.position + Vector3(2.1, 6.75, -0.2))
-	# la testa caduta: un elmo di pietra con la feritoia, mezzo affondato
-	var tp := Vector3(float(l.testa.x), 0, float(l.testa.z))
-	var testa := Scenografia._sfera(1.15, tp + Vector3(0, 0.75, 0), pietra, s, 1.1)
-	testa.rotation = Vector3(0.5, 0.9, 0.35)
-	_blocco(Vector3(1.5, 0.22, 0.5), tp + Vector3(-0.35, 1.0, 0.75), Vector3(0.5, 0.9, 0.35), Edifici.mat(Color(0.02, 0.02, 0.03), 1.0), s)
-	_blocco(Vector3(0.25, 1.1, 1.9), tp + Vector3(0.3, 1.55, -0.25), Vector3(0.5, 0.9, 0.35), scura, s)   # la cresta dell'elmo
+	_giurato(n, s, Vector3(float(l.statua.x), 0, float(l.statua.z)), Vector3(float(l.testa.x), 0, float(l.testa.z)))
 	# l'altare: un blocco con la lastra sopra, la runa sul davanti, candele e una ciotola
 	var ap := Vector3(float(l.altare.x), 0, float(l.altare.z))
 	Edifici.scatola(Vector3(2.6, 0.95, 1.3), ap + Vector3(0, 0.6, 0), pietra, s)
@@ -929,7 +913,7 @@ static func _tempio(n: Node3D, s: Node3D, l: Dictionary) -> void:
 		Edifici.scatola(q[1], q[0], muschio, s)
 	# aria: nebbia che ristagna fra le colonne, pulviscolo, una luce fredda sull'altare
 	_nebbia(n, Vector3(0, 1.0, -1), Vector3(46, 5.5, 52), 0.034, Color(0.55, 0.75, 0.8))
-	_luce_notte(n, st.position + Vector3(0, 5.4, 4.6), Color(0.62, 0.78, 1.0), 3.0, 14.0)          # un filo di luna sul Giurato: la sagoma si deve leggere
+	_luce_notte(n, Vector3(float(l.statua.x), 5.4, float(l.statua.z) + 5.0), Color(0.66, 0.80, 1.0), 5.5, 16.0)          # un filo di luna sul Giurato: la sagoma si deve leggere
 	_pulviscolo(n, Vector3(0, 1.5, -2), Vector3(9, 1.5, 13), 46, RUNA.lightened(0.3))
 	_luce_notte(n, ap + Vector3(0, 2.6, 1.6), RUNA, 1.7, 15.0)
 	Scenografia.cupi.append(n.position + Vector3(0, 0, 0))
