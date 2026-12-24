@@ -256,3 +256,28 @@ Loto, un estraneo dello stesso regno e uno straniero, tutti di livello 40. Il se
   basta. Con pezzi +9 Pregiati la difesa sale da 235 a 368 e i danni subiti scendono ancora. **Da sapere per la taratura**:
   con la formula `60 / (60 + difesa)` un difensore del 40 quasi non sente i mostri del 47-48 nel mondo aperto; il
   bisogno del guaritore va misurato nelle Prove a sigillo alto e contro i boss (non fatto).
+
+## Ritmo dei colpi (23 dicembre)
+L'autore: «la velocità di animazione di attacco che è molto alta». Meno colpi e più pesanti, **con la stessa forza al secondo**: gli attacchi
+normali sono circa il 40% in meno (col bastone fino al 20%). Sostituisce i numeri di prima (intervalli di 0,76-1,3 s, tempo globale minimo 750).
+- **Una formula sola**, `ritmo(base, min, passo, velocità)` in `shared/data.js`: un colpo ogni `base / velocità` ms, mai sotto `min`, che
+  pesa `intervallo × velocità / passo`. Il danno al secondo è sempre `velocità / passo`: la Rapidità che al minimo non può più accorciare
+  l'attesa diventa colpo più pesante. **Per cambiare il ritmo si toccano `aspd` e `min` di `WEAPON_TYPES`, per la forza `passo`.**
+- Attacchi normali (base → minimo): spada 1900 → 1400, pugnali 1350 → 1000, arco 2000 → 1500, pugni e mani nude 1250 → 950, bastone 2000 →
+  1500. `recalc` dà `p.aspd` e `p.pesoColpo`; in `onAttack` vanno a peso danno, risorsa dal critico e Slancio (la parte di tacca che avanza
+  resta in `slancioResto`). Chi aggiunge qualcosa «a ogni attacco» lo moltiplichi per il peso, sennò rende il 40% in meno.
+- Tempo globale: minimo 900. La Rapidità in più, fino a quella che prima lo portava a 750 (`GCD_PIENO_MS`), diventa peso delle tecniche senza
+  ricarica propria (`ritmoTecnica`): danno, Postura, cura, risorsa resa, Slancio, secondi tolti alla Suprema, probabilità d'Occasione. Costi,
+  punti, Marchi e veleni restano a lancio. Lo stesso per i lanci del Mistico, che non finiscono mai prima del tempo globale.
+- Il `passo` è il vecchio intervallo dell'arma, tranne il bastone (1600, era 1300): il Mistico attacca solo fra un lancio e l'altro e prima
+  perdeva un colpo su cinque nell'attesa, ora no; con 1300 al livello 5 era a +5…+7%. Chi attacca e basta, senza lanciare, fa il 19% in meno.
+- Un attacco può arrivare fino a 300 ms prima (`ANTICIPO_MS`), ma il successivo si conta da quando toccava lui: chi ne manda troppi non
+  guadagna niente, chi ha la linea ballerina ne perde meno di prima.
+- Misurato coi bot con gli stessi semi, prima e dopo, tutte le Vie dal livello 5 al 64: danno al secondo, uccisioni, esperienza e danni subiti
+  entro ±3% in media, boss entro ±5%. Fanno eccezione l'Ombra di livello 5 su cinque fantocci (+10%, nel farming non si vede) e la squadra senza
+  scudo né cure contro il Colosso, troppo capricciosa per dirlo (64 scontri per parte: mediana 178 → 189 s, scontri oltre 350 s 4 → 8).
+  Il colpo grosso spreca di più sull'ultimo mostro: ci perde soprattutto l'Arco (−2,5% di esperienza).
+- Prova: `node tools/prove/ritmo.mjs [porta]` (72 verifiche, 30 s), da rifare quando si toccano intervalli, tempo globale o quel che rende un colpo.
+- **Durante un lancio la tecnica premuta aspetta il `castend` del server** (`usa_tecnica` in `gioco.gd`). Prima partiva 30 ms avanti e, col server
+  vicino, `onSkill` la rifiutava: il Mistico che premeva una volta sola la perdeva sempre. Tenerla in coda sul server chiuderebbe anche il viaggio
+  della rete, ma non lascerebbe più tempo agli attacchi normali: sarebbe da ritarare.

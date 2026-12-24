@@ -302,9 +302,10 @@ async function main() {
   await A.cmd(`/tp ${B.x + 1.5} ${B.z}`);
   await attesa(300);
   let caduta = null;
-  const tCad = B.aspetta(m => m.t === 'dead', 30000).then(m => { caduta = m; }).catch(() => {});
-  const tPunti = A.aspetta(m => m.t === 'sys' && /punti stagionali/.test(m.m), 30000);
-  for (let i = 0; i < 250 && !caduta; i++) { A.manda({ t: 'atk', id: B.id }); await attesa(100); }
+  // a soli attacchi normali ci vogliono 20-30 s: pochi colpi pesanti, e una schivata in più o in meno si sente
+  const tCad = B.aspetta(m => m.t === 'dead', 50000).then(m => { caduta = m; }).catch(() => {});
+  const tPunti = A.aspetta(m => m.t === 'sys' && /punti stagionali/.test(m.m), 50000);
+  for (let i = 0; i < 450 && !caduta; i++) { A.manda({ t: 'atk', id: B.id }); await attesa(100); }
   await tCad;
   const pt = await tPunti;
   verifica(caduta && /\+10 punti/.test(pt.m), `uccisione nell'arena: «${pt.m}»`);

@@ -15,8 +15,9 @@ export const QB_SIZE = 10;
 export const STACK_MAX = 200;
 export const STAT_MAX = 90;
 export const PTS_MAX = 5;
-// Slancio: ogni colpo a segno entro la finestra aggiunge una tacca; le tacche aumentano la risorsa generata,
-// la rapidità e la rigenerazione. Se smetti di colpire calano una alla volta.
+// Slancio: ogni colpo a segno entro la finestra aggiunge tante tacche quanto pesa (vedi `ritmo`: una tecnica circa una, un
+// attacco normale quasi due, col bastone poco più di una); le tacche aumentano la risorsa generata, la rapidità e la
+// rigenerazione. Se smetti di colpire calano una alla volta.
 export const SLANCIO = { max: 5, windowMs: 3200, decayMs: 900, genPct: 10, hastePct: 3, regenPct: 8 };
 // Risorsa extra per come giochi (Ira/Energia/Chi in punti; per il Mana vale un quarto, in % del massimo).
 // multi: per ogni bersaglio oltre il primo colpito da una tecnica, fino a multiMax.
@@ -34,7 +35,8 @@ export const SERIE = { finestraMs: 7000, velPct: 4, velMax: 24, scattoS: 2, potS
 // che ogni colpo finale accorcia di `finaleS` secondi. `max` resta per il client: `su` = percentuale di ricarica (100 = pronta).
 export const SUPREMA = { max: 100, cd: 30, finaleS: 2, puntoS: 0.8, lvl: 15 };   // puntoS: secondi tolti per ogni Punto speso dalle tecniche `ptsCost`
 export const GCD_MS = 1000;       // tempo globale fra due tecniche (provato a 500: l'autore l'ha trovato troppo frenetico)
-export const GCD_MIN_MS = 750;
+export const GCD_MIN_MS = 900;    // la Rapidità non lo accorcia di più: da qui in poi le tecniche pesano di più (vedi `ritmo`)…
+export const GCD_PIENO_MS = 750;  // …fino alla Rapidità che lo porterebbe a questo valore: quella oltre non dà altro
 export const EQUIP_SLOTS = ['weapon', 'head', 'body', 'feet'];
 export const EQUIP_NAMES = { weapon: 'Arma', head: 'Copricapo', body: 'Armatura', feet: 'Calzari' };
 export const STAT_NAMES = { vit: 'Vitalità', str: 'Forza', dex: 'Destrezza', int: 'Intelletto' };
@@ -74,13 +76,27 @@ export function equipSlotOf(item) {
   return EQUIP_SLOTS.includes(item.type) ? item.type : null;
 }
 
+// ------------------------------------------------------------------ ritmo dei colpi
+// Meno colpi e più pesanti, con la stessa forza al secondo. Un colpo parte ogni `base` ms diviso la velocità, ma mai prima
+// di `min`; e vale quanto avrebbero dato in quel tempo tanti colpi «da 1», uno ogni `passo` ms diviso la stessa velocità.
+// Così la velocità che non può più accorciare l'attesa (si è al minimo) diventa colpo più pesante, senza altri conti: il
+// danno al secondo è sempre velocità / passo. Vale per gli attacchi normali e per le tecniche (server/world.js: `recalc` e
+// `ritmoTecnica`); per cambiare il ritmo si toccano `base` e `min`, per cambiare la forza `passo`.
+export function ritmo(base, min, passo, velocita) {
+  const ms = Math.round(Math.max(min, base / velocita));
+  return { ms, peso: ms * velocita / passo };
+}
+// aspd, min, passo: i tre numeri di `ritmo` per l'attacco normale, in ms (velocità = 1 + Rapidità + 0,4% per punto di
+// destrezza). Il passo è il vecchio intervallo dell'arma; quello del bastone era 1300, ma il Mistico attacca solo fra un
+// lancio e l'altro: allora un colpo su cinque si perdeva nell'attesa, coi colpi radi di oggi no (misurato coi bot)
 export const WEAPON_TYPES = {
-  sword: { name: 'Spada', aspd: 1100, range: 2.8 },
-  daggers: { name: 'Pugnali', aspd: 820, range: 2.5 },
-  bow: { name: 'Arco', aspd: 1250, range: 15 },
-  fists: { name: 'Armi da pugno', aspd: 760, range: 2.4 },
-  staff: { name: 'Bastone', aspd: 1300, range: 15 },
+  sword: { name: 'Spada', aspd: 1900, min: 1400, passo: 1100, range: 2.8 },
+  daggers: { name: 'Pugnali', aspd: 1350, min: 1000, passo: 820, range: 2.5 },
+  bow: { name: 'Arco', aspd: 2000, min: 1500, passo: 1250, range: 15 },
+  fists: { name: 'Armi da pugno', aspd: 1250, min: 950, passo: 760, range: 2.4 },
+  staff: { name: 'Bastone', aspd: 2000, min: 1500, passo: 1600, range: 15 },
 };
+export const MANI_NUDE = { aspd: 1250, min: 950, passo: 1000, range: 2.2 };   // chi non ha un'arma in mano
 
 // ------------------------------------------------------------------ risorse
 // Ira: si genera colpendo e subendo colpi, cala fuori dal combattimento.

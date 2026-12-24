@@ -245,14 +245,14 @@ func colpo(s: Entita, d: Entita, sk: String, danno: int, critico: bool, assorbit
 		var c: Array = COLPO_DEI.get(_modello(s), ["percossa", -6.0, 1.0])
 		_metti(fra, c[0], s, punto, float(c[1]) + 2.0 + piano, c[2])
 	elif arma != "":
-		var forza := (-6.0 if auto else 0.0) if a.is_empty() else float(a[3])
+		var forza := (-4.0 if auto else 0.0) if a.is_empty() else float(a[3])        # (gli attacchi normali: pochi e pesanti, vedi `ritmo` in shared/data.js)
 		if forza > -20.0:
 			_metti(fra, arma, s, punto, forza + piano)
 	var materia := materia_di(d)
 	if materia != "":
-		_metti(fra, materia, s, punto, (-9.0 if auto else -4.0 if a.is_empty() else float(a[4])) + piano)
+		_metti(fra, materia, s, punto, (-7.0 if auto else -4.0 if a.is_empty() else float(a[4])) + piano)
 	if critico and n == 0:
-		_metti(fra, "critico", s, punto, -7.0 if auto else -3.0)
+		_metti(fra, "critico", s, punto, -5.5 if auto else -3.0)
 
 
 ## Un colpo preso da chi gioca: più toglie vita più si sente; se lo scudo lo ferma si sente lo scudo.

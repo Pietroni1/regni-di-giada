@@ -1178,6 +1178,8 @@ func usa_tecnica(sid: String) -> void:
 			intento = {"tipo": "attacco", "id": bersaglio.id}
 	elif bersaglio != null:
 		id_b = bersaglio.id
+	if float(sk.get("cast", 0.0)) > 0.0:        # fino alla risposta del server niente attacco normale: durante un lancio lo rifiuta, e il giro andrebbe perso
+		prossimo_attacco = maxf(prossimo_attacco, adesso + 250.0)
 	if tipo == "blink":
 		# Passo di Luce: nella direzione in cui guarda il personaggio (quella in cui corre, se si muove)
 		Rete.manda({"t": "skill", "s": sid, "id": id_b, "r": snappedf(me.r, 0.01)})

@@ -180,7 +180,7 @@ func _spiega_me() -> Control:
 	var sl: Dictionary = Dati.gioco.SLANCIO
 	return Pezzi.descrizione(String(gioco.me.nome), Stile.ORO_CHIARO, [
 		["Slancio %d su %d" % [int(io.get("sl", 0)), int(sl.max)], Color(1.0, 0.78, 0.36)],
-		"Ogni colpo a segno accende una tacca attorno al ritratto: più risorsa, più rapidità. Se smetti di colpire cala.",
+		"I colpi a segno accendono le tacche attorno al ritratto, quelli pesanti anche due alla volta: più risorsa, più rapidità. Se smetti di colpire si spengono.",
 	], Emblemi.Vista.new(gioco.classe, 52, Stile.classe(gioco.classe)), 300.0, "%s  ·  %sLivello %d" % [c.get("name", ""), (String(via.name) + "  ·  ") if via.has("name") else "", int(io.get("lvl", 1))])
 
 
