@@ -540,31 +540,14 @@ func _marchi(m: Dictionary) -> void:
 			_fermo_immagine = maxf(_fermo_immagine, 0.05 + 0.025 * boom)
 
 
-const SCATTO := 0.22                # quanto dura la corsa di uno scatto a piedi (tools/gesti/LEGGIMI.md: i gesti ci contano)
-const SCATTO_SELLA := 0.28
-const BALZI := {"calcio_volante": [0.26, 0.24, 2.4], "ala_vento": [0.26, 0.12, 1.1]}          # quanto dura, metri di altezza per metro di strada, al più
-
-## Uno scatto si vede: il server ha già messo chi scatta all'arrivo, qui ci corre dal punto di partenza (o svanisce e ricompare, se è un teletrasporto).
+## Uno scatto: il server ha già messo chi scatta all'arrivo; la corsa fin lì la fa vedere Effetti.scatto.
 func _scatto(s: Entita, sk: Dictionary, m: Dictionary, aspetta: float) -> void:
-	var da := Vector2(float(m.fx), float(m.fz))
-	var a := Vector2(float(m.tx), float(m.tz))
 	if s != me:
-		s.bx = a.x
-		s.bz = a.y
-		s.x = a.x
-		s.z = a.y
-	var strada := da.distance_to(a)
-	if strada < 0.8 or strada > 40.0:
-		return
-	if int(m.get("tp", 0)) == 1:
-		s.scatta(da, 0.24, 0.0, aspetta + 0.04)
-	elif BALZI.has(String(sk.id)):
-		var b: Array = BALZI[String(sk.id)]
-		s.scatta(da, b[0], minf(strada * float(b[1]), b[2]))
-	else:
-		s.scatta(da, SCATTO_SELLA if s.sella > 0 else SCATTO)
-		if s.cavallo is Destrieri.Destriero:
-			(s.cavallo as Destrieri.Destriero).galoppa(SCATTO_SELLA + 0.3)
+		s.bx = float(m.tx)
+		s.bz = float(m.tz)
+		s.x = s.bx
+		s.z = s.bz
+	fx.scatto(s, sk, m, aspetta)
 
 
 ## Gli effetti e i suoni di una tecnica, quando il gesto è arrivato al punto giusto.

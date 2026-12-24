@@ -5,7 +5,7 @@ extends Node3D
 ##        [--viste=dietro,lato,fronte] [--corsa=1: mentre corre] [--sella=1: sul destriero] [--da=0.2 --a=0.7] [--cella=240] [--zoom=1]
 ##   Esce una foto per gesto in $BANCO/foto/<nome>/.   --film=1: i gesti in fila a tempo vero, fotogrammi per ffmpeg (FPS=30).
 
-const VISTE := {"dietro": [22.0, 16.0], "lato": [90.0, 3.0], "fronte": [205.0, 8.0], "sinistra": [-90.0, 3.0]}
+const VISTE := {"spalle": [0.0, 20.0], "dietro": [22.0, 16.0], "lato": [90.0, 3.0], "fronte": [205.0, 8.0], "sinistra": [-90.0, 3.0]}
 
 var _arg := {}
 var _p: Personaggio

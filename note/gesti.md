@@ -51,6 +51,6 @@ tecnica col suo id (`squarcio`), `id__arco` se con l'arco il gesto è un altro, 
   torce la vita di quanto manca (al più 80 gradi). Con `intero` il gesto tiene anche le gambe; in sella vuol dire **in piedi sulla sella**
   (`Personaggio.ritto`, `Entita._siedi`), come nel Balzo della Gru e nella Ruota del Sole.
 - **Scatti** (`Entita.scatta`): il server sposta subito chi scatta, il client lo fa correre dal punto di partenza in 0,22 s (0,28 in sella; i calci volanti
-  in arco), con la visuale che lo segue. I teletrasporti restano dov'erano finché il gesto non arriva a segno, poi sono di là: a scorrere è solo la
+  in arco), con la visuale che lo segue; quello che si lascia dietro (aria, copie di sé) lo fa `Effetti.scatto` (`note/effetti.md`). I teletrasporti restano dov'erano finché il gesto non arriva a segno, poi sono di là: a scorrere è solo la
   visuale. Durante lo scatto l'arma non lascia la scia.
 - Si guardano col banco: `tools/banco/scena.sh prova_gesti` (a piedi, `--corsa=1`, `--sella=20`), poi nel gioco vero.

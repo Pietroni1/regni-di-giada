@@ -275,7 +275,9 @@ INCLINA = {'sword': 48.0, 'daggers': 18.0, 'bow': -60.0, 'staff': -12.0, 'fists'
 MANI = {'sword': 'R', 'daggers': 'RL', 'fists': 'RL', 'bow': 'L', 'staff': 'R', '': ''}
 # lunghezza dell'arma dal pugno: verso la punta e verso il pomo (metri sul corpo dell'uomo)
 MISURE = {'sword': (1.06, 0.20), 'daggers': (0.44, 0.10), 'fists': (0.10, 0.0), 'bow': (0.80, 0.80), 'staff': (1.05, 0.95), '': (0.0, 0.0)}
-POSE = {'bow': {'L': {'roll': 60.0, 'flex': 30.0}}, 'staff': {'R': {'roll': 40.0, 'flex': 14.0, 'alza': 8.0}}}
+POSE = {'bow': {'L': {'roll': 60.0, 'flex': 30.0}}, 'staff': {'R': {'roll': 40.0, 'flex': 14.0, 'alza': 8.0}},
+        'fists': {'R': {'curl': 1.0}, 'L': {'curl': 1.0}}}          # ai pugni il gioco chiude le dita di tutte e due le mani
+CURL = {'': (64.0, 80.0, 52.0), 'thumb': (0.0, 25.0, 30.0)}          # posa_arma.gd: CURVE e pollice, gradi per falange
 
 
 def _presa(lato, tipo):
@@ -317,6 +319,12 @@ def con_posa_arma(q, tipo, segno=1.0):
     q = q.copy()
     for lato, voci in POSE.get(tipo, {}).items():
         for k, gradi in voci.items():
+            if k == 'curl':                        # così una mano disegnata aperta resta aperta, e un pugno non si chiude due volte
+                for i in DITA[lato]:
+                    nome = OSSA[i].split('_')[2]
+                    if int(nome[-1]) <= 3:
+                        q[:, i] = qm(q[:, i], giro(_X, segno * gradi * CURL.get(nome[:-1], CURL[''])[int(nome[-1]) - 1]))
+                continue
             osso, asse = _GIRI_POSA[k]
             i = O[osso + lato]
             q[:, i] = qm(q[:, i], giro(asse, segno * SEGNI_POSA[lato][k] * gradi))

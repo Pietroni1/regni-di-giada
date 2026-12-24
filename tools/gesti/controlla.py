@@ -151,8 +151,11 @@ def esamina(nome):
             q = m.suola(s)
             if q.min() < -0.02:
                 (gravi if q.min() < -0.05 else avvisi).append('piede %s sotto terra di %.0f cm a %.2f s' % (s, -100 * q.min(), np.argmin(q) / M.FPS))
-            pos = gp[:, O['foot_' + s]]
-            vp = np.linalg.norm(np.gradient(pos, axis=0)[:, [0, 2]], axis=1) * M.FPS
+            # scivola il punto della suola che tocca terra, non la caviglia: chi gira sulla pianta, o alza il tallone, sta fermo dove poggia
+            f = O['foot_' + s]
+            pts = np.stack([gp[:, f] + qv(gq[:, f], p) for p in M.SUOLA[s]], 1)
+            vp = np.linalg.norm(np.gradient(pts, axis=0)[:, :, [0, 2]], axis=-1) * M.FPS
+            vp = np.where(pts[:, :, 1] < q[:, None] + 0.012, vp, np.inf).min(1)
             sc = _tratti(m, (q < 0.012) & (vp > 0.35), 0.07)
             if sc.any():
                 strada = vp[sc].sum() / M.FPS

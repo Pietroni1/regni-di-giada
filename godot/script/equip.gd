@@ -185,6 +185,8 @@ class Saette:
 		im.clear_surfaces()
 		if randf() < 0.25:
 			return              # un attimo di buio: il guizzo
+		var cam := get_viewport().get_camera_3d()
+		var occhio := to_local(cam.global_position) if cam != null else Vector3(0, 0, 10)
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		for k in range(quante):
 			var da := a
@@ -193,22 +195,48 @@ class Saette:
 				var ang := randf() * TAU
 				da = Vector3(cos(ang) * raggio, randf_range(0.1, 0.9), sin(ang) * raggio)
 				verso = da + Vector3(randf_range(-0.25, 0.25), randf_range(0.5, 1.1), randf_range(-0.25, 0.25))
-			var prec := da
-			var n := 6
-			for i in range(1, n + 1):
-				var p := da.lerp(verso, float(i) / n)
-				if i < n:
-					p += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * ampiezza
-				# si assottiglia verso la punta; attorno all'anima chiara un alone largo e tenue nel colore del tema
-				var fine := 1.0 - 0.6 * float(i) / n
-				for strato in [[spessore * 3.2 * fine, Color(tinta.r, tinta.g, tinta.b, 0.22)], [spessore * fine, _anima]]:
-					for lato in [Vector3(1, 0.2, 0.3).normalized(), Vector3(-0.3, 0.2, 1).normalized()]:
-						var w: Vector3 = (p - prec).cross(lato).normalized() * float(strato[0])
-						for vv in [prec - w, prec + w, p + w, prec - w, p + w, p - w]:
-							im.surface_set_color(strato[1])
-							im.surface_add_vertex(vv)
-				prec = p
+			var pt := _spezza(da, verso, ampiezza, 3 if raggio > 0.0 else 4)
+			_nastro(im, pt, spessore, occhio)
+			if randf() < 0.7:         # un ramo che scappa di lato e muore presto
+				var i := randi_range(int(pt.size() * 0.25), int(pt.size() * 0.7))
+				var via := (verso - da) * randf_range(0.18, 0.34) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * ampiezza * 1.6
+				_nastro(im, _spezza(pt[i], pt[i] + via, ampiezza * 0.5, 2), spessore * 0.55, occhio)
 		im.surface_end()
+
+	## La strada del fulmine: si spezza a metà, e poi ogni metà ancora, sempre di meno.
+	func _spezza(da: Vector3, verso: Vector3, quanto: float, volte: int) -> PackedVector3Array:
+		var pt := PackedVector3Array([da, verso])
+		var asse := (verso - da).normalized()
+		for v in range(volte):
+			var fitti := PackedVector3Array()
+			for i in range(pt.size() - 1):
+				var fuori := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * quanto
+				fitti.append(pt[i])
+				fitti.append((pt[i] + pt[i + 1]) * 0.5 + fuori - asse * fuori.dot(asse) * 0.7)
+			fitti.append(pt[pt.size() - 1])
+			pt = fitti
+			quanto *= 0.52
+		return pt
+
+	## Un nastro continuo rivolto a chi guarda: l'alone sfuma ai lati, in mezzo corre l'anima chiara, e in punta si assottiglia.
+	func _nastro(im: ImmediateMesh, pt: PackedVector3Array, grosso: float, occhio: Vector3) -> void:
+		var n := pt.size()
+		var lati := PackedVector3Array()
+		for i in range(n):
+			var verso := pt[mini(i + 1, n - 1)] - pt[maxi(i - 1, 0)]
+			lati.append(verso.cross(occhio - pt[i]).normalized() * grosso * (1.0 - 0.72 * pow(float(i) / (n - 1), 1.5)))
+		var mezzo := Color(tinta.r, tinta.g, tinta.b, 0.34)
+		var niente := Color(tinta.r, tinta.g, tinta.b, 0.0)
+		for i in range(n - 1):
+			var p := pt[i]
+			var q := pt[i + 1]
+			for s: float in [-4.2, 4.2]:
+				for v: Array in [[p, mezzo], [p + lati[i] * s, niente], [q + lati[i + 1] * s, niente], [p, mezzo], [q + lati[i + 1] * s, niente], [q, mezzo]]:
+					im.surface_set_color(v[1])
+					im.surface_add_vertex(v[0])
+			for v: Vector3 in [p - lati[i], p + lati[i], q + lati[i + 1], p - lati[i], q + lati[i + 1], q - lati[i + 1]]:
+				im.surface_set_color(_anima)
+				im.surface_add_vertex(v)
 
 
 ## Tiene un'arma lunga (il bastone) quasi a piombo anche se la mano si inclina: così resta dritta a fianco del corpo.

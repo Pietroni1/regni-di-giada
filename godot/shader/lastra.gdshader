@@ -5,6 +5,7 @@ render_mode diffuse_burley;
 
 uniform vec3 vene : source_color = vec3(0.0);
 uniform float spigoli = 1.0;                      // 0: la forma non ha i colori dei vertici
+uniform vec3 misura = vec3(0.8, 1.7, 0.4);         // quanto è fitto il disegno lungo i tre assi: le lastre sono larghe e alte uno, il resto è in metri
 instance uniform float acceso = 1.0;
 instance uniform float seme = 0.0;
 
@@ -19,7 +20,7 @@ float rn(vec3 p) {
 }
 
 void vertex() {
-	po = VERTEX * vec3(0.8, 1.7, 0.4) + vec3(seme * 13.7, seme * 5.1, seme * 9.3);
+	po = VERTEX * misura + vec3(seme * 13.7, seme * 5.1, seme * 9.3);
 }
 
 void fragment() {

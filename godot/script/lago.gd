@@ -57,6 +57,7 @@ func _costruisci(t: TerraLontana) -> void:
 	_specchio.shader = preload("res://shader/specchio.gdshader")
 	var g: Dictionary = t.def.griglia
 	Mondo.passa_quote(_specchio, Mappe.griglia(t.id), int(g.lato), Vector2(float(g.x0), float(g.z0)), float(g.passo))
+	_specchio.render_priority = -10          # come l'acqua di Mondo._acqua
 	mi.material_override = _specchio
 	mi.position = t.origine + Vector3(0, acqua, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -105,9 +105,8 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   Viste nel banco di prova le quattro Supreme e i due scatti; in gioco col server il Giudizio dei Cento Tuoni (di
   notte) e l'Ascesa del Drago (di giorno). **Non viste in gioco**: Mille Ombre e Collera del Cielo, i due scatti (nel
   banco chi scatta non si sposta), le Supreme con molti giocatori (la gabbia della Lama tiene sette spade giganti e
-  una quarantina di archi elettrici per un secondo e mezzo). Difetti: le sagome lungo la carica sono capsule (il
-  mattone `sagoma` dell'Ombra), il drago ha la testa a blocchi, la porta del cielo sta a 8 m e con la visuale bassa
-  può restare fuori dallo schermo.
+  una quarantina di archi elettrici per un secondo e mezzo). Difetto: la porta del cielo sta a 8 m e con la visuale bassa
+  può restare fuori dallo schermo. (Sagome e drago sono stati rifatti: Blocco 22.)
 
 - **Auree e Risvegli nello stesso stile, drago rifatto** (seguito: «continuiamo»).
   **Auree** (`Tecniche.aura(id)`, usata da `Personaggio.metti_aura`; `Equip.aura_classe` resta come ripiego): oggetti
@@ -127,9 +126,6 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   coprirgli la schiena (la prima stesura aveva un disco di sole e un ventaglio di spade sulla schiena: non si vedeva più
   il personaggio), e ciò che sta in alto va sopra il nome (`Tecniche.SOPRA` = 3,35 m). Due cerchi incrociati alla
   stessa altezza sembrano il simbolo dell'atomo: tenerli a quote diverse.
-  **Drago** (`Tecniche._drago(m, grosso, segmenti, ricco)`): muso, mascella aperta, zanne, arcate, occhi accesi, corna,
-  baffi lunghi, criniera, corpo a segmenti con la cresta (distanza in proporzione alla loro grandezza: `scarti`), due
-  paia di zampe con gli artigli, coda a ventaglio (`ricco = false` per il draghetto dell'aura).
   Banco di prova: le auree e i Risvegli si provano con il loro id (`--lista=grido_guerra,risveglio_drago --dura=3`);
   `--io=1 --lontano=7 --yaw=1.57` inquadra chi lancia, da dietro come in gioco.
   Viste nel banco di prova e **in gioco col server** le quattro auree e i quattro Risvegli (da dietro, di giorno e di
@@ -163,4 +159,36 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
 - **Fasci e colonne** (`fascio` con `fx_fascio.gdshader`, `Effetti.colonna` con `fx_colonna.gdshader`): un cilindro si vede come luce se la forza segue quanto lo si
   guarda di fronte (`dot(NORMAL, VIEW)`: chiaro in mezzo, niente sul bordo). `blend_premul_alpha` copre in parte lo sfondo: la luce solo sommata, sul prato di
   giorno, sparisce. Niente strisce a gradini (`floor(UV…)`): sembrano pixel.
-- `prova_fx` fa il gesto vero della tecnica e aspetta che arrivi a segno, come il gioco: i tempi delle foto (`--t`) contano da lì.
+- `prova_fx` fa il gesto vero della tecnica e aspetta che arrivi a segno, come il gioco: i tempi delle foto (`--t`) contano da lì; con `--subito=1`
+  dall'inizio del gesto, e chi scatta corre davvero.
+- **Fulmini** (`Equip.Saette`): spezzate frattali (il punto di mezzo si sposta, poi quello delle due metà…) disegnate come un nastro solo che guarda la
+  visuale, alone morbido e cuore chiaro, con un ramo ogni tanto. Prima erano pezzi staccati.
+- **Lingue di fuoco e scintille** (`fx_lingua`, `fx_favilla`, `Effetti._brace`): le lingue hanno il bordo scuro e saturo e il cuore più chiaro, **mai bianco**; le
+  scintille sono strisce lungo la loro strada.
+- **Niente pallini**: la doppia `spirale` (cure, aure, grado Perfetta) è due nastri continui (`fx_spirale`: la strada la calcola il vertice), il `proiettile` generico
+  una goccia allungata con la `coda_luce`. Le file di puntini tondi, viste da vicino, sembravano palline.
+- **Le particelle nascono spente** (`_particelle`, `_pezzi`): si preparano e poi si mette `emitting = true`. Con `emitting` acceso dalla nascita la prima
+  raffica parte **subito**, con direzione e velocità di fabbrica, e di uno scoppio (`explosiveness` vicina a 1) si vedevano due o tre pezzi fermi. Era così ovunque.
+
+## Forme scolpite (Blocco 22)
+- **`tools/effetti/scolpisci.py`** calcola le forme che la luce deve avere: mani (pugno, palmo) col rosario e le fasce, ala e petalo, lancia, le quattro spade e i
+  quattro pugnali dei gradi, i pezzi del drago, il maglio di roccia → `godot/modelli/forme_luce.glb`. Solo numpy, un minuto:
+  `python3 tools/effetti/scolpisci.py [--solo a,b] [--foto CARTELLA]` (la foto è un disegno al volo, basta per giudicare la forma), poi `tools/banco/importa.sh`.
+  Una forma nuova è una funzione di distanza (`capsula`, `catena`, `ellissoide`, `scatola`, `anello`, unite con `fondi`) o una pelle tesa fra profili
+  (`telo`, `penna`, `lama`), aggiunta a `FORME`.
+- **Perché**: mani e spade fatte di scatole velate una sull'altra si vedevano da dentro, come scatole. Una pelle chiusa sola, più il **fondo**
+  (`fx_spettro_fondo`: scrive solo la profondità, un soffio più indietro, prima del colore), mostra la faccia davanti e basta.
+- `Tecniche.scolpita(nome, materiale, misura)` dà la forma di luce; `Tecniche.forma_scolpita(nome)` la mesh nuda (per materiali veri, come il maglio). I colori
+  dei vertici: R = quanta luce entra nelle pieghe, 1 − G = gemme e solchi accesi, A = dove la forma si perde nel nulla (polso, fondo dell'asta).
+- Sulle forme scolpite le venature sono **fili sottili** (`scolpito` in `fx_spettro`): a chiazze cancellavano il rilievo.
+- **Drago** (`Tecniche._drago(m, grosso, lungo, serpe, serpe_f)`): testa scolpita, corpo in un pezzo solo con scaglie, piastre del ventre e cresta a lingue, quattro
+  zampe, ventaglio in coda. Il corpo lo piega lo shader (`fx_drago.gdshaderinc`), che ripete la strada di `Drago.punto`: **se cambia una cambia l'altra**.
+
+## Gli scatti si vedono (Blocco 22)
+- **`Copia`** (`godot/script/copia.gd`): una statua di luce del personaggio com'è in quell'istante (corpo, abiti, arma nella posa vera), che sfuma. La usano gli
+  scatti (`Effetti.scia_di_se`: una ogni due metri circa), i teletrasporti e le Mille Ombre, al posto delle sagome a capsula. Al più 14 insieme.
+  Il corpo tiene il colore puro della Via e **copre più di metà** dello sfondo (un velo sommato al prato, di giorno, è bianco); l'oro del grado Perfetta sta nel contorno.
+- **Chi scrive la profondità senza vedersi** (i «fondi» di `Copia`, delle forme scolpite, del drago) cancella tutto ciò che è trasparente e viene disegnato dopo:
+  si vedeva un buco nel lago. Perciò l'acqua ha `render_priority = -10`; chi aggiunge una superficie d'acqua o un vetro grande faccia lo stesso.
+- **`Effetti.scatto`** è la regia di ogni scatto: la striscia d'aria e le copie lungo la strada, **niente segni a terra**. `Tecniche.carica` e `balzo` aggiungono la
+  spada che apre la strada e la coda di fiamme.

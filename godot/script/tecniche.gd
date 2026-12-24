@@ -16,6 +16,7 @@ extends RefCounted
 
 const Forme := preload("res://script/forme_armi.gd")
 const SH_SPETTRO := preload("res://shader/fx_spettro.gdshader")
+const SH_SPETTRO_FONDO := preload("res://shader/fx_spettro_fondo.gdshader")
 const SH_CRISTALLO := preload("res://shader/fx_cristallo.gdshader")
 const SH_CODA := preload("res://shader/fx_coda.gdshader")
 const SH_FASCIO := preload("res://shader/fx_fascio.gdshader")
@@ -147,19 +148,48 @@ static func vola(nodo: Node3D, a: Vector3, tempo: float, ritardo := 0.0, morbido
 	return t
 
 
+## Le forme scolpite di modelli/forme_luce.glb (tools/effetti/scolpisci.py): pugno, palmo, ala, petalo, lancia, spada_1…4, pugnale_1…4, i pezzi del drago,
+## il maglio di roccia.
+## Mani, ala, petalo e lancia sono lunghe o larghe 1 (`misura` = metri; la `grana` del materiale si conta su quell'unità), le armi a grandezza vera.
+static var _scolpite: Dictionary = {}
+static func forma_scolpita(nome: String) -> Mesh:
+	if _scolpite.is_empty():
+		var tutte := (load("res://modelli/forme_luce.glb") as PackedScene).instantiate()
+		for q in tutte.find_children("*", "MeshInstance3D", true, false):
+			_scolpite[String(q.name)] = (q as MeshInstance3D).mesh
+		tutte.free()
+	return _scolpite[nome]
+
+
+## Una forma scolpita fatta di luce, col materiale di `mat`: si vede la faccia davanti e basta (il fondo scrive la profondità).
+static func scolpita(nome: String, m: ShaderMaterial, misura := 1.0) -> Node3D:
+	var n := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = forma_scolpita(nome)
+	mi.scale = Vector3.ONE * misura
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 8.0
+	m.set_shader_parameter("scolpito", 1.0)
+	if not m.has_meta("fondo"):
+		var fondo := ShaderMaterial.new()
+		fondo.shader = SH_SPETTRO_FONDO
+		fondo.render_priority = -1
+		fondo.next_pass = m
+		m.set_meta("fondo", fondo)
+	mi.material_override = m.get_meta("fondo")
+	n.add_child(mi)
+	return n
+
+
 ## Spada gigante di luce: la forma vera della spada del grado (ferro, sciabola, giada, Cento Gru), lunga `lung` metri.
 ## Il nodo che torna ha l'origine all'elsa e la lama lungo +Y; con punta = true l'origine è la punta e +Y va verso l'elsa
 ## (per piantarla o farla affondare di punta).
-static func spadone(m: Material, grado: int, lung: float, punta := false) -> Node3D:
-	var p := Node3D.new()
-	var a := Node3D.new()
-	p.add_child(a)
+static func spadone(m: ShaderMaterial, grado: int, lung: float, punta := false) -> Node3D:
 	var g := clampi(grado, 1, 4)
-	Forme.spada(a, g)
-	vesti(a, m)
 	var vera: float = [1.0, 1.16, 1.34, 1.52][g - 1] + 0.08
-	a.scale = Vector3.ONE * (lung / vera)
+	var p := scolpita("spada_%d" % g, m, lung / vera)
 	if punta:
+		var a := p.get_child(0) as Node3D
 		a.rotation.x = PI
 		a.position.y = lung
 	return p
@@ -432,16 +462,14 @@ static func _lama_tuono(fx: Effetti, c: Dictionary) -> void:
 ## Maglio di roccia con le fasce incise che ardono. Origine al centro della testa, manico lungo +Y.
 static func _maglio(col: Color, k: float) -> Node3D:
 	var n := Node3D.new()
-	var sasso := Effetti._mat_sasso()
+	var sasso := RocceRotte.materiale(col.darkened(0.25), false, true)
 	var brace := Edifici.mat(col, 0.5, 0.0, 3.0)
-	Forme.scatola(Vector3(1.9, 1.25, 1.25) * k, Vector3.ZERO, sasso, n)
-	for x: float in [-0.62, 0.62]:
-		Forme.scatola(Vector3(0.16, 1.33, 1.33) * k, Vector3(x * k, 0, 0), brace, n)
-	Forme.scatola(Vector3(2.02, 0.5, 0.5) * k, Vector3.ZERO, sasso, n, Vector3(PI * 0.25, 0, 0))
-	Forme.cil(0.13 * k, 0.16 * k, 3.4 * k, Vector3(0, 2.2 * k, 0), sasso, n, Vector3.ZERO, 7)
-	Forme.cil(0.2 * k, 0.2 * k, 0.22 * k, Vector3(0, 3.9 * k, 0), brace, n, Vector3.ZERO, 7)
-	for q in n.find_children("*", "MeshInstance3D", true, false):
-		(q as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for q: Array in [["maglio", sasso], ["maglio_brace", brace]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = forma_scolpita(q[0])
+		mi.material_override = q[1]
+		mi.scale = Vector3.ONE * k
+		n.add_child(mi)
 	return n
 
 
@@ -522,34 +550,23 @@ static func _radici(fx: Effetti, c: Dictionary) -> void:
 
 
 # ====================================================================== altri attrezzi (Monaco, Mistico)
-## Pugno chiuso fatto di blocchi, nocche verso +Y. s = larghezza in metri.
-static func pugno(m: Material, s: float) -> Node3D:
-	var n := Node3D.new()
-	Forme.scatola(Vector3(1.0, 0.85, 0.82) * s, Vector3.ZERO, m, n)
-	for i in range(4):
-		Forme.scatola(Vector3(0.22, 0.34, 0.78) * s, Vector3((i - 1.5) * 0.25, 0.52, -0.02) * s, m, n, Vector3(0.12, 0, 0))
-	Forme.scatola(Vector3(0.26, 0.6, 0.3) * s, Vector3(0.58, 0.18, 0.3) * s, m, n, Vector3(0, 0, -0.25))
-	Forme.cil(0.36 * s, 0.3 * s, 0.7 * s, Vector3(0, -0.72, 0) * s, m, n, Vector3.ZERO, 8)
-	vesti(n, m)
+## Pugno chiuso col giro di grani al polso: le nocche verso +Y, il dorso verso +Z. s = larghezza in metri; sinistro: specchiato.
+static func pugno(m: ShaderMaterial, s: float, sinistro := false) -> Node3D:
+	var n := scolpita("pugno", m, s)
+	if sinistro:
+		(n.get_child(0) as Node3D).scale.x = -s
 	return n
 
 
 ## Mano aperta: il palmo guarda +Y, le dita vanno verso +Z. s = larghezza del palmo in metri.
-static func palmo(m: Material, s: float) -> Node3D:
-	var n := Node3D.new()
-	Forme.scatola(Vector3(1.0, 0.24, 1.05) * s, Vector3.ZERO, m, n)
-	for i in range(4):
-		var lungo: float = [0.78, 0.92, 0.86, 0.66][i]
-		Forme.scatola(Vector3(0.2, 0.2, lungo) * s, Vector3((i - 1.5) * 0.26, 0.0, 0.52 + lungo * 0.5) * s, m, n, Vector3(-0.1, (i - 1.5) * -0.06, 0))
-	Forme.scatola(Vector3(0.24, 0.22, 0.62) * s, Vector3(-0.68, 0.0, 0.1) * s, m, n, Vector3(0, 0.75, 0))
-	vesti(n, m)
-	return n
+static func palmo(m: ShaderMaterial, s: float) -> Node3D:
+	return scolpita("palmo", m, s)
 
 
 ## Un pugno di luce che vola da un punto all'altro e si sbriciola all'arrivo.
 static func _pugno_vola(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Color, s: float, tempo := 0.08) -> void:
-	var m := mat(c1, c2, 0.42, 1.4, 3.0 / maxf(s, 0.3), 0.45)
-	var n := pugno(m, s)
+	var m := mat(c1, c2, 0.6, 1.25, 2.6, 0.45)
+	var n := pugno(m, s, randf() < 0.5)
 	fx.add_child(n)
 	n.global_transform = Transform3D(base(a - da, SU), da)
 	vola(n, a, tempo)
@@ -559,7 +576,7 @@ static func _pugno_vola(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Col
 
 
 ## Loto di luce: `quanti` petali attorno all'asse Y. Torna [nodo, perni] (ogni perno si inclina: 1,3 chiuso, 0,15 aperto).
-static func loto(m: Material, quanti: int, lung: float, chiuso := 1.3) -> Array:
+static func loto(m: ShaderMaterial, quanti: int, lung: float, chiuso := 1.3) -> Array:
 	var n := Node3D.new()
 	var perni: Array = []
 	for i in range(quanti):
@@ -569,9 +586,8 @@ static func loto(m: Material, quanti: int, lung: float, chiuso := 1.3) -> Array:
 		var perno := Node3D.new()
 		perno.rotation.z = chiuso
 		giro.add_child(perno)
-		Forme.foglia(lung, lung * 0.34, m, perno, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 0.02)
+		perno.add_child(scolpita("petalo", m, lung))
 		perni.append(perno)
-	vesti(n, m)
 	return [n, perni]
 
 
@@ -593,32 +609,19 @@ static func _sboccia(fx: Effetti, pos: Vector3, c1: Color, c2: Color, quanti: in
 			fx._dopo(durata, n.queue_free)
 
 
-## Ala di luce: un ventaglio di penne nel piano XY, dalla spalla (origine) verso +X.
-static func ala(m: Material, penne: int, lung: float) -> Node3D:
-	var n := Node3D.new()
-	for i in range(penne):
-		var t := i / maxf(1.0, penne - 1.0)
-		Forme.foglia(lung * (1.0 - 0.45 * t), lung * 0.13, m, n, Vector3.ZERO, Vector3(0, 0, 0.5 - 1.25 * t), 0.02)
-	vesti(n, m)
-	return n
+## Ala di luce aperta (remiganti, secondarie e due file di copritrici) nel piano XY, dalla spalla (origine) verso +X, larga `lung` metri.
+static func ala(m: ShaderMaterial, lung: float) -> Node3D:
+	return scolpita("ala", m, lung)
 
 
-## Lancia di luce: la punta sta nell'origine, l'asta va verso +Y.
-static func lancia(m: Material, lung: float) -> Node3D:
-	var n := Node3D.new()
-	var r := lung * 0.035
-	Forme.cil(r, 0.0, lung * 0.24, Vector3(0, lung * 0.12, 0), m, n, Vector3.ZERO, 4)
-	Forme.cil(r * 0.32, r * 0.32, lung * 0.76, Vector3(0, lung * 0.62, 0), m, n, Vector3.ZERO, 5)
-	for sgn: float in [-1.0, 1.0]:
-		Forme.foglia(lung * 0.2, lung * 0.05, m, n, Vector3(0, lung * 0.25, 0), Vector3(0, 0, (PI * 0.5 - sgn * 0.9)), 0.02)
-	Forme.anello(r * 1.5, r * 0.25, m, n, Vector3(0, lung * 0.3, 0))
-	vesti(n, m)
-	return n
+## Lancia di luce lunga `lung` metri: la punta sta nell'origine, l'asta va verso +Y e in fondo si perde.
+static func lancia(m: ShaderMaterial, lung: float) -> Node3D:
+	return scolpita("lancia", m, lung)
 
 
 ## Una lancia di luce che cade su un punto (asse = verticale + pende), resta piantata e svanisce.
 static func _lancia_cade(fx: Effetti, pos: Vector3, c1: Color, c2: Color, lung: float, pende: Vector3, resta: float) -> void:
-	var m := mat(c1, c2, 0.5, 1.7, 14.0 / lung, 0.6)
+	var m := mat(c1, c2, 0.5, 1.7, 14.0, 0.6)
 	var n := lancia(m, lung)
 	n.basis = base(SU + pende)
 	nasce(fx, n, m, 0.13 + resta + 0.25, pos + (SU + pende).normalized() * 16.0)
@@ -693,13 +696,13 @@ static func _calcio_gru(fx: Effetti, c: Dictionary) -> void:
 	var g: int = c.g
 	var R: float = float(c.raggio)
 	var qui: Vector3 = c.qui
-	var m := mat(col, c2, 0.4, 1.4, 2.0, 0.5)
+	var m := mat(col, c2, 0.5, 1.3, 4.5, 0.5)
 	var perno := Node3D.new()
 	fx.add_child(perno)
 	perno.global_position = qui + Vector3(0, 1.15, 0)
 	perno.rotation.y = (c.da as Entita).r
 	for sgn: float in [-1.0, 1.0]:
-		var a := ala(m, 6 + int(g / 2.0), R * 0.9)
+		var a := ala(m, R * 0.9)
 		a.rotation = Vector3(-PI * 0.5, 0.0 if sgn > 0.0 else PI, 0)          # il ventaglio disteso, uno per lato
 		a.scale = Vector3.ONE * 0.3
 		perno.add_child(a)
@@ -749,7 +752,7 @@ static func _palmo_chi(fx: Effetti, c: Dictionary) -> void:
 	var g: int = c.g
 	var dir := _dir(c)
 	var p := _petto(c)
-	var m := mat(c2, Color(1.0, 0.95, 0.8), 0.4, 1.5, 1.6, 0.5)
+	var m := mat(c2, Color(1.0, 0.95, 0.8), 0.6, 1.25, 2.2, 0.5)
 	var n := palmo(m, 1.25 + 0.1 * g)
 	fx.add_child(n)
 	n.global_transform = Transform3D(base(dir, SU), (c.qui as Vector3) + Vector3(0, 1.2, 0) + dir * 1.0)
@@ -973,7 +976,7 @@ static func _lancia_luce(fx: Effetti, c: Dictionary) -> void:
 	var lung := 8.0 + 0.5 * g
 	fx.bagliore(c.mano, c2, 2.0, 0.2)
 	var pende := -dir * 0.42
-	var m := mat(c2, Color.WHITE, 0.55, 1.8, 14.0 / lung, 0.68)
+	var m := mat(c2, Color.WHITE, 0.55, 1.8, 14.0, 0.68)
 	var n := lancia(m, lung)
 	n.basis = base(SU + pende, dir)
 	nasce(fx, n, m, 0.95, la + (SU + pende).normalized() * 20.0)
@@ -1156,12 +1159,12 @@ static func _benedizione(fx: Effetti, c: Dictionary) -> void:
 	nasce(fx, aur, m, 1.0, la + Vector3(0, 5.5, 0))
 	vola(aur, la + Vector3(0, 0.35, 0), 0.6, 0.0, true)
 	aur.create_tween().tween_property(aur, "rotation:y", TAU * 1.5, 1.0)
-	var ma := mat(col, c2, 0.35, 1.3, 2.5, 0.55)
+	var ma := mat(col, c2, 0.5, 1.25, 5.5, 0.55)
 	var spalle := Node3D.new()
 	chi.add_child(spalle)
 	spalle.position = Vector3(0, 1.5, -0.25)
 	for sgn: float in [-1.0, 1.0]:
-		var a := ala(ma, 7 + int(g / 2.0), 2.3 + 0.12 * g)
+		var a := ala(ma, 2.3 + 0.12 * g)
 		a.rotation = Vector3(0.0, 0.0 if sgn > 0.0 else PI, 0.0)
 		a.scale = Vector3(0.15, 1.0, 1.0)
 		spalle.add_child(a)
@@ -1193,11 +1196,11 @@ static func carica(fx: Effetti, c: Dictionary) -> void:
 	var m := mat(col, col.lightened(0.5), 0.4, 1.5, 3.0, 0.5)
 	var s := spadone(m, maxi(1, int(c.g)), 3.6, true)
 	s.basis = base(-dir + SU * 0.05, SU)
-	nasce(fx, s, m, 0.42, partenza + Vector3(0, 1.3, 0) + dir * 1.5)
+	var gia: Vector3 = c.qui                            # chi carica sta già correndo: la spada gli parte davanti
+	nasce(fx, s, m, 0.42, Vector3(gia.x, gia.y + 1.3, gia.z) + dir * 1.5)
 	vola(s, arrivo + Vector3(0, 1.3, 0) + dir * 2.4, 0.16)
 	for i in range(4):
 		var p := partenza.lerp(arrivo, (i + 0.3) / 4.0)
-		fx._dopo(0.04 * i, fx.sagoma.bind(Dati.suolo(p.x, p.z), yaw, col.darkened(0.2), dir * 0.8, 0.4))
 		fx._dopo(0.04 * i, fx.scintille.bind(Dati.suolo(p.x, p.z) + Vector3(0, 0.4, 0), c2, 8, 5.0, 0.35, -14.0, 0.12))
 	match String(c.tema):
 		"fulmine":
@@ -1224,32 +1227,31 @@ static func balzo(fx: Effetti, c: Dictionary) -> void:
 	var arrivo: Vector3 = pp[1]
 	var col: Color = c.colore
 	var c2: Color = c.c2
-	var d := arrivo - partenza
-	d.y = 0.0
-	var dir := d.normalized() if d.length() > 0.3 else _dir(c)
-	var alto := clampf(d.length() * 0.3, 1.2, 3.2)
-	# la cometa che disegna l'arco
+	# chi salta si vede volare (Entita.scatta): la coda di cometa e le ali della gru gli stanno addosso
+	var corpo: Node3D = (c.da as Entita).corpo if (c.da as Entita).corpo != null else c.da
 	var testa := Node3D.new()
-	fx.add_child(testa)
-	testa.global_position = partenza + Vector3(0, 1.0, 0)
-	TecnicheDestriero._coda(fx, testa, "", col, 40, 0.45, 0.5, 0.18, c2)
-	TecnicheDestriero._lume(testa, 1.5, c2)
+	corpo.add_child(testa)
+	testa.position = Vector3(0, 1.0, 0)
+	var coda := TecnicheDestriero._coda(fx, testa, "", col, 60, 0.42, 0.5, 0.22, c2)
+	coda.material_override = Effetti.mat_lingua()
+	coda.color_ramp = Effetti._brace(col)
+	coda.angle_max = 180.0
+	(coda.mesh as QuadMesh).size = Vector2(0.55, 0.95)
+	var lume := TecnicheDestriero._lume(testa, 1.5, c2)
 	var t := testa.create_tween()
-	var passi := 8
-	for i in range(1, passi + 1):
-		var k := float(i) / passi
-		t.tween_property(testa, "global_position", partenza.lerp(arrivo, k) + Vector3(0, 1.0 + alto * sin(PI * k), 0), 0.24 / passi)
-	t.tween_interval(0.5)
+	t.tween_interval(0.24)
+	t.tween_callback(func() -> void:
+		coda.emitting = false
+		lume.visible = false)
+	t.tween_interval(0.6)
 	t.tween_callback(testa.queue_free)
 	fx.fiamme(partenza, col, 10, 0.5, 1.6, 0.5)
-	# le ali della gru in cima al salto
-	var m := mat(col, c2, 0.35, 1.4, 2.0, 0.45)
+	var m := mat(col, c2, 0.5, 1.3, 4.5, 0.45)
 	var perno := Node3D.new()
-	fx.add_child(perno)
-	perno.global_position = partenza.lerp(arrivo, 0.5) + Vector3(0, 1.4 + alto, 0)
-	perno.rotation.y = atan2(dir.x, dir.z)
+	corpo.add_child(perno)
+	perno.position = Vector3(0, 1.45, -0.12)
 	for sgn: float in [-1.0, 1.0]:
-		var a := ala(m, 6, 2.4)
+		var a := ala(m, 2.4)
 		a.rotation = Vector3(0.0, 0.0 if sgn > 0.0 else PI, 0.35)
 		a.scale = Vector3(0.2, 1.0, 1.0)
 		perno.add_child(a)
@@ -1333,13 +1335,9 @@ static func _giudizio_tuoni(fx: Effetti, c: Dictionary) -> void:
 
 
 ## Pugnale di luce: la forma vera dei pugnali, ingrandita. La punta sta nell'origine, +Y verso il manico.
-static func pugnalone(m: Material, grado: int, lung: float) -> Node3D:
-	var p := Node3D.new()
-	var a := Node3D.new()
-	p.add_child(a)
-	Forme.pugnale(a, clampi(grado, 1, 4))
-	vesti(a, m)
-	a.scale = Vector3.ONE * (lung / 0.5)
+static func pugnalone(m: ShaderMaterial, grado: int, lung: float) -> Node3D:
+	var p := scolpita("pugnale_%d" % clampi(grado, 1, 4), m, lung / 0.5)
+	var a := p.get_child(0) as Node3D
 	a.rotation.x = PI
 	a.position.y = lung * 0.95
 	return p
@@ -1367,7 +1365,8 @@ static func _mille_ombre(fx: Effetti, c: Dictionary) -> void:
 		var fuori := Vector3(cos(a), 0, sin(a))
 		var pos := Dati.suolo(p0.x + fuori.x * 3.0, p0.z + fuori.z * 3.0)
 		var quando := 0.2 + tot * i / copie
-		fx._dopo(quando, fx.sagoma.bind(pos, atan2(-fuori.x, -fuori.z), scuro, -fuori * 2.2, 0.45))
+		fx._dopo(quando - 0.03, Copia.lascia.bind(fx, c.da, scuro, viola, {"scura": 1.0, "dove": pos, "yaw": atan2(-fuori.x, -fuori.z), "scivola": -fuori * 1.7,
+				"via": fuori * 0.6, "durata": 0.42}))
 		fx._dopo(quando, _pugnale_pianta.bind(fx, petto, fuori + Vector3(0, randf_range(0.15, 0.7), 0), scuro.lerp(viola, 0.25), cremisi, int(c.g), fine - quando))
 		fx._dopo(quando + 0.07, fx.taglio_ombra.bind(petto, a, acido, scuro, randf_range(2.2, 3.0), 2.2, 0.22, randf_range(-1.3, 1.3)))
 		fx._dopo(quando + 0.07, fx.scuoti.bind(0.25))
@@ -1402,98 +1401,89 @@ static func _pugnale_pianta(fx: Effetti, punto: Vector3, da_dove: Vector3, c1: C
 	fx._dopo(0.08, fx.scintille.bind(punto, c2, 6, 5.0, 0.3, -8.0, 0.11))
 
 
-## Il drago di fuoco: testa con muso, mascella aperta, zanne, corna, baffi lunghi e criniera; corpo a segmenti che si
-## sovrappongono con la cresta sul dorso, due paia di zampe con gli artigli, coda a ventaglio. Sale a spirale lungo
-## `punto(u)`; con `ciclo` gira in tondo senza fine (il draghetto dell'Aura del Drago).
+## Il drago di fuoco: la testa scolpita (corna, baffi, criniera, zanne), un corpo solo con le scaglie e la cresta, quattro zampe con gli artigli e il
+## ventaglio della coda. Sale a spirale lungo `punto(u)`, ondeggiando; con `ciclo` gira in tondo senza fine (il draghetto dell'Aura del Drago).
+## Il corpo lo piega lo shader (fx_drago.gdshaderinc), che ha la stessa `punto`: se cambia una cambia l'altra.
 class Drago:
 	extends Node3D
-	var pezzi: Array = []
-	var scarti: Array = []       # distanza di ogni pezzo dalla testa, in passi: si accorcia verso la coda coi segmenti
+	const SH := preload("res://shader/fx_drago.gdshader")
+	const SH_FONDO := preload("res://shader/fx_drago_fondo.gdshader")
+	var m: ShaderMaterial        # quello delle parti scolpite: il corpo ne copia colori e vita
+	var grosso := 1.0
+	var lungo := 0.62            # quanta strada occupa il corpo
 	var t := 0.0
 	var durata := 1.6
 	var raggio := 3.0
 	var alto := 11.0
 	var giri := 2.0
-	var passo := 0.036
 	var ciclo := false
+	var serpe := 0.0
+	var serpe_f := 9.0
+	var _corpo := ShaderMaterial.new()
+	var _fondo := ShaderMaterial.new()
+	var _parti: Array = []       # [nodo, a che punto del corpo sta (0 testa, 1 coda), zampa: di quanto la muove]
 
 	func punto(u: float) -> Vector3:
-		if ciclo:
-			var ac := TAU * u
-			return Vector3(cos(ac) * raggio, alto + sin(ac * 2.0) * 0.4, sin(ac) * raggio)
-		var a := TAU * giri * u
-		var r := raggio * (1.0 - 0.6 * clampf(u, 0.0, 1.0))
-		return Vector3(cos(a) * r, alto * u - 0.4, sin(a) * r)
+		var a := TAU * u * (1.0 if ciclo else giri)
+		var r := raggio * (1.0 if ciclo else 1.0 - 0.6 * clampf(u, 0.0, 1.0)) + sin(TAU * u * serpe_f) * serpe
+		var y := alto + sin(a * 2.0) * 0.4 if ciclo else alto * u - 0.4
+		return Vector3(cos(a) * r, y + cos(TAU * u * serpe_f * 0.7) * serpe * 0.6, sin(a) * r)
+
+	func _ready() -> void:
+		_corpo.shader = SH
+		_fondo.shader = SH_FONDO
+		_fondo.render_priority = -1
+		_fondo.next_pass = _corpo
+		for k: String in ["colore", "colore2", "pieno", "forza", "esce"]:
+			_corpo.set_shader_parameter(k, m.get_shader_parameter(k))
+		for q: ShaderMaterial in [_corpo, _fondo]:
+			for k: String in ["lungo", "grosso", "raggio", "alto", "giri", "serpe", "serpe_f"]:
+				q.set_shader_parameter(k, get(k))
+			q.set_shader_parameter("ciclo", 1.0 if ciclo else 0.0)
+		var tubo := Tecniche.scolpita("drago_corpo", m)
+		var mi := tubo.get_child(0) as MeshInstance3D
+		mi.material_override = _fondo
+		var largo := raggio + 2.0 * grosso + 1.0
+		mi.custom_aabb = AABB(Vector3(-largo, -3.0, -largo), Vector3(largo * 2.0, alto * 1.8 + 6.0, largo * 2.0))
+		add_child(tubo)
+		_parti.append([Tecniche.scolpita("drago_testa", m, grosso), 0.0, 0.0])
+		_parti.append([Tecniche.scolpita("drago_coda", m, grosso * 0.8), 0.985, 0.0])
+		for k in range(4):
+			var v := 0.16 if k < 2 else 0.52
+			var z := Tecniche.scolpita("drago_zampa", m, grosso * (1.0 - 0.80 * pow(v, 1.15)))
+			if k % 2 == 1:
+				(z.get_child(0) as Node3D).scale.x *= -1.0
+			_parti.append([z, v, 0.3 if k % 3 == 0 else -0.3])
+		for q: Array in _parti:
+			add_child(q[0])
+		_process(0.0)
 
 	func _process(dt: float) -> void:
 		t += dt
 		var u0 := t / durata
-		for i in range(pezzi.size()):
-			var u: float = u0 - float(scarti[i]) * passo
-			var n: Node3D = pezzi[i]
+		_corpo.set_shader_parameter("testa", u0)
+		_fondo.set_shader_parameter("testa", u0)
+		_corpo.set_shader_parameter("fase", m.get_shader_parameter("fase"))
+		for q: Array in _parti:
+			var n: Node3D = q[0]
+			var u: float = u0 - lungo * float(q[1])
 			n.visible = ciclo or u > 0.0
 			if n.visible:
 				var p := punto(u)
 				n.position = p
-				n.basis = Tecniche.base(punto(u + 0.01) - p, Vector3.UP)
+				n.basis = Tecniche.base(punto(u + 0.004) - p, Vector3.UP)
+				if q[2] != 0.0:
+					n.basis = n.basis * Basis(Vector3.RIGHT, sin(t * 9.0) * float(q[2]))
 
 
-## I pezzi guardano avanti lungo +Y, con +Z verso l'alto (così li orienta `base`). ricco = false: la versione leggera.
-static func _drago(m: Material, grosso: float, segmenti: int, ricco := true) -> Drago:
+## I pezzi guardano avanti lungo +Y, con +Z verso l'alto (così li orienta `base`). lungo: quanta strada occupa; serpe: quanto ondeggia (metri).
+static func _drago(m: ShaderMaterial, grosso: float, lungo: float, serpe := 0.0, serpe_f := 9.0) -> Drago:
 	var d := Drago.new()
-	var g := grosso
-	var testa := Node3D.new()
-	Forme.sfera(0.5 * g, Vector3(0, 0.1, 0.08) * g, m, testa, Vector3(1.0, 1.25, 0.9), 10)
-	Forme.cil(0.2 * g, 0.36 * g, 1.0 * g, Vector3(0, 0.9, 0.05) * g, m, testa, Vector3.ZERO, 8)
-	Forme.cil(0.12 * g, 0.27 * g, 0.95 * g, Vector3(0, 0.78, -0.34) * g, m, testa, Vector3(-0.34, 0, 0), 7)
-	for sgn: float in [-1.0, 1.0]:
-		Forme.tubo([Vector3(sgn * 0.25, 0.1, 0.45) * g, Vector3(sgn * 0.42, -0.5, 0.85) * g, Vector3(sgn * 0.32, -1.2, 1.0) * g, Vector3(sgn * 0.15, -1.7, 0.9) * g],
-				[0.1 * g, 0.08 * g, 0.05 * g, 0.01 * g], m, testa, 5)
-		Forme.tubo([Vector3(sgn * 0.22, 1.3, 0.0) * g, Vector3(sgn * 0.7, 1.5, 0.1) * g, Vector3(sgn * 1.2, 1.0, 0.3) * g, Vector3(sgn * 1.5, 0.2, 0.2) * g, Vector3(sgn * 1.6, -0.6, 0.4) * g],
-				[0.04 * g, 0.035 * g, 0.03 * g, 0.02 * g, 0.006 * g], m, testa, 4)
-		if ricco:
-			Forme.sfera(0.15 * g, Vector3(sgn * 0.1, 1.38, 0.13) * g, m, testa, Vector3.ONE, 6)
-			Forme.cil(0.0, 0.05 * g, 0.24 * g, Vector3(sgn * 0.15, 1.2, -0.14) * g, m, testa, Vector3(-PI * 0.5, 0, 0), 4)
-			Forme.cil(0.0, 0.04 * g, 0.18 * g, Vector3(sgn * 0.2, 0.9, -0.16) * g, m, testa, Vector3(-PI * 0.5, 0, 0), 4)
-			Forme.scatola(Vector3(0.3, 0.36, 0.1) * g, Vector3(sgn * 0.27, 0.46, 0.43) * g, m, testa, Vector3(0.3, 0, sgn * 0.3))
-	if ricco:
-		for k in range(7):
-			var giro := Node3D.new()
-			giro.rotation.y = TAU * (k + 0.5) / 7.0
-			testa.add_child(giro)
-			Forme.foglia(0.95 * g, 0.3 * g, m, giro, Vector3(0.36, -0.15, 0) * g, Vector3(0, 0, -2.05), 0.03 * g)
-	vesti(testa, m)
-	if ricco:
-		# gli occhi restano accesi: materiale loro, pieno e chiaro
-		var occhio := mat(Color(1.0, 1.0, 0.8), Color.WHITE, 1.0, 2.4)
-		occhio.set_shader_parameter("fase", 0.3)
-		for sgn: float in [-1.0, 1.0]:
-			var o := Forme.sfera(0.09 * g, Vector3(sgn * 0.31, 0.52, 0.3) * g, occhio, testa, Vector3.ONE, 6)
-			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	d.add_child(testa)
-	d.pezzi.append(testa)
-	d.scarti.append(0.0)
-	var dietro := 1.0
-	for i in range(segmenti):
-		var k := 1.0 - 0.78 * i / float(segmenti)
-		var seg := Node3D.new()
-		Forme.sfera(0.42 * g * k, Vector3.ZERO, m, seg, Vector3(1.0, 2.3, 1.0), 8)
-		if ricco or i % 3 == 0:
-			Forme.foglia(0.75 * g * k, 0.28 * g * k, m, seg, Vector3(0, 0, 0.3 * g * k), Vector3(0, -PI * 0.5, 0.55), 0.03 * g)
-		if ricco and i in [4, 13]:
-			for sgn: float in [-1.0, 1.0]:
-				var piede := Vector3(sgn * 0.8, 0.5, -0.9) * g * k
-				Forme.tubo([Vector3(sgn * 0.3, 0.0, -0.1) * g * k, Vector3(sgn * 0.75, 0.15, -0.5) * g * k, piede], [0.13 * g * k, 0.1 * g * k, 0.07 * g * k], m, seg, 5)
-				for a in range(3):
-					Forme.cil(0.0, 0.045 * g * k, 0.3 * g * k, piede + Vector3((a - 1) * 0.09, 0.15, -0.05) * g * k, m, seg, Vector3(-0.6, 0, (a - 1) * -0.35), 4)
-		if ricco and i == segmenti - 1:
-			for a in range(3):
-				Forme.foglia(0.9 * g * k * 2.0, 0.3 * g * k * 2.0, m, seg, Vector3.ZERO, Vector3(0, (a - 1) * 0.5, -PI * 0.5), 0.02 * g)
-		vesti(seg, m)
-		d.add_child(seg)
-		d.pezzi.append(seg)
-		d.scarti.append(dietro)
-		dietro += k
+	d.m = m
+	d.grosso = grosso
+	d.lungo = lungo
+	d.serpe = serpe
+	d.serpe_f = serpe_f
 	return d
 
 
@@ -1510,7 +1500,7 @@ static func _drago_celeste(fx: Effetti, c: Dictionary) -> void:
 	var qui: Vector3 = c.qui
 	var r := maxf(float(c.raggio), 6.0)
 	var m := mat(col, c2, 0.5, 1.5, 1.6, 0.8)
-	var d := _drago(m, 0.9 + 0.06 * int(c.g), 28)
+	var d := _drago(m, 0.9 + 0.06 * int(c.g), 0.62, 0.34)
 	d.durata = tot + 0.25
 	fx.add_child(d)
 	d.global_position = qui
@@ -1691,12 +1681,11 @@ static func aura(id: String) -> Node3D:
 			fumo.gravity = Vector3(0, 0.35, 0)
 			fumo.initial_velocity_max = 0.25
 		"drago":
-			var d := _drago(m, 0.23, 14, false)
+			var d := _drago(m, 0.23, 0.42, 0.05, 5.0)
 			d.ciclo = true
 			d.raggio = 1.0
 			d.alto = 1.15
 			d.durata = 3.0
-			d.passo = 0.029
 			d.t = randf() * 3.0
 			radice.add_child(d)
 			var fi := Equip.particelle(radice, 14, 0.22, 0.8, c1, c2, 0.6)
@@ -1893,7 +1882,7 @@ static func risveglio_accendi(fx: Effetti, c: Dictionary, pr: Array) -> void:
 		"lama":
 			# il drago si desta: sale a spirale attorno alla Lama e ruggisce
 			var m := mat(pr[0], pr[1], 0.5, 1.5, 1.8, 0.75)
-			var d := _drago(m, 0.5, 20)
+			var d := _drago(m, 0.5, 0.5, 0.14, 6.0)
 			d.durata = 0.85
 			d.raggio = 1.9
 			d.alto = 6.5
@@ -1909,7 +1898,8 @@ static func risveglio_accendi(fx: Effetti, c: Dictionary, pr: Array) -> void:
 			for i in range(5):
 				var a := TAU * i / 5.0
 				var fuori := Vector3(cos(a), 0, sin(a))
-				fx._dopo(0.04 * i, fx.sagoma.bind(Dati.suolo(qui.x + fuori.x * 3.2, qui.z + fuori.z * 3.2), atan2(-fuori.x, -fuori.z), pr[1], -fuori * 2.8, 0.45))
+				fx._dopo(0.04 * i, Copia.lascia.bind(fx, c.da, pr[1], pr[2], {"scura": 1.0, "dove": Dati.suolo(qui.x + fuori.x * 3.4, qui.z + fuori.z * 3.4),
+						"yaw": atan2(-fuori.x, -fuori.z), "scivola": -fuori * 3.0, "durata": 0.5}))
 			onda(fx, petto, SU, pr[2], pr[0], 3.6, 0.5, 0.4, 0.035)
 			fx._dopo(0.12, onda.bind(fx, petto + Vector3(0, 1.0, 0), SU, pr[0], Color.WHITE, 2.6, 0.4, 0.36, 0.03))
 			fx._dopo(0.4, onda.bind(fx, qui + Vector3(0, SOPRA, 0), SU, pr[2], pr[0], 0.4, 1.6, 0.4, 0.03))

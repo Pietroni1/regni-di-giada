@@ -50,6 +50,8 @@ func _ready() -> void:
 	_io = Entita.da_info({"id": 1, "k": "p", "n": "", "x": x0, "z": z0 - dist * 0.5, "r": 0.0, "cls": classe, "sx": String(_arg.get("sesso", "m")),
 			"kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": arma, "b": "armatura_nubi" if grado >= 4 else "corazza_lamelle"}, true)
 	add_child(_io)
+	if _arg.has("sella"):
+		_io.in_sella(int(_arg.sella))             # --sella=20: le tecniche a cavallo, sul destriero di quel livello
 	ents[1] = _io
 	var quanti := int(_arg.get("bersagli", "1"))
 	for i in range(quanti):
@@ -115,17 +117,18 @@ func _regia() -> void:
 			_io.corpo.metti_aura(id)
 		if sk.get("risveglio", false):
 			fx.risveglio(_io, id, float(_arg.get("dura", "3")) * 1000.0)
-		var onde := int(sk.get("waves", 1)) if not sk.get("sup", false) else 1      # le Supreme distendono da sé le ondate
-		if String(sk.get("fx", "")) == "dash" and su != null:
-			m["fx"] = _io.x
-			m["fz"] = _io.z
+		var onde := int(sk.get("waves", 1)) if not sk.get("sup", false) and not sk.get("mount", false) else 1      # Supreme e tecniche in sella distendono da sé le ondate
+		var partenza := Vector2(_io.x, _io.z)
 		# come nel gioco: la regia aspetta che il gesto arrivi a segno (i tempi delle foto contano da quando parte lei)
+		var aspetta := 0.0
 		if _io.corpo != null:
-			var aspetta := _io.corpo.ritardo(id, float((SuoniLotta.ARRIVO.get(id, [SuoniLotta.SENZA_ARRIVO]) as Array)[0]))
-			if aspetta > 0.02:
-				await get_tree().create_timer(aspetta).timeout
+			aspetta = _io.corpo.ritardo(id, float((SuoniLotta.ARRIVO.get(id, [SuoniLotta.SENZA_ARRIVO]) as Array)[0]))
+		if String(sk.get("fx", "")) == "dash":
+			_corri(sk, su, m, aspetta)
+		if aspetta > 0.02 and not _arg.has("subito"):          # --subito=1: le foto contano dall'inizio del gesto (per vedere la corsa)
+			await get_tree().create_timer(aspetta).timeout
 		for w in range(onde):
-			get_tree().create_timer(maxf(0.001, w * float(sk.get("waveGap", 0.3)))).timeout.connect(_lancia.bind(sk, su, m, w))
+			get_tree().create_timer(maxf(0.001, w * float(sk.get("waveGap", 0.3)) + (aspetta if _arg.has("subito") else 0.0))).timeout.connect(_lancia.bind(sk, su, m, w))
 		if _arg.has("film"):
 			await get_tree().create_timer(float(_arg.get("film", "2.5"))).timeout
 			continue
@@ -138,8 +141,26 @@ func _regia() -> void:
 			get_viewport().get_texture().get_image().save_png(nome)
 			print("foto: ", nome)
 		await get_tree().create_timer(2.2).timeout
+		_io.x = partenza.x
+		_io.z = partenza.y
 	print("prova finita")
 	get_tree().quit()
+
+
+## Uno scatto come lo manda il server: chi scatta arriva davanti al bersaglio (alle spalle, se ci si infila l'Ombra), o dieci metri più avanti.
+func _corri(sk: Dictionary, su: Entita, m: Dictionary, aspetta: float) -> void:
+	var qui := Vector2(_io.x, _io.z)
+	var verso := (Vector2(su.x, su.z) - qui).normalized() if su != null and su != _io else Vector2(sin(_io.r), cos(_io.r))
+	var a := qui + verso * 10.0
+	var alle_spalle: bool = sk.get("behindDash", false)
+	if su != null and su != _io:
+		a = Vector2(su.x, su.z) + verso * (su.raggio + 1.1) * (1.0 if alle_spalle else -1.0)
+	m.merge({"fx": qui.x, "fz": qui.y, "tx": a.x, "tz": a.y})
+	if alle_spalle or String(sk.get("type", "")) == "blink":
+		m["tp"] = 1
+	_io.x = a.x
+	_io.z = a.y
+	fx.scatto(_io, sk, m, aspetta)
 
 
 func _lancia(sk: Dictionary, su: Entita, m: Dictionary, onda: int) -> void:

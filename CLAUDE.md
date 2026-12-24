@@ -105,7 +105,8 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
   texture, font e suoni. `tools/godot/` esporta i dati, dipinge terreno e mappe.
 - `client/` — il vecchio client nel browser, **abbandonato**: `client/assets/` resta la sorgente dei modelli (`.glb`) che `npm run godot:dati` copia.
 - `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`) ·
-  `tools/prove/` prove automatiche del server e delle schermate · `tools/suoni/` musica e suoni calcolati · `tools/banco/` foto, client e server di prova.
+  `tools/prove/` prove automatiche del server e delle schermate · `tools/suoni/` musica e suoni calcolati · `tools/gesti/` animazioni d'attacco calcolate ·
+  `tools/effetti/` forme di luce scolpite (mani, armi, drago) · `tools/banco/` foto, client e server di prova.
 
 ## Come si lavora
 - Dopo **ogni** ritocco: `tools/banco/sintassi.sh [script.gd …]` per gli script (4 s), `tools/banco/shader.sh [nome …]` per gli shader (5-10 s:

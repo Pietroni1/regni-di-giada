@@ -311,6 +311,7 @@ func _acqua() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shader/acqua.gdshader")
 	passa_quote(m, Dati.altezze, Dati.lato_h, Vector2(-Dati.meta, -Dati.meta), Dati.passo_h)
+	m.render_priority = -10         # prima di tutto ciò che è trasparente: il «fondo» delle figure di luce (Copia, Tecniche.scolpita) ci farebbe un buco
 	mi.material_override = m
 	mi.position.y = -0.05
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
