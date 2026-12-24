@@ -134,7 +134,8 @@ func _foglio(v: Dictionary, consegna: bool, sola: bool) -> Control:
 			h.add_child(Stile.molla())
 			h.add_child(Stile.una_riga("Incarico del giorno", 15, Stile.TESTO_3))
 	if consegna:
-		c.add_child(Stile.testo("Fatto tutto quello che ti era stato chiesto. Ecco quello che ti spetta.", 18, Stile.TESTO))
+		var dice := String(v.get("f", ""))
+		c.add_child(Stile.testo(dice if dice != "" else "Fatto tutto quello che ti era stato chiesto. Ecco quello che ti spetta.", 18, Stile.TESTO))
 	else:
 		c.add_child(Stile.testo(String(v.get("d", "")), 18, Stile.TESTO))
 		for o in v.get("ob", []):

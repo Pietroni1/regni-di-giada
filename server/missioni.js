@@ -400,6 +400,7 @@ const metodi = {
       a: def.giornaliera ? `${NPC_ROLES.scrivano.name} o ${NPC_ROLES.guida.name}` : NPC_ROLES[def.a].name,
     };
     if (a) v.dove = this.doveMissione(p, def, a);
+    if (v.ok && def.fine) v.f = def.fine;                 // che cosa dice chi la riceve, mentre dà il premio
     return v;
   },
 

@@ -141,6 +141,7 @@ async function main() {
   // --- parla con il maestro: la consegna e la missione dopo
   let dlg = await A.parla('maestro');
   verifica(dlg && dlg.consegne.some((c) => c.id === 'c01'), `dialogo del maestro con la consegna: ${dlg && JSON.stringify(dlg.consegne.map((c) => c.ti))}`);
+  verifica(dlg && (dlg.consegne.find((c) => c.id === 'c01') || {}).f === MISSIONI.c01.fine, 'alla consegna si legge che cosa risponde il maestro');
   const exp0 = A.me.exp;
   A.manda({ t: 'mis', a: 'consegna', id: 'c01', npc: A.npc.id });
   const fatta = await A.aspetta((m) => m.t === 'mis_ev' && m.k === 'fatta' && m.id === 'c01');
