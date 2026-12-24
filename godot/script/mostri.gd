@@ -22,7 +22,8 @@ const BESTIE := {
 	"sciacallo_dune": {"specie": "sciacallo", "raso": 1.0, "criniera": Color(0.12, 0.085, 0.075), "ventre": Color(0.95, 0.85, 0.66), "interno": Color(0.5, 0.24, 0.22), "occhi": Color(1.0, 0.6, 0.15), "occhi_luce": 2.0},
 	"segugio_cenere": {"specie": "lupo_capo", "criniera": Color(0.1, 0.09, 0.1), "ventre": Color(0.3, 0.28, 0.3), "punte": Color(0.56, 0.52, 0.52), "faccia": Color(0.44, 0.33, 0.35), "sella": 0.8, "segni": Color(0.06, 0.05, 0.07),
 			"occhi": Color(0.8, 0.55, 1.0), "occhi_luce": 3.2},
-	"cane_brace": {"specie": "lupo", "criniera": Color(0.13, 0.06, 0.06), "ventre": Color(0.17, 0.09, 0.09), "punte": Color(1.0, 0.5, 0.14), "occhi": Color(1.0, 0.6, 0.12), "occhi_luce": 2.2},
+	"cane_brace": {"specie": "lupo", "colore": Color(0.13, 0.105, 0.105), "criniera": Color(0.06, 0.05, 0.055), "ventre": Color(0.2, 0.15, 0.14), "punte": Color(0.5, 0.45, 0.43), "segni": Color(1.0, 0.3, 0.05), "tizzone": 1.0,
+			"scuro": Color(0.05, 0.04, 0.045), "occhi": Color(1.0, 0.7, 0.2), "occhi_luce": 3.0},
 	"volpe_lumi": {"specie": "volpe", "raso": 0.5, "colore": Color(0.86, 0.5, 0.2), "criniera": Color(0.3, 0.1, 0.06), "ventre": Color(1.0, 0.95, 0.85), "cristallo": Color(1.0, 0.62, 0.16), "fuoco": 1.0,
 			"occhi": Color(1.0, 0.72, 0.2), "occhi_luce": 1.7},
 	"leone_giada": {"specie": "leone", "raso": 1.0, "giada": 1.0, "pennello": 0.3, "colore": Color(0.25, 0.6, 0.43), "ventre": Color(0.74, 0.95, 0.8), "criniera": Color(0.045, 0.24, 0.2), "punte": Color(0.31, 0.64, 0.48), "segni": Color(1.0, 0.68, 0.2), "segni_luce": 1.6,
@@ -94,7 +95,6 @@ const UMANI := {
 	"cavaliere_giuramento": {"completo": ["lama", 4], "scuro": "lama", "sopra": ["ombra_x0"], "arma": "falcione", "testa": "short", "acc": ["stendardi"], "regno": Color(0.34, 0.2, 0.5),
 			"stendardo": Color(0.16, 0.12, 0.22), "stendardo_oro": Color(0.6, 0.5, 0.8),
 			"piastre": Color(0.1, 0.09, 0.13), "bordo": Color(0.5, 0.42, 0.26), "luce": Color(0.85, 0.65, 1.0)},
-	"generale": {"completo": ["lama", 4], "sopra": ["mistico_x0"], "arma": "falcione", "testa": "bald", "capi": ["elmo_bronzo"], "acc": ["stendardi"], "stoffa": Color(0.3, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.58, 0.3), "regno": Color(0.55, 0.1, 0.08)},
 }
 ## Statue (corpo base + statua.gdshader). materia: 0 argilla, 1 bronzo, 2 arenaria, 3 pietra scura.
 ## Creature di terzi (pubblico dominio, modelli/creature/LEGGIMI.md) portate nel gioco da tools/blender/
@@ -194,6 +194,10 @@ const CAVI := {
 		"schegge": {"chest": 11, "hips": 3},
 		"mat": {"nudo": Color(0.46, 0.45, 0.52), "borchie": Color(0.93, 0.66, 0.27), "patina": 0.10, "crepe": 0.35, "brace": Color(0.62, 0.46, 1.0), "forza": 1.25, "polvere": Color(0.55, 0.53, 0.62)},
 		"ferro": {"nudo": Color(0.46, 0.45, 0.52), "borchie": Color(0.93, 0.66, 0.27), "patina": 0.10}},
+	"generale": {"file": "capo_generale", "figure": ["generale_1"], "arma": "falcione", "lama": "arma_urlo", "materia": 0, "pelle": "capo_generale", "pelle_arma": "capo_generale", "rompe": "coccio",
+		"schegge": {"chest": 9, "hips": 3, "head": 4},
+		"mat": {"nudo": Color(0.60, 0.38, 0.27), "borchie": Color(0.95, 0.69, 0.28), "patina": 0.05, "crepe": 0.35, "brace": Color(1.0, 0.36, 0.07), "forza": 1.25, "pittura": 0.55},
+		"ferro": {"materia": 0, "nudo": Color(0.60, 0.38, 0.27), "borchie": Color(0.95, 0.69, 0.28), "patina": 0.05, "crepe": 0.25, "pittura": 0.55}},
 	# -- Yan
 	# -- il Re del Miraggio
 	# -- il Custode della Serra
@@ -333,7 +337,7 @@ static func bestia(ty: String, r: Dictionary, colore: Color, scala: float) -> Pe
 		for nome in ["ventre", "criniera", "scuro", "occhi", "zanne", "faccia", "metallo", "segni", "interno", "punte", "artigli", "cristallo"]:
 			if r.has(nome):
 				m.set_shader_parameter(nome, r[nome])
-		for nome in ["occhi_luce", "strisce", "sella", "mezzaluna", "segni_luce", "ventre_luce", "pennello", "raso", "tigrato", "segni_pieni", "filtra", "giada", "luna", "umida", "fuoco", "ruggine", "coriacea"]:
+		for nome in ["occhi_luce", "strisce", "sella", "mezzaluna", "segni_luce", "ventre_luce", "pennello", "raso", "tigrato", "segni_pieni", "filtra", "giada", "luna", "umida", "fuoco", "ruggine", "coriacea", "tizzone"]:
 			if r.has(nome):
 				m.set_shader_parameter(nome, r[nome])
 		if spettro:
@@ -344,8 +348,19 @@ static func bestia(ty: String, r: Dictionary, colore: Color, scala: float) -> Pe
 		for n in p.scheletro.get_children():
 			if n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
 				(n as MeshInstance3D).mesh = _da_ferma((n as MeshInstance3D).mesh)
-	if p != null and r.has("fuoco"):
+	if p != null and (r.has("fuoco") or r.has("tizzone")):
 		p.set_meta("fuoco", true)
+	if p != null and r.has("tizzone"):
+		var schiena := "spine" + Destrieri.suffisso(p.scheletro)
+		var fa := Equip.particelle(_osso(p, schiena), 7, 0.022, 1.1, Color(1.0, 0.72, 0.3), Color(1.0, 0.2, 0.03), 1.0)
+		fa.transform = Capi._riposo(p, schiena) * Transform3D(Basis.IDENTITY, Vector3(0, 0.62, -0.05))
+		fa.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		fa.emission_box_extents = Vector3(0.13, 0.13, 0.42)
+		fa.direction = Vector3.UP
+		fa.spread = 30.0
+		fa.initial_velocity_min = 0.15
+		fa.initial_velocity_max = 0.5
+		fa.gravity = Vector3(0, 0.55, 0)
 	if p != null and r.has("spettro"):
 		for n in p.scheletro.get_children():
 			if n is GeometryInstance3D:

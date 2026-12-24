@@ -262,6 +262,9 @@ func _ferma_a(e: Entita, azione: String, quando: float) -> void:
 		return
 	if c.player == null or not c.player.has_animation(azione):
 		return
+	if c._albero != null:                             # le persone le muove l'albero delle animazioni: qui il gesto si vuole nudo, all'istante giusto
+		c._albero.active = false
+		c.player.active = true
 	var corre := float(_arg.get("corsa", "0"))
 	if corre > 0.0 and c is Bestia:
 		# attacca mentre insegue: il gesto vero, fotogramma per fotogramma, con le zampe che corrono sotto

@@ -40,6 +40,7 @@ uniform float fuoco = 0.0;         // la casella del cristallo è fiamma: guizza
 uniform float ruggine = 0.0;       // la casella del metallo è ferro battuto: annerito, con la ruggine che cola dagli incavi, lustro sugli spigoli e dove striscia
 uniform float coriacea = 0.0;      // mani e piedi nudi (scimmie): le parti scure sono pelle asciutta e grinzosa, non un naso bagnato, e sotto questa altezza (metri, a bestia
                                    // ferma) il pelo sfuma nel loro colore: con l'orlo netto parevano guanti
+uniform float tizzone = 0.0;       // il pelo è carbone che arde in fondo (cane di brace): fra una ciocca e l'altra si vede la brace, del colore dei `segni`, a chiazze che si spostano piano; e la gola è accesa
 instance uniform float vivo = 1.0;    // i fuochi di chi muore (Bestia._lumi): da 1 a 0 si raccolgono sopra di lei e si spengono
 
 varying vec3 pl;
@@ -253,6 +254,7 @@ float mantello(vec2 uv, vec2 uv2, out vec3 alb, out vec3 emi, out float rough, o
 	}
 	if (dipinto && slot > 1.5 && slot < 2.5) rough = coriacea > 0.0 ? 0.66 : 0.36;        // tartufo e labbra umidi
 	if (coriacea > 0.0 && slot > 1.5 && slot < 2.5) c *= 0.55 + 0.95 * fbm3(pl * 42.0);
+	if (tizzone > 0.0 && slot > 5.5 && slot < 6.5) emi = segni * tizzone * vivo * mix(1.6, 0.5, uv2.y);
 	if (dipinto && slot > 6.5 && slot < 9.5) parti_dipinte(slot, uv, uv2, c, emi, rough, metal);
 	float sopra = smoothstep(-0.5, 0.7, nl.y);
 	float ciuffi = rum(vec2(pl.x * 26.0 + pl.y * 9.0, pl.z * 5.0)) * 0.6 + rum(pl.xz * 60.0) * 0.4;
@@ -267,6 +269,12 @@ float mantello(vec2 uv, vec2 uv2, out vec3 alb, out vec3 emi, out float rough, o
 			if (filtra > 0.0) {
 				float pancia = smoothstep(0.62, 0.20, length(vec3(pl.x, pl.y - 0.56, pl.z - clamp(pl.z, -0.46, 0.40))));          // più lontani dalla pancia, meno luce
 				emi += ventre * ventre_luce * filtra * pancia * smoothstep(0.70, 0.18, uv2.y) * mix(1.15, 0.55, alto) * mix(0.30, 1.0, notte) * (0.80 + 0.20 * sin(TIME * 1.6 + pl.z * 5.0));
+			}
+			if (tizzone > 0.0) {
+				float chiazza = smoothstep(0.40, 0.62, fbm3(pl * 3.2 + vec3(5.0, -TIME * 0.045, 0.0)) + 0.05 * sin(TIME * 1.5 + pl.z * 5.0 + pl.y * 3.0));
+				float brace = smoothstep(0.74, 0.14, uv2.y) * mix(1.20, 0.30, alto) * mix(0.10, 1.0, chiazza) * vivo;
+				c *= 1.0 - 0.7 * min(brace, 1.0);
+				emi += mix(segni * vec3(0.70, 0.28, 0.20), segni * vec3(1.0, 1.35, 1.6), smoothstep(0.15, 0.85, brace)) * brace * 1.5 * tizzone;          // rossa dove si spegne, gialla dove è viva
 			}
 		} else {
 			// dorso più scuro, ventre più chiaro, ciuffi a pennellate

@@ -240,7 +240,7 @@ func rialza() -> void:
 	_lumi(true)
 
 
-## I fuochi che si porta dietro (le volpi: `fuoco` nella ricetta di mostri.gd): quando muore si raccolgono sopra di lei e si spengono.
+## I fuochi che si porta dietro (le volpi: `fuoco` nella ricetta di mostri.gd; il cane di brace: `tizzone`): quando muore si spengono, quelli delle volpi raccogliendosi sopra di lei.
 func _lumi(accesi: bool) -> void:
 	if not has_meta("fuoco") or scheletro == null:
 		return
@@ -255,6 +255,10 @@ func _vivi(quanto: float) -> void:
 	for n in scheletro.get_children():
 		if n is MeshInstance3D:
 			(n as MeshInstance3D).set_instance_shader_parameter("vivo", quanto)
+		elif n is BoneAttachment3D:                    # le faville del cane di brace
+			for f in n.get_children():
+				if f is CPUParticles3D:
+					(f as CPUParticles3D).emitting = quanto > 0.5
 
 
 ## Le zampe di chi attacca mentre si sposta: vengono dal passo o dalla corsa insieme al bacino, e la schiena si torce di quanto manca perché il

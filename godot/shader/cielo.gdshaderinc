@@ -62,28 +62,50 @@ float catena(float az, vec2 g, float fitte, float seme, float alta) {
 		}
 		// in cima un orlo mosso: gli alberi, visti da qui
 		p = 0.10 + 0.14 * rum(g * fitte * 0.45 + seme) + 0.84 * su + 0.05 * su * rum(vec2(n * 23.0, seme));
-	} else if (monti_forma < 1.5) {
-		// tavolati: larghi e bassi o stretti e alti, coi fianchi a picco, la cima piatta a uno o due gradini e il pietrisco ai piedi; in mezzo, il vuoto
-		float celle = floor(fitte * 0.36), n = (az / 6.2831853 + 0.5) * celle, su = 0.0;
-		for (int k = -1; k <= 1; k++) {
-			float id = mod(floor(n) + float(k) + celle, celle);
-			float a = h21(vec2(id, seme)), b = h21(vec2(id, seme + 3.0)), c = h21(vec2(id, seme + 9.0)), e = h21(vec2(id, seme + 5.0));
-			if (c < 0.16) continue;
-			float largo = mix(0.13, 0.46, b);
-			float q = abs(fract(n) - float(k) - 0.2 - 0.6 * a) + (rum(vec2(n * 17.0, seme)) - 0.5) * 0.030 + (rum(vec2(n * 5.0, seme + 2.0)) - 0.5) * 0.05;
-			float alto_suo = (0.46 + 0.40 * c) * (0.86 + 0.14 * b);
-			float parete = smoothstep(largo + 0.018, largo - 0.008, q);
-			float gradino = e < 0.45 ? 1.0 : mix(0.74, 1.0, smoothstep(largo * 0.60 + 0.012, largo * 0.60 - 0.012, q));
-			float pietrisco = 0.55 * pow(clamp(1.0 - (q - largo) / 0.36, 0.0, 1.0), 1.8);
-			su = max(su, alto_suo * max(parete * gradino, pietrisco));
-		}
-		p = 0.06 + 0.09 * rum(g * fitte * 0.5 + seme) + 0.85 * su + 0.018 * su * rum(vec2(n * 31.0, seme));
 	} else {
 		float spigolo = monti_forma < 2.5 ? 1.0 : 0.0;
 		float a = rum(g * fitte * 0.20 + seme), b = 1.0 - abs(2.0 * rum(g * fitte * 0.55 + seme + 4.0) - 1.0), c = 1.0 - abs(2.0 * rum(g * fitte * 1.5 + seme + 8.0) - 1.0);
 		p = 0.14 + mix(0.52, 0.34, spigolo) * a + mix(0.30, 0.46, spigolo) * b * mix(b, 1.0, spigolo) * (0.35 + 0.65 * a) + mix(0.06, 0.12, spigolo) * c;
 	}
 	return p * alta;
+}
+
+// Un rumore a scalini: sta fermo e poi scatta, come la roccia che si rompe a blocchi.
+float gradini(vec2 p, float n) {
+	float v = rum(p) * n;
+	return (floor(v) + smoothstep(0.30, 0.70, fract(v))) / n;
+}
+
+// I tavolati della Distesa: larghi e bassi o stretti e alti, a picco, con la cornice di roccia dura che sporge, a volte una spalla più bassa, e il pietrisco ai
+// piedi; in mezzo, il vuoto e le colline. Come quelli scolpiti che hanno davanti: dipinti con fianchi a squadra e righe dritte parevano lastre di vetro.
+// Rende: quanto c'è roccia in quel punto, a che altezza finisce, quanto è chiara.
+vec3 tavolati(float az, vec2 g, float y, float fitte, float seme, float alta) {
+	float celle = floor(fitte * 0.36), n = (az / 6.2831853 + 0.5) * celle;
+	float cima = (0.05 + 0.13 * rum(g * fitte * 0.5 + seme) + 0.03 * rum(g * fitte * 2.1 + seme)) * alta;
+	float dentro = smoothstep(-0.0006, 0.0014, cima - y), chiara = 1.0;
+	for (int k = -1; k <= 1; k++) {
+		float id = mod(floor(n) + float(k) + celle, celle);
+		float a = h21(vec2(id, seme)), b = h21(vec2(id, seme + 3.0)), c = h21(vec2(id, seme + 9.0)), e = h21(vec2(id, seme + 5.0));
+		float x = fract(n) - float(k) - 0.2 - 0.6 * a, q = abs(x), largo = mix(0.10, 0.44, b * (0.5 + 0.5 * b));
+		float su = (0.10 + 0.85 * (0.44 + 0.42 * c) * (1.12 - 0.30 * b)) * alta;
+		if (c < 0.16 || y > su || q > largo * 1.02 + 0.44) continue;
+		su *= 1.0 - 0.060 * gradini(vec2(n * 9.0, seme + 1.0), 3.0) - 0.014 * rum(vec2(n * 46.0, seme + 4.0));            // la cima: piatta, ma rotta a blocchi
+		float h = max(y, 0.0) / su, lato = x > 0.0 ? 7.0 : 0.0, w = (rum(vec2(x * 9.0, h * 3.0 + id)) - 0.5) * 0.05;
+		float orlo = largo * (1.02 - 0.05 * h) - 0.045 * gradini(vec2(h * 4.2 + lato, id + seme), 2.0) - 0.008 * rum(vec2(h * 31.0 + lato, id + seme + 2.0));
+		if (e > 0.38 && (fract(e * 7.0) > 0.5 ? x : -x) > 0.0) orlo *= mix(1.0, mix(0.40, 0.72, fract(e * 13.0)), smoothstep(0.58, 0.61, h + w * 0.6));
+		float cornice = smoothstep(0.840, 0.856, h + w * 0.4), t = clamp(1.0 - h / 0.46, 0.0, 1.0), piede = pow(t, 1.7);
+		orlo += 0.010 * cornice - 0.010 * smoothstep(0.74, 0.83, h) * (1.0 - cornice) + 0.30 * piede * (0.7 + 0.6 * b) + (rum(vec2(x * 23.0, seme + 8.0)) - 0.5) * 0.05 * t;
+		float qui = smoothstep(-0.004, 0.004, orlo - q) * smoothstep(-0.0004, 0.0012, su - y);
+		if (qui < 0.001) continue;
+		// canaloni che scendono, strati, l'ombra sotto la cornice, il fianco verso il sole
+		float canali = rum(vec2(x * 62.0 + w * 30.0, h * 1.6 + id)) * 0.65 + rum(vec2(x * 150.0, h * 3.0 + id)) * 0.35, liscio = smoothstep(0.0, 0.30, piede);
+		float luce = 1.0 + ((canali - 0.5) * 0.42 * (1.0 - 0.65 * cornice) + (gradini(vec2(x * 3.0 + id * 9.0, h * 17.0 + w * 22.0), 3.0) - 0.5) * 0.13) * (1.0 - liscio);
+		luce *= (1.0 - 0.20 * cornice - 0.12 * smoothstep(0.76, 0.84, h) * (1.0 - cornice)) * (1.0 + 0.05 * liscio) * (1.0 + 0.12 * clamp(x / max(orlo, 0.05), -1.0, 1.0));
+		chiara = mix(chiara, luce, qui);
+		cima = max(cima, su);
+		dentro = max(dentro, qui);
+	}
+	return vec3(dentro, cima, chiara);
 }
 
 // Molte stelle fioche e poche vive, azzurre e qualcuna d'oro; le più grandi hanno il loro alone. (Tutte uguali sembravano polvere sullo schermo.)
@@ -209,14 +231,21 @@ vec3 cielo(vec3 d) {
 		vec3 pietra = alto * 0.5;
 		for (int k = 0; k < 3; k++) {
 			float q = float(k), alta = (0.225 - 0.052 * q) * monti, giro = q * 1.3;
-			float cima = catena(az + giro, vec2(g.x * cos(giro) - g.y * sin(giro), g.x * sin(giro) + g.y * cos(giro)), 44.0 - 7.0 * q, 3.0 + 11.0 * q, alta);
-			float dentro = smoothstep(-0.0006, 0.0018, cima - y);
+			vec2 verso = vec2(g.x * cos(giro) - g.y * sin(giro), g.x * sin(giro) + g.y * cos(giro));
+			float cima, dentro, chiara = 0.92 + 0.16 * rum(vec2(az * (95.0 - 20.0 * q), y * 24.0 + q * 5.0));                 // canaloni appena accennati
+			if (monti_forma > 0.5 && monti_forma < 1.5) {
+				vec3 t = tavolati(az + giro, verso, y, 44.0 - 7.0 * q, 3.0 + 11.0 * q, alta);
+				dentro = t.x; cima = t.y; chiara = t.z;
+			} else {
+				cima = catena(az + giro, verso, 44.0 - 7.0 * q, 3.0 + 11.0 * q, alta);
+				dentro = smoothstep(-0.0006, 0.0018, cima - y);
+			}
 			if (dentro > 0.001) {
 				float su = smoothstep(0.0, 0.8, y / max(cima, 0.01));
 				// (di notte più chiare e coi piedi più persi: la catena vicina usciva nera, dietro a rocce vere che la nebbia fa già del colore del cielo)
 				vec3 m = mix(aria, pietra, (0.30 + 0.17 * q) * (1.0 - 0.40 * astro_forza) * (0.35 + 0.65 * su));
-				m *= 0.92 + 0.16 * rum(vec2(az * (95.0 - 20.0 * q), y * 24.0 + q * 5.0));                 // canaloni appena accennati
-				if (monti_forma > 0.5 && monti_forma < 1.5) m *= 0.90 + 0.22 * rum(vec2(az * 2.0 + q, y * 210.0));                 // gli strati dell'arenaria
+				m *= chiara;
+				if (monti_forma > 0.5 && monti_forma < 1.5) m *= vec3(1.05, 0.90, 0.87);                 // arenaria: il giallo dell'aria, scurito, diventava verde oliva
 				if (monti_forma > 2.5) {
 					float neve = smoothstep(0.42, 0.62, y / alta + (rum(g * 70.0 + q * 9.0) - 0.5) * 0.22 + (rum(vec2(az * 130.0, y * 60.0)) - 0.5) * 0.12);
 					m = mix(m, mix(aria, vec3(1.0), 0.55) * sole_forza + (aria * 1.5 + astro * 0.10) * (1.0 - sole_forza), neve * (0.5 + 0.12 * q));

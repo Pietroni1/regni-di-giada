@@ -132,7 +132,9 @@ massimo», «figure proprie per tutti i boss».
 ## Blocco 24: i monti dipinti nel cielo e lo specchio del Lago
 - **Il cielo sta in un file solo da includere** (`shader/cielo.gdshaderinc`: uniformi, funzioni e `cielo(direzione)`); `tenebra_cielo.gdshader` lo disegna, `specchio.gdshader`
   lo riflette con gli stessi valori (`Tenebra.copia_cielo(materiale)`, otto volte al secondo, i lampi a ogni fotogramma). Un'aggiunta al cielo si vede da sé anche nell'acqua.
-- **Tre file di monti velati** all'orizzonte (`monti`, `monti_forma`: 0 steli, 1 tavolati, 2 creste, 3 nevi; `Tenebra.MONTI` dice quale mappa ha che cosa). Le
+- **Tre file di monti velati** all'orizzonte (`monti`, `monti_forma`: 0 steli, 1 tavolati, 2 creste, 3 nevi; `Tenebra.MONTI` dice quale mappa ha che cosa). I tavolati hanno
+  una formula loro (`tavolati`: cornice di roccia dura che sporge, spalla, canaloni, pietrisco, il colore dell'arenaria): coi fianchi a squadra e le righe dritte, dietro a quelli
+  scolpiti, parevano lastre di vetro. Le
   guglie restano solo nelle Vestigia e nei regni, e non sono più aghi neri: torri a gradoni con la cima rotta, velate dall'aria, con qualche finestra ancora accesa.
 - **Lo specchio del Lago**: il raggio riflesso cammina sopra una mappa delle altezze di tutto quello che sta sul lago (`_sagome` in `lago.gd`: terra, rocce, alberi,
   portali, sala) più otto ellissoidi per le isole sospese; dove colpisce prende il colore da quello che si vede sullo schermo, se c'è, sennò una sagoma scura. Niente texture di

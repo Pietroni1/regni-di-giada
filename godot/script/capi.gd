@@ -433,61 +433,113 @@ class Sospesa:
 
 
 # ------------------------------------------------------------------ il Generale Senza Volto (Altopiano)
-## Sotto l'elmo non c'è nessuno: una maschera liscia di porcellana, senza occhi né bocca, con una crepa che arde. Le facce
-## le ha prese ai suoi: sette maschere d'argilla aperte a raggiera dietro il capo, ognuna con la sua ultima espressione.
+## È scolpito (tools/effetti/capo_generale.py). Qui gli si piantano nella schiena i sei stendardi: cinque portano la faccia di uno dei suoi, accesa da dentro, e una
+## bandiera del colore che quello aveva addosso; il sesto ha la cornice vuota e un telo grezzo, e aspetta. Poi le faville che escono dal buco della porcellana.
 static func _generale(p: Personaggio) -> void:
 	if p.scheletro == null:
 		return
-	var t := Mostri._testa(p)
-	var ba: Node3D = t[0]
-	var centro: Vector3 = t[1]
-	var r: float = t[2]
-	var porcellana := Forme.opaco(Color(0.93, 0.89, 0.81), 0.42)
-	var argilla := Forme.opaco(Color(0.60, 0.36, 0.24), 0.85)
-	var scura := Forme.opaco(Color(0.44, 0.25, 0.17), 0.9)
-	var brace := Forme.luce(Color(1.0, 0.40, 0.10), 3.0)
-	var oro := Forme.acciaio(Color(0.86, 0.62, 0.24), 0.3)
-	# il volto che non c'è, e la crepa che lo attraversa dalla fronte al mento
-	var cv := centro + Vector3(0, -0.026, r * 0.60)
-	var rv := Vector3(0.86, 1.16, 0.84) * r * 0.92
-	Mostri._sfera(r * 0.92, cv, porcellana, ba, Vector3(0.86, 1.16, 0.84))
-	var pt: Array = []
-	var ra: Array = []
-	for q: Vector2 in [Vector2(0.030, 0.100), Vector2(0.008, 0.070), Vector2(0.027, 0.044), Vector2(0.002, 0.014), Vector2(0.020, -0.014), Vector2(-0.012, -0.052), Vector2(0.0, -0.088)]:
-		pt.append(cv + Vector3(q.x, q.y, rv.z * sqrt(maxf(0.0, 1.0 - pow(q.x / rv.x, 2.0) - pow(q.y / rv.y, 2.0)))))
-		ra.append(0.0042 if ra.size() in [2, 3] else 0.0026)
-	_senza_ombra(Forme.tubo(pt, ra, brace, ba, 5))
-	_senza_ombra(Forme.tubo([pt[3], cv + Vector3(-0.030, 0.030, rv.z * 0.93), cv + Vector3(-0.052, 0.022, rv.z * 0.80)], [0.003, 0.0022, 0.001], brace, ba, 5))
-	# sull'elmo una falce di luna d'oro, con le punte in su
-	var pf: Array = []
-	var rf: Array = []
-	for k in range(17):
-		var u := k / 16.0
-		var giro := lerpf(PI * 0.86, PI * 2.14, u)
-		pf.append(centro + Vector3(cos(giro) * 0.235, r * 2.55 + sin(giro) * 0.235, r * (1.34 - 0.55 * absf(u - 0.5) * 2.0)))
-		rf.append(0.0015 + 0.036 * pow(sin(PI * u), 0.8))
-	Forme.tubo(pf, rf, oro, ba, 8)
-	# la raggiera delle facce: un cerchio di ferro e sette maschere legate
-	var rag := Node3D.new()
-	rag.position = centro + Vector3(0, 0.02, -r * 1.75)
-	ba.add_child(rag)
-	Mostri._anello(0.46, 0.011, Forme.acciaio(Color(0.2, 0.17, 0.15), 0.5), rag, Vector3(0, 0, -0.03), Vector3(PI * 0.5, 0, 0), 28)
-	for k in range(7):
-		var a := (k - 3.0) * 0.50
-		var g := Node3D.new()
-		g.position = Vector3(sin(a) * 0.50, cos(a) * 0.50, 0.0)
-		g.rotation = Vector3(0.0, a * 0.16, -a * 0.34)           # appena inclinate: si devono leggere come facce
-		g.scale = Vector3.ONE * 1.34
-		rag.add_child(g)
-		Mostri._sfera(0.092, Vector3.ZERO, argilla if k % 2 == 0 else scura, g, Vector3(0.80, 1.14, 0.46))
-		# arcata e naso appena accennati
-		Mostri._cil(0.006, 0.013, 0.05, Vector3(0, 0.004, 0.043), argilla if k % 2 == 0 else scura, g, Vector3(0.12, 0, 0), 5)
-		var occhi: Vector3 = [Vector3(1.3, 0.5, 0.6), Vector3(1.0, 1.2, 0.6), Vector3(1.4, 0.35, 0.6), Vector3(1.1, 1.5, 0.6), Vector3(1.2, 0.8, 0.6), Vector3(1.5, 0.4, 0.6), Vector3(0.9, 1.3, 0.6)][k]
-		var bocca: Vector3 = [Vector3(1.3, 1.6, 0.6), Vector3(1.8, 0.4, 0.6), Vector3(1.1, 2.0, 0.6), Vector3(1.5, 2.3, 0.6), Vector3(2.0, 0.6, 0.6), Vector3(1.0, 1.5, 0.6), Vector3(1.9, 0.5, 0.6)][k]
-		for sx in [-1.0, 1.0]:
-			var o := _senza_ombra(Mostri._sfera(0.0125, Vector3(sx * 0.031, 0.026, 0.0345), brace, g, occhi))
-			o.rotation.z = sx * (0.35 if k in [0, 2, 5] else -0.25)
-		_senza_ombra(Mostri._sfera(0.0125, Vector3(0, -0.047, 0.0335), brace, g, bocca))
+	var pezzi: Dictionary = Mostri._gusci["capo_generale"]
+	var petto := Mostri._osso(p, "chest")
+	var qp := _riposo(p, "chest")
+	if not Mostri._mat.has("generale:bandiera"):
+		var mb := ShaderMaterial.new()
+		mb.shader = load("res://shader/stendardo_volto.gdshader")
+		mb.set_shader_parameter("misura", Vector2(Stendardo.LARGO, Stendardo.LUNGO))
+		Mostri._mat["generale:bandiera"] = mb
+		var t := PlaneMesh.new()
+		t.orientation = PlaneMesh.FACE_Z
+		t.size = Vector2.ONE
+		t.center_offset = Vector3(0, -0.5, 0)
+		t.subdivide_width = 3
+		t.subdivide_depth = 9
+		Mostri._mesh["generale:bandiera"] = t
+	# da sinistra a destra di chi lo guarda di spalle (la cornice vuota sta a sinistra, dove l'arma non la copre): [faccia, da che parte, x della base, gradi, quanto scorre lungo l'asta, il colore]. Sono i numeri di ASTE, BASE_Y,
+	# BASE_Z e INDIETRO in capo_generale.py.
+	for z: Array in [[0, 1.0, 0.212, 63.0, -0.025, Color(0.80, 0.13, 0.07)], [1, 1.0, 0.135, 38.0, 0.005, Color(0.86, 0.53, 0.11)], [3, 1.0, 0.052, 14.0, 0.020, Color(0.80, 0.74, 0.62)],
+			[2, -1.0, 0.052, 14.0, 0.020, Color(0.11, 0.21, 0.56)], [4, -1.0, 0.135, 38.0, 0.005, Color(0.07, 0.48, 0.36)], [5, -1.0, 0.212, 63.0, -0.025, Color(0.46, 0.17, 0.58)]]:
+		var g := deg_to_rad(float(z[3]))
+		var su := Vector3(sin(g) * float(z[1]), cos(g), -0.15).normalized()
+		var avanti := (Vector3(0, 0, 1) - su * su.z).normalized()
+		var s := Stendardo.new()
+		s.mesh = (pezzi["stendardo_%d" % int(z[0])] as Array)[0]
+		s.material_override = Mostri._mat["cavo:generale:arma"]
+		s.set_instance_shader_parameter("suo", fposmod(int(z[0]) * 0.618, 1.0))
+		s.sta = qp * Transform3D(Basis(su.cross(avanti), su, avanti), Vector3(float(z[2]) * float(z[1]), 1.700, -0.292) + su * float(z[4]))
+		s.fase = int(z[0]) * 1.7
+		s.transform = s.sta
+		petto.add_child(s)
+		var telo := MeshInstance3D.new()
+		telo.mesh = Mostri._mesh["generale:bandiera"]
+		telo.material_override = Mostri._mat["generale:bandiera"]
+		telo.set_instance_shader_parameter("tinta", Color(z[5] as Color, 0.05 + 0.15 * int(z[0])))
+		telo.set_meta("peso", 0.25)
+		s.telo = telo
+		s.appendi(qp.basis * Vector3.DOWN)
+		petto.add_child(_senza_ombra(telo))
+	# le facce accese gli fanno luce sulle spalle e sull'elmo
+	var luce := OmniLight3D.new()
+	luce.position = qp * Vector3(0, 2.66, -0.66)                # dietro al pennacchio: più vicino lo brucia
+	luce.light_color = Color(1.0, 0.78, 0.55)
+	luce.light_energy = 1.0
+	luce.omni_range = 6.5
+	luce.shadow_enabled = false
+	petto.add_child(luce)
+	# dal buco del volto escono le faville
+	var fa := Equip.particelle(Mostri._osso(p, "head"), 9, 0.026, 1.25, Color(1.0, 0.78, 0.36), Color(1.0, 0.26, 0.05), 1.0)
+	fa.position = _riposo(p, "head") * Vector3(0.052, 2.232, 0.126)
+	fa.direction = Vector3(0.25, 0.75, 0.65)
+	fa.spread = 24.0
+	fa.initial_velocity_min = 0.10
+	fa.initial_velocity_max = 0.42
+	fa.gravity = Vector3(0, 0.45, 0)
+
+
+## Uno stendardo piantato nella schiena: quando chi lo porta scatta o si gira la cima resta indietro, poi torna. La bandiera pende a piombo qualunque cosa faccia l'asta.
+class Stendardo:
+	extends MeshInstance3D
+	const LARGO := 0.27
+	const LUNGO := 0.66
+	var sta := Transform3D.IDENTITY                 # com'è piantato, nello spazio del petto
+	var telo: MeshInstance3D = null
+	var fase := 0.0
+	var _qui := Vector3.INF
+	var _v := Vector3.ZERO
+	var _molla := Vector2.ZERO
+	var _corre := Vector2.ZERO
+	var _t := 0.0
+
+	## Il telo sta appeso alla traversa e cade verso `giu` (nello spazio del petto).
+	func appendi(giu: Vector3) -> void:
+		var x := transform.basis.x.normalized()
+		var y := -giu.normalized()
+		var z := x.cross(y)
+		if z.length() < 0.25:                        # l'asta è quasi coricata: il telo non può chiudersi del tutto
+			y = (y + transform.basis.y.normalized() * 0.5).normalized()
+			z = x.cross(y)
+		telo.transform = Transform3D(Basis(x * LARGO, y * LUNGO, z.normalized()), transform * Vector3(0, 0.757, 0.034))
+
+	func _process(dt: float) -> void:
+		var da := get_parent() as Node3D
+		if da == null or da is Cocci or dt <= 0.0 or not is_visible_in_tree():
+			return
+		dt = minf(dt, 0.05)
+		_t += dt
+		var w := da.global_transform
+		var s := maxf(0.05, absf(w.basis.get_scale().y))
+		var gira := w.basis.orthonormalized().inverse()
+		var q := w * (sta * Vector3(0, 0.9, 0))
+		if _qui == Vector3.INF or _qui.distance_to(q) > 3.0 * s:
+			_qui = q
+			_v = Vector3.ZERO
+		var v := ((q - _qui) / (dt * s)).limit_length(9.0)
+		_qui = q
+		var spinta := gira * (v - _v)                  # quanto è cambiata la corsa: la cima non le sta dietro
+		_v = _v.lerp(v, 1.0 - exp(-7.0 * dt))
+		_corre += (Vector2(-spinta.z, spinta.x) * 3.0 - _molla * 70.0 - _corre * 5.0) * dt
+		_molla = (_molla + _corre * dt).limit_length(0.16)
+		transform = Transform3D(Basis.from_euler(Vector3(_molla.x + 0.013 * sin(_t * 0.9 + fase), 0.0, _molla.y + 0.015 * sin(_t * 0.7 + fase * 1.7))) * sta.basis, sta.origin)
+		if telo != null and is_instance_valid(telo) and telo.get_parent() == da:
+			appendi(gira * (Vector3.DOWN - _v.limit_length(3.0) * 0.20))
 
 
 # ------------------------------------------------------------------ Shen, il Custode Insonne (Cripta delle Mille Lanterne)

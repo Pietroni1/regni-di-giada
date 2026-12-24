@@ -28,7 +28,8 @@ Figure, famiglie, boss e i loro scontri.
     rilanciare `belve.py` e `tools/gesti/bestie.py`**, sennò tornano i lupi vecchi.
     Dati in più per lo shader: UV2.x tono del mantello (0 criniera, 0,5 pelo, 1 ventre), COLOR.rgb verso del pelo, COLOR.a quanto si è in punta; le bestie senza
     colore dei vertici seguono il disegno di prima. Nelle ricette `punte` stacca le ciocche una dall'altra (serve alle bestie nere) e `faccia` è la pelle nuda. Il
-    Cane di Brace usa il lupo e ha la sua ricetta; il Lupo Anziano è la creatura importata.
+    Cane di Brace usa il lupo e ha la sua ricetta: pelo di carbone con la brace che si vede in fondo alle ciocche, a chiazze che si spostano piano (`tizzone`), la gola accesa,
+    faville dalla schiena; quando muore si spegne tutto insieme (`vivo`). Il Lupo Anziano è la creatura importata.
     I livelli lontani dipendono da `godot/modelli/mostri.glb.import` (angolo di fusione 180, niente tangenti: lo scrive `belve.py`); se si rompono dalle foto non
     si vede, lo dice `tools/banco/bestie.sh` (riga «scolpita: …»). Dopo ogni mesh nuova si rilancia `tools/gesti/bestie.py`: passo e corsa si adattano da soli
     alla pelle nuova, e le zampe scolpite devono poggiare entro 1,2 cm da zero.
@@ -71,7 +72,7 @@ Figure, famiglie, boss e i loro scontri.
     `falcione`, `cerbottana`; il bastone resta di grado 1, quelli più alti hanno parti animate che si romperebbero).
   - Statue (`STATUE`): corpo e vesti con `statua.gdshader` (`materia` 0 argilla con resti di pittura, 1 bronzo con patina,
     2 arenaria a strati, 3 pietra scura; crepe che possono brillare, foglia d'oro), occhi accesi per le élite; il Custode
-    Insonne ha l'aureola di rune. Generale: corazza nera e oro, falcione, pennacchio e due stendardi sulla schiena.
+    Insonne ha l'aureola di rune. (Il Generale, Shen e il re delle Vestigia oggi sono scolpiti: «I capi scolpiti».)
   - Élite (vita ≥ 1000, come il server) e capi: figura più grande dell'8-12% e anello a terra (`alone_mostro.gdshader`,
     additivo, doppio con punte per i capi). Nessuna luce dinamica, mesh e materiali condivisi (`Mostri._cil`, `_sfera`).
   - **Bestiario** senza server: `godot --path godot res://scene/bestiario.tscn --fixed-fps 30 -- --gruppo=lupi|bestie|
@@ -285,6 +286,18 @@ Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si 
     (gruppo `seggio_del_re`, contati perché l'entità può essere ricreata) e ci tornano quando muore.
   - **Trappola**: il segno del regno (anello spezzato e spada) ripetuto in oro sul velluto rosso pareva un simbolo politico. Sulla stoffa c'è la **sua** insegna, il trono a
     cinque lame visto di fronte (`insegna`, uguale nello scultore e nello shader); le lame stanno affiancate, non a ventaglio (da un punto solo parevano una foglia).
+- **Il Generale Senza Volto** (`capo_generale.py`, `Capi._generale`): chi fece l'esercito d'argilla diede a ogni soldato una faccia diversa; arrivato a lui non ne aveva più.
+  Da allora se le prende dai suoi, con i colori: per questo loro sono scoloriti e lui è dipinto di fresco (cinabro, malachite, porpora, oro; al fianco ha i pennelli e il
+  vasetto). Al posto del volto una pezza di porcellana, bucata sul fuoco, coi resti delle facce che ci ha dipinto e cancellato; due volti d'oro sugli spallacci (uno ride, uno
+  piange); sul petto uno specchio in cui affiora una faccia che non è di nessuno; la lama esce dalla bocca di un volto che grida («Grido di Guerra»).
+  - **Le facce** sono una formula sola (`_faccia(w, umore)` + `UMORI`: urlo, pianto, riso, sonno, ira): un guscio chiuso dietro, col fuoco dentro. Le usano spallacci, lama e
+    stendardi.
+  - In `_generale` i sei stendardi (`Stendardo`: la cima resta indietro quando lui scatta, la bandiera pende sempre a piombo). Cinque portano una faccia e una bandiera del
+    colore che aveva addosso chi l'ha persa; il sesto ha la cornice vuota e un telo grezzo, e aspetta. I numeri di `ASTE` stanno anche lì.
+  - Il disegno è in `capo_generale.gdshader` (la stoffa a losanghe, le nuvole d'oro sulla lacca, lo specchio, la porcellana), quello delle bandiere in `stendardo_volto.gdshader`:
+    `drappo.gdshader` non va su chi si muove, perché strappi e macchie dipendono da dove sta.
+  - Dietro ogni faccia c'è il **bollo** di chi la portava, impresso prima di cuocerla (un segno e un numero a tacche: `bollo()` nello shader): da dietro, dove si sta quando si
+    combatte in gruppo, si vedono quelli.
 - **Orli puliti** (`_rifila` in `cavi_forme.py`, vale per tutte le figure): il materiale si decide triangolo per triangolo, e gli orli fra oro e stoffa, le palpebre, i labbri dei
   vuoti seguivano i gradini della griglia. Ora i punti di confine si spostano dove la formula cambia davvero. Dove i triangoli contano di più (un volto) si scrive
   `funzione.importa = _guarda`, una funzione dei punti che dà un peso.

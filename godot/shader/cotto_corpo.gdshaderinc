@@ -64,8 +64,9 @@ void fragment() {
 	NORMAL = rilievo(NORMAL, VERTEX, h * (1.0 - dentro), 1.0);
 	float bordo = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
 	float viva = fuoco * forza * battito;
+	float riflesso = mix(0.12, 1.0, smoothstep(0.12, 0.78, brucia + 0.40 * media));                     // sulla fuliggine la brace si riflette a chiazze che tremano: uguale dappertutto, l'interno di una veste pareva un cartone rosso
 	EMISSION = carbone * dentro * viva * mix(1.9, 2.6, notte)
-		+ (1.0 - dentro) * (s.luce * viva + brace * viva * (acceso * (crepa * 2.6 + alone * mix(0.10, 0.26, notte)) + taglio * 3.0 + bagliore * mix(0.10, 0.30, notte) + (c + 0.02) * fumo * fumo * mix(0.30, 0.80, notte))
+		+ (1.0 - dentro) * (s.luce * viva + brace * viva * (acceso * (crepa * 2.6 + alone * mix(0.10, 0.26, notte)) + taglio * 3.0 + bagliore * mix(0.10, 0.30, notte) + (c + 0.02) * fumo * fumo * mix(0.30, 0.80, notte) * riflesso)
 			+ vec3(0.34, 0.28, 0.13) * viva * taglio * taglio
 			+ mix(vec3(0.32, 0.42, 0.85), brace, 0.18) * bordo * notte * 0.20 * (0.3 + 0.7 * pieghe));
 }
