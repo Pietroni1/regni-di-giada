@@ -69,7 +69,26 @@ def misure(nome):
         d['intero'] = round(min(m.dura, float(v['intero'])), 3)
     if v['freccia'] is not None:
         d['freccia'] = round(float(v['freccia']), 3)
+    due = due_mani(m, v['arma'])
+    if due:
+        d['due'] = due
     return d
+
+
+def due_mani(m, arma):
+    """[da, a]: il tratto in cui la sinistra tiene la stessa arma della destra (il pugno sta sull'asse). I gesti sono disegnati sulle spalle dell'uomo: agli
+    altri corpi arrivano solo le rotazioni, e sulla donna la sinistra passava una spanna oltre il manico. Il client in quel tratto ce la riporta."""
+    if arma not in ('sword', 'staff'):
+        return None
+    gq, _ = m.mondo()
+    asse = M.qv(gq[:, M.O['hand_R']], M.PRESE[('R', arma)]['lama'])
+    d = m.pugno('L') - m.pugno('R')
+    lungo = np.sum(d * asse, -1)
+    i = np.flatnonzero((np.linalg.norm(d - asse * lungo[:, None], axis=-1) < 0.025) & (np.abs(lungo) < 1.1))
+    if not len(i):
+        return None
+    tratto = max(np.split(i, np.flatnonzero(np.diff(i) > 1) + 1), key=len)
+    return [round(float(tratto[0]) / M.FPS, 3), round(float(tratto[-1]) / M.FPS, 3)] if len(tratto) > 0.15 * M.FPS else None
 
 
 for _c in CLASSI:

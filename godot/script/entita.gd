@@ -145,7 +145,7 @@ static func da_info(i: Dictionary, mio := false) -> Entita:
 	e.hp = float(i.get("hp", 1))
 	e.mhp = maxf(1.0, float(i.get("mhp", 1)))
 	e.lvl = int(i.get("lvl", 1))
-	e.morto = int(i.get("dead", 0)) == 1
+	e.morto = int(i.get("dead", 0)) == 1 or (e.tipo == "m" and e.hp <= 0.0)
 	if i.has("po"):
 		e.postura = int(i.po)
 		e.squilibrato = float(i.get("sq", 0)) > 0.0
@@ -492,8 +492,6 @@ func aggiorna(u: Array) -> void:
 			corpo.call("stato", hp / mhp)
 		if morto and not era_morto:
 			cadi()
-			if _aff != null:
-				_aff.togli_tutto()
 		elif era_morto and not morto:
 			_cade = false
 			corpo.rialza()
@@ -513,6 +511,10 @@ func ritmo_attacchi() -> float:
 func cadi() -> void:
 	if _cade or corpo == null:
 		return
+	if _aff != null:
+		_aff.togli_tutto()
+	if tipo == "m" and is_inside_tree() and not corpo.has_method("ondata"):
+		get_tree().create_timer(1.95).timeout.connect(_affonda)
 	_cade = true
 	var manca := (colpo_in_volo - Gesti.ora()) / 1000.0
 	if manca > 0.02 and is_inside_tree():
@@ -526,6 +528,13 @@ func _giu() -> void:
 		corpo.muori()
 		if SuoniCreature.io != null:
 			SuoniCreature.io.cade(self)
+
+
+## Il corpo di un mostro ucciso il server lo toglie dopo 2,5 secondi: nell'ultimo mezzo secondo va giù piano nell'erba, sennò sparirebbe di
+## colpo (gli obelischi no: restano in pezzi dove sono).
+func _affonda() -> void:
+	if _cade and corpo != null:
+		create_tween().tween_property(corpo, "position:y", -0.4 * corpo.altezza * corpo.scale.y, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 ## Un effetto messo addosso (veleno, ferita, stordimento, rallentamento, marchio): si vede sul corpo finché dura.

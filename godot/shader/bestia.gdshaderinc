@@ -1,6 +1,6 @@
 // Mantello dipinto delle bestie dei mostri (tools/blender/mostri.py): ogni parte ha il suo colore (casella in UV.x),
 // occlusione dipinta (UV2.y) e curvatura (UV.y, 0,5 = piatto) scuriscono gli incavi e schiariscono gli spigoli;
-// sopra, il disegno del mantello calcolato nello spazio del modello: dorso scuro, ventre chiaro, ciuffi, strisce, sella.
+// sopra, il disegno del mantello calcolato nello spazio del modello a bestia ferma: dorso scuro, ventre chiaro, ciuffi, strisce, sella.
 #include "res://shader/comune.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.45, 0.43, 0.42);     // pelo
@@ -27,8 +27,10 @@ varying vec3 pl;
 varying vec3 nl;
 
 void vertex() {
-	pl = VERTEX;
-	nl = NORMAL;
+	// dove sta e da che parte guarda il vertice a bestia ferma (Mostri._da_ferma): col vertice di adesso il disegno scorre sul corpo che si muove
+	bool ferma = dot(CUSTOM1.xyz, CUSTOM1.xyz) > 0.25;          // una mesh senza le dà a zero
+	pl = ferma ? CUSTOM0.xyz : VERTEX;
+	nl = ferma ? CUSTOM1.xyz : NORMAL;
 }
 
 // colore della parte; pelo = quanto è mantello (0 per denti, occhi, metallo...); em = luce propria

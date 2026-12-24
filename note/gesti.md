@@ -10,7 +10,9 @@ fra un colpo e l'altro, restavano immobili nella posa del tiro.
 ## Le regole
 - **Un gesto ha tre tempi**: si carica (lento, si legge che cosa sta per fare), colpisce (un decimo di secondo: è l'unica parte veloce), si ricompone.
   Il peso viene dal corpo: bacino e busto partono prima del braccio, un piede si pianta, la testa resta sul bersaglio.
-- **Si vede alla velocità in cui è disegnato.** Il client lo accelera solo se chi colpisce ha meno tempo del gesto, e mai oltre 1,35 volte.
+- **Si vede alla velocità in cui è disegnato.** Il client lo accelera solo se chi colpisce ha meno tempo di quanto il gesto ne chiede per arrivare a
+  `libero` (non a `dura`: la coda, dove ci si ricompone, si può tagliare), e mai oltre 1,35 volte. Gli attacchi normali vanno sempre a velocità naturale.
+- **Chi taglia un gesto ancora in corso entra più dolce** (fino a 0,18 s, mai più di quattro decimi della sua carica); da fermi bastano 0,1 s.
 - **Parte e finisce nella posa di guardia** della sua arma: così due gesti qualsiasi si attaccano. Il bacino torna dov'era (mai spostamenti che restano).
 - **Mentre si cammina o si è in sella** vale solo dalla vita in su: il gesto deve reggere anche senza le gambe.
 - Chi gioca lo guarda **di spalle**: un gesto che si legge solo di fronte non serve. Braccia larghe, archi ampi, mai mani nascoste dal corpo.
@@ -26,6 +28,7 @@ per esempio `lupo:attacco`); le legge `Gesti.di(nome, famiglia)`. In secondi, al
 | `segni` | quando arriva a segno: uno o più istanti (lì cadono numero, scintille, suono) |
 | `libero` | da quando può partirne un altro senza tagliare niente che conti (di solito: `segno` + 0,35) |
 | `scia` | [da, a]: quando l'arma lascia la scia |
+| `due` | [da, a]: quando la mano sinistra sta sull'impugnatura (spada e bastone a due mani: `PosaArma` ce la porta con precisione) |
 | `corda`, `freccia` | [da, a]: quando la mano destra tiene la corda dell'arco (a = scocca); da quando la freccia è in mano |
 | `intero` | fino a quando il gesto comanda anche le gambe pure se si cammina (scatti, salti, giri su sé stessi) |
 
@@ -53,4 +56,58 @@ tecnica col suo id (`squarcio`), `id__arco` se con l'arco il gesto è un altro, 
 - **Scatti** (`Entita.scatta`): il server sposta subito chi scatta, il client lo fa correre dal punto di partenza in 0,22 s (0,28 in sella; i calci volanti
   in arco), con la visuale che lo segue; quello che si lascia dietro (aria, copie di sé) lo fa `Effetti.scatto` (`note/effetti.md`). I teletrasporti restano dov'erano finché il gesto non arriva a segno, poi sono di là: a scorrere è solo la
   visuale. Durante lo scatto l'arma non lascia la scia.
+- **Le persone che preparano un colpo** (briganti, guardie, armigeri: il `cast` dei mostri a due gambe) caricano con l'arma: `Personaggio.carica_colpo(ms,
+  area)` prende la carica di un gesto vero (`CARICHE`: una per i colpi ad area, una per quelli mirati), la **tiene** tremando e la scarica nell'istante in
+  cui il server fa partire il colpo. Interrotti, smettono subito. Arma senza carica sua: `lancio`.
 - Si guardano col banco: `tools/banco/scena.sh prova_gesti` (a piedi, `--corsa=1`, `--sella=20`), poi nel gioco vero.
+
+## Bestie
+Quadrupedi (`animali.glb`, `mostri.glb`), creature importate (`creatura_*.glb`) e figure mosse da codice (lanterne, ombre, armi erranti, funghi, serpi).
+Ognuna ha **due attacchi che si alternano**, sobbalzo, morte, e un `lancio` suo se nei dati ha un `cast`.
+
+**Dove si disegnano**
+- I modelli: `tools/gesti/bestie.py`, una tabella di pose per gesto (istruzioni in testa al file). Riscrive nei `.glb` di `client/assets/` **solo le
+  animazioni** e misura i tempi in `gesti_bestie.json`; poi `npm run --silent godot:dati` e `tools/banco/importa.sh`. **Chi rifà un modello in Blender**
+  (`animali.py`, `mostri.py`, `importa_creature.py`) **deve rilanciarlo**, sennò tornano gli attacchi vecchi (`--controlla`: i file sono a posto?).
+- Le figure da codice: `gesti` dice quanto dura e quando arriva a segno; la madre (`Mostri.Fluttuante`) conta i tre tempi (`carica`, `affondo`, `segue`,
+  `torna`) e ogni figura ci sposta i suoi pezzi.
+
+**Come si guardano**
+- `python3 tools/gesti/bestie.py --foglio=cartella lupo:attacco`: il disegno in due secondi, senza Godot.
+- `RIS=1800x1700 tools/banco/scena.sh bestiario nome --lista=lupo --striscia=attacco,attacco_2 --viste=lato,davanti`: la figura vera ferma a dodici istanti,
+  il pallino rosso sulla bocca o sulla zampa quando arriva a segno. `--striscia=lancio,colpito,morte --colonne=8 --istanti=8`; `--corsa=4`: mentre insegue.
+- `tools/banco/bestie.sh`: i gesti senza immagini, in mezzo minuto: scatti, tempi, lanci, corsa che riprende, chi è ucciso resta a terra. Dopo ogni ritocco;
+  `bestie.sh ogni` (da uno a quattro minuti) passa tutti i mostri che non sono persone.
+- Nel gioco: `/spawn tipo n raggio`. Lupi, cinghiali, orsi e scimmie semplici sono tranquilli (`aggro: 0`): finché non li si colpisce non attaccano.
+
+**Come si comportano nel gioco** (`bestia.gd`)
+- Il server non ferma chi attacca: se il bersaglio scappa il mostro lo insegue a metà del gesto (0,5-2 m). Perciò le zampe corrono sotto l'attacco (`Zampe`:
+  bacino e gambe della corsa, la schiena si torce di quanto manca) e, dato il colpo, si torna alla corsa senza finire di ricomporsi.
+- Il `lancio` dura quanto dice il server: si carica, **tiene** la posa fra i due istanti di `tieni` (trema) e scatta quando il colpo parte.
+- Un colpo preso correndo o attaccando non gli cambia il gesto: cede la schiena (`Scossa`); da fermo fa `colpito`. I grandi cedono meno.
+- Due compagni che partono nello stesso istante fanno uno un attacco e uno l'altro (`Bestia.non_in_coro`), sennò per tutto lo scontro sembrano allo specchio.
+- Chi muore a metà di un attacco si ferma dov'è e da lì cade. Il server toglie il corpo 2,5 s dopo il colpo mortale: una morte dura al più 2 s, e
+  nell'ultimo mezzo secondo il corpo affonda nell'erba (`Entita._affonda`).
+
+**Lezioni**
+- **Il segno si misura**: è l'istante in cui la bocca o la zampa vanno più forte in avanti, un fotogramma prima del punto più lontano.
+- La carica si legge dalla **sagoma** (il lupo si schiaccia, l'orso si alza, il cinghiale abbassa la testa): muovere solo il collo da lontano non si vede.
+- Fra la carica e lo scatto un attimo di **fermo** (0,05-0,08 s): fa pesare il colpo più della velocità.
+- Le zampe che non colpiscono restano piantate; quella che colpisce va dritta al bersaglio e torna in arco.
+- La pelle di un giunto piegato troppo si schiaccia, e la zampa alzata pare appesa a un filo: polso e gomito si fermano prima (`polso` e `tenuta` in
+  `bestie.py`).
+- Un lancio si legge se cresce: la gola che si accende, il corpo che si alza sempre più. Non deve somigliare alla carica di un attacco.
+- Due sfumature insieme (quella del lettore e quella di un modificatore) passano per la posa sbagliata e le zampe affondano: mentre il lettore sfuma il
+  modificatore sta tutto dentro o tutto fuori.
+- Per lasciare un gesto a metà: `player.play(quello, 0.0, 0.0)` lo ferma, poi si sfuma nell'altro; sennò mentre sfuma va avanti e la zampa salta.
+- `get_bone_global_pose` non vede i modificatori dello scheletro: la posa vera c'è solo durante il segnale `skeleton_updated`.
+- Quello che segue un pezzo (la fiamma in cima all'asta) si mette **dopo** averlo mosso: in un colpo, un fotogramma di ritardo è un metro.
+- Un gesto nuovo mostra cose che prima non si vedevano: va guardato anche **da vicino** (`--istanti=4 --colonne=4 --largo=0.6`). Alzate le braccia, gli
+  artigli dell'ombra erano staccati dalle maniche; alzato l'orso, la mezzaluna gli scendeva dal petto al fianco (il mantello si disegnava sulla posa
+  del momento: adesso su quella ferma, `Mostri._da_ferma`).
+- Una morte si guarda di lato, all'ultimo istante, e in tutti e due i versi: che niente affondi e che niente resti **sospeso** (il braccio del golem,
+  i piedi del mannaro e le code stavano a una spanna da terra, e il corpo pareva nuotare).
+- Una morte va vista **nel gioco**, uccidendo un mostro vero: nel bestiario cadevano tutti, nel gioco nessuno (`Entita.aggiorna` li rialzava, perché
+  il server il segno di morte lo manda solo per chi gioca: per i mostri vale la vita a zero).
+- Passo e corsa devono finire nella posa in cui cominciano: alle creature importate mancava l'ultimo fotogramma e a ogni falcata le gambe ne saltavano uno
+  (`Glb.chiudi_ciclo`).

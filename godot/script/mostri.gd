@@ -185,6 +185,8 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 		p = umanoide(ty, u, vista)
 	if p == null:
 		return null
+	if p is Bestia or p is Fluttuante:
+		p.set("durata_lancio", _durata_lancio(d))
 	if ty in Capi.CHI:
 		Capi.vesti(p, ty)
 	if capo:
@@ -192,6 +194,16 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 	elif elite:
 		segno(p, Color(1.0, 0.78, 0.35), 1.0 * vista * (1.25 if modello in ["tiger", "bear"] else 1.0), false)
 	return p
+
+
+## Quanto un mostro prepara il suo lancio, in secondi (`cast`, o il primo dei `lanci` di un boss): il gesto dura altrettanto. 0 = non ne ha.
+static func _durata_lancio(d: Dictionary) -> float:
+	var c: Variant = d.get("cast")
+	if not c is Dictionary:
+		var m: Variant = d.get("mecc")
+		var lanci: Array = (m as Dictionary).get("lanci", []) if m is Dictionary else []
+		c = lanci[0] if not lanci.is_empty() else null
+	return float((c as Dictionary).get("ms", 0.0)) / 1000.0 if c is Dictionary else 0.0
 
 
 # ------------------------------------------------------------------ bestie
@@ -212,11 +224,44 @@ static func bestia(ty: String, r: Dictionary, colore: Color, scala: float) -> Pe
 			m.set_shader_parameter("luce", r.spettro)
 		_mat[k] = m
 	var p := Personaggio.quadrupede("mostri", String(r.specie), _mat[k], scala * float(r.get("taglia", 1.0)))
+	if p != null:
+		for n in p.scheletro.get_children():
+			if n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
+				(n as MeshInstance3D).mesh = _da_ferma((n as MeshInstance3D).mesh)
 	if p != null and r.has("spettro"):
 		for n in p.scheletro.get_children():
 			if n is GeometryInstance3D:
 				(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
+
+
+## La stessa mesh con scritto accanto a ogni vertice dove sta, e da che parte guarda, a bestia ferma (CUSTOM0 e CUSTOM1): lì `bestia.gdshaderinc`
+## calcola il disegno del mantello. Preso dalla posa del momento scorreva sul corpo: quando l'orso si alza la mezzaluna gli scendeva dal petto al fianco.
+static func _da_ferma(m: ArrayMesh) -> ArrayMesh:
+	if _mesh.has(m):
+		return _mesh[m]
+	var r := ArrayMesh.new()
+	for s in range(m.get_surface_count()):
+		var pezzi := m.surface_get_arrays(s)
+		pezzi[Mesh.ARRAY_CUSTOM0] = (pezzi[Mesh.ARRAY_VERTEX] as PackedVector3Array).to_byte_array().to_float32_array()
+		pezzi[Mesh.ARRAY_CUSTOM1] = (pezzi[Mesh.ARRAY_NORMAL] as PackedVector3Array).to_byte_array().to_float32_array()
+		# i livelli di dettaglio fatti all'importazione restano quelli: a che distanza e con quali indici (a 16 bit), in fila. Si leggono da qui
+		# perché `RenderingServer.mesh_get_surface` di Godot 4.4 al loro posto rende un elenco che contiene sé stesso
+		var livelli: Array = (m.get("_surfaces")[s] as Dictionary).get("lods", [])
+		var lod := {}
+		for l in range(0, livelli.size(), 2):
+			var grezzi: PackedByteArray = livelli[l + 1]
+			var indici := PackedInt32Array()
+			indici.resize(grezzi.size() / 2)
+			for i in range(indici.size()):
+				indici[i] = grezzi.decode_u16(i * 2)
+			lod[float(livelli[l])] = indici
+		var com := (m.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) \
+				| (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+		r.add_surface_from_arrays(m.surface_get_primitive_type(s), pezzi, [], lod, com)
+	r.shadow_mesh = m.shadow_mesh
+	_mesh[m] = r
+	return r
 
 
 # ------------------------------------------------------------------ segno di élite e capi
@@ -734,13 +779,39 @@ static func _aureola(p: Personaggio, c: Color) -> void:
 
 # ------------------------------------------------------------------ figure che fluttuano
 ## Base delle figure senza scheletro: si animano da codice in muovi() (fluttuare, inclinarsi, colpire, morire).
+## I loro gesti hanno gli stessi tre tempi di quelli disegnati (note/gesti.md): si caricano, scattano in un decimo di secondo, si
+## ricompongono. `_tempi` fa scorrere il gesto e ne riempie le misure (carica, affondo, oscilla…), `anima` ne fa la posa di ogni figura.
+## I tempi si contano coi fotogrammi (dt), non con l'orologio: un fermo immagine o un filmato lento non li sfasa.
 class Fluttuante:
 	extends Personaggio
+	const SCATTO := 0.1          # quanto dura il colpo vero e proprio
+	const DOPO_LANCIO := 0.75    # … e il ricomporsi dopo un lancio
 	var perno: Node3D            # parte che fluttua
 	var quota := 1.5
 	var t := 0.0
-	var colpo := 0.0             # 1 → 0 durante un attacco
-	var urto := 0.0              # 1 → 0 quando è colpito
+	var gesti := {"attacco": [1.0, 0.42], "attacco_2": [1.05, 0.44]}       # quanto dura, quando arriva a segno
+	var durata_lancio := 0.0     # quanto prepara il suo lancio, in secondi (crea() lo legge nei dati); 0 = non si sa
+	var gesto := ""              # l'ultimo fatto: attacco, attacco_2, lancio
+	var in_gesto := false
+	var g := 0.0                 # secondi dall'inizio del gesto
+	var g_dura := 1.0
+	var g_segno := 0.42
+	var sale := 0.0              # 0 → 1 mentre si carica, poi resta 1
+	var scatto := 0.0            # 0 → 1 nel colpo (accelera: arriva a segno alla massima velocità), poi resta 1
+	var torna := 0.0             # 0 → 1 mentre si ricompone
+	var carica := 0.0            # quanto è caricata: 1 un attimo prima dello scatto
+	var affondo := 0.0           # quanto è nel colpo: 1 quando arriva a segno, poi torna piano a 0
+	var segue := 0.0             # dopo il colpo il braccio non si ferma di botto: 0 → 1 in un decimo di secondo, poi torna a 0
+	var oscilla := 0.0           # il contraccolpo dopo il colpo: un dondolio che si spegne
+	var urto := 0.0              # colpita: una molla, va indietro e torna
+	var urto_lato := 1.0
+	var _urto_v := 0.0
+	var _rotto := false          # lancio interrotto: si ricompone senza scattare
+	var _segnato := false
+	var _resto := false          # il gesto è partito mentre un altro si ricomponeva: si sfuma da com'era
+	var _da := Transform3D.IDENTITY      # … com'era (vale anche per la morte: si cade da dove si è)
+	var _ferma := 0.0            # secondi di sosta sul colpo dato
+	var _fermata := false
 	var fine := 0.0              # 0 → 1 durante la morte
 	var vel := 0.0
 	var scala := 1.0
@@ -748,41 +819,155 @@ class Fluttuante:
 
 	func _init() -> void:
 		fase = randf() * TAU
+		attacchi = ["attacco", "attacco_2"]
+		_att_i = randi() % 2
 
 	func muovi(v: float, dt: float) -> void:
 		t += dt
 		vel = lerpf(vel, v, minf(1.0, dt * 6.0))
-		colpo = maxf(0.0, colpo - dt / 0.7)
-		urto = maxf(0.0, urto - dt / 0.35)
+		_tempi(dt * 0.05 if _ferma > 0.0 else dt)
+		_ferma = maxf(0.0, _ferma - dt)
+		var d := minf(dt, 0.05)
+		_urto_v += (-urto * 300.0 - _urto_v * 19.0) * d
+		urto = clampf(urto + _urto_v * d, -0.4, 1.4)
 		if morto:
 			fine = minf(1.0, fine + dt / 1.2)
 		anima(dt)
+		if _resto and not morto and perno != null:
+			perno.transform = _da.interpolate_with(perno.transform, smoothstep(0.0, 0.12, g))
+			_resto = in_gesto and g < 0.12
 
 	func anima(_dt: float) -> void:
 		pass
 
+	## Chiamata una volta sola, nell'istante in cui il gesto arriva a segno (le spore, le braci).
+	func a_segno() -> void:
+		pass
+
+	## Il punto che colpisce, nello spazio della figura (la striscia di bestiario.gd lo segna e lo misura).
+	func punta() -> Vector3:
+		return perno.position if perno != null else Vector3.ZERO
+
+	func _tempi(dt: float) -> void:
+		if not in_gesto:
+			return
+		g += dt
+		var via := g_segno - SCATTO
+		if _rotto:
+			torna = minf(1.0, torna + dt / 0.35)
+		else:
+			sale = smoothstep(0.0, minf(via * 0.95, 0.7), g)
+			scatto = pow(clampf((g - via) / SCATTO, 0.0, 1.0), 1.8)
+			torna = smoothstep(g_segno + 0.05, g_dura, g)
+			if g >= g_segno and not _segnato:
+				_segnato = true
+				a_segno()
+		var dopo := g - g_segno if not _rotto else -1.0
+		oscilla = exp(-5.0 * dopo) * sin(dopo * 13.0) * (1.0 - torna) if dopo > 0.0 else 0.0
+		segue = smoothstep(0.0, 0.12, dopo) * (1.0 - torna)
+		carica = sale * (1.0 - scatto) * (1.0 - torna)
+		affondo = scatto * (1.0 - torna)
+		if torna >= 1.0:
+			_azzera()
+
+	func _azzera() -> void:
+		in_gesto = false
+		sale = 0.0
+		scatto = 0.0
+		torna = 0.0
+		carica = 0.0
+		affondo = 0.0
+		segue = 0.0
+		oscilla = 0.0
+
+	## Una misura della posa nei tre tempi: a riposo, caricata, a segno.
+	func _tre(riposo: float, caricata: float, segno: float) -> float:
+		return lerpf(lerpf(lerpf(riposo, caricata, sale), segno, scatto), riposo, torna)
+
+	## A che punto è la preparazione di un lancio (0 … 1).
+	func _attesa() -> float:
+		return clampf(g / maxf(0.1, g_segno), 0.0, 1.0) if in_gesto else 0.0
+
+	func _parte(n: String, dura: float, segno: float) -> float:
+		_resto = in_gesto and perno != null
+		if _resto:
+			_da = perno.transform
+		_azzera()
+		gesto = n
+		in_gesto = true
+		g = 0.0
+		g_dura = dura
+		g_segno = segno
+		_rotto = false
+		_segnato = false
+		_fermata = false
+		_ferma = 0.0
+		return segno
+
 	func attacca() -> float:
 		if morto:
 			return 0.0
-		colpo = 1.0
-		_a_segno = Gesti.ora() + 120
-		return 0.12
+		if in_gesto and gesto == "lancio" and g < g_segno + 0.5:
+			g = maxf(g, g_segno - SCATTO)                  # il server fa partire il colpo del lancio: il gesto è già questo, scatta adesso
+			return manca_al_colpo()
+		Bestia.non_in_coro(self)
+		var n: String = attacchi[_att_i % attacchi.size()]
+		_att_i += 1
+		var m: Array = gesti[n]
+		var fretta := clampf(float(m[0]) / (ritmo * 0.96), 1.0, Gesti.FRETTA) if ritmo > 0.0 else 1.0
+		return _parte(n, float(m[0]) / fretta, float(m[1]) / fretta)
+
+	func manca_al_colpo() -> float:
+		return clampf(g_segno - g, 0.0, 0.8) if in_gesto else 0.0
+
+	func da_vicino() -> bool:
+		return true
+
+	## Il colpo è arrivato addosso a qualcuno: il gesto resta lì un istante (vedi Personaggio.ferma_sul_colpo, Bestia).
+	func ferma_sul_colpo(secondi: float) -> void:
+		if in_gesto and not morto and gesto != "lancio" and not _fermata and absf(g - g_segno) < 0.12:
+			_fermata = true
+			_ferma = secondi
 
 	func lancia() -> float:
-		return attacca()
+		prepara_lancio(durata_lancio * 1000.0)
+		return maxf(0.0, g_segno - g)
+
+	func prepara_lancio(ms: float) -> void:
+		if not morto:
+			var segno := maxf(0.6, ms / 1000.0) if ms > 0.0 else 1.2
+			_parte("lancio", segno + DOPO_LANCIO, segno)
+
+	func smetti() -> void:
+		if in_gesto and gesto == "lancio" and g < g_segno - SCATTO:
+			_rotto = true
 
 	func colpito() -> void:
-		urto = 1.0
+		var peso := clampf(1.9 / maxf(1.0, altezza * scale.y), 0.45, 1.0)      # i grandi cedono poco: a 25 gradi sembravano di gomma
+		_urto_v = minf(_urto_v + 33.0 * peso, 45.0 * peso)
+		urto_lato = -urto_lato
 
 	func muori() -> void:
+		if perno != null:
+			_da = perno.transform
 		morto = true
+		in_gesto = false
 		fine = 0.0
 		_segno_elite(false)
 
 	func rialza() -> void:
 		morto = false
 		fine = 0.0
+		_azzera()
 		_segno_elite(true)
+
+
+## Quanto è caduta una cosa che cade: accelera, tocca terra a `quando` e fa un rimbalzo alto `salto` (0 … 1 = in terra).
+static func caduta(x: float, quando: float, salto := 0.1) -> float:
+	if x < quando:
+		return pow(x / quando, 2.0)
+	var k := (x - quando) / maxf(0.01, quando * 0.7)
+	return 1.0 - salto * 4.0 * k * (1.0 - k) if k < 1.0 else 1.0
 
 
 class Lanterna:
@@ -878,27 +1063,64 @@ class Lanterna:
 		Mostri._mesh["carta"] = m
 		return m
 
-	func anima(dt: float) -> void:
+	func punta() -> Vector3:
+		return perno.transform * (Vector3(0, 0.66, 0) * scala)
+
+	func anima(_dt: float) -> void:
 		var su := sin(t * 1.9 + fase) * 0.12 * scala
-		var avanti := clampf(vel / 6.0, 0.0, 1.0)
+		var corre := clampf(vel / 6.0, 0.0, 1.0)
 		if morto:
-			# la fiamma si spegne, la lanterna cade e si accartoccia
+			# lo spirito la lascia: la fiamma si strozza, la lanterna cade, rimbalza su un fianco e la carta si affloscia
 			carta_mi.material_override = mat_spenta
-			fiamma.visible = false
-			perno.position.y = lerpf(quota, 0.25 * scala, fine * fine)
-			perno.rotation.z = lerpf(0.0, 1.35, fine)
-			perno.scale = Vector3(1.0 + 0.15 * fine, 1.0 - 0.35 * fine, 1.0 + 0.15 * fine)
+			fiamma.visible = fine < 0.12
+			fiamma.scale = Vector3.ONE * (1.0 - fine / 0.12)
+			var giu := Mostri.caduta(fine, 0.5, 0.14)
+			var piatta := smoothstep(0.45, 0.9, fine)
+			var a_terra := Transform3D(Basis(Vector3.BACK, 1.35) * Basis.from_scale(Vector3(1.0 + 0.15 * piatta, 1.0 - 0.35 * piatta, 1.0 + 0.15 * piatta)), Vector3(_da.origin.x, 0.25 * scala, _da.origin.z))
+			perno.transform = _da.interpolate_with(a_terra, giu)
 			return
 		carta_mi.material_override = mat_accesa
 		fiamma.visible = true
-		var sc := 1.0 + 0.18 * sin(colpo * PI)
-		perno.scale = Vector3.ONE * sc
-		perno.position = Vector3(0, quota + su, sin(colpo * PI) * 0.7 * scala)
-		perno.rotation.x = avanti * 0.35 + sin(colpo * PI) * 0.5 - urto * 0.3
-		perno.rotation.z = sin(t * 1.3 + fase) * 0.08 + urto * 0.25 * sin(t * 40.0)
+		var alza := 0.0
+		var avanza := 0.0
+		var china := 0.0
+		var giro := 0.0
+		var stira := 1.0
+		var fiato := 1.0                               # quanto arde la fiamma
+		match gesto:
+			"attacco":
+				# la fiammata: si tira indietro e prende fiato (la fiamma si stringe), poi si butta avanti e la soffia
+				alza = 0.18 * carica - 0.14 * affondo
+				avanza = -0.38 * carica + 0.62 * affondo
+				china = -0.6 * carica + 0.95 * affondo + 0.4 * oscilla
+				stira = 1.0 + 0.12 * carica - 0.14 * affondo
+				fiato = 1.0 - 0.5 * carica + 1.3 * affondo
+			"attacco_2":
+				# la giravolta: si torce da una parte, gira su sé stessa inclinata come una trottola e scaglia la fiamma
+				var k := clampf((g - g_segno + 0.26) / 0.26, 0.0, 1.0) if in_gesto else 0.0
+				giro = lerpf(-1.1 * sale, TAU, k * k) + 0.5 * oscilla
+				alza = -0.12 * carica + 0.1 * affondo
+				avanza = -0.2 * carica + 0.5 * affondo
+				china = 0.42 * carica + 0.8 * affondo
+				fiato = 1.0 - 0.35 * carica + 1.3 * affondo
+			"lancio":
+				# la fiamma cresce e la porta in alto, sempre più in fretta su sé stessa e tremando, finché le si rovescia davanti
+				var p := _attesa()
+				alza = (0.12 + 0.34 * p) * carica - 0.16 * affondo
+				avanza = -0.3 * carica + 0.75 * affondo
+				china = -0.4 * carica + 1.05 * affondo + 0.45 * oscilla
+				giro = TAU * p * p * p * (1.0 - torna if _rotto else 1.0)
+				stira = 1.0 + 0.1 * carica - 0.16 * affondo
+				fiato = 1.0 + (0.2 + 1.2 * p + 0.15 * sin(t * 24.0)) * carica + 1.6 * affondo * (1.0 - segue) - 0.45 * segue
+				if carica > 0.0:
+					avanza += 0.035 * p * p * carica * sin(t * 52.0)
+		perno.position = Vector3(0, quota + su + alza * scala, (avanza - 0.12 * urto) * scala)
+		perno.rotation = Vector3(corre * 0.35 + china - urto * 0.4, giro, sin(t * 1.3 + fase) * 0.08 + urto * 0.3 * urto_lato)
+		perno.scale = Vector3(1.0 / sqrt(stira), stira, 1.0 / sqrt(stira))
 		if tremolio > 0.0:
 			perno.position.x = (randf() - 0.5) * 0.04 * tremolio * scala
-		fiamma.scale = Vector3.ONE * (1.0 + 0.6 * colpo + 0.1 * sin(t * 9.0))
+		fiamma.scale = Vector3.ONE * maxf(0.1, fiato + 0.1 * sin(t * 9.0))
+		fiamma.position.y = 0.66 + 0.24 * (fiamma.scale.y - 1.0)
 
 
 class Ombra:
@@ -954,8 +1176,11 @@ class Ombra:
 			manica.material_override = mv
 			manica.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			spalla.add_child(manica)
+			# il polso sale dentro la manica (l'orlo si sfrangia e finisce un palmo prima: a braccia alzate la mano pareva staccata), poi tre
+			# artigli con la punta in giù
+			Mostri._cil(0.022, 0.046, 0.28, Vector3(0, -0.52, 0.035), artiglio, spalla, Vector3(-0.1, 0, 0), 6)
 			for d in range(3):
-				Mostri._cil(0.0, 0.018, 0.17, Vector3(sx * 0.0 + (d - 1) * 0.035, -0.72, 0.06), artiglio, spalla, Vector3(0.35, 0, 0), 4)
+				Mostri._cil(0.022, 0.0, 0.25, Vector3((d - 1) * 0.05, -0.75, 0.012), artiglio, spalla, Vector3(0.3, 0, (d - 1) * 0.18), 5)
 			p.braccia.append(spalla)
 		return p
 
@@ -1002,25 +1227,76 @@ class Ombra:
 		st.generate_normals()
 		return st.commit()
 
+	func punta() -> Vector3:
+		# gli artigli: quelli della destra, o in mezzo alle due mani se colpisce con entrambe
+		var d: Node3D = braccia[0]
+		var s: Node3D = braccia[1]
+		var corpo := d.get_parent() as Node3D
+		var artigli := Vector3(0, -0.8, 0.0)
+		var q := d.transform * artigli
+		if gesto != "attacco":
+			q = (q + s.transform * artigli) * 0.5
+		return perno.transform * corpo.transform * q
+
 	func anima(_dt: float) -> void:
 		var su := sin(t * 1.5 + fase) * 0.08 * scala
-		var avanti := clampf(vel / 6.0, 0.0, 1.0)
+		var corre := clampf(vel / 6.0, 0.0, 1.0)
 		if morto:
-			# si accascia e si dissolve nel suolo
-			perno.position.y = lerpf(quota, -1.6 * scala, fine * fine)
-			perno.scale = Vector3(1.0 + 0.4 * fine, maxf(0.05, 1.0 - 0.6 * fine), 1.0 + 0.4 * fine)
+			# le braccia ricadono, la testa si china e il suolo la inghiotte
+			perno.transform = _da.interpolate_with(Transform3D(Basis.from_scale(Vector3(1.2, 0.8, 1.2)), Vector3(_da.origin.x, -1.9 * scala, _da.origin.z)), fine * fine)
+			cappuccio.rotation.x = lerpf(cappuccio.rotation.x, 0.7, minf(1.0, fine * 1.5))
+			for i in range(braccia.size()):
+				var b: Node3D = braccia[i]
+				b.rotation.x = lerpf(b.rotation.x, -0.1, minf(1.0, fine * 1.5))
+				b.rotation.z = lerpf(b.rotation.z, -0.12 if i == 0 else 0.12, minf(1.0, fine * 1.5))
 			return
+		var alza := 0.0
+		var avanza := 0.0
+		var china := 0.0
+		var torce := 0.0
+		var capo := 0.0
+		# braccia: a riposo avanti, con gli artigli che si muovono piano. [destra, sinistra]: su e giù, in fuori
+		var avanti := [0.0, 0.0]
+		var fuori := [0.0, 0.0]
+		for i in range(2):
+			avanti[i] = -0.55 - corre * 0.4 + sin(t * 2.0 + fase + i) * 0.08
+			fuori[i] = 0.15 + 0.1 * sin(t * 1.3 + i)
+		match gesto:
+			"attacco":
+				# l'artigliata: la destra sale dietro la spalla torcendo il busto, poi strappa dall'alto fin oltre il fianco opposto
+				alza = 0.16 * carica - 0.12 * affondo
+				avanza = -0.28 * carica + 0.7 * affondo
+				china = -0.2 * carica + 0.5 * affondo + 0.12 * oscilla
+				torce = -0.5 * carica + 0.55 * affondo
+				capo = 0.15 * carica - 0.25 * affondo
+				avanti[0] = _tre(avanti[0], -3.0, -1.75) + 1.2 * segue
+				fuori[0] = _tre(fuori[0], 0.4, -0.15) - 0.45 * segue
+				avanti[1] = _tre(avanti[1], -1.05, 0.35)
+				fuori[1] = _tre(fuori[1], 0.1, 0.5)
+			"attacco_2":
+				# la tenaglia: si alza spalancando le braccia, poi le richiude davanti a sé
+				alza = 0.26 * carica - 0.1 * affondo
+				avanza = -0.2 * carica + 0.75 * affondo
+				china = -0.28 * carica + 0.42 * affondo + 0.1 * oscilla
+				capo = -0.3 * carica + 0.1 * affondo
+				for i in range(2):
+					avanti[i] = _tre(avanti[i], -1.3, -1.45)
+					fuori[i] = _tre(fuori[i], 1.55, -0.42)
+			"lancio":
+				# l'invocazione: le mani al cielo, il capo rovesciato, sale piano; poi abbatte le braccia
+				var p := _attesa()
+				alza = (0.15 + 0.35 * p) * carica - 0.16 * affondo
+				avanza = 0.35 * affondo
+				china = -0.16 * carica + 0.5 * affondo + 0.12 * oscilla
+				capo = -0.55 * carica + 0.3 * affondo
+				for i in range(2):
+					avanti[i] = _tre(avanti[i], -2.75, -0.8) + 0.05 * carica * p * sin(t * 38.0 + i * 2.0)
+					fuori[i] = _tre(fuori[i], 0.5 + 0.12 * sin(t * 2.2), 0.3)
 		perno.scale = Vector3.ONE
-		perno.position = Vector3(0, quota + su, sin(colpo * PI) * 0.4 * scala)
-		perno.rotation.x = avanti * 0.3 + sin(colpo * PI) * 0.2 - urto * 0.2
-		cappuccio.rotation.x = -sin(colpo * PI) * 0.3 + sin(t * 0.7 + fase) * 0.05
+		perno.position = Vector3(0, quota + su + alza * scala, (avanza - 0.12 * urto) * scala)
+		perno.rotation = Vector3(corre * 0.3 + china - urto * 0.3, torce, urto * 0.2 * urto_lato)
+		cappuccio.rotation.x = capo + sin(t * 0.7 + fase) * 0.05 - urto * 0.25
 		for i in range(braccia.size()):
 			var b: Node3D = braccia[i]
-			var sx := -1.0 if i == 0 else 1.0
-			# a riposo: braccia avanti, artigli che si muovono piano; colpo: su e poi giù di taglio
-			var alza := 0.0
-			if colpo > 0.0:
-				var k := 1.0 - colpo
-				alza = sin(minf(1.0, k * 2.2) * PI * 0.5) * 2.4 if k < 0.45 else lerpf(2.4, -0.4, minf(1.0, (k - 0.45) * 3.0))
-			b.rotation.x = -0.55 - alza - avanti * 0.4 + sin(t * 2.0 + fase + i) * 0.08
-			b.rotation.z = sx * (0.15 + 0.1 * sin(t * 1.3 + i))
+			b.rotation.x = avanti[i]
+			b.rotation.z = (-1.0 if i == 0 else 1.0) * (float(fuori[i]) + 0.25 * urto)

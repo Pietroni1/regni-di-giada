@@ -5,6 +5,12 @@ extends Node3D
 ##         [--lista=lupo,orso_nero,...] [--posa=fermo|passo|corsa|attacco|morte] [--colonne=6] [--yaw=0.5] [--notte=1] [--su=0.33: altezza della visuale]
 ##         [--dopo=1.6] [--foto=cartella/nome.png] [--zoom=1] [--mira=1.0] [--nomi=0]
 ## Gli obelischi hanno la loro figura (obelischi.gd) e qui si vedono solo con --lista.
+##
+## La striscia di un gesto (note/gesti.md, «Bestie»): tante copie della stessa figura, ferme a istanti diversi, in una foto sola. Più fitte
+## attorno al colpo; una pallina rossa segna la bocca, la zampa, il pugno o la lama nell'istante in cui arriva a segno.
+##         --striscia=attacco,attacco_2|lancio|colpito|morte|passo… [--istanti=12] [--colonne=6] [--viste=lato,dietro,davanti]
+##                    [--corsa=4: le bestie attaccano mentre inseguono, a 4 m/s] [--largo=1: quanto stanno larghe]
+## Nel registro scrive quando il punto che colpisce va più veloce e quando è più avanti, misurati sulla figura vera.
 
 const GRUPPI := {
 	"lupi": ["lupo", "lupo_branco", "lupo_canne", "sciacallo_dune", "lupo_alfa", "lupo_anziano"],
@@ -26,6 +32,7 @@ var _entita: Array = []
 var _t := 0.0
 var _colpo := 0.0
 var _morti := false
+var _sole: DirectionalLight3D
 
 
 func _ready() -> void:
@@ -44,6 +51,9 @@ func _ready() -> void:
 			for k in ["lupi", "bestie", "spiriti", "banditi", "statue", "capi"]:
 				lista.append_array(GRUPPI[k])
 	_ambiente()
+	if _arg.has("striscia"):
+		_striscia(lista, String(_arg.striscia).split(","))
+		return
 	var colonne := int(_arg.get("colonne", str(mini(lista.size(), 6))))
 	var yaw := float(_arg.get("yaw", "0.5"))
 	var mostra_nomi := String(_arg.get("nomi", "1")) != "0"
@@ -124,6 +134,235 @@ func _ready() -> void:
 	cam.current = true
 
 
+# ------------------------------------------------------------------ la striscia di un gesto
+const VISTE := {"lato": PI * 0.5, "dietro": PI - 0.65, "davanti": 0.65}
+
+func _striscia(lista: Array, azioni: PackedStringArray) -> void:
+	var viste := String(_arg.get("viste", "lato,dietro")).split(",")
+	var colonne := int(_arg.get("colonne", "6"))
+	var quanti := int(_arg.get("istanti", "12"))
+	var su := deg_to_rad(16.0)                       # la visuale guarda un po' dall'alto: si vede dove poggiano le zampe
+	# le file, dall'alto in basso: per ogni figura e ogni gesto una vista dopo l'altra, `colonne` istanti per fila
+	var file: Array = []
+	var largo := 0.0
+	var cima := 0.0
+	for ty: String in lista:
+		for azione in azioni:
+			var prova := _figura(ty)
+			if prova == null or prova.corpo == null:
+				push_warning("bestiario: mostro sconosciuto " + ty)
+				continue
+			var alta := prova.corpo.altezza * prova.corpo.scale.y
+			var lunga := _lunga(prova.corpo, ty)              # [da, a] lungo la figura: la coda e il muso
+			var passo := maxf((lunga.y - lunga.x) * 1.12, alta * 0.95) * float(_arg.get("largo", "1"))
+			var m := _misura(prova, azione)
+			prova.queue_free()
+			if m.is_empty():
+				push_warning("bestiario: %s non ha «%s»" % [ty, azione])
+				continue
+			print("%s:%s dura %.3f, a segno %.3f · misurato: avanza più in fretta a %.3f (%.1f m/s), più avanti a %.3f (%.2f m davanti a sé)" % [ty, azione, m.dura, m.segno, m.veloce, m.quanto, m.avanti, m.dove])
+			largo = maxf(largo, passo * colonne)
+			cima = maxf(cima, alta)
+			var tempi := _istanti(float(m.dura), float(m.segno), quanti)
+			for vista in viste:
+				for i in range(0, tempi.size(), colonne):
+					file.append({"ty": ty, "azione": azione, "vista": vista, "tempi": tempi.slice(i, i + colonne), "segno": float(m.segno), "alta": alta, "lunga": lunga, "passo": passo})
+	file.reverse()                                    # la più bassa è la più vicina: si posa per prima
+	var z := 0.0
+	for fila: Dictionary in file:
+		var alta: float = fila.alta
+		for i in range((fila.tempi as Array).size()):
+			var quando: float = fila.tempi[i]
+			var x: float = (i - (colonne - 1) * 0.5) * float(fila.passo)
+			var e := _figura(fila.ty)
+			e.rotation.y = float(VISTE.get(fila.vista, 0.0))
+			e.position = Vector3(x, 0, z) - e.basis.z * ((fila.lunga as Vector2).x + (fila.lunga as Vector2).y) * 0.5
+			_ferma_a(e, fila.azione, quando)
+			var colpo: bool = fila.segno >= 0.0 and absf(quando - float(fila.segno)) < 0.001
+			var l := Label3D.new()
+			l.text = ("%s · %s  " % [fila.ty, fila.azione] if quando == 0.0 else "") + ("%.2f" % quando) + (" ◄" if colpo else "")
+			l.font_size = 40
+			l.pixel_size = alta * 0.0021
+			l.outline_size = 12
+			l.modulate = Color(1.0, 0.45, 0.35) if colpo else Color.WHITE
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.no_depth_test = true
+			l.position = Vector3(x, -alta * 0.02, z + alta * 0.62)
+			add_child(l)
+			if colpo and not _arg.has("corsa"):               # (in corsa la posa la cambiano le zampe, dopo: il punto non starebbe sul muso)
+				_segna(e.corpo.global_transform * _punta(e.corpo, fila.azione), alta * 0.035)
+		z -= alta * 1.28 / tan(su) + float(fila.passo) * 0.5      # quanto stare indietro perché una fila non copra l'altra
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	# in piedi, di profondità z, sullo schermo una cosa sta a (altezza · cos − z · sin): il quadro prende dalla prima fila all'ultima
+	var basso := -cima * 0.35
+	var alto := cima * 1.45 * cos(su) + (-z) * sin(su) - cima * 1.28 * cos(su)
+	var forma := get_viewport().get_visible_rect().size
+	cam.size = maxf(alto - basso, largo * forma.y / forma.x) / float(_arg.get("zoom", "1"))
+	var lontana := -z * 0.6 + cima * 4.0
+	cam.far = lontana * 3.0
+	var meta := Vector3(0, cos(su), -sin(su)) * (alto + basso) * 0.5
+	cam.position = meta + Vector3(0, sin(su), cos(su)) * lontana
+	cam.rotation.x = -su
+	add_child(cam)
+	cam.current = true
+	_sole.directional_shadow_max_distance = lontana * 2.0
+	_sole.rotation_degrees = Vector3(-62, 25, 0)
+
+
+## Da dove a dove arriva una figura lungo il suo asse (metri): serve a non farle accavallare.
+func _lunga(c: Personaggio, ty: String) -> Vector2:
+	if c.scheletro == null:
+		return Vector2(-0.5, 0.5) * _larghezza(ty) * 1.5
+	var r := Vector2(99.0, -99.0)
+	for i in range(c.scheletro.get_bone_count()):
+		var q := c.global_transform.affine_inverse() * c.scheletro.global_transform * c.scheletro.get_bone_global_pose(i).origin
+		r = Vector2(minf(r.x, q.z), maxf(r.y, q.z))
+	var bordo := c.altezza * c.scale.y * 0.22
+	return Vector2(r.x - bordo, r.y + bordo * 2.0)
+
+
+## Una copia della figura, sempre uguale: stesso caso (il respiro, la fase, l'arma), stessi secondi già passati.
+func _figura(ty: String) -> Entita:
+	seed(11)
+	var e: Entita = null
+	if ty.begins_with("@"):
+		e = Entita.new()
+		e.corpo = Personaggio.quadrupede("animali", ty.substr(1), null) if not ty.begins_with("@creatura") else Personaggio.creatura(ty.substr(1))
+		if e.corpo == null:
+			return null
+		e.add_child(e.corpo)
+	elif Dati.MOBS.has(ty):
+		e = Entita.da_info({"id": 1, "k": "m", "ty": ty, "n": ty, "x": 0.0, "z": 0.0, "r": 0.0, "hp": 100.0, "mhp": 100.0, "lvl": 1})
+	if e == null:
+		return null
+	add_child(e)
+	e.set_process(false)
+	if e.corpo is Mostri.Fluttuante:
+		for i in range(150):                          # si desta e si assesta
+			e.corpo.muovi(1.0 if i < 60 else 0.0, 1.0 / 60.0)
+	return e
+
+
+## Ferma la figura a `quando` secondi dall'inizio di un gesto (o della morte, o del passo). `--corsa=4`: lo fa mentre insegue a 4 m/s.
+func _ferma_a(e: Entita, azione: String, quando: float) -> void:
+	var c := e.corpo
+	if c is Mostri.Fluttuante:
+		var f := c as Mostri.Fluttuante
+		match azione:
+			"morte": f.muori()
+			"colpito": f.colpito()
+			"lancio": f.lancia()
+			_:
+				f.attacchi = [azione]
+				f.attacca()
+		var passi := int(round(quando * 240.0))
+		for i in range(passi):
+			f.muovi(0.0, 1.0 / 240.0)
+		return
+	if c.player == null or not c.player.has_animation(azione):
+		return
+	var corre := float(_arg.get("corsa", "0"))
+	if corre > 0.0 and c is Bestia:
+		# attacca mentre insegue: il gesto vero, fotogramma per fotogramma, con le zampe che corrono sotto
+		c.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		for i in range(48):
+			c.muovi(corre, 1.0 / 60.0)
+			c.player.advance(1.0 / 60.0)
+		c.fai(azione)
+		for i in range(int(round(quando * 120.0))):
+			c.muovi(corre, 1.0 / 120.0)
+			c.player.advance(1.0 / 120.0)
+		return
+	c.player.play(azione, 0.0)
+	c.player.seek(quando, true)
+	c.player.pause()
+
+
+## Il punto che colpisce, nello spazio della figura: dalle misure (osso e punta) o, per le figure da codice, dalla figura stessa.
+func _punta(c: Personaggio, azione: String) -> Vector3:
+	if c is Mostri.Fluttuante:
+		return (c as Mostri.Fluttuante).punta()
+	var m := Gesti.di(azione, c.famiglia)
+	var p: Array = m.get("punta", [])
+	if c.scheletro == null or p.size() != 3:
+		return Vector3.ZERO
+	var i := c.scheletro.find_bone(String(m.osso))
+	if i < 0:
+		i = Destrieri.osso(c.scheletro, String(m.osso))
+	return c.global_transform.affine_inverse() * c.scheletro.global_transform * c.scheletro.get_bone_global_pose(i) * Vector3(p[0], p[1], p[2])
+
+
+## Quanto dura un gesto, quando arriva a segno secondo le misure e quando ci arriva davvero: il punto che colpisce si segue ogni 1/240 di secondo.
+func _misura(e: Entita, azione: String) -> Dictionary:
+	var c := e.corpo
+	var r := {"dura": 0.0, "segno": -1.0, "veloce": 0.0, "quanto": 0.0, "avanti": 0.0, "dove": -99.0}
+	if c is Mostri.Fluttuante:
+		var f := c as Mostri.Fluttuante
+		_ferma_a(e, azione, 0.0)
+		r.dura = f.g_dura if f.in_gesto else (1.2 if azione == "morte" else 0.5)
+		r.segno = f.g_segno if f.in_gesto else -1.0
+	elif c.player != null and c.player.has_animation(azione):
+		r.dura = c.player.get_animation(azione).length
+		r.segno = Gesti.segno(azione, c.famiglia)
+	else:
+		return {}
+	if _arg.has("corsa"):
+		return r
+	var prima := Vector3.ZERO
+	for i in range(int(float(r.dura) * 240.0)):
+		if c is Mostri.Fluttuante:
+			c.muovi(0.0, 1.0 / 240.0)
+		else:
+			_ferma_a(e, azione, (i + 1) / 240.0)
+		var q := _punta(c, azione)
+		if i > 0:
+			var v := (q.z - prima.z) * 240.0
+			if v > float(r.quanto):
+				r.quanto = v
+				r.veloce = (i + 1) / 240.0
+			if q.z > float(r.dove):
+				r.dove = q.z
+				r.avanti = (i + 1) / 240.0
+		prima = q
+	return r
+
+
+## Gli istanti della striscia: quattro stretti attorno al colpo, gli altri divisi fra la carica e il ritorno.
+func _istanti(dura: float, segno: float, quanti: int) -> Array:
+	var r: Array = []
+	if segno < 0.0:
+		for i in range(quanti):
+			r.append(dura * i / float(quanti - 1))
+		return r
+	var prima := (quanti - 4) / 2
+	var dopo := quanti - 4 - prima
+	for i in range(prima):
+		r.append((segno - 0.11) * i / float(maxi(1, prima - 1)))
+	for d in [-0.066, -0.033, 0.0, 0.05]:
+		r.append(segno + d)
+	for i in range(dopo):
+		r.append(lerpf(segno + 0.05, dura, (i + 1) / float(dopo)))
+	return r
+
+
+func _segna(dove: Vector3, raggio: float) -> void:
+	var mi := MeshInstance3D.new()
+	var sf := SphereMesh.new()
+	sf.radius = raggio
+	sf.height = raggio * 2.0
+	mi.mesh = sf
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.08, 0.05)
+	m.no_depth_test = true
+	m.render_priority = 10
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.global_position = dove
+
+
 ## Spazio occupato da una figura nella fila (metri).
 func _larghezza(ty: String) -> float:
 	if ty.begins_with("@"):
@@ -164,6 +403,7 @@ func _ambiente() -> void:
 	sole.shadow_enabled = true
 	sole.directional_shadow_max_distance = 80.0
 	add_child(sole)
+	_sole = sole
 	var terra := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(2000, 2000)
@@ -202,7 +442,7 @@ func _process(dt: float) -> void:
 		for e: Entita in _entita:
 			if e.corpo != null:
 				e.corpo.muori()
-	var quando := float(_arg.get("dopo", "1.6"))
+	var quando := float(_arg.get("dopo", "0.3" if _arg.has("striscia") else "1.6"))
 	if _t >= quando and _arg.has("foto"):
 		get_viewport().get_texture().get_image().save_png(String(_arg.foto))
 		print("foto: ", _arg.foto)

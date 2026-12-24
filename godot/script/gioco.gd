@@ -462,7 +462,7 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 			fra = s.corpo.manca_al_colpo()
 			if come >= 2:
 				if s != me:
-					fra = minf(fra, 0.12)
+					fra = minf(fra, 0.5)            # la freccia parte quando il gesto lascia la corda, non prima
 				fra += fx.tiro(s, d, come == 3, fra)
 		else:
 			var sk := String(m.get("sk", ""))
@@ -676,7 +676,7 @@ func _su_fx(m: Dictionary) -> void:
 				var ms := float(m.get("ms", 2000))
 				lanci_nemici[s.id] = {"nome": String(m.get("n", "Lancio")), "fine": ora() + ms, "durata": ms}
 				if s.corpo != null:
-					s.corpo.lancia()
+					s.corpo.carica_colpo(ms, float(m.get("r", 0)) > 0.0)
 				if float(m.get("r", 0)) > 0.0:
 					# lancio ad area: il cerchio a terra dice da dove togliersi (o chi interrompere)
 					fx.anello(s.global_position, Color(1.0, 0.25, 0.12), float(m.r), ms / 1000.0, 0.05, 1.0)
@@ -689,11 +689,13 @@ func _su_fx(m: Dictionary) -> void:
 					hud.numero(_sopra(s) + Vector3(0, 0.4, 0), "INTERROTTO", Color(0.5, 0.85, 1.0), 1.3)
 					fx.scintille(s.testa(), Color(0.5, 0.85, 1.0), 16, 5.0, 0.4)
 					lotta.interrotto(s)
+					if s.corpo != null:
+						s.corpo.smetti()
 		"slam":
 			fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(1.0, 0.25, 0.12), float(m.get("r", 5)), 0.6, 0.2, 1.0)
 			fx.scuoti(0.5)
 			lotta.schianto(Dati.suolo(float(m.x), float(m.z)), float(m.get("r", 5)))
-			if s != null and s.corpo != null:
+			if s != null and s.corpo != null and not s.corpo.impegnato():       # chi lo caricava sta già calando il colpo
 				s.corpo.attacca()
 		"warn":
 			creature.avviso(Dati.suolo(float(m.x), float(m.z)), float(m.get("r", 4)), m.has("trap"))

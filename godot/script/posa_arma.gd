@@ -45,11 +45,14 @@ var prima: Callable                      # che cosa fare fra l'animazione e ques
 
 func _process_modification() -> void:
 	_arco_dopo = false
+	seconda = 0.0
 	if prima.is_valid():
 		prima.call(get_skeleton())
 	_principale()
 	if _arco_dopo:
 		_arco()
+	elif seconda > 0.001:
+		_seconda_mano(seconda)
 
 
 func _principale() -> void:
@@ -91,6 +94,39 @@ func _principale() -> void:
 			var pol := float(c.get("pollice", 1.0)) * curl
 			_ruota(sk, _osso(sk, "hand_%s_thumb2" % lato), Vector3.RIGHT, float(sg.curl) * 25.0 * pol)
 			_ruota(sk, _osso(sk, "hand_%s_thumb3" % lato), Vector3.RIGHT, float(sg.curl) * 30.0 * pol)
+
+
+# ------------------------------------------------------------------ la seconda mano sull'arma
+## I gesti sono disegnati sulle spalle dell'uomo e agli altri corpi arrivano solo le rotazioni: sulla donna, 13 cm più stretta di spalle, nei colpi a
+## due mani la sinistra passava una spanna oltre il manico. Finché il gesto la vuole sull'arma il pugno torna sull'asse, alla stessa altezza sul manico;
+## il gomito resta dalla parte dov'era e la mano voltata com'era. Sull'uomo non cambia niente.
+const CENTRO_R := Vector3(-0.028, 0.095, 0.0)        # centro del pugno e direzione dell'arma nello spazio dell'osso della mano (PRESE in moto.py)
+const CENTRO_L := Vector3(0.028, 0.095, 0.0)
+const ASSE_SPADA := Vector3(0.0, 0.7431, 0.6691)
+const ASSE_BASTONE := Vector3(-0.788, -0.128, 0.6022)
+var seconda := 0.0                       # quanto (0..1): lo dice il gesto, a ogni fotogramma (Personaggio._dopo_animazione)
+var bastone := false
+
+
+func _seconda_mano(w: float) -> void:
+	var sk := get_skeleton()
+	var destra := sk.find_bone("hand_R")
+	var su := sk.find_bone("upper_arm_L")
+	var av := sk.find_bone("forearm_L")
+	var ma := sk.find_bone("hand_L")
+	if destra < 0 or su < 0 or av < 0 or ma < 0:
+		return
+	var gr := sk.get_bone_global_pose(destra).orthonormalized()
+	var gm := sk.get_bone_global_pose(ma)
+	var asse := (gr.basis * (ASSE_BASTONE if bastone else ASSE_SPADA)).normalized()
+	var saldo := gr * CENTRO_R
+	var pugno := gm.orthonormalized() * CENTRO_L
+	var spalla := sk.get_bone_global_pose(su).origin
+	var gomito := sk.get_bone_global_pose(av).origin
+	_ik(sk, "L", gm.origin + saldo + asse * (pugno - saldo).dot(asse) - pugno, gomito - (spalla + gm.origin) * 0.5, w)
+	var g := sk.get_bone_global_pose(ma)
+	g.basis = gm.basis
+	sk.set_bone_global_pose(ma, g)
 
 
 # ------------------------------------------------------------------ posa dell'arco (cinematica inversa a due ossa)

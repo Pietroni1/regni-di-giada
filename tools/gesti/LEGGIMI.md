@@ -57,7 +57,7 @@ Per un giro su sé stessi: pose col bacino a 120°, 240°, 360° (fra una e l'al
 ### I campi di `@gesto`
 `segni` quando arriva a segno · `scia` [da, a] quando l'arma lascia la scia (attorno al colpo: di solito da −0,10 a +0,12) · `libero` da quando può partirne un
 altro · `anello=True` guardie e `lancio` · `sella=True` in sella, solo dalla vita in su, parte e finisce in `sella(arma)` · `corda=[da, a]` la mano destra tiene la
-corda dell'arco (a = scocca) · `freccia=t` da quando la freccia è in mano · `mano='R' | 'L' | 'piede_R' | 'piede_L'` che cosa colpisce, se non è l'arma (per i
+corda dell'arco (a = scocca) · `freccia=t` da quando la freccia è in mano · `due` non si scrive: lo misura `gesti.py` (quando la sinistra sta sull'impugnatura) · `mano='R' | 'L' | 'piede_R' | 'piede_L'` che cosa colpisce, se non è l'arma (per i
 controlli) · `da='lancio'` se parte da un altro anello invece che dalla guardia · `intero=t` **fino a quell'istante il gesto comanda anche le gambe pure se chi
 gioca cammina**: serve agli scatti, ai salti e ai giri su sé stessi (di solito, camminando, il gesto vale solo dalla vita in su).
 

@@ -1181,7 +1181,7 @@ def componi(chiavi, frusta=1.0, arma=None):
     ferme = [i for i, c in enumerate(chiavi) if len(c) > 2 and 'ferma' in c[2]]
     ris = [x.risolvi() for x in pose]
     Q, P = np.stack([r[0] for r in ris]), np.stack([r[1] for r in ris])
-    t = np.arange(int(round(ks[-1] * FPS)) + 1) / FPS
+    t = np.minimum(np.arange(int(round(ks[-1] * FPS)) + 1) / FPS, ks[-1])                # (arrotondata per eccesso, l'ultimo fotogramma aveva i piedi a zero)
     q = np.zeros((len(t), N, 4))
     segm = np.diff(ks)
 

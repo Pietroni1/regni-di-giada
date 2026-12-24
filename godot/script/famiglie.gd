@@ -131,21 +131,13 @@ class Desta:
 	extends Mostri.Fluttuante
 	var desta := 0.0             # 0 addormentata (parte del paesaggio) … 1 sveglia
 	var _sveglia := 0.0          # secondi di veglia rimasti dopo l'ultima mossa
-	var soffio := 0.0            # 1 → 0 durante un lancio (spore, sputo)
 
 	func muovi(v: float, dt: float) -> void:
-		if v > 0.25 or colpo > 0.0 or urto > 0.0 or soffio > 0.0:
+		if v > 0.25 or in_gesto or absf(urto) > 0.05:
 			_sveglia = 5.0
 		_sveglia = maxf(0.0, _sveglia - dt)
 		desta = move_toward(desta, 1.0 if (_sveglia > 0.0 and not morto) else (desta if morto else 0.0), dt * 2.4)
-		soffio = maxf(0.0, soffio - dt / 1.1)
 		super.muovi(v, dt)
-
-	func lancia() -> float:
-		if not morto:
-			soffio = 1.0
-			_sveglia = 5.0
-		return 0.0
 
 
 # ------------------------------------------------------------------ Armi dei Caduti
@@ -161,6 +153,8 @@ class ArmaErrante:
 	var a_riposo := PI           # angolo dell'arma da sveglia: PI = punta in giù (spada), 0 = punta in su
 	var y_piantata := 0.7
 	var giro := 0.0
+	var lunga := 1.0             # dov'è la punta, lungo l'arma
+	var _arma_da := Transform3D.IDENTITY     # com'era l'arma quando lo spirito l'ha lasciata
 
 	static func crea(ty: String, r: Dictionary, sc: float) -> Personaggio:
 		var p := ArmaErrante.new()
@@ -180,6 +174,8 @@ class ArmaErrante:
 				p.quota = 1.55 * sc
 				p.y_piantata = (0.72 if grado == 1 else 0.84) * sc
 				p.altezza = 1.95 * sc
+				p.lunga = 1.0 if grado == 1 else 1.16
+				p.gesti = {"attacco": [1.0, 0.4], "attacco_2": [1.1, 0.46]}
 				p._spirito(Vector3(0, -0.02, 0), 0.5, luce)
 			"lancia":
 				var legno := Forme.opaco(Color(0.2, 0.13, 0.09), 0.7)
@@ -197,6 +193,8 @@ class ArmaErrante:
 				p.quota = 1.35 * sc
 				p.y_piantata = 0.72 * sc
 				p.altezza = 2.9 * sc
+				p.lunga = 1.9
+				p.gesti = {"attacco": [1.05, 0.42], "attacco_2": [1.1, 0.46]}
 				p._spirito(Vector3(0, 0.35, 0), 0.5, luce)
 			"stendardo":
 				p._stendardo(r, luce)
@@ -204,6 +202,8 @@ class ArmaErrante:
 				p.quota = 0.5 * sc
 				p.y_piantata = 0.0
 				p.altezza = 3.9 * sc
+				p.lunga = 3.9
+				p.gesti = {"attacco": [1.15, 0.46], "attacco_2": [1.2, 0.5]}
 		return p
 
 	## La fiammella fredda: lo spirito che impugna l'arma.
@@ -258,46 +258,108 @@ class ArmaErrante:
 			fiamme.append(sp)
 			lame.append(pr)
 
+	func punta() -> Vector3:
+		if forma == "stendardo" and gesto != "attacco_2":
+			return perno.transform * ((lame[1] as Node3D).transform * Vector3(0, -0.85 * scala, 0))
+		return perno.transform * (arma.transform * Vector3(0, lunga, 0))
+
+	func muori() -> void:
+		_arma_da = arma.transform
+		super.muori()
+
 	func anima(dt: float) -> void:
 		var d := Famiglie._morbido(desta)
 		var su := sin(t * 1.7 + fase) * 0.1 * scala
-		var avanti := clampf(vel / 5.0, 0.0, 1.0)
-		var s := sin(colpo * PI)                       # il colpo: l'arma si mette di punta e affonda
-		var carica := sin(soffio * PI)                 # il lancio: si tira indietro, poi scatta col colpo
+		var corre := clampf(vel / 5.0, 0.0, 1.0)
 		if spirito != null:
 			spirito.visible = not morto and d > 0.05
-			spirito.scale.y = fiamma_alta * scala * (0.35 + 0.65 * d) * (1.0 + 0.12 * sin(t * 8.0 + fase)) + 0.3 * s
-			spirito.position = arma.transform * presa + Vector3(0, spirito.scale.y * 0.32, 0)
 		for f2 in fiamme:
 			(f2 as MeshInstance3D).visible = not morto and d > 0.05
 		if morto:
-			# lo spirito la lascia: cade e resta a terra
-			var f := fine * fine
-			perno.position = Vector3(0, lerpf(perno.position.y, 0.12 * scala, f), 0)
-			arma.rotation = Vector3(lerpf(arma.rotation.x, PI * 0.5 - 0.04, f), arma.rotation.y, lerpf(arma.rotation.z, 0.0, f))
+			# lo spirito la lascia: cade di schianto, rimbalza appena e resta a terra
+			var f := Mostri.caduta(fine, 0.62 if forma == "stendardo" else 0.45, 0.07)
+			perno.transform = _da.interpolate_with(Transform3D(Basis.IDENTITY, Vector3(_da.origin.x, 0.12 * scala, _da.origin.z)), f)
+			arma.transform = _arma_da.interpolate_with(Transform3D(Basis.from_euler(Vector3(PI * 0.5 - 0.04, 0.3, 0.0)) * Basis.from_scale(Vector3.ONE * scala), Vector3.ZERO), f)
 			for i in range(lame.size()):
 				var pr: Node3D = lame[i]
-				pr.position.y = lerpf(pr.position.y, 0.1 * scala, f)
+				pr.position.y = lerpf(pr.position.y, 0.0, f)
 				var lama_n := pr.get_child(0) as Node3D
 				lama_n.rotation.x = lerpf(PI, PI * 0.5, f)
 			return
-		# piantata nel terreno (storta, ferma) → sveglia (fluttua, si inclina in corsa, affonda di punta)
-		var punta := clampf(0.55 * avanti + s - 0.35 * carica, -0.4, 1.0)
-		if forma == "stendardo":
-			punta *= 0.28          # lo stendardo resta quasi dritto: si china appena
-		var ang := lerpf(a_riposo, PI * 0.5, punta)
+		# piantata nel terreno (storta, ferma) → sveglia: fluttua e in corsa si mette quasi di punta. Nei gesti comanda il gesto
+		var ang := lerpf(a_riposo, PI * 0.5, (0.15 if forma == "stendardo" else 0.55) * corre)
+		var alza := 0.0
+		var avanza := 0.0
+		var torce := 0.0
+		var rollio := 0.0
+		match forma + ":" + gesto:
+			"spada:attacco", "lancia:attacco":
+				# la stoccata: si mette di punta e arretra, poi affonda dritta
+				ang = _tre(ang, PI * 0.5 - 0.16, PI * 0.5 + 0.04)
+				alza = 0.12 * carica - 0.12 * affondo
+				avanza = -0.68 * carica + (1.4 if forma == "spada" else 1.15) * affondo
+				rollio = -0.9 * carica + 0.25 * oscilla
+			"spada:attacco_2":
+				# il fendente a ruota: la punta passa dietro, sale, e scende di taglio senza mai tornare indietro (un giro intero)
+				ang = lerpf(lerpf(lerpf(ang, TAU - 0.65, sale), TAU + 1.6, scatto), ang + TAU, torna) + 0.45 * segue
+				alza = 0.42 * carica - 0.3 * affondo
+				avanza = -0.38 * carica + 0.85 * affondo
+				rollio = PI * 0.5 * sale * (1.0 - torna)          # taglia di filo, non di piatto
+			"lancia:attacco_2":
+				# la spazzata: si stende di lato e falcia l'arco davanti a sé
+				ang = _tre(ang, PI * 0.5 - 0.05, PI * 0.5 + 0.08)
+				torce = _tre(0.0, -1.75, 0.55) + 0.12 * oscilla
+				alza = 0.1 * carica - 0.15 * affondo
+				avanza = -0.3 * carica + 0.45 * affondo
+			"spada:lancio", "lancia:lancio":
+				# l'affondo caricato: prende la mira, arretra sempre più girando su sé stessa, poi parte
+				var p := _attesa()
+				ang = _tre(ang, PI * 0.5 - 0.1, PI * 0.5 + 0.03)
+				avanza = -(0.45 + 0.75 * p) * carica + 1.9 * affondo
+				alza = 0.18 * carica - 0.1 * affondo
+				rollio = 5.0 * TAU * p * p * p * (1.0 - torna if _rotto else 1.0)
+			"stendardo:attacco":
+				# le tre lame si mettono in fila di punta, arretrano e partono insieme; l'asta le accompagna
+				ang = _tre(ang, -0.17, 0.24)
+				alza = 0.12 * carica - 0.08 * affondo
+			"stendardo:attacco_2":
+				# l'asta come una mazza: si rovescia indietro, poi si abbatte davanti e risale
+				ang = _tre(ang, -0.5, 1.02) + 0.06 * oscilla
+				alza = 0.4 * carica - 0.3 * affondo
+				avanza = -0.3 * carica + 0.35 * affondo
+			"stendardo:lancio":
+				# la chiamata: sale mentre le lame le si stringono attorno girando sempre più in fretta; poi si pianta e le lame volano fuori
+				var p := _attesa()
+				alza = (0.35 + 0.65 * p) * carica - 0.42 * affondo
+				ang = _tre(ang, 0.0, 0.0) + 0.05 * oscilla
 		var storta := 0.2 * sin(fase * 3.0)
-		arma.rotation = Vector3(lerpf(a_riposo + storta, ang, d), lerpf(fase, 0.0, d), lerpf(0.14 * cos(fase * 2.0), urto * 0.3 * sin(t * 40.0), d))
-		perno.position = Vector3(0, lerpf(y_piantata, quota + su, d), (s * 1.3 - carica * 0.5 - urto * 0.3) * scala * d)
+		arma.basis = Basis.from_euler(Vector3(lerpf(a_riposo + storta, ang - 0.12 * urto, d), lerpf(fase, 0.0, d), lerpf(0.14 * cos(fase * 2.0), urto * 0.3 * urto_lato, d))) \
+				* Basis(Vector3.UP, rollio * d) * Basis.from_scale(Vector3.ONE * scala)
+		perno.position = Vector3(0, lerpf(y_piantata, quota + su + alza * scala, d), (avanza - 0.25 * urto) * scala * d)
+		perno.rotation.y = torce * d
+		if spirito != null:
+			# la fiamma segue l'arma dov'è adesso (messa prima di muoverla, quando l'asta si abbatte restava un metro indietro)
+			spirito.scale.y = fiamma_alta * scala * (0.35 + 0.65 * d) * (1.0 + 0.12 * sin(t * 8.0 + fase)) + 0.35 * affondo + (0.7 * _attesa() * carica if gesto == "lancio" else 0.0)
+			spirito.position = arma.transform * presa + Vector3(0, spirito.scale.y * 0.32, 0)
 		if forma == "stendardo":
-			giro += dt * (0.5 + 1.2 * d + 5.0 * s + 3.0 * carica)
-			var r := (1.05 + 0.5 * s + 0.35 * carica) * scala
+			var chiama := gesto == "lancio"
+			giro += dt * (0.5 + 1.2 * d + (10.0 * _attesa() * carica + 6.0 * affondo if chiama else 0.0))
+			var r := 1.05
+			var y := 1.9
+			var apre := 0.2
+			if chiama:
+				r = _tre(r, 0.62, 3.0)
+				y = _tre(y, 2.5, 0.75)
+				apre = _tre(apre, 0.05, 1.25)
+			var fila := sale * (1.0 - torna) if gesto == "attacco" else 0.0        # quanto le lame sono in fila davanti
 			for i in range(lame.size()):
 				var pr: Node3D = lame[i]
 				var a := giro + TAU * float(i) / 3.0
 				# da ferme le tre lame stanno piantate attorno all'asta
-				pr.position = Vector3(cos(a) * r, lerpf(0.7 * scala, (1.9 + 0.25 * sin(t * 2.0 + i)) * scala, d), sin(a) * r)
-				pr.rotation = Vector3(0.0, -a, lerpf(0.15, 0.5 * s + 0.2, d))
+				var gira := Vector3(cos(a) * r, lerpf(0.7, y + 0.25 * sin(t * 2.0 + i) * (1.0 - fila), d), sin(a) * r)
+				var schiera := Vector3((i - 1.0) * 0.55, 1.75 + (0.35 if i == 1 else 0.0), 0.55 - 0.75 * carica + 1.75 * affondo)
+				pr.position = gira.lerp(schiera, fila) * scala
+				pr.rotation = Vector3(-PI * 0.5 * fila, lerp_angle(-a, 0.0, fila), lerpf(0.15, apre, d) * (1.0 - fila))
 
 
 # ------------------------------------------------------------------ Micelio
@@ -310,11 +372,15 @@ class Fungo:
 	var alto_salto := 0.34
 	var passo := 6.0             # saltelli al secondo × PI
 	var affonda := 0.1
+	var forma := "punta"
+	var cima := 0.6              # dov'è la cima della cappella, sopra il gambo
 
 	static func crea(ty: String, r: Dictionary, sc: float) -> Personaggio:
 		var p := Fungo.new()
 		p.scala = sc
 		var forma := String(r.forma)
+		p.forma = forma
+		p.gesti = {"attacco": [1.0, 0.42], "attacco_2": [1.05, 0.45]}
 		p.perno = Node3D.new()
 		p.add_child(p.perno)
 		var corpo := Node3D.new()
@@ -344,6 +410,7 @@ class Fungo:
 				cs = 0.95
 				p.alto_salto = 0.22
 				p.passo = 5.0
+				p.gesti = {"attacco": [1.05, 0.44], "attacco_2": [1.1, 0.46]}
 			"patriarca":
 				gh = 0.8
 				gr = [0.3, 0.44]
@@ -351,8 +418,10 @@ class Fungo:
 				cs = 0.45
 				p.alto_salto = 0.12
 				p.passo = 3.4
+				p.gesti = {"attacco": [1.2, 0.5], "attacco_2": [1.2, 0.48]}
 		p.altezza = (gh + (cr * 1.15 if forma == "punta" else cr * cs * (2.0 if forma == "alto" else 1.0)) + 0.5) * sc
 		p.affonda = 0.11 * sc
+		p.cima = cr * 1.15 if forma == "punta" else cr * cs * (2.0 if forma == "alto" else 1.0)
 		# gambo a botte, radici al posto dei piedi, il collare sotto la cappella
 		Mostri._cil(gr[0], gr[1], gh, Vector3(0, 0.1 + gh * 0.5, 0), gambo, corpo, Vector3.ZERO, 10)
 		Mostri._sfera(gr[1] * 1.02, Vector3(0, 0.13, 0), gambo, corpo, Vector3(1.0, 0.5, 1.0))
@@ -436,15 +505,18 @@ class Fungo:
 		corpo.add_child(p.sbuffo)
 		return p
 
-	func lancia() -> float:
-		if not morto and sbuffo != null:
+	## Le spore partono quando arriva il colpo: sempre per chi soffia, per gli altri solo nel lancio.
+	func a_segno() -> void:
+		if sbuffo != null and (forma == "alto" or gesto == "lancio"):
 			sbuffo.restart()
-		return super.lancia()
 
 	func muori() -> void:
 		super.muori()
 		if sbuffo != null:
 			sbuffo.restart()
+
+	func punta() -> Vector3:
+		return perno.transform * ((cap.get_parent() as Node3D).transform * (cap.transform * Vector3(0, cima, 0)))
 
 	func anima(dt: float) -> void:
 		var d := Famiglie._morbido(desta)
@@ -453,12 +525,11 @@ class Fungo:
 			occhio.visible = d > 0.45 and not morto
 			occhio.scale.y = clampf((d - 0.45) * 3.0, 0.05, 1.0)
 		if morto:
-			# si affloscia: il gambo cede, la cappella si rovescia
-			var f := fine * fine
-			perno.position = Vector3(0, -affonda * f, 0)
-			perno.scale = Vector3(1.0 + 0.25 * f, 1.0 - 0.6 * f, 1.0 + 0.25 * f)
-			perno.rotation = Vector3(0.0, 0.0, 0.5 * f)
+			# si affloscia: il gambo cede da un lato, la cappella si rovescia e rimbalza
+			var f := Mostri.caduta(fine, 0.6, 0.08)
+			perno.transform = _da.interpolate_with(Transform3D(Basis.from_euler(Vector3(0.0, _da.basis.get_euler().y, 0.5)) * Basis.from_scale(Vector3(1.25, 0.4, 1.25)), Vector3(_da.origin.x, -affonda, _da.origin.z)), f)
 			cap.rotation = Vector3(0.3 * f, 0.0, 0.7 * f)
+			cap.scale = cap.scale.lerp(Vector3.ONE, minf(1.0, fine * 4.0))
 			return
 		# saltelli: su e giù con lo schiacciamento all'atterraggio
 		var mov := clampf(vel / 2.0, 0.0, 1.0)
@@ -468,15 +539,73 @@ class Fungo:
 			salto = lerpf(salto, roundf(salto / PI) * PI, minf(1.0, dt * 8.0))
 		var hop := absf(sin(salto)) * mov
 		var terra := (1.0 - absf(sin(salto))) * mov
-		var s := sin(colpo * PI)                       # la testata
-		var gonfia := sin(soffio * PI)                 # il soffio di spore: la cappella si gonfia
-		var respiro := 0.02 * sin(t * 1.6 + fase)
-		var sy := 1.0 + 0.16 * hop - 0.14 * terra + respiro - 0.12 * gonfia * (1.0 - soffio)
+		# i gesti: quanto è stirato, chinato, voltato, piegato di lato; dove va; quanto è gonfia la cappella e quanto resta indietro
+		var stira := 1.0
+		var china := 0.0
+		var torce := 0.0
+		var lato := 0.0
+		var alza := 0.0
+		var avanza := 0.0
+		var gonfia := 1.0
+		var ritardo := 0.0
+		match forma + ":" + gesto:
+			"punta:attacco":
+				# la testata: si schiaccia all'indietro come una molla, poi salta e picchia con la punta
+				stira = _tre(1.0, 0.66, 1.16) - 0.16 * oscilla
+				china = _tre(0.0, -0.42, 1.12) + 0.12 * oscilla
+				avanza = -0.16 * carica + 0.8 * affondo
+				alza = 0.42 * sin(PI * clampf((g - g_segno + SCATTO) / 0.34, 0.0, 1.0)) if in_gesto else 0.0
+				ritardo = -0.35 * carica + 0.3 * affondo
+			"punta:attacco_2":
+				# la trottola: si torce, gira su sé stesso e colpisce con la tesa
+				var k := clampf((g - g_segno + 0.24) / 0.24, 0.0, 1.0) if in_gesto else 0.0
+				torce = lerpf(-1.2 * sale, TAU, k * k) + 0.4 * oscilla
+				stira = _tre(1.0, 0.78, 1.0) - 0.1 * oscilla
+				china = _tre(0.0, 0.18, 0.72)
+				avanza = -0.12 * carica + 0.7 * affondo
+				alza = 0.2 * sin(PI * clampf((g - g_segno + 0.2) / 0.4, 0.0, 1.0)) if in_gesto else 0.0
+			"alto:attacco":
+				# lo sbuffo: inspira gonfiandosi all'indietro, poi si china di colpo e soffia
+				stira = _tre(1.0, 0.84, 1.08)
+				china = _tre(0.0, -0.32, 0.72) + 0.12 * oscilla
+				avanza = -0.12 * carica + 0.3 * affondo
+				gonfia = _tre(1.0, 1.34, 0.78) - 0.12 * oscilla
+				ritardo = -0.2 * carica + 0.35 * affondo
+			"alto:attacco_2":
+				# la frustata: si piega tutto da un lato e scatta dall'altro
+				lato = _tre(0.0, 0.62, -0.42) - 0.1 * oscilla
+				torce = _tre(0.0, 0.6, -0.4)
+				china = _tre(0.0, -0.1, 0.62)
+				avanza = -0.1 * carica + 0.35 * affondo
+				gonfia = _tre(1.0, 1.25, 0.82)
+				ritardo = -0.25 * carica + 0.3 * affondo
+			"patriarca:attacco":
+				# lo schianto: si solleva sulle radici, alto quanto può, poi si lascia cadere in avanti con tutta la cappella
+				stira = _tre(1.0, 1.24, 0.7) + 0.14 * oscilla
+				china = _tre(0.0, -0.24, 0.5) + 0.06 * oscilla
+				alza = 0.34 * carica
+				avanza = -0.14 * carica + 0.5 * affondo
+				ritardo = -0.12 * carica + 0.2 * affondo + 0.1 * oscilla
+			"patriarca:attacco_2":
+				# la cappellata: si volta di spalla e falcia con la mensola
+				torce = _tre(0.0, -0.95, 0.75) + 0.06 * oscilla
+				lato = _tre(0.0, -0.22, 0.3)
+				china = _tre(0.0, 0.0, 0.78) + 0.06 * oscilla
+				stira = _tre(1.0, 0.86, 1.04)
+				avanza = -0.12 * carica + 0.42 * affondo
+			"punta:lancio", "alto:lancio", "patriarca:lancio":
+				# la nube: la cappella si gonfia sempre di più tremando e schiaccia il gambo; poi scoppia verso l'alto
+				var p := _attesa()
+				stira = _tre(1.0, 0.92 - 0.16 * p, 1.24) - 0.2 * oscilla
+				gonfia = _tre(1.0, 1.12 + 0.26 * p, 0.8) + 0.02 * p * carica * sin(t * 46.0)
+				china = _tre(0.0, -0.12, 0.2)
+				alza = 0.24 * affondo
+		var sy := (1.0 + 0.16 * hop - 0.14 * terra + 0.02 * sin(t * 1.6 + fase)) * lerpf(1.0, stira, d)
+		perno.position = Vector3(0, (hop * alto_salto + alza) * scala - affonda * (1.0 - d), (avanza - 0.1 * urto) * scala)
+		perno.rotation = Vector3(china + mov * 0.12 - urto * 0.3, torce, lato + urto * 0.22 * urto_lato + 0.05 * sin(salto) * mov)
 		perno.scale = Vector3(1.0 / sqrt(sy), sy, 1.0 / sqrt(sy))
-		perno.position = Vector3(0, hop * alto_salto * scala - affonda * (1.0 - d), s * 0.55 * scala)
-		perno.rotation = Vector3(s * 0.8 + mov * 0.12 - urto * 0.25, 0.0, urto * 0.25 * sin(t * 40.0) + 0.05 * sin(salto) * mov)
-		cap.rotation = Vector3(-0.22 * hop + 0.16 * terra + 0.04 * sin(t * 1.3 + fase), 0.0, 0.05 * sin(t * 1.1 + fase * 2.0) + 0.1 * sin(salto * 0.5) * mov)
-		cap.scale = Vector3.ONE * (1.0 + 0.3 * gonfia)
+		cap.rotation = Vector3(-0.22 * hop + 0.16 * terra + 0.04 * sin(t * 1.3 + fase) + ritardo - 0.2 * urto, 0.0, 0.05 * sin(t * 1.1 + fase * 2.0) + 0.1 * sin(salto * 0.5) * mov)
+		cap.scale = Vector3.ONE * gonfia
 
 
 # ------------------------------------------------------------------ Serpi delle Dune
@@ -484,6 +613,7 @@ class Serpe:
 	extends Desta
 	const N := 30
 	const LUNGA := 3.3
+	const MASCELLA := Vector3(0, -0.07, 0.12)
 	var mm: MultiMesh
 	var testa: Node3D
 	var cappuccio: Node3D
@@ -491,7 +621,7 @@ class Serpe:
 	var gola: MeshInstance3D
 	var sbuffo: GPUParticles3D
 	var apre := 0.0              # quanto è largo il cappuccio (0 = non ne ha)
-	var _sputato := false
+	var mascella: MeshInstance3D
 	var onda := 0.0
 	var raggi: Array = []
 
@@ -500,6 +630,7 @@ class Serpe:
 		p.scala = sc
 		p.apre = float(r.cappuccio)
 		p.altezza = 1.95 * sc
+		p.gesti = {"attacco": [1.05, 0.42], "attacco_2": [1.1, 0.46]} if p.apre >= 1.0 else {"attacco": [0.95, 0.38], "attacco_2": [1.0, 0.42]}
 		p.perno = Node3D.new()
 		p.perno.scale = Vector3.ONE * sc
 		p.add_child(p.perno)
@@ -544,7 +675,7 @@ class Serpe:
 		p.perno.add_child(p.testa)
 		Mostri._sfera(0.21, Vector3(0, 0, 0.1), mt, p.testa, Vector3(1.0, 0.6, 1.45))
 		Mostri._sfera(0.14, Vector3(0, -0.02, 0.36), mt, p.testa, Vector3(0.9, 0.5, 1.15))
-		Mostri._sfera(0.17, Vector3(0, -0.07, 0.12), Mostri._mat[k + ":fascia"], p.testa, Vector3(0.95, 0.35, 1.5))          # la mascella
+		p.mascella = Mostri._sfera(0.17, MASCELLA, Mostri._mat[k + ":fascia"], p.testa, Vector3(0.95, 0.35, 1.5))
 		for sx in [-1.0, 1.0]:
 			Mostri._sfera(0.045, Vector3(sx * 0.15, 0.06, 0.22), Forme.luce(r.occhi, 3.0), p.testa, Vector3(0.6, 1.0, 1.3))
 			Mostri._sfera(0.055, Vector3(sx * 0.14, 0.11, 0.19), Mostri._mat[k + ":fascia"], p.testa, Vector3(1.2, 0.45, 1.7))     # l'arcata: sguardo cattivo
@@ -576,8 +707,15 @@ class Serpe:
 		p._disponi(0.0)
 		return p
 
+	func punta() -> Vector3:
+		return perno.transform * (testa.transform * Vector3(0, -0.05, 0.42))
+
+	func a_segno() -> void:
+		if sbuffo != null:
+			sbuffo.restart()                       # lo Sputabraci sputa in ogni colpo
+
 	## Punto del corpo a `u` (0 coda … 1 testa), in unità della figura.
-	func _punto(u: float, d: float, s: float, carica: float) -> Vector3:
+	func _punto(u: float, d: float) -> Vector3:
 		var rr := 0.17
 		# arrotolata: una spirale sulla sabbia, la testa posata al centro
 		var a := u * TAU * 2.2 + fase
@@ -593,24 +731,44 @@ class Serpe:
 			var v := (u - ug) / (1.0 - ug)
 			var su := Famiglie._morbido(v)
 			p = Vector3(0.1 * sin(t * 1.4 + fase) * v + 0.3 * sin(ug * 10.0 - onda) * 0.35 * (1.0 - v),
-				rr + 1.3 * su - 0.75 * s * v + 0.15 * carica * v,
-				0.4 * sin(v * PI) + 1.35 * s * v * v - 0.5 * carica * v)
+				rr + 1.3 * su,
+				0.4 * sin(v * PI))
+			# i gesti spostano la testa (v = 1) e il collo la segue: raccolto a S mentre si carica, teso come una corda nel colpo
+			var piega := sin(v * PI)
+			p += Vector3(0.3 * urto_lato * v, 0.0, -0.75 * v) * urto + Vector3(0.0, -0.1, 0.16) * piega * urto      # colpita: il collo cede
+			match gesto:
+				"attacco":
+					# il morso: la testa si tira indietro e in alto, poi scatta dritta e in basso
+					p += Vector3(0.0, 0.24 * v, -0.62 * v) * carica + Vector3(0.0, -0.05, 0.3) * piega * carica
+					p += Vector3(0.0, -0.72 * v, (1.0 if gola != null else 1.55) * v * v) * affondo + Vector3(0.0, 0.0, -0.3) * piega * affondo
+				"attacco_2":
+					# il morso di traverso: la testa si porta di lato, da lì taglia davanti a sé
+					p += Vector3(-0.85 * v, 0.05 * v, -0.3 * v) * carica + Vector3(0.25, 0.0, 0.2) * piega * carica
+					p += Vector3(0.38 * v, -0.55 * v, (0.95 if gola != null else 1.4) * v * v) * affondo + Vector3(-0.2, 0.0, -0.25) * piega * affondo
+				"lancio":
+					# si drizza più che può e dondola sempre più largo, a incantare; poi la testa si abbatte in avanti
+					var q := _attesa()
+					p += Vector3((0.1 + 0.2 * q) * sin(t * 4.2) * v, (0.25 + 0.4 * q) * v, -0.5 * v) * carica + Vector3(0.0, 0.0, 0.26) * piega * carica
+					p += Vector3(0.0, -0.78 * v, 1.2 * v * v) * affondo + Vector3(0.0, 0.0, -0.25) * piega * affondo
 		return rotolo.lerp(p, d)
+
+	## Muore: un guizzo indietro, poi il collo cede dalla base e la testa si abbatte per ultima; la coda ha ancora un fremito.
+	func _abbattuta(q: Vector3, u: float, rr: float) -> Vector3:
+		var x := fine * 1.2
+		var v := maxf(0.0, (u - 0.6) / 0.4)
+		q += Vector3(0.2 * urto_lato, 0.12, -0.5) * v * sin(PI * clampf(x / 0.34, 0.0, 1.0))
+		var piatto := Vector3(0.22 * sin(u * 7.0 + fase) + 0.4 * urto_lato * v * v, rr * 0.75, (u - 0.75) * LUNGA * 0.8)
+		var fremito := 0.09 * sin(x * 24.0 - u * 9.0) * (1.0 - u) * exp(-2.6 * x) * smoothstep(0.0, 0.1, x)
+		return q.lerp(piatto, Mostri.caduta(maxf(0.0, x - 0.1 - 0.16 * v), 0.42, 0.06)) + Vector3(fremito, 0.0, 0.0)
 
 	func _disponi(dt: float) -> void:
 		var d := Famiglie._morbido(desta)
-		var s := sin(colpo * PI)
-		var carica := sin(soffio * PI) * (1.0 if soffio > 0.35 else soffio / 0.35)
-		onda += dt * (2.0 + vel * 2.2)
+		onda += dt * (2.0 + vel * 2.2) * (1.0 - fine)
 		var punti: Array[Vector3] = []
 		for i in range(N):
 			var u := float(i) / float(N - 1)
-			var q := _punto(u, d, s, carica)
-			if morto:
-				var f := fine * fine
-				var piatto := Vector3(0.22 * sin(u * 7.0 + fase), float(raggi[i]) * 0.75, (u - 0.75) * LUNGA * 0.8)
-				q = q.lerp(piatto, f)
-			punti.append(q)
+			var q := _punto(u, d)
+			punti.append(_abbattuta(q, u, float(raggi[i])) if morto else q)
 		# ogni anello è allungato lungo la spina e si sovrappone ai vicini: il corpo è un tubo, non una fila di perle
 		for i in range(N):
 			var rr: float = raggi[i]
@@ -626,32 +784,37 @@ class Serpe:
 		var ultimo := punti[N - 1]
 		# la testa guarda lungo il collo (da arrotolata: in avanti, posata)
 		var dir := (ultimo - prima)
-		dir.y = lerpf(0.0, dir.y * 0.25 - 0.3 * s, d)
+		dir.y = lerpf(0.0, dir.y * 0.25 - 0.3 * affondo, d)
 		if dir.length() < 0.001:
 			dir = Vector3(0, 0, 1)
-		var avanti := dir.normalized().lerp(Vector3(0, -0.1 - 0.5 * s, 1).normalized(), 0.65 * d).normalized()
+		# mentre si carica la testa resta puntata sul bersaglio: è il collo che si muove
+		var mira := Vector3((0.5 * carica - 0.3 * affondo) if gesto == "attacco_2" else 0.0, -0.1 - 0.22 * carica - 0.42 * affondo, 1.0)
+		var avanti := dir.normalized().lerp(mira.normalized(), (0.65 + 0.25 * sale * (1.0 - torna)) * d).normalized()
 		testa.position = ultimo + avanti * 0.08
 		testa.basis = Basis.looking_at(-avanti, Vector3.UP)
 		if lingua != null:
 			lingua.visible = not morto and sin(t * 5.0 + fase) > 0.55
 			lingua.scale.z = 0.6 + 0.4 * sin(t * 31.0)
+		# la bocca si apre mentre si carica, è spalancata nello scatto e si chiude di netto sul morso (chi sputa la tiene aperta un momento)
+		var chiude := smoothstep(0.02, 0.09, g - g_segno) if gola == null and gesto != "lancio" else smoothstep(0.2, 0.4, g - g_segno)
+		var bocca := maxf(0.4 * carica, scatto * (1.0 - chiude)) if in_gesto else 0.0
+		if mascella != null:
+			var cardine := Vector3(0, -0.05, -0.08)
+			var apri := Basis(Vector3.RIGHT, 0.75 * bocca * d)
+			mascella.position = cardine + apri * (MASCELLA - cardine)
+			mascella.basis = apri * Basis.from_scale(Vector3(0.95, 0.35, 1.5))
 		if gola != null:
-			gola.scale = Vector3(1.0, 0.7, 1.3) * (0.6 + 0.9 * carica)
+			gola.scale = Vector3(1.0, 0.7, 1.3) * (0.6 + 0.9 * carica * (1.0 if gesto == "lancio" else 0.6))
 		if cappuccio != null:
-			var collo := _punto(0.86, d, s, carica)
-			cappuccio.position = collo
-			cappuccio.basis = Basis.looking_at(-Vector3(avanti.x, 0.0, avanti.z).normalized() if absf(avanti.x) + absf(avanti.z) > 0.01 else Vector3.BACK, Vector3.UP)
-			var largo := apre * d * (1.0 + 0.25 * carica + 0.15 * sin(t * 2.0 + fase) * 0.3) * (0.0 if morto and fine > 0.5 else 1.0)
-			cappuccio.position.y -= 0.12 * largo
-			cappuccio.scale = Vector3(maxf(0.05, largo * 0.92), maxf(0.05, largo * 1.3), 1.0)
+			# il cappuccio segue il collo: ritto mentre minaccia, disteso quando scatta (restando ritto pareva un disco infilato nel collo)
+			var su := Vector3.UP.lerp((punti[N - 3] - punti[N - 7]).normalized(), 0.3 + 0.7 * maxf(affondo, fine)).normalized()
+			var destra := Vector3.UP.cross(Vector3(avanti.x, 0.0, avanti.z).normalized() if absf(avanti.x) + absf(avanti.z) > 0.01 else Vector3.BACK)
+			var largo := apre * d * (1.0 + (0.45 if gesto == "lancio" else 0.22) * carica + 0.045 * sin(t * 2.0 + fase)) * (1.0 - smoothstep(0.25, 0.6, fine))
+			cappuccio.position = punti[N - 5] - su * 0.12 * largo
+			cappuccio.basis = Basis(destra, su, destra.cross(su)).orthonormalized() * Basis.from_scale(Vector3(maxf(0.05, largo * 0.92), maxf(0.05, largo * 1.3), 1.0))
 			cappuccio.visible = largo > 0.08
 
 	func anima(dt: float) -> void:
-		if sbuffo != null and soffio > 0.0 and soffio < 0.4 and not sbuffo.emitting and _sputato == false:
-			sbuffo.restart()
-			_sputato = true
-		if soffio <= 0.0:
-			_sputato = false
 		_disponi(dt)
-		perno.position = Vector3(0, 0, -urto * 0.2 * scala)
-		perno.rotation.z = urto * 0.12 * sin(t * 40.0)
+		perno.position = Vector3(0, 0, -urto * 0.12 * scala)
+		perno.rotation.z = urto * 0.08 * urto_lato
