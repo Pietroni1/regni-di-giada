@@ -237,3 +237,12 @@ in `server/altolivello.js` (installato su World come `mappe.js`/`missioni.js`), 
   Il bot è perfetto e a latenza zero: i giocatori veri ci metteranno di più. Da sapere: i bot «goffi» (che non schivano)
   battono il Colosso bevendo più ginseng (le pozioni non hanno ricarica: è il limite del sistema), la Forgia non è stata
   misurata in una Prova vera con la scala del sigillo.
+
+## La mischia (`server/mischia.js`)
+- Ogni mostro corre dritto al bersaglio e si ferma alla sua portata: un branco finiva tutto nello stesso punto, uno dentro l'altro. Adesso chi ha un compagno
+  addosso gli scivola di lato **girando attorno al bersaglio, alla stessa distanza**: resta a portata e non perde colpi (provato: gli stessi 78 in venti secondi).
+- Lo spazio viene dalla stazza (`radiusOf`), di lato conta il doppio che in fila; chi pesa di più cede meno; chi lancia, chi è stordito e i boss non si spostano. In
+  tanti ci si stringe (`stretto`), sennò si spingerebbero in eterno. Nelle Prove nessuno entra nei muri.
+- Le tecniche ad area restano piene: sono tutte cerchi di 4,5 m o più attorno a chi le fa o al bersaglio, e il branco sta entro 3 m da chi lo combatte. Una tecnica nuova
+  **a ventaglio** invece prenderebbe meno nemici di prima: tenerne conto.
+- Prova: `node tools/prove/mischia.mjs` (19 controlli, due secondi, senza porte).

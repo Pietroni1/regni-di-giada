@@ -20,6 +20,7 @@ import { installaSociale } from './sociale.js';
 import { installaProve } from './prove.js';
 import { installaCielo } from './cielo.js';
 import { installaLuoghi } from './luoghi.js';
+import { installaMischia } from './mischia.js';
 
 const VIEW = 105;
 const SEP_BRANCHI = 22;          // metri minimi fra due branchi
@@ -705,10 +706,14 @@ export class World {
     const regen = this.regenAcc >= 1;
     if (regen) this.regenAcc -= 1;
     for (const p of this.players) this.updatePlayer(p, t, regen, dt);
+    const mischia = [];
     for (const e of [...this.ents.values()]) {
-      if (e.kind === 'mob') this.updateMob(e, dt, t);
-      else if (e.kind === 'drop' && t > e.expire) this.remove(e);
+      if (e.kind === 'mob') {
+        this.updateMob(e, dt, t);
+        if (e.target && e.hp > 0 && !e.d.stone && !e.d.dummy) mischia.push(e);
+      } else if (e.kind === 'drop' && t > e.expire) this.remove(e);
     }
+    this.faiLargo(mischia, dt, t);   // chi insegue la stessa persona non le finisce tutto nello stesso punto (server/mischia.js)
     for (const inst of [...this.instances.values()]) this.updateTrial(inst, t, regen);
     this.tickMappe(t);
     for (const sp of this.spawners) {
@@ -3061,3 +3066,4 @@ installaSociale(World);
 installaProve(World);
 installaCielo(World);
 installaLuoghi(World);
+installaMischia(World);

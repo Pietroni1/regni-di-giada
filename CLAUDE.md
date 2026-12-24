@@ -100,7 +100,7 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
 
 ## Struttura
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,
-  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`), salvataggi JSON (`db.js`).
+  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`), salvataggi JSON (`db.js`).
 - `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
   `postura`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
 - `godot/` — il client: script in `godot/script/`, shader in `godot/shader/`, dati esportati in `godot/dati/`, modelli in `godot/modelli/`,
@@ -121,7 +121,7 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
 - Un lavoro è finito quando si è **visto** (foto del banco o del gioco vero, aperte e guardate) e le prove sono passate
   (`node tools/prove/NOME.mjs PORTA`, `tools/prove/accesso.sh`). Quello che non si è potuto verificare si scrive.
 - Foto nel gioco vero: `tools/banco/server.sh PORTA` + `tools/banco/gioco.sh PORTA Personaggio cartella "copione"`; `DB_ARG=--veri` dà personaggi
-  come dopo settimane di gioco. Con l'orologio del server rallentato (`LEGGIMI.md` del banco) i combattimenti si fotografano. Prato aperto per le
+  come dopo settimane di gioco. Con `PASSO=1` (server e client vanno avanti insieme, un fotogramma alla volta) i combattimenti si fotografano. Prato aperto per le
   foto: `/tp -200 -168`.
 - I server si chiudono **solo per porta** (`tools/banco/server.sh PORTA spegni`), mai `pkill`: spegne quelli degli altri.
 - Suoni e musica nel container non si ascoltano: si controllano coi numeri (`tools/suoni/controlla.py`).
