@@ -117,6 +117,8 @@ Ognuna ha **due attacchi che si alternano**, sobbalzo, morte, e un `lancio` suo 
   del momento: adesso su quella ferma, `Mostri._da_ferma`).
 - Una morte si guarda di lato, all'ultimo istante, e in tutti e due i versi: che niente affondi e che niente resti **sospeso** (il braccio del golem,
   i piedi del mannaro e le code stavano a una spanna da terra, e il corpo pareva nuotare).
+- Chi ha le braccia muore a modo suo (`MORTE_SCIMMIA` in `bestie.py`): la mano di sotto si affloscia sull'erba, il braccio e la gamba di sopra, sbalzati dal tonfo,
+  ricadono per ultimi davanti al corpo, palmo e pianta a terra. Con la morte degli altri restavano tesi in aria.
 - Una morte va vista **nel gioco**, uccidendo un mostro vero: nel bestiario cadevano tutti, nel gioco nessuno (`Entita.aggiorna` li rialzava, perché
   il server il segno di morte lo manda solo per chi gioca: per i mostri vale la vita a zero).
 - Passo e corsa devono finire nella posa in cui cominciano: alle creature importate mancava l'ultimo fotogramma e a ogni falcata le gambe ne saltavano uno

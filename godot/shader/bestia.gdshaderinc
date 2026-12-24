@@ -38,6 +38,8 @@ uniform float raso = 0.0;          // pelo raso (tigre, leone): pennellate corte
 uniform float umida = 0.0;         // la casella della faccia è un naso bagnato (il disco del cinghiale) e pelle viva (i suoi graffi)
 uniform float fuoco = 0.0;         // la casella del cristallo è fiamma: guizza, chiara in mezzo e del suo colore all'orlo; non fa ombra (le volpi)
 uniform float ruggine = 0.0;       // la casella del metallo è ferro battuto: annerito, con la ruggine che cola dagli incavi, lustro sugli spigoli e dove striscia
+uniform float coriacea = 0.0;      // mani e piedi nudi (scimmie): le parti scure sono pelle asciutta e grinzosa, non un naso bagnato, e sotto questa altezza (metri, a bestia
+                                   // ferma) il pelo sfuma nel loro colore: con l'orlo netto parevano guanti
 instance uniform float vivo = 1.0;    // i fuochi di chi muore (Bestia._lumi): da 1 a 0 si raccolgono sopra di lei e si spengono
 
 varying vec3 pl;
@@ -249,7 +251,8 @@ float mantello(vec2 uv, vec2 uv2, out vec3 alb, out vec3 emi, out float rough, o
 		c *= iride;
 		emi *= iride * 0.75;
 	}
-	if (dipinto && slot > 1.5 && slot < 2.5) rough = 0.36;        // tartufo e labbra umidi
+	if (dipinto && slot > 1.5 && slot < 2.5) rough = coriacea > 0.0 ? 0.66 : 0.36;        // tartufo e labbra umidi
+	if (coriacea > 0.0 && slot > 1.5 && slot < 2.5) c *= 0.55 + 0.95 * fbm3(pl * 42.0);
 	if (dipinto && slot > 6.5 && slot < 9.5) parti_dipinte(slot, uv, uv2, c, emi, rough, metal);
 	float sopra = smoothstep(-0.5, 0.7, nl.y);
 	float ciuffi = rum(vec2(pl.x * 26.0 + pl.y * 9.0, pl.z * 5.0)) * 0.6 + rum(pl.xz * 60.0) * 0.4;
@@ -258,6 +261,7 @@ float mantello(vec2 uv, vec2 uv2, out vec3 alb, out vec3 emi, out float rough, o
 		float p1 = min(pelo, 1.0);
 		if (dipinto) {
 			c = mantello_scolpito(c, uv2.x, alto);
+			if (coriacea > 0.0) c = mix(scuro * (0.7 + 0.6 * alto), c, smoothstep(0.4, 1.0, pl.y / coriacea + (alto - 0.5) * 0.5));
 			// il ventre che brilla sfuma verso l'orlo col tono, resta buio in fondo alle ciocche e respira piano
 			if (slot < 1.5) emi *= smoothstep(0.06, 0.44, uv2.x) * mix(0.30, 1.25, alto) * smoothstep(0.10, 0.90, uv2.y) * (0.86 + 0.14 * sin(TIME * 1.6 + pl.z * 5.0));
 			if (filtra > 0.0) {

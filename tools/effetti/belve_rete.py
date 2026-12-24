@@ -586,27 +586,32 @@ def assesta(volumi, P, T, passo):
     return Q
 
 
-def spigoli(P, T, N, vivo=100.0):
+def spigoli(P, T, N, vivo=100.0, poi=()):
     """Dove la rete si piega più di `vivo` gradi (l'orlo di una ciocca, un solco) una normale sola è storta per metà delle facce, e ombreggia a macchie: lì il punto
     si sdoppia, una copia per ogni lato. `N`: le normali lette dai volumi, che valgono dove vanno d'accordo con le facce. Rende (di quale punto è copia ognuno,
-    triangoli, normali)."""
+    triangoli, normali). `poi`: gli angoli più stretti da provare, uno dopo l'altro, nei punti la cui normale guarda ancora dall'altra parte di una faccia (da vicino erano rombi neri)."""
     n = facce(P, T); ar = np.linalg.norm(n, axis=1); n = n / np.maximum(ar, 1e-18)[:, None]; m = len(T); capi = np.arange(3 * m).reshape(m, 3)
     s = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); c = np.concatenate([capi[:, [0, 1]], capi[:, [1, 2]], capi[:, [2, 0]]]); f = np.tile(np.arange(m), 3)
     k = np.sort(s, 1); k = k[:, 0] * len(P) + k[:, 1]; o = np.argsort(k, kind='stable'); u = np.flatnonzero(k[o][1:] == k[o][:-1]); a, b = o[u], o[u + 1]
-    dolce = ((n[f[a]] * n[f[b]]).sum(1) > np.cos(np.radians(vivo))) | (np.minimum(ar[f[a]], ar[f[b]]) < 1e-7); a, b = a[dolce], b[dolce]
-    gira = (s[a, 0] != s[b, 0])[:, None]; cb = np.where(gira, c[b][:, ::-1], c[b]); a, b = c[a].ravel(), cb.ravel()
-    g = np.arange(3 * m)                                                                      # gli angoli che si toccano attraverso uno spigolo dolce fanno un punto solo
-    while True:
-        w = np.minimum(g[a], g[b]); h = g.copy(); np.minimum.at(h, a, w); np.minimum.at(h, b, w); h = h[h]
-        if (h == g).all():
-            break
-        g = h
-    primo, ind = np.unique(g, return_inverse=True); chi = T.ravel()[primo]; T2 = ind.reshape(m, 3); G = np.zeros((len(primo), 3))
-    for i in range(3):
-        x, y = unito(P[T[:, (i + 1) % 3]] - P[T[:, i]]), unito(P[T[:, (i + 2) % 3]] - P[T[:, i]]); an = np.arccos(np.clip((x * y).sum(1), -1, 1))
-        G += np.stack([np.bincount(T2[:, i], n[:, j] * an, len(primo)) for j in range(3)], 1)
-    G = unito(G); d = (G * N[chi]).sum(1)[:, None]
-    return chi, T2, unito(G + N[chi] * 1.6 * np.clip((d - .55) / .30, 0, 1))
+    piega = (n[f[a]] * n[f[b]]).sum(1)[:, None]; minimi = (np.minimum(ar[f[a]], ar[f[b]]) < 1e-7)[:, None]; gira = (s[a, 0] != s[b, 0])[:, None]
+    ca, cb = c[a], np.where(gira, c[b][:, ::-1], c[b]); limite = np.full(len(P), float(vivo))
+    for stretto in (*poi, None):
+        dolce = (piega > np.cos(np.radians(limite[T.ravel()[ca]]))) | minimi; a, b = ca[dolce], cb[dolce]
+        g = np.arange(3 * m)                                                                  # gli angoli che si toccano attraverso uno spigolo dolce fanno un punto solo
+        while True:
+            w = np.minimum(g[a], g[b]); h = g.copy(); np.minimum.at(h, a, w); np.minimum.at(h, b, w); h = h[h]
+            if (h == g).all():
+                break
+            g = h
+        primo, ind = np.unique(g, return_inverse=True); chi = T.ravel()[primo]; T2 = ind.reshape(m, 3); G = np.zeros((len(primo), 3))
+        for i in range(3):
+            x, y = unito(P[T[:, (i + 1) % 3]] - P[T[:, i]]), unito(P[T[:, (i + 2) % 3]] - P[T[:, i]]); an = np.arccos(np.clip((x * y).sum(1), -1, 1))
+            G += np.stack([np.bincount(T2[:, i], n[:, j] * an, len(primo)) for j in range(3)], 1)
+        G = unito(G); d = (G * N[chi]).sum(1)[:, None]; G = unito(G + N[chi] * 1.6 * np.clip((d - .55) / .30, 0, 1))
+        storti = T[((n[:, None] * G[T2]).sum(2) < 0) & (ar > 1e-7)[:, None]]
+        if stretto is None or not len(storti):
+            return chi, T2, G
+        limite[storti] = stretto
 
 
 def vicino(p, q, quanti=1, blocco=400):

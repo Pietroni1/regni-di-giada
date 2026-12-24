@@ -44,7 +44,8 @@ TRAPPOLE (ognuna è costata una passata)
   - Lame coi bordi a filo escono a denti di sega: la sezione è ovale, lo spigolo che prende luce sta in mezzo. Più lunghe di sei volte la larghezza sono fili
     che pendono: `cresce` le accorcia da sé.
   - Una normale sola su un orlo o in un solco ombreggia a macchie scure, come buchini: `spigoli` (belve_rete.py) sdoppia il punto dove la rete piega più di 100
-    gradi, e `assesta` non riporta sulla formula i punti che così ribalterebbero un triangolo. È quello che fa leggere le ciocche una per una.
+    gradi, e `assesta` non riporta sulla formula i punti che così ribalterebbero un triangolo. È quello che fa leggere le ciocche una per una. Ne restano un migliaio
+    girate al contrario, e da vicino qualcuna è un rombo nero: `b.concordi = 85, 70, 55, 42, 30, 20` apre anche quelle, con un decimo di punti in più.
   - Quei punti doppi fermano i livelli di dettaglio di Godot al primo, e dalle foto non si vede: le copie devono avere le stesse UV e l'importazione l'angolo di
     fusione a 180 gradi e niente tangenti. Ci pensa l'attrezzo; `tools/banco/bestie.sh` controlla (riga «scolpita: …»).
   - Li fermano anche i bordi aperti, che Godot non tocca: ciò che la bestia porta addosso si chiude pure dove nessuno guarda. Un dente o una borchia aperti alla
@@ -100,6 +101,9 @@ class Bestia:
 
     briciole = 60           # le isole più piccole di così (triangoli della griglia) si buttano: sono punte di pelo staccate dalla loro ciocca
     muscoli = None          # pelo raso: quanto la luce dipinta segna i solchi fra un muscolo e l'altro (funzione dei punti, 0…1)
+    pesi = None             # chi non sta come un quadrupede dà la sua funzione dei pesi, al posto di `pesi_quadrupede` (le scimmie: la schiena quasi ritta, il sacco della gola)
+    tono_min = 0.0          # fin dove scende il tono: l'orlo di una faccia nuda lo vuole sotto zero, sennò lo shader, che lo muove di un quarto, lo sfrangia
+    concordi = ()           # gradi, dal più largo: dove la normale di un punto guarda dall'altra parte di una sua faccia lo spigolo si apre, finché vanno d'accordo
 
     def ossa_di(self, nome):
         """Dove stanno a riposo le ossa di una specie: nome → punto."""
@@ -531,7 +535,7 @@ def rete_di(b, v, meta, passo, fine=None, peso=None, pelle=None, pe=None, osso=N
         N = normali_di(P, T); di, T2 = np.arange(len(P)), T; lu, cv = luce_e_pieghe(v, P, N, (.02, .07), RAGGI[:6], None if osso else b.muscoli)
     else:
         P, T, parte = semplifica(P, T, meta, None if peso is None else peso(P), parte)
-        P = assesta(v, P, T, passo * .9); di, T2, N = spigoli(P, T, unito(v.pendenza(P, .0030))); lu, cv = luce_e_pieghe(v, P[di], N, muscoli=None if osso else b.muscoli)
+        P = assesta(v, P, T, passo * .9); di, T2, N = spigoli(P, T, unito(v.pendenza(P, .0030)), poi=b.concordi); lu, cv = luce_e_pieghe(v, P[di], N, muscoli=None if osso else b.muscoli)
         # delle copie di uno spigolo comanda la più in luce, che è quella che si vede: sta davanti alle altre e dà loro luce e piega. Con le stesse UV Godot le
         # rifonde in una sola per i livelli lontani (vedi `livelli_lontani`)
         o = np.lexsort((-lu, di)); primo = o[np.concatenate([[True], di[o][1:] != di[o][:-1]])]; altre = np.ones(len(di), bool); altre[primo] = False
@@ -559,7 +563,7 @@ def rete_di(b, v, meta, passo, fine=None, peso=None, pelle=None, pe=None, osso=N
         W = spiana(W, T, 2, .35)
     verso = verso[di]; verso = unito(verso - (verso * N).sum(1)[:, None] * N)                    # agli spigoli vivi il punto è doppio: posto e pesi uguali, normale e luce del suo lato
     print('  %s: %d triangoli dalla griglia, %d tenuti, %d punti, %d con gli spigoli (%.0f s)' % (parla, n0, len(T), len(P), len(di), time.time() - t), flush=True)
-    return Rete(T2, parte, P=P[di], N=N, cv=cv, lu=lu, tono=np.clip(to, 0, 1)[di], verso=verso, punta=np.clip(punta_, 0, 1)[di], W=W[di])
+    return Rete(T2, parte, P=P[di], N=N, cv=cv, lu=lu, tono=np.clip(to, b.tono_min, 1)[di], verso=verso, punta=np.clip(punta_, 0, 1)[di], W=W[di])
 
 
 def scolpisci(b):
@@ -567,7 +571,7 @@ def scolpisci(b):
     t = time.time(); v = b.corpo
     P0, T0 = tieni_grandi(*superficie(v, .008)); _, c = v.in_punti(P0, margine=.004, chi=True); gruppo = np.array([q.gruppo for q in v.voci] + ['busto'])[c]
     pelosa = np.array([q.parte in (PELO, None) for q in v.voci] + [True])[c] & ((gruppo != 'orecchio') | ~b.orecchie_nude)
-    W0, nomi = pesi_quadrupede(b, P0, T0, gruppo)
+    W0, nomi = (b.pesi or pesi_quadrupede)(b, P0, T0, gruppo)
     if 'jaw' not in nomi:
         nomi = nomi + ['jaw']; W0 = np.concatenate([W0, np.zeros((len(W0), 1))], 1)
     W0, nomi = pesi_ossicini(b, P0, T0, W0, nomi, gruppo)

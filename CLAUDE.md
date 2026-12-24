@@ -81,7 +81,7 @@ luna e monti velati, specchio del Lago, gigli, teli al vento, terreni e cieli di
 interfaccia e alberi più leggeri (28) · la città delle Vestigia scolpita: porta, corona del tempio, trono, anello, case, torre, acquedotto (29) · gli arrivi di Selva,
 Distesa e Lago scolpiti: il Cantore, le costole del cobra, i loti di alabastro e l'anello di luna; corvi veri (30) · l'Arena del
 Loto scolpita: ventiquattro petali di pietra attorno agli spalti, pavimento intarsiato, porte con tamburo e gong, bracieri (26) · orso, tigri, leone
-di giada, volpi, sciacalli e cinghiali riscolpiti (25; mancano le scimmie) · i guerrieri vuoti: esercito di terracotta, sentinelle di bronzo, soldati d'arenaria, Avaro, Scoria e Guardiano dei
+di giada, volpi, sciacalli, cinghiali e scimmie riscolpiti (25) · i guerrieri vuoti: esercito di terracotta, sentinelle di bronzo, soldati d'arenaria, Avaro, Scoria e Guardiano dei
 Sigilli sono vasi a forma d'uomo con la brace dentro, e quando cadono vanno in pezzi (31) ·
 gli oggetti sparsi scolpiti: alberi morti, ossa, carcasse, tombe, pietre runiche, spade giganti, carri, lanterne, posati sul pendio (27) ·
 i boss scolpiti con la stessa tecnica, uno alla volta (33, in corso): Shen con la cera e le lanterne, Colui che Sedeva col trono sulle spalle.

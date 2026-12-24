@@ -48,6 +48,17 @@ Figure, famiglie, boss e i loro scontri.
     Trappole: `Bestia` riscrive `muori` senza chiamare quella di `Personaggio`: ciò che si aggiunge lì alle bestie non arriva. Mentre si disegnano le ombre
     `INV_VIEW_MATRIX` è della luce, `MAIN_CAM_INV_VIEW_MATRIX` di chi guarda. Quello che una bestia porta addosso si chiude anche sotto: i bordi aperti fermano i
     livelli lontani. Una ciocca di troppo si toglie da `pe.lame` in `b.ciocche`, una in più si mette in coda, sennò si rimescolano tutte.
+    **Le scimmie** (`belve_scimmie.py`: `scimmia`, `scimmia_urlatrice`). Stanno sedute sulle anche con la schiena a 45 gradi: il tronco si disegna lungo la spina (un
+    `Locale` girato) e i pesi sono loro (`b.pesi`: davanti e dietro li dice il gruppo, non la z; `gola` e `guancia` tengono il sacco e le guance con mandibola e testa).
+    `coriacea` nella ricetta (0 per le altre) è l'altezza, in metri, sotto cui il pelo sfuma nella pelle nuda di mani e piedi: con l'orlo netto parevano guanti. L'orlo
+    della faccia nuda si fa col tono sotto zero (`tinge`, `b.tono_min`), le cicatrici con un solco e il rosso nel tono (`b.cura` 500): una parte a sé, così sottile, va in
+    scaglie. Sulla pelle nuda i rilievi sotto i 5 mm diventano sfaccettature, le pieghe di 8-9 mm reggono.
+    Ciocche poche e grandi: oltre le 900 lame la semplificazione si ferma. `sfoltisci` toglie per ultime quelle che da vicino sono difetti, anche scelte sulle foto: se
+    cambiano carne o guide il pelo nasce diverso, il programma si ferma apposta e le foto si riguardano da capo.
+    `b.concordi` (spento per le altre) apre lo spigolo dove la normale di un punto guarda dall'altra parte di una sua faccia: da vicino erano rombi neri. Costa un decimo di
+    punti in più. La bocca si apre di 38 gradi, quella dell'urlatrice di 48. Viste nel gioco, di notte nella Selva: ferme, in cammino, in attacco e mentre cadono.
+    Difetti noti: da ferme la mano destra resta alzata di 7-9 cm (l'aveva già la figura vecchia: si toglie piegando `paw_fR` nella posa base di `Quadrupede`, ma cambia passo
+    e corsa); di notte la faccia dell'urlatrice è quasi nera, si leggono occhi, denti e criniera.
   - Lanterne (`Mostri.Lanterna`): carta a tornio con costole, volto arrabbiato ritagliato e luce da dentro
     (`lanterna_spirito.gdshader`: `crepe` per instabili e della cripta, `canne` per gli spiriti del canneto, `tremolio`),
     fiammella dello spirito sopra (`fiammella.gdshader`, quadrato rivolto alla visuale), nastri o catene che ondeggiano
@@ -67,7 +78,7 @@ Figure, famiglie, boss e i loro scontri.
     spiriti|banditi|statue|capi [--lista=id,id] [--posa=fermo|passo|corsa|attacco|morte] [--yaw=3.6] --foto=x.png`.
   L'anello si spegne alla morte (`Personaggio._segno_elite`). Visti a schermo: tutte le figure nel bestiario (davanti e
   dietro per capi e banditi; bestie in corsa, attacco e morte; lanterne e ombre in attacco e morte); in gioco col server
-  un branco di lupi, branchi di cinghiali, banditi e lanterne che combattono. Non visti: in gioco scimmie, statue, tigri,
+  un branco di lupi, branchi di cinghiali, banditi e lanterne che combattono. Non visti: in gioco statue, tigri,
   ombre e capi (i `/spawn` in fila del copione ne fanno nascere solo i primi); camminata delle figure fluttuanti;
   prestazioni con molti branchi in vista; resa Forward+. Gli obelischi restano quelli di `obelischi.gd`.
   Difetti noti: niente stivali sui corpi (i capi `stivali_*` del modello sono solo piastre: piedi nudi anche per

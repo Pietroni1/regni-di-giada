@@ -686,7 +686,7 @@ GESTI['scimmia:attacco'] = gesto(1.1, 'paw_fR', [
     (0.82, {'bacino': (0, -.05, .08), 'bacino_r': (-5, 0, 0), 'dorso': (-6, 0, 0), 'petto': (-4, 0, 0), 'as': (0, 0, 0), 'as_f': 0, 'ad': (.02, .14, .24), 'ad_f': 25}),
     (0.92, {'bacino': (0, -.01, .02), 'bacino_r': (-1, 0, 0), 'ad': (0, 0, 0), 'ad_f': 0}),
     (1.10, {}),
-])
+], fauci=[(0, 0), (.11, 9), (.29, 36), (.37, 38), (.44, 5), (.54, 13), (.72, 8), (.92, 3), (1.10, 0)])
 
 # La manata: si dondola a destra, il braccio lungo parte da dietro e spazza davanti, il corpo gli gira attorno.
 GESTI['scimmia:attacco_2'] = gesto(1.05, 'paw_fR', [
@@ -701,12 +701,21 @@ GESTI['scimmia:attacco_2'] = gesto(1.05, 'paw_fR', [
     (0.75, {'bacino': (.01, -.05, .05), 'bacino_r': (-2, 5, 1), 'dorso': (-3, 5, 0), 'petto': (-3, 4, 0), 'collo': (0, -5, 0), 'testa': (2, -5, 0), 'ad': (.22, .15, .16), 'ad_f': 25, 'as': (0, 0, 0)}),
     (0.89, {'bacino': (0, -.01, 0), 'ad': (0, 0, 0), 'ad_f': 0}),
     (1.05, {}),
-])
-GESTI['scimmia_urlatrice:attacco'] = varia(GESTI['scimmia:attacco'], 1.1)
-GESTI['scimmia_urlatrice:attacco_2'] = varia(GESTI['scimmia:attacco_2'], 1.05)
+], fauci=[(0, 0), (.11, 5), (.31, 20), (.40, 33), (.52, 28), (.72, 9), (1.05, 0)])
+# L'urlatrice fa gli stessi due, ma urlando: la bocca si spalanca di più e resta aperta più a lungo.
+GESTI['scimmia_urlatrice:attacco'] = {**varia(GESTI['scimmia:attacco'], 1.1), 'fauci': [(0, 0), (.10, 14), (.26, 44), (.37, 48), (.44, 14), (.56, 24), (.76, 11), (.94, 4), (1.10, 0)]}
+GESTI['scimmia_urlatrice:attacco_2'] = {**varia(GESTI['scimmia:attacco_2'], 1.05), 'fauci': [(0, 0), (.10, 10), (.30, 34), (.40, 46), (.54, 40), (.74, 14), (1.05, 0)]}
+# Cadono come gli altri, ma chi ha le braccia non resta lì con le zampe tese in aria: la mano di sotto si affloscia sull'erba; il braccio e la gamba di sopra, sbalzati in su
+# dal tonfo, ricadono per ultimi davanti al corpo, palmo e pianta a terra, e la mano rimbalza una volta.
+MORTE_SCIMMIA = {**MORTE, 'pose': sorted([(t, {k: v for k, v in c.items() if t < .9 or k[:2] not in ('as', 'ad', 'ps')}) for t, c in MORTE['pose']] + [
+    (1.02, {'ad': (.02, -.08, .20), 'ad_f': 5, 'ad_s': .6}),
+    (0.90, {'as': (.06, .30, .16), 'as_f': 45, 'as_s': 1, 'ps': (.02, .24, .10), 'ps_f': 30, 'ps_s': 1}),
+    (1.10, {'as': (-.14, 0, .08), 'as_f': 0, 'as_s': 0, 'ps': (.02, 0, .22), 'ps_f': 0, 'ps_s': 0}),
+    (1.18, {'as': (-.14, .035, .08), 'as_f': 6}),
+    (1.27, {'as': (-.14, 0, .08), 'as_f': 0})], key=lambda p: p[0])}
 for _s in ('scimmia', 'scimmia_urlatrice'):
     GESTI[_s + ':colpito'] = varia(SOBBALZO, .45, .95)
-    GESTI[_s + ':morte'] = MORTE
+    GESTI[_s + ':morte'] = MORTE_SCIMMIA
 
 # --- cavallo (solo in animali.glb) ------------------------------------------------------------------------------------------------------------------
 GESTI['cavallo:attacco'] = gesto(1.2, 'paw_fR', [

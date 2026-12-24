@@ -45,10 +45,10 @@ const BESTIE := {
 			"faccia": Color(0.42, 0.34, 0.36), "artigli": Color(0.1, 0.13, 0.12), "occhi": Color(0.3, 1.0, 0.5), "occhi_luce": 2.4},
 	"tigre_sole_rovente": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.82, 0.4, 0.11), "ventre": Color(0.94, 0.82, 0.62), "criniera": Color(0.4, 0.16, 0.06), "segni": Color(1.0, 0.27, 0.05), "segni_luce": 2.6,
 			"faccia": Color(0.6, 0.3, 0.27), "artigli": Color(0.13, 0.1, 0.09), "occhi": Color(1.0, 0.58, 0.1), "occhi_luce": 2.2},
-	"scimmia": {"specie": "scimmia", "taglia": 1.5, "faccia": Color(0.85, 0.42, 0.36), "criniera": Color(0.62, 0.5, 0.36), "scuro": Color(0.25, 0.15, 0.1), "occhi": Color(0.95, 0.6, 0.15)},
+	"scimmia": {"specie": "scimmia", "taglia": 1.5, "faccia": Color(0.58, 0.26, 0.2), "criniera": Color(0.74, 0.56, 0.32), "ventre": Color(0.6, 0.44, 0.3), "scuro": Color(0.17, 0.1, 0.08), "occhi": Color(0.98, 0.64, 0.14), "occhi_luce": 2.0, "coriacea": 0.155},
 	"volpe_luna": {"specie": "volpe", "raso": 0.5, "colore": Color(0.86, 0.88, 0.95), "criniera": Color(0.28, 0.32, 0.57), "ventre": Color(0.96, 0.98, 1.0), "cristallo": Color(0.4, 0.72, 1.0), "fuoco": 1.0,
 			"occhi": Color(0.42, 0.76, 1.0), "occhi_luce": 1.7},
-	"scimmia_urlatrice": {"specie": "scimmia_urlatrice", "taglia": 1.5, "faccia": Color(0.18, 0.12, 0.12), "criniera": Color(0.42, 0.18, 0.1), "scuro": Color(0.1, 0.07, 0.06), "occhi": Color(1.0, 0.35, 0.1), "occhi_luce": 2.2},
+	"scimmia_urlatrice": {"specie": "scimmia_urlatrice", "taglia": 1.5, "colore": Color(0.45, 0.31, 0.18), "faccia": Color(0.2, 0.12, 0.12), "criniera": Color(0.46, 0.17, 0.08), "ventre": Color(0.56, 0.24, 0.16), "interno": Color(0.52, 0.1, 0.09), "scuro": Color(0.1, 0.07, 0.06), "occhi": Color(1.0, 0.4, 0.1), "occhi_luce": 2.4, "coriacea": 0.20},
 }
 ## Ripieghi per modello (mostri nuovi senza ricetta propria)
 const SPECIE_DI := {"wolf": "lupo", "boar": "cinghiale", "bear": "orso", "tiger": "tigre", "monkey": "scimmia"}
@@ -333,7 +333,7 @@ static func bestia(ty: String, r: Dictionary, colore: Color, scala: float) -> Pe
 		for nome in ["ventre", "criniera", "scuro", "occhi", "zanne", "faccia", "metallo", "segni", "interno", "punte", "artigli", "cristallo"]:
 			if r.has(nome):
 				m.set_shader_parameter(nome, r[nome])
-		for nome in ["occhi_luce", "strisce", "sella", "mezzaluna", "segni_luce", "ventre_luce", "pennello", "raso", "tigrato", "segni_pieni", "filtra", "giada", "luna", "umida", "fuoco", "ruggine"]:
+		for nome in ["occhi_luce", "strisce", "sella", "mezzaluna", "segni_luce", "ventre_luce", "pennello", "raso", "tigrato", "segni_pieni", "filtra", "giada", "luna", "umida", "fuoco", "ruggine", "coriacea"]:
 			if r.has(nome):
 				m.set_shader_parameter(nome, r[nome])
 		if spettro:
