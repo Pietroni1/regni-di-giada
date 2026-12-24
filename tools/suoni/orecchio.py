@@ -65,9 +65,21 @@ class Orecchio:
         o = self.np.argsort(-v)[:quante]
         return ' · '.join(f'{self.categorie[i]} {v[i] * 100:.0f}' for i in o if v[i] >= minimo) or '(niente di sicuro)'
 
+    def in_fila(self, voci, quando):
+        """Più suoni uno dopo l'altro (`quando` cade ognuno, in secondi), a turno: i passi si riconoscono camminando, non da uno solo."""
+        y = self.np.zeros(int((max(quando) + 0.5) * 16000))
+        for i, q in enumerate(quando):
+            x = voci[i % len(voci)]
+            a = int(q * 16000)
+            y[a:a + len(x)] += x[:len(y) - a]
+        return y
+
     def sicuro(self, v, nomi):
-        """La categoria più sicura fra quelle il cui nome comincia per una di queste parole: (nome, quanto)."""
-        c = [(v[i], n) for i, n in enumerate(self.categorie) if any(n.lower().startswith(p.lower()) for p in nomi)]
+        """La categoria più sicura fra quelle il cui nome comincia per una di queste parole: (nome, quanto). «Wind=» vuole proprio quel
+        nome: senza l'uguale varrebbero anche gli strumenti a fiato (Wind instrument) e il disturbo di un microfono."""
+        def va(n, p):
+            return n.lower() == p[:-1].lower() if p.endswith('=') else n.lower().startswith(p.lower())
+        c = [(v[i], n) for i, n in enumerate(self.categorie) if any(va(n, p) for p in nomi)]
         if not c:
             raise ValueError(f'nessuna categoria comincia per {nomi}')
         q, n = max(c)
@@ -100,7 +112,11 @@ def main():
     for nome in nomi:
         v = voci.get(nome, {})
         file = os.path.join(da, v.get('cartella', '') if da == SUONI else '', nome + '.ogg')
-        s = o.senti(o.leggi(file), bool(v.get('anello')))
+        x = o.leggi(file)
+        if v.get('fila'):
+            fratelli = [file.replace(nome, nome[:-1] + str(k)) for k in range(1, 6)]
+            x = o.in_fila([x] + [o.leggi(f) for f in fratelli if f != file and os.path.exists(f)], v['fila'])
+        s = o.senti(x, bool(v.get('anello')))
         if attesi:
             c, q = o.sicuro(s, v['sembra'])
             ok = q >= 0.12

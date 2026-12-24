@@ -4,6 +4,7 @@ Prima li calcolava il gioco a ogni ingresso: stesse idee e stessa intensità per
 in stereo, più lunghi (l'orecchio riconosce presto un giro corto) e con lo spazio attorno."""
 import numpy as np
 
+import materia as M
 import sintesi as S
 from sintesi import caso, db, dolce, hz, posa
 
@@ -30,17 +31,34 @@ def _gocce(n, rng, al_secondo, tipi, forza=lambda k, rng: np.minimum(rng.pareto(
 
 
 # ------------------------------------------------------------------ fondi
+def _tappeto(rng, n, nome, k):
+    """Un tappeto senza fine: pezzi a caso di una registrazione vera, riletti alla velocità `k`, uno sull'altro. Girando si richiude da sé."""
+    y, t = np.zeros((2, n)), 0.0
+    while t < n / SR:
+        d = rng.uniform(0.9, 2.2)
+        m = int(d * SR)
+        x = M.rilegge(nome, rng.uniform(0, 0.9), np.full(m, k * M.SR / SR * rng.uniform(0.93, 1.07)))
+        posa(y, x / max(x.std(), 1e-9) * np.sin(np.pi * np.arange(m) / m), t, SR, rng.uniform(-0.8, 0.8))
+        t += d * rng.uniform(0.4, 0.6)
+    return y / y.std()
+
+
 def vento():
-    """Folate che si alzano e si posano: quando il vento cresce sale anche di tono, e fischia un poco fra le cose."""
+    """Folate che si alzano e si posano. La voce è il fruscio di un disco (registrazione vera) riletto pianissimo: cinque tappeti, dal più
+    lento al più svelto, e quando la folata cresce si passa dall'uno all'altro; sopra, le foglie. Il rumore calcolato e filtrato di prima
+    sembrava un'esplosione, comunque lo si filtrasse."""
     n, y, _ = _tela(16)
-    rng = caso('vento')
+    rng = caso('vento 1')
+    tappeti = [_tappeto(rng, n, 'vinyl_hiss', k) for k in (0.14, 0.20, 0.28, 0.40, 0.56)]
     folata = S.onda_lenta(n, SR, rng, [1, 2, 3, 5, 7, 11], 0.10, 1.0)
+    raffica = S.onda_lenta(n, SR, rng, [3, 5, 9, 13, 21], 0.47, 1.1)
     for c in range(2):
-        g = np.clip(np.roll(folata, int(c * 0.35 * SR)) * S.onda_lenta(n, SR, rng, [3, 5, 9, 13], 0.75, 1.1), 0, 1.1)
-        y[c] += S.bande_mobili(n, SR, rng, 170.0 * 2.0 ** (1.5 * g), 0.95, 0.25 + 0.95 * g ** 1.4, 60, 6000)
-        for f0, k in ((520.0, 0.62), (790.0, 0.40)):
-            y[c] += S.bande_mobili(n, SR, rng, f0 * 2.0 ** (0.55 * (g - 0.5) + 0.12 * S.onda_lenta(n, SR, rng, [4, 7, 11], -1, 1)), 0.11, k * g ** 2.6, 250, 2500, 9)
-    y = S.filtra(y, SR, ('alto', 42, 0.7), giro=True)
+        g = np.clip(np.roll(folata, int(c * 0.3 * SR)) * raffica, 0, 1.1)
+        g = np.clip(g * (1 + 0.6 * S.rumore(n, SR, rng, S.banda(0.8, 4.4, 1.0))), 0, 1.3)
+        for i, x in enumerate(tappeti):
+            y[c] += x[c] * np.sqrt(np.clip(1 - np.abs(0.92 + 1.65 * g - i), 0, 1)) * (0.34 + 0.92 * g ** 1.5)
+        y[c] += 0.30 * S.rumore(n, SR, rng, S.banda(1200, 6500, 1.0)) * g * (1 + 0.5 * np.clip(S.rumore(n, SR, rng, S.banda(4, 16, 1.0)), -1, 2))
+    y = S.filtra(S.filtra(y, SR, ('alto', 200, 0.7), giro=True), SR, ('basso', 600, 0.5), giro=True)
     return S.a_livello(y, SR, -16.3, -3.4, giro=True), SR
 
 
@@ -90,32 +108,34 @@ def grilli():
 
 
 def fuoco():
-    """Il falò: il soffio delle fiamme che trema, il crepitio fitto e ogni tanto un ceppo che scoppia."""
+    """Il falò: la fiamma che lambisce (un rumore lentissimo, spremuto finché si spezza), il sibilo a sbuffi, trenta schiocchi al secondo che
+    vengono a grappoli, e ogni tanto un ceppo che scoppia. Prima sembrava un temporale: qui i numeri li ha scelti l'orecchio artificiale."""
     n, y, _ = _tela(15)
-    rng = caso('fuoco')
+    rng = caso('fuoco 5')                                                     # (la migliore di dodici prese)
     for c in range(2):
-        trema = np.clip(1.0 + 0.30 * S.rumore(n, SR, rng, lambda f: S.banda(1.5, 11, 1.0)(f)), 0.2, 2.2)
-        y[c] += S.rumore(n, SR, rng, lambda f: S.banda(65, 1500, 2.2)(f) * S.pendenza(-4.5, 200)(f)) * 0.070 * trema * S.onda_lenta(n, SR, rng, [1, 2, 4, 7], 0.6, 1.0)
-        y[c] += S.rumore(n, SR, rng, S.banda(1800, 9000, 1.5)) * 0.0050 * trema ** 2
+        y[c] += 0.49 * S.filtra(np.tanh(2.3 * S.rumore(n, SR, rng, S.banda(14.7, 37.5, 0.5))), SR, ('alto', 25, 0.7), giro=True)
+        sbuffi = np.clip(S.rumore(n, SR, rng, S.banda(0.3, 13, 1.0)) * 0.5 + 0.5, 0, 2.2) ** 1.27
+        y[c] += 0.0082 * S.rumore(n, SR, rng, S.banda(890, 11000, 1.2)) * sbuffi / sbuffi.mean()
+        y[c] += 0.068 * S.rumore(n, SR, rng, S.banda(100, 287, 0.8)) * np.clip(1.0 + 0.9 * S.rumore(n, SR, rng, S.banda(3, 23.5, 1.0)), 0.1, 3.0)
     schiocchi = []
-    for _ in range(18):
-        k = max(8, int(rng.uniform(0.0004, 0.0024) * SR))
-        f = 1100.0 * 2.0 ** rng.uniform(0, 2.7)
-        schiocchi.append(S.rumore(k * 6, SR, rng, S.banda(f * 0.6, min(f * 1.8, 14500), 0.7)) * np.exp(-np.arange(k * 6) / k) * dolce(np.arange(k * 6) / 3.0))
-    # il crepitio viene a grappoli
+    for _ in range(26):
+        spento, f = 0.0013 * 2.0 ** rng.uniform(0, 0.71), 1775.0 * 2.0 ** rng.uniform(0, 1.0)
+        a = np.arange(int(spento * 5 * SR)) / SR
+        x = S.rumore(len(a), SR, rng, S.banda(f * 0.42, min(f * 2.38, 15000), 0.6)) * np.exp(-a / spento) * dolce(a / 0.0003)
+        schiocchi.append(x / np.abs(x).max())
     t = 0.0
     while t < n / SR:
-        k = 1 + rng.poisson(rng.choice([0.6, 5.0], p=[0.7, 0.3]))
-        lato = rng.uniform(-0.6, 0.6)
-        for _ in range(k):
-            posa(y, schiocchi[rng.integers(18)] * min(0.10 + rng.pareto(1.9) * 0.10, 1.0) * 0.42, t + rng.exponential(0.045), SR, np.clip(lato + rng.normal(0, .2), -1, 1))
-        t += rng.exponential(0.13)
-    for t in (1.7, 4.9, 8.2, 10.1, 13.6):                                                         # i ceppi
-        k = int(0.09 * SR)
-        a = np.arange(k) / SR
-        colpo = S.rumore(k, SR, rng, S.banda(700, 6000, 1.0)) * np.exp(-a / 0.006) + 1.4 * np.sin(2 * np.pi * rng.uniform(260, 420) * a) * np.exp(-a / 0.017)
-        posa(y, colpo * rng.uniform(0.22, 0.40) * dolce(a / 0.0003), t + rng.uniform(-0.4, 0.4), SR, rng.uniform(-0.5, 0.5))
-    y = S.filtra(y, SR, ('alto', 55, 0.7), giro=True)
+        lato = rng.uniform(-0.7, 0.7)
+        for _ in range(1 + rng.poisson(rng.choice([0.4, 6.2], p=[0.75, 0.25]))):
+            posa(y, schiocchi[rng.integers(26)] * min(0.10 + rng.pareto(2.28) * 0.12, 1.2) * 1.1, t + rng.exponential(0.05), SR, np.clip(lato + rng.normal(0, .2), -1, 1))
+        t += rng.exponential(1 / 29.0)
+    t = rng.uniform(0.4, 1.6)
+    while t < n / SR - 0.4:                                                                       # i ceppi
+        a = np.arange(int(0.12 * SR)) / SR
+        colpo = S.rumore(len(a), SR, rng, S.banda(500, 7000, 1.0)) * np.exp(-a / 0.008) + 0.8 * np.sin(2 * np.pi * rng.uniform(350, 900) * a * (1 - a)) * np.exp(-a / 0.015)
+        posa(y, colpo * rng.uniform(0.5, 1.2) * dolce(a / 0.0003), t, SR, rng.uniform(-0.5, 0.5))
+        t += rng.uniform(0.8, 3.2)
+    y = S.filtra(S.filtra(y, SR, ('alto', 46.6, 0.7), giro=True), SR, ('basso', 12300, 0.6), giro=True)
     return S.a_livello(y, SR, -17.9, -3.4, giro=True), SR
 
 
@@ -177,18 +197,18 @@ def fornace():
 
 
 # ------------------------------------------------------------------ versi (una volta, con lo spazio attorno)
-def _verso(secco, livello, ir, manda, distanza=None, coda=0.6):
+def _verso(secco, livello, ir, manda, distanza=None, coda=0.6, sr=SR):
     """Mette il verso nel suo spazio, lo porta al livello voluto (il massimo percepito su 0,4 s) e lo lascia spegnere."""
     y = np.atleast_2d(secco)
     if y.shape[0] == 1:
         y = np.repeat(y, 2, axis=0)
     if distanza:
-        y = S.filtra(y, SR, ('basso', distanza, 0.6))
-    y = y + S.convolvi(S.ondeggia(y, SR, caso('verso'), 0.0007, 0.8), ir)[:, :y.shape[1]] * db(manda)
-    y = S.filtra(y, SR, ('alto', 45, 0.7))
+        y = S.filtra(y, sr, ('basso', distanza, 0.6))
+    y = y + S.convolvi(S.ondeggia(y, sr, caso('verso'), 0.0007, 0.8), ir)[:, :y.shape[1]] * db(manda)
+    y = S.filtra(y, sr, ('alto', 45, 0.7))
     m = y.shape[1]
-    y = y * dolce((m - np.arange(m)) / (coda * SR))
-    return S.limita(y * db(livello - S.lufs(y, SR, True)[1]), -3.4, SR), SR
+    y = y * dolce((m - np.arange(m)) / (coda * sr))
+    return S.limita(y * db(livello - S.lufs(y, sr, True)[1]), -3.4, sr), sr
 
 
 def goccia():
@@ -251,41 +271,44 @@ def lamento():
 
 
 def gufo():
-    """Il gufo: un richiamo breve e uno lungo, più basso, con l'eco del bosco."""
+    """Il gufo: uno, due brevi, due lunghi. Calcolato era un theremin: adesso è una cuíca (il tamburo che si strofina, MuseScore General), riletta
+    a metà velocità e senza niente sopra i settecento Hz."""
     rng = caso('gufo')
-    n = int(3.0 * SR)
-    t = np.arange(n) / SR
-    y = np.zeros(n)
-    for q, lungo, f, forza, trema in ((0.02, 0.34, 392.0, .85, 0.0), (0.56, 0.17, 370.0, .55, 0.0), (0.80, 0.78, 349.2, 1.0, 0.16)):
-        u = np.clip((t - q) / lungo, 0, 1)
-        env = np.sin(np.pi * u ** 0.75) ** 0.9 * (1.0 - trema * (0.5 + 0.5 * np.sin(2 * np.pi * 11.0 * (t - q))) * dolce((u - 0.45) / 0.3))
-        f0 = f * (0.955 + 0.045 * np.sin(np.pi * np.clip(u, 0, 1) ** 0.6))
-        fase = 2 * np.pi * np.cumsum(f0) / SR
-        nota = np.sin(fase) + 0.11 * np.sin(2 * fase + 0.5) + 0.05 * np.sin(3 * fase)
-        soffio = S.rumore(n, SR, rng, S.banda(f * 0.8, f * 1.9, 0.7)) * 0.035
-        y += (nota + soffio) * env * forza
-    ir = S.riverbero(SR, caso('bosco'), t60=((125, 1.0), (500, 1.5), (2000, 1.1), (8000, 0.4)), durata=2.2, anticipo=0.09, cresce=0.07, taglio=180)
-    return _verso(y, -10.6, ir, -14.0, coda=0.9)
+    y = np.zeros((2, int(4.1 * M.SR)))
+    for q, lungo, forza in ((0.03, 0.39, 0.7), (0.69, 0.17, 0.6), (0.98, 0.17, 0.7), (1.29, 0.59, 1.0), (2.32, 0.52, 0.8)):
+        posa(y, M.verso(rng, 'b_78', lungo, 0.384, 0.576, 0.392, 0.631, 0.56, att=0.032, tiene=0.447, sat=0.21, scuro=710, incerta=0.009) * forza, q, M.SR, 0.0)
+    ir = S.riverbero(M.SR, caso('bosco'), t60=((125, 1.4), (500, 1.9), (2000, 1.3), (8000, 0.5)), durata=2.8, anticipo=0.12, cresce=0.09, taglio=140)
+    return _verso(y, -10.6, ir, -18.8, coda=1.1, sr=M.SR)
+
+
+def _ululato(rng, lungo, cima, base, salita, rompe, coda, trema, a2, a4, raspa, sale=0.11, cala=0.17):
+    """La gola di un lupo: la nota parte a `base` volte la `cima`, sale in due gradini (si rompe a `rompe` della salita), resta quasi ferma e in
+    fondo scivola a `coda` volte. Quasi tutto sta nelle prime due armoniche: con di più diventa una sirena, con di meno un fischio."""
+    n = int(lungo * SR)
+    u = np.arange(n) / n
+    lento = lambda freq: S.rumore(n, SR, rng, lambda f: 1 / (1 + (f / freq) ** 3))
+    s, b = salita / lungo, base * 1.12
+    f0 = cima * np.exp(np.interp(u, [0, s * rompe, s * rompe + 0.02, s, 0.5 + s / 2, 0.80, 1], np.log([base, b, (b + 1) / 2, 1.0, 0.975, 0.992, coda])))
+    k = int(0.045 * SR)
+    w = np.hanning(2 * k + 1)
+    f0 = np.convolve(np.pad(f0, k, mode='edge'), w / w.sum(), 'valid') * 2.0 ** ((trema * lento(2.0) + 8.5 * lento(14)) / 1200)
+    fase, apre = 2 * np.pi * np.cumsum(f0) / SR, np.interp(u, [0, s, 0.6, 1], [0.5, 1.2, 1, 0.4])
+    y = np.sin(fase) + a2 * apre * np.sin(2 * fase + rng.uniform(0, 6)) + a4 * apre ** 2 * (np.sin(4 * fase + rng.uniform(0, 6)) + 0.3 * np.sin(5 * fase))
+    y = y + 0.012 * S.bande_mobili(n, SR, rng, f0 * 1.8, 0.8, np.ones(n), 150, 7000)
+    y = y * np.clip(1 + raspa * S.rumore(n, SR, rng, S.banda(28, 80, 1.0)) * np.interp(u, [0, s, 0.5, 0.85, 1], [1, 0.7, 0.2, 0.4, 1]), 0.1, 3)
+    return y * np.interp(u, [0, sale, sale + 0.05, 1 - cala, 1], [0, 0.9, 1, 0.75, 0]) ** 1.3 * (1 + 0.12 * lento(5))
 
 
 def lupo():
-    """Il lupo sulla cresta: l'ululato sale, resta sospeso, ricade; un altro gli risponde da più lontano."""
-    rng = caso('lupo')
-    n = int(6.0 * SR)
-    t = np.arange(n) / SR
-    y = np.zeros((2, n))
-    for q, scala, forza, lato, lungo, cupo in ((0.0, 1.0, 1.0, -0.2, 3.3, 3600), (2.3, 1.19, 0.26, 0.55, 2.7, 1500)):
-        u = (t - q) / lungo
-        f0 = scala * np.interp(u, [0, .07, .17, .30, .62, .82, 1.0], [285, 330, 455, 528, 520, 470, 372])
-        k = int(0.09 * SR)
-        f0 = np.convolve(np.pad(f0, k, mode='edge'), np.hanning(2 * k + 1) / np.hanning(2 * k + 1).sum(), 'valid')
-        f0 = f0 * 2.0 ** ((10.0 * np.sin(2 * np.pi * 5.3 * t + q) * dolce((u - 0.35) / 0.3) + 13.0 * S.rumore(n, SR, rng, lambda f: 1 / (1 + (f / 2.0) ** 3))) / 1200)
-        env = dolce(u / 0.12) * (1.0 - dolce((u - 0.66) / 0.34)) * (u > 0)
-        bocca = np.interp(u, [0, .2, .5, 1.0], [520, 760, 700, 430])
-        voce = _voce(f0, env, [(bocca, 190.0, 1.0), (1180.0, 220.0, .55), (2500.0, 330.0, .12)], rng, soffio=0.05, pendio=1.15, armoniche=14)
-        posa(y, S.filtra(voce, SR, ('basso', cupo, 0.6)) * forza, 0.0, SR, lato)
+    """Il lupo sulla cresta: l'ululato sale, si rompe, resta sospeso, ricade; un altro, più vecchio e più in basso, gli risponde da lontano.
+    Prima era una sirena: i numeri di adesso li ha scelti l'orecchio artificiale fra un migliaio."""
+    rng = caso('lupo 10')                                                      # (la migliore di dodici prese)
+    y = np.zeros((2, int(6.4 * SR)))
+    posa(y, _ululato(rng, 2.77, 621.0, 0.593, 0.544, 0.284, 0.631, 27.6, 0.43, 0.13, 0.2), 0.02, SR, -0.2)
+    lontano = _ululato(rng, 2.67, 388.0, 0.65, 0.85, 0.48, 0.79, 28.5, 0.78, 0.19, 0.37, 0.08, 0.18)
+    posa(y, S.filtra(lontano, SR, ('basso', 1000, 0.6)) * db(-13), 2.3, SR, 0.55)
     ir = S.riverbero(SR, caso('monti'), t60=((125, 1.8), (500, 2.4), (2000, 1.6), (8000, 0.5)), durata=3.0, anticipo=0.12, cresce=0.10, taglio=200)
-    return _verso(y, -12.8, ir, -10.0, coda=1.3)
+    return _verso(y, -12.8, ir, -16.5, distanza=1700, coda=1.0)
 
 
 def campana():

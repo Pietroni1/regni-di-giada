@@ -68,6 +68,7 @@ const STRATI := {
 	"vestigia": ["m7", "m6", "t1", "t4", "t3", "t5", "m5", "t7"],  # ghiaia, terra crepata, erba morta, terra battuta, cenere fine, roccia, pietra a strati, lastricato
 }
 static var _materiali: Dictionary = {}     # id → ShaderMaterial (i pesi si calcolano una volta sola)
+static var pesi_di: Dictionary = {}        # id → [pesi_a, pesi_b, meta]: su che cosa si cammina (suoni_creature.gd)
 
 
 func _terreno() -> void:
@@ -77,6 +78,7 @@ func _terreno() -> void:
 		mat.shader = preload("res://shader/terreno.gdshader")
 		var meta := float(def.griglia.lato - 1) * float(def.griglia.passo) * 0.5
 		var pesi := _pesi(meta)
+		pesi_di[id] = [pesi[0], pesi[1], meta]
 		mat.set_shader_parameter("pesi_a", ImageTexture.create_from_image(pesi[0]))
 		mat.set_shader_parameter("pesi_b", ImageTexture.create_from_image(pesi[1]))
 		mat.set_shader_parameter("meta", meta)

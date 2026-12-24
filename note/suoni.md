@@ -8,10 +8,12 @@ quello che si è imparato. **Nessuno ha mai ascoltato niente**: nel container si
   `momento` qualche secondo di musica per un fatto; **nel mondo** `qui(nome, punto, dB, tono, peso)` e `addosso(nome, dB, tono)`. Canali `Musica`,
   `Ambiente`, `Effetti` (con dentro `Mondo`), coi cursori nelle impostazioni.
 - `godot/script/suoni_lotta.gd` (`gioco.lotta`) decide **che cosa si sente combattendo**: gesti, colpi, tecniche, Supreme, auree, Risvegli, boss.
+- `godot/script/suoni_creature.gd` (`gioco.creature`) tutto il resto che si muove: le voci dei mostri e dei boss, i passi, gli zoccoli, gli oggetti.
 - `godot/script/regia_musicale.gd` decide **quale** musica e **quando si tace**; `ambiente_sonoro.gd` i fondi e i versi per zona, ora, tempo e Prova.
 - `tools/suoni/`: `sintesi.py` (strumenti calcolati, riverbero, livelli), `tema.py` e `soglia.py` (l'accesso), `mondo.py` (fondi e versi),
-  `orchestra.py` (la notazione, gli strumenti campionati, il missaggio), `brani.py` e `brani_lontani.py` (le partiture), `materia.py` e `lotta.py` (il combattimento),
-  `genera.py`, `controlla.py`, `orecchio.py` (a che cosa somiglia un suono), `ricette.py` (quanto è forte ogni tecnica nel gioco).
+  `orchestra.py` (la notazione, gli strumenti campionati, il missaggio), `brani.py` e `brani_lontani.py` (le partiture), `materia.py` e `lotta.py` (il
+  combattimento), `creature.py` con `creature.json` (le voci trovate) e `cerca_voci.py` (chi le trova), `genera.py`, `controlla.py`, `orecchio.py` (a che
+  cosa somiglia un suono), `ricette.py` (quanto è forte ogni tecnica nel gioco).
 - `varco.ogg` culmina a 2,2 s come il volo di `soglia.gd`: se cambia l'uno va cambiato l'altro (`CULMINE` in `tools/suoni/soglia.py`).
 
 ## Il combattimento
@@ -29,6 +31,38 @@ quello che si è imparato. **Nessuno ha mai ascoltato niente**: nel container si
 - **Posti contati**: 26 voci nel mondo e 12 addosso; se finiscono cede la meno importante e più vecchia. Un limitatore sul canale generale tiene le punte;
   la musica si abbassa fino a 4 dB sotto i colpi forti. Nelle Prove c'è l'eco della stanza (`ECHI`).
 
+## Le creature, i passi, gli oggetti
+- **La voce sta sotto ai colpi**: -22 LUFS chi attacca, -20 chi muore (un colpo base è a -16,5); i boss -15…-17. Più taglia (`scale`), più grave.
+- **In un branco non gridano tutti**: al più tre voci in un secondo e mezzo; chi ha gridato tace da uno e mezzo a tre secondi; attaccando si grida una
+  volta su due (una su cinque se il colpo è per un altro). Dieci lupi presi dalla stessa tecnica cadono in tre gridi, ognuno un poco più piano.
+- **Si è accorto di te**: il server non lo dice. Il client lo capisce da solo: un mostro che vaga va piano, chi ci ha visto ci viene addosso di corsa.
+- **La morte suona quando la figura cade** (`Entita._giu`), non quando arriva il pacchetto. Nello stesso punto c'era un difetto: per i mostri il server
+  manda «morto = 0» con vita 0, `aggiorna` li rialzava subito e la caduta non partiva mai.
+- **I boss**: `mcast` è l'inizio di un lancio, `warn` la zona (un avviso ogni tanto, non uno per cerchio), la furia arriva col messaggio `boss`, che però
+  c'è solo per chi ha meccaniche: per il Custode Insonne la si legge dalla vita (`FURIA_SOTTO`).
+- **I passi li detta l'animazione** (`Falcata`): si guarda l'osso di ogni piede e il rumore cade quando si posa, a qualunque andatura; in sella vale per le
+  quattro zampe. Il terreno è quello dipinto (`suolo`: il materiale che pesa di più in `Dati.pesi_a/b`, o in `TerraLontana.pesi_di` nelle mappe lontane),
+  poi i ponti, la quota dell'acqua e, nelle Prove, il motivo del pavimento.
+- **Gli oggetti** si deducono dalla borsa che cambia (`_su_inv`): una pozione in meno a bottega chiusa è una pozione bevuta.
+
+## Le voci
+Nessuna raccolta libera ha lupi e orsi, e una gola tutta calcolata sembra un giocattolo. Quello che funziona:
+- **Una registrazione vera d'altro genere, riletta a velocità che cambia** (`verso` in `materia.py`): un corvo diventa lupo, rana o scimmia; un rutto un
+  cinghiale; una frenata d'auto una tigre, un orso, un gemito. Le combinazioni le trova `cerca_voci.py` per mutazioni, giudicandole con l'orecchio.
+- **Chi non ha gola è fatto a strati** (pietra, spiriti, lanterne): quattro o sei registrazioni una sull'altra, scelte allo stesso modo. Un colosso di
+  pietra è un orso letto a sei decimi dentro lo scricchiolio dei massi. Le armi stregate sono una campanella a metà velocità: a strati parevano spari.
+- **Letture fortunate**: tuono = un fiume in piena a un quarto della velocità · incudine = una campanella (`perc_bell`) a un quarto · gufo = una cuíca (il
+  tamburo che si strofina) a metà, senza niente sopra i 700 Hz · un cancello = il vibraslap avanti e indietro, come un verricello · **il vento = il
+  fruscio di un disco** (`vinyl_hiss`) fra un settimo e metà della velocità: cinque tappeti (`_tappeto` in `mondo.py`), e la folata passa dall'uno all'altro.
+  Il rumore calcolato e filtrato restava un'esplosione comunque lo si filtrasse.
+- **Il fuoco** è calcolato: la fiamma è un rumore sotto i 40 Hz spremuto (`tanh`) finché si spezza, il sibilo va a sbuffi, gli schiocchi sono trenta al
+  secondo e vengono a grappoli. Con pochi schiocchi e un soffio continuo era un temporale.
+- **L'ululato** è l'unica gola calcolata: quasi tutto nelle prime due armoniche, sale in due gradini, resta fermo e scivola. Con più armoniche era una sirena.
+- **I passi si giudicano in fila**, a secco (chiave `fila` della ricetta): uno solo non sembra niente, e con un filo di riverbero cinque diventano musica.
+  Per zoccoli e passi sulla pietra una ricetta sola con semi diversi: cinque note diverse suonano una melodia. Pietra = terra un poco più chiara.
+- Il riconoscitore non ha categorie per scimmie, incudini, stoffa, sorsi: lì valgono «animale», «clangore», «strofinio» e i numeri.
+- Un suono si giudica **alla sua velocità**: 44,1 kHz (`materia.py`) letti come 32 (`mondo.py`) fanno trovare numeri buoni per un altro suono.
+
 ## Fare suoni senza sentirli
 - **L'orecchio artificiale** (`orecchio.py`, la prima volta `--prepara`): un riconoscitore di 521 categorie dice a che cosa somiglia un suono. Non dice se è
   bello, ma trova quelli sbagliati: il primo colpo era una grancassa elettronica, il ferro un campanaccio, il ciclone uno scacciapensieri. Ogni ricetta
@@ -43,7 +77,9 @@ quello che si è imparato. **Nessuno ha mai ascoltato niente**: nel container si
 - **Le versioni dello stesso suono devono essere forti uguali**: `finisci` le porta tutte alla stessa forza sul 0,4 s più forte. A parità di volume, i suoni
   con le punte alte restavano 4 dB sotto agli altri.
 - I file mono il gioco li manda interi in tutte e due le casse: contano 3 dB in più di quello che misura `controlla.py`; `ricette.py` ne tiene conto.
-- Suoni vecchi che l'orecchio **non** riconosce, da rifare: `lupo` (una sirena), `gufo` (un theremin), `vento` (un'esplosione), `fuoco` (un temporale).
+- Suoni vecchi che l'orecchio **non** riconosce ancora: `martello` della Forgia (un fuoco d'artificio: rifarlo come `_incudine` di `creature.py`; `genera.py
+  martello` però rifà quello omonimo della lotta), `goccia` (un sonar), `fornace` (un temporale), `grilli` (uccelli), `pioggia` (un ruscello: con sotto
+  `_tappeto(…, 'gs_seattlerain_r', 1.0)`, una pioggia vera, in prova diventa «pioggia» 63 da 4), `sotterraneo` (solo rumore).
 
 ## La musica del mondo (prima parte: villaggi, terre aperte, boss, momenti)
 - **Tutto nasce da `la re fa~mi`**, il motivo della soglia: tre note che salgono e una che ricade senza arrivare a casa. Si resta in re minore

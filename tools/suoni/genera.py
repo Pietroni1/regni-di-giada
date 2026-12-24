@@ -2,13 +2,14 @@
 
   python3 tools/suoni/genera.py                    i suoni e il tema della soglia (circa un minuto e mezzo)
   python3 tools/suoni/genera.py lotta              i suoni del combattimento, in godot/suoni/lotta (mezzo minuto)
+  python3 tools/suoni/genera.py creature           voci delle creature, passi, oggetti, in godot/suoni/creature (un minuto)
   python3 tools/suoni/genera.py musiche            tutte le musiche del mondo e i momenti (circa un quarto d'ora)
   python3 tools/suoni/genera.py lontane            solo quelle dei posti lontani, delle Prove e dell'Arena (una decina di minuti)
   python3 tools/suoni/genera.py vento boss         solo questi
   python3 tools/suoni/genera.py --in CARTELLA …    in un'altra cartella (per provare)
 
 Servono numpy e ffmpeg; per le musiche del mondo (brani.py, brani_lontani.py) anche fluidsynth e la raccolta libera di strumenti: vedi orchestra.py;
-per i suoni del combattimento (lotta.py) anche le registrazioni di pubblico dominio di sonic-pi-samples: vedi materia.py.
+per il combattimento e le creature (lotta.py, creature.py) anche le registrazioni libere di sonic-pi-samples e Fluid R3: vedi materia.py.
 Le musiche una alla volta: usano già quattro processi da 1-2 GB l'uno (`QUANTI=2` ne usa due); due generatori insieme si fanno chiudere.
 Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome del suono.
 Poi: `python3 tools/suoni/controlla.py --immagini CARTELLA` per misurarli e `tools/banco/importa.sh` per Godot."""
@@ -20,6 +21,7 @@ import numpy as np
 
 import brani
 import brani_lontani
+import creature
 import lotta
 import mondo
 import orchestra
@@ -30,7 +32,7 @@ import tema
 QUI = os.path.dirname(os.path.abspath(__file__))
 SUONI_GODOT = os.path.normpath(os.path.join(QUI, '..', '..', 'godot', 'suoni'))
 
-# nome → chi lo fa, qualità Vorbis, se è un anello
+# nome → chi lo fa, qualità Vorbis, se è un anello, che cosa deve sembrare (vedi orecchio.py)
 SUONI = {
     'tema_soglia': {'fa': tema.genera, 'q': 6, 'anello': True, 'fermo': True, 'titolo': tema.TITOLO},
     'ambiente_soglia': {'fa': soglia.lago, 'q': 5, 'anello': True},
@@ -41,25 +43,26 @@ SUONI = {
     'ui_indietro': {'fa': soglia.ui_indietro, 'q': 6},
     'ui_nega': {'fa': soglia.ui_nega, 'q': 6},
     'ui_dado': {'fa': soglia.ui_dado, 'q': 6},
-    'vento': {'fa': mondo.vento, 'q': 4, 'anello': True},
+    'vento': {'fa': mondo.vento, 'q': 4, 'anello': True, 'sembra': ('Wind=', 'Wind noise')},
     'pioggia': {'fa': mondo.pioggia, 'q': 4, 'anello': True},
     'grilli': {'fa': mondo.grilli, 'q': 4, 'anello': True},
-    'fuoco': {'fa': mondo.fuoco, 'q': 5, 'anello': True},
+    'fuoco': {'fa': mondo.fuoco, 'q': 5, 'anello': True, 'sembra': ('Fire=', 'Crackle')},
     'campanelle': {'fa': mondo.campanelle, 'q': 5, 'anello': True},
     'sotterraneo': {'fa': mondo.sotterraneo, 'q': 4, 'anello': True},
     'fornace': {'fa': mondo.fornace, 'q': 4, 'anello': True},
     'goccia': {'fa': mondo.goccia, 'q': 5},
     'martello': {'fa': mondo.martello, 'q': 5},
     'lamento': {'fa': mondo.lamento, 'q': 5},
-    'gufo': {'fa': mondo.gufo, 'q': 5},
-    'lupo': {'fa': mondo.lupo, 'q': 5},
+    'gufo': {'fa': mondo.gufo, 'q': 5, 'sembra': ('Owl', 'Hoot')},
+    'lupo': {'fa': mondo.lupo, 'q': 5, 'sembra': ('Howl', 'Canidae')},
     'campana': {'fa': mondo.campana, 'q': 5},
 }
 MUSICHE = {n: {'fa': (lambda f=f: orchestra.genera(f())), 'q': 5, 'brano': f, 'anello': f().giro, 'fermo': True}
            for n, f in (brani.BRANI | brani_lontani.BRANI).items()}
 
 LOTTA = lotta.RICETTE                                                 # stessa forma, con in più la sottocartella e che cosa devono sembrare
-TUTTI = SUONI | MUSICHE | LOTTA
+CREATURE = creature.RICETTE
+TUTTI = SUONI | MUSICHE | LOTTA | CREATURE
 
 
 def inizio_quieto(x, sr, finestra=0.12):
@@ -92,21 +95,20 @@ def main():
         del arg[i:i + 2]
     if 'musiche' in arg:
         arg = [a for a in arg if a != 'musiche'] + list(MUSICHE)
-    if 'lontane' in arg:
-        arg = [a for a in arg if a != 'lontane'] + list(brani_lontani.BRANI)
-    if 'lotta' in arg:
-        arg = [a for a in arg if a != 'lotta'] + list(LOTTA)
+    for gruppo, dentro in (('lontane', brani_lontani.BRANI), ('lotta', LOTTA), ('creature', CREATURE)):
+        if gruppo in arg:
+            arg = [a for a in arg if a != gruppo] + list(dentro)
     ignoti = [a for a in arg if a not in TUTTI]
     if ignoti:
-        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join([*SUONI, 'musiche', 'lontane', *MUSICHE, 'lotta', *LOTTA]))
-    corti = [a for a in arg if a in LOTTA]
+        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join([*SUONI, 'musiche', 'lontane', *MUSICHE, 'lotta', *LOTTA, 'creature', *CREATURE]))
+    corti = [a for a in arg if 'cartella' in TUTTI[a]]
     if corti:                                                         # tanti file da pochi centesimi di secondo: quattro alla volta
         from concurrent.futures import ProcessPoolExecutor
         t = time.time()
         with ProcessPoolExecutor(int(os.environ.get('QUANTI', 4))) as e:
             peso = sum(os.path.getsize(p) for p in e.map(genera, corti, [cartella] * len(corti)))
-        print(f'{len(corti)} suoni della lotta, {peso / 1024:.0f} kB   ({time.time() - t:.1f} s)', flush=True)
-        arg = [a for a in arg if a not in LOTTA]
+        print(f'{len(corti)} suoni di lotta e creature, {peso / 1024:.0f} kB   ({time.time() - t:.1f} s)', flush=True)
+        arg = [a for a in arg if a not in corti]
         if not arg:
             return
     for nome in arg or SUONI:

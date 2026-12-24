@@ -431,11 +431,6 @@ func pozza(punto: Vector3) -> void:
 	Suoni.qui("fiamma", punto, -3.0, 0.9)
 
 
-func trasporto(punto: Vector3) -> void:
-	Suoni.qui("stelle", punto, -2.0)
-	Suoni.qui("luce_dardo", punto, -5.0, 0.8)
-
-
 ## Un effetto che si accende da sé (Risonanza, prossimo colpo istantaneo…): un tocco di cristallo.
 func acceso() -> void:
 	Suoni.addosso("stelle", -5.0, 1.2, 1)

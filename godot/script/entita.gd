@@ -483,7 +483,7 @@ func aggiorna(u: Array) -> void:
 	mhp = maxf(1.0, float(u[5]))
 	lvl = int(u[6])
 	var era_morto := morto
-	morto = int(u[7]) == 1
+	morto = int(u[7]) == 1 or (morto and tipo == "m" and hp <= 0.0)       # di un mostro il server non dice «morto», dice vita zero: senza, si rialza appena caduto
 	if u.size() > 8:
 		postura = int(u[8])
 		squilibrato = int(u[9]) == 1
@@ -524,6 +524,8 @@ func cadi() -> void:
 func _giu() -> void:
 	if _cade and corpo != null:
 		corpo.muori()
+		if SuoniCreature.io != null:
+			SuoniCreature.io.cade(self)
 
 
 ## Un effetto messo addosso (veleno, ferita, stordimento, rallentamento, marchio): si vede sul corpo finché dura.

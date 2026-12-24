@@ -6,22 +6,21 @@ extends Node
 ##                                         della dissolvenza e il volume in dB: Suoni.fondo("vento", 3.0, -14.0);
 ##   Suoni.momento("momento_livello")      qualche secondo di musica per un fatto (vittoria, caduta, livello, missione, luogo nuovo):
 ##                                         quella che c'era si fa da parte e poi torna.
-## Colpi e tecniche (suoni_lotta.gd decide quali e quando) hanno due modi loro, sul canale `Mondo`:
+## Colpi, tecniche e voci (suoni_lotta.gd e suoni_creature.gd decidono quali e quando) hanno due modi loro, sul canale `Mondo`:
 ##   Suoni.qui("tuono_colpo", punto)       in un punto del mondo: più lontano è più piano, di lato si sente di lato;
 ##   Suoni.addosso("fendente")             addosso a chi gioca: pieno, al centro.
 ## Quale musica si sente nel mondo, e quando si tace, lo decide regia_musicale.gd.
 ## Musica, fondi, versi, interfaccia e combattimento sono file `res://suoni/NOME.ogg` generati da `tools/suoni/genera.py`: per
-## aggiungerne uno basta metterlo lì e chiamarlo per nome. In `res://suoni/lotta` un nome può avere più versioni (`taglio_1`,
-## `taglio_2`…): si chiama senza numero e ogni volta se ne sente una diversa. Pochi suoni piccoli si calcolano ancora all'avvio
-## (`_crea`). Un nome che non c'è tace, e lo scrive una volta sola nel registro.
+## aggiungerne uno basta metterlo lì e chiamarlo per nome. In `res://suoni/lotta` e `res://suoni/creature` un nome può avere più
+## versioni (`taglio_1`, `taglio_2`…): si chiama senza numero e ogni volta se ne sente una diversa. Un nome che non c'è tace, e lo
+## scrive una volta sola nel registro.
 ## Canali sotto `Master`: `Musica`, `Ambiente`, `Effetti` (e dentro a `Effetti` il `Mondo`); i volumi li tiene Impostazioni.
 
-const FREQ := 22050
 const CANALI := ["Musica", "Ambiente", "Effetti", "Mondo"]        # `Mondo` manda a `Effetti`: deve venire dopo
 ## I momenti, dal meno al più importante: se due cadono insieme (il boss muore, la missione finisce, si sale di livello) suona per
 ## primo quello che conta di più e l'altro, se conta almeno quanto un livello, aspetta il suo turno.
 const MOMENTI := ["momento_luogo", "momento_missione", "momento_livello", "momento_caduta", "momento_vittoria"]
-const LOTTA := "lotta/"
+const CARTELLE := ["lotta/", "creature/"]        # dove i nomi hanno più versioni
 const POSTI := 26                # suoni nello spazio tutti insieme
 const ADDOSSO := 12              # e quelli di chi gioca
 const INSIEME := 4               # quante volte lo stesso suono insieme
@@ -33,7 +32,6 @@ const PIENO := [6.0, 7.0, 13.0, 18.0]
 ## Come rimbombano i colpi dentro le Prove: grandezza della stanza, quanto assorbe, ritardo in ms, quanto se ne sente.
 const ECHI := {"cripta": [0.70, 0.55, 28.0, 0.15], "forgia": [0.52, 0.35, 18.0, 0.13], "giardino": [0.40, 0.80, 40.0, 0.06]}
 
-var _campioni: Dictionary = {}
 var _file: Dictionary = {}       # nome → AudioStream di res://suoni (null se non c'è)
 var _musica: Pista
 var _fondo: Pista
@@ -43,7 +41,7 @@ var _momento_poi_t := 0
 var _voci: Array = []
 var _prossima := 0
 var _ultimo: Dictionary = {}     # nome → millisecondi dell'ultima volta (per non sovrapporre dieci colpi identici)
-var _prese: Dictionary = {}      # nome → le sue versioni in res://suoni/lotta (["lotta/taglio_1", …])
+var _prese: Dictionary = {}      # nome → le sue versioni nelle CARTELLE (["lotta/taglio_1", …])
 var _presa_di: Dictionary = {}   # nome → l'ultima versione suonata: mai la stessa due volte di fila
 var _posti: Array[Dictionary] = []       # { p: AudioStreamPlayer3D, nome, peso, via: millisecondi }
 var _addosso: Array[Dictionary] = []     # lo stesso, con AudioStreamPlayer
@@ -96,63 +94,10 @@ func _ready() -> void:
 		add_child(p)
 		_addosso.append({"p": p, "nome": "", "peso": 0, "via": 0})
 	_elenca_prese()
-	# nome: [durata, funzione(t, durata) → ampiezza -1..1]
-	_crea("clic", 0.05, func(t: float, d: float) -> float: return sin(t * TAU * 1100.0) * 0.4 * _cala(t, d, 2.0))
-	_crea("errore", 0.16, func(t: float, d: float) -> float: return signf(sin(t * TAU * 150.0)) * 0.22 * _cala(t, d, 1.5))
-	_crea("moneta", 0.25, func(t: float, d: float) -> float: return (sin(t * TAU * 2100.0) * 0.3 + sin(t * TAU * 3150.0) * 0.2) * _cala(t, d, 2.5))
-	_crea("raccolta", 0.2, func(t: float, d: float) -> float: return sin(t * TAU * (600.0 + t * 1800.0)) * 0.35 * _cala(t, d, 1.5))
-	_crea("morte", 0.9, func(t: float, d: float) -> float: return (sin(t * TAU * (220.0 - t * 150.0)) * 0.5 + sin(t * TAU * (110.0 - t * 60.0)) * 0.4) * _cala(t, d, 1.5))
-	_crea("passo", 0.07, func(t: float, d: float) -> float: return _filtra(_rumore(), 0.12) * 0.7 * _cala(t, d, 2.0))
-	# il gracchiare di un corvo che vola via (corvi.gd): due versi rochi che calano
-	_crea("corvo", 0.7, func(t: float, d: float) -> float: return signf(sin(t * TAU * (620.0 - 260.0 * fmod(t, 0.34)))) * (0.45 + 0.55 * _rumore()) * 0.4 * pow(maxf(0.0, sin(PI * fmod(t, 0.34) / 0.26)), 0.6) * (1.0 if fmod(t, 0.34) < 0.26 else 0.0) * _cala(t, d, 0.6))
-	# il tuono dei temporali (cielo.gd): uno schianto e poi il brontolio che si allontana
-	_crea("tuono", 2.4, func(t: float, d: float) -> float: return (_rumore() * 0.8 * _cala(t, 0.18, 2.0) * (1.0 if t < 0.18 else 0.0) + _filtra(_rumore(), 0.035) * 1.6 * (0.6 + 0.4 * sin(t * 17.0)) * _cala(t, d, 1.6)) * 0.9)
-
-
-var _f := 0.0
-
-
-func _rumore() -> float:
-	return randf() * 2.0 - 1.0
-
-
-## Passa-basso a un polo: k vicino a 0 = cupo, vicino a 1 = chiaro.
-func _filtra(x: float, k: float) -> float:
-	_f += (x - _f) * clampf(k, 0.01, 1.0)
-	return _f
-
-
-func _cala(t: float, d: float, forza: float) -> float:
-	return pow(maxf(0.0, 1.0 - t / d), forza)
-
-
-func _nota(t: float, inizio: float, hz: float) -> float:
-	if t < inizio:
-		return 0.0
-	var u := t - inizio
-	return sin(u * TAU * hz) * exp(-u * 6.0) * minf(1.0, u * 200.0)
-
-
-func _crea(nome: String, durata: float, f: Callable) -> void:
-	var n := int(durata * FREQ)
-	var dati := PackedByteArray()
-	dati.resize(n * 2)
-	_f = 0.0
-	for i in range(n):
-		var t := float(i) / FREQ
-		var v := clampf(float(f.call(t, durata)), -1.0, 1.0) * minf(1.0, i / 40.0)
-		dati.encode_s16(i * 2, int(v * 32000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = FREQ
-	w.stereo = false
-	w.data = dati
-	_campioni[nome] = w
 
 
 func suona(nome: String, volume_db := 0.0, intonazione := 1.0) -> void:
-	var calcolato := _campioni.has(nome)
-	var suono: AudioStream = _campioni[nome] if calcolato else _presa(nome)
+	var suono := _presa(nome)
 	if suono == null:
 		return
 	var ora := Time.get_ticks_msec()
@@ -163,9 +108,11 @@ func suona(nome: String, volume_db := 0.0, intonazione := 1.0) -> void:
 	_prossima = (_prossima + 1) % _voci.size()
 	p.stream = suono
 	p.volume_db = volume_db - 2.0
-	# i colpi variano un poco ogni volta; i file sono accordati alla musica e a tempo con la scena: restano come sono
-	p.pitch_scale = intonazione * (randf_range(0.95, 1.05) if calcolato else 1.0)
+	# chi ha più versioni varia un poco ogni volta; gli altri sono accordati alla musica e a tempo con la scena: restano come sono
+	p.pitch_scale = intonazione * (randf_range(0.96, 1.04) if _quante(nome) > 1 else 1.0)
 	p.play()
+	if racconta:
+		print("suono %8.3f  %-22s %6.1f dB  ×%.2f" % [ora / 1000.0, nome, p.volume_db, p.pitch_scale])
 
 
 ## La musica: passa a `nome` in `sfuma` secondi, "" la spegne. Lo stesso nome due volte non la fa ricominciare. Con `gira` falso si
@@ -263,7 +210,7 @@ func eco(stanza: String) -> void:
 		_eco.hipass = 0.08
 
 
-## Legge tutti i suoni della lotta (durante il caricamento: poi il primo colpo non fa aspettare il disco).
+## Legge tutti i suoni della lotta e delle creature (durante il caricamento: poi il primo colpo non fa aspettare il disco).
 func prepara_lotta() -> void:
 	for nome in _prese:
 		for f in _prese[nome]:
@@ -271,15 +218,26 @@ func prepara_lotta() -> void:
 
 
 func _elenca_prese() -> void:
-	for f in DirAccess.get_files_at("res://suoni/" + LOTTA):
-		var nome := f.trim_suffix(".import").trim_suffix(".ogg")        # nel gioco esportato ci sono solo i «.ogg.import»
-		if not f.contains(".ogg"):
-			continue
-		var i := nome.rfind("_")
-		var radice := nome.substr(0, i) if i > 0 and nome.substr(i + 1).is_valid_int() else nome
-		var quali: Array = _prese.get_or_add(radice, [])
-		if not quali.has(LOTTA + nome):
-			quali.append(LOTTA + nome)
+	for cartella: String in CARTELLE:
+		for f in DirAccess.get_files_at("res://suoni/" + cartella):
+			var nome := f.trim_suffix(".import").trim_suffix(".ogg")        # nel gioco esportato ci sono solo i «.ogg.import»
+			if not f.contains(".ogg"):
+				continue
+			var i := nome.rfind("_")
+			var radice := nome.substr(0, i) if i > 0 and nome.substr(i + 1).is_valid_int() else nome
+			var quali: Array = _prese.get_or_add(radice, [])
+			if not quali.has(cartella + nome):
+				quali.append(cartella + nome)
+
+
+## Quante versioni ha un suono (0 = sta fuori dalle CARTELLE, o non c'è).
+func _quante(nome: String) -> int:
+	return (_prese.get(nome, []) as Array).size()
+
+
+## C'è un suono con questo nome nelle CARTELLE? (Chi sceglie le voci lo chiede prima di chiamarle.)
+func ha(nome: String) -> bool:
+	return _prese.has(nome)
 
 
 ## Una versione a caso del suono, mai quella di prima.
@@ -310,14 +268,14 @@ func _nel_mondo(voci: Array[Dictionary], nome: String, punto: Vector3, volume_db
 	var p: Node = v.p
 	p.stream = suono
 	p.volume_db = volume_db
-	p.pitch_scale = maxf(0.2, intonazione * (randf_range(0.96, 1.04) if (_prese.get(nome, []) as Array).size() > 1 else 1.0))
+	p.pitch_scale = maxf(0.2, intonazione * (randf_range(0.96, 1.04) if _quante(nome) > 1 else 1.0))
 	if p is AudioStreamPlayer3D:
 		p.global_position = punto
 		p.unit_size = PIENO[peso]
 		p.max_db = clampf(volume_db, -24.0, 6.0)
 	p.play(minf(da, maxf(suono.get_length() - 0.05, 0.0)))
 	if racconta:
-		print("suono %8.3f  %-16s %6.1f dB  ×%.2f  da %.2f  peso %d  %s" % [ora / 1000.0, nome, volume_db, p.pitch_scale, da, peso,
+		print("suono %8.3f  %-22s %6.1f dB  ×%.2f  da %.2f  peso %d  %s" % [ora / 1000.0, nome, volume_db, p.pitch_scale, da, peso,
 				"addosso" if voci == _addosso else "a %.1f m" % _orecchio.global_position.distance_to(punto)])
 	return p
 

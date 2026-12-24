@@ -1,21 +1,23 @@
 # Suoni e musiche
 
 Tutto ciò che sta qui è **originale**: melodie, armonie e arrangiamenti sono nostri, e i file li calcolano gli script di `tools/suoni/`
-(Python con numpy, più `ffmpeg` per scrivere gli Ogg Vorbis). Il tema della soglia, i fondi e i suoni dell'interfaccia non usano niente di
-terzi; le **musiche del mondo** suonano anche strumenti campionati di una raccolta libera, i **suoni del combattimento** mescolano a quelli
-calcolati anche registrazioni di pubblico dominio (vedi «Strumenti e registrazioni» in fondo). Non si ritoccano i file a mano: si cambia lo
-script e si rigenera. Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome.
+(Python con numpy, più `ffmpeg` per scrivere gli Ogg Vorbis). Il tema della soglia e i suoni dell'interfaccia non usano niente di terzi; le
+**musiche del mondo** suonano anche strumenti campionati di una raccolta libera, i **suoni del combattimento e delle creature**, il vento e il
+gufo mescolano a quelli calcolati anche registrazioni libere (vedi «Strumenti e registrazioni» in fondo). Non si ritoccano i file a mano: si
+cambia lo script e si rigenera. Stesso codice, stesso file: i numeri casuali hanno il seme preso dal nome.
 
 ```
 python3 tools/suoni/genera.py                         i suoni e il tema della soglia (circa un minuto e mezzo)
 python3 tools/suoni/genera.py lotta                   i suoni del combattimento (12 secondi)
+python3 tools/suoni/genera.py creature                le voci delle creature, i passi, gli oggetti (un minuto)
 python3 tools/suoni/genera.py musiche                 le musiche del mondo e i momenti (circa un quarto d'ora)
 python3 tools/suoni/genera.py lontane                 solo quelle delle mappe lontane, delle Prove e dell'Arena (una decina di minuti)
 python3 tools/suoni/genera.py vento boss              solo questi  (--in CARTELLA per provare altrove)
 python3 tools/suoni/controlla.py [nome …] --immagini CARTELLA --intonazione      livelli, picchi, giunte, spettri
 python3 tools/suoni/tema.py                           la partitura del tema, nota per nota
-python3 tools/suoni/orecchio.py --attesi              a che cosa somigliano i suoni della lotta, contro quello che devono essere
+python3 tools/suoni/orecchio.py --attesi              a che cosa somigliano lotta, creature e versi del mondo, contro quello che devono essere
 python3 tools/suoni/ricette.py                        quanto è forte ogni tecnica nel gioco, contro quanto deve per il suo ruolo
+… tools/suoni/cerca_voci.py lince_attacca --come …    cerca la voce di una bestia nuova (due minuti; come si usa sta in testa allo script)
 tools/banco/importa.sh                                poi: Godot li deve importare (gli `.import` vanno consegnati)
 ```
 
@@ -38,8 +40,6 @@ tools/banco/importa.sh                                poi: Godot li deve importa
 | `vento` `pioggia` `grilli` `fuoco` `campanelle` `sotterraneo` `fornace` | i fondi del mondo e delle Prove, 12-26 s ad anello | `ambiente_sonoro.gd` |
 | `goccia` `martello` `lamento` `gufo` `lupo` `campana` | i versi che arrivano ogni tanto | `ambiente_sonoro.gd` |
 
-Restano calcolati da `godot/script/suoni.gd` all'avvio: `clic`, `errore`, `moneta`, `raccolta`, `morte`, `passo`, `corvo`, `tuono`.
-
 ## I suoni del combattimento (`lotta/`, 126 file, 1,8 MB)
 Li sceglie `godot/script/suoni_lotta.gd`. Più versioni dello stesso suono hanno un numero in coda (`taglio_1`…`taglio_4`): si chiama
 `taglio` e il gioco ne prende una a caso, mai due volte la stessa di fila.
@@ -60,6 +60,26 @@ Li sceglie `godot/script/suoni_lotta.gd`. Più versioni dello stesso suono hanno
 **Una tecnica nuova** vuole una riga in `TECNICHE` di `suoni_lotta.gd` (che suoni, quando culminano, dove) e una in `ARRIVO` (quando l'arma arriva: lo
 stesso istante in cui compaiono numero e scintille). Poi `ricette.py NOME` dice se è forte quanto il suo ruolo, `ricette.py --correggi NOME` la
 pareggia. **Un suono nuovo** è una funzione in `tools/suoni/lotta.py`, con che cosa deve sembrare; se il culmine non è all'inizio va in `CULMINE`.
+
+## Le creature, i passi, gli oggetti (`creature/`, 281 file, 2,9 MB)
+Li sceglie `godot/script/suoni_creature.gd`: chi grida, quando, quanto forte. Come per la lotta, il numero in coda è la versione.
+
+| file | che cosa si sente |
+|---|---|
+| `lupo_…` `cinghiale_…` `orso_…` `tigre_…` `scimmia_…` `serpe_…` `fungo_…` `uomo_…` `morto_…` | chi ha una gola: `avvisa` (si accorge di te), `attacca`, `colpito`, `muore`, tre versioni l'uno. `uomo` solo fiati e sforzi, mai parole |
+| `pietra_…` `armatura_…` `arma_…` `spirito_…` `lanterna_…` `obelisco_…` | chi non ce l'ha: pietra che striscia, ferro che geme, soffi, vetri (l'obelisco non attacca) |
+| `boss_armatura_…` `boss_pietra_…` `boss_spirito_…` `boss_bestia_…` | i boss: `entra`, `lancia` (comincia un lancio), `furia`, `muore`; quale boss usa quale sta in `BOSS` dello script |
+| `avviso` · `passo_gigante` | una zona sta per esplodere sotto i piedi · il passo di un boss |
+| `passo_erba` `_terra` `_sabbia` `_pietra` `_legno` `_neve` `_acqua` · `zoccolo_terra` `_pietra` `_neve` | cinque per terreno, a tempo con la falcata; in sella un colpo per zampa |
+| `moneta` · `bottino_grado0`…`bottino_grado4` | i tael · una cosa raccolta, un file per rarità: più è rara, più corde d'arpa |
+| `pozione` `equipaggia_arma` `equipaggia_veste` `viaggio` `porta` | si beve · ci si arma e ci si veste (o ci si spoglia) · si parte e si arriva per magia · il cancello di una Prova |
+| `forgia_riesce` `forgia_fallisce` `forgia_rompe` | il responso del fabbro |
+| `clic` `errore` `morte` | un pulsantino (il contatore dei danni) · «non si può» · chi gioca cade (il gemito è `uomo_muore`, con la voce di chi cade) |
+| `corvo` `tuono` | li suonano `ambiente_sonoro.gd` e `cielo.gd` |
+
+**Un mostro nuovo** parla se il suo `model` è in `VOCE` di `suoni_creature.gd`; se si vede diverso dalla sua famiglia ha una riga in `VOCE_DI`; più è
+grosso, più la voce è grave (`scale`). **Un boss** ha una riga in `BOSS`. **Un terreno nuovo**: `SUOLO` (materiali) o `PAVIMENTO` (Prove).
+**Una voce nuova**: `cerca_voci.py … --scrivi`, una riga in `VOCI` di `tools/suoni/creature.py`, poi `genera.py`, `orecchio.py --attesi`, `importa.sh`.
 
 ## Quando suona che cosa
 Lo decide `godot/script/regia_musicale.gd`. Un luogo ha un brano di giorno e uno di notte: si sente **una volta**, poi uno o due minuti di
@@ -95,7 +115,7 @@ Va bene anche un `NOME.ogg` fatto altrove, se la licenza lo permette: si mette q
   abbassa di 12 dB finché suona la musica (`CON_MUSICA` in `ambiente_sonoro.gd`).
 - **Canali**: `Musica`, `Ambiente`, `Effetti` sotto `Master`, e `Mondo` (colpi e tecniche, con l'eco delle Prove) sotto `Effetti`: li crea
   `suoni.gd`; i cursori sono in Impostazioni.
-- 44,1 kHz per musica, varco e combattimento, 32 kHz il resto: sopra i 14 kHz non hanno nulla.
+- 44,1 kHz per musica, varco, combattimento, creature e gufo, 32 kHz il resto: sopra i 14 kHz non hanno nulla.
 
 ## Strumenti e registrazioni
 Nostri, calcolati (`sintesi.py`): cetra, flauto di bambù, viella, ancia, giada, vetro, tubi di bambù, incudine, tamburone. Campionati: la raccolta **MuseScore General**,
@@ -104,10 +124,18 @@ le nostre musiche. È libera anche per giochi in vendita (MIT, con parti di pubb
 MuseScore General © 2018-2021 S. Christian Collins · Fluid (R3) Mono © 2014-2017 Michael Cowgill · Fluid (R3) GM © 2000-2002, 2008 Frank Wen ·
 Temple Blocks © 2002 Ethan Winer · Drumline Cymbals © 2016 Michael Schorsch · archi da VSCO 2 Community Edition (CC0, Versilian Studios).
 
-Nei suoni del combattimento, oltre a tamburi e piatti di quella raccolta, ci sono pezzi di sette registrazioni di freesound.org di **pubblico
-dominio** (CC0: nessun obbligo, ma si dice grazie), dal pacchetto di Ubuntu `sonic-pi-samples`: `perc_swash` di qubodup (60009) · `misc_cineboom` di
-Northern_Monkey (177242) · `perc_snap2` di Peram (158615) · `perc_impact1` (415578) e `ambi_sauna` (415551) di hullum · `ambi_dark_woosh` di EcoDTR
-(27281) · `ambi_swoosh` di Halgrimm (169867). Il pacchetto serve solo a chi rigenera i suoni: `apt-get install sonic-pi-samples`.
+Nei suoni del combattimento e delle creature, oltre a tamburi, piatti, voci e arpa di quella raccolta, ci sono pezzi di registrazioni di
+freesound.org di **pubblico dominio** (CC0: nessun obbligo, ma si dice grazie), dal pacchetto di Ubuntu `sonic-pi-samples`: `misc_crow` di
+davidworksonline (54973) · `misc_burp` di anas76 (222022) · `perc_bell` di AlaskaRobotics (221515) · `perc_till` di Zott820 (209578) · `perc_swash` di
+qubodup (60009) · `perc_snap2` di Peram (158615) · `misc_cineboom` di Northern_Monkey (177242) · `drum_cymbal_pedal` di menegass (100054) · `vinyl_hiss`
+di veezay (130393: è il vento) · `ambi_choir` di Exsomniel (207809) · `ambi_glass_rub` di ani_music (198403) · `ambi_haunted_hum` di kaligari (35392) ·
+`ambi_lunar_land` di maqsim (172157) · `ambi_swoosh` di Halgrimm (169867) · `ambi_dark_woosh` di EcoDTR (27281) · di hullum `ambi_sauna` (415551),
+`perc_door` (415579), `perc_impact1` e `2` (415578, 415581), `glitch_perc1`-`4` (415548, 415555, 415554, 415553), `mehackit_phone3` e `4` (415562,
+415563), `mehackit_robot1`, `2` e `4` (415560, 415561, 415567).
+
+Le voci delle creature nascono anche dagli **effetti della raccolta Fluid R3 GS** (una frenata, una porta, un cane, un fiume, un passo, il cuore…):
+licenza MIT, da tenere: Fluid (R3) GS © 2000-2002, 2008 Frank Wen, © 2008 Toby Smithe. I pacchetti servono solo a chi rigenera i suoni:
+`apt-get install sonic-pi-samples fluid-soundfont-gs`.
 
 ## Il tema
 Re minore pentatonico (re fa sol la do) più il **mi**, che la cetra non ha: si ottiene solo tirando la corda del re o

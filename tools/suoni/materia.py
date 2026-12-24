@@ -1,13 +1,17 @@
-"""La materia prima dei suoni di combattimento: colpi, soffi e schianti **registrati dal vero**, che lotta.py taglia, intona e
-mescola con quelli calcolati da sintesi.py. Vengono da due raccolte libere, che non stanno nel progetto:
+"""La materia prima dei suoni di combattimento e delle creature: colpi, soffi, versi e schianti **registrati dal vero**, che lotta.py e
+creature.py tagliano, intonano e mescolano con quelli calcolati da sintesi.py. Vengono da tre raccolte libere, che non stanno nel progetto:
 
-    apt-get install sonic-pi-samples musescore-general-soundfont-lossless fluidsynth
+    apt-get install sonic-pi-samples musescore-general-soundfont-lossless fluidsynth fluid-soundfont-gs
 
   · `registrato('perc_swash')` — sonic-pi-samples: registrazioni di freesound.org di **pubblico dominio** (CC0), una per una col
     nome di chi le ha fatte nel README della raccolta (`PI=/percorso` se sta altrove);
-  · `percosso('taiko', 48)` — MuseScore General (MIT): tamburi, piatti e legni, suonati da fluidsynth.
-Tutto a 44,1 kHz. Le percussioni si tengono da parte in ~/.cache/regni/colpi: la prima volta ci vuole un minuto, poi niente."""
+  · `percosso('taiko', 48)` — MuseScore General (MIT): tamburi, piatti e legni, suonati da fluidsynth;
+  · `effetto('dog_bark')` — Fluid R3 GS (MIT, Frank Wen): i rumori della raccolta: un cane, una risata, una frenata, passi, una porta…
+`rilegge` e `verso` le rileggono a velocità che cambia: così da una risata nasce un ruggito (vedi note/suoni.md, «Le voci»).
+Tutto a 44,1 kHz. Le percussioni e gli effetti si tengono da parte in ~/.cache/regni/colpi: la prima volta ci vuole un minuto, poi niente."""
 import os
+import re
+import struct
 import zlib
 
 import numpy as np
@@ -17,12 +21,13 @@ import sintesi as S
 from sintesi import SR, dolce
 
 PI = os.environ.get('PI', '/usr/share/sonic-pi/samples')
+FLUID = os.environ.get('FLUID', '/usr/share/sounds/sf2/FluidR3_GS.sf2')
 SCORTA = os.path.expanduser('~/.cache/regni/colpi')
 
 # nome: (banco, programma) della raccolta di strumenti; con 128 la «nota» è il pezzo della batteria
 PERCUSSIONI = {'taiko': (0, 116), 'grancassa': (8, 116), 'timpani': (0, 47), 'tom': (0, 117), 'legnetti': (0, 115), 'blocchi': (1, 115), 'nacchere': (8, 115),
                'campane': (0, 14), 'campana': (8, 14), 'batteria': (128, 0), 'spazzole': (128, 40), 'forte': (128, 16), 'orchestra': (128, 48), 'piatti': (128, 58),
-               'banda': (128, 59), 'soffio': (0, 121), 'risacca': (0, 122), 'corde': (0, 120), 'sparo': (0, 127), 'rovescio': (0, 119), 'coro': (0, 52), 'voci': (0, 53)}
+               'banda': (128, 59), 'soffio': (0, 121), 'risacca': (0, 122), 'corde': (0, 120), 'sparo': (0, 127), 'rovescio': (0, 119), 'coro': (0, 52), 'voci': (0, 53), 'arpa': (0, 46)}
 
 
 def registrato(nome):
@@ -88,6 +93,111 @@ def suona_tutti(colpi):
         s, nota, forza, durata, tiene = (list(c) + [110, 2.5, None])[:5] if len(c) < 5 else c
         out.append(np.asarray(fuori[f'{s}_{nota}_{forza}_{durata:g}_{tiene or 0:g}'], dtype=float))
     return out
+
+
+def effetto(nome):
+    """Un rumore vero della raccolta Fluid R3 GS: un canale, a 44,1 kHz. Un nome che non c'è fa stampare quelli che ci sono."""
+    p = os.path.join(SCORTA, f'fluid_{nome}.npy')
+    if not os.path.exists(p):
+        for n, x in _legge_fluid().items():
+            np.save(os.path.join(SCORTA, f'fluid_{n}.npy'), x.astype(np.float32))
+    if not os.path.exists(p):
+        raise SystemExit(f'{nome} non è in {FLUID}: ci sono ' + ', '.join(sorted(_legge_fluid())))
+    return np.load(p).astype(float)
+
+
+def _legge_fluid():
+    """Un soundfont è un file a scatole: in `smpl` i campioni uno dopo l'altro, in `shdr` nome, inizio, fine e frequenza di ognuno."""
+    if not os.path.exists(FLUID):
+        raise SystemExit(f'manca {FLUID}: apt-get install fluid-soundfont-gs')
+    os.makedirs(SCORTA, exist_ok=True)
+    with open(FLUID, 'rb') as f:
+        d = f.read()
+
+    def scatole(a, b):
+        while a < b:
+            n = struct.unpack('<I', d[a + 4:a + 8])[0]
+            yield d[a:a + 4], a + 8, a + 8 + n
+            a += 8 + n + (n & 1)
+    dentro = {t: (a, b) for tipo, i, j in scatole(12, len(d)) if tipo == b'LIST' for t, a, b in scatole(i + 4, j)}
+    fuori = {}
+    base = dentro[b'smpl'][0]
+    for i in range(*dentro[b'shdr'], 46):
+        inizio, fine, _, _, sr = struct.unpack('<5I', d[i + 20:i + 40])
+        if fine <= inizio or sr < 1000:
+            continue
+        nome = re.sub(r'[^A-Za-z0-9]+', '_', d[i:i + 20].split(b'\0')[0].decode('latin1')).strip('_').lower()
+        fuori[nome] = ricampiona(np.frombuffer(d[base + 2 * inizio:base + 2 * fine], '<i2') / 32768.0, sr)
+    return fuori
+
+
+def ricampiona(x, sr, a=SR):
+    n, m = len(x), int(round(len(x) * a / sr))
+    if n == m:
+        return x
+    s, q = np.fft.rfft(x), np.zeros(m // 2 + 1, dtype=complex)
+    k = min(len(s), len(q))
+    q[:k] = s[:k]
+    return np.fft.irfft(q, m) * m / n
+
+
+# ------------------------------------------------------------------ rileggere: da una registrazione, il verso di un altro animale
+_vere = {}
+
+
+def vera(nome):
+    """Una registrazione per nome, da qualunque raccolta venga: `misc_crow` (sonic-pi), `gs_dog_bark` (Fluid), `b_58` (il pezzo 58 della
+    batteria di MuseScore). Un canale, senza silenzio attorno; e la stessa fitta quattro volte, per leggerla fra un campione e l'altro."""
+    if nome not in _vere:
+        x = effetto(nome[3:]) if nome.startswith('gs_') else mono(percosso('batteria', int(nome[2:])) if nome.startswith('b_') else registrato(nome))
+        k = np.flatnonzero(np.abs(x) > np.abs(x).max() * 0.01)
+        x = x[k[0]:k[-1] + 1] / np.abs(x).max()
+        m = S.fft_comoda(len(x) + 512)
+        s, q = np.fft.rfft(x, m), np.zeros(m * 2 + 1, dtype=complex)
+        q[:len(s)] = s
+        _vere[nome] = x, np.fft.irfft(q, m * 4)[:len(x) * 4] * 4.0
+    return _vere[nome]
+
+
+def rilegge(nome, da, k):
+    """Legge la registrazione da `da` (0-1) alla velocità `k` (un valore a campione); arrivata in fondo torna indietro, senza scatti."""
+    x, y = vera(nome)
+    fine = len(x) - 6
+    pos = da * fine + np.concatenate([[0.0], np.cumsum(k)[:-1]])
+    pos = np.abs((pos + fine) % (2 * fine) - fine) if pos[-1] > fine else pos
+    p = np.clip(pos, 1, fine) * 4.0
+    i = p.astype(int)
+    f = p - i
+    a, b, c, d = y[i - 1], y[i], y[i + 1], y[i + 2]
+    return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
+
+
+def verso(rng, nome, durata, da, k0, k1, k2, q1=0.3, att=0.03, tiene=0.5, sat=1.0, ruv=0.0, g0=30.0, scuro=0, incerta=0.02, basso=0.0):
+    """Il verso di una bestia fatto con una registrazione vera d'altro genere (una risata, una frenata, una porta), riletta alla velocità
+    k0 → k1 (a `q1` della durata) → k2: è così che il cinema fa i mostri, ed è molto più credibile di una gola calcolata. Prima si
+    pareggia la forza della registrazione, poi le si dà quella del verso (`att` = quanto ci mette ad aprirsi, `tiene` = per quanta parte
+    resta pieno). `ruv` a `g0` Hz = quanto è rauco, `sat` = quanto è gridato, `scuro` = tetto in Hz, `basso` = un'ottava sotto, per il peso."""
+    giri = durata * (k0 * q1 / 2 + k1 * 0.5 + k2 * (1 - q1) / 2) / (len(vera(nome)[0]) / SR)
+    durata = durata if giri <= 1.6 else max(durata * 1.6 / giri, 0.12)      # più di un giro e mezzo, e si sente che gira
+    t = tempo(durata)
+    n = len(t)
+    k = np.exp(np.interp(t, [0, durata * q1, durata], np.log([k0, k1, k2])))
+    k = k * np.exp(incerta * S.rumore(n, SR, rng, S.banda(3, 25, 1.0)))
+    x = rilegge(nome, da, k)
+    if k.max() > 1.2:
+        x = S.filtra(x, SR, ('basso', 15000, 0.7))
+    e = np.sqrt(np.convolve(x * x, np.hanning(int(0.06 * SR)), 'same')) + 1e-4 * np.abs(x).max()
+    x = x / (e + 0.15 * e.max())
+    if ruv > 0:
+        x = x * np.clip(1 + ruv * S.rumore(n, SR, rng, S.banda(g0, g0 * 2.5, 1.0)), 0.05, 3)
+    env = np.interp(t, [0, att, att + (durata - att) * tiene, durata], [0, 1, 0.8, 0]) ** 1.2
+    x = satura(x * env, sat) if sat > 0.2 else x * env
+    if scuro:
+        x = S.filtra(x, SR, ('basso', scuro, 0.7))
+    if basso:
+        z = rilegge(nome, da, k * 0.5)
+        x = x + basso * z / (z.std() + 1e-9) * x.std() * env
+    return x * dolce(t / 0.004) * dolce((durata - t) / 0.03)
 
 
 # ------------------------------------------------------------------ mettere insieme

@@ -100,7 +100,7 @@ func _su_evento(m: Dictionary) -> void:
 			hud.avvisa(cosa)
 			hud.riga_chat(cosa, VERDE)
 			elenco.lampo(String(m.get("id", "")))
-			Suoni.suona("raccolta", -6.0, 1.2)
+			Suoni.suona("bottino_grado2", -6.0)
 		"fatta":
 			hud.avvisa(cosa)
 			hud.riga_chat(cosa, Hud.ORO)

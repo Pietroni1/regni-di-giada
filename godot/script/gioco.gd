@@ -69,7 +69,6 @@ var lanci_nemici: Dictionary = {}  # id → { nome, fine, durata }: lanci in cor
 var coda: Dictionary = {}          # tecnica premuta poco prima che fosse pronta: { sid, quando }
 var attacco_auto_id := 0           # nemico su cui l'attacco automatico continua anche camminando (WASD)
 var morto_da := 0.0
-var _passo_t := 0.0
 var _amb_fuori: Environment = null
 var _amb_cripta: Environment = null
 var _amb_prove: Dictionary = {}     # id della Prova → Environment
@@ -79,6 +78,7 @@ var viaggi: Viaggi = null           # finestra dei viaggi e classifica dell'aren
 var missioni: Missioni = null       # diario, elenco a lato e segni sopra i PNG (missioni.gd)
 var regia: RegiaMusicale = null     # la musica dei luoghi e dei boss (regia_musicale.gd)
 var lotta: SuoniLotta = null        # che cosa si sente quando si combatte (suoni_lotta.gd)
+var creature: SuoniCreature = null  # le voci delle creature, i passi, gli oggetti (suoni_creature.gd)
 var altolivello: AltoLivello = null # boss del mondo, imprese e titoli, onori dell'arena (altolivello.gd)
 var contatore: Contatore = null     # contatore dei danni (contatore.gd)
 var sociale: Sociale = null         # scambio, deposito, amici, tasti (sociale.gd)
@@ -211,6 +211,9 @@ func _fai_suoni() -> void:
 	lotta = SuoniLotta.new()
 	lotta.gioco = self
 	add_child(lotta)
+	creature = SuoniCreature.new()
+	creature.gioco = self
+	add_child(creature)
 	Suoni.prepara_lotta()
 
 
@@ -406,7 +409,7 @@ func _su_v(m: Dictionary) -> void:
 			if e.rarita >= 3:
 				Suoni.qui("stelle", e.global_position, -2.0 if e.rarita >= 4 else -5.0, 0.9 if e.rarita >= 4 else 1.1)
 			else:
-				Suoni.suona("raccolta", -14.0, 1.5)
+				Suoni.suona("bottino_grado1", -12.0, 1.1)
 	for u in m.get("u", []):
 		var e2: Entita = ents.get(int(u[0]))
 		if e2 != null:
@@ -455,6 +458,7 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 				s.corpo.ritmo = s.ritmo_attacchi()
 				if not s.corpo.impegnato():
 					lotta.gesto(s, s.corpo.attacca())
+				creature.attacca(s, d)
 			fra = s.corpo.manca_al_colpo()
 			if come >= 2:
 				if s != me:
@@ -511,6 +515,7 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 	if veleno or d == null:
 		return
 	lotta.colpo(s, d, String(m.get("sk", "")), v, critico, int(m.get("ab", 0)))
+	creature.colpito(d, critico, mio)
 	fx.colpo(d, critico)
 	if s != null and s.corpo != null and s.corpo.da_vicino() and Vector2(s.x - d.x, s.z - d.z).length() < 4.0 + d.raggio:
 		s.corpo.ferma_sul_colpo((0.045 if int(m.get("a", 0)) > 0 else 0.06) + (0.03 if critico else 0.0))
@@ -573,6 +578,8 @@ func _su_fx(m: Dictionary) -> void:
 			# un obelisco evoca un'ondata di nemici
 			if s != null and s.corpo != null and s.corpo.has_method("ondata"):
 				s.corpo.call("ondata")
+			if s != null:
+				creature.evoca(s)
 		"sk":
 			if s == null:
 				return
@@ -674,6 +681,7 @@ func _su_fx(m: Dictionary) -> void:
 					# lancio ad area: il cerchio a terra dice da dove togliersi (o chi interrompere)
 					fx.anello(s.global_position, Color(1.0, 0.25, 0.12), float(m.r), ms / 1000.0, 0.05, 1.0)
 				fx.bagliore(s.testa(), Color(1.0, 0.5, 0.2), 1.6, 0.4)
+				creature.lancio(s)
 		"mcastend":
 			if s != null:
 				lanci_nemici.erase(s.id)
@@ -688,6 +696,7 @@ func _su_fx(m: Dictionary) -> void:
 			if s != null and s.corpo != null:
 				s.corpo.attacca()
 		"warn":
+			creature.avviso(Dati.suolo(float(m.x), float(m.z)), float(m.get("r", 4)), m.has("trap"))
 			if int(m.get("in", 0)) == 1:
 				# anello di un boss da cui NON uscire: il cerchio sicuro è verde, il resto della zona brucia
 				fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(0.35, 1.0, 0.45), float(m.get("r", 4)), float(m.get("ms", 2000)) / 1000.0, 0.1, 0.35)
@@ -703,7 +712,7 @@ func _su_fx(m: Dictionary) -> void:
 		"tp":
 			if s != null:
 				fx.colonna(s.global_position, Color(0.55, 0.82, 1.0), 1.2, 12.0, 1.0)
-				lotta.trasporto(s.petto())
+				creature.viaggio(s)
 		"aura":
 			# aura di classe accesa o spenta (a = id dell'effetto, vuoto = spenta)
 			if s != null:
@@ -802,7 +811,7 @@ func _su_dead(m: Dictionary) -> void:
 	falo_morte = str(m.falo) if m.get("falo") != null else ""
 	coda = {}
 	intento = {}
-	Suoni.suona("morte", -4.0)
+	creature.cado()
 	Suoni.momento("momento_caduta")
 	hud.riga_chat("Sei stato sconfitto da %s." % m.get("by", "?"), Color(1.0, 0.45, 0.4))
 
@@ -836,7 +845,7 @@ func _su_gain(m: Dictionary) -> void:
 		hud.targhette.esperienza(me.testa() + Vector3(0, 0.6, 0), int(m.exp))
 	if m.has("tael"):
 		hud.riga_chat("Hai ottenuto %d tael." % int(m.tael), Color(1.0, 0.85, 0.4))
-		Suoni.suona("moneta", -8.0)
+		creature.monete()
 	if m.has("item"):
 		var rar: Dictionary = Dati.gioco.RARITIES[clampi(int(m.get("r", 0)), 0, 4)]
 		var testo := "Hai raccolto: %s" % m.item
@@ -849,7 +858,7 @@ func _su_gain(m: Dictionary) -> void:
 		var id_ogg := IconeOggetti.id_da_nome(String(m.item))
 		var rr := IconeOggetti.rarita(id_ogg, m) if id_ogg != "" else int(m.get("r", 0))
 		hud.riga_chat_oggetto(testo, IconeOggetti.colore_rarita(rr), id_ogg, rr, int(m.get("up", 0)))
-		Suoni.suona("raccolta", -6.0)
+		creature.raccolto(rr)
 
 
 ## Effetti che ho messo io su un bersaglio (il server li comunica con `dot`): servono per i riquadri e le targhette.
@@ -1134,11 +1143,15 @@ func usa_tecnica(sid: String) -> void:
 	# coda: se la tecnica sarà pronta fra meno di mezzo secondo, parte da sola appena può
 	var adesso := ora()
 	var libera := 0.0
+	var lanciando := false
 	if not sk.get("offgcd", false):
 		libera = maxf(gcd_fine, float(lancio.get("fine", 0.0)))
+		lanciando = not lancio.is_empty()
 	if ricariche.has(sid):
 		libera = maxf(libera, float(ricariche[sid].fine))
-	if libera > adesso + 30.0:
+	# (durante un lancio si aspetta che il server lo dica finito, `castend`: mandata anche un istante prima la rifiuta, e chi ha premuto una
+	# volta sola la perde)
+	if libera > adesso + 30.0 or lanciando:
 		if libera - adesso < 500.0:
 			coda = {"sid": sid, "quando": libera - 100.0}
 		elif ricariche.has(sid) and float(ricariche[sid].fine) > adesso + 500.0:
@@ -1385,11 +1398,6 @@ func _process(dt: float) -> void:
 		var in_coda := String(coda.sid)
 		coda = {}
 		usa_tecnica(in_coda)
-	if me.velocita > 3.0 and not me.morto:
-		_passo_t -= dt
-		if _passo_t <= 0.0:
-			_passo_t = 0.31 if me.sella == 0 else 0.22
-			Suoni.suona("passo", -16.0 if me.sella == 0 else -11.0, 1.0 if me.sella == 0 else 0.7)
 	var dir := Vector2.ZERO
 	var bloccato := int(io.get("dead", 0)) == 1 or stordito_fino > t
 	if not bloccato:
