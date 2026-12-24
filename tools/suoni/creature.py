@@ -703,6 +703,80 @@ def tuono(v, rng):
     return riverbera(x, 'aperto', -16, d + 0.5)
 
 
+# ------------------------------------------------------------------ i guerrieri vuoti che vanno in pezzi (godot/script/cocci.gd)
+COCCIO = [(1, 1), (1.83, .8), (2.71, .6), (4.2, .4), (5.9, .25)]
+
+
+def _coccio(rng, nota, d=0.24, t60=0.055):
+    """Un pezzo di terracotta che tocca terra: una nota corta e sorda, coi modi di una conca, e lo scatto secco dell'urto. (Con la nota più lunga o più pulita
+    sembra una moneta.)"""
+    return somma(d, (S.rintocco(nota, d, rng, SR, COCCIO, t60, 0.8, 0.012, 1.0), 0, 0), (urto(rng, nota * 0.6, nota * 0.3, 0.014, 0.016, 700, 5200, g_nota=-20), 0, 1), (botta(rng, 1100, 6500, 0.004, 0.05), 0, -3))
+
+
+@ricetta(3, -16.0, sembra=('Breaking', 'Smash', 'Crack', 'Shatter', 'Dishes', 'Crushing', 'Glass'), alto=70)
+def coccio_rompe(v, rng):
+    """Una statua di coccio che va in pezzi: lo schianto del vaso grosso, poi i cocci che rimbalzano, sempre più radi."""
+    grosso = S.rintocco((178, 214, 156)[v], 0.4, rng, SR, COCCIO, 0.13, 0.85, 0.004, 1.0)
+    st = [(urto(rng, 320, 130, 0.05, 0.05, 700, 4600), 0, 0), (grosso, 0, -3), (macerie(rng, 1.0, 46, 700, 4200, 1.9, 0.75), 0.01, -4), (ghiaia(rng, 0.8, 700, 4600, 34, 0.24), 0.03, -12)]
+    for _ in range(18):
+        q = 0.03 + 0.95 * rng.random() ** 1.5
+        st.append((_coccio(rng, 360 * 6.0 ** rng.random(), 0.24, rng.uniform(0.035, 0.09)), q, -7 - 9 * rng.random() - 7 * q))
+    return riverbera(somma(1.35, *st), 'corto', -18, None)
+
+
+@ricetta(4, -21.0, sembra=('Breaking', 'Crack', 'Chink', 'Dishes', 'Clatter', 'Knock', 'Tap', 'Glass'), alto=90)
+def coccio_cade(v, rng):
+    """Un coccio solo: tocca, rimbalza una volta o due, si ferma."""
+    nota = (430, 560, 350, 650)[v]
+    st = [(_coccio(rng, nota, 0.24, 0.04), 0, 0), (macerie(rng, 0.30, 16, 900, 4600, 1.5, 0.85), 0.004, -4), (ghiaia(rng, 0.3, 800, 5000, 40, 0.07), 0.004, -9)]
+    for q, g in ((0.105, -5), (0.170, -10))[:1 + v % 2]:
+        st += [(_coccio(rng, nota * rng.uniform(1.04, 1.25), 0.2, 0.03), q, g), (macerie(rng, 0.15, 6, 1100, 4800, 1.5, 0.85), q, g - 5)]
+    return riverbera(somma(0.55, *st), 'corto', -20, None)
+
+
+def _spento(x, cala):
+    """Un suono che tocca terra e si smorza."""
+    return x * np.exp(-np.arange(x.shape[-1]) / SR / cala)
+
+
+def _campana_rotta(rng, k, d):
+    """Un vaso di bronzo che si spacca: la campana vera delle armature, riletta piano, e venti modi fitti sopra (con pochi modi larghi è un campanaccio)."""
+    return somma(d, (fermo('perc_bell', k, d), 0, 0), (fermo('b_34', k * 1.35, d), 0.004, -4), (piastra(rng, 1250 * k / 0.2, d, 0.5, 23, 0.7, 0.8), 0, -8), (fermo('glitch_perc3', 2.4, 0.4), 0, -3))
+
+
+@ricetta(3, -16.0, sembra=('Clang', 'Clatter', 'Smash', 'Dishes', 'Breaking', 'Hammer', 'Gong', 'Chink'), alto=70)
+def bronzo_rompe(v, rng):
+    """Il bruciaprofumi che crolla: la campana rotta, poi le piastre che rotolano."""
+    st = [(urto(rng, 260, 110, 0.05, 0.05, 600, 3800), 0, -3), (_campana_rotta(rng, (0.21, 0.18, 0.24)[v], 1.3), 0, 0), (_piastre(rng, 1.4, 20, 1.05, 720, 2700, (0.05, 0.16), 1.5), 0.05, -5), (macerie(rng, 0.9, 20, 700, 3800, 1.7, 0.7), 0.04, -10)]
+    for q in (0.22, 0.41, 0.55, 0.74):
+        st.append((fermo('glitch_perc3', rng.uniform(2.0, 3.4), 0.3), q + 0.06 * rng.random(), -6 - 9 * q))
+        st.append((_spento(fermo('perc_bell', rng.uniform(0.30, 0.55), 0.35), 0.10), q, -7 - 9 * q))
+    return riverbera(somma(1.7, *st), 'corto', -17, None)
+
+
+@ricetta(3, -21.0, sembra=('Clang', 'Clatter', 'Chink', 'Dishes', 'Hammer', 'Ding'), alto=90)
+def bronzo_cade(v, rng):
+    """Una piastra sola che rimbalza."""
+    k = (0.42, 0.33, 0.52)[v]
+    st = []
+    for i, (q, g) in enumerate(((0, 0), (0.13, -6), (0.21, -11))):
+        st += [(_spento(fermo('perc_bell', k * (1, 1.22, 0.9)[i], 0.45), 0.13), q, g), (fermo('glitch_perc3', 2.6 + 0.3 * i, 0.3), q, g - 2), (_piastre(rng, 0.3, 4, 0.05, 900, 3000, (0.03, 0.09)), q, g - 8), (botta(rng, 700, 6500, 0.003, 0.05), q, g - 4)]
+    return riverbera(somma(0.8, *st), 'corto', -20, None)
+
+
+@ricetta(3, -16.0, sembra=('Crushing', 'Breaking', 'Rumble', 'Crack', 'Smash', 'Thump'), alto=45)
+def arenaria_rompe(v, rng):
+    """La statua di arenaria che si sbriciola: blocchi sordi e una cascata di sabbia."""
+    st = [(tonfo((150, 128, 170)[v], 58, 0.11, 0.04, 1.8), 0, -1), (urto(rng, 240, 100, 0.07, 0.07, 400, 2600), 0, 0), (macerie(rng, 1.2, 52, 260, 2200, 1.7, 0.85), 0.01, -2), (ghiaia(rng, 1.4, 380, 3400, 24, 0.5), 0.05, -7), (rumore(1.4, rng, 1500, 9000, 1.0, 0) * curva(1.4, (0, 0), (0.12, 1), (0.5, 0.5), (1.4, 0)), 0.02, -19)]
+    return riverbera(somma(1.6, *st), 'corto', -18, None)
+
+
+@ricetta(3, -21.0, sembra=('Thump', 'Crushing', 'Crack', 'Breaking', 'Knock', 'Thud'), alto=60)
+def arenaria_cade(v, rng):
+    st = [(tonfo((190, 150, 230)[v], 80, 0.045, 0.02, 1.7), 0, -5), (urto(rng, 300, 140, 0.03, 0.03, 500, 2800), 0, -1), (macerie(rng, 0.40, 24, 400, 2600, 1.6, 0.85), 0.01, 0), (ghiaia(rng, 0.45, 600, 3600, 30, 0.14), 0.02, -7)]
+    return riverbera(somma(0.55, *st), 'corto', -20, None)
+
+
 def main():
     """creature.py --prese nome… : dodici prese di ogni suono, giudicate dall'orecchio; stampa la riga da mettere in PRESE."""
     import sys

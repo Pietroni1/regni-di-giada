@@ -3,7 +3,7 @@ extends Node3D
 ## Serve a guardare (e fotografare) le figure dei mostri: sagome, taglie, élite, animazioni.
 ##   godot --path godot res://scene/bestiario.tscn --fixed-fps 30 -- [--gruppo=lupi|bestie|spiriti|banditi|statue|capi|tutti]
 ##         [--lista=lupo,orso_nero,...] [--posa=fermo|passo|corsa|attacco|morte] [--colonne=6] [--yaw=0.5] [--notte=1] [--su=0.33: altezza della visuale]
-##         [--dopo=1.6] [--foto=cartella/nome.png] [--zoom=1] [--mira=1.0] [--nomi=0]
+##         [--dopo=1.6] [--foto=cartella/nome.png] [--zoom=1] [--mira=1.0] [--nomi=0] [--pesa=1: disegni e triangoli]
 ## Gli obelischi hanno la loro figura (obelischi.gd) e qui si vedono solo con --lista.
 ##
 ## La striscia di un gesto (note/gesti.md, «Bestie»): tante copie della stessa figura, ferme a istanti diversi, in una foto sola. Più fitte
@@ -17,7 +17,7 @@ const GRUPPI := {
 	"bestie": ["cinghiale", "cinghiale_zanne_ferro", "orso_nero", "orso_ventre_giada", "tigre_spettrale", "tigre_smeraldo", "tigre_sole_rovente", "scimmia", "scimmia_urlatrice"],
 	"spiriti": ["spirito_lanterna", "lanterna_cripta", "lanterna_instabile", "eco_spirito", "spirito_canna", "ombra_cripta", "anima_miraggio"],
 	"banditi": ["bandito", "arciere_bandito", "predone", "razziatore_gola", "brigante_selva", "cerbottaniere_selva", "predone_dune", "arciere_simun"],
-	"statue": ["soldato_terracotta", "lanciere_bronzo", "terracotta", "sentinella_cripta", "guerriero_arenaria", "campione_arenaria"],
+	"statue": ["soldato_terracotta", "terracotta", "soldato_brace", "fabbro_cenere", "lanciere_bronzo", "sentinella_cripta", "martellatore_bronzo", "guerriero_arenaria", "campione_arenaria", "guardiano_cripta", "avaro_cripta", "scoria_vivente"],
 	"capi": ["generale", "custode_insonne", "yan_fornace", "dama_luna", "colosso_ardente", "madre_canne", "re_miraggio", "giurato_caduto", "colui_che_sedeva", "dormiente_lago"],
 	"nuovi": ["lama_errante", "lancia_errante", "stendardo_caduti", "fungo_saltatore", "fungo_sporifero", "patriarca_micelio", "serpe_dune", "serpe_sputabraci", "cobra_eclissi"],
 	"armi": ["lama_errante", "lancia_errante", "stendardo_caduti", "lama_errante"],
@@ -446,5 +446,12 @@ func _process(dt: float) -> void:
 	if _t >= quando and _arg.has("foto"):
 		get_viewport().get_texture().get_image().save_png(String(_arg.foto))
 		print("foto: ", _arg.foto)
+		if _arg.has("pesa"):                              # quanto costa quello che si vede: disegni, triangoli, memoria video
+			var ri := RenderingServer.viewport_get_render_info
+			var v := get_viewport().get_viewport_rid()
+			var riga := "peso:"
+			for tipo in [[RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, "vista"], [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, "ombra"]]:
+				riga += "  %s %d disegni %d triangoli" % [tipo[1], ri.call(v, tipo[0], RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), ri.call(v, tipo[0], RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)]
+			print(riga, "  memoria %d MB" % (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576))
 		_arg.erase("foto")
 		get_tree().quit()

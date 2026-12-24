@@ -154,6 +154,98 @@ const STATUE := {
 }
 
 
+## I guerrieri vuoti: vasi e bruciaprofumi a forma d'uomo, con la brace dentro (tools/effetti/terrecotte.py → modelli/terrecotte.glb, shader/cotto.gdshader). Camminano e
+## combattono con lo scheletro e i gesti di tutti; quando muoiono vanno in cocci (cocci.gd). `figure`: le mesh fra cui si alternano; `materia`: 0 argilla dipinta, 1 bronzo,
+## 2 arenaria; `mat`: gli altri numeri dello shader; `vesti`: le tinte della stoffa fra cui cambiano.
+const CAVI := {
+	"soldato_terracotta": {"figure": ["coccio_1", "coccio_2", "coccio_1"], "arma": "sword", "lama": "arma_spada", "materia": 0,
+		"vesti": [Color(0.66, 0.20, 0.15), Color(0.24, 0.47, 0.42), Color(0.66, 0.45, 0.17), Color(0.25, 0.31, 0.47)]},
+	"terracotta": {"figure": ["coccio_2", "coccio_1"], "arma": "sword", "lama": "arma_spada", "materia": 0, "vesti": [Color(0.60, 0.13, 0.11)],
+		"mat": {"accese": 0.8, "crepe": 0.9, "forza": 1.25, "nudo": Color(0.58, 0.38, 0.29)}},
+	"soldato_brace": {"figure": ["coccio_2", "coccio_1"], "arma": "sword", "lama": "arma_spada", "materia": 0, "vesti": [Color(0.42, 0.14, 0.12), Color(0.36, 0.26, 0.24)],
+		"mat": {"accese": 1.0, "crepe": 1.0, "forza": 1.45, "pittura": 0.46, "nudo": Color(0.47, 0.38, 0.35), "polvere": Color(0.50, 0.46, 0.45)}},
+	"fabbro_cenere": {"figure": ["coccio_1"], "arma": "martello", "lama": "arma_maglio", "materia": 0, "vesti": [Color(0.47, 0.39, 0.38)],
+		"mat": {"accese": 0.55, "crepe": 0.9, "forza": 1.3, "pittura": 0.40, "piastre": Color(0.46, 0.42, 0.44), "cuoio": Color(0.40, 0.35, 0.35), "nudo": Color(0.53, 0.50, 0.51), "polvere": Color(0.72, 0.70, 0.72), "laccio": Color(0.52, 0.40, 0.36)}},
+	"lanciere_bronzo": {"figure": ["bronzo_1"], "arma": "lancia", "lama": "arma_lancia", "materia": 1, "mat": {"nudo": Color(0.72, 0.55, 0.34), "patina": 0.62, "crepe": 0.3}},
+	"sentinella_cripta": {"figure": ["bronzo_2"], "arma": "lancia", "lama": "arma_alabarda", "materia": 1,
+		"mat": {"nudo": Color(0.58, 0.47, 0.36), "patina": 0.85, "crepe": 0.35, "brace": Color(0.72, 0.50, 1.0), "forza": 1.2}},
+	"martellatore_bronzo": {"figure": ["bronzo_2"], "arma": "martello", "lama": "arma_maglio", "materia": 1,
+		"mat": {"nudo": Color(0.76, 0.52, 0.28), "patina": 0.28, "crepe": 0.6, "accese": 0.7, "forza": 1.35}},
+	"guerriero_arenaria": {"figure": ["arenaria_1"], "arma": "sword", "lama": "arma_scimitarra", "materia": 2, "vesti": [Color(0.55, 0.22, 0.16), Color(0.16, 0.42, 0.42), Color(0.58, 0.38, 0.12)],
+		"mat": {"nudo": Color(0.70, 0.53, 0.35), "polvere": Color(0.80, 0.65, 0.45), "brace": Color(1.0, 0.76, 0.36), "cuoio": Color(0.36, 0.25, 0.18), "piastre": Color(0.46, 0.33, 0.22)}},
+	"campione_arenaria": {"figure": ["arenaria_2"], "arma": "falcione", "lama": "arma_falcione", "materia": 2, "vesti": [Color(0.12, 0.38, 0.40)],
+		"mat": {"nudo": Color(0.67, 0.48, 0.30), "polvere": Color(0.80, 0.63, 0.42), "brace": Color(1.0, 0.74, 0.32), "accese": 0.75, "crepe": 0.95, "forza": 1.3, "cuoio": Color(0.32, 0.21, 0.15), "piastre": Color(0.40, 0.26, 0.17)}},
+	# gli élite delle Prove, uno solo ciascuno (tools/effetti/cavi_prove.py). `ferro`: ritocchi al materiale dell'arma; `monete`: quante ne saltano fuori
+	"guardiano_cripta": {"figure": ["sigilli_1"], "arma": "martello", "lama": "arma_timbro", "materia": 1,
+		"mat": {"nudo": Color(0.55, 0.46, 0.38), "patina": 0.6, "crepe": 0.35, "brace": Color(0.68, 0.46, 1.0), "forza": 1.35}},
+	"avaro_cripta": {"figure": ["avaro_1"], "arma": "martello", "lama": "arma_stadera", "materia": 0, "vesti": [Color(0.36, 0.09, 0.17)], "monete": 26,
+		"mat": {"nudo": Color(0.56, 0.36, 0.23), "piastre": Color(0.10, 0.36, 0.33), "cuoio": Color(0.23, 0.16, 0.14), "borchie": Color(0.96, 0.72, 0.27), "pittura": 0.93, "patina": 0.10,
+			"brace": Color(1.0, 0.68, 0.22), "forza": 1.3, "crepe": 0.7, "accese": 0.3}},
+	"scoria_vivente": {"figure": ["scoria_1"], "arma": "martello", "lama": "arma_incudine", "materia": 3,
+		"mat": {"nudo": Color(0.24, 0.205, 0.20), "cuoio": Color(0.17, 0.15, 0.15), "borchie": Color(0.50, 0.48, 0.50), "polvere": Color(0.42, 0.39, 0.40), "patina": 0.3,
+			"crepe": 0.85, "accese": 1.2, "forza": 1.5},
+		"ferro": {"patina": 0.05, "cuoio": Color(0.17, 0.15, 0.15), "crepe": 0.8, "accese": 0.9}},
+}
+static var _gusci := {}                   # nome → [mesh, pelle]
+static var _nati := 0                     # i cavi si alternano: figura, tinta, scrostature
+
+
+static func cavo(ty: String, s: Dictionary, scala: float) -> Personaggio:
+	if _gusci.is_empty():
+		var sc: Node = Personaggio._scena("terrecotte").instantiate()
+		for mi: MeshInstance3D in sc.find_children("*", "MeshInstance3D", true, false):
+			_gusci[String(mi.name)] = [_da_ferma(mi.mesh as ArrayMesh), mi.skin]
+		sc.free()
+	var arma := String(s.arma)
+	var p := Personaggio.umano("base_uomo", {}, _arma_gioco(arma), int(s.get("grado", 2)))
+	for n in p.scheletro.get_children():
+		if n is MeshInstance3D:
+			n.free()
+	var k := "cavo:" + ty
+	if not _mat.has(k):
+		for x in ["", ":arma"]:                                  # il corpo, e l'arma: sempre di bronzo, con la stessa brace
+			var m := ShaderMaterial.new()
+			m.shader = load("res://shader/cotto.gdshader")
+			m.set_shader_parameter("materia", int(s.materia) if x == "" else 1)
+			for nome in s.get("mat", {}):
+				if x == "" or nome in ["brace", "forza"]:
+					m.set_shader_parameter(nome, s.mat[nome])
+			if x != "":
+				m.set_shader_parameter("nudo", Color(0.70, 0.56, 0.36))
+				m.set_shader_parameter("patina", 0.55)
+				m.set_shader_parameter("crepe", 0.0)
+				for nome in s.get("ferro", {}):
+					m.set_shader_parameter(nome, s.ferro[nome])
+			_mat[k + x] = m
+	_nati += 1
+	var g: Array = _gusci[(s.figure as Array)[_nati % (s.figure as Array).size()]]
+	var mi := MeshInstance3D.new()
+	mi.name = "personaggio"
+	mi.mesh = g[0]
+	mi.skin = g[1]
+	mi.material_override = _mat[k]
+	p.scheletro.add_child(mi)
+	mi.skeleton = NodePath("..")
+	mi.set_instance_shader_parameter("suo", fposmod(_nati * 0.618, 1.0))
+	if s.has("vesti"):
+		var c: Color = (s.vesti as Array)[int(fposmod(_nati * 0.7549, 1.0) * (s.vesti as Array).size())]
+		mi.set_instance_shader_parameter("veste", Color(c, 1.0))          # (un Color per istanza lo rende lineare Godot; un Vector3 no: vedi Drappo)
+	for a in p.armi:
+		var n := a as Node3D
+		for c in n.get_children():
+			c.free()
+		var ferro := MeshInstance3D.new()
+		ferro.mesh = (_gusci[s.lama] as Array)[0]
+		ferro.material_override = _mat[k + ":arma"]
+		n.add_child(ferro)
+		ferro.set_instance_shader_parameter("suo", fposmod(_nati * 0.37, 1.0))
+	p.cavo = ["coccio", "bronzo", "arenaria", "arenaria"][int(s.materia)]          # il suono di quando va in pezzi
+	p.set_meta("monete", int(s.get("monete", 0)))
+	Cocci.prepara(mi.mesh as ArrayMesh, mi.skin, p.scheletro)
+	p.scale = Vector3.ONE * scala
+	return p
+
+
 # ------------------------------------------------------------------ ingresso
 ## Figura di un mostro. ty = chiave di MOBS; d = la sua voce. null se il modello non è dei mostri (obelischi, fantocci).
 static func crea(ty: String, d: Dictionary) -> Personaggio:
@@ -171,6 +263,8 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 		p = Personaggio.creatura(String(cr.file), float(cr.get("alta", 0.0)), cr.get("aspetto", {}))
 	if p != null:
 		pass
+	elif CAVI.has(ty):
+		p = cavo(ty, CAVI[ty], vista)
 	elif Famiglie.ha(ty, modello):
 		# le famiglie nuove delle zone alte: armi stregate, funghi, serpi (famiglie.gd)
 		p = Famiglie.crea(ty, modello, vista)

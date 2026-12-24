@@ -450,6 +450,8 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 		contatore.colpo(s, v, String(m.get("sk", "")))
 	if d == me and bersaglio == null and ostile(s) and int(m.get("miss", 0)) != 1:
 		bersaglio = s
+	if s != null and d != null and d.corpo is Personaggio:
+		(d.corpo as Personaggio).colpito_da = s.position
 	if s != null and s.corpo != null and not veleno:
 		var come := int(m.get("a", 0))               # 1 corpo a corpo, 2 freccia, 3 magia; 0 = una tecnica o la botta di un boss
 		if come > 0:

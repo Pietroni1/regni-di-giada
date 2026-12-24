@@ -455,7 +455,7 @@ static func metti(sk: Skeleton3D, tipo: String, grado: int) -> Array:
 			p.rotation.z = deg_to_rad(RZ.staff)
 			var gira: Node3D = Forme.bastone(p, grado, 1.14)
 			if gira != null and grado >= 2:
-				var tw := p.create_tween().set_loops()
+				var tw := gira.create_tween().set_loops()          # (legata a chi gira: tolto lui, finisce anche lei)
 				tw.tween_property(gira, "rotation:y", TAU, 9.0 - grado).from(0.0)
 			armi.append(p)
 	return armi

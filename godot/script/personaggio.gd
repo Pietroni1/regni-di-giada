@@ -39,6 +39,10 @@ var scheletro: Skeleton3D
 var altezza := 2.2
 var modello := ""         # nome del modello in indice.json (per le misure della testa)
 var morto := false
+var cavo := ""                            # un guerriero vuoto (Mostri.CAVI): di che cosa è fatto. Non cade, va in pezzi (cocci.gd)
+var _vita_vista := 1.0                    # quanta ne aveva l'ultima volta
+var _soffio: Tween = null
+var colpito_da := Vector3.INF             # da dove è arrivato l'ultimo colpo, se si sa
 var attacchi: Array = ["spada_1", "spada_2", "spada_3"]
 var _lancio := "magia"
 var famiglia := ""               # di chi sono i gesti: "" le persone, sennò la specie o il file della creatura (gesti.gd)
@@ -1391,10 +1395,30 @@ func colpito() -> void:
 		_da_libero = fine              # un sobbalzo si può sempre interrompere
 
 
+## Un guerriero vuoto che perde vita (`vita` = quanta gliene resta, 0…1) si apre: più crepe, più larghe, con il fuoco che ci passa.
+func stato(vita: float) -> void:
+	if cavo == "" or morto or absf(vita - _vita_vista) < 0.004:
+		return
+	var preso := vita < _vita_vista
+	_vita_vista = vita
+	var mi := scheletro.get_node_or_null("personaggio") as MeshInstance3D
+	if mi == null:
+		return
+	mi.set_instance_shader_parameter("ferite", clampf(1.0 - vita, 0.0, 1.0))
+	if preso and is_inside_tree():
+		if _soffio != null:
+			_soffio.kill()
+		_soffio = create_tween()                  # e a ogni colpo la brace soffia
+		_soffio.tween_method(func(x: float) -> void: mi.set_instance_shader_parameter("fuoco", x), 2.3, 1.0, 0.5)
+
+
 func muori() -> void:
 	if morto:
 		return
 	_segno_elite(false)
+	if cavo != "" and Cocci.rompi(self, colpito_da) != null:
+		morto = true
+		return
 	if _albero != null:
 		for strato in ["giu", "su"]:
 			for k in range(2):
@@ -1416,6 +1440,8 @@ func muori() -> void:
 func rialza() -> void:
 	morto = false
 	_segno_elite(true)
+	if cavo != "":
+		Cocci.ricomponi(self)
 	if _albero != null:
 		_stato = "fermo"
 		_albero.set("parameters/base/transition_request", "fermo")

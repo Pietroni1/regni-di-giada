@@ -62,7 +62,7 @@ Li sceglie `godot/script/suoni_lotta.gd`. Più versioni dello stesso suono hanno
 stesso istante in cui compaiono numero e scintille). Poi `ricette.py NOME` dice se è forte quanto il suo ruolo, `ricette.py --correggi NOME` la
 pareggia. **Un suono nuovo** è una funzione in `tools/suoni/lotta.py`, con che cosa deve sembrare; se il culmine non è all'inizio va in `CULMINE`.
 
-## Le creature, i passi, gli oggetti (`creature/`, 281 file, 2,9 MB)
+## Le creature, i passi, gli oggetti (`creature/`, 300 file, 3,8 MB)
 Li sceglie `godot/script/suoni_creature.gd`: chi grida, quando, quanto forte. Come per la lotta, il numero in coda è la versione.
 
 | file | che cosa si sente |
@@ -70,6 +70,7 @@ Li sceglie `godot/script/suoni_creature.gd`: chi grida, quando, quanto forte. Co
 | `lupo_…` `cinghiale_…` `orso_…` `tigre_…` `scimmia_…` `serpe_…` `fungo_…` `uomo_…` `morto_…` | chi ha una gola: `avvisa` (si accorge di te), `attacca`, `colpito`, `muore`, tre versioni l'uno. `uomo` solo fiati e sforzi, mai parole |
 | `pietra_…` `armatura_…` `arma_…` `spirito_…` `lanterna_…` `obelisco_…` | chi non ce l'ha: pietra che striscia, ferro che geme, soffi, vetri (l'obelisco non attacca) |
 | `boss_armatura_…` `boss_pietra_…` `boss_spirito_…` `boss_bestia_…` | i boss: `entra`, `lancia` (comincia un lancio), `furia`, `muore`; quale boss usa quale sta in `BOSS` dello script |
+| `coccio_…` `bronzo_…` `arenaria_…` | i guerrieri vuoti non gridano, si rompono: `rompe` (il vaso che si apre) e `cade` (i pezzi a terra, uno alla volta) |
 | `avviso` · `passo_gigante` | una zona sta per esplodere sotto i piedi · il passo di un boss |
 | `passo_erba` `_terra` `_sabbia` `_pietra` `_legno` `_neve` `_acqua` · `zoccolo_terra` `_pietra` `_neve` | cinque per terreno, a tempo con la falcata; in sella un colpo per zampa |
 | `moneta` · `bottino_grado0`…`bottino_grado4` | i tael · una cosa raccolta, un file per rarità: più è rara, più corde d'arpa |

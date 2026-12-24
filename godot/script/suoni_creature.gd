@@ -153,7 +153,11 @@ func cade(chi: Entita) -> void:
 	if gia >= 3:
 		return
 	var v := voce_di(chi)
-	if Suoni.ha("%s_muore" % v[0]):
+	var vuoto := (chi.corpo as Personaggio).cavo if chi.corpo is Personaggio else ""
+	if vuoto != "":                              # un guerriero vuoto non grida: si spacca (cocci.gd)
+		_morti.append(ora)
+		Suoni.qui(vuoto + "_rompe", chi.petto(), -1.0 - 3.0 * gia, randf_range(0.94, 1.06) / sqrt(maxf(1.0, chi.corpo.scale.y)), 1)
+	elif Suoni.ha("%s_muore" % v[0]):
 		_morti.append(ora)
 		Suoni.qui("%s_muore" % v[0], chi.petto(), float(VOLUME.muore) - 3.0 * gia, v[1] * (1.0 + 0.05 * gia), 1 if v[0] == "obelisco" else 0)
 

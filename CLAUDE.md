@@ -80,7 +80,9 @@ d'attacco nuovi, uno per tecnica e due per ogni bestia, ritmo più lento, scatti
 luna e monti velati, specchio del Lago, gigli, teli al vento, terreni e cieli di notte ridipinti (24) · il gioco pesa un terzo in meno: figure,
 interfaccia e alberi più leggeri (28) · la città delle Vestigia scolpita: porta, corona del tempio, trono, anello, case, torre, acquedotto (29) · gli arrivi di Selva,
 Distesa e Lago scolpiti: il Cantore, le costole del cobra, i loti di alabastro e l'anello di luna; corvi veri (30) · l'Arena del
-Loto scolpita: ventiquattro petali di pietra attorno agli spalti, pavimento intarsiato, porte con tamburo e gong, bracieri (26).
+Loto scolpita: ventiquattro petali di pietra attorno agli spalti, pavimento intarsiato, porte con tamburo e gong, bracieri (26) · orso, tigri e leone
+di giada riscolpiti (25, prima parte) · i guerrieri vuoti: esercito di terracotta, sentinelle di bronzo, soldati d'arenaria, Avaro, Scoria e Guardiano dei
+Sigilli sono vasi a forma d'uomo con la brace dentro, e quando cadono vanno in pezzi (31).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di
@@ -178,6 +180,8 @@ e prove del suo mestiere; le regole dell'autore e quelle per lavorare insieme so
 - **Mai caricare modelli in un altro filo** (`load_threaded_request`): crolli all'avvio una volta su tre.
 - Godot rinomina le ossa nei file con più scheletri (`hips_2`): `Destrieri.osso`, `Capi._su`, mai `find_bone` col nome nudo.
 - Il glTF capovolge la v delle UV, Godot no: negli shader `1.0 - UV.y`. Con `cull_disabled` le normali sul rovescio le gira già Godot.
+- Un `Color` dato a un parametro d'istanza (`set_instance_shader_parameter`) Godot lo rende lineare da sé; un `Vector3` no. Convertito due volte, il colore
+  diventa quasi nero.
 - `NODE_POSITION_WORLD` si legge solo dentro `vertex()`. `hint_depth_texture` nel container vale zero: non usarla.
 - Fuori dall'albero niente `look_at`. `_ready`, `_process` e `_input` riscritti in una sottoclasse non chiamano quelli della madre.
 - Particelle **non additive** con `BILLBOARD_PARTICLES`: serve `billboard_keep_scale = true`, sennò quelle non nate si vedono nere.

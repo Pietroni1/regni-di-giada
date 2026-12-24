@@ -5,7 +5,7 @@ Figure, famiglie, boss e i loro scontri.
 ## Le figure dei mostri
 - **Figure dei mostri** (richiesta dell'autore: ogni famiglia riconoscibile dalla sagoma, élite e capi col loro segno):
   `godot/script/mostri.gd` (`Mostri.crea(ty, voce)`, chiamato da `Entita._costruisci` prima dei ripieghi di prima) ha una
-  ricetta per ogni tipo di `MOBS` (tabelle `BESTIE`, `LANTERNE`, `OMBRE`, `UMANI`, `STATUE`; ripiego per `model`).
+  ricetta per ogni tipo di `MOBS` (tabelle `CAVI`, `BESTIE`, `LANTERNE`, `OMBRE`, `UMANI`, `STATUE`; ripiego per `model`).
   - Bestie: `tools/blender/mostri.py` → `client/assets/modelli/mostri.glb` (`python3 tools/blender/mostri.py --
     client/assets/modelli/mostri.glb`, poi `npm run godot:dati` e `--import`): stesso scheletro e stesse azioni di
     `animali.py` (`animali.glb` resta a cavallo e browser), 3400 triangoli a specie tranne quelle scolpite, qui sotto (suddivisione e poi Decimate; i pezzi a
@@ -190,6 +190,37 @@ Visti nel bestiario: fermi, in attacco, in corsa. **Non visti**: in gioco, la ca
   ci mette davanti un nasale e due ciglia di ferro: due occhi stretti verso il naso. Il re ha anche un collo di panno scuro nella gorgiera.
 - **`Entita.alta()`** è l'altezza vera, scala compresa: `corpo.altezza` è quella del modello, e un élite o un boss umanoide ingrandito
   dichiarava quella di un uomo (il nome gli stava a metà corpo, i numeri sul ventre). `testa()`, `petto()`, afflizioni e Risveglio la usano.
+
+## I guerrieri vuoti (Blocco 31)
+I nove mostri «di terracotta» e i tre élite delle Prove non sono più il corpo dei giocatori ricolorato: sono **vasi a forma d'uomo**, scolpiti pezzo per pezzo e vuoti
+  dentro, con la brace.
+- **Chi**: `Mostri.CAVI` (prima di ogni altra tabella): per ogni mostro la figura (più d'una = si alternano), l'arma scolpita, la materia, i numeri del materiale e
+  le tinte della stoffa. Argilla dipinta: `soldato_terracotta`, `terracotta` (crepe accese), `soldato_brace`, `fabbro_cenere` (grigio cenere). Bronzo:
+  `lanciere_bronzo` (il coperchio a montagna dei bruciaprofumi al posto della testa), `sentinella_cripta` e `martellatore_bronzo` (il calderone quadrato con le braci
+  scoperte e tre bastoncini accesi). Arenaria: `guerriero_arenaria` (turbante e velo), `campione_arenaria` (il cappuccio di un cobra, con gli occhi disegnati sul
+  rovescio: accesi, si leggono da dietro). I boss (`yan_fornace`, `re_miraggio`, i custodi) restano in `STATUE`.
+- **I tre élite** (`tools/effetti/cavi_prove.py`, uno solo per Prova): l'**Avaro Sepolto** è una giara invetriata piena di monete (la crepa da cui escono, i mucchi sulle
+  spalle, il grembiule di monete infilate; la testa è una moneta grande, col foro quadrato acceso per occhio e il berretto ad ali dei funzionari; in mano la
+  stadera); la **Scoria Vivente** è crosta di lava su un fuoco che si vede dalle finestre, con gli attrezzi dei fabbri rimasti nella schiena e un'incudine per
+  maglio (`materia` 3: grumi, bolle, vetro); il **Guardiano dei Sigilli** è un vaso di bronzo col sigillo a labirinto inciso davanti e dietro, la testa a campana e un
+  timbro grande come un'incudine. In `CAVI`: `ferro` = ritocchi al materiale dell'arma, `monete` = quante ne saltano fuori quando si rompe (`Cocci._monete`: rimbalzano
+  e suonano).
+- **Il modello**: `python3 tools/effetti/terrecotte.py` (numpy, senza Blender; nove figure e nove armi, 10 MB) → `godot/modelli/terrecotte.glb`, poi
+  `tools/banco/importa.sh`. Le forme stanno in `cavi_argilla.py`, `cavi_bronzo.py`, `cavi_arenaria.py`, `cavi_prove.py`, gli attrezzi in `cavi_forme.py`. Un pezzo per osso, rigido:
+  si vedono le giunture, ed è voluto. I pezzi già scolpiti restano in `~/.cache/regni/cavi`: si rifà solo quello che è cambiato (tutto da capo: 5 minuti).
+  Provare: `--solo bronzo_1 --foto CARTELLA --viste=20:0.35 --largo 1.05 --centro 0,1.72,0`. 14-19 mila punti e 23-30 mila triangoli a figura, un disegno solo più l'arma.
+  Sei figure insieme (`bestiario … --pesa=1`): 54 disegni contro i 342 di prima (ombre comprese), 0,65 milioni di triangoli contro 0,49, 23 MB di memoria video in più.
+- **Trappole**: un volume scavato va chiuso da ogni parte, sennò buca il pezzo accanto; un particolare più sottile di tre passi della griglia si sbriciola; il vento
+  (`_vento`) non si passa sulle stoffe sottili; un vuoto «a rumore» (`_finestre`) va tenuto dentro il corpo (`d - 0.012`), sennò mangia anche spuntoni e manici; una spalla costruita in piedi, a braccio abbassato guarda di lato. `--svelto` serve per la sagoma, non per giudicare.
+- **Disegni fini e distanza**: la greca del bronzo, il pettine del vasaio e le piastrine da lontano sfrigolano: ognuno sbiadisce per conto suo con `passo` (quanto
+  misura un punto dello schermo sulla figura), quanto prima è fitto.
+- **Il materiale** `cotto.gdshader`: la pittura a scaglie, le piastrine coi lacci (gli stessi conti con cui il modello fa i gradini fra una fila e l'altra), la patina e la
+  greca del bronzo, gli strati dell'arenaria, la polvere sui ripiani, la fuliggine attorno alla brace. Per figura: `suo` (ognuno è scrostato a modo suo), `veste`, `fuoco`
+  (la brace), `ferite` (la vita persa).
+- **Le ferite si vedono** (`Personaggio.stato`): a ogni colpo la brace soffia, e più perdono vita più le crepe si allargano e si accendono.
+- **La morte** (`cocci.gd`): niente animazione, vanno in pezzi. La mesh si separa per osso, i gusci grandi in due-cinque schegge (in un altro filo, quando la figura si vede
+  la prima volta: `Cocci.prepara`); ogni coccio cade con un peso e un rimbalzo, via da dove è arrivato il colpo (`colpito_da`), l'arma cade con loro, la polvere
+  esce tutta insieme e la brace si spegne, anche nell'arma. Al posto del grido, il vaso che si rompe (`coccio_rompe`, `bronzo_rompe`, `arenaria_rompe`, e `_cade` quando toccano terra).
 
 ## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
 Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).
