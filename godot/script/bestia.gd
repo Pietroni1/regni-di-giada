@@ -7,10 +7,14 @@ extends Personaggio
 ##    il gesto (Zampe), e dato il colpo non finisce di ricomporsi: passa sfumando alla corsa. Prima scivolava sull'erba in posa;
 ##  - il lancio dura quanto dice il server: si carica, tiene la posa (`tieni` nelle misure) e scatta nell'istante in cui parte il colpo;
 ##  - un colpo preso mentre corre o mentre attacca non le cambia il gesto: la schiena cede e torna (Scossa);
-##  - il morso che prende qualcuno si ferma un istante lì, come le armi di chi gioca (`ferma_sul_colpo`, lo chiede gioco.gd).
+##  - il morso che prende qualcuno si ferma un istante lì, come le armi di chi gioca (`ferma_sul_colpo`, lo chiede gioco.gd);
+##  - passo e corsa di mostri.glb hanno una velocità loro (`va` nelle misure: quanto terreno fa la zampa piantata): il ritmo si regola su quella
+##    e sulla taglia, così le zampe non pattinano, e una bestia enorme che insegue piano va al passo invece di galoppare al rallentatore.
 ## I tempi si contano coi fotogrammi (dt), non con l'orologio: un filmato lento o un fermo immagine non li sfasa.
 
 var durata_lancio := 0.0         # quanto prepara il suo lancio, in secondi (mostri.gd lo legge nei dati); 0 = non si sa
+var ingrandita := 0.0            # quante volte è più grande del suo disegno in mostri.glb (0 = passo e corsa non sono misurati)
+var _vanno := {}                 # passo e corsa → metri al secondo che fanno al ritmo in cui sono disegnati
 var _passati := 0.0              # da quanti secondi è in corso il gesto …
 var _arriva := 0.0               # … e dopo quanti arriva a segno
 var _tiene := false              # sta preparando un lancio
@@ -60,6 +64,27 @@ func muovi(velocita: float, dt: float) -> void:
 	super.muovi(velocita, dt)
 	if _zampe != null:
 		_zampe.passa(self, dt, velocita, gesto)
+
+
+# ------------------------------------------------------------------ passo e corsa
+## Quanti metri al secondo fa quell'andatura, grande com'è, al ritmo in cui è disegnata (0 = non si sa).
+func _va(quale: String) -> float:
+	if not _vanno.has(quale):
+		_vanno[quale] = float(Gesti.di(quale, famiglia).get("va", 0.0)) * ingrandita
+	return _vanno[quale]
+
+
+## Quella delle due che a questa velocità è meno lontana dal suo ritmo; chi già corre continua anche un poco sotto.
+func andatura(velocita: float) -> String:
+	var meta := sqrt(_va(_cammina) * _va(_corsa))
+	if meta <= 0.0:
+		return super.andatura(velocita)
+	return _corsa if velocita > meta * (0.9 if _base == _corsa else 1.0) else _cammina
+
+
+func ritmo_di(quale: String, velocita: float) -> float:
+	var va := _va(quale)
+	return clampf(velocita / va, 0.35, 1.7) if va > 0.0 else super.ritmo_di(quale, velocita)
 
 
 ## Lascia il gesto dov'è: al prossimo passo di `muovi` si sfuma in quello che deve fare (fermarsi, camminare, correre).
@@ -209,7 +234,8 @@ func muori() -> void:
 
 
 ## Le zampe di chi attacca mentre si sposta: vengono dal passo o dalla corsa insieme al bacino, e la schiena si torce di quanto manca perché il
-## davanti resti quello del gesto. In piedi sono le due gambe; a quattro zampe quelle di dietro, e davanti quelle che non stanno colpendo.
+## davanti resti quello del gesto. In piedi sono le due gambe; a quattro zampe quelle di dietro, e davanti quelle che non stanno colpendo. Chi morde
+## corre con tutte e quattro: allora tutto il tronco è quello della corsa, e del gesto restano collo, testa e bocca, puntati dove li vuole lui.
 class Zampe:
 	extends SkeletonModifier3D
 	const SFUMA := 0.14
@@ -218,7 +244,7 @@ class Zampe:
 	var _giri := {}                # animazione → { a, osso: traccia…, "posto": traccia della posizione del bacino }
 	var _corrono: Array = []       # le ossa che stavolta corrono
 	var _torce := 0.9              # radianti che la schiena può torcersi …
-	var _segue := 1.0              # … e quanto segue il gesto (il morso in corsa ne prende metà: le zampe davanti restano a terra)
+	var _morde := false            # il gesto è della testa: corrono tutte e quattro
 	var _giro := ""                # passo o corsa
 	var _fase := 0.0
 	var _peso := 0.0
@@ -231,7 +257,7 @@ class Zampe:
 			z._ossa = {"bacino": [sk.find_bone("Hips")], "schiena": [sk.find_bone("Spine02")], "dietro": z._trova(sk, ["LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"])}
 		else:
 			z._ossa = {"bacino": z._trova(sk, ["hips"]), "schiena": z._trova(sk, ["spine"]), "dietro": z._trova(sk, ["leg_bL_up", "leg_bL_low", "paw_bL", "leg_bR_up", "leg_bR_low", "paw_bR"]),
-				"sinistra": z._trova(sk, ["leg_fL_up", "leg_fL_low", "paw_fL"]), "destra": z._trova(sk, ["leg_fR_up", "leg_fR_low", "paw_fR"])}
+				"sinistra": z._trova(sk, ["leg_fL_up", "leg_fL_low", "paw_fL"]), "destra": z._trova(sk, ["leg_fR_up", "leg_fR_low", "paw_fR"]), "petto": z._trova(sk, ["chest"])[0], "collo": z._trova(sk, ["neck"])[0], "coda": z._trova(sk, ["tail1"])[0]}
 		z.active = false
 		sk.add_child(z)
 		return z
@@ -242,13 +268,13 @@ class Zampe:
 	func _tracce(p: Personaggio, nome: String) -> Dictionary:
 		if not _giri.has(nome):
 			var a := p.player.get_animation(nome)
-			var r := {"a": a, "posto": -1}
+			var r := {"a": a, "posti": {}}
 			for i in range(a.get_track_count()):
 				var osso := p.scheletro.find_bone(a.track_get_path(i).get_concatenated_subnames())
 				if a.track_get_type(i) == Animation.TYPE_ROTATION_3D:
 					r[osso] = i
-				elif a.track_get_type(i) == Animation.TYPE_POSITION_3D and osso == (_ossa.bacino as Array)[0]:
-					r.posto = i
+				elif a.track_get_type(i) == Animation.TYPE_POSITION_3D:
+					r.posti[osso] = i                         # il bacino, e le spalle che scivolano sul torace
 			_giri[nome] = r
 		return _giri[nome]
 
@@ -261,20 +287,16 @@ class Zampe:
 			_peso = 1.0                                       # sta già correndo: le zampe non se ne accorgono (sfumando affondavano)
 		_corrono = (_ossa.dietro as Array).duplicate()
 		_torce = 0.9
-		_segue = 1.0
+		_morde = false
 		if not _ossa.has("destra") or not p.player.has_animation(gesto):
 			return
-		_torce = 0.6
+		_torce = 0.9
 		var m := Gesti.di(gesto, p.famiglia)
-		var g := _tracce(p, gesto)
-		var segno := Gesti.segno(gesto, p.famiglia)
-		for lato in ["sinistra", "destra"]:
-			var su: int = g.get((_ossa[lato] as Array)[0], -1)
-			var gira := (g.a as Animation).rotation_track_interpolate(su, 0.0).angle_to((g.a as Animation).rotation_track_interpolate(su, maxf(0.0, segno))) if su >= 0 else 0.0
-			if String(m.get("osso", "head")) == "head" or gira < 0.5:
+		_morde = String(m.get("osso", "head")) == "head"
+		var alza: Array = m.get("alza", [])                      # quelle che il gesto stacca da terra
+		for lato: String in ["sinistra", "destra"]:
+			if _morde or not ("paw_fL" if lato == "sinistra" else "paw_fR") in alza:
 				_corrono.append_array(_ossa[lato])
-		if String(m.get("osso", "head")) == "head":
-			_segue = 0.5
 
 	func passa(p: Personaggio, dt: float, velocita: float, gesto: bool) -> void:
 		var corre := gesto and p._blocco > 0.0 and velocita > (0.5 if _peso > 0.0 else 0.8)
@@ -282,7 +304,7 @@ class Zampe:
 			active = false
 			return
 		if _peso <= 0.0 or _giro == "":
-			_giro = p._corsa if velocita > 2.4 else p._cammina
+			_giro = p.andatura(velocita * 1.5)                # (sta prendendo velocità)
 		var a := p.player.get_animation(_giro)
 		if String(p.player.current_animation) == _giro:
 			# il gesto è finito e riparte la corsa: dal passo in cui sono le zampe, che la seguono finché tutto il corpo non è tornato lì
@@ -293,7 +315,7 @@ class Zampe:
 			_fase = fposmod((p.player.current_animation_position + dt * p.player.speed_scale) / a.length, 1.0)      # (il lettore avanza dopo di noi)
 			_peso = 0.0 if _dopo > PASSAGGIO else _peso
 		else:
-			_fase = fposmod(_fase + dt / a.length * (clampf(velocita / 6.5, 0.8, 1.5) if _giro == p._corsa else clampf(velocita / 2.0, 0.7, 1.6)), 1.0)
+			_fase = fposmod(_fase + dt / a.length * p.ritmo_di(_giro, velocita), 1.0)
 			_peso = move_toward(_peso, 1.0 if corre else 0.0, dt / SFUMA)
 		influence = smoothstep(0.0, 1.0, _peso)
 		active = _peso > 0.0
@@ -307,20 +329,58 @@ class Zampe:
 			return
 		var g: Dictionary = _giri[_giro]
 		var a: Animation = g.a
+		var posti: Dictionary = g.posti
 		var t := _fase * a.length
 		var schiena: int = (_ossa.schiena as Array)[0]
+		var petto: int = _ossa.get("petto", -1)
 		var era := sk.get_bone_pose_rotation(bacino)
 		var qui := a.rotation_track_interpolate(g[bacino], t)
-		if g.posto >= 0:
+		var davanti := sk.get_bone_global_pose(petto) if petto >= 0 else Transform3D()          # il petto come lo vuole il gesto
+		var collo := davanti.basis.get_rotation_quaternion() * sk.get_bone_pose_rotation(_ossa.collo) if petto >= 0 else Quaternion()
+		var coda := era * sk.get_bone_pose_rotation(_ossa.coda) if petto >= 0 else Quaternion()
+		var storto := Quaternion.IDENTITY                                                      # quanto il petto è girato diversamente dalla corsa
+		if posti.has(bacino):
 			# l'altezza è quella della corsa (sennò le zampe affondano); avanti e di lato comanda il gesto: l'affondo si deve vedere
 			var posto := sk.get_bone_pose_position(bacino)
-			sk.set_bone_pose_position(bacino, Vector3(posto.x, a.position_track_interpolate(g.posto, t).y, posto.z))
+			sk.set_bone_pose_position(bacino, Vector3(posto.x, a.position_track_interpolate(posti[bacino], t).y, posto.z))
 		sk.set_bone_pose_rotation(bacino, qui)
-		var voluto := qui.slerp(era, minf(_segue, _torce / maxf(0.001, qui.angle_to(era))))
-		sk.set_bone_pose_rotation(schiena, qui.inverse() * voluto * sk.get_bone_pose_rotation(schiena))
+		if petto < 0:
+			var voluto := qui.slerp(era, minf(1.0, _torce / maxf(0.001, qui.angle_to(era))))
+			sk.set_bone_pose_rotation(schiena, qui.inverse() * voluto * sk.get_bone_pose_rotation(schiena))
+		else:
+			_volta(sk, _ossa.coda, sk.get_bone_global_pose(bacino), coda)
+		if petto >= 0 and _morde:
+			for i: int in [schiena, petto]:
+				sk.set_bone_pose_rotation(i, a.rotation_track_interpolate(g[i], t))
+			_volta(sk, _ossa.collo, sk.get_bone_global_pose(petto), collo)
+		elif petto >= 0:
+			# la schiena fa da ponte fra il bacino che corre e il petto, che resta all'altezza e nel verso del gesto; se davanti una zampa corre la sua
+			# spalla non sta mai più bassa che correndo (non ci starebbe), e la zampa va giù dritta come nella corsa, comunque stia il petto
+			var da := sk.get_bone_global_pose(schiena)
+			var dorso := qui * a.rotation_track_interpolate(g[schiena], t)
+			var torace := dorso * a.rotation_track_interpolate(g[petto], t)
+			var alto := davanti.origin.y
+			for i: int in _corrono:
+				if sk.get_bone_parent(i) == petto and posti.has(i):
+					var spalla := a.position_track_interpolate(posti[i], t)
+					alto = maxf(alto, (da.origin + dorso * sk.get_bone_pose_position(petto) + torace * spalla - davanti.basis * spalla).y)
+			var asta := da.basis * sk.get_bone_pose_position(petto)
+			var su := asin(clampf((alto - da.origin.y) / Vector2(asta.y, asta.z).length(), -0.95, 0.95)) - atan2(asta.y, asta.z)
+			_volta(sk, schiena, sk.get_bone_global_pose(bacino), Quaternion(Vector3.LEFT, su) * da.basis.get_rotation_quaternion())
+			_volta(sk, petto, sk.get_bone_global_pose(schiena), davanti.basis.get_rotation_quaternion())
+			storto = sk.get_bone_global_pose(petto).basis.get_rotation_quaternion().inverse() * torace
 		for i: int in _corrono:
 			if g.has(i):
-				sk.set_bone_pose_rotation(i, a.rotation_track_interpolate(g[i], t))
+				var gira := a.rotation_track_interpolate(g[i], t)
+				sk.set_bone_pose_rotation(i, storto * gira if sk.get_bone_parent(i) == petto else gira)
+			if posti.has(i):
+				sk.set_bone_pose_position(i, a.position_track_interpolate(posti[i], t))
+
+	## Gira un osso finché guarda come `voluto` (nello spazio dello scheletro), al più di `_torce` da com'è.
+	func _volta(sk: Skeleton3D, osso: int, padre: Transform3D, voluto: Quaternion) -> void:
+		var suo := sk.get_bone_pose_rotation(osso)
+		var nuovo := padre.basis.get_rotation_quaternion().inverse() * voluto
+		sk.set_bone_pose_rotation(osso, suo.slerp(nuovo, minf(1.0, _torce / maxf(0.001, suo.angle_to(nuovo)))))
 
 
 ## La schiena che cede a un colpo e torna: una molla sopra l'animazione in corso, spenta quando è ferma. Trema mentre si trattiene un lancio.

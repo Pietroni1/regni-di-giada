@@ -30,7 +30,8 @@ Figure, famiglie, boss e i loro scontri.
     colore dei vertici seguono il disegno di prima. Nelle ricette `punte` stacca le ciocche una dall'altra (serve alle bestie nere) e `faccia` è la pelle nuda. Il
     Cane di Brace usa il lupo e ha la sua ricetta; il Lupo Anziano è la creatura importata.
     I livelli lontani dipendono da `godot/modelli/mostri.glb.import` (angolo di fusione 180, niente tangenti: lo scrive `belve.py`); se si rompono dalle foto non
-    si vede, lo dice `tools/banco/bestie.sh` (riga «scolpita: …»).
+    si vede, lo dice `tools/banco/bestie.sh` (riga «scolpita: …»). Dopo ogni mesh nuova si rilancia `tools/gesti/bestie.py`: passo e corsa si adattano da soli
+    alla pelle nuova, e le zampe scolpite devono poggiare entro 1,2 cm da zero.
   - Lanterne (`Mostri.Lanterna`): carta a tornio con costole, volto arrabbiato ritagliato e luce da dentro
     (`lanterna_spirito.gdshader`: `crepe` per instabili e della cripta, `canne` per gli spiriti del canneto, `tremolio`),
     fiammella dello spirito sopra (`fiammella.gdshader`, quadrato rivolto alla visuale), nastri o catene che ondeggiano

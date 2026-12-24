@@ -162,30 +162,33 @@ class Scheletro:
             g[:, i] = loc[:, i] if p < 0 else g[:, p] @ loc[:, i]
         return g
 
-    def pelle_mossa(self, g, limite=None):
-        """I vertici di tutta la figura nelle pose `g`: (F, V, 3), con triangoli e osso che comanda ogni vertice."""
-        j = self.glb.j
-        punti, tri, capi, base = [], [], [], 0
-        i_pelle = j['skins'].index(self.pelle)
+    def pelle_grezza(self):
+        """I vertici com'è scritta la figura, le quattro ossa di ognuno coi loro pesi, e l'osso che lo comanda."""
+        j = self.glb.j; i_pelle = j['skins'].index(self.pelle); punti, ossa, pesi = [], [], []
         for n in j['nodes']:
-            if n.get('skin') != i_pelle or 'mesh' not in n:
-                continue
-            for p in j['meshes'][n['mesh']]['primitives']:
-                a = p['attributes']
-                v = self.glb.accessor(a['POSITION']).astype(float)
-                gi = np.array(self.ordine_pelle)[self.glb.accessor(a['JOINTS_0']).astype(int)]
-                w = self.glb.accessor(a['WEIGHTS_0']).astype(float)
-                m = self.sopra @ g @ self.ibm                                   # (F, J, 4, 4)
-                vh = np.concatenate([v, np.ones((len(v), 1))], 1)
-                out = np.zeros((len(g), len(v), 3))
-                for k in range(4):
-                    out += w[None, :, k, None] * np.einsum('fvab,vb->fva', m[:, gi[:, k]], vh)[..., :3]
-                punti.append(out)
-                tri.append(self.glb.accessor(p['indices']).astype(int).reshape(-1, 3) + base)
-                capi.append(gi[np.arange(len(v)), np.argmax(w, 1)])
-                base += len(v)
-        return np.concatenate(punti, 1), np.concatenate(tri), np.concatenate(capi)
+            if n.get('skin') == i_pelle and 'mesh' in n:
+                for p in j['meshes'][n['mesh']]['primitives']:
+                    a = p['attributes']; punti.append(self.glb.accessor(a['POSITION']).astype(float))
+                    ossa.append(np.array(self.ordine_pelle)[self.glb.accessor(a['JOINTS_0']).astype(int)]); pesi.append(self.glb.accessor(a['WEIGHTS_0']).astype(float))
+        punti, ossa, pesi = (np.concatenate(x) for x in (punti, ossa, pesi))
+        return punti, ossa, pesi, ossa[np.arange(len(punti)), pesi.argmax(1)]
 
+    def pelle_di(self, g, punti, ossa, pesi):
+        """Questi vertici soli nelle pose `g`: (F, V, 3)."""
+        m = self.sopra @ g @ self.ibm; vh = np.concatenate([punti, np.ones((len(punti), 1))], 1); out = np.zeros((len(g), len(punti), 3))      # (F, J, 4, 4)
+        for k in range(4):
+            out += pesi[None, :, k, None] * np.einsum('fvab,vb->fva', m[:, ossa[:, k]], vh)[..., :3]
+        return out
+
+    def pelle_mossa(self, g):
+        """I vertici di tutta la figura nelle pose `g`: (F, V, 3), con triangoli e osso che comanda ogni vertice."""
+        j = self.glb.j; i_pelle = j['skins'].index(self.pelle); tri, base = [], 0
+        for n in j['nodes']:
+            if n.get('skin') == i_pelle and 'mesh' in n:
+                for p in j['meshes'][n['mesh']]['primitives']:
+                    tri.append(self.glb.accessor(p['indices']).astype(int).reshape(-1, 3) + base); base += j['accessors'][p['attributes']['POSITION']]['count']
+        punti, ossa, pesi, capi = self.pelle_grezza()
+        return self.pelle_di(g, punti, ossa, pesi), np.concatenate(tri), capi
 
     def che_regge(self):
         """Quali vertici di `pelle_mossa` tengono su il corpo quando è a terra. Nelle bestie scolpite il pelo si schiaccia e la coda si adagia: restano pelle,
@@ -296,6 +299,16 @@ class Glb:
         for dove, x, tipo in (('translation', np.tile(sk.t0[sk.indice[osso]], (2, 1)), 'VEC3'), ('rotation', giri(tempi, dura), 'VEC4')):
             an['samplers'].append({'input': self._aggiungi(tempi if len(x) > 2 else tempi[[0, -1]], 'SCALAR', True), 'interpolation': 'LINEAR' if len(x) > 2 else 'STEP', 'output': self._aggiungi(x, tipo)})
             an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': nodo, 'path': dove}})
+
+    def posa_osso(self, nome, sk, osso, dove):
+        """In un'azione che c'è già l'osso sta fermo nel punto `dove` (rispetto a suo padre): cambia solo quel canale."""
+        an = self.animazione(nome); nodo = sk.nodi[sk.indice[osso]]
+        c = next(c for c in an['channels'] if c['target'].get('node') == nodo and c['target']['path'] == 'translation'); sm = an['samplers'][c['sampler']]
+        k = self.accessor(sm['input']).ravel()
+        an['samplers'].append({'input': self._aggiungi([k[0], k[-1]], 'SCALAR', True), 'interpolation': 'STEP', 'output': self._aggiungi(np.tile(dove, (2, 1)), 'VEC3')})
+        an['channels'] = [{**x, 'sampler': len(an['samplers']) - 1} if x is c else x for x in an['channels']]
+        usati = sorted({x['sampler'] for x in an['channels']})
+        an['samplers'] = [an['samplers'][i] for i in usati]; an['channels'] = [{**x, 'sampler': usati.index(x['sampler'])} for x in an['channels']]
 
     def chiudi_ciclo(self, nome, quadro=1 / 30):
         """Un ciclo (passo, corsa) deve finire nella posa in cui comincia. Quelli delle creature importate si fermavano un fotogramma prima: a ogni
@@ -468,7 +481,7 @@ class Glb:
 
 
 # ------------------------------------------------------------------ il foglio di prova
-def disegna(sk, g, colore, yaw, misura=(330, 270), largo=2.6, inclina=12.0, punta=None, scie=None, scritte=None, colonne=6, avanti=0.2):
+def disegna(sk, g, colore, yaw, misura=(330, 270), largo=2.6, inclina=12.0, punta=None, scie=None, scritte=None, colonne=6, avanti=0.2, scorre=None):
     """Ogni posa di `g` in una casella larga `largo` metri, vista un poco dall'alto (`inclina`) dalla parte `yaw` (0 = di fronte, 90 = di lato con la
     testa a destra, 150 = di tre quarti da dietro). Zampe e braccia di destra più fredde, di sinistra più calde. La griglia a terra è di 25 cm: ci si vede chi scivola."""
     from PIL import Image, ImageDraw
@@ -500,10 +513,12 @@ def disegna(sk, g, colore, yaw, misura=(330, 270), largo=2.6, inclina=12.0, punt
     for k in range(f):
         casella = Image.new('RGB', (w, h), (58, 64, 60))
         d = ImageDraw.Draw(casella)
+        va = 0.0 if scorre is None else scorre[k]                         # il terreno passato sotto: chi corre sta fermo nel foglio, e una riga su quattro si riconosce
         for u in np.arange(-3, 3.01, 0.25):
-            for p0, p1 in (((u, 0, -3), (u, 0, 3)), ((-3, 0, u), (3, 0, u))):
+            z = u - va % 1.0 + (1.0 if scorre is not None else 0.0)
+            for p0, p1, segno in (((u, 0, -3), (u, 0, 3), abs(u) < 0.01), ((-3, 0, z), (3, 0, z), abs(u - round(u)) < 0.01 if scorre is not None else abs(u) < 0.01)):
                 q, _ = su_foglio(np.array([p0, p1]))
-                d.line([tuple(q[0]), tuple(q[1])], fill=(84, 92, 84) if abs(u) > 0.01 else (120, 130, 110))
+                d.line([tuple(q[0]), tuple(q[1])], fill=(120, 130, 110) if segno else (84, 92, 84))
         if scie is not None:
             q, _ = su_foglio(scie[:max(2, int(len(scie) * (k + 1) / f))])
             d.line([tuple(x) for x in q], fill=(230, 200, 90), width=1)

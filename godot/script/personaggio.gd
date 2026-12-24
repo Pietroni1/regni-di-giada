@@ -454,6 +454,7 @@ static func quadrupede(file: String, specie: String, mat: Material, scala := 1.0
 	p.famiglia = specie
 	p.attacchi = ["attacco", "attacco_2"] if lib.has_animation("attacco_2") else ["attacco"]
 	radice.scale = Vector3.ONE * scala
+	p.ingrandita = scala if file == "mostri" else 0.0
 	var testa := p.scheletro.find_bone("head")
 	p.altezza = (p.scheletro.get_bone_global_rest(testa).origin.y + 0.35) * scala if testa >= 0 else 1.3 * scala
 	p._suona("fermo", 0.0)
@@ -1041,12 +1042,9 @@ func muovi(velocita: float, dt: float) -> void:
 		_base = ""
 	var voglio := "fermo"
 	var ritmo := 1.0
-	if velocita > 3.6:
-		voglio = _corsa
-		ritmo = clampf(velocita / 6.5, 0.8, 1.5)
-	elif velocita > 0.3:
-		voglio = _cammina
-		ritmo = clampf(velocita / 2.0, 0.7, 1.6)
+	if velocita > 0.3:
+		voglio = andatura(velocita)
+		ritmo = ritmo_di(voglio, velocita)
 	if voglio != _base:
 		_base = voglio
 		_suona(voglio, 0.2, ritmo)
@@ -1076,6 +1074,16 @@ func avanza(dt: float) -> void:
 					n.queue_free()
 			scheletro.set_process_internal(false)
 	m.advance(dt)
+
+
+## Passo o corsa, secondo quanto va svelto …
+func andatura(velocita: float) -> String:
+	return _corsa if velocita > 3.6 else _cammina
+
+
+## … e a che ritmo (1 = com'è disegnata). Le bestie hanno le loro misure (bestia.gd).
+func ritmo_di(quale: String, velocita: float) -> float:
+	return clampf(velocita / 6.5, 0.8, 1.5) if quale == _corsa else clampf(velocita / 2.0, 0.7, 1.6)
 
 
 ## Fa un gesto alla velocità in cui è disegnato, o più in fretta se ha meno tempo (`entro` secondi), mai oltre Gesti.FRETTA. Quelli non ancora

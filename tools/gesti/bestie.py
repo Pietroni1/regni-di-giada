@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""I gesti delle bestie e delle creature importate: attacchi, lanci, sobbalzi e morti, disegnati qui e scritti dentro i .glb.
+"""I gesti delle bestie e delle creature importate: attacchi, lanci, sobbalzi, morti, e il passo e la corsa di mostri.glb. Disegnati qui, scritti nei .glb.
 
     python3 tools/gesti/bestie.py                                  # rifà tutto: client/assets/{animali,modelli/mostri,modelli/creatura_*}.glb
                                                                      # e godot/dati/gesti_bestie.json; poi npm run --silent godot:dati, tools/banco/importa.sh
     python3 tools/gesti/bestie.py --foglio=cartella lupo:attacco … # solo i fogli di prova (di lato e da dietro), senza Godot e senza scrivere nulla
+    python3 tools/gesti/bestie.py --foglio=cartella --viste=90,150,0 --istanti=6 --misura=330x250 --colonne=6 lupo:passo lupo:corsa
     python3 tools/gesti/bestie.py --controlla                      # quello che c'è nei file è quello che scriverebbe questo script?
 
-Nei .glb si toccano SOLO le animazioni che stanno in GESTI; al passo e alla corsa delle creature importate si aggiunge il fotogramma che mancava
-in fondo (Glb.chiudi_ciclo), e a fermo, passo e corsa delle bestie scolpite (effetti/belve.py) la traccia della mandibola (FAUCI). Mesh, pelli, texture
-e il resto restano uguali byte per byte (lo script lo verifica prima di scrivere). Dopo aver rifatto una bestia con belve.py va rilanciato: dove poggia,
-dove morde e come cade si misurano dalla sua pelle.
-Regole e misure dei gesti: note/gesti.md, sezione «Bestie».
+Nei .glb si toccano SOLO le animazioni che stanno in GESTI, il passo e la corsa di chi sta in andature.py (e in tutte le sue azioni una traccia ferma per le due
+spalle, che in passo e corsa scivolano: vedi SCARTO); a passo e corsa delle creature importate si aggiunge il fotogramma che mancava in fondo
+(Glb.chiudi_ciclo), e a fermo, passo e corsa delle bestie scolpite (effetti/belve.py) la traccia della mandibola (FAUCI). Mesh, pelli, texture e il
+resto restano uguali byte per byte (lo script lo verifica prima di scrivere). Dopo aver rifatto una bestia con belve.py va rilanciato: dove poggia, dove
+morde, come cade e come cammina si misurano dalla sua pelle; la riga di ogni andatura dice quanto affonda e scivola, e «! NON VA» se è troppo.
+Regole e misure: note/gesti.md, sezione «Bestie».
 
 Come si disegna un gesto. È una tabella di pose nel tempo; ogni comando passa liscio da una posa all'altra (Hermite monotona: agli estremi si ferma,
 in mezzo corre) e quello che una posa non nomina segue le sue. Le lunghezze sono in altezze di spalla, gli angoli in gradi, tutto rispetto alla
@@ -22,6 +24,10 @@ La bocca sta in una fila a parte del gesto, `fauci=[(quando, gradi), …]`: scat
 l'istante «a segno». La muove solo chi ha la mandibola (l'osso `jaw`): si spalanca nel caricamento e si serra sul colpo.
 Le zampe le piega lo script: restano dove sono piantate qualunque cosa faccia il corpo, e se il corpo va troppo in là si alza il tallone; quelle
 alzate piegano gomito e polso solo finché la pelle regge (`tenuta`, `polso`).
+Passo e corsa non sono pose ma ruote: quando e dove poggia ogni zampa, e come ondeggia il corpo. Stanno in andature.py, che spiega come si scrivono.
+
+Nelle misure (gesti_bestie.json): `segni` l'istante del colpo, `osso` e `punta` chi colpisce e dove, `alza` le zampe davanti che il gesto stacca da terra (chi
+attacca correndo galoppa con le altre), `va` i metri al secondo di passo e corsa a ritmo 1 e grandezza 1.
 """
 import json
 import os
@@ -30,6 +36,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import andature  # noqa: E402
 from bestie_glb import Glb, disegna, fra_due, giro, mat_q, q_mat, unito  # noqa: E402
 
 RADICE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -123,16 +130,16 @@ def tenuta(d, l1, l2, a0, b0, c0):
     return np.where(d < lento, lento - (lento - minimo) * np.tanh((lento - d) / (lento - minimo)), d)
 
 
-def gamba(A, T, piede, alza, s, a0, b0, c0, t0, corpo, segue):
+def gamba(A, T, piede, alza, s, a0, b0, c0, t0, corpo, segue, per_aria=0.5):
     """Una zampa a due ossa: dall'attacco `A` al punto a terra `T`. Piega sempre dalla sua parte; se la terra è troppo lontana si alza il tallone quanto
-    basta. Rende caviglia, ginocchio, rotazione del piede, normale del piano (e quella di riposo), metri che mancano."""
+    basta (mai a chi va col corpo per più di `per_aria`). Rende caviglia, ginocchio, rotazione del piede, normale del piano (e quella di riposo), metri che mancano."""
     f = len(A)
     l1, l2 = np.linalg.norm(b0 - a0), np.linalg.norm(c0 - b0)
     tutto = (l1 + l2) * 0.997
     for k in range(f):
         for _ in range(60):
             C = T[k] - piede[k] @ giro(0, alza[k]) @ (t0 - c0)
-            if np.linalg.norm(C - A[k]) <= tutto or s[k, 0] > 0.5 or alza[k] > 75:
+            if np.linalg.norm(C - A[k]) <= tutto or s[k, 0] > per_aria or alza[k] > 75:
                 break
             alza[k] += 1.5
     Rp = piede @ giro(0, alza)
@@ -153,6 +160,7 @@ def gamba(A, T, piede, alza, s, a0, b0, c0, t0, corpo, segue):
 
 
 # ------------------------------------------------------------------ i quadrupedi
+SCARTO = 1e-4          # un decimo di millimetro: una traccia ferma dov'è l'osso a riposo Godot la butta, e chi smette di correre resterebbe con la spalla spostata
 ZAMPE = {'as': ('leg_fL_up', 'leg_fL_low', 'paw_fL', 'chest'), 'ad': ('leg_fR_up', 'leg_fR_low', 'paw_fR', 'chest'),
          'ps': ('leg_bL_up', 'leg_bL_low', 'paw_bL', 'hips'), 'pd': ('leg_bR_up', 'leg_bR_low', 'paw_bR', 'hips')}
 
@@ -162,9 +170,11 @@ class Quadrupede:
     largo = 3.9                        # la casella del foglio, in altezze di spalla
     quali = {**CORPO, 'coda': NULLA[:2], 'coda2': NULLA[:2], **zampe('as', 'ad', 'ps', 'pd')}
 
-    def __init__(self, sk, fermo):
-        self.sk = sk
+    def __init__(self, sk, fermo, scarto=0.0):
+        self.sk = sk; self.scarto = scarto
         sk.parti_da(fermo)
+        for osso in ('leg_fL_up', 'leg_fR_up') if scarto else ():                      # (la spalla a riposo, che lo scarto ci sia già o no)
+            sk.base_t[sk.indice[osso]] = sk.t0[sk.indice[osso]]
         g = sk.globali(sk.base_t[None], sk.base_r[None], sk.base_s[None])[0]
         self.P, self.R = g[:, :3, 3], g[:, :3, :3]
         self.i = sk.indice
@@ -186,12 +196,10 @@ class Quadrupede:
         i = self.i[osso]
         return self.R[i].T @ (self.punte[osso] - self.P[i])
 
-    def muovi(self, c):
-        """Comandi (serie) → (t, r, s) locali delle ossa, più di quanto scivolano le zampe piantate (metri)."""
-        P, R, i, H = self.P, self.R, self.i, self.H
-        f = len(c['bacino'])
-        D, Q = {}, {}
-        D['hips'] = rotazione(c['bacino_r']); Q['hips'] = P[i['hips']] + c['bacino'] * H
+    def tronco(self, c):
+        """Dai comandi del corpo alle ossa senza le zampe: quanto è girato ognuno rispetto alla posa di partenza, e dove sta."""
+        P, i = self.P, self.i
+        D, Q = {'hips': rotazione(c['bacino_r'])}, {'hips': P[i['hips']] + c['bacino'] * self.H}
 
         def attacca(figlio, padre, giri):
             D[figlio] = D[padre] @ giri
@@ -201,18 +209,28 @@ class Quadrupede:
         if 'jaw' in i:                                                                 # la mandibola gira sulla sua cerniera, sotto le orecchie
             attacca('jaw', 'head', giro(0, c['fauci']))
         for figlio, padre, com in (('tail1', 'hips', 'coda'), ('tail2', 'tail1', 'coda2')):
-            attacca(figlio, padre, rotazione(np.stack([-c[com][:, 0], c[com][:, 1], np.zeros(f)], 1)))
-        self.scivola = {}
+            attacca(figlio, padre, rotazione(np.stack([-c[com][:, 0], c[com][:, 1], np.zeros(len(c[com]))], 1)))
+        return D, Q
+
+    def muovi(self, c):
+        """Comandi (serie) → (t, r, s) locali delle ossa, più di quanto scivolano le zampe piantate (metri)."""
+        P, R, i, H = self.P, self.R, self.i, self.H
+        f = len(c['bacino'])
+        D, Q = self.tronco(c)
+        self.scivola, self.tallone = {}, {}
         for z, (su, giu, zampa, padre) in ZAMPE.items():
             a0, b0, c0, t0 = P[i[su]], P[i[giu]], P[i[zampa]], self.dita[z]
             Dp = D[padre]
-            A = Q[padre] + np.einsum('fab,b->fa', Dp, a0 - P[i[padre]])
+            A = Q[padre] + np.einsum('fab,fb->fa', Dp, a0 - P[i[padre]] + self.scapola(c, z))
             s = np.clip(c[z + '_s'], 0, 1)
             mano = t0 + c[z] * H                                                       # dove si vuole la zampa
-            mano[:, 1] = np.where(s[:, 0] < 0.02, np.maximum(mano[:, 1], t0[1]), mano[:, 1])
+            if 'andatura' not in c:                                                    # (passo e corsa misurano da sé dov'è il terreno)
+                mano[:, 1] = np.where(s[:, 0] < 0.02, np.maximum(mano[:, 1], t0[1]), mano[:, 1])
             T = mano * (1 - s) + (Q[padre] + np.einsum('fab,fb->fa', Dp, mano - P[i[padre]])) * s
             piede = fra_due(np.repeat(np.eye(3)[None], f, 0), Dp, s[:, 0])
-            C, B, Rp, n, n0, manca = gamba(A, T, piede, c[z + '_f'][:, 0].copy(), s, a0, b0, c0, t0, Dp, 0.35)
+            alza = c[z + '_f'][:, 0].copy()
+            C, B, Rp, n, n0, manca = gamba(A, T, piede, alza, s, a0, b0, c0, t0, Dp, 0.35, 0.02 if 'andatura' in c else 0.5)
+            self.tallone[z] = alza - c[z + '_f'][:, 0]                                 # quanto si è dovuto alzare in più per arrivarci
             manca = manca * ((s[:, 0] < 0.02) & (c[z][:, 1] < 0.004))
             if manca.max() > 0.005:
                 self.scivola[z] = (float(manca.max()), int(np.argmax(manca)))
@@ -226,7 +244,14 @@ class Quadrupede:
         for k, p in enumerate(sk.padri):
             r[:, k] = mat_q(G[:, k] if p < 0 else np.swapaxes(G[:, p], -1, -2) @ G[:, k])
             t[:, k] = Q[sk.nomi[k]] if p < 0 else t[:, k]
+        for z in ('as', 'ad'):
+            k = i[ZAMPE[z][0]]; t[:, k] += self.scapola(c, z) @ R[sk.padri[k]] + self.scarto
         return t, r, s
+
+    def scapola(self, c, z):
+        """Quanto la spalla è scivolata sul torace (metri): `as_o`, `ad_o`, (su, avanti). La muovono solo passo e corsa (andature.py)."""
+        o = c.get(z + '_o')
+        return np.zeros((len(c['bacino']), 3)) if o is None else np.concatenate([np.zeros((len(o), 1)), o], 1) * self.H
 
 
 # ------------------------------------------------------------------ le creature importate
@@ -935,6 +960,9 @@ def misura(corpo, g):
         k = [len(p) > 2 for p in g['pose']].index(True)
         a, veloce = a_segno(punto, fitti, g['pose'][k - 1][0], g['pose'][k][0])
         esito.update(segno=a, veloce=veloce, punto=punto)
+        if g['colpisce'] in ('paw_fL', 'paw_fR'):                                      # quali zampe davanti stacca da terra: chi attacca correndo non le fa correre
+            y = {z: G[:int((a + 0.03) * 240), corpo.i[z], 1, 3] for z in ('paw_fL', 'paw_fR')}
+            esito['alza'] = [z for z in y if y[z].max() - y[z][0] > 0.5 * corpo.H]
     esito['G'] = G
     return esito
 
@@ -973,16 +1001,41 @@ def foglio(corpo, nome, g, dove, istanti=12, viste=VISTE):
         ''.join('  ! %s non ci arriva: %.0f cm a %.2f' % (z, x * 100, k / FPS) for z, (x, k) in m['scivola'].items())))
 
 
+def foglio_andatura(corpo, nome, a, dove, istanti=12, viste=VISTE, misura=(330, 250), colonne=6):
+    """Lo stesso per il passo e la corsa: un ciclo a istanti uguali, col terreno che scorre sotto (una zampa piantata sta sempre sulla stessa riga)."""
+    from PIL import Image
+    tempi, pose, c = andature.ciclo(corpo, a, ZAMPE); dura = tempi[-1]; tt = np.arange(istanti) / istanti * dura
+    k = np.clip((tt / tempi[1]).astype(int), 0, len(tempi) - 2); u = (tt / tempi[1] - k)[:, None, None]; t, r, s = pose
+    q = r[k] * (1 - u) + np.where(np.sum(r[k] * r[k + 1], -1, keepdims=True) < 0, -1, 1) * r[k + 1] * u
+    G = corpo.sk.globali(t[k] * (1 - u) + t[k + 1] * u, q / np.linalg.norm(q, axis=-1, keepdims=True), s[k])
+    pezzi = [disegna(corpo.sk, G, COLORI.get(nome.split(':')[0].split('_')[0], (180, 170, 160)), yaw, scritte=['%.2f' % x for x in tt / dura], largo=corpo.H * corpo.largo, avanti=corpo.H * 0.1,
+                     misura=misura, colonne=colonne, scorre=a['va'] * tt) for yaw in viste]
+    f = Image.new('RGB', (pezzi[0].width, sum(p.height for p in pezzi)))
+    for i, p in enumerate(pezzi):
+        f.paste(p, (0, sum(x.height for x in pezzi[:i])))
+    os.makedirs(dove, exist_ok=True); f.save(os.path.join(dove, nome.replace(':', '_') + '.png')); racconta(corpo, nome, a, tempi, pose, True)
+
+
+def racconta(corpo, nome, a, tempi, pose, tutto=False):
+    """Una riga coi numeri che contano; con `tutto` anche zampa per zampa (affonda/scivola in centimetri, quanta parte del ciclo sta a terra)."""
+    e = andature.esamina(corpo, tempi, pose, a['va'], ZAMPE); giu, via = (100 * max(x[i] for x in e.values()) for i in (0, 1))
+    print('  %-24s %.3f s a %.1f m/s, falcata %.2f m  affonda %.1f cm, scivola %.1f cm%s%s%s%s' % (nome, tempi[-1], a['va'], a['va'] * tempi[-1], giu, via,
+        '  (%s)' % '  '.join('%s %.1f/%.1f, a terra il %.0f%%' % (z, 100 * x[0], 100 * x[1], 100 * x[2]) for z, x in e.items()) if tutto else '',
+        ''.join('  %s abbassate di %.1f cm' % (k, -100 * x * corpo.H) for k, x in corpo.cala.items() if x),
+        ''.join('  ! %s non ci arriva: %.1f cm al quadro %d' % (z, 100 * x, k) for z, (x, k) in corpo.scivola.items()),
+        '  ! NON VA' if giu > 2 or via > 6 or min(x[2] for x in e.values()) < .12 else ''))
+
+
 FILE = {'mostri': 'client/assets/modelli/mostri.glb', 'animali': 'client/assets/animali.glb'}
 CREATURE = ('golem', 'yeti', 'mannaro', 'servo')
 FILE.update({c: 'client/assets/modelli/creatura_%s.glb' % c for c in CREATURE})
 
 
-def corpo_di(famiglia, glb):
+def corpo_di(famiglia, glb, file=''):
     """Il corpo da muovere, dal file aperto; il nome delle sue azioni nel file comincia con `famiglia:` nei file con più bestie."""
     if famiglia in CREATURE:
         return Creatura(glb.scheletro('scheletro'))
-    return Quadrupede(glb.scheletro(famiglia + '_scheletro'), famiglia + ':fermo')
+    return Quadrupede(glb.scheletro(famiglia + '_scheletro'), famiglia + ':fermo', SCARTO if file == 'mostri' and andature.di(famiglia) else 0.0)
 
 
 MISURE = 'godot/dati/gesti_bestie.json'
@@ -1004,7 +1057,7 @@ def scrivi_tutto(prova=False):
             if (fam != f) if (fam in CREATURE or f in CREATURE) else (fam + ':fermo' not in azioni):
                 continue
             if fam not in corpi:
-                corpi[fam] = corpo_di(fam, glb)
+                corpi[fam] = corpo_di(fam, glb, f)
             corpo = corpi[fam]
             tt = tempi_di(g)
             nel_file = azione if fam in CREATURE else nome
@@ -1017,10 +1070,23 @@ def scrivi_tutto(prova=False):
                             punta=[round(float(x), 3) for x in corpo.punta(g['colpisce'])])
             if g['tieni']:
                 riga['tieni'] = [round(x, 3) for x in g['tieni']]
+            if 'alza' in m:
+                riga['alza'] = m['alza']
             if nome in misure and any(abs(x - y) > 0.01 for x, y in zip(misure[nome]['segni'], riga['segni'])):       # la stessa specie nei due file
                 print('  attenzione, %s arriva a segno in un altro istante in %s: %s / %s' % (nome, f, misure[nome]['segni'], riga['segni']))
             misure.setdefault(nome, riga)
+        for fam, corpo in corpi.items() if f == 'mostri' else ():
+            for nome, a in andature.di(fam).items():
+                tempi, pose, c = andature.ciclo(corpo, a, ZAMPE); mie.append('azione ' + nome)
+                glb.metti(nome, corpo.sk, tempi, *pose); misure[nome] = {'dura': round(float(tempi[-1]), 4), 'va': a['va']}
+                racconta(corpo, nome, a, tempi, pose)
+            if not corpo.scarto:
+                print('  attenzione, %s non ha righe in andature.py: passo e corsa restano quelli del file' % fam)
         for fam, corpo in corpi.items():
+            if f == 'mostri' and corpo.scarto:                                          # (le azioni di Blender: la spalla torna al suo posto anche lì)
+                mie.append('azione %s:fermo' % fam)
+                for osso in ('leg_fL_up', 'leg_fR_up'):
+                    glb.posa_osso(fam + ':fermo', corpo.sk, osso, corpo.sk.t0[corpo.i[osso]] + SCARTO)
             for azione, chiavi in FAUCI.items() if 'jaw' in corpo.sk.indice else ():
                 glb.metti_osso('%s:%s' % (fam, azione), corpo.sk, 'jaw', lambda tt, dura: mat_q(corpo.R[corpo.i['head']].T @ giro(0, curva([(x * dura, y) for x, y in chiavi], tt)) @ corpo.R[corpo.i['jaw']]))
                 mie.append('azione %s:%s' % (fam, azione))
@@ -1070,8 +1136,12 @@ def main():
             if fam not in CREATURE and fam + ':fermo' not in aperti[f].nomi_animazioni():
                 continue
             if fam not in corpi:
-                corpi[fam] = corpo_di(fam, aperti[f])
-            foglio(corpi[fam], nome, GESTI[nome], opz['foglio'], int(opz.get('istanti') or 12), [float(x) for x in opz['viste'].split(',')] if 'viste' in opz else VISTE)
+                corpi[fam] = corpo_di(fam, aperti[f], f)
+            come = int(opz.get('istanti') or 12), [float(x) for x in opz['viste'].split(',')] if 'viste' in opz else VISTE
+            if nome in andature.di(fam):
+                foglio_andatura(corpi[fam], nome, andature.di(fam)[nome], opz['foglio'], *come, *(tuple(int(x) for x in opz['misura'].split('x')), int(opz.get('colonne') or 6)) if 'misura' in opz else ())
+            else:
+                foglio(corpi[fam], nome, GESTI[nome], opz['foglio'], *come)
     elif 'controlla' in opz:
         sys.exit(0 if scrivi_tutto(prova=True) else 1)
     else:

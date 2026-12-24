@@ -81,8 +81,15 @@ Ognuna ha **due attacchi che si alternano**, sobbalzo, morte, e un `lancio` suo 
 - Nel gioco: `/spawn tipo n raggio`. Lupi, cinghiali, orsi e scimmie semplici sono tranquilli (`aggro: 0`): finché non li si colpisce non attaccano.
 
 **Come si comportano nel gioco** (`bestia.gd`)
-- Il server non ferma chi attacca: se il bersaglio scappa il mostro lo insegue a metà del gesto (0,5-2 m). Perciò le zampe corrono sotto l'attacco (`Zampe`:
-  bacino e gambe della corsa, la schiena si torce di quanto manca) e, dato il colpo, si torna alla corsa senza finire di ricomporsi.
+- Il server non ferma chi attacca: se il bersaglio scappa il mostro lo insegue a metà del gesto (0,5-2 m). Perciò le zampe corrono sotto l'attacco (`Zampe`):
+  chi morde corre con tutte e quattro, e del gesto restano collo, testa e bocca; chi colpisce con una zampa corre con quelle che il gesto non stacca da terra
+  (`alza` nelle misure). Dato il colpo, si torna alla corsa senza finire di ricomporsi.
+- **Passo e corsa** delle bestie di `mostri.glb` li disegna `tools/gesti/andature.py` e li scrive `bestie.py`: non pose ma ruote (quando tocca, quanto resta e
+  dove poggia ogni zampa) più le onde del corpo. Prima la zampa a terra scivolava in avanti e affondava di 5-12 cm; ora affonda meno di 1,5 cm e pattina meno
+  di 5. Ogni andatura ha nelle misure la sua velocità, `va` (metri al secondo della zampa piantata, a ritmo 1 e grandezza 1): il client ci regola il ritmo e
+  sceglie fra passo e corsa (`Bestia.andatura`, `ritmo_di`), così nessuno pattina e un gigante insegue al passo. Le spalle scivolano sul torace: la loro traccia
+  di posizione sta in tutte le azioni, spostata di un decimo di millimetro, sennò Godot butta quella ferma e la spalla resta dov'era. `bestie.sh` misura
+  affondo, pattinata e ritmo di ogni mostro.
 - Il `lancio` dura quanto dice il server: si carica, **tiene** la posa fra i due istanti di `tieni` (trema) e scatta quando il colpo parte.
 - Un colpo preso correndo o attaccando non gli cambia il gesto: cede la schiena (`Scossa`); da fermo fa `colpito`. I grandi cedono meno.
 - Due compagni che partono nello stesso istante fanno uno un attacco e uno l'altro (`Bestia.non_in_coro`), sennò per tutto lo scontro sembrano allo specchio.
