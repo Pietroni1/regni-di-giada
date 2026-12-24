@@ -80,7 +80,7 @@ d'attacco nuovi, uno per tecnica e due per ogni bestia, ritmo più lento, scatti
 luna e monti velati, specchio del Lago, gigli, teli al vento, terreni e cieli di notte ridipinti (24) · il gioco pesa un terzo in meno: figure,
 interfaccia e alberi più leggeri (28) · la città delle Vestigia scolpita: porta, corona del tempio, trono, anello, case, torre, acquedotto (29) · gli arrivi di Selva,
 Distesa e Lago scolpiti: il Cantore, le costole del cobra, i loti di alabastro e l'anello di luna; corvi veri (30) · l'Arena del
-Loto scolpita: pavimento di loto, porte coi tamburi, colonne, petali di pietra, la luce che corre sotto la pietra a ogni caduta (26).
+Loto scolpita: ventiquattro petali di pietra attorno agli spalti, pavimento intarsiato, porte con tamburo e gong, bracieri (26).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di
