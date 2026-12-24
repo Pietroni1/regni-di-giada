@@ -428,6 +428,95 @@ def mondo(G, anteprima):
 
 
 # ------------------------------------------------------------------ le mappe lontane
+def _petalo(m, x, z, a, lungo, mezzo, dentro, fuori, orlo, spesso=0.5, tagliato=0.0, vene=0.0, da=0.0):
+    """Un petalo visto dall'alto: il piede in (x, z), la punta verso l'angolo `a` (come le porte: sin a, cos a). `tagliato`: quanta punta manca."""
+    d, l = (math.sin(a), math.cos(a)), (math.cos(a), -math.sin(a))
+    sag = lambda t: (1 - t) * (0.562 + t * (1.611 + t * (3.322 - 1.452 * t)))          # la stessa di tools/effetti/arena.py
+    ts = np.linspace(da, 1.0 - tagliato, 22)
+    lato = lambda s, q=1.0: [(x + d[0] * lungo * t + l[0] * s * mezzo * sag(t) * q, z + d[1] * lungo * t + l[1] * s * mezzo * sag(t) * q) for t in ts]
+    giro = lato(-1) + ([(px + 0.6 * math.sin(k * 5.0), pz + 0.6 * math.cos(k * 7.0)) for k, (px, pz) in enumerate(zip(np.linspace(lato(-1)[-1][0], lato(1)[-1][0], 6), np.linspace(lato(-1)[-1][1], lato(1)[-1][1], 6)))] if tagliato else []) + lato(1)[::-1]
+    if fuori:
+        m.d.polygon([m.p(*q) for q in giro], fill=fuori)
+    if dentro:                                       # il cuore del petalo, più scuro verso il piede
+        for k, q in enumerate((0.80, 0.62, 0.44)):
+            giro2 = [(x + d[0] * lungo * t * (0.80 - 0.14 * k) + l[0] * s * mezzo * sag(t) * q, z + d[1] * lungo * t * (0.80 - 0.14 * k) + l[1] * s * mezzo * sag(t) * q) for s, tt in ((-1, ts), (1, ts[::-1])) for t in tt]
+            m.d.polygon([m.p(*p) for p in giro2], fill=dentro[:3] + (int(dentro[3] * (0.35 + 0.2 * k)),))
+    if vene:
+        for q in (0.0, 0.42, -0.42):
+            m.linea([(x + d[0] * lungo * t + l[0] * q * mezzo * sag(t), z + d[1] * lungo * t + l[1] * q * mezzo * sag(t)) for t in ts[: int(len(ts) * (0.86 - abs(q) * 0.4))]], vene, orlo[:3] + (150,))
+    m.linea(giro, spesso, orlo, True)
+
+
+def _loto(m, M, cx, cz):
+    """L'Arena del Loto vista dall'alto: il campo col suo intarsio, le gradinate, le porte, e attorno i petali di pietra (dove li mette l'esportazione)."""
+    giro = lambda r, a0=0.0, a1=360.0, n=90: [(cx + math.sin(math.radians(t)) * r, cz + math.cos(math.radians(t)) * r) for t in np.linspace(a0, a1, n)]
+    ORO, SCURO, ROSSO, VINO = (232, 186, 104, 255), (70, 26, 44, 255), (190, 58, 58, 255), (126, 34, 50, 255)
+    R = float(M.get('pavimento', 58))
+    # i petali grandi: prima quelli di dietro
+    for e in sorted(M.get('petali', []), key=lambda e: {'petalo_largo': 0, 'petalo_punta': 2}.get(e[0], 1)):
+        x, z, a, q = float(e[1]), float(e[3]), float(e[4]), float(e[5])
+        if e[0] == 'petalo_punta':
+            _petalo(m, x, z, a + 2.2, 11, 5.0, (110, 30, 44, 200), (172, 56, 56, 255), SCURO, 0.6, vene=0.35, da=0.35)
+            continue
+        largo = e[0] == 'petalo_largo'
+        lungo, mezzo = (17.5 * q, 8.2 * q) if largo else (14.5 * q, 6.6 * q)
+        m.disco(x + math.sin(a) * 5 + 1.6, z + math.cos(a) * 5 + 1.6, mezzo * 0.9, (20, 14, 40, 90))
+        _petalo(m, x - math.sin(a) * 1.5, z - math.cos(a) * 1.5, a, lungo, mezzo, (112, 28, 46, 235), (168, 46, 54, 255) if largo else (204, 66, 62, 255), ORO, 0.75, 0.42 if e[0] == 'petalo_rotto' else 0.0, 0.40)
+        _petalo(m, x - math.sin(a) * 1.5, z - math.cos(a) * 1.5, a, lungo + 0.7, mezzo + 0.6, None, None, SCURO, 0.35, 0.42 if e[0] == 'petalo_rotto' else 0.0)
+    # le gradinate: quattro giri di pietra con le scalette, fra una porta e l'altra
+    for q in range(4):
+        a0, a1 = q * 90 + 9.2, q * 90 + 80.8
+        for g in range(4):
+            r = 60.0 + 2.6 * g
+            tono = 150 + 17 * g
+            m.d.polygon([m.p(*p) for p in giro(r, a0, a1, 40) + giro(r + 2.6, a1, a0, 40)], fill=(tono + 10, tono - 4, tono - 2, 255))
+            m.linea(giro(r, a0, a1, 40), 0.42, (74, 48, 66, 255))
+        for k in range(10):
+            t = math.radians(a0 + 0.4 + 7.08 * (k + 0.5))
+            m.linea([(cx + math.sin(t) * 60.3, cz + math.cos(t) * 60.3), (cx + math.sin(t) * 70.0, cz + math.cos(t) * 70.0)], 1.0, (110, 84, 96, 220))
+        m.linea(giro(70.5, a0, a1, 60), 0.9, (150, 60, 62, 255))
+        for t in (a0, a1):
+            t = math.radians(t)
+            m.linea([(cx + math.sin(t) * 60, cz + math.cos(t) * 60), (cx + math.sin(t) * 70.6, cz + math.cos(t) * 70.6)], 0.8, (74, 48, 66, 255))
+    # il campo: i corsi delle lastre, i viali, il giro di petali, il loto in mezzo
+    for r in np.linspace(17, 49.5, 9):
+        m.linea(giro(float(r)), 0.16, (120, 96, 104, 120))
+    for i in range(64):
+        a = math.tau * i / 64
+        _petalo(m, cx + math.sin(a) * 49.6, cz + math.cos(a) * 49.6, a, 7.4, 2.5, None, (196, 92, 82, 215), (150, 96, 60, 230), 0.22)
+    for i in range(4):
+        a = math.tau * i / 4
+        s, c = math.sin(a), math.cos(a)
+        m.quadro(cx + s * 41, cz + c * 41, 2.6, 26, c, s, (150, 122, 130, 255))
+        for lato in (-2.6, 2.6):
+            m.linea([(cx + s * 15 + c * lato, cz + c * 15 - s * lato), (cx + s * 66 + c * lato, cz + c * 66 - s * lato)], 0.42, ORO)
+        for k in range(6):
+            m.disco(cx + s * (21 + 6.2 * k), cz + c * (21 + 6.2 * k), 1.35, ROSSO, ORO, 0.35)
+        m.disco(cx + s * float(M['distNicchia']), cz + c * float(M['distNicchia']), 2.0, ROSSO, ORO, 0.4)
+        m.linea([(cx + s * 67 + math.sin(a + t) * 7.3, cz + c * 67 + math.cos(a + t) * 7.3) for t in np.linspace(-1.6, 1.6, 24)], 0.7, (74, 48, 66, 255))
+    m.linea(giro(59.2), 1.1, (92, 58, 74, 255))
+    m.linea(giro(58.6), 0.5, ORO)
+    m.disco(cx, cz, 15.6, (92, 62, 80, 255), ORO, 0.5)
+    for quanti, sfasa, lungo, mezzo, colore in ((16, 0.5, 12.6, 2.5, VINO), (8, 0.5, 10.6, 3.3, (160, 46, 54, 255)), (8, 0.0, 7.8, 2.7, (208, 62, 60, 255))):
+        for i in range(quanti):
+            a = math.tau * (i + sfasa) / quanti
+            _petalo(m, cx + math.sin(a) * 1.4, cz + math.cos(a) * 1.4, a, lungo, mezzo, None, colore, ORO, 0.30)
+    m.disco(cx, cz, 2.3, (206, 150, 72, 255), SCURO, 0.35)
+    # le pagode d'angolo: tre tetti uno sull'altro
+    for i in range(4):
+        a = math.radians(45 + 90 * i)
+        for q, tono in ((4.6, (132, 40, 44)), (3.3, (158, 52, 50)), (2.0, (190, 72, 58))):
+            m.tetto(cx + math.sin(a) * 92, cz + math.cos(a) * 92, q, q, math.cos(a), math.sin(a), tono)
+    # le porte e i bracieri
+    for i in range(8):
+        a = math.tau * i / 8
+        s, c = math.sin(a), math.cos(a)
+        if i % 2 == 0:
+            m.tetto(cx + s * 59, cz + c * 59, 5.2, 1.3, c, s, (150, 46, 48))
+        for lato in ((-6.6, 6.6) if i % 2 == 0 else (0.0,)):
+            m.disco(cx + s * 59 + c * lato, cz + c * 59 - s * lato, 1.15, (255, 196, 92, 255), SCURO, 0.4)
+
+
 # ---------------------------------------------------------------- gli arrivi scolpiti (godot/script/arrivi.gd), di faccia come gli alberi
 OSSO = (226, 212, 184, 255)
 
@@ -668,14 +757,10 @@ def lontana(G, mid, griglie, anteprima):
         for q in sorted(R['chioma'], key=lambda q: q[1]):          # (posti rispetto al tronco, che sta in 0,9: vedi lago.gd `_isola`)
             m.albero('ciliegio', cx + float(q[0]), cz + 9 + float(q[2]), 1.25, (246, 168, 200))
     if M['tipo'] == 'arena':
-        for i in range(8):                           # il loto cremisi inciso nel pavimento
-            a = math.tau * i / 8
-            m.disco(cx + math.cos(a) * 9.4, cz + math.sin(a) * 9.4, 6.0, (186, 44, 52, 120), (120, 20, 34, 230), 0.5)
-        m.disco(cx, cz, 4.6, (246, 206, 128, 255), (120, 20, 34, 255), 0.6)
-        m.linea([(cx + math.cos(t) * (float(M.get('pavimento', 58)) - 1), cz + math.sin(t) * (float(M.get('pavimento', 58)) - 1)) for t in np.linspace(0, math.tau, 90)], 1.6, (150, 40, 44, 255))
+        _loto(m, M, cx, cz)
     m.posa()
     # oltre il confine si va nella nebbia
-    raggio = float(M['raggio']) if M['tipo'] != 'arena' else float(M['distNicchia']) + float(M['nicchia'])
+    raggio = float(M['raggio']) if M['tipo'] != 'arena' else float(M['distNicchia']) + float(M['nicchia']) + 13          # (dentro restano i petali)
     c = np.asarray(m.im.convert('RGB')).astype(np.float32)
     v = liscia(raggio + 6, raggio + 44, D + (nube(n, 60 * SS, m.seme + 30) - 0.5) * 26)
     nub = nube(n, 60 * SS, m.seme + 31)[..., None]

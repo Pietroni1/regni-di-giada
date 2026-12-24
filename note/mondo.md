@@ -374,6 +374,51 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
 - **Che cosa ha funzionato**: volumi pieni e non gusci sottili (il consumo li bucava); una sola idea forte per statua (la spada, la perla, il cucciolo sotto la
   zampa); la rottura a piano storto e a schegge, mai una conca tonda; roccia di un'altra tinta sotto la figura, sennò la sagoma si impasta.
 
+## L'Arena del Loto Cremisi, rifatta
+Prima: un disco di pietra vuoto, un parapetto di scatole, gradinate lisce, bracieri senza fiamma, e di notte un magenta pieno. Ora si combatte **nel cuore di un
+loto di pietra grande come una collina**: ventiquattro petali alti 11-19 metri attorno alle gradinate, a mazzi di tre (due davanti, uno largo dietro) fra le porte e le
+pagode d'angolo. Nei varchi si vedono luna, rupi e monti; tre petali sono spezzati e la punta giace lì fuori. La geometria di gioco è quella di prima.
+- **Le forme** (`tools/effetti/arena.py` → `godot/modelli/arena.glb`, 33 MB): venti, scolpite a formula come rocce e statue, a grandezza vera: `petalo`, `petalo_largo`,
+  `petalo_rotto`, `petalo_punta`, `braciere` e `piedistallo`, `parapetto` (e `_rotto`), `merlo`, `spalto_a`/`_b`/`_rotto`, `testata`, `podio`, `pilastro`, `architrave`, `tetto` (mezzo: l'altra
+  metà è la stessa girata, e la coda oltre il mezzo si assottiglia per infilarsi sotto l'altra senza riga), `lanterna` (il lume dentro è un cilindro con `Edifici.lume`), `tamburo`, `gong`.
+  Rifarne una: `python3 tools/effetti/arena.py --solo gong --foto CARTELLA`, poi `--solo gong --dentro` e `tools/banco/importa.sh`. `Svelta` calcola la formula solo vicino
+  alla superficie (un petalo sono tre milioni di punti: ci mette un sesto del tempo). Va nella fila del banco. Le rotture grandi non si fanno coi `lastroni` delle rocce (a blocchi sfalsati
+  sembravano cubetti): onde a punta storte dal rumore, `Petalo.taglio`.
+- **Dove stanno i petali**: `PETALI` e `PUNTE` in `tools/godot/esporta.mjs`, che li scrive in `mappe.arena.petali` (`[forma, x, y, z, angolo, misura, piega]`) e tiene lontane le
+  piante. Cambiarli = `npm run godot:dati` e ridipingere la carta (`mappe_dipinte.py --solo arena`: il loto si vede anche lì, dall'alto).
+- **Chi monta tutto**: `godot/script/arena_loto.gd` (`ArenaLoto.costruisci`, chiamata da `terra_lontana.gd`). Ogni pezzo grande è una mesh con lo script, così `Edifici.fondi` la salta e
+  tiene i livelli di dettaglio; `dettaglio` (= `lod_bias`) è 0,42 per la pietra lavorata e 0,65 per i petali: le forme sono fini, a 1 non si vedeva la differenza e costavano il
+  doppio. I merli e i petali caduti sono `MultiMesh` a spicchi (il livello di dettaglio si sceglie per tutto il gruppo).
+- **La pietra** è una texture sola che non è un colore (`texture/pietra_loto.png`, `tools/godot/texture_arena.py`): tono, pendenza, crepe. `pietra_loto.gdshaderinc` la stende dai tre lati;
+  la usano `petalo`, `arena_pietra`, `tamburo` e il pavimento (`arena`). Le ricette (colori, muschio, polvere) le dà `ArenaLoto.materia`.
+- **Il pavimento** (`shader/arena.gdshader`, tutto disegnato in formula coi metri dal centro): loto intarsiato di tredici metri e mezzo a tre giri di petali, viali alle quattro porte, giro
+  di petali sbiaditi lungo il bordo, lastre a corsi concentrici, graffi e tagli di spada, sabbia sotto il parapetto. Due petali vicini dello stesso giro si tagliano al bordo dello spicchio e
+  lì corre il filetto d'oro: senza, la giunta era una riga dura. La sfumatura del filetto si conta di traverso alla riga (`di_taglio`): con una misura sola per tutte le direzioni, dalla
+  telecamera bassa i filetti che corrono verso chi guarda si sfocavano. Di notte tengono un filo di luce; niente cerchi luminosi.
+- **L'oro** (`oro_vivo` in `pietra_loto.gdshaderinc`): col cielo dipinto su una cupola e `reflected_light` spento il metallo non ha niente da riflettere e veniva marrone. Riflette un cielo
+  finto in formula (chiaro in alto, fascia all'orizzonte, lampo del sole; viola e brace di notte).
+- **I petali di notte**: sette vene con un filo di luce cremisi, più viva in basso, che respira piano (`linfa`). Le vene vengono dalle UV, quindi restano nitide anche da lontano, dove il petalo ha
+  poche centinaia di triangoli; `sagoma(t)` nello shader è la stessa curva `SAGOMA` di `arena.py`: se cambia una, cambia l'altra (e `_petalo` in `mappe_dipinte.py`).
+- **Bracieri**: dodici luci vere in tutto (`Fuoco.crea`, senza la chiazza piatta a terra). A ogni porta, tamburo grande a sinistra e gong a destra: chi arriva ne vede il lato dove il braciere non
+  batte, e di notte li rischiara la lanterna di pietra lì accanto, in formula (`lume` in `tamburo.gdshader`). Fili di lanterne fra le punte dei petali.
+- **La visuale**: architrave e tetto delle porte stanno all'altezza della telecamera di chi è nella nicchia, e a due metri dagli occhi il solito foro non basta. `mi_copre_grande`
+  (`traspare.gdshaderinc`) fa svanire per intero quello che sta fra la telecamera e chi gioca ed è più vicino di tanti metri (`grande`: 8 le porte, 9 i petali). Si prova solo nel gioco vero.
+- **Il giorno**: cielo azzurro, sole caldo, aria pulita dove si combatte. Il cielo e le tinte dei ciliegi li dà il `tema` della mappa; luce d'ombra, nubi e saturazione `GIORNO["arena"]` in `tenebra.gd`
+  (per le mappe lontane `_copia_giorno` prende prima il tema e poi quello che c'è in `GIORNO`), il velo d'aria `VELO_MAPPE`. Un'ombra troppo azzurra (0,58 0,70 1,0) faceva blu tutta la pietra
+  che non guarda il sole: qui, dove le gradinate danno le spalle al sole, va quasi neutra. Petali e gradinate in ombra li accende `rimbalzo` (`pietra_loto.gdshaderinc`): la luce calda che
+  il campo, chiaro e pieno di sole, rimanda a chi gli sta attorno. Di notte e con la pioggia si spegne.
+- **La notte**: cremisi e oro su blu-viola. Sotto `soglia × (1 − scuro/contrasto)` la passata finale schiaccia sul nero: `ombra` (il colore di ciò che è più scuro) resta un blu e il contrasto è
+  basso (1,15; `scuro` 0,90). `alto` e `basso` invece stanno bassi: l'alone largo e il blu lontano dalla luna li mette già il cielo comune (`chiaro_di_luna`), e alzarli anche qui faceva un cielo viola
+  chiaro. Di notte il riflesso della brace sull'oro dei petali c'è solo dalla parte del campo: sul dorso l'orlo sembrava vernice arancione.
+- **Il prato attorno** (`_pesi`, ramo dell'arena): erba secca, terra e roccia a chiazze, sabbia al piede dei petali, sassi e cespugli in più, un tappeto di petali rosa sotto ogni ciliegio. `grigio` nel tema
+  toglie colore anche alle chiome: qui 0,12, il resto lo fa `tinta`.
+- **L'onda** (`ArenaLoto.onda`, da `viaggi.gd` a ogni «ha abbattuto»): una luce corre dal cuore al parapetto in un secondo e mezzo, nei filetti e
+  fra una lastra e l'altra come brace sotto la pietra (mai un cerchio pieno), poi sale nelle vene dei petali. Banco: `--onda=1.0`; nel gioco vero serve un abbattimento vero.
+- **Misure** (1280×720, due personaggi fermi, prima → dopo): da chi gioca al centro 303 disegni e 0,92 milioni di triangoli → 382 e 1,11; dal bordo 140 e 0,75 → 194 e 1,27; dall'alto 298 e 1,01 →
+  456 e 1,28; memoria video 637 → 705 MB. La vista più cara è quella dalla nicchia dove si arriva, con tutta l'arena davanti: 227 e 1,36 → 452 e 2,42, di notte 3,0 (0,8-0,9 sono le rupi del
+  confine). La prima volta che ci si entra costruirla costa mezzo secondo in più, le altre niente. Per tenerla lì: le gradinate non fanno ombra, le lanterne delle nicchie non hanno luce vera.
+- **Banco**: in `prova_mappa` ci sono `--chi=lama:0:0:180` (personaggi fermi), `--stat=1` (disegni, triangoli, memoria di ogni vista), `--onda=`.
+
 ## Orizzonti veri nelle mappe lontane (Blocco 24)
 Prima ogni mappa lontana finiva contro un muro di monti liscio e scuro, alto mezzo schermo: chiudeva il cielo e la luna non si vedeva. Ora il confine è basso e
 quello che si alza è roccia scolpita, diversa per ogni luogo; dietro, tre file di monti dipinti nel cielo si perdono nell'aria.

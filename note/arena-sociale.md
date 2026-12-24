@@ -6,6 +6,9 @@
   zero dalla 3ª uccisione della stessa vittima in 10 min). Gli stessi punti diventano **onore** (`ch.onore`), da spendere
   dall'Araldo (`NEGOZIO_ONORE`: titoli, essenze, gemme, Sigillo dell'Ascensione, tael). A fine settimana i primi tre
   ricevono onore e tael, il primo il titolo «Campione della Settimana» per la settimana dopo.
+- **Il campo** (rifatto): sta nel cuore di un loto di pietra, con petali, gradinate, bracieri, tamburi e gong; com'è fatto e come si tocca è in `note/mondo.md` («L'Arena del Loto Cremisi, rifatta»). Le
+  misure di gioco sono quelle di prima (58 m, quattro porte, nicchie a 67 m). A ogni «ha abbattuto» (`arena_k`) `viaggi.gd` chiama `ArenaLoto.onda()`: la luce corre dal centro al bordo e sale nei petali.
+  (`/vita 0` non basta a vederla: serve un avversario che abbatta davvero.) Chi arriva a una porta, o ci rinasce, guarda il campo: `_su_arrivo` in `viaggi.gd` gli mette la visuale alle spalle.
 - **Imprese e titoli** (`IMPRESE`, `TITOLI`; `ch.imp`, `ch.impFatte`, `ch.titoli`, `ch.titolo`): boss abbattuti, Forgia,
   sigillo +8/+15 in tempo, 25/100 abbattuti nell'arena. Il titolo scelto va nelle info (`ti`) e compare sopra il nome.
   Tasto **J**: imprese, titoli e calendario dei boss. Comando `/titolo [id]`.

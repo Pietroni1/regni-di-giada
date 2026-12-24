@@ -65,18 +65,20 @@ const TAVOLOZZE := {
 		"grande": 0.26, "stelle": 1.0, "aurora": 0.0, "galassia": 0.3, "guglie": 1.0,
 		"nebbia": Color(0.17, 0.15, 0.3), "densita": 0.0048, "sole": Color(0.84, 0.84, 1.0), "sole_e": 1.15, "amb": Color(0.58, 0.56, 0.8), "amb_e": 1.2,
 		"forza": 0.4, "soglia": 0.2, "colore": 1.0},
-	"arena": {"ombra": Color(0.04, 0.0, 0.06), "mezzo": Color(0.45, 0.16, 0.55), "luce": Color(1.0, 0.8, 0.9),
-		"alto": Color(0.04, 0.01, 0.1), "basso": Color(0.35, 0.06, 0.35), "nubi": Color(0.3, 0.1, 0.4), "astro": Color(1.0, 0.45, 0.95), "tipo": 1.0,
+	# Arena del Loto: cremisi e oro su un blu-viola profondo. Il rosso lo portano la luna, le vene dei petali e i bracieri; pietra e ombre restano fredde.
+	# (`ombra` blu e contrasto basso: la passata finale non schiaccia le ombre sul nero. `alto` e `basso` stanno bassi: il blu lontano dalla luna lo mette già `chiaro_di_luna`)
+	"arena": {"ombra": Color(0.042, 0.036, 0.135), "mezzo": Color(0.225, 0.20, 0.50), "luce": Color(1.0, 0.87, 0.88),
+		"alto": Color(0.024, 0.028, 0.118), "basso": Color(0.133, 0.093, 0.276), "nubi": Color(0.16, 0.105, 0.27), "astro": Color(1.0, 0.44, 0.50), "tipo": 1.0,
 		"grande": 0.22, "stelle": 1.0, "aurora": 0.0, "galassia": 0.0, "guglie": 0.0,
-		"nebbia": Color(0.16, 0.05, 0.22), "densita": 0.0045, "sole": Color(1.0, 0.86, 0.95), "sole_e": 0.9, "amb": Color(0.65, 0.5, 0.75), "amb_e": 0.62,
-		"forza": 0.6, "soglia": 0.36, "colore": 1.45},
+		"nebbia": Color(0.115, 0.088, 0.275), "densita": 0.0036, "sole": Color(1.0, 0.88, 0.90), "sole_e": 1.2, "amb": Color(0.56, 0.55, 0.88), "amb_e": 1.15,
+		"forza": 0.36, "soglia": 0.22, "colore": 1.12, "contrasto": 1.15, "scuro": 0.90},
 	# dentro le Prove l'ambiente resta il loro (ogni ala ha il suo tema): solo più colore e contorni
 	# (le Prove al chiuso sono buie con pozze di luce: soglia bassa e poco contrasto, sennò i muri in ombra diventano neri)
 	"cripta": {"ombra": Color(0.012, 0.0, 0.05), "mezzo": Color(0.32, 0.24, 0.6), "luce": Color(1.0, 0.9, 0.95), "forza": 0.22, "soglia": 0.15, "colore": 1.4, "contrasto": 1.12, "scuro": 0.95},
 	"forgia": {"ombra": Color(0.05, 0.0, 0.02), "mezzo": Color(0.55, 0.2, 0.2), "luce": Color(1.0, 0.85, 0.6), "forza": 0.2, "soglia": 0.16, "colore": 1.4, "contrasto": 1.12, "scuro": 0.95},
 }
 ## Di giorno, zona per zona (quello che manca viene da "sangue"; ombra/mezzo/luce e l'astro restano quelli della notte:
-## di giorno la tinta non si applica, `forza` 0). Le mappe lontane prendono cielo, nebbia e sole dal loro `tema`.
+## di giorno la tinta non si applica, `forza` 0). Le mappe lontane prendono cielo, nebbia e sole dal loro `tema`, e da qui quello che il tema non dice.
 const GIORNO := {
 	"sangue": {"alto": Color(0.15, 0.36, 0.78), "basso": Color(0.70, 0.81, 0.93), "nubi": Color(1.0, 0.98, 0.95),
 		"nebbia": Color(0.60, 0.71, 0.86), "densita": 0.0016, "sole": Color(1.0, 0.94, 0.82), "sole_e": 1.15, "amb": Color(0.62, 0.72, 0.92), "amb_e": 0.6,
@@ -88,6 +90,8 @@ const GIORNO := {
 		"sole": Color(0.96, 0.96, 0.92), "amb": Color(0.66, 0.76, 0.95), "colore": 1.06},
 	"aurora": {"alto": Color(0.20, 0.44, 0.80), "basso": Color(0.84, 0.90, 0.97), "nebbia": Color(0.80, 0.87, 0.95), "densita": 0.0022,
 		"sole": Color(1.0, 0.97, 0.9), "sole_e": 1.05, "amb": Color(0.7, 0.8, 0.97), "amb_e": 0.62, "colore": 1.04},
+	# l'Arena: sole caldo, aria pulita, colori accesi. L'ombra è quasi neutra: azzurra, faceva blu le gradinate, che al sole danno le spalle
+	"arena": {"nubi": Color(1.0, 1.0, 1.0), "amb": Color(0.80, 0.82, 0.93), "amb_e": 0.62, "colore": 1.24, "contrasto": 1.10, "soglia": 0.34},
 }
 ## Le catene di monti dipinte in fondo al cielo (tenebra_cielo.gdshader), dietro a quelle vere: quanto sono alte e di che forma
 ## (0 pilastri, 1 tavolati, 2 creste, 3 monti innevati). Le stesse di giorno e di notte: cambia solo l'aria.
@@ -129,7 +133,8 @@ var _mat_nebbia: ShaderMaterial
 var _nebbia_mappa: FogVolume          # i banchi bassi delle mappe lontane (Selva, Distesa, Arena)
 var _mat_mappe: Dictionary = {}       # id della mappa → materiale con le sue altezze
 var _rumore_nebbia: NoiseTexture3D
-const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.8, "vestigia": 0.85, "lago": 0.35}     # quanta nebbia bassa, rispetto al mondo dei regni
+const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.42, "vestigia": 0.85, "lago": 0.35}     # quanta nebbia bassa, rispetto al mondo dei regni
+const VELO_MAPPE := {"arena": 0.3}      # di giorno: quanto velo d'aria, rispetto al mondo dei regni (nell'arena si combatte a cinquanta metri: dev'essere pulita)
 var _t_luci := 0.0
 var _ora: Dictionary = {}
 var _meta := "sangue"
@@ -200,7 +205,7 @@ func _copia_giorno(nome: String, notte: Dictionary) -> Dictionary:
 	for k in GIORNO.sangue:
 		o[k] = GIORNO.sangue[k]
 	var sua: Dictionary = GIORNO.get(nome, {})
-	if sua.is_empty() and Mappe.definizioni().has(nome):
+	if Mappe.definizioni().has(nome):
 		if not _giorno_mappe.has(nome):
 			var tema: Dictionary = Mappe.definizioni()[nome].get("tema", {})
 			var g := {}
@@ -212,6 +217,7 @@ func _copia_giorno(nome: String, notte: Dictionary) -> Dictionary:
 				g["sole"] = Color(String(tema.sole))
 				g["sole_e"] = float(tema.luce)
 				g["amb"] = Color(String(tema.orizzonte)).lerp(Color(0.62, 0.72, 0.92), 0.5)
+			g.merge(sua, true)
 			_giorno_mappe[nome] = g
 		sua = _giorno_mappe[nome]
 	for k in sua:
@@ -592,6 +598,8 @@ func _nebbia_volumetrica(n: float, c: Cielo) -> void:
 	var tempo_nebbia := clampf((float(c.m.nebbia) - 1.0) / 16.0, 0.0, 1.0) if c != null else 0.0
 	var pioggia := float(c.m.pioggia) if c != null else 0.0
 	var velo := lerpf(0.003, 0.0055, n) + cr * 0.004 + tempo_nebbia * lerpf(0.005, 0.0035, n) + pioggia * 0.004
+	if not _dentro and _prova == "":
+		velo *= lerpf(float(VELO_MAPPE.get(_zona, 1.0)), 1.0, n)
 	env.volumetric_fog_density = velo
 	var col: Color = _ora.nebbia
 	env.volumetric_fog_albedo = col.lerp(Color(0.8, 0.82, 0.9), 0.5 * (1.0 - n))
@@ -1293,9 +1301,9 @@ const LUCI_MAPPE := {
 	"vestigia": {"funghi": [Color(0.7, 0.5, 1.0), Color(0.5, 0.6, 1.0)], "ogni": 3, "ciuffi": 4,
 		"fiori": [Color(1.0, 0.10, 0.14), Color(0.95, 0.08, 0.20), Color(1.0, 0.16, 0.12), Color(0.86, 0.78, 1.0)], "cristalli": [Color(0.7, 0.45, 1.0), Color(0.55, 0.6, 1.0)], "rocce": 3,
 		"chioma": [Color(0.55, 0.5, 0.75), 0.5, 0.03]},
-	"arena": {"funghi": [Color(1.0, 0.5, 0.9), Color(0.8, 0.45, 1.0)], "ogni": 4, "ciuffi": 3,
-		"fiori": [Color(1.0, 0.45, 0.8), Color(0.8, 0.4, 1.0)], "cristalli": [Color(1.0, 0.4, 0.9)], "rocce": 3,
-		"chioma": [Color(1.0, 0.62, 0.95), 0.5, 0.1], "verdi": [Color(0.55, 0.62, 1.0), 0.5, 0.04]},
+	"arena": {"funghi": [Color(1.0, 0.45, 0.58), Color(0.80, 0.50, 1.0)], "ogni": 4, "ciuffi": 3,
+		"fiori": [Color(1.0, 0.30, 0.42), Color(1.0, 0.55, 0.70)], "cristalli": [Color(1.0, 0.34, 0.50)], "rocce": 5,
+		"chioma": [Color(1.0, 0.58, 0.78), 0.45, 0.09], "verdi": [Color(0.55, 0.62, 1.0), 0.5, 0.04]},
 }
 static var _mat_luci: Dictionary = {}
 

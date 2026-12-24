@@ -90,6 +90,7 @@ function pianteMappa(id) {
   for (const v of m.radure || []) vuoti.push(v);
   for (const o of m.obelischi || []) vuoti.push([o[1], o[2], 10]);
   for (const p of m.pietre || []) for (const [x, z, r] of M.piediPietra(p)) vuoti.push([x, z, r + 1.2]);
+  if (m.tipo === 'arena') for (const [forma, g, d] of [...PETALI, ...PUNTE]) vuoti.push([Math.sin(g * Math.PI / 180) * (d + 2), Math.cos(g * Math.PI / 180) * (d + 2), forma === 'petalo_largo' ? 9 : 7]);
   if (m.citta) {
     // niente piante sulla terrazza del tempio, lungo la via, dentro e attorno alle case
     const C = m.citta;
@@ -131,6 +132,24 @@ function pianteMappa(id) {
     }
   }
   return liste;
+}
+// I petali di pietra attorno all'Arena del Loto (tools/effetti/arena.py → modelli/arena.glb; li mette godot/script/arena_loto.gd, li dipinge mappe_dipinte.py):
+// otto mazzi di tre, due davanti e uno largo dietro, fra una porta e una pagoda d'angolo. Nei varchi restano le porte, le pagode, la luna e le rupi.
+// [forma, gradi dal +z verso il +x, metri dal centro, misura, giro in più, piega in fuori (gradi)]. Tre sono spezzati, e la punta giace lì vicino.
+const PETALI = [];
+for (let q = 0; q < 4; q++) for (const [g, r, forma] of [[12, 74.8, 'petalo'], [22.5, 84.5, 'petalo_largo'], [33, 74.8, 'petalo'], [57, 74.8, 'petalo'], [67.5, 84.5, 'petalo_largo'], [78, 74.8, 'petalo']]) {
+  const n = PETALI.length, rotto = [3, 12, 20].includes(n), caso = W.mulberry32(7100 + n), t = () => caso() * 2 - 1;
+  PETALI.push([rotto ? 'petalo_rotto' : forma, q * 90 + g + t() * 0.5, r + t() * 0.4, (forma === 'petalo' ? 1.0 : 1.02) + t() * 0.045, t() * 3.5, 1.0 + t() * 2.2]);
+}
+const PUNTE = [['petalo_punta', 49.5, 84.5, 1.0], ['petalo_punta', 186.5, 86, 1.0], ['petalo_punta', 313, 83.5, 1.0]];
+function petaliMappa(m) {
+  const giu = (a, d) => { let y = 1e9; for (let i = 0; i < 8; i++) y = Math.min(y, M.altezzaMappa(m.cx + Math.sin(a) * d + Math.cos(i * 0.785) * 2.6, m.cz + Math.cos(a) * d + Math.sin(i * 0.785) * 2.6)); return y; };
+  const fuori = [];
+  for (const [forma, g, d, misura, giro = 0, piega = 0] of [...PETALI, ...PUNTE]) {
+    const a = g * Math.PI / 180;
+    fuori.push([forma, r2(m.cx + Math.sin(a) * d), r2(giu(a, d)), r2(m.cz + Math.cos(a) * d), Math.round((a + giro * Math.PI / 180) * 1000) / 1000, r2(misura), Math.round(piega * Math.PI / 1.8) / 100]);
+  }
+  return fuori;
 }
 // Le rupi che chiudono la vista: rocce scolpite (tools/effetti/rocce.py → modelli/rupi.glb) oltre il cerchio dove si cammina. Per ogni mappa le sue
 // corone: quali forme, quante, a quanti metri dal confine, quanto grandi; `lungo` = di traverso alla vista (mura, archi); `dove` = angoli scelti; `tranne` = da un angolo a un altro nessuna.
@@ -215,7 +234,7 @@ function mappe() {
     const { branchi, ...resto } = m;   // `terreno` serve anche al client (acqua, spiazzi e passerelle del lago)
     // la strada dall'arrivo al centro, per chi dipinge la mappa
     if (m.dritto) resto.strada = Array.from({ length: Math.ceil((6 - m.arrivo.z) / 3) }, (_, i) => m.arrivo.z + i * 3).map(z => [r2(M.stradaMappa(m, z)), z]);
-    out[id] = { ...resto, id, griglia: { x0, z0, lato, passo: PASSO_M, offset: offsetMappe }, vegetazione: pianteMappa(id), rupi: rupiMappa(id) };
+    out[id] = { ...resto, id, griglia: { x0, z0, lato, passo: PASSO_M, offset: offsetMappe }, vegetazione: pianteMappa(id), rupi: rupiMappa(id), ...(m.tipo === 'arena' ? { petali: petaliMappa(m) } : {}) };
     offsetMappe += h.byteLength;
   }
   return out;

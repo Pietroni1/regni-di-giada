@@ -2,10 +2,13 @@ extends Node3D
 ## Una mappa lontana senza server: terreno, piante, luoghi, col sole, la luna, la nebbia e la passata finale del gioco (Cielo e Tenebra sono
 ## quelli veri: qui al posto del gioco c'è un segnaposto). Un minuto invece dei dieci di una partita.
 ##   tools/banco/scena.sh prova_mappa nome --mappa=selva|distesa|vestigia|lago|arena [--ore=13,22] [--tempo=sereno|nebbia|pioggia…]
-##         --viste=nome:x:su:z:tx:tsu:tz,…   da dove si guarda e che cosa (coordinate della mappa, metri sopra il suolo)
+##         --viste=nome:x:su:z:tx:tsu:tz,…   da dove si guarda e che cosa (coordinate della mappa, metri sopra il suolo); «nome@Merli+tamburo» toglie i pezzi
+##                                           che si chiamano così (per capire, con --stat, che cosa pesa)
 ##         [--giro=x:z]                      invece delle viste: otto direzioni da quel punto, a 2,6 m da terra
 ##         [--aria=sangue|gelo|aurora…]      il cielo e l'aria di un'altra zona (Tenebra.TAVOLOZZE): «sangue» sono i tre Regni
 ## Esce una foto per vista e ora nella cartella del banco.
+## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista
+##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
 
 class Segnaposto extends Node:
 	var cielo: Cielo
@@ -83,9 +86,18 @@ func _giro() -> void:
 			var p := v.split(":")
 			viste.append([p[0], float(p[1]), float(p[2]), float(p[3]), float(p[4]), float(p[5]), float(p[6])])
 	var centro := Vector2(float(d.cx), float(d.cz))
+	for v in String(_arg.get("chi", "")).split(",", false):
+		_personaggio(v.split(":"), centro)
+	if _arg.has("onda"):
+		ArenaLoto.colpo(float(_arg.onda))
 	for ora in String(_arg.get("ore", "13,22")).split(","):
 		_finto.cielo._su_cielo({"h": float(ora), "g": 0.0, "m": {id: String(_arg.get("tempo", "sereno"))}})
 		for v in viste:
+			var via: Array = []
+			for q in (String(v[0]).get_slice("@", 1).split("+", false) if String(v[0]).contains("@") else PackedStringArray()):
+				via.append_array(find_children(q + "*", "GeometryInstance3D", true, false))
+			for q in via:
+				q.visible = false
 			_finto.me.x = centro.x + v[1]
 			_finto.me.z = centro.y + v[3]
 			var suolo := Mappe.altezza(_finto.me.x, _finto.me.z)
@@ -97,4 +109,17 @@ func _giro() -> void:
 			var f := "%s/%s_%s.png" % [String(_arg.get("cartella", ".")), v[0], ora]
 			get_viewport().get_texture().get_image().save_png(f)
 			print("foto: ", f)
+			if _arg.has("stat"):
+				print("STAT %s_%s: %d disegni, %d triangoli, %d MB di video" % [v[0], ora, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+						int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)])
+			for q in via:
+				q.visible = true
 	get_tree().quit()
+
+
+func _personaggio(p: PackedStringArray, centro: Vector2) -> void:
+	var armi := {"lama": "spada_gru", "ombra": "pugnali_eclissi", "monaco": "guanti_sole", "mistico": "bastone_nubi"}
+	var classe := p[0]
+	var e := Entita.da_info({"id": 900 + get_child_count(), "k": "p", "n": "", "x": centro.x + float(p[1]), "z": centro.y + float(p[2]), "r": deg_to_rad(float(p[3]) if p.size() > 3 else 0.0),
+			"cls": classe, "sx": "f" if classe in ["ombra", "mistico"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": armi.get(classe, "spada_gru"), "b": "armatura_nubi"})
+	add_child(e)

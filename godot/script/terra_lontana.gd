@@ -293,11 +293,11 @@ func _pesi(meta: float) -> Array:
 					if l.dot(d) > dn:
 						viale = maxf(viale, 1.0 - smoothstep(2.2 + n4, 3.6 + n4 * 1.5, absf(l.dot(Vector2(d.y, -d.x)))))
 				var anello := 1.0 - smoothstep(2.0 + n4, 3.6 + n4 * 1.5, absf(rl - 84.0))
-				w[0] = smoothstep(0.55, 0.7, n1) * 0.8                                                       # erba secca
-				w[1] = smoothstep(0.15, 0.6, dens_a[k] + (n4 - 0.5) * 0.3) * 0.8                             # sotto gli alberi
-				w[3] = maxf(viale, anello) * 0.95                                                            # viali e anello
-				w[4] = roccia
-				w[6] = 1.0 - smoothstep(73.0 + n4 * 2.0, 76.0 + n4 * 2.0, rl)                               # attorno all'arena
+				w[0] = maxf(smoothstep(0.50, 0.66, n1) * 0.85, 0.62 * (1.0 - smoothstep(90.0, 106.0, rl)))    # erba secca: vicino ai petali dappertutto, sennò restano chiazze verde vivo in mezzo alla sabbia
+				w[1] = maxf(smoothstep(0.15, 0.6, dens_a[k] + (n4 - 0.5) * 0.3), smoothstep(0.52, 0.66, n2) * smoothstep(82.0, 96.0, rl)) * 0.85   # sotto gli alberi, e a chiazze (non a ridosso dei petali)
+				w[3] = maxf(maxf(viale, anello), (1.0 - smoothstep(72.0 + n4 * 3.0, 81.0 + n4 * 6.0, rl)) * smoothstep(0.12, 0.46, n4 + n3 * 0.4)) * 0.95   # viali, anello, il piede dei petali
+				w[4] = maxf(roccia, smoothstep(0.63, 0.74, n3) * smoothstep(86.0, 96.0, rl) * 0.85)          # la pietra che affiora, non a ridosso del campo
+				w[6] = (1.0 - smoothstep(70.6 + n4 * 1.5, 72.4 + n4 * 2.0, rl)) * lerpf(0.25, 0.80, smoothstep(0.38, 0.56, n4 * 0.5 + n2 * 0.5))   # ai lati delle nicchie, acciottolato mezzo coperto
 			if piazza > 0.0 and dritto > 0.0:
 				# le lastre dello spiazzo sono vecchie: verso l'orlo il muschio (o la sabbia) se le riprende a chiazze
 				var orlo := l.distance_to(arrivo) / rp
@@ -506,161 +506,13 @@ func _vicino_obelisco(lx: float, lz: float, r: float) -> bool:
 
 # ------------------------------------------------------------------ arena
 func _arena() -> void:
-	var R := float(def.raggio)
-	var porte := int(def.porte)
-	var dn := float(def.distNicchia)
-	var nicchia := float(def.nicchia)
-	var corr := float(def.corridoio)
 	var base := Mappe.altezza(float(def.cx), float(def.cz))
-	var tetto := _tema("tetto", Color(0.3, 0.1, 0.08))
-	var accento := _tema("accento", Color(0.7, 0.15, 0.12))
 	var radice := Node3D.new()
 	radice.name = "Arena"
 	radice.position = Vector3(float(def.cx), base, float(def.cz))
 	add_child(radice)
-	var pietra := Edifici.pietra(Edifici.PIETRA)
-	var pietra_chiara := Edifici.pietra(Edifici.PIETRA.lightened(0.15))
-	var lacca := Edifici.mat(accento.darkened(0.1), 0.45)
-
-	# pavimento a loto
-	var pav := MeshInstance3D.new()
-	var disco := CylinderMesh.new()
-	disco.top_radius = R + 0.6
-	disco.bottom_radius = R + 0.8
-	disco.height = 0.8
-	disco.radial_segments = 96
-	disco.rings = 1
-	pav.mesh = disco
-	var mp := ShaderMaterial.new()
-	mp.shader = preload("res://shader/arena.gdshader")
-	mp.set_shader_parameter("centro", Vector2(float(def.cx), float(def.cz)))
-	mp.set_shader_parameter("raggio", R)
-	mp.set_shader_parameter("porte", float(porte))
-	pav.material_override = mp
-	pav.position = Vector3(0, -0.39, 0)
-	radice.add_child(pav)
-
-	# parapetto di pietra con corrimano laccato, aperto alle porte
-	var n := 72
-	var corda := TAU * (R + 1.0) / n
-	for k in range(n):
-		var a := TAU * (k + 0.5) / n
-		if _vicino_porta(a, porte, (corr + 1.4) / (R + 1.0)):
-			continue
-		var seg := Node3D.new()
-		seg.position = Vector3(sin(a) * (R + 1.0), 0, cos(a) * (R + 1.0))
-		seg.rotation.y = a
-		radice.add_child(seg)
-		Edifici.scatola(Vector3(corda + 0.04, 1.1, 0.7), Vector3(0, 0.55, 0), pietra, seg)
-		Edifici.scatola(Vector3(corda + 0.04, 0.14, 0.82), Vector3(0, 1.17, 0), lacca, seg)
-
-	# gradinate fra una porta e l'altra
-	var vuoto := asin(minf(0.99, (nicchia + 1.8) / dn))
-	for i in range(porte):
-		var a0 := Mappe.angolo_porta(i) + vuoto
-		var a1 := Mappe.angolo_porta(i + 1) - vuoto
-		for gradino in range(4):
-			var r_in := R + 2.0 + gradino * 2.6
-			_gradone(radice, r_in, r_in + 2.6, 1.0 + gradino * 0.95, a0, a1, pietra_chiara if gradino % 2 == 0 else pietra)
-
-	# porte, corridoi e nicchie (zone sicure): lastricato, portale laccato, bracieri e lanterne
-	for i in range(porte):
-		var a := Mappe.angolo_porta(i)
-		var dir := Vector3(sin(a), 0, cos(a))
-		var lat := Vector3(cos(a), 0, -sin(a))
-		var corridoio := Node3D.new()
-		corridoio.position = dir * ((R + dn) * 0.5)
-		corridoio.rotation.y = a
-		radice.add_child(corridoio)
-		Edifici.scatola(Vector3(corr * 2.0 + 0.6, 0.4, dn - R + 1.0), Vector3(0, -0.18, 0), pietra, corridoio)
-		Edifici.cilindro(nicchia + 0.4, nicchia + 0.5, 0.4, dir * dn + Vector3(0, -0.18, 0), pietra_chiara, radice, 28)
-		var portale := Edifici.porta(corr * 2.0 + 0.6, tetto, accento)
-		portale.position = dir * (R + 1.0)
-		portale.rotation.y = a
-		radice.add_child(portale)
-		for s in [-1.0, 1.0]:
-			_braciere(radice, dir * (R + 1.0) + lat * s * (corr + 2.2))
-			var lan := Edifici.lanterna(s > 0.0)
-			lan.position = dir * (dn + 2.0) + lat * s * (nicchia - 0.8)
-			radice.add_child(lan)
-
-	# pagode agli angoli, fuori dalle gradinate
-	for i in range(porte):
-		var a := Mappe.angolo_porta(i) + PI / porte
-		var lx := sin(a) * 92.0
-		var lz := cos(a) * 92.0
-		var pag := Edifici.pagoda(7.0, tetto, accento)
-		pag.position = _suolo(lx, lz) - Vector3(float(def.cx), base, float(def.cz)) + Vector3(0, -0.2, 0)
-		pag.rotation.y = a + PI
-		radice.add_child(pag)
-
-	# stendardi dei tre regni e d'oro sul gradone più alto
-	var colori: Array = []
-	for kid in Dati.KINGDOMS:
-		colori.append(Dati.colore(Dati.KINGDOMS[kid].hex))
-	colori.append(Edifici.ORO)
-	for k in range(porte * 3):
-		var a := TAU * (k + 0.5) / (porte * 3)
-		if _vicino_porta(a, porte, vuoto + 0.05):
-			continue
-		var r := R + 2.0 + 4 * 2.6 - 0.6
-		var gonfalone := Edifici.gonfalone(Vector3(sin(a) * r, 1.0 + 3 * 0.95, cos(a) * r), 7.0, colori[k % colori.size()], radice, 1.3, 4.6)
-		gonfalone.rotation.y = a
-
-
-func _vicino_porta(a: float, porte: int, mezzo: float) -> bool:
-	for i in range(porte):
-		if absf(angle_difference(a, Mappe.angolo_porta(i))) < mezzo:
-			return true
-	return false
-
-
-## Gradone ad arco: piano in alto, alzata verso l'interno e verso l'esterno (angoli come le porte: (sin a, cos a)).
-func _gradone(genitore: Node3D, r_in: float, r_out: float, alto: float, a0: float, a1: float, m: Material) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := maxi(4, int((a1 - a0) * r_out / 2.5))
-	for k in range(n):
-		var b0 := lerpf(a0, a1, float(k) / n)
-		var b1 := lerpf(a0, a1, float(k + 1) / n)
-		var d0 := Vector3(sin(b0), 0, cos(b0))
-		var d1 := Vector3(sin(b1), 0, cos(b1))
-		var su := Vector3(0, alto, 0)
-		var giu := Vector3(0, -0.6, 0)
-		# piano
-		_quad(st, d0 * r_in + su, d1 * r_in + su, d1 * r_out + su, d0 * r_out + su)
-		# alzata interna (verso il centro) ed esterna
-		_quad(st, d0 * r_in + giu, d1 * r_in + giu, d1 * r_in + su, d0 * r_in + su)
-		_quad(st, d1 * r_out + giu, d0 * r_out + giu, d0 * r_out + su, d1 * r_out + su)
-	# testate
-	for coppia in [[a0, 1.0], [a1, -1.0]]:
-		var d := Vector3(sin(coppia[0]), 0, cos(coppia[0]))
-		var q := [d * r_in + Vector3(0, -0.6, 0), d * r_in + Vector3(0, alto, 0), d * r_out + Vector3(0, alto, 0), d * r_out + Vector3(0, -0.6, 0)]
-		if coppia[1] > 0.0:
-			_quad(st, q[0], q[1], q[2], q[3])
-		else:
-			_quad(st, q[3], q[2], q[1], q[0])
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = m
-	genitore.add_child(mi)
-
-
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	for v in [a, b, c, a, c, d]:      # senso orario visto dal lato visibile (convenzione di Godot)
-		st.add_vertex(v)
-
-
-func _braciere(genitore: Node3D, pos: Vector3) -> void:
-	var g := Node3D.new()
-	g.position = pos
-	genitore.add_child(g)
-	var bronzo := Edifici.mat(Color(0.32, 0.2, 0.1), 0.45, 0.7)
-	Edifici.cilindro(0.35, 0.45, 1.2, Vector3(0, 0.6, 0), Edifici.pietra(Edifici.PIETRA), g, 8)
-	Edifici.cilindro(0.75, 0.4, 0.45, Vector3(0, 1.42, 0), bronzo, g, 12)
-	var braci := Edifici.cilindro(0.62, 0.62, 0.08, Vector3(0, 1.62, 0), Edifici.mat(Color(1.0, 0.45, 0.12), 0.6, 0.0, 4.0), g, 12)
-	braci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ArenaLoto.costruisci(radice, def, radice.position, _tema("tetto", Color(0.3, 0.1, 0.08)), _tema("accento", Color(0.7, 0.15, 0.12)),
+		func(lx: float, lz: float) -> float: return _suolo(lx, lz).y - base)
 
 
 # ------------------------------------------------------------------ rumore preciso lontano dall'origine

@@ -24,3 +24,12 @@ bool mi_copre_da(vec3 p, vec2 pixel, vec3 visuale, float occhi) {
 bool mi_copre(vec3 p, vec2 pixel, vec3 visuale) {
 	return mi_copre_da(p, pixel, visuale, 1.7);
 }
+
+// Per le cose grandi (architravi, tetti, petali dell'Arena), che a due metri dagli occhi riempiono lo schermo e il foro non basta: quello che sta fra la
+// visuale e chi gioca, a meno di `quanto` metri dalla visuale, svanisce per intero. Ciò che sta accanto a chi gioca, o più in là, resta com'è.
+bool mi_copre_grande(vec3 p, vec2 pixel, vec3 visuale, float quanto) {
+	if (chi_gioca.w <= 0.0 || distance(visuale, da_dove) > 0.3) return false;
+	vec3 v = chi_gioca.xyz - visuale, a = p - visuale;
+	float t = dot(a, v) / max(dot(v, v), 0.01);
+	return puntini(smoothstep(quanto, quanto * 0.55, length(a)) * smoothstep(0.85, 0.60, t), pixel) || mi_copre(p, pixel, visuale);
+}
