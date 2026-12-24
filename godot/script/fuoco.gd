@@ -92,7 +92,7 @@ static func crea(taglia := 1.0, tinta := "fuoco", fumo := true, raggio := 14.0, 
 	if tinta == "fuoco":
 		# il fuoco caldo copre (non somma): sommato al terreno blu della notte l'arancio diventava viola
 		cl = Color(0.98, 0.5, 0.14)
-		f._alfa = 0.74
+		f._alfa = 0.46
 	else:
 		mc.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		f._alfa = 0.26
@@ -117,9 +117,11 @@ func _ready() -> void:
 static func _pozza() -> GradientTexture2D:
 	if _tex_pozza == null:
 		var g2 := Gradient.new()
-		g2.set_color(0, Color(1, 1, 1, 1))
-		g2.add_point(0.42, Color(1, 1, 1, 0.8))
-		g2.add_point(0.7, Color(1, 1, 1, 0.16))
+		g2.set_color(0, Color(1, 1, 1, 1))          # cala come la luce vera: con un orlo più netto sembrava un tondo dipinto per terra
+		g2.add_point(0.15, Color(1, 1, 1, 0.84))
+		g2.add_point(0.35, Color(1, 1, 1, 0.46))
+		g2.add_point(0.55, Color(1, 1, 1, 0.20))
+		g2.add_point(0.78, Color(1, 1, 1, 0.055))
 		g2.set_color(g2.get_point_count() - 1, Color(1, 1, 1, 0))
 		_tex_pozza = GradientTexture2D.new()
 		_tex_pozza.gradient = g2

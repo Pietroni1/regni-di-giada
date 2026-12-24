@@ -8,7 +8,7 @@ extends Node
 ## secondo e mezzo): qui si caricano e basta. Che cosa si sente lo decidono l'ora e il tempo che fa (cielo.gd) e il posto in
 ## cui si è. I fondi che non si sentono stanno fermi: non si decodificano per niente.
 
-const FONDI := ["vento", "pioggia", "grilli", "fuoco", "campanelle", "sotterraneo", "fornace"]
+const FONDI := ["vento", "pioggia", "grilli", "fuoco", "campanelle", "sotterraneo", "fornace", "canto", "ossa", "loti"]
 const VERSI := ["goccia", "incudine", "lamento", "gufo", "lupo", "campana"]
 ## I volumi qui sotto sono nati per suoni a un canale solo, che uscendo da due casse suonano 3 dB più forte di quanto si
 ## misuri; i file sono in stereo, misurati per quello che sono.
@@ -71,6 +71,10 @@ func _suona_verso(nome: String, db: float, intonazione := 1.0) -> void:
 	_voce.play()
 
 
+## Le voci dei luoghi: un nodo nel gruppo `voci_luogo` dice con `voce` quale fondo si sente attorno a lui, fino a quanti metri (`raggio`) e quanto forte (`forza`).
+## Il canto della Selva, il vento fra le ossa della Distesa, i loti del Lago (arrivi.gd). La musica resta sopra: qui si sta sui volumi del fuoco.
+const VOCI := ["canto", "ossa", "loti"]
+var _luogo: Dictionary = {}          # voce → quanto si sente (0…1)
 var d_fuoco := INF
 var d_camp := INF
 var _guarda := 0.0
@@ -101,6 +105,7 @@ func _process(dt: float) -> void:
 	elif dentro:
 		d_fuoco = INF
 		d_camp = INF
+		_luogo.clear()
 	else:
 		_guarda = 0.2
 		d_fuoco = INF
@@ -109,12 +114,20 @@ func _process(dt: float) -> void:
 				d_fuoco = minf(d_fuoco, Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length())
 		for f in get_tree().get_nodes_in_group("fuochi"):          # il braciere della piazza della Fenice
 			d_fuoco = minf(d_fuoco, (f as Node3D).global_position.distance_to(gioco.me.global_position))
+		_luogo.clear()
+		for v in get_tree().get_nodes_in_group("voci_luogo"):
+			if (v as Node3D).is_visible_in_tree():
+				var d := (v as Node3D).global_position.distance_to(gioco.me.global_position) / float(v.get_meta("raggio"))
+				var voce := String(v.get_meta("voce"))
+				_luogo[voce] = maxf(float(_luogo.get(voce, 0.0)), float(v.get_meta("forza")) * pow(clampf(1.0 - d, 0.0, 1.0), 1.5))
 		d_camp = INF
 		for l in Dati.gioco.get("LUOGHI", []):
 			if String(l.tipo) == "santuario":
 				d_camp = Vector2(float(l.x) - gioco.me.x, float(l.z) - gioco.me.z).length()
 	_volume("fuoco", 0.0 if d_fuoco > 22.0 else 0.3 * pow(1.0 - d_fuoco / 22.0, 1.5), dt)
 	_volume("campanelle", 0.0 if d_camp > 45.0 else (0.1 + vento * 0.2) * (1.0 - d_camp / 45.0), dt)
+	for voce: String in VOCI:
+		_volume(voce, float(_luogo.get(voce, 0.0)), dt)
 	# sottoterra: il fondo della Prova e ogni tanto un suono lontano (gocce e lamenti nella Cripta, incudini nella Forgia)
 	var prova := ""
 	if dentro and gioco.cripta != null and not Cripta.all_aperto(gioco.cripta.id_prova):

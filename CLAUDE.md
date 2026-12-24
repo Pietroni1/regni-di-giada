@@ -78,11 +78,12 @@ accesso, scelta, creazione (17) · armi e destrieri di notte, terreno ridipinto 
 villaggi, terre aperte, mappe lontane, Prove, Arena, boss, momenti (20) · suoni di combattimento, versi delle creature, passi (21) · gesti
 d'attacco nuovi, uno per tecnica e due per ogni bestia, ritmo più lento, scatti che si vedono (22) · statue vere, scolpite (23) · orizzonti veri nelle mappe lontane: rocce scolpite,
 luna e monti velati, specchio del Lago, gigli, teli al vento, terreni e cieli di notte ridipinti (24) · il gioco pesa un terzo in meno: figure,
-interfaccia e alberi più leggeri (28) · la città delle Vestigia scolpita: porta, corona del tempio, trono, anello, case, torre, acquedotto (29).
+interfaccia e alberi più leggeri (28) · la città delle Vestigia scolpita: porta, corona del tempio, trono, anello, case, torre, acquedotto (29) · gli arrivi di Selva,
+Distesa e Lago scolpiti: il Cantore, le costole del cobra, i loti di alabastro e l'anello di luna; corvi veri (30).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
-schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; l'arrivo di
-Selva, Distesa e Lago (porta e casa ancora semplici); branchi di Cripta e Forgia che contino come quelli del Giardino.
+schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di
+Cripta e Forgia che contino come quelli del Giardino.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); che cosa custodiva il re delle Vestigia e gli altri particolari inventati
 della storia; se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie
@@ -109,7 +110,7 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
 - `client/` — il vecchio client nel browser, **abbandonato**: `client/assets/` resta la sorgente dei modelli (`.glb`) che `npm run godot:dati` copia.
 - `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`) ·
   `tools/prove/` prove automatiche del server e delle schermate · `tools/suoni/` musica e suoni calcolati · `tools/gesti/` animazioni d'attacco calcolate ·
-  `tools/effetti/` forme scolpite da codice: quelle di luce (mani, armi, drago), le statue, le rocce, le rovine · `tools/banco/` foto, client e server di prova.
+  `tools/effetti/` forme scolpite da codice: quelle di luce (mani, armi, drago), le statue, le rocce, le rovine, gli arrivi, i corvi · `tools/banco/` foto, client e server di prova.
 
 ## Come si lavora
 - Dopo **ogni** ritocco: `tools/banco/sintassi.sh [script.gd …]` per gli script (4 s), `tools/banco/shader.sh [nome …]` per gli shader (5-10 s:

@@ -485,8 +485,8 @@ static func lanterna_carta(pos: Vector3, colore: Color, genitore: Node3D, scala 
 	var sf := SphereMesh.new()
 	sf.radius = 0.24 * scala
 	sf.height = 0.56 * scala
-	sf.radial_segments = 8
-	sf.rings = 3
+	sf.radial_segments = 14          # (con otto lati da vicino si vedevano gli spigoli)
+	sf.rings = 7
 	corpo.mesh = sf
 	corpo.material_override = lume(colore, 2.4, 0.3)
 	corpo.position = pos + Vector3(0, -0.42 * scala, 0)

@@ -80,7 +80,7 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
     vegliardi.map((e) => `${e.x.toFixed(0)},${e.z.toFixed(0)}`).join(' '));
   verifica("c'è l'incarico dei Vegliardi", !!MISSIONI.g_nevi);
   // --- Vestigia del Trono Vuoto: la zona nuova (48-56), con la città che fa da ostacolo
-  const { urtiMappe, occupatoMappa, mappaAt, piediPietra } = await import(path.join(RADICE, 'shared/mappe.js'));
+  const { urtiMappe, urtiScheletro, urtiReliquie, stradaMappa, occupatoMappa, mappaAt, piediPietra } = await import(path.join(RADICE, 'shared/mappe.js'));
   const W = await import(path.join(RADICE, 'shared/world.js'));
   const V = MAPPE.vestigia;
   const corte = ['segugio_cenere', 'servo_senza_nome', 'pellegrino_cenere', 'armigero_trono', 'sicario_velato', 'officiante_cieco', 'cavaliere_giuramento', 'guardiano_porte'];
@@ -96,12 +96,24 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
   const urti = urtiMappe();
   const dove = (id) => urti.filter((u) => mappaAt(u.x, u.z) === id).length;
   const piedi = (id) => (MAPPE[id].pietre || []).reduce((n, p) => n + piediPietra(p).length, 0);
+  const scolpiti = (id) => (MAPPE[id].scheletro ? urtiScheletro(MAPPE[id].scheletro, MAPPE[id].arrivo).length : 0) + (MAPPE[id].reliquie ? urtiReliquie(id, MAPPE[id].reliquie).length : 0);
   const nelMondo = new Set(W.buildColliders().map((c) => `${c.x},${c.z}`));
   verifica('Vestigia: la città ha i suoi ostacoli e buildColliders li porta', dove('vestigia') > 50 && urti.every((u) => nelMondo.has(`${u.x},${u.z}`)), String(dove('vestigia')));
   // le rocce scolpite dentro le mappe (MAPPE[id].pietre): fermano chi cammina, e non stanno addosso a niente
   for (const id of ['selva', 'distesa', 'lago']) {
     const M = MAPPE[id];
-    verifica(`${M.nome}: le rocce dentro la mappa sono ostacoli`, piedi(id) > 0 && dove(id) === piedi(id) + (M.urti || []).length, `${M.pietre.length} rocce, ${piedi(id)} piedi`);
+    verifica(`${M.nome}: le rocce dentro la mappa sono ostacoli`, piedi(id) > 0 && dove(id) === piedi(id) + (M.urti || []).length + scolpiti(id), `${M.pietre.length} rocce, ${piedi(id)} piedi, ${scolpiti(id)} dell'arrivo e delle reliquie`);
+    // l'arrivo scolpito: la strada passa fra le guance del Cantore, fra le costole, fra i loti. Chi ci cammina in mezzo non deve toccare niente
+    const suoi = urti.filter((u) => mappaAt(u.x, u.z) === id);
+    let stretto = 99;
+    for (let lz = M.arrivo.z; lz < Math.min(M.arrivo.z + (M.dritto || 40), -6); lz += 0.5) {
+      const lx = stradaMappa(M, lz);
+      for (const u of suoi) {
+        const dx = lx - (u.x - M.cx), dz = lz - (u.z - M.cz), c = Math.cos(u.rot || 0), n = Math.sin(u.rot || 0);
+        stretto = Math.min(stretto, u.t === 'circle' ? Math.hypot(dx, dz) - u.r : Math.hypot(Math.max(Math.abs(dx * c - dz * n) - u.hw, 0), Math.max(Math.abs(dx * n + dz * c) - u.hd, 0)));
+      }
+    }
+    verifica(`${M.nome}: dall'arrivo si esce per la strada senza urtare niente`, stretto > 1.0, `${stretto.toFixed(1)} m nel punto più stretto`);
     const presi = [...w.ents.values()].filter((e) => e.kind === 'mob' && mappaAt(e.x, e.z) === id && !MOBS[e.type].stone && occupatoMappa(id, e.x - M.cx, e.z - M.cz, 0));
     verifica(`${M.nome}: nessun mostro nasce dentro una roccia`, presi.length === 0, presi.map((e) => e.type).join(','));
     const posti = [['arrivo', M.arrivo.x, M.arrivo.z], ['guida', M.guida.x, M.guida.z], ['centro', 0, 0], ...M.obelischi.map((o) => [o[0], o[1], o[2]])];
@@ -141,7 +153,7 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
   verifica("Lago: più di metà è acqua bassa, e non si affonda mai oltre il ginocchio", bagnati / punti > 0.5 && TL.acqua - fondoMin < 0.5, `${Math.round(bagnati / punti * 100)}% acqua, fondo a -${(TL.acqua - fondoMin).toFixed(2)} m`);
   verifica('Lago: spiazzi e passerelle sono asciutti', TL.spiazzi.every(([x, z, , su]) => Math.abs(hL(x, z) - TL.acqua - su) < 0.05)
     && TL.passerelle.every(([x1, z1, x2, z2]) => [0.2, 0.5, 0.8].every((k) => hL(x1 + (x2 - x1) * k, z1 + (z2 - z1) * k) > TL.acqua + 0.05)));
-  verifica("Lago: gli ostacoli dell'isola ci sono e nessuno nasce dentro", dove('lago') === L.urti.length + piedi('lago')
+  verifica("Lago: gli ostacoli dell'isola ci sono e nessuno nasce dentro", dove('lago') === L.urti.length + piedi('lago') + scolpiti('lago')
     && nelLago.every((e) => MOBS[e.type].stone || !occupatoMappa('lago', e.x - L.cx, e.z - L.cz, 0)));
   verifica('Lago: zona del cielo, incarichi del giorno, figure nel client', !!(await import(path.join(RADICE, 'shared/cielo.js'))).CIELO.zone.lago
     && ['g_custodi', 'g_squame'].every((id) => MISSIONI[id] && MISSIONI[id].ob.every((o) => (o.mob || []).every((t) => MOBS[t]) && (!o.item || ITEMS[o.item])))

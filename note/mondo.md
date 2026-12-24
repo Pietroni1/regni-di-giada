@@ -441,3 +441,31 @@ La città in rovina era fatta di scatole: ora ogni pezzo è scolpito, e racconta
 - **Le costole lunghe stanno ai lati** del tempio: di fronte, dietro il trono, una curva vista di punta è un palo.
 - **Il fascio di luna sul trono** sono due quadrati polverosi girati verso chi guarda (`prova_luce.gdshader`, tipo 2) più un faro vero: il cono di prima da vicino mostrava i bordi.
 - **Oro e luci colorate**: con `altro_metallo` alto il gallone d'oro rifletteva i bracieri spettrali e diventava verde. Per l'oro che deve restare oro: 0,35.
+
+## Gli arrivi scolpiti (Blocco 30)
+La prima cosa che si vede arrivando dice dove si è: prima Selva, Distesa e Lago avevano la stessa porta laccata e la stessa casa. Tutto sta in `godot/script/arrivi.gd`
+(`Arrivi.crea`, chiamato da `TerraLontana._arrivo`), le forme in `godot/modelli/arrivi.glb` da `tools/effetti/arrivi.py`, i posti e gli ostacoli in `shared/mappe.js`.
+- **Selva: il Cantore**, un volto di pietra alto ventidue metri che canta a occhi chiusi, con una corona di canne per organo. La strada gli passa per la bocca, fra le lanterne a zucca (cinque
+  metri di passaggio). Si dorme in una canna cava grande come una casa; attorno i tre volti del coro, piccoli, col lume in bocca. Altri tre stanno soli nel bosco.
+- **Distesa: le costole del cobra**. Si arriva dentro lo scheletro di un serpente lungo sessanta metri, dove le carovane tirano i teli e accendono il fuoco: le costole una ogni 2,70 m, la coda che
+  affonda nella duna alle spalle, il collo che scende di lato, il cappuccio coricato, il cranio voltato a guardare chi arriva con le orbite che covano. Misure e giri di ogni osso stanno in
+  `MAPPE.distesa.scheletro`: il client lo mette in piedi e il server ne fa gli ostacoli (`urtiScheletro`). Due serpenti più piccoli finiscono nella sabbia più in là. Sotto la veranda: un tappeto
+  annodato (`Tenda.tappeto` + `tappeto.gdshader`), la tavola col tè, giare, sacchi e tappeti arrotolati (forme `giare`, `bagagli`, `tavola`: servono anche altrove), i cuscini (`Arrivi.cuscino`: una stoffa per colore).
+- **Lago: i due loti di alabastro** alti dieci metri che si inchinano ai lati della strada, col lume nel cuore che passa attraverso i petali (`velo` in `scolpita.gdshader`: quanto la luce di `fiamma` esce
+  dall'altra parte), i petali che cadono, sei boccioli attorno allo spiazzo, un baldacchino di foglie di giada. In mezzo alla passerella l'**anello di luna**: mezzo è di pietra riparata con l'oro, l'altra
+  metà la dà l'acqua. Dall'arrivo lo si deve vedere: perciò i loti stanno larghi e fino all'anello, al posto dei portali, ci sono boccioli accesi (`Arrivi.bocciolo`). I portali laccati delle passerelle
+  sono scolpiti (`Arrivi.portale`), con due lanterne di carta e una luce dalla parte di chi arriva (senza, di notte la lacca rossa era nera); tre stanno piegati nell'acqua bassa.
+- **`dritto`, `spoglio`, `radure`, `reliquie`** in `shared/mappe.js`: per quanti metri dall'arrivo la strada va dritta (prima curvava subito e la porta non la prendeva mai; la formula è in `stradaMappa` e, uguale, in
+  `TerraLontana._pesi`), quanto resta senza piante attorno allo spiazzo, altri tondi senza piante, i pezzi sparsi lontano dall'arrivo coi loro ostacoli (`urtiReliquie`). I branchi non si sono mossi (uno
+  solo, le dieci volpi del Lago che stavano sotto l'anello): si controlla prima di spostare un ostacolo.
+- **Lo specchio del Lago** non vede quello che è alto e sottile: legge un'altezza per punto. L'anello glielo si dice a parte (`anello` in `specchio.gdshader`: centro a pelo d'acqua e raggio), come le isole sospese.
+- **`Tenda`** (`tenda.gd` + `tenda.gdshader`): un telo teso fra quattro punti, che fa la pancia e che il vento gonfia; il sole ci passa attraverso. Per quelli appesi in alto e liberi in basso resta `Drappo`.
+- **Righe sottili come vene del legno** sulle ossa, sul marmo e sulla torre caduta delle Vestigia: erano le colature di `scolpita.gdshader`. La loro coordinata moltiplicava la normale per la
+  posizione (spostata di quaranta metri dal seme): un grado di curvatura diventava settanta centimetri di disegno. Ora sono due piani dritti mescolati secondo la faccia (`cola`). In uno shader una
+  coordinata non si gira mai con la normale interpolata. (Prima di trovarle ho incolpato il rumore e l'ombra di contatto: si prova una cosa alla volta, sulla stessa foto.)
+- **Le prove** (`tools/prove/famiglie.mjs`) contano gli ostacoli dell'arrivo e delle reliquie e percorrono la strada dall'arrivo al centro: nel punto più stretto deve restare almeno un metro per lato
+  (oggi 1,6 fra le costole, 2,6 nella bocca del Cantore).
+- **La pozza di luce dipinta sotto i fuochi** (`Fuoco._pozza`) cala come una luce vera: prima aveva un orlo, e sul lastricato si leggeva un tondo arancio.
+- **La mappa dipinta** disegna gli arrivi di faccia, come gli alberi (`arrivo_scolpito` in `mappe_dipinte.py`).
+- **I corvi** (`tools/effetti/corvi.py` → `modelli/corvi.glb`) non sono più triangoli neri: posato con la barba di penne, che gira la testa a scatti; in volo con le maestre aperte e l'ala che si piega in due punti;
+  il pipistrello con la sua membrana. Le ali le muove `corvo.gdshader`, che conta su 5 e 39 cm dal mezzo del corpo. Nel banco: `prova_statue --cosa=corvi`.

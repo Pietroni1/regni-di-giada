@@ -83,6 +83,10 @@ Nessuna raccolta libera ha lupi e orsi, e una gola tutta calcolata sembra un gio
   e `incudine` (un fuoco d'artificio → acciaio battuto 85; si chiamava `martello`, come quello della lotta: due suoni con lo stesso nome si coprono).
 
 ## La musica del mondo (prima parte: villaggi, terre aperte, boss, momenti)
+- **Voci dei luoghi** (Blocco 30): un nodo nel gruppo `voci_luogo` con `voce`, `raggio` e `forza` (`Arrivi._voce`) accende un fondo ad anello attorno a sé. `canto` (Selva: frasi di
+  flauto piene d'aria su re-la-mi, le note comuni al brano del giorno e a quello della notte), `ossa` (Distesa: le folate di `vento`, due fischi cavi, i teli che sbattono), `loti` (Lago:
+  ciotole sfiorate e gocce). Per l'orecchio: `ossa` vento 57, `loti` ciotola 17 (e musica 52), `canto` musica 85, cioè uno strumento a fiato; il primo tentativo, sinusoidi soffiate a
+  147 Hz, sembrava la sirena di una nave.
 - **Tutto nasce da `la re fa~mi`**, il motivo della soglia: tre note che salgono e una che ricade senza arrivare a casa. Si resta in re minore
   pentatonico (il villaggio di giorno è in fa maggiore, le stesse note), e solo la vittoria su un boss arriva davvero sul re.
 - **Il silenzio fa parte della regia**: un brano si sente una volta, poi 75-150 secondi di vento e passi. Una musica che non smette mai dopo mezz'ora

@@ -2,11 +2,14 @@ class_name Corvi
 extends Node3D
 ## Vita d'ambiente del mondo aperto: stormi di corvi che girano sopra i posti più cupi (carcasse, archi, statue), corvi
 ## appollaiati su rami, lapidi e colonne che volano via gracchiando quando ci si avvicina, pipistrelli che escono col buio.
-## Gli stormi e i pipistrelli sono due MultiMesh animati dallo shader (shader/corvo.gdshader): nessun conto per fotogramma.
+## Gli stormi e i pipistrelli sono due MultiMesh animati dallo shader (shader/corvo.gdshader): nessun conto per fotogramma. Le tre forme (posato, volo,
+## pipistrello) stanno in modelli/corvi.glb e le scolpisce tools/effetti/corvi.py.
 ## I posatoi e i posti cupi li annota scenografia.gd.
 
 const FUGA_M := 10.0            # a questa distanza dalla visuale il corvo appollaiato vola via
 const RITORNO_S := 45.0
+const PENNE := Color(0.13, 0.13, 0.16)
+const MEMBRANA := Color(0.17, 0.11, 0.15)
 
 var _posati: MultiMesh
 var _dove: Array[Vector3] = []
@@ -16,8 +19,7 @@ var _propri := false               # true: usa `_cupi` e `_posatoi` al posto di 
 var _cupi: Array = []
 var _posatoi: Array = []
 var _mat_libero: ShaderMaterial
-static var _mesh_volo: ArrayMesh
-static var _mesh_posato: ArrayMesh
+static var _forme: Dictionary = {}
 
 
 static func crea(mondo: Node3D) -> void:
@@ -56,8 +58,8 @@ func _ready() -> void:
 			for k in range(rng.randi_range(5, 9)):
 				pipistrelli.append([c + Vector3(rng.randf_range(-2, 2), rng.randf_range(3.5, 7.5), rng.randf_range(-2, 2)),
 						Color(rng.randf(), rng.randf_range(2.0, 6.5), (-1.0 if k % 2 == 0 else 1.0) * rng.randf_range(1.1, 2.0), rng.randf_range(0.8, 1.8)), rng.randf_range(0.45, 0.65)])
-	_stormo(voci, _materiale(Color(0.03, 0.03, 0.04), 8.5, 0.3, false))
-	_stormo(pipistrelli, _materiale(Color(0.05, 0.03, 0.06), 17.0, 0.22, true))
+	_stormo(voci, forma("volo"), _materiale(PENNE, 8.5, 0.55, false))
+	_stormo(pipistrelli, forma("pipistrello"), _materiale(MEMBRANA, 17.0, 0.70, true))
 	# corvi appollaiati: uno ogni due posatoi
 	for i in range(posatoi.size()):
 		if i % 2 == 0:
@@ -67,16 +69,19 @@ func _ready() -> void:
 		return
 	_posati = MultiMesh.new()
 	_posati.transform_format = MultiMesh.TRANSFORM_3D
-	_posati.mesh = _posato()
+	_posati.mesh = forma("posato")
 	_posati.instance_count = _dove.size()
 	for i in range(_dove.size()):
 		_posati.set_instance_transform(i, _su_posatoio(i))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _posati
-	mi.material_override = Edifici.mat(Color(0.035, 0.035, 0.045), 0.75)
+	var fermi := _materiale(PENNE, 0.0, 0.0, false)
+	fermi.set_shader_parameter("orbita", false)
+	fermi.set_shader_parameter("posato", true)          # girano la testa a scatti
+	mi.material_override = fermi
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	_mat_libero = _materiale(Color(0.03, 0.03, 0.04), 13.0, 0.34, false)
+	_mat_libero = _materiale(PENNE, 13.0, 0.80, false)
 	_mat_libero.set_shader_parameter("orbita", false)
 
 
@@ -91,16 +96,19 @@ static func _materiale(colore: Color, battito: float, ampiezza: float, solo_nott
 	m.set_shader_parameter("battito", battito)
 	m.set_shader_parameter("ampiezza", ampiezza)
 	m.set_shader_parameter("solo_notte", solo_notte)
+	if colore == MEMBRANA:
+		m.set_shader_parameter("riflesso", Color(0.34, 0.22, 0.34))
+		m.set_shader_parameter("traspare", 1.6)
 	return m
 
 
-func _stormo(voci: Array, mat: Material) -> void:
+func _stormo(voci: Array, mesh: Mesh, mat: Material) -> void:
 	if voci.is_empty():
 		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
-	mm.mesh = _volo()
+	mm.mesh = mesh
 	mm.instance_count = voci.size()
 	for i in range(voci.size()):
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(voci[i][2])), voci[i][0]))
@@ -113,55 +121,14 @@ func _stormo(voci: Array, mat: Material) -> void:
 	add_child(mi)
 
 
-## L'uccello in volo: corpo a fuso, coda, due ali a due tratti (UV.x = 0 al corpo, 1 in punta). Muso verso +z.
-static func _volo() -> ArrayMesh:
-	if _mesh_volo != null:
-		return _mesh_volo
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tri := func(a: Vector3, ua: float, b: Vector3, ub: float, c: Vector3, uc: float) -> void:
-		for coppia in [[a, ua], [b, ub], [c, uc]]:
-			st.set_uv(Vector2(coppia[1], 0))
-			st.set_normal(Vector3.UP)
-			st.add_vertex(coppia[0])
-	# corpo e coda
-	tri.call(Vector3(0, 0, 0.32), 0.0, Vector3(0.07, 0, 0), 0.0, Vector3(-0.07, 0, 0), 0.0)
-	tri.call(Vector3(0.07, 0, 0), 0.0, Vector3(0, 0, -0.34), 0.0, Vector3(-0.07, 0, 0), 0.0)
-	tri.call(Vector3(0, 0, -0.2), 0.0, Vector3(0.09, 0, -0.42), 0.0, Vector3(-0.09, 0, -0.42), 0.0)
-	# ali
-	for sx in [-1.0, 1.0]:
-		tri.call(Vector3(sx * 0.05, 0, 0.12), 0.0, Vector3(sx * 0.42, 0, 0.1), 0.5, Vector3(sx * 0.05, 0, -0.14), 0.0)
-		tri.call(Vector3(sx * 0.42, 0, 0.1), 0.5, Vector3(sx * 0.4, 0, -0.16), 0.5, Vector3(sx * 0.05, 0, -0.14), 0.0)
-		tri.call(Vector3(sx * 0.42, 0, 0.1), 0.5, Vector3(sx * 0.82, 0, -0.06), 1.0, Vector3(sx * 0.4, 0, -0.16), 0.5)
-	_mesh_volo = st.commit()
-	return _mesh_volo
-
-
-## Il corvo appollaiato: corpo, testa col becco, coda. Becco verso +z.
-static func _posato() -> ArrayMesh:
-	if _mesh_posato != null:
-		return _mesh_posato
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var corpo := SphereMesh.new()
-	corpo.radius = 0.1
-	corpo.height = 0.2
-	corpo.radial_segments = 6
-	corpo.rings = 3
-	st.append_from(corpo, 0, Transform3D(Basis(Vector3.RIGHT, -0.5).scaled(Vector3(1.0, 1.0, 1.7)), Vector3(0, 0.14, 0)))
-	st.append_from(corpo, 0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.62), Vector3(0, 0.3, 0.1)))
-	var becco := CylinderMesh.new()
-	becco.top_radius = 0.0
-	becco.bottom_radius = 0.025
-	becco.height = 0.1
-	becco.radial_segments = 4
-	becco.rings = 1
-	st.append_from(becco, 0, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0.29, 0.2)))
-	var coda := BoxMesh.new()
-	coda.size = Vector3(0.09, 0.015, 0.2)
-	st.append_from(coda, 0, Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(0, 0.07, -0.19)))
-	_mesh_posato = st.commit()
-	return _mesh_posato
+## Una delle tre forme: "posato", "volo" (ali aperte), "pipistrello". Il becco guarda +z.
+static func forma(nome: String) -> Mesh:
+	if _forme.is_empty():
+		var tutte := (load("res://modelli/corvi.glb") as PackedScene).instantiate()
+		for q in tutte.find_children("*", "MeshInstance3D", true, false):
+			_forme[String(q.name)] = (q as MeshInstance3D).mesh
+		tutte.free()
+	return _forme[nome]
 
 
 func _process(dt: float) -> void:
@@ -194,7 +161,7 @@ func _process(dt: float) -> void:
 ## Il corvo spaventato: si alza battendo le ali e si allontana da chi arriva, poi sparisce.
 func _vola_via(da: Vector3, spavento: Vector3) -> void:
 	var u := MeshInstance3D.new()
-	u.mesh = _volo()
+	u.mesh = forma("volo")
 	var m := _mat_libero.duplicate() as ShaderMaterial
 	m.set_shader_parameter("fase_libera", randf())
 	u.material_override = m

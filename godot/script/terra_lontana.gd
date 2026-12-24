@@ -191,6 +191,7 @@ func _pesi(meta: float) -> Array:
 		tratti.append([arrivo, Vector2.ZERO])
 		for o in def.get("obelischi", []):
 			tratti.append([Vector2.ZERO, Vector2(float(o[1]), float(o[2]))])
+	var dritto := float(def.get("dritto", 0.0))          # come `stradaMappa` in shared/mappe.js: vicino all'arrivo la strada va dritta, poi serpeggia
 	var rp := float(def.get("sicuro", 0)) + 4.0
 	var quota := float(def.tema.get("quotaRoccia", 30))
 	var R := float(def.raggio)
@@ -227,7 +228,8 @@ func _pesi(meta: float) -> Array:
 			var roccia := clampf(smoothstep(0.42, 0.7, pend + (n2 - 0.5) * 0.25) + smoothstep(quota, quota + 8.0, h), 0.0, 1.0)
 			var sentiero := 0.0
 			if not tratti.is_empty():
-				var q := l + Vector2(sin(l.y * 0.045) * 6.0, cos(l.x * 0.04) * 4.0)
+				var onde := smoothstep(dritto - 6.0, dritto + 30.0, absf(l.y - arrivo.y)) if dritto > 0.0 else 1.0
+				var q := l + Vector2(sin(l.y * 0.045) * 6.0, cos(l.x * 0.04) * 4.0) * onde
 				for t in tratti:
 					sentiero = maxf(sentiero, 1.0 - smoothstep(1.2 + n4 * 0.8, 2.8 + n4 * 1.6, _dist_tratto(q, t[0], t[1])))
 			var piazza := 0.0
@@ -296,6 +298,10 @@ func _pesi(meta: float) -> Array:
 				w[3] = maxf(viale, anello) * 0.95                                                            # viali e anello
 				w[4] = roccia
 				w[6] = 1.0 - smoothstep(73.0 + n4 * 2.0, 76.0 + n4 * 2.0, rl)                               # attorno all'arena
+			if piazza > 0.0 and dritto > 0.0:
+				# le lastre dello spiazzo sono vecchie: verso l'orlo il muschio (o la sabbia) se le riprende a chiazze
+				var orlo := l.distance_to(arrivo) / rp
+				piazza *= 1.0 - smoothstep(0.66 - 0.36 * orlo, 0.76 - 0.36 * orlo, n4 * 0.75 + n2 * 0.25) * 0.96
 			w[6] = maxf(w[6], piazza)
 			# priorità: ogni strato copre quelli che vengono prima di lui in «ordine»
 			for a in range(5, -1, -1):
@@ -438,6 +444,9 @@ func _arrivo() -> void:
 	if id == "vestigia":
 		Vestigia.arrivo(radice)
 		return
+	if Arrivi.fatti(id):
+		Arrivi.crea(self, radice)
+		return
 	# portale verso l'interno della mappa (+z locale), santuario alle spalle, lanterne attorno allo spiazzo
 	var portale := Edifici.porta(6.0, tetto, accento)
 	portale.position = Vector3(0, 0, 10.5)
@@ -462,11 +471,13 @@ func _rovine() -> void:
 	rng.seed = hash(id)
 	var R := float(def.raggio)
 	var dune := float(def.tema.get("dune", 0)) > 0.0
-	var tetto := _tema("tetto", Color(0.3, 0.15, 0.1)).darkened(0.25)
 	var rovine := Node3D.new()
 	rovine.name = "Rovine"
 	rovine.position = origine
 	add_child(rovine)
+	if def.has("reliquie"):                    # posti fissi, coi loro ostacoli (shared/mappe.js)
+		Arrivi.reliquie(self, rovine)
+		return
 	# portali in rovina dentro la mappa (lontani dall'arrivo e dagli obelischi)
 	var fatti := 0
 	var tentativi := 0
@@ -478,12 +489,8 @@ func _rovine() -> void:
 		var lz := cos(a) * d
 		if Vector2(lx - float(def.arrivo.x), lz - float(def.arrivo.z)).length() < 45.0 or _vicino_obelisco(lx, lz, 14.0):
 			continue
-		var p: Node3D
-		if id == "vestigia":
-			p = Node3D.new()
-			Vestigia.portale(p, false)
-		else:
-			p = Edifici.porta(5.0, tetto, _tema("accento").darkened(0.45))
+		var p := Node3D.new()
+		Vestigia.portale(p, false)
 		p.position = _suolo(lx, lz) - origine - Vector3(0, 0.3, 0)
 		p.rotation = Vector3(rng.randf_range(-0.05, 0.05), rng.randf() * TAU, rng.randf_range(-0.06, 0.06))
 		rovine.add_child(p)

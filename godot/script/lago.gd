@@ -103,6 +103,7 @@ func _costruisci(t: TerraLontana) -> void:
 	_isole_sospese(t, v)
 	_mani(t, s, v, M, acqua)
 	_specchio.set_shader_parameter("sagome", _sagome(t))
+	_specchio.set_shader_parameter("anello", Vector4(t.origine.x + Arrivi.ANELLO.x, acqua, t.origine.z + Arrivi.ANELLO.y, Arrivi.ANELLO.z))
 	# (niente banco di nebbia grande quanto il lago: visto di taglio per trecento metri sbiancava tutto. Ci pensano i
 	# banchi bassi di Tenebra, BANCHI_MAPPE.)
 
@@ -208,21 +209,6 @@ func _isola(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNum
 
 
 # ------------------------------------------------------------------ passerelle: portali rossi, lanterne, cordoli
-func _portale(s: Node3D, pos: Vector3, yaw: float, M: Dictionary, alto := 5.0, largo := 4.6) -> void:
-	var g := _gruppo(s, pos, yaw)
-	for sx in [-1.0, 1.0]:
-		Edifici.cilindro(0.3, 0.34, 0.5, Vector3(sx * largo * 0.5, 0.25, 0), M.scura, g, 8)
-		Edifici.cilindro(0.2, 0.24, alto, Vector3(sx * largo * 0.5, alto * 0.5, 0), M.lacca, g, 8).rotation.z = -sx * 0.03
-	Edifici.scatola(Vector3(largo + 0.7, 0.28, 0.3), Vector3(0, alto - 0.9, 0), M.lacca, g)
-	Edifici.scatola(Vector3(largo + 1.9, 0.34, 0.42), Vector3(0, alto, 0), M.lacca, g)
-	Edifici.scatola(Vector3(largo + 2.3, 0.16, 0.56), Vector3(0, alto + 0.25, 0), M.nero, g)
-	for sx in [-1.0, 1.0]:
-		# le punte del trave che salgono
-		Edifici.scatola(Vector3(0.9, 0.16, 0.56), Vector3(sx * (largo * 0.5 + 1.45), alto + 0.36, 0), M.nero, g).rotation.z = sx * 0.3
-	Edifici.scatola(Vector3(0.5, 0.75, 0.12), Vector3(0, alto - 0.42, 0), M.nero, g)
-	Edifici.scatola(Vector3(0.34, 0.5, 0.14), Vector3(0, alto - 0.42, 0), M.oro, g)
-
-
 func _passerelle(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNumberGenerator, acqua: float) -> void:
 	var k := 0
 	for ps in t.def.terreno.passerelle:
@@ -245,7 +231,12 @@ func _passerelle(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: Rand
 					var cb := Edifici.scatola(Vector3(0.42, 0.34, 2.6), Vector3(q.x, y + 0.02, q.y), M.pietra, s)
 					cb.rotation.y = yaw
 			if principale and i % 4 == 1:
-				_portale(s, Vector3(c.x, y, c.y), yaw, M)
+				# fino all'anello di luna niente portali, sennò dall'arrivo non lo si vedrebbe: boccioli accesi ai due lati; dopo, i portali fino all'isola
+				if c.y > Arrivi.ANELLO.y + 9.0:
+					Arrivi.portale(s, Vector3(c.x, y - 0.1, c.y), yaw)
+				elif absf(c.y - Arrivi.ANELLO.y) > 4.0:
+					for sx in [-1.0, 1.0]:
+						Arrivi.bocciolo(s, Vector3(c.x + sx * 4.5, acqua - 0.45, c.y), c.y + sx, 2.2 if sx > 0.0 else 0.0)
 			elif i % 5 == 2:
 				var sx := -1.0 if (i / 5) % 2 == 0 else 1.0
 				var q: Vector2 = c + lato * sx * 3.6
@@ -259,7 +250,7 @@ func _passerelle(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: Rand
 		if not principale:
 			# un portale a ogni capo delle passerelle minori
 			var c0 := a + dir * 5.0
-			_portale(s, Vector3(c0.x, acqua + 0.12, c0.y), yaw, M, 4.2, 4.0)
+			Arrivi.portale(s, Vector3(c0.x, acqua + 0.05, c0.y), yaw, 0.86)
 		k += 1
 
 

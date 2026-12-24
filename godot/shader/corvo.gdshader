@@ -1,38 +1,65 @@
 shader_type spatial;
-// Uccelli e pipistrelli d'ambiente (corvi.gd): sagome scure che battono le ali. Con `orbita` girano da soli attorno al
-// centro dell'istanza (INSTANCE_CUSTOM: fase, raggio, velocità col verso, sali-scendi): niente conti sul processore.
-// UV.x = quanto il vertice sta verso la punta dell'ala. `solo_notte`: i pipistrelli escono col buio (uniforme `notte`).
-render_mode unshaded, cull_disabled, shadows_disabled;
-uniform vec3 colore : source_color = vec3(0.03, 0.03, 0.04);
+// Corvi e pipistrelli (corvi.gd, forme di tools/effetti/corvi.py). Con `orbita` girano da soli attorno al centro dell'istanza (INSTANCE_CUSTOM: fase, raggio,
+// velocità col verso, sali-scendi): niente conti sul processore. Le ali si piegano in due punti, alla spalla e al polso, e la punta arriva sempre un attimo dopo.
+// Con `posato` l'uccello sta fermo e gira la testa a scatti, come fanno i corvi. `solo_notte`: i pipistrelli escono col buio (uniforme `notte`).
+render_mode cull_disabled, shadows_disabled, diffuse_burley;
+uniform vec3 colore : source_color = vec3(0.13, 0.13, 0.16);
+uniform vec3 riflesso : source_color = vec3(0.30, 0.38, 0.62);      // il lustro delle penne, di striscio
 uniform bool orbita = true;
+uniform bool posato = false;
 uniform float battito = 9.0;
-uniform float ampiezza = 0.32;
+uniform float ampiezza = 0.62;                                      // radianti alla spalla
+uniform float traspare = 0.0;                                       // la membrana dei pipistrelli contro la luna
 uniform bool solo_notte = false;
 uniform float fase_libera = 0.0;
 global uniform float notte;
+const float SPALLA = 0.05, POLSO = 0.34;                            // metri dal mezzo del corpo, e dalla spalla
+
+float sorte(float k, float s) { return fract(sin(k * 12.9898 + s * 78.233) * 43758.5453); }
 
 void vertex() {
-	float fase = orbita ? INSTANCE_CUSTOM.x : fase_libera;
-	float b = sin(TIME * battito * (0.8 + 0.4 * fract(fase * 7.0)) + fase * 40.0);
-	float plana = orbita ? smoothstep(0.5, 0.85, sin(TIME * 0.33 + fase * 20.0)) : 0.0;     // ogni tanto planano ad ali ferme
-	vec3 v = VERTEX;
-	v.y += UV.x * mix(b * ampiezza, ampiezza * 0.3, plana);
-	v.x *= 1.0 - UV.x * 0.18 * abs(b) * (1.0 - plana);
-	if (solo_notte) v *= smoothstep(0.35, 0.7, notte);
-	if (orbita) {
-		float raggio = INSTANCE_CUSTOM.y;
-		float vel = INSTANCE_CUSTOM.z;
-		float a = TIME * vel + fase * 6.2832;
-		vec3 avanti = vec3(-sin(a), 0.0, cos(a)) * sign(vel);
-		vec3 lato = vec3(avanti.z, 0.0, -avanti.x);
-		float su = sin(TIME * 0.4 + fase * 11.0) * INSTANCE_CUSTOM.w;
-		// in virata si inclinano verso il centro
-		vec3 alto = normalize(vec3(0.0, 1.0, 0.0) - vec3(cos(a), 0.0, sin(a)) * 0.35);
-		v = lato * v.x + alto * v.y + avanti * v.z + vec3(cos(a) * raggio, su, sin(a) * raggio);
+	vec3 v = VERTEX, n = NORMAL;
+	if (posato) {
+		float s = fract(dot(MODEL_MATRIX[3].xyz, vec3(0.137, 0.271, 0.093)));
+		float t = TIME * (0.45 + 0.3 * s) + s * 37.0, k = floor(t), f = smoothstep(0.0, 0.14, fract(t));
+		float a = (mix(sorte(k, s), sorte(k + 1.0, s), f) * 2.0 - 1.0) * 1.15 * smoothstep(0.235, 0.300, v.y);
+		float china = (mix(sorte(k, s + 0.4), sorte(k + 1.0, s + 0.4), f) - 0.6) * 0.5 * smoothstep(0.235, 0.300, v.y);
+		vec3 q = v - vec3(0.0, 0.285, 0.098);
+		q.yz = vec2(q.y * cos(china) - q.z * sin(china), q.y * sin(china) + q.z * cos(china));
+		q.xz = vec2(q.x * cos(a) + q.z * sin(a), q.z * cos(a) - q.x * sin(a));
+		v = mix(v, q + vec3(0.0, 0.285, 0.098), step(0.2351, v.y));
+		n.xz = vec2(n.x * cos(a) + n.z * sin(a), n.z * cos(a) - n.x * sin(a));
+	} else {
+		float fase = orbita ? INSTANCE_CUSTOM.x : fase_libera;
+		float w = TIME * battito * (0.8 + 0.4 * fract(fase * 7.0)) + fase * 40.0;
+		float plana = orbita ? smoothstep(0.5, 0.85, sin(TIME * 0.33 + fase * 20.0)) : 0.0;     // ogni tanto planano ad ali ferme
+		float l = abs(v.x) - SPALLA, lato = sign(v.x);
+		if (l > 0.0) {
+			float a1 = mix((sin(w) + 0.25) * ampiezza, 0.20, plana), a2 = mix(sin(w - 1.15) * ampiezza * 0.9 - 0.12, -0.05, plana) + a1;
+			float dentro = min(l, POLSO), fuori = max(l - POLSO, 0.0), a = l > POLSO ? a2 : a1;
+			v.x = lato * (SPALLA + cos(a1) * dentro + cos(a2) * fuori) - lato * sin(a) * v.y;
+			v.y = sin(a1) * dentro + sin(a2) * fuori + cos(a) * v.y;
+			n = vec3(n.x * cos(a) - lato * n.y * sin(a), n.y * cos(a) + lato * n.x * sin(a), n.z);
+		}
+		v.y -= sin(w - 0.4) * 0.035 * (1.0 - plana);                                            // il corpo sale quando l'ala scende
+		if (solo_notte) v *= smoothstep(0.35, 0.7, notte);
+		if (orbita) {
+			float raggio = INSTANCE_CUSTOM.y, vel = INSTANCE_CUSTOM.z, a = TIME * vel + fase * 6.2832;
+			vec3 avanti = vec3(-sin(a), 0.0, cos(a)) * sign(vel), su = normalize(vec3(0.0, 1.0, 0.0) - vec3(cos(a), 0.0, sin(a)) * 0.35);          // in virata si inclinano verso il centro
+			vec3 fianco = normalize(cross(su, avanti));
+			v = fianco * v.x + su * v.y + avanti * v.z + vec3(cos(a) * raggio, sin(TIME * 0.4 + fase * 11.0) * INSTANCE_CUSTOM.w, sin(a) * raggio);
+			n = fianco * n.x + su * n.y + avanti * n.z;
+		}
 	}
 	VERTEX = v;
+	NORMAL = n;
 }
 
 void fragment() {
-	ALBEDO = colore;
+	float striscio = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
+	ALBEDO = mix(colore * (0.35 + 0.65 * COLOR.r) + riflesso * striscio * 0.30, vec3(0.9, 0.72, 0.42), 1.0 - COLOR.g);
+	EMISSION = vec3(0.9, 0.62, 0.30) * (1.0 - COLOR.g) * 0.6 * notte;
+	BACKLIGHT = colore * traspare;
+	ROUGHNESS = 0.46;
+	SPECULAR = 0.45;
 }

@@ -13,6 +13,12 @@ export const MAPPE_REGIONE = 500;  // ogni mappa possiede il quadrato centro ± 
 // arrivo: punto d'arrivo (zona sicura di raggio `sicuro`); guida: dove sta il PNG per tornare.
 // branchi: [tipo, gruppi, [min, max] per gruppo, distanza minima e massima dall'arrivo]
 // obelischi: [tipo, x, z] locali. tema: aspetto nel client (colori del terreno, cielo, nebbia, piante).
+// L'arrivo scolpito (client: godot/script/arrivi.gd): `dritto` = metri dall'arrivo in cui la strada va dritta, poi comincia a serpeggiare (stradaMappa);
+// `spoglio` = raggio senza piante attorno all'arrivo (22 se manca); `radure` = [x, z, raggio] altri posti senza piante; `urti` = gli ostacoli.
+const cerchi = (x, z, r, raggio, quanti, da, a) => Array.from({ length: quanti }, (_, i) => {          // un giro di cerchi attorno a (x, z): angoli come in world.js, (sin a, cos a)
+  const g = da + (a - da) * i / (quanti - 1);
+  return { t: 'c', x: Math.round((x + Math.sin(g) * raggio) * 100) / 100, z: Math.round((z + Math.cos(g) * raggio) * 100) / 100, r };
+});
 export const MAPPE = {
   selva: {
     nome: 'Selva dei Mille Steli', tipo: 'caccia', cx: 6000, cz: 0, raggio: 160, liv: [30, 40], minLvl: 28, prezzo: 2000,
@@ -39,6 +45,17 @@ export const MAPPE = {
     pietre: [
       ['stelo_ago', -20, -92, 0, 0.6], ['stelo_ago', 18.5, -82.5, 0.79, 0.5], ['stelo_doppio', -38, -44, 0.6, 0.55],
       ['stelo_ago', 40, 14, 2.1, 0.7], ['stelo_ago', -36, 38, 4.2, 0.62], ['stelo_doppio', 44, 58, 1.9, 0.6],
+    ],
+    dritto: 38, spoglio: 16.5, radure: [[0, -111, 9.5], [0, -124, 6], [-23.5, -35.7, 5], [33.8, -59.4, 5], [13.2, 76.3, 5.5]],
+    // altri volti del coro, soli nel bosco: [x, z, giro, misura] (Arrivi.reliquie)
+    reliquie: [[-25.3, -35.3, -1.37, 0.34], [35.6, -58.9, 1.28, 0.30], [15, 77.2, 1.11, 0.38]],
+    urti: [
+      // il Cantore: le due guance di pietra ai lati della bocca, da dove passa la strada (il passaggio è largo cinque metri)
+      { t: 'b', x: -4.2, z: -111.5, hw: 1.55, hd: 4.7, rot: 0 }, { t: 'b', x: 4.3, z: -111.3, hw: 1.6, hd: 4.9, rot: 0 },
+      // la canna cava dove dorme chi arriva: un giro di parete, con la porta (angolo 0,82) che guarda lo spiazzo
+      ...cerchi(-7.5, -145, 0.42, 2.0, 12, 1.52, 6.40),
+      // i tre volti piccoli del coro
+      { t: 'c', x: -6.9, z: -121.6, r: 0.8 }, { t: 'c', x: 7.4, z: -119.2, r: 0.9 }, { t: 'c', x: 9.6, z: -127.4, r: 0.7 },
     ],
     tema: {
       cielo: '#5d8fb0', orizzonte: '#c8dcc0', nebbia: '#9cc0a2', densita: 0.0042, sole: '#f2f0d0', luce: 0.95,
@@ -74,6 +91,31 @@ export const MAPPE = {
     pietre: [
       ['arco', -7, -74, 0.2, 1.25], ['camino_alto', 34, -104, 0.4, 1.05], ['camino_gemelli', -40, -52, 1.1, 0.9], ['camino_alto', 44, -46, 2.2, 0.9],
       ['camino_gemelli', -58, 22, 0.3, 1.0], ['camino_alto', 58, 48, 4.0, 1.1], ['camino_gemelli', -20, -116, 2.6, 0.85], ['camino_alto', -34, 84, 5.1, 0.95],
+    ],
+    dritto: 44, radure: [[9, -121, 15], [-4, -174, 10], [-42, 38.5, 8], [38.3, 98.5, 8]],
+    // altri serpenti, più piccoli, finiti nella sabbia: [x, z, giro, misura], il cranio sta lì e il corpo dietro
+    reliquie: [[-43.4, 34.5, 0.35, 0.9], [36.4, 97.3, 1.05, 1]],
+    // Lo scheletro del cobra su cui si arriva, in metri dall'arrivo: lo mette in piedi godot/script/arrivi.gd, e da qui nascono i suoi ostacoli (urtiScheletro).
+    // Le costole stanno a paia: [x, z, giro, misura, forma]; quelle dello spiazzo una ogni 2,70 m, con la guida in mezzo a due. Poi la coda che affonda nella
+    // duna, il collo che scende di lato, il cappuccio coricato e il cranio, che si è voltato a guardare chi arriva.
+    scheletro: {
+      costole: [
+        [0, -11.4, 0, 0.93, 'b'], [0, -8.7, 0, 0.97, 'a'], [0, -6, 0, 1, 'c'], [0, -3.3, 0, 1, 'a'], [0, -0.6, 0, 1, 'b'], [0, 2.1, 0, 1, 'a'], [0, 4.8, 0, 1, 'a'], [0, 7.5, 0, 0.98, 'c'], [0, 10.2, 0.04, 0.94, 'a'],
+        [-0.15, -14, 0.08, 0.86, 'a'], [-0.55, -16.4, 0.2, 0.75, 'c'], [-1.3, -18.6, 0.36, 0.63, 'a'], [-2.4, -20.5, 0.55, 0.5, 'b'],
+        [0.45, 12.8, 0.24, 0.87, 'a'], [1.45, 15.1, 0.5, 0.76, 'b'],
+      ],
+      // le vertebre senza costole: [x, metri dal suolo, z, giro, pende, misura]
+      vertebre: [
+        [-3.7, 2.9, -22, 0.75, 0.55, 0.46], [-4.9, 1.7, -23.1, 0.9, 0.6, 0.42], [-6.1, 0.55, -24, 1.0, 0.5, 0.38], [-7.3, 0.12, -24.6, 1.2, 0.1, 0.34], [-8.5, 0.1, -24.9, 1.45, 0, 0.3], [-9.5, 0.08, -24.9, 1.75, 0, 0.26], [-10.4, 0.06, -24.5, 2.1, 0, 0.22], [-11, 0.05, -23.9, 2.5, 0, 0.18],
+        [3, 5.6, 16.9, 0.72, 0.45, 0.78], [4.7, 4.5, 18.3, 0.85, 0.6, 0.78], [6.3, 2.9, 19.4, 0.8, 0.7, 0.8], [7.7, 1.3, 20.6, 0.6, 0.5, 0.8],
+        [11.2, 0.4, 35.6, -0.5, 0, 0.8], [9.9, 0.45, 37, -1.35, 0, 0.8], [8, 0.8, 36.9, -2.2, 0, 0.82],
+      ],
+      cappuccio: [10.2, 28, 0.2, 1], cranio: [5.8, 29.6, -0.1, 1.25],
+    },
+    // e il campo delle carovane
+    urti: [
+      { t: 'c', x: -2.6, z: -146.2, r: 0.8 }, { t: 'c', x: -9.6, z: -159.6, r: 0.3 }, { t: 'c', x: -9.9, z: -153.8, r: 0.3 }, { t: 'c', x: -7.3, z: -156.8, r: 0.5 },      // il fuoco, i due pali, la tavola
+      { t: 'c', x: -9.0, z: -158.9, r: 0.95 }, { t: 'c', x: -5.95, z: -159.35, r: 1.05 }, { t: 'c', x: 6.6, z: -148.1, r: 0.9 }, { t: 'c', x: -3.6, z: -144.4, r: 0.95 },   // giare e bagagli
     ],
     tema: {
       cielo: '#c08850', orizzonte: '#f0c890', nebbia: '#e0a870', densita: 0.0036, sole: '#ffd8a0', luce: 1.25,
@@ -170,11 +212,16 @@ export const MAPPE = {
       ['stelo_ago', 73.5, -26.5, 1.18, 0.5],
     ],
     // ostacoli (locali): sull'isola del santuario il grande albero, la sala, la campana, i due leoni di pietra
+    // portali rossi rimasti soli, piegati dall'acqua: [x, z, giro, misura]
+    reliquie: [[-77.1, 91.7, 0.99, 1.05], [109.8, -15, 2.18, 0.95], [97.8, 26, 2.34, 1]],
     urti: [
       { t: 'c', x: 0, z: 9, r: 3.4 }, { t: 'b', x: -15, z: 6, hw: 4.2, hd: 4.2, rot: 0 }, { t: 'c', x: 15, z: 4, r: 2.6 },
       { t: 'c', x: -5.5, z: -22, r: 1.3 }, { t: 'c', x: 5.5, z: -22, r: 1.3 },
       // i polsi delle tre mani di pietra che escono dall'acqua (godot/script/lago.gd, `_mani`)
       { t: 'c', x: -86, z: -64, r: 1.9 }, { t: 'c', x: 62, z: 86, r: 1.9 }, { t: 'c', x: -40, z: 132, r: 1.9 },
+      // l'arrivo: i gambi dei due loti che si inchinano sulla strada; i piedi dell'anello di luna, in mezzo all'acqua
+      { t: 'c', x: -11.6, z: -136, r: 0.6 }, { t: 'c', x: 11.6, z: -136, r: 0.6 }, { t: 'c', x: -14, z: -63, r: 2.0 }, { t: 'c', x: 14, z: -63, r: 2.0 },
+      { t: 'c', x: -8.3, z: -153.5, r: 0.35 }, { t: 'c', x: -8.8, z: -150.5, r: 0.3 }, { t: 'c', x: -5.6, z: -154.2, r: 0.3 }, { t: 'c', x: -6.7, z: -152.2, r: 0.7 },        // i gambi del baldacchino e la tavola
     ],
     tema: {
       cielo: '#3f8ee0', orizzonte: '#ffdcc8', nebbia: '#cfe4f2', densita: 0.0013, sole: '#fff0d8', luce: 1.15,
@@ -415,6 +462,27 @@ export function altezzaMappa(x, z) {
   return h;
 }
 
+// Gli ostacoli di uno scheletro (Distesa): i piedi delle costole, quello che sta coricato per terra, il cranio. In metri dal centro della mappa.
+export function urtiScheletro({ costole, vertebre, cappuccio, cranio }, a) {
+  const out = [], punto = ([x, z, giro, s], lx, lz, r) => out.push({ t: 'c', x: a.x + x + (lx * Math.cos(giro) + lz * Math.sin(giro)) * s, z: a.z + z + (lz * Math.cos(giro) - lx * Math.sin(giro)) * s, r: r * s });
+  for (const c of costole) for (const sx of [-1, 1]) punto(c, sx * 4.4, -1.15, 0.42);
+  for (const [x, su, z, , , s] of vertebre) if (su < 1.4) out.push({ t: 'c', x: a.x + x, z: a.z + z, r: 1.15 * s });
+  for (let k = -3; k <= 3; k++) punto(cappuccio, 0, k * 2.05, 1.3);
+  punto(cranio, 0, -2.1, 1.7); punto(cranio, 0, 0.9, 2.5); punto(cranio, 0, 2.6, 2.3);
+  return out;
+}
+// Gli ostacoli delle reliquie sparse per le mappe (`reliquie`: [x, z, giro, misura]): un volto nella Selva, un cranio con le sue costole nella Distesa, le due
+// colonne di un portale nel Lago. In metri dal centro della mappa.
+export function urtiReliquie(id, lista) {
+  const out = [];
+  for (const [x, z, giro, s] of lista) {
+    const c = Math.cos(giro), n = Math.sin(giro), punto = (lx, lz, r) => out.push({ t: 'c', x: x + (lx * c + lz * n) * s, z: z + (lz * c - lx * n) * s, r: r * s });
+    if (id === 'selva') punto(0, 0, 5.3);
+    else if (id === 'lago') { punto(-2.4, 0, 0.42); punto(2.4, 0, 0.42); }
+    else { punto(0, -0.6, 2.0); punto(0, 1.6, 2.1); for (const lz of [4.6, 6.3, 8.0]) { punto(-2.4, lz - 0.6, 0.3); punto(2.4, lz - 0.6, 0.3); } }
+  }
+  return out;
+}
 // Gli ostacoli delle mappe che hanno una città (coordinate del mondo, stesso formato di buildColliders in world.js).
 // Li usa il client per fermare chi cammina; il server li evita quando fa nascere i branchi.
 export function urtiMappe() {
@@ -422,7 +490,7 @@ export function urtiMappe() {
   for (const id of MAPPE_IDS) {
     const m = MAPPE[id], C = m.citta;
     for (const p of m.pietre || []) for (const [x, z, r] of piediPietra(p)) list.push({ t: 'circle', x: m.cx + x, z: m.cz + z, r });
-    for (const u of m.urti || []) {
+    for (const u of [...(m.urti || []), ...(m.scheletro ? urtiScheletro(m.scheletro, m.arrivo) : []), ...urtiReliquie(id, m.reliquie || [])]) {
       if (u.t === 'b') list.push({ t: 'box', x: m.cx + u.x, z: m.cz + u.z, hw: u.hw, hd: u.hd, cos: Math.cos(u.rot || 0), sin: Math.sin(u.rot || 0) });
       else list.push({ t: 'circle', x: m.cx + u.x, z: m.cz + u.z, r: u.r });
     }
@@ -455,10 +523,16 @@ export function colonneTempio(T) {
   }
   return out;
 }
+// Dove passa la strada dall'arrivo al centro: la x locale per ogni z. La stessa formula sta in terra_lontana.gd (`_pesi`), che la dipinge sul terreno;
+// tools/godot/esporta.mjs ci tiene lontane le piante e la dà a chi dipinge le mappe.
+export function stradaMappa(m, lz) {
+  const onde = m.dritto ? lisc(m.dritto - 6, m.dritto + 30, Math.abs(lz - m.arrivo.z)) : 1;
+  return -Math.sin(lz * 0.045) * 6 * onde;
+}
 // Il punto (locale) tocca un ostacolo della città? (margine in metri: per i branchi)
 export function occupatoMappa(id, lx, lz, margine = 0) {
   const m = MAPPE[id];
-  if (!m.citta && !m.urti && !m.pietre) return false;
+  if (!m.citta && !m.urti && !m.pietre && !m.scheletro && !m.reliquie) return false;
   if (!m._urti) Object.defineProperty(m, '_urti', { value: urtiMappe().filter(u => mappaAt(u.x, u.z) === id), enumerable: false });
   for (const u of m._urti) {
     const r = (u.t === 'circle' ? u.r : Math.hypot(u.hw, u.hd)) + margine;

@@ -28,14 +28,18 @@ CORSO = (0.62, 1.30)          # i corsi di pietra: alti e lunghi così (metri); 
 
 
 # ------------------------------------------------------------------ attrezzi
-def scolpisci(f, mn, mx, passo, fetta=60000):
-    """Come quella delle statue, ma calcolata a fette: queste forme sono grandi, e così bastano due o trecento megabyte."""
-    def a_fette(p):
+def a_fette(f, fetta=60000):
+    """La stessa formula calcolata a fette: queste forme sono grandi, e così bastano due o trecento megabyte."""
+    def g(p):
         if len(p) <= fetta:
             return f(p)
         pezzi = [f(p[i:i + fetta]) for i in range(0, len(p), fetta)]
         return np.concatenate([d for d, _ in pezzi]), {k: np.concatenate([m[k] for _, m in pezzi]) for k in pezzi[0][1]}
-    return _scolpisci(a_fette, mn, mx, passo)
+    return g
+
+
+def scolpisci(f, mn, mx, passo):
+    return _scolpisci(a_fette(f), mn, mx, passo)
 
 
 def e(a, b, k=0.0):
@@ -55,7 +59,7 @@ def caso(*n):
 def consuma(d, p, quanto=0.03, grana=1.4, seme=0, schegge=0.0):
     """Il tempo: la superficie ondeggia appena, e a chiazze sono saltate via delle scaglie a facce nette."""
     d = d + quanto * (rumore(p, grana, seme) * 0.6 + rumore(p, grana * 2.3, seme + 5) * 0.4 - 0.5)
-    if schegge <= 0:
+    if np.max(schegge) <= 0:
         return d
     m = min(1.1, 0.95 / grana + 0.08)
     chi, fess = lastroni(p, (m, m * 0.7, m), seme + 9)

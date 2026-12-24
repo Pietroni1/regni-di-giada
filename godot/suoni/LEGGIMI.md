@@ -38,6 +38,7 @@ tools/banco/importa.sh                                poi: Godot li deve importa
 | `varco` | si attraversa l'anello di luna: 4,7 s, il culmine a **2,2 s** (la durata del volo in `soglia.gd`: se cambia l'uno va cambiato l'altro, `CULMINE` in `tools/suoni/soglia.py`) | `Suoni.suona("varco")` |
 | `ui_tocco` `ui_scelta` `ui_conferma` `ui_indietro` `ui_nega` `ui_dado` | il puntatore passa sopra · una voce fra tante · l'azione principale · indietro · non si può · «A caso» | `Suoni.suona("ui_…")` |
 | `vento` `pioggia` `grilli` `fuoco` `campanelle` `sotterraneo` `fornace` | i fondi del mondo e delle Prove, 12-26 s ad anello | `ambiente_sonoro.gd` |
+| `canto` `ossa` `loti` | le voci degli arrivi: il Cantore della Selva, il vento fra le ossa della Distesa, le ciotole sotto i loti del Lago; 28-32 s ad anello | `ambiente_sonoro.gd` (gruppo `voci_luogo`, vedi `Arrivi._voce`) |
 | `goccia` `incudine` `lamento` `gufo` `lupo` `campana` | i versi che arrivano ogni tanto | `ambiente_sonoro.gd` |
 
 ## I suoni del combattimento (`lotta/`, 126 file, 1,8 MB)

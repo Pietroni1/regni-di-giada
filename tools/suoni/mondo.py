@@ -1,5 +1,5 @@
 """I fondi ad anello e i versi del mondo di gioco (li suona godot/script/ambiente_sonoro.gd): vento, pioggia, grilli, fuoco,
-campanelle, sotterraneo, fornace; goccia, incudine, lamento, gufo, lupo, campana.
+campanelle, sotterraneo, fornace; canto, ossa e loti agli arrivi di Selva, Distesa e Lago; goccia, incudine, lamento, gufo, lupo, campana.
 Prima li calcolava il gioco a ogni ingresso: stesse idee e stessa intensità percepita (i volumi nel gioco non cambiano), ma
 in stereo, più lunghi (l'orecchio riconosce presto un giro corto) e con lo spazio attorno."""
 import numpy as np
@@ -176,6 +176,79 @@ def campanelle():
     ir = S.riverbero(SR, caso('santuario'), t60=((500, 1.8), (2000, 1.9), (8000, 0.9)), durata=2.8, anticipo=0.03, cresce=0.05, taglio=400)
     y = secco + S.convolvi(S.ondeggia(spazio, SR, rng), ir, giro=True)
     return S.a_livello(S.filtra(y, SR, ('alto', 500, 0.7), giro=True), SR, -21.1, -3.4, giro=True), SR
+
+
+def canto():
+    """La Selva: il Cantore. Il vento gli passa per la bocca e fa suonare le canne che ha in testa: frasi lunghe e piene d'aria, una quinta sull'altra (re, la,
+    mi: stanno bene con la musica di giorno e con quella di notte), due canne gravi che le tengono, e ogni tanto due steli che si toccano."""
+    n, secco, spazio = _tela(32)
+    rng = caso('canto'); durata = n / SR
+    frasi = ((0.4, 0.95, -0.25, [(0.0, 3.4, 're4', 0.62, {'dritta': True}), (3.4, 6.2, 'la4', 0.50, {'porta': 0.5})]),
+             (7.4, 0.70, 0.45, [(0.0, 4.6, 'la3', 0.60, {'dritta': True})]),
+             (11.4, 0.85, 0.05, [(0.0, 2.2, 'mi4', 0.50, {}), (2.2, 6.0, 're4', 0.66, {'porta': 0.6})]),
+             (17.0, 0.55, -0.55, [(0.0, 3.8, 'la4', 0.44, {'dritta': True})]),
+             (20.4, 0.95, 0.20, [(0.0, 4.2, 're4', 0.64, {}), (4.2, 6.6, 'mi4', 0.46, {'porta': 0.4})]),
+             (26.6, 0.65, -0.35, [(0.0, 4.4, 'la3', 0.58, {'dritta': True})]))
+    for quando, forza, lato, note in frasi:
+        y, prima = S.flauto([(a, b, hz(x), f, o) for a, b, x, f, o in note], rng, SR, vibrato=9.0, soffio=2.6, prima=0.8, dopo=0.9, respiro=0.05)
+        posa(secco, y * forza, (quando - prima) % durata, SR, lato); posa(spazio, y * forza * 0.8, (quando - prima) % durata, SR, -lato * 0.6)
+    for f, a, giro in ((hz('re3'), 0.085, [1, 2, 3]), (hz('la2'), 0.10, [1, 3, 4])):                      # le canne gravi: aria che risuona appena
+        for c in range(2):
+            g = S.onda_lenta(n, SR, rng, giro, 0.0, 1.0)
+            secco[c] += a * g * sum(S.rumore(n, SR, rng, lambda x, q=q: np.exp(-0.5 * ((x - f * q) / (1.2 + 0.8 * q)) ** 2)) * w for q, w in ((1, 1.0), (3, 0.35), (5, 0.14)))
+    aria = _tappeto(rng, n, 'vinyl_hiss', 0.40)
+    secco += 0.020 * aria * S.onda_lenta(n, SR, rng, [1, 2, 3, 5], 0.2, 1.0)
+    for quando, f, lato in ((2.1, 410, -0.7), (2.34, 452, -0.6), (12.9, 366, 0.65), (17.5, 505, -0.5), (17.62, 431, -0.45), (28.1, 388, 0.6)):
+        y = S.tubo(f, 0.25, rng, SR) * 0.07
+        posa(secco, y, quando, SR, lato); posa(spazio, y, quando, SR, lato)
+    ir = S.riverbero(SR, caso('radura'), t60=((125, 2.2), (500, 2.3), (2000, 1.7), (8000, 0.6)), durata=3.2, anticipo=0.05, cresce=0.05, taglio=160)
+    y = secco * 0.9 + 0.55 * S.convolvi(spazio, ir, giro=True)
+    return S.a_livello(S.filtra(y, SR, ('alto', 70, 0.7), giro=True), SR, -20.0, -3.4, giro=True), SR
+
+
+def ossa():
+    """La Distesa: il vento fra le costole del cobra. Le folate di `vento()`, più secche; quando crescono le ossa fischiano appena, cave, e i teli delle
+    carovane si gonfiano e sbattono."""
+    n, y, _ = _tela(28)
+    rng = caso('ossa'); durata = n / SR
+    tappeti = [_tappeto(rng, n, 'vinyl_hiss', k) for k in (0.16, 0.24, 0.34, 0.48, 0.66)]
+    folata = S.onda_lenta(n, SR, rng, [1, 2, 3, 5, 7], 0.08, 1.0)
+    for c in range(2):
+        g = np.clip(np.roll(folata, int(c * 0.3 * SR)) * (1 + 0.5 * S.rumore(n, SR, rng, S.banda(0.8, 4.4, 1.0))), 0, 1.3)
+        for i, x in enumerate(tappeti):
+            y[c] += x[c] * np.sqrt(np.clip(1 - np.abs(0.8 + 1.9 * g - i), 0, 1)) * (0.20 + 0.95 * g ** 1.5)
+    for base, giro, lato, forza in ((233.0, [1, 2, 3], -0.45, 0.42), (349.0, [1, 3, 4], 0.5, 0.30)):
+        sale = S.onda_lenta(n, SR, rng, giro, 0.0, 1.0)
+        fischio = S.bande_mobili(n, SR, rng, base * 2 ** (0.5 * sale * folata), 0.13, folata ** 2.2 * S.onda_lenta(n, SR, rng, giro, 0.0, 1.0), da=120.0, a=1500.0, per_ottava=9)
+        fischio *= forza / max(fischio.std() * 3.0, 1e-9)
+        y[0] += fischio * np.cos((lato + 1) * np.pi / 4); y[1] += fischio * np.sin((lato + 1) * np.pi / 4)
+    y /= y.std()
+    for quando, colpi, svelto, forza, lato in ((1.4, 7, 7.5, 0.8, -0.6), (6.2, 11, 9.0, 1.0, 0.3), (11.8, 5, 6.5, 0.6, 0.7), (15.0, 13, 10.0, 1.0, -0.4), (20.4, 8, 8.0, 0.8, 0.5), (24.6, 6, 7.0, 0.6, -0.2)):
+        t = quando
+        for k in range(colpi):
+            f = forza * np.sin(np.pi * (k + 0.6) / colpi) ** 0.8 * rng.uniform(0.45, 1.0)
+            m = int(0.16 * SR); q = np.arange(m) / SR
+            colpo = S.rumore(m, SR, rng, S.banda(130, 1500, 1.0)) * np.exp(-q / rng.uniform(0.018, 0.040)) + 0.7 * np.sin(2 * np.pi * rng.uniform(74, 104) * q) * np.exp(-q / 0.030)
+            posa(y, colpo * f * 1.1, t % durata, SR, lato)
+            t += rng.uniform(0.75, 1.3) / svelto
+    y = S.filtra(S.filtra(y, SR, ('alto', 90, 0.7), giro=True), SR, ('basso', 2600, 0.5), giro=True)
+    return S.a_livello(y, SR, -20.0, -3.4, giro=True), SR
+
+
+def loti():
+    """Il Lago: sotto i due loti di marmo. Ciotole sfiorate che cominciano dal niente e restano a lungo nell'aria, e gocce che cadono dai petali."""
+    n, secco, spazio = _tela(30)
+    rng = caso('loti'); durata = n / SR
+    for quando, nota, forza, lato in ((0.0, 'sol4', 0.9, -0.3), (4.2, 're5', 0.6, 0.4), (8.6, 'do5', 0.7, -0.5), (11.0, 'sol5', 0.32, 0.6), (14.8, 'fa4', 0.9, 0.1), (19.2, 'la4', 0.7, -0.4), (22.0, 'do5', 0.5, 0.5), (25.4, 're5', 0.45, -0.1)):
+        y = S.rintocco(hz(nota), 11.0, rng, SR, S.VETRO, t60=8.5, duro=0.10, doppi=0.0022, colpo=0.0)
+        t = np.arange(len(y)) / SR; y = y * dolce(np.clip(t / 1.3, 0, 1)) * dolce(np.clip((11.0 - t) / 3.0, 0, 1)) * forza
+        posa(secco, y, quando, SR, lato); posa(spazio, y * 0.6, quando, SR, -lato)
+    for _ in range(26):
+        y = S.bolla(rng.uniform(620, 1900), rng, SR) * rng.uniform(0.05, 0.22) ** 1.2; q = rng.uniform(0, durata); lato = rng.uniform(-0.8, 0.8)
+        posa(secco, y, q, SR, lato); posa(spazio, y * 1.4, q, SR, lato)
+    ir = S.riverbero(SR, caso('acqua ferma'), t60=((125, 2.2), (500, 2.8), (2000, 2.4), (8000, 1.0)), durata=3.6, anticipo=0.03, cresce=0.05, taglio=200)
+    y = secco * 0.75 + 0.75 * S.convolvi(S.ondeggia(spazio, SR, rng), ir, giro=True)
+    return S.a_livello(S.filtra(y, SR, ('alto', 160, 0.7), giro=True), SR, -21.0, -3.4, giro=True), SR
 
 
 def sotterraneo():

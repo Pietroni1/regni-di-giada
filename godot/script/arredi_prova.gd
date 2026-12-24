@@ -503,7 +503,7 @@ static func _pipistrelli(c: Cripta, rng: RandomNumberGenerator) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
-	mm.mesh = Corvi._volo()
+	mm.mesh = Corvi.forma("pipistrello")
 	mm.instance_count = voci.size()
 	for i in range(voci.size()):
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(voci[i][2])), voci[i][0]))
@@ -511,7 +511,7 @@ static func _pipistrelli(c: Cripta, rng: RandomNumberGenerator) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.name = "Pipistrelli"
 	mi.multimesh = mm
-	mi.material_override = Corvi._materiale(Color(0.02, 0.015, 0.03), 17.0, 0.22, false)
+	mi.material_override = Corvi._materiale(Corvi.MEMBRANA, 17.0, 0.70, false)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.extra_cull_margin = 24.0
 	c.add_child(mi)

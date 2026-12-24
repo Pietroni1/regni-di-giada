@@ -13,6 +13,7 @@ uniform vec3 fondo : source_color = vec3(0.04, 0.34, 0.46);
 uniform float intero = 1.0;                 // 0 = solo i colori del cielo e qualche stella (qualità bassa)
 uniform sampler2D sagome : filter_linear, repeat_disable;             // stessa griglia delle altezze
 uniform vec4 isole[8];                      // le isole sospese: centro e raggio (0 = nessuna)
+uniform vec4 anello = vec4(0.0);            // l'anello di luna (arrivi.gd): centro a pelo d'acqua e raggio. Sta nel piano x-y: con la sua immagine si chiude
 uniform sampler2D schermo : hint_screen_texture, filter_linear, repeat_disable;
 global uniform float notte;
 global uniform vec4 chi_gioca;
@@ -50,6 +51,12 @@ vec3 riflesso(vec3 p, vec3 r, mat4 vista, mat4 proiezione, float aspetto) {
 		if (e <= 0.0) continue;
 		float ti = (-b - sqrt(e)) / a;
 		if (ti > 0.0 && (preso < 0.5 || ti < t)) { t = ti + sqrt(e) / a * 0.35; preso = 1.0; }
+	}
+	if (anello.w > 0.0 && abs(r.z) > 0.001) for (int k = -1; k <= 1; k++) {
+		float ti = (anello.z + float(k) * 0.8 - p.z) / r.z;
+		if (ti <= 0.0 || (preso > 0.5 && ti > t)) continue;
+		vec2 q = p.xy + r.xy * ti - anello.xy;
+		if (q.y > 0.0 && abs(length(q) - anello.w) < 1.25) { t = ti; preso = 1.0; }
 	}
 	if (preso < 0.5) return col;
 	vec4 c = proiezione * (vista * vec4(p + r * t, 1.0));

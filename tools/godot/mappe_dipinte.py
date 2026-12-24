@@ -428,6 +428,114 @@ def mondo(G, anteprima):
 
 
 # ------------------------------------------------------------------ le mappe lontane
+# ---------------------------------------------------------------- gli arrivi scolpiti (godot/script/arrivi.gd), di faccia come gli alberi
+OSSO = (226, 212, 184, 255)
+
+
+def _volto(m, x, z, s, corona=True):
+    """Il Cantore, o un volto del coro: la testa, la corona di canne, gli occhi chiusi, la bocca dove passa la strada."""
+    m.disco(x + 1.6 * s, z + 0.6 * s, 6.0 * s, (14, 18, 48, 90))
+    if corona:
+        for k in range(-4, 5):
+            alto = (17.5 - abs(k) ** 1.5 * 0.75) * s
+            m.linea([(x + k * 1.15 * s, z - 9.5 * s), (x + k * 1.45 * s, z - alto)], 1.5 * s, INCHIOSTRO + (255,))
+            m.linea([(x + k * 1.15 * s, z - 9.5 * s), (x + k * 1.45 * s, z - alto)], 0.95 * s, (232, 196, 112, 255))
+    testa = [(x + math.sin(a) * (5.6 + 0.5 * math.cos(a)) * s, z - 5.4 * s - math.cos(a) * 6.0 * s) for a in np.linspace(0, math.tau, 40)]
+    m.d.polygon([m.p(*q) for q in testa], fill=(150, 152, 150, 255), outline=INCHIOSTRO + (255,))
+    m.linea(testa, 0.5 * s, INCHIOSTRO + (255,))
+    for sx in (-1, 1):
+        m.linea([(x + sx * (1.1 + 0.6 * k) * s, z - (7.4 - 0.55 * math.sin(math.pi * k / 4)) * s) for k in range(5)], 0.55 * s, INCHIOSTRO + (255,))
+    m.linea([(x, z - 8.6 * s), (x, z - 5.4 * s)], 0.8 * s, (112, 112, 116, 255))
+    bocca = [(x + math.sin(a) * 2.5 * s, z - 0.2 * s - math.cos(a) * 4.2 * s) for a in np.linspace(-math.pi / 2, math.pi / 2, 16)]
+    m.d.polygon([m.p(*q) for q in bocca + [(x + 2.5 * s, z + 0.6 * s), (x - 2.5 * s, z + 0.6 * s)]], fill=(48, 36, 40, 255), outline=INCHIOSTRO + (255,))
+    m.disco(x, z - 1.8 * s, 0.9 * s, (255, 206, 120, 255))
+
+
+def _paio(m, x, z, giro, s, lungo=4.9):
+    """Un paio di costole viste da sopra: una sbarra d'osso di traverso, un po' arcuata."""
+    c, n = math.cos(giro), math.sin(giro)
+    q = [(x + (lx * c + lz * n) * s, z + (lz * c - lx * n) * s) for lx, lz in ((-lungo, -1.3), (-lungo * 0.55, -0.2), (0, 0), (lungo * 0.55, -0.2), (lungo, -1.3))]
+    m.linea([(a + 0.9, b + 1.1) for a, b in q], 1.0 * s, (14, 18, 48, 70))
+    m.linea(q, 1.5 * s, INCHIOSTRO + (255,))
+    m.linea(q, 0.95 * s, OSSO)
+
+
+def _cranio(m, x, z, giro, s):
+    c, n = math.cos(giro), math.sin(giro)
+    punto = lambda lx, lz: (x + (lx * c + lz * n) * s, z + (lz * c - lx * n) * s)
+    orlo = [punto(math.sin(a) * (2.0 + 0.5 * math.cos(a - math.pi)), -math.cos(a) * 3.6) for a in np.linspace(0, math.tau, 30)]
+    m.d.polygon([m.p(a + 1.0, b + 1.2) for a, b in orlo], fill=(14, 18, 48, 90))
+    m.d.polygon([m.p(*q) for q in orlo], fill=OSSO, outline=INCHIOSTRO + (255,))
+    m.linea(orlo, 0.45, INCHIOSTRO + (255,))
+    for sx in (-1, 1):
+        m.disco(*punto(sx * 1.05, -0.9), 0.62 * s, (196, 70, 34, 255), INCHIOSTRO + (255,), 0.3)
+        m.linea([punto(sx * 1.3, 0.4), punto(sx * 2.9, 1.9), punto(sx * 3.0, 3.2)], 0.7 * s, INCHIOSTRO + (255,))
+
+
+def _portale(m, x, z, s):
+    for sx in (-1, 1):
+        m.linea([(x + sx * 2.4 * s, z), (x + sx * 2.3 * s, z - 5.0 * s)], 1.3 * s, INCHIOSTRO + (255,))
+        m.linea([(x + sx * 2.4 * s, z), (x + sx * 2.3 * s, z - 5.0 * s)], 0.8 * s, (202, 62, 48, 255))
+    m.linea([(x - 3.6 * s, z - 5.5 * s), (x, z - 5.1 * s), (x + 3.6 * s, z - 5.5 * s)], 1.7 * s, INCHIOSTRO + (255,))
+    m.linea([(x - 3.4 * s, z - 5.4 * s), (x, z - 5.0 * s), (x + 3.4 * s, z - 5.4 * s)], 1.0 * s, (202, 62, 48, 255))
+
+
+def arrivo_scolpito(m, M, mid, cx, cz):
+    ax, az = cx + float(M['arrivo']['x']), cz + float(M['arrivo']['z'])
+    for x, z, giro, s in sorted(M.get('reliquie', []), key=lambda q: q[1]):
+        if mid == 'selva':
+            _volto(m, cx + x, cz + z, s * 1.7)
+        elif mid == 'lago':
+            _portale(m, cx + x, cz + z, s * 1.7)
+        else:
+            for lz in (8.0, 6.3, 4.6):
+                _paio(m, cx + x + lz * math.sin(giro) * s, cz + z + lz * math.cos(giro) * s, giro, s * 0.62)
+            _cranio(m, cx + x, cz + z, giro, s * 0.9)
+    if mid == 'selva':
+        m.disco(ax - 7.0, az - 6.4, 4.2, (14, 18, 48, 90))
+        m.disco(ax - 7.5, az - 7.0, 3.8, (172, 138, 84, 255), INCHIOSTRO + (255,), 0.5)
+        m.disco(ax - 7.5, az - 7.0, 1.0, (120, 92, 56, 255), INCHIOSTRO + (220,), 0.3)
+        _volto(m, ax, az + 29.0, 1.35)
+    elif mid == 'distesa':
+        S = M['scheletro']
+        for v in S['vertebre']:
+            m.disco(ax + v[0], az + v[2], 1.3 * v[5], OSSO, INCHIOSTRO + (255,), 0.35)
+        dorso = sorted((c for c in S['costole']), key=lambda c: c[1])
+        m.linea([(ax + c[0], az + c[1]) for c in dorso], 2.0, INCHIOSTRO + (255,))
+        for c in dorso:
+            _paio(m, ax + c[0], az + c[1], c[2], c[3])
+        m.linea([(ax + c[0], az + c[1]) for c in dorso], 1.2, OSSO)
+        x, z, giro, s = S['cappuccio']
+        for k in range(-3, 4):                       # le costole del cappuccio, coricate tutte da una parte
+            lz, lungo = k * 1.9, 7.0 - 0.55 * k * k
+            q = [(ax + x + (lx * math.cos(giro) + (lz * (1 + 0.05 * lx)) * math.sin(giro)) * s, az + z + ((lz * (1 + 0.05 * lx)) * math.cos(giro) - lx * math.sin(giro)) * s) for lx in (0, lungo * 0.5, lungo)]
+            m.linea(q, 1.3, INCHIOSTRO + (255,)); m.linea(q, 0.8, OSSO)
+        m.linea([(ax + x - 6.2 * math.sin(giro), az + z - 6.2 * math.cos(giro)), (ax + x + 6.2 * math.sin(giro), az + z + 6.2 * math.cos(giro))], 1.9, INCHIOSTRO + (255,))
+        m.linea([(ax + x - 6.0 * math.sin(giro), az + z - 6.0 * math.cos(giro)), (ax + x + 6.0 * math.sin(giro), az + z + 6.0 * math.cos(giro))], 1.2, OSSO)
+        x, z, giro, s = S['cranio']
+        _cranio(m, ax + x, az + z, giro, s)
+    elif mid == 'lago':
+        for sx in (-1, 1):                           # i due loti che si inchinano sulla strada
+            q = [(ax + sx * 11.6, az + 10.0), (ax + sx * 12.0, az + 4.0), (ax + sx * 9.8, az + 0.2), (ax + sx * 7.2, az + 1.6)]
+            m.linea(q, 1.5, INCHIOSTRO + (255,)); m.linea(q, 0.9, (190, 214, 190, 255))
+            for fondo in (True, False):              # una campana di cinque petali che guarda in giù
+                for k in (-2, 2, -1, 1, 0):
+                    g = k * 0.42 + sx * 0.25; l = 4.6 - 0.35 * abs(k)
+                    q = [(ax + sx * 7.0 + math.sin(g) * l * t + math.cos(g) * w, az + 1.8 + math.cos(g) * l * t - math.sin(g) * w) for t, w in ((0, -0.2), (0.45, -1.0), (0.8, -0.75), (1, 0), (0.8, 0.75), (0.45, 1.0), (0, 0.2))]
+                    if fondo:
+                        m.linea(q, 0.9, INCHIOSTRO + (255,), True)
+                    else:
+                        m.d.polygon([m.p(*e) for e in q], fill=(252, 236, 240, 255) if k % 2 == 0 else (244, 206, 218, 255))
+                        m.linea([q[0], q[3]], 0.25, (222, 168, 188, 255))
+        r, z = 14.0, cz - 63.0                       # l'anello di luna, e la metà che gli dà l'acqua
+        giu = [(cx + math.cos(a) * r, z + math.sin(a) * r) for a in np.linspace(0, math.pi, 40)]
+        su = [(cx + math.cos(a) * r, z - math.sin(a) * r) for a in np.linspace(0, math.pi, 40)]
+        m.linea(giu, 2.4, (236, 244, 248, 110))
+        m.linea(su, 3.6, INCHIOSTRO + (255,)); m.linea(su, 2.6, (232, 232, 238, 255))
+        for a in (0.5, 1.25, 2.2, 2.7):
+            m.linea([(cx + math.cos(a) * (r - 1.2), z - math.sin(a) * (r - 1.2)), (cx + math.cos(a + 0.05) * (r + 1.2), z - math.sin(a + 0.05) * (r + 1.2))], 0.6, (222, 176, 84, 255))
+
+
 def lontana(G, mid, griglie, anteprima):
     M = G['MAPPE'][mid]
     g = M['griglia']
@@ -475,9 +583,9 @@ def lontana(G, mid, griglie, anteprima):
             m.linea([(cx + x1, cz + z1), (cx + x2, cz + z2)], 3.6, INCHIOSTRO + (200,))
             m.linea([(cx + x1, cz + z1), (cx + x2, cz + z2)], 2.6, (232, 222, 204, 255))
     elif M.get('arrivo') and not M.get('citta'):
-        pts = []                                     # il sentiero dall'arrivo al centro (serpeggia come in esporta.mjs)
+        pts = [(cx + x, cz + z) for x, z in M.get('strada', [])]        # il sentiero dall'arrivo al centro (stradaMappa in shared/mappe.js)
         z = float(M['arrivo']['z'])
-        while z < 6:
+        while z < 6 and not M.get('strada'):
             pts.append((cx + math.sin(z * 0.03) * 10, cz + z))
             z += 3
         if len(pts) > 1:
@@ -542,7 +650,13 @@ def lontana(G, mid, griglie, anteprima):
                 q = hexa(tn[int(r.integers(len(tn)))])
                 col = tuple(int(col[i] * q[i] / 255) for i in range(3))
             m.albero(sp, e[0], e[2], e[3] * (0.85 if sp == 'bambu' else 1.0), col)
+    if M.get('reliquie'):
+        arrivo_scolpito(m, M, mid, cx, cz)
     for u in M.get('urti', []) or []:
+        if mid == 'selva':                           # le guance del Cantore e la canna cava: ci sono già
+            continue
+        if mid == 'lago' and abs(float(u.get('z', 0)) + 63) < 0.5:
+            continue
         x, z = float(u.get('x', 0)), float(u.get('z', 0))
         if u.get('t') in ('b', 'box') and M.get('citta'):          # nelle Vestigia sono muri in rovina, non tetti
             m.quadro(cx + x, cz + z, float(u['hw']), float(u['hd']), math.cos(float(u.get('rot', 0))), math.sin(float(u.get('rot', 0))), (156, 150, 158, 255), INCHIOSTRO + (255,))

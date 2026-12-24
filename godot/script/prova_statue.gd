@@ -1,6 +1,6 @@
 extends Node3D
 ## Le statue senza server, montate dalle stesse funzioni del gioco, di giorno e di notte, da vicino e da lontano.
-##   tools/banco/scena.sh prova_statue nome [--cosa=re0,re1,re2,re3,dolente,rotta,giurato,leone,leonessa,mano,drago,fenice,tigre,guerriero,guardiano]
+##   tools/banco/scena.sh prova_statue nome [--cosa=re0,re1,re2,re3,dolente,rotta,giurato,leone,leonessa,mano,drago,fenice,tigre,guerriero,guardiano,corvi]
 ##         [--ora=giorno|notte|tutte, oppure cripta|custode|forgia: l'aria, le luci e la passata finale di quella Prova] [--giri=25,180] (da che parte si guarda, gradi) [--dist=1.0] (1 = figura intera; 0.4 da vicino) [--alza=0.0]
 ## Esce una foto per statua, ora e giro nella cartella del banco. La luce è alla buona: quella vera si giudica nel gioco.
 
@@ -82,6 +82,23 @@ func _fai(chi: String) -> Array:
 		"drago", "fenice", "tigre":
 			g.add_child(Edifici.centro_piazza(chi, {"drago": Color(0.2, 0.6, 0.5), "fenice": Color(0.8, 0.3, 0.2), "tigre": Color(0.8, 0.7, 0.4)}[chi]))
 			return [g, 4.6, 3.0]
+		"corvi":                 # i tre posati, i tre in volo e i due pipistrelli di corvi.gd
+			Edifici.cilindro(0.05, 0.07, 2.6, Vector3(0, 0.62, 0), Edifici.legno(Color(0.24, 0.18, 0.13)), g, 8).rotation.z = PI / 2.0
+			for k in range(8):
+				var u := MeshInstance3D.new()
+				var posato: bool = k < 3
+				var topo: bool = k > 5
+				u.mesh = Corvi.forma("posato" if posato else ("pipistrello" if topo else "volo"))
+				var m := Corvi._materiale(Corvi.MEMBRANA if topo else Corvi.PENNE, 17.0 if topo else 8.5, 0.70 if topo else 0.55, false)
+				m.set_shader_parameter("orbita", false)
+				m.set_shader_parameter("posato", posato)
+				m.set_shader_parameter("fase_libera", 0.13 * k)
+				u.material_override = m
+				u.position = Vector3(-0.8 + 0.75 * k, 0.69, 0) if posato else (Vector3(-0.7 + 1.4 * (k - 6), 2.75, 0) if topo else Vector3(-1.45 + 1.45 * (k - 3), 1.75 + 0.2 * (k % 2), -0.3))
+				u.scale = Vector3.ONE * (0.6 if topo else 1.0)
+				u.rotation.y = 0.6 * k
+				g.add_child(u)
+			return [g, 3.0, 3.6]
 		_:
 			var pietra: Dictionary = Cripta.PIETRE["bronzo" if chi == "guardiano" else "terracotta"]
 			Statue.crea(chi, pietra.merged({"fiamma": Vector4(0, 0.12, 0.62, 2.5), "fiamma_colore": Color(1.0, 0.70, 0.38)}), g)

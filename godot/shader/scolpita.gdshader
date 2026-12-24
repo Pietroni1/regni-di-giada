@@ -21,6 +21,7 @@ uniform float verderame = 1.0;      // quanta patina: poca dove il fuoco e le ma
 uniform float lucida = 0.0;         // giada, pietra levigata
 uniform vec4 fiamma = vec4(0.0);    // una fiamma che la rischiara da vicino, senza una luce vera: dove sta (metri della statua) e fin dove arriva (0 = nessuna)
 uniform vec3 fiamma_colore : source_color = vec3(0.4, 0.8, 1.0);
+uniform float velo : hint_range(0.0, 1.0) = 0.0;      // alabastro: quanto la luce della fiamma passa dall'altra parte
 // la pietra dipinta (texture/pietra.png, tools/godot/pietra_dipinta.py) stesa sui tre piani: colpi di scalpello, scaglie, buchi, licheni. Per le cose grandi, che si toccano col naso
 uniform sampler2D pelle : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float forza_pelle = 0.0;    // 0 = niente
@@ -47,6 +48,11 @@ void vertex() {
 	seme = fract(dot(MODEL_MATRIX[3].xz, vec2(0.1371, 0.2917))) * 40.0;
 }
 
+// Una riga d'acqua che scende: fitta di traverso, lunghissima in giù, e solo a tratti.
+float cola(vec2 p) {
+	return smoothstep(0.55, 0.80, rum(vec2(p.x * 5.5, p.y * 0.45))) * smoothstep(0.35, 0.65, rum(vec2(p.x * 1.3 + 3.0, p.y * 0.3 + 5.0)));
+}
+
 void fragment() {
 	vec3 mondo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
@@ -61,6 +67,8 @@ void fragment() {
 	c = mix(c, c * vec3(1.10, 1.02, 0.88), smoothstep(0.45, 0.70, rum3(q * 1.7 + 9.0)));
 	c = mix(c, c * vec3(0.86, 0.94, 1.12), smoothstep(0.55, 0.30, media));
 	c *= 0.93 + 0.12 * fine;
+	// quanti metri copre un punto dello schermo
+	float passo = 0.85 * max(length(dFdx(ps)), length(dFdy(ps)));
 	// i conci
 	float fuga = 0.0, tono = 0.0;
 	vec3 storta = vec3(0.0), salto = vec3(0.0);
@@ -100,13 +108,15 @@ void fragment() {
 	c = mix(c, c * mix(vec3(0.34, 0.50, 0.56), vec3(1.10, 1.14, 1.0), smoothstep(0.55, 1.0, pieghe) * 0.45 + smoothstep(0.30, 0.75, spigolo) * 0.55), giada);
 	// le colature: righe scure che scendono dove la superficie è a picco
 	float giu = 1.0 - abs(n.y);
-	float lungo = dot(q.xz, normalize(vec2(n.z, -n.x) + 1e-4));
-	float riga = smoothstep(0.55, 0.80, rum(vec2(lungo * 5.5, q.y * 0.45))) * smoothstep(0.35, 0.65, rum(vec2(lungo * 1.3 + 3.0, q.y * 0.3 + 5.0)));
+	// (due piani mescolati secondo la faccia: una coordinata sola, girata con la normale che cambia un poco da un vertice all'altro, disegnava curve di livello su tutta la pietra)
+	vec2 verso = pow(abs(n.zx), vec2(3.0)) + 1e-4;
+	float riga = dot(verso / (verso.x + verso.y), vec2(cola(q.xy), cola(q.zy)));
 	c = mix(c, c * vec3(0.44, 0.45, 0.50), riga * giu * colature);
-	// crepe sottili, mai meno di un pixel e mezzo
+	// crepe sottili, mai meno di un pixel e mezzo. Il pixel si misura sui metri, non sulle celle, la cui derivata salta sul filo e dove cambia il piano (lì niente crepa); e nascono e
+	// si spengono con un rumore continuo: accese cella per cella ne restava spesso mezza, e il gradino in mezzo disegnava un tratteggio a scacchi
 	vec2 v = celle(piano(q, n) * 0.85 + media * 0.5);
-	float largo = max(0.012, fwidth(v.x) * 1.4);
-	float crepa = smoothstep(largo, 0.0, v.x) * step(0.45, v.y) * (0.012 / largo) * crepe;
+	float largo = max(0.012, passo * 1.6);
+	float crepa = smoothstep(largo, 0.0, v.x) * smoothstep(0.43, 0.57, rum3(q * 1.25 + 31.0)) * (0.012 / largo) * crepe * step(fwidth(v.x), passo * 8.0);
 	c *= 1.0 - 0.72 * crepa;
 	float ruvida = mix(0.92, 0.32, giada), met = 0.0;
 	if (metallo > 0.0) {
@@ -132,14 +142,15 @@ void fragment() {
 	METALLIC = met * (1.0 - mu);
 	SPECULAR = 0.28;
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * storta, 0.0)).xyz);
-	NORMAL = rilievo(NORMAL, VERTEX, media * 0.55 + fine * 0.20 - crepa * 0.8 + mu * 0.5 * fine + (alto_pelle - 0.5) * 1.5 - fuga * 0.9, 0.028);
+	NORMAL = rilievo(NORMAL, VERTEX, media * 0.55 + fine * 0.20 - crepa * 0.8 * smoothstep(0.0055, 0.0025, passo) + mu * 0.5 * fine + (alto_pelle - 0.5) * 1.5 - fuga * 0.9, 0.028);
 	// di notte un filo di luna sui bordi stacca la figura dal buio
 	float bordo = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
 	EMISSION = vec3(0.30, 0.40, 0.85) * bordo * notte * 0.13 * (0.3 + 0.7 * pieghe) * (0.5 + 0.5 * clamp(n.y + 0.4, 0.0, 1.0))
 		+ altro_luce * forza_luce * al * mix(0.33, 1.0, notte) * (0.8 + 0.2 * sin(TIME * 1.7 + seme));
 	if (fiamma.w > 0.0) {
 		float lontana = length(alla_fiamma);
-		float arriva = pow(clamp(1.0 - lontana / fiamma.w, 0.0, 1.0), 1.8) * (0.12 + 0.88 * clamp(dot(alla_fiamma / max(lontana, 0.001), normalize(normale_sua)) * 0.85 + 0.15, 0.0, 1.0));
+		float verso_lei = dot(alla_fiamma / max(lontana, 0.001), normalize(normale_sua));
+		float arriva = pow(clamp(1.0 - lontana / fiamma.w, 0.0, 1.0), 1.8) * (0.12 + 0.88 * clamp(verso_lei * 0.85 + 0.15, 0.0, 1.0) + velo * clamp(0.35 - verso_lei, 0.0, 1.0) * (0.45 + 0.75 * pieghe));
 		EMISSION += (c + 0.02) * fiamma_colore * arriva * mix(0.7, 4.2, notte) * (0.86 + 0.09 * sin(TIME * 9.0 + seme) + 0.05 * sin(TIME * 23.0 + seme * 3.0));
 	}
 }

@@ -86,7 +86,8 @@ function pianteMappa(id) {
   for (const sp of Object.keys(T.piante)) liste[sp] = [];
   const est = m.tipo === 'arena' ? 118 : m.raggio + 46, passo = T.fitta;
   const vuoti = [];   // spiazzi senza piante: arrivo e obelischi
-  if (m.arrivo) vuoti.push([m.arrivo.x, m.arrivo.z, 22]);
+  if (m.arrivo) vuoti.push([m.arrivo.x, m.arrivo.z, m.spoglio || 22]);
+  for (const v of m.radure || []) vuoti.push(v);
   for (const o of m.obelischi || []) vuoti.push([o[1], o[2], 10]);
   for (const p of m.pietre || []) for (const [x, z, r] of M.piediPietra(p)) vuoti.push([x, z, r + 1.2]);
   if (m.citta) {
@@ -103,8 +104,8 @@ function pianteMappa(id) {
     if (d > est) continue;
     if (m.tipo === 'arena' && d < 84) continue;
     if (vuoti.some(([vx, vz, vr]) => Math.hypot(px - vx, pz - vz) < vr)) continue;
-    // sentiero libero dall'arrivo verso il centro (serpeggia appena)
-    if (m.arrivo && pz > m.arrivo.z && pz < 30 && Math.abs(px - Math.sin(pz * 0.03) * 10) < 5) continue;
+    // sentiero libero dall'arrivo verso il centro (nella Selva e nella Distesa è proprio quello dipinto)
+    if (m.arrivo && pz > m.arrivo.z && pz < 30 && Math.abs(px - (m.dritto ? M.stradaMappa(m, pz) : Math.sin(pz * 0.03) * 10)) < (m.dritto ? 4 : 5)) continue;
     if (m.terreno.forma === 'lago') {
       // le piante stanno solo sulle isole, mai su spiazzi e passerelle
       if (M.altezzaMappa(m.cx + px, m.cz + pz) < m.terreno.acqua + 0.45) continue;
@@ -212,6 +213,8 @@ function mappe() {
     for (let j = 0; j < lato; j++) for (let i = 0; i < lato; i++) h[j * lato + i] = M.altezzaMappa(x0 + i * PASSO_M, z0 + j * PASSO_M);
     griglieMappe.push(Buffer.from(h.buffer));
     const { branchi, ...resto } = m;   // `terreno` serve anche al client (acqua, spiazzi e passerelle del lago)
+    // la strada dall'arrivo al centro, per chi dipinge la mappa
+    if (m.dritto) resto.strada = Array.from({ length: Math.ceil((6 - m.arrivo.z) / 3) }, (_, i) => m.arrivo.z + i * 3).map(z => [r2(M.stradaMappa(m, z)), z]);
     out[id] = { ...resto, id, griglia: { x0, z0, lato, passo: PASSO_M, offset: offsetMappe }, vegetazione: pianteMappa(id), rupi: rupiMappa(id) };
     offsetMappe += h.byteLength;
   }
