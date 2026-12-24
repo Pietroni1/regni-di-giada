@@ -6,8 +6,10 @@
     python3 tools/gesti/bestie.py --foglio=cartella lupo:attacco … # solo i fogli di prova (di lato e da dietro), senza Godot e senza scrivere nulla
     python3 tools/gesti/bestie.py --controlla                      # quello che c'è nei file è quello che scriverebbe questo script?
 
-Nei .glb si toccano SOLO le animazioni che stanno in GESTI, e al passo e alla corsa delle creature importate si aggiunge il fotogramma che mancava
-in fondo (Glb.chiudi_ciclo): mesh, pelli, texture e le altre azioni restano uguali byte per byte (lo script lo verifica prima di scrivere).
+Nei .glb si toccano SOLO le animazioni che stanno in GESTI; al passo e alla corsa delle creature importate si aggiunge il fotogramma che mancava
+in fondo (Glb.chiudi_ciclo), e a fermo, passo e corsa delle bestie scolpite (effetti/belve.py) la traccia della mandibola (FAUCI). Mesh, pelli, texture
+e il resto restano uguali byte per byte (lo script lo verifica prima di scrivere). Dopo aver rifatto una bestia con belve.py va rilanciato: dove poggia,
+dove morde e come cade si misurano dalla sua pelle.
 Regole e misure dei gesti: note/gesti.md, sezione «Bestie».
 
 Come si disegna un gesto. È una tabella di pose nel tempo; ogni comando passa liscio da una posa all'altra (Hermite monotona: agli estremi si ferma,
@@ -16,6 +18,8 @@ posa di partenza, che è il primo fotogramma di «fermo»: perciò {} all'inizio
     bacino (lato, su, avanti) · bacino_r, dorso, petto, collo, testa (muso in su, gira a sinistra, pende a destra) · coda, coda2 (su, a destra)
     as ad ps pd (zampa anteriore/posteriore sinistra/destra: lato, su, avanti rispetto a dov'era piantata) · as_f… (gradi: tallone su) ·
     as_s… (0 = piantata a terra, 1 = va col corpo)
+La bocca sta in una fila a parte del gesto, `fauci=[(quando, gradi), …]`: scatta più svelta del corpo, e una posa in più prima del colpo ne sposterebbe
+l'istante «a segno». La muove solo chi ha la mandibola (l'osso `jaw`): si spalanca nel caricamento e si serra sul colpo.
 Le zampe le piega lo script: restano dove sono piantate qualunque cosa faccia il corpo, e se il corpo va troppo in là si alza il tallone; quelle
 alzate piegano gomito e polso solo finché la pelle regge (`tenuta`, `polso`).
 """
@@ -166,7 +170,7 @@ class Quadrupede:
         self.i = sk.indice
         self.H = float(self.P[self.i['leg_fL_up']][1])
         v, tri, capi = sk.pelle_mossa(g[None]); v = v[0]
-        self.suolo = float(v[:, 1].min())
+        self.suolo = float(v[:, 1].min()); self.regge, self.affonda = sk.che_regge()
         self.dita, self.punte = {}, {}
         for z, (_, _, c, _) in ZAMPE.items():                    # il punto della zampa che sta a terra, e la punta delle dita
             p = v[capi == self.i[c]]
@@ -194,6 +198,8 @@ class Quadrupede:
             Q[figlio] = Q[padre] + np.einsum('fab,b->fa', D[padre], P[i[figlio]] - P[i[padre]])
         for figlio, padre, com in (('spine', 'hips', 'dorso'), ('chest', 'spine', 'petto'), ('neck', 'chest', 'collo'), ('head', 'neck', 'testa')):
             attacca(figlio, padre, rotazione(c[com]))
+        if 'jaw' in i:                                                                 # la mandibola gira sulla sua cerniera, sotto le orecchie
+            attacca('jaw', 'head', giro(0, c['fauci']))
         for figlio, padre, com in (('tail1', 'hips', 'coda'), ('tail2', 'tail1', 'coda2')):
             attacca(figlio, padre, rotazione(np.stack([-c[com][:, 0], c[com][:, 1], np.zeros(f)], 1)))
         self.scivola = {}
@@ -239,7 +245,7 @@ class Creatura:
         self.i = i = sk.indice
         self.H = float(self.P[i['Hips']][1])
         v, tri, capi = sk.pelle_mossa(sk.globali(sk.base_t[None], sk.base_r[None], sk.base_s[None])); v = v[0]
-        self.suolo = float(v[:, 1].min())
+        self.suolo = float(v[:, 1].min()); self.regge, self.affonda = sk.che_regge()
         self.punte = {}
         for m in ('LeftHand', 'RightHand'):                        # la mano: il centro delle dita
             p = v[capi == i[m]]
@@ -337,11 +343,12 @@ def a_segno(punto, tempi, carica, colpo):
 CODA_LENTA = {'coda': 0.05, 'coda2': 0.10, 'testa': 0.015}
 
 
-def gesto(dura, colpisce, pose, ritardi=CODA_LENTA, resta=False, cade=None, tieni=None):
+def gesto(dura, colpisce, pose, ritardi=CODA_LENTA, resta=False, cade=None, tieni=None, fauci=None):
     """`resta`: finisce nell'ultima posa invece di tornare alla partenza. `cade`: [(da, 0), (tocca, 0), (rimbalzo, quanto), …]: da lì in poi l'altezza del corpo
     non è quella scritta ma quella a cui la pelle tocca terra, qualunque sia la mole della bestia. `tieni`: (da, a), il tratto dei lanci in cui la creatura
-    trattiene il colpo: il gioco lo fa durare quanto la barra di quel lancio (bestia.gd)."""
-    return {'dura': dura, 'colpisce': colpisce, 'pose': pose, 'ritardi': ritardi, 'resta': resta, 'cade': cade, 'tieni': tieni}
+    trattiene il colpo: il gioco lo fa durare quanto la barra di quel lancio (bestia.gd). `fauci`: [(quando, gradi), …], quanto si apre la bocca (0 = come da
+    fermo): una fila sua, perché scatta più svelta del corpo; la muove solo chi ha la mandibola (l'osso `jaw`, che mette effetti/belve.py)."""
+    return {'dura': dura, 'colpisce': colpisce, 'pose': pose, 'ritardi': ritardi, 'resta': resta, 'cade': cade, 'tieni': tieni, 'fauci': fauci}
 
 
 def varia(g, dura=None, forza=1.0, **altro):
@@ -355,7 +362,7 @@ def varia(g, dura=None, forza=1.0, **altro):
             d[n] = tuple(x * m for x in v) if isinstance(v, tuple) else v * m
         pose.append((round(p[0] * k, 4), d) + tuple(p[2:]))
     return {**g, 'dura': pose[-1][0], 'pose': pose, 'cade': [(t * k, y) for t, y in g['cade']] if g['cade'] else None,
-            'tieni': tuple(t * k for t in g['tieni']) if g['tieni'] else None}
+            'tieni': tuple(t * k for t in g['tieni']) if g['tieni'] else None, 'fauci': [(t * k, x) for t, x in g['fauci']] if g['fauci'] else None}
 
 
 def specchia(g):
@@ -383,6 +390,9 @@ def ritocca(g, da, **comandi):
 
 BRACCIA = ('bs', 'bd', 'vs', 'vd')
 GESTI = {}
+# La bocca nelle azioni che vengono da Blender, a frazioni del ciclo: respira da fermo, ansima di passo e di corsa. Ci vuole in OGNI azione di chi ha la mandibola:
+# il lettore di Godot un osso senza traccia non lo rimette a posto, e chi ha morso resterebbe a bocca aperta.
+FAUCI = {'fermo': [(0, 0), (.32, 3.2), (.55, 3.5), (1, 0)], 'passo': [(0, 5), (.25, 8), (.5, 5), (.75, 8), (1, 5)], 'corsa': [(0, 14), (.25, 20), (.5, 14), (.75, 20), (1, 14)]}
 
 # --- lupi, segugi, volpi -------------------------------------------------------------------------------------------------------------------
 # Il lupo si schiaccia, porta le spalle indietro, e si butta a mordere: le zampe davanti saltano in avanti, strattona, e torna un passo alla volta.
@@ -398,7 +408,7 @@ GESTI['lupo:attacco'] = gesto(1.1, 'head', [
     (0.84, {'bacino': (0, -.06, .06), 'as': (0, 0, 0), 'as_f': 0, 'ad': (0, .11, .24), 'ad_f': 25}),
     (0.95, {'bacino': (0, -.01, .01), 'ad': (0, 0, 0), 'ad_f': 0}),
     (1.10, {}),
-])
+], fauci=[(0, 0), (.14, 6), (.33, 31), (.385, 37), (.445, 2), (.63, 3), (.76, 11), (.92, 5), (1.10, 0)])
 
 # La zampata: si alza davanti, apre la zampa destra accanto al muso e la cala di traverso, col busto che gira dentro.
 GESTI['lupo:attacco_2'] = gesto(1.1, 'paw_fR', [
@@ -414,7 +424,7 @@ GESTI['lupo:attacco_2'] = gesto(1.1, 'paw_fR', [
     (0.92, {'bacino': (0, -.02, 0), 'ad': (0, 0, 0), 'ad_f': 0, 'as': (0, .07, .05), 'as_f': 15}),
     (1.01, {'bacino': (0, 0, 0), 'as': (0, 0, 0), 'as_f': 0}),
     (1.10, {}),
-])
+], fauci=[(0, 0), (.14, 5), (.33, 20), (.46, 29), (.62, 24), (.82, 9), (1.10, 0)])
 GESTI['lupo_capo:attacco'] = varia(GESTI['lupo:attacco'], 1.15, 1.0, testa=1.15)
 GESTI['lupo_capo:attacco_2'] = varia(GESTI['lupo:attacco_2'], 1.15, 1.05)
 GESTI['sciacallo:attacco'] = varia(GESTI['lupo:attacco'], 1.0, .95)
@@ -444,7 +454,7 @@ SOBBALZO = gesto(0.45, None, [
     (0.10, {'bacino': (.05, -.12, -.10), 'bacino_r': (1, -3, 4), 'dorso': (0, -5, 3), 'petto': (3, -6, 3), 'collo': (17, -12, 6), 'testa': (6, -10, 12), 'coda': (-14, 8), 'coda2': (-10, 6)}),
     (0.19, {'bacino': (.03, -.12, -.06), 'bacino_r': (-3, -2, 2), 'dorso': (-2, -3, 1), 'petto': (0, -3, 1), 'collo': (2, -7, 3), 'testa': (-8, -6, 6)}),
     (0.45, {}),
-], ritardi={'coda': 0.03, 'coda2': 0.06})
+], ritardi={'coda': 0.03, 'coda2': 0.06}, fauci=[(0, 0), (.09, 24), (.20, 15), (.45, 0)])
 
 # La morte: il colpo la fa alzare di testa, le zampe davanti cedono, il corpo si piega su un fianco, cade, rimbalza appena; la testa e la coda
 # arrivano ultime.
@@ -460,7 +470,7 @@ MORTE = gesto(1.5, None, [
     (1.02, {'bacino': (-.27, -.58, .04), 'bacino_r': (0, 5, 86), 'collo': (-4, -9, 4), 'testa': (-8, -8, 4), 'coda': (-10, 26), 'coda2': (-6, -9)}),
     (1.50, {'bacino': (-.27, -.59, .04), 'bacino_r': (0, 5, 87), 'dorso': (-2, 0, 2), 'petto': (-2, -2, 2), 'collo': (-8, -9, 4), 'testa': (-10, -8, 4), 'coda': (-12, 26), 'coda2': (-8, -9),
             'as': (-.12, .10, .14), 'as_f': 55, 'ad': (.02, .08, .24), 'ad_f': 50, 'ps': (-.12, .08, .04), 'ps_f': 40, 'pd': (.02, .06, .12), 'pd_f': 35}),
-], ritardi={}, resta=True, cade=[(0.25, 0), (0.80, 0), (0.90, .05), (1.02, 0), (1.5, 0)])
+], ritardi={}, resta=True, cade=[(0.25, 0), (0.80, 0), (0.90, .05), (1.02, 0), (1.5, 0)], fauci=[(0, 0), (.14, 28), (.42, 12), (.70, 22), (.82, 13), (.92, 21), (1.06, 15), (1.5, 18)])
 for _s in ('lupo', 'lupo_capo', 'sciacallo'):
     GESTI[_s + ':colpito'] = SOBBALZO
     GESTI[_s + ':morte'] = MORTE
@@ -894,12 +904,13 @@ def tempi_di(g):
 
 def muovi(corpo, g, tempi):
     c = comandi(g['pose'], tempi, corpo.quali, g['ritardi'], g['resta'])
+    c['fauci'] = curva(g['fauci'] or [(0, 0)], tempi)
     if g['cade']:
         da, tocca = g['cade'][0][0], g['cade'][1][0]
         salto = curva(g['cade'], tempi)
         quanto = np.clip((tempi - da) / (tocca - da), 0, 1); quanto = quanto * quanto
         for _ in range(3):                                          # le zampe seguono il corpo: due o tre giri e il punto più basso sta a terra
-            sotto = corpo.sk.pelle_mossa(corpo.sk.globali(*corpo.muovi(c)))[0][..., 1].min(1) - corpo.suolo
+            sotto = np.partition(corpo.sk.pelle_mossa(corpo.sk.globali(*corpo.muovi(c)))[0][:, corpo.regge, 1], corpo.affonda, 1)[:, corpo.affonda] - corpo.suolo
             manca = salto - sotto / corpo.H
             c['bacino'][:, 1] += np.where(manca > 0, manca * np.clip((tempi - da) / 0.08, 0, 1), manca * quanto)
     return corpo.muovi(c)
@@ -956,7 +967,7 @@ def foglio(corpo, nome, g, dove, istanti=12, viste=VISTE):
         f.paste(p, (0, y)); y += p.height
     os.makedirs(dove, exist_ok=True)
     f.save(os.path.join(dove, nome.replace(':', '_') + '.png'))
-    v = corpo.sk.pelle_mossa(m['G'][::4])[0]
+    v = corpo.sk.pelle_mossa(m['G'][::4])[0][:, corpo.regge]
     print('%-26s dura %.2f  a segno %.3f (%.1f m/s)  sotto terra %.1f cm%s' % (
         nome, g['dura'], m.get('segno', -1), m.get('veloce', 0), max(0, corpo.suolo - v[..., 1].min()) * 100,
         ''.join('  ! %s non ci arriva: %.0f cm a %.2f' % (z, x * 100, k / FPS) for z, (x, k) in m['scivola'].items())))
@@ -1009,6 +1020,10 @@ def scrivi_tutto(prova=False):
             if nome in misure and any(abs(x - y) > 0.01 for x, y in zip(misure[nome]['segni'], riga['segni'])):       # la stessa specie nei due file
                 print('  attenzione, %s arriva a segno in un altro istante in %s: %s / %s' % (nome, f, misure[nome]['segni'], riga['segni']))
             misure.setdefault(nome, riga)
+        for fam, corpo in corpi.items():
+            for azione, chiavi in FAUCI.items() if 'jaw' in corpo.sk.indice else ():
+                glb.metti_osso('%s:%s' % (fam, azione), corpo.sk, 'jaw', lambda tt, dura: mat_q(corpo.R[corpo.i['head']].T @ giro(0, curva([(x * dura, y) for x, y in chiavi], tt)) @ corpo.R[corpo.i['jaw']]))
+                mie.append('azione %s:%s' % (fam, azione))
         for ciclo in ('passo', 'corsa') if f in CREATURE else ():
             manca = glb.chiudi_ciclo(ciclo)
             if manca >= 1.0:

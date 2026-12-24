@@ -107,6 +107,20 @@ func _che_fa(c: Personaggio) -> String:
 	return String(c.player.current_animation) if c is Bestia else String(c.get("gesto"))
 
 
+## Le bestie scolpite (tools/effetti/belve.py: si riconoscono dal colore dei vertici) hanno trentamila triangoli: da lontano devono calare, sennò un branco in
+## fondo al prato pesa come uno addosso. I livelli li fa Godot all'importazione, e gli spigoli sdoppiati bastano a fermarlo al primo.
+func _livelli(ty: String, c: Personaggio) -> void:
+	for n in c.scheletro.get_children():
+		var m: ArrayMesh = (n as MeshInstance3D).mesh as ArrayMesh if n is MeshInstance3D else null
+		if m == null or m.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR == 0:
+			continue
+		var l: Array = (m.get("_surfaces")[0] as Dictionary).get("lods", [])
+		var ultimo := (l[-1] as PackedByteArray).size() / 6 if not l.is_empty() else m.surface_get_array_index_len(0) / 3
+		var punti := m.surface_get_array_len(0)
+		_dice(ty, l.size() >= 8 and ultimo < 1500 and punti < 65536, "scolpita: %d triangoli, %d vertici, da lontano cala in %d passi fino a %d" % [
+				m.surface_get_array_index_len(0) / 3, punti, l.size() / 2, ultimo])
+
+
 func _prova(ty: String, posto: Vector3) -> void:
 	righe[ty] = []
 	var d: Dictionary = Dati.MOBS.get(ty, {})
@@ -117,6 +131,8 @@ func _prova(ty: String, posto: Vector3) -> void:
 		return
 	add_child(c)
 	c.position = posto
+	if c is Bestia:
+		_livelli(ty, c)
 	await _aspetta(c, 0.4, 1.0)
 	await _aspetta(c, 0.4)
 	await _attacchi(ty, c, float(d.get("aspd", 1500)) / 1000.0)

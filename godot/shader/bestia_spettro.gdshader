@@ -9,8 +9,8 @@ uniform float opacita = 0.55;
 
 void fragment() {
 	vec3 alb, emi;
-	float rough, metal;
-	float segno = mantello(UV, UV2, alb, emi, rough, metal);
+	float rough, metal, alto;
+	float segno = mantello(UV, UV2, alb, emi, rough, metal, alto);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 	float vel = fbm3(pl * 3.5 + vec3(0.0, TIME * 0.6, TIME * 0.3));
 	ALBEDO = mix(alb, luce * 0.4, 0.35);

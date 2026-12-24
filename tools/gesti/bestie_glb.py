@@ -1,4 +1,5 @@
-"""Gli attrezzi di bestie.py: leggere un .glb e riscriverlo cambiando SOLO le animazioni, muovere le ossa, disegnare un foglio di prova.
+"""Gli attrezzi di bestie.py e di effetti/belve.py: leggere un .glb e riscriverlo cambiando SOLO le animazioni (o una mesh sola), muovere le ossa,
+disegnare un foglio di prova.
 
 Il resto del file (nodi, mesh, pelli, materiali, immagini, animazioni non toccate) esce uguale, byte per byte: `Glb.differenze` lo controlla.
 Spazio dei modelli: Y in alto, le figure guardano verso +Z, +X è la loro sinistra. Quaternioni (x, y, z, w) come nel glTF.
@@ -186,6 +187,24 @@ class Scheletro:
         return np.concatenate(punti, 1), np.concatenate(tri), np.concatenate(capi)
 
 
+    def che_regge(self):
+        """Quali vertici di `pelle_mossa` tengono su il corpo quando è a terra. Nelle bestie scolpite il pelo si schiaccia e la coda si adagia: restano pelle,
+        unghie e denti (la metà in punta di una ciocca effetti/belve.py la scrive nell'opacità del colore), e il mezzo per cento più basso affonda nell'erba
+        (l'orecchio, un dito). Nelle altre figure tutti. Rende (quali, quanti possono affondare)."""
+        j = self.glb.j; i_pelle = j['skins'].index(self.pelle); fuori = []; molle = False
+        for n in j['nodes']:
+            if n.get('skin') == i_pelle and 'mesh' in n:
+                for p in j['meshes'][n['mesh']]['primitives']:
+                    a = p['attributes']; si = np.ones(j['accessors'][a['POSITION']]['count'], bool)
+                    if 'COLOR_0' in a:
+                        molle = True; punta = self.glb.accessor(a['COLOR_0'])[:, 3]; w = self.glb.accessor(a['WEIGHTS_0'])
+                        capo = np.array(self.ordine_pelle)[self.glb.accessor(a['JOINTS_0']).astype(int)][np.arange(len(w)), w.argmax(1)]
+                        si = ((punta < .62) | (punta > .995)) & ~np.isin(capo, [self.indice[x] for x in ('tail1', 'tail2') if x in self.indice])
+                    fuori.append(si)
+        fuori = np.concatenate(fuori)
+        return fuori, int(fuori.sum() * .005) if molle else 0
+
+
 # ------------------------------------------------------------------ il file
 class Glb:
     def __init__(self, percorso):
@@ -198,7 +217,8 @@ class Glb:
         o = 20 + n
         nb, tipo = struct.unpack('<I4s', d[o:o + 8]); assert tipo == b'BIN\0'
         self.b = d[o + 8:o + 8 + nb]
-        self.nuovi = {}                    # accessor aggiunti: indice → (tabella, tipo, minimi e massimi)
+        self.nuovi = {}                    # accessor aggiunti: indice → tabella
+        self.mete = {}                     # di quelli delle mesh: vertici (34962) o indici (34963)
         self._letti = {}
 
     def grezzo(self, i):
@@ -265,6 +285,18 @@ class Glb:
         else:
             self.j['animations'].append(an)
 
+    def metti_osso(self, nome, sk, osso, giri, quadro=1 / 30):
+        """Aggiunge a un'azione che c'è già la rotazione di un osso solo (o la rifà): `giri(tempi, dura)` rende i quaternioni. Gli altri canali non si toccano."""
+        an = self.animazione(nome); nodo = sk.nodi[sk.indice[osso]]
+        suoi = {c['sampler'] for c in an['channels'] if c['target'].get('node') == nodo}
+        tieni = [i for i in range(len(an['samplers'])) if i not in suoi]
+        an['channels'] = [{**c, 'sampler': tieni.index(c['sampler'])} for c in an['channels'] if c['target'].get('node') != nodo]
+        an['samplers'] = [an['samplers'][i] for i in tieni]
+        dura = max(float(self.accessor(s['input']).max()) for s in an['samplers']); tempi = np.linspace(0, dura, int(round(dura / quadro)) + 1)
+        for dove, x, tipo in (('translation', np.tile(sk.t0[sk.indice[osso]], (2, 1)), 'VEC3'), ('rotation', giri(tempi, dura), 'VEC4')):
+            an['samplers'].append({'input': self._aggiungi(tempi if len(x) > 2 else tempi[[0, -1]], 'SCALAR', True), 'interpolation': 'LINEAR' if len(x) > 2 else 'STEP', 'output': self._aggiungi(x, tipo)})
+            an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': nodo, 'path': dove}})
+
     def chiudi_ciclo(self, nome, quadro=1 / 30):
         """Un ciclo (passo, corsa) deve finire nella posa in cui comincia. Quelli delle creature importate si fermavano un fotogramma prima: a ogni
         falcata le gambe ne saltavano uno. Si aggiunge in fondo la prima posa. Rende i gradi che mancavano (sotto uno il ciclo era già chiuso)."""
@@ -284,6 +316,54 @@ class Glb:
             sm['output'] = self._aggiungi(np.concatenate([v, v[:1]]), {3: 'VEC3', 4: 'VEC4'}[v.shape[1]])
             sm['input'] = tempi[sm['input']]
         return manca
+
+    def dato(self, x, tipo, che=np.float32, meta=None, limiti=False, da_uno=False):
+        """Un accessor qualunque (vertici, indici, matrici). `da_uno`: numeri fra 0 e 1 scritti come interi."""
+        x = np.asarray(x)
+        if da_uno:
+            x = np.round(np.clip(x, 0, 1) * np.iinfo(che).max)
+        x = np.ascontiguousarray(x.astype(che))
+        a = {'componentType': [k for k, v in TIPI.items() if v == che][0], 'count': len(x), 'type': tipo}
+        if da_uno:
+            a['normalized'] = True
+        if limiti:
+            a['max'] = [float(v) for v in np.atleast_1d(x.max(0))]; a['min'] = [float(v) for v in np.atleast_1d(x.min(0))]
+        self.j['accessors'].append(a)
+        i = len(self.j['accessors']) - 1
+        self.nuovi[i] = x
+        if meta:
+            self.mete[i] = meta
+        return i
+
+    def metti_mesh(self, nodo, P, N, UV, UV2, giunti, pesi, tri, colore=None):
+        """Cambia la mesh di un nodo (una specie), e solo quella: nome, materiale e pelle restano i suoi."""
+        assert len(P) < 65535, 'troppi vertici per gli indici a 16 bit: %d' % len(P)
+        m = self.j['meshes'][next(n['mesh'] for n in self.j['nodes'] if n['name'] == nodo and 'mesh' in n)]
+        a = {'POSITION': self.dato(P, 'VEC3', meta=34962, limiti=True), 'NORMAL': self.dato(N, 'VEC3', meta=34962), 'TEXCOORD_0': self.dato(UV, 'VEC2', meta=34962),
+             'TEXCOORD_1': self.dato(UV2, 'VEC2', meta=34962), 'JOINTS_0': self.dato(giunti, 'VEC4', np.uint8, 34962), 'WEIGHTS_0': self.dato(pesi, 'VEC4', meta=34962)}
+        if colore is not None:
+            a['COLOR_0'] = self.dato(colore, 'VEC4', np.uint8, 34962, da_uno=True)
+        pr = {k: v for k, v in m['primitives'][0].items() if k not in ('attributes', 'indices')}
+        m['primitives'] = [{'attributes': a, 'indices': self.dato(np.asarray(tri).reshape(-1), 'SCALAR', np.uint16, 34963), **pr}]
+        self._letti = {}
+
+    def osso(self, pelle, nome, padre, dove):
+        """Aggiunge (o rimette a posto) un osso in fondo a uno scheletro, figlio di `padre`, col giunto nel punto `dove` a riposo e gli assi di suo padre.
+        Le altre ossa e i loro numeri non cambiano."""
+        p = next(x for x in self.j['skins'] if x['name'] == pelle); sk = Scheletro(self, p)
+        g = sk.globali(sk.t0[None], sk.r0[None], sk.s0[None])[0][sk.indice[padre]]
+        t = np.linalg.inv(g) @ np.append(np.asarray(dove, float), 1); riposo = g.copy(); riposo[:3, 3] = dove
+        ibm = self.accessor(p['inverseBindMatrices']).copy(); mat = np.linalg.inv(riposo).T.reshape(1, 16)
+        if nome in sk.indice:
+            nodo = sk.nodi[sk.indice[nome]]; ibm[p['joints'].index(nodo)] = mat
+        else:
+            nodo = len(self.j['nodes']); self.j['nodes'].append({'name': nome})
+            su = self.j['nodes'][sk.nodi[sk.indice[padre]]]; su['children'] = su.get('children', []) + [nodo]
+            p['joints'].append(nodo); ibm = np.concatenate([ibm, mat])
+        self.j['nodes'][nodo]['translation'] = [float(np.float32(v)) for v in t[:3]]
+        p['inverseBindMatrices'] = self.dato(ibm, 'MAT4')
+        self._letti = {}
+        return nodo
 
     def togli(self, nome):
         self.j['animations'] = [a for a in self.j['animations'] if a['name'] != nome]
@@ -320,7 +400,7 @@ class Glb:
                 continue
             a = dict(a)
             if i in self.nuovi:
-                a = {'bufferView': vista(self.nuovi[i].tobytes()), **a}
+                a = {'bufferView': vista(self.nuovi[i].tobytes(), {'target': self.mete[i]} if i in self.mete else None), **a}
             else:
                 k = a['bufferView']
                 if k not in nuova_v:
@@ -360,9 +440,11 @@ class Glb:
             a = {k: v for k, v in self.j['accessors'][i].items() if k not in ('bufferView', 'byteOffset')}
             v = self.j['bufferViews'][self.j['accessors'][i]['bufferView']] if i not in self.nuovi else {}
             return (json.dumps(a, sort_keys=True), v.get('target'), self.grezzo(i))
-        fuori = {'nodi': json.dumps(self.j['nodes']), 'scene': json.dumps([self.j.get('scene'), self.j['scenes'], self.j['asset']])}
+        fuori = {'scene': json.dumps([self.j.get('scene'), self.j['scenes'], self.j['asset']])}
         for k in ('materials', 'textures', 'samplers', 'extensionsUsed', 'extras'):
             fuori[k] = json.dumps(self.j.get(k))
+        for i, n in enumerate(self.j['nodes']):
+            fuori['nodo %d %s' % (i, n.get('name'))] = json.dumps(n, sort_keys=True)
         for i, m in enumerate(self.j['meshes']):
             for n, p in enumerate(m['primitives']):
                 resto = {k: v for k, v in p.items() if k not in ('attributes', 'indices', 'targets')}

@@ -16,17 +16,18 @@ static var _mesh: Dictionary = {}      # mesh condivise per chiave
 
 ## Bestie: specie di mostri.glb e parametri del mantello (bestia.gdshaderinc). colore = `color` di MOBS se manca.
 const BESTIE := {
-	"lupo": {"specie": "lupo", "occhi": Color(0.95, 0.7, 0.2)},
-	"lupo_branco": {"specie": "lupo", "sella": 0.9, "segni": Color(0.18, 0.14, 0.12), "ventre": Color(0.86, 0.8, 0.7), "occhi": Color(0.95, 0.75, 0.25)},
+	"lupo": {"specie": "lupo", "criniera": Color(0.17, 0.18, 0.23), "ventre": Color(0.8, 0.76, 0.7), "occhi": Color(0.95, 0.7, 0.2)},
+	"lupo_branco": {"specie": "lupo", "sella": 0.9, "segni": Color(0.18, 0.14, 0.12), "criniera": Color(0.3, 0.2, 0.13), "ventre": Color(0.86, 0.8, 0.7), "occhi": Color(0.95, 0.75, 0.25)},
 	"lupo_canne": {"specie": "lupo", "strisce": 0.7, "segni": Color(0.12, 0.17, 0.1), "criniera": Color(0.22, 0.3, 0.16), "occhi": Color(0.7, 1.0, 0.35)},
 	"sciacallo_dune": {"specie": "sciacallo", "sella": 1.0, "segni": Color(0.12, 0.1, 0.09), "ventre": Color(0.95, 0.85, 0.66), "occhi": Color(1.0, 0.6, 0.15)},
-	"segugio_cenere": {"specie": "lupo_capo", "criniera": Color(0.1, 0.09, 0.1), "ventre": Color(0.3, 0.28, 0.3), "sella": 0.8, "segni": Color(0.06, 0.05, 0.07),
+	"segugio_cenere": {"specie": "lupo_capo", "criniera": Color(0.1, 0.09, 0.1), "ventre": Color(0.3, 0.28, 0.3), "punte": Color(0.56, 0.52, 0.52), "faccia": Color(0.44, 0.33, 0.35), "sella": 0.8, "segni": Color(0.06, 0.05, 0.07),
 			"occhi": Color(0.8, 0.55, 1.0), "occhi_luce": 3.2},
+	"cane_brace": {"specie": "lupo", "criniera": Color(0.13, 0.06, 0.06), "ventre": Color(0.17, 0.09, 0.09), "punte": Color(1.0, 0.5, 0.14), "occhi": Color(1.0, 0.6, 0.12), "occhi_luce": 2.2},
 	"volpe_lumi": {"specie": "sciacallo", "ventre": Color(1.0, 0.97, 0.9), "ventre_luce": 0.6, "criniera": Color(1.0, 0.96, 0.86), "segni": Color(0.8, 0.5, 0.2), "sella": 0.7,
 			"occhi": Color(1.0, 0.8, 0.3), "occhi_luce": 3.5},
 	"leone_giada": {"specie": "tigre", "strisce": 0.35, "segni": Color(0.75, 1.0, 0.85), "segni_luce": 1.3, "ventre": Color(0.7, 0.95, 0.82), "criniera": Color(0.16, 0.42, 0.34),
 			"occhi": Color(1.0, 0.85, 0.35), "occhi_luce": 3.5},
-	"lupo_alfa": {"specie": "lupo_capo", "criniera": Color(0.2, 0.19, 0.22), "ventre": Color(0.35, 0.34, 0.37), "occhi": Color(1.0, 0.18, 0.1), "occhi_luce": 3.0},
+	"lupo_alfa": {"specie": "lupo_capo", "criniera": Color(0.13, 0.12, 0.17), "ventre": Color(0.46, 0.43, 0.44), "punte": Color(0.34, 0.35, 0.46), "faccia": Color(0.46, 0.3, 0.31), "occhi": Color(1.0, 0.18, 0.1), "occhi_luce": 3.0},
 	"lupo_anziano": {"specie": "lupo_capo", "criniera": Color(0.82, 0.82, 0.88), "ventre": Color(0.95, 0.95, 0.98), "sella": 0.5, "segni": Color(0.45, 0.47, 0.55),
 			"occhi": Color(0.4, 0.8, 1.0), "occhi_luce": 3.0},
 	"cinghiale": {"specie": "cinghiale", "criniera": Color(0.16, 0.11, 0.08), "interno": Color(0.32, 0.2, 0.18)},
@@ -214,7 +215,7 @@ static func bestia(ty: String, r: Dictionary, colore: Color, scala: float) -> Pe
 		var spettro := r.has("spettro")
 		m.shader = load("res://shader/bestia_spettro.gdshader" if spettro else "res://shader/bestia.gdshader")
 		m.set_shader_parameter("colore", r.get("colore", colore))
-		for nome in ["ventre", "criniera", "scuro", "occhi", "zanne", "faccia", "metallo", "segni", "interno"]:
+		for nome in ["ventre", "criniera", "scuro", "occhi", "zanne", "faccia", "metallo", "segni", "interno", "punte"]:
 			if r.has(nome):
 				m.set_shader_parameter(nome, r[nome])
 		for nome in ["occhi_luce", "strisce", "sella", "mezzaluna", "segni_luce", "ventre_luce"]:

@@ -111,3 +111,6 @@ Ognuna ha **due attacchi che si alternano**, sobbalzo, morte, e un `lancio` suo 
   il server il segno di morte lo manda solo per chi gioca: per i mostri vale la vita a zero).
 - Passo e corsa devono finire nella posa in cui cominciano: alle creature importate mancava l'ultimo fotogramma e a ogni falcata le gambe ne saltavano uno
   (`Glb.chiudi_ciclo`).
+- **La bocca**: le bestie scolpite hanno l'osso `jaw`. In `bestie.py` si comanda con `fauci=[(quando, gradi), …]`, una fila a parte dalle pose: si spalanca nel
+  caricamento e si serra sul colpo. `FAUCI` la muove da fermo, nel passo e in corsa: ci vuole in ogni azione, sennò chi ha morso resta a bocca aperta. Dove poggia
+  il corpo caduto si misura sulla carne, non sulle ciocche (`che_regge`).

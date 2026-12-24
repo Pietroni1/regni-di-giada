@@ -8,7 +8,7 @@ Figure, famiglie, boss e i loro scontri.
   ricetta per ogni tipo di `MOBS` (tabelle `BESTIE`, `LANTERNE`, `OMBRE`, `UMANI`, `STATUE`; ripiego per `model`).
   - Bestie: `tools/blender/mostri.py` → `client/assets/modelli/mostri.glb` (`python3 tools/blender/mostri.py --
     client/assets/modelli/mostri.glb`, poi `npm run godot:dati` e `--import`): stesso scheletro e stesse azioni di
-    `animali.py` (`animali.glb` resta a cavallo e browser), 3400 triangoli a specie (suddivisione e poi Decimate; i pezzi a
+    `animali.py` (`animali.glb` resta a cavallo e browser), 3400 triangoli a specie tranne quelle scolpite, qui sotto (suddivisione e poi Decimate; i pezzi a
     punta — orecchie, artigli, zanne, cresta — restano fuori dalla suddivisione, `netto=True`). Specie: `lupo` (con
     criniera corta), `lupo_capo` (alfa e anziano: petto e criniera grandi), `sciacallo` (snello, orecchie enormi),
     `cinghiale` (zanne ricurve, cresta irta), `cinghiale_ferro` (zanne di ferro e piastra borchiata), `orso`, `tigre`
@@ -20,8 +20,17 @@ Figure, famiglie, boss e i loro scontri.
     (pelo, ventre, criniera, occhi accesi, zanne, faccia, metallo, artigli), dorso scuro, ciuffi, strisce, sella scura,
     mezzaluna sul petto dell'orso, ventre luminoso; `bestia_spettro.gdshader` per la Tigre Spettrale (traslucida, strisce
     e contorno di luce). Un materiale per tipo di mostro, condiviso dal branco. Il disegno si calcola su dove il vertice sta
-    a bestia **ferma** (`Mostri._da_ferma` lo scrive in CUSTOM0 e CUSTOM1 quando il modello serve la prima volta, 1 ms):
+    a bestia **ferma** (`Mostri._da_ferma` lo scrive in CUSTOM0 e CUSTOM1 quando il modello serve la prima volta, 1 ms, 8-12 per le bestie scolpite):
     sulla posa del momento scorreva, e all'orso che si alza la mezzaluna scendeva dal petto al fianco.
+  - **Bestie scolpite** (Blocco 25: `lupo`, `lupo_capo`; le altre specie una alla volta): `tools/effetti/belve.py` rifà la mesh di una specie dentro
+    `mostri.glb` attorno allo scheletro che c'è già, senza Blender (`--solo lupo`, `--bozza --foto cartella` per provare; come si fa una specie nuova e le
+    trappole stanno in testa al file; i gruppi in `belve_<gruppo>.py`). 28-30 mila triangoli, 1,6 MB l'una. **Chi rilancia `tools/blender/mostri.py` deve poi
+    rilanciare `belve.py` e `tools/gesti/bestie.py`**, sennò tornano i lupi vecchi.
+    Dati in più per lo shader: UV2.x tono del mantello (0 criniera, 0,5 pelo, 1 ventre), COLOR.rgb verso del pelo, COLOR.a quanto si è in punta; le bestie senza
+    colore dei vertici seguono il disegno di prima. Nelle ricette `punte` stacca le ciocche una dall'altra (serve alle bestie nere) e `faccia` è la pelle nuda. Il
+    Cane di Brace usa il lupo e ha la sua ricetta; il Lupo Anziano è la creatura importata.
+    I livelli lontani dipendono da `godot/modelli/mostri.glb.import` (angolo di fusione 180, niente tangenti: lo scrive `belve.py`); se si rompono dalle foto non
+    si vede, lo dice `tools/banco/bestie.sh` (riga «scolpita: …»).
   - Lanterne (`Mostri.Lanterna`): carta a tornio con costole, volto arrabbiato ritagliato e luce da dentro
     (`lanterna_spirito.gdshader`: `crepe` per instabili e della cripta, `canne` per gli spiriti del canneto, `tremolio`),
     fiammella dello spirito sopra (`fiammella.gdshader`, quadrato rivolto alla visuale), nastri o catene che ondeggiano

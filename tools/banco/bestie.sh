@@ -1,7 +1,8 @@
 #!/bin/bash
 # Le bestie e le figure mosse da codice fanno tutti i loro gesti senza immagini né server (mezzo minuto) e si controlla che tornino: due attacchi che si
 # alternano, nessuno scatto, la sosta sul colpo, le zampe che corrono sotto l'attacco, la corsa che riprende, il lancio che arriva quando dice il
-# server, la morte a metà di un gesto, e che chi è ucciso resti a terra. Da lanciare dopo aver toccato bestia.gd, mostri.gd, famiglie.gd o tools/gesti/bestie.py.
+# server, la morte a metà di un gesto, che chi è ucciso resti a terra, e che le bestie scolpite da lontano calino di triangoli. Da lanciare dopo aver toccato
+# bestia.gd, mostri.gd, famiglie.gd, tools/gesti/bestie.py o tools/effetti/belve.py.
 #   bestie.sh                     una o due per famiglia
 #   bestie.sh ogni                tutti i mostri del gioco che non hanno lo scheletro di una persona (da 1 a 4 min)
 #   bestie.sh lupo,serpe_dune     quelle dette

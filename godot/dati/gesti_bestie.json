@@ -1,8 +1,8 @@
 {
-	"lupo:attacco": {"dura": 1.1, "segni": [0.425], "libero": 0.775, "osso": "head", "punta": [-0.112, 0.585, -0.003]},
-	"lupo:attacco_2": {"dura": 1.1, "segni": [0.421], "libero": 0.771, "osso": "paw_fR", "punta": [-0.0, 0.181, -0.128]},
-	"lupo_capo:attacco": {"dura": 1.15, "segni": [0.458], "libero": 0.808, "osso": "head", "punta": [-0.116, 0.622, -0.004]},
-	"lupo_capo:attacco_2": {"dura": 1.15, "segni": [0.438], "libero": 0.787, "osso": "paw_fR", "punta": [-0.001, 0.197, -0.139]},
+	"lupo:attacco": {"dura": 1.1, "segni": [0.429], "libero": 0.779, "osso": "head", "punta": [-0.089, 0.422, -0.022]},
+	"lupo:attacco_2": {"dura": 1.1, "segni": [0.421], "libero": 0.771, "osso": "paw_fR", "punta": [-0.0, 0.173, -0.075]},
+	"lupo_capo:attacco": {"dura": 1.15, "segni": [0.458], "libero": 0.808, "osso": "head", "punta": [-0.095, 0.47, -0.027]},
+	"lupo_capo:attacco_2": {"dura": 1.15, "segni": [0.438], "libero": 0.787, "osso": "paw_fR", "punta": [0.0, 0.193, -0.093]},
 	"sciacallo:attacco": {"dura": 1.0, "segni": [0.392], "libero": 0.742, "osso": "head", "punta": [-0.105, 0.526, -0.003]},
 	"sciacallo:attacco_2": {"dura": 1.15, "segni": [0.475], "libero": 0.825, "osso": "head", "punta": [-0.105, 0.526, -0.003]},
 	"lupo:colpito": {"dura": 0.45, "segni": []},
