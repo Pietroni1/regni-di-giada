@@ -157,8 +157,7 @@ buio), cose che si muovono (corvi, pipistrelli, falene), suono.
   **Passerella delle Lucciole** (−116, 169: ponte di legno a schiena d'asino, pali, corde, lanterne), **Giardino della
   Fonte Lunare** (96, 60: terrazza lastricata, emiciclo di archi con l'edera, aiuole di fiori viola, vasca con una
   colonna di luce azzurra), **Torre del Guardiano Muto** (−92, −172: torre tonda diroccata su un colle fra i pini, una
-  feritoia accesa), **Campo dei Senza Nome** (−100, 44: steccato, cancello con due lumi verdi, lapidi, albero secco,
-  fuochi fatui). Dopo aver toccato `shared/luoghi.js`: `npm run godot:dati` e riavviare il server.
+  feritoia accesa), **Campo dei Senza Nome** (−100, 44: rifatto scolpito, vedi «I luoghi dei tre regni scolpiti (Blocco 36)»). Dopo aver toccato `shared/luoghi.js`: `npm run godot:dati` e riavviare il server.
 - **Borgo dell'Aurora** (l'autore: «procedi con il villaggio sulla neve e la Prova in questo stile»): quinto luogo in
   `shared/luoghi.js` (`tipo: 'neve'`, 196/−196, nell'angolo nord-est a ridosso dei monti: sulla mappa il nord è z negativa; `/tp borgo`, e così gli altri
   luoghi: `/tp giardino|torre|cimitero|ponte`). Sei case di tronchi col tetto ricurvo carico di neve e le finestre
@@ -572,3 +571,15 @@ I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escon
 - **Quanto pesano**: 44 forme, 424 mila triangoli, 9,3 MB. Nelle dodici inquadrature di `stat` (selvaggio, bosco cupo, Altopiano, strada; giorno e notte) i disegni sono quelli di prima (+1,5 % in media,
   da -7 a +8) e i triangoli il 15 % in più: niente sulla strada, un terzo in più dove gli alberi morti sono fitti, 2,0 milioni al massimo (prima 1,8). Un disegno per forma e per livello di dettaglio, non per
   oggetto: Forward+ mette insieme da sé quelli uguali. In più conta solo la forma che si vede da vicino: prima di aggiungerne una da 15 mila triangoli, chiedersi quante ce ne stanno in un'inquadratura.
+
+## I luoghi dei tre regni scolpiti (Blocco 36)
+- **Il Campo dei Senza Nome** (`Luoghi._cimitero`, forme in `tools/effetti/oggetti.py`): le pietre sono **lisce**. Nessuno ha cancellato un nome, non ce l'hanno mai scritto. Al posto del nome c'è una
+  striscia di lino bianco, una per ognuno: pendono dalla corda dello steccato e, a decine, dai rami dell'albero secco. Ai piedi di ogni pietra un piattino di coccio per il lume, e solo tre sono accesi. Al
+  cancello due edicole con le candele, dentro un sentiero di pietre affondate, le pile di sassi di chi è passato (`PILE_SASSI`), gigli ragno bianchi, corvi, nebbia bassa. Prima c'erano delle croci: fuori posto.
+- **I fuochi fatui** (`fatui.gd`, `Fatui.crea([posti])`, `fatuo.gdshader`): una goccia di fiamma fredda col vuoto scuro in mezzo, un quadrato solo rivolto a chi guarda. Sono **timidi e curiosi**: si scostano da chi
+  passa, restano a tre passi e gli si fanno attorno; quando se ne va tornano a casa. I primi due portano la luce vera del luogo, perciò le ombre delle pietre si muovono con loro. Dove sta chi gioca lo dice
+  `Tenebra.chi` (statico, lo scrive `gioco.gd` a ogni fotogramma): il parametro globale `chi_gioca` dagli script non si rilegge senza fermare il disegno.
+- **`Scolpiti.tante(nome, genitore, [Transform3D…])`**: la stessa forma tante volte in un disegno solo (picchetti, corde, tumuli, sassi). La corda (`corda_tesa`) è lunga quanto la distanza fra due picchetti e chi la
+  monta la stira; le strisce si appendono alla stessa curva. I punti sotto i rami dove si appende qualcosa stanno in `dati/oggetti.json` (`Scolpiti.punti("albero_corda", "appigli")`).
+- **Il banco del mondo aperto**: `prova_mappa --mappa=regni` mostra i tre regni in coordinate di mondo, senza server e in un minuto (i villaggi solo con `--villaggi=1`); il copione del Campo e quello di tutti i
+  luoghi stanno nel banco (`LEGGIMI.md`).

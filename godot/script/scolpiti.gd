@@ -19,6 +19,8 @@ const MATERIE := {
 		"muschio": 0.5, "colature": 0.2, "crepe": 0.15, "sporco": 0.8, "luna": 0.30, "grana": 0.55},
 	"carcassa": {"colore": Color(0.53, 0.48, 0.385), "rupe": Color(0.22, 0.18, 0.155), "altro": Color(0.30, 0.215, 0.16), "altro_metallo": 0.0, "muschio": 0.45, "colature": 0.35, "crepe": 0.15, "sporco": 0.75, "luna": 0.30, "grana": 0.55},
 	"lapide": {"colore": Color(0.44, 0.425, 0.41), "altro": Color(0.72, 0.66, 0.53), "altro_metallo": 0.0, "muschio": 1.0, "colature": 0.9, "crepe": 0.0, "grana": 1.0, "licheni": 0.9},
+	"muta": {"colore": Color(0.47, 0.46, 0.45), "rupe": Color(0.43, 0.245, 0.165), "altro": Color(0.74, 0.68, 0.55), "altro_metallo": 0.0, "altro_ruvido": 0.6, "muschio": 0.85, "colature": 0.85, "crepe": 0.0, "grana": 0.8, "licheni": 0.9},
+	"sassi_fiume": {"colore": Color(0.44, 0.44, 0.45), "rupe": Color(0.30, 0.255, 0.235), "altro": Color(0.72, 0.68, 0.60), "altro_metallo": 0.0, "altro_ruvido": 0.75, "muschio": 0.35, "colature": 0.3, "crepe": 0.0, "grana": 0.9, "licheni": 0.6},
 	"runa": {"colore": Color(0.405, 0.395, 0.395), "rupe": Color(0.405, 0.395, 0.395), "altro": Color(0.10, 0.11, 0.14), "altro_metallo": 0.0, "forza_luce": 1.5, "luce_giorno": 0.02, "alone": 1.1,
 		"muschio": 0.85, "colature": 0.7, "crepe": 0.35, "grana": 1.0, "licheni": 0.7},
 	"spada": {"colore": Color(0.40, 0.40, 0.42), "rupe": Color(0.36, 0.36, 0.38), "ferro": 1, "altro": Color(0.215, 0.145, 0.10), "altro_metallo": 0.0, "altro_ruvido": 0.8, "muschio": 0.8, "colature": 0.4, "crepe": 0.0, "grana": 0.7},
@@ -47,6 +49,7 @@ const DI_CHE := {
 	"albero_storto": "albero", "albero_fulmine": "albero_arso", "albero_corda": "albero_corda",
 	"ossa_bestia": "ossa", "ossa_guerriero": "ossa", "carcassa": "carcassa",
 	"lapide_tonda": "lapide", "lapide_tetto": "lapide", "lapide_spezzata": "lapide", "lapide_rozza": "lapide", "tumulo": "lapide", "ceri": "lapide",
+	"muta_tonda": "muta", "muta_rozza": "muta", "muta_bassa": "muta", "picchetto": "palo", "corda_tesa": "palo", "pila_sassi": "sassi_fiume", "pietra_passo": "muta",
 	"runica_alta": "runa", "runica_forata": "runa", "runica_rotta": "runa", "runica_cima": "runa",
 	"spada_intera": "spada", "spada_moncone": "spada", "spada_elsa": "spada", "sciabola": "spada",
 	"colonna_alta": "rovina", "colonna_rotta": "rovina", "colonna_bassa": "rovina", "fusto_caduto": "rovina", "concio": "rovina", "sassi": "rovina", "arco": "arco", "arco_edera": "edera", "colonna_edera": "edera",
@@ -89,7 +92,8 @@ static func forma(nome: String) -> Mesh:
 	return _forme.get(nome)
 
 
-## I punti annotati di una forma (dati/oggetti.json), in metri: `posatoi` (dove si posa un corvo), `fiamme` (gli stoppini), `piede` (dove tocca terra).
+## I punti annotati di una forma (dati/oggetti.json), in metri: `posatoi` (dove si posa un corvo), `fiamme` (gli stoppini), `piede` (dove tocca terra), `appigli` (sotto i rami, dove si lega
+## una striscia di stoffa).
 static func punti(nome: String, quali := "posatoi") -> Array[Vector3]:
 	if _punti.is_empty():
 		_punti = JSON.parse_string(FileAccess.get_file_as_string("res://dati/oggetti.json"))
@@ -128,6 +132,24 @@ static func crea(nome: String, genitore: Node3D, dove := Vector3.ZERO, giro := 0
 	if genitore != null:
 		genitore.add_child(s, true)
 	return s
+
+
+## La stessa forma tante volte, un disegno solo. Il livello di dettaglio è uno per tutte, quello della più vicina: solo per forme leggere o per posti piccoli.
+static func tante(nome: String, genitore: Node3D, dove: Array[Transform3D], in_piu := {}, vista := 190.0) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = forma(nome)
+	mm.instance_count = dove.size()
+	for i in range(dove.size()):
+		mm.set_instance_transform(i, dove[i])
+	var m := MultiMeshInstance3D.new()
+	m.name = nome
+	m.multimesh = mm
+	m.material_override = materia(nome, in_piu)
+	m.visibility_range_end = vista
+	m.lod_bias = PRIMA.get(nome, 1.0)
+	genitore.add_child(m, true)
+	return m
 
 
 ## Dove il terreno è bianco (l'Altopiano, il borgo sulla neve) la neve si posa anche sugli oggetti: stessa materia, con la neve sopra.

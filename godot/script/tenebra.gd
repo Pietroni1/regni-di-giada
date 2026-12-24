@@ -124,6 +124,7 @@ var _luce_base: Transform3D          # dov'era il sole della scena (le Prove all
 var _seminato := false
 var _notte_ora := 0.0                # l'ultima `notte` messa agli shader
 static var buio := 0.0              # la stessa, per chi non ha il nodo sotto mano (fuochi: di giorno fanno meno luce)
+static var chi := Vector3.INF        # dov'è chi gioca (gioco.gd, a ogni fotogramma): per chi gli si scosta, come i fuochi fatui
 static var cielo_alto := Color(0.3, 0.55, 0.85)     # i colori del cielo di adesso, per chi li riflette (lago.gd)
 static var cielo_basso := Color(1.0, 0.85, 0.76)
 static var cielo_stelle := 0.0

@@ -1530,5 +1530,6 @@ func _visuale(_dt: float) -> void:
 		cam.look_at(occhio_libero[1])
 	Suoni.ascolta(centro if occhio_libero.size() != 2 else cam.position, cam.global_basis)
 	# pilastri, alberi e legni che capitano in mezzo si aprono attorno a chi gioca (shader/traspare.gdshaderinc)
+	Tenebra.chi = Vector3(centro.x, centro.y - 0.6, centro.z)
 	RenderingServer.global_shader_parameter_set("chi_gioca", Vector4(centro.x, centro.y - 0.6, centro.z, 0.0 if occhio_libero.size() == 2 else 2.3))
 	RenderingServer.global_shader_parameter_set("da_dove", cam.position)

@@ -808,6 +808,119 @@ def ceri():
     return scolpisci_fine(f, (-0.26, -0.10, -0.24), (0.26, 0.30, 0.24), 0.0035, 3200, luce=(0.006, 0.022, 0.07), largo=0.01, intera=60)
 
 
+# ------------------------------------------------------------------ il Campo dei Senza Nome
+# Pietre lisce: nessuno ha cancellato un nome, non ce l'hanno mai scritto. Ai piedi, il piattino di coccio per il lume.
+def _piattino(p, c, r=0.062, cera=True, seme=0):
+    """Un piattino di coccio con un dito di cera e lo stoppino. Rende (tutto, dov'è cera)."""
+    w = p - V(*c); q = np.hypot(w[:, 0], w[:, 2]); y = w[:, 1]; fondo = 0.030 * np.clip(q / r, 0, 1.4) ** 2.2
+    d = np.maximum(np.abs(y - 0.008 - fondo) - 0.0075, q - r); d = np.minimum(d, np.hypot(q - r, y - 0.040) - 0.0085); d = np.minimum(d, np.maximum(q - 0.55 * r, np.abs(y - 0.004) - 0.010))
+    if not cera:
+        return d, np.zeros(len(p))
+    ce = np.maximum(q - 0.72 * r - 0.004 * np.cos(3 * np.arctan2(w[:, 2], w[:, 0]) + seme), np.abs(y - 0.018) - 0.013); mozzo = np.maximum(np.hypot(w[:, 0] - 0.004, w[:, 2]) - 0.017, np.abs(y - 0.036) - 0.020)
+    ce = fondi(ce, mozzo, 0.012); ce = np.minimum(ce, capsula(w, V(0.004, 0.05, 0), V(0.008, 0.072, 0.002), 0.0050, 0.0042)); return np.minimum(d, ce), np.where(ce < d, 1.0, 0.0)
+
+
+def muta_tonda():
+    """La cima tonda col bordo in rilievo e, dentro, il campo liscio: consumato in mezzo, all'altezza della mano, da chi ci si è appoggiato."""
+    def f(p):
+        x, y, z = p.T; w, h = 0.300, 0.86
+        q = np.where(y > h, np.hypot(x, y - h) - w, np.abs(x) - w - 0.014 * np.clip(1 - y / h, 0, 1)); d = -fondi(-q, -(np.abs(z) - 0.088), 0.030)
+        d = d + 0.017 * liscio(0.050, 0.070, -q) * (z > 0) * (y > 0.30); d = d + 0.010 * np.exp(-((x + 0.03) / 0.13) ** 2 - ((y - 0.80) / 0.17) ** 2) * (z > 0)
+        d = fondi(d, _smussata(p, (0, 0.080, 0.055), (0.415, 0.090, 0.245), 0.020), 0.014); d = fondi(d, _smussata(p, (0, 0.215, 0.006), (0.345, 0.055, 0.135), 0.018), 0.012)
+        d = _sbrecco(d, p, [((-0.27, 1.02, 0.09), 0.055), ((0.41, 0.16, 0.29), 0.075), ((-0.41, 0.14, -0.18), 0.070), ((0.31, 0.55, -0.09), 0.035)], 471)
+        d = consuma(d, p, 0.011, 5.0, 472, 0.0) + 0.004 * (rumore(p, 20.0, 473) - 0.5); m, ce = _piattino(p, (-0.02, 0.168, 0.215), seme=1)
+        return np.maximum(np.minimum(d, m), -y - 0.22), {"gemma": np.where(m < d, ce, 0.0), "rupe": np.where((m < d) & (ce < 0.5), 1.0, 0.0), "resta": np.ones(len(p))}
+    FIAMME["muta_tonda"] = [[-0.013, 0.242, 0.217]]
+    return scolpisci_fine(f, (-0.52, -0.3, -0.32), (0.52, 1.27, 0.40), 0.0070, 9000, luce=(0.012, 0.045, 0.14), largo=0.01, intera=200)
+
+
+def muta_rozza():
+    """Una pietra di fiume piantata in piedi: davanti l'acqua l'aveva già fatta liscia, e l'hanno lasciata così."""
+    def f(p):
+        x, y, z = p.T; caso = np.random.default_rng(23); c = V(-0.02, 0.44, -0.01); m = V(0.300, 0.74, 0.205)
+        d = (np.linalg.norm((p - c) / m, axis=1) - 1) * 0.205
+        for _ in range(7):
+            n = _verso(caso.normal(size=3) * V(1, 0.5, 0.7)); d = -fondi(-d, -(((p - c) @ n) - np.linalg.norm(m * n) * caso.uniform(0.84, 0.96)), 0.035)
+        d = -fondi(-d, -(z - 0.120 + 0.06 * (y - 0.5) + 0.02 * x - 0.010 * (rumore(p, 3.0, 481) - 0.5)), 0.028); d = _crepa(d, x, y, z, (-0.27, 0.80), (0.03, 0.42), 482, 0.010); d = consuma(d, p, 0.013, 4.0, 483, 0.0)
+        for k, (cc, mm) in enumerate((((-0.30, 0.0, 0.08), (0.14, 0.10, 0.12)), ((0.27, 0.0, 0.06), (0.13, 0.11, 0.13)), ((0.02, -0.02, 0.255), (0.16, 0.085, 0.125)), ((-0.12, 0.0, -0.22), (0.15, 0.09, 0.10)))):
+            q = p - V(*cc); caso = np.random.default_rng(31 + k); s = (np.linalg.norm(q / V(*mm), axis=1) - 1) * min(mm)
+            for _ in range(7):
+                n = _verso(caso.normal(size=3)); s = -fondi(-s, -(q @ n - np.linalg.norm(V(*mm) * n) * caso.uniform(0.68, 0.9)), 0.010)
+            s = np.maximum(s, y - 0.052) if k == 2 else s; d = np.minimum(d, s)
+        d = d + 0.005 * (rumore(p, 17.0, 484) - 0.5); pi, ce = _piattino(p, (0.02, 0.050, 0.250), seme=2)
+        return np.maximum(np.minimum(d, pi), -y - 0.22), {"gemma": np.where(pi < d, ce, 0.0), "rupe": np.where((pi < d) & (ce < 0.5), 1.0, 0.0), "resta": np.ones(len(p))}
+    FIAMME["muta_rozza"] = [[0.027, 0.124, 0.252]]
+    return scolpisci_fine(f, (-0.5, -0.3, -0.42), (0.5, 1.25, 0.44), 0.0074, 8000, luce=(0.012, 0.045, 0.14), largo=0.01, intera=200)
+
+
+def muta_bassa():
+    """La più piccola: un cuscino di pietra con la conca in mezzo per l'acqua piovana, dove bevono gli uccelli. Il lume sta su un angolo."""
+    def f(p):
+        x, y, z = p.T; w = p @ giro(1, 6).T; d = scatola(w, (0, 0.12, 0), (0.30, 0.205, 0.235), 0.075); d = togli(d, (np.linalg.norm((p - V(-0.03, 0.395, 0.0)) / V(0.175, 0.105, 0.140), axis=1) - 1) * 0.105, 0.022)
+        d = fondi(d, _smussata(p, (0, -0.01, 0), (0.385, 0.075, 0.315), 0.022), 0.016); d = _sbrecco(d, p, [((0.28, 0.29, 0.21), 0.050), ((-0.37, 0.05, 0.30), 0.070), ((-0.28, 0.27, -0.21), 0.050)], 491)
+        d = consuma(d, p, 0.012, 5.0, 492, 0.0) + 0.004 * (rumore(p, 19.0, 493) - 0.5); m, ce = _piattino(p, (0.285, 0.062, 0.235), 0.055, seme=3)
+        return np.maximum(np.minimum(d, m), -y - 0.20), {"gemma": np.where(m < d, ce, 0.0), "rupe": np.where((m < d) & (ce < 0.5), 1.0, 0.0), "resta": np.ones(len(p))}
+    FIAMME["muta_bassa"] = [[0.292, 0.136, 0.237]]
+    return scolpisci_fine(f, (-0.46, -0.28, -0.42), (0.46, 0.42, 0.42), 0.0070, 5000, luce=(0.012, 0.045, 0.14), largo=0.01, intera=200)
+
+
+ALTEZZA_CORDA, LUCE_CORDA, CALA_CORDA = 1.18, 2.195, 0.21           # dove passa la corda dello steccato, quanto c'è da un picchetto all'altro, di quanto cala in mezzo
+
+
+def picchetto():
+    """Un paletto dello steccato: il ramo spaccato a metà e piantato, la testa rotta di sbieco, due giri di corda e il nodo."""
+    A = Albero(101); A.ramo([(0.0, -0.40, 0.0), (0.02, 0.35, 0.01), (-0.015, 0.90, -0.01), (0.015, 1.56, 0.01)], [0.092, 0.080, 0.072, 0.066], k=0.02, avvita=0.3, solchi=15.0, prof=0.008)
+    A.ramo([(0.0, 0.62, 0.0), (0.10, 0.72, 0.05), (0.145, 0.77, 0.07)], [0.034, 0.028, 0.024], k=0.04, prof=0.004); corde = []
+    for s in (-0.017, 0.017):
+        g = np.linspace(0, 2 * np.pi, 14); corde.append(Tubo([V(0.088 * np.cos(a), ALTEZZA_CORDA + s + 0.010 * np.sin(a), 0.088 * np.sin(a)) for a in g], [0.0165] * 14, 1, 0.0))
+    corde.append(Tubo([(0.02, ALTEZZA_CORDA + 0.01, 0.085), (0.045, ALTEZZA_CORDA - 0.07, 0.105), (0.03, ALTEZZA_CORDA - 0.17, 0.098)], [0.0165, 0.0145, 0.018], 3, 0.0))
+    def f(p):
+        d = A.legno(p); nudo = np.zeros(len(p)); d, nudo = _tagliata(p, d, _taglio_rotto(p, (0.0, 1.43, 0.0), (0.35, 1.0, 0.20), 501, 0.045), nudo); d, nudo = _tagliata(p, d, np.where(np.linalg.norm(p - V(0.14, 0.77, 0.07), axis=1) < 0.12, _taglio_rotto(p, (0.128, 0.752, 0.062), (0.8, 0.5, 0.4), 502, 0.015), -1.0), nudo)
+        d, nudo = _tagliata(p, d, np.where(p[:, 1] > -0.1, 0.030 - 0.018 * p[:, 1] * 0 - (p @ _verso(V(0.25, 0, 1.0)) + 0.072) + 0.008 * rumore(p * V(30, 2.0, 30), 1.0, 503), -1.0), nudo)      # il lato spaccato
+        co = np.full(len(p), 9.0)
+        for t in corde:
+            m = t.presso(p, 0.08)
+            if m.any():
+                q, s, a, r = t.misura(p[m]); co[m] = np.minimum(co[m], q + 0.0026 * np.cos(2 * np.pi * s / 0.034 + a))
+        c = np.where(co < d, 1.0, 0.0); return np.maximum(np.minimum(d, co), -p[:, 1] - 0.34), {"gemma": nudo * (1 - c), "rupe": c, "resta": np.ones(len(p))}
+    return stendi(scolpisci_fine(f, (-0.18, -0.42, -0.18), (0.24, 1.62, 0.20), 0.0085, 2600, luce=(0.015, 0.05, 0.12), largo=0.03, intera=60), A.grossi + corde)
+
+
+def corda_tesa():
+    """La corda fra due picchetti: tre trefoli ritorti, molle in mezzo. Va da -x a +x; le strisce si appendono sulla stessa curva (Luoghi._cimitero)."""
+    m = 0.5 * LUCE_CORDA; return insieme5(*_corda([(x * m, -CALA_CORDA * (1 - x * x), 0.0) for x in np.linspace(-1, 1, 11)], 0.021, 7.0, 3, 0.062))
+
+
+def _ciottolo(p, c, m, seme, tagli=6):
+    """Un sasso di fiume: un uovo schiacciato, con qualche faccia che l'acqua ha spianato."""
+    q = p - V(*c); caso = np.random.default_rng(seme); s = (np.linalg.norm(q / V(*m), axis=1) - 1) * min(m)
+    for _ in range(tagli):
+        n = _verso(caso.normal(size=3) * V(1, 0.7, 1)); s = -fondi(-s, -(q @ n - np.linalg.norm(V(*m) * n) * caso.uniform(0.80, 0.94)), 0.45 * min(m))
+    return s
+
+
+def pila_sassi():
+    """Chi passa posa un sasso sopra quello di prima. Sette, di tre pietre diverse, il più piccolo in cima e un po' fuori piombo."""
+    voci = [((0.0, 0.035, 0.0), (0.225, 0.070, 0.185), 0, 0), ((0.022, 0.138, 0.012), (0.172, 0.052, 0.140), 1, 9), ((-0.014, 0.222, -0.006), (0.136, 0.045, 0.118), 2, -7), ((0.026, 0.298, 0.010), (0.102, 0.041, 0.086), 0, 11),
+            ((0.004, 0.363, 0.0), (0.078, 0.033, 0.068), 1, -10), ((0.022, 0.420, 0.004), (0.052, 0.030, 0.047), 0, 8), ((0.012, 0.468, 0.002), (0.031, 0.024, 0.029), 2, 0),
+            ((-0.275, 0.012, 0.115), (0.078, 0.046, 0.064), 2, 14), ((0.255, 0.006, 0.150), (0.062, 0.040, 0.075), 1, -12)]                     # (e due che sono rotolati giù)
+    def f(p):
+        d = np.full(len(p), 9.0); quale = np.zeros(len(p))
+        for k, (c, m, che, gradi) in enumerate(voci):
+            s = _ciottolo((p - V(*c)) @ giro(2, gradi).T, (0, 0, 0), m, 610 + k); quale = np.where(s < d, che, quale); d = np.minimum(d, s)
+        d = d + 0.004 * (rumore(p, 21.0, 621) - 0.5); return np.maximum(d, -p[:, 1] - 0.09), {"gemma": (quale == 2).astype(float), "rupe": (quale == 1).astype(float), "resta": np.ones(len(p))}
+    return scolpisci_fine(f, (-0.42, -0.14, -0.30), (0.42, 0.53, 0.32), 0.0052, 3000, luce=(0.010, 0.035, 0.10), largo=0.01, intera=60)
+
+
+def pietra_passo():
+    """Una pietra del sentiero: una lastra di fiume affondata nell'erba, con la conca di chi ci ha posato il piede."""
+    def f(p):
+        x, y, z = p.T; d = _ciottolo(p, (0, -0.030, 0), (0.44, 0.105, 0.33), 631, 9); d = -fondi(-d, -(y - 0.046 + 0.012 * x - 0.008 * z - 0.010 * (rumore(p, 3.5, 632) - 0.5)), 0.020)
+        d = d + 0.016 * np.exp(-((x - 0.04) / 0.22) ** 2 - ((z + 0.02) / 0.15) ** 2) * (y > 0); d = _crepa(d, x, z, y, (-0.34, 0.02), (0.02, 0.22), 633, 0.007); d = consuma(d, p, 0.008, 6.0, 634, 0.0) + 0.0035 * (rumore(p, 24.0, 635) - 0.5)
+        return np.maximum(d, -y - 0.10), {"gemma": np.zeros(len(p)), "rupe": np.zeros(len(p)), "resta": np.ones(len(p))}
+    return scolpisci_fine(f, (-0.52, -0.16, -0.42), (0.52, 0.10, 0.42), 0.0075, 1500, luce=(0.010, 0.035, 0.10), largo=0.01, intera=40)
+
+
 # ------------------------------------------------------------------ le pietre runiche
 def _monolito(p, alto, largo, spesso, cima, seme, colpi=9, stretta=0.26):
     """Una pietra sbozzata: davanti e dietro spianata, i fianchi e la cima lavorati a colpi, ognuno una conchiglia che si è staccata dallo spigolo."""
@@ -1730,7 +1843,7 @@ def edicola():
 
 
 FORME = {"ossa_bestia": ossa_bestia, "ossa_guerriero": ossa_guerriero, "carcassa": carcassa, "lapide_tonda": lapide_tonda, "lapide_tetto": lapide_tetto, "lapide_spezzata": lapide_spezzata, "lapide_rozza": lapide_rozza,
-         "tumulo": tumulo, "ceri": ceri, "runica_alta": runica_alta, "runica_forata": runica_forata, "runica_rotta": runica_rotta, "runica_cima": runica_cima,
+         "tumulo": tumulo, "ceri": ceri, "muta_tonda": muta_tonda, "muta_rozza": muta_rozza, "muta_bassa": muta_bassa, "picchetto": picchetto, "corda_tesa": corda_tesa, "pila_sassi": pila_sassi, "pietra_passo": pietra_passo, "runica_alta": runica_alta, "runica_forata": runica_forata, "runica_rotta": runica_rotta, "runica_cima": runica_cima,
          "spada_intera": spada_intera, "spada_moncone": spada_moncone, "spada_elsa": spada_elsa, "sciabola": sciabola,
          "colonna_alta": colonna_alta, "colonna_rotta": colonna_rotta, "colonna_bassa": colonna_bassa, "colonna_edera": colonna_edera, "fusto_caduto": fusto_caduto, "concio": concio, "arco": arco, "arco_edera": arco_edera,
          "ceppo": ceppo, "ascia": ascia, "palo": palo, "sassi": sassi, "lanterna": lanterna, "lancia": lancia, "scudo": scudo, "elmo": elmo,
@@ -1816,7 +1929,7 @@ def salda(forma):
     return p[primo], m, c[primo], g[vivi]
 
 
-SENZA_PIEDE = ("arco_edera", "colonna_edera", "gabbia", "lanterna", "lancia", "elmo", "scudo", "ascia", "carro", "ruota", "cassa", "botte", "spaventa_legno", "spaventa_panni", "palo")      # appesi, infissi, o messi di traverso
+SENZA_PIEDE = ("arco_edera", "colonna_edera", "gabbia", "lanterna", "lancia", "elmo", "scudo", "ascia", "carro", "ruota", "cassa", "botte", "spaventa_legno", "spaventa_panni", "palo", "corda_tesa")      # appesi, infissi, o messi di traverso
 
 
 def piede(forma, maglia=0.18, alto=0.04, quanti=18):
@@ -1828,6 +1941,18 @@ def piede(forma, maglia=0.18, alto=0.04, quanti=18):
     presi = [int(np.argmax(np.hypot(b[:, 0], b[:, 2])))]; lontano = np.full(len(b), 9e9)
     while len(presi) < min(quanti, len(b)):                                                                     # ogni volta il più lontano da quelli già presi
         lontano = np.minimum(lontano, np.hypot(*(b[:, (0, 2)] - b[presi[-1]][[0, 2]]).T)); presi.append(int(np.argmax(lontano)))
+    return [[round(float(v), 3) for v in b[i]] for i in presi]
+
+
+def appigli(forma, da=2.25, a=4.6, lontano=0.75, fra=0.24, quanti=64):
+    """Dove si lega una striscia di stoffa a un albero: sotto i rami, staccato dal tronco, un punto ogni tanto."""
+    p, n = forma[0], forma[1]; b = p[(n[:, 1] < -0.55) & (p[:, 1] > da) & (p[:, 1] < a) & (np.hypot(p[:, 0], p[:, 2]) > lontano)]
+    presi = [int(np.argmin(b[:, 1]))]; d = np.full(len(b), 9e9)
+    while len(presi) < quanti:
+        d = np.minimum(d, np.linalg.norm(b - b[presi[-1]], axis=1)); k = int(np.argmax(d))
+        if d[k] < fra:
+            break
+        presi.append(k)
     return [[round(float(v), 3) for v in b[i]] for i in presi]
 
 
@@ -1864,6 +1989,7 @@ def main():
     prima = {n: prima[n] if "edera" in n else _finita(prima[n]) for n in FORME if n in prima}
     scrivi_glb(o.uscita, prima)
     dati["piede"] = {n: piede(x) for n, x in prima.items() if n not in SENZA_PIEDE}
+    dati["appigli"] = {n: appigli(prima[n]) for n in ("albero_corda",) if n in prima}
     if o.uscita == USCITA:
         with open(DATI, "w") as fh:
             json.dump({k: {n: v[n] for n in FORME if n in v} for k, v in dati.items()}, fh, separators=(",", ":"))

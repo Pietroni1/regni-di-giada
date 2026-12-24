@@ -7,7 +7,7 @@ extends RefCounted
 ##   giardino  Giardino della Fonte Lunare: terrazza lastricata, emiciclo di archi coperti d'edera, aiuole di fiori
 ##             viola, vasca con una colonna di luce azzurra;
 ##   torre     Torre del Guardiano Muto: torre tonda diroccata fra i pini, una finestra accesa, macerie;
-##   cimitero  Campo dei Senza Nome: steccato, cancello con due lumi verdi, lapidi storte, un albero secco;
+##   cimitero  Campo dei Senza Nome: lapidi lisce, steccato di corda con le strisce bianche, l'albero secco, due edicole al cancello, fuochi fatui;
 ##   neve      Borgo dell'Aurora: sei case dal tetto carico di neve con le finestre accese, la piazzetta col Lume
 ##             dell'Aurora, la Torre della Vedetta con la lanterna azzurra, pini innevati, lampioni lungo il sentiero.
 ##   tempio    Tempio dei Giuramenti Infranti: sala senza tetto, colonne mozze e cadute, il Giurato di pietra senza
@@ -266,68 +266,126 @@ static func _torre(n: Node3D, s: Node3D, _l: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ cimitero
-static func _cimitero(n: Node3D, s: Node3D, l: Dictionary) -> void:
-	var pietra := Edifici.pietra(PIETRA_N.lightened(0.05))
-	var legno := Edifici.legno(LEGNO_N.darkened(0.2))
-	# steccato: pali storti e due correnti, dove il server ha messo gli ostacoli (il varco è il cancello)
-	var pali: Array = []
+## Il Campo dei Senza Nome: chi è sepolto qui non l'ha mai scritto nessuno. Le pietre sono lisce, ognuna col piattino del lume, e pochi sono accesi. Alla corda dello
+## steccato e ai rami dell'albero secco pendono strisce di lino bianche, una per ogni nome che manca. Il cancello sono due edicole coi ceri di chi passa: il caldo sta
+## lì, dentro ci sono i fuochi fatui.
+static func _cimitero(n: Node3D, _s: Node3D, l: Dictionary) -> void:
+	var caso := RandomNumberGenerator.new()
+	caso.seed = 1919
+	# lo steccato: i picchetti dove il server ha messo gli ostacoli, la corda da uno all'altro (la distanza è quella per cui è fatta la forma), gli ultimi due capi al cancello
+	var giro: Array[Vector3] = []
 	for u in l.urti:
-		var p := Vector2(float(u.x), float(u.z))
-		if absf(p.length() - 10.5) < 0.3:
-			pali.append(p)
-	for i in range(pali.size()):
-		var p: Vector2 = pali[i]
-		var palo := Edifici.cilindro(0.07, 0.1, 1.55 + 0.25 * sin(float(i) * 2.1), Vector3(p.x, 0.75, p.y), legno, s, 6)
-		palo.rotation = Vector3(0.07 * sin(float(i) * 1.3), 0, 0.07 * cos(float(i) * 1.9))
-		var q: Vector2 = pali[(i + 1) % pali.size()]
-		if p.distance_to(q) < 3.0:
-			for h in [0.55, 1.1]:
-				var corr := Edifici.scatola(Vector3(p.distance_to(q), 0.07, 0.05), Vector3((p.x + q.x) * 0.5, h, (p.y + q.y) * 0.5), legno, s)
-				corr.rotation.y = atan2(-(q.y - p.y), q.x - p.x)
-	# il cancello: due pilastri di pietra con un lume verde ciascuno (il varco guarda −z locale)
+		if absf(Vector2(float(u.x), float(u.z)).length() - 10.5) < 0.08 and absf(float(u.r) - 0.62) > 0.01:
+			giro.append(Vector3(float(u.x), 0, float(u.z)))
+	giro.sort_custom(func(a: Vector3, b: Vector3) -> bool: return atan2(a.x, a.z) < atan2(b.x, b.z))
+	var pali: Array[Transform3D] = []
+	for p in giro:
+		pali.append(Transform3D(Basis.from_euler(Vector3(caso.randf_range(-0.09, 0.09), caso.randf() * TAU, caso.randf_range(-0.09, 0.09))).scaled(Vector3.ONE * caso.randf_range(0.94, 1.10)), p))
+	Scolpiti.tante("picchetto", n, pali, {}, 120.0)
+	var capi: Array = []
+	for k in range(giro.size() - 1):
+		capi.append([giro[k], giro[k + 1]])
 	for lato in [-1.0, 1.0]:
-		var c := Vector3(lato * 2.3, 0, -10.4)
-		Edifici.scatola(Vector3(0.9, 2.5, 0.9), c + Vector3(0, 1.25, 0), pietra, s)
-		Edifici.cilindro(0.0, 0.7, 0.55, c + Vector3(0, 2.78, 0), pietra, s, 4).rotation.y = PI / 4.0
-		_lume(n, c + Vector3(0, 2.05, -0.5), Color(0.35, 1.0, 0.5), 0.26)
-	# lapidi storte
+		capi.append([Vector3(lato * 2.55, 0, -10.35), giro[0] if signf(giro[0].x) == lato else giro[-1]])
+	var corde: Array[Transform3D] = []
+	var strisce: Array[Transform3D] = []
+	for c in capi:
+		var a: Vector3 = c[0] + Vector3(0, ALTA_CORDA, 0)
+		var b: Vector3 = c[1] + Vector3(0, ALTA_CORDA, 0)
+		var base := Basis(Vector3.UP, atan2(-(b.z - a.z), b.x - a.x))
+		corde.append(Transform3D(base * Basis.from_scale(Vector3(a.distance_to(b) / 2.195, caso.randf_range(0.75, 1.25), 1.0)), (a + b) * 0.5))
+		var quante := caso.randi_range(3, 9)
+		for k in range(quante):
+			var x := clampf(-0.86 + 1.72 * (float(k) + caso.randf_range(0.1, 0.9)) / float(quante), -0.88, 0.88)
+			strisce.append(_striscia_bianca(caso, (a + b) * 0.5 + (b - a) * 0.5 * x + Vector3(0, -0.21 * corde[-1].basis.y.length() * (1.0 - x * x), 0), base, 1.0))
+	Scolpiti.tante("corda_tesa", n, corde, {}, 90.0)
+	# l'albero secco al centro, coi corvi
+	var albero := Scolpiti.crea("albero_corda", n, Vector3.ZERO, -0.75, 1.34)
+	for p in Scolpiti.punti("albero_corda", "appigli"):
+		if caso.randf() < 0.8:
+			strisce.append(_striscia_bianca(caso, albero.transform * p, Basis(Vector3.UP, caso.randf() * TAU), 1.55))
+	for p in Scolpiti.punti("albero_corda").slice(0, 3):
+		_posatoio(n, albero.transform * p)
+	var lino := MultiMesh.new()
+	lino.transform_format = MultiMesh.TRANSFORM_3D
+	lino.mesh = Mostri._striscia(0.082, 0.58)
+	lino.instance_count = strisce.size()
+	for i in range(strisce.size()):
+		lino.set_instance_transform(i, strisce[i])
+	var stese := MultiMeshInstance3D.new()
+	stese.name = "Strisce"
+	stese.multimesh = lino
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shader/nastro.gdshader")
+	for v in [["colore", Color(0.80, 0.77, 0.70)], ["orlo", Color(0.70, 0.66, 0.58)], ["ampiezza", 0.075], ["velocita", 1.7], ["luce", 0.10], ["frange", 1.0]]:
+		m.set_shader_parameter(v[0], v[1])
+	stese.material_override = m
+	stese.visibility_range_end = 110.0
+	n.add_child(stese)
+	# le pietre: la faccia al cancello, storte ognuna a modo suo. Accese solo tre
+	var forme := ["muta_tonda", "muta_rozza", "muta_bassa", "muta_tonda", "muta_rozza", "muta_tonda", "muta_rozza", "muta_bassa", "muta_tonda", "muta_rozza"]
+	var caldo := Color(1.0, 0.74, 0.44)
+	var tumuli: Array[Transform3D] = []
+	var fiori: Array = []
 	var k := 0
 	for u in l.urti:
 		if absf(float(u.r) - 0.5) > 0.01:
 			continue
-		var c := Vector3(float(u.x), 0, float(u.z))
-		var alta := 0.9 + 0.35 * fposmod(float(k) * 0.618, 1.0)
-		var lap := Node3D.new()
-		lap.position = c
-		lap.rotation = Vector3(0.1 * sin(float(k) * 2.3), 0.3 * sin(float(k) * 1.1), 0.12 * cos(float(k) * 1.7))
-		s.add_child(lap)
-		Edifici.scatola(Vector3(0.7, alta, 0.2), Vector3(0, alta * 0.5, 0), pietra, lap)
-		if k % 3 != 2:
-			var tondo := Edifici.cilindro(0.35, 0.35, 0.2, Vector3(0, alta, 0), pietra, lap, 12)
-			tondo.rotation.x = PI / 2.0
-		else:
-			# una croce di pietra
-			Edifici.scatola(Vector3(0.22, 0.6, 0.2), Vector3(0, alta + 0.3, 0), pietra, lap)
-			Edifici.scatola(Vector3(0.75, 0.2, 0.2), Vector3(0, alta + 0.25, 0), pietra, lap)
-		Edifici.scatola(Vector3(0.9, 0.12, 1.7), Vector3(0, 0.06, 0.95), Edifici.mat(Color(0.12, 0.1, 0.12), 1.0), lap)       # la terra smossa
+		var nome: String = forme[k % forme.size()]
+		var acceso := k in [1, 3, 7]
+		var stoppino: Vector3 = Scolpiti.punti(nome, "fiamme")[0]
+		var pietra := Scolpiti.crea(nome, n, Vector3(float(u.x), 0, float(u.z)), PI + caso.randf_range(-0.28, 0.28), caso.randf_range(0.98, 1.22),
+				{"fiamma": Vector4(stoppino.x, stoppino.y + 0.05, stoppino.z + 0.05, 0.75), "fiamma_colore": caldo} if acceso else ({} if k % 2 == 0 else {"colore": Color(0.40, 0.395, 0.41)}))
+		var storta := 0.35 if nome == "muta_bassa" else 1.0
+		pietra.rotation.x = caso.randf_range(-0.11, 0.07) * storta
+		pietra.rotation.z = caso.randf_range(-0.12, 0.12) * storta
+		if acceso:
+			Scenografia._fiammelle(pietra, nome, 0.095)
+		if k % 5 != 2:
+			tumuli.append(Transform3D(Basis(Vector3.UP, pietra.rotation.y + caso.randf_range(-0.08, 0.08)).scaled(Vector3(1.0, caso.randf_range(0.75, 1.0), caso.randf_range(0.94, 1.12))), pietra.position + Basis(Vector3.UP, pietra.rotation.y) * Vector3(0, -0.02, 1.32)))
+		for f in range(caso.randi_range(1, 3)):          # i fiori bianchi che nessuno ha piantato
+			fiori.append(_giglio(caso, pietra.position + Vector3(caso.randf_range(-0.95, 0.95), 0, caso.randf_range(-0.55, 0.75))))
 		k += 1
-	# l'albero secco al centro
-	Edifici.cilindro(0.3, 0.55, 3.4, Vector3(0, 1.7, 0), legno, s, 8)
-	for r in [[0.9, 0.5, 2.6], [-0.8, 2.4, 2.2], [0.6, 4.1, 2.0], [-0.5, 5.5, 1.5]]:
-		var ramo := Edifici.cilindro(0.04, 0.16, float(r[2]), Vector3(0, 3.4, 0), legno, s, 6)
-		ramo.rotation = Vector3(0, float(r[1]), float(r[0]))
-		ramo.position += Basis.from_euler(ramo.rotation) * Vector3(0, float(r[2]) * 0.45, 0)
-	# fuochi fatui e la luce verde
-	for q in [Vector3(-3.5, 1.2, -2), Vector3(4, 1.6, 3), Vector3(-1, 2.2, 5)]:
-		var f := MeshInstance3D.new()
-		var sf := SphereMesh.new()
-		sf.radius = 0.16
-		sf.height = 0.32
-		f.mesh = sf
-		f.material_override = Edifici.mat(Color(0.4, 1.0, 0.6), 0.5, 0.0, 5.0)
-		f.position = q
-		n.add_child(f)
-	_luce(n, Vector3(0, 2.4, 0), Color(0.4, 1.0, 0.6), 2.0, 15.0)
+	Scolpiti.tante("tumulo", n, tumuli, {}, 90.0)
+	for p in giro:
+		if caso.randf() < 0.55:
+			fiori.append(_giglio(caso, p * caso.randf_range(0.92, 1.06)))
+	for i in range(9):                            # e un ciuffo ai piedi dell'albero
+		fiori.append(_giglio(caso, Basis(Vector3.UP, TAU * i / 9.0 + caso.randf_range(-0.3, 0.3)) * Vector3(0, 0, caso.randf_range(1.2, 2.3))))
+	Tenebra._spargi_luci(n, Tenebra.mesh_fiori(), fiori, Tenebra.materia_fiori())
+	# il sentiero dal cancello all'albero, e le pile di sassi: chi è passato di qui ne ha posato uno
+	var passi: Array[Transform3D] = []
+	for i in range(9):
+		passi.append(Transform3D(Basis(Vector3.UP, caso.randf_range(-0.7, 0.7) + (PI if i % 2 == 0 else 0.0)).scaled(Vector3(1.0, 1.0, 1.0) * caso.randf_range(0.80, 1.12)),
+				Vector3(0.26 * sin(i * 2.1) + caso.randf_range(-0.10, 0.10), 0, -9.7 + 0.93 * i)))
+	Scolpiti.tante("pietra_passo", n, passi, {}, 60.0)
+	var pile: Array[Transform3D] = []
+	for p in PILE_SASSI:
+		pile.append(Transform3D(Basis.from_euler(Vector3(caso.randf_range(-0.04, 0.04), caso.randf() * TAU, caso.randf_range(-0.04, 0.04))).scaled(Vector3.ONE * p.z), Vector3(p.x, 0, p.y)))
+	Scolpiti.tante("pila_sassi", n, pile, {}, 60.0)
+	for lato in [-1.0, 1.0]:
+		var e := Scenografia._edicola(caso)
+		for q in e.find_children("*", "OmniLight3D", true, false):          # due vicine: metà luce ciascuna, sennò l'erba davanti si sbianca
+			q.set_meta("energia", 0.75)
+		e.position = Vector3(lato * 2.3, 0, -10.4)
+		e.rotation.y = PI - lato * 0.22
+		n.add_child(e)
+	n.add_child(Fatui.crea([Vector3(-3.6, 1.15, -2.2), Vector3(4.3, 1.4, 2.9), Vector3(-1.2, 1.9, 4.6), Vector3(1.6, 1.0, -4.4), Vector3(-6.6, 1.3, 3.2), Vector3(7.0, 1.6, -1.6)]))
+	_nebbia(n, Vector3(0, 0.5, 0), Vector3(27, 2.6, 27), 0.11, Color(0.42, 0.78, 0.80))
+
+
+const PILE_SASSI := [Vector3(-1.05, -8.7, 0.95), Vector3(1.10, -7.1, 1.25), Vector3(-0.95, -5.4, 0.8), Vector3(1.25, -3.5, 1.1), Vector3(-1.75, -2.0, 1.4), Vector3(2.1, -0.9, 0.85), Vector3(-2.2, 1.2, 1.0),
+	Vector3(1.3, 2.3, 1.3), Vector3(-0.6, 2.7, 0.9), Vector3(3.9, -8.9, 1.15), Vector3(-4.3, -8.6, 0.9)]             # x, z, misura
+const ALTA_CORDA := 1.18             # dove passa la corda dello steccato (oggetti.py, ALTEZZA_CORDA)
+
+## Un ciuffo di gigli ragno bianchi: dove c'è qualcuno sepolto crescono da soli.
+static func _giglio(caso: RandomNumberGenerator, dove: Vector3) -> Array:
+	return [Transform3D(Basis(Vector3.UP, caso.randf() * TAU).scaled(Vector3.ONE * caso.randf_range(0.48, 0.82)), dove), Color(0.58, 0.76, 1.0, 0.06)]
+
+
+## Una striscia di lino appesa: larghezza, lunghezza e verso presi a caso.
+static func _striscia_bianca(caso: RandomNumberGenerator, dove: Vector3, base: Basis, lunga: float) -> Transform3D:
+	return Transform3D(base.rotated(Vector3.UP, caso.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(caso.randf_range(0.75, 1.3), lunga * caso.randf_range(0.65, 1.25), 1.0)), dove)
 
 
 # ------------------------------------------------------------------ borgo sulla neve

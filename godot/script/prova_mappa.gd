@@ -4,11 +4,19 @@ extends Node3D
 ##   tools/banco/scena.sh prova_mappa nome --mappa=selva|distesa|vestigia|lago|arena [--ore=13,22] [--tempo=sereno|nebbia|pioggia…]
 ##         --viste=nome:x:su:z:tx:tsu:tz,…   da dove si guarda e che cosa (coordinate della mappa, metri sopra il suolo); «nome@Merli+tamburo» toglie i pezzi
 ##                                           che si chiamano così (per capire, con --stat, che cosa pesa)
+##         --mappa=regni                     il mondo aperto dei tre regni, coordinate del mondo: terreno, piante, scenografia e luoghi (`--villaggi=1` anche i villaggi)
 ##         [--giro=x:z]                      invece delle viste: otto direzioni da quel punto, a 2,6 m da terra
 ##         [--aria=sangue|gelo|aurora…]      il cielo e l'aria di un'altra zona (Tenebra.TAVOLOZZE): «sangue» sono i tre Regni
 ## Esce una foto per vista e ora nella cartella del banco.
 ## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
+
+## Il mondo dei regni coi soli passi che servono a guardare un luogo.
+class Regni extends Mondo:
+	var villaggi := false
+	func _passi() -> Array:
+		return super().filter(func(p: Array) -> bool: return villaggi or not String(p[0]).begins_with("villaggio"))
+
 
 class Segnaposto extends Node:
 	var cielo: Cielo
@@ -51,7 +59,8 @@ func _ready() -> void:
 
 func _giro() -> void:
 	var id := String(_arg.get("mappa", "selva"))
-	var d: Dictionary = Mappe.definizioni()[id]
+	var regni := id == "regni"
+	var d: Dictionary = {"cx": 0.0, "cz": 0.0} if regni else Mappe.definizioni()[id]
 	add_child(_finto)
 	_finto.cam = Camera3D.new()
 	_finto.cam.fov = float(_arg.get("fov", "60"))
@@ -68,10 +77,16 @@ func _giro() -> void:
 	var ten := Tenebra.new()
 	ten.gioco = _finto
 	add_child(ten)
-	add_child(TerraLontana.crea(id))
-	_finto._zona_amb = id
+	if regni:
+		var m := Regni.new()
+		m.villaggi = _arg.has("villaggi")
+		add_child(m)
+		await m.costruisci()
+	else:
+		add_child(TerraLontana.crea(id))
+		_finto._zona_amb = id
 	var we: WorldEnvironment = $Ambiente
-	ten.zona(id, false, "", we, we.environment)
+	ten.zona("" if regni else id, false, "", we, we.environment)
 	if _arg.has("aria"):
 		ten._meta = String(_arg.aria)
 	_finto.mondo.visible = false
@@ -90,8 +105,9 @@ func _giro() -> void:
 		_personaggio(v.split(":"), centro)
 	if _arg.has("onda"):
 		ArenaLoto.colpo(float(_arg.onda))
+	var tempo := String(_arg.get("tempo", "sereno"))
 	for ora in String(_arg.get("ore", "13,22")).split(","):
-		_finto.cielo._su_cielo({"h": float(ora), "g": 0.0, "m": {id: String(_arg.get("tempo", "sereno"))}})
+		_finto.cielo._su_cielo({"h": float(ora), "g": 0.0, "m": {id: tempo, "piana": tempo, "borgo": tempo, "altopiano": tempo}})
 		for v in viste:
 			var via: Array = []
 			for q in (String(v[0]).get_slice("@", 1).split("+", false) if String(v[0]).contains("@") else PackedStringArray()):
@@ -100,7 +116,7 @@ func _giro() -> void:
 				q.visible = false
 			_finto.me.x = centro.x + v[1]
 			_finto.me.z = centro.y + v[3]
-			var suolo := Mappe.altezza(_finto.me.x, _finto.me.z)
+			var suolo := Dati.altezza_terreno(_finto.me.x, _finto.me.z) if regni else Mappe.altezza(_finto.me.x, _finto.me.z)
 			_finto.me.global_position = Vector3(_finto.me.x, suolo, _finto.me.z)
 			_finto.cam.global_position = Vector3(_finto.me.x, suolo + v[2], _finto.me.z)
 			_finto.cam.look_at(Vector3(centro.x + v[4], suolo + v[5], centro.y + v[6]))
