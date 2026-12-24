@@ -11,7 +11,7 @@ static var _forme: Dictionary = {}
 static var _materie: Dictionary = {}
 static var _pelle: Texture2D
 static var _fiamme: Dictionary = {}
-static var _quadro: QuadMesh
+static var _quadri: Dictionary = {}          # larghezza → quadrato: lo shader del fuoco gira il quadrato verso chi guarda e non legge la scala di lato
 
 
 static func forma(nome: String) -> Mesh:
@@ -59,9 +59,41 @@ static func crea(nome: String, ricetta: Dictionary, genitore: Node3D = null, dov
 
 ## La fiamma fredda di una ciotola: due lingue vive (fuoco.gdshader), alte `alta` metri, senza luce vera: ce ne sono tante sparse per il mondo.
 static func fiammella(colore: Color, genitore: Node3D, dove: Vector3, alta := 0.5, vista := 120.0) -> void:
-	if _quadro == null:
-		_quadro = QuadMesh.new()
-		_quadro.size = Vector2.ONE
+	for i in range(2):
+		lingua(colore, genitore, dove + Vector3(0.05 * i, -0.03, -0.04 * i), alta * (1.0 if i == 0 else 0.68), vista, colore.r * 3.0 + 0.37 * i, 1.0)
+
+
+## L'alone tondo di una fiammella (o di un mazzetto di candele), largo `largo` metri. `davanti`: se il lume sta in una nicchia, da che parte è aperta (negli assi del
+## genitore): da dietro non si vede.
+static func alone(colore: Color, genitore: Node3D, dove: Vector3, largo := 0.8, vista := 70.0, davanti := Vector3.ZERO) -> void:
+	if not _quadri.has(-1.0):
+		_quadri[-1.0] = QuadMesh.new()
+	var nicchia := davanti != Vector3.ZERO
+	var k := "alone%s%s" % [colore.to_html(), nicchia]
+	if not _fiamme.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/alone_lume.gdshader")
+		m.set_shader_parameter("colore", colore)
+		m.set_shader_parameter("nicchia", 1.0 if nicchia else 0.0)
+		_fiamme[k] = m
+	var s := Statue.new()
+	s.mesh = _quadri[-1.0]
+	s.material_override = _fiamme[k]
+	s.rotation.y = atan2(davanti.x, davanti.z)
+	s.scale = Vector3.ONE * largo
+	s.position = dove
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.visibility_range_end = vista
+	genitore.add_child(s)
+
+
+## Una lingua sola, col piede in `dove`: basta per una candela. `larga` in metri (0 = in proporzione).
+static func lingua(colore: Color, genitore: Node3D, dove: Vector3, alta := 0.1, vista := 70.0, fase := 0.0, larga := 0.0) -> void:
+	var lato := snappedf(larga if larga > 0.0 else alta * 0.62, 0.001)
+	if not _quadri.has(lato):
+		var nuovo := QuadMesh.new()
+		nuovo.size = Vector2(lato, 1.0)
+		_quadri[lato] = nuovo
 	var k := colore.to_html()
 	if not _fiamme.has(k):
 		var m := ShaderMaterial.new()
@@ -72,14 +104,12 @@ static func fiammella(colore: Color, genitore: Node3D, dove: Vector3, alta := 0.
 		m.set_shader_parameter("velocita", 0.6)
 		m.set_shader_parameter("forza", 1.5)
 		_fiamme[k] = m
-	for i in range(2):
-		var s := Statue.new()
-		s.mesh = _quadro
-		s.material_override = _fiamme[k]
-		var a := alta * (1.0 if i == 0 else 0.68)
-		s.scale = Vector3(a * 0.62, a, 1.0)
-		s.position = dove + Vector3(0.05 * i, a * 0.5 - 0.03, -0.04 * i)
-		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		s.visibility_range_end = vista
-		s.set_instance_shader_parameter("fase", colore.r * 3.0 + 0.37 * i)
-		genitore.add_child(s)
+	var s := Statue.new()
+	s.mesh = _quadri[lato]
+	s.material_override = _fiamme[k]
+	s.scale = Vector3(1.0, alta, 1.0)
+	s.position = dove + Vector3(0, alta * 0.5, 0)
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.visibility_range_end = vista
+	s.set_instance_shader_parameter("fase", fase)
+	genitore.add_child(s)

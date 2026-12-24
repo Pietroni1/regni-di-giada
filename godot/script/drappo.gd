@@ -8,7 +8,8 @@ static var _telo: QuadMesh
 static var _materia: ShaderMaterial
 
 
-## `pos`: il centro del bordo in alto. La faccia guarda +z del genitore, `giro` la volta. `logoro` 0-1; `segno` 0 niente, 1 loto nel disco, 2 anello spezzato.
+## `pos`: il centro del bordo in alto. La faccia guarda +z del genitore, `giro` la volta. `logoro` 0-1; `segno` 0 niente, 1 loto nel disco, 2 anello spezzato, -1 uno straccio
+## (senza nemmeno il gallone d'oro).
 static func crea(genitore: Node3D, pos: Vector3, largo: float, alto: float, colore: Color, logoro := 0.0, segno := 1.0, giro := 0.0, vista := 170.0) -> Drappo:
 	if _telo == null:
 		_telo = QuadMesh.new()

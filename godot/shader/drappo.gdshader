@@ -7,7 +7,7 @@ render_mode cull_disabled, diffuse_burley;
 
 instance uniform vec3 colore = vec3(0.14, 0.006, 0.01);       // (lineare: lo converte Drappo.crea)
 instance uniform float logoro = 0.0;                          // 0 nuovo … 1 a brandelli
-instance uniform float segno = 0.0;                           // 0 niente, 1 loto nel disco, 2 anello spezzato
+instance uniform float segno = 0.0;                           // 0 niente, 1 loto nel disco, 2 anello spezzato, -1 uno straccio: nemmeno il gallone
 uniform vec3 filo : source_color = vec3(0.80, 0.60, 0.24);
 global uniform float notte;
 
@@ -75,7 +75,7 @@ void fragment() {
 			ricamo += anello * crepa * step(0.13, abs(e.x) + step(e.y, 0.0)) + lama + guardia + manico + smoothstep(0.11, 0.07, length(e - vec2(0.0, -0.76)));
 		}
 	}
-	ricamo = clamp(ricamo, 0.0, 1.0) * mix(1.0, 0.35 + 0.35 * rum(m * 9.0), logoro);
+	ricamo = clamp(ricamo, 0.0, 1.0) * mix(1.0, 0.35 + 0.35 * rum(m * 9.0), logoro) * step(-0.5, segno);
 	c = mix(c, filo * filo * (0.7 + 0.6 * rum(m * vec2(150.0, 40.0))), ricamo);
 	ALBEDO = c;
 	METALLIC = 0.35 * ricamo;

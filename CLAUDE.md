@@ -82,7 +82,8 @@ interfaccia e alberi più leggeri (28) · la città delle Vestigia scolpita: por
 Distesa e Lago scolpiti: il Cantore, le costole del cobra, i loti di alabastro e l'anello di luna; corvi veri (30) · l'Arena del
 Loto scolpita: ventiquattro petali di pietra attorno agli spalti, pavimento intarsiato, porte con tamburo e gong, bracieri (26) · orso, tigri, leone
 di giada, volpi, sciacalli e cinghiali riscolpiti (25; mancano le scimmie) · i guerrieri vuoti: esercito di terracotta, sentinelle di bronzo, soldati d'arenaria, Avaro, Scoria e Guardiano dei
-Sigilli sono vasi a forma d'uomo con la brace dentro, e quando cadono vanno in pezzi (31).
+Sigilli sono vasi a forma d'uomo con la brace dentro, e quando cadono vanno in pezzi (31) ·
+gli oggetti sparsi scolpiti: alberi morti, ossa, carcasse, tombe, pietre runiche, spade giganti, carri, lanterne, posati sul pendio (27).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di

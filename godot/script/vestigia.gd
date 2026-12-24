@@ -608,6 +608,7 @@ static func _sparsi(t: TerraLontana, s: Node3D, C: Dictionary, rng: RandomNumber
 		n.rotation.y = rng.randf() * TAU
 		n.scale = Vector3.ONE * (1.25 if tipo in ["colonne", "arco", "statua"] else 1.0)
 		s.add_child(n)
+		Scenografia.posa(n, func(x: float, z: float) -> float: return _q(t, x, z).y)
 		for p in n.get_meta("posatoi", []):
 			posatoi.append(n.transform * (p as Vector3))
 		if n.get_meta("cupo", false) and fatti % 3 == 0:

@@ -128,6 +128,7 @@ buio), cose che si muovono (corvi, pipistrelli, falene), suono.
   stendardi laceri; sull'Altopiano delle Spade Spezzate **spade giganti** piantate o spezzate e fasci di lance. A
   chiazze: un rumore decide i «posti cupi», radi altrove; niente in villaggi, luoghi, strade, acqua, pendii, radura
   delle simulazioni e arene dei boss. Dopo aver toccato `shared/scenografia.js`: `npm run godot:dati` e riavviare il server.
+  Le forme oggi sono scolpite: «Gli oggetti sparsi», in fondo.
 - **Vita d'ambiente** (`godot/script/corvi.gd`, `shader/corvo.gdshader`): stormi di corvi che girano sopra i posti
   cupi (`Scenografia.cupi`) e pipistrelli che escono col buio — due MultiMesh animati dallo shader (orbita e battito
   d'ali in `INSTANCE_CUSTOM`, nessun conto per fotogramma); corvi appollaiati sui posatoi annotati dalla scenografia
@@ -514,3 +515,59 @@ La prima cosa che si vede arrivando dice dove si è: prima Selva, Distesa e Lago
 - **La mappa dipinta** disegna gli arrivi di faccia, come gli alberi (`arrivo_scolpito` in `mappe_dipinte.py`).
 - **I corvi** (`tools/effetti/corvi.py` → `modelli/corvi.glb`) non sono più triangoli neri: posato con la barba di penne, che gira la testa a scatti; in volo con le maestre aperte e l'ala che si piega in due punti;
   il pipistrello con la sua membrana. Le ali le muove `corvo.gdshader`, che conta su 5 e 39 cm dal mezzo del corpo. Nel banco: `prova_statue --cosa=corvi`.
+
+## Gli oggetti sparsi, scolpiti (Blocco 27)
+I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escono dalle stesse funzioni) erano scatole e cilindri; ora sono forme scolpite.
+- **Le forme** (`tools/effetti/oggetti.py` → `godot/modelli/oggetti.glb` e `godot/dati/oggetti.json` coi posatoi dei corvi, gli stoppini delle candele e i punti d'appoggio): alberi morti
+  (`albero_storto`, `albero_fulmine`, `albero_corda`), `ossa_bestia`, `ossa_guerriero`, `carcassa`, lapidi (`lapide_tonda`, `_tetto`, `_spezzata`, `_rozza`, `tumulo`, `ceri`),
+  pietre runiche (`runica_alta`, `_forata`, `_rotta` + `runica_cima`), spade (`spada_intera`, `spada_moncone` + `spada_elsa`, `sciabola`), rovine (`colonna_alta`, `_rotta`, `_bassa`, `fusto_caduto`,
+  `concio`, `arco`, l'edera a parte: `arco_edera`, `colonna_edera`), `ceppo` e `ascia`, `palo` con `lanterna` o `gabbia` appesa, `sassi`, `lancia`, `scudo`, `elmo`, lo spaventapasseri
+  in due pezzi (`spaventa_legno`, `spaventa_panni`), `carro`, `ruota`, `cassa`, `botte`, `edicola`. I glifi sono inventati e illeggibili: nessun segno religioso vero.
+- **Rifarne una**: `python3 tools/effetti/oggetti.py --solo ceppo --foto CARTELLA` (anteprima), poi `--solo ceppo --dentro` e `tools/banco/importa.sh`. L'edera nasce sulla pietra già fatta:
+  dopo l'arco o la colonna si rifà anche lei (parte sempre dalla pietra come sta nel file, `_finita`: con un'ultima cifra diversa cresceva un'altra edera). Tutto da zero, venti minuti: esce lo stesso file. Una forma nuova: la funzione, la voce in `FORME`, la voce in `Scolpiti.DI_CHE` (che materia è) e, se serve, la ricetta in `Scolpiti.MATERIE`.
+- **Lo scultore a blocchi** (`tools/effetti/rada.py`): lavora solo vicino alla superficie, così il passo può essere di 6-12 mm; poi snellisce la mesh a 2-15 mila triangoli tenendo gli
+  spigoli e i colori. Una fessura più stretta di due passi buca la forma: si fa a V. Se avvisa «facce perse», allargare il margine di `presso`/`largo`. Una punta più sottile di tre passi
+  viene seghettata (le costole delle ossa, la prima volta): si ingrossa la punta o si stringe il passo.
+- **Segni incisi che si leggono**: snellendo, il vertice sull'orlo di un solco resta con la normale inclinata e, attaccato a un triangolo lungo, spande l'ombra a stella su tutta la faccia:
+  le lapidi sembravano di cera sciolta. Alzare i triangoli o pesare di più le normali non bastava; `raddrizza` (in `rada.py`) dà a ogni vertice la normale delle facce più grandi che lo
+  toccano, e con gli stessi triangoli i nomi tornano leggibili. Un segno consumato dal tempo si fa meno **profondo** (`_incidi` prende una profondità per punto), mai più stretto:
+  stringendolo si spezza in fossette. Chi cresce sulla pietra (l'edera) vuole invece normali dolci: `_edera` le media a caselle di 12 cm, sennò si ferma al primo spigolo.
+- **I livelli di dettaglio** li fa Godot, ma rinuncia del tutto per una dozzina di triangoli nulli (l'arco si disegnava intero a duecento metri: `salda` in `oggetti.py` li toglie) e sulle foglie
+  staccate (l'edera). Sui rami stima errori grandi e tiene la forma intera fino a sessanta metri: `Scolpiti.PRIMA` dimezza la soglia agli oggetti di legno e alle rovine, mai a quelli coi segni
+  incisi. Per vedere i livelli di una forma: `ImporterMesh.generate_lods(60, 25, [])` sugli array della mesh importata.
+- **I colori dei vertici**: R le pieghe, B gli spigoli, G = 0 il secondo materiale, A = 0 il terzo. Nel legno (`shader/tarlato.gdshader`) la venatura corre nelle UV (metri attorno, metri
+  lungo) e segue ogni ramo; nella pietra e nel ferro (`shader/scolpita.gdshader`) `ferro` dice chi è di metallo: 1 il materiale principale (spade, gabbia), 2 il secondo (lame ed elmi fra le
+  ossa, ascia, lancia, scudo). Nelle pietre runiche l'alfa è l'alone attorno al solco acceso. Le ricette stanno in `Scolpiti.MATERIE`.
+- **Le estrazioni a caso non si toccano** (`_salta` consuma quelle che non servono più, `_a_parte` dà un caso nuovo senza rubarne): nelle Vestigia un generatore solo serve tutti gli
+  oggetti in fila, una in meno sposterebbe quelli dopo. Posti e raggi degli ostacoli sono quelli di prima.
+- **Sul pendio** (`Scenografia.posa`): ogni forma porta in `oggetti.json` i punti dove tocca terra (`piede`, presi dalla mesh finita), e l'oggetto affonda finché quei punti toccano: prima
+  se ne vedeva il sotto, e le radici restavano sospese anche di un metro. Il meta `posa` dice quanto si piega col terreno (1 = giace, come ossa, carcasse, tumuli e fusti caduti: un piano
+  passa in mezzo ai suoi punti), quanta parte dei punti deve toccare e al più quanto affonda; i pezzi in `a_terra` si posano ognuno per conto suo. Un pezzo che giace lontano dal resto dev'essere
+  una forma a sé (la `runica_cima`): attaccato, in discesa resta per aria. Dove il terreno è bianco la stessa materia prende la neve (`Scolpiti.innevata`): oggi nessuno dei 312 ci capita, ma
+  funziona (`--neve=1` al banco).
+- **Il legno da vicino e da lontano**: la fibra più fitta dei punti dello schermo si spegne da sola (`nitida` in `tarlato`): prima sulle assi faceva una trama a trattini che in movimento
+  brulicava. `piede` dice fin dove sale il muschio: 1,7 m sugli alberi, poco sopra terra su botti, casse e ruote.
+- **Quel che si muove**: la lanterna e la gabbia dondolano dal loro gancio con la luce attaccata (`dondola`), gli stracci sono `Drappo` con `segno` -1
+  (niente gallone d'oro), agganciati dentro l'orlo e sempre appesi dritti anche se l'asta è storta. Le candele hanno la fiamma (`Statue.lingua`) e un alone
+  tondo (`Statue.alone`): lo shader del fuoco non legge la larghezza dalla scala del nodo, va data al quadrato, sennò ogni candela era un fuso orizzontale.
+- **Mai moltiplicare una posizione per la normale** (`scolpita.gdshader`): la coordinata delle colature era `posizione · tangente`, e la normale cambia un poco da un vertice all'altro: ogni pietra
+  liscia si copriva di curve di livello a puntini, fitte nel mondo (il seme, fino a 40 metri, stava nel prodotto) e larghe sulle statue grandi. Ora sono due piani mescolati secondo la faccia.
+  All'origine il seme è zero e al banco non si vedeva: `prova_statue` monta tutto lontano dall'origine.
+- **Le crepe della pietra** nascono e sfumano con un rumore continuo e il loro rilievo si spegne quando sono più sottili di cinque punti dello schermo: accese cella per cella avevano un labbro solo, e il
+  gradino in mezzo disegnava un tratteggio a scacchi (`rilievo` legge la pendenza a blocchi di due punti: un gradino netto nell'altezza si vede sempre così). Dove c'è la `grana` il rilievo non ce
+  l'hanno proprio, sono fessure scure: di notte, sulle facce in ombra, il labbro inclinato verso una candela si accendeva e faceva una cucitura di perline chiare.
+- **Ossa di notte**: `luna` in `scolpita` dà loro un filo di chiarore; pallide come sono, senza, sparivano nel buio.
+- **La pietra guardata da un passo** (`scolpita`): `grana` mette granelli e forellini e si spegne da sé quando sono più piccoli di un punto dello schermo, `licheni` le croste pallide e ocra;
+  senza, le lapidi in ombra parevano di creta. Di base sono a zero, e le statue sono rimaste com'erano: per provarle lì basta accenderle nella ricetta. `scrosta` = 1 dove il primo colore
+  è vernice (lo scudo): il vertice dice solo **quanto** è consumata, le scaglie le taglia lo shader con un rumore allungato lungo la fibra. Col rumore tondo nei vertici lo scudo era pezzato come una mucca.
+- **Un rilievo fitto vuole la pendenza vera**: `rilievo` legge l'altezza sullo schermo a blocchi di due punti, e un dettaglio largo tre o quattro punti diventa una trama di trattini (si vedeva sulle
+  facce in ombra delle lapidi, a due metri). Con la `grana` accesa la normale si piega con la derivata esatta del rumore (`rum3p`, `fbm3p` in `scolpita`): costa uguale e resta pulita.
+- **La ruggine**: il rumore va girato (dritto sugli assi, sulle lame, veniva a quadretti) ma storto appena: storcendolo molto si ripiega su se stesso e fa le volute della carta marmorizzata.
+- **La luce di una fiamma senza luce vera** (`fiamma` in `scolpita`) non deve arrivare alle facce girate dall'altra parte: il lume nella nicchia macchiava di rosso il retro della lapide. E nemmeno il
+  suo alone, che è tirato verso chi guarda e bucava il pilastro: `Statue.alone(…, davanti)` dice da che parte è aperta la nicchia; oltre i settanta gradi da lì
+  è spento (guardandola quasi di taglio sbordava rosso sul fianco).
+- **Banco**: `RIS=720x600 tools/banco/scena.sh prova_statue nome --cosa=oggetto:ceppo,scena:tombe:3 --giri=25,200 --ora=tutte --passo=1` (`oggetto:` una forma, `scena:TIPO:SEME` l'oggetto montato
+  come nel mondo, `--passo=1` una sagoma di un metro e ottanta accanto, `--sopra=0.42` dall'alto come guarda chi gioca, `--neve=1` innevati).
+- **Quanto pesano**: 44 forme, 424 mila triangoli, 9,3 MB. Nelle dodici inquadrature di `stat` (selvaggio, bosco cupo, Altopiano, strada; giorno e notte) i disegni sono quelli di prima (+1,5 % in media,
+  da -7 a +8) e i triangoli il 15 % in più: niente sulla strada, un terzo in più dove gli alberi morti sono fitti, 2,0 milioni al massimo (prima 1,8). Un disegno per forma e per livello di dettaglio, non per
+  oggetto: Forward+ mette insieme da sé quelli uguali. In più conta solo la forma che si vede da vicino: prima di aggiungerne una da 15 mila triangoli, chiedersi quante ce ne stanno in un'inquadratura.

@@ -897,6 +897,7 @@ static func _tempio(n: Node3D, s: Node3D, l: Dictionary) -> void:
 		alb.rotation.y = k2 * 1.7
 		alb.scale = Vector3.ONE * float(a.s)
 		s.add_child(alb)
+		Scenografia.posa(alb, func(x: float, z: float) -> float: return _quota(l, x, z))
 		for pp in alb.get_meta("posatoi", []):
 			_posatoio(n, alb.transform * (pp as Vector3))
 		k2 += 1

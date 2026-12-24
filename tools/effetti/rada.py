@@ -4,7 +4,8 @@
 `superficie` (scolpisci.py) calcola la formula in tutta la griglia: per un albero di sei metri coi rami di tre centimetri sarebbero miliardi di punti. Qui:
   - `rada`       la stessa rete di superficie, ma la formula si calcola solo nei blocchi attraversati: si scolpisce a un centimetro anche una cosa grande;
   - `snellisci`  toglie i triangoli che non servono (errore quadrico: Garland e Heckbert, 1997): dove la forma è piana ne restano pochi, i solchi e gli
-                 spigoli tengono i loro. I vertici che restano sono di quelli scolpiti, coi loro colori e le loro normali: non si perde niente di dipinto;
+                 spigoli tengono i loro. I vertici che restano sono di quelli scolpiti, coi loro colori: non si perde niente di dipinto;
+  - `raddrizza`  le normali dopo lo snellimento: comandano le facce grandi, così il piano resta piano e l'ombra sta nel solco;
   - `Tubo`       un ramo, una costola, una corda: una curva col suo raggio, che sa dire quanto si è lontani, a che punto della sua lunghezza e da che parte;
   - `stendi`     le coordinate della venatura (metri attorno, metri lungo) per lo shader del legno: seguono ogni ramo, con la cucitura dove serve.
 """
@@ -117,7 +118,22 @@ def scolpisci_fine(f, mn, mx, passo, triangoli=0, luce=(0.05, 0.14, 0.34), spigo
     if triangoli and len(fac) > triangoli:
         tieni, fac = snellisci(p, n, c, fac, triangoli, peso_colori)
         p, n, c = p[tieni], n[tieni], c[tieni]
+        n = raddrizza(p, n, fac)
     return p, n, c, fac
+
+
+def raddrizza(p, n, fac, quanto=0.9):
+    """Le normali dopo lo snellimento: ogni vertice prende quella delle facce più grandi che lo toccano. Con le normali della formula un vertice sull'orlo di un solco è
+    inclinato e, attaccato a un triangolo lungo, spande quell'inclinazione a stella su tutta la faccia piana: le lapidi incise sembravano di cera sciolta."""
+    v = [p[fac[:, k]] for k in range(3)]; g = np.cross(v[1] - v[0], v[2] - v[0]); m = np.zeros_like(p)
+    for k in range(3):
+        a, b = v[(k + 1) % 3] - v[k], v[(k + 2) % 3] - v[k]
+        apre = np.arccos(np.clip((a * b).sum(1) / np.maximum(np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1), 1e-12), -1, 1))
+        np.add.at(m, fac[:, k], g * apre[:, None])
+    m /= np.maximum(np.linalg.norm(m, axis=1), 1e-14)[:, None]
+    bene = (m * n).sum(1) > 0.0                                                      # sui fili (lame, orli sottili) le due facce si annullano: lì resta quella della formula
+    r = np.where(bene[:, None], n * (1 - quanto) + m * quanto, n)
+    return r / np.maximum(np.linalg.norm(r, axis=1), 1e-9)[:, None]
 
 
 def tieni_interi(p, fac, minimo):
