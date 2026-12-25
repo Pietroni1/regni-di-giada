@@ -158,6 +158,8 @@ const LUCE_PIENA := 0.42
 
 
 static func ambiente(id: String) -> Environment:
+	if Antico.qui(id):
+		return Antico.ambiente()
 	var t: Dictionary = TEMI.get(id, TEMI.cripta)
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
@@ -319,16 +321,15 @@ func _costruisci() -> void:
 	_rng.seed = hash(id_prova) + variante * 977
 	_ostacoli = composta.ostacoli
 	_materiali()
+	if Antico.qui(id_prova):
+		_verso_il_boss()
+		_sale = SaleAntiche.new()               # lo stile antico: stessa pianta, un altro vestito
+		(_sale as SaleAntiche).costruisci(self)
+		return
 	_sale = Sale.per(id_prova)
 	if _sale == null:
 		_sale = Sale.new()
-	# i corridoi che portano alla sala del boss: i loro varchi hanno il colore del boss
-	for s in _stanze:
-		if String(s.tipo) != "boss":
-			continue
-		for q in _stanze:
-			if q != s and String(q.tipo) == "corridoio" and not _sovrapposizione(s.r, q.r).is_empty():
-				_verso_boss[String(q.id)] = true
+	_verso_il_boss()
 	for s in _stanze:
 		_chiave = String(s.id)
 		_usa_tema(s)
@@ -372,6 +373,16 @@ func _costruisci() -> void:
 		Edifici.fondi(_radici[k], VISTA)
 	_sale.chiudi(self)
 	_multimesh()
+
+
+## I corridoi che portano alla sala del boss: i loro varchi hanno il colore del boss.
+func _verso_il_boss() -> void:
+	for s in _stanze:
+		if String(s.tipo) != "boss":
+			continue
+		for q in _stanze:
+			if q != s and String(q.tipo) == "corridoio" and not _sovrapposizione(s.r, q.r).is_empty():
+				_verso_boss[String(q.id)] = true
 
 
 func _materiali() -> void:
