@@ -1,6 +1,6 @@
 extends Node3D
 ## Banco dei tre Esattori, senza server: la figura intera nella notte, con chi gioca sotto per la misura.
-##   godot --path godot res://scene/anteprima_esattori.tscn --fixed-fps 30 -- --chi=rong|hao|nuo --cartella=… "--viste=nome:x,y,z:x,y,z[;…]" [--dopo=1.5] [--com=1] [--faccia=2] [--batti=0.8] [--io=z]
+##   godot --path godot res://scene/anteprima_esattori.tscn --fixed-fps 30 -- --chi=omote|nanashi|kotoba --cartella=… "--viste=nome:x,y,z:x,y,z[;…]" [--dopo=1.5] [--com=1] [--faccia=2] [--batti=0.8] [--io=z] [--vis=lineamenti] [--sesso=f] [--battuta=chi:testo] [--tutti=1]
 var _arg := {}
 var e: Esattori
 var cam: Camera3D
@@ -11,7 +11,7 @@ func _ready() -> void:
 		if a.begins_with("--") and a.contains("="):
 			var kv := a.substr(2).split("=", true, 1)
 			_arg[kv[0]] = kv[1]
-	var chi := String(_arg.get("chi", "rong"))
+	var chi := String(_arg.get("chi", "omote"))
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	var mat := ProceduralSkyMaterial.new()
@@ -55,13 +55,23 @@ func _ready() -> void:
 	terra.material_override = tm
 	add_child(terra)
 	var opz := {"volto": {"modello": "base_donna" if _arg.get("sesso", "m") == "f" else "base_uomo", "asp": {}}}
-	if chi == "rong" and _arg.get("copia", "1") == "1":
+	if _arg.has("vis"):                          # --vis=6,-4,…: i lineamenti scelti da chi gioca, per vedere se il volto grande è davvero il suo
+		opz.volto.asp = {"vis": Array(String(_arg.vis).split_floats(","))}
+	if chi == "omote" and _arg.get("copia", "1") == "1":
 		var c := Entita.da_info({"id": 2, "k": "p", "n": "", "x": 0.0, "z": 0.0, "r": 0.0, "cls": "lama", "sx": String(_arg.get("sesso", "m")), "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": "spada_gru", "b": "armatura_nubi"}, false)
 		c.set_process(false)
 		opz["copia"] = c
 	e = Esattori.crea(chi, opz)
 	add_child(e)
 	e.comparsa = float(_arg.get("com", "1"))
+	if _arg.has("tutti"):                        # la scena del 63, dal punto di vista di chi gioca (a z = 96)
+		for q: Array in [["omote", -0.50, 40.0], ["nanashi", 0.50, 50.0]]:
+			var a := PI + float(q[1]) * -1.0
+			var f := Esattori.crea(q[0], {})
+			f.position = Vector3(sin(a) * float(q[2]), 0, 96.0 + cos(a) * float(q[2]))
+			f.rotation.y = a + PI
+			add_child(f)
+			f.comparsa = 1.0
 	if _arg.has("faccia"):
 		e.cambia_faccia(int(_arg.faccia))
 	if _arg.has("io"):

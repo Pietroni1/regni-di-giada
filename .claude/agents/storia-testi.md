@@ -20,9 +20,8 @@ descrizioni di classi e regni, l'aiuto in gioco e i messaggi del client.
 - Un obiettivo si scrive con chi, quanti e dove. I nomi nuovi stanno nel tono notturno; quelli vecchi restano.
 
 ## Il filo della storia
-Un re giurò ai tre regni di custodire qualcosa, smise di rispondere, consegnò la sua parola al lago; nelle Vestigia resta il
-trono vuoto, nel Lago il Dormiente. **Che cosa custodisse lo decide l'autore**: è una prima stesura, non chiudere le porte.
-I nomi nuovi delle classi li darà lui.
+Sta in `note/storia.md`: leggila prima di scrivere una riga. Tre Esattori (Omote, Nanashi, Kotoba) riscuotono volti, nomi e parole; un re si fece garante e affidò la sua parola al lago. **I tre compaiono e non
+si uccidono mai lungo la storia.** La Viandante Lu non promette mai niente. I nomi nuovi delle classi li darà lui.
 
 ## Prove
 Rileggi ad alta voce; controlla accenti e apostrofi, lunghezza nei riquadri (una riga d'elenco ~40 caratteri, un dialogo ~3

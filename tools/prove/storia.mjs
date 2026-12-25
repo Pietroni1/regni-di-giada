@@ -71,7 +71,7 @@ try {
   // --- i dati
   verifica(CATENA.length === 51 && new Set(CATENA.map((m) => m.id)).size === 51, `la catena ha ${CATENA.length} missioni, tutte diverse`);
   verifica(CATENA_DI_PRIMA.every((id) => CATENA.some((m) => m.id === id)), 'le 46 di prima ci sono ancora');
-  verifica(!CATENA.some((m) => m.ob.some((o) => o.tipo === 'uccidi' && o.mob.some((k) => /rong|hao|nuo/i.test(MOBS[k].name)))), 'nessuna missione chiede di abbattere uno dei tre');
+  verifica(!CATENA.some((m) => m.ob.some((o) => o.tipo === 'uccidi' && o.mob.some((k) => /omote|nanashi|kotoba/i.test(MOBS[k].name)))), 'nessuna missione chiede di abbattere uno dei tre');
   // --- ogni apparizione, al suo momento
   await A.cmd('/level 70'); await A.cmd('/immortale');
   for (const m of CATENA.filter((q) => q.appare && q.appare.quando === 'pronta')) {
@@ -80,6 +80,9 @@ try {
     const v = A.apparse(da);
     verifica(prima === 0 && v.length === 1 && v[0].chi === m.appare.chi && v[0].b.length === m.appare.b.length && !B.apparse(db_).length, `${m.id} «${m.titolo}»: compare ${m.appare.chi} (${m.appare.b.length} battute), solo a chi ha la missione`);
   }
+  const nomi = Object.fromEntries(CATENA.filter((q) => q.appare).map((q) => [q.id, null]));
+  for (const id of ['c08', 'c28', 'c38']) { const da = A.log.length; await A.cmd('/missione ' + id); await A.cmd('/missione fatta', 260); nomi[id] = A.apparse(da)[0].noti.join(); }
+  verifica(nomi.c08 === '' && nomi.c28 === 'omote' && nomi.c38 === 'omote,nanashi', `i nomi si scoprono uno per atto (al 8: «${nomi.c08}», al 33: ${nomi.c28}, al 48: ${nomi.c38})`);
   // --- il Vecchio Han
   await A.cmd('/missione n03'); await A.cmd('/tp bivacco', 900);
   const han = await A.parla('veterano');
@@ -96,8 +99,8 @@ try {
   verifica(f.length === 1 && f[0].chi === 'tutti' && f[0].b.at(-1)[0] === 'Con comodo.', 'all\'ultima consegna compaiono tutti e tre');
   verifica(A.mis.cat === CATENA.length && A.mis.tot === CATENA.length, `la catena è finita (${A.mis.cat}/${A.mis.tot})`);
   // --- /appare, solo per i Game Master
-  const x = A.log.length, y = B.log.length; for (const c of ['rong', 'hao', 'nuo', 'tutti']) { await A.cmd('/appare ' + c); await B.cmd('/appare ' + c); }
-  verifica(A.apparse(x).map((m) => m.chi).join() === 'rong,hao,nuo,tutti' && !B.apparse(y).length, '/appare funziona, e solo per i Game Master');
+  const x = A.log.length, y = B.log.length; for (const c of ['omote', 'nanashi', 'kotoba', 'tutti']) { await A.cmd('/appare ' + c); await B.cmd('/appare ' + c); }
+  verifica(A.apparse(x).map((m) => m.chi).join() === 'omote,nanashi,kotoba,tutti' && !B.apparse(y).length, '/appare funziona, e solo per i Game Master');
   // --- chi giocava da prima
   for (let i = 0; i < VECCHI.length; i++) {
     const v = await new Bot('vecchio' + i).entra(); const id = (CATENA[v.mis.cat] || {}).id;

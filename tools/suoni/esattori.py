@@ -1,4 +1,4 @@
-"""I suoni dei tre Esattori (godot/script/apparizioni.gd), calcolati: il buio, l'arrivo di ognuno, il cambio di faccia, la voce, il rintocco di Nuo.
+"""I suoni dei tre Esattori (godot/script/apparizioni.gd), calcolati: il buio, l'arrivo di ognuno, il cambio di faccia, la voce, il rintocco di Kotoba.
 
     blender -b --factory-startup --python tools/suoni/esattori.py          scrive godot/suoni/esattore_*.ogg (poi tools/banco/importa.sh)
 
@@ -75,7 +75,7 @@ def gong(f0, d, sale):
     return x + 0.5 * banda(dado.normal(size=len(t)), 1800, 9000) * np.exp(-t * 26)
 
 
-def rong():
+def omote():
     """Si alza il sipario: rullo che accelera, gong che scivola in giù, gong che scivola in su, e un accordo di corde tese."""
     x = np.zeros(int(4.6 * SR)); q = 0.0; passo = 0.20
     while q < 1.75:
@@ -84,7 +84,7 @@ def rong():
     t = tempo(2.7); c = sum(np.sin(2 * np.pi * f * t + 1.5 * np.sin(2 * np.pi * 5.3 * t)) * a + 0.4 * np.sin(4 * np.pi * f * t) * a for f, a in ((146.8, 0.5), (220.0, 0.4), (311.1, 0.35), (440.0, 0.2))); metti(x, c * np.interp(t, [0, 0.5, 1.6, 2.7], [0, 1, 0.7, 0]), 1.86, 0.13); return eco(x, 1.8, 0.34, 4200)
 
 
-def hao():
+def nanashi():
     """Mille tavolette che si urtano, un'onda dopo l'altra, sopra un coro basso senza parole."""
     x = np.zeros(int(5.2 * SR))
     for _ in range(620):
@@ -96,7 +96,7 @@ def hao():
     metti(x, banda(n, 1500, 6000) * v, 0.0, 0.035); metti(x, campana(392.0, 3.2, GRANDE[1:], 0.1), 1.5, 0.16); return eco(x, 2.6, 0.42, 5200)
 
 
-def nuo():
+def kotoba():
     """Prima si sente il pavimento. Poi un respiro grande come una valle, e da lontano la campana."""
     t = tempo(5.6); v = np.interp(t, [0, 1.8, 3.6, 5.6], [0, 1, 0.8, 0]); x = (np.sin(2 * np.pi * 34 * t) + 0.7 * np.sin(2 * np.pi * 51.4 * t + np.sin(2 * np.pi * 0.7 * t)) + 0.4 * np.sin(2 * np.pi * 68.6 * t)) * v * 0.55
     n = dado.normal(size=len(t)); x += banda(n, 50, 260) * np.interp(t, [0, 1.4, 2.6, 4.2, 5.6], [0, 1.6, 0.4, 1.3, 0]) * 1.1; metti(x, campana(62.0, 3.6, GRANDE, 0.4), 2.0, 0.42); return eco(x, 3.4, 0.5, 1300)
@@ -122,5 +122,5 @@ def scrivi(nome, x, picco):
 
 
 if __name__ == "__main__":
-    for nome, f, picco in (("buio", buio, -4), ("rong", rong, -2.5), ("hao", hao, -3), ("nuo", nuo, -2), ("rintocco", rintocco, -1.5), ("faccia", faccia, -5), ("voce", voce, -6)):
+    for nome, f, picco in (("buio", buio, -4), ("omote", omote, -2.5), ("nanashi", nanashi, -3), ("kotoba", kotoba, -2), ("rintocco", rintocco, -1.5), ("faccia", faccia, -5), ("voce", voce, -6)):
         scrivi("esattore_" + nome, f(), picco)

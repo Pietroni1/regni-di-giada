@@ -5,10 +5,11 @@ extends CanvasLayer
 ## Chi gioca resta padrone: può camminare, girare la visuale trascinando, saltare la scena con Esc. Se qualcuno lo ferisce la visuale torna subito a lui.
 ## Chi ha finito la storia li ritrova ogni tramonto fuori dal villaggio, in piedi, che aspettano (`_al_tramonto`).
 
-const LONTANO := {"rong": 25.0, "hao": 37.0, "nuo": 92.0}       # a quanti metri da chi gioca
-const NOMI := {"rong": "Rong, l'Esattore dei Volti", "hao": "Hao, l'Esattrice dei Nomi", "nuo": "Nuo, l'Esattore delle Parole"}
-const TINTE := {"rong": Color(1.0, 0.62, 0.36), "hao": Color(0.55, 1.0, 0.82), "nuo": Color(1.0, 0.86, 0.58)}
-const SENZA_NOME := 300.0                # secondi: quanto resta via il nome che Hao sta copiando
+const LONTANO := {"omote": 26.0, "nanashi": 37.0, "kotoba": 96.0}       # a quanti metri da chi gioca
+const NOMI := {"omote": "Omote, l'Esattore dei Volti", "nanashi": "Nanashi, l'Esattrice dei Nomi", "kotoba": "Kotoba, l'Esattore delle Parole"}
+const IGNOTI := {"omote": "Un signore in maschera", "nanashi": "Una dama molto gentile", "kotoba": "Una voce che hai già sentito"}      # prima di sapere come si chiamano
+const TINTE := {"omote": Color(1.0, 0.50, 0.30), "nanashi": Color(0.62, 0.92, 0.62), "kotoba": Color(1.0, 0.72, 0.42)}
+const SENZA_NOME := 300.0                # secondi: quanto resta via il nome che Nanashi sta copiando
 
 var gioco: Gioco
 var in_scena := false
@@ -88,7 +89,7 @@ func _posto(lontano: float, alta: float, scarto := 0.0) -> Array:
 
 func _crea(chi: String, posto: Array) -> Esattori:
 	var opz := {}
-	if chi == "rong":
+	if chi == "omote":
 		var io: Entita = gioco.me
 		var modello := io.corpo.modello if io.corpo != null and io.corpo.modello.begins_with("base_") else "base_uomo"
 		opz["volto"] = {"modello": modello, "asp": io.info.asp if io.info.get("asp") is Dictionary else {}}
@@ -112,7 +113,7 @@ func _scena(m: Dictionary) -> void:
 	_salta = false
 	_pericolo = false
 	_vita = gioco.me.hp
-	var chi := String(m.get("chi", "rong"))
+	var chi := String(m.get("chi", "omote"))
 	var tutti := chi == "tutti"
 	# il buio: dura mezzo secondo, e intanto il colosso si prepara (la prima volta la scheda video ha da fare)
 	_suono("prima", chi)
@@ -122,18 +123,18 @@ func _scena(m: Dictionary) -> void:
 	await t.finished
 	if gioco.me == null:
 		return _chiudi()
-	var principale := "nuo" if tutti else chi
+	var principale := "kotoba" if tutti else chi
 	var posto := _posto(float(LONTANO[principale]), float(Esattori.ALTE[principale]))
 	figure = [_crea(principale, posto)]
 	if tutti:
-		for lato: Array in [["rong", -0.50, 40.0], ["hao", 0.50, 50.0]]:
+		for lato: Array in [["omote", -0.50, 40.0], ["nanashi", 0.50, 50.0]]:
 			var a := float(posto[1]) - float(lato[1])
 			var p := Dati.suolo(gioco.me.x, gioco.me.z) + Vector3(sin(a), 0, cos(a)) * float(lato[2])
 			figure.append(_crea(lato[0], [Vector3(p.x, clampf(Dati.altezza(p.x, p.z), posto[0].y - 4.0, posto[0].y + 5.0), p.z), a]))
 	for e in figure:
 		e.rintocco.connect(func() -> void: gioco.fx.scuoti(0.9))
 		e.comparsa = 0.02
-	punto = (posto[0] as Vector3) + Vector3(0, float(Esattori.ALTE[principale]) * 0.42, 0)
+	punto = (posto[0] as Vector3) + Vector3(0, float({"omote": 11.0, "nanashi": 14.5, "kotoba": 33.0}[principale]), 0)
 	_giro = atan2(-sin(float(posto[1])), -cos(float(posto[1])))
 	quanto = 1.0
 	gioco.yaw = _giro
@@ -145,20 +146,20 @@ func _scena(m: Dictionary) -> void:
 	t = create_tween()
 	t.tween_property(self, "_nero", 0.0, 0.7)
 	await _aspetta(3.4)
-	if chi == "nuo" or tutti:
+	if chi == "kotoba" or tutti:
 		figure[0].batti()
-		_suono("rintocco", "nuo")
+		_suono("rintocco", "kotoba")
 		await _aspetta(2.2)
-	elif chi == "rong":
+	elif chi == "omote":
 		# la mano passa sul volto: due, tre facce, e l'ultima è quella di chi guarda
 		for k in range(3):
 			if _salta:
 				break
 			figure[0].cambia_faccia(1 + (k * 2 + randi() % 2) % 5)
-			_suono("faccia", "rong")
+			_suono("faccia", "omote")
 			await _aspetta(0.55)
 		figure[0].cambia_faccia(0)
-		_suono("faccia", "rong")
+		_suono("faccia", "omote")
 		await _aspetta(1.0)
 	if String(m.get("modo", "")) == "nome":
 		_togli_nome()
@@ -166,7 +167,7 @@ func _scena(m: Dictionary) -> void:
 		if _salta:
 			break
 		var parla := String(b[2]) if b.size() > 2 else chi
-		_chi_parla = String(NOMI.get(parla, parla if parla != "tutti" else ""))
+		_chi_parla = String((NOMI if parla in (m.get("noti", NOMI.keys()) as Array) else IGNOTI).get(parla, parla if parla != "tutti" else ""))
 		_tinta = TINTE.get(parla, Color(0.80, 0.92, 1.0))
 		_battuta = String(b[0])
 		_scritto = 0.0
@@ -180,9 +181,9 @@ func _scena(m: Dictionary) -> void:
 	if (m.get("b", []) as Array).is_empty():
 		await _aspetta(3.6)                                   # non dice niente: basta guardarlo
 	_battuta = ""
-	if chi == "nuo" or tutti:
+	if chi == "kotoba" or tutti:
 		figure[0].batti()
-		_suono("rintocco", "nuo")
+		_suono("rintocco", "kotoba")
 	for e in figure:
 		if is_instance_valid(e):
 			e.esci(1.2 if _salta else 2.6)
@@ -237,7 +238,7 @@ func _process(dt: float) -> void:
 			gioco.me.nome = ""
 		if _senza_nome <= 0.0:
 			gioco.me.nome = _nome_vero
-			gioco.hud.riga_chat("Il tuo nome è tornato. Un po' stropicciato, ma è il tuo.", TINTE.hao)
+			gioco.hud.riga_chat("Il tuo nome è tornato. Un po' stropicciato, ma è il tuo.", TINTE.nanashi)
 	_conto -= dt
 	if _conto <= 0.0:
 		_conto = 1.5
@@ -245,10 +246,10 @@ func _process(dt: float) -> void:
 	_tela.queue_redraw()
 
 
-## Hao l'ha letto sopra la testa, e se lo tiene il tempo di copiarlo.
+## Nanashi l'ha letto sopra la testa, e se lo tiene il tempo di copiarlo.
 func _togli_nome() -> void:
 	_senza_nome = SENZA_NOME
-	gioco.hud.riga_chat("Sopra la testa non hai più niente. Hao sta copiando il tuo nome.", TINTE.hao)
+	gioco.hud.riga_chat("Sopra la testa non hai più niente. Nanashi sta copiando il tuo nome.", TINTE.nanashi)
 
 
 # ------------------------------------------------------------------ dopo la fine: i tre fuori dalla porta
@@ -265,7 +266,7 @@ func _al_tramonto() -> void:
 		var c := Dati.nel_villaggio(kid, 0.0, 0.0)
 		var porta := Dati.nel_villaggio(kid, 0.0, 34.0) - c
 		var base := atan2(porta.x, porta.y)
-		for q: Array in [["nuo", 0.0, 205.0], ["rong", -0.26, 128.0], ["hao", 0.24, 140.0]]:
+		for q: Array in [["kotoba", 0.0, 205.0], ["omote", -0.26, 128.0], ["nanashi", 0.24, 140.0]]:
 			var a := base + float(q[1])
 			var p := Vector3(c.x + sin(a) * float(q[2]), 0, c.y + cos(a) * float(q[2]))
 			p.y = Dati.altezza(p.x, p.z)
@@ -282,13 +283,13 @@ func _al_tramonto() -> void:
 
 # ------------------------------------------------------------------ suoni
 func _suono(quando: String, chi: String) -> void:
-	var di := "nuo" if chi == "tutti" else chi
+	var di := "kotoba" if chi == "tutti" else chi
 	match quando:
 		"prima": Suoni.suona("esattore_buio", -3.0)
 		"entra": Suoni.suona("esattore_" + di, -1.0)
 		"rintocco": Suoni.suona("esattore_rintocco", 0.0)
 		"faccia": Suoni.suona("esattore_faccia", -5.0, randf_range(0.92, 1.10))
-		"voce": Suoni.suona("esattore_voce", -9.0, {"rong": 1.12, "hao": 1.0, "nuo": 0.62}.get(di, 0.8))
+		"voce": Suoni.suona("esattore_voce", -9.0, {"omote": 1.12, "nanashi": 1.0, "kotoba": 0.62}.get(di, 0.8))
 		"via": Suoni.suona("esattore_buio", -8.0, 0.8)
 
 

@@ -1157,8 +1157,8 @@ func _voce_del_copione(v: String) -> void:
 			tg.tween_property(gioco, "yaw", float(p[1]), float(p[4]))
 			tg.tween_property(gioco, "pitch", float(p[2]), float(p[4]))
 			tg.tween_property(gioco, "distanza", float(p[3]), float(p[4]))
-		"appare":        # appare rong|hao|nuo|tutti [battuta]: la scena, senza passare dal server
-			gioco.apparizioni._su_appare({"chi": p[1], "b": [[" ".join(p.slice(2)), 5.0, "nuo" if p[1] == "tutti" else p[1]]] if p.size() > 2 else []})
+		"appare":        # appare omote|nanashi|kotoba|tutti [battuta]: la scena, senza passare dal server
+			gioco.apparizioni._su_appare({"chi": p[1], "b": [[" ".join(p.slice(2)), 5.0, "kotoba" if p[1] == "tutti" else p[1]]] if p.size() > 2 else []})
 		"interfaccia":   # interfaccia 0 | 1: la nasconde, per le foto del solo mondo (la passata finale sta sotto lo zero e resta)
 			for c in gioco.find_children("*", "CanvasLayer", true, false):
 				if (c as CanvasLayer).layer >= 0:

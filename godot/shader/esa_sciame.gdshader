@@ -40,16 +40,16 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = UV * 2.0 - 1.0;
+	vec2 uq = (floor(UV * 18.0) + 0.5) / 18.0, p = uq * 2.0 - 1.0;          // figurine da diciotto quadretti
 	vec3 c = mix(colore, colore_b, step(0.62, mio.z));
 	float f;
 	if (tipo == 0) {
 		float l = 0.62 * (1.0 - p.y * p.y) * (0.75 + 0.25 * p.y);
-		f = smoothstep(l, l - 0.10, abs(p.x)) * (0.28 + 2.4 * lampo) * (0.8 + 0.2 * step(0.05, abs(p.x)));
+		f = step(abs(p.x), l) * (0.16 + 1.5 * lampo) * (0.7 + 0.3 * step(0.08, abs(p.x)));
 	} else if (tipo == 1) {
-		vec2 g = (UV - 0.5) * 1.5 + 0.5;
+		vec2 g = (uq - 0.5) * 1.5 + 0.5;
 		float d = segno(g, floor(mio.x * 911.0));
-		f = smoothstep(0.03, -0.03, d) * 1.3 + pow(smoothstep(0.24, 0.0, d), 2.0) * 0.20 * smoothstep(1.0, 0.7, max(abs(p.x), abs(p.y)));
+		f = step(d, 0.0) * 1.2;
 		f *= 0.55 + 0.6 * lampo;
 	} else {
 		float r = length(p);

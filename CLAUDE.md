@@ -25,7 +25,8 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/interfaccia.md` | riquadri, barra, finestre, mappa dipinta, banco `prova_hud` |
 | `note/server.md` | salvataggi, collegamento, uscite e rientri |
 | `note/leggerezza.md` | prestazioni: che cosa pesa, come si misura, le regole per chi aggiunge figure, armi, case o pezzi d'interfaccia |
-| `note/stile-antico.md` | il campione «alla Hexen 2» della Cripta (ramo `prova-stile-hexen`, da decidere): F8, texture, traduzione degli shader |
+| `note/storia.md` | la storia: i tre Esattori, chi sono, missione per missione, che cosa dicono e quando compaiono |
+| `note/stile-antico.md` | lo stile «alla Hexen 2», approvato il 26 dicembre: Cripta ed Esattori; F8, texture, traduzione degli shader |
 | `note/client-godot.md` | storia del client, esportazioni, versione web, pacchetto «gioca da solo», icone degli oggetti |
 
 Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono vale la più recente (i «Blocchi» sono in ordine).
@@ -96,11 +97,10 @@ gli altri otto sono sbozzati (38) · le icone delle tecniche sono quadretti con 
 quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
-schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di
+schema nuovo, chiedere); lo stile antico nel resto del gioco; dove e come si combattono i tre Esattori (dungeon o raid: ancora da decidere); versioni leggere, fuse, delle figure lontane; branchi di
 Cripta e Forgia che contino come quelli del Giardino.
 
-**Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); che cosa custodiva il re delle Vestigia e gli altri particolari inventati
-della storia; se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie
+**Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie
 passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltate).
 
 **Visto su un computer vero** (Windows, scheda forte, 25 dicembre): eseguibile e pacchetto partono, resa giusta di giorno e di notte, 116-330 fotogrammi al

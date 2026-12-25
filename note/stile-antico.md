@@ -4,7 +4,8 @@ Richiesta dell'autore (25 dicembre): «fai il gioco in stile Hexen 2, non rifarl
 persona, gameplay rimane questo». Il campione è la **Cripta delle Mille Lanterne**. Di quei giochi si prende il genere (blocchi di pietra, torce, buio, pochi colori di terra): texture,
 stanze e ornamenti sono nostri.
 
-**Non è deciso.** «Pixel grossi, retinatura, stile retro PSX» erano stati bocciati: perciò lo stile di partenza è quello *nitido*, e i pixel grossi stanno solo nel terzo modo.
+**Il parere (26 dicembre)**: «stile simile a Hexen, in quello stile con una trama giapponese». La direzione è questa; i tre Esattori (`mostri.md`) sono già così. Resta da decidere quanto del resto del
+gioco passa allo stile. «Pixel grossi, retinatura, stile retro PSX» erano stati bocciati: perciò lo stile di partenza è quello *nitido*, e i pixel grossi stanno solo nel terzo modo.
 
 ## Come si guarda
 - **F8** (`Tasti`, azione `stile_antico`) gira fra tre modi, anche a metà Prova: com'è oggi · antico nitido · com'era nel 1997 (400 righe, 256 colori). `Antico.modo`, all'avvio 1.

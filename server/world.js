@@ -2688,7 +2688,7 @@ export class World {
       case 'mobs': return sys(Object.keys(MOBS).join(', '));
       case 'save': this.saveAll(); this.db.save(); return sys('Salvataggio completato.');
       case 'missione': return this.comandoMissione(p, a);   // /missione c05 | fatta | giorno
-      case 'appare': return this.comandoAppare(p, a);       // /appare rong | hao | nuo | tutti
+      case 'appare': return this.comandoAppare(p, a);       // /appare omote | nanashi | kotoba | tutti
       case 'annuncio': return this.broadcast({ t: 'notice', m: a.join(' ').slice(0, 120) });
     }
     sys('Comando sconosciuto. Scrivi /aiuto');

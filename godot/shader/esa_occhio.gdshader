@@ -1,5 +1,5 @@
 shader_type spatial;
-// Gli occhi dei tre (e il batacchio di Nuo): luce piena, con un'iride che si stringe e si allarga.
+// Gli occhi dei tre (e il batacchio di Kotoba): luce piena, con un'iride che si stringe e si allarga.
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shader/esattori.gdshaderinc"
 uniform vec3 colore : source_color = vec3(1.0, 0.5, 0.2);

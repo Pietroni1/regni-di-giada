@@ -7,9 +7,23 @@ uniform float piede = 0.0;                                       // l'altezza de
 uniform float alta = 20.0;                                       // quanto è alta la figura
 uniform vec3 brucia : source_color = vec3(1.0, 0.45, 0.15);      // l'orlo mentre compare
 
+// Lo stile antico (note/stile-antico.md), anche su di loro: il disegno sta fermo su quadretti di `quadro` metri, i colori si fermano su pochi toni, la luce va a gradini e il lucido è dipinto.
+uniform float quadro = 0.10;
+uniform float toni = 13.0;
+vec3 a_quadri(vec3 p) { return quadro > 0.0 ? (floor(p / quadro) + 0.5) * quadro : p; }
+vec2 a_quadri_uv(vec2 p, vec2 passo) { return quadro > 0.0 ? (floor(p / passo) + 0.5) * passo : p; }
+float a_scatti(float v, float n) { return floor(v * n + 0.5) / n; }
+vec3 pochi_toni(vec3 c, vec3 p) {
+	float l = sqrt(max(dot(max(c, vec3(0.0)), vec3(0.30, 0.59, 0.11)), 1e-5)), g = h31(floor(p / max(quadro, 0.01))) - 0.5, q = floor(l * toni + g * 0.28 + 0.5) / toni;
+	return c * clamp(q * q / (l * l), 0.0, 1.7);
+}
+// Il metallo dipinto: una macchia di luce a tre gradini, che segue lo sguardo.
+float lustro(vec3 n, vec3 v) { return a_scatti(pow(clamp(dot(n, normalize(v + vec3(-0.35, 0.55, 0.0))), 0.0, 1.0), 7.0), 3.0); }
+
 // Sotto zero: qui non è ancora comparso. Appena sopra, l'orlo che arde.
 float apparso(vec3 m) {
 	if (comparsa >= 0.999) return 1.0;
+	m = a_quadri(m);
 	return comparsa * 1.42 - clamp((m.y - piede) / alta, 0.0, 1.0) - fbm3(m * 0.55) * 0.32 - rum3(m * 2.7) * 0.07;
 }
 vec3 orlo_acceso(float q) { return brucia * (smoothstep(0.075, 0.0, q) * 7.0 + smoothstep(0.20, 0.0, q) * 0.7); }
@@ -43,7 +57,7 @@ float segno(vec2 g, float quale) {
 // Il vuoto: una notte che sta dentro le cose, e non si muove con loro (guarda solo da che parte si guarda).
 vec3 vuoto(vec3 dir, float t) {
 	float n = fbm3(dir * 3.2 + vec3(0.0, t * 0.010, 3.0)), m = fbm3(dir * 7.0 - vec3(t * 0.014, 0.0, 1.0));
-	vec3 c = mix(vec3(0.004, 0.006, 0.022), vec3(0.050, 0.032, 0.150), smoothstep(0.35, 0.75, n)) + vec3(0.28, 0.19, 0.08) * pow(smoothstep(0.45, 0.85, n * 0.6 + m * 0.5), 2.0);
+	vec3 c = mix(vec3(0.004, 0.003, 0.005), vec3(0.060, 0.012, 0.010), smoothstep(0.35, 0.75, n)) + vec3(0.20, 0.070, 0.018) * pow(smoothstep(0.45, 0.85, n * 0.6 + m * 0.5), 2.0);
 	for (int k = 0; k < 2; k++) {
 		vec3 q = dir * (k == 0 ? 46.0 : 95.0), i = floor(q);
 		vec3 o = vec3(h31(i), h31(i + 5.0), h31(i + 9.0)) * 0.7 + 0.15;

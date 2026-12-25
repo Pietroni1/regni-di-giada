@@ -1,5 +1,5 @@
 shader_type spatial;
-// I fili rossi di Rong (e le catene di parole): un cilindro sottile fra due punti, coi battiti che gli corrono dentro verso chi è appeso.
+// I fili rossi di Omote, quelli del destino (e le catene di parole): un cilindro sottile fra due punti, coi battiti che gli corrono dentro verso chi è appeso.
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shader/esattori.gdshaderinc"
 uniform vec3 colore : source_color = vec3(1.0, 0.05, 0.04);

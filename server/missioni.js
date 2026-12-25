@@ -18,6 +18,7 @@ import { MAPPE, mappaAt } from '../shared/mappe.js';
 const STATO_OB = ['via', 'destriero', 'livello', 'luogo'];   // obiettivi che si verificano guardando il personaggio
 const RAGGIO_GRUPPO = 80;                                     // i compagni entro questa distanza dividono le uccisioni
 const CONTROLLO_MS = 1000;
+const SI_CHIAMA = { omote: 'n02', nanashi: 'c37', kotoba: 'c46' };   // la missione in cui si scopre il nome di ognuno dei tre Esattori
 const r1 = (v) => Math.round(v * 10) / 10;
 const migliaia = (n) => Math.round(n).toLocaleString('it-IT');
 
@@ -186,7 +187,9 @@ const metodi = {
   apparizione(p, def, quando) {
     const s = def.appare;
     if (!s || s.quando !== quando || p.inst) return;
-    this.send(p, { t: 'appare', chi: s.chi, b: s.b, modo: s.modo || '' });
+    // finché la storia non gli ha detto come si chiamano, sotto le battute c'è solo un soprannome
+    const fin_qui = CATENA.indexOf(def), noti = Object.entries(SI_CHIAMA).filter(([, id]) => CATENA.findIndex((m) => m.id === id) < fin_qui).map(([k]) => k);
+    this.send(p, { t: 'appare', chi: s.chi, b: s.b, modo: s.modo || '', noti });
   },
 
   missioneCompleta(def, a) { return def.ob.every((o, i) => a.p[i] >= (o.n || 1)); },
@@ -498,14 +501,14 @@ const metodi = {
   },
 
   // ------------------------------------------------------------ comandi GM per le prove
-  // /appare rong | hao | nuo | tutti     (Game Master) la scena senza la missione: per guardarli con calma
+  // /appare omote | nanashi | kotoba | tutti     (Game Master) la scena senza la missione: per guardarli con calma
   comandoAppare(p, a) {
     const chi = String(a[0] || '');
-    if (!['rong', 'hao', 'nuo', 'tutti'].includes(chi)) return this.sys(p, 'Uso: /appare rong | hao | nuo | tutti');
+    if (!['omote', 'nanashi', 'kotoba', 'tutti'].includes(chi)) return this.sys(p, 'Uso: /appare omote | nanashi | kotoba | tutti');
     const scene = CATENA.filter((m) => m.appare && m.appare.chi === chi && m.appare.b.length);
     p.quanteScene = ((p.quanteScene ?? -1) + 1) % scene.length;
     const s = scene[p.quanteScene].appare;
-    this.send(p, { t: 'appare', chi, b: s.b, modo: s.modo || '' });
+    this.send(p, { t: 'appare', chi, b: s.b, modo: s.modo || '', noti: Object.keys(SI_CHIAMA) });
   },
 
   comandoMissione(p, a) {

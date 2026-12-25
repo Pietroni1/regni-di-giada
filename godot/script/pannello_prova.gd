@@ -70,9 +70,9 @@ const PAGINE := [
 	["I tre Esattori", "tiranno", [
 		["Come funzionano", "I tre boss della storia. Per ora compaiono e basta: niente vita, nessuno li può colpire. Ogni clic mostra una scena diversa della storia; Esc la salta. Guardali di notte, all'aperto.",
 			[["Notte", "/ora 23 ferma"], ["Prato aperto", "/tp -200 -168"]]],
-		["Rong, l'Esattore dei Volti", "Livelli 8-27. Alto diciannove metri, con la tua faccia: ai suoi fili pende una figura uguale a te.", [["Fallo comparire", "/appare rong"]]],
-		["Hao, l'Esattrice dei Nomi", "Livelli 33-47. Trenta metri, vestita di mille nomi. In una delle scene ti porta via il tuo, da sopra la testa.", [["Falla comparire", "/appare hao"]]],
-		["Nuo, l'Esattore delle Parole", "Livelli 48-53. Sessantotto metri, una campana al posto della testa, l'eclissi dietro.", [["Fallo comparire", "/appare nuo"]]],
+		["Omote, l'Esattore dei Volti", "Livelli 8-27. Il signore della guerra burattinaio: ventitré metri, l'elmo con le corna, la tua faccia. Ai suoi fili rossi pende una figura uguale a te.", [["Fallo comparire", "/appare omote"]]],
+		["Nanashi, l'Esattrice dei Nomi", "Livelli 33-47. Trenta metri di dama di corte: capelli neri fino a terra, la gonna di tavolette da tomba. In una delle scene ti porta via il tuo, da sopra la testa.", [["Falla comparire", "/appare nanashi"]]],
+		["Kotoba, l'Esattore delle Parole", "Livelli 48-53. Una montagna con una campana di tempio al posto della testa, davanti a un portale spezzato e all'eclissi.", [["Fallo comparire", "/appare kotoba"]]],
 		["Tutti e tre", "La scena del livello 63, quando il lago risponde. Pesa: sono tre colossi insieme.", [["Falli comparire", "/appare tutti"]]],
 	]],
 	["Prove del Sigillo", "sigillo", [

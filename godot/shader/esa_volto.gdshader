@@ -1,15 +1,16 @@
 shader_type spatial;
-// Un volto vero (la testa dei personaggi, quella di chi gioca) rifatto in porcellana e alto tre metri: smalto chiaro, labbra e palpebre dipinte, crepe riempite d'oro da cui esce la luce.
-render_mode diffuse_burley, cull_disabled;
+// Un volto vero (la testa dei personaggi, quella di chi gioca) imbiancato e dipinto come a teatro, alto tre metri. `trucco` 1: le righe rosse del demone (Omote) · 2: la dama di corte, coi denti neri, le
+// ciglia rifatte in cima alla fronte e l'inchiostro che le cola dagli occhi (Nanashi). Dalle crepe esce la brace.
+render_mode diffuse_lambert, specular_disabled, cull_disabled;
 #include "res://shader/esattori.gdshaderinc"
 uniform sampler2D dipinto : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D rilievo_t : hint_normal, filter_linear_mipmap;
-uniform vec3 smalto : source_color = vec3(0.9, 0.87, 0.86);
-uniform vec3 labbra : source_color = vec3(0.55, 0.01, 0.02);
-uniform vec3 ombra : source_color = vec3(0.5, 0.02, 0.03);
+uniform vec3 smalto : source_color = vec3(0.62, 0.57, 0.49);
+uniform vec3 labbra : source_color = vec3(0.30, 0.012, 0.012);
+uniform vec3 ombra : source_color = vec3(0.33, 0.012, 0.012);
 uniform vec3 acceso : source_color = vec3(1.0, 0.42, 0.10);
 uniform float crepe = 1.0;
-uniform float lacrime = 0.0;                                     // Hao: l'inchiostro che le cola dagli occhi
+uniform int trucco = 1;
 uniform float misura = 13.0;
 uniform float asse = 0.186;
 uniform float occhi_u = 0.049;
@@ -25,41 +26,47 @@ void vertex() {
 void fragment() {
 	float q = apparso(mondo);
 	if (q < 0.0) discard;
-	vec3 t = texture(dipinto, UV).rgb;
-	float l = dot(t, vec3(0.30, 0.59, 0.11)), rossa = clamp((t.r - 0.5 * (t.g + t.b)) * 4.0 - 0.55, 0.0, 1.0);
-	vec3 c = smalto * mix(0.80, 1.06, smoothstep(0.04, 0.42, l));
-	vec2 v = vec2(abs(UV.x - asse), UV.y);
-	// le palpebre: un'ombra lunga che sale verso la tempia
-	float oc = length((v - vec2(occhi_u + 0.004, occhi_v - 0.004)) * vec2(1.0, 1.7) + vec2(0.0, 0.35) * (v.x - occhi_u)), pal = smoothstep(0.034, 0.012, oc);
-	c = mix(c, ombra, pal * 0.92);
-	float bocca = smoothstep(0.050, 0.040, length((UV - vec2(asse, occhi_v + 0.074)) * vec2(1.70, 3.4)));
-	c = mix(c, labbra, bocca * smoothstep(0.10, 0.45, rossa + 0.35));
-	float met = 0.0, ruvida = 0.17;
-	// i capelli tirati indietro: lacca nera dalle tempie alla nuca, a ciocche
-	vec3 pc = suo / misura;
-	float nuca = smoothstep(-0.004, 0.004, max(pc.y - 0.205 + 0.35 * abs(pc.x) - 0.2 * pc.z, 0.018 + 0.10 * (pc.y - 0.12) - pc.z) + 0.0025 * sin(pc.y * 420.0)) * smoothstep(0.020, 0.045, pc.y);
-	c = mix(c, vec3(0.012, 0.011, 0.015) * (0.7 + 0.6 * rum(vec2(atan(pc.x, pc.y - 0.1) * 60.0, 1.0))), nuca * (1.0 - smoothstep(0.066, 0.072, abs(pc.x)) * step(0.055, pc.y) * step(pc.y, 0.135) * step(-0.045, pc.z)));
-	vec3 luce = vec3(0.0);
-	float media = fbm3(suo * 1.1);
-	vec2 ce = celle(piano(suo, nsuo) * 0.62 + media * 1.1 + 3.0);
-	float vera = smoothstep(0.50, 0.58, rum3(suo * 0.46 + 23.0)) * crepe, largo = 0.026 + fwidth(ce.x) * 0.8, filo = smoothstep(largo, largo * 0.35, ce.x) * vera * (1.0 - nuca);
-	c = mix(c, vec3(0.95, 0.60, 0.20), filo);
-	met = filo * 0.85;
-	luce += acceso * smoothstep(largo * 0.5, 0.0, ce.x) * vera * (1.0 - nuca) * (2.0 + 1.2 * sin(TIME * 1.1 + suo.y));
-	if (lacrime > 0.0) {
-		float x = v.x - occhi_u + 0.006 * sin(UV.y * 90.0 + step(asse, UV.x) * 2.0), giu = UV.y - occhi_v;
-		float riga = smoothstep(0.0055, 0.0030, abs(x) + 0.010 * max(giu - 0.07, 0.0)) * step(0.004, giu) * smoothstep(0.125, 0.105, giu);
-		c = mix(c, vec3(0.006, 0.02, 0.02), riga * lacrime);
-		luce += acceso * riga * 0.10;
+	vec3 sq = a_quadri(suo);
+	vec2 uv = a_quadri_uv(UV, vec2(quadro / misura * 0.62));
+	vec3 t = textureGrad(dipinto, uv, vec2(quadro / misura * 0.62, 0.0), vec2(0.0, quadro / misura * 0.62)).rgb;
+	float l = dot(t, vec3(0.30, 0.59, 0.11)), media = fbm3(sq * 1.1), gr = h31(sq * 5.1);
+	vec3 c = smalto * mix(0.42, 1.10, smoothstep(0.04, 0.40, l)) * (0.80 + 0.32 * media) * (0.93 + 0.12 * gr);
+	vec2 v = vec2(abs(uv.x - asse), uv.y - occhi_v), e = vec2(occhi_u, 0.0);
+	float cavo = smoothstep(0.040, 0.012, length((v - e) * vec2(1.0, 1.5)));
+	c = mix(c, vec3(0.020, 0.010, 0.012), cavo * 0.88);
+	float bocca = smoothstep(0.044, 0.036, length(vec2(v.x, v.y - 0.074) * vec2(1.7, 3.4)));
+	if (trucco == 1) {
+		// tratti larghi, grossi in partenza e che muoiono verso l'esterno
+		float d = tratto(v, vec2(0.016, -0.016), vec2(0.050, -0.040), vec2(0.088, -0.070), 0.0085, 0.0022);
+		d = min(d, tratto(v, vec2(0.026, 0.024), vec2(0.066, 0.026), vec2(0.100, -0.004), 0.0075, 0.0018));
+		d = min(d, tratto(v, vec2(0.020, 0.044), vec2(0.052, 0.066), vec2(0.066, 0.108), 0.0070, 0.0015));
+		d = min(d, tratto(v, vec2(0.004, -0.045), vec2(0.018, -0.070), vec2(0.040, -0.096), 0.0060, 0.0015));
+		d = min(d, tratto(v, vec2(0.012, 0.104), vec2(0.026, 0.112), vec2(0.036, 0.100), 0.0050, 0.0012));
+		c = mix(c, ombra * (0.75 + 0.5 * media), smoothstep(0.0022, -0.0012, d) * 0.96);
+	} else {
+		c = mix(c, vec3(0.03, 0.03, 0.03), smoothstep(0.020, 0.010, length((v - vec2(0.040, -0.074)) * vec2(0.75, 1.6))) * 0.85);
+		float x = v.x - occhi_u + 0.005 * sin(uv.y * 90.0 + step(asse, uv.x) * 2.0), giu = v.y;
+		for (int k = -1; k <= 1; k++) {
+			float lungo = 0.075 + 0.040 * h21(vec2(float(k), step(asse, uv.x)));
+			c = mix(c, vec3(0.008, 0.010, 0.009), smoothstep(0.0036, 0.0022, abs(x - 0.010 * float(k)) + 0.012 * max(giu - lungo * 0.6, 0.0)) * step(0.002, giu) * step(giu, lungo));
+		}
 	}
+	c = mix(c, labbra, bocca);
+	// i capelli tirati indietro: dalle tempie alla nuca
+	vec3 pc = sq / misura;
+	float nuca = step(0.0, max(pc.y - 0.205 + 0.35 * abs(pc.x) - 0.2 * pc.z, 0.024 + 0.10 * (pc.y - 0.12) - pc.z)) * step(0.030, pc.y) * (1.0 - step(0.076, abs(pc.x)) * step(0.055, pc.y) * step(pc.y, 0.130));
+	c = mix(c, vec3(0.020, 0.018, 0.018) * (0.5 + rum(vec2(atan(pc.x, pc.y - 0.1) * 60.0, 1.0))), nuca);
+	vec2 ce = celle(piano(sq, nsuo) * 0.62 + media * 1.1 + 3.0);
+	float vera = smoothstep(0.52, 0.60, rum3(sq * 0.46 + 23.0)) * crepe * (1.0 - nuca), largo = 0.022 + quadro * 0.16;
+	c = mix(c, vec3(0.03, 0.018, 0.014), smoothstep(largo, largo * 0.5, ce.x) * vera);
 	NORMAL_MAP = texture(rilievo_t, UV).rgb;
-	NORMAL_MAP_DEPTH = 0.75;
-	float orlo = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
-	ALBEDO = c;
-	METALLIC = met;
-	ROUGHNESS = ruvida;
-	SPECULAR = 0.55;
-	CLEARCOAT = 0.6;
-	CLEARCOAT_ROUGHNESS = 0.08;
-	EMISSION = luce + c * 0.025 + mix(vec3(1.0), acceso, 0.5) * orlo * 0.22 + orlo_acceso(q);
+	NORMAL_MAP_DEPTH = 0.9;
+	float orlo = a_scatti(pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0), 4.0);
+	ALBEDO = pochi_toni(c, sq);
+	ROUGHNESS = 1.0;
+	EMISSION = acceso * smoothstep(largo * 0.6, 0.0, ce.x) * vera * (1.3 + 0.8 * sin(TIME * 1.1 + suo.y)) + ALBEDO * 0.04 + acceso * orlo * 0.07 + orlo_acceso(q);
+}
+void light() {
+	float a = dot(NORMAL, LIGHT), l = a > 0.0 ? (0.25 + 0.75 * a) * ATTENUATION : 0.0;
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * floor(l * 14.0 + 0.5) / 14.0;
 }

@@ -496,3 +496,17 @@ in `server/altolivello.js` (installato su World come `mappe.js`/`missioni.js`), 
 - `tools/effetti/fantoccio.py` (attrezzi e materie di `borgo.py`, tre secondi) → `modelli/fantoccio.glb`, tre forme: piede, corpo, testa. `script/fantoccio.gd` (`Fantoccio extends Personaggio`) le muove: `colpito()` spinge il corpo dalla parte opposta a chi ha
   colpito (`colpito_da`), una molla lo riporta su in un paio di secondi, la testa arriva dopo e gira sul collo (tanti colpi di fila: un giro intero), la paglia salta verso chi ha colpito. Da fermo `_process` è spento.
 - La faccia sono pennellate vere (`segno`), posate sulla pelle del sacco: per un'altra faccia si cambiano le spezzate in `testa()`.
+
+## I tre Esattori (26 dicembre)
+Richiesta: «i boss devono essere esageratamente epici e iconici, grandi e con effetti», poi «stile simile a Hexen, in quello stile con una trama giapponese». Chi sono: `note/storia.md`. Non sono mostri:
+niente entità, vita né urti; compaiono con `apparizioni.gd`.
+- **Le forme** le scolpisce `tools/effetti/esattori.py` (un minuto e mezzo tutte insieme, solo numpy, un processo per forma: funziona anche su Windows) → `modelli/esattori.glb`. Due modi: `scolpita` a
+  formula, come le statue, e `telo`, una superficie disegnata punto per punto con le coordinate della stoffa (vesti, maniche).
+- **Il montaggio** è `esattori.gd` (`Esattori.crea("omote" | "nanashi" | "kotoba", opz)`, poi `entra`, `parla`, `cambia_faccia`, `batti`, `esci`). Quello che si ripete è una MultiMesh: 39 maschere, un migliaio di
+  tavolette, 108 grani. Le facce della ruota sono cinque forme: vecchio che ride, Hannya, fanciulla, Tengu, spettro.
+- **La faccia di chi gioca** (`_testa_di`): i triangoli della testa del corpo vero, coi lineamenti scelti già applicati, ingranditi tredici volte e ridipinti da `esa_volto.gdshader`.
+- **Lo stile** è quello antico della Cripta, ma scritto negli shader `esa_*` e non tradotto (`Antico.FUORI`): il disegno si ferma su quadretti di `quadro` metri (10, 13 e 30 centimetri: visti dalla distanza
+  giusta sono due pixel e mezzo di schermo per tutti e tre), pochi toni, luce a gradini in `light()`, niente lucido vero: il metallo è una macchia dipinta (`lustro`). Il fuoco è quello della Cripta.
+- **Guardarli**: `anteprima_esattori.tscn -- --chi=omote --io=26 "--viste=nome:1,3.3,43:0,11,0" --cartella=…`; `--battuta=chi:testo` mette le bande come nel gioco, `--vis=…` prova i lineamenti.
+- **Trappole**: con `diffuse_lambert, specular_disabled` un materiale METALLIC è nero; le derivate (`fwidth`) di una coordinata ferma a quadretti sono zero o enormi: le righe sottili si misurano in metri; i
+  segni di pennello fatti di tratti dritti finivano per scrivere caratteri veri («albero»), perciò sono volute e uncini; raggi rossi tutti uguali attorno a un disco sono una bandiera, meglio una luna.

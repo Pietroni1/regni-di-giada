@@ -13,7 +13,7 @@ const CHIARORE := Color(1.0, 0.86, 0.70)   # la luce che tocca solo le figure (T
 const FORZA_CHIARORE := 0.5
 const PIXEL := 34.0                    # pixel al metro sulle figure (sulle mura sono 32)
 ## Gli shader che nella Cripta non si vedono, o che non vanno toccati.
-const FUORI := ["antico", "soglia_", "tenebra_post", "tenebra_cielo", "terreno", "approdo", "borgo", "rupe", "arena", "loto", "petalo", "specchio", "tetto", "intonaco", "acqua",
+const FUORI := ["antico", "esa_", "soglia_", "tenebra_post", "tenebra_cielo", "terreno", "approdo", "borgo", "rupe", "arena", "loto", "petalo", "specchio", "tetto", "intonaco", "acqua",
 		"cascata", "sala_", "prova_", "forgia", "nebbia_bassa", "corteccia", "stendardo_volto", "fumo_basso", "velo_luoghi", "sabbia_re", "traspare"]
 
 static var modo := 1
