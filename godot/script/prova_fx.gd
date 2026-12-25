@@ -7,6 +7,8 @@ extends Node3D
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
 ## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
+## `bottino@spada_45.3.2+ginseng_g.0`: oggetti a terra (id.rarità.potenziamento), in file da `--colonne` a `--passo` metri. Con `--salta=1` balzano fuori dal bersaglio, con `--presi=2.5` dopo quei
+## secondi li raccoglie chi gioca; senza, restano soli sull'erba e le figure si tolgono.
 ## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
 
 const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
@@ -99,6 +101,9 @@ func _regia() -> void:
 		if id == "avviso":
 			await _avviso(voce, tempi, cartella)
 			continue
+		if id == "bottino":
+			await _bottino(voce, tempi, cartella)
+			continue
 		if id in ["talismani", "onda", "livello"]:
 			await _mattone(id, float(voce.get_slice("@", 1)) if voce.contains("@") else 2.4, tempi, cartella)
 			continue
@@ -174,6 +179,49 @@ func _mattone(id: String, raggio: float, tempi: Array, cartella: String) -> void
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, id, int(round(t * 1000.0))])
 	await get_tree().create_timer(1.2).timeout
+
+
+func _bottino(voce: String, tempi: Array, cartella: String) -> void:
+	var voci := voce.get_slice("@", 1).split("+")
+	var colonne := int(_arg.get("colonne", "8"))
+	var passo := float(_arg.get("passo", "0.8"))
+	var salta := _arg.has("salta")
+	var presi := float(_arg.get("presi", "-1"))
+	var destra := (_cam.global_basis.x * Vector3(1, 0, 1)).normalized()
+	var avanti := (-_cam.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var qui := _centro if not salta else Vector3(_bersagli[0].x, 0, _bersagli[0].z) - avanti * 1.2
+	if not salta:
+		_io.visible = false
+		for b: Entita in _bersagli:
+			b.visible = false
+	var messi: Array[Entita] = []
+	for i in voci.size():
+		var q := voci[i].split(".")
+		var fila := i / colonne
+		var in_fila := mini(colonne, voci.size() - fila * colonne)
+		var p := qui + destra * (i % colonne - (in_fila - 1) * 0.5) * passo + avanti * fila * passo * float(_arg.get("file", "1.5"))
+		var e := Entita.da_info({"id": 900 + i, "k": "d", "it": q[0], "r": int(q[1]) if q.size() > 1 else 0, "up": int(q[2]) if q.size() > 2 else 0, "n": 1, "x": p.x, "z": p.z})
+		add_child(e)
+		e.desta()
+		messi.append(e)
+		if salta:
+			e.oggetto.salta(_bersagli[0].petto(), 0.1 + 0.08 * i)
+	if salta:
+		_bersagli[0].corpo.muori()
+	if presi > 0.0:
+		get_tree().create_timer(presi).timeout.connect(func() -> void:
+			for e in messi:
+				e.oggetto.preso(_io, fx)
+				e.queue_free())
+	var prima := 0.0
+	for t: float in tempi:
+		await get_tree().create_timer(maxf(0.001, t - prima)).timeout
+		prima = t
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, voci[0].get_slice(".", 0), int(round(t * 1000.0))])
+	if presi <= 0.0:
+		for e in messi:
+			e.queue_free()
 
 
 func _avviso(voce: String, tempi: Array, cartella: String) -> void:

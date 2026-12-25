@@ -236,3 +236,33 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   qualsiasi c'è `Tecniche.di_luce(mesh, materiale, misura)`.
 - Banco: `prova_fx --lista=livello --t=0.12,0.3,0.55,0.85,1.05,1.3,1.8,2.4 --io=1 --dist=6 --l=20 --lontano=9 --mira=2.6 --su=0.22`. Nel gioco vero la fa partire **`/exp quantità`**; `/level` no (cambia il livello senza passare
   di lì). Dal 30: `/level 30`, poi `/exp 280000`.
+
+## Il bottino a terra (Blocco 41)
+- Una vecchia richiesta: «quando droppano gli oggetti che si capisca cosa sono». Al posto del modellino che girava dentro una colonna di luce c'è **la cosa vera posata a terra**, ferma, girata verso chi guarda e
+  inclinata col pendio, e legata a lei con un filo **una lanterna di carta** che ne dice la rarità. La forma cambia insieme al colore, così si legge da lontano e anche da chi i colori li distingue male:
+
+  | rarità | lanterna | alta | luce vera |
+  |---|---|---|---|
+  | Comune | nessuna, solo un luccichio che attraversa l'oggetto ogni 3,6 s | | no |
+  | Pregiato | bariletto verde | 0,86 m | no |
+  | Raro | la lanterna tonda delle feste, blu | 1,12 m | sì, piccola |
+  | Epico | zucca doppia viola coi campanelli | 1,42 m | sì |
+  | Leggendario | loto arancione coi nastri | 1,78 m | sì |
+
+- `OggettoTerra` (`oggetto_terra.gd`): `crea(info)`, `salta(da, fra)`, `preso(chi, padre)`, `riservato(secondi)`. Le 49 forme stanno in `modelli/bottino.glb` (`python3 tools/effetti/bottino.py`; 265 mila triangoli in
+  tutto, 2-9 mila l'una; 13 mila la filza dei tael, che a terra non cade mai e serve solo alle icone); tutti i 169 oggetti del gioco ne hanno una. **Un oggetto nuovo** è una riga in `COSE` (`id → [forma, misura, colori "rrggbb[*luce][|metallo]"]`); vesti, elmi e calzari si vestono da soli dal
+  `tier` e dal numero in fondo all'id (`SERIE`). Le armi sono quelle che si hanno in mano (`Forme.*`), piantate per terra. Se una voce manca esce il sacchetto.
+- `dati/bottino.json` (lo scrive lo stesso script) dice per ogni forma quanto è alta e **a che altezza si annoda il filo**: la pelle sopra l'asse, non la cima della scatola.
+- **Come cade** (`Gioco._butta`): salta fuori dal mostro appena morto entro 3,6 m, o da chi l'ha gettato entro 1,7 m; un arco di 0,52 s, un rimbalzo col suono della sua materia, e poi la lanterna si apre. Chi arriva
+  dopo lo trova già posato. Se è di un altro la lanterna resta piegata e quasi spenta finché non è di tutti (20 s).
+- **Come si raccoglie** (`Gioco._porta_via`): la cosa vola al petto di chi la prende e la lanterna, slegata, se ne va in cielo: 15 m, dall'Epico in su 27. Al massimo quattordici per aria. Se scade si spegne e basta.
+  Si può cliccare anche sulla lanterna.
+- **Quanto costa**: fermo niente (`_process` si spegne da sé; dondolio e luccichio li fanno gli shader): un disegno la cosa, uno la lanterna.
+- **Che cosa si è imparato**: un filo di mezzo centimetro da nove metri si rompe in trattini: lo shader non lo lascia mai sotto 1,7 punti. Coi colori dei nomi, accesi, le lanterne diventavano tutte color pastello: hanno
+  i loro (`LUCI`), più pieni. Petali, gusci e lame fatti di voxel escono seghettati: superfici esatte. Le gemme sono poliedri veri.
+- **Le icone della borsa sono il ritratto di queste stesse cose**: `tools/banco/scena.sh foto_icone icone` le fotografa tutte una per una su fondo trasparente (`foto_icone.gd`), `python3 tools/godot/icone_oggetti.py
+  $BANCO/foto/icone.png` ne fa il foglio `texture/icone_oggetti.png` (128 punti l'una, contorno scuro e ombra) con `dati/icone_oggetti.json` (id → cella), poi `importa.sh`. **Si rifà** dopo un oggetto nuovo, una forma o
+  un'arma cambiata: chi nel foglio non c'è ha ancora la sagoma disegnata da codice. Fondo della rarità, cornice e «+N» li disegna sempre `IconeOggetti`. Nel ritratto archi, spade e bastoni sono un
+  poco più grossi del vero (`_ingrossa`): a cinquanta punti un arco vero è un filo.
+- Banco: `prova_fx --lista=bottino@id.rarità.potenziamento+id… [--colonne=8 --passo=0.8 --file=1.5] [--salta=1] [--presi=2.5] --mostro=lupo_alfa`; le foto prendono il nome dal primo oggetto. Nel gioco vero: `butta id…`,
+  `raccogli`, `finche_oggetti N raggio`.

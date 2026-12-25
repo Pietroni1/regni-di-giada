@@ -89,7 +89,7 @@ Custode della Serra di porcellana con una peonia sotto la campana di vetro, il G
 i luoghi dei tre regni scolpiti (36, in corso): il Campo dei Senza Nome, con le pietre lisce, le strisce bianche e i fuochi fatui che si scostano da chi passa; le Nove Lame dell'Altopiano, spade di pietra con la faccia di
 ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso · attorno a élite e boss, al posto del cerchio piatto, le pietre si staccano da terra (`segno_terra.gd`); alle caviglie di chi gioca, dal +12, oggetti veri della sua classe (`segno_passi.gd`), comete con la scia al posto dei pallini (`comete.gd`), fuoco a lingue (38, in corso: gli obelischi) · niente più cerchi piatti: gli avvisi dei boss e delle
 trappole spaccano la terra, quattro zampe stringono il bersaglio, i rinforzi escono dal suolo, dal fumo o dalla pietra, talismani di carta al posto delle rune (40) · si sale di livello con la carpa che
-passa la porta e diventa drago (41, in corso: il bottino a terra fatto di oggetti veri) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`.
+passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una lanterna di carta che ne dice la rarità, e le icone della borsa sono i ritratti di quelle stesse cose (41) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`.
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di

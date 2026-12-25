@@ -584,9 +584,9 @@ const metodi = {
       case 'boss': {
         // /boss id [qui | via | tra minuti]   ·   /boss (elenco)
         const id = a[0];
-        if (id === 'vita' || id === 'furia') {      // sul boss con meccaniche più vicino (anche nella Forgia)
+        if (id === 'vita' || id === 'furia') {      // sul boss più vicino, anche nelle Prove (la furia solo a chi ha meccaniche)
           let m = null;
-          for (const e of this.ents.values()) if (e.kind === 'mob' && e.d.mecc && e.hp > 0 && dist(e, p) < 40 && (!m || dist(e, p) < dist(m, p))) m = e;
+          for (const e of this.ents.values()) if (e.kind === 'mob' && (e.d.mecc || e.d.boss) && e.hp > 0 && dist(e, p) < 40 && (!m || dist(e, p) < dist(m, p))) m = e;
           if (!m) { sys('Nessun boss entro 40 metri.'); return true; }
           if (id === 'furia') { if (m.mc) m.mc.ingaggio = NOW() - (m.d.mecc.furiaS || 0) * 1000 - 1; return true; }
           m.hp = Math.max(1, Math.round(m.maxHp * Math.min(1, Math.max(0.001, parseFloat(a[1]) || 0.5))));

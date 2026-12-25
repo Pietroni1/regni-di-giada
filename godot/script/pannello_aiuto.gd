@@ -8,7 +8,7 @@ const PAGINE := [
 		["Camminare", "{avanti} {sinistra} {indietro} {destra}, oppure un clic sul terreno. {autocorsa} fa correre da soli: si smette con {avanti}, {indietro}, un clic o Esc."],
 		["Guardarsi attorno", "Trascina col tasto destro del mouse. {ruota_sx} e {ruota_dx} girano la visuale, la rotella avvicina e allontana."],
 		["A cavallo", "{cavalcatura} per salire e scendere. Il puledro si compra dallo stalliere dal livello 10: corre più di te, cresce combattendo al tuo fianco e ha quattro tecniche sue, che in sella prendono il posto della barra."],
-		["Raccogliere", "{interagisci} raccoglie il bottino a terra lì vicino; un clic su un oggetto ti ci porta. Il colore del nome e della luce dice quanto è raro."],
+		["Raccogliere", "{interagisci} raccoglie il bottino a terra lì vicino; un clic su un oggetto, o sulla sua lanterna, ti ci porta. Più la lanterna è ricca e sta in alto, più è raro quello che tiene; se è ancora chiusa, per qualche istante è di qualcun altro."],
 		["Fermarsi a un fuoco", "Accanto a un fuoco, fuori dal combattimento, vita e Mana tornano in fretta. Dopo qualche secondo sei *Ben riposato*: più esperienza per venti minuti. Un clic sul fuoco lo sceglie come posto dove rinascere."],
 	]],
 	["Combattere", "colpo", [

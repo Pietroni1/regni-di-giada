@@ -1,0 +1,258 @@
+extends Node
+## I ritratti degli oggetti: fotografa uno per uno tutti gli oggetti del gioco (le stesse forme che cadono a terra, `OggettoTerra`) su fondo trasparente, e ne fa un foglio solo.
+##   tools/banco/scena.sh foto_icone icone [--solo=id,id] [--lato=256]
+## Esce `<nome>.png` (celle in fila) e `<nome>.json` ({lato, colonne, celle: {id: numero}}). Le icone vere, col contorno e rimpicciolite, le fa da lì `tools/godot/icone_oggetti.py`.
+
+const INSIEME := 6                       # quante finestre lavorano insieme
+
+var _arg := {}
+var _lato := 256
+var _finestre: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--") and a.contains("="):
+			var kv := a.substr(2).split("=", true, 1)
+			_arg[kv[0]] = kv[1]
+	_lato = int(_arg.get("lato", "256"))
+	RenderingServer.global_shader_parameter_set("notte", 0.0)
+	_giro.call_deferred()
+
+
+func _finestra(cielo: Sky) -> Dictionary:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(_lato, _lato)
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var we := WorldEnvironment.new()
+	var am := Environment.new()
+	am.background_mode = Environment.BG_CLEAR_COLOR
+	am.sky = cielo                       # non si vede: è quello che i metalli e le gemme riflettono
+	am.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	am.ambient_light_sky_contribution = 1.0
+	am.ambient_light_energy = 0.62
+	am.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	am.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	am.tonemap_white = 2.0
+	we.environment = am
+	vp.add_child(we)
+	# la luce viene dall'alto a sinistra, come in tutte le icone; un filo freddo da dietro stacca la sagoma dal fondo
+	for l in [[Vector3(-0.75, -0.62, 0.0), Color(1.0, 0.95, 0.86), 1.62, true], [Vector3(-0.35, 2.5, 0.0), Color(0.66, 0.80, 1.0), 1.5, false], [Vector3(0.15, 1.1, 0.0), Color(1.0, 0.86, 0.80), 0.45, false]]:
+		var d := DirectionalLight3D.new()
+		d.rotation = l[0]
+		d.light_color = l[1]
+		d.light_energy = l[2]
+		d.shadow_enabled = l[3]
+		d.directional_shadow_max_distance = 8.0
+		d.shadow_normal_bias = 0.6
+		vp.add_child(d)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.near = 0.05
+	cam.far = 12.0
+	vp.add_child(cam)
+	cam.current = true
+	return {"vp": vp, "cam": cam, "cosa": null}
+
+
+## L'oggetto in posa: le armi di sbieco con la punta in alto a destra, il resto com'è posato a terra, di tre quarti.
+func _posa(id: String) -> Dictionary:
+	var it: Dictionary = Dati.ITEMS.get(id, {})
+	var n := Node3D.new()
+	var occhio := Vector2(0.0, -0.10)            # da che parte e quanto da sopra si guarda
+	var quanto := 1.0
+	var da := -INF                               # del bastone si vedono solo questi metri, dalla cima in giù
+	var g := clampi(int(it.get("tier", 1)), 1, 4)
+	if String(it.get("type", "")) == "weapon" and not (it.get("wt") == "fists" and g == 1):          # (le bende sono due rotoli: vedi OggettoTerra)
+		var Forme := OggettoTerra.Forme
+		match String(it.get("wt", "sword")):
+			"daggers":
+				for s in [-1.0, 1.0]:
+					var p := Node3D.new()
+					n.add_child(p)
+					Forme.pugnale(p, g)
+					_ingrossa(p, 0.004)
+					p.rotation = Vector3(0, 0.3, 0)
+					p.basis = Basis(Vector3.BACK, -s * 0.72) * p.basis
+					p.position = Vector3(-s * 0.10, 0, s * 0.05)
+			"bow":
+				var p := Node3D.new()
+				n.add_child(p)
+				var punte: Array = Forme.arco(p, g)
+				_ingrossa(p, 0.015)
+				var a: Vector3 = punte[0]
+				var b: Vector3 = punte[1]
+				var corda := Forme.cil(0.008, 0.008, a.distance_to(b), (a + b) * 0.5, Forme.opaco(Color(0.95, 0.93, 0.85)), p)
+				corda.basis = Basis(Quaternion(Vector3.UP, (a - b).normalized()))
+				p.basis = Basis(Vector3.BACK, -0.72) * Basis(Vector3.UP, -PI / 2.0 + 0.25)
+			"fists":
+				for s in [-1.0, 1.0]:
+					var p := Node3D.new()
+					n.add_child(p)
+					p.position = Vector3(s * 0.15, s * 0.05, -s * 0.08)
+					p.rotation = Vector3(-0.15, s * 0.5 - 0.3, 0)
+					Forme.pugni(p, g, s)
+				occhio = Vector2(-0.35, -0.42)
+			"staff":
+				var p := Node3D.new()
+				n.add_child(p)
+				Forme.bastone(p, g, 1.14)
+				_ingrossa(p, 0.007)
+				p.basis = Basis(Vector3.BACK, -0.72) * Basis(Vector3.UP, 0.3)
+				da = 0.66
+			_:
+				var p := Node3D.new()
+				n.add_child(p)
+				Forme.spada(p, g)
+				_ingrossa(p, 0.012)
+				p.basis = Basis(Vector3.BACK, -0.76) * Basis(Vector3.UP, 0.35) * Basis.from_scale(Vector3(1.45, 1.0, 1.45))          # più tozza del vero: lunga com'è sarebbe un filo
+	else:
+		var o := OggettoTerra.crea({"it": id, "n": 24 if id == "tael" else 1, "up": 0, "r": 0})
+		o._fase = 0.86                       # sempre voltato di tre quarti verso chi guarda (a terra la voltata è a caso) …
+		o._in_piedi = true                   # … e su un piano: il pendio qui non c'entra
+		if o._lanterna != null:
+			o._lanterna.free()
+			o._lanterna = null
+		if o._luce != null:
+			o._luce.free()
+			o._luce = null
+		n.add_child(o)
+		occhio = Vector2(-0.42, -0.30)
+		if String(it.get("type", "")) == "potion":                # la fiasca piccola resta più piccola di quella grande
+			quanto = {"p": 0.72, "m": 0.86}.get(id.get_slice("_", 1), 1.0)
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.material_overlay = null
+		mi.visibility_range_end = 0.0
+		mi.set_instance_shader_parameter("spinta", 0.0)            # niente luccichio in posa
+		mi.set_instance_shader_parameter("fase", 0.37)
+	return {"nodo": n, "occhio": occhio, "quanto": quanto, "da": da}
+
+
+## Le armi lunghe, rimpicciolite a cinquanta punti, diventano un filo: per il ritratto si ingrossano di `quanto` metri lungo le normali.
+func _ingrossa(n: Node3D, quanto: float) -> void:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var prima := mi.mesh
+		var m := ArrayMesh.new()
+		for s in prima.get_surface_count():
+			var a := prima.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var q: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var somma := {}                                     # i punti doppi si spostano insieme, sennò agli spigoli si apre una fessura
+			for i in v.size():
+				var k := Vector3i((v[i] * 4000.0).round())
+				somma[k] = (somma.get(k, Vector3.ZERO) as Vector3) + q[i]
+			for i in v.size():
+				v[i] += (somma[Vector3i((v[i] * 4000.0).round())] as Vector3).normalized() * quanto
+			a[Mesh.ARRAY_VERTEX] = v
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			m.surface_set_material(s, prima.surface_get_material(s))
+		mi.mesh = m
+
+
+## Il riquadro dell'oggetto visto dalla camera (x e y sue), dagli spigoli dei riquadri di ogni pezzo.
+func _riquadro(n: Node3D, verso: Basis, da: float) -> Rect2:
+	var punti: Array[Vector3] = []
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var a := mi.get_aabb()
+		for k in 8:
+			punti.append(mi.global_transform * a.get_endpoint(k))
+	if da > -INF:                            # solo la cima: quello che sta più giù di `da` metri si taglia
+		var primo_ := n.get_child(0) as Node3D
+		var asse := primo_.global_basis.y.normalized()
+		var alto := -INF
+		for p in punti:
+			alto = maxf(alto, p.dot(asse))
+		punti = punti.filter(func(p: Vector3) -> bool: return p.dot(asse) > alto - da)
+		punti.append(primo_.global_position + asse * (alto - da - primo_.global_position.dot(asse)))
+	var r := Rect2()
+	for i in punti.size():
+		var q := verso.inverse() * punti[i]
+		r = Rect2(Vector2(q.x, q.y), Vector2.ZERO) if i == 0 else r.expand(Vector2(q.x, q.y))
+	return r
+
+
+func _inquadra(f: Dictionary, r: Rect2) -> void:
+	var cam: Camera3D = f.cam
+	var verso: Basis = f.verso
+	var c := r.get_center()
+	cam.size = maxf(r.size.x, r.size.y) / 0.90 / float(f.quanto)
+	cam.global_transform = Transform3D(verso, verso * Vector3(c.x, c.y, 5.0))
+	f.r = r
+
+
+func _giro() -> void:
+	var cielo := Sky.new()
+	var pm := ProceduralSkyMaterial.new()
+	pm.sky_top_color = Color(0.86, 0.92, 1.0)
+	pm.sky_horizon_color = Color(0.50, 0.52, 0.60)
+	pm.ground_horizon_color = Color(0.30, 0.27, 0.27)
+	pm.ground_bottom_color = Color(0.10, 0.08, 0.09)
+	pm.sun_angle_max = 0.0
+	cielo.sky_material = pm
+	cielo.radiance_size = Sky.RADIANCE_SIZE_128
+	# chi si veste uguale (le armi dello stesso tipo e grado) usa la stessa cella
+	var celle := {}
+	var fila: Array[String] = []
+	var chi := {}
+	var tutti: Array = Dati.ITEMS.keys() + ["tael"]
+	if _arg.has("solo"):
+		tutti = Array(String(_arg.solo).split(","))
+	for id: String in tutti:
+		var it: Dictionary = Dati.ITEMS.get(id, {})
+		var chiave := "%s%d" % [it.get("wt", "sword"), clampi(int(it.get("tier", 1)), 1, 4)] if String(it.get("type", "")) == "weapon" else id
+		if not chi.has(chiave):
+			chi[chiave] = fila.size()
+			fila.append(id)
+		celle[id] = chi[chiave]
+	var colonne := ceili(sqrt(fila.size() * 1.1))
+	var foglio := Image.create_empty(colonne * _lato, ceili(float(fila.size()) / colonne) * _lato, false, Image.FORMAT_RGBA8)
+	for i in INSIEME:
+		_finestre.append(_finestra(cielo))
+	for da in range(0, fila.size(), INSIEME):
+		var usate := mini(INSIEME, fila.size() - da)
+		for i in usate:
+			var f := _finestre[i]
+			var p := _posa(fila[da + i])
+			f.vp.add_child(p.nodo)
+			f.cosa = p.nodo
+			f.quanto = p.quanto
+			f.taglia = p.da
+			f.verso = Basis(Vector3.UP, (p.occhio as Vector2).x) * Basis(Vector3.RIGHT, (p.occhio as Vector2).y)
+			_inquadra(f, _riquadro(p.nodo, f.verso, p.da))
+		for k in (6 if da == 0 else 3):
+			await RenderingServer.frame_post_draw
+		# il riquadro degli spigoli è sempre un po' largo: si guarda dove l'oggetto è davvero e si stringe
+		for i in usate:
+			var f := _finestre[i]
+			if float(f.taglia) > -INF:
+				continue
+			var im: Image = f.vp.get_texture().get_image()
+			var u := im.get_used_rect()
+			if u.size.x < 4 or u.size.y < 4:
+				print("RITRATTO vuoto: ", fila[da + i])
+				continue
+			var cam: Camera3D = f.cam
+			var m := cam.size / _lato
+			var c := (f.r as Rect2).get_center()
+			var su := Vector2(c.x - cam.size * 0.5, c.y + cam.size * 0.5)
+			_inquadra(f, Rect2(su.x + u.position.x * m, su.y - (u.position.y + u.size.y) * m, u.size.x * m, u.size.y * m))
+		for k in 3:
+			await RenderingServer.frame_post_draw
+		for i in usate:
+			var f := _finestre[i]
+			var im: Image = f.vp.get_texture().get_image()
+			im.convert(Image.FORMAT_RGBA8)
+			var q := da + i
+			foglio.blit_rect(im, Rect2i(0, 0, _lato, _lato), Vector2i(q % colonne, q / colonne) * _lato)
+			(f.cosa as Node3D).queue_free()
+	var dove := String(_arg.get("foto", "ritratti.png"))
+	foglio.save_png(dove)
+	var js := FileAccess.open(dove.get_basename() + ".json", FileAccess.WRITE)
+	js.store_string(JSON.stringify({"lato": _lato, "colonne": colonne, "celle": celle}))
+	js.close()
+	print("RITRATTI ", fila.size(), " celle, ", celle.size(), " oggetti")
+	get_tree().quit()

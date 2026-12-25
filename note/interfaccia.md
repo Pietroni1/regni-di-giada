@@ -12,8 +12,8 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
 - I testi del gioco non presumono il genere di chi gioca, oppure usano `oa(p)` nel server.
 
 ## Chi fa che cosa
-- `stile.gd` (`Stile`): tavolozza, caratteri, tema, pulsanti, campi, schede. `emblemi.gd`: i segni in oro. `icone.gd` tecniche ed effetti,
-  `icone_oggetti.gd` oggetti (i pezzi unici dei boss nella tinta del loro boss).
+- `stile.gd` (`Stile`): tavolozza, caratteri, tema, pulsanti, campi, schede. `emblemi.gd`: i segni in oro. `icone.gd` tecniche ed effetti (quadretti dal foglio `texture/icone_tecniche.png`, qui sotto «Le icone delle tecniche»),
+  `icone_oggetti.gd` oggetti: il ritratto della cosa vera, dal foglio `texture/icone_oggetti.png` (come si rifà: `note/effetti.md`, «Il bottino a terra»).
 - `pezzi.gd` (`Pezzi`): i mattoni. `Barra` (chi perde vita lascia una scia chiara), `Effetto`, `Tondo` (medaglione), `Tael`, `Zona`,
   `Etichette` (mette i nomi su una carta senza che si coprano: chi non trova posto non si scrive), `scrivi`, `targa_tasto`, `descrizione`,
   `ombra_destra` (il velo scuro sotto le scritte di destra), `puntini`.
@@ -80,3 +80,17 @@ raccontano com'era prima: per l'aspetto vale questa.
 - **Grandezza dell'interfaccia** nelle impostazioni (fino al 130%): tutto ci sta anche a 1280×720.
 - **Banco**: `scena.sh prova_hud` (l'interfaccia vera sopra una foto, senza server, pochi secondi) e `classi.sh` dopo ogni `class_name` nuovo.
 - **Non verificati**: Windows, un PC con la scheda video, mouse e tastiera veri (trascinare, rotella, clic destro sulla mappa), schermi 4K.
+
+## Le icone delle tecniche (Blocco 42)
+Erano pittogrammi disegnati da codice: chiari, ma piatti. Ora ogni tecnica ed effetto è un quadretto fatto con **le cose vere del gioco**: il fendente è la Lama che tira quel fendente, la Vipera sono i
+due pugnali dell'Ombra sotto due occhi nel buio, l'Impennata è il cavallo di guerra. L'idea di ogni vecchio pittogramma è rimasta (chi giocava le riconosce), è cambiata la mano.
+- **I pezzi** li fotografa la scena `foto_tecniche` (`tools/banco/scena.sh foto_tecniche pezzi [--solo=id,id]`): figure delle quattro classi nel gesto vero, armi, forme di luce, destrieri, rocce, su fondo
+  trasparente. La tabella `PEZZI` dice che cosa, da dove si guarda e a che istante del gesto. Le forme di luce del gioco sono additive e non lasciano trasparenza: qui si fotografano in creta bianca e
+  il colore lo mette la pittura (`toni`).
+- **La pittura** è in `tools/godot/pittura.py` (numpy, tela di 384 punti, coordinate da −1 a 1): fondo del tema con le pennellate, raggi, falci, saette, fiamme, fumo, onde, stelle, occhi, petali, crepe.
+  `tools/godot/icone_tecniche.py CARTELLA_DEI_PEZZI` compone il foglio (una funzione per icona, `@icona('id', tema=…)`) e scrive `godot/texture/icone_tecniche.png` e `godot/dati/icone_tecniche.json`;
+  con `--solo a,b --prova foglio.png` ne fa solo qualcuna, grande e a 56, 44 e 28 punti: **si giudica da quelle piccole**.
+- Dopo: `tools/banco/importa.sh`, e nel `.import` `mipmaps/generate=true` (senza, a 44 punti friggono).
+- **Regole**: una sola idea per icona, grande, che tocca quasi gli orli; il colore del fondo dice l'elemento come prima (`TEMI`); le tecniche a cavallo hanno il ferro d'oro in basso a sinistra, le Supreme la
+  corona d'oro (la disegna `Icone`). Una tecnica nuova senza quadretto ha ancora il pittogramma: basta la voce in `Icone.MAPPA`.
+- Il foglio prende anche dei ritratti dal bottino (`ritaglio('sigillo')`): se si rifanno quelli, si rifanno anche queste.

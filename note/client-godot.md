@@ -114,8 +114,8 @@ L'autore trova il client nel browser pesante e poco maneggevole: si passa a **Go
   classi non è rigenerata: rilanciare una volta. Visti a schermo: mappa nel mondo aperto, font, icone in barra e finestra
   Abilità. Non visti: mappa da dentro le mappe lontane, icone degli effetti attivi, trascinamento.
 - **Icone degli oggetti e oggetti a terra riconoscibili** (richiesta dell'autore: «quando droppano gli oggetti che si capisca cosa
-  sono, in piccolo»). `icone_oggetti.gd` (`IconeOggetti`): icone di TUTTI gli oggetti disegnate da codice (stesso `Icone.Pennello` delle
-  tecniche, niente kanji). `IconeOggetti.disegna(ci, id, rett, spento, rarita, potenziamento)` dentro un `_draw()`; `IconeOggetti.Vista`
+  sono, in piccolo»). `icone_oggetti.gd` (`IconeOggetti`): dal Blocco 41 le icone sono i ritratti delle cose scolpite (`note/effetti.md`); quelle disegnate da codice descritte qui sotto (stesso
+  `Icone.Pennello` delle tecniche, niente kanji) restano per gli oggetti che nel foglio non ci sono ancora. `IconeOggetti.disegna(ci, id, rett, spento, rarita, potenziamento)` dentro un `_draw()`; `IconeOggetti.Vista`
   è il controllo pronto (id, rarità, `up`, `n`), `IconeOggetti.tooltip` la descrizione con l'icona grande, `IconeOggetti.texture` l'icona come
   texture (righe di chat). Il disegno si ricava dal TIPO, non da un elenco di id, quindi vale anche per gli oggetti nuovi: `weapon` → sagoma
   per `wt` (spada, pugnali incrociati, arco incoccato, guanto, bastone) e per `tier` 1-4 come in `forme_armi.gd` (ferro largo / sciabola con
@@ -130,13 +130,8 @@ L'autore trova il client nel browser pesante e poco maneggevole: si passa a **Go
   il «+N» del potenziamento sta in alto a sinistra. Usate in inventario, equipaggiamento, negozio (il fabbro usa l'inventario), barra rapida,
   trascinamento, tooltip (`Casella._make_custom_tooltip`), righe di chat del bottino e delle ricompense delle Prove (`hud.riga_chat_oggetto`;
   il server manda solo il nome dell'oggetto, l'id si ricava con `IconeOggetti.id_da_nome`). Gli effetti attivi e le tecniche restano in `icone.gd`.
-  `oggetto_terra.gd` (`OggettoTerra`): l'entità di tipo «d» è ora un modellino da codice (0,3-0,8 m) che gira piano — le armi sono le stesse
-  forme in mano (`Forme.spada/pugnale/arco/pugni/bastone`) infilzate o appoggiate, poi corazza, elmo, calzari, fiala, rotolo, tomo, sigillo,
-  chiave, gemme (coni a doppia punta, anello di giada, perla), materiali per forma, pila di monete per `tael` — con alone sul terreno e una
-  sottile colonna di luce (`shader/oggetto_colonna.gdshader`) nel colore della rarità, più alta dal Raro in su; dall'Epico qualche scintilla,
-  dal Raro un lampo della colonna alla caduta (e un piccolo suono in `gioco._su_v`). L'etichetta col nome (colore della rarità, «+N», «×n»)
-  la disegna `Hud._etichetta_oggetto` solo da vicino (12 m, un po' di più per le rarità alte), col bersaglio o col puntatore sopra. Nessuna
-  luce dinamica e nessun campo nuovo dal server (il messaggio `v` dei «drop» portava già `it`, `n`, `up`, `r`).
+  `oggetto_terra.gd` (`OggettoTerra`): l'entità di tipo «d». Dal Blocco 41 è la cosa vera posata a terra con la sua lanterna (`note/effetti.md`, «Il bottino a terra»); prima era un modellino che girava in una
+  colonna di luce. L'etichetta col nome si vede solo da vicino (12 m, un po' di più per le rarità alte), col bersaglio o col puntatore sopra. Il messaggio `v` dei «drop» porta `it`, `n`, `up`, `r`, `own`, `op`.
   Prove: nel copione `butta id...` (getta una copia a terra, aspetta che sia nell'inventario), `raccogli`, `ricompense` (simula la riga delle
   ricompense di una Prova), `chiudi`, `reale N` (secondi veri), `aspetta_oggetto id`, `finche_oggetti N raggio`, `finche_vuoto raggio` e
   l'argomento `--attesa_comandi=N` (fotogrammi di attesa dopo ogni comando di chat, predefinito 3). Con la macchina sotto carico un fotogramma

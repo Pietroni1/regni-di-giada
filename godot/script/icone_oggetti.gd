@@ -1,6 +1,7 @@
 class_name IconeOggetti
 extends RefCounted
-## Icone degli OGGETTI, disegnate da codice (nessun file immagine, nessun kanji), nello stile di Icone.
+## Icone degli OGGETTI: il ritratto della cosa vera, la stessa che si vede cadere a terra (`OggettoTerra`). Stanno in un foglio solo, texture/icone_oggetti.png, che si
+## rifà con `tools/godot/icone_oggetti.py`. Fondo, cornice e «+N» si disegnano qui; chi nel foglio non c'è (un oggetto nuovo) ha ancora la sagoma disegnata da codice:
 ## Una sola funzione per tutto: IconeOggetti.disegna(ci, id, rett, spento, rarita, potenziamento) dentro un _draw().
 ## Il disegno si ricava dal TIPO dell'oggetto (type, wt, tier, color, gem, grade, mod), non da un elenco di id:
 ##   weapon  -> sagoma del tipo (spada, pugnali, arco, pugni, bastone) nel grado 1-4 (come in forme_armi.gd)
@@ -36,6 +37,7 @@ const RARITA_COL := [Color("#e8e0d0"), Color("#6ad86a"), Color("#5aa0ff"), Color
 const EQUIP := ["weapon", "body", "head", "feet"]
 const TINTE_BOSS := {"colosso_ardente": Color(1.0, 0.42, 0.12), "madre_canne": Color(0.16, 0.80, 0.40), "re_miraggio": Color(0.98, 0.70, 0.22), "colui_che_sedeva": Color(0.52, 0.36, 0.98), "dormiente_lago": Color(0.24, 0.76, 1.0)}
 
+static var _foglio: Icone.Foglio = null
 static var _nomi: Dictionary = {}
 static var _tex: Dictionary = {}
 
@@ -93,10 +95,17 @@ static func disegna(ci: CanvasItem, id: String, rett: Rect2, spento := false, r 
 	s.spento = spento
 	ci.draw_set_transform(rett.position, 0.0, rett.size / 100.0)
 	s.sfondo(col, r)
-	if it.has("boss"):                              # i pezzi unici hanno il colore di chi li lascia
-		s.tinta = Color(TINTE_BOSS.get(String(it.boss), Color.WHITE), 0.82 if TINTE_BOSS.has(String(it.boss)) else 0.0)
-	s.oggetto(id, it)
-	s.tinta.a = 0.0
+	if _foglio == null:
+		_foglio = Icone.Foglio.new("icone_oggetti")
+	var cella := _foglio.cella(id)
+	if cella.size.x > 0.0:
+		ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS          # il foglio è a 128 punti, qui se ne vedono da 20 a 64
+		ci.draw_texture_rect_region(_foglio.immagine, Rect2(5, 5, 90, 90), cella, Color(0.40, 0.40, 0.46, 0.85) if spento else Color.WHITE)
+	else:
+		if it.has("boss"):                              # i pezzi unici hanno il colore di chi li lascia
+			s.tinta = Color(TINTE_BOSS.get(String(it.boss), Color.WHITE), 0.82 if TINTE_BOSS.has(String(it.boss)) else 0.0)
+		s.oggetto(id, it)
+		s.tinta.a = 0.0
 	s.vetro()
 	s.cornice(col, r)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

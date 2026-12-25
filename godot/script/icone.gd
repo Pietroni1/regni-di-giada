@@ -1,8 +1,8 @@
 class_name Icone
 extends RefCounted
-## Icone delle tecniche e degli effetti, DISEGNATE DA CODICE (nessun file immagine, nessun kanji).
-## Ogni icona è composta con pochi mattoni (lama, saetta, freccia, pugno, onda, scudo, goccia, loto,
-## fiamma, turbine, occhio, stella...) su un fondo a gradiente nel colore dell'elemento.
+## Icone delle tecniche e degli effetti: piccoli quadri fatti con le figure, le armi e le luci vere del gioco. Stanno in un foglio solo, texture/icone_tecniche.png, che si
+## rifà con `tools/godot/icone_tecniche.py`. Chi nel foglio non c'è (una tecnica nuova) ha ancora la sagoma DISEGNATA DA CODICE, che resta qui sotto: pochi mattoni (lama,
+## saetta, freccia, pugno, onda, scudo, goccia, loto, fiamma, turbine, occhio, stella...) su un fondo a gradiente nel colore dell'elemento. Nessun kanji.
 ## Uso: Icone.disegna(self, "lama_tuono", Rect2(3, 3, 52, 52), spento)  dentro un _draw().
 ## La cornice la disegna chi chiama. Per id sconosciuti c'è un simbolo generico.
 
@@ -95,8 +95,36 @@ const MAPPA := {
 }
 
 
+const SMUSSI: PackedVector2Array = [Vector2(5, 0), Vector2(95, 0), Vector2(100, 5), Vector2(100, 95), Vector2(95, 100), Vector2(5, 100), Vector2(0, 95), Vector2(0, 5)]
+
+static var _foglio: Foglio = null
+
+
 static func ha(id: String) -> bool:
 	return MAPPA.has(id)
+
+
+## Un foglio di ritratti: l'immagine (texture/NOME.png) e in che cella sta ognuno (dati/NOME.json).
+class Foglio:
+	extends RefCounted
+	var immagine: Texture2D = null
+	var dati := {"lato": 0.0, "colonne": 1, "celle": {}}
+
+	func _init(nome: String) -> void:
+		var tex := "res://texture/%s.png" % nome
+		var celle := "res://dati/%s.json" % nome
+		if ResourceLoader.exists(tex) and FileAccess.file_exists(celle):
+			dati = JSON.parse_string(FileAccess.get_file_as_string(celle))
+			immagine = load(tex)
+
+	## Dove sta un ritratto (vuoto se non c'è).
+	func cella(id: String) -> Rect2:
+		var q := int((dati.celle as Dictionary).get(id, -1))
+		if q < 0:
+			return Rect2()
+		var colonne := int(dati.colonne)
+		var lato := float(dati.lato)
+		return Rect2(q % colonne * lato, q / colonne * lato, lato, lato)
 
 
 ## Disegna l'icona di `id` dentro `rett`. Ritorna true se esiste un disegno proprio, false se ha usato il simbolo generico.
@@ -107,12 +135,27 @@ static func disegna(ci: CanvasItem, id: String, rett: Rect2, spento := false) ->
 	var p := Pennello.new()
 	p.ci = ci
 	p.spento = spento
+	if _foglio == null:
+		_foglio = Foglio.new("icone_tecniche")
+	var cella := _foglio.cella(id)
 	ci.draw_set_transform(rett.position, 0.0, rett.size / 100.0)
-	p.fondo(tema[0], tema[1], tema[2])
-	p.disegno(String(voce[1]))
+	if cella.size.x > 0.0:
+		ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS          # il foglio è a 128 punti, qui se ne vedono da 20 a 64
+		var uv := PackedVector2Array()
+		var dentro := cella.grow(-cella.size.x * 0.016)                              # un filo più stretta: rimpicciolita non prende i colori della vicina
+		for q in SMUSSI:
+			uv.append((dentro.position + q * 0.01 * dentro.size) / _foglio.immagine.get_size())
+		ci.draw_polygon(SMUSSI, [Color(0.44, 0.44, 0.50) if spento else Color.WHITE], uv, _foglio.immagine)
+		if spento:                                                                  # un velo grigio: oltre che buia, smorta
+			ci.draw_colored_polygon(SMUSSI, Color(0.13, 0.14, 0.20, 0.45))
+		p.al = 0.6
+	else:
+		p.fondo(tema[0], tema[1], tema[2])
+		p.disegno(String(voce[1]))
+	p.vetro()
+	p.al = 1.0
 	if voce.size() > 2:
 		p.corona()
-	p.vetro()
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return trovato
 

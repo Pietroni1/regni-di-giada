@@ -1,38 +1,135 @@
 class_name OggettoTerra
 extends Node3D
-## Un oggetto caduto a terra, riconoscibile «in piccolo» (0,4-0,6 m): un modellino dell'oggetto vero costruito da codice
-## (armi con le stesse forme che si hanno in mano, `forme_armi.gd`), che gira piano, con un alone sul terreno e una
-## sottile colonna di luce nel colore della rarità (più alta e più viva per le rarità alte; i comuni sono discreti).
-## Leggero: nessuna luce dinamica, meshes semplici condivise dalla cache dei materiali; le particelle solo dall'Epico in su.
-##   OggettoTerra.crea(info) -> nodo da aggiungere; info = {it, n, up, r} come nel messaggio `v` del server.
-## Per tipo: weapon (spada, pugnali, arco, pugni, bastone nel grado `tier`), body, head, feet, potion, scroll, book,
-## seal, key, mod, gem, material (forma dalle parole dell'id) e il tael (id «tael»: pila di monete). Id sconosciuti: sacchetto.
+## Un oggetto caduto a terra: la cosa vera posata sull'erba (forme scolpite da `tools/effetti/bottino.py`; le armi sono quelle che si hanno in mano, piantate nel suolo), e sopra, legata con un filo,
+## una lanterna di carta che ne dice la rarità: niente per i comuni (solo un luccichio che li attraversa), un bariletto, la lanterna tonda delle feste, una zucca doppia, un loto. La forma cambia
+## insieme al colore: si legge anche da chi i colori li distingue male, e da lontano prima del nome.
+##   OggettoTerra.crea(info)   il nodo da aggiungere; info = {it, n, up, r} come nel messaggio `v` del server
+##   salta(da, fra)            balza fuori da chi è caduto (un punto del mondo) dopo `fra` secondi, rimbalza al suo posto, poi la lanterna si apre
+##   preso(chi, padre)         l'ha raccolto `chi`: la cosa gli vola addosso e la lanterna, rimasta libera, se ne va in cielo. Con `chi` null è scaduto: si spegne e basta
+##   riservato(secondi)        è di un altro: la lanterna resta piegata e quasi spenta finché non è di tutti
+## Posato non costa niente: dondolio e luccichio li fanno gli shader, `_process` gira solo mentre qualcosa si muove. Un disegno la cosa, uno la lanterna; la luce vera solo dal Raro in su.
 
 const Forme := preload("res://script/forme_armi.gd")
-const SH_COLONNA := preload("res://shader/oggetto_colonna.gdshader")
+const SH := preload("res://shader/bottino.gdshader")
+const SH_LANTERNA := preload("res://shader/lanterna_bottino.gdshader")
+const SH_LUCCICHIO := preload("res://shader/luccichio.gdshader")
 
-## altezza della colonna e intensità per rarità
-const COLONNA_ALTA := [0.9, 1.7, 2.5, 3.5, 4.6]
-const COLONNA_FORZA := [0.10, 0.18, 0.27, 0.36, 0.46]
-const ALONE_RAGGIO := [0.38, 0.5, 0.6, 0.72, 0.9]
+## Per rarità: altezza della lanterna da terra (m), quanto è grande, luce vera (energia, raggio). I colori sono più pieni di quelli dei nomi: accesi, quelli diventavano tutti bianchi.
+const LANTERNE := [[0.0, 0.0, 0.0, 0.0], [0.86, 1.0, 0.0, 0.0], [1.12, 1.0, 0.55, 3.0], [1.42, 1.0, 0.85, 3.6], [1.78, 1.25, 1.3, 4.6]]
+const LUCI := ["d8cdb8", "2fbf4a", "2f7dff", "a040ff", "ff8412"]
+const VOLO := 0.52                       # secondi da chi è caduto a terra
+const APRE := 0.55                       # e per aprire la lanterna
+
+## Le materie di ogni forma: [colore, metallo, ruvido, luce propria, trama] per la prima, la seconda, la terza (che cosa sono lo dice bottino.py; le trame sono in bottino.gdshader).
+const RICETTE := {
+	"zucca": [["c8742e", 0.0, 0.24, 0.0, 0], ["e0b050", 0.0, 0.7, 0.0, 1], ["6a4426", 0.0, 0.85, 0.0, 3]],
+	"rotolo": [["e8d6a8", 0.0, 0.85, 0.0, 0], ["b8322a", 0.0, 0.55, 0.0, 1], ["6a4426", 0.0, 0.6, 0.0, 3]],
+	"tomo": [["2a6a4a", 0.0, 0.7, 0.0, 1], ["eadfc2", 0.0, 0.9, 0.0, 0], ["d8b04a", 0.0, 0.6, 0.0, 0]],
+	"sigillo": [["c9a648", 0.7, 0.36, 0.0, 2], ["b8281e", 0.0, 0.5, 0.0, 0], ["b8281e", 0.0, 0.5, 0.0, 0]],
+	"chiave": [["d8a640", 0.8, 0.32, 0.0, 0], ["d8302a", 0.0, 0.1, 1.0, 4], ["eadfc2", 0.0, 0.9, 0.0, 0]],
+	"cote": [["6f8a98", 0.0, 0.42, 0.0, 2], ["a8d8ee", 0.0, 0.04, 0.10, 0], ["6a4426", 0.0, 0.7, 0.0, 3]],
+	"scalpello": [["b4c0ca", 0.8, 0.28, 0.0, 0], ["d8b04a", 0.8, 0.35, 0.0, 0], ["7a4c28", 0.0, 0.6, 0.0, 3]],
+	"gemma_rubino": [["e0202e", 0.0, 0.08, 0.10, 4], ["e0202e", 0.0, 0.08, 0.10, 4], ["e0202e", 0.0, 0.08, 0.10, 4]],
+	"gemma_zaffiro": [["2458ee", 0.0, 0.08, 0.10, 4], ["2458ee", 0.0, 0.08, 0.10, 4], ["2458ee", 0.0, 0.08, 0.10, 4]],
+	"gemma_giada": [["34b482", 0.0, 0.22, 0.10, 5], ["c0282c", 0.0, 0.7, 0.0, 1], ["c0282c", 0.0, 0.7, 0.0, 1]],
+	"gemma_ambra": [["ee9a1c", 0.0, 0.10, 0.34, 0], ["3a1a06", 0.0, 0.3, 0.0, 0], ["ee9a1c", 0.0, 0.10, 0.34, 0]],
+	"gemma_onice": [["1d1d2a", 0.0, 0.07, 0.0, 0], ["dfe5f0", 0.9, 0.22, 0.05, 0], ["1d1d2a", 0.0, 0.07, 0.0, 0]],
+	"gemma_perla": [["f6f0f4", 0.0, 0.14, 0.16, 5], ["ead9e6", 0.0, 0.2, 0.04, 5], ["8f7868", 0.0, 0.75, 0.0, 3]],
+	"gemma_grezza": [["e0202e", 0.0, 0.1, 0.08, 4], ["e0202e", 0.0, 0.1, 0.08, 4], ["6a6460", 0.0, 0.85, 0.0, 2]],
+	"castone": [["e8b848", 0.85, 0.28, 0.0, 0], ["e8b848", 0.85, 0.28, 0.0, 0], ["e8b848", 0.85, 0.28, 0.0, 0]],
+	"zanna": [["efe4c8", 0.0, 0.32, 0.0, 3], ["7a3a22", 0.0, 0.8, 0.0, 1], ["48c898", 0.0, 0.15, 0.2, 0]],
+	"pelle": [["6e4a2c", 0.0, 0.95, 0.0, 6], ["d8c090", 0.0, 0.8, 0.0, 1], ["c89a68", 0.0, 0.8, 0.0, 0]],
+	"benda": [["cdbf9f", 0.0, 0.95, 0.0, 1], ["7c2020", 0.0, 0.85, 0.0, 1], ["cdbf9f", 0.0, 0.95, 0.0, 1]],
+	"coccio": [["b06a42", 0.0, 0.85, 0.0, 2], ["d89a72", 0.0, 0.95, 0.0, 2], ["b06a42", 0.0, 0.85, 0.0, 2]],
+	"scheggia": [["b8cce0", 0.85, 0.20, 0.0, 0], ["7ad0ff", 0.0, 0.3, 1.0, 0], ["5a4a3c", 0.0, 0.95, 0.0, 2]],
+	"fungo": [["d8584a", 0.0, 0.35, 0.10, 0], ["f0e4cc", 0.0, 0.8, 0.0, 3], ["ffe9a0", 0.0, 0.5, 0.9, 0]],
+	"vello": [["eef4ff", 0.0, 0.9, 0.05, 6], ["5a8ac8", 0.0, 0.7, 0.0, 1], ["eef4ff", 0.0, 0.9, 0.05, 6]],
+	"squama": [["b4e8fb", 0.55, 0.10, 0.06, 5], ["b4e8fb", 0.55, 0.10, 0.06, 5], ["66727c", 0.0, 0.85, 0.0, 2]],
+	"sacchetto": [["5c4c86", 0.0, 0.85, 0.0, 1], ["d8b860", 0.0, 0.6, 0.0, 1], ["8d84a0", 0.0, 0.95, 0.05, 2]],
+	"pelle_serpe": [["c89a5a", 0.0, 0.42, 0.0, 0], ["f2e2b8", 0.0, 0.5, 0.0, 0], ["c89a5a", 0.0, 0.42, 0.0, 0]],
+	"minerale": [["59636e", 0.0, 0.85, 0.0, 2], ["c4d0dc", 0.85, 0.30, 0.0, 0], ["59636e", 0.0, 0.85, 0.0, 2]],
+	"frammento": [["544c60", 0.0, 0.8, 0.0, 2], ["b050ff", 0.0, 0.4, 1.5, 0], ["544c60", 0.0, 0.8, 0.0, 2]],
+	"essenza": [["2f96ea", 0.0, 0.1, 0.55, 4], ["f2f6ff", 0.0, 0.6, 0.12, 0], ["2f96ea", 0.0, 0.1, 0.55, 4]],
+	"cuore_colosso": [["2c2422", 0.0, 0.7, 0.0, 2], ["ff6a1c", 0.0, 0.5, 2.0, 0], ["2c2422", 0.0, 0.7, 0.0, 2]],
+	"canna": [["6fa85c", 0.0, 0.4, 0.0, 3], ["50ffa0", 0.0, 0.5, 1.2, 0], ["a88446", 0.0, 0.7, 0.0, 1]],
+	"specchio": [["dc9c3c", 0.85, 0.30, 0.0, 0], ["e8481c", 0.6, 0.05, 0.42, 0], ["b8683c", 0.0, 0.9, 0.0, 0]],
+	"mezzo_sigillo": [["cfc6dc", 0.0, 0.6, 0.0, 2], ["9a1c1c", 0.0, 0.45, 0.0, 0], ["a89cc0", 0.0, 0.9, 0.0, 2]],
+	"dito_pietra": [["a9b4ba", 0.0, 0.8, 0.0, 2], ["8ae8ff", 0.0, 0.5, 1.0, 0], ["5f8f4a", 0.0, 0.95, 0.0, 6]],
+	"elmo_1": [["dcb964", 0.0, 0.85, 0.0, 6], ["9a3024", 0.0, 0.8, 0.0, 1], ["dcb964", 0.0, 0.85, 0.0, 6]],
+	"elmo_2": [["b8793a", 0.8, 0.34, 0.0, 0], ["b8202a", 0.0, 0.7, 0.0, 6], ["b8793a", 0.8, 0.34, 0.0, 0]],
+	"elmo_3": [["6a7080", 0.8, 0.34, 0.0, 0], ["48c898", 0.0, 0.2, 0.35, 0], ["e8dcc0", 0.0, 0.4, 0.0, 3]],
+	"elmo_4": [["8a1c2c", 0.35, 0.30, 0.0, 0], ["e6c060", 0.8, 0.26, 0.10, 0], ["ead9b0", 0.0, 0.4, 0.0, 3]],
+	"veste_1": [["c0a878", 0.0, 0.9, 0.0, 1], ["8a6a3a", 0.0, 0.8, 0.0, 1], ["e8dcc0", 0.0, 0.9, 0.0, 1]],
+	"veste_2": [["7c8490", 0.75, 0.38, 0.0, 0], ["c0282c", 0.0, 0.7, 0.0, 1], ["4a2e20", 0.0, 0.7, 0.0, 3]],
+	"veste_3": [["3fbf92", 0.0, 0.18, 0.05, 5], ["e0b850", 0.8, 0.30, 0.0, 0], ["1f4a44", 0.0, 0.8, 0.0, 1]],
+	"veste_4": [["3a4a9a", 0.45, 0.30, 0.0, 0], ["e6c060", 0.8, 0.28, 0.0, 0], ["e8ecff", 0.0, 0.5, 0.06, 1]],
+	"stivali_1": [["c8a868", 0.0, 0.9, 0.0, 6], ["9a6a38", 0.0, 0.8, 0.0, 1], ["9a6a38", 0.0, 0.8, 0.0, 1]],
+	"stivali_2": [["7a4a2a", 0.0, 0.6, 0.0, 3], ["d8b888", 0.0, 0.7, 0.0, 1], ["2c1c14", 0.0, 0.85, 0.0, 0]],
+	"stivali_3": [["2f8fae", 0.0, 0.5, 0.0, 3], ["f2f6ff", 0.0, 0.5, 0.08, 6], ["c8a24a", 0.8, 0.32, 0.0, 0]],
+	"stivali_4": [["e8e4f4", 0.0, 0.6, 0.0, 1], ["e6c060", 0.8, 0.28, 0.0, 0], ["3a4a9a", 0.0, 0.4, 0.10, 0]],
+	"monete": [["e4ac3a", 0.85, 0.28, 0.0, 0], ["c0282c", 0.0, 0.7, 0.0, 1], ["d8dfe8", 0.9, 0.26, 0.0, 0]],
+	"corona": [["4a4656", 0.75, 0.34, 0.0, 0], ["c8b088", 0.7, 0.36, 0.0, 0], ["b8a0ff", 0.0, 0.2, 1.0, 0]],
+	"diadema": [["d8e4f0", 0.9, 0.20, 0.0, 0], ["dff2ff", 0.0, 0.2, 0.65, 5], ["d8e4f0", 0.9, 0.20, 0.0, 0]],
+	"maschera": [["e4a440", 0.85, 0.26, 0.0, 0], ["c8381c", 0.6, 0.30, 0.0, 0], ["c89058", 0.0, 0.95, 0.0, 2]],
+}
+
+## I colori dei completi che si trovano salendo, per la fine del loro id: prima, seconda, terza materia. Dopo il colore, «*n» = quanta luce propria, «|n» = quanto è di metallo.
+const SERIE := {
+	"35": ["eef2f8", "3a9ae0", "c8323a"], "40": ["c08a44", "f2dc98", "5a3420"], "45": ["b82a1c", "ffb040", "2a1614"], "50": ["3e4656", "c0c8d8", "8a2030"],
+	"55": ["cfc6ba", "8a7ac8", "3a3444"], "60": ["9cc0dc", "58dcff*0.35", "eaf6ff"], "colosso": ["38241f", "ff7a24*1.3|0", "1c1412"], "canne": ["4f9a52", "e0cc80", "c8ffe0"],
+	"miraggio": ["c83a1e", "ffcf60", "ffe8c0"], "giuramento": ["5a6a66", "b8c8c0", "50f0d0*0.5"], "specchio": ["b8cce0", "e8f8ff", "70e0ff*0.3"], "cenere": ["5a545e", "b8a8e0", "2a2630"],
+	"acque": ["3a7ab0", "c8f0ff", "1c3a5a"],
+}
+
+## Che forma ha ogni oggetto, quanto è grande rispetto a com'è scolpita, e i colori che cambiano. Quelli che non ci sono li trova `_che_cosa` dal tipo e dal nome; se non sa, un sacchetto.
+const COSE := {
+	"tael": ["monete", 1.0],
+	"ginseng_p": ["zucca", 0.78, "b8322a"], "ginseng_m": ["zucca", 0.94, "b8322a"], "ginseng_g": ["zucca", 1.10, "b8322a"],
+	"loto_p": ["zucca", 0.78, "2a62c8", "e8e4f0"], "loto_m": ["zucca", 0.94, "2a62c8", "e8e4f0"], "loto_g": ["zucca", 1.10, "2a62c8", "e8e4f0"],
+	"pergamena_ritorno": ["rotolo", 1.0], "pergamena_mutamento": ["rotolo", 1.0, "e6dcc4", "8a3ac0", "3a2a3a"], "tomo_tecnica": ["tomo", 1.05],
+	"sigillo_fabbro": ["sigillo", 1.0], "sigillo_ascensione": ["sigillo", 1.08, "8a4ac8*0.22|0", "e0b850"], "sigillo_prova": ["chiave", 1.0], "pietra_affinamento": ["cote", 1.1], "scalpello": ["scalpello", 1.1],
+	"zanna_lupo": ["zanna", 1.05], "pelle_cinghiale": ["pelle", 1.0], "benda_bandito": ["benda", 1.0, "9c3430", "4a1212"], "coccio_terracotta": ["coccio", 1.0], "scheggia_lama": ["scheggia", 1.15],
+	"cappella_fungo": ["fungo", 1.05], "vello_nevi": ["vello", 0.95], "squama_specchio": ["squama", 0.95], "polvere_trono": ["sacchetto", 1.0], "pelle_serpe": ["pelle_serpe", 1.1], "minerale_ferro": ["minerale", 1.1],
+	"frammento_obelisco": ["frammento", 1.1], "essenza_celeste": ["essenza", 1.0], "trofeo_colosso": ["cuore_colosso", 1.1], "trofeo_canne": ["canna", 1.1], "trofeo_miraggio": ["specchio", 1.15],
+	"trofeo_trono": ["mezzo_sigillo", 1.1], "trofeo_lago": ["dito_pietra", 1.15],
+	"cappello_paglia": ["elmo_1", 1.0], "elmo_5": ["benda", 1.05, "2c5a9a", "e8d8a8"], "elmo_bronzo": ["elmo_2", 1.1], "elmo_15": ["elmo_2", 1.1, "5c524a", "20222c"], "elmo_cornuto": ["elmo_3", 1.08],
+	"elmo_25": ["elmo_3", 1.08, "3fae86", "e8c060", "1c2a2a"], "elmo_drago": ["elmo_4", 1.1], "corona_canne": ["corona", 1.1, "6aa84e|0", "d8c070", "50ffa0*1.2"], "corona_sedeva": ["corona", 1.15],
+	"diadema_dormiente": ["diadema", 1.25], "maschera_miraggio": ["maschera", 1.0],
+	"tunica_canapa": ["veste_1", 1.0], "corazza_5": ["veste_1", 1.0, "4f658c", "c8a050", "d8d0c0"], "corazza_lamelle": ["veste_2", 0.95], "corazza_15": ["veste_2", 0.95, "7a4a2a|0", "d8b860|0.8", "3a2418"],
+	"armatura_giada": ["veste_3", 0.95], "corazza_25": ["veste_3", 0.95, "2f8f78", "d8dce8", "20303a"], "armatura_nubi": ["veste_4", 0.95],
+	"sandali": ["stivali_1", 1.1], "calzari_5": ["stivali_2", 1.0, "9a9488", "c8322c", "5a4a3a"], "stivali_cuoio": ["stivali_2", 1.0], "calzari_15": ["stivali_2", 1.0, "5a5f52", "c8a858", "221a16"],
+	"stivali_vento": ["stivali_3", 1.0], "calzari_25": ["stivali_3", 1.0, "2f8f78", "f2e6b8", "3fae86"], "stivali_nube": ["stivali_4", 1.0], "passi_canne": ["stivali_3", 1.0, "4f9a52", "eaf6d8", "c8b060"],
+	"sandali_miraggio": ["stivali_1", 1.15, "e0a440", "c8321c"],
+}
 
 var id := ""
 var rar := 0
 var up := 0
 var quantita := 1
 var colore := Color.WHITE
-var _piv: Node3D
-var _fisso := false
-var _quota := 0.06
-var _taglia := 0.56                 # dimensione massima del modellino (m): le armi, sottili, sono un po' più grandi
+var _piv: Node3D                         # la cosa: qui dentro vola, rimbalza, gira
+var _lanterna: MeshInstance3D = null
+var _luce: OmniLight3D = null
+var _alto := 0.3                         # quanto è alta la cosa posata
+var _nodo := Vector3(0, 0.3, 0)          # dove le si annoda il filo
+var _filo := 0.0
 var _fase := 0.0
-var _t := 0.0
-var _colonna: MeshInstance3D
-var _lampo := 0.0
+var _posa := Basis.IDENTITY              # come sta, posata sul pendio
+var _in_piedi := false                   # le armi si piantano dritte, il resto segue il pendio
+var _da := Vector3.INF
+var _attesa := -1.0
+var _volo := 1.0
+var _rimbalzo := 1.0
+var _aperta := 1.0
+var _chiusa_per := 0.0                   # è di un altro: quanti secondi ancora
+var toccata := Callable()                # chiamata quando arriva a terra (polvere e suono li fa chi conosce gli effetti)
 
-static var _mat_vetro: StandardMaterial3D = null
-static var _mat_alone: Dictionary = {}
-static var _mesh_alone: QuadMesh = null
+static var _forme := {}
+static var _nodi := {}                   # forma → [quanto è alta, dove le si annoda il filo] (dati/bottino.json, lo scrive bottino.py)
+static var _materie := {}
+static var _mat_lanterna: ShaderMaterial = null
+static var _mat_luccichio := {}
+static var _in_cielo := 0
 
 
 static func crea(info: Dictionary) -> OggettoTerra:
@@ -40,9 +137,9 @@ static func crea(info: Dictionary) -> OggettoTerra:
 	o.id = String(info.get("it", ""))
 	o.up = int(info.get("up", 0))
 	o.quantita = int(info.get("n", 1)) if info.get("n") != null else 1
-	o.rar = IconeOggetti.rarita(o.id, info)
+	o.rar = clampi(IconeOggetti.rarita(o.id, info), 0, 4)
 	o.colore = IconeOggetti.colore_rarita(o.rar)
-	o._fase = randf() * TAU
+	o._fase = randf()
 	o._costruisci()
 	return o
 
@@ -61,89 +158,208 @@ static func nome_di(info: Dictionary) -> String:
 	return t
 
 
+static func forma(nome: String) -> Mesh:
+	if _forme.is_empty():
+		var tutte := (load("res://modelli/bottino.glb") as PackedScene).instantiate()
+		for q in tutte.find_children("*", "MeshInstance3D", true, false):
+			_forme[String(q.name)] = (q as MeshInstance3D).mesh
+		tutte.free()
+		_nodi = JSON.parse_string(FileAccess.get_file_as_string("res://dati/bottino.json"))
+	return _forme.get(nome)
+
+
+## Forma, misura e colori di un oggetto.
+static func _che_cosa(id_: String, it: Dictionary) -> Array:
+	if COSE.has(id_):
+		return COSE[id_]
+	var tipo := String(it.get("type", ""))
+	if tipo == "gem":
+		return ["gemma_grezza" if int(it.get("grade", 1)) <= 0 else "gemma_" + String(it.get("gem", "rubino")), 1.0]
+	var modi := {"body": "veste_", "head": "elmo_", "feet": "stivali_"}
+	if modi.has(tipo):
+		var f := String(modi[tipo]) + str(clampi(int(it.get("tier", 1)), 1, 4))
+		return [f, 1.0 if tipo == "feet" else (0.95 if tipo == "body" else 1.1)] + SERIE.get(id_.get_slice("_", id_.get_slice_count("_") - 1), [])
+	return ["sacchetto", 1.0, "#" + IconeOggetti.colore_oggetto(it, Color(0.55, 0.45, 0.35)).to_html(false)]
+
+
+## La materia di un oggetto, una per tutte le copie. `colori`: quelli che cambiano rispetto alla ricetta della forma.
+static func _materia(chiave: String, f: String, colori: Array) -> ShaderMaterial:
+	if _materie.has(chiave):
+		return _materie[chiave]
+	var m := ShaderMaterial.new()
+	m.shader = SH
+	var ricetta: Array = RICETTE.get(f, RICETTE.sacchetto)
+	for i in 3:
+		var com := Vector4(ricetta[i][1], ricetta[i][2], ricetta[i][3], ricetta[i][4])
+		var c := String(ricetta[i][0])
+		if i < colori.size():
+			c = String(colori[i])
+			if c.contains("|"):
+				com.x = float(c.get_slice("|", 1))
+				c = c.get_slice("|", 0)
+			if c.contains("*"):
+				com.z = float(c.get_slice("*", 1))
+				c = c.get_slice("*", 0)
+		m.set_shader_parameter(["prima", "seconda", "terza"][i], Color(c))
+		m.set_shader_parameter(["prima_com", "seconda_com", "terza_com"][i], com)
+	_materie[chiave] = m
+	return m
+
+
 func _costruisci() -> void:
 	var it: Dictionary = Dati.ITEMS.get(id, {})
-	# alone sul terreno
-	var al := MeshInstance3D.new()
-	al.mesh = _quad_alone()
-	al.material_override = _alone(colore, rar)
-	al.rotation.x = -PI / 2.0
-	al.position.y = 0.04
-	al.scale = Vector3.ONE * ALONE_RAGGIO[rar] * 2.0
-	al.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(al)
-	# colonna di luce
-	var h: float = COLONNA_ALTA[rar]
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.012 + 0.004 * rar
-	cm.bottom_radius = 0.035 + 0.008 * rar
-	cm.height = h
-	cm.radial_segments = 8
-	cm.rings = 1
-	var sm := ShaderMaterial.new()
-	sm.shader = SH_COLONNA
-	sm.set_shader_parameter("colore", colore)
-	sm.set_shader_parameter("forza", COLONNA_FORZA[rar])
-	sm.set_shader_parameter("fase", _fase)
-	_colonna = MeshInstance3D.new()
-	_colonna.mesh = cm
-	_colonna.material_override = sm
-	_colonna.position.y = h * 0.5
-	_colonna.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_colonna)
-	# modellino
 	_piv = Node3D.new()
 	add_child(_piv)
+	if String(it.get("type", "")) == "weapon":
+		var wt := String(it.get("wt", "sword"))
+		var g := clampi(int(it.get("tier", 1)), 1, 4)
+		if wt == "fists" and g == 1:
+			_bende()
+		else:
+			_arma(wt, g)
+	else:
+		_cosa(it)
+	_appendi()
+	_mostra()
+	set_process(false)
+
+
+func _pezzo(m: Mesh, mat: Material, gen: Node3D, t := Transform3D.IDENTITY) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = mat
+	mi.transform = t
+	mi.visibility_range_end = 55.0
+	mi.set_instance_shader_parameter("raro", Color(LUCI[rar]))
+	mi.set_instance_shader_parameter("fase", _fase)
+	mi.set_instance_shader_parameter("spinta", [0.75, 0.9, 1.0, 1.15, 1.3][rar])
+	gen.add_child(mi)
+	return mi
+
+
+func _cosa(it: Dictionary) -> void:
+	var che := _che_cosa(id, it)
+	var f := String(che[0])
+	var k := float(che[1])
+	var grado := int(it.get("grade", 1)) if String(it.get("type", "")) == "gem" else 1
+	if grado >= 2:
+		# una gemma perfetta sta nel suo fiore d'oro; la perla, che ha già la conchiglia, ci sta nuda
+		_pezzo(forma("castone"), _materia("castone", "castone", []), _piv, Transform3D(Basis.from_scale(Vector3.ONE * 1.25), Vector3.ZERO))
+		if f == "gemma_perla":
+			var s := SphereMesh.new()
+			s.radius = 0.088
+			s.height = 0.176
+			_pezzo(s, _materia("perla_nuda", f, ["f6f0f4", "f6f0f4", "f6f0f4"]), _piv, Transform3D(Basis.IDENTITY, Vector3(0, 0.125, 0)))
+		else:
+			_pezzo(forma(f), _materia(f, f, []), _piv, Transform3D(Basis.from_scale(Vector3.ONE * 0.92), Vector3(0, 0.045, 0)))
+		_alto = 0.27
+		_nodo = Vector3(0, 0.22, 0)
+		return
+	var colori: Array = che.slice(2)
+	if f == "gemma_grezza":
+		var c := Color(String(RICETTE["gemma_" + String(it.get("gem", "rubino"))][0][0]))
+		if c.get_luminance() < 0.05:
+			c = c.lightened(0.22)
+		colori = [c.to_html(false), c.to_html(false)]
+	var m := forma(f)
+	if m == null:
+		return
+	_pezzo(m, _materia(f if f.begins_with("gemma_") and f != "gemma_grezza" else id, f, colori), _piv, Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3.ZERO))
+	var n: Array = _nodi.get(f, [0.3, 0.3])
+	_alto = float(n[0]) * k
+	_nodo = Vector3(0, float(n[1]) * k, 0)
+
+
+## Le prime armi del Monaco sono fasce da avvolgere alle mani: sfilate, restano due rotoli.
+func _bende() -> void:
+	var mat := _materia("bende", "benda", ["ece0c6", "c2382a"])
+	_pezzo(forma("benda"), mat, _piv, Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * 0.95), Vector3(-0.13, 0, 0.06)))
+	_pezzo(forma("benda"), mat, _piv, Transform3D(Basis(Vector3.UP, 2.5).scaled(Vector3.ONE * 0.85), Vector3(0.12, 0, -0.09)))
+	var n: Array = _nodi.get("benda", [0.2, 0.2])
+	_alto = float(n[0]) * 0.95
+	_nodo = Vector3(-0.13, float(n[1]) * 0.95, 0.06)
+
+
+# ------------------------------------------------------------------ le armi: quelle che si hanno in mano, piantate per terra
+func _arma(wt: String, g: int) -> void:
 	var incl := Node3D.new()
 	_piv.add_child(incl)
-	var g := clampi(int(it.get("tier", 1)), 1, 4)
-	if id == "tael":
-		_monete(incl)
-	else:
-		match String(it.get("type", "")):
-			"weapon": _arma(incl, String(it.get("wt", "sword")), g)
-			"body": _corazza(incl, g)
-			"head": _elmo(incl, g)
-			"feet": _calzari(incl, g)
-			"potion": _pozione(incl, it)
-			"scroll": _rotolo(incl, IconeOggetti.colore_oggetto(it, Color(0.7, 0.5, 0.2)))
-			"book": _libro(incl, IconeOggetti.colore_oggetto(it, Color(0.2, 0.5, 0.35)))
-			"seal": _sigillo(incl, IconeOggetti.colore_oggetto(it, Color(0.8, 0.7, 0.3)))
-			"key": _chiave(incl, IconeOggetti.colore_oggetto(it, Color(0.7, 0.2, 0.2)))
-			"mod": _modificatore(incl, String(it.get("mod", "")), IconeOggetti.colore_oggetto(it, Color(0.5, 0.5, 0.6)))
-			"gem": _gemma(incl, it)
-			_: _materiale(incl, it)
-	_poggia(incl, 0.05 if _fisso else 0.0)
-	if rar >= 3:
-		var n := 8 if rar == 3 else 14
-		var p := Equip.particelle(self, n, 0.07, 1.8, colore.lightened(0.3), colore, 0.9)
-		p.position = Vector3(0, 0.1, 0)
-		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		p.emission_sphere_radius = 0.3
-		p.direction = Vector3.UP
-		p.spread = 20.0
-		p.initial_velocity_min = 0.25
-		p.initial_velocity_max = 0.6
-	# alla caduta di un oggetto raro o migliore: un lampo della colonna
-	if rar >= 2:
-		_lampo = 1.0
+	_in_piedi = true
+	var cima := Vector3.INF                  # dove si annoda il filo, se non è in fondo al manico
+	var alta := 0.95
+	var giu := 0.10
+	match wt:
+		"daggers":
+			for s in [-1.0, 1.0]:
+				var p := Node3D.new()
+				incl.add_child(p)
+				p.position = Vector3(s * 0.10, 0, 0)
+				p.rotation = Vector3(PI, 0, s * 0.3)
+				Forme.pugnale(p, g)
+			alta = 0.52
+			giu = 0.07
+		"bow":
+			var p := Node3D.new()
+			incl.add_child(p)
+			var punte: Array = Forme.arco(p, g)
+			var a: Vector3 = punte[0]
+			var b: Vector3 = punte[1]
+			var corda := Forme.cil(0.006, 0.006, a.distance_to(b), (a + b) * 0.5, Forme.opaco(Color(0.95, 0.93, 0.85)), p)
+			corda.basis = Basis(Quaternion(Vector3.UP, (a - b).normalized()))
+			p.rotation = Vector3(0.0, -PI / 2.0, 0.22)
+			cima = p.basis * (a if a.y > b.y else b)
+			alta = 1.05
+			giu = 0.06
+		"fists":
+			for s in [-1.0, 1.0]:
+				var p := Node3D.new()
+				incl.add_child(p)
+				p.position = Vector3(s * 0.17, 0, 0)
+				p.rotation = Vector3(-0.15, s * 0.5, 0)
+				Forme.pugni(p, g, s)
+			alta = 0.0
+			giu = 0.0
+			_in_piedi = false
+		"staff":
+			var p := Node3D.new()
+			incl.add_child(p)
+			Forme.bastone(p, g, 1.14)
+			p.rotation.z = 0.16
+			alta = 1.22
+		_:
+			var p := Node3D.new()
+			incl.add_child(p)
+			Forme.spada(p, g)
+			p.rotation = Vector3(PI, 0, 0.16)
+	var rq := _riquadro(incl, Transform3D.IDENTITY)
+	if rq[0]:
+		var bb: AABB = rq[1]
+		var k := (alta + giu) / maxf(bb.size.y, 0.01) if alta > 0.0 else 0.5 / maxf(maxf(bb.size.x, bb.size.z), 0.01)
+		var c := bb.get_center()
+		incl.scale = Vector3.ONE * k
+		incl.position = Vector3(-c.x, -bb.position.y, -c.z) * k - Vector3(0, giu, 0)
+		_alto = bb.size.y * k - giu
+		_nodo = Vector3(0, _alto * 0.55, 0)
+		if cima != Vector3.INF:
+			_nodo = incl.transform * cima
+		elif incl.get_child_count() == 1:
+			# legato in cima all'elsa (o al manico), che pende da una parte
+			var asse: Vector3 = (incl.get_child(0) as Node3D).basis.y
+			_nodo = Vector3(asse.x / asse.y, 0, asse.z / asse.y) * bb.size.y * k * 0.45 + Vector3(0, _alto * 0.94, 0)
+	# il luccichio passa anche sull'acciaio: un velo sopra la materia dell'arma
+	if not _mat_luccichio.has(rar):
+		var m := ShaderMaterial.new()
+		m.shader = SH_LUCCICHIO
+		m.set_shader_parameter("raro", Color(LUCI[rar]))
+		m.set_shader_parameter("spinta", [0.8, 0.9, 1.0, 1.15, 1.3][rar])
+		_mat_luccichio[rar] = m
+	for mi: MeshInstance3D in incl.find_children("*", "MeshInstance3D", true, false):
+		mi.visibility_range_end = 70.0
+		if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			mi.material_overlay = _mat_luccichio[rar]
 
 
-func _process(dt: float) -> void:
-	_t += dt
-	if _piv != null:
-		_piv.rotation.y += dt * 0.9
-		_piv.position.y = _quota + (0.0 if _fisso else 0.035 * sin(_t * 1.7 + _fase))
-	if _lampo > 0.0 and _colonna != null:
-		_lampo = maxf(0.0, _lampo - dt * 1.1)
-		var sm := _colonna.material_override as ShaderMaterial
-		sm.set_shader_parameter("forza", COLONNA_FORZA[rar] + _lampo * 1.6)
-		_colonna.scale.x = 1.0 + _lampo * 2.2
-		_colonna.scale.z = 1.0 + _lampo * 2.2
-
-
-# ------------------------------------------------------------------ messa a terra
-## Riquadro del modellino nello spazio di `n` (tutti i figli con le loro trasformazioni).
+## Riquadro di tutto quello che sta sotto `n`, nel suo spazio.
 static func _riquadro(n: Node3D, t: Transform3D) -> Array:
 	var ok := false
 	var r := AABB()
@@ -162,377 +378,226 @@ static func _riquadro(n: Node3D, t: Transform3D) -> Array:
 	return [ok, r]
 
 
-## Centra il modellino sull'origine e lo appoggia al suolo (o lo affonda un po': armi infilzate).
-func _poggia(incl: Node3D, affondo := 0.0) -> void:
-	var rq := _riquadro(incl.get_parent(), Transform3D.IDENTITY)
-	if not rq[0]:
+# ------------------------------------------------------------------ la lanterna
+func _appendi() -> void:
+	if rar <= 0:
 		return
-	var bb: AABB = rq[1]
-	var c := bb.get_center()
-	incl.position += Vector3(-c.x, -bb.position.y - affondo, -c.z)
-	# un oggetto molto grande si rimpicciolisce (resta sotto ~0,6 m), uno minuscolo si ingrandisce
-	var alto := maxf(bb.size.y, maxf(bb.size.x, bb.size.z))
-	if alto > _taglia * 1.15 or alto < 0.38:
-		var f := clampf((_taglia if alto > 0.38 else 0.46) / maxf(alto, 0.01), 0.3, 3.0)
-		incl.scale *= f
-		incl.position *= f
+	var l: Array = LANTERNE[rar]
+	if _mat_lanterna == null:
+		_mat_lanterna = ShaderMaterial.new()
+		_mat_lanterna.shader = SH_LANTERNA
+	_filo = maxf(0.34, float(l[0]) - _nodo.y) / float(l[1])
+	_lanterna = MeshInstance3D.new()
+	_lanterna.mesh = forma("lanterna_%d" % rar)
+	_lanterna.material_override = _mat_lanterna
+	_lanterna.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lanterna.scale = Vector3.ONE * float(l[1])
+	_lanterna.position = _nodo
+	_lanterna.visibility_range_end = 110.0
+	_lanterna.custom_aabb = AABB(Vector3(-0.5, -0.3, -0.5), Vector3(1.0, 2.6, 1.0))         # il filo e il corpo li alza lo shader
+	_lanterna.set_instance_shader_parameter("colore", Color(LUCI[rar]))
+	add_child(_lanterna)
+	if float(l[2]) > 0.0:
+		_luce = Edifici.luce_notte(_nodo + Vector3(0, _filo * float(l[1]) + 0.12, 0), Color(LUCI[rar]), float(l[2]), float(l[3]), self)
+		_luce.shadow_enabled = false
 
 
-func _mat(c: Color, ruv := 0.7) -> StandardMaterial3D:
-	return Forme.opaco(c, ruv)
+## Che rumore fa quando tocca terra: il nome della famiglia, la versione la sceglie `Suoni`.
+func suono() -> String:
+	var tipo := String(Dati.ITEMS.get(id, {}).get("type", ""))
+	if tipo == "weapon":
+		return "pugnale_pianta" if _in_piedi else "su_metallo"
+	var f := String(_che_cosa(id, Dati.ITEMS.get(id, {}))[0])
+	if f in ["veste_1", "stivali_1", "stivali_2", "stivali_3", "stivali_4", "pelle", "benda", "vello", "sacchetto", "pelle_serpe", "fungo", "rotolo", "tomo", "elmo_1"]:
+		return "su_molle"
+	if f in ["zucca", "canna", "scalpello", "zanna"]:
+		return "su_legno"
+	if f.begins_with("elmo_") or f.begins_with("veste_") or f in ["chiave", "corona", "diadema", "maschera", "specchio", "scheggia", "castone", "monete"]:
+		return "su_metallo"
+	return "su_pietra"
 
 
-func _met(c: Color) -> StandardMaterial3D:
-	return Forme.acciaio(c, 0.32)
+## Dove si scrive il nome: appena sotto la lanterna, come un biglietto appeso; senza lanterna, sopra la cosa.
+func cartello() -> float:
+	if _lanterna == null:
+		return maxf(0.62, _alto + 0.22)
+	return _lanterna.position.y + _filo * _lanterna.scale.x * _tesa()
 
 
-func _lum(c: Color, en := 1.4) -> StandardMaterial3D:
-	return Forme.luce(c, en)
+func appesa() -> bool:
+	return _lanterna != null
 
 
-static func _vetro() -> StandardMaterial3D:
-	if _mat_vetro == null:
-		_mat_vetro = StandardMaterial3D.new()
-		_mat_vetro.albedo_color = Color(0.85, 0.95, 1.0, 0.34)
-		_mat_vetro.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_mat_vetro.roughness = 0.1
-		_mat_vetro.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _mat_vetro
+func _tesa() -> float:
+	return clampf(_aperta * 1.35, 0.12, 1.0)
 
 
-static func _quad_alone() -> QuadMesh:
-	if _mesh_alone == null:
-		_mesh_alone = QuadMesh.new()
-		_mesh_alone.size = Vector2.ONE
-	return _mesh_alone
+func _mostra() -> void:
+	if _lanterna == null:
+		return
+	var t := _aperta - 1.0
+	var apre := clampf(1.0 + 2.2 * t * t * t + 1.2 * t * t, 0.0, 1.12) if _aperta < 1.0 else 1.0      # si apre di scatto e si assesta
+	var viva := 0.22 if _chiusa_per > 0.0 else clampf(_aperta * 1.6 - 0.6, 0.0, 1.0)
+	_lanterna.set_instance_shader_parameter("stato", Vector4(_filo * _tesa(), apre, _fase, viva))
+	_lanterna.visible = _volo >= 1.0 and _attesa <= 0.0
+	if _luce != null:
+		_luce.visible = _lanterna.visible and viva > 0.3
 
 
-static func _alone(c: Color, r: int) -> StandardMaterial3D:
-	var k := "%s|%d" % [c.to_html(), r]
-	if _mat_alone.has(k):
-		return _mat_alone[k]
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = Equip.alone()
-	m.albedo_color = Color(c.r, c.g, c.b, [0.4, 0.55, 0.7, 0.85, 1.0][r])
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	_mat_alone[k] = m
-	return m
+# ------------------------------------------------------------------ cadere, posarsi
+func _ready() -> void:
+	adagia.call_deferred()
 
 
-# ------------------------------------------------------------------ armi: le forme che si hanno in mano, in piccolo
-func _arma(incl: Node3D, wt: String, g: int) -> void:
-	_taglia = 0.78 if wt in ["sword", "staff", "bow"] else 0.62
-	match wt:
-		"daggers":
-			# due pugnali infilzati, inclinati uno verso l'altro
-			for s in [-1.0, 1.0]:
-				var p := Node3D.new()
-				incl.add_child(p)
-				p.position = Vector3(s * 0.07, 0, 0)
-				p.rotation = Vector3(PI, 0, s * 0.3)
-				p.scale = Vector3.ONE * 0.62
-				Forme.pugnale(p, g)
-			_fisso = true
-		"bow":
-			var p := Node3D.new()
-			incl.add_child(p)
-			var punte: Array = Forme.arco(p, g)
-			# la corda tesa fra le punte
-			var a: Vector3 = punte[0]
-			var b: Vector3 = punte[1]
-			var l := a.distance_to(b)
-			var corda := Forme.cil(0.004, 0.004, l, (a + b) * 0.5, Forme.opaco(Color(0.95, 0.93, 0.85)), p)
-			corda.basis = Basis(Quaternion(Vector3.UP, (a - b).normalized()))
-			p.rotation = Vector3(0.0, -PI / 2.0, 0.22)
-			p.scale = Vector3.ONE * 0.27
-			_fisso = true
-		"fists":
-			for s in [-1.0, 1.0]:
-				var p := Node3D.new()
-				incl.add_child(p)
-				p.position = Vector3(s * 0.16, 0, 0)
-				p.rotation = Vector3(-0.15, s * 0.5, 0)
-				p.scale = Vector3.ONE * 1.0
-				Forme.pugni(p, g, s)
-			_quota = 0.05
-		"staff":
-			var p := Node3D.new()
-			incl.add_child(p)
-			Forme.bastone(p, g, 1.14)
-			p.scale = Vector3.ONE * 0.19
-			p.rotation.z = 0.2
-			_fisso = true
-		_:
-			var p := Node3D.new()
-			incl.add_child(p)
-			Forme.spada(p, g)
-			p.rotation = Vector3(PI, 0, 0.18)
-			p.scale = Vector3.ONE * [0.40, 0.38, 0.34, 0.31][g - 1]
-			_fisso = true
-	if _fisso:
-		_quota = -0.0
+## Posata: il davanti verso chi guarda (più o meno), e il piede sul pendio.
+func adagia() -> void:
+	if not is_inside_tree():
+		return
+	var p := global_position
+	var verso := _fase * TAU
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and Vector2(cam.global_position.x - p.x, cam.global_position.z - p.z).length() > 0.5:
+		verso = atan2(cam.global_position.x - p.x, cam.global_position.z - p.z) + (_fase - 0.5) * 1.3
+	var su := Vector3.UP
+	if not _in_piedi:
+		su = Vector3(Dati.altezza(p.x - 0.3, p.z) - Dati.altezza(p.x + 0.3, p.z), 0.6, Dati.altezza(p.x, p.z - 0.3) - Dati.altezza(p.x, p.z + 0.3)).normalized()
+	_posa = global_basis.orthonormalized().inverse() * Basis(Quaternion(Vector3.UP, su)) * Basis(Vector3.UP, verso)
+	if _volo >= 1.0 and _attesa <= 0.0:
+		_piv.basis = _posa
+	if _lanterna != null:
+		var s := _posa * _nodo - _lanterna.position
+		_lanterna.position += s
+		if _luce != null:
+			_luce.position += s
 
 
-# ------------------------------------------------------------------ armature
-func _corazza(incl: Node3D, g: int) -> void:
-	var panno: Color = [Color(0.82, 0.74, 0.54), Color(0.62, 0.18, 0.14), Color(0.28, 0.76, 0.60), Color(0.20, 0.24, 0.52)][g - 1]
-	var piastra: Color = [Color(0.7, 0.62, 0.45), Color(0.80, 0.32, 0.22), Color(0.50, 0.94, 0.78), Color(0.38, 0.44, 0.80)][g - 1]
-	var oro := Color(0.92, 0.74, 0.30)
-	var mp := _mat(panno, 0.75)
-	var ml := _met(piastra)
-	var mo := _met(oro)
-	Forme.cil(0.15, 0.17, 0.3, Vector3(0, 0.15, 0), mp, incl, Vector3.ZERO, 14)
-	Forme.cil(0.18, 0.18, 0.05, Vector3(0, 0.05, 0), mo if g > 1 else _mat(Color(0.5, 0.36, 0.2)), incl, Vector3.ZERO, 14)
-	for s in [-1.0, 1.0]:
-		Forme.cil(0.05, 0.06, 0.2, Vector3(s * 0.24, 0.26, 0), mp, incl, Vector3(0, 0, -s * 1.1))
-		if g >= 2:
-			var r := 0.085 if g == 2 else 0.1
-			Forme.sfera(r, Vector3(s * 0.19, 0.31, 0), ml, incl, Vector3(1.1, 0.6, 1.0))
-	if g >= 2:
-		for i in 3:
-			Forme.cil(0.172 + 0.004 * i, 0.172 + 0.004 * i, 0.03, Vector3(0, 0.08 + i * 0.08, 0), ml, incl, Vector3.ZERO, 14)
-	match g:
-		3:
-			Forme.sfera(0.035, Vector3(0, 0.22, 0.15), _lum(Color(0.4, 1.0, 0.8), 1.2), incl)
-			Forme.anello(0.045, 0.008, mo, incl, Vector3(0, 0.22, 0.15), Vector3(PI / 2, 0, 0))
-		4:
-			for s in [-1.0, 1.0]:
-				for i in 3:
-					Forme.cil(0.0, 0.025, 0.14, Vector3(s * (0.22 + i * 0.03), 0.38 + i * 0.01, 0), mo, incl, Vector3(0, 0, -s * (0.5 + i * 0.35)))
-			Forme.sfera(0.04, Vector3(0, 0.25, 0.155), _lum(Color(0.5, 0.7, 1.0), 1.6), incl)
+func salta(da: Vector3, fra: float) -> void:
+	adagia()
+	_da = to_local(da)
+	_attesa = maxf(fra, 0.001)
+	_volo = 0.0
+	_rimbalzo = 0.0
+	_aperta = 0.0
+	_piv.visible = false
+	_mostra()
+	set_process(true)
 
 
-func _elmo(incl: Node3D, g: int) -> void:
-	match g:
-		1:
-			Forme.cil(0.0, 0.27, 0.15, Vector3(0, 0.1, 0), _mat(Color(0.94, 0.82, 0.46), 0.9), incl, Vector3.ZERO, 16)
-			Forme.cil(0.27, 0.27, 0.012, Vector3(0, 0.03, 0), _mat(Color(0.8, 0.66, 0.32), 0.9), incl, Vector3.ZERO, 16)
-		2:
-			var br := Color(0.86, 0.58, 0.28)
-			Forme.sfera(0.17, Vector3(0, 0.14, 0), _met(br), incl, Vector3(1, 0.85, 1.05), 14)
-			Forme.cil(0.18, 0.18, 0.03, Vector3(0, 0.06, 0), _met(br.darkened(0.2)), incl, Vector3.ZERO, 14)
-			Forme.scatola(Vector3(0.025, 0.1, 0.02), Vector3(0, 0.06, 0.17), _met(br), incl)
-			Forme.cil(0.0, 0.02, 0.1, Vector3(0, 0.34, 0), _mat(Color(0.7, 0.12, 0.1)), incl)
-		3:
-			var fe := Color(0.5, 0.52, 0.64)
-			Forme.sfera(0.17, Vector3(0, 0.14, 0), _met(fe), incl, Vector3(1, 0.85, 1.05), 14)
-			Forme.cil(0.18, 0.18, 0.03, Vector3(0, 0.07, 0), _met(Color(0.92, 0.72, 0.3)), incl, Vector3.ZERO, 14)
-			for s in [-1.0, 1.0]:
-				Forme.tubo([Vector3(s * 0.16, 0.14, 0), Vector3(s * 0.25, 0.2, 0), Vector3(s * 0.3, 0.32, 0), Vector3(s * 0.28, 0.46, 0)], [0.028, 0.022, 0.015, 0.003], _mat(Color(0.94, 0.9, 0.8)), incl)
-			Forme.scatola(Vector3(0.16, 0.07, 0.02), Vector3(0, 0.08, 0.17), _mat(Color(0.05, 0.05, 0.08)), incl)
-		_:
-			var rs := Color(0.5, 0.14, 0.18)
-			var oro := Color(0.95, 0.76, 0.3)
-			Forme.sfera(0.17, Vector3(0, 0.14, 0), _met(rs), incl, Vector3(1, 0.85, 1.05), 14)
-			Forme.cil(0.18, 0.18, 0.03, Vector3(0, 0.07, 0), _met(oro), incl, Vector3.ZERO, 14)
-			for i in 5:
-				var h := 0.08 + (2 - absi(i - 2)) * 0.04
-				Forme.scatola(Vector3(0.025, h, 0.02), Vector3((i - 2) * 0.05, 0.28 + h * 0.4, 0), _met(oro), incl)
-			for s in [-1.0, 1.0]:
-				Forme.tubo([Vector3(s * 0.16, 0.14, 0), Vector3(s * 0.28, 0.17, 0), Vector3(s * 0.34, 0.3, 0), Vector3(s * 0.28, 0.42, 0)], [0.026, 0.02, 0.014, 0.003], _met(oro), incl)
-				Forme.sfera(0.02, Vector3(s * 0.07, 0.13, 0.17), _lum(Color(1.0, 0.7, 0.2), 2.0), incl)
+## È di un altro per `secondi`: la lanterna resta piegata, bassa e quasi spenta.
+func riservato(secondi: float) -> void:
+	_chiusa_per = secondi
+	_aperta = 0.0
+	_mostra()
+	set_process(true)
 
 
-func _calzari(incl: Node3D, g: int) -> void:
-	var col: Color = [Color(0.84, 0.70, 0.40), Color(0.60, 0.36, 0.18), Color(0.20, 0.64, 0.72), Color(0.90, 0.88, 1.0)][g - 1]
-	var m := _mat(col, 0.75)
-	var suola := _mat(Color(0.2, 0.13, 0.1), 0.9)
-	for s in [-1.0, 1.0]:
-		var x: float = s * 0.1
-		if g == 1:
-			Forme.scatola(Vector3(0.1, 0.02, 0.26), Vector3(x, 0.01, 0.0), m, incl)
-			for z in [-0.04, 0.05]:
-				Forme.scatola(Vector3(0.1, 0.02, 0.012), Vector3(x, 0.03, z), _mat(Color(0.95, 0.84, 0.5)), incl)
-			Forme.scatola(Vector3(0.012, 0.1, 0.03), Vector3(x - 0.04, 0.07, -0.1), _mat(Color(0.95, 0.84, 0.5)), incl)
-			Forme.scatola(Vector3(0.012, 0.1, 0.03), Vector3(x + 0.04, 0.07, -0.1), _mat(Color(0.95, 0.84, 0.5)), incl)
+func _process(dt: float) -> void:
+	if _attesa > 0.0:
+		_attesa -= dt
+		_piv.visible = _attesa <= 0.0
+		return
+	if _volo < 1.0:
+		_volo = minf(1.0, _volo + dt / VOLO)
+		var t := _volo
+		_piv.position = _da.lerp(Vector3.ZERO, t) + Vector3(0, (1.15 + 0.3 * _fase) * 4.0 * t * (1.0 - t), 0)
+		_piv.basis = _posa * Basis(Vector3(0.9, 0.15, 0.4 * (_fase - 0.5)).normalized(), (1.0 - t) * TAU * 1.25)
+		if _volo >= 1.0:
+			_piv.position = Vector3.ZERO
+			if toccata.is_valid():
+				toccata.call()
+		return
+	if _rimbalzo < 1.0:
+		_rimbalzo = minf(1.0, _rimbalzo + dt / (0.16 if _in_piedi else 0.30))
+		var q := _rimbalzo
+		if _in_piedi:
+			_piv.basis = _posa * Basis(Vector3.BACK, sin(q * PI * 3.0) * 0.10 * (1.0 - q))          # si è piantata: trema
 		else:
-			Forme.scatola(Vector3(0.1, 0.2, 0.1), Vector3(x, 0.14, -0.05), m, incl)
-			Forme.scatola(Vector3(0.1, 0.075, 0.2), Vector3(x, 0.05, 0.03), m, incl)
-			Forme.scatola(Vector3(0.105, 0.02, 0.26), Vector3(x, 0.0, 0.0), suola, incl)
-			Forme.scatola(Vector3(0.11, 0.035, 0.11), Vector3(x, 0.255, -0.05), _mat(col.lightened(0.25)), incl)
-			if g == 3:
-				for k in 3:
-					Forme.foglia(0.1, 0.03, _mat(Color(1, 1, 1)), incl, Vector3(x + s * 0.06, 0.14 + k * 0.025, -0.06), Vector3(0, 0, 0.5 * s + (0 if s > 0 else PI) + (k - 1) * 0.3 * s), 0.01)
-			if g == 4:
-				Forme.sfera(0.03, Vector3(x, 0.255, 0.01), _lum(Color(0.5, 0.8, 1.0), 1.4), incl)
-				Forme.cil(0.11, 0.11, 0.02, Vector3(x, 0.025, 0.02), _met(Color(0.95, 0.76, 0.3)), incl, Vector3.ZERO, 10)
-	_quota = 0.03
-
-
-# ------------------------------------------------------------------ pozioni, rotoli, libri
-func _pozione(incl: Node3D, it: Dictionary) -> void:
-	var nome_icona := ""
-	if Icone.MAPPA.has(id):
-		nome_icona = String(Icone.MAPPA[id][1])
-	var c := IconeOggetti.colore_oggetto(it, Color(0.7, 0.2, 0.2))
-	var pr := float(it.get("price", 100))
-	var sc := 0.85 if pr < 60 else (1.0 if pr < 200 else 1.2)
-	if nome_icona.begins_with("te_"):
-		Forme.cil(0.11 * sc, 0.065 * sc, 0.09 * sc, Vector3(0, 0.045 * sc, 0), _mat(Color(0.93, 0.95, 1.0), 0.3), incl, Vector3.ZERO, 14)
-		Forme.cil(0.095 * sc, 0.095 * sc, 0.005, Vector3(0, 0.085 * sc, 0), _lum(c.lightened(0.2), 1.1), incl, Vector3.ZERO, 14)
+			_piv.position.y = 0.13 * sin(PI * q)
+			_piv.basis = _posa * Basis(Vector3.RIGHT, sin(PI * q) * 0.22 * (1.0 - q))
+		if _rimbalzo >= 1.0:
+			_piv.position = Vector3.ZERO
+			_piv.basis = _posa
+			_mostra()
 		return
-	Forme.sfera(0.085 * sc, Vector3(0, 0.09 * sc, 0), _lum(c, 0.8), incl, Vector3(1, 1.05, 1), 12)
-	Forme.sfera(0.095 * sc, Vector3(0, 0.1 * sc, 0), _vetro(), incl, Vector3(1, 1.05, 1), 12)
-	Forme.cil(0.028 * sc, 0.034 * sc, 0.09 * sc, Vector3(0, 0.2 * sc, 0), _vetro(), incl)
-	Forme.cil(0.03 * sc, 0.03 * sc, 0.035 * sc, Vector3(0, 0.27 * sc, 0), _mat(Color(0.5, 0.34, 0.18)), incl)
-
-
-func _rotolo(incl: Node3D, c: Color) -> void:
-	var carta := _mat(Color(0.93, 0.86, 0.68), 0.9)
-	Forme.cil(0.04, 0.04, 0.3, Vector3(0, 0.04, 0), carta, incl, Vector3(0, 0, PI / 2), 10)
-	for s in [-1.0, 1.0]:
-		Forme.cil(0.022, 0.022, 0.05, Vector3(s * 0.16, 0.04, 0), _mat(Color(0.5, 0.3, 0.16)), incl, Vector3(0, 0, PI / 2), 8)
-		Forme.sfera(0.03, Vector3(s * 0.19, 0.04, 0), _mat(Color(0.5, 0.3, 0.16)), incl)
-	Forme.cil(0.046, 0.046, 0.04, Vector3(0, 0.04, 0), _mat(c, 0.6), incl, Vector3(0, 0, PI / 2), 10)
-	Forme.sfera(0.028, Vector3(0, 0.04, 0.045), _lum(Color(0.9, 0.2, 0.15), 0.8), incl)
-	_quota = 0.03
-
-
-func _libro(incl: Node3D, c: Color) -> void:
-	Forme.scatola(Vector3(0.22, 0.05, 0.3), Vector3(0, 0.04, 0), _mat(c, 0.6), incl)
-	Forme.scatola(Vector3(0.2, 0.034, 0.28), Vector3(0.012, 0.04, 0.0), _mat(Color(0.93, 0.88, 0.74)), incl)
-	Forme.scatola(Vector3(0.22, 0.012, 0.3), Vector3(0, 0.07, 0), _mat(c, 0.6), incl)
-	Forme.scatola(Vector3(0.03, 0.062, 0.3), Vector3(-0.1, 0.04, 0), _mat(c.darkened(0.3)), incl)
-	Forme.cil(0.05, 0.05, 0.006, Vector3(0.0, 0.079, 0), _met(Color(0.92, 0.74, 0.3)), incl, Vector3.ZERO, 10)
-	_quota = 0.02
-
-
-func _sigillo(incl: Node3D, c: Color) -> void:
-	Forme.scatola(Vector3(0.2, 0.09, 0.2), Vector3(0, 0.045, 0), _met(c), incl)
-	Forme.cil(0.05, 0.07, 0.1, Vector3(0, 0.14, 0), _met(c.lightened(0.15)), incl)
-	Forme.sfera(0.06, Vector3(0, 0.22, 0), _met(c.lightened(0.2)), incl)
-	Forme.scatola(Vector3(0.17, 0.012, 0.17), Vector3(0, 0.0, 0), _mat(Color(0.8, 0.12, 0.1)), incl)
-
-
-func _chiave(incl: Node3D, c: Color) -> void:
-	var oro := _met(Color(0.92, 0.74, 0.3))
-	Forme.anello(0.07, 0.016, oro, incl, Vector3(0, 0.02, 0.17), Vector3.ZERO)
-	Forme.sfera(0.03, Vector3(0, 0.02, 0.17), _lum(c, 1.3), incl)
-	Forme.cil(0.014, 0.014, 0.3, Vector3(0, 0.02, -0.02), oro, incl, Vector3(PI / 2, 0, 0))
-	for k in 3:
-		Forme.scatola(Vector3(0.04, 0.02, 0.025), Vector3(0.03, 0.02, -0.12 + k * 0.03), oro, incl)
-	_quota = 0.03
-
-
-func _modificatore(incl: Node3D, mod: String, c: Color) -> void:
-	match mod:
-		"refine":
-			Forme.scatola(Vector3(0.28, 0.07, 0.12), Vector3(0, 0.035, 0), _mat(Color(0.52, 0.58, 0.64), 0.4), incl)
-			Forme.scatola(Vector3(0.28, 0.01, 0.12), Vector3(0, 0.073, 0), _met(Color(0.78, 0.84, 0.9)), incl)
-		"reroll":
-			_rotolo(incl, Color(0.6, 0.2, 0.5))
-		"ascend":
-			_sigillo(incl, c.lerp(Color(0.62, 0.4, 0.95), 0.5))
-			Forme.cil(0.0, 0.06, 0.14, Vector3(0, 0.38, 0), _lum(Color(1.0, 0.88, 0.4), 1.4), incl)
-		"extract":
-			Forme.cil(0.022, 0.022, 0.14, Vector3(0, 0.03, 0.1), _mat(Color(0.55, 0.36, 0.18)), incl, Vector3(PI / 2, 0, 0))
-			Forme.cil(0.014, 0.014, 0.2, Vector3(0, 0.03, -0.07), _met(Color(0.85, 0.88, 0.95)), incl, Vector3(PI / 2, 0, 0))
-			Forme.cil(0.0, 0.014, 0.05, Vector3(0, 0.03, -0.2), _met(Color(0.85, 0.88, 0.95)), incl, Vector3(-PI / 2, 0, 0))
-		_:
-			Forme.sfera(0.12, Vector3(0, 0.1, 0), _mat(Color(0.6, 0.58, 0.54), 0.8), incl, Vector3(1, 0.8, 1), 8)
-			Forme.sfera(0.03, Vector3(0, 0.2, 0), _lum(c.lightened(0.3), 1.4), incl)
-	_quota = 0.03
-
-
-# ------------------------------------------------------------------ gemme e materiali
-func _gemma(incl: Node3D, it: Dictionary) -> void:
-	var c := IconeOggetti.colore_oggetto(it, Color(0.8, 0.3, 0.3))
-	if c.get_luminance() < 0.2:
-		c = c.lightened(0.35)
-	var kind := String(it.get("gem", ""))
-	var gr := int(it.get("grade", 1))
-	if gr <= 0:
-		for q in [[-0.07, 0.0, 0.05, 0.5], [0.07, 0.01, 0.03, -0.6], [0.0, 0.0, -0.06, 0.2]]:
-			var n := Node3D.new()
-			incl.add_child(n)
-			n.position = Vector3(q[0], 0.0, q[2])
-			n.rotation = Vector3(q[3], q[3] * 2.0, q[3])
-			_cristallo(n, c, 0.55)
+	if _chiusa_per > 0.0:
+		_chiusa_per -= dt
+		if _chiusa_per > 0.0:
+			return
+	if _aperta < 1.0 and rar > 0:
+		_aperta = minf(1.0, _aperta + dt / APRE)
+		_mostra()
 		return
-	var sc := 1.0 if gr == 1 else 1.4
-	match kind:
-		"perla":
-			Forme.sfera(0.1 * sc, Vector3(0, 0.1 * sc, 0), _met(Color(0.96, 0.95, 1.0)), incl, Vector3.ONE, 14)
-		"giada":
-			Forme.anello(0.1 * sc, 0.04 * sc, _lum(c, 0.7), incl, Vector3(0, 0.12 * sc, 0), Vector3(PI / 2 - 0.5, 0, 0), 18)
-		"ambra":
-			Forme.sfera(0.1 * sc, Vector3(0, 0.11 * sc, 0), _lum(c, 0.9), incl, Vector3(0.85, 1.15, 0.7), 12)
-		_:
-			_cristallo(incl, c, sc * 1.0)
-	if gr >= 2:
-		Forme.sfera(0.03, Vector3(0, 0.36, 0), _lum(Color(1, 1, 1), 2.0), incl)
+	set_process(false)
 
 
-## Cristallo a doppia punta (due coni) nel colore dato.
-func _cristallo(n: Node3D, c: Color, sc: float) -> void:
-	Forme.cil(0.0, 0.085 * sc, 0.16 * sc, Vector3(0, 0.22 * sc, 0), _lum(c, 1.0), n, Vector3.ZERO, 6)
-	Forme.cil(0.085 * sc, 0.0, 0.14 * sc, Vector3(0, 0.07 * sc, 0), _lum(c.darkened(0.1), 0.8), n, Vector3.ZERO, 6)
-
-
-func _materiale(incl: Node3D, it: Dictionary) -> void:
-	var c := IconeOggetti.colore_oggetto(it, Color(0.6, 0.55, 0.45))
-	_quota = 0.03
-	match IconeOggetti.forma_materiale(id, it):
-		"zanna":
-			for q in [[-0.06, 0.4], [0.06, -0.5]]:
-				var n := Node3D.new()
-				incl.add_child(n)
-				n.position = Vector3(q[0], 0.05, 0)
-				n.rotation = Vector3(PI / 2, 0, q[1])
-				Forme.cil(0.035, 0.0, 0.22, Vector3.ZERO, _mat(Color(0.96, 0.92, 0.8), 0.5), n, Vector3.ZERO, 8)
-		"pelle":
-			Forme.scatola(Vector3(0.3, 0.025, 0.24), Vector3(0, 0.015, 0), _mat(c.lightened(0.1), 0.95), incl, Vector3(0, 0.3, 0))
-			Forme.scatola(Vector3(0.22, 0.02, 0.18), Vector3(0.03, 0.035, 0.02), _mat(c.darkened(0.15), 0.95), incl, Vector3(0, -0.4, 0))
-		"benda":
-			Forme.cil(0.09, 0.09, 0.16, Vector3(0, 0.09, 0), _mat(c, 0.9), incl, Vector3(PI / 2, 0, 0), 12)
-			Forme.scatola(Vector3(0.05, 0.01, 0.16), Vector3(0.12, 0.01, 0.1), _mat(c.lightened(0.1), 0.9), incl, Vector3(0, 0.5, 0))
-		"coccio":
-			for q in [[0.0, 0.0, 0.5], [0.09, 0.06, -0.8], [-0.08, -0.07, 1.4]]:
-				Forme.scatola(Vector3(0.14, 0.02, 0.1), Vector3(q[0], 0.03, q[1]), _mat(c, 0.9), incl, Vector3(0.25, q[2], 0.2))
-		"lingotto":
-			Forme.scatola(Vector3(0.26, 0.09, 0.12), Vector3(0, 0.045, 0), _met(c.lightened(0.2)), incl)
-			Forme.scatola(Vector3(0.24, 0.02, 0.1), Vector3(0, 0.1, 0), _met(c.lightened(0.5)), incl)
-		"cuore", "specchio":
-			Forme.sfera(0.12, Vector3(0, 0.13, 0), _lum(c, 1.6), incl, Vector3(1, 1, 0.55), 14)
-			Forme.anello(0.12, 0.018, _met(Color(1.0, 0.82, 0.3)), incl, Vector3(0, 0.13, 0), Vector3(PI / 2, 0, 0), 20)
-		"canna":
-			Forme.cil(0.035, 0.035, 0.42, Vector3(0, 0.05, 0), _lum(c, 0.6), incl, Vector3(0, 0, PI / 2), 10)
-			for s in [-0.12, 0.06]:
-				Forme.cil(0.042, 0.042, 0.02, Vector3(s, 0.05, 0), _mat(c.darkened(0.3), 0.7), incl, Vector3(0, 0, PI / 2), 10)
-		"sigillo":
-			Forme.cil(0.14, 0.14, 0.035, Vector3(0, 0.14, 0), _met(Color(1.0, 0.82, 0.3)), incl, Vector3(PI / 2, 0, 0), 20)
-			Forme.cil(0.11, 0.11, 0.045, Vector3(0, 0.14, 0), _lum(c, 0.8), incl, Vector3(PI / 2, 0, 0), 20)
-		"essenza":
-			Forme.sfera(0.1, Vector3(0, 0.12, 0), _lum(c, 1.5), incl, Vector3.ONE, 12)
-			Forme.sfera(0.04, Vector3(0, 0.26, 0), _lum(c.lightened(0.4), 1.5), incl, Vector3(0.6, 1.2, 0.6))
-		"osso":
-			Forme.cil(0.025, 0.025, 0.26, Vector3(0, 0.04, 0), _mat(Color(0.93, 0.9, 0.8), 0.7), incl, Vector3(0, 0, PI / 2), 8)
-			for s in [-1.0, 1.0]:
-				Forme.sfera(0.04, Vector3(s * 0.13, 0.04, 0.02), _mat(Color(0.93, 0.9, 0.8), 0.7), incl)
-				Forme.sfera(0.04, Vector3(s * 0.13, 0.04, -0.02), _mat(Color(0.93, 0.9, 0.8), 0.7), incl)
-		"erba":
-			for q in [-0.7, 0.0, 0.7]:
-				Forme.foglia(0.22, 0.07, _mat(Color(0.4, 0.78, 0.34)), incl, Vector3(0, 0.02, 0), Vector3(0, q, 1.1), 0.01)
-		"cristallo":
-			_cristallo(incl, c.lightened(0.2), 1.5)
-		"minerale":
-			Forme.sfera(0.13, Vector3(0, 0.08, 0), _mat(c.lightened(0.15), 0.6), incl, Vector3(1.1, 0.7, 0.9), 7)
-			for q in [[0.05, 0.14, 0.06], [-0.07, 0.1, 0.09], [0.1, 0.07, -0.05]]:
-				Forme.scatola(Vector3(0.03, 0.03, 0.03), Vector3(q[0], q[1], q[2]), _met(Color(0.85, 0.92, 1.0)), incl, Vector3(0.5, 0.5, 0.5))
-		_:
-			# sacchetto legato
-			var m := _mat(c.lightened(0.1) if c.get_luminance() < 0.2 else c, 0.9)
-			Forme.sfera(0.12, Vector3(0, 0.11, 0), m, incl, Vector3(1, 1, 1), 10)
-			Forme.cil(0.03, 0.06, 0.06, Vector3(0, 0.24, 0), m, incl)
-			Forme.cil(0.05, 0.05, 0.015, Vector3(0, 0.215, 0), _mat(Color(0.5, 0.34, 0.18)), incl)
-
-
-func _monete(incl: Node3D) -> void:
-	var oro := _met(Color(1.0, 0.82, 0.3))
-	for q in [[-0.09, 0.03, 4], [0.09, -0.02, 6], [0.0, 0.09, 3]]:
-		for i in int(q[2]):
-			Forme.cil(0.075, 0.075, 0.016, Vector3(q[0], 0.008 + i * 0.018, q[1]), oro, incl, Vector3.ZERO, 12)
-	_quota = 0.02
+# ------------------------------------------------------------------ raccolto
+## `padre`: chi tiene i pezzi mentre se ne vanno (l'entità sta per sparire). Senza nessuno che lo prende è scaduto, e si rimpicciolisce.
+func preso(chi: Node3D, padre: Node3D) -> void:
+	if not is_inside_tree() or padre == null:
+		return
+	var qui := _piv.global_transform
+	remove_child(_piv)
+	padre.add_child(_piv)
+	_piv.global_transform = qui
+	var cosa := _piv
+	var t := cosa.create_tween()
+	if chi != null:
+		var alto := Vector3(0, 1.1, 0)
+		if chi is Entita:
+			alto = (chi as Entita).petto() - chi.global_position
+		var chi_id := chi.get_instance_id()
+		var ultimo := [chi.global_position + alto]
+		t.tween_method(func(q: float) -> void:
+			var c := instance_from_id(chi_id) as Node3D
+			if c != null and c.is_inside_tree():
+				ultimo[0] = c.global_position + alto
+			var k := q * q * (3.0 - 2.0 * q)
+			cosa.global_position = qui.origin.lerp(ultimo[0], k) + Vector3(0, 0.55 * sin(PI * q), 0)
+			cosa.basis = qui.basis * Basis(Vector3.UP, q * 5.0) * Basis.from_scale(Vector3.ONE * lerpf(1.0, 0.22, k)), 0.0, 1.0, 0.34)
+	else:
+		t.tween_property(cosa, "scale", qui.basis.get_scale() * 0.02, 0.3)
+	t.tween_callback(cosa.queue_free)
+	if _lanterna == null or not _lanterna.visible:
+		return
+	var dov_e := _lanterna.global_transform
+	remove_child(_lanterna)
+	padre.add_child(_lanterna)
+	_lanterna.global_transform = dov_e
+	var l := _lanterna
+	var fase := _fase
+	var luce := _luce
+	if luce != null:
+		var dove_luce := luce.global_position
+		remove_child(luce)
+		l.add_child(luce)
+		luce.global_position = dove_luce
+	_lanterna = null
+	_luce = null
+	if chi == null or _in_cielo >= 14:
+		var s := l.create_tween()
+		s.tween_property(l, "scale", Vector3.ONE * 0.02, 0.35)
+		s.tween_callback(l.queue_free)
+		return
+	# il filo si è sciolto: la lanterna se ne va su, piano e poi più svelta, portata dal vento; in alto è un lumino, e si spegne
+	_in_cielo += 1
+	l.tree_exited.connect(func() -> void: _in_cielo -= 1)
+	var filo := _filo * _tesa()
+	var resta := minf(filo, 0.24)
+	var base := dov_e.origin + Vector3(0, (filo - resta) * dov_e.basis.get_scale().y, 0)
+	var dura := 5.0 if rar < 3 else 7.5
+	var quota := 15.0 if rar < 3 else 27.0
+	var via := Vector2.from_angle(0.9 + (fase - 0.5) * 0.8) * quota * 0.30
+	var grande := dov_e.basis.get_scale().x
+	l.custom_aabb = AABB(Vector3(-0.5, -0.4, -0.5), Vector3(1.0, 1.4, 1.0))
+	l.visibility_range_end = 0.0
+	var v := l.create_tween()
+	v.tween_method(func(q: float) -> void:
+		var su := q * 0.28 + q * q * 0.72
+		l.global_position = base + Vector3(via.x * q * q + 0.35 * sin(q * 9.0 + fase * 6.0) * q, quota * su, via.y * q * q)
+		l.scale = Vector3.ONE * grande * lerpf(1.0, 0.72, q)
+		l.set_instance_shader_parameter("stato", Vector4(resta, 1.0, fase, clampf((1.0 - q) * 5.0, 0.0, 1.0))), 0.0, 1.0, dura)
+	v.tween_callback(l.queue_free)
+	if luce != null:
+		luce.remove_from_group("luci_notte")
+		var spegne := luce.create_tween()
+		spegne.tween_property(luce, "light_energy", 0.0, 1.6)

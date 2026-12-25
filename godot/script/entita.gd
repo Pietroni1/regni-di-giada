@@ -33,6 +33,8 @@ var _fianchi_letti := false
 var _segni_qui := Vector3.INF      # dove si sono posati l'ultima volta i segni a terra, e di quale figura
 var _segni_di := 0
 var colpo_in_volo := 0           # millisecondi dell'orologio: quando arriva l'ultimo colpo che il server ha già dato (gioco.gd)
+var caduto := -100000           # quando è andato giù (stesso orologio): il bottino comparso lì accanto è suo
+var oggetto: OggettoTerra = null # per gli oggetti a terra
 var colpo_fra := 0.0             # l'ultima tecnica con cui ha colpito: quanto aspetta che il gesto arrivi a segno …
 var colpo_quando := 0            # … e quando il server l'ha detta
 var _colpo_prima := 0            # quando ha dato l'ultimo attacco normale (per stimarne il ritmo)
@@ -320,13 +322,15 @@ func _costruisci() -> void:
 			else:
 				corpo = _png()
 		"d":
-			# oggetto caduto: modellino riconoscibile, alone e colonna di luce della rarità (oggetto_terra.gd)
+			# oggetto caduto: la cosa vera posata per terra, e legata sopra la lanterna che ne dice la rarità (oggetto_terra.gd)
 			corpo = Personaggio.new()
-			var og := OggettoTerra.crea(info)
-			corpo.add_child(og)
+			oggetto = OggettoTerra.crea(info)
+			corpo.add_child(oggetto)
 			nome = OggettoTerra.nome_di(info)
-			colore_nome = og.colore
-			rarita = og.rar
+			colore_nome = oggetto.colore
+			rarita = oggetto.rar
+			r = 0.0                              # il campo `r` di un oggetto è la rarità, non dove guarda
+			br = 0.0
 			corpo.altezza = 0.75
 	if corpo != null:
 		add_child(corpo)
@@ -523,6 +527,7 @@ func cadi() -> void:
 	if tipo == "m" and is_inside_tree() and not corpo.has_method("ondata"):
 		get_tree().create_timer(1.95).timeout.connect(_affonda)
 	_cade = true
+	caduto = maxi(Gesti.ora(), colpo_in_volo)
 	var manca := (colpo_in_volo - Gesti.ora()) / 1000.0
 	if manca > 0.02 and is_inside_tree():
 		get_tree().create_timer(minf(manca, 1.2)).timeout.connect(_giu)

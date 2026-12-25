@@ -388,6 +388,7 @@ func _su_inv(m: Dictionary) -> void:
 
 
 func _su_v(m: Dictionary) -> void:
+	var caduti: Array[Entita] = []
 	for i in m.get("a", []):
 		var id := int(i.id)
 		if ents.has(id):
@@ -398,24 +399,80 @@ func _su_v(m: Dictionary) -> void:
 		e.desta()
 		if e.tipo == "m" and not e.morto and not _ondate.is_empty():
 			_arriva(e)
-		if e.tipo == "d" and e.rarita >= 2 and me != null and Vector2(e.x - me.x, e.z - me.z).length() < 30.0:
-			# un oggetto raro o migliore è caduto qui vicino: piccolo suono (il lampo della colonna lo fa l'oggetto stesso)
-			if e.rarita >= 3:
-				Suoni.qui("stelle", e.global_position, -2.0 if e.rarita >= 4 else -5.0, 0.9 if e.rarita >= 4 else 1.1)
-			else:
-				Suoni.suona("bottino_grado1", -12.0, 1.1)
+		if e.tipo == "d":
+			caduti.append(e)
 	for u in m.get("u", []):
 		var e2: Entita = ents.get(int(u[0]))
 		if e2 != null:
 			e2.aggiorna(u)
+	for i in caduti.size():
+		_butta(caduti[i], i)
 	for id in m.get("r", []):
 		lanci_nemici.erase(int(id))
 		var e3: Entita = ents.get(int(id))
 		if e3 != null:
 			if bersaglio == e3:
 				bersaglio = null
+			if e3.oggetto != null:
+				_porta_via(e3)
 			e3.queue_free()
 			ents.erase(int(id))
+
+
+## Un oggetto appena comparso: balza fuori da chi è appena andato giù lì accanto, o dalle mani di chi l'ha posato, e si ferma al suo posto; se non c'è nessuno era già lì, con la lanterna aperta.
+## Si guarda dopo aver letto tutto il messaggio: la notizia della morte arriva insieme al bottino, ma più in fondo.
+func _butta(e: Entita, quale: int) -> void:
+	var adesso := Gesti.ora()
+	var da := Vector3.INF
+	var fra := 0.0
+	var md := 3.6
+	for o: Entita in ents.values():
+		var d := Vector2(e.x - o.x, e.z - o.z).length()
+		if o.tipo == "m" and d < md and adesso - o.caduto < 1500:
+			md = d
+			da = o.petto()
+			fra = maxf(0.0, (o.caduto - adesso) / 1000.0) + 0.24
+	if da == Vector3.INF:
+		md = 1.7
+		for o: Entita in ents.values():
+			var d := Vector2(e.x - o.x, e.z - o.z).length()
+			if o.tipo == "p" and not o.morto and d < md:
+				md = d
+				da = o.petto()
+	var suo := int(e.info.get("own", 0)) if e.info.get("own") != null else 0
+	if suo != 0 and suo != mio_id and not (gruppo.get("members", []) as Array).any(func(q) -> bool: return int(q.get("id", 0)) == suo):
+		e.oggetto.riservato(20.0)
+	if da == Vector3.INF:
+		return
+	var qui := e.global_position
+	var rar := e.rarita
+	var suono := e.oggetto.suono()
+	e.oggetto.toccata = func() -> void:
+		if me == null or Vector2(qui.x - me.x, qui.z - me.z).length() > 30.0:
+			return
+		fx.fumo(qui + Vector3(0, 0.18, 0), Color(0.55, 0.49, 0.40), 5, 0.24, 0.6, 0.5, 0.3)
+		Suoni.qui(suono, qui, -15.0, randf_range(1.05, 1.3), 1)
+		if rar >= 3:
+			Suoni.qui("stelle", qui, -2.0 if rar >= 4 else -5.0, 0.9 if rar >= 4 else 1.1)
+		elif rar == 2:
+			Suoni.suona("bottino_grado1", -12.0, 1.1)
+	e.oggetto.salta(da, fra + 0.08 * quale)
+
+
+## Un oggetto che non c'è più: chi gli sta addosso l'ha raccolto, e la cosa gli vola in mano; senza nessuno lì vicino è scaduto. Quelli lontani spariscono e basta.
+func _porta_via(e: Entita) -> void:
+	if me == null or Vector2(e.x - me.x, e.z - me.z).length() > 70.0:
+		return
+	var chi: Entita = null
+	var md := 4.8
+	for o: Entita in ents.values():
+		if o.tipo != "p" or o.morto:
+			continue
+		var d := Vector2(e.x - o.x, e.z - o.z).length() - (0.6 if o == me else 0.0)
+		if d < md:
+			md = d
+			chi = o
+	e.oggetto.preso(chi, fx)
 
 
 ## Un nemico comparso mentre qualcuno chiamava rinforzi: non spunta dal nulla. Da un obelisco balza fuori della pietra, attorno a un boss si tira su da terra (o esce dal fumo, se è uno spirito).
@@ -1308,6 +1365,8 @@ func _clic(p: Vector2) -> void:
 		if cam.is_position_behind(c):
 			continue
 		var d := cam.unproject_position(c).distance_to(p)
+		if e.oggetto != null and e.oggetto.appesa():
+			d = minf(d, cam.unproject_position(e.global_position + Vector3(0, e.oggetto.cartello() + 0.16, 0)).distance_to(p) + 12.0)      # vale anche la lanterna
 		if d < md:
 			md = d
 			meglio = e

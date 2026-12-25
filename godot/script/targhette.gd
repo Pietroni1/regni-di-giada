@@ -7,6 +7,7 @@ const LONTANO := 46.0
 
 var gioco                                     # Gioco
 var _posti: Array = []                        # rettangoli dei nomi già scritti in questo fotogramma
+var _cartelli: Array = []                       # gli oggetti a terra di questo fotogramma: [entità, punto, riquadro, col filo, in mira]
 var _coperti: Array = []                      # rettangoli dei riquadri fissi: lì sotto i nomi svaniscono
 var numeri: Array = []                        # {p: Vector3, t, c: Color, eta, g, lato, l: larghezza}
 
@@ -96,6 +97,7 @@ func _draw() -> void:
 		tutti.append([0.0, gioco.me])
 	tutti.sort_custom(func(a, c) -> bool: return (-1.0 if a[1] == b else a[0]) < (-1.0 if c[1] == b else c[0]))
 	_posti.clear()
+	_cartelli.clear()
 	_coperti = gioco.hud.coperti()
 	for v in tutti:
 		var e: Entita = v[1]
@@ -110,6 +112,7 @@ func _draw() -> void:
 		var p := cam.unproject_position(p3).round()
 		if schermo.has_point(p):
 			_figura(e, v[0], p)
+	_scrivi_cartelli()
 	for n in numeri:
 		var p3: Vector3 = n.p + Vector3(0, n.eta * 1.6, 0)
 		if cam.is_position_behind(p3):
@@ -261,10 +264,11 @@ func _barretta(r: Rect2, q: float, col: Color, a: float, orlo: Color) -> void:
 ## Un oggetto a terra: il nome nel colore della rarità quando gli si è vicini (le rarità alte un po' da più lontano), quando è
 ## il bersaglio o col puntatore sopra.
 func _oggetto(e: Entita, d: float, cam: Camera3D) -> void:
-	var p3 := e.global_position + Vector3(0, 0.62, 0)
+	# appeso sotto la lanterna, come un biglietto: la cosa resta scoperta
+	var p3 := e.global_position + Vector3(0, e.oggetto.cartello() if e.oggetto != null else 0.62, 0)
 	if cam.is_position_behind(p3):
 		return
-	var p := cam.unproject_position(p3).round()
+	var p := cam.unproject_position(p3).round() + Vector2(0, 20.0 if e.oggetto != null and e.oggetto.appesa() else 0.0)
 	var mira: bool = e == gioco.bersaglio or p.distance_to(get_local_mouse_position()) < 46.0
 	if d > 12.0 + 4.0 * e.rarita and not mira:
 		return
@@ -278,14 +282,25 @@ func _oggetto(e: Entita, d: float, cam: Camera3D) -> void:
 			return
 		r.position.y -= 23.0
 	_posti.append(r)
-	if salti > 0:
-		draw_line(p + Vector2(0, 4), Vector2(p.x, r.end.y), Color(0.01, 0.015, 0.05, 0.55), 3.0, true)
-		draw_line(p + Vector2(0, 4), Vector2(p.x, r.end.y), Color(e.colore_nome, 0.55), 1.2, true)
-		draw_circle(p + Vector2(0, 4), 2.4, Color(e.colore_nome, 0.8), true, -1.0, true)
-		p.y = r.position.y + 16.0
+	_cartelli.append([e, p, r, salti > 0, mira])
+
+
+## Prima tutti i fili, poi i cartelli: scritti uno per volta, il filo di uno tagliava il nome dell'altro.
+func _scrivi_cartelli() -> void:
+	for v in _cartelli:
+		if v[3]:
+			var col: Color = v[0].colore_nome
+			var piede: Vector2 = v[1] + Vector2(0, 4)
+			var capo := Vector2(piede.x, (v[2] as Rect2).end.y)
+			draw_line(piede, capo, Color(0.01, 0.015, 0.05, 0.55), 3.0, true)
+			draw_line(piede, capo, Color(col, 0.55), 1.2, true)
+			draw_circle(piede, 2.4, Color(col, 0.8), true, -1.0, true)
 	var rid := get_canvas_item()
-	var s := Stile.d_smussi(r, 4.0)
-	Stile.d_riempi(rid, s, Color(0.04, 0.05, 0.12, 0.72), Color(0.012, 0.018, 0.055, 0.82))
-	if mira or e.rarita >= 2:
-		Stile.d_linea(rid, s, Color(e.colore_nome, 0.95 if mira else 0.55), 1.2, true)
-	Pezzi.scrivi(self, p, e.nome, 15, e.colore_nome.lightened(0.16), 0)
+	for v in _cartelli:
+		var e: Entita = v[0]
+		var r: Rect2 = v[2]
+		var s := Stile.d_smussi(r, 4.0)
+		Stile.d_riempi(rid, s, Color(0.04, 0.05, 0.12, 0.84), Color(0.012, 0.018, 0.055, 0.90))
+		if v[4] or e.rarita >= 2:
+			Stile.d_linea(rid, s, Color(e.colore_nome, 0.95 if v[4] else 0.55), 1.2, true)
+		Pezzi.scrivi(self, Vector2(v[1].x, r.position.y + 16.0), e.nome, 15, e.colore_nome.lightened(0.16), 0)
