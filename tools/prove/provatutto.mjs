@@ -88,6 +88,7 @@ for (const [nome, comandi] of pulsanti) {
   if (comandi === '/titolo spezzacolossi') await a.di('/impresa spezzacolossi');
   let r = '', aperta = false;
   for (const c of comandi.split(';')) if (!/^\/(invisibile|immortale)$/.test(c)) r += (await a.di(c, /^\/prova/.test(c) ? 220 : 60)) + ' ';
+  if (/^\/(vicino|sfida|presso|prova boss)/.test(comandi) && !a.msg.some((m) => m.t === 'guarda')) r += 'Uso: non dice alla visuale dove girarsi';
   if (/^\/prova [cfg]/.test(comandi)) { aperta = a.msg.some((m) => m.t === 'dg_start' && comandi.includes(m.dg)); if (!aperta) r += 'Uso: la Prova non si è aperta'; }
   verifica(`${nome}: ${comandi}`, !ROTTO.test(r) && uscito === null, ROTTO.test(r) ? r.trim().slice(0, 160) : '');
 }

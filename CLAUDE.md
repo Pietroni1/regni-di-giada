@@ -89,7 +89,10 @@ Custode della Serra di porcellana con una peonia sotto la campana di vetro, il G
 i luoghi dei tre regni scolpiti (36, in corso): il Campo dei Senza Nome, con le pietre lisce, le strisce bianche e i fuochi fatui che si scostano da chi passa; le Nove Lame dell'Altopiano, spade di pietra con la faccia di
 ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso · attorno a élite e boss, al posto del cerchio piatto, le pietre si staccano da terra (`segno_terra.gd`); alle caviglie di chi gioca, dal +12, oggetti veri della sua classe (`segno_passi.gd`), comete con la scia al posto dei pallini (`comete.gd`), fuoco a lingue (38, in corso: gli obelischi) · niente più cerchi piatti: gli avvisi dei boss e delle
 trappole spaccano la terra, quattro zampe stringono il bersaglio, i rinforzi escono dal suolo, dal fumo o dalla pietra, talismani di carta al posto delle rune (40) · si sale di livello con la carpa che
-passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una lanterna di carta che ne dice la rarità, e le icone della borsa sono i ritratti di quelle stesse cose (41) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`.
+passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una lanterna di carta che ne dice la rarità, e le icone della borsa sono i ritratti di quelle stesse cose (41) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`; fatto il Borgo delle Braci (Fenice) · colpi pesanti di
+lance, falcioni e magli (34) · le sale di Cripta (qui dormono tutti) e Forgia (dentro un drago) scolpite (35) · dieci obelischi scolpiti, ognuno con la sua voce prigioniera: finiti lupo e flauto,
+gli altri otto sono sbozzati (38) · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
+quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di
@@ -105,10 +108,12 @@ passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltat
 ```
 npm install
 npm start          # http://localhost:3000 — account GM: "admin" (server/config.json)
+npm run gioca      # tutto da sé: Godot, importazione, mondo interno, personaggi pronti, «Prova tutto» (G)
 ```
 Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
 di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/punti`,
-`/suprema`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`.
+`/suprema`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`,
+`/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
 
 ## Struttura
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,

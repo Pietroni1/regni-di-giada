@@ -42,3 +42,15 @@ Che cosa succede quando qualcosa va storto. Da leggere prima di toccare `server/
 sella, Prova da soli e in due, gruppo, scambio con la borsa piena, lo stesso account aperto due volte, chi non risponde più, nomi
 cattivi, salvataggio impossibile, chiusura, porta occupata, archivio rovinato; in ogni giro conta oggetti e tael.
 **Non provato**: su Windows (il file tenuto da un altro programma, la X della finestra) e con una rete che cade davvero.
+
+## «Prova tutto» (25 dicembre)
+Richiesta dell'autore: «rendimi il gioco provabile in tutte le sue features».
+- **Comandi nuovi** (`server/provatutto.js`, solo GM): `/pronto [livello]`, `/prova id [sigillo]` · `boss` · `esci`, `/vicino parola`, `/presso ruolo`, `/sfida idboss`, `/grado 1-5`,
+  `/potenzia n`, `/pioggia [rarità]`, `/sali`, `/immortale`. Chi porta davanti a qualcosa passa da `davantiA`: sceglie il lato in piano e all'asciutto e manda `{ t: 'guarda', x, z, d }`, con cui
+  il client ci gira la visuale.
+- **Personaggi pronti**: con `personaggiPronti: true` in `config.json` (lo mette il pacchetto `--gm`) o `PERSONAGGI_PRONTI=1`, ogni account trova una volta sola quattro personaggi di
+  livello 60, uno per classe (`mettiPersonaggiPronti`, segno in `db.data.pronti`), e ha posto per dodici. Chi li elimina non se li ritrova.
+- **Due giocatori sullo stesso computer**: in solitaria (`SOLO`) chi entra con un account già collegato diventa `giocatore2` (poi 3, 4, 5), invece di buttar fuori il primo. Il client, prima di
+  accendere il suo mondo, guarda se ce n'è già uno in ascolto (`Solo._qualcuno_risponde`): due server sullo stesso salvataggio si cancellerebbero a vicenda.
+- **Prova**: `node tools/prove/provatutto.mjs [porta]` (15 secondi, 144 verifiche) legge i pulsanti da `pannello_prova.gd` e scrive al server i loro comandi uno per uno: un pulsante nuovo è già
+  provato. Un comando che risponde «sconosciuto», «Uso:», «inesistente» e simili è un errore.

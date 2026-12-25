@@ -3,7 +3,12 @@
 Client del gioco fatto con **Godot 4.4** al posto del client nel browser (`client/`). Il server è lo stesso
 (`server/`, Node.js): questo progetto si collega via WebSocket e mostra quello che il server decide.
 
-## Come si avvia (Windows)
+## Il modo più corto (Windows)
+Nella cartella del progetto: `npm.cmd install` (una volta), poi **`npm.cmd run gioca`**. Prende da sé Godot, prepara modelli e suoni (la prima volta qualche minuto), apre il gioco in
+solitaria con quattro personaggi già cresciuti e i comandi da Game Master: in gioco **G** apre «Prova tutto». Per l'ultima versione: `git pull` e di nuovo `npm.cmd run gioca`.
+Un secondo giocatore, da soli: `npm.cmd run gioca -- --secondo` mentre la prima finestra è aperta.
+
+## Come si avvia a mano (Windows)
 1. Scarica **Godot 4.4** (versione standard, non .NET) da https://godotengine.org/download — è un solo `.exe`, non si installa.
 2. Avvia il server del gioco dalla cartella del progetto: `npm.cmd start`.
 3. Apri Godot → **Importa** → scegli `godot/project.godot`. La prima volta importa i modelli (qualche secondo).

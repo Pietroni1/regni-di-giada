@@ -17,6 +17,7 @@
 import { ITEMS, SKILLS, CLASSES, MOBS, DUNGEON, PROVE, HORSE, UPGRADE, expToNext, MAX_LEVEL } from '../shared/data.js';
 import { BOSS_MONDO } from '../shared/altolivello.js';
 import { aspettoDi } from '../shared/aspetto.js';
+import { heightAt } from '../shared/world.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const stretto = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -76,7 +77,7 @@ const metodi = {
           if (!m || dist(e, p) < dist(m, p)) m = e;
         }
         if (!m) { this.sys(p, `Nessun mostro vivo con «${parola}» nel nome.`); return true; }
-        this.teleport(p, m.x + 5, m.z + 5);
+        this.davantiA(p, m, m.type.startsWith('obelisco') ? 11 : MOBS[m.type].boss ? 20 : 8);
         this.sys(p, `${m.name || MOBS[m.type].name}, livello ${MOBS[m.type].lvl}.`);
         return true;
       }
@@ -102,13 +103,13 @@ const metodi = {
         let n = null;
         for (const e of this.ents.values()) if (e.kind === 'npc' && e.role === a[0] && (!n || dist(e, p) < dist(n, p))) n = e;
         if (!n) { this.sys(p, 'Nessuno con quel mestiere.'); return true; }
-        this.teleport(p, n.x + Math.sin(n.r || 0) * 2.6, n.z + Math.cos(n.r || 0) * 2.6);
+        this.davantiA(p, n, 2.6, n.r || 0);
         return true;
       }
       case 'sfida': {
         if (!Object.hasOwn(BOSS_MONDO, String(a[0]))) { this.sys(p, `Boss: ${Object.keys(BOSS_MONDO).join(', ')}.`); return true; }
         const m = this.compareBoss(a[0]);
-        this.teleport(p, m.x, m.z - 22);
+        this.davantiA(p, m, 22);
         return true;
       }
       case 'pioggia': {
@@ -174,6 +175,19 @@ const metodi = {
     this.sys(p, pieni ? 'Pronti, ma la borsa è piena: qualche pezzo nuovo non ci stava.' : `Pronti: livello ${livello}, tecniche, armatura, destriero e scorte.`);
   },
 
+  /** Davanti a un'entità, alla distanza voluta e dal lato più in alto e sgombro (o da quello di `verso`); il client ci gira la visuale. */
+  davantiA(p, e, d, verso = null) {
+    let dove = null;
+    for (let i = 0; i < (verso === null ? 12 : 1); i++) {
+      const a = verso ?? i * Math.PI / 6, x = e.x + Math.sin(a) * d, z = e.z + Math.cos(a) * d;
+      const [lx, lz] = this.clampPos(p, x, z), storto = Math.hypot(lx - x, lz - z), y = p.inst ? 0 : heightAt(lx, lz);
+      const voto = -storto * 4 - Math.abs(y - (p.inst ? 0 : heightAt(e.x, e.z))) * 1.5 - (!p.inst && y < 0.6 ? 20 : 0);      // in piano, all'asciutto, dentro i confini
+      if (!dove || voto > dove.voto) dove = { x: lx, z: lz, voto };
+    }
+    this.teleport(p, dove.x, dove.z);
+    this.send(p, { t: 'guarda', x: Math.round(e.x * 10) / 10, z: Math.round(e.z * 10) / 10, d: d > 15 ? 13 : 9 });
+  },
+
   /** Dalla porta di casa alla porta della Prova: ci si trova accanto al Custode più vicino col Sigillo giusto, e la si apre. */
   provaSubito(p, id, sigillo) {
     if (id === 'esci' || id === 'boss') {
@@ -181,7 +195,7 @@ const metodi = {
       if (!inst) return this.sys(p, 'Non sei in una Prova.');
       if (id === 'esci') return this.leaveTrial(p);
       const b = this.ents.get(inst.bossId);
-      return b ? this.teleport(p, b.x, b.z - 11) : this.sys(p, 'Il boss è già caduto.');
+      return b ? this.davantiA(p, b, 11, Math.PI) : this.sys(p, 'Il boss è già caduto.');
     }
     if (!Object.hasOwn(PROVE, String(id || ''))) return this.sys(p, `Prove: ${Object.keys(PROVE).join(', ')}. Uso: /prova id [sigillo]`);
     if (p.dead) return this.sys(p, 'Prima rialzati.');

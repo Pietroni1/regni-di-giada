@@ -252,7 +252,7 @@ func _fai_luci() -> void:
 
 
 func _ascolta() -> void:
-	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot"]:
+	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
 
 
@@ -927,6 +927,16 @@ func _su_pos(m: Dictionary) -> void:
 	# uno scatto (Carica, Calcio Volante...) non deve spegnere l'attacco al bersaglio: si continua a colpire
 	if String(intento.get("tipo", "")) != "attacco":
 		intento = {}
+
+
+## Il pannello «Prova tutto» porta davanti a qualcosa: la visuale ci si gira da sola, un poco dall'alto.
+func _su_guarda(m: Dictionary) -> void:
+	if me == null:
+		return
+	yaw = atan2(me.x - float(m.x), me.z - float(m.z))
+	me.r = yaw + PI
+	pitch = 0.2
+	distanza = maxf(distanza, float(m.get("d", 9.0)))
 
 
 func _su_dead(m: Dictionary) -> void:

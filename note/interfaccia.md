@@ -94,3 +94,8 @@ due pugnali dell'Ombra sotto due occhi nel buio, l'Impennata è il cavallo di gu
 - **Regole**: una sola idea per icona, grande, che tocca quasi gli orli; il colore del fondo dice l'elemento come prima (`TEMI`); le tecniche a cavallo hanno il ferro d'oro in basso a sinistra, le Supreme la
   corona d'oro (la disegna `Icone`). Una tecnica nuova senza quadretto ha ancora il pittogramma: basta la voce in `Icone.MAPPA`.
 - Il foglio prende anche dei ritratti dal bottino (`ritaglio('sigillo')`): se si rifanno quelli, si rifanno anche queste.
+
+## Il pannello «Prova tutto» (tasto G, solo Game Master)
+`pannello_prova.gd`: dieci capitoli (personaggio, villaggi, terre lontane, nemici, boss, Prove, ora e tempo, oggetti e mestieri, missioni, compagnia); per ogni cosa due righe su che cosa guardare e i pulsanti
+che ci portano o la fanno succedere. Un pulsante scrive in chat dei comandi veri, separati da «;»: una voce nuova è **una riga in `PAGINE`**, e quando si aggiunge qualcosa al gioco la si aggiunge anche lì.
+Un clic che porta altrove chiude la finestra (`PORTANO`). Al banco: `scena.sh prova_hud NOME "--serie=p0:pace:provatutto0"` (il numero è il capitolo).
