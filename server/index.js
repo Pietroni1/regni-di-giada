@@ -34,6 +34,9 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : cfg.port;
 const SOLO = process.env.SOLO === '1';
 // account GM in più solo per i server di prova (tools/prove): non finiscono in config.json
 const GM_PROVE = String(process.env.GM_ACCOUNTS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+// la copia per provare tutto: ogni account trova quattro personaggi già cresciuti e ha posto per dodici (server/provatutto.js)
+const PRONTI = cfg.personaggiPronti === true || process.env.PERSONAGGI_PRONTI === '1';
+const MAX_PERSONAGGI = PRONTI ? Math.max(12, cfg.maxCharsPerAccount) : cfg.maxCharsPerAccount;
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2) + '\n');
 if (!fs.existsSync(CONFIG_FILE)) saveConfig();
 
@@ -148,7 +151,7 @@ wss.on('connection', (ws) => {
   };
 
   const reply = (obj) => sess.send(obj);
-  const sendChars = () => reply({ t: 'chars', list: db.charsOf(sess.user).map(charSummary), max: cfg.maxCharsPerAccount });
+  const sendChars = () => reply({ t: 'chars', list: db.charsOf(sess.user).map(charSummary), max: MAX_PERSONAGGI });
 
   // Un messaggio malfatto (di un client modificato, o di un errore nostro) non deve far cadere il server per tutti.
   ws.on('pong', () => { ws.muti = 0; });
@@ -195,7 +198,7 @@ wss.on('connection', (ws) => {
           acc = db.account(altro); key = altro.toLowerCase();
         }
         // la copia da provare (npm run pacchetto -- --gm): accanto ai personaggi di chi gioca, quattro già cresciuti
-        if (cfg.personaggiPronti) mettiPersonaggiPronti(db, acc.user, chi, newCharacter, makeEquip);
+        if (PRONTI) mettiPersonaggiPronti(db, acc.user, chi, newCharacter, makeEquip);
       }
       const prev = online.get(key);
       if (prev && prev !== sess) {
@@ -222,7 +225,7 @@ wss.on('connection', (ws) => {
         if (!NAME_RE.test(name)) return reply({ t: 'auth_err', m: 'Nome: 3-16 caratteri, deve iniziare con una lettera' });
         const cls = String(msg.cls), kd = String(msg.kd);
         if (!Object.hasOwn(CLASSES, cls) || !Object.hasOwn(KINGDOMS, kd)) return reply({ t: 'auth_err', m: 'Classe o regno non validi' });
-        if (db.charsOf(sess.user).length >= cfg.maxCharsPerAccount) return reply({ t: 'auth_err', m: 'Hai raggiunto il numero massimo di personaggi' });
+        if (db.charsOf(sess.user).length >= MAX_PERSONAGGI) return reply({ t: 'auth_err', m: 'Hai raggiunto il numero massimo di personaggi' });
         if (db.nameTaken(name)) return reply({ t: 'auth_err', m: 'Questo nome è già in uso' });
         const nuovo = db.createChar(sess.user, newCharacter(name, cls, kd, msg.sex === 'f' ? 'f' : 'm', msg.asp));
         reply({ t: 'creato', id: nuovo.id });   // il client lo sceglie da sé quando arriva l'elenco

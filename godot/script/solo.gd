@@ -25,9 +25,11 @@ static func cartella() -> String:
 		return _cartella
 	_cartella = ""
 	if not OS.has_feature("web"):
-		var c := OS.get_executable_path().get_base_dir().path_join("server_locale")
-		if FileAccess.file_exists(c.path_join("server/index.js")):
-			_cartella = c
+		# accanto all'eseguibile; oppure il progetto stesso, per chi gioca dal codice (`npm run gioca`, tools/pacchetto/gioca.mjs)
+		for c: String in [OS.get_executable_path().get_base_dir().path_join("server_locale"), OS.get_environment("REGNI_SERVER").replace("\\", "/")]:
+			if not c.is_empty() and FileAccess.file_exists(c.path_join("server/index.js")):
+				_cartella = c
+				break
 	return _cartella
 
 
@@ -62,7 +64,7 @@ static func avvia() -> bool:
 	# il Node del pacchetto; se manca si prova quello installato nel computer
 	var node := c.path_join("node.exe" if OS.get_name() == "Windows" else "node")
 	if not FileAccess.file_exists(node):
-		node = "node"
+		node = OS.get_environment("REGNI_NODE").replace("\\", "/") if OS.has_environment("REGNI_NODE") else "node"
 	DirAccess.make_dir_recursive_absolute(cartella_salvataggi())
 	# le variabili d'ambiente passano al processo figlio
 	OS.set_environment("SOLO", "1")
