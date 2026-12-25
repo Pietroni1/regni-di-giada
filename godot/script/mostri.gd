@@ -267,6 +267,7 @@ static func cavo(ty: String, s: Dictionary, scala: float) -> Personaggio:
 		n.add_child(ferro)
 		ferro.set_instance_shader_parameter("suo", fposmod(_nati * 0.37, 1.0))
 	p.cavo = String(s.get("rompe", ["coccio", "bronzo", "arenaria", "arenaria"][int(s.materia)]))          # il suono di quando va in pezzi
+	_lunga(p, arma)
 	p.set_meta("monete", int(s.get("monete", 0)))
 	Cocci.prepara(mi.mesh as ArrayMesh, mi.skin, p.scheletro, s.get("schegge", {}))
 	p.scale = Vector3.ONE * scala
@@ -422,6 +423,27 @@ static func _arma_gioco(arma: String) -> String:
 	return {"lancia": "staff", "falcione": "staff", "cerbottana": "staff", "martello": "staff", "scettro": "staff", "spadone": "staff", "pastorale": "staff"}.get(arma, arma)
 
 
+## Le armi lunghe: di che famiglia sono i colpi (gesti.json: `asta_1`, `falce_1`, `maglio_1`…), dove comincia e dove finisce il ferro lungo l'asta, in metri dalla
+## presa (la scia nasce lì; se l'arma è scolpita la cima si misura), e di quanto gira in mano per colpire. I gesti vogliono il filo a +x dell'arma (falci) o
+## la faccia a ±z (magli): lo spadone ha i fili a ±x, il pastorale l'uncino a +z.
+const LUNGHE := {
+	"lancia": ["asta", 1.35, 1.83, 0.0], "falcione": ["falce", 1.15, 2.0, 0.0], "scettro": ["falce", 1.10, 1.80, 0.0], "pastorale": ["falce", 1.25, 2.02, PI * 0.5],
+	"martello": ["maglio", 0.90, 1.42, 0.0], "spadone": ["maglio", 0.45, 1.93, PI * 0.5],
+	"cerbottana": ["cerbottana", 1.30, 1.30, 0.0],          # non batte: la porta alla bocca, e il dardo esce dalla cima
+}
+
+
+static func _lunga(p: Personaggio, arma: String) -> void:
+	var l: Array = LUNGHE.get(arma, [])
+	if l.is_empty() or p.armi.is_empty():
+		return
+	var cima := float(l[2])
+	for mi in (p.armi[0] as Node3D).get_children():
+		if mi is MeshInstance3D and (mi as MeshInstance3D).mesh is ArrayMesh and p.cavo != "":
+			cima = maxf(1.2, (mi as MeshInstance3D).get_aabb().end.y)
+	p.arma_lunga(String(l[0]), Vector2(float(l[1]) + cima - float(l[2]), cima), float(l[3]))
+
+
 static func umanoide(ty: String, u: Dictionary, scala: float) -> Personaggio:
 	var cl: Array = u.completo
 	var wear := {}
@@ -459,6 +481,7 @@ static func umanoide(ty: String, u: Dictionary, scala: float) -> Personaggio:
 	var elmo := (u.get("capi", []) as Array).any(func(c: Variant) -> bool: return String(c).begins_with("elmo_"))
 	p.metti_testa("bald" if elmo else String(u.get("testa", "short")), Color(0.08, 0.07, 0.06), tinte.stoffa.darkened(0.25))
 	_arma_speciale(p, arma, tinte)
+	_lunga(p, arma)
 	if scuro == "lama":
 		_ciglia_elmo(p, u.get("piastre", Color(0.13, 0.13, 0.18)))
 	for a in u.get("acc", []):
@@ -769,6 +792,7 @@ static func _arma_speciale(p: Personaggio, arma: String, tinte: Dictionary) -> v
 				Mostri._cil(0.024, 0.026, 2.4, Vector3(0, 0.2, 0), Forme.opaco(Color(0.35, 0.08, 0.06), 0.5), n, Vector3.ZERO, 8)
 				var st := Forme.profilo(1.38, 0.62, 0.14, 0.09, 0.12, 0.02, 0.18)
 				var lama := Forme.lama(st, ferro, n)
+				lama.rotation.y = PI                       # il filo a +x, come i falcioni scolpiti: è da quella parte che i gesti tagliano
 				lama.set_meta(Forme.ACCENDI, true)
 				Mostri._cil(0.04, 0.034, 0.1, Vector3(0, 1.36, 0), oro, n, Vector3.ZERO, 8)
 				Mostri._cil(0.0, 0.04, 0.12, Vector3(0, -0.98, 0), oro, n, Vector3.ZERO, 6)

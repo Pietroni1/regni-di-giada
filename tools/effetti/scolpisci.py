@@ -723,6 +723,8 @@ def scrivi_glb(dove, forme):
                 "COLOR_0": metti(np.round(c * 255).astype(np.uint8), "VEC4", 5121, 34962)}
         if len(forma) > 4:
             attr["TEXCOORD_0"] = metti(forma[4].astype("<f4"), "VEC2", 5126, 34962)
+        if len(forma) > 5:                                                    # la seconda UV: numeri che servono allo shader (obelischi.py)
+            attr["TEXCOORD_1"] = metti(forma[5].astype("<f4"), "VEC2", 5126, 34962)
         assert len(p) < 65535, nome
         ind = metti(f.reshape(-1).astype("<u2"), "SCALAR", 5123, 34963)
         mesh.append({"name": nome, "primitives": [{"attributes": attr, "indices": ind}]})

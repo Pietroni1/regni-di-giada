@@ -8,6 +8,7 @@ Tutto in Python con numpy, senza Blender: un gesto si costruisce e si disegna in
 | `moto.py` | gli strumenti: scheletro, movimenti (`Moto`), pose (`Posa`), `componi` |
 | `gesti.py` | il registro (`@gesto(…)`), `guardia(arma)`, `sella(arma)` |
 | `lama.py` `ombra.py` `monaco.py` `mistico.py` | i gesti di ogni classe: una funzione per gesto |
+| `lunghe.py` | i gesti dei mostri con un'arma lunga: `asta`, `falce`, `maglio` (tipi d'arma di `moto.py`: stessa presa del bastone, misure loro) |
 | `anteprima.py` | fogli di fotogrammi col manichino (un secondo) |
 | `controlla.py` | i difetti che nei fogli non si vedono: strappi, piedi che scivolano, arma nel corpo, colpo troppo veloce |
 | `genera.py` | scrive `eroe_anim.glb` e `godot/dati/gesti.json` |
@@ -59,7 +60,9 @@ Per un giro su sé stessi: pose col bacino a 120°, 240°, 360° (fra una e l'al
 altro · `anello=True` guardie e `lancio` · `sella=True` in sella, solo dalla vita in su, parte e finisce in `sella(arma)` · `corda=[da, a]` la mano destra tiene la
 corda dell'arco (a = scocca) · `freccia=t` da quando la freccia è in mano · `due` non si scrive: lo misura `gesti.py` (quando la sinistra sta sull'impugnatura) · `mano='R' | 'L' | 'piede_R' | 'piede_L'` che cosa colpisce, se non è l'arma (per i
 controlli) · `da='lancio'` se parte da un altro anello invece che dalla guardia · `intero=t` **fino a quell'istante il gesto comanda anche le gambe pure se chi
-gioca cammina**: serve agli scatti, ai salti e ai giri su sé stessi (di solito, camminando, il gesto vale solo dalla vita in su).
+gioca cammina**: serve agli scatti, ai salti e ai giri su sé stessi (di solito, camminando, il gesto vale solo dalla vita in su). · `terra=t` quando il ferro batte a
+terra, se non è il `segno`: il gioco ci fa partire sassi, polvere e tonfo. · `fino=m` fin dove tocca, in metri a scala 1: chi è più
+in là il gioco lo colpisce con `NOME_lungo`.
 
 ### Come il gesto si lega agli effetti
 Gli effetti e i suoni di una tecnica hanno già la loro regia, contata dall'istante in cui parte: `godot/script/suoni_lotta.gd` (`TECNICHE`: ogni suono col suo
@@ -168,10 +171,27 @@ Tempi in secondi. «Arrivo» = `ARRIVO` di oggi. Sono indicazioni: se un tempo d
 | `benedizione_astri` aura, `congiunzione` Risveglio | 1,1 · 0,45 / 1,5 · 0,35 | un cerchio largo col bastone; le mani si allineano davanti al volto e salgono |
 | in sella: `sella_bastone` `dardi_astri` (0,02) `velo_stelle` (0,22) `cometa` (0,42) `pioggia_stelle` (0,20) | 1,0-1,3 | bastone puntato; braccio che traccia un arco sopra la testa; bastone alto che cala; bastone levato e tenuto |
 
+### Mostri — armi lunghe (`lunghe.py`). Enormi, corazzati, lenti a partire, terribili quando arrivano; si guardano da davanti
+Il perché e le trappole: `note/gesti.md`, «Le armi lunghe». Tipi d'arma `asta`, `falce`, `maglio` (e `cerbottana`): `anteprima.py` disegna il ferro alla sua misura, `--schiena` ci mette anche lo schienale di Colui che Sedeva.
+| gesto | dura · segno | che cosa si vede |
+|---|---|---|
+| `asta_1` `asta_1_lungo` `asta_2` | 1,43 · 0,50 / 1,52 · 0,52 / 1,43 · 0,46 | affondo a due mani col passo, la punta al petto di chi gioca (tocca a 3,0 m; quello lungo a 3,5, e ci resta un attimo); fendente di punta all'altezza del petto |
+| `falce_1` `falce_2` `falce_3` | 1,58 · 0,54 / 1,62 · 0,53 / 1,60 · 0,53 | mietitura da un fianco all'altro; calata di sbieco dalla spalla destra; strappo dal basso, di diritto |
+| `maglio_1` `maglio_2` | 1,63 · 0,55 (`terra` 0,60) / 1,68 · 0,55 | dall'alto, e la testa resta a terra fino a 0,86; giro largo trascinato dai fianchi |
+| `asta_area` `falce_area` `maglio_area` | 2,68 / 2,70 / 2,77 · 1,50 | la carica si tiene fra 0,40 e 1,20 (lì il gioco la stira), poi lo schianto a terra |
+| `asta_mira` `falce_mira` `maglio_mira` | 2,62 / 2,67 / 2,72 · 1,50 | lo stesso contro uno solo: affondo, calata, giro di lato |
+| `cerbottana_1` | 1,38 · 0,53 | la canna alla bocca a due mani, il petto che si gonfia e si svuota (`_alla_bocca`: mette il bocchino sulle labbra di qualunque posa) |
+
+**Attrezzi**: `tiene(posa, dove, lama, sinistra)` mette le mani sull'asta (`dove`: metri dal petto, voltati con lui; `sinistra`: a quanti metri dall'altra, negativo verso il puntale);
+`brandisci([(istante, posa), …], strada, prende, lascia, forza, fremito)` ne fa il gesto: la cima va per la strada più corta, i polsi scelgono da sé il modo più comodo, il ferro si volta di taglio
+quando corre. **Misure comode** (dal petto): colpo basso, destra a (0,10…0,20; −0,24…−0,35; 0,35) e sinistra a −0,50; sopra la testa, destra a (0…0,14; 0,60…0,76; 0…0,06) e sinistra a −0,52…−0,74; levata in una mano sola, destra a (−0,27; 0,80; 0,10);
+affondo, destra a (−0,16; −0,28; 0,44), sinistra a 0,19, busto a −20 (lungo: (0,04; −0,18; 0,66), 0,13, −10). Negli schianti il bacino non scende oltre 0,35, sennò la coda entra nella coscia sinistra.
+
 ## Imparato facendo
 - I movimenti «sul posto» fanno scivolare i piedi anche di un metro: `passi` li comanda e basta. Se l'affondo di partenza è più lungo dei passi che gli si danno, si
   alza il bacino con `sposta`, sennò il corpo va a sedersi.
 - Nelle librerie il colpo di spada dura tre fotogrammi (la punta va a 80-90 m/s): si allarga con `tempo` finché sta sotto i 55.
 - L'accelerazione del bacino si vede più di tutto: un avvio in un fotogramma solo è uno strappo. Fra due pose del bacino almeno 0,12 s.
 - Correndo o in sella le gambe non sono quelle del gesto, ma il busto sì: il gioco torce la vita di quanto serve (`Personaggio._dopo_animazione`).
+- `genera.py --solo FILE` riscrive solo i gesti di quel file. `--solo` tocca anche `gesti.json`: prima toglieva `pugni_2` del Monaco se il file era un altro (corretto).
 - L'arco e il bastone hanno rotazioni in più che il gioco aggiunge dopo (`posa_arma.gd`): `genera.py` le toglie prima, quindi qui si disegna la posa finale.

@@ -70,7 +70,8 @@ def main():
     ci_sono = {a['name'] for a in j['animations']} | set(nomi)
     for a in j['animations']:
         serve = a['name'] == 'guardia' and not all(g in ci_sono for g in G.GUARDIE.values())       # la guardia di una volta: finché manca quella di un'arma
-        if a['name'] in nomi or (VECCHI.get(a['name']) in ci_sono and not serve) or a['name'].startswith('prova_'):
+        vecchia = VECCHI.get(a['name']) in ci_sono and a['name'] not in G.GESTI        # `pugni_2` è anche un gesto di oggi: con --solo su un altro file si perdeva
+        if a['name'] in nomi or (vecchia and not serve) or a['name'].startswith('prova_'):
             continue
         campi, canali = [], []
         for c in a['channels']:

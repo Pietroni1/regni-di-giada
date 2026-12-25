@@ -190,9 +190,32 @@ static func materia_di(e: Entita) -> String:
 # ------------------------------------------------------------------ gesti e colpi
 ## L'arma nell'aria di un attacco normale: il fischio cade quando la mano va più veloce (`fra` secondi da adesso).
 func gesto(chi: Entita, fra: float) -> void:
+	if chi.tipo != "p":
+		_fischio(chi, fra)
+		return
 	var nome: String = GESTO.get(arma_di(chi), "")
 	if nome != "":
 		_metti(fra, nome, chi, _io(chi), -8.0 if nome != "luce_dardo" else -9.0)
+
+
+## L'arma lunga di un mostro che passa: il fendente, tanto più grave e lento quanto più lui è grande. Si sente solo da vicino.
+func _fischio(chi: Entita, fra: float) -> void:
+	if chi.corpo == null or chi.corpo.famiglia_arma == "" or _me() == null:
+		return
+	var grande := chi.corpo.scale.x
+	var lontano := chi.global_position.distance_to(_me().global_position)
+	if not chi.corpo.batte_col_ferro():
+		if lontano < 18.0:
+			_metti(fra, "pugnale", chi, chi.petto(), 0.0, 1.35)          # il soffio nella cerbottana
+	elif lontano < 9.0 + 4.0 * grande:
+		_metti(fra, "fendente", chi, chi.petto(), clampf(-3.5 + 2.5 * grande, -1.0, 4.0), clampf(0.98 - 0.16 * grande, 0.55, 0.84))
+
+
+## Lo stesso per il colpo grosso che si carica: arriva fra `fra` secondi, se nel frattempo nessuno lo interrompe.
+func fischio_carica(chi: Entita, fra: float) -> void:
+	get_tree().create_timer(maxf(0.01, fra - 0.3)).timeout.connect(func() -> void:
+		if is_instance_valid(chi) and not chi.morto and gioco.lanci_nemici.has(chi.id):
+			_fischio(chi, 0.3))
 
 
 ## Fra quanti secondi un colpo di tecnica arriva su chi lo prende, contando da quando parte la sua regia (`aspetta`: il gesto che la precede).
@@ -426,6 +449,12 @@ func interrotto(d: Entita) -> void:
 func schianto(punto: Vector3, raggio: float) -> void:
 	Suoni.qui("martello", punto, 0.0, clampf(1.25 - raggio * 0.04, 0.72, 1.15), 3)
 	Suoni.qui("roccia", punto, -6.0, 1.0, 1)
+
+
+## La testa di un maglio che batte a terra dopo un attacco normale: meno di uno schianto, e più grave se chi lo porta è grande.
+func tonfo(punto: Vector3, grande: float) -> void:
+	Suoni.qui("martello", punto, -8.0 + 2.5 * grande, clampf(1.16 - 0.2 * grande, 0.7, 1.0), 1)
+	Suoni.qui("roccia", punto, -12.0 + 2.5 * grande, clampf(1.1 - 0.15 * grande, 0.75, 1.0), 0)
 
 
 func pozza(punto: Vector3) -> void:

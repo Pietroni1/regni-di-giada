@@ -296,13 +296,22 @@ func aggiorna_stato(nuove: Dictionary, rit: String, tes: bool, subito := false) 
 		for n in _accesi.get("tes", []):
 			(n as Node3D).visible = tes
 		for m in _mobili.get("__scrigno", []):
-			(m.nodo as Node3D).rotation = m.aperto if tes else m.chiuso
+			var coperchio: Node3D = m.nodo
+			if subito or not is_inside_tree():
+				coperchio.rotation = m.aperto if tes else m.chiuso
+			else:                                            # si alza piano: è pesante
+				create_tween().tween_property(coperchio, "rotation", m.aperto if tes else m.chiuso, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if cambiato:
 		_vive.clear()
 		for s in _stanze:
 			if not s.has("porta") or int(porte.get(String(s.porta), 0)) == 1:
 				_vive.append(s.r)
 	_pronta = true
+
+
+## Il preavviso di una trappola a tempo: `fra` secondi e colpisce (le forme scolpite si muovono, il resto lo fa `gioco.gd`).
+func scatta(id: String, fra: float) -> void:
+	_sale.scatta(self, id, fra)
 
 
 # ------------------------------------------------------------------ costruzione
@@ -1715,9 +1724,10 @@ func _porte_e_leve() -> void:
 				var sbarra := Node3D.new()
 				add_child(sbarra)
 				var larga := (x2 - x1) if lungo_z else (z2 - z1)
-				for y in [0.5, 1.0]:
-					_box(sbarra, Vector3(larga - 0.4, 0.12, 0.12) if lungo_z else Vector3(0.12, 0.12, larga - 0.4), Vector3(0, y, 0), _mat.ferro)
-				_box(sbarra, Vector3(0.8, 0.8, 0.08) if lungo_z else Vector3(0.08, 0.8, 0.8), Vector3(0, 0.9, 0), _emissivo(col, 2.2), Vector3(0, 0, PI * 0.25) if lungo_z else Vector3(PI * 0.25, 0, 0))
+				if not _sale.sbarra(self, sbarra, larga, lungo_z, col):
+					for y in [0.5, 1.0]:
+						_box(sbarra, Vector3(larga - 0.4, 0.12, 0.12) if lungo_z else Vector3(0.12, 0.12, larga - 0.4), Vector3(0, y, 0), _mat.ferro)
+					_box(sbarra, Vector3(0.8, 0.8, 0.08) if lungo_z else Vector3(0.08, 0.8, 0.8), Vector3(0, 0.9, 0), _emissivo(col, 2.2), Vector3(0, 0, PI * 0.25) if lungo_z else Vector3(PI * 0.25, 0, 0))
 				_mobile(pid, sbarra, pc, pc + Vector3(0, -2.5, 0), true)
 		else:
 			# cancello a sbarre con il sigillo: aperto, scende nel pavimento

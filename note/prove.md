@@ -228,3 +228,64 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
 - **Quello che si rifà deve restare al suo posto**: dove si cammina lo decide il server. Scrigno, leve e bracieri registrano le stesse voci di prima in `_mobili` e `_accesi` (`__scrigno`, `__leva:porta`, `tes`, `rit:id`), sennò `aggiorna_stato` non li muove.
 - Un MultiMesh usa **lo stesso dettaglio per tutti i suoi pezzi**, quello del più vicino: un pezzo che si ripete molto resta sotto i cinquemila triangoli.
 - Messi i ganci e nessuna forma, le Prove sono identiche a prima (stessi triangoli in tutte le varianti: `anteprima_prova --conta=1`).
+
+### La Cripta delle Mille Lanterne: «qui dormono tutti, tranne uno»
+- **L'idea, prima dei pezzi.** Chiunque sia scolpito nella Cripta dorme e regge un lume che nessuno ha mai spento; la cera di mille anni è colata su tutto. Nessuno si sveglia perché le lanterne le tiene accese Shen, che ha
+  giurato di non chiudere gli occhi: nell'ultima sala il gigante di bronzo è l'unico con gli occhi aperti, tirati su da fili d'oro con gli stessi uncini. Niente di macabro: chi dorme è sereno, vestito, coperto; di pelle si vedono solo volto e
+  mani (un corpo tutto di cera, senza una piega, pareva nudo).
+- **Le ali**: comuni (pietra fredda, cera avorio, nicchie a forma di palpebra; nella prima sala un letto scavato nel pavimento, **vuoto**, con l'impronta di chi c'era e le orme che se ne vanno; nella rotonda la conca dei sette
+  ceri, uno spento) · Catacombe (tufo, radici, loculi, un gatto acciambellato) · Via dei Guardiani (bronzo e giada, guerrieri addormentati in piedi, **uno manca**: resta l'elmo; per terra un orologio d'incenso con un angolo rotto) · Galleria delle
+  Lanterne (legno, lacca, scaffali di lumi, urne con gli occhi chiusi; il ponte di assi coi bimbi sui pilastrini, e le pareti dell'abisso a scaffali di lanterne che scendono) · Camera delle Offerte (monete col buco quadro, quello che la gente ha
+  lasciato perché qualcuno si svegliasse) · Sala del Custode (il lago di cera coi mozziconi, la cupola coi ceri su per le costole).
+- **I file**: `tools/effetti/sale_cripta.py` (muri, nicchie, colonne, varchi, sala del Custode) con `sale_cripta_volte.py` (volta, catene, quello che sta posato nel pavimento) e `sale_cripta_arredi.py` (letti, urne, scrigno, doni, cancello,
+  parapetti, bocche del ponte, scaffali dell'abisso, frana…); `dormienti.py` fa le figure, `sale_attrezzi.py` gli attrezzi. Scrivono `modelli/sale_cripta.glb` e `script/sale_cripta_lumi.gd` (dove stanno lumi, fiammelle, occhi: non si tocca a
+  mano). `sale_cripta_terra.py` cuoce le due immagini del pavimento (`texture/sale_cripta_tombe.png`, `sale_cripta_cera.png`). Li mette al loro posto `script/sale_cripta.gd`, li dipinge `shader/sala_scolpita.gdshader`; il raggio che entra dalla
+  volta e gli aloni sono `shader/sala_raggio.gdshader`; il pavimento è `prova_pavimento.gdshader` con `inciso` a uno (a zero, le altre Prove restano com'erano).
+- **Aggiungere o rifare un pezzo**: `python3 tools/effetti/sale_cripta.py --solo NOME --foto CARTELLA --giorno` lo scolpisce e lo fotografa da solo (con `--dentro` lo mette nel file, lasciando gli altri), poi `tools/banco/importa.sh`. Un pezzo da muro
+  conta dal **filo della pianta** (z = 0; la faccia del muro è a +0,15; una nicchia arriva a −0,58; sotto i 2,2 m niente oltre +0,50). `materia("ala@forma")` dà la materia dell'ala con i `RITOCCHI` di quella forma. `DA_DOVE` dice da dove un pezzo
+  si guarda: `spogliata` ne toglie i triangoli che da lì non si vedono mai (un quinto del peso); una forma nuova va messa nella sua voce, sennò perde il dietro o il sotto.
+- **Le cose piccole si fanno a mano** (`tornito`, `piastre`, `tubo`, `tappeto`, `uovo`…), non con la griglia: un dito o un montante sottile, scolpiti col passo di una figura, diventano blocchi. Si uniscono prima di cuocere la luce
+  (`Scena.sciolti`); perché facciano ombra si dà una forma alla buona in `Scena.ombre`.
+- **La luce è cotta nei pezzi**: le UV dicono quanto ogni punto vede il suo lume (x) e quanta gli torna dalle altre facce (y); lo shader ci mette colore, tremolio e distanza. Una nicchia accesa non costa una luce vera. Per terra la luce la porta una
+  **mappa** (`chiarore`: una casella per metro, dipinta in `_chiarore` con la tabella `TERRA`): la leggono il pavimento, quello che ci sta posato e, dal basso, volta, cupola e muri (`dal_basso`).
+- **Per terra** c'è una seconda mappa, `tracce` (due caselle al metro, `_tracce`): dove si è sempre camminato (da varco a varco, girando attorno a ciò che sta in mezzo), la cera uscita dalle nicchie e colata lungo i muri, il legno bruciato attorno alle
+  bocche del ponte, e quali lastre sono **tombe** (al più una ogni sei, mai sotto un ostacolo): figure a bassorilievo in un'immagine sola, due per due. Il lago del Custode è un'altra immagine: tre mani di cera, coi bordi gonfi.
+- **Il buio va misurato**: la passata finale fa `1,25·l − 0,155`, e un grigio che nell'anteprima si vedeva a schermo spariva. `anteprima_prova --passata=1` usa gli stessi valori del gioco. Metà bassa della foto: mediana almeno 20-25 su 255; sul
+  ponte, che è il punto più scuro, 15-20.
+- **Trappole**: un disegno piatto a terra, per quanto bello, pare incollato: tutto quello che sta nel pavimento ha il suo buco (`incavi`) e sta a filo · un arco con fili di cera tesi pareva un arco da tiro · troppi raggi dalla volta paiono
+  cascatelle: uno per sala, senza righe, solo pulviscolo, e **da una parte**, sennò copre il volto sopra il varco (per lo stesso motivo lanterne e catene si scostano: `_volti`) · un'iride a cerchi pare un bersaglio: raggi, pupilla piccola · un fregio
+  di tre metri si riconosce dopo due campate: la cera della cornice cambia da sé col posto (`ghirlanda`) · lanterne di carta a decine diventano tutte bianche (`carta_forte`), e senza stecche paiono uova (`stecche`) · gli aloni addossati a chi guarda
+  sono nebbia grigia (`sala_raggio` li spegne sotto i sei metri) · i livelli di dettaglio dell'importazione tolgono i punti in mezzo a un pannello piatto, e con loro la sfumatura scritta nei vertici: `carta_sfuma` alta diventa grigia da lontano.
+
+### La Forgia: dentro il drago (`tools/effetti/sale_forgia.py`, `script/sale_forgia.gd`, `shader/forgia*`)
+- **L'idea**: non è una galleria sotto una montagna, è l'interno di un drago che dorme, e i fabbri ci hanno costruito una fornace senza svegliarlo. Si entra dalla bocca (denti, gengive, la neve di fuori); le volte sono costole, il colmo è la
+  spina, i muri sono scaglie grandi come scudi, il lago è lo stomaco, nei Mantici ci sono i polmoni. In fondo al Cuore c'è il muso, con la fornace murata in gola e nessuno dentro: Yan si è alzato da lì, restano i suoi mattoni e i tubi strappati.
+- **Due mani che si distinguono sempre**: quello che è cresciuto (osso, scaglie, carne, uovo: curve, niente chiodi) e quello che è stato battuto (fasce, toppe, grate, incudini: ferro ammaccato, pochi chiodi grossi lungo l'orlo, un angolo
+  che manca). Un pezzo nuovo deve stare da una parte o dall'altra.
+- **Le ali** (`ALI`): ognuna una tinta di luce contro una di ombra. Comuni arancio contro ardesia; Fonderia giallo-bianca contro il nero; Mantici blu dalla parte dei polmoni e caldi dalla parte del lago (`_faccia`, confine a x = 30); ponte e
+  isola di ossidiana viola; Cuore rosso di brace e oro. In ogni sala un punto freddo: uno squarcio con la luna (`SQUARCI`), l'acqua di tempra, la neve della bocca.
+- **Respira**: `fiati()` (`forgia.gdshaderinc`) dice, per ogni punto della pianta, quanto lì filtra la brace e a che punto è il fiato: poche macchie per parete, ognuna col suo tempo. La usano scaglie, pavimento, costole e polmoni. `battito()` sono i due
+  colpi del cuore (la valvola in mezzo alla sala del boss). Tutto con `TIME`, nessun nodo.
+- **Com'è montata una sala**: griglia di 4,7 m; a ogni passo due costole vanno alla spina (`volta`), in mezzo c'è un modulo di muro (`muro_a…d`) stirato di poco. La costola è una sola forma: lo shader la allunga da cinque metri in su fino al colmo della
+  sala (`INSTANCE_CUSTOM`). Dove c'è una porta il modulo si taglia da sé nello shader e sopra continua. Il telaio (`varco`) è largo sei metri, si stira per le altre misure.
+- **La luce**: i lumi sono dipinti. `_lato` decide dove stanno torce, colate e squarci di ogni parete; `_porta_lumi` li dà a tutti i materiali dell'ala (al più 64: oltre, un avviso), che ci calcolano chiarore e riflesso (`lumi_sala`) e, da lontano, un
+  filo sull'orlo delle scaglie fino in cima al muro (`riverbero`). Le luci vere sono quante prima, quasi bianche. Un lume in più si aggiunge a `_altri_lumi`.
+- **I colori dei vertici sono dati**: R luce nelle pieghe, B spigolo (o quanto scotta, con `per_b`), G e A la materia, da una a quattro. Quale materia sia lo dice la ricetta (`materie` in `sale_forgia.gd`: `primo`, `secondo`, `terzo`, `quarto`).
+- **Aggiungere un pezzo**: una funzione in `sale_forgia.py` (campi di distanza con `scolpisci`, o lastre e chiodi con `Rete`) e il suo nome in `FORME`; `--solo nome --foto cartella` per guardarlo, `--solo nome --dentro` per rimetterlo nel file; poi
+  `importa.sh`, una riga in `materie` e `posa` (si ripete) o `nodo` (unico, o si muove). Oltre dieci copie per stanza: sotto i 5 mila triangoli.
+- **Come si guarda**: `anteprima_prova --prova=forgia --passata=1` mette anche la passata finale; `--scatta=maglio1 --fotogrammi=48` fa partire una trappola. La luce si giudica comunque nel gioco vero.
+- **Trappole**:
+  - **Uno shader su tutto e la brace attorno a ogni scaglia è una rete**; i bottoni in fila sono lamiera antiscivolo; le martellate a celle un selciato; le crepe accese dappertutto a terra si confondono col lago; la brina a nuvole è una mucca. Un segno si
+    ripete a chiazze, con del vuoto in mezzo.
+  - Un `MultiMesh` solo per tutta la Prova non vuole distanza massima: si misura dal suo centro, e ai due capi le fiamme sparivano.
+  - I colori dati a un MultiMesh non diventano lineari da soli, quelli dati a un materiale sì.
+  - Due facce alla stessa quota tremano: la riva sotto il parapetto sta quattro dita sotto il pavimento.
+  - Rumore semplice con una soglia netta = quadretti: si storcono prima le coordinate e si usa `fbm`. Dettagli più stretti di cinque punti dello schermo non si mettono nel rilievo (`rilievo()` lavora a blocchi di due): sull'osso c'è `inclina()`.
+  - Se si allunga una forma nello shader si allungano anche le normali, a poco a poco, e le quote scritte in metri (cerchi di ferro, ruggine) si leggono com'erano prima (`alta`).
+  - Una forma con spigoli doppi (tre facce sullo stesso) resta senza livelli di dettaglio e Godot non lo dice: si rifà con un altro passo, o si passa da `oggetti.salda`.
+  - La passata finale mangia tutto quello che sta sotto 0,02 e accende ogni caldo: l'osso si dipinge grigio-azzurro, e un pavimento che si deve vedere sta attorno a 0,35.
+  - Snellendo una forma i bordi aperti si ritirano anche di venti centimetri: un modulo di parete si scolpisce 45-60 centimetri più largo del suo posto, sennò fra due moduli resta uno spacco.
+  - La carne si dipinge quasi marrone (`CARNE`) e sotto una luce quasi bianca: la passata finale satura, e un rosso già rosso diventa rosso puro; con la luce del giorno, azzurra, diventa viola.
+  - Un numero che fa da seme ai numeri a caso passa dal vertice al punto con `varying flat`: interpolato cambia di un niente fra una riga e l'altra, e le gocce vengono a righe.
+  - Niente tondi di luce a terra: `chiudi` svuota `c._aloni`. Fiamme e aloni svaniscono a due passi dalla visuale, e il foro che fa vedere chi gioca dietro ai muri non buca niente sotto i 40 centimetri.
+  - Magli e sfiati si muovono solo se `gioco.gd`, all'avviso della trappola, chiama `cripta.scatta(id, secondi)`.

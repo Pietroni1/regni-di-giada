@@ -7,6 +7,7 @@ gioco (tools/banco/scena.sh prova_gesti …).
   python3 tools/gesti/anteprima.py --elenco                      i movimenti pronti da cui si può partire
   python3 tools/gesti/anteprima.py squarcio --dove 0.32          la posa in numeri a quell'istante
 altre opzioni: --out cartella (predefinita: anteprime/ nello scratchpad o /tmp), --istanti 12, --da 0.2 --a 0.6, --viste dietro,lato,fronte, --colonne 6
+--schiena disegna l'ingombro rigido che certi boss hanno sulle spalle (trono, stendardi, lanterne): l'arma lunga non ci deve passare dentro
 Destra = arancio, sinistra = azzurro; la faccia è chiara e la nuca scura; il segno a terra è dove stavano i piedi all'inizio; la riga gialla è la
 strada della punta dell'arma negli ultimi 0,25 s; la colonna tratteggiata è dove sta il nemico (1,9 m)."""
 import os, sys
@@ -14,12 +15,15 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import moto as M
-from moto import O, PRESE, MANI, MISURE, qv
+from moto import O, PRESE, MANI, MISURE, LUNGHE, qv
 
 VISTE = {'dietro': (-22.0, 16.0), 'lato': (-90.0, 4.0), 'fronte': (155.0, 8.0), 'sinistra': (90.0, 4.0), 'alto': (-10.0, 80.0)}      # (voltata della camera, da quanto in alto)
 DX, SX, CENTRO_C = np.array([0.93, 0.52, 0.24]), np.array([0.30, 0.60, 0.90]), np.array([0.62, 0.62, 0.66])
 SFONDO = np.array([0.115, 0.125, 0.16])
 S = 2                                         # si disegna al doppio e si riduce
+LARGA = dict(cella=(316, 292), pxm=60, alto=1.52)          # un'arma di tre metri vuole più spazio attorno
+# lo schienale di pietra di Colui che Sedeva, il pezzo più ingombrante di tutti: (da, a, mezzo spessore) nel mondo, a riposo; segue il petto
+SCHIENA = [((x, 1.36, -0.30), (x * 1.75, y, -0.33), 0.055) for x, y in ((0, 3.35), (0.10, 2.95), (-0.10, 2.95), (0.24, 2.60), (-0.24, 2.60), (0.38, 2.25), (-0.38, 2.25))]
 _font = {}
 
 
@@ -91,7 +95,31 @@ class Tela:
         self.z[y0:y1, x0:x1][vede] = z[vede]
 
 
-def figura(tela, gq, gp, arma, corda=False):
+def ferro(c, o, l, fi, ta, arma):
+    """Le armi lunghe dei mostri: `o` il pugno, `l` verso la cima, `fi` e `ta` gli altri due assi dell'arma (z e x); in chiaro il filo, cioè la parte che deve arrivare per prima."""
+    su, giu = MISURE[arma]
+    legno, acciaio, chiaro = np.array([0.42, 0.26, 0.17]), np.array([0.60, 0.65, 0.74]), np.array([1.0, 1.0, 0.88])
+    if arma == 'maglio':
+        c(o - l * giu, o + l * (su - 0.10), 0.026, 0.026, legno)
+        for k, r in ((-0.26, 0.165), (0.0, 0.14)):
+            c(o + l * 1.27 + fi * k, o + l * 1.27 + fi * (k + 0.24), r, r, acciaio * 0.8)
+        c(o + l * 1.27 + fi * 0.24, o + l * 1.27 + fi * 0.27, 0.165, 0.165, chiaro)
+        return
+    c(o - l * giu, o + l * (1.36 if arma == 'falce' else 1.50), 0.023, 0.022, legno)
+    if arma == 'asta':
+        c(o + l * 1.30, o + l * 1.42, 0.05, 0.03, np.array([0.80, 0.20, 0.16]))
+        for v in (1, -1):
+            c(o + l * 1.50, o + l * 1.66 + ta * 0.045 * v, 0.022, 0.034, acciaio)
+            c(o + l * 1.66 + ta * 0.045 * v, o + l * su, 0.034, 0.008, chiaro if v > 0 else acciaio)
+        return
+    pt = [(0.010, 1.34, 0.045), (0.045, 1.46, 0.070), (0.055, 1.62, 0.075), (0.015, 1.80, 0.055), (-0.045, 1.93, 0.030), (-0.095, su, 0.008)]
+    for (x0, y0, r0), (x1, y1, r1) in zip(pt[:-1], pt[1:]):
+        c(o + l * y0 + ta * x0, o + l * y1 + ta * x1, r0, r1, acciaio)
+        c(o + l * y0 + ta * (x0 + r0 * 0.95), o + l * y1 + ta * (x1 + r1 * 0.95), 0.018, 0.014, chiaro)
+    c(o + l * 1.52, o + l * 1.62 - ta * 0.12, 0.03, 0.01, acciaio * 0.8)
+
+
+def figura(tela, gq, gp, arma, corda=False, schiena=False):
     P = lambda n: gp[O[n]]
     A = lambda n, v: qv(gq[O[n]], v)
     N = M.NEUTRO
@@ -127,11 +155,19 @@ def figura(tela, gq, gp, arma, corda=False):
         c(P('foot_' + s), tac + alza, 0.045, 0.042, col * 0.5)
         c(tac + alza, pia + alza, 0.042, 0.046, col * 0.5)
         c(pia + alza, pun + alza * 0.8, 0.046, 0.03, col * 0.5)
+    if schiena:
+        k = O['chest']
+        r = M.qm(gq[k], M.qi(M.CORPO.GQ[k]))
+        for a, b, q in SCHIENA:
+            c(gp[k] + qv(r, np.array(a) - M.CORPO.GP[k]), gp[k] + qv(r, np.array(b) - M.CORPO.GP[k]), q, q * 0.5, np.array([0.46, 0.38, 0.62]))
     for s in MANI.get(arma, ''):
         pr = PRESE[(s, arma)]
         h = O['hand_' + s]
         o = gp[h] + qv(gq[h], pr['centro'])
         l, fi = qv(gq[h], pr['lama']), qv(gq[h], pr['filo'])
+        if arma in LUNGHE:
+            ferro(c, o, l, fi, np.cross(l, fi), arma)
+            continue
         su_, giu = MISURE[arma]
         if arma in ('sword', 'daggers'):
             largo = 0.022 if arma == 'sword' else 0.016
@@ -139,6 +175,8 @@ def figura(tela, gq, gp, arma, corda=False):
             c(o + l * 0.10 - fi * 0.075, o + l * 0.10 + fi * 0.075, 0.016, 0.016, np.array([0.85, 0.68, 0.25]))
             c(o + l * 0.12, o + l * su_, largo, 0.012, np.array([0.62, 0.68, 0.78]))
             c(o + l * 0.12 + fi * largo * 1.3, o + l * (su_ - 0.03), largo * 0.55, 0.006, np.array([1.0, 1.0, 0.9]))
+        elif arma == M.CANNA:
+            c(o - l * giu, o + l * su_, 0.02, 0.018, np.array([0.72, 0.64, 0.36]))
         elif arma == 'staff':
             c(o - l * giu, o + l * su_, 0.02, 0.02, np.array([0.55, 0.35, 0.2]))
             c(o + l * su_, o + l * (su_ + 0.04), 0.075, 0.075, np.array([0.35, 0.9, 0.75]))
@@ -175,11 +213,11 @@ def _suolo(img, cam, m):
         d.line([p[0], p[1], q[0], q[1]], fill=(255, 90, 90, 120), width=S)
 
 
-def striscia(m, tempi, vista, segni=(), corda=None, titolo='', cella=(236, 226), pxm=70, colonne=6, lato_arma='R'):
+def striscia(m, tempi, vista, segni=(), corda=None, titolo='', cella=(236, 226), pxm=70, colonne=6, lato_arma='R', alto=1.12, schiena=False):
     righe = int(np.ceil(len(tempi) / colonne))
     foglio = Image.new('RGB', (cella[0] * colonne, cella[1] * righe), (0, 0, 0))
     gq, gp = m.mondo()
-    centro = np.array([np.median(gp[:, O['hips']][:, 0]) * 0.5, 1.12, 0.22])
+    centro = np.array([np.median(gp[:, O['hips']][:, 0]) * 0.5, alto, 0.22])
     arma = m.arma
     lati = MANI.get(arma, '') or 'RL'
     strade = {s: m.punta(s) for s in (lati if arma != 'bow' else 'R')}
@@ -190,7 +228,7 @@ def striscia(m, tempi, vista, segni=(), corda=None, titolo='', cella=(236, 226),
         img = Image.fromarray((tela.c * 255).astype(np.uint8))
         _suolo(img, cam, m)
         tela.c = np.asarray(img).astype(float) / 255
-        figura(tela, gq[f], gp[f], arma, corda is not None and corda[0] <= t < corda[1])
+        figura(tela, gq[f], gp[f], arma, corda is not None and corda[0] <= t < corda[1], schiena)
         img = Image.fromarray((np.clip(tela.c, 0, 1) * 255).astype(np.uint8))
         d = ImageDraw.Draw(img, 'RGBA')
         for s, st in strade.items():
@@ -227,9 +265,9 @@ def istanti(m, quanti, segni=(), da=0.0, a=None):
     return sorted(set(np.round(t, 4)))
 
 
-def foglio(m, nome, out, quanti=12, segni=(), corda=None, viste=('dietro', 'lato'), da=0.0, a=None, colonne=6, scia=None, nota=''):
+def foglio(m, nome, out, quanti=12, segni=(), corda=None, viste=('dietro', 'lato'), da=0.0, a=None, colonne=6, scia=None, nota='', schiena=False):
     t = istanti(m, quanti, segni, da, a)
-    parti = [striscia(m, t, v, segni, corda, colonne=colonne) for v in viste]
+    parti = [striscia(m, t, v, segni, corda, colonne=colonne, schiena=schiena, **(LARGA if m.arma in LUNGHE else {})) for v in viste]
     testa = 24
     f = Image.new('RGB', (parti[0].width, sum(p.height for p in parti) + testa), (20, 22, 30))
     d = ImageDraw.Draw(f)
@@ -253,7 +291,8 @@ def main():
     ap.add_argument('--istanti', type=int, default=12)
     ap.add_argument('--da', type=float, default=0.0)
     ap.add_argument('--a', type=float)
-    ap.add_argument('--viste', default='dietro,lato')
+    ap.add_argument('--viste')
+    ap.add_argument('--schiena', action='store_true')
     ap.add_argument('--colonne', type=int, default=6)
     ap.add_argument('--out', default=os.environ.get('ANTEPRIME', '/tmp/anteprime'))
     ap.add_argument('--dove', type=float)
@@ -272,8 +311,9 @@ def main():
         if x.dove is not None:
             print('%s a %.2f s\n%s' % (nome, x.dove, M.Posa(m, x.dove).dove()))
             continue
+        viste = x.viste or ('fronte,lato' if m.arma in LUNGHE + (M.CANNA,) else 'dietro,lato')          # i mostri si guardano in faccia
         print(foglio(m, nome, os.path.join(x.out, nome.replace(':', '_') + '.png'), x.istanti, voce.get('segni') or (), voce.get('corda'),
-                     x.viste.split(','), x.da, x.a, x.colonne, voce.get('scia')))
+                     viste.split(','), x.da, x.a, x.colonne, voce.get('scia'), schiena=x.schiena))
 
 
 if __name__ == '__main__':

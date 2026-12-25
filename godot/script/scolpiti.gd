@@ -139,9 +139,9 @@ static func materia(nome: String, in_piu := {}) -> ShaderMaterial:
 	var k := str(ricetta)
 	if not _materie.has(k):
 		var m := ShaderMaterial.new()
-		m.shader = LEGNO if ricetta.get("legno", false) else PIETRA
+		m.shader = ricetta.get("shader", LEGNO if ricetta.get("legno", false) else PIETRA)          # (i villaggi hanno il loro: shader/borgo.gdshader)
 		for c in ricetta:
-			if c != "legno":
+			if c != "legno" and c != "shader":
 				m.set_shader_parameter(c, ricetta[c])
 		_materie[k] = m
 	return _materie[k]

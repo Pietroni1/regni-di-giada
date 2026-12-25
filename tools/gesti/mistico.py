@@ -46,10 +46,11 @@ def _liscia1(v, r):
 _GIRI, _GOMITI = np.arange(0, 360, 10.0), np.arange(-80, 81, 20.0)
 
 
-def _braccio_sciolto(m, lato, pugno, lama, peso=None, libera=False, presa=None, dita=None):
+def _braccio_sciolto(m, lato, pugno, lama, peso=None, libera=False, presa=None, dita=None, extra=None):
     """La mano `lato` tiene il bastone: centro del pugno in `pugno`, cima verso `lama` (F, 3). Fra tutti i modi di girare la mano attorno all'asta e di
     tenere il gomito sceglie la strada migliore su tutto il gesto: polso naturale, gomito fuori dal busto, niente salti. `peso`: quanto la mano è
-    sull'asta, fotogramma per fotogramma; `libera`: agli estremi non deve ritrovare la mano di partenza (è altrove); `dita`: dove devono guardare (F, 3)."""
+    sull'asta, fotogramma per fotogramma; `libera`: agli estremi non deve ritrovare la mano di partenza (è altrove); `dita`: dove devono guardare (F, 3);
+    `extra`: una funzione degli orientamenti della mano provati (F, giri, gomiti, 4) che dice quanto costano in più (il verso del ferro: lunghe.py)."""
     c, a, b, h = BRACCIO[lato]
     v, pr, F = (1.0 if lato == 'L' else -1.0), presa or PRESA[lato], len(m.q)
     gq, gp = m.mondo()
@@ -89,6 +90,8 @@ def _braccio_sciolto(m, lato, pugno, lama, peso=None, libera=False, presa=None, 
     costo = (tors / 80.0) ** 4 + (piega / 48.0) ** 2 + (fi / 75.0) ** 2 * 0.5 + dentro * 30 + alto * 8
     if dita is not None:
         costo = costo + 6.0 * (1.0 - np.sum(qv(ori, pr['dita']) * qn(dita)[:, None, None], -1))
+    if extra is not None:
+        costo = costo + extra(ori)
 
     def estremo(f):
         """Com'è messa la mano nel fotogramma f, in questi stessi angoli."""

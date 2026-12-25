@@ -191,6 +191,16 @@ func ponte(_c: Cripta, _n: Node3D, _d: Vector3, _lungo_z: bool, _col: Color) -> 
 	return false
 
 
+## Quello che sbarra l'imbocco del ponte finché è sommerso (scende nel pavimento e sparisce): si riempie `n`, centrato, largo `larga` in x (in z se non `lungo_z`).
+func sbarra(_c: Cripta, _n: Node3D, _larga: float, _lungo_z: bool, _col: Color) -> bool:
+	return false
+
+
+## Il server avverte che una trappola a tempo sta per scattare, fra `fra` secondi: chi ha fatto un maglio lo alza e lo cala.
+func scatta(_c: Cripta, _id: String, _fra: float) -> void:
+	pass
+
+
 func leva(_c: Cripta, _l: Dictionary, _p: Vector3, _root: Node3D, _col: Color) -> bool:
 	return false
 

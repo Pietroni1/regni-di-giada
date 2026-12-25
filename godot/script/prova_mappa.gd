@@ -4,7 +4,8 @@ extends Node3D
 ##   tools/banco/scena.sh prova_mappa nome --mappa=selva|distesa|vestigia|lago|arena [--ore=13,22] [--tempo=sereno|nebbia|pioggia…]
 ##         --viste=nome:x:su:z:tx:tsu:tz,…   da dove si guarda e che cosa (coordinate della mappa, metri sopra il suolo); «nome@Merli+tamburo» toglie i pezzi
 ##                                           che si chiamano così (per capire, con --stat, che cosa pesa)
-##         --mappa=regni                     il mondo aperto dei tre regni, coordinate del mondo: terreno, piante, scenografia e luoghi (`--villaggi=1` anche i villaggi)
+##         --mappa=regni                     il mondo aperto dei tre regni, coordinate del mondo: terreno, piante, scenografia e luoghi (`--villaggi=1` anche i villaggi;
+##                                           `--villaggi=fenice` soltanto quello, col terreno e le piante: la metà del tempo). In fondo al registro i millisecondi di ogni passo
 ##         [--giro=x:z]                      invece delle viste: otto direzioni da quel punto, a 2,6 m da terra
 ##         [--aria=sangue|gelo|aurora…]      il cielo e l'aria di un'altra zona (Tenebra.TAVOLOZZE): «sangue» sono i tre Regni
 ## Esce una foto per vista e ora nella cartella del banco.
@@ -13,9 +14,11 @@ extends Node3D
 
 ## Il mondo dei regni coi soli passi che servono a guardare un luogo.
 class Regni extends Mondo:
-	var villaggi := false
+	var villaggi := ""                     # vuoto: nessuno; il nome di un regno: solo quello, senza scenografia né luoghi; altro: tutti
 	func _passi() -> Array:
-		return super().filter(func(p: Array) -> bool: return villaggi or not String(p[0]).begins_with("villaggio"))
+		if Dati.KINGDOMS.has(villaggi):
+			return super().filter(func(p: Array) -> bool: return p[0] in ["terreno", "acqua", "vegetazione", "villaggio " + villaggi])
+		return super().filter(func(p: Array) -> bool: return villaggi != "" or not String(p[0]).begins_with("villaggio"))
 
 
 class Segnaposto extends Node:
@@ -80,9 +83,10 @@ func _giro() -> void:
 	add_child(ten)
 	if regni:
 		var m := Regni.new()
-		m.villaggi = _arg.has("villaggi")
+		m.villaggi = String(_arg.get("villaggi", ""))
 		add_child(m)
 		await m.costruisci()
+		print("TEMPI ", m.tempi)
 	else:
 		add_child(TerraLontana.crea(id))
 		_finto._zona_amb = id

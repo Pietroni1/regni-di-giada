@@ -31,6 +31,8 @@ per esempio `lupo:attacco`); le legge `Gesti.di(nome, famiglia)`. In secondi, al
 | `due` | [da, a]: quando la mano sinistra sta sull'impugnatura (spada e bastone a due mani: `PosaArma` ce la porta con precisione) |
 | `corda`, `freccia` | [da, a]: quando la mano destra tiene la corda dell'arco (a = scocca); da quando la freccia è in mano |
 | `intero` | fino a quando il gesto comanda anche le gambe pure se si cammina (scatti, salti, giri su sé stessi) |
+| `terra` | quando il ferro batte a terra, se non è lo stesso istante del `segno`: sassi, polvere, tonfo e tremito partono lì (`maglio_1`) |
+| `fino` | fin dove tocca, in metri dal centro della figura a scala 1: chi è più in là si colpisce con `NOME_lungo` (`asta_1`) |
 
 | | quanto dura | quando arriva a segno |
 |---|---|---|
@@ -44,6 +46,7 @@ per esempio `lupo:attacco`); le legge `Gesti.di(nome, famiglia)`. In secondi, al
 
 I nomi: `guardia_spada|pugnali|arco|pugni|bastone` (ad anello), attacchi normali `spada_1…3`, `pugnali_1…3`, `pugni_1…4`, `arco_1`, `bastone_1…2`, ogni
 tecnica col suo id (`squarcio`), `id__arco` se con l'arco il gesto è un altro, `lancio` (ad anello, mentre si prepara un incantesimo), `sella_ARMA` in sella.
+I mostri con un'arma lunga: `asta_1…2` (e `asta_1_lungo`), `falce_1…3`, `maglio_1…2` e, per il colpo grosso, `asta|falce|maglio_area` e `_mira` (sotto, «Le armi lunghe»).
 
 ## Come si vedono nel gioco
 - **Orologio**: `Gesti.ora()` (millisecondi di gioco, avanza coi fotogrammi: `rete.gd`), non `Time.get_ticks_msec()`: con le immagini lente gesto, scia e
@@ -130,3 +133,55 @@ Ognuna ha **due attacchi che si alternano**, sobbalzo, morte, e un `lancio` suo 
   L'umore lo dice il nome dell'azione (`UMORE`: tese mentre carica, schiacciate sul colpo e quando è colpito, indietro in corsa; da fermo ogni tanto uno scatto) e una
   molla le fa arrivare dopo la testa. La traccia sta in ogni azione, sennò restano basse. `FAUCI_DI` è la bocca di chi non ansima: i cinghiali corrono a denti stretti.
   Una specie nata sulle ossa di un'altra fa i suoi gesti finché in `GESTI` non ha i propri.
+
+## Le armi lunghe (Blocco 34)
+Lance, falcioni, scettri, pastorali, martelli e spadoni dei mostri per il client sono «bastoni» (`staff`), e colpivano col gesto del Mistico che punta la cima avanti: una spintarella.
+Adesso hanno tre famiglie di gesti loro (`tools/gesti/lunghe.py`), per chi è enorme, corazzato, lento a partire e terribile quando arriva. **Si guardano da davanti**, a nove metri: chi
+gioca ce li ha di fronte. Da fermi non è cambiato niente (l'arma dritta nella destra, la sinistra aperta) e non c'è una guardia di famiglia: i gesti partono e finiscono in quella posa.
+
+| famiglia | armi | attacchi normali (dura · segno) | colpo grosso (segno 1,50) |
+|---|---|---|---|
+| `asta` | lancia | `asta_1` affondo al petto di chi gioca (1,43 · 0,50), `asta_1_lungo` se sta più in là (1,52 · 0,52); `asta_2` fendente di punta, largo (1,43 · 0,46) | `asta_mira` affondo tenuto indietro come una molla; `asta_area` la punta va e viene sopra la testa, poi a terra |
+| `falce` | falcione, scettro, pastorale | `falce_1` mietitura (1,58 · 0,54); `falce_2` calata di sbieco (1,62 · 0,53); `falce_3` strappo dal basso (1,60 · 0,53) | `falce_area` l'arma di traverso sopra la testa, poi lo schianto; `falce_mira` la sinistra tesa sul bersaglio, l'arma levata, poi la calata |
+| `maglio` | martello, spadone | `maglio_1` dall'alto col corpo che ci cade dietro (1,63 · 0,55, a terra 0,60); `maglio_2` giro largo (1,68 · 0,55) | `maglio_area` sopra la testa, poi a terra; `maglio_mira` teso di lato, poi si srotola |
+
+**Come si legano al gioco**
+- Chi le usa lo dice `Mostri.LUNGHE` (arma → famiglia, da dove a dove va il ferro, di quanto gira in mano per colpire di taglio): `Mostri._lunga` lo passa a `Personaggio.arma_lunga`. Un'arma nuova è
+  una riga lì, e il filo deve stare a +x dell'arma (falci) o le facce a ±z (magli). Se un gesto manca si torna a quello del bastone.
+- `sacerdote_loto`, `officiante_cieco` e il Mistico di chi gioca tengono il bastone vero e i gesti di prima.
+- La **cerbottana** (`cerbottaniere_selva`) si aggancia nello stesso posto ma non batte (`Personaggio.batte_col_ferro`): `cerbottana_1` la porta alla bocca a due mani, il petto si gonfia e si svuota, il dardo esce
+  dalla cima. Il Dardo Soporifero è lo stesso gesto, col petto gonfio finché il server non lo fa partire. La canna arriva alla bocca **da sinistra, quasi in piano**: dritta, il polso si piegava di 124°. Il suo cappello ha mezzo
+  metro di tesa: mentre soffia il mento sta alto (perciò `_collo` non vale per lui) e la canna va e viene passando larga, sennò la mano e la cima la bucavano.
+- Il colpo grosso: `CARICHE` per famiglia; fra 0,40 (`falce_mira` 0,56) e 1,20 il disegno si stira per quanto dice il server (da 1 a 3 s) e l'arma trema. `cast` con raggio = `area`, senza = `mira`.
+- **`fino`** in `gesti.json`: fin dove tocca un attacco, in metri dal centro della figura a scala 1. Chi è più in là si colpisce con uno che ci arriva (`Personaggio._che_arriva`): l'affondo, o quello
+  lungo. La distanza la dice `Entita.guarda`, da dove li ha messi il server. Un affondo solo, lungo per tutti, alla sentinella (scala 1,35) passava un metro oltre la testa di chi gioca.
+- **I piedi**: tutti i gesti di `lunghe.py` hanno `intero` a 0,65. Una figura che arriva di corsa finisce di fermarsi mezzo secondo dopo che il server l'ha fermata, e il primo colpo si vedeva solo dalla vita in
+  su. Le gambe tornano a correre se chi colpisce gli sta scappando (`bersaglio_scappa`) o se il server lo muove ancora più di due decimi dopo l'inizio (`Personaggio.spostato`). Misurato in una scena
+  di prova su chi arriva e colpisce (i piedi piantati slittano 20 cm mentre si ferma); chi rincorre uno che scappa, in partita, **è ancora da guardare**.
+- **`terra`** in `gesti.json`: quando il ferro batte a terra, se non è il `segno`. Il gioco chiama `Personaggio.batte`, e lì partono sassi, polvere, tonfo e tremito (`Gioco._ferro_a_terra`), più forti se chi lo porta
+  è grande e vicino. Negli schianti del colpo grosso i sassi saltano dove sta il ferro (`_sassi_del_ferro`), non sotto i piedi.
+- La scia nasce dal ferro, non dalla mano: d'acciaio, dura 0,26 s invece di 0,17, e si prende quando lo scheletro si è già mosso (`Scia.scheletro`): il ferro fa anche due metri a fotogramma, e presa in
+  `_process` gli restava staccata dietro. Il fischio (`fendente`) è tanto più grave quanto più lui è grande, solo per i mostri e solo da vicino.
+
+**Che cosa si è imparato con un'asta di tre metri**
+- Dietro la mano destra ne sporge un metro. Se la cima passa a sinistra del «davanti» del petto, la coda entra nel fianco: per tutto l'arco la cima resta 10-35° a destra del petto, ed è il **busto** che gira. Si passa
+  dall'altra parte solo con l'arma ripida (oltre 60°) e la mano mezzo metro davanti al petto.
+- Perciò con questa presa **non si può fare un rovescio vero** (da sinistra a destra: la coda attraversa la pancia, il polso va a 80-90°): `falce_3` è uno strappo dal basso, di diritto. E **non si può fare un mulinello
+  intero** sopra la testa (la mano non scorre attorno all'asta): in `asta_area` la punta va e viene a mezzi giri.
+- Mani sopra la testa: l'arma va inclinata di 20-50° verso destra. Dritta costa 80-100° di polso, e le figure cave si aprono fra guanto e bracciale.
+- Arma levata in **una mano sola** (`falce_mira`): la destra sta dritta in su sopra la **spalla**, col gomito in fuori e il busto quasi di fronte. Al centro, da davanti, il braccio sparisce dietro la corona e l'asta la
+  taglia. Ci si arriva in due tempi, prima la mano sopra la testa col gomito davanti, poi il gomito che gira in fuori: in uno solo l'avambraccio si strappa (quattro volte il limite).
+- Il ferro deve **toccare**: disegnato a occhio restava sospeso a 16-24 cm. Si misura l'altezza del suo punto più basso, e a terra ci resta: la pausa di `maglio_1` (0,60-0,86) pesa più della velocità.
+- La testa «sul bersaglio» con la schiena piegata oltre 30° si voltava all'indietro di 59°, e la corona di Colui che Sedeva bucava lo schienale del trono: `_collo` la lascia seguire solo fino a un certo punto. Chi porta
+  cose rigide sulla schiena si prova così: `python3 tools/gesti/anteprima.py falce_area --schiena`.
+- Una carica tenuta si giudica **in un quadratino di 120 punti**: contano le gambe larghe e l'arma fuori dal profilo, non i particolari.
+- **Allungare un affondo**: non basta il passo. Col braccio disteso in riga con l'asta il polso dovrebbe piegarsi di 95°, e ne regge 80. L'asta sta una spanna sotto le spalle e al centro, il busto quasi di fronte
+  (−10), e le due braccia tese ci arrivano di traverso, di 25-30°: così la punta tocca a 3,5 m invece che a 2,9 (e prima passava 44 cm di lato). Più in là non si va senza spezzare i polsi.
+- Un affondo visto da davanti si accorcia: la punta deve arrivare al petto di chi gioca (1,30 m) anche se chi colpisce è alto quattro metri, e la mano dietro sta alta.
+- Quello che **pende dall'arma** (la lanterna di Shen) cade più piano di quanto corra la cima: dopo il colpo restava ritta sull'uncino, a testa in giù. `Capi.Appesa` adesso non la lascia salire più di 17°
+  sopra il suo perno, e a terra la corica. Nelle strisce del bestiario un pendolo ha 0,3 s per scendere: `--dopo=1.2`, sennò si giudica una posa che nel gioco non c'è.
+- La cima corre a 30-42 m/s nei fendenti e a 12-18 negli affondi: più veloce non si legge, più lenta non pesa.
+
+**Fin dove arriva il ferro** (`controlla.py` lo dice in fondo alla riga: metri dal centro, a scala 1, a cui tocca ancora chi gioca): `asta_1` 3,02, `asta_1_lungo` 3,50, `asta_2` 2,58; `falce_1…3` 2,39, 2,61, 2,55;
+`maglio_1…2` 2,31, 2,02. Il server fa colpire appena il bersaglio entra nella portata (`range` + 0,3 × scala + 0,4), e lì qualcuno resta corto: `guardia_portali` di 70-90 cm, `cavaliere_giuramento` di 25-55, `fabbro_cenere`
+di 55-95, il giro largo di chi ha il martello di 20-40. Da vicino toccano tutti. Per chiuderla del tutto serve il server, non il disegno: farli avvicinare fino a quattro quinti della portata prima del primo colpo.

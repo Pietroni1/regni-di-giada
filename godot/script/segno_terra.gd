@@ -11,7 +11,7 @@ const VISTA := 75.0
 const SPIGOLO := 38.0           # quanto sono vivi gli spigoli delle schegge
 const GIU := 0.5                # quanto restano per terra dopo lo schianto, in secondi
 
-static var _sasso: ArrayMesh
+static var _sassi := {}                  # la pietra di sempre e quella leggera
 static var _mat: ShaderMaterial
 static var _insiemi := {}
 
@@ -24,13 +24,14 @@ var _dura := 1.0
 var _a_terra := 0.0
 var _furia := false
 var _spento := false
+var quanto := 1.0               # quanto stanno alte di solito: gli obelischi le alzano a mano a mano che li si ferisce
 
 
-## `raggio`: quanto è largo il giro, in metri. `chi` può essere già scalato (gli umanoidi).
-static func metti(chi: Node3D, c: Color, raggio: float, capo: bool) -> SegnoTerra:
+## `raggio`: quanto è largo il giro, in metri. `chi` può essere già scalato (gli umanoidi). `leggere`: pietre con un terzo dei triangoli, per chi ne ha già tanti addosso (gli obelischi).
+static func metti(chi: Node3D, c: Color, raggio: float, capo: bool, leggere := false) -> SegnoTerra:
 	var s := SegnoTerra.new()
 	s.name = "SegnoElite"
-	s.multimesh = _insieme(capo)
+	s.multimesh = _insieme(capo, leggere)
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://shader/sasso_levato.gdshader")
@@ -80,7 +81,7 @@ func accendi() -> void:
 
 
 func _process(dt: float) -> void:
-	var base := 1.5 if _furia else 1.0
+	var base := (1.5 if _furia else 1.0) * quanto
 	if _spento or _a_terra > 0.0:
 		_v += 9.0 * dt
 		_su = maxf(0.0, _su - _v * dt)
@@ -109,16 +110,17 @@ func _mostra() -> void:
 
 
 ## Le pietre di un giro: in `custom` angolo, altezza, distanza e seme; nel colore misura, schiacciamento e velocità del giro.
-static func _insieme(capo: bool) -> MultiMesh:
-	if _insiemi.has(capo):
-		return _insiemi[capo]
-	if _sasso == null:
-		_sasso = _scheggia()
+static func _insieme(capo: bool, leggere := false) -> MultiMesh:
+	var chiave := int(capo) + 2 * int(leggere)
+	if _insiemi.has(chiave):
+		return _insiemi[chiave]
+	if not _sassi.has(leggere):
+		_sassi[leggere] = _scheggia(23, 9, 4) if leggere else _scheggia()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.use_custom_data = true
-	mm.mesh = _sasso
+	mm.mesh = _sassi[leggere]
 	var n := CAPO if capo else ELITE
 	mm.instance_count = n
 	var rng := RandomNumberGenerator.new()
@@ -132,7 +134,7 @@ static func _insieme(capo: bool) -> MultiMesh:
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
 		mm.set_instance_custom_data(i, Color((i + rng.randf_range(-0.42, 0.42)) / n, alto, rng.randf_range(0.66, 1.08) - alto * 0.25, rng.randf()))
 		mm.set_instance_color(i, Color(misura * (1.0 if capo else 1.25), rng.randf_range(0.36, 0.85), rng.randf_range(0.10, 0.20) + alto * 0.35))
-	_insiemi[capo] = mm
+	_insiemi[chiave] = mm
 	return mm
 
 

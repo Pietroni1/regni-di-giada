@@ -307,6 +307,7 @@ class Piombo:
 	extends Node3D
 	var quanto := 0.85
 	var locale := Basis.IDENTITY       # orientamento «in mano» quando quanto = 0
+	var volta := 0.0                   # di quanto gira su sé stessa mentre un gesto la comanda: un'arma col filo da un'altra parte (Personaggio.arma_lunga)
 
 	func _process(_dt: float) -> void:
 		var g := get_parent() as Node3D
@@ -319,7 +320,10 @@ class Piombo:
 		av = av.normalized()
 		var dritto := Basis(Vector3.UP.cross(av).normalized(), Vector3.UP, av)
 		var sc := g.global_basis.get_scale()
-		global_basis = Basis(in_mano.get_rotation_quaternion().slerp(dritto.get_rotation_quaternion(), quanto)).scaled(sc)
+		var q := in_mano.get_rotation_quaternion().slerp(dritto.get_rotation_quaternion(), quanto)
+		if volta != 0.0:
+			q = q * Quaternion(Vector3.UP, volta * clampf(1.0 - quanto / 0.85, 0.0, 1.0))
+		global_basis = Basis(q).scaled(sc)
 
 
 # ------------------------------------------------------------------ presa
@@ -785,6 +789,7 @@ static func cerchio_rune(raggio: float, colore: Color, fisso: bool) -> MeshInsta
 # ------------------------------------------------------------------ scia dei colpi
 ## Colore della scia senza potenziamenti: acciaio, ombra, fiamma, astri.
 const SCIA_DI := {"sword": Color(0.72, 0.86, 1.0), "daggers": Color(0.72, 0.42, 0.98), "fists": Color(1.0, 0.58, 0.22), "staff": Color(0.55, 0.78, 1.0)}
+const SCIA_LUNGA := Color(0.80, 0.88, 1.0)          # le armi lunghe dei mostri: acciaio, non incantesimo
 
 
 class Scia:
@@ -792,7 +797,7 @@ class Scia:
 	## La scia del colpo: una falce di luce che segue la punta dell'arma. Fra un fotogramma e l'altro la lama gira anche di
 	## 60 gradi: l'arco si ricostruisce facendo ruotare la lama fra le due pose (sennò si vedono teli squadrati), e si
 	## accende solo quando la punta corre davvero: niente veli mentre si carica il colpo.
-	const VITA := 0.17
+	var vita := 0.17
 	var arma: Node3D
 	var attiva := false
 	var colore := Color(0.72, 0.86, 1.0):
@@ -803,6 +808,10 @@ class Scia:
 	var _im := ImmediateMesh.new()
 	var _mat := ShaderMaterial.new()
 	var _chi := Vector3.INF         # dov'era il personaggio
+	## Lo scheletro da aspettare. In `_process` le ossa sono ancora quelle del fotogramma prima: con una spada non si nota, ma il ferro di un mostro fa anche due metri a
+	## fotogramma e la scia gli restava staccata dietro. Con questo la lama si prende quando lo scheletro ha finito di muoversi (come la corda dell'arco).
+	var scheletro: Skeleton3D = null
+	var _passato := 0.0             # tempo passato e non ancora disegnato
 
 	func _init() -> void:
 		mesh = _im
@@ -812,13 +821,29 @@ class Scia:
 		material_override = _mat
 
 	func _process(dt: float) -> void:
+		if scheletro == null:
+			_avanza(dt)
+			return
+		if not scheletro.skeleton_updated.is_connected(_ossa_ferme):
+			scheletro.skeleton_updated.connect(_ossa_ferme)          # qui e non prima: le mani che tengono l'arma si devono essere già legate allo scheletro
+		if _passato > 0.0:
+			_avanza(_passato)          # nel fotogramma prima lo scheletro non si è mosso: la scia svanisce lo stesso
+		_passato = dt
+
+	func _ossa_ferme() -> void:
+		var dt := _passato
+		_passato = 0.0
+		if dt > 0.0 and is_inside_tree():
+			_avanza(dt)
+
+	func _avanza(dt: float) -> void:
 		if not attiva and _campioni.is_empty():
 			_chi = Vector3.INF
 			return
 		global_transform = Transform3D.IDENTITY
 		for c in _campioni:
 			c[2] += dt
-		while not _campioni.is_empty() and _campioni[-1][2] > VITA:
+		while not _campioni.is_empty() and _campioni[-1][2] > vita:
 			_campioni.pop_back()
 		if attiva and is_instance_valid(arma) and dt > 0.0:
 			_campiona(dt)
@@ -847,7 +872,7 @@ class Scia:
 				var t := float(k) / passi
 				var base := (c1[0] as Vector3).cubic_interpolate(c2[0], c0[0], c3[0], t)
 				var punta := base + d1.cubic_interpolate(d2, d0, d3, t).normalized() * lungo
-				var eta := clampf(lerpf(float(c1[2]), float(c2[2]), t) / VITA, 0.0, 1.0)
+				var eta := clampf(lerpf(float(c1[2]), float(c2[2]), t) / vita, 0.0, 1.0)
 				var forza := Color(1, 1, 1, lerpf(float(c1[3]), float(c2[3]), t))
 				# verso la coda la falce si assottiglia sulla punta
 				_im.surface_set_color(forza)

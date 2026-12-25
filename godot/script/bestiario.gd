@@ -4,7 +4,8 @@ extends Node3D
 ##   godot --path godot res://scene/bestiario.tscn --fixed-fps 30 -- [--gruppo=lupi|bestie|spiriti|banditi|statue|capi|tutti]
 ##         [--lista=lupo,orso_nero,...] [--posa=fermo|passo|corsa|attacco|morte] [--colonne=6] [--yaw=0.5] [--notte=1] [--su=0.33: altezza della visuale]
 ##         [--dopo=1.6] [--foto=cartella/nome.png] [--zoom=1] [--mira=1.0] [--nomi=0] [--pesa=1: disegni e triangoli] [--ferite=0.7: quanta vita ha perso]
-## Gli obelischi hanno la loro figura (obelischi.gd) e qui si vedono solo con --lista.
+## Gli obelischi hanno la loro figura (obelischi.gd) e qui si vedono solo con --lista. Per loro --ferite può essere una lista, un valore per figura (0,0.25,0.45,0.65,0.85: i quattro tempi
+## della rottura); --ferite_da=0.6 aspetta tanto prima di ferire (sennò nascono già rotti e il volo non si vede); --canta=1: a quel secondo chiamano i loro.
 ##
 ## La striscia di un gesto (note/gesti.md, «Bestie»): tante copie della stessa figura, ferme a istanti diversi, in una foto sola. Più fitte
 ## attorno al colpo; una pallina rossa segna la bocca, la zampa, il pugno o la lama nell'istante in cui arriva a segno.
@@ -440,10 +441,17 @@ func _process(dt: float) -> void:
 			for e: Entita in _entita:
 				if e.corpo != null:
 					e.corpo.lancia()
-	if _arg.has("ferite") and _t > 0.15:                  # quanta vita ha perso: le crepe dei guerrieri vuoti
+	if _arg.has("ferite") and _t > float(_arg.get("ferite_da", "0.15")):      # quanta vita ha perso: le crepe dei guerrieri vuoti, i pezzi degli obelischi
+		var quante := String(_arg.ferite).split(",")
+		for i in range(_entita.size()):
+			var c: Personaggio = _entita[i].corpo
+			if c != null and c.has_method("stato"):
+				c.call("stato", 1.0 - float(quante[i % quante.size()]))
+	if _arg.has("canta") and _t > float(_arg.canta):      # gli obelischi chiamano i loro
+		_arg.erase("canta")
 		for e: Entita in _entita:
-			if e.corpo != null and e.corpo.has_method("stato"):
-				e.corpo.stato(1.0 - float(_arg.ferite))
+			if e.corpo != null and e.corpo.has_method("ondata"):
+				e.corpo.call("ondata")
 	if posa == "morte" and not _morti and _t > 0.3:
 		_morti = true
 		for e: Entita in _entita:

@@ -11,7 +11,7 @@ foto="$BANCO/foto/$nome.png"; cartella="$BANCO/foto/$nome"; reg="$BANCO/registri
 mkdir -p "$(dirname "$foto")"; rm -f "$foto"        # il nome può avere una cartella: aloni/lama
 posto "$(peso_scena "$scena")"
 case $scena in
-  prova_fx|anteprima_prova|prova_hud|prova_piante|prova_statue|prova_mappa|prova_gesti) mkdir -p "$cartella"; uscita="--cartella=$cartella"; prova="$cartella" ;;
+  prova_fx|anteprima_prova|prova_hud|prova_piante|prova_statue|prova_mappa|prova_gesti|foto_tecniche) mkdir -p "$cartella"; uscita="--cartella=$cartella"; prova="$cartella" ;;
   *) uscita="--foto=$foto"; prova="$foto" ;;
 esac
 godot_foto "${T:-200}" "${RIS:-1400x700}" --fixed-fps "${FPS:-30}" "res://scene/$scena.tscn" -- "$@" "$uscita" > "$reg" 2>&1

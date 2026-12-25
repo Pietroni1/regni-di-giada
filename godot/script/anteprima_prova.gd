@@ -9,6 +9,8 @@ extends Node3D
 ##         [--stat=1]                               stampa disegni e triangoli di ogni visuale
 ##         [--conta=1]                              triangoli di tutta la Prova per famiglia (MultiMesh, stanze, pavimenti)
 ##         [--senza=0,2] [--grigio=1] [--buio=1]    spegne luci finte di un tipo, shader dei pavimenti, luci vere
+##         [--scatta=maglio1 --fotogrammi=48]       la trappola riceve il preavviso (1,6 s) prima di ogni foto: 48 fotogrammi dopo colpisce
+##         [--passata=1]                            con la passata finale dello stile, come nel gioco: i colori si giudicano così
 
 var _arg := {}
 var _cripta: Cripta
@@ -65,6 +67,20 @@ func _ready() -> void:
 		_cupola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_cupola)
 		_env.background_color = tav.basso
+	if _arg.has("passata"):
+		var strato_p := CanvasLayer.new()
+		strato_p.layer = -1
+		add_child(strato_p)
+		var velo := ColorRect.new()
+		velo.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var mp := ShaderMaterial.new()
+		mp.shader = preload("res://shader/tenebra_post.gdshader")
+		var tv: Dictionary = Tenebra.NOTTE_BASE.merged(Tenebra.TAVOLOZZE.get(id, {}), true)
+		for k in ["ombra", "mezzo", "luce", "forza", "soglia", "colore", "contrasto", "scuro", "fondo", "bordi", "nitidezza"]:
+			if tv.has(k):
+				mp.set_shader_parameter(k, tv[k])
+		velo.material = mp
+		strato_p.add_child(velo)
 	_cam = Camera3D.new()
 	_cam.fov = 60.0
 	_cam.far = 400.0
@@ -144,6 +160,8 @@ func _gira() -> void:
 			var o := String(_arg.omino).split(",")
 			RenderingServer.global_shader_parameter_set("chi_gioca", Vector4(float(o[0]), 1.1, float(o[1]), 2.3))
 			RenderingServer.global_shader_parameter_set("da_dove", _cam.position)
+		if _arg.has("scatta"):
+			_cripta.scatta(String(_arg.scatta), 1.6)
 		await _foto(p[0])
 	if _arg.has("alto"):
 		var b1: Array = _cripta.composta.boundsMin

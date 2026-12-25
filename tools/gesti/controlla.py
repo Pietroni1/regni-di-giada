@@ -25,7 +25,8 @@ def _segm(p, a, b):
 
 def _quando(m, dove):
     f = np.flatnonzero(dove)
-    return '%.2f–%.2f s' % (f[0] / M.FPS, f[-1] / M.FPS) if len(f) else ''
+    pezzi = np.split(f, np.flatnonzero(np.diff(f) > 1) + 1) if len(f) else []
+    return ', '.join('%.2f–%.2f' % (x[0] / M.FPS, x[-1] / M.FPS) if len(x) > 1 else '%.2f' % (x[0] / M.FPS) for x in pezzi) + ' s' if len(f) else ''
 
 
 def _tratti(m, dove, minimo):
@@ -67,10 +68,10 @@ def colpisce(m, voce):
 
 
 def visto(m, t):
-    """Quanta parte dell'arma (o del pugno) si vede guardando il personaggio di spalle, come in gioco."""
+    """Quanta parte dell'arma (o del pugno) si vede guardando il personaggio di spalle, come in gioco; le armi lunghe sono dei mostri, che si guardano da davanti."""
     f = min(int(round(t * M.FPS)), len(m.q) - 1)
     gq, gp = (x[f] for x in m.mondo())
-    cam = A.Camera('dietro', 60, 260, 260, (0, 1.1, 0.2))
+    cam = A.Camera('fronte', 60, 460, 460, (0, 1.4, 0.2)) if m.arma in M.LUNGHE else A.Camera('dietro', 60, 260, 260, (0, 1.1, 0.2))
     tela = A.Tela(cam)
     A.figura(tela, gq, gp, '')
     si = tot = 0
@@ -87,6 +88,48 @@ def visto(m, t):
                 tot += 1
                 si += q[2] + 0.05 * cam.pxm > tela.z[y, x]
     return si / max(tot, 1)
+
+
+def lunga(m, voce, gq, gp, avvisi):
+    """Le armi lunghe: la sinistra che dice di tenere l'asta la tiene davvero; l'asta non passa attraverso ciò che chi le usa porta sulla schiena
+    (lo schienale di pietra del re delle Vestigia: A.SCHIENA); il ferro corre di taglio, il maglio di faccia. Rende fin dove arriva: metri dal centro della
+    figura, a scala 1, a cui tocca ancora chi gioca (un palo di 20 cm dritto davanti)."""
+    pr, h, k = PRESE[('R', m.arma)], O['hand_R'], O['chest']
+    o, l = gp[:, h] + qv(gq[:, h], pr['centro']), qv(gq[:, h], pr['lama'])
+    su, giu = MISURE[m.arma]
+    tiene = getattr(m, 'sinistra', None)
+    if tiene is not None:
+        d = m.pugno('L') - o
+        t = (tiene > 0.97) & (np.linalg.norm(d - l * np.sum(d * l, -1, keepdims=True), axis=-1) > 0.055)
+        if t.sum() > 2:
+            avvisi.append('la sinistra non arriva all\'asta a %s' % _quando(m, t))
+    r = qm(gq[:, k], qi(M.CORPO.GQ[k]))
+    vicino = np.full(len(m.q), 9.0)
+    for a, b, q in A.SCHIENA:
+        pa, pb = (gp[:, k] + qv(r, np.array(z) - M.CORPO.GP[k]) for z in (a, b))
+        for x in np.linspace(0, 1, 13):
+            vicino = np.minimum(vicino, _segm(pa * (1 - x) + pb * x, o - l * giu, o + l * su))
+    if vicino.min() < 0.075:
+        avvisi.append('l\'asta passa a %.0f cm dallo schienale a %s' % (100 * vicino.min(), _quando(m, vicino < 0.075)))
+    if voce['scia'] and m.arma != 'asta':
+        v = np.gradient(o + l * su * 0.85, axis=0) * M.FPS
+        v = v - l * np.sum(v * l, -1, keepdims=True)
+        corre = np.linalg.norm(v, axis=-1)
+        c = np.sum(v * qv(gq[:, h], pr['taglio']), -1) / np.maximum(corre, 1e-6)
+        t = (np.arange(len(c)) >= voce['scia'][0] * M.FPS) & (np.arange(len(c)) <= voce['scia'][1] * M.FPS) & (corre > 14)
+        if t.any() and c[t].min() < 0.6:
+            avvisi.append('il ferro arriva di piatto (%.2f) a %s' % (c[t].min(), _quando(m, t & (c < 0.6))))
+    if not voce['scia']:
+        return 0.0
+    # fra un fotogramma e l'altro il ferro fa anche 70 cm: in mezzo si interpola
+    t = np.arange(voce['scia'][0], voce['scia'][1] + 0.03, 1 / 480)
+    oo, ll = (np.stack([np.interp(t, np.arange(len(q)) / M.FPS, q[:, i]) for i in range(3)], 1) for q in (o, l))
+    p = oo[:, None] + M.qn(ll)[:, None] * np.linspace(su - 0.45, su, 12)[None, :, None]
+    lato = np.abs(p[..., 0])
+    arriva = float(np.where(lato < 0.2, p[..., 2] + np.sqrt(np.maximum(0.04 - lato ** 2, 0)), 0.0).max())
+    if voce['fino'] and arriva < voce['fino']:
+        avvisi.append('dice di arrivare a %.2f m (`fino`), ma il ferro si ferma a %.2f' % (voce['fino'], arriva))
+    return arriva
 
 
 def esamina(nome):
@@ -139,12 +182,12 @@ def esamina(nome):
         prima = v[:max(1, i - 6)]
         if prima.size > 6 and v[max(0, i - 5):i + 5].max() < 2.0 * np.median(prima) and not voce['corda']:
             avvisi.append('il colpo non scatta: %.0f m/s contro %.0f della carica' % (v[max(0, i - 5):i + 5].max(), np.median(prima)))
-        limite = {'sword': 55, 'staff': 45, 'daggers': 34, 'fists': 24}.get(m.arma, 40)
+        limite = {'sword': 55, 'staff': 45, 'daggers': 34, 'fists': 24, 'asta': 44, 'falce': 44}.get(m.arma, 40)
         if voce['arma'] != 'bow' and v.max() > limite:
             avvisi.append('il colpo è troppo veloce per vederlo: %.0f m/s (al più %d): allarga il tratto del colpo' % (v.max(), limite))
         dati['visto'] = float(np.mean([visto(m, t) for t in np.clip(np.array([s - 0.18, s - 0.08, s, s + 0.08]), 0, m.dura)]))
         if dati['visto'] < 0.45:
-            avvisi.append('di spalle l\'arma si vede poco: %d%%' % (100 * dati['visto']))
+            avvisi.append('%s l\'arma si vede poco: %d%%' % ('da davanti' if m.arma in M.LUNGHE else 'di spalle', 100 * dati['visto']))
     # i piedi
     if not voce['sella']:
         for s in 'LR':
@@ -171,6 +214,9 @@ def esamina(nome):
         o, l = gp[:, h] + qv(gq[:, h], pr['centro']), qv(gq[:, h], pr['lama'])
         su, giu = MISURE[m.arma]
         basso = np.minimum((o + l * su)[:, 1], (o - l * giu)[:, 1])
+        if m.arma == 'maglio':          # la testa del maglio è lunga: tocca terra prima della cima
+            f = qv(gq[:, h], pr['taglio'])
+            basso = np.min([basso] + [(o + l * k + f * z)[:, 1] for k in (1.05, 1.42) for z in (-0.28, 0.28)], 0)
         if basso.min() < -0.05 and not voce['sella']:
             avvisi.append('arma sotto terra di %.0f cm a %.2f s' % (-100 * basso.min(), np.argmin(basso) / M.FPS))
         ks = np.linspace(-giu, su, 16) if m.arma != 'bow' else np.linspace(-0.4, 0.4, 7)
@@ -182,6 +228,8 @@ def esamina(nome):
             t = d < raggio
             if t.any():
                 (gravi if d.min() < raggio * 0.55 and t.sum() > 2 else avvisi).append('l\'arma (%s) entra nel corpo: %s, a %s' % (s, cosa, _quando(m, t)))
+    if m.arma in M.LUNGHE:
+        dati['arriva'] = lunga(m, voce, gq, gp, avvisi)
     for s in 'LR':
         t = _segm(m.pugno(s), *torso) < 0.13
         if t.sum() > 2:
@@ -213,8 +261,9 @@ def main():
         gravi, avvisi, d = esamina(n)
         v = G.GESTI[n]
         tanti += len(gravi)
-        print('%s %-24s %-8s %.2f s  segni %-16s punta %4.0f m/s a %.2f%s' % ('✗' if gravi else '!' if avvisi else '✓', n, v['arma'], d.get('dura', 0),
-              ' '.join('%.2f' % s for s in v['segni']) or '—', d.get('max', 0), d.get('quando', 0), '  si vede %d%%' % (100 * d['visto']) if 'visto' in d else ''))
+        print('%s %-24s %-8s %.2f s  segni %-16s punta %4.0f m/s a %.2f%s%s' % ('✗' if gravi else '!' if avvisi else '✓', n, v['arma'], d.get('dura', 0),
+              ' '.join('%.2f' % s for s in v['segni']) or '—', d.get('max', 0), d.get('quando', 0), '  si vede %d%%' % (100 * d['visto']) if 'visto' in d else '',
+              '  arriva a %.2f m' % d['arriva'] if d.get('arriva') else ''))
         for g in gravi:
             print('    ✗', g)
         for a in avvisi:

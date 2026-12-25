@@ -150,4 +150,4 @@
   legno, i più grossi d'ottone, con la brace nella scanalatura; **Mistico** otto lune che mentre girano crescono e calano, con mari e crateri. Restano indietro quando si corre (fino a
   0,6 m) e si allargano quando si colpisce (`Personaggio.impegnato`). Un disegno per figura, i movimenti li fa lo shader, spariscono a 48 m; in sella il giro si allarga col
   destriero ma i pezzi no (lo shader divide per la scala del nodo). Le misure sono da vista di spalle a nove metri: a tre metri le lame parevano larghe, a nove erano fili.
-  Del Mistico è andato via anche il giro di lucine rasente a terra. `Equip.cerchio_rune` resta solo per gli obelischi vecchi e il rito del Tempio, finché non sono scolpiti.
+  Del Mistico è andato via anche il giro di lucine rasente a terra. `Equip.cerchio_rune` resta solo per il rito del Tempio, finché non è scolpito.

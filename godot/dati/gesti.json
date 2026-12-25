@@ -97,5 +97,20 @@
  "dardi_astri": {"dura": 1.0, "segni": [0.3], "libero": 0.66, "scia": [0.0, 0.0]},
  "velo_stelle": {"dura": 1.1, "segni": [0.4], "libero": 0.76, "scia": [0.22, 0.5]},
  "cometa": {"dura": 1.35, "segni": [0.72], "libero": 1.02, "scia": [0.58, 0.82]},
- "pioggia_stelle": {"dura": 2.1, "segni": [0.42, 0.92, 1.42], "libero": 0.8, "scia": [0.16, 0.5]}
+ "pioggia_stelle": {"dura": 2.1, "segni": [0.42, 0.92, 1.42], "libero": 0.8, "scia": [0.16, 0.5]},
+ "falce_1": {"dura": 1.583, "segni": [0.54], "libero": 1.08, "scia": [0.38, 0.78], "intero": 0.65, "due": [0.267, 1.083]},
+ "maglio_1": {"dura": 1.633, "segni": [0.55], "libero": 1.12, "scia": [0.42, 0.63], "intero": 0.65, "terra": 0.6, "due": [0.267, 1.183]},
+ "asta_1": {"dura": 1.433, "segni": [0.5], "libero": 1.02, "scia": [0.38, 0.62], "intero": 0.65, "fino": 2.85, "due": [0.25, 0.967]},
+ "asta_1_lungo": {"dura": 1.517, "segni": [0.52], "libero": 1.08, "scia": [0.38, 0.63], "intero": 0.65, "due": [0.25, 1.067]},
+ "falce_2": {"dura": 1.617, "segni": [0.53], "libero": 1.08, "scia": [0.41, 0.7], "intero": 0.65, "due": [0.267, 1.15]},
+ "falce_3": {"dura": 1.6, "segni": [0.53], "libero": 1.08, "scia": [0.41, 0.76], "intero": 0.65, "due": [0.283, 1.117]},
+ "maglio_2": {"dura": 1.683, "segni": [0.55], "libero": 1.14, "scia": [0.44, 0.76], "intero": 0.65, "due": [0.3, 1.2]},
+ "asta_2": {"dura": 1.433, "segni": [0.46], "libero": 0.98, "scia": [0.34, 0.64], "intero": 0.65, "fino": 2.55, "due": [0.25, 1.0]},
+ "falce_area": {"dura": 2.7, "segni": [1.5], "libero": 2.12, "scia": [1.28, 1.62], "intero": 0.65, "due": [0.267, 2.267]},
+ "falce_mira": {"dura": 2.667, "segni": [1.5], "libero": 2.06, "scia": [1.37, 1.67], "intero": 0.65, "due": [1.283, 2.15]},
+ "maglio_area": {"dura": 2.767, "segni": [1.5], "libero": 2.16, "scia": [1.3, 1.6], "intero": 0.65, "due": [0.267, 2.3]},
+ "maglio_mira": {"dura": 2.717, "segni": [1.5], "libero": 2.14, "scia": [1.38, 1.72], "intero": 0.65, "due": [0.25, 2.2]},
+ "asta_mira": {"dura": 2.617, "segni": [1.5], "libero": 2.04, "scia": [1.38, 1.62], "intero": 0.65, "due": [0.25, 2.167]},
+ "asta_area": {"dura": 2.683, "segni": [1.5], "libero": 2.1, "scia": [1.28, 1.62], "intero": 0.65, "due": [0.267, 2.233]},
+ "cerbottana_1": {"dura": 1.383, "segni": [0.53], "libero": 0.98, "intero": 0.65, "due": [0.283, 0.75]}
 }

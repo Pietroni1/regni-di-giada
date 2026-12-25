@@ -19,6 +19,11 @@ const CARICHE := {
 	"sword": {"area": ["martello_monte", 0.17, 0.23], "mira": ["spada_3", 0.28, 0.35]},
 	"staff": {"area": ["giudizio_cielo", 0.27, 0.36], "mira": ["bastone_1", 0.26, 0.31]},
 	"bow": {"area": ["arco_1", 0.40, 0.46], "mira": ["arco_1", 0.40, 0.46]},
+	# le armi lunghe dei mostri (famiglia_arma): cariche disegnate apposta, con un tratto lungo in cui l'arma trema
+	"asta": {"area": ["asta_area", 0.40, 1.20], "mira": ["asta_mira", 0.40, 1.20]},
+	"falce": {"area": ["falce_area", 0.40, 1.20], "mira": ["falce_mira", 0.56, 1.20]},          # (`mira` leva l'arma in due tempi: arriva in cima a 0,56)
+	"maglio": {"area": ["maglio_area", 0.40, 1.20], "mira": ["maglio_mira", 0.40, 1.20]},
+	"cerbottana": {"mira": ["cerbottana_1", 0.36, 0.46]},          # la canna alla bocca, il petto che si gonfia
 }
 const SU := [
 	["parameters/su_0/active", "parameters/su_0/internal_active", "parameters/su_0/fade_in_remaining", "parameters/su_0/fade_out_remaining", "parameters/gesto_su_0/current_position"],
@@ -46,8 +51,11 @@ var colpito_da := Vector3.INF             # da dove è arrivato l'ultimo colpo, 
 var attacchi: Array = ["spada_1", "spada_2", "spada_3"]
 var _lancio := "magia"
 var famiglia := ""               # di chi sono i gesti: "" le persone, sennò la specie o il file della creatura (gesti.gd)
+var famiglia_arma := ""          # l'arma lunga di un mostro: `asta`, `falce`, `maglio` o `cerbottana` (arma_lunga). In mano sta come un bastone, ma colpisce coi gesti suoi
 var ritmo := 0.0                 # ogni quanti secondi attacca (0 = non si sa): un gesto più lungo si affretta, uno più corto resta com'è
 var _a_segno := 0                # millisecondi dell'orologio: quando il gesto in corso arriva a segno
+var _a_terra := 0                # … quando il ferro batte a terra (gesti.json, `terra`; 0 = non ci arriva)
+var batte := Callable()          # chi vuole saperlo in quell'istante: polvere, sassi e tonfo (Gioco._ferro_a_terra)
 var _fine_gesto := 0             # … quando finisce
 var _da_libero := 0              # … da quando può partirne un altro senza tagliare niente che conti
 var _tecnica_fino := 0           # … lo stesso, se è il gesto di una tecnica
@@ -76,6 +84,9 @@ var _entra := [0.1, 0.1]               # in quanti secondi entra il gesto di ogn
 var _posto := 0                        # … e quale è in uso
 var _gambe := false                    # il gesto in corso muove anche le gambe
 var _intero := 0                       # … e le muove fino a questo istante anche se si cammina o si è in sella (scatti, salti, giri)
+var _inizio := 0                       # quando è partito il gesto in corso
+var bersaglio_a := 0.0                 # quanto dista chi sta per colpire, in metri della figura a scala 1 (Entita.guarda; 0 = non si sa) …
+var bersaglio_scappa := false          # … e se gli sta correndo via
 var _prepara := false                  # sta preparando un incantesimo (gesto ad anello)
 var _nei_posti := ["", ""]             # il gesto che sta in ogni posto (vedi _dopo_animazione)
 var _i_hips := -1
@@ -374,6 +385,8 @@ func _crea_albero(radice: Node3D) -> void:
 func _attacchi_di(tipo: String) -> Array:
 	var r: Array = []
 	var nome := String(NOMI_ARMI.get(tipo, "spada"))
+	if famiglia_arma != "" and player.has_animation(famiglia_arma + "_1"):
+		nome = famiglia_arma
 	while player.has_animation("%s_%d" % [nome, r.size() + 1]):
 		r.append("%s_%d" % [nome, r.size() + 1])
 	return r if not r.is_empty() else ATTACCHI.get(tipo, ATTACCHI.sword)
@@ -381,9 +394,9 @@ func _attacchi_di(tipo: String) -> Array:
 
 ## La posa di chi è pronto a colpire, con la sua arma in mano.
 func _guardia() -> String:
-	var sua := "guardia_" + String(NOMI_ARMI.get(_tipo_arma, ""))
-	if player.has_animation(sua):
-		return sua
+	for quale in [famiglia_arma, String(NOMI_ARMI.get(_tipo_arma, ""))]:
+		if player.has_animation("guardia_" + quale):
+			return "guardia_" + quale
 	return "guardia" if player.has_animation("guardia") else "fermo"
 
 
@@ -719,6 +732,29 @@ func _metti_arma(tipo: String, grado: int) -> void:
 		_scie.append(sc)
 
 
+## Un'arma lunga da mostro (Mostri.LUNGHE): attacchi, cariche e guardia sono quelli della `quale` famiglia; quelli che non ci sono restano del bastone.
+## ferro: da dove a dove va il ferro lungo l'asta (metri dalla presa): la scia nasce lì, d'acciaio e più lenta a svanire. `volta`: di quanto l'arma gira
+## su sé stessa mentre colpisce (radianti), quando il suo filo sta da un'altra parte.
+func arma_lunga(quale: String, ferro: Vector2, volta := 0.0) -> void:
+	famiglia_arma = quale
+	attacchi = _attacchi_di(_tipo_arma)
+	for a: Node3D in armi:
+		a.set_meta("lama", [Vector3(0, ferro.x, 0), Vector3(0, ferro.y, 0)])
+		if a is Equip.Piombo:
+			(a as Equip.Piombo).volta = volta
+	for sc: Equip.Scia in _scie:
+		sc.colore = Equip.SCIA_LUNGA
+		sc.vita = 0.26
+		sc.scheletro = scheletro
+	if _albero != null:
+		((_albero.tree_root as AnimationNodeBlendTree).get_node("a_guardia") as AnimationNodeAnimation).animation = _guardia()
+
+
+## Dov'è adesso la cima dell'arma lunga, nel mondo.
+func ferro() -> Vector3:
+	return (armi[0] as Node3D).to_global((armi[0].get_meta("lama") as Array)[1]) if famiglia_arma != "" and not armi.is_empty() else global_position
+
+
 ## Tensione dell'arco (0 = a riposo, 1 = teso alla guancia): muove le braccia e la corda.
 func imposta_tiro(v: float) -> void:
 	_tiro = v
@@ -751,7 +787,12 @@ func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
 
 ## Ha in mano un'arma che tocca chi colpisce?
 func da_vicino() -> bool:
-	return _tipo_arma in ["sword", "daggers", "fists"]
+	return _tipo_arma in ["sword", "daggers", "fists"] or batte_col_ferro()
+
+
+## Ha un'arma lunga che batte? La cerbottana soffia.
+func batte_col_ferro() -> bool:
+	return famiglia_arma in ["asta", "falce", "maglio"]
 
 
 ## Da dove parte quello che lancia, nel mondo: la cima del bastone, l'arco, la lama destra, in mezzo ai pugni. Vector3.INF se non si sa.
@@ -999,6 +1040,10 @@ func muovi(velocita: float, dt: float) -> void:
 			(sc as Equip.Scia).attiva = colpisce
 	if _tende != Vector2.ZERO and _albero != null and not morto:
 		_tendi(adesso)
+	if _a_terra > 0 and adesso >= _a_terra:
+		_a_terra = 0
+		if batte.is_valid():
+			batte.call()
 	if _sosta > 0 and adesso >= _sosta:
 		_sosta = 0
 		_andatura(1.0)
@@ -1101,10 +1146,12 @@ func fai(n: String, entro := 0.0) -> float:
 	if not m.is_empty():
 		vel = minf(vel, Gesti.FRETTA)
 	var ora := Gesti.ora()
+	_inizio = ora
 	var in_corso := ora < _fine_gesto
 	var segno := Gesti.segno(nome, famiglia)
 	segno = (segno if segno >= 0.0 else A_SEGNO.get(nome, 0.25) * vel) / vel
 	_a_segno = ora + int(1000.0 * segno)
+	_a_terra = ora + int(1000.0 * float(m.terra) / vel) if m.has("terra") else 0
 	_fine_gesto = ora + int(1000.0 * lunga / vel)
 	_da_libero = ora + int(1000.0 * float(m.get("libero", lunga * 0.8)) / vel)
 	var scia: Array = m.get("scia", [])
@@ -1117,7 +1164,8 @@ func fai(n: String, entro := 0.0) -> float:
 	if _albero != null:
 		var prima := _posto
 		_posto = 1 - _posto
-		_intero = ora + int(1000.0 * float(m.get("intero", 0.0)) / vel)
+		# un mostro con l'arma lunga pianta i piedi anche se è appena arrivato di corsa, ma non se deve ancora rincorrere (vedi `spostato`)
+		_intero = 0 if famiglia_arma != "" and bersaglio_scappa else ora + int(1000.0 * float(m.get("intero", 0.0)) / vel)
 		_gambe = not (_muove or in_sella) or _intero > ora      # in sella e camminando il gesto prende solo la parte alta: le gambe restano dove sono
 		# chi taglia a metà un altro gesto ci mette un po' di più a entrare, sennò l'arma tornava in guardia in un lampo; mai però oltre metà della carica
 		_entra[_posto] = clampf(segno * 0.4, 0.1, 0.18) if in_corso else 0.1
@@ -1152,11 +1200,19 @@ func ferma_sul_colpo(secondi: float) -> void:
 	_fine_gesto += ms
 	_da_libero += ms
 	_scia.y += ms
+	if _a_terra > ora:
+		_a_terra += ms
 	if _tecnica_fino > ora:
 		_tecnica_fino += ms
 	if _intero > ora:
 		_intero += ms
 	_andatura(0.04)
+
+
+## Il server l'ha mosso: chi sta colpendo con un'arma lunga sta ancora rincorrendo, e le gambe tornano a correre. Nei primi due decimi no: è la strada con cui è arrivato.
+func spostato() -> void:
+	if famiglia_arma != "" and _intero > 0 and Gesti.ora() > _inizio + 200:
+		_intero = 0
 
 
 ## Il gesto in corso va a `quanto` della sua velocità.
@@ -1168,10 +1224,14 @@ func _andatura(quanto: float) -> void:
 ## Il colpo grosso di un mostro, che parte fra `ms`: il gesto dell'arma si carica, resta in posa tendendosi e scatta in modo da arrivare a segno
 ## proprio allora. Chi non ha un gesto adatto (o non ha un corpo umano) fa il suo lancio.
 func carica_colpo(ms: float, area := false) -> void:
-	var c: Array = CARICHE.get(_tipo_arma, {}).get("area" if area else "mira", [])
+	var come := "area" if area else "mira"
+	var c: Array = CARICHE.get(famiglia_arma, {}).get(come, [])
+	if player == null or c.is_empty() or not player.has_animation(String(c[0])):
+		c = CARICHE.get(_tipo_arma, {}).get(come, [])
 	if _albero == null or morto or c.is_empty() or not player.has_animation(String(c[0])):
 		prepara_lancio(ms)
 		return
+	bersaglio_scappa = false                  # chi carica il colpo grosso sta fermo
 	var dopo := maxi(0, int(ms - fai(String(c[0])) * 1000.0))
 	_tende = Vector2(float(c[1]), float(c[2]))
 	_a_segno += dopo
@@ -1215,7 +1275,12 @@ func _peso_gesto(k: int) -> float:
 ## - il bastone segue la mano invece di stare a piombo, e la mano tiene la corda dell'arco da quando a quando dice il gesto (`corda`);
 ## - nei colpi a due mani la sinistra sta davvero sull'arma, su ogni corpo (`due`: vedi PosaArma._seconda_mano).
 func _dopo_animazione(sk: Skeleton3D) -> void:
-	if sk == null or _albero == null or (Gesti.ora() > _fine_gesto + 400 and not _corda_era):
+	if sk == null or _albero == null:
+		return
+	if not _albero.active and famiglia_arma != "" and not armi.is_empty():        # le strisce del bestiario tengono fermo il gesto nudo: anche lì l'arma segue la mano
+		(armi[0] as Equip.Piombo).quanto = _a_piombo(0.0 if Gesti.di(player.assigned_animation).is_empty() else 1.0)
+		return
+	if Gesti.ora() > _fine_gesto + 400 and not _corda_era:
 		return
 	var qui := sk.get_bone_pose_rotation(_i_hips)
 	var voluto := qui
@@ -1336,6 +1401,7 @@ func smetti() -> void:
 		for strato in ["giu", "su"]:
 			_chiedi(strato, _posto, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	_fine_gesto = mini(_fine_gesto, Gesti.ora())
+	_a_terra = 0
 	_tende = Vector2.ZERO
 	_prepara = false
 	_tecnica_fino = 0
@@ -1359,11 +1425,21 @@ func scuoti(x: float, y: float) -> void:
 	_spinta_v += Vector2(x, y)
 
 
+## Chi sta più in là di dove arriva questo attacco (`fino`, in gesti.json) si colpisce con uno che ci arriva: l'affondo dell'arma, o quello lungo.
+func _che_arriva(gesto: String) -> String:
+	if famiglia_arma == "" or player == null:
+		return gesto
+	for quale: String in [gesto, famiglia_arma + "_1", famiglia_arma + "_1_lungo"]:
+		if player.has_animation(quale) and bersaglio_a <= float(Gesti.di(quale).get("fino", INF)):
+			return quale
+	return gesto
+
+
 ## L'attacco normale: i gesti dell'arma uno dopo l'altro. Rende fra quanti secondi arriva a segno.
 func attacca() -> float:
 	if attacchi.is_empty():
 		return 0.0
-	var gesto: String = attacchi[_att_i % attacchi.size()]
+	var gesto := _che_arriva(attacchi[_att_i % attacchi.size()])
 	if in_sella and player != null and player.has_animation("sella_" + String(NOMI_ARMI.get(_tipo_arma, ""))):
 		gesto = "sella_" + String(NOMI_ARMI[_tipo_arma])
 	_att_i += 1

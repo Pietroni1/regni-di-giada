@@ -155,8 +155,8 @@ def tieni_interi(p, fac, minimo):
 
 
 # ------------------------------------------------------------------ meno triangoli dove non servono
-def snellisci(p, n, c, fac, quanti, peso_colori=0.35, peso_normali=0.25):
-    """Riduce a `quanti` triangoli. Rende gli indici dei vertici tenuti e le facce nuove. A ogni giro si chiudono insieme molti spigoli lontani fra loro
+def snellisci(p, n, c, fac, quanti, peso_colori=0.35, peso_normali=0.25, importa=None):
+    """Riduce a `quanti` triangoli. Rende gli indici dei vertici tenuti e le facce nuove. `importa`: per vertice, quanto conta (gli occhi e la bocca di un volto più della nuca). A ogni giro si chiudono insieme molti spigoli lontani fra loro
     (ognuno il meno caro dei suoi dintorni), scegliendo quale dei due capi resta: i vertici non si spostano mai."""
     N = len(p); fac = fac.astype(np.int64).copy()
     a, b, d = p[fac[:, 0]], p[fac[:, 1]], p[fac[:, 2]]
@@ -171,12 +171,14 @@ def snellisci(p, n, c, fac, quanti, peso_colori=0.35, peso_normali=0.25):
     while len(fac) > quanti and giri < 900:
         giri += 1
         lati = np.concatenate([fac[:, [0, 1]], fac[:, [1, 2]], fac[:, [2, 0]]])
-        lati = np.sort(lati, 1); k = np.unique(lati[:, 0] * N + lati[:, 1]); A, B = k // N, k % N
+        k = np.sort(np.minimum(lati[:, 0], lati[:, 1]) * N + np.maximum(lati[:, 0], lati[:, 1])); k = k[np.concatenate([[True], k[1:] != k[:-1]])]; A, B = k // N, k % N
         q = Q[A] + Q[B]
         eA = np.einsum("ij,ijk,ik->i", p4[A], q, p4[A]); eB = np.einsum("ij,ijk,ik->i", p4[B], q, p4[B])     # che cosa costa tenere A, o B
         lungo2 = ((p[A] - p[B]) ** 2).sum(1)
         extra = lungo2 * lungo2 * (peso_normali * (1 - (n[A] * n[B]).sum(1)) + peso_colori * ((c[A] - c[B]) ** 2).sum(1) + 2e-4)
         tieni_a = eA < eB; costo = np.where(tieni_a, eA, eB) + extra
+        if importa is not None:
+            costo = costo * (importa[A] + importa[B]) * 0.5
         if len(vietati):
             costo[np.isin(k, vietati)] = np.inf
         costo = costo * (1 + 1e-6 * caso.random(len(costo))) + 1e-24 * caso.random(len(costo))

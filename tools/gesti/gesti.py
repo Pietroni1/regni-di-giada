@@ -1,27 +1,31 @@
 # -*- coding: utf-8 -*-
-"""gesti.py — l'elenco dei gesti e come si costruiscono. Ogni classe ha il suo file (lama.py, ombra.py, monaco.py, mistico.py): una funzione per
-gesto, con davanti `@gesto(nome, arma, …)`, che rende un Moto. Le regole e le misure: note/gesti.md; gli strumenti: LEGGIMI.md."""
+"""gesti.py — l'elenco dei gesti e come si costruiscono. Ogni classe ha il suo file (lama.py, ombra.py, monaco.py, mistico.py), i mostri con un'arma lunga
+il loro (lunghe.py): una funzione per gesto, con davanti `@gesto(nome, arma, …)`, che rende un Moto. Le regole e le misure: note/gesti.md; gli strumenti:
+LEGGIMI.md."""
 import importlib
 import os
 import numpy as np
 import moto as M
 
-CLASSI = ['lama', 'ombra', 'monaco', 'mistico']
+CLASSI = ['lama', 'ombra', 'monaco', 'mistico', 'lunghe']
 GUARDIE = {'sword': 'guardia_spada', 'daggers': 'guardia_pugnali', 'bow': 'guardia_arco', 'fists': 'guardia_pugni', 'staff': 'guardia_bastone'}
+GUARDIE.update({a: 'guardia_bastone' for a in M.LUNGHE + (M.CANNA,)})          # da fermi i mostri con un'arma lunga stanno come il Mistico: arma diritta, sinistra aperta
 GESTI = {}
 _fatti = {}
 
 
-def gesto(nome, arma, segni=(), scia=None, libero=None, anello=False, sella=False, corda=None, freccia=None, mano=None, da=None, intero=None):
+def gesto(nome, arma, segni=(), scia=None, libero=None, anello=False, sella=False, corda=None, freccia=None, mano=None, da=None, intero=None, terra=None, fino=None):
     """Dichiara un gesto.  segni: quando arriva a segno (secondi; uno o più)   scia: [da, a] in cui l'arma lascia la scia   libero: da quando se ne può
     fare un altro (se non lo si dice: ultimo segno + 0,35)   anello: gira finché serve (guardie, `lancio`)   sella: solo dalla vita in su, seduti
     corda: [da, a] in cui la mano tiene la corda dell'arco   freccia: da quando la freccia è in mano (prima della corda)
     mano: che cosa colpisce, per i controlli ('R', 'L', 'piede_R', …; se non lo si dice: l'arma)
     da: il gesto ad anello da cui si parte, se non è la guardia (chi rilascia un incantesimo parte da `lancio`)
-    intero: fino a quell'istante comanda anche le gambe pure se chi gioca cammina (scatti, salti, giri su sé stessi)"""
+    intero: fino a quell'istante comanda anche le gambe pure se chi gioca cammina (scatti, salti, giri su sé stessi)
+    terra: quando il ferro batte a terra, se non è lo stesso istante in cui arriva a segno: polvere, sassi e tonfo partono lì
+    fino: fin dove arriva, in metri dal centro della figura a scala 1; chi sta più in là il gioco lo colpisce con `NOME_lungo`"""
     def dentro(f):
         GESTI[nome] = dict(fn=f, arma=arma, segni=[round(float(x), 3) for x in segni], scia=scia, libero=libero, anello=anello, sella=sella,
-                           corda=corda, freccia=freccia, mano=mano, da=da, intero=intero, file=os.path.basename(f.__code__.co_filename))
+                           corda=corda, freccia=freccia, mano=mano, da=da, intero=intero, terra=terra, fino=fino, file=os.path.basename(f.__code__.co_filename))
         return f
     return dentro
 
@@ -67,6 +71,10 @@ def misure(nome):
         d['corda'] = [round(float(x), 3) for x in v['corda']]
     if v['intero'] is not None:
         d['intero'] = round(min(m.dura, float(v['intero'])), 3)
+    if v['terra'] is not None:
+        d['terra'] = round(float(v['terra']), 3)
+    if v['fino'] is not None:
+        d['fino'] = round(float(v['fino']), 3)
     if v['freccia'] is not None:
         d['freccia'] = round(float(v['freccia']), 3)
     due = due_mani(m, v['arma'])
@@ -78,7 +86,7 @@ def misure(nome):
 def due_mani(m, arma):
     """[da, a]: il tratto in cui la sinistra tiene la stessa arma della destra (il pugno sta sull'asse). I gesti sono disegnati sulle spalle dell'uomo: agli
     altri corpi arrivano solo le rotazioni, e sulla donna la sinistra passava una spanna oltre il manico. Il client in quel tratto ce la riporta."""
-    if arma not in ('sword', 'staff'):
+    if arma not in ('sword', 'staff', M.CANNA) + M.LUNGHE:
         return None
     gq, _ = m.mondo()
     asse = M.qv(gq[:, M.O['hand_R']], M.PRESE[('R', arma)]['lama'])

@@ -514,6 +514,29 @@ func _sopra(d: Entita) -> Vector3:
 	return p
 
 
+## La testa del maglio è arrivata a terra dopo un attacco normale (Personaggio.batte): sassi, polvere, il tonfo e un tremito, tanto più forti quanto più chi
+## lo porta è grande e vicino. Il colpo grosso ha lo schianto suo (`slam`).
+func _ferro_a_terra(s: Entita) -> void:
+	if not is_instance_valid(s) or s.corpo == null or s.morto or me == null:
+		return
+	var lontano := s.global_position.distance_to(me.global_position)
+	if lontano > 45.0:
+		return
+	var grande := s.corpo.scale.x
+	lotta.tonfo(_sassi_del_ferro(s, 0.45), grande)
+	fx.scuoti(0.13 * grande * clampf(1.6 - lontano / (4.0 + 3.0 * grande), 0.0, 1.0))
+
+
+## Dove arriva il ferro saltano sassi e polvere: oggetti veri, mai cerchi disegnati. Rende il punto a terra.
+func _sassi_del_ferro(s: Entita, quanto: float) -> Vector3:
+	var ferro := s.corpo.ferro()
+	var qui := Dati.suolo(ferro.x, ferro.z)
+	var grande := s.corpo.scale.x
+	fx.schegge(qui, int(18.0 * quanto), 3.0 + 2.0 * quanto + 2.0 * grande * quanto)
+	fx.polvere(qui, (1.2 + 0.7 * grande) * lerpf(0.6, 1.0, quanto), int(16.0 * quanto))
+	return qui
+
+
 ## Un colpo deciso dal server. Chi l'ha dato fa il gesto; quello che se ne vede e se ne sente (numero, scintille, sobbalzo, suono)
 ## aspetta che l'arma arrivi davvero: la lama a metà del suo giro, la freccia in fondo al volo, la tecnica quando lo dice la sua regia.
 func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
@@ -533,6 +556,8 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 				s.guarda(d)
 				s.corpo.ritmo = s.ritmo_attacchi()
 				if not s.corpo.impegnato():
+					if s.corpo.batte_col_ferro():
+						s.corpo.batte = _ferro_a_terra.bind(s)
 					lotta.gesto(s, s.corpo.attacca())
 				creature.attacca(s, d)
 			fra = s.corpo.manca_al_colpo()
@@ -593,7 +618,7 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 	lotta.colpo(s, d, String(m.get("sk", "")), v, critico, int(m.get("ab", 0)))
 	creature.colpito(d, critico, mio)
 	fx.colpo(d, critico)
-	if s != null and s.corpo != null and s.corpo.da_vicino() and Vector2(s.x - d.x, s.z - d.z).length() < 4.0 + d.raggio:
+	if s != null and s.corpo != null and s.corpo.da_vicino() and Vector2(s.x - d.x, s.z - d.z).length() < 4.0 + d.raggio + (2.0 * s.corpo.scale.x if s.corpo.famiglia_arma != "" else 0.0):
 		s.corpo.ferma_sul_colpo((0.045 if int(m.get("a", 0)) > 0 else 0.06) + (0.03 if critico else 0.0))
 	if d.corpo != null and d != me and not d.morto:
 		d.corpo.colpito()
@@ -754,6 +779,7 @@ func _su_fx(m: Dictionary) -> void:
 				lanci_nemici[s.id] = {"nome": String(m.get("n", "Lancio")), "fine": ora() + ms, "durata": ms}
 				if s.corpo != null:
 					s.corpo.carica_colpo(ms, float(m.get("r", 0)) > 0.0)
+					lotta.fischio_carica(s, ms / 1000.0)
 					var pietre := SegnoTerra.di(s.corpo)
 					if pietre != null:
 						pietre.carica(ms)
@@ -788,6 +814,8 @@ func _su_fx(m: Dictionary) -> void:
 			if vicino > 0.0 and dentro <= 0.0:
 				fx.schianto_polvere(colpito, largo, m.has("trap"))
 			lotta.schianto(colpito, largo)
+			if s != null and s.corpo != null and s.corpo.batte_col_ferro() and s.corpo.impegnato():
+				_sassi_del_ferro(s, 1.0)                                       # l'arma lunga si è piantata a terra
 			if s != null and s.corpo != null and not s.corpo.impegnato():       # chi lo caricava sta già calando il colpo
 				s.corpo.attacca()
 		"warn":
@@ -795,6 +823,8 @@ func _su_fx(m: Dictionary) -> void:
 			var minaccia := Dati.suolo(float(m.x), float(m.z))
 			creature.avviso(minaccia, float(m.get("r", 4)), m.has("trap"))
 			AvvisoTerra.apri(fx, minaccia, float(m.get("r", 4)), float(m.get("ms", 2000)), AvvisoTerra.RIPARO if int(m.get("in", 0)) == 1 else AvvisoTerra.PERICOLO, m.has("trap"))
+			if m.has("trap") and cripta != null:      # la cosa che colpirà si muove davvero: il maglio cala, lo sfiato avvampa
+				cripta.scatta(String(m.trap), float(m.get("ms", 2000)) / 1000.0)
 		"hazard":
 			# pozza ardente (boss e braci della Prova): crosta che arde, e fiamme finché dura
 			var pz := Dati.suolo(float(m.x), float(m.z))

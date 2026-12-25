@@ -604,3 +604,47 @@ I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escon
 - **Il gancio**: `Mondo._villaggio` chiama `Villaggio.per(regno).costruisci(mondo)` (`villaggio.gd`). La pianta è una e la decide il server (`VILLAGE_LAYOUT`: tutto è anche ostacolo); a ogni pezzo corrisponde una funzione (`edificio`, `banco`, `piazza`, `lanterna`,
   `elemento`, `mura`, `porta`, `torre`, `fili`, `mucchi`, `aiuole`, `bandiere`) che di suo costruisce quello di sempre con `Edifici`. Un regno rifatto ha la sua classe, `villaggio_<regno>.gd` (`extends Villaggio`), e riscrive solo i pezzi che ha scolpito: gli altri restano.
   Le forme: `tools/effetti/villaggio_<regno>.py` → `modelli/villaggio_<regno>.glb`, aggiunte in `prepara()` con `Scolpiti.unisci`.
+
+### Il Borgo delle Braci (Blocco 37, primo dei tre)
+
+- **L'idea**: la fenice ha fatto il nido qui e la gente ci abita dentro. Case di tronchi e argilla sotto **tetti che sono ali chiuse** di tegole a penna; la porta grande sono **due ali laccate che si sfiorano**, le laterali un'ala sola piegata; la pagoda è la coda,
+  con sette penne di rame che girano piano col vento; le torri sono trespoli; le lanterne sono **uova su tre artigli**. Ogni casa ha chi ci sta: il tegolaio che si sta rifacendo il tetto, la covata grande coi panni stesi (due volte, una allo specchio), il fornaio. Le altre
+  cose raccontano lo stesso: i banchi sotto un'ala tesa ad asciugare, la campana in un uovo di rami rimasto aperto, l'altarino con l'uovo che non si è mai schiuso, l'albero del primo nido bruciato a metà coi nastri dei desideri.
+- **Che cosa risponde e che cosa si muove**: a chi passa vicino a una lanterna l'uovo si sveglia (`uova.gd`: il guscio si scosta, l'ombra del pulcino alza il capo, la luce sale). Da soli: le penne sulla pagoda (`gira`), una piuma ogni ventitré secondi (`cade`), i fili dei lumi
+  (`dondola`), nastri, panni e drappi (`al_vento`), le foglie, le faville che si staccano dalla metà bruciata dell'albero, chi passa dietro le finestre di notte.
+- **Luci vere: ventuno**, le stesse di prima (braciere, 8 lanterne, 2 banchi, 4 case, sala, pagoda, fucina, porta grande, altarino, albero). Tutto il resto della luce calda è **scritto nei punti** (`Mucchio.lume`): non costa niente e ha le sue ombre.
+- **Il selciato** è una ruota di penne attorno al braciere e tre strade a penna, a pietre vere incassate fra quelle dipinte dal terreno: le tinte delle cinque pietre (`selce_0…4`) sono prese da lì, e di notte `di_notte()` le ridipinge come fa `terreno.gdshader`.
+  Sopra ci si vive: muschio lungo le mura e dietro le case, cenere attorno al braciere, il cammino consumato dalla porta alla pagoda (il **velo**, più sotto). Il terreno comune non è stato toccato.
+
+### Gli attrezzi per un villaggio scolpito (servono anche a Tigre e Drago)
+
+- **`tools/effetti/borgo.py`** è il vocabolario comune, `villaggio_fenice.py` l'esempio. Ogni attrezzo rende un `Pezzo` di triangoli con la materia, la venatura in metri e un numero a caso suo: `tronco` (tagliato, spezzato, bruciato; `sbieco` gira le teste segate verso chi
+  guarda: senza, un muro di tronchi pare un'assito), `asse`, `penna`, `pietra`, `tornito`, `telo`, `corda`, `guscio`, `segui` (piega un pezzo lungo una curva), `posa_su` (lo posa su una superficie), `Giro` (una parete dal contorno tondo), `celle`/`assesta`/`selci`/`letto`/`tono`
+  (un selciato a pietre vere). `scolpito` (dalla formula) solo per le cose vive: teste, gatti, zampe.
+- Si montano in un `Mucchio` e `finisci()` fa il resto: toglie quel che è murato o sotto terra, calcola le pieghe e la luce dei lumi. Poi `dirada` toglie i punti superflui (un sesto dei triangoli).
+- **Una forma, un disegno**: tutte le materie (sedici, `COLOR.a`) stanno in `shader/borgo.gdshader`. Un regno nuovo cambia i colori nella ricetta (`MATERIE` in `villaggio_<regno>.gd`), non lo shader; le uniformi hanno i valori della Fenice.
+- **Copie leggere**: i nomi in `LEGGERE` si costruiscono due volte, la seconda con `borgo.leggera()` vero (meno lati, niente minuzie, stessa sagoma): `nome_l`. `Villaggio.forma(nome, presto, vista, cambio)` mostra la vera fino a `cambio` metri e poi la leggera, che da vicino fa anche l'ombra.
+  Con queste una casa da quarantamila triangoli costa quarantamila solo a chi le sta davanti. `tingi(g, parametro, valore)` dà un parametro d'istanza a tutte e due, `senza_ombra(g)` è per quel che sta steso a terra.
+- **Sciami**: le cose piccole e tutte uguali (i ventisei lumi dei fili, i duecento ciuffi di foglie dell'albero) sono una forma sola messa tante volte: `Villaggio.sciame(nome, dove, dati, cambio)`, una MultiMesh con quattro numeri per copia (luce in più, altezza del filo a cui
+  è appesa, quanto sta all'aperto, tinta). I posti li annota lo scalpello (`annota("appesi", …)`, `annota("ciuffi", …)`), e il nome va in `INTERE`: queste forme non si diradano.
+- **Un albero vivo**: `chioma(M, rami, nuvole, …)` fa partire dai rami grossi rametti veri verso ogni nuvola di foglie e dice dove attaccare i `ciuffo`; le foglie (dieci centimetri, cinque punte, piegate) hanno una faccia sola e uno shader loro, `borgo_foglie.gdshader`, che le disegna dalle due
+  parti e ci fa passare il sole. Per un altro albero bastano altre tinte (`tinta_0…3`).
+- **Lumi di carta**: `lume_carta(r, seme, nappa)`. Il tondo lo fanno i triangoli (trenta lati), stecche, fibre e fili della nappa li disegna lo shader, che li assottiglia con la distanza: dipinti costano zero e non sgranano mai.
+- **Il velo per terra**: `strato(peso)` (in `borgo.py`; `lungo()` per i cammini) scrive dove c'è muschio, dove cenere, dove si cammina; `Villaggio.velo(nome)` lo stende due millimetri sopra il terreno e `borgo_terra.gdshader` fa il resto. Rilegge l'altezza dipinta del lastricato, perciò sa
+  dove sono le fughe: il muschio nasce lì e poi sale sulle pietre. Un disegno solo per tutto il villaggio; sotto le pietre scolpite ci passa da sé. Dove il muschio è fitto nasce qualche pianticella a foglia larga (`erbetta`, uno sciame: rosette, non fili).
+- **Mura**: tre tratti diversi (`fenice_mura_a/b/c`), tronchi più lunghi del tratto così entrano nei vicini, metà dei tratti girata al contrario (le due facce sono diverse). L'argilla ai due capi del tratto arriva alla stessa quota e le sue macchie sono prese dal mondo: sennò si vede il taglio.
+- **Prove rapide**: `python3 tools/effetti/villaggio_fenice.py --solo NOME --foto CARTELLA --viste=25:10 --dist 13` (secondi, senza Godot; `--centro x,y,z --largo m` per guardare da vicino). Costruzione intera un minuto e mezzo; `--tieni CARTELLA` tiene le forme fatte, `--dentro` rifà solo quelle dette.
+  Nel banco: `prova_mappa --mappa=regni --villaggi=fenice` (solo quel villaggio col terreno; in fondo al registro i millisecondi).
+
+### Trappole trovate
+
+- **Il .glb è a sedici bit** (24 byte a punto invece di 40): i punti sono divisi per sedici metri e li rimette in misura `nodes/root_scale=16.0` nel `.import`, che perciò **va consegnato col modello**. Una forma non può uscire da sedici metri dal suo mezzo: i fili lunghi si ingrandiscono nel nodo.
+- `importa.sh` dice «importato» anche quando Godot ha rifiutato il file: si guarda che nel `.import` non ci sia `valid=false` e che in `.godot/imported/` lo `.scn` abbia la data nuova. Con `extensionsRequired` nel .glb Godot rifiuta; `extensionsUsed` basta.
+- La passata finale satura e sbianca: un lume scritto più forte di uno diventa bianco. Sotto un ottavo di luce è nero: per questo le pieghe hanno un colore (`fondo`) e non sono mai nere, e i tronchi hanno il tondo dipinto (all'ombra la luce viene da ogni parte e un tronco pare un'asse).
+- **Godot, importando, fa da sé copie leggere di ogni forma**, e una forma piana la riduce «a errore zero»: usa sempre quella, anche a un metro. **Il velo per terra oggi ne soffre**: da seimila triangoli passa a settecento, i pesi scritti nei punti si spalmano e muschio e
+  cammino si vedono appena. Da fare: in `velo()` rifare la forma intera (`surface_get_arrays` → `add_surface_from_arrays`) e insieme abbassare pesi e tinte, sennò dietro le case viene un prato. `mesh.get("_surfaces")[0]["lods"]` dice errore e triangoli.
+- **Al sole il lastricato è quasi bianco**, e lassù la curva della luce schiaccia tutto: dimezzare un colore lo scurisce di un sesto. Quel che ci si posa sopra vuole tinte molto più scure e piene di quelle che si vogliono vedere.
+- La venatura porta anche dei segni (`borgo.py`, in testa): `v` ≥ 10 asse o tronco, ≥ 26 selciato, ≥ 30 stoffa appesa, ≥ 40 testa segata.
+- **`dirada` conta in centimetri**: va bene per una casa, ma un lume largo un palmo lo riduceva a un prisma, e anche con trenta lati si contavano gli spigoli. Chi è piccolo e tondo ha una tolleranza sua, o sta in `INTERE`.
+- **I colori scritti a mano dentro lo shader sono già lineari** (`vec3(0.4, 0.5, 0.6)` è molto più chiaro di quel che pare): le teste segate dei tronchi venivano celesti. Le tinte vanno nelle uniformi con `source_color`.
+- Due cose cucite insieme (un drappo e il suo ricamo d'oro) devono avere **lo stesso numero a caso** `s`: il vento prende il tempo da lì, sennò si separano e il ricamo affonda nella stoffa. Lo stesso fra un filo e i suoi lumi, che contano il tempo dal posto nel mondo.

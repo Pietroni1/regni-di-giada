@@ -83,7 +83,7 @@ Figure, famiglie, boss e i loro scontri.
   dietro per capi e banditi; bestie in corsa, attacco e morte; lanterne e ombre in attacco e morte); in gioco col server
   un branco di lupi, branchi di cinghiali, banditi e lanterne che combattono. Non visti: in gioco statue, tigri,
   ombre e capi (i `/spawn` in fila del copione ne fanno nascere solo i primi); camminata delle figure fluttuanti;
-  prestazioni con molti branchi in vista; resa Forward+. Gli obelischi restano quelli di `obelischi.gd`.
+  prestazioni con molti branchi in vista; resa Forward+. Gli obelischi hanno la loro sezione («Gli obelischi», Blocco 38).
   Difetti noti: niente stivali sui corpi (i capi `stivali_*` del modello sono solo piastre: piedi nudi anche per
   generale e statue), criniere dei lupi a ciocche un po' regolari, la morte delle bestie è quella di `animali.py`.
 
@@ -273,7 +273,7 @@ Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si 
   d'oro, la bocca cucita e, al posto dei capelli, mille anni di cera colata dalle candele; sulle spalle il giogo di ferro con le lanterne; la seta è tessuta di occhi.
   - Scolpiti: corpo, giogo, maschera, cera, bastone a voluta di felce, aureola di nove cornici (il file dà anche `lanterna_shen` e `aureola_shen`). In `capi.gd` resta ciò che si
     muove o brilla: gli occhi (una sola MultiMesh di dieci più due dietro la maschera, `occhio_insonne`), le fiammelle sulle candele (`fiammella`, `ritta` = 1: restano
-    verticali anche se lui si china), le cinque lanterne che dondolano (`Appesa`: un pendolo nello spazio del mondo), quattro strisce coi nomi delle anime
+    verticali anche se lui si china), le cinque lanterne che dondolano (`Appesa`: un pendolo nello spazio del mondo, che non sale mai ritto sopra il suo perno e a terra si corica), quattro strisce coi nomi delle anime
     (`nastro`, `scritto`: segni di pennello inventati, nessuna lettera vera), una luce sola.
   - `punte()` in `capo_shen.py` dice dove bruciano le candele: gli stessi numeri stanno in `_insonne`.
   - **Trappole**: la cera a ciocche regolari pareva una capigliatura bionda (servono strati e colature disuguali); cinque punti regolari sulla bocca parevano denti (tre, di
@@ -388,6 +388,43 @@ Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si 
     stinco liscio paiono finestrelle (`_logora`: tre rumori insieme); fiamme solo sommate, di giorno, fanno un cono bianco (`blend_premul_alpha`, orlo scuro), e senza
     `fog_disabled` la nebbia si somma a tutto il quadrato, che di notte contro il cielo si vede; quando corre la lastra gli si china sul collo e tagliava la fiamma di netto (in
     cima il quadrato viene un poco verso chi guarda); una gemma piccola perde il tondo coi triangoli: il bordo lo disegna la pelle.
+
+## Gli obelischi (Blocco 38)
+L'idea comune ai dieci: **ogni pietra tiene prigioniera una voce**. Perciò un obelisco è una gola di pietra aperta da cima a fondo, con un nucleo di cristallo che trema in fondo; addosso
+ha il **bavaglio** di chi ha provato a zittirla; attorno la terra che ha spaccato venendo su. La luce esce solo dalla gola e dalle spaccature. Mai cerchi a terra, mai cristalli in orbita.
+
+| id | che cos'è | il bavaglio |
+|---|---|---|
+| `obelisco_minore` | la pietra che ulula: un lupo col muso alla luna, testa girata di 40 gradi | fune di paglia con le strisce scritte |
+| `obelisco_abisso` | il cuore: colonne di basalto come costole, mani di terracotta dal basso | lance di ferro e catene |
+| `obelisco_canne` | il flauto: canne giganti di pietra, le note salgono una alla volta | stracci e corde nelle bocche |
+| `obelisco_giada_marcia` | la giada marcia: lucida a sinistra, mangiata dai funghi a destra | graffe d'oro a coda di rondine |
+| `obelisco_sabbia` | l'ocarina: una pinna di arenaria avvitata, coi fori da cui cola la sabbia | due tende arrotolate, una tromba d'ottone |
+| `obelisco_miraggio` | il fulmine di vetro: quattro fette che non si toccano, una c'è solo ogni tanto | catene d'oro con gli specchietti |
+| `obelisco_cenere` | il mucchio dei giuramenti: tavole scritte e mani alzate senza dita | catena e sigilli di cera nera |
+| `obelisco_trono` | lo schienale: parente del trono delle Vestigia (stesso segno, stesse teste di drago) | un telo da re |
+| `obelisco_ninfee` | il boccio d'alabastro, che a ogni ondata si apre di un giro di petali | cordoni rossi con le campanelle |
+| `obelisco_specchio` | la guglia al contrario: la punta sfiora terra, la radice sta in alto | cerchi d'argento scritti, uno spezzato |
+
+- **Come si rompe** (`godot/script/obelischi.gd`, classe `Obelisco`, e dentro `Pietra`). Il server chiama le ondate a 80, 60, 40 e 20 su cento di vita: a 80 salta il bavaglio, a 60 il primo
+  lastrone davanti, a 40 la cima, che **resta sospesa** a girare piano, a 20 il resto: il nucleo è nudo e batte in fretta. Morta, il nucleo scoppia e quello che era sospeso cade; i pezzi
+  passano al mondo, restano a terra trenta secondi e poi affondano. Se la si lascia stare il server le ridà la vita e la pietra **si ricompone**, all'indietro.
+- **Una mesh sola, un disegno solo**: il numero del pezzo sta in `UV2.x` e il volo lo fa lo shader (`obelisco_volo.gdshaderinc`), che riceve per ogni pezzo perno, arrivo, asse e angolo da
+  `dati/obelischi.json`. Lo script tiene solo i secondi passati da ogni rottura (parametri d'istanza `rotture`, `vita`, `posto`). Niente nodi per pezzo, niente fisica.
+- Gli shader: `obelisco_guscio` (la pietra e il bavaglio, tutte le materie), `obelisco_cuore` (i cristalli), `obelisco_carte` (strisce, cenere che sale, gocce). I colori dei vertici e i codici
+  di UV sono scritti in cima a `obelisco_guscio.gdshader`. Le tinte di ognuno in `PELLI`.
+- La luce vera (una sola) non illumina la pietra (livello `VOCE`): sennò si tinge tutta del colore della voce. Quella che esce dalle spaccature è già calcolata nella mesh, con le sue ombre.
+- Il meta `bocca` (metri della figura) è il punto della gola da cui escono i nemici chiamati.
+- **Per scolpirli** (Python e numpy, un filo solo; la bozza da uno a nove minuti, il pezzo fine una ventina): `python3 tools/effetti/obelischi.py --tieni CARTELLA --solo id --bozza --foto CARTELLA` (bozza col suo foglio), senza `--bozza` il pezzo fine, `--rimonta` rimette insieme
+  `godot/modelli/obelischi.glb` e i dati, poi `tools/banco/importa.sh`. Le ricette stanno per regno (`obelischi_piana.py`, `_selva`, `_distesa`, `_vestigia`, `_lago`), gli attrezzi comuni in
+  `obelischi_attrezzi.py`, il taglio in pezzi in `spacca.py`. Nella cartella di `--tieni` devono esserci tutti e dieci, sennò il modello non viene scritto: chi parte da zero li rifà tutti.
+- **L'undicesimo**: una formula che rende la distanza dalla superficie, la scatola in cui sta, e un dizionario con le `rotture` (dove si spacca, quando, dove cade), le `aggiunte` (il bavaglio), i
+  cristalli del `cuore` e le `fonti` di luce; poi una riga in `obelischi.py` e una in `PELLI`. Da sapere: i mostri nascono girati a caso, perciò la pietra si deve riconoscere da almeno tre
+  lati su quattro (si guarda col foglio dai quattro lati); una rottura che tocca una parte sola vuole `limita`; quello che sta per terra deve finire sotto i 70 cm prima del bordo della scatola.
+- Per guardarli: `tools/banco/scena.sh bestiario nome --lista=obelisco_minore,obelisco_canne --ferite=0,0.45,0.85 --canta=1`.
+- **A che punto sono** (25 dicembre): fini solo il lupo e il flauto; gli altri otto sono bozze a griglia larga, già tagliate e sotto i 24 mila triangoli. Visti nel gioco vero solo lupo e flauto;
+  degli altri il foglio e, di giorno e intatte, le versioni di prima. **Da rifare il fulmine di vetro**: gli scheggioni coi rami in coda sembrano pesci. Va fatto come una saetta sola, piatta (tratti
+  lunghi che pendono e scatti brevi di traverso), avvitata di un'ottantina di gradi mentre sale. Alla cenere restano orli aperti dove si staccano le tavole, al basalto un becco su una costola.
 
 ## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
 Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).

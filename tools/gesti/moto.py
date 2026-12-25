@@ -273,15 +273,22 @@ L_GAMBA = np.linalg.norm(CORPO.T[O['shin_R']]), np.linalg.norm(CORPO.T[O['foot_R
 # ------------------------------------------------------------------ l'arma nella mano (copia di Equip.impugna e di posa_arma.gd)
 INCLINA = {'sword': 48.0, 'daggers': 18.0, 'bow': -60.0, 'staff': -12.0, 'fists': 0.0}
 MANI = {'sword': 'R', 'daggers': 'RL', 'fists': 'RL', 'bow': 'L', 'staff': 'R', '': ''}
+# le armi lunghe dei mostri: stanno in mano come il bastone (per il client sono «staff»), ma hanno un ferro, e il ferro ha un verso
+LUNGHE = ('asta', 'falce', 'maglio')
+CANNA = 'cerbottana'          # anche lei in mano sta come un bastone, ma si porta alla bocca
 # lunghezza dell'arma dal pugno: verso la punta e verso il pomo (metri sul corpo dell'uomo)
-MISURE = {'sword': (1.06, 0.20), 'daggers': (0.44, 0.10), 'fists': (0.10, 0.0), 'bow': (0.80, 0.80), 'staff': (1.05, 0.95), '': (0.0, 0.0)}
+MISURE = {'sword': (1.06, 0.20), 'daggers': (0.44, 0.10), 'fists': (0.10, 0.0), 'bow': (0.80, 0.80), 'staff': (1.05, 0.95), '': (0.0, 0.0),
+          'asta': (1.92, 1.05), 'falce': (2.02, 1.06), 'maglio': (1.50, 0.93), CANNA: (1.30, 0.40)}
 POSE = {'bow': {'L': {'roll': 60.0, 'flex': 30.0}}, 'staff': {'R': {'roll': 40.0, 'flex': 14.0, 'alza': 8.0}},
         'fists': {'R': {'curl': 1.0}, 'L': {'curl': 1.0}}}          # ai pugni il gioco chiude le dita di tutte e due le mani
+for _t in LUNGHE + (CANNA,):
+    INCLINA[_t], MANI[_t], POSE[_t] = INCLINA['staff'], 'R', POSE['staff']
 CURL = {'': (64.0, 80.0, 52.0), 'thumb': (0.0, 25.0, 30.0)}          # posa_arma.gd: CURVE e pollice, gradi per falange
 
 
 def _presa(lato, tipo):
-    """Nello spazio dell'osso della mano: centro del pugno, direzione dell'arma (verso la punta), del filo, del pollice e delle dita."""
+    """Nello spazio dell'osso della mano: centro del pugno, direzione dell'arma (verso la punta), del filo, del pollice e delle dita. `taglio`: per le armi
+    lunghe, da che parte colpisce il ferro (il filo della lama, +x dell'arma; la faccia del maglio, +z)."""
     h = O['hand_' + lato]
     dita = qv(CORPO.GQ[h], np.array([0, 1.0, 0]))
     pollice = np.array([0, 0, 1.0])
@@ -292,11 +299,12 @@ def _presa(lato, tipo):
     lama = pollice * np.cos(a) + dita * np.sin(a)
     filo = -pollice * np.sin(a) + dita * np.cos(a)
     centro = dita * 0.095 + np.array([0, -0.028, 0])
-    if tipo == 'staff':                        # RZ.staff: il bastone gira ancora attorno alle dita
+    if tipo in ('staff', CANNA) + LUNGHE:      # RZ.staff: il bastone gira ancora attorno alle dita
         k = giro(filo, -52.0)
         lama, asse_x = qv(k, lama), qv(k, asse_x)
     r = qi(CORPO.GQ[h])
-    return {k: qv(r, v) for k, v in dict(centro=centro, lama=lama, filo=filo, pollice=pollice, dita=dita, dorso=np.array([0, 1.0, 0])).items()}
+    return {k: qv(r, v) for k, v in dict(centro=centro, lama=lama, filo=filo, pollice=pollice, dita=dita, dorso=np.array([0, 1.0, 0]),
+                                         taglio=filo if tipo == 'maglio' else asse_x).items()}
 
 
 PRESE = {(s, t): _presa(s, t) for s in 'LR' for t in INCLINA}

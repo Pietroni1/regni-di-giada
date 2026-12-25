@@ -799,6 +799,7 @@ class Appesa:
 	var taglia := 1.0
 	var _qui := Vector3.INF
 	var _v := Vector3.ZERO
+	var _x := Vector3.ZERO
 	var _t := randf() * 9.0
 
 	func _process(dt: float) -> void:
@@ -818,13 +819,24 @@ class Appesa:
 		_v *= exp(-1.3 * dt)
 		var nuovo := _qui + _v * dt
 		nuovo = q + (nuovo - q).normalized() * lungo
-		if di != null and nuovo.y < di.global_position.y + 0.10 * s:
-			nuovo.y = di.global_position.y + 0.10 * s
+		# non sale mai ritta sopra il suo perno (i colpi di un'arma lunga, più veloci di come cade, la lasciavano a testa in giù sull'uncino) e a terra si corica di fianco
+		var piedi := di.global_position if di != null else q + Vector3.DOWN * 99.0
+		var alto := q.y + 0.30 * lungo
+		var y := clampf(nuovo.y, minf(piedi.y + 0.135 * s, alto), alto)
+		if y != nuovo.y:
+			var fuori := Vector3(nuovo.x - q.x, 0.0, nuovo.z - q.z)
+			if fuori.length() < 0.05 * lungo:
+				fuori = Vector3(q.x - piedi.x, 0.0, q.z - piedi.z) + Vector3(0.01, 0.0, 0.0)
+			nuovo = Vector3(q.x, y, q.z) + fuori.normalized() * sqrt(maxf(lungo * lungo - (y - q.y) * (y - q.y), 0.1 * lungo * lungo))
 		_v = ((nuovo - _qui) / dt).limit_length(14.0)
 		_qui = nuovo
 		var su := (q - _qui).normalized()
+		# da che parte guarda: segue chi la porta, ma piano, sennò quando si corica gira su sé stessa di scatto
 		var x := w.basis.x.normalized()
-		x = (x - su * su.dot(x)).normalized().rotated(su, 0.25 * sin(_t * 0.7))
+		x = _x.lerp(x, minf(4.0 * dt, 1.0)) if _x != Vector3.ZERO else x
+		x -= su * su.dot(x)
+		_x = x.normalized() if x.length() > 0.05 else su.cross(w.basis.z).normalized()
+		x = _x.rotated(su, 0.25 * sin(_t * 0.7))
 		global_transform = Transform3D(Basis(x * s, su * s, x.cross(su) * s), q - su * lungo)
 
 

@@ -487,6 +487,8 @@ func cambia_aspetto(nuovo: Dictionary) -> void:
 
 ## Aggiornamento compatto dal server: [id, x, z, r, hp, mhp, lvl, morto, postura%, squilibrato]
 func aggiorna(u: Array) -> void:
+	if corpo != null and absf(float(u[1]) - bx) + absf(float(u[2]) - bz) > 0.05:
+		corpo.spostato()
 	bx = float(u[1])
 	bz = float(u[2])
 	br = float(u[3])
@@ -577,6 +579,10 @@ func guarda(verso: Entita) -> void:
 	if verso != null:
 		r = atan2(verso.x - x, verso.z - z)
 		br = r
+		if corpo != null:
+			# le armi lunghe scelgono l'affondo da quanto è lontano chi colpiscono (Personaggio._che_arriva). Si misura da dove li ha messi il server: chi arriva di corsa, qui, è ancora un passo indietro
+			corpo.bersaglio_a = Vector2((verso.x if verso.io else verso.bx) - (x if io else bx), (verso.z if verso.io else verso.bz) - (z if io else bz)).length() / maxf(corpo.scale.y, 0.1)
+			corpo.bersaglio_scappa = verso.velocita > 1.0
 
 
 ## Quanto è alta la figura: élite e boss in armatura sono corpi normali ingranditi, e `corpo.altezza` da sola è quella di un uomo.
