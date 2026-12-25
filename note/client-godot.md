@@ -76,9 +76,12 @@ L'autore trova il client nel browser pesante e poco maneggevole: si passa a **Go
   con spazi o accenti, antivirus e SmartScreen sono da verificare sul PC dell'amico.
 - **Dal progetto, senza eseguibile** (25 dicembre): `npm run gioca` (`tools/pacchetto/gioca.mjs`) prende da sé Godot 4.4.1 dalla pagina ufficiale (impronta controllata, resta in `esporta/cache/`), fa
   importare quello che è cambiato e apre la partita in solitaria col server del progetto (`REGNI_SERVER`, `REGNI_NODE`), i personaggi pronti e i comandi GM. È la strada per provare l'ultima versione
-  con un `git pull`, senza scaricare ogni volta il pacchetto, che ormai pesa mezzo giga (283 MB di modelli, 181 di texture, 48 di suoni). Provato qui con Linux; su Windows no.
+  con un `git pull`, senza scaricare ogni volta il pacchetto, che ormai pesa quasi mezzo giga. Provato qui con Linux; su Windows no.
 - **Il pacchetto per provare** (25 dicembre): `npm run pacchetto -- --gm` → quattro personaggi pronti, dodici posti, tasto G «Prova tutto», una seconda copia aperta insieme entra come un altro giocatore
   (vedi `note/server.md`). La cartella `esporta/solo/` è la stessa per le due piattaforme e si svuota a ogni giro: prima Linux (la si prova qui con `xvfb-run`), poi Windows.
+- **Il peso del pacchetto** (462 MB lo zip): 283 MB di modelli, 65 di texture, 48 di suoni, 80 di motore e `node.exe`. Un file si riesce a mandare all'autore solo se sta **sotto i 500 MB**. Le immagini che
+  Godot estrae da un `.glb` nascono «senza perdita» e pesano venti volte l'originale: nel loro `.import` si mette `compress/mode=1` e `lossy_quality=0.92` (fatto per corpi e creature, 53 MB → 8). Quelle di
+  `texture/` nell'eseguibile ci sono una volta sola, già importate: i filtri d'esportazione non aggiungono i PNG che hanno un `.import`.
 - **Difetto delle esportazioni corretto**: `terreno.png`, `variazione.png` e il font venivano letti come file, ma
   l'esportazione tiene solo le risorse importate: negli eseguibili (e nel browser) il terreno restava senza texture e il
   font era quello predefinito. Ora `Mondo.leggi_immagine` e `Impostazioni._metti_font` ripiegano sulla risorsa importata.
