@@ -13,7 +13,7 @@
 //    braci per `riposoS` secondi; se nessuno lo affronta per `pazienzaS` secondi torna alla pietra.
 //  · Gli effetti dei luoghi (BUFFS con `luogo: true`) si perdono cadendo e si ritrovano rientrando in gioco
 //    (`ch.favori`: id → scadenza).
-import { LUOGHI, luogoMondo, RIPOSO, FRASI_VETERANO } from '../shared/luoghi.js';
+import { LUOGHI, luogoMondo, RIPOSO, FRASI_VETERANO, RIMEDIO_VETERANO } from '../shared/luoghi.js';
 import { BUFFS, MOBS, NPC_ROLES } from '../shared/data.js';
 import { DUNGEON_X } from '../shared/world.js';
 
@@ -84,6 +84,12 @@ const metodi = {
     if (n.role === 'altare') return this.toccaAltare(p, n), true;
     if (n.role === 'braciere') return this.toccaBraciere(p, n), true;
     if (n.role === 'veterano') {
+      // il rimedio dei Senza Nome (missione n03): stavolta il racconto lo finisce
+      if (p.ch.mis && p.ch.mis.att && p.ch.mis.att.n03 && p.ch.mis.att.n03.p[0] < 1) {
+        this.missioniPng(p, n);
+        this.send(p, { t: 'dialog', npc: n.id, n: `${n.name} — ${NPC_ROLES.veterano.title}`, m: RIMEDIO_VETERANO });
+        return true;
+      }
       p.fraseVet = ((p.fraseVet ?? -1) + 1) % FRASI_VETERANO.length;
       this.send(p, { t: 'dialog', npc: n.id, n: `${n.name} — ${NPC_ROLES.veterano.title}`, m: FRASI_VETERANO[p.fraseVet] });
       return true;

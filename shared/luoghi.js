@@ -261,6 +261,9 @@ export const MOBS_LUOGHI = {
     respawn: 0, rito: true, tael: [900, 1600],
     drops: [['ginseng_g', 0.6, 1, 2], ['loto_g', 0.4, 1, 2], ['minerale_ferro', 0.5, 1, 3], ['frammento_obelisco', 0.12]] },
 };
+// Quello che racconta a chi ci arriva con la missione «Una striscia di lino» (n03).
+export const RIMEDIO_VETERANO = "Il nome che va e viene? Capitò a mio cugino, quello che vendeva... no, quella è lunga. Vai al Campo dei Senza Nome e guarda le pietre: lisce. Quella gente il nome non l'ha mai scritto da nessuna parte. Una cosa non scritta non si può né prendere né vendere.";
+
 export const FRASI_VETERANO = [
   'Siediti, il fuoco è di tutti. Chi si scalda qui riparte con la testa più sgombra, e se cade si risveglia accanto alle braci: basta dirlo al fuoco.',
   'A sud la valle ogni tanto si accende. Quando senti la terra tremare non andarci da solo: il Colosso non ha fretta, e non ha pietà.',

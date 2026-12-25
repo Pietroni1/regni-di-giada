@@ -67,6 +67,14 @@ const PAGINE := [
 		["Le fasi", "Sono scontri per un gruppo: da soli conviene «Non posso cadere». Qui salti da una fase all'altra del boss più vicino.",
 			[["Non posso cadere", "/immortale"], ["Metà vita", "/boss vita 0.5"], ["Un quarto", "/boss vita 0.25"], ["Agli sgoccioli", "/boss vita 0.03"], ["La furia", "/boss furia"]]],
 	]],
+	["I tre Esattori", "tiranno", [
+		["Come funzionano", "I tre boss della storia. Per ora compaiono e basta: niente vita, nessuno li può colpire. Ogni clic mostra una scena diversa della storia; Esc la salta. Guardali di notte, all'aperto.",
+			[["Notte", "/ora 23 ferma"], ["Prato aperto", "/tp -200 -168"]]],
+		["Rong, l'Esattore dei Volti", "Livelli 8-27. Alto diciannove metri, con la tua faccia: ai suoi fili pende una figura uguale a te.", [["Fallo comparire", "/appare rong"]]],
+		["Hao, l'Esattrice dei Nomi", "Livelli 33-47. Trenta metri, vestita di mille nomi. In una delle scene ti porta via il tuo, da sopra la testa.", [["Falla comparire", "/appare hao"]]],
+		["Nuo, l'Esattore delle Parole", "Livelli 48-53. Sessantotto metri, una campana al posto della testa, l'eclissi dietro.", [["Fallo comparire", "/appare nuo"]]],
+		["Tutti e tre", "La scena del livello 63, quando il lago risponde. Pesa: sono tre colossi insieme.", [["Falli comparire", "/appare tutti"]]],
+	]],
 	["Prove del Sigillo", "sigillo", [
 		["Cripta delle Mille Lanterne", "Dal livello 20. Le sale sono nuove: qui dormono tutti. In fondo c'è Shen, il Custode Insonne.", [["Sigillo +2", "/prova cripta 2"], ["+8", "/prova cripta 8"], ["+15", "/prova cripta 15"]]],
 		["Forgia del Drago Addormentato", "Dal livello 35. Si entra dalla bocca di un drago che dorme. In fondo c'è Yan, il Cuore della Fornace.", [["Sigillo +2", "/prova forgia 2"], ["+8", "/prova forgia 8"], ["+15", "/prova forgia 15"]]],
@@ -93,8 +101,8 @@ const PAGINE := [
 			[["Maestro", "/presso maestro"], ["Custode", "/presso custode"], ["Guida", "/presso guida"], ["Araldo", "/presso araldo"]]],
 	]],
 	["Missioni e onori", "diario", [
-		["La catena di missioni", "Trentaquattro missioni, dal primo giorno al livello 63. Qui salti a quella che vuoi: chi la affida ha il «!».",
-			[["La prima", "/missione c01"], ["Decima", "/missione c10"], ["Ventesima", "/missione c20"], ["Trentesima", "/missione c30"], ["L'ultima", "/missione c34"]]],
+		["La catena di missioni", "Cinquantuno missioni, dal primo giorno al livello 64: la storia dei tre Esattori. Qui salti a quella che vuoi: chi la affida ha il «!».",
+			[["La prima", "/missione c01"], ["Decima", "/missione c10"], ["Ventesima", "/missione c20"], ["Trentesima", "/missione c30"], ["Quarantesima", "/missione c37"], ["L'ultima", "/missione n05"]]],
 		["Finire una missione", "Completa gli obiettivi di quelle aperte: poi torna da chi l'ha affidata, che ha il «?».", [["Completa gli obiettivi", "/missione fatta"]]],
 		["Gli incarichi del giorno", "Dalla Scrivana Mei. Se li hai finiti, eccone di nuovi.", [["Portami dalla Scrivana", "/presso scrivano"], ["Incarichi nuovi", "/missione giorno"]]],
 		["Imprese e titoli", "{imprese} apre l'elenco. Un titolo si porta sopra il nome.", [["Sblocca un'impresa", "/impresa spezzacolossi"], ["Un'altra", "/impresa veglia_lago"], ["Indossa un titolo", "/titolo spezzacolossi"]]],

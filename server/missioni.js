@@ -5,12 +5,13 @@
 //
 // Salvataggio nel personaggio: ch.mis = { cat, att, gg }
 //   cat  indice della prossima missione della catena (quelle prima sono fatte)
+//   id   la stessa cosa per nome ('fine' = catena finita): è lei che comanda, così una missione aggiunta in mezzo non sposta nessuno
 //   att  missioni accettate: id → { p: [avanzamento per obiettivo], eq: [oggetti del premio scelti all'accettazione] }
 //   gg   incarichi del giorno: { d: 'AAAA-MM-GG', scelte: [id], fatte: [id] }
 // I personaggi creati prima delle missioni ricevono ch.mis al primo ingresso: la catena riparte dalla missione del
 // loro livello (quelle più basse si saltano), nient'altro cambia.
 import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, expToNext } from '../shared/data.js';
-import { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI, daChi } from '../shared/missioni.js';
+import { CATENA, CATENA_DI_PRIMA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI, daChi } from '../shared/missioni.js';
 import { KINGDOMS, CENTER, DUNGEON_X, mulberry32 } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
 
@@ -47,8 +48,8 @@ function semeDi(testo) {
 const metodi = {
   // ------------------------------------------------------------ stato salvato
   statoMissioni(p) {
-    const ch = p.ch;
-    if (!ch.mis || typeof ch.mis !== 'object') {
+    const ch = p.ch, nuovo = !ch.mis || typeof ch.mis !== 'object';
+    if (nuovo) {
       // personaggio nuovo (livello 1) o creato prima delle missioni: si parte dalla missione adatta al livello
       let cat = 0;
       if (ch.lvl > 1) { cat = CATENA.findIndex((m) => m.liv >= ch.lvl - 1); if (cat < 0) cat = CATENA.length; }
@@ -56,6 +57,11 @@ const metodi = {
     }
     const s = ch.mis;
     if (!Number.isInteger(s.cat) || s.cat < 0) s.cat = 0;
+    // il posto nella catena si riconosce dall'id. Chi giocava da prima ha solo il numero, contato sulla catena vecchia; chi l'aveva finita riprende da quello che è venuto dopo
+    if (!s.id && nuovo) s.id = (CATENA[s.cat] || { id: 'fine' }).id;
+    if (!s.id) s.id = CATENA_DI_PRIMA[s.cat] || CATENA[CATENA.findIndex((m) => m.id === CATENA_DI_PRIMA.at(-1)) + 1]?.id || 'fine';
+    const qui = s.id === 'fine' ? CATENA.length : CATENA.findIndex((m) => m.id === s.id);
+    if (qui >= 0) s.cat = qui;
     if (!s.att || typeof s.att !== 'object') s.att = {};
     for (const id of Object.keys(s.att)) {
       const def = MISSIONI[id];
@@ -169,10 +175,18 @@ const metodi = {
     if (this.missioneCompleta(def, a)) {
       const dove = def.giornaliera ? NPC_ROLES.scrivano.name : NPC_ROLES[def.a].name;
       this.send(p, { t: 'mis_ev', k: 'pronta', id, ti: def.titolo, m: `«${def.titolo}» completata: torna ${daChi(dove)}.` });
+      this.apparizione(p, def, 'pronta');
     } else {
       this.send(p, { t: 'mis_ev', k: 'avanza', id, ti: def.titolo, m: `${o.testo}: ${a.p[i]}/${n}` });
     }
     p.misDirty = true;
+  },
+
+  // I tre Esattori (note/storia.md) compaiono a chi è a quel punto della storia, e solo a lui: non sono entità, nessuno li può colpire. La scena la fa il client (apparizioni.gd).
+  apparizione(p, def, quando) {
+    const s = def.appare;
+    if (!s || s.quando !== quando || p.inst) return;
+    this.send(p, { t: 'appare', chi: s.chi, b: s.b, modo: s.modo || '' });
   },
 
   missioneCompleta(def, a) { return def.ob.every((o, i) => a.p[i] >= (o.n || 1)); },
@@ -315,7 +329,8 @@ const metodi = {
     }
     delete s.att[def.id];
     if (def.giornaliera) s.gg.fatte.push(def.id);
-    else if (CATENA[s.cat] === def) s.cat++;
+    else if (CATENA[s.cat] === def) { s.cat++; s.id = (CATENA[s.cat] || { id: 'fine' }).id; }
+    this.apparizione(p, def, 'consegna');
     const got = [];
     const exp = Math.round((pr.exp || 0) * expToNext(def.giornaliera ? p.lvl : def.liv) * this.cfg.rates.exp);
     if (pr.tael) { p.ch.tael += pr.tael; got.push(`${migliaia(pr.tael)} tael`); this.send(p, { t: 'gain', tael: pr.tael }); }
@@ -483,6 +498,16 @@ const metodi = {
   },
 
   // ------------------------------------------------------------ comandi GM per le prove
+  // /appare rong | hao | nuo | tutti     (Game Master) la scena senza la missione: per guardarli con calma
+  comandoAppare(p, a) {
+    const chi = String(a[0] || '');
+    if (!['rong', 'hao', 'nuo', 'tutti'].includes(chi)) return this.sys(p, 'Uso: /appare rong | hao | nuo | tutti');
+    const scene = CATENA.filter((m) => m.appare && m.appare.chi === chi && m.appare.b.length);
+    p.quanteScene = ((p.quanteScene ?? -1) + 1) % scene.length;
+    const s = scene[p.quanteScene].appare;
+    this.send(p, { t: 'appare', chi, b: s.b, modo: s.modo || '' });
+  },
+
   comandoMissione(p, a) {
     const s = this.statoMissioni(p);
     const sys = (m) => this.sys(p, m);
@@ -493,14 +518,15 @@ const metodi = {
     }
     if (a[0] === 'fatta') {
       // completa gli obiettivi di tutte le missioni aperte (per provare le consegne)
-      for (const [id, st] of Object.entries(s.att)) st.p = MISSIONI[id].ob.map((o) => o.n || 1);
+      for (const id of Object.keys(s.att)) MISSIONI[id].ob.forEach((o, i) => this.segnaObiettivo(p, id, i, o.n || 1));   // coi loro avvisi, e con chi compare nella storia
       this.mandaMissioni(p);
       return sys('Obiettivi delle missioni aperte completati.');
     }
     const i = CATENA.findIndex((m) => m.id === a[0]);
-    if (i < 0) return sys(`Uso: /missione c01..c${String(CATENA.length).padStart(2, '0')} (la porta lì e la accetta) | fatta | giorno. Catena al passo ${s.cat + 1}/${CATENA.length}.`);
+    if (i < 0) return sys(`Uso: /missione c01..c46 o n01..n05 (la porta lì e la accetta) | fatta | giorno. Catena al passo ${s.cat + 1}/${CATENA.length}.`);
     for (const id of Object.keys(s.att)) if (!MISSIONI[id].giornaliera) delete s.att[id];
     s.cat = i;
+    s.id = CATENA[i].id;
     this.accettaMissione(p, CATENA[i], true);   // per le prove: accettata subito, senza andare dal PNG
     return sys(`Catena spostata a «${CATENA[i].titolo}» (livello ${CATENA[i].liv}).`);
   },

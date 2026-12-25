@@ -83,6 +83,7 @@ var lotta: SuoniLotta = null        # che cosa si sente quando si combatte (suon
 var creature: SuoniCreature = null  # le voci delle creature, i passi, gli oggetti (suoni_creature.gd)
 var altolivello: AltoLivello = null # boss del mondo, imprese e titoli, onori dell'arena (altolivello.gd)
 var contatore: Contatore = null     # contatore dei danni (contatore.gd)
+var apparizioni: Apparizioni = null # i tre Esattori che compaiono nella storia (apparizioni.gd)
 var sociale: Sociale = null         # scambio, deposito, amici, tasti (sociale.gd)
 var terra: TerraLontana = null      # la mappa lontana in cui si trova il personaggio (terra_lontana.gd)
 var _zona_amb := "-"                # ambiente in uso: "" mondo dei regni, "cripta" o id della mappa
@@ -238,6 +239,9 @@ func _fai_pannelli() -> void:
 	contatore = Contatore.new()
 	contatore.gioco = self
 	hud.radice.add_child(contatore)
+	apparizioni = Apparizioni.new()
+	apparizioni.gioco = self
+	add_child(apparizioni)
 	mappa = MappaGrande.new()
 	hud.finestre.aggiungi(mappa)
 	hud.radice.move_child(hud.finestre, -1)          # le finestre stanno sopra a tutti i riquadri, gli annunci sopra alle finestre
@@ -1636,6 +1640,12 @@ func _distanza_libera(centro: Vector3) -> float:
 
 
 func _visuale(_dt: float) -> void:
+	# mentre compare un Esattore la visuale si abbassa e guarda lui, un poco sopra la testa di chi gioca (apparizioni.gd)
+	var scena := smoothstep(0.0, 1.0, apparizioni.quanto) if apparizioni != null else 0.0
+	var pitch_mio := pitch
+	var distanza_mia := distanza
+	pitch = lerpf(pitch, 0.09, scena)
+	distanza = lerpf(distanza, 17.0, scena)
 	var qui := me.dove(true)
 	var centro := Vector3(qui.x, Dati.altezza(qui.x, qui.y) + 1.7 + (1.0 if me.sella > 0 else 0.0), qui.y)
 	var libera := _distanza_libera(centro)
@@ -1659,8 +1669,10 @@ func _visuale(_dt: float) -> void:
 	if fx.tremore > 0.0:
 		var f := fx.tremore * 0.35
 		p += Vector3(randf_range(-f, f), randf_range(-f, f), randf_range(-f, f))
+	pitch = pitch_mio
+	distanza = distanza_mia
 	cam.position = p
-	cam.look_at(centro)
+	cam.look_at(centro if scena <= 0.0 else centro.lerp(apparizioni.punto, scena))
 	if occhio_libero.size() == 2:          # prove e foto (copione `occhio`): la visuale sta dove le si dice
 		cam.position = occhio_libero[0]
 		cam.look_at(occhio_libero[1])
