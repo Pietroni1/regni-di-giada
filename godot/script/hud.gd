@@ -105,8 +105,15 @@ func _metti(c: Control) -> Control:
 
 ## Nel gioco la tastiera serve a giocare: solo un campo di testo la può tenere (un pulsante premuto col mouse la prenderebbe,
 ## e Spazio e Invio lo premerebbero di nuovo).
+## Un pulsante la lascia solo quando si alza il dito: se la perde mentre è premuto, Godot annulla il clic e `pressed` non parte.
 func _solo_campi(c: Control) -> void:
-	if c != null and radice.is_ancestor_of(c) and not (c is LineEdit or c is TextEdit):
+	if c == null or not radice.is_ancestor_of(c) or c is LineEdit or c is TextEdit:
+		return
+	if c is BaseButton and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		c.button_up.connect(func() -> void:
+			if c.has_focus():
+				c.release_focus(), CONNECT_ONE_SHOT)
+	else:
 		c.release_focus.call_deferred()
 
 
