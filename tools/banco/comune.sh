@@ -8,6 +8,10 @@ BANCO="${BANCO:-/tmp/regni-banco}"
 GODOT="${GODOT:-$(command -v godot || echo "$HOME/.cache/regni/godot")}"
 [ -n "$CASA" ] && export XDG_DATA_HOME="$CASA"          # impostazioni salvate a parte (user://): CASA=cartella
 mkdir -p "$BANCO/foto" "$BANCO/registri"
+# Mesa tiene da parte gli shader già tradotti in codice macchina: quando il container riparte su un processore diverso, quel codice fa morire Godot con «Illegal instruction» (e le foto escono
+# vuote). Perciò una cartella per ogni processore.
+export MESA_SHADER_CACHE_DIR="${MESA_SHADER_CACHE_DIR:-$HOME/.cache/regni/mesa-$(grep -m2 -E '^(model name|flags)' /proc/cpuinfo | md5sum | cut -c1-8)}"
+mkdir -p "$MESA_SHADER_CACHE_DIR"
 if [ ! -x "$GODOT" ]; then echo "Godot non trovato ($GODOT): vedi tools/banco/prepara.sh" >&2; exit 1; fi
 
 # La fila, uguale per tutta la macchina e per tutti gli agenti: ognuno prende tanti gettoni quanti GB di memoria gli servono e
