@@ -267,7 +267,7 @@ func _costruisci() -> void:
 			if corpo != null:
 				pass
 			elif d.get("dummy", false):
-				corpo = Personaggio.fantoccio()
+				corpo = Fantoccio.crea()
 			elif Personaggio.SPECIE.has(modello):
 				corpo = Personaggio.animale(modello, colore, scala)
 			elif modello.begins_with("bandit") or modello == "general":

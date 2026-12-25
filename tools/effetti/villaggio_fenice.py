@@ -524,6 +524,12 @@ def _legno_bruno(M):
         x.s = np.where((x.m == LEGNO), x.s * 0.42, x.s)
 
 
+def _retro(M, x, z, seme, lato=1, alto=2.32):
+    """Il dietro di una casa, dove non passa nessuno: il lume della legnaia appeso alla gronda, i ciocchi contro il muro, una giara per la pioggia. Senza, di notte il muro sotto le penne era una macchia nera."""
+    q = V(x, alto, z - 0.66); lume_appeso(q, seme, 0.15, 0.42, M, 1.0); M.lume(q + V(0, -0.40, -0.55), 5.4, 1.15, 0.2); M.lume(q + V(2.1 * lato, -0.45, -0.35), 4.0, 0.70, 0.2); M.lume(q + V(-1.7 * lato, -0.45, -0.35), 3.6, 0.55, 0.2)
+    N = Mucchio(); catasta(N, (0, 0, 0), 1.45, 0.62, seme, 0.085, 0.34); M += [k.posa((x + (0.95 if lato > 0 else -0.95) + 0.72, 0, z - 0.42), (0, 180, 0)) for k in N.pezzi]; M += giara(0.66, seme + 1, False, a=0.4).posa((x - 1.05 * lato, 0, z - 0.52), (0, 70, 0))
+
+
 def casa_a():
     """La covata grande: tanti figli. I panni di tutte le misure stesi davanti, le scarpe in fila sulla soglia dalla più grande alla più piccola, le giare dell'acqua, il gatto sulla finestra."""
     M = Mucchio(); G = Giro(4.28, 2.72, 1.30); A = Ali(); sx = 0.30; vani = [(G.davanti(sx), 1.22, 1.10, 1.14), (G.davanti(-2.42), 1.62, 0.66, 0.66), (G.davanti(2.68), 1.66, 0.62, 0.62), (G.capi[3] - 1.4, 1.66, 0.64, 0.64), (G.L - G.capi[3] + 1.4, 1.66, 0.64, 0.64)]
@@ -543,7 +549,7 @@ def casa_a():
         M += giara(h, s, s != 72, a=0.2 + 0.2 * (s % 3)).posa((x, 0, zz), (0, s * 40, 0))
     M += [asse((0.85, 0.035, 0.17), 74, a=0.35).posa((-2.75, 0.42, 3.24)), asse((0.05, 0.20, 0.15), 75, a=0.4).posa((-3.35, 0.20, 3.24)), asse((0.05, 0.20, 0.15), 76, a=0.4).posa((-2.12, 0.20, 3.24))]
     M += cesta(0.17, 0.16, 77, [uovo(0.045, 78 + i, 0.2 * i).posa((0.07 * np.sin(i * 2.1), 0.10, 0.07 * np.cos(i * 2.1)), (20 * i, 0, 30)) for i in range(5)]).posa((-2.35, 0.455, 3.24)); x, zz, nx, nz = G(np.array([G.davanti(2.68)])); M += asse((0.52, 0.026, 0.15), 79, a=0.4).posa((2.68, 0.96, float(zz[0]) + 0.24)); M += gatto("ciambella", 80, 0.25).posa((2.95, 0.985, float(zz[0]) + 0.26), (0, 30, 0))
-    q = V(sx - 1.48, 2.36, z + 0.66); lume_appeso(q, 81, 0.16, 0.42, M); annota("lumi", "fenice_casa_a", q + V(0.35, -0.10, 0.55)); annota("fumo", "fenice_casa_a", M.comignolo)
+    q = V(sx - 1.48, 2.36, z + 0.66); lume_appeso(q, 81, 0.16, 0.42, M); annota("lumi", "fenice_casa_a", q + V(0.35, -0.10, 0.55)); annota("fumo", "fenice_casa_a", M.comignolo); _retro(M, -0.9, -2.86, 910)
     M.conta("cose"); _legno_bruno(M); return M.finisci(0.085, parla="casa_a")
 
 
@@ -602,7 +608,7 @@ def casa_b():
     M += asse((0.86, 0.028, 0.17), 884, a=0.30).posa((-3.30, 0.66, 3.16), (0, 2, 0)); M += penna(0.70, 0.42, 885, 6, 0.042, 0.18, 0.42, 0.70, (0.4, 1.0), 0.02, 0.022, 0.0, ARGILLA, (0.75, 0.6), 0, 0, True, 1).posa((-3.42, 0.73, 3.16 - 0.02), (0, 84, 0))
     M += [asse((0.10, 0.030, 0.035), 886, m=FERRO, a=0.3).posa((-2.92, 0.735, 3.20), (0, 25, 0)), tronco([(-2.92, 0.735, 3.20), (-2.80, 0.725, 3.38)], [0.013, 0.015], 887, 5, 0.3, 0.0, ("niente", "taglio"), 0.0, TAVOLA)]
     M += tornito([(0.0, 0.02), (0.135, 0.0), (0.165, 0.26), (0.150, 0.26), (0.138, 0.19), (0.0, 0.19)], 11, 888, TAVOLA, [0.5, 0.5, 0.4, 0.4, 0.1, 0.0], 0.01).posa((-2.12, 0, 3.22)); M += corda([(-2.12 + 0.155 * np.cos(g), 0.25 + 0.17 * np.sin(g), 3.22) for g in np.linspace(0, np.pi, 8)], 0.008, 889, 4, 0.4)
-    M += soglia(sx, z + 0.52, 8); q = V(sx + 1.55, 2.32, z + 0.66); lume_appeso(q, 890, 0.16, 0.40, M); annota("lumi", "fenice_casa_b", q + V(-0.35, -0.10, 0.55)); annota("fumo", "fenice_casa_b", M.comignolo); M.conta("cose"); _legno_bruno(M); return M.finisci(0.085, parla="casa_b")
+    M += soglia(sx, z + 0.52, 8); q = V(sx + 1.55, 2.32, z + 0.66); lume_appeso(q, 890, 0.16, 0.40, M); annota("lumi", "fenice_casa_b", q + V(-0.35, -0.10, 0.55)); annota("fumo", "fenice_casa_b", M.comignolo); _retro(M, 1.0, -2.76, 920, -1); M.conta("cose"); _legno_bruno(M); return M.finisci(0.085, parla="casa_b")
 
 
 def pane(seme, r=0.13, tipo=0):
@@ -693,7 +699,7 @@ def casa_c():
     M += [tronco([(5.92, 0.03, 2.98), (5.60, 1.25, 2.66), (5.28, 2.36, 2.36)], [0.019, 0.018, 0.018], 183, 6, 0.6, 0.02, ("taglio", "niente"), 0.0, TAVOLA), asse((0.155, 0.014, 0.24), 184, a=0.25).posa((5.19, 2.62, 2.29), (-74, -52, 0))]
     M += cesta(0.24, 0.20, 185, [pane(186 + k, 0.085, k % 3).posa((0.10 * np.sin(k * 2.1), 0.13 + 0.03 * (k == 4), 0.10 * np.cos(k * 2.1)), (12, 40 * k, 0)) for k in range(5)]).posa((1.42 - 0.02, 0.98, z + 0.30)); M += [asse((0.62, 0.028, 0.17), 192, a=0.3).posa((1.42, 0.945, z + 0.30)), tronco([(1.0, 0.92, z + 0.36), (1.02, 0.62, z + 0.02)], [0.025, 0.025], 193, 5, 0.4, 0.0, ("taglio", "niente"), 0.3), tronco([(1.84, 0.92, z + 0.36), (1.82, 0.62, z + 0.02)], [0.025, 0.025], 194, 5, 0.4, 0.0, ("taglio", "niente"), 0.3)]
     M += [pane(195, 0.11, 0).posa((1.02, 0.975, z + 0.32)), pane(196, 0.09, 1).posa((1.80, 0.975, z + 0.32), (0, 70, 0)), giara(0.62, 197, True, a=0.4).posa((-2.72, 0, 2.70)), giara(0.44, 198, False, a=0.2).posa((-2.30, 0, 2.98))]
-    M += soglia(sx, z + 0.52, 14); q = V(sx - 1.42, 2.30, z + 0.62); lume_appeso(q, 199, 0.16, 0.36, M); M.conta("cose"); _legno_bruno(M)
+    M += soglia(sx, z + 0.52, 14); q = V(sx - 1.42, 2.30, z + 0.62); lume_appeso(q, 199, 0.16, 0.36, M); _retro(M, -0.6, -2.72, 930); M.conta("cose"); _legno_bruno(M)
     d = V(-1.15, 0, 0)                                                                                                                         # tutto fatto col colmo in mezzo: si sposta, così il forno sta dentro il posto della casa
     for x in M.pezzi:
         x.p = x.p + d
@@ -777,7 +783,7 @@ def sala():
                 e = uovo(0.088, 330 + j * 8 + k, 0.0); fa = (e.p[:, 1] > 0.088 * 1.0) & (e.p[:, 1] < 0.088 * 1.75); col = (0.0, 0.25, 0.75, 1.0, 0.5)[(j * 3 + k) % 5]; M += e.copia(m=STOFFA, a=np.where(fa, col, 0.5)).posa((x, y + 0.055, zp + 0.16), (rng.uniform(-12, 12), 40 * k, rng.uniform(-10, 10)))
     for x, y, z, l in ((-2.55, 2.88, 2.75, 0.62), (2.55, 2.88, 2.75, 0.62)):
         lume_appeso((x, y - 0.1, z), int(340 + x), 0.20, su(x, z) - y - 0.35, M, 1.2)
-    annota("lumi", "fenice_sala", (0, 2.1, 1.7)); annota("fumo", "fenice_sala", (0, 1.2, 1.25)); M.conta("cose"); _legno_bruno(M); return M.finisci(0.095, parla="sala")
+    annota("lumi", "fenice_sala", (0, 2.1, 1.7)); annota("fumo", "fenice_sala", (0, 1.2, 1.25)); _retro(M, 1.3, -3.02, 940, -1, 2.62); M.conta("cose"); _legno_bruno(M); return M.finisci(0.095, parla="sala")
 
 
 # ------------------------------------------------------------------ la fucina
@@ -887,7 +893,7 @@ def fucina():
     lume_appeso((-3.10, 2.48, 3.05), 390, 0.18, 0.42, M, 1.0); M.conta("insegna")
     for d, r, fo_ in (((0, 1.55, 0.25), 6.0, 2.6), ((0, 1.35, 1.35), 6.5, 2.2), ((-1.6, 1.7, 1.2), 5.0, 0.9), ((-0.6, 1.4, 3.6), 6.0, 0.9), ((0.0, 2.6, 1.3), 5.0, 0.9)):
         M.lume(fo + V(*d), r, fo_, 0.2)
-    annota("lumi", "fenice_fucina", (0.75, 1.75, 1.10)); annota("fumo", "fenice_fucina", (fo[0], alto + 0.1, fo[2])); _legno_bruno(M); return M.finisci(0.095, parla="fucina")
+    annota("lumi", "fenice_fucina", (0.75, 1.75, 1.10)); annota("fumo", "fenice_fucina", (fo[0], alto + 0.1, fo[2])); _retro(M, -1.2, -2.58, 950); _legno_bruno(M); return M.finisci(0.095, parla="fucina")
 
 
 # ------------------------------------------------------------------ i banchi: due ali tese, una di cuoio e una di tela

@@ -44,6 +44,8 @@ mostri e passanti si muovono.
   Per gli accessori fatti di molti pezzetti c'è `Forme.raduna(chiave, osso, pezzi)`: nella chiave va **tutto** ciò che cambia forma o colore.
 - **I colori lisci si fondono in un materiale solo** (`Edifici.fondi`, `_piano`): una casa ha una ventina di materiali diversi solo nella tinta; la tinta va nei vertici. Un materiale
   che cambia mentre si gioca (si accende, sfuma) non deve essere un `StandardMaterial3D` liscio dentro un gruppo fuso: `lume`, un'emissione o uno script sul nodo lo tengono fuori.
+- **Un modello scolpito e fermo** (statue, rocce, case, oggetti: niente ossa) nel suo `.import` ha `meshes/create_shadow_meshes=false`: Godot sennò tiene una seconda copia dei punti per le ombre, e il
+  file importato pesa quasi il doppio (−43% togliendola; misurato il 25 dicembre su tutti, nessuna differenza che si veda né nel tempo di disegno). Si mette dopo la prima importazione e si rifà `tools/banco/importa.sh`.
 - Provato e scartato: zolle di alberi più grandi (128 m invece di 64). La distanza di vista si misura dal **centro** della zolla, perciò gli alberi sarebbero comparsi più
   vicini, e il guadagno era del 2%.
 

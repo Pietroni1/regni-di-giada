@@ -557,27 +557,6 @@ static func sagoma(colore: Color, scala := 1.0, alta := 1.8) -> Personaggio:
 	return p
 
 
-## Fantoccio d'addestramento: palo, traversa e sacco di paglia.
-static func fantoccio() -> Personaggio:
-	var p := Personaggio.new()
-	var legno := Edifici.mat(Color(0.42, 0.28, 0.16), 0.9)
-	var paglia := Edifici.mat(Color(0.78, 0.66, 0.36), 0.95)
-	Edifici.cilindro(0.09, 0.11, 2.0, Vector3(0, 1.0, 0), legno, p, 8)
-	Edifici.scatola(Vector3(1.5, 0.12, 0.12), Vector3(0, 1.55, 0), legno, p)
-	Edifici.cilindro(0.34, 0.3, 0.95, Vector3(0, 1.25, 0), paglia, p, 10)
-	var testa := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.24
-	s.height = 0.48
-	testa.mesh = s
-	testa.material_override = paglia
-	testa.position.y = 2.0
-	p.add_child(testa)
-	Edifici.scatola(Vector3(0.5, 0.06, 0.02), Vector3(0, 1.35, 0.33), Edifici.mat(Color(0.7, 0.12, 0.1), 0.8), p)
-	p.altezza = 2.4
-	return p
-
-
 # ------------------------------------------------------------------ capelli e volto
 ## Acconciatura: sui corpi con le capigliature modellate (base_uomo, base_donna) accende quella dello stile, sugli altri la
 ## costruisce attorno all'osso della testa. stile: short, long (caschetto), chioma, coda, nodo, treccia, topknot, hood

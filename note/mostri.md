@@ -489,3 +489,10 @@ in `server/altolivello.js` (installato su World come `mappe.js`/`missioni.js`), 
 - Le tecniche ad area restano piene: sono tutte cerchi di 4,5 m o più attorno a chi le fa o al bersaglio, e il branco sta entro 3 m da chi lo combatte. Una tecnica nuova
   **a ventaglio** invece prenderebbe meno nemici di prima: tenerne conto.
 - Prova: `node tools/prove/mischia.mjs` (19 controlli, due secondi, senza porte).
+
+## Il fantoccio d'addestramento (25 dicembre)
+- **L'idea**: lo hanno fatto le reclute ed è la caricatura del Generale Senza Volto: lui le facce le ruba, loro gliene dipingono una nuova ogni volta che la pioggia lava la vecchia (la ciotola d'inchiostro col pennello è ai suoi piedi). Una
+  pentola ammaccata per elmo, mezza corazza a cui mancano le piastre, scudo e spada di legno legati alle braccia di paglia, le frecce di chi ha mirato male, le tacche di chi conta i colpi. Ce ne sono due in ogni villaggio (`VILLAGE_LAYOUT.dummies`), e `/spawn fantoccio`.
+- `tools/effetti/fantoccio.py` (attrezzi e materie di `borgo.py`, tre secondi) → `modelli/fantoccio.glb`, tre forme: piede, corpo, testa. `script/fantoccio.gd` (`Fantoccio extends Personaggio`) le muove: `colpito()` spinge il corpo dalla parte opposta a chi ha
+  colpito (`colpito_da`), una molla lo riporta su in un paio di secondi, la testa arriva dopo e gira sul collo (tanti colpi di fila: un giro intero), la paglia salta verso chi ha colpito. Da fermo `_process` è spento.
+- La faccia sono pennellate vere (`segno`), posate sulla pelle del sacco: per un'altra faccia si cambiano le spezzate in `testa()`.
