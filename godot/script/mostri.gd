@@ -145,9 +145,6 @@ const STATUE := {
 	"campione_arenaria": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_drago"], "materia": 2, "colore": Color(0.78, 0.6, 0.38), "luce": Color(1.0, 0.7, 0.25), "oro": 1.0},
 	# i capi che prima erano un bandito ingrandito: il resto della figura lo mette capi.gd
 	"statua_muschio": {"completo": ["lama", 2], "arma": "lancia", "testa": "topknot", "materia": 3, "colore": Color(0.24, 0.34, 0.27), "luce": Color(0.35, 1.0, 0.6)},
-	"custode_serra": {"completo": ["lama", 4], "arma": "falcione", "capi": ["elmo_bronzo"], "materia": 3, "colore": Color(0.42, 0.6, 0.72), "luce": Color(0.5, 0.9, 1.0), "oro": 0.4},
-	# il custode del rito del Tempio dei Giuramenti Infranti: pietra scura con le crepe di fiamma fredda, senza testa (capi.gd)
-	"giurato_caduto": {"completo": ["lama", 4], "sopra": ["ombra_x0"], "arma": "spadone", "testa": "bald", "materia": 3, "colore": Color(0.32, 0.37, 0.47), "luce": Color(0.3, 0.95, 0.8)},
 }
 
 
@@ -203,7 +200,14 @@ const CAVI := {
 	"re_miraggio": {"figure": ["re_1"], "arma": "scettro", "lama": "arma_re", "file": "capo_re", "pelle": "capo_re", "pelle_arma": "capo_re", "rompe": "arenaria", "materia": 2, "grado": 4,
 		"mat": {"brace": Color(1.0, 0.66, 0.26), "forza": 1.25, "polvere": Color(0.97, 0.72, 0.45), "crepe": 0.35, "accese": 0.25}},
 	# -- il Custode della Serra
+	"custode_serra": {"file": "capo_serra", "figure": ["serra_1"], "arma": "falcione", "lama": "arma_serra", "materia": 0, "pelle": "capo_serra", "pelle_arma": "capo_serra", "rompe": "coccio",
+		"mat": {"nudo": Color(0.90, 0.92, 0.95), "stoffa": Color(0.12, 0.15, 0.40), "cuoio": Color(0.33, 0.20, 0.15), "borchie": Color(0.98, 0.71, 0.27), "polvere": Color(0.80, 0.84, 0.90),
+			"brace": Color(1.0, 0.46, 0.30), "forza": 1.15, "crepe": 0.0},
+		"ferro": {"materia": 0, "nudo": Color(0.90, 0.92, 0.95), "cuoio": Color(0.33, 0.20, 0.15), "borchie": Color(0.98, 0.71, 0.27)}},
 	# -- il Giurato Senza Riposo
+	"giurato_caduto": {"file": "capo_giurato", "figure": ["giurato_1"], "arma": "spadone", "lama": "arma_giurato", "materia": 2, "pelle": "capo_giurato", "pelle_arma": "capo_giurato", "rompe": "arenaria",
+		"mat": {"nudo": Color(0.50, 0.524, 0.525), "brace": Color(0.18, 0.80, 0.66), "forza": 1.1, "crepe": 0.45, "accese": 0.25},
+		"ferro": {"materia": 2, "nudo": Color(0.455, 0.478, 0.486), "crepe": 0.45}},
 }
 static var _gusci := {}                   # file → {nome: [mesh, pelle]}
 static var _nati := 0                     # i cavi si alternano: figura, tinta, scrostature

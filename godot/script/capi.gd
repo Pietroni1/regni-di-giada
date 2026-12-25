@@ -5,11 +5,12 @@ extends RefCounted
 ## i cerchi di vetro spezzati, la città capovolta che vede ancora e la sabbia che non smette di cadergli; la Madre delle Canne le
 ## canne cave che le crescono dalla schiena; Lian la falce di luna dietro il capo e la tiara di petali; il Generale Senza
 ## Volto la maschera liscia e la raggiera delle facce che ha preso ai suoi soldati; Shen, il Custode Insonne, il giogo
-## con le lanterne e l'aureola di occhi che non si chiudono; il Giurato una fiamma fredda al posto della testa.
+## con le lanterne e l'aureola di occhi che non si chiudono; il Giurato una fiamma fredda al posto della testa; il
+## Custode della Serra la campana di vetro col fiore acceso, e i petali che gli cadono.
 ## Tutto è agganciato alle ossa (o ai perni delle figure fluttuanti): segue le animazioni senza conti in più.
 
 const Forme := preload("res://script/forme_armi.gd")
-const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "dama_luna", "colui_che_sedeva", "generale", "custode_insonne", "giurato_caduto"]
+const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "dama_luna", "colui_che_sedeva", "generale", "custode_insonne", "giurato_caduto", "custode_serra"]
 
 
 static func vesti(p: Personaggio, ty: String) -> void:
@@ -22,6 +23,7 @@ static func vesti(p: Personaggio, ty: String) -> void:
 		"generale": _generale(p)
 		"custode_insonne": _insonne(p)
 		"giurato_caduto": _giurato(p)
+		"custode_serra": _serra(p)
 
 
 ## Dallo spazio della scultura (la figura ferma a braccia aperte, in metri: quello di tools/effetti/capo_*.py) a quello di un osso. Non basta togliere la sua origine: a riposo
@@ -827,99 +829,254 @@ class Appesa:
 
 
 # ------------------------------------------------------------------ il Giurato Senza Riposo (Tempio dei Giuramenti Infranti)
-## È la statua del tempio, quella senza testa: dal collo mozzo esce la fiamma fredda del rito. Porta incatenata alla schiena
-## la lastra su cui aveva giurato, spezzata, e sul petto il sigillo ancora acceso. (La testa è rimasta fra le colonne.)
-class SenzaTesta:
-	extends SkeletonModifier3D
-	# la testa si ritira nel collo dopo ogni animazione (e con lei capelli, elmo e quant'altro le sta attaccato)
-	func _process_modification() -> void:
-		var sk := get_skeleton()
-		var i := sk.find_bone("head") if sk != null else -1
-		if i >= 0:
-			sk.set_bone_pose_scale(i, Vector3.ONE * 0.001)
-
-
-## Un tratto inciso sulla faccia della lastra (z = 4 cm) da `a` a `b`, in metri.
-static func _tratto(lista: Array[Transform3D], a: Vector2, b: Vector2) -> void:
-	var d := b - a
-	var base := Basis(Vector3(d.x, d.y, 0.0), Vector3(-d.y, d.x, 0.0).normalized() * 0.0085, Vector3(0, 0, 0.012))
-	lista.append(Transform3D(base, Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 0.042)))
-
-
+## È la statua del tempio, quella in ginocchio e senza testa, che si è alzata: tutta la figura è scolpita (tools/effetti/capo_giurato.py) e dipinta (capo_giurato.gdshader).
+## Qui resta quello che si muove: la fiamma fredda del rito, che gli esce dal collo mozzo (un quadrato solo: le cinque lingue le disegna capo_giurato_fiamma.gdshader), il suo
+## chiarore sulle spalle e a terra, e le faville che salgono.
 static func _giurato(p: Personaggio) -> void:
 	if p.scheletro == null:
 		return
-	var via := SenzaTesta.new()
-	p.scheletro.add_child(via)
 	var collo := Mostri._osso(p, "neck")
-	var petto := Mostri._osso(p, "chest")
-	var pietra := Forme.opaco(Color(0.27, 0.30, 0.36), 0.95)
-	var chiara := Forme.opaco(Color(0.40, 0.43, 0.48), 0.95)
-	var ferro := Forme.acciaio(Color(0.13, 0.14, 0.16), 0.6)
 	var fredda := Color(0.30, 0.98, 0.80)
-	var runa := Forme.luce(fredda, 2.4)
-	# il collo mozzo: un moncone di pietra coi bordi rotti
-	Mostri._cil(0.088, 0.108, 0.10, Vector3(0, 0.055, 0.0), pietra, collo, Vector3.ZERO, 9)
-	for k in range(7):
-		var a := TAU * k / 7.0 + 0.3
-		var alta := 0.05 + 0.05 * float((k * 5) % 3)
-		Mostri._cil(0.004, 0.030, alta, Vector3(sin(a) * 0.072, 0.10 + alta * 0.4, cos(a) * 0.072), chiara if k % 2 == 0 else pietra, collo, Vector3(cos(a) * 0.2, a, -sin(a) * 0.2), 4)
-	_senza_ombra(Mostri._cil(0.070, 0.070, 0.012, Vector3(0, 0.108, 0), runa, collo, Vector3.ZERO, 9))
-	# la fiamma al posto della testa: una lingua grande e due più piccole, storte
-	for f in [[0.0, 0.50, 0.78, 1.04, 1.5], [-0.065, 0.33, 0.42, 0.60, 1.1], [0.07, 0.30, 0.38, 0.54, 1.1]]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = Famiglie._quadro()
-		mi.material_override = Famiglie._fiamma("giurato%s" % f[4], fredda, f[4])
-		mi.scale = Vector3(f[2], f[3], 1.0)
-		mi.position = Vector3(f[0], 0.06 + f[1], 0.0)
-		collo.add_child(_senza_ombra(mi))
-	# il sigillo sul petto (lo stesso rombo della statua) e le catene che ci si incrociano sopra
-	Forme.scatola(Vector3(0.15, 0.15, 0.035), Vector3(0, 0.12, 0.262), ferro, petto, Vector3(-0.10, 0, PI * 0.25))
-	_senza_ombra(Forme.scatola(Vector3(0.10, 0.10, 0.037), Vector3(0, 0.12, 0.268), runa, petto, Vector3(-0.10, 0, PI * 0.25)))
-	for sx in [-1.0, 1.0]:
-		for j in range(13):
-			var u := j / 12.0
-			var x := lerpf(sx * 0.225, -sx * 0.20, u)
-			var y := lerpf(0.33, -0.10, u)
-			var z := 0.262 - pow(absf(x) / 0.225, 2.0) * 0.095 - 0.020 * u
-			Mostri._anello(0.021, 0.0062, ferro, petto, Vector3(x, y, z), Vector3(PI * 0.5 if j % 2 == 0 else 0.25, 0.0, sx * 0.80), 8)
-	# la lastra del giuramento sulla schiena, più larga di lui, con un angolo rotto e le righe incise che ardono fredde
-	var la := Node3D.new()
-	la.position = Vector3(0, 0.16, -0.30)
-	la.rotation = Vector3(0.05, PI, 0.09)
-	petto.add_child(la)
-	var sag := PackedVector2Array([Vector2(-0.33, -0.52), Vector2(0.27, -0.56), Vector2(0.35, -0.30), Vector2(0.33, 0.30), Vector2(0.17, 0.36), Vector2(0.11, 0.52), Vector2(-0.10, 0.62), Vector2(-0.31, 0.50)])
-	Forme.estrudi(sag, 0.085, pietra, la)
-	# la scrittura è inventata: ogni segno un fusto con uno o due rami, e qualche punto (tutti i tratti in un disegno solo)
-	var tratti: Array[Transform3D] = []
-	var caso := RandomNumberGenerator.new()
-	caso.seed = 11
-	for j in range(7):
-		var y := 0.41 - j * 0.125
-		var x := -0.255
-		while x < [-0.02, 0.17, 0.23, 0.03, 0.25, 0.17, -0.09][j]:
-			var h := caso.randf_range(0.050, 0.076)
-			_tratto(tratti, Vector2(x, y - h * 0.5), Vector2(x + caso.randf_range(-0.008, 0.008), y + h * 0.5))
-			for r in range(caso.randi_range(1, 2)):
-				var alto := y + caso.randf_range(-0.40, 0.42) * h
-				_tratto(tratti, Vector2(x - caso.randf_range(0.0, 0.013), alto), Vector2(x + caso.randf_range(0.013, 0.028), alto + caso.randf_range(-0.020, 0.020)))
-			if caso.randf() < 0.35:
-				_tratto(tratti, Vector2(x + 0.020, y - 0.026), Vector2(x + 0.029, y - 0.026))
-			x += caso.randf_range(0.048, 0.064)
-	var scatolina := BoxMesh.new()
-	scatolina.size = Vector3.ONE
-	var ms := MultiMesh.new()
-	ms.transform_format = MultiMesh.TRANSFORM_3D
-	ms.mesh = scatolina
-	ms.instance_count = tratti.size()
-	for k in range(tratti.size()):
-		ms.set_instance_transform(k, tratti[k])
-	var scritta := MultiMeshInstance3D.new()
-	scritta.multimesh = ms
-	scritta.material_override = runa
-	scritta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	la.add_child(scritta)
-	# le catene che la reggono pendono spezzate dai fianchi
-	for sx in [-1.0, 1.0]:
-		for j in range(8):
-			Mostri._anello(0.024, 0.007, ferro, petto, Vector3(sx * (0.30 + 0.012 * j), 0.02 - j * 0.052, -0.26), Vector3(PI * 0.5 if j % 2 == 0 else 0.0, 0.0, PI * 0.5), 8)
+	var bocca := _riposo(p, "neck") * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.035, -0.026))          # dentro al collo, dritta come nella scultura
+	if not Mostri._mat.has("giurato:fiamma"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/capo_giurato_fiamma.gdshader")
+		m.set_shader_parameter("colore", fredda)
+		Mostri._mat["giurato:fiamma"] = m
+	var fiamma := MeshInstance3D.new()          # un quadrato solo: lo mette in piedi e di fronte a chi guarda lo shader
+	fiamma.mesh = Famiglie._quadro()
+	fiamma.material_override = Mostri._mat["giurato:fiamma"]
+	fiamma.transform = bocca
+	fiamma.custom_aabb = AABB(Vector3(-0.7, -0.2, -0.7), Vector3(1.4, 1.6, 1.4))
+	fiamma.set_meta("svanisce", true)
+	collo.add_child(_senza_ombra(fiamma))
+	var lume := OmniLight3D.new()              # quasi bianco: il verde lo danno la fiamma e la pelle, una luce tutta verde spegneva la ruggine e il muschio
+	lume.light_color = Color(0.72, 1.0, 0.93)
+	lume.light_energy = 0.7
+	lume.omni_range = 5.0
+	lume.omni_attenuation = 1.3
+	lume.distance_fade_enabled = true
+	lume.distance_fade_begin = 28.0
+	lume.distance_fade_length = 10.0
+	lume.position = bocca * Vector3(0.0, 0.62, 0.30)
+	collo.add_child(lume)
+	var su := _faville(fredda)
+	su.transform = bocca * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.30, 0.0))
+	collo.add_child(su)
+
+
+## Faville che salgono da una fiamma: poche, e girano un poco salendo.
+static func _faville(tinta: Color) -> CPUParticles3D:
+	var c := CPUParticles3D.new()
+	if not Mostri._mesh.has("favilla_fredda"):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		m.albedo_texture = Fuoco._disco()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.045, 0.045)
+		q.material = m
+		Mostri._mesh["favilla_fredda"] = q
+	c.mesh = Mostri._mesh["favilla_fredda"]
+	c.amount = 14
+	c.lifetime = 1.7
+	c.preprocess = 1.7
+	c.local_coords = false
+	c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	c.emission_sphere_radius = 0.07
+	c.direction = Vector3.UP
+	c.spread = 18.0
+	c.initial_velocity_min = 0.35
+	c.initial_velocity_max = 0.95
+	c.gravity = Vector3(0.0, 0.55, 0.0)
+	c.scale_amount_min = 0.5
+	c.scale_amount_max = 1.2
+	var via := Curve.new()                     # si spengono salendo
+	via.add_point(Vector2(0.0, 0.3))
+	via.add_point(Vector2(0.2, 1.0))
+	via.add_point(Vector2(1.0, 0.0))
+	c.scale_amount_curve = via
+	c.color = tinta
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.visibility_range_end = 40.0
+	return c
+
+
+# ------------------------------------------------------------------ il Custode della Serra (Giardino della Luna Sommersa)
+## Tutta la figura è scolpita (tools/effetti/capo_serra.py) e dipinta (capo_serra.gdshader). Qui resta quello che una scultura non può fare: il vetro della campana, che
+## quando lui cade va in frantumi per conto suo; il lume del fiore, che si posa sul petto e a terra; i petali che si staccano dal glicine e dal fiore.
+static func _serra(p: Personaggio) -> void:
+	if p.scheletro == null:
+		return
+	var testa := Mostri._osso(p, "head")
+	var petto := Mostri._osso(p, "chest")
+	var vetro := Campana.new()
+	vetro.transform = _riposo(p, "head")
+	testa.add_child(vetro)
+	var lume := OmniLight3D.new()          # di un corallo molto schiarito: una luce color fiamma, sulla porcellana, sarebbe rossa
+	lume.light_color = Color(1.0, 0.76, 0.66)
+	lume.light_energy = 0.55
+	lume.omni_range = 4.2
+	lume.omni_attenuation = 1.3
+	lume.distance_fade_enabled = true
+	lume.distance_fade_begin = 28.0
+	lume.distance_fade_length = 10.0
+	lume.position = _riposo(p, "head") * Vector3(0.0, 2.30, 0.42)          # davanti alla campana: dentro bruciava il fiore
+	testa.add_child(lume)
+	# i petali: lilla dai grappoli, corallo dal fiore; pochi, e cadono piano girando
+	for f: Array in [[Vector3(0.44, 2.05, 0.06), Vector3(0.14, 0.16, 0.08), 9, Color(0.62, 0.46, 0.98)], [Vector3(0.0, 1.62, 0.24), Vector3(0.16, 0.10, 0.04), 4, Color(1.0, 0.46, 0.36)]]:
+		var c := _petali_che_cadono(int(f[2]), f[1], f[3])
+		c.transform = _riposo(p, "chest") * Transform3D(Basis.IDENTITY, f[0])
+		petto.add_child(c)
+
+
+static func _petali_che_cadono(quanti: int, sparsi: Vector3, tinta: Color) -> CPUParticles3D:
+	var c := CPUParticles3D.new()
+	if not Mostri._mesh.has("petalo_che_cade"):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.4
+		m.albedo_texture = Cielo._petalo()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		var q := QuadMesh.new()
+		q.size = Vector2(0.036, 0.050)
+		q.material = m
+		Mostri._mesh["petalo_che_cade"] = q
+	c.mesh = Mostri._mesh["petalo_che_cade"]
+	c.amount = quanti
+	c.lifetime = 3.2
+	c.preprocess = 3.0
+	c.local_coords = false
+	c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	c.emission_box_extents = sparsi
+	c.direction = Vector3(0.2, -1.0, 0.3)
+	c.spread = 40.0
+	c.initial_velocity_min = 0.05
+	c.initial_velocity_max = 0.25
+	c.gravity = Vector3(0.10, -0.62, 0.06)
+	c.angle_min = -180.0
+	c.angle_max = 180.0
+	c.angular_velocity_min = -150.0
+	c.angular_velocity_max = 150.0
+	c.scale_amount_min = 0.7
+	c.scale_amount_max = 1.25
+	c.color = tinta
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.visibility_range_end = 32.0
+	return c
+
+
+## La campana di vetro, nella posa ferma: un tornio attorno al suo asse (le misure sono quelle di CAMPANA e VETRO in capo_serra.py). Quando il corpo va in pezzi Cocci
+## nasconde quello che «svanisce»: in quel momento al suo posto cadono le schegge.
+class Campana:
+	extends MeshInstance3D
+
+	func _init() -> void:
+		mesh = Capi._vetri_campana()[0]
+		if not Mostri._mat.has("vetro_serra"):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://shader/capo_serra_vetro.gdshader")
+			Mostri._mat["vetro_serra"] = m
+		material_override = Mostri._mat["vetro_serra"]
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		set_meta("svanisce", true)
+		visibility_changed.connect(_in_frantumi)
+
+	func _in_frantumi() -> void:
+		var c := get_parent() as Cocci
+		if visible or c == null:
+			return
+		for z: Array in Capi._vetri_campana()[1]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = z[0]
+			mi.material_override = material_override
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.transform = transform * Transform3D(Basis.IDENTITY, z[1])
+			c.add_child(mi)
+			c._lancia(mi, 0.02, Vector3.ZERO)
+		Suoni.qui("lanterna_muore", global_position, -7.0, 1.25, 0)
+
+
+## La campana intera, e le sue sedici schegge: [mesh, [[scheggia, dove sta], …]]. Si fanno una volta sola.
+static func _vetri_campana() -> Array:
+	if not Mostri._mesh.has("campana_serra"):
+		const GIRI := 44
+		const PIANI := 20
+		var profilo: Array[Vector2] = []          # raggio, altezza: il muro dritto, poi la cupola
+		for k in range(PIANI + 1):
+			var u := k / float(PIANI)
+			if u < 0.40:
+				profilo.append(Vector2(0.190, lerpf(2.112, 2.352, u / 0.40)))
+			else:
+				var a := (u - 0.40) / 0.60 * PI * 0.5
+				profilo.append(Vector2(0.190 * cos(a), 2.352 + 0.186 * sin(a)))
+		var punti := PackedVector3Array()
+		var norm := PackedVector3Array()
+		for k in range(PIANI + 1):
+			var r := profilo[k]
+			var su := 0.0 if r.y <= 2.352 else (r.y - 2.352) / 0.186
+			for j in range(GIRI):
+				var a := TAU * j / GIRI
+				punti.append(Vector3(sin(a) * r.x, r.y, cos(a) * r.x - 0.012))
+				norm.append(Vector3(sin(a) * maxf(0.001, sqrt(1.0 - su * su)), su, cos(a) * maxf(0.001, sqrt(1.0 - su * su))).normalized())
+		var tri := PackedInt32Array()
+		for k in range(PIANI):
+			for j in range(GIRI):
+				var a := k * GIRI + j
+				var b := k * GIRI + (j + 1) % GIRI
+				tri.append_array([a, a + GIRI, b, b, a + GIRI, b + GIRI])
+		var intera := _da_liste(punti, norm, tri)
+		# le schegge: a ogni triangolo il seme più vicino (sporcato, sennò i tagli sono dritti); hanno anche il rovescio, perché cadendo si girano
+		var dado := RandomNumberGenerator.new()
+		dado.seed = 48
+		var semi: Array[Vector3] = []
+		for k in range(16):
+			semi.append(punti[dado.randi_range(0, punti.size() - GIRI - 1)])
+		var mucchi := {}
+		for t in range(0, tri.size(), 3):
+			var c := (punti[tri[t]] + punti[tri[t + 1]] + punti[tri[t + 2]]) / 3.0
+			c += Vector3(sin(c.y * 71.0 + c.z * 40.0), sin(c.x * 67.0 + c.z * 31.0), sin(c.x * 47.0 + c.y * 59.0)) * 0.014
+			var quale := 0
+			for k in range(semi.size()):
+				if c.distance_squared_to(semi[k]) < c.distance_squared_to(semi[quale]):
+					quale = k
+			if not mucchi.has(quale):
+				mucchi[quale] = []
+			(mucchi[quale] as Array).append(t)
+		var schegge: Array = []
+		for quale: int in mucchi:
+			var P := PackedVector3Array()
+			var N := PackedVector3Array()
+			var I := PackedInt32Array()
+			var centro := Vector3.ZERO
+			for t: int in mucchi[quale]:
+				centro += punti[tri[t]] / (mucchi[quale] as Array).size()
+			for faccia in [1.0, -1.0]:
+				for t: int in mucchi[quale]:
+					for v: int in ([0, 1, 2] if faccia > 0.0 else [0, 2, 1]):
+						I.append(P.size())
+						P.append(punti[tri[t + v]] - centro)
+						N.append(norm[tri[t + v]] * faccia)
+			schegge.append([_da_liste(P, N, I), centro])
+		Mostri._mesh["campana_serra"] = [intera, schegge]
+	return Mostri._mesh["campana_serra"]
+
+
+static func _da_liste(punti: PackedVector3Array, norm: PackedVector3Array, tri: PackedInt32Array) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = punti
+	a[Mesh.ARRAY_NORMAL] = norm
+	a[Mesh.ARRAY_INDEX] = tri
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m

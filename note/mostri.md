@@ -357,6 +357,37 @@ Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si 
     bastato per passare da 1958 a 1804.
   - **Il nome sopra la testa**: `p.altezza` dice dove gli effetti cercano la testa e resta quella di un uomo; chi ha addosso qualcosa di molto alto scrive in `cima` (un meta, in metri
     della figura) dove finisce davvero, e il nome sta lì sopra (`Entita.cima`).
+- **Il Custode della Serra** (`capo_serra.py`, pelle `capo_serra`, `Capi._serra`): il giardiniere di una serra che non c'è più. È porcellana bianca dipinta a cobalto, rotta tante
+  volte e ogni volta saldata con l'oro; dove i cocci mancano è cresciuto il glicine, ed è lui che lo tiene in piedi (la vita è un fascio di radici). Per testa ha l'ultima
+  campana di vetro col suo pomo d'oro, e dentro l'ultimo fiore vivo, che fa luce. Sulla schiena quello che ha salvato: una serra piccola coi vetri accesi e i vasetti. Addosso
+  solo cose sue: scodelle per spallacci e ginocchi, il grembiule con le cesoie, l'annaffiatoio, gli sgabelli intagliati per piedi, uno svettatoio di bambù con le lame di vetro.
+  - In `capi.gd` resta: la campana (`Campana`: un tornio a parte, trasparente, pelle `capo_serra_vetro`; quando `Cocci` la nasconde al suo posto cadono sedici schegge), una luce
+    sola davanti al vetro (dentro bruciava il fiore), i petali che si staccano. La forma del vetro e il centro del fiore sono scritti anche lì e nello shader.
+  - I disegni (`pittura_blu`) sono calcolati parte per parte con le misure della scultura: la luna sul petto fra le cinghie, il mare in basso, le rondini, le nuvole, le foglie.
+    La rete delle saldature è quella delle crepe piccole di `cotto_corpo`: accanto ai tagli delle ferite si riapre dove c'era l'oro.
+  - **Trappole**: sul bianco la fuliggine attorno ai vuoti prende il colore della brace, e gomiti e ginocchi parevano in fiamme (`_pulito`: poco più di metà); il bianco di notte
+    diventa grigio se non ha un filo di luce sua; le saldature tutte larghe uguali parevano una catena (sottili, disuguali, e ogni coccio appena storto rispetto ai vicini:
+    `coccio3`); una fascia o un orlo piccolo non si affida al materiale dei triangoli, che va a denti: un materiale solo, e lo decide lo shader con le stesse misure (`fascia`);
+    il glicine liscio e lucido pareva un grappolo d'ametista.
+- **Il Giurato Senza Riposo** (`capo_giurato.py`, pelle `capo_giurato`, `Capi._giurato`): la statua inginocchiata e senza testa del Tempio, che si è alzata. Il disegno è quello di
+  `statue.py` pezzo per pezzo (la corazza col sigillo a losanga, gli spallacci a tre lame con la cresta, le fasce, il mantello, la crepa di sbieco: `_statua` porta i punti nelle
+  misure della statua, `_appeso` riporta le lame sul braccio teso). In più quello che gli è successo: il ginocchio destro piallato da mille anni a terra, un angolo del basamento
+  ancora attaccato al piede sinistro, il mantello spezzato, e sulla schiena, incatenata, la lastra su cui aveva giurato: è rotta in due, il nome di chi non ha mantenuto è
+  scalpellato via, e in cima un corvo ci ha fatto il nido. La spada è quella piantata davanti alla statua: fin dove stava nel basamento la pietra è rimasta chiara.
+  - In `capi.gd` resta la fiamma al posto della testa (un quadrato solo, pelle `capo_giurato_fiamma`: cinque lingue fuse, va in su anche quando lui si china), una luce quasi bianca
+    e le faville. Tutto il chiarore sulle spalle, sulla lastra e sul nido lo calcola la pelle.
+  - La pioggia gli batteva sempre dallo stesso lato (`PIOGGIA`, alle spalle a sinistra): lì muschio, licheni e righe nere. Il muschio è un tappeto dipinto (`tappeto`, `verde`), non
+    una forma. Le braccia sono scolpite tese ma mille anni le ha tenute giù: `in_giu` riporta il punto a com'era allora, sennò acqua e muschio andavano di traverso.
+  - Le righe del giuramento si spengono una a una con `ferite`, e una luce le percorre: le rilegge. La scrittura è inventata (`lettera`): attenti a non rifare F e H.
+  - **Trappole**: il colore della pietra si giudica solo nel gioco vero. Il grigio caldo che nel bestiario pareva giusto, al sole del Tempio diventava panna, e di notte lilla
+    (la passata finale dà a tutti i grigi la tinta viola del cielo): ora `nudo` è grigio-azzurro col verde più alto del rosso, e di notte la pelle toglie un quinto del rosso.
+    Senza grana, da vicino, pareva gesso (`grana`: tre misure che si danno il cambio con la distanza, coi pori tondi; su assi storti, perché il rumore a soglia sulle facce
+    piatte fa trattini in fila); le righe nere dell'acqua partono da un orlo preciso (`strie`: collare, cintura, cresta, ginocchio), sparse a caso non raccontano niente; la
+    ruggine mescolata a una pietra chiara diventa rosa (si moltiplica), e sulla catena sta nelle conche, col dorso di ferro scuro: a macchie sparse pareva pelle di leopardo, o
+    lava; una frattura solo ondulata è un foglio strappato (va a facce e spigoli, e dietro dev'essere piena); le `schegge` di `Coccio.fine` seguono i quadri del rumore e su uno
+    stinco liscio paiono finestrelle (`_logora`: tre rumori insieme); fiamme solo sommate, di giorno, fanno un cono bianco (`blend_premul_alpha`, orlo scuro), e senza
+    `fog_disabled` la nebbia si somma a tutto il quadrato, che di notte contro il cielo si vede; quando corre la lastra gli si china sul collo e tagliava la fiamma di netto (in
+    cima il quadrato viene un poco verso chi guarda); una gemma piccola perde il tondo coi triangoli: il bordo lo disegna la pelle.
 
 ## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
 Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).

@@ -84,7 +84,8 @@ Loto scolpita: ventiquattro petali di pietra attorno agli spalti, pavimento inta
 di giada, volpi, sciacalli, cinghiali e scimmie riscolpiti (25) · i guerrieri vuoti: esercito di terracotta, sentinelle di bronzo, soldati d'arenaria, Avaro, Scoria e Guardiano dei
 Sigilli sono vasi a forma d'uomo con la brace dentro, e quando cadono vanno in pezzi (31) ·
 gli oggetti sparsi scolpiti: alberi morti, ossa, carcasse, tombe, pietre runiche, spade giganti, carri, lanterne, posati sul pendio (27) ·
-i boss scolpiti con la stessa tecnica, uno alla volta (33, in corso): Shen con la cera e le lanterne, Colui che Sedeva col trono sulle spalle, il Generale Senza Volto con le facce rubate, Yan che è la fornace stessa, il Re del Miraggio con la sua città in testa ·
+i boss scolpiti con la stessa tecnica (33): Shen con la cera e le lanterne, Colui che Sedeva col trono sulle spalle, il Generale Senza Volto con le facce rubate, Yan che è la fornace stessa, il Re del Miraggio con la sua città in testa, il
+Custode della Serra di porcellana con una peonia sotto la campana di vetro, il Giurato Senza Riposo con una fiamma fredda al posto della testa ·
 i luoghi dei tre regni scolpiti (36, in corso): il Campo dei Senza Nome, con le pietre lisce, le strisce bianche e i fuochi fatui che si scostano da chi passa; le Nove Lame dell'Altopiano, spade di pietra con la faccia di
 ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso · attorno a élite e boss, al posto del cerchio piatto, le pietre si staccano da terra (`segno_terra.gd`); alle caviglie di chi gioca, dal +12, oggetti veri della sua classe (`segno_passi.gd`) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`.
 

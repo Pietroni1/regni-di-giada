@@ -122,7 +122,7 @@ const ARMA := {"sword": "taglio", "daggers": "punta", "bow": "freccia", "fists":
 ## Di che cosa sono fatti i mostri («» = carne: basta il colpo). I nomi sono i `model` di MOBS; sotto, i tipi che fanno eccezione.
 const MATERIA := {"arma_errante": "su_metallo", "terracotta": "su_pietra", "general": "su_pietra", "custode": "su_metallo", "obelisk": "su_pietra", "lantern": "su_spirito", "shade": "su_spirito",
 	"dummy": "su_legno", "fungo": "su_molle"}
-const MATERIA_DI := {"stendardo_caduti": "su_legno", "lanciere_bronzo": "su_metallo", "martellatore_bronzo": "su_metallo", "armigero_trono": "su_metallo", "giurato_caduto": "su_metallo", "guardia_portali": "su_metallo",
+const MATERIA_DI := {"stendardo_caduti": "su_legno", "lanciere_bronzo": "su_metallo", "martellatore_bronzo": "su_metallo", "armigero_trono": "su_metallo", "giurato_caduto": "su_pietra", "custode_serra": "su_pietra", "custode_insonne": "su_pietra", "guardia_portali": "su_metallo",
 	"cavaliere_giuramento": "su_metallo", "colui_che_sedeva": "su_pietra", "yan_fornace": "su_metallo", "campana_errante": "su_metallo", "fiore_luna": "su_molle", "statua_muschio": "su_pietra", "giardiniere_rovi": "su_legno"}
 ## Con che cosa colpiscono i mostri, sotto al colpo preso da chi gioca: [suono, dB, intonazione].
 const COLPO_DEI := {"bandit": ["taglio", -8.0, 1.0], "terracotta": ["percossa", -6.0, 0.8], "general": ["taglio", -4.0, 0.85], "custode": ["taglio", -4.0, 0.85], "arma_errante": ["taglio", -6.0, 1.1], "bandit_archer": ["freccia", -3.0, 1.0],
