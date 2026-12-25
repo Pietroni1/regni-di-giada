@@ -23,7 +23,8 @@ var mondo: Mondo
 var hud: Hud
 var fx: Effetti
 var cam: Camera3D
-var anello_bersaglio: MeshInstance3D
+var segno_bersaglio: SegnoBersaglio
+var _ondate: Array = []            # chi ha appena chiamato rinforzi: {quando, chi}: i nemici che compaiono lì attorno arrivano da lui
 
 var mio_id := 0
 var classe := "lama"
@@ -242,21 +243,11 @@ func _fai_pannelli() -> void:
 	hud.radice.move_child(hud.momenti, -1)
 
 
-## Funghi, cristalli e banchi di nebbia (tenebra.gd li semina la prima volta che si mostra una zona) e l'anello del bersaglio.
+## Funghi, cristalli e banchi di nebbia (tenebra.gd li semina la prima volta che si mostra una zona) e le zampe che stringono il bersaglio.
 func _fai_luci() -> void:
 	_ambiente("")
-	anello_bersaglio = MeshInstance3D.new()
-	var t := TorusMesh.new()
-	t.inner_radius = 0.92
-	t.outer_radius = 1.0
-	t.rings = 32
-	t.ring_segments = 6
-	anello_bersaglio.mesh = t
-	anello_bersaglio.material_override = Edifici.mat(Color(1.0, 0.3, 0.2), 0.5, 0.0, 2.5)
-	anello_bersaglio.scale = Vector3(1, 0.15, 1)
-	anello_bersaglio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	anello_bersaglio.visible = false
-	add_child(anello_bersaglio)
+	segno_bersaglio = SegnoBersaglio.new()
+	add_child(segno_bersaglio)
 
 
 func _ascolta() -> void:
@@ -404,6 +395,9 @@ func _su_v(m: Dictionary) -> void:
 		var e := Entita.da_info(i)
 		ents[id] = e
 		add_child(e)
+		e.desta()
+		if e.tipo == "m" and not e.morto and not _ondate.is_empty():
+			_arriva(e)
 		if e.tipo == "d" and e.rarita >= 2 and me != null and Vector2(e.x - me.x, e.z - me.z).length() < 30.0:
 			# un oggetto raro o migliore è caduto qui vicino: piccolo suono (il lampo della colonna lo fa l'oggetto stesso)
 			if e.rarita >= 3:
@@ -422,6 +416,29 @@ func _su_v(m: Dictionary) -> void:
 				bersaglio = null
 			e3.queue_free()
 			ents.erase(int(id))
+
+
+## Un nemico comparso mentre qualcuno chiamava rinforzi: non spunta dal nulla. Da un obelisco balza fuori della pietra, attorno a un boss si tira su da terra (o esce dal fumo, se è uno spirito).
+func _arriva(e: Entita) -> void:
+	var adesso := ora()
+	var da: Entita = null
+	var meglio := 26.0
+	for i in range(_ondate.size() - 1, -1, -1):
+		var o: Dictionary = _ondate[i]
+		if adesso - float(o.quando) > 1500.0 or not is_instance_valid(o.chi):
+			_ondate.remove_at(i)
+			continue
+		var chi: Entita = o.chi
+		var d := Vector2(e.x - chi.x, e.z - chi.z).length()
+		if chi != e and d < meglio:
+			meglio = d
+			da = chi
+	if da == null:
+		return
+	if Dati.MOBS.get(String(da.info.get("ty", "")), {}).get("stone", false):
+		fx.balza_fuori(e, da)
+	else:
+		fx.sorge(e)
 
 
 func _ent(id) -> Entita:
@@ -582,6 +599,7 @@ func _su_fx(m: Dictionary) -> void:
 				s.corpo.call("ondata")
 			if s != null:
 				creature.evoca(s)
+				_ondate.append({"quando": ora(), "chi": s})
 		"sk":
 			if s == null:
 				return
@@ -683,14 +701,17 @@ func _su_fx(m: Dictionary) -> void:
 					if pietre != null:
 						pietre.carica(ms)
 				if float(m.get("r", 0)) > 0.0:
-					# lancio ad area: il cerchio a terra dice da dove togliersi (o chi interrompere)
-					fx.anello(s.global_position, Color(1.0, 0.25, 0.12), float(m.r), ms / 1000.0, 0.05, 1.0)
+					# lancio ad area: la terra che si apre dice da dove togliersi (o chi interrompere)
+					lanci_nemici[s.id]["avviso"] = AvvisoTerra.apri(fx, s.global_position, float(m.r), ms)
 				fx.bagliore(s.testa(), Color(1.0, 0.5, 0.2), 1.6, 0.4)
 				creature.lancio(s)
 		"mcastend":
 			if s != null:
+				var aperto: Variant = (lanci_nemici.get(s.id, {}) as Dictionary).get("avviso")
 				lanci_nemici.erase(s.id)
 				if int(m.get("int", 0)) == 1:
+					if is_instance_valid(aperto):
+						(aperto as AvvisoTerra).smetti()
 					hud.numero(_sopra(s) + Vector3(0, 0.4, 0), "INTERROTTO", Color(0.5, 0.85, 1.0), 1.3)
 					fx.scintille(s.testa(), Color(0.5, 0.85, 1.0), 16, 5.0, 0.4)
 					lotta.interrotto(s)
@@ -700,24 +721,27 @@ func _su_fx(m: Dictionary) -> void:
 						if pietre != null:
 							pietre.smetti()
 		"slam":
-			fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(1.0, 0.25, 0.12), float(m.get("r", 5)), 0.6, 0.2, 1.0)
-			fx.scuoti(0.5)
-			lotta.schianto(Dati.suolo(float(m.x), float(m.z)), float(m.get("r", 5)))
+			var colpito := Dati.suolo(float(m.x), float(m.z))
+			var dentro := float(m.get("in", 0))
+			var largo := dentro if dentro > 0.0 else float(m.get("r", 5))
+			AvvisoTerra.colpo(fx, colpito, largo, dentro, m.has("trap"))
+			# la botta si sente da vicino: le trappole in fondo al corridoio non fanno tremare la visuale
+			var vicino := clampf(1.0 - (Vector2(colpito.x - me.x, colpito.z - me.z).length() - largo) / 24.0, 0.0, 1.0) if me != null else 1.0
+			fx.scuoti((0.28 if m.has("trap") else 0.5 + minf(largo, 14.0) * 0.012) * vicino)
+			if vicino > 0.0 and dentro <= 0.0:
+				fx.schianto_polvere(colpito, largo, m.has("trap"))
+			lotta.schianto(colpito, largo)
 			if s != null and s.corpo != null and not s.corpo.impegnato():       # chi lo caricava sta già calando il colpo
 				s.corpo.attacca()
 		"warn":
-			creature.avviso(Dati.suolo(float(m.x), float(m.z)), float(m.get("r", 4)), m.has("trap"))
-			if int(m.get("in", 0)) == 1:
-				# anello di un boss da cui NON uscire: il cerchio sicuro è verde, il resto della zona brucia
-				fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(0.35, 1.0, 0.45), float(m.get("r", 4)), float(m.get("ms", 2000)) / 1000.0, 0.1, 0.35)
-				fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(1.0, 0.2, 0.1), float(m.get("r", 4)) + 18.0, float(m.get("ms", 2000)) / 1000.0, 0.03, 0.0)
-			else:
-				fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(1.0, 0.2, 0.1), float(m.get("r", 4)), float(m.get("ms", 2000)) / 1000.0, 0.06, 1.0)
+			# la terra si apre (avviso_terra.gd); `in` = l'anello di un boss da cui NON uscire: dentro i denti di giada si è al sicuro, fuori brucia tutto
+			var minaccia := Dati.suolo(float(m.x), float(m.z))
+			creature.avviso(minaccia, float(m.get("r", 4)), m.has("trap"))
+			AvvisoTerra.apri(fx, minaccia, float(m.get("r", 4)), float(m.get("ms", 2000)), AvvisoTerra.RIPARO if int(m.get("in", 0)) == 1 else AvvisoTerra.PERICOLO, m.has("trap"))
 		"hazard":
-			# pozza ardente (boss e braci della Prova): disco rosso che resta e fiammelle
+			# pozza ardente (boss e braci della Prova): crosta che arde, e fiamme finché dura
 			var pz := Dati.suolo(float(m.x), float(m.z))
-			fx.anello(pz, Color(1.0, 0.32, 0.08), float(m.get("r", 3)), float(m.get("ms", 6000)) / 1000.0, 0.12, 0.55)
-			fx.fiamme(pz, Color(1.0, 0.45, 0.12), 14, float(m.get("r", 3)) * 0.7, 1.4, 1.2)
+			AvvisoTerra.apri(fx, pz, float(m.get("r", 3)), float(m.get("ms", 6000)), AvvisoTerra.POZZA)
 			lotta.pozza(pz)
 		"tp":
 			if s != null:
@@ -1473,13 +1497,11 @@ func _process(dt: float) -> void:
 	_aggiorna_zona()
 	_visuale(dt)
 	if bersaglio != null and is_instance_valid(bersaglio):
-		anello_bersaglio.visible = true
-		anello_bersaglio.position = bersaglio.global_position + Vector3(0, 0.12, 0)
-		var s := bersaglio.raggio * 1.8 + 0.4
-		anello_bersaglio.scale = Vector3(s, 0.15, s)
+		var fin_la := Vector2(bersaglio.x - me.x, bersaglio.z - me.z).length() - bersaglio.raggio
+		segno_bersaglio.segui(bersaglio, ostile(bersaglio), fin_la <= float(io.get("range", 2.5)), dt)
 	else:
 		bersaglio = null
-		anello_bersaglio.visible = false
+		segno_bersaglio.segui(null, false, false, dt)
 
 
 ## Quanto può arretrare la visuale prima di entrare in un edificio (gli ostacoli a scatola del villaggio, alti ~8 m).

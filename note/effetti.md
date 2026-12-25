@@ -35,7 +35,7 @@
   i 4 buff, gradi 10/15/20 e Risonanza su alcune. **Non visti**: in gioco col server (solo la scena di prova), il rendering
   Forward+, i buff sugli alleati, `tx`/`tz` dello scatto, prestazioni con molti giocatori che lanciano insieme.
 - **Kit a pochi tasti nel client Godot**: finale con Risonanza mostrato ad area (`Effetti._risonanza`), barra di lancio
-  del bersaglio e barretta sulle targhette (`gioco.lanci_nemici`), cerchio a terra per i lanci ad area, scritta
+  del bersaglio e barretta sulle targhette (`gioco.lanci_nemici`), avviso a terra per i lanci ad area (`AvvisoTerra`, in fondo), scritta
   «INTERROTTO», il tasto dell'Interruzione lampeggia quando il bersaglio lancia e quello del finale quando c'è la
   Risonanza; ruoli rinominati (Colpo base, Colpo finale, Interruzione). Il client nel browser non è stato aggiornato ai
   nuovi kit: funziona ancora ma mostra testi e tacche dei ruoli vecchi.
@@ -202,3 +202,37 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   si vedeva un buco nel lago. Perciò l'acqua ha `render_priority = -10`; chi aggiunge una superficie d'acqua o un vetro grande faccia lo stesso.
 - **`Effetti.scatto`** è la regia di ogni scatto: la striscia d'aria e le copie lungo la strada, **niente segni a terra**. `Tecniche.carica` e `balzo` aggiungono la
   spada che apre la strada e la coda di fiamme.
+
+## Gli avvisi a terra (Blocco 40)
+- **`AvvisoTerra`** (`avviso_terra.gd`; shader `avviso_terra` per la pelle, `avviso_sassi` per le pietre) al posto dei cerchi rossi e verdi di boss, élite, trappole e pozze (l'autore non vuole
+  cerchi e linee piatte a terra). La terra si apre: l'**orlo** è una spaccatura accesa con un giro di denti di pietra, c'è tutto entro un decimo del tempo e dice *fin dove*; dentro il fuoco corre
+  nelle crepe dal centro e **arriva all'orlo nell'istante del colpo**: dice *quando*. Poi le pietre saltano in aria, ricadono, le crepe si raffreddano.
+  - `apri(dove, punto, raggio, ms, tipo, trappola)`: `PERICOLO`, `RIPARO` (l'anello `vicino` dei boss: denti di giada, dentro si è al sicuro, il fuoco arriva da fuori), `POZZA` (crosta e fiamme finché
+    dura). `colpo(…)` lo fa scoppiare: cerca l'avviso aperto in quel punto, e se non c'è (il pestone del Generale, la furia) spacca la terra di colpo. `smetti()` se il lancio è interrotto; se il
+    colpo non arriva (chi lo caricava è morto) si spegne da sé dopo un terzo di secondo: **mai uno scoppio senza un danno vero**.
+  - **Il rosso è lo stesso ovunque** (è una regola da imparare una volta sola); del posto è la pietra (`_pietra_di`: arenaria nella Distesa, grigio azzurra alle Vestigia…).
+  - Due disegni ad avviso. Sul pendio la pelle è fatta degli **stessi triangoli del terreno**, tre centimetri più su, e il tondo lo fa lo shader (`_combacia`): un disco a giri suoi, dove il terreno fa una
+    piega, ci finiva sotto a chiazze. In piano (le Prove) pelle e pietre sono le stesse per tutti gli avvisi larghi uguale. Gli avvisi delle trappole hanno metà dei denti e niente luce; la scossa
+    della visuale cala con la distanza. Una pelle trasparente a terra vuole `render_priority` negativa (qui -4): con 1 copriva le fiamme che le stanno sopra.
+  - Di notte gli serve metà della luce: con quella del giorno era un disco rosso, e l'attimo prima del colpo, fuori da un riparo, mezzo schermo diventava bianco.
+  - Banco: `prova_fx --lista=avviso@4:2300:0` (raggio : millisecondi : tipo), con `--io=1 --lontano=9 --yaw=1.57 --su=0.36` si vede come in gioco.
+- **`SegnoBersaglio`** (`segno_bersaglio.gd`): attorno a chi si è scelto quattro zampe da drago, di ferro laccato, che escono da terra e si chiudono (prima un anello arancione piatto). Strette e accese
+  quando si è a portata del colpo normale, aperte e spente quando no; di brace per chi si può colpire, d'oro pallido per gli altri. Banco: `prova_fx --segno=1` (o `lontano`, o `--amico=1`).
+- **I rinforzi arrivano** (`gioco.gd:_arriva`): chi compare entro un secondo e mezzo da un `wave`, vicino a chi l'ha mandato, balza fuori dalla pietra se era un obelisco (`Effetti.balza_fuori`), si tira
+  su da terra se è un soldato o una bestia, esce dal fumo se è uno spirito o gente velata (`Effetti.sorge`, `Entita.esce`): finché non è in piedi resta dov'è, anche se il server lo fa già correre.
+- **I mattoni comuni senza più cerchi piatti**: `Effetti.anello` alza un'onda di terra vera (`Tecniche.onda`) e `Effetti.rune` leva un giro di talismani di carta (`Talismani.leva`: segni a pennello
+  inventati, si accendono e bruciano dal basso; un disegno solo). Li usano le tecniche a cavallo, quelle senza una regia propria, i risvegli dei luoghi. Banco: `prova_fx --lista=talismani@2.4,onda@4`.
+- **La prima posa subito** (`Entita.desta`): una figura appena aggiunta si disegnava per un fotogramma a braccia aperte, prima che l'animazione partisse.
+
+## La salita di livello (Blocco 41)
+- `Salita` (`salita.gd`, chiamata da `Effetti.salita_livello`) al posto del cerchio di rune con la colonna di luce: **la leggenda della carpa che risale la cascata e diventa drago**. Ai piedi si apre l'acqua,
+  una carpa d'oro sale a spirale attorno a chi è salito (1,1 s), sopra la testa si forma una porta d'oro, la carpa ci passa sotto e di là esce un drago di luce (`Tecniche._drago`) che fa un giro largo e se ne
+  va in cielo; ricadono le scaglie. Tre secondi, e finché dura si può combattere: niente copre il personaggio né l'arma. In sella tutto parte un metro più su.
+- **Si guarda di spalle, e la porta si vede di tre quarti**: il verso lo prende dalla visuale nell'istante in cui parte (`_apri`), sennò una volta su quattro la porta era una riga. Il drago va **lento e largo**
+  (raggio 1,55, un giro e mezzo in 1,75 s): dritto verso l'alto usciva dall'inquadratura prima che si capisse che cos'era.
+- Le forme: `python3 tools/effetti/carpa.py godot/modelli/carpa.glb [--foto CARTELLA]` scrive `carpa` (17 mila triangoli) e `porta` (9 mila: due colonne sui plinti, tre travi, le mensole, il tetto coi pesci in cima e
+  la perla). La carpa nasce diritta lungo -Y e la piega lo shader lungo la stessa strada del drago (`fx_drago.gdshaderinc`, `punto(u)`): se cambia la strada in `Salita.punto` cambia anche lì. Nuota da sola:
+  l'onda corre dalla testa alla coda, le pinne le vanno dietro. L'acqua (`fx_rivolo`) è mezzo tubo calcolato dallo shader sulla stessa strada, a righe che scorrono. Per dare la materia di luce a una forma
+  qualsiasi c'è `Tecniche.di_luce(mesh, materiale, misura)`.
+- Banco: `prova_fx --lista=livello --t=0.12,0.3,0.55,0.85,1.05,1.3,1.8,2.4 --io=1 --dist=6 --l=20 --lontano=9 --mira=2.6 --su=0.22`. Nel gioco vero la fa partire **`/exp quantità`**; `/level` no (cambia il livello senza passare
+  di lì). Dal 30: `/level 30`, poi `/exp 280000`.

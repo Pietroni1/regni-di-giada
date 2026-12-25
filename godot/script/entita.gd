@@ -342,6 +342,8 @@ func _costruisci() -> void:
 		if liv <= 0:
 			liv = int(info.get("ml", [0, 1, 10, 20][clampi(int(info.get("mt", 0)), 0, 3)]))
 		in_sella(liv)
+	if is_inside_tree():
+		desta()
 
 
 ## Completo di una classe (tools/blender/completi.py): vesti di sotto «<classe>_base» + sopravveste o armatura del grado
@@ -621,6 +623,31 @@ func scatta(da: Vector2, durata: float, arco := 0.0, stacco := -1.0) -> void:
 	_posa()
 
 
+## Appena entra nel mondo, o cambia corpo: la prima posa subito, sennò per un fotogramma lo si vede a braccia aperte.
+func desta() -> void:
+	_posa()
+	passo_sella(0.0, true)
+
+
+## Un rinforzo che arriva (Effetti.sorge): si tira su da terra o prende corpo dal fumo, dopo `fra` secondi. Finché non è in piedi resta dov'è comparso, anche se il server lo fa già correre.
+func esce(da_terra: bool, fra: float) -> void:
+	if corpo == null:
+		return
+	const DURA := 0.62
+	_fermo = fra + DURA
+	var t := create_tween()
+	if da_terra:
+		var giu := -corpo.altezza * corpo.scale.y * 1.05
+		corpo.position.y = giu
+		t.tween_interval(fra + 0.01)
+		t.tween_property(corpo, "position:y", 0.0, DURA).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		var grande := corpo.scale
+		corpo.scale = grande * 0.12
+		t.tween_interval(fra + 0.01)
+		t.tween_property(corpo, "scale", grande, DURA * 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 ## Dove lo si vede, in pianta: (x, z), o lungo la strada durante uno scatto. `visuale`: dove deve guardare la visuale, che non salta mai.
 func dove(visuale := false) -> Vector2:
 	var qui := Vector2(x, z)
@@ -642,6 +669,7 @@ func scatta_ora() -> bool:
 const VICINO := 15.0                     # fin qui sempre, anche alle spalle: l'ombra si vede
 const LONTANO := 36.0
 const LONTANISSIMO := 62.0
+var _fermo := -1.0                       # > 0: sta ancora arrivando (`esce`)
 var _ogni := 0.0
 var _attesa := 0.0
 var _saltato := 0.0
@@ -686,7 +714,8 @@ func _process(dt: float) -> void:
 	if not io:
 		var px := x
 		var pz := z
-		var k := minf(1.0, dt * 10.0)
+		_fermo = maxf(-1.0, _fermo - dt)
+		var k := minf(1.0, dt * (10.0 if _fermo <= -1.0 else 10.0 * clampf(-_fermo * 2.0, 0.0, 1.0)))          # chi si sta tirando su da terra aspetta, poi raggiunge il server senza strappi
 		x = lerpf(x, bx, k) if absf(bx - x) + absf(bz - z) > 0.001 else bx
 		z = lerpf(z, bz, k) if absf(bz - z) > 0.001 else bz
 		r = lerp_angle(r, br, minf(1.0, dt * 12.0)) if absf(angle_difference(r, br)) > 0.001 else r

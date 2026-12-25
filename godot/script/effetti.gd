@@ -1,10 +1,9 @@
 class_name Effetti
 extends Node3D
-## Effetti a vista delle tecniche. Mattoni riusabili (anello, fendente, saetta, colonna, crepe, rune, spirale, bagliore,
+## Effetti a vista delle tecniche. Mattoni riusabili (onda, fendente, saetta, colonna, crepe, talismani, spirale, bagliore,
 ## scintille, proiettile, lampo) composti in base al campo `fx` della tecnica e al suo ruolo; le quattro Tecniche Supreme
 ## hanno una regia propria (tecniche.gd, `Tecniche.suprema`).
 
-const SH_ANELLO := preload("res://shader/fx_anello.gdshader")
 const SH_LINGUA := preload("res://shader/fx_lingua.gdshader")
 const SH_FAVILLA := preload("res://shader/fx_favilla.gdshader")
 const SH_FENDENTE := preload("res://shader/fx_fendente.gdshader")
@@ -53,10 +52,9 @@ func _piano(shader: Shader, colore: Color, durata: float, lato: float, extra := 
 
 
 # ------------------------------------------------------------------ mattoni
-## Onda d'urto sul terreno.
-func anello(pos: Vector3, colore: Color, raggio: float, durata := 0.5, spessore := 0.16, pieno := 0.0) -> void:
-	var mi := _piano(SH_ANELLO, colore, durata, raggio * 2.0, {"spessore": spessore, "pieno": pieno})
-	mi.position = pos + Vector3(0, 0.12, 0)
+## Onda d'urto sul terreno: una cresta che si alza e si rompe (`Tecniche.onda`; era un anello piatto).
+func anello(pos: Vector3, colore: Color, raggio: float, durata := 0.5, spessore := 0.16) -> void:
+	Tecniche.onda(self, pos, Vector3.UP, colore, colore.lightened(0.45), minf(0.4, raggio * 0.2), raggio, durata, spessore * 0.5)
 
 
 ## Mezzaluna di un colpo di lama in un punto qualsiasi. yaw = direzione del colpo, inclina = piega del piano.
@@ -125,12 +123,9 @@ func crepe(pos: Vector3, colore: Color, raggio: float, durata := 2.2) -> void:
 	mi.rotation.y = randf() * TAU
 
 
-## Cerchio di rune a terra che appare, ruota e svanisce.
+## Talismani di carta che si levano in cerchio e bruciano (era un cerchio di rune disegnato a terra).
 func rune(pos: Vector3, colore: Color, raggio: float, durata := 1.0) -> void:
-	var mi := Equip.cerchio_rune(raggio, colore, false)
-	mi.position = pos + Vector3(0, 0.1, 0)
-	add_child(mi)
-	_anima(mi.material_override, durata, mi)
+	Talismani.leva(self, pos, colore, raggio, durata)
 
 
 ## Macchia di luce che si gonfia e svanisce (impatti, cariche).
@@ -598,6 +593,76 @@ func fumo(pos: Vector3, colore: Color, quante := 10, raggio := 0.8, durata := 1.
 	_dopo(durata + 0.4, p.queue_free)
 
 
+## Un colpo grosso che arriva a terra (boss, élite, trappole; la terra che si spacca la fa AvvisoTerra): la polvere corre in fuori dall'orlo, bassa, e qualche sasso schizza.
+func schianto_polvere(pos: Vector3, raggio: float, piccolo := false) -> void:
+	var p := CPUParticles3D.new()
+	p.emitting = false
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * clampf(1.1 + raggio * 0.09, 1.2, 2.3)
+	p.mesh = q
+	p.material_override = Equip.mat_fumo()
+	p.amount = clampi(int(7.0 + raggio * (1.0 if piccolo else 1.9)), 8, 30)
+	p.lifetime = 1.0
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.scale_amount_min = 0.55
+	p.scale_amount_max = 1.35
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = raggio * 0.95
+	p.emission_ring_inner_radius = raggio * 0.45
+	p.emission_ring_height = 0.2
+	p.direction = Vector3.UP
+	p.spread = 40.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 1.7
+	p.gravity = Vector3(0, -0.4, 0)
+	p.radial_accel_min = 3.0
+	p.radial_accel_max = 7.0
+	p.damping_min = 2.0
+	p.damping_max = 4.0
+	p.preprocess = 0.05
+	var terra := Color(0.52, 0.46, 0.38)
+	var sf := Gradient.new()
+	sf.offsets = PackedFloat32Array([0.0, 0.18, 1.0])
+	sf.colors = PackedColorArray([Color(terra, 0.0), Color(terra, 0.55 if piccolo else 0.7), Color(terra, 0.0)])
+	p.color_ramp = sf
+	p.position = pos + Vector3(0, 0.55, 0)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	p.emitting = true
+	_dopo(1.4, p.queue_free)
+	if not piccolo:
+		scintille(pos + Vector3(0, 0.3, 0), Color(1.0, 0.45, 0.12), clampi(int(raggio * 2.0), 8, 24), 8.0, 0.7, -16.0, 0.15)
+
+
+## I rinforzi di un boss: soldati, bestie e serpi si tirano su dalla terra smossa; spiriti e gente velata escono da una nuvola di fumo.
+func sorge(e: Entita) -> void:
+	var p := e.global_position
+	var fra := randf() * 0.24
+	if String(Dati.MOBS.get(String(e.info.get("ty", "")), {}).get("model", "")) in ["shade", "lantern", "bandit", "bandit_archer"]:
+		e.esce(false, fra)
+		fumo(p + Vector3(0, 0.9, 0), Color(0.17, 0.16, 0.23), 14, 0.7, 1.0 + fra, 1.6, 0.5)
+		return
+	e.esce(true, fra)
+	var largo := maxf(0.7, e.raggio)
+	for q: float in [0.0, 0.26]:
+		_dopo(fra + q, func() -> void:
+			polvere(p, largo, 7)
+			schegge(p + Vector3(0, 0.1, 0), 5, 4.0 + 2.0 * q))
+	Suoni.qui("terra", p, -5.0, randf_range(0.95, 1.25), 1)
+
+
+## Quello che un obelisco si lascia scappare quando si crepa: balza fuori dalla pietra e atterra lì attorno.
+func balza_fuori(e: Entita, da: Entita) -> void:
+	var arrivo := e.global_position
+	var fra := 0.52 + randf() * 0.2
+	e.r = atan2(e.x - da.x, e.z - da.z)
+	e.scatta(Vector2(da.x, da.z), fra, 1.5 + randf() * 0.7)
+	schegge(Vector3(da.x, Dati.altezza(da.x, da.z) + 1.3, da.z), 6, 6.0)
+	_dopo(fra, polvere.bind(arrivo, maxf(0.7, e.raggio), 8))
+
+
 ## Anello di nube a terra (veleno, velo d'ombra): fumo che si allarga sul suolo.
 func nube(pos: Vector3, raggio: float, durata := 1.4, colore := Color(0.3, 0.1, 0.4), veleno := Color(0.4, 0.9, 0.2)) -> void:
 	var p := CPUParticles3D.new()
@@ -1046,7 +1111,7 @@ func _ombra(c: Dictionary) -> void:
 				scuoti(0.4)
 		"rain":
 			var R := float(c.raggio)
-			anello(la, col, R, 0.8, 0.07, 0.4)
+			anello(la, col, R, 0.8, 0.07)
 			nube(la, R * 0.85, 1.6, c2, col)
 			for i in range(12 + int(c.g) * 2):
 				var a := randf() * TAU
@@ -1764,7 +1829,7 @@ func _generico(c: Dictionary) -> void:
 					_dopo(0.05 * i, fulmine.bind(Dati.suolo(qui.x + cos(a) * d, qui.z + sin(a) * d), colore, 11.0, 3.2, 0.32, false))
 			if forte:
 				_dopo(0.12, taglio.bind(qui + Vector3(0, 1.5, 0), da.r + 1.0, colore.lightened(0.35), raggio * 1.15, TAU, 0.34, 0.25))
-				anello(qui, colore, raggio * 1.2, 0.6, 0.1, 1.0)
+				anello(qui, colore, raggio * 1.2, 0.6, 0.1)
 				scintille(qui + Vector3(0, 1.0, 0), colore, 40, 10.0, 0.6, -6.0)
 				scuoti(0.45)
 		"slash":
@@ -1786,7 +1851,7 @@ func _generico(c: Dictionary) -> void:
 					var a := randf() * TAU
 					var d := raggio * sqrt(randf())
 					_dopo(0.07 * i, fulmine.bind(Dati.suolo(la.x + cos(a) * d, la.z + sin(a) * d), colore, 16.0, 4.5, 0.4, i % 3 == 0))
-				anello(la, colore, raggio, 0.7, 0.1, 1.0)
+				anello(la, colore, raggio, 0.7, 0.1)
 			else:
 				fulmine(la, colore, (20.0 if forte else 15.0) * k, (7.0 if forte else 4.5) * k, 0.5 if forte else 0.38)
 				if su != null:
@@ -1803,7 +1868,7 @@ func _generico(c: Dictionary) -> void:
 			var centro := la if tipo == "strike" else qui
 			var r := raggio if area else 3.5
 			anello(centro, colore, r, 0.6, 0.22)
-			anello(centro, colore.darkened(0.3), r * 0.7, 0.45, 0.3, 1.0)
+			anello(centro, colore.darkened(0.3), r * 0.7, 0.45, 0.3)
 			crepe(centro, colore.lerp(Color(1.0, 0.55, 0.2), 0.5), r * 0.9, 2.6)
 			polvere(centro, r, 30 if forte else 16)
 			bagliore(centro + Vector3(0, 0.5, 0), colore.lightened(0.3), r * 1.2, 0.25)
@@ -1831,7 +1896,7 @@ func _generico(c: Dictionary) -> void:
 					crepe(la, colore, 1.8, 1.2)
 		"rain":
 			rune(la, colore, raggio, 1.3)
-			anello(la, colore, raggio, 0.9, 0.08, 1.0)
+			anello(la, colore, raggio, 0.9, 0.08)
 			for i in range((16 if forte else 10) + g * 3):
 				var a := randf() * TAU
 				var d := raggio * sqrt(randf())
@@ -1858,7 +1923,7 @@ func _generico(c: Dictionary) -> void:
 
 # ------------------------------------------------------------------ gradi di padronanza
 func _esplosione(pos: Vector3, colore: Color, raggio: float) -> void:
-	anello(pos, colore, raggio, 0.5, 0.16, 1.0)
+	anello(pos, colore, raggio, 0.5, 0.16)
 	bagliore(pos + Vector3(0, 0.8, 0), colore.lightened(0.4), raggio * 1.3, 0.3)
 	scintille(pos + Vector3(0, 0.6, 0), colore, 30, 8.0, 0.6, -5.0)
 	lampo(pos + Vector3(0, 1.5, 0), colore, 5.0, raggio * 2.0, 0.3)
@@ -1876,9 +1941,4 @@ func colpo(su: Entita, critico: bool) -> void:
 
 
 func salita_livello(chi: Entita) -> void:
-	var p := chi.global_position
-	rune(p, Color(1.0, 0.85, 0.4), 3.2, 1.8)
-	colonna(p, Color(1.0, 0.85, 0.4), 1.6, 10.0, 1.6)
-	spirale(p, Color(1.0, 0.9, 0.5), 1.3, 4.0, 1.3, 3.0)
-	anello(p, Color(1.0, 0.85, 0.4), 5.0, 1.0)
-	scintille(chi.petto(), Color(1.0, 0.9, 0.5), 40, 5.0, 1.2, 2.0)
+	Salita.parti(self, chi)

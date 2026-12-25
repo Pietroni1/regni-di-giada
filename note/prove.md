@@ -34,7 +34,7 @@ affissi, boss e loro meccaniche sono quelli di prima.
   (`prossimoPasso` sul grafo dei varchi, `fuoriDagliOstacoli`) e si accorgono/colpiscono solo con la vista libera
   (`vedeProva`); `/tp` e nascite vanno al punto libero più vicino. Branchi legati (`m.pk`: il primo che ti nota chiama i
   suoi), leve (un vivo entro 2,6 m), Braciere del Ritorno (chi cade rinasce lì), trappole (`tickProva`: preavviso `warn`,
-  poi danno a chi è nel cerchio), scrigno (un pezzo, un'essenza e il 30% di tael in più a fine Prova).
+  poi danno a chi è dentro; si vedono come gli altri avvisi, con meno denti: `AvvisoTerra`), scrigno (un pezzo, un'essenza e il 30% di tael in più a fine Prova).
   GM: `/pianta n` (forza la variante delle Prove che apri), `/invisibile` (i mostri non ti vedono: per foto e prove).
 - **Client Godot** `cripta.gd` riscritto: `Cripta.crea(ox, oz, id, pianta)`, `passo` (scivola lungo muri e ostacoli),
   `visuale_libera`, `aggiorna_stato` (cancello che scende, ponte che emerge, braciere, scrigno), `Cripta.ambiente(id)`.

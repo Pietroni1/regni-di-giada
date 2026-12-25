@@ -163,9 +163,13 @@ static func forma_scolpita(nome: String) -> Mesh:
 
 ## Una forma scolpita fatta di luce, col materiale di `mat`: si vede la faccia davanti e basta (il fondo scrive la profondità).
 static func scolpita(nome: String, m: ShaderMaterial, misura := 1.0) -> Node3D:
+	return di_luce(forma_scolpita(nome), m, misura)
+
+
+static func di_luce(mesh: Mesh, m: ShaderMaterial, misura := 1.0) -> Node3D:
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
-	mi.mesh = forma_scolpita(nome)
+	mi.mesh = mesh
 	mi.scale = Vector3.ONE * misura
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.extra_cull_margin = 8.0

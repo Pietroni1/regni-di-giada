@@ -1014,6 +1014,15 @@ func _voce_del_copione(v: String) -> void:
 				if (p[1] == "<" and pv < float(p[2])) or (p[1] == ">" and pv > float(p[2])):
 					break
 				await get_tree().process_frame
+		"finche_avviso":   # finche_avviso TIPO [FRAZIONE] [FOTOGRAMMI]: aspetta un avviso a terra (0 pericolo, 1 riparo, 2 pozza) a cui sia passata almeno quella parte del tempo
+			for _f in range(int(p[3]) if p.size() > 3 else 900):
+				var c_e := false
+				for a: AvvisoTerra in AvvisoTerra.vivi:
+					if is_instance_valid(a) and a.tipo == int(p[1]) and a.quanto() >= (float(p[2]) if p.size() > 2 else 0.0):
+						c_e = true
+				if c_e:
+					break
+				await get_tree().process_frame
 		"finche_cura":   # aspetta (fino a 5 minuti veri) un balzo della propria vita di oltre il 15% (una cura, non la rigenerazione)
 			var fino_c := Time.get_ticks_msec() + 300000
 			var prima := float(gioco.io.get("hp", 0))

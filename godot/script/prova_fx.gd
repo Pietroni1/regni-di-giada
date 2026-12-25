@@ -6,6 +6,8 @@ extends Node3D
 ##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1] [--io=1 --lontano=7] [--dura=3]
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
 ## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
+## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
+## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
 
 const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
 		"monaco": ["bende", "artigli", "guanti_tigre", "guanti_sole"], "mistico": ["bastone_salice", "bastone_luna", "bastone_anello", "bastone_nubi"]}
@@ -17,6 +19,7 @@ var _io: Entita
 var _bersagli: Array = []
 var _centro := Vector3.ZERO
 var _cam: Camera3D
+var _segno: SegnoBersaglio             # --segno=1 (o `lontano`): le zampe attorno a chi si è scelto
 
 
 func _ready() -> void:
@@ -78,6 +81,9 @@ func _ready() -> void:
 	_cam.position = mira + Vector3(sin(yaw) * cos(su), sin(su), -cos(yaw) * cos(su)).rotated(Vector3.UP, PI * 0.5) * lontano
 	_cam.look_at(mira)
 	_cam.current = true
+	if _arg.has("segno"):
+		_segno = SegnoBersaglio.new()
+		add_child(_segno)
 	_regia.call_deferred()
 
 
@@ -90,6 +96,12 @@ func _regia() -> void:
 	tempi.sort()
 	for voce in String(_arg.get("lista", "squarcio")).split(","):
 		var id := voce.get_slice("@", 0)
+		if id == "avviso":
+			await _avviso(voce, tempi, cartella)
+			continue
+		if id in ["talismani", "onda", "livello"]:
+			await _mattone(id, float(voce.get_slice("@", 1)) if voce.contains("@") else 2.4, tempi, cartella)
+			continue
 		var sk: Dictionary = (Dati.SKILLS.get(id, {}) as Dictionary).duplicate()
 		if sk.is_empty():
 			print("tecnica sconosciuta: ", id)
@@ -148,6 +160,43 @@ func _regia() -> void:
 	get_tree().quit()
 
 
+## Un mattone solo degli effetti, attorno a chi gioca: per guardarlo da vicino.
+func _mattone(id: String, raggio: float, tempi: Array, cartella: String) -> void:
+	var tinta := Color(String(_arg.get("tinta", "ffd070")))
+	match id:
+		"talismani": fx.rune(_io.global_position, tinta, raggio, 1.4)
+		"onda": fx.anello(_io.global_position, tinta, raggio, 0.6)
+		"livello": fx.salita_livello(_io)
+	var passato := 0.0
+	for t: float in tempi:
+		await get_tree().create_timer(maxf(0.01, t - passato)).timeout
+		passato = t
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, id, int(round(t * 1000.0))])
+	await get_tree().create_timer(1.2).timeout
+
+
+func _avviso(voce: String, tempi: Array, cartella: String) -> void:
+	var q := voce.get_slice("@", 1).split(":")
+	var largo := float(q[0])
+	var ms := float(q[1]) if q.size() > 1 else 2300.0
+	var che := int(q[2]) if q.size() > 2 else 0
+	var su: Entita = _bersagli[0] if not _bersagli.is_empty() else _io
+	var dove := Dati.suolo(su.x, su.z)
+	AvvisoTerra.apri(fx, dove, largo, ms, che)
+	if che != AvvisoTerra.POZZA:
+		get_tree().create_timer(ms / 1000.0).timeout.connect(func() -> void: AvvisoTerra.colpo(fx, dove, largo, largo if che == AvvisoTerra.RIPARO else 0.0))
+	var prima := 0.0
+	for t: float in tempi:
+		await get_tree().create_timer(maxf(0.001, t - prima)).timeout
+		prima = t
+		await RenderingServer.frame_post_draw
+		var nome := "%s/avviso_%s_%04d.png" % [cartella, voce.get_slice("@", 1).replace(":", "-"), int(round(t * 1000.0))]
+		get_viewport().get_texture().get_image().save_png(nome)
+		print("foto: ", nome)
+	await get_tree().create_timer(maxf(1.6, ms / 1000.0 - prima + 1.6)).timeout
+
+
 ## Uno scatto come lo manda il server: chi scatta arriva davanti al bersaglio (alle spalle, se ci si infila l'Ombra), o dieci metri più avanti.
 func _corri(sk: Dictionary, su: Entita, m: Dictionary, aspetta: float) -> void:
 	var qui := Vector2(_io.x, _io.z)
@@ -173,7 +222,9 @@ func _lancia(sk: Dictionary, su: Entita, m: Dictionary, onda: int) -> void:
 		fx.tecnica(sk, _io, su, m2)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	if _segno != null and not _bersagli.is_empty():
+		_segno.segui(_bersagli[0], not _arg.has("amico"), String(_arg.segno) != "lontano", dt)
 	# la scossa dei colpi, come la visuale del gioco
 	if fx != null and fx.tremore > 0.0:
 		_cam.h_offset = randf_range(-1, 1) * fx.tremore * 0.06
@@ -226,7 +277,7 @@ func _terreno() -> void:
 				var x: float = _centro.x + (ix + d.x - n * 0.5) * passo
 				var z: float = _centro.z + (iz + d.y - n * 0.5) * passo
 				q.append(Vector3(x, Dati.altezza(x, z), z))
-			for k in [0, 1, 2, 0, 2, 3]:
+			for k in [0, 1, 3, 1, 2, 3]:                 # tagliato come il terreno del gioco
 				st.add_vertex(q[k])
 	st.generate_normals()
 	var mi := MeshInstance3D.new()

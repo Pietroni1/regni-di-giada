@@ -137,17 +137,17 @@ static func _insieme(capo: bool) -> MultiMesh:
 
 
 ## Una scheggia di pietra: un solido fatto di tagli, con gli spigoli appena smussati (in UV.x quanto è vicino uno spigolo).
-static func _scheggia() -> ArrayMesh:
+static func _scheggia(seme := 23, spicchi := 22, fasce := 11) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 23
+	rng.seed = seme
 	var tagli: Array[Plane] = []
 	for i in range(13):
 		tagli.append(Plane(Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(), rng.randf_range(0.50, 1.0)))
 	var palla := SphereMesh.new()
 	palla.radius = 1.0
 	palla.height = 2.0
-	palla.radial_segments = 22
-	palla.rings = 11
+	palla.radial_segments = spicchi
+	palla.rings = fasce
 	var a := palla.get_mesh_arrays()
 	var vv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
