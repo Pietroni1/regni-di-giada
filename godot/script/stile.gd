@@ -226,6 +226,7 @@ void fragment() {
 # ------------------------------------------------------------------ mattoni di disegno (per StyleBox e _draw di chiunque)
 ## Rettangolo con una tacca a gradino in ogni angolo: la sagoma di tutte le cornici.
 static func d_tacche(r: Rect2, t: float) -> PackedVector2Array:
+	t = _angolo(r, t)
 	var a := r.position
 	var b := r.end
 	return PackedVector2Array([Vector2(a.x + t, a.y), Vector2(b.x - t, a.y), Vector2(b.x - t, a.y + t), Vector2(b.x, a.y + t),
@@ -233,8 +234,14 @@ static func d_tacche(r: Rect2, t: float) -> PackedVector2Array:
 			Vector2(a.x + t, b.y - t), Vector2(a.x, b.y - t), Vector2(a.x, a.y + t), Vector2(a.x + t, a.y + t)])
 
 
+## L'angolo che ci sta: in un riquadro più piccolo dei suoi tagli i lati si incrocerebbero.
+static func _angolo(r: Rect2, t: float) -> float:
+	return minf(t, maxf(0.0, minf(r.size.x, r.size.y)) * 0.48)
+
+
 ## Rettangolo con gli angoli tagliati: pulsanti, campi e schede.
 static func d_smussi(r: Rect2, t: float) -> PackedVector2Array:
+	t = _angolo(r, t)
 	var a := r.position
 	var b := r.end
 	return PackedVector2Array([Vector2(a.x + t, a.y), Vector2(b.x - t, a.y), Vector2(b.x, a.y + t), Vector2(b.x, b.y - t),
@@ -247,11 +254,15 @@ static func d_rombo(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
 
 ## Riempie una sagoma con una sfumatura dall'alto in basso (o da sinistra a destra).
 static func d_riempi(ci: RID, pts: PackedVector2Array, alto: Color, basso: Color, di_lato := false) -> void:
-	var da := INF
-	var a := -INF
+	if pts.is_empty():
+		return
+	var tutto := Rect2(pts[0], Vector2.ZERO)
 	for p in pts:
-		da = minf(da, p.x if di_lato else p.y)
-		a = maxf(a, p.x if di_lato else p.y)
+		tutto = tutto.expand(p)
+	if tutto.size.x < 0.1 or tutto.size.y < 0.1:      # un riquadro appena nato, senza ancora una misura: Godot si lamenterebbe
+		return
+	var da := tutto.position.x if di_lato else tutto.position.y
+	var a := tutto.end.x if di_lato else tutto.end.y
 	var colori := PackedColorArray()
 	for p in pts:
 		colori.append(alto.lerp(basso, ((p.x if di_lato else p.y) - da) / maxf(1.0, a - da)))

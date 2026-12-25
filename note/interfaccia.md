@@ -62,6 +62,10 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   numero solo che cresce (colpi di un branco, veleno, compagni). Partono da `gioco._sopra(d)`, mai più su di 2,7 m da terra.
 - **Chi affida missioni e ha anche un mestiere** (vende, porta via, apre le Prove): il server manda le due cose insieme; il mestiere passa da
   `Finestre.servizio(m, invito, finestra, apri_la)`, che lo tiene in fondo al dialogo delle missioni.
+- **I tagli non superano il riquadro**: `Stile.d_smussi` e `d_tacche` accorciano l'angolo quando il riquadro è più piccolo dei suoi tagli (`_angolo`), e `d_riempi` non disegna
+  ciò che non ha ancora una misura: prima i lati si incrociavano e Godot rifiutava la sagoma («Invalid polygon data, triangulation failed»). Nelle partite vere dell'autore
+  quell'errore c'era (fino a 344 volte in una), ma **non si è riusciti a rifarlo**: se torna, cercarlo altrove (le prove fatte: tutte le finestre, le quattro classi, il
+  puntatore su ogni elemento, accesso, viaggio, finestra ridotta a icona).
 - **La tastiera è del gioco** (`Hud._solo_campi`): i pulsanti non se la tengono, ma la lasciano **solo quando si alza il dito**. Se la perdono mentre sono premuti Godot
   annulla il clic: con un mouse vero (Windows, 25 dicembre) non rispondeva quasi nessun pulsante delle finestre, e il banco non se n'era accorto perché `clicca` fa scattare il pulsante
   da sé. Per provare un pulsante come chi gioca c'è la voce del copione `clic testo` (puntatore, dito giù qualche fotogramma, dito su), che dice se è scattato.

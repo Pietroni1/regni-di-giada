@@ -102,7 +102,8 @@ Cripta e Forgia che contino come quelli del Giardino.
 della storia; se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie
 passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltate).
 
-**Mai verificato da nessuno**: Windows, una scheda video vera (prestazioni, resa), tastiera e mouse veri, i suoni all'ascolto, molti giocatori insieme.
+**Visto su un computer vero** (Windows, scheda forte, 25 dicembre): eseguibile e pacchetto partono, resa giusta di giorno e di notte, 116-330 fotogrammi al
+secondo (numeri in `note/leggerezza.md`). **Mai verificato da nessuno**: una scheda media di qualche anno fa, i suoni all'ascolto, molti giocatori insieme.
 
 ## Avvio
 ```
