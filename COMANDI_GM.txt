@@ -26,6 +26,8 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /potenzia 12      tutto quello che hai addosso a +12
 /pioggia 4        un oggetto per tipo cade a terra (0 comune … 4 leggendario; senza numero, misti)
 /sali             un livello in più, con la carpa che diventa drago
+/appare omote     i boss della storia compaiono: omote, nanashi, kotoba, tutti
+                  (all'aperto, di notte: /tp -200 -168 e /ora 23 ferma; Esc salta la scena)
 
 
 1. MAXARE IL PERSONAGGIO (uguale per tutte le classi)
@@ -268,7 +270,7 @@ Tasto N in gioco: contatore dei danni.
 /sigillo 15       imposta il Sigillo della Prova (da 2 a 30);
                   poi dal Custode si apre la Cripta, la Forgia o il Giardino
                   della Luna Sommersa (dal livello 45)
-/missione c07     porta la catena a quella missione (da c01 a c34)
+/missione c07     porta la catena a quella missione (da c01 a c46, e le nuove da n01 a n05)
 /missione fatta   completa gli obiettivi delle missioni aperte
 /missione giorno  nuovi incarichi giornalieri
 /onore 5000       onore da spendere dall'Araldo dell'arena
