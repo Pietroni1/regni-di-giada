@@ -1,0 +1,149 @@
+extends Node3D
+## Una mappa lontana senza server: terreno, piante, luoghi, col sole, la luna, la nebbia e la passata finale del gioco (Cielo e Tenebra sono
+## quelli veri: qui al posto del gioco c'è un segnaposto). Un minuto invece dei dieci di una partita.
+##   tools/banco/scena.sh prova_mappa nome --mappa=selva|distesa|vestigia|lago|arena [--ore=13,22] [--tempo=sereno|nebbia|pioggia…]
+##         --viste=nome:x:su:z:tx:tsu:tz,…   da dove si guarda e che cosa (coordinate della mappa, metri sopra il suolo); «nome@Merli+tamburo» toglie i pezzi
+##                                           che si chiamano così (per capire, con --stat, che cosa pesa)
+##         --mappa=regni                     il mondo aperto dei tre regni, coordinate del mondo: terreno, piante, scenografia e luoghi (`--villaggi=1` anche i villaggi;
+##                                           `--villaggi=fenice` soltanto quello, col terreno e le piante: la metà del tempo). In fondo al registro i millisecondi di ogni passo
+##         [--giro=x:z]                      invece delle viste: otto direzioni da quel punto, a 2,6 m da terra
+##         [--aria=sangue|gelo|aurora…]      il cielo e l'aria di un'altra zona (Tenebra.TAVOLOZZE): «sangue» sono i tre Regni
+## Esce una foto per vista e ora nella cartella del banco.
+## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista
+##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
+
+## Il mondo dei regni coi soli passi che servono a guardare un luogo.
+class Regni extends Mondo:
+	var villaggi := ""                     # vuoto: nessuno; il nome di un regno: solo quello, senza scenografia né luoghi; altro: tutti
+	func _passi() -> Array:
+		if Dati.KINGDOMS.has(villaggi):
+			return super().filter(func(p: Array) -> bool: return p[0] in ["terreno", "acqua", "vegetazione", "villaggio " + villaggi])
+		return super().filter(func(p: Array) -> bool: return villaggi != "" or not String(p[0]).begins_with("villaggio"))
+
+
+class Segnaposto extends Node:
+	var cielo: Cielo
+	var cam: Camera3D
+	var me: Entita
+	var mondo: Node3D
+	var ents := {}
+	var _zona_amb := ""
+	var regni := false
+	func nome_zona() -> String:                # nel mondo aperto il cielo segue il luogo, come nel gioco (Tenebra._zona_aperta)
+		return MappaGrande.zona_mondo(me.x, me.z) if regni and me != null else ""
+
+var _arg := {}
+var _finto := Segnaposto.new()
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--") and a.contains("="):
+			var kv := a.substr(2).split("=", true, 1)
+			_arg[kv[0]] = kv[1]
+	Cielo.subito = true
+	Impostazioni.qualita = int(_arg.get("qualita", "2"))
+	# ambiente e sole: gli stessi della scena del gioco
+	var st := (load("res://scene/principale.tscn") as PackedScene).get_state()
+	for i in range(st.get_node_count()):
+		var n: Node = null
+		match String(st.get_node_name(i)):
+			"Ambiente":
+				n = WorldEnvironment.new()
+			"Sole":
+				n = DirectionalLight3D.new()
+		if n == null:
+			continue
+		for p in range(st.get_node_property_count(i)):
+			n.set(st.get_node_property_name(i, p), st.get_node_property_value(i, p))
+		n.name = st.get_node_name(i)
+		add_child(n)
+	_giro.call_deferred()
+
+
+func _giro() -> void:
+	var id := String(_arg.get("mappa", "selva"))
+	var regni := id == "regni"
+	var d: Dictionary = {"cx": 0.0, "cz": 0.0} if regni else Mappe.definizioni()[id]
+	add_child(_finto)
+	_finto.cam = Camera3D.new()
+	_finto.cam.fov = float(_arg.get("fov", "60"))
+	_finto.cam.far = 620.0
+	add_child(_finto.cam)
+	_finto.cam.current = true
+	_finto.me = Entita.new()
+	add_child(_finto.me)
+	_finto.mondo = Node3D.new()
+	add_child(_finto.mondo)
+	_finto.cielo = Cielo.new()
+	_finto.cielo.gioco = _finto
+	add_child(_finto.cielo)
+	var ten := Tenebra.new()
+	ten.gioco = _finto
+	add_child(ten)
+	if regni:
+		var m := Regni.new()
+		m.villaggi = String(_arg.get("villaggi", ""))
+		add_child(m)
+		await m.costruisci()
+		print("TEMPI ", m.tempi)
+	else:
+		add_child(TerraLontana.crea(id))
+		_finto._zona_amb = id
+	var we: WorldEnvironment = $Ambiente
+	ten.zona("" if regni else id, false, "", we, we.environment)
+	if _arg.has("aria"):
+		ten._meta = String(_arg.aria)
+		ten._conta = INF                       # e resta quella
+	else:
+		_finto.regni = regni
+	_finto.mondo.visible = false
+	var viste: Array = []
+	if _arg.has("giro"):
+		var c := String(_arg.giro).split_floats(":")
+		for k in range(8):
+			var a := k * TAU / 8.0
+			viste.append(["%03d" % (k * 45), c[0], 2.6, c[1], c[0] + sin(a) * 40.0, 5.5, c[1] + cos(a) * 40.0])
+	else:
+		for v in String(_arg.get("viste", "arrivo:0:2.6:-128:0:8:-60")).split(","):
+			var p := v.split(":")
+			viste.append([p[0], float(p[1]), float(p[2]), float(p[3]), float(p[4]), float(p[5]), float(p[6])])
+	var centro := Vector2(float(d.cx), float(d.cz))
+	for v in String(_arg.get("chi", "")).split(",", false):
+		_personaggio(v.split(":"), centro)
+	if _arg.has("onda"):
+		ArenaLoto.colpo(float(_arg.onda))
+	var tempo := String(_arg.get("tempo", "sereno"))
+	for ora in String(_arg.get("ore", "13,22")).split(","):
+		_finto.cielo._su_cielo({"h": float(ora), "g": 0.0, "m": {id: tempo, "piana": tempo, "borgo": tempo, "altopiano": tempo}})
+		for v in viste:
+			var via: Array = []
+			for q in (String(v[0]).get_slice("@", 1).split("+", false) if String(v[0]).contains("@") else PackedStringArray()):
+				via.append_array(find_children(q + "*", "GeometryInstance3D", true, false))
+			for q in via:
+				q.visible = false
+			_finto.me.x = centro.x + v[1]
+			_finto.me.z = centro.y + v[3]
+			var suolo := Dati.altezza_terreno(_finto.me.x, _finto.me.z) if regni else Mappe.altezza(_finto.me.x, _finto.me.z)
+			_finto.me.global_position = Vector3(_finto.me.x, suolo, _finto.me.z)
+			_finto.cam.global_position = Vector3(_finto.me.x, suolo + v[2], _finto.me.z)
+			_finto.cam.look_at(Vector3(centro.x + v[4], suolo + v[5], centro.y + v[6]))
+			for i in range(int(_arg.get("attesa", "14"))):           # la nebbia volumetrica si assesta in una dozzina di fotogrammi
+				await RenderingServer.frame_post_draw
+			var f := "%s/%s_%s.png" % [String(_arg.get("cartella", ".")), v[0], ora]
+			get_viewport().get_texture().get_image().save_png(f)
+			print("foto: ", f)
+			if _arg.has("stat"):
+				print("STAT %s_%s: %d disegni, %d triangoli, %d MB di video" % [v[0], ora, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+						int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)])
+			for q in via:
+				q.visible = true
+	get_tree().quit()
+
+
+func _personaggio(p: PackedStringArray, centro: Vector2) -> void:
+	var armi := {"lama": "spada_gru", "ombra": "pugnali_eclissi", "monaco": "guanti_sole", "mistico": "bastone_nubi"}
+	var classe := p[0]
+	var e := Entita.da_info({"id": 900 + get_child_count(), "k": "p", "n": "", "x": centro.x + float(p[1]), "z": centro.y + float(p[2]), "r": deg_to_rad(float(p[3]) if p.size() > 3 else 0.0),
+			"cls": classe, "sx": "f" if classe in ["ombra", "mistico"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": armi.get(classe, "spada_gru"), "b": "armatura_nubi"})
+	add_child(e)

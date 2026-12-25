@@ -1,0 +1,58 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="1"]
+script/source = "extends Node3D
+# Disegna una volta ogni shader detto dopo `--` (vedi shader.sh): gli errori di compilazione li scrive Godot.
+func _ready() -> void:
+	var c := Camera3D.new()
+	c.position.z = 2.0
+	add_child(c)
+	c.make_current()
+	var amb := WorldEnvironment.new()
+	amb.environment = Environment.new()
+	amb.environment.volumetric_fog_enabled = true
+	add_child(amb)
+	add_child(DirectionalLight3D.new())
+	for f in OS.get_cmdline_user_args():
+		var s := load(f) as Shader
+		if s == null:
+			print(\"ROTTO \", f)
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = s
+		var n: Node = null
+		match s.get_mode():
+			Shader.MODE_SPATIAL:
+				n = MeshInstance3D.new()
+				var q := QuadMesh.new()
+				q.size = Vector2(2, 2)
+				n.mesh = q
+				n.material_override = m
+			Shader.MODE_CANVAS_ITEM:
+				n = ColorRect.new()
+				n.size = Vector2(320, 180)
+				n.material = m
+			Shader.MODE_FOG:
+				n = FogVolume.new()
+				n.material = m
+			Shader.MODE_SKY:
+				var cielo := Sky.new()
+				cielo.sky_material = m
+				amb.environment.background_mode = Environment.BG_SKY
+				amb.environment.sky = cielo
+			Shader.MODE_PARTICLES:
+				n = GPUParticles3D.new()
+				n.process_material = m
+				n.draw_pass_1 = QuadMesh.new()
+		if n != null:
+			add_child(n)
+		for i in range(2):
+			await RenderingServer.frame_post_draw
+		if n != null:
+			n.queue_free()
+		print(\"PROVATO \", f)
+	get_tree().quit()
+"
+
+[node name="Shader" type="Node3D"]
+script = SubResource("1")

@@ -5,12 +5,20 @@ const FILE := "user://impostazioni.cfg"
 
 var schermo_intero := false
 var qualita := 2               # 0 bassa, 1 media, 2 alta
-var volume := 0.7              # 0..1
+var volume := 0.7              # 0..1, su tutto
+var volume_musica := 0.6       # 0..1, sotto al generale: canale Musica (suoni.gd)
+var volume_ambiente := 0.8     # 0..1, canale Ambiente (vento, pioggia, lago, fuoco…)
+var volume_effetti := 0.8      # 0..1, canale Effetti (colpi e tecniche, passi, monete, pulsanti)
 var sensibilita := 1.0         # visuale col mouse
 var numeri_danno := true
 var contatore := true          # contatore dei danni visibile
+var stile := 2                 # il cielo: 2 giorno e notte come nel mondo, 0 sempre giorno, 1 sempre notte (tenebra.gd)
 var server := "localhost:3000"
 var utente := ""
+var scala := 1.0               # grandezza dell'interfaccia nel mondo (0.85 … 1.3): la applica `scala_interfaccia`
+var fps := true                # fotogrammi al secondo accanto all'ora
+var posti := {}                # dove chi gioca ha messo le finestre: id → Vector2 (finestra.gd)
+var ultimo := {}              # l'ultimo personaggio con cui si è entrati (voce del messaggio `chars`): sta nella scena d'accesso (soglia.gd)
 var _tema: Theme
 
 
@@ -21,11 +29,21 @@ func _ready() -> void:
 		schermo_intero = c.get_value("schermo", "intero", schermo_intero)
 		qualita = c.get_value("schermo", "qualita", qualita)
 		volume = c.get_value("audio", "volume", volume)
+		volume_musica = c.get_value("audio", "musica", volume_musica)
+		volume_ambiente = c.get_value("audio", "ambiente", volume_ambiente)
+		volume_effetti = c.get_value("audio", "effetti", volume_effetti)
 		sensibilita = c.get_value("comandi", "sensibilita", sensibilita)
 		numeri_danno = c.get_value("comandi", "numeri_danno", numeri_danno)
 		contatore = c.get_value("comandi", "contatore", contatore)
+		stile = clampi(int(c.get_value("schermo", "cielo", stile)), 0, 2)      # («stile» era l'interruttore della prova: non si legge più)
+		scala = clampf(float(c.get_value("interfaccia", "scala", scala)), 0.85, 1.3)
+		fps = c.get_value("interfaccia", "fps", fps)
+		var dove = c.get_value("interfaccia", "posti", {})
+		posti = dove if dove is Dictionary else {}
 		server = c.get_value("accesso", "server", server)
 		utente = c.get_value("accesso", "utente", utente)
+		var u = c.get_value("accesso", "ultimo", {})
+		ultimo = u if u is Dictionary else {}
 		Tasti.carica(c)
 	applica.call_deferred()
 
@@ -35,11 +53,19 @@ func salva() -> void:
 	c.set_value("schermo", "intero", schermo_intero)
 	c.set_value("schermo", "qualita", qualita)
 	c.set_value("audio", "volume", volume)
+	c.set_value("audio", "musica", volume_musica)
+	c.set_value("audio", "ambiente", volume_ambiente)
+	c.set_value("audio", "effetti", volume_effetti)
 	c.set_value("comandi", "sensibilita", sensibilita)
 	c.set_value("comandi", "numeri_danno", numeri_danno)
 	c.set_value("comandi", "contatore", contatore)
+	c.set_value("schermo", "cielo", stile)
+	c.set_value("interfaccia", "scala", scala)
+	c.set_value("interfaccia", "fps", fps)
+	c.set_value("interfaccia", "posti", posti)
 	c.set_value("accesso", "server", server)
 	c.set_value("accesso", "utente", utente)
+	c.set_value("accesso", "ultimo", ultimo)
 	Tasti.salva(c)
 	c.save(FILE)
 
@@ -62,8 +88,16 @@ func applica() -> void:
 		sole.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		sole.directional_shadow_blend_splits = false
 		sole.directional_shadow_max_distance = [45.0, 70.0, 95.0][q]
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
-	AudioServer.set_bus_mute(0, volume <= 0.001)
+	for canale in [["Master", volume], ["Musica", volume_musica], ["Ambiente", volume_ambiente], ["Effetti", volume_effetti]]:
+		var i := AudioServer.get_bus_index(canale[0])
+		if i >= 0:
+			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(canale[1], 0.0001)))
+			AudioServer.set_bus_mute(i, canale[1] <= 0.001)
+
+
+## La grandezza dell'interfaccia vale solo nel mondo: le schermate d'ingresso sono composte per la misura intera.
+func scala_interfaccia(nel_mondo: bool) -> void:
+	get_tree().root.content_scale_factor = clampf(scala, 0.85, 1.3) if nel_mondo else 1.0
 
 
 ## Font dei testi: Tahoma libero (vedi font/LEGGIMI.md); kanji e simboli mancanti dal font predefinito di Godot.

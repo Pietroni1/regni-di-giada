@@ -95,8 +95,11 @@ const metodi = {
 
   // Un pezzo della classe per un premio (missioni, Prove del Sigillo). slot facoltativo; r = rarità.
   premioEquip(p, liv, slot, r = 0) {
-    const id = equipAdatto(liv, { cls: p.cls, wt: armaDi(p), slot, esatto: true, classe: true });
+    const id = this.idPremioEquip(p, liv, slot);
     return id ? makeEquip(id, r) : null;
+  },
+  idPremioEquip(p, liv, slot) {
+    return equipAdatto(liv, { cls: p.cls, wt: armaDi(p), slot, esatto: true, classe: true });
   },
 };
 

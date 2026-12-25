@@ -31,20 +31,29 @@ func _segno(sk: Skeleton3D, i: int, asse: Vector3, da: Vector3, verso: Vector3) 
 	return 1.0 if s >= 0.0 else -1.0
 
 
-func _ruota(sk: Skeleton3D, i: int, asse: Vector3, gradi: float) -> void:
+func _ruota(i: int, asse: Vector3, gradi: float) -> void:
 	if i < 0 or absf(gradi) < 0.01:
 		return
-	sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i) * Quaternion(asse, deg_to_rad(gradi)))
+	_quali.append(i)
+	_giri.append(Quaternion(asse, deg_to_rad(gradi)))
 
 
 var _arco_dopo := false
 
 
+var prima: Callable                      # che cosa fare fra l'animazione e questi ritocchi (Personaggio._dopo_animazione)
+
+
 func _process_modification() -> void:
 	_arco_dopo = false
+	seconda = 0.0
+	if prima.is_valid():
+		prima.call(get_skeleton())
 	_principale()
 	if _arco_dopo:
 		_arco()
+	elif seconda > 0.001:
+		_seconda_mano(seconda)
 
 
 func _principale() -> void:
@@ -53,6 +62,22 @@ func _principale() -> void:
 		return
 	if arco and tiro > 0.001:
 		_arco_dopo = true
+	if not is_same(braccia, _preparate) or absf(peso - _peso_pronto) > 0.002:
+		_prepara(sk)
+	for n in range(_quali.size()):
+		sk.set_bone_pose_rotation(_quali[n], sk.get_bone_pose_rotation(_quali[n]) * _giri[n])
+
+
+## Quali ossa girare e di quanto: cambia solo quando cambia l'arma, e cercarle per nome a ogni fotogramma costava più dell'animazione.
+var _quali := PackedInt32Array()
+var _giri: Array[Quaternion] = []
+var _preparate: Dictionary = {}
+var _peso_pronto := -1.0
+func _prepara(sk: Skeleton3D) -> void:
+	_preparate = braccia
+	_peso_pronto = peso
+	_quali.clear()
+	_giri.clear()
 	for lato in braccia:
 		var c: Dictionary = braccia[lato]
 		var mano := _osso(sk, "hand_" + lato)
@@ -74,18 +99,51 @@ func _principale() -> void:
 			}
 		var sg: Dictionary = _segni[k]
 		var w := peso
-		_ruota(sk, brac, Vector3.RIGHT, float(sg.alza) * float(c.get("alza", 0.0)) * w)
-		_ruota(sk, avam, Vector3.RIGHT, float(sg.flex) * float(c.get("flex", 0.0)) * w)
-		_ruota(sk, mano, Vector3.UP, float(sg.roll) * float(c.get("roll", 0.0)) * w)
+		_ruota(brac, Vector3.RIGHT, float(sg.alza) * float(c.get("alza", 0.0)) * w)
+		_ruota(avam, Vector3.RIGHT, float(sg.flex) * float(c.get("flex", 0.0)) * w)
+		_ruota(mano, Vector3.UP, float(sg.roll) * float(c.get("roll", 0.0)) * w)
 		var curl := float(c.get("curl", 0.0)) * w
 		if curl > 0.01:
 			for d in DITA:
 				for n in range(3):
-					_ruota(sk, _osso(sk, "hand_%s_%s%d" % [lato, d, n + 1]), Vector3.RIGHT, float(sg.curl) * CURVE[n] * curl)
+					_ruota(_osso(sk, "hand_%s_%s%d" % [lato, d, n + 1]), Vector3.RIGHT, float(sg.curl) * CURVE[n] * curl)
 			# pollice: si piega sopra le altre dita
 			var pol := float(c.get("pollice", 1.0)) * curl
-			_ruota(sk, _osso(sk, "hand_%s_thumb2" % lato), Vector3.RIGHT, float(sg.curl) * 25.0 * pol)
-			_ruota(sk, _osso(sk, "hand_%s_thumb3" % lato), Vector3.RIGHT, float(sg.curl) * 30.0 * pol)
+			_ruota(_osso(sk, "hand_%s_thumb2" % lato), Vector3.RIGHT, float(sg.curl) * 25.0 * pol)
+			_ruota(_osso(sk, "hand_%s_thumb3" % lato), Vector3.RIGHT, float(sg.curl) * 30.0 * pol)
+
+
+# ------------------------------------------------------------------ la seconda mano sull'arma
+## I gesti sono disegnati sulle spalle dell'uomo e agli altri corpi arrivano solo le rotazioni: sulla donna, 13 cm più stretta di spalle, nei colpi a
+## due mani la sinistra passava una spanna oltre il manico. Finché il gesto la vuole sull'arma il pugno torna sull'asse, alla stessa altezza sul manico;
+## il gomito resta dalla parte dov'era e la mano voltata com'era. Sull'uomo non cambia niente.
+const CENTRO_R := Vector3(-0.028, 0.095, 0.0)        # centro del pugno e direzione dell'arma nello spazio dell'osso della mano (PRESE in moto.py)
+const CENTRO_L := Vector3(0.028, 0.095, 0.0)
+const ASSE_SPADA := Vector3(0.0, 0.7431, 0.6691)
+const ASSE_BASTONE := Vector3(-0.788, -0.128, 0.6022)
+var seconda := 0.0                       # quanto (0..1): lo dice il gesto, a ogni fotogramma (Personaggio._dopo_animazione)
+var bastone := false
+
+
+func _seconda_mano(w: float) -> void:
+	var sk := get_skeleton()
+	var destra := sk.find_bone("hand_R")
+	var su := sk.find_bone("upper_arm_L")
+	var av := sk.find_bone("forearm_L")
+	var ma := sk.find_bone("hand_L")
+	if destra < 0 or su < 0 or av < 0 or ma < 0:
+		return
+	var gr := sk.get_bone_global_pose(destra).orthonormalized()
+	var gm := sk.get_bone_global_pose(ma)
+	var asse := (gr.basis * (ASSE_BASTONE if bastone else ASSE_SPADA)).normalized()
+	var saldo := gr * CENTRO_R
+	var pugno := gm.orthonormalized() * CENTRO_L
+	var spalla := sk.get_bone_global_pose(su).origin
+	var gomito := sk.get_bone_global_pose(av).origin
+	_ik(sk, "L", gm.origin + saldo + asse * (pugno - saldo).dot(asse) - pugno, gomito - (spalla + gm.origin) * 0.5, w)
+	var g := sk.get_bone_global_pose(ma)
+	g.basis = gm.basis
+	sk.set_bone_global_pose(ma, g)
 
 
 # ------------------------------------------------------------------ posa dell'arco (cinematica inversa a due ossa)

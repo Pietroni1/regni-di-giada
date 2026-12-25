@@ -1,6 +1,13 @@
 shader_type spatial;
 // Tronchi: l'atlante ha 4 colonne (pino, ciliegio, acero/cespuglio, bambù).
 render_mode diffuse_burley;
+#include "res://shader/traspare.gdshaderinc"
+
+varying vec3 mondo;
+
+void vertex() {
+	mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float rum(vec2 p) {
@@ -10,6 +17,7 @@ float rum(vec2 p) {
 }
 
 void fragment() {
+	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 	int c = int(floor(clamp(UV.x, 0.0, 0.999) * 4.0));
 	vec3 base = c == 0 ? vec3(0.29, 0.20, 0.16) : c == 1 ? vec3(0.37, 0.18, 0.15) : c == 2 ? vec3(0.37, 0.32, 0.27) : vec3(0.37, 0.56, 0.21);
 	float righe = rum(vec2(UV.x * 90.0, UV.y * 5.0));

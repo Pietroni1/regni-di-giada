@@ -21,7 +21,7 @@ const { equipAdatto, usabile } = await import(path.join(RADICE, 'server/bottino.
 const { ITEMS, CATENA, INCARICHI, MISSIONI, CLASSES } = await import(path.join(RADICE, 'shared/data.js'));
 
 const DBF = path.join(os.tmpdir(), `regni-prova-missioni-${PORTA}.json`);
-try { fs.unlinkSync(DBF); } catch {}
+for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const db = new DB(DBF);
 db.createAccount('admin', 'prova');
 db.createAccount('vecchio', 'prova');
@@ -141,6 +141,7 @@ async function main() {
   // --- parla con il maestro: la consegna e la missione dopo
   let dlg = await A.parla('maestro');
   verifica(dlg && dlg.consegne.some((c) => c.id === 'c01'), `dialogo del maestro con la consegna: ${dlg && JSON.stringify(dlg.consegne.map((c) => c.ti))}`);
+  verifica(dlg && (dlg.consegne.find((c) => c.id === 'c01') || {}).f === MISSIONI.c01.fine, 'alla consegna si legge che cosa risponde il maestro');
   const exp0 = A.me.exp;
   A.manda({ t: 'mis', a: 'consegna', id: 'c01', npc: A.npc.id });
   const fatta = await A.aspetta((m) => m.t === 'mis_ev' && m.k === 'fatta' && m.id === 'c01');

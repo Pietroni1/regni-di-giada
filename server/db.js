@@ -4,20 +4,74 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
+const RIPROVA_MS = 2000;            // un salvataggio non riuscito si ritenta dopo questo tempo
+const RISERVA_MS = 10 * 60000;      // ogni quanto si rinnova la copia di riserva (db.json.riserva)
+
+// Un archivio leggibile e fatto come si deve, altrimenti null.
+function leggi(file) {
+  try {
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return d && typeof d.accounts === 'object' && typeof d.chars === 'object' ? d : null;
+  } catch { return null; }
+}
+
 export class DB {
   constructor(file) {
     this.file = file;
+    this.riserva = file + '.riserva';
+    this.riservaAt = 0;
     this.data = { accounts: {}, chars: {}, nextChar: 1 };
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    if (fs.existsSync(file)) {
-      this.data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (fs.existsSync(file) || fs.existsSync(this.riserva)) {
+      let d = leggi(file);
+      if (d) this.faiRiserva();
+      else {
+        // file rovinato (corrente saltata, disco pieno): si riparte dalla copia di riserva, e quello rovinato si mette da
+        // parte. Senza una riserva buona ci si ferma: ripartire da zero cancellerebbe i personaggi di tutti
+        d = leggi(this.riserva);
+        if (!d) throw new Error(`I salvataggi in ${file} non si leggono e non c'è una copia di riserva: spostali altrove per ricominciare da zero.`);
+        if (fs.existsSync(file)) fs.renameSync(file, `${file}.rovinato-${Date.now()}`);
+        console.error(`I salvataggi in ${file} non si leggevano: si riparte dalla copia di riserva.`);
+      }
+      this.data = d;
+    }
+    // senza prototipo: account e personaggi si cercano per nome, e un account «constructor» troverebbe ciò che ogni oggetto
+    // eredita (bastava a far cadere il server)
+    this.data.accounts = Object.assign(Object.create(null), this.data.accounts);
+    this.data.chars = Object.assign(Object.create(null), this.data.chars);
+  }
+
+  faiRiserva() {
+    try { fs.copyFileSync(this.file, this.riserva); this.riservaAt = performance.now(); } catch (e) { console.error('Copia di riserva non riuscita:', e.message); }
+  }
+
+  // Scrive tutto su un file provvisorio e poi lo mette al posto di quello buono. Non lancia mai: su Windows capita che un altro
+  // programma (antivirus, copia di sicurezza, cartella sincronizzata) tenga il file per un attimo; si riprova poco dopo.
+  // Restituisce se è riuscito.
+  save() {
+    const tmp = this.file + '.tmp';
+    try {
+      if (performance.now() - this.riservaAt > RISERVA_MS && leggi(this.file)) this.faiRiserva();
+      const f = fs.openSync(tmp, 'w');
+      try { fs.writeFileSync(f, JSON.stringify(this.data)); fs.fsyncSync(f); } finally { fs.closeSync(f); }
+      fs.renameSync(tmp, this.file);
+      if (this.guasto) { console.log('Salvataggio di nuovo riuscito.'); this.guasto = null; }
+      return true;
+    } catch (e) {
+      if (this.guasto !== e.code) console.error(`Salvataggio non riuscito (${e.message}): riprovo fra poco.`);
+      this.guasto = e.code || 'errore';
+      if (!this.riprova) this.riprova = setTimeout(() => { this.riprova = null; this.save(); }, RIPROVA_MS);
+      return false;
     }
   }
 
-  save() {
-    const tmp = this.file + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(this.data));
-    fs.renameSync(tmp, this.file);
+  // Alla chiusura non c'è un «fra poco»: si insiste per un paio di secondi.
+  salvaInsistendo() {
+    for (let i = 0; i < 12; i++) {
+      if (this.save()) return true;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    }
+    return false;
   }
 
   static hash(pass, salt) {

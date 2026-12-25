@@ -1,59 +1,28 @@
 class_name Sociale
 extends Control
-## Comodità sociali (server/sociale.js): scambio fra giocatori, deposito del Magazziniere, amici e sussurri, clic sui nomi
-## in chat, tasto «Ordina» dell'inventario, «Vendi comuni» del negozio, pagina dei tasti nelle impostazioni.
+## Comodità sociali (server/sociale.js): scambio fra giocatori, deposito della Cassiera, amici e sussurri, clic sui nomi in
+## chat, «Vendi comuni» nella bottega, pagina dei tasti. Qui si parla col server; le finestre stanno nei loro file:
+## baratto.gd · deposito.gd · elenco_amici.gd · quantita.gd · pannello_tasti.gd.
 ## Qui non si decide nulla: si mostra lo stato che manda il server. Messaggi: `scambio`, `dep`, `amici`, `amico_on`.
 
-const ORO_CHIARO := Color(1.0, 0.86, 0.45)
-const VERDE := Color(0.55, 0.92, 0.5)
-const GRIGIO := Color(0.72, 0.7, 0.64)
-const CASELLE_SCAMBIO := 8
-const CASELLE_DEPOSITO := 48
-
 var gioco
-
-# scambio
-var scambio: PanelContainer
-var _st: Dictionary = {}                # ultimo stato dello scambio
-var _mie: Array = []                    # caselle delle mie offerte
-var _sue: Array = []                    # caselle delle offerte dell'altro
-var _titolo_mio: Label
-var _titolo_suo: Label
-var _tael_mio: SpinBox
-var _tael_suo: Label
-var _stato_mio: Label
-var _stato_suo: Label
-var _conferma: Button
-var _aggiorno_tael := false
-var richiesta: PanelContainer
-var _testo_richiesta: Label
-var _richiesta_t := 0.0
-
-# deposito
-var deposito: PanelContainer
-var _dep: Array = []                    # 48 voci
-var _dep_npc := 0
-var _caselle_dep: Array = []
-
-# amici
-var amici: PanelContainer
-var _lista_amici: VBoxContainer
-var _campo_amico: LineEdit
+var scambio: Baratto
+var deposito: Deposito
+var amici: ElencoAmici
+var quantita: Quantita
+var tasti: PannelloTasti
+var menu_nome: PopupMenu
+var ultimo_sussurro := ""
+var _st: Dictionary = {}               # ultimo stato dello scambio
+var _dep: Array = []                   # 48 voci
+var _dep_npc: int:
+	get:
+		return deposito.png if deposito != null else 0
 var _amici: Array = []
 var _amici_t := 0.0
-var _firma_amici := ""
-
-# altro
-var menu_nome: PopupMenu
 var _nome_scelto := ""
-var tasti: PannelloTasti
-var quantita: PanelContainer
-var _spin_quantita: SpinBox
-var _titolo_quantita: Label
-var _azione_quantita: Callable
 var _bott_scambia: Button
 var _bott_amico: Button
-var ultimo_sussurro := ""
 var _ogg_chat: Array = []              # oggetti collegati in chat (per la descrizione al passaggio del mouse)
 var _tip_ogg: Control = null
 
@@ -61,355 +30,96 @@ var _tip_ogg: Control = null
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_crea_scambio()
-	_crea_richiesta()
-	_crea_deposito()
-	_crea_amici()
-	_crea_quantita()
 	menu_nome = PopupMenu.new()
 	menu_nome.id_pressed.connect(_su_menu_nome)
 	add_child(menu_nome)
-	tasti = PannelloTasti.new()
-	tasti.gioco = gioco
-	tasti.visible = false
-	add_child(tasti)
 	Rete.su("scambio", _su_scambio)
 	Rete.su("dep", _su_deposito)
 	Rete.su("amici", _su_amici)
-	Rete.su("amico_on", func(m: Dictionary) -> void: Suoni.suona("clic", -8.0))
+	Rete.su("amico_on", func(_m: Dictionary) -> void: Suoni.suona("ui_conferma", -8.0))
 
 
-## Da chiamare dopo che il gioco ha creato l'interfaccia: bottoni aggiunti alle finestre esistenti, nomi cliccabili in chat.
+## Da chiamare dopo che il gioco ha creato l'interfaccia: finestre, pulsanti aggiunti a quelle esistenti, nomi in chat.
 func aggancia() -> void:
 	var hud = gioco.hud
-	var fin = hud.finestre
+	var fin: Finestre = hud.finestre
+	scambio = _finestra(Baratto.new())
+	deposito = _finestra(Deposito.new())
+	amici = _finestra(ElencoAmici.new())
+	quantita = _finestra(Quantita.new())
+	tasti = _finestra(PannelloTasti.new())
+	amici.aperta.connect(func() -> void:
+		_amici_t = 4.0
+		Rete.manda({"t": "amici"})
+		amici.riempi(_amici))
 	# riquadro del bersaglio: Scambia e Amico accanto a «Invita nel gruppo»
-	var vb: Control = hud.bott_invita.get_parent()
-	var riga := HBoxContainer.new()
-	riga.add_theme_constant_override("separation", 4)
-	vb.add_child(riga)
-	_bott_scambia = Button.new()
-	_bott_scambia.text = "Scambia"
-	_bott_scambia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bott_scambia.pressed.connect(func() -> void:
+	_bott_scambia = Stile.pulsante("Scambia", "Piccolo", func() -> void:
 		if gioco.bersaglio != null:
 			Rete.manda({"t": "scambio", "a": "chiedi", "id": gioco.bersaglio.id}))
-	riga.add_child(_bott_scambia)
-	_bott_amico = Button.new()
-	_bott_amico.text = "Amico"
-	_bott_amico.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bott_amico.pressed.connect(func() -> void:
+	_bott_amico = Stile.pulsante("Amico", "Piccolo", func() -> void:
 		if gioco.bersaglio != null:
 			Rete.manda({"t": "amico", "a": "aggiungi", "n": gioco.bersaglio.nome}))
-	riga.add_child(_bott_amico)
-	riga.visible = false
-	_bott_scambia.set_meta("riga", riga)
-	# inventario: Ordina
-	var ordina := Button.new()
-	ordina.text = "Ordina"
-	ordina.tooltip_text = "Raggruppa le pile e mette gli oggetti in ordine (armi, armature, pozioni, gemme, materiali)."
-	ordina.pressed.connect(func() -> void: Rete.manda({"t": "ordina"}))
-	fin._riga_tasti_inv.add_child(ordina)
-	# negozio: Vendi comuni
-	var vneg: Control = fin.negozio.get_child(0)
-	var vendi := Button.new()
-	vendi.text = "Vendi comuni"
-	vendi.tooltip_text = "Vende in un colpo le armi e le armature comuni (senza potenziamenti né gemme) e i trofei di caccia."
-	vendi.pressed.connect(func() -> void:
+	for b: Button in [_bott_scambia, _bott_amico]:
+		b.visible = false
+		hud.quadro_b.pulsanti.add_child(b)
+	# bottega: Vendi comuni
+	var vendi := Pezzi.sicuro("Vendi comuni", "Piccolo", "Vendere tutto?", func() -> void:
 		if fin.negozio_png != 0:
 			Rete.manda({"t": "vendi_comuni", "npc": fin.negozio_png}))
-	vneg.add_child(vendi)
-	# impostazioni: pagina dei tasti
-	var vimp: Control = fin.impostazioni.get_child(0)
-	var bt := Button.new()
-	bt.text = "Tasti…"
-	bt.tooltip_text = "Cambia i tasti di movimento, barra rapida, Suprema, finestre, bersaglio e interazione."
-	bt.pressed.connect(func() -> void:
-		tasti.visible = not tasti.visible
-		tasti.riempi())
-	vimp.add_child(bt)
-	# menu Esc: Amici
-	var vmenu: Control = fin.menu.get_child(0)
-	var ba := Button.new()
-	Tasti.registra(ba, "Amici  [{amici}]")
-	ba.pressed.connect(func() -> void:
-		fin.menu.visible = false
-		apri_chiudi("amici"))
-	vmenu.add_child(ba)
-	vmenu.move_child(ba, 1)
-	# chat: nomi cliccabili
-	hud.chat.mouse_filter = Control.MOUSE_FILTER_STOP
+	vendi.tooltip_text = "Vende insieme le armi e le armature comuni senza potenziamenti né gemme, e i trofei di caccia"
+	fin.negozio.piede.add_child(vendi)
+	# chat: nomi cliccabili, oggetti che si spiegano
 	hud.chat.meta_clicked.connect(_su_nome_chat)
 	hud.chat.meta_hover_started.connect(_su_ogg_sopra)
 	hud.chat.meta_hover_ended.connect(_su_ogg_fuori)
 
 
+func _finestra(f: Finestra) -> Finestra:
+	f.set("sociale", self)
+	return gioco.hud.finestre.aggiungi(f)
+
+
 func _process(dt: float) -> void:
-	if gioco == null or gioco.me == null:
+	if gioco == null or gioco.me == null or amici == null:
 		return
 	var b = gioco.bersaglio
-	var riga: Control = _bott_scambia.get_meta("riga") if _bott_scambia != null else null
-	if riga != null:
-		riga.visible = b != null and b.tipo == "p" and b != gioco.me
-	if richiesta.visible and gioco.ora() > _richiesta_t:
-		richiesta.visible = false
+	_bott_scambia.visible = b != null and b.tipo == "p" and b != gioco.me
+	_bott_amico.visible = _bott_scambia.visible
 	if amici.visible:
 		_amici_t -= dt
 		if _amici_t <= 0.0:
 			_amici_t = 4.0
 			Rete.manda({"t": "amici"})
-	# i riquadri dei PNG restano aperti solo vicino a lui
-	if deposito.visible and _dep_npc != 0:
-		var e = gioco.ents.get(_dep_npc)
+	# il deposito resta aperto solo vicino a chi lo custodisce
+	if deposito.visible and deposito.png != 0:
+		var e = gioco.ents.get(deposito.png)
 		if e == null or Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() > 9.0:
-			deposito.visible = false
-			_dep_npc = 0
+			deposito.chiudi()
 
 
 func apri_chiudi(quale: String) -> void:
 	match quale:
-		"amici":
-			amici.visible = not amici.visible
-			if amici.visible:
-				Rete.manda({"t": "amici"})
-				_riempi_amici()
-		"tasti":
-			tasti.visible = not tasti.visible
-			tasti.riempi()
-	Suoni.suona("clic", -12.0)
+		"amici": amici.inverti()
+		"tasti": tasti.inverti()
 
 
-## Esc: chiude le finestre sociali (lo scambio si annulla). true se qualcosa era aperto.
+## Chiude le finestre sociali (lo scambio si annulla). true se qualcosa era aperto.
 func chiudi() -> bool:
-	var era := scambio.visible or deposito.visible or amici.visible or tasti.visible or richiesta.visible or quantita.visible
-	if scambio.visible:
-		Rete.manda({"t": "scambio", "a": "annulla"})
-	scambio.visible = false
-	deposito.visible = false
-	_dep_npc = 0
-	amici.visible = false
-	tasti.visible = false
-	richiesta.visible = false
-	quantita.visible = false
+	var era := false
+	for f: Finestra in [scambio, deposito, amici, tasti, quantita]:
+		if f.visible:
+			f.chiudi()
+			era = true
 	return era
 
 
-# ------------------------------------------------------------------ costruzione
-func _pannello(titolo: String, pos: Vector2, larga: float, colore_bordo := Color(0.55, 0.45, 0.2)) -> Array:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Hud.stile(Color(0.07, 0.06, 0.06, 0.95), colore_bordo, 8, 2))
-	p.position = pos
-	p.custom_minimum_size = Vector2(larga, 0)
-	p.visible = false
-	add_child(p)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	p.add_child(v)
-	var testa := HBoxContainer.new()
-	v.add_child(testa)
-	var t := Label.new()
-	t.text = titolo
-	t.add_theme_color_override("font_color", Hud.ORO)
-	t.add_theme_font_size_override("font_size", 18)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.mouse_filter = Control.MOUSE_FILTER_STOP
-	t.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			p.position += ev.relative)
-	testa.add_child(t)
-	var x := Button.new()
-	x.text = "✕"
-	x.flat = true
-	x.pressed.connect(func() -> void:
-		if p == scambio:
-			Rete.manda({"t": "scambio", "a": "annulla"})
-		p.visible = false
-		if p == deposito:
-			_dep_npc = 0)
-	testa.add_child(x)
-	return [p, v, t]
-
-
-func _etichetta(genitore: Control, testo: String, colore := Color(0.9, 0.88, 0.82), misura := 14) -> Label:
-	var l := Label.new()
-	l.text = testo
-	l.add_theme_color_override("font_color", colore)
-	l.add_theme_font_size_override("font_size", misura)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	genitore.add_child(l)
-	return l
-
-
-func _casella(origine: String, indice: int) -> CasellaS:
-	var c := CasellaS.new()
-	c.indice = indice
-	c.origine = origine
-	c.proprietario = self
-	c.finestre = self
-	return c
-
-
-func _crea_scambio() -> void:
-	var f := _pannello("Scambio", Vector2(330, 80), 560, Color(0.75, 0.6, 0.25))
-	scambio = f[0]
-	var v: VBoxContainer = f[1]
-	var due := HBoxContainer.new()
-	due.add_theme_constant_override("separation", 14)
-	v.add_child(due)
-	for lato in ["mio", "suo"]:
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 6)
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		due.add_child(col)
-		var tit := _etichetta(col, "", ORO_CHIARO, 15)
-		var griglia := GridContainer.new()
-		griglia.columns = 4
-		griglia.add_theme_constant_override("h_separation", 4)
-		griglia.add_theme_constant_override("v_separation", 4)
-		col.add_child(griglia)
-		for i in range(CASELLE_SCAMBIO):
-			var c := _casella(lato + "_scambio", i)
-			griglia.add_child(c)
-			if lato == "mio":
-				c.sinistro.connect(_togli_offerta)
-				c.destro.connect(_togli_offerta)
-				_mie.append(c)
-			else:
-				_sue.append(c)
-		var rt := HBoxContainer.new()
-		col.add_child(rt)
-		_etichetta(rt, "Tael", GRIGIO, 13).autowrap_mode = TextServer.AUTOWRAP_OFF
-		if lato == "mio":
-			_titolo_mio = tit
-			_tael_mio = SpinBox.new()
-			_tael_mio.min_value = 0
-			_tael_mio.max_value = 100000000
-			_tael_mio.step = 1
-			_tael_mio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_tael_mio.value_changed.connect(func(x: float) -> void:
-				if not _aggiorno_tael:
-					Rete.manda({"t": "scambio", "a": "tael", "n": int(x)}))
-			rt.add_child(_tael_mio)
-			_stato_mio = _etichetta(col, "", GRIGIO, 13)
-		else:
-			_titolo_suo = tit
-			_tael_suo = _etichetta(rt, "0", Color(1.0, 0.85, 0.4), 14)
-			_tael_suo.autowrap_mode = TextServer.AUTOWRAP_OFF
-			_stato_suo = _etichetta(col, "", GRIGIO, 13)
-	_etichetta(v, "Trascina qui gli oggetti dall'inventario (o clic destro su un oggetto). Clic su un tuo oggetto offerto per ritirarlo. Ogni modifica azzera le conferme: lo scambio si chiude solo quando entrambi hanno confermato.", Color(0.65, 0.63, 0.58), 11)
-	var bt := HBoxContainer.new()
-	bt.add_theme_constant_override("separation", 8)
-	v.add_child(bt)
-	_conferma = Button.new()
-	_conferma.text = "Conferma"
-	_conferma.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_conferma.pressed.connect(func() -> void:
-		Rete.manda({"t": "scambio", "a": "conferma", "v": int(_st.get("v", 0))}))
-	bt.add_child(_conferma)
-	var an := Button.new()
-	an.text = "Annulla scambio"
-	an.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	an.pressed.connect(func() -> void: Rete.manda({"t": "scambio", "a": "annulla"}))
-	bt.add_child(an)
-
-
-func _crea_richiesta() -> void:
-	richiesta = PanelContainer.new()
-	richiesta.add_theme_stylebox_override("panel", Hud.stile(Color(0.07, 0.06, 0.06, 0.95), Color(0.75, 0.6, 0.25), 8, 2))
-	richiesta.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	richiesta.position = Vector2(-150, 200)
-	richiesta.visible = false
-	add_child(richiesta)
-	var v := VBoxContainer.new()
-	richiesta.add_child(v)
-	_testo_richiesta = _etichetta(v, "", Color(0.95, 0.92, 0.85), 15)
-	var h := HBoxContainer.new()
-	v.add_child(h)
-	for coppia in [["Accetta", true], ["Rifiuta", false]]:
-		var b := Button.new()
-		b.text = coppia[0]
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var si: bool = coppia[1]
-		b.pressed.connect(func() -> void:
-			Rete.manda({"t": "scambio", "a": "rispondi", "ok": si})
-			richiesta.visible = false)
-		h.add_child(b)
-
-
-func _crea_deposito() -> void:
-	var f := _pannello("Deposito del Magazziniere", Vector2(300, 160), 0)
-	deposito = f[0]
-	var v: VBoxContainer = f[1]
-	var griglia := GridContainer.new()
-	griglia.columns = 8
-	griglia.add_theme_constant_override("h_separation", 4)
-	griglia.add_theme_constant_override("v_separation", 4)
-	v.add_child(griglia)
-	for i in range(CASELLE_DEPOSITO):
-		var c := _casella("dep", i)
-		c.sinistro.connect(_clic_deposito)
-		c.destro.connect(_destro_deposito)
-		griglia.add_child(c)
-		_caselle_dep.append(c)
-	_etichetta(v, "Uno solo per tutti i tuoi personaggi. Trascina gli oggetti dall'inventario (aperto accanto) o clic destro per depositare; clic destro su una casella per ritirare.", Color(0.65, 0.63, 0.58), 11)
-	var h := HBoxContainer.new()
-	v.add_child(h)
-	var o := Button.new()
-	o.text = "Ordina"
-	o.pressed.connect(func() -> void: Rete.manda({"t": "dep", "a": "ordina", "npc": _dep_npc}))
-	h.add_child(o)
-
-
-func _crea_amici() -> void:
-	var f := _pannello("Amici", Vector2(900, 120), 470)
-	amici = f[0]
-	Tasti.registra(f[2], "Amici  [{amici}]")
-	var v: VBoxContainer = f[1]
-	var h := HBoxContainer.new()
-	v.add_child(h)
-	_campo_amico = LineEdit.new()
-	_campo_amico.placeholder_text = "Nome del personaggio"
-	_campo_amico.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_campo_amico.max_length = 16
-	_campo_amico.text_submitted.connect(func(_t: String) -> void: _aggiungi_amico())
-	h.add_child(_campo_amico)
-	var b := Button.new()
-	b.text = "Aggiungi"
-	b.pressed.connect(_aggiungi_amico)
-	h.add_child(b)
-	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(450, 260)
-	v.add_child(sc)
-	_lista_amici = VBoxContainer.new()
-	_lista_amici.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lista_amici.add_theme_constant_override("separation", 3)
-	sc.add_child(_lista_amici)
-	_etichetta(v, "Clic su un amico per sussurrargli, invitarlo nel gruppo o toglierlo. Ti avviso quando entra nel mondo. /amico nome, /s nome testo, /r testo.", Color(0.65, 0.63, 0.58), 11)
-
-
-func _crea_quantita() -> void:
-	var f := _pannello("Quanti?", Vector2(560, 300), 220)
-	quantita = f[0]
-	_titolo_quantita = f[2]
-	var v: VBoxContainer = f[1]
-	_spin_quantita = SpinBox.new()
-	_spin_quantita.min_value = 1
-	_spin_quantita.step = 1
-	v.add_child(_spin_quantita)
-	var h := HBoxContainer.new()
-	v.add_child(h)
-	var ok := Button.new()
-	ok.text = "Conferma"
-	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ok.pressed.connect(func() -> void:
-		quantita.visible = false
-		_azione_quantita.call(int(_spin_quantita.value)))
-	h.add_child(ok)
-	var tutto := Button.new()
-	tutto.text = "Tutti"
-	tutto.pressed.connect(func() -> void:
-		_spin_quantita.value = _spin_quantita.max_value)
-	h.add_child(tutto)
+## Che cosa fa il clic destro su un oggetto della borsa quando uno scambio o il deposito sono aperti ("" = niente di speciale).
+func verbo_inventario() -> String:
+	if scambio != null and scambio.visible:
+		return "offrilo nello scambio"
+	if deposito != null and deposito.visible and deposito.png != 0:
+		return "mettilo nel deposito"
+	return ""
 
 
 ## Chiede la quantità se la pila ne ha più di una, poi chiama azione(n).
@@ -417,12 +127,7 @@ func _chiedi_quantita(titolo: String, massimo: int, azione: Callable) -> void:
 	if massimo <= 1:
 		azione.call(1)
 		return
-	_titolo_quantita.text = titolo
-	_spin_quantita.max_value = massimo
-	_spin_quantita.value = massimo
-	_azione_quantita = azione
-	quantita.visible = true
-	quantita.move_to_front()
+	quantita.chiedi(titolo, massimo, azione)
 
 
 # ------------------------------------------------------------------ trascinamento (dalle caselle di queste finestre)
@@ -450,7 +155,7 @@ func accetta(origine: String, d: Dictionary) -> bool:
 	return false
 
 
-## Oggetto del deposito trascinato su una casella dell'inventario (chiamato da Finestre.rilascia).
+## Un oggetto del deposito lasciato su una casella della borsa (da Finestre.rilascia).
 func da_altrove(d: Dictionary, su) -> void:
 	if String(d.get("da", "")) == "dep" and su.spazio.is_empty() and _dep_npc != 0:
 		var s = _dep[int(d.i)] if int(d.i) < _dep.size() else null
@@ -458,7 +163,7 @@ func da_altrove(d: Dictionary, su) -> void:
 			Rete.manda({"t": "dep", "a": "prendi", "npc": _dep_npc, "s": int(d.i), "n": n, "i": su.indice}))
 
 
-## Clic destro su un oggetto dell'inventario (Finestre._destro_inventario): con scambio o deposito aperti lo sposta lì.
+## Clic destro su un oggetto della borsa (Finestre.destro_borsa): con scambio o deposito aperti lo sposta lì.
 ## true se ha gestito il clic.
 func destro_inventario(i: int) -> bool:
 	var inv: Array = gioco.inv.get("inv", [])
@@ -469,7 +174,7 @@ func destro_inventario(i: int) -> bool:
 		return true
 	if deposito.visible and _dep_npc != 0:
 		Rete.manda({"t": "dep", "a": "metti", "npc": _dep_npc, "i": i})
-		Suoni.suona("clic", -10.0)
+		Suoni.suona("ui_scelta")
 		return true
 	return false
 
@@ -490,37 +195,33 @@ func _togli_offerta(k: int) -> void:
 	Rete.manda({"t": "scambio", "a": "togli", "k": k})
 
 
-func _clic_deposito(i: int) -> void:
-	pass
-
-
 func _destro_deposito(i: int) -> void:
 	if i < _dep.size() and _dep[i] is Dictionary and _dep_npc != 0:
 		Rete.manda({"t": "dep", "a": "prendi", "npc": _dep_npc, "s": i})
-		Suoni.suona("clic", -10.0)
+		Suoni.suona("ui_scelta")
 
 
-# ------------------------------------------------------------------ messaggi dello scambio
+# ------------------------------------------------------------------ messaggi del server
 func _su_scambio(m: Dictionary) -> void:
 	match String(m.get("a", "")):
 		"richiesta":
-			_testo_richiesta.text = "%s ti propone uno scambio" % m.n
-			richiesta.visible = true
-			richiesta.move_to_front()
-			_richiesta_t = gioco.ora() + 30000.0
-			Suoni.suona("clic", -6.0)
+			gioco.hud.momenti.chiedi("%s ti propone uno scambio" % m.n,
+					func() -> void: Rete.manda({"t": "scambio", "a": "rispondi", "ok": true}),
+					func() -> void: Rete.manda({"t": "scambio", "a": "rispondi", "ok": false}), 30.0, "scambio")
 		"stato":
 			_st = m
-			if not scambio.visible:
-				scambio.visible = true
-				scambio.move_to_front()
-				gioco.hud.finestre.inventario.visible = true
+			gioco.hud.momenti.ritira("scambio")
+			var nuova := not scambio.visible
+			scambio.mostra(m)
+			if nuova:
+				gioco.hud.finestre.inventario.apri()
+				scambio.davanti()
 				gioco.hud.finestre.aggiorna()
-			_riempi_scambio()
 		"fine":
-			scambio.visible = false
-			quantita.visible = false
+			scambio.fine()
+			quantita.chiudi()
 			_st = {}
+			gioco.hud.momenti.ritira("scambio")
 			if int(m.get("ok", 0)) == 1:
 				gioco.hud.avvisa("Scambio concluso")
 				Suoni.suona("moneta", -6.0)
@@ -528,100 +229,22 @@ func _su_scambio(m: Dictionary) -> void:
 				gioco.hud.avvisa("Scambio annullato: " + String(m.m), true)
 
 
-func _riempi_scambio() -> void:
-	var mio: Dictionary = _st.get("mio", {})
-	var suo: Dictionary = _st.get("suo", {})
-	_titolo_mio.text = "Le tue offerte"
-	_titolo_suo.text = "Offerte di %s" % _st.get("con", "?")
-	var fin = gioco.hud.finestre
-	for k in range(CASELLE_SCAMBIO):
-		var a: Array = mio.get("o", [])
-		var b: Array = suo.get("o", [])
-		var cm: Finestre.Casella = _mie[k]
-		var cs: Finestre.Casella = _sue[k]
-		cm.imposta(a[k] if k < a.size() else null, false)
-		cs.imposta(b[k] if k < b.size() else null, false)
-		cm.tooltip_text = fin.testo_oggetto(a[k]) if k < a.size() else ""
-		cs.tooltip_text = fin.testo_oggetto(b[k]) if k < b.size() else ""
-	_aggiorno_tael = true
-	_tael_mio.max_value = int(gioco.io.get("tael", 0)) + int(mio.get("tael", 0))
-	_tael_mio.set_value_no_signal(int(mio.get("tael", 0)))
-	_aggiorno_tael = false
-	_tael_suo.text = str(int(suo.get("tael", 0)))
-	_stato_mio.text = "Hai confermato" if int(mio.get("ok", 0)) == 1 else "Non hai ancora confermato"
-	_stato_mio.add_theme_color_override("font_color", VERDE if int(mio.get("ok", 0)) == 1 else GRIGIO)
-	_stato_suo.text = "%s ha confermato" % _st.get("con", "?") if int(suo.get("ok", 0)) == 1 else "%s non ha ancora confermato" % _st.get("con", "?")
-	_stato_suo.add_theme_color_override("font_color", VERDE if int(suo.get("ok", 0)) == 1 else GRIGIO)
-	_conferma.disabled = int(mio.get("ok", 0)) == 1
-	_conferma.text = "Confermato — in attesa" if int(mio.get("ok", 0)) == 1 else "Conferma"
-
-
-# ------------------------------------------------------------------ deposito
 func _su_deposito(m: Dictionary) -> void:
 	if String(m.get("a", "")) != "stato":
 		return
 	_dep = m.get("slots", [])
-	_dep_npc = int(m.get("npc", 0))
-	if not deposito.visible:
-		deposito.visible = true
-		deposito.move_to_front()
-		gioco.hud.finestre.inventario.visible = true
+	var nuovo := not deposito.visible
+	deposito.mostra(m)
+	if nuovo:
+		gioco.hud.finestre.inventario.apri()
+		deposito.davanti()
 		gioco.hud.finestre.aggiorna()
-	var fin = gioco.hud.finestre
-	for i in range(CASELLE_DEPOSITO):
-		var c: Finestre.Casella = _caselle_dep[i]
-		var s = _dep[i] if i < _dep.size() else null
-		c.imposta(s, false)
-		c.tooltip_text = fin.testo_oggetto(s)
 
 
-# ------------------------------------------------------------------ amici
 func _su_amici(m: Dictionary) -> void:
 	_amici = m.get("list", [])
-	if amici.visible:
-		_riempi_amici()
-
-
-func _aggiungi_amico() -> void:
-	var n := _campo_amico.text.strip_edges()
-	if n.is_empty():
-		return
-	Rete.manda({"t": "amico", "a": "aggiungi", "n": n})
-	_campo_amico.text = ""
-
-
-func _riempi_amici() -> void:
-	var firma := JSON.stringify(_amici)
-	if firma == _firma_amici:
-		return
-	_firma_amici = firma
-	for c in _lista_amici.get_children():
-		c.queue_free()
-	if _amici.is_empty():
-		_etichetta(_lista_amici, "Non hai ancora amici. Scrivi un nome qui sopra o usa «Amico» sul bersaglio.", GRIGIO, 13)
-	var ordinati := _amici.duplicate()
-	ordinati.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a.get("on", 0)) != int(b.get("on", 0)):
-			return int(a.get("on", 0)) > int(b.get("on", 0))
-		return String(a.n).naturalnocasecmp_to(String(b.n)) < 0)
-	for a: Dictionary in ordinati:
-		var on := int(a.get("on", 0)) == 1
-		var riga := Button.new()
-		riga.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		riga.flat = true
-		riga.clip_text = true
-		var cls: Dictionary = Dati.CLASSES.get(String(a.get("cls", "")), {})
-		var info := ""
-		if int(a.get("lvl", 0)) > 0:
-			info = "  ·  livello %d %s" % [int(a.lvl), String(cls.get("name", ""))]
-		if on:
-			info += "  ·  " + String(a.get("z", ""))
-		riga.text = "%s %s%s" % ["●" if on else "○", a.n, info]
-		riga.add_theme_color_override("font_color", VERDE if on else GRIGIO)
-		riga.add_theme_color_override("font_hover_color", ORO_CHIARO)
-		var nome := String(a.n)
-		riga.pressed.connect(func() -> void: _menu_per(nome, true, riga.get_screen_position() + Vector2(20, 24)))
-		_lista_amici.add_child(riga)
+	if amici != null and amici.visible:
+		amici.riempi(_amici)
 
 
 # ------------------------------------------------------------------ nomi in chat e menu del nome
@@ -672,12 +295,18 @@ func _su_ogg_sopra(meta: Variant) -> void:
 	if i < 0 or i >= _ogg_chat.size():
 		return
 	var j: Dictionary = _ogg_chat[i]
-	var t = IconeOggetti.tooltip(gioco.hud.finestre.testo_oggetto(j), String(j.id), IconeOggetti.rarita(String(j.id), j), int(j.get("up", 0)))
-	if t is Control:
-		_tip_ogg = t
-		add_child(t)
-		var mp := get_viewport().get_mouse_position()
-		t.position = Vector2(mp.x + 16.0, maxf(8.0, mp.y - 220.0))
+	var p := PanelContainer.new()
+	p.theme = Stile.tema()
+	p.add_theme_stylebox_override("panel", Stile.tema().get_stylebox("panel", "TooltipPanel"))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(Oggetti.scheda(j))
+	_tip_ogg = p
+	gioco.hud.finestre.add_child(p)
+	var mp := get_viewport().get_mouse_position()
+	p.position = Vector2(mp.x + 16.0, maxf(8.0, mp.y - 220.0))
+	(func() -> void:
+		if is_instance_valid(p):
+			p.position.y = maxf(8.0, mp.y - p.size.y - 14.0)).call_deferred()
 
 
 func _su_ogg_fuori(_meta: Variant) -> void:
@@ -717,7 +346,7 @@ func _menu_per(nome: String, amico: bool, pos: Vector2) -> void:
 		menu_nome.add_item("Togli dagli amici", 4)
 	else:
 		menu_nome.add_item("Aggiungi agli amici", 5)
-	menu_nome.position = Vector2i(pos)
+	menu_nome.position = Vector2i(get_viewport().get_final_transform() * pos) if not get_viewport().gui_embed_subwindows else Vector2i(pos)
 	menu_nome.popup()
 
 
@@ -794,14 +423,21 @@ func copione(p: PackedStringArray) -> void:
 			var scade3 := Time.get_ticks_msec() + 400000
 			while Time.get_ticks_msec() < scade3 and _amici.is_empty():
 				await get_tree().process_frame
+		"cattura":
+			# sociale cattura azione [posto]: la casella aspetta un comando (poi `premi` o `mouse` nel copione)
+			tasti._comincia("%s:%d" % [p[2], int(p[3]) if p.size() > 3 else 0])
+		"ripristina_tasti":
+			Tasti.ripristina()
+			tasti._salva()
 		"tasto":
-			Tasti.assegna(p[2], int(p[3]))
+			# sociale tasto azione codice [posto]   (posto 1 = alternativo)
+			Tasti.assegna(p[2], int(p[4]) if p.size() > 4 else 0, int(p[3]))
 			tasti._salva()
 
 
 # ------------------------------------------------------------------ casella con origine
 class CasellaS:
-	extends Finestre.Casella
+	extends Casella
 	var origine := ""
 	var proprietario
 

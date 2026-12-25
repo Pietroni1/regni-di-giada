@@ -5,7 +5,21 @@ signal aperta
 signal chiusa
 signal messaggio(m: Dictionary)
 
+## Messaggi con frasi scritte dal server: i tasti ci stanno come segnaposto ({abilita}, {cavalcatura}…) perché chi gioca
+## li può cambiare, e la lettera la mette il client all'arrivo.
+const CON_TASTI := ["sys", "err", "notice", "dialog", "mis", "mis_png", "mis_ev", "sblocchi"]
+
+const PORTA := 3000             # quella di server/config.json: si può non scriverla
+const DOMANDA := 8.0            # dopo tanti secondi di silenzio si chiede al server «ci sei?»…
+const SILENZIO := 24.0          # …e dopo tanti lo si dà per perduto (macchina spenta, rete caduta: il collegamento da sé
+                                # se ne accorge solo dopo molti minuti)
+
 var ws: WebSocketPeer = null
+var motivo := ""                # perché il server ha chiuso, se l'ha detto (una frase per chi gioca); vuoto se è solo caduto
+var muto := 0.0                 # da quanti secondi il server tace (nel mondo parla di continuo)
+var _chiesto := false
+var _risponde := false          # questo server conosce la domanda (i più vecchi no: con loro il silenzio non dice nulla)
+var _prima := 0
 var _aperta := false
 var _gestori: Dictionary = {}   # t → Array[Callable]
 
@@ -21,23 +35,57 @@ static func sicuro_web() -> bool:
 	return OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.protocol", true)) == "https:"
 
 
+## L'indirizzo scritto da chi gioca, ripulito: «nome:porta» (con https:// davanti se il collegamento dev'essere cifrato). Va bene
+## anche la riga che il server stampa («Su questo computer: http://localhost:3000»), con il percorso in fondo o senza la porta.
+static func pulisci_indirizzo(scritto: String) -> String:
+	var s := scritto.strip_escapes().strip_edges()
+	var cifrato := false
+	var i := s.rfind("://")
+	if i >= 0:
+		cifrato = s.substr(0, i).to_lower().ends_with("https") or s.substr(0, i).to_lower().ends_with("wss")
+		s = s.substr(i + 3)
+	for fine in ["/", "?", "#", " "]:
+		s = s.get_slice(fine, 0)
+	if s.is_empty():
+		return ""
+	if s.count(":") > 1 and not s.begins_with("["):
+		s = "[" + s + "]"           # un indirizzo IPv6 scritto nudo
+	var ha_porta := s.contains("]:") if s.begins_with("[") else s.contains(":")
+	if not ha_porta and not cifrato:
+		s += ":%d" % PORTA
+	return ("https://" if cifrato else "") + s
+
+
 func connetti(indirizzo: String) -> void:
-	var url := indirizzo.strip_edges()
-	if not url.begins_with("ws"):
-		# nel browser, se la pagina è arrivata in https, anche il collegamento dev'essere cifrato
-		url = ("wss://" if sicuro_web() else "ws://") + url
-	if not url.ends_with("/ws"):
-		url = url.trim_suffix("/") + "/ws"
+	var url := ""
+	if OS.has_feature("web"):
+		# nel browser è l'indirizzo della pagina: se è arrivata in https, anche il collegamento dev'essere cifrato
+		url = ("wss://" if sicuro_web() else "ws://") + indirizzo + "/ws"
+	else:
+		var pulito := pulisci_indirizzo(indirizzo)
+		url = ("wss://" + pulito.trim_prefix("https://") if pulito.begins_with("https://") else "ws://" + pulito) + "/ws"
+	chiudi()                 # mai due collegamenti insieme
+	motivo = ""
+	muto = 0.0
+	_chiesto = false
+	_risponde = false
 	ws = WebSocketPeer.new()
 	# con il buffer predefinito (64 KB) si legge al massimo quel tanto a fotogramma: a pochi fotogrammi al secondo, in una
 	# zona affollata (boss, branchi, effetti) i messaggi restavano in coda per minuti
 	ws.inbound_buffer_size = 4 * 1024 * 1024
 	ws.max_queued_packets = 16384
-	_aperta = false
 	var err := ws.connect_to_url(url)
 	if err != OK:
 		ws = null
 		chiusa.emit()
+
+
+## Chiude il collegamento da questa parte. Non emette `chiusa`, che è per le cadute: chi chiude lo sa già.
+func chiudi() -> void:
+	if ws != null:
+		ws.close()
+	ws = null
+	_aperta = false
 
 
 ## Registra una funzione per un tipo di messaggio.
@@ -56,7 +104,12 @@ func manda(m: Dictionary) -> void:
 		ws.send_text(JSON.stringify(m))
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	Gesti.passa(dt)
+	# (un fotogramma lunghissimo — si costruisce qualcosa, la finestra viene trascinata — non è silenzio del server)
+	var ora := Time.get_ticks_msec()
+	var passato := minf(minf(dt, (ora - _prima) / 1000.0), 0.5)
+	_prima = ora
 	if ws == null:
 		return
 	ws.poll()
@@ -64,14 +117,54 @@ func _process(_dt: float) -> void:
 	if stato == WebSocketPeer.STATE_OPEN:
 		if not _aperta:
 			_aperta = true
+			manda({"t": "eco"})
 			aperta.emit()
-		while ws.get_available_packet_count() > 0:
-			var m = JSON.parse_string(ws.get_packet().get_string_from_utf8())
+		if ws != null and ws.get_available_packet_count() > 0:
+			muto = 0.0
+			_chiesto = false
+		else:
+			_nel_silenzio(passato)
+			if ws == null:
+				return
+		var questo := ws             # un messaggio può far chiudere il collegamento (o aprirne un altro) a metà della fila
+		while ws == questo and questo.get_available_packet_count() > 0:
+			var m = JSON.parse_string(questo.get_packet().get_string_from_utf8())
 			if m is Dictionary and m.has("t"):
+				if m.t == "eco":
+					_risponde = true
+					continue
+				if CON_TASTI.has(m.t):
+					_scrivi_tasti(m)
 				messaggio.emit(m)
-				for f in _gestori.get(m.t, []):
-					f.call(m)
+				for f: Callable in _gestori.get(m.t, []):
+					if f.is_valid():
+						f.call(m)
 	elif stato == WebSocketPeer.STATE_CLOSED:
+		# il perché sta nella chiusura stessa: i messaggi arrivati insieme a lei si perdono (la coda si svuota)
+		motivo = ws.get_close_reason() if ws.get_close_code() == 4000 else ""
 		ws = null
 		_aperta = false
 		chiusa.emit()
+
+
+func _nel_silenzio(passato: float) -> void:
+	muto += passato
+	if muto > DOMANDA and not _chiesto:
+		_chiesto = true
+		manda({"t": "eco"})
+	if muto > SILENZIO and _risponde:
+		chiudi()
+		motivo = ""
+		chiusa.emit()
+
+
+static func _scrivi_tasti(v: Variant) -> Variant:
+	if v is String:
+		return Tasti.sostituisci(v) if String(v).contains("{") else v
+	if v is Dictionary:
+		for k in v:
+			v[k] = _scrivi_tasti(v[k])
+	elif v is Array:
+		for i in v.size():
+			v[i] = _scrivi_tasti(v[i])
+	return v

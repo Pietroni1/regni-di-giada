@@ -13,6 +13,7 @@
 // sessione alla volta, quindi niente accessi in parallelo). AMICI: acc.amici = [nomi di personaggi].
 import { ITEMS, INV_SIZE, STACK_MAX, equipSlotOf } from '../shared/data.js';
 import { zoneAt } from '../shared/world.js';
+import { oa } from './world.js';
 import { DEPOSITO_SIZE, SCAMBIO_CASELLE, SCAMBIO_RAGGIO, SCAMBIO_RAGGIO_MAX, AMICI_MAX } from '../shared/sociale.js';
 
 const NOW = () => Date.now();
@@ -117,8 +118,7 @@ const metodi = {
 
   // Al login (fine di addPlayer): pegno di uno scambio interrotto, amici.
   socialeEntra(p) {
-    const ch = p.ch;
-    if (ch.escrow) this.restituisciPegno(p, 'Lo scambio interrotto è stato annullato: i tuoi oggetti sono tornati nella borsa.');
+    this.restituisciPegno(p, 'Lo scambio interrotto è stato annullato: i tuoi oggetti sono tornati nella borsa.');
     const acc = this.accountDi(p);
     if (acc && !Array.isArray(acc.amici)) acc.amici = [];
     this.mandaAmici(p);
@@ -157,6 +157,10 @@ const metodi = {
     if (p.scambio) return 'Hai già uno scambio aperto';
     if (p.inst) return 'Non si scambia dentro una Prova';
     if (this.inArena(p)) return 'Non si scambia nell\'Arena';
+    if (p.ch.escrow) {
+      this.restituisciPegno(p);
+      if (p.ch.escrow) return 'Prima fai posto nella borsa: ci sono oggetti di uno scambio interrotto che ti aspettano';
+    }
     return null;
   },
 
@@ -190,8 +194,7 @@ const metodi = {
   scambioApri(a, b) {
     const sc = { g: [a, b], v: 1, ok: [false, false], inizio: NOW() };
     for (const x of sc.g) {
-      if (x.ch.escrow) this.restituisciPegno(x);   // pegno rimasto da un'interruzione
-      x.ch.escrow = { o: [], tael: 0 };
+      x.ch.escrow = { o: [], tael: 0 };   // (un pegno rimasto da un'interruzione è già tornato: vedi scambioImpossibile)
       x.scambio = sc;
     }
     this.scambi.add(sc);
@@ -239,8 +242,8 @@ const metodi = {
     const pg = this.pegno(p);
     k = intero(k);
     if (!(k >= 0 && k < pg.o.length)) return;
-    const [v] = pg.o.splice(k, 1);
-    this.rimettiInBorsa(p, v);
+    if (!this.rimettiInBorsa(p, pg.o[k])) return this.err(p, 'La borsa è piena: fai posto per riprenderlo');
+    pg.o.splice(k, 1);
     this.scambioModifica(sc);
   },
 
@@ -304,28 +307,38 @@ const metodi = {
     }
   },
 
-  // Un oggetto del pegno torna nella borsa (casella d'origine se libera); se non c'è posto cade a terra, solo per lui.
+  // Un oggetto del pegno torna nella borsa (casella d'origine se libera). Falso se non c'è posto: resta nel pegno.
   rimettiInBorsa(p, v) {
     const inv = p.ch.inv;
-    if (entrano(inv, [v.it])) inserisci(inv, v.it, v.slot);
-    else {
-      this.add({ kind: 'drop', item: v.it, x: p.x, z: p.z, owner: p.id, ownerUntil: NOW() + 180000, expire: NOW() + 240000 });
-      this.sys(p, 'Borsa piena: un oggetto è stato lasciato a terra accanto a te.');
-    }
+    if (!entrano(inv, [v.it])) return false;
+    inserisci(inv, v.it, v.slot);
     p.invDirty = true;
+    return true;
   },
 
+  // I tael tornano subito, gli oggetti finché c'è posto. Quelli che non entrano restano da parte, salvati col personaggio, e
+  // tornano da soli appena si libera una casella (tickSociale): a terra li perdeva chi in quel momento usciva dal mondo.
   restituisciPegno(p, avviso) {
     const pg = p.ch.escrow;
     if (!pg) return;
-    p.ch.escrow = null;
-    for (const v of pg.o) this.rimettiInBorsa(p, v);
-    if (pg.tael > 0) { p.ch.tael += pg.tael; p.selfDirty = true; }
-    p.invDirty = true;
-    if (avviso && p.online) this.sys(p, avviso);
+    if (pg.tael > 0) { p.ch.tael += pg.tael; pg.tael = 0; p.selfDirty = true; }
+    pg.o = pg.o.filter((v) => !this.rimettiInBorsa(p, v));
+    if (!pg.o.length) p.ch.escrow = null;
+    if (!p.online) return;
+    if (!pg.o.length) {
+      if (avviso || p.pegnoDetto) this.sys(p, avviso || 'C\'è di nuovo posto: gli oggetti dello scambio interrotto sono tornati nella borsa.');
+      p.pegnoDetto = false;
+    } else if (!p.pegnoDetto) {
+      p.pegnoDetto = true;
+      this.sys(p, `Borsa piena: ${pg.o.length === 1 ? 'un oggetto dello scambio interrotto ti aspetta' : `${pg.o.length} oggetti dello scambio interrotto ti aspettano`}. Fai posto e torneranno da soli.`);
+    }
   },
 
   tickSociale(t) {
+    if (t >= (this.pegniAt || 0)) {
+      this.pegniAt = t + 1000;
+      for (const p of this.players) if (p.ch.escrow && !p.scambio) this.restituisciPegno(p);
+    }
     for (const sc of [...this.scambi]) {
       const [a, b] = sc.g;
       let m = null;
@@ -477,7 +490,7 @@ const metodi = {
       if (q === p || !q.online) continue;
       if (!this.amiciDi(q).some((n) => n.toLowerCase() === mio)) continue;
       if (entra) this.send(q, { t: 'amico_on', n: p.name });
-      if (entra) this.sys(q, `Il tuo amico ${p.name} è entrato nel mondo.`);
+      if (entra) this.sys(q, `${p.ch.sex === 'f' ? 'La tua amica' : 'Il tuo amico'} ${p.name} è entrat${oa(p)} nel mondo.`);
       this.mandaAmici(q);
     }
   },

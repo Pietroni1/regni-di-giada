@@ -7,10 +7,11 @@ shader_type spatial;
 render_mode diffuse_burley, cull_disabled;
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/ornati.gdshaderinc"
+#include "res://shader/panno.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.4, 0.25, 0.2);
 uniform vec3 ricamo : source_color = vec3(0.75, 0.6, 0.3);
-uniform float trama = 150.0;
+uniform float trama = 1100.0;        // fili (rad/m): 1100 = un filo ogni 6 mm, si vede solo da vicino
 uniform float cuoio = 0.0;
 uniform float piume = 0.0;
 uniform float ritorto = 0.0;
@@ -24,6 +25,7 @@ varying vec3 nl;
 void vertex() {
 	pl = VERTEX;
 	nl = NORMAL;
+	if (usa_orlo) { panno(VERTEX, NORMAL, COLOR.g * 1.5, NODE_POSITION_WORLD); }     // solo i completi portano la libertà della stoffa
 }
 
 void fragment() {
@@ -35,8 +37,16 @@ void fragment() {
 	float sfuma = clamp(1.0 - length(fwidth(uv)) * trama * 0.35, 0.0, 1.0);
 	float filo = ((sin(uv.x * trama) * 0.5 + 0.5) * (sin(uv.y * trama) * 0.5 + 0.5) - 0.25) * sfuma;
 	float tinta = rum3(pl * 3.2) * 0.6 + rum3(pl * 7.3 + 1.7) * 0.4;
-	float h = filo * 0.3 + tinta * 0.2;
+	float h = filo * 0.1 + tinta * 0.2;          // poco rilievo ai fili: a luce radente facevano trattini
 	vec3 col = colore * (0.82 + 0.28 * tinta) * (1.0 + 0.06 * filo);
+	if (usa_orlo && COLOR.g > 0.01) {
+		// pieghe morbide della stoffa che pende: nascono alla cucitura e si aprono scendendo
+		float cade = smoothstep(0.02, 0.35, COLOR.g);
+		float pieghe = rum3(vec3(pl.x * 19.0, pl.y * 1.5, pl.z * 8.0)) * 0.65 + rum3(vec3(pl.x * 41.0 + 5.0, pl.y * 2.6, pl.z * 15.0)) * 0.35;
+		pieghe = smoothstep(0.2, 0.8, pieghe);
+		col *= mix(1.0, 0.76 + 0.34 * pieghe, cade);
+		h += pieghe * 2.6 * cade;
+	}
 	if (cuoio > 0.5) {
 		float macchie = rum3(pl * 9.0) * 0.6 + tinta * 0.4;
 		float grana = rum3(pl * 85.0);
@@ -85,5 +95,4 @@ void fragment() {
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.25;
 	NORMAL = rilievo(NORMAL, VERTEX, h, 0.003);
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 }

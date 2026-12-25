@@ -19,7 +19,7 @@ const { ITEMS, INV_SIZE } = await import(path.join(RADICE, 'shared/data.js'));
 const { DEPOSITO_SIZE, SCAMBIO_CASELLE } = await import(path.join(RADICE, 'shared/sociale.js'));
 
 const DBF = path.join(os.tmpdir(), `regni-prova-sociale-${PORTA}.json`);
-try { fs.unlinkSync(DBF); } catch {}
+for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const ARMI = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'weapon' && ITEMS[k].lvl <= 5);
 const TROFEO = 'zanna_lupo';
 

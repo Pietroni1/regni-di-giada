@@ -27,14 +27,19 @@ static func crea(id_mappa: String) -> TerraLontana:
 func _costruisci() -> void:
 	_terreno()
 	_piante()
+	Rupi.semina(self, id, def, _materiali[id])
 	if String(def.tipo) == "arena":
 		_arena()
 	else:
 		_arrivo()
 		_rovine()
+		if def.has("citta"):
+			Vestigia.crea(self)
+		if String(def.terreno.get("forma", "")) == "lago":
+			LagoSacro.crea(self)
 	_localizza(self)
 	# centinaia di pezzi (portali, gradinate, parapetto, pinnacoli) diventano poche mesh, una per materiale
-	for nome in ["Arrivo", "Rovine", "Arena"]:
+	for nome in ["Arrivo", "Rovine", "Arena", "Citta", "Santuario"]:
 		var n := get_node_or_null(nome)
 		if n != null:
 			Edifici.fondi(n, 0.0)
@@ -58,10 +63,13 @@ func _suolo(lx: float, lz: float) -> Vector3:
 const STRATI := {
 	# 0 = materiale di fondo; poi pesi_a.rgba = 1-4, pesi_b.rgb = 5-7
 	"selva": ["m0", "m1", "m2", "t2", "t4", "m3", "t0", "t7"],     # muschio, foglie di bambù, terra umida, sottobosco, sentiero, roccia muschiosa, radure, lastricato
-	"distesa": ["m4", "m6", "m7", "t1", "t4", "m5", "t5", "t7"],   # sabbia rossa, argilla crepata, ghiaia, erba secca, pista, arenaria, roccia, lastricato
+	"distesa": ["m4", "m6", "m7", "t1", "t4", "m5", "m5", "t7"],   # sabbia rossa, argilla crepata, ghiaia, erba secca, pista, arenaria, ancora arenaria, lastricato
 	"arena": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"],     # come il mondo dei regni
+	"lago": ["t3", "t0", "m0", "t2", "m7", "t5", "t4", "t7"],      # sabbia del fondo, erba delle isole, muschio a riva, sottobosco, ghiaia, roccia, terra, lastricato
+	"vestigia": ["m7", "m6", "t1", "t4", "t3", "t5", "m5", "t7"],  # ghiaia, terra crepata, erba morta, terra battuta, cenere fine, roccia, pietra a strati, lastricato
 }
 static var _materiali: Dictionary = {}     # id → ShaderMaterial (i pesi si calcolano una volta sola)
+static var pesi_di: Dictionary = {}        # id → [pesi_a, pesi_b, meta]: su che cosa si cammina (suoni_creature.gd)
 
 
 func _terreno() -> void:
@@ -71,12 +79,21 @@ func _terreno() -> void:
 		mat.shader = preload("res://shader/terreno.gdshader")
 		var meta := float(def.griglia.lato - 1) * float(def.griglia.passo) * 0.5
 		var pesi := _pesi(meta)
+		pesi_di[id] = [pesi[0], pesi[1], meta]
 		mat.set_shader_parameter("pesi_a", ImageTexture.create_from_image(pesi[0]))
 		mat.set_shader_parameter("pesi_b", ImageTexture.create_from_image(pesi[1]))
 		mat.set_shader_parameter("meta", meta)
 		mat.set_shader_parameter("centro", Vector2(float(def.cx), float(def.cz)))
 		mat.set_shader_parameter("strati", Mondo.strati_da(STRATI.get(id, STRATI.arena)))
+		mat.set_shader_parameter("strati_notte", Mondo.strati_da(STRATI.get(id, STRATI.arena), true))
+		mat.set_shader_parameter("giranti", Mondo.senza_verso(STRATI.get(id, STRATI.arena)))
 		mat.set_shader_parameter("variazione", Mondo._immagine("res://texture/variazione.png"))
+		mat.set_shader_parameter("confine", float(def.raggio) + (30.0 if def.tipo == "arena" else 2.0))
+		if def.tema.has("grigio"):
+			mat.set_shader_parameter("grigio", float(def.tema.grigio))
+			mat.set_shader_parameter("tinta", Color(String(def.tema.get("tinta", "#ffffff"))))
+		if (def.get("terreno", {}) as Dictionary).has("acqua"):
+			mat.set_shader_parameter("pelo", float(def.terreno.acqua))      # riva bagnata (Lago del Cielo Capovolto)
 		_materiali[id] = mat
 		print("Terreno di %s: pesi in %d ms" % [id, Time.get_ticks_msec() - t0])
 	var mat: ShaderMaterial = _materiali[id]
@@ -155,6 +172,12 @@ func _pesi(meta: float) -> Array:
 		"selva":
 			_spargi(dens_a, lato, meta, veg.get("bambu", []), 3.5)
 			_spargi(dens_b, lato, meta, veg.get("pino", []) + veg.get("acero", []), 4.0)
+		"lago":
+			_spargi(dens_a, lato, meta, veg.get("ciliegio", []) + veg.get("acero", []) + veg.get("pino", []), 5.0)
+			_spargi(dens_b, lato, meta, veg.get("roccia", []), 2.6)
+		"vestigia":
+			_spargi(dens_a, lato, meta, veg.get("cespuglio", []) + veg.get("pino", []), 4.5)
+			_spargi(dens_b, lato, meta, veg.get("roccia", []), 2.6)
 		"distesa":
 			_spargi(dens_a, lato, meta, veg.get("cespuglio", []) + veg.get("acero", []) + veg.get("pino", []), 4.5)
 			_spargi(dens_b, lato, meta, veg.get("roccia", []), 2.6)
@@ -168,6 +191,7 @@ func _pesi(meta: float) -> Array:
 		tratti.append([arrivo, Vector2.ZERO])
 		for o in def.get("obelischi", []):
 			tratti.append([Vector2.ZERO, Vector2(float(o[1]), float(o[2]))])
+	var dritto := float(def.get("dritto", 0.0))          # come `stradaMappa` in shared/mappe.js: vicino all'arrivo la strada va dritta, poi serpeggia
 	var rp := float(def.get("sicuro", 0)) + 4.0
 	var quota := float(def.tema.get("quotaRoccia", 30))
 	var R := float(def.raggio)
@@ -204,7 +228,8 @@ func _pesi(meta: float) -> Array:
 			var roccia := clampf(smoothstep(0.42, 0.7, pend + (n2 - 0.5) * 0.25) + smoothstep(quota, quota + 8.0, h), 0.0, 1.0)
 			var sentiero := 0.0
 			if not tratti.is_empty():
-				var q := l + Vector2(sin(l.y * 0.045) * 6.0, cos(l.x * 0.04) * 4.0)
+				var onde := smoothstep(dritto - 6.0, dritto + 30.0, absf(l.y - arrivo.y)) if dritto > 0.0 else 1.0
+				var q := l + Vector2(sin(l.y * 0.045) * 6.0, cos(l.x * 0.04) * 4.0) * onde
 				for t in tratti:
 					sentiero = maxf(sentiero, 1.0 - smoothstep(1.2 + n4 * 0.8, 2.8 + n4 * 1.6, _dist_tratto(q, t[0], t[1])))
 			var piazza := 0.0
@@ -217,6 +242,43 @@ func _pesi(meta: float) -> Array:
 				w[0] = maxf(smoothstep(0.08, 0.55, dens_a[k] + (n4 - 0.5) * 0.3), smoothstep(0.62, 0.78, n3) * 0.6)   # foglie di bambù
 				w[3] = sentiero * 0.95
 				w[4] = roccia
+			elif id == "lago":
+				# sotto il pelo dell'acqua sabbia e ghiaia; sulle isole erba, muschio a riva; pietra su spiazzi e passerelle
+				var TT: Dictionary = def.terreno
+				var su := h - float(TT.acqua)
+				var asciutto := smoothstep(-0.05, 0.25, su)
+				var lastre := 0.0
+				for sp in TT.spiazzi:
+					lastre = maxf(lastre, 1.0 - smoothstep(float(sp[2]) - 1.0 + n4, float(sp[2]) + 2.5 + n4, l.distance_to(Vector2(float(sp[0]), float(sp[1])))))
+				for ps in TT.passerelle:
+					lastre = maxf(lastre, 1.0 - smoothstep(2.0 + n4 * 0.4, 3.0 + n4 * 0.6, _dist_tratto(l, Vector2(float(ps[0]), float(ps[1])), Vector2(float(ps[2]), float(ps[3])))))
+				w[0] = asciutto * (1.0 - lastre)                                                             # erba delle isole
+				w[1] = asciutto * (1.0 - smoothstep(0.2, 0.7, su)) * 0.9 + asciutto * smoothstep(0.6, 0.75, n2) * 0.5   # muschio a riva
+				w[2] = asciutto * smoothstep(0.15, 0.6, dens_a[k] + (n4 - 0.5) * 0.3) * 0.8                 # sotto gli alberi
+				w[3] = (1.0 - asciutto) * smoothstep(0.5, 0.7, n1) * 0.8                                     # ghiaia sul fondo
+				w[4] = maxf(roccia, smoothstep(0.2, 0.7, dens_b[k]) * 0.85)
+				w[6] = lastre
+			elif id == "vestigia":
+				# la città: lastricato sulla via regia, sulla terrazza del tempio e attorno alle case; cenere negli avvallamenti
+				var C: Dictionary = def.citta
+				var tc := Vector2(float(C.tempio.x), float(C.tempio.z))
+				var dt := l.distance_to(tc)
+				var lastre := 1.0 - smoothstep(float(C.tempio.r) + 14.0 + n4 * 3.0, float(C.tempio.r) + 20.0 + n4 * 3.0, dt)
+				var via: Dictionary = C.via
+				if l.y > float(via.z0) - 14.0 and l.y < float(via.z1) + 12.0:
+					lastre = maxf(lastre, 1.0 - smoothstep(float(via.larga) * 0.5 + 1.5 + n4 * 2.0, float(via.larga) * 0.5 + 4.5 + n4 * 2.5, absf(l.x)))
+				for cs in C["case"]:
+					var dc := l.distance_to(Vector2(float(cs[0]), float(cs[1])))
+					lastre = maxf(lastre, (1.0 - smoothstep(float(cs[3]) * 0.55 + n4 * 2.0, float(cs[3]) * 0.95 + n4 * 2.0, dc)) * 0.9)
+				# le lastre sono rotte: a chiazze torna fuori la terra
+				lastre *= 1.0 - smoothstep(0.62, 0.78, n2) * 0.75
+				w[0] = smoothstep(0.52, 0.68, n1) * (1.0 - smoothstep(0.05, 0.18, pend)) * 0.9              # terra crepata nei piani
+				w[1] = smoothstep(0.1, 0.6, dens_a[k] + (n4 - 0.5) * 0.4) * 0.8                             # erba morta
+				w[2] = sentiero * 0.9
+				w[3] = smoothstep(0.56, 0.74, n3) * 0.85                                                     # cenere fine a cumuli
+				w[4] = maxf(roccia, smoothstep(0.2, 0.7, dens_b[k]) * 0.85)
+				w[5] = smoothstep(0.66, 0.8, n2) * smoothstep(R * 0.45, R * 0.8, l.length()) * 0.7           # pietra a strati verso i bordi
+				w[6] = lastre
 			elif id == "distesa":
 				w[0] = smoothstep(0.55, 0.7, n1) * (1.0 - smoothstep(0.05, 0.16, pend))                      # argilla crepata nei piani
 				w[1] = smoothstep(0.58, 0.72, n2) * 0.85                                                     # ghiaia
@@ -231,11 +293,15 @@ func _pesi(meta: float) -> Array:
 					if l.dot(d) > dn:
 						viale = maxf(viale, 1.0 - smoothstep(2.2 + n4, 3.6 + n4 * 1.5, absf(l.dot(Vector2(d.y, -d.x)))))
 				var anello := 1.0 - smoothstep(2.0 + n4, 3.6 + n4 * 1.5, absf(rl - 84.0))
-				w[0] = smoothstep(0.55, 0.7, n1) * 0.8                                                       # erba secca
-				w[1] = smoothstep(0.15, 0.6, dens_a[k] + (n4 - 0.5) * 0.3) * 0.8                             # sotto gli alberi
-				w[3] = maxf(viale, anello) * 0.95                                                            # viali e anello
-				w[4] = roccia
-				w[6] = 1.0 - smoothstep(73.0 + n4 * 2.0, 76.0 + n4 * 2.0, rl)                               # attorno all'arena
+				w[0] = maxf(smoothstep(0.50, 0.66, n1) * 0.85, 0.62 * (1.0 - smoothstep(90.0, 106.0, rl)))    # erba secca: vicino ai petali dappertutto, sennò restano chiazze verde vivo in mezzo alla sabbia
+				w[1] = maxf(smoothstep(0.15, 0.6, dens_a[k] + (n4 - 0.5) * 0.3), smoothstep(0.52, 0.66, n2) * smoothstep(82.0, 96.0, rl)) * 0.85   # sotto gli alberi, e a chiazze (non a ridosso dei petali)
+				w[3] = maxf(maxf(viale, anello), (1.0 - smoothstep(72.0 + n4 * 3.0, 81.0 + n4 * 6.0, rl)) * smoothstep(0.12, 0.46, n4 + n3 * 0.4)) * 0.95   # viali, anello, il piede dei petali
+				w[4] = maxf(roccia, smoothstep(0.63, 0.74, n3) * smoothstep(86.0, 96.0, rl) * 0.85)          # la pietra che affiora, non a ridosso del campo
+				w[6] = (1.0 - smoothstep(70.6 + n4 * 1.5, 72.4 + n4 * 2.0, rl)) * lerpf(0.25, 0.80, smoothstep(0.38, 0.56, n4 * 0.5 + n2 * 0.5))   # ai lati delle nicchie, acciottolato mezzo coperto
+			if piazza > 0.0 and dritto > 0.0:
+				# le lastre dello spiazzo sono vecchie: verso l'orlo il muschio (o la sabbia) se le riprende a chiazze
+				var orlo := l.distance_to(arrivo) / rp
+				piazza *= 1.0 - smoothstep(0.66 - 0.36 * orlo, 0.76 - 0.36 * orlo, n4 * 0.75 + n2 * 0.25) * 0.96
 			w[6] = maxf(w[6], piazza)
 			# priorità: ogni strato copre quelli che vengono prima di lui in «ordine»
 			for a in range(5, -1, -1):
@@ -313,12 +379,23 @@ func _piante() -> void:
 		return
 	var chioma := ShaderMaterial.new()
 	chioma.shader = preload("res://shader/chioma.gdshader")
+	# di notte le chiome virano verso la tinta della mappa e tengono un filo di luce (Tenebra.LUCI_MAPPE)
+	var di_notte: Array = Tenebra.LUCI_MAPPE.get(id, {}).get("chioma", [])
+	if di_notte.size() == 3:
+		chioma.set_shader_parameter("tinta_notte", di_notte[0])
+		chioma.set_shader_parameter("forza_notte", float(di_notte[1]))
+		chioma.set_shader_parameter("luce_notte", float(di_notte[2]))
+	chioma.set_shader_parameter("cenere", float(def.tema.get("grigio", 0.0)))
+	var verdi := chioma
+	var altri: Array = Tenebra.LUCI_MAPPE.get(id, {}).get("verdi", [])
+	if altri.size() == 3:
+		verdi = chioma.duplicate()
+		verdi.set_shader_parameter("tinta_notte", altri[0])
+		verdi.set_shader_parameter("forza_notte", float(altri[1]))
+		verdi.set_shader_parameter("luce_notte", float(altri[2]))
 	var corteccia := ShaderMaterial.new()
 	corteccia.shader = preload("res://shader/corteccia.gdshader")
-	var roccia := ShaderMaterial.new()
-	roccia.shader = preload("res://shader/roccia.gdshader")
-	roccia.set_shader_parameter("tinta", _tema("roccia", Color.WHITE).lightened(0.35))
-	roccia.set_shader_parameter("muschio_forza", 0.0 if float(def.tema.get("dune", 0)) > 0.0 else 0.8)
+	var roccia := Rupi.materia(id, _materiali[id], Rupi.MASSI)
 	var tinte_tema: Dictionary = def.tema.get("tinte", {})
 	var liste: Dictionary = def.vegetazione
 	for specie in liste:
@@ -331,7 +408,7 @@ func _piante() -> void:
 				for i in range(arr.size()):
 					if i % 3 == v:
 						parte.append(arr[i])
-				Mondo.semina(self, _forme.get("roccia_%d" % (v + 1)), roccia, parte, 1.2, 0.15, [], true, 200.0)
+				Mondo.semina(self, Rupi.forma("masso_%d" % (v + 1)), roccia, parte, 1.2, 0.15, [], true, 200.0)
 			continue
 		var tinte: Array = []
 		for c in tinte_tema.get(specie, ["#ffffff"]):
@@ -342,7 +419,16 @@ func _piante() -> void:
 		# più in là, nella nebbia, bastano le chiome
 		var bambu: bool = specie == "bambu"
 		Mondo.semina(self, _forme.get(specie + "_tronco"), corteccia, arr, 1.0, 0.0, [], specie != "cespuglio" and not bambu, 120.0 if bambu else minf(vista, 170.0))
-		Mondo.semina(self, _forme.get(specie + "_chioma"), chioma, arr, 1.0, 0.0, tinte, true, vista)
+		Mondo.semina(self, _forme.get(specie + "_chioma"), verdi if specie in ["pino", "cespuglio"] else chioma, arr, 1.0, 0.0, tinte, true, vista)
+	# i pini in piedi sulle rupi che chiudono la vista (rupi.gd): si vedono da tutta la mappa
+	var pini: Array = def.rupi.pini if def.get("rupi") != null else []
+	var tinte_pini: Array = []
+	for c in tinte_tema.get("pino", ["#ffffff"]):
+		tinte_pini.append(Color(String(c)))
+	Mondo.semina(self, _forme.get("pino_tronco"), corteccia, pini, 1.0, 0.0, [], false, 260.0)
+	Mondo.semina(self, _forme.get("pino_chioma"), verdi, pini, 1.0, 0.0, tinte_pini, false, 420.0)
+	# funghi, fiori e cristalli che si accendono di notte, nei colori della mappa
+	Tenebra.luci_mappa(self, id, liste, Vector2(float(def.cx), float(def.cz)))
 
 
 # ------------------------------------------------------------------ arrivo delle mappe da esperienza
@@ -355,6 +441,12 @@ func _arrivo() -> void:
 	radice.name = "Arrivo"
 	radice.position = _suolo(ax, az)
 	add_child(radice)
+	if id == "vestigia":
+		Vestigia.arrivo(radice)
+		return
+	if Arrivi.fatti(id):
+		Arrivi.crea(self, radice)
+		return
 	# portale verso l'interno della mappa (+z locale), santuario alle spalle, lanterne attorno allo spiazzo
 	var portale := Edifici.porta(6.0, tetto, accento)
 	portale.position = Vector3(0, 0, 10.5)
@@ -370,8 +462,7 @@ func _arrivo() -> void:
 		radice.add_child(lan)
 	# stendardi della mappa
 	for sx in [-1.0, 1.0]:
-		var asta := Edifici.cilindro(0.07, 0.09, 6.0, Vector3(sx * 5.5, 3.0, 12.5), Edifici.legno(Edifici.LEGNO), radice, 8)
-		Edifici.scatola(Vector3(0.9, 2.6, 0.04), Vector3(0.52, 1.5, 0), Edifici.mat(accento, 0.85), asta)
+		Edifici.gonfalone(Vector3(sx * 5.5, 0, 12.5), 6.2, accento, radice, 1.1, 3.8, 0.08, 1.0, sx)
 
 
 # ------------------------------------------------------------------ rovine e paesaggio (solo decorazione)
@@ -380,15 +471,13 @@ func _rovine() -> void:
 	rng.seed = hash(id)
 	var R := float(def.raggio)
 	var dune := float(def.tema.get("dune", 0)) > 0.0
-	var roccia := ShaderMaterial.new()
-	roccia.shader = preload("res://shader/roccia.gdshader")
-	roccia.set_shader_parameter("muschio_forza", 0.0 if dune else 0.7)
-	roccia.set_shader_parameter("tinta", _tema("roccia").lightened(0.45))
-	var tetto := _tema("tetto", Color(0.3, 0.15, 0.1)).darkened(0.25)
 	var rovine := Node3D.new()
 	rovine.name = "Rovine"
 	rovine.position = origine
 	add_child(rovine)
+	if def.has("reliquie"):                    # posti fissi, coi loro ostacoli (shared/mappe.js)
+		Arrivi.reliquie(self, rovine)
+		return
 	# portali in rovina dentro la mappa (lontani dall'arrivo e dagli obelischi)
 	var fatti := 0
 	var tentativi := 0
@@ -400,43 +489,12 @@ func _rovine() -> void:
 		var lz := cos(a) * d
 		if Vector2(lx - float(def.arrivo.x), lz - float(def.arrivo.z)).length() < 45.0 or _vicino_obelisco(lx, lz, 14.0):
 			continue
-		var p := Edifici.porta(5.0, tetto, _tema("accento").darkened(0.45))
+		var p := Node3D.new()
+		Vestigia.portale(p, false)
 		p.position = _suolo(lx, lz) - origine - Vector3(0, 0.3, 0)
 		p.rotation = Vector3(rng.randf_range(-0.05, 0.05), rng.randf() * TAU, rng.randf_range(-0.06, 0.06))
 		rovine.add_child(p)
 		fatti += 1
-	# pinnacoli e massi oltre il confine percorribile: fanno da cornice
-	for k in range(26 if dune else 14):
-		var a := TAU * (k + rng.randf() * 0.6) / (26.0 if dune else 14.0)
-		var d := R + rng.randf_range(6.0, 30.0)
-		var lx := sin(a) * d
-		var lz := cos(a) * d
-		var alto := rng.randf_range(8.0, 22.0) if dune else rng.randf_range(5.0, 12.0)
-		var base := rng.randf_range(2.2, 4.5)
-		var pin := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = base * rng.randf_range(0.45, 0.8)
-		c.bottom_radius = base
-		c.height = alto
-		c.radial_segments = 7
-		c.rings = 3
-		pin.mesh = c
-		pin.material_override = roccia
-		pin.position = _suolo(lx, lz) - origine + Vector3(0, alto * 0.45, 0)
-		pin.rotation = Vector3(rng.randf_range(-0.08, 0.08), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))
-		rovine.add_child(pin)
-		if dune and rng.randf() < 0.5:
-			# cappello di roccia più larga in cima (erosione del vento)
-			var cap := MeshInstance3D.new()
-			var cc := CylinderMesh.new()
-			cc.top_radius = base * 1.1
-			cc.bottom_radius = base * 0.7
-			cc.height = 1.6
-			cc.radial_segments = 7
-			cap.mesh = cc
-			cap.material_override = roccia
-			cap.transform = pin.transform * Transform3D(Basis.IDENTITY, Vector3(0, alto * 0.5 + 0.6, 0))
-			rovine.add_child(cap)
 
 
 func _vicino_obelisco(lx: float, lz: float, r: float) -> bool:
@@ -448,162 +506,13 @@ func _vicino_obelisco(lx: float, lz: float, r: float) -> bool:
 
 # ------------------------------------------------------------------ arena
 func _arena() -> void:
-	var R := float(def.raggio)
-	var porte := int(def.porte)
-	var dn := float(def.distNicchia)
-	var nicchia := float(def.nicchia)
-	var corr := float(def.corridoio)
 	var base := Mappe.altezza(float(def.cx), float(def.cz))
-	var tetto := _tema("tetto", Color(0.3, 0.1, 0.08))
-	var accento := _tema("accento", Color(0.7, 0.15, 0.12))
 	var radice := Node3D.new()
 	radice.name = "Arena"
 	radice.position = Vector3(float(def.cx), base, float(def.cz))
 	add_child(radice)
-	var pietra := Edifici.pietra(Edifici.PIETRA)
-	var pietra_chiara := Edifici.pietra(Edifici.PIETRA.lightened(0.15))
-	var lacca := Edifici.mat(accento.darkened(0.1), 0.45)
-
-	# pavimento a loto
-	var pav := MeshInstance3D.new()
-	var disco := CylinderMesh.new()
-	disco.top_radius = R + 0.6
-	disco.bottom_radius = R + 0.8
-	disco.height = 0.8
-	disco.radial_segments = 96
-	disco.rings = 1
-	pav.mesh = disco
-	var mp := ShaderMaterial.new()
-	mp.shader = preload("res://shader/arena.gdshader")
-	mp.set_shader_parameter("centro", Vector2(float(def.cx), float(def.cz)))
-	mp.set_shader_parameter("raggio", R)
-	mp.set_shader_parameter("porte", float(porte))
-	pav.material_override = mp
-	pav.position = Vector3(0, -0.39, 0)
-	radice.add_child(pav)
-
-	# parapetto di pietra con corrimano laccato, aperto alle porte
-	var n := 72
-	var corda := TAU * (R + 1.0) / n
-	for k in range(n):
-		var a := TAU * (k + 0.5) / n
-		if _vicino_porta(a, porte, (corr + 1.4) / (R + 1.0)):
-			continue
-		var seg := Node3D.new()
-		seg.position = Vector3(sin(a) * (R + 1.0), 0, cos(a) * (R + 1.0))
-		seg.rotation.y = a
-		radice.add_child(seg)
-		Edifici.scatola(Vector3(corda + 0.04, 1.1, 0.7), Vector3(0, 0.55, 0), pietra, seg)
-		Edifici.scatola(Vector3(corda + 0.04, 0.14, 0.82), Vector3(0, 1.17, 0), lacca, seg)
-
-	# gradinate fra una porta e l'altra
-	var vuoto := asin(minf(0.99, (nicchia + 1.8) / dn))
-	for i in range(porte):
-		var a0 := Mappe.angolo_porta(i) + vuoto
-		var a1 := Mappe.angolo_porta(i + 1) - vuoto
-		for gradino in range(4):
-			var r_in := R + 2.0 + gradino * 2.6
-			_gradone(radice, r_in, r_in + 2.6, 1.0 + gradino * 0.95, a0, a1, pietra_chiara if gradino % 2 == 0 else pietra)
-
-	# porte, corridoi e nicchie (zone sicure): lastricato, portale laccato, bracieri e lanterne
-	for i in range(porte):
-		var a := Mappe.angolo_porta(i)
-		var dir := Vector3(sin(a), 0, cos(a))
-		var lat := Vector3(cos(a), 0, -sin(a))
-		var corridoio := Node3D.new()
-		corridoio.position = dir * ((R + dn) * 0.5)
-		corridoio.rotation.y = a
-		radice.add_child(corridoio)
-		Edifici.scatola(Vector3(corr * 2.0 + 0.6, 0.4, dn - R + 1.0), Vector3(0, -0.18, 0), pietra, corridoio)
-		Edifici.cilindro(nicchia + 0.4, nicchia + 0.5, 0.4, dir * dn + Vector3(0, -0.18, 0), pietra_chiara, radice, 28)
-		var portale := Edifici.porta(corr * 2.0 + 0.6, tetto, accento)
-		portale.position = dir * (R + 1.0)
-		portale.rotation.y = a
-		radice.add_child(portale)
-		for s in [-1.0, 1.0]:
-			_braciere(radice, dir * (R + 1.0) + lat * s * (corr + 2.2))
-			var lan := Edifici.lanterna(s > 0.0)
-			lan.position = dir * (dn + 2.0) + lat * s * (nicchia - 0.8)
-			radice.add_child(lan)
-
-	# pagode agli angoli, fuori dalle gradinate
-	for i in range(porte):
-		var a := Mappe.angolo_porta(i) + PI / porte
-		var lx := sin(a) * 92.0
-		var lz := cos(a) * 92.0
-		var pag := Edifici.pagoda(7.0, tetto, accento)
-		pag.position = _suolo(lx, lz) - Vector3(float(def.cx), base, float(def.cz)) + Vector3(0, -0.2, 0)
-		pag.rotation.y = a + PI
-		radice.add_child(pag)
-
-	# stendardi dei tre regni e d'oro sul gradone più alto
-	var colori: Array = []
-	for kid in Dati.KINGDOMS:
-		colori.append(Dati.colore(Dati.KINGDOMS[kid].hex))
-	colori.append(Edifici.ORO)
-	for k in range(porte * 3):
-		var a := TAU * (k + 0.5) / (porte * 3)
-		if _vicino_porta(a, porte, vuoto + 0.05):
-			continue
-		var r := R + 2.0 + 4 * 2.6 - 0.6
-		var asta := Edifici.cilindro(0.08, 0.1, 7.0, Vector3(sin(a) * r, 1.0 + 3 * 0.95 + 3.5, cos(a) * r), Edifici.legno(Edifici.LEGNO), radice, 8)
-		Edifici.scatola(Vector3(1.0, 3.0, 0.05), Vector3(0.55, 1.6, 0), Edifici.mat(colori[k % colori.size()], 0.85), asta)
-		asta.rotation.y = a
-
-
-func _vicino_porta(a: float, porte: int, mezzo: float) -> bool:
-	for i in range(porte):
-		if absf(angle_difference(a, Mappe.angolo_porta(i))) < mezzo:
-			return true
-	return false
-
-
-## Gradone ad arco: piano in alto, alzata verso l'interno e verso l'esterno (angoli come le porte: (sin a, cos a)).
-func _gradone(genitore: Node3D, r_in: float, r_out: float, alto: float, a0: float, a1: float, m: Material) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := maxi(4, int((a1 - a0) * r_out / 2.5))
-	for k in range(n):
-		var b0 := lerpf(a0, a1, float(k) / n)
-		var b1 := lerpf(a0, a1, float(k + 1) / n)
-		var d0 := Vector3(sin(b0), 0, cos(b0))
-		var d1 := Vector3(sin(b1), 0, cos(b1))
-		var su := Vector3(0, alto, 0)
-		var giu := Vector3(0, -0.6, 0)
-		# piano
-		_quad(st, d0 * r_in + su, d1 * r_in + su, d1 * r_out + su, d0 * r_out + su)
-		# alzata interna (verso il centro) ed esterna
-		_quad(st, d0 * r_in + giu, d1 * r_in + giu, d1 * r_in + su, d0 * r_in + su)
-		_quad(st, d1 * r_out + giu, d0 * r_out + giu, d0 * r_out + su, d1 * r_out + su)
-	# testate
-	for coppia in [[a0, 1.0], [a1, -1.0]]:
-		var d := Vector3(sin(coppia[0]), 0, cos(coppia[0]))
-		var q := [d * r_in + Vector3(0, -0.6, 0), d * r_in + Vector3(0, alto, 0), d * r_out + Vector3(0, alto, 0), d * r_out + Vector3(0, -0.6, 0)]
-		if coppia[1] > 0.0:
-			_quad(st, q[0], q[1], q[2], q[3])
-		else:
-			_quad(st, q[3], q[2], q[1], q[0])
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = m
-	genitore.add_child(mi)
-
-
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	for v in [a, b, c, a, c, d]:      # senso orario visto dal lato visibile (convenzione di Godot)
-		st.add_vertex(v)
-
-
-func _braciere(genitore: Node3D, pos: Vector3) -> void:
-	var g := Node3D.new()
-	g.position = pos
-	genitore.add_child(g)
-	var bronzo := Edifici.mat(Color(0.32, 0.2, 0.1), 0.45, 0.7)
-	Edifici.cilindro(0.35, 0.45, 1.2, Vector3(0, 0.6, 0), Edifici.pietra(Edifici.PIETRA), g, 8)
-	Edifici.cilindro(0.75, 0.4, 0.45, Vector3(0, 1.42, 0), bronzo, g, 12)
-	var braci := Edifici.cilindro(0.62, 0.62, 0.08, Vector3(0, 1.62, 0), Edifici.mat(Color(1.0, 0.45, 0.12), 0.6, 0.0, 4.0), g, 12)
-	braci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ArenaLoto.costruisci(radice, def, radice.position, _tema("tetto", Color(0.3, 0.1, 0.08)), _tema("accento", Color(0.7, 0.15, 0.12)),
+		func(lx: float, lz: float) -> float: return _suolo(lx, lz).y - base)
 
 
 # ------------------------------------------------------------------ rumore preciso lontano dall'origine

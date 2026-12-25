@@ -1,697 +1,536 @@
 class_name Obelisco
 extends Personaggio
-## Obelisco: monolite scolpito con fasce di rune che brillano, schegge di cristallo in orbita, cerchio di rune a terra,
-## nucleo luminoso e scintille che salgono. Più è danneggiato più si vede (crepe accese, schegge agitate, luce che vira
-## e lampeggia); alla fine si frantuma. Taglia, colore e numero di schegge derivano da `color` e `scale` di `MOBS`.
-## Aggancio con `Entita`: `stato(frazione_di_vita)` a ogni cambio di vita, `ondata()` quando evoca, `muori()` / `rialza()`.
+## Gli obelischi (note/mostri.md, «Gli obelischi»): ogni pietra tiene prigioniera una voce. Una gola di pietra aperta da cima a fondo, in fondo un nucleo di cristallo che trema, addosso il
+## bavaglio di chi ha provato a zittirla. Le forme le scolpisce tools/effetti/obelischi.py, già tagliate nei pezzi in cui si romperanno; come volano lo dice obelisco_volo.gdshaderinc: qui si
+## tiene solo il conto del tempo. A 80, 60, 40 e 20 su cento di vita la pietra chiama i suoi e perde un pezzo; se la si lascia stare si ricompone.
+## Aggancio con `Entita`: `stato(frazione di vita)`, `ondata()` quando chiama, `colpito()`, `muori()` / `rialza()`. Il meta «bocca» (Vector3, metri della figura) è il punto della gola da cui
+## esce la voce, e chi risponde alla chiamata.
 
-const SH_FUSTO := preload("res://shader/obelisco.gdshader")
-const SH_CRISTALLO := preload("res://shader/obelisco_cristallo.gdshader")
-const SH_ANELLO := preload("res://shader/fx_anello.gdshader")
-const SH_PIETRA := preload("res://shader/pietra.gdshader")
+const PEZZI := 24                             # come in obelisco_volo.gdshaderinc
 
-## Profilo del fusto: [quota, mezza larghezza]. Poi il collare a gradino e la cuspide che si chiude in punta.
-const ANELLI := [[0.45, 0.74], [4.30, 0.47], [4.38, 0.56], [4.66, 0.56], [4.72, 0.45], [6.10, 0.015]]
-const Y0 := 0.45
-const Y_FASCE := 4.3
-const Y_PUNTA := 6.1
+## Come si dipinge ognuno: i parametri di obelisco_guscio.gdshader in «guscio», di obelisco_carte in «carte», di obelisco_cuore in «cuore». In più di che cosa suona quando si rompe (e quanto
+## acuto), e di che colore è la polvere.
+const PELLI := {
+	"obelisco_minore": {"suono": "pietra", "polvere": Color(0.46, 0.43, 0.38), "guscio": {"rotta": Color(0.43, 0.40, 0.355)}},
+	"obelisco_abisso": {"suono": "pietra", "polvere": Color(0.31, 0.28, 0.28), "cuore": {"battito": 0.16}, "guscio": {"pietra": Color(0.150, 0.150, 0.165), "rotta": Color(0.25, 0.24, 0.255), "rupe": Color(0.175, 0.145, 0.13),
+		"coccio": Color(0.44, 0.245, 0.155), "altro": Color(0.31, 0.28, 0.26), "altro_metallo": 0.7, "altro_ruvido": 0.5, "ruggine": 0.75, "fune": false, "muschio": 0.2, "licheni": 0.12}},
+	"obelisco_canne": {"suono": "pietra", "polvere": Color(0.42, 0.43, 0.34), "carte": {"carta": Color(0.36, 0.32, 0.22), "scritte": 0.0}, "guscio": {"pietra": Color(0.435, 0.440, 0.335), "rotta": Color(0.46, 0.43, 0.32),
+		"rupe": Color(0.25, 0.215, 0.16), "fibre": 1.0, "muschio": 1.25, "licheni": 0.6, "altro": Color(0.46, 0.41, 0.30)}},
+	"obelisco_giada_marcia": {"suono": "pietra", "tono": 1.12, "polvere": Color(0.42, 0.50, 0.38), "guscio": {"pietra": Color(0.12, 0.33, 0.205), "pietra2": Color(0.47, 0.63, 0.36), "venata": 1.0, "rotta": Color(0.46, 0.60, 0.40), "rupe": Color(0.22, 0.20, 0.14),
+		"lucida": 1.0, "traluce": 0.45, "coccio": Color(0.52, 0.43, 0.28), "altro": Color(0.80, 0.55, 0.18), "altro_metallo": 0.9, "altro_ruvido": 0.30, "fune": false, "muschio": 0.8, "licheni": 0.1, "forza_pelle": 0.16}},
+	"obelisco_sabbia": {"suono": "arenaria", "polvere": Color(0.66, 0.50, 0.32), "guscio": {"pietra": Color(0.58, 0.40, 0.25), "rotta": Color(0.66, 0.48, 0.31), "rupe": Color(0.60, 0.45, 0.285), "strati": 1.0, "muschio": 0.0,
+		"licheni": 0.15, "colature": 0.35, "altro": Color(0.42, 0.35, 0.24), "stoffa": Color(0.47, 0.38, 0.27), "stoffa2": Color(0.40, 0.15, 0.10), "righe": 4.0, "lucido": Color(0.66, 0.44, 0.19), "lucido_ruvido": 0.36}},
+	"obelisco_miraggio": {"suono": "coccio", "tono": 1.35, "polvere": Color(0.66, 0.54, 0.34), "guscio": {"pietra": Color(0.62, 0.34, 0.05), "vetro2": Color(0.05, 0.22, 0.11), "rotta": Color(0.70, 0.48, 0.15), "rupe": Color(0.60, 0.45, 0.285),
+		"vetro": 1.0, "traluce": 0.9, "muschio": 0.0, "licheni": 0.0, "colature": 0.0, "forza_pelle": 0.12, "altro": Color(0.80, 0.55, 0.18), "altro_metallo": 0.9, "altro_ruvido": 0.30, "fune": false, "lucido_ruvido": 0.06}},
+	"obelisco_cenere": {"suono": "pietra", "polvere": Color(0.40, 0.39, 0.41), "carte": {"modo": 1}, "guscio": {"pietra": Color(0.375, 0.37, 0.385), "rotta": Color(0.48, 0.465, 0.465), "rupe": Color(0.225, 0.22, 0.235),
+		"coccio": Color(0.030, 0.024, 0.030), "coccio_ruvido": 0.34, "altro": Color(0.27, 0.25, 0.24), "altro_metallo": 0.7, "altro_ruvido": 0.52, "ruggine": 0.45, "fune": false, "muschio": 0.0, "licheni": 0.25}},
+	"obelisco_trono": {"suono": "pietra", "polvere": Color(0.52, 0.50, 0.51), "guscio": {"pietra": Color(0.52, 0.49, 0.50), "rotta": Color(0.60, 0.57, 0.565), "rupe": Color(0.23, 0.21, 0.24), "muschio": 0.25, "licheni": 0.4,
+		"stoffa": Color(0.215, 0.040, 0.075), "stoffa2": Color(0.60, 0.40, 0.13), "righe": -1.0}},
+	"obelisco_ninfee": {"suono": "pietra", "tono": 1.25, "polvere": Color(0.72, 0.62, 0.62), "guscio": {"pietra": Color(0.76, 0.69, 0.65), "cima": Color(1.0, 0.56, 0.68, 5.6), "rotta": Color(0.85, 0.72, 0.72), "rupe": Color(0.20, 0.205, 0.215),
+		"petali": true, "traluce": 1.0, "lucida": 0.3, "bagnata": 1.0, "muschio": 0.7, "licheni": 0.0, "colature": 0.15, "forza_pelle": 0.15, "altro": Color(0.50, 0.095, 0.105), "altro_ruvido": 0.55, "lucido": Color(0.80, 0.55, 0.20),
+		"lucido_ruvido": 0.30}},
+	"obelisco_specchio": {"suono": "pietra", "tono": 1.2, "polvere": Color(0.50, 0.54, 0.58), "carte": {"modo": 2}, "guscio": {"pietra": Color(0.52, 0.60, 0.66), "rotta": Color(0.56, 0.68, 0.76), "rupe": Color(0.265, 0.265, 0.265),
+		"specchio": 1.0, "bagnata": 1.0, "muschio": 0.9, "licheni": 0.2, "colature": 0.0, "forza_pelle": 0.2, "altro": Color(0.72, 0.74, 0.78), "altro_metallo": 0.95, "altro_ruvido": 0.28, "scritte": 1.0, "fune": false}},
+}
+const CULLE := {"obelisco_specchio": Vector4(0.030, -0.014, 0.016, 0.55)}          # chi sta in bilico: quanto pende e quanto oscilla (obelisco_volo.gdshaderinc)
 
-static var _m_cristallo: ArrayMesh = null
+static var _dati := {}                        # dati/obelischi.json
+static var _forme := {}                       # le mesh di modelli/obelischi.glb
+static var _fatti := {}                       # per ogni tipo, mesh e materiali già pronti
+static var _scaglia: ArrayMesh = null
+static var _striscia: PlaneMesh = null
 
-class Scheggia:
-	var n: MeshInstance3D
-	var a := 0.0        # angolo dell'orbita
-	var r := 2.0        # raggio
-	var y := 2.0        # quota media
-	var v := 0.3        # velocità angolare (rad/s)
-	var f := 1.0        # frequenza del saliscendi
-	var ph := 0.0
-	var spin := 1.0
-
-class Detrito:
-	var n: MeshInstance3D
-	var v := Vector3.ZERO
-	var w := Vector3.ZERO
-	var scala := Vector3.ONE
-	var raggio := 0.15
-	var svanisce := 4.0     # secondi dalla frantumazione a cui inizia a rimpicciolire
-	var fermo := false
-
-class Onda:
-	var mi: MeshInstance3D
-	var mat: ShaderMaterial
-	var t := 0.0
-	var durata := 1.0
-
-var _scala_mob := 1.0
-var _t := 0.0                  # 0 obelisco minore → 1 obelisco dell'abisso (da `scale`)
-var _ky := 1.0                 # allungamento del fusto
-var _base_en := Color(0.7, 0.3, 1.0)
-var _pietra := Color(0.3, 0.28, 0.33)
-var _danno := 0.0
-var _danno_t := 0.0
-var _pulso := 0.0
-var _colpo := 0.0
-var _tempo := 0.0
-var _eta := 0.0
-var _fine := false
-var _t_morte := 0.0
-
-var _vivo: Node3D
-var _mi_fusto: MeshInstance3D
-var _mat_fusto: ShaderMaterial
-var _mat_crist: ShaderMaterial
-var _mat_en: StandardMaterial3D
-var _luce: OmniLight3D
-var _cerchio: MeshInstance3D
-var _nucleo: Node3D
-var _anelli_nucleo: Array = []
-var _schegge: Array = []
-var _detriti: Array = []
-var _onde: Array = []
-var _salita: CPUParticles3D
-var _burst: CPUParticles3D
-var _alone_nucleo: MeshInstance3D
-var _alone_colonna: MeshInstance3D
-var _lampo: MeshInstance3D
-var _offerte: Array = []
+var _pietra: Pietra = null
+var _sassi: SegnoTerra = null
+var _tipo := ""
+var _colore := Color.WHITE
+var _scala := 1.0
 
 
 static func crea(colore: Color, scala := 1.0) -> Personaggio:
 	var o := Obelisco.new()
-	o._costruisci(colore, scala)
+	_leggi()
+	o._colore = colore
+	o._scala = scala
+	o.scale = Vector3.ONE * scala
 	return o
 
 
-# ------------------------------------------------------------------ mesh
-## Un triangolo con la normale rivolta verso `fuori` (Godot vuole i triangoli frontali in senso orario).
-static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, col: Color, fuori: Vector3) -> void:
-	var n := (b - a).cross(c - a)
-	if n.length() < 1e-7:
+## Quale dei dieci è lo dice l'entità che lo porta (`ty`, la chiave di MOBS): si scolpisce appena ha un padre.
+func _notification(che: int) -> void:
+	if che == NOTIFICATION_PARENTED and _tipo == "":
+		var chi: Variant = get_parent().get("info")
+		_tipo = String((chi as Dictionary).get("ty", "")) if chi is Dictionary else ""
+		if not _dati.has(_tipo):
+			_tipo = "obelisco_minore"
+		var d: Dictionary = _dati[_tipo]
+		altezza = float(d.altezza)
+		set_meta("bocca", Vector3(d.luce[0], d.luce[1], d.luce[2]))
+		_pianta()
+
+
+static func _leggi() -> void:
+	if not _dati.is_empty():
 		return
-	if n.dot(fuori) > 0.0:
-		var tp := b
-		b = c
-		c = tp
-		var tu := ub
-		ub = uc
-		uc = tu
-		n = -n
-	var nn := -n.normalized()
-	var pts := [a, b, c]
-	var uvs := [ua, ub, uc]
+	_dati = JSON.parse_string(FileAccess.get_file_as_string("res://dati/obelischi.json"))
+	var tutte := (load("res://modelli/obelischi.glb") as PackedScene).instantiate()
+	for q in tutte.find_children("*", "MeshInstance3D", true, false):
+		_forme[String(q.name)] = (q as MeshInstance3D).mesh
+	tutte.free()
+
+
+## Mesh e materiali di un tipo: si fanno una volta sola, il resto (quando si è rotto, quanto canta) sono parametri d'istanza.
+static func _figura(tipo: String, colore: Color) -> Dictionary:
+	if _fatti.has(tipo):
+		return _fatti[tipo]
+	var d: Dictionary = _dati[tipo]
+	var pelle: Dictionary = PELLI.get(tipo, {})
+	var perni := PackedVector4Array()
+	var arrivi := PackedVector4Array()
+	var giri := PackedVector4Array()
+	var sospesi := PackedFloat32Array()
+	var liberi := PackedFloat32Array()
+	for v in [perni, arrivi, giri, sospesi, liberi]:
+		v.resize(PEZZI)
+	for i in range(mini(d.pezzi.size(), PEZZI - 1)):
+		var p: Dictionary = d.pezzi[i]
+		perni[i + 1] = Vector4(p.perno[0], p.perno[1], p.perno[2], p.tempo)
+		arrivi[i + 1] = Vector4(p.arrivo[0], p.arrivo[1], p.arrivo[2], p.durata)
+		giri[i + 1] = Vector4(p.asse[0], p.asse[1], p.asse[2], p.angolo)
+		sospesi[i + 1] = float(p.get("sospeso", 0.0))
+		liberi[i + 1] = float(p.get("libero", 0.0))
+	var schegge := PackedVector4Array()
+	schegge.resize(PEZZI)
+	for i in range(mini(d.cuore.schegge.size(), PEZZI)):
+		var c: Array = d.cuore.schegge[i]
+		schegge[i] = Vector4(c[0], c[1], c[2], 0.0)
+	var materie: Array[ShaderMaterial] = []
+	for nome in ["obelisco_guscio", "obelisco_cuore", "obelisco_carte"]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/%s.gdshader" % nome)
+		m.set_shader_parameter(&"perni", perni)
+		m.set_shader_parameter(&"arrivi", arrivi)
+		m.set_shader_parameter(&"giri", giri)
+		m.set_shader_parameter(&"sospesi", sospesi)
+		m.set_shader_parameter(&"liberi", liberi)
+		if CULLE.has(tipo):
+			m.set_shader_parameter(&"culla", CULLE[tipo])
+		m.set_shader_parameter(&"voce", colore)
+		materie.append(m)
+	materie[0].set_shader_parameter(&"pelle", load("res://texture/pietra.png"))
+	materie[0].set_shader_parameter(&"nucleo", Vector3(d.cuore.centro[0], d.cuore.centro[1], d.cuore.centro[2]))
 	for i in range(3):
-		st.set_normal(nn)
-		st.set_color(col)
-		st.set_uv(uvs[i])
-		st.add_vertex(pts[i])
+		var quale: Dictionary = pelle.get(["guscio", "cuore", "carte"][i], {})
+		for k in quale:
+			materie[i].set_shader_parameter(StringName(k), quale[k])
+	for q in [["morsi", "quanti_morsi", 8], ["tavole", "quante_tavole", 16]]:                       # il marcio della giada, le tavole scritte: più file di quattro numeri per uno
+		if not d.has(q[0]):
+			continue
+		var voci: Array = d[q[0]]
+		materie[0].set_shader_parameter(StringName(q[1]), voci.size())
+		for j in range(voci[0].size()):
+			var fila := PackedVector4Array()
+			fila.resize(q[2])
+			for i in range(voci.size()):
+				fila[i] = Vector4(voci[i][j][0], voci[i][j][1], voci[i][j][2], voci[i][j][3])
+			materie[0].set_shader_parameter(StringName(["morsi", "morsi_m"][j] if q[0] == "morsi" else ["tavola_c", "tavola_x", "tavola_y"][j]), fila)
+	if d.has("note"):                                 # il flauto: dove passa ogni canna, per farle suonare una alla volta
+		var canne := PackedVector4Array()
+		var raggi := PackedFloat32Array()
+		for q: Array in d.note:
+			canne.append(Vector4(q[0], q[1], q[2], q[3]))
+			raggi.append(float(q[4]))
+		materie[0].set_shader_parameter(&"quante_canne", canne.size())
+		canne.resize(10)
+		raggi.resize(10)
+		materie[0].set_shader_parameter(&"canne", canne)
+		materie[0].set_shader_parameter(&"canne_r", raggi)
+	materie[1].set_shader_parameter(&"schegge", schegge)
+	materie[1].set_shader_parameter(&"centro", Vector3(d.cuore.centro[0], d.cuore.centro[1], d.cuore.centro[2]))
+	_fatti[tipo] = {"guscio": _forme[tipo], "cuore": _forme.get(tipo + "_cuore"), "carte": _strisce(d.carte), "materie": materie, "dati": d, "pelle": pelle, "scaglia": _forma_scaglia()}
+	return _fatti[tipo]
 
 
-static func _ruota(p: Vector2, k: int) -> Vector2:
-	var q := p
-	for i in range(k):
-		q = Vector2(-q.y, q.x)
-	return q
+## Le strisce di carta appese al bavaglio: tutte in un disegno.
+static func _strisce(quali: Array) -> MultiMesh:
+	if quali.is_empty():
+		return null
+	if _striscia == null:
+		_striscia = PlaneMesh.new()
+		_striscia.size = Vector2.ONE
+		_striscia.subdivide_depth = 11
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _striscia
+	mm.instance_count = quali.size()
+	for i in range(quali.size()):
+		var q: Dictionary = quali[i]
+		var fuori := Vector3(q.fuori[0], q.fuori[1], q.fuori[2]).normalized()
+		var lato := Vector3.UP.cross(fuori).normalized()
+		mm.set_instance_transform(i, Transform3D(Basis(lato, fuori.cross(lato), fuori), Vector3(q.da[0], q.da[1], q.da[2])))
+		mm.set_instance_custom_data(i, Color(float(q.largo), float(q.lungo), fposmod(i * 0.618 + 0.13, 1.0)))
+	return mm
 
 
-## Ottagono irregolare: quattro facce larghe e quattro spigoli smussati. Restituisce [A_k, B_k] (inizio e fine della faccia larga k).
-static func _punti(a: float, k: int) -> Array:
-	var c := a * 0.30
-	return [_ruota(Vector2(a, -(a - c)), k), _ruota(Vector2(a, a - c), k)]
+## La scaglia che salta via a ogni colpo: pietra vera, quattro facce storte e una punta.
+static func _forma_scaglia() -> ArrayMesh:
+	if _scaglia == null:
+		var v := [Vector3(-0.5, -0.12, -0.35), Vector3(0.55, -0.16, -0.22), Vector3(0.30, -0.10, 0.48), Vector3(-0.42, -0.14, 0.30), Vector3(0.05, 0.24, -0.06), Vector3(0.0, -0.26, 0.05)]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(4):
+			var a: Vector3 = v[i]
+			var b: Vector3 = v[(i + 1) % 4]
+			for punta: Vector3 in [v[4], v[5]]:
+				var n := (b - a).cross(punta - a).normalized()
+				var giusto := n.dot(punta) > 0.0
+				for p: Vector3 in ([a, punta, b] if giusto else [a, b, punta]):
+					st.set_normal(n if giusto else -n)
+					st.add_vertex(p)
+		_scaglia = st.commit()
+	return _scaglia
 
 
-static func _malla_fusto(ky: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(ANELLI.size() - 1):
-		var y0: float = Y0 + (float(ANELLI[i][0]) - Y0) * ky
-		var y1: float = Y0 + (float(ANELLI[i + 1][0]) - Y0) * ky
-		var a0: float = ANELLI[i][1]
-		var a1: float = ANELLI[i + 1][1]
-		for k in range(4):
-			var p0 := _punti(a0, k)
-			var p1 := _punti(a1, k)
-			var q0 := _punti(a0, (k + 1) % 4)
-			var q1 := _punti(a1, (k + 1) % 4)
-			# faccia larga
-			_quad(st, p0[0], p0[1], p1[1], p1[0], y0, y1, Color(1, (float(k) + 0.0) / 4.0, 0))
-			# spigolo smussato
-			_quad(st, p0[1], q0[0], q1[0], p1[1], y0, y1, Color(0, (float(k) + 0.5) / 4.0, 0))
-	# fondo piatto non serve (poggia sul basamento)
-	return st.commit()
-
-
-static func _quad(st: SurfaceTool, b0: Vector2, b1: Vector2, t1: Vector2, t0: Vector2, y0: float, y1: float, col: Color) -> void:
-	var v0 := Vector3(b0.x, y0, b0.y)
-	var v1 := Vector3(b1.x, y0, b1.y)
-	var v2 := Vector3(t1.x, y1, t1.y)
-	var v3 := Vector3(t0.x, y1, t0.y)
-	var fuori := Vector3((b0.x + b1.x + t1.x + t0.x) * 0.25, 0.0, (b0.y + b1.y + t1.y + t0.y) * 0.25)
-	_tri(st, v0, v1, v2, Vector2(0, y0), Vector2(1, y0), Vector2(1, y1), col, fuori)
-	_tri(st, v0, v2, v3, Vector2(0, y0), Vector2(1, y1), Vector2(0, y1), col, fuori)
-
-
-## Cristallo allungato a sei facce, appuntito ai due capi (da -0.6 a +1.0 in altezza).
-static func _malla_cristallo() -> ArrayMesh:
-	if _m_cristallo != null:
-		return _m_cristallo
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var anelli := [[-0.6, 0.0], [-0.15, 0.30], [0.35, 0.30], [1.0, 0.0]]
-	var col := Color(1, 0, 0)
-	for i in range(3):
-		var ya: float = anelli[i][0]
-		var yb: float = anelli[i + 1][0]
-		var ra: float = anelli[i][1]
-		var rb: float = anelli[i + 1][1]
-		for k in range(6):
-			var a0 := float(k) / 6.0 * TAU + 0.2
-			var a1 := float(k + 1) / 6.0 * TAU + 0.2
-			var p00 := Vector3(cos(a0) * ra, ya, sin(a0) * ra)
-			var p01 := Vector3(cos(a1) * ra, ya, sin(a1) * ra)
-			var p10 := Vector3(cos(a0) * rb, yb, sin(a0) * rb)
-			var p11 := Vector3(cos(a1) * rb, yb, sin(a1) * rb)
-			var c := (p00 + p01 + p10 + p11) * 0.25
-			var fuori := c - Vector3(0, 0.2, 0)
-			_tri(st, p00, p01, p11, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), col, fuori)
-			_tri(st, p00, p11, p10, Vector2(0, 0), Vector2(1, 1), Vector2(0, 1), col, fuori)
-	_m_cristallo = st.commit()
-	return _m_cristallo
-
-
-# ------------------------------------------------------------------ costruzione
-func _sprite(dim: Vector2, modo: int, colore: Color) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = dim
-	mi.mesh = q
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = Equip.alone()
-	m.albedo_color = colore
-	m.billboard_mode = modo
-	m.billboard_keep_scale = true
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
-
-
-func _particelle(quante: int, vita: float, lato: float) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(lato, lato)
-	p.mesh = q
-	p.material_override = Equip.mat_particella()
-	p.amount = quante
-	p.lifetime = vita
-	p.local_coords = true
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
-	g.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.0)])
-	p.color_ramp = g
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return p
-
-
-func _costruisci(colore: Color, scala: float) -> void:
-	_scala_mob = scala
-	_t = clampf((scala - 1.0) / 0.3, 0.0, 1.0)
-	_ky = 1.0 + 0.2 * _t
-	scale = Vector3.ONE * scala
-	_base_en = Color.from_hsv(colore.h, maxf(colore.s, 0.75), 1.0)
-	_pietra = Color(0.30, 0.28, 0.33).lerp(colore.darkened(0.5), 0.25).lerp(Color(0.11, 0.10, 0.12), _t * 0.7)
-	altezza = (Y_PUNTA * _ky + 0.6) * scala
-
-	_vivo = Node3D.new()
-	add_child(_vivo)
-
-	_mat_en = StandardMaterial3D.new()
-	_mat_en.albedo_color = Color(0.05, 0.05, 0.05)
-	_mat_en.emission_enabled = true
-	_mat_en.emission = _base_en
-	_mat_en.emission_energy_multiplier = 2.5
-
-	_mat_fusto = ShaderMaterial.new()
-	_mat_fusto.shader = SH_FUSTO
-	_mat_fusto.set_shader_parameter("pietra", Vector3(_pietra.r, _pietra.g, _pietra.b))
-	_mat_fusto.set_shader_parameter("energia", Vector3(_base_en.r, _base_en.g, _base_en.b))
-	_mat_fusto.set_shader_parameter("fascia_max", Y0 + (Y_FASCE - Y0) * _ky)
-	_mat_crist = ShaderMaterial.new()
-	_mat_crist.shader = SH_CRISTALLO
-	_mat_crist.set_shader_parameter("energia", Vector3(_base_en.r, _base_en.g, _base_en.b))
-
-	_costruisci_basamento()
-	_costruisci_offerte()
-
-	# fusto
-	_mi_fusto = MeshInstance3D.new()
-	_mi_fusto.mesh = _malla_fusto(_ky)
-	_mi_fusto.material_override = _mat_fusto
-	_vivo.add_child(_mi_fusto)
-
-	# cerchio di rune a terra
-	_cerchio = Equip.cerchio_rune(3.9, _base_en, true)
-	add_child(_cerchio)
-
-	_costruisci_nucleo()
-	_costruisci_schegge()
-
-	# scintille che salgono
-	_salita = _particelle(18 + int(14.0 * _t), 3.4, 0.15)
-	_salita.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	_salita.emission_ring_axis = Vector3.UP
-	_salita.emission_ring_height = 0.1
-	_salita.emission_ring_radius = 1.7
-	_salita.emission_ring_inner_radius = 0.7
-	_salita.direction = Vector3.UP
-	_salita.spread = 10.0
-	_salita.initial_velocity_min = 0.7
-	_salita.initial_velocity_max = 1.6
-	_salita.gravity = Vector3(0, 0.25, 0)
-	_salita.scale_amount_min = 0.5
-	_salita.scale_amount_max = 1.3
-	_salita.position = Vector3(0, 0.5, 0)
-	_salita.color = _base_en
-	_vivo.add_child(_salita)
-
-	# lampo / scintille del colpo finale e delle ondate
-	_burst = _particelle(48, 1.5, 0.22)
-	_burst.one_shot = true
-	_burst.emitting = false
-	_burst.explosiveness = 1.0
-	_burst.direction = Vector3.UP
-	_burst.spread = 180.0
-	_burst.initial_velocity_min = 3.0
-	_burst.initial_velocity_max = 8.0
-	_burst.gravity = Vector3(0, -6.0, 0)
-	_burst.position = Vector3(0, 3.0, 0)
-	_burst.color = _base_en
-	add_child(_burst)
-
-	_lampo = _sprite(Vector2(10, 10), BaseMaterial3D.BILLBOARD_ENABLED, Color(_base_en.r, _base_en.g, _base_en.b, 0.0))
-	_lampo.position = Vector3(0, 3.0 * _ky, 0)
-	_lampo.visible = false
-	add_child(_lampo)
-
-	# una sola luce dinamica
-	_luce = OmniLight3D.new()
-	_luce.light_color = _base_en
-	_luce.light_energy = 1.4
-	_luce.omni_range = 12.0
-	_luce.shadow_enabled = false
-	_luce.position = Vector3(0, 3.2 * _ky, 0)
-	add_child(_luce)
-
-
-func _costruisci_basamento() -> void:
-	var m := ShaderMaterial.new()
-	m.shader = SH_PIETRA
-	m.set_shader_parameter("colore", Vector3(_pietra.r * 1.15, _pietra.g * 1.15, _pietra.b * 1.15))
-	m.set_shader_parameter("concio", 0.6)
-	var gradini := [[2.1, 0.16, 0.08], [1.7, 0.16, 0.24], [1.3, 0.16, 0.40]]
-	for g in gradini:
-		var c := Edifici.cilindro(float(g[0]) * 0.97, float(g[0]), float(g[1]), Vector3(0, float(g[2]), 0), m, self, 8)
-		c.rotation.y = PI / 8.0
-	# filetti luminosi nelle commessure fra i gradini
-	for q in [[1.78, 0.165], [1.38, 0.325]]:
-		var f := Edifici.cilindro(float(q[0]), float(q[0]), 0.025, Vector3(0, float(q[1]), 0), _mat_en, self, 8)
-		f.rotation.y = PI / 8.0
-		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-func _costruisci_offerte() -> void:
-	var m := ShaderMaterial.new()
-	m.shader = SH_PIETRA
-	m.set_shader_parameter("colore", Vector3(_pietra.r, _pietra.g, _pietra.b))
-	m.set_shader_parameter("concio", 0.35)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	if _t < 0.5:
-		# offerte: lastre di pietra con un piccolo stelo e una sfera di luce che fluttua
-		for i in range(6):
-			var a := float(i) / 6.0 * TAU + 0.3
-			var perno := Node3D.new()
-			perno.position = Vector3(cos(a) * 2.9, 0, sin(a) * 2.9)
-			perno.rotation.y = -a
-			add_child(perno)
-			Edifici.scatola(Vector3(0.62, 0.12, 0.62), Vector3(0, 0.06, 0), m, perno)
-			Edifici.scatola(Vector3(0.26, 0.42 + rng.randf() * 0.2, 0.26), Vector3(0, 0.33, 0), m, perno)
-			var o := MeshInstance3D.new()
-			var sf := SphereMesh.new()
-			sf.radius = 0.11
-			sf.height = 0.22
-			sf.radial_segments = 8
-			sf.rings = 4
-			o.mesh = sf
-			o.material_override = _mat_en
-			o.position = Vector3(0, 0.95, 0)
-			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			perno.add_child(o)
-			_offerte.append(o)
-	else:
-		# abisso: punte di pietra scura piegate verso l'esterno
-		for i in range(7):
-			var a := float(i) / 7.0 * TAU + 0.2
-			var perno := Node3D.new()
-			perno.position = Vector3(cos(a) * 2.7, 0.0, sin(a) * 2.7)
-			perno.rotation.y = -a
-			perno.rotation.z = -(0.28 + rng.randf() * 0.2)
-			add_child(perno)
-			var h := 1.7 + rng.randf() * 1.3
-			var c := Edifici.cilindro(0.0, 0.3 + rng.randf() * 0.1, h, Vector3(0, h * 0.5, 0), m, perno, 5)
-			c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			var punta := MeshInstance3D.new()
-			var sf := SphereMesh.new()
-			sf.radius = 0.09
-			sf.height = 0.18
-			sf.radial_segments = 6
-			sf.rings = 3
-			punta.mesh = sf
-			punta.material_override = _mat_en
-			punta.position = Vector3(0, h * 0.72, 0)
-			punta.scale = Vector3(1, 1.6, 1)
-			perno.add_child(punta)
-			_offerte.append(punta)
-
-
-func _costruisci_nucleo() -> void:
-	var yp := Y0 + (Y_PUNTA - Y0) * _ky
-	_nucleo = Node3D.new()
-	_nucleo.position = Vector3(0, yp + 0.95, 0)
-	_vivo.add_child(_nucleo)
-	var c := MeshInstance3D.new()
-	c.mesh = _malla_cristallo()
-	c.material_override = _mat_crist
-	c.scale = Vector3(0.5, 0.5, 0.5) * (1.0 + 0.3 * _t)
-	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_nucleo.add_child(c)
-	for i in range(2):
-		var mi := MeshInstance3D.new()
-		var tr := TorusMesh.new()
-		tr.inner_radius = 0.62 + 0.18 * i
-		tr.outer_radius = 0.68 + 0.18 * i
-		tr.rings = 28
-		tr.ring_segments = 5
-		mi.mesh = tr
-		mi.material_override = _mat_en
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.rotation = Vector3(0.9 * i + 0.3, 0, 0.5 * i)
-		_nucleo.add_child(mi)
-		_anelli_nucleo.append(mi)
-	_alone_nucleo = _sprite(Vector2(3.4, 3.4), BaseMaterial3D.BILLBOARD_ENABLED, Color(_base_en.r, _base_en.g, _base_en.b, 0.5))
-	_nucleo.add_child(_alone_nucleo)
-	_alone_colonna = _sprite(Vector2(2.4, yp * 1.15), BaseMaterial3D.BILLBOARD_FIXED_Y, Color(_base_en.r, _base_en.g, _base_en.b, 0.1))
-	_alone_colonna.position = Vector3(0, yp * 0.5, 0)
-	_vivo.add_child(_alone_colonna)
-
-
-func _costruisci_schegge() -> void:
-	var n := 5 + int(4.0 * _t)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	var yp := Y0 + (Y_PUNTA - Y0) * _ky
-	for i in range(n):
-		var s := Scheggia.new()
-		s.n = MeshInstance3D.new()
-		s.n.mesh = _malla_cristallo()
-		s.n.material_override = _mat_crist
-		var d := lerpf(0.26, 0.42, rng.randf()) * (1.0 + 0.45 * _t)
-		s.n.scale = Vector3(d, d * 1.2, d)
-		s.n.rotation = Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))
-		s.n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		s.a = float(i) * 2.399
-		s.r = lerpf(1.55, 2.45, rng.randf()) + 0.2 * _t
-		s.y = 1.0 + float(i) / float(maxi(n - 1, 1)) * (yp - 1.6)
-		s.v = (0.28 + rng.randf() * 0.25) * (1.0 if i % 2 == 0 else -1.0)
-		s.f = 0.8 + rng.randf() * 0.9
-		s.ph = rng.randf() * TAU
-		s.spin = rng.randf_range(0.6, 1.6)
-		_vivo.add_child(s.n)
-		_schegge.append(s)
+func _pianta() -> void:
+	_pietra = Pietra.new(_figura(_tipo, _colore), _colore, _scala)
+	add_child(_pietra)
+	_sassi = SegnoTerra.metti(self, _colore.lerp(Color.WHITE, 0.1), 2.05 * _scala, true, true)
 
 
 # ------------------------------------------------------------------ aggancio con Entita
-## Frazione di vita rimasta (0-1): decide crepe, agitazione e colore della luce.
+## Frazione di vita rimasta (0-1).
 func stato(frazione: float) -> void:
-	_danno_t = clampf(1.0 - frazione, 0.0, 1.0)
-	if _eta < 0.3:
-		_danno = _danno_t
+	if _pietra != null:
+		_pietra.vita = clampf(frazione, 0.0, 1.0)
 
 
-## L'obelisco evoca un'ondata di nemici: impulso di luce lungo il fusto, anelli che si allargano, scintille.
+## La pietra chiama i suoi: la luce sale per la gola, le carte si tendono, le pietre attorno schizzano su e ricadono di schianto.
 func ondata() -> void:
-	if _fine:
+	if morto or _pietra == null:
 		return
-	_pulso = 1.0
-	_anello(8.0 * (1.0 + 0.2 * _t), 1.0, 0.0)
-	_anello(5.0, 0.8, 0.22)
-	_burst.position = Vector3(0, 3.0 * _ky, 0)
-	_burst.amount = 28
-	_burst.initial_velocity_min = 2.0
-	_burst.initial_velocity_max = 5.0
-	_burst.restart()
-	_burst.emitting = true
+	_pietra.canta()
+	if _sassi != null:
+		_sassi.carica(430.0)
 
 
 func colpito() -> void:
-	_colpo = 1.0
+	if _pietra != null and not morto:
+		_pietra.colpita(colpito_da)
 
 
 func muovi(_velocita: float, _dt: float) -> void:
-	pass
+	if _sassi != null and _pietra != null:
+		_sassi.quanto = 0.75 + 1.15 * _pietra.ferita           # più è ferita e più le pietre stanno alte
 
 
-func attacca() -> void:
-	pass
+func attacca() -> float:
+	return 0.0
 
 
-func lancia() -> void:
-	pass
+func lancia() -> float:
+	return 0.0
 
 
-func _anello(raggio: float, durata: float, ritardo: float) -> void:
-	var o := Onda.new()
-	o.mi = MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(raggio * 2.0, raggio * 2.0)
-	o.mi.mesh = pm
-	o.mat = ShaderMaterial.new()
-	o.mat.shader = SH_ANELLO
-	o.mat.set_shader_parameter("colore", Color(_base_en.r, _base_en.g, _base_en.b, 0.9))
-	o.mat.set_shader_parameter("fase", 0.0)
-	o.mat.set_shader_parameter("spessore", 0.2)
-	o.mi.material_override = o.mat
-	o.mi.position.y = 0.2
-	o.mi.visible = false
-	o.mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	o.t = -ritardo
-	o.durata = durata
-	add_child(o.mi)
-	_onde.append(o)
-
-
-# ------------------------------------------------------------------ frantumazione
+## La voce se ne va. I pezzi non se ne vanno con il mostro: passano al mondo, restano a terra mezzo minuto e poi affondano.
 func muori() -> void:
 	if morto:
 		return
 	morto = true
-	_fine = true
-	_t_morte = 0.0
-	_vivo.visible = false
-	if _eta < 0.3:
-		# già distrutto quando lo vediamo comparire: restano solo il basamento e il cerchio spento
-		_t_morte = 10.0
-		_luce.light_energy = 0.0
+	if _sassi != null:
+		_sassi.spegni()
+	if _pietra == null:
 		return
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var m := ShaderMaterial.new()
-	m.shader = SH_PIETRA
-	m.set_shader_parameter("colore", Vector3(_pietra.r, _pietra.g, _pietra.b))
-	m.set_shader_parameter("concio", 0.5)
-	var yp := Y0 + (Y_PUNTA - Y0) * _ky
-	# pezzi di pietra del fusto
-	for i in range(16 + int(8.0 * _t)):
-		var d := Detrito.new()
-		d.n = MeshInstance3D.new()
-		var b := BoxMesh.new()
-		var lato := rng.randf_range(0.18, 0.5)
-		b.size = Vector3(lato, lato * rng.randf_range(0.6, 1.3), lato * rng.randf_range(0.6, 1.1))
-		d.n.mesh = b
-		d.n.material_override = m
-		d.raggio = lato * 0.4
-		var qy := rng.randf_range(0.7, yp)
-		d.n.position = Vector3(rng.randf_range(-0.3, 0.3), qy, rng.randf_range(-0.3, 0.3))
-		var a := rng.randf() * TAU
-		var vel := rng.randf_range(1.5, 4.5) * (1.0 + 0.5 * (1.0 - qy / yp))
-		d.v = Vector3(cos(a) * vel, rng.randf_range(1.0, 5.5), sin(a) * vel)
-		d.w = Vector3(rng.randf_range(-6, 6), rng.randf_range(-6, 6), rng.randf_range(-6, 6))
-		d.svanisce = rng.randf_range(3.3, 4.6)
-		add_child(d.n)
-		_detriti.append(d)
-	# le schegge orbitanti schizzano via e si spengono
-	for s in _schegge:
-		var sc: Scheggia = s
-		var d := Detrito.new()
-		d.n = MeshInstance3D.new()
-		d.n.mesh = _malla_cristallo()
-		d.n.material_override = _mat_crist
-		d.n.scale = sc.n.scale
-		d.scala = sc.n.scale
-		d.n.position = sc.n.position
-		d.n.rotation = sc.n.rotation
-		d.n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var dir := Vector3(sc.n.position.x, 0, sc.n.position.z).normalized()
-		d.v = dir * rng.randf_range(4.0, 9.0) + Vector3(0, rng.randf_range(2.0, 7.0), 0)
-		d.w = Vector3(rng.randf_range(-8, 8), rng.randf_range(-8, 8), rng.randf_range(-8, 8))
-		d.svanisce = rng.randf_range(0.7, 1.6)
-		d.raggio = 0.1
-		add_child(d.n)
-		_detriti.append(d)
-	_burst.position = Vector3(0, 2.6 * _ky, 0)
-	_burst.amount = 64
-	_burst.initial_velocity_min = 3.0
-	_burst.initial_velocity_max = 9.0
-	_burst.restart()
-	_burst.emitting = true
-	_anello(11.0 * (1.0 + 0.25 * _t), 1.2, 0.0)
-	_anello(7.0, 0.9, 0.12)
-	_lampo.visible = true
-	_lampo.position = Vector3(0, 2.8 * _ky, 0)
+	_pietra.finisci()
+	var mondo := get_parent().get_parent() if get_parent() != null else null
+	if is_inside_tree() and mondo is Node3D:
+		_pietra.reparent(mondo, true)
 
 
 func rialza() -> void:
 	morto = false
-	_fine = false
-	_eta = 0.0
-	for d in _detriti:
-		(d as Detrito).n.queue_free()
-	_detriti.clear()
-	for o in _onde:
-		(o as Onda).mi.queue_free()
-	_onde.clear()
-	_vivo.visible = true
-	_lampo.visible = false
-	_danno = 0.0
-	_burst.emitting = false
+	if is_instance_valid(_pietra):
+		_pietra.queue_free()
+	if is_instance_valid(_sassi):
+		_sassi.free()
+	_pianta()
 
 
-# ------------------------------------------------------------------ animazione
-func _process(dt: float) -> void:
-	dt = minf(dt, 0.1)
-	_tempo += dt
-	_eta += dt
-	_tick_onde(dt)
-	if _fine:
-		_tick_morte(dt)
-		return
-	_danno = lerpf(_danno, _danno_t, minf(1.0, dt * 3.0))
-	_pulso = maxf(0.0, _pulso - dt / 1.2)
-	_colpo = maxf(0.0, _colpo - dt * 3.5)
-	var d := _danno
-	var crit := smoothstep(0.7, 0.9, d)
-	# sul punto di cedere la luce lampeggia a scatti irregolari
-	var spenta := sin(_tempo * 11.0) * sin(_tempo * 4.7) > 0.25
-	var lamp := 1.0 - crit * (0.8 if spenta else 0.0)
-	var luce := (0.8 + 0.6 * d + _pulso * 1.2 + _colpo * 0.8) * lamp
-	# la luce vira dal colore dell'energia verso il bianco caldo con il danno
-	var en := _base_en.lerp(Color(1.0, 0.85, 0.6), d * 0.4)
-	var ev := Vector3(en.r, en.g, en.b)
+# ------------------------------------------------------------------ la pietra
+## Tutto quello che si vede. Sta in un nodo suo perché quando muore resta nel mondo anche dopo che il server ha tolto il mostro.
+class Pietra extends Node3D:
+	const SOGLIE := [0.8, 0.6, 0.4, 0.2]          # le stesse di `stoneWaves` nel server
+	const RESTANO := 30.0                         # per quanti secondi i pezzi restano a terra dopo la fine
+	const TORNA := 1.5                            # più del volo più lungo: da qui riparte all'indietro quando si ricompone
+	const VISTA := [190.0, 110.0, 70.0]           # fin dove si disegnano pietra, nucleo, strisce
+	const VOCE := 1 << 12                         # il livello della pietra: la luce della voce cade sulla terra, sui sassi e su chi sta attorno, non sulla pietra stessa, che ne prenderebbe
+	                                              # il colore dappertutto (quella che esce dalle spaccature la dipinge il suo shader, con le sue ombre)
 
-	_mat_fusto.set_shader_parameter("energia", ev)
-	_mat_fusto.set_shader_parameter("luce", luce)
-	_mat_fusto.set_shader_parameter("danno", d)
-	_mat_fusto.set_shader_parameter("pulso", _pulso)
-	_mat_fusto.set_shader_parameter("colpo", _colpo)
-	_mat_crist.set_shader_parameter("energia", ev)
-	_mat_crist.set_shader_parameter("luce", luce)
-	_mat_crist.set_shader_parameter("colpo", _colpo)
-	_mat_en.emission = en
-	_mat_en.emission_energy_multiplier = 2.5 * (0.5 + 0.5 * lamp) + _pulso * 2.0
-	_luce.light_color = en
-	_luce.light_energy = 1.4 * luce * (1.0 + 0.1 * sin(_tempo * 5.0))
-	var mr := _cerchio.material_override as ShaderMaterial
-	mr.set_shader_parameter("colore", Color(en.r, en.g, en.b, clampf(0.55 + 0.25 * d + _pulso * 0.4, 0.0, 1.0) * (0.6 + 0.4 * lamp)))
-
-	# schegge in orbita: più danno = più veloci, più larghe e tremolanti
-	var vel := 1.0 + 2.5 * d * d + _pulso * 1.5
-	var agit := d * d * 0.12
-	for s in _schegge:
-		var sc: Scheggia = s
-		sc.a += dt * sc.v * vel
-		var r := sc.r * (1.0 + 0.12 * d * sin(_tempo * 3.0 + sc.ph)) + 0.5 * _pulso
-		sc.n.position = Vector3(
-			cos(sc.a) * r + agit * sin(_tempo * 17.0 + sc.ph * 3.0),
-			sc.y + sin(_tempo * sc.f + sc.ph) * 0.18 + agit * sin(_tempo * 21.0 + sc.ph),
-			sin(sc.a) * r + agit * sin(_tempo * 19.0 + sc.ph * 2.0))
-		sc.n.rotation.y += dt * sc.spin * vel
-
-	# nucleo e anelli
-	var ps := 1.0 + 0.12 * sin(_tempo * 3.0) + _pulso * 0.5 + _colpo * 0.2
-	_nucleo.scale = Vector3.ONE * ps
-	_nucleo.position.y = Y0 + (Y_PUNTA - Y0) * _ky + 0.95 + 0.12 * sin(_tempo * 1.7)
-	_nucleo.get_child(0).rotation.y += dt * (0.9 + 2.0 * d)
-	for i in range(_anelli_nucleo.size()):
-		var an := _anelli_nucleo[i] as Node3D
-		an.rotation.y += dt * (1.2 + 0.8 * i) * (1.0 if i == 0 else -1.0) * vel
-		an.rotation.x += dt * 0.5 * vel
-	var ma := _alone_nucleo.material_override as StandardMaterial3D
-	ma.albedo_color = Color(en.r, en.g, en.b, (0.45 + 0.25 * d + _pulso * 0.4) * lamp)
-	var mc := _alone_colonna.material_override as StandardMaterial3D
-	mc.albedo_color = Color(en.r, en.g, en.b, 0.08 + 0.06 * d + _pulso * 0.12)
-	_salita.color = en
-	_salita.speed_scale = 1.0 + d * 1.2 + _pulso
-	_mi_fusto.position.x = sin(_tempo * 70.0) * (0.03 * _colpo + 0.025 * d * d * (0.4 + crit))
-	_mi_fusto.position.z = cos(_tempo * 63.0) * (0.02 * _colpo + 0.02 * d * d * crit)
+	var vita := 1.0                               # quanta gliene resta, come l'ha detto il server
+	var ferita := 0.0                             # quanto è rotta adesso (ci arriva piano)
+	var _rotte: Array[float] = [-1.0, -1.0, -1.0, -1.0]
+	var _canto := 99.0
+	var _colpo := 99.0
+	var _morte := -1.0
+	var _giro := 0.0                              # della cima sospesa
+	var _eta := 0.0
+	var _aspetta := 0.0                           # fra una rottura e la prossima: non tutte nello stesso istante
+	var _pende := Vector2.ZERO
+	var _dati := {}
+	var _pelle := {}
+	var _colore := Color.WHITE
+	var _scala := 1.0
+	var _figure: Array[GeometryInstance3D] = []
+	var _luce: OmniLight3D
+	var _schegge: CPUParticles3D
+	var _polvere: CPUParticles3D
+	var _finestra := 0.0                          # per quanto ancora escono schegge, e polvere
+	var _sbuffa := 0.0
+	var _cadute: Array = []                       # quelli in volo: [fra quanti secondi toccano, dove, quanto sono grossi]
 
 
-func _tick_onde(dt: float) -> void:
-	var i := _onde.size() - 1
-	while i >= 0:
-		var o: Onda = _onde[i]
-		o.t += dt
-		if o.t >= o.durata:
-			o.mi.queue_free()
-			_onde.remove_at(i)
-		elif o.t >= 0.0:
-			o.mi.visible = true
-			o.mat.set_shader_parameter("fase", o.t / o.durata)
-		i -= 1
+	func _init(f: Dictionary, colore: Color, scala: float) -> void:
+		_dati = f.dati
+		_pelle = f.pelle
+		_colore = colore
+		_scala = scala
+		name = "Pietra"
+		var alta := float(_dati.altezza)
+		var scatola := AABB(Vector3(-5.0, -1.2, -5.0), Vector3(10.0, alta + 2.4, 10.0))
+		for i in range(3):
+			var g: GeometryInstance3D
+			if i < 2:
+				var mi := MeshInstance3D.new()
+				mi.mesh = f.guscio if i == 0 else f.cuore
+				g = mi
+			elif f.carte != null:
+				var mm := MultiMeshInstance3D.new()
+				mm.multimesh = f.carte
+				g = mm
+			else:
+				continue
+			g.name = ["Guscio", "Cuore", "Carte"][i]
+			g.material_override = f.materie[i]
+			g.custom_aabb = scatola                                             # i pezzi li muove lo shader: la scatola va detta
+			g.visibility_range_end = VISTA[i]
+			g.layers = VOCE
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			g.set_meta("ten", true)                                             # niente velo dei nemici: il contorno lo fa già la sua pelle, e il velo non saprebbe dove sono i pezzi
+			add_child(g)
+			_figure.append(g)
+		_luce = OmniLight3D.new()
+		_luce.light_color = colore.lerp(Color.WHITE, 0.30)
+		_luce.omni_range = 8.5 * scala
+		_luce.omni_attenuation = 1.3
+		_luce.light_cull_mask = 0xFFFFF & ~(VOCE | Tenebra.FIGURE)
+		_luce.distance_fade_enabled = true
+		_luce.distance_fade_begin = 50.0
+		_luce.distance_fade_length = 15.0
+		_luce.position = Vector3(_dati.luce[0], _dati.luce[1], _dati.luce[2])
+		add_child(_luce)
+		# le schegge: pietra del suo colore, escono a mano a mano finché la finestra è aperta
+		_schegge = CPUParticles3D.new()
+		_schegge.mesh = f.scaglia
+		var m := StandardMaterial3D.new()
+		m.albedo_color = _pelle.guscio.get("rotta", Color(0.56, 0.54, 0.53))
+		m.roughness = 0.95
+		_schegge.material_override = m
+		_schegge.amount = 44
+		_schegge.lifetime = 0.95
+		_schegge.local_coords = false
+		_schegge.emitting = false
+		_schegge.gravity = Vector3(0, -11.5, 0)
+		_schegge.spread = 42.0
+		_schegge.initial_velocity_min = 2.2
+		_schegge.initial_velocity_max = 5.6
+		_schegge.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ROTATE_Y, true)
+		_schegge.angle_min = -180.0
+		_schegge.angle_max = 180.0
+		_schegge.angular_velocity_min = -900.0
+		_schegge.angular_velocity_max = 900.0
+		_schegge.scale_amount_min = 0.05 * scala
+		_schegge.scale_amount_max = 0.17 * scala
+		_schegge.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_schegge.emission_sphere_radius = 0.22
+		_schegge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_schegge)
+		var c: Color = _pelle.get("polvere", Color(0.5, 0.46, 0.42))
+		_polvere = Equip.particelle(self, 26, 1.5 * scala, 1.7, c, c.darkened(0.25), 0.42, true)
+		Equip.fumo_basso(_polvere, 0.9)
+		_polvere.emitting = false
+		_polvere.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_polvere.emission_sphere_radius = 0.7
+		_polvere.direction = Vector3.UP
+		_polvere.spread = 80.0
+		_polvere.initial_velocity_min = 0.5
+		_polvere.initial_velocity_max = 1.7
+		_polvere.gravity = Vector3(0, 0.25, 0)
 
 
-func _tick_morte(dt: float) -> void:
-	_t_morte += dt
-	var t := _t_morte
-	_luce.light_energy = 9.0 * exp(-t * 3.0) + (0.5 * exp(-t * 0.8) if t < 6.0 else 0.0)
-	_luce.light_color = _base_en.lerp(Color(1, 0.9, 0.7), exp(-t * 4.0))
-	var mr := _cerchio.material_override as ShaderMaterial
-	mr.set_shader_parameter("colore", Color(_base_en.r, _base_en.g, _base_en.b, clampf(1.0 - t / 3.0, 0.0, 0.8)))
-	if _lampo.visible:
-		var ml := _lampo.material_override as StandardMaterial3D
-		var a := exp(-t * 4.5) * 0.95
-		ml.albedo_color = Color(1.0, 0.95, 0.9, a)
-		_lampo.scale = Vector3.ONE * (1.0 + t * 1.6)
-		if a < 0.01:
-			_lampo.visible = false
-	for dd in _detriti:
-		var d: Detrito = dd
-		if not d.fermo:
-			d.n.position += d.v * dt
-			d.v.y -= 16.0 * dt
-			d.n.rotation += d.w * dt
-			if d.n.position.y < d.raggio:
-				d.n.position.y = d.raggio
-				if absf(d.v.y) > 2.0:
-					d.v = Vector3(d.v.x * 0.6, -d.v.y * 0.35, d.v.z * 0.6)
-					d.w *= 0.6
-				else:
-					d.v = Vector3.ZERO
-					d.w = Vector3.ZERO
-					d.fermo = true
-		var k := 1.0 - smoothstep(d.svanisce, d.svanisce + 1.0, t)
-		d.n.scale = d.scala * maxf(k, 0.001)
-		if k <= 0.001:
-			d.n.visible = false
+	func _ready() -> void:
+		_terreno.call_deferred()
+		_mostra(0.0)
+
+
+	## Come pende il terreno sotto: i pezzi caduti ci si posano. Nei banchi di prova si sta su un piano, non sul terreno del mondo.
+	func _terreno() -> void:
+		if not is_inside_tree():
+			return
+		var q := global_position
+		if absf(Dati.altezza(q.x, q.z) - q.y) > 0.4:
+			return
+		var l := 2.4 * _scala
+		var a := global_basis.x.normalized() * l
+		var b := global_basis.z.normalized() * l
+		_pende = Vector2(Dati.altezza(q.x + a.x, q.z + a.z) - Dati.altezza(q.x - a.x, q.z - a.z), Dati.altezza(q.x + b.x, q.z + b.z) - Dati.altezza(q.x - b.x, q.z - b.z)) / (2.0 * l)
+
+
+	func canta() -> void:
+		_canto = 0.0
+		_sbuffa = maxf(_sbuffa, 0.35)
+		_polvere.position = Vector3(0, 0.3, 0)
+		_polvere.emission_sphere_radius = 1.6
+
+
+	func colpita(da: Vector3) -> void:
+		_colpo = 0.0
+		var verso := to_local(da) if is_inside_tree() and da != Vector3.ZERO else Vector3(0, 0, 3)
+		verso.y = 0.0
+		verso = verso.normalized() if verso.length() > 0.2 else Vector3.BACK
+		if _finestra <= 0.0:
+			_schegge.position = verso * 0.95 + Vector3(0, randf_range(0.9, 1.9), 0)
+			_schegge.direction = (global_basis * (verso + Vector3(0, 0.55, 0))).normalized() if is_inside_tree() else verso
+		_finestra = maxf(_finestra, 0.13)
+
+
+	func finisci() -> void:
+		if _morte >= 0.0:
+			return
+		vita = 0.0
+		_morte = 0.0
+		if _eta < 0.3:                                                           # era già finita quando la si è vista
+			_morte = 6.0
+			_rotte = [60.0, 60.0, 60.0, 60.0]
+			_mostra(0.0)
+			return
+		for i in range(4):
+			if _rotte[i] < 0.0:
+				_rompi(i)
+		_giro = wrapf(_giro, -PI, PI)
+		for i in range(_dati.pezzi.size()):                                      # e quello che era rimasto su, che ora cade davvero: la cima, i petali, la guglia in bilico
+			var p: Dictionary = _dati.pezzi[i]
+			var su := float(p.get("sospeso", 0.0))
+			if su > 0.0 or int(p.tempo) == 5:
+				_cadute.append([float(p.durata), Vector3(p.arrivo[0], 0.2, p.arrivo[2]), 1.6])
+			elif su < 0.0 and i % 3 == 0:
+				_cadute.append([float(p.durata) + 0.05 * (i % 4), Vector3(p.arrivo[0], 0.2, p.arrivo[2]) * 1.6, 0.8])
+		_finestra = 0.7
+		_schegge.position = Vector3(0, 2.2, 0)
+		_schegge.emission_sphere_radius = 0.8
+		_schegge.direction = Vector3.UP
+		_schegge.spread = 100.0
+		_sbuffa = 0.9
+		_polvere.position = Vector3(0, 0.4, 0)
+		_polvere.emission_sphere_radius = 1.8
+
+
+	## Salta la rottura i: i pezzi partono da soli (lo shader conta i secondi), qui il rumore, le schegge e la polvere quando toccano terra.
+	func _rompi(i: int) -> void:
+		_rotte[i] = 0.0
+		_aspetta = 0.14
+		if _eta < 0.3:
+			_rotte[i] = 60.0
+			return
+		var suono := String(_pelle.get("suono", "pietra"))
+		if is_inside_tree():
+			Suoni.qui("pietra_muore" if suono == "pietra" else suono + "_rompe", global_position + Vector3(0, 2.0 * _scala, 0), -2.0 if i > 0 else -7.0, (0.92 + 0.05 * i) * float(_pelle.get("tono", 1.0)), 1)
+		var dove := Vector3.ZERO
+		var quanti := 0
+		for p: Dictionary in _dati.pezzi:
+			if int(p.tempo) == i + 1:
+				dove += Vector3(p.perno[0], p.perno[1], p.perno[2])
+				quanti += 1
+				if float(p.get("sospeso", 0.0)) == 0.0 and i > 0:
+					_cadute.append([float(p.durata), Vector3(p.arrivo[0], 0.2, p.arrivo[2]), 1.0])
+		if quanti > 0 and i > 0:
+			dove /= quanti
+			_schegge.position = dove
+			_schegge.emission_sphere_radius = 0.4
+			_schegge.direction = (global_basis * (Vector3(dove.x, 0.0, dove.z).normalized() + Vector3(0, 0.6, 0))).normalized() if is_inside_tree() else Vector3.UP
+			_finestra = 0.35
+
+
+	func _process(dt: float) -> void:
+		dt = minf(dt, 0.1)
+		_eta += dt
+		_canto += dt
+		_colpo += dt
+		if _morte >= 0.0:
+			_morte += dt
+			if _morte > RESTANO:                                          # la terra se li riprende
+				position.y -= dt * 0.45 * _scala * minf(1.0, _morte - RESTANO)
+				if _morte > RESTANO + 5.0:
+					queue_free()
+					return
+		ferita = lerpf(ferita, 1.0 - vita, 1.0 - exp(-dt * 4.0)) if _eta > 0.3 else 1.0 - vita
+		_aspetta -= dt
+		for i in range(4):
+			if _morte >= 0.0 or vita < SOGLIE[i]:
+				if _rotte[i] >= 0.0:
+					_rotte[i] += dt
+				elif _aspetta <= 0.0 or _eta < 0.3:
+					_rompi(i)
+			elif _rotte[i] >= 0.0:                                                # lasciata stare: torna tutto indietro, per prima l'ultima cosa caduta
+				_rotte[i] = minf(_rotte[i], TORNA)
+				if i == 3 or _rotte[i + 1] < 0.8:
+					_rotte[i] -= dt
+					if _rotte[i] <= 0.0:
+						_rotte[i] = -1.0
+						_colpo = minf(_colpo, 0.1)
+						if is_inside_tree():
+							Suoni.qui("pietra_colpito", global_position + Vector3(0, 1.5, 0), -4.0, 0.8, 1)
+		if _rotte[2] > 0.0 and _morte < 0.0:
+			_giro = wrapf(_giro + dt * 0.24, -PI, PI) if _rotte[2] > 1.2 else _giro
+		elif _morte < 0.0:
+			_giro = 0.0
+		for k in range(_cadute.size() - 1, -1, -1):
+			var c: Array = _cadute[k]
+			c[0] -= dt
+			if c[0] <= 0.0:
+				_cadute.remove_at(k)
+				_polvere.position = c[1] + Vector3(0, _pende.dot(Vector2(c[1].x, c[1].z)), 0)
+				_polvere.emission_sphere_radius = 0.7 * float(c[2])
+				_sbuffa = maxf(_sbuffa, 0.28 * float(c[2]))
+				if is_inside_tree():
+					var chi := String(_pelle.get("suono", "pietra"))
+					Suoni.qui("pietra_colpito" if chi == "pietra" else chi + "_cade", to_global(c[1]), 0.0 if c[2] < 1.5 else 3.0, (0.85 if c[2] < 1.5 else 0.62) * float(_pelle.get("tono", 1.0)), 1)
+		_finestra -= dt
+		_sbuffa -= dt
+		_schegge.emitting = _finestra > 0.0
+		_polvere.emitting = _sbuffa > 0.0
+		_mostra(dt)
+
+
+	static func _batte(x: float) -> float:
+		return exp(-8.0 * fposmod(x, 1.0)) + 0.6 * exp(-8.0 * fposmod(x - 0.28, 1.0))
+
+
+	func _mostra(_dt: float) -> void:
+		var voce := 0.86 + 0.12 * sin(_eta * 1.25) + (0.30 if _rotte[0] >= 0.0 else 0.0)          # respira; senza bavaglio è più forte
+		if _rotte[3] >= 0.0 and _morte < 0.0:                                      # il nucleo è nudo: batte in fretta e la luce salta
+			voce *= 0.62 + 0.85 * _batte(_eta * 2.1)
+			if sin(_eta * 11.0) * sin(_eta * 4.7) > 0.62:
+				voce *= 0.30
+		var r := Vector4(_rotte[0], _rotte[1], _rotte[2], _rotte[3])
+		var v := Vector4(_morte, _canto, ferita, _giro)
+		var p := Vector4(_pende.x, _pende.y, _colpo, voce)
+		for g in _figure:
+			g.set_instance_shader_parameter(&"rotture", r)
+			g.set_instance_shader_parameter(&"vita", v)
+			g.set_instance_shader_parameter(&"posto", p)
+		var onda := exp(-pow((_canto - 0.35) / 0.28, 2.0)) if _canto < 2.0 else 0.0
+		var forza := voce * (1.0 + 0.5 * ferita) + 2.4 * onda + 1.0 * exp(-_colpo * 9.0)
+		if _morte >= 0.0:
+			forza = 5.0 * exp(-_morte * 3.2) + 0.5 * exp(-_morte * 0.6)
+		_luce.light_energy = 1.5 * forza
+		_luce.visible = forza > 0.02

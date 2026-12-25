@@ -10,7 +10,7 @@
 // I personaggi creati prima delle missioni ricevono ch.mis al primo ingresso: la catena riparte dalla missione del
 // loro livello (quelle più basse si saltano), nient'altro cambia.
 import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, expToNext } from '../shared/data.js';
-import { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI } from '../shared/missioni.js';
+import { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI, daChi } from '../shared/missioni.js';
 import { KINGDOMS, CENTER, DUNGEON_X, mulberry32 } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
 
@@ -168,7 +168,7 @@ const metodi = {
     if (a.p[i] === prima) return;
     if (this.missioneCompleta(def, a)) {
       const dove = def.giornaliera ? NPC_ROLES.scrivano.name : NPC_ROLES[def.a].name;
-      this.send(p, { t: 'mis_ev', k: 'pronta', id, ti: def.titolo, m: `«${def.titolo}» completata: torna da ${dove}.` });
+      this.send(p, { t: 'mis_ev', k: 'pronta', id, ti: def.titolo, m: `«${def.titolo}» completata: torna ${daChi(dove)}.` });
     } else {
       this.send(p, { t: 'mis_ev', k: 'avanza', id, ti: def.titolo, m: `${o.testo}: ${a.p[i]}/${n}` });
     }
@@ -335,7 +335,7 @@ const metodi = {
     }
     if (pr.destriero && !p.ch.horse) {
       p.ch.horse = { lvl: 1, exp: 0 };
-      got.push(`un ${HORSE.names[1]} (tasto R per salire in sella)`);
+      got.push(`un ${HORSE.names[1]} ({cavalcatura} per salire in sella)`);
     }
     if (exp > 0) got.unshift(`${migliaia(exp)} esperienza`);
     p.selfDirty = true; p.invDirty = true;
@@ -373,15 +373,34 @@ const metodi = {
     return out.join(' · ');
   },
 
+  // Lo stesso premio a pezzi, per chi lo disegna: { k: 'exp' | 'tael', n } · { k: 'ogg', v: oggetto } (con `forse: 1` prima di
+  // accettare: il pezzo è quello, i suoi bonus no) · { k: 'scrigno' } · { k: 'destriero' }.
+  premioDati(p, def, a) {
+    const pr = def.premio || {}, out = [];
+    const exp = Math.round((pr.exp || 0) * expToNext(def.giornaliera ? p.lvl : def.liv) * this.cfg.rates.exp);
+    if (exp) out.push({ k: 'exp', n: exp });
+    if (pr.tael) out.push({ k: 'tael', n: pr.tael });
+    if (a && a.eq) for (const v of a.eq) out.push({ k: 'ogg', v });
+    else for (const e of pr.equip || []) {
+      const id = this.idPremioEquip(p, e.liv, e.slot);
+      if (id) out.push({ k: 'ogg', v: { id, r: e.r || 0 }, forse: 1 });
+    }
+    for (const [id, n] of pr.oggetti || []) out.push({ k: 'ogg', v: { id, n } });
+    if (pr.scrigno) out.push({ k: 'scrigno' });
+    if (pr.destriero && !p.ch.horse) out.push({ k: 'destriero' });
+    return out;
+  },
+
   // Una missione per il client: titolo, testo, obiettivi con l'avanzamento, premio, dove andare.
   voceMissione(p, def, a) {
     const ob = def.ob.map((o, i) => ({ t: o.testo || o.tipo, p: a ? a.p[i] : 0, n: o.n || 1 }));
     const v = {
       id: def.id, ti: def.titolo, d: def.testo, liv: def.giornaliera ? 0 : def.liv, g: def.giornaliera ? 1 : 0, ob,
-      ok: a && this.missioneCompleta(def, a) ? 1 : 0, pr: this.testoPremio(p, def, a),
+      ok: a && this.missioneCompleta(def, a) ? 1 : 0, pr: this.testoPremio(p, def, a), prd: this.premioDati(p, def, a),
       a: def.giornaliera ? `${NPC_ROLES.scrivano.name} o ${NPC_ROLES.guida.name}` : NPC_ROLES[def.a].name,
     };
     if (a) v.dove = this.doveMissione(p, def, a);
+    if (v.ok && def.fine) v.f = def.fine;                 // che cosa dice chi la riceve, mentre dà il premio
     return v;
   },
 

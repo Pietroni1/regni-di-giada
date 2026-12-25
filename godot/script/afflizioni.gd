@@ -33,6 +33,7 @@ static func mat_goccia() -> StandardMaterial3D:
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		m.vertex_color_use_as_albedo = true
 		m.albedo_texture = Equip.alone()
+		m.billboard_keep_scale = true          # vedi Equip.mat_fumo
 		_mat_goccia = m
 	return _mat_goccia
 
@@ -238,6 +239,7 @@ func _crea(tipo: String) -> Node3D:
 			fi.initial_velocity_min = 0.8
 			fi.initial_velocity_max = 1.8
 			fi.gravity = Vector3(0, 1.5, 0)
+			Equip.a_lingue(fi, Vector2(0.26, 0.48), Color(1.0, 0.45, 0.08))
 		_:
 			# marchio: una stella viola che ruota piano sopra la testa, con un filo di fumo scuro
 			g.set_meta("giro", 1.6)

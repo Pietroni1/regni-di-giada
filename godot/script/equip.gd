@@ -1,6 +1,6 @@
 class_name Equip
 ## Armi in mano ed effetti dell'equipaggiamento: forma delle armi per tipo e grado, presa calcolata sulla posa a riposo,
-## scia dei colpi, bagliore e particelle per livello di potenziamento, aura dell'armatura e cerchio di rune.
+## scia dei colpi, bagliore e particelle per livello di potenziamento, aura dell'armatura.
 
 ## Livelli di potenziamento dell'arma: dal più alto. c1/c2 = colori, quante = particelle.
 const LIVELLI := [
@@ -12,7 +12,9 @@ const LIVELLI := [
 const RARITA := [Color(0, 0, 0, 0), Color(0.42, 0.85, 0.42), Color(0.35, 0.63, 1.0), Color(0.75, 0.44, 1.0), Color(1.0, 0.6, 0.19)]
 
 static var _alone: GradientTexture2D = null
+static var _favilla: GradientTexture2D = null
 static var _mat_particella: StandardMaterial3D = null
+static var _mat_soffice: StandardMaterial3D = null
 
 
 ## Macchia luminosa morbida per particelle e bagliori.
@@ -31,7 +33,29 @@ static func alone() -> GradientTexture2D:
 	return _alone
 
 
-static func mat_particella() -> StandardMaterial3D:
+## Una favilla: un punto netto con un alone appena accennato. Con la macchia morbida le scintille attorno alle figure erano pallini sfocati.
+static func favilla() -> GradientTexture2D:
+	if _favilla == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.17, 0.28, 0.55, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.30), Color(1, 1, 1, 0.08), Color(1, 1, 1, 0)])
+		_favilla = GradientTexture2D.new()
+		_favilla.gradient = g
+		_favilla.fill = GradientTexture2D.FILL_RADIAL
+		_favilla.fill_from = Vector2(0.5, 0.5)
+		_favilla.fill_to = Vector2(1.0, 0.5)
+		_favilla.width = 64
+		_favilla.height = 64
+	return _favilla
+
+
+## La pelle delle particelle che fanno luce. Fino a trenta centimetri sono faville nette; più grandi (vampe, sbuffi) restano macchie morbide.
+static func mat_particella(misura := 0.1) -> StandardMaterial3D:
+	if misura >= 0.3:
+		if _mat_soffice == null:
+			_mat_soffice = mat_particella().duplicate()
+			_mat_soffice.albedo_texture = alone()
+		return _mat_soffice
 	if _mat_particella == null:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -39,7 +63,7 @@ static func mat_particella() -> StandardMaterial3D:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = alone()
+		m.albedo_texture = favilla()
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		_mat_particella = m
 	return _mat_particella
@@ -78,6 +102,27 @@ static func tema(tipo: String, up: int) -> Dictionary:
 	return {"nome": l.nome, "stile": stile, "c1": c[0], "c2": c[1], "quante": l.quante, "passo": passo}
 
 
+## Uno sbuffo di fumo, a fiocchi e con gli orli sfilacciati: con la sfumatura tonda dell'alone il fumo scuro ai piedi sembrava
+## una palla nera.
+static var _tex_fumo: ImageTexture = null
+static func sbuffo() -> ImageTexture:
+	if _tex_fumo == null:
+		var n := 96
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var rumore := FastNoiseLite.new()
+		rumore.seed = 7
+		rumore.frequency = 0.034
+		rumore.fractal_octaves = 4
+		for y in range(n):
+			for x in range(n):
+				var r := (Vector2(x + 0.5, y + 0.5) / n * 2.0 - Vector2.ONE).length()
+				var f := clampf(rumore.get_noise_2d(x, y) * 0.9 + 0.5, 0.0, 1.0)
+				var a := smoothstep(1.05, 0.1, r + (0.5 - f) * 0.9) * smoothstep(0.18, 0.72, f) * smoothstep(1.0, 0.66, r)
+				img.set_pixel(x, y, Color(1, 1, 1, a * 0.8))
+		_tex_fumo = ImageTexture.create_from_image(img)
+	return _tex_fumo
+
+
 ## Materiale per il fumo (non additivo: resta scuro sopra gli sfondi chiari).
 static var _mat_fumo: StandardMaterial3D = null
 static func mat_fumo() -> StandardMaterial3D:
@@ -87,10 +132,26 @@ static func mat_fumo() -> StandardMaterial3D:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = alone()
+		m.albedo_texture = sbuffo()
+		# senza, le particelle non ancora nate si vedono: nere, opache e tutte nell'origine del corpo (era la «palla nera»)
+		m.billboard_keep_scale = true
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		_mat_fumo = m
 	return _mat_fumo
+
+
+## Fumo che sta rasente a terra: si dirada prima di toccarla, sennò il cartello che entra nel suolo si vede tagliato in una riga dritta. `alto` è quanto il nodo `p` sta sopra
+## al terreno, in metri del mondo.
+static var _bassi := {}
+static func fumo_basso(p: CPUParticles3D, alto: float) -> void:
+	var chiave := roundi(alto * 20.0)
+	if not _bassi.has(chiave):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/fumo_basso.gdshader")
+		m.set_shader_parameter("sbuffo", sbuffo())
+		m.set_shader_parameter("alto", chiave / 20.0)
+		_bassi[chiave] = m
+	p.material_override = _bassi[chiave]
 
 
 ## Particelle generiche degli effetti (colore che sfuma da c1 a c2 e sparisce).
@@ -99,7 +160,7 @@ static func particelle(genitore: Node3D, quante: int, misura: float, vita: float
 	var q := QuadMesh.new()
 	q.size = Vector2(misura, misura)
 	p.mesh = q
-	p.material_override = mat_fumo() if fumo else mat_particella()
+	p.material_override = mat_fumo() if fumo else mat_particella(misura)
 	p.amount = maxi(1, quante)
 	p.lifetime = vita
 	p.local_coords = false
@@ -111,9 +172,44 @@ static func particelle(genitore: Node3D, quante: int, misura: float, vita: float
 	g.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
 	g.colors = PackedColorArray([Color(c1.r, c1.g, c1.b, 0.0), Color(c1.r, c1.g, c1.b, alfa), Color(c2.r, c2.g, c2.b, 0.0)])
 	p.color_ramp = g
+	if fumo:                     # ogni sbuffo per conto suo: girato, si allarga mentre sale
+		p.angle_min = -180.0
+		p.angle_max = 180.0
+		p.angular_velocity_min = -28.0
+		p.angular_velocity_max = 28.0
+		var cresce := Curve.new()
+		cresce.max_value = 2.0
+		cresce.add_point(Vector2(0.0, 0.55))
+		cresce.add_point(Vector2(1.0, 1.75))
+		p.scale_amount_curve = cresce
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	genitore.add_child(p)
 	return p
+
+
+## Dei due colori di un tema quello più carico: una fiamma del colore chiaro pare una piuma, o cera.
+static func _acceso(a: Color, b: Color) -> Color:
+	return a if a.s >= b.s else b
+
+
+## Fa di un getto di particelle un fuoco: lingue strappate in punta (fx_lingua) al posto delle faville. `misura`: larga e alta, in metri.
+static func a_lingue(p: CPUParticles3D, misura: Vector2, colore: Color) -> void:
+	var q := p.mesh as QuadMesh
+	q.size = misura
+	q.center_offset.y = misura.y * 0.5 - 0.18         # la base nel punto dove nasce (fx_lingua la alza di 0,18): più giù la tagliava il terreno, dritta
+	p.material_override = Effetti.mat_lingua()
+	p.color_ramp = Effetti._brace(colore)
+	p.angle_min = 0.0
+	p.angle_max = 180.0                      # non gira: è il seme della lingua
+
+
+## Fa di un getto di particelle scintille che schizzano: strisce sottili lungo la loro corsa (fx_favilla). `lunga` in metri.
+static func a_strisce(p: CPUParticles3D, larga: float, lunga: float) -> void:
+	(p.mesh as QuadMesh).size = Vector2(larga, 1.0)
+	p.scale_amount_min = lunga * 0.5
+	p.scale_amount_max = lunga
+	p.particle_flag_align_y = true
+	p.material_override = Effetti.mat_favilla()
 
 
 ## Saette che guizzano fra due punti (o, con raggio > 0, attorno a un corpo): nastri sottili rifatti più volte al secondo.
@@ -152,6 +248,8 @@ class Saette:
 		im.clear_surfaces()
 		if randf() < 0.25:
 			return              # un attimo di buio: il guizzo
+		var cam := get_viewport().get_camera_3d()
+		var occhio := to_local(cam.global_position) if cam != null else Vector3(0, 0, 10)
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		for k in range(quante):
 			var da := a
@@ -160,22 +258,48 @@ class Saette:
 				var ang := randf() * TAU
 				da = Vector3(cos(ang) * raggio, randf_range(0.1, 0.9), sin(ang) * raggio)
 				verso = da + Vector3(randf_range(-0.25, 0.25), randf_range(0.5, 1.1), randf_range(-0.25, 0.25))
-			var prec := da
-			var n := 6
-			for i in range(1, n + 1):
-				var p := da.lerp(verso, float(i) / n)
-				if i < n:
-					p += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * ampiezza
-				# si assottiglia verso la punta; attorno all'anima chiara un alone largo e tenue nel colore del tema
-				var fine := 1.0 - 0.6 * float(i) / n
-				for strato in [[spessore * 3.2 * fine, Color(tinta.r, tinta.g, tinta.b, 0.22)], [spessore * fine, _anima]]:
-					for lato in [Vector3(1, 0.2, 0.3).normalized(), Vector3(-0.3, 0.2, 1).normalized()]:
-						var w: Vector3 = (p - prec).cross(lato).normalized() * float(strato[0])
-						for vv in [prec - w, prec + w, p + w, prec - w, p + w, p - w]:
-							im.surface_set_color(strato[1])
-							im.surface_add_vertex(vv)
-				prec = p
+			var pt := _spezza(da, verso, ampiezza, 3 if raggio > 0.0 else 4)
+			_nastro(im, pt, spessore, occhio)
+			if randf() < 0.7:         # un ramo che scappa di lato e muore presto
+				var i := randi_range(int(pt.size() * 0.25), int(pt.size() * 0.7))
+				var via := (verso - da) * randf_range(0.18, 0.34) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * ampiezza * 1.6
+				_nastro(im, _spezza(pt[i], pt[i] + via, ampiezza * 0.5, 2), spessore * 0.55, occhio)
 		im.surface_end()
+
+	## La strada del fulmine: si spezza a metà, e poi ogni metà ancora, sempre di meno.
+	func _spezza(da: Vector3, verso: Vector3, quanto: float, volte: int) -> PackedVector3Array:
+		var pt := PackedVector3Array([da, verso])
+		var asse := (verso - da).normalized()
+		for v in range(volte):
+			var fitti := PackedVector3Array()
+			for i in range(pt.size() - 1):
+				var fuori := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * quanto
+				fitti.append(pt[i])
+				fitti.append((pt[i] + pt[i + 1]) * 0.5 + fuori - asse * fuori.dot(asse) * 0.7)
+			fitti.append(pt[pt.size() - 1])
+			pt = fitti
+			quanto *= 0.52
+		return pt
+
+	## Un nastro continuo rivolto a chi guarda: l'alone sfuma ai lati, in mezzo corre l'anima chiara, e in punta si assottiglia.
+	func _nastro(im: ImmediateMesh, pt: PackedVector3Array, grosso: float, occhio: Vector3) -> void:
+		var n := pt.size()
+		var lati := PackedVector3Array()
+		for i in range(n):
+			var verso := pt[mini(i + 1, n - 1)] - pt[maxi(i - 1, 0)]
+			lati.append(verso.cross(occhio - pt[i]).normalized() * grosso * (1.0 - 0.72 * pow(float(i) / (n - 1), 1.5)))
+		var mezzo := Color(tinta.r, tinta.g, tinta.b, 0.34)
+		var niente := Color(tinta.r, tinta.g, tinta.b, 0.0)
+		for i in range(n - 1):
+			var p := pt[i]
+			var q := pt[i + 1]
+			for s: float in [-4.2, 4.2]:
+				for v: Array in [[p, mezzo], [p + lati[i] * s, niente], [q + lati[i + 1] * s, niente], [p, mezzo], [q + lati[i + 1] * s, niente], [q, mezzo]]:
+					im.surface_set_color(v[1])
+					im.surface_add_vertex(v[0])
+			for v: Vector3 in [p - lati[i], p + lati[i], q + lati[i + 1], p - lati[i], q + lati[i + 1], q - lati[i + 1]]:
+				im.surface_set_color(_anima)
+				im.surface_add_vertex(v)
 
 
 ## Tiene un'arma lunga (il bastone) quasi a piombo anche se la mano si inclina: così resta dritta a fianco del corpo.
@@ -183,6 +307,7 @@ class Piombo:
 	extends Node3D
 	var quanto := 0.85
 	var locale := Basis.IDENTITY       # orientamento «in mano» quando quanto = 0
+	var volta := 0.0                   # di quanto gira su sé stessa mentre un gesto la comanda: un'arma col filo da un'altra parte (Personaggio.arma_lunga)
 
 	func _process(_dt: float) -> void:
 		var g := get_parent() as Node3D
@@ -195,7 +320,10 @@ class Piombo:
 		av = av.normalized()
 		var dritto := Basis(Vector3.UP.cross(av).normalized(), Vector3.UP, av)
 		var sc := g.global_basis.get_scale()
-		global_basis = Basis(in_mano.get_rotation_quaternion().slerp(dritto.get_rotation_quaternion(), quanto)).scaled(sc)
+		var q := in_mano.get_rotation_quaternion().slerp(dritto.get_rotation_quaternion(), quanto)
+		if volta != 0.0:
+			q = q * Quaternion(Vector3.UP, volta * clampf(1.0 - quanto / 0.85, 0.0, 1.0))
+		global_basis = Basis(q).scaled(sc)
 
 
 # ------------------------------------------------------------------ presa
@@ -249,6 +377,7 @@ class Corda:
 	var mano: Node3D = null            # nodo della mano destra (la corda va lì quando si tira)
 	var arco: Node3D = null
 	var tiro := 0.0
+	var in_mano := false               # la freccia è nella mano destra (la prende, la porta alla corda), anche prima di tirare
 	var _su: MeshInstance3D
 	var _giu: MeshInstance3D
 	var _freccia: Node3D
@@ -303,15 +432,36 @@ class Corda:
 		_freccia.visible = false
 		add_child(_freccia)
 
+	## Corda e freccia seguono le mani: si mettono quando lo scheletro ha finito la posa di questo fotogramma. In `_process` si leggeva
+	## la mano del fotogramma prima: quando corre, la freccia restava 15-25 cm indietro.
+	func _ready() -> void:
+		var n: Node = mano
+		while n != null and not n is Skeleton3D:
+			n = n.get_parent()
+		if n != null:
+			(n as Skeleton3D).skeleton_updated.connect(_segui)
+			set_process(false)
+
 	func _process(_dt: float) -> void:
+		_segui()
+
+	func _segui() -> void:
 		var riposo := (alto + basso) * 0.5
 		var p := riposo
 		if tiro > 0.001 and mano != null and arco != null and mano.is_inside_tree():
 			p = riposo.lerp(arco.to_local(mano.global_position), tiro)
 		_segmento(_su, alto, p)
 		_segmento(_giu, p, basso)
-		_freccia.visible = tiro > 0.05
+		_freccia.visible = tiro > 0.05 or in_mano
 		_freccia.position = p
+		_freccia.basis = Basis.IDENTITY
+		if in_mano and tiro <= 0.05 and mano != null and mano.is_inside_tree():
+			# non ancora incoccata: la tiene la mano, e la punta cerca l'arco man mano che ci arriva
+			_freccia.position = arco.to_local(mano.global_position)
+			var verso := (Vector3(0, 0, 0.1) - _freccia.position)
+			var sua := (arco.global_basis.inverse() * mano.global_basis.y).normalized()
+			var d := sua.slerp(verso.normalized(), smoothstep(0.75, 0.3, verso.length())) if verso.length() > 0.05 else sua
+			_freccia.basis = Basis(Quaternion(Vector3(0, 0, 1), d.normalized()))
 
 	func _segmento(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 		var d := b - a
@@ -372,7 +522,7 @@ static func metti(sk: Skeleton3D, tipo: String, grado: int) -> Array:
 			p.rotation.z = deg_to_rad(RZ.staff)
 			var gira: Node3D = Forme.bastone(p, grado, 1.14)
 			if gira != null and grado >= 2:
-				var tw := p.create_tween().set_loops()
+				var tw := gira.create_tween().set_loops()          # (legata a chi gira: tolto lui, finisce anche lei)
 				tw.tween_property(gira, "rotation:y", TAU, 9.0 - grado).from(0.0)
 			armi.append(p)
 	return armi
@@ -396,7 +546,12 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 	# la lama si accende
 	for n in arma.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		if mi != null and mi.has_meta(Forme.ACCENDI) and mi.material_override is StandardMaterial3D:
+		if mi != null and mi.has_meta(Forme.ACCENDI) and mi.material_override is ShaderMaterial:
+			var ms: ShaderMaterial = mi.material_override.duplicate()
+			ms.set_shader_parameter("brace", colore)
+			ms.set_shader_parameter("brace_forza", 0.45 if l.is_empty() else (0.8 + 0.13 * (up - 7)))
+			mi.material_override = ms
+		elif mi != null and mi.has_meta(Forme.ACCENDI) and mi.material_override is StandardMaterial3D:
 			var m: StandardMaterial3D = (mi.material_override as StandardMaterial3D).duplicate()
 			m.emission_enabled = true
 			m.emission = colore
@@ -410,7 +565,7 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 	# armi corte (pugnali, guanti): meno particelle e più piccole, altrimenti coprono l'arma con una macchia bianca
 	var lunga := (punta - base).length()
 	var corta := clampf(lunga / 1.0, 0.35, 1.0)
-	var grande := (0.085 if String(l.nome) != "leggenda" else 0.11) * (0.6 + 0.4 * corta)
+	var grande := (0.085 if String(l.nome) != "leggenda" else 0.10) * (0.6 + 0.4 * corta)
 	q.size = Vector2(grande, grande)
 	p.mesh = q
 	p.material_override = mat_particella()
@@ -443,7 +598,6 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 			p.initial_velocity_max = 0.9
 			p.spread = 25.0
 			p.gravity = Vector3(0, 2.6, 0)
-			q.size = Vector2(grande * 1.5, grande * 1.5)
 		"astrale":      # polvere di stelle che scende lenta
 			p.lifetime = 1.3
 			p.initial_velocity_max = 0.12
@@ -454,6 +608,11 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 	sf.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
 	sf.colors = PackedColorArray([Color(l.c1.r, l.c1.g, l.c1.b, 0.0), Color(l.c1.r, l.c1.g, l.c1.b, 0.85), Color(l.c2.r, l.c2.g, l.c2.b, 0.0)])
 	p.color_ramp = sf
+	if stile == "fulmine":
+		a_strisce(p, 0.055, 0.26)
+	elif stile == "fiamma":
+		a_lingue(p, Vector2(0.17, 0.23) * (0.8 + 0.10 * passo), _acceso(l.c1, l.c2))
+		p.amount = maxi(6, int(p.amount * 0.6))
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arma.add_child(p)
 	# lo strato proprio della classe
@@ -473,84 +632,55 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 			fumo.gravity = Vector3(0, 0.5, 0)
 			fumo.initial_velocity_max = 0.15
 		"fiamma":
-			if passo >= 2:
-				# anello di chi che ruota attorno al pugno / all'arma
-				var perno := Node3D.new()
-				perno.position = centro
-				arma.add_child(perno)
-				for k in range(3):
-					var br := particelle(perno, 10, 0.07, 0.35, l.c2, l.c1, 0.9)
-					br.position = Vector3(cos(TAU * k / 3.0), 0, sin(TAU * k / 3.0)) * 0.2
-					br.initial_velocity_max = 0.03
-				var giro := arma.create_tween().set_loops()
-				giro.tween_property(perno, "rotation:y", TAU, 0.8).from(0.0)
+			if passo >= 2:          # tre comete di chi che girano attorno al pugno (o all'arma)
+				var chi := Comete.crea("chi", [Comete.cometa(0.19, 0.0, 1.25, 0.0, 0.26, 0.022, 0.05, Vector2(0.2, 0.0), 0.0),
+						Comete.cometa(0.19, 0.0, 1.25, 0.333, 0.26, 0.022, 0.05, Vector2(0.2, 0.0), 1.0), Comete.cometa(0.19, 0.0, 1.25, 0.667, 0.26, 0.022, 0.05, Vector2(0.2, 0.0), 0.0)], l.c2, l.c1, 34.0)
+				chi.position = centro
+				arma.add_child(chi)
 		"astrale":
-			# stelle in orbita attorno alla cima
+			# comete in orbita attorno alla cima, ognuna sulla sua strada
+			var strade: Array = []
 			for k in range(2 + passo):
-				var perno := Node3D.new()
-				perno.position = punta
-				perno.rotation = Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
-				arma.add_child(perno)
-				var st := particelle(perno, 12, 0.07, 0.6, l.c2, l.c1, 0.95)
-				st.position = Vector3(0.22 + 0.05 * k, 0, 0)
-				st.initial_velocity_max = 0.02
-				var giro := arma.create_tween().set_loops()
-				giro.tween_property(perno, "rotation:y", TAU * (1.0 if k % 2 == 0 else -1.0), 1.6 + 0.4 * k).from(TAU * k / 5.0)
-	# alone attorno alla lama
+				var verso := 1.0 if k % 2 == 0 else -1.0
+				strade.append(Comete.cometa(0.24 + 0.055 * k, 0.0, verso / (1.7 + 0.45 * k), k / 5.0, 0.24, 0.020, 0.062, Vector2(0.50 * sin(k * 2.4), 0.50 * cos(k * 2.4)), float(k % 2)))
+			var cima := Comete.crea("cima%d" % passo, strade, l.c1, l.c2)
+			cima.position = punta
+			arma.add_child(cima)
+	# alone attorno alla lama: steso lungo l'arma (sulle armi corte più tenue)
 	var al := MeshInstance3D.new()
 	var qa := QuadMesh.new()
 	var largo: float = arma.get_meta("largo", 0.5)
-	var lungo_y := absf(punta.y - base.y) > absf(punta.z - base.z)
-	qa.size = Vector2(largo, (punta - base).length() * 1.25) if lungo_y else Vector2(largo, largo)
+	qa.size = Vector2(largo, maxf(largo, lunga * 1.25))
 	al.mesh = qa
-	var ma := StandardMaterial3D.new()
-	ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ma.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ma.albedo_texture = alone()
-	ma.albedo_color = Color(l.c1.r, l.c1.g, l.c1.b, (0.22 + 0.04 * (up - 7)) * (0.4 if lunga < 0.6 else 1.0))     # armi corte: alone più tenue
-	ma.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	ma.billboard_keep_scale = true
-	ma.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var ma := ShaderMaterial.new()
+	ma.shader = preload("res://shader/alone_arma.gdshader")
+	var vampa := lunga >= 0.6 and tipo != "bow" and tipo != "staff"
+	ma.set_shader_parameter("colore", Color(l.c1.r, l.c1.g, l.c1.b, 0.30 + 0.05 * (up - 7) if vampa else (0.22 + 0.04 * (up - 7)) * (0.4 if lunga < 0.6 or tipo == "bow" else 1.0)))
+	ma.set_shader_parameter("colore2", l.c2)
+	ma.set_shader_parameter("affila", 1.0 if vampa else 0.0)
 	al.material_override = ma
-	al.position = centro
+	al.transform = Transform3D(Basis(Quaternion(Vector3.UP, (punta - base).normalized())), centro) if lunga > 0.01 else Transform3D(Basis.IDENTITY, centro)
 	al.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arma.add_child(al)
 	if con_luce and up >= 9:
 		var luce := OmniLight3D.new()
-		luce.light_color = l.c1
-		luce.light_energy = 0.6 + 0.07 * (up - 9)
-		luce.omni_range = 3.5
+		# le armi corte stanno a un palmo dal corpo, e sono due: con la luce di una spada la figura diventava tutta verde
+		luce.light_color = (l.c1 as Color).lerp(Color.WHITE, 0.3)
+		luce.light_energy = (0.6 + 0.07 * (up - 9)) * (0.3 if lunga < 0.6 else 0.75)
+		luce.omni_range = 2.2 if lunga < 0.6 else 3.5
+		luce.omni_attenuation = 0.4          # senza il picco a un palmo dalla lama: in sella la spada sta sulle gambe, e tingeva il petto
+		luce.light_specular = 0.3
 		luce.position = centro
 		arma.add_child(luce)
 	if String(l.nome) == "leggenda" and lunga >= 0.6:
-		# due spirali che salgono lungo la lama (solo sulle armi lunghe)
-		for k in range(2):
-			var perno := Node3D.new()
-			perno.position = base
-			arma.add_child(perno)
-			var sfera := CPUParticles3D.new()
-			var q2 := QuadMesh.new()
-			q2.size = Vector2(0.06, 0.06)
-			sfera.mesh = q2
-			sfera.material_override = mat_particella()
-			sfera.amount = 14
-			sfera.lifetime = 0.5
-			sfera.local_coords = false
-			sfera.gravity = Vector3.ZERO
-			sfera.initial_velocity_max = 0.05
-			var g2 := Gradient.new()
-			g2.colors = PackedColorArray([Color(l.c2.r, l.c2.g, l.c2.b, 0.6), Color(l.c1.r, l.c1.g, l.c1.b, 0.0)])
-			sfera.color_ramp = g2
-			sfera.position = Vector3(0.13, 0, 0)
-			perno.add_child(sfera)
-			var gira := arma.create_tween().set_loops()
-			gira.tween_property(perno, "rotation:y", TAU * (1.0 if k == 0 else -1.0), 0.9).from(float(k) * PI)
-			var sale := arma.create_tween().set_loops()
-			sale.tween_property(perno, "position", punta, 1.3).from(base)
+		# due comete che salgono a spirale lungo la lama (solo sulle armi lunghe)
+		var sale := Comete.crea("lama%d" % roundi(lunga * 20.0), [Comete.cometa(0.12, 0.0, 1.1, 0.0, 0.42, 0.018, 0.05, Vector2.ZERO, 0.0, lunga, 1.5),
+				Comete.cometa(0.12, 0.0, 1.1, 0.5, 0.42, 0.018, 0.05, Vector2.ZERO, 1.0, lunga, 1.5)], l.c1, l.c2)
+		sale.transform = Transform3D(Basis(Quaternion(Vector3.UP, (punta - base).normalized())), base)
+		arma.add_child(sale)
 
 
-## Aura dell'armatura: scintille che salgono dal +9 (o dalla rarità Epica), cerchio di rune al +15 o Leggendaria.
+## Aura dell'armatura: scintille che salgono dal +9 (o dalla rarità Epica), oggetti attorno alle caviglie dal +12 (segno_passi.gd), di più al +15 o Leggendaria.
 static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> void:
 	# il potenziamento dell'armatura decide il passo; una rarità alta vale come un potenziamento
 	var vale := maxi(bu, 15 if br >= 4 else (9 if br >= 3 else 0))
@@ -560,8 +690,10 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 	var passo := int(l.passo)
 	var c1: Color = l.c1
 	var c2: Color = l.c2
+	# ciò che sta a terra ha un nodo suo: in sella resta sul terreno, sotto il cavallo (Personaggio.segni_a_terra)
+	var terra: Node3D = (corpo as Personaggio).terra() if corpo is Personaggio else corpo
 	# base comune: scintille che salgono attorno ai piedi
-	var p := particelle(corpo, 10 + 9 * passo, 0.1, 1.6, c1, c2, 0.85)
+	var p := particelle(terra, 10 + 5 * passo, 0.085, 1.6, c1, c2, 0.95)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	p.emission_ring_axis = Vector3.UP
 	p.emission_ring_radius = 0.75
@@ -583,18 +715,21 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 			corpo.add_child(sa)
 			p.lifetime = 0.5
 			p.initial_velocity_max = 2.2
+			a_strisce(p, 0.05, 0.30)
 		"ombra":        # fumo scuro che striscia ai piedi
-			var fumo := particelle(corpo, 14 + 8 * passo, 0.45, 2.0, c2, Color(0.02, 0.02, 0.03), 0.5, true)
+			var fumo := particelle(terra, 14 + 8 * passo, 0.42, 2.0, c2.lerp(c1, 0.18), c2, 0.34, true)
 			fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 			fumo.emission_ring_axis = Vector3.UP
-			fumo.emission_ring_radius = 0.8
-			fumo.emission_ring_inner_radius = 0.1
+			fumo.emission_ring_radius = 0.85
+			fumo.emission_ring_inner_radius = 0.45        # attorno ai piedi: in mezzo si ammassava in una macchia nera
 			fumo.emission_ring_height = 0.1
 			fumo.position.y = 0.15
 			fumo.gravity = Vector3(0, 0.25, 0)
 			fumo.initial_velocity_max = 0.2
+			fumo_basso(fumo, 0.15)
 		"fiamma":       # fiamme del chi che salgono dal suolo
-			var f := particelle(corpo, 16 + 10 * passo, 0.22, 0.8, c1, c2, 0.7)
+			var f := particelle(terra, 12 + 6 * passo, 0.22, 0.75, c1, c2, 0.7)
+			a_lingue(f, Vector2(0.24, 0.32) * (0.85 + 0.08 * passo), _acceso(c1, c2))
 			f.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 			f.emission_ring_axis = Vector3.UP
 			f.emission_ring_radius = 0.7
@@ -603,35 +738,31 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 			f.position.y = 0.1
 			f.direction = Vector3.UP
 			f.spread = 8.0
-			f.initial_velocity_min = 0.8
-			f.initial_velocity_max = 1.8
-			f.gravity = Vector3(0, 1.5, 0)
-		"astrale":      # stelle in orbita attorno al busto
-			# corona di luci che brillano a terra e sopra la testa
-			for quota in [0.08, 2.5]:
-				var cor := particelle(corpo, 22 + 10 * passo, 0.11, 1.0, c1, c2, 0.9)
-				cor.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-				cor.emission_ring_axis = Vector3.UP
-				cor.emission_ring_radius = 0.95 if quota < 1.0 else 0.5
-				cor.emission_ring_inner_radius = 0.9 if quota < 1.0 else 0.45
-				cor.emission_ring_height = 0.02
-				cor.position.y = quota
-				cor.initial_velocity_max = 0.03
-			for k in range(3 + passo):
-				var perno := Node3D.new()
-				perno.position.y = 0.7 + 0.32 * k
-				corpo.add_child(perno)
-				var st := particelle(perno, 14, 0.12, 0.4, c2, c1, 1.0)      # vita breve: una scia corta, non una fascia
-				st.position = Vector3(0.7, 0, 0)
-				st.initial_velocity_max = 0.02
-				var giro := corpo.create_tween().set_loops()
-				giro.tween_property(perno, "rotation:y", TAU * (1.0 if k % 2 == 0 else -1.0), 2.4 + 0.5 * k).from(TAU * k / 4.0)
+			f.initial_velocity_min = 0.3
+			f.initial_velocity_max = 0.9
+			f.gravity = Vector3(0, 0.8, 0)
+		"astrale":      # comete attorno al busto, e una costellazione per diadema
+			# (a terra ci sono le lune: SegnoPassi)
+			var cose: Array = []
+			for k in range(2 + passo):
+				var verso := 1.0 if k % 2 == 0 else -1.0
+				cose.append(Comete.cometa(0.74 + 0.05 * (k % 3), 0.78 + 0.34 * k, verso / (2.7 + 0.5 * k), k / 4.0, 0.20, 0.024, 0.075, Vector2(0.13 * sin(k * 2.1), 0.13 * cos(k * 2.1)), float(k % 2)))
+			var stelle: Array = []
+			var n := 7 + 2 * passo                    # sopra la testa le punte della corona sono stelle, unite da un filo
+			var su := [0.10, 0.02, 0.13, 0.055, 0.16, 0.0, 0.085, 0.12, 0.03, 0.15, 0.05, 0.11, 0.01]     # storta come una costellazione: alta e bassa a turno era una dentellatura
+			for i in range(n):
+				var h: float = su[i % su.size()]
+				stelle.append([(i + 0.22 * sin(i * 5.1)) / n, 2.36 + h, 0.040 + 0.30 * h])
+			cose.append(Comete.costellazione(0.30, 0.045, stelle, true, 0.0045))
+			corpo.add_child(Comete.crea("busto%d" % passo, cose, c1, c2))
 	if passo >= 2:
-		corpo.add_child(cerchio_rune(1.2 if passo == 2 else 1.5, c1, true))
+		var segno := SegnoPassi.crea(String(l.stile), c1, c2, passo)      # oggetti veri attorno alle caviglie, uno per classe
+		if segno != null:
+			segno.chi = corpo as Personaggio
+			terra.add_child(segno)
 
 
-## Cerchio di rune a terra. fisso = resta acceso (aure); altrimenti chi lo crea anima il parametro «fase».
-## Aura di classe: cerchio a terra che gira e un motivo proprio per classe attorno al corpo. Resta finché è accesa.
+## I colori e il motivo delle aure di classe: gli oggetti che girano attorno al corpo li fa `Tecniche.aura`.
 const AURE := {
 	"grido_guerra": {"c1": Color(1.0, 0.3, 0.12), "c2": Color(1.0, 0.78, 0.25), "stile": "guerra"},
 	"velo_ombra": {"c1": Color(0.5, 0.25, 0.85), "c2": Color(0.7, 1.0, 0.35), "stile": "ombra"},
@@ -639,100 +770,7 @@ const AURE := {
 	"benedizione_astri": {"c1": Color(0.55, 0.75, 1.0), "c2": Color(1.0, 0.95, 0.75), "stile": "astri"},
 }
 
-static func aura_classe(id: String) -> Node3D:
-	if not AURE.has(id):
-		return null
-	var a: Dictionary = AURE[id]
-	var c1: Color = a.c1
-	var c2: Color = a.c2
-	var radice := Node3D.new()
-	if String(a.stile) != "ombra":      # l'Ombra non ha segni a terra: solo fumo e gocce (richiesta dell'autore)
-		var cerchio := cerchio_rune(1.35, c1, false)
-		cerchio.position.y = 0.14
-		radice.add_child(cerchio)
-	# scintille che salgono dal cerchio
-	var p := particelle(radice, 16, 0.09, 1.5, c1, c2, 0.8)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	p.emission_ring_axis = Vector3.UP
-	p.emission_ring_radius = 0.95
-	p.emission_ring_inner_radius = 0.7
-	p.emission_ring_height = 0.1
-	p.position.y = 0.15
-	p.direction = Vector3.UP
-	p.spread = 8.0
-	p.initial_velocity_min = 0.6
-	p.initial_velocity_max = 1.3
-	p.gravity = Vector3(0, 0.3, 0)
-	match String(a.stile):
-		"guerra":       # lingue rosso-oro che salgono come stendardi
-			var f := particelle(radice, 40, 0.34, 1.0, c1, c2, 0.7)
-			f.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-			f.emission_ring_axis = Vector3.UP
-			f.emission_ring_radius = 0.75
-			f.emission_ring_inner_radius = 0.55
-			f.emission_ring_height = 0.1
-			f.position.y = 0.1
-			f.direction = Vector3.UP
-			f.spread = 4.0
-			f.initial_velocity_min = 1.6
-			f.initial_velocity_max = 2.6
-			f.gravity = Vector3.ZERO
-		"ombra":        # fumo scuro che striscia e sale lungo le gambe
-			var fumo := particelle(radice, 22, 0.5, 2.0, c1, Color(0.02, 0.02, 0.03), 0.5, true)
-			fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-			fumo.emission_ring_axis = Vector3.UP
-			fumo.emission_ring_radius = 0.85
-			fumo.emission_ring_inner_radius = 0.1
-			fumo.emission_ring_height = 0.1
-			fumo.position.y = 0.2
-			fumo.gravity = Vector3(0, 0.35, 0)
-			fumo.initial_velocity_max = 0.25
-		"drago":        # fiamme del chi tutto attorno
-			var fi := particelle(radice, 30, 0.24, 0.8, c1, c2, 0.65)
-			fi.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-			fi.emission_ring_axis = Vector3.UP
-			fi.emission_ring_radius = 0.7
-			fi.emission_ring_inner_radius = 0.4
-			fi.emission_ring_height = 0.1
-			fi.position.y = 0.1
-			fi.direction = Vector3.UP
-			fi.spread = 10.0
-			fi.initial_velocity_min = 1.2
-			fi.initial_velocity_max = 2.2
-			fi.gravity = Vector3(0, 1.5, 0)
-		"astri":        # stelle in orbita a mezz'altezza e una corona sopra la testa
-			var giro := Giro.new()
-			giro.position.y = 1.1
-			radice.add_child(giro)
-			for i in range(5):
-				var s := MeshInstance3D.new()
-				var sm := SphereMesh.new()
-				sm.radius = 0.05
-				sm.height = 0.1
-				sm.radial_segments = 8
-				sm.rings = 4
-				s.mesh = sm
-				var m := StandardMaterial3D.new()
-				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				m.albedo_color = c2
-				s.material_override = m
-				s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				var ang := TAU * i / 5.0
-				s.position = Vector3(cos(ang) * 0.85, sin(ang * 2.0) * 0.35, sin(ang) * 0.85)
-				giro.add_child(s)
-			var corona := cerchio_rune(0.45, c2, false)
-			corona.position.y = 2.25
-			radice.add_child(corona)
-	return radice
-
-
-## Nodo che gira piano attorno all'asse verticale (stelle dell'aura).
-class Giro:
-	extends Node3D
-	func _process(dt: float) -> void:
-		rotate_y(dt * 1.4)
-
-
+## Cerchio di rune a terra: resta solo per gli obelischi vecchi e per il rito del Tempio, finché non saranno scolpiti anche quelli.
 static func cerchio_rune(raggio: float, colore: Color, fisso: bool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -749,52 +787,113 @@ static func cerchio_rune(raggio: float, colore: Color, fisso: bool) -> MeshInsta
 
 
 # ------------------------------------------------------------------ scia dei colpi
+## Colore della scia senza potenziamenti: acciaio, ombra, fiamma, astri.
+const SCIA_DI := {"sword": Color(0.72, 0.86, 1.0), "daggers": Color(0.72, 0.42, 0.98), "fists": Color(1.0, 0.58, 0.22), "staff": Color(0.55, 0.78, 1.0)}
+const SCIA_LUNGA := Color(0.80, 0.88, 1.0)          # le armi lunghe dei mostri: acciaio, non incantesimo
+
+
 class Scia:
 	extends MeshInstance3D
-	## Nastro luminoso che segue la lama durante gli attacchi (campioni nel mondo degli ultimi istanti).
-	const VITA := 0.22
+	## La scia del colpo: una falce di luce che segue la punta dell'arma. Fra un fotogramma e l'altro la lama gira anche di
+	## 60 gradi: l'arco si ricostruisce facendo ruotare la lama fra le due pose (sennò si vedono teli squadrati), e si
+	## accende solo quando la punta corre davvero: niente veli mentre si carica il colpo.
+	var vita := 0.17
 	var arma: Node3D
-	var colore := Color(1.0, 0.95, 0.85)
 	var attiva := false
-	var _campioni: Array = []       # [base, punta, età]
-	var _im: ImmediateMesh
+	var colore := Color(0.72, 0.86, 1.0):
+		set(v):
+			colore = v
+			_mat.set_shader_parameter("colore", v)
+	var _campioni: Array = []       # [base, punta, età, forza], dal più nuovo
+	var _im := ImmediateMesh.new()
+	var _mat := ShaderMaterial.new()
+	var _chi := Vector3.INF         # dov'era il personaggio
+	## Lo scheletro da aspettare. In `_process` le ossa sono ancora quelle del fotogramma prima: con una spada non si nota, ma il ferro di un mostro fa anche due metri a
+	## fotogramma e la scia gli restava staccata dietro. Con questo la lama si prende quando lo scheletro ha finito di muoversi (come la corda dell'arco).
+	var scheletro: Skeleton3D = null
+	var _passato := 0.0             # tempo passato e non ancora disegnato
 
 	func _init() -> void:
-		_im = ImmediateMesh.new()
 		mesh = _im
 		top_level = true
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.vertex_color_use_as_albedo = true
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		material_override = m
+		_mat.shader = preload("res://shader/fx_falce.gdshader")
+		material_override = _mat
 
 	func _process(dt: float) -> void:
+		if scheletro == null:
+			_avanza(dt)
+			return
+		if not scheletro.skeleton_updated.is_connected(_ossa_ferme):
+			scheletro.skeleton_updated.connect(_ossa_ferme)          # qui e non prima: le mani che tengono l'arma si devono essere già legate allo scheletro
+		if _passato > 0.0:
+			_avanza(_passato)          # nel fotogramma prima lo scheletro non si è mosso: la scia svanisce lo stesso
+		_passato = dt
+
+	func _ossa_ferme() -> void:
+		var dt := _passato
+		_passato = 0.0
+		if dt > 0.0 and is_inside_tree():
+			_avanza(dt)
+
+	func _avanza(dt: float) -> void:
+		if not attiva and _campioni.is_empty():
+			_chi = Vector3.INF
+			return
 		global_transform = Transform3D.IDENTITY
 		for c in _campioni:
 			c[2] += dt
-		while not _campioni.is_empty() and _campioni[-1][2] > VITA:
+		while not _campioni.is_empty() and _campioni[-1][2] > vita:
 			_campioni.pop_back()
-		if attiva and is_instance_valid(arma):
-			var punti: Array = arma.get_meta("lama", [Vector3.ZERO, Vector3(0, 1, 0)])
-			var a: Vector3 = arma.global_transform * (punti[0] as Vector3)
-			var b: Vector3 = arma.global_transform * (punti[1] as Vector3)
-			if not _campioni.is_empty() and (_campioni[0][1] as Vector3).distance_to(b) > 4.0:
-				_campioni.clear()                # teletrasporto o scatto: niente scia
-			_campioni.push_front([a, b, 0.0])
+		if attiva and is_instance_valid(arma) and dt > 0.0:
+			_campiona(dt)
 		_im.clear_surfaces()
-		if _campioni.size() < 2:
-			return
+		if _campioni.size() >= 2:
+			_disegna()
+
+	## Una striscia sola: fra due pose l'impugnatura e la direzione della lama seguono una curva che tiene conto delle pose
+	## prima e dopo, così la punta disegna un arco liscio anche con tre o quattro fotogrammi per colpo.
+	func _disegna() -> void:
+		var n := _campioni.size()
 		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for i in range(_campioni.size()):
-			var c: Array = _campioni[i]
-			var f := maxf(0.0, 1.0 - float(c[2]) / VITA) * (1.0 - float(i) / _campioni.size())
-			_im.surface_set_color(Color(colore.r, colore.g, colore.b, f * 0.15))
-			_im.surface_add_vertex(c[0])
-			_im.surface_set_color(Color(colore.r, colore.g, colore.b, f * 0.9))
-			_im.surface_add_vertex(c[1])
+		for i in range(n - 1):
+			var c0: Array = _campioni[maxi(i - 1, 0)]
+			var c1: Array = _campioni[i]
+			var c2: Array = _campioni[i + 1]
+			var c3: Array = _campioni[mini(i + 2, n - 1)]
+			var d0: Vector3 = (c0[1] - c0[0]).normalized()
+			var d1: Vector3 = (c1[1] - c1[0]).normalized()
+			var d2: Vector3 = (c2[1] - c2[0]).normalized()
+			var d3: Vector3 = (c3[1] - c3[0]).normalized()
+			var lungo: float = (c1[1] - c1[0]).length()
+			var largo := maxf(lungo * 0.8, 0.45)          # artigli e pugnali sono corti: la falce resta larga mezzo metro
+			var passi := clampi(ceili(d1.angle_to(d2) / 0.07 + (c1[1] as Vector3).distance_to(c2[1]) / 0.3), 1, 16)
+			for k in range(passi + (1 if i == n - 2 else 0)):
+				var t := float(k) / passi
+				var base := (c1[0] as Vector3).cubic_interpolate(c2[0], c0[0], c3[0], t)
+				var punta := base + d1.cubic_interpolate(d2, d0, d3, t).normalized() * lungo
+				var eta := clampf(lerpf(float(c1[2]), float(c2[2]), t) / vita, 0.0, 1.0)
+				var forza := Color(1, 1, 1, lerpf(float(c1[3]), float(c2[3]), t))
+				# verso la coda la falce si assottiglia sulla punta
+				_im.surface_set_color(forza)
+				_im.surface_set_uv(Vector2(0.0, eta))
+				_im.surface_add_vertex(punta + (base - punta).normalized() * largo * (pow(1.0 - eta, 0.7) + 0.03))
+				_im.surface_set_color(forza)
+				_im.surface_set_uv(Vector2(1.0, eta))
+				_im.surface_add_vertex(punta)
 		_im.surface_end()
+
+	func _campiona(dt: float) -> void:
+		var punti: Array = arma.get_meta("lama", [Vector3.ZERO, Vector3(0, 1, 0)])
+		var a: Vector3 = arma.global_transform * (punti[0] as Vector3)
+		var b: Vector3 = arma.global_transform * (punti[1] as Vector3)
+		var chi: Vector3 = (get_parent() as Node3D).global_position
+		var mosso := Vector3.ZERO if _chi == Vector3.INF else chi - _chi
+		_chi = chi
+		if not _campioni.is_empty() and mosso.length() > 2.0:
+			_campioni.clear()                # teletrasporto o scatto: niente scia
+		if _campioni.is_empty():
+			_campioni.push_front([a, b, 0.0, 0.0])
+			return
+		var veloce := (b - (_campioni[0][1] as Vector3) - mosso).length() / dt
+		_campioni.push_front([a, b, 0.0, smoothstep(4.0, 12.0, veloce)])

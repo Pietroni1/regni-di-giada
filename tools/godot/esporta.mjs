@@ -11,6 +11,9 @@ import * as D from '../../shared/data.js';
 import * as W from '../../shared/world.js';
 import * as M from '../../shared/mappe.js';
 import { POSTURA } from '../../shared/postura.js';
+import * as A from '../../shared/aspetto.js';
+import { PRESENTAZIONI } from '../../shared/presentazioni.js';
+import { PIANTE, componiPianta } from '../../shared/prove.js';
 import { togliDraco } from './togli_draco.mjs';
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -37,21 +40,24 @@ function vegetazione() {
     if (h < 0.9) continue;
     let salta = false;
     for (const kid of W.KINGDOM_IDS) { const v = W.KINGDOMS[kid].village; if (Math.hypot(px - v.x, pz - v.z) < 52) salta = true; }
-    if (salta || Math.hypot(px - W.CENTER.x, pz - W.CENTER.z) < 40 || W.roadDistance(px, pz) < 5) continue;
+    if (salta || Math.hypot(px - W.CENTER.x, pz - W.CENTER.z) < 40 || W.roadDistance(px, pz) < 5 || W.inLuogo(px, pz, 'libero')) continue;
     const dens = W.fbm(px * 0.018, pz * 0.018, 3, 31);
+    // nelle terre morte restano pochi pini e qualche roccia (la sorte viene dalla posizione: non sposta gli altri alberi)
+    const morta = W.terraMorta(px, pz), sorte = Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1;
     const s = 0.8 + rnd() * 0.5, rot = rnd() * Math.PI * 2;
     const el = [r2(px), r2(h - 0.2), r2(pz), r2(s), r2(rot)];
+    const viva = (lista) => { if (morta > 0.35 && sorte < (lista === liste.pino ? 0.7 : 0.94) * morta) return; lista.push(el); };
     if (dens > 0.53 && r < (dens - 0.5) * 2.6) {
       const ovest = px < -60 && pz > -60, sud = pz < -90, est = px > 60 && pz > -60;
-      if (h > 16) liste.pino.push(el);
-      else if (ovest && rr < 0.45) liste.bambu.push(el);
-      else if (sud && rr < 0.35) liste.ciliegio.push(el);
-      else if (est && rr < 0.3) liste.acero.push(el);
-      else if (rr < 0.12) liste.ciliegio.push(el);
-      else liste.pino.push(el);
+      if (h > 16) viva(liste.pino);
+      else if (ovest && rr < 0.45) viva(liste.bambu);
+      else if (sud && rr < 0.35) viva(liste.ciliegio);
+      else if (est && rr < 0.3) viva(liste.acero);
+      else if (rr < 0.12) viva(liste.ciliegio);
+      else viva(liste.pino);
     } else if (r < 0.018) liste.roccia.push(el);
-    else if (r < 0.04 && h < 20) liste.cespuglio.push(el);
-    else if (r < 0.047 && h < 14) (rnd() < 0.5 ? liste.ciliegio : liste.acero).push(el);
+    else if (r < 0.04 && h < 20) viva(liste.cespuglio);
+    else if (r < 0.047 && h < 14) viva(rnd() < 0.5 ? liste.ciliegio : liste.acero);
   }
   for (const kid of W.KINGDOM_IDS) {
     const f = W.villageFrame(kid);
@@ -69,14 +75,29 @@ function vegetazione() {
 const PASSO_M = 2;
 const griglieMappe = [];
 let offsetMappe = 0;
+// quanto è ripido un punto (metri di salita per metro)
+function ripido(m, x, z) {
+  const q = (a, b) => M.altezzaMappa(m.cx + a, m.cz + b);
+  return Math.hypot(q(x + 1.5, z) - q(x - 1.5, z), q(x, z + 1.5) - q(x, z - 1.5)) / 3;
+}
 function pianteMappa(id) {
   const m = M.MAPPE[id], T = m.tema, rnd = W.mulberry32(9100 + m.terreno.seme);
   const liste = {};
   for (const sp of Object.keys(T.piante)) liste[sp] = [];
   const est = m.tipo === 'arena' ? 118 : m.raggio + 46, passo = T.fitta;
   const vuoti = [];   // spiazzi senza piante: arrivo e obelischi
-  if (m.arrivo) vuoti.push([m.arrivo.x, m.arrivo.z, 22]);
+  if (m.arrivo) vuoti.push([m.arrivo.x, m.arrivo.z, m.spoglio || 22]);
+  for (const v of m.radure || []) vuoti.push(v);
   for (const o of m.obelischi || []) vuoti.push([o[1], o[2], 10]);
+  for (const p of m.pietre || []) for (const [x, z, r] of M.piediPietra(p)) vuoti.push([x, z, r + 1.2]);
+  if (m.tipo === 'arena') for (const [forma, g, d] of [...PETALI, ...PUNTE]) vuoti.push([Math.sin(g * Math.PI / 180) * (d + 2), Math.cos(g * Math.PI / 180) * (d + 2), forma === 'petalo_largo' ? 9 : 7]);
+  if (m.citta) {
+    // niente piante sulla terrazza del tempio, lungo la via, dentro e attorno alle case
+    const C = m.citta;
+    vuoti.push([C.tempio.x, C.tempio.z, C.tempio.r + 20], [C.porta.x, C.porta.z, 14], [C.torre.x, C.torre.z, C.torre.r + 5]);
+    for (let z = C.via.z0; z <= C.via.z1; z += 8) vuoti.push([0, z, C.via.larga + 4]);
+    for (const [x, z, , w] of C.case) vuoti.push([x, z, w * 0.9]);
+  }
   for (let lx = -est; lx < est; lx += passo) for (let lz = -est; lz < est; lz += passo) {
     const px = lx + (rnd() - 0.5) * passo, pz = lz + (rnd() - 0.5) * passo;
     const r = rnd(), s = 0.8 + rnd() * 0.5, rot = rnd() * Math.PI * 2;
@@ -84,8 +105,20 @@ function pianteMappa(id) {
     if (d > est) continue;
     if (m.tipo === 'arena' && d < 84) continue;
     if (vuoti.some(([vx, vz, vr]) => Math.hypot(px - vx, pz - vz) < vr)) continue;
-    // sentiero libero dall'arrivo verso il centro (serpeggia appena)
-    if (m.arrivo && pz > m.arrivo.z && pz < 30 && Math.abs(px - Math.sin(pz * 0.03) * 10) < 5) continue;
+    // sentiero libero dall'arrivo verso il centro (nella Selva e nella Distesa è proprio quello dipinto)
+    if (m.arrivo && pz > m.arrivo.z && pz < 30 && Math.abs(px - (m.dritto ? M.stradaMappa(m, pz) : Math.sin(pz * 0.03) * 10)) < (m.dritto ? 4 : 5)) continue;
+    if (m.terreno.forma === 'lago') {
+      // le piante stanno solo sulle isole, mai su spiazzi e passerelle
+      if (M.altezzaMappa(m.cx + px, m.cz + pz) < m.terreno.acqua + 0.45) continue;
+      if (d > m.raggio - 4) {
+        // sulle rive oltre il confine solo pini, fitti: fanno da cornice
+        if (r < 0.55 && ripido(m, px, pz) < 1.05) liste.pino.push([r2(m.cx + px), r2(M.altezzaMappa(m.cx + px, m.cz + pz) - 0.2), r2(m.cz + pz), r2(s * 1.25), r2(rot)]);
+        continue;
+      }
+      if (m.terreno.spiazzi.some(([sx, sz, sr]) => Math.hypot(px - sx, pz - sz) < sr + 3)) continue;
+    }
+    // sui monti che chiudono la mappa le piante stanno sulle cime e nelle valli, non appese alle pareti
+    if (d > m.raggio && ripido(m, px, pz) > 0.95) continue;
     const dens = M.fbmMappa(px * 0.02, pz * 0.02, 3, m.terreno.seme + 31);
     let acc = 0;
     for (const [sp, p] of Object.entries(T.piante)) {
@@ -100,6 +133,95 @@ function pianteMappa(id) {
   }
   return liste;
 }
+// I petali di pietra attorno all'Arena del Loto (tools/effetti/arena.py → modelli/arena.glb; li mette godot/script/arena_loto.gd, li dipinge mappe_dipinte.py):
+// otto mazzi di tre, due davanti e uno largo dietro, fra una porta e una pagoda d'angolo. Nei varchi restano le porte, le pagode, la luna e le rupi.
+// [forma, gradi dal +z verso il +x, metri dal centro, misura, giro in più, piega in fuori (gradi)]. Tre sono spezzati, e la punta giace lì vicino.
+const PETALI = [];
+for (let q = 0; q < 4; q++) for (const [g, r, forma] of [[12, 74.8, 'petalo'], [22.5, 84.5, 'petalo_largo'], [33, 74.8, 'petalo'], [57, 74.8, 'petalo'], [67.5, 84.5, 'petalo_largo'], [78, 74.8, 'petalo']]) {
+  const n = PETALI.length, rotto = [3, 12, 20].includes(n), caso = W.mulberry32(7100 + n), t = () => caso() * 2 - 1;
+  PETALI.push([rotto ? 'petalo_rotto' : forma, q * 90 + g + t() * 0.5, r + t() * 0.4, (forma === 'petalo' ? 1.0 : 1.02) + t() * 0.045, t() * 3.5, 1.0 + t() * 2.2]);
+}
+const PUNTE = [['petalo_punta', 49.5, 84.5, 1.0], ['petalo_punta', 186.5, 86, 1.0], ['petalo_punta', 313, 83.5, 1.0]];
+function petaliMappa(m) {
+  const giu = (a, d) => { let y = 1e9; for (let i = 0; i < 8; i++) y = Math.min(y, M.altezzaMappa(m.cx + Math.sin(a) * d + Math.cos(i * 0.785) * 2.6, m.cz + Math.cos(a) * d + Math.sin(i * 0.785) * 2.6)); return y; };
+  const fuori = [];
+  for (const [forma, g, d, misura, giro = 0, piega = 0] of [...PETALI, ...PUNTE]) {
+    const a = g * Math.PI / 180;
+    fuori.push([forma, r2(m.cx + Math.sin(a) * d), r2(giu(a, d)), r2(m.cz + Math.cos(a) * d), Math.round((a + giro * Math.PI / 180) * 1000) / 1000, r2(misura), Math.round(piega * Math.PI / 1.8) / 100]);
+  }
+  return fuori;
+}
+// Le rupi che chiudono la vista: rocce scolpite (tools/effetti/rocce.py → modelli/rupi.glb) oltre il cerchio dove si cammina. Per ogni mappa le sue
+// corone: quali forme, quante, a quanti metri dal confine, quanto grandi; `lungo` = di traverso alla vista (mura, archi); `dove` = angoli scelti; `tranne` = da un angolo a un altro nessuna.
+// Le disegna godot/script/rupi.gd; i pini stanno in piedi sulle cenge misurate da rocce.py (dati/rupi.json).
+const RUPI = JSON.parse(fs.readFileSync(path.join(uscita, 'dati', 'rupi.json'), 'utf8'));
+const ACQUEDOTTO = (A => [A.da - 0.08, A.da + A.passo * (A.quante - 1) + 0.08])(M.MAPPE.vestigia.citta.acquedotto);
+const CORONE = {
+  selva: [
+    { forme: ['stelo_doppio', 'stelo_alto', 'stelo_ago', 'stelo_alto', 'stelo_largo', 'stelo_doppio'], quante: 16, da: 34, a: 52, misura: [1.05, 1.65] },
+    { forme: ['stelo_largo', 'stelo_ago', 'stelo_doppio'], quante: 10, da: 15, a: 26, misura: [0.6, 0.95] },
+  ],
+  distesa: [
+    // un secondo arco nel varco dei tavolati: ci passa la luna
+    { forme: ['arco'], dove: [5.59], da: 10, a: 10, misura: [1.7, 1.7], lungo: 1 },
+    { forme: ['bastione'], quante: 14, da: 21, a: 27, misura: [0.95, 1.4], lungo: 1 },
+    { forme: ['camino_gemelli', 'camino_alto', 'camino_alto'], quante: 13, da: 5, a: 16, misura: [0.8, 1.5] },
+  ],
+  vestigia: [
+    // dove passa l'acquedotto (`tranne`) niente mura né torri sul confine; dietro, tre torri alte sulla cresta
+    { forme: ['mura_rotte'], quante: 10, da: 5, a: 9, misura: [0.95, 1.15], lungo: 1, tranne: ACQUEDOTTO },
+    { forme: ['torre_rotta'], quante: 7, da: 12, a: 20, misura: [0.85, 1.1], tranne: ACQUEDOTTO },
+    { forme: ['torre_rotta'], dove: [-0.46, 0.66, 1.36], da: 30, a: 34, misura: [1.1, 1.3] },
+  ],
+  lago: [
+    { forme: ['salto'], dove: M.MAPPE.lago.terreno.cascate, da: 22, a: 22, misura: [0.95, 1.12], lungo: 1 },
+    { forme: ['stelo_doppio', 'stelo_ago', 'stelo_alto'], quante: 9, da: 34, a: 52, misura: [0.6, 1.0] },
+  ],
+  arena: [
+    { forme: ['stelo_alto', 'stelo_ago', 'stelo_doppio', 'stelo_largo'], quante: 12, da: 20, a: 34, misura: [0.5, 0.85] },
+  ],
+};
+// Le isole sospese sopra il Lago del Cielo Capovolto: [x, z, metri sopra l'acqua, giro, misura, 1 = ne cade un filo d'acqua]. Fuori dalla strada della luna.
+const ISOLE = {
+  lago: [[-104, 30, 30, 0.4, 1.25, 1], [116, 92, 44, 2.1, 2.0, 1], [-62, 176, 62, 3.6, 2.6, 0], [150, -46, 34, 5.0, 1.15, 0], [-150, -72, 50, 1.2, 1.7, 0], [46, 214, 88, 4.3, 1.6, 0], [-20, 128, 40, 2.8, 0.7, 0]],
+};
+function rupiMappa(id) {
+  const m = M.MAPPE[id], rnd = W.mulberry32(5200 + m.terreno.seme), R = m.tipo === 'arena' ? m.terreno.piano : m.raggio;
+  const messe = [], pezzi = [], pini = [], q = (x, z) => M.altezzaMappa(m.cx + x, m.cz + z);
+  // `piedi`: i cerchi dove tocca terra. Posata sul terreno più basso che ha sotto: mai un bordo per aria
+  const posa = (forma, x, z, giro, s, piedi, caso) => {
+    let y = 1e9;
+    for (const [px, pz, r] of piedi) { y = Math.min(y, q(px, pz)); for (let i = 0; i < 8; i++) y = Math.min(y, q(px + Math.cos(i * 0.785) * r * 0.8, pz + Math.sin(i * 0.785) * r * 0.8)); }
+    pezzi.push([forma, r2(m.cx + x), r2(y - 0.3), r2(m.cz + z), r2(giro), r2(s)]);
+    for (const [px, py, pz, ps] of RUPI[forma].cenge) {
+      if (caso() < 0.2) continue;
+      const cg = Math.cos(giro), sg = Math.sin(giro);
+      pini.push([r2(m.cx + x + (px * cg + pz * sg) * s), r2(y - 0.3 + py * s - 0.25), r2(m.cz + z + (pz * cg - px * sg) * s), r2(ps * (0.55 + 0.45 * s)), r2(caso() * 6.28)]);
+    }
+  };
+  // quelle dentro la mappa (shared/mappe.js, `pietre`), con un caso loro
+  const caso = W.mulberry32(5300 + m.terreno.seme);
+  for (const p of m.pietre || []) posa(p[0], p[1], p[2], p[3], p[4], M.piediPietra(p), caso);
+  // le pagode dell'arena (terra_lontana.gd) hanno già il loro posto
+  if (m.tipo === 'arena') for (let i = 0; i < m.porte; i++) { const a = (2 * i + 1) * Math.PI / m.porte; messe.push([Math.sin(a) * 92, Math.cos(a) * 92, 9]); }
+  for (const c of CORONE[id] || []) {
+    const quante = c.dove ? c.dove.length : c.quante;
+    for (let k = 0; k < quante; k++) for (let prova = 0; prova < 20; prova++) {
+      const forma = c.forme[k % c.forme.length], s = c.misura[0] + (c.misura[1] - c.misura[0]) * rnd(), largo = RUPI[forma].largo * s;
+      const a = c.dove ? c.dove[k] : (k + 0.1 + 0.8 * rnd()) / quante * Math.PI * 2, d = R + c.da + (c.a - c.da) * rnd();
+      const x = Math.sin(a) * d, z = Math.cos(a) * d, giro = c.lungo ? a + (rnd() - 0.5) * (c.dove ? 0.06 : 0.3) : rnd() * Math.PI * 2;
+      if (c.tranne && ((a > Math.PI ? a - 2 * Math.PI : a) > c.tranne[0] && (a > Math.PI ? a - 2 * Math.PI : a) < c.tranne[1])) break;
+      if (!c.dove && messe.some(([mx, mz, ml]) => Math.hypot(mx - x, mz - z) < (ml + largo) * 0.85)) continue;
+      messe.push([x, z, largo]);
+      posa(forma, x, z, giro, s, [[x, z, largo]], rnd);
+      break;
+    }
+  }
+  const altre = {};
+  if (ISOLE[id]) altre.isole = ISOLE[id].map(([x, z, su, giro, s, filo]) => ({ x: r2(m.cx + x), y: r2(m.terreno.acqua + su), z: r2(m.cz + z), giro, misura: s, filo, pini: RUPI.isola_sospesa.cenge.map(([px, py, pz, ps]) => [px, r2(py - 0.2), pz, r2(ps * 0.9 / Math.sqrt(s)), r2(rnd() * 6.28)]) }));
+  if (id === 'lago') altre.chioma = RUPI.tronco_sacro.cenge;
+  return { pezzi, pini, ...altre };
+}
 function mappe() {
   const out = {};
   for (const id of M.MAPPE_IDS) {
@@ -109,9 +231,22 @@ function mappe() {
     const h = new Float32Array(lato * lato);
     for (let j = 0; j < lato; j++) for (let i = 0; i < lato; i++) h[j * lato + i] = M.altezzaMappa(x0 + i * PASSO_M, z0 + j * PASSO_M);
     griglieMappe.push(Buffer.from(h.buffer));
-    const { branchi, terreno, ...resto } = m;
-    out[id] = { ...resto, id, griglia: { x0, z0, lato, passo: PASSO_M, offset: offsetMappe }, vegetazione: pianteMappa(id) };
+    const { branchi, ...resto } = m;   // `terreno` serve anche al client (acqua, spiazzi e passerelle del lago)
+    // la strada dall'arrivo al centro, per chi dipinge la mappa
+    if (m.dritto) resto.strada = Array.from({ length: Math.ceil((6 - m.arrivo.z) / 3) }, (_, i) => m.arrivo.z + i * 3).map(z => [r2(M.stradaMappa(m, z)), z]);
+    out[id] = { ...resto, id, griglia: { x0, z0, lato, passo: PASSO_M, offset: offsetMappe }, vegetazione: pianteMappa(id), rupi: rupiMappa(id), ...(m.tipo === 'arena' ? { petali: petaliMappa(m) } : {}) };
     offsetMappe += h.byteLength;
+  }
+  return out;
+}
+
+// Piante delle Prove del Sigillo (shared/prove.js): i dati interi più, per ogni variante, la pianta composta con le
+// porte chiuse (stanze, muri col tipo, vuoti, ostacoli, frane, branchi): il client disegna quella che il server
+// gli nomina in `dg_start` e apre le porte quando lo stato cambia.
+function piante() {
+  const out = {};
+  for (const [id, P] of Object.entries(PIANTE)) {
+    out[id] = { ...P, composte: P.varianti.map((_, v) => componiPianta(id, v)) };
   }
   return out;
 }
@@ -128,6 +263,7 @@ const gioco = {
   SKILLS: D.SKILLS, ITEMS: D.ITEMS, RARITIES: D.RARITIES, MOBS: D.MOBS, NPC_ROLES: D.NPC_ROLES,
   EQUIP_NAMES: D.EQUIP_NAMES, STAT_NAMES: D.STAT_NAMES, STAT_DESC: D.STAT_DESC, BONUS_STATS: D.BONUS_STATS, SHOPS: D.SHOPS, UPGRADE: D.UPGRADE,
   DUNGEON: D.DUNGEON, AFFIXES: D.AFFIXES, MOUNT_SKILLS: D.MOUNT_SKILLS,
+  PIANTE: piante(),
   PROVE: D.PROVE, BOSS_MONDO: D.BOSS_MONDO, TITOLI: D.TITOLI, IMPRESE: D.IMPRESE,   // livello alto (shared/altolivello.js)
   HORSE: { minLevel: D.HORSE.minLevel, price: D.HORSE.price, maxLevel: D.HORSE.maxLevel, names: D.HORSE.names, trainPct: D.HORSE.trainPct,
     need: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.need(l)), trainCost: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.trainCost(l)) },
@@ -136,6 +272,16 @@ const gioco = {
   mura: W.wallAngles().map(r2 => Math.round(r2 * 1000) / 1000),
   strade: W.ROADS.map(s => s.map(r2)),
   ostacoli: W.buildColliders(),
+  LUOGHI: W.LUOGHI, LAME: W.LAME, RIPOSO: D.RIPOSO,
+  CIELO: D.CIELO,
+  PRESENTAZIONI,
+  // aspetto scelto alla creazione (shared/aspetto.js): capigliature, tinte, carnagioni, segni, lineamenti e volti pronti
+  ASPETTO: {
+    capelli: A.CAPELLI, tinte: A.TINTE_CAPELLI, pelli: A.PELLI, occhi: A.OCCHI, barbe: A.BARBE, segni: A.SEGNI, tinteSegni: A.TINTE_SEGNI,
+    trucchi: A.TRUCCHI, lineamenti: A.LINEAMENTI, volti: A.VOLTI,
+    classe: Object.fromEntries(Object.keys(D.CLASSES).map(c => [c, { m: A.aspettoDi(c, 'm'), f: A.aspettoDi(c, 'f') }])),
+  },
+  SCENOGRAFIA: W.scenografia().map(o => [o.t, o.x, o.z, o.rot, o.s]),
   vegetazione: vegetazione(),
   MAPPE: mappe(),
 };
@@ -161,6 +307,9 @@ function pesi(x, z) {
   if (n2 > 0.55) verso('dry', (n2 - 0.55) * 3);
   const bosco = W.fbm(x * 0.018, z * 0.018, 3, 31);
   if (bosco > 0.55) verso('forest', Math.min(0.85, (bosco - 0.55) * 3.2));
+  // terre morte: terra nuda ed erba secca al posto del prato
+  const morta = W.terraMorta(x, z);
+  if (morta > 0) { verso('dry', morta * 0.6); verso('dirt', morta * 0.5 * W.fbm(x * 0.09, z * 0.09, 2, 5) * 1.6); }
   if (h < 1.3) verso('sand', W.smoothstep(1.3, 0.2, h));
   if (h < -0.5) verso('dirt', W.smoothstep(-0.5, -3, h));
   const pend = Math.hypot(W.heightAt(x + 1, z) - W.heightAt(x - 1, z), W.heightAt(x, z + 1) - W.heightAt(x, z - 1)) / 2;
@@ -176,6 +325,11 @@ function pesi(x, z) {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d < W.WALL_RADIUS + 1) verso('plaza', W.smoothstep(W.WALL_RADIUS + 1, W.WALL_RADIUS - 5, d) * 0.95);
   }
+  // neve e selciato dipinti dai luoghi (shared/luoghi.js: il Borgo dell'Aurora); la roccia ripida resta un po' scoperta
+  const pit = W.pitturaLuoghi(x, z, W.fbm(x * 0.05 + 9, z * 0.05, 2, 13));
+  if (pit.neve > 0) verso('snow', pit.neve * (1 - 0.45 * W.smoothstep(0.7, 1.3, pend)));
+  if (pit.selciato > 0) verso('plaza', pit.selciato * 0.92);
+  if (pit.terra > 0) verso('dirt', pit.terra * 0.85);          // terra battuta attorno ai fuochi dei bivacchi
   return w;
 }
 const pa = new Uint8Array(LATO_P * LATO_P * 4), pb = new Uint8Array(LATO_P * LATO_P * 4);
@@ -198,6 +352,7 @@ for (const f of modelli) {
   fs.writeFileSync(path.join(uscita, 'modelli', path.basename(f)), dati);
 }
 fs.copyFileSync(path.join(origine, 'modelli', 'indice.json'), path.join(uscita, 'dati', 'indice.json'));
+fs.copyFileSync(path.join(origine, 'modelli', 'schiena.json'), path.join(uscita, 'dati', 'schiena.json'));     // quanto sporgono i capi dietro (capelli lunghi)
 
 const n = Object.values(gioco.vegetazione).reduce((a, l) => a + l.length, 0);
 const nm = Object.values(gioco.MAPPE).map(m => `${m.id} ${m.griglia.lato}×${m.griglia.lato} (${Object.values(m.vegetazione).reduce((a, l) => a + l.length, 0)} piante)`).join(', ');
