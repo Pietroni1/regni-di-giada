@@ -4,6 +4,7 @@ extends Node3D
 ##   godot --path godot res://scene/prova_fx.tscn --fixed-fps 30 -- --classe=lama --lista=squarcio,lama_tuono
 ##         --t=0.12,0.3,0.6 --cartella=/percorso [--l=20] [--ris=1] [--pot=1] [--bersagli=5] [--dist=6] [--sesso=f]
 ##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1] [--io=1 --lontano=7] [--dura=3]
+## `--antico=1|2 --x=4000 --z=4032`: nella Cripta nello stile antico (antico.gd), al posto del prato; le coordinate devono cadere dove il terreno è a zero.
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
 ## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
@@ -33,8 +34,25 @@ func _ready() -> void:
 	var x0 := float(_arg.get("x", "-228"))
 	var z0 := float(_arg.get("z", "-228"))
 	_centro = Vector3(x0, Dati.altezza(x0, z0), z0)
-	_ambiente()
-	_terreno()
+	if _arg.has("antico"):
+		Antico.modo = int(_arg.antico)
+		Antico.traduci_tutti(Antico.modo > 0)
+		var aria := WorldEnvironment.new()
+		aria.environment = Cripta.ambiente("cripta")
+		add_child(aria)
+		add_child(Cripta.crea(x0, z0 - 32.0, "cripta", {}))      # il centro della Rotonda
+		var strato := CanvasLayer.new()
+		strato.layer = -1
+		add_child(strato)
+		var velo := ColorRect.new()
+		velo.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var mp := ShaderMaterial.new()
+		Antico.passata(mp, Antico.modo > 0)
+		velo.material = mp
+		strato.add_child(velo)
+	else:
+		_ambiente()
+		_terreno()
 	fx = Effetti.new()
 	add_child(fx)
 	var dist := float(_arg.get("dist", "6"))

@@ -10,11 +10,14 @@ extends Node3D
 ##         [--conta=1]                              triangoli di tutta la Prova per famiglia (MultiMesh, stanze, pavimenti)
 ##         [--senza=0,2] [--grigio=1] [--buio=1]    spegne luci finte di un tipo, shader dei pavimenti, luci vere
 ##         [--scatta=maglio1 --fotogrammi=48]       la trappola riceve il preavviso (1,6 s) prima di ogni foto: 48 fotogrammi dopo colpisce
+##         [--figure=lama:m@x,z,gradi;sentinella_cripta@x,z,gradi]   chi gioca (classe:sesso[:grado]) e mostri, montati come nel gioco
+##         [--antico=1|2]                           lo stile antico (solo la Cripta): 1 nitido, 2 com'era nel 1997
 ##         [--passata=1]                            con la passata finale dello stile, come nel gioco: i colori si giudicano così
 
 var _arg := {}
 var _cripta: Cripta
 var _cam: Camera3D
+var _chiarore: DirectionalLight3D      # stile antico: la luce delle sole figure
 var _env: Environment
 var _cupola: MeshInstance3D          # il cielo delle Prove all'aperto: segue la visuale
 
@@ -29,6 +32,11 @@ func _ready() -> void:
 	for voce in String(_arg.get("porte", "")).split(",", false):
 		var kv := voce.split(":")
 		stato.porte[kv[0]] = int(kv[1]) if kv.size() > 1 else 1
+	Antico.modo = int(_arg.get("antico", "0"))       # 0 com'è oggi, 1 antico, 2 com'era nel 1997
+	if Antico.qui(id):
+		var t1 := Time.get_ticks_msec()
+		Antico.traduci_tutti(true)
+		print("shader tradotti: %d in %d ms" % [Antico._prima.size(), Time.get_ticks_msec() - t1])
 	var t0 := Time.get_ticks_msec()
 	_cripta = Cripta.crea(0.0, 0.0, id, stato)
 	add_child(_cripta)
@@ -79,6 +87,8 @@ func _ready() -> void:
 		for k in ["ombra", "mezzo", "luce", "forza", "soglia", "colore", "contrasto", "scuro", "fondo", "bordi", "nitidezza"]:
 			if tv.has(k):
 				mp.set_shader_parameter(k, tv[k])
+		if Antico.qui(id):
+			Antico.passata(mp, true)
 		velo.material = mp
 		strato_p.add_child(velo)
 	_cam = Camera3D.new()
@@ -96,6 +106,35 @@ func _ready() -> void:
 		o.material_override = Edifici.mat(Color(0.75, 0.2, 0.15), 0.8)
 		o.position = Vector3(float(p[0]), 0.9, float(p[1]))
 		add_child(o)
+	if Antico.qui(id):
+		_chiarore = DirectionalLight3D.new()             # come fa Tenebra nel gioco: una luce per le sole figure, dalla visuale
+		_chiarore.light_color = Antico.CHIARORE
+		_chiarore.light_energy = Antico.FORZA_CHIARORE
+		_chiarore.light_cull_mask = Tenebra.FIGURE
+		add_child(_chiarore)
+	for voce in String(_arg.get("figure", "")).split(";", false):
+		var chi := voce.get_slice("@", 0)
+		var dove := voce.get_slice("@", 1).split(",")
+		var fig: Personaggio
+		if ":" in chi:
+			var g := int(chi.get_slice(":", 2)) if chi.count(":") > 1 else 4
+			var info := {"cls": chi.get_slice(":", 0), "sx": chi.get_slice(":", 1), "asp": {}}
+			for k: String in Dati.ITEMS:                      # un pezzo per posto, del grado chiesto
+				var q: Dictionary = Dati.ITEMS[k]
+				if int(q.get("tier", 0)) == g and true:
+					var posto: String = {"weapon": "w", "body": "b", "head": "h", "feet": "f"}.get(String(q.get("type", "")), "")
+					if posto != "" and not info.has(posto):
+						info[posto] = k
+			fig = Entita.figura_giocatore(info)
+		else:
+			fig = Mostri.crea(chi, Dati.MOBS[chi])
+		add_child(fig)
+		fig.position = Vector3(float(dove[0]), 0.0, float(dove[1]))
+		fig.rotation.y = deg_to_rad(float(dove[2]) if dove.size() > 2 else 0.0)
+		if Antico.qui(id):
+			Antico.figura(fig)
+			for n in fig.find_children("*", "GeometryInstance3D", true, false):
+				(n as GeometryInstance3D).layers |= Tenebra.FIGURE
 	# --senza=0,2,3: nasconde le luci finte di quel tipo (0 fiamme, 1 aloni, 2 fasci, 3 nebbia), per capire chi disegna cosa
 	for tolto in String(_arg.get("senza", "")).split(",", false):
 		for n in _cripta.get_children():
@@ -154,6 +193,8 @@ func _gira() -> void:
 		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		_cam.position = Vector3(float(a[0]), float(a[1]), float(a[2]))
 		_cam.look_at(Vector3(float(b[0]), float(b[1]), float(b[2])))
+		if _chiarore != null:
+			_chiarore.global_basis = _cam.global_basis * Basis.from_euler(Vector3(-0.35, 0.5, 0.0))
 		if _cupola != null:
 			_cupola.position = _cam.position
 		if _arg.has("foro") and _arg.has("omino"):             # ciò che copre la sagoma si apre, come nel gioco con chi gioca

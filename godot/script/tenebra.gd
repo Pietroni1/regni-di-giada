@@ -261,6 +261,7 @@ func zona(z: String, dentro: bool, prova: String, we: WorldEnvironment, base: En
 	_zona = z
 	_prova = prova if dentro else ""
 	_dentro = dentro and not Cripta.all_aperto(prova)      # una Prova all'aperto (il giardino) ha cielo, luna e lucciole
+	Antico.passata(_post, dentro and Antico.qui(prova))
 	_mostra()
 	if _dentro:
 		_meta = prova if TAVOLOZZE.has(prova) else "cripta"
@@ -478,9 +479,14 @@ func _schiarisci_figure() -> void:
 	var quanta := smoothstep(0.35, 0.9, _notte_ora) * (0.6 if _dentro else 1.0)
 	_luce_figure.light_energy = 0.8 * quanta
 	_controluce.light_energy = 1.7 * quanta
-	_luce_figure.visible = quanta > 0.05
-	_controluce.visible = quanta > 0.05
-	if quanta <= 0.05:
+	var antico := _dentro and Antico.qui(_prova)          # nello stile antico è il chiarore delle torce, a qualunque ora
+	_luce_figure.light_color = Antico.CHIARORE if antico else Color(0.74, 0.83, 1.0)
+	if antico:
+		_luce_figure.light_energy = Antico.FORZA_CHIARORE
+		_controluce.light_energy = 0.45
+	_luce_figure.visible = quanta > 0.05 or antico
+	_controluce.visible = quanta > 0.05 or antico
+	if quanta <= 0.05 and not antico:
 		return
 	_luce_figure.global_basis = gioco.cam.global_basis * Basis.from_euler(Vector3(-0.35, 0.5, 0.0))
 	_controluce.global_basis = gioco.cam.global_basis * Basis.from_euler(Vector3(-0.55, PI - 0.55, 0.0))

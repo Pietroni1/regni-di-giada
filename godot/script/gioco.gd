@@ -74,6 +74,7 @@ var morto_da := 0.0
 var _amb_fuori: Environment = null
 var _amb_cripta: Environment = null
 var _amb_prove: Dictionary = {}     # id della Prova → Environment
+var _dg_inizio: Dictionary = {}     # il messaggio con cui il server ha aperto la Prova: serve a rifarne le stanze quando si cambia stile (F8)
 var _dentro := false
 var mappa: MappaGrande = null      # mappa grande delle zone (tasto M)
 var viaggi: Viaggi = null           # finestra dei viaggi e classifica dell'arena (viaggi.gd)
@@ -1027,10 +1028,13 @@ func _su_dg_start(m: Dictionary) -> void:
 	if cripta != null:
 		cripta.queue_free()
 	_svuota_entita()
+	_dg_inizio = m
+	Antico.traduci_tutti(Antico.qui(String(m.get("dg", "cripta"))))      # lo stile antico (antico.gd): figure ed effetti a pixel netti
 	# la pianta (variante della settimana, porte, braciere, scrigno) la decide il server: qui si disegna quella
 	cripta = Cripta.crea(float(m.ox), float(m.oz), String(m.get("dg", "cripta")), m.get("pianta", {}))
 	add_child(cripta)
-	Tenebra.arreda_prova(cripta)          # stile notturno: funghi luminosi lungo i muri
+	if not Antico.qui(cripta.id_prova):
+		Tenebra.arreda_prova(cripta)          # stile notturno: funghi luminosi lungo i muri
 	prova = {"kl": m.get("kl", 2), "affixes": m.get("affixes", [])}
 	intento = {}
 	_zona_amb = "-"                 # l'ambiente è quello di questa Prova
@@ -1047,9 +1051,33 @@ func _su_dg(m: Dictionary) -> void:
 func _su_dg_end(_m: Dictionary) -> void:
 	prova = {}
 	_svuota_entita()
+	Antico.traduci_tutti(false)
 	if cripta != null:
 		cripta.queue_free()
 		cripta = null
+
+
+## F8: la Cripta com'è oggi, nello stile antico, com'era nel 1997. È un campione per scegliere (ramo `prova-stile-hexen`): stessa partita, cambia solo il vestito.
+func cambia_antico() -> void:
+	var era := Antico.modo
+	Antico.modo = (era + 1) % 3
+	var nome: String = ["com'è oggi", "antico", "antico, come nel 1997"][Antico.modo]
+	if cripta == null or cripta.id_prova != "cripta":
+		hud.riga_chat("Stile della Cripta delle Mille Lanterne: " + nome + ". Si vede entrando nella Cripta.", Hud.ORO)
+		return
+	Antico.traduci_tutti(Antico.modo > 0)
+	if (era > 0) != (Antico.modo > 0):              # tra i due antichi cambia solo la passata finale
+		var pianta := (_dg_inizio.get("pianta", {}) as Dictionary).duplicate(true)
+		var nuova := Cripta.crea(float(_dg_inizio.ox), float(_dg_inizio.oz), cripta.id_prova, pianta)
+		add_child(nuova)
+		nuova.aggiorna_stato(cripta.porte, cripta.ritorno, cripta.scrigno, true)
+		nuova.compagni = cripta.compagni
+		cripta.queue_free()
+		cripta = nuova
+		if Antico.modo == 0:
+			Tenebra.arreda_prova(cripta)
+	cambia_stile()
+	hud.riga_chat("Stile: " + nome + " (F8 per cambiare)", Hud.ORO)
 
 
 func _su_dg_reward(m: Dictionary) -> void:
@@ -1125,9 +1153,10 @@ func _ambiente(zona: String) -> void:
 	if dentro:
 		# ogni Prova ha la sua aria (Cripta.ambiente): buio violaceo la tomba, rosso di brace la fucina
 		var idp := cripta.id_prova if cripta != null else "cripta"
-		if not _amb_prove.has(idp):
-			_amb_prove[idp] = Cripta.ambiente(idp)
-		we.environment = _amb_prove[idp]
+		var chiave := idp + ("+antico" if Antico.qui(idp) else "")
+		if not _amb_prove.has(chiave):
+			_amb_prove[chiave] = Cripta.ambiente(idp)
+		we.environment = _amb_prove[chiave]
 	elif zona != "":
 		we.environment = _ambiente_mappa(zona)
 	else:
@@ -1397,6 +1426,7 @@ func _azione(az: String) -> void:
 			Impostazioni.schermo_intero = not Impostazioni.schermo_intero
 			Impostazioni.applica()
 			Impostazioni.salva()
+		"stile_antico": cambia_antico()
 		"mappa": mappa.apri_chiudi()
 		"inventario": hud.finestre.apri_chiudi("inventario")
 		"personaggio": hud.finestre.apri_chiudi("personaggio")
@@ -1541,6 +1571,8 @@ func _process(dt: float) -> void:
 	if _fermo_immagine > 0.0:
 		_fermo_immagine -= dt / maxf(Engine.time_scale, 0.05)
 		Engine.time_scale = 0.12 if _fermo_immagine > 0.0 else 1.0
+	if Engine.get_process_frames() % 6 == 0:
+		Antico.segui(ents, cripta != null and Antico.qui(cripta.id_prova))
 	var t := ora()
 	if not coda.is_empty() and t >= float(coda.quando):
 		var in_coda := String(coda.sid)

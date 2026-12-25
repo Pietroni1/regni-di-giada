@@ -61,6 +61,8 @@ func _ready() -> void:
 		Impostazioni.server = String(_arg.server)
 	if _arg.has("passo"):
 		add_child(AlPasso.new(int(_arg.passo)))          # filmati: il server avanza un fotogramma alla volta, insieme al disegno
+	if _arg.has("cieco"):
+		RenderingServer.render_loop_enabled = false          # prove senza scheda video: non si disegna niente finché il copione non dice «vedi»
 	accesso = Accesso.new()
 	add_child(accesso)
 	accesso.accedi.connect(_accedi)
@@ -1084,6 +1086,10 @@ func _voce_del_copione(v: String) -> void:
 		"stile":   # stile 0|1|2: sempre giorno, sempre notte, giorno e notte (come la scelta delle Impostazioni, senza salvare)
 			Impostazioni.stile = int(p[1])
 			gioco.cambia_stile()
+		"vedi":    # con --cieco=1: da qui in poi si disegna
+			RenderingServer.render_loop_enabled = true
+		"antico":  # il tasto F8: la Cripta com'è oggi, antica, come nel 1997
+			gioco.cambia_antico()
 		"prova_tp":
 			# prova_tp x z: dentro una Prova, teletrasporto GM in coordinate della pianta (shared/prove.js)
 			if gioco.cripta != null:
