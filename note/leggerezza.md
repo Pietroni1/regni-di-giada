@@ -52,4 +52,30 @@ mostri e passanti si muovono.
 ## Che cosa pesa ancora, dal più pesante
 Le figure vestite in vista (una da vicino sono ancora 25-40 disegni: servirebbe una versione lontana fusa in un pezzo solo), le case del villaggio, le chiome degli alberi
 (due superfici a zolla e molte zolle in vista), gli obelischi (16 pezzi l'uno), l'ordinamento delle targhette coi nomi (≈1 ms con duecento figure).
-**Mai misurato su una scheda vera.**
+
+## Su un computer vero (25 dicembre)
+Windows, scheda della classe RTX 3070, qualità alta, eseguibile. Voce del copione `scheda nome [secondi]`: fotogrammi al secondo, l'uno per cento peggiore, millisecondi della
+scheda. Il gioco va avviato con `--disable-vsync`, sennò si misura lo schermo.
+
+| 1920×1080, mezzogiorno | fotogrammi/s | 1% peggiore | scheda | disegni | triangoli |
+|---|---|---|---|---|---|
+| altopiano | 185 | 8,8 ms | 3,7 ms | 1534 | 2,0 M |
+| prato dei banditi | 296 | 5,8 ms | 2,7 ms | 1288 | 0,8 M |
+| borgo | 210 | 7,4 ms | 4,0 ms | 1603 | 1,3 M |
+| Selva (arrivo) | 191 | 5,9 ms | 5,1 ms | 1065 | 2,4 M |
+| Vestigia (arrivo) | 330 | 4,9 ms | 2,6 ms | 1012 | 1,4 M |
+| Lago (arrivo) | 321 | 4,7 ms | 2,7 ms | 1028 | 1,2 M |
+
+| 2560×1421, le 23 | fotogrammi/s | 1% peggiore | scheda | disegni | triangoli |
+|---|---|---|---|---|---|
+| borgo | 150 | 8,4 ms | 6,4 ms | 1658 | 1,5 M |
+| altopiano | 141 | 10,2 ms | 5,7 ms | 1752 | 3,4 M |
+| Selva (arrivo) | 116 | 9,4 ms | 8,5 ms | 1136 | 3,6 M |
+| Re del Miraggio, scontro | 185 | 8,0 ms | 4,8 ms | 1502 | 2,4 M |
+| Forgia, ingresso | 181 | 6,4 ms | 5,4 ms | 1183 | 0,6 M |
+
+- **La Selva di notte è il punto più caro per la scheda.** Dove i suoi millisecondi sono quasi tutto il fotogramma (Selva, Borgo di notte, Forgia) è lei a fare da freno; sull'altopiano
+  e nel prato, pieni di figure, è il processore.
+- **La prima Suprema fa uno scatto** (un fotogramma da 81 ms, una misura sola): da capire se è la prima volta che la scheda vede quegli effetti.
+- È una scheda forte: per quella «media di qualche anno fa» il conto resta da fare, su un computer così.
+- Una cartella di prova col percorso lungo (oltre 260 caratteri con la memoria degli shader) riempie il registro di `err != OK`: è Windows, non il gioco.

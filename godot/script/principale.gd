@@ -545,6 +545,36 @@ func _riprendi(nome: String, quanti: int) -> void:
 		get_viewport().get_texture().get_image().save_jpg("%s/%s_%04d.jpg" % [String(_arg.get("foto", ".")), nome, k], 0.92)
 
 
+## scheda nome [secondi]: quanto va svelto il gioco su un computer vero, con una scheda video. Avviare con --disable-vsync, sennò si misura lo
+## schermo: fotogrammi al secondo, l'uno per cento peggiore, millisecondi della scheda e del processore che le prepara il lavoro.
+func _misura_scheda(nome: String, secondi: float) -> void:
+	var vista := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vista, true)
+	for _k in range(10):
+		await get_tree().process_frame
+	var tempi := PackedFloat32Array()
+	var scheda := 0.0
+	var prepara := 0.0
+	var fine := Time.get_ticks_usec() + int(secondi * 1e6)
+	var da := Time.get_ticks_usec()
+	while Time.get_ticks_usec() < fine:
+		await get_tree().process_frame
+		var ora := Time.get_ticks_usec()
+		tempi.append((ora - da) / 1000.0)
+		da = ora
+		scheda += RenderingServer.viewport_get_measured_render_time_gpu(vista)
+		prepara += RenderingServer.viewport_get_measured_render_time_cpu(vista)
+	RenderingServer.viewport_set_measure_render_time(vista, false)
+	var n := tempi.size()
+	var somma := 0.0
+	for t in tempi:
+		somma += t
+	tempi.sort()
+	print("SCHEDA %s: %.0f fotogrammi al secondo, 1%% peggiore %.1f ms, il più lento %.1f ms, scheda %.2f ms, preparazione %.2f ms, %d disegni, %.2f milioni di triangoli, %s qualità %d" % [nome,
+			n * 1000.0 / somma, tempi[int(n * 0.99)], tempi[n - 1], scheda / n, prepara / n,
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, get_window().size, Impostazioni.qualita])
+
+
 ## clic testo: un clic vero, col puntatore e col dito che resta giù qualche fotogramma, sul primo pulsante visibile che comincia così.
 ## A differenza di «clicca», che fa scattare il pulsante da sé, passa da dove passa il mouse: si accorge di chi copre o annulla il clic.
 func _clic_vero(testo: String) -> void:
@@ -840,6 +870,7 @@ func _voce_del_copione(v: String) -> void:
 					int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
 					int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 					int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
+		"scheda": await _misura_scheda(p[1] if p.size() > 1 else "", float(p[2]) if p.size() > 2 else 4.0)
 		"tempi":
 			# quanto lavora il filo principale a ogni fotogramma, senza contare le attese: così il numero vale anche col container pieno di altri programmi.
 			# Da leggere nel gioco senza disegno; per sapere quali funzioni pesano c'è MISURA=1 (tools/banco/ingresso.sh)
