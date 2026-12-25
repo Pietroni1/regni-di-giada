@@ -183,5 +183,7 @@ gioca ce li ha di fronte. Da fermi non è cambiato niente (l'arma dritta nella d
 - La cima corre a 30-42 m/s nei fendenti e a 12-18 negli affondi: più veloce non si legge, più lenta non pesa.
 
 **Fin dove arriva il ferro** (`controlla.py` lo dice in fondo alla riga: metri dal centro, a scala 1, a cui tocca ancora chi gioca): `asta_1` 3,02, `asta_1_lungo` 3,50, `asta_2` 2,58; `falce_1…3` 2,39, 2,61, 2,55;
-`maglio_1…2` 2,31, 2,02. Il server fa colpire appena il bersaglio entra nella portata (`range` + 0,3 × scala + 0,4), e lì qualcuno resta corto: `guardia_portali` di 70-90 cm, `cavaliere_giuramento` di 25-55, `fabbro_cenere`
-di 55-95, il giro largo di chi ha il martello di 20-40. Da vicino toccano tutti. Per chiuderla del tutto serve il server, non il disegno: farli avvicinare fino a quattro quinti della portata prima del primo colpo.
+`maglio_1…2` 2,31, 2,02. Il server faceva colpire appena il bersaglio entrava nella portata (`range` + 0,3 × scala + 0,4), e lì qualcuno restava corto: `guardia_portali` di 70-90 cm, `cavaliere_giuramento` di 25-55, `fabbro_cenere`
+di 55-95, il giro largo di chi ha il martello di 20-40. **Adesso chi combatte da vicino si fa sotto** fino a quattro quinti della portata prima di colpire, e se il bersaglio si scosta gli si riavvicina fra un colpo e l'altro (`ACCOSTA` in `server/world.js`): a tutti
+manca al più una spanna (alla guardia dei portali e al fabbro è stata accorciata anche la portata). Un colpo può tardare per questo al più mezzo secondo; in tanti attorno allo stesso bersaglio chi arriva a posti finiti resta nella fila di fuori (`calca`, da `server/mischia.js`), sennò si spingerebbero in eterno. Coi bot non cambia niente:
+57 e 71 uccisioni al minuto contro 58 e 73, danni subiti appena meno.

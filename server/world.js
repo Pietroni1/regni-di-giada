@@ -29,6 +29,9 @@ const RAGGIO_BRANCO = 10;        // metri entro cui i compagni accorrono se ne c
 const RAGGIO_DISPERSIONE = 3.4;  // raggio entro cui compaiono i mostri di un branco
 const RIENTRO_MS = 5 * 60000;    // chi si disconnette ritrova gruppo e Prova se rientra entro 5 minuti
 const ANTICIPO_MS = 300;         // un attacco normale può arrivare un po' prima del suo momento (linea ballerina, Rapidità appena finita)
+const ACCOSTA = 0.8;             // fin dove si fa sotto chi combatte da vicino: quattro quinti della sua portata. Fermo al limite, la lancia che ha in mano restava corta di mezzo metro (note/gesti.md)
+const ACCOSTA_MS = 500;          // quanto può tardare un colpo per questo
+const DOPO_COLPO = 1300;         // dopo un colpo i piedi restano piantati finché il gesto non è finito
 const RIPARO_MS = 6000;          // chi entra nel mondo fra i mostri: per questo tempo non lo notano (o finché non colpisce lui)
 const NOW = () => Date.now();
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -937,15 +940,21 @@ export class World {
         m.state = 'return'; m.target = null; m.aggro.clear();
       } else {
         const dd = dist(m, tgt);
-        const reach = (d.range || 2.2) + this.radiusOf(m) * 0.5 + 0.4;
-        if (dd > reach || (m.inst && dd > 1.2 && !this.vedeProva(m, tgt))) this.moveToward(m, tgt.x, tgt.z, spd * dt, reach * 0.85);
+        const reach = (d.range || 2.2) + this.radiusOf(m) * 0.5 + 0.4, stretta = reach * ACCOSTA, calca = tgt.calcaAt > t - 400 && tgt.calca > 5 * stretta;
+        // chi combatte da vicino non si ferma appena ci arriva: entra ancora di un passo prima di colpire, e se poi il bersaglio si scosta gli si rifà sotto fra un colpo e l'altro. Il colpo che
+        // toccava parte comunque: a rincorrere chi scappa si perde al più mezzo secondo. Se attorno al bersaglio non c'è più posto (server/mischia.js) chi arriva resta nella fila di fuori
+        const sotto = !d.ranged && !calca && dd > stretta + 0.05 && t - (m.colpoAt || 0) > DOPO_COLPO;
+        if (sotto && !m.sottoAt) m.sottoAt = t;
+        if (dd > reach || (m.inst && dd > 1.2 && !this.vedeProva(m, tgt))) { m.sottoAt = 0; this.moveToward(m, tgt.x, tgt.z, spd * dt, stretta); }
+        else if (sotto && (t < m.nextAttack || t - m.sottoAt < ACCOSTA_MS)) this.moveToward(m, tgt.x, tgt.z, spd * dt, stretta);
         else {
+          m.sottoAt = 0;
           const nr = Math.atan2(tgt.x - m.x, tgt.z - m.z);
           if (Math.abs(nr - m.r) > 0.05) { m.r = nr; this.touch(m); }
           if (d.cast && t >= (m.nextCast ?? (m.nextCast = t + 2500 + Math.random() * 2500))) {
             m.cast = { until: t + d.cast.ms, tid: tgt.id };
             this.fx(m, { k: 'mcast', s: m.id, n: d.cast.name, ms: d.cast.ms, r: d.cast.raggio || 0 });
-          } else if (t >= m.nextAttack) { m.nextAttack = t + d.aspd * (m.aspdMul || 1); this.mobAttack(m, tgt); }
+          } else if (t >= m.nextAttack) { m.nextAttack = t + d.aspd * (m.aspdMul || 1); m.colpoAt = t; this.mobAttack(m, tgt); }
         }
         if (d.mecc) this.bossMecc(m, t);   // boss con meccaniche (server/altolivello.js)
         else if (d.dungeonBoss) this.trialBossLogic(m, t);
@@ -2560,7 +2569,7 @@ export class World {
     switch (c) {
       case 'aiuto': case 'help':
         sys('Comandi: /online, /pos, /ora, /meteo, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
-        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /pronto [livello], /prova cripta|forgia|giardino [sigillo], /vicino mostro, /immortale, /pioggia, /sali, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
+        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /pronto [livello], /grado 1-5, /potenzia n, /prova cripta|forgia|giardino [sigillo], /vicino mostro, /presso fabbro, /sfida boss, /immortale, /pioggia, /sali, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
         return;
       case 'invita': return this.onPartyInvite(p, this.playerByName(a[0]));
       case 'lascia': return this.leaveParty(p);

@@ -29,6 +29,7 @@ const metodi = {
       q.push({ m, tgt, d, ux: dx / d, uz: dz / d, r, lato: 0, fermo: !!(m.cast || m.d.boss || m.d.mecc || m.d.dungeonBoss || m.stunUntil > t) });
       if (d < 6) occupa.set(tgt.id, (occupa.get(tgt.id) || 0) + 2 * r * LARGO);
     }
+    for (const [id, metri] of occupa) { const e = this.ents.get(id); e.calca = metri; e.calcaAt = t; }           // quanti metri di fronte gli tolgono: chi arriva a posti finiti resta fuori (world.js)
     q.sort((a, b) => a.m.x - b.m.x);
     for (const e of q) e.stretto = Math.min(1, 5 * Math.max(1.5, e.d) / (occupa.get(e.tgt.id) || 1));          // (5 e non 2π: non ci si incastra mai alla perfezione)
     for (let i = 0; i < q.length; i++) {

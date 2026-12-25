@@ -162,7 +162,7 @@ export const MOBS_ALTO = {
     } },
 
   // --- Forgia del Drago Addormentato (seconda Prova del Sigillo, livello 35+)
-  fabbro_cenere: { name: 'Fabbro di Cenere', lvl: 36, hp: 3200, atk: 128, def: 48, exp: 560, speed: 4.2, aggro: 11, range: 2.8, aspd: 1900, model: 'terracotta', color: 0x4a4040, scale: 1.2, respawn: 0, dungeon: true, tael: [80, 160], drops: nessuno },
+  fabbro_cenere: { name: 'Fabbro di Cenere', lvl: 36, hp: 3200, atk: 128, def: 48, exp: 560, speed: 4.2, aggro: 11, range: 2.4, aspd: 1900, model: 'terracotta', color: 0x4a4040, scale: 1.2, respawn: 0, dungeon: true, tael: [80, 160], drops: nessuno },
   cane_brace: { name: 'Cane di Brace', lvl: 36, hp: 1700, atk: 112, def: 28, exp: 380, speed: 7, aggro: 14, range: 2.2, aspd: 1300, model: 'wolf', color: 0xd0502a, scale: 1.15, respawn: 0, dungeon: true, tael: [60, 120], drops: nessuno },
   spirito_fornace: { name: 'Spirito della Fornace', cast: { name: 'Colata di Fuoco', ms: 2200, mult: 2.8, cd: 8000 }, lvl: 36, hp: 1700, atk: 132, def: 22, exp: 420, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0xff6020, scale: 1.1, respawn: 0, dungeon: true, tael: [60, 120], drops: nessuno },
   martellatore_bronzo: { name: 'Martellatore di Bronzo', cast: { name: "Colpo d'Incudine", ms: 2600, mult: 2.4, cd: 12000, raggio: 7 }, lvl: 37, hp: 9000, atk: 160, def: 56, exp: 1500, speed: 3.8, aggro: 12, range: 3.0, aspd: 2200, model: 'terracotta', color: 0x8a5a2a, scale: 1.6, respawn: 0, dungeon: true, tael: [200, 400], drops: nessuno },

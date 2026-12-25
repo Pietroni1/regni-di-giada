@@ -317,6 +317,8 @@ func entra(m: Dictionary) -> void:
 	me.r = yaw + PI
 	hud.presenta()
 	hud.riga_chat(Tasti.sostituisci("Benvenut" + ("a" if String(m.get("sx", "m")) == "f" else "o") + " nei Regni di Giada. {avanti}{sinistra}{indietro}{destra} per muoverti, tasto destro per girare la visuale, {bersaglio} per il bersaglio, {barra_1}-{barra_10} per le tecniche, {amici} per gli amici."), Hud.ORO)
+	if gm:
+		hud.riga_chat(Tasti.sostituisci("Sei Game Master: {prova_tutto} apre «Prova tutto», con ogni luogo, boss, Prova e regola a portata di clic."), Hud.ORO)
 
 
 func ora() -> float:
