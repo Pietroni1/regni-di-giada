@@ -167,10 +167,16 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   dall'inizio del gesto, e chi scatta corre davvero.
 - **Fulmini** (`Equip.Saette`): spezzate frattali (il punto di mezzo si sposta, poi quello delle due metà…) disegnate come un nastro solo che guarda la
   visuale, alone morbido e cuore chiaro, con un ramo ogni tanto. Prima erano pezzi staccati.
-- **Lingue di fuoco e scintille** (`fx_lingua`, `fx_favilla`, `Effetti._brace`): le lingue hanno il bordo scuro e saturo e il cuore più chiaro, **mai bianco**; le
-  scintille sono strisce lungo la loro strada.
+- **Lingue di fuoco e scintille** (`fx_lingua`, `fx_favilla`, `Effetti._brace`): le lingue hanno il bordo scuro e saturo e il cuore più chiaro, **mai bianco**, dentro corrono in fili e la
+  base svanisce; le scintille sono strisce lungo la loro strada. Il colore di una particella arriva a uno shader **com'è dipinto, non lineare**: `fx_lingua` lo converte da sé
+  (senza, di giorno il fuoco era color crema); chi scrive un altro shader che legge `COLOR` dalle particelle deve fare lo stesso.
 - **Niente pallini**: la doppia `spirale` (cure, aure, grado Perfetta) è due nastri continui (`fx_spirale`: la strada la calcola il vertice), il `proiettile` generico
   una goccia allungata con la `coda_luce`. Le file di puntini tondi, viste da vicino, sembravano palline.
+- **Faville nette** (Blocco 38): `Equip.mat_particella(misura)` fino a trenta centimetri dà un punto netto con un alone appena accennato (`Equip.favilla`), più in su la macchia morbida di prima.
+  Quel che brucia si fa con `Equip.a_lingue(p, misura, colore)` (lingue strappate in punta), quel che schizza con `Equip.a_strisce(p, larga, lunga)`: si chiamano dopo `Equip.particelle`.
+- **Comete** (`comete.gd`, `comete.gdshader`): ciò che gira attorno a qualcuno lasciando una scia (le stelle del Mistico e della cima del bastone, il chi ai pugni del Monaco, le due spirali
+  sulle lame Leggendarie) e le costellazioni (il diadema del Mistico). Una mesh sola per tutta la figura: la strada la calcola il vertice dal tempo, quindi niente perni, niente animazioni e niente
+  particelle; prima erano fino a undici emettitori che lasciavano file di pallini. `Comete.crea(chiave, [Comete.cometa(…), Comete.costellazione(…)], c1, c2)`: la chiave dice quali mesh sono uguali.
 - **Le particelle nascono spente** (`_particelle`, `_pezzi`): si preparano e poi si mette `emitting = true`. Con `emitting` acceso dalla nascita la prima
   raffica parte **subito**, con direzione e velocità di fabbrica, e di uno scoppio (`explosiveness` vicina a 1) si vedevano due o tre pezzi fermi. Era così ovunque.
 

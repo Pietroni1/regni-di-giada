@@ -167,7 +167,7 @@ func _particelle(pos: Vector3, colore: Color, quante: int, durata: float, grande
 	var q := QuadMesh.new()
 	q.size = Vector2(grandezza, grandezza)
 	p.mesh = q
-	p.material_override = Equip.mat_particella()
+	p.material_override = Equip.mat_particella(grandezza)
 	p.amount = quante
 	p.lifetime = durata
 	p.scale_amount_min = 0.45
@@ -1200,6 +1200,8 @@ func risveglio(chi: Entita, id: String, ms: float) -> void:
 	su.initial_velocity_min = 1.6
 	su.initial_velocity_max = 3.2
 	su.gravity = Vector3(0, 1.2, 0)
+	if cls == "monaco" or cls == "lama":
+		Equip.a_lingue(su, Vector2(0.24, 0.50), pr[0])
 	# faville (o stelle) che orbitano all'altezza del petto
 	var fa := Equip.particelle(g, 14, 0.2, 1.1, pr[1] if cls != "ombra" else pr[2], pr[0], 0.95)
 	fa.position = Vector3(0, h * 0.55, 0)

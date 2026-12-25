@@ -337,10 +337,11 @@ class EffettiDestriero:
 		var i := Destrieri.osso(cavallo.scheletro, nome)
 		return cavallo.scheletro.get_bone_global_rest(i) if i >= 0 else Transform3D.IDENTITY
 
-	## Nodo appeso a un osso, nel punto dato nello spazio dello scheletro a riposo (x = lato, y = alto, z = avanti).
-	func _presso(nome: String, punto: Vector3) -> Node3D:
+	## Nodo appeso a un osso, nel punto dato nello spazio dello scheletro a riposo (x = lato, y = alto, z = avanti). `dritto`: anche girato come lo
+	## scheletro (l'alto è l'alto); senza, è girato come l'osso, e va bene solo per quello che si volta da sé verso chi guarda.
+	func _presso(nome: String, punto: Vector3, dritto := false) -> Node3D:
 		var n := Node3D.new()
-		n.transform = Transform3D(Basis.IDENTITY, _riposo(nome).affine_inverse() * punto)
+		n.transform = Transform3D(_riposo(nome).basis.inverse() if dritto else Basis.IDENTITY, _riposo(nome).affine_inverse() * punto)
 		_attacco(nome).add_child(n)
 		return n
 
@@ -358,7 +359,7 @@ class EffettiDestriero:
 			out.append(_presso(o, _riposo(o).origin + Vector3(0, -0.13, 0.06)))
 		return out
 
-	## Quadrato con lo shader degli effetti (0 fiamma, 1 stella, 2 saette), appoggiato sulla base.
+	## Quadrato con lo shader degli effetti (0 fiamma, 1 stella, 2 saette, 3 chiarore a terra), appoggiato sulla base.
 	func _quadro(genitore: Node3D, forma: int, misura: Vector2, col1: Color, col2: Color, forza := 1.2, pos := Vector3.ZERO) -> MeshInstance3D:
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
@@ -409,11 +410,10 @@ class EffettiDestriero:
 	# ------------------------------------------------ Lama: saette agli zoccoli e lungo la criniera, scintille, scia elettrica
 	func _fulmine() -> void:
 		var oro := Color(1.0, 0.85, 0.45)
-		var blu := Color(c1.r, c1.g, c1.b, 0.55)
 		for z in _zoccoli():
-			# ciuffo di saette che sale dallo zoccolo, alone azzurro, scintille al galoppo
+			# ciuffo di saette che sale dallo zoccolo, chiarore azzurro a terra, scintille al galoppo
 			_quadro(z, 2, Vector2(0.55, 0.75), c1, c2, 1.5)
-			_lume(z, 0.55, blu)
+			_quadro(z, 3, Vector2(0.75, 0.42), c1, c2, 0.75, Vector3(0, -0.04, 0))
 			var p := Equip.particelle(z, 9, 0.08, 0.45, c2, oro, 1.0)
 			p.direction = Vector3(0, 1, 0)
 			p.spread = 60.0
@@ -529,6 +529,7 @@ class EffettiDestriero:
 			p.initial_velocity_min = 0.5
 			p.initial_velocity_max = 1.3
 			p.gravity = Vector3(0, 1.6, 0)
+			Equip.a_lingue(p, Vector2(0.30, 0.44), c1)
 			p.emitting = false
 			_in_corsa.append(p)
 		# criniera di fuoco: lingue lungo la cresta, più alte verso la nuca; coda di fuoco
@@ -556,19 +557,13 @@ class EffettiDestriero:
 	# ------------------------------------------------ Mistico: stelle in orbita, criniera luminosa, polvere di stelle, corona
 	func _astrale() -> void:
 		var chiaro := Color(c1.r, c1.g, c1.b, 0.4)
-		# stelle in orbita attorno al cavallo, ognuna con la sua scia corta
-		var giro := Orbita.new()
-		_presso("spine", _riposo("spine").origin + Vector3(0, -0.2, 0)).add_child(giro)
+		# comete attorno al cavallo: l'orbita è tonda e il nodo la allunga da muso a coda
+		var giro: Array = []
 		for i in range(5):
-			var perno := Node3D.new()
-			var ang := TAU * i / 5.0
-			perno.position = Vector3(cos(ang) * 0.95, sin(ang * 2.0) * 0.5, sin(ang) * 1.5)
-			giro.add_child(perno)
-			_quadro(perno, 1, Vector2(0.5, 0.5), c1, c2, 1.5)
-			var st := Equip.particelle(perno, 8, 0.14, 0.5, c2, c1, 0.9)
-			st.initial_velocity_max = 0.03
-			st.scale_amount_min = 0.4
-			st.scale_amount_max = 1.0
+			giro.append(Comete.cometa(0.95, 0.42 * sin(TAU * i * 2.0 / 5.0), 0.19, i / 5.0, 0.13, 0.05, 0.24, Vector2(0.10 * sin(i * 2.1), 0.22 * cos(i * 2.1)), float(i % 2)))
+		var comete := Comete.crea("destriero", giro, c1, c2)
+		comete.scale = Vector3(1, 1, 1.6)
+		_presso("spine", _riposo("spine").origin + Vector3(0, -0.2, 0), true).add_child(comete)
 		# stelle che palpitano lungo criniera e coda, con qualche scintilla che cade
 		for dati in [["neck1", "neck2", 0.3, 0.26], ["neck1", "neck2", 0.95, 0.3], ["neck2", "head", 0.7, 0.24]]:
 			_quadro(_lungo(dati[0], dati[1], float(dati[2]), 0.16), 1, Vector2(float(dati[3]), float(dati[3])), c1, c2, 1.4)
@@ -581,19 +576,18 @@ class EffettiDestriero:
 			p.gravity = Vector3(0, -0.3, 0)
 		# polvere di stelle che resta sospesa dietro gli zoccoli
 		for z in _zoccoli():
-			_lume(z, 0.45, chiaro)
+			_quadro(z, 3, Vector2(0.65, 0.38), c1, c2, 0.6, Vector3(0, -0.04, 0))
 			var p := Equip.particelle(z, 7, 0.12, 1.6, c2, c1, 1.0)
 			p.initial_velocity_max = 0.45
 			p.gravity = Vector3(0, 0.25, 0)
 			p.emitting = false
 			_in_corsa.append(p)
-		# corona di luce sopra la testa: otto stelle in cerchio che girano piano, con un alone al centro
-		var corona := Orbita.new()
-		corona.velocita = 0.9
-		_presso("head", _riposo("head").origin + Vector3(0, 0.34, -0.02)).add_child(corona)
+		# corona sopra la testa: otto stelle unite da un filo, con un alone al centro
+		var corona := _presso("head", _riposo("head").origin + Vector3(0, 0.34, -0.02), true)
+		var stelle: Array = []
 		for i in range(8):
-			var ang := TAU * i / 8.0
-			_quadro(corona, 1, Vector2(0.16, 0.16), c2, Color.WHITE, 1.5, Vector3(cos(ang) * 0.24, 0, sin(ang) * 0.24))
+			stelle.append([i / 8.0, 0.05 if i % 3 == 0 else 0.0, 0.13 if i % 3 == 0 else 0.08])
+		corona.add_child(Comete.crea("corona_destriero", [Comete.costellazione(0.24, 0.12, stelle)], c1, c2))
 		_lume(corona, 0.75, chiaro)
 		# scia di polvere di stelle al galoppo
 		_scia(_lungo("tail1", "tail2", 0.5), c1, c2, 0.9, 0.0, 0.16, 0.3)
@@ -692,9 +686,10 @@ class Scia:
 			var eta := float(c[1]) / vita
 			var f := maxf(0.0, 1.0 - eta)
 			var centro: Vector3 = (c[0] as Vector3) + (c[2] as Vector3) * (0.3 + eta)
-			var mezzo := alto * (0.35 + 0.65 * f) * (1.0 if tremito <= 0.0 else 0.6)
+			var nasce := smoothstep(0.0, 0.16, eta)                  # comincia a filo: larga dal primo punto finiva tagliata dritta sul fianco del cavallo
+			var mezzo := alto * (0.35 + 0.65 * f) * (1.0 if tremito <= 0.0 else 0.6) * (0.12 + 0.88 * nasce)
 			var col := c2.lerp(c1, minf(1.0, eta * 2.0))
-			_im.surface_set_color(Color(col.r, col.g, col.b, f * f * alfa))
+			_im.surface_set_color(Color(col.r, col.g, col.b, f * f * alfa * (0.3 + 0.7 * nasce)))
 			_im.surface_add_vertex(centro + Vector3(0, mezzo, 0))
 			_im.surface_set_color(Color(c1.r, c1.g, c1.b, 0.0))
 			_im.surface_add_vertex(centro - Vector3(0, mezzo, 0))

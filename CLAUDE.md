@@ -87,7 +87,7 @@ gli oggetti sparsi scolpiti: alberi morti, ossa, carcasse, tombe, pietre runiche
 i boss scolpiti con la stessa tecnica (33): Shen con la cera e le lanterne, Colui che Sedeva col trono sulle spalle, il Generale Senza Volto con le facce rubate, Yan che è la fornace stessa, il Re del Miraggio con la sua città in testa, il
 Custode della Serra di porcellana con una peonia sotto la campana di vetro, il Giurato Senza Riposo con una fiamma fredda al posto della testa ·
 i luoghi dei tre regni scolpiti (36, in corso): il Campo dei Senza Nome, con le pietre lisce, le strisce bianche e i fuochi fatui che si scostano da chi passa; le Nove Lame dell'Altopiano, spade di pietra con la faccia di
-ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso · attorno a élite e boss, al posto del cerchio piatto, le pietre si staccano da terra (`segno_terra.gd`); alle caviglie di chi gioca, dal +12, oggetti veri della sua classe (`segno_passi.gd`) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`.
+ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso · attorno a élite e boss, al posto del cerchio piatto, le pietre si staccano da terra (`segno_terra.gd`); alle caviglie di chi gioca, dal +12, oggetti veri della sua classe (`segno_passi.gd`), comete con la scia al posto dei pallini (`comete.gd`), fuoco a lingue · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`.
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di

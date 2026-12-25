@@ -24,8 +24,8 @@
   base alla classe e al potenziamento»): `Equip.tema(tipo_arma, up)` → stile dalla classe (`STILE_DI`: spada = `fulmine`,
   pugnali/arco = `ombra`, pugni = `fiamma`, bastone = `astrale`) e colori dal passo (+7, +9, +12, +15: tabella `TEMI`).
   `effetti_arma(…, tipo)`: saette lungo la lama (`Equip.Saette`, nastri rifatti più volte al secondo), fumo scuro non
-  additivo e gocce (`mat_fumo`), fiamme che salgono con anello di chi dal +12, stelle in orbita attorno alla cima.
-  `aura_armatura(…, tipo)`: stesso tema attorno al corpo (archi, fumo ai piedi, fiamme dal suolo, stelle in orbita), ora
+  additivo e gocce (`mat_fumo`), fiamme che salgono (lingue vere) con tre comete di chi ai pugni dal +12, comete in orbita attorno alla cima.
+  `aura_armatura(…, tipo)`: stesso tema attorno al corpo (archi, fumo ai piedi, fiamme dal suolo, comete e un diadema di stelle), ora
   dal +7; dal +12 oggetti attorno alle caviglie (`segno_passi.gd`, sotto: prima era un cerchio di rune). Prova: vetrina con `--gradi=4,4,4,4 --up=7,9,12,15`. Storia: l'autore aveva chiesto di
   «correggere» gli effetti e li avevo abbassati (abbagliavano), poi li ha voluti più ricchi: tenere le forme leggibili.
   **Bastone**: `Equip.Piombo` lo tiene quasi a piombo (85%) anche se la mano si inclina, presa a 1,14 m dalla base, braccio
@@ -76,8 +76,9 @@
   su quadrati rivolti alla visuale, `destriero_sagoma`): Lama saette agli zoccoli, sugli stinchi, lungo la criniera e
   attorno al corpo, scintille e scie elettriche al galoppo; Ombra fumo che cola da criniera e coda, lingue viola, occhi
   di brace, sbuffi agli zoccoli e tre sagome in ritardo al galoppo (copie della pelle sullo stesso scheletro); Monaco
-  fiamme su zoccoli, criniera e coda, faville, veli caldi, strisce di fuoco; Mistico stelle in orbita con la scia, stelle
-  su criniera e coda, corona di stelle sopra la testa, polvere di stelle. Criniera, coda e zoccoli hanno luce propria
+  fiamme su zoccoli, criniera e coda, lingue di fuoco che si staccano, veli caldi, strisce di fuoco; Mistico comete in orbita attorno alla schiena
+  (`comete.gd`: un'ellisse lunga quanto il cavallo), stelle su criniera e coda, una costellazione sopra la testa, polvere di stelle. L'alone degli zoccoli è una
+  cupola che poggia a terra (`forma 3`): tondo, il terreno lo tagliava dritto. Le scie al galoppo cominciano a filo e poi si allargano. Criniera, coda e zoccoli hanno luce propria
   nello shader (`stile_luce`). Nessuna luce dinamica, nessun segno a terra; ~40-90 particelle e 10-25 quadrati a destriero.
   Triangoli (corpo con crini e zoccoli / con i finimenti ai passi 1-4): Lama 4,1k / 4,8k-5,9k; Ombra 3,5k / 4,1k-4,8k;
   Monaco 4,0k / 4,7k-6,3k; Mistico 4,1k / 4,7k-5,9k. `destrieri.glb` 1,6 MB.
@@ -140,7 +141,8 @@
 - **Segni a terra** (gli oggetti alle caviglie, scintille e fumo ai piedi): stanno sotto `Personaggio.terra()` ed `Entita._posa_segni` li posa sul
   terreno com'è, anche su un pendio e sotto il cavallo (prima galleggiavano alla sua pancia). In sella la luce di un'arma
   potenziata si abbassa a un quarto. L'**alone delle armi** è steso lungo la lama (`alone_arma.gdshader`): prima era una fascia
-  sempre verticale, staccata dalla spada, e in sella copriva il petto.
+  sempre verticale, staccata dalla spada, e in sella copriva il petto. Sulle armi lunghe (`affila` 1) è una vampa che corre verso la punta e si
+  stringe, più fioca sopra la lama; su pugnali, pugni, archi e bastoni un chiarore tondo (sfumato per lati si vedeva il quadrato).
 
 - **Che cosa gira attorno alle caviglie** (Blocco 38; `segno_passi.gd`, `segno_passi.gdshader`): dal +12, e di più al +15 o Leggendaria, al posto del cerchio di rune disegnato per
   terra (l'autore non vuole cerchi e linee piatte; dentro aveva anche una stella a sei punte). Oggetti veri, uno per classe: **Lama** punte di spada spezzate, dritte con la punta

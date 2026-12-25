@@ -1650,6 +1650,7 @@ static func aura(id: String) -> Node3D:
 			f.initial_velocity_min = 1.0
 			f.initial_velocity_max = 2.0
 			f.gravity = Vector3.ZERO
+			Equip.a_lingue(f, Vector2(0.16, 0.34), c1)
 		"ombra":
 			var o := Orbita.new()
 			o.position.y = 0.95
@@ -1695,6 +1696,7 @@ static func aura(id: String) -> Node3D:
 			fi.initial_velocity_min = 1.0
 			fi.initial_velocity_max = 1.8
 			fi.gravity = Vector3(0, 1.2, 0)
+			Equip.a_lingue(fi, Vector2(0.17, 0.34), c1)
 		"astri":
 			# due cerchi a quote diverse (incrociati alla stessa altezza sembravano il simbolo dell'atomo): azzurri i cerchi,
 			# d'oro le schegge di stella e la coroncina

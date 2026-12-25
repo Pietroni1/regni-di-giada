@@ -195,7 +195,7 @@ static func _faville(taglia: float, c: Color) -> GPUParticles3D:
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.albedo_texture = Equip.alone()          # tonde: senza immagine erano quadratini
+	m.albedo_texture = Equip.favilla()        # tonde e nette: senza immagine erano quadratini, con la macchia morbida pallini sfocati
 	m.albedo_color = Color(c.r, c.g, c.b, 0.95)
 	q.material = m
 	p.draw_pass_1 = q
