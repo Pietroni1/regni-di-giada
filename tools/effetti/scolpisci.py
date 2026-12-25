@@ -245,17 +245,18 @@ def pugno():
     return f, (-0.8, -1.8, -0.8), (0.62, 0.86, 0.66), 0.042
 
 
-def palmo():
-    """Mano destra aperta. Il palmo guarda +Y, le dita vanno verso +Z, il pollice a -X; il polso si perde verso -Z."""
+def palmo(nuda=False, stringe=None, alza=-7.0, punta=None):
+    """Mano destra aperta. Il palmo guarda +Y, le dita vanno verso +Z, il pollice a -X; il polso si perde verso -Z. Per chi la vuole diversa: `nuda` = solo la mano, senza polso, bende e grani; `stringe` = di quanti
+    gradi si piega ognuna delle tre giunture, una terna per dito; `alza` = da che inclinazione partono le dita; `punta` = i quattro punti del pollice."""
     base = [(-0.345, 0.0, 0.40), (-0.118, -0.01, 0.45), (0.112, -0.01, 0.43), (0.335, 0.01, 0.34)]
     fan = [-9.0, -2.5, 4.0, 13.0]
     lungo = [0.92, 1.03, 0.97, 0.76]
     def dita(p):
         d = None
         for i in range(4):
-            a = np.radians(fan[i]); pt = [V(*base[i])]; pende = np.radians(-7.0)
-            for j, (l, inc) in enumerate(((0.36, 0.0), (0.25, 9.0), (0.19, 9.0))):
-                pende += np.radians(inc)
+            a = np.radians(fan[i]); pt = [V(*base[i])]; pende = np.radians(alza)
+            for j, l in enumerate((0.36, 0.25, 0.19)):
+                pende += np.radians((stringe[i] if stringe else (0.0, 9.0, 9.0))[j])
                 v = V(np.sin(a) * np.cos(pende), np.sin(pende), np.cos(a) * np.cos(pende))
                 pt.append(pt[-1] + v * l * lungo[i])
             r = [0.128, 0.118, 0.110, 0.086] if i < 3 else [0.116, 0.104, 0.096, 0.076]
@@ -277,7 +278,7 @@ def palmo():
             d = fondi(d, ellissoide(p, (base[i][0] * 0.98, 0.085, base[i][2] - 0.10), (0.11, 0.075, 0.10)), 0.05)
         return togli(d, np.linalg.norm(p - V(0.03, 0.42, -0.02), axis=1) - 0.30, 0.12)
     def pollice(p):
-        return catena(p, [(-0.27, 0.05, -0.30), (-0.55, 0.11, -0.03), (-0.71, 0.10, 0.22), (-0.77, 0.07, 0.41)], [0.165, 0.140, 0.122, 0.090], 0.04)
+        return catena(p, punta or [(-0.27, 0.05, -0.30), (-0.55, 0.11, -0.03), (-0.71, 0.10, 0.22), (-0.77, 0.07, 0.41)], [0.165, 0.140, 0.122, 0.090], 0.04)
     def polso(p):
         return capsula(p, V(0, -0.02, -0.36), V(0, -0.04, -1.35), 0.26, 0.36, (1.0, 1.30, 1.0))
     def bende(p):
@@ -286,6 +287,8 @@ def palmo():
             q = p.copy(); q[:, 2] += 0.10 * q[:, 0] * (1 if i % 2 else -1); q[:, 1] *= 1.28
             d = np.minimum(d, anello(q, (0, 0, z), 2, 0.318 + 0.02 * i, 0.034))
         return d
+    if nuda:
+        return lambda p: fondi(fondi(piatto(p), dita(p), 0.05), pollice(p), 0.08)
     f = pezzi((piatto, 0, 0), (dita, 0.05, 0), (pollice, 0.08, 0), (polso, 0.12, 0), (bende, 0.02, 0), (_grani((0, -0.02, -0.66), 2, 0.355, 0.275, 0.066, 16), 0.0, 1),
             perde=lambda p: np.clip((p[:, 2] + 1.36) / 0.62, 0, 1))
     return f, (-1.02, -0.62, -1.85), (0.72, 0.62, 1.62), 0.042

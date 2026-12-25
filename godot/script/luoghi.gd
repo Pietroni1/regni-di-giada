@@ -15,7 +15,7 @@ extends RefCounted
 ##   santuario Santuario delle Cento Campanelle: scala sotto sette portali rossi, terrazza col padiglione, l'Albero
 ##             Bianco che di notte fiorisce di luce, corde di campanelle fra i pali;
 ##   bivacco   Bivacco dei Senza Strada: tende, carro coperto, pentola, rastrelliera, cavalli di frisia attorno al falò;
-##   fuoco     un fuoco solitario (variante: la barca in secca, le tre pietre).
+##   fuoco     un fuoco solitario (variante: la barca in secca, i tre vecchi di pietra): luogo_fuoco.gd.
 ## I fuochi, i bracieri e la cassa delle offerte sono entità del server (punti dei luoghi): li disegna fuoco.gd.
 ## Una sola luce vera per luogo (si spegne da lontano); il resto è emissione.
 
@@ -50,7 +50,6 @@ static func crea(mondo: Node3D, respira := Callable()) -> void:
 			"tempio": _tempio(n, solidi, l)
 			"santuario": _santuario(n, solidi, l)
 			"bivacco": _bivacco(n, solidi, l)
-			"fuoco": _fuoco(n, solidi, l)
 		await Edifici.fondi(solidi, 260.0, respira)
 		mondo.add_child(n)                   # nella scena entra già fuso: aggiungere i pezzi uno a uno costa di più
 
@@ -1412,47 +1411,3 @@ static func _bivacco(n: Node3D, s: Node3D, l: Dictionary) -> void:
 	# lo stendardo dei Senza Strada: un'asta alta con un telo lacero
 	Edifici.gonfalone(Vector3(-3.2, 0, -11.2), 6.2, Color(0.46, 0.14, 0.11), s, 1.2, 3.8, 0.55, 0.0)
 	_posatoio(n, Vector3(-3.2, 6.25, -11.2))
-
-
-static func _fuoco(n: Node3D, s: Node3D, l: Dictionary) -> void:
-	var legno := Edifici.legno(Color(0.22, 0.15, 0.1))
-	_tronco_seduta(s, Vector3(-2.6, 0, 1.2), atan2(-2.6, 1.2) + PI / 2.0, 1.9)
-	_giaciglio(s, Vector3(1.9, 0, -1.9), -0.8, Color(0.3, 0.3, 0.4))
-	# un'asta piantata con la lanterna di chi è passato di qui
-	Edifici.cilindro(0.04, 0.05, 2.6, Vector3(-1.3, 1.25, -2.5), legno, s, 5).rotation.z = 0.08
-	Edifici.lanterna_carta(Vector3(-1.05, 2.2, -2.5), Color(1.0, 0.66, 0.34), n, 0.8)
-	Edifici.scatola(Vector3(0.5, 0.04, 0.04), Vector3(-1.2, 2.5, -2.5), legno, s)
-	match String(l.get("variante", "")):
-		"barca":
-			# la barca in secca: lo scafo rovesciato su un fianco, il remo, la canna piantata sulla riva
-			var g := Node3D.new()
-			g.position = Vector3(3.4, 0, 2.6)
-			g.rotation = Vector3(0, 0.6, 0.0)
-			s.add_child(g)
-			var fasc := Edifici.legno(Color(0.26, 0.2, 0.15))
-			var scafo := Edifici.cilindro(0.75, 0.75, 3.8, Vector3(0, 0.38, 0), fasc, g, 8)
-			scafo.rotation.z = PI / 2.0
-			scafo.scale = Vector3(0.62, 1.0, 1.0)
-			for sx in [-1.0, 1.0]:
-				var prua := Edifici.cilindro(0.0, 0.74, 1.1, Vector3(sx * 2.4, 0.38, 0), fasc, g, 8)
-				prua.rotation.z = sx * -PI / 2.0
-				prua.scale = Vector3(0.62, 1.0, 1.0)
-			for j in range(3):
-				Edifici.scatola(Vector3(0.1, 0.06, 1.5), Vector3(-1.2 + j * 1.2, 0.88, 0), legno, g)
-			var remo := Edifici.cilindro(0.03, 0.03, 2.6, Vector3(0.4, 0.9, 0.85), legno, g, 5)
-			remo.rotation = Vector3(0.3, 0, 1.2)
-			Edifici.cilindro(0.015, 0.03, 3.2, Vector3(5.8, 1.4, 4.4), legno, s, 5).rotation = Vector3(0.5, 0.6, 0)
-		"pietre":
-			# tre pietre ritte con le rune (quelle della scenografia), dove il server ha messo gli ostacoli
-			var j := 0
-			for u in l.urti:
-				if float(u.r) < 0.7 or j > 2 or (absf(float(u.x)) < 0.01 and absf(float(u.z)) < 0.01):
-					continue
-				var pr := RandomNumberGenerator.new()
-				pr.seed = 410 + j
-				var pi := Scenografia._pietra_runica(pr)
-				pi.position = Vector3(float(u.x), 0, float(u.z))
-				pi.rotation.y = j * 1.9
-				pi.scale = Vector3.ONE * (1.15 + 0.2 * j)
-				s.add_child(pi)
-				j += 1

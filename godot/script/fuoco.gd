@@ -275,22 +275,23 @@ static func nome_punto(info: Dictionary) -> String:
 	return n
 
 
-## Falò: cerchio di pietre, ceppi a capanna, braci, fiamme alte e fumo.
+## Le forme dei fuochi per riposare (tools/effetti/luogo_fuoco.py): il falò e le cose che gli stanno attorno.
+const FORME: Array[String] = ["fuoco_falo", "fuoco_panca", "fuoco_fagotto", "fuoco_ramo", "fuoco_lanterna", "fuoco_cappello", "fuoco_tazza", "fuoco_cuccuma", "fuoco_spiedi", "fuoco_barca"]
+const MATERIE := {"fuoco": {"shader": preload("res://shader/borgo.gdshader"), "pietra": Color(0.60, 0.555, 0.51), "pietra_scura": Color(0.27, 0.25, 0.25), "stoffa_1": Color(0.86, 0.52, 0.20), "muschio": 0.4}}
+
+
+static func forme() -> void:
+	var di_che := {}
+	for f in FORME:
+		di_che[f] = "fuoco"
+	Scolpiti.unisci("luogo_fuoco", di_che, MATERIE)
+
+
+## Falò: un cerchio di sassi anneriti, ceppi arsi a capanna, il letto di brace; e poi fiamme alte e fumo.
 static func falo(taglia := 1.0) -> Node3D:
+	forme()
 	var g := Node3D.new()
-	var sasso := Edifici.pietra(Color(0.34, 0.33, 0.34))
-	var carbone := Edifici.legno(Color(0.1, 0.08, 0.07))
-	var r := 0.95 * taglia
-	for k in range(11):
-		var a := TAU * k / 11.0
-		var s := Edifici.scatola(Vector3(0.42, 0.3 + 0.1 * (k % 3), 0.34) * taglia, Vector3(sin(a) * r, 0.14, cos(a) * r), sasso, g)
-		s.rotation = Vector3(0.1 * sin(k * 2.1), a + 0.3 * sin(k * 1.3), 0.12 * cos(k * 1.7))
-	var braci := Edifici.cilindro(r * 0.82, r * 0.82, 0.08, Vector3(0, 0.07, 0), Edifici.mat(Color(1.0, 0.36, 0.08), 0.7, 0.0, 3.2), g, 12)
-	braci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for k in range(6):
-		var a := TAU * k / 6.0 + 0.2
-		var c := Edifici.cilindro(0.09 * taglia, 0.12 * taglia, 1.5 * taglia, Vector3(sin(a) * 0.3 * taglia, 0.55 * taglia, cos(a) * 0.3 * taglia), carbone, g, 6)
-		c.rotation = Vector3(cos(a) * 0.55, 0, -sin(a) * 0.55)
+	Scolpiti.crea("fuoco_falo", g, Vector3.ZERO, 0.0, taglia, {}, 150.0)
 	var f := crea(taglia, "fuoco", true, 12.0 + 5.0 * taglia, 5.0 + 2.2 * taglia)
 	f.position.y = 0.12
 	g.add_child(f)

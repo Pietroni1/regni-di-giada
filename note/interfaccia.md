@@ -64,7 +64,8 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   `Finestre.servizio(m, invito, finestra, apri_la)`, che lo tiene in fondo al dialogo delle missioni.
 - **La tastiera è del gioco** (`Hud._solo_campi`): i pulsanti non se la tengono, ma la lasciano **solo quando si alza il dito**. Se la perdono mentre sono premuti Godot
   annulla il clic: con un mouse vero (Windows, 25 dicembre) non rispondeva quasi nessun pulsante delle finestre, e il banco non se n'era accorto perché `clicca` fa scattare il pulsante
-  da sé. Per provare un pulsante come chi gioca c'è la voce del copione `clic testo` (puntatore, dito giù qualche fotogramma, dito su), che dice se è scattato.
+  da sé. Per provare un pulsante come chi gioca c'è la voce del copione `clic testo` (puntatore, dito giù qualche fotogramma, dito su), che dice se è scattato. La voce `puntatore [nome]` passa col
+  puntatore su tutti i pulsanti che si vedono e dice quanti sono coperti da qualcos'altro: il giro di tutte le finestre e di tutti i PNG (25 dicembre) ne ha trovati zero.
 - `Momenti.mezzo` sta sotto le finestre (nome del luogo, annunci, inviti): quello che non deve coprire una finestra aperta va lì.
 - I secondi e i decimali si scrivono con la virgola (`.replace(".", ",")` sul testo già fatto).
 

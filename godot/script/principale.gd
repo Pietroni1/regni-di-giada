@@ -576,6 +576,36 @@ func _clic_vero(testo: String) -> void:
 	printerr("copione: nessun pulsante «%s»" % testo)
 
 
+## puntatore [che]: passa col puntatore su ogni pulsante che si vede e dice quali sono coperti da qualcos'altro: chi gioca li vede e non riesce a premerli.
+func _puntatore(che: String) -> void:
+	var quanti := 0
+	var coperti := 0
+	var schermo := get_viewport().get_visible_rect()
+	for b: BaseButton in get_tree().root.find_children("*", "BaseButton", true, false):
+		if not is_instance_valid(b) or not b.is_visible_in_tree() or b.disabled or b.mouse_filter == Control.MOUSE_FILTER_IGNORE or b.modulate.a < 0.05:
+			continue
+		var c := b.get_global_rect().get_center()
+		var si_vede := schermo.has_point(c)
+		var su := b.get_parent()
+		while su != null and si_vede:                          # in un elenco che scorre può essere più in su o più in giù di quello che si vede
+			if su is Control and su.clip_contents and not su.get_global_rect().has_point(c):
+				si_vede = false
+			su = su.get_parent()
+		if not si_vede:
+			continue
+		quanti += 1
+		var mm := InputEventMouseMotion.new()
+		mm.position = get_window().get_final_transform() * c
+		mm.global_position = mm.position
+		Input.parse_input_event(mm)
+		await _fotogrammi(2)
+		var sopra := get_viewport().gui_get_hovered_control()
+		if is_instance_valid(b) and sopra != b and not (sopra != null and b.is_ancestor_of(sopra)):
+			coperti += 1
+			printerr("copione: puntatore %s: «%s» (%s) è coperto da %s" % [che, b.get("text") if b.get("text") else b.tooltip_text, b.get_path(), sopra.get_path() if sopra != null else "niente"])
+	print("puntatore %s: %d pulsanti, %d coperti" % [che, quanti, coperti])
+
+
 func _foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	var cartella := String(_arg.get("foto", "user://"))
@@ -872,6 +902,7 @@ func _voce_del_copione(v: String) -> void:
 			Input.parse_input_event(su)
 			await get_tree().process_frame
 		"clic": await _clic_vero(" ".join(p.slice(1)))
+		"puntatore": await _puntatore(" ".join(p.slice(1)))
 		"mappa": gioco.mappa.apri_chiudi()
 		"diario": gioco.missioni.apri_chiudi()
 		"imprese": gioco.altolivello.apri_imprese()
