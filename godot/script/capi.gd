@@ -1,8 +1,8 @@
 class_name Capi
 extends RefCounted
 ## Le figure proprie dei boss: quello che si aggiunge sopra la ricetta di base (mostri.gd) perché ogni capo si
-## riconosca dalla sagoma. Yan (scolpito) ha il mantice che respira, il fumo dei camini, le gocce del crogiolo; il Re del Miraggio
-## la corona alta, la maschera d'oro, il manto a strisce e i due anelli che gli girano attorno; la Madre delle Canne le
+## riconosca dalla sagoma. Yan (scolpito) ha il mantice che respira, il fumo dei camini, le gocce del crogiolo; il Re del Miraggio (scolpito)
+## i cerchi di vetro spezzati, la città capovolta che vede ancora e la sabbia che non smette di cadergli; la Madre delle Canne le
 ## canne cave che le crescono dalla schiena; Lian la falce di luna dietro il capo e la tiara di petali; il Generale Senza
 ## Volto la maschera liscia e la raggiera delle facce che ha preso ai suoi soldati; Shen, il Custode Insonne, il giogo
 ## con le lanterne e l'aureola di occhi che non si chiudono; il Giurato una fiamma fredda al posto della testa.
@@ -104,55 +104,130 @@ class Soffietto:
 
 
 # ------------------------------------------------------------------ il Re del Miraggio Rosso
+## La figura è tutta scolpita (tools/effetti/capo_re.py). Qui resta quello che si muove da sé: i due cerchi di vetro spezzati, la città d'aria capovolta sopra la corona, la
+## sabbia che cade dal quartiere crollato e dagli orli della veste, la luce che esce dalle finestre.
 static func _re(p: Personaggio) -> void:
 	if p.scheletro == null:
 		return
-	var t := Mostri._testa(p)
-	var ba: Node3D = t[0]
-	var centro: Vector3 = t[1]
-	var r: float = t[2]
-	var oro := Forme.acciaio(Color(0.9, 0.68, 0.26), 0.3)
-	var rosso := Forme.luce(Color(1.0, 0.25, 0.1), 3.0)
-	# la corona: una fascia e sette punte alte, la più alta davanti, con la pietra rossa
-	Mostri._cil(r * 1.04, r * 1.08, 0.05, centro + Vector3(0, r * 0.62, 0), oro, ba, Vector3.ZERO, 12)
-	for k in range(7):
-		var a := TAU * k / 7.0
-		var alta := 0.26 if k == 0 else (0.17 if k in [1, 6] else 0.11)
-		Mostri._cil(0.0, 0.022, alta, centro + Vector3(sin(a) * r * 0.98, r * 0.62 + alta * 0.5, cos(a) * r * 0.98), oro, ba, Vector3(cos(a) * 0.18, 0, -sin(a) * 0.18), 4)
-	_senza_ombra(Mostri._sfera(0.022, centro + Vector3(0, r * 0.66, r * 1.06), rosso, ba))
-	# la maschera d'oro senza bocca: due fessure accese
-	Mostri._sfera(r * 0.86, centro + Vector3(0, -0.012, r * 0.3), oro, ba, Vector3(0.82, 1.05, 0.78))
-	for sx in [-1.0, 1.0]:
-		_senza_ombra(Mostri._sfera(0.012, centro + Vector3(sx * 0.036, 0.01, r * 0.96), rosso, ba, Vector3(1.9, 0.5, 0.5)))
-	# due lunghi pendenti dalla corona
-	for sx in [-1.0, 1.0]:
-		var pend := MeshInstance3D.new()
-		pend.mesh = Mostri._striscia(0.035, 0.42)
-		pend.material_override = Mostri._nastro(Color(0.62, 0.1, 0.06), Color(0.9, 0.68, 0.26), 0.05, 0.0, 0.0, 1.0)
-		pend.position = centro + Vector3(sx * r * 1.02, r * 0.6, -0.01)
-		ba.add_child(pend)
-	# il manto: cinque strisce lunghe dalle spalle, e i due anelli del miraggio che gli girano attorno
-	var petto := Mostri._osso(p, "chest")
-	for k in range(5):
-		var m := MeshInstance3D.new()
-		m.mesh = Mostri._striscia(0.13, 1.25 - absf(k - 2.0) * 0.12)
-		m.material_override = Mostri._nastro(Color(0.55, 0.12, 0.06) if k % 2 == 0 else Color(0.7, 0.36, 0.12), Color(0.9, 0.68, 0.26), 0.1, 0.0, 0.0, 1.0)
-		m.position = Vector3(-0.26 + k * 0.13, 0.3, -0.17 - absf(k - 2.0) * 0.01)
-		petto.add_child(m)
-	Mostri._cil(0.2, 0.26, 0.07, Vector3(0, 0.3, -0.02), oro, petto, Vector3.ZERO, 10)          # il collare largo
+	p.set_meta("cima", 3.5)                                  # la corona è una città, e sopra pende quella capovolta: il nome sta più su di tutt'e due
+	var testa := Mostri._osso(p, "head")
+	var fianchi := Mostri._osso(p, "hips")
+	var qt := _riposo(p, "head")
+	var qf := _riposo(p, "hips")
 	for k in range(2):
-		var anello := TorusMesh.new()
-		anello.inner_radius = 0.52 + k * 0.1
-		anello.outer_radius = 0.535 + k * 0.1
-		anello.rings = 40
-		anello.ring_segments = 5
-		var ma := MeshInstance3D.new()
-		ma.mesh = anello
-		ma.material_override = Forme.luce(Color(1.0, 0.72, 0.3), 1.6)
-		ma.position = Vector3(0, 0.02 - k * 0.2, 0)
-		ma.rotation = Vector3(0.35 - k * 0.6, 0, 0.25 + k * 0.3)
-		_senza_ombra(ma)
-		petto.add_child(ma)
+		var a := Girevole.new()
+		a.mesh = (Mostri._gusci["capo_re"]["anello_re"] as Array)[0]
+		a.material_override = Mostri._mat["cavo:re_miraggio:arma"]
+		a.set_instance_shader_parameter("suo", 0.3 + 0.4 * k)
+		a.giri = -0.17 if k == 1 else 0.24
+		a.transform = qf * Transform3D(Basis.from_euler(Vector3(0.20 - 0.38 * k, 1.3 * k, 0.15 - 0.33 * k)) * Basis.from_scale(Vector3.ONE * (0.98 + 0.20 * k)), Vector3(0, 1.36 - 0.44 * k, -0.08))
+		fianchi.add_child(a)
+	# la città che lui vede ancora: intera, capovolta sopra quella che gli resta in testa, come le città che appaiono in cielo nei giorni di calura
+	var aria := MeshInstance3D.new()
+	aria.mesh = (Mostri._gusci["capo_re"]["miraggio_re"] as Array)[0]
+	aria.material_override = _aria_calda()
+	aria.transform = qt * Transform3D(Basis.from_scale(Vector3(1.0, -1.0, 1.0)), Vector3(0, 6.13, 0))
+	aria.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	aria.set_meta("svanisce", true)
+	testa.add_child(aria)
+	# la sabbia non smette di cadere: dal quartiere crollato della corona, e dagli orli della veste (la balza di sopra e quella di sotto, su tutt'e due le gambe).
+	# L'osso, la forma dell'orlo, da che grado a che grado, di quanti metri cade
+	for orlo: Array in [["head", _orlo_citta, -190.0, -92.0, 1.5],
+			["thigh_L", _orlo_sopra, 12.0, 168.0, 1.05], ["thigh_R", _orlo_sopra, 12.0, 168.0, 1.05],
+			["shin_L", _orlo_sotto, -180.0, 180.0, 0.80], ["shin_R", _orlo_sotto, -180.0, 180.0, 0.80]]:
+		var osso := String(orlo[0])
+		var velo := MeshInstance3D.new()
+		velo.mesh = _tenda(osso.trim_suffix("_L").trim_suffix("_R"), orlo[1], deg_to_rad(orlo[2]), deg_to_rad(orlo[3]))
+		velo.material_override = _sabbia_che_cade()
+		velo.set_instance_shader_parameter("lunga", orlo[4])
+		velo.extra_cull_margin = 1.0
+		velo.transform = _riposo(p, osso) * Transform3D(Basis.from_scale(Vector3(-1.0 if osso.ends_with("_R") else 1.0, 1.0, 1.0)), Vector3.ZERO)
+		velo.set_meta("svanisce", true)
+		Mostri._osso(p, osso).add_child(_senza_ombra(velo))
+	var luce := OmniLight3D.new()
+	luce.position = qt * Vector3(0, 2.62, 0.46)
+	luce.light_color = Color(1.0, 0.82, 0.60)
+	luce.light_energy = 0.7
+	luce.omni_range = 7.0
+	luce.shadow_enabled = false
+	testa.add_child(luce)
+
+
+## Gli orli da cui cade la sabbia, nella posa ferma: a = da che parte, 0 davanti. Il ciglio della città dov'è crollata, e gli orli della veste a sinistra (le stesse misure
+## di `corona`, `_veste` e `_balza` in tools/effetti/capo_re.py).
+static func _orlo_citta(a: float) -> Vector3:
+	return Vector3(0.216 * sin(a), 2.372 + 0.014 * sin(a * 9.0), -0.030 + 0.216 * cos(a))
+
+
+static func _orlo_sopra(a: float) -> Vector3:
+	var x := 0.350 * sin(a)
+	return Vector3(x, 0.552 - 0.22 * x, -0.036 + (0.316 if cos(a) > 0.0 else 0.198) * cos(a))
+
+
+static func _orlo_sotto(a: float) -> Vector3:
+	var r := 0.168 * (1.0 - 0.22 * smoothstep(0.25, -0.70, cos(a)))
+	return Vector3(0.156 + r * sin(a), 0.250 + 0.048 * cos(a) + 0.016 * cos(a * 5.0 + 2.0), -0.094 + r * cos(a))
+
+
+## Una striscia appesa a un orlo: due file di punti nello stesso posto, quella di sotto la fa scendere lo shader (sabbia_re.gdshader).
+static func _tenda(nome: String, orlo: Callable, da: float, a: float) -> Mesh:
+	if Mostri._mesh.has("tenda_" + nome):
+		return Mostri._mesh["tenda_" + nome]
+	const PASSI := 28
+	var punti := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var lati := PackedInt32Array()
+	var lunga := 0.0
+	for i in range(PASSI + 1):
+		var q: Vector3 = orlo.call(lerpf(da, a, float(i) / PASSI))
+		if i > 0:
+			lunga += q.distance_to(punti[-1])
+		for v in range(2):
+			punti.append(q)
+			uv.append(Vector2(lunga, v))
+		if i > 0:
+			var k := i * 2
+			lati.append_array([k - 2, k, k - 1, k, k + 1, k - 1])
+	var pezzi := []
+	pezzi.resize(Mesh.ARRAY_MAX)
+	pezzi[Mesh.ARRAY_VERTEX] = punti
+	pezzi[Mesh.ARRAY_TEX_UV] = uv
+	pezzi[Mesh.ARRAY_INDEX] = lati
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pezzi)
+	Mostri._mesh["tenda_" + nome] = m
+	return m
+
+
+static func _sabbia_che_cade() -> ShaderMaterial:
+	if not Mostri._mat.has("sabbia_re"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/sabbia_re.gdshader")
+		Mostri._mat["sabbia_re"] = m
+	return Mostri._mat["sabbia_re"]
+
+
+static var _calura: ShaderMaterial = null
+
+## Il materiale del miraggio: prima il fondo, che scrive solo la profondità (delle torri si vede quella davanti e basta), poi la città d'aria.
+static func _aria_calda() -> ShaderMaterial:
+	if _calura == null:
+		_calura = ShaderMaterial.new()
+		_calura.shader = load("res://shader/miraggio_re_fondo.gdshader")
+		_calura.render_priority = -1
+		var su := ShaderMaterial.new()
+		su.shader = load("res://shader/miraggio_re.gdshader")
+		_calura.next_pass = su
+	return _calura
+
+
+## Un pezzo che gira piano attorno al suo asse (giri: radianti al secondo).
+class Girevole:
+	extends MeshInstance3D
+	var giri := 0.2
+
+	func _process(dt: float) -> void:
+		rotate_object_local(Vector3.UP, dt * giri)
 
 
 # ------------------------------------------------------------------ la Madre delle Canne Cantanti

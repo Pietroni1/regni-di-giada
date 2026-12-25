@@ -770,7 +770,7 @@ func da_dove() -> Vector3:
 	return a.global_position
 
 
-## Il nodo di ciò che sta sul terreno sotto la figura (cerchio di rune, scintille e fumo ai piedi).
+## Il nodo di ciò che sta sul terreno sotto la figura (gli oggetti attorno alle caviglie, scintille e fumo ai piedi).
 func terra() -> Node3D:
 	if _terra == null:
 		_terra = Node3D.new()
@@ -797,8 +797,6 @@ func metti_aura(id: String) -> void:
 		vecchia.queue_free()
 	if id != "":
 		var a := Tecniche.aura(id)            # oggetti che girano attorno al corpo (tecniche.gd)
-		if a == null:
-			a = Equip.aura_classe(id)
 		if a != null:
 			a.name = "AuraClasse"
 			add_child(a)

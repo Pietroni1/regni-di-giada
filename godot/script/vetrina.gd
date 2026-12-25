@@ -9,7 +9,7 @@ extends Node3D
 ##   --varia=cap|tin|pel|occ|bar|seg|tru|volto [--sesso=f --classe=ombra]: una figura per ogni valore di quella voce
 ##   dell'aspetto (shared/aspetto.js), partendo da quello della classe; [--asp={"seg":3}] fissa altre voci; [--elmo=1] il
 ##   copricapo del grado in --gradi. --png=maestro,erbe,guardia [--regno=tigre]: i PNG di quei ruoli. Primo piano: --zoom=1 --passo=0.42 --mira=2.1
-## Il grado 4 porta anche gli effetti dell'armatura +15 Leggendaria (aura e cerchio di rune di Equip).
+## Il grado 4 porta anche gli effetti dell'armatura +15 Leggendaria (Equip.aura_armatura, con gli oggetti attorno alle caviglie di segno_passi.gd).
 ##   --notte=1 (o 0.5): luce di notte e l'uniforme globale `notte` a quel valore   --arma=bow: un'altra arma in mano
 ##   --armi=spada,pugnale,arco,pugni,bastone --gradi=3,4 [--up=12]: le armi da sole, in fila (con --passo=0.5)
 

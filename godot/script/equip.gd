@@ -1,6 +1,6 @@
 class_name Equip
 ## Armi in mano ed effetti dell'equipaggiamento: forma delle armi per tipo e grado, presa calcolata sulla posa a riposo,
-## scia dei colpi, bagliore e particelle per livello di potenziamento, aura dell'armatura e cerchio di rune.
+## scia dei colpi, bagliore e particelle per livello di potenziamento, aura dell'armatura.
 
 ## Livelli di potenziamento dell'arma: dal più alto. c1/c2 = colori, quante = particelle.
 const LIVELLI := [
@@ -114,6 +114,20 @@ static func mat_fumo() -> StandardMaterial3D:
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		_mat_fumo = m
 	return _mat_fumo
+
+
+## Fumo che sta rasente a terra: si dirada prima di toccarla, sennò il cartello che entra nel suolo si vede tagliato in una riga dritta. `alto` è quanto il nodo `p` sta sopra
+## al terreno, in metri del mondo.
+static var _bassi := {}
+static func fumo_basso(p: CPUParticles3D, alto: float) -> void:
+	var chiave := roundi(alto * 20.0)
+	if not _bassi.has(chiave):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/fumo_basso.gdshader")
+		m.set_shader_parameter("sbuffo", sbuffo())
+		m.set_shader_parameter("alto", chiave / 20.0)
+		_bassi[chiave] = m
+	p.material_override = _bassi[chiave]
 
 
 ## Particelle generiche degli effetti (colore che sfuma da c1 a c2 e sparisce).
@@ -634,7 +648,7 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 			sale.tween_property(perno, "position", punta, 1.3).from(base)
 
 
-## Aura dell'armatura: scintille che salgono dal +9 (o dalla rarità Epica), cerchio di rune al +15 o Leggendaria.
+## Aura dell'armatura: scintille che salgono dal +9 (o dalla rarità Epica), oggetti attorno alle caviglie dal +12 (segno_passi.gd), di più al +15 o Leggendaria.
 static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> void:
 	# il potenziamento dell'armatura decide il passo; una rarità alta vale come un potenziamento
 	var vale := maxi(bu, 15 if br >= 4 else (9 if br >= 3 else 0))
@@ -679,6 +693,7 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 			fumo.position.y = 0.15
 			fumo.gravity = Vector3(0, 0.25, 0)
 			fumo.initial_velocity_max = 0.2
+			fumo_basso(fumo, 0.15)
 		"fiamma":       # fiamme del chi che salgono dal suolo
 			var f := particelle(terra, 16 + 10 * passo, 0.22, 0.8, c1, c2, 0.7)
 			f.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
@@ -693,16 +708,15 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 			f.initial_velocity_max = 1.8
 			f.gravity = Vector3(0, 1.5, 0)
 		"astrale":      # stelle in orbita attorno al busto
-			# corona di luci che brillano a terra e sopra la testa
-			for quota in [0.08, 2.5]:
-				var cor := particelle(terra if quota < 1.0 else corpo, 22 + 10 * passo, 0.11, 1.0, c1, c2, 0.9)
-				cor.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-				cor.emission_ring_axis = Vector3.UP
-				cor.emission_ring_radius = 0.95 if quota < 1.0 else 0.5
-				cor.emission_ring_inner_radius = 0.9 if quota < 1.0 else 0.45
-				cor.emission_ring_height = 0.02
-				cor.position.y = quota
-				cor.initial_velocity_max = 0.03
+			# corona di luci che brillano sopra la testa (a terra ci sono le lune: SegnoPassi)
+			var cor := particelle(corpo, 22 + 10 * passo, 0.11, 1.0, c1, c2, 0.9)
+			cor.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+			cor.emission_ring_axis = Vector3.UP
+			cor.emission_ring_radius = 0.5
+			cor.emission_ring_inner_radius = 0.45
+			cor.emission_ring_height = 0.02
+			cor.position.y = 2.5
+			cor.initial_velocity_max = 0.03
 			for k in range(3 + passo):
 				var perno := Node3D.new()
 				perno.position.y = 0.7 + 0.32 * k
@@ -713,11 +727,13 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 				var giro := corpo.create_tween().set_loops()
 				giro.tween_property(perno, "rotation:y", TAU * (1.0 if k % 2 == 0 else -1.0), 2.4 + 0.5 * k).from(TAU * k / 4.0)
 	if passo >= 2:
-		terra.add_child(cerchio_rune(1.2 if passo == 2 else 1.5, c1, true))
+		var segno := SegnoPassi.crea(String(l.stile), c1, c2, passo)      # oggetti veri attorno alle caviglie, uno per classe
+		if segno != null:
+			segno.chi = corpo as Personaggio
+			terra.add_child(segno)
 
 
-## Cerchio di rune a terra. fisso = resta acceso (aure); altrimenti chi lo crea anima il parametro «fase».
-## Aura di classe: cerchio a terra che gira e un motivo proprio per classe attorno al corpo. Resta finché è accesa.
+## I colori e il motivo delle aure di classe: gli oggetti che girano attorno al corpo li fa `Tecniche.aura`.
 const AURE := {
 	"grido_guerra": {"c1": Color(1.0, 0.3, 0.12), "c2": Color(1.0, 0.78, 0.25), "stile": "guerra"},
 	"velo_ombra": {"c1": Color(0.5, 0.25, 0.85), "c2": Color(0.7, 1.0, 0.35), "stile": "ombra"},
@@ -725,100 +741,7 @@ const AURE := {
 	"benedizione_astri": {"c1": Color(0.55, 0.75, 1.0), "c2": Color(1.0, 0.95, 0.75), "stile": "astri"},
 }
 
-static func aura_classe(id: String) -> Node3D:
-	if not AURE.has(id):
-		return null
-	var a: Dictionary = AURE[id]
-	var c1: Color = a.c1
-	var c2: Color = a.c2
-	var radice := Node3D.new()
-	if String(a.stile) != "ombra":      # l'Ombra non ha segni a terra: solo fumo e gocce (richiesta dell'autore)
-		var cerchio := cerchio_rune(1.35, c1, false)
-		cerchio.position.y = 0.14
-		radice.add_child(cerchio)
-	# scintille che salgono dal cerchio
-	var p := particelle(radice, 16, 0.09, 1.5, c1, c2, 0.8)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	p.emission_ring_axis = Vector3.UP
-	p.emission_ring_radius = 0.95
-	p.emission_ring_inner_radius = 0.7
-	p.emission_ring_height = 0.1
-	p.position.y = 0.15
-	p.direction = Vector3.UP
-	p.spread = 8.0
-	p.initial_velocity_min = 0.6
-	p.initial_velocity_max = 1.3
-	p.gravity = Vector3(0, 0.3, 0)
-	match String(a.stile):
-		"guerra":       # lingue rosso-oro che salgono come stendardi
-			var f := particelle(radice, 40, 0.34, 1.0, c1, c2, 0.7)
-			f.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-			f.emission_ring_axis = Vector3.UP
-			f.emission_ring_radius = 0.75
-			f.emission_ring_inner_radius = 0.55
-			f.emission_ring_height = 0.1
-			f.position.y = 0.1
-			f.direction = Vector3.UP
-			f.spread = 4.0
-			f.initial_velocity_min = 1.6
-			f.initial_velocity_max = 2.6
-			f.gravity = Vector3.ZERO
-		"ombra":        # fumo scuro che striscia e sale lungo le gambe
-			var fumo := particelle(radice, 22, 0.5, 2.0, c1, Color(0.02, 0.02, 0.03), 0.5, true)
-			fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-			fumo.emission_ring_axis = Vector3.UP
-			fumo.emission_ring_radius = 0.85
-			fumo.emission_ring_inner_radius = 0.1
-			fumo.emission_ring_height = 0.1
-			fumo.position.y = 0.2
-			fumo.gravity = Vector3(0, 0.35, 0)
-			fumo.initial_velocity_max = 0.25
-		"drago":        # fiamme del chi tutto attorno
-			var fi := particelle(radice, 30, 0.24, 0.8, c1, c2, 0.65)
-			fi.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-			fi.emission_ring_axis = Vector3.UP
-			fi.emission_ring_radius = 0.7
-			fi.emission_ring_inner_radius = 0.4
-			fi.emission_ring_height = 0.1
-			fi.position.y = 0.1
-			fi.direction = Vector3.UP
-			fi.spread = 10.0
-			fi.initial_velocity_min = 1.2
-			fi.initial_velocity_max = 2.2
-			fi.gravity = Vector3(0, 1.5, 0)
-		"astri":        # stelle in orbita a mezz'altezza e una corona sopra la testa
-			var giro := Giro.new()
-			giro.position.y = 1.1
-			radice.add_child(giro)
-			for i in range(5):
-				var s := MeshInstance3D.new()
-				var sm := SphereMesh.new()
-				sm.radius = 0.05
-				sm.height = 0.1
-				sm.radial_segments = 8
-				sm.rings = 4
-				s.mesh = sm
-				var m := StandardMaterial3D.new()
-				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				m.albedo_color = c2
-				s.material_override = m
-				s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				var ang := TAU * i / 5.0
-				s.position = Vector3(cos(ang) * 0.85, sin(ang * 2.0) * 0.35, sin(ang) * 0.85)
-				giro.add_child(s)
-			var corona := cerchio_rune(0.45, c2, false)
-			corona.position.y = 2.25
-			radice.add_child(corona)
-	return radice
-
-
-## Nodo che gira piano attorno all'asse verticale (stelle dell'aura).
-class Giro:
-	extends Node3D
-	func _process(dt: float) -> void:
-		rotate_y(dt * 1.4)
-
-
+## Cerchio di rune a terra: resta solo per gli obelischi vecchi e per il rito del Tempio, finché non saranno scolpiti anche quelli.
 static func cerchio_rune(raggio: float, colore: Color, fisso: bool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()

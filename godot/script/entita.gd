@@ -106,7 +106,7 @@ func _siedi() -> void:
 	_posa_segni()
 
 
-## Il cerchio di rune, le scintille e il fumo ai piedi si posano sul terreno com'è (in piano, su un pendio, metà spariva sotto
+## Gli oggetti attorno alle caviglie, le scintille e il fumo ai piedi si posano sul terreno com'è (in piano, su un pendio, metà spariva sotto
 ## l'erba); in sella stanno sotto il cavallo, più larghi.
 func _posa_segni() -> void:
 	if corpo == null or not corpo.ha_segni() or not is_inside_tree():
@@ -579,6 +579,14 @@ func alta() -> float:
 
 func testa() -> Vector3:
 	return global_position + Vector3(0, (alta() + (corpo.position.y if corpo != null and sella > 0 else 0.0)) * scale.y, 0)
+
+
+## Dove finisce la figura con tutto quello che porta: lì sopra sta il nome. Quasi sempre è la testa; chi ha in capo qualcosa di molto alto lo dice nel meta «cima» (in metri della figura).
+func cima() -> Vector3:
+	var su := testa()
+	if corpo != null and corpo.has_meta("cima"):
+		su.y += (float(corpo.get_meta("cima")) - corpo.altezza) * corpo.scale.y * scale.y
+	return su
 
 
 ## Dove si vedono i colpi: il petto, ma su un gigante non più su di dove arriva una lama.

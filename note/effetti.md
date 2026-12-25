@@ -108,8 +108,12 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   una quarantina di archi elettrici per un secondo e mezzo). Difetto: la porta del cielo sta a 8 m e con la visuale bassa
   può restare fuori dallo schermo. (Sagome e drago sono stati rifatti: Blocco 22.)
 
+- **Il fumo rasente a terra** (`Equip.fumo_basso(p, alto)`, `fumo_basso.gdshader`): un cartello di fumo che entra nel suolo si vede tagliato in una riga dritta. Questo materiale
+  si dirada negli ultimi 22 cm: `alto` è quanto il nodo delle particelle sta sopra al terreno (lo shader legge la sua posizione, `NODE_POSITION_WORLD`). Usato ai piedi dell'Ombra,
+  nella sua aura e nella polvere dei cocci; da usare per ogni fumo che striscia. Su un pendio ripido il lato a monte si dirada più in alto: non si nota.
+
 - **Auree e Risvegli nello stesso stile, drago rifatto** (seguito: «continuiamo»).
-  **Auree** (`Tecniche.aura(id)`, usata da `Personaggio.metti_aura`; `Equip.aura_classe` resta come ripiego): oggetti
+  **Auree** (`Tecniche.aura(id)`, usata da `Personaggio.metti_aura`): oggetti
   che girano attorno al corpo al posto del cerchio di rune. *Aura di Guerra* tre spade di luce puntate in giù attorno
   alle spalle e faville; *Aura d'Ombra* quattro pugnali viola che corrono bassi e fumo; *Aura del Drago* un
   draghetto di fuoco che gira attorno al corpo senza fermarsi (`Drago.ciclo`); *Aura degli Astri* due cerchi azzurri a

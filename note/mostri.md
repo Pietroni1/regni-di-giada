@@ -329,6 +329,34 @@ Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si 
     superficie (davanti, da sopra, di fianco): da un verso solo si stiravano in righine che sfarfallavano; e spariscono prima che un punto dello schermo ne copra un terzo. Un mattone
     è cotto o affumicato **tutto intero** (il calore si misura nel suo mezzo, `mezzo`), e la malta non è uguale dappertutto: rifatta qui, caduta lì, nera vicino al fuoco. Dove la
     superficie è vista di taglio il rilievo si spegne, sennò lascia punti neri lungo i bordi. Una griglia curva sotto gli occhi pare un sorriso: le prese d'aria sono dritte.
+- **Il Re del Miraggio Rosso** (`re_miraggio`; `tools/effetti/capo_re.py`, `capo_re.gdshader`, `capo_re.glb`): il re di una città che il deserto ha inghiottito, e che lui continua
+  a vedere. **In testa la porta**: mura, sette torri, il palazzo con la cupola d'oro, le finestre accese (sono i vuoti con la brace). Dietro è crollata, e la sabbia di quel
+  quartiere gli scende dalla nuca e diventa il **manto**: una duna sull'altra, con le cupole e le torri che ne spuntano ancora. Il corpo è una parete di canyon, a lastre; dove
+  l'ha preso il fulmine la sabbia è diventata **vetro** (spalla e braccio sinistri, una colata sul petto fino allo **specchio** tondo, dove la città è capovolta e intera).
+  Maschera d'oro senza bocca, lisciata dal vento da una parte, con una lacrima di vetro dall'altra; alla cintura le chiavi delle porte, sul pannello le sette porte ricamate; i
+  sandali che non lasciano impronte; lo scettro è quel fulmine, con un sole di vetro in cima. 28,3 mila punti e 44,9 mila triangoli in un disegno, lo scettro 3,4 mila.
+  - **Resta in `capi.gd`** (`_re`) quello che si muove da sé: due cerchi di vetro spezzati che girano ai fianchi (`anello_re`); la città intera capovolta sopra la corona
+    (`miraggio_re`, d'aria: `miraggio_re_fondo` scrive solo la profondità e `miraggio_re` la colora, sennò si vedevano tutte le torri una attraverso l'altra); la sabbia che cade
+    dal quartiere crollato e dagli orli della veste (`_tenda` e `sabbia_re.gdshader`: una striscia appesa all'orlo, la riga di sotto scende dritta nel mondo comunque stia la
+    gamba); una luce. Sfere, cilindri e cerchi di prima non ci sono più.
+  - **Il vetro senza trasparenza** (`m == 5` in `capo_re.gdshader`; vale per chi ne avrà bisogno): lo sguardo si piega ed entra (`entra`: la direzione nella posa ferma si ricava da
+    come cambia lo stesso punto, in posa e a riposo, da un punto dello schermo a quello accanto), dentro incontra vene a due profondità, bolle e un filo di luce (`passa`). Il
+    colore sfuma **lungo il pezzo** dalla nascita alla punta: con un rumore a macchie pareva una tuta mimetica. È quasi metallo (0,8) con la sua tinta: da dielettrico il
+    cielo riflesso ci stendeva sopra un velo di latte.
+  - **La roccia a strati**: trenta strati sottili scolpiti parevano cartapesta stropicciata, fasce tonde tutte uguali un omino di gomme. Poche lastre grosse e storte nella rete
+    (scalini di almeno tre passi della griglia), le righe fini dipinte dallo shader sulla stessa onda (`_onda` = `onda_strati`: se ne cambia una si cambia anche l'altra).
+  - **Trappole**: una finestra è un vuoto, va chiusa anche verso fuori o taglia a fette le torri accanto; il vuoto sta più in fondo della lastra più rientrata, sennò la roccia si
+    buca come un pizzo; il manto finisce sotto al colletto (più su, quando la testa si gira, buca la maschera) e gli edifici sepolti si tagliano a filo dalla parte di dentro
+    (`_solo_fuori`), che fra le gambe si vede; in guardia la gamba destra va indietro: veste stretta dietro e orlo del manto mangiato lì; le chiavi in guardia le copriva la
+    veste, stanno sul fianco destro. Occhi accesi sull'oro non si leggono: attorno ci vuole scuro (il bistro di smalto). Le gambe fino a terra parevano tronchi: balza a mezzo
+    stinco, schiniere, piede. Un nodo specchiato (scala −1) ha davanti e dietro scambiati: `faceforward` nello shader. `veste` è già un nome di `cotto_comune`.
+  - **I colori si giudicano con la luce del posto**: nel bestiario la roccia d'ocra era giusta, nella Distesa spariva sulla sabbia (ora è rosso cupo, e la veste scende nel vino
+    come il manto); di notte `tenebra.gd` mette sulle figure una luce loro, e tutto quello che è crema diventava rosa: in fondo a `pelle_re` roccia e intonaco si scuriscono con
+    `notte`, così restano accese le finestre, gli occhi, lo specchio e il vetro.
+  - **Se un pezzo non scende ai triangoli chiesti** (la semplificazione si pianta: succede a caso, con certe griglie) si cambia di poco il passo in `PARTI`: 0,0084 → 0,0086 è
+    bastato per passare da 1958 a 1804.
+  - **Il nome sopra la testa**: `p.altezza` dice dove gli effetti cercano la testa e resta quella di un uomo; chi ha addosso qualcosa di molto alto scrive in `cima` (un meta, in metri
+    della figura) dove finisce davvero, e il nome sta lì sopra (`Entita.cima`).
 
 ## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
 Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).

@@ -1674,6 +1674,7 @@ static func aura(id: String) -> Node3D:
 			fumo.position.y = 0.2
 			fumo.gravity = Vector3(0, 0.35, 0)
 			fumo.initial_velocity_max = 0.25
+			Equip.fumo_basso(fumo, 0.2)
 		"drago":
 			var d := _drago(m, 0.23, 0.42, 0.05, 5.0)
 			d.ciclo = true

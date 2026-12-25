@@ -118,8 +118,7 @@ dinamico e divertente, difficoltà delle classi progressiva. **Niente schivata p
   (Mistico: attacco e rigenerazione; gruppo entro 20 m). Valori circa il 40% dei vecchi potenziamenti a tempo, niente
   risorsa regalata all'accensione. `tickAure`: i compagni di gruppo nel raggio la ricevono come effetto breve rinnovato
   ogni secondo. Agli altri: `au` nelle info del giocatore ed effetto `{ k: 'aura', s, a }`. Client Godot:
-  `Equip.aura_classe(id)` / `Personaggio.metti_aura` (cerchio di rune a terra + motivo per classe: lingue rosso-oro, fumo
-  scuro, fiamme del chi, stelle in orbita e corona), ruolo «Aura» sotto il tasto, icona senza conto alla rovescia.
+  `Personaggio.metti_aura` (gli oggetti che girano attorno al corpo li fa `Tecniche.aura`: note/effetti.md; prima era un cerchio di rune a terra), ruolo «Aura» sotto il tasto, icona senza conto alla rovescia.
   I bot di `sim` e `farming` la accendono una volta. Misura (30 s, velocità 4): Vie da danno −5% … +5%.
   Viste a schermo in gioco le quattro auree accese. Non visti: spegnimento, aura vista da un altro giocatore, gruppo.
   Il client nel browser non le mostra. `SERIE.potS` non serve più (nessuna tecnica `potenziamento`).

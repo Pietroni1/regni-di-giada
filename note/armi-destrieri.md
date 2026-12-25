@@ -26,7 +26,7 @@
   `effetti_arma(…, tipo)`: saette lungo la lama (`Equip.Saette`, nastri rifatti più volte al secondo), fumo scuro non
   additivo e gocce (`mat_fumo`), fiamme che salgono con anello di chi dal +12, stelle in orbita attorno alla cima.
   `aura_armatura(…, tipo)`: stesso tema attorno al corpo (archi, fumo ai piedi, fiamme dal suolo, stelle in orbita), ora
-  dal +7; cerchio di rune dal +12. Prova: vetrina con `--gradi=4,4,4,4 --up=7,9,12,15`. Storia: l'autore aveva chiesto di
+  dal +7; dal +12 oggetti attorno alle caviglie (`segno_passi.gd`, sotto: prima era un cerchio di rune). Prova: vetrina con `--gradi=4,4,4,4 --up=7,9,12,15`. Storia: l'autore aveva chiesto di
   «correggere» gli effetti e li avevo abbassati (abbagliavano), poi li ha voluti più ricchi: tenere le forme leggibili.
   **Bastone**: `Equip.Piombo` lo tiene quasi a piombo (85%) anche se la mano si inclina, presa a 1,14 m dalla base, braccio
   lungo il fianco (`POSE.staff`): prima il braccio era piegato sulla pancia e il bastone attraversava manica e veste.
@@ -137,7 +137,15 @@
   sole. Finimenti e particelle restano quelli. La prima stesura del Monaco, a celle, sembrava una giraffa: venature.
   Scuderia: `--notte=1`.
 - **Luce delle armi potenziate**: quella dei pugnali (+9 in su, due, a un palmo dal corpo) tingeva tutta la figura.
-- **Segni a terra** (cerchio di rune, scintille e fumo ai piedi): stanno sotto `Personaggio.terra()` ed `Entita._posa_segni` li posa sul
+- **Segni a terra** (gli oggetti alle caviglie, scintille e fumo ai piedi): stanno sotto `Personaggio.terra()` ed `Entita._posa_segni` li posa sul
   terreno com'è, anche su un pendio e sotto il cavallo (prima galleggiavano alla sua pancia). In sella la luce di un'arma
   potenziata si abbassa a un quarto. L'**alone delle armi** è steso lungo la lama (`alone_arma.gdshader`): prima era una fascia
   sempre verticale, staccata dalla spada, e in sella copriva il petto.
+
+- **Che cosa gira attorno alle caviglie** (Blocco 38; `segno_passi.gd`, `segno_passi.gdshader`): dal +12, e di più al +15 o Leggendaria, al posto del cerchio di rune disegnato per
+  terra (l'autore non vuole cerchi e linee piatte; dentro aveva anche una stella a sei punte). Oggetti veri, uno per classe: **Lama** punte di spada spezzate, dritte con la punta
+  in giù, lo sguscio acceso; **Ombra** gocce che si gonfiano da terra e cadono all'insù (niente segni a terra: solo fumo e gocce, richiesta sua); **Monaco** una collana di grani di
+  legno, i più grossi d'ottone, con la brace nella scanalatura; **Mistico** otto lune che mentre girano crescono e calano, con mari e crateri. Restano indietro quando si corre (fino a
+  0,6 m) e si allargano quando si colpisce (`Personaggio.impegnato`). Un disegno per figura, i movimenti li fa lo shader, spariscono a 48 m; in sella il giro si allarga col
+  destriero ma i pezzi no (lo shader divide per la scala del nodo). Le misure sono da vista di spalle a nove metri: a tre metri le lame parevano larghe, a nove erano fili.
+  Del Mistico è andato via anche il giro di lucine rasente a terra. `Equip.cerchio_rune` resta solo per gli obelischi vecchi e il rito del Tempio, finché non sono scolpiti.

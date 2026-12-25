@@ -104,7 +104,7 @@ func _draw() -> void:
 			continue
 		# più la figura è grande, più in alto: corone, creste ed elmi salgono con lei (il nome copriva la corona dei boss)
 		var grande := maxf(1.0, e.corpo.scale.y) if e.corpo != null else 1.0
-		var p3 := e.testa() + Vector3(0, 0.3 * grande + (0.22 if e.tipo == "m" and QuadroNemico.rango_di(e) == 2 else 0.0), 0)
+		var p3 := e.cima() + Vector3(0, 0.3 * grande + (0.22 if e.tipo == "m" and QuadroNemico.rango_di(e) == 2 else 0.0), 0)
 		if cam.is_position_behind(p3):
 			continue
 		var p := cam.unproject_position(p3).round()

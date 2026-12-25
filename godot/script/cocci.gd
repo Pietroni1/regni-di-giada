@@ -187,6 +187,7 @@ func _sbuffo(via: Vector3, m: ShaderMaterial) -> void:
 		tinta = m.get_shader_parameter("polvere")
 	var fumo := Equip.particelle(self, int(14 * float(di.quanta)) + 4, 0.95, 1.5, Color(tinta, 0.5), Color(tinta.darkened(0.15), 0.0), 0.5, true)
 	fumo.position.y = 0.95
+	Equip.fumo_basso(fumo, 0.95 * _scala)
 	fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	fumo.emission_box_extents = Vector3(0.32, 0.75, 0.26)
 	fumo.direction = (via * 0.8 + Vector3.UP * 0.35).normalized()
