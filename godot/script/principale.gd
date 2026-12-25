@@ -545,6 +545,37 @@ func _riprendi(nome: String, quanti: int) -> void:
 		get_viewport().get_texture().get_image().save_jpg("%s/%s_%04d.jpg" % [String(_arg.get("foto", ".")), nome, k], 0.92)
 
 
+## clic testo: un clic vero, col puntatore e col dito che resta giù qualche fotogramma, sul primo pulsante visibile che comincia così.
+## A differenza di «clicca», che fa scattare il pulsante da sé, passa da dove passa il mouse: si accorge di chi copre o annulla il clic.
+func _clic_vero(testo: String) -> void:
+	for b: BaseButton in get_tree().root.find_children("*", "BaseButton", true, false):
+		if not b.is_visible_in_tree() or b.disabled or not String(b.get("text")).begins_with(testo):
+			continue
+		var scattato := [false]
+		b.pressed.connect(func() -> void: scattato[0] = true, CONNECT_ONE_SHOT)
+		var dove := get_window().get_final_transform() * b.get_global_rect().get_center()
+		var mm := InputEventMouseMotion.new()
+		mm.position = dove
+		mm.global_position = dove
+		Input.parse_input_event(mm)
+		await _fotogrammi(2)
+		var sopra := get_viewport().gui_get_hovered_control()
+		for giu in [true, false]:
+			var mb := InputEventMouseButton.new()
+			mb.button_index = MOUSE_BUTTON_LEFT
+			mb.pressed = giu
+			mb.position = dove
+			mb.global_position = dove
+			Input.parse_input_event(mb)
+			await _fotogrammi(4)
+		if scattato[0]:
+			print("clic «%s»: scattato" % testo)
+		else:
+			printerr("copione: il clic su «%s» non è scattato; sotto il puntatore c'era %s" % [testo, sopra])
+		return
+	printerr("copione: nessun pulsante «%s»" % testo)
+
+
 func _foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	var cartella := String(_arg.get("foto", "user://"))
@@ -840,6 +871,7 @@ func _voce_del_copione(v: String) -> void:
 			su.set("pressed", false)
 			Input.parse_input_event(su)
 			await get_tree().process_frame
+		"clic": await _clic_vero(" ".join(p.slice(1)))
 		"mappa": gioco.mappa.apri_chiudi()
 		"diario": gioco.missioni.apri_chiudi()
 		"imprese": gioco.altolivello.apri_imprese()
