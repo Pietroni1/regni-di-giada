@@ -623,6 +623,17 @@ I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escon
 - **Il selciato** è una ruota di penne attorno al braciere e tre strade a penna, a pietre vere incassate fra quelle dipinte dal terreno: le tinte delle cinque pietre (`selce_0…4`) sono prese da lì, e di notte `di_notte()` le ridipinge come fa `terreno.gdshader`.
   Sopra ci si vive: muschio lungo le mura e dietro le case, cenere attorno al braciere, il cammino consumato dalla porta alla pagoda (il **velo**, più sotto). Il terreno comune non è stato toccato.
 
+### L'Approdo delle Nebbie (Blocco 37, in corso)
+
+- **C'è**: le mura che sono il corpo del drago, la testa e la coda alla porta grande, le spire sopra le porte di lato, le garitte, le lanterne-artiglio. **Manca**: case, selciato, banchi, fucina, pagoda, sala, campana, altarino, albero dei desideri (sono ancora quelli di prima).
+- **L'idea**: una sera di nebbia un drago stanco è venuto a riva, si è acciambellato attorno al pozzo e dorme; la gente del fiume ha tirato su le case dentro, e nessuno parla forte (le campanelle hanno il batacchio fasciato). Non c'è una porta: c'è **il varco fra il muso e la coda**, con
+  una corda di perle legata al corno e al gambo della coda; dalle porte di lato si passa **sotto una spira**.
+- **Il corpo** (`corpo()` in `tools/effetti/villaggio_drago.py`): dieci file di scaglie sempre, dal collo alla coda, contate in raggi e non in metri; `Spira` per i tratti sul giro (quota, raggi e pancia sono funzioni), `Serpe` per una curva qualsiasi (la coda, la spalla delle zampe). Dove due
+  pezzi si incontrano la sezione è sempre `FISSO`, e ogni pezzo costruisce anche due file del vicino, che fanno ombra e basta: la giunta non si vede. Ordine dalla testa: collo, a, arco, b a b a, arco, b, coda.
+- **Il respiro** lo fa lo shader (`approdo.gdshader`, ramo della giada): due onde girano attorno al villaggio in venti secondi, ogni scaglia ruota sulla sua radice (`a` dice da che parte del corpo sta); di notte sotto quelle sollevate passa un filo di luce. **L'occhio** (`drago_dorme.gd`): a chi
+  passa davanti al muso la palpebra si alza di una fessura, l'iride lo segue per quattro secondi, sbuffa e si riaddormenta.
+- **Il calcolo lungo è uno solo**, la pelle della testa (dieci minuti): con `TIENI_PELLE=cartella` resta da parte e barba, corna e criniera si rifanno in dieci secondi.
+
 ### Gli attrezzi per un villaggio scolpito (servono anche a Tigre e Drago)
 
 - **`tools/effetti/borgo.py`** è il vocabolario comune, `villaggio_fenice.py` l'esempio. Ogni attrezzo rende un `Pezzo` di triangoli con la materia, la venatura in metri e un numero a caso suo: `tronco` (tagliato, spezzato, bruciato; `sbieco` gira le teste segate verso chi
