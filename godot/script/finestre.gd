@@ -18,6 +18,7 @@ var scuderia: Stalla
 var menu: MenuGioco
 var impostazioni: PannelloImpostazioni
 var aiuto: PannelloAiuto
+var provatutto: PannelloProva
 var scelta := -1                              # la casella scelta nella borsa
 var tecnica_scelta := ""
 var negozio_png: int:                         # con chi si sta commerciando (0 = nessuno)
@@ -40,6 +41,7 @@ func _ready() -> void:
 	menu = aggiungi(MenuGioco.new())
 	impostazioni = aggiungi(PannelloImpostazioni.new())
 	aiuto = aggiungi(PannelloAiuto.new())
+	provatutto = aggiungi(PannelloProva.new())
 	Rete.su("shop", func(m: Dictionary) -> void: servizio(m, "Alla bottega", negozio, func() -> void:
 		negozio.mostra(m)
 		_accanto(negozio)))
@@ -92,7 +94,7 @@ static func svuota(c: Node) -> void:
 
 # ------------------------------------------------------------------ aprire e chiudere
 func apri_chiudi(quale: String) -> void:
-	var f: Finestra = {"inventario": inventario, "personaggio": personaggio, "abilita": abilita, "menu": menu, "impostazioni": impostazioni, "aiuto": aiuto}[quale]
+	var f: Finestra = {"inventario": inventario, "personaggio": personaggio, "abilita": abilita, "menu": menu, "impostazioni": impostazioni, "aiuto": aiuto, "provatutto": provatutto}[quale]
 	f.inverti()
 	aggiorna()
 

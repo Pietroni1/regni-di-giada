@@ -14,6 +14,7 @@ const UTENTE := "giocatore"    # account interno della partita in solitaria
 const PASSWORD := "solitaria"
 
 static var pid := -1
+static var acceso_da_altri := false      # il mondo lo teneva già acceso un'altra copia del gioco: non se ne avvia un secondo
 static var porta := PORTA
 static var _cartella := "?"
 
@@ -53,6 +54,11 @@ static func avvia() -> bool:
 	var c := cartella()
 	if c.is_empty():
 		return false
+	# un'altra copia del gioco è già aperta su questo computer (la seconda entra come un altro giocatore: così si provano da soli
+	# gruppo, scambi e duelli), oppure il mondo della partita di prima si sta ancora chiudendo: due mondi sullo stesso salvataggio mai
+	acceso_da_altri = _qualcuno_risponde()
+	if acceso_da_altri:
+		return true
 	# il Node del pacchetto; se manca si prova quello installato nel computer
 	var node := c.path_join("node.exe" if OS.get_name() == "Windows" else "node")
 	if not FileAccess.file_exists(node):
@@ -69,6 +75,24 @@ static func avvia() -> bool:
 		copione = copione.replace("/", "\\")
 	pid = OS.create_process(node, [copione], false)
 	return pid > 0
+
+
+## C'è già qualcuno in ascolto sulla nostra porta? Se c'è risponde in un attimo; se non c'è, su Windows il tentativo resterebbe appeso due secondi.
+static func _qualcuno_risponde() -> bool:
+	var filo := StreamPeerTCP.new()
+	if filo.connect_to_host("127.0.0.1", porta) != OK:
+		return false
+	var scade := Time.get_ticks_msec() + 200
+	while Time.get_ticks_msec() < scade:
+		filo.poll()
+		match filo.get_status():
+			StreamPeerTCP.STATUS_CONNECTED:
+				filo.disconnect_from_host()
+				return true
+			StreamPeerTCP.STATUS_ERROR, StreamPeerTCP.STATUS_NONE:
+				return false
+		OS.delay_msec(5)
+	return false
 
 
 ## Il server avviato è morto subito (di solito: porta occupata da un altro programma): si passa alla porta dopo.

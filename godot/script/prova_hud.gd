@@ -382,6 +382,10 @@ func _apri(f: String) -> void:
 	match f:
 		"inventario", "personaggio", "abilita", "menu", "impostazioni", "aiuto":
 			fin.apri_chiudi(f)
+		_ when f.begins_with("provatutto"):          # provatutto0 … provatutto9: il capitolo
+			g.gm = true
+			fin.provatutto.apri()
+			fin.provatutto._mostra(int(f.trim_prefix("provatutto")))
 		"negozio": tratta.call("shop", {"npc": 0, "items": ["ginseng_p", "ginseng_m", "ginseng_g", "loto_p", "loto_m", "loto_g", "spada_15", "corazza_15", "elmo_15", "calzari_15"]})
 		"fabbro":
 			tratta.call("smith", {"npc": 0})

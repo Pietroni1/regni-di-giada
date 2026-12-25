@@ -54,6 +54,7 @@ const AZIONI := [
 	["contatore", "Contatore dei danni", "Finestre", KEY_N],
 	["aiuto", "Comandi e aiuto", "Finestre", KEY_H, KEY_F1],
 	["impostazioni", "Impostazioni", "Finestre", KEY_O],
+	["prova_tutto", "Prova tutto (Game Master)", "Finestre", KEY_G, KEY_F2],
 	["schermo_intero", "Schermo intero", "Finestre", KEY_F11],
 ]
 

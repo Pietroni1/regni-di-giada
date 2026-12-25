@@ -34,6 +34,7 @@ var inv: Dictionary = {}           # ultimo messaggio `inv`: { inv: [...], eq: {
 var ents: Dictionary = {}          # id → Entita
 var me: Entita = null
 var bersaglio: Entita = null
+var gm := false                 # chi gioca è Game Master: ha il pannello «Prova tutto»
 var pvp := false
 var pvp_min := 1
 
@@ -305,6 +306,7 @@ func entra(m: Dictionary) -> void:
 	mio_id = int(m.id)
 	classe = String(m.cls)
 	regno = String(m.kd)
+	gm = int(m.get("gm", 0)) == 1
 	pvp = int(m.get("pvp", 0)) == 1
 	pvp_min = int(m.get("pvpMin", 1))
 	var info := {"id": m.id, "k": "p", "n": m.name, "cls": m.cls, "kd": m.kd, "sx": m.get("sx", "m"), "asp": m.get("asp"), "x": m.x, "z": m.z, "r": 0.0, "hp": 1, "mhp": 1}
@@ -1369,6 +1371,11 @@ func _azione(az: String) -> void:
 			hud.apri_chat()
 			get_viewport().set_input_as_handled()
 		"aiuto": hud.finestre.apri_chiudi("aiuto")
+		"prova_tutto":
+			if gm:
+				hud.finestre.apri_chiudi("provatutto")
+			else:
+				hud.avvisa("Il pannello «Prova tutto» è solo per chi fa il Game Master")
 		"impostazioni": hud.finestre.apri_chiudi("impostazioni")
 		"schermo_intero":
 			Impostazioni.schermo_intero = not Impostazioni.schermo_intero

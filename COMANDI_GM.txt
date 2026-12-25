@@ -7,6 +7,27 @@ Nel pacchetto "gioca da solo" il giocatore non è GM, a meno di rifare il
 pacchetto con:  npm.cmd run pacchetto -- --gm
 
 
+0. IL PANNELLO «PROVA TUTTO»
+----------------------------
+
+In gioco premi G (o F2): i luoghi, i nemici, i boss, le Prove, l'ora, il tempo,
+il bottino, le missioni, tutto a portata di clic. Quasi tutti i comandi qui sotto
+hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
+
+/pronto 60        livello, armi e armature, tecniche, destriero e scorte in un colpo solo
+/immortale        i colpi feriscono ma non fanno cadere (si scrive ancora per smettere)
+/prova cripta 5   apre subito quella Prova col Sigillo +5 (cripta, forgia, giardino)
+/prova boss       dentro una Prova: davanti al boss          /prova esci
+/vicino orso      accanto al mostro più vicino con quella parola nel nome
+/presso fabbro    accanto all'abitante con quel mestiere: armi, erbe, fabbro, stalliere,
+                  magazziniere, maestro, custode, guida, araldo, scrivano
+/sfida re_miraggio   davanti a quel boss del mondo
+/grado 1          armatura e arma di quel grado, da 1 a 5
+/potenzia 12      tutto quello che hai addosso a +12
+/pioggia 4        un oggetto per tipo cade a terra (0 comune … 4 leggendario; senza numero, misti)
+/sali             un livello in più, con la carpa che diventa drago
+
+
 1. MAXARE IL PERSONAGGIO (uguale per tutte le classi)
 -----------------------------------------------------
 
@@ -202,6 +223,8 @@ Tasto N in gioco: contatore dei danni.
 
 8. BOSS DEL MONDO
 -----------------
+
+/sfida colosso_ardente           compare al suo posto e ti ci porta davanti (vale per tutti e cinque)
 
 /boss                            elenco e tempi
 /boss colosso_ardente qui        compare accanto a te (livello 32)

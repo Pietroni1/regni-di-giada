@@ -21,6 +21,7 @@ import { installaProve } from './prove.js';
 import { installaCielo } from './cielo.js';
 import { installaLuoghi } from './luoghi.js';
 import { installaMischia } from './mischia.js';
+import { installaProvaTutto } from './provatutto.js';
 
 const VIEW = 105;
 const SEP_BRANCHI = 22;          // metri minimi fra due branchi
@@ -1094,7 +1095,7 @@ export class World {
       if (tgt.hp <= 0) this.mobDie(tgt, src);
     } else if (tgt.kind === 'player') {
       if (tgt.dead) return;
-      tgt.hp = Math.max(0, tgt.hp - dmg);
+      tgt.hp = Math.max(tgt.immortale ? 1 : 0, tgt.hp - dmg);   // immortale: /immortale, per guardare i boss con calma
       tgt.lastCombat = NOW();
       if (tgt.rtype === 'ira' && dmg > 0) tgt.res = Math.min(tgt.rmax, tgt.res + dmg / tgt.maxHp * 60);
       tgt.resDirty = true;
@@ -2559,7 +2560,7 @@ export class World {
     switch (c) {
       case 'aiuto': case 'help':
         sys('Comandi: /online, /pos, /ora, /meteo, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
-        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
+        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /pronto [livello], /prova cripta|forgia|giardino [sigillo], /vicino mostro, /immortale, /pioggia, /sali, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
         return;
       case 'invita': return this.onPartyInvite(p, this.playerByName(a[0]));
       case 'lascia': return this.leaveParty(p);
@@ -2571,6 +2572,7 @@ export class World {
     if (this.comandoSociale(p, c, a)) return;   // /s /r /amico /amici /scambia (server/sociale.js)
     if (this.comandoCielo(p, c, a)) return;   // /ora, /meteo (server/cielo.js)
     if (this.comandoLuoghi(p, c, a)) return;  // /rito (server/luoghi.js)
+    if (this.comandoProvaTutto(p, c, a)) return;   // GM: /pronto /prova /vicino /immortale /pioggia /sali (server/provatutto.js)
     if (!p.gm) return sys('Comando sconosciuto. Scrivi /aiuto');
     switch (c) {
       case 'item': {
@@ -3067,3 +3069,4 @@ installaProve(World);
 installaCielo(World);
 installaLuoghi(World);
 installaMischia(World);
+installaProvaTutto(World, makeEquip);

@@ -21,6 +21,10 @@ func costruisci() -> void:
 		chiudi()
 		gioco.sociale.apri_chiudi("tasti"))
 	_voce("Comandi e aiuto", "aiuto", "aiuto", func() -> void: _al_posto(fin.aiuto))
+	_voce("Prova tutto", "prova_tutto", "bussola", func() -> void: _al_posto(fin.provatutto))
+	var solo_gm := corpo.get_child(-1) as Control
+	solo_gm.visible = false
+	aperta.connect(func() -> void: solo_gm.visible = gioco.gm)
 	corpo.add_child(Stile.Fregio.new(7.0, Color(Stile.ORO, 0.45)))
 	_voce("Cambia personaggio", "", "volto", func() -> void: _lascia("personaggio"))
 	_voce("Esci dal gioco", "", "esci", func() -> void: _lascia("gioco"))

@@ -6,7 +6,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocketServer } from 'ws';
 import { DB } from './db.js';
-import { World, newCharacter } from './world.js';
+import { World, newCharacter, makeEquip } from './world.js';
+import { mettiPersonaggiPronti } from './provatutto.js';
 import { CLASSES } from '../shared/data.js';
 import { KINGDOMS, DUNGEON_X, zoneAt } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
@@ -182,8 +183,20 @@ wss.on('connection', (ws) => {
         if (!db.createAccount(user, pass)) return reply({ t: 'auth_err', m: 'Questo account esiste già' });
       } else if (msg.t !== 'login') return;
       if (!db.verify(user, pass)) return reply({ t: 'auth_err', m: 'Account o password errati' });
-      const acc = db.account(user);
-      const key = acc.user.toLowerCase();
+      let acc = db.account(user), key = acc.user.toLowerCase();
+      let chi = 0;
+      if (SOLO) {
+        // due copie del gioco aperte sullo stesso computer: la seconda è un altro giocatore (giocatore2, giocatore3…), così gruppo,
+        // scambi e duelli si provano anche da soli. Chi si chiude libera subito il posto: i due stanno sullo stesso computer
+        while (online.has(key) && chi < 4) {
+          chi++;
+          const altro = `${user}${chi + 1}`;
+          if (!db.account(altro)) db.createAccount(altro, pass);
+          acc = db.account(altro); key = altro.toLowerCase();
+        }
+        // la copia da provare (npm run pacchetto -- --gm): accanto ai personaggi di chi gioca, quattro già cresciuti
+        if (cfg.personaggiPronti) mettiPersonaggiPronti(db, acc.user, chi, newCharacter, makeEquip);
+      }
       const prev = online.get(key);
       if (prev && prev !== sess) {
         // chi c'era prima esce subito dal mondo: se gli è caduta la rete il suo collegamento resta muto per un pezzo, e chi

@@ -1,0 +1,201 @@
+class_name PannelloProva
+extends Finestra
+## «Prova tutto» (G, solo per i Game Master): il gioco intero a portata di clic. Capitoli a sinistra; a destra, per ogni cosa, che
+## cos'è, che cosa guardare e i pulsanti che ci portano o la fanno succedere.
+## I pulsanti scrivono in chat gli stessi comandi che si possono scrivere a mano (COMANDI_GM.txt; quelli nuovi in
+## server/provatutto.js), più comandi di fila separati da «;». Una voce nuova è una riga in PAGINE.
+##   ["Nome", "che cos'è e che cosa guardare", [["pulsante", "/comando;/altro comando"], …]]
+## «@via» diventa i due pulsanti con le Vie della classe di chi gioca.
+
+const PAGINE := [
+	["Il personaggio", "volto", [
+		["Pronti a tutto", "Livello, arma e armatura migliori, tecniche, destriero, pozioni e Sigillo, in un clic. Vale anche per un personaggio appena creato; quello che avevi addosso finisce nella borsa.",
+			[["Livello 20", "/pronto 20"], ["Livello 40", "/pronto 40"], ["Livello 60", "/pronto 60"]]],
+		["La tua Via", "Le due Vie della tua classe: cambiano il colpo finale e una tecnica della barra.", "@via"],
+		["Il grado dell'armatura", "Cinque completi per classe, da quello del viandante a quello più ricco. Guardati di spalle, camminando e a cavallo.",
+			[["1", "/grado 1"], ["2", "/grado 2"], ["3", "/grado 3"], ["4", "/grado 4"], ["5", "/grado 5"]]],
+		["Il potenziamento", "Ogni soglia accende qualcosa: l'arma, l'armatura, e dal +12 gli oggetti che girano alle caviglie.",
+			[["+0", "/potenzia 0"], ["+7", "/potenzia 7"], ["+9", "/potenzia 9"], ["+12", "/potenzia 12"], ["+15", "/potenzia 15"]]],
+		["Salire di livello", "La carpa risale la cascata, passa la porta e diventa drago.", [["Sali di un livello", "/sali"]]],
+		["La Tecnica Suprema", "Pronta subito, coi punti della classe al massimo. Usala con {suprema} su un nemico.", [["Pronta adesso", "/suprema;/punti;/risorsa"]]],
+		["Il destriero", "Monta con {cavalcatura}. Cambia bardatura crescendo; al livello 20 ha la sua versione della notte. In sella la barra ha quattro tecniche sue.",
+			[["Livello 1", "/destriero 1"], ["Livello 10", "/destriero 10"], ["Livello 20", "/destriero 20"]]],
+		["Guardare con calma", "Per studiare un boss o un posto senza cadere e senza essere rincorsi. Ogni clic accende o spegne.",
+			[["Non posso cadere", "/immortale"], ["I mostri non mi vedono", "/invisibile"], ["Vita piena", "/heal"]]],
+		["Cadere e rialzarsi", "La schermata di chi cade, e le tre strade per tornare.", [["Cadi", "/vita 0"]]],
+	]],
+	["Villaggi e luoghi", "villaggio", [
+		["Il Borgo delle Braci", "Il villaggio della Fenice, appena scolpito: l'albero dei desideri, il braciere, le lanterne sui fili. Guardalo di giorno e di notte.", [["Portami lì", "/tp fenice"]]],
+		["Gli altri due villaggi", "La Rocca dei Bambù (Tigre) e l'Approdo delle Nebbie (Drago): ancora nello stile di prima.", [["Rocca dei Bambù", "/tp tigre"], ["Approdo delle Nebbie", "/tp drago"]]],
+		["Il Campo dei Senza Nome", "Le pietre lisce e i fuochi fatui, che si scostano quando passi.", [["Portami lì", "/tp cimitero"]]],
+		["Le Nove Lame", "Le spade di pietra sull'altopiano, al centro della valle, dove aspetta il Generale Senza Volto.", [["Portami lì", "/invisibile;/tp 0 -34"]]],
+		["Il Tempio dei Giuramenti Infranti", "Accendi i tre bracieri prima che si spengano: si desta il Giurato Senza Riposo.", [["Portami lì", "/rito pronto;/tp tempio"]]],
+		["Il Santuario delle Cento Campanelle", "Un'offerta all'altare porta più tael e più bottino per mezz'ora.", [["Portami lì", "/tp santuario"]]],
+		["Il Borgo dell'Aurora", "Il villaggio sulla neve, coi Vegliardi attorno.", [["Portami lì", "/tp borgo"]]],
+		["Gli altri luoghi", "La passerella delle lucciole (di notte), il giardino della fonte, la torre, il bivacco.",
+			[["Passerella", "/tp ponte"], ["Giardino", "/tp giardino"], ["Torre", "/tp torre"], ["Bivacco", "/tp bivacco"]]],
+	]],
+	["Terre lontane", "bussola", [
+		["Selva dei Mille Steli", "Livelli 30-40. Le canne giganti e il Cantore all'arrivo.", [["Portami lì", "/tp selva"]]],
+		["Distesa dei Venti Rossi", "Livelli 40-50. Il deserto rosso, le costole del cobra, i teli al vento.", [["Portami lì", "/tp distesa"]]],
+		["Vestigia del Trono Vuoto", "Livelli 48-56. La città caduta: la porta, il tempio, il trono.", [["Portami lì", "/tp vestigia"]]],
+		["Lago del Cielo Capovolto", "Livelli 56-64. L'acqua che fa da specchio e l'anello di luna.", [["Portami lì", "/tp lago"]]],
+		["Arena del Loto Cremisi", "Ventiquattro petali di pietra attorno agli spalti. Per duellare serve un altro giocatore: vedi «In compagnia».", [["Portami lì", "/tp arena"]]],
+	]],
+	["I nemici", "obelisco", [
+		["Fantocci", "Non cadono e non rispondono: per provare le tecniche. {contatore} mostra quanto fai male.", [["Tre fantocci qui", "/spawn fantoccio 3 3"]]],
+		["Un branco attorno a te", "Stretto: per i colpi ad area e la Risonanza.",
+			[["Lupi", "/spawn lupo_branco 8 4"], ["Banditi", "/spawn bandito 6 4"], ["Terracotta", "/spawn soldato_terracotta 6 4"], ["Sciacalli", "/spawn sciacallo_dune 6 4"], ["Servi senza nome", "/spawn servo_senza_nome 6 4"]]],
+		["Gli obelischi della valle", "Ogni pietra tiene prigioniera una voce. Colpendola si rompe a pezzi e chiama i suoi; se la lasci stare si ricompone.",
+			[["Il lupo", "/vicino obelisco_minore"], ["L'abisso", "/vicino obelisco_abisso"]]],
+		["Gli obelischi lontani", "Due per ogni terra lontana, uno diverso dall'altro.",
+			[["Selva", "/vicino obelisco_canne"], ["Selva 2", "/vicino obelisco_giada"], ["Distesa", "/vicino obelisco_sabbia"], ["Distesa 2", "/vicino obelisco_miraggio"], ["Vestigia", "/vicino obelisco_cenere"], ["Vestigia 2", "/vicino obelisco_trono"],
+			["Lago", "/vicino obelisco_ninfee"], ["Lago 2", "/vicino obelisco_specchio"]]],
+		["Le élite", "Hanno la seconda barra, dorata: la Postura. Quando finisce restano storditi.",
+			[["Orso nero", "/vicino orso_nero"], ["Tigre spettrale", "/vicino tigre_spettrale"], ["Vegliardo", "/vicino vegliardo"], ["Patriarca", "/vicino patriarca"], ["Cobra", "/vicino cobra_eclissi"], ["Leone di giada", "/vicino leone_giada"]]],
+		["Le armi lunghe", "I colpi nuovi di lance, falcioni e magli: si caricano, si leggono, pesano.",
+			[["Lancieri", "/spawn lanciere_bronzo 3 4"], ["Lance del Caduto", "/spawn lancia_errante 3 4"], ["Guardie del Lago", "/spawn guardia_portali 3 4"], ["Un martellatore", "/spawn martellatore_bronzo 1"]]],
+		["Il nemico più vicino", "Lo abbatte subito, col suo bottino.", [["Abbattilo", "/uccidi"]]],
+	]],
+	["I boss", "tiranno", [
+		["Generale Senza Volto", "Livello 25, sempre sull'altopiano. A metà vita chiama i soldati di terracotta.", [["Affrontalo", "/vicino generale"]]],
+		["Colosso Ardente", "Livello 32, nella Valle delle Braci.", [["Affrontalo", "/sfida colosso_ardente"]]],
+		["Madre delle Canne Cantanti", "Livello 40, nella Selva.", [["Affrontala", "/sfida madre_canne"]]],
+		["Re del Miraggio Rosso", "Livello 50, nella Distesa.", [["Affrontalo", "/sfida re_miraggio"]]],
+		["Colui che Sedeva", "Livello 56, nelle Vestigia.", [["Affrontalo", "/sfida colui_che_sedeva"]]],
+		["Il Dormiente del Lago", "Livello 64.", [["Affrontalo", "/sfida dormiente_lago"]]],
+		["Le fasi", "Sono scontri per un gruppo: da soli conviene «Non posso cadere». Qui salti da una fase all'altra del boss più vicino.",
+			[["Non posso cadere", "/immortale"], ["Metà vita", "/boss vita 0.5"], ["Un quarto", "/boss vita 0.25"], ["Agli sgoccioli", "/boss vita 0.03"], ["La furia", "/boss furia"]]],
+	]],
+	["Prove del Sigillo", "sigillo", [
+		["Cripta delle Mille Lanterne", "Dal livello 20. Le sale sono nuove: qui dormono tutti. In fondo c'è Shen, il Custode Insonne.", [["Sigillo +2", "/prova cripta 2"], ["+8", "/prova cripta 8"], ["+15", "/prova cripta 15"]]],
+		["Forgia del Drago Addormentato", "Dal livello 35. Si entra dalla bocca di un drago che dorme. In fondo c'è Yan, il Cuore della Fornace.", [["Sigillo +2", "/prova forgia 2"], ["+8", "/prova forgia 8"], ["+15", "/prova forgia 15"]]],
+		["Giardino della Luna Sommersa", "Dal livello 45. In fondo c'è Lian, la Dama della Luna Sommersa.", [["Sigillo +2", "/prova giardino 2"], ["+8", "/prova giardino 8"], ["+15", "/prova giardino 15"]]],
+		["Dentro una Prova", "Il tempo corre. Puoi saltare davanti al boss, oppure uscire: il Sigillo scende di uno.", [["Dal boss", "/prova boss"], ["Esci", "/prova esci"]]],
+		["Le piante", "Le strade cambiano ogni settimana. Scegline una e poi apri la Prova.", [["Pianta 1", "/pianta 0"], ["Pianta 2", "/pianta 1"], ["Pianta 3", "/pianta 2"], ["Della settimana", "/pianta"]]],
+	]],
+	["Ora e tempo", "eco", [
+		["L'ora", "Ferma dove la metti. Un giorno intero dura 48 minuti: «Scorre» la fa ripartire.",
+			[["Alba", "/ora 6 ferma"], ["Mattino", "/ora 9 ferma"], ["Mezzogiorno", "/ora 13 ferma"], ["Tramonto", "/ora 19 ferma"], ["Notte", "/ora 23 ferma"], ["Scorre", "/ora vai"]]],
+		["Il tempo", "Dappertutto, finché non lo rilasci. Ogni zona ha anche i suoi.",
+			[["Sereno", "/meteo sereno tutte"], ["Nuvoloso", "/meteo nuvoloso tutte"], ["Pioggia", "/meteo pioggia tutte"], ["Temporale", "/meteo temporale tutte"], ["Nebbia", "/meteo nebbia tutte"], ["Neve", "/meteo neve tutte"], ["Bufera", "/meteo bufera tutte"],
+			["Vento", "/meteo vento tutte"], ["Tempesta rossa", "/meteo tempesta tutte"], ["Petali", "/meteo petali tutte"], ["Cenere", "/meteo cenere tutte"], ["Da sé", "/meteo auto"]]],
+		["Giorno e notte", "Nelle impostazioni ({impostazioni}) puoi tenere sempre giorno o sempre notte, solo per te.", []],
+	]],
+	["Oggetti e mestieri", "incudine", [
+		["Il bottino", "Cade la cosa vera, legata a una lanterna di carta: più è ricca e sta in alto, più è raro. {interagisci} raccoglie.",
+			[["Di ogni rarità", "/pioggia"], ["Comune", "/pioggia 0"], ["Raro", "/pioggia 2"], ["Leggendario", "/pioggia 4"]]],
+		["Il fabbro", "Potenzia, smonta, mette le gemme. In borsa hai pietre, sigilli e gemme se hai usato «Pronti a tutto».", [["Portami lì", "/presso fabbro"], ["Un milione di tael", "/tael 1000000"]]],
+		["I mercanti", "Armi e armature da Mastro Weng, pozioni da Dama Lin.", [["Armaiolo", "/presso armi"], ["Erborista", "/presso erbe"]]],
+		["Lo stalliere", "Vende il puledro e ne parla.", [["Portami lì", "/presso stalliere"]]],
+		["Il deposito", "Quarantotto caselle, le stesse per tutti i tuoi personaggi.", [["Portami lì", "/presso magazziniere"]]],
+		["Gli altri del villaggio", "Il maestro delle Vie, il Custode delle Prove, la guida che porta lontano, l'araldo dell'Arena.",
+			[["Maestro", "/presso maestro"], ["Custode", "/presso custode"], ["Guida", "/presso guida"], ["Araldo", "/presso araldo"]]],
+	]],
+	["Missioni e onori", "diario", [
+		["La catena di missioni", "Trentaquattro missioni, dal primo giorno al livello 63. Qui salti a quella che vuoi: chi la affida ha il «!».",
+			[["La prima", "/missione c01"], ["Decima", "/missione c10"], ["Ventesima", "/missione c20"], ["Trentesima", "/missione c30"], ["L'ultima", "/missione c34"]]],
+		["Finire una missione", "Completa gli obiettivi di quelle aperte: poi torna da chi l'ha affidata, che ha il «?».", [["Completa gli obiettivi", "/missione fatta"]]],
+		["Gli incarichi del giorno", "Dalla Scrivana Mei. Se li hai finiti, eccone di nuovi.", [["Portami dalla Scrivana", "/presso scrivano"], ["Incarichi nuovi", "/missione giorno"]]],
+		["Imprese e titoli", "{imprese} apre l'elenco. Un titolo si porta sopra il nome.", [["Sblocca un'impresa", "/impresa spezzacolossi"], ["Un'altra", "/impresa veglia_lago"], ["Indossa un titolo", "/titolo spezzacolossi"]]],
+		["Il negozio dell'onore", "L'Araldo lo apre a chi ha punti onore da spendere.", [["5000 di onore", "/onore 5000"], ["Portami dall'Araldo", "/presso araldo"]]],
+	]],
+	["In compagnia", "amici", [
+		["Un secondo giocatore, da soli", "Apri il gioco una seconda volta, senza chiudere questa finestra, e premi «Gioca»: entri come un altro giocatore, coi suoi personaggi già pronti. Conviene tenere le due finestre affiancate ({schermo_intero} esce dallo schermo intero).", []],
+		["Trovarsi", "Porta qui accanto l'altro: scrivi in chat /tp e il suo nome.", []],
+		["Gruppo", "Un clic sull'altro (dello stesso regno) e «Invita», oppure /invita nome. Esperienza e tael si dividono; nelle Prove si entra insieme.", []],
+		["Scambio", "Un clic sull'altro e «Scambia»: si chiude solo quando confermate tutti e due.", []],
+		["Duelli", "All'Arena ci si affronta senza perdere niente; fuori dai villaggi anche chi è di regni diversi può attaccarsi.", [["Portami all'Arena", "/tp arena"]]],
+		["Amici e sussurri", "{amici} mostra chi è in linea. /amico nome lo aggiunge, /s nome testo gli sussurra, #testo parla al gruppo, !testo grida al regno.", []],
+	]],
+]
+const PORTANO := ["/tp", "/presso", "/vicino", "/sfida", "/prova", "/vita"]      # dopo questi si vuole vedere il mondo: la finestra si chiude
+
+var gioco
+var _voci: VBoxContainer
+var _pagina: Stile.Scorri
+var _quale := 0
+
+
+func _init() -> void:
+	super("provatutto", "Prova tutto", "bussola", 900, "prova_tutto")
+	posto = Vector2(0.5, 0.35)
+
+
+func costruisci() -> void:
+	var h := Stile.riga(18)
+	corpo.add_child(h)
+	_voci = Stile.colonna(5)
+	_voci.custom_minimum_size.x = 204
+	h.add_child(_voci)
+	var g := ButtonGroup.new()
+	for i in range(PAGINE.size()):
+		var b := Stile.pulsante("", "Voce", func() -> void: _mostra(i))
+		b.toggle_mode = true
+		b.button_group = g
+		b.button_pressed = i == 0
+		b.custom_minimum_size.y = 40
+		_voci.add_child(b)
+		var r := Stile.riga(11)
+		r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		r.offset_left = 12
+		b.add_child(r)
+		var e := Emblemi.Vista.new(String(PAGINE[i][1]), 23)
+		e.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(e)
+		var l := Stile.scritta(String(PAGINE[i][0]), 18, Stile.TESTO)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(l)
+	_pagina = Stile.Scorri.new(7)
+	_pagina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(_pagina)
+	aperta.connect(func() -> void:
+		_mostra(_quale)
+		_alta())
+	get_viewport().size_changed.connect(_alta)
+
+
+## La pagina è sempre alta uguale: cambiando capitolo la finestra non balla.
+func _alta() -> void:
+	if visible:
+		_pagina.custom_minimum_size.y = minf(560.0, _area().size.y - 96.0)
+		_pagina.alta = _pagina.custom_minimum_size.y
+
+
+func _mostra(i: int) -> void:
+	_quale = i
+	Finestre.svuota(_pagina.dentro)
+	_pagina.scroll_vertical = 0
+	for p in PAGINE[i][2]:
+		_pagina.dentro.add_child(Pezzi.capitolo(String(p[0])))
+		_pagina.dentro.add_child(PannelloAiuto._ricco(String(p[1])))
+		var voci: Array = _vie() if p[2] is String else p[2]
+		if voci.is_empty():
+			continue
+		var fila := HFlowContainer.new()
+		fila.add_theme_constant_override("h_separation", 8)
+		fila.add_theme_constant_override("v_separation", 6)
+		for v in voci:
+			var b := Stile.pulsante(String(v[0]), "", _fai.bind(String(v[1])))
+			b.custom_minimum_size = Vector2(54, 34)
+			b.tooltip_text = String(v[1]).replace(";", "   ")
+			fila.add_child(b)
+		_pagina.dentro.add_child(fila)
+		_pagina.dentro.add_child(Stile.spazio(4))
+	_alta.call_deferred()
+
+
+func _vie() -> Array:
+	var voci := []
+	for v in Dati.CLASSES.get(gioco.classe, {}).get("vie", []):
+		voci.append([String(Dati.VIE[v].name), "/via " + String(v)])
+	return voci
+
+
+func _fai(comandi: String) -> void:
+	for c in comandi.split(";", false):
+		Rete.manda({"t": "chat", "m": c})
+	for q in PORTANO:
+		if comandi.contains(q + " "):
+			chiudi()
+			return

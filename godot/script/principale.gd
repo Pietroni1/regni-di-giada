@@ -217,7 +217,12 @@ func _gioca_solo() -> void:
 
 ## Il server interno non ha (ancora) risposto: di solito sta finendo di avviarsi, e allora si riprova.
 func _riprova_solo() -> void:
-	if not Solo.in_piedi():
+	if Solo.acceso_da_altri:
+		# il mondo di prima si è spento proprio adesso: tocca a noi
+		if not Solo.avvia():
+			_solo_fallito()
+			return
+	elif not Solo.in_piedi():
 		# il processo non c'è più: porta presa da un altro programma (si prova la successiva) oppure non parte proprio
 		if not Solo.porta_successiva() or not Solo.avvia():
 			_solo_fallito()
@@ -310,7 +315,11 @@ func _su_personaggi(m: Dictionary) -> void:
 		if personaggi.is_empty():
 			Rete.manda({"t": "create", "name": String(_arg.solo), "cls": "lama", "kd": Dati.KINGDOMS.keys()[0], "sex": "m"})
 		else:
-			_vai_nel_mondo(int(personaggi[0].id))
+			var chi: Dictionary = personaggi[0]
+			for c in personaggi:
+				if String(c.name) == String(_arg.solo):
+					chi = c
+			_vai_nel_mondo(int(chi.id))
 		return
 	if _arg.has("auto") and not _torno:
 		var parti := String(_arg.auto).split(":")
