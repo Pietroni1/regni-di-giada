@@ -679,6 +679,9 @@ func _su_fx(m: Dictionary) -> void:
 				lanci_nemici[s.id] = {"nome": String(m.get("n", "Lancio")), "fine": ora() + ms, "durata": ms}
 				if s.corpo != null:
 					s.corpo.carica_colpo(ms, float(m.get("r", 0)) > 0.0)
+					var pietre := SegnoTerra.di(s.corpo)
+					if pietre != null:
+						pietre.carica(ms)
 				if float(m.get("r", 0)) > 0.0:
 					# lancio ad area: il cerchio a terra dice da dove togliersi (o chi interrompere)
 					fx.anello(s.global_position, Color(1.0, 0.25, 0.12), float(m.r), ms / 1000.0, 0.05, 1.0)
@@ -693,6 +696,9 @@ func _su_fx(m: Dictionary) -> void:
 					lotta.interrotto(s)
 					if s.corpo != null:
 						s.corpo.smetti()
+						var pietre := SegnoTerra.di(s.corpo)
+						if pietre != null:
+							pietre.smetti()
 		"slam":
 			fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(1.0, 0.25, 0.12), float(m.get("r", 5)), 0.6, 0.2, 1.0)
 			fx.scuoti(0.5)

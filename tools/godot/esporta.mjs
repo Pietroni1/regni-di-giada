@@ -272,7 +272,7 @@ const gioco = {
   mura: W.wallAngles().map(r2 => Math.round(r2 * 1000) / 1000),
   strade: W.ROADS.map(s => s.map(r2)),
   ostacoli: W.buildColliders(),
-  LUOGHI: W.LUOGHI, RIPOSO: D.RIPOSO,
+  LUOGHI: W.LUOGHI, LAME: W.LAME, RIPOSO: D.RIPOSO,
   CIELO: D.CIELO,
   PRESENTAZIONI,
   // aspetto scelto alla creazione (shared/aspetto.js): capigliature, tinte, carnagioni, segni, lineamenti e volti pronti

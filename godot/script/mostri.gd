@@ -7,7 +7,7 @@ extends RefCounted
 ##  - umanoidi: corpo base con i completi delle classi, accessori (maschere, turbanti, cappelli, stendardi), armi;
 ##    le statue con statua.gdshader su tutto il corpo.
 ## Materiali e mesh condivisi fra i mostri dello stesso tipo (un branco usa un materiale solo); nessuna luce dinamica.
-## Élite (vita ≥ 1000, come il server) e capi: un po' più grandi e con un segno a terra (alone_mostro.gdshader).
+## Élite (vita ≥ 1000, come il server) e capi: un po' più grandi e con le pietre che gli si staccano da sotto i piedi (segno_terra.gd).
 
 const Forme := preload("res://script/forme_armi.gd")
 
@@ -400,26 +400,7 @@ static func _da_ferma(m: ArrayMesh) -> ArrayMesh:
 
 # ------------------------------------------------------------------ segno di élite e capi
 static func segno(p: Personaggio, c: Color, raggio: float, capo: bool) -> void:
-	var k := "alone:%s:%s" % [c.to_html(), capo]
-	if not _mat.has(k):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://shader/alone_mostro.gdshader")
-		m.set_shader_parameter("colore", c)
-		m.set_shader_parameter("capo", 1.0 if capo else 0.0)
-		m.set_shader_parameter("forza", 1.1 if capo else 0.8)
-		_mat[k] = m
-	if not _mesh.has("piano"):
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(2, 2)
-		_mesh["piano"] = pm
-	var mi := MeshInstance3D.new()
-	mi.name = "SegnoElite"
-	mi.mesh = _mesh["piano"]
-	mi.material_override = _mat[k]
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position.y = 0.04
-	mi.scale = Vector3.ONE * raggio / maxf(0.01, p.scale.x)      # gli umanoidi sono già scalati
-	p.add_child(mi)
+	SegnoTerra.metti(p, c, raggio, capo)
 
 
 # ------------------------------------------------------------------ umanoidi

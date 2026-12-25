@@ -4,6 +4,8 @@
     python3 tools/effetti/oggetti.py                              scrive godot/modelli/oggetti.glb e godot/dati/oggetti.json (poi tools/banco/importa.sh)
     python3 tools/effetti/oggetti.py --solo albero_storto --foto cartella      l'anteprima di quelli detti
     python3 tools/effetti/oggetti.py --solo albero_storto --dentro             li rifà dentro il file, senza toccare gli altri
+    … --tieni CARTELLA [--rifai]    tiene da parte le forme costruite: le anteprime dopo la prima sono immediate (e --dentro le prende da lì)
+    … --centro 0,2.5,0.2 --largo 1.7 --viste=0:4,35:6 --lato 700      l'anteprima di un pezzo da vicino
 
 Tutte insieme ci mettono una mezz'ora; ogni processo (`--insieme`, due di solito) tiene meno di 300 MB: nella fila del banco basta un gettone a testa, `posto 2`.
 
@@ -16,13 +18,13 @@ aggiunta anche lì, in DI_CHE.
 
 Assi come nel gioco: y in alto, il terreno a y = 0 (radici e piedi vanno sotto di un palmo: il terreno è in pendenza), il davanti verso +z. Metri veri.
 """
-import argparse, json, multiprocessing, os, struct, sys
+import argparse, json, multiprocessing, os, pickle, struct, sys
 import numpy as np
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from scolpisci import V, anello, capsula, catena, curva, ellissoide, fondi, giro, scatola, scrivi_glb, togli, unisci  # noqa: E402
-from statue import Pezzi, consuma, fra, liscio, ovale, rumore, specchia  # noqa: E402
+from statue import Pezzi, _volto, consuma, fra, liscio, ovale, rumore, specchia  # noqa: E402
 from rocce import lastroni  # noqa: E402
 from rada import Tubo, insieme5, scolpisci_fine, stendi  # noqa: E402
 
@@ -1157,6 +1159,193 @@ def sciabola():
     return scolpisci_fine(f, (-1.05, -0.45, -0.75), (1.05, 5.80, 0.75), 0.0125, 12000, luce=(0.025, 0.08, 0.22), largo=0.03, intera=200, peso_colori=0.5)
 
 
+# ------------------------------------------------------------------ le Nove Lame dell'Altopiano
+# Una lama di pietra per ogni capitano, piantata di punta attorno alla piazza; ad altezza d'occhi, la sua faccia di coccio. Cinque se le è prese il Generale Senza Volto: restano l'impronta nella
+# malta (al rovescio: chi le gira attorno si sente seguito con lo sguardo) e le grappe di bronzo strappate. Le quattro rimaste non provano niente: a lui servono quelle che sentono qualcosa.
+CIMA_LAMA, VISO_Y, FUORI_LAMA = 6.30, 2.55, 0.262            # dove comincia la guardia, il mezzo della faccia, dove sta la faccia davanti della pietra
+TACCHE_LAMA = [(1, 1.10, 0.14, 0.20), (-1, 1.75, 0.10, 0.13), (1, 3.55, 0.16, 0.22), (-1, 4.30, 0.12, 0.16), (-1, 0.55, 0.09, 0.12), (1, 5.25, 0.08, 0.12), (-1, 5.70, 0.07, 0.10)]
+
+
+def _ovale(p):
+    """Quanto si è lontani dal mezzo della faccia, in raggi del suo ovale (1 = l'orlo)."""
+    return np.hypot(p[:, 0] / 0.385, (p[:, 1] - VISO_Y) / 0.530)
+
+
+def _lama_di_pietra(p, seme, segni=(0, 3, 6)):
+    x, y, z = p.T; t = np.clip(y / CIMA_LAMA, -0.2, 1); w = _filo(0.70 + 0.07 * t, y, x, TACCHE_LAMA, seme); ax = np.abs(x)
+    spesso = 0.060 + 0.202 * np.clip((w - ax) / 0.27, 0, 1) ** 0.75; spesso = spesso - 0.055 * np.clip(1 - (x / 0.135) ** 2, 0, 1) ** 0.6 * liscio(3.75, 4.05, y)
+    d = np.maximum(np.maximum((np.abs(z) - spesso) * 0.84, ax - w), y - CIMA_LAMA); s = np.full(len(p), 9.0)
+    for k, q in enumerate(segni):                                            # il nome del capitano, in colonna sotto la faccia (e consumato)
+        s = np.minimum(s, _glifo(x, y - 1.60 + 0.40 * k, q, 0.32))
+    vivo = liscio(0.30, 0.55, rumore(p, 2.2, seme + 5)); d, _ = _incidi(d, np.where(z > 0, s, 9.0) + 0.006 * (rumore(p, 22.0, 9) - 0.5), 0.018, 0.034 * (0.35 + 0.65 * vivo))
+    d = d + 0.024 * (rumore(p, 1.9, seme + 6) - 0.5) + 0.010 * (rumore(p, 7.0, seme + 7) - 0.5); return d
+
+
+def _guardia_lama(p):
+    """La guardia a due riccioli di nuvola, il disco dei tre regni, l'impugnatura a fune, l'anello aperto in cima."""
+    x, y, z = p.T; q = specchia(p); y0 = CIMA_LAMA; d = _smussata(p, (0, y0 + 0.10, 0), (0.86, 0.13, 0.335), 0.05); d = fondi(d, _smussata(p, (0, y0 - 0.12, 0), (0.80, 0.07, 0.300), 0.03), 0.02)
+    corno = catena(q * V(1, 1, 0.92), *curva([(0.0, y0 + 0.30, 0), (0.60, y0 + 0.26, 0), (1.10, y0 + 0.38, 0), (1.42, y0 + 0.74, 0), (1.33, y0 + 1.12, 0), (1.04, y0 + 1.16, 0), (0.96, y0 + 0.93, 0)], [0.27, 0.250, 0.215, 0.175, 0.140, 0.105, 0.070]), 0.02)
+    corno = corno + 0.014 * np.cos(np.clip(np.abs(z) / 0.055, 0, 9) * np.pi) * liscio(0.42, 0.62, np.abs(x)) * liscio(0.24, 0.19, np.abs(z)); d = fondi(d, corno, 0.05)          # le coste che corrono lungo il ricciolo
+    disco = np.maximum(np.hypot(x, y - y0 - 0.34) - 0.43, np.abs(z) - 0.355); d = fondi(d, disco, 0.025); an, pu = _emblema(np.where(z > 0, x, -x), y - y0 - 0.34, 0.255)
+    d = togli(d, np.maximum(np.minimum(an - 0.034, pu - 0.050), 0.325 - np.abs(z)), 0.012)
+    a = np.arctan2(z * 1.05, x); r = np.hypot(x, z * 1.05); fune = np.maximum(np.cos(2 * np.pi * (y / 0.235 + a / np.pi)), -0.75)
+    d = fondi(d, np.maximum(r - 0.205 - 0.022 * fune + 0.020 * np.cos((y - y0 - 1.45) * 2.6), np.abs(y - y0 - 1.42) - 0.80), 0.02)
+    for yy, rr in ((y0 + 0.80, 0.265), (y0 + 2.18, 0.250)):
+        d = np.minimum(d, np.hypot(np.maximum(r - rr + 0.07, 0), y - yy) - 0.078)
+    c = y - y0 - 2.62; g = np.arctan2(c, x); an = np.hypot(np.hypot(x, c) - 0.300, z) - 0.092 - 0.012 * np.cos(9 * g); an = np.maximum(an, 0.10 - np.abs((g - 1.05 + np.pi) % (2 * np.pi) - np.pi) * 0.30); d = fondi(d, an, 0.03)
+    return d + 0.018 * (rumore(p, 2.6, 41) - 0.5) + 0.008 * (rumore(p, 9.0, 42) - 0.5)
+
+
+def _cornice_viso(p, d):
+    """L'orlo in rilievo attorno al posto della faccia."""
+    e = _ovale(p); return fondi(d, np.hypot((e - 1.17) * 0.42, p[:, 2] - FUORI_LAMA + 0.01) - 0.052, 0.018)
+
+
+def _grappe(p, strappate):
+    """Le sei grappe di bronzo che tenevano la faccia: chiuse sul coccio, o aperte a forza."""
+    d = np.full(len(p), 9.0)
+    for k in range(6):
+        g = np.radians(30 + 60 * k); v = V(np.cos(g), np.sin(g), 0); P = V(0.385 * 1.17 * np.cos(g), VISO_Y + 0.530 * 1.17 * np.sin(g), FUORI_LAMA)
+        if strappate and k in (1, 4):                                         # di due resta solo il moncone
+            d = np.minimum(d, capsula(p, P - V(0, 0, 0.05), P + V(0, 0, 0.062), 0.034, 0.028)); continue
+        fine = ([P + V(0, 0, 0.09) + v * 0.02, P + V(0, 0, 0.17) + v * 0.13, P + V(0.02, 0, 0.17) + v * 0.24] if strappate else [P + V(0, 0, 0.085) - v * 0.02, P + V(0, 0, 0.105) - v * 0.09, P + V(0, 0, 0.115) - v * 0.155])
+        d = np.minimum(d, catena(p, [P - V(0, 0, 0.05)] + fine, [0.036, 0.036, 0.032, 0.020], 0.01)); d = np.minimum(d, np.maximum(np.linalg.norm((p - P) * V(1, 1, 1.7), axis=1) - 0.072, FUORI_LAMA - 0.03 - p[:, 2]))
+    return d
+
+
+def _nicchia(p):
+    """Il vuoto ovale dove stava la faccia."""
+    e = _ovale(p); return np.maximum((e - 1.03) * 0.40, FUORI_LAMA - 0.235 - p[:, 2])
+
+
+def _impronta(umore):
+    """La malta rimasta nella nicchia, con dentro la faccia al rovescio: ognuna è una di quelle che il Generale porta sulla schiena (stesse forme: capo_generale.py), e ne resta solo la pelle
+    che si vede da davanti."""
+    from capo_generale import _faccia
+    def f(p):
+        s, kz = 0.985, 0.60; w = np.stack([p[:, 0] / s, (p[:, 1] - VISO_Y) / s, (FUORI_LAMA + 0.012 - p[:, 2]) / (s * kz) - 0.045], 1); e = _ovale(p)
+        v = _faccia(w, umore)[0] * s * kz + 0.006 * (rumore(p, 16.0, 51) - 0.5) + 0.010 * liscio(0.62, 0.80, rumore(p, 5.0, 52)); blocco = np.maximum((e - 1.075) * 0.40, np.maximum(p[:, 2] - FUORI_LAMA + 0.022, FUORI_LAMA - 0.30 - p[:, 2]))
+        d = togli(blocco, np.maximum(v, FUORI_LAMA - 0.220 - p[:, 2]), 0.012)                                                      # il naso si ferma prima del fondo della nicchia
+        d = _crepa(d, p[:, 0], p[:, 1], p[:, 2], (0.30, VISO_Y + 0.40), (-0.10, VISO_Y + 0.02), 53, 0.008, 0.05)
+        return d, {"gemma": np.zeros(len(p)), "rupe": np.ones(len(p)), "resta": np.ones(len(p))}
+    p, n, c, t = scolpisci_fine(f, (-0.47, VISO_Y - 0.62, -0.08), (0.47, VISO_Y + 0.62, 0.32), 0.0085, 6400, luce=(0.03, 0.09, 0.20), peso_colori=0.35)[:4]
+    t = t[(_ovale(p) < 1.056)[t].any(1) & (p[:, 2] > FUORI_LAMA - 0.283)[t].all(1)]; tenuti = np.unique(t); dove = np.zeros(len(p), int); dove[tenuti] = np.arange(len(tenuti))
+    return p[tenuti], n[tenuti], c[tenuti], dove[t]
+
+
+def _viso(p, seme):
+    """La faccia di coccio di un capitano che non prova niente: gli occhi chiusi, la bocca dritta."""
+    d = np.full(len(p), 9.0); m = (np.abs(p[:, 0]) < 0.62) & (np.abs(p[:, 1] - VISO_Y) < 0.80) & (p[:, 2] > 0.0)
+    if m.any():
+        q = p[m]; s, kz = 4.10, 0.86; w = np.stack([q[:, 0] / s, (q[:, 1] - VISO_Y) / s + 0.003, (q[:, 2] - FUORI_LAMA) / (s * kz) + 0.048], 1); v = _volto(w, Pezzi())
+        v.piu(ellissoide(specchia(w), (0.0335, 0.0075, 0.0735), (0.0215, 0.0125, 0.0175)), 0.003)                                     # le palpebre calate
+        c = catena(specchia(w), *curva([(0.0070, 0.0250, 0.0985), (0.024, 0.0362, 0.1005), (0.046, 0.0408, 0.0915), (0.070, 0.0285, 0.0705)], [0.0086, 0.0104, 0.0092, 0.0040]), 0.003)
+        v.piu(np.maximum(c, (0.0265 + 0.30 * np.abs(w[:, 0]) - w[:, 1]) * 0.90), 0.007)                                               # le sopracciglia: due colpi di sgorbia, lisce sopra e col filo sotto
+        e = (_ovale(q) - 1.0) * 0.40; f = np.maximum(v.d * s * kz, e); lastra = np.maximum(e, np.abs(q[:, 2] - FUORI_LAMA + 0.02) - 0.085); f = fondi(f, lastra, 0.03)
+        f = _crepa(f, q[:, 0], q[:, 1], q[:, 2], (-0.36, VISO_Y + 0.17), (-0.02, VISO_Y + 0.40), seme, 0.009, 0.05); d[m] = f + 0.005 * (rumore(q, 14.0, seme) - 0.5)
+    return d
+
+
+def _rottura_pietra(p, y0=4.72):
+    """Dove la lama si è spezzata: di sbieco, a gradoni. Positiva sopra."""
+    x, y, z = p.T; return (y - y0 - 0.62 * x - 0.24 * np.abs(((x * 2.3 + 0.35) % 1) - 0.5) - 0.20 * (rumore(p, 2.4, 61) - 0.5) - 0.09 * (rumore(p, 7.0, 62) - 0.5)) * 0.78
+
+
+PIEDE_LAMA = [((0.72, 0.02, 0.46), (0.36, 0.20, 0.28), 71), ((-0.66, 0.0, 0.52), (0.40, 0.17, 0.30), 72), ((0.10, 0.0, -0.58), (0.44, 0.19, 0.27), 73), ((-0.80, 0.0, -0.30), (0.30, 0.16, 0.34), 74), ((0.96, 0.0, -0.22), (0.27, 0.14, 0.24), 75), ((0.12, 0.0, 0.66), (0.24, 0.11, 0.20), 76)]
+
+
+def _nona(p, viso, rotta, seme):
+    d = _cornice_viso(p, _lama_di_pietra(p, seme))
+    if not rotta:
+        d = np.minimum(d, _guardia_lama(p))
+    else:
+        d = np.maximum(d, _rottura_pietra(p)); d = _crepa(d, p[:, 0], p[:, 1], p[:, 2], (-0.42, 4.30), (-0.16, 3.35), 63, 0.022, 0.12)
+    d = _crepa(d, p[:, 0], p[:, 1], p[:, 2], (0.62, 3.98), (0.10, 3.40), seme + 8, 0.016, 0.10)
+    if viso:
+        co = np.full(len(p), 9.0)                                             # la faccia è una forma a parte (`viso_capitano`): la si guarda da due passi e vuole triangoli più piccoli
+    else:
+        d = togli(d, _nicchia(p), 0.010); co = np.full(len(p), 9.0)
+    gr = _grappe(p, not viso); terra = _sassi_ai_piedi(np.full(len(p), 9.0), p, PIEDE_LAMA); pieno = np.minimum(np.minimum(d, terra), np.minimum(co, gr))
+    return np.maximum(pieno, -p[:, 1] - 0.45), {"gemma": (gr <= pieno + 1e-9).astype(float), "rupe": (co <= pieno + 1e-9).astype(float), "resta": np.ones(len(p))}
+
+
+def _fai_lama(viso, rotta, seme, triangoli):
+    return scolpisci_fine(lambda p: _nona(p, viso, rotta, seme), (-1.70, -0.55, -0.98), (1.70, 5.75 if rotta else 9.45, 1.08), 0.0135, triangoli, luce=(0.03, 0.11, 0.32), largo=0.03, intera=300, peso_colori=0.9)
+
+
+def lama_vuota():
+    """Una delle cinque: la faccia non c'è più, è rimasta la sua impronta."""
+    POSATOI["lama_vuota"] = [[1.36, 7.60, 0.0], [-1.36, 7.60, 0.0]]; return _fai_lama(False, False, 201, 12000)
+
+
+def lama_volto():
+    """Una delle quattro che lui non ha voluto: le grappe sono ancora chiuse sulla faccia di coccio (`viso_capitano`, che va messa allo stesso posto)."""
+    FIAMME["lama_volto"] = [[0.0, 0.35, 1.25]]; POSATOI["lama_volto"] = [[1.36, 7.60, 0.0], [-1.36, 7.60, 0.0]]; return _fai_lama(True, False, 221, 12000)
+
+
+def viso_capitano():
+    """La faccia di coccio dei quattro rimasti: sta nelle coordinate della sua lama, col dietro affondato nella pietra."""
+    def f(p):
+        return _viso(p, 230), {"gemma": np.zeros(len(p)), "rupe": np.ones(len(p)), "resta": np.ones(len(p))}
+    p, n, c, t = scolpisci_fine(f, (-0.47, VISO_Y - 0.62, 0.10), (0.47, VISO_Y + 0.62, 0.62), 0.0080, 7600, luce=(0.02, 0.06, 0.16), peso_colori=0.3)[:4]
+    t = t[(p[:, 2] > FUORI_LAMA - 0.085)[t].all(1)]; tenuti = np.unique(t); dove = np.zeros(len(p), int); dove[tenuti] = np.arange(len(tenuti)); return p[tenuti], n[tenuti], c[tenuti], dove[t]          # il dietro non si vede
+
+
+def lama_rotta():
+    """Spezzata a metà: anche a questa ha preso la faccia."""
+    POSATOI["lama_rotta"] = [[0.50, 5.20, 0.0]]; return _fai_lama(False, True, 241, 8500)
+
+
+def impronta_urlo():
+    return _impronta("urlo")
+
+
+def impronta_riso():
+    return _impronta("riso")
+
+
+def impronta_ira():
+    return _impronta("ira")
+
+
+def impronta_pianto():
+    return _impronta("pianto")
+
+
+def impronta_sonno():
+    return _impronta("sonno")
+
+
+def _spada_soldato(p, h, seme):
+    """Una spada vera, piantata: un metro scarso fuori da terra. `h`: dove sta la guardia (se la lama è spezzata, la guardia non c'è)."""
+    x, y, z = p.T; w = 0.031 - 0.006 * liscio(0.35, 0.80, rumore(np.stack([np.sign(x) * 3.7, y, y * 0], 1), 14.0, seme)); d = np.maximum(np.maximum((np.abs(z) - 0.0085 * np.clip((w - np.abs(x)) / 0.016, 0.12, 1)) * 0.8, np.abs(x) - w), y - h)
+    q = specchia(p); g = catena(q, [V(0, h + 0.012, 0), V(0.075, h + 0.010, 0), V(0.115, h + 0.034, 0), V(0.108, h + 0.060, 0)], [0.019, 0.016, 0.013, 0.010], 0.01); m = np.maximum(np.hypot(x, z) - 0.0175 - 0.0025 * np.cos((y - h) * 210), np.abs(y - h - 0.105) - 0.092)
+    pomo = np.linalg.norm((p - V(0, h + 0.212, 0)) * V(1, 1, 1.25), axis=1) - 0.027; e = np.minimum(np.minimum(g, m), pomo); return np.minimum(d, e), (m <= np.minimum(d, np.minimum(g, pomo)) + 1e-9).astype(float)
+
+
+def spada_soldato():
+    """Le spade della compagnia: i soldati le hanno piantate ai piedi del loro capitano."""
+    def f(p):
+        d, legno = _spada_soldato(p, 0.80, 261); return np.maximum(d, -p[:, 1] - 0.14), {"gemma": legno, "rupe": np.zeros(len(p)), "resta": np.ones(len(p))}
+    return scolpisci_fine(f, (-0.16, -0.18, -0.06), (0.16, 1.07, 0.06), 0.0052, 900, luce=(0.012, 0.03, 0.08), intera=60, peso_colori=0.2)
+
+
+def spada_soldato_rotta():
+    """Di questa è rimasta la metà che sta sotto terra."""
+    def f(p):
+        d, _ = _spada_soldato(p, 1.2, 263); x, y, z = p.T; taglio = y - 0.47 - 1.5 * x - 0.022 * np.abs(((x * 60) % 2) - 1); return np.maximum(np.maximum(d, taglio * 0.55), -y - 0.14), {"gemma": np.zeros(len(p)), "rupe": np.zeros(len(p)), "resta": np.ones(len(p))}
+    return scolpisci_fine(f, (-0.06, -0.18, -0.03), (0.06, 0.62, 0.03), 0.0046, 260, luce=(0.012, 0.03, 0.08), intera=60, peso_colori=0.2)
+
+
+def lama_caduta():
+    """L'altra metà di quella spezzata: la guardia, l'impugnatura e un pezzo di lama, distesa col pomo verso +z e affondata di un palmo."""
+    u = _verso((0.05, 0.030, 1.0)); n = _verso(np.cross(u, _verso(np.cross(V(0.16, 1.0, 0.0), u)))); assi = np.stack([np.cross(u, n), u, n], 1)
+    def f(p):
+        w = (p - V(0, 0.16, 0)) @ assi + V(0, 6.70, 0); d = np.minimum(np.maximum(_lama_di_pietra(w, 241), -_rottura_pietra(w)), _guardia_lama(w)); t = _sassi_ai_piedi(np.full(len(p), 9.0), p, [((-0.92, 0.0, -1.55), (0.34, 0.17, 0.26), 81), ((0.84, 0.0, -1.80), (0.26, 0.13, 0.22), 82), ((0.62, 0.0, 1.9), (0.24, 0.12, 0.20), 83)])
+        return np.maximum(np.minimum(d, t), -p[:, 1] - 0.34), {"gemma": np.zeros(len(p)), "rupe": np.zeros(len(p)), "resta": np.ones(len(p))}
+    return scolpisci_fine(f, (-1.75, -0.44, -2.75), (1.75, 1.10, 2.75), 0.0160, 8000, luce=(0.03, 0.11, 0.32), largo=0.03, intera=300, peso_colori=0.45)
+
+
 # ------------------------------------------------------------------ le rovine: colonne, arco, conci
 def _spacco(p, q, v, seme, mosso=0.16):
     """Dove la pietra si è spezzata: un piano storto, a conchiglie larghe e scaglie piccole. Positivo dalla parte che manca."""
@@ -1843,7 +2032,8 @@ def edicola():
 
 
 FORME = {"ossa_bestia": ossa_bestia, "ossa_guerriero": ossa_guerriero, "carcassa": carcassa, "lapide_tonda": lapide_tonda, "lapide_tetto": lapide_tetto, "lapide_spezzata": lapide_spezzata, "lapide_rozza": lapide_rozza,
-         "tumulo": tumulo, "ceri": ceri, "muta_tonda": muta_tonda, "muta_rozza": muta_rozza, "muta_bassa": muta_bassa, "picchetto": picchetto, "corda_tesa": corda_tesa, "pila_sassi": pila_sassi, "pietra_passo": pietra_passo, "runica_alta": runica_alta, "runica_forata": runica_forata, "runica_rotta": runica_rotta, "runica_cima": runica_cima,
+         "tumulo": tumulo, "ceri": ceri, "muta_tonda": muta_tonda, "muta_rozza": muta_rozza, "muta_bassa": muta_bassa, "picchetto": picchetto, "corda_tesa": corda_tesa, "pila_sassi": pila_sassi, "lama_vuota": lama_vuota, "lama_volto": lama_volto, "lama_rotta": lama_rotta, "lama_caduta": lama_caduta, "impronta_urlo": impronta_urlo, "impronta_riso": impronta_riso, "impronta_ira": impronta_ira, "impronta_pianto": impronta_pianto,
+         "impronta_sonno": impronta_sonno, "viso_capitano": viso_capitano, "spada_soldato": spada_soldato, "spada_soldato_rotta": spada_soldato_rotta, "pietra_passo": pietra_passo, "runica_alta": runica_alta, "runica_forata": runica_forata, "runica_rotta": runica_rotta, "runica_cima": runica_cima,
          "spada_intera": spada_intera, "spada_moncone": spada_moncone, "spada_elsa": spada_elsa, "sciabola": sciabola,
          "colonna_alta": colonna_alta, "colonna_rotta": colonna_rotta, "colonna_bassa": colonna_bassa, "colonna_edera": colonna_edera, "fusto_caduto": fusto_caduto, "concio": concio, "arco": arco, "arco_edera": arco_edera,
          "ceppo": ceppo, "ascia": ascia, "palo": palo, "sassi": sassi, "lanterna": lanterna, "lancia": lancia, "scudo": scudo, "elmo": elmo,
@@ -1929,7 +2119,8 @@ def salda(forma):
     return p[primo], m, c[primo], g[vivi]
 
 
-SENZA_PIEDE = ("arco_edera", "colonna_edera", "gabbia", "lanterna", "lancia", "elmo", "scudo", "ascia", "carro", "ruota", "cassa", "botte", "spaventa_legno", "spaventa_panni", "palo", "corda_tesa")      # appesi, infissi, o messi di traverso
+SENZA_PIEDE = ("arco_edera", "colonna_edera", "gabbia", "lanterna", "lancia", "elmo", "scudo", "ascia", "carro", "ruota", "cassa", "botte", "spaventa_legno", "spaventa_panni", "palo", "corda_tesa",
+               "impronta_urlo", "impronta_riso", "impronta_ira", "impronta_pianto", "impronta_sonno", "viso_capitano")      # appesi, infissi, o messi di traverso
 
 
 def piede(forma, maglia=0.18, alto=0.04, quanti=18):
@@ -1957,44 +2148,63 @@ def appigli(forma, da=2.25, a=4.6, lontano=0.75, fra=0.24, quanti=64):
 
 
 def _una(chi):
-    nome, dove = chi
-    forma = FORME[nome]()
-    print("%-16s %6d vertici %6d triangoli  %s" % (nome, len(forma[0]), len(forma[3]), POSATOI.get(nome, "")), flush=True)
+    nome, dove, o = chi
+    forme = _IN_USO["forme"]; tieni = os.path.join(o.tieni, nome + ".pkl") if o.tieni else ""
+    if tieni and not o.rifai and os.path.exists(tieni):
+        with open(tieni, "rb") as fh:
+            forma, POSATOI[nome], FIAMME[nome] = pickle.load(fh)
+    else:
+        forma = forme[nome]()
+        if tieni:
+            os.makedirs(o.tieni, exist_ok=True)
+            with open(tieni, "wb") as fh:
+                pickle.dump((forma, POSATOI.get(nome), FIAMME.get(nome)), fh)
+    p = forma[0]; print("%-18s %6d vertici %6d triangoli  da %s a %s  %s" % (nome, len(p), len(forma[3]), np.round(p.min(0), 2).tolist(), np.round(p.max(0), 2).tolist(), POSATOI.get(nome) or ""), flush=True)
     if dove:
-        foto(dove, nome, forma)
+        viste = tuple(tuple(float(k) for k in v.split(":")) for v in o.viste.split(",")); vista = forma
+        if o.centro:                                                                                              # da vicino: solo quel che sta nel cubo detto
+            f = forma[3]; m = (np.abs(p - np.array([float(v) for v in o.centro.split(",")])) < o.largo / 2).all(1); f = f[m[f].any(1)]; usa = np.unique(f)
+            nuovi = np.zeros(len(p), int); nuovi[usa] = np.arange(len(usa)); vista = (p[usa], forma[1][usa], forma[2][usa], nuovi[f])
+        foto(dove, nome + ("_vicino" if o.centro else ""), vista, lato=o.lato, viste=viste)
     return forma, {"posatoi": POSATOI.get(nome), "fiamme": FIAMME.get(nome)}
 
 
-def main():
-    a = argparse.ArgumentParser(); a.add_argument("--solo", default=""); a.add_argument("--foto", default=""); a.add_argument("--uscita", default=USCITA)
+_IN_USO = {}
+
+
+def principale(forme, uscita, dati_in, senza_piede=(), legati=()):
+    """Costruisce le forme (nome → funzione), le guarda, le scrive in un .glb coi punti annotati accanto. La usano anche i luoghi e i villaggi, ognuno col suo file (tools/effetti/luogo_*.py)."""
+    a = argparse.ArgumentParser(); a.add_argument("--solo", default=""); a.add_argument("--foto", default="", help="cartella delle anteprime"); a.add_argument("--uscita", default=uscita)
     a.add_argument("--insieme", type=int, default=2, help="quante forme per volta"); a.add_argument("--dentro", action="store_true", help="con --solo: rifà quelle dette dentro il file che c'è già")
-    o = a.parse_args()
-    nomi = [x for x in o.solo.split(",") if x] or list(FORME)
+    a.add_argument("--viste", default="25:8,-60:12,180:10", help="giro:su, … dell'anteprima (0 = di faccia)"); a.add_argument("--lato", type=int, default=560); a.add_argument("--centro", default="", help="x,y,z: l'anteprima da vicino, un cubo di --largo metri")
+    a.add_argument("--largo", type=float, default=1.0); a.add_argument("--tieni", default="", help="cartella dove tenere le forme già costruite (e da dove riprenderle)"); a.add_argument("--rifai", action="store_true", help="con --tieni: le rifà")
+    o = a.parse_args(); _IN_USO["forme"] = forme
+    nomi = [x for x in o.solo.split(",") if x] or list(forme)
     nomi = [n for n in nomi if "edera" not in n] + [n for n in nomi if "edera" in n]; esce = []       # l'edera per ultima: sale sulla pietra già fatta
     for volta in ([n for n in nomi if "edera" not in n], [n for n in nomi if "edera" in n]):
         if volta:
             with multiprocessing.get_context("fork").Pool(min(o.insieme, len(volta))) as gruppo:
-                fatte = gruppo.map(_una, [(n, o.foto) for n in volta], 1)
+                fatte = gruppo.map(_una, [(n, o.foto, o) for n in volta], 1)
             FATTE.update({n: x[0] for n, x in zip(volta, fatte)}); esce += fatte
     if o.solo and not o.dentro:
         return
     prima = leggi_glb(o.uscita) if o.dentro and os.path.exists(o.uscita) else {}
-    dati = json.load(open(DATI)) if o.dentro and os.path.exists(DATI) else {}
+    dati = json.load(open(dati_in)) if o.dentro and os.path.exists(dati_in) else {}
     for n, (forma, punti) in zip(nomi, esce):
         prima[n] = forma
         for k, v in punti.items():
             dati.setdefault(k, {}).pop(n, None)
             if v:
                 dati[k][n] = v
-    prima = {n: prima[n] if "edera" in n else _finita(prima[n]) for n in FORME if n in prima}
+    prima = {n: prima[n] if "edera" in n else _finita(prima[n]) for n in forme if n in prima}
     scrivi_glb(o.uscita, prima)
-    dati["piede"] = {n: piede(x) for n, x in prima.items() if n not in SENZA_PIEDE}
-    dati["appigli"] = {n: appigli(prima[n]) for n in ("albero_corda",) if n in prima}
-    if o.uscita == USCITA:
-        with open(DATI, "w") as fh:
-            json.dump({k: {n: v[n] for n in FORME if n in v} for k, v in dati.items()}, fh, separators=(",", ":"))
+    dati["piede"] = {n: piede(x) for n, x in prima.items() if n not in senza_piede}
+    dati["appigli"] = {n: appigli(prima[n]) for n in legati if n in prima}
+    if o.uscita == uscita:
+        with open(dati_in, "w") as fh:
+            json.dump({k: {n: v[n] for n in forme if n in v} for k, v in dati.items()}, fh, separators=(",", ":"))
     print("scritto", os.path.normpath(o.uscita), os.path.getsize(o.uscita) // 1024, "KB,", sum(len(x[3]) for x in prima.values()), "triangoli")
 
 
 if __name__ == "__main__":
-    main()
+    principale(FORME, USCITA, DATI, SENZA_PIEDE, ("albero_corda",))

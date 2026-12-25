@@ -24,6 +24,9 @@ const MATERIE := {
 	"runa": {"colore": Color(0.405, 0.395, 0.395), "rupe": Color(0.405, 0.395, 0.395), "altro": Color(0.10, 0.11, 0.14), "altro_metallo": 0.0, "forza_luce": 1.5, "luce_giorno": 0.02, "alone": 1.1,
 		"muschio": 0.85, "colature": 0.7, "crepe": 0.35, "grana": 1.0, "licheni": 0.7},
 	"spada": {"colore": Color(0.40, 0.40, 0.42), "rupe": Color(0.36, 0.36, 0.38), "ferro": 1, "altro": Color(0.215, 0.145, 0.10), "altro_metallo": 0.0, "altro_ruvido": 0.8, "muschio": 0.8, "colature": 0.4, "crepe": 0.0, "grana": 0.7},
+	"lama": {"colore": Color(0.515, 0.490, 0.460), "rupe": Color(0.84, 0.79, 0.71), "altro": Color(0.56, 0.40, 0.18), "altro_metallo": 0.70, "altro_ruvido": 0.42, "muschio": 0.55, "colature": 0.9, "crepe": 0.25, "grana": 1.0,
+		"licheni": 0.85},
+	"malta": {"colore": Color(0.66, 0.415, 0.285), "rupe": Color(0.66, 0.415, 0.285), "muschio": 0.0, "colature": 0.35, "crepe": 0.0, "grana": 0.7},
 	"rovina": {"colore": Color(0.43, 0.42, 0.41), "muschio": 0.95, "colature": 1.0, "crepe": 0.35, "grana": 1.0, "licheni": 0.8},
 	"arco": {"colore": Color(0.43, 0.42, 0.41), "rupe": Color(0.43, 0.42, 0.41), "altro": Color(0.10, 0.11, 0.14), "altro_metallo": 0.0, "altro_luce": Color(0.35, 0.75, 1.0), "forza_luce": 1.5,
 		"luce_giorno": 0.02, "alone": 1.1, "muschio": 0.85, "colature": 1.0, "crepe": 0.35, "grana": 1.0, "licheni": 0.8},
@@ -51,6 +54,8 @@ const DI_CHE := {
 	"lapide_tonda": "lapide", "lapide_tetto": "lapide", "lapide_spezzata": "lapide", "lapide_rozza": "lapide", "tumulo": "lapide", "ceri": "lapide",
 	"muta_tonda": "muta", "muta_rozza": "muta", "muta_bassa": "muta", "picchetto": "palo", "corda_tesa": "palo", "pila_sassi": "sassi_fiume", "pietra_passo": "muta",
 	"runica_alta": "runa", "runica_forata": "runa", "runica_rotta": "runa", "runica_cima": "runa",
+	"lama_vuota": "lama", "lama_volto": "lama", "lama_rotta": "lama", "lama_caduta": "lama", "spada_soldato": "spada", "spada_soldato_rotta": "spada",
+	"impronta_urlo": "malta", "impronta_riso": "malta", "impronta_ira": "malta", "impronta_pianto": "malta", "impronta_sonno": "malta", "viso_capitano": "lama",
 	"spada_intera": "spada", "spada_moncone": "spada", "spada_elsa": "spada", "sciabola": "spada",
 	"colonna_alta": "rovina", "colonna_rotta": "rovina", "colonna_bassa": "rovina", "fusto_caduto": "rovina", "concio": "rovina", "sassi": "rovina", "arco": "arco", "arco_edera": "edera", "colonna_edera": "edera",
 	"ceppo": "ceppo", "ascia": "attrezzo", "lancia": "lancia", "elmo": "attrezzo", "scudo": "scudo", "palo": "palo", "lanterna": "lanterna", "gabbia": "gabbia", "edicola": "edicola",
@@ -58,6 +63,9 @@ const DI_CHE := {
 }
 
 static var _forme: Dictionary = {}
+static var _letti: Dictionary = {}                   # i file già aperti
+static var _di_che: Dictionary = {}                  # le aggiunte dei luoghi (`unisci`)
+static var _ricette: Dictionary = {}
 static var _punti: Dictionary = {}
 static var _materie: Dictionary = {}
 static var _innevate: Dictionary = {}
@@ -84,12 +92,33 @@ func _process(_dt: float) -> void:
 
 
 static func forma(nome: String) -> Mesh:
-	if _forme.is_empty():
-		var tutte := (load("res://modelli/oggetti.glb") as PackedScene).instantiate()
-		for q in tutte.find_children("*", "MeshInstance3D", true, false):
-			_forme[String(q.name)] = (q as MeshInstance3D).mesh
-		tutte.free()
+	if not _letti.has("res://modelli/oggetti.glb"):
+		_leggi("res://modelli/oggetti.glb")
 	return _forme.get(nome)
+
+
+static func _leggi(modello: String) -> void:
+	_letti[modello] = true
+	var tutte := (load(modello) as PackedScene).instantiate()
+	for q in tutte.find_children("*", "MeshInstance3D", true, false):
+		_forme[String(q.name)] = (q as MeshInstance3D).mesh
+	tutte.free()
+
+
+## Le forme di un luogo o di un villaggio, che stanno in un file loro (tools/effetti/luogo_*.py): dopo si usano come le altre, con `crea`, `tante`, `punti`. I nomi non si devono ripetere:
+## cominciano tutti con quello del luogo (`borgo_pino`). `di_che` e `materie` sono fatte come quelle qui sopra; di qui si possono usare anche le materie di sempre.
+static func unisci(chi: String, di_che: Dictionary, materie := {}) -> void:
+	var modello := "res://modelli/%s.glb" % chi
+	if _letti.has(modello):
+		return
+	_leggi(modello)
+	_di_che.merge(di_che)
+	_ricette.merge(materie)
+	punti("")                                          # quelli degli oggetti di sempre, poi i suoi
+	var suoi: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://dati/%s.json" % chi))
+	if suoi is Dictionary:
+		for quali in suoi:
+			(_punti.get_or_add(quali, {}) as Dictionary).merge(suoi[quali])
 
 
 ## I punti annotati di una forma (dati/oggetti.json), in metri: `posatoi` (dove si posa un corvo), `fiamme` (gli stoppini), `piede` (dove tocca terra), `appigli` (sotto i rami, dove si lega
@@ -105,7 +134,8 @@ static func punti(nome: String, quali := "posatoi") -> Array[Vector3]:
 
 ## La materia di una forma, riusata da tutte le copie uguali; `in_piu`: valori dello shader che cambiano.
 static func materia(nome: String, in_piu := {}) -> ShaderMaterial:
-	var ricetta: Dictionary = MATERIE[DI_CHE[nome]].merged(in_piu, true)
+	var quale_materia: String = DI_CHE[nome] if DI_CHE.has(nome) else _di_che[nome]
+	var ricetta: Dictionary = (MATERIE[quale_materia] if MATERIE.has(quale_materia) else _ricette[quale_materia]).merged(in_piu, true)
 	var k := str(ricetta)
 	if not _materie.has(k):
 		var m := ShaderMaterial.new()

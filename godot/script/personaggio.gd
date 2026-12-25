@@ -1452,11 +1452,14 @@ func rialza() -> void:
 	_suona("fermo", 0.2)
 
 
-## L'anello a terra di élite e capi (mostri.gd) si spegne con la morte.
+## Le pietre sollevate attorno a élite e capi (segno_terra.gd) cadono quando muore.
 func _segno_elite(acceso: bool) -> void:
-	var s := get_node_or_null("SegnoElite") as Node3D
+	var s := SegnoTerra.di(self)
 	if s != null:
-		s.visible = acceso
+		if acceso:
+			s.accendi()
+		else:
+			s.spegni()
 
 
 # ------------------------------------------------------------------ figure dei mostri senza modello

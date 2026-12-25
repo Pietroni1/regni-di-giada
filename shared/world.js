@@ -263,6 +263,19 @@ export function scenografia() {
   return _scena;
 }
 
+// Le Nove Lame dell'Altopiano: una spada di pietra per capitano, piantata di punta attorno alla piazza del Generale, la faccia verso il centro. `a`: l'angolo in gradi (0 = +x, 90 = +z);
+// le tre strade entrano a 30, 150 e 270, ognuna fra due lame. `t`: la forma (la mette godot/script/mondo.gd); la «caduta» è la metà alta di una spezzata, distesa fuori dal cerchio.
+export const LAME = [
+  { t: 'vuota', a: 10.2, r: 23.6 }, { t: 'volto', a: 50.2, r: 23.2 }, { t: 'rotta', a: 90.2, r: 24.0 }, { t: 'vuota', a: 130.2, r: 23.4 }, { t: 'volto', a: 170.2, r: 23.8 },
+  { t: 'rotta', a: 210.2, r: 23.3 }, { t: 'vuota', a: 250.2, r: 23.9 }, { t: 'volto', a: 290.2, r: 23.5 }, { t: 'volto', a: 330.2, r: 23.4 },
+  { t: 'caduta', a: 96.5, r: 28.6 }, { t: 'caduta', a: 203.0, r: 28.2 },
+].map((l, i) => {
+  const a = l.a * Math.PI / 180, x = CENTER.x + Math.cos(a) * l.r, z = CENTER.z + Math.sin(a) * l.r;
+  // il davanti (+z) guarda la piazza; quella caduta è rovesciata all'indietro, il pomo in fuori e un po' di sbieco
+  const giro = l.t === 'caduta' ? Math.atan2(x - CENTER.x, z - CENTER.z) + (i % 2 ? 0.42 : -0.55) : Math.atan2(CENTER.x - x, CENTER.z - z);
+  return { t: l.t, x, z, giro };
+});
+
 export function buildColliders() {
   const list = [];
   for (const kid of KINGDOM_IDS) {
@@ -301,6 +314,11 @@ export function buildColliders() {
   }
   // le città delle mappe lontane (shared/mappe.js)
   for (const u of urtiMappe()) list.push(u);
+  // le Nove Lame dell'Altopiano
+  for (const l of LAME) {
+    if (l.t === 'caduta') list.push({ t: 'box', x: l.x, z: l.z, hw: 0.95, hd: 2.4, cos: Math.cos(l.giro), sin: Math.sin(l.giro) });
+    else list.push({ t: 'circle', x: l.x, z: l.z, r: 0.95 });
+  }
   return list;
 }
 

@@ -73,11 +73,13 @@ Figure, famiglie, boss e i loro scontri.
   - Statue (`STATUE`): corpo e vesti con `statua.gdshader` (`materia` 0 argilla con resti di pittura, 1 bronzo con patina,
     2 arenaria a strati, 3 pietra scura; crepe che possono brillare, foglia d'oro), occhi accesi per le élite; il Custode
     Insonne ha l'aureola di rune. (Il Generale, Shen e il re delle Vestigia oggi sono scolpiti: «I capi scolpiti».)
-  - Élite (vita ≥ 1000, come il server) e capi: figura più grande dell'8-12% e anello a terra (`alone_mostro.gdshader`,
-    additivo, doppio con punte per i capi). Nessuna luce dinamica, mesh e materiali condivisi (`Mostri._cil`, `_sfera`).
+  - Élite (vita ≥ 1000, come il server) e capi: figura più grande dell'8-12% e **pietre sollevate da terra** (`segno_terra.gd`,
+    `sasso_levato.gdshader`; prima era un cerchio piatto disegnato ai piedi): undici schegge che girano piano attorno alle gambe, trenta e più
+    alte per i capi, accese da sotto del loro colore. Salgono mentre si prepara un colpo grosso (`carica`) e cadono di schianto col colpo, in furia restano
+    alte, alla morte cadono. Un disegno per figura; i movimenti li fa lo shader. Nessuna luce dinamica, mesh e materiali condivisi (`Mostri._cil`, `_sfera`).
   - **Bestiario** senza server: `godot --path godot res://scene/bestiario.tscn --fixed-fps 30 -- --gruppo=lupi|bestie|
     spiriti|banditi|statue|capi [--lista=id,id] [--posa=fermo|passo|corsa|attacco|morte] [--yaw=3.6] --foto=x.png`.
-  L'anello si spegne alla morte (`Personaggio._segno_elite`). Visti a schermo: tutte le figure nel bestiario (davanti e
+  Visti a schermo: tutte le figure nel bestiario (davanti e
   dietro per capi e banditi; bestie in corsa, attacco e morte; lanterne e ombre in attacco e morte); in gioco col server
   un branco di lupi, branchi di cinghiali, banditi e lanterne che combattono. Non visti: in gioco statue, tigri,
   ombre e capi (i `/spawn` in fila del copione ne fanno nascere solo i primi); camminata delle figure fluttuanti;

@@ -34,6 +34,7 @@ uniform float neve = 0.0;           // sull'Altopiano, dove il terreno è bianco
 uniform float luna = 0.0;           // ossa: quanto trattengono il chiaro di luna (pallide come sono, di notte sparivano nel buio)
 uniform vec4 fiamma = vec4(0.0);    // una fiamma che la rischiara da vicino, senza una luce vera: dove sta (metri della statua) e fin dove arriva (0 = nessuna)
 uniform vec3 fiamma_colore : source_color = vec3(0.4, 0.8, 1.0);
+uniform float fiamma_giorno = 0.7;    // quanto ne resta a mezzogiorno (di notte 4,2): 0 per i chiarori che di giorno non devono esserci
 uniform float velo : hint_range(0.0, 1.0) = 0.0;      // alabastro: quanto la luce della fiamma passa dall'altra parte
 // la pietra dipinta (texture/pietra.png, tools/godot/pietra_dipinta.py) stesa sui tre piani: colpi di scalpello, scaglie, buchi, licheni. Per le cose grandi, che si toccano col naso
 uniform sampler2D pelle : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -261,6 +262,6 @@ void fragment() {
 		float verso_lei = dot(alla_fiamma / max(lontana, 0.001), normalize(normale_sua));
 		// (alle facce di sbieco ne arriva un poco lo stesso; a quelle dall'altra parte niente, sennò il lume della nicchia macchiava di rosso il retro della lapide)
 		float arriva = pow(clamp(1.0 - lontana / fiamma.w, 0.0, 1.0), 1.8) * (0.12 * mix(smoothstep(-0.75, -0.40, verso_lei), 1.0, velo) + 0.88 * clamp(verso_lei * 0.85 + 0.15, 0.0, 1.0) + velo * clamp(0.35 - verso_lei, 0.0, 1.0) * (0.45 + 0.75 * pieghe));
-		EMISSION += (c + 0.02) * fiamma_colore * arriva * mix(0.7, 4.2, notte) * (0.86 + 0.09 * sin(TIME * 9.0 + seme) + 0.05 * sin(TIME * 23.0 + seme * 3.0));
+		EMISSION += (c + 0.02) * fiamma_colore * arriva * mix(fiamma_giorno, 4.2, notte) * (0.86 + 0.09 * sin(TIME * 9.0 + seme) + 0.05 * sin(TIME * 23.0 + seme * 3.0));
 	}
 }

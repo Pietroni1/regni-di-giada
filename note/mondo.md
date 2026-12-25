@@ -23,7 +23,7 @@
   bambù, erba secca attorno ai cespugli, lastricato attorno all'arena e viali dalle porte (0,3-0,7 s nel container
   carico). Piante a zolle con `Mondo.semina` (statica, condivisa); i fusti dei bambù (1372 triangoli l'uno, 4017 nella
   Selva) senza ombra e visibili fino a 120 m. Arrivo, rovine e arena passano da `Edifici.fondi`. `terreno_mappa.gdshader`
-  tolto. Villaggi (`edifici.gd`, `Mondo._dettagli_villaggio`): tetti con code ricurve al colmo, punte e campanelle agli
+  tolto. Villaggi (`edifici.gd`, `villaggio.gd`): tetti con code ricurve al colmo, punte e campanelle agli
   angoli (`tetto(..., ornati)`), griglia dei tetti in proporzione (le mura passano da 1568 a ~190 triangoli a tratto);
   case con tendina sulla porta, insegna dorata (motivo astratto) e lanterne di carta alla gronda; porte con basi di
   bronzo, mensole, targa e secondo tetto; mura più alte con coronamento; torri ottagonali sugli ostacoli dei tratti ai lati
@@ -581,5 +581,26 @@ I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escon
   `Tenebra.chi` (statico, lo scrive `gioco.gd` a ogni fotogramma): il parametro globale `chi_gioca` dagli script non si rilegge senza fermare il disegno.
 - **`Scolpiti.tante(nome, genitore, [Transform3D…])`**: la stessa forma tante volte in un disegno solo (picchetti, corde, tumuli, sassi). La corda (`corda_tesa`) è lunga quanto la distanza fra due picchetti e chi la
   monta la stira; le strisce si appendono alla stessa curva. I punti sotto i rami dove si appende qualcosa stanno in `dati/oggetti.json` (`Scolpiti.punti("albero_corda", "appigli")`).
+- **Le Nove Lame** (`lame.gd`, `shared/world.js` LAME, forme `lama_*`, `impronta_*`, `spada_soldato*` in `oggetti.py`): attorno alla piazza del Generale Senza Volto, al posto delle nove lastre grigie, nove spade di pietra
+  piantate di punta, una per capitano, con la sua faccia di coccio ad altezza d'occhi rivolta al centro. Il Generale ne ha strappate cinque, quelle che provavano qualcosa: sono **le stesse cinque** che porta sulla
+  schiena, e nella malta ne è rimasto lo stampo. `impronta_ira` e le altre si fanno con `capo_generale._faccia` rovesciata in profondità: è l'illusione della maschera cava, la faccia pare sporgere e seguire chi le
+  gira attorno. Le grappe di bronzo sono piegate in fuori, ai corni della guardia resta uno straccio col colore di quella bandiera, ai piedi le spade della compagnia sono spezzate e sparse. Le altre quattro facce, quelle
+  che non provano niente, sono ancora al loro posto: ceri accesi, i nomi della compagnia su una striscia di lino, le spade in fila e un elmo posato su un'elsa. Due lame sono cadute fuori dal cerchio.
+  Le lame sono ostacoli (in coda a `buildColliders`), le strade passano nei varchi. L'ordine delle vuote in `LAME` e quello di `Lame.VOLTI` vanno insieme.
+- **Rifare un altro luogo**: `Luoghi.crea` cerca `godot/script/luogo_<tipo>.gd` (tipo: `ponte giardino torre cimitero neve tempio santuario bivacco fuoco`) e, se c'è, chiama `costruisci(n, solidi, l)` al posto della funzione
+  vecchia. Le forme di un luogo stanno in un file loro, `tools/effetti/luogo_<nome>.py`, che finisce con `oggetti.principale(FORME, uscita, dati)` e ha le stesse opzioni (`--solo`, `--foto`, `--tieni`, `--rifai`);
+  scrive `modelli/luogo_<nome>.glb` e `dati/luogo_<nome>.json`, e lo script le aggiunge con `Scolpiti.unisci("luogo_<nome>", DI_CHE, MATERIE)`. Così più luoghi si rifanno insieme senza toccare gli stessi file.
+- **La faccia che si guarda da vicino è una forma a parte** (`viso_capitano`, 5 600 triangoli): fusa nella lama, che è alta nove metri, le toccavano pochi triangoli e le sopracciglia venivano a scalini. Lo stesso per gli stampi vuoti
+  (`impronta_*`): chi ritaglia una superficie tenga i triangoli con **almeno un** vertice dentro la sagoma, non tutti e tre, sennò il bordo viene seghettato; quello che avanza sta sotto la pietra. La luce fredda dentro gli stampi si vede solo di
+  notte: `fiamma_giorno` (`scolpita.gdshader`) è quanto resta di giorno della luce finta dei lumi, 0 = niente.
 - **Il banco del mondo aperto**: `prova_mappa --mappa=regni` mostra i tre regni in coordinate di mondo, senza server e in un minuto (i villaggi solo con `--villaggi=1`); il copione del Campo e quello di tutti i
   luoghi stanno nel banco (`LEGGIMI.md`).
+
+## I tre villaggi scolpiti (Blocco 37, in corso)
+
+- **Perché**: accanto al mondo scolpito i villaggi erano rimasti lo stesso borgo tre volte, in rosso, grigio e verde. Ogni regno avrà **una lingua di forme sua**, che si riconosca anche in bianco e nero: nel *Borgo delle Braci* la fenice ha fatto il nido
+  e la gente ci abita dentro (case intrecciate, tetti ad ali chiuse, lanterne-uovo); la *Rocca dei Bambù* è una tigre accovacciata che non si vede finché non si muove (zampe, strisce a pennello, finestre a occhio, palizzata di canne giganti); all'*Approdo delle Nebbie* le mura
+  sono il drago che dorme attorno alle case.
+- **Il gancio**: `Mondo._villaggio` chiama `Villaggio.per(regno).costruisci(mondo)` (`villaggio.gd`). La pianta è una e la decide il server (`VILLAGE_LAYOUT`: tutto è anche ostacolo); a ogni pezzo corrisponde una funzione (`edificio`, `banco`, `piazza`, `lanterna`,
+  `elemento`, `mura`, `porta`, `torre`, `fili`, `mucchi`, `aiuole`, `bandiere`) che di suo costruisce quello di sempre con `Edifici`. Un regno rifatto ha la sua classe, `villaggio_<regno>.gd` (`extends Villaggio`), e riscrive solo i pezzi che ha scolpito: gli altri restano.
+  Le forme: `tools/effetti/villaggio_<regno>.py` → `modelli/villaggio_<regno>.glb`, aggiunte in `prepara()` con `Scolpiti.unisci`.

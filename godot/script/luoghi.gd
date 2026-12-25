@@ -38,7 +38,10 @@ static func crea(mondo: Node3D, respira := Callable()) -> void:
 		n.rotation.y = float(l.rot)
 		var solidi := Node3D.new()           # ciò che si può fondere per materiale
 		n.add_child(solidi)
-		match String(l.tipo):
+		var suo := "res://script/luogo_%s.gd" % String(l.tipo)          # i luoghi scolpiti hanno uno script a testa, con `static func costruisci(n, solidi, l)`
+		if ResourceLoader.exists(suo):
+			load(suo).costruisci(n, solidi, l)
+		else: match String(l.tipo):
 			"ponte": _ponte(n, solidi, l)
 			"giardino": _giardino(n, solidi, l)
 			"torre": _torre(n, solidi, l)

@@ -166,12 +166,14 @@ vec3 cielo(vec3 d) {
 	}
 	// aurora: cortine verticali che ondeggiano, di tutti i colori
 	if (aurora > 0.01) {
-		float onda = fbm(vec2(az * 1.4 + TIME * 0.02, 1.7)) * 2.0 - 1.0;
+		// i disegni girano su un cerchio (`giro`), non lungo l'angolo: con l'angolo, a ovest, dove da +180 si passa a -180, restava una riga dritta dall'orizzonte allo zenit
+		vec2 giro = normalize(d.xz + 1e-5), lato = vec2(-giro.y, giro.x);
+		float onda = fbm(giro * 1.4 + vec2(TIME * 0.02, 1.7)) * 2.0 - 1.0;
 		float quota = y - 0.2 - onda * 0.13;
 		float cortina = smoothstep(-0.12, 0.05, quota) * smoothstep(0.75, 0.1, quota);
-		float fili = 0.45 + 0.55 * rum(vec2(az * 26.0 + onda * 3.0, TIME * 0.12));
-		float fasce = 0.35 + 0.65 * smoothstep(0.3, 0.75, fbm(vec2(az * 2.6 - TIME * 0.03, 4.0)));
-		vec3 tono = 0.5 + 0.5 * cos(6.2832 * (az * 0.32 + quota * 0.9 + vec3(0.0, 0.33, 0.67)));
+		float fili = 0.45 + 0.55 * rum(giro * 26.0 + lato * onda * 3.0 + TIME * 0.12);
+		float fasce = 0.35 + 0.65 * smoothstep(0.3, 0.75, fbm(giro * 2.6 + vec2(-TIME * 0.03, 4.0)));
+		vec3 tono = 0.5 + 0.5 * cos(6.2832 * (az / PI + quota * 0.9 + vec3(0.0, 0.33, 0.67)));
 		tono = mix(tono * tono, vec3(0.1, 0.9, 0.5), 0.25);
 		col = mix(col, tono, clamp(cortina * fili * fasce * aurora * 0.85, 0.0, 0.9));
 	}

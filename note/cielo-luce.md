@@ -150,3 +150,5 @@ massimo», «figure proprie per tutti i boss».
 - I **monti dipinti dietro alla nebbia** uscivano più neri delle rocce vere che avevano davanti: `foschia` dev'essere il colore che la nebbia ha *adesso*
   (`Tenebra` lo calcola una volta, per la nebbia e per il cielo), non quello scritto nella zona.
 - `prova_mappa --aria=sangue|gelo|aurora…`: il cielo e la nebbia di un'altra zona sopra una mappa qualunque («sangue» sono i tre regni).
+- **Un disegno del cielo che gira tutt'attorno non si legge con l'angolo** (`atan`): a ovest, dove da +180 gradi si passa a -180, resta una riga dritta dall'orizzonte allo zenit (l'aurora l'ha avuta fino al 24
+  dicembre). I rumori si leggono su un cerchio (`giro` in `cielo.gdshaderinc`, `verso` per i monti); nei seni e coseni l'angolo va moltiplicato per un numero intero di giri.

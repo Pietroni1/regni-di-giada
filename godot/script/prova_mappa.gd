@@ -25,8 +25,9 @@ class Segnaposto extends Node:
 	var mondo: Node3D
 	var ents := {}
 	var _zona_amb := ""
-	func nome_zona() -> String:
-		return ""
+	var regni := false
+	func nome_zona() -> String:                # nel mondo aperto il cielo segue il luogo, come nel gioco (Tenebra._zona_aperta)
+		return MappaGrande.zona_mondo(me.x, me.z) if regni and me != null else ""
 
 var _arg := {}
 var _finto := Segnaposto.new()
@@ -89,6 +90,9 @@ func _giro() -> void:
 	ten.zona("" if regni else id, false, "", we, we.environment)
 	if _arg.has("aria"):
 		ten._meta = String(_arg.aria)
+		ten._conta = INF                       # e resta quella
+	else:
+		_finto.regni = regni
 	_finto.mondo.visible = false
 	var viste: Array = []
 	if _arg.has("giro"):

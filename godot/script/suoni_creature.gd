@@ -227,6 +227,9 @@ func _furia(e: Entita, s: Dictionary) -> void:
 	s.furia = true
 	s.poi = _ora() + 2600
 	Suoni.qui("boss_%s_furia" % BOSS[String(e.info.ty)], e.petto(), 1.0, 1.0, 3)
+	var pietre := SegnoTerra.di(e.corpo)
+	if pietre != null:
+		pietre.furia()
 
 
 func _su_boss(m: Dictionary) -> void:
