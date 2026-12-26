@@ -1176,5 +1176,9 @@ func _voce_del_copione(v: String) -> void:
 				gioco.occhio_libero = [da, verso]
 			else:
 				gioco.occhio_libero = []
+		"interfaccia":          # interfaccia 0 | 1: toglie o rimette tutto quello che sta sopra la scena (ritratti, manifesti)
+			gioco.hud.radice.visible = p.size() > 1 and p[1] == "1"
+			if gioco.incursione != null:
+				gioco.incursione._strato.visible = p.size() > 1 and p[1] == "1"
 		"dietro":
 			gioco.yaw = gioco.me.r + PI + (float(p[1]) if p.size() > 1 else 0.0)

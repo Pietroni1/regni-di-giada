@@ -13,8 +13,8 @@ const CHIARORE := Color(1.0, 0.86, 0.70)   # la luce che tocca solo le figure (T
 const FORZA_CHIARORE := 0.5
 const PIXEL := 34.0                    # pixel al metro sulle figure (sulle mura sono 32)
 const PIXEL_MONDO := 32.0              # e su ciò che non ha una venatura sua: terreno, rocce, intonaco
-## Gli shader che non si toccano: quelli già scritti in questo stile, le nebbie, le schermate prima del gioco (hanno le loro).
-const FUORI := ["antico", "esa_", "soglia_", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo_basso"]
+## Gli shader che non si toccano: quelli già scritti in questo stile, le nebbie, il cielo e l'aria delle schermate prima del gioco.
+const FUORI := ["antico", "esa_", "soglia_cielo", "soglia_luce", "soglia_foschia", "soglia_lucciole", "soglia_petali", "soglia_specchio", "soglia_sfocato", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo_basso"]
 
 ## Le tavolozze dello stile antico, al posto di quelle di Tenebra: il giorno è un cielo pesante color ruggine, la notte è nera e bruna, con le torce. Ogni posto ha la sua terra.
 ## (`Tenebra` mescola giorno, notte, alba e tempo come sempre: qui cambiano solo i colori. Quello che manca viene da "sangue".)
@@ -34,7 +34,7 @@ const GIORNO := {
 const NOTTE := {
 	"sangue": {"alto": Color(0.012, 0.010, 0.014), "basso": Color(0.085, 0.056, 0.050), "nubi": Color(0.105, 0.072, 0.066), "astro": Color(0.96, 0.80, 0.62), "tipo": 1.0, "grande": 0.17,
 		"stelle": 0.35, "aurora": 0.0, "galassia": 0.0, "guglie": 0.8, "nebbia": Color(0.050, 0.040, 0.044), "densita": 0.0078,
-		"sole": Color(0.70, 0.72, 0.84), "sole_e": 0.95, "amb": Color(0.52, 0.48, 0.55), "amb_e": 0.74},
+		"sole": Color(0.74, 0.71, 0.74), "sole_e": 0.95, "amb": Color(0.52, 0.48, 0.55), "amb_e": 0.74},
 	"borgo": {"densita": 0.0055, "guglie": 0.0},
 	"gelo": {"alto": Color(0.010, 0.013, 0.020), "basso": Color(0.080, 0.088, 0.106), "nubi": Color(0.092, 0.096, 0.115), "astro": Color(0.84, 0.90, 0.98), "grande": 0.10, "guglie": 0.0, "aurora": 0.25,
 		"nebbia": Color(0.055, 0.062, 0.078), "sole": Color(0.72, 0.80, 0.94), "sole_e": 0.80, "amb": Color(0.48, 0.52, 0.64)},
@@ -170,6 +170,8 @@ static func passata(m: ShaderMaterial, acceso: bool) -> void:
 
 ## Una figura con pochi poligoni: Godot tiene già le versioni leggere di ogni modello per quando è lontano; qui le usa anche da vicino.
 static func figura(corpo: Node3D, acceso := true) -> void:
+	if corpo.has_meta("colosso"):
+		return                                     # gli Esattori e le loro cose hanno già le forme giuste (figure_esattori.gd)
 	for n in corpo.find_children("*", "GeometryInstance3D", true, false):
 		(n as GeometryInstance3D).lod_bias = POCHI if acceso else 1.0
 
@@ -184,21 +186,21 @@ static func segui(ents: Dictionary, acceso: bool) -> void:
 
 # ------------------------------------------------------------------ gli shader di tutto il gioco
 ## Gli shader che hanno una versione antica scritta apposta: stessi parametri, codice loro.
-const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago"}
+const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago", "soglia_passata.gdshader": "antico_soglia"}
 
-## Quello che ad alcuni shader si cambia in più, alla fine del disegno (`a_lu` è la luminosità): i ciliegi sono rosso sangue, i bambù spenti, i selciati chiari si scuriscono, ciò che
+## Quello che ad alcuni shader si cambia in più, alla fine del disegno (`a0_lu` è la luminosità): i ciliegi sono rosso sangue, i bambù spenti, i selciati chiari si scuriscono, ciò che
 ## di notte virava al blu resta di terra.
 const RITOCCHI := {
-	"chioma": "ALBEDO = specie == 0 ? mix(vec3(0.050, 0.004, 0.004), vec3(0.520, 0.050, 0.030), smoothstep(0.10, 0.85, a_lu)) : specie == 1 ? a_lu * vec3(0.66, 0.66, 0.36) : specie == 2 ? ALBEDO * vec3(0.72, 0.52, 0.46) : a_lu * vec3(0.72, 0.68, 0.32); EMISSION *= 0.15; BACKLIGHT = ALBEDO * 0.30;",
-	"corteccia": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.55) * vec3(0.78, 0.68, 0.54);",
-	"borgo": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74));",
+	"chioma": "ALBEDO = specie == 0 ? mix(vec3(0.050, 0.004, 0.004), vec3(0.520, 0.050, 0.030), smoothstep(0.10, 0.85, a0_lu)) : specie == 1 ? a0_lu * vec3(0.66, 0.66, 0.36) : specie == 2 ? ALBEDO * vec3(0.72, 0.52, 0.46) : a0_lu * vec3(0.72, 0.68, 0.32); EMISSION *= 0.15; BACKLIGHT = ALBEDO * 0.30;",
+	"corteccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.55) * vec3(0.78, 0.68, 0.54);",
+	"borgo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74));",
 	"borgo_terra": "ALBEDO *= vec3(0.46, 0.40, 0.34);",
-	"borgo_foglie": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.55) * vec3(0.80, 0.74, 0.50);",
-	"approdo": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.55) * vec3(0.80, 0.80, 0.68); EMISSION *= 0.55;",
-	"scolpita": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.80) * vec3(0.92, 0.88, 0.80);",
-	"rupe": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68); EMISSION *= 0.12;",
-	"roccia": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68);",
-	"tetto": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.72) * 0.86;",
+	"borgo_foglie": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.55) * vec3(0.80, 0.74, 0.50);",
+	"approdo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.55) * vec3(0.80, 0.80, 0.68); EMISSION *= 0.55;",
+	"scolpita": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.80) * vec3(0.92, 0.88, 0.80);",
+	"rupe": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68); EMISSION *= 0.12;",
+	"roccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68);",
+	"tetto": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.72) * 0.86;",
 	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",
 	"tenebra_fungo": "EMISSION *= 0.45;", "tenebra_cristallo": "EMISSION *= 0.50;", "fiore_notte": "EMISSION *= 0.45;",
 }
@@ -240,7 +242,7 @@ static func traduci_tutti(acceso: bool) -> void:
 			continue
 		var via := "res://shader/" + f
 		var s: Shader = load(via)
-		if s == null or s.get_mode() != Shader.MODE_SPATIAL:
+		if s == null or (s.get_mode() != Shader.MODE_SPATIAL and not RIFATTI.has(f)):
 			continue
 		var nuovo := (load("res://shader/%s.gdshader" % RIFATTI[f]) as Shader).code if RIFATTI.has(f) else traduci(s.code, String(RITOCCHI.get(f.get_basename(), "")))
 		if nuovo != "":
@@ -334,7 +336,7 @@ static func _disteso(e: String, locali: Dictionary, giri := 0) -> String:
 
 
 ## Quanto cambia una cosa da un punto all'altro dello schermo (dFdx, dFdy, fwidth) va misurato sul disegno di prima: su quello fermo a quadretti fa zero dentro il quadretto e salta
-## sul bordo. E niente di più piccolo di un quadretto si deve vedere: `a_k` dice quante volte il quadretto è più grande del punto dello schermo.
+## sul bordo. E niente di più piccolo di un quadretto si deve vedere: `a0_k` dice quante volte il quadretto è più grande del punto dello schermo.
 ## Così anche le texture si leggono già ridotte alla misura giusta, da vicino e da lontano. I pezzi già sistemati si mettono via con un segnaposto.
 static func _misure(corpo: String, via: Array) -> String:
 	var locali := _locali(corpo)
@@ -354,16 +356,16 @@ static func _misure(corpo: String, via: Array) -> String:
 			# la coordinata di una pila ha tre numeri, ma lo strato non sfuma
 			var pila := coord.begins_with("vec3(") or u.begins_with("vec3(")
 			if u != "":
-				via.append("(dFdx(%s)%s * a_k)" % [u, ".xy" if pila else ""])
-				via.append("(dFdy(%s)%s * a_k)" % [u, ".xy" if pila else ""])
+				via.append("(dFdx(%s)%s * a0_k)" % [u, ".xy" if pila else ""])
+				via.append("(dFdy(%s)%s * a0_k)" % [u, ".xy" if pila else ""])
 				corpo = corpo.substr(0, m.get_start()) + "textureGrad(" + dentro + ", \u00a7%d\u00a7, \u00a7%d\u00a7)" % [via.size() - 2, via.size() - 1] + corpo.substr(fine)
 			else:
-				corpo = corpo.substr(0, m.get_start()) + "textureGrad(" + dentro + ", vec2(1.0 / max(a_grana, 64.0), 0.0), vec2(0.0, 1.0 / max(a_grana, 64.0)))" + corpo.substr(fine)
+				corpo = corpo.substr(0, m.get_start()) + "textureGrad(" + dentro + ", vec2(1.0 / max(a0_grana, 64.0), 0.0), vec2(0.0, 1.0 / max(a0_grana, 64.0)))" + corpo.substr(fine)
 			da = m.get_start() + 12
 		else:
 			var u := _disteso(dentro, locali)
 			if u != "":
-				via.append("(%s(%s) * a_k)" % [che, u])
+				via.append("(%s(%s) * a0_k)" % [che, u])
 				corpo = corpo.substr(0, m.get_start()) + "\u00a7%d\u00a7" % (via.size() - 1) + corpo.substr(fine)
 				da = m.get_start() + 3
 			else:
@@ -388,17 +390,17 @@ static func traduci(codice: String, ritocco := "") -> String:
 		for nome in m.get_string(2).split(","):
 			dati[nome.strip_edges()] = m.get_string(1)
 	var con_uv := RegEx.create_from_string("(?<![\\w.])UV\\b").search(corpo) != null
-	var prima := "\n\tfloat a_grana = 0.0, a_k = 1.0, a_punto = sqrt(length(cross(dFdx(VERTEX), dFdy(VERTEX))));\n"
+	var prima := "\n\tfloat a0_grana = 0.0, a0_k = 1.0, a0_punto = sqrt(length(cross(dFdx(VERTEX), dFdy(VERTEX))));\n"
 	if con_uv:
-		prima += "\tvec2 a_u = UV;\n"
+		prima += "\tvec2 a0_u = UV;\n"
 	else:                                      # chi non ha una venatura sua si ferma sui quadretti del mondo, dal lato da cui lo si guarda
-		prima += "\tvec3 a_pw = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, a_nw = abs(cross(dFdx(a_pw), dFdy(a_pw)));\n"
-		prima += "\tvec2 a_u = a_nw.y > max(a_nw.x, a_nw.z) ? a_pw.xz : (a_nw.x > a_nw.z ? a_pw.zy : a_pw.xy);\n"
-	prima += "\tvec2 a_dx = dFdx(a_u), a_dy = dFdy(a_u), a_s = vec2(0.0);\n\tfloat a_det = a_dx.x * a_dy.y - a_dx.y * a_dy.x;\n"
-	prima += "\tif (abs(a_det) > 1e-12) {\n\t\ta_grana = %s;\n" % ("exp2(clamp(floor(log2(a_punto / sqrt(abs(a_det)) * %.1f) + 0.5), 2.0, 11.0))" % PIXEL if con_uv else "%.1f" % PIXEL_MONDO)
-	prima += "\t\tvec2 a_m = (floor(a_u * a_grana) + 0.5) / a_grana - a_u;\n\t\ta_s = vec2(a_dy.y * a_m.x - a_dy.x * a_m.y, a_dx.x * a_m.y - a_dx.y * a_m.x) / a_det;\n"
-	prima += "\t\tfloat a_l = length(dFdx(VERTEX) * a_s.x + dFdy(VERTEX) * a_s.y);\n\t\ta_s *= min(1.0, 0.06 / max(a_l, 1e-4));\n"
-	prima += "\t\ta_k = max(1.0, 0.9 / (a_grana * sqrt(abs(a_det))));\n\t}\n"
+		prima += "\tvec3 a0_pw = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, a0_nw = abs(cross(dFdx(a0_pw), dFdy(a0_pw)));\n"
+		prima += "\tvec2 a0_u = a0_nw.y > max(a0_nw.x, a0_nw.z) ? a0_pw.xz : (a0_nw.x > a0_nw.z ? a0_pw.zy : a0_pw.xy);\n"
+	prima += "\tvec2 a0_dx = dFdx(a0_u), a0_dy = dFdy(a0_u), a0_s = vec2(0.0);\n\tfloat a0_det = a0_dx.x * a0_dy.y - a0_dx.y * a0_dy.x;\n"
+	prima += "\tif (abs(a0_det) > 1e-12) {\n\t\ta0_grana = %s;\n" % ("exp2(clamp(floor(log2(a0_punto / sqrt(abs(a0_det)) * %.1f) + 0.5), 2.0, 11.0))" % PIXEL if con_uv else "%.1f" % PIXEL_MONDO)
+	prima += "\t\tvec2 a0_m = (floor(a0_u * a0_grana) + 0.5) / a0_grana - a0_u;\n\t\ta0_s = vec2(a0_dy.y * a0_m.x - a0_dy.x * a0_m.y, a0_dx.x * a0_m.y - a0_dx.y * a0_m.x) / a0_det;\n"
+	prima += "\t\tfloat a0_l = length(dFdx(VERTEX) * a0_s.x + dFdy(VERTEX) * a0_s.y);\n\t\ta0_s *= min(1.0, 0.06 / max(a0_l, 1e-4));\n"
+	prima += "\t\ta0_k = max(1.0, 0.9 / (a0_grana * sqrt(abs(a0_det))));\n\t}\n"
 	var via: Array = []
 	corpo = _misure(corpo, via)
 	for nome: String in dati:
@@ -408,13 +410,13 @@ static func traduci(codice: String, ritocco := "") -> String:
 		if nome != "VERTEX" and usa.search(corpo) == null:
 			continue
 		corpo = usa.sub(corpo, "a_" + nome, true)
-		prima += "\t%s a_%s = %s + dFdx(%s) * a_s.x + dFdy(%s) * a_s.y;\n" % [dati[nome], nome, nome, nome, nome]
+		prima += "\t%s a_%s = %s + dFdx(%s) * a0_s.x + dFdy(%s) * a0_s.y;\n" % [dati[nome], nome, nome, nome, nome]
 	for i in range(via.size() - 1, -1, -1):
 		corpo = corpo.replace("\u00a7%d\u00a7" % i, via[i])
 	var piatto := c.contains("unshaded")
-	var dopo := "\n\t{\n\t\tfloat a_lu = dot(max(ALBEDO, vec3(0.0)), vec3(0.30, 0.59, 0.11));\n\t\t" + ritocco + "\n\t\tfloat a_g = fract(sin(dot(floor(a_u * max(a_grana, 1.0)), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n"
-	dopo += "\t\tfloat a_l = sqrt(max(dot(max(ALBEDO, vec3(0.0)), vec3(0.30, 0.59, 0.11)), 1e-5));\n"
-	dopo += "\t\tfloat a_q = (floor(a_l * 13.0 + a_g * %s + 0.5)) / 13.0;\n\t\tALBEDO *= clamp(a_q * a_q / (a_l * a_l), 0.0, 1.6);\n" % ("0.0" if piatto else "0.3 * min(1.0, 2.0 / a_k + 0.0)" if con_uv else "0.3")
+	var dopo := "\n\t{\n\t\tfloat a0_lu = dot(max(ALBEDO, vec3(0.0)), vec3(0.30, 0.59, 0.11));\n\t\t" + ritocco + "\n\t\tfloat a0_g = fract(sin(dot(floor(a0_u * max(a0_grana, 1.0)), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n"
+	dopo += "\t\tfloat a0_l = sqrt(max(dot(max(ALBEDO, vec3(0.0)), vec3(0.30, 0.59, 0.11)), 1e-5));\n"
+	dopo += "\t\tfloat a0_q = (floor(a0_l * 13.0 + a0_g * %s + 0.5)) / 13.0;\n\t\tALBEDO *= clamp(a0_q * a0_q / (a0_l * a0_l), 0.0, 1.6);\n" % ("0.0" if piatto else "0.3 * min(1.0, 2.0 / a0_k + 0.0)" if con_uv else "0.3")
 	if not piatto:
 		dopo += "\t\tLIGHT_VERTEX = a_VERTEX;\n\t\tROUGHNESS = 1.0;\n\t\tSPECULAR = 0.12;\n\t\tMETALLIC *= 0.25;\n"
 	dopo += "\t}\n"

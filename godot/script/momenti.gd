@@ -498,11 +498,18 @@ void fragment() {
 		var da: float = (float(g.ora()) - float(g.morto_da)) / 1000.0
 		var arena := Mappe.in_arena(g.me.x, g.me.z)
 		var prova: bool = not g.prova.is_empty()
-		_qui.visible = not arena
-		_falo.visible = not arena and not prova and g.falo_morte != ""
+		var firmato: bool = g.incursione != null          # contro un Esattore non si rinasce da soli
+		_borgo.visible = not firmato
+		_qui.visible = not arena and not firmato
+		_falo.visible = not arena and not prova and not firmato and g.falo_morte != ""
 		_voce(_qui, "Rialzati qui, con metà vita", 8.0 - da)
 		_voce(_borgo, "Rinasci a una porta dell'arena" if arena else ("Torna all'ingresso della Prova" if prova else "Torna al villaggio"), 3.0 - da)
 		_voce(_falo, "Rinasci al fuoco: " + String(g.falo_morte), 3.0 - da)
 		var r := "Nell'arena non si perde niente." if arena else ("Ogni caduta costa cinque secondi a tutto il gruppo." if prova else "Un respiro, e si ricomincia.")
+		if firmato:
+			r = String(g.detto_caduto)
+			_riga.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_riga.clip_text = false
+			_riga.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING       # coi puntini l'etichetta non chiede altezza
 		if _riga.text != r:
 			_riga.text = r

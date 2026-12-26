@@ -3,6 +3,7 @@
 // Solo dati e regole pure: la logica è in server/altolivello.js (boss, arena, imprese) e in server/world.js (Prove).
 // Importa solo shared/prove.js (la pianta della Forgia); lo importa data.js, che aggiunge MOBS_ALTO a MOBS e OGGETTI_ALTO a ITEMS.
 import { componiPianta, muriDaStanze } from './prove.js';
+import { TITOLI_INCURSIONE } from './incursioni.js';
 
 // ------------------------------------------------------------------ meccaniche dei boss (campo `mecc` dei mostri)
 // Le legge server/altolivello.js (bossMecc) per i boss del mondo e per il boss della Forgia.
@@ -297,6 +298,7 @@ export const NEGOZIO_ONORE = [
 // ------------------------------------------------------------------ titoli e imprese
 // Un titolo compare sopra il nome; si sceglie dalla finestra delle Imprese (tasto J). `colore` del titolo.
 export const TITOLI = {
+  ...TITOLI_INCURSIONE,
   spezzacolossi: { nome: 'Spezzacolossi', colore: '#ff9a50' },
   flagello_selva: { nome: 'Flagello della Selva', colore: '#6ad08a' },
   oltre_miraggio: { nome: 'Oltre il Miraggio', colore: '#f0c060' },

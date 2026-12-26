@@ -22,7 +22,7 @@ const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
 // un server come quello del pacchetto: stessi file, la sua config
 const CASA = fs.mkdtempSync(path.join(os.tmpdir(), 'regni-provatutto-'));
 for (const d of ['server', 'shared']) fs.cpSync(path.join(RADICE, d), path.join(CASA, d), { recursive: true });
-fs.symlinkSync(path.join(RADICE, 'node_modules'), path.join(CASA, 'node_modules'));
+fs.symlinkSync(path.join(RADICE, 'node_modules'), path.join(CASA, 'node_modules'), 'junction');
 fs.writeFileSync(path.join(CASA, 'package.json'), '{"type":"module"}');
 fs.writeFileSync(path.join(CASA, 'server/config.json'), JSON.stringify({ port: PORTA, gmAccounts: ['giocatore', 'giocatore2'], maxCharsPerAccount: 12, personaggiPronti: true }));
 const srv = spawn(process.execPath, [path.join(CASA, 'server/index.js')], { env: { ...process.env, SOLO: '1', PORT: String(PORTA), DB_FILE: path.join(CASA, 'salvataggi/solitaria.json') }, stdio: 'inherit' });

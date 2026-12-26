@@ -20,9 +20,9 @@ const MISURA = args.includes('--misura');
 const VELOCITA = MISURA ? Math.max(1, Math.min(8, parseFloat(opz('velocita', '4')) || 1)) : 1;
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
-const D = await import(path.join(RADICE, 'shared/data.js'));
+const { DB } = await import(pathToFileURL(path.join(RADICE, 'server/db.js')).href);
+const { newCharacter, makeEquip } = await import(pathToFileURL(path.join(RADICE, 'server/world.js')).href);
+const D = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
 const { SKILLS, ITEMS, CLASSES, MOBS, MOUNT_SKILLS, BUFFS, QB_SIZE } = D;
 
 const CLASSI = opz('classi', 'lama,ombra,monaco,mistico').split(',').filter(c => CLASSES[c]);

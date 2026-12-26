@@ -498,6 +498,7 @@ in `server/altolivello.js` (installato su World come `mappe.js`/`missioni.js`), 
 - La faccia sono pennellate vere (`segno`), posate sulla pelle del sacco: per un'altra faccia si cambiano le spezzate in `testa()`.
 
 ## I tre Esattori (26 dicembre)
+(Come si combattono: `incursioni.md`. Qui le figure.)
 Richiesta: «i boss devono essere esageratamente epici e iconici, grandi e con effetti», poi «stile simile a Hexen, in quello stile con una trama giapponese». Chi sono: `note/storia.md`. Non sono mostri:
 niente entità, vita né urti; compaiono con `apparizioni.gd`.
 - **Le forme** le scolpisce `tools/effetti/esattori.py` (un minuto e mezzo tutte insieme, solo numpy, un processo per forma: funziona anche su Windows) → `modelli/esattori.glb`. Due modi: `scolpita` a

@@ -516,6 +516,8 @@ func _e_figura(e: Entita) -> void:
 	if e == null or e.corpo == null or e.tipo == "d":
 		return
 	e.corpo.set_meta("figura", true)
+	if e.corpo.has_meta("esattore"):
+		return                                     # i colossi hanno le loro luci
 	for n in e.corpo.find_children("*", "GeometryInstance3D", true, false):          # anche i MultiMesh: le serpi, le raggiere dei boss
 		(n as GeometryInstance3D).layers |= FIGURE
 

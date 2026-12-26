@@ -19,6 +19,8 @@
 //  varianti:  { id, nome, nota, chiuse: [stanze tolte], allagate: [stanze diventate vuoto], aperte: [porte già aperte],
 //             rotte: [porte che non si aprono mai] }: una per settimana (varianteSettimana).
 
+import { PIANTE_INCURSIONI } from './incursioni.js';
+
 // Muri dai bordi delle stanze, tolti i tratti che stanno dentro un'altra stanza. [x1, z1, x2, z2] orizzontali o verticali.
 export function muriDaStanze(stanze) {
   const muri = [];
@@ -323,7 +325,7 @@ const GIARDINO_PIANTA = {
   ],
 };
 
-export const PIANTE = { cripta: CRIPTA, forgia: FORGIA_PIANTA, giardino: GIARDINO_PIANTA };
+export const PIANTE = { cripta: CRIPTA, forgia: FORGIA_PIANTA, giardino: GIARDINO_PIANTA, ...PIANTE_INCURSIONI };   // (le arene dei tre Esattori in coda: shared/incursioni.js)
 
 // ------------------------------------------------------------------ varianti
 // Numero della settimana (da lunedì 1 gennaio 2024, come gli affissi in data.js).
@@ -396,6 +398,7 @@ export function componiPianta(id, v = -1, aperte = {}) {
     var: v, variante: { id: V.id, nome: V.nome, nota: V.nota },
     spawn: P.spawn, boss: P.boss, forces: P.forze, dannoPericoli: P.dannoPericoli,
     stanze: stanzeVar.map(s => s.id), rooms, walls, vuoti, ostacoli, frane, porte,
+    tondo: P.tondo || 0,
     packs, pericoli: P.pericoli.filter(t => inVariante(t.x, t.z)), leve: P.leve.filter(l => porte[l.porta] >= 0),
     ritorni: P.ritorni, tesoro: P.tesoro && inVariante(P.tesoro.x, P.tesoro.z) ? P.tesoro : null,
     boundsMin: [Math.min(...xs) - 1, Math.min(...zs) - 1], boundsMax: [Math.max(...xs) + 1, Math.max(...zs) + 1],
@@ -409,6 +412,7 @@ export function calpestabile(lx, lz, margin, dg) {
     if (lx >= x1 + margin && lx <= x2 - margin && lz >= z1 + margin && lz <= z2 - margin) { ok = true; break; }
   }
   if (!ok) return false;
+  if (dg.tondo && Math.hypot(lx, lz) > dg.tondo - margin) return false;          // un pavimento rotondo (l'Isola dei Nomi)
   if (dg.ostacoli) for (const [ox, oz, r] of dg.ostacoli) {
     const dx = lx - ox, dz = lz - oz, lim = r + margin * 0.5;
     if (dx * dx + dz * dz < lim * lim) return false;
@@ -444,6 +448,7 @@ export function puntoLibero(lx, lz, margin, dg) {
     if (d < md) { md = d; meglio = [qx, qz]; }
   }
   if (!meglio) return [lx, lz];
+  if (dg.tondo) { const d = Math.hypot(meglio[0], meglio[1]), lim = dg.tondo - margin; if (d > lim) meglio = [meglio[0] * lim / d, meglio[1] * lim / d]; }
   // fuori da un ostacolo: spinta lungo il raggio
   if (dg.ostacoli) for (const [ox, oz, r] of dg.ostacoli) {
     const dx = meglio[0] - ox, dz = meglio[1] - oz, d = Math.hypot(dx, dz), lim = r + margin * 0.5 + 0.05;

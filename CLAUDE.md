@@ -26,7 +26,8 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/server.md` | salvataggi, collegamento, uscite e rientri |
 | `note/leggerezza.md` | prestazioni: che cosa pesa, come si misura, le regole per chi aggiunge figure, armi, case o pezzi d'interfaccia |
 | `note/storia.md` | la storia: i tre Esattori, chi sono, missione per missione, che cosa dicono e quando compaiono |
-| `note/stile-antico.md` | lo stile «alla Hexen 2», approvato il 26 dicembre: Cripta ed Esattori; F8, texture, traduzione degli shader |
+| `note/incursioni.md` | gli scontri coi tre Esattori: firma, pegni, mosse fase per fase, taratura coi bot, come si aggiunge una mossa |
+| `note/stile-antico.md` | lo stile «alla Hexen 2» di tutto il gioco (26 dicembre): terreno, cielo, luci, interfaccia, traduzione degli shader; F8 |
 | `note/client-godot.md` | storia del client, esportazioni, versione web, pacchetto «gioca da solo», icone degli oggetti |
 
 Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono vale la più recente (i «Blocchi» sono in ordine).
@@ -49,6 +50,7 @@ Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono
 
 ## Decisioni dell'autore (questionario del 16 dicembre) — valgono per tutto il lavoro che segue
 L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`, 37 voci). In breve:
+- **Dal 26 dicembre vale lo stile «alla Hexen» con trama giapponese per tutto il gioco** (giorno cupo ma leggibile, notte con le torce): dove le righe qui sotto dicono altro sui colori, vince questo.
 - **Direzione**: non solo notte: «stile fantasy, e dark in certe istanze e situazioni». **Giorno e notte che si
   alternano**, tono **fiabesco a colori accesi**, impronta orientale **mista** (né tutta orientale né tolta). Si resta su
   questo ramo.
@@ -94,10 +96,11 @@ trappole spaccano la terra, quattro zampe stringono il bersaglio, i rinforzi esc
 passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una lanterna di carta che ne dice la rarità, e le icone della borsa sono i ritratti di quelle stesse cose (41) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`; fatto il Borgo delle Braci (Fenice) · colpi pesanti di
 lance, falcioni e magli (34) · le sale di Cripta (qui dormono tutti) e Forgia (dentro un drago) scolpite (35) · dieci obelischi scolpiti, ognuno con la sua voce prigioniera: finiti lupo e flauto,
 gli altri otto sono sbozzati (38) · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
-quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`).
+quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`) · **tutto il gioco nello stile antico, alla Hexen** (ramo `storia-tre-esattori`): terreno, cielo, acqua, villaggi, Prove, interfaccia, ingresso
+(`note/stile-antico.md`) · i tre raid contro gli Esattori, da 1 a 10 (`note/incursioni.md`).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
-schema nuovo, chiedere); lo stile antico nel resto del gioco; dove e come si combattono i tre Esattori (dungeon o raid: ancora da decidere); versioni leggere, fuse, delle figure lontane; branchi di
+schema nuovo, chiedere); oggetti unici dei tre Esattori e una versione più difficile; versioni leggere, fuse, delle figure lontane; branchi di
 Cripta e Forgia che contino come quelli del Giardino.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie

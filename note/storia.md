@@ -57,7 +57,7 @@ hanno già detto a chi gioca**, parola per parola, dal livello 1 in poi. Era sua
 È la loro regola, e la dice Omote alla fine dell'atto I: *chi non ha firmato non si può toccare, e non può toccare*. Quindi niente barra della vita, niente bersaglio: arrivano, fanno il loro
 lavoro, se ne vanno da soli. Non vengono mai scacciati né sconfitti.
 
-La stessa regola è la porta per dopo: **per combatterli bisogna firmare**. Dungeon o raid che sia, l'ingresso è già scritto.
+La stessa regola è la porta per dopo: **per combatterli bisogna firmare**. Si firma dalla Viandante Lu, dal livello 60: sono tre raid da 1 a 10 (`incursioni.md`).
 
 ## Quello che c'è già, letto con questa chiave
 
@@ -166,7 +166,7 @@ sono tutti e tre, per la prima volta insieme, e il maggiore usa una parola sua: 
 | 64 | **+** Tre copie | La Scrivana Mei mette le tre copie una accanto all'altra. Sono uguali fino all'ultima riga: *e per me risponda chi arriverà quando suonano le campane* |
 | 64 | **+** Quelli alla porta | La Viandante Lu dice quello che sapeva. **◆ Fuori dalle mura**, al tramonto, i tre aspettano. Non entrano: la scadenza è alla prossima luna |
 
-Da qui in poi, per chi ha finito la catena, **ogni tramonto i tre stanno fuori dalla porta del villaggio**. Non fanno niente. È il cartello che annuncia i raid, finché i raid non ci sono.
+Da qui in poi, per chi ha finito la catena, **ogni tramonto i tre stanno fuori dalla porta del villaggio**. Non fanno niente: è il cartello che annuncia i raid (`incursioni.md`).
 
 ## Le battute delle apparizioni
 
@@ -197,7 +197,6 @@ Resta al suo posto e continua a fare la guida.
 
 ## Lasciato aperto apposta
 
-- Dove si combattono i tre, in quanti, e che cosa vuol dire «firmare» come regola di gioco (una chiave, una penalità scelta, un pegno).
 - Se i tre arrivano insieme o uno alla volta. L'ordine naturale è Omote, Nanashi, Kotoba.
 - Che cosa succede al re se il debito viene cancellato.
 - Chi ha scritto l'ultima riga delle tre copie.

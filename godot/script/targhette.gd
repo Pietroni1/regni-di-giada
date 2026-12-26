@@ -6,6 +6,7 @@ extends Control
 const LONTANO := 46.0
 
 var gioco                                     # Gioco
+var senza_nomi := false                       # Nanashi si è presa i nomi di tutti (incursione.gd)
 var _posti: Array = []                        # rettangoli dei nomi già scritti in questo fotogramma
 var _cartelli: Array = []                       # gli oggetti a terra di questo fotogramma: [entità, punto, riquadro, col filo, in mira]
 var _coperti: Array = []                      # rettangoli dei riquadri fissi: lì sotto i nomi svaniscono
@@ -132,6 +133,8 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 	var f := Stile.titoli()
 	match e.tipo:
 		"m":
+			if e.corpo != null and e.corpo.has_meta("esattore"):
+				return                          # il nome e la vita di un colosso stanno già in alto, grandi
 			if e.morto:
 				return
 			var rango := QuadroNemico.rango_di(e)
@@ -204,10 +207,10 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 				a *= _scoperto(Rect2(p.x - l * 0.5, p.y - 15.0, l, 24.0))
 				if a <= 0.0:
 					return
-			var ti := _titolo(e)
+			var ti := _titolo(e) if not senza_nomi else {}
 			if not ti.is_empty():
 				Pezzi.scrivi(self, p - Vector2(0, 18), ti.nome, 15, Color(Color.html(String(ti.colore)).lightened(0.2), a), 0)
-			Pezzi.scrivi(self, p, e.nome, 18, Color(col, a), 0, f)
+			Pezzi.scrivi(self, p, e.nome if not senza_nomi else "———", 18, Color(col, a), 0, f)
 			if not e.io and not e.morto and (e.hp < e.mhp or mira):
 				_vita(e, p + Vector2(0, 7), 96.0, Pezzi.VITA_AMICA if amico else Pezzi.VITA, mira, a)
 

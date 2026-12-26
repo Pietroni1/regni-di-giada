@@ -26,6 +26,9 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /potenzia 12      tutto quello che hai addosso a +12
 /pioggia 4        un oggetto per tipo cade a terra (0 comune … 4 leggendario; senza numero, misti)
 /sali             un livello in più, con la carpa che diventa drago
+/incursione omote   si combatte subito contro un Esattore: omote, nanashi, kotoba (col gruppo che hai vicino)
+                  da dentro: /incursione fase 3 · /incursione vita 5 · /incursione mossa artigli
+/immortale        i colpi feriscono ma non fanno cadere: per guardarli con calma
 /appare omote     i boss della storia compaiono: omote, nanashi, kotoba, tutti
                   (all'aperto, di notte: /tp -200 -168 e /ora 23 ferma; Esc salta la scena)
 

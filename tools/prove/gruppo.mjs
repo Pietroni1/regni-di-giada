@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
@@ -36,11 +36,11 @@ const ELITE = String(opz('elite', 'campione_arenaria')), BRANCO = String(opz('br
 
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
-const { CLASSES, ITEMS, MOBS, DUNGEON } = await import(path.join(RADICE, 'shared/data.js'));
-const { villageSpawn, safeZoneAt } = await import(path.join(RADICE, 'shared/world.js'));
-const { componiPianta } = await import(path.join(RADICE, 'shared/prove.js'));
+const { DB } = await import(pathToFileURL(path.join(RADICE, 'server/db.js')).href);
+const { newCharacter, makeEquip } = await import(pathToFileURL(path.join(RADICE, 'server/world.js')).href);
+const { CLASSES, ITEMS, MOBS, DUNGEON } = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
+const { villageSpawn, safeZoneAt } = await import(pathToFileURL(path.join(RADICE, 'shared/world.js')).href);
+const { componiPianta } = await import(pathToFileURL(path.join(RADICE, 'shared/prove.js')).href);
 
 // ---------------------------------------------------------------- personaggi
 const DBF = path.join(os.tmpdir(), `regni-prova-gruppo-${PORTA}.json`);

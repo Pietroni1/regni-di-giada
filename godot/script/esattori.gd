@@ -24,6 +24,7 @@ var chi := "omote"
 var opz := {}
 var comparsa := 0.0
 var presenza := 1.0                     # quanto si agita: sale quando parla
+var lumi := 1.0                         # quanto sono forti e quanto arrivano le sue luci (negli scontri è più grande che nella storia)
 var guarda := Vector3.INF               # dove guarda (nel mondo): di solito chi gioca
 var _mat: Array[ShaderMaterial] = []
 var _fuochi: Array[ShaderMaterial] = []
@@ -56,6 +57,8 @@ func _ready() -> void:
 		"omote": _omote()
 		"nanashi": _nanashi()
 		"kotoba": _kotoba()
+	for l in _luci:
+		(l[0] as OmniLight3D).omni_range *= lumi
 	_aggiorna()
 
 
@@ -549,6 +552,16 @@ func cambia_faccia(quale := -1) -> void:
 	_cambia = 1.0
 
 
+## Omote si mette la faccia di un altro (nello scontro: chi gli ha fatto più male).
+func metti_volto(modello: String, asp: Dictionary) -> void:
+	if _volti.is_empty():
+		return
+	var vecchio: Node3D = _volti[0]
+	_volti[0] = _volto(_testa, modello, asp, 13.6, {"acceso": Color(1.0, 0.34, 0.06), "trucco": 1, "crepe": 1.0})
+	(_volti[0] as Node3D).visible = vecchio.visible
+	vecchio.queue_free()
+
+
 # ------------------------------------------------------------------ Nanashi, l'Esattrice dei Nomi
 ## Una dama di corte alta come una torre: i capelli lisci che arrivano a terra e si spandono, dodici vesti, la gonna di tavolette da tomba, i registri che le girano attorno, le anime che la seguono.
 func _nanashi() -> void:
@@ -819,10 +832,11 @@ func _aggiorna() -> void:
 	for m in _mat:
 		m.set_shader_parameter("comparsa", comparsa)
 		m.set_shader_parameter("piede", y)
+		m.set_shader_parameter("alta", float(ALTE[chi]) * global_basis.get_scale().y if is_inside_tree() else float(ALTE[chi]))
 	for m in _fuochi:
 		m.set_shader_parameter("forza", float(m.get_meta("quanto")) * smoothstep(0.45, 0.95, comparsa))
 	for l in _luci:
-		(l[0] as OmniLight3D).light_energy = float(l[1]) * smoothstep(0.1, 0.9, comparsa) * (1.0 + 0.10 * sin(_t * 2.3 + l[1]))
+		(l[0] as OmniLight3D).light_energy = float(l[1]) * lumi * smoothstep(0.1, 0.9, comparsa) * (1.0 + 0.10 * sin(_t * 2.3 + l[1]))
 
 
 func _process(dt: float) -> void:

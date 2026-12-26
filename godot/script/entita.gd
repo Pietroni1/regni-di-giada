@@ -254,7 +254,7 @@ func _costruisci() -> void:
 		"m":
 			var d: Dictionary = Dati.MOBS.get(String(info.get("ty", "")), {})
 			var scala := float(d.get("scale", 1.0))
-			raggio = 0.6 * scala
+			raggio = float(d.get("raggio", 0.6 * scala))
 			var colore := Dati.colore(d.get("color", 0x777777))
 			var modello := String(d.get("model", ""))
 			# figure dei mostri (mostri.gd): bestie, spiriti, banditi, statue, capi; sotto i ripieghi di prima
@@ -262,6 +262,8 @@ func _costruisci() -> void:
 				corpo = Cripta.mantice_ardente(scala)      # il mantice di cuoio e ferro della Forgia (cripta.gd)
 			elif String(info.get("ty", "")) == "fiore_luna":
 				corpo = Cripta.fiore_luna(scala)           # il fiore che la Dama fa sbocciare nel Giardino (cripta.gd)
+			elif String(info.get("ty", "")).begins_with("esa_"):
+				corpo = FigureEsattori.crea(String(info.ty), info)      # i tre Esattori e quello che mettono in campo
 			elif not d.get("dummy", false) and modello != "obelisk":
 				corpo = Mostri.crea(String(info.get("ty", "")), d)
 			if corpo != null:

@@ -7,16 +7,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORTA = parseInt(process.argv[2] || '4102', 10);
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
-const { ITEMS, INV_SIZE } = await import(path.join(RADICE, 'shared/data.js'));
-const { DEPOSITO_SIZE, SCAMBIO_CASELLE } = await import(path.join(RADICE, 'shared/sociale.js'));
+const { DB } = await import(pathToFileURL(path.join(RADICE, 'server/db.js')).href);
+const { newCharacter, makeEquip } = await import(pathToFileURL(path.join(RADICE, 'server/world.js')).href);
+const { ITEMS, INV_SIZE } = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
+const { DEPOSITO_SIZE, SCAMBIO_CASELLE } = await import(pathToFileURL(path.join(RADICE, 'shared/sociale.js')).href);
 
 const DBF = path.join(os.tmpdir(), `regni-prova-sociale-${PORTA}.json`);
 for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });

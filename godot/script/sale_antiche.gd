@@ -10,7 +10,7 @@ const FONDO := -7.0                  # l'acqua sotto il ponte
 const FUOCO := Color(1.0, 0.70, 0.40)
 
 ## Le fasce dei muri di ogni ala: da, a, strato, quanto sporge, spostamento in alto della texture. Poi lesene, pavimento, colonne, conci degli archi.
-const PROVE := ["cripta"]          # le Prove con le stanze costruite qui
+const PROVE := ["cripta", "omote", "nanashi", "kotoba"]          # le Prove con le stanze costruite qui
 const VESTI := {
 	"": {"fasce": [[0.0, 2.0, ZOCCOLO, 0.12, 0.0], [2.0, 4.4, MURO, 0.0, 0.0], [4.4, 5.6, FREGIO, 0.26, 4.0], [5.6, H, ALTO, 0.0, 0.0]], "lesena": MURO, "pav": LASTRE, "fusto": FUSTO, "concio": MURO},
 	"ovest": {"fasce": [[0.0, 0.6, OSSARIO, 0.2, 0.0], [0.6, 4.6, TESCHI, 0.0, 0.6], [4.6, 5.8, FREGIO, 0.26, 4.2], [5.8, H, OSSARIO, 0.0, 0.0]], "lesena": OSSARIO, "pav": TERRA, "fusto": FUSTO, "concio": OSSARIO},

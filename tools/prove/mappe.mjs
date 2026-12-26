@@ -8,16 +8,16 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 import os from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORTA = parseInt(process.argv[2] || '4101', 10);
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { newCharacter } = await import(path.join(RADICE, 'server/world.js'));
-const { MAPPE } = await import(path.join(RADICE, 'shared/mappe.js'));
-const { MOBS } = await import(path.join(RADICE, 'shared/data.js'));
+const { DB } = await import(pathToFileURL(path.join(RADICE, 'server/db.js')).href);
+const { newCharacter } = await import(pathToFileURL(path.join(RADICE, 'server/world.js')).href);
+const { MAPPE } = await import(pathToFileURL(path.join(RADICE, 'shared/mappe.js')).href);
+const { MOBS } = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
 
 const DBF = path.join(os.tmpdir(), `regni-prova-mappe-${PORTA}.json`);
 for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });

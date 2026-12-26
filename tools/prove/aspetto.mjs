@@ -9,15 +9,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORTA = parseInt(process.argv[2] || '3984', 10);
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const A = await import(path.join(RADICE, 'shared/aspetto.js'));
-const { CLASSES } = await import(path.join(RADICE, 'shared/data.js'));
-const { KINGDOMS } = await import(path.join(RADICE, 'shared/world.js'));
+const A = await import(pathToFileURL(path.join(RADICE, 'shared/aspetto.js')).href);
+const { CLASSES } = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
+const { KINGDOMS } = await import(pathToFileURL(path.join(RADICE, 'shared/world.js')).href);
 
 let fatte = 0, fallite = 0;
 function verifica(nome, ok, extra = '') {

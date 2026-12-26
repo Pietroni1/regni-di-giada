@@ -65,6 +65,9 @@ var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messa
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
 var marchi_miei: Dictionary = {}       # id del nemico → { n, resto }: i Marchi che ho inciso io (Ombra)
 var ultima_tecnica := ""               # ultima tecnica di rotazione usata (Flusso: ripeterla lo spezza)
+var registro: RegistroTre            # la finestra dove si firma
+var incursione: Incursione = null    # lo scontro con un Esattore, quando ci si è dentro (incursione.gd)
+var detto_caduto := ""               # … e che cosa dice la schermata a chi è a terra
 var falo_morte := ""                 # il fuoco a cui si può rinascere (dal messaggio `dead`; "" = nessuno)
 var effetti_bersagli: Dictionary = {}   # id → { nome effetto: millisecondi di fine } (ferite, veleni, marchi, stordimenti)
 var lanci_nemici: Dictionary = {}  # id → { nome, fine, durata }: lanci in corso di mostri e giocatori nemici (da interrompere)
@@ -257,7 +260,7 @@ func _fai_luci() -> void:
 
 
 func _ascolta() -> void:
-	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot"]:
+	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
 
 
@@ -337,6 +340,8 @@ func nome_zona() -> String:
 	if lontana != "":
 		return lontana
 	if me.x > float(Dati.costanti.DUNGEON_X):
+		if incursione != null:
+			return String(incursione.dati.nome)
 		return String(cripta.definizione.name) if cripta != null else String(Dati.gioco.DUNGEON.name)
 	return MappaGrande.zona_mondo(me.x, me.z)
 
@@ -1030,13 +1035,33 @@ func _su_dg_start(m: Dictionary) -> void:
 	_svuota_entita()
 	_dg_inizio = m
 	# la pianta (variante della settimana, porte, braciere, scrigno) la decide il server: qui si disegna quella
-	cripta = Cripta.crea(float(m.ox), float(m.oz), String(m.get("dg", "cripta")), m.get("pianta", {}))
+	if incursione != null:
+		incursione.queue_free()
+		incursione = null
+	var quale := String(m.get("dg", "cripta"))
+	if SaleEsattori.ARENE.has(quale) and me != null:
+		FigureEsattori.chi_gioca = me.info
+	cripta = Cripta.crea(float(m.ox), float(m.oz), quale, m.get("pianta", {}))
 	add_child(cripta)
+	if SaleEsattori.ARENE.has(quale):
+		incursione = Incursione.crea(self, quale, Vector2(float(m.ox), float(m.oz)))
+		add_child(incursione)
+		prova = {}
+		intento = {}
+		_zona_amb = "-"
+		return
 	if not Antico.qui(cripta.id_prova):
 		Tenebra.arreda_prova(cripta)          # stile notturno: funghi luminosi lungo i muri
 	prova = {"kl": m.get("kl", 2), "affixes": m.get("affixes", [])}
 	intento = {}
 	_zona_amb = "-"                 # l'ambiente è quello di questa Prova
+
+
+func _su_inc(m: Dictionary) -> void:
+	if String(m.k) == "registro":
+		hud.finestre.servizio(m, "Il Registro dei Tre", registro, registro.mostra.bind(m))
+	elif incursione != null:
+		incursione.messaggio(m)
 
 
 func _su_dg(m: Dictionary) -> void:
@@ -1049,6 +1074,9 @@ func _su_dg(m: Dictionary) -> void:
 
 func _su_dg_end(_m: Dictionary) -> void:
 	prova = {}
+	if incursione != null:
+		incursione.queue_free()
+		incursione = null
 	_svuota_entita()
 	if cripta != null:
 		cripta.queue_free()
@@ -1673,6 +1701,8 @@ func _visuale(_dt: float) -> void:
 	var distanza_mia := distanza
 	pitch = lerpf(pitch, 0.09, scena)
 	distanza = lerpf(distanza, 17.0, scena)
+	if incursione != null:                    # contro un Esattore: più indietro, e lo sguardo più in alto
+		distanza += incursione.arretra
 	var qui := me.dove(true)
 	var centro := Vector3(qui.x, Dati.altezza(qui.x, qui.y) + 1.7 + (1.0 if me.sella > 0 else 0.0), qui.y)
 	var libera := _distanza_libera(centro)
@@ -1699,7 +1729,8 @@ func _visuale(_dt: float) -> void:
 	pitch = pitch_mio
 	distanza = distanza_mia
 	cam.position = p
-	cam.look_at(centro if scena <= 0.0 else centro.lerp(apparizioni.punto, scena))
+	var mira := centro + (Vector3(0, incursione.alza, 0) if incursione != null else Vector3.ZERO)
+	cam.look_at(mira if scena <= 0.0 else mira.lerp(apparizioni.punto, scena))
 	if occhio_libero.size() == 2:          # prove e foto (copione `occhio`): la visuale sta dove le si dice
 		cam.position = occhio_libero[0]
 		cam.look_at(occhio_libero[1])

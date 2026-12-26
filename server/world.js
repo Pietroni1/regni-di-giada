@@ -21,6 +21,7 @@ import { installaProve } from './prove.js';
 import { installaCielo } from './cielo.js';
 import { installaLuoghi } from './luoghi.js';
 import { installaMischia } from './mischia.js';
+import { installaIncursioni } from './incursioni.js';
 import { installaProvaTutto } from './provatutto.js';
 
 const VIEW = 105;
@@ -182,6 +183,7 @@ export class World {
   remove(e) { this.ents.delete(e.id); }
   touch(e) { e.ver++; }
   radiusOf(e) {
+    if (e.kind === 'mob' && e.d.raggio) return e.d.raggio;          // i colossi delle incursioni
     if (e.kind === 'mob') return 0.6 * (e.d.scale || 1) * (e.d.stone ? 2.2 : 1);
     return 0.5;
   }
@@ -620,6 +622,8 @@ export class World {
         const o = { ...base, k: 'm', ty: e.type, n: e.name, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp };
         // Postura (solo élite, boss e fantoccio): po = % rimasta, sq = millisecondi di Squilibrio rimasti
         if (e.postMax) { o.po = Math.round(e.post / e.postMax * 100); if (e.squil) o.sq = Math.max(0, e.squilUntil - NOW()); }
+        if (e.copia) { const q = this.info(e.copia); o.cp = { cls: q.cls, kd: q.kd, sx: q.sx, asp: q.asp, w: q.w, wu: q.wu, wr: q.wr, b: q.b, bu: q.bu, br: q.br, h: q.h, f: q.f }; }   // il doppio di qualcuno (server/incursioni.js)
+        if (e.pegno) o.pg = 1;
         return o;
       }
       case 'npc': { const o = { ...base, k: 'n', role: e.role, kd: e.kingdom, n: e.name }; if (e.st != null) o.st = e.st; if (e.tg) o.tg = e.tg; return o; }   // st: stato dei punti dei luoghi (fuochi, bracieri)
@@ -871,6 +875,7 @@ export class World {
     if (m.hp <= 0) return;
     const d = m.d;
     if (m.postMax) this.tickPostura(m, dt, t);
+    if (d.incursione && m.type !== 'esa_doppio') return;          // i colossi e le loro cose li muove server/incursioni.js
     if (d.dummy) {
       if (t - m.lastActive > 6000 && (m.hp < m.maxHp || m.dots.length)) { m.hp = m.maxHp; m.dots = []; m.debuffs = []; this.touch(m); }
       return;
@@ -1310,14 +1315,14 @@ export class World {
     this.recalc(p);
     this.touch(p); p.selfDirty = true;
     let lost = 0;
-    if (killer.kind === 'mob' && !this.inArena(p)) {
+    if (killer.kind === 'mob' && !this.inArena(p) && !(p.inst && (this.instances.get(p.inst) || {}).inc)) {
       lost = Math.min(p.ch.exp, Math.floor(expToNext(p.lvl) * 0.03));
       p.ch.exp -= lost;
     } else if (killer.kind === 'player' && !this.uccisioneArena(killer, p)) {
       this.broadcast({ t: 'sys', m: `${killer.name} (${KINGDOMS[killer.kingdom].short}) ha sconfitto ${p.name} (${KINGDOMS[p.kingdom].short}).` });
     }
     this.fx(p, { k: 'die', d: p.id });
-    if (p.inst) { const inst = this.instances.get(p.inst); if (inst && !inst.done) inst.deaths++; }
+    if (p.inst) { const inst = this.instances.get(p.inst); if (inst && !inst.done) inst.deaths++; if (inst && inst.inc) this.incursioneCaduto(p, inst); }
     this.luoghiCaduto(p);   // i favori dei luoghi si perdono cadendo
     const falo = this.faloPerRinascere(p);
     this.send(p, { t: 'dead', by: killer.name || 'sconosciuto', lost, falo: falo ? falo.name : null });
@@ -1325,6 +1330,7 @@ export class World {
 
   respawn(p, mode) {
     if (!p.dead) return;
+    if (p.inst && (this.instances.get(p.inst) || {}).inc) return;   // in un'incursione rimettono in piedi solo i compagni, o il re garante
     const el = NOW() - p.deadAt;
     if (this.inArena(p)) {
       if (el < 3000) return;
@@ -1397,6 +1403,7 @@ export class World {
       case 'mount': return this.onMount(p);
       case 'trial': return this.onTrial(p, msg.npc, msg.a, msg.p);
       case 'tleave': return this.leaveTrial(p);
+      case 'inc': return this.onIncursione(p, msg);                   // la firma contro gli Esattori (server/incursioni.js)
       case 'stable': return this.onStable(p, msg.npc, msg.a);
       case 'viaggio': return this.onViaggio(p, msg);
       case 'alto': return this.onAltoLivello(p, msg);   // titoli, negozio dell'onore, imprese (server/altolivello.js)
@@ -1411,6 +1418,7 @@ export class World {
   onMove(p, msg) {
     if (p.dead) return;
     const t = NOW();
+    if (t < (p.spintoFino || 0)) return;                             // il vento di Omote lo sta portando
     const x = +msg.x, z = +msg.z;
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
     const dt = Math.min(1.5, (t - p.lastMoveAt) / 1000);
@@ -2308,6 +2316,7 @@ export class World {
     if (!inst) return;
     inst.mobs.delete(m.id);
     if (inst.done) return;
+    if (inst.inc) return this.incursioneMorto(inst, m);
     const d = m.d;
     this.provaMostroCaduto(inst, m);   // l'ultimo del branco apre la porta o lo scrigno legati a lui (server/prove.js)
     const dg = inst.dg;
@@ -2383,6 +2392,7 @@ export class World {
   }
 
   sendTrialState(inst) {
+    if (inst.inc) return this.statoIncursione(inst);
     const boss = this.ents.get(inst.bossId), dg = inst.dg;
     const elapsed = NOW() - inst.start;
     this.instBroadcast(inst, {
@@ -2396,6 +2406,7 @@ export class World {
   }
 
   updateTrial(inst, t, regen) {
+    if (inst.inc) return this.updateIncursione(inst, t);             // gli Esattori (server/incursioni.js)
     if (inst.timers.length) inst.timers = inst.timers.filter(tm => { if (t >= tm.at) { tm.fn(); return false; } return true; });
     if (regen && inst.hazards.length) {
       inst.hazards = inst.hazards.filter(h => h.until > t);
@@ -2688,6 +2699,7 @@ export class World {
       case 'mobs': return sys(Object.keys(MOBS).join(', '));
       case 'save': this.saveAll(); this.db.save(); return sys('Salvataggio completato.');
       case 'missione': return this.comandoMissione(p, a);   // /missione c05 | fatta | giorno
+      case 'incursione': return this.comandoIncursione(p, a); // /incursione omote | nanashi | kotoba (da dentro: fase n, vita %, mossa nome)
       case 'appare': return this.comandoAppare(p, a);       // /appare omote | nanashi | kotoba | tutti
       case 'annuncio': return this.broadcast({ t: 'notice', m: a.join(' ').slice(0, 120) });
     }
@@ -3079,4 +3091,5 @@ installaProve(World);
 installaCielo(World);
 installaLuoghi(World);
 installaMischia(World);
+installaIncursioni(World);
 installaProvaTutto(World, makeEquip);

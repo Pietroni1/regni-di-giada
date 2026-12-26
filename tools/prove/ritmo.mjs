@@ -11,15 +11,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORTA = parseInt(process.argv[2] || '3986', 10);
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const D = await import(path.join(RADICE, 'shared/data.js'));
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { World, newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
+const D = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
+const { DB } = await import(pathToFileURL(path.join(RADICE, 'server/db.js')).href);
+const { World, newCharacter, makeEquip } = await import(pathToFileURL(path.join(RADICE, 'server/world.js')).href);
 const { WEAPON_TYPES, MANI_NUDE, GCD_MS, GCD_MIN_MS, GCD_PIENO_MS, SKILLS, CLASSES, ITEMS, BONUS_RISORSA, SLANCIO, ritmo } = D;
 
 let fatte = 0, fallite = 0;

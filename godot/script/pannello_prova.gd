@@ -68,11 +68,12 @@ const PAGINE := [
 			[["Non posso cadere", "/immortale"], ["Metà vita", "/boss vita 0.5"], ["Un quarto", "/boss vita 0.25"], ["Agli sgoccioli", "/boss vita 0.03"], ["La furia", "/boss furia"]]],
 	]],
 	["I tre Esattori", "tiranno", [
-		["Come funzionano", "I tre boss della storia. Per ora compaiono e basta: niente vita, nessuno li può colpire. Ogni clic mostra una scena diversa della storia; Esc la salta. Guardali di notte, all'aperto.",
+		["Come funzionano", "I tre boss della storia. Durante le missioni compaiono e basta: ogni clic mostra una scena diversa, Esc la salta. Per combatterli si firma dalla Viandante Lu, o da qui; da soli o fino a dieci.",
 			[["Notte", "/ora 23 ferma"], ["Prato aperto", "/tp -200 -168"]]],
-		["Omote, l'Esattore dei Volti", "Livelli 8-27. Il signore della guerra burattinaio: ventitré metri, l'elmo con le corna, la tua faccia. Ai suoi fili rossi pende una figura uguale a te.", [["Fallo comparire", "/appare omote"]]],
-		["Nanashi, l'Esattrice dei Nomi", "Livelli 33-47. Trenta metri di dama di corte: capelli neri fino a terra, la gonna di tavolette da tomba. In una delle scene ti porta via il tuo, da sopra la testa.", [["Falla comparire", "/appare nanashi"]]],
-		["Kotoba, l'Esattore delle Parole", "Livelli 48-53. Una montagna con una campana di tempio al posto della testa, davanti a un portale spezzato e all'eclissi.", [["Fallo comparire", "/appare kotoba"]]],
+		["Omote, l'Esattore dei Volti", "Livelli 8-27. Il signore della guerra burattinaio: ventitré metri, l'elmo con le corna, la tua faccia. Ai suoi fili rossi pende una figura uguale a te.", [["Combatti", "/incursione omote"], ["Fallo comparire", "/appare omote"]]],
+		["Nanashi, l'Esattrice dei Nomi", "Livelli 33-47. Trenta metri di dama di corte: capelli neri fino a terra, la gonna di tavolette da tomba. In una delle scene ti porta via il tuo, da sopra la testa.", [["Combatti", "/incursione nanashi"], ["Falla comparire", "/appare nanashi"]]],
+		["Kotoba, l'Esattore delle Parole", "Livelli 48-53. Una montagna con una campana di tempio al posto della testa, davanti a un portale spezzato e all'eclissi.", [["Combatti", "/incursione kotoba"], ["Fallo comparire", "/appare kotoba"]]],
+		["Dentro lo scontro", "Per guardarne un pezzo solo: salta a una fase, o resta senza farti male.", [["Fase 2", "/incursione fase 2"], ["Fase 3", "/incursione fase 3"], ["Quasi finito", "/incursione vita 4"], ["Immortale", "/immortale"]]],
 		["Tutti e tre", "La scena del livello 63, quando il lago risponde. Pesa: sono tre colossi insieme.", [["Falli comparire", "/appare tutti"]]],
 	]],
 	["Prove del Sigillo", "sigillo", [

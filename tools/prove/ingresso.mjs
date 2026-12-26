@@ -10,15 +10,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORTA = parseInt(process.argv.find((a) => /^\d+$/.test(a)) || '3986', 10);
 const solo = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1].split(',') : null;
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const { INV_SIZE } = await import(path.join(RADICE, 'shared/data.js'));
-const { DUNGEON_X } = await import(path.join(RADICE, 'shared/world.js'));
+const { INV_SIZE } = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
+const { DUNGEON_X } = await import(pathToFileURL(path.join(RADICE, 'shared/world.js')).href);
 
 let fatte = 0, fallite = 0;
 function verifica(nome, ok, extra = '') {

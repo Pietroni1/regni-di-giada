@@ -1468,6 +1468,13 @@ func stato(vita: float) -> void:
 func muori() -> void:
 	if morto:
 		return
+	if has_meta("colosso"):                    # un Esattore si dissolve da sé (incursione.gd); le sue cose vanno giù nel pavimento
+		morto = true
+		if not has_meta("esattore") and is_inside_tree():
+			var via := create_tween()
+			via.tween_property(self, "scale", Vector3(1.15, 0.02, 1.15), 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
+			via.parallel().tween_property(self, "rotation:y", rotation.y + 0.7, 0.45)
+		return
 	_segno_elite(false)
 	if cavo != "" and Cocci.rompi(self, colpito_da) != null:
 		morto = true

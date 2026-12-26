@@ -14,6 +14,7 @@ import { POSTURA } from '../../shared/postura.js';
 import * as A from '../../shared/aspetto.js';
 import { PRESENTAZIONI } from '../../shared/presentazioni.js';
 import { PIANTE, componiPianta } from '../../shared/prove.js';
+import * as INC from '../../shared/incursioni.js';
 import { togliDraco } from './togli_draco.mjs';
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -264,6 +265,7 @@ const gioco = {
   EQUIP_NAMES: D.EQUIP_NAMES, STAT_NAMES: D.STAT_NAMES, STAT_DESC: D.STAT_DESC, BONUS_STATS: D.BONUS_STATS, SHOPS: D.SHOPS, UPGRADE: D.UPGRADE,
   DUNGEON: D.DUNGEON, AFFIXES: D.AFFIXES, MOUNT_SKILLS: D.MOUNT_SKILLS,
   PIANTE: piante(),
+  INCURSIONI: INC.INCURSIONI, INCURSIONE: { liv: INC.LIV_INCURSIONE, max: INC.MAX_INCURSIONE },          // gli scontri coi tre Esattori (shared/incursioni.js)
   PROVE: D.PROVE, BOSS_MONDO: D.BOSS_MONDO, TITOLI: D.TITOLI, IMPRESE: D.IMPRESE,   // livello alto (shared/altolivello.js)
   HORSE: { minLevel: D.HORSE.minLevel, price: D.HORSE.price, maxLevel: D.HORSE.maxLevel, names: D.HORSE.names, trainPct: D.HORSE.trainPct,
     need: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.need(l)), trainCost: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.trainCost(l)) },
