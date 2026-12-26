@@ -13,7 +13,7 @@ extends Node3D
 ## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
 
 const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
-		"monaco": ["bende", "artigli", "guanti_tigre", "guanti_sole"], "mistico": ["bastone_salice", "bastone_luna", "bastone_anello", "bastone_nubi"]}
+		"mietitore": ["falce_fienaia", "falce_becchino", "falce_corvo", "falce_eclissi"], "negromante": ["bastone_salice", "bastone_pruno", "bastone_cielo", "bastone_nubi"]}
 
 var ents := {}              # come in Gioco: gli effetti cercano qui i nemici vicini
 var fx: Effetti

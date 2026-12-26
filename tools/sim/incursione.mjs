@@ -2,7 +2,7 @@
 // Misura delle INCURSIONI (i tre Esattori) coi bot, senza browser: un gruppo firma, combatte con le rotazioni di farming.mjs e segue le mosse come farebbe chi le conosce (esce dalle forme a
 // terra, si gira, ubbidisce alle parole, cammina coi rotoli, riscatta chi cade). `--errore 0.12`: quante volte su cento non si accorge di una mossa (una persona vera sbaglia).
 //
-//   node tools/sim/incursione.mjs [--chi omote] [--vie fulmine,arco,tempesta] [--livello 64] [--velocita 3] [--errore 0.12] [--ripeti 1] [--limite 700] [--porte 3981-3983] [--racconta]
+//   node tools/sim/incursione.mjs [--chi omote] [--vie fulmine,arco,ossario] [--livello 64] [--velocita 3] [--errore 0.12] [--ripeti 1] [--limite 700] [--porte 3981-3983] [--racconta]
 //
 // Obiettivo di taratura: chi sbaglia una mossa su otto vince in 5-8 minuti, con qualche caduta; chi le ignora tutte (`--errore 1`) perde.
 import { performance } from 'node:perf_hooks';
@@ -10,7 +10,7 @@ import { Bot, avviaServer, usaPorte } from './farming.mjs';
 import { MOBS, SKILLS, VIE } from '../../shared/data.js';
 import { PIANTE_INCURSIONI, PAROLE, dentroForma } from '../../shared/incursioni.js';
 
-const o = { chi: 'omote', vie: ['fulmine', 'arco', 'tempesta'], livello: 64, velocita: 3, errore: 0.12, ripeti: 1, limite: 700, porte: null, racconta: false };
+const o = { chi: 'omote', vie: ['fulmine', 'arco', 'ossario'], livello: 64, velocita: 3, errore: 0.12, ripeti: 1, limite: 700, porte: null, racconta: false };
 for (let i = 2, a = process.argv; i < a.length; i++) {
   const v = () => a[++i];
   if (a[i] === '--chi') o.chi = v(); else if (a[i] === '--vie') o.vie = v().split(','); else if (a[i] === '--livello') o.livello = +v(); else if (a[i] === '--velocita') o.velocita = +v();

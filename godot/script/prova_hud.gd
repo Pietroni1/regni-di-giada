@@ -2,7 +2,7 @@ extends Node3D
 ## Banco di prova dell'interfaccia di gioco, senza server e senza mondo: l'interfaccia vera, con una partita finta, sopra una
 ## foto del gioco. Una prova costa pochi secondi.
 ##   godot --path godot res://scene/prova_hud.tscn --fixed-fps 30 -- --foto=x.png [--sfondo=foto.png] [--classe=lama|ombra|
-##     monaco|mistico] [--sesso=m|f] [--stato=scontro,gruppo] [--mostra=inventario,personaggio] [--dopo=1.2]
+##     mietitore|negromante] [--sesso=m|f] [--stato=scontro,gruppo] [--mostra=inventario,personaggio] [--dopo=1.2]
 ##     [--serie="pace:;lupi:scontro;borsa:pace:inventario,personaggio" --cartella=DIR]     più foto in un colpo solo: nome:stati:finestre
 ##     [--icone=tecniche|oggetti|emblemi]   la tavola di tutte le icone disegnate da codice, col loro nome
 ##     [--tempi=1]     quanto costa l'interfaccia a ogni fotogramma (µs, media su 120 fotogrammi, scontro col gruppo)
@@ -123,7 +123,7 @@ func _monta(stati: String, mostra: String) -> void:
 	var v: Dictionary = Dati.KINGDOMS[g.regno].village
 	var x0 := float(v.x) + 4.0
 	var z0 := float(v.z) + 62.0
-	g.me = _figura({"id": 1, "k": "p", "n": {"lama": "Kaede", "ombra": "Ombrina", "monaco": "Monachino", "mistico": "Mistichina"}[g.classe], "cls": g.classe, "kd": g.regno, "sx": "f" if donna else "m",
+	g.me = _figura({"id": 1, "k": "p", "n": {"lama": "Kaede", "ombra": "Ombrina", "mietitore": "Falco", "negromante": "Ossana"}[g.classe], "cls": g.classe, "kd": g.regno, "sx": "f" if donna else "m",
 			"asp": Aspetto.di_classe(g.classe, donna), "lvl": 48, "hp": 2890, "mhp": 3445}, x0, z0, true)
 	g.cam.position = g.me.position + Vector3(0, 4.2, 9.5)
 	g.cam.look_at(g.me.position + Vector3(0, 1.4, 0))
@@ -177,8 +177,8 @@ func _figura(info: Dictionary, x: float, z: float, mio := false) -> Entita:
 
 
 func _io() -> Dictionary:
-	var via: String = {"lama": "fulmine", "ombra": "pugnali", "monaco": "ferro", "mistico": "tempesta"}[g.classe]
-	var rt: String = {"lama": "ira", "ombra": "energia", "monaco": "chi", "mistico": "mana"}[g.classe]
+	var via: String = {"lama": "fulmine", "ombra": "pugnali", "mietitore": "messe", "negromante": "ossario"}[g.classe]
+	var rt: String = {"lama": "ira", "ombra": "energia", "mietitore": "chi", "negromante": "mana"}[g.classe]
 	var tecniche := {}
 	var qb: Array = []
 	var lista: Array = []
@@ -195,18 +195,18 @@ func _io() -> Dictionary:
 	while qb.size() < 8:
 		qb.append(null)
 	qb.append({"k": "i", "id": "ginseng_g"})
-	qb.append({"k": "i", "id": "loto_g"} if g.classe == "mistico" else null)
+	qb.append({"k": "i", "id": "loto_g"} if g.classe == "negromante" else null)
 	var ora := g.ora()
 	return {"lvl": 48, "exp": 341250, "need": 912400, "hp": 2890, "mhp": 3445, "res": 62 if rt != "mana" else 1240, "rmax": 100 if rt != "mana" else 1900, "rt": rt, "pts": 3, "sl": 4, "su": 60,
 			"sums": 9000, "_su_t": ora, "_se_t": ora, "_t": ora, "se": 0, "shield": 0, "atk": 812, "matk": 94, "def": 368, "crit": 18.4, "ev": 6.2, "haste": 12, "dmgPct": 14, "spd": 6.4, "range": 2.6,
 			"sp": 3, "kp": 2, "st": {"vit": 38, "str": 96, "dex": 21, "int": 6}, "via": via, "sk": tecniche, "tael": 128450, "qb": qb,
-			"buffs": [{"b": {"lama": "grido_guerra", "ombra": "velo_ombra", "monaco": "respiro_drago", "mistico": "benedizione_astri"}[g.classe], "ms": 1e11}, {"b": "ben_riposato", "ms": 754000}, {"b": "favore_santuario", "ms": 1310000}],
+			"buffs": [{"b": {"lama": "grido_guerra", "ombra": "velo_ombra", "mietitore": "ali_corvo", "negromante": "aura_anime"}[g.classe], "ms": 1e11}, {"b": "ben_riposato", "ms": 754000}, {"b": "favore_santuario", "ms": 1310000}],
 			"dead": 0, "mounted": 0, "horse": {"lvl": 14, "exp": 320, "need": 900}}
 
 
 func _borsa() -> Dictionary:
 	var l: Array = []
-	for v in [["spada_45", 1, 12, 4], ["corazza_45", 1, 3, 3], ["elmo_40", 1, 0, 2], ["bastone_35", 1, 0, 1], ["arco_45", 1, 7, 2], ["ginseng_g", 42], ["ginseng_m", 18], ["loto_g", 7], ["pugni_40", 1, 0, 0],
+	for v in [["spada_45", 1, 12, 4], ["corazza_45", 1, 3, 3], ["elmo_40", 1, 0, 2], ["bastone_35", 1, 0, 1], ["arco_45", 1, 7, 2], ["ginseng_g", 42], ["ginseng_m", 18], ["loto_g", 7], ["falce_40", 1, 0, 0],
 			["gemma_rubino_1", 3], ["gemma_giada_1", 1], ["gemma_onice_1", 2], ["pietra_affinamento", 4], ["pergamena_ritorno", 5], ["sigillo_fabbro", 2], ["zanna_lupo", 23], ["minerale_ferro", 31], ["frammento_obelisco", 4], ["essenza_celeste", 6], ["calzari_45", 1, 2, 2], ["tomo_tecnica", 1], ["sigillo_prova", 1], ["spada_35", 1, 9, 2]]:
 		if Dati.ITEMS.has(v[0]):
 			var d := {"id": v[0]}
@@ -227,7 +227,7 @@ func _borsa() -> Dictionary:
 		l.append(null)
 	l[24] = null
 	l[27] = null
-	var arma: String = {"lama": "spada_45", "ombra": "pugnali_45", "monaco": "pugni_45", "mistico": "bastone_45"}[g.classe]
+	var arma: String = {"lama": "spada_45", "ombra": "pugnali_45", "mietitore": "falce_45", "negromante": "bastone_45"}[g.classe]
 	var eq := {}
 	for c in [["weapon", arma, 12, 4], ["body", "corazza_45", 9, 3], ["head", "elmo_45", 3, 2], ["feet", "calzari_45", 0, 1]]:
 		if Dati.ITEMS.has(c[1]):
@@ -284,7 +284,7 @@ func _stato(s: String) -> void:
 			if s == "pronto":
 				g.io.sums = 0
 				g.io.buffs.append({"b": "risonanza", "ms": 7000})
-				g.io.buffs.append({"b": {"lama": "risveglio_drago", "ombra": "eclissi", "monaco": "cuore_sole", "mistico": "congiunzione"}[g.classe], "ms": 9400})
+				g.io.buffs.append({"b": {"lama": "risveglio_drago", "ombra": "eclissi", "mietitore": "luna_rossa", "negromante": "ora_morti"}[g.classe], "ms": 9400})
 				g.ricariche.clear()
 			if s == "lancio":
 				g.lanci_nemici[102] = {"nome": "Ululato del Branco", "fine": ora + 9000.0, "durata": 14000.0}
@@ -302,7 +302,7 @@ func _stato(s: String) -> void:
 		"gruppo":
 			var mm: Array = [{"id": 1, "n": m.nome, "cls": g.classe, "lvl": 48, "hp": 2890, "mhp": 3445, "res": 62, "rmax": 100, "rt": "ira", "dead": 0}]
 			var i := 0
-			for c in [["Ren", "monaco", 47, 0.86, "chi"], ["Yumi", "mistico", 48, 0.41, "mana"], ["Shiro", "ombra", 45, 0.0, "energia"]]:
+			for c in [["Ren", "mietitore", 47, 0.86, "chi"], ["Yumi", "negromante", 48, 0.41, "mana"], ["Shiro", "ombra", 45, 0.0, "energia"]]:
 				mm.append({"id": 10 + i, "n": c[0], "cls": c[1], "lvl": c[2], "hp": int(3000 * c[3]), "mhp": 3000, "res": 70, "rmax": 100, "rt": c[4], "dead": 1 if c[3] == 0.0 else 0})
 				_figura({"id": 10 + i, "k": "p", "n": c[0], "cls": c[1], "kd": g.regno, "sx": "m", "lvl": c[2], "hp": 3000 * c[3], "mhp": 3000}, m.x - 3.0 + 2.6 * i, m.z + 1.4)
 				i += 1
@@ -424,7 +424,7 @@ func _apri(f: String) -> void:
 		"missione": tratta.call("mis_png", {"npc": 0, "n": "Viandante Lu", "offerte": [{"id": "c39", "g": 0, "ti": "La guardia della Via Regia", "d": "Lungo la via stanno otto re di pietra e davanti a loro marcia ancora chi giurò di difenderli. Non sanno che la guerra è finita. Diglielo tu, nell'unico modo che capiscono.",
 				"ob": [{"t": "Abbatti gli Armigeri del Trono Vuoto", "n": 10}, {"t": "Abbatti i Segugi di Cenere", "n": 6}], "pr": "", "prd": [{"k": "exp", "n": 140000}, {"k": "tael", "n": 4800}, {"k": "ogg", "v": {"id": "elmo_45", "r": 2}, "forse": 1}]}, {"id": "g_corte", "g": 1, "ti": "La corte caduta", "d": "", "ob": [{"t": "Mostri delle Vestigia", "n": 20}], "prd": [{"k": "exp", "n": 31000}, {"k": "scrigno"}]}], "consegne": [{"id": "g_serpi", "g": 1, "ti": "La sabbia si muove", "prd": [{"k": "exp", "n": 31000}, {"k": "tael", "n": 850}, {"k": "scrigno"}]}]})
 		"amici":
-			tratta.call("amici", {"list": [{"n": "Yumi", "on": 1, "lvl": 48, "cls": "mistico", "z": "Borgo delle Braci"}, {"n": "Ren", "on": 1, "lvl": 47, "cls": "monaco", "z": "Altopiano delle Spade Spezzate"}, {"n": "Hana", "on": 0, "lvl": 44, "cls": "lama"}, {"n": "Tetsu", "on": 0, "lvl": 12, "cls": "ombra"}]})
+			tratta.call("amici", {"list": [{"n": "Yumi", "on": 1, "lvl": 48, "cls": "negromante", "z": "Borgo delle Braci"}, {"n": "Ren", "on": 1, "lvl": 47, "cls": "mietitore", "z": "Altopiano delle Spade Spezzate"}, {"n": "Hana", "on": 0, "lvl": 44, "cls": "lama"}, {"n": "Tetsu", "on": 0, "lvl": 12, "cls": "ombra"}]})
 			g.sociale.apri_chiudi("amici")
 		"scambio": tratta.call("scambio", {"a": "stato", "con": "Yumi", "v": 3, "mio": {"o": [{"id": "gemma_rubino_1", "n": 2}, {"id": "arco_45", "up": 7, "r": 2}], "tael": 1500, "ok": 1}, "suo": {"o": [{"id": "bastone_45", "up": 3, "r": 3}], "tael": 0, "ok": 0}})
 		"deposito":
@@ -452,7 +452,7 @@ func _tavola_icone(quali: String) -> void:
 	add_child(tela)
 	var voci: Array = []
 	match quali:
-		"emblemi": voci = ["lama", "ombra", "monaco", "mistico", "fenice", "tigre", "drago", "regno", "classe", "volto", "capelli", "pelle", "segni", "dado", "indietro", "avanti", "piu", "cestino", "ingranaggio", "colpo", "esci", "gira", "uomo", "donna",
+		"emblemi": voci = ["lama", "ombra", "mietitore", "negromante", "fenice", "tigre", "drago", "regno", "classe", "volto", "capelli", "pelle", "segni", "dado", "indietro", "avanti", "piu", "cestino", "ingranaggio", "colpo", "esci", "gira", "uomo", "donna",
 				"borsa", "diario", "mappa", "amici", "coppa", "moneta", "incudine", "cavallo", "sigillo", "bussola", "baratto", "forziere", "tastiera", "voce", "aiuto", "fuoco", "pietra", "tiranno", "furia", "eco", "scrigno", "villaggio", "ponte", "giardino", "torre", "cimitero", "neve", "tempio", "santuario", "obelisco"]
 		"oggetti": voci = Dati.ITEMS.keys()
 		_: voci = Icone.MAPPA.keys()

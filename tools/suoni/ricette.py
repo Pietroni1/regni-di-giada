@@ -82,13 +82,13 @@ def suona(id, sk, T, lontano=None, arco=False, carne=True, seme=1):
     """La tecnica intera: la sua ricetta e i colpi a segno (tre bersagli se è ad area)."""
     b = Banco(T['CULMINE'], seme=seme)
     ricetta = (T['CON_ARCO'].get(id) if arco else None) or T['TECNICHE'].get(id, [])
-    distanza = lontano if lontano is not None else (12.0 if sk['cls'] == 'mistico' or arco else 2.4)
+    distanza = lontano if lontano is not None else (12.0 if sk['cls'] == 'negromante' or arco else 2.4)
     spazio = min(0.0, 20 * np.log10(PIENO / max(distanza, 0.1)))
     for quando, nome, volume, dove, tono in ricetta:
         b.metti(quando, nome, volume + (spazio if dove != 'io' else 0.0), tono)
     a = (T['ARRIVO_ARCO'].get(id) if arco else None) or T['ARRIVO'].get(id)
     if a:
-        arma = a[2] or T['ARMA'][{'lama': 'sword', 'ombra': 'bow' if arco else 'daggers', 'monaco': 'fists', 'mistico': 'staff'}[sk['cls']]]
+        arma = a[2] or T['ARMA'][{'lama': 'sword', 'ombra': 'bow' if arco else 'daggers', 'mietitore': 'fists', 'negromante': 'staff'}[sk['cls']]]
         fra = a[0] + (distanza / a[1] if a[1] else 0.0)
         quanti = 3 if 'radius' in sk else 1
         for onda in range(int(sk.get('waves', 1))):
@@ -105,9 +105,9 @@ def suprema(id, sk, T, seme=1):
     """Le Supreme sono scritte in codice (SuoniLotta._suprema): qui se ne rifà il colpo finale con la sua carica."""
     b = Banco(T['CULMINE'], 8.0, seme)
     onde, passo = int(sk.get('waves', 4)), float(sk.get('waveGap', 0.3))
-    if sk['cls'] == 'monaco':
+    if sk['cls'] == 'mietitore':
         onde = max(onde, 3)
-    fine = {'lama': 0.30, 'ombra': 0.32, 'monaco': 0.20, 'mistico': 0.35}[sk['cls']] + onde * passo
+    fine = {'lama': 0.30, 'ombra': 0.32, 'mietitore': 0.20, 'negromante': 0.35}[sk['cls']] + onde * passo
     b.metti(fine, 'suprema_carica', -3.0)
     b.metti(fine, 'suprema_' + sk['cls'], 0.0)
     return b.y
@@ -116,7 +116,7 @@ def suprema(id, sk, T, seme=1):
 def ruolo(sk):
     if sk.get('sup'):
         return 'suprema'
-    if sk['id'] in ('risveglio_drago', 'eclissi', 'cuore_sole', 'congiunzione'):
+    if sk['id'] in ('risveglio_drago', 'eclissi', 'luna_rossa', 'ora_morti'):
         return 'risveglio'
     if sk.get('type') == 'aura':
         return 'aura'

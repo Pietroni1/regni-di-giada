@@ -21,7 +21,7 @@ const ESPERIENZA := Color(0.58, 0.43, 0.95)
 const BUIO := Color(0.008, 0.012, 0.040, 0.92)
 
 ## Il colore dei punti di ogni classe: il segno acceso.
-const PUNTI := {"lama": Color(1.0, 0.72, 0.36), "ombra": Color(1.0, 0.30, 0.42), "monaco": Color(1.0, 0.80, 0.34), "mistico": Color(0.72, 0.88, 1.0)}
+const PUNTI := {"lama": Color(1.0, 0.72, 0.36), "ombra": Color(1.0, 0.30, 0.42), "mietitore": Color(1.0, 0.34, 0.22), "negromante": Color(0.58, 1.0, 0.36)}
 
 
 # ------------------------------------------------------------------ scritte
@@ -145,12 +145,14 @@ static func segno(ci: CanvasItem, cls: String, c: Vector2, r: float, acceso: boo
 		"ombra":
 			for q in [[0.10, -1.08], [0.46, -0.18], [0.16, 1.08], [-0.20, 0.42], [-0.46, -0.10]]:
 				pts.append(c + Vector2(q[0], q[1]) * r)
-		"monaco":
-			for i in range(16):
-				pts.append(c + Vector2.from_angle(TAU * i / 16.0 - PI * 0.5) * r * (1.05 if i % 2 == 0 else 0.70))
+		"mietitore":
+			# un teschietto: la calotta, gli zigomi, i denti
+			for q in [[-0.30, -1.0], [0.30, -1.0], [0.78, -0.62], [0.90, -0.08], [0.66, 0.36], [0.44, 0.46], [0.42, 1.0], [0.20, 1.0], [0.16, 0.74], [-0.16, 0.74], [-0.20, 1.0], [-0.42, 1.0], [-0.44, 0.46], [-0.66, 0.36], [-0.90, -0.08], [-0.78, -0.62]]:
+				pts.append(c + Vector2(q[0], q[1]) * r)
 		_:
-			for i in range(8):
-				pts.append(c + Vector2.from_angle(TAU * i / 8.0 - PI * 0.5) * r * (1.10 if i % 2 == 0 else 0.36))
+			# una fiamma d'anima
+			for q in [[0.12, -1.12], [0.34, -0.52], [0.72, -0.10], [0.66, 0.52], [0.28, 0.96], [-0.28, 0.96], [-0.66, 0.52], [-0.62, 0.02], [-0.30, -0.36], [-0.22, -0.02], [-0.02, -0.46]]:
+				pts.append(c + Vector2(q[0], q[1]) * r)
 	var rid := ci.get_canvas_item()
 	if acceso:
 		for k in range(3):

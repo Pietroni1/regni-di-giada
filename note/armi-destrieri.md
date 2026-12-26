@@ -151,3 +151,10 @@
   0,6 m) e si allargano quando si colpisce (`Personaggio.impegnato`). Un disegno per figura, i movimenti li fa lo shader, spariscono a 48 m; in sella il giro si allarga col
   destriero ma i pezzi no (lo shader divide per la scala del nodo). Le misure sono da vista di spalle a nove metri: a tre metri le lame parevano larghe, a nove erano fili.
   Del Mistico è andato via anche il giro di lucine rasente a terra. `Equip.cerchio_rune` resta solo per il rito del Tempio, finché non è scolpito.
+
+## Falci, ossa e i cavalli dei morti (26 dicembre)
+- **Falce** (`Forme.falce`, tipo `scythe`, id `falce_fienaia` → `falce_eclissi`, poi `falce_5…60`): 1 ferro da fieno · 2 dorso strappato, teschio alla giuntura · 3 becco di corvo · 4 lama d'eclissi con le vene accese (`arma.gdshader`, motivo 6) e
+  una seconda lama dietro. Si tiene a due mani come i bastoni; nelle foto la lama sta lungo X (guardandola lungo Z la si vede di faccia).
+- **Destrieri**: Mietitore e Negromante cavalcano i modelli di Monaco e Mistico (`Destrieri.MODELLO`), con mantello, finimenti e fuochi loro: nero di pira e cavallo pallido. `_ossa_addosso` gli cala un cranio sul muso (dal secondo passo), teschi al
+  petto (terzo), costole sulla groppa (quarto). Di notte, al massimo, il cavallo pallido è fumo freddo con le costole accese dentro (`mantello_notturno`, stile 4).
+- **Tecniche a cavallo**: Solco, Zoccoli della Pira, Calata del Boia, Ruota delle Falci · Schegge d'Osso, Velo d'Anime, Teschio Cadente, Pioggia d'Ossa.

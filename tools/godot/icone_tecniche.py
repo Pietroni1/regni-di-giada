@@ -36,11 +36,13 @@ TEMI = {
     'cielo': ((0.18, 0.44, 0.90), (0.04, 0.08, 0.28), (0.52, 0.82, 1.0)),
     'cura': ((0.10, 0.60, 0.46), (0.02, 0.15, 0.14), (0.44, 1.0, 0.72)),
     'notte': ((0.24, 0.22, 0.46), (0.03, 0.03, 0.09), (0.80, 0.82, 1.0)),
+    'tomba': ((0.20, 0.34, 0.12), (0.03, 0.05, 0.03), (0.50, 1.0, 0.30)),
     'tempesta': ((0.16, 0.20, 0.56), (0.02, 0.02, 0.12), (0.50, 0.70, 1.0)),
 }
 ORO = (1.0, 0.76, 0.26)
 ORO_C = (1.0, 0.94, 0.66)
 ICONE = {}
+UGUALI = {'agguato': 'nell_ombra'}          # effetti che usano la figura di un altro
 
 
 def icona(*nomi, tema, fuoco=(0.0, 0.0), pennellata=35.0, largo=1.35, suprema=False):
@@ -88,66 +90,6 @@ def _(t):
     t.stella(0.40, 0.42, 0.42, (1.0, 0.62, 0.55), BIANCO, 45)
 
 
-@icona('cuore_sole', tema='chi', largo=1.6)
-def _(t):
-    t.alone(0, 0, 1.0, (1.0, 0.50, 0.08), 0.8)
-    for k in range(12):
-        a = 360 / 12 * k + 8
-        l = 0.52 if k % 2 == 0 else 0.36
-        x, y = np.cos(np.radians(a)) * 0.40, np.sin(np.radians(a)) * 0.40
-        t.lingua(x, y, l, 0.15, a - 90, 0.55 if k % 2 else -0.55, k)
-    t.sfera(0, 0, 0.47, (1.0, 0.97, 0.72), (1.0, 0.74, 0.18), (0.94, 0.36, 0.04), 3, (1.0, 0.60, 0.16), 0.85, (-0.30, 0.42), 0)
-    t.vortice(0, 0, 0.44, (1.0, 0.52, 0.08), (1.0, 0.99, 0.84), 3, 2.6, 30, forza=1.0, pieno=0.45, seme=2)
-    t.alone(0, 0, 0.26, (1.0, 0.96, 0.74), 1.0)
-
-
-@icona('congiunzione', tema='cielo', largo=1.7, pennellata=-45)
-def _(t):
-    t.tratto([(-1.1, -1.1), (1.1, 1.1)], 0.012, 0.012, (0.75, 0.88, 1.0), None, 1.0)
-    t.alone(0, 0, 0.75, (1.0, 0.72, 0.28), 0.55)
-    for gg, r in ((-28, 0.86), (24, 0.62)):
-        t.onda(0, 0, r, 0.014, ORO, None, 0.34, gg, forza=0.85, piena=0.8)
-    t.sfera(-0.56, -0.56, 0.25, (0.82, 0.96, 1.0), (0.30, 0.62, 1.0), (0.05, 0.14, 0.50), 1, (0.5, 0.85, 1.0), 0.8)
-    t.sfera(0, 0, 0.38, (1.0, 0.98, 0.78), (1.0, 0.76, 0.24), (0.80, 0.34, 0.06), 2, (1.0, 0.80, 0.4), 0.9)
-    t.sfera(0.58, 0.58, 0.25, (1.0, 0.96, 1.0), (0.86, 0.62, 1.0), (0.32, 0.12, 0.56), 3, (0.95, 0.7, 1.0), 0.8)
-    t.stella(-0.10, 0.12, 0.40, ORO_C, BIANCO)
-    for x, y, r in ((-0.62, 0.55, 0.15), (0.62, -0.50, 0.17), (0.16, -0.80, 0.10), (-0.84, 0.06, 0.09)):
-        t.stella(x, y, r, (0.8, 0.9, 1.0))
-
-
-@icona('sfera_celeste', tema='cielo', largo=1.5)
-def _(t):
-    t.raggi(0, 0, (0.52, 0.82, 1.0), 0.75, 12, 0.35, 1.45, 2)
-    t.onda(0, 0, 0.84, 0.030, ORO, ORO_C, 0.30, 28, 0, 180)
-    t.onda(0, 0, 0.80, 0.030, ORO, ORO_C, 0.34, -48, 0, 180)
-    t.sfera(0, 0, 0.56, (0.92, 1.0, 1.0), (0.26, 0.66, 1.0), (0.03, 0.12, 0.52), 4, (0.62, 0.92, 1.0), 1.15)
-    t.onda(0, 0, 0.80, 0.034, ORO, ORO_C, 0.34, -48, 180, 360)
-    t.onda(0, 0, 0.84, 0.034, ORO, ORO_C, 0.30, 28, 180, 360)
-    t.stella(-0.22, 0.24, 0.34)
-    for x, y, r in ((0.74, 0.70, 0.17), (-0.76, -0.66, 0.15), (0.70, -0.74, 0.10), (-0.70, 0.74, 0.12)):
-        t.stella(x, y, r, ORO_C)
-
-
-@icona('cometa', tema='cielo', fuoco=(0.35, -0.35), pennellata=45, largo=1.7)
-def _(t):
-    g = np.random.default_rng(5)
-    u, v = giro(X - 0.36, Y + 0.36, 135)
-    h = np.clip(u / 2.1, 0, 1)
-    largo = 0.36 * (1 - h) ** 0.55 + 0.03
-    d = np.abs(v + 0.08 * np.sin(u * 5) * h) / largo
-    strie = rum(u * 1.2, v * 13, 1) * 0.6 + rum(u * 3.1, v * 30, 2) * 0.4
-    k = np.clip(1 - d, 0, 1) ** 0.8 * (1 - h) ** 0.7 * (0.35 + 1.2 * strie) * (u > -0.02)
-    t.sopra(scala(np.clip(k, 0, 1), [(0, (0.10, 0.30, 0.95)), (0.4, (0.30, 0.76, 1.0)), (0.75, (0.88, 0.98, 1.0)), (1, (1.0, 1.0, 1.0))]), np.clip(k * 1.8, 0, 1))
-    t.alone(0.36, -0.36, 0.62, (0.42, 0.78, 1.0), 0.7)
-    t.sfera(0.36, -0.36, 0.30, (1.0, 1.0, 0.94), (0.70, 0.92, 1.0), (0.16, 0.42, 0.95), 3, (1.0, 0.90, 0.55), 0.9, (0.45, -0.45), 0)
-    t.stella(0.40, -0.40, 0.72, ORO_C, BIANCO, 0)
-    t.stella(0.40, -0.40, 0.36, ORO_C, BIANCO, 45)
-    t.scintille(12, 0.36, -0.36, 0.34, 0.62, ORO, 3, 0.14, 0.016, 200, 420)
-    t.ferro()
-    for _k in range(5):
-        t.stella(g.uniform(-0.9, 0.5), g.uniform(-0.8, 0.0) if _k < 2 else g.uniform(0.35, 0.9), g.uniform(0.06, 0.12), (0.8, 0.9, 1.0))
-
-
 @icona('scintilla', tema='luce', largo=1.5)
 def _(t):
     t.raggi(0, 0, (1.0, 0.86, 0.42), 1.0, 14, 0.2, 1.4, 1)
@@ -192,49 +134,6 @@ def _(t):
     t.stella(0, 0, 0.42, ORO, BIANCO)
 
 
-@icona('vortice_interiore', tema='chi', largo=1.7)
-def _(t):
-    t.vortice(0, 0, 1.12, (1.0, 0.54, 0.10), (1.0, 0.96, 0.66), 3, 3.4, 40, 0.86, 12, 2, 1.0, 0.95)
-    t.alone(0, 0, 0.42, (1.0, 0.92, 0.56), 1.3)
-    t.scintille(16, 0, 0, 0.45, 0.95, ORO, 5, 0.11, 0.016)
-    t.stella(0, 0, 0.30, ORO_C, BIANCO, 45)
-
-
-@icona('occhio_ciclone', tema='vento', fuoco=(0.0, 0.2), largo=1.5)
-def _(t):
-    # la tromba d'aria, a nastri dal più largo in alto alla punta, e l'occhio chiaro nel mezzo
-    t.alone(0.0, 0.5, 0.8, (0.55, 0.95, 1.0), 0.45)
-    g = np.random.default_rng(4)
-    for k in range(9):
-        q = k / 8.0
-        y = -0.82 + 1.44 * q
-        r = 0.10 + 0.80 * q ** 1.25
-        x = 0.16 * np.sin(q * 4.4 + 0.5) * (1 - q * 0.4)
-        sp = 0.045 + 0.075 * q
-        t.onda(x, y, r, sp, (0.10, 0.42, 0.58), (0.36, 0.78, 0.90), 0.30, -6, 0, 180, 0.8, 0.95)
-        t.onda(x, y, r, sp, (0.34, 0.82, 0.94), BIANCO, 0.30, -6, 175 + g.uniform(0, 14), 372, 1.0, 0.98)
-    t.sfera(0.02, 0.60, 0.15, (1.0, 1.0, 0.92), (1.0, 0.90, 0.46), (0.70, 0.46, 0.08), 3, None, 0.3, riflesso=0.6)
-    t.alone(0.02, 0.60, 0.34, (1.0, 0.94, 0.62), 0.7)
-    t.scintille(12, 0.05, -0.55, 0.20, 0.66, (0.6, 0.95, 1.0), 6, 0.13, 0.014, -10, 190)
-
-
-@icona('giudizio_cielo', tema='cielo', fuoco=(0.0, 0.55), largo=1.7)
-def _(t):
-    # le nubi si aprono e la colonna cade
-    x = np.abs(X)
-    largo = 0.25 + 0.05 * (0.6 - Y)
-    trave = liscio(1.0, 0.0, x / (largo * 1.75)) * liscio(1.1, 0.4, Y)
-    t.luce((1.0, 0.86, 0.46), trave * 0.95)
-    strie = rum(X * 24, Y * 0.8, 2)
-    t.sopra(scala(np.clip(1 - x / largo + (strie - 0.5) * 0.6, 0, 1), [(0, (1.0, 0.72, 0.24)), (0.5, (1.0, 0.93, 0.62)), (1, (1.0, 1.0, 0.98))]), np.clip(liscio(1.05, 0.55, x / largo) * liscio(0.95, 0.55, Y), 0, 1) * 0.96)
-    t.alone(0, -0.80, 0.42, (1.0, 0.92, 0.6), 1.2, 0.42)
-    t.onda(0, -0.80, 0.62, 0.030, ORO, ORO_C, 0.30)
-    t.scintille(16, 0, -0.80, 0.30, 0.66, ORO, 8, 0.14, 0.017, 10, 170)
-    nubi = [(-0.95, 0.72, 0.42), (-0.58, 0.86, 0.36), (0.95, 0.74, 0.42), (0.60, 0.88, 0.34), (-0.34, 0.98, 0.26), (0.36, 0.99, 0.25)]
-    t.fumo(nubi, (1.0, 0.95, 0.80), (0.42, 0.26, 0.18), 3, orlo=(1.0, 0.82, 0.42), luce=(0.0, -0.8))
-    t.onda(0, 0.68, 0.36, 0.028, ORO, ORO_C, 0.32)
-
-
 @icona('furia_tempesta', 'tempesta_imminente', tema='fulmine', fuoco=(0.0, 0.2))
 def _(t):
     t.saetta((0.10, 0.30), (-0.16, -0.92), (0.46, 0.70, 1.0), 3, 0.085, 2, 0.20)
@@ -269,33 +168,6 @@ def _(t):
     t.sopra((0.93, 1.0, 0.78), k * 0.94)
     for x, y, r in ((-0.68, 0.34, 0.13), (0.66, 0.10, 0.10), (0.60, 0.60, 0.075), (-0.58, -0.62, 0.085), (0.72, -0.60, 0.12)):
         t.sfera(x, y, r, (0.90, 1.0, 0.56), (0.42, 0.90, 0.20), (0.05, 0.30, 0.08), 2, (0.7, 1.0, 0.4), 0.3)
-
-
-@icona('scudo_giada', 'scudo', tema='cura', largo=1.5)
-def _(t):
-    # la cupola di giada: piastre a sei lati incastrate su una sfera
-    r = np.hypot(X, Y) / 0.84
-    nz = np.sqrt(np.clip(1 - r * r, 0, 1))
-    k = 1.0 / (0.52 + 0.48 * nz)
-    u, v = X * k * 2.75 / 0.84, Y * k * 2.75 / 0.84
-    q = np.stack([u, v], -1)
-    passo = np.array([1.0, 1.7320508])
-    a = np.mod(q, passo) - passo / 2
-    b = np.mod(q - passo / 2, passo) - passo / 2
-    primo = (a ** 2).sum(-1) < (b ** 2).sum(-1)
-    c = np.where(primo[..., None], a, b)
-    chi = q - c
-    bordo = np.maximum(np.abs(c[..., 0]), np.abs(c[..., 0]) * 0.5 + np.abs(c[..., 1]) * 0.8660254)
-    tinta = rum(chi[..., 0] * 3.3 + 9, chi[..., 1] * 3.3 + 9, 3)
-    l = 0.24 + 0.46 * nz * (0.55 + 0.45 * liscio(-0.9, 0.9, -X * 0.7 + Y * 0.8)) + 0.30 * (tinta - 0.5) + (fbm(u * 1.6, v * 1.6, 4) - 0.5) * 0.42
-    l = l + 0.24 * liscio(0.36, 0.44, bordo) * liscio(-0.35, 0.35, -c[..., 0] * 0.7 + c[..., 1] * 0.8) - 0.20 * liscio(0.36, 0.44, bordo) * liscio(0.35, -0.35, -c[..., 0] * 0.7 + c[..., 1] * 0.8)
-    t.alone(0, 0, 1.0, (0.30, 1.0, 0.66), 0.55)
-    dentro = liscio(1.0, 0.985, r)
-    t.sopra(scala(np.clip(l, 0, 1), [(0, (0.02, 0.20, 0.16)), (0.45, (0.10, 0.62, 0.44)), (0.75, (0.44, 0.94, 0.68)), (1, (0.94, 1.0, 0.90))]), dentro)
-    t.sopra((0.86, 1.0, 0.72), liscio(0.462, 0.482, bordo) * dentro * 0.95)
-    t.luce((0.40, 1.0, 0.66), liscio(0.80, 1.0, r) * dentro * 0.8)
-    t.onda(0, 0, 0.84, 0.020, (0.44, 1.0, 0.70), BIANCO)
-    t.sopra(BIANCO, liscio(1.0, 0.3, np.hypot((X + 0.34) / 0.22, (Y - 0.44) / 0.12)) * 0.55)
 
 
 # ==================================================================== la Lama
@@ -599,260 +471,339 @@ def _(t):
     t.ferro()
 
 
-# ==================================================================== il Monaco
-BRONZI = [(0, (0.12, 0.05, 0.03)), (0.3, (0.48, 0.24, 0.09)), (0.6, (0.92, 0.60, 0.24)), (0.85, (1.0, 0.88, 0.56)), (1, (1.0, 1.0, 0.90))]
-PUGNI = [(0, (0.14, 0.03, 0.01)), (0.35, (0.66, 0.22, 0.04)), (0.65, (1.0, 0.56, 0.13)), (0.88, (1.0, 0.86, 0.44)), (1, (1.0, 0.98, 0.82))]
-ARANCIO = (1.0, 0.50, 0.10)
+# ==================================================================== il Mietitore
+ROSSO = (1.0, 0.16, 0.08)
+ROSSO_C = (1.0, 0.62, 0.42)
+AVORIO = (1.0, 0.92, 0.74)
+SANGUI = [(0, (0.10, 0.01, 0.01)), (0.35, (0.50, 0.02, 0.02)), (0.7, (0.96, 0.14, 0.06)), (0.92, (1.0, 0.56, 0.36)), (1, (1.0, 0.92, 0.80))]
+NERI = [(0, (0.02, 0.01, 0.02)), (0.5, (0.11, 0.07, 0.09)), (0.85, (0.32, 0.20, 0.22)), (1, (0.72, 0.42, 0.38))]
+BRACI = [(0, (0.30, 0.01, 0.01)), (0.35, (0.86, 0.08, 0.03)), (0.7, (1.0, 0.46, 0.14)), (1, (1.0, 0.94, 0.72))]
+TERRA = ((0.40, 0.27, 0.19), (0.06, 0.03, 0.03))
 
 
-def fiamme(t, x, y, r, quante, alta, larga, seme=0, da=0.0, a=360.0, piega=0.6):
+def fiamme(t, x, y, r, quante, alta, larga, seme=0, da=0.0, a=360.0, piega=0.6, toni=BRACI):
     for k in range(quante):
         g = da + (a - da) * (k + 0.5) / quante
-        t.lingua(x + np.cos(np.radians(g)) * r, y + np.sin(np.radians(g)) * r, alta * (1.0 if k % 2 else 0.74), larga, g - 90, piega, k + seme)
+        t.lingua(x + np.cos(np.radians(g)) * r, y + np.sin(np.radians(g)) * r, alta * (1.0 if k % 2 else 0.74), larga, g - 90, piega, k + seme, toni)
 
 
-@icona('pugno_ferro', tema='chi', largo=1.6)
+def luna(t, x, y, r, col=(0.90, 0.10, 0.05), seme=3):
+    """La luna del giorno della messe: rossa, coi crateri, e un alone che le sta addosso."""
+    t.alone(x, y, r * 1.6, col, 0.55)
+    t.sfera(x, y, r, (1.0, 0.62, 0.40), (0.80, 0.12, 0.06), (0.16, 0.01, 0.02), seme, (1.0, 0.24, 0.12), 0.9, (-0.35, 0.5), 0)
+
+
+def catena(t, p0, p1, quanti, r, col=(0.62, 0.58, 0.55)):
+    for k in range(quanti):
+        q = (k + 0.5) / quanti
+        x, y = p0[0] + (p1[0] - p0[0]) * q, p0[1] + (p1[1] - p0[1]) * q
+        g = np.degrees(np.arctan2(p1[1] - p0[1], p1[0] - p0[0]))
+        t.onda(x, y, r, r * 0.30, col, AVORIO, 0.62 if k % 2 == 0 else 0.24, g, forza=0.8, piena=1.0)
+
+
+@icona('falciata', tema='sangue', fuoco=(0.2, 0.2))
 def _(t):
-    t.raggi(0, 0, (1.0, 0.72, 0.26), 1.1, 13, 0.4, 1.6, 3, 0.42)
-    fiamme(t, 0, 0, 0.52, 11, 0.50, 0.17, 2)
-    t.onda(0, 0, 0.74, 0.034, ORO, ORO_C)
-    t.pezzo(pezzo('pugno'), 0.0, -0.04, 1.60, toni=creta(PUGNI), chiaro=1.0, filo=(1.0, 0.72, 0.26), forte=1.2, bordo=0.95)
-    t.stella(-0.24, 0.36, 0.34, ORO_C)
+    t.falce(-0.70, -0.75, 1.62, 100, 4, 0.30, ROSSO, AVORIO, seme=2, coda=0.55)
+    t.pezzo(pezzo('falce'), 0.02, -0.02, 2.05, -24, filo=(1.0, 0.24, 0.12), chiaro=1.35, forte=1.2)
+    for x, y, r in ((0.62, -0.46, 0.085), (0.80, -0.16, 0.060), (0.34, -0.72, 0.065)):
+        t.goccia(x, y, r, (0.92, 0.05, 0.04), 30)
 
 
-@icona('calcio_gru', tema='chi', fuoco=(0.2, 0.0))
+@icona('mulinello', tema='sangue', fuoco=(0.0, -0.1), largo=1.5)
 def _(t):
-    t.falce(-0.30, -0.10, 1.16, 250, 382, 0.36, ARANCIO, ORO_C, seme=2, coda=0.5)
-    t.pezzo(pezzo('monaco_calcio'), -0.02, 0.02, 1.80, filo=(1.0, 0.62, 0.18), chiaro=1.1)
-    t.stella(0.82, 0.20, 0.40, ORO_C)
+    t.falce(0, -0.24, 1.02, 190, -10, 0.26, ROSSO, AVORIO, 0.40, 8, seme=4, coda=0.4, forza=0.75, meta='dietro')
+    t.pezzo(pezzo('mie_giro'), -0.06, 0.06, 1.72, filo=(1.0, 0.24, 0.12), chiaro=1.25, forte=1.2)
+    t.falce(0, -0.24, 1.02, 370, 176, 0.30, ROSSO, AVORIO, 0.40, 8, seme=2, coda=0.5, meta='davanti')
 
 
-@icona('calcio_volante', tema='chi', fuoco=(0.3, 0.1), pennellata=14, largo=1.5)
+@icona('mietitura', tema='sangue', fuoco=(0.3, 0.2), pennellata=45, largo=1.5)
 def _(t):
-    for k, (y, l, w) in enumerate(((0.30, 1.35, 0.26), (-0.06, 1.55, 0.30), (-0.42, 1.20, 0.24))):
-        t.lingua(0.45, y, l, w, 88 + 5 * (k - 1), 0.25 * (k - 1), k + 3, a=0.95)
-    t.pezzo(pezzo('monaco_volo'), 0.02, 0.0, 1.76, filo=(1.0, 0.62, 0.18), chiaro=1.1, forte=1.2)
-    t.onda(0.86, 0.02, 0.34, 0.034, ORO, ORO_C, 2.0, 0)
-    t.stella(0.86, 0.02, 0.44, ORO_C)
+    # la mezzaluna di sangue parte e taglia tutto quello che trova in fila
+    for d, r, f in ((-0.52, 0.62, 0.45), (-0.20, 0.80, 0.7), (0.20, 1.0, 1.0)):
+        t.falce(d - 0.62 * r, d - 0.62 * r, r, 110, -20, 0.30, ROSSO, AVORIO, seme=3, coda=0.18, forza=f, piena=f)
+        t.falce(d - 0.62 * r, d - 0.62 * r, r, -20, 110, 0.18, ROSSO, AVORIO, seme=5, coda=0.18, forza=f * 0.7, piena=f * 0.7)
+    t.scintille(14, 0.25, 0.25, 0.3, 0.85, ROSSO, 5, 0.14, 0.016, 20, 70)
 
 
-@icona('onda_chi', tema='chi', fuoco=(0.0, -0.1), largo=1.5)
+@icona('balzo_corvo', tema='sangue', fuoco=(0.2, 0.1), pennellata=14, largo=1.6)
 def _(t):
-    t.pezzo(pezzo('monaco_onda'), 0.0, 0.06, 1.90, filo=(1.0, 0.62, 0.18), chiaro=1.1)
-    for k, r in enumerate((0.46, 0.68, 0.92)):
-        t.onda(0.02, -0.34, r, 0.036 - 0.006 * k, ORO, ORO_C, 0.82, 0, forza=1.0 - 0.18 * k, piena=0.9 - 0.2 * k)
-    t.alone(0.02, -0.34, 0.50, (1.0, 0.68, 0.22), 0.9)
-    t.sfera(0.02, -0.34, 0.27, (1.0, 1.0, 0.86), (1.0, 0.80, 0.30), (0.94, 0.40, 0.06), 3, (1.0, 0.72, 0.3), 0.8, riflesso=0.5)
+    for k, (y, l) in enumerate(((0.52, 1.0), (0.10, 1.25), (-0.34, 1.05))):
+        t.tratto([(-1.2, y - 0.12), (-1.2 + l, y)], 0.002, 0.040, ROSSO, AVORIO, 0.5)
+    for s, g in ((1, 30), (-1, -24)):
+        t.pezzo(pezzo('ala'), -0.34, 0.34 * s, 0, largo=1.30, gira=g + 12, toni=NERI, chiaro=1.0, filo=(1.0, 0.16, 0.08), forte=0.8, specchia=True, bordo=0.6)
+    t.pezzo(pezzo('teschio_corvo_lato'), 0.30, 0.02, 0, largo=1.36, gira=24, specchia=True, filo=(1.0, 0.24, 0.12), forte=1.3)
 
 
-@icona('palmo_chi', tema='chi', largo=1.6)
+@icona('uncino', tema='sangue', fuoco=(0.3, 0.2), pennellata=40, largo=1.5)
 def _(t):
-    for k, r in enumerate((0.98, 0.76)):
-        t.onda(0, 0, r, 0.040 - 0.008 * k, ORO, ORO_C, forza=0.95)
-    t.raggi(0, 0, (1.0, 0.72, 0.26), 0.9, 13, 0.4, 1.6, 6, 0.45)
-    t.pezzo(pezzo('palmo'), 0.0, 0.0, 1.62, toni=creta(ORI), chiaro=1.0, filo=(1.0, 0.62, 0.16), forte=1.4, bordo=0.95)
+    t.alone(0.40, 0.40, 0.6, ROSSO, 0.45)
+    catena(t, (-1.05, -1.05), (0.12, 0.12), 8, 0.135)
+    t.pezzo(pezzo('falce_lama'), 0.24, 0.20, 1.62, -45, taglia=(0.0, 0.0, 1.0, 0.60), filo=(1.0, 0.22, 0.10), chiaro=1.35, forte=1.3)
+    t.goccia(0.74, -0.44, 0.085, (0.92, 0.05, 0.04))
+    t.goccia(0.50, -0.66, 0.060, (0.92, 0.05, 0.04))
 
 
-@icona('raffica', tema='chi', fuoco=(0.3, 0.0), pennellata=6, largo=1.5)
+@icona('decapitazione', tema='sangue', fuoco=(0.0, 0.1), largo=1.4)
 def _(t):
-    p = pezzo('pugno_lato')
-    for k, (x, y, h, a) in enumerate(((-0.30, 0.66, 0.86, 0.8), (-0.24, -0.66, 0.86, 0.8), (0.12, 0.34, 1.02, 0.92), (0.16, -0.38, 1.02, 0.92), (0.34, 0.0, 1.36, 1.0))):
-        t.tratto([(x - 1.9, y), (x, y)], 0.004, h * 0.19, (1.0, 0.46, 0.08), ORO_C, 0.35 * a, piena=0.75 * a)
-        t.pezzo(p, x, y, h, -90, toni=creta(PUGNI), chiaro=1.0, filo=(1.0, 0.62, 0.18), a=a, forte=a)
-    t.stella(0.95, 0.06, 0.40, ORO_C)
+    # il teschio e il filo che gli passa sotto
+    t.raggi(0.0, 0.2, ROSSO, 0.8, 13, 0.3, 1.5, 4, 0.46)
+    t.pezzo(pezzo('teschio'), 0.06, 0.28, 1.12, -8, filo=(1.0, 0.30, 0.16), chiaro=1.05, forte=1.2)
+    t.falce(0.0, 1.25, 1.88, 228, 316, 0.12, ROSSO, AVORIO, seme=5, coda=0.4)
+    t.fumo([(-0.62, -0.92, 0.30), (0.0, -1.0, 0.32), (0.62, -0.92, 0.30)], (0.62, 0.05, 0.05), (0.10, 0.01, 0.02), 4, 0.9, orlo=(1.0, 0.2, 0.1))
+    for x, y, r in ((-0.20, -0.52, 0.075), (0.18, -0.66, 0.095), (0.48, -0.44, 0.060)):
+        t.goccia(x, y, r, (0.92, 0.05, 0.04))
 
 
-@icona('pelle_bronzo', tema='terra', fuoco=(0.0, 0.2), largo=1.5)
+@icona('sudario', tema='tomba', fuoco=(0.0, 0.2), largo=1.6)
 def _(t):
-    t.raggi(0, 0.1, (1.0, 0.72, 0.30), 0.7, 13, 0.4, 1.6, 2, 0.48)
-    t.pezzo(pezzo('monaco_bronzo'), 0.0, -0.10, 1.98, toni=BRONZI, chiaro=1.12, filo=(1.0, 0.66, 0.24), forte=1.2)
-    t.stella(-0.34, 0.52, 0.30, ORO_C)
-    t.stella(0.42, -0.10, 0.22, ORO_C)
+    t.pezzo(pezzo('mie_busto'), 0.0, -0.10, 2.02, toni=[(0, (0.05, 0.05, 0.06)), (0.35, (0.26, 0.25, 0.26)), (0.7, (0.62, 0.58, 0.54)), (1, (1.0, 0.96, 0.88))], chiaro=1.1, filo=(1.0, 0.30, 0.16), forte=0.9)
+    # le catene che lo fasciano
+    for y0, y1 in ((-0.10, -0.52), (-0.62, -0.20)):
+        catena(t, (-1.05, y0), (1.05, y1), 11, 0.115, (0.50, 0.46, 0.44))
 
 
-@icona('meditazione', tema='cura', fuoco=(0.0, 0.1), largo=1.5)
+@icona('luna_sangue', tema='sangue', largo=1.6)
 def _(t):
-    t.alone(0, 0.10, 0.75, (0.40, 1.0, 0.70), 0.55)
-    t.onda(0, 0.08, 0.80, 0.030, (0.40, 1.0, 0.70), BIANCO)
-    t.onda(0, 0.08, 0.94, 0.014, (0.40, 1.0, 0.70), None, piena=0.7)
-    t.pezzo(pezzo('monaco_quieto'), 0.0, 0.06, 1.74, filo=(0.4, 1.0, 0.7), chiaro=1.08, forte=1.2)
-    t.loto(0.0, -1.02, 0.56, GIADE, [(0, (0.02, 0.20, 0.16)), (0.6, (0.10, 0.52, 0.40)), (1, (0.60, 0.96, 0.74))])
+    r = np.hypot(X, Y)
+    luna(t, 0, 0, 0.72)
+    morso = liscio(0.70, 0.66, np.hypot(X - 0.30, Y - 0.20))
+    t.buio(0.90 * morso * liscio(0.80, 0.70, r))
+    t.falce(0, 0, 0.74, 96, 320, 0.10, ROSSO, AVORIO, seme=3, coda=0.3)
+    for x, y, q in ((-0.42, -0.86, 0.075), (-0.10, -0.92, 0.100), (0.22, -0.84, 0.065)):
+        t.goccia(x, y, q, (0.92, 0.05, 0.04))
 
 
-@icona('respiro_drago', tema='chi', largo=1.6)
+@icona('patto_sangue', tema='sangue', fuoco=(0.0, 0.0), largo=1.5)
 def _(t):
-    t.alone(0, 0, 0.8, (1.0, 0.50, 0.10), 0.5)
-    fiamme(t, 0, 0, 0.52, 13, 0.56, 0.21, 4, piega=0.9)
-    t.alone(0, 0, 0.44, (1.0, 0.66, 0.20), 0.5)
-    t.pezzo(pezzo('draghetto'), 0.0, 0.0, 0, largo=1.86, toni=[(0, (0.16, 0.03, 0.01)), (0.3, (0.62, 0.22, 0.03)), (0.62, (1.0, 0.70, 0.18)), (1, (1.0, 0.97, 0.76))], chiaro=1.05, filo=(1.0, 0.6, 0.14), forte=1.2, bordo=0.95)
+    # una goccia grande, e dentro il teschio che la reclama
+    t.raggi(0, -0.1, ROSSO, 0.7, 11, 0.3, 1.6, 4, 0.46)
+    t.goccia(0.0, -0.18, 0.62, (0.80, 0.03, 0.03), 0, 1.9)
+    t.pezzo(pezzo('teschio_fronte'), 0.0, -0.26, 0.78, toni=[(0, (0.18, 0.0, 0.0)), (0.4, (0.62, 0.16, 0.12)), (0.8, (1.0, 0.74, 0.60)), (1, (1.0, 0.95, 0.88))], bordo=0.4, a=0.92)
+    for x, y, q in ((-0.70, 0.36, 0.090), (0.72, 0.30, 0.080), (0.62, -0.72, 0.060), (-0.66, -0.66, 0.065)):
+        t.goccia(x, y, q, (0.92, 0.05, 0.04))
 
 
-@icona('drago_celeste', tema='chi', fuoco=(0.1, 0.2), largo=1.6, suprema=True)
+@icona('ali_corvo', tema='sangue', fuoco=(0.0, 0.1), largo=1.6)
 def _(t):
-    t.raggi(0.1, 0.1, (1.0, 0.80, 0.34), 1.0, 13, 0.3, 1.7, 2, 0.42)
-    t.pezzo(pezzo('drago_oro'), 0.0, 0.02, 1.82, toni=creta(ORI), chiaro=1.0, filo=(1.0, 0.66, 0.18), forte=1.3, bordo=0.95)
-    nubi = [(-0.92, -0.76, 0.34), (0.92, -0.80, 0.32), (-0.46, -0.96, 0.30), (0.46, -0.98, 0.30), (0.0, -1.06, 0.26)]
-    t.fumo(nubi, (1.0, 0.92, 0.70), (0.56, 0.24, 0.08), 2, 0.95, orlo=(1.0, 0.8, 0.4))
+    luna(t, 0, 0.14, 0.66)
+    for s in (False, True):
+        q = 1 if s else -1
+        t.pezzo(pezzo('ala'), -0.56 * q, 0.16, 0, largo=1.16, gira=16 * q, toni=NERI, chiaro=1.0, filo=(1.0, 0.16, 0.08), forte=0.7, specchia=not s, bordo=0.7)
+    t.pezzo(pezzo('teschio_corvo'), 0.0, -0.16, 1.40, filo=(1.0, 0.24, 0.12), forte=1.3)
 
 
-@icona('onda_ardente', tema='chi', fuoco=(0.2, 0.0))
+@icona('luna_rossa', tema='sangue', largo=1.7)
 def _(t):
-    t.pezzo(pezzo('cavallo_monaco'), -0.42, -0.16, 1.62, filo=(1.0, 0.62, 0.18), chiaro=1.1)
-    fiamme(t, -1.05, -0.40, 1.44, 9, 0.52, 0.17, 3, -38, 62, 0.5)
-    t.falce(-1.05, -0.40, 1.60, -46, 66, 0.17, ARANCIO, ORO_C, seme=2, coda=0.25)
+    t.raggi(0, 0, ROSSO, 0.9, 15, 0.4, 1.7, 3, 0.45)
+    luna(t, 0, 0, 0.74)
+    t.onda(0, 0, 0.755, 0.020, (1.0, 0.40, 0.20), AVORIO, forza=0.9)
+    for x, y, h, g in ((-0.42, 0.10, 0.40, 14), (0.20, 0.34, 0.30, -10), (0.36, -0.22, 0.34, 6)):
+        # tre corvi che le passano davanti
+        for s in (-1, 1):
+            t.falce(x + s * h * 0.42, y - h * 0.30, h * 0.52, 90 + 72 * s, 90 - 66 * s, 0.34, (0.03, 0.01, 0.02), (0.02, 0.0, 0.01), gira=g, seme=3, coda=0.3, forza=0.4)
+
+
+@icona('grande_messe', tema='sangue', fuoco=(0.0, 0.3), largo=1.6, suprema=True)
+def _(t):
+    luna(t, 0.0, 0.30, 0.78)
+    t.falce(-0.10, -0.55, 1.42, 160, 8, 0.20, ROSSO, AVORIO, seme=2, coda=0.5)
+    t.pezzo(pezzo('mie_viso'), 0.0, -0.22, 1.86, filo=(1.0, 0.24, 0.12), chiaro=1.12, forte=1.5)
+    t.fumo([(-0.92, -0.76, 0.34), (0.92, -0.80, 0.32), (-0.46, -0.98, 0.30), (0.46, -1.0, 0.30), (0.0, -1.08, 0.26)], (0.66, 0.08, 0.06), (0.10, 0.01, 0.02), 2, 0.95, orlo=(1.0, 0.24, 0.12))
+
+
+@icona('solco', tema='sangue', fuoco=(0.2, 0.0))
+def _(t):
+    t.pezzo(pezzo('cavallo_mietitore'), -0.36, -0.16, 1.66, filo=(1.0, 0.26, 0.12), chiaro=1.35)
+    t.falce(-1.05, -0.40, 1.74, -46, 66, 0.20, ROSSO, AVORIO, seme=2, coda=0.25)
     t.ferro()
 
 
-@icona('zoccoli_fiamma', tema='chi', fuoco=(0.0, -0.4), pennellata=8, largo=1.5)
+@icona('zoccoli_pira', tema='sangue', fuoco=(0.0, -0.4), pennellata=8, largo=1.5)
 def _(t):
     for x, h, g, k in ((-0.72, 0.85, 14, 1), (-0.44, 0.62, 24, 2), (-0.10, 0.50, 20, 3), (0.24, 0.62, 16, 4), (0.62, 0.92, 12, 5), (0.88, 0.60, 6, 6)):
-        t.lingua(x, -0.92, h, 0.20, g, 0.4, k)
-    t.pezzo(pezzo('galoppo_monaco'), 0.0, 0.16, 0, largo=1.92, filo=(1.0, 0.62, 0.18), chiaro=1.15, forte=1.1)
+        t.lingua(x, -0.92, h, 0.20, g, 0.4, k, BRACI)
+    t.pezzo(pezzo('galoppo_mietitore'), 0.0, 0.14, 0, largo=1.92, filo=(1.0, 0.26, 0.12), chiaro=1.35, forte=1.2)
     for x, h, g, k in ((-0.62, 0.42, 20, 7), (0.40, 0.46, 18, 8), (0.72, 0.40, 14, 9), (-0.30, 0.30, 16, 10)):
-        t.lingua(x, -0.94, h, 0.15, g, 0.4, k)
+        t.lingua(x, -0.94, h, 0.15, g, 0.4, k, BRACI)
     t.ferro()
 
 
-@icona('balzo_gru', tema='chi', fuoco=(0.0, 0.2), largo=1.5)
+@icona('calata_boia', tema='sangue', fuoco=(0.0, 0.2), largo=1.5)
 def _(t):
-    ali = [(0, (0.60, 0.08, 0.02)), (0.4, (1.0, 0.40, 0.06)), (0.75, (1.0, 0.80, 0.28)), (1, (1.0, 0.98, 0.80))]
-    t.pezzo(pezzo('ala'), -0.34, 0.46, 0, largo=1.25, gira=14, toni=creta(ali), chiaro=1.0, filo=(1.0, 0.5, 0.1), specchia=True)
-    t.pezzo(pezzo('galoppo_monaco'), 0.02, -0.04, 0, largo=1.86, gira=16, filo=(1.0, 0.62, 0.18), chiaro=1.15)
-    t.falce(0.1, -1.55, 1.45, 150, 40, 0.10, ARANCIO, ORO_C, seme=2, coda=0.4)
-    t.stella(0.80, 0.52, 0.34, ORO_C)
+    t.falce(0.55, 0.62, 1.56, 172, 262, 0.26, ROSSO, AVORIO, seme=2, coda=0.4)
+    t.pezzo(pezzo('mie_balzo'), 0.10, 0.06, 1.80, -10, specchia=True, filo=(1.0, 0.26, 0.12), chiaro=1.25, forte=1.2)
+    t.crepa((-0.30, -0.80), (0.95, -0.92), ROSSO, 3, 0.026, 0.16, 2)
     t.ferro()
 
 
-@icona('ruota_sole', tema='chi', largo=1.6)
+@icona('ruota_falci', tema='sangue', largo=1.6)
 def _(t):
-    t.alone(0, 0, 0.9, (1.0, 0.50, 0.08), 0.6)
-    fiamme(t, 0, 0, 0.60, 14, 0.52, 0.17, 3, piega=1.3)
-    t.onda(0, 0, 0.62, 0.075, (0.94, 0.56, 0.12), ORO_C)
-    for k in range(8):
-        a = np.radians(45 * k + 12)
-        t.tratto([(np.cos(a) * 0.20, np.sin(a) * 0.20), (np.cos(a) * 0.60, np.sin(a) * 0.60)], 0.050, 0.030, (0.96, 0.60, 0.14), ORO_C, 0.2)
-    t.sfera(0, 0, 0.23, (1.0, 1.0, 0.82), (1.0, 0.80, 0.26), (0.94, 0.40, 0.05), 3, (1.0, 0.6, 0.16), 0.7, riflesso=0)
+    t.alone(0, 0, 0.8, ROSSO, 0.45)
+    for k in range(3):
+        a = 120 * k + 20
+        t.falce(0, 0, 0.98, a + 118, a + 22, 0.18, ROSSO, AVORIO, seme=k, coda=0.5, forza=0.85)
+        t.pezzo(pezzo('falce'), np.cos(np.radians(a)) * 0.42, np.sin(np.radians(a)) * 0.42, 1.22, a - 90, filo=(1.0, 0.24, 0.12), chiaro=1.45, forte=0.8)
+    t.pezzo(pezzo('teschio_fronte'), 0, 0, 0.46, filo=(1.0, 0.3, 0.16))
     t.ferro()
 
 
-# ==================================================================== il Mistico
-CIELI = [(0, (0.10, 0.20, 0.55)), (0.4, (0.40, 0.70, 1.0)), (0.75, (0.86, 0.98, 1.0)), (1, BIANCO)]
+# ==================================================================== il Negromante
+VERDE = (0.46, 1.0, 0.22)
+VERDE_C = (0.88, 1.0, 0.62)
+ANIME = [(0, (0.02, 0.16, 0.03)), (0.3, (0.10, 0.56, 0.08)), (0.65, (0.52, 1.0, 0.26)), (1, (0.96, 1.0, 0.82))]
+FANTASMI = [(0, (0.01, 0.07, 0.02)), (0.4, (0.06, 0.34, 0.08)), (0.75, (0.34, 0.92, 0.24)), (1, (0.90, 1.0, 0.70))]
 
 
-@icona('benedizione_astri', tema='cielo', fuoco=(0.0, 0.3), largo=1.6)
+@icona('aura_anime', tema='tomba', fuoco=(0.0, 0.3), largo=1.6)
 def _(t):
-    t.raggi(0, 0.25, (0.60, 0.84, 1.0), 0.7, 11, 0.4, 1.6, 1, 0.48)
-    t.pezzo(pezzo('mistico_busto'), 0.0, -0.18, 1.80, filo=(0.55, 0.85, 1.0), forte=1.1)
-    for k, g in enumerate(range(-20, 201, 44)):
+    t.raggi(0, 0.25, VERDE, 0.6, 11, 0.4, 1.6, 1, 0.48)
+    for g in (150, 90, 30):
         a = np.radians(g)
-        t.stella(np.cos(a) * 0.86, 0.10 + np.sin(a) * 0.80, 0.24 if k % 2 else 0.32, ORO_C if k % 2 else (0.8, 0.94, 1.0))
+        t.lingua(np.cos(a) * 0.80, 0.02 + np.sin(a) * 0.70, 0.46, 0.13, 0, 0.3, g, ANIME, a=0.8)
+    t.pezzo(pezzo('neg_busto'), 0.0, -0.16, 1.86, filo=(0.46, 1.0, 0.24), chiaro=1.1, forte=1.2)
+    for g, s in ((196, False), (344, True)):
+        a = np.radians(g)
+        t.pezzo(pezzo('teschio_rado'), np.cos(a) * 0.78, -0.20 + np.sin(a) * 0.40, 0.42, specchia=s, toni=FANTASMI, chiaro=1.1, filo=VERDE, bordo=0.3)
 
 
-@icona('dardo_luce', tema='luce', fuoco=(0.3, 0.3), pennellata=45)
+@icona('dardo_osso', tema='tomba', fuoco=(0.3, 0.3), pennellata=45)
 def _(t):
-    t.lingua(0.50, 0.50, 2.0, 0.26, 135, 0.0, 3, [(0, (0.60, 0.26, 0.02)), (0.3, (1.0, 0.62, 0.12)), (0.65, (1.0, 0.90, 0.46)), (1, BIANCO)])
-    t.alone(0.24, 0.24, 0.55, (1.0, 0.88, 0.5), 0.7)
-    t.pezzo(pezzo('cristallo'), 0.22, 0.22, 1.62, -45, toni=[(0, (0.62, 0.32, 0.04)), (0.45, (1.0, 0.80, 0.30)), (0.8, (1.0, 0.97, 0.76)), (1, BIANCO)], chiaro=1.05, filo=(1.0, 0.86, 0.44), forte=1.2)
-    t.stella(0.62, 0.62, 0.56, ORO_C)
+    t.lingua(0.40, 0.40, 2.0, 0.24, 135, 0.0, 3, ANIME)
+    t.pezzo(pezzo('costola'), 0.16, 0.16, 1.70, -52, filo=VERDE, chiaro=1.05, forte=1.4)
+    t.scintille(12, 0.6, 0.6, 0.1, 0.5, VERDE, 5, 0.12, 0.016, 0, 90)
 
 
-@icona('lancia_luce', tema='luce', fuoco=(0.2, 0.2), pennellata=45)
+@icona('teschio_urlante', tema='tomba', fuoco=(0.2, 0.0), largo=1.5)
 def _(t):
-    for d in (-0.30, 0.30):
-        t.tratto([(-1.0 + d, -1.0 - d), (0.30 + d, 0.30 - d)], 0.002, 0.026, ORO, ORO_C, 0.5)
-    t.onda(0.40, 0.40, 0.46, 0.036, ORO, ORO_C, 0.34, -45)
-    t.pezzo(pezzo('lancia'), 0.0, 0.0, 2.45, -45, toni=creta(ORI), chiaro=1.0, filo=(1.0, 0.86, 0.44), forte=1.5, bordo=0.9)
-    t.stella(0.80, 0.80, 0.46, ORO_C)
+    fiamme(t, 0.12, -0.06, 0.40, 9, 1.05, 0.34, 3, 60, 250, 0.4, ANIME)
+    t.pezzo(pezzo('teschio_urlo'), 0.10, -0.04, 1.50, 6, specchia=True, filo=VERDE, chiaro=1.0, forte=1.3)
 
 
-@icona('passo_luce', tema='luce', fuoco=(0.2, 0.0), largo=1.6)
+@icona('lancia_osso', tema='tomba', fuoco=(0.0, -0.4), largo=1.5)
 def _(t):
-    p = pezzo('mistico_passo')
-    for x, a in ((-0.62, 0.30), (-0.34, 0.50)):
-        t.pezzo(p, x, 0.0, 1.62, toni=[(0, (0.60, 0.34, 0.06)), (0.5, (1.0, 0.76, 0.32)), (1, (1.0, 0.96, 0.76))], chiaro=1.1, bordo=0.1, a=a)
-    t.pezzo(p, 0.14, 0.0, 1.76, filo=(1.0, 0.90, 0.55), forte=1.5)
-    t.scintille(16, -0.6, 0.0, 0.2, 0.7, ORO_C, 4, 0.12, 0.014, 100, 260)
-    t.stella(0.62, 0.56, 0.36, ORO_C)
+    # le costole escono dalla terra come lance
+    t.alone(0, -0.80, 0.8, VERDE, 0.8, 0.5)
+    for x, h, g, s in ((-0.62, 1.05, 14, False), (0.62, 1.05, -14, True), (-0.30, 1.40, 6, False), (0.34, 1.36, -8, True), (0.02, 1.86, 0, False)):
+        t.pezzo(pezzo('costola'), x, -0.96 + h * 0.5, h, g, specchia=s, filo=VERDE, chiaro=1.0, forte=0.9)
+    for x, h, g in ((-0.80, 0.42, 20), (0.80, 0.42, -20), (-0.28, 0.34, 8), (0.30, 0.34, -8)):
+        t.pezzo(pezzo('lastra_a' if x < 0 else 'lastra_b'), x, -0.92, h, g, toni=[(0, (0.03, 0.03, 0.02)), (0.6, (0.24, 0.21, 0.15)), (1, (0.62, 0.70, 0.42))], filo=VERDE, forte=0.5)
 
 
-@icona('sigillo_silenzio', tema='cielo', fuoco=(0.0, 0.1), largo=1.4)
+@icona('passo_nebbia', tema='tomba', fuoco=(0.2, 0.0), largo=1.6)
 def _(t):
-    # un cartiglio di carta che arde di fuoco azzurro; i segni non sono di nessuna lingua
-    azzurro = [(0, (0.02, 0.10, 0.50)), (0.25, (0.08, 0.36, 1.0)), (0.6, (0.46, 0.84, 1.0)), (1, BIANCO)]
-    for x, y, h, g, k in ((-0.50, -0.50, 0.9, 16, 1), (0.50, -0.50, 0.9, -16, 2), (-0.44, 0.10, 0.9, 12, 3), (0.44, 0.10, 0.9, -12, 4), (-0.16, 0.50, 0.62, 6, 5), (0.18, 0.50, 0.66, -6, 6)):
-        t.lingua(x, y, h, 0.22, g, 0.3 if x > 0 else -0.3, k, azzurro)
-    u, v = giro(X, Y, 6)
-    u = u + 0.035 * np.sin(v * 3.2 + 0.6)
-    rosa = (fbm(X * 9, Y * 9, 2) - 0.5) * 0.05
-    e = np.minimum(0.44 - np.abs(u), 0.82 - np.abs(v)) + rosa
-    t.buio(0.8 * liscio(-0.07, 0.0, e))
-    carta = 0.62 + 0.26 * liscio(-0.5, 0.4, -u + v * 0.4) + (fbm(u * 5, v * 9, 3) - 0.5) * 0.30 - 0.5 * liscio(0.10, 0.0, e)
-    t.sopra(scala(np.clip(carta, 0, 1), [(0, (0.36, 0.24, 0.14)), (0.4, (0.80, 0.66, 0.42)), (0.8, (0.98, 0.91, 0.72)), (1, (1.0, 0.98, 0.90))]), liscio(0.0, 0.012, e))
-    cornice = np.abs(np.minimum(0.44 - np.abs(u), 0.82 - np.abs(v)) - 0.075)
-    t.sopra((0.74, 0.13, 0.10), liscio(0.016, 0.006, cornice) * (e > 0.02) * 0.95)
-
-    def segno(punti, w):
-        q = [(px * np.cos(np.radians(6)) - py * np.sin(np.radians(6)), px * np.sin(np.radians(6)) + py * np.cos(np.radians(6))) for px, py in punti]
-        t.tratto(q, w, w * 0.45, (0.70, 0.08, 0.07), None, 0.0)
-    r = np.hypot(u, v - 0.40)
-    t.sopra((0.70, 0.08, 0.07), liscio(0.036, 0.020, np.abs(r - 0.17)) * (e > 0.05))
-    segno([(-0.24, 0.40), (0.25, 0.40)], 0.034)                       # il cerchio della bocca, chiuso da una riga
-    segno([(0.0, 0.16), (0.02, -0.62)], 0.036)
-    segno([(-0.24, 0.02), (0.22, 0.06)], 0.034)
-    segno([(-0.20, -0.18), (0.18, -0.14)], 0.028)
-    segno([(-0.06, -0.26), (-0.26, -0.56)], 0.030)
-    segno([(0.06, -0.26), (0.26, -0.54)], 0.030)
+    p = pezzo('neg_passo')
+    for x, a in ((-0.60, 0.34), (-0.30, 0.55)):
+        t.pezzo(p, x, 0.0, 1.62, specchia=True, toni=FANTASMI, chiaro=1.15, bordo=0.1, a=a)
+    t.pezzo(p, 0.16, 0.0, 1.76, specchia=True, filo=VERDE, chiaro=1.15, forte=1.4)
+    t.fumo([(-0.90, -0.62, 0.36), (-0.52, -0.86, 0.34), (-0.10, -0.98, 0.28), (0.42, -1.0, 0.26), (0.88, -0.94, 0.28)], (0.52, 0.72, 0.42), (0.05, 0.10, 0.05), 3, 0.92, orlo=VERDE)
 
 
-@icona('tocco_curativo', 'benedizione', tema='cura', fuoco=(0.0, 0.0), largo=1.5)
+@icona('mano_sepolta', tema='tomba', fuoco=(0.0, -0.3), largo=1.5)
 def _(t):
-    t.raggi(0, -0.10, (0.50, 1.0, 0.74), 0.7, 11, 0.3, 1.6, 4, 0.46)
-    t.alone(0, 0.05, 0.62, (0.90, 1.0, 0.70), 0.7)
-    rosa = [(0, (0.10, 0.50, 0.38)), (0.35, (0.36, 0.90, 0.64)), (0.7, (0.86, 1.0, 0.84)), (1, BIANCO)]
-    t.loto(0.0, -0.60, 1.05, rosa, [(0, (0.04, 0.34, 0.26)), (0.5, (0.20, 0.74, 0.52)), (1, (0.74, 1.0, 0.80))])
-    t.alone(0, -0.05, 0.34, (1.0, 0.98, 0.72), 0.9)
-    t.stella(0.0, 0.10, 0.62, (1.0, 0.96, 0.72), BIANCO)
-    for x, y, r in ((-0.60, 0.50, 0.17), (0.62, 0.56, 0.15), (-0.30, 0.80, 0.12), (0.34, 0.84, 0.10)):
-        t.stella(x, y, r, (0.8, 1.0, 0.8))
+    t.raggi(0, -0.8, VERDE, 0.9, 11, 0.3, 2.0, 4, 0.46)
+    t.pezzo(pezzo('mano'), 0.0, 0.10, 1.66, 6, filo=VERDE, chiaro=1.02, forte=1.3)
+    for x, h, g in ((-0.62, 0.62, 24), (0.62, 0.62, -24), (-0.24, 0.40, 10), (0.26, 0.42, -10), (-0.94, 0.4, 30), (0.94, 0.4, -30)):
+        t.pezzo(pezzo('lastra_a' if x < 0 else 'lastra_b'), x, -0.86, h, g, toni=[(0, (0.03, 0.03, 0.02)), (0.6, (0.28, 0.24, 0.17)), (1, (0.66, 0.72, 0.44))], filo=VERDE, forte=0.6)
 
 
-@icona('collera_cielo', tema='tempesta', fuoco=(0.0, 0.6), largo=1.5, suprema=True)
+@icona('fauci_tomba', tema='tomba', fuoco=(0.0, -0.1), largo=1.5)
 def _(t):
-    t.alone(0, 0.80, 0.70, (1.0, 0.86, 0.46), 0.9)
-    t.raggi(0, 0.95, (1.0, 0.86, 0.50), 0.8, 13, 0.3, 2.1, 5, 0.46)
-    for x, y, h, g, a in ((-0.76, -0.10, 1.05, 170, 0.8), (0.78, -0.06, 1.05, 190, 0.8), (-0.40, -0.26, 1.35, 175, 0.95), (0.42, -0.22, 1.35, 185, 0.95), (0.0, -0.30, 1.72, 180, 1.0)):
-        t.pezzo(pezzo('lancia'), x, y, h, g, toni=creta(ORI), chiaro=1.0, filo=(1.0, 0.86, 0.44), forte=1.1 * a, a=a)
-    t.alone(0, -0.98, 0.5, (1.0, 0.9, 0.6), 0.9, 0.35)
-    nubi = [(-0.94, 0.74, 0.36), (0.94, 0.76, 0.36), (-0.60, 0.94, 0.32), (0.60, 0.96, 0.32)]
-    t.fumo(nubi, (0.92, 0.90, 0.96), (0.14, 0.14, 0.36), 2, orlo=(1.0, 0.86, 0.5), luce=(0.6, -0.5))
+    # le costole si chiudono attorno a chi ci sta in mezzo, come una bocca
+    t.alone(0, -0.15, 0.62, VERDE, 1.0)
+    fiamme(t, 0, -0.55, 0.10, 5, 1.0, 0.22, 2, 40, 140, 0.3, ANIME)
+    for x, h, g in ((0.40, 1.30, 4), (0.62, 1.52, -2), (0.84, 1.66, -10)):
+        t.pezzo(pezzo('costola'), x, -0.10 + 0.04 * h, h, g, specchia=False, filo=VERDE, forte=0.7)
+        t.pezzo(pezzo('costola'), -x, -0.10 + 0.04 * h, h, -g, specchia=True, filo=VERDE, forte=0.7)
+    t.fumo([(-0.70, -0.98, 0.30), (0.0, -1.06, 0.30), (0.70, -0.98, 0.30)], *TERRA, 5, 0.95, orlo=VERDE)
 
 
-@icona('dardi_astri', tema='cielo', fuoco=(0.3, 0.2), pennellata=18, largo=1.5)
+@icona('evoca_servi', tema='tomba', fuoco=(0.0, 0.1), largo=1.5)
 def _(t):
-    for x, y, h in ((0.18, 0.60, 0.86), (0.46, 0.06, 1.05), (0.20, -0.50, 0.86)):
-        t.lingua(x + 0.16, y + 0.04, 1.35, 0.13, 104, 0.0, 3, [(0, (0.04, 0.14, 0.60)), (0.3, (0.16, 0.50, 1.0)), (0.65, (0.60, 0.92, 1.0)), (1, BIANCO)])
-        t.pezzo(pezzo('cristallo'), x, y, h, -76, toni=CIELI, chiaro=1.05, filo=(0.5, 0.85, 1.0), forte=1.2)
-        t.stella(x + h * 0.40, y + h * 0.10, 0.26, ORO_C)
+    t.raggi(0, -0.6, VERDE, 0.7, 11, 0.3, 2.0, 7, 0.46)
+    for x, h, a in ((-0.56, 1.40, 0.9), (0.60, 1.40, 0.9)):
+        t.pezzo(pezzo('scheletro'), x, 0.06, h, specchia=x > 0, filo=VERDE, chiaro=0.82, forte=0.8, a=a)
+    t.pezzo(pezzo('scheletro'), 0.04, 0.0, 1.76, filo=VERDE, chiaro=1.05, forte=1.3)
+    t.fumo([(-0.80, -0.96, 0.32), (-0.30, -1.04, 0.28), (0.26, -1.04, 0.28), (0.80, -0.96, 0.32)], (0.46, 0.60, 0.36), (0.05, 0.09, 0.05), 3, 0.92, orlo=VERDE)
+
+
+@icona('trasfusione', 'benedizione', tema='tomba', fuoco=(0.0, 0.1), largo=1.5)
+def _(t):
+    # la vita passa di mano: il sangue scende, l'anima sale
+    t.alone(0, 0.20, 0.60, VERDE, 0.8)
+    fiamme(t, 0, 0.16, 0.24, 9, 0.52, 0.20, 5, 20, 160, 0.5, ANIME)
+    t.goccia(0.0, 0.26, 0.34, (0.92, 0.05, 0.05), 0, 2.0)
+    t.stella(-0.10, 0.34, 0.26, (1.0, 0.8, 0.7))
+    for q in (-1, 1):
+        t.pezzo(pezzo('mano'), 0.44 * q, -0.52, 1.10, 34 * q, specchia=q < 0, filo=VERDE, forte=1.0)
+
+
+@icona('gabbia_ossa', 'scudo', tema='tomba', largo=1.5)
+def _(t):
+    t.alone(0, 0.06, 0.62, VERDE, 1.0)
+    t.sfera(0, 0.08, 0.26, (1.0, 1.0, 0.86), (0.56, 1.0, 0.30), (0.06, 0.36, 0.06), 3, VERDE, 0.6, riflesso=0)
+    t.pezzo(pezzo('gabbia'), 0.0, 0.0, 1.86, filo=VERDE, chiaro=1.05, forte=1.3, bordo=0.5)
+
+
+@icona('ora_morti', tema='tomba', largo=1.6)
+def _(t):
+    # un orologio di teschi, con due ossa per lancette: manca un minuto
+    t.raggi(0, 0, VERDE, 0.6, 13, 0.3, 1.5, 4, 0.46)
+    t.onda(0, 0, 0.76, 0.050, (0.40, 0.30, 0.14), (0.86, 0.72, 0.42))
+    for k in range(12):
+        a = np.radians(30 * k)
+        if k % 3 == 0:
+            t.pezzo(pezzo('teschio_fronte'), np.sin(a) * 0.76, np.cos(a) * 0.76, 0.42, filo=VERDE, forte=0.8)
+        else:
+            t.sfera(np.sin(a) * 0.76, np.cos(a) * 0.76, 0.050, (1.0, 0.95, 0.8), (0.76, 0.68, 0.50), (0.2, 0.15, 0.1), k, None, 0.2)
+    t.pezzo(pezzo('osso'), -0.05, 0.24, 0.62, 12, filo=VERDE, forte=0.8)
+    t.pezzo(pezzo('osso'), -0.14, 0.12, 0.44, 48, filo=VERDE, forte=0.8)
+    t.sfera(0, 0, 0.085, (1.0, 1.0, 0.8), (0.56, 1.0, 0.30), (0.06, 0.36, 0.06), 2, VERDE, 0.3)
+
+
+@icona('signore_ossa', tema='tomba', fuoco=(0.0, 0.3), largo=1.6, suprema=True)
+def _(t):
+    t.raggi(0, 0.2, VERDE, 1.0, 13, 0.3, 1.8, 5, 0.44)
+    fiamme(t, 0, 0.16, 0.50, 11, 0.62, 0.24, 2, 10, 170, 0.4, ANIME)
+    for q in (-1, 1):
+        t.pezzo(pezzo('mano'), 0.78 * q, -0.34, 1.06, 14 * q, specchia=q < 0, filo=VERDE, forte=0.9, chiaro=0.9)
+    t.pezzo(pezzo('teschio_fronte'), 0.0, 0.12, 1.52, filo=VERDE, chiaro=1.05, forte=1.5)
+    t.fumo([(-0.86, -0.92, 0.32), (0.86, -0.92, 0.32), (-0.34, -1.02, 0.30), (0.34, -1.02, 0.30)], (0.46, 0.62, 0.34), (0.05, 0.10, 0.04), 2, 0.95, orlo=VERDE)
+
+
+@icona('teschio_cometa', tema='tomba', fuoco=(0.35, -0.35), pennellata=45, largo=1.7)
+def _(t):
+    for d, l, w in ((-0.24, 1.7, 0.22), (0.24, 1.7, 0.22), (0.0, 2.2, 0.40)):
+        t.lingua(0.30 + d * 0.7, -0.26 + d * 0.7, l, w, 45, 0.1, 4, ANIME)
+    t.pezzo(pezzo('teschio_urlo'), 0.24, -0.26, 1.16, 24, specchia=False, filo=VERDE, chiaro=1.05, forte=1.4)
+    t.scintille(12, 0.30, -0.30, 0.55, 0.9, VERDE, 3, 0.14, 0.016, 200, 420)
     t.ferro()
 
 
-@icona('velo_stelle', tema='cielo', fuoco=(0.1, 0.2), largo=1.6)
+@icona('dardi_ossa', tema='tomba', fuoco=(0.3, 0.2), pennellata=18, largo=1.5)
 def _(t):
-    t.pezzo(pezzo('cavallo_mistico'), -0.06, -0.20, 1.58, filo=(0.55, 0.85, 1.0), forte=1.1)
+    for x, y, h in ((0.18, 0.60, 0.92), (0.40, 0.06, 1.14), (0.20, -0.50, 0.92)):
+        t.lingua(x + 0.10, y + 0.02, 1.40, 0.13, 104, 0.0, 3, ANIME)
+        t.pezzo(pezzo('costola'), x, y, h, -76, filo=VERDE, forte=1.1)
+    t.ferro()
+
+
+@icona('velo_anime', tema='tomba', fuoco=(0.1, 0.2), largo=1.6)
+def _(t):
+    t.pezzo(pezzo('cavallo_negromante'), -0.06, -0.20, 1.58, filo=VERDE, forte=1.1)
     r = np.hypot(X, Y + 0.30) / 1.08
     velo = liscio(0.70, 1.0, r) * liscio(1.0, 0.985, r)
-    t.luce((0.40, 0.76, 1.0), velo * 0.9)
-    t.onda(0.0, -0.30, 1.08, 0.026, (0.5, 0.85, 1.0), BIANCO, 1.0, 0, 0, 180)
-    for g, q in ((22, 0.20), (48, 0.28), (74, 0.18), (100, 0.32), (128, 0.20), (154, 0.26)):
-        t.stella(np.cos(np.radians(g)) * 0.98, -0.30 + np.sin(np.radians(g)) * 0.98, q, ORO_C if q > 0.24 else (0.8, 0.94, 1.0))
+    t.luce((0.40, 1.0, 0.26), velo * 0.8)
+    t.onda(0.0, -0.30, 1.08, 0.022, VERDE, VERDE_C, 1.0, 0, 0, 180)
+    for g, q in ((34, 0.32), (74, 0.28), (110, 0.32), (148, 0.28)):
+        t.pezzo(pezzo('teschio_rado'), np.cos(np.radians(g)) * 0.94, -0.30 + np.sin(np.radians(g)) * 0.96, q, toni=FANTASMI, chiaro=1.2, filo=VERDE, bordo=0.3)
     t.ferro()
 
 
-@icona('pioggia_stelle', tema='cielo', fuoco=(0.0, 0.3), pennellata=60, largo=1.6)
+@icona('pioggia_ossa', tema='tomba', fuoco=(0.0, 0.3), pennellata=60, largo=1.6)
 def _(t):
-    for x, y, l, r in ((-0.62, 0.32, 0.8, 0.22), (0.70, 0.46, 0.8, 0.22), (0.06, 0.52, 0.7, 0.20), (-0.30, -0.30, 1.2, 0.38), (0.44, -0.18, 1.1, 0.34), (0.10, -0.72, 1.3, 0.30)):
-        t.lingua(x, y, l, r * 0.40, -28, 0.0, 2, [(0, (0.06, 0.16, 0.66)), (0.3, (0.20, 0.56, 1.0)), (0.65, (0.70, 0.94, 1.0)), (1, BIANCO)])
-        t.stella(x, y, r, ORO_C, BIANCO)
+    for k, (x, y, h, p) in enumerate(((-0.62, 0.42, 0.62, 'costola'), (0.70, 0.52, 0.62, 'osso'), (0.10, 0.62, 0.50, 'costola'), (-0.34, -0.26, 1.0, 'osso'), (0.46, -0.16, 0.96, 'costola'), (0.04, -0.66, 0.62, 'teschio_rado'))):
+        t.lingua(x, y, h * 1.5, h * 0.17, -28, 0.0, k, ANIME)
+        t.pezzo(pezzo(p), x, y, h, 152 if p != 'teschio_rado' else 10, filo=VERDE, forte=0.9)
     t.ferro()
 
 
@@ -968,12 +919,16 @@ def _(t):
 
 
 # ==================================================================== il foglio
-def dipingi(nome):
+def dipingi(nome, dove=None):
+    global PEZZI
+    if dove:                                  # su Windows ogni processo riparte da capo e la cartella non la sa
+        PEZZI = Path(dove)
     f, tema, fuoco, pennellata, largo, suprema = ICONE[nome]
     dentro, fuori, _ = TEMI[tema]
     t = Tela(dentro, fuori, fuoco, abs(hash_(nome)) % 6, pennellata, largo)
     f(t)
     c = t.finita()
+    c = antica(c)
     c = misto(c, pennella(c, 2), 0.55)
     k = N // LATO
     # in riga d'aria: un filo di luce in alto e d'ombra in basso dà lo spessore
@@ -982,6 +937,18 @@ def dipingi(nome):
     sf = np.stack([sfuma(p[..., q], 1.1) for q in range(3)], -1)
     p = np.clip(p + (p - sf) * 0.55, 0, 1)
     return nome, (np.clip(c, 0, 1) * 255 + 0.5).astype(np.uint8), (p * 255 + 0.5).astype(np.uint8)
+
+
+def antica(c):
+    """I colori di un mondo cupo: blu, viola e verdi spenti scendono verso la terra, le ombre si chiudono; il fuoco, il sangue e tutto quello che arde restano accesi."""
+    l = c @ np.array([0.30, 0.59, 0.11])
+    mx, mn = c.max(-1), c.min(-1)
+    sat = (mx - mn) / np.maximum(mx, 1e-3)
+    freddo = liscio(0.02, 0.30, np.maximum(c[..., 1], c[..., 2]) - c[..., 0] + 0.10 * sat)
+    acceso = liscio(0.55, 0.88, mx) * liscio(0.35, 0.65, sat)
+    via = misto(0.10, 0.42, freddo) * (1 - 0.8 * acceso)
+    c = misto(c, l[..., None] * np.array([1.06, 0.98, 0.84]), via[..., None])
+    return np.clip(c * (0.80 + 0.24 * liscio(0.15, 0.75, l))[..., None], 0, 1)
 
 
 def hash_(s):
@@ -996,8 +963,8 @@ def main():
     arg = sys.argv[1:]
     solo = arg[arg.index('--solo') + 1].split(',') if '--solo' in arg else list(ICONE)
     PEZZI = Path(arg[0]) if arg and not arg[0].startswith('--') else PEZZI
-    with ProcessPoolExecutor(2) as px:
-        fatte = list(px.map(dipingi, solo))
+    with ProcessPoolExecutor(int(arg[arg.index("--insieme") + 1]) if "--insieme" in arg else 2) as px:
+        fatte = list(px.map(dipingi, solo, [str(PEZZI)] * len(solo)))
     if '--prova' in arg:
         co = min(8, len(fatte))
         ri = -(-len(fatte) // co)
@@ -1019,9 +986,10 @@ def main():
     for i, (n, _g, piccola) in enumerate(fatte):
         out.paste(Image.fromarray(piccola), (i % co * LATO, i // co * LATO))
         celle[n] = i
+    celle.update({k: celle[v] for k, v in UGUALI.items() if v in celle})
     dove = RADICE / 'godot/texture/icone_tecniche.png'
     out.save(dove, optimize=True)
-    (RADICE / 'godot/dati/icone_tecniche.json').write_text(json.dumps({'lato': LATO, 'colonne': co, 'celle': celle, 'supreme': [n for n in celle if ICONE[n][5]]}, separators=(',', ':')) + '\n')
+    (RADICE / 'godot/dati/icone_tecniche.json').write_text(json.dumps({'lato': LATO, 'colonne': co, 'celle': celle, 'supreme': [n for n in celle if n in ICONE and ICONE[n][5]]}, separators=(',', ':')) + '\n')
     print(f'{len(fatte)} icone, {out.size[0]}×{out.size[1]}, {dove.stat().st_size / 1e6:.2f} MB')
 
 

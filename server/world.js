@@ -21,6 +21,7 @@ import { installaProve } from './prove.js';
 import { installaCielo } from './cielo.js';
 import { installaLuoghi } from './luoghi.js';
 import { installaMischia } from './mischia.js';
+import { installaServi } from './servi.js';
 import { installaIncursioni } from './incursioni.js';
 import { installaProvaTutto } from './provatutto.js';
 
@@ -398,7 +399,7 @@ export class World {
       kind: 'player', sess, ch, name: ch.name, cls: ch.cls, kingdom: ch.kingdom, lvl: ch.lvl,
       x: ch.x, z: ch.z, r: 0, hp: ch.hp, buffs: [], hots: [], dots: [], debuffs: [], cds: {},
       rtype: CLASSES[ch.cls].res, res: 0, rmax: 100, pts: 0, gcdUntil: 0, casting: null, chainIdx: 0, chainAt: 0,
-      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioResto: 0, slancioUntil: 0, sup: 0, waves: [], scie: [],
+      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioResto: 0, slancioUntil: 0, sup: 0, waves: [], scie: [], servi: null, ultimoColpito: 0,
       serie: 0, serieUntil: 0,
       nextAttack: 0, dead: false, known: new Map(), knownVis: new Map(), stunUntil: 0, slowUntil: 0,
       lastMoveAt: NOW(), lastCombat: 0, selfDirty: true, invDirty: true, resDirty: false, gm: !!sess.gm, online: true,
@@ -761,7 +762,7 @@ export class World {
       const c = p.casting;
       p.casting = null;
       this.send(p, { t: 'castend', ok: 1 });
-      this.resolveSkill(p, c.sid, c.tid, 0, c.peso);
+      this.resolveSkill(p, c.sid, this.chiRestaDi(p, c), 0, c.peso);
     }
     // ondate delle Tecniche Supreme
     if (p.waves.length && p.waves[0].at <= t) {
@@ -780,6 +781,7 @@ export class World {
       }
     }
     if (p.scie.length) this.tickScie(p, t);
+    if (p.servi) this.tickServi(p, t);
     // risorsa
     const R = RESOURCES[p.rtype], ooc = t - p.lastCombat > 6000, old = p.res;
     const inSerie = p.serie > 0 && t <= p.serieUntil;
@@ -1071,7 +1073,8 @@ export class World {
     if (crit) ev.c = 1;
     if (m.ab) ev.ab = m.ab;
     this.fx(tgt, ev);
-    this.applyDamage(tgt, m.dmg, src, opts.threat || 1);
+    if (src.kind === 'player' && !opts.servo) src.ultimoColpito = tgt.id;      // i servi del Negromante si gettano su di lui (server/servi.js)
+    this.applyDamage(tgt, m.dmg, src, opts.threat || 1, opts.servo);
     if (opts.post > 0 && tgt.postMax) this.colpisciPostura(tgt, opts.post);
     if (src.kind === 'player' && src.lifesteal && m.dmg > 0 && !src.dead) this.heal(src, m.dmg * src.lifesteal / 100, 'silent');
     return { crit, dmg: m.dmg };
@@ -1091,7 +1094,7 @@ export class World {
     return { dmg, ab };
   }
 
-  applyDamage(tgt, dmg, src, threat = 1) {
+  applyDamage(tgt, dmg, src, threat = 1, servo = false) {
     if (tgt.kind === 'mob') {
       if (tgt.hp <= 0) return;
       tgt.lastActive = NOW();
@@ -1102,7 +1105,7 @@ export class World {
         tgt.aggro.set(src.id, (tgt.aggro.get(src.id) || 0) + dmg * threat * (src.threat || 1));
         if (!tgt.target && tgt.state !== 'return') tgt.target = src.id;
         src.riparoFino = 0;          // appena entrato ma già all'attacco: niente più riparo
-        if (!tgt.chiamato) { tgt.chiamato = true; this.chiamaBranco(tgt, src); }
+        if (!tgt.chiamato && !servo) { tgt.chiamato = true; this.chiamaBranco(tgt, src); }
         src.lastCombat = NOW();
       }
       if (tgt.d.stone && tgt.hp > 0) this.stoneWaves(tgt, src);
@@ -1309,7 +1312,7 @@ export class World {
 
   playerDie(p, killer) {
     p.dead = true; p.hp = 0; p.deadAt = NOW();
-    p.buffs = []; p.hots = []; p.dots = []; p.waves = []; p.scie = []; p.debuffs = []; p.casting = null; p.pts = 0; p.shield = 0; p.serie = 0;
+    p.buffs = []; p.hots = []; p.dots = []; p.waves = []; p.scie = []; p.debuffs = []; if (p.servi) { p.servi = null; this.fx(p, { k: 'servi', s: p.id, n: 0 }); } p.casting = null; p.pts = 0; p.shield = 0; p.serie = 0;
     if (p.aura) { p.aura = null; this.fx(p, { k: 'aura', s: p.id, a: '' }); }
     p.mounted = false; p.mountUntil = 0; p.vis++;
     this.recalc(p);
@@ -1595,6 +1598,19 @@ export class World {
     this.resolveSkill(p, sid, tid, gcd);
   }
 
+  // Il bersaglio è caduto mentre si lanciava (l'ha finito un compagno, o un servo): il colpo passa al più vicino che ce l'ha con chi lancia.
+  chiRestaDi(p, c) {
+    const sk = SKILLS[c.sid], e = this.ents.get(c.tid);
+    if (!['strike', 'aoe_target'].includes(sk.type) || !c.tid || (e && this.canAttack(p, e))) return c.tid;
+    let scelto = c.tid, min = typeof sk.range === 'number' ? sk.range : 15;
+    for (const m of this.hostilesAround(p, p.x, p.z, min)) {
+      if (m.kind !== 'mob' || m.d.stone || !m.aggro.has(p.id)) continue;
+      const d = dist(p, m);
+      if (d < min) { min = d; scelto = m.id; }
+    }
+    return scelto;
+  }
+
   cancelCast(p) {
     p.casting = null;
     p.gcdUntil = Math.min(p.gcdUntil, NOW());
@@ -1718,6 +1734,7 @@ export class World {
       if (sk.bonusVs && tgt.dots.some(d => d.src === p.id && d.sid === sk.bonusVs.dot)) pct += sk.bonusVs.dmg;
       // Maestrie delle Vie
       if (sk.finale && mae.slancio) pct += mae.slancio * p.slancio;
+      if (sk.finale && mae.ferite) pct += mae.ferite * (1 - tgt.hp / tgt.maxHp);
       if (mae.distanza && dist(p, tgt) > mae.distanza.m) pct += mae.distanza.pct;
       if (mae.ritmo && sk.ruolo === 'accumulo' && p.ultimoBase && p.ultimoBase !== sid) pct += mae.ritmo;
       return pct;
@@ -1787,6 +1804,7 @@ export class World {
         if (ris) { for (const e of this.hostilesAround(p, target.x, target.z, COMBAT.risRaggio)) if (e !== target) { strikeOne(e); control(e); } fxd.x = r1(target.x); fxd.z = r1(target.z); }
         if (sk.interrupt) this.interrompi(p, target);
         control(target);
+        if (sk.tira) this.trascina(p, target, sk.tira, fxd);
         if (sk.dot && this.canAttack(p, target)) this.applyDot(p, target, sk, lvl, n, base, pctFor(target));
         fxd.d = target.id; offensive = true;
         break;
@@ -1832,6 +1850,7 @@ export class World {
       }
       case 'buff': {
         this.addBuff(p, sk.buff, lvl);
+        if (sk.servi) this.chiamaServi(p, sk, lvl, t);
         if (sk.risveglio) this.fx(p, { k: 'risveglio', s: p.id, a: sk.buff, ms: BUFFS[sk.buff].dur * 1000 });   // a tutti: il corpo arde finché dura
         if (sk.gruppo && p.party) {
           // potenziamenti di gruppo: anche i compagni vivi entro il raggio
@@ -1984,6 +2003,20 @@ export class World {
     this.fx(p, fxd);
   }
 
+  // Uncino (campo `tira`): il bersaglio finisce a `quanto` metri da chi lo ha preso, sulla linea fra i due. Chi è troppo
+  // grosso (boss, élite, obelischi, fantocci) o è già vicino resta dov'è.
+  trascina(p, e, quanto, fxd) {
+    if (!this.canAttack(p, e) || (e.kind === 'mob' && (e.d.boss || e.d.stone || e.d.dummy || e.postMax))) return;
+    const d = dist(p, e), stacco = quanto + this.radiusOf(e);
+    if (d <= stacco + 0.5) return;
+    const [x, z] = this.arrivoScatto(e, p.x + (e.x - p.x) / d * stacco, p.z + (e.z - p.z) / d * stacco);
+    fxd.fx = r1(e.x); fxd.fz = r1(e.z);
+    e.x = x; e.z = z;
+    fxd.tx = r1(x); fxd.tz = r1(z); fxd.tira = 1;
+    this.touch(e);
+    if (e.kind === 'player') this.send(e, { t: 'pos', x: r1(e.x), z: r1(e.z), r: r2(e.r || 0) });
+  }
+
   // Provocazione: il mostro mette p in cima alla sua minaccia (fantocci e pietre non hanno minaccia).
   provoca(p, m) {
     if (!m || m.kind !== 'mob' || m.d.dummy || m.d.stone || m.hp <= 0) return;
@@ -2056,7 +2089,7 @@ export class World {
     // (la Suprema ora ha una ricarica: i punti non la riempiono più)
   }
 
-  // Monaco: Pugno → Calcio → Palmo in ordine attiva la Forma Perfetta.
+  // Sequenze di tecniche (campo `chain` di una classe o di una Via): oggi nessuna ne ha.
   advanceChain(p, sid, t) {
     const c = CLASSES[p.cls];
     const chain = this.chainOf(p);
@@ -3091,5 +3124,6 @@ installaProve(World);
 installaCielo(World);
 installaLuoghi(World);
 installaMischia(World);
+installaServi(World);
 installaIncursioni(World);
 installaProvaTutto(World, makeEquip);

@@ -1,5 +1,5 @@
 // Prova del gioco in gruppo con bot WebSocket: tre giocatori (difensore della Montagna, guaritore della Benedizione,
-// Monaco del Loto per i danni) più due estranei (stesso regno senza gruppo, altro regno).
+// Mietitore del Salasso per i danni) più due estranei (stesso regno senza gruppo, altro regno).
 // Avvia da sé un server con un database temporaneo e verifica: inviti, accettazione, uscita, espulsione, capogruppo;
 // auree di classe (compagni nel raggio, uscita dal raggio o dal gruppo, `au` visto dagli altri, morte); cure
 // (alleato scelto, alleato più ferito, Grazia, Risonanza che cura il gruppo, scudo, maestria del Loto, niente cure agli
@@ -48,7 +48,7 @@ for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const db = new DB(DBF);
 // equipaggiamento del livello 40 di tutti: potenziamento e rarità (--equip 9,2); la misura parte da pezzi comuni +0
 const [EQ_UP, EQ_R] = String(opz('equip', MISURA ? '0,0' : '9,2')).split(',').map(Number);
-const ARMA = { lama: 'spada_40', mistico: 'bastone_40', monaco: 'pugni_40', ombra: 'pugnali_40' };
+const ARMA = { lama: 'spada_40', negromante: 'bastone_40', mietitore: 'falce_40', ombra: 'pugnali_40' };
 function eroe(account, nome, cls, regno, via, punti) {
   db.createAccount(account, 'prova');
   const c = newCharacter(nome, cls, regno, 'm');
@@ -63,8 +63,8 @@ function eroe(account, nome, cls, regno, via, punti) {
   db.createChar(account, c);
 }
 eroe('difensore', 'Roccia', 'lama', 'fenice', 'montagna', { vit: 78, str: 39 });
-eroe('guaritore', 'Giada', 'mistico', 'fenice', 'benedizione', { int: 78, vit: 39 });
-eroe('danno', 'Loto', 'monaco', 'fenice', 'loto', { str: 78, vit: 39 });
+eroe('guaritore', 'Giada', 'negromante', 'fenice', 'trapasso', { int: 78, vit: 39 });
+eroe('danno', 'Loto', 'mietitore', 'fenice', 'salasso', { str: 78, vit: 39 });
 eroe('estraneo', 'Estraneo', 'ombra', 'fenice', 'pugnali', { dex: 78, vit: 39 });
 eroe('straniero', 'Straniero', 'lama', 'tigre', 'fulmine', { str: 78, vit: 39 });
 db.save();
@@ -211,7 +211,7 @@ async function provaGruppo() {
   await invita(T, D);
   await H.finche(() => H.party && H.party.members.length === 3, 3000);
   const mm = H.party && H.party.members.find(m => m.id === D.id);
-  verifica(H.party && H.party.members.length === 3 && mm && mm.rmax > 0 && mm.mhp > 0 && mm.via === 'loto', `stato del gruppo visto dal guaritore: 3 membri con vita/risorsa (${mm && `${mm.hp}/${mm.mhp}, ${mm.rt} ${mm.res}/${mm.rmax}`})`);
+  verifica(H.party && H.party.members.length === 3 && mm && mm.rmax > 0 && mm.mhp > 0 && mm.via === 'salasso', `stato del gruppo visto dal guaritore: 3 membri con vita/risorsa (${mm && `${mm.hp}/${mm.mhp}, ${mm.rt} ${mm.res}/${mm.rmax}`})`);
   // solo il capo invita ed espelle
   H.manda({ t: 'pinv', id: E.id });
   const e2 = await H.forse(m => m.t === 'err', 2000);
@@ -221,7 +221,7 @@ async function provaGruppo() {
   // uscita
   D.manda({ t: 'pleave' });
   await T.finche(() => T.party && T.party.members.length === 2, 3000);
-  verifica(!D.party && T.party.members.length === 2, `uscita dal gruppo: il Monaco non ha più gruppo, ne restano ${T.party && T.party.members.length}`);
+  verifica(!D.party && T.party.members.length === 2, `uscita dal gruppo: il Mietitore non ha più gruppo, ne restano ${T.party && T.party.members.length}`);
   // espulsione
   await invita(T, D);
   T.manda({ t: 'pkick', id: D.id });
@@ -247,7 +247,7 @@ async function provaAuree() {
   let da = Date.now();
   verifica(await T.tecnica('grido_guerra') === 'ok' && await T.finche(() => T.buff('grido_guerra'), 2000), "Aura di Guerra accesa sul difensore");
   const hOk = await H.finche(() => H.buff('grido_guerra'), 3000), dOk = await D.finche(() => D.buff('grido_guerra'), 3000);
-  verifica(hOk && dOk, `aura ai compagni entro 15 m: guaritore ${hOk ? 'sì' : 'no'}, monaco ${dOk ? 'sì' : 'no'}`);
+  verifica(hOk && dOk, `aura ai compagni entro 15 m: guaritore ${hOk ? 'sì' : 'no'}, mietitore ${dOk ? 'sì' : 'no'}`);
   const visto = D.fxLog.find(f => f.at >= da && f.k === 'aura' && f.s === T.id && f.a === 'grido_guerra');
   verifica(visto, "il compagno vede l'aura accendersi (effetto `aura`)");
   // entrata in vista: `au` nelle informazioni del giocatore
@@ -268,14 +268,14 @@ async function provaAuree() {
   const viaG = await D.finche(() => !D.buff('grido_guerra'), 5000);
   verifica(viaG, "uscendo dal gruppo l'aura del compagno sparisce");
   await invita(T, D);
-  // aura senza gruppo (Monaco): resta solo sua
-  verifica(await D.tecnica('respiro_drago') === 'ok' && await D.finche(() => D.buff('respiro_drago'), 2000), 'Aura del Drago accesa sul monaco');
+  // aura senza gruppo (Mietitore): resta solo sua
+  verifica(await D.tecnica('ali_corvo') === 'ok' && await D.finche(() => D.buff('ali_corvo'), 2000), 'Aura del Drago accesa sul mietitore');
   await attesa(2500);
-  verifica(!T.buff('respiro_drago') && !H.buff('respiro_drago'), "l'Aura del Drago (senza raggio di gruppo) non passa ai compagni");
+  verifica(!T.buff('ali_corvo') && !H.buff('ali_corvo'), "l'Aura del Drago (senza raggio di gruppo) non passa ai compagni");
   // Aura degli Astri del guaritore: al difensore (entro 20 m)
-  await H.tecnica('benedizione_astri');
-  const astri = await T.finche(() => T.buff('benedizione_astri'), 3000);
-  verifica(astri && H.buff('benedizione_astri'), "Aura degli Astri: anche il difensore la riceve");
+  await H.tecnica('aura_anime');
+  const astri = await T.finche(() => T.buff('aura_anime'), 3000);
+  verifica(astri && H.buff('aura_anime'), "Aura degli Astri: anche il difensore la riceve");
   // spegnimento
   da = Date.now();
   await T.tecnica('grido_guerra');
@@ -294,8 +294,8 @@ async function provaAuree() {
   await rinasci(T);
   await tuttiA(RADURA.x, RADURA.z);
   verifica(!T.buff('grido_guerra') && !(H.ents.get(T.id) || {}).au, `dopo la rinascita l'aura resta spenta (anche per chi guarda)`);
-  await D.tecnica('respiro_drago');   // spegne quella del monaco
-  await H.tecnica('benedizione_astri'); // spegne quella del guaritore
+  await D.tecnica('ali_corvo');   // spegne quella del mietitore
+  await H.tecnica('aura_anime'); // spegne quella del guaritore
 }
 
 async function provaCure() {
@@ -309,7 +309,7 @@ async function provaCure() {
   await T.cmd('/vita 30');
   await attesa(300);
   let da = Date.now();
-  const r1 = await H.tecnica('tocco_curativo', T.id);
+  const r1 = await H.tecnica('trasfusione', T.id);
   await attesa(400);
   const c1 = H.cure(da, T.id);
   verifica(r1 === 'ok' && c1.length && pct(T) > 30, `cura sull'alleato scelto: ${r1}, +${c1.map(c => c.v).join('+')} (difensore al ${pct(T)}%)`);
@@ -319,40 +319,40 @@ async function provaCure() {
   await attesa(1100);
   da = Date.now();
   const f = fant();
-  const r2 = await H.tecnica('tocco_curativo', f.id);
+  const r2 = await H.tecnica('trasfusione', f.id);
   await attesa(400);
-  verifica(r2 === 'ok' && H.cure(da, D.id).length > 0, `con un nemico selezionato la cura va all'alleato più ferito (monaco al 40%): ${r2}`);
+  verifica(r2 === 'ok' && H.cure(da, D.id).length > 0, `con un nemico selezionato la cura va all'alleato più ferito (mietitore al 40%): ${r2}`);
   // Grazia: i danni dei colpi base curano il più ferito
   await D.cmd('/heal'); await T.cmd('/vita 50');
   await attesa(300);
   da = Date.now();
-  const r3 = await H.tecnica('dardo_luce', f.id);
+  const r3 = await H.tecnica('dardo_osso', f.id);
   await attesa(500);
   const g = H.cure(da, T.id);
   verifica(r3 === 'ok' && g.length > 0, `Grazia: il Dardo di Luce sul fantoccio cura il difensore ferito (+${g.map(c => c.v).join('+')})`);
   // Risonanza: la Sfera Celeste su 3+ nemici, poi la cura del finale vale per tutti gli alleati vicini al bersaglio
   await attesa(1100);
   await H.cmd('/heal');
-  await H.tecnica('sfera_celeste', f.id);
+  await H.tecnica('teschio_urlante', f.id);
   const ris = await H.finche(() => H.buff('risonanza'), 2000);
   await T.cmd('/vita 50'); await D.cmd('/vita 50');
   await attesa(1100);
   da = Date.now();
-  await H.tecnica('tocco_curativo', T.id);
+  await H.tecnica('trasfusione', T.id);
   await attesa(400);
-  verifica(ris && H.cure(da, T.id).length && H.cure(da, D.id).length, `Risonanza (${ris ? 'accesa' : 'spenta'}): il finale di cura cura difensore e monaco insieme`);
+  verifica(ris && H.cure(da, T.id).length && H.cure(da, D.id).length, `Risonanza (${ris ? 'accesa' : 'spenta'}): il finale di cura cura difensore e mietitore insieme`);
   // scudo sull'alleato
   await attesa(1100);
-  await H.tecnica('scudo_giada', T.id);
+  await H.tecnica('gabbia_ossa', T.id);
   const sc = await T.finche(() => T.me.shield > 0, 2000);
   verifica(sc, `Scudo di Giada sul difensore: ${T.me.shield} punti`);
-  // maestria del Loto: il finale cura il monaco
+  // maestria del Loto: il finale cura il mietitore
   await D.cmd('/vita 50'); await D.cmd('/risorsa');
   await attesa(200);
   da = Date.now();
-  const r4 = await D.tecnica('vortice_interiore', f.id);
+  const r4 = await D.tecnica('luna_sangue', f.id);
   await attesa(400);
-  verifica(r4 === 'ok' && D.cure(da, D.id).length > 0, `maestria Fiore di Loto: il Vortice Interiore cura il monaco (+${D.cure(da, D.id).map(c => c.v).join('+')})`);
+  verifica(r4 === 'ok' && D.cure(da, D.id).length > 0, `maestria Fiore di Loto: il Vortice Interiore cura il mietitore (+${D.cure(da, D.id).map(c => c.v).join('+')})`);
   // niente cure agli stranieri (altro regno), sì agli estranei del regno (fuori dall'arena)
   await S.tp(RADURA.x + 4, RADURA.z + 4);
   await E.tp(RADURA.x - 4, RADURA.z + 4);
@@ -360,13 +360,13 @@ async function provaCure() {
   await H.cmd('/heal'); await T.cmd('/heal'); await D.cmd('/heal');
   await attesa(1100);
   da = Date.now();
-  const rE = await H.tecnica('tocco_curativo', E.id);
+  const rE = await H.tecnica('trasfusione', E.id);
   await attesa(300);
   verifica(H.cure(da, E.id).length > 0, `fuori dall'arena si può curare chi è del proprio regno anche senza gruppo (${rE}, estraneo al ${pct(E)}%)`);
   await attesa(1100);
   await E.cmd('/heal');
   da = Date.now();
-  await H.tecnica('tocco_curativo', S.id);
+  await H.tecnica('trasfusione', S.id);
   await attesa(300);
   verifica(!H.cure(da, S.id).length, 'la cura scelta su uno straniero (altro regno) non lo cura');
   await E.cmd('/heal'); await S.cmd('/heal');
@@ -377,23 +377,23 @@ async function provaDifensore() {
   await formaGruppo();
   await tuttiA(RADURA.x, RADURA.z);
   for (const b of [T, H, D]) await b.cmd('/heal', 50);
-  // il monaco prende un'élite; il difensore la provoca con le Radici
+  // il mietitore prende un'élite; il difensore la provoca con le Radici
   await D.tp(RADURA.x + 20, RADURA.z);
   await D.cmd('/spawn tigre_smeraldo 1 0.5');
   await attesa(300);
   const el = D.vicino(e => e.k === 'm' && e.ty === 'tigre_smeraldo');
   for (let i = 0; i < 6; i++) { D.manda({ t: 'atk', id: el.id }); await attesa(300); }
   const sulD = await D.finche(() => D.colpi(0, x => x.s === el.id && x.d === D.id).length, 4000);
-  verifica(sulD, "l'élite attacca il monaco che l'ha colpita");
+  verifica(sulD, "l'élite attacca il mietitore che l'ha colpita");
   await T.tp(D.x - 3, D.z);
   const rr = await T.tecnica('radici_monte');
   const da = Date.now();
   await attesa(4500);
   const dopo = T.colpi(da + 300, x => x.s === el.id && x.v !== undefined);
   const suT = dopo.filter(x => x.d === T.id).length, suD = dopo.filter(x => x.d === D.id).length;
-  verifica(rr === 'ok' && suT >= 1 && suD === 0, `Radici della Montagna: l'élite passa al difensore (${suT} colpi su di lui, ${suD} sul monaco)`);
+  verifica(rr === 'ok' && suT >= 1 && suD === 0, `Radici della Montagna: l'élite passa al difensore (${suT} colpi su di lui, ${suD} sul mietitore)`);
   await T.tp(el.x, el.z + 1.5); await T.cmd('/uccidi');
-  // minaccia senza provocazione: il monaco apre, il difensore colpisce per qualche secondo
+  // minaccia senza provocazione: il mietitore apre, il difensore colpisce per qualche secondo
   await D.cmd('/spawn tigre_smeraldo 1 0.5');
   await attesa(300);
   const el2 = D.vicino(e => e.k === 'm' && e.ty === 'tigre_smeraldo' && e.hp > 0);
@@ -411,7 +411,7 @@ async function provaDifensore() {
   for (let i = 0; i < 20; i++) { T.manda({ t: 'atk', id: el2.id }); D.manda({ t: 'atk', id: el2.id }); await attesa(300); }
   const ult = T.colpi(t1, x => x.s === el2.id && x.v !== undefined).slice(-3);
   if (!ult.length) console.log('  colpi della tigre dopo t0:', T.colpi(t0, x => x.s === el2.id).length, 'vita', el2.hp, 'distanze', Math.hypot(T.x - el2.x, T.z - el2.z).toFixed(1));
-  verifica(ult.length && ult.every(x => x.d === T.id), `minaccia ×4: dopo qualche colpo del difensore l'élite lo prende di mira senza provocazione (ultimi colpi su ${ult.map(x => x.d === T.id ? 'difensore' : x.d === D.id ? 'monaco' : x.d).join(', ')})`);
+  verifica(ult.length && ult.every(x => x.d === T.id), `minaccia ×4: dopo qualche colpo del difensore l'élite lo prende di mira senza provocazione (ultimi colpi su ${ult.map(x => x.d === T.id ? 'difensore' : x.d === D.id ? 'mietitore' : x.d).join(', ')})`);
   await T.tp(el2.x, el2.z + 1.5); await T.cmd('/uccidi');
   // branco sul guaritore: le Radici lo staccano (aspetta la ricarica di 20 s)
   while (Date.now() - da < 20500) await attesa(200);
@@ -441,18 +441,18 @@ async function provaSerie() {
     await D.cmd('/uccidi', 250);
   }
   await attesa(400);
-  verifica(D.me.se === 5, `Serie del monaco che uccide: ×${D.me.se}`);
+  verifica(D.me.se === 5, `Serie del mietitore che uccide: ×${D.me.se}`);
   verifica(T.me.se === 5 && H.me.se === 5, `Serie condivisa dai compagni vicini (entro 40 m): difensore ×${T.me.se}, guaritore ×${H.me.se}`);
   verifica(!E.me.se, `l'estraneo vicino non entra nella serie (×${E.me.se || 0})`);
   const occ = await T.finche(() => T.buff('occasione') && H.buff('occasione') && D.buff('occasione'), 2000);
   verifica(occ, 'Occasione alla quinta uccisione per tutti e tre');
-  // l'Occasione è di chi la ha: il finale del monaco consuma solo la sua
+  // l'Occasione è di chi la ha: il finale del mietitore consuma solo la sua
   await T.cmd('/spawn fantoccio 1 0.5');
   await attesa(300);
   const f = D.vicino(e => e.k === 'm' && e.ty === 'fantoccio');
-  await D.tecnica('vortice_interiore', f.id);
+  await D.tecnica('luna_sangue', f.id);
   await attesa(300);
-  verifica(!D.buff('occasione') && T.buff('occasione') && H.buff('occasione'), "il finale del monaco consuma solo la sua Occasione");
+  verifica(!D.buff('occasione') && T.buff('occasione') && H.buff('occasione'), "il finale del mietitore consuma solo la sua Occasione");
   await E.tp(RADURA.x + 300, RADURA.z);
 }
 
@@ -475,7 +475,7 @@ async function provaBottino() {
   await D.cmd('/spawn brigante_selva 1 0.5', 250);
   await D.cmd('/uccidi', 600);
   const solo = raccogli(D, i0, 'exp');
-  verifica(Math.abs(exp[2] / solo - 0.4) < 0.02, `in tre ognuno prende il 40% dell'esperienza di chi è solo (monaco: ${exp[2]} su ${solo}, ${(exp[2] / solo * 100).toFixed(0)}%)`);
+  verifica(Math.abs(exp[2] / solo - 0.4) < 0.02, `in tre ognuno prende il 40% dell'esperienza di chi è solo (mietitore: ${exp[2]} su ${solo}, ${(exp[2] / solo * 100).toFixed(0)}%)`);
   await formaGruppo();
   // compagno lontano: niente
   await H.tp(RADURA.x + 150, RADURA.z);
@@ -515,7 +515,7 @@ async function provaBottino() {
     for (const e of [...D.ents.values()]) if (e.k === 'd') D.ents.delete(e.id);
   }
   const altri = (armi.sword || 0) + (armi.staff || 0);
-  verifica(altri > 0, `armi cadute da 10 boss uccisi dal monaco: ${JSON.stringify(armi)} (spade e bastoni per i compagni: ${altri})`);
+  verifica(altri > 0, `armi cadute da 10 boss uccisi dal mietitore: ${JSON.stringify(armi)} (spade e bastoni per i compagni: ${altri})`);
 }
 
 async function provaMissioni() {
@@ -583,7 +583,7 @@ async function provaProva() {
   const stato = T.log.filter(m => m.t === 'dg').pop();
   await rinasci(H);
   verifica(mH && stato && stato.deaths === 1 && Math.hypot(H.x - (ox + DUNGEON.spawn[0]), H.z - (oz + DUNGEON.spawn[1])) < 4 && !H.me.dead, `morte del guaritore (morti: ${stato && stato.deaths}) e rinascita all'ingresso della cripta (${Math.round(H.x - ox)}, ${Math.round(H.z - oz)})`);
-  // il monaco si disconnette e rientra: torna nel gruppo e nella cripta
+  // il mietitore si disconnette e rientra: torna nel gruppo e nella cripta
   D.chiudi();
   await T.finche(() => T.party && T.party.members.length === 2, 3000);
   await attesa(500);
@@ -591,7 +591,7 @@ async function provaProva() {
   await D.entra();
   const st2 = await dg2;
   await D.finche(() => D.party && D.party.members.length === 3, 3000);
-  verifica(st2 && st2.ox === ox && dentro(D), `il monaco si disconnette e rientra nella cripta (${D.x}, ${D.z})`);
+  verifica(st2 && st2.ox === ox && dentro(D), `il mietitore si disconnette e rientra nella cripta (${D.x}, ${D.z})`);
   verifica(D.party && D.party.members.length === 3 && T.party.members.some(m => m.id === D.id), `...e torna nel gruppo (${D.party && D.party.members.map(m => m.n).join(', ')})`);
   // tutto il resto, boss per ultimo
   const t0 = Date.now();
@@ -620,14 +620,14 @@ async function provaArena() {
   await T.tp(8000, 20); await H.tp(8000, 26); await D.tp(8002, 20); await E.tp(7998, 20);
   await attesa(600);
   verifica(!safeZoneAt(T.x, T.z), `tutti nell'arena: ${[T, H, D, E].map(b => `${Math.round(b.x)},${Math.round(b.z)}`).join(' ')}`);
-  // PvP fra non compagni: il monaco colpisce l'estraneo
+  // PvP fra non compagni: il mietitore colpisce l'estraneo
   let da = Date.now();
-  for (let i = 0; i < 6; i++) { D.manda({ t: 'atk', id: E.id }); await attesa(300); }
-  verifica(D.colpi(da, x => x.s === D.id && x.d === E.id && x.v > 0).length > 0, "il monaco colpisce l'estraneo (stesso regno, fuori dal gruppo)");
+  for (let i = 0; i < 20; i++) { D.manda({ t: 'atk', id: E.id }); await attesa(300); }
+  verifica(D.colpi(da, x => x.s === D.id && x.d === E.id && x.v > 0).length > 0, "il mietitore colpisce l'estraneo (stesso regno, fuori dal gruppo)");
   // niente fuoco amico: attacco e colpo ad area sui compagni
   da = Date.now();
   for (let i = 0; i < 6; i++) { D.manda({ t: 'atk', id: T.id }); await attesa(300); }
-  await D.tecnica('calcio_gru');
+  await D.tecnica('mulinello');
   await attesa(300);
   const amico = D.colpi(da, x => x.s === D.id && (x.d === T.id || x.d === H.id));
   const nemico = D.colpi(da, x => x.s === D.id && x.d === E.id);
@@ -636,12 +636,12 @@ async function provaArena() {
   await T.cmd('/vita 50'); await E.cmd('/vita 50'); await H.cmd('/risorsa');
   await attesa(1100);
   da = Date.now();
-  await H.tecnica('tocco_curativo', T.id);
+  await H.tecnica('trasfusione', T.id);
   await attesa(300);
   const cT = H.cure(da, T.id).length;
   await attesa(1100);
   da = Date.now();
-  await H.tecnica('tocco_curativo', E.id);
+  await H.tecnica('trasfusione', E.id);
   await attesa(300);
   verifica(cT > 0 && !H.cure(da, E.id).length, `nell'arena la cura va al compagno (${cT}) e non all'estraneo (${H.cure(da, E.id).length})`);
   // aura: all'estraneo no
@@ -654,14 +654,14 @@ async function provaArena() {
   await T.tp(E.x + 6, E.z); await H.tp(E.x + 8, E.z + 4); await D.tp(E.x + 1.5, E.z);
   E.st = [];
   const t0 = Date.now();
-  await D.tecnica('palmo_chi', E.id); await attesa(300);
+  await D.tecnica('uncino', E.id); await attesa(300);
   await T.tecnica('carica', E.id); await attesa(300);
-  await H.tecnica('sigillo_silenzio', E.id); await attesa(300);
+  await H.tecnica('mano_sepolta', E.id); await attesa(300);
   await T.tp(E.x + 6, E.z);
   const prime = [...E.st];
   while (Date.now() - t0 < 12600) await attesa(100);
   await D.tp(E.x + 1.5, E.z);
-  await D.tecnica('palmo_chi', E.id);   // entro 15 s: respinto
+  await D.tecnica('uncino', E.id);   // entro 15 s: respinto
   await attesa(300);
   const respinto = E.st.length === prime.length;
   while (Date.now() - t0 < 17500) await attesa(100);
@@ -700,13 +700,13 @@ async function provaDisconnessione() {
 async function misura(secondi) {
   await formaGruppo();
   for (const b of [T, H, D]) await b.cmd('/heal', 50);
-  await D.cmd('/tp fenice');   // il monaco resta fuori: solo difensore e guaritore
+  await D.cmd('/tp fenice');   // il mietitore resta fuori: solo difensore e guaritore
   const cx = RADURA.x + 10, cz = RADURA.z + 10;
   await pulisci(T);
   await T.tp(cx, cz);
   await H.tp(cx - 12, cz);
   for (const b of [T, H]) { await b.cmd('/heal', 50); await b.cmd('/risorsa', 50); }
-  await T.tecnica('grido_guerra'); await H.tecnica('benedizione_astri');
+  await T.tecnica('grido_guerra'); await H.tecnica('aura_anime');
   await T.cmd(`/spawn ${ELITE} 1 1`, 250);
   await T.cmd(`/spawn ${BRANCO} 5 2`, 400);
   const t0 = Date.now(), fine = t0 + secondi * 1000;
@@ -733,10 +733,10 @@ async function misura(secondi) {
       if (H.me.dead) { await rinasci(H); await H.tp(cx - 12, cz); continue; }
       const tm = H.party && H.party.members.find(m => m.id === T.id);
       const tp = tm ? tm.hp / tm.mhp : 1;
-      if (await H.tecnica('scudo_giada', T.id, 600) === 'ok') continue;
-      if (tp < 0.75 && await H.tecnica('tocco_curativo', T.id, 1200) === 'ok') { await attesa(1000); continue; }
+      if (await H.tecnica('gabbia_ossa', T.id, 600) === 'ok') continue;
+      if (tp < 0.75 && await H.tecnica('trasfusione', T.id, 1200) === 'ok') { await attesa(1000); continue; }
       const nem = H.mobVivi(22).find(e => e.ty === ELITE) || H.mobVivi(22)[0];
-      if (nem) { const r = await H.tecnica('dardo_luce', nem.id, 2500); await attesa(r === 'ok' ? 100 : 300); } else await attesa(300);
+      if (nem) { const r = await H.tecnica('dardo_osso', nem.id, 2500); await attesa(r === 'ok' ? 100 : 300); } else await attesa(300);
     }
   })();
   const camp = (async () => {
@@ -761,7 +761,7 @@ async function misura(secondi) {
     vitaMax: T.me.mhp, difesa: T.me.def, colpiRicevuti: subiti.length, mancati: subiti.filter(x => x.miss).length, vitaOgni5s: campioni.join(' '),
   };
   await pulisci(T);
-  await T.tecnica('grido_guerra'); await H.tecnica('benedizione_astri');
+  await T.tecnica('grido_guerra'); await H.tecnica('aura_anime');
   return ris;
 }
 

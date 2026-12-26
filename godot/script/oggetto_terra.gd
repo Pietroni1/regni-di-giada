@@ -213,10 +213,7 @@ func _costruisci() -> void:
 	if String(it.get("type", "")) == "weapon":
 		var wt := String(it.get("wt", "sword"))
 		var g := clampi(int(it.get("tier", 1)), 1, 4)
-		if wt == "fists" and g == 1:
-			_bende()
-		else:
-			_arma(wt, g)
+		_arma(wt, g)
 	else:
 		_cosa(it)
 	_appendi()
@@ -261,6 +258,9 @@ func _cosa(it: Dictionary) -> void:
 		if c.get_luminance() < 0.05:
 			c = c.lightened(0.22)
 		colori = [c.to_html(false), c.to_html(false)]
+	var tipo := String(it.get("type", ""))
+	if tipo in ["body", "head", "feet"] and f.get_slice("_", 0) in ["veste", "elmo", "stivali"] and int(f.get_slice("_", 1)) >= 2 and _armatura(tipo, int(f.get_slice("_", 1)), colori):
+		return
 	var m := forma(f)
 	if m == null:
 		return
@@ -270,14 +270,29 @@ func _cosa(it: Dictionary) -> void:
 	_nodo = Vector3(0, float(n[1]) * k, 0)
 
 
-## Le prime armi del Monaco sono fasce da avvolgere alle mani: sfilate, restano due rotoli.
-func _bende() -> void:
-	var mat := _materia("bende", "benda", ["ece0c6", "c2382a"])
-	_pezzo(forma("benda"), mat, _piv, Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * 0.95), Vector3(-0.13, 0, 0.06)))
-	_pezzo(forma("benda"), mat, _piv, Transform3D(Basis(Vector3.UP, 2.5).scaled(Vector3.ONE * 0.85), Vector3(0.12, 0, -0.09)))
-	var n: Array = _nodi.get("benda", [0.2, 0.2])
-	_alto = float(n[0]) * 0.95
-	_nodo = Vector3(-0.13, float(n[1]) * 0.95, 0.06)
+## Corazze, elmi e stivali dal secondo grado in su: l'armatura vera, senza nessuno dentro (Antiche.posa).
+func _armatura(tipo: String, g: int, colori: Array) -> bool:
+	var tinta: Array[Color] = []
+	for i in 3:
+		tinta.append(Color(String(colori[i] if i < colori.size() else RICETTE[{"body": "veste_", "head": "elmo_", "feet": "stivali_"}[tipo] + str(g)][i][0]).get_slice("|", 0).get_slice("*", 0)))
+	var pezzi := Antiche.posa(tipo, g, tinta)
+	if pezzi.size() < 2:
+		return false
+	var incl := Node3D.new()
+	_piv.add_child(incl)
+	for i in pezzi.size() - 1:
+		var mi := MeshInstance3D.new()
+		mi.mesh = pezzi[i][0]
+		mi.material_override = pezzi[i][1]
+		mi.position = pezzi[-1][0]
+		incl.add_child(mi)
+	var grande: Vector3 = pezzi[-1][1]
+	var k: float = {"body": 0.62, "head": 0.95, "feet": 0.72}[tipo]
+	incl.scale = Vector3.ONE * k
+	_alto = grande.y * k
+	_nodo = Vector3(0, _alto * 0.85, 0)
+	_lustra(incl)
+	return true
 
 
 # ------------------------------------------------------------------ le armi: quelle che si hanno in mano, piantate per terra
@@ -310,16 +325,12 @@ func _arma(wt: String, g: int) -> void:
 			cima = p.basis * (a if a.y > b.y else b)
 			alta = 1.05
 			giu = 0.06
-		"fists":
-			for s in [-1.0, 1.0]:
-				var p := Node3D.new()
-				incl.add_child(p)
-				p.position = Vector3(s * 0.17, 0, 0)
-				p.rotation = Vector3(-0.15, s * 0.5, 0)
-				Forme.pugni(p, g, s)
-			alta = 0.0
-			giu = 0.0
-			_in_piedi = false
+		"scythe":
+			var p := Node3D.new()
+			incl.add_child(p)
+			Forme.falce(p, g, 1.14)
+			p.rotation = Vector3(0.0, 0.0, 0.14)
+			alta = 1.25
 		"staff":
 			var p := Node3D.new()
 			incl.add_child(p)
@@ -346,7 +357,11 @@ func _arma(wt: String, g: int) -> void:
 			# legato in cima all'elsa (o al manico), che pende da una parte
 			var asse: Vector3 = (incl.get_child(0) as Node3D).basis.y
 			_nodo = Vector3(asse.x / asse.y, 0, asse.z / asse.y) * bb.size.y * k * 0.45 + Vector3(0, _alto * 0.94, 0)
-	# il luccichio passa anche sull'acciaio: un velo sopra la materia dell'arma
+	_lustra(incl)
+
+
+## Il luccichio passa anche sull'acciaio: un velo sopra la materia di armi e armature.
+func _lustra(incl: Node3D) -> void:
 	if not _mat_luccichio.has(rar):
 		var m := ShaderMaterial.new()
 		m.shader = SH_LUCCICHIO

@@ -92,7 +92,7 @@ func aggiorna(io: Dictionary, chi: String) -> void:
 
 ## I colori delle risorse, un poco più accesi di quelli dei dati (che erano tarati sul fondo nero di prima).
 static func colore_risorsa(rt: String) -> Color:
-	return {"ira": Color(0.93, 0.36, 0.15), "energia": Color(0.93, 0.76, 0.22), "chi": Color(0.22, 0.76, 0.58), "mana": Color(0.27, 0.50, 0.96)}.get(rt, Color(0.6, 0.6, 0.7))
+	return {"ira": Color(0.93, 0.36, 0.15), "energia": Color(0.93, 0.76, 0.22), "sangue": Color(0.52, 0.04, 0.24), "mana": Color(0.27, 0.50, 0.96)}.get(rt, Color(0.6, 0.6, 0.7))
 
 
 ## Quanti punti di classe sono accesi (per l'Ombra: i Marchi incisi sul bersaglio, li conta hud.gd).

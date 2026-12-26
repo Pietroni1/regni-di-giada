@@ -26,8 +26,8 @@ const POSE := {
 }
 const FASCIA := Vector2(0.03, 0.145)     # figura intera: quanto dello schermo resta sopra la sua cima e sotto i piedi (la barra del nome)
 const PASSO := 1.6                       # distanza fra le figure della schiera
-const RIPOSO := {"monaco": "guardia", "ombra": "guardia"}      # come aspetta nella schiera chi non sta dritto
-const SALUTO := {"lama": "grido_guerra", "ombra": "velo_ombra", "monaco": "respiro_drago", "mistico": "benedizione_astri"}      # come si presenta chi è scelto
+const RIPOSO := {"mietitore": "guardia", "ombra": "guardia"}      # come aspetta nella schiera chi non sta dritto
+const SALUTO := {"lama": "grido_guerra", "ombra": "velo_ombra", "mietitore": "ali_corvo", "negromante": "aura_anime"}      # come si presenta chi è scelto
 
 var cam: Camera3D
 var luogo: SogliaLuogo

@@ -187,3 +187,6 @@ gioca ce li ha di fronte. Da fermi non è cambiato niente (l'arma dritta nella d
 di 55-95, il giro largo di chi ha il martello di 20-40. **Adesso chi combatte da vicino si fa sotto** fino a quattro quinti della portata prima di colpire, e se il bersaglio si scosta gli si riavvicina fra un colpo e l'altro (`ACCOSTA` in `server/world.js`): a tutti
 manca al più una spanna (alla guardia dei portali e al fabbro è stata accorciata anche la portata). Un colpo può tardare per questo al più mezzo secondo; in tanti attorno allo stesso bersaglio chi arriva a posti finiti resta nella fila di fuori (`calca`, da `server/mischia.js`), sennò si spingerebbero in eterno. Coi bot non cambia niente:
 57 e 71 uccisioni al minuto contro 58 e 73, danni subiti appena meno.
+
+## Falce e ossa (26 dicembre)
+`mietitore.py` (17 gesti nuovi) e `negromante.py` (dal vecchio `mistico.py`); del Monaco resta `pugni.py`, le mani nude. Le schede in `tools/gesti/LEGGIMI.md`. La falce gira **verso sinistra**: dall'altra parte la lama arriva di piatto.

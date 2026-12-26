@@ -31,9 +31,9 @@ uniform vec3 grani : source_color = vec3(0.4, 0.2, 0.1);
 uniform vec3 lamelle : source_color = vec3(0.42, 0.06, 0.05);
 uniform vec3 carta : source_color = vec3(0.92, 0.86, 0.7);
 uniform vec3 ricamo : source_color = vec3(0.85, 0.62, 0.25);
-uniform int motivo = 0;             // ornato degli orli: 0 onde (Lama), 1 denti (Ombra), 2 grani (Monaco), 3 rombi (Mistico)
+uniform int motivo = 0;             // ornato degli orli: 0 onde (Lama), 1 denti (Ombra), 2 grani (Mietitore), 3 rombi (Negromante)
 // ---- livello massimo: luce propria di criniera, coda e zoccoli (0 = spenta)
-uniform int stile_luce = 0;         // 1 fulmine, 2 ombra, 3 fiamma, 4 astrale
+uniform int stile_luce = 0;         // 1 fulmine, 2 ombra, 3 fiamma, 4 anime
 uniform vec3 luce1 : source_color = vec3(0.5, 0.8, 1.0);
 uniform vec3 luce2 : source_color = vec3(1.0);
 uniform float forza_luce = 0.0;
@@ -74,7 +74,7 @@ float bianco(vec3 p) {
 
 // Il destriero del livello massimo, di notte, non ha più un mantello: il corpo è un pezzo di cielo della sua classe.
 //   1 Lama: nube di tempesta coi lampi dentro · 2 Ombra: eclissi, nero con vene viola che respirano ·
-//   3 Monaco: carbone che cova brace · 4 Mistico: una galassia, con le stelle legate in costellazioni
+//   3 Mietitore: carbone che cova brace · 4 Negromante: fumo freddo, con le costole accese dentro
 // Lavora sulla posizione a riposo: il disegno resta fermo sul corpo che si muove.
 void mantello_notturno(vec3 p, vec3 n, vec3 v, out vec3 alb, out vec3 emi) {
 	float t = TIME;
@@ -110,18 +110,16 @@ void mantello_notturno(vec3 p, vec3 n, vec3 v, out vec3 alb, out vec3 emi) {
 		emi = mix(luce1, luce2, crepa * cova) * (crepa * (0.22 + 2.1 * cova) + 0.16 * cova * cova);
 		emi += luce1 * fr * 0.40;
 	} else {
-		alb = vec3(0.010, 0.014, 0.045);
-		// due bracci di nebulosa, uno azzurro e uno rosa
-		vec3 neb = mix(vec3(0.10, 0.22, 0.62), vec3(0.55, 0.20, 0.52), smoothstep(0.35, 0.7, fina)) * smoothstep(0.42, 0.85, nube);
-		// le stelle: due grandezze, che tremano ognuna per conto suo
-		vec2 a = vec2(p.z * 1.0 + sign(p.x) * 3.7, p.y) ;
-		vec2 g1 = a * 26.0, g2 = a * 11.0;
-		vec2 c1 = floor(g1), c2 = floor(g2);
-		float s1 = length(fract(g1) - 0.2 - 0.6 * vec2(h21(c1), h21(c1 + 7.0)));
-		float s2 = length(fract(g2) - 0.25 - 0.5 * vec2(h21(c2 + 3.0), h21(c2 + 11.0)));
-		float st = (1.0 - smoothstep(0.02, 0.10, s1)) * step(0.55, h21(c1 + 19.0)) * (0.5 + 0.5 * sin(t * 2.0 + h21(c1) * 40.0));
-		st += (1.0 - smoothstep(0.02, 0.09, s2)) * step(0.45, h21(c2 + 23.0)) * 1.8 * (0.7 + 0.3 * sin(t * 1.3 + h21(c2) * 40.0));
-		emi = neb * 1.7 + mix(luce1, luce2, h21(c2)) * st * 1.9 + luce1 * fr * 0.8;
+		// ossa di nebbia: il corpo si fa trasparente come fumo freddo, e dentro si vedono le costole accese
+		float fumo = smoothstep(0.30, 0.78, nube);
+		alb = vec3(0.012, 0.018, 0.012) + vec3(0.05, 0.07, 0.045) * fumo;
+		float dove = smoothstep(0.80, 1.02, p.y) * smoothstep(-0.62, -0.40, p.z) * smoothstep(0.62, 0.40, p.z);
+		float costa = abs(fract(p.z * 7.0 + p.y * 1.6 + 0.10 * fina) - 0.5);
+		float osse = (1.0 - smoothstep(0.10, 0.20, costa)) * dove;
+		float spina = (1.0 - smoothstep(0.015, 0.06, abs(p.y - 1.50 - 0.05 * sin(p.z * 3.0)))) * smoothstep(0.75, 0.5, p.z);
+		float vena = 1.0 - smoothstep(0.0, 0.035, abs(fina - 0.5));
+		float respiro = 0.70 + 0.30 * sin(t * 1.1 + p.z * 2.4);
+		emi = mix(luce1, luce2, osse) * (osse * 0.85 + spina * 0.45) * respiro + luce1 * (vena * 0.30 + fumo * 0.05) + luce1 * fr * 0.75;
 	}
 }
 

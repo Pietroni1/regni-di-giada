@@ -563,7 +563,10 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 		bersaglio = s
 	if s != null and d != null and d.corpo is Personaggio:
 		(d.corpo as Personaggio).colpito_da = s.position
-	if s != null and s.corpo != null and not veleno:
+	var servi := Servi.di(s) if String(m.get("sk", "")) == "evoca_servi" and int(m.get("i", 0)) > 0 else null
+	if servi != null and d != null:
+		fra = servi.colpisci(int(m.i) - 1, d)          # il colpo è di uno scheletro: arriva quando ci arriva lui
+	elif s != null and s.corpo != null and not veleno:
 		var come := int(m.get("a", 0))               # 1 corpo a corpo, 2 freccia, 3 magia; 0 = una tecnica o la botta di un boss
 		if come > 0:
 			if s != me:
@@ -707,7 +710,7 @@ func _su_fx(m: Dictionary) -> void:
 			var aspetta := 0.0
 			if s.corpo != null:
 				aspetta = lotta.aspetta(String(sk.id), s)
-				if m.has("fx") and m.has("tx"):
+				if m.has("fx") and m.has("tx") and int(m.get("tira", 0)) != 1:      # (l'Uncino sposta chi è preso, non chi lancia)
 					_scatto(s, sk, m, aspetta)
 				if int(m.get("ally", 0)) != 1:             # chi riceve l'aura o lo scudo di un altro non fa il gesto
 					s.corpo.tecnica(String(sk.id), String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"])
@@ -744,6 +747,10 @@ func _su_fx(m: Dictionary) -> void:
 			if d != null:
 				d.afflizione("__stordito", float(m.get("ms", 1000)))
 				_segna_effetto(d.id, "__stordito", float(m.get("ms", 1000)))
+		"servi":
+			# gli scheletri del Negromante (server/servi.js): n = 0 se ne vanno
+			if s != null:
+				Servi.chiama(fx, s, int(m.get("n", 0)), float(m.get("ms", 18000)) / 1000.0)
 		"marchi":
 			# Marchi dell'Ombra su un nemico: si vedono addosso a lui; `boom` = l'Esecuzione li ha fatti esplodere
 			if d != null:

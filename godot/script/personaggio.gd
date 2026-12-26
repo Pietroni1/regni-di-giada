@@ -6,18 +6,18 @@ extends Node3D
 const CICLICHE := ["fermo", "camminata", "corsa", "sella", "passo", "guardia", "lancio"]
 const ATTACCHI := {
 	"sword": ["spada_1", "spada_2", "spada_3"], "daggers": ["pugnali", "pugni", "pugni_2"], "bow": ["arco"],
-	"fists": ["pugni", "calcio"], "staff": ["magia"],
+	"fists": ["pugni", "calcio"], "staff": ["magia"], "scythe": ["spada_1"],
 }
 ## Dopo quanti secondi, da quando parte, un gesto arriva a segno: l'istante in cui la mano, la zampa o il morso va più veloce (misurato
 ## sulle ossa di ogni figura; l'arco: quando la corda scatta). Le bestie hanno tutte «attacco»: si distinguono dalla durata.
 const A_SEGNO := {"spada_1": 0.25, "spada_2": 0.25, "spada_3": 0.25, "pugnali": 0.25, "pugni": 0.13, "pugni_2": 0.15, "calcio": 0.25, "arco": 0.34, "magia": 0.16}
-const NOMI_ARMI := {"sword": "spada", "daggers": "pugnali", "bow": "arco", "fists": "pugni", "staff": "bastone"}      # guardia_spada, spada_1…, sella_spada
+const NOMI_ARMI := {"sword": "spada", "daggers": "pugnali", "bow": "arco", "fists": "pugni", "staff": "bastone", "scythe": "falce"}      # guardia_spada, spada_1…, sella_spada
 const IN_LOTTA := 4500           # millisecondi in cui, dopo l'ultimo gesto, si resta in guardia
 ## Come un corpo umano prepara il colpo grosso di un mostro (`carica_colpo`), secondo l'arma: il gesto e [da, a] il tratto in cui resta in posa, tendendosi,
 ## finché il server non lo fa partire. `area`: schianto attorno a sé; `mira`: contro uno solo.
 const CARICHE := {
 	"sword": {"area": ["martello_monte", 0.17, 0.23], "mira": ["spada_3", 0.28, 0.35]},
-	"staff": {"area": ["giudizio_cielo", 0.27, 0.36], "mira": ["bastone_1", 0.26, 0.31]},
+	"staff": {"area": ["fauci_tomba", 0.27, 0.36], "mira": ["bastone_1", 0.26, 0.31]},
 	"bow": {"area": ["arco_1", 0.40, 0.46], "mira": ["arco_1", 0.40, 0.46]},
 	# le armi lunghe dei mostri (famiglia_arma): cariche disegnate apposta, con un tratto lungo in cui l'arma trema
 	"asta": {"area": ["asta_area", 0.40, 1.20], "mira": ["asta_mira", 0.40, 1.20]},
@@ -32,7 +32,7 @@ const SU := [
 const PosaArmaScript := preload("res://script/posa_arma.gd")
 const SPECIE := {"wolf": "lupo", "boar": "cinghiale", "bear": "orso", "tiger": "tigre", "horse": "cavallo"}
 ## motivo ornamentale degli orli dei completi (ornati.gdshaderinc): onde e nuvole, denti, grani, rombi ricamati
-const MOTIVI := {"lama": 0, "ombra": 1, "monaco": 2, "mistico": 3, "dama": 3}
+const MOTIVI := {"lama": 0, "ombra": 1, "monaco": 2, "mistico": 3, "dama": 3, "mietitore": 1, "negromante": 3}      # (monaco e mistico: le vesti di novizi, maestri e sacerdoti)
 const RICAMO_ORO := Color(0.85, 0.62, 0.25)
 
 static var _scene: Dictionary = {}
@@ -56,7 +56,7 @@ var ritmo := 0.0                 # ogni quanti secondi attacca (0 = non si sa): 
 var _a_segno := 0                # millisecondi dell'orologio: quando il gesto in corso arriva a segno
 var _a_terra := 0                # … quando il ferro batte a terra (gesti.json, `terra`; 0 = non ci arriva)
 var batte := Callable()          # chi vuole saperlo in quell'istante: polvere, sassi e tonfo (Gioco._ferro_a_terra)
-var _fine_gesto := 0             # … quando finisce
+var _fine_gesto := -100000       # … quando finisce (lontano: con zero, nei primi secondi dall'avvio tutti si credevano appena usciti da uno scontro e stavano in guardia)
 var _da_libero := 0              # … da quando può partirne un altro senza tagliare niente che conti
 var _tecnica_fino := 0           # … lo stesso, se è il gesto di una tecnica
 var _scia := Vector2i.ZERO       # … fra quando e quando l'arma lascia la scia
@@ -163,6 +163,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 	p.scheletro = radice.find_children("*", "Skeleton3D", true, false)[0]
 	# «dipinto»: corpo con le sue texture dipinte a mano (modelli/eroi): non gli si mette la pelle da shader
 	var dipinto := bool(Dati.indice.get("modelli", {}).get(modello, {}).get("dipinto", false))
+	Antiche.aggiungi(p.scheletro, modello, wear)
 	for c in wear:
 		if String(c).ends_with("_base") and wear[c] is Dictionary and wear[c].has("stoffa"):
 			p.sottoveste = Color(wear[c].stoffa, 1.0)
@@ -184,7 +185,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			chiave = mi.find_blend_shape_by_name("sotto_braccia")
 			if chiave >= 0:
 				var maniche := false
-				for c in ["mistico_base", "lama_n2", "lama_n3", "lama_n4"]:
+				for c in ["mistico_base", "lama_n2", "lama_n3", "lama_n4", "negromante_base", "lama_a2", "lama_a3", "lama_a4"]:
 					maniche = maniche or wear.has(c)
 				mi.set_blend_shape_value(chiave, 1.0 if maniche else 0.0)
 			# e ai piedi, per chi porta gli stivali veri (completi dello stile nuovo: `lama_n2`, `ombra_x1`…)
@@ -193,7 +194,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 				var stivali := false
 				for c in wear:
 					var g := String(c).get_slice("_", 1)
-					stivali = stivali or (g.length() == 2 and g[0] in ["n", "x"] and g[1].is_valid_int())
+					stivali = stivali or (g.length() == 2 and g[0] in ["n", "x", "a"] and g[1].is_valid_int())
 				mi.set_blend_shape_value(chiave, 1.0 if stivali else 0.0)
 			Aspetto.base(modello, mi, p.sottoveste)          # pelle e occhi (aspetto.gd): poi chi ha scelto il suo volto li ricolora
 			continue
@@ -244,6 +245,11 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			if parte == "grani":
 				met.set_shader_parameter("grani", 1.0)
 			mi.material_override = met
+		elif parte == "osso":
+			var os := _dipinto("osso", colore)
+			os.set_shader_parameter("osso", colore)
+			os.set_shader_parameter("orbite", 0.0)
+			mi.material_override = os
 		elif parte == "gemma":
 			var gm := _dipinto("gemma", colore)
 			gm.set_shader_parameter("appesa", orlato)
@@ -253,6 +259,8 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			# carta gialla da talismano: quella del modello, quasi bianca, sulla veste chiara del Mistico non si vedeva
 			mi.material_override = _dipinto("carta", c if c != null else Color(0.88, 0.70, 0.37))
 		else:
+			if parte == "regno" and Antiche.ha(modello, capo):
+				colore = Color.from_hsv(colore.h, colore.s * 0.92, colore.v * 0.50)       # il drappo del regno, ma lavato, bruciato e portato in guerra
 			var st := _dipinto("stoffa", colore)
 			# il ricamo delle stoffe è nel colore delle finiture; sulle finiture stesse e sul colore del regno è d'oro
 			st.set_shader_parameter("ricamo", RICAMO_ORO if parte in ["fascia", "regno"] else ricamo)
@@ -267,9 +275,10 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			if orlato:
 				st.set_shader_parameter("usa_orlo", true)
 				st.set_shader_parameter("motivo_classe", motivo)
-				st.set_shader_parameter("fascia", 0.0 if parte in ["cuoio", "suola", "piume", "cordone", "nappa"] else (0.02 if parte == "stoffa2" else 0.028))
+				# (i brandelli delle armature antiche non hanno ricami: larghi una spanna, sarebbero tutto orlo)
+				st.set_shader_parameter("fascia", 0.0 if parte in ["cuoio", "suola", "piume", "cordone", "nappa"] or Antiche.ha(modello, capo) else (0.02 if parte == "stoffa2" else 0.028))
 			mi.material_override = st
-		if orlato and not parte in ["cuoio", "suola", "lamelle", "grani", "piume"]:
+		if orlato and not parte in ["cuoio", "suola", "lamelle", "grani", "piume", "osso"]:
 			p._stoffe.append(mi)
 			mi.extra_cull_margin = 1.2          # la stoffa che vola esce dalla scatola del modello
 	var testa := p.scheletro.find_bone("head")
@@ -280,7 +289,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 	p.player.add_animation_library("", _libreria_umani(modello, p.scheletro))
 	p.attacchi = p._attacchi_di(tipo_arma)
 	if not p.player.has_animation(p._lancio):
-		p._lancio = "dardo_luce"
+		p._lancio = "dardo_osso"
 	p._metti_arma(tipo_arma, grado_arma)
 	p._crea_albero(radice)
 	p.sfoltisci.call_deferred()       # dopo che chi lo crea ha scelto capelli e accessori
@@ -394,7 +403,7 @@ func _attacchi_di(tipo: String) -> Array:
 
 ## La posa di chi è pronto a colpire, con la sua arma in mano.
 func _guardia() -> String:
-	for quale in [famiglia_arma, String(NOMI_ARMI.get(_tipo_arma, ""))]:
+	for quale in [famiglia_arma, String(NOMI_ARMI.get(_tipo_arma, "")), "bastone" if _tipo_arma == "scythe" else ""]:      # la falce si aspetta dritta, come il bastone
 		if player.has_animation("guardia_" + quale):
 			return "guardia_" + quale
 	return "guardia" if player.has_animation("guardia") else "fermo"
@@ -771,7 +780,7 @@ func da_vicino() -> bool:
 
 ## Ha un'arma lunga che batte? La cerbottana soffia.
 func batte_col_ferro() -> bool:
-	return famiglia_arma in ["asta", "falce", "maglio"]
+	return famiglia_arma in ["asta", "falce", "maglio"] or _tipo_arma == "scythe"
 
 
 ## Da dove parte quello che lancia, nel mondo: la cima del bastone, l'arco, la lama destra, in mezzo ai pugni. Vector3.INF se non si sa.
@@ -784,6 +793,10 @@ func da_dove() -> Vector3:
 			var l: Array = a.get_meta("lama", [])
 			if l.size() == 2:
 				return a.to_global(l[1] if _tipo_arma == "daggers" else (l[0] as Vector3).lerp(l[1], 0.4))
+		"scythe":
+			var l: Array = a.get_meta("lama", [])
+			if l.size() == 2:
+				return a.to_global((l[0] as Vector3).lerp(l[1], 0.6))
 		"fists":
 			if armi.size() > 1 and is_instance_valid(armi[1]):
 				return a.global_position.lerp((armi[1] as Node3D).global_position, 0.5)
@@ -1286,8 +1299,8 @@ func _dopo_animazione(sk: Skeleton3D) -> void:
 		if c.size() == 2 and w > 0.5:
 			corda = 1.0 if t >= float(c[0]) and t < float(c[1]) else 0.0
 			freccia = t >= float(m.get("freccia", c[0])) and t < float(c[1])
-	_posa.set("seconda", due if _tipo_arma in ["sword", "staff"] else 0.0)
-	_posa.set("bastone", _tipo_arma == "staff")
+	_posa.set("seconda", due if _tipo_arma in ["sword", "staff", "scythe"] else 0.0)
+	_posa.set("bastone", _tipo_arma in ["staff", "scythe"])
 	var torta := qui.angle_to(voluto)
 	if torta > 1.4:
 		voluto = qui.slerp(voluto, 1.4 / torta)                # la vita non si torce oltre 80 gradi (chi gira su sé stesso muove anche le gambe: `intero`)

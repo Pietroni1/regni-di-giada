@@ -105,8 +105,8 @@ const fa = async (nome, titolo, f) => {
 await accendi();
 const a = new Cliente('conto_a'), b = new Cliente('conto_b');
 await a.apri('register'); await b.apri('register');
-const A1 = await a.crea('Primo', 'lama', 'fenice'), A2 = await a.crea('Secondo', 'monaco', 'fenice');
-const B1 = await b.crea('Compagna', 'mistico', 'fenice', 'f');
+const A1 = await a.crea('Primo', 'lama', 'fenice'), A2 = await a.crea('Secondo', 'mietitore', 'fenice');
+const B1 = await b.crea('Compagna', 'negromante', 'fenice', 'f');
 
 await fa('oggetti', 'Avanti e indietro: oggetti, tael, barra, stato', async () => {
   await a.entra(A1);
@@ -246,7 +246,7 @@ await fa('gruppo', 'Eliminato e rifatto con lo stesso nome', async () => {
   console.log(`       (il compagno intanto vede: ${JSON.stringify(ultimo && { membri: (ultimo.members || []).length, assenti: (ultimo.off || []).map((q) => q.n) })})`);
   const c = new Cliente('conto_c');
   await c.apri('register');
-  const nuovo = await c.crea('Effimero', 'mistico', 'drago', 'f');
+  const nuovo = await c.crea('Effimero', 'negromante', 'drago', 'f');
   await c.entra(nuovo);
   const dentro = await c.aspetta('party', (m) => (m.members || []).length >= 2, 1500);
   verifica('un altro giocatore con lo stesso nome non finisce nel gruppo di quello eliminato', !dentro, dentro ? `è nel gruppo con ${(dentro.members || []).map((q) => q.n).join(', ')} (e sono di regni diversi)` : '');

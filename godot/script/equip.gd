@@ -77,8 +77,8 @@ static func livello(up: int) -> Dictionary:
 
 
 ## Tema degli effetti: cambia con la classe (dal tipo d'arma) e con il potenziamento (+7, +9, +12, +15).
-## Lama = fulmine (saette e scintille), Ombra = ombra e veleno (fumo scuro, gocce), Monaco = fiamma del chi (fiamme che
-## salgono, anelli), Mistico = astrale (stelle in orbita). Restituisce { nome, stile, c1, c2, quante, passo } o {}.
+## Lama = fulmine (saette e scintille), Ombra = ombra e veleno (fumo scuro, gocce), Mietitore = sangue (fiamme rosse e basse),
+## Negromante = ossa (fuochi verdi in orbita). Restituisce { nome, stile, c1, c2, quante, passo } o {}.
 const TEMI := {
 	"fulmine": [[Color(0.45, 0.8, 1.0), Color(0.85, 0.96, 1.0)], [Color(0.25, 0.5, 1.0), Color(0.7, 0.9, 1.0)],
 			[Color(0.68, 0.42, 1.0), Color(0.95, 0.75, 1.0)], [Color(1.0, 0.84, 0.35), Color(0.72, 0.5, 1.0)]],
@@ -88,8 +88,15 @@ const TEMI := {
 			[Color(0.4, 0.75, 1.0), Color(0.85, 0.95, 1.0)], [Color(1.0, 0.86, 0.4), Color(1.0, 0.5, 0.15)]],
 	"astrale": [[Color(0.45, 0.9, 1.0), Color(0.82, 1.0, 1.0)], [Color(1.0, 0.6, 0.85), Color(1.0, 0.86, 0.95)],
 			[Color(0.7, 0.55, 1.0), Color(0.45, 0.8, 1.0)], [Color(1.0, 0.95, 0.75), Color(0.6, 0.8, 1.0)]],
+	"sangue": [[Color(0.85, 0.16, 0.08), Color(0.5, 0.03, 0.02)], [Color(1.0, 0.12, 0.05), Color(0.6, 0.02, 0.02)],
+			[Color(1.0, 0.06, 0.12), Color(0.85, 0.22, 0.05)], [Color(1.0, 0.10, 0.04), Color(1.0, 0.42, 0.10)]],
+	"ossa": [[Color(0.45, 0.8, 0.3), Color(0.8, 0.95, 0.6)], [Color(0.35, 0.95, 0.25), Color(0.75, 1.0, 0.5)],
+			[Color(0.3, 1.0, 0.45), Color(0.65, 1.0, 0.8)], [Color(0.55, 1.0, 0.2), Color(0.9, 1.0, 0.6)]],
 }
-const STILE_DI := {"sword": "fulmine", "daggers": "ombra", "bow": "ombra", "fists": "fiamma", "staff": "astrale"}
+## I temi nati col Mietitore e col Negromante si muovono come due di quelli di prima (fiamme che salgono, lumi in orbita): cambiano i colori e gli oggetti
+## alle caviglie (segno_passi.gd).
+const MUOVE := {"sangue": "fiamma", "ossa": "astrale"}
+const STILE_DI := {"sword": "fulmine", "daggers": "ombra", "bow": "ombra", "fists": "fiamma", "staff": "ossa", "scythe": "sangue"}
 
 
 static func tema(tipo: String, up: int) -> Dictionary:
@@ -99,7 +106,7 @@ static func tema(tipo: String, up: int) -> Dictionary:
 	var passo := 3 if up >= 15 else (2 if up >= 12 else (1 if up >= 9 else 0))
 	var stile: String = STILE_DI.get(tipo, "fulmine")
 	var c: Array = TEMI[stile][passo]
-	return {"nome": l.nome, "stile": stile, "c1": c[0], "c2": c[1], "quante": l.quante, "passo": passo}
+	return {"nome": l.nome, "stile": MUOVE.get(stile, stile), "segno": stile, "c1": c[0], "c2": c[1], "quante": l.quante, "passo": passo}
 
 
 ## Uno sbuffo di fumo, a fiocchi e con gli orli sfilacciati: con la sfumatura tonda dell'alone il fumo scuro ai piedi sembrava
@@ -356,8 +363,8 @@ static func impugna(sk: Skeleton3D, osso: String, inclina := 0.0) -> Node3D:
 const Forme := preload("res://script/forme_armi.gd")
 
 ## Inclinazione della presa per tipo (gradi attorno all'asse del palmo): positivo = la lama scende verso le dita.
-static var RZ := {"staff": -52.0}      # rotazione extra dell'arma attorno all'asse delle dita (gradi)
-static var INCLINA := {"sword": 48.0, "daggers": 18.0, "bow": -60.0, "staff": -12.0, "fists": 0.0}
+static var RZ := {"staff": -52.0, "scythe": -52.0}      # rotazione extra dell'arma attorno all'asse delle dita (gradi)
+static var INCLINA := {"sword": 48.0, "daggers": 18.0, "bow": -60.0, "staff": -12.0, "scythe": -12.0, "fists": 0.0}
 
 ## Posa delle braccia per tipo di arma (vedi posa_arma.gd): dita chiuse, polso ruotato, gomito piegato (gradi).
 static var POSE := {
@@ -366,6 +373,7 @@ static var POSE := {
 	"fists": {"R": {"curl": 1.0}, "L": {"curl": 1.0}},
 	"bow": {"L": {"curl": 1.0, "roll": 60.0, "flex": 30.0}, "R": {"curl": 0.7}},
 	"staff": {"R": {"curl": 1.0, "roll": 40.0, "flex": 14.0, "alza": 8.0}},     # braccio lungo il fianco: il bastone poggia a terra
+	"scythe": {"R": {"curl": 1.0, "roll": 40.0, "flex": 14.0, "alza": 8.0}},
 }
 
 
@@ -524,6 +532,15 @@ static func metti(sk: Skeleton3D, tipo: String, grado: int) -> Array:
 			if gira != null and grado >= 2:
 				var tw := gira.create_tween().set_loops()          # (legata a chi gira: tolto lui, finisce anche lei)
 				tw.tween_property(gira, "rotation:y", TAU, 9.0 - grado).from(0.0)
+			armi.append(p)
+		"scythe":
+			# tenuta come il bastone; il ferro in cima, il filo a +x
+			var s3 := impugna(sk, "hand_R", INCLINA.scythe)
+			var p := Piombo.new()
+			p.locale = Basis(Vector3(0, 0, 1), deg_to_rad(RZ.scythe))
+			s3.add_child(p)
+			p.rotation.z = deg_to_rad(RZ.scythe)
+			Forme.falce(p, grado, 1.14)
 			armi.append(p)
 	return armi
 
@@ -756,7 +773,7 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 			cose.append(Comete.costellazione(0.30, 0.045, stelle, true, 0.0045))
 			corpo.add_child(Comete.crea("busto%d" % passo, cose, c1, c2))
 	if passo >= 2:
-		var segno := SegnoPassi.crea(String(l.stile), c1, c2, passo)      # oggetti veri attorno alle caviglie, uno per classe
+		var segno := SegnoPassi.crea(String(l.segno), c1, c2, passo)      # oggetti veri attorno alle caviglie, uno per classe
 		if segno != null:
 			segno.chi = corpo as Personaggio
 			terra.add_child(segno)
@@ -766,8 +783,8 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 const AURE := {
 	"grido_guerra": {"c1": Color(1.0, 0.3, 0.12), "c2": Color(1.0, 0.78, 0.25), "stile": "guerra"},
 	"velo_ombra": {"c1": Color(0.5, 0.25, 0.85), "c2": Color(0.7, 1.0, 0.35), "stile": "ombra"},
-	"respiro_drago": {"c1": Color(1.0, 0.55, 0.12), "c2": Color(1.0, 0.85, 0.35), "stile": "drago"},
-	"benedizione_astri": {"c1": Color(0.55, 0.75, 1.0), "c2": Color(1.0, 0.95, 0.75), "stile": "astri"},
+	"ali_corvo": {"c1": Color(0.85, 0.06, 0.05), "c2": Color(1.0, 0.42, 0.25), "stile": "corvi"},
+	"aura_anime": {"c1": Color(0.45, 1.0, 0.28), "c2": Color(0.85, 1.0, 0.6), "stile": "anime"},
 }
 
 ## Cerchio di rune a terra: resta solo per gli obelischi vecchi e per il rito del Tempio, finché non saranno scolpiti anche quelli.
@@ -788,7 +805,7 @@ static func cerchio_rune(raggio: float, colore: Color, fisso: bool) -> MeshInsta
 
 # ------------------------------------------------------------------ scia dei colpi
 ## Colore della scia senza potenziamenti: acciaio, ombra, fiamma, astri.
-const SCIA_DI := {"sword": Color(0.72, 0.86, 1.0), "daggers": Color(0.72, 0.42, 0.98), "fists": Color(1.0, 0.58, 0.22), "staff": Color(0.55, 0.78, 1.0)}
+const SCIA_DI := {"sword": Color(0.72, 0.86, 1.0), "daggers": Color(0.72, 0.42, 0.98), "fists": Color(1.0, 0.58, 0.22), "staff": Color(0.62, 0.95, 0.50), "scythe": Color(1.0, 0.32, 0.22)}
 const SCIA_LUNGA := Color(0.80, 0.88, 1.0)          # le armi lunghe dei mostri: acciaio, non incantesimo
 
 

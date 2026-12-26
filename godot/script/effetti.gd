@@ -838,24 +838,6 @@ func tiro(da: Entita, su: Entita, magico: bool, fra: float) -> float:
 	return volo
 
 
-## Pioggia di stelle che cade da un'area sopra un punto (buff del Mistico, Suprema).
-func pioggia_stelle(centro: Vector3, raggio: float, durata := 1.4, quante := 26, colore := Color(1.0, 0.9, 0.5)) -> void:
-	var p := _pezzi(centro + Vector3(0, 6.0, 0), "stella", colore, quante, 1.0, Vector2(0.5, 0.5), true)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(raggio, 0.2, raggio)
-	p.direction = Vector3.DOWN
-	p.spread = 6.0
-	p.initial_velocity_min = 4.0
-	p.initial_velocity_max = 7.0
-	p.gravity = Vector3(0, -3.0, 0)
-	p.angle_min = 0.0
-	p.angle_max = 90.0
-	p.local_coords = false
-	p.emitting = true
-	_dopo(durata, p.set_emitting.bind(false))
-	_dopo(durata + 1.4, p.queue_free)
-
-
 ## Come cambia colore una lingua di fuoco (o di chi): nasce chiara, prende il suo colore, si spegne scura.
 static func _brace(colore: Color) -> Gradient:
 	var g := Gradient.new()
@@ -909,8 +891,9 @@ func sbuffo_ombra(pos: Vector3, c: Dictionary, grande := 1.0) -> void:
 ## Ogni classe ha un aspetto proprio, usato da tutte le sue tecniche; le Vie lo variano:
 ##   Lama: base = acciaio (fendenti netti, scintille di metallo), Fulmine = saette, Montagna = roccia (lastre, crepe, polvere);
 ##   Ombra: base e Pugnali = ombra e veleno (fumo viola, tagli scuri col bordo acido, gocce, copie), Arco = vento e penne;
-##   Monaco: base e Ferro = fiamma del chi (pugni di fuoco, impronte di palmo, onde calde), Loto = fiori di loto e petali;
-##   Mistico: base e Tempesta = astrale (stelle, costellazioni, lance di luce, vento stellato), Benedizione = luce di giada.
+##   Mietitore: base e Messe = sangue (tagli larghi, schizzi, teschi raccolti), Salasso = lune di sangue che tornano da chi le lancia;
+##   Negromante: base e Ossario = ossa e fuoco verde, Trapasso = anime (dal rosso del nemico al verde di chi guarisce).
+##   (fiamma, loto, astrale e giada restano per obelischi, boss e luoghi.)
 ## Palette: [colore principale, secondario, terzo].
 const PALETTE := {
 	"acciaio": [Color(0.72, 0.82, 0.96), Color(1.0, 0.7, 0.25), Color(0.6, 0.66, 0.78)],
@@ -922,6 +905,10 @@ const PALETTE := {
 	"loto": [Color(1.0, 0.45, 0.72), Color(1.0, 0.93, 0.96), Color(0.25, 0.9, 0.7)],
 	"astrale": [Color(0.36, 0.26, 1.0), Color(1.0, 0.86, 0.45), Color(0.3, 0.8, 1.0)],
 	"giada": [Color(0.25, 0.95, 0.5), Color(1.0, 0.88, 0.4), Color(0.7, 1.0, 0.8)],
+	"sangue": [Color(0.95, 0.06, 0.04), Color(1.0, 0.55, 0.32), Color(0.45, 0.01, 0.02)],
+	"salasso": [Color(1.0, 0.05, 0.12), Color(1.0, 0.45, 0.40), Color(0.50, 0.01, 0.06)],
+	"ossa": [Color(0.50, 1.0, 0.25), Color(0.90, 0.84, 0.64), Color(0.24, 0.75, 0.20)],
+	"anime": [Color(0.40, 1.0, 0.45), Color(1.0, 0.35, 0.32), Color(0.80, 1.0, 0.65)],
 }
 
 
@@ -932,15 +919,15 @@ static func tema_di(sk: Dictionary) -> String:
 		"montagna": return "roccia"
 		"pugnali": return "ombra"
 		"arco": return "vento"
-		"ferro": return "fiamma"
-		"loto": return "loto"
-		"tempesta": return "astrale"
-		"benedizione": return "giada"
+		"messe": return "sangue"
+		"salasso": return "salasso"
+		"ossario": return "ossa"
+		"trapasso": return "anime"
 	match String(sk.get("cls", "")):
 		"lama": return "acciaio"
 		"ombra": return "ombra"
-		"monaco": return "fiamma"
-		"mistico": return "astrale"
+		"mietitore": return "sangue"
+		"negromante": return "ossa"
 	return "neutro"
 
 
@@ -965,7 +952,7 @@ func _tinte_copia(sk: Dictionary, m: Dictionary) -> Array:
 
 const SCATTO := 0.22                # quanto dura la corsa di uno scatto a piedi (tools/gesti/LEGGIMI.md: i gesti ci contano)
 const SCATTO_SELLA := 0.28
-const BALZI := {"calcio_volante": [0.26, 0.24, 2.4], "ala_vento": [0.26, 0.12, 1.1]}          # quanto dura, metri di altezza per metro di strada, al più
+const BALZI := {"balzo_corvo": [0.26, 0.24, 2.4], "ala_vento": [0.26, 0.12, 1.1]}          # quanto dura, metri di altezza per metro di strada, al più
 
 ## Uno scatto si vede: chi scatta (che è già all'arrivo) ci corre dal punto di partenza, o svanisce e ricompare se è un teletrasporto, e si lascia
 ## dietro le proprie immagini. m: fx, fz la partenza, tx, tz l'arrivo, tp 1 se svanisce; aspetta: fra quanto comincia la regia della tecnica.
@@ -1074,13 +1061,13 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 	if c.fx == "dash":
 		match String(c.cls):
 			"lama": Tecniche.carica(self, c)
-			"monaco": Tecniche.balzo(self, c)
+			"mietitore": TecnicheMorte.balzo(self, c)
 			"ombra":
 				if tema == "vento":
 					_folata(c)
 				else:
 					_teletrasporto(c)
-			_: _passo_luce(c)
+			_: TecnicheMorte.passo(self, c)
 		return
 	_generico(c)
 
@@ -1129,14 +1116,14 @@ func _ombra(c: Dictionary) -> void:
 
 # ------------------------------------------------------------------ Risvegli (cooldown offensivi)
 ## Colori dei colpi base durante il Risveglio: [principale, secondo, terzo]. Lama rosso e oro del drago, Ombra bianco
-## lunare con bordo cremisi, Monaco bianco e oro del sole, Mistico oro e bianco degli astri.
+## lunare con bordo cremisi, Mietitore rosso di luna, Negromante verde di fuoco fatuo.
 const PALETTE_RISVEGLIO := {
 	"lama": [Color(1.0, 0.3, 0.08), Color(1.0, 0.8, 0.25), Color(1.0, 0.55, 0.1)],
 	"ombra": [Color(0.95, 0.95, 1.0), Color(0.05, 0.03, 0.08), Color(1.0, 0.15, 0.25)],
-	"monaco": [Color(1.0, 0.95, 0.7), Color(1.0, 0.8, 0.3), Color(1.0, 1.0, 1.0)],
-	"mistico": [Color(1.0, 0.85, 0.3), Color(1.0, 1.0, 0.9), Color(1.0, 0.6, 0.15)],
+	"mietitore": [Color(1.0, 0.08, 0.05), Color(1.0, 0.42, 0.18), Color(0.55, 0.01, 0.02)],
+	"negromante": [Color(0.52, 1.0, 0.26), Color(0.92, 1.0, 0.70), Color(0.18, 0.85, 0.35)],
 }
-const RISVEGLIO_DI := {"risveglio_drago": "lama", "eclissi": "ombra", "cuore_sole": "monaco", "congiunzione": "mistico"}
+const RISVEGLIO_DI := {"risveglio_drago": "lama", "eclissi": "ombra", "luna_rossa": "mietitore", "ora_morti": "negromante"}
 
 
 ## Il fiato trattenuto prima del Risveglio: faville e due anelli che da ogni parte corrono verso il petto (col suono: suoni_lotta.gd).
@@ -1179,12 +1166,8 @@ func _risveglio_accendi(c: Dictionary) -> void:
 			fumo(p, pr[1], 16, 1.0, 1.2, 1.6, 0.4)
 			for i in range(4):
 				_dopo(0.06 * i, taglio_ombra.bind(p, randf() * TAU, pr[0], pr[1], 2.6, 2.6, 0.35, randf_range(-1.2, 1.2)))
-		"monaco":
-			fiamme(c.qui, pr[1], 30, 0.8, 3.6, 1.0)
-			stelle(p, pr[2], 16, 6.0, 0.8, 1.5, 0.3)
 		_:
-			stelle(p, pr[0], 28, 7.0, 1.0, 2.0, 0.34)
-			spirale(c.qui, pr[1], 1.0, 3.0, 1.0, 2.5, "stella", 0.3)
+			fiamme(c.qui, pr[0], 30, 0.8, 3.6, 1.0)
 	scuoti(0.35)
 	Tecniche.risveglio_accendi(self, c, pr)        # la figura della classe (drago, eclissi, sole, congiunzione)
 
@@ -1211,18 +1194,8 @@ func _potenziato(c: Dictionary) -> void:
 			_dopo(0.16, taglio_ombra.bind(p, da.r + PI * 0.5, col, c2, 2.9, 2.8, 0.34, randf_range(-0.4, 0.4)))
 			_dopo(0.16, scintille.bind(p, c3, 12, 6.0, 0.4, -6.0, 0.11))
 			_dopo(0.16, bagliore.bind(p, col, 1.8, 0.16))
-		"monaco":
-			# la vampa del sole: scoppio di fiamme chiare e faville tutt'attorno al bersaglio
-			_dopo(0.08, fiamme.bind(p - Vector3(0, 1.0, 0), c2, 26, 2.2, 2.6, 0.6))
-			_dopo(0.08, stelle.bind(p, c3, 14, 8.0, 0.5, 0.0, 0.3))
-			_dopo(0.08, bagliore.bind(p, col, 4.0, 0.25))
-			_dopo(0.08, scuoti.bind(0.25))
-		"mistico":
-			# il secondo astro: una stella d'oro che segue la prima, con una pioggia di scintille all'arrivo
-			if su != null:
-				_dopo(0.14, proiettile.bind(c.mano + Vector3(randf_range(-0.6, 0.6), 0.8, 0), su, c3, 34.0, 0.2, stelle.bind(p, c2, 14, 6.0, 0.6, 0.5, 0.3), false))
-			else:
-				_dopo(0.14, stelle.bind(p, c2, 20, 7.0, 0.7, 0.5, 0.32))
+		"mietitore", "negromante":
+			TecnicheMorte.potenziato(self, c)
 
 
 ## Finché dura il Risveglio il corpo arde nei colori della classe: particelle agganciate a chi l'ha acceso.
@@ -1265,7 +1238,7 @@ func risveglio(chi: Entita, id: String, ms: float) -> void:
 	su.initial_velocity_min = 1.6
 	su.initial_velocity_max = 3.2
 	su.gravity = Vector3(0, 1.2, 0)
-	if cls == "monaco" or cls == "lama":
+	if cls != "ombra":
 		Equip.a_lingue(su, Vector2(0.24, 0.50), pr[0])
 	# faville (o stelle) che orbitano all'altezza del petto
 	var fa := Equip.particelle(g, 14, 0.2, 1.1, pr[1] if cls != "ombra" else pr[2], pr[0], 0.95)
@@ -1279,11 +1252,6 @@ func risveglio(chi: Entita, id: String, ms: float) -> void:
 	fa.spread = 40.0
 	fa.initial_velocity_min = 0.4
 	fa.initial_velocity_max = 1.2
-	if cls == "mistico" or cls == "monaco":
-		fa.material_override = Afflizioni.mat_stella().duplicate()
-		(fa.material_override as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		(fa.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
-		(fa.material_override as StandardMaterial3D).albedo_color = Color.WHITE
 
 
 # ------------------------------------------------------------------ Ombra: kit a generatore e scarichi
@@ -1780,26 +1748,6 @@ func _folata(c: Dictionary) -> void:
 		_dopo(0.3, func() -> void:
 			if is_instance_valid(su):
 				scintille(su.petto(), c.c2, 10, 4.0, 0.35, -8.0, 0.1))
-
-
-## Passo di Luce (Mistico): ci si scioglie in una colonna di stelle (la propria immagine resta un attimo lì, e sale) e si riappare più avanti
-## dentro un guscio di luce che si rompe.
-func _passo_luce(c: Dictionary) -> void:
-	var pp := _punti_scatto(c, false)
-	var partenza: Vector3 = pp[0]
-	var arrivo: Vector3 = pp[1]
-	var col: Color = c.colore
-	colonna(partenza, col, 0.7, 5.0, 0.6)
-	stelle(partenza + Vector3(0, 1.0, 0), c.c2, 14, 2.5, 0.9, 1.5)
-	for i in range(1, 6):
-		var p := partenza.lerp(arrivo, i / 6.0) + Vector3(0, 1.1, 0)
-		_dopo(0.025 * i, stelle.bind(p, col, 3, 0.8, 0.6, 0.3, 0.2))
-	_dopo(0.14, func() -> void:
-		Tecniche.onda(self, arrivo + Vector3(0, 0.3, 0), Vector3.UP, col, c.c2, 0.4, 2.2, 0.45, 0.04)
-		colonna(arrivo, col.lightened(0.3), 0.5, 4.0, 0.45)
-		Copia.lascia(self, c.da, col, c.c2, {"durata": 0.4, "forza": 1.5, "via": Vector3(0, 0.5, 0)})
-		stelle(arrivo + Vector3(0, 1.0, 0), c.c2, 12, 3.0, 0.8, 0.8)
-		bagliore(arrivo + Vector3(0, 1.2, 0), col, 2.4, 0.25))
 
 
 # ------------------------------------------------------------------ cavalcature e tecniche senza classe (aspetto neutro)

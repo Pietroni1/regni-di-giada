@@ -25,11 +25,11 @@ const { newCharacter, makeEquip } = await import(pathToFileURL(path.join(RADICE,
 const D = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
 const { SKILLS, ITEMS, CLASSES, MOBS, MOUNT_SKILLS, BUFFS, QB_SIZE } = D;
 
-const CLASSI = opz('classi', 'lama,ombra,monaco,mistico').split(',').filter(c => CLASSES[c]);
+const CLASSI = opz('classi', 'lama,ombra,mietitore,negromante').split(',').filter(c => CLASSES[c]);
 const tecnicheDi = (cls) => (Array.isArray(MOUNT_SKILLS) ? MOUNT_SKILLS : MOUNT_SKILLS[cls]) || [];
-const NOMI = { lama: 'Cavalama', ombra: 'Cavaombra', monaco: 'Cavamonaco', mistico: 'Cavamistico' };
+const NOMI = { lama: 'Cavalama', ombra: 'Cavaombra', mietitore: 'Cavafalce', negromante: 'Cavaossa' };
 const RADURA = { x: -228, z: -228 };                      // nessun branco entro 50 m (initSpawns)
-const CAMPO = { lama: [-24, -24], ombra: [24, -24], monaco: [-24, 24], mistico: [24, 24] };   // un campo di prova per classe
+const CAMPO = { lama: [-24, -24], ombra: [24, -24], mietitore: [-24, 24], negromante: [24, 24] };   // un campo di prova per classe
 
 // ------------------------------------------------------------------ database di prova
 const DBF = path.join(os.tmpdir(), `regni-prova-destriero-${PORTA}.json`);
@@ -50,7 +50,7 @@ function personaggio(utente, nome, cls, f) {
   if (f) f(c);
   db.createChar(utente, c);
 }
-for (const cls of ['lama', 'ombra', 'monaco', 'mistico']) personaggio('admin', NOMI[cls], cls, (c) => {
+for (const cls of ['lama', 'ombra', 'mietitore', 'negromante']) personaggio('admin', NOMI[cls], cls, (c) => {
   // una tecnica a cavallo di prima rimasta sulla barra: al login deve sparire (niente tasti morti)
   if (cls === 'lama') { c.qb[4] = { k: 's', id: 'fendente_corsa' }; c.qb[5] = { k: 's', id: 'carica_destriero' }; }
 });
@@ -319,8 +319,8 @@ const PROVE = {
     verifica(r.suDi(m.id).length === 4 && spost > SKILLS[branco].radius + 1, `Branco d'Ombre: le sagome inseguono il bersaglio che si sposta (${r.suDi(m.id).length} colpi, si è mosso di ${n1(spost)} m; raggio delle ondate ${SKILLS[branco].radius} m)`);
     await viaMostro(b);
   },
-  // ---------------------------------------------------------------- Monaco
-  async monaco(b, [onda, zoccoli, balzo, ruota], cx, cz, f) {
+  // ---------------------------------------------------------------- Mietitore
+  async mietitore(b, [onda, zoccoli, balzo, ruota], cx, cz, f) {
     await b.tp(cx, cz);
     let r = await b.usa(onda, f.L2.id);
     verifica([f.L1, f.L2, f.T].every(e => r.suDi(e.id).length === 1) && !r.colpiti.has(f.F.id) && !r.pos, `Onda Ardente: in linea, colpisce chi sta prima del bersaglio, lui e chi sta subito dietro (${r.colpiti.size} colpiti), senza muoversi`);
@@ -361,8 +361,8 @@ const PROVE = {
     verifica(r.stun.some(s => s.d === m.id), `Balzo della Gru Ardente: stordisce un mostro vero (${r.stun.map(s => s.ms + ' ms').join(', ')})`);
     await viaMostro(b);
   },
-  // ---------------------------------------------------------------- Mistico
-  async mistico(b, [dardi, velo, cometa, pioggia], cx, cz, f) {
+  // ---------------------------------------------------------------- Negromante
+  async negromante(b, [dardi, velo, cometa, pioggia], cx, cz, f) {
     await b.tp(cx - 5, cz);
     let r = await b.usa(dardi, f.T.id);
     verifica([f.T, f.V1, f.V2].every(e => r.suDi(e.id).length === 1) && !r.colpiti.has(f.L1.id) && !r.pos, `Dardi d'Astri: da 15 m colpiscono il bersaglio e i due vicini (${r.colpi.length} colpi), senza muoversi`);
@@ -380,16 +380,16 @@ const PROVE = {
     await c.finche(() => c.party && c.party.members.some(m => m.id === c.id), 3000);
     const ic = c.log.length;
     r = await b.usa(velo, null, 500);
-    const mio = b.me.buffs.find(x => x.b === 'velo_stelle'), suo = c.me.buffs.find(x => x.b === 'velo_stelle');
-    verifica(mio && mio.ms > 6000 && r.colpi.length === 0, `Velo di Stelle: effetto su di sé per ${mio && n1(mio.ms / 1000)} s (${BUFFS.velo_stelle.desc})`);
+    const mio = b.me.buffs.find(x => x.b === 'velo_anime'), suo = c.me.buffs.find(x => x.b === 'velo_anime');
+    verifica(mio && mio.ms > 6000 && r.colpi.length === 0, `Velo di Stelle: effetto su di sé per ${mio && n1(mio.ms / 1000)} s (${BUFFS.velo_anime.desc})`);
     verifica(suo && c.log.slice(ic).some(m => m.t === 'fx' && m.k === 'sk' && m.sk === velo && m.ally === 1), 'Velo di Stelle: il compagno di gruppo vicino lo riceve (effetto ridotto «ally»)');
     verifica(r.cd && !r.cd.gcd, 'Velo di Stelle: fuori dal tempo globale');
     await comuni(b, velo, r, false);
     await c.tp(cx - 40, cz);
     await attesa(Math.max(0, b.cd[velo] - Date.now()) * VELOCITA + 100);
-    await c.finche(() => !c.me.buffs.some(x => x.b === 'velo_stelle'), 3000);
+    await c.finche(() => !c.me.buffs.some(x => x.b === 'velo_anime'), 3000);
     r = await b.usa(velo, null, 500);
-    verifica(r.fx && !c.me.buffs.some(x => x.b === 'velo_stelle'), 'Velo di Stelle: il compagno lontano (oltre 15 m) non lo riceve');
+    verifica(r.fx && !c.me.buffs.some(x => x.b === 'velo_anime'), 'Velo di Stelle: il compagno lontano (oltre 15 m) non lo riceve');
     c.chiudi();
     // Pioggia di Stelle: parte vicino al gruppo e segue il cavaliere fino al fantoccio lontano
     await b.tp(cx + 8.5, cz);

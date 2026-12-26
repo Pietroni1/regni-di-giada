@@ -5,7 +5,7 @@
 // d'interruzione della sua classe ed esce dai cerchi a terra (o si stringe al boss per gli anelli «vicino»).
 // Riporta: boss abbattuto o no, tempo, morti, ginseng, se il boss è entrato in furia.
 //
-//   node tools/sim/boss.mjs [--boss colosso_ardente] [--vie fulmine,arco,tempesta] [--livello 32] [--velocita 3]
+//   node tools/sim/boss.mjs [--boss colosso_ardente] [--vie fulmine,arco,ossario] [--livello 32] [--velocita 3]
 //                           [--goffi] [--ripeti 1] [--porte 3976-3978] [--limite 480]
 //
 // --goffi: i bot non interrompono e non si spostano (giocatori distratti).  --limite: secondi di gioco prima di arrendersi.
@@ -16,7 +16,7 @@ import { MOBS, SKILLS, VIE, BOSS_MONDO } from '../../shared/data.js';
 import { MAPPE } from '../../shared/mappe.js';
 
 function opzioni(argv) {
-  const o = { boss: 'colosso_ardente', vie: ['fulmine', 'arco', 'tempesta'], livello: 0, velocita: 3, abili: true, ripeti: 1, limite: 0, porte: null };
+  const o = { boss: 'colosso_ardente', vie: ['fulmine', 'arco', 'ossario'], livello: 0, velocita: 3, abili: true, ripeti: 1, limite: 0, porte: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = () => argv[++i];
     switch (a) {

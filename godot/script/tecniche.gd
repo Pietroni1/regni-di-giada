@@ -23,20 +23,17 @@ const SH_FASCIO := preload("res://shader/fx_fascio.gdshader")
 const SH_ONDA := preload("res://shader/fx_onda.gdshader")
 const SU := Vector3.UP
 
-const REGIE := ["squarcio", "fendente", "affondo_ira", "lama_tuono", "martello_monte", "radici_monte",
-		"pugno_ferro", "calcio_gru", "onda_chi", "palmo_chi", "raffica", "pelle_bronzo", "vortice_interiore", "meditazione",
-		"dardo_luce", "sfera_celeste", "lancia_luce", "giudizio_cielo", "sigillo_silenzio", "occhio_ciclone", "scudo_giada",
-		"tocco_curativo"]
+const REGIE := ["squarcio", "fendente", "affondo_ira", "lama_tuono", "martello_monte", "radici_monte"]
 
 
 static func ha(sk: Dictionary) -> bool:
-	return REGIE.has(String(sk.get("id", "")))
+	return REGIE.has(String(sk.get("id", ""))) or TecnicheMorte.REGIE.has(String(sk.get("id", "")))
 
 
 ## c: il dizionario preparato da Effetti.tecnica (sk, da, su, m, qui, la, colore, c2, c3, g, k, forte, pot…).
 static func tecnica(fx: Effetti, c: Dictionary) -> void:
 	var id := String((c.sk as Dictionary).get("id", ""))
-	if c.da == null or not REGIE.has(id):
+	if c.da == null or not ha(c.sk):
 		fx._generico(c)
 		return
 	match id:
@@ -46,25 +43,10 @@ static func tecnica(fx: Effetti, c: Dictionary) -> void:
 		"lama_tuono": _lama_tuono(fx, c)
 		"martello_monte": _martello(fx, c)
 		"radici_monte": _radici(fx, c)
-		"pugno_ferro": _pugno_ferro(fx, c)
-		"calcio_gru": _calcio_gru(fx, c)
-		"onda_chi": _onda_chi(fx, c)
-		"palmo_chi": _palmo_chi(fx, c)
-		"raffica": _raffica(fx, c)
-		"pelle_bronzo": _pelle_bronzo(fx, c)
-		"vortice_interiore": _vortice(fx, c)
-		"meditazione": _meditazione(fx, c)
-		"dardo_luce": _dardo_luce(fx, c)
-		"sfera_celeste": _sfera_celeste(fx, c)
-		"lancia_luce": _lancia_luce(fx, c)
-		"giudizio_cielo": _giudizio_cielo(fx, c)
-		"sigillo_silenzio": _sigillo(fx, c)
-		"occhio_ciclone": _ciclone(fx, c)
-		"scudo_giada": _scudo_giada(fx, c)
-		"tocco_curativo": _benedizione(fx, c)
+		_: TecnicheMorte.tecnica(fx, c)        # Mietitore e Negromante (tecniche_morte.gd)
 	if c.get("pot", false):
 		fx._potenziato(c)                     # colpo base durante il Risveglio: l'effetto in più della classe
-	if int((c.m as Dictionary).get("ris", 0)) == 1:
+	if int((c.m as Dictionary).get("ris", 0)) == 1 and String(c.tema) != "anime":
 		_risonanza(fx, c)
 	if int(c.g) >= 4:
 		# Perfetta: una pioggia d'oro che sale attorno a chi la lancia (niente segni a terra)
@@ -301,6 +283,8 @@ static func _risonanza(fx: Effetti, c: Dictionary) -> void:
 			"giada":
 				fx._dopo(0.06 * k, fx.colonna.bind(p, c.colore, 0.55, 4.5, 0.9))
 				fx._dopo(0.06 * k, fx.petali.bind(p + Vector3(0, 2.6, 0), c.c2, 8, 0.6, 1.2, -0.8, Vector2(0.1, 0.3), true, c.colore))
+			"sangue", "salasso", "ossa":
+				TecnicheMorte.risonanza_su(fx, c, p, k)
 			_:
 				lama_cade(fx, p, c.colore, c.c2, 1, 3.0, 0.06 + 0.05 * k, 0.3)
 
@@ -553,7 +537,7 @@ static func _radici(fx: Effetti, c: Dictionary) -> void:
 	fx._dopo(0.36, fx.bagliore.bind(da.petto(), col, 2.6, 0.25))
 
 
-# ====================================================================== altri attrezzi (Monaco, Mistico)
+# ====================================================================== altri attrezzi
 ## Pugno chiuso col giro di grani al polso: le nocche verso +Y, il dorso verso +Z. s = larghezza in metri; sinistro: specchiato.
 static func pugno(m: ShaderMaterial, s: float, sinistro := false) -> Node3D:
 	var n := scolpita("pugno", m, s)
@@ -634,22 +618,6 @@ static func _lancia_cade(fx: Effetti, pos: Vector3, c1: Color, c2: Color, lung: 
 	fx._dopo(0.12, fx.bagliore.bind(pos + Vector3(0, 0.6, 0), c1, lung * 0.5, 0.2))
 
 
-## Scaglie che arrivano da attorno e si chiudono sul corpo (pietra, bronzo, giada), poi svaniscono.
-static func _scaglie(su: Node3D, materiale: Material, quante: int, misura := Vector3(0.34, 0.42, 0.1), da_r := 1.9, a_r := 0.42, alto := 1.5) -> void:
-	for i in range(quante):
-		var a := TAU * i / quante + randf() * 0.3
-		var h := 0.35 + alto * randf()
-		var sc := Forme.scatola(misura, Vector3(sin(a) * da_r, h, cos(a) * da_r), materiale, su)
-		sc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sc.rotation = Vector3(randf_range(-0.3, 0.3), a, randf_range(-0.4, 0.4))
-		var t := sc.create_tween()
-		t.tween_interval(0.08 + 0.02 * i)
-		t.tween_property(sc, "position", Vector3(sin(a) * a_r, h, cos(a) * a_r), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-		t.tween_interval(0.4)
-		t.tween_property(sc, "scale", Vector3.ONE * 0.05, 0.2)
-		t.tween_callback(sc.queue_free)
-
-
 ## Fascio pieno fra due punti: un cilindro di luce con l'anima chiara (onde di chi, giudizi).
 static func fascio(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Color, raggio: float, durata: float) -> void:
 	var d := a - da
@@ -677,173 +645,6 @@ static func fascio(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Color, r
 		fx._anima(m, durata, mi)
 
 
-# ====================================================================== Monaco — fiamma del chi, loto
-## Pugno di Ferro: un pugno di fuoco grande come uno scudo parte dalla mano e si schianta sul petto del bersaglio.
-## Dal grado Esperta sono due, uno per mano.
-static func _pugno_ferro(fx: Effetti, c: Dictionary) -> void:
-	var g: int = c.g
-	var dir := _dir(c)
-	var lato := SU.cross(dir).normalized()
-	var p := _petto(c)
-	var verso := 1.0 if randf() < 0.5 else -1.0
-	for i in range(2 if g >= 2 else 1):
-		var v := verso * (1.0 if i == 0 else -1.0)
-		var da: Vector3 = (c.qui as Vector3) + Vector3(0, 1.35, 0) + dir * 0.5 + lato * v * 0.35
-		fx._dopo(0.07 * i, _pugno_vola.bind(fx, da, p + lato * v * 0.12, c.colore, c.c2, 0.55 + 0.05 * g, 0.07))
-	fx._dopo(0.07, fx.fiamme.bind(p - Vector3(0, 0.5, 0), c.colore, 6 + g, 0.3, 1.3, 0.4))
-
-
-## Calcio della Gru: due ali di fuoco si aprono ai fianchi e spazzano tutto il giro; penne ardenti restano nell'aria.
-static func _calcio_gru(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var g: int = c.g
-	var R: float = float(c.raggio)
-	var qui: Vector3 = c.qui
-	var m := mat(col, c2, 0.5, 1.3, 4.5, 0.5)
-	var perno := Node3D.new()
-	fx.add_child(perno)
-	perno.global_position = qui + Vector3(0, 1.15, 0)
-	perno.rotation.y = (c.da as Entita).r
-	for sgn: float in [-1.0, 1.0]:
-		var a := ala(m, R * 0.9)
-		a.rotation = Vector3(-PI * 0.5, 0.0 if sgn > 0.0 else PI, 0)          # il ventaglio disteso, uno per lato
-		a.scale = Vector3.ONE * 0.3
-		perno.add_child(a)
-		a.create_tween().tween_property(a, "scale", Vector3.ONE, 0.12)
-	var t := perno.create_tween().set_parallel()
-	t.tween_property(perno, "rotation:y", perno.rotation.y - TAU * 1.05, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.tween_property(perno, "position:y", perno.position.y + 0.5, 0.42)
-	fx._anima(m, 0.56, perno)
-	TecnicheDestriero._mezzaluna(fx, qui + Vector3(0, 1.0, 0), (c.da as Entita).r, col, R * 0.98, TAU, 0.4, 0.0, 0.88, 0.25)
-	fx.petali(qui + Vector3(0, 1.3, 0), c2, 14 + 3 * g, R * 0.55, 1.1, 0.5, Vector2(0.1, 0.42), true, col)
-	fx.fiamme(qui, col, 18 + 3 * g, R * 0.55, 1.6, 0.6)
-	fx.scuoti(0.25)
-
-
-## Onda di Chi: il chi si raccoglie fra le mani, poi un fascio largo un braccio investe il bersaglio; anelli corrono
-## lungo il fascio e la fiamma esplode dall'altra parte.
-static func _onda_chi(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var g: int = c.g
-	var dir := _dir(c)
-	var mano: Vector3 = (c.qui as Vector3) + Vector3(0, 1.35, 0) + dir * 0.7
-	var p := _petto(c)
-	var oltre := p + dir * 2.2
-	# la carica
-	fx.bagliore(mano, c2, 1.3, 0.2)
-	fx.stelle(mano, c2, 8, 1.5, 0.25, 0.0, 0.2)
-	onda(fx, mano, dir, col, c2, 1.4, 0.3, 0.16, 0.05)
-	var t0 := 0.15
-	var r := 0.42 + 0.05 * g
-	fx._dopo(t0, fascio.bind(fx, mano, oltre, col, c2, r, 0.5))
-	for i in range(3 + int(g / 2.0)):
-		var k := (i + 1.0) / (4.0 + int(g / 2.0))
-		fx._dopo(t0 + 0.05 * i, onda.bind(fx, mano.lerp(oltre, k), dir, c2, Color.WHITE, r * 1.1, r * (2.6 + 0.6 * i), 0.3, 0.05))
-	fx._dopo(t0 + 0.04, fx.fiamme.bind(p - Vector3(0, 0.9, 0), col, 22 + 3 * g, 0.7, 2.6, 0.7))
-	fx._dopo(t0 + 0.04, fx.scintille.bind(p, c2, 30, 10.0, 0.5, -8.0, 0.15))
-	fx._dopo(t0 + 0.04, fx.bagliore.bind(p, c2, 3.6, 0.25))
-	fx._dopo(t0 + 0.04, fx.lampo.bind(p, col, 5.0, 10.0, 0.3))
-	fx._dopo(t0, fx.scuoti.bind(0.6))
-	fx._dopo(t0 + 0.3, fx.fiamme.bind(oltre - Vector3(0, 1.0, 0), c.c3, 10, 0.6, 1.8, 0.5))
-
-
-## Palmo che Spezza: una mano aperta alta due metri si stampa sul bersaglio e gli spezza il lancio.
-static func _palmo_chi(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var g: int = c.g
-	var dir := _dir(c)
-	var p := _petto(c)
-	var m := mat(c2, Color(1.0, 0.95, 0.8), 0.6, 1.25, 2.2, 0.5)
-	var n := palmo(m, 1.25 + 0.1 * g)
-	fx.add_child(n)
-	n.global_transform = Transform3D(base(dir, SU), (c.qui as Vector3) + Vector3(0, 1.2, 0) + dir * 1.0)
-	n.scale = Vector3.ONE * 0.4
-	n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.08)
-	vola(n, p + dir * 0.5 - Vector3(0, 0.5, 0), 0.1, 0.03)
-	fx._anima(m, 0.5, n)
-	var t0 := 0.13
-	fx._dopo(t0, onda.bind(fx, p, dir, c2, Color.WHITE, 0.5, 2.4, 0.3, 0.06))
-	fx._dopo(t0 + 0.06, onda.bind(fx, p + dir * 0.6, dir, col, c2, 0.4, 1.6, 0.26, 0.05))
-	fx._dopo(t0, fx.stelle.bind(p, Color.WHITE, 12, 7.0, 0.4, 0.0, 0.26))
-	fx._dopo(t0, fx.scintille.bind(p, col, 18, 8.0, 0.4, -10.0, 0.13))
-	fx._dopo(t0, fx.bagliore.bind(p, c2, 2.6, 0.18))
-	fx._dopo(t0, fx.scuoti.bind(0.35))
-
-
-## Raffica dei Cento Pugni: una grandinata di pugni di fuoco da ogni lato, sempre più fitta, e in fondo un pugno
-## grande come un carro che chiude il conto.
-static func _raffica(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var g: int = c.g
-	var dir := _dir(c)
-	var lato := SU.cross(dir).normalized()
-	var p := _petto(c)
-	var qui: Vector3 = c.qui
-	var quanti := 12 + 4 * g
-	for i in range(quanti):
-		var da := qui + dir * 0.6 + lato * randf_range(-1.5, 1.5) + Vector3(0, randf_range(0.7, 2.4), 0)
-		var a := p + Vector3(randf_range(-0.35, 0.35), randf_range(-0.45, 0.45), randf_range(-0.35, 0.35))
-		fx._dopo(0.45 * pow(i / float(quanti), 0.8), _pugno_vola.bind(fx, da, a, col.lerp(c2, randf() * 0.5), c2, randf_range(0.28, 0.42), 0.06))
-	fx.fiamme(qui, col, 10, 0.5, 1.8, 0.5)
-	var t0 := 0.56
-	fx._dopo(t0 - 0.1, _pugno_vola.bind(fx, qui + Vector3(0, 1.7, 0) + dir * 0.3, p + dir * 0.3, c.c3.lerp(col, 0.5), c2, 1.15 + 0.1 * g, 0.1))
-	fx._dopo(t0, onda.bind(fx, p, dir, col, c2, 0.5, 3.0 + 0.2 * g, 0.36, 0.06))
-	fx._dopo(t0 + 0.07, onda.bind(fx, p + dir * 1.0, dir, c2, Color.WHITE, 0.4, 2.0, 0.3, 0.05))
-	fx._dopo(t0, fx.fiamme.bind(p - Vector3(0, 1.0, 0), col, 28, 0.9, 2.8, 0.7))
-	fx._dopo(t0, fx.scintille.bind(p, c2, 36, 11.0, 0.5, -10.0, 0.15))
-	fx._dopo(t0, fx.bagliore.bind(p, c2, 4.2, 0.25))
-	fx._dopo(t0, fx.scuoti.bind(0.75))
-
-
-## Pelle di Bronzo: piastre di bronzo arrivano da ogni parte e si chiudono sul corpo con un colpo di gong.
-static func _pelle_bronzo(fx: Effetti, c: Dictionary) -> void:
-	var da: Entita = c.da
-	var g: int = c.g
-	var bronzo := Edifici.mat(Color(0.78, 0.5, 0.2), 0.32, 0.9, 0.25)
-	_scaglie(da, bronzo, 10 + 2 * g, Vector3(0.36, 0.46, 0.06), 2.3, 0.44, 1.55)
-	var oro := Color(1.0, 0.72, 0.3)
-	fx._dopo(0.34, onda.bind(fx, da.petto(), SU, oro, Color(1.0, 0.92, 0.7), 0.5, 3.2, 0.5, 0.04))
-	fx._dopo(0.42, onda.bind(fx, da.petto() + Vector3(0, 0.5, 0), SU, oro, Color.WHITE, 0.4, 2.2, 0.45, 0.03))
-	fx._dopo(0.34, fx.cupola.bind(c.qui, 1.45, oro, Color(1.0, 0.9, 0.6), 0.9))
-	fx._dopo(0.34, fx.scintille.bind(da.petto(), oro, 22, 5.0, 0.6, -4.0, 0.14))
-	fx._dopo(0.34, fx.bagliore.bind(da.petto(), oro, 2.8, 0.25))
-
-
-## Vortice Interiore: sotto il bersaglio sboccia un loto grande quanto una stanza; i petali girano in un vortice che
-## sale e poi si disperdono, con le onde verde giada che curano.
-static func _vortice(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var c3: Color = c.c3
-	var g: int = c.g
-	var la: Vector3 = c.la
-	fx.petali(c.mano, col, 6, 0.4, 0.7, 0.3, Vector2(0.16, 0.26), false, c2)
-	var t0 := 0.1
-	fx._dopo(t0, _sboccia.bind(fx, la, col, c2, 8 + g, 1.9 + 0.15 * g, 1.2))
-	fx._dopo(t0 + 0.1, fx.spirale.bind(la, col, 1.3, 3.6, 0.9, 3.0, "petalo", 0.22, false))
-	fx._dopo(t0 + 0.1, onda.bind(fx, la + Vector3(0, 0.3, 0), SU, c3, Color.WHITE, 0.5, 3.0, 0.5, 0.035))
-	fx._dopo(t0 + 0.25, onda.bind(fx, la + Vector3(0, 1.2, 0), SU, c3, c2, 0.4, 2.2, 0.5, 0.03))
-	fx._dopo(t0 + 0.12, fx.colonna.bind(la, c3, 0.8, 5.0, 0.8))
-	fx._dopo(t0 + 0.45, fx.petali.bind(la + Vector3(0, 1.4, 0), col, 20 + 3 * g, 1.2, 1.3, 1.2, Vector2(0.18, 0.28), false, c2))
-	fx._dopo(t0 + 0.12, fx.bagliore.bind(_petto(c), c2, 2.8, 0.25))
-	fx._dopo(t0 + 0.12, fx.scuoti.bind(0.4))
-
-
-## Meditazione: un loto si apre piano sotto chi medita, luci di giada gli salgono attorno.
-static func _meditazione(fx: Effetti, c: Dictionary) -> void:
-	var qui: Vector3 = c.qui
-	_sboccia(fx, qui, c.colore, c.c2, 8, 1.25, 1.7)
-	fx.spirale(qui, c.c3, 0.95, 2.6, 1.5, 1.6)
-	fx.colonna(qui, c.c3, 0.9, 4.0, 1.5)
-	fx._dopo(0.3, fx.petali.bind(qui + Vector3(0, 0.3, 0), c.colore, 12, 0.9, 1.6, 0.9, Vector2(0.16, 0.26), false, c.c2))
-	fx._dopo(0.5, onda.bind(fx, qui + Vector3(0, 0.9, 0), SU, c.c3, Color.WHITE, 0.4, 1.8, 0.7, 0.025))
-
-
-# ====================================================================== Mistico — astri, giada
 ## Scheggia di stella: un rombo allungato lungo +Y.
 static func scheggia(m: Material, lung: float) -> Node3D:
 	var n := Node3D.new()
@@ -910,125 +711,6 @@ static func _scheggia_vola(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: 
 	return tempo
 
 
-## Dardo di Luce: una scheggia di stella che gira su se stessa, con la coda di polvere d'astri; all'arrivo una
-## stella a quattro raggi. Dal grado Esperta due schegge minori le fanno da scorta.
-static func _dardo_luce(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var g: int = c.g
-	var p := _petto(c)
-	var mano: Vector3 = c.mano
-	fx.stelle(mano, c2, 5, 2.0, 0.4, 0.0, 0.2)
-	var tempo := _scheggia_vola(fx, mano, p, c2, Color.WHITE, 0.95 + 0.07 * g)
-	if g >= 2:
-		var lato := SU.cross(_dir(c)).normalized()
-		for sgn: float in [-1.0, 1.0]:
-			fx._dopo(0.06, _scheggia_vola.bind(fx, mano + lato * sgn * 0.7 + Vector3(0, 0.4, 0), p, c.c3, c2, 0.4))
-	fx._dopo(tempo, TecnicheDestriero._lingua.bind(fx, p, Vector2(1.7, 1.7) * (1.0 + 0.1 * g), c2, col, 0.26, 1, 1.3))
-	fx._dopo(tempo, fx.stelle.bind(p, c2, 10 + 2 * g, 4.5, 0.5, 0.0, 0.24))
-	fx._dopo(tempo, fx.bagliore.bind(p, col.lightened(0.3), 1.8, 0.16))
-
-
-## Sfera Celeste: una sfera armillare (il globo e i suoi cerchi che girano) vola sopra i nemici e si spalanca: i cerchi
-## diventano onde, una cupola di stelle lampeggia e le stelle piovono su tutta l'area.
-static func _sfera_celeste(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var c3: Color = c.c3
-	var g: int = c.g
-	var la: Vector3 = c.la
-	var R: float = float(c.raggio)
-	var m := mat(c3, c2, 0.5, 1.5, 4.0, 0.75)
-	var n := Node3D.new()
-	Forme.sfera(0.34, Vector3.ZERO, m, n)
-	var cerchi: Array = []
-	for i in range(3):
-		var perno := Node3D.new()
-		perno.rotation = Vector3(0.5 + 0.9 * i, 0, 1.0 * i)
-		n.add_child(perno)
-		Forme.anello(0.55 + 0.12 * i, 0.03, m, perno, Vector3.ZERO)
-		cerchi.append(perno)
-	vesti(n, m)
-	var centro := la + Vector3(0, 1.4, 0)
-	nasce(fx, n, m, 0.5, c.mano)
-	vola(n, centro, 0.26, 0.0, true)
-	for i in range(3):
-		(cerchi[i] as Node3D).create_tween().tween_property(cerchi[i], "rotation:y", TAU * (1.5 + 0.5 * i), 0.5)
-	var t := n.create_tween()
-	t.tween_interval(0.26)
-	t.tween_property(n, "scale", Vector3.ONE * (2.2 + 0.2 * g), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	TecnicheDestriero._coda(fx, n, "stella", c2, 14, 0.4, 0.24, 0.1)
-	var t0 := 0.3
-	for i in range(3):
-		fx._dopo(t0 + 0.07 * i, onda.bind(fx, centro - Vector3(0, 0.45 * i, 0), SU + Vector3(0.25 * (i - 1), 0, 0.2 * (1 - i)), col if i != 1 else c2, c2, 0.6, R * (0.7 + 0.15 * i), 0.45, 0.03))
-	fx._dopo(t0, fx.cupola.bind(la, R * 0.8, col, c2, 0.7))
-	fx._dopo(t0, fx.stelle.bind(centro, c2, 18 + 3 * g, 6.0, 0.8, 0.0, 0.28))
-	fx._dopo(t0, fx.pioggia_stelle.bind(la, R * 0.9, 0.9, 10 + 4 * g, c2))
-	fx._dopo(t0, fx.bagliore.bind(centro, c2, R * 0.9, 0.25))
-	fx._dopo(t0, fx.scuoti.bind(0.3))
-
-
-## Lancia di Luce: una lancia lunga otto metri scende di sbieco dal cielo e inchioda il bersaglio; attorno le si
-## piantano a ventaglio le lance minori (sempre di più col grado), poi tutto diventa polvere di stelle.
-static func _lancia_luce(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var c3: Color = c.c3
-	var g: int = c.g
-	var la: Vector3 = c.la
-	var dir := _dir(c)
-	var lung := 8.0 + 0.5 * g
-	fx.bagliore(c.mano, c2, 2.0, 0.2)
-	var pende := -dir * 0.42
-	var m := mat(c2, Color.WHITE, 0.55, 1.8, 14.0, 0.68)
-	var n := lancia(m, lung)
-	n.basis = base(SU + pende, dir)
-	nasce(fx, n, m, 0.95, la + (SU + pende).normalized() * 20.0)
-	vola(n, la - (SU + pende).normalized() * lung * 0.05, 0.13, 0.06)
-	var t0 := 0.2
-	fx._dopo(t0, fx.colonna.bind(la, c2, 1.2, 11.0, 0.55))
-	fx._dopo(t0, onda.bind(fx, la + Vector3(0, 0.4, 0), SU, c2, Color.WHITE, 0.5, 3.6 + 0.2 * g, 0.4, 0.045))
-	fx._dopo(t0 + 0.08, onda.bind(fx, la + Vector3(0, 1.8, 0), SU + pende, col, c2, 0.4, 2.2, 0.36, 0.035))
-	fx._dopo(t0, fx.stelle.bind(la + Vector3(0, 1.0, 0), c2, 18, 6.0, 0.8, 0.0, 0.28))
-	fx._dopo(t0, fx.lampo.bind(la + Vector3(0, 2.0, 0), c2, 6.0, 12.0, 0.35))
-	fx._dopo(t0, fx.scuoti.bind(0.6))
-	var quante := 3 + g
-	for i in range(quante):
-		var a := atan2(-dir.x, -dir.z) + (i - (quante - 1) * 0.5) * (2.4 / quante)
-		var fuori := Vector3(sin(a), 0, cos(a))
-		var pp := Dati.suolo(la.x + fuori.x * 1.7, la.z + fuori.z * 1.7)
-		fx._dopo(t0 + 0.04 + 0.03 * i, _lancia_cade.bind(fx, pp, c3 if i % 2 == 0 else c2, Color.WHITE, lung * 0.42, fuori * 0.55, 0.4))
-	fx._dopo(0.9, fx.stelle.bind(la + Vector3(0, lung * 0.35, 0), c2, 22, 5.0, 0.8, 0.8, 0.26))
-
-
-## Giudizio del Cielo: sopra il bersaglio si apre la porta del cielo (due cerchi che girano uno dentro l'altro, con le
-## stelle incastonate); ne scende una colonna di luce larga quanto una torre, il vento d'astri le sale attorno e la
-## porta si richiude.
-static func _giudizio_cielo(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var c3: Color = c.c3
-	var g: int = c.g
-	var la: Vector3 = c.la
-	var alto := la + Vector3(0, 7.2, 0)
-	_porta(fx, mat(c2, Color.WHITE, 0.6, 1.7, 1.5, 0.75), alto, 3.3, 1.0)
-	fx.bagliore(c.mano, c2, 2.0, 0.2)
-	var t0 := 0.24
-	fx._dopo(t0, fascio.bind(fx, alto, la, c2, Color(1.0, 0.97, 0.85), 1.4 + 0.1 * g, 0.6))
-	fx._dopo(t0, fx.colonna.bind(la, col, 2.0, 7.5, 0.65))
-	fx._dopo(t0, fx.spirale.bind(la, c3, 2.3, 5.5, 0.8, 3.0, "stella", 0.28))
-	fx._dopo(t0, onda.bind(fx, la + Vector3(0, 0.4, 0), SU, c2, Color.WHITE, 0.8, 5.0 + 0.3 * g, 0.45, 0.04))
-	fx._dopo(t0 + 0.1, onda.bind(fx, la + Vector3(0, 2.4, 0), SU, c3, c2, 0.6, 3.2, 0.4, 0.035))
-	fx._dopo(t0, fx.stelle.bind(la + Vector3(0, 1.0, 0), c2, 22, 6.0, 0.9, 0.0, 0.3))
-	fx._dopo(t0, fx.lampo.bind(la + Vector3(0, 2.5, 0), c2, 7.0, 14.0, 0.4))
-	fx._dopo(t0, fx.scuoti.bind(0.7))
-	for i in range(2 + g):
-		var a := randf() * TAU
-		var giu := Dati.suolo(la.x + cos(a) * randf_range(2.0, 4.2), la.z + sin(a) * randf_range(2.0, 4.2))
-		fx._dopo(t0 + 0.08 + 0.06 * i, fx.raggio_luce.bind(alto + Vector3(cos(a), 0, sin(a)) * 3.0, giu, c3, 0.5, 0.3))
-		fx._dopo(t0 + 0.08 + 0.06 * i, fx.stelle.bind(giu + Vector3(0, 0.4, 0), c2, 6, 3.5, 0.5, 0.5, 0.22))
-
-
 ## Sigillo del Silenzio: i talismani volano dalla mano, girano attorno alla testa del bersaglio, si stringono e bruciano.
 static func _sigillo(fx: Effetti, c: Dictionary) -> void:
 	var col: Color = c.colore
@@ -1077,102 +759,6 @@ static func _sigillo(fx: Effetti, c: Dictionary) -> void:
 	fx._dopo(0.18, fx.stelle.bind(testa, c2, 8, 2.0, 0.6, 0.0, 0.22))
 	fx._dopo(0.86, fx.scintille.bind(testa, Color(1.0, 0.5, 0.15), 14, 3.0, 0.5, 2.0, 0.12))
 	fx._dopo(0.86, onda.bind(fx, testa, SU, col, c2, 0.5, 1.3, 0.3, 0.03))
-
-
-## Occhio del Ciclone: il vento d'astri si avvolge attorno al Mistico in cerchi che salgono e girano.
-static func _ciclone(fx: Effetti, c: Dictionary) -> void:
-	var da: Entita = c.da
-	var c2: Color = c.c2
-	var c3: Color = c.c3
-	var m := mat(c3, Color.WHITE, 0.45, 1.4, 2.0, 0.6)
-	for i in range(5):
-		var perno := Node3D.new()
-		da.add_child(perno)
-		perno.position = Vector3(0, 0.25, 0)
-		perno.rotation = Vector3(randf_range(-0.16, 0.16), randf() * TAU, randf_range(-0.16, 0.16))
-		# un arco di tre quarti di giro, grosso al centro e sottile alle punte
-		var punti: Array = []
-		var raggi: Array = []
-		for k in range(25):
-			var ang := TAU * 0.75 * k / 24.0
-			punti.append(Vector3(cos(ang), 0, sin(ang)))
-			raggi.append(0.012 + 0.06 * sin(PI * k / 24.0))
-		var mezzo := Forme.tubo(punti, raggi, m, perno, 6)
-		vesti(perno, m)
-		var r := 0.75 + 0.22 * i
-		perno.scale = Vector3(r, 1.0, r) * 0.3
-		var t := perno.create_tween().set_parallel()
-		t.tween_property(perno, "scale", Vector3(r, 1.0, r), 0.25)
-		t.tween_property(perno, "position:y", 0.3 + 0.55 * i, 0.3)
-		t.tween_property(perno, "rotation:y", perno.rotation.y + TAU * (2.2 - 0.25 * i), 1.2)
-		t.chain().tween_callback(perno.queue_free)
-		if i == 0:
-			fx._anima(m, 1.25, mezzo)
-	fx.spirale(c.qui, c2, 1.2, 3.4, 1.0, 3.0, "stella", 0.26)
-	fx.stelle((c.qui as Vector3) + Vector3(0, 1.2, 0), c2, 12, 3.0, 0.8, 1.0, 0.24)
-	fx._dopo(0.2, onda.bind(fx, (c.qui as Vector3) + Vector3(0, 2.9, 0), SU, c3, Color.WHITE, 0.6, 2.4, 0.5, 0.03))
-
-
-## Scudo di Giada: piastre esagonali di giada arrivano da lontano e si incastrano in una cupola attorno a chi è protetto.
-static func _scudo_giada(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var g: int = c.g
-	var chi: Entita = c.su if _vivo(c.su) else c.da
-	var m := mat(col, c2, 0.55, 1.4, 3.0, 0.7)
-	var quante := 12 + 2 * g
-	var primo := true
-	for i in range(quante):
-		# punti sparsi su mezza sfera (spirale aurea)
-		var k := (i + 0.5) / quante
-		var su := 0.12 + 0.88 * k
-		var a := i * 2.399963
-		var dir := Vector3(cos(a) * sqrt(1.0 - su * su), su, sin(a) * sqrt(1.0 - su * su)).normalized()
-		var perno := Node3D.new()
-		chi.add_child(perno)
-		Forme.cil(0.36, 0.36, 0.05, Vector3.ZERO, m, perno, Vector3.ZERO, 6)
-		vesti(perno, m)
-		perno.basis = base(dir, SU)
-		perno.position = Vector3(0, 0.9, 0) + dir * 4.2
-		var t := perno.create_tween()
-		t.tween_interval(0.02 * i)
-		t.tween_property(perno, "position", Vector3(0, 0.9, 0) + dir * 1.55, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		if primo:
-			primo = false
-			fx._anima(m, 1.35, perno)
-		else:
-			fx._dopo(1.35, perno.queue_free)
-	fx._dopo(0.3, fx.cupola.bind(chi.global_position, 1.9, col, c2, 1.3))
-	fx._dopo(0.3, fx.bagliore.bind(chi.petto(), col, 3.0, 0.3))
-	fx._dopo(0.3, onda.bind(fx, chi.global_position + Vector3(0, 0.3, 0), SU, c2, Color.WHITE, 0.6, 2.6, 0.45, 0.03))
-
-
-## Benedizione di Giada: un loto di luce sboccia attorno a chi viene curato, due ali gli si aprono alle spalle e piovono
-## penne d'oro e di giada.
-static func _benedizione(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var g: int = c.g
-	var chi: Entita = c.su if _vivo(c.su) else c.da
-	var la := chi.global_position
-	_sboccia(fx, la, c2.lerp(col, 0.25), Color.WHITE, 8, 1.05 + 0.06 * g, 1.15)          # chi è guarito sta in mezzo a un loto di luce che si apre
-	var ma := mat(col, c2, 0.5, 1.25, 5.5, 0.55)
-	var spalle := Node3D.new()
-	chi.add_child(spalle)
-	spalle.position = Vector3(0, 1.5, -0.25)
-	for sgn: float in [-1.0, 1.0]:
-		var a := ala(ma, 2.3 + 0.12 * g)
-		a.rotation = Vector3(0.0, 0.0 if sgn > 0.0 else PI, 0.0)
-		a.scale = Vector3(0.15, 1.0, 1.0)
-		spalle.add_child(a)
-		var t := a.create_tween()
-		t.tween_property(a, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		t.parallel().tween_property(a, "rotation:z", 0.55 * (1.0 if sgn > 0.0 else -1.0) * (1.0 if sgn > 0.0 else -1.0), 0.28)
-	fx._anima(ma, 1.1, spalle)
-	fx.colonna(la, col, 1.0, 5.5, 1.0)
-	fx.petali(la + Vector3(0, 3.4, 0), c2, 16 + 2 * g, 1.2, 1.5, -1.0, Vector2(0.1, 0.32), true, col)
-	fx._dopo(0.55, onda.bind(fx, la + Vector3(0, 0.4, 0), SU, col, c2, 0.5, 2.4, 0.45, 0.03))
-	fx._dopo(0.2, fx.bagliore.bind(chi.petto(), c2, 2.6, 0.3))
 
 
 # ====================================================================== scatti
@@ -1271,8 +857,8 @@ static func suprema(fx: Effetti, c: Dictionary) -> void:
 	match String(c.cls):
 		"lama": _giudizio_tuoni(fx, c)
 		"ombra": _mille_ombre(fx, c)
-		"monaco": _drago_celeste(fx, c)
-		_: _collera_cielo(fx, c)
+		"mietitore": TecnicheMorte.grande_messe(fx, c)
+		_: TecnicheMorte.signore_ossa(fx, c)
 	if int(c.g) >= 4:
 		fx.scintille((c.qui as Vector3) + Vector3(0, 1.0, 0), Effetti.ORO_PERFETTO, 30, 4.0, 1.0, 2.5, 0.18)
 
@@ -1485,46 +1071,6 @@ static func _drago(m: ShaderMaterial, grosso: float, lungo: float, serpe := 0.0,
 	return d
 
 
-## Ascesa del Drago Celeste (Monaco): un drago di fuoco esce dalla terra e sale a spirale attorno al Monaco; a ogni
-## ondata un anello di fiamma si allarga a un'altezza diversa; in cima il drago ruggisce e la vampa ricade su tutto.
-static func _drago_celeste(fx: Effetti, c: Dictionary) -> void:
-	var sk: Dictionary = c.sk
-	var ondate := maxi(int(sk.get("waves", 3)), 3)
-	var passo := float(sk.get("waveGap", 0.4))
-	var tot := ondate * passo
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var c3: Color = c.c3
-	var qui: Vector3 = c.qui
-	var r := maxf(float(c.raggio), 6.0)
-	var m := mat(col, c2, 0.5, 1.5, 1.6, 0.8)
-	var d := _drago(m, 0.9 + 0.06 * int(c.g), 0.62, 0.34)
-	d.durata = tot + 0.25
-	fx.add_child(d)
-	d.global_position = qui
-	fx._anima(m, tot + 0.85, d)
-	fx.fiamme(qui, col, 30, 1.6, 3.5, 0.9)
-	fx.crepe(qui, Color(col.r, col.g * 0.7, col.b * 0.4, 0.7), r * 0.6, 3.0)
-	fx.lampo(qui + Vector3(0, 2, 0), col, 9.0, 22.0, tot + 0.5)
-	for i in range(ondate):
-		fx._dopo(passo * i, onda.bind(fx, qui + Vector3(0, 0.5 + 1.1 * i, 0), SU, col if i % 2 == 0 else c3, c2, 0.8, r * (0.75 + 0.12 * i), 0.55, 0.035))
-		fx._dopo(passo * i, fx.fiamme.bind(qui, col, 22, r * 0.5, 2.8, 0.8))
-		fx._dopo(passo * i, fx.polvere.bind(qui, r * 0.7, 14))
-		fx._dopo(passo * i, fx.scuoti.bind(0.7))
-		for q: Entita in TecnicheDestriero._nemici(fx, c.da, qui, r, 8):
-			fx._dopo(passo * i + 0.05, fx.fiamme.bind(q.global_position, c3, 8, 0.4, 2.0, 0.5))
-	# il ruggito in cima
-	var cima := qui + Vector3(0, 10.5, 0)
-	var fine := tot + 0.2
-	fx._dopo(fine, onda.bind(fx, cima, SU, c2, Color.WHITE, 0.6, r * 0.9, 0.6, 0.04))
-	fx._dopo(fine + 0.1, onda.bind(fx, cima - Vector3(0, 4.0, 0), SU, col, c2, 0.6, r * 1.1, 0.6, 0.035))
-	fx._dopo(fine, fascio.bind(fx, cima, qui, col, c2, 1.5, 0.6))
-	fx._dopo(fine, fx.bagliore.bind(cima, c2, 9.0, 0.35))
-	fx._dopo(fine, fx.fiamme.bind(qui, col, 40, r * 0.45, 5.0, 1.1))
-	fx._dopo(fine, fx.scintille.bind(cima, c2, 40, 12.0, 1.0, -9.0, 0.2))
-	fx._dopo(fine, fx.scuoti.bind(1.0))
-
-
 ## La porta del cielo: due cerchi che girano uno dentro l'altro, con le schegge di stella incastonate.
 static func _porta(fx: Effetti, m: ShaderMaterial, pos: Vector3, raggio: float, durata: float) -> void:
 	var porta := Node3D.new()
@@ -1550,48 +1096,6 @@ static func _porta(fx: Effetti, m: ShaderMaterial, pos: Vector3, raggio: float, 
 	fuori.create_tween().tween_property(fuori, "rotation:y", TAU * 0.6 * durata, durata)
 	dentro.create_tween().tween_property(dentro, "rotation:y", -TAU * 0.9 * durata, durata)
 	fx._anima(m, durata, porta)
-
-
-## Collera del Cielo (Mistico): la porta del cielo si spalanca sopra tutta l'area e per tutta la durata ne piovono
-## lance di luce e schegge di stella; in fondo scende la lancia maestra dentro una colonna di luce e la porta si chiude.
-static func _collera_cielo(fx: Effetti, c: Dictionary) -> void:
-	var sk: Dictionary = c.sk
-	var ondate := int(sk.get("waves", 5))
-	var tot := ondate * float(sk.get("waveGap", 0.35))
-	var col: Color = c.colore
-	var c2: Color = c.c2
-	var c3: Color = c.c3
-	var la: Vector3 = c.la
-	var r := maxf(float(c.raggio), 6.0)
-	var alto := la + Vector3(0, 8.0, 0)
-	var m := mat(c2, Color.WHITE, 0.6, 1.6, 1.0, 0.85)
-	_porta(fx, m, alto, r * 0.75, tot + 0.9)
-	fx.bagliore((c.qui as Vector3) + Vector3(0, 1.4, 0), c2, 4.0, 0.4)
-	fx.colonna(c.qui, col, 1.2, 9.0, 0.9)
-	fx.lampo(la + Vector3(0, 3, 0), c2, 8.0, 22.0, tot + 0.6)
-	fx.pioggia_stelle(la, r * 0.8, tot, 24, c2)
-	var lance := ondate * 3
-	for i in range(lance):
-		var a := randf() * TAU
-		var dd := r * sqrt(randf()) * 0.9
-		var p := Dati.suolo(la.x + cos(a) * dd, la.z + sin(a) * dd)
-		fx._dopo(0.15 + tot * i / lance, _lancia_cade.bind(fx, p, c2 if i % 2 == 0 else c3, Color.WHITE, randf_range(3.6, 5.2), Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)), 0.4))
-		fx._dopo(0.27 + tot * i / lance, fx.scuoti.bind(0.3))
-	for i in range(ondate):
-		fx._dopo(0.2 + tot * i / ondate, onda.bind(fx, la + Vector3(0, 0.4, 0), SU, col if i % 2 == 0 else c3, c2, 0.8, r * (0.6 + 0.1 * i), 0.5, 0.03))
-		for k in range(2):
-			var a := randf() * TAU
-			var giu := Dati.suolo(la.x + cos(a) * r * 0.7 * randf(), la.z + sin(a) * r * 0.7 * randf()) + Vector3(0, 1.0, 0)
-			fx._dopo(0.2 + tot * i / ondate + 0.1 * k, _scheggia_vola.bind(fx, alto + Vector3(cos(a), 0, sin(a)) * r * 0.5, giu, c3, c2, 1.1, 40.0))
-	# la lancia maestra
-	var fine := tot + 0.35
-	fx._dopo(fine - 0.13, _lancia_cade.bind(fx, la, c2, Color.WHITE, 12.0, Vector3.ZERO, 0.5))
-	fx._dopo(fine, fascio.bind(fx, alto, la, c2, Color(1.0, 0.97, 0.85), 1.8, 0.6))
-	fx._dopo(fine, fx.colonna.bind(la, col, 2.4, 10.0, 0.7))
-	fx._dopo(fine, onda.bind(fx, la + Vector3(0, 0.4, 0), SU, c2, Color.WHITE, 1.0, r * 1.1, 0.55, 0.04))
-	fx._dopo(fine + 0.1, onda.bind(fx, la + Vector3(0, 3.0, 0), SU, c3, c2, 0.8, r * 0.7, 0.5, 0.035))
-	fx._dopo(fine, fx.stelle.bind(la + Vector3(0, 1.0, 0), c2, 34, 8.0, 1.2, 0.0, 0.32))
-	fx._dopo(fine, fx.scuoti.bind(1.0))
 
 
 # ====================================================================== auree di classe
@@ -1629,6 +1133,8 @@ static func aura(id: String) -> Node3D:
 	var m := mat(c1, c2, 0.42, 1.3, 4.0)
 	m.set_shader_parameter("fase", 0.3)
 	match String(a.stile):
+		"corvi", "anime":
+			TecnicheMorte.aura(String(a.stile), c1, radice)
 		"guerra":
 			var o := Orbita.new()
 			o.position.y = 1.3
@@ -1806,6 +1312,9 @@ class VersoVisuale:
 ##   Cuore del Sole       un cerchio di sole attorno alla figura, coi raggi che girano
 ##   Congiunzione         tre astri in fila dentro il loro cerchio, sopra la testa
 static func emblema_risveglio(chi: Node3D, cls: String, pr: Array, durata: float) -> void:
+	if cls in ["mietitore", "negromante"]:
+		TecnicheMorte.emblema(chi, cls, durata)
+		return
 	var n := Node3D.new()
 	var m: ShaderMaterial
 	match cls:
@@ -1839,7 +1348,7 @@ static func emblema_risveglio(chi: Node3D, cls: String, pr: Array, durata: float
 				st.basis = base(fuori, Vector3.BACK)
 				st.position = fuori * (0.52 if i % 3 == 0 else 0.46)
 				disco.add_child(st)
-		"monaco":
+		"mietitore":
 			m = mat(pr[1], pr[0], 0.55, 1.25, 3.0)
 			n.position = Vector3(0, 1.3, -0.4)
 			vesti(Forme.anello(1.04, 0.02, m, n, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 56), m)
@@ -1855,7 +1364,7 @@ static func emblema_risveglio(chi: Node3D, cls: String, pr: Array, durata: float
 				st.basis = base(fuori, SU)
 				st.position = fuori * (1.12 + lungo * 0.5)
 				giro.add_child(st)
-		"mistico":
+		"negromante":
 			m = mat(pr[0], pr[1], 0.7, 1.4, 3.0)
 			n.position = Vector3(0, SOPRA, 0)
 			var giro := Orbita.new()
@@ -1879,6 +1388,9 @@ static func emblema_risveglio(chi: Node3D, cls: String, pr: Array, durata: float
 static func risveglio_accendi(fx: Effetti, c: Dictionary, pr: Array) -> void:
 	var qui: Vector3 = c.qui
 	var petto := qui + Vector3(0, 1.2, 0)
+	if String(c.cls) in ["mietitore", "negromante"]:
+		TecnicheMorte.risveglio_accendi(fx, c)
+		return
 	match String(c.cls):
 		"lama":
 			# il drago si desta: sale a spirale attorno alla Lama e ruggisce
@@ -1904,7 +1416,7 @@ static func risveglio_accendi(fx: Effetti, c: Dictionary, pr: Array) -> void:
 			onda(fx, petto, SU, pr[2], pr[0], 3.6, 0.5, 0.4, 0.035)
 			fx._dopo(0.12, onda.bind(fx, petto + Vector3(0, 1.0, 0), SU, pr[0], Color.WHITE, 2.6, 0.4, 0.36, 0.03))
 			fx._dopo(0.4, onda.bind(fx, qui + Vector3(0, SOPRA, 0), SU, pr[2], pr[0], 0.4, 1.6, 0.4, 0.03))
-		"monaco":
+		"mietitore":
 			# il sole esplode dal petto: raggi che partono in ogni direzione
 			var m := mat(pr[1], pr[2], 0.6, 1.7, 5.0, 0.55)
 			for i in range(14):

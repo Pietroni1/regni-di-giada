@@ -17,7 +17,7 @@ const db = new DB(uscita);
 db.createAccount('admin', 'prova1');
 const pezzo = (id, up, r) => ({ id, n: 1, up, r, b: [], s: [], fs: 0 });
 const trova = (quale) => Object.keys(ITEMS).find((id) => quale(ITEMS[id]) && !ITEMS[id].boss);
-const CHI = [['Kaede', 'lama', 'fenice', 'm', 4, 9, 3], ['Ombrina', 'ombra', 'tigre', 'f', 3, 7, 2], ['Monachino', 'monaco', 'drago', 'm', 2, 5, 1], ['Mistichina', 'mistico', 'fenice', 'f', 4, 12, 4]];
+const CHI = [['Kaede', 'lama', 'fenice', 'm', 4, 9, 3], ['Ombrina', 'ombra', 'tigre', 'f', 3, 7, 2], ['Falco', 'mietitore', 'drago', 'm', 2, 5, 1], ['Ossana', 'negromante', 'fenice', 'f', 4, 12, 4]];
 for (const [nome, cls, regno, sesso, grado, up, r] of CHI) {
   const c = newCharacter(nome, cls, regno, sesso);
   c.lvl = livello;
@@ -37,7 +37,7 @@ function wt0(c) { return ITEMS[c.equip.weapon.id].wt; }
 // --veri: come dopo settimane di gioco (Via, tecniche, i quattro pezzi, il destriero, la borsa mezza piena, punti da dare):
 // per le foto e i filmati nel gioco vero
 function vissuto(c, wt, up, r) {
-  const VIA = { lama: 'fulmine', ombra: 'pugnali', monaco: 'ferro', mistico: 'tempesta' };
+  const VIA = { lama: 'fulmine', ombra: 'pugnali', mietitore: 'messe', negromante: 'ossario' };
   c.via = VIA[c.cls];
   for (const id of Object.keys(SKILLS)) {
     const k = SKILLS[id];

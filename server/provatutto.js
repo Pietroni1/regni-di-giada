@@ -220,8 +220,8 @@ export function installaProvaTutto(World, makeEquip) {
 const PRONTI = [
   { nomi: ['Kaede', 'Akane'], cls: 'lama', regno: 'fenice', sessi: 'mf', via: 'fulmine', livello: 60, up: 15 },
   { nomi: ['Suiren', 'Kuro'], cls: 'ombra', regno: 'tigre', sessi: 'fm', via: 'pugnali', livello: 60, up: 15 },
-  { nomi: ['Daigo', 'Izumi'], cls: 'monaco', regno: 'drago', sessi: 'mf', via: 'ferro', livello: 60, up: 15 },
-  { nomi: ['Hoshimi', 'Tenzo'], cls: 'mistico', regno: 'fenice', sessi: 'fm', via: 'tempesta', livello: 60, up: 15 },
+  { nomi: ['Daigo', 'Izumi'], cls: 'mietitore', regno: 'drago', sessi: 'mf', via: 'messe', livello: 60, up: 15 },
+  { nomi: ['Hoshimi', 'Tenzo'], cls: 'negromante', regno: 'fenice', sessi: 'fm', via: 'ossario', livello: 60, up: 15 },
 ];
 
 export function mettiPersonaggiPronti(db, utente, chi, newCharacter, makeEquip) {

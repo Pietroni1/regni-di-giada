@@ -3,11 +3,13 @@ extends MultiMeshInstance3D
 ## Che cosa gira attorno alle caviglie di chi porta un'armatura dal +12 in su (o Leggendaria): oggetti veri, uno per classe, al posto del vecchio cerchio disegnato per terra.
 ##   fulmine (Lama)     punte di spada spezzate, dritte con la punta in giù, che fanno la guardia
 ##   ombra              gocce d'ombra che si gonfiano da terra e cadono all'insù (niente segni a terra: solo fumo e gocce, richiesta dell'autore)
-##   fiamma (Monaco)    una collana di grani che ondeggia, con la brace nella scanalatura
-##   astrale (Mistico)  le otto lune: mentre girano crescono e calano
+##   sangue (Mietitore) i teschi di chi ha già mietuto, infilati uno dopo l'altro, con la brace negli occhi
+##   ossa (Negromante)  le mani dei sepolti, che spuntano da terra attorno a lui, si chiudono e tornano giù
+##   fiamma             una collana di grani che ondeggia, con la brace nella scanalatura
+##   astrale            le otto lune: mentre girano crescono e calano
 ## Restano un po' indietro quando si corre e si allargano quando si colpisce. Un disegno per figura: i movimenti li fa lo shader (segno_passi.gdshader).
 
-const STILI := ["fulmine", "ombra", "fiamma", "astrale"]
+const STILI := ["fulmine", "ombra", "fiamma", "astrale", "sangue", "ossa"]
 const VISTA := 48.0
 
 static var _insiemi := {}
@@ -97,6 +99,16 @@ static func _insieme(quale: int, pieno: bool) -> MultiMesh:
 			if pieno:                          # e un giro di lune piccole più in alto, al contrario
 				for i in range(9):
 					pezzi.append([i / 9.0, 0.34, 0.74, rng.randf_range(0.026, 0.046), rng.randf(), -0.42])
+		4:
+			mm.mesh = _senza_colori(preload("res://script/forme_armi.gd").osso_mesh("teschio_rado"))
+			var n := 11 if pieno else 8
+			for i in range(n):
+				var grande := i % (4 if pieno else 8) == 0
+				pezzi.append([float(i) / n, 0.0, 0.92, 1.25 if grande else 0.92, 1.0 if grande else 0.0, 0.26])
+		5:
+			mm.mesh = _senza_colori(preload("res://script/forme_armi.gd").osso_mesh("mano"))
+			for i in range(13 if pieno else 9):
+				pezzi.append([rng.randf(), rng.randf_range(0.8, 1.2), rng.randf_range(0.62, 1.12), rng.randf_range(1.5, 2.1), rng.randf(), rng.randf_range(0.10, 0.17)])
 	mm.instance_count = pezzi.size()
 	for i in range(pezzi.size()):
 		var q: Array = pezzi[i]
@@ -105,6 +117,18 @@ static func _insieme(quale: int, pieno: bool) -> MultiMesh:
 		mm.set_instance_color(i, Color(float(q[3]), float(q[4]), float(q[5])))
 	_insiemi[chiave] = mm
 	return mm
+
+
+## In un MultiMesh il colore del vertice si moltiplica per quello del pezzo, dove qui stanno le misure: le forme scolpite vanno spogliate dei loro.
+static func _senza_colori(di: Mesh) -> ArrayMesh:
+	var v := di.surface_get_arrays(0)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
+		a[k] = v[k]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 static func _palla(attorno: int, giri: int) -> SphereMesh:

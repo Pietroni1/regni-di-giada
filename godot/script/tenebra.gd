@@ -149,7 +149,7 @@ var _giro := 0                       # a ogni fotogramma si guarda un'entità (i
 var _velati := false
 
 ## Colore del contorno acceso: per classe ai giocatori, rosso ai nemici, oro spento ai PNG.
-const ACCENTI := {"lama": Color(0.35, 0.62, 1.0), "ombra": Color(0.72, 0.28, 1.0), "monaco": Color(1.0, 0.55, 0.15), "mistico": Color(0.5, 0.75, 1.0)}
+const ACCENTI := {"lama": Color(0.35, 0.62, 1.0), "ombra": Color(0.72, 0.28, 1.0), "mietitore": Color(1.0, 0.16, 0.08), "negromante": Color(0.45, 1.0, 0.28)}
 
 
 ## La prova di stile «sempre notte»: completi scuri `<classe>_t`, velo e occhi accesi sui personaggi.
@@ -812,10 +812,10 @@ static func _colori_classe(classe: String, r: Color) -> Dictionary:
 		"ombra":
 			return {"stoffa": Color(0.045, 0.04, 0.055), "stoffa2": Color(0.035, 0.035, 0.045), "fascia": Color(0.36, 0.04, 0.07), "regno": Color(0.3, 0.03, 0.05),
 				"piastre": Color(0.1, 0.1, 0.12), "lamelle": Color(0.09, 0.09, 0.11), "bordo": Color(0.22, 0.2, 0.22), "cuoio": Color(0.06, 0.045, 0.04)}
-		"monaco":
+		"mietitore":
 			return {"stoffa": Color(0.1, 0.07, 0.05), "stoffa2": Color(0.09, 0.065, 0.05), "fascia": Color(0.42, 0.18, 0.06), "regno": r,
 				"piastre": Color(0.22, 0.15, 0.08), "bordo": Color(0.26, 0.18, 0.09), "grani": Color(0.45, 0.42, 0.36), "cuoio": Color(0.07, 0.05, 0.04)}
-		"mistico":
+		"negromante":
 			return {"stoffa": Color(0.05, 0.06, 0.13), "stoffa2": Color(0.04, 0.045, 0.09), "fascia": Color(0.4, 0.5, 0.65), "regno": r,
 				"piastre": Color(0.16, 0.2, 0.26), "bordo": Color(0.45, 0.5, 0.6), "carta": Color(0.5, 0.48, 0.42), "cuoio": Color(0.06, 0.05, 0.06)}
 	return {"stoffa": Color(0.06, 0.06, 0.08), "stoffa2": Color(0.04, 0.04, 0.05), "fascia": Color(0.3, 0.3, 0.35), "regno": r}
@@ -889,7 +889,7 @@ func _togli_veli() -> void:
 ## accessori dei banditi in mostri.gd); si toglie spegnendo lo stile. Figure di genere, niente di copiato:
 ##   Lama     cavaliere: elmo chiuso d'acciaio nero con la feritoia accesa, cresta e due corna all'indietro, lungo mantello;
 ##   Ombra    sicario: cappuccio, bavaglio cremisi, occhi rossi, mantellina a brandelli e due code di sciarpa;
-##   Monaco   pellegrino: largo cappello a cono con le strisce di carta appese, occhi di brace, due stole sulla schiena;
+##   Mietitore   pellegrino: largo cappello a cono con le strisce di carta appese, occhi di brace, due stole sulla schiena;
 ##   Mistico  veggente: cappuccio a punta, occhi pallidi, anello spezzato dietro la testa, mantello lungo fino ai piedi.
 static func trucca(p: Personaggio, classe: String, accento: Color) -> void:
 	if p == null or p.scheletro == null or p.scheletro.find_bone("head") < 0:
@@ -923,7 +923,7 @@ static func trucca(p: Personaggio, classe: String, accento: Color) -> void:
 			_occhi_su(ba, c, r, lume)
 			nodi.append(_mantello(p, Color(0.05, 0.04, 0.06), Color(0.4, 0.04, 0.06), [0.42, 0.62, 0.5, 0.66, 0.44], 0.36, 0.26))
 			nodi.append(_mantello(p, Color(0.42, 0.04, 0.06), Color(0.2, 0.02, 0.03), [1.0, 0.82], 0.1, 0.34, 0.07))        # code della sciarpa
-		"monaco":
+		"mietitore":
 			var paglia := Forme.opaco(Color(0.11, 0.085, 0.06), 0.95)
 			# (niente velo sul cappello: visto dall'alto il contorno acceso lo prenderebbe tutto)
 			Mostri._cil(0.02, 0.36, 0.17, c + Vector3(0, r * 0.98, 0), paglia, ba, Vector3.ZERO, 14).set_meta("ten", true)
@@ -940,7 +940,7 @@ static func trucca(p: Personaggio, classe: String, accento: Color) -> void:
 				ba.add_child(carta)
 			_occhi_su(ba, c, r, lume)
 			nodi.append(_mantello(p, Color(0.1, 0.07, 0.05), accento.darkened(0.5), [0.95, 0.0, 0.0, 1.05], 0.34, 0.2, 0.09))
-		"mistico":
+		"negromante":
 			Mostri._sfera(r * 1.22, c + Vector3(0, 0.025, -0.03), Mostri._stoffa(Color(0.04, 0.05, 0.11)), ba, Vector3(1.0, 1.08, 1.1))
 			Mostri._cil(0.0, r * 0.95, 0.4, c + Vector3(0, r * 1.5, -0.085), Mostri._stoffa(Color(0.04, 0.05, 0.11)), ba, Vector3(-0.38, 0, 0), 8)
 			_occhi_su(ba, c, r, lume)

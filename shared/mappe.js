@@ -250,7 +250,7 @@ export const MAPPE_IDS = Object.keys(MAPPE);
 
 // ------------------------------------------------------------------ mostri delle mappe (aggiunti a MOBS in data.js)
 // Stessi campi di MOBS. Le élite (vita ≥ 1000) hanno la Postura; `cast` = lancio interrompibile.
-const GEAR4 = ['spada_gru', 'pugnali_eclissi', 'arco_autunno', 'guanti_sole', 'bastone_nubi', 'armatura_nubi', 'elmo_drago', 'stivali_nube'];
+const GEAR4 = ['spada_gru', 'pugnali_eclissi', 'arco_autunno', 'falce_eclissi', 'bastone_nubi', 'armatura_nubi', 'elmo_drago', 'stivali_nube'];
 const comuni = (p) => [['ginseng_g', 0.06 * p], ['loto_g', 0.05 * p], ['minerale_ferro', 0.08 * p], ['frammento_obelisco', 0.012 * p]];
 const elite = (p) => [['ginseng_g', 0.4, 1, 2], ['frammento_obelisco', 0.15 * p], ['essenza_celeste', 0.05 * p], ['tomo_tecnica', 0.04 * p], ['sigillo_fabbro', 0.02 * p], ...GEAR4.map(id => [id, 0.006 * p])];
 

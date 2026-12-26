@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Gesti del Mistico (bastone)."""
+"""Gesti del Negromante (bastone d'ossa)."""
 from moto import *
 from moto import _orienta, _spline_q, _hermite, _pendenze, _due_ossa, _PIEGA_GOMITO
 from gesti import gesto, guardia, sella, costruisci
@@ -289,8 +289,8 @@ def bastone_2():
 
 
 # ------------------------------------------------------------------ colpi base: partono dal lancio
-@gesto('dardo_luce', A, segni=[0.16], scia=[0.07, 0.24], libero=0.50, da='lancio')
-def dardo_luce():
+@gesto('dardo_osso', A, segni=[0.16], scia=[0.07, 0.24], libero=0.50, da='lancio')
+def dardo_osso():
     """Dal lancio: un respiro indietro, poi tutta la persona si stende dietro la cima; il bastone resta puntato."""
     g, l = guardia(A), posa_di('lancio')
     dietro = Posa(l).bacino(su=-0.04, avanti=-0.03, gira=-26).busto(gira=-36, avanti=-7, piega=-3)
@@ -305,8 +305,8 @@ def dardo_luce():
     return compone([(0.0, l), (0.075, dietro), (0.16, colpo), (0.25, rincula, 'ferma'), (0.40, regge, 'ferma'), (0.85, g)])
 
 
-@gesto('sfera_celeste', A, segni=[0.43], scia=[0, 0], libero=0.72, mano='L', da='lancio')
-def sfera_celeste():
+@gesto('teschio_urlante', A, segni=[0.43], scia=[0, 0], libero=0.72, mano='L', da='lancio')
+def teschio_urlante():
     """Dal lancio: la sinistra scende a prendere la sfera, la lancia in alto e avanti (0,18), la segue e la spezza chiudendosi (0,43)."""
     g, l = guardia(A), posa_di('lancio')
     prende = Posa(l).bacino(sinistra=0.03, su=-0.10, avanti=-0.03, gira=2).busto(gira=22, avanti=4, piega=8)
@@ -324,7 +324,7 @@ def sfera_celeste():
 
 
 # ------------------------------------------------------------------ i colpi grandi
-@gesto('lancia_luce', A, segni=[0.46], scia=[0.33, 0.56], libero=0.86)
+@gesto('lancia_osso', A, segni=[0.46], scia=[0.33, 0.56], libero=0.86)
 def lancia_luce():
     """Il bastone sale dritto fra le due mani, il corpo si allunga sulle punte; poi tutto cade avanti insieme alla lancia che scende dal cielo, e la sinistra,
     lasciata l'asta, cala larga col palmo in giù: è lei che la comanda."""
@@ -348,8 +348,8 @@ def lancia_luce():
                    sinistra=[(0.0, 0), (0.24, 1), (0.30, 1), (0.41, 0)], quota=[(0.0, -0.40), (0.30, -0.46)], palmo=(-1.0, 0.0, 0.0), stacco=0.022)
 
 
-@gesto('giudizio_cielo', A, segni=[0.52], scia=[0.40, 0.58], libero=0.92)
-def giudizio_cielo():
+@gesto('fauci_tomba', A, segni=[0.52], scia=[0.40, 0.58], libero=0.92)
+def fauci_tomba():
     """Le braccia si aprono al cielo che si spalanca; poi il piede del bastone batte a terra, la sinistra cala come una sentenza."""
     g = guardia(A)
     stringe = Posa(g).bacino(su=-0.10, avanti=0.0, gira=-6).busto(gira=-6, avanti=7, piega=0).testa(gira=0, avanti=2)
@@ -368,8 +368,8 @@ def giudizio_cielo():
     return compone([(0.0, g), (0.13, stringe), (0.35, aperto, 'ferma'), (0.455, cala), (0.52, batte, 'ferma'), (0.76, regge, 'ferma'), (1.35, g)])
 
 
-@gesto('tocco_curativo', A, segni=[0.38], scia=[0, 0], libero=0.86, mano='L')
-def tocco_curativo():
+@gesto('trasfusione', A, segni=[0.38], scia=[0, 0], libero=0.86, mano='L')
+def trasfusione():
     """La sinistra raccoglie dal basso, sale fuori dal fianco col palmo in su fino al volto, il corpo con lei; poi offre."""
     g = guardia(A)
     raccoglie = Posa(g).bacino(sinistra=0.05, su=-0.13, avanti=0.0, gira=2).busto(gira=16, avanti=9, piega=9).testa(gira=8, avanti=8)
@@ -385,8 +385,8 @@ def tocco_curativo():
     return compone([(0.0, g), (0.16, raccoglie), (0.38, sale), (0.56, offre, 'ferma'), (0.78, regge, 'ferma'), (1.2, g)])
 
 
-@gesto('scudo_giada', A, segni=[0.32], scia=[0.09, 0.24], libero=0.72)
-def scudo_giada():
+@gesto('gabbia_ossa', A, segni=[0.32], scia=[0.09, 0.24], libero=0.72)
+def gabbia_ossa():
     """Il bastone di traverso, raccolto al petto e poi spinto avanti, un pugno e un palmo aperto: un muro."""
     g = guardia(A)
     raccoglie = Posa(g).bacino(su=-0.12, avanti=-0.05, gira=-14).busto(gira=-2, avanti=0, piega=0)
@@ -402,8 +402,8 @@ def scudo_giada():
 
 
 # ------------------------------------------------------------------ interruzione e scatto
-@gesto('sigillo_silenzio', A, segni=[0.26], scia=[0, 0], libero=0.58, mano='L')
-def sigillo_silenzio():
+@gesto('mano_sepolta', A, segni=[0.26], scia=[0, 0], libero=0.58, mano='L')
+def mano_sepolta():
     """Due dita alte sopra la spalla, poi tese verso il nemico: il corpo si mette di fianco e il bastone resta dietro, in un'unica riga dalla cima alle dita."""
     g = guardia(A)
     segna = Posa(g).bacino(su=-0.04, avanti=-0.05, gira=-24).busto(gira=-22, avanti=-7, piega=-3).testa(gira=0, avanti=0)
@@ -416,8 +416,8 @@ def sigillo_silenzio():
     return compone([(0.0, g), (0.175, segna, 'ferma'), (0.27, punta), (0.44, regge, 'ferma'), (0.85, g)])
 
 
-@gesto('passo_luce', A, segni=[0.15], scia=[0.07, 0.42], libero=0.52, intero=0.55)
-def passo_luce():
+@gesto('passo_nebbia', A, segni=[0.15], scia=[0.07, 0.42], libero=0.52, intero=0.55)
+def passo_nebbia():
     """Ricompare dentro il giro che ha cominciato altrove: un volteggio intero sospeso da terra, il bastone largo come un raggio, e si posa di tre quarti."""
     g = guardia(A)
     vola = Posa(g).bacino(su=0.10, avanti=0.02, gira=-22, china=-2).busto(gira=-34, avanti=-8, piega=-4).testa(gira=-6, avanti=-6)
@@ -446,8 +446,8 @@ def _volteggia(m, chiavi):
 
 
 # ------------------------------------------------------------------ Suprema
-@gesto('collera_cielo', A, segni=[0.50, 0.85, 1.20, 1.55, 1.90], scia=[2.17, 2.44], libero=2.62)
-def collera_cielo():
+@gesto('signore_ossa', A, segni=[0.50, 0.85, 1.20, 1.55, 1.90], scia=[2.17, 2.44], libero=2.62)
+def signore_ossa():
     """Il bastone di traverso levato al cielo con due mani larghe: a ogni ondata il corpo affonda e ne scaglia su un capo, ora l'uno ora l'altro, sempre più in
     alto; in fondo (2,33, quando scende la lancia maestra) strappa giù il cielo fino alle ginocchia."""
     g, LARGO = guardia(A), 0.84
@@ -498,8 +498,8 @@ def collera_cielo():
 
 
 # ------------------------------------------------------------------ mosse, aura, Risveglio
-@gesto('occhio_ciclone', A, segni=[0.35], scia=[0.12, 1.02], libero=0.80)
-def occhio_ciclone():
+@gesto('evoca_servi', A, segni=[0.35], scia=[0.12, 1.02], libero=0.80)
+def evoca_servi():
     """Il pugno alto mescola il cielo: la cima gira larga sopra la testa, due volte, e il corpo le va dietro come attorno a un perno."""
     g = guardia(A)
     asse, ap = qn(np.array([0.32, 0.88, -0.34])), np.radians(37.0)
@@ -525,8 +525,8 @@ def occhio_ciclone():
     return compone(ch + [(1.25, g)], cima=cima)
 
 
-@gesto('benedizione_astri', A, segni=[0.45], scia=[0.24, 0.54], libero=0.77)
-def benedizione_astri():
+@gesto('aura_anime', A, segni=[0.45], scia=[0.24, 0.54], libero=0.77)
+def aura_anime():
     """Un arco largo sopra la testa, da un fianco all'altro, come a disegnare il cielo; e le braccia restano aperte."""
     g = guardia(A)
     parte = Posa(g).bacino(sinistra=0.05, su=-0.10, avanti=0.02, gira=8).busto(gira=26, avanti=4, piega=6).testa(gira=8, avanti=2)
@@ -541,7 +541,7 @@ def benedizione_astri():
     return compone([(0.0, g), (0.24, parte, 'ferma'), (0.37, colma), (0.47, aperte), (0.64, regge, 'ferma'), (1.1, g)], tardi=(0.24, 0.03))
 
 
-@gesto('congiunzione', A, segni=[0.35], scia=[0, 0], libero=1.12)
+@gesto('ora_morti', A, segni=[0.35], scia=[0, 0], libero=1.12)
 def congiunzione():
     """Le braccia si aprono a prendere fiato, poi le mani si allineano davanti al volto lungo l'asta e il corpo si raccoglie (0,55); infine salgono, e la
     sinistra resta aperta in cima, sotto le stelle in fila (0,97)."""
@@ -582,8 +582,8 @@ def sella_bastone():
     return compone([(0.0, g), (0.09, su), (0.24, carica, 'ferma'), (0.34, mezzo), (0.42, colpo), (0.54, segue, 'ferma'), (0.90, giu), (1.0, giu), (1.1, g)])
 
 
-@gesto('dardi_astri', A, segni=[0.30], scia=[0, 0], libero=0.66, mano='L', sella=True)
-def dardi_astri():
+@gesto('dardi_ossa', A, segni=[0.30], scia=[0, 0], libero=0.66, mano='L', sella=True)
+def dardi_ossa():
     """Lasciate le redini, la sinistra passa da destra a sinistra sopra la fronte come a sfogliare il cielo: tre stelle si staccano dalle dita, una dopo l'altra."""
     g = sella(A)
     su = Posa(g).busto(gira=-18, avanti=1, piega=-2).testa(gira=0, avanti=0)
@@ -601,8 +601,8 @@ def dardi_astri():
     return compone([(0.0, g), (0.08, su), (0.20, raccoglie), (0.31, primo), (0.40, apre), (0.55, regge, 'ferma'), (0.80, giu), (0.90, giu), (1.0, g)])
 
 
-@gesto('velo_stelle', A, segni=[0.40], scia=[0.22, 0.50], libero=0.76, sella=True)
-def velo_stelle():
+@gesto('velo_anime', A, segni=[0.40], scia=[0.22, 0.50], libero=0.76, sella=True)
+def velo_anime():
     """Il bastone passa da un fianco all'altro sopra la testa, come a stendere un velo; la sinistra lo accompagna aprendosi."""
     g = sella(A)
     su = Posa(g).busto(gira=10, avanti=4, piega=2).testa(gira=2, avanti=0)
@@ -620,7 +620,7 @@ def velo_stelle():
     return compone([(0.0, g), (0.08, su), (0.22, parte, 'ferma'), (0.33, colma), (0.42, aperte), (0.60, regge, 'ferma'), (0.90, giu), (1.0, giu), (1.1, g)])
 
 
-@gesto('cometa', A, segni=[0.72], scia=[0.58, 0.82], libero=1.02, sella=True)
+@gesto('teschio_cometa', A, segni=[0.72], scia=[0.58, 0.82], libero=1.02, sella=True)
 def cometa():
     """La sinistra indica il cielo dietro, il bastone sale; quando la cometa arriva calano insieme sul bersaglio."""
     g = sella(A)
@@ -641,7 +641,7 @@ def cometa():
     return compone([(0.0, g), (0.12, su), (0.36, alto), (0.52, regge, 'ferma'), (0.64, mezzo), (0.72, colpo), (0.86, segue, 'ferma'), (1.14, giu), (1.25, giu), (1.35, g)])
 
 
-@gesto('pioggia_stelle', A, segni=[0.42, 0.92, 1.42], scia=[0.16, 0.50], libero=0.80, sella=True)
+@gesto('pioggia_ossa', A, segni=[0.42, 0.92, 1.42], scia=[0.16, 0.50], libero=0.80, sella=True)
 def pioggia_stelle():
     """Il bastone levato chiama la pioggia e la tiene; la sinistra sale a prendere ogni scroscio e lo tira giù, largo, di fianco."""
     g = sella(A)

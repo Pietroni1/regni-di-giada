@@ -68,7 +68,7 @@ L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`,
 - **Tecnica**: il computer più debole è una scheda media di qualche anno fa; **si passa a Forward+**; la versione nel
   browser non serve più e il vecchio client nel browser si abbandona (`client/` resta solo come sorgente dei modelli).
 - **Testi e gioco**: i nomi nuovi nel tono notturno, i vecchi restano; **una storia vera con missioni sue**; il
-  combattimento di Lama, Monaco e Mistico dopo la grafica.
+  combattimento di Lama, Monaco e Mistico dopo la grafica (il 26 dicembre Monaco e Mistico li ha fatti togliere).
 - **Ordine**: subito mostri nuovi, villaggi, luoghi nuovi, mappe lontane, Prove del Sigillo, meteo; dopo armature per
   grado e figure dei boss; più avanti interfaccia, musica e suoni. **Consegne a blocchi piccoli, con le foto.**
   Eseguibile solo quando lo chiede.
@@ -97,14 +97,14 @@ passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una
 lance, falcioni e magli (34) · le sale di Cripta (qui dormono tutti) e Forgia (dentro un drago) scolpite (35) · dieci obelischi scolpiti, ognuno con la sua voce prigioniera: finiti lupo e flauto,
 gli altri otto sono sbozzati (38) · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
 quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`) · **tutto il gioco nello stile antico, alla Hexen** (ramo `storia-tre-esattori`): terreno, cielo, acqua, villaggi, Prove, interfaccia, ingresso
-(`note/stile-antico.md`) · i tre raid contro gli Esattori, da 1 a 10 (`note/incursioni.md`).
+(`note/stile-antico.md`) · i tre raid contro gli Esattori, da 1 a 10 (`note/incursioni.md`) · **armi, armature, PNG, banditi e
+icone nello stesso stile; via Monaco e Mistico, al loro posto Mietitore (falce) e Negromante (ossa, tre scheletri, o cure)**: nomi provvisori, i personaggi vecchi si convertono da soli (`note/combattimento.md`, ultima parte).
 
-**Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
+**Da fare**: combattimento della Lama (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
 schema nuovo, chiedere); oggetti unici dei tre Esattori e una versione più difficile; versioni leggere, fuse, delle figure lontane; branchi di
 Cripta e Forgia che contino come quelli del Giardino.
 
-**Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie
-passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltate).
+**Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).
 
 **Visto su un computer vero** (Windows, scheda forte, 25 dicembre): eseguibile e pacchetto partono, resa giusta di giorno e di notte, 116-330 fotogrammi al
 secondo (numeri in `note/leggerezza.md`). **Mai verificato da nessuno**: una scheda media di qualche anno fa, i suoni all'ascolto, molti giocatori insieme.

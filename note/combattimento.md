@@ -280,3 +280,23 @@ normali sono circa il 40% in meno (col bastone fino al 20%). Sostituisce i numer
 - **Durante un lancio la tecnica premuta aspetta il `castend` del server** (`usa_tecnica` in `gioco.gd`). Prima partiva 30 ms avanti e, col server
   vicino, `onSkill` la rifiutava: il Mistico che premeva una volta sola la perdeva sempre. Tenerla in coda sul server chiuderebbe anche il viaggio
   della rete, ma non lascerebbe più tempo agli attacchi normali: sarebbe da ritarare.
+
+## Mietitore e Negromante (26 dicembre): Monaco e Mistico non ci sono più
+Richiesta dell'autore: «togliamo monk e il caster, facciamo qualcosa di più vicino allo stile, tipo negromante che è anche curatore e un fighter stile Hexen 2 che usa le falci come armi». I nomi sono **provvisori** (li dà lui).
+Tutto quello che in queste note dice Monaco o Mistico vale come storia: i numeri e lo schema a pochi tasti sono passati, tecnica per tecnica, alle classi nuove.
+- **Mietitore** (`mietitore`, falce, risorsa Sangue, punti Teschi). Base: Falciata, Mulinello (gruppi), Mietitura, Uncino, Balzo del Corvo, Ali del Corvo (aura), Luna Rossa (Risveglio), La Grande Messe (Suprema).
+  Vie: **Messe** (Decapitazione, Sudario di Ferro; maestria `ferite: 35`: il finale fa fino al 35% in più, in proporzione alla vita che manca al bersaglio) e **Salasso** (Luna di Sangue a dieci passi, Patto di Sangue; `cura: 6`).
+  La falce è lenta e larga: `WEAPON_TYPES.scythe` colpisce ogni 2,05 s (mai sotto 1,5) a 3,4 m.
+- **Uncino** (campo `tira`): interrompe e trascina il bersaglio a 2,2 m (`trascina` in `world.js`). Boss, élite, obelischi e fantocci restano dove sono. Nel messaggio `fx` ci sono `tira`, `fx/fz`, `tx/tz`.
+- **Negromante** (`negromante`, bastone d'ossa, Mana, punti Anime). Base: Dardo d'Osso, Teschio Urlante (gruppi), Lancia d'Osso, Mano Sepolta, Passo di Nebbia, Aura delle Anime, Ora dei Morti, Il Signore delle Ossa.
+  Vie: **Ossario** (Fauci della Tomba, Chiama i Servi) e **Trapasso**, il guaritore (Trasfusione, Gabbia d'Ossa; `grazia: 40`, cure +15%).
+- **I Servi** (`server/servi.js`): sul server sono colpi a tempo, non creature; le figure le muove il client (`servi.gd`). Vanno **sugli altri** nemici che ce l'hanno con chi li ha chiamati, e solo se non ce n'è su quello che sta colpendo;
+  il colpo prende anche chi sta accanto (`attorno`, `aCanto`); un loro colpo (`servo`) non fa chiamare il branco. Finché ci sono, chi li ha chiamati lancia più in fretta e subisce meno danni.
+- **Il lancio non va più perso**: se il bersaglio cade mentre si lancia, il colpo passa al nemico più vicino che ce l'ha con te (`chiRestaDi`). Coi servi che finivano il bersaglio a metà lancio l'Ossario uccideva un terzo degli altri.
+- **Chi giocava prima** (`server/conversione.js`): all'avvio del server Monaco → Mietitore e Mistico → Negromante, con livello, punti, tecniche, barra, oggetti, gemme e potenziamenti; i pugni diventano falci. Una volta sola; accanto ai
+  salvataggi resta `<file>.prima-del-mietitore`. `DATA_VERSION` non è cambiata.
+- Prova: `node tools/prove/classi.mjs` (38 verifiche, un secondo, senza porte).
+- Misure (livello 45, orologio ×3; fra parentesi com'erano Ferro, Loto, Tempesta e Benedizione). Un bersaglio: Messe 1975 (2168; sui fantocci, sempre interi, la sua maestria non conta), Salasso 2123 (2134), Ossario 2193 (2135),
+  Trapasso 1291 (1303); Fulmine 2173. Cinque bersagli: Messe 5362 (5610), Salasso 5681 (5337), Ossario 6704 (6133), Trapasso 2865 (2681); Fulmine 5964. Farming in Distesa: Messe 53 uccisioni al minuto, Salasso 56, Ossario 54 (Fulmine e
+  Arco 48). Colosso Ardente in tre: 124-143 s. Omote in tre (Messe, Arco, Ossario): 290 s, una caduta.
+- `npm run sim` oltre il livello ~40 si fermava (tetto dei punti statistica e tomi): corretto.

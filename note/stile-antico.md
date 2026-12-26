@@ -32,4 +32,14 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
 - Le foto senza scheda video non danno la nebbia volumetrica né i tempi.
 
 ## Resta da fare
-Le schermate prima del gioco (accesso, scelta, creazione) hanno la pietra nei pannelli ma la scena di prima; le icone sono quelle di prima; i capi e gli abitanti non hanno modelli nuovi.
+Le schermate prima del gioco (accesso, scelta, creazione) hanno la pietra nei pannelli ma la scena di prima; i vestiti delle PNG donne sono quelli di prima, solo più scuri; pozioni, gemme e materiali hanno le forme di prima.
+
+## Armi, armature e classi (26 dicembre)
+«Possiamo portare tutto il gioco in questo stile? Anche armi e armature»: ferro nero, osso, cuoio e brandelli al posto di oro, giada e seta.
+- **Ossa**: `tools/effetti/ossa.py` scolpisce teschi (intero, rado, che urla, di corvo), gabbia, bacino, osso lungo, mano, costola, vertebra → `modelli/ossa.glb`, shader `osso.gdshader`. Si prendono con `TecnicheMorte.pezzo` o `Forme.ossa`.
+- **Armature**: `tools/blender/antiche.py -- uomo|donna` (15 s l'uno) → `modelli/antiche_uomo.glb` e `antiche_donna.glb`. Non stanno nel corpo: `antiche.gd` appende allo scheletro solo i capi che servono. `<classe>_a0…a4`, copricapi
+  `<classe>_ae1…ae4`, `mietitore_base` e `negromante_base`. `Antiche.veste` le mette a chi non gioca (guardie, PNG, banditi, la corte caduta, i custodi del lago), `Antiche.posa` ne fa l'oggetto a terra e nella borsa.
+- **Armi** (`forme_armi.gd`): spade, pugnali, archi, bastoni e falci rifatti, quattro gradi. Temi del potenziamento nuovi: `sangue` (Mietitore) e `ossa` (Negromante).
+- **Effetti**: `tecniche_morte.gd` (tutte le tecniche delle due classi, il gigante delle Supreme), `servi.gd` (i tre scheletri). Quelli di Monaco e Mistico sono stati tolti da `tecniche.gd` ed `effetti.gd`.
+- **Icone**: rifatte tutte, tecniche (93) e oggetti (128), con le figure e le armi nuove. `foto_tecniche` e `foto_icone` scattano i ritratti, `tools/godot/icone_tecniche.py` (`antica`: la patina finale) e `icone_oggetti.py` li dipingono.
+- **Insidia**: gli shader che nelle UV tengono dati e non una venatura (`bestia`, `destriero`) vanno in `Antico.SUL_CORPO`, col nome del dato che dice dove sta il punto a corpo fermo: con le UV il pelo scuro era pieno di puntini.

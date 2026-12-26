@@ -8,8 +8,8 @@ extends Node
 
 const Forme := preload("res://script/forme_armi.gd")
 const INSIEME := 4                       # quante finestre lavorano insieme
-const REGNO := {"lama": "fenice", "ombra": "fenice", "monaco": "tigre", "mistico": "drago"}          # il colore delle stoffe
-const VESTE := {"lama": "spada_gru", "ombra": "pugnali_eclissi", "monaco": "guanti_sole", "mistico": "bastone_nubi"}
+const REGNO := {"lama": "fenice", "ombra": "fenice", "mietitore": "tigre", "negromante": "drago"}          # il colore delle stoffe
+const VESTE := {"lama": "spada_gru", "ombra": "pugnali_eclissi", "mietitore": "falce_eclissi", "negromante": "bastone_nubi"}
 
 ## `fa`: che cos'è. `yaw` e `su`: da che parte si guarda, in gradi (0 = di fronte; -45 = guarda verso destra), `rolla` inclina la visuale. `mira`: un osso o un punto.
 ## `largo`: quanti metri ci stanno nel quadro; con `fov` la visuale è vera, da `dist` metri. `fili`: i due colori da dietro. Dove non c'è un osso da mirare né `fov`, il quadro si
@@ -20,6 +20,8 @@ const VIOLA := [Color(0.66, 0.30, 1.0), Color(0.86, 0.52, 1.0)]
 const ORO := [Color(1.0, 0.56, 0.12), Color(1.0, 0.84, 0.42)]
 const CIANO := [Color(0.34, 0.86, 1.0), Color(0.86, 0.96, 1.0)]
 const GIADA := [Color(0.20, 1.0, 0.68), Color(0.80, 1.0, 0.72)]
+const SANGUE := [Color(1.0, 0.16, 0.08), Color(1.0, 0.50, 0.30)]
+const TOMBA := [Color(0.42, 1.0, 0.22), Color(0.86, 1.0, 0.60)]
 const PEZZI := {
 	# le armi, con la punta in su
 	"spada": {"fa": "arma", "wt": "sword", "yaw": 14.0, "largo": 1.75, "fili": ROSSO},
@@ -27,6 +29,21 @@ const PEZZI := {
 	"pugnale": {"fa": "arma", "wt": "daggers", "yaw": 14.0, "largo": 0.95, "fili": VIOLA},
 	"arco": {"fa": "arma", "wt": "bow", "yaw": 80.0, "largo": 1.9, "fili": VIOLA},
 	"bastone": {"fa": "arma", "wt": "staff", "yaw": 14.0, "largo": 0.9, "mira": Vector3(0, 1.15, 0), "fili": CIANO},
+	"falce": {"fa": "arma", "wt": "scythe", "yaw": 8.0, "largo": 2.4, "fili": SANGUE},
+	"falce_lama": {"fa": "arma", "wt": "scythe", "yaw": 0.0, "su": 2.0, "fov": 40.0, "dist": 1.9, "mira": Vector3(0.22, 1.36, 0), "fili": SANGUE},
+	# le ossa: `arde` è quanto brucia in fondo alle orbite
+	"teschio": {"fa": "osso", "forma": "teschio", "yaw": 24.0, "su": 4.0, "largo": 0.4, "arde": 6.0, "fuoco": Color(1.0, 0.18, 0.05), "fili": SANGUE},
+	"teschio_fronte": {"fa": "osso", "forma": "teschio", "yaw": 0.0, "su": 0.0, "largo": 0.4, "arde": 7.0, "fili": TOMBA},
+	"teschio_urlo": {"fa": "osso", "forma": "teschio_urlo", "yaw": 34.0, "su": 4.0, "largo": 0.4, "arde": 7.0, "fili": TOMBA},
+	"teschio_rado": {"fa": "osso", "forma": "teschio_rado", "yaw": -22.0, "su": 0.0, "largo": 0.4, "arde": 7.0, "fili": TOMBA},
+	"teschio_corvo": {"fa": "osso", "forma": "teschio_corvo", "yaw": 0.0, "su": 34.0, "largo": 0.5, "arde": 6.0, "fuoco": Color(1.0, 0.18, 0.05), "fili": SANGUE},
+	"teschio_corvo_lato": {"fa": "osso", "forma": "teschio_corvo", "yaw": 62.0, "su": 16.0, "largo": 0.5, "arde": 6.0, "fuoco": Color(1.0, 0.18, 0.05), "fili": SANGUE},
+	"gabbia": {"fa": "osso", "forma": "gabbia", "yaw": 20.0, "su": 0.0, "largo": 0.6, "arde": 0.0, "fili": TOMBA},
+	"mano": {"fa": "osso", "forma": "mano", "yaw": 0.0, "su": 0.0, "largo": 0.4, "arde": 0.0, "fili": TOMBA},
+	"osso": {"fa": "osso", "forma": "osso", "yaw": 20.0, "su": 0.0, "largo": 0.6, "arde": 0.0, "fili": TOMBA},
+	"costola": {"fa": "osso", "forma": "costola", "yaw": 90.0, "su": 0.0, "largo": 0.6, "arde": 0.0, "fili": TOMBA},
+	"scheletro": {"fa": "scheletro", "yaw": 24.0, "su": 2.0, "largo": 2.4, "fili": TOMBA},
+	"scheletro_colpo": {"fa": "scheletro", "gesto": "fendente", "t": -0.05, "yaw": -30.0, "su": 2.0, "largo": 2.8, "fili": TOMBA},
 	"freccia": {"fa": "freccia", "yaw": 0.0, "largo": 1.0, "fili": ORO},
 	# mani, ali, draghi e magli scolpiti
 	"pugno": {"fa": "luce", "forma": "pugno", "yaw": 24.0, "su": 10.0, "largo": 1.7},
@@ -42,7 +59,6 @@ const PEZZI := {
 	"lastra_b": {"fa": "roccia", "i": 2, "yaw": -20.0, "largo": 2.6, "fili": ROSSO},
 	"sasso": {"fa": "sasso", "i": 1, "yaw": 10.0, "largo": 2.2, "fili": ROSSO},
 	"cristallo": {"fa": "cristallo", "yaw": 12.0, "largo": 1.5},
-	"draghetto": {"fa": "draghetto", "yaw": 0.0, "su": 34.0, "largo": 4.6},
 	"scudo": {"fa": "scolpito", "forma": "scudo", "yaw": 0.0, "largo": 1.6, "fili": ROSSO},
 	"ceppi": {"fa": "scolpito", "forma": "palo", "yaw": 90.0, "largo": 2.6, "fili": ROSSO},
 	# chi combatte, nell'istante del colpo (`t`: secondi dal colpo)
@@ -54,26 +70,26 @@ const PEZZI := {
 	"ombra_busto": {"fa": "figura", "cls": "ombra", "sx": "f", "h": "elmo_drago", "gesto": "", "yaw": 20.0, "su": -2.0, "mira": "head", "largo": 0.95, "fili": VIOLA},
 	"ombra_mille": {"fa": "figura", "cls": "ombra", "sx": "f", "gesto": "mille_ombre", "t": 0.0, "yaw": -30.0, "su": 4.0, "largo": 3.2, "fili": VIOLA},
 	"ombra_danza": {"fa": "figura", "cls": "ombra", "sx": "f", "gesto": "danza_lame", "t": 0.0, "yaw": 0.0, "su": 12.0, "largo": 3.2, "fili": VIOLA},
-	"monaco_calcio": {"fa": "figura", "cls": "monaco", "gesto": "calcio_gru", "t": 0.0, "yaw": -78.0, "su": 4.0, "largo": 3.2, "fili": ORO},
-	"monaco_volo": {"fa": "figura", "cls": "monaco", "gesto": "calcio_volante", "t": 0.0, "yaw": -84.0, "su": 0.0, "largo": 3.2, "fili": ORO},
-	"monaco_quieto": {"fa": "figura", "cls": "monaco", "gesto": "meditazione", "t": 0.95, "yaw": 0.0, "su": 4.0, "largo": 2.8, "fili": GIADA},
-	"monaco_bronzo": {"fa": "figura", "cls": "monaco", "gesto": "pelle_bronzo", "t": 0.1, "yaw": 0.0, "su": 0.0, "mira": "chest", "largo": 1.6, "fili": ORO},
-	"monaco_onda": {"fa": "figura", "cls": "monaco", "gesto": "onda_chi", "t": -0.12, "yaw": -40.0, "su": 0.0, "mira": "chest", "largo": 1.9, "fili": ORO},
-	"mistico_passo": {"fa": "figura", "cls": "mistico", "sx": "f", "gesto": "passo_luce", "t": 0.0, "yaw": 62.0, "su": 2.0, "largo": 3.0, "fili": CIANO},
-	"mistico_busto": {"fa": "figura", "cls": "mistico", "sx": "f", "gesto": "", "yaw": -18.0, "su": -2.0, "mira": "head", "largo": 1.05, "fili": CIANO},
-	"mistico_cielo": {"fa": "figura", "cls": "mistico", "sx": "f", "gesto": "collera_cielo", "t": 0.18, "yaw": -24.0, "su": -14.0, "largo": 3.4, "fili": CIANO},
+	"mie_giro": {"fa": "figura", "cls": "mietitore", "kd": "fenice", "h": "elmo_drago", "gesto": "mulinello", "t": 0.10, "yaw": 196.0, "su": 20.0, "largo": 3.6, "fili": SANGUE},
+	"mie_balzo": {"fa": "figura", "cls": "mietitore", "kd": "fenice", "h": "elmo_drago", "gesto": "balzo_corvo", "t": 0.0, "yaw": -60.0, "su": 4.0, "largo": 3.4, "fili": SANGUE},
+	"mie_colpo": {"fa": "figura", "cls": "mietitore", "kd": "fenice", "h": "elmo_drago", "gesto": "decapitazione", "t": 0.0, "yaw": -30.0, "su": 6.0, "largo": 3.4, "fili": SANGUE},
+	"mie_busto": {"fa": "figura", "cls": "mietitore", "kd": "fenice", "h": "elmo_drago", "gesto": "", "yaw": 0.0, "su": -6.0, "mira": "neck", "largo": 1.7, "fili": SANGUE},
+	"mie_viso": {"fa": "figura", "cls": "mietitore", "kd": "fenice", "h": "elmo_drago", "gesto": "", "yaw": -22.0, "su": -2.0, "mira": "head", "largo": 0.95, "fili": SANGUE},
+	"neg_passo": {"fa": "figura", "cls": "negromante", "kd": "fenice", "h": "elmo_drago", "sx": "f", "gesto": "passo_nebbia", "t": 0.0, "yaw": 50.0, "su": 2.0, "largo": 3.2, "fili": TOMBA},
+	"neg_busto": {"fa": "figura", "cls": "negromante", "kd": "fenice", "h": "elmo_drago", "sx": "f", "gesto": "", "yaw": -14.0, "su": -4.0, "mira": "head", "largo": 1.25, "fili": TOMBA},
+	"neg_cielo": {"fa": "figura", "cls": "negromante", "kd": "fenice", "h": "elmo_drago", "sx": "f", "gesto": "signore_ossa", "t": 0.18, "yaw": -16.0, "su": -10.0, "largo": 3.4, "fili": TOMBA},
 	# i destrieri del livello massimo: la testa, la corsa, l'impennata; con e senza chi li monta
 	"cavallo_lama": {"fa": "destriero", "cls": "lama", "yaw": -62.0, "su": 0.0, "mira": "head", "largo": 1.9, "fili": BLU},
 	"cavallo_ombra": {"fa": "destriero", "cls": "ombra", "yaw": -30.0, "su": -4.0, "mira": "head", "largo": 1.7, "fili": VIOLA},
 	"cavallo_ombra_lato": {"fa": "destriero", "cls": "ombra", "yaw": -80.0, "su": 0.0, "mira": "head", "largo": 2.0, "fili": VIOLA},
-	"cavallo_monaco": {"fa": "destriero", "cls": "monaco", "yaw": -62.0, "su": 0.0, "mira": "head", "largo": 1.9, "fili": ORO},
-	"cavallo_mistico": {"fa": "destriero", "cls": "mistico", "yaw": -62.0, "su": 0.0, "mira": "head", "largo": 1.9, "fili": CIANO},
+	"cavallo_mietitore": {"fa": "destriero", "cls": "mietitore", "yaw": -62.0, "su": 0.0, "mira": "head", "largo": 1.9, "fili": SANGUE},
+	"cavallo_negromante": {"fa": "destriero", "cls": "negromante", "yaw": -62.0, "su": 0.0, "mira": "head", "largo": 1.9, "fili": TOMBA},
 	"impenna_lama": {"fa": "destriero", "cls": "lama", "posa": "impennata", "t": 0.55, "chi": true, "yaw": -58.0, "su": -4.0, "largo": 5.0, "mira": Vector3(0, 1.9, 0), "fili": BLU},
 	"galoppo_lama": {"fa": "destriero", "cls": "lama", "posa": "galoppo", "t": 0.95, "chi": true, "yaw": -84.0, "su": 2.0, "largo": 4.8, "mira": Vector3(0, 1.6, 0), "fili": BLU},
 	"addosso_lama": {"fa": "destriero", "cls": "lama", "posa": "galoppo", "t": 1.05, "chi": true, "yaw": -14.0, "su": -4.0, "fov": 46.0, "dist": 4.6, "mira": Vector3(0, 1.7, 0.4), "fili": BLU},
 	"galoppo_ombra": {"fa": "destriero", "cls": "ombra", "posa": "galoppo", "t": 0.95, "chi": true, "yaw": -84.0, "su": 2.0, "largo": 4.8, "mira": Vector3(0, 1.6, 0), "fili": VIOLA},
-	"galoppo_monaco": {"fa": "destriero", "cls": "monaco", "posa": "galoppo", "t": 0.95, "chi": false, "yaw": -84.0, "su": 0.0, "largo": 4.4, "mira": Vector3(0, 1.2, 0), "fili": ORO},
-	"galoppo_mistico": {"fa": "destriero", "cls": "mistico", "posa": "galoppo", "t": 0.95, "chi": true, "yaw": -84.0, "su": 2.0, "largo": 4.8, "mira": Vector3(0, 1.6, 0), "fili": CIANO},
+	"galoppo_mietitore": {"fa": "destriero", "cls": "mietitore", "posa": "galoppo", "t": 0.95, "chi": true, "yaw": -84.0, "su": 2.0, "largo": 4.8, "mira": Vector3(0, 1.6, 0), "fili": SANGUE},
+	"galoppo_negromante": {"fa": "destriero", "cls": "negromante", "posa": "galoppo", "t": 0.95, "chi": true, "yaw": -84.0, "su": 2.0, "largo": 4.8, "mira": Vector3(0, 1.6, 0), "fili": TOMBA},
 	"tigre": {"fa": "bestia", "ty": "tigre_sole_rovente", "gesto": "attacco", "t": -0.05, "yaw": -34.0, "su": 0.0, "mira": "head", "largo": 1.7, "fili": ORO},
 }
 
@@ -151,6 +167,8 @@ func _fai(d: Dictionary, padre: Node) -> Dictionary:
 					corda.basis = Basis(Quaternion(Vector3.UP, (a - b).normalized()))
 				"staff":
 					Forme.bastone(n, 4, 1.14)
+				"scythe":
+					Forme.falce(n, 4, 1.14)
 				_:
 					Forme.spada(n, 4)
 		"freccia":
@@ -182,8 +200,13 @@ func _fai(d: Dictionary, padre: Node) -> Dictionary:
 			mi.set_instance_shader_parameter("seme", 3.7)
 		"cristallo":
 			n.add_child(Tecniche.cristallo(Color(0.36, 0.72, 1.0), Color(1.0, 0.94, 0.70), 1.2))
-		"draghetto":
-			n.add_child(Tecniche.aura("respiro_drago"))
+		"osso":
+			TecnicheMorte.pezzo(n, String(d.forma), TecnicheMorte.osso_vivo(d.get("fuoco", TecnicheMorte.VERDE), float(d.arde)))
+		"scheletro":
+			var s := Servi.scheletro("sword", 2)
+			n.add_child(s)
+			r.muove = s
+			r.quando = 1.1 + (Gesti.segno(String(d.gesto)) + float(d.get("t", 0.0)) if d.has("gesto") else 0.0)
 		"scolpito":
 			Scolpiti.crea(String(d.forma), n)
 		"figura":
@@ -199,8 +222,8 @@ func _fai(d: Dictionary, padre: Node) -> Dictionary:
 			r.quando = 1.1 + (segno + float(d.get("t", 0.0)) if String(d.gesto) != "" else 0.0)
 		"destriero":
 			if d.get("chi", false):
-				var e := Entita.da_info({"id": 1, "k": "p", "cls": d.cls, "kd": REGNO[d.cls], "sx": "m" if d.cls in ["lama", "monaco"] else "f", "n": "", "x": 0.0, "z": 0.0, "r": 0.0, "hp": 100.0,
-						"mhp": 100.0, "lvl": 40, "mt": 3, "ml": 20, "b": "armatura_nubi", "w": VESTE[d.cls], "asp": Aspetto.di_classe(d.cls, not (d.cls in ["lama", "monaco"]))}, true)
+				var e := Entita.da_info({"id": 1, "k": "p", "cls": d.cls, "kd": REGNO[d.cls], "sx": "m" if d.cls in ["lama", "mietitore"] else "f", "n": "", "x": 0.0, "z": 0.0, "r": 0.0, "hp": 100.0,
+						"mhp": 100.0, "lvl": 40, "mt": 3, "ml": 20, "b": "armatura_nubi", "w": VESTE[d.cls], "asp": Aspetto.di_classe(d.cls, not (d.cls in ["lama", "mietitore"]))}, true)
 				n.add_child(e)
 				e.set_process(false)
 				e.position = Vector3.ZERO

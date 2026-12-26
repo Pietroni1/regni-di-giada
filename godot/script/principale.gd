@@ -1180,5 +1180,8 @@ func _voce_del_copione(v: String) -> void:
 			gioco.hud.radice.visible = p.size() > 1 and p[1] == "1"
 			if gioco.incursione != null:
 				gioco.incursione._strato.visible = p.size() > 1 and p[1] == "1"
-		"dietro":
+		"dietro":        # dietro [di lato] [pitch distanza]: la visuale alle spalle di chi gioca
 			gioco.yaw = gioco.me.r + PI + (float(p[1]) if p.size() > 1 else 0.0)
+			if p.size() > 3:
+				gioco.pitch = float(p[2])
+				gioco.distanza = float(p[3])

@@ -6,7 +6,7 @@
 // terra, bevono ginseng sotto il 40% di vita; chi cade rinasce dove la Prova lo rimette (ingresso o Braciere del
 // Ritorno) e torna dal gruppo.
 //
-//   node tools/sim/prova.mjs [--prova giardino|cripta|forgia] [--vie fulmine,arco,tempesta] [--livello 45]
+//   node tools/sim/prova.mjs [--prova giardino|cripta|forgia] [--vie fulmine,arco,ossario] [--livello 45]
 //                            [--sigillo 2] [--variante 0] [--velocita 3] [--ripeti 1] [--porte 3970-3975] [--verboso]
 //
 // Riporta: esito, tempo contro il limite, forze, morti, ginseng, e il diario (quando è caduto ogni branco, il boss).
@@ -17,7 +17,7 @@ import { MOBS, SKILLS, VIE, PROVE } from '../../shared/data.js';
 import { PIANTE, componiPianta, grafoStanze, prossimoPasso, calpestabile, vistaLibera } from '../../shared/prove.js';
 
 function opzioni(argv) {
-  const o = { prova: 'giardino', vie: ['fulmine', 'arco', 'tempesta'], livello: 0, sigillo: 2, variante: 0, velocita: 3, ripeti: 1, porte: null, verboso: false };
+  const o = { prova: 'giardino', vie: ['fulmine', 'arco', 'ossario'], livello: 0, sigillo: 2, variante: 0, velocita: 3, ripeti: 1, porte: null, verboso: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = () => argv[++i];
     switch (a) {

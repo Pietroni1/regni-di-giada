@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""gesti.py — l'elenco dei gesti e come si costruiscono. Ogni classe ha il suo file (lama.py, ombra.py, monaco.py, mistico.py), i mostri con un'arma lunga
+"""gesti.py — l'elenco dei gesti e come si costruiscono. Ogni classe ha il suo file (lama.py, ombra.py, mietitore.py, negromante.py), i mostri con un'arma lunga
 il loro (lunghe.py): una funzione per gesto, con davanti `@gesto(nome, arma, …)`, che rende un Moto. Le regole e le misure: note/gesti.md; gli strumenti:
 LEGGIMI.md."""
 import importlib
@@ -7,9 +7,9 @@ import os
 import numpy as np
 import moto as M
 
-CLASSI = ['lama', 'ombra', 'monaco', 'mistico', 'lunghe']
+CLASSI = ['lama', 'ombra', 'pugni', 'negromante', 'lunghe', 'mietitore']
 GUARDIE = {'sword': 'guardia_spada', 'daggers': 'guardia_pugnali', 'bow': 'guardia_arco', 'fists': 'guardia_pugni', 'staff': 'guardia_bastone'}
-GUARDIE.update({a: 'guardia_bastone' for a in M.LUNGHE + (M.CANNA,)})          # da fermi i mostri con un'arma lunga stanno come il Mistico: arma diritta, sinistra aperta
+GUARDIE.update({a: 'guardia_bastone' for a in M.LUNGHE + (M.CANNA,)})          # da fermi i mostri con un'arma lunga stanno come il Negromante: arma diritta, sinistra aperta
 GESTI = {}
 _fatti = {}
 

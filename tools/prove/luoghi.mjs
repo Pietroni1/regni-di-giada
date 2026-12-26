@@ -67,7 +67,7 @@ function database() {
   db.createAccount('admin', 'prova');
   db.createAccount('ospite', 'prova');
   db.createChar('admin', newCharacter('Custode', 'lama', 'fenice', 'm'));
-  db.createChar('ospite', newCharacter('Viandante', 'mistico', 'tigre', 'f'));
+  db.createChar('ospite', newCharacter('Viandante', 'negromante', 'tigre', 'f'));
   db.save();
 }
 async function avvia() {

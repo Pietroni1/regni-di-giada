@@ -25,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import WebSocket from 'ws';
-import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, PTS_MAX, SUPREMA, supremaOf } from '../../shared/data.js';
+import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, PTS_MAX, SUPREMA, STAT_MAX, supremaOf } from '../../shared/data.js';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const RADICE = path.resolve(QUI, '..', '..');
@@ -113,7 +113,7 @@ async function avviaServer(velocita) {
 //   S.ok(id)   conosciuta, ricarica pronta, risorsa e punti sufficienti      S.sa(id)  conosciuta a questo livello
 //   S.b(id)    millisecondi rimasti di un effetto su di sé                   S.dot(id) millisecondi rimasti sul bersaglio
 //   S.eta(id)  millisecondi dall'ultimo uso (Infinity se mai usata)
-//   S.res, S.rmax, S.pts, S.multi (più bersagli), S.catena (passo della sequenza del Monaco), S.ultimo ('scarico' | 'altro')
+//   S.res, S.rmax, S.pts, S.multi (più bersagli), S.ultimo ('scarico' | 'altro')
 // Kit a pochi tasti (shared/data.js): due colpi base, un colpo finale, interruzione e mossa di Via.
 // Regola del bot: contro un gruppo colpo base ad area finché si accende la Risonanza, poi il finale (che diventa ad area);
 // contro un bersaglio colpo base singolo e finale a `soglia` punti di Concentrazione (o con la risorsa quasi piena).
@@ -150,21 +150,21 @@ function ombra(S, c) {
 }
 
 // gcd: scelta a ogni GCD. fuori: tecniche fuori dal GCD, usate appena pronte se la condizione è vera
-// (compresi i potenziamenti di classe e gli scatti che fanno danni; il Passo di Luce del Mistico no: sposta soltanto).
+// (compresi i potenziamenti di classe e gli scatti che fanno danni; il Passo di Nebbia del Negromante no: sposta soltanto).
 // distanza: a quanti metri dal bersaglio sta il bot.
 const ROTAZIONI = {
   fulmine: { distanza: 1.6, gcd: (S) => rotazione(S, { f1: 'squarcio', f2: 'fendente', fin: 'lama_tuono' }), fuori: { grido_guerra: () => true, carica: (S) => S.res <= S.rmax - 25 } },
   montagna: { distanza: 1.6, vitalita: 2 / 3, gcd: (S) => rotazione(S, { f1: 'squarcio', f2: 'fendente', fin: 'martello_monte' }), fuori: { grido_guerra: () => true, radici_monte: () => true, carica: (S) => S.res <= S.rmax - 25 } },
   pugnali: { distanza: 1.6, gcd: (S) => ombra(S, { pes: 'taglio_finale', dan: 'danza_lame' }), fuori: { velo_ombra: () => true, passo_ombra: () => true, colpo_gola: () => true } },
   arco: { distanza: 10, gcd: (S) => ombra(S, { pes: 'freccia_perforante', dan: 'pioggia_frecce' }), fuori: { velo_ombra: () => true, ala_vento: () => true, colpo_gola: () => true } },
-  ferro: { distanza: 1.6, gcd: (S) => rotazione(S, { f1: 'pugno_ferro', f2: 'calcio_gru', fin: 'raffica', ritmo: true }), fuori: { respiro_drago: (S) => S.pts <= PTS_MAX - 2, pelle_bronzo: () => true, calcio_volante: (S) => S.pts < PTS_MAX, palmo_chi: () => true } },
-  loto: { distanza: 1.6, gcd: (S) => rotazione(S, { f1: 'pugno_ferro', f2: 'calcio_gru', fin: 'vortice_interiore' }), fuori: { respiro_drago: (S) => S.pts <= PTS_MAX - 2, meditazione: () => true, calcio_volante: (S) => S.pts < PTS_MAX, palmo_chi: () => true } },
-  tempesta: { distanza: 12, gcd: (S) => rotazione(S, { f1: 'dardo_luce', f2: 'sfera_celeste', fin: 'giudizio_cielo' }), fuori: { benedizione_astri: () => true, occhio_ciclone: () => true, sigillo_silenzio: () => true } },
-  benedizione: { distanza: 12, gcd: (S) => rotazione(S, { f1: 'dardo_luce', f2: 'sfera_celeste', fin: 'tocco_curativo', cura: true }), fuori: { benedizione_astri: () => true, scudo_giada: () => true, sigillo_silenzio: () => true } },
+  messe: { distanza: 1.6, gcd: (S) => rotazione(S, { f1: 'falciata', f2: 'mulinello', fin: 'decapitazione' }), fuori: { ali_corvo: (S) => S.pts <= PTS_MAX - 2, sudario: () => true, balzo_corvo: (S) => S.pts < PTS_MAX, uncino: () => true } },
+  salasso: { distanza: 1.6, gcd: (S) => rotazione(S, { f1: 'falciata', f2: 'mulinello', fin: 'luna_sangue' }), fuori: { ali_corvo: (S) => S.pts <= PTS_MAX - 2, patto_sangue: () => true, balzo_corvo: (S) => S.pts < PTS_MAX, uncino: () => true } },
+  ossario: { distanza: 12, gcd: (S) => rotazione(S, { f1: 'dardo_osso', f2: 'teschio_urlante', fin: 'fauci_tomba' }), fuori: { aura_anime: () => true, evoca_servi: () => true, mano_sepolta: () => true } },
+  trapasso: { distanza: 12, gcd: (S) => rotazione(S, { f1: 'dardo_osso', f2: 'teschio_urlante', fin: 'trasfusione', cura: true }), fuori: { aura_anime: () => true, gabbia_ossa: () => true, mano_sepolta: () => true } },
 };
 
 // ------------------------------------------------------------------ bot
-const ARMA_DI = { fulmine: 'sword', montagna: 'sword', pugnali: 'daggers', arco: 'bow', ferro: 'fists', loto: 'fists', tempesta: 'staff', benedizione: 'staff' };
+const ARMA_DI = { fulmine: 'sword', montagna: 'sword', pugnali: 'daggers', arco: 'bow', messe: 'scythe', salasso: 'scythe', ossario: 'staff', trapasso: 'staff' };
 const BERSAGLIATE = ['strike', 'aoe_target', 'debuff', 'taunt'];
 
 class Bot {
@@ -355,10 +355,15 @@ class Bot {
     const prim = c.primary === 'dex' ? 'dex' : c.primary === 'int' ? 'int' : 'str';
     let n = this.me.sp;
     const quotaVit = o.vitalita ?? this.rot.vitalita ?? 1 / 3;
+    const st = { ...c.start };           // oltre il massimo di un valore (STAT_MAX, dal livello ~45) i punti vanno all'altro, poi a destrezza o forza
     for (let i = 0, vit = 0; i < n; i++) {
       const inVit = (vit + 1) / (i + 1) <= quotaVit + 1e-9;
       if (inVit) vit++;
-      this.manda({ t: 'stat', s: inVit ? 'vit' : prim });
+      let k = inVit ? 'vit' : prim;
+      if (st[k] >= STAT_MAX) k = k === 'vit' ? prim : 'vit';
+      if (st[k] >= STAT_MAX) k = ['dex', 'str', 'int'].find((x) => st[x] < STAT_MAX);
+      st[k]++;
+      this.manda({ t: 'stat', s: k });
       if (i % 20 === 19) await this.dormi(450);
     }
     await this.attendi('punti statistica', () => this.me.sp === 0);
@@ -366,7 +371,7 @@ class Bot {
     const mie = Object.values(SKILLS).filter((s) => s.cls === this.cls && (!s.via || s.via === this.via) && s.lvl <= o.livello && (s.ruolo || s.sup) && !s.finoVia).map((s) => s.id);
     n = this.me.kp;
     for (let i = 0; i < n && mie.length; i++) { this.manda({ t: 'skup', s: mie[i % mie.length] }); if (i % 20 === 19) await this.dormi(450); }
-    if (mie.length) await this.attendi('punti abilità', () => this.me.kp === 0);
+    for (let kp = -1; mie.length && kp !== this.me.kp;) { kp = this.me.kp; await this.dormi(900); }          // quelli che avanzano, dal livello ~40, chiedono i tomi
     await this.dormi(300);
     // radura e fantocci
     const [rx, rz] = o.radura, N = o.bersagli;
@@ -577,7 +582,7 @@ function unisci(lista) {
   return r;
 }
 
-const DA_DANNO = ['fulmine', 'pugnali', 'arco', 'ferro', 'loto', 'tempesta'];
+const DA_DANNO = ['fulmine', 'pugnali', 'arco', 'messe', 'salasso', 'ossario'];
 
 function stampa(ris, opt) {
   const pc = (r, k) => num((r.perCat[k] || 0) / (r.totale || 1) * 100, 0) + '%';

@@ -67,7 +67,7 @@ func _posa(id: String) -> Dictionary:
 	var quanto := 1.0
 	var da := -INF                               # del bastone si vedono solo questi metri, dalla cima in giù
 	var g := clampi(int(it.get("tier", 1)), 1, 4)
-	if String(it.get("type", "")) == "weapon" and not (it.get("wt") == "fists" and g == 1):          # (le bende sono due rotoli: vedi OggettoTerra)
+	if String(it.get("type", "")) == "weapon":
 		var Forme := OggettoTerra.Forme
 		match String(it.get("wt", "sword")):
 			"daggers":
@@ -89,14 +89,13 @@ func _posa(id: String) -> Dictionary:
 				var corda := Forme.cil(0.008, 0.008, a.distance_to(b), (a + b) * 0.5, Forme.opaco(Color(0.95, 0.93, 0.85)), p)
 				corda.basis = Basis(Quaternion(Vector3.UP, (a - b).normalized()))
 				p.basis = Basis(Vector3.BACK, -0.72) * Basis(Vector3.UP, -PI / 2.0 + 0.25)
-			"fists":
-				for s in [-1.0, 1.0]:
-					var p := Node3D.new()
-					n.add_child(p)
-					p.position = Vector3(s * 0.15, s * 0.05, -s * 0.08)
-					p.rotation = Vector3(-0.15, s * 0.5 - 0.3, 0)
-					Forme.pugni(p, g, s)
-				occhio = Vector2(-0.35, -0.42)
+			"scythe":
+				var p := Node3D.new()
+				n.add_child(p)
+				Forme.falce(p, g, 1.14)
+				_ingrossa(p, 0.017)
+				p.basis = Basis(Vector3.BACK, 0.30) * Basis(Vector3.UP, 0.25)
+				da = 0.80
 			"staff":
 				var p := Node3D.new()
 				n.add_child(p)

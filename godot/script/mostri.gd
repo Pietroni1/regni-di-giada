@@ -74,25 +74,25 @@ const OMBRE := {
 ## Umanoidi. completo: [classe, grado]; arma: tipo del gioco o "lancia"/"falcione"/"cerbottana"; testa: stile di metti_testa;
 ## capi: capi extra del modello (elmi, cappelli); acc: accessori da codice; colori: stoffa, stoffa2, fascia, regno.
 const UMANI := {
-	"bandito": {"completo": ["ombra", 0], "arma": "sword", "testa": "hood", "acc": ["fazzoletto"], "stoffa": Color(0.36, 0.26, 0.18), "stoffa2": Color(0.2, 0.16, 0.12), "fascia": Color(0.55, 0.12, 0.08), "maschera": Color(0.6, 0.12, 0.08)},
+	"bandito": {"completo": ["ombra", 0], "elmo": 1, "arma": "sword", "stoffa": Color(0.36, 0.26, 0.18), "stoffa2": Color(0.2, 0.16, 0.12), "fascia": Color(0.55, 0.12, 0.08), "maschera": Color(0.6, 0.12, 0.08)},
 	"arciere_bandito": {"completo": ["ombra", 1], "arma": "bow", "testa": "short", "capi": ["cappello_paglia"], "acc": ["fazzoletto"], "stoffa": Color(0.3, 0.32, 0.2), "stoffa2": Color(0.2, 0.18, 0.13), "fascia": Color(0.45, 0.35, 0.2), "maschera": Color(0.15, 0.13, 0.12)},
 	"predone": {"completo": ["lama", 0], "arma": "daggers", "testa": "topknot", "acc": ["fascia_fronte", "pelliccia"], "stoffa": Color(0.48, 0.2, 0.12), "stoffa2": Color(0.18, 0.12, 0.1), "fascia": Color(0.25, 0.18, 0.12), "maschera": Color(0.85, 0.75, 0.55)},
-	"razziatore_gola": {"completo": ["lama", 1], "arma": "sword", "testa": "short", "capi": ["elmo_cornuto"], "acc": ["pelliccia", "pittura"], "stoffa": Color(0.32, 0.36, 0.26), "stoffa2": Color(0.16, 0.15, 0.12), "fascia": Color(0.5, 0.4, 0.25), "cuoio": Color(0.3, 0.2, 0.13)},
-	"brigante_selva": {"completo": ["ombra", 1], "arma": "daggers", "testa": "hood", "acc": ["fazzoletto", "foglie"], "stoffa": Color(0.16, 0.28, 0.14), "stoffa2": Color(0.12, 0.16, 0.1), "fascia": Color(0.4, 0.32, 0.15), "maschera": Color(0.1, 0.18, 0.08)},
+	"razziatore_gola": {"completo": ["lama", 1], "elmo": 3, "arma": "sword", "acc": ["pelliccia"], "stoffa": Color(0.32, 0.36, 0.26), "stoffa2": Color(0.16, 0.15, 0.12), "fascia": Color(0.5, 0.4, 0.25), "cuoio": Color(0.3, 0.2, 0.13)},
+	"brigante_selva": {"completo": ["ombra", 1], "elmo": 1, "arma": "daggers", "acc": ["foglie"], "stoffa": Color(0.16, 0.28, 0.14), "stoffa2": Color(0.12, 0.16, 0.1), "fascia": Color(0.4, 0.32, 0.15), "maschera": Color(0.1, 0.18, 0.08)},
 	"cerbottaniere_selva": {"completo": ["ombra", 0], "arma": "cerbottana", "testa": "short", "capi": ["cappello_paglia"], "acc": ["fazzoletto", "foglie"], "stoffa": Color(0.24, 0.32, 0.16), "stoffa2": Color(0.14, 0.18, 0.1), "fascia": Color(0.55, 0.45, 0.2), "maschera": Color(0.35, 0.42, 0.2)},
 	"predone_dune": {"completo": ["lama", 1], "arma": "sword", "testa": "bald", "acc": ["turbante", "velo"], "stoffa": Color(0.72, 0.58, 0.38), "stoffa2": Color(0.45, 0.32, 0.2), "fascia": Color(0.6, 0.2, 0.1), "maschera": Color(0.82, 0.72, 0.52)},
 	"arciere_simun": {"completo": ["ombra", 1], "arma": "bow", "testa": "bald", "acc": ["turbante", "velo"], "stoffa": Color(0.55, 0.3, 0.16), "stoffa2": Color(0.35, 0.22, 0.14), "fascia": Color(0.75, 0.6, 0.3), "maschera": Color(0.3, 0.12, 0.08)},
-	"giardiniere_rovi": {"completo": ["lama", 3], "arma": "falcione", "testa": "hood", "capi": ["cappello_paglia"], "acc": ["foglie", "velo"], "stoffa": Color(0.12, 0.22, 0.12), "stoffa2": Color(0.08, 0.1, 0.08), "fascia": Color(0.45, 0.25, 0.5), "maschera": Color(0.06, 0.1, 0.06)},
+	"giardiniere_rovi": {"completo": ["mietitore", 3], "elmo": 3, "arma": "falcione", "acc": ["foglie"], "stoffa": Color(0.12, 0.22, 0.12), "stoffa2": Color(0.08, 0.1, 0.08), "fascia": Color(0.45, 0.25, 0.5), "maschera": Color(0.06, 0.1, 0.06)},
 	# Lago del Cielo Capovolto: i custodi del santuario, in bianco, turchese e lacca rossa
-	"novizio_sommerso": {"completo": ["monaco", 2], "arma": "fists", "testa": "bald", "acc": ["fascia_fronte"], "stoffa": Color(0.2, 0.5, 0.56), "stoffa2": Color(0.86, 0.88, 0.84), "fascia": Color(0.8, 0.66, 0.3), "regno": Color(0.16, 0.42, 0.5), "maschera": Color(0.85, 0.9, 0.9)},
-	"guardia_portali": {"completo": ["lama", 3], "arma": "falcione", "testa": "topknot", "capi": ["elmo_bronzo"], "stoffa": Color(0.86, 0.84, 0.78), "stoffa2": Color(0.24, 0.26, 0.3), "fascia": Color(0.72, 0.16, 0.12), "regno": Color(0.72, 0.14, 0.1)},
-	"sacerdote_loto": {"completo": ["mistico", 3], "arma": "staff", "testa": "long", "acc": ["velo"], "stoffa": Color(0.9, 0.9, 0.94), "stoffa2": Color(0.5, 0.72, 0.8), "fascia": Color(0.82, 0.68, 0.32), "regno": Color(0.86, 0.5, 0.66), "maschera": Color(0.95, 0.95, 1.0)},
+	"novizio_sommerso": {"completo": ["mietitore", 1], "elmo": 1, "arma": "fists", "stoffa": Color(0.2, 0.5, 0.56), "stoffa2": Color(0.86, 0.88, 0.84), "fascia": Color(0.8, 0.66, 0.3), "regno": Color(0.16, 0.42, 0.5), "maschera": Color(0.85, 0.9, 0.9)},
+	"guardia_portali": {"completo": ["lama", 3], "elmo": 3, "arma": "falcione", "stoffa": Color(0.86, 0.84, 0.78), "stoffa2": Color(0.24, 0.26, 0.3), "fascia": Color(0.72, 0.16, 0.12), "regno": Color(0.72, 0.14, 0.1)},
+	"sacerdote_loto": {"completo": ["negromante", 3], "elmo": 2, "arma": "staff", "stoffa": Color(0.9, 0.9, 0.94), "stoffa2": Color(0.5, 0.72, 0.8), "fascia": Color(0.82, 0.68, 0.32), "regno": Color(0.86, 0.5, 0.66), "maschera": Color(0.95, 0.95, 1.0)},
 	# Vestigia del Trono Vuoto: la corte caduta porta i completi scuri
-	"pellegrino_cenere": {"completo": ["monaco", 2], "scuro": "monaco", "sopra": ["monaco_x0"], "arma": "fists", "testa": "short", "stoffa": Color(0.3, 0.28, 0.26), "stoffa2": Color(0.17, 0.16, 0.16), "fascia": Color(0.42, 0.38, 0.32), "regno": Color(0.3, 0.2, 0.42), "luce": Color(0.85, 0.6, 1.0)},
-	"armigero_trono": {"completo": ["lama", 3], "scuro": "lama", "sopra": ["ombra_x0"], "arma": "lancia", "testa": "short", "regno": Color(0.24, 0.16, 0.36), "luce": Color(0.7, 0.5, 1.0)},
-	"sicario_velato": {"completo": ["ombra", 3], "scuro": "ombra", "sopra": ["ombra_x0"], "arma": "bow", "testa": "short", "regno": Color(0.3, 0.08, 0.14), "luce": Color(1.0, 0.3, 0.4)},
-	"officiante_cieco": {"completo": ["mistico", 3], "scuro": "mistico", "sopra": ["mistico_x0"], "arma": "staff", "testa": "short", "regno": Color(0.26, 0.2, 0.4), "luce": Color(0.75, 0.6, 1.0)},
-	"cavaliere_giuramento": {"completo": ["lama", 4], "scuro": "lama", "sopra": ["ombra_x0"], "arma": "falcione", "testa": "short", "acc": ["stendardi"], "regno": Color(0.34, 0.2, 0.5),
+	"pellegrino_cenere": {"completo": ["mietitore", 2], "elmo": 2, "arma": "fists", "testa": "short", "stoffa": Color(0.3, 0.28, 0.26), "stoffa2": Color(0.17, 0.16, 0.16), "fascia": Color(0.42, 0.38, 0.32), "regno": Color(0.3, 0.2, 0.42), "luce": Color(0.85, 0.6, 1.0)},
+	"armigero_trono": {"completo": ["lama", 3], "elmo": 2, "arma": "lancia", "testa": "short", "regno": Color(0.24, 0.16, 0.36), "luce": Color(0.7, 0.5, 1.0)},
+	"sicario_velato": {"completo": ["ombra", 3], "elmo": 3, "arma": "bow", "testa": "short", "regno": Color(0.3, 0.08, 0.14), "luce": Color(1.0, 0.3, 0.4)},
+	"officiante_cieco": {"completo": ["negromante", 3], "elmo": 3, "arma": "staff", "testa": "short", "regno": Color(0.26, 0.2, 0.4), "luce": Color(0.75, 0.6, 1.0)},
+	"cavaliere_giuramento": {"completo": ["lama", 4], "elmo": 4, "arma": "falcione", "testa": "short", "acc": ["stendardi"], "regno": Color(0.34, 0.2, 0.5),
 			"stendardo": Color(0.16, 0.12, 0.22), "stendardo_oro": Color(0.6, 0.5, 0.8),
 			"piastre": Color(0.1, 0.09, 0.13), "bordo": Color(0.5, 0.42, 0.26), "luce": Color(0.85, 0.65, 1.0)},
 }
@@ -446,65 +446,36 @@ static func _lunga(p: Personaggio, arma: String) -> void:
 
 static func umanoide(ty: String, u: Dictionary, scala: float) -> Personaggio:
 	var cl: Array = u.completo
-	var wear := {}
 	var tinte := _tinte(u)
-	var scuro := String(u.get("scuro", ""))
-	if scuro != "" and (Dati.indice.get("modelli", {}).get("base_uomo", {}).get("capi", []) as Array).has(scuro + "_t"):
-		# la corte caduta: i completi scuri modellati (`<classe>_t` e il copricapo `<classe>_te`), con la luce nel colore dato
-		var c := Tenebra._colori_classe(scuro, tinte.regno)
-		for k in ["stoffa", "stoffa2", "fascia", "piastre", "lamelle", "bordo", "cuoio"]:
-			if u.has(k):
-				c[k] = u[k]
-		c["regno"] = tinte.regno
-		c["gemma"] = u.get("luce", Color(0.7, 0.5, 1.0))
-		if not c.has("carta"):
-			c["carta"] = Color(0.5, 0.46, 0.38)
-		wear = {scuro + "_base": c, scuro + "_t": c, scuro + "_te": c}
-	elif Entita.ha_completi("base_uomo"):
-		wear = Entita.completo(String(cl[0]), int(cl[1]), tinte)
-	else:
-		wear = {"veste": tinte.stoffa, "pantaloni": tinte.stoffa2}
-	for c in u.get("capi", []):
-		wear[c] = true
-	var calzato := false
-	for c in u.get("sopra", []):             # capi dello stile nuovo sopra il completo («ombra_x0»: gli stivali veri e un drappo)
-		if (Dati.indice.get("modelli", {}).get("base_uomo", {}).get("capi", []) as Array).has(c):
-			wear[c] = wear.get(String(cl[0]) + "_base", true)
-			calzato = true
-	if not calzato:                          # i calzari vecchi sono solo piastre: sotto gli stivali veri li bucano
-		wear["stivali_cuoio" if int(cl[1]) >= 1 else "sandali"] = true
+	# le armature di chi gioca, coi colori della banda: le stoffe si spengono, il ferro resta ferro se la ricetta non dice altro
+	var classe := String(cl[0])
+	var elmo := int(u.get("elmo", 0))
+	var c := {"regno": tinte.regno, "gemma": u.get("luce", Color(1.0, 0.42, 0.14))}
+	for k in ["stoffa", "stoffa2", "fascia"]:
+		if u.has(k):
+			c[k] = Color.from_hsv((u[k] as Color).h, (u[k] as Color).s * 0.85, (u[k] as Color).v * 0.62)
+	for k in ["piastre", "lamelle", "bordo", "cuoio"]:
+		if u.has(k):
+			c[k] = u[k]
+	var wear := Antiche.veste("base_uomo", classe, int(cl[1]), elmo, c)
+	if wear.is_empty():
+		wear = {"veste": tinte.stoffa, "pantaloni": tinte.stoffa2, "sandali": true}
+	for capo in u.get("capi", []):
+		wear[capo] = Antiche.PAGLIA if capo == "cappello_paglia" else true
 	var arma := String(u.get("arma", "sword"))
 	# armi speciali: forma rifatta su un bastone di grado 1 (quelli di grado più alto hanno parti animate)
 	var grado := 1 if arma in ["lancia", "falcione", "cerbottana", "martello", "scettro", "spadone", "pastorale"] else clampi(int(cl[1]), 1, 4)
 	var p := Personaggio.umano("base_uomo", wear, _arma_gioco(arma), grado, Color(0.62, 0.47, 0.36), tinte.fascia)
 	# sotto un elmo niente capelli: ciuffi e crocchie bucavano la calotta
-	var elmo := (u.get("capi", []) as Array).any(func(c: Variant) -> bool: return String(c).begins_with("elmo_"))
-	p.metti_testa("bald" if elmo else String(u.get("testa", "short")), Color(0.08, 0.07, 0.06), tinte.stoffa.darkened(0.25))
+	var con_elmo := (u.get("capi", []) as Array).any(func(q: Variant) -> bool: return String(q).begins_with("elmo_"))
+	p.metti_testa("bald" if con_elmo else Antiche.capelli(classe, elmo, String(u.get("testa", "short"))), Color(0.08, 0.07, 0.06), tinte.stoffa.darkened(0.25))
+	p.coperto = 1.0 if Antiche.copre(classe, elmo) == 2 else 0.0
 	_arma_speciale(p, arma, tinte)
 	_lunga(p, arma)
-	if scuro == "lama":
-		_ciglia_elmo(p, u.get("piastre", Color(0.13, 0.13, 0.18)))
 	for a in u.get("acc", []):
 		_accessorio(p, String(a), u, tinte)
 	p.scale = Vector3.ONE * scala
 	return p
-
-
-## La fessura dell'elmo chiuso della Lama è una riga sola che sale ai lati: da lontano pareva un sorriso. Un nasale e due
-## ciglia di ferro la dividono in due occhi, stretti verso il naso (misure nello spazio dell'osso della testa).
-static func _ciglia_elmo(p: Personaggio, piastre: Color) -> void:
-	var ferro := Forme.acciaio(piastre.lightened(0.05), 0.4)
-	var ba := _osso(p, "head")
-	_cil(0.013, 0.02, 0.12, Vector3(0, 0.138, 0.203), ferro, ba, Vector3(0.04, 0, 0), 4)
-	for lato in [-1.0, 1.0]:
-		var b := MeshInstance3D.new()
-		var q := BoxMesh.new()
-		q.size = Vector3(0.125, 0.03, 0.02)
-		b.mesh = q
-		b.material_override = ferro
-		b.position = Vector3(lato * 0.058, 0.158, 0.172)
-		b.rotation = Vector3(-0.12, lato * 0.57, lato * 0.36)
-		ba.add_child(b)
 
 
 static func statua(ty: String, s: Dictionary, scala: float) -> Personaggio:

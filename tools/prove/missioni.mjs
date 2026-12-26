@@ -28,7 +28,7 @@ db.createAccount('vecchio', 'prova');
 db.createAccount('arciera', 'prova');
 db.createChar('admin', newCharacter('Novizio', 'lama', 'fenice', 'm'));
 // personaggio «di prima delle missioni»: livello 12, nessun campo mis
-const v = newCharacter('Veterano', 'monaco', 'tigre', 'm'); v.lvl = 12; v.exp = 100;
+const v = newCharacter('Veterano', 'mietitore', 'tigre', 'm'); v.lvl = 12; v.exp = 100;
 delete v.mis;
 db.createChar('vecchio', v);
 // Ombra con l'arco in mano, arrivata al «Campo devastato» (catena al passo 4)
@@ -308,11 +308,11 @@ async function main() {
   let adatti = 0, livelloGiusto = 0;
   const N = 4000;
   for (let i = 0; i < N; i++) {
-    const id = equipAdatto(15, { cls: 'mistico', wt: 'staff' });
-    if (usabile('mistico', ITEMS[id])) adatti++;
+    const id = equipAdatto(15, { cls: 'negromante', wt: 'staff' });
+    if (usabile('negromante', ITEMS[id])) adatti++;
     if (ITEMS[id].lvl > 5 && ITEMS[id].lvl <= 16) livelloGiusto++;
   }
-  verifica(adatti / N > 0.75 && livelloGiusto === N, `bottino di un mostro di livello 15 per un Mistico: ${(adatti / N * 100).toFixed(0)}% usabile, ${(livelloGiusto / N * 100).toFixed(0)}% fra i livelli 6 e 16`);
+  verifica(adatti / N > 0.75 && livelloGiusto === N, `bottino di un mostro di livello 15 per un Negromante: ${(adatti / N * 100).toFixed(0)}% usabile, ${(livelloGiusto / N * 100).toFixed(0)}% fra i livelli 6 e 16`);
   const tutti = CATENA.every((m) => (m.premio.equip || []).every((e) => Object.keys(CLASSES).every((c) => equipAdatto(e.liv, { cls: c, slot: e.slot, esatto: true, classe: true }))));
   verifica(tutti && Object.keys(MISSIONI).length === CATENA.length + INCARICHI.length, `ogni premio della catena ha un pezzo per ogni classe (${CATENA.length} missioni, ${INCARICHI.length} incarichi)`);
 }

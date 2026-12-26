@@ -95,7 +95,7 @@ func _velo_subito() -> void:
 ## Quattro personaggi finti, uno per classe, con aspetto ed equipaggiamento diversi (voci come nel messaggio `chars`).
 static func finti(quanti: int) -> Array:
 	var chi := [["Kaede", "lama", "fenice", "m", 52, 4, "Vestigia del Trono Vuoto"], ["Ombrina", "ombra", "tigre", "f", 37, 3, "Selva dei Mille Steli"],
-			["Monachino", "monaco", "drago", "m", 21, 2, "Altopiano delle Spade Spezzate"], ["Mistichina", "mistico", "fenice", "f", 6, 1, "Borgo delle Braci"]]
+			["Falco", "mietitore", "drago", "m", 21, 2, "Altopiano delle Spade Spezzate"], ["Ossana", "negromante", "fenice", "f", 6, 1, "Borgo delle Braci"]]
 	var o := []
 	for i in range(mini(quanti, chi.size())):
 		var c: Array = chi[i]

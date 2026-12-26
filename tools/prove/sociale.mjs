@@ -43,12 +43,12 @@ personaggio('admin', 'Alfa', 'lama', (c) => {
   c.inv[4] = makeEquip(ARMI[0], 0, 0);
   c.inv[5] = { id: 'minerale_ferro', n: 5, up: 0 };
 });
-personaggio('admin', 'Alfetta', 'mistico', (c) => { c.inv[0] = { id: 'loto_p', n: 4, up: 0 }; });
+personaggio('admin', 'Alfetta', 'negromante', (c) => { c.inv[0] = { id: 'loto_p', n: 4, up: 0 }; });
 personaggio('beta', 'Beta', 'ombra', (c) => {
   c.inv[0] = { id: 'loto_p', n: 30, up: 0 };
   c.inv[1] = makeEquip(ARMI[0], 1, 0);
 });
-personaggio('pieno', 'Pieno', 'monaco', (c) => { for (let i = 0; i < INV_SIZE; i++) c.inv[i] = makeEquip(ARMI[0], 0, 0); });
+personaggio('pieno', 'Pieno', 'mietitore', (c) => { for (let i = 0; i < INV_SIZE; i++) c.inv[i] = makeEquip(ARMI[0], 0, 0); });
 db.save();
 
 // Quanti pezzi di un oggetto esistono in tutto il database (borse, pegni, depositi, equipaggiamento).

@@ -18,7 +18,7 @@
 //   distesa  Distesa dei Venti Rossi (mappa lontana)                                                 (livello 43)
 // --livello N        forza lo stesso livello in tutte le zone;  --bonus-livello K  aggiunge K livelli a quello della zona
 //                    (prova del giocatore sopra la zona: l'esperienza non deve esplodere).
-// Vie provabili: fulmine, montagna, pugnali, arco, ferro, loto, tempesta (le rotazioni sono nella tabella ROTAZIONI).
+// Vie provabili: fulmine, montagna, pugnali, arco, messe, salasso, ossario (le rotazioni sono nella tabella ROTAZIONI).
 //
 // Ogni prova avvia da sé un server (porta fra 4201 e 4209, database temporaneo in TMPDIR), registra l'account GM
 // `admin`, crea il personaggio, lo porta al livello (/level), gli dà Via, arma e armatura del suo livello, punti
@@ -184,9 +184,9 @@ const ROTAZIONI = {
   montagna: { distanza: 1.6, arma: 'sword', vitalita: 2 / 3, gcd: (S) => rotazione(S, { f1: 'squarcio', f2: 'fendente', fin: 'martello_monte' }), fuori: { grido_guerra: () => true, radici_monte: (S) => S.multi }, scatti: ['carica'] },
   pugnali: { distanza: 1.6, arma: 'daggers', gcd: (S) => ombra(S, { pes: 'taglio_finale', dan: 'danza_lame' }), fuori: { velo_ombra: () => true }, scatti: ['passo_ombra'] },
   arco: { distanza: 10, arma: 'bow', gcd: (S) => ombra(S, { pes: 'freccia_perforante', dan: 'pioggia_frecce' }), fuori: { velo_ombra: () => true }, scatti: ['ala_vento'] },
-  ferro: { distanza: 1.6, arma: 'fists', gcd: (S) => rotazione(S, { f1: 'pugno_ferro', f2: 'calcio_gru', fin: 'raffica', ritmo: true }), fuori: { respiro_drago: () => true, pelle_bronzo: () => true }, scatti: ['calcio_volante'] },
-  loto: { distanza: 1.6, arma: 'fists', gcd: (S) => rotazione(S, { f1: 'pugno_ferro', f2: 'calcio_gru', fin: 'vortice_interiore' }), fuori: { respiro_drago: () => true, meditazione: () => true }, scatti: ['calcio_volante'] },
-  tempesta: { distanza: 12, arma: 'staff', gcd: (S) => rotazione(S, { f1: 'dardo_luce', f2: 'sfera_celeste', fin: 'giudizio_cielo' }), fuori: { benedizione_astri: () => true, occhio_ciclone: () => true }, scatti: ['passo_luce'] },
+  messe: { distanza: 1.6, arma: 'scythe', gcd: (S) => rotazione(S, { f1: 'falciata', f2: 'mulinello', fin: 'decapitazione' }), fuori: { ali_corvo: () => true, sudario: () => true }, scatti: ['balzo_corvo'] },
+  salasso: { distanza: 1.6, arma: 'scythe', gcd: (S) => rotazione(S, { f1: 'falciata', f2: 'mulinello', fin: 'luna_sangue' }), fuori: { ali_corvo: () => true, patto_sangue: () => true }, scatti: ['balzo_corvo'] },
+  ossario: { distanza: 12, arma: 'staff', gcd: (S) => rotazione(S, { f1: 'dardo_osso', f2: 'teschio_urlante', fin: 'fauci_tomba' }), fuori: { aura_anime: () => true, evoca_servi: () => true }, scatti: ['passo_nebbia'] },
 };
 const BERSAGLIATE = ['strike', 'aoe_target', 'debuff', 'taunt'];
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

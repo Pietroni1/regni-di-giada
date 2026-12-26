@@ -54,37 +54,37 @@ const MAPPA := {
 	"carica": ["fulmine", "carica"], "lama_tuono": ["fulmine", "lama_tuono"], "martello_monte": ["terra", "martello"],
 	"colpo_rapido": ["ombra", "colpo_rapido"], "ventaglio": ["ombra", "ventaglio"], "taglio_netto": ["ombra", "taglio_netto"],
 	"colpo_gola": ["sangue", "colpo_gola"], "taglio_finale": ["veleno", "morso_vipera"], "risveglio_drago": ["ira", "risv_drago"], "eclissi": ["neutro", "risv_eclissi"],
-	"cuore_sole": ["luce", "risv_sole"], "congiunzione": ["cielo", "risv_astri"], "taglio_gemello": ["ombra", "taglio_gemello"], "agguato": ["ombra", "passo_ombra"],
+	"luna_rossa": ["luce", "risv_sole"], "ora_morti": ["cielo", "risv_astri"], "taglio_gemello": ["ombra", "taglio_gemello"], "agguato": ["ombra", "passo_ombra"],
 	"danza_lame": ["ombra", "danza_lame"], "pioggia_frecce": ["vento", "pioggia_frecce"], "ferita": ["sangue", "ferita"], "flusso": ["ombra", "flusso"], "passo_ombra": ["ombra", "passo_ombra"],
 	"freccia_perforante": ["luce", "freccia_perf"], "occhio_falco": ["luce", "occhio"],
 	# scatti e mosse della fase «flow», potenziamenti di classe
-	"ala_vento": ["vento", "ala_vento"], "calcio_volante": ["chi", "calcio_volante"], "passo_luce": ["luce", "passo_luce"],
+	"ala_vento": ["vento", "ala_vento"], "balzo_corvo": ["chi", "balzo_corvo"], "passo_nebbia": ["luce", "passo_nebbia"],
 	"radici_monte": ["terra", "radici"], "occasione": ["luce", "occasione"],
-	"grido_guerra": ["ira", "grido"], "velo_ombra": ["ombra", "velo"], "respiro_drago": ["chi", "respiro"],
-	"benedizione_astri": ["cielo", "astri"],
-	"pugno_ferro": ["chi", "pugno"], "calcio_gru": ["chi", "calcio"], "onda_chi": ["chi", "onda"],
-	"palmo_chi": ["chi", "palmo"], "raffica": ["chi", "raffica"], "pelle_bronzo": ["terra", "bronzo"],
-	"vortice_interiore": ["chi", "vortice"], "meditazione": ["cura", "meditazione"],
-	"dardo_luce": ["luce", "dardo"], "sfera_celeste": ["cielo", "sfera"], "lancia_luce": ["luce", "lancia"],
-	"sigillo_silenzio": ["cielo", "sigillo_silenzio"], "giudizio_cielo": ["cielo", "giudizio"],
-	"occhio_ciclone": ["vento", "ciclone"], "tocco_curativo": ["cura", "loto_cura"], "scudo_giada": ["cura", "scudo_giada"],
+	"grido_guerra": ["ira", "grido"], "velo_ombra": ["ombra", "velo"], "ali_corvo": ["chi", "respiro"],
+	"aura_anime": ["cielo", "astri"],
+	"falciata": ["chi", "pugno"], "mulinello": ["chi", "calcio"], "mietitura": ["chi", "onda"],
+	"uncino": ["chi", "palmo"], "decapitazione": ["chi", "raffica"], "sudario": ["terra", "bronzo"],
+	"luna_sangue": ["chi", "vortice"], "patto_sangue": ["cura", "meditazione"],
+	"dardo_osso": ["luce", "dardo"], "teschio_urlante": ["cielo", "sfera"], "lancia_osso": ["luce", "lancia"],
+	"mano_sepolta": ["cielo", "mano_sepolta"], "fauci_tomba": ["cielo", "giudizio"],
+	"evoca_servi": ["vento", "ciclone"], "trasfusione": ["cura", "loto_cura"], "gabbia_ossa": ["cura", "gabbia_ossa"],
 	"giudizio_tuoni": ["fulmine", "sup_tuoni", true], "mille_ombre": ["ombra", "sup_ombre", true],
-	"drago_celeste": ["chi", "sup_drago", true], "collera_cielo": ["cielo", "sup_collera", true],
+	"grande_messe": ["chi", "sup_drago", true], "signore_ossa": ["cielo", "sup_collera", true],
 	# tecniche a cavallo, quattro per classe (in basso a sinistra hanno tutte il ferro di cavallo)
 	"falciata_sella": ["fulmine", "cav_falciata"], "carica_travolgente": ["fulmine", "cav_carica"],
 	"impennata_ferro": ["fulmine", "cav_impennata"], "galoppo_tuono": ["fulmine", "cav_tuono"],
 	"lame_galoppo": ["ombra", "cav_lame"], "passaggio_tagliente": ["sangue", "cav_passaggio"],
 	"agguato_buio": ["ombra", "cav_agguato"], "branco_ombre": ["ombra", "cav_branco"],
-	"onda_ardente": ["chi", "cav_onda"], "zoccoli_fiamma": ["chi", "cav_zoccoli"],
-	"balzo_gru": ["chi", "cav_balzo"], "ruota_sole": ["chi", "cav_ruota"],
-	"dardi_astri": ["cielo", "cav_dardi"], "velo_stelle": ["cielo", "cav_velo"],
-	"cometa": ["cielo", "cav_cometa"], "pioggia_stelle": ["cielo", "cav_pioggia"],
+	"solco": ["chi", "cav_onda"], "zoccoli_pira": ["chi", "cav_zoccoli"],
+	"calata_boia": ["chi", "cav_balzo"], "ruota_falci": ["chi", "cav_ruota"],
+	"dardi_ossa": ["cielo", "cav_dardi"], "velo_anime": ["cielo", "cav_velo"],
+	"teschio_cometa": ["cielo", "cav_cometa"], "pioggia_ossa": ["cielo", "cav_pioggia"],
 	# effetti attivi (BUFFS e stati)
 	"scintilla": ["luce", "scintilla"], "furia_tempesta": ["fulmine", "nube_saetta"], "pelle_pietra": ["terra", "roccia"],
 	"nell_ombra": ["ombra", "passo_ombra"], "fuoco_rapido": ["luce", "frecce_rapide"], "forma_perfetta": ["chi", "enso"],
 	"spirito_tigre": ["ira", "artigli"], "sigillo_interiore": ["chi", "sigillo"], "tempesta_imminente": ["fulmine", "nube_saetta"],
 	"benedizione": ["cura", "loto_cura"], "risonanza": ["chi", "risonanza"], "baluardo": ["terra", "baluardo"],
-	"veleno": ["veleno", "veleno"], "marchio_morte": ["sangue", "teschio"], "scudo": ["cura", "scudo_giada"],
+	"veleno": ["veleno", "veleno"], "marchio_morte": ["sangue", "teschio"], "scudo": ["cura", "gabbia_ossa"],
 	"stordimento": ["luce", "stordito"], "__stordito": ["luce", "stordito"],
 	# effetti dei luoghi (fuochi, santuario)
 	"ben_riposato": ["ira", "falo"], "favore_santuario": ["luce", "campanella"],
@@ -799,7 +799,7 @@ class Pennello:
 				scint(84, 16, 10, BIANCO, 0.0)
 				for i in 2:
 					lin(6 + i * 6, 86 - i * 4, 30 + i * 6, 62 - i * 4, 2.4, ORO)
-			"sigillo_silenzio":
+			"mano_sepolta":
 				pol([30, 12, 70, 12, 70, 88, 30, 88], Color(0.97, 0.93, 0.80), SCURO, 2.0)
 				pol([30, 12, 70, 12, 70, 20, 30, 20], ROSSO, SCURO, 0.0)
 				for i in 3:
@@ -835,7 +835,7 @@ class Pennello:
 					pol([0, 0, 11, -18, 0, -50, -11, -18], Color(1.0, 0.82, 0.9) if q[0] == 0 else Color(0.95, 0.65, 0.78), SCURO, 1.6)
 					chiudi()
 				pol([46, 20, 54, 20, 54, 28, 62, 28, 62, 36, 54, 36, 54, 44, 46, 44, 46, 36, 38, 36, 38, 28, 46, 28], VERDE_C, SCURO, 1.4)
-			"scudo_giada":
+			"gabbia_ossa":
 				alone(50, 50, 42, GIADA_C, 1.0)
 				scudo(50, 46, 1.45, GIADA, GIADA_C)
 				disco(50, 40, 8, GIADA_C, 1.6)
@@ -1031,7 +1031,7 @@ class Pennello:
 					lin(-24, 0, 20, 0, 1.6, ACCIAIO_O)
 					chiudi()
 				scint(20, 50, 7, BIANCO, 0.0)
-			"calcio_volante":
+			"balzo_corvo":
 				# balzo in volo con la scia di chi infuocato
 				for i in 4:
 					lin(4 + i * 6, 86 - i * 4, 40 + i * 6, 52 - i * 4, 5.0 - i, AMBRA_C if i % 2 == 0 else ROSSO_C)
@@ -1039,7 +1039,7 @@ class Pennello:
 				corridore(56, 44, 0.9, Color(0.95, 0.92, 0.85), SCURO, -35.0)
 				esplosione(84, 22, 5, 15, 7, AMBRA_C, 0, 1.2)
 				disco(84, 22, 4, BIANCO, 0.0)
-			"passo_luce":
+			"passo_nebbia":
 				# figura che si scioglie in luce e riappare più avanti
 				al = 0.3
 				corridore(26, 56, 0.8, AZZURRO_C, SCURO)

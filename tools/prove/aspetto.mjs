@@ -113,7 +113,7 @@ verifica('elenco: classe, regno, sesso, livello', f.cls === 'lama' && f.kd === '
 verifica('elenco: equipaggiamento addosso', f.w === CLASSES.lama.startWeapon && f.b === 'tunica_canapa' && f.f === 'sandali' && f.wu === 0);
 verifica('elenco: la zona è il villaggio del regno', f.zona === KINGDOMS.fenice.villageName, f.zona);
 verifica('elenco: mai giocato', f.ult === 0);
-a.manda({ t: 'create', name: 'Storto', cls: 'monaco', kd: 'tigre', sex: 'm', asp: { cap: 'crocchia', tin: 1e9, vis: 'no' } });
+a.manda({ t: 'create', name: 'Storto', cls: 'mietitore', kd: 'tigre', sex: 'm', asp: { cap: 'crocchia', tin: 1e9, vis: 'no' } });
 elenco = await a.aspetta('chars');
 verifica('creazione con valori malfatti: corretti, mai rifiutati', elenco.list[1] && uguali(elenco.list[1].asp, A.pulisciAspetto({ cap: 'crocchia', tin: 1e9, vis: 'no' }, 'm')));
 a.manda({ t: 'create', name: 'Antico', cls: 'ombra', kd: 'drago', sex: 'm' });
@@ -126,10 +126,10 @@ for (const [nome, perche] of [['Fi', 'troppo corto'], ['1Lama', 'comincia con un
   verifica(`nome rifiutato: ${perche}`, !!e, e ? e.m : '');
 }
 verifica('classe inventata rifiutata', !!(await a.chiedi({ t: 'create', name: 'Buono', cls: 'mago', kd: 'fenice' }, 'auth_err')));
-a.manda({ t: 'create', name: 'Quarto', cls: 'mistico', kd: 'drago', sex: 'f', asp: A.aspettoDi('mistico', 'f') });
+a.manda({ t: 'create', name: 'Quarto', cls: 'negromante', kd: 'drago', sex: 'f', asp: A.aspettoDi('negromante', 'f') });
 elenco = await a.aspetta('chars');
 verifica('quattro personaggi', elenco.list.length === 4);
-verifica('il quinto è rifiutato', !!(await a.chiedi({ t: 'create', name: 'Quinto', cls: 'mistico', kd: 'drago' }, 'auth_err')));
+verifica('il quinto è rifiutato', !!(await a.chiedi({ t: 'create', name: 'Quinto', cls: 'negromante', kd: 'drago' }, 'auth_err')));
 
 console.log('Cambio d\'aspetto ed eliminazione');
 const nuovoAsp = { ...scelto, cap: 'treccia', tin: 8, seg: 1, vis: scelto.vis.map((v) => -v) };
@@ -152,11 +152,11 @@ elenco = await a.chiedi({ t: 'delete', id: elenco.list[1].id }, 'chars');
 verifica('eliminazione di un personaggio proprio', elenco.list.length === 3 && !elenco.list.some((c) => c.name === 'Storto'));
 
 console.log('Nel mondo');
-b.manda({ t: 'create', name: 'Vicino', cls: 'monaco', kd: 'fenice', sex: 'm', asp: A.aspettoDi('monaco', 'm') });
+b.manda({ t: 'create', name: 'Vicino', cls: 'mietitore', kd: 'fenice', sex: 'm', asp: A.aspettoDi('mietitore', 'm') });
 const el2 = await b.aspetta('chars');
 b.manda({ t: 'play', id: el2.list[0].id });
 const entrB = await b.aspetta('enter');
-verifica('all\'ingresso arriva il proprio aspetto', entrB && uguali(entrB.asp, A.aspettoDi('monaco', 'm')));
+verifica('all\'ingresso arriva il proprio aspetto', entrB && uguali(entrB.asp, A.aspettoDi('mietitore', 'm')));
 a.manda({ t: 'play', id: f.id });
 const entrA = await a.aspetta('enter');
 verifica('anche quello cambiato', entrA && uguali(entrA.asp, nuovoAsp) && entrA.sx === 'f');
@@ -171,7 +171,7 @@ const trova = async (c, nome) => {
 const visto = await trova(b, 'Fiammetta');
 verifica('un altro giocatore vede l\'aspetto scelto', visto && uguali(visto.asp, nuovoAsp), visto ? '' : 'non arrivato');
 const vistoB = await trova(a, 'Vicino');
-verifica('e viceversa', vistoB && uguali(vistoB.asp, A.aspettoDi('monaco', 'm')));
+verifica('e viceversa', vistoB && uguali(vistoB.asp, A.aspettoDi('mietitore', 'm')));
 
 console.log('Cambia personaggio');
 // `scelta`: si esce dal mondo ma non dall'account, e si può rientrare con un altro (client: Principale.cambia_personaggio)

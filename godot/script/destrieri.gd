@@ -2,7 +2,7 @@ class_name Destrieri
 ## Destrieri per classe e livello (modelli/destrieri.glb, fatto da tools/blender/destrieri.py).
 ## Ogni classe ha il suo cavallo (corporatura, mantello, crini, bardatura); la bardatura cresce in quattro passi col
 ## livello del destriero (1-5, 6-12, 13-19, 20) e al livello massimo si accendono gli effetti del tema della classe:
-## Lama = fulmine, Ombra = fumo e sagome, Monaco = fiamma del chi, Mistico = stelle.
+## Lama = fulmine, Ombra = fumo e sagome, Mietitore = pira, Negromante = anime.
 ##   var d := Destrieri.crea("lama", 20, colore_del_regno)     → Destrieri.Destriero (un Personaggio)
 ##   d.muovi(velocita, dt) · d.impenna() · d.posto() = dove siede il cavaliere
 
@@ -27,24 +27,26 @@ const CLASSI := {
 		"lamelle": Color(0.1, 0.09, 0.12), "oro": Color(0.55, 0.5, 0.6), "ricamo": Color(0.08, 0.06, 0.08), "corda": Color(0.4, 0.05, 0.07),
 		"tema": "ombra", "luce1": Color(0.6, 0.28, 0.95), "luce2": Color(0.75, 1.0, 0.4), "forza_luce": 1.2, "bordo_col": Color(0.2, 0.09, 0.34),
 	},
-	"monaco": {
-		"nome": "Sauro del tempio", "taglia": 0.98, "motivo": 2,
-		"pelo": Color(0.46, 0.2, 0.07), "criniera": Color(0.74, 0.55, 0.3), "punte": 0.0, "stella": 1.0,
-		"balzane": [0.33, 0.3, 0.36, 0.28], "zoccoli": Color(0.35, 0.27, 0.18),
-		"cuoio": Color(0.3, 0.17, 0.08), "metallo": Color(0.8, 0.6, 0.25), "stoffa": Color(0.85, 0.4, 0.08), "lacca": Color(0.55, 0.12, 0.05),
-		"corda": Color(0.75, 0.63, 0.42), "grani": Color(0.36, 0.14, 0.07), "oro": Color(0.9, 0.68, 0.25),
-		"tema": "fiamma", "luce1": Color(1.0, 0.3, 0.04), "luce2": Color(1.0, 0.62, 0.16), "forza_luce": 1.0, "occhi_luce": 0.0,
+	"mietitore": {
+		"nome": "Destriero della pira", "taglia": 1.03, "motivo": 2,
+		"pelo": Color(0.055, 0.040, 0.038), "pelo_chiaro": Color(0.10, 0.055, 0.045), "criniera": Color(0.02, 0.012, 0.012), "punte": 0.0, "stella": 0.0,
+		"balzane": [0.0, 0.0, 0.0, 0.0], "zoccoli": Color(0.05, 0.04, 0.04), "occhi": Color(1.0, 0.25, 0.06), "occhi_luce": 1.4,
+		"cuoio": Color(0.13, 0.075, 0.05), "metallo": Color(0.30, 0.27, 0.26), "stoffa": Color(0.20, 0.03, 0.03), "lacca": Color(0.12, 0.06, 0.05),
+		"corda": Color(0.32, 0.24, 0.16), "grani": Color(0.62, 0.54, 0.38), "oro": Color(0.40, 0.24, 0.12),
+		"tema": "fiamma", "luce1": Color(1.0, 0.10, 0.03), "luce2": Color(1.0, 0.36, 0.10), "forza_luce": 1.0,
 	},
-	"mistico": {
-		"nome": "Bianco delle stelle", "taglia": 1.02, "motivo": 3,
-		"pelo": Color(0.8, 0.8, 0.84), "pelo_chiaro": Color(0.9, 0.9, 0.93), "criniera": Color(0.9, 0.9, 0.96), "punte": 0.0, "stella": 0.0, "pomelli": 0.7,
-		"balzane": [0.0, 0.0, 0.0, 0.0], "zoccoli": Color(0.5, 0.48, 0.45), "occhi": Color(0.05, 0.08, 0.2),
-		"cuoio": Color(0.62, 0.5, 0.34), "metallo": Color(0.85, 0.66, 0.3), "stoffa": Color(0.16, 0.2, 0.5), "lacca": Color(0.2, 0.25, 0.55),
-		"giada": Color(0.35, 0.78, 0.6), "oro": Color(0.9, 0.72, 0.32), "corda": Color(0.9, 0.88, 0.8),
-		"tema": "astrale", "luce1": Color(0.6, 0.8, 1.0), "luce2": Color(1.0, 0.95, 0.75), "forza_luce": 1.3, "occhi_luce": 0.0,
+	"negromante": {
+		"nome": "Cavallo pallido", "taglia": 1.02, "motivo": 3,
+		"pelo": Color(0.56, 0.56, 0.48), "pelo_chiaro": Color(0.70, 0.70, 0.60), "criniera": Color(0.34, 0.38, 0.30), "punte": 0.0, "stella": 0.0, "pomelli": 0.9,
+		"balzane": [0.0, 0.0, 0.0, 0.0], "zoccoli": Color(0.20, 0.19, 0.16), "occhi": Color(0.45, 1.0, 0.25), "occhi_luce": 1.4,
+		"cuoio": Color(0.14, 0.11, 0.08), "metallo": Color(0.42, 0.32, 0.18), "stoffa": Color(0.07, 0.09, 0.06), "lacca": Color(0.10, 0.12, 0.08),
+		"giada": Color(0.62, 0.54, 0.38), "oro": Color(0.46, 0.34, 0.18), "corda": Color(0.40, 0.34, 0.24),
+		"tema": "anime", "luce1": Color(0.40, 1.0, 0.22), "luce2": Color(0.80, 1.0, 0.50), "forza_luce": 1.2,
 	},
 }
-const STILI_LUCE := {"fulmine": 1, "ombra": 2, "fiamma": 3, "astrale": 4}
+## I cavalli del Mietitore e del Negromante sono, sotto un altro mantello, quelli modellati per Monaco e Mistico (tools/blender/destrieri.py): nel file si chiamano così.
+const MODELLO := {"mietitore": "monaco", "negromante": "mistico"}
+const STILI_LUCE := {"fulmine": 1, "ombra": 2, "fiamma": 3, "anime": 4}
 const AZIONI := ["fermo", "passo", "corsa", "impennata"]
 const FILE := "destrieri"
 
@@ -117,11 +119,11 @@ static func materiali(classe: String, regno: Color, acceso: bool, sk: Skeleton3D
 			if classe == "lama":
 				m.set_shader_parameter("occhi", Color(0.6, 0.85, 1.0))
 				m.set_shader_parameter("occhi_luce", 2.0)
-			elif classe == "monaco":
-				m.set_shader_parameter("occhi", Color(1.0, 0.6, 0.15))
+			elif classe == "mietitore":
+				m.set_shader_parameter("occhi", Color(1.0, 0.18, 0.05))
 				m.set_shader_parameter("occhi_luce", 2.0)
-			elif classe == "mistico":
-				m.set_shader_parameter("occhi", Color(0.7, 0.85, 1.0))
+			elif classe == "negromante":
+				m.set_shader_parameter("occhi", Color(0.45, 1.0, 0.25))
 				m.set_shader_parameter("occhi_luce", 1.6)
 		coppia.append(m)
 	_mat[chiave] = coppia
@@ -131,11 +133,12 @@ static func materiali(classe: String, regno: Color, acceso: bool, sk: Skeleton3D
 static func _libreria(classe: String, ap: AnimationPlayer, sk: Skeleton3D) -> AnimationLibrary:
 	if _lib.has(classe):
 		return _lib[classe]
+	var suo := String(MODELLO.get(classe, classe))
 	var lib := AnimationLibrary.new()
 	for nome in ap.get_animation_list():
-		if not String(nome).begins_with(classe + "_"):
+		if not String(nome).begins_with(suo + "_"):
 			continue
-		var corta := String(nome).trim_prefix(classe + "_")
+		var corta := String(nome).trim_prefix(suo + "_")
 		if not corta in AZIONI:
 			continue
 		var a: Animation = ap.get_animation(nome).duplicate(true)
@@ -144,7 +147,7 @@ static func _libreria(classe: String, ap: AnimationPlayer, sk: Skeleton3D) -> An
 			if sk.find_bone(nome_osso) < 0:
 				a.remove_track(i)
 			else:
-				a.track_set_path(i, NodePath("%s_scheletro/Skeleton3D:%s" % [classe, nome_osso]))
+				a.track_set_path(i, NodePath("%s_scheletro/Skeleton3D:%s" % [suo, nome_osso]))
 		a.loop_mode = Animation.LOOP_NONE if corta == "impennata" else Animation.LOOP_LINEAR
 		lib.add_animation(corta, a)
 	_lib[classe] = lib
@@ -158,6 +161,7 @@ static func crea(classe: String, livello: int, regno := Color(0.5, 0.5, 0.5)) ->
 	if not disponibile():
 		return null
 	var c: Dictionary = CLASSI[classe]
+	var suo := String(MODELLO.get(classe, classe))
 	var p := Destriero.new()
 	p.classe = classe
 	p.livello = livello
@@ -165,10 +169,10 @@ static func crea(classe: String, livello: int, regno := Color(0.5, 0.5, 0.5)) ->
 	var radice: Node3D = Personaggio._scena(FILE).instantiate()
 	p.add_child(radice)
 	for n in radice.get_children():
-		if n is Node3D and String(n.name) != classe + "_scheletro" and not n is AnimationPlayer:
+		if n is Node3D and String(n.name) != suo + "_scheletro" and not n is AnimationPlayer:
 			radice.remove_child(n)
 			n.free()
-	var sk := radice.get_node_or_null(classe + "_scheletro/Skeleton3D") as Skeleton3D
+	var sk := radice.get_node_or_null(suo + "_scheletro/Skeleton3D") as Skeleton3D
 	if sk == null:
 		p.free()
 		return null
@@ -180,7 +184,7 @@ static func crea(classe: String, livello: int, regno := Color(0.5, 0.5, 0.5)) ->
 		if mi == null:
 			continue
 		var nome := String(mi.name)
-		if nome == classe:
+		if nome == suo:
 			mi.material_override = mm[0]
 			p.pelle = mi
 			continue
@@ -193,6 +197,7 @@ static func crea(classe: String, livello: int, regno := Color(0.5, 0.5, 0.5)) ->
 			mi.free()
 			continue
 		mi.material_override = mm[1]
+	_ossa_addosso(sk, classe, p.passo)
 	var sorgente: AnimationPlayer = radice.find_children("*", "AnimationPlayer", true, false)[0]
 	var lib := _libreria(classe, sorgente, sk)
 	radice.remove_child(sorgente)
@@ -212,6 +217,43 @@ static func crea(classe: String, livello: int, regno := Color(0.5, 0.5, 0.5)) ->
 		p.effetti.prepara(p, c)
 		p.add_child(p.effetti)
 	return p
+
+
+## Quello che le due classi dei morti appendono al cavallo: il cranio calato sul muso, teschi al petto, costole sulla groppa. Cresce coi passi della bardatura.
+static func _ossa_addosso(sk: Skeleton3D, classe: String, passo: int) -> void:
+	if not classe in ["mietitore", "negromante"] or passo < 2:
+		return
+	var fuoco := Color(1.0, 0.18, 0.05) if classe == "mietitore" else Color(0.45, 1.0, 0.25)
+	var m := TecnicheMorte.osso_vivo(fuoco, 2.6 if passo >= 3 else 0.0)
+	var metti := func(nome_osso: String, forma: String, dove: Vector3, su: Vector3, avanti: Vector3, scala: Vector3) -> void:
+		var i := osso(sk, nome_osso)
+		if i < 0:
+			return
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = sk.get_bone_name(i)
+		sk.add_child(ba)
+		su = su.normalized()
+		avanti = (avanti - su * avanti.dot(su)).normalized()
+		TecnicheMorte.pezzo(ba, forma, m, sk.get_bone_global_rest(i).affine_inverse() * Transform3D(Basis(su.cross(avanti).normalized(), su, avanti), dove), scala)
+	var im := osso(sk, "muso")
+	var it := osso(sk, "head")
+	if im >= 0 and it >= 0:
+		var nuca := sk.get_bone_global_rest(it).origin
+		var muso := sk.get_bone_global_rest(im).origin
+		var giu := (muso - nuca).normalized()
+		var fuori := (Vector3.UP - giu * giu.y).normalized()
+		metti.call("head", "teschio_corvo", nuca.lerp(muso, 0.30) + fuori * 0.115, fuori, giu, Vector3(1.5, 1.35, 1.12))
+	var petto := osso(sk, "chest")
+	if petto >= 0 and passo >= 3:
+		var p0 := sk.get_bone_global_rest(petto).origin
+		for k in [-1.0, 0.0, 1.0]:
+			metti.call("chest", "teschio", p0 + Vector3(0.20 * k, -0.02 - 0.04 * (1.0 - absf(k)), 0.42 - 0.07 * absf(k)), Vector3.UP, Vector3(0.35 * k, 0, 1), Vector3.ONE * (1.05 if k == 0.0 else 0.85))
+	var fianchi := osso(sk, "hips")
+	if fianchi >= 0 and passo >= 4:
+		var p1 := sk.get_bone_global_rest(fianchi).origin
+		for k in range(3):
+			for s in [-1.0, 1.0]:
+				metti.call("hips", "costola", p1 + Vector3(0.10 * s, 0.20 - 0.03 * k, 0.12 - 0.20 * k), Vector3(0.75 * s, 0.75, -0.45), Vector3(0.2 * s, 0.2, -1.0), Vector3(0.62, 0.52 - 0.06 * k, 0.6))
 
 
 ## Quota dei fianchi del cavaliere nella posa «sella» (per sederlo all'altezza giusta).
@@ -324,7 +366,7 @@ class EffettiDestriero:
 			"fulmine": _fulmine()
 			"ombra": _ombra()
 			"fiamma": _fiamma()
-			"astrale": _astrale()
+			"anime": _anime()
 
 	# ------------------------------------------------ agganci
 	func _attacco(nome: String) -> BoneAttachment3D:
@@ -517,7 +559,7 @@ class EffettiDestriero:
 				g.top_level = true
 				_sagome.append(g)
 
-	# ------------------------------------------------ Monaco: zoccoli di fiamma, criniera e coda di fuoco del chi, onde calde
+	# ------------------------------------------------ Mietitore: zoccoli, criniera e coda di pira, onde calde
 	func _fiamma() -> void:
 		var rosso := Color(1.0, 0.16, 0.03)
 		for z in _zoccoli():
@@ -554,42 +596,36 @@ class EffettiDestriero:
 			_scia(_presso("spine", _riposo("spine").origin + Vector3(lato * 0.36, -0.55, 0.2)), rosso, c2, 0.45, 0.06, 0.09, 0.5)
 		_scia(_lungo("tail2", "tail3", 0.4), rosso, c2, 0.6, 0.08, 0.14, 0.55)
 
-	# ------------------------------------------------ Mistico: stelle in orbita, criniera luminosa, polvere di stelle, corona
-	func _astrale() -> void:
-		var chiaro := Color(c1.r, c1.g, c1.b, 0.4)
-		# comete attorno al cavallo: l'orbita è tonda e il nodo la allunga da muso a coda
-		var giro: Array = []
-		for i in range(5):
-			giro.append(Comete.cometa(0.95, 0.42 * sin(TAU * i * 2.0 / 5.0), 0.19, i / 5.0, 0.13, 0.05, 0.24, Vector2(0.10 * sin(i * 2.1), 0.22 * cos(i * 2.1)), float(i % 2)))
-		var comete := Comete.crea("destriero", giro, c1, c2)
-		comete.scale = Vector3(1, 1, 1.6)
-		_presso("spine", _riposo("spine").origin + Vector3(0, -0.2, 0), true).add_child(comete)
-		# stelle che palpitano lungo criniera e coda, con qualche scintilla che cade
-		for dati in [["neck1", "neck2", 0.3, 0.26], ["neck1", "neck2", 0.95, 0.3], ["neck2", "head", 0.7, 0.24]]:
-			_quadro(_lungo(dati[0], dati[1], float(dati[2]), 0.16), 1, Vector2(float(dati[3]), float(dati[3])), c1, c2, 1.4)
-		for nodo in [_lungo("neck1", "neck2", 0.7, 0.05), _lungo("tail2", "tail3", 0.2), _lungo("tail2", "tail3", 0.9)]:
-			_quadro(nodo, 1, Vector2(0.28, 0.28), c1, c2, 1.3)
-			var p := Equip.particelle(nodo, 7, 0.1, 1.0, c2, c1, 1.0)
-			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-			p.emission_sphere_radius = 0.28
-			p.initial_velocity_max = 0.15
-			p.gravity = Vector3(0, -0.3, 0)
-		# polvere di stelle che resta sospesa dietro gli zoccoli
+	# ------------------------------------------------ Negromante: anime in orbita, criniera, coda e zoccoli di fuoco freddo
+	func _anime() -> void:
+		var chiaro := Color(c1.r, c1.g, c1.b, 0.3)
+		# tre anime che gli girano attorno, lente, coi loro stracci di luce
+		var giro := Destrieri.Orbita.new()
+		giro.velocita = 1.1
+		_presso("spine", _riposo("spine").origin + Vector3(0, -0.1, 0), true).add_child(giro)
+		for i in 3:
+			var a := TAU * i / 3.0
+			var dove := Transform3D(Basis(Vector3.UP, -a + PI * 0.5), Vector3(cos(a) * 1.05, 0.35 * sin(a * 2.0 + 0.6), sin(a) * 1.35))
+			TecnicheMorte.pezzo(giro, "teschio_rado", TecnicheMorte.osso_vivo(c1, 3.0, 0.55), dove, Vector3.ONE * 0.85).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var fiato := Node3D.new()
+			fiato.position = dove.origin
+			giro.add_child(fiato)
+			var p := Equip.particelle(fiato, 7, 0.16, 0.9, c1, Color(c1, 0.0), 0.8)
+			p.gravity = Vector3(0, 0.35, 0)
+		# criniera e coda di fuoco freddo
+		for dati in [["neck1", "neck2", 0.25, 0.42], ["neck1", "neck2", 0.62, 0.50], ["neck1", "neck2", 0.98, 0.46], ["neck2", "head", 0.7, 0.36]]:
+			_quadro(_lungo(dati[0], dati[1], float(dati[2]), 0.10), 0, Vector2(float(dati[3]) * 0.8, float(dati[3])), c1, c2, 1.0)
+		for nodo in [_lungo("tail2", "tail3", 0.2), _lungo("tail2", "tail3", 0.9)]:
+			_quadro(nodo, 0, Vector2(0.30, 0.44), c1, c2, 1.0)
+		# il freddo che lascia dietro gli zoccoli
 		for z in _zoccoli():
-			_quadro(z, 3, Vector2(0.65, 0.38), c1, c2, 0.6, Vector3(0, -0.04, 0))
-			var p := Equip.particelle(z, 7, 0.12, 1.6, c2, c1, 1.0)
+			_quadro(z, 0, Vector2(0.30, 0.34), c1, c2, 0.9, Vector3(0, -0.04, 0))
+			var p := Equip.particelle(z, 7, 0.14, 1.4, c1, Color(c1, 0.0), 0.8)
 			p.initial_velocity_max = 0.45
-			p.gravity = Vector3(0, 0.25, 0)
+			p.gravity = Vector3(0, 0.3, 0)
 			p.emitting = false
 			_in_corsa.append(p)
-		# corona sopra la testa: otto stelle unite da un filo, con un alone al centro
-		var corona := _presso("head", _riposo("head").origin + Vector3(0, 0.34, -0.02), true)
-		var stelle: Array = []
-		for i in range(8):
-			stelle.append([i / 8.0, 0.05 if i % 3 == 0 else 0.0, 0.13 if i % 3 == 0 else 0.08])
-		corona.add_child(Comete.crea("corona_destriero", [Comete.costellazione(0.24, 0.12, stelle)], c1, c2))
-		_lume(corona, 0.75, chiaro)
-		# scia di polvere di stelle al galoppo
+		_lume(_presso("head", _riposo("head").origin + Vector3(0, 0.1, 0.2), true), 0.7, chiaro)
 		_scia(_lungo("tail1", "tail2", 0.5), c1, c2, 0.9, 0.0, 0.16, 0.3)
 		for lato in [-1.0, 1.0]:
 			_scia(_presso("spine", _riposo("spine").origin + Vector3(lato * 0.4, 0.1, 0.0)), c1, c2, 0.6, 0.0, 0.025, 0.7)

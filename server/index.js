@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { DB } from './db.js';
 import { World, newCharacter, makeEquip } from './world.js';
 import { mettiPersonaggiPronti } from './provatutto.js';
+import { convertiArchivio } from './conversione.js';
 import { CLASSES } from '../shared/data.js';
 import { KINGDOMS, DUNGEON_X, zoneAt } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
@@ -52,6 +53,8 @@ if (SOLO) {
   process.on('uncaughtException', (e) => { scrivi('Errore non gestito', e); process.exit(1); });
 }
 const db = new DB(DB_FILE);
+const convertiti = convertiArchivio(db);       // Monaci e Mistici di prima diventano Mietitori e Negromanti (server/conversione.js)
+if (convertiti) console.log(`Personaggi passati alle classi nuove: ${convertiti} (la copia di prima è accanto, .prima-del-mietitore).`);
 const world = new World(db, cfg, saveConfig);
 world.start();
 

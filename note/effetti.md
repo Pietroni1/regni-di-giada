@@ -266,3 +266,9 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   poco più grossi del vero (`_ingrossa`): a cinquanta punti un arco vero è un filo.
 - Banco: `prova_fx --lista=bottino@id.rarità.potenziamento+id… [--colonne=8 --passo=0.8 --file=1.5] [--salta=1] [--presi=2.5] --mostro=lupo_alfa`; le foto prendono il nome dal primo oggetto. Nel gioco vero: `butta id…`,
   `raccogli`, `finche_oggetti N raggio`.
+
+## Sangue e ossa (26 dicembre)
+Le due classi nuove hanno il loro file, `tecniche_morte.gd`: niente stelle, soli e fiamme d'oro, ma lame di sangue, corvi, catene, costole che escono dalla terra, teschi che urlano, fuoco verde. Tavolozze `sangue`, `salasso`, `ossa`, `anime`.
+- `costola_esce`, `osso_vola`, `corvi_scoppiano`, `taglio`, `briciole`, `si_disfa`: i mattoni con cui sono fatte tutte. `Gigante`: la figura enorme delle due Supreme; sta **oltre** i nemici e guarda chi l'ha chiamato, sennò copre la visuale.
+- Un nodo scolpito messo in un `MultiMesh` va spogliato dei colori dei suoi vertici (`segno_passi.gd`, `_senza_colori`): lì il colore porta le misure del pezzo.
+- Una figura appena nata si credeva in lotta per i primi sei secondi dall'avvio (`_fine_gesto` partiva da zero): nei banchi stava in guardia. Corretto.

@@ -22,7 +22,7 @@ func _ready() -> void:
 	var classe := String(_arg.get("classe", "lama"))
 	var donna := String(_arg.get("sesso", "m")) == "f"
 	var g := clampi(int(_arg.get("grado", "3")), 0, 4)
-	var arma := String(_arg.get("arma", {"lama": "sword", "ombra": "daggers", "monaco": "fists", "mistico": "staff"}.get(classe, "sword")))
+	var arma := String(_arg.get("arma", {"lama": "sword", "ombra": "daggers", "mietitore": "scythe", "negromante": "staff"}.get(classe, "sword")))
 	var info := {"cls": classe, "sx": "f" if donna else "m", "kd": "drago", "asp": Aspetto.di_classe(classe, donna)}
 	if g > 0:
 		info["b"] = "corazza_%d" % [5, 15, 25, 40][g - 1]

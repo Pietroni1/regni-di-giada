@@ -58,7 +58,7 @@ Note:
   rarità: 0 Comune, 1 Pregiato, 2 Raro, 3 Epico, 4 Leggendario
 - I punti statistica (3 a livello) si spendono dalla finestra Personaggio (C).
 - Le gemme si trascinano sul pezzo che ha un incavo libero:
-  rubino = attacco, zaffiro = attacco magico (Mistico), ambra = critico,
+  rubino = attacco, zaffiro = attacco magico (Negromante), ambra = critico,
   perla = rapidità, giada = vita, onice = difesa.
 - /level rimette l'esperienza a zero; abbassando il livello i punti già
   dati non vengono tolti.
@@ -128,56 +128,56 @@ Via dell'Arco (impugna l'arco):
 /abilita ala_vento 20
 
 
-4. MONACO
----------
+4. MIETITORE
+------------
 
-/item pugni_45 1 15 4
+/item falce_45 1 15 4
 
 Tecniche di base e Suprema:
-/abilita pugno_ferro 20
-/abilita calcio_gru 20
-/abilita onda_chi 20
-/abilita palmo_chi 20
-/abilita calcio_volante 20
-/abilita respiro_drago 20
-/abilita cuore_sole 20
-/abilita drago_celeste 20
+/abilita falciata 20
+/abilita mulinello 20
+/abilita mietitura 20
+/abilita uncino 20
+/abilita balzo_corvo 20
+/abilita ali_corvo 20
+/abilita luna_rossa 20
+/abilita grande_messe 20
 
-Via del Pugno di Ferro:
-/via ferro
-/abilita raffica 20
-/abilita pelle_bronzo 20
+Via della Messe (danni):
+/via messe
+/abilita decapitazione 20
+/abilita sudario 20
 
-Via del Loto Interiore:
-/via loto
-/abilita vortice_interiore 20
-/abilita meditazione 20
+Via del Salasso (danni e tenuta):
+/via salasso
+/abilita luna_sangue 20
+/abilita patto_sangue 20
 
 
-5. MISTICO
-----------
+5. NEGROMANTE
+-------------
 
 /item bastone_45 1 15 4
 
 Tecniche di base e Suprema:
-/abilita dardo_luce 20
-/abilita sfera_celeste 20
-/abilita lancia_luce 20
-/abilita sigillo_silenzio 20
-/abilita passo_luce 20
-/abilita benedizione_astri 20
-/abilita congiunzione 20
-/abilita collera_cielo 20
+/abilita dardo_osso 20
+/abilita teschio_urlante 20
+/abilita lancia_osso 20
+/abilita mano_sepolta 20
+/abilita passo_nebbia 20
+/abilita aura_anime 20
+/abilita ora_morti 20
+/abilita signore_ossa 20
 
-Via della Tempesta (danni):
-/via tempesta
-/abilita giudizio_cielo 20
-/abilita occhio_ciclone 20
+Via dell'Ossario (danni, con i tre scheletri):
+/via ossario
+/abilita fauci_tomba 20
+/abilita evoca_servi 20
 
-Via della Benedizione (guaritore):
-/via benedizione
-/abilita tocco_curativo 20
-/abilita scudo_giada 20
+Via del Trapasso (guaritore):
+/via trapasso
+/abilita trasfusione 20
+/abilita gabbia_ossa 20
 
 
 6. IN COMBATTIMENTO

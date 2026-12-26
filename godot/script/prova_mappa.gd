@@ -142,8 +142,8 @@ func _giro() -> void:
 
 
 func _personaggio(p: PackedStringArray, centro: Vector2) -> void:
-	var armi := {"lama": "spada_gru", "ombra": "pugnali_eclissi", "monaco": "guanti_sole", "mistico": "bastone_nubi"}
+	var armi := {"lama": "spada_gru", "ombra": "pugnali_eclissi", "mietitore": "falce_eclissi", "negromante": "bastone_nubi"}
 	var classe := p[0]
 	var e := Entita.da_info({"id": 900 + get_child_count(), "k": "p", "n": "", "x": centro.x + float(p[1]), "z": centro.y + float(p[2]), "r": deg_to_rad(float(p[3]) if p.size() > 3 else 0.0),
-			"cls": classe, "sx": "f" if classe in ["ombra", "mistico"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": armi.get(classe, "spada_gru"), "b": "armatura_nubi"})
+			"cls": classe, "sx": "f" if classe in ["ombra", "negromante"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": armi.get(classe, "spada_gru"), "b": "armatura_nubi"})
 	add_child(e)

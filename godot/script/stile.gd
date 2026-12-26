@@ -42,7 +42,7 @@ const BRACE := Color(1.0, 0.56, 0.44)                # errori
 const CORPO := 17                                    # misura dei testi
 
 ## Il colore delle classi (lo stesso del contatore dei danni, un poco più acceso) e quello dei regni.
-const CLASSI := {"lama": Color(0.90, 0.36, 0.27), "ombra": Color(0.62, 0.40, 0.90), "monaco": Color(0.95, 0.62, 0.24), "mistico": Color(0.38, 0.66, 0.96)}
+const CLASSI := {"lama": Color(0.90, 0.36, 0.27), "ombra": Color(0.62, 0.40, 0.90), "mietitore": Color(0.86, 0.77, 0.58), "negromante": Color(0.50, 0.86, 0.34)}
 
 ## Il contorno verde di «dove si trova la tastiera» si vede solo a chi la usa: lo decide `guarda`.
 static var con_tasti := false

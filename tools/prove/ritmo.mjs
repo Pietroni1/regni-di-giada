@@ -34,7 +34,7 @@ const cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'rdg-ritmo-'));
 
 // ------------------------------------------------------------------ la formula
 console.log('La formula');
-const ATTESI = { sword: [1900, 1400, 1100], daggers: [1350, 1000, 820], bow: [2000, 1500, 1250], fists: [1250, 950, 760], staff: [2000, 1500, 1600] };
+const ATTESI = { sword: [1900, 1400, 1100], daggers: [1350, 1000, 820], bow: [2000, 1500, 1250], scythe: [2050, 1500, 1200], staff: [2000, 1500, 1600] };
 for (const [wt, [base, min, passo]] of Object.entries(ATTESI)) {
   const w = WEAPON_TYPES[wt];
   const giri = Array.from({ length: 41 }, (_, k) => 1 + k * 0.05).map((v) => ({ v, ...ritmo(w.aspd, w.min, w.passo, v) }));
@@ -69,7 +69,7 @@ function eroe(cls, arma, { liv = 40, via = null, dex, fretta = 0 } = {}) {
 }
 const via = (p) => mondo.removePlayer(p);
 const fantoccio = mondo.spawnMob('fantoccio', -228, -226.5, null, true);
-const ARMI = { sword: ['lama', 'Lama'], daggers: ['ombra', 'Ombra'], bow: ['ombra', 'Ombra con l\'arco'], fists: ['monaco', 'Monaco'], staff: ['mistico', 'Mistico'] };
+const ARMI = { sword: ['lama', 'Lama'], daggers: ['ombra', 'Ombra'], bow: ['ombra', 'Ombra con l\'arco'], scythe: ['mietitore', 'Mietitore'], staff: ['negromante', 'Negromante'] };
 const armaDi = (wt) => Object.entries(ITEMS).find(([, it]) => it.type === 'weapon' && it.wt === wt)[0];
 const senzaTacche = (p) => { p.slancio = 0; mondo.recalc(p); };   // la Rapidità resta quella della prova
 
@@ -107,7 +107,7 @@ for (const [wt, [cls, nome]] of Object.entries(ARMI)) {
   if (CLASSES[cls].autoRes) verifica(`${nome}: Ira dagli attacchi, ${CLASSES[cls].autoRes} al secondo a qualunque Rapidità`, esiti.every((r) => vicino(r.ira, CLASSES[cls].autoRes, 0.005)));
 }
 {
-  const p = eroe('monaco', null, { dex: 5 });
+  const p = eroe('mietitore', null, { dex: 5 });
   verifica('a mani nude: gli intervalli delle armi da pugno, la forza di prima', p.aspd === Math.round(MANI_NUDE.aspd / 1.02) && vicino(p.pesoColpo / p.aspd, 1.02 / MANI_NUDE.passo, 1e-9), `${p.aspd} ms, ×${p.pesoColpo.toFixed(2)}`);
   via(p);
 }
@@ -162,7 +162,7 @@ function ripeti(cls, wt, sid, fretta, viaPg, giri = 30, caso = 0.999) {
 const FRETTE = [0, 5, 11, 15, 25, 33, 60];
 // una delle voci qui sopra, a tutte le Rapidità, resta quella che sarebbe se la Rapidità accorciasse ancora tempo globale e lancio?
 const comePrima = (r, voce, sid) => r[0][voce] > 0 && r.every((x, i) => vicino(x[voce] / r[0][voce], Math.min(1 + FRETTE[i] / 100, Math.max(GCD_MS, (SKILLS[sid].cast || 0) * 1000) / GCD_PIENO_MS), 0.005));
-for (const [cls, wt, sid] of [['lama', 'sword', 'squarcio'], ['ombra', 'daggers', 'colpo_rapido'], ['monaco', 'fists', 'pugno_ferro'], ['mistico', 'staff', 'dardo_luce'], ['mistico', 'staff', 'sfera_celeste'], ['mistico', 'staff', 'lancia_luce']]) {
+for (const [cls, wt, sid] of [['lama', 'sword', 'squarcio'], ['ombra', 'daggers', 'colpo_rapido'], ['mietitore', 'scythe', 'falciata'], ['negromante', 'staff', 'dardo_osso'], ['negromante', 'staff', 'teschio_urlante'], ['negromante', 'staff', 'lancia_osso']]) {
   const base = Math.max(GCD_MS, (SKILLS[sid].cast || 0) * 1000), r = FRETTE.map((h) => ripeti(cls, wt, sid, h));
   // com'era: una ogni base / (1 + Rapidità), mai sotto GCD_PIENO_MS
   const scarti = r.map((x, i) => x.dps / r[0].dps / Math.min(1 + FRETTE[i] / 100, base / GCD_PIENO_MS) - 1);
@@ -172,18 +172,18 @@ for (const [cls, wt, sid] of [['lama', 'sword', 'squarcio'], ['ombra', 'daggers'
   if (SKILLS[sid].cast) verifica(`${SKILLS[sid].name}: il lancio non finisce prima del tempo globale`, r.every((x) => x.lancio >= x.gcd) && r[0].lancio === SKILLS[sid].cast * 1000, r.map((x) => x.lancio).join(' '));
 }
 {
-  const r = FRETTE.map((h) => ripeti('mistico', 'staff', 'tocco_curativo', h, 'benedizione').cure);
+  const r = FRETTE.map((h) => ripeti('negromante', 'staff', 'trasfusione', h, 'trapasso').cure);
   const scarti = r.map((x, i) => x / r[0] / Math.min(1 + FRETTE[i] / 100, GCD_MS / GCD_PIENO_MS) - 1);
-  verifica('Benedizione di Giada: vita resa al secondo come se la Rapidità accorciasse ancora', r[0] > 0 && scarti.every((s) => Math.abs(s) < 0.012), `scarto massimo ${(Math.max(...scarti.map(Math.abs)) * 100).toFixed(2)}%`);
+  verifica('Trasfusione: vita resa al secondo come se la Rapidità accorciasse ancora', r[0] > 0 && scarti.every((s) => Math.abs(s) < 0.012), `scarto massimo ${(Math.max(...scarti.map(Math.abs)) * 100).toFixed(2)}%`);
 }
-for (const [cls, wt, sid] of [['lama', 'sword', 'squarcio'], ['ombra', 'daggers', 'colpo_rapido'], ['monaco', 'fists', 'pugno_ferro'], ['mistico', 'staff', 'dardo_luce'], ['mistico', 'staff', 'sfera_celeste']]) {
+for (const [cls, wt, sid] of [['lama', 'sword', 'squarcio'], ['ombra', 'daggers', 'colpo_rapido'], ['mietitore', 'scythe', 'falciata'], ['negromante', 'staff', 'dardo_osso'], ['negromante', 'staff', 'teschio_urlante']]) {
   const [r, crit] = [0.999, 0].map((caso) => FRETTE.map((h) => ripeti(cls, wt, sid, h, null, 30, caso)));
   verifica(`${SKILLS[sid].name}: risorsa e Slancio al secondo come se la Rapidità accorciasse ancora, coi critici e senza`,
     (!SKILLS[sid].gen || comePrima(r, 'risorsa', sid)) && comePrima(crit, 'risorsa', sid) && comePrima(r, 'tacche', sid), `risorsa coi critici ${crit.map((x) => (x.risorsa * 1000).toFixed(1)).join(' ')} al secondo`);
 }
 {
-  const r = FRETTE.map((h) => ripeti('monaco', 'fists', 'vortice_interiore', h, 'loto'));
-  verifica('i finali avvicinano la Suprema (e curano il Loto) allo stesso ritmo di prima', comePrima(r, 'suprema', 'vortice_interiore') && comePrima(r, 'cure', 'vortice_interiore'), `${r.map((x) => x.suprema.toFixed(2)).join(' ')} secondi al secondo`);
+  const r = FRETTE.map((h) => ripeti('mietitore', 'scythe', 'luna_sangue', h, 'salasso'));
+  verifica('i finali avvicinano la Suprema (e curano il Salasso) allo stesso ritmo di prima', comePrima(r, 'suprema', 'luna_sangue') && comePrima(r, 'cure', 'luna_sangue'), `${r.map((x) => x.suprema.toFixed(2)).join(' ')} secondi al secondo`);
   // un'Occasione ogni tanto: la probabilità va a peso (Ombra: dal 10% al 12%)
   const [lento, svelto] = [0, 60].map((h) => ripeti('ombra', 'daggers', 'colpo_rapido', h, null, 5, 0.11).occasioni);
   verifica('le Occasioni restano altrettante: a colpi più radi, un po\' più probabili', lento === 0 && svelto === 5);
@@ -205,7 +205,7 @@ console.log('Col server vero');
 const DBF = path.join(cartella, 'db.json');
 {
   const db = new DB(DBF);
-  for (const [u, cls, wt] of [['ritmo1', 'lama', 'sword'], ['ritmo2', 'ombra', 'daggers'], ['ritmo3', 'mistico', 'staff']]) {
+  for (const [u, cls, wt] of [['ritmo1', 'lama', 'sword'], ['ritmo2', 'ombra', 'daggers'], ['ritmo3', 'negromante', 'staff']]) {
     db.createAccount(u, 'prova');
     const c = newCharacter(u, cls, 'fenice');
     c.lvl = 30; c.equip.weapon = makeEquip(armaDi(wt)); c.equip.weapon.b = [];
@@ -256,8 +256,8 @@ class Cliente {
 }
 
 try {
-  const [lama, ombra, mistico] = [new Cliente('ritmo1', -20), new Cliente('ritmo2', 0), new Cliente('ritmo3', 20)];
-  for (const c of [lama, ombra, mistico]) await c.entra();
+  const [lama, ombra, negromante] = [new Cliente('ritmo1', -20), new Cliente('ritmo2', 0), new Cliente('ritmo3', 20)];
+  for (const c of [lama, ombra, negromante]) await c.entra();
   verifica('il client riceve l\'intervallo della sua arma', lama.me.aspd > 1700 && lama.me.aspd <= 1900 && lama.me.gcd === GCD_MS, `spada ${lama.me.aspd} ms, pugnali ${ombra.me.aspd} ms, tempo globale ${lama.me.gcd} ms`);
   // il primo colpo parte subito
   let t0 = performance.now(); lama.attacca();
@@ -278,18 +278,18 @@ try {
   verifica('chi manda attacchi troppo presto non colpisce più spesso', furbo.length > 3 && medio(furbo) >= lama.minAspd - 320 / (furbo.length - 1) && furbo.length <= 2 + 9000 / WEAPON_TYPES.sword.min, `${furbo.length} colpi in 9 s, uno ogni ${medio(furbo).toFixed(0)} ms (intervallo ${lama.minAspd})`);
   verifica('chi rispetta i tempi non perde un colpo', onesto.length === mandati, `${onesto.length} su ${mandati}, uno ogni ${medio(onesto).toFixed(0)} ms (intervallo ${ombra.minAspd})`);
   verifica('nessuno scende sotto il minimo della sua arma', lama.minAspd >= WEAPON_TYPES.sword.min && ombra.minAspd >= WEAPON_TYPES.daggers.min);
-  // il lancio del Mistico con lo Slancio pieno: lancio e tempo globale insieme, mai sotto il minimo
+  // il lancio del Negromante con lo Slancio pieno: lancio e tempo globale insieme, mai sotto il minimo
   t0 = performance.now();
   for (let i = 0; i < 9; i++) {
-    mistico.chat('/risorsa');
+    negromante.chat('/risorsa');
     const da = performance.now();
-    mistico.manda({ t: 'skill', s: 'dardo_luce', id: mistico.bersaglio.id });
-    await mistico.finche(() => mistico.log.some((m) => m.t === 'cd' && m.s === 'dardo_luce' && m.q > da));
+    negromante.manda({ t: 'skill', s: 'dardo_osso', id: negromante.bersaglio.id });
+    await negromante.finche(() => negromante.log.some((m) => m.t === 'cd' && m.s === 'dardo_osso' && m.q > da));
     await attesa(60);
   }
-  const lanci = mistico.log.filter((m) => m.t === 'cast' && m.q >= t0);
-  verifica('il lancio del Mistico dura almeno quanto il tempo globale', lanci.length === 9 && lanci.every((m) => m.ms >= m.gcd && m.ms >= GCD_MIN_MS) && lanci.at(-1).ms === GCD_MIN_MS, lanci.map((m) => m.ms).join(' '));
-  verifica('con lo Slancio pieno il tempo globale si ferma al minimo', mistico.minGcd === GCD_MIN_MS, `${mistico.minGcd} ms`);
+  const lanci = negromante.log.filter((m) => m.t === 'cast' && m.q >= t0);
+  verifica('il lancio del Negromante dura almeno quanto il tempo globale', lanci.length === 9 && lanci.every((m) => m.ms >= m.gcd && m.ms >= GCD_MIN_MS) && lanci.at(-1).ms === GCD_MIN_MS, lanci.map((m) => m.ms).join(' '));
+  verifica('con lo Slancio pieno il tempo globale si ferma al minimo', negromante.minGcd === GCD_MIN_MS, `${negromante.minGcd} ms`);
 } catch (e) { verifica('la prova col server arriva in fondo', false, e.message); }
 
 server.removeAllListeners('exit');

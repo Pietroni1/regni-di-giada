@@ -54,8 +54,8 @@ const PAGINE := [
 const CLASSI := {
 	"lama": "Squarcio e Fendente Rotante danno Ira e Impeto, il colpo finale li scarica. La Carica Fulminea ti porta davanti al nemico, spezza il suo lancio e ti dà altra Ira. È la classe più diretta: con la Via della Montagna regge i colpi per tutto il gruppo.",
 	"ombra": "Assassino a Marchi. Il Colpo Rapido incide un Marchio sul nemico (fino a cinque, li vedi girargli attorno), il Passo d'Ombra ti porta alle sue spalle in Agguato. L'Esecuzione li fa esplodere tutti insieme: +60% per ogni Marchio, e se il nemico cade hai indietro Energia e scatto. Sui gruppi marchia tutti col Ventaglio: poi salteranno a catena.",
-	"monaco": "Pugno di Ferro e Calcio della Gru danno Chi e Sfere, il colpo finale le scarica. Il Calcio Volante ti porta sul nemico. La Via del Pugno di Ferro premia chi alterna i colpi, quella del Loto ti cura a ogni colpo finale.",
-	"mistico": "Dardo di Luce e Sfera Celeste si lanciano anche camminando e danno Cariche celesti; il colpo finale è istantaneo. Il Passo di Luce ti porta dieci metri dove stai guardando. Con la Via della Benedizione il colpo finale cura, e i colpi base curano chi sta peggio.",
+	"mietitore": "Falciata e Mulinello danno Sangue e Teschi, il colpo finale li spende tutti. L'Uncino spezza il lancio del nemico e te lo trascina ai piedi (i più grossi restano dove sono), il Balzo del Corvo ti porta da lui. Con la Via della Messe il colpo finale fa più male a chi è già ferito, con quella del Salasso arriva a dieci passi e ti cura.",
+	"negromante": "Dardo d'Osso e Teschio Urlante si lanciano anche camminando e raccolgono Anime; il colpo finale è istantaneo. Il Passo di Nebbia ti porta dieci metri dove stai guardando. Con la Via dell'Ossario chiami tre scheletri che si gettano su ciò che colpisci; con quella del Trapasso il colpo finale cura, e i colpi base curano chi sta peggio.",
 }
 
 var gioco

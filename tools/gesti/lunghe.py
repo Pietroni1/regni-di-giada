@@ -4,7 +4,7 @@ enorme, corazzato, lento a partire e terribile quando arriva; si guardano da dav
 from moto import *
 from moto import _hermite, _pendenze
 from gesti import gesto as _gesto, guardia
-from mistico import _asta, _petto, _strada, _liscia1, _tardi, _braccio_sciolto, DITA_PUGNO
+from negromante import _asta, _petto, _strada, _liscia1, _tardi, _braccio_sciolto, DITA_PUGNO
 
 
 PIEDI = 0.65          # fin qui le gambe fanno il gesto anche se lui è appena arrivato di corsa: la figura si ferma mezzo secondo dopo che il server l'ha fermata
@@ -67,7 +67,7 @@ def _collo(m, fino=15.0, oltre=0.25):
 
 
 def brandisci(chiavi, frusta=1.0, tardi=None, strada=(), prende=0.13, lascia=0.18, forza=4.0, due_versi=False, fremito=()):
-    """Dalle pose al gesto, per un'arma tenuta con `tiene`. Come `compone` del Mistico la CIMA va da una posa all'altra per la strada più corta, il pugno gira
+    """Dalle pose al gesto, per un'arma tenuta con `tiene`. Come `compone` del Negromante la CIMA va da una posa all'altra per la strada più corta, il pugno gira
     attorno alla spalla e le mani si dispongono da sole; in più il ferro arriva di taglio, e la sinistra prende e lascia l'asta quando lo dicono le pose.
     tardi: (quando, quanto): l'arma pesa e parte dopo il corpo      strada: [(t, dove, lama), …] punti in più per la sola arma
     prende, lascia: secondi per afferrare l'asta e per lasciarla    forza: quanto conta il verso del ferro      due_versi: va bene anche l'altro filo

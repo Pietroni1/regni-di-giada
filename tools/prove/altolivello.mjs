@@ -26,7 +26,7 @@ db.createAccount('admin', 'prova');
 db.createAccount('compagno', 'prova');
 const a = newCharacter('Provalama', 'lama', 'fenice', 'm'); a.lvl = 40; a.tael = 100000;
 db.createChar('admin', a);
-const b = newCharacter('Compagna', 'mistico', 'fenice', 'f'); b.lvl = 40; b.tael = 100000;
+const b = newCharacter('Compagna', 'negromante', 'fenice', 'f'); b.lvl = 40; b.tael = 100000;
 db.createChar('compagno', b);
 db.save();
 
@@ -140,7 +140,7 @@ async function main() {
   const tStato = A.aspetta(m => m.t === 'boss' && m.ty === 'colosso_ardente', 8000);
   const tCast = A.aspetta(m => m.t === 'fx' && m.k === 'mcast' && m.s === boss.id, 15000);
   const tZona = A.aspetta(m => m.t === 'fx' && m.k === 'warn' && Math.hypot(m.x - A.x, m.z - A.z) < 1.5, 15000);
-  // la compagna (Mistico) partecipa colpendo da lontano
+  // la compagna (Negromante) partecipa colpendo da lontano
   let colpi = true;
   // (le cure GM tengono in piedi i bot: qui si provano le meccaniche, non la tenuta)
   (async () => { for (let k = 0; colpi; k++) { A.manda({ t: 'atk', id: boss.id }); B.manda({ t: 'atk', id: boss.id }); A.manda({ t: 'chat', m: '/heal' }); B.manda({ t: 'chat', m: '/heal' }); await attesa(300); } })();

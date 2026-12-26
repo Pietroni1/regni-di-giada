@@ -204,6 +204,9 @@ const RITOCCHI := {
 	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",
 	"tenebra_fungo": "EMISSION *= 0.45;", "tenebra_cristallo": "EMISSION *= 0.50;", "fiore_notte": "EMISSION *= 0.45;",
 }
+## Chi nelle UV tiene dei dati (la casella della parte, la curvatura) e non una venatura: lì i quadretti si posano sul corpo a riposo, dov'è scritto in questo dato del vertice.
+## Con le UV, uguali su tutta la parte, ogni pixel ne pescava uno a caso: il pelo scuro era pieno di puntini.
+const SUL_CORPO := {"bestia": "pl", "destriero": "rp", "destriero_finimenti": "rp"}
 ## La grana a pixel di ciò che era a tinta liscia (Edifici._materia_piana): una pietra grigia stesa sul mondo dai tre lati.
 static var _lisci: Array[StandardMaterial3D] = []
 static var _grana: ImageTexture
@@ -244,7 +247,7 @@ static func traduci_tutti(acceso: bool) -> void:
 		var s: Shader = load(via)
 		if s == null or (s.get_mode() != Shader.MODE_SPATIAL and not RIFATTI.has(f)):
 			continue
-		var nuovo := (load("res://shader/%s.gdshader" % RIFATTI[f]) as Shader).code if RIFATTI.has(f) else traduci(s.code, String(RITOCCHI.get(f.get_basename(), "")))
+		var nuovo := (load("res://shader/%s.gdshader" % RIFATTI[f]) as Shader).code if RIFATTI.has(f) else traduci(s.code, String(RITOCCHI.get(f.get_basename(), "")), String(SUL_CORPO.get(f.get_basename(), "")))
 		if nuovo != "":
 			_prima[via] = s.code
 			_tenuti[via] = s
@@ -373,7 +376,7 @@ static func _misure(corpo: String, via: Array) -> String:
 	return corpo
 
 
-static func traduci(codice: String, ritocco := "") -> String:
+static func traduci(codice: String, ritocco := "", sul_corpo := "") -> String:
 	var c := _per_esteso(_senza_note(codice))
 	c = RegEx.create_from_string("(vec3\\s+di_notte\\s*\\(\\s*vec3\\s+(\\w+)\\s*\\)\\s*\\{)").sub(c, "$1 if (true) return $2; ", true)
 	# il finto rilievo vive delle differenze fra pixel vicini dello schermo: su un disegno fermo a quadretti diventa rumore
@@ -389,12 +392,12 @@ static func traduci(codice: String, ritocco := "") -> String:
 	for m in RegEx.create_from_string("(?m)^\\s*varying\\s+(?:smooth\\s+)?(float|vec2|vec3|vec4)\\s+([^;]+);").search_all(c):
 		for nome in m.get_string(2).split(","):
 			dati[nome.strip_edges()] = m.get_string(1)
-	var con_uv := RegEx.create_from_string("(?<![\\w.])UV\\b").search(corpo) != null
+	var con_uv := sul_corpo == "" and RegEx.create_from_string("(?<![\\w.])UV\\b").search(corpo) != null
 	var prima := "\n\tfloat a0_grana = 0.0, a0_k = 1.0, a0_punto = sqrt(length(cross(dFdx(VERTEX), dFdy(VERTEX))));\n"
 	if con_uv:
 		prima += "\tvec2 a0_u = UV;\n"
 	else:                                      # chi non ha una venatura sua si ferma sui quadretti del mondo, dal lato da cui lo si guarda
-		prima += "\tvec3 a0_pw = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, a0_nw = abs(cross(dFdx(a0_pw), dFdy(a0_pw)));\n"
+		prima += "\tvec3 a0_pw = " + (sul_corpo if sul_corpo != "" else "(INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz") + ", a0_nw = abs(cross(dFdx(a0_pw), dFdy(a0_pw)));\n"
 		prima += "\tvec2 a0_u = a0_nw.y > max(a0_nw.x, a0_nw.z) ? a0_pw.xz : (a0_nw.x > a0_nw.z ? a0_pw.zy : a0_pw.xy);\n"
 	prima += "\tvec2 a0_dx = dFdx(a0_u), a0_dy = dFdy(a0_u), a0_s = vec2(0.0);\n\tfloat a0_det = a0_dx.x * a0_dy.y - a0_dx.y * a0_dy.x;\n"
 	prima += "\tif (abs(a0_det) > 1e-12) {\n\t\ta0_grana = %s;\n" % ("exp2(clamp(floor(log2(a0_punto / sqrt(abs(a0_det)) * %.1f) + 0.5), 2.0, 11.0))" % PIXEL if con_uv else "%.1f" % PIXEL_MONDO)
