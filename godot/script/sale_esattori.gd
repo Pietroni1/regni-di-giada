@@ -14,8 +14,15 @@ const ARIE := {
 static var luci_di_scena: Array = []          # i nodi Lumi dell'arena in piedi: l'eclissi li spegne (incursione.gd)
 
 
+static var sangue := false                    # la Firma di Sangue: la stessa arena, ma il buio è rosso (lo accende gioco.gd quando si entra)
+
+
 static func aria(id: String) -> Environment:
-	var q: Array = ARIE[id]
+	var q: Array = (ARIE[id] as Array).duplicate()
+	if sangue:
+		q[0] = Color(0.050, 0.003, 0.004)
+		q[1] = Color(0.120, 0.008, 0.008)
+		q[3] = (q[3] as Color).lerp(Color(0.95, 0.40, 0.36), 0.55)
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = q[0]

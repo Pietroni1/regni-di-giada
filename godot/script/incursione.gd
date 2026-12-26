@@ -11,10 +11,13 @@ const TINTE := {          # colore, cuore, fondo
 	"aghi": [Color(0.86, 0.10, 0.10), Color(1.0, 0.86, 0.80), Color(0.030, 0.004, 0.006)],
 	"parola": [Color(0.96, 0.78, 0.36), Color(1.0, 0.96, 0.80), Color(0.030, 0.022, 0.008)],
 }
+## La Firma di Sangue: chiunque sia, quello che arde a terra è rosso. Restano del loro colore solo gli aghi e il cerchio delle parole.
+const TINTA_SANGUE := [Color(1.0, 0.055, 0.045), Color(1.0, 0.62, 0.50), Color(0.055, 0.002, 0.003)]
 const FERITO := Color(0.95, 0.20, 0.14)
 
 var gioco                                 # Gioco
 var id := "omote"
+var sangue := false
 var alza := 0.0                           # di quanto la visuale guarda più in alto (gioco._visuale)
 var arretra := 0.0                        # … e di quanto sta più indietro
 var stato := {}
@@ -31,6 +34,8 @@ var _raggi := {}
 var _luce := {}
 var _fili := {}                           # chi → [cilindro, id del doppio]
 var _bordo: Node3D
+var _pioggia: CPUParticles3D = null
+var _copione: Array = []                  # il canovaccio di Omote mentre lo mostra: [[maschera, nome], …], da quando e ogni quanto
 var _spinta: Array = []
 var _strato: CanvasLayer
 var _tela: Control
@@ -49,10 +54,11 @@ var _t := 0.0
 var _piano: PlaneMesh
 
 
-static func crea(g, quale: String, origine: Vector2) -> Incursione:
+static func crea(g, quale: String, origine: Vector2, col_sangue := false) -> Incursione:
 	var i := Incursione.new()
 	i.gioco = g
 	i.id = quale
+	i.sangue = col_sangue
 	i.dati = Dati.gioco.INCURSIONI[quale]
 	i.position = Vector3(origine.x, 0, origine.y)
 	return i
@@ -86,7 +92,9 @@ func _ready() -> void:
 	gioco.distanza = maxf(gioco.distanza, 12.0)
 	if gioco.me != null:
 		gioco.me.r = 0.0
-	scritta(String(dati.chi).to_upper(), String(dati.soprannome), 4600, _tinta()[0])
+	scritta(String(dati.chi).to_upper(), "hai firmato col sangue: nessuno risponde per te" if sangue else String(dati.soprannome), 4600, _tinta()[0])
+	if sangue:
+		_piove()
 	Suoni.suona("esattore_buio", -4.0)
 
 
@@ -96,6 +104,8 @@ func _exit_tree() -> void:
 
 
 func _tinta(st := "") -> Array:
+	if sangue and not st in ["aghi", "parola"]:
+		return TINTA_SANGUE
 	return TINTE.get(st if st != "" else id, TINTE[id])
 
 
@@ -123,6 +133,13 @@ func messaggio(m: Dictionary) -> void:
 					colosso.parla(3.0)
 		"gesto": _su_gesto(m)
 		"faccia": _su_faccia(m)
+		"canovaccio":
+			_copione = [m.v, m.nomi, ora(), float(m.ms)]
+			Suoni.suona("esattore_voce", -4.0, 1.25)
+		"recita":
+			_copione = []
+			scritta("A MEMORIA", "le stesse mosse, nello stesso ordine", 1500, Color(1.0, 0.86, 0.72))
+			Suoni.suona("esattore_rintocco", -6.0, 1.7)
 		"sguardo":
 			_occhi = {"da": ora(), "ms": float(m.ms)}
 			scritta("GIRATI", "sta per aprire gli occhi", int(m.ms), Color(1.0, 0.86, 0.84))
@@ -156,6 +173,33 @@ func messaggio(m: Dictionary) -> void:
 		"vinta": _su_vinta(m)
 
 
+## Piove sangue, piano: gocce lunghe che cadono dritte attorno a chi guarda.
+func _piove() -> void:
+	var c := CPUParticles3D.new()
+	c.name = "Pioggia"
+	c.amount = 260
+	c.lifetime = 1.5
+	c.preprocess = 1.5
+	c.local_coords = false
+	c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	c.emission_box_extents = Vector3(22, 0.5, 22)
+	c.direction = Vector3(0.04, -1, 0.02)
+	c.spread = 1.5
+	c.gravity = Vector3(0, -6, 0)
+	c.initial_velocity_min = 9.0
+	c.initial_velocity_max = 12.0
+	var q := BoxMesh.new()
+	q.size = Vector3(0.018, 0.42, 0.018)
+	c.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.50, 0.012, 0.014)
+	c.material_override = m
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(c)
+	_pioggia = c
+
+
 func _su_stato(m: Dictionary) -> void:
 	stato = m
 	if int(m.f) < 2 and _bordo != null:
@@ -179,6 +223,7 @@ func _pulisci() -> void:
 		(_fili[k][0] as Node3D).queue_free()
 	_fili.clear()
 	_ordine = {}
+	_copione = []
 	_occhi = {}
 	_conto = {}
 	_riga = ""
@@ -429,6 +474,22 @@ func _su_bordo(m: Dictionary) -> void:
 	_bordo = Node3D.new()
 	add_child(_bordo)
 	var posti := []
+	if m.has("r"):                                    # il margine di Nanashi: un anello d'inchiostro che arde fino all'orlo dell'isola
+		var r := float(m.r)
+		var mi := MeshInstance3D.new()
+		mi.mesh = _piano
+		var mat := _materiale({"f": "anello", "x": 0.0, "z": 0.0, "da": r, "r": 27.5}, id)
+		mat.set_shader_parameter("chiazza", 1.0)
+		mi.material_override = mat
+		mi.position.y = 0.026
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_bordo.add_child(mi)
+		for k: float in [0.4, 4.4]:                    # una fila sul margine, bassa e rada: la vista resta libera
+			var n := int(TAU * (r + k) / (2.0 if k < 1.0 else 3.6))
+			for i in range(n):
+				posti.append(Vector2(sin(TAU * i / n), cos(TAU * i / n)) * (r + k))
+		_fiamme(posti, Color(_tinta()[0], 1.0), 0.95, _bordo)
+		return
 	var bx := float(m.x)
 	var bz := float(m.z)
 	for i in range(26):
@@ -611,7 +672,9 @@ func _su_faccia(m: Dictionary) -> void:
 		scritta(String(m.nome).to_upper(), "non puoi fargli niente: rompi lo specchio" if mio else "rompete lo specchio", 3600, _tinta()[0])
 	else:
 		colosso.cambia_faccia(int(m.v) + 1)
-		if _riga != "":
+		if int(m.get("muta", 0)) == 1:
+			_riga = ""                      # nel canovaccio lo dice la fila delle maschere (_disegna)
+		elif _riga != "":
 			scritta(_riga.split(",")[0].to_upper(), "", 1700, _tinta()[1])
 
 
@@ -767,6 +830,8 @@ func _via_luce() -> void:
 func _su_parola(m: Dictionary) -> void:
 	if String(m.ordine) == "":
 		_ordine = {}
+		if int(m.get("resta", 0)) == 1:            # «due ordini»: il secondo non lo ripete
+			scritta("E POI?", "", 1700, Color(1.0, 0.82, 0.42))
 		return
 	_ordine = {"ordine": String(m.ordine), "dice": String(m.dice), "bugia": int(m.bugia) == 1, "da": ora(), "ms": float(m.ms)}
 	if m.get("punto") is Array:
@@ -818,7 +883,9 @@ func _su_vinta(m: Dictionary) -> void:
 	_finita = true
 	_riga = ""
 	var s := int(m.sec)
-	scritta("IL CONTO È CHIUSO", "in %d:%02d" % [s / 60, s % 60], 9000, _tinta()[1])
+	scritta("IL CONTO È CHIUSO", ("col sangue, in %d:%02d" if sangue else "in %d:%02d") % [s / 60, s % 60], 9000, _tinta()[1])
+	if _pioggia != null:
+		_pioggia.emitting = false
 	Suoni.momento("momento_vittoria")
 	gioco.fx.scuoti(1.6)
 	_bianco = 0.9
@@ -842,6 +909,8 @@ func _process(dt: float) -> void:
 	if gioco == null or gioco.me == null:
 		return
 	_t += dt
+	if _pioggia != null:
+		_pioggia.global_position = gioco.me.global_position + Vector3(0, 13, 0)
 	_cerca_colosso()
 	if colosso != null and is_instance_valid(colosso):
 		colosso.guarda = gioco.me.global_position + Vector3(0, 1.6, 0)
@@ -971,13 +1040,24 @@ func _disegna() -> void:
 		var col := Color(1.0, 0.16, 0.10) if bugia else Color(1.0, 0.82, 0.42)
 		var tr := Vector2(randf_range(-3, 3), randf_range(-3, 3)) * u if bugia else Vector2.ZERO
 		_parola(m, s.y * 0.215, "«%s»" % String(_ordine.dice), int(25.0 * u), Color(Stile.TESTO, 0.92), f)
-		_parola(m + tr.x, s.y * 0.33 + tr.y, String(_ordine.ordine), int((104.0 + 14.0 * (1.0 - smoothstep(0.0, 200.0, t))) * u), col, f)
+		_parola(m + tr.x, s.y * 0.33 + tr.y, String(_ordine.ordine), int((104.0 * (0.66 if String(_ordine.ordine).contains(",") else 1.0) + 14.0 * (1.0 - smoothstep(0.0, 200.0, t))) * u), col, f)
 		if bugia:
 			_parola(m, s.y * 0.33 + 38.0 * u, "mente: fai il contrario", int(23.0 * u), Color(1.0, 0.62, 0.52), f)
 		if float(_ordine.ms) > 0.0:
 			var l := 190.0 * u
 			_tela.draw_rect(Rect2(m - l, s.y * 0.33 + 52.0 * u, l * 2.0, 7.0 * u), Color(0.03, 0.02, 0.015, 0.85))
 			_tela.draw_rect(Rect2(m - l * resta, s.y * 0.33 + 53.5 * u, l * 2.0 * resta, 4.0 * u), col)
+	if not _copione.is_empty():
+		# le tre maschere del canovaccio, una dopo l'altra: chi le ricorda sa già dove mettersi
+		var fila: Array = _copione[1]
+		var quante := mini(fila.size(), int((ora() - float(_copione[2])) / float(_copione[3])) + 1)
+		_parola(m, s.y * 0.215, "Il canovaccio: ricordate l'ordine", int(25.0 * u), Color(Stile.TESTO, 0.95), f)
+		for i in range(fila.size()):
+			var cx := m + (i - (fila.size() - 1) * 0.5) * 330.0 * u
+			var r := Rect2(cx - 150.0 * u, s.y * 0.245, 300.0 * u, 62.0 * u)
+			_tela.draw_rect(r, Color(0.05, 0.006, 0.006, 0.86))
+			_tela.draw_rect(r, Color(Stile.ORO, 0.9 if i < quante else 0.35), false, 2.0 * u)
+			_parola(cx, r.position.y + 42.0 * u, "%d. %s" % [i + 1, fila[i]] if i < quante else "%d." % (i + 1), int(29.0 * u), Color(1.0, 0.84, 0.62) if i < quante else Color(0.6, 0.5, 0.44, 0.7), f)
 	if not _conto.is_empty():
 		var fatto := (ora() - float(_conto.da)) / float(_conto.ms)
 		if fatto >= 1.0:
@@ -1009,7 +1089,11 @@ func _quadri(s: Vector2, u: float) -> void:
 	var gar := int(stato.get("gar", 0))
 	var y := s.y * 0.30
 	var x := 22.0 * u
-	if String(stato.get("st", "")) != "attesa" or gar > 0:
+	if sangue:
+		_tela.draw_string_outline(f, Vector2(x, y), "Firma di Sangue", HORIZONTAL_ALIGNMENT_LEFT, -1, int(19 * u), int(5 * u), Color(0.02, 0.01, 0.008, 0.9))
+		_tela.draw_string(f, Vector2(x, y), "Firma di Sangue", HORIZONTAL_ALIGNMENT_LEFT, -1, int(19 * u), Color(1.0, 0.24, 0.18))
+		y += 16.0 * u
+	elif String(stato.get("st", "")) != "attesa" or gar > 0:
 		_tela.draw_string_outline(f, Vector2(x, y), "Il re risponde ancora", HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u), int(5 * u), Color(0.02, 0.01, 0.008, 0.9))
 		_tela.draw_string(f, Vector2(x, y), "Il re risponde ancora", HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u), Stile.TESTO_2)
 		var l := f.get_string_size("Il re risponde ancora", HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u)).x

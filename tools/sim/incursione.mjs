@@ -2,7 +2,9 @@
 // Misura delle INCURSIONI (i tre Esattori) coi bot, senza browser: un gruppo firma, combatte con le rotazioni di farming.mjs e segue le mosse come farebbe chi le conosce (esce dalle forme a
 // terra, si gira, ubbidisce alle parole, cammina coi rotoli, riscatta chi cade). `--errore 0.12`: quante volte su cento non si accorge di una mossa (una persona vera sbaglia).
 //
-//   node tools/sim/incursione.mjs [--chi omote] [--vie fulmine,arco,ossario] [--livello 64] [--velocita 3] [--errore 0.12] [--ripeti 1] [--limite 700] [--porte 3981-3983] [--racconta]
+// `--sangue`: la Firma di Sangue. `--unici`: coi pezzi unici indosso, come chi ci arriva dopo qualche vittoria.
+//
+//   node tools/sim/incursione.mjs [--sangue] [--unici] [--chi omote] [--vie fulmine,arco,ossario] [--livello 64] [--velocita 3] [--errore 0.12] [--ripeti 1] [--limite 700] [--porte 3981-3983] [--racconta]
 //
 // Obiettivo di taratura: chi sbaglia una mossa su otto vince in 5-8 minuti, con qualche caduta; chi le ignora tutte (`--errore 1`) perde.
 import { performance } from 'node:perf_hooks';
@@ -10,11 +12,11 @@ import { Bot, avviaServer, usaPorte } from './farming.mjs';
 import { MOBS, SKILLS, VIE } from '../../shared/data.js';
 import { PIANTE_INCURSIONI, PAROLE, dentroForma } from '../../shared/incursioni.js';
 
-const o = { chi: 'omote', vie: ['fulmine', 'arco', 'ossario'], livello: 64, velocita: 3, errore: 0.12, ripeti: 1, limite: 700, porte: null, racconta: false };
+const o = { chi: 'omote', vie: ['fulmine', 'arco', 'ossario'], livello: 64, velocita: 3, errore: 0.12, ripeti: 1, limite: 700, porte: null, racconta: false, sangue: false, unici: false };
 for (let i = 2, a = process.argv; i < a.length; i++) {
   const v = () => a[++i];
   if (a[i] === '--chi') o.chi = v(); else if (a[i] === '--vie') o.vie = v().split(','); else if (a[i] === '--livello') o.livello = +v(); else if (a[i] === '--velocita') o.velocita = +v();
-  else if (a[i] === '--errore') o.errore = +v(); else if (a[i] === '--ripeti') o.ripeti = +v(); else if (a[i] === '--limite') o.limite = +v(); else if (a[i] === '--porte') o.porte = v(); else if (a[i] === '--racconta') o.racconta = true;
+  else if (a[i] === '--errore') o.errore = +v(); else if (a[i] === '--ripeti') o.ripeti = +v(); else if (a[i] === '--limite') o.limite = +v(); else if (a[i] === '--porte') o.porte = v(); else if (a[i] === '--sangue') o.sangue = true; else if (a[i] === '--unici') o.unici = true; else if (a[i] === '--racconta') o.racconta = true;
   else { console.error('Opzione sconosciuta: ' + a[i]); process.exit(1); }
 }
 if (o.porte) { const [a, b] = o.porte.split('-').map(Number); usaPorte(a, b); }
@@ -42,7 +44,11 @@ class BotInc extends Bot {
       case 'raggi': this.raggi = this.distratto() ? null : { ...m, da: ora + m.ms, fino: ora + m.ms + m.dura, inv: m.inverti ? ora + m.ms + m.inverti : 0 }; break;
       case 'luce': this.luce = this.distratto() ? null : { ...m, da: ora + m.ms, fino: ora + m.ms + m.dura }; break;
       case 'sguardo': if (!this.distratto()) this.gira = ora + m.ms; break;
-      case 'parola': this.parola = m.p && PAROLE[m.p] && !this.distratto() ? { vera: m.bugia ? PAROLE[m.p].opposta : m.p, at: ora + m.ms, punto: m.punto } : null; break;
+      case 'canovaccio': this.copione = m.v; break;                                   // le maschere mostrate in fila; `recita`: le mosse arrivano in quell'ordine
+      case 'recita': { let fra = ora + 900; this.sguardoA = 0; for (const v of this.copione || []) { if (v === 2) this.sguardoA = fra; if (v === 3 && !this.distratto()) this.zone.set('vento', { st: 'aghi', at: fra + 2160 }); fra += { 1: 3100, 0: 3100, 2: 2100, 3: 2900 }[v]; } break; }
+      case 'parola': if (m.resta) { this.parola = this.poi; if (this.poi) this.poi = null; break; }
+        this.poi = m.p && m.poi && !this.distratto() ? { vera: m.bugia ? PAROLE[m.poi].opposta : m.poi, at: ora + m.ms + 3000, punto: null } : null;
+        this.parola = m.p && PAROLE[m.p] && !this.distratto() ? { vera: m.bugia ? PAROLE[m.p].opposta : m.p, at: ora + m.ms, punto: m.punto } : null; break;
       case 'legge': this.giusta = m.n || null; break;
       case 'faccia': if (m.v === 9) this.faccia = m.s; else if (!m.nome) this.faccia = 0; break;
       case 'chiama': if (m.s === this.id) this.chiamato = ora + 4300; break;
@@ -69,7 +75,8 @@ class BotInc extends Bot {
       if (dentroForma(q, x, z, 0.7)) v += peso;
     }
     for (const q of this.pozze || []) if (q.fino > ora && Math.hypot(q.x - x, q.z - z) < q.r + 0.5) v += 2;
-    if (this.bordo && this.scontro && this.scontro.f === 2 && (Math.abs(x) > this.bordo.x - 0.5 || z < this.bordo.z + 0.5)) v += 2;
+    if (this.bordo && this.bordo.r && this.scontro && this.scontro.f === 3 && Math.hypot(x, z) > this.bordo.r - 0.6) v += 2;
+    if (this.bordo && !this.bordo.r && this.scontro && this.scontro.f >= 2 && (Math.abs(x) > this.bordo.x - 0.5 || z < this.bordo.z + 0.5)) v += 2;
     if (this.raggi && ora < this.raggi.fino) {
       const g = Math.atan2(x, z), p = Math.PI * 2 / this.raggi.n, r = Math.hypot(x, z);
       for (const dt of [150, 700, 1200]) { const d = Math.abs(((((g - this.angoloR(ora + dt)) % p) + p * 1.5) % p) - p / 2); if (ora + dt > this.raggi.da && d * r < 2.4) v += 6; }
@@ -156,7 +163,8 @@ async function prova() {
     for (const b of bots.slice(1)) { bots[0].manda({ t: 'pinv', n: b.nome }); await bots[0].dormi(500); b.manda({ t: 'preply', ok: true }); await bots[0].dormi(400); }
     for (const b of bots) b.chat('/heal');
     await bots[0].dormi(600);
-    bots[0].chat('/incursione ' + o.chi);
+    if (o.unici) { for (const b of bots) for (const e of ['omote', 'nanashi', 'kotoba']) { b.chat('/unico ' + e); await bots[0].dormi(150); } for (const b of bots) b.chat('/heal'); await bots[0].dormi(400); }
+    bots[0].chat(`/incursione ${o.chi}${o.sangue ? ' sangue' : ''}`);
     await bots[0].attendi('ingresso nell\'arena', () => bots.every((b) => b.dentro && b.scontro), 15000);
     const t0 = bots[0].ora();
     for (const b of bots) { b.inCorso = true; b.t0 = t0; }
@@ -184,7 +192,7 @@ async function prova() {
 const t = performance.now();
 for (let k = 0; k < o.ripeti; k++) {
   const r = await prova();
-  console.log(`${o.chi} · ${o.vie.length} (${o.vie.join('+')}) · errore ${o.errore}: ${r.esito} in ${r.s.toFixed(0)} s${r.esito !== 'vinta' ? ` (al ${r.vita}%, fase ${r.fase + 1})` : ''} · cadute ${r.morti} · garanzie rimaste ${r.gar} · ginseng ${r.gin}\n     vite perse a testa: ${r.cause}`);
+  console.log(`${o.chi}${o.sangue ? ' col sangue' : ''}${o.unici ? ' (unici)' : ''} · ${o.vie.length} (${o.vie.join('+')}) · errore ${o.errore}: ${r.esito} in ${r.s.toFixed(0)} s${r.esito !== 'vinta' ? ` (al ${r.vita}%, fase ${r.fase + 1})` : ''} · cadute ${r.morti} · garanzie rimaste ${r.gar} · ginseng ${r.gin}\n     vite perse a testa: ${r.cause}`);
 }
 console.error(`(${((performance.now() - t) / 1000).toFixed(0)} s reali)`);
 process.exit(0);

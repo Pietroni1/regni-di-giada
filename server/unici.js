@@ -142,15 +142,16 @@ const metodi = {
   },
 
   // Il pezzo unico alla prima vittoria del giorno su un Esattore: la sua arma se la lascia, sennò il copricapo. Rende l'oggetto, o null.
-  premioUnico(q, boss) {
-    const P = PREMI_UNICI, ch = q.ch, lista = UNICI_DI[boss] || [];
+  // `sangue`: la Firma di Sangue ne dà di più, e metà sono Leggendari.
+  premioUnico(q, boss, sangue = false) {
+    const P = { ...PREMI_UNICI, ...(sangue ? PREMI_UNICI.sangue : {}) }, ch = q.ch, lista = UNICI_DI[boss] || [];
     ch.pieta = ch.pieta || {};
     ch.pieta[boss] = (ch.pieta[boss] || 0) + 1;
     if (!lista.length || (Math.random() >= P.pct && ch.pieta[boss] < P.pieta)) return null;
     ch.pieta[boss] = 0;
     const mia = lista.find((id) => ITEMS[id].wt && ITEMS[id].wt === armaDi(q)), capo = lista.find((id) => !ITEMS[id].wt);
     const id = mia && Math.random() < P.arma ? mia : capo;
-    return this.pezzoUnico(id, Math.max(3, rollRarity('boss')));
+    return this.pezzoUnico(id, Math.random() < (P.leggendario || 0) ? 4 : Math.max(3, rollRarity('boss')));
   },
 };
 

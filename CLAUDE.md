@@ -100,9 +100,9 @@ quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`) · *
 (`note/stile-antico.md`) · i tre raid contro gli Esattori, da 1 a 10 (`note/incursioni.md`) · **armi, armature, PNG, banditi e
 icone nello stesso stile; via Monaco e Mistico, al loro posto Mietitore (falce) e Negromante (ossa, tre scheletri, o cure)**: nomi provvisori, i personaggi vecchi si convertono da soli ·
 **otto Vie, ognuna col suo modo di giocare**: colpi base, finale, mossa, Risveglio e Suprema propri, e si cambia dal Maestro (`note/combattimento.md`, ultima parte) · otto **pezzi unici** dei tre Esattori, con
-figura e potere loro (`note/incursioni.md`).
+figura e potere loro, e la **Firma di Sangue**, la versione difficile dei tre raid (`note/incursioni.md`).
 
-**Da fare**: far provare le otto Vie a persone vere (per ora solo bot) e ritoccarle; una versione più difficile dei tre raid; versioni leggere, fuse, delle figure lontane; branchi di
+**Da fare**: far provare le otto Vie a persone vere (per ora solo bot) e ritoccarle; versioni leggere, fuse, delle figure lontane; branchi di
 Cripta e Forgia che contino come quelli del Giardino.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).

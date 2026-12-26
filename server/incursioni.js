@@ -10,7 +10,7 @@
 // Le coordinate delle forme sono quelle dell'arena (il client ci aggiunge l'origine). Lo stato generale è il messaggio `boss` di server/altolivello.js.
 import { MOBS, ITEMS, RARITIES, GEM_TYPES, TITOLI, expToNext } from '../shared/data.js';
 import { componiPianta, grafoStanze } from '../shared/prove.js';
-import { INCURSIONI, PAROLE, NOMI_PRESI, PREMI_INCURSIONE, LIV_INCURSIONE, MAX_INCURSIONE, RAGGIO_FIRMA, scalaIncursione, dentroForma } from '../shared/incursioni.js';
+import { INCURSIONI, SANGUE, PAROLE, NOMI_PRESI, PREMI_INCURSIONE, LIV_INCURSIONE, MAX_INCURSIONE, RAGGIO_FIRMA, scalaIncursione, dentroForma } from '../shared/incursioni.js';
 import { rollRarity } from './world.js';
 
 const NOW = () => Date.now();
@@ -41,6 +41,30 @@ const GIRI = {
   ],
 };
 
+// Con la Firma di Sangue: le stesse mosse, più quelle nuove, e una quarta fase.
+const GIRI_SANGUE = {
+  omote: [
+    ['hannya', 'artigli', 'okina', 'ventaglio', 'canovaccio', 'tengu', 'vento', 'fanciulla', 'sguardo', 'canovaccio'],
+    ['fili', 'hannya', 'artigli', 'canovaccio', 'okina', 'ventaglio', 'fili', 'tengu', 'vento', 'canovaccio'],
+    ['faccia', 'canovaccio', 'artigli', 'sguardo', 'fili', 'ventaglio', 'faccia', 'canovaccio', 'vento'],
+    ['duetto', 'canovaccio', 'fili', 'artigli', 'duetto', 'faccia', 'vento', 'canovaccio'],
+  ],
+  nanashi: [
+    ['appello', 'righe', 'rotoli', 'pennellata', 'righe', 'appello'],
+    ['registro', 'righe', 'appello', 'rotoli', 'anime', 'pennellata', 'righe'],
+    ['inchino', 'righe', 'registro', 'pennellata', 'rotoli', 'anime', 'righe'],
+    ['righe', 'inchino', 'rotoli', 'registro', 'pennellata', 'righe', 'anime'],
+  ],
+  kotoba: [
+    ['parola', 'mano', 'ordini', 'rintocco', 'mano', 'ordini'],
+    ['bocche', 'ordini', 'rintocco', 'eclissi', 'mano', 'ordini'],
+    ['parola', 'macerie', 'ordini', 'rintocco', 'eclissi', 'mano', 'bocche', 'ordini'],
+    ['campane', 'ordini', 'macerie', 'campane', 'eclissi', 'ordini', 'bocche'],
+  ],
+};
+// Il canovaccio di Omote: [maschera, nome, mossa, quanto dura recitata a memoria]
+const COPIONE = [[1, 'Hannya', 'artigli', 3100], [0, 'Okina', 'ventaglio', 3100], [2, 'La fanciulla', 'sguardo', 2100], [3, 'Tengu', 'vento', 2900]];
+
 const metodi = {
   // ------------------------------------------------------------ la firma
   onIncursione(p, msg) {
@@ -56,18 +80,22 @@ const metodi = {
       if (!I) return;
       if (p.lvl < I.liv) return this.err(p, `Per firmare serve il livello ${I.liv}`);
       if (R && R.id !== I.id && R.firme.size > (R.firme.has(p.id) ? 1 : 0)) return this.err(p, `Il Registro è aperto alla pagina di ${INCURSIONI[R.id].chi}: aspetta che si chiuda`);
-      if (!R || R.id !== I.id) this.registri.set(npc.id, R = { id: I.id, firme: new Set(), da: NOW() });
+      const sangue = !!msg.s, solo = R && R.firme.size === 1 && R.firme.has(p.id);          // come si firma lo decide chi apre la pagina; gli altri firmano allo stesso modo
+      if (!R || R.id !== I.id || (solo && R.sangue !== sangue)) {
+        if (sangue && !((p.ch.incursioni || {})[I.id] || {}).n) return this.err(p, `Col sangue firma solo chi ha già chiuso il conto con ${I.chi} una volta`);
+        this.registri.set(npc.id, R = { id: I.id, sangue, firme: new Set(), da: NOW() });
+      }
       if (R.firme.size >= MAX_INCURSIONE && !R.firme.has(p.id)) return this.err(p, `Le righe sono ${MAX_INCURSIONE}, e sono finite`);
       const nuova = !R.firme.has(p.id);
       R.firme.add(p.id);
-      if (nuova && R.firme.size === 1) for (const q of this.players) if (q !== p && !q.inst && q.lvl >= I.liv && dist(q, npc) < RAGGIO_FIRMA) this.sys(q, `${p.name} ha firmato contro ${I.chi}. Chi vuole andare con lui firmi dalla ${npc.name}.`);
+      if (nuova && R.firme.size === 1) for (const q of this.players) if (q !== p && !q.inst && q.lvl >= I.liv && dist(q, npc) < RAGGIO_FIRMA) this.sys(q, `${p.name} ha firmato${R.sangue ? ' col sangue' : ''} contro ${I.chi}. Chi vuole andare con lui firmi dalla ${npc.name}.`);
     } else if (msg.a === 'ritira') {
       if (R) { R.firme.delete(p.id); if (!R.firme.size) { this.registri.delete(npc.id); R = null; } }
     } else if (msg.a === 'via') {
       if (!R || [...R.firme][0] !== p.id) return this.err(p, 'Decide chi ha firmato per primo');
       const chi = [...R.firme].map(id => this.ents.get(id)).filter(q => q && q.online && !q.dead && !q.inst && dist(q, npc) < RAGGIO_FIRMA);
       this.registri.delete(npc.id);
-      return this.avviaIncursione(R.id, chi);
+      return this.avviaIncursione(R.id, chi, R.sangue);
     }
     for (const q of this.players) if (q === p || (q.registroDa === npc.id && dist(q, npc) < RAGGIO_FIRMA)) this.mandaRegistro(q, npc);
   },
@@ -76,30 +104,31 @@ const metodi = {
     const R = this.registri && this.registri.get(npc.id), oggi = Math.floor(NOW() / 86400000), v = p.ch.incursioni || {};
     p.registroDa = npc.id;
     this.send(p, {
-      t: 'inc', k: 'registro', npc: npc.id, liv: LIV_INCURSIONE, max: MAX_INCURSIONE, aperta: R ? R.id : '', mia: R && R.firme.has(p.id) ? 1 : 0, capo: R && [...R.firme][0] === p.id ? 1 : 0,
+      t: 'inc', k: 'registro', npc: npc.id, liv: LIV_INCURSIONE, max: MAX_INCURSIONE, aperta: R ? R.id : '', sangue: R && R.sangue ? 1 : 0, mia: R && R.firme.has(p.id) ? 1 : 0, capo: R && [...R.firme][0] === p.id ? 1 : 0,
       firme: R ? [...R.firme].map(id => this.ents.get(id)).filter(Boolean).map(q => ({ n: q.name, cls: q.cls, lvl: q.lvl })) : [],
-      fatte: Object.fromEntries(Object.keys(INCURSIONI).map(id => [id, v[id] ? { n: v[id].n, tempo: v[id].tempo, oggi: v[id].giorno === oggi ? 1 : 0 } : { n: 0, tempo: 0, oggi: 0 }])),
+      fatte: Object.fromEntries(Object.keys(INCURSIONI).map(id => [id, v[id] ? { n: v[id].n, tempo: v[id].tempo, oggi: v[id].giorno === oggi ? 1 : 0, sn: v[id].sn || 0, stempo: v[id].stempo || 0, soggi: v[id].sgiorno === oggi ? 1 : 0 } : { n: 0, tempo: 0, oggi: 0, sn: 0, stempo: 0, soggi: 0 }])),
     });
   },
 
-  // /incursione omote | nanashi | kotoba     (Game Master) si entra subito, col gruppo che si ha vicino
+  // /incursione omote | nanashi | kotoba [sangue]     (Game Master) si entra subito, col gruppo che si ha vicino
   comandoIncursione(p, a) {
     const id = String(a[0] || '');
     if (p.inst && ['fase', 'vita', 'mossa'].includes(id)) return this.provaIncursione(p, id, a[1]);
-    if (!Object.hasOwn(INCURSIONI, id)) return this.sys(p, 'Uso: /incursione omote | nanashi | kotoba   ·   da dentro: /incursione fase 2 · vita 40 · mossa artigli');
+    if (!Object.hasOwn(INCURSIONI, id)) return this.sys(p, 'Uso: /incursione omote | nanashi | kotoba [sangue]   ·   da dentro: /incursione fase 2 · vita 40 · mossa artigli');
     if (p.inst) return this.err(p, 'Prima esci da dove sei');
     const party = this.partyOf(p);
     const chi = (party ? party.members.map(q => this.ents.get(q)) : [p]).filter(q => q && q.kind === 'player' && q.online && !q.dead && !q.inst && (q === p || dist(q, p) < 60));
-    this.avviaIncursione(id, chi);
+    this.avviaIncursione(id, chi, a[1] === 'sangue');
   },
 
-  avviaIncursione(id, chi) {
+  avviaIncursione(id, chi, sangue = false) {
     if (!chi.length) return;
     const I = INCURSIONI[id], dg = { id, name: I.nome, trial: I.nome, minLevel: I.liv, startKey: 0, maxKey: 0, timeLimit: 36000, deathPenalty: 0, forcesNeeded: 0, originX: 1200, slotSpacing: 400, ...componiPianta(id, 0, {}) };
     dg.grafo = grafoStanze(dg);
     let slot = 0;
     while (this.instSlots[slot]) slot++;
     const ox = dg.originX + slot * dg.slotSpacing, oz = 0, n = chi.length, sc = scalaIncursione(n);
+    if (sangue) { sc.vita *= SANGUE.vita; sc.danni *= SANGUE.danni; }
     const inst = {
       id: this.nextInst++, slot, ox, oz, kl: 0, dg, affixes: [], members: new Set(chi.map(q => q.id)), owner: chi[0].id, ownerCh: chi[0].ch.id, key: null, players: n, start: NOW(), deaths: 0, forces: 0,
       bossDead: false, bossId: 0, done: false, result: null, mobs: new Set(), hazards: [], timers: [], closeAt: 0, lastSend: 0, overtime: false,
@@ -109,7 +138,7 @@ const metodi = {
     const m = this.spawnMob(I.boss, ox + dg.boss.x, oz + dg.boss.z, null, false);
     m.inst = inst.id; m.r = Math.PI; m.maxHp = m.hp = Math.round(m.d.hp * sc.vita); m.atk = Math.round(m.d.atk * sc.danni);
     inst.mobs.add(m.id); inst.bossId = m.id;
-    inst.inc = { id, I, m, n, sc, epoca: 1, stato: 'attesa', fase: 0, giro: 0, prossima: 0, zid: 0, zone: [], pegni: new Map(), garanzie: 0, tentativi: 0, da: 0, colpoAt: 0, mille: 0 };
+    inst.inc = { id, I, m, n, sc, sangue, giri: (sangue ? GIRI_SANGUE : GIRI)[id], fasi: sangue ? [...m.d.mecc.fasi, I.sangue.fase] : m.d.mecc.fasi, epoca: 1, stato: 'attesa', fase: 0, giro: 0, prossima: 0, zid: 0, zone: [], pegni: new Map(), garanzie: 0, tentativi: 0, da: 0, colpoAt: 0, mille: 0 };
     this.azzeraIncursione(inst);
     for (const q of chi) {
       q.inst = inst.id;
@@ -123,7 +152,7 @@ const metodi = {
 
   entraInIncursione(q, inst) {
     const inc = inst.inc;
-    this.send(q, { t: 'dg_start', ox: inst.ox, oz: inst.oz, kl: 0, affixes: [], dg: inst.dg.id, inc: 1, pianta: { v: 0, id: 'unica', nome: '', nota: '', stanze: inst.dg.stanze, porte: {}, rit: '', tes: 0 } });
+    this.send(q, { t: 'dg_start', ox: inst.ox, oz: inst.oz, kl: 0, affixes: [], dg: inst.dg.id, inc: 1, sa: inc.sangue ? 1 : 0, pianta: { v: 0, id: 'unica', nome: '', nota: '', stanze: inst.dg.stanze, porte: {}, rit: '', tes: 0 } });
     this.sendTrialState(inst);
   },
 
@@ -131,7 +160,7 @@ const metodi = {
   azzeraIncursione(inst) {
     const inc = inst.inc, m = inc.m;
     this.pulisciIncursione(inst);
-    Object.assign(inc, { stato: 'attesa', fase: 0, giro: 0, da: 0, prossima: 0, garanzie: inc.n <= 2 ? 2 : 1, furia: 0, bordo: null, nomi: 0, finale: false });
+    Object.assign(inc, { stato: 'attesa', fase: 0, giro: 0, da: 0, prossima: 0, garanzie: inc.sangue ? 0 : inc.n <= 2 ? 2 : 1, furia: 0, bordo: null, margine: 0, nomi: 0, finale: false });
     m.hp = m.maxHp; m.aggro.clear(); m.target = null; m.dots = []; m.debuffs = []; m.riduzione = 0; m.esaFaccia = 0; m.post = m.postMax; m.squil = false; m.squilUntil = 0;
     this.touch(m);
   },
@@ -140,7 +169,7 @@ const metodi = {
   pulisciIncursione(inst) {
     const inc = inst.inc;
     inc.epoca++; inst.timers = [];
-    inc.zone = []; inc.raggi = null; inc.luce = null; inc.registro = null; inc.parola = null; inc.pegni.clear();
+    inc.zone = []; inc.raggi = null; inc.luce = null; inc.registro = null; inc.parola = null; inc.memoria = false; inc.pegni.clear();
     for (const id of [...inst.mobs]) if (id !== inc.m.id) { const q = this.ents.get(id); if (q) this.remove(q); inst.mobs.delete(id); }
     inc.m.esaFaccia = 0; inc.m.riduzione = 0;
     this.instBroadcast(inst, { t: 'inc', k: 'pulisci' });
@@ -226,7 +255,7 @@ const metodi = {
       // comincia al primo colpo, o quando qualcuno gli va sotto
       if (m.hp < m.maxHp || vivi.some(q => dist(q, m) < m.d.raggio + (inc.id === 'nanashi' ? 6 : 13))) {
         inc.stato = 'lotta'; inc.da = t; inc.prossima = t + 2500; inc.colpoAt = t + 1500;
-        this.dici(inst, 'fase', { f: 0, nome: m.d.mecc.fasi[0].nome });
+        this.dici(inst, 'fase', { f: 0, nome: inc.fasi[0].nome });
       }
       return;
     }
@@ -234,13 +263,14 @@ const metodi = {
     // il passo di ognuno, per «fermo» e «corri»
     for (const q of vivi) { if (q.incX !== undefined) q.incPasso = (q.incPasso || 0) + Math.hypot(q.x - q.incX, q.z - q.incZ); q.incX = q.x; q.incZ = q.z; }
     // le fasi
-    const F = m.d.mecc.fasi;
+    const F = inc.fasi;
     if (inc.fase + 1 < F.length && m.hp / m.maxHp < F[inc.fase + 1].sotto) {
       inc.fase++; inc.giro = 0; inc.prossima = Math.max(inc.prossima, t + 3200);
       m.riduzione = Math.max(m.riduzione || 0, 0.85);
       this.fraInc(inst, 3000, () => { if (m.riduzione > 0) m.riduzione = 0; });
       this.dici(inst, 'fase', { f: inc.fase, nome: F[inc.fase].nome });
       if (inc.id === 'omote' && inc.fase === 2) { inc.bordo = { x: 16.5, z: -15.5 }; this.dici(inst, 'bordo', inc.bordo); }
+      if (inc.id === 'nanashi' && inc.fase === 3) { inc.margine = 17; this.dici(inst, 'bordo', { r: 17 }); }
       if (inc.id === 'nanashi' && inc.fase === 1) { inc.nomi = 1; this.dici(inst, 'nomi', { v: 1 }); }
     }
     // il colpo di sempre: a chi si è fatto notare di più
@@ -258,19 +288,20 @@ const metodi = {
     if (t - inc.mille >= 1000) {
       inc.mille = t;
       if (inc.bordo) for (const q of vivi) if (Math.abs(q.x - inst.ox) > inc.bordo.x || q.z - inst.oz < inc.bordo.z) this.colpoInc(inst, q, 0.05, 'pozza');
+      if (inc.margine) for (const q of vivi) if (Math.hypot(q.x - inst.ox, q.z - inst.oz) > inc.margine) this.colpoInc(inst, q, 0.06, 'pozza');
       for (const id of inst.mobs) { const d = this.ents.get(id); if (d && d.filo && d.hp > 0) { const q = this.ents.get(d.filo); if (q && !q.dead) this.colpoInc(inst, q, 0.018, 'filo'); } }
       this.tickAnime(inst);
-      if (!inc.furia && t - inc.da > inc.I.furiaS * 1000) { inc.furia = t; this.instBroadcast(inst, { t: 'notice', m: `La scadenza è arrivata: ${inc.I.chi} non aspetta più!` }); this.dici(inst, 'gesto', { g: 'furia', ms: 2000 }); }
+      if (!inc.furia && t - inc.da > (inc.I.furiaS + (inc.sangue ? SANGUE.furia : 0)) * 1000) { inc.furia = t; this.instBroadcast(inst, { t: 'notice', m: `La scadenza è arrivata: ${inc.I.chi} non aspetta più!` }); this.dici(inst, 'gesto', { g: 'furia', ms: 2000 }); }
       if (inc.furia && Math.floor((t - inc.furia) / 1000) % 2 === 0) for (const q of vivi) this.colpoInc(inst, q, 0.22, 'furia');
     }
     this.tickBocche(inst, t);
-    if (inc.id === 'kotoba' && !inc.finale && m.hp / m.maxHp < 0.08) { inc.finale = true; inc.prossima = t + 1500; inc.giro = -1; }
+    if (inc.id === 'kotoba' && !inc.finale && m.hp / m.maxHp < (inc.sangue ? SANGUE.finale : 0.08)) { inc.finale = true; inc.prossima = t + 1500; inc.giro = -1; }
     if (m.squil) inc.prossima = Math.max(inc.prossima, t + 700);          // Squilibrato: aspetta anche lui
     if (t < inc.prossima) return;
-    const giro = GIRI[inc.id][inc.fase], quale = inc.giro < 0 ? 'scadenza' : giro[inc.giro % giro.length];
+    const giro = inc.giri[inc.fase], quale = inc.giro < 0 ? 'scadenza' : giro[inc.giro % giro.length];
     inc.giro++;
     const dura = this['m_' + quale](inst, t) || 0;
-    inc.prossima = t + dura + (dura > 1400 ? RESPIRO[inc.fase] : 300);
+    inc.prossima = t + dura + (dura > 1400 ? RESPIRO[Math.min(2, inc.fase)] * (inc.sangue ? SANGUE.respiro : 1) : 300);
   },
 
   // ------------------------------------------------------------ Omote
@@ -286,6 +317,7 @@ const metodi = {
     const inc = inst.inc, corsia = (i) => ({ f: 'striscia', x: -16 + i * 8, z: 0, l: 19, w: 4, a: 0 });
     const prima = Math.random() < 0.5 ? [0, 2, 4] : [1, 3], poi = prima.length === 3 ? [1, 3] : [0, 2, 4];
     const cala = (quali, fra, ms) => this.fraInc(inst, fra, () => { this.dici(inst, 'gesto', { g: 'mani', ms, a: quali.map(i => [-16 + i * 8, 2]) }); for (const i of quali) this.zonaInc(inst, corsia(i), ms, 0.48, { sk: 'artiglio' }); });
+    if (inc.memoria) { cala(prima, 0, 2400 * SANGUE.memoria); cala(poi, 1500, 2400 * SANGUE.memoria); return 0; }
     cala(prima, 0, 2400); cala(poi, 1700, 2400);
     if (inc.fase === 0) return 4100;
     this.fraInc(inst, 3600, () => { const q = scegli(this.viviInc(inst)); if (q) cala([Math.max(0, Math.min(4, Math.floor((q.x - inst.ox + 20) / 8)))], 0, 1700); });
@@ -295,14 +327,14 @@ const metodi = {
   // Sei spicchi che partono da lui: tre, poi gli altri tre (e nell'ultima fase di nuovo i primi).
   m_ventaglio(inst) {
     const inc = inst.inc, sp = (i) => ({ f: 'settore', x: 0, z: 25, r: 50, a: Math.PI + (-50 + i * 20) * Math.PI / 180, ap: 10 * Math.PI / 180 });
-    const via = Math.random() < 0.5 ? 0 : 1, volte = inc.fase === 2 ? 3 : 2;
-    for (let k = 0; k < volte; k++) this.fraInc(inst, k * 1500, () => { this.dici(inst, 'gesto', { g: 'ventaglio', ms: 2300 }); for (let i = (via + k) % 2; i < 6; i += 2) this.zonaInc(inst, sp(i), 2300, 0.46, { sk: 'ventaglio' }); });
+    const via = Math.random() < 0.5 ? 0 : 1, volte = inc.fase >= 2 && !inc.memoria ? 3 : 2, ms = 2300 * (inc.memoria ? SANGUE.memoria : 1);
+    for (let k = 0; k < volte; k++) this.fraInc(inst, k * 1500, () => { this.dici(inst, 'gesto', { g: 'ventaglio', ms }); for (let i = (via + k) % 2; i < 6; i += 2) this.zonaInc(inst, sp(i), ms, 0.46, { sk: 'ventaglio' }); });
     return 2300 + (volte - 1) * 1500;
   },
 
   // Il vento: chi non è abbastanza vicino a lui finisce sugli aghi in fondo al palco.
   m_vento(inst) {
-    const ms = 3600, spinge = 13;
+    const ms = 3600 * (inst.inc.memoria ? SANGUE.memoria : 1), spinge = 13;
     this.dici(inst, 'gesto', { g: 'vento', ms });
     this.dici(inst, 'zona', { id: ++inst.inc.zid, f: 'striscia', x: 0, z: -15.5, l: 3.5, w: 20, a: 0, ms: ms + 500, st: 'aghi', chi: 0 });
     this.fraInc(inst, ms, () => {
@@ -326,8 +358,8 @@ const metodi = {
 
   // Apre gli occhi: chi la sta guardando resta incantato.
   m_sguardo(inst) {
-    const ms = 2800, m = inst.inc.m;
-    if (inst.inc.fase === 2) this.dici(inst, 'faccia', { v: 2, nome: 'La fanciulla' });
+    const ms = 2800 * (inst.inc.memoria ? SANGUE.memoria : 1), m = inst.inc.m;
+    if (inst.inc.fase >= 2 && !inst.inc.memoria) this.dici(inst, 'faccia', { v: 2, nome: 'La fanciulla' });
     this.dici(inst, 'sguardo', { ms });
     this.fraInc(inst, ms, () => {
       for (const q of this.viviInc(inst)) {
@@ -385,7 +417,7 @@ const metodi = {
 
   // I registri, tesi come lancette: girano attorno a lei. Dalla seconda fase sono tre; nell'ultima a metà tornano indietro.
   m_rotoli(inst, t) {
-    const inc = inst.inc, n = inc.fase === 0 ? 2 : 3, w = (Math.random() < 0.5 ? 1 : -1) * 0.40, avviso = 2200, dura = 7600, inverti = inc.fase === 2 ? 3800 : 0;
+    const inc = inst.inc, n = inc.fase === 0 ? 2 : 3, w = (Math.random() < 0.5 ? 1 : -1) * 0.40, avviso = 2200, dura = 7600, inverti = inc.fase >= 2 ? 3800 : 0;
     // non partono mai addosso a qualcuno: si prova qualche angolo
     let a = 0, meglio = -1;
     for (let k = 0; k < 12; k++) {
@@ -435,12 +467,12 @@ const metodi = {
   m_registro(inst) {
     const inc = inst.inc, chi = scegli(this.viviInc(inst));
     if (!chi) return 0;
-    const n = Math.min(7, 4 + Math.floor(inc.n / 3)), ms = inc.fase === 2 ? 14000 : 16500, giusta = Math.floor(Math.random() * n);
+    const n = Math.min(7, 4 + Math.floor(inc.n / 3)), ms = inc.fase >= 2 ? 14000 : 16500, giro = inc.margine ? 14 : 18.5, giusta = Math.floor(Math.random() * n);
     const altri = mescola([...this.instMembers(inst).filter(q => q !== chi).map(q => q.name), ...NOMI_PRESI]).slice(0, n);
     const da = caso(0, 6.28);
     inc.registro = { chi: chi.id, nome: chi.name, fino: NOW() + ms, tav: [] };
     for (let i = 0; i < n; i++) {
-      const a = da + i / n * Math.PI * 2, s = this.servoInc(inst, 'esa_tavoletta', Math.sin(a) * 18.5, Math.cos(a) * 18.5, 0.30, 0.60);
+      const a = da + i / n * Math.PI * 2, s = this.servoInc(inst, 'esa_tavoletta', Math.sin(a) * giro, Math.cos(a) * giro, 0.30, 0.60);
       s.name = i === giusta ? chi.name : altri[i]; s.giusta = i === giusta ? 1 : 0; s.tavoletta = 1; s.r = a + Math.PI; s.vis = (s.vis || 0) + 1;
       inc.registro.tav.push(s.id);
     }
@@ -498,7 +530,7 @@ const metodi = {
 
   // ------------------------------------------------------------ Kotoba
   m_rintocco(inst) {
-    const inc = inst.inc, volte = 1 + inc.fase, r = 4.2 + 0.22 * inc.n, quanti = inc.n > 4 || inc.fase === 0 ? 2 : 1;
+    const inc = inst.inc, volte = 1 + Math.min(2, inc.fase), r = 4.2 + 0.22 * inc.n, quanti = inc.n > 4 || inc.fase === 0 ? 2 : 1;
     let vecchi = null, fra = 0;
     for (let k = 0; k < volte; k++) {
       const punti = [];
@@ -529,29 +561,30 @@ const metodi = {
     const inc = inst.inc, vivi = this.viviInc(inst), soli = vivi.length < 2;
     let quale = scegli(Object.keys(PAROLE).filter(k => (!soli || PAROLE[k].solo) && k !== inc.ultima));
     inc.ultima = quale;
-    const bugia = inc.fase === 2 && Math.random() < 0.55, vera = bugia ? PAROLE[quale].opposta : quale, P = PAROLE[quale], ms = 3300;
+    const bugia = inc.fase >= 2 && Math.random() < 0.55, vera = bugia ? PAROLE[quale].opposta : quale, P = PAROLE[quale], ms = 3300;
     const punto = vera === 'insieme' ? [r1(caso(-12, 12)), r1(caso(-10, 8)), 5] : null;
     this.dici(inst, 'parola', { p: quale, ordine: P.ordine, dice: P.dice, bugia: bugia ? 1 : 0, ms, punto });
     if (vera === 'avanti' || vera === 'indietro') this.dici(inst, 'zona', { id: ++inc.zid, f: 'striscia', x: 0, z: vera === 'avanti' ? -6 : 7, l: vera === 'avanti' ? 14 : 11, w: 24, a: 0, ms, st: 'parola', chi: 0 });
     this.fraInc(inst, ms, () => {
       for (const q of this.viviInc(inst)) q.incPasso = 0;
-      const giudica = () => {
-        const ora = this.viviInc(inst), dentro = punto ? ora.filter(q => Math.hypot(q.x - inst.ox - punto[0], q.z - inst.oz - punto[1]) < punto[2] + TOLLERA) : [];
-        for (const q of ora) {
-          const z = q.z - inst.oz;
-          let male = 0;
-          if (vera === 'fermo') male = (q.incPasso || 0) > 1.0 ? 0.50 : 0;
-          else if (vera === 'corri') male = (q.incPasso || 0) < 3.2 ? 0.50 : 0;
-          else if (vera === 'avanti') male = z < 8 - TOLLERA ? 0.50 : 0;
-          else if (vera === 'indietro') male = z > -4 + TOLLERA ? 0.50 : 0;
-          else if (vera === 'insieme') male = dentro.includes(q) ? Math.min(0.50, 0.80 / dentro.length) : 0.50;
-          else if (vera === 'soli') male = ora.some(o => o !== q && dist(o, q) < 5 - TOLLERA) ? 0.50 : 0;
-          if (male) this.colpoInc(inst, q, male, 'parola');
-        }
-        this.dici(inst, 'parola', { p: '', ordine: '', dice: '', bugia: 0, ms: 0, punto: null });
-      };
+      const giudica = () => { this.giudicaParola(inst, vera, punto); this.dici(inst, 'parola', { p: '', ordine: '', dice: '', bugia: 0, ms: 0, punto: null }); };
       if (vera === 'fermo' || vera === 'corri') this.fraInc(inst, 1100, giudica); else giudica();
     });
+  },
+  // Chi ha ubbidito e chi no. `punto`: dove ci si trova, per «insieme».
+  giudicaParola(inst, vera, punto) {
+    const ora = this.viviInc(inst), dentro = punto ? ora.filter(q => Math.hypot(q.x - inst.ox - punto[0], q.z - inst.oz - punto[1]) < punto[2] + TOLLERA) : [];
+    for (const q of ora) {
+      const z = q.z - inst.oz;
+      let male = 0;
+      if (vera === 'fermo') male = (q.incPasso || 0) > 1.0 ? 0.50 : 0;
+      else if (vera === 'corri') male = (q.incPasso || 0) < 3.2 ? 0.50 : 0;
+      else if (vera === 'avanti') male = z < 8 - TOLLERA ? 0.50 : 0;
+      else if (vera === 'indietro') male = z > -4 + TOLLERA ? 0.50 : 0;
+      else if (vera === 'insieme') male = dentro.includes(q) ? Math.min(0.50, 0.80 / dentro.length) : 0.50;
+      else if (vera === 'soli') male = ora.some(o => o !== q && dist(o, q) < 5 - TOLLERA) ? 0.50 : 0;
+      if (male) this.colpoInc(inst, q, male, 'parola');
+    }
   },
 
   m_mano(inst) {
@@ -642,6 +675,62 @@ const metodi = {
     return ms + 4000;
   },
 
+  // ------------------------------------------------------------ la Firma di Sangue: le mosse nuove
+  // Omote, il canovaccio: tre maschere in fila, poi le loro mosse nello stesso ordine, coi segni a terra che durano poco più di mezzo avviso: chi se le ricorda è già al suo posto.
+  m_canovaccio(inst) {
+    const inc = inst.inc, parti = mescola(COPIONE).slice(0, 3), mostra = 1250, pausa = 900;
+    this.dici(inst, 'canovaccio', { v: parti.map(q => q[0]), nomi: parti.map(q => q[1]), ms: mostra });
+    parti.forEach((q, k) => this.fraInc(inst, k * mostra, () => this.dici(inst, 'faccia', { v: q[0], nome: `${k + 1}. ${q[1]}`, muta: 1 })));
+    let fra = parti.length * mostra + 300;
+    this.fraInc(inst, fra, () => { inc.memoria = true; this.dici(inst, 'faccia', { v: 4, nome: '' }); this.dici(inst, 'recita', { n: parti.length }); });
+    fra += pausa;
+    for (const q of parti) { this.fraInc(inst, fra, () => this['m_' + q[2]](inst)); fra += q[3]; }
+    this.fraInc(inst, fra, () => { inc.memoria = false; });
+    return fra + 300;
+  },
+  // Il ventaglio e lo sguardo insieme.
+  m_duetto(inst) {
+    const dura = this.m_ventaglio(inst);
+    this.fraInc(inst, 900, () => this.m_sguardo(inst));
+    return Math.max(dura, 3700) + 300;
+  },
+  // Nanashi, le righe: tre volte un fascio di strisce parallele, ogni volta girato di sessanta gradi.
+  m_righe(inst) {
+    const da = caso(0, Math.PI), w = 2.5, passo = 10.4, ms = 2300, ogni = 1900;
+    for (let k = 0; k < 3; k++) this.fraInc(inst, k * ogni, () => {
+      const a = da + k * Math.PI / 3, da0 = caso(0, passo);
+      this.dici(inst, 'gesto', { g: 'pennello', ms, d: r2(a) });
+      for (let s = -26 + da0; s < 27; s += passo) this.zonaInc(inst, { f: 'striscia', x: Math.cos(a) * s, z: -Math.sin(a) * s, l: Math.sqrt(Math.max(9, 27 * 27 - s * s)), w, a }, ms, 0.42, { sk: 'righe' });
+    });
+    return ogni * 2 + ms + 200;
+  },
+  // Kotoba, due ordini in una volta: il secondo si esegue tre secondi dopo il primo, e non lo ripete.
+  m_ordini(inst) {
+    const inc = inst.inc, [a, b] = mescola(Object.keys(PAROLE).filter(k => PAROLE[k].solo)).slice(0, 2), ms = 4000, dopo = 3000;
+    const bugia = inc.fase >= 2 && Math.random() < 0.4, vera = (k) => bugia ? PAROLE[k].opposta : k;
+    this.dici(inst, 'parola', { p: a, poi: b, ordine: `${PAROLE[a].ordine}, POI ${PAROLE[b].ordine}`, dice: 'Due cose soltanto. Con comodo.', bugia: bugia ? 1 : 0, ms, punto: null });
+    let fra = ms;
+    [a, b].forEach((k, i) => {
+      const v = vera(k), mossa = v === 'fermo' || v === 'corri';
+      if (mossa) this.fraInc(inst, fra, () => { for (const q of this.viviInc(inst)) q.incPasso = 0; });
+      this.fraInc(inst, fra + (mossa ? 1100 : 0), () => { this.giudicaParola(inst, v, null); this.dici(inst, 'parola', i ? { p: '', ordine: '', dice: '', bugia: 0, ms: 0, punto: null } : { p: '', ordine: '', dice: '', bugia: 0, ms: 0, punto: null, resta: 1 }); });
+      fra += dopo;
+    });
+    return ms + dopo + 1400;
+  },
+  // Il rintocco e la mano: dove uno stava quando comincia, cala la mano.
+  m_campane(inst) {
+    const dura = this.m_rintocco(inst);
+    for (let k = 0; k < 3; k++) this.fraInc(inst, 300 + k * 3000, () => {
+      for (const q of this.miraInc(inst, inst.inc.sc.mira)) {
+        const x = q.x - inst.ox, z = q.z - inst.oz;
+        this.dici(inst, 'gesto', { g: 'mano', ms: 2000, a: [[r1(x), r1(z)]] });
+        this.zonaInc(inst, { f: 'cerchio', x, z, r: 3.6 }, 2000, 0.34, { sk: 'mano' });
+      }
+    });
+    return dura;
+  },
+
   // ------------------------------------------------------------ chi cade
   incursioneCaduto(p, inst) {
     const inc = inst.inc;
@@ -676,7 +765,7 @@ const metodi = {
   tuttiCaduti(inst) {
     const inc = inst.inc, resta = inc.garanzie, da = inc.stato;
     inc.stato = 'caduti';
-    const m = inc.m, fase = inc.fase, bordo = inc.bordo, nomi = inc.nomi, finale = inc.finale, epoca = inc.epoca + 1;
+    const m = inc.m, fase = inc.fase, bordo = inc.bordo, margine = inc.margine, nomi = inc.nomi, finale = inc.finale, epoca = inc.epoca + 1;
     this.pulisciIncursione(inst);
     if (resta > 0 && da === 'lotta') {
       inc.garanzie--;
@@ -685,7 +774,7 @@ const metodi = {
         if (inc.epoca !== epoca || inst.done) return;
         for (const q of this.instMembers(inst)) this.riscatta(inst, q.id, inst.ox + inst.dg.spawn[0] + caso(-4, 4), inst.oz + inst.dg.spawn[1] + caso(-1, 1), 0.9);
         m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * 0.05)); this.touch(m);
-        Object.assign(inc, { stato: 'lotta', fase, bordo, nomi, finale, prossima: NOW() + 4000, colpoAt: NOW() + 3000, giro: finale ? -1 : 1 });
+        Object.assign(inc, { stato: 'lotta', fase, bordo, margine, nomi, finale, prossima: NOW() + 4000, colpoAt: NOW() + 3000, giro: finale ? -1 : 1 });
         if (bordo) this.dici(inst, 'bordo', bordo);
         if (nomi) this.dici(inst, 'nomi', { v: 1 });
         this.sendTrialState(inst);
@@ -736,26 +825,27 @@ const metodi = {
     inst.done = true; inst.bossDead = true; inc.stato = 'finita'; inst.closeAt = t + 90000;
     for (const q of this.instMembers(inst)) if (q.dead) this.riscatta(inst, q.id, q.x, q.z, 0.6);
     const mm = Math.floor(sec / 60), ss = String(sec % 60).padStart(2, '0');
-    this.dici(inst, 'vinta', { id: inc.id, sec });
+    this.dici(inst, 'vinta', { id: inc.id, sec, sa: inc.sangue ? 1 : 0 });
     this.instBroadcast(inst, { t: 'notice', m: { omote: 'La ruota si ferma. Le facce tornano a casa, una alla volta.', nanashi: 'Le tavolette si voltano da sole: dietro non c\'è scritto niente.', kotoba: 'La campana si apre in due. Dentro c\'era una parola sola, ed era tua.' }[inc.id] });
-    for (const q of this.instMembers(inst)) this.premiIncursione(q, inc.id, sec);
+    for (const q of this.instMembers(inst)) this.premiIncursione(q, inc.id, sec, inc.sangue);
     const nomi = this.instMembers(inst).map(q => q.name);
-    this.broadcast({ t: 'sys', m: `${nomi.join(', ')} ${nomi.length > 1 ? 'hanno' : 'ha'} chiuso il conto con ${I.chi} in ${mm}:${ss}.` });
+    this.broadcast({ t: 'sys', m: `${nomi.join(', ')} ${nomi.length > 1 ? 'hanno' : 'ha'} chiuso il conto con ${I.chi}${inc.sangue ? ', col sangue,' : ''} in ${mm}:${ss}.` });
     m.removeAt = t + 6000;
     this.sendTrialState(inst);
   },
 
-  premiIncursione(q, id, sec) {
-    const P = PREMI_INCURSIONE, I = INCURSIONI[id], oggi = Math.floor(NOW() / 86400000), got = [];
+  premiIncursione(q, id, sec, sangue = false) {
+    const P = { ...PREMI_INCURSIONE, ...(sangue ? PREMI_INCURSIONE.sangue : {}) }, I = INCURSIONI[id], oggi = Math.floor(NOW() / 86400000), got = [];
     const v = (q.ch.incursioni = q.ch.incursioni || {})[id] || { n: 0, tempo: 0, giorno: 0 };
-    const piena = v.giorno !== oggi, k = piena ? 1 : P.ripetuta;
-    q.ch.incursioni[id] = { n: v.n + 1, tempo: v.tempo ? Math.min(v.tempo, sec) : sec, giorno: oggi };
+    // col sangue il premio pieno del giorno è un altro: chi ha già vinto oggi con l'inchiostro lo prende lo stesso
+    const piena = (sangue ? v.sgiorno : v.giorno) !== oggi, k = piena ? 1 : P.ripetuta;
+    q.ch.incursioni[id] = sangue ? { ...v, sn: (v.sn || 0) + 1, stempo: v.stempo ? Math.min(v.stempo, sec) : sec, sgiorno: oggi } : { ...v, n: v.n + 1, tempo: v.tempo ? Math.min(v.tempo, sec) : sec, giorno: oggi };
     const give = (oid, n = 1, pezzo = null) => { const left = this.addItem(q, oid, n, 0, pezzo); if (left) { if (pezzo) this.dropInstance(pezzo, q.x, q.z, q.id); else this.spawnDrop(oid, left, q.x, q.z, q.id); } };
     for (let i = 0; i < (piena ? P.pezzi : 1); i++) {
       const r = Math.max(rollRarity('boss'), piena && i === 0 ? P.rarita + 1 : P.rarita), it = this.premioEquip(q, Math.max(P.livPezzi, Math.min(q.lvl + 2, 80)), null, r) || this.premioEquip(q, 45, null, r);
       if (it) { give(it.id, 1, it); got.push(`${ITEMS[it.id].name} (${RARITIES[r].name})`); }
     }
-    const unico = piena && this.premioUnico(q, I.boss);          // i pezzi unici: shared/unici.js
+    const unico = piena && this.premioUnico(q, I.boss, sangue);          // i pezzi unici: shared/unici.js
     if (unico) { give(unico.id, 1, unico); got.unshift(`${ITEMS[unico.id].name} (${RARITIES[unico.r].name})`); this.broadcast({ t: 'sys', m: `${q.name} ha ottenuto un pezzo unico: ${ITEMS[unico.id].name}!` }); }
     give(I.trofeo, 1); got.push(ITEMS[I.trofeo].name);
     const ess = Math.max(1, Math.round(P.essenze * k)); give('essenza_celeste', ess); got.push(`Essenza Celeste x${ess}`);
@@ -765,7 +855,8 @@ const metodi = {
     }
     const tael = Math.round(caso(...MOBS[I.boss].tael) * k); q.ch.tael += tael; got.push(`${tael.toLocaleString('it-IT')} tael`);
     this.gainExp(q, Math.round(expToNext(q.lvl) * P.esp * k));
-    if (!this.titoliDi(q.ch).includes(I.titolo)) { q.ch.titoli = [...(q.ch.titoli || []), I.titolo]; this.sys(q, `Nuovo titolo: «${TITOLI[I.titolo].nome}». Sceglilo dalla finestra delle Imprese ({imprese}).`); }
+    const titolo = sangue ? I.sangue.titolo : I.titolo;
+    if (!this.titoliDi(q.ch).includes(titolo)) { q.ch.titoli = [...(q.ch.titoli || []), titolo]; this.sys(q, `Nuovo titolo: «${TITOLI[titolo].nome}». Sceglilo dalla finestra delle Imprese ({imprese}).`); }
     q.selfDirty = true; q.invDirty = true;
     this.send(q, { t: 'dg_reward', got, inc: 1 });
   },
@@ -773,9 +864,9 @@ const metodi = {
   // ------------------------------------------------------------ lo stato, due volte al secondo
   statoIncursione(inst) {
     const inc = inst.inc, m = inc.m, t = NOW();
-    this.instBroadcast(inst, { t: 'boss', id: m.id, ty: m.type, n: m.name, hp: Math.round(m.hp), mhp: m.maxHp, f: inc.fase, sc: 0, fu: inc.furia ? 1 : 0, fuS: inc.stato === 'lotta' && !inc.furia ? Math.max(0, Math.round(inc.I.furiaS - (t - inc.da) / 1000)) : -1, mondo: 0 });
+    this.instBroadcast(inst, { t: 'boss', id: m.id, ty: m.type, n: m.name, hp: Math.round(m.hp), mhp: m.maxHp, f: inc.fase, sc: 0, fu: inc.furia ? 1 : 0, fuS: inc.stato === 'lotta' && !inc.furia ? Math.max(0, Math.round(inc.I.furiaS + (inc.sangue ? SANGUE.furia : 0) - (t - inc.da) / 1000)) : -1, mondo: 0, sa: inc.sangue ? 1 : 0 });
     this.instBroadcast(inst, {
-      t: 'inc', k: 'stato', id: inc.id, st: inc.stato, f: inc.fase, gar: inc.garanzie, ten: inc.tentativi, sec: inc.da ? Math.round((t - inc.da) / 1000) : 0, chiude: inst.closeAt ? Math.max(0, inst.closeAt - t) : 0,
+      t: 'inc', k: 'stato', id: inc.id, st: inc.stato, f: inc.fase, sa: inc.sangue ? 1 : 0, gar: inc.garanzie, ten: inc.tentativi, sec: inc.da ? Math.round((t - inc.da) / 1000) : 0, chiude: inst.closeAt ? Math.max(0, inst.closeAt - t) : 0,
       chi: this.instMembers(inst).map(q => ({ id: q.id, n: q.name, cls: q.cls, lvl: q.lvl, hp: Math.round(q.hp), mhp: q.maxHp, dead: q.dead ? 1 : 0, x: r1(q.x - inst.ox), z: r1(q.z - inst.oz) })),
     });
   },
@@ -791,7 +882,7 @@ const metodi = {
       inc.prossima = NOW() + dura + 60000;
       return;
     }
-    const F = inc.m.d.mecc.fasi, parte = che === 'fase' ? Math.max(0.02, F[Math.max(0, Math.min(F.length - 1, (parseInt(a, 10) || 1) - 1))].sotto - 0.01) : Math.max(0.0005, Math.min(1, (parseFloat(a) || 100) / 100));
+    const F = inc.fasi, parte = che === 'fase' ? Math.max(0.02, F[Math.max(0, Math.min(F.length - 1, (parseInt(a, 10) || 1) - 1))].sotto - 0.01) : Math.max(0.0005, Math.min(1, (parseFloat(a) || 100) / 100));
     inc.m.hp = Math.round(inc.m.maxHp * parte); this.touch(inc.m); inc.prossima = NOW() + 1500;
     if (che === 'vita') {           // senza il passaggio di fase: ci si trova già dentro
       inc.fase = Math.max(0, F.filter(f => parte < f.sotto).length - 1); inc.giro = 0; inc.m.esaFaccia = 0; inc.m.riduzione = 0; inc.prossima = NOW() + 6000;

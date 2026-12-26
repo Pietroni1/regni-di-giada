@@ -47,4 +47,4 @@ export const OGGETTI_UNICI = {
 for (const it of Object.values(OGGETTI_UNICI)) it.dono = [POTERI[it.potere].nome, POTERI[it.potere].spiega];
 // chi lascia che cosa (i copricapi li può portare chiunque, le armi solo chi ha quel tipo in mano)
 export const UNICI_DI = Object.entries(OGGETTI_UNICI).reduce((a, [id, it]) => { (a[it.boss] = a[it.boss] || []).push(id); return a; }, {});
-export const PREMI_UNICI = { pct: 0.3, pieta: 4, arma: 0.6 };      // probabilità alla prima vittoria del giorno; garantito alla quarta senza; se c'è la tua arma, quante volte è lei
+export const PREMI_UNICI = { pct: 0.3, pieta: 4, arma: 0.6, sangue: { pct: 0.6, pieta: 2, leggendario: 0.5 } };      // probabilità alla prima vittoria del giorno; garantito alla quarta senza; se c'è la tua arma, quante volte è lei

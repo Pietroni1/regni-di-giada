@@ -7,6 +7,7 @@ var gioco
 var png := 0
 var _m := {}
 var _pagina := "omote"
+var _sangue := false                     # come si firma: con l'inchiostro, o col sangue (solo contro chi si è già battuto)
 var _schede: HBoxContainer
 var _dentro: VBoxContainer
 var _firme: VBoxContainer
@@ -31,13 +32,14 @@ func mostra(m: Dictionary) -> void:
 	png = int(m.npc)
 	if String(m.aperta) != "":
 		_pagina = String(m.aperta)
+		_sangue = int(m.get("sangue", 0)) == 1
 	if not visible:
 		apri()
 	_riempi()
 
 
 func _manda(azione: String) -> void:
-	Rete.manda({"t": "inc", "a": azione, "npc": png, "id": _pagina})
+	Rete.manda({"t": "inc", "a": azione, "npc": png, "id": _pagina, "s": 1 if _sangue else 0})
 
 
 func _riempi() -> void:
@@ -46,6 +48,7 @@ func _riempi() -> void:
 		var d: Dictionary = Dati.gioco.INCURSIONI[id]
 		var b := Stile.pulsante("%s\n%s" % [d.chi, "" if int((_m.fatte[id] as Dictionary).n) == 0 else "chiuso %d volt%s" % [int(_m.fatte[id].n), "a" if int(_m.fatte[id].n) == 1 else "e"]], "Voce", func() -> void:
 			_pagina = id
+			_sangue = false
 			_riempi())
 		b.toggle_mode = true
 		b.set_pressed_no_signal(id == _pagina)
@@ -55,7 +58,7 @@ func _riempi() -> void:
 		_schede.add_child(b)
 	Finestre.svuota(_dentro)
 	var d: Dictionary = Dati.gioco.INCURSIONI[_pagina]
-	var tinta: Color = Incursione.TINTE[_pagina][0]
+	var tinta: Color = Incursione.TINTA_SANGUE[0] if _sangue else Incursione.TINTE[_pagina][0]
 	var p := PanelContainer.new()
 	var st := Stile.Riquadro.new(14.0)
 	st.accento = Color(tinta, 0.20)
@@ -70,8 +73,21 @@ func _riempi() -> void:
 	v.add_child(Stile.titolo("%s, %s" % [d.chi, d.soprannome], 30))
 	v.add_child(Stile.testo("«%s»" % d.desc, 17, Stile.TESTO_2))
 	v.add_child(Stile.spazio(2))
-	v.add_child(Stile.testo("Firmando dai in pegno: %s. Se cadi, se lo tiene finché un compagno non lo riscatta." % d.pegno, 17, Stile.ORO_CHIARO))
 	var f: Dictionary = _m.fatte[_pagina]
+	v.add_child(Stile.testo(String(Dati.gioco.INCURSIONE.sangue) if _sangue else "Firmando dai in pegno: %s. Se cadi, se lo tiene finché un compagno non lo riscatta." % d.pegno, 17, Color(1.0, 0.50, 0.42) if _sangue else Stile.ORO_CHIARO))
+	var aperta := String(_m.aperta) != ""
+	if int(f.n) > 0 or _sangue:
+		var come := Stile.segmenti(["Con l'inchiostro", "Col sangue"], 1 if _sangue else 0, func(i: int) -> void:
+			_sangue = i == 1
+			_riempi())
+		if aperta:                                   # la pagina è aperta: si firma come ha firmato il primo
+			come.modulate.a = 0.45
+			come.process_mode = Node.PROCESS_MODE_DISABLED
+			for b in come.find_children("*", "BaseButton", true, false):
+				(b as BaseButton).disabled = true
+		v.add_child(come)
+	if _sangue:
+		f = {"n": f.get("sn", 0), "tempo": f.get("stempo", 0), "oggi": f.get("soggi", 0)}
 	var quando := "Non l'hai ancora battuto." if int(f.n) == 0 else "Il tuo tempo migliore: %d:%02d.%s" % [int(f.tempo) / 60, int(f.tempo) % 60, "  Oggi hai già preso il premio pieno." if int(f.oggi) == 1 else ""]
 	v.add_child(Stile.testo("Livello %d, da soli o fino a %d. %s" % [int(d.liv), int(_m.max), quando], 16, Stile.TESTO_2))
 	var griglia := GridContainer.new()
@@ -79,13 +95,15 @@ func _riempi() -> void:
 	griglia.add_theme_constant_override("h_separation", 18)
 	griglia.add_theme_constant_override("v_separation", 5)
 	_dentro.add_child(griglia)
-	for q in d.mosse:
+	for q in (d.sangue.mosse if _sangue else d.mosse):               # col sangue si dicono solo le novità: le altre chi firma le conosce già
 		var c := Stile.colonna(0)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.custom_minimum_size.x = 390
 		c.add_child(Stile.scritta(String(q[0]), 18, tinta.lerp(Stile.ORO_CHIARO, 0.55)))
 		c.add_child(Stile.testo(String(q[1]), 15, Stile.TESTO))
 		griglia.add_child(c)
+	if _sangue:
+		_dentro.add_child(Stile.testo("E tutte quelle di prima, una dietro l'altra. Sotto un quinto della vita comincia l'ultimo atto: «%s»." % d.sangue.fase.nome, 16, Stile.TESTO_2))
 	Finestre.svuota(_firme)
 	_firme.add_child(Stile.Fregio.new(12.0, Stile.ORO))
 	var firme: Array = _m.firme

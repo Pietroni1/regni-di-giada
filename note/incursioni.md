@@ -23,6 +23,24 @@ danni che si adattano a quanti si è. Durante le missioni i tre compaiono e bast
 | fase 2 | **i fili**: il doppio di qualcuno, che gli tira via la vita | **il registro**: legge un nome, si spezza solo la tavoletta giusta; **le anime** da fermare; spariscono i nomi di tutti | **le bocche** da far tacere, **l'eclissi**: resta una candela che cammina |
 | fase 3 | **la tua faccia**: si mette quella di chi gli ha fatto più male, e quello non lo ferisce più finché non si rompe lo specchio; l'orlo del palco brucia | **l'inchino**: quattro spazzate, il quarto libero gira di un quarto a ogni colpo | **la bugia**: se la parola è rossa si fa il contrario; sotto l'8% l'ultimo rintocco, ventidue secondi per finirlo |
 
+## La Firma di Sangue
+La versione difficile. Dal Registro, contro un Esattore che si è già battuto, si può firmare «col sangue» invece che con l'inchiostro. Lo decide chi firma per primo (è lui che deve averlo battuto); gli altri firmano allo stesso modo, anche alla loro prima volta.
+Numeri in `SANGUE` e `INCURSIONI[id].sangue` (`shared/incursioni.js`), giri in `GIRI_SANGUE` (`server/incursioni.js`).
+- **Il re garante non risponde**: caduti tutti, si ricomincia subito da capo. Il pegno e il riscatto restano.
+- **Vita ×2,6, danni ×1,35, pause ×0,75**, un minuto in più prima della scadenza. L'ultimo rintocco di Kotoba parte al 5% invece che all'8%.
+- **Una fase in più**, sotto un quinto della vita: «Senza maschera», «Il margine», «Il silenzio».
+- **Le mosse nuove**
+  - Omote, **il canovaccio**: mostra tre maschere in fila e poi recita le loro mosse nello stesso ordine senza dirle, con avvisi lunghi poco più della metà (`inc.memoria`). Chi le ricorda è già al suo posto. **Il duetto**: ventaglio e sguardo insieme.
+  - Nanashi, **le righe**: tre fasci di strisce parallele, ognuno girato di sessanta gradi; resta libera metà dell'isola e il posto buono dopo è a quattro passi. **Il margine**: nell'ultima fase fuori dai 17 metri si brucia.
+  - Kotoba, **due ordini**: «AVANTI, POI FERMO»; il secondo arriva tre secondi dopo e non lo ripete («E POI?»). **Le campane**: il rintocco, e la mano dove uno stava.
+- **Da vedere**: buio rosso, pioggia di sangue, tutto quello che arde a terra è rosso (`TINTA_SANGUE`); restano del loro colore solo gli aghi e il cerchio delle parole.
+- **Premi**: pieno del giorno a parte da quello dell'inchiostro; pezzi almeno Epici (il primo Leggendario), nove essenze, cinque pietre; pezzo unico al 60%, garantito alla seconda, metà delle volte Leggendario; tre titoli (Capocomico, Fuori dal Margine, Il Silenzio). Nel
+  salvataggio `sn`, `stempo`, `sgiorno` accanto a `n`, `tempo`, `giorno`.
+- **Prova**: `node tools/prove/sangue.mjs` (36 verifiche, sei secondi, senza porte). Da Game Master: `/incursione omote sangue`, e da dentro `/incursione fase 4`, `/incursione mossa canovaccio`.
+- **Misure** (`tools/sim/incursione.mjs --sangue --unici`: bot coi pezzi unici +9, che sbagliano una mossa su otto). In tre, con guaritore: Omote 324-372 s, Nanashi 249-304 s, Kotoba 509-579 s, da zero a sette cadute. In tre senza guaritore: Omote 262 s con sette cadute, Kotoba
+  414 s con undici, Nanashi due volte **persa** (46 e 155 s). In cinque Omote 307 s, sette cadute. Da solo, un bot attento (uno su venti) batte Omote in 237 s. Con la prima taratura (vita ×1,2, danni ×1,1) le stesse squadre vincevano in due minuti senza cadere: coi pezzi migliori si fa il
+  triplo dei danni di una squadra coi pezzi comuni. Vale anche per la versione con l'inchiostro, che per chi è già ben armato è una passeggiata.
+
 ## I pezzi unici
 Otto in tutto, con figura e potere loro: `shared/unici.js` (numeri e testi), `server/unici.js` (le regole), nel client `unici.gd` (le figure) e `unici_fx.gd` (i poteri da vedere).
 | Esattore | copricapo (per tutti) | armi |
@@ -56,4 +74,3 @@ Un personaggio con armatura e armi potenziate fa molto più danno dei bot: per l
 
 ## Lasciato aperto
 - Che cosa succede al re quando i tre sono battuti: per ora solo le tre frasi della vittoria.
-- Una versione più difficile.

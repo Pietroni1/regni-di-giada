@@ -50,6 +50,7 @@ function vissuto(c, wt, up, r) {
   for (const k of Object.keys(c.stats)) c.stats[k] += Math.round(c.lvl * 0.7);
   c.statPts = 3; c.skillPts = 2; c.tael = 128450; c.exp = Math.round(expToNext(c.lvl) * 0.46);
   c.horse = { lvl: 14, exp: 0 };
+  if (c.lvl >= 60) c.incursioni = { nanashi: { n: 2, tempo: 498, giorno: 1 }, kotoba: { n: 1, tempo: 561, giorno: 1 } };      // due Esattori già battuti: si può firmare col sangue (Omote no, lo batte incursioni.mjs)
   const ROBA = [['ginseng_g', 42], ['loto_g', 18], ['minerale_ferro', 23], ['vello_nevi', 9], ['pietra_affinamento', 4], ['pergamena_mutamento', 5], ['sigillo_fabbro', 2], ['tomo_tecnica', 3], ['essenza_celeste', 6], ['zanna_lupo', 12], ['polvere_trono', 5], ['scheggia_lama', 6], ['gemma_rubino_2', 3], ['gemma_zaffiro_1', 4], ['gemma_giada_2', 2], ['gemma_onice_1', 2]];
   let i = 0;
   c.inv.fill(null);

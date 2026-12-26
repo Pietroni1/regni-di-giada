@@ -185,6 +185,8 @@ func _metti_lancio(id: int) -> void:
 func _metti_stato(s: Dictionary) -> void:
 	var d: Dictionary = Dati.MOBS.get(String(s.get("ty", "")), {})
 	var fasi: Array = d.get("mecc", {}).get("fasi", [])
+	if int(s.get("sa", 0)) == 1:                 # la Firma di Sangue: una fase in più
+		fasi = fasi + [Dati.gioco.INCURSIONI[String(s.ty).trim_prefix("esa_")].sangue.fase]
 	var soglie: Array = []
 	for i in range(1, fasi.size()):
 		soglie.append(float(fasi[i].sotto))

@@ -113,6 +113,29 @@ export const INCURSIONI = {
 };
 export const INCURSIONI_IDS = Object.keys(INCURSIONI);
 
+// ------------------------------------------------------------------ la Firma di Sangue
+// Lo stesso scontro per chi l'ha già vinto: chi firma per primo deve averlo battuto una volta, gli altri no. Il re garante non può rispondere per chi firma col proprio sangue;
+// l'Esattore respira meno, ha una mossa che prima non faceva e una fase in più, l'ultima (server/incursioni.js, GIRI_SANGUE).
+export const SANGUE = {
+  // La vita è tarata su chi ci arriva: una squadra coi pezzi migliori fa il triplo dei danni di una coi pezzi comuni (tools/sim/incursione.mjs --sangue --unici).
+  vita: 2.6, danni: 1.35, respiro: 0.75, furia: 60,           // moltiplicatori su vita, danni e pause; secondi in più prima della scadenza
+  finale: 0.05,                                               // sotto quanta vita Kotoba prende fiato per l'ultimo rintocco (di solito 0,08: qui la vita è di più, i secondi gli stessi)
+  memoria: 0.6,                                               // quanto durano gli avvisi delle mosse recitate a memoria (il canovaccio)
+  desc: 'Col sangue si firma una volta sola: il re garante non può rispondere per te. Se cadete tutti, si ricomincia. Venite ben armati.',
+};
+const DI_SANGUE = {
+  omote: { titolo: 'capocomico', fase: { sotto: 0.20, nome: 'Senza maschera' }, mosse: [
+    ['Il canovaccio', 'Mostra tre maschere in fila, poi recita le loro mosse una dopo l\'altra senza dire quale. Ricordate l\'ordine.'],
+    ['Il duetto', 'Il ventaglio e lo sguardo insieme: stai nello spicchio giusto, ma voltato.']] },
+  nanashi: { titolo: 'fuori_margine', fase: { sotto: 0.20, nome: 'Il margine' }, mosse: [
+    ['Le righe', 'Riga l\'isola come un foglio, tre volte, e ogni volta gira il foglio: stai fra una riga e l\'altra.'],
+    ['Il margine', 'L\'inchiostro sale dall\'orlo: fuori dal margine si brucia.']] },
+  kotoba: { titolo: 'silenzio', fase: { sotto: 0.22, nome: 'Il silenzio' }, mosse: [
+    ['Due ordini', 'Ne dice due insieme: prima uno, poi l\'altro, e il secondo non lo ripete.'],
+    ['Le campane', 'Il rintocco e la mano: corri al cerchio di corda, e non restare dove eri.']] },
+};
+for (const id of INCURSIONI_IDS) INCURSIONI[id].sangue = DI_SANGUE[id];
+
 // Le parole di Kotoba: frasi che gli altri personaggi hanno già detto (note/storia.md); sotto, l'ordine. `solo`: valgono anche per chi è da solo. `opposta`: quando mente.
 export const PAROLE = {
   fermo: { dice: 'Resta dove sei. Da queste parti è meglio.', ordine: 'FERMO', opposta: 'corri', solo: true },
@@ -129,12 +152,17 @@ export const NOMI_PRESI = ['Fu', 'Dama Lin', 'Mastro Bo', 'Gao', 'Ruo', 'Il Quat
 export const PREMI_INCURSIONE = {
   pezzi: 2, livPezzi: 64, rarita: 2,              // pezzi della propria classe, almeno di questa rarità (0 comune … 4)
   essenze: 6, pietre: 3, gemma: 2, trofeo: 1, esp: 0.10,
+  sangue: { rarita: 3, essenze: 9, pietre: 5, esp: 0.14 },      // la Firma di Sangue: quello che cambia (i pezzi unici: PREMI_UNICI.sangue in shared/unici.js)
   ripetuta: 0.35,                                // dalla seconda vittoria dello stesso giorno: tael, essenze ed esperienza ridotti, un pezzo solo
 };
 export const TITOLI_INCURSIONE = {
   senza_volto: { nome: 'Faccia Propria', colore: '#e8604a' },
   senza_nome: { nome: 'Mai Scritto', colore: '#78d890' },
   ultima_parola: { nome: "L'Ultima Parola", colore: '#f0b060' },
+  // la Firma di Sangue
+  capocomico: { nome: 'Capocomico', colore: '#ff3a2a' },
+  fuori_margine: { nome: 'Fuori dal Margine', colore: '#ff4a3a' },
+  silenzio: { nome: 'Il Silenzio', colore: '#ff5a30' },
 };
 export const OGGETTI_INCURSIONE = {
   trofeo_omote: { name: 'Scheggia di Maschera', type: 'material', price: 42000, stack: true, glyph: '面', color: '#e8604a', desc: 'Un pezzo della ruota di Omote. Se la guardi abbastanza a lungo, ti assomiglia.' },

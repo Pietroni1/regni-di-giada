@@ -1096,10 +1096,11 @@ func _su_dg_start(m: Dictionary) -> void:
 	var quale := String(m.get("dg", "cripta"))
 	if SaleEsattori.ARENE.has(quale) and me != null:
 		FigureEsattori.chi_gioca = me.info
+	SaleEsattori.sangue = int(m.get("sa", 0)) == 1
 	cripta = Cripta.crea(float(m.ox), float(m.oz), quale, m.get("pianta", {}))
 	add_child(cripta)
 	if SaleEsattori.ARENE.has(quale):
-		incursione = Incursione.crea(self, quale, Vector2(float(m.ox), float(m.oz)))
+		incursione = Incursione.crea(self, quale, Vector2(float(m.ox), float(m.oz)), SaleEsattori.sangue)
 		add_child(incursione)
 		prova = {}
 		intento = {}
@@ -1231,7 +1232,7 @@ func _ambiente(zona: String) -> void:
 	if dentro:
 		# ogni Prova ha la sua aria (Cripta.ambiente): buio violaceo la tomba, rosso di brace la fucina
 		var idp := cripta.id_prova if cripta != null else "cripta"
-		var chiave := idp + ("+antico" if Antico.qui(idp) else "")
+		var chiave := idp + ("+antico" if Antico.qui(idp) else "") + ("+sangue" if SaleEsattori.sangue else "")
 		if not _amb_prove.has(chiave):
 			_amb_prove[chiave] = Cripta.ambiente(idp)
 		we.environment = _amb_prove[chiave]

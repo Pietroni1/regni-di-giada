@@ -968,6 +968,11 @@ func _voce_del_copione(v: String) -> void:
 			gioco.missioni.colloquio.rispondi(mid, p[1] == "consegna")
 			gioco.missioni._ultimo_dialogo = {}
 		"finestra": gioco.hud.finestre.apri_chiudi(p[1])
+		"registro":              # registro: la finestra della firma, dalla Viandante più vicina
+			for e: Entita in gioco.ents.values():
+				if e.tipo == "n" and String(e.info.get("role", "")) == "guida" and Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < 9.0:
+					Rete.manda({"t": "inc", "a": "apri", "npc": e.id})
+					break
 		"png":
 			# il PNG di quel ruolo più vicino
 			var vicino: Entita = null
