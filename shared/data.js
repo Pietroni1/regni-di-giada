@@ -41,6 +41,10 @@ export const SUPREMA = { max: 100, cd: 30, finaleS: 2, puntoS: 0.8, lvl: 15 };  
 export const GCD_MS = 1000;       // tempo globale fra due tecniche (provato a 500: l'autore l'ha trovato troppo frenetico)
 export const GCD_MIN_MS = 900;    // la Rapidità non lo accorcia di più: da qui in poi le tecniche pesano di più (vedi `ritmo`)…
 export const GCD_PIENO_MS = 750;  // …fino alla Rapidità che lo porterebbe a questo valore: quella oltre non dà altro
+// La Lama non cammina verso il nemico: ce la porta il colpo. Le tecniche con `porta` (metri) scivolano addosso al bersaglio, anche correndo; chi arriva da almeno `m` metri colpisce più forte
+// (+`pct`%) e taglia di passaggio chi sta sulla strada (`lineaPct`% del colpo, entro `linea` metri). A Slancio pieno corre più veloce e il tempo globale scende di un soffio (`gcdMin`: il danno
+// al secondo resta quello, vedi `ritmo`). Richiesta dell'autore, 26 dicembre: «voglio flow flow flow».
+export const CORSA = { m: 3, pct: 20, linea: 1.8, lineaPct: 30, velPct: 15, gcdMin: 850, arena: 4.5 };
 export const EQUIP_SLOTS = ['weapon', 'head', 'body', 'feet'];
 export const EQUIP_NAMES = { weapon: 'Arma', head: 'Copricapo', body: 'Armatura', feet: 'Calzari' };
 export const STAT_NAMES = { vit: 'Vitalità', str: 'Forza', dex: 'Destrezza', int: 'Intelletto' };
@@ -215,9 +219,9 @@ export const COMBAT = {
 };
 export const SKILLS = {
   // ======================= LAMA (Ira) — 4 tasti
-  squarcio: { name: 'Squarcio', cls: 'lama', posto: 'colpo', finoVia: true, lvl: 1, ruolo: 'accumulo', type: 'strike', range: 'weapon', dmg: 'phys', mult: [1.45, 0.072], gen: 14, pts: 1, glyph: '裂', color: 0xffe0a0, fx: 'slash', desc: 'Colpo base: un taglio su un bersaglio. Genera Ira e 1 punto di Impeto.' },
-  fendente: { name: 'Fendente Rotante', cls: 'lama', posto: 'area', finoVia: true, lvl: 1, ruolo: 'accumulo', type: 'aoe_self', dmg: 'phys', mult: [0.82, 0.041], radius: 4.5, gen: 10, risonanza: true, glyph: '旋', color: 0xffd27a, fx: 'spin', desc: 'Colpo base ad area: colpisce tutti i nemici intorno. Se ne prende 3 o più accende la Risonanza.' },
-  affondo_ira: { name: "Affondo dell'Ira", cls: 'lama', posto: 'finale', lvl: 2, ruolo: 'potente', finale: true, finoVia: true, type: 'strike', range: 'weapon', dmg: 'phys', mult: [2.5, 0.125], cost: 40, glyph: '突', color: 0xff8a4a, fx: 'slash', desc: 'Colpo finale: scarica Ira e Impeto in un affondo. Con la Risonanza colpisce tutti i nemici attorno al bersaglio.' },
+  squarcio: { name: 'Squarcio', cls: 'lama', posto: 'colpo', finoVia: true, lvl: 1, ruolo: 'accumulo', type: 'strike', range: 'weapon', porta: 7, dmg: 'phys', mult: [1.45, 0.072], gen: 14, pts: 1, glyph: '裂', color: 0xffe0a0, fx: 'slash', desc: 'Colpo base: un taglio che ti porta addosso al bersaglio, da 7 metri. Genera Ira e 1 punto di Impeto.' },
+  fendente: { name: 'Fendente Rotante', cls: 'lama', posto: 'area', finoVia: true, lvl: 1, ruolo: 'accumulo', type: 'aoe_self', porta: 7, dmg: 'phys', mult: [0.82, 0.041], radius: 4.5, gen: 10, risonanza: true, glyph: '旋', color: 0xffd27a, fx: 'spin', desc: 'Colpo base ad area: colpisce tutti i nemici intorno. Se ne prende 3 o più accende la Risonanza.' },
+  affondo_ira: { name: "Affondo dell'Ira", cls: 'lama', posto: 'finale', lvl: 2, ruolo: 'potente', finale: true, finoVia: true, type: 'strike', range: 'weapon', porta: 7, dmg: 'phys', mult: [2.5, 0.125], cost: 40, glyph: '突', color: 0xff8a4a, fx: 'slash', desc: 'Colpo finale: scarica Ira e Impeto in un affondo. Con la Risonanza colpisce tutti i nemici attorno al bersaglio.' },
   grido_guerra: { name: 'Aura di Guerra', cls: 'lama', lvl: 8, type: 'aura', offgcd: true, aura: true, buff: 'grido_guerra', gruppo: 15, cd: 2, glyph: '吼', color: 0xff8a4a, fx: 'buff_lama', desc: "Aura: un'aura rosso-oro ti avvolge e resta accesa finché non la spegni (o cadi). Tu e i compagni di gruppo entro 15 metri infliggete più danni e ne subite meno. Premi di nuovo per spegnerla." },
   velo_ombra: { name: "Aura d'Ombra", cls: 'ombra', lvl: 8, type: 'aura', offgcd: true, aura: true, buff: 'velo_ombra', cd: 2, glyph: '幽', color: 0x7a5aa8, fx: 'buff_ombra', desc: "Aura: un velo di fumo scuro ti avvolge e resta acceso finché non lo spegni (o cadi). Critico e velocità di movimento aumentano. Premi di nuovo per spegnerla." },
   ali_corvo: { name: 'Aura dei Corvi', cls: 'mietitore', lvl: 8, type: 'aura', offgcd: true, aura: true, buff: 'ali_corvo', cd: 2, glyph: '鴉', color: 0xc03040, fx: 'buff_mietitore', desc: "Aura: uno stormo di corvi ti gira attorno e resta finché non lo congedi (o cadi). Sei più rapido e i tuoi colpi ti curano. Premi di nuovo per spegnerla." },

@@ -18,7 +18,7 @@ export const PRESENTAZIONI = {
       passo: 1,
       testo: 'Hai una spada e poca voglia di girarci intorno. I colpi che dai e quelli che prendi diventano Ira: quando basta, la scarichi in un affondo. Reggi più di tutti, e se sbagli fai in tempo ad accorgertene.',
       come: [
-        'Carica: sei addosso al nemico, e il suo lancio si spezza.',
+        'Ogni colpo ti porta addosso al nemico: non fermarti mai.',
         "Squarcio su uno, Fendente su tanti: l'Ira sale.",
         "Il colpo finale scarica l'Ira: più Impeto, più male.",
       ],
@@ -150,6 +150,7 @@ export const PRESENTAZIONI = {
 
     'I boss del mondo hanno un orario: è in Imprese ({imprese}). I premi sono personali, per chiunque abbia combattuto.',
     'La Tecnica Suprema ({suprema}) si impara al livello 15 e torna ogni trenta secondi. Ogni colpo finale la avvicina di due.',
+    'Un colpo base si ripete da solo finché tieni premuto il suo tasto, e caduto un nemico passa al prossimo. I finali no: quelli li decidi tu.',
     "Litania degli officianti ciechi: «Lo abbiamo dato al lago, perché almeno l'acqua non mente.»",
 
     'Una Prova finita in fretta alza il Sigillo anche di tre gradi. Ogni caduta costa cinque secondi, scuse escluse.',

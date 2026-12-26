@@ -1347,11 +1347,36 @@ const GESTO_COME := {"cerchio_saette": "fendente", "cavalca_fulmine": "carica", 
 	"punta_osso": "dardo_osso", "eruzione_ossa": "teschio_urlante", "filo_anime": "dardo_osso", "corteo_perduti": "teschio_urlante", "ponte_vivi": "ora_morti", "traghettatore": "signore_ossa"}
 
 
+## I colpi base della Lama fatti di fila: ogni gesto comincia dove quello prima è finito (tools/gesti/lama.py, «la catena»). Dopo CATENA_MS senza colpire si ricomincia dal primo.
+const CATENE := {"squarcio": ["squarcio", "strappo", "calata"], "folgorata": ["folgorata", "strappo", "calata"], "martello_monte": ["martello_monte", "rimbalzo"]}
+const CATENA_MS := 1900
+var _catena_i := 0
+var _catena_di := ""
+var _catena_fino := 0
+
+
+## Va chiamata una volta per tecnica, prima di chiedere tempi e gesto: chi colpisce ancora con la stessa va avanti di un anello.
+func incatena(id: String) -> void:
+	id = GESTO_COME.get(id, id)
+	if not CATENE.has(id):
+		return
+	_catena_i = (_catena_i + 1) % (CATENE[id] as Array).size() if _catena_di == id and Gesti.ora() < _catena_fino else 0
+	_catena_di = id
+	_catena_fino = Gesti.ora() + CATENA_MS
+
+
+## A che anello della catena è arrivata questa tecnica (0 = il primo, o non ne ha una).
+func anello(id: String) -> int:
+	return _catena_i if _catena_di == GESTO_COME.get(id, id) else 0
+
+
 ## Il gesto disegnato per una tecnica: il suo id, o `id__arco` con l'arco in mano. "" = non ce n'è uno.
 func gesto_di(id: String) -> String:
 	if player == null or _albero == null:
 		return ""
 	id = GESTO_COME.get(id, id)
+	if CATENE.has(id) and _catena_di == id:
+		id = CATENE[id][_catena_i]
 	if _tipo_arma == "bow" and player.has_animation(id + "__arco"):
 		return id + "__arco"
 	return id if player.has_animation(id) else ""

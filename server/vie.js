@@ -40,6 +40,14 @@ const metodi = {
   },
   quantiFili(p) { return this.segnati(p, p.x, p.z, 60).length; },
 
+  // Toglie secondi alla ricarica di una tecnica, e lo dice al client.
+  accorcia(p, sid, s) {
+    const t = NOW();
+    if (!s || (p.cds[sid] || 0) <= t) return;
+    p.cds[sid] -= s * 1000;
+    this.send(p, { t: 'cd', s: sid, ms: Math.max(0, p.cds[sid] - t), tot: SKILLS[sid].cd * 1000, rid: 1 });
+  },
+
   // ---------------------------------------------------------------- punti
   viaPunti(p, n) {
     const era = p.pts;
@@ -179,6 +187,7 @@ const metodi = {
       for (const e of altri) { c.strikeOne(e); this.togliMarchi(p, e); }
       c.scala(1);
       this.togliMarchi(p, target);
+      this.accorcia(p, 'cavalca_fulmine', c.n * m.scarica);
       Object.assign(fxd, { n: c.n, a: altri.map((e) => e.id) });
     }
     if (sk.frana && target) {
@@ -188,6 +197,10 @@ const metodi = {
       c.scala(1);
       if (c.n) for (const e of [target, ...altri]) if (this.canAttack(p, e)) this.stun(e, F.stun * c.n);
       fxd.n = c.n;
+      if (c.n) {
+        p.tornano = { at: c.t + m.tornano.ms, n: Math.ceil(c.n * m.tornano.parte), x: target.x, z: target.z };
+        this.accorcia(p, 'radici_monte', c.n * m.radici);
+      }
     }
     if (sk.sbatte) fxd.n = c.pietre;
     if (sk.scudo) { p.shield = Math.max(p.shieldUntil > c.t ? p.shield : 0, p.maxHp * sk.scudo / 100); p.shieldUntil = c.t + 12000; p.selfDirty = true; }
@@ -356,6 +369,12 @@ const metodi = {
     if (via === 'montagna') {
       const R = this.svegliato(p);
       if (R && R.pietre && t >= (p.pietraRis || 0)) { p.pietraRis = t + R.pietre; this.viaPunti(p, p.pts + 1); }
+      if (p.tornano && t >= p.tornano.at) {
+        // le pietre della Frana tornano rotolando da dove erano cadute
+        const T = p.tornano; p.tornano = null;
+        this.viaPunti(p, p.pts + T.n);
+        this.fx(p, { k: 'tornano', s: p.id, x: r1(T.x), z: r1(T.z), n: T.n });
+      }
       if (p.pts !== (p.pietreViste || 0)) { p.pietreViste = p.pts; this.fx(p, { k: 'pietre', s: p.id, n: p.pts }); }
     } else if (via === 'arco') {
       if (p.terra && p.terra.length) p.terra = p.terra.filter((q) => q.fino > t);
@@ -422,7 +441,7 @@ const metodi = {
       const p = this.ents.get(pid);
       if (!p || p.kind !== 'player' || p.dead) continue;
       if (p.ch.via === 'ossario' && dist(p, m) <= this.motore(p).osso.m + 6) { this.viaPunti(p, p.pts + 1); this.fx(m, { k: 'raccolto', s: p.id, d: m.id, x: r1(m.x), z: r1(m.z), a: 'osso' }); }
-      if (p.ch.via === 'fulmine' && p === killer) this.scattiPronti(p, 'carica');
+      if (p.ch.via === 'fulmine' && p === killer) { this.scattiPronti(p, 'carica'); this.accorcia(p, 'cavalca_fulmine', this.motore(p).caduto); }
     }
   },
 
@@ -437,7 +456,7 @@ const metodi = {
 
   // Si cade o si cambia Via: niente pietre, scheletri, frecce, fili.
   viaPulisci(p) {
-    p.pts = 0; p.terra = []; p.lacci = []; p.richiamaAt = 0; p.gabbia = null;
+    p.pts = 0; p.terra = []; p.lacci = []; p.richiamaAt = 0; p.gabbia = null; p.tornano = null;
     if (p.pietreViste) { p.pietreViste = 0; this.fx(p, { k: 'pietre', s: p.id, n: 0 }); }
     if (p.servi) this.congedaServi(p);
     if (p.ch.via === 'arco') this.fx(p, { k: 'terra', s: p.id, q: [], ms: 0 });

@@ -937,6 +937,17 @@ func _voce_del_copione(v: String) -> void:
 			su.set("pressed", false)
 			Input.parse_input_event(su)
 			await get_tree().process_frame
+		"tieni":
+			# tieni codice[,codice…] secondi: tasti veri tenuti giù insieme (87 = W, 49 = 1), per provare i colpi che si ripetono e quelli dati correndo
+			var giu: Array = Array(p[1].split(","))
+			for su_giu in [true, false]:
+				for c in giu:
+					var tk := InputEventKey.new()
+					tk.physical_keycode = int(c) as Key
+					tk.pressed = su_giu
+					Input.parse_input_event(tk)
+				if su_giu:
+					await get_tree().create_timer(float(p[2])).timeout
 		"clic": await _clic_vero(" ".join(p.slice(1)))
 		"topo":                  # topo x y: il puntatore in quel punto (in pixel della finestra), per le descrizioni che compaiono da sole
 			for k in 2:

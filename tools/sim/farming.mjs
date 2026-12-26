@@ -480,7 +480,7 @@ class Bot {
     const sk = SKILLS[sid], costo = this.costo(sid);
     // cure e scudi al compagno messo peggio (sé compreso)
     const giu = ['shield', 'heal_target'].includes(sk.type) && this.party ? [...this.party.members].filter((c) => !c.dead && c.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0] : null;
-    const bid = BERSAGLIATE.includes(sk.type) ? id : giu ? giu.id : 0;
+    const bid = BERSAGLIATE.includes(sk.type) || sk.porta ? id : giu ? giu.id : 0;
     if (sk.offgcd) { this.blocco[sid] = ora + 300; this.fuoriAttesa[sid] = costo; }
     else { this.attesa = { sid, costo, gcdPrima: this.gcdFino, da: ora }; this.gcdFino = ora + (this.me.gcd || 1000); }
     this.manda(r === undefined ? { t: 'skill', s: sid, id: bid } : { t: 'skill', s: sid, id: bid, r: +r.toFixed(2) });
@@ -531,9 +531,10 @@ class Bot {
       if (SKILLS[sid].aura) { if ((me.buffs || []).some((b) => b.b === SKILLS[sid].buff) || ora < (this.auraProva || 0)) continue; this.auraProva = ora + 3000; }
       this.lancia(sid, ora, id);
     }
-    if (ora >= this.gcdFino && !this.lancio && !this.attesa && d <= st + 2.5) {
+    // i colpi della Lama portano da soli dal nemico (`porta`): non serve esserci già arrivati a piedi
+    if (ora >= this.gcdFino && !this.lancio && !this.attesa && d <= st + 8) {
       const sid = this.rot.gcd(S);
-      if (sid && S.ok(sid)) this.lancia(sid, ora, id);
+      if (sid && S.ok(sid) && (d <= st + 2.5 || (SKILLS[sid].porta || 0) >= d - 0.5)) this.lancia(sid, ora, id);
     }
   }
 

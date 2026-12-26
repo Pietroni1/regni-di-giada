@@ -41,7 +41,7 @@ Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono
   farlo»). A fine lavoro basta il ramo inviato su GitHub, con le immagini. Usa Windows (PowerShell: `npm.cmd install`, `npm.cmd start`).
 - **Gli piacciono**: colori accesi e puliti nella notte, lune e cieli enormi, fisici forti da eroe, uomo e donna belli, armature sempre più
   epiche col grado con una particolarità per classe, elmi piccoli e a tema, il caschetto e la chioma lunga con la frangia sulle donne,
-  effetti epici fatti di oggetti veri nello spazio, colpi che si sentono, pochi tasti; attacchi che si leggono e pesano, non frenetici («la velocità
+  effetti epici fatti di oggetti veri nello spazio, colpi che si sentono, pochi tasti, **combattimento che scorre** («voglio flow flow flow», 26 dicembre: i colpi portano dal nemico, niente tempi morti fra uno e l'altro); attacchi che si leggono e pesano, non frenetici («la velocità
   di animazione di attacco è molto alta»: 23 dicembre).
 - **Bocciati, da non riproporre**: pixel grossi, retinatura, stile «retro PSX» a pochi poligoni; tutto ricolorato in due toni; fili d'erba 3D;
   lineamenti orientali marcati e fisici snelli; corpi generati da codice; il ciuffo corto sulle donne; cerchi e linee piatte a terra per gli

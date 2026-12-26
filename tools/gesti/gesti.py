@@ -14,7 +14,7 @@ GESTI = {}
 _fatti = {}
 
 
-def gesto(nome, arma, segni=(), scia=None, libero=None, anello=False, sella=False, corda=None, freccia=None, mano=None, da=None, intero=None, terra=None, fino=None):
+def gesto(nome, arma, segni=(), scia=None, libero=None, anello=False, sella=False, corda=None, freccia=None, mano=None, da=None, intero=None, terra=None, fino=None, catena=False):
     """Dichiara un gesto.  segni: quando arriva a segno (secondi; uno o più)   scia: [da, a] in cui l'arma lascia la scia   libero: da quando se ne può
     fare un altro (se non lo si dice: ultimo segno + 0,35)   anello: gira finché serve (guardie, `lancio`)   sella: solo dalla vita in su, seduti
     corda: [da, a] in cui la mano tiene la corda dell'arco   freccia: da quando la freccia è in mano (prima della corda)
@@ -23,9 +23,10 @@ def gesto(nome, arma, segni=(), scia=None, libero=None, anello=False, sella=Fals
     intero: fino a quell'istante comanda anche le gambe pure se chi gioca cammina (scatti, salti, giri su sé stessi)
     terra: quando il ferro batte a terra, se non è lo stesso istante in cui arriva a segno: polvere, sassi e tonfo partono lì
     fino: fin dove arriva, in metri dal centro della figura a scala 1; chi sta più in là il gioco lo colpisce con `NOME_lungo`"""
+    # catena: comincia dove finisce il gesto prima di lui, non dalla guardia (i controlli lo sanno)
     def dentro(f):
         GESTI[nome] = dict(fn=f, arma=arma, segni=[round(float(x), 3) for x in segni], scia=scia, libero=libero, anello=anello, sella=sella,
-                           corda=corda, freccia=freccia, mano=mano, da=da, intero=intero, terra=terra, fino=fino, file=os.path.basename(f.__code__.co_filename))
+                           corda=corda, freccia=freccia, mano=mano, da=da, intero=intero, terra=terra, fino=fino, catena=catena, file=os.path.basename(f.__code__.co_filename))
         return f
     return dentro
 

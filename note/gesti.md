@@ -194,3 +194,10 @@ manca al più una spanna (alla guardia dei portali e al fabbro è stata accorcia
 ## Un gesto per ogni Via (26 dicembre)
 Otto gesti nuovi per le otto Vie: `folgorata`, `scossa_monte`, `frana`, `monte_cade` (in `lama.py`), `richiamo` (`ombra.py`), `primo_taglio`, `vena_aperta`, `marea_rossa` (`mietitore.py`). Le altre tecniche nuove prendono in prestito un gesto
 già fatto: la tabella è `GESTO_COME` in `personaggio.gd` (cerchio di saette come il fendente, andana come il mulinello…). Un gesto disegnato apposta prende il posto del prestito appena lo si toglie dalla tabella.
+
+## I colpi in catena della Lama (26 dicembre)
+La regola «parte e finisce in guardia» serve ad attaccare due gesti qualsiasi, ma lo stesso colpo ripetuto ogni secondo tornava ogni volta in guardia: si vedeva la pausa. I colpi base della Lama ora sono anelli (`CATENE` e
+`incatena` in `personaggio.gd`): folgorata o squarcio → `strappo` → `calata`; martello_monte → `rimbalzo`. Dopo 1,9 s senza colpire si riparte dal primo.
+- Un anello si dichiara con `catena=True` in `@gesto`: comincia nella posa in cui finisce quello prima, e `controlla.py` non pretende la guardia. Lo strappo e la calata sono il secondo e il terzo attacco normale presi da metà
+  (`tempo` può partire da un istante qualsiasi: `[(0.24, 0.0), …]`), il rimbalzo è la chiusura della Carica.
+- Colpiscono prima (0,24-0,32 s contro 0,34-0,52) senza essere più veloci: è sparita la ricarica, non il peso.

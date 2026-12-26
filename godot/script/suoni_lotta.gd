@@ -228,6 +228,11 @@ func _fischio(chi: Entita, fra: float) -> void:
 
 
 ## Lo stesso per il colpo grosso che si carica: arriva fra `fra` secondi, se nel frattempo nessuno lo interrompe.
+func pietre_tornano(chi: Entita) -> void:
+	_suona("roccia", chi == _me(), _io(chi), -9.0, 1.15, 1, 0.0)
+	_suona("terra", chi == _me(), _io(chi), -7.0, 0.9, 1, 0.0)
+
+
 func lega(chi: Entita) -> void:
 	_suona("catena", false, chi.petto(), -6.0, 0.72, 1, 0.0)
 	_suona("aura_negromante", false, chi.petto(), -9.0, 0.8, 1, 0.05)
@@ -335,8 +340,10 @@ func tecnica(sk: Dictionary, s: Entita, d: Entita, m: Dictionary) -> void:
 	if String(sk.get("fx", "")) == "heal":
 		_cura_mia = Gesti.ora()
 	var voci: Array = CON_ARCO[id] if CON_ARCO.has(id) and arma_di(s) == "bow" else TECNICHE.get(id, [])
-	for v in voci:
-		_voce(v, s, lui, la)
+	# colpi in catena (Personaggio.CATENE): ognuno un filo più alto di quello prima, si sente che si sta salendo
+	var sale := 1.0 + 0.07 * (s.corpo as Personaggio).anello(id) if s.corpo is Personaggio else 1.0
+	for v: Array in voci:
+		_voce(v if sale == 1.0 or v.size() < 5 else [v[0], v[1], v[2], v[3], float(v[4]) * sale], s, lui, la)
 	if int(m.get("pot", 0)) == 1 and RISVEGLIATO.has(String(sk.get("cls", ""))):
 		var r: Array = RISVEGLIATO[String(sk.cls)]
 		_metti(0.10, r[0], s, lui, r[1], r[2])

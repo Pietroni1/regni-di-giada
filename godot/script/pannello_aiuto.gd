@@ -14,7 +14,7 @@ const PAGINE := [
 	["Combattere", "colpo", [
 		["Il bersaglio", "Un clic su un nemico, oppure {bersaglio} ({bersaglio_prec} per il precedente). {attacca} comincia l'attacco, che continua anche mentre cammini."],
 		["Pochi tasti, ognuno col suo mestiere", "<accumulo> *Colpi base*: sempre pronti, uno per un nemico solo e uno per i gruppi.\n<potente> *Colpo finale*: scarica quello che hai accumulato.\n<interr> *Interruzione*: quando sul nemico corre la barra arancione, spezza il suo lancio e lo stordisce.\n<scatto> *Scatto*: ti porta addosso al bersaglio, o via da lui.\n<aura> *Aura*, dal livello 8: si accende una volta e resta accesa.\n<risveglio> *Risveglio*, dal livello 12: per 12 secondi i colpi base cambiano forma e colpiscono di più."],
-		["Accumulare e scaricare", "Il colpo base su un nemico solo dà un punto: sono i segni sotto la tua barra. Il colpo finale li spende tutti, e per ognuno fa il 9% di danni in più."],
+		["Accumulare e scaricare", "Tieni premuto il tasto di un colpo base e si ripete, passando da sé al nemico dopo. Su un nemico solo dà un punto: sono i segni sotto la tua barra. Il colpo finale li spende tutti, e per ognuno fa il 9% di danni in più."],
 		["Risonanza", "Se il colpo base ad area prende tre nemici o più, il prossimo colpo finale li prende tutti. Il suo tasto lampeggia."],
 		["Occasione", "Il colpo finale lampeggia anche quando è gratuito e vale come a punti pieni: capita ogni tanto con un colpo base, sempre dopo aver interrotto un lancio e ogni cinque nemici abbattuti di fila."],
 		["Slancio e Serie", "Finché colpisci, lo *Slancio* cresce fino a cinque: più risorsa e colpi più rapidi. Abbattendo un nemico entro 7 secondi dal precedente cominci una *Serie*: corri sempre più veloce e ogni caduto accorcia di 2 secondi la ricarica dello scatto."],
@@ -26,7 +26,7 @@ const PAGINE := [
 	["Crescere", "coppa", [
 		["Missioni", "«!» sopra un abitante: ha una missione per te. «?»: puoi consegnargliene una. Le missioni aperte stanno a destra, sotto la minimappa, e il rombo d'oro sulla mappa indica dove andare. La Scrivana Mei affida ogni giorno tre o quattro incarichi adatti al tuo livello."],
 		["Attributi e tecniche", "A ogni livello arrivano punti da dare: gli attributi nella finestra del personaggio ({personaggio}), le tecniche in quella delle abilità ({abilita}). Ai livelli 5, 10, 15 e 20 di una tecnica cambia anche il suo effetto."],
-		["La Via", "Al livello 5 scegli una delle due Vie della tua classe: un colpo finale nuovo e una maestria che premia il tuo modo di combattere. La scelta è per sempre."],
+		["La Via", "Al livello 5 scegli una delle due Vie della tua classe: un colpo finale nuovo e una maestria che premia il tuo modo di combattere. Si cambia quando si vuole dal Maestro del villaggio, senza perdere niente."],
 		["Armi e armature", "Passando su un oggetto vedi se è meglio (▲) o peggio (▼) di quello che indossi. Nella borsa, una freccia verde segna i pezzi migliori dei tuoi e un velo rosso quelli che non puoi portare."],
 		["Il fabbro", "Potenzia armi e armature fino a +15. Fino a +3 non si rischia niente; dopo, se va male, il pezzo si rompe, a meno di proteggerlo con un Sigillo del Fabbro."],
 		["Gemme e pergamene", "Lasciale cadere sull'arma o sull'armatura. Tre gemme uguali si fondono in una più grande col clic destro."],

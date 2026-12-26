@@ -71,6 +71,16 @@ var detto_caduto := ""               # … e che cosa dice la schermata a chi è
 var falo_morte := ""                 # il fuoco a cui si può rinascere (dal messaggio `dead`; "" = nessuno)
 var effetti_bersagli: Dictionary = {}   # id → { nome effetto: millisecondi di fine } (ferite, veleni, marchi, stordimenti)
 var lanci_nemici: Dictionary = {}  # id → { nome, fine, durata }: lanci in corso di mostri e giocatori nemici (da interrompere)
+var voglia: Dictionary = {}        # la tecnica premuta correndo verso un nemico ancora un passo troppo lontano: {sid, id, fino}
+var in_lotta := {}                 # id del nemico → quando ha dato o preso l'ultimo colpo con noi
+var _spinta := 0.0                 # un colpo ci ha appena portati via
+var _apre := 0.0
+var _orma := Vector3.INF
+var tenendo := false               # la tecnica la sta chiedendo il tasto tenuto premuto, non un clic
+var _tenuto_i := -1
+var _tenuto_da := 0.0
+var _ripetuto := 0.0
+var _vado := Vector2.ZERO          # da che parte si sta camminando coi tasti
 var coda: Dictionary = {}          # tecnica premuta poco prima che fosse pronta: { sid, quando }
 var attacco_auto_id := 0           # nemico su cui l'attacco automatico continua anche camminando (WASD)
 var morto_da := 0.0
@@ -423,6 +433,7 @@ func _su_v(m: Dictionary) -> void:
 		_butta(caduti[i], i)
 	for id in m.get("r", []):
 		lanci_nemici.erase(int(id))
+		in_lotta.erase(int(id))
 		var e3: Entita = ents.get(int(id))
 		if e3 != null:
 			if bersaglio == e3:
@@ -702,6 +713,10 @@ func _su_fx(m: Dictionary) -> void:
 	match String(m.get("k", "")):
 		"hit":
 			if d != null:
+				if s == me and d.tipo == "m":
+					in_lotta[d.id] = ora()
+				elif d == me and s != null and s.tipo == "m":
+					in_lotta[s.id] = ora()
 				_su_colpo(m, s, d)
 		"auto":
 			if s != null and s != me and s.corpo != null and not s.corpo.impegnato():
@@ -723,9 +738,15 @@ func _su_fx(m: Dictionary) -> void:
 				s.guarda(d)
 			var aspetta := 0.0
 			if s.corpo != null:
+				if s.corpo is Personaggio:
+					(s.corpo as Personaggio).incatena(String(sk.id))
 				aspetta = lotta.aspetta(String(sk.id), s)
 				if m.has("fx") and m.has("tx") and int(m.get("tira", 0)) != 1:      # (l'Uncino sposta chi è preso, non chi lancia)
 					_scatto(s, sk, m, aspetta)
+					if int(m.get("pa", 0)) == 1:
+						ViaLama.porta(fx, s, String(io.get("via", "")) if s == me else String(s.info.get("via", "")), m)
+						if s == me:
+							_spinta = 1.0
 				if int(m.get("ally", 0)) != 1:             # chi riceve l'aura o lo scudo di un altro non fa il gesto
 					s.corpo.tecnica(String(sk.id), String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"])
 			if aspetta > 0.02:
@@ -815,6 +836,10 @@ func _su_fx(m: Dictionary) -> void:
 			# le pietre che girano attorno a chi segue la Via della Montagna (vie_lama.gd)
 			if s != null:
 				ViaLama.Pietre.di_quante(s, int(m.get("n", 0)))
+		"tornano":                         # le pietre della Frana rotolano indietro (server/vie.js)
+			if s != null:
+				ViaLama.tornano(fx, s, Dati.suolo(float(m.x), float(m.z)), int(m.get("n", 1)))
+				lotta.pietre_tornano(s)
 		"risveglio":
 			if s != null:
 				lotta.risveglio(s, String(m.get("a", "")))
@@ -1364,9 +1389,36 @@ func prossimo_bersaglio(verso: int = 1) -> void:
 
 func portata(sk: Dictionary) -> float:
 	var r = sk.get("range")
-	if r == null or (r is String and r == "weapon"):
-		return float(io.get("range", 2.5))
-	return float(r)
+	var arma := float(io.get("range", 2.5)) if r == null or (r is String and r == "weapon") else float(r)
+	return maxf(arma, float(sk.get("porta", 0.0)))      # `porta`: il colpo ci porta da solo addosso al nemico (la Lama)
+
+
+## Il nemico su cui va il prossimo colpo: quello scelto finché è vivo, per quanto sia lontano; caduto lui, fra chi sta già combattendo con noi il più comodo — vicino, e dalla parte in cui si
+## sta andando. Un branco che dorme non si sveglia per sbaglio (null).
+func scorre_su(sk: Dictionary) -> Entita:
+	var fin_qui := portata(sk) - 0.3
+	if ostile(bersaglio):
+		return bersaglio
+	var verso := _vado if _vado != Vector2.ZERO else Vector2(sin(me.r), cos(me.r))
+	var meglio: Entita = null
+	var punti := INF
+	for e: Entita in ents.values():
+		if not ostile(e):
+			continue
+		var d := Vector2(e.x - me.x, e.z - me.z)
+		var lontano := d.length() - e.raggio
+		if lontano > fin_qui:
+			continue
+		if ora() - float(in_lotta.get(e.id, -INF)) > 9000.0:
+			# non ci siamo ancora scambiati un colpo: vale se ci sta addosso o ci corre incontro, non se bada ai fatti suoi; un obelisco mai
+			var ci_viene := e.velocita > 2.5 and Vector2(sin(e.r), cos(e.r)).dot(-d.normalized()) > 0.7
+			if Dati.MOBS.get(String(e.info.get("ty", "")), {}).get("stone", false) or not (lontano < 4.5 or ci_viene):
+				continue
+		var p := lontano + 5.0 * (1.0 - d.normalized().dot(verso))
+		if p < punti:
+			punti = p
+			meglio = e
+	return meglio
 
 
 func livello_tecnica(sid: String) -> int:
@@ -1436,7 +1488,13 @@ func usa_tecnica(sid: String) -> void:
 	var tipo := String(sk.get("type", ""))
 	var id_b = null
 	if tipo in ["strike", "aoe_target", "debuff", "taunt", "cavalca"]:
+		if sk.has("porta") or tenendo:
+			var altro := scorre_su(sk)
+			if altro != null:
+				bersaglio = altro
 		if not ostile(bersaglio):
+			if tenendo:                    # il tasto tenuto premuto non va a svegliare nessuno
+				return
 			bersaglio = ostile_vicino()
 		if bersaglio == null:
 			hud.avvisa("Nessun bersaglio", true)
@@ -1444,12 +1502,21 @@ func usa_tecnica(sid: String) -> void:
 		var d := Vector2(bersaglio.x - me.x, bersaglio.z - me.z).length() - bersaglio.raggio
 		if d > portata(sk) - 0.25:
 			intento = {"tipo": "tecnica", "id": bersaglio.id, "sid": sid}
+			voglia = {"sid": sid, "id": bersaglio.id, "fino": adesso + 900.0}
 			return
+		voglia = {}
 		me.guarda(bersaglio)
 		id_b = bersaglio.id
 		# le tecniche a cavallo a distanza (o che attraversano il bersaglio) si lanciano galoppando: non ci si butta in mischia
 		if not (sk.get("mount", false) and (not sk.get("dash", false) or sk.has("oltre"))):
 			intento = {"tipo": "attacco", "id": bersaglio.id}
+	elif sk.has("porta"):                    # un colpo tutto attorno a sé che prima entra in mezzo a loro
+		var chi := scorre_su(sk)
+		if chi != null:
+			bersaglio = chi
+			id_b = chi.id
+		elif tenendo:
+			return
 	elif bersaglio != null:
 		id_b = bersaglio.id
 	if float(sk.get("cast", 0.0)) > 0.0:        # fino alla risposta del server niente attacco normale: durante un lancio lo rifiuta, e il giro andrebbe perso
@@ -1656,6 +1723,46 @@ func _colpisci() -> void:
 		lotta.gesto(me, me.corpo.attacca())
 
 
+## Una tecnica premuta mentre si corre, un passo troppo lontano: parte da sola appena il nemico è a portata (prima il tasto andava perso).
+func _voglia_in_corsa(t: float) -> void:
+	if voglia.is_empty():
+		return
+	var e: Entita = ents.get(int(voglia.id))
+	if t > float(voglia.fino) or e == null or not ostile(e):
+		voglia = {}
+		return
+	if Vector2(e.x - me.x, e.z - me.z).length() - e.raggio <= portata(Dati.SKILLS[String(voglia.sid)]) - 0.25:
+		var sid := String(voglia.sid)
+		voglia = {}
+		bersaglio = e
+		usa_tecnica(sid)
+
+
+## Un colpo base si ripete finché si tiene premuto il suo tasto. I finali e le mosse no: quelli si decidono.
+func _ripete(t: float) -> void:
+	tenendo = false
+	if hud.chat_attiva() or int(io.get("mounted", 0)) == 1 or int(io.get("dead", 0)) == 1 or stordito_fino > t:
+		_tenuto_da = 0.0
+		return
+	var qb: Array = barra()
+	for i in mini(qb.size(), 10):
+		if not (qb[i] is Dictionary) or qb[i].get("k") != "s" or not Tasti.premuto("barra_%d" % (i + 1)):
+			continue
+		var sk: Dictionary = Dati.SKILLS.get(String(qb[i].id), {})
+		if String(sk.get("ruolo", "")) != "accumulo":
+			continue
+		if _tenuto_i != i or _tenuto_da == 0.0:
+			_tenuto_i = i
+			_tenuto_da = t
+		if t - _tenuto_da > 280.0 and coda.is_empty() and lancio.is_empty() and gcd_fine - t < 90.0 and t - _ripetuto > 120.0:
+			_ripetuto = t
+			tenendo = true
+			usa_tecnica(String(sk.id))
+			tenendo = false
+		return
+	_tenuto_da = 0.0
+
+
 ## Attacco automatico che non si spegne camminando: se si è già ingaggiato il bersaglio e lo si ha a portata,
 ## si continua a colpirlo anche muovendosi con i tasti (il colpo prende solo la parte alta del corpo).
 func _attacco_in_movimento(t: float) -> void:
@@ -1691,6 +1798,7 @@ func _process(dt: float) -> void:
 		var in_coda := String(coda.sid)
 		coda = {}
 		usa_tecnica(in_coda)
+	_ripete(t)
 	var dir := Vector2.ZERO
 	var bloccato := int(io.get("dead", 0)) == 1 or stordito_fino > t
 	if not bloccato:
@@ -1711,8 +1819,11 @@ func _process(dt: float) -> void:
 		if avanti != 0.0 or lato != 0.0:
 			intento = {}
 			dir = Vector2(-sin(yaw) * avanti + cos(yaw) * lato, -cos(yaw) * avanti - sin(yaw) * lato).normalized()
+			_vado = dir
 			_attacco_in_movimento(t)
+			_voglia_in_corsa(t)
 		else:
+			_vado = Vector2.ZERO
 			dir = _segui_intento(t)
 	var vel := float(io.get("spd", 6.0)) * (0.5 if lento_fino > t else 1.0)
 	if dir != Vector2.ZERO:
@@ -1784,7 +1895,25 @@ func _distanza_libera(centro: Vector3) -> float:
 	return distanza
 
 
+## La Lama a Slancio pieno: la visuale si apre un poco mentre si corre, e di più nell'istante in cui un colpo la porta via; a terra resta il segno dei passi.
+func _corre(dt: float) -> void:
+	_spinta = move_toward(_spinta, 0.0, dt * 3.2)
+	var pieno: bool = classe == "lama" and int(io.get("sl", 0)) >= int(Dati.gioco.SLANCIO.max) and me.velocita > 2.0
+	_apre = lerpf(_apre, 1.0 if pieno else 0.0, 1.0 - exp(-dt * 3.0))
+	cam.fov = 60.0 + 4.0 * _apre + 5.0 * smoothstep(0.0, 1.0, _spinta)
+	if not pieno or me.sella > 0:
+		_orma = Vector3.INF
+		return
+	var qui := me.global_position
+	if _orma == Vector3.INF or _orma.distance_to(qui) > 6.0:
+		_orma = qui
+	elif _orma.distance_to(qui) > 1.7:
+		ViaLama.passo_di_corsa(fx, qui, _orma, String(io.get("via", "")))
+		_orma = qui
+
+
 func _visuale(_dt: float) -> void:
+	_corre(_dt)
 	# mentre compare un Esattore la visuale si abbassa e guarda lui, un poco sopra la testa di chi gioca (apparizioni.gd)
 	var scena := smoothstep(0.0, 1.0, apparizioni.quanto) if apparizioni != null else 0.0
 	var pitch_mio := pitch

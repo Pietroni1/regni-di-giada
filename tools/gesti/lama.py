@@ -581,6 +581,27 @@ def folgorata():
     return trema(m, 0.36, 0.62, 0.9)
 
 
+# ------------------------------------------------------------------ la catena (26 dicembre: «voglio flow flow flow»)
+# Il colpo base della Lama non è più lo stesso gesto ogni secondo: ognuno comincia dove quello prima è finito, senza passare dalla guardia (`CATENE` in personaggio.gd). Fulmine e chi non ha
+# ancora la Via: folgorata (o squarcio) → strappo → calata. Montagna: martello_monte → rimbalzo.
+@gesto('strappo', A, segni=[0.26], scia=[0.15, 0.40], libero=0.60, catena=True)
+def strappo():
+    """La spada è già a sinistra: torna indietro larga, a strappo, e apre il petto. È il rovescio dell'attacco normale (spada_2) senza la strada per arrivare sul fianco."""
+    return spada_2().tempo([(0.24, 0.0), (0.36, 0.11), (0.43, 0.18), (0.51, 0.26), (0.61, 0.36), (0.75, 0.50), (0.96, 0.74), (1.22, 1.02)])
+
+
+@gesto('calata', A, segni=[0.32], scia=[0.20, 0.44], libero=0.68, catena=True)
+def calata():
+    """La spada è a destra e alta: gira dietro la schiena senza fermarsi e cala davanti a due mani. È il terzo colpo normale (spada_3) preso da metà."""
+    return spada_3().tempo([(0.20, 0.0), (0.33, 0.145), (0.42, 0.24), (0.50, 0.32), (0.59, 0.41), (0.72, 0.54), (1.22, 1.04)])
+
+
+@gesto('rimbalzo', A, segni=[0.24], scia=[0.13, 0.38], libero=0.60)
+def rimbalzo():
+    """Il martello ha battuto a terra e la spada rimbalza: risale di traverso da sotto e solleva il nemico. È il taglio che chiude la Carica."""
+    return carica().tempo([(0.0, 0.0), (0.09, 0.08), (0.17, 0.165), (0.245, 0.24), (0.345, 0.35), (0.46, 0.50), (0.68, 0.76), (0.90, 1.0)])
+
+
 @gesto('scossa_monte', A, segni=[0.42], scia=[0.30, 0.43], libero=0.82, intero=0.56)
 def scossa_monte():
     """Scossa: la spada sale a due mani con la punta in giù, davanti al petto; un mezzo passo largo e la pianta nel suolo fra i piedi, con tutta la schiena.

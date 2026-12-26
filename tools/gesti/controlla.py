@@ -146,7 +146,7 @@ def esamina(nome):
             gravi.append('l\'anello non si chiude: %.0f°, %.1f cm' % (d, 100 * np.linalg.norm(m.p[0] - m.p[-1])))
     else:
         ossa = [k for k in M.PARTE_ALTA if '_' not in M.OSSA[k][6:] or not M.OSSA[k].startswith('hand_')] if voce['sella'] else [O[n] for n in GRANDI]
-        for f, quale in ((0, 'non parte'), (-1, 'non finisce')):
+        for f, quale in ((0, 'non parte'), (-1, 'non finisce'))[1 if voce.get('catena') else 0:]:
             rq, rp = (G.inizio(nome) if f == 0 else G.sella() if voce['sella'] else G.guardia(voce['arma'])).risolvi()
             d = np.degrees(np.linalg.norm(M.qlog(qm(qi(m.q[f][ossa]), rq[ossa])), axis=-1))
             b = 0 if voce['sella'] else np.linalg.norm(m.p[f] - rp) * 100

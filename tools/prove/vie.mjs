@@ -61,6 +61,36 @@ const danni = (sk, d) => colpi.filter((m) => m.k === 'hit' && m.sk === sk && (!d
 const somma = (l) => l.reduce((a, m) => a + m.v, 0);
 const fermi = (...l) => { for (const m of l) m.stunUntil = adesso + 1e6; };
 
+console.log('La Lama scorre');
+{
+  const p = chi('lama', 'fulmine'), a = nemico(X, Z + 8, p), m = nemico(X + 0.6, Z + 4, p), l = nemico(X, Z + 24, p);
+  fermi(a, m, l); colpi.length = 0;
+  usa(p, 'folgorata', a.id);
+  const sk = colpi.find((q) => q.k === 'sk' && q.sk === 'folgorata');
+  verifica('un colpo base porta addosso al nemico da 8 metri', Math.hypot(p.x - a.x, p.z - a.z) < 3 && sk && sk.pa === 1 && sk.co === 1, `a ${Math.hypot(p.x - a.x, p.z - a.z).toFixed(1)} m`);
+  verifica('di passaggio taglia chi sta sulla strada, e lo carica', danni('folgorata', m).length >= 1 && mondo.marchiDi(m, p) === 1);
+  verifica('chi è lontano resta lontano', (() => { const z = p.z; usa(p, 'folgorata', l.id); return p.z === z; })());
+  const media = (dz) => { let s = 0; for (let k = 0; k < 40; k++) { Object.assign(p, { x: a.x, z: a.z - dz }); mondo.togliMarchi(p, a); colpi.length = 0; usa(p, 'folgorata', a.id); s += danni('folgorata', a)[0].v; } return s / 40; };
+  const forte = media(8), piano = media(2);
+  verifica('arrivare di corsa paga', forte / piano > 1.14 && forte / piano < 1.26 && !colpi.find((q) => q.k === 'sk').pa, `${Math.round(forte)} contro ${Math.round(piano)}`);
+  Object.assign(p, { x: X, z: Z - 1 }); for (const e of [m]) mondo.remove(e); usa(p, 'cerchio_saette', a.id);
+  verifica('il Cerchio entra in mezzo a loro', Math.hypot(p.x - a.x, p.z - a.z) < 3);
+  p.pts = 5; p.cds.cavalca_fulmine = adesso + 14000; p.gcdUntil = 0; p.res = p.rmax; Object.assign(p, { x: a.x, z: a.z - 2 });
+  mondo.onSkill(p, 'lama_tuono', a.id);
+  verifica('la Lama del Tuono riporta pronto il Cavalcafulmine', Math.abs(p.cds.cavalca_fulmine - adesso - (14000 - 5 * 1400)) < 60, `${((p.cds.cavalca_fulmine - adesso) / 1000).toFixed(1)} s`);
+  p.slancio = 0; mondo.recalc(p); const v0 = p.speed; p.slancio = 5; mondo.recalc(p);
+  verifica('a Slancio pieno corre di più, e il tempo globale scende di un soffio', p.speed / v0 > 1.1 && mondo.gcdMs(p) < 900 && mondo.gcdMs(p) >= 850, `+${Math.round((p.speed / v0 - 1) * 100)}%, ${mondo.gcdMs(p)} ms`);
+  esce(p);
+  const q = chi('lama', 'montagna'), b = nemico(X, Z + 5, q); fermi(b);
+  q.pts = 5; q.gcdUntil = 0; q.res = q.rmax; mondo.onSkill(q, 'frana', b.id);
+  const subito = q.pts; passa(1.9);
+  verifica('dopo la Frana metà delle pietre torna indietro', subito === 0 && q.pts >= 3 && colpi.some((m) => m.k === 'tornano'), `${subito} poi ${q.pts}`);
+  esce(q);
+  const o = chi('ombra', 'pugnali'), d = nemico(X, Z + 8, o); fermi(d); const z = o.z; usa(o, 'colpo_rapido', d.id);
+  verifica('le altre classi restano come prima', o.z === z);
+  esce(o);
+}
+
 console.log('Via del Fulmine');
 {
   const p = chi('lama', 'fulmine'), a = nemico(X, Z + 2, p), b = nemico(X + 2.6, Z + 1.5, p), c = nemico(X - 2.6, Z + 1.5, p);

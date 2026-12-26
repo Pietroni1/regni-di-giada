@@ -43,6 +43,85 @@ static func presi(fx: Effetti, c: Dictionary, raggio := 6.0, massimo := 5) -> Ar
 	return out
 
 
+# ====================================================================== il colpo che porta dal nemico
+## La strada di un colpo che porta (`porta` in shared/data.js): chi segue il Fulmine la fa da folgore, la Montagna la solleva, gli altri tagliano l'aria. `co`: è arrivato di corsa, e ha tagliato
+## chi stava in mezzo.
+static func porta(fx: Effetti, s: Entita, via: String, m: Dictionary) -> void:
+	var a := Dati.suolo(float(m.fx), float(m.fz))
+	var b := Dati.suolo(float(m.tx), float(m.tz))
+	var strada := b - a
+	var lunga := strada.length()
+	if lunga < 1.0:
+		return
+	var yaw := atan2(strada.x, strada.z)
+	var corsa := int(m.get("co", 0)) == 1
+	match via:
+		"fulmine":
+			folgore(fx, a + Vector3(0, 0.9, 0), b + Vector3(0, 1.2, 0), 1.5 if corsa else 0.9, 0.28)
+			for i in range(int(lunga / 1.6)):                        # dove passa la terra resta accesa: scariche basse, una dopo l'altra
+				var p := a.lerp(b, (i + 0.5) / maxf(1.0, int(lunga / 1.6)))
+				fx._dopo(0.03 * i, fx.scintille.bind(p + Vector3(0, 0.15, 0), BIANCO, 6, 4.5, 0.34, -9.0, 0.11))
+				fx._dopo(0.03 * i, TecnicheDestriero._arco_elettrico.bind(fx, p + Vector3(0, 0.08, 0), p + strada.normalized().rotated(SU, randf_range(-1.2, 1.2)) * 1.3 + Vector3(0, 0.1, 0), CUORE, AZZURRO, 0.30, 0.035, 0.5, 1))
+		"montagna":
+			for i in range(int(lunga / 1.5)):
+				var p := a.lerp(b, (i + 0.6) / maxf(1.0, int(lunga / 1.5)))
+				var lato := strada.normalized().rotated(SU, PI * 0.5) * (0.6 if i % 2 == 0 else -0.6)
+				fx._dopo(0.035 * i, fx._lastra.bind(Dati.suolo(p.x + lato.x, p.z + lato.z), yaw + (0.6 if i % 2 == 0 else -0.6), 0.85, 0.55, deg_to_rad(-24.0), 0.30, 0.0, BRACE))
+				fx._dopo(0.035 * i, fx.polvere.bind(p, 0.7, 5))
+			fx._dopo(0.16, fx.scuoti.bind(0.18))
+		_:
+			fx.fumo(a + Vector3(0, 0.5, 0), Color(0.55, 0.52, 0.48), 5, 0.5, 0.5, 0.9, 0.3)
+	if corsa:
+		var mezzo := a.lerp(b, 0.6) + Vector3(0, 1.2, 0)
+		var tinta := AZZURRO if via == "fulmine" else BRACE if via == "montagna" else Color(1.0, 0.88, 0.66)
+		fx._dopo(0.08, fx.taglio.bind(mezzo, yaw, tinta, 2.4, 2.2, 0.24, randf_range(-0.6, 0.6)))
+		if s != null and s.corpo != null:
+			fx._dopo(0.05, fx.scintille.bind(mezzo, Color.WHITE.lerp(tinta, 0.4), 10, 8.0, 0.3, -10.0, 0.12))
+
+
+## Le pietre della Frana tornano da chi le ha scagliate: rotolano a balzi, sempre più bassi, e lo seguono se si muove.
+static func tornano(fx: Effetti, s: Entita, da: Vector3, n: int) -> void:
+	for i in range(n):
+		var mi := MeshInstance3D.new()
+		mi.mesh = RocceRotte.sasso(i + 3)
+		mi.material_override = RocceRotte.materiale(BRACE)
+		mi.set_instance_shader_parameter("acceso", 1.2)
+		mi.set_instance_shader_parameter("seme", randf())
+		mi.scale = Vector3.ONE * randf_range(0.42, 0.55)
+		fx.add_child(mi)
+		var parte := da + Vector3(randf_range(-1.4, 1.4), 0.0, randf_range(-1.4, 1.4))
+		mi.global_position = parte
+		var chi: WeakRef = weakref(s)
+		var storta := randf_range(-1.6, 1.6)
+		var t := mi.create_tween()
+		t.tween_interval(0.05 * i)
+		t.tween_method(func(k: float) -> void:
+			var e := chi.get_ref() as Entita
+			var fin := e.global_position if e != null else parte
+			var p := parte.lerp(fin, k) + (fin - parte).cross(SU).normalized() * storta * sin(k * PI)
+			mi.global_position = Dati.suolo(p.x, p.z) + SU * (0.25 + absf(sin(k * PI * 3.0)) * 1.1 * (1.0 - k) + 1.1 * k * k)
+			mi.rotate_x(0.35), 0.0, 1.0, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		t.tween_callback(mi.queue_free)
+	fx.schegge(da + Vector3(0, 0.3, 0), 6 + 2 * n, 5.0)
+	fx._dopo(0.5, func() -> void:
+		if is_instance_valid(s):
+			fx.polvere(s.global_position, 1.2, 8)
+			fx.scuoti(0.16))
+
+
+## A Slancio pieno la corsa si vede: a ogni passo resta qualcosa per terra, del genere della Via. Lo vede solo chi corre (gli altri non sanno quanto Slancio ha).
+static func passo_di_corsa(fx: Effetti, qui: Vector3, prima: Vector3, via: String) -> void:
+	match via:
+		"fulmine":
+			TecnicheDestriero._arco_elettrico(fx, prima + Vector3(0, 0.12, 0), qui + Vector3(0, 0.12, 0), CUORE, AZZURRO, 0.34, 0.030, 0.45, 1)
+			fx.scintille(qui + Vector3(0, 0.1, 0), BIANCO, 3, 2.5, 0.3, -7.0, 0.08)
+		"montagna":
+			fx.schegge(qui + Vector3(0, 0.1, 0), 2, 3.0)
+			fx.polvere(qui, 0.45, 3)
+		_:
+			fx.polvere(qui, 0.4, 3)
+
+
 # ====================================================================== Fulmine
 ## Un ramo di folgore da un punto all'altro: il tronco spesso, i rametti che si staccano, la scossa in fondo.
 static func folgore(fx: Effetti, a: Vector3, b: Vector3, grossa := 1.0, durata := 0.26) -> void:

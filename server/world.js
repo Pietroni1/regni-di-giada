@@ -3,7 +3,7 @@
 import {
   CLASSES, VIE, SKILLS, BUFFS, RESOURCES, ITEMS, MOBS, UPGRADE, SHOPS, NPC_ROLES, WEAPON_TYPES, GUARD_LINES,
   INV_SIZE, QB_SIZE, STACK_MAX, STAT_MAX, EQUIP_SLOTS, MAX_LEVEL, VIA_LEVEL, SKILL_MAX_POINTS, SKILL_MAX, BOOK_CHANCE,
-  PTS_MAX, COMBAT, dungeonWalkable, GCD_MS, GCD_MIN_MS, GCD_PIENO_MS, ritmo, MANI_NUDE, DATA_VERSION, MOUNT_SKILLS, HORSE, DUNGEON, AFFIXES, activeAffixes, weeklyAffixes, trialScale, keyChange, RARITIES, RARITY_WEIGHTS, BONUS_STATS, TIER_SCALE, GEM_TYPES, PROVE,
+  PTS_MAX, COMBAT, dungeonWalkable, GCD_MS, GCD_MIN_MS, GCD_PIENO_MS, ritmo, CORSA, MANI_NUDE, DATA_VERSION, MOUNT_SKILLS, HORSE, DUNGEON, AFFIXES, activeAffixes, weeklyAffixes, trialScale, keyChange, RARITIES, RARITY_WEIGHTS, BONUS_STATS, TIER_SCALE, GEM_TYPES, PROVE,
   expToNext, skillVal, upgradedStat, equipSlotOf, SLANCIO, BONUS_RISORSA, SUPREMA, SERIE, dellaVia, radiceDi, ritirata, alPosto,
 } from '../shared/data.js';
 import {
@@ -553,9 +553,23 @@ export class World {
   // tempo di lancio (`lancio`, in secondi) seguono la stessa regola: il lancio non finisce mai prima del tempo globale.
   ritmoTecnica(p, lancio = 0) {
     const base = Math.max(GCD_MS, lancio * 1000);
-    return ritmo(base, GCD_MIN_MS, base, Math.min(1 + p.haste / 100, base / GCD_PIENO_MS));
+    return ritmo(base, this.inCorsa(p) ? CORSA.gcdMin : GCD_MIN_MS, base, Math.min(1 + p.haste / 100, base / GCD_PIENO_MS));
   }
   gcdMs(p) { return this.ritmoTecnica(p).ms; }
+  // La Lama a Slancio pieno (CORSA, shared/data.js)
+  inCorsa(p) { return p.cls === 'lama' && p.slancio >= SLANCIO.max; }
+
+  // Un colpo che porta dal nemico (`porta`): se `t` è oltre la portata dell'arma chi colpisce gli scivola addosso, fermandosi davanti al primo muro. Torna i metri fatti.
+  siPorta(p, sk, t, fxd) {
+    const raggio = this.radiusOf(t), d = dist(p, t), lontano = (t.kind === 'player' ? Math.min(sk.porta, CORSA.arena) : sk.porta) + 2 + raggio;
+    if (d - raggio <= p.range - 0.3 || d > lontano) return 0;
+    const ang = Math.atan2(t.x - p.x, t.z - p.z), da = { x: p.x, z: p.z }, [ax, az] = this.arrivoScatto(p, t.x - Math.sin(ang) * (raggio + 1.4), t.z - Math.cos(ang) * (raggio + 1.4));
+    p.x = ax; p.z = az; p.r = ang;
+    this.touch(p);
+    this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: r2(p.r) });
+    Object.assign(fxd, { fx: r1(da.x), fz: r1(da.z), tx: r1(ax), tz: r1(az), pa: 1 });
+    return Math.hypot(ax - da.x, az - da.z);
+  }
 
   recalc(p) {
     const c = CLASSES[p.cls], s = p.ch.stats, L = p.lvl, eq = p.ch.equip;
@@ -599,7 +613,7 @@ export class World {
     p.haste = (b.hastePct || 0) + (g.haste || 0) + (p.slancio || 0) * SLANCIO.hastePct;
     ({ ms: p.aspd, peso: p.pesoColpo } = ritmo(arma.aspd, arma.min, arma.passo, 1 + p.haste / 100 + s.dex * 0.004));   // attacco normale: ogni quanto, e quanto pesa
     const spdSerie = Math.min(SERIE.velMax, (p.serie || 0) * SERIE.velPct);   // la serie di uccisioni fa correre
-    p.speed = 8 * (1 + (spdPct + (g.moveSpd || 0) + (b.spdPct || 0) + spdSerie) / 100) * (p.mounted && p.ch.horse ? HORSE.speed(p.ch.horse.lvl) : 1);
+    p.speed = 8 * (1 + (spdPct + (g.moveSpd || 0) + (b.spdPct || 0) + spdSerie + (this.inCorsa(p) ? CORSA.velPct : 0)) / 100) * (p.mounted && p.ch.horse ? HORSE.speed(p.ch.horse.lvl) : 1);
     p.monDmg = g.monDmg || 0; p.bossDmg = g.bossDmg || 0; p.aoeDmg = g.aoeDmg || 0;
     p.lifesteal = (g.lifesteal || 0) + (b.lifesteal || 0); p.dmgRed = Math.min(50, g.dmgRed || 0);
     p.expPct = (g.expPct || 0) + (b.expPct || 0); p.taelPct = (g.taelPct || 0) + (b.taelPct || 0); p.dropPct = (g.dropPct || 0) + (b.dropPct || 0);   // b: effetti dei luoghi (fuoco, santuario)
@@ -1586,7 +1600,7 @@ export class World {
     if (sk.sup && NOW() < (p.supAt || 0)) return { err: 'La Tecnica Suprema non è ancora pronta' };
     if (sk.ptsCost && p.pts < sk.ptsCost && !p.buffs.some(b => b.id === 'occasione')) return { err: `Servono ${sk.ptsCost} ${(CLASSES[p.cls].pts || {}).name || 'punti'}` };
     if (sk.spend && sk.type !== 'heal_aoe' && p.pts < (sk.minPts || 1)) return { err: `Servono almeno ${sk.minPts || 1} ${(CLASSES[p.cls].pts || {}).name || 'punti'}` };
-    const range = sk.range === 'weapon' ? p.range : (sk.range || 0);
+    const range = Math.max(sk.range === 'weapon' ? p.range : (sk.range || 0), sk.porta || 0);
     const target = tid ? this.ents.get(tid) : null;
     const suo = this.viaControlla(p, sk, target);
     if (suo) return suo;
@@ -1757,6 +1771,7 @@ export class World {
       return !((d.consume && d.consume.includes(sid)) || (sk.spend && d.consumeSpender));
     });
     const base = (sk.dmg === 'magic' ? p.matk : sk.dmg === 'hybrid' ? (p.atk + p.matk) * 0.55 : sk.dmg === 'best' ? Math.max(p.atk, p.matk) : p.atk) * (sk.mount ? 1 : COMBAT.scalaTecniche || 1);
+    let corsa = 0;          // i metri fatti da un colpo che porta dal nemico
     let areaAfflitti = 0;   // Ventaglio: +% per ogni nemico già afflitto dentro l'area
     if (sk.perAfflitto && target) {
       let k = 0;
@@ -1773,6 +1788,7 @@ export class World {
       if (mae.distanza && dist(p, tgt) > mae.distanza.m) pct += mae.distanza.pct;
       pct += this.viaPct(p, sk, tgt) + this.unicoPct(p, tgt);
       if (pietre) pct += sk.sbatte.pct * pietre;
+      if (corsa >= CORSA.m) pct += CORSA.pct;
       return pct;
     };
     // finale: su un bersaglio vale di più per ogni punto di Concentrazione; con la Risonanza colpisce tutti ma meno forte
@@ -1805,6 +1821,18 @@ export class World {
       eraSegnato: !!target && target.kind === 'mob' && this.marchiDi(target, p) > 0, eraFerito: !!target && target.kind === 'mob' && this.sanguina(p, target),
     };
     const dotDi = sk.dot && (sk.dot.tipo === 'sangue' && sk.via ? { id: 'ferita', dot: sk.dot } : sk);      // le ferite del Salasso sono una sola, da qualunque colpo vengano
+    if (sk.porta) {
+      // chi colpisce attorno a sé (`aoe_self`) entra in mezzo a loro: verso il bersaglio scelto, se attorno non ha già nessuno
+      const verso = target || (tid && this.ents.get(tid)) || null, qui = { x: p.x, z: p.z };
+      if (verso && this.canAttack(p, verso) && !(sk.type === 'aoe_self' && this.hostilesAround(p, p.x, p.z, sk.radius * 0.75).length)) corsa = this.siPorta(p, sk, verso, fxd);
+      if (corsa >= CORSA.m) {
+        fxd.co = 1;
+        const strada = this.hostilesLinea(p, qui.x, qui.z, p.x, p.z, CORSA.linea).filter(e => e !== verso && !(e.kind === 'mob' && (e.d.stone || (!e.aggro.has(p.id) && !e.d.dummy))));
+        scalaColpo = CORSA.lineaPct / 100;
+        for (const e of strada) { strikeOne(e, 1); if (sk.marca) this.mettiMarchi(p, e, 1, lvl); }
+        scalaColpo = 1;
+      }
+    }
     switch (sk.type) {
       case 'strike': {
         const partenza = { x: p.x, z: p.z };

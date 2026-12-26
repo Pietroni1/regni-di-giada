@@ -307,8 +307,8 @@ una mossa. Ora di comune restano **interruzione, scatto e aura**; colpi base, fi
 
 | Via | il suo motore | come si gioca |
 |---|---|---|
-| **Fulmine** (Lama, danni) | Statica: una carica per nemico, la folgore salta fra chi ne ha | si corre da uno all'altro (Cavalcafulmine), poi la Lama del Tuono cade su tutti i carichi; se uccidi, la Carica torna pronta |
-| **Montagna** (Lama, difensore) | cinque Pietre che girano attorno, ognuna −5% di danni presi | tenerle per reggere, scagliarle (Frana) o sbatterle a terra (Radici: stordisce e attira) |
+| **Fulmine** (Lama, danni) | Statica: una carica per nemico, la folgore salta fra chi ne ha | ogni colpo porta addosso al nemico; la Lama del Tuono cade su tutti i carichi e riporta pronto il Cavalcafulmine; se uccidi, la Carica torna pronta |
+| **Montagna** (Lama, difensore) | cinque Pietre che girano attorno, ognuna −5% di danni presi | tenerle per reggere, scagliarle (Frana: metà torna indietro) o sbatterle a terra (Radici: stordisce e attira) |
 | **Pugnali** (Ombra, danni) | Marchi che avvelenano, due se colpisci alle spalle | il Morso li fa scoppiare; se uccide, il contagio passa ai vicini |
 | **Arco** (Ombra, a distanza) | frecce che restano piantate, nei nemici e per terra | mettersi dalla parte giusta e richiamarle: tornano trapassando chi sta in mezzo |
 | **Messe** (Mietitore, danni) | sotto il 30% di vita un nemico è «maturo» | indebolire tutto il branco, poi un giro solo: la Decapitazione uccide i maturi e ridà Sangue e Teschi |
@@ -332,3 +332,19 @@ una mossa. Ora di comune restano **interruzione, scatto e aura**; colpi base, fi
   Colosso Ardente in tre: 109-150 s. Omote in tre: 242 s con due danni e un Ossario, 529 s con Montagna, Salasso e Trapasso. Giardino +4: 2:43 e 4:13, nessun caduto.
 - **Una misura di farming da sola non dice niente**: da un giro all'altro cambia anche del 15% (Messe: 42, 44, 47, 56). Messe e Pugnali sembravano calate di un quinto; con quattro misure a testa sono pari a prima. Almeno tre, e si guarda
   l'esperienza al minuto, che balla meno delle uccisioni.
+
+## La Lama scorre (26 dicembre, notte)
+L'autore, dopo aver giocato: «il Negromante è bello, il war[rior] non mi piace, voglio flow flow flow». Che cosa la inceppava: un tasto premuto correndo, col nemico un passo troppo lontano, andava perso; fra un nemico e l'altro ci si
+arrivava a piedi (scatti da 12-14 secondi); il colpo base era sempre lo stesso gesto. Il danno al secondo **non è cambiato**, è cambiato come ci si muove.
+- **Il colpo porta dal nemico** (`porta`, metri, su colpi base e finali della Lama; `World.siPorta`): oltre la portata dell'arma si scivola addosso al bersaglio, fermandosi al primo muro. 9 m il Fulmine, 7 la Montagna e chi non ha
+  ancora la Via; contro altri giocatori 4,5. I colpi tutt'attorno entrano in mezzo a loro, se intorno non c'è già nessuno.
+- **Di corsa** (`CORSA` in `shared/data.js`): da almeno 3 m il colpo fa il 20% in più e taglia (30%) chi sta sulla strada, lasciandogli la Statica. Solo chi sta già combattendo: un branco che dorme non si sveglia per sbaglio.
+- **Slancio pieno**, solo la Lama: corre il 15% in più e il tempo globale scende a 870 ms (non di più: mezzo secondo l'autore l'aveva bocciato). La visuale si apre un poco, a terra restano scariche o sassi.
+- **Fulmine**: ogni Statica spesa dalla Lama del Tuono toglie 1,4 s al Cavalcafulmine, ogni nemico ucciso 1: torna ogni 3-6 secondi invece di 14. **Montagna**: 1,7 s dopo una Frana metà delle pietre torna rotolando, e ogni pietra
+  scagliata toglie un secondo alle Radici.
+- **Nel client** (`gioco.gd`), per tutte le classi: un colpo base **si ripete tenendo premuto il tasto** (finali e mosse no: quelli si decidono); una tecnica premuta correndo un passo troppo lontano parte appena il nemico è a portata
+  (`voglia`, 0,9 s). Per la Lama il bersaglio passa da sé al nemico più comodo fra quelli già in lotta (`scorre_su`): vicino, e dalla parte in cui si va.
+- **Gesti in catena** (`Personaggio.CATENE`): ogni colpo comincia dove quello prima è finito; anche il suono sale di un filo a ogni anello. Vedi `note/gesti.md`.
+- **Misure** (tre a testa). Uccisioni al minuto, terre di mezzo e Distesa: Fulmine 69 e 60 (era 64 e 55), Montagna 61 e 51 (57 e 49). Su un boss che sta fermo 2062 e 1455 al secondo (2015 e 1335). Appena fatta uccideva il 20% in più:
+  camminando meno rendeva di più, perciò sono scesi il Cerchio, il Cavalcafulmine e il tuono sugli altri carichi, non i colpi sul bersaglio.
+- Prova: `node tools/prove/vie.mjs` («La Lama scorre»). Nel copione `tieni 87,49 3` tiene giù W e 1 per tre secondi.

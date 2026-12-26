@@ -969,6 +969,8 @@ func scatto(s: Entita, sk: Dictionary, m: Dictionary, aspetta: float) -> void:
 		resta_indietro(s, sk, m, aspetta)
 		return
 	var tempo := SCATTO_SELLA if s.sella > 0 else SCATTO
+	if int(m.get("pa", 0)) == 1:                 # un colpo che porta dal nemico: un passo corto dura meno di uno lungo
+		tempo = clampf(strada * 0.024, 0.10, 0.20)
 	if BALZI.has(String(sk.id)):
 		var b: Array = BALZI[String(sk.id)]
 		tempo = b[0]
