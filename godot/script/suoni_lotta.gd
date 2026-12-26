@@ -228,6 +228,11 @@ func _fischio(chi: Entita, fra: float) -> void:
 
 
 ## Lo stesso per il colpo grosso che si carica: arriva fra `fra` secondi, se nel frattempo nessuno lo interrompe.
+func lega(chi: Entita) -> void:
+	_suona("catena", false, chi.petto(), -6.0, 0.72, 1, 0.0)
+	_suona("aura_negromante", false, chi.petto(), -9.0, 0.8, 1, 0.05)
+
+
 func fischio_carica(chi: Entita, fra: float) -> void:
 	get_tree().create_timer(maxf(0.01, fra - 0.3)).timeout.connect(func() -> void:
 		if is_instance_valid(chi) and not chi.morto and gioco.lanci_nemici.has(chi.id):

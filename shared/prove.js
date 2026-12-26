@@ -21,6 +21,16 @@
 
 import { PIANTE_INCURSIONI } from './incursioni.js';
 
+// Chi tiene insieme il branco. In ogni Prova c'è un mostro da abbattere per primo: finché è in piedi, i compagni del suo branco (non gli altri come lui) sono più difficili.
+//   velo       subiscono `meno` danni diretti (ferite e veleni ci passano sotto)
+//   mantice    colpiscono `danni` volte più forte e fra un colpo e l'altro aspettano `fretta` volte il solito
+//   riaccende  dopo `ms` di lancio, che si può interrompere, rialza con `vita` della loro vita quelli caduti; ognuno una volta sola. Ci riprova ogni `ogni`
+export const LEGAMI = {
+  lanterna_cripta: { tipo: 'velo', meno: 0.4, dice: 'Le Lanterne Insonni stendono un velo sui compagni: abbattile per prime.' },
+  spirito_fornace: { tipo: 'mantice', danni: 1.5, fretta: 0.6, dice: 'Gli Spiriti della Fornace attizzano i compagni, che colpiscono più forte: spegnili per primi.' },
+  lume_senza_nome: { tipo: 'riaccende', ms: 4000, ogni: 7000, vita: 0.6, nome: 'Riaccende i caduti', dice: 'I Lumi dei Senza Nome riaccendono chi cade: interrompili, o abbattili per primi.' },
+};
+
 // Muri dai bordi delle stanze, tolti i tratti che stanno dentro un'altra stanza. [x1, z1, x2, z2] orizzontali o verticali.
 export function muriDaStanze(stanze) {
   const muri = [];

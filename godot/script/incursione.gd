@@ -904,6 +904,11 @@ func _su_vinta(m: Dictionary) -> void:
 	_strato.add_child(_esci)
 
 
+## Il conto è chiuso: resta solo da tornare al villaggio.
+func finita() -> bool:
+	return _finita
+
+
 # ------------------------------------------------------------------ a ogni fotogramma
 func _process(dt: float) -> void:
 	if gioco == null or gioco.me == null:

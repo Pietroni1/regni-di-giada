@@ -618,6 +618,8 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 		colore = Color(1.0, 0.8, 0.25)
 	if veleno:
 		colore = Color(0.75, 0.9, 0.45) if mio else Color(0.7, 0.7, 0.7)
+	elif int(m.get("ve", 0)) == 1:          # sotto il velo di una Lanterna: il colpo entra a metà, e si vede
+		colore = Color(0.72, 0.62, 1.0)
 	if d == me and v == 0 and int(m.get("ab", 0)) > 0:
 		hud.numero(dove, "assorbito", Color(0.6, 0.95, 0.8), 0.8, "assorbito")
 	elif mio or d == me or v > 0:
@@ -842,6 +844,30 @@ func _su_fx(m: Dictionary) -> void:
 		"castend":
 			if s != null and s != me and s.corpo != null:
 				s.corpo.smetti()
+		"legame":                          # chi tiene insieme un branco delle Prove, e chi tiene (legame.gd)
+			if s != null:
+				var a := (m.get("d", []) as Array).map(func(q: Variant) -> Entita: return ents.get(int(q))).filter(func(q: Variant) -> bool: return q != null)
+				var nuovo := s.get_node_or_null("legame") == null
+				if Legame.metti(self, s, String(m.ti), a, float(m.get("ms", 4000))) != null and nuovo and not a.is_empty():
+					lotta.lega(s)
+		"balzo":                           # chi tiene insieme il branco salta alle spalle degli altri
+			if s != null:
+				var da := Vector2(float(m.x), float(m.z))
+				s.bx = float(m.tx)
+				s.bz = float(m.tz)
+				s.x = s.bx
+				s.z = s.bz
+				s.scatta(da, 0.42, 2.2)
+				fx.fumo(Dati.suolo(da.x, da.y) + Vector3(0, 0.6, 0), Color(0.10, 0.09, 0.13), 7, 0.6, 0.7, 1.1, 0.6)
+				lotta.lega(s)
+		"riaccende":                       # un Lume richiama i caduti: il filo va fin dove stanno, e quando finisce si rialzano
+			if s != null:
+				var posti := (m.get("p", []) as Array).map(func(q: Array) -> Vector3: return Dati.suolo(float(q[0]), float(q[1])))
+				var l := Legame.metti(self, s, "riaccende", posti, float(m.get("ms", 4000)) + 200.0, "richiamo")
+				if l != null:
+					l.finche_lancia = true
+					_ondate.append({"quando": ora() + float(m.get("ms", 4000)), "chi": s})
+					lotta.lega(s)
 		"mcast":
 			if s != null:
 				var ms := float(m.get("ms", 2000))

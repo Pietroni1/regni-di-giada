@@ -8,16 +8,17 @@
 //
 //   node tools/sim/prova.mjs [--prova giardino|cripta|forgia] [--vie fulmine,arco,ossario] [--livello 45]
 //                            [--sigillo 2] [--variante 0] [--velocita 3] [--ripeti 1] [--porte 3970-3975] [--verboso]
+//                            [--distratti] (non abbattono per primo chi tiene insieme il branco, e non interrompono)
 //
 // Riporta: esito, tempo contro il limite, forze, morti, ginseng, e il diario (quando è caduto ogni branco, il boss).
 // Il bot ha latenza zero e non sbaglia rotazione: i giocatori veri ci metteranno di più (contare un 30-50% in più).
 import { performance } from 'node:perf_hooks';
 import { Bot, avviaServer, usaPorte } from './farming.mjs';
 import { MOBS, SKILLS, VIE, PROVE } from '../../shared/data.js';
-import { PIANTE, componiPianta, grafoStanze, prossimoPasso, calpestabile, vistaLibera } from '../../shared/prove.js';
+import { LEGAMI, PIANTE, componiPianta, grafoStanze, prossimoPasso, calpestabile, vistaLibera } from '../../shared/prove.js';
 
 function opzioni(argv) {
-  const o = { prova: 'giardino', vie: ['fulmine', 'arco', 'ossario'], livello: 0, sigillo: 2, variante: 0, velocita: 3, ripeti: 1, porte: null, verboso: false };
+  const o = { prova: 'giardino', vie: ['fulmine', 'arco', 'ossario'], livello: 0, sigillo: 2, variante: 0, velocita: 3, ripeti: 1, porte: null, verboso: false, distratti: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = () => argv[++i];
     switch (a) {
@@ -30,6 +31,7 @@ function opzioni(argv) {
       case '--ripeti': o.ripeti = Math.max(1, parseInt(v(), 10) || 1); break;
       case '--porte': o.porte = v(); break;
       case '--verboso': o.verboso = true; break;
+      case '--distratti': o.distratti = true; break;
       default: console.error(`Opzione sconosciuta: ${a}`); process.exit(1);
     }
   }
@@ -86,7 +88,7 @@ class BotProva extends Bot {
   constructor(via, opt, porta, k, giro) {
     super(via, 'selva', { ...opt, bonus: 0, minuti: 1 }, porta);
     this.utente = 'prova' + k; this.nome = 'Pr' + k + via.slice(0, 7);
-    this.giro = giro; this.k = k;
+    this.giro = giro; this.k = k; this.distratti = opt.distratti;
     this.png = new Map(); this.dg = null; this.dgStart = null; this.party = null; this.invito = false; this.fuori = false;
     this.schiva = null; this.lanci = new Map(); this.notizie = [];
     this.interr = Object.values(SKILLS).find((s) => s.interrupt && s.cls === VIE[via].cls && !s.via) || null;
@@ -134,6 +136,12 @@ class BotProva extends Bot {
       for (const [id, q] of this.mob) if (q.ty === sc.add && q.hp > 0) { const d = Math.hypot(q.x - this.pos.x, q.z - this.pos.z); if (d < bd) { bd = d; best = id; } }
       if (best) return best;
     }
+    // poi chi tiene insieme il branco (LEGAMI): un gruppo che ha letto l'avviso lo abbatte per primo; --distratti: chi capita
+    if (!this.distratti) {
+      let best = 0, bd = 20;
+      for (const [id, q] of this.mob) if (LEGAMI[q.ty] && this.eligibile(q)) { const d = Math.hypot(q.x - this.pos.x, q.z - this.pos.z); if (d < bd) { bd = d; best = id; } }
+      if (best) return best;
+    }
     return super.scegliBersaglio(ora);
   }
   camminaVerso(x, z, ora) {
@@ -168,7 +176,7 @@ class BotProva extends Bot {
       else { this.camminaVerso(this.schiva.x, this.schiva.z, ora); return; }
     }
     // interrompe il primo lancio a portata
-    if (this.interr && (this.cds[this.interr.id] || 0) <= ora && (this.blocco[this.interr.id] || 0) <= ora) {
+    if (this.interr && !this.distratti && (this.cds[this.interr.id] || 0) <= ora && (this.blocco[this.interr.id] || 0) <= ora) {
       for (const [id, fino] of this.lanci) {
         const q = this.mob.get(id);
         if (!q || q.hp <= 0 || fino < ora) { this.lanci.delete(id); continue; }

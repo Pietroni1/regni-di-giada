@@ -4,14 +4,18 @@
 //    attuale; quando una porta si apre la definizione si ricompone e i giocatori ricevono lo stato nuovo;
 //  - i muri valgono per tutti: passi dei giocatori (onMove), scatti (arrivoScatto), mostri (cammino per stanze, vista
 //    libera per accorgersi e per colpire), nascite e teletrasporti (punto libero più vicino);
-//  - leve, Braciere del Ritorno (chi cade rinasce più avanti), trappole a tempo, scrigno del tesoro.
+//  - leve, Braciere del Ritorno (chi cade rinasce più avanti), trappole a tempo, scrigno del tesoro;
+//  - chi tiene insieme il branco (LEGAMI): il velo delle Lanterne, il mantice degli Spiriti, i Lumi che riaccendono i caduti.
 import { trialScale, PROVE } from '../shared/data.js';
-import { PIANTE, componiPianta, varianteSettimana, calpestabile, vistaLibera, puntoLibero, grafoStanze, prossimoPasso, saltiStanze } from '../shared/prove.js';
+import { LEGAMI, PIANTE, componiPianta, varianteSettimana, calpestabile, vistaLibera, puntoLibero, grafoStanze, prossimoPasso, saltiStanze } from '../shared/prove.js';
 
 const NOW = () => Date.now();
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const r1 = (v) => Math.round(v * 10) / 10;
 const RAGGIO_LEVA = 2.6;        // metri: un giocatore vivo così vicino tira la leva
 const RAGGIO_SVEGLIA = 30;      // le trappole lavorano solo con un giocatore entro questa distanza
+const BALZO = { sotto: 6, via: 9, ogni: 10000 };   // chi lega, con un nemico sotto i 6 m, balza a 9 m dal branco: in mezzo agli altri lo abbattevano per caso i colpi ad area
+const RIDILLO = 3000;           // ogni quanto si ripete ai giocatori chi è legato a chi (chi arriva o rientra lo deve vedere)
 const MARGINE_SERVER = 0.3;     // il client tiene 0,5 m dai muri: il server ne concede 0,3
 
 const metodi = {
@@ -64,6 +68,7 @@ const metodi = {
   // Un mostro della Prova è caduto: se era l'ultimo del suo branco, apre la porta o lo scrigno legati al branco.
   provaMostroCaduto(inst, m) {
     if (m.pk == null || !inst.vivi) return;
+    this.legameCaduto(inst, m);
     const n = (inst.vivi.get(m.pk) || 0) - 1;
     inst.vivi.set(m.pk, n);
     if (n > 0) return;
@@ -78,9 +83,96 @@ const metodi = {
     }
   },
 
+  // ------------------------------------------------------------ chi tiene insieme il branco (LEGAMI, shared/prove.js)
+  // Per ogni branco che ne ha: { L (la regola), tipo del mostro, capi, compagni, spenti (i caduti da riaccendere) }.
+  legamiProva(inst) {
+    if (inst.legami) return inst.legami;
+    inst.legami = new Map(); inst.detti = new Set();
+    for (const b of inst.dg.packs) {
+      const chi = b.mobs.find(ty => LEGAMI[ty]);
+      if (!chi || !b.mobs.some(ty => !LEGAMI[ty])) continue;
+      const suoi = [...inst.mobs].map(id => this.ents.get(id)).filter(m => m && m.pk === b.id);
+      inst.legami.set(b.id, { L: LEGAMI[chi], capi: suoi.filter(m => m.type === chi), compagni: suoi.filter(m => m.type !== chi), spenti: [], ridillo: 0, acceso: true });
+    }
+    return inst.legami;
+  },
+
+  tickLegami(inst, t) {
+    if (t < (inst.legamiAt || 0)) return;
+    inst.legamiAt = t + 300;
+    for (const g of this.legamiProva(inst).values()) {
+      const capi = g.capi.filter(m => m.hp > 0), vivi = g.compagni.filter(m => m.hp > 0);
+      if (!capi.length) {
+        if (g.acceso) { g.acceso = false; g.spenti = []; for (const m of g.compagni) { m.velato = 0; m.attizzato = 0; m.aspdMul = 1; } }
+        continue;
+      }
+      for (const m of vivi) {
+        if (g.L.tipo === 'velo') m.velato = g.L.meno;
+        if (g.L.tipo === 'mantice') { m.attizzato = g.L.danni; m.aspdMul = g.L.fretta; }
+      }
+      const svegli = capi.filter(m => m.target);
+      if (!svegli.length) continue;
+      if (!inst.detti.has(g.L.tipo)) { inst.detti.add(g.L.tipo); this.instBroadcast(inst, { t: 'notice', m: g.L.dice }); }
+      for (const c of svegli) if (t >= (c.balzoAt || 0) && !c.cast && !(c.stunUntil > t) && !(c.slowUntil > t)) this.balzaIndietro(inst, c, vivi, t);
+      if (t >= g.ridillo) {
+        g.ridillo = t + RIDILLO;
+        capi.forEach((c, i) => this.instBroadcast(inst, { t: 'fx', k: 'legame', ti: g.L.tipo, s: c.id, d: vivi.filter((_, j) => j % capi.length === i).map(m => m.id), ms: RIDILLO + 1200 }));
+      }
+      if (g.L.tipo !== 'riaccende' || !g.spenti.length) continue;
+      const c = svegli.find(m => !m.cast && !(m.stunUntil > t) && t >= (m.riaccendeAt || 0));
+      if (!c || capi.some(m => m.cast && m.cast.def && m.cast.def.riaccende)) continue;
+      c.riaccendeAt = t + g.L.ms + g.L.ogni;
+      c.cast = { until: t + g.L.ms, tid: c.target, def: { name: g.L.nome, cd: 3000, riaccende: true } };
+      this.fx(c, { k: 'mcast', s: c.id, n: g.L.nome, ms: g.L.ms, r: 0 });
+      this.instBroadcast(inst, { t: 'fx', k: 'riaccende', s: c.id, p: g.spenti.map(q => [r1(q.x), r1(q.z)]), ms: g.L.ms });
+    }
+  },
+
+  // Chi lega si mette alle spalle dei suoi, lontano da chi gli sta addosso: fra le direzioni libere (muri e vuoti fermano) quella che porta più lontano.
+  balzaIndietro(inst, m, compagni, t) {
+    const addosso = this.instMembers(inst).filter(q => !q.dead).sort((a, b) => dist(a, m) - dist(b, m))[0];
+    if (!addosso || dist(addosso, m) > BALZO.sotto) return;
+    const cx = compagni.length ? compagni.reduce((a, q) => a + q.x, 0) / compagni.length : addosso.x, cz = compagni.length ? compagni.reduce((a, q) => a + q.z, 0) / compagni.length : addosso.z;
+    let meglio = null, quanto = 4;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, [x, z] = this.scattoProva(m, inst, m.x + Math.sin(a) * BALZO.via, m.z + Math.cos(a) * BALZO.via);
+      const v = Math.min(Math.hypot(x - addosso.x, z - addosso.z), Math.hypot(x - cx, z - cz) + 1.5);
+      if (v > quanto) { quanto = v; meglio = [x, z]; }
+    }
+    m.balzoAt = t + (meglio ? BALZO.ogni : 1500);
+    if (!meglio) return;
+    this.fx(m, { k: 'balzo', s: m.id, x: r1(m.x), z: r1(m.z), tx: r1(meglio[0]), tz: r1(meglio[1]) });
+    m.x = meglio[0]; m.z = meglio[1]; m.sottoAt = 0;
+    this.touch(m);
+  },
+
+  legameCaduto(inst, m) {
+    const g = this.legamiProva(inst).get(m.pk);
+    if (!g) return;
+    g.ridillo = 0; inst.legamiAt = 0;                     // chi resta si lega subito a chi è in piedi
+    m.velato = 0; m.attizzato = 0;
+    if (g.L.tipo === 'riaccende' && g.compagni.includes(m) && !m.riacceso) g.spenti.push({ ty: m.type, x: m.x, z: m.z });
+  },
+
+  // Il Lume ha finito: chi era caduto torna, con parte della vita. Non rende forze un'altra volta.
+  riaccendi(m) {
+    const inst = this.instances.get(m.inst), g = inst && this.legamiProva(inst).get(m.pk);
+    if (!g || inst.done || !g.spenti.length) return;
+    const sc = trialScale(inst.kl, inst.players), chi = m.target;
+    for (const s of g.spenti.splice(0)) {
+      const q = this.spawnTrialMob(inst, s.ty, s.x, s.z, sc);
+      q.hp = Math.max(1, Math.round(q.maxHp * g.L.vita)); q.pk = m.pk; q.riacceso = true; q.chiamato = true; q.r = m.r;
+      if (chi) { q.aggro.set(chi, 1); q.target = chi; }
+      g.compagni.push(q);
+      inst.vivi.set(m.pk, (inst.vivi.get(m.pk) || 0) + 1);
+    }
+    g.ridillo = 0;
+  },
+
   // Leve, bracieri e trappole: una volta per giro del mondo.
   tickProva(inst, t) {
     if (inst.done || !inst.trappole) return;
+    this.tickLegami(inst, t);
     const dg = inst.dg;
     const vivi = this.instMembers(inst).filter(q => !q.dead);
     if (!vivi.length) return;
@@ -201,7 +293,8 @@ const metodi = {
   // Informazioni per la finestra del Custode: la variante della settimana di ogni Prova e le sue strade.
   infoPianta(p, id) {
     const P = PIANTE[id], v = this.varianteProva(p, id), V = P.varianti[v];
-    return { v, nome: V.nome, nota: V.nota, ali: Object.entries(P.ali).map(([k, a]) => ({ id: k, n: a.nome, c: a.colore, nota: a.nota })) };
+    const capo = P.branchi.flatMap(b => b.mobs).find(ty => LEGAMI[ty]);     // chi tiene insieme i branchi: lo si dice prima di entrare
+    return { v, nome: V.nome, nota: V.nota, capo: capo ? LEGAMI[capo].dice : '', ali: Object.entries(P.ali).map(([k, a]) => ({ id: k, n: a.nome, c: a.colore, nota: a.nota })) };
   },
 };
 

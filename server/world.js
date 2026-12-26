@@ -917,6 +917,7 @@ export class World {
       const c = m.cast.def || d.cast, bers = this.ents.get(m.cast.tid);   // def: lancio di un boss (server/altolivello.js)
       m.cast = null; m.nextCast = t + c.cd;
       this.fx(m, { k: 'mcastend', s: m.id });
+      if (c.riaccende) return this.riaccendi(m);      // i Lumi del Giardino (server/prove.js)
       if (c.raggio) {
         this.fx(m, { k: 'slam', s: m.id, x: r1(m.x), z: r1(m.z), r: c.raggio });
         for (const q of this.players) if (this.validMobTarget(q) && dist(q, m) < c.raggio) this.hit(m, q, m.atk * c.mult, {});
@@ -1008,6 +1009,7 @@ export class World {
     let base = m.atk;
     const inst = m.inst ? this.instances.get(m.inst) : null;
     if (inst && inst.affixes.includes('furia') && m.hp / m.maxHp < 0.3) base *= 1.4;
+    if (m.attizzato) base *= m.attizzato;       // il mantice degli Spiriti della Fornace (server/prove.js)
     this.hit(m, tgt, base, { auto: m.d.ranged ? (m.d.magic ? 3 : 2) : 1 });
   }
 
@@ -1079,9 +1081,11 @@ export class World {
       if (tgt.kind === 'player') mult *= 0.6;
     }
     if (tgt.squil) mult *= 1 + POSTURA.vuln / 100;   // Squilibrato: subisce più danni da chiunque
+    if (tgt.velato) mult *= 1 - tgt.velato;          // il velo delle Lanterne (server/prove.js)
     const ev = { k: 'hit', s: src.id, d: tgt.id, sk: opts.sk || 'auto' };
     if (opts.auto) ev.a = opts.auto;
     if (opts.i) ev.i = opts.i;
+    if (tgt.velato) ev.ve = 1;
     if (tgt.kind === 'player' && Math.random() * 100 < tgt.evade) {
       this.fx(tgt, { ...ev, v: 0, miss: 1 });
       return { miss: true };
@@ -2395,7 +2399,7 @@ export class World {
     const d = m.d;
     this.provaMostroCaduto(inst, m);   // l'ultimo del branco apre la porta o lo scrigno legati a lui (server/prove.js)
     const dg = inst.dg;
-    inst.forces += dg.forces[m.type] || 0;
+    if (!m.riacceso) inst.forces += dg.forces[m.type] || 0;
     if (d.dungeonBoss) {
       inst.bossDead = true;
       if (inst.forces < dg.forcesNeeded) this.instBroadcast(inst, { t: 'notice', m: `${d.name.split(',')[0]} è cadut${oa(d)}! Mancano ancora forze nemiche (${Math.round(inst.forces)}%/${dg.forcesNeeded}%).` });

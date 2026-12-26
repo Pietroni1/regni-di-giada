@@ -99,6 +99,8 @@ func _prova(pr: Dictionary, lvl: int, ho: bool, capo: bool) -> Control:
 	v.add_child(Stile.testo("Dal livello %d  ·  %d minuti  ·  %s" % [int(pr.min), int(pr.tl) / 60, "la tua migliore: +%d" % best if best > 0 else "mai superata"], 16, Stile.TESTO_2))
 	if pr.get("pianta") is Dictionary and String(pr.pianta.get("nota", "")) != "":
 		v.add_child(Stile.testo("Questa settimana: %s" % _minuscola(String(pr.pianta.nota)), 16, Color(1.0, 0.76, 0.52)))
+	if pr.get("pianta") is Dictionary and String(pr.pianta.get("capo", "")) != "":
+		v.add_child(Stile.testo(String(pr.pianta.capo), 16, Color(0.80, 0.74, 1.0)))
 	var strade := HFlowContainer.new()
 	strade.add_theme_constant_override("h_separation", 14)
 	strade.add_theme_constant_override("v_separation", 0)

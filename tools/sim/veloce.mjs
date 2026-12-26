@@ -3,7 +3,9 @@
 // passano dalla rete vera.
 //   boss     un bersaglio che non si muove e in un minuto passa da tutta la vita a niente (conta per chi vive di nemici feriti)
 //   branco   cinque nemici che si difendono: caduti tutti, ne arrivano altri cinque. Danni utili al secondo, vita persa, cure
-// Uso: node tools/sim/veloce.mjs [--livello 45] [--modo boss|branco|tutti] [--vie a,b] [--ripeti 6] [--secondi 60] [--dettagli]
+//   legami   i branchi veri di una Prova che hanno chi li tiene insieme (LEGAMI, shared/prove.js), uno dopo l'altro, da soli: quanto ci mette e quanto
+//            subisce chi abbatte lui per primo (e interrompe) contro chi colpisce il più vicino. --prova cripta|forgia|giardino
+// Uso: node tools/sim/veloce.mjs [--livello 45] [--modo boss|branco|tutti|legami] [--vie a,b] [--ripeti 6] [--secondi 60] [--dettagli]
 //      --pezzi id,id li indossa (i pezzi unici: shared/unici.js; le armi solo a chi le sa usare) · --spenti: gli stessi pezzi, coi poteri che tacciono
 //      --radice DIR misura un'altra copia del gioco · --rotazioni FILE con rotazioni sue (per confrontarsi con una versione di prima)
 import fs from 'node:fs';
@@ -130,6 +132,54 @@ function prova(via, modo) {
   m.utili = boss ? m.totale : m.uccisi * VITA + [...mondo.ents.values()].filter((e) => e.kind === 'mob' && e.hp > 0).reduce((a, e) => a + e.maxHp - e.hp, 0);
   mondo.removePlayer(p);
   return m;
+}
+
+// Un giro dei branchi con un legame. Torna { tempo, subiti, vita minima } sommati sui branchi.
+async function giroLegami(via, quale, attento) {
+  const { LEGAMI } = await prendi('shared/prove.js'), p = nasce(via), R = ROTAZIONI[via], ch = p.ch, m = { t: 0, subiti: 0, min: 1, lunghi: 0, rialzati: 0 };
+  p.piantaForzata = 0; ch.inv[ch.inv.findIndex((q) => !q)] = { id: 'sigillo_prova', n: 1, kl: +arg('sigillo', 2) };
+  mondo.openTrial(p, { x: p.x, z: p.z }, quale);
+  const inst = mondo.instances.get(p.inst), spezza = Object.values(SKILLS).find((s) => s.interrupt && s.cls === p.cls && !s.via);
+  conta = (q) => { if (q.k === 'hit' && q.d === p.id) m.subiti += q.v; };
+  for (const b of inst.dg.packs.filter((q) => q.mobs.some((ty) => LEGAMI[ty]) && q.mobs.some((ty) => !LEGAMI[ty]))) {
+    const suoi = () => [...inst.mobs].map((id) => mondo.ents.get(id)).filter((e) => e && e.pk === b.id && e.hp > 0), t0 = adesso;
+    Object.assign(p, { x: inst.ox + b.x, z: inst.oz + b.z - Math.min(4, R.distanza), hp: p.maxHp, res: p.rmax, cds: {}, gcdUntil: 0 });
+    for (const e of suoi()) { e.aggro.set(p.id, 1); e.target = p.id; e.chiamato = true; }
+    let primo = null;
+    while (suoi().length && adesso - t0 < 120000) {
+      adesso += 50; mondo.tick(0.05, adesso);
+      const vivi = suoi().sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z));
+      if (!vivi.length) break;
+      const capo = vivi.find((e) => LEGAMI[e.type]);
+      if (attento && capo) { if (!primo || !LEGAMI[primo.type] || primo.hp <= 0) primo = capo; } else if (!primo || primo.hp <= 0 || !mondo.ents.has(primo.id)) primo = vivi[0];
+      const d = Math.hypot(primo.x - p.x, primo.z - p.z);
+      if (R.distanza < 3 && d > R.distanza + 0.8) { p.x += (primo.x - p.x) / d * Math.min(0.35, d); p.z += (primo.z - p.z) / d * Math.min(0.35, d); }
+      m.min = Math.min(m.min, p.hp / p.maxHp); if (p.hp <= 1.5) p.hp = p.maxHp * 0.6;
+      if (!p.casting && adesso >= p.nextAttack) mondo.onAttack(p, primo.id);
+      const spegne = attento && spezza && vivi.find((e) => e.cast && e.cast.def && e.cast.def.riaccende);
+      if (spegne && (p.cds[spezza.id] || 0) <= adesso) mondo.onSkill(p, spezza.id, spegne.id);
+      const S = vede(p, primo, adesso), usa = (id) => { const sk = SKILLS[id]; mondo.onSkill(p, id, BERSAGLIATE.includes(sk.type) ? primo.id : sk.type === 'heal_target' || sk.type === 'shield' ? p.id : 0); };
+      for (const [id, cond] of Object.entries({ ...R.fuori, ...(S.risv ? { [S.risv]: () => true } : {}) })) if (S.ok(id) && cond(S) && !p.casting && !(SKILLS[id].aura && p.aura)) usa(id);
+      if (primo.hp > 0 && !p.casting && adesso >= p.gcdUntil) { const id = R.gcd(vede(p, primo, adesso)); if (id && S.ok(id)) usa(id); }
+    }
+    m.t += (adesso - t0) / 1000; m.rialzati += (inst.legami.get(b.id) || { compagni: [] }).compagni.filter((e) => e.riacceso).length; if (suoi().length) m.lunghi++;
+  }
+  conta = null; mondo.leaveTrial(p); mondo.removePlayer(p);
+  return m;
+}
+if (MODI[0] === 'legami') {
+  const quale = arg('prova', 'cripta'), media = (l, k) => l.reduce((a, q) => a + q[k], 0) / l.length;
+  console.log(`Branchi con un legame, ${quale}, livello ${L}, ${N} giri: secondi e danni subiti di chi abbatte per primo chi lega → di chi colpisce il più vicino`);
+  const tutti = [[], []];
+  for (const via of VIE) {
+    const r = [[], []];
+    for (let i = 0; i < N; i++) for (const a of [1, 0]) r[1 - a].push(await giroLegami(via, quale, !!a));
+    r.forEach((l, i) => tutti[i].push(...l));
+    console.log(`${via.padEnd(10)} ${media(r[0], 't').toFixed(0).padStart(4)} s → ${media(r[1], 't').toFixed(0).padStart(4)} s (${((media(r[1], 't') / media(r[0], 't') - 1) * 100).toFixed(0)}%)   subiti ${Math.round(media(r[0], 'subiti'))} → ${Math.round(media(r[1], 'subiti'))} (${((media(r[1], 'subiti') / media(r[0], 'subiti') - 1) * 100).toFixed(0)}%)   vita minima ${(media(r[0], 'min') * 100).toFixed(0)}% → ${(media(r[1], 'min') * 100).toFixed(0)}%${quale === 'giardino' ? `   rialzati ${media(r[0], 'rialzati').toFixed(1)} → ${media(r[1], 'rialzati').toFixed(1)}` : ''}${r.flat().some((q) => q.lunghi) ? '   (qualcuno non finito in due minuti)' : ''}`);
+  }
+  console.log(`tutte (${quale})  tempo ${((media(tutti[1], 't') / media(tutti[0], 't') - 1) * 100).toFixed(0)}%   subiti ${((media(tutti[1], 'subiti') / media(tutti[0], 'subiti') - 1) * 100).toFixed(0)}%`);
+  fs.rmSync(cartella, { recursive: true, force: true });
+  process.exit(0);
 }
 
 const num = (v) => Math.round(v).toLocaleString('it-IT');

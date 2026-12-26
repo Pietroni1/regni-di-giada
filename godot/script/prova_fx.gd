@@ -84,7 +84,7 @@ func _ready() -> void:
 		if i > 0:
 			var a := TAU * (i - 1) / maxf(1.0, quanti - 1.0) + 0.4
 			off = Vector3(cos(a), 0, sin(a)) * 3.0
-		var b := Entita.da_info({"id": 10 + i, "k": "m", "ty": String(_arg.get("mostro", "fantoccio")), "n": "", "x": x0 + off.x, "z": z0 + dist * 0.5 + off.z, "r": PI, "lvl": 30, "hp": 100, "mhp": 100})
+		var b := Entita.da_info({"id": 10 + i, "k": "m", "ty": _mostro(i), "n": "", "x": x0 + off.x, "z": z0 + dist * 0.5 + off.z, "r": PI, "lvl": 30, "hp": 100, "mhp": 100})
 		add_child(b)
 		ents[10 + i] = b
 		_bersagli.append(b)
@@ -109,8 +109,23 @@ func _ready() -> void:
 	_regia.call_deferred()
 
 
+## --mostro=lanterna_cripta,sentinella_cripta: uno per bersaglio, l'ultimo per tutti gli altri.
+func _mostro(i: int) -> String:
+	var l := String(_arg.get("mostro", "fantoccio")).split(",")
+	return l[mini(i, l.size() - 1)]
+
+
+## Quello che Legame chiede al gioco (qui il gioco non c'è).
+var lanci_nemici := {}
+func ora() -> float:
+	return float(Time.get_ticks_msec())
+
+
 func _regia() -> void:
 	await get_tree().create_timer(0.7).timeout
+	if _arg.has("legame"):                     # --legame=velo|mantice|riaccende: il primo bersaglio tiene insieme gli altri (legame.gd)
+		Legame.metti(self, _bersagli[0], String(_arg.legame), _bersagli.slice(1), 1e9)
+		await get_tree().create_timer(0.8).timeout
 	if _arg.has("segni"):
 		for b: Entita in _bersagli:                # quello che le Vie lasciano addosso: --segni=statica:1 | frecce:4 | filo:1 | maturo:1
 			if String(_arg.segni).begins_with("maturo"):

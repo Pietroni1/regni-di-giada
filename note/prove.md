@@ -289,3 +289,21 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
   - Un numero che fa da seme ai numeri a caso passa dal vertice al punto con `varying flat`: interpolato cambia di un niente fra una riga e l'altra, e le gocce vengono a righe.
   - Niente tondi di luce a terra: `chiudi` svuota `c._aloni`. Fiamme e aloni svaniscono a due passi dalla visuale, e il foro che fa vedere chi gioca dietro ai muri non buca niente sotto i 40 centimetri.
   - Magli e sfiati si muovono solo se `gioco.gd`, all'avviso della trappola, chiama `cripta.scatta(id, secondi)`.
+
+## Chi tiene insieme il branco, e uscire a metà (26 dicembre, sera)
+Era rimasto da fare «branchi di Cripta e Forgia che contino come quelli del Giardino». Nella Forgia i bot arrivavano da Yan in 25 secondi: i branchi cadevano in tre secondi l'uno. Solo più vita sarebbe stata noia: ogni Prova ha
+un mostro da abbattere per primo (`LEGAMI` in `shared/prove.js`, regole in `server/prove.js`).
+- **Cripta**, le Lanterne Insonni: *velo*, i compagni subiscono il 40% in meno dai colpi diretti (ferite e veleni passano sotto). **Forgia**, gli Spiriti: *mantice*, i compagni colpiscono una volta e mezza più forte e molto più
+  spesso. **Giardino**, i Lumi: *riaccende*, un lancio di 4 secondi che si può interrompere e rialza i caduti col 60% della vita, ognuno una volta sola e senza rendere forze di nuovo.
+- Chi lega **balza alle spalle dei suoi** (`BALZO`: con un nemico sotto i 6 m va a 9 m, ogni 10 s; stordito o rallentato non può). È quello che fa funzionare tutto: in mezzo agli altri lo abbattevano per caso i colpi ad area, e
+  ignorarlo non costava niente (misurato). Per la stessa ragione ha **meno** vita dei compagni: se ne ha di più, conviene lasciarlo per ultimo.
+- **Si vede** (`legame.gd`, `legame.gdshader`): una corda di paglia con le strisce di carta scritta, un tubo di brace coi carboni che corrono, un filo pallido con le fiammelle. Due disegni a branco. I numeri dei colpi sotto il velo sono
+  viola. Lo si dice nella finestra del Custode, e a tutti la prima volta che un branco si sveglia.
+- **Vita**: sentinella 6400, ombra e lanterna 3400; fabbro 13000, cane 7000, spirito 6500, martellatore 26000; statua 14000, volpe 7600, velo 7000, lume 7000, giardiniere 32000; Yan 180 → 160 mila.
+- **Misure**. `node tools/sim/veloce.mjs --modo legami --prova cripta --livello 20` (due secondi): chi colpisce il più vicino invece di chi lega ci mette il 36% in più in Cripta, l'1% nella Forgia, il 30% nel Giardino, e subisce il
+  99%, il 75% e il 54% in più. Prove intere, tre bot attenti (tempo in tutto, e di questo quanto nelle stanze): Cripta +2 1:38 (0:50), +8 3:13 (1:19); Forgia +2 2:15 (0:55; prima 0:25), +8 4:03 (1:21; prima 0:33); Giardino +2
+  2:09 (0:44), +8 4:54 (1:14); nessuno caduto. `prova.mjs --distratti` gioca senza badarci. Una Prova intera varia di ±10 secondi: per tarare un branco si usa `veloce`.
+- **Uscire a metà**: sotto la minimappa c'è sempre un pulsante, spento, per lasciare la Prova o lo scontro con un Esattore; il primo clic chiede e dice che cosa si perde, il secondo esce. Prima nelle Prove compariva solo passandoci
+  sopra, e nei raid non c'era.
+- Prova automatica: `node tools/prove/legami.mjs` (18). Al banco: `prova_fx --legame=velo|mantice|riaccende --mostro=lanterna_cripta,sentinella_cripta,ombra_cripta --bersagli=4`.
+- **Non provato**: con persone vere, che ci mettono di più dei bot e non interrompono sempre.
