@@ -322,37 +322,39 @@ async function provaCure() {
   const r2 = await H.tecnica('trasfusione', f.id);
   await attesa(400);
   verifica(r2 === 'ok' && H.cure(da, D.id).length > 0, `con un nemico selezionato la cura va all'alleato più ferito (mietitore al 40%): ${r2}`);
-  // Grazia: i danni dei colpi base curano il più ferito
+  // Filo d'anime: legato il nemico, quello che gli fa il guaritore cura il più ferito
   await D.cmd('/heal'); await T.cmd('/vita 50');
   await attesa(300);
+  const rl = await H.tecnica('filo_anime', f.id);
+  await attesa(1600);
   da = Date.now();
-  const r3 = await H.tecnica('dardo_osso', f.id);
-  await attesa(500);
+  const r3 = rl === 'ok' ? await H.tecnica('filo_anime', f.id) : rl;
+  await attesa(1500);
   const g = H.cure(da, T.id);
-  verifica(r3 === 'ok' && g.length > 0, `Grazia: il Dardo di Luce sul fantoccio cura il difensore ferito (+${g.map(c => c.v).join('+')})`);
-  // Risonanza: la Sfera Celeste su 3+ nemici, poi la cura del finale vale per tutti gli alleati vicini al bersaglio
+  verifica(r3 === 'ok' && g.length > 0, `Filo d'anime: ferire il fantoccio legato cura il difensore ferito (+${g.map(c => c.v).join('+')})`);
+  // coi fili tesi la cura del finale arriva anche agli altri alleati vicini
   await attesa(1100);
   await H.cmd('/heal');
-  await H.tecnica('teschio_urlante', f.id);
-  const ris = await H.finche(() => H.buff('risonanza'), 2000);
+  await H.tecnica('rete_anime', f.id);
+  await attesa(1600);
   await T.cmd('/vita 50'); await D.cmd('/vita 50');
-  await attesa(1100);
+  await attesa(600);
   da = Date.now();
   await H.tecnica('trasfusione', T.id);
   await attesa(400);
-  verifica(ris && H.cure(da, T.id).length && H.cure(da, D.id).length, `Risonanza (${ris ? 'accesa' : 'spenta'}): il finale di cura cura difensore e mietitore insieme`);
+  verifica(H.cure(da, T.id).length && H.cure(da, D.id).length, 'coi fili tesi la Trasfusione cura difensore e mietitore insieme');
   // scudo sull'alleato
   await attesa(1100);
   await H.tecnica('gabbia_ossa', T.id);
   const sc = await T.finche(() => T.me.shield > 0, 2000);
-  verifica(sc, `Scudo di Giada sul difensore: ${T.me.shield} punti`);
+  verifica(sc, `Gabbia d'Ossa sul difensore: ${T.me.shield} punti`);
   // maestria del Loto: il finale cura il mietitore
   await D.cmd('/vita 50'); await D.cmd('/risorsa');
   await attesa(200);
   da = Date.now();
   const r4 = await D.tecnica('luna_sangue', f.id);
   await attesa(400);
-  verifica(r4 === 'ok' && D.cure(da, D.id).length > 0, `maestria Fiore di Loto: il Vortice Interiore cura il mietitore (+${D.cure(da, D.id).map(c => c.v).join('+')})`);
+  verifica(r4 === 'ok' && D.cure(da, D.id).length > 0, `Via del Salasso: la Luna di Sangue cura il mietitore (+${D.cure(da, D.id).map(c => c.v).join('+')})`);
   // niente cure agli stranieri (altro regno), sì agli estranei del regno (fuori dall'arena)
   await S.tp(RADURA.x + 4, RADURA.z + 4);
   await E.tp(RADURA.x - 4, RADURA.z + 4);
@@ -404,7 +406,7 @@ async function provaDifensore() {
   const t0 = Date.now();
   for (let i = 0; i < 16; i++) {
     T.manda({ t: 'atk', id: el2.id });
-    if (i % 3 === 0) await T.tecnica(i % 6 === 0 ? 'martello_monte' : 'squarcio', el2.id, 1500);
+    if (i % 3 === 0) await T.tecnica(i % 6 === 0 ? 'frana' : 'colpo_roccia', el2.id, 1500);
     else await attesa(350);
   }
   const t1 = Date.now();
@@ -627,11 +629,11 @@ async function provaArena() {
   // niente fuoco amico: attacco e colpo ad area sui compagni
   da = Date.now();
   for (let i = 0; i < 6; i++) { D.manda({ t: 'atk', id: T.id }); await attesa(300); }
-  await D.tecnica('mulinello');
+  await D.tecnica('cerchio_sangue');
   await attesa(300);
   const amico = D.colpi(da, x => x.s === D.id && (x.d === T.id || x.d === H.id));
   const nemico = D.colpi(da, x => x.s === D.id && x.d === E.id);
-  verifica(amico.length === 0 && nemico.length > 0, `niente fuoco amico: ${amico.length} colpi sui compagni, ${nemico.length} sull'estraneo col Calcio della Gru`);
+  verifica(amico.length === 0 && nemico.length > 0, `niente fuoco amico: ${amico.length} colpi sui compagni, ${nemico.length} sull'estraneo col Cerchio di Sangue`);
   // cure: al compagno sì, all'estraneo no
   await T.cmd('/vita 50'); await E.cmd('/vita 50'); await H.cmd('/risorsa');
   await attesa(1100);
@@ -722,8 +724,8 @@ async function misura(secondi) {
       const el = vivi.find(e => e.ty === ELITE) || vivi[0];
       T.manda({ t: 'atk', id: el.id });
       if (await T.tecnica('radici_monte', 0, 600) === 'ok') continue;
-      if (T.me.res >= 40 && await T.tecnica('martello_monte', el.id, 1200) === 'ok') { await attesa(1000); continue; }
-      const r = await T.tecnica(vivi.length >= 3 ? 'fendente' : 'squarcio', el.id, 1200);
+      if (T.me.res >= 40 && await T.tecnica('frana', el.id, 1200) === 'ok') { await attesa(1000); continue; }
+      const r = await T.tecnica(vivi.length >= 3 ? 'scossa_monte' : 'colpo_roccia', el.id, 1200);
       await attesa(r === 'ok' ? 1000 : 250);
     }
   })();
@@ -736,7 +738,7 @@ async function misura(secondi) {
       if (await H.tecnica('gabbia_ossa', T.id, 600) === 'ok') continue;
       if (tp < 0.75 && await H.tecnica('trasfusione', T.id, 1200) === 'ok') { await attesa(1000); continue; }
       const nem = H.mobVivi(22).find(e => e.ty === ELITE) || H.mobVivi(22)[0];
-      if (nem) { const r = await H.tecnica('dardo_osso', nem.id, 2500); await attesa(r === 'ok' ? 100 : 300); } else await attesa(300);
+      if (nem) { const r = await H.tecnica('filo_anime', nem.id, 2500); await attesa(r === 'ok' ? 100 : 300); } else await attesa(300);
     }
   })();
   const camp = (async () => {

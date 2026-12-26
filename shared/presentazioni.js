@@ -60,14 +60,14 @@ export const PRESENTAZIONI = {
 
   // id di VIE → una riga (che cosa diventi al livello 5)
   vie: {
-    fulmine: 'Un temporale con la spada: più colpi di fila, più forte cade il fulmine.',
-    montagna: 'I nemici guardano te e gli altri respirano. Sei il muro del gruppo.',
-    pugnali: 'Lame corte e veleno: ogni Marchio continua a mordere da solo.',
-    arco: 'Colpisci da lontano, e oltre gli otto metri le frecce fanno più male.',
-    messe: "Più il nemico è vicino a cadere, più la tua falce pesa. Finisci tu.",
-    salasso: "La falce arriva a dieci passi, e ogni colpo finale ti richiude le ferite.",
-    ossario: "Zanne che escono da terra, e tre scheletri che combattono al tuo posto.",
-    trapasso: "Togli la vita ai nemici e la versi nei compagni. Il gruppo sta in piedi per te.",
+    fulmine: 'La folgore salta fra i nemici carichi. Uccidi, e la Carica è di nuovo pronta.',
+    montagna: 'I colpi che prendi ti alzano pietre attorno: le tieni, o le scagli.',
+    pugnali: 'Alle spalle, col veleno: chi uccidi lo passa ai suoi vicini.',
+    arco: 'Le frecce restano piantate, poi tornano tutte insieme trapassando chi trovano.',
+    messe: "Il boia: chi è quasi a terra lo decapiti, e ogni testa ti ricarica il colpo.",
+    salasso: "Paghi i colpi con la tua vita: meno ne hai, più fai male. E la bevi indietro.",
+    ossario: "Un esercito: rialzi i morti, li mandi avanti, li fai scoppiare.",
+    trapasso: "Leghi i nemici con un filo d'anime: ferirli cura i tuoi compagni.",
   },
 
   // id di KINGDOMS → motto (una riga), testo (2-3 frasi). Il dettaglio del borgo è al centro della piazza (Edifici.centro_piazza)
@@ -89,7 +89,7 @@ export const PRESENTAZIONI = {
   // aiuti della creazione: regno, classe, volto, capelli, pelle, segni, nome → una riga
   schede: {
     regno: 'Decide dove nasci e con chi fai gruppo, non quanto sei forte. Fra amici, sceglietene uno per tutti.',
-    classe: 'Cambia tutto: arma, tasti, posto nel gruppo. Al livello 5 sceglierai una delle sue due Vie.',
+    classe: 'Cambia tutto: arma, tasti, posto nel gruppo. Al livello 5 sceglierai una delle sue due Vie: si giocano in modo diverso.',
     volto: 'Parti da un volto pronto e ritoccalo. Potrai cambiarlo anche dopo, dalla scelta del personaggio.',
     capelli: 'Giocando ti vedrai quasi sempre di spalle: scegli un taglio che stia bene da dietro.',
     pelle: 'La luna cambia i colori: gira la figura e guardali alla luce dei bracieri.',
@@ -113,7 +113,7 @@ export const PRESENTAZIONI = {
     "Scrivana Mei: «Avevo chiesto quindici lupi, ne risultano diciassette. Annoto l'entusiasmo.»",
 
     'Ogni tasto si può cambiare. Apri le Impostazioni ({impostazioni}) e cerca «Personalizza i tasti».',
-    'Se un colpo base prende tre nemici insieme si accende la Risonanza, e il colpo finale che segue li raggiunge tutti.',
+    'Al livello 5 scegli una Via: cambiano i colpi, il finale, tutto. Se non fa per te, il Maestro del villaggio ti passa all\'altra.',
     "Del giuramento del re restano tre copie, una per regno. Nessuno le ha mai lette una accanto all'altra.",
 
     'Al livello 5 scegli una Via, e non si torna indietro. Leggile tutte e due nelle Abilità ({abilita}) prima di decidere.',

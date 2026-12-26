@@ -14,7 +14,7 @@
 //   /prova boss                  dentro una Prova: davanti al suo boss
 //
 // In fondo `mettiPersonaggiPronti`: i quattro personaggi già cresciuti della copia da provare.
-import { ITEMS, SKILLS, CLASSES, MOBS, DUNGEON, PROVE, HORSE, UPGRADE, expToNext, MAX_LEVEL } from '../shared/data.js';
+import { ITEMS, SKILLS, CLASSES, MOBS, DUNGEON, PROVE, HORSE, UPGRADE, expToNext, MAX_LEVEL, dellaVia, radiceDi } from '../shared/data.js';
 import { BOSS_MONDO } from '../shared/altolivello.js';
 import { aspettoDi } from '../shared/aspetto.js';
 import { heightAt } from '../shared/world.js';
@@ -45,7 +45,7 @@ const armaDi = (cls, via) => ARMA_VIA[via] || CLASSES[cls].weapons[0];
 function tecnicheDi(cls, via, livello) {
   return Object.keys(SKILLS).filter((id) => {
     const k = SKILLS[id];
-    return k.cls === cls && !k.mount && (k.lvl || 1) <= livello && (!k.via || k.via === via);
+    return k.cls === cls && !k.mount && (k.lvl || 1) <= livello && dellaVia(k, via);
   });
 }
 
@@ -142,7 +142,7 @@ const metodi = {
     this.command(p, `/level ${livello}`);
     if (livello >= 5 && !p.ch.via) this.command(p, `/via ${CLASSES[p.cls].vie[0]}`);
     const ch = p.ch;
-    for (const id of tecnicheDi(p.cls, ch.via, livello)) ch.skills[id] = Math.max(ch.skills[id] || 0, livello >= 50 ? 20 : 12);
+    for (const id of tecnicheDi(p.cls, ch.via, livello)) ch.skills[radiceDi(id)] = Math.max(ch.skills[radiceDi(id)] || 0, livello >= 50 ? 20 : 12);
     ch.skillPts = 0;
     spendiPunti(ch);
     let pieni = 0;
@@ -235,7 +235,7 @@ export function mettiPersonaggiPronti(db, utente, chi, newCharacter, makeEquip) 
     c.lvl = v.livello; c.via = v.via;
     c.statPts = (v.livello - 1) * 3; spendiPunti(c);
     c.skillPts = 0;
-    for (const id of tecnicheDi(v.cls, v.via, v.livello)) c.skills[id] = 20;
+    for (const id of tecnicheDi(v.cls, v.via, v.livello)) c.skills[radiceDi(id)] = 20;
     for (const slot of ['weapon', 'head', 'body', 'feet']) c.equip[slot] = makeEquip(migliore(slot, v.livello, slot === 'weapon' ? armaDi(v.cls, v.via) : null), 4, v.up);
     c.horse = { lvl: HORSE.maxLevel, exp: 0 };
     c.tael = 1000000;

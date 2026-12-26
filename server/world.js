@@ -4,7 +4,7 @@ import {
   CLASSES, VIE, SKILLS, BUFFS, RESOURCES, ITEMS, MOBS, UPGRADE, SHOPS, NPC_ROLES, WEAPON_TYPES, GUARD_LINES,
   INV_SIZE, QB_SIZE, STACK_MAX, STAT_MAX, EQUIP_SLOTS, MAX_LEVEL, VIA_LEVEL, SKILL_MAX_POINTS, SKILL_MAX, BOOK_CHANCE,
   PTS_MAX, COMBAT, dungeonWalkable, GCD_MS, GCD_MIN_MS, GCD_PIENO_MS, ritmo, MANI_NUDE, DATA_VERSION, MOUNT_SKILLS, HORSE, DUNGEON, AFFIXES, activeAffixes, weeklyAffixes, trialScale, keyChange, RARITIES, RARITY_WEIGHTS, BONUS_STATS, TIER_SCALE, GEM_TYPES, PROVE,
-  expToNext, skillVal, upgradedStat, equipSlotOf, SLANCIO, BONUS_RISORSA, SUPREMA, SERIE,
+  expToNext, skillVal, upgradedStat, equipSlotOf, SLANCIO, BONUS_RISORSA, SUPREMA, SERIE, dellaVia, radiceDi, ritirata, alPosto,
 } from '../shared/data.js';
 import {
   KINGDOMS, KINGDOM_IDS, CENTER, heightAt, villageFrame, toWorld, VILLAGE_LAYOUT, safeZoneAt, villageSpawn,
@@ -22,6 +22,7 @@ import { installaCielo } from './cielo.js';
 import { installaLuoghi } from './luoghi.js';
 import { installaMischia } from './mischia.js';
 import { installaServi } from './servi.js';
+import { installaVie, grosso } from './vie.js';
 import { installaIncursioni } from './incursioni.js';
 import { installaProvaTutto } from './provatutto.js';
 
@@ -123,12 +124,20 @@ function defaultQuickbar(ch) {
 // Tecniche tolte o cambiate di classe senza cambiare DATA_VERSION (es. Occhio del Falco → Ala di Vento): si
 // restituiscono i punti spesi (fino al livello 10; i tomi oltre il 10 sono persi) e si toglie il tasto dalla barra.
 function pulisciTecniche(ch) {
+  // il livello è del posto (shared/data.js, radiceDi): chi aveva speso punti in due tecniche dello stesso posto tiene il più alto e riprende gli altri
+  for (const sid of Object.keys(ch.skills || {})) {
+    const r = radiceDi(sid), l = ch.skills[sid];
+    if (r === sid) continue;
+    delete ch.skills[sid];
+    if (ch.skills[r]) ch.skillPts = (ch.skillPts || 0) + Math.max(0, Math.min(l, ch.skills[r], SKILL_MAX_POINTS) - 1);
+    ch.skills[r] = Math.max(ch.skills[r] || 0, l);
+  }
   for (const sid of Object.keys(ch.skills || {})) {
     if (SKILLS[sid] && SKILLS[sid].cls === ch.cls) continue;
     ch.skillPts = (ch.skillPts || 0) + Math.max(0, Math.min(ch.skills[sid], SKILL_MAX_POINTS) - 1);
     delete ch.skills[sid];
   }
-  if (Array.isArray(ch.qb)) ch.qb = ch.qb.map(q => (q && q.k === 's' && (!SKILLS[q.id] || SKILLS[q.id].mount) ? null : q));
+  if (Array.isArray(ch.qb)) ch.qb = ch.qb.map(q => (q && q.k === 's' ? (SKILLS[ritirata(q.id)] && !SKILLS[ritirata(q.id)].mount ? { ...q, id: ritirata(q.id) } : null) : q));
 }
 
 // Adegua i personaggi creati con versioni precedenti dei dati.
@@ -399,7 +408,7 @@ export class World {
       kind: 'player', sess, ch, name: ch.name, cls: ch.cls, kingdom: ch.kingdom, lvl: ch.lvl,
       x: ch.x, z: ch.z, r: 0, hp: ch.hp, buffs: [], hots: [], dots: [], debuffs: [], cds: {},
       rtype: CLASSES[ch.cls].res, res: 0, rmax: 100, pts: 0, gcdUntil: 0, casting: null, chainIdx: 0, chainAt: 0,
-      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioResto: 0, slancioUntil: 0, sup: 0, waves: [], scie: [], servi: null, ultimoColpito: 0,
+      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioResto: 0, slancioUntil: 0, sup: 0, waves: [], scie: [], servi: null, terra: [], lacci: [], ultimoColpito: 0,
       serie: 0, serieUntil: 0,
       nextAttack: 0, dead: false, known: new Map(), knownVis: new Map(), stunUntil: 0, slowUntil: 0,
       lastMoveAt: NOW(), lastCombat: 0, selfDirty: true, invDirty: true, resDirty: false, gm: !!sess.gm, online: true,
@@ -528,9 +537,15 @@ export class World {
     // tecniche a cavallo: quelle della propria classe, in sella, col destriero al livello richiesto (livello = quello del destriero)
     if (sk && sk.mount) return p.mounted && sk.cls === p.cls && p.ch.horse && p.ch.horse.lvl >= sk.hlvl ? Math.min(SKILL_MAX, p.ch.horse.lvl) : 0;
     if (!sk || sk.cls !== p.cls || p.lvl < sk.lvl) return 0;
-    if (sk.via && sk.via !== p.ch.via) return 0;
-    if (sk.finoVia && p.ch.via) return 0;                    // il finale di base lascia il posto a quello della Via
-    return Math.max(1, p.ch.skills[sid] || 0);
+    if (!dellaVia(sk, p.ch.via)) return 0;                   // il corredo di base lascia il posto a quello della Via
+    return Math.max(1, p.ch.skills[radiceDi(sid)] || 0);
+  }
+
+  // I livelli per il client: quello di un posto vale per tutte le tecniche che ci stanno, di qualunque Via.
+  livelli(p) {
+    const out = { ...p.ch.skills };
+    for (const [id, sk] of Object.entries(SKILLS)) if (sk.posto && sk.cls === p.cls) { const l = p.ch.skills[radiceDi(id)]; if (l) out[id] = l; }
+    return out;
   }
 
   // Una tecnica nel tempo globale: ogni quanto può partire (`ms`) e quanto pesa (`ritmo` in shared/data.js). Quelle con un
@@ -614,7 +629,7 @@ export class World {
     switch (e.kind) {
       case 'player': {
         const eq = e.ch.equip;
-        return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', asp: e.ch.asp || null, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
+        return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', asp: e.ch.asp || null, via: e.ch.via || null, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
           w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0,
           b: eq.body ? eq.body.id : null, bu: eq.body ? eq.body.up : 0, br: eq.body ? eq.body.r || 0 : 0, h: eq.head ? eq.head.id : null, f: eq.feet ? eq.feet.id : null,
           gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
@@ -646,7 +661,7 @@ export class World {
       res: Math.floor(p.res), rmax: p.rmax, rt: p.rtype, pts: p.pts, sl: p.slancio, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), chain, ...this.serieMsg(p, t), shield: Math.round(p.shieldUntil > t ? p.shield : 0),
       atk: p.atk, matk: p.matk, def: p.def, crit: r1(p.crit), ev: r1(p.evade), aspd: p.aspd, spd: r2(p.speed), range: p.range,
       haste: r1(p.haste), gcd: this.gcdMs(p), dmgPct: r1(p.dmgPct),
-      sp: ch.statPts, kp: ch.skillPts, st: ch.stats, via: ch.via, sk: ch.skills, tael: ch.tael, qb: ch.qb,
+      sp: ch.statPts, kp: ch.skillPts, st: ch.stats, via: ch.via, sk: this.livelli(p), tael: ch.tael, qb: ch.qb,
       // l'aura di un compagno dura 2,5 s ma si rinnova senza avvisare il client: la si manda come le auree (senza scadenza)
       buffs: p.buffs.map(b => ({ b: b.id, ms: b.compagno ? 1e11 : b.until - t })), dead: p.dead ? 1 : 0,
       g: p.gear, cm: r2(p.critMult),
@@ -775,13 +790,15 @@ export class World {
         else if (sk.segue === 'bersaglio') { const b = this.ents.get(w.tid); if (b && this.canAttack(p, b)) { w.x = b.x; w.z = b.z; } }
         const list = rad ? this.hostilesAround(p, w.x, w.z, rad) : [this.ents.get(w.tid)].filter(e => this.canAttack(p, e));
         for (const e of list) {
-          for (let i = 0; i < (rad ? 1 : (sk.hits || 1)); i++) if (this.canAttack(p, e)) this.hit(p, e, w.dmg * (1 + this.vulnFrom(e, p) / 100), { sk: w.sid, aoe: rad > 0, i, post: w.post });
+          for (let i = 0; i < (rad ? 1 : (sk.hits || 1)); i++) if (this.canAttack(p, e)) this.hit(p, e, w.dmg * (1 + (this.vulnFrom(e, p) + this.viaPct(p, sk, e)) / 100), { sk: w.sid, aoe: rad > 0, i, post: w.post, mozza: sk.mozza && w.ultima && !grosso(e) && this.maturo(p, e) });
           if (sk.marca && sk.cls === p.cls) this.mettiMarchi(p, e, sk.marca, this.lvlOf(p, w.sid) || 1);
         }
+        if (sk.via) this.viaOndata(p, w, sk, list.length);
       }
     }
     if (p.scie.length) this.tickScie(p, t);
     if (p.servi) this.tickServi(p, t);
+    if (p.ch.via) this.viaTick(p, t);
     // risorsa
     const R = RESOURCES[p.rtype], ooc = t - p.lastCombat > 6000, old = p.res;
     const inSerie = p.serie > 0 && t <= p.serieUntil;
@@ -1069,12 +1086,15 @@ export class World {
     }
     const def = tgt.def * (1 - (opts.ignoreDef || 0) / 100);
     const m = this.mitigate(tgt, this.calcDamage(base, def, mult), src);
+    if (opts.mozza) { m.dmg = Math.max(m.dmg, Math.ceil(tgt.hp)); tgt.mozzata = true; ev.mz = 1; }      // Decapitazione: chi è maturo muore sul colpo
     ev.v = m.dmg;
     if (crit) ev.c = 1;
     if (m.ab) ev.ab = m.ab;
     this.fx(tgt, ev);
     if (src.kind === 'player' && !opts.servo) src.ultimoColpito = tgt.id;      // i servi del Negromante si gettano su di lui (server/servi.js)
+    if (src.kind === 'player' && tgt.kind === 'mob' && tgt.marchi) this.viaFerito(src, tgt, m.dmg);
     this.applyDamage(tgt, m.dmg, src, opts.threat || 1, opts.servo);
+    if (tgt.kind === 'player' && !tgt.dead) this.viaColpito(tgt, src, m.dmg, m.ab || 0);
     if (opts.post > 0 && tgt.postMax) this.colpisciPostura(tgt, opts.post);
     if (src.kind === 'player' && src.lifesteal && m.dmg > 0 && !src.dead) this.heal(src, m.dmg * src.lifesteal / 100, 'silent');
     return { crit, dmg: m.dmg };
@@ -1084,6 +1104,8 @@ export class World {
   mitigate(tgt, dmg, src) {
     if (tgt.kind !== 'player') return { dmg: tgt.riduzione ? Math.max(1, Math.round(dmg * (1 - tgt.riduzione))) : dmg };   // corazza di un boss
     if (tgt.dmgTaken) dmg = Math.max(1, Math.round(dmg * (1 + tgt.dmgTaken / 100)));
+    if (tgt.pts && tgt.ch.via === 'montagna') dmg = Math.max(1, Math.round(dmg * (1 - this.motore(tgt).pietra * tgt.pts / 100)));      // le pietre attorno
+    if (tgt.servi) dmg = Math.max(1, Math.round(dmg * (1 - (this.motore(tgt).servi || {}).para * tgt.servi.lista.length / 100)));      // gli scheletri si mettono in mezzo
     if (src && src.kind === 'mob' && tgt.dmgRed) dmg = Math.max(1, Math.round(dmg * (1 - tgt.dmgRed / 100)));
     let ab = 0;
     if (tgt.shield > 0 && tgt.shieldUntil > NOW()) {
@@ -1199,6 +1221,7 @@ export class World {
   mobDie(m, killer) {
     if (killer && killer.kind === 'player') this.giveRes(killer, BONUS_RISORSA.kill);
     this.uccisione(m, killer);
+    this.viaMorte(m, killer);
     m.hp = 0; m.removeAt = NOW() + 2500; this.touch(m);
     this.fx(m, { k: 'die', d: m.id });
     const d = m.d;
@@ -1312,7 +1335,7 @@ export class World {
 
   playerDie(p, killer) {
     p.dead = true; p.hp = 0; p.deadAt = NOW();
-    p.buffs = []; p.hots = []; p.dots = []; p.waves = []; p.scie = []; p.debuffs = []; if (p.servi) { p.servi = null; this.fx(p, { k: 'servi', s: p.id, n: 0 }); } p.casting = null; p.pts = 0; p.shield = 0; p.serie = 0;
+    p.buffs = []; p.hots = []; p.dots = []; p.waves = []; p.scie = []; p.debuffs = []; this.viaPulisci(p); p.casting = null; p.shield = 0; p.serie = 0;
     if (p.aura) { p.aura = null; this.fx(p, { k: 'aura', s: p.id, a: '' }); }
     p.mounted = false; p.mountUntil = 0; p.vis++;
     this.recalc(p);
@@ -1470,7 +1493,7 @@ export class World {
     p.lastCombat = t;
     // tutto ciò che un colpo dà (danni, risorsa dal critico, Slancio) va a peso: al secondo rende sempre lo stesso
     const peso = p.pesoColpo;
-    const base = (CLASSES[p.cls].autoMagic ? p.matk * 0.8 : p.atk) * peso * (1 + p.dmgPct / 100) * (1 + this.vulnFrom(e, p) / 100);
+    const base = (CLASSES[p.cls].autoMagic ? p.matk * 0.8 : p.atk) * peso * (1 + (p.dmgPct + this.viaPct(p, SKILLS.auto || {}, e)) / 100) * (1 + this.vulnFrom(e, p) / 100);
     const wt = p.ch.equip.weapon ? ITEMS[p.ch.equip.weapon.id].wt : 'fists';
     const r = this.hit(p, e, base, { auto: wt === 'bow' ? 2 : wt === 'staff' ? 3 : 1, sk: 'auto' });
     const ar = CLASSES[p.cls].autoRes;
@@ -1556,6 +1579,8 @@ export class World {
     if (sk.spend && sk.type !== 'heal_aoe' && p.pts < (sk.minPts || 1)) return { err: `Servono almeno ${sk.minPts || 1} ${(CLASSES[p.cls].pts || {}).name || 'punti'}` };
     const range = sk.range === 'weapon' ? p.range : (sk.range || 0);
     const target = tid ? this.ents.get(tid) : null;
+    const suo = this.viaControlla(p, sk, target);
+    if (suo) return suo;
     switch (sk.type) {
       case 'strike': case 'aoe_target': case 'debuff': case 'taunt': {
         if (!this.canAttack(p, target)) return { err: 'Nessun bersaglio valido' };
@@ -1643,11 +1668,12 @@ export class World {
   }
 
   mettiMarchi(p, e, k, lvl = 1) {
-    const M = CLASSES[p.cls].marchi;
+    const M = this.segniDella(p);
     if (!M || !k || !this.canAttack(p, e)) return;
+    if (M.tipo === 'filo' && !this.marchiDi(e, p)) this.filiLiberi(p, e);
     const n = Math.min(M.max, this.marchiDi(e, p) + k);
     (e.marchi || (e.marchi = {}))[p.id] = { n, until: NOW() + M.dur * 1000 };
-    this.fx(e, { k: 'marchi', d: e.id, s: p.id, n, ms: M.dur * 1000 });
+    this.fx(e, { k: 'marchi', d: e.id, s: p.id, n, ms: M.dur * 1000, ti: M.tipo });
     // Via dei Pugnali: ogni Marchio avvelena
     const mae = p.ch.via && VIE[p.ch.via].maestria;
     if (mae && mae.veleno) this.applyDot(p, e, { id: 'veleno', dot: mae.veleno }, lvl, 0, p.atk, p.dmgPct);
@@ -1657,13 +1683,14 @@ export class World {
   togliMarchi(p, e) {
     const n = this.marchiDi(e, p), cera = !!(e.marchi && e.marchi[p.id]);
     if (e.marchi) delete e.marchi[p.id];
-    if (n || cera) this.fx(e, { k: 'marchi', d: e.id, s: p.id, n: 0, boom: n });
+    if (n || cera) this.fx(e, { k: 'marchi', d: e.id, s: p.id, n: 0, boom: n, ti: (this.segniDella(p) || {}).tipo });
     return n;
   }
 
   // pesoLancio: la tecnica arriva dalla fine di un tempo di lancio vero (non resa istantanea da un effetto), e questo è il
   // peso deciso quando il lancio è cominciato
-  resolveSkill(p, sid, tid, gcd, pesoLancio = 0) {
+  // gratis: la chiama il gioco (il ritorno delle frecce alla fine del Cielo Cade), non costa e non pesa sul tempo globale
+  resolveSkill(p, sid, tid, gcd, pesoLancio = 0, gratis = false) {
     const sk = SKILLS[sid];
     const lvl = this.lvlOf(p, sid);
     if (!sk || !lvl || p.dead) return;
@@ -1676,12 +1703,13 @@ export class World {
     // per chi ha una ricarica sua: quella parte quando è pronta, con qualunque Rapidità.
     const peso = sk.offgcd || sk.cd || sk.sup ? 1 : pesoLancio || this.ritmoTecnica(p).peso;
     // costo, punti e bonus dagli effetti attivi (calcolati prima di consumarli)
-    const speso = this.costOf(p, sk);
+    const speso = gratis ? 0 : this.costOf(p, sk);
     p.res = Math.max(0, p.res - speso);
     let n = 0;
-    if ((sk.spend && sk.type !== 'heal_aoe') || sk.finale) { n = p.pts; p.pts = 0; }
+    const pietre = this.viaPrima(p, sk);            // la vita del Salasso, le pietre sbattute a terra
+    if (((sk.spend && sk.type !== 'heal_aoe') || sk.finale) && !sk.tienePunti) { n = p.pts; p.pts = 0; }
     // Occasione: il finale è gratuito (vedi costOf) e vale come se la Concentrazione fosse piena
-    if (sk.finale && p.buffs.some(b => b.id === 'occasione')) { n = Math.max(n, PTS_MAX); p.buffs = p.buffs.filter(b => b.id !== 'occasione'); }
+    if (sk.finale && !gratis && p.buffs.some(b => b.id === 'occasione')) { n = Math.max(n, PTS_MAX); p.buffs = p.buffs.filter(b => b.id !== 'occasione'); }
     // scarichi a Punti (kit dell'Ombra): costo fisso; con l'Occasione non consumano nulla
     if (sk.ptsCost) {
       if (p.buffs.some(b => b.id === 'occasione')) p.buffs = p.buffs.filter(b => b.id !== 'occasione');
@@ -1732,15 +1760,14 @@ export class World {
       if (sk.bonusAfflitto && afflitto(tgt)) pct += sk.bonusAfflitto;
       pct += areaAfflitti;
       if (sk.bonusVs && tgt.dots.some(d => d.src === p.id && d.sid === sk.bonusVs.dot)) pct += sk.bonusVs.dmg;
-      // Maestrie delle Vie
-      if (sk.finale && mae.slancio) pct += mae.slancio * p.slancio;
-      if (sk.finale && mae.ferite) pct += mae.ferite * (1 - tgt.hp / tgt.maxHp);
+      // Vie
       if (mae.distanza && dist(p, tgt) > mae.distanza.m) pct += mae.distanza.pct;
-      if (mae.ritmo && sk.ruolo === 'accumulo' && p.ultimoBase && p.ultimoBase !== sid) pct += mae.ritmo;
+      pct += this.viaPct(p, sk, tgt);
+      if (pietre) pct += sk.sbatte.pct * pietre;
       return pct;
     };
     // finale: su un bersaglio vale di più per ogni punto di Concentrazione; con la Risonanza colpisce tutti ma meno forte
-    const fin = sk.finale ? (ris ? COMBAT.risPct / 100 : 1 + n * COMBAT.concPct / 100) : 1;
+    const fin = sk.finale ? (ris ? COMBAT.risPct / 100 : 1 + n * (sk.perPunto || COMBAT.concPct) / 100) : 1;
     const dmgFor = (tgt) => base * peso * (sk.mult ? skillVal(sk.mult, lvl) : 0) * (sk.spend ? n : 1) * fin * scalaColpo * (sk.esplode ? 1 + this.marchiDi(tgt, p) * sk.esplode.pct / 100 : 1) * (1 + pctFor(tgt) / 100);
     let inflitti = 0;
     const opts = { sk: sid, ignoreDef: sk.ignoreDef, threat: sk.threat };
@@ -1751,18 +1778,24 @@ export class World {
     const colpiti = new Set();
     const strikeOne = (tgt, i = 0, colpi = 1) => {
       if (!sk.mult || !this.canAttack(p, tgt)) return;
-      const r = this.hit(p, tgt, dmgFor(tgt), { ...opts, i, aoe: sk.type === 'aoe_self' || sk.type === 'aoe_target', post: postDi(colpi) * peso });
+      const r = this.hit(p, tgt, dmgFor(tgt), { ...opts, i, aoe: sk.type === 'aoe_self' || sk.type === 'aoe_target', post: postDi(colpi) * peso, mozza: sk.mozza && !sk.sup && !grosso(tgt) && this.maturo(p, tgt) });
       if (r.crit) crit = true;
       if (!r.miss) { colpiti.add(tgt.id); inflitti += r.dmg || 0; }
     };
     const control = (tgt) => {
       if (!this.canAttack(p, tgt)) return;
-      if (sk.stun) this.stun(tgt, skillVal(sk.stun, lvl));
+      if (sk.stun) this.stun(tgt, skillVal(sk.stun, lvl) + (pietre ? sk.sbatte.stun * pietre : 0));
       if (sk.slow) this.slow(tgt, sk.slow.dur);
     };
     const fxd = { k: 'sk', s: p.id, sk: sid, l: lvl };   // l: livello dell'abilità, per l'aspetto dell'effetto nel client
     if (risv) fxd.pot = 1;                                // colpo base risvegliato: altri colori ed effetti nel client
     if (ris) fxd.ris = 1;                                 // finale ad area: il client lo mostra su tutta la zona
+    // quello che serve alle Vie (server/vie.js)
+    const c = {
+      p, sk, sid, lvl, target, t, n, peso, risv, fxd, colpiti, strikeOne, control, speso, pietre, cura: 0, punti: 0, offensive: false, scala: (v) => { scalaColpo = v; },
+      eraSegnato: !!target && target.kind === 'mob' && this.marchiDi(target, p) > 0, eraFerito: !!target && target.kind === 'mob' && this.sanguina(p, target),
+    };
+    const dotDi = sk.dot && (sk.dot.tipo === 'sangue' && sk.via ? { id: 'ferita', dot: sk.dot } : sk);      // le ferite del Salasso sono una sola, da qualunque colpo vengano
     switch (sk.type) {
       case 'strike': {
         const partenza = { x: p.x, z: p.z };
@@ -1805,14 +1838,14 @@ export class World {
         if (sk.interrupt) this.interrompi(p, target);
         control(target);
         if (sk.tira) this.trascina(p, target, sk.tira, fxd);
-        if (sk.dot && this.canAttack(p, target)) this.applyDot(p, target, sk, lvl, n, base, pctFor(target));
+        if (sk.dot && this.canAttack(p, target)) this.applyDot(p, target, dotDi, lvl, n, base, pctFor(target));
         fxd.d = target.id; offensive = true;
         break;
       }
       case 'aoe_self':
         for (const e of this.hostilesAround(p, p.x, p.z, sk.radius)) {
           strikeOne(e); control(e);
-          if (sk.dot && this.canAttack(p, e)) this.applyDot(p, e, sk, lvl, n, base, pctFor(e));
+          if (sk.dot && this.canAttack(p, e)) this.applyDot(p, e, dotDi, lvl, n, base, pctFor(e));
           if (sk.provoca && e.kind === 'mob') this.provoca(p, e);
         }
         fxd.x = r1(p.x); fxd.z = r1(p.z); offensive = true;
@@ -1830,7 +1863,7 @@ export class World {
       }
       case 'aoe_target': {
         const cx = target.x, cz = target.z;
-        for (const e of this.hostilesAround(p, cx, cz, sk.radius)) { strikeOne(e); control(e); if (sk.dot && this.canAttack(p, e)) this.applyDot(p, e, sk, lvl, n, base, pctFor(e)); }
+        for (const e of this.hostilesAround(p, cx, cz, sk.radius)) { strikeOne(e); control(e); if (sk.dot && this.canAttack(p, e)) this.applyDot(p, e, dotDi, lvl, n, base, pctFor(e)); if (sk.provoca && e.kind === 'mob') this.provoca(p, e); }
         fxd.d = target.id; fxd.x = r1(cx); fxd.z = r1(cz); offensive = true;
         break;
       }
@@ -1850,7 +1883,6 @@ export class World {
       }
       case 'buff': {
         this.addBuff(p, sk.buff, lvl);
-        if (sk.servi) this.chiamaServi(p, sk, lvl, t);
         if (sk.risveglio) this.fx(p, { k: 'risveglio', s: p.id, a: sk.buff, ms: BUFFS[sk.buff].dur * 1000 });   // a tutti: il corpo arde finché dura
         if (sk.gruppo && p.party) {
           // potenziamenti di gruppo: anche i compagni vivi entro il raggio
@@ -1882,6 +1914,7 @@ export class World {
           for (const q of this.players) if (this.alleato(p, q) && !q.dead && dist(q, target) <= 10) this.heal(q, cura);
           fxd.x = r1(target.x); fxd.z = r1(target.z);
         } else this.heal(target, cura);
+        c.cura = cura;
         fxd.d = target.id;
         break;
       }
@@ -1910,7 +1943,9 @@ export class World {
         fxd.d = target.id;
         break;
       }
+      default: this.viaTipo(c);
     }
+    offensive = offensive || c.offensive;
     if (sk.esplode && target) {
       // Esecuzione: i Marchi del bersaglio esplodono; se ce n'erano, saltano a catena quelli dei nemici marchiati vicini
       const era = this.togliMarchi(p, target);
@@ -1927,17 +1962,17 @@ export class World {
       // assassinio riuscito: Energia resa e scatti di nuovo pronti
       if ((target.kind === 'mob' && target.hp <= 0) || target.dead) {
         this.giveRes(p, sk.esplode.energia || 0);
-        for (const id of Object.keys(p.cds)) {
-          if (!SKILLS[id] || !SKILLS[id].scatto || p.cds[id] <= t) continue;
-          p.cds[id] = t;
-          this.send(p, { t: 'cd', s: id, ms: 0, tot: SKILLS[id].cd * 1000, rid: 1 });
-        }
+        this.scattiPronti(p);
+        this.contagia(p, target, lvl);
       }
     }
     if (sk.marca && offensive) {
       const k = sk.marca + (behind && sk.behind.marchi ? sk.behind.marchi : 0) + (risv && risv.marchiExtra ? risv.marchiExtra : 0);
-      for (const id of colpiti) this.mettiMarchi(p, this.ents.get(id), k, lvl);
+      let chi = [...colpiti];
+      if (this.motore(p).fili) chi = chi.slice(0, (this.svegliato(p) || {}).fili || this.motore(p).fili);
+      for (const id of chi) this.mettiMarchi(p, this.ents.get(id), k, lvl);
     }
+    this.viaDopo(c);
     if (risv && offensive && sk.mult) {
       const presi = [...colpiti].map(id => this.ents.get(id)).filter(Boolean);
       if (risv.scoppio && sk.type === 'strike' && target) {
@@ -1958,7 +1993,7 @@ export class World {
     if (sk.waves > 1 && offensive) {
       const cx = sk.type === 'aoe_self' ? p.x : target.x, cz = sk.type === 'aoe_self' ? p.z : target.z;
       const dmg = base * skillVal(sk.mult, lvl) * (1 + (p.dmgPct + bonus + (inFlusso ? cls.flusso : 0) + areaAfflitti) / 100);
-      for (let i = 1; i < sk.waves; i++) p.waves.push({ at: t + i * sk.waveGap * 1000, sid, x: cx, z: cz, tid: target ? target.id : 0, dmg, post: postDi(sk.radius ? 1 : (sk.hits || 1)) });
+      for (let i = 1; i < sk.waves; i++) p.waves.push({ at: t + i * sk.waveGap * 1000, sid, x: cx, z: cz, tid: target ? target.id : 0, dmg, post: postDi(sk.radius ? 1 : (sk.hits || 1)), ultima: i === sk.waves - 1 });
     }
     // generazione di risorsa e punti, effetti su di sé
     if (sk.gen) this.giveRes(p, sk.gen * peso * (risv && risv.genPct ? 1 + risv.genPct / 100 : 1));
@@ -1968,7 +2003,7 @@ export class World {
       if (crit) this.giveRes(p, BONUS_RISORSA.crit * peso);
       this.gainSlancio(p, peso);
     }
-    if (sk.pts) p.pts = Math.min(PTS_MAX, p.pts + sk.pts + (behind ? sk.behind.pts : 0) + (risv && risv.ptsExtra ? risv.ptsExtra : 0));
+    if (sk.pts) p.pts = Math.min(PTS_MAX, p.pts + sk.pts + (behind ? sk.behind.pts || 0 : 0) + (risv && risv.ptsExtra ? risv.ptsExtra : 0));
     if (sk.risonanza && colpiti.size >= COMBAT.risMin) this.addBuff(p, 'risonanza', 1);
     if (affl) for (const id of colpiti) { const e = this.ents.get(id); if (e && this.canAttack(p, e)) this.applyDot(p, e, affl, lvl, 0, base, p.dmgPct); }
     if (rotazione) {
@@ -1985,21 +2020,20 @@ export class World {
     }
     if (sk.ruolo === 'accumulo') {
       if (mae.critPts && crit) p.pts = Math.min(PTS_MAX, p.pts + mae.critPts);
-      if (mae.grazia && inflitti > 0) this.heal(this.piuFerito(p, 25), inflitti * mae.grazia / 100 * (1 + p.healPct / 100));
       p.ultimoBase = sid;
       // a volte un colpo base apre un'Occasione: il prossimo finale è gratuito e a Concentrazione piena
       if (colpiti.size && Math.random() * 100 < (cls.occasionePct || COMBAT.occasionePct) * peso) this.addBuff(p, 'occasione', 1);
     }
-    if (sk.finale && mae.cura) this.heal(p, p.maxHp * mae.cura / 100 * peso);
     if (sk.buff && (sk.type === 'strike' || sk.type === 'aoe_self')) this.addBuff(p, sk.buff, lvl);
     const viaOk = (o) => !o.via || o.via === p.ch.via;
     if (crit && sk.onCrit && viaOk(sk.onCrit)) this.addBuff(p, sk.onCrit.buff, 1);
     if (sk.proc && viaOk(sk.proc) && Math.random() < sk.proc.chance) this.addBuff(p, sk.proc.buff, 1);
     this.advanceChain(p, sid, t);
+    if (c.punti) this.viaPunti(p, Math.max(p.pts, c.punti));
     if (sk.cd) { p.cds[sid] = t + sk.cd * 1000; }
     if (offensive) p.lastCombat = t;
     p.selfDirty = true; this.touch(p);
-    this.send(p, { t: 'cd', s: sid, ms: (sk.cd || 0) * 1000, gcd: gcd ?? (sk.offgcd ? 0 : this.gcdMs(p)) });
+    if (!gratis) this.send(p, { t: 'cd', s: sid, ms: (sk.cd || 0) * 1000, gcd: gcd ?? (sk.offgcd ? 0 : this.gcdMs(p)) });
     this.fx(p, fxd);
   }
 
@@ -2117,12 +2151,14 @@ export class World {
   // Mette nella barra rapida le abilità appena sbloccate.
   autoQuickbar(p, announce) {
     const c = CLASSES[p.cls];
-    if (p.ch.via) {
-      const nuovo = Object.values(SKILLS).find(s => s.via === p.ch.via && s.finale);
-      p.ch.qb = p.ch.qb.map(q => (q && q.k === 's' && SKILLS[q.id] && SKILLS[q.id].finoVia) ? (nuovo ? { k: 's', id: nuovo.id } : null) : q);
-    }
+    // ogni posto della barra resta quello che era: cambia la tecnica che ci sta (scelta una Via, o cambiata)
+    p.ch.qb = p.ch.qb.map((q) => {
+      if (!q || q.k !== 's' || !SKILLS[q.id] || dellaVia(SKILLS[q.id], p.ch.via)) return q;
+      const nuova = SKILLS[q.id].posto && alPosto(p.cls, p.ch.via, SKILLS[q.id].posto);
+      return nuova ? { k: 's', id: nuova.id } : null;
+    });
     const known = new Set(p.ch.qb.filter(Boolean).filter(q => q.k === 's').map(q => q.id));
-    const list = [...c.baseSkills, ...(p.ch.via ? Object.values(SKILLS).filter(s => s.via === p.ch.via).map(s => s.id) : [])];
+    const list = [...c.baseSkills, ...(p.ch.via ? Object.values(SKILLS).filter(s => s.via === p.ch.via && !s.sup).map(s => s.id) : [])];
     for (const sid of list) {
       if (!this.lvlOf(p, sid) || known.has(sid)) continue;
       const slot = p.ch.qb.findIndex((q, i) => !q && i < QB_SIZE - 2);
@@ -2679,9 +2715,9 @@ export class World {
       case 'abilita': {                                                          // per le prove: /abilita id livello
         const sk = SKILLS[a[0]];
         if (!sk || sk.cls !== p.cls || sk.mount) return sys('Abilità inesistente o di un\'altra classe.');
-        p.ch.skills[a[0]] = clamp(parseInt(a[1], 10) || 1, 1, SKILL_MAX);
+        const l = p.ch.skills[radiceDi(a[0])] = clamp(parseInt(a[1], 10) || 1, 1, SKILL_MAX);
         p.selfDirty = true;
-        return sys(`${sk.name} portata al livello ${p.ch.skills[a[0]]}.`);
+        return sys(`${sk.name} portata al livello ${l}.`);
       }
       case 'punti': p.pts = PTS_MAX; p.lastCombat = NOW(); p.selfDirty = true; return;                 // per le prove: punti combo/sfere/cariche al massimo
       case 'suprema': p.supAt = 0; p.selfDirty = true; return;           // per le prove: barra Suprema piena
@@ -2717,9 +2753,7 @@ export class World {
       }
       case 'via': {
         if (!CLASSES[p.cls].vie.includes(a[0])) return sys(`Vie disponibili: ${CLASSES[p.cls].vie.join(', ')}`);
-        p.ch.via = a[0]; p.buffs = []; if (p.aura) { p.aura = null; this.fx(p, { k: 'aura', s: p.id, a: '' }); }
-        p.ch.qb = p.ch.qb.map(q => (q && q.k === 's' && SKILLS[q.id] && SKILLS[q.id].via && SKILLS[q.id].via !== a[0]) ? null : q);
-        this.recalc(p); this.autoQuickbar(p, false);
+        this.cambiaVia(p, a[0]);
         return sys(`Via impostata: ${VIE[a[0]].name}`);
       }
       case 'rate': {
@@ -2900,29 +2934,44 @@ export class World {
   onSkillUp(p, sid) {
     const sk = SKILLS[sid];
     if (!sk || sk.cls !== p.cls || sk.mount) return;
-    if (sk.via && p.ch.via !== sk.via) return this.err(p, "Questa abilità appartiene a un'altra Via");
-    const cur = this.lvlOf(p, sid);
+    if (!dellaVia(sk, p.ch.via)) return this.err(p, "Questa abilità appartiene a un'altra Via");
+    const cur = this.lvlOf(p, sid), r = radiceDi(sid);
     if (!cur) return this.err(p, `Si sblocca al livello ${sk.lvl}`);
     if (cur >= SKILL_MAX) return this.err(p, 'Abilità già al livello massimo');
     if (cur < SKILL_MAX_POINTS) {
       if (p.ch.skillPts <= 0) return this.err(p, 'Nessun punto abilità disponibile');
-      p.ch.skillPts--; p.ch.skills[sid] = cur + 1;
+      p.ch.skillPts--; p.ch.skills[r] = cur + 1;
     } else {
       if (!this.takeItem(p, 'tomo_tecnica', 1)) return this.err(p, 'Serve un Tomo della Tecnica per studiare oltre il livello 10');
-      if (Math.random() < BOOK_CHANCE) { p.ch.skills[sid] = cur + 1; this.sys(p, `Studio riuscito! ${sk.name} è ora al livello ${cur + 1}.`); }
+      if (Math.random() < BOOK_CHANCE) { p.ch.skills[r] = cur + 1; this.sys(p, `Studio riuscito! ${sk.name} è ora al livello ${cur + 1}.`); }
       else this.sys(p, 'Lo studio non ha dato frutti: il tomo è andato perduto.');
     }
     p.selfDirty = true;
   }
 
+  // La Via si sceglie una volta dalla finestra Abilità; per passare all'altra si torna dal Maestro di un villaggio. Livelli delle tecniche e posti
+  // della barra restano (sono del posto, non della Via).
   onVia(p, via) {
-    if (p.ch.via) return this.err(p, 'Hai già scelto la tua Via');
     if (p.lvl < VIA_LEVEL) return this.err(p, `Potrai scegliere una Via al livello ${VIA_LEVEL}`);
-    if (!VIE[via] || !CLASSES[p.cls].vie.includes(via)) return;
+    if (!VIE[via] || !CLASSES[p.cls].vie.includes(via) || p.ch.via === via || p.dead) return;
+    if (p.ch.via) {
+      if (![...this.ents.values()].some((e) => e.kind === 'npc' && e.role === 'maestro' && dist(e, p) <= 8)) return this.err(p, 'Per cambiare Via parla col Maestro di un villaggio');
+      if (NOW() - p.lastCombat < 6000) return this.err(p, 'Prima finisci di combattere');
+    }
+    const prima = p.ch.via;
+    this.cambiaVia(p, via);
+    this.send(p, { t: 'notice', m: prima ? `Ora cammini sulla ${VIE[via].name}` : `Hai intrapreso la ${VIE[via].name}` });
+  }
+
+  cambiaVia(p, via) {
+    if (p.casting) this.cancelCast(p);
+    this.viaPulisci(p);
+    this.fx(p, { k: 'risveglio', s: p.id, a: '', ms: 0 });
     p.ch.via = via;
+    p.buffs = p.buffs.filter((b) => b.aura || b.compagno || !Object.values(SKILLS).some((s) => s.buff === b.id && s.cls === p.cls));
     this.recalc(p);
+    p.vis++;
     this.autoQuickbar(p, false);
-    this.send(p, { t: 'notice', m: `Hai intrapreso la ${VIE[via].name}` });
   }
 
   onQuickbar(p, i, v) {
@@ -2962,13 +3011,14 @@ export class World {
     let m;
     if (n.role === 'maestro') {
       const c = CLASSES[p.cls];
-      if (p.ch.via) m = `Cammini sulla ${VIE[p.ch.via].name}. Allenati con costanza: oltre il decimo livello di un'abilità serviranno i Tomi della Tecnica.`;
+      if (p.ch.via) m = `Cammini sulla ${VIE[p.ch.via].name}. Oltre il decimo livello di un'abilità serviranno i Tomi della Tecnica. Se un giorno vorrai provare la ${VIE[c.vie.find(v => v !== p.ch.via)].name}, dimmelo: quello che hai imparato non si perde.`;
       else if (p.lvl < VIA_LEVEL) m = `Giovane ${c.name}, torna da me quando avrai raggiunto il livello ${VIA_LEVEL}. Allora potrai scegliere tra ${c.vie.map(v => VIE[v].name).join(' e ')}.`;
-      else m = `Sei pronto. Apri la finestra Abilità ({abilita}) e scegli tra ${c.vie.map(v => VIE[v].name).join(' e ')}. La scelta è definitiva.`;
+      else m = `Sei pronto. Apri la finestra Abilità ({abilita}) e scegli tra ${c.vie.map(v => VIE[v].name).join(' e ')}. Se cambierai idea, torna da me.`;
     } else {
       m = n.kingdom === p.kingdom ? GUARD_LINES[randi(0, GUARD_LINES.length - 1)] : 'Straniero... tieni la spada nel fodero finché sei tra queste mura.';
     }
-    this.send(p, { t: 'dialog', npc: n.id, n: `${n.name} — ${NPC_ROLES[n.role].title}`, m });
+    const altra = n.role === 'maestro' && p.ch.via ? CLASSES[p.cls].vie.find((v) => v !== p.ch.via) : undefined;      // il Maestro offre di passare all'altra Via
+    this.send(p, { t: 'dialog', npc: n.id, n: `${n.name} — ${NPC_ROLES[n.role].title}`, m, via: altra });
   }
 
   onBuy(p, npcId, itemId, n) {
@@ -3125,5 +3175,6 @@ installaCielo(World);
 installaLuoghi(World);
 installaMischia(World);
 installaServi(World);
+installaVie(World);
 installaIncursioni(World);
 installaProvaTutto(World, makeEquip);

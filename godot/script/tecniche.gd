@@ -23,11 +23,12 @@ const SH_FASCIO := preload("res://shader/fx_fascio.gdshader")
 const SH_ONDA := preload("res://shader/fx_onda.gdshader")
 const SU := Vector3.UP
 
-const REGIE := ["squarcio", "fendente", "affondo_ira", "lama_tuono", "martello_monte", "radici_monte"]
+const REGIE := ["squarcio", "fendente", "affondo_ira", "lama_tuono", "radici_monte"]
 
 
 static func ha(sk: Dictionary) -> bool:
-	return REGIE.has(String(sk.get("id", ""))) or TecnicheMorte.REGIE.has(String(sk.get("id", "")))
+	var id := String(sk.get("id", ""))
+	return REGIE.has(id) or TecnicheMorte.REGIE.has(id) or ViaLama.REGIE.has(id) or ViaSangue.REGIE.has(id) or ViaOssa.REGIE.has(id)
 
 
 ## c: il dizionario preparato da Effetti.tecnica (sk, da, su, m, qui, la, colore, c2, c3, g, k, forte, pot…).
@@ -40,10 +41,21 @@ static func tecnica(fx: Effetti, c: Dictionary) -> void:
 		"squarcio": _squarcio(fx, c)
 		"fendente": _fendente(fx, c)
 		"affondo_ira": _affondo(fx, c)
-		"lama_tuono": _lama_tuono(fx, c)
-		"martello_monte": _martello(fx, c)
-		"radici_monte": _radici(fx, c)
-		_: TecnicheMorte.tecnica(fx, c)        # Mietitore e Negromante (tecniche_morte.gd)
+		"lama_tuono":
+			_lama_tuono(fx, c)
+			ViaLama.tuono_sugli_altri(fx, c)
+		"radici_monte":
+			ViaLama.sbatte(fx, c)
+			_radici(fx, c)
+		_:
+			if ViaLama.REGIE.has(id):
+				ViaLama.tecnica(fx, c)            # le due Vie della Lama (vie_lama.gd)
+			elif ViaSangue.REGIE.has(id):
+				ViaSangue.tecnica(fx, c)          # e del Mietitore (vie_sangue.gd)
+			elif ViaOssa.REGIE.has(id):
+				ViaOssa.tecnica(fx, c)            # e del Negromante (vie_ossa.gd)
+			else:
+				TecnicheMorte.tecnica(fx, c)      # Mietitore e Negromante (tecniche_morte.gd)
 	if c.get("pot", false):
 		fx._potenziato(c)                     # colpo base durante il Risveglio: l'effetto in più della classe
 	if int((c.m as Dictionary).get("ris", 0)) == 1 and String(c.tema) != "anime":
@@ -461,44 +473,6 @@ static func _maglio(col: Color, k: float) -> Node3D:
 	return n
 
 
-## Martello della Montagna: un maglio di roccia grande come un carro cala dall'alto sul bersaglio; la terra si apre,
-## le lastre spuntano in corona e il maglio va in pezzi. Dal grado Maestra una seconda corona più larga.
-static func _martello(fx: Effetti, c: Dictionary) -> void:
-	var col: Color = c.colore
-	var c3: Color = c.c3
-	var g: int = c.g
-	var k: float = c.k
-	var qui: Vector3 = c.qui
-	var la: Vector3 = c.la
-	var dir := _dir(c)
-	var maglio := _maglio(c3, 0.85 + 0.07 * g)
-	fx.add_child(maglio)
-	maglio.global_transform = Transform3D(base((-dir * 1.0 + SU * 0.15).normalized(), SU), qui + Vector3(0, 6.5, 0) - dir * 1.2)
-	maglio.scale = Vector3.ONE * 0.3
-	var t := maglio.create_tween().set_parallel()
-	t.tween_property(maglio, "scale", Vector3.ONE, 0.1)
-	t.tween_property(maglio, "global_position", la + Vector3(0, 0.55, 0), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	t.tween_property(maglio, "quaternion", Quaternion(base((-dir * 0.75 + SU * 0.65).normalized(), SU)), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	t.chain().tween_interval(0.34)
-	t.chain().tween_property(maglio, "scale", Vector3.ONE * 0.05, 0.12)
-	t.chain().tween_callback(maglio.queue_free)
-	fx.polvere(qui, 1.2, 8)
-	var t0 := 0.2
-	var r := 2.7 * k
-	fx._dopo(t0, fx.lastre.bind(la, r, 8 + g, 2.4 * k, 1.0, c3))
-	fx._dopo(t0, fx.schegge.bind(la + Vector3(0, 0.5, 0), 22, 9.0))
-	fx._dopo(t0, fx.polvere.bind(la, r * 1.3, 32))
-	fx._dopo(t0, fx.crepe.bind(la, col.lerp(c3, 0.3), r * 1.35, 2.8))
-	fx._dopo(t0, onda.bind(fx, la + Vector3(0, 0.3, 0), SU, c3, col, 0.6, r * 1.6, 0.42, 0.06))
-	fx._dopo(t0, fx.bagliore.bind(la + Vector3(0, 0.6, 0), col.lightened(0.3), r * 1.2, 0.22))
-	fx._dopo(t0, fx.scuoti.bind(0.95))
-	fx._dopo(t0 + 0.4, fx.schegge.bind(la + Vector3(0, 0.9, 0), 14, 6.0))       # il maglio va in pezzi
-	if g >= 3:
-		fx._dopo(t0 + 0.22, fx.lastre.bind(la, r * 1.75, 10, 1.6 * k, 0.8, c3))
-		fx._dopo(t0 + 0.22, fx.polvere.bind(la, r * 2.0, 18))
-		fx._dopo(t0 + 0.22, fx.scuoti.bind(0.4))
-
-
 ## Radici della Montagna: la roccia sale a ondate attorno a chi provoca, un filo di brace tira ogni nemico verso di
 ## lui, e le scaglie di pietra gli si chiudono addosso (Pelle di Pietra).
 static func _radici(fx: Effetti, c: Dictionary) -> void:
@@ -533,7 +507,6 @@ static func _radici(fx: Effetti, c: Dictionary) -> void:
 		t.tween_interval(0.35)
 		t.tween_property(sc, "scale", Vector3.ONE * 0.05, 0.2)
 		t.tween_callback(sc.queue_free)
-	fx._dopo(0.36, fx.cupola.bind(qui, 1.45, col, c2, 0.9))
 	fx._dopo(0.36, fx.bagliore.bind(da.petto(), col, 2.6, 0.25))
 
 
@@ -854,10 +827,14 @@ static func balzo(fx: Effetti, c: Dictionary) -> void:
 ## volta sola: le ondate le conta la regia.
 static func suprema(fx: Effetti, c: Dictionary) -> void:
 	fx.scuoti(0.9)
-	match String(c.cls):
-		"lama": _giudizio_tuoni(fx, c)
-		"ombra": _mille_ombre(fx, c)
-		"mietitore": TecnicheMorte.grande_messe(fx, c)
+	match String((c.sk as Dictionary).id):
+		"giudizio_tuoni": _giudizio_tuoni(fx, c)
+		"monte_cade": ViaLama.monte_cade(fx, c)
+		"mille_ombre": _mille_ombre(fx, c)
+		"cielo_frecce": ViaArco.cielo_cade(fx, c)
+		"marea_rossa": ViaSangue.marea(fx, c)
+		"traghettatore": ViaOssa.traghettatore(fx, c)
+		"grande_messe": TecnicheMorte.grande_messe(fx, c)
 		_: TecnicheMorte.signore_ossa(fx, c)
 	if int(c.g) >= 4:
 		fx.scintille((c.qui as Vector3) + Vector3(0, 1.0, 0), Effetti.ORO_PERFETTO, 30, 4.0, 1.0, 2.5, 0.18)
@@ -1311,14 +1288,30 @@ class VersoVisuale:
 ##   Eclissi              il disco nero con la corona cremisi sopra la testa
 ##   Cuore del Sole       un cerchio di sole attorno alla figura, coi raggi che girano
 ##   Congiunzione         tre astri in fila dentro il loro cerchio, sopra la testa
-static func emblema_risveglio(chi: Node3D, cls: String, pr: Array, durata: float) -> void:
-	if cls in ["mietitore", "negromante"]:
-		TecnicheMorte.emblema(chi, cls, durata)
-		return
+static func emblema_risveglio(chi: Node3D, via: String, pr: Array, durata: float) -> void:
+	match via:
+		"montagna":
+			ViaLama.emblema_monte(chi, durata)
+			return
+		"arco":
+			ViaArco.emblema_luna(chi, durata)
+			return
+		"salasso":
+			ViaSangue.emblema_sete(chi, durata)
+			return
+		"messe":
+			TecnicheMorte.emblema(chi, "mietitore", durata)
+			return
+		"trapasso":
+			ViaOssa.emblema_ponte(chi, durata)
+			return
+		"ossario":
+			TecnicheMorte.emblema(chi, "negromante", durata)
+			return
 	var n := Node3D.new()
 	var m: ShaderMaterial
-	match cls:
-		"lama":
+	match via:
+		"fulmine":
 			m = mat(pr[0], pr[1], 0.45, 1.4, 4.0)
 			n.position = Vector3(0, 1.45, -0.35)
 			for sgn: float in [-1.0, 1.0]:
@@ -1331,7 +1324,7 @@ static func emblema_risveglio(chi: Node3D, cls: String, pr: Array, durata: float
 					s.rotation.z = -ang
 					s.position = Vector3(sin(ang), cos(ang), 0.0) * 0.55
 					lato.add_child(s)
-		"ombra":
+		"pugnali":
 			m = mat(pr[2], pr[0], 0.75, 1.5, 3.0)
 			n.position = Vector3(0, SOPRA, 0)
 			var disco := VersoVisuale.new()
@@ -1348,35 +1341,6 @@ static func emblema_risveglio(chi: Node3D, cls: String, pr: Array, durata: float
 				st.basis = base(fuori, Vector3.BACK)
 				st.position = fuori * (0.52 if i % 3 == 0 else 0.46)
 				disco.add_child(st)
-		"mietitore":
-			m = mat(pr[1], pr[0], 0.55, 1.25, 3.0)
-			n.position = Vector3(0, 1.3, -0.4)
-			vesti(Forme.anello(1.04, 0.02, m, n, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 56), m)
-			var giro := Orbita.new()
-			giro.rotation.x = PI * 0.5
-			giro.giri = 0.5
-			n.add_child(giro)
-			for i in range(16):
-				var ang := TAU * i / 16.0
-				var fuori := Vector3(cos(ang), 0, sin(ang))
-				var lungo := 0.62 if i % 2 == 0 else 0.34
-				var st := scheggia(m, lungo)
-				st.basis = base(fuori, SU)
-				st.position = fuori * (1.12 + lungo * 0.5)
-				giro.add_child(st)
-		"negromante":
-			m = mat(pr[0], pr[1], 0.7, 1.4, 3.0)
-			n.position = Vector3(0, SOPRA, 0)
-			var giro := Orbita.new()
-			giro.giri = 0.9
-			giro.rotation.z = 0.25
-			n.add_child(giro)
-			Forme.sfera(0.16, Vector3.ZERO, m, giro, Vector3.ONE, 12)
-			Forme.sfera(0.1, Vector3(-0.46, 0, 0), m, giro, Vector3.ONE, 10)
-			Forme.sfera(0.08, Vector3(0.46, 0, 0), m, giro, Vector3.ONE, 10)
-			Forme.anello(0.46, 0.012, m, giro, Vector3.ZERO, Vector3.ZERO, 36)
-			Forme.anello(0.66, 0.009, m, giro, Vector3.ZERO, Vector3(0.45, 0, 0), 36)
-			vesti(giro, m)
 		_:
 			n.free()
 			return
@@ -1388,11 +1352,16 @@ static func emblema_risveglio(chi: Node3D, cls: String, pr: Array, durata: float
 static func risveglio_accendi(fx: Effetti, c: Dictionary, pr: Array) -> void:
 	var qui: Vector3 = c.qui
 	var petto := qui + Vector3(0, 1.2, 0)
-	if String(c.cls) in ["mietitore", "negromante"]:
-		TecnicheMorte.risveglio_accendi(fx, c)
-		return
-	match String(c.cls):
-		"lama":
+	match String((c.sk as Dictionary).get("via", "")):
+		"montagna":
+			ViaLama.accendi_monte(fx, c)
+		"salasso":
+			ViaSangue.accendi_sete(fx, c)
+		"trapasso":
+			ViaOssa.accendi_ponte(fx, c)
+		"messe", "ossario":
+			TecnicheMorte.risveglio_accendi(fx, c)
+		"fulmine":
 			# il drago si desta: sale a spirale attorno alla Lama e ruggisce
 			var m := mat(pr[0], pr[1], 0.5, 1.5, 1.8, 0.75)
 			var d := _drago(m, 0.5, 0.5, 0.14, 6.0)
@@ -1406,7 +1375,7 @@ static func risveglio_accendi(fx: Effetti, c: Dictionary, pr: Array) -> void:
 			fx._dopo(0.85, onda.bind(fx, qui + Vector3(0, 6.0, 0), SU, pr[1], Color.WHITE, 0.5, 4.5, 0.5, 0.04))
 			fx._dopo(0.85, fx.scintille.bind(qui + Vector3(0, 6.0, 0), pr[1], 30, 9.0, 0.8, -8.0, 0.18))
 			onda(fx, petto, SU, pr[0], pr[1], 0.5, 3.5, 0.45, 0.04)
-		"ombra":
+		"pugnali":
 			# l'eclissi si chiude: le ombre convergono, due anelli si stringono sul corpo
 			for i in range(5):
 				var a := TAU * i / 5.0
@@ -1416,30 +1385,4 @@ static func risveglio_accendi(fx: Effetti, c: Dictionary, pr: Array) -> void:
 			onda(fx, petto, SU, pr[2], pr[0], 3.6, 0.5, 0.4, 0.035)
 			fx._dopo(0.12, onda.bind(fx, petto + Vector3(0, 1.0, 0), SU, pr[0], Color.WHITE, 2.6, 0.4, 0.36, 0.03))
 			fx._dopo(0.4, onda.bind(fx, qui + Vector3(0, SOPRA, 0), SU, pr[2], pr[0], 0.4, 1.6, 0.4, 0.03))
-		"mietitore":
-			# il sole esplode dal petto: raggi che partono in ogni direzione
-			var m := mat(pr[1], pr[2], 0.6, 1.7, 5.0, 0.55)
-			for i in range(14):
-				var dir := Vector3(randf_range(-1, 1), randf_range(-0.2, 1), randf_range(-1, 1)).normalized()
-				var st := scheggia(m, randf_range(0.7, 1.2))
-				fx.add_child(st)
-				st.global_transform = Transform3D(base(dir, SU), petto + dir * 0.4)
-				vola(st, petto + dir * randf_range(3.0, 4.6), 0.35, 0.0, true)
-				if i == 0:
-					fx._anima(m, 0.55, st)
-				else:
-					fx._dopo(0.55, st.queue_free)
-			onda(fx, petto, SU, pr[1], pr[2], 0.5, 4.0, 0.45, 0.04)
-			fx._dopo(0.1, onda.bind(fx, petto, SU + Vector3(0.6, 0, 0.3), pr[0], pr[2], 0.4, 3.0, 0.4, 0.035))
-		_:
-			# la congiunzione: tre astri arrivano da lontano e si allineano sopra la testa, poi scende la luce
-			var cima := qui + Vector3(0, SOPRA, 0)
-			for i in range(3):
-				var a := TAU * i / 3.0 + 0.5
-				var da := cima + Vector3(cos(a) * 5.0, 3.0 + i, sin(a) * 5.0)
-				var tempo := _scheggia_vola(fx, da, cima + Vector3((i - 1) * 0.46, 0, 0), pr[0], pr[1], 0.6, 16.0)
-				fx._dopo(tempo, fx.stelle.bind(cima, pr[1], 6, 3.0, 0.5, 0.0, 0.24))
-			fx._dopo(0.42, fascio.bind(fx, cima + Vector3(0, 6.0, 0), qui, pr[0], pr[1], 0.7, 0.5))
-			fx._dopo(0.42, onda.bind(fx, cima, SU, pr[0], pr[1], 0.4, 2.6, 0.45, 0.03))
-			fx._dopo(0.42, onda.bind(fx, petto, SU, pr[2], pr[1], 0.5, 3.4, 0.45, 0.035))
 	fx.scuoti(0.4)

@@ -188,7 +188,7 @@ for (const [cls, wt, sid] of [['lama', 'sword', 'squarcio'], ['ombra', 'daggers'
   const [lento, svelto] = [0, 60].map((h) => ripeti('ombra', 'daggers', 'colpo_rapido', h, null, 5, 0.11).occasioni);
   verifica('le Occasioni restano altrettante: a colpi più radi, un po\' più probabili', lento === 0 && svelto === 5);
 }
-for (const [cls, wt, sid, viaPg] of [['lama', 'sword', 'carica', null], ['lama', 'sword', 'giudizio_tuoni', null], ['ombra', 'daggers', 'danza_lame', 'pugnali']]) {
+for (const [cls, wt, sid, viaPg] of [['lama', 'sword', 'carica', null], ['lama', 'sword', 'giudizio_tuoni', 'fulmine'], ['ombra', 'daggers', 'danza_lame', 'pugnali']]) {
   const [a, b] = [0, 60].map((h) => ripeti(cls, wt, sid, h, viaPg, 6).colpo);
   verifica(`${SKILLS[sid].name}: chi ha una ricarica sua colpisce uguale con qualunque Rapidità`, a > 0 && vicino(a, b, 0.005), `${a.toFixed(0)} e ${b.toFixed(0)}`);
 }

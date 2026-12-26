@@ -91,9 +91,7 @@ static func tecniche(classe: String, via) -> Array:
 		var sk: Dictionary = Dati.SKILLS[sid]
 		if String(sk.get("cls", "")) != classe or sk.get("mount", false):
 			continue
-		if sk.has("via") and (via == null or String(sk.via) != String(via)):
-			continue
-		if sk.get("finoVia", false) and via != null:           # il finale di base lascia il posto a quello della Via
+		if not Dati.della_via(sk, via):                        # il corredo di base lascia il posto a quello della Via
 			continue
 		lista.append(sid)
 	lista.sort_custom(func(a: String, b: String) -> bool: return int(Dati.SKILLS[a].get("lvl", 1)) < int(Dati.SKILLS[b].get("lvl", 1)))
@@ -120,11 +118,12 @@ func _riempi_via(io: Dictionary) -> void:
 		t.add_child(Stile.scritta(String(d.get("name", "")), 22, Stile.ORO_CHIARO))
 		t.add_child(Stile.una_riga(String(d.get("role", "")), 16, Stile.GIADA_CHIARA))
 		c.add_child(Stile.testo(String(d.get("desc", "")), 16, Stile.TESTO_2))
+		c.add_child(Stile.testo(String(d.get("gioca", "")), 16, Stile.GIADA_CHIARA))
 		return
 	if int(io.get("lvl", 1)) < int(Dati.costanti.VIA_LEVEL):
-		v.add_child(Stile.testo("Al livello %d sceglierai una Via: il modo di combattere che fa di te chi sei." % int(Dati.costanti.VIA_LEVEL), 16, Stile.TESTO_2, true))
+		v.add_child(Stile.testo("Al livello %d sceglierai una Via: tecniche sue, e un modo suo di combattere." % int(Dati.costanti.VIA_LEVEL), 16, Stile.TESTO_2, true))
 		return
-	v.add_child(Stile.testo("È il momento di scegliere la tua Via. Pensaci bene: non si torna indietro.", 17, Stile.ORO_CHIARO, true))
+	v.add_child(Stile.testo("È il momento di scegliere la tua Via: cambia i tuoi tasti e il modo di combattere. Se poi cambi idea, il Maestro del villaggio ti fa passare all'altra.", 17, Stile.ORO_CHIARO, true))
 	var due := Stile.riga(12)
 	v.add_child(due)
 	for k in cls.get("vie", []):
@@ -141,7 +140,8 @@ func _riempi_via(io: Dictionary) -> void:
 		var ds := Stile.testo(String(d.desc), 16, Stile.TESTO_2, true)
 		ds.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		c.add_child(ds)
-		var b := Pezzi.sicuro("Segui questa Via", "", "Per sempre? Premi ancora", func() -> void: Rete.manda({"t": "via", "v": nome}))
+		c.add_child(Stile.testo(String(d.get("gioca", "")), 16, Stile.GIADA_CHIARA, true))
+		var b := Pezzi.sicuro("Segui questa Via", "", "Sicuro? Premi ancora", func() -> void: Rete.manda({"t": "via", "v": nome}))
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		c.add_child(b)
 
@@ -168,6 +168,8 @@ static func scheda(sid: String, liv: int, g, tasto := "") -> Control:
 	# i numeri che contano, su una riga sola
 	var R: Dictionary = Dati.RESOURCES.get(String(io.get("rt", "")), {})
 	var num: Array = []
+	if sk.has("vita"):
+		num.append("costa il %s%% della tua vita" % _num(sk.vita))
 	if sk.has("cost"):
 		num.append("costa %d%s %s" % [int(sk.cost), "%" if String(io.get("rt", "")) == "mana" else "", R.get("name", "")])
 	if sk.has("gen") and int(sk.gen) > 0:
@@ -193,9 +195,10 @@ static func scheda(sid: String, liv: int, g, tasto := "") -> Control:
 			base = maxf(float(io.get("atk", 0)), float(io.get("matk", 0)))
 		var volte := int(sk.get("waves", 1))
 		righe.append(["Danni: %d%% dell'attacco%s%s" % [roundi(m * 100.0), " per %d ondate" % volte if volte > 1 else "", ", circa %s" % Pezzi.migliaia(roundi(m * base * volte)) if base > 0.0 else ""], Stile.TESTO_2])
-	if sk.get("finale", false) and not sk.has("esplode"):
+	if sk.get("finale", false) and not sk.has("esplode") and not sk.get("tienePunti", false) and String(sk.get("type", "")) != "richiamo":
 		var C: Dictionary = Dati.gioco.COMBAT
-		righe.append("+%d%% per ogni punto di %s; con la Risonanza prende tutti i nemici vicini al %d%%." % [int(C.concPct), Dati.CLASSES.get(String(sk.get("cls", "")), {}).get("pts", {}).get("name", "Concentrazione"), int(C.risPct)])
+		var punto := String((Dati.VIE.get(String(sk.get("via", "")), {}) as Dictionary).get("pts", Dati.CLASSES.get(String(sk.get("cls", "")), {}).get("pts", {})).get("name", "Concentrazione"))
+		righe.append("%s: +%d%% per ognuna che spendi%s." % [punto, int(sk.get("perPunto", C.concPct)), "" if sk.has("via") else "; con la Risonanza prende tutti i nemici vicini al %d%%" % int(C.risPct)])
 	if sk.get("scatto", false):
 		righe.append("Ogni uccisione ne accorcia la ricarica di %d secondi." % int(Dati.gioco.SERIE.scattoS))
 	if sk.get("sup", false):

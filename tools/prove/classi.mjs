@@ -1,5 +1,5 @@
 // Prova del Mietitore e del Negromante, le due classi del 26 dicembre: chi giocava Monaco o Mistico si ritrova convertito senza perdere niente (server/conversione.js),
-// l'Uncino che trascina, la Messe che pesa sui feriti, il Salasso e il Trapasso che curano, i Servi d'Ossa (server/servi.js), il lancio che passa al vicino se il bersaglio cade.
+// l'Uncino che trascina, il lancio che passa al vicino se il bersaglio cade. Le Vie si provano in tools/prove/vie.mjs.
 // Il mondo gira nello stesso processo con un orologio finto: nessuna porta, pochi secondi.
 // Uso: node tools/prove/classi.mjs
 import fs from 'node:fs';
@@ -104,55 +104,11 @@ console.log('Il Mietitore');
   verifica('un boss resta dov\'è (ma il colpo lo prende)', Math.hypot(e.x - X, e.z - Z - 9) < 0.6 && danni('uncino', e).length === 1);
   pulisci();
 
-  // la Messe: lo stesso colpo finale su un bersaglio intero e su uno quasi finito
-  const misura = (quota, via) => {
-    p.ch.via = via; mondo.recalc(p); p.crit = 0;
-    const m = nemico('predone', X, Z + 2, null);
-    let tot = 0; const N = 40;
-    for (let i = 0; i < N; i++) { m.maxHp = 1e7; m.hp = 1e7 * quota; m.squil = false; p.pts = 5; p.buffs = []; mondo.recalc(p); p.crit = 0; colpi.length = 0; usa(p, 'decapitazione', m.id); tot += danni('decapitazione', m)[0]?.v || 0; }
-    pulisci();
-    return tot / N;
-  };
-  const intero = misura(1, 'messe'), ferito = misura(0.1, 'messe');
-  verifica('Via della Messe: il colpo finale pesa sui feriti (+35% al massimo)', ferito / intero > 1.2 && ferito / intero < 1.40, `×${(ferito / intero).toFixed(2)} su chi ha il 10% di vita`);
   esce(p);
 }
-{
-  const p = chi('mietitore', 'salasso');
-  const m = nemico('predone', X, Z + 8, null);
-  p.hp = Math.round(p.maxHp * 0.4); p.pts = 5;
-  const prima = p.hp;
-  usa(p, 'luna_sangue', m.id);
-  verifica('Via del Salasso: la Luna di Sangue arriva a otto passi e cura', danni('luna_sangue', m).length === 1 && p.hp >= prima + p.maxHp * 0.05, `+${((p.hp - prima) / p.maxHp * 100).toFixed(1)}% della vita`);
-  const q = p.hp;
-  usa(p, 'patto_sangue');
-  passa(8.5);
-  verifica('il Patto di Sangue continua a curare per otto secondi', p.hp > q + p.maxHp * 0.15 || p.hp === p.maxHp, `+${((p.hp - q) / p.maxHp * 100).toFixed(0)}%`);
-  pulisci(); esce(p);
-}
-
 console.log('Il Negromante');
 {
-  const p = chi('negromante', 'ossario');
-  const a = nemico('predone', X, Z + 5, p), b = nemico('predone', X + 6, Z + 5, p), c = nemico('predone', X - 14, Z + 14, null);
-  usa(p, 'evoca_servi');
-  verifica('i Servi si vedono arrivare', colpi.some((m) => m.k === 'servi' && m.n === 3 && m.ms === BUFFS.evoca_servi.dur * 1000));
-  mondo.ents.get(p.id).ultimoColpito = a.id;
-  let chiamate = 0; const branco = mondo.chiamaBranco; mondo.chiamaBranco = () => { chiamate++; };
-  colpi.length = 0; a.chiamato = b.chiamato = false;
-  passa(10);
-  const S = SKILLS.evoca_servi.servi, suB = danni('evoca_servi', b).length, atteso = S.quanti * (10 - 1.1) / S.ogni;
-  verifica('tre scheletri colpiscono al loro ritmo', Math.abs(danni('evoca_servi').filter((m) => m.i).length - atteso) <= 3, `${danni('evoca_servi').filter((m) => m.i).length} colpi in dieci secondi, attesi ${atteso.toFixed(0)}`);
-  verifica('vanno sull\'altro nemico, non su quello che stai già colpendo', suB > 0 && suB > danni('evoca_servi', a).filter((m) => m.i).length);
-  verifica('chi non ce l\'ha con te lo lasciano stare', danni('evoca_servi', c).length === 0 && !c.aggro.has(p.id));
-  verifica('e non fanno chiamare il branco a nessuno', chiamate === 0);
-  mondo.chiamaBranco = branco;
-  mondo.remove(b); colpi.length = 0; passa(3);
-  verifica('rimasto uno solo, vanno su quello', danni('evoca_servi', a).length > 0);
-  colpi.length = 0; passa(9);
-  verifica('dopo diciotto secondi se ne vanno', !p.servi && colpi.some((m) => m.k === 'servi' && m.n === 0));
-  pulisci();
-
+  const p = chi('negromante', null);
   // il lancio che resta senza bersaglio
   const x = nemico('predone', X, Z + 6, p), y = nemico('predone', X + 3, Z + 7, p), z = nemico('predone', X - 3, Z + 4, null);
   usa(p, 'dardo_osso', x.id);
@@ -161,26 +117,6 @@ console.log('Il Negromante');
   verifica('caduto il bersaglio a metà lancio, il colpo passa al vicino che ce l\'ha con te', danni('dardo_osso', y).length === 1 && danni('dardo_osso', z).length === 0);
   pulisci(); esce(p);
 }
-{
-  const p = chi('negromante', 'trapasso'), am = chi('lama', 'montagna', X + 4, Z);
-  p.party = am.party = null;
-  const m = nemico('predone', X, Z + 6, p);
-  am.hp = Math.round(am.maxHp * 0.3);
-  // alleati: dello stesso gruppo
-  mondo.alleato = (a, b) => [p, am].includes(a) && [p, am].includes(b);
-  let prima = am.hp; p.pts = 5;
-  usa(p, 'trasfusione', am.id);
-  verifica('Via del Trapasso: la Trasfusione cura l\'alleato scelto', am.hp > prima, `+${am.hp - prima}`);
-  prima = am.hp; p.pts = 5;
-  usa(p, 'trasfusione', m.id);
-  verifica('e se il bersaglio è un nemico, il più ferito', am.hp > prima);
-  am.hp = Math.round(am.maxHp * 0.3); prima = am.hp;
-  usa(p, 'dardo_osso', m.id); passa(1.6);
-  verifica('Travaso: i colpi base curano chi sta peggio', am.hp > prima, `+${am.hp - prima}`);
-  usa(p, 'gabbia_ossa', am.id);
-  verifica('la Gabbia d\'Ossa assorbe i danni di un compagno', am.shield > 0, `${Math.round(am.shield)} punti`);
-}
-
 fs.rmSync(cartella, { recursive: true, force: true });
 console.log(`\n${fatte - fallite}/${fatte} verifiche riuscite`);
 process.exit(fallite ? 1 : 0);

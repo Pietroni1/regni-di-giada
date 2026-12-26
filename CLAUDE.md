@@ -98,10 +98,10 @@ lance, falcioni e magli (34) · le sale di Cripta (qui dormono tutti) e Forgia (
 gli altri otto sono sbozzati (38) · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
 quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`) · **tutto il gioco nello stile antico, alla Hexen** (ramo `storia-tre-esattori`): terreno, cielo, acqua, villaggi, Prove, interfaccia, ingresso
 (`note/stile-antico.md`) · i tre raid contro gli Esattori, da 1 a 10 (`note/incursioni.md`) · **armi, armature, PNG, banditi e
-icone nello stesso stile; via Monaco e Mistico, al loro posto Mietitore (falce) e Negromante (ossa, tre scheletri, o cure)**: nomi provvisori, i personaggi vecchi si convertono da soli (`note/combattimento.md`, ultima parte).
+icone nello stesso stile; via Monaco e Mistico, al loro posto Mietitore (falce) e Negromante (ossa, tre scheletri, o cure)**: nomi provvisori, i personaggi vecchi si convertono da soli ·
+**otto Vie, ognuna col suo modo di giocare**: colpi base, finale, mossa, Risveglio e Suprema propri, e si cambia dal Maestro (`note/combattimento.md`, ultima parte).
 
-**Da fare**: combattimento della Lama (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
-schema nuovo, chiedere); oggetti unici dei tre Esattori e una versione più difficile; versioni leggere, fuse, delle figure lontane; branchi di
+**Da fare**: far provare le otto Vie a persone vere (per ora solo bot) e ritoccarle; oggetti unici dei tre Esattori e una versione più difficile; versioni leggere, fuse, delle figure lontane; branchi di
 Cripta e Forgia che contino come quelli del Giardino.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).
@@ -122,13 +122,13 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
 
 ## Struttura
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,
-  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`), salvataggi JSON (`db.js`).
-- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
+  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`), salvataggi JSON (`db.js`).
+- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
   `postura`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
 - `godot/` — il client: script in `godot/script/`, shader in `godot/shader/`, dati esportati in `godot/dati/`, modelli in `godot/modelli/`,
   texture, font e suoni. `tools/godot/` esporta i dati, dipinge terreno e mappe.
 - `client/` — il vecchio client nel browser, **abbandonato**: `client/assets/` resta la sorgente dei modelli (`.glb`) che `npm run godot:dati` copia.
-- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`) ·
+- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`; per tarare in fretta `tools/sim/veloce.mjs`; le rotazioni di tutti in `rotazioni.mjs`) ·
   `tools/prove/` prove automatiche del server e delle schermate · `tools/suoni/` musica e suoni calcolati · `tools/gesti/` animazioni d'attacco calcolate ·
   `tools/effetti/` forme scolpite da codice: quelle di luce (mani, armi, drago), le statue, le rocce, le rovine, gli arrivi, i corvi · `tools/banco/` foto, client e server di prova.
 

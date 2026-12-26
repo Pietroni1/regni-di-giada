@@ -81,23 +81,30 @@ Altri oggetti utili:
 
 /item spada_45 1 15 4
 
-Tecniche di base e Suprema:
+Tecniche della classe (colpi base e finale valgono finché non si sceglie una Via):
 /abilita squarcio 20
 /abilita fendente 20
 /abilita affondo_ira 20
 /abilita carica 20
 /abilita grido_guerra 20
-/abilita risveglio_drago 20
-/abilita giudizio_tuoni 20
 
 Via del Fulmine (danni):
 /via fulmine
+/abilita folgorata 20
+/abilita cerchio_saette 20
 /abilita lama_tuono 20
+/abilita cavalca_fulmine 20
+/abilita risveglio_drago 20
+/abilita giudizio_tuoni 20
 
 Via della Montagna (difensore):
 /via montagna
+/abilita colpo_roccia 20
+/abilita scossa_monte 20
+/abilita frana 20
 /abilita radici_monte 20
-/abilita martello_monte 20
+/abilita cuore_monte 20
+/abilita monte_cade 20
 
 
 3. OMBRA
@@ -106,26 +113,33 @@ Via della Montagna (difensore):
 /item pugnali_45 1 15 4
 /item arco_45 1 15 4
 
-Tecniche di base e Suprema:
+Tecniche della classe (colpi base e finale valgono finché non si sceglie una Via):
 /abilita colpo_rapido 20
 /abilita taglio_netto 20
 /abilita colpo_gola 20
 /abilita passo_ombra 20
 /abilita ventaglio 20
 /abilita velo_ombra 20
-/abilita eclissi 20
-/abilita mille_ombre 20
 
 Via dei Pugnali (impugna i pugnali):
 /via pugnali
+/abilita colpo_rapido 20
+/abilita ventaglio 20
+/abilita passo_ombra 20
 /abilita taglio_finale 20
 /abilita danza_lame 20
+/abilita eclissi 20
+/abilita mille_ombre 20
 
 Via dell'Arco (impugna l'arco):
 /via arco
-/abilita freccia_perforante 20
+/abilita freccia_piantata 20
+/abilita ventaglio_frecce 20
+/abilita richiamo 20
 /abilita pioggia_frecce 20
 /abilita ala_vento 20
+/abilita luna_cacciatore 20
+/abilita cielo_frecce 20
 
 
 4. MIETITORE
@@ -133,25 +147,31 @@ Via dell'Arco (impugna l'arco):
 
 /item falce_45 1 15 4
 
-Tecniche di base e Suprema:
+Tecniche della classe (colpi base e finale valgono finché non si sceglie una Via):
 /abilita falciata 20
 /abilita mulinello 20
 /abilita mietitura 20
 /abilita uncino 20
 /abilita balzo_corvo 20
 /abilita ali_corvo 20
-/abilita luna_rossa 20
-/abilita grande_messe 20
 
 Via della Messe (danni):
 /via messe
+/abilita primo_taglio 20
+/abilita andana 20
 /abilita decapitazione 20
 /abilita sudario 20
+/abilita luna_rossa 20
+/abilita grande_messe 20
 
 Via del Salasso (danni e tenuta):
 /via salasso
+/abilita vena_aperta 20
+/abilita cerchio_sangue 20
 /abilita luna_sangue 20
 /abilita patto_sangue 20
+/abilita sete_rossa 20
+/abilita marea_rossa 20
 
 
 5. NEGROMANTE
@@ -159,25 +179,31 @@ Via del Salasso (danni e tenuta):
 
 /item bastone_45 1 15 4
 
-Tecniche di base e Suprema:
+Tecniche della classe (colpi base e finale valgono finché non si sceglie una Via):
 /abilita dardo_osso 20
 /abilita teschio_urlante 20
 /abilita lancia_osso 20
 /abilita mano_sepolta 20
 /abilita passo_nebbia 20
 /abilita aura_anime 20
+
+Via dell'Ossario (danni, con gli scheletri):
+/via ossario
+/abilita punta_osso 20
+/abilita eruzione_ossa 20
+/abilita fauci_tomba 20
+/abilita evoca_servi 20
 /abilita ora_morti 20
 /abilita signore_ossa 20
 
-Via dell'Ossario (danni, con i tre scheletri):
-/via ossario
-/abilita fauci_tomba 20
-/abilita evoca_servi 20
-
 Via del Trapasso (guaritore):
 /via trapasso
+/abilita filo_anime 20
+/abilita rete_anime 20
 /abilita trasfusione 20
 /abilita gabbia_ossa 20
+/abilita ponte_vivi 20
+/abilita traghettatore 20
 
 
 6. IN COMBATTIMENTO

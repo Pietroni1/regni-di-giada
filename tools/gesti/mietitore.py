@@ -82,6 +82,49 @@ def mulinello():
                       (0.72, giro(368, su=-0.16, piega=6), 'ferma'), (0.98, torna), (1.22, g)], frusta=0.4, prende=0.12, lascia=0.20)
 
 
+# ------------------------------------------------------------------ colpi base delle due Vie (shared/vie.js)
+@gesto('primo_taglio', A, segni=[0.40], scia=[0.27, 0.60], libero=0.80)
+def primo_taglio():
+    """Primo Taglio: rasoterra, come si falcia davvero. Scende tutto sulle gambe, il ferro corre basso all'altezza dei ginocchi, e finisce aperto a sinistra."""
+    g = guardia(A)
+    via = Posa(g).bacino(sinistra=-0.06, su=-0.16, avanti=-0.04, gira=-34, china=6).busto(gira=-46, avanti=16, piega=-5)
+    tiene(via, (-0.14, -0.28, 0.48), (-0.74, 0.62, 0.0))
+    carica = Posa(g).bacino(sinistra=-0.12, su=-0.27, avanti=-0.12, gira=-54, china=10).busto(gira=-78, avanti=20, piega=-14).testa(gira=-12, avanti=-6)
+    tiene(carica, (-0.08, -0.30, 0.44), (-0.90, 0.12, -0.42), -0.60)
+    carica.piede('L', tallone=26)
+    mezzo = Posa(g).bacino(sinistra=0.04, su=-0.34, avanti=0.05, gira=-6, china=14).busto(gira=-34, avanti=32, piega=-7).testa(gira=0, avanti=-4)
+    tiene(mezzo, (0.0, -0.40, 0.42), (-0.97, -0.08, 0.16), -0.55)
+    mezzo.piede('L', sinistra=0.15, avanti=0.20, gira=16)
+    colpo = Posa(g).bacino(sinistra=0.12, su=-0.38, avanti=0.13, gira=24, china=16).busto(gira=22, avanti=36, piega=2).testa(gira=0, avanti=-4)
+    tiene(colpo, (0.20, -0.42, 0.34), (-0.20, -0.30, 0.93), -0.48)
+    colpo.piede('L', sinistra=0.15, avanti=0.20, gira=20).piede('R', gira=-20, tallone=32)
+    segue = Posa(colpo).bacino(sinistra=0.06, su=0.05, avanti=0.02, gira=46, china=11).busto(gira=68, avanti=28, piega=9).testa(gira=8, avanti=0)
+    tiene(segue, (0.22, -0.34, 0.34), (0.78, -0.12, 0.61), -0.42)
+    segue.piede('R', gira=-4, tallone=38)
+    fine = Posa(segue).bacino(sinistra=0.01, su=0.05, gira=54, china=8).busto(gira=88, avanti=21, piega=11).testa(gira=14, avanti=0)
+    tiene(fine, (0.22, -0.18, 0.40), (0.95, 0.20, 0.22), -0.42)
+    fine.piede('R', gira=4, tallone=40)
+    return brandisci([(0.0, g), (0.12, via), (0.25, carica, 'ferma'), (0.335, mezzo), (0.405, colpo), (0.50, segue), (0.64, fine, 'ferma'), (0.86, _leva(g)), (1.02, _torna(g)), (1.25, g)],
+                     frusta=1.2, prende=0.13, lascia=0.18, strada=[AVVIO, (0.75, (0.26, 0.02, 0.50), (0.74, 0.60, 0.30))])
+
+
+@gesto('vena_aperta', A, segni=[0.38], scia=[0.10, 0.30], libero=0.74, mano='L')
+def vena_aperta():
+    """Vena Aperta: il palmo sinistro passa sul filo della falce che tiene ritta di fianco; il braccio si raccoglie, e il sangue lo butta addosso al nemico a mano
+    aperta, col busto che gli va dietro."""
+    g = guardia(A)
+    filo = Posa(g).bacino(su=-0.07, avanti=-0.02, gira=-16).busto(gira=-26, avanti=4, piega=-2).testa(gira=-4, avanti=4)
+    filo.mano('R', (-0.16, -0.16, 0.44), lama=(0.30, 0.94, 0.14)).mano('L', (-0.06, 0.24, 0.46), dita=(-0.4, 0.7, 0.5), pollice=(-0.5, 0.4, -0.7)).dita('L', 'aperta')
+    carica = Posa(g).bacino(sinistra=-0.05, su=-0.14, avanti=-0.10, gira=-40, china=2).busto(gira=-62, avanti=4, piega=-8).testa(gira=-8, avanti=2)
+    carica.mano('R', (-0.40, -0.18, 0.26), lama=(-0.10, 0.99, 0.02)).mano('L', (-0.26, -0.04, 0.34), dita=(-0.8, 0.3, 0.2), pollice=(0.1, 0.7, -0.7)).dita('L', 'pugno')
+    colpo = Posa(g).bacino(sinistra=0.08, su=-0.18, avanti=0.22, gira=10, china=10).busto(gira=20, avanti=20, piega=4).testa(gira=0, avanti=4)
+    colpo.mano('R', (-0.54, -0.14, 0.06), lama=(-0.34, 0.92, -0.18)).mano('L', (0.20, 0.02, 0.70), dita=(0.35, 0.05, 0.93), pollice=(-0.1, 0.98, 0.0)).dita('L', 'aperta')
+    colpo.piede('L', sinistra=0.08, avanti=0.32, gira=8).piede('R', gira=-28, tallone=24)
+    fine = Posa(colpo).bacino(su=0.02, avanti=0.0, gira=20, china=8).busto(gira=36, avanti=17, piega=6).testa(gira=2, avanti=4)
+    fine.mano('R', (-0.55, -0.12, 0.02), lama=(-0.36, 0.91, -0.20)).mano('L', (0.52, -0.02, 0.46), dita=(0.80, 0.05, 0.60), pollice=(0.0, 0.98, 0.0)).dita('L', 'aperta')
+    return N.compone([(0.0, g), (0.13, filo), (0.26, carica, 'ferma'), (0.38, colpo), (0.48, fine), (0.60, fine, 'ferma'), (1.12, g)])
+
+
 # ------------------------------------------------------------------ colpi finali
 @gesto('mietitura', A, segni=[0.50], scia=[0.38, 0.66], libero=0.94)
 def mietitura():
@@ -270,6 +313,26 @@ def luna_rossa():
 
 
 # ------------------------------------------------------------------ Suprema
+@gesto('marea_rossa', A, segni=[0.56, 0.98, 1.40, 1.82], scia=[0, 0], libero=2.0, intero=1.9)
+def marea_rossa():
+    """Marea Rossa: si apre i polsi verso terra, chino, poi tira su l'onda con le due braccia, lento e a fatica, fino a stare inarcato con la falce in alto da una
+    parte e la mano dall'altra; e la richiude quattro volte, un cenno per volta."""
+    g = guardia(A)
+    versa = Posa(g).bacino(su=-0.24, avanti=0.04, gira=-8, china=14).busto(gira=-8, avanti=36, piega=0).testa(gira=0, avanti=14)
+    versa.mano('R', (-0.30, -0.44, 0.40), lama=(-0.40, 0.90, 0.16)).mano('L', (0.26, -0.50, 0.42), dita=(0.4, -0.7, 0.5), pollice=(0.7, 0.4, 0.3)).dita('L', 'aperta')
+    versa.piede('L', sinistra=0.12, avanti=0.06, gira=16)
+    su = Posa(g).bacino(su=0.02, avanti=0.02, gira=-10, china=-6).busto(gira=-10, avanti=-16, piega=0).testa(gira=0, avanti=-20)
+    su.mano('R', (-0.42, 0.42, 0.24), lama=(-0.28, 0.95, 0.06)).mano('L', (0.44, 0.44, 0.24), dita=(0.4, 0.85, 0.2), pollice=(-0.4, 0.2, -0.9)).dita('L', 'aperta')
+    su.piede('L', sinistra=0.12, avanti=0.06, gira=14, tallone=14).piede('R', tallone=12)
+    giu = Posa(g).bacino(su=-0.10, avanti=0.12, gira=-6, china=8).busto(gira=-4, avanti=18, piega=0).testa(gira=0, avanti=4)
+    giu.mano('R', (-0.30, 0.08, 0.58), lama=(-0.14, 0.92, 0.36)).mano('L', (0.26, 0.02, 0.66), dita=(0.1, -0.1, 0.99), pollice=(-0.9, 0.2, 0.0)).dita('L', 'aperta')
+    giu.piede('L', sinistra=0.12, avanti=0.14, gira=12).piede('R', tallone=16)
+    alta = Posa(g).bacino(su=-0.02, avanti=0.05, gira=-9, china=-1).busto(gira=-9, avanti=-4, piega=0).testa(gira=0, avanti=-8)
+    alta.mano('R', (-0.40, 0.30, 0.38), lama=(-0.24, 0.95, 0.18)).mano('L', (0.40, 0.32, 0.40), dita=(0.3, 0.7, 0.6), pollice=(-0.6, 0.3, -0.6)).dita('L', 'aperta')
+    alta.piede('L', sinistra=0.12, avanti=0.14, gira=12).piede('R', tallone=12)
+    return N.compone([(0.0, g), (0.20, versa), (0.44, su), (0.56, giu), (0.80, alta), (0.98, giu), (1.22, alta), (1.40, giu), (1.64, alta), (1.82, giu), (1.96, giu, 'ferma'), (2.45, g)])
+
+
 @gesto('grande_messe', A, segni=[0.55, 1.10, 1.65], scia=[0.38, 1.92], libero=2.10, intero=1.95)
 def grande_messe():
     """Tre falciate enormi, quasi tutte della figura che gli si alza alle spalle: lui dà la prima di diritto, poi leva il ferro sopra la testa, e con l'ultima lo pianta."""

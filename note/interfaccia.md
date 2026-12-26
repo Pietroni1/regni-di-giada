@@ -103,6 +103,9 @@ due pugnali dell'Ombra sotto due occhi nel buio, l'Impennata è il cavallo di gu
   corona d'oro (la disegna `Icone`). Una tecnica nuova senza quadretto ha ancora il pittogramma: basta la voce in `Icone.MAPPA`.
 - Il foglio prende anche dei ritratti dal bottino (`ritaglio('sigillo')`): se si rifanno quelli, si rifanno anche queste.
 
+**Dal 26 dicembre** (otto Vie): 25 quadretti nuovi. I punti sopra la barra hanno la forma della Via (fulmine, pietra, freccia, teschio, goccia, osso, filo: `forma` in `shared/vie.js`, disegnate in `pezzi.gd`); il finale si accende quando è il momento
+(`_e_il_momento` in `hud.gd`). Il libro delle tecniche mostra solo quelle della propria Via; il Maestro ha il tasto per cambiarla.
+
 ## Il pannello «Prova tutto» (tasto G, solo Game Master)
 `pannello_prova.gd`: dieci capitoli (personaggio, villaggi, terre lontane, nemici, boss, Prove, ora e tempo, oggetti e mestieri, missioni, compagnia); per ogni cosa due righe su che cosa guardare e i pulsanti
 che ci portano o la fanno succedere. Un pulsante scrive in chat dei comandi veri, separati da «;»: una voce nuova è **una riga in `PAGINE`**, e quando si aggiunge qualcosa al gioco la si aggiunge anche lì.

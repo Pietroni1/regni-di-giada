@@ -133,7 +133,7 @@ await fa('oggetti', 'Avanti e indietro: oggetti, tael, barra, stato', async () =
 });
 
 await fa('ricariche', 'Le ricariche non ripartono da zero', async () => {
-  await a.entra(A1); a.gm('/level 40'); await attesa(200);
+  await a.entra(A1); a.gm('/level 40'); a.gm('/via fulmine'); await attesa(200);
   a.manda({ t: 'skill', s: 'risveglio_drago' });
   verifica('(il Risveglio parte)', !!(await a.aspetta('cd', (m) => m.s === 'risveglio_drago' && m.ms > 50000)));
   await a.scelta(); await attesa(300);

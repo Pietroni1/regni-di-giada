@@ -300,3 +300,34 @@ Tutto quello che in queste note dice Monaco o Mistico vale come storia: i numeri
   Trapasso 1291 (1303); Fulmine 2173. Cinque bersagli: Messe 5362 (5610), Salasso 5681 (5337), Ossario 6704 (6133), Trapasso 2865 (2681); Fulmine 5964. Farming in Distesa: Messe 53 uccisioni al minuto, Salasso 56, Ossario 54 (Fulmine e
   Arco 48). Colosso Ardente in tre: 124-143 s. Omote in tre (Messe, Arco, Ossario): 290 s, una caduta.
 - `npm run sim` oltre il livello ~40 si fermava (tetto dei punti statistica e tomi): corretto.
+
+## Otto Vie, otto modi di giocare (26 dicembre)
+Richiesta dell'autore: «ogni classe deve avere due specializzazioni diverse e con abilità e gameplay diverso». Prima le due Vie di una classe avevano gli stessi colpi base, lo stesso Risveglio e la stessa Suprema: cambiavano solo il finale e
+una mossa. Ora di comune restano **interruzione, scatto e aura**; colpi base, finale, mossa, Risveglio e Suprema sono della Via. Stessi tasti di prima. Tutto quello che sta scritto sopra sulle singole tecniche delle Vie vale come storia.
+
+| Via | il suo motore | come si gioca |
+|---|---|---|
+| **Fulmine** (Lama, danni) | Statica: una carica per nemico, la folgore salta fra chi ne ha | si corre da uno all'altro (Cavalcafulmine), poi la Lama del Tuono cade su tutti i carichi; se uccidi, la Carica torna pronta |
+| **Montagna** (Lama, difensore) | cinque Pietre che girano attorno, ognuna −5% di danni presi | tenerle per reggere, scagliarle (Frana) o sbatterle a terra (Radici: stordisce e attira) |
+| **Pugnali** (Ombra, danni) | Marchi che avvelenano, due se colpisci alle spalle | il Morso li fa scoppiare; se uccide, il contagio passa ai vicini |
+| **Arco** (Ombra, a distanza) | frecce che restano piantate, nei nemici e per terra | mettersi dalla parte giusta e richiamarle: tornano trapassando chi sta in mezzo |
+| **Messe** (Mietitore, danni) | sotto il 30% di vita un nemico è «maturo» | indebolire tutto il branco, poi un giro solo: la Decapitazione uccide i maturi e ridà Sangue e Teschi |
+| **Salasso** (Mietitore, danni e tenuta) | i colpi costano vita; meno ne hai più fai male (fino a +60%) | restare vicino al bordo, e bere (Patto di Sangue) dai nemici feriti prima di caderci |
+| **Ossario** (Negromante, danni) | Ossa: ognuna rialza uno scheletro, fino a cinque | mandarli su chi si indica, poi farli scoppiare con le Fauci e ricominciare |
+| **Trapasso** (Negromante, guaritore) | fili d'anima fra i nemici e i compagni | quello che fanno i fili cura; la Suprema è l'unica che rialza un caduto |
+
+- **Dove sta che cosa**: `shared/vie.js` (tecniche, Risvegli, Supreme, numeri del `motore`), `server/vie.js` (le regole che i campi non bastano a dire), `server/servi.js` (gli scheletri), nel client `vie_lama.gd`, `vie_arco.gd`,
+  `vie_sangue.gd`, `vie_ossa.gd`, `segni_via.gd`, `servi.gd`.
+- **Il posto conta, non il nome** (`posto`: colpo, area, finale, mossa, scatto, risveglio, suprema). Il livello di una tecnica è del posto (`radiceDi`): cambiando Via non si perde un punto e la barra resta com'era. Le tecniche di base
+  (`finoVia`) valgono fino alla scelta; `resta` dice la Via che se le tiene anche dopo. Una tecnica tolta va in `RITIRATE`, col nome di chi ne prende il livello. `DATA_VERSION` non è cambiata.
+- **La Via si cambia** dal Maestro del villaggio, gratis, fuori dal combattimento da 6 secondi. (Prima era per sempre.)
+- **Difese che non si vedono nei numeri**: Pietre 5% l'una, scheletri 4% l'uno (sul gioco vero contano più delle cure). Il debito di sangue del Salasso non uccide mai da solo.
+- **Sui grossi** (élite e boss) la Decapitazione non uccide sul colpo: fa il 60% in più. L'Uncino e il Covone non li spostano.
+- **Bot**: le rotazioni stanno in un file solo, `tools/sim/rotazioni.mjs`, per `simula`, `farming` e `veloce`. **`tools/sim/veloce.mjs`** fa girare il server nello stesso processo con un orologio finto: boss o branco in pochi secondi, per tarare; i numeri
+  da credere restano quelli di `farming` e delle squadre.
+- **Prove**: `node tools/prove/vie.mjs` (69 verifiche, un secondo, senza porte). `incursioni.mjs` vuole i personaggi veri (`DB_ARG=--veri`).
+- **Misure** (livello 45; fra parentesi com'era prima). Danni al secondo su un boss / su branchi di cinque, con `veloce`: Fulmine 2015/3322 (2094/3606), Montagna 1335/2687 (1420/2684), Pugnali 2332/3776 (2307/3210), Arco 2110/3196 (2229/2800),
+  Messe 1959/4294 (1960/3098), Salasso 1901/3541 (1967/2959), Ossario 2190/3023 (2212/3465), Trapasso 1243/1927 (1299/1936). La Messe sui branchi è alta perché le teste cadono prima: nel farming vero non si vede.
+  Uccisioni al minuto, terre di mezzo a livello 12: Fulmine 64 (54), Montagna 57 (47), Pugnali 55 (58), Arco 58 (54), Messe 52 (53), Salasso 56 (57), Ossario 60 (55); Distesa a livello 43: 55 (52), 49 (43), 38 (44), 45 (40), 42 (53), 49 (50), 44 (51).
+  Colosso Ardente in tre: 109-150 s. Omote in tre: 242 s con due danni e un Ossario, 529 s con Montagna, Salasso e Trapasso. Giardino +4: 2:43 e 4:13, nessun caduto.
+- **Da tenere d'occhio**: Messe e Pugnali nella Distesa uccidono un quinto in meno di prima (il bot non sa aspettare che il branco maturi, né scegliere chi avvelenare: una persona sì, ma non l'ha ancora provato nessuno).

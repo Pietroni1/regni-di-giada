@@ -272,3 +272,13 @@ Le due classi nuove hanno il loro file, `tecniche_morte.gd`: niente stelle, soli
 - `costola_esce`, `osso_vola`, `corvi_scoppiano`, `taglio`, `briciole`, `si_disfa`: i mattoni con cui sono fatte tutte. `Gigante`: la figura enorme delle due Supreme; sta **oltre** i nemici e guarda chi l'ha chiamato, sennò copre la visuale.
 - Un nodo scolpito messo in un `MultiMesh` va spogliato dei colori dei suoi vertici (`segno_passi.gd`, `_senza_colori`): lì il colore porta le misure del pezzo.
 - Una figura appena nata si credeva in lotta per i primi sei secondi dall'avvio (`_fine_gesto` partiva da zero): nei banchi stava in guardia. Corretto.
+
+## Le otto Vie (26 dicembre)
+Ogni Via ha il suo oggetto, che si vede **sempre**, non solo quando colpisce: scariche addosso a chi ha la Statica, pietre che girano attorno alla Montagna, frecce che restano piantate, una falce rossa sospesa sopra chi è maturo, fili con piccoli teschi,
+scheletri. Da lontano si capisce che Via è e che cosa sta per fare.
+- File: `vie_lama.gd` (`Pietre`, `Scariche`), `vie_arco.gd`, `vie_sangue.gd`, `vie_ossa.gd` (`Barca`), `segni_via.gd` (`Statica`, `Filo`, `Maturo`: segni attaccati a un nemico). Il sangue è `sangue.gdshader`: liquido e lucido, non luce.
+- **Le luci a strisce** (`fx_fulmine`) devono spegnersi prima del bordo del loro rettangolo: con un alone che non arriva a zero, all'aperto si vedono i pannelli.
+- **Una maglia lunga** (filo, corda) si posa vicino a ciò che lega e si misura da lì: con l'origine a zero, lontano dal centro del mondo Godot la crede fuori dallo sguardo e la toglie.
+- Un `timer` con una funzione che ricorda un nodo: se il nodo muore prima, Godot protesta. Si ricorda un `weakref`.
+- Quello che copre chi gioca è sbagliato anche se è bello: la Marea Rossa si alza solo **dall'altra parte** e sui fianchi.
+- Foto al banco: `prova_fx` con `--segni=statica:1|frecce:4|filo:1|maturo:1`, `--pietre=5`, `--servi=5`.

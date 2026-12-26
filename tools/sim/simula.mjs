@@ -16,7 +16,7 @@
 // I danni si leggono dagli eventi `fx` (`k: 'hit'`), gli Squilibri da `k: 'post'`, risorsa e barra Suprema da `me` e `r`.
 // --velocita N accelera l'orologio del server (tools/sim/orologio.mjs): comodo per tarare (fino a 4, con 4 prove in
 // parallelo, i risultati coincidono con quelli veri), ma i numeri da pubblicare vanno presi a velocità 1.
-// Per aggiungere o cambiare una rotazione: tabella ROTAZIONI qui sotto.
+// Per aggiungere o cambiare una rotazione: tools/sim/rotazioni.mjs (la usano anche farming.mjs e veloce.mjs).
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import fs from 'node:fs';
@@ -25,7 +25,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import WebSocket from 'ws';
-import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, PTS_MAX, SUPREMA, STAT_MAX, supremaOf } from '../../shared/data.js';
+import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, PTS_MAX, SUPREMA, STAT_MAX, supremaOf, risveglioOf, dellaVia } from '../../shared/data.js';
+import { ROTAZIONI, Occhi } from './rotazioni.mjs';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const RADICE = path.resolve(QUI, '..', '..');
@@ -108,71 +109,18 @@ async function avviaServer(velocita) {
   return { porta, chiudi, errori: () => errori };
 }
 
-// ------------------------------------------------------------------ rotazioni
-// Ogni rotazione riceve lo stato S e restituisce l'id della tecnica da usare al prossimo GCD.
-//   S.ok(id)   conosciuta, ricarica pronta, risorsa e punti sufficienti      S.sa(id)  conosciuta a questo livello
-//   S.b(id)    millisecondi rimasti di un effetto su di sé                   S.dot(id) millisecondi rimasti sul bersaglio
-//   S.eta(id)  millisecondi dall'ultimo uso (Infinity se mai usata)
-//   S.res, S.rmax, S.pts, S.multi (più bersagli), S.ultimo ('scarico' | 'altro')
-// Kit a pochi tasti (shared/data.js): due colpi base, un colpo finale, interruzione e mossa di Via.
-// Regola del bot: contro un gruppo colpo base ad area finché si accende la Risonanza, poi il finale (che diventa ad area);
-// contro un bersaglio colpo base singolo e finale a `soglia` punti di Concentrazione (o con la risorsa quasi piena).
-// `ritmo`: la Via premia l'alternanza dei due colpi base (Pugno di Ferro).
-function rotazione(S, c) {
-  if (S.ok(S.sup)) return S.sup;
-  if (!c.cura && S.b('occasione') && S.ok(c.fin)) return c.fin;   // Occasione: finale gratuito e a Concentrazione piena
-  if (S.multi) {
-    if (S.b('risonanza') && S.ok(c.fin)) return c.fin;
-    if (!S.b('risonanza')) return c.f2;
-    return S.ok(c.fin) ? c.fin : c.f2;
-  }
-  if (!c.cura && S.ok(c.fin) && (S.pts >= (S.par.soglia ?? c.soglia ?? 3) || S.res >= S.rmax - (S.par.margine ?? 12))) return c.fin;
-  if (c.cura && S.ok(c.fin) && S.pts >= PTS_MAX) return c.fin;      // guaritore: ogni tanto la cura finale (non fa danni)
-  if (c.ritmo && S.ultimoBase === c.f1) return c.f2;
-  return c.f1;
-}
-
-// Ombra (kit a generatore e scarichi): il Colpo Rapido spende Energia e dà Punti; gli scarichi costano Punti. Priorità:
-// Suprema, colpo pesante, danza (contro un gruppo prima la danza), Ventaglio contro un gruppo, Taglio Gemello come riempitivo;
-// mai la stessa tecnica due volte di fila (Flusso), se c'è un'alternativa.
-function ombra(S, c) {
-  if (S.ok(S.sup)) return S.sup;
-  const ese = S.sa(c.pes) ? c.pes : 'taglio_netto';
-  if (S.multi) {
-    // gruppo: la danza marchia tutti quattro volte, il Ventaglio aggiunge Marchi, poi l'Esecuzione li fa saltare a catena
-    if (S.marchi >= 3 && S.ok(ese)) return ese;
-    if (S.ok(c.dan)) return c.dan;
-    return S.ok('ventaglio') ? 'ventaglio' : 'colpo_rapido';
-  }
-  if ((S.marchi >= 5 || (S.b('occasione') && S.marchi >= 3)) && S.ok(ese)) return ese;
-  if (S.marchi < 2 && S.ok(c.dan)) return c.dan;       // da soli la danza serve a marchiare in fretta
-  return 'colpo_rapido';
-}
-
-// gcd: scelta a ogni GCD. fuori: tecniche fuori dal GCD, usate appena pronte se la condizione è vera
-// (compresi i potenziamenti di classe e gli scatti che fanno danni; il Passo di Nebbia del Negromante no: sposta soltanto).
-// distanza: a quanti metri dal bersaglio sta il bot.
-const ROTAZIONI = {
-  fulmine: { distanza: 1.6, gcd: (S) => rotazione(S, { f1: 'squarcio', f2: 'fendente', fin: 'lama_tuono' }), fuori: { grido_guerra: () => true, carica: (S) => S.res <= S.rmax - 25 } },
-  montagna: { distanza: 1.6, vitalita: 2 / 3, gcd: (S) => rotazione(S, { f1: 'squarcio', f2: 'fendente', fin: 'martello_monte' }), fuori: { grido_guerra: () => true, radici_monte: () => true, carica: (S) => S.res <= S.rmax - 25 } },
-  pugnali: { distanza: 1.6, gcd: (S) => ombra(S, { pes: 'taglio_finale', dan: 'danza_lame' }), fuori: { velo_ombra: () => true, passo_ombra: () => true, colpo_gola: () => true } },
-  arco: { distanza: 10, gcd: (S) => ombra(S, { pes: 'freccia_perforante', dan: 'pioggia_frecce' }), fuori: { velo_ombra: () => true, ala_vento: () => true, colpo_gola: () => true } },
-  messe: { distanza: 1.6, gcd: (S) => rotazione(S, { f1: 'falciata', f2: 'mulinello', fin: 'decapitazione' }), fuori: { ali_corvo: (S) => S.pts <= PTS_MAX - 2, sudario: () => true, balzo_corvo: (S) => S.pts < PTS_MAX, uncino: () => true } },
-  salasso: { distanza: 1.6, gcd: (S) => rotazione(S, { f1: 'falciata', f2: 'mulinello', fin: 'luna_sangue' }), fuori: { ali_corvo: (S) => S.pts <= PTS_MAX - 2, patto_sangue: () => true, balzo_corvo: (S) => S.pts < PTS_MAX, uncino: () => true } },
-  ossario: { distanza: 12, gcd: (S) => rotazione(S, { f1: 'dardo_osso', f2: 'teschio_urlante', fin: 'fauci_tomba' }), fuori: { aura_anime: () => true, evoca_servi: () => true, mano_sepolta: () => true } },
-  trapasso: { distanza: 12, gcd: (S) => rotazione(S, { f1: 'dardo_osso', f2: 'teschio_urlante', fin: 'trasfusione', cura: true }), fuori: { aura_anime: () => true, gabbia_ossa: () => true, mano_sepolta: () => true } },
-};
+// Le rotazioni (una mano sola per tutti i bot) stanno in tools/sim/rotazioni.mjs.
 
 // ------------------------------------------------------------------ bot
-const ARMA_DI = { fulmine: 'sword', montagna: 'sword', pugnali: 'daggers', arco: 'bow', messe: 'scythe', salasso: 'scythe', ossario: 'staff', trapasso: 'staff' };
-const BERSAGLIATE = ['strike', 'aoe_target', 'debuff', 'taunt'];
+const BERSAGLIATE = ['strike', 'aoe_target', 'debuff', 'taunt', 'cavalca'];
 
 class Bot {
   constructor(via, opt, porta) {
     this.via = via; this.opt = opt; this.porta = porta;
     this.cls = VIE[via].cls;
     this.rot = ROTAZIONI[via];
-    this.sup = (supremaOf(this.cls) || {}).id || null;
+    this.sup = (supremaOf(this.cls, via) || {}).id || null;
+    this.occhi = new Occhi();
     this.p0 = performance.now();
     this.me = null; this.id = 0; this.pos = { x: 0, z: 0 }; this.casa = null;
     this.inv = null; this.eq = null;
@@ -225,6 +173,7 @@ class Bot {
   // ---------------------------------------------------------------- messaggi dal server
   ricevi(m) {
     const ora = this.ora();
+    this.occhi.vedi(m, this.id, ora);
     switch (m.t) {
       case 'auth_ok': this.autenticato = true; break;
       case 'auth_err': this.ultimoErr = m.m; break;
@@ -246,7 +195,8 @@ class Bot {
         this.misuraRisorsa(ora, m.res, m.su || 0);
         break;
       case 'v':
-        for (const e of m.a || []) if (e.k === 'm') this.mob.set(e.id, { ty: e.ty, x: e.x, z: e.z, r: e.r });
+        for (const e of m.a || []) if (e.k === 'm') this.mob.set(e.id, { ty: e.ty, x: e.x, z: e.z, r: e.r, hp: e.hp, mhp: e.mhp });
+        for (const u of m.u || []) { const q = this.mob.get(u[0]); if (q) { q.x = u[1]; q.z = u[2]; q.hp = u[4]; q.mhp = u[5]; } }
         for (const id of m.r || []) this.mob.delete(id);
         break;
       case 'dot': (this.dots[m.d] || (this.dots[m.d] = {}))[m.s] = ora + m.ms; break;
@@ -296,7 +246,7 @@ class Bot {
     }
     if (this.me) {
       this.me.res = Math.max(0, this.me.res - costo);
-      if ((sk.spend && sk.type !== 'heal_aoe') || sk.finale) this.me.pts = 0;
+      if (((sk.spend && sk.type !== 'heal_aoe') || sk.finale) && !sk.tienePunti) this.me.pts = 0;
       if (sk.ruolo === 'accumulo') this.ultimoBase = m.s;
       if (sk.ruolo) this.ultimaTecnica = m.s;
       if (sk.ptsCost && !((this.buffs.occasione || 0) > ora)) this.me.pts = Math.max(0, this.me.pts - sk.ptsCost);
@@ -308,7 +258,6 @@ class Bot {
   }
 
   effetto(m, ora) {
-    if (m.k === 'marchi') { if (m.s === this.id) (this.marchi || (this.marchi = {}))[m.d] = m.n; return; }
     if (m.k === 'hit') {
       if (m.d === this.id && m.s !== this.id) { if (this.inCorso) this.subiti += m.v || 0; this.ostili.add(m.s); return; }
       if (m.s !== this.id || !this.inCorso || !this.bersagli.includes(m.d)) return;
@@ -342,7 +291,7 @@ class Bot {
     await this.attendi('/level', () => this.me.lvl === o.livello);
     if (o.livello >= 5) { this.chat(`/via ${this.via}`); await this.attendi('/via', () => this.me.via === this.via); }
     // arma del livello giusto (sintassi: /item id quantità potenziamento rarità)
-    const wt = ARMA_DI[this.via];
+    const wt = ROTAZIONI[this.via].arma;
     const arma = Object.entries(ITEMS).filter(([, it]) => it.type === 'weapon' && it.wt === wt && it.lvl <= o.livello).sort((a, b) => b[1].lvl - a[1].lvl)[0][0];
     if (!this.eq.weapon || this.eq.weapon.id !== arma) {
       this.chat(`/item ${arma} 1 0 0`);
@@ -368,7 +317,7 @@ class Bot {
     }
     await this.attendi('punti statistica', () => this.me.sp === 0);
     // punti abilità: in parti uguali fra le tecniche con ruolo (e la Suprema)
-    const mie = Object.values(SKILLS).filter((s) => s.cls === this.cls && (!s.via || s.via === this.via) && s.lvl <= o.livello && (s.ruolo || s.sup) && !s.finoVia).map((s) => s.id);
+    const mie = Object.values(SKILLS).filter((s) => s.cls === this.cls && dellaVia(s, this.via) && s.lvl <= o.livello && (s.ruolo || s.sup)).map((s) => s.id);
     n = this.me.kp;
     for (let i = 0; i < n && mie.length; i++) { this.manda({ t: 'skup', s: mie[i % mie.length] }); if (i % 20 === 19) await this.dormi(450); }
     for (let kp = -1; mie.length && kp !== this.me.kp;) { kp = this.me.kp; await this.dormi(900); }          // quelli che avanzano, dal livello ~40, chiedono i tomi
@@ -414,8 +363,7 @@ class Bot {
   conosce(sid) {
     const sk = SKILLS[sid], me = this.me;
     if (!sk || sk.cls !== this.cls || me.lvl < sk.lvl) return false;
-    if (sk.via && sk.via !== me.via) return false;
-    if (sk.finoVia && me.via) return false;
+    if (!dellaVia(sk, me.via)) return false;
     if (sk.req && ITEMS[this.arma].wt !== sk.req) return false;
     if (this.opt.senza && sk.ruolo === this.opt.senza) return false;
     return true;
@@ -437,7 +385,8 @@ class Bot {
   stato() {
     const ora = this.ora(), me = this.me, bot = this;
     return {
-      par: this.opt.par, sup: this.sup, res: me.res, rmax: me.rmax, marchi: (this.marchi || {})[this.primo] || 0, pts: me.pts, multi: this.opt.bersagli > 1, catena: me.chain || 0, ultimo: this.ultimo, ultimoBase: this.ultimoBase, ultimaTecnica: this.ultimaTecnica,
+      ...this.occhi.stato(ora, new Map(this.bersagli.map((id) => [id, this.mob.get(id) || {}])), this.pos, this.primo, (this.buffs.luna_rossa || 0) > ora ? 50 : 30),
+      par: this.opt.par, sup: this.sup, res: me.res, rmax: me.rmax, vita: me.hp / me.mhp, giu: 1, gruppo: false, lungo: true, pts: me.pts, multi: this.opt.bersagli > 1, catena: me.chain || 0, ultimo: this.ultimo, ultimoBase: this.ultimoBase, ultimaTecnica: this.ultimaTecnica,
       pct: (x) => me.rmax * x / 100,
       sa: (id) => bot.conosce(id),
       eta: (id) => (bot.ultimoUso[id] === undefined ? Infinity : ora - bot.ultimoUso[id]),
@@ -450,6 +399,8 @@ class Bot {
         if ((bot.cds[id] || 0) > ora) return false;
         if (bot.costo(id) > me.res) return false;
         if (sk.sup && (me.su || 0) < SUPREMA.max) return false;
+        if (sk.type === 'richiamo' && !bot.occhi.stato(ora, bot.mob, bot.pos, bot.primo).frecce) return false;
+        if (sk.type === 'rialza' && me.pts < 1) return false;
         if (sk.spend && sk.type !== 'heal_aoe' && me.pts < (sk.minPts || 1)) return false;
         if (sk.ptsCost && me.pts < sk.ptsCost && !((bot.buffs.occasione || 0) > ora)) return false;
         return true;
@@ -482,7 +433,7 @@ class Bot {
     const lanciando = this.lancio && !this.lancio.finito;
     if (!lanciando && ora >= this.prossimoAtk) { this.manda({ t: 'atk', id: this.primo }); this.prossimoAtk = ora + me.aspd; }
     const S = this.stato();
-    const risveglio = Object.values(SKILLS).find((s) => s.risveglio && s.cls === VIE[this.via].cls);
+    const risveglio = risveglioOf(this.via);
     for (const [sid, cond] of Object.entries({ ...(this.rot.fuori || {}), ...(risveglio ? { [risveglio.id]: () => true } : {}) })) {
       if ((this.blocco[sid] || 0) > ora || !S.ok(sid) || !cond(S)) continue;
       // le auree si accendono una volta sola (ripremere il tasto le spegnerebbe)

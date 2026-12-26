@@ -561,6 +561,81 @@ def carica():
     return monta([(0.0, g), (0.09, slancio), (0.17, volo), (0.245, colpo), (0.345, segue), (0.46, fine, 'ferma'), (0.68, torna), (0.90, g)], frusta=0.7, bacino=0.06)
 
 
+# ------------------------------------------------------------------ le due Vie (shared/vie.js)
+@gesto('folgorata', A, segni=[0.34], scia=[0.24, 0.46], libero=0.70)
+def folgorata():
+    """Folgorata: due dita segnano il nemico, la spada già puntata all'altezza dell'occhio; la gamba davanti scatta e la punta arriva dritta, secca, e trema."""
+    g = guardia(A)
+    carica = Posa(g).bacino(sinistra=-0.06, su=-0.11, avanti=-0.14, gira=-54, china=0).busto(gira=-74, avanti=4, piega=-8)
+    carica.mano('R', (-0.29, 0.0, 0.03), lama=(0.10, -0.03, 1.0), gomito=(-0.75, 0.10, -0.70)).mano('L', (0.0, 0.02, 0.69), dita=(0.0, 0.05, 1.0), pollice=(-0.4, 0.9, 0)).dita('L', 'due')
+    carica.piede('L', 0.0, -0.04, su=0.05, gira=0, punta=10).testa(gira=-6, avanti=6)
+    parte = Posa(g).bacino(sinistra=-0.02, su=-0.15, avanti=0.08, gira=-34, china=5).busto(gira=-52, avanti=12, piega=-5)
+    parte.mano('R', (-0.20, -0.06, 0.28), lama=(0.08, 0.0, 1.0), gomito=(-0.75, -0.10, -0.65)).mano('L', (0.14, 0.0, 0.66), dita=(0.1, 0.05, 1.0), pollice=(-0.4, 0.9, 0)).dita('L', 'due')
+    parte.piede('L', 0.0, 0.24, su=0.07, gira=2, punta=12).piede('R', -0.02, -0.10, gira=-44, **in_punta(10)).testa(gira=-3, avanti=6)
+    colpo = Posa(g).bacino(sinistra=0.02, su=-0.20, avanti=0.34, gira=6, china=10).busto(gira=32, avanti=20, piega=2)
+    colpo.mano('R', (0.08, 0.06, 0.73), lama=(0.0, 0.02, 1.0), filo=(0.0, -1.0, 0.02)).mano('L', (0.46, -0.02, -0.46), dita=(0.7, 0.1, -0.7)).dita('L', 'aperta')
+    colpo.piede('L', 0.0, 0.44, gira=2).piede('R', -0.02, -0.10, gira=-36, **in_punta(22)).testa(gira=0, avanti=4)
+    fine = Posa(colpo).bacino(su=0.02, avanti=0.02, gira=9, china=9).busto(gira=37, avanti=21, piega=3)
+    fine.mano('R', (0.08, 0.05, 0.73), lama=(0.02, 0.05, 1.0), filo=(0.0, -1.0, 0.05)).mano('L', (0.44, 0.04, -0.48), dita=(0.7, 0.15, -0.7)).testa(gira=0, avanti=4)
+    m = monta([(0.0, g), (0.19, carica), (0.265, parte), (0.345, colpo), (0.41, fine), (0.53, fine, 'ferma'), (1.05, g)], bacino=0.08, rette=[((0.19, 0.265, 0.345, 0.41, 0.53), (-0.75, -0.20, -0.62))])
+    return trema(m, 0.36, 0.62, 0.9)
+
+
+@gesto('scossa_monte', A, segni=[0.42], scia=[0.30, 0.43], libero=0.82, intero=0.56)
+def scossa_monte():
+    """Scossa: la spada sale a due mani con la punta in giù, davanti al petto; un mezzo passo largo e la pianta nel suolo fra i piedi, con tutta la schiena.
+    (`controlla.py` avvisa che l'arma va sotto terra: è piantata apposta.)"""
+    g = guardia(A)
+    alza = Posa(g).bacino(sinistra=0.0, su=0.07, avanti=-0.03, gira=-8, china=-6).busto(gira=-10, avanti=-12, piega=0)
+    alza.mano('R', (0.14, 0.30, 0.38), lama=(0.0, -0.97, 0.22), filo=(0.72, 0.15, 0.67), gomito=(-0.80, 0.55, -0.10)).due_mani()
+    alza.piede('L', 0.05, 0.0, su=0.0, gira=8, tallone=18).piede('R', 0.0, 0.06, gira=-36, **in_punta(16)).testa(gira=0, avanti=-8)
+    colpo = Posa(g).bacino(sinistra=0.0, su=-0.30, avanti=0.08, gira=0, china=14).busto(gira=0, avanti=38, piega=0)
+    colpo.mano('R', (0.17, -0.46, 0.52), lama=(0.0, -0.99, 0.06), filo=(0.70, 0.05, 0.71), gomito=(-0.85, 0.35, -0.10)).due_mani()
+    colpo.piede('L', 0.20, 0.14, gira=34).piede('R', -0.18, 0.16, gira=-46).testa(gira=0, avanti=20)
+    giu = Posa(colpo).bacino(su=-0.10, avanti=-0.01, china=18).busto(gira=0, avanti=46, piega=0)
+    giu.mano('R', (0.17, -0.44, 0.54), lama=(0.0, -0.99, 0.10), filo=(0.70, 0.07, 0.71), gomito=(-0.85, 0.35, -0.10)).due_mani().testa(gira=0, avanti=16)
+    return monta([(0.0, g), (0.27, alza), (0.42, colpo), (0.49, giu), (0.64, giu, 'ferma'), (1.22, g)], gomito=(0.80, 0.50, -0.10), bacino=0.07, lascia=0.22, distese=[(0.0, 0.24)])
+
+
+@gesto('frana', A, segni=[0.46], libero=0.88, mano='L', intero=0.58)
+def frana():
+    """Frana: raccoglie il braccio libero dietro la spalla come chi solleva un macigno, il peso sul piede dietro, poi lo scaglia davanti a mano aperta e il corpo
+    gli va dietro; la spada resta bassa di fianco, a fare da contrappeso."""
+    g = guardia(A)
+    prende = Posa(g).bacino(sinistra=0.06, su=-0.14, avanti=-0.06, gira=20, china=4).busto(gira=34, avanti=14, piega=8)
+    prende.mano('L', (0.44, -0.44, -0.06), dita=(0.5, -0.6, 0.3), pollice=(0.2, 0.7, 0.6)).dita('L', 'aperta').mano('R', (-0.20, -0.40, 0.34), lama=(-0.45, -0.20, 0.87))
+    carica = Posa(g).bacino(sinistra=0.10, su=-0.10, avanti=-0.16, gira=44, china=-4, piega=8).busto(gira=74, avanti=-8, piega=16)
+    carica.mano('L', (0.22, 0.40, -0.40), dita=(0.1, 0.75, -0.6), pollice=(-0.8, 0.3, 0.2)).dita('L', 'aperta').mano('R', (-0.12, -0.26, 0.52), lama=(-0.30, 0.10, 0.95))
+    carica.piede('L', 0.04, -0.10, su=0.05, gira=26, tallone=10).testa(gira=6, avanti=-6)
+    colpo = Posa(g).bacino(sinistra=-0.02, su=-0.20, avanti=0.32, gira=-34, china=14).busto(gira=-52, avanti=28, piega=-6)
+    colpo.mano('L', (0.02, 0.08, 0.72), dita=(-0.1, 0.55, 0.83), pollice=(-0.9, 0.0, 0.3)).dita('L', 'aperta').mano('R', (-0.48, -0.32, -0.34), lama=(-0.55, -0.35, -0.75))
+    colpo.piede('L', 0.06, 0.40, gira=6).piede('R', -0.02, -0.02, gira=-40, **in_punta(20)).testa(gira=0, avanti=6)
+    fine = Posa(colpo).bacino(su=-0.05, avanti=0.05, gira=-37, china=17).busto(gira=-58, avanti=32, piega=-7)
+    fine.mano('L', (-0.02, -0.06, 0.72), dita=(-0.2, 0.25, 0.95), pollice=(-0.9, 0.0, 0.3)).mano('R', (-0.50, -0.26, -0.36), lama=(-0.60, -0.28, -0.75)).testa(gira=0, avanti=6)
+    return monta([(0.0, g), (0.17, prende), (0.32, carica, 'ferma'), (0.46, colpo), (0.55, fine), (0.70, fine, 'ferma'), (1.28, g)], bacino=0.07)
+
+
+@gesto('monte_cade', A, segni=[0.62, 1.04, 1.46], scia=[0.48, 0.74], libero=1.72, intero=1.50)
+def monte_cade():
+    """La Montagna Cade, Suprema: si china a prendere qualcosa di enorme da terra, lo solleva a fatica sopra la testa a braccia tese, inarcato, in punta di piedi;
+    poi se lo tira addosso al nemico cadendo in ginocchio, e resta giù mentre la montagna rotola: a ogni caduta le spalle sobbalzano."""
+    g = guardia(A)
+    prende = Posa(g).bacino(sinistra=0.0, su=-0.28, avanti=0.02, gira=-4, china=20).busto(gira=-4, avanti=46, piega=0)
+    prende.mano('R', (-0.10, -0.52, 0.42), lama=(-0.62, 0.10, 0.78), filo=(0.2, -0.9, 0.2)).mano('L', (0.10, -0.54, 0.42), dita=(0.4, -0.3, 0.85), pollice=(0.3, 0.9, 0.0)).dita('L', 'aperta')
+    prende.piede('L', 0.14, 0.02, gira=22).piede('R', -0.12, 0.12, gira=-40).testa(gira=0, avanti=20)
+    alza = Posa(g).bacino(sinistra=0.0, su=0.02, avanti=0.02, gira=0, china=-6).busto(gira=0, avanti=-12, piega=0)
+    alza.mano('R', (-0.14, 0.66, 0.22), lama=(-0.30, 0.92, -0.25), filo=(0.0, 0.25, 0.97)).mano('L', (0.14, 0.66, 0.22), dita=(-0.1, 0.25, 0.95), pollice=(0.9, 0.2, 0.0)).dita('L', 'aperta')
+    alza.piede('L', 0.14, 0.02, gira=20, **in_punta(8)).piede('R', -0.12, 0.12, gira=-34, **in_punta(14)).testa(gira=0, avanti=-26)
+    regge = Posa(alza).bacino(su=0.05, avanti=0.03, china=-9).busto(gira=0, avanti=-17, piega=0)
+    regge.mano('R', (-0.12, 0.70, 0.10), lama=(-0.25, 0.92, -0.32), filo=(0.0, 0.32, 0.95)).mano('L', (0.12, 0.70, 0.10), dita=(-0.1, 0.15, 0.97), pollice=(0.9, 0.2, 0.0)).testa(gira=0, avanti=-24)
+    colpo = Posa(g).bacino(sinistra=0.0, su=-0.38, avanti=0.24, gira=0, china=22).busto(gira=0, avanti=52, piega=0)
+    colpo.mano('R', (-0.12, -0.44, 0.54), lama=(-0.10, -0.28, 0.95), filo=(0.1, -0.95, -0.28)).mano('L', (0.14, -0.46, 0.54), dita=(0.1, -0.35, 0.93), pollice=(-0.9, 0.2, 0.0)).dita('L', 'aperta')
+    colpo.piede('L', 0.16, 0.34, gira=18).piede('R', -0.12, 0.10, gira=-30, **in_punta(24)).testa(gira=0, avanti=18)
+    regge2 = Posa(colpo).bacino(su=0.05, avanti=-0.01, china=18).busto(gira=0, avanti=44, piega=0).testa(gira=0, avanti=8)
+    regge2.mano('R', (-0.13, -0.40, 0.56), lama=(-0.12, -0.20, 0.97), filo=(0.1, -0.97, -0.20)).mano('L', (0.15, -0.42, 0.56), dita=(0.1, -0.2, 0.97), pollice=(-0.9, 0.2, 0.0))
+    return monta([(0.0, g), (0.20, prende), (0.40, alza), (0.50, regge), (0.62, colpo), (0.84, regge2), (1.04, colpo), (1.24, regge2), (1.46, colpo), (1.66, regge2, 'ferma'), (2.25, g)], bacino=0.08, distese=[(0.0, 0.18)])
+
+
 @gesto('giudizio_tuoni', A, segni=[0.45, 0.73, 1.01, 1.29], scia=[0.32, 1.68], libero=1.84, intero=0.60)
 def giudizio_tuoni():
     """Suprema: uno scatto raso terra e un montante che apre il cielo; la spada alta rimescola il temporale, un giro per ondata, sempre più largo e col corpo

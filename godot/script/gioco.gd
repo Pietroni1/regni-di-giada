@@ -565,7 +565,7 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 		(d.corpo as Personaggio).colpito_da = s.position
 	var servi := Servi.di(s) if String(m.get("sk", "")) == "evoca_servi" and int(m.get("i", 0)) > 0 else null
 	if servi != null and d != null:
-		fra = servi.colpisci(int(m.i) - 1, d)          # il colpo è di uno scheletro: arriva quando ci arriva lui
+		fra = servi.colpisci(int(m.i), d)          # il colpo è di uno scheletro: arriva quando ci arriva lui
 	elif s != null and s.corpo != null and not veleno:
 		var come := int(m.get("a", 0))               # 1 corpo a corpo, 2 freccia, 3 magia; 0 = una tecnica o la botta di un boss
 		if come > 0:
@@ -629,7 +629,10 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 			insieme = "dot%d" % id
 		elif not mio:
 			insieme = "altri%d" % id
-		hud.numero(dove, str(v) + ("!" if critico and insieme == "" else ""), colore, 1.35 if critico and insieme == "" else (0.8 if veleno else 1.0), insieme)
+		if int(m.get("mz", 0)) == 1:          # una testa che cade: il numero vero sarebbe solo la vita che gli restava
+			hud.numero(dove + Vector3(0, 0.5, 0), "DECAPITATO", Color(1.0, 0.18, 0.12), 1.35 if mio else 0.9, "testa%d" % id)
+		else:
+			hud.numero(dove, str(v) + ("!" if critico and insieme == "" else ""), colore, 1.35 if critico and insieme == "" else (0.8 if veleno else 1.0), insieme)
 	if veleno or d == null:
 		return
 	lotta.colpo(s, d, String(m.get("sk", "")), v, critico, int(m.get("ab", 0)))
@@ -651,6 +654,10 @@ func _marchi(m: Dictionary) -> void:
 	var s := _ent(m.get("s"))
 	var d := _ent(m.get("d"))
 	if d == null or me == null:
+		return
+	var tipo := String(m.get("ti", ""))
+	if tipo != "" and s != null:                     # Statica, frecce piantate, fili d'anime (segni_via.gd)
+		SegniVia.metti(fx, s, d, tipo, int(m.get("n", 0)), float(m.get("ms", 14000)))
 		return
 	d.marchi(int(m.get("n", 0)), float(m.get("ms", 14000)))
 	var boom := int(m.get("boom", 0))
@@ -680,6 +687,11 @@ func _regia_tecnica(sk: Dictionary, chi: int, su: int, m: Dictionary) -> void:
 		return
 	fx.tecnica(sk, s, _ent(su), m)
 	lotta.tecnica(sk, s, _ent(su), m)
+
+
+## Le entità con questi id, quelle che si vedono.
+func _tutti(ids: Array) -> Array:
+	return ids.map(func(i) -> Entita: return _ent(i)).filter(func(e) -> bool: return e != null)
 
 
 func _su_fx(m: Dictionary) -> void:
@@ -748,9 +760,27 @@ func _su_fx(m: Dictionary) -> void:
 				d.afflizione("__stordito", float(m.get("ms", 1000)))
 				_segna_effetto(d.id, "__stordito", float(m.get("ms", 1000)))
 		"servi":
-			# gli scheletri del Negromante (server/servi.js): n = 0 se ne vanno
+			# l'esercito della Via dell'Ossario (server/servi.js): quelli che si rialzano, che cadono, che scoppiano addosso a qualcuno
 			if s != null:
-				Servi.chiama(fx, s, int(m.get("n", 0)), float(m.get("ms", 18000)) / 1000.0)
+				var preda := _ent(m.get("su_di"))
+				var fra := lotta.aspetta("fauci_tomba", s) if preda != null else 0.0
+				if fra > 0.02:
+					get_tree().create_timer(fra).timeout.connect(func() -> void:
+						if is_instance_valid(s):
+							Servi.messaggio(fx, s, m, preda if is_instance_valid(preda) else null))
+				else:
+					Servi.messaggio(fx, s, m, preda)
+				if m.has("su"):
+					lotta.servi(s, (m.su as Array).size())
+		"raccolto":
+			# un osso, o un'anima, che resta di chi è morto e va a chi lo raccoglie
+			if s != null:
+				var dove := Dati.suolo(float(m.x), float(m.z)) + Vector3(0, 0.8, 0)
+				TecnicheMorte.raccoglie(fx, dove, s, TecnicheMorte.VERDE if String(m.get("a", "")) == "osso" else ViaOssa.ANIMA, 1.8)
+		"riportato":
+			if d != null:
+				ViaOssa.riportato(fx, d)
+				lotta.riportato(d)
 		"marchi":
 			# Marchi dell'Ombra su un nemico: si vedono addosso a lui; `boom` = l'Esecuzione li ha fatti esplodere
 			if d != null:
@@ -765,6 +795,20 @@ func _su_fx(m: Dictionary) -> void:
 					get_tree().create_timer(fra).timeout.connect(_marchi.bind(m))
 				else:
 					_marchi(m)
+		"terra":
+			# frecce della Via dell'Arco piantate per terra (vie_arco.gd)
+			if s != null:
+				ViaArco.a_terra(fx, s.id, m)
+		"laccio":
+			ViaArco.laccio(fx, m, _tutti(m.get("a", [])))
+			if float(m.get("ms", 0)) <= 0.0 and s != null:
+				lotta.laccio(s, _tutti(m.get("a", [])))
+		"contagio":
+			ViaArco.contagio(fx, m, _tutti(m.get("a", [])))
+		"pietre":
+			# le pietre che girano attorno a chi segue la Via della Montagna (vie_lama.gd)
+			if s != null:
+				ViaLama.Pietre.di_quante(s, int(m.get("n", 0)))
 		"risveglio":
 			if s != null:
 				lotta.risveglio(s, String(m.get("a", "")))
@@ -1326,9 +1370,10 @@ func usa_tasto(i: int) -> void:
 func usa_suprema() -> void:
 	for sid in Dati.SKILLS:
 		var sk: Dictionary = Dati.SKILLS[sid]
-		if sk.get("sup", false) and String(sk.get("cls", "")) == classe:
+		if sk.get("sup", false) and String(sk.get("cls", "")) == classe and Dati.della_via(sk, io.get("via")):
 			usa_tecnica(sid)
 			return
+	hud.avvisa("La Tecnica Suprema arriva con la Via" if int(io.get("lvl", 1)) >= 15 else "La Tecnica Suprema si impara al livello 15", true)
 
 
 func usa_tecnica(sid: String) -> void:
@@ -1359,7 +1404,7 @@ func usa_tecnica(sid: String) -> void:
 	coda = {}
 	var tipo := String(sk.get("type", ""))
 	var id_b = null
-	if tipo in ["strike", "aoe_target", "debuff", "taunt"]:
+	if tipo in ["strike", "aoe_target", "debuff", "taunt", "cavalca"]:
 		if not ostile(bersaglio):
 			bersaglio = ostile_vicino()
 		if bersaglio == null:
@@ -1603,6 +1648,13 @@ func _process(dt: float) -> void:
 		Engine.time_scale = 0.12 if _fermo_immagine > 0.0 else 1.0
 	if Engine.get_process_frames() % 6 == 0:
 		Antico.segui(ents, Antico.acceso())
+		if classe == "mietitore":            # Via della Messe: chi è maturo si vede
+			var soglia := 0.0
+			if String(io.get("via", "")) == "messe":
+				soglia = float(Dati.VIE.messe.motore.maturo)
+				if io.get("buffs", []).any(func(b) -> bool: return String(b.b) == "luna_rossa"):
+					soglia = float(Dati.BUFFS.luna_rossa.risveglio.maturo)
+			SegniVia.maturi(ents, me, soglia)
 	var t := ora()
 	if not coda.is_empty() and t >= float(coda.quando):
 		var in_coda := String(coda.sid)

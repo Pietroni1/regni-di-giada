@@ -144,3 +144,6 @@ scala, strumenti). Un brano nuovo parte da lì, non da un elenco di strumenti.
 ## I suoni dei morti (26 dicembre)
 `tools/suoni/morte.py` (si lancia dentro Blender, che scrive gli ogg) → `godot/suoni/lotta/`: falce che passa e che entra, catena, ossa che volano e si rompono, terra che si apre, teschio che urla, sangue che torna, gabbia, più aura, Risveglio e
 Suprema delle due classi. Le tabelle sono in `suoni_lotta.gd`. **Nessuno li ha ancora ascoltati.**
+
+## I suoni delle Vie (26 dicembre)
+Le tecniche nuove non hanno file nuovi: in `suoni_lotta.gd` sono ricette fatte coi suoni che c'erano (tuono, pietra, ossa, sangue, catena), a tempi e altezze loro. **Nessuno le ha ancora ascoltate.**

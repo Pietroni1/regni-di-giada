@@ -190,3 +190,7 @@ manca al più una spanna (alla guardia dei portali e al fabbro è stata accorcia
 
 ## Falce e ossa (26 dicembre)
 `mietitore.py` (17 gesti nuovi) e `negromante.py` (dal vecchio `mistico.py`); del Monaco resta `pugni.py`, le mani nude. Le schede in `tools/gesti/LEGGIMI.md`. La falce gira **verso sinistra**: dall'altra parte la lama arriva di piatto.
+
+## Un gesto per ogni Via (26 dicembre)
+Otto gesti nuovi per le otto Vie: `folgorata`, `scossa_monte`, `frana`, `monte_cade` (in `lama.py`), `richiamo` (`ombra.py`), `primo_taglio`, `vena_aperta`, `marea_rossa` (`mietitore.py`). Le altre tecniche nuove prendono in prestito un gesto
+già fatto: la tabella è `GESTO_COME` in `personaggio.gd` (cerchio di saette come il fendente, andana come il mulinello…). Un gesto disegnato apposta prende il posto del prestito appena lo si toglie dalla tabella.

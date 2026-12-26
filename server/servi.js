@@ -1,27 +1,47 @@
-// I servi del Negromante (Via dell'Ossario, tecnica `evoca_servi`): tre scheletri che per la durata dell'effetto si gettano su
-// ciò che chi li ha chiamati sta colpendo.
+// L'esercito della Via dell'Ossario: ogni Osso rialza uno scheletro (tecnica `evoca_servi`), fino a cinque, che per un po' combatte da solo; le Fauci
+// della Tomba li fanno scoppiare tutti. I numeri in shared/vie.js (VIE.ossario.motore).
 //
 // Sul server non sono entità: niente vita, niente minaccia propria, niente strada da cercare. Sono colpi a tempo di chi li ha
-// chiamati, ognuno col suo passo; dove stanno e come si muovono lo disegna il client (godot/script/servi.gd), che a ogni colpo
-// `evoca_servi` fa colpire il servo `i`. Un loro colpo (`servo`) non fa chiamare il branco a chi lo prende: altrimenti, passando da
-// uno all'altro, svegliavano mezza zona e chi li aveva chiamati ne restava sommerso. Così non pesano sul server e non possono restare incastrati in una Prova.
-import { SKILLS, BUFFS, skillVal } from '../shared/data.js';
+// chiamati, ognuno col suo passo e la sua scadenza; dove stanno e come si muovono lo disegna il client (godot/script/servi.gd), che a ogni colpo
+// `evoca_servi` fa colpire il servo `i` (da 1 a 5: il posto, non il numero). Un loro colpo (`servo`) non fa chiamare il branco a chi lo prende:
+// altrimenti, passando da uno all'altro, svegliavano mezza zona e chi li aveva chiamati ne restava sommerso. Così non pesano sul server e non
+// possono restare incastrati in una Prova.
+import { skillVal } from '../shared/data.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function installaServi(World) {
   Object.assign(World.prototype, {
-    chiamaServi(p, sk, lvl, t) {
-      const S = sk.servi, ms = BUFFS[sk.buff].dur * 1000;
-      p.servi = { sid: sk.id, lvl, fino: t + ms, prox: [] };
-      // salgono dalla terra in un secondo, uno dopo l'altro; poi ognuno ha il suo tempo
-      for (let i = 0; i < S.quanti; i++) p.servi.prox.push(t + 1100 + i * S.ogni * 1000 / S.quanti);
-      this.fx(p, { k: 'servi', s: p.id, n: S.quanti, ms });
+    // Tutte le Ossa che servono: una a testa, nei posti liberi.
+    rialza(p, c) {
+      const S = this.motore(p).servi, t = c.t, V = p.servi || (p.servi = { lista: [], ordine: 0, lvl: 1 });
+      V.lvl = c.lvl;
+      const su = [];
+      for (let i = 1; i <= S.max && p.pts > 0; i++) {
+        if (V.lista.some((q) => q.i === i)) continue;
+        p.pts--;
+        // salgono dalla terra in un secondo, uno dopo l'altro; poi ognuno ha il suo tempo
+        V.lista.push({ i, prox: t + 1000 + su.length * 160 + Math.random() * 300, fino: t + S.dur * 1000 + su.length * 160 });
+        su.push(i);
+      }
+      p.resDirty = true;
+      this.fx(p, { k: 'servi', s: p.id, su, ms: S.dur * 1000 });
     },
 
-    // Chi colpiscono: prima gli altri che ce l'hanno con chi li ha chiamati, il più vicino a lui, e solo se non ce n'è quello che sta colpendo.
-    // (Tutti sullo stesso sembrava più utile ed era peggio: glielo ammazzavano a metà del lancio, e il lancio andava perso.)
+    congedaServi(p) {
+      if (!p.servi) return;
+      p.servi = null;
+      this.fx(p, { k: 'servi', s: p.id, n: 0 });
+    },
+
+    ordinaServi(p, e) { if (p.servi) p.servi.ordine = e.id; },
+
+    // Chi colpiscono: chi è stato indicato con la Punta d'Osso; sennò gli altri che ce l'hanno con chi li ha chiamati, il più vicino a lui; se non ce
+    // n'è, quello che sta colpendo.
     bersaglioServi(p, raggio) {
+      const o = this.ents.get(p.servi.ordine);
+      if (o && this.canAttack(p, o) && dist(p, o) <= raggio + this.radiusOf(o)) return o;
+      p.servi.ordine = 0;
       const e = this.ents.get(p.ultimoColpito);
       let scelto = null, min = raggio;
       for (const m of this.hostilesAround(p, p.x, p.z, raggio)) {
@@ -33,19 +53,43 @@ export function installaServi(World) {
     },
 
     tickServi(p, t) {
-      const V = p.servi, sk = SKILLS[V.sid], S = sk.servi;
-      if (t >= V.fino || p.dead || p.hidden) { p.servi = null; this.fx(p, { k: 'servi', s: p.id, n: 0 }); return; }
-      for (let i = 0; i < V.prox.length; i++) {
-        if (t < V.prox[i]) continue;
-        V.prox[i] = t + S.ogni * 1000;
+      const V = p.servi, S = this.motore(p).servi;
+      if (!S || p.dead || p.hidden) return this.congedaServi(p);
+      const finiti = V.lista.filter((q) => t >= q.fino);
+      if (finiti.length) {
+        V.lista = V.lista.filter((q) => t < q.fino);
+        this.fx(p, { k: 'servi', s: p.id, giu: finiti.map((q) => q.i) });
+      }
+      if (!V.lista.length) { p.servi = null; return; }
+      for (const q of V.lista) {
+        if (t < q.prox) continue;
+        q.prox = t + S.ogni * 1000;
         const e = this.bersaglioServi(p, S.raggio);
         if (!e) continue;
-        this.hit(p, e, p.matk * skillVal(S.mult, V.lvl) * (1 + (p.dmgPct + this.vulnFrom(e, p)) / 100), { sk: V.sid, i: i + 1, servo: true });
+        const colpo = p.matk * skillVal(S.mult, V.lvl);
+        const pct = (tgt) => 1 + (p.dmgPct + this.vulnFrom(tgt, p) + (tgt.id === V.ordine ? S.ordine : 0)) / 100;
+        this.hit(p, e, colpo * pct(e), { sk: 'evoca_servi', i: q.i, servo: true });
         // il colpo è largo: ne prende anche chi gli sta accanto, se ce l'ha già con chi li ha chiamati (a svegliare altri non ci pensano)
-        for (const q of this.hostilesAround(p, e.x, e.z, S.attorno)) {
-          if (q !== e && q.kind === 'mob' && !q.d.stone && (q.d.dummy || q.aggro.has(p.id)) && this.canAttack(p, q)) this.hit(p, q, p.matk * skillVal(S.mult, V.lvl) * S.aCanto * (1 + (p.dmgPct + this.vulnFrom(q, p)) / 100), { sk: V.sid, servo: true });
+        for (const m of this.hostilesAround(p, e.x, e.z, S.attorno)) {
+          if (m !== e && m.kind === 'mob' && !m.d.stone && (m.d.dummy || m.aggro.has(p.id)) && this.canAttack(p, m)) this.hit(p, m, colpo * S.aCanto * pct(m), { sk: 'evoca_servi', servo: true });
         }
       }
+    },
+
+    // Le Fauci li chiamano tutti: ognuno si getta sul bersaglio e scoppia. Lui li prende uno per uno, chi gli sta attorno tutti insieme.
+    scoppianoServi(p, c) {
+      const B = this.motore(p).scoppio, V = p.servi;
+      if (!V || !V.lista.length) { c.fxd.n = 0; return; }
+      const chi = V.lista.map((q) => q.i), e = c.target, k = skillVal(B.mult, c.lvl) / skillVal(c.sk.mult, c.lvl);
+      p.servi = null;
+      const attorno = this.hostilesAround(p, e.x, e.z, B.raggio).filter((m) => m !== e);
+      c.scala(k);
+      chi.forEach((_, i) => c.strikeOne(e, i + 1));
+      c.scala(k * chi.length * B.altri / 100);
+      for (const m of attorno) c.strikeOne(m, 1);
+      c.scala(1);
+      c.fxd.n = chi.length;
+      this.fx(p, { k: 'servi', s: p.id, giu: chi, su_di: e.id });
     },
   });
 }

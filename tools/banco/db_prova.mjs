@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DB } from '../../server/db.js';
 import { newCharacter } from '../../server/world.js';
-import { ITEMS, SKILLS, expToNext } from '../../shared/data.js';
+import { ITEMS, SKILLS, dellaVia, radiceDi, expToNext } from '../../shared/data.js';
 
 const [uscita, ...resto] = process.argv.slice(2);
 if (!uscita) { console.error('uso: node tools/banco/db_prova.mjs uscita.json [--livello 48] [--gradi | --veri]'); process.exit(1); }
@@ -41,7 +41,7 @@ function vissuto(c, wt, up, r) {
   c.via = VIA[c.cls];
   for (const id of Object.keys(SKILLS)) {
     const k = SKILLS[id];
-    if (k.cls === c.cls && !k.mount && (k.lvl || 1) <= c.lvl && (!k.via || k.via === c.via)) c.skills[id] = 12;
+    if (k.cls === c.cls && !k.mount && (k.lvl || 1) <= c.lvl && dellaVia(k, c.via)) c.skills[radiceDi(id)] = 12;
   }
   const migliore = (quale) => Object.keys(ITEMS).filter((id) => quale(ITEMS[id]) && !ITEMS[id].boss && ITEMS[id].lvl <= c.lvl).sort((a, b) => ITEMS[b].lvl - ITEMS[a].lvl)[0];
   const bonus = [['hp', 260], ['crit', 4]];

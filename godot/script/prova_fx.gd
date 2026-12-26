@@ -5,6 +5,7 @@ extends Node3D
 ##         --t=0.12,0.3,0.6 --cartella=/percorso [--l=20] [--ris=1] [--pot=1] [--bersagli=5] [--dist=6] [--sesso=f]
 ##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1] [--io=1 --lontano=7] [--dura=3]
 ## `--antico=1|2 --x=4000 --z=4032`: nella Cripta nello stile antico (antico.gd), al posto del prato; le coordinate devono cadere dove il terreno è a zero.
+## `--segni=statica:1` (o frecce:4, filo:1, maturo:1) mette ai bersagli i segni delle Vie, `--pietre=5` le pietre a chi gioca.
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
 ## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
@@ -109,6 +110,18 @@ func _ready() -> void:
 
 func _regia() -> void:
 	await get_tree().create_timer(0.7).timeout
+	if _arg.has("segni"):
+		for b: Entita in _bersagli:                # quello che le Vie lasciano addosso: --segni=statica:1 | frecce:4 | filo:1 | maturo:1
+			if String(_arg.segni).begins_with("maturo"):
+				b.hp = 20.0
+				SegniVia.maturi(ents, _io, 30.0)
+			else:
+				SegniVia.metti(fx, _io, b, String(_arg.segni).get_slice(":", 0), int(String(_arg.segni).get_slice(":", 1)), 60000.0)
+	if _arg.has("servi"):                      # --servi=5: l'esercito dell'Ossario; le Fauci lo fanno scoppiare
+		Servi.messaggio(fx, _io, {"su": range(1, int(_arg.servi) + 1)})
+		await get_tree().create_timer(1.6).timeout
+	if _arg.has("pietre"):
+		ViaLama.Pietre.di_quante(_io, int(_arg.pietre))
 	var cartella := String(_arg.get("cartella", "user://"))
 	var tempi: Array = []
 	for t in String(_arg.get("t", "0.15,0.4")).split(","):
@@ -282,6 +295,8 @@ func _corri(sk: Dictionary, su: Entita, m: Dictionary, aspetta: float) -> void:
 func _lancia(sk: Dictionary, su: Entita, m: Dictionary, onda: int) -> void:
 	if onda == 0:
 		fx.tecnica(sk, _io, su, m)
+		if _arg.has("servi") and String(sk.id) == "fauci_tomba":
+			Servi.messaggio(fx, _io, {"giu": range(1, int(_arg.servi) + 1)}, su)
 	else:
 		var m2 := m.duplicate()
 		m2["w"] = onda

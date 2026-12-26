@@ -282,8 +282,8 @@ func _riquadri(b: Entita) -> void:
 	momenti.sotto = y
 
 
-## Ricariche e tasti da premere adesso: l'Interruzione quando il bersaglio lancia, il finale con la Risonanza o l'Occasione,
-## l'Esecuzione dell'Ombra con cinque Marchi; col Risveglio acceso i colpi base si vestono d'oro.
+## Ricariche e tasti da premere adesso: l'Interruzione quando il bersaglio lancia; il finale con la Risonanza, l'Occasione o quando la Via dice che è il
+## momento (`_e_il_momento`); col Risveglio acceso i colpi base si vestono d'oro.
 func _tasti(ora: float, b: Entita) -> void:
 	var lancia: bool = b != null and float(gioco.lanci_nemici.get(b.id, {}).get("fine", 0.0)) > ora
 	var finale := false
@@ -295,9 +295,29 @@ func _tasti(ora: float, b: Entita) -> void:
 		if id == "risonanza" or id == "occasione":
 			finale = true
 	var pieno: bool = b != null and int(gioco.marchi_miei.get(b.id, {}).get("n", 0)) >= 5
+	finale = finale or _e_il_momento(b)
 	for t: BarraRapida.Tasto in tasti:
 		t.tempo(int(ora), gioco.ricariche, gioco.gcd_fine, gioco.gcd_durata)
 		t.segnala((t.ruolo == "interr" and lancia) or (finale and (t.ruolo == "potente" or t.pts_costo > 0)) or (t.esplode and pieno), risveglio)
+
+
+## La Via dice quando il colpo finale rende di più: cinque punti raccolti, il bersaglio maturo, l'esercito al completo, le frecce tutte fuori.
+func _e_il_momento(b: Entita) -> bool:
+	var io: Dictionary = gioco.io
+	match String(io.get("via", "")) if io.get("via") != null else "":
+		"fulmine", "montagna", "salasso":
+			return int(io.get("pts", 0)) >= 5
+		"messe":
+			return b != null and b.get_node_or_null("maturo") != null
+		"ossario":
+			var s := Servi.di(gioco.me)
+			return s != null and s.quanti() >= 5
+		"arco":
+			var n := 0
+			for id in gioco.marchi_miei:
+				n += int(gioco.marchi_miei[id].n)
+			return n >= 8
+	return false
 
 
 # ------------------------------------------------------------------ dove si è

@@ -111,6 +111,11 @@ Tempi in secondi. «Arrivo» = `ARRIVO` di oggi. Sono indicazioni: se un tempo d
 | `risveglio_drago` (divampa 0,20 dopo il segno) | 1,5 · 0,35 | si raccoglie, poi esplode: braccia spalancate, testa indietro |
 | in sella: `sella_spada` `falciata_sella` (0,11) `carica_travolgente` (0,24) `impennata_ferro` (0,40) `galoppo_tuono` (0,27; 3 ondate ogni 0,4) | 1,2 | tagli larghi dal lato destro; la spada in resta; levata in alto e giù col cavallo; alta contro il cielo e poi avanti |
 
+| `folgorata` | 1,05 · 0,34 | stoccata secca col passo, la spada resta puntata: la scarica parte dalla punta |
+| `scossa_monte` | 1,2 · 0,42 | la spada a due mani picchiata a terra di piatto, davanti ai piedi |
+| `frana` | 1,3 · 0,46 | il braccio raccoglie le pietre da dietro e le scaglia avanti, tutto il peso sulla gamba davanti |
+| `monte_cade` (3 ondate ogni 0,42) Suprema | 2,25 · 0,62 | chiama giù il monte con la spada alta, poi tre calate, ognuna più a fondo; `intero` 1,5 |
+
 ### Ombra — pugnali e arco. Bassa, scattante, mai ferma a lungo; con l'arco composta e precisa
 | gesto | dura · segno | che cosa si vede |
 |---|---|---|
@@ -134,6 +139,8 @@ Tempi in secondi. «Arrivo» = `ARRIVO` di oggi. Sono indicazioni: se un tempo d
 | `mille_ombre__arco` `velo_ombra__arco` `eclissi__arco` | come sopra | se con l'arco in mano la posa non regge |
 | in sella: `sella_pugnali` `sella_arco` `lame_galoppo` (+`__arco`) `passaggio_tagliente` (0,16) `agguato_buio` (0,21) `branco_ombre` (0,14; 4 ondate ogni 0,4) | 0,95-1,3 | lancio largo; busto fuori dalla sella con la lama tesa di lato; colpo dall'alto; il braccio che manda avanti le sagome |
 
+| `richiamo` | 1,2 · 0,40 | la mano della corda si apre e si chiude a pugno, e tira a sé: le frecce tornano |
+
 ### Mietitore — falce (arma `falce`, presa a due mani). Largo, pesante, in ritardo: la lama parte dopo il corpo e arriva con tutto il suo peso
 | gesto | dura · segno | che cosa si vede |
 |---|---|---|
@@ -147,6 +154,10 @@ Tempi in secondi. «Arrivo» = `ARRIVO` di oggi. Sono indicazioni: se un tempo d
 | `sudario` `patto_sangue` `ali_corvo` `luna_rossa` | · 0,32-0,45 | asta piantata a terra; mano sulla lama; braccia che si aprono; falce alzata alla luna |
 | `grande_messe` (3 ondate ogni 0,55) Suprema | 2,1+ · 0,55 | tre passate larghe, una per ondata, senza rovescio: il gigante dietro al nemico le ripete |
 | in sella: `sella_falce` `solco` `zoccoli_pira`; in piedi: `calata_boia` (0,34) `ruota_falci` (3 ogni 0,3) | 0,8-1,25 | falciate basse di lato; la capriola col colpo; tre giri di lama |
+
+| `primo_taglio` | 1,25 · 0,40 | la falce bassa, a mietere le gambe |
+| `vena_aperta` | 1,1 · 0,38 | la lama prima sul proprio palmo, poi fuori |
+| `marea_rossa` (4 ondate ogni 0,42) Suprema | 2,45 · 0,56 | l'asta piantata a terra e le braccia che alzano l'onda, un impulso a ondata; `intero` 1,9 |
 
 ### Negromante — bastone d'ossa. Alto, solenne, sicuro: comanda quello che sta sotto terra
 | gesto | dura · segno | che cosa si vede |

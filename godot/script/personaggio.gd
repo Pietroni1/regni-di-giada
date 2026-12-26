@@ -1338,10 +1338,18 @@ func _traccia_bacino(nome: String, a: Animation) -> int:
 	return _bacini[chiave]
 
 
+## Le tecniche delle Vie che si fanno col gesto di un'altra (le due Vie di una classe non si vedono mai sulla stessa persona).
+const GESTO_COME := {"cerchio_saette": "fendente", "cavalca_fulmine": "carica", "colpo_roccia": "martello_monte", "cuore_monte": "grido_guerra",
+	"freccia_piantata": "colpo_rapido", "ventaglio_frecce": "ventaglio", "luna_cacciatore": "eclissi", "cielo_frecce": "pioggia_frecce",
+	"andana": "mulinello", "cerchio_sangue": "mulinello", "sete_rossa": "luna_rossa",
+	"punta_osso": "dardo_osso", "eruzione_ossa": "teschio_urlante", "filo_anime": "dardo_osso", "rete_anime": "teschio_urlante", "ponte_vivi": "ora_morti", "traghettatore": "signore_ossa"}
+
+
 ## Il gesto disegnato per una tecnica: il suo id, o `id__arco` con l'arco in mano. "" = non ce n'è uno.
 func gesto_di(id: String) -> String:
 	if player == null or _albero == null:
 		return ""
+	id = GESTO_COME.get(id, id)
 	if _tipo_arma == "bow" and player.has_animation(id + "__arco"):
 		return id + "__arco"
 	return id if player.has_animation(id) else ""

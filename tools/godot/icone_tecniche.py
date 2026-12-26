@@ -223,16 +223,6 @@ def _(t):
     t.scintille(14, 0, -0.80, 0.25, 0.7, AZZURRO, 5, 0.14, 0.015, 10, 170)
 
 
-@icona('martello_monte', tema='terra', fuoco=(0.1, -0.2))
-def _(t):
-    t.raggi(0.24, -0.52, (1.0, 0.62, 0.22), 0.9, 13, 0.2, 1.5, 5)
-    for x, y, r, k in ((-0.62, -0.74, 0.32, 0), (0.80, -0.72, 0.34, 1), (0.14, -0.90, 0.30, 2), (-0.20, -0.86, 0.24, 1)):
-        t.pezzo(pezzo(('lastra_a', 'lastra_b', 'sasso')[k]), x, y, r * 2.0, x * -34, filo=(1.0, 0.5, 0.1), forte=0.6)
-    t.pezzo(pezzo('maglio'), 0.02, 0.14, 1.86, 34, toni=creta([(0, (0.10, 0.05, 0.04)), (0.35, (0.42, 0.25, 0.15)), (0.7, (0.84, 0.58, 0.34)), (1, (1.0, 0.94, 0.76))]), filo=(1.0, 0.6, 0.2))
-    t.stella(0.30, -0.50, 0.46, ORO, BIANCO)
-    t.scintille(14, 0.25, -0.5, 0.2, 0.8, ORO, 7, 0.15, 0.017, 10, 200)
-
-
 @icona('radici_monte', tema='terra', fuoco=(0.0, 0.2))
 def _(t):
     t.raggi(0, -0.55, (1.0, 0.62, 0.22), 0.9, 13, 0.2, 1.7, 2)
@@ -388,19 +378,6 @@ def _(t):
     t.pezzo(p, 0.10, 0.0, 1.72, filo=(0.75, 0.40, 1.0), chiaro=1.15, forte=1.4)
     nubi = [(-0.90, -0.62, 0.36), (-0.55, -0.86, 0.34), (-0.12, -0.96, 0.28), (0.40, -0.98, 0.26), (0.86, -0.92, 0.28)]
     t.fumo(nubi, *FUMO, 3, 0.94, orlo=(0.62, 0.32, 0.95))
-
-
-@icona('freccia_perforante', tema='luce', fuoco=(0.3, 0.3), pennellata=45)
-def _(t):
-    # passa tre cerchi d'oro e non rallenta
-    f = [(0.34, 0.34, 0.50), (0.02, 0.02, 0.62), (-0.32, -0.32, 0.74)]
-    for x, y, r in f:
-        t.onda(x, y, r, 0.040, ORO, ORO_C, 0.34, -45, 0, 180)
-    t.tratto([(-1.0, -1.0), (0.5, 0.5)], 0.004, 0.050, (1.0, 0.80, 0.36), ORO_C, 0.8)
-    t.pezzo(pezzo('freccia'), 0.12, 0.12, 2.05, -45, filo=(1.0, 0.8, 0.35), forte=1.2)
-    for x, y, r in f:
-        t.onda(x, y, r, 0.040, ORO, ORO_C, 0.34, -45, 180, 360)
-    t.stella(0.80, 0.80, 0.44, ORO_C)
 
 
 @icona('pioggia_frecce', tema='vento', fuoco=(0.2, 0.4), pennellata=62)
@@ -916,6 +893,286 @@ def _(t):
 @icona('loto_p', 'loto_m', 'loto_g', tema='cielo', largo=1.5)
 def _(t):
     t.pezzo(ritaglio('loto_g'), 0, 0, 1.6, filo=(0.5, 0.8, 1.0))
+
+
+# ==================================================================== le Vie (shared/vie.js): colpi base, mosse, Risvegli e Supreme nuovi
+PIETRE = [(0, (0.08, 0.05, 0.04)), (0.35, (0.36, 0.25, 0.17)), (0.7, (0.76, 0.57, 0.38)), (1, (1.0, 0.92, 0.74))]
+LUNARE = (1.0, 0.90, 0.56)
+
+
+@icona('folgorata', tema='fulmine', fuoco=(0.3, 0.3), pennellata=45, largo=1.5)
+def _(t):
+    t.pezzo(pezzo('spada'), -0.10, -0.10, 2.05, -45, toni=[(0, (0.08, 0.14, 0.44)), (0.4, (0.40, 0.66, 1.0)), (0.75, (0.88, 0.97, 1.0)), (1, BIANCO)], chiaro=1.1, filo=(0.45, 0.70, 1.0), forte=1.4)
+    for k, (x, y) in enumerate(((0.98, 0.30), (0.30, 0.98), (0.92, -0.42), (-0.42, 0.92))):
+        t.saetta((0.62, 0.62), (x, y), AZZURRO, 3 + k * 2, 0.042, 1, 0.22)
+    t.stella(0.62, 0.62, 0.62, AZZURRO, BIANCO)
+
+
+@icona('cerchio_saette', tema='fulmine', fuoco=(0.0, -0.1), largo=1.5)
+def _(t):
+    p = dict(larga=0.24, col=(0.36, 0.62, 1.0), nucleo=BIANCO, schiaccia=0.46, gira=-8, seme=3, coda=0.5)
+    t.falce(0, -0.22, 1.02, 200, -20, meta='dietro', **p)
+    for k, g in enumerate((160, 125, 90, 55, 20)):
+        a = np.radians(g)
+        t.saetta((np.cos(a) * 0.96, 0.92), (np.cos(a) * 0.90, -0.22 + np.sin(a) * 0.40), AZZURRO, 5 + k, 0.034, 1, 0.16, 0.9)
+    t.pezzo(pezzo('lama_fendente'), 0.0, 0.04, 1.62, filo=(0.5, 0.72, 1.0), forte=1.3)
+    t.falce(0, -0.22, 1.02, 380, 180, meta='davanti', **p)
+
+
+@icona('cavalca_fulmine', tema='tempesta', fuoco=(0.4, 0.2), pennellata=20, largo=1.6)
+def _(t):
+    # la strada della folgore a zig zag, e in punta chi la cavalca
+    for (x0, y0), (x1, y1) in (((-1.05, -0.80), (0.10, -0.62)), ((0.10, -0.62), (-0.62, 0.10)), ((-0.62, 0.10), (0.40, 0.30))):
+        t.saetta((x0, y0), (x1, y1), AZZURRO, int(7 + x1 * 10), 0.060, 1, 0.10)
+    for x, y in ((0.10, -0.62), (-0.62, 0.10)):
+        t.stella(x, y, 0.36, AZZURRO, BIANCO)
+    t.pezzo(pezzo('lama_carica'), 0.30, 0.20, 1.34, specchia=True, toni=[(0, (0.06, 0.12, 0.42)), (0.4, (0.34, 0.60, 1.0)), (0.75, (0.84, 0.95, 1.0)), (1, BIANCO)], filo=(0.5, 0.75, 1.0), forte=1.5)
+
+
+@icona('colpo_roccia', tema='terra', fuoco=(0.1, -0.3), largo=1.5)
+def _(t):
+    t.raggi(0.10, -0.50, (1.0, 0.62, 0.22), 0.8, 11, 0.2, 1.5, 5)
+    t.pezzo(pezzo('spada'), 0.16, 0.36, 1.66, 205, filo=(1.0, 0.62, 0.26), chiaro=1.1, forte=1.2)
+    for x, y, h, g in ((-0.52, -0.52, 1.02, 22), (0.62, -0.56, 0.94, -26), (-0.06, -0.66, 0.66, 4), (0.94, -0.78, 0.5, -34), (-0.92, -0.78, 0.5, 34)):
+        t.pezzo(pezzo('lastra_a' if x < 0 else 'lastra_b'), x, y, h, g, filo=(1.0, 0.5, 0.1), forte=0.7)
+    t.stella(-0.02, -0.44, 0.40, ORO, BIANCO)
+
+
+@icona('scossa_monte', tema='terra', fuoco=(0.0, -0.4), largo=1.6)
+def _(t):
+    for r, w in ((0.50, 0.050), (0.80, 0.040), (1.10, 0.030)):
+        t.onda(0, -0.48, r, w, (1.0, 0.62, 0.24), ORO_C, 0.34)
+    t.pezzo(pezzo('spada'), 0.0, 0.26, 1.72, 180, filo=(1.0, 0.62, 0.26), chiaro=1.1, forte=1.2)
+    for g in (200, 235, 270, 305, 340):
+        a = np.radians(g)
+        t.crepa((np.cos(a) * 0.12, -0.46 + np.sin(a) * 0.05), (np.cos(a) * 1.0, -0.46 + np.sin(a) * 0.42), (1.0, 0.56, 0.16), g, 0.030, 0.18, 2)
+    for x, y, h, g in ((-0.80, -0.36, 0.52, 22), (0.80, -0.36, 0.52, -22), (-0.44, -0.24, 0.36, 10), (0.44, -0.24, 0.36, -10)):
+        t.pezzo(pezzo('lastra_a' if x < 0 else 'lastra_b'), x, y, h, g, filo=(1.0, 0.5, 0.1), forte=0.6)
+
+
+@icona('frana', tema='terra', fuoco=(0.3, 0.1), pennellata=-30, largo=1.6)
+def _(t):
+    # quattro massi in volo, uno dietro l'altro, e quello davanti riempie il quadro
+    for x, y, l in ((-0.86, 0.74, 0.9), (-0.44, 0.56, 1.1), (-0.72, 0.02, 1.1)):
+        t.tratto([(x - 0.4, y + 0.26), (x, y)], 0.004, 0.10, (1.0, 0.60, 0.26), ORO_C, 0.35, piena=0.5)
+    for x, y, r, g, i in ((-0.80, 0.70, 0.52, 20, 'sasso'), (-0.70, -0.04, 0.62, 70, 'sasso'), (-0.18, 0.50, 0.84, 130, 'sasso')):
+        t.pezzo(pezzo(i), x, y, r, g, toni=PIETRE, filo=(1.0, 0.52, 0.14), forte=0.7)
+    t.raggi(0.34, -0.30, (1.0, 0.60, 0.22), 0.8, 13, 0.3, 1.5, 5)
+    t.pezzo(pezzo('sasso'), 0.32, -0.28, 1.34, -24, toni=PIETRE, chiaro=1.12, filo=(1.0, 0.56, 0.16), forte=1.2)
+    t.crepa((0.02, 0.10), (0.56, -0.66), (1.0, 0.66, 0.24), 4, 0.034, 0.2, 2)
+
+
+@icona('cuore_monte', tema='terra', largo=1.6)
+def _(t):
+    t.raggi(0, 0, (1.0, 0.54, 0.18), 0.9, 13, 0.4, 1.7, 3)
+    for k in range(9):
+        g = 40 * k + 10
+        a = np.radians(g)
+        t.pezzo(pezzo('lastra_a' if k % 2 else 'lastra_b'), np.cos(a) * 0.70, np.sin(a) * 0.70, 0.86, g - 90, toni=PIETRE, filo=(1.0, 0.5, 0.1), forte=0.7)
+    t.pezzo(pezzo('sasso'), 0, 0, 0.92, 12, toni=[(0, (0.30, 0.04, 0.01)), (0.4, (0.90, 0.28, 0.05)), (0.75, (1.0, 0.70, 0.26)), (1, (1.0, 0.97, 0.78))], chiaro=1.15, filo=(1.0, 0.7, 0.3), forte=1.4)
+    t.stella(-0.06, 0.08, 0.40, ORO_C, BIANCO)
+
+
+@icona('monte_cade', tema='terra', fuoco=(0.0, -0.5), largo=1.7, suprema=True)
+def _(t):
+    # la montagna intera, coi picchi in su, e le scie di quello che cade
+    for x, a in ((-0.80, 0.7), (-0.46, 0.9), (0.0, 1.0), (0.46, 0.9), (0.80, 0.7)):
+        t.tratto([(x * 1.1, 1.2), (x * 0.8, 0.10)], 0.004, 0.075, (1.0, 0.56, 0.20), ORO_C, 0.5 * a, piena=a * 0.8)
+    t.raggi(0, -0.80, (1.0, 0.56, 0.18), 1.0, 15, 0.2, 2.2, 5)
+    for x, y, h, g in ((-0.62, -0.02, 0.80, 16), (0.62, -0.02, 0.76, -16), (-0.32, 0.12, 1.06, 8), (0.34, 0.12, 1.02, -8), (0.0, 0.22, 1.34, 0)):
+        t.pezzo(pezzo('lastra_a' if x < 0.1 else 'lastra_b'), x, y, h, g, toni=PIETRE, filo=(1.0, 0.5, 0.1), forte=0.9, chiaro=1.05)
+    t.pezzo(pezzo('sasso'), 0.0, -0.36, 0, largo=1.36, gira=8, toni=PIETRE, filo=(1.0, 0.5, 0.1), forte=1.0)
+    t.crepa((0.04, 0.42), (-0.10, -0.60), (1.0, 0.62, 0.20), 4, 0.030, 0.2, 2)
+    t.stella(0, -0.78, 0.62, ORO, BIANCO)
+    t.scintille(16, 0, -0.78, 0.25, 0.9, ORO, 5, 0.15, 0.018, 10, 170)
+
+
+@icona('freccia_piantata', tema='luce', fuoco=(-0.3, -0.3), pennellata=45)
+def _(t):
+    t.crepa((-0.46, -0.46), (-0.98, 0.10), (1.0, 0.76, 0.34), 3, 0.030, 0.2, 2)
+    t.crepa((-0.46, -0.46), (0.10, -0.98), (1.0, 0.76, 0.34), 6, 0.030, 0.2, 2)
+    t.onda(-0.46, -0.46, 0.42, 0.040, ORO, ORO_C, 0.55, -45)
+    t.pezzo(pezzo('freccia'), 0.16, 0.16, 2.05, 135, filo=(1.0, 0.8, 0.35), forte=1.2, chiaro=1.1)
+    t.stella(-0.50, -0.50, 0.44, ORO_C, BIANCO)
+
+
+@icona('ventaglio_frecce', tema='luce', fuoco=(0.0, -0.4), largo=1.6)
+def _(t):
+    for g in (52, -52, 27, -27, 0):
+        a = np.radians(90 + g)
+        t.tratto([(0, -1.0), (np.cos(a) * 0.9, -1.0 + np.sin(a) * 0.9)], 0.004, 0.030, (1.0, 0.78, 0.34), ORO_C, 0.5)
+        t.pezzo(pezzo('freccia'), np.cos(a) * 1.02, -1.0 + np.sin(a) * 1.02, 1.62, g, filo=(1.0, 0.8, 0.35), forte=1.0)
+
+
+@icona('richiamo', tema='luce', fuoco=(0.0, -0.1), largo=1.6)
+def _(t):
+    # tornano tutte verso la mano: le punte al centro
+    t.alone(0, 0, 0.70, (1.0, 0.72, 0.30), 0.7)
+    for k in range(8):
+        g = 45 * k + 22
+        a = np.radians(g)
+        t.tratto([(np.cos(a) * 1.4, np.sin(a) * 1.4), (np.cos(a) * 0.42, np.sin(a) * 0.42)], 0.006, 0.030, (1.0, 0.74, 0.32), ORO_C, 0.55)
+        t.pezzo(pezzo('freccia'), np.cos(a) * 0.84, np.sin(a) * 0.84, 1.02, g + 90, filo=(1.0, 0.8, 0.35), forte=0.8)
+    t.pezzo(pezzo('palmo'), 0.0, -0.02, 0.62, 0, toni=creta([(0, (0.24, 0.10, 0.03)), (0.4, (0.80, 0.50, 0.20)), (0.8, (1.0, 0.90, 0.62)), (1, BIANCO)]), filo=(1.0, 0.8, 0.4), forte=1.0)
+
+
+@icona('luna_cacciatore', tema='notte', largo=1.7)
+def _(t):
+    t.raggi(0, 0, LUNARE, 0.7, 13, 0.4, 1.7, 3, 0.45)
+    r = np.hypot(X, Y)
+    t.sfera(0, 0, 0.78, (1.0, 0.98, 0.86), (0.96, 0.82, 0.46), (0.34, 0.22, 0.08), 5, LUNARE, 0.9, (-0.35, 0.5), 0)
+    t.buio(0.93 * liscio(0.70, 0.66, np.hypot(X - 0.26, Y - 0.16)) * liscio(0.84, 0.76, r))
+    t.pezzo(pezzo('arco'), 0.14, 0.0, 1.62, 0, filo=LUNARE, chiaro=1.25, forte=1.1)
+    t.pezzo(pezzo('freccia'), 0.10, 0.02, 1.62, 90, filo=LUNARE, forte=1.2, chiaro=1.1)
+
+
+@icona('cielo_frecce', tema='luce', fuoco=(0.0, 0.4), pennellata=80, largo=1.6, suprema=True)
+def _(t):
+    t.raggi(0, 0.9, LUNARE, 0.9, 15, 0.2, 2.0, 3)
+    for x, y, l, a in ((-0.92, 0.26, 0.8, 0.6), (-0.52, 0.50, 0.8, 0.6), (0.50, 0.54, 0.8, 0.6), (0.94, 0.20, 0.8, 0.6), (-0.70, -0.24, 1.25, 1.0), (0.72, -0.28, 1.25, 1.0), (0.0, -0.10, 1.92, 1.0)):
+        t.tratto([(x, y + l * 0.5 + 0.6), (x, y)], 0.002, 0.030, (1.0, 0.76, 0.34), ORO_C, 0.5 * a, piena=a)
+        t.pezzo(pezzo('freccia'), x, y, l, 180 + x * 8, filo=(1.0, 0.8, 0.35), forte=a, a=a)
+    t.fumo([(-0.94, 0.94, 0.32), (-0.48, 1.04, 0.30), (0.0, 1.10, 0.28), (0.48, 1.04, 0.30), (0.94, 0.94, 0.32)], (0.96, 0.86, 0.68), (0.20, 0.14, 0.10), 6, orlo=(1.0, 0.80, 0.40))
+
+
+@icona('primo_taglio', tema='sangue', fuoco=(0.1, -0.3), pennellata=6, largo=1.5)
+def _(t):
+    # rasoterra: il filo passa e dietro si alza una fila di spighe rosse
+    for x, h, g in ((-0.84, 0.70, 14), (-0.56, 0.92, 8), (-0.26, 1.02, 2), (0.06, 0.98, -4), (0.36, 0.84, -10), (0.64, 0.62, -16)):
+        t.lingua(x, -0.62, h, 0.13, g, 0.3, int(x * 10) + 20, SANGUI)
+    t.falce(0.0, 1.10, 1.92, 222, 318, 0.16, ROSSO, AVORIO, seme=5, coda=0.45)
+    t.pezzo(pezzo('falce'), -0.10, 0.02, 2.10, -108, filo=(1.0, 0.24, 0.12), chiaro=1.4, forte=1.2)
+
+
+@icona('andana', tema='sangue', fuoco=(0.0, -0.1), largo=1.6)
+def _(t):
+    for k in range(14):
+        g = 360 / 14 * k
+        a = np.radians(g)
+        t.lingua(np.cos(a) * 0.92, -0.34 + np.sin(a) * 0.36, 0.52, 0.10, -np.cos(a) * 16, 0.3, k, SANGUI, a=0.95 if np.sin(a) < 0.2 else 0.6)
+    p = dict(larga=0.24, col=ROSSO, nucleo=AVORIO, schiaccia=0.40, gira=0, seme=4)
+    t.falce(0, -0.34, 0.86, 190, -10, coda=0.4, forza=0.8, meta='dietro', **p)
+    t.pezzo(pezzo('falce'), 0.0, 0.30, 1.66, -12, filo=(1.0, 0.24, 0.12), chiaro=1.35, forte=1.2)
+    t.falce(0, -0.34, 0.86, 370, 176, coda=0.5, meta='davanti', **p)
+
+
+@icona('vena_aperta', tema='sangue', fuoco=(0.1, 0.0), largo=1.5)
+def _(t):
+    t.alone(0, 0.1, 0.8, ROSSO, 0.5)
+    t.pezzo(pezzo('palmo'), -0.06, 0.10, 1.40, 0, toni=creta([(0, (0.12, 0.03, 0.02)), (0.4, (0.58, 0.28, 0.20)), (0.8, (1.0, 0.76, 0.58)), (1, (1.0, 0.95, 0.86))]), filo=(1.0, 0.26, 0.14), forte=1.1)
+    t.tratto([(-0.52, -0.10), (0.0, 0.02), (0.46, 0.22)], 0.012, 0.070, (0.90, 0.03, 0.03), (1.0, 0.36, 0.24), 0.9, piena=1.0)
+    for x, y, r in ((-0.36, -0.44, 0.105), (0.04, -0.66, 0.140), (0.40, -0.36, 0.095), (0.20, -0.94, 0.075)):
+        t.goccia(x, y, r, (0.92, 0.05, 0.04))
+
+
+@icona('cerchio_sangue', tema='sangue', fuoco=(0.0, -0.1), largo=1.6)
+def _(t):
+    t.alone(0, 0, 0.55, ROSSO, 0.7)
+    for k in range(12):
+        g = 30 * k
+        a = np.radians(g)
+        t.lingua(np.cos(a) * 0.52, np.sin(a) * 0.52, 0.62 if k % 2 else 0.44, 0.17, g - 90, 0.35, k, SANGUI)
+    t.onda(0, 0, 0.52, 0.060, ROSSO, AVORIO, forza=1.0)
+    t.goccia(0.0, 0.02, 0.24, (0.92, 0.05, 0.04), 0, 1.7)
+
+
+@icona('sete_rossa', tema='sangue', fuoco=(0.0, 0.1), largo=1.7)
+def _(t):
+    t.raggi(0, 0.1, ROSSO, 0.9, 15, 0.3, 1.7, 3, 0.45)
+    for s in (False, True):
+        q = 1 if s else -1
+        t.pezzo(pezzo('ala'), -0.62 * q, 0.22, 0, largo=1.30, gira=20 * q, toni=SANGUI, chiaro=1.1, filo=(1.0, 0.24, 0.12), forte=1.0, specchia=not s, bordo=0.6)
+    t.pezzo(pezzo('teschio_urlo'), 0.0, -0.10, 1.06, 0, toni=[(0, (0.16, 0.0, 0.0)), (0.4, (0.66, 0.12, 0.08)), (0.8, (1.0, 0.70, 0.54)), (1, (1.0, 0.95, 0.88))], filo=(1.0, 0.24, 0.12), forte=1.3)
+    for x, y, r in ((-0.30, -0.80, 0.085), (0.02, -0.92, 0.110), (0.34, -0.80, 0.080)):
+        t.goccia(x, y, r, (0.92, 0.05, 0.04))
+
+
+@icona('marea_rossa', tema='sangue', fuoco=(0.1, 0.1), largo=1.6, suprema=True)
+def _(t):
+    luna(t, 0.42, 0.52, 0.42)
+    # l'onda che si arriccia: una cresta sola, spessa, con la schiuma sull'orlo e il cavo scuro sotto
+    t.falce(0.06, -0.50, 1.16, 200, 34, 0.62, (0.52, 0.01, 0.02), (0.95, 0.12, 0.08), seme=11, coda=0.10, piena=1.0)
+    t.falce(0.06, -0.50, 1.22, 176, 30, 0.16, (0.96, 0.10, 0.06), (1.0, 0.86, 0.74), seme=7, coda=0.25, piena=1.0)
+    t.falce(0.10, -0.52, 0.80, 186, 40, 0.10, (0.90, 0.08, 0.05), (1.0, 0.60, 0.46), seme=3, coda=0.3, forza=0.7)
+    for x, y, g, q in ((0.98, -0.02, 200, 0.30), (0.80, 0.24, 215, 0.34), (0.56, 0.44, 235, 0.30), (1.02, 0.22, 190, 0.24)):      # gli artigli della cresta
+        t.lingua(x, y, q, 0.11, g, 0.5, int(q * 100), SANGUI)
+    for x, y, r in ((0.62, 0.20, 0.075), (0.84, 0.0, 0.060), (0.46, 0.02, 0.055), (0.96, 0.34, 0.050)):
+        t.goccia(x, y, r, (0.92, 0.05, 0.04), 30)
+    t.fumo([(-0.86, -0.94, 0.32), (-0.30, -1.04, 0.32), (0.30, -1.04, 0.32), (0.86, -0.94, 0.32)], (0.92, 0.30, 0.22), (0.20, 0.01, 0.02), 4, 0.95, orlo=(1.0, 0.36, 0.22))
+
+
+@icona('punta_osso', tema='tomba', fuoco=(0.3, 0.2), pennellata=30, largo=1.5)
+def _(t):
+    # la mano che indica, e la scheggia che parte da lei
+    t.lingua(0.62, 0.50, 1.7, 0.20, 128, 0.0, 3, ANIME)
+    t.pezzo(pezzo('mano'), -0.30, -0.28, 1.36, -52, filo=VERDE, chiaro=1.05, forte=1.2)
+    t.pezzo(pezzo('costola'), 0.52, 0.40, 0.96, -52, filo=VERDE, chiaro=1.05, forte=1.3)
+    t.stella(0.80, 0.62, 0.36, VERDE, BIANCO)
+
+
+@icona('eruzione_ossa', tema='tomba', fuoco=(0.0, -0.5), largo=1.5)
+def _(t):
+    t.raggi(0, -0.9, VERDE, 1.0, 13, 0.2, 2.2, 4, 0.46)
+    fiamme(t, 0, -0.80, 0.16, 7, 1.10, 0.20, 2, 30, 150, 0.3, ANIME)
+    for x, h, g, s in ((-0.66, 1.20, 34, False), (0.66, 1.20, -34, True), (-0.34, 1.44, 16, False), (0.36, 1.44, -16, True)):
+        t.pezzo(pezzo('costola'), x, -0.86 + h * 0.46, h, g, specchia=s, filo=VERDE, forte=0.9)
+    t.pezzo(pezzo('teschio_rado'), 0.0, 0.42, 0.72, 14, filo=VERDE, forte=1.2)
+    for x, y, g, q in ((-0.52, 0.66, 40, 0.40), (0.56, 0.62, -50, 0.40)):
+        t.pezzo(pezzo('osso'), x, y, q, g, filo=VERDE, forte=0.8)
+    t.fumo([(-0.60, -1.0, 0.30), (0.0, -1.06, 0.30), (0.60, -1.0, 0.30)], *TERRA, 5, 0.95, orlo=VERDE)
+
+
+SPIRITO = (0.30, 1.0, 0.56)
+
+
+@icona('filo_anime', tema='cura', fuoco=(0.0, 0.0), pennellata=20, largo=1.5)
+def _(t):
+    # il filo passa da un'anima all'altra e tira
+    for d, w in ((0.0, 0.034), (0.07, 0.014), (-0.07, 0.014)):
+        t.tratto([(-1.1, -0.62 + d), (-0.55, -0.30 + d), (0.0, -0.34 - d), (0.42, 0.10 + d), (1.1, 0.72 + d)], w, w, SPIRITO, BIANCO, 0.7)
+    t.pezzo(pezzo('teschio_urlo'), 0.30, 0.18, 1.12, 10, specchia=True, toni=FANTASMI, chiaro=1.25, filo=SPIRITO, forte=1.4)
+    t.pezzo(pezzo('teschio_rado'), -0.60, -0.36, 0.52, -10, toni=FANTASMI, chiaro=1.15, filo=SPIRITO, forte=1.0)
+    t.onda(0.30, 0.16, 0.62, 0.034, SPIRITO, BIANCO, 0.34, 26)
+
+
+@icona('rete_anime', tema='cura', fuoco=(0.0, 0.0), largo=1.6)
+def _(t):
+    t.alone(0, 0, 0.7, SPIRITO, 0.5)
+    for k in range(8):
+        a, b = np.radians(45 * k + 10), np.radians(45 * k + 55)
+        t.tratto([(0, 0), (np.cos(a) * 1.15, np.sin(a) * 1.15)], 0.016, 0.022, SPIRITO, BIANCO, 0.5)
+        for r in (0.36, 0.68, 0.98):
+            t.tratto([(np.cos(a) * r, np.sin(a) * r), (np.cos((a + b) / 2) * r * 0.88, np.sin((a + b) / 2) * r * 0.88), (np.cos(b) * r, np.sin(b) * r)], 0.016, 0.016, SPIRITO, BIANCO, 0.5)
+    for k in range(4):
+        a = np.radians(90 * k + 55)
+        t.pezzo(pezzo('teschio_fronte'), np.cos(a) * 0.70, np.sin(a) * 0.70, 0.46, toni=FANTASMI, chiaro=1.25, filo=SPIRITO, forte=1.0)
+
+
+@icona('ponte_vivi', tema='cura', fuoco=(0.0, 0.2), largo=1.7)
+def _(t):
+    t.raggi(0, 0.10, SPIRITO, 0.8, 13, 0.3, 1.7, 3, 0.46)
+    t.sfera(0, 0.52, 0.30, (0.96, 1.0, 0.94), (0.56, 1.0, 0.74), (0.06, 0.40, 0.24), 2, SPIRITO, 0.8, riflesso=0)
+    giu = -0.96                                             # l'arco del ponte, le assi, le corde
+    q = [(np.cos(np.radians(g)) * 1.02, giu + np.sin(np.radians(g)) * 1.04) for g in np.linspace(164, 16, 15)]
+    t.tratto(q, 0.055, 0.055, (0.26, 0.86, 0.52), BIANCO, 0.5, piena=1.0)
+    t.tratto([(x * 1.0, y + 0.34) for x, y in q], 0.018, 0.018, SPIRITO, BIANCO, 0.6)
+    for x, y in q[1:-1:2]:
+        t.tratto([(x, y), (x, y + 0.34)], 0.020, 0.016, SPIRITO, BIANCO, 0.5)
+    for x, y, r in ((-0.62, 0.02, 0.32), (0.0, 0.26, 0.40), (0.62, 0.02, 0.32)):
+        t.pezzo(pezzo('teschio_rado'), x, y, r, toni=FANTASMI, chiaro=1.25, filo=SPIRITO, forte=0.9)
+
+
+@icona('traghettatore', tema='cura', fuoco=(0.0, 0.1), largo=1.7, suprema=True)
+def _(t):
+    t.raggi(0.56, 0.42, SPIRITO, 0.9, 13, 0.2, 1.7, 3, 0.45)
+    t.pezzo(pezzo('neg_busto'), -0.18, 0.18, 1.50, toni=[(0, (0.01, 0.06, 0.04)), (0.4, (0.05, 0.28, 0.18)), (0.75, (0.34, 0.86, 0.58)), (1, (0.90, 1.0, 0.92))], filo=SPIRITO, chiaro=1.1, forte=1.4)
+    t.tratto([(0.60, 0.98), (0.40, -0.90)], 0.034, 0.034, (0.36, 0.26, 0.16), (0.86, 0.72, 0.48), 0.2, piena=1.0)
+    t.pezzo(pezzo('teschio_fronte'), 0.62, 0.40, 0.46, filo=SPIRITO, forte=1.3, chiaro=1.1)
+    # lo scafo e la nebbia sotto
+    t.falce(0.0, 0.62, 1.52, 214, 326, 0.24, (0.10, 0.40, 0.26), (0.70, 1.0, 0.80), seme=4, coda=0.25, piena=1.0)
+    for x, g in ((-0.70, 20), (-0.36, 10), (0.0, 0), (0.36, -10), (0.70, -20)):
+        t.pezzo(pezzo('costola'), x, -0.66 - 0.10 * (1 - abs(x)), 0.50, g, specchia=x > 0, filo=SPIRITO, forte=0.6)
+    t.fumo([(-0.94, -0.92, 0.34), (-0.46, -1.04, 0.30), (0.0, -1.08, 0.28), (0.46, -1.04, 0.30), (0.94, -0.92, 0.34)], (0.60, 0.92, 0.74), (0.04, 0.16, 0.10), 3, 0.95, orlo=SPIRITO)
 
 
 # ==================================================================== il foglio

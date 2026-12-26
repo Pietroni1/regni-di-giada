@@ -712,6 +712,26 @@ def pioggia_frecce():
     return _sulla_corda(m, 0.21, 0.42, sfuma=0.07)
 
 
+@gesto('richiamo', B, segni=[0.40], libero=0.84, mano='R')
+def richiamo():
+    """Il Richiamo: l'arco giù di fianco, la mano destra si allunga aperta davanti come a prendere un filo che nessuno vede, lo stringe, e lo strappa al petto
+    voltandosi tutto: di lì tornano le frecce."""
+    g = guardia(B)
+    cerca = Posa(g).bacino(su=-0.05, avanti=0.08, gira=6, china=6).busto(gira=22, avanti=12, piega=0).testa(gira=0, avanti=2)
+    cerca.mano('R', (-0.04, 0.10, 0.71), dita=(0.0, 0.2, 0.98), pollice=(0.6, 0.7, 0.0)).dita('R', 'aperta')
+    cerca.mano('L', (0.46, -0.44, 0.02), lama=(0.30, 0.80, 0.52), filo=(0.75, -0.45, 0.4))
+    stringe = Posa(cerca).bacino(su=-0.02, avanti=0.03, gira=9).busto(gira=26, avanti=14, piega=0)
+    stringe.mano('R', (-0.03, 0.09, 0.72), dita=(0.1, 0.1, 0.99), pollice=(0.6, 0.7, 0.0)).dita('R', 'pugno')
+    strappa = Posa(g).bacino(su=-0.16, avanti=-0.16, gira=-58, china=-2).busto(gira=-84, avanti=-6, piega=-8).testa(gira=-6, avanti=2)
+    strappa.mano('R', (-0.50, -0.04, -0.34), dita=(-0.3, 0.3, 0.9), pollice=(0.2, 0.9, -0.2)).dita('R', 'pugno')
+    strappa.mano('L', (0.30, -0.10, 0.58), lama=(0.20, 0.95, 0.20), filo=(0.2, -0.2, 0.95))
+    regge = Posa(strappa).bacino(su=0.02, avanti=0.02, gira=-55).busto(gira=-80, avanti=-4, piega=-7)
+    regge.mano('R', (-0.46, 0.0, -0.32), dita=(-0.3, 0.4, 0.85), pollice=(0.2, 0.9, -0.2)).dita('R', 'pugno')
+    return _fai([(0.0, g), (0.19, cerca), (0.27, stringe, 'ferma'), (0.40, strappa), (0.50, regge, 'ferma'), (0.70, Posa(regge).bacino(su=-0.01), 'ferma'), (1.20, g)],
+                [('L', 0.04, 0.18, 0.02, 0.14, 0, 0), ('R', 0.28, 0.42, -0.02, -0.12, -70, 0), ('L', 0.30, 0.42, 0.0, 0.04, 0, 0), ('R', 0.76, 0.96, 0, 0), ('L', 0.92, 1.12, 0, 0)],
+                molla=dict(da=0.41, su=0.010, busto=(2.5, 1.0, 0), a=0.70), casa=B)
+
+
 @gesto('ala_vento', B, segni=[0.30], corda=[0.16, 0.30], freccia=0.04, libero=0.62, intero=0.72)
 def ala_vento():
     """Un balzo portato dal vento: ginocchia raccolte, busto di profilo, la freccia parte in volo; atterra bassissima di lato e si rialza."""

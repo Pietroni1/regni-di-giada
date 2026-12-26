@@ -13,8 +13,8 @@ const SCURO := Color(0.34, 0.01, 0.015)
 const VERDE := Color(0.50, 1.0, 0.25)
 const AVORIO := Color(0.80, 0.72, 0.55)
 
-const REGIE := ["falciata", "mulinello", "mietitura", "uncino", "decapitazione", "sudario", "luna_sangue", "patto_sangue",
-		"dardo_osso", "teschio_urlante", "lancia_osso", "fauci_tomba", "mano_sepolta", "evoca_servi", "gabbia_ossa", "trasfusione"]
+const REGIE := ["falciata", "mulinello", "mietitura", "uncino", "decapitazione", "luna_sangue",
+		"dardo_osso", "teschio_urlante", "lancia_osso", "fauci_tomba", "mano_sepolta", "gabbia_ossa", "trasfusione"]
 
 
 static func tecnica(fx: Effetti, c: Dictionary) -> void:
@@ -24,15 +24,14 @@ static func tecnica(fx: Effetti, c: Dictionary) -> void:
 		"mietitura": _mietitura(fx, c)
 		"uncino": _uncino(fx, c)
 		"decapitazione": _decapitazione(fx, c)
-		"sudario": _sudario(fx, c)
-		"luna_sangue": _luna_sangue(fx, c)
-		"patto_sangue": _patto(fx, c)
+		"luna_sangue":
+			_luna_sangue(fx, c)
+			ViaSangue.luna_sui_feriti(fx, c)
 		"dardo_osso": _dardo(fx, c)
 		"teschio_urlante": _teschio(fx, c)
 		"lancia_osso": _lancia(fx, c)
 		"fauci_tomba": _fauci(fx, c)
 		"mano_sepolta": _mano_sepolta(fx, c)
-		"evoca_servi": _evoca(fx, c)
 		"gabbia_ossa": _gabbia(fx, c)
 		"trasfusione": _trasfusione(fx, c)
 
@@ -199,13 +198,15 @@ class CatenaLancio:
 	var su: Entita
 	var a := Vector3.ZERO
 	var _t := 0.0
+	var tinta := Color(0.22, 0.20, 0.21)     # il ferro della catena, e quanto è grossa
+	var grossa := 1.0
 	var _maglie := MultiMesh.new()
 	var _punta: Node3D
 
 	func _ready() -> void:
 		var anello := TorusMesh.new()
-		anello.inner_radius = 0.045
-		anello.outer_radius = 0.085
+		anello.inner_radius = 0.045 * grossa
+		anello.outer_radius = 0.085 * grossa
 		anello.rings = 8
 		anello.ring_segments = 5
 		_maglie.transform_format = MultiMesh.TRANSFORM_3D
@@ -213,7 +214,7 @@ class CatenaLancio:
 		_maglie.instance_count = ANELLI
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = _maglie
-		mi.material_override = Forme.mat_arma("falce", 2, 0, Color(0.22, 0.20, 0.21), 0.45)
+		mi.material_override = Forme.mat_arma("falce", 2, 0, tinta, 0.45)
 		mi.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 12, 40))
 		mi.top_level = true
 		add_child(mi)
@@ -293,18 +294,7 @@ static func _decapitazione(fx: Effetti, c: Dictionary) -> void:
 		fx.scintille(la + Vector3(0, 1.9, 0), SANGUE, 22, 7.0, 0.7, -12.0, 0.2)
 		fx.bagliore(la + Vector3(0, 1.7, 0), SANGUE, 3.0, 0.18)
 		fx.scuoti(0.55))
-	var t := osso_vivo(SANGUE, 3.4)
-	fx._dopo(0.14, func() -> void:                      # la testa che vola via: un teschio che rotola nell'aria e si disfa
-		var n := pezzo(fx, "teschio", t, Transform3D(Basis.IDENTITY, la + Vector3(0, 2.0, 0)), Vector3.ONE * 1.5)
-		var via := la + dir * 1.6 + dir.cross(SU) * -1.9
-		var tw := n.create_tween()
-		tw.tween_method(func(k: float) -> void:
-			n.global_position = (la + Vector3(0, 2.0, 0)).lerp(via + Vector3(0, 0.3, 0), k) + SU * sin(k * PI) * 1.9
-			n.rotation = Vector3(-9.0 * k, 4.0 * k, 3.0 * k), 0.0, 1.0, 0.55)
-		si_disfa(n, t, 0.62, 0.4))
-	if Tecniche._vivo(c.su):
-		for i in range(5):
-			fx._dopo(0.22 + 0.06 * i, raccoglie.bind(fx, la + Vector3(0, 0.8 + 0.25 * i, 0), da))
+	ViaSangue.teste(fx, c)
 
 
 ## Un anello di catena che si stringe attorno a qualcuno.
@@ -317,20 +307,22 @@ class CatenaAttorno:
 	var verso := 1.0
 	var pende := 0.15
 	var dura := 1.2
+	var tinta := Color(0.24, 0.22, 0.23)
+	var grossa := 1.0
 	var _t := 0.0
-	const N := 30
+	var maglie := 30
 
 	func _ready() -> void:
 		var anello := TorusMesh.new()
-		anello.inner_radius = 0.040
-		anello.outer_radius = 0.080
+		anello.inner_radius = 0.040 * grossa
+		anello.outer_radius = 0.080 * grossa
 		anello.rings = 8
 		anello.ring_segments = 5
 		multimesh = MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = anello
-		multimesh.instance_count = N
-		material_override = Forme.mat_arma("falce", 2, 0, Color(0.24, 0.22, 0.23), 0.45)
+		multimesh.instance_count = maglie
+		material_override = Forme.mat_arma("falce", 2, 0, tinta, 0.45)
 		custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6))
 
 	func _process(dt: float) -> void:
@@ -342,28 +334,11 @@ class CatenaAttorno:
 		var k := 1.0 - pow(1.0 - clampf(_t / 0.28, 0.0, 1.0), 3.0)
 		var r := lerpf(r0, r1, k)
 		var via := smoothstep(dura - 0.25, dura, _t)
-		for i in range(N):
-			var a := TAU * i / N + verso * (_t * 5.0 * (1.0 - k) + 0.6 * _t)
+		for i in range(maglie):
+			var a := TAU * i / maglie + verso * (_t * 5.0 * (1.0 - k) + 0.6 * _t)
 			var p := Vector3(cos(a) * r, sin(a * 2.0) * pende - via * 0.8, sin(a) * r)
 			var b := Basis(Vector3(-sin(a), 0, cos(a)), Vector3.UP, Vector3(cos(a), 0, sin(a)))
-			multimesh.set_instance_transform(i, Transform3D(b * Basis(Vector3.RIGHT, PI * 0.5 * (i % 2)) * Basis.from_scale(Vector3(maxf(1.0, r * TAU / N / 0.12), 1, 1) * (1.0 - via)), p))
-
-
-static func _sudario(fx: Effetti, c: Dictionary) -> void:
-	var da: Entita = c.da
-	for i in range(3):
-		var n := CatenaAttorno.new()
-		n.chi = da
-		n.alto = 0.65 + 0.55 * i
-		n.r0 = 2.6 - 0.3 * i
-		n.r1 = 0.62 - 0.05 * i
-		n.verso = 1.0 if i % 2 == 0 else -1.0
-		n.dura = 1.5
-		fx.add_child(n)
-	fx._dopo(0.26, fx.scintille.bind((c.qui as Vector3) + Vector3(0, 1.2, 0), Color(1.0, 0.8, 0.5), 26, 6.0, 0.4, -12.0, 0.12))
-	fx._dopo(0.26, fx.lastre.bind(c.qui, 1.3, 7, 0.9, 0.9, Color.BLACK))
-	fx._dopo(0.26, fx.polvere.bind(c.qui, 1.4, 14))
-	fx._dopo(0.26, fx.scuoti.bind(0.25))
+			multimesh.set_instance_transform(i, Transform3D(b * Basis(Vector3.RIGHT, PI * 0.5 * (i % 2)) * Basis.from_scale(Vector3(maxf(1.0, r * TAU / maglie / 0.12), 1, 1) * (1.0 - via)), p))
 
 
 static func _luna_vola(fx: Effetti, da: Vector3, a: Vector3, larga: float, tempo: float) -> void:
@@ -622,18 +597,6 @@ static func _mano_sepolta(fx: Effetti, c: Dictionary) -> void:
 	fx._dopo(0.2, fx.scuoti.bind(0.3))
 
 
-static func _evoca(fx: Effetti, c: Dictionary) -> void:
-	var qui: Vector3 = c.qui
-	for i in range(3):
-		var a := (c.da as Entita).r + PI + (i - 1) * 0.95
-		var p := Dati.suolo(qui.x + sin(a) * 2.2, qui.z + cos(a) * 2.2)
-		fx._dopo(0.10 * i, fx.crepe.bind(p, VERDE, 1.3, 1.6))
-		fx._dopo(0.10 * i, fx.lastre.bind(p, 0.9, 6, 0.8, 1.2, VERDE))
-		fx._dopo(0.10 * i, fx.fiamme.bind(p, VERDE, 16, 0.6, 2.4, 0.8))
-	fx.bagliore(qui + Vector3(0, 1.4, 0), VERDE, 3.0, 0.4)
-	fx.scuoti(0.4)
-
-
 ## Le costole che si chiudono attorno a chi viene protetto.
 static func _gabbia(fx: Effetti, c: Dictionary) -> void:
 	var chi: Entita = c.su if Tecniche._vivo(c.su) else c.da
@@ -664,7 +627,7 @@ static func _trasfusione(fx: Effetti, c: Dictionary) -> void:
 	var chi: Entita = c.su if Tecniche._vivo(c.su) else c.da
 	var da: Entita = c.da
 	var ris := int((c.m as Dictionary).get("ris", 0)) == 1
-	var curati: Array = [chi]
+	var curati: Array = [chi] + ViaOssa.curati(fx, c)
 	var g := fx.get_parent()
 	if ris and g != null and "ents" in g:
 		for q in (g.get("ents") as Dictionary).values():

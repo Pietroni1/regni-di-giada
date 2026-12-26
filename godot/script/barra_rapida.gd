@@ -176,6 +176,8 @@ class Tasto:
 			if pts_costo > int(io.get("pts", 0)):
 				spento = spento or not io.get("buffs", []).any(func(bf) -> bool: return String(bf.b) == "occasione")
 			liv = maxi(int(io.get("sk", {}).get(v.id, 0)), 1)
+			if String(sk.get("type", "")) == "rialza" and int(io.get("pts", 0)) < 1:       # senza Ossa non si rialza nessuno
+				spento = true
 			TecnicheDestriero.imposta_tasto(self, sk, io)      # tecniche a cavallo: livello del destriero richiesto
 		elif v is Dictionary and v.get("k") == "i" and Dati.ITEMS.has(v.id):
 			var it: Dictionary = Dati.ITEMS[v.id]

@@ -961,6 +961,9 @@ func scatto(s: Entita, sk: Dictionary, m: Dictionary, aspetta: float) -> void:
 	var strada := da.distance_to(Vector2(float(m.tx), float(m.tz)))
 	if strada < 0.8 or strada > 40.0:
 		return
+	if m.has("via"):
+		s.scatta(da, 0.36, 0.0, aspetta + 0.02)          # Cavalcafulmine: diventa folgore, si rivede all'ultima fermata
+		return
 	if int(m.get("tp", 0)) == 1:
 		s.scatta(da, 0.24, 0.0, aspetta + 0.04)
 		resta_indietro(s, sk, m, aspetta)
@@ -1032,13 +1035,13 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 		Tecniche.suprema(self, c)             # le quattro Supreme: regie in tecniche.gd
 		return
 	if String(c.fx) == "risveglio":
-		_fiato(da, PALETTE_RISVEGLIO.get(c.cls, [Color.WHITE, Color.WHITE, Color.WHITE]))
+		_fiato(da, PALETTE_RISVEGLIO.get(via_di(sk), [Color.WHITE, Color.WHITE, Color.WHITE]))
 		_dopo(SuoniLotta.RISVEGLIO_FRA, _divampa.bind(c))
 		return
 	# colpo base durante il Risveglio: colori del Risveglio e un effetto in più, diverso per classe
-	c["pot"] = int(m.get("pot", 0)) == 1 and PALETTE_RISVEGLIO.has(c.cls)
+	c["pot"] = int(m.get("pot", 0)) == 1 and PALETTE_RISVEGLIO.has(via_di(sk))
 	if c.pot:
-		var pr: Array = PALETTE_RISVEGLIO[c.cls]
+		var pr: Array = PALETTE_RISVEGLIO[via_di(sk)]
 		c.colore = pr[0]
 		c.c2 = pr[1]
 		c.c3 = pr[2]
@@ -1118,12 +1121,21 @@ func _ombra(c: Dictionary) -> void:
 ## Colori dei colpi base durante il Risveglio: [principale, secondo, terzo]. Lama rosso e oro del drago, Ombra bianco
 ## lunare con bordo cremisi, Mietitore rosso di luna, Negromante verde di fuoco fatuo.
 const PALETTE_RISVEGLIO := {
-	"lama": [Color(1.0, 0.3, 0.08), Color(1.0, 0.8, 0.25), Color(1.0, 0.55, 0.1)],
-	"ombra": [Color(0.95, 0.95, 1.0), Color(0.05, 0.03, 0.08), Color(1.0, 0.15, 0.25)],
-	"mietitore": [Color(1.0, 0.08, 0.05), Color(1.0, 0.42, 0.18), Color(0.55, 0.01, 0.02)],
-	"negromante": [Color(0.52, 1.0, 0.26), Color(0.92, 1.0, 0.70), Color(0.18, 0.85, 0.35)],
+	"fulmine": [Color(0.12, 0.46, 1.0), Color(0.45, 0.80, 1.0), Color(0.55, 0.32, 1.0)],
+	"montagna": [Color(1.0, 0.45, 0.12), Color(1.0, 0.78, 0.40), Color(0.60, 0.42, 0.26)],
+	"pugnali": [Color(0.95, 0.95, 1.0), Color(0.05, 0.03, 0.08), Color(1.0, 0.15, 0.25)],
+	"arco": [Color(1.0, 0.86, 0.45), Color(1.0, 0.97, 0.86), Color(0.70, 0.90, 1.0)],
+	"messe": [Color(1.0, 0.08, 0.05), Color(1.0, 0.42, 0.18), Color(0.55, 0.01, 0.02)],
+	"salasso": [Color(1.0, 0.03, 0.14), Color(1.0, 0.50, 0.46), Color(0.45, 0.0, 0.08)],
+	"ossario": [Color(0.52, 1.0, 0.26), Color(0.92, 1.0, 0.70), Color(0.18, 0.85, 0.35)],
+	"trapasso": [Color(0.45, 1.0, 0.72), Color(0.92, 1.0, 0.94), Color(1.0, 0.42, 0.40)],
 }
-const RISVEGLIO_DI := {"risveglio_drago": "lama", "eclissi": "ombra", "luna_rossa": "mietitore", "ora_morti": "negromante"}
+const RISVEGLIO_DI := {"risveglio_drago": "fulmine", "cuore_monte": "montagna", "eclissi": "pugnali", "luna_cacciatore": "arco", "luna_rossa": "messe", "sete_rossa": "salasso", "ora_morti": "ossario", "ponte_vivi": "trapasso"}
+
+
+## La Via di una tecnica, per i colori del Risveglio: quelle che la Via dei Pugnali tiene dal corredo di base non ce l'hanno scritta.
+static func via_di(sk: Dictionary) -> String:
+	return String(sk.get("via", sk.get("resta", "")))
 
 
 ## Il fiato trattenuto prima del Risveglio: faville e due anelli che da ogni parte corrono verso il petto (col suono: suoni_lotta.gd).
@@ -1153,16 +1165,20 @@ func _divampa(c: Dictionary) -> void:
 
 ## Accensione del Risveglio: uno scoppio attorno al corpo nei colori della classe (niente segni a terra).
 func _risveglio_accendi(c: Dictionary) -> void:
-	var pr: Array = PALETTE_RISVEGLIO.get(c.cls, [Color.WHITE, Color.WHITE, Color.WHITE])
+	var pr: Array = PALETTE_RISVEGLIO.get(via_di(c.sk), [Color.WHITE, Color.WHITE, Color.WHITE])
 	var p: Vector3 = c.qui + Vector3(0, 1.1, 0)
 	bagliore(p, pr[0], 4.5, 0.4)
 	scintille(p, pr[1], 40, 9.0, 0.7, -3.0, 0.16)
-	match String(c.cls):
-		"lama":
-			fiamme(c.qui, pr[0], 26, 0.7, 3.2, 0.9)
-			for i in range(3):
-				_dopo(0.08 * i, taglio.bind(p, randf() * TAU, pr[1], 2.6 + 0.4 * i, TAU, 0.35, randf_range(-0.5, 0.5)))
-		"ombra":
+	match via_di(c.sk):
+		"fulmine":
+			for i in range(6):
+				var a := TAU * i / 6.0
+				_dopo(0.04 * i, ViaLama.folgore.bind(self, p + Vector3(0, 1.6, 0), Dati.suolo(c.qui.x + cos(a) * 2.8, c.qui.z + sin(a) * 2.8), 1.3, 0.3))
+		"montagna":
+			pass
+		"arco":
+			ViaArco.accendi_luna(self, c)
+		"pugnali":
 			fumo(p, pr[1], 16, 1.0, 1.2, 1.6, 0.4)
 			for i in range(4):
 				_dopo(0.06 * i, taglio_ombra.bind(p, randf() * TAU, pr[0], pr[1], 2.6, 2.6, 0.35, randf_range(-1.2, 1.2)))
@@ -1189,6 +1205,16 @@ func _potenziato(c: Dictionary) -> void:
 			_dopo(0.14, taglio.bind(c.qui + Vector3(0, 1.2, 0), da.r, c2, (float(c.raggio) if c.area else 3.2), (TAU if c.area else 2.6), 0.3, randf_range(0.7, 1.1)))
 			_dopo(0.14, fiamme.bind(p - Vector3(0, 0.9, 0), col, 12, 0.5, 2.2, 0.5))
 			_dopo(0.14, scintille.bind(p, c2, 22, 9.0, 0.45, -14.0, 0.13))
+		"ombra" when via_di(c.sk) == "arco":
+			# Luna del Cacciatore: il tiro esce dall'altra parte e va avanti fino a chi c'è dietro
+			var m: Dictionary = c.m
+			if not c.area and su != null:
+				var oltre := Dati.suolo(float(m.tx2), float(m.tz2)) + Vector3(0, 1.1, 0) if m.has("tx2") else p + (la - (c.qui as Vector3)).normalized() * 9.0
+				_dopo(0.12, dardo.bind(p, oltre, ViaArco.LUNA, 58.0, "freccia", Callable(), 1.7))
+				_dopo(0.12, raggio_luce.bind(p, oltre, ViaArco.LUNA, 0.30, 0.25))
+				_dopo(0.12, bagliore.bind(p, ViaArco.LUNA, 1.8, 0.16))
+			else:
+				_dopo(0.1, scintille.bind(p, ViaArco.LUNA, 26, 8.0, 0.5, -8.0, 0.15))
 		"ombra":
 			# il taglio d'eclissi: una mezzaluna bianca col bordo cremisi e un alone scuro
 			_dopo(0.16, taglio_ombra.bind(p, da.r + PI * 0.5, col, c2, 2.9, 2.8, 0.34, randf_range(-0.4, 0.4)))
@@ -1214,22 +1240,28 @@ class Temporaneo:
 
 
 func risveglio(chi: Entita, id: String, ms: float) -> void:
-	var cls := String(RISVEGLIO_DI.get(id, ""))
-	if chi == null or not PALETTE_RISVEGLIO.has(cls):
+	var via := String(RISVEGLIO_DI.get(id, ""))
+	if chi == null:
 		return
 	var vecchio := chi.get_node_or_null("risveglio")
 	if vecchio != null:
 		vecchio.name = "risveglio_vecchio"
 		vecchio.queue_free()
-	var pr: Array = PALETTE_RISVEGLIO[cls]
+	if not PALETTE_RISVEGLIO.has(via):          # (id vuoto: è finito prima del tempo, perché si è cambiata Via)
+		return
+	var pr: Array = PALETTE_RISVEGLIO[via]
 	var g := Temporaneo.new()
 	g.name = "risveglio"
 	g.resto = ms / 1000.0
 	chi.add_child(g)
 	var h := chi.alta()
-	Tecniche.emblema_risveglio(g, cls, pr, ms / 1000.0)      # il segno che resta dietro le spalle finché dura
+	Tecniche.emblema_risveglio(g, via, pr, ms / 1000.0)
+	if via == "fulmine":
+		var sc := ViaLama.Scariche.new()
+		sc.fx = self
+		g.add_child(sc)      # il segno che resta dietro le spalle finché dura
 	# lingue che salgono lungo il corpo
-	var su := Equip.particelle(g, 22, 0.42, 0.8, pr[0], pr[2], 0.85, cls == "ombra")
+	var su := Equip.particelle(g, 22, 0.42, 0.8, pr[0], pr[2], 0.85, via == "pugnali")
 	su.position = Vector3(0, 0.3, 0)
 	su.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	su.emission_sphere_radius = 0.45
@@ -1238,10 +1270,10 @@ func risveglio(chi: Entita, id: String, ms: float) -> void:
 	su.initial_velocity_min = 1.6
 	su.initial_velocity_max = 3.2
 	su.gravity = Vector3(0, 1.2, 0)
-	if cls != "ombra":
+	if via != "pugnali":
 		Equip.a_lingue(su, Vector2(0.24, 0.50), pr[0])
 	# faville (o stelle) che orbitano all'altezza del petto
-	var fa := Equip.particelle(g, 14, 0.2, 1.1, pr[1] if cls != "ombra" else pr[2], pr[0], 0.95)
+	var fa := Equip.particelle(g, 14, 0.2, 1.1, pr[1] if via != "pugnali" else pr[2], pr[0], 0.95)
 	fa.position = Vector3(0, h * 0.55, 0)
 	fa.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	fa.emission_ring_axis = Vector3.UP
@@ -1267,6 +1299,9 @@ func _arma_di(e: Entita) -> String:
 
 func _ombra_kit(c: Dictionary) -> void:
 	var da: Entita = c.da
+	if String(c.sk.id) == "richiamo":
+		ViaArco.richiamo(self, c)
+		return
 	var arco := _arma_di(da) == "bow"
 	if c.get("pot", false):
 		if arco:

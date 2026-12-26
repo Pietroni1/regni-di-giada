@@ -17,6 +17,7 @@ var effetti: HBoxContainer
 var medaglione: Medaglione
 var _punti: Control
 var _n := 0                                # punti accesi
+var _forma := "lama"                       # la loro forma: della Via, o della classe
 var _serie := 0
 var _serie_resta := 0.0
 var _voci := {}                            # id dell'effetto → Pezzi.Effetto
@@ -85,6 +86,7 @@ func aggiorna(io: Dictionary, chi: String) -> void:
 	risorsa.colore = QuadroIo.colore_risorsa(rt)
 	risorsa.metti(float(io.get("res", 0)) / maxf(1.0, float(io.get("rmax", 100))), "%s  %s" % [Dati.RESOURCES.get(rt, {}).get("name", ""), Pezzi.migliaia(int(io.get("res", 0)))])
 	medaglione.metti(int(io.get("lvl", 1)), int(io.get("sl", 0)), int(io.get("dead", 0)) == 1)
+	_forma = Pezzi.forma_punti(gioco.classe, io.get("via"))
 	if not Dati.CLASSES.get(gioco.classe, {}).has("marchi"):
 		punti(int(io.get("pts", 0)))
 	_tempo_serie()
@@ -126,7 +128,7 @@ func _process(_dt: float) -> void:
 func _disegna_punti() -> void:
 	var pieni := _n >= int(Dati.costanti.PTS_MAX)
 	for i in range(int(Dati.costanti.PTS_MAX)):
-		Pezzi.segno(_punti, gioco.classe, Vector2(PUNTI_X + i * 27.0, RIGA_PUNTI), 10.0, i < _n, 2.0 if pieni else 1.0)
+		Pezzi.segno(_punti, _forma, Vector2(PUNTI_X + i * 27.0, RIGA_PUNTI), 10.0, i < _n, 2.0 if pieni else 1.0)
 	if _serie <= 0:
 		return
 	var S: Dictionary = Dati.gioco.SERIE
@@ -186,10 +188,14 @@ func _spiega_me() -> Control:
 
 func _spiega_punti() -> Control:
 	var c: Dictionary = Dati.CLASSES.get(gioco.classe, {})
-	var col: Color = Pezzi.PUNTI.get(gioco.classe, Stile.ORO)
+	var via: Dictionary = Dati.VIE.get(String(gioco.io.get("via", "")), {}) if gioco.io.get("via") != null else {}
+	var col: Color = Pezzi.PUNTI.get(_forma, Stile.ORO)
 	var righe: Array = []
 	var titolo := String(c.get("pts", {}).get("name", "Punti"))
-	if c.has("marchi"):
+	if via.has("pts"):
+		titolo = String(via.pts.name)
+		righe.append(String(via.pts.get("spiega", "")))
+	elif c.has("marchi"):
 		titolo = "Marchi sul bersaglio"
 		righe.append("Li incidono i tuoi colpi: a cinque l'Esecuzione li fa esplodere tutti insieme.")
 	else:

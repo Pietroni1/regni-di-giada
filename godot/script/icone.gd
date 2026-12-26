@@ -51,12 +51,18 @@ const TEMI := {
 ## id (tecnica, effetto o oggetto) -> [tema, disegno, suprema]
 const MAPPA := {
 	"squarcio": ["ira", "squarcio"], "fendente": ["ira", "fendente"], "affondo_ira": ["ira", "affondo"],
-	"carica": ["fulmine", "carica"], "lama_tuono": ["fulmine", "lama_tuono"], "martello_monte": ["terra", "martello"],
+	"carica": ["fulmine", "carica"], "lama_tuono": ["fulmine", "lama_tuono"],
+	# le Vie (shared/vie.js): le figure vere sono dipinte (tools/godot/icone_tecniche.py), queste sono di riserva
+	"folgorata": ["fulmine", "squarcio"], "cerchio_saette": ["fulmine", "fendente"], "cavalca_fulmine": ["fulmine", "carica"],
+	"colpo_roccia": ["terra", "squarcio"], "scossa_monte": ["terra", "radici"], "frana": ["terra", "martello"], "cuore_monte": ["terra", "roccia"], "monte_cade": ["terra", "martello", true],
+	"freccia_piantata": ["luce", "freccia_perf"], "ventaglio_frecce": ["luce", "frecce_rapide"], "richiamo": ["luce", "frecce_rapide"], "luna_cacciatore": ["luce", "occhio"], "cielo_frecce": ["luce", "pioggia_frecce", true],
+	"primo_taglio": ["sangue", "pugno"], "andana": ["sangue", "calcio"], "vena_aperta": ["sangue", "ferita"], "cerchio_sangue": ["sangue", "calcio"], "sete_rossa": ["sangue", "teschio"], "marea_rossa": ["sangue", "onda", true],
+	"punta_osso": ["veleno", "dardo"], "eruzione_ossa": ["veleno", "sfera"], "filo_anime": ["cura", "dardo"], "rete_anime": ["cura", "sfera"], "ponte_vivi": ["cura", "astri"], "traghettatore": ["cura", "loto_cura", true],
 	"colpo_rapido": ["ombra", "colpo_rapido"], "ventaglio": ["ombra", "ventaglio"], "taglio_netto": ["ombra", "taglio_netto"],
 	"colpo_gola": ["sangue", "colpo_gola"], "taglio_finale": ["veleno", "morso_vipera"], "risveglio_drago": ["ira", "risv_drago"], "eclissi": ["neutro", "risv_eclissi"],
 	"luna_rossa": ["luce", "risv_sole"], "ora_morti": ["cielo", "risv_astri"], "taglio_gemello": ["ombra", "taglio_gemello"], "agguato": ["ombra", "passo_ombra"],
 	"danza_lame": ["ombra", "danza_lame"], "pioggia_frecce": ["vento", "pioggia_frecce"], "ferita": ["sangue", "ferita"], "flusso": ["ombra", "flusso"], "passo_ombra": ["ombra", "passo_ombra"],
-	"freccia_perforante": ["luce", "freccia_perf"], "occhio_falco": ["luce", "occhio"],
+	"occhio_falco": ["luce", "occhio"],
 	# scatti e mosse della fase «flow», potenziamenti di classe
 	"ala_vento": ["vento", "ala_vento"], "balzo_corvo": ["chi", "balzo_corvo"], "passo_nebbia": ["luce", "passo_nebbia"],
 	"radici_monte": ["terra", "radici"], "occasione": ["luce", "occasione"],

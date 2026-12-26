@@ -21,7 +21,8 @@ const ESPERIENZA := Color(0.58, 0.43, 0.95)
 const BUIO := Color(0.008, 0.012, 0.040, 0.92)
 
 ## Il colore dei punti di ogni classe: il segno acceso.
-const PUNTI := {"lama": Color(1.0, 0.72, 0.36), "ombra": Color(1.0, 0.30, 0.42), "mietitore": Color(1.0, 0.34, 0.22), "negromante": Color(0.58, 1.0, 0.36)}
+const PUNTI := {"lama": Color(1.0, 0.72, 0.36), "ombra": Color(1.0, 0.30, 0.42), "mietitore": Color(1.0, 0.34, 0.22), "negromante": Color(0.58, 1.0, 0.36),
+	"fulmine": Color(0.45, 0.78, 1.0), "pietra": Color(0.92, 0.66, 0.36), "freccia": Color(1.0, 0.84, 0.46), "goccia": Color(1.0, 0.16, 0.20), "osso": Color(0.88, 0.92, 0.66), "anima": Color(0.44, 1.0, 0.70)}
 
 
 # ------------------------------------------------------------------ scritte
@@ -134,11 +135,31 @@ static func spicchio(r: Rect2, quota: float) -> PackedVector2Array:
 	return pts
 
 
-## Il segno dei punti di classe: lame (Lama), schegge (Ombra), soli (Monaco), stelle (Mistico). Spento resta la sagoma.
+## La forma dei punti: quella della Via, se ne ha una sua (`pts.forma` in shared/vie.js), sennò quella della classe.
+static func forma_punti(cls: String, via) -> String:
+	return String((Dati.VIE.get(String(via), {}) as Dictionary).get("pts", {}).get("forma", cls)) if via != null else cls
+
+
+## Il segno dei punti: lame (Lama), schegge (Ombra), teschi (Mietitore), fiamme (Negromante), e le forme delle Vie. Spento resta la sagoma.
 static func segno(ci: CanvasItem, cls: String, c: Vector2, r: float, acceso: bool, forza := 1.0) -> void:
 	var col: Color = PUNTI.get(cls, Stile.ORO)
 	var pts := PackedVector2Array()
 	match cls:
+		"fulmine":
+			for q in [[0.30, -1.10], [-0.52, 0.12], [-0.06, 0.12], [-0.30, 1.10], [0.56, -0.24], [0.10, -0.24]]:
+				pts.append(c + Vector2(q[0], q[1]) * r)
+		"pietra":
+			for q in [[-0.42, -0.84], [0.30, -0.95], [0.86, -0.30], [0.92, 0.44], [0.30, 0.92], [-0.52, 0.86], [-0.95, 0.24], [-0.86, -0.38]]:
+				pts.append(c + Vector2(q[0], q[1]) * r)
+		"freccia":
+			for q in [[0.0, -1.15], [0.46, -0.42], [0.14, -0.48], [0.14, 0.42], [0.46, 0.70], [0.46, 1.10], [0.0, 0.78], [-0.46, 1.10], [-0.46, 0.70], [-0.14, 0.42], [-0.14, -0.48], [-0.46, -0.42]]:
+				pts.append(c + Vector2(q[0], q[1]) * r)
+		"goccia":
+			for q in [[0.0, -1.15], [0.34, -0.46], [0.66, 0.12], [0.66, 0.56], [0.36, 0.94], [-0.36, 0.94], [-0.66, 0.56], [-0.66, 0.12], [-0.34, -0.46]]:
+				pts.append(c + Vector2(q[0], q[1]) * r)
+		"osso":
+			for q in [[-0.16, -0.52], [-0.52, -0.66], [-0.56, -1.0], [-0.18, -1.08], [0.0, -0.84], [0.18, -1.08], [0.56, -1.0], [0.52, -0.66], [0.16, -0.52], [0.16, 0.52], [0.52, 0.66], [0.56, 1.0], [0.18, 1.08], [0.0, 0.84], [-0.18, 1.08], [-0.56, 1.0], [-0.52, 0.66], [-0.16, 0.52]]:
+				pts.append(c + Vector2(q[0], q[1]) * r)
 		"lama":
 			for q in [[0, -1.05], [0.30, -0.62], [0.30, 0.30], [0.62, 0.42], [0.62, 0.60], [0.16, 0.60], [0.16, 1.0], [-0.16, 1.0], [-0.16, 0.60], [-0.62, 0.60], [-0.62, 0.42], [-0.30, 0.30], [-0.30, -0.62]]:
 				pts.append(c + Vector2(q[0], q[1]) * r)

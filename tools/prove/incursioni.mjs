@@ -1,5 +1,5 @@
 // Le incursioni contro i tre Esattori, dal server: la firma dalla Viandante, il raduno, l'arena, le mosse, i pegni, il re garante, la vittoria e i premi.
-//   node tools/prove/incursioni.mjs PORTA       (il server deve girare con admin GM e il database di prova: tools/banco/server.sh, o vedi tools/prove/LEGGIMI)
+//   node tools/prove/incursioni.mjs PORTA       (il server deve girare con admin GM e i personaggi veri: DB_ARG=--veri tools/banco/server.sh PORTA. Con quelli semplici Kaede non fa in tempo a finire Omote)
 import WebSocket from 'ws';
 const PORTA = process.argv[2] || 4100, attese = [];
 let ok = 0, ko = 0;
@@ -95,7 +95,7 @@ v('il colosso torna intero', a.stato.st === 'attesa' && a.stato.ten === 1 && a.m
 const tael = a.me.tael;
 a.da(); a.chat('/immortale'); a.chat('/incursione vita 1'); await dormi(300);
 a.chat(`/tp ${boss.x} ${boss.z - 12}`); await dormi(400);
-for (let k = 0; k < 40 && !a.m.some((m) => m.t === 'inc' && m.k === 'vinta'); k++) { a.manda({ t: 'atk', id: boss.id }); a.manda({ t: 'skill', s: 'fendente', id: boss.id, r: 0 }); for (const s of a.mob('esa_specchio')) a.manda({ t: 'atk', id: s.id }); await dormi(450); }
+for (let k = 0; k < 40 && !a.m.some((m) => m.t === 'inc' && m.k === 'vinta'); k++) { a.manda({ t: 'atk', id: boss.id }); for (const s of ['fendente', 'cerchio_saette', 'scossa_monte']) a.manda({ t: 'skill', s, id: boss.id, r: 0 }); for (const s of a.mob('esa_specchio')) a.manda({ t: 'atk', id: s.id }); await dormi(450); }
 v('Omote cade', a.m.some((m) => m.t === 'inc' && m.k === 'vinta'));
 const premio = await a.aspetta((m) => m.t === 'dg_reward', 3000);
 v('i premi arrivano', premio && premio.got.some((x) => /Scheggia di Maschera/.test(x)) && premio.got.some((x) => /tael/.test(x)), JSON.stringify(premio && premio.got));
