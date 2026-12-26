@@ -74,6 +74,8 @@ const PAGINE := [
 		["Nanashi, l'Esattrice dei Nomi", "Livelli 33-47. Trenta metri di dama di corte: capelli neri fino a terra, la gonna di tavolette da tomba. In una delle scene ti porta via il tuo, da sopra la testa.", [["Combatti", "/incursione nanashi"], ["Falla comparire", "/appare nanashi"]]],
 		["Kotoba, l'Esattore delle Parole", "Livelli 48-53. Una montagna con una campana di tempio al posto della testa, davanti a un portale spezzato e all'eclissi.", [["Combatti", "/incursione kotoba"], ["Fallo comparire", "/appare kotoba"]]],
 		["Dentro lo scontro", "Per guardarne un pezzo solo: salta a una fase, o resta senza farti male.", [["Fase 2", "/incursione fase 2"], ["Fase 3", "/incursione fase 3"], ["Quasi finito", "/incursione vita 4"], ["Immortale", "/immortale"]]],
+		["I loro pezzi unici", "Otto in tutto, ognuno con la sua figura e il suo potere: un copricapo a testa, e un'arma per ogni tipo. Te li metto addosso, se la tua classe li può portare; il potere si legge nella scheda dell'oggetto.",
+			[["Omote", "/unico omote"], ["Nanashi", "/unico nanashi"], ["Kotoba", "/unico kotoba"]]],
 		["Tutti e tre", "La scena del livello 63, quando il lago risponde. Pesa: sono tre colossi insieme.", [["Falli comparire", "/appare tutti"]]],
 	]],
 	["Prove del Sigillo", "sigillo", [

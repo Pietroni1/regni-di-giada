@@ -158,3 +158,11 @@
 - **Destrieri**: Mietitore e Negromante cavalcano i modelli di Monaco e Mistico (`Destrieri.MODELLO`), con mantello, finimenti e fuochi loro: nero di pira e cavallo pallido. `_ossa_addosso` gli cala un cranio sul muso (dal secondo passo), teschi al
   petto (terzo), costole sulla groppa (quarto). Di notte, al massimo, il cavallo pallido è fumo freddo con le costole accese dentro (`mantello_notturno`, stile 4).
 - **Tecniche a cavallo**: Solco, Zoccoli della Pira, Calata del Boia, Ruota delle Falci · Schegge d'Osso, Velo d'Anime, Teschio Cadente, Pioggia d'Ossa.
+
+## I pezzi unici degli Esattori (26 dicembre)
+Per chi costruisce le armi un pezzo unico è il **quinto grado** (`Unici.UNICO`, `Unici.grado(it)`): ce n'è uno per tipo, perciò `Forme.spada(a, 5)` basta a dire quale. I copricapi unici non stanno in `antiche_*.glb`: li appende alla testa `Unici.capo`.
+- Le forme sono quelle dei tre colossi, alleggerite: `tools/effetti/unici.py` (dentro Blender) → `modelli/unici.glb`, 737 KB contro 22 MB. Normali e colori vengono dal vertice più vicino della scultura intera, perciò a duemila triangoli il rilievo resta.
+- Un'arma unica arde del colore del suo Esattore, non di quello della classe: i temi `sword_u`, `daggers_u`, `bow_u` in `Equip.STILE_DI`.
+- **Trappole**: la striscia di `Esattori._striscia` ha le normali verso l'interno (lì è tutta luce propria e non si vede; con la carta illuminata restava nera). `esa_rotolo.gdshader` muove i vertici di mezzo metro: si costruisce il nastro grande e si rimpicciolisce il nodo.
+  `foto_icone` conta anche i `MultiMesh` (facce, tavolette), sennò il ritratto esce tagliato.
+- Al banco: `scena.sh vetrina nome --indosso=lama:m:spada_rintocco+campana_kotoba,ombra:f:velo_nanashi`; i poteri con `prova_fx --lista=unico@sipario`.

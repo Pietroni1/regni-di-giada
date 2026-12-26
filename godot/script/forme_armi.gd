@@ -548,6 +548,9 @@ static func _asta(y0: float, y1: float, r: float, m: Material, gen: Node3D, stor
 ## Gradi: 1 ferro largo e sbeccato · 2 mannaia di bronzo coi ganci sopra la guardia · 3 lama a fiamma, un teschio con le corna per guardia ·
 ## 4 la Lama che resta: un metro e sessanta, il dorso a sega, il teschio con gli occhi accesi e due mani d'osso che reggono il ferro.
 static func spada(a: Node3D, g: int) -> void:
+	if g >= Unici.UNICO:                    # il quinto grado: i pezzi unici degli Esattori
+		Unici.spada(a)
+		return
 	_forgia("spada%d" % g, a, func(n: Node3D) -> Variant:
 		_spada(n, g)
 		return null)
@@ -610,7 +613,10 @@ static func _spada(a: Node3D, g: int) -> void:
 
 # ================================================================== PUGNALI (Ombra)
 ## Gradi: 1 una zanna fasciata · 2 acciaio nero, il dorso strappato · 3 una serpe che ingoia la sua lama · 4 artigli d'eclissi, il teschio sul pomo.
-static func pugnale(a: Node3D, g: int) -> void:
+static func pugnale(a: Node3D, g: int, lato := 1.0) -> void:
+	if g >= Unici.UNICO:
+		Unici.pugnale(a, lato)
+		return
 	_forgia("pugnale%d" % g, a, func(n: Node3D) -> Variant:
 		_pugnale(n, g)
 		return null)
@@ -670,6 +676,8 @@ static func _osso() -> StandardMaterial3D:
 ## Telaio: flettenti lungo y, punte verso -z (verso l'arciere), pancia verso +z. Gradi: 1 legno storto e pelle · 2 due costole legate · 3 costole lunghe, la testa
 ## di un corvo che guarda la freccia · 4 ferro nero, lame sui flettenti, il teschio al centro. Restituisce i punti d'incocco [alto, basso] per la corda.
 static func arco(a: Node3D, g: int) -> Array:
+	if g >= Unici.UNICO:
+		return Unici.arco(a)
 	return _forgia("arco%d" % g, a, func(n: Node3D) -> Variant: return _arco(n, g))
 
 
@@ -796,6 +804,8 @@ static func _pugni(a: Node3D, g: int, lato: float) -> void:
 ## 3 il pastorale di ferro con la lanterna verde appesa e il teschio che la guarda · 4 tre teschi schiena contro schiena, le costole chiuse sopra, e in mezzo quello
 ## che hanno raccolto. Restituisce il nodo di ciò che si muove da solo (la fiamma).
 static func bastone(a: Node3D, g: int, base := 1.0) -> Node3D:
+	if g >= Unici.UNICO:
+		return Unici.bastone(a, base)
 	return _forgia("bastone%d %.3f" % [g, base], a, func(n: Node3D) -> Variant: return _bastone(n, g, base))
 
 
@@ -888,6 +898,9 @@ static func _bastone(a: Node3D, g: int, base := 1.0) -> Node3D:
 ## maniglia · 2 quella del becchino: ferro nero, i denti sul dorso · 3 il becco di un corvo grande come un uomo: il suo cranio regge la lama · 4 l'Ultima Messe: due lame,
 ## le costole che stringono l'innesto e il teschio che guarda chi sta per essere mietuto.
 static func falce(a: Node3D, g: int, base := 1.0) -> void:
+	if g >= Unici.UNICO:
+		Unici.falce(a, base)
+		return
 	_forgia("falce%d %.3f" % [g, base], a, func(n: Node3D) -> Variant:
 		_falce(n, g, base)
 		return null)

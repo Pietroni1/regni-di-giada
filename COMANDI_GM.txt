@@ -68,6 +68,13 @@ Pezzi unici dei boss (si provano allo stesso modo, es. /item corazza_colosso 1 1
   veste_canne       corona_canne       passi_canne
   manto_miraggio    maschera_miraggio  sandali_miraggio
 
+Pezzi unici dei tre Esattori, coi loro poteri (/unico li mette addosso, se la tua classe li può portare):
+  /unico omote      Il Volto in Prestito, Riso e Pianto (pugnali), Il Sipario (falce)
+  /unico nanashi    Il Velo di Chi Non è Scritto, Il Pennello (arco), Il Registro (bastone)
+  /unico kotoba     La Campana Muta, L'Ultimo Rintocco (spada)
+  uno solo: /unico volto_omote   pugnali_riso   falce_sipario   velo_nanashi
+            arco_pennello   bastone_registro   campana_kotoba   spada_rintocco
+
 Altri oggetti utili:
 /item pietra_affinamento 20      (rilancia i valori dei bonus)
 /item pergamena_mutamento 20     (rimescola i bonus)

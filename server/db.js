@@ -22,6 +22,7 @@ export class DB {
     this.riservaAt = 0;
     this.data = { accounts: {}, chars: {}, nextChar: 1 };
     fs.mkdirSync(path.dirname(file), { recursive: true });
+    let ripreso = false;
     if (fs.existsSync(file) || fs.existsSync(this.riserva)) {
       let d = leggi(file);
       if (d) this.faiRiserva();
@@ -32,6 +33,7 @@ export class DB {
         if (!d) throw new Error(`I salvataggi in ${file} non si leggono e non c'è una copia di riserva: spostali altrove per ricominciare da zero.`);
         if (fs.existsSync(file)) fs.renameSync(file, `${file}.rovinato-${Date.now()}`);
         console.error(`I salvataggi in ${file} non si leggevano: si riparte dalla copia di riserva.`);
+        ripreso = true;
       }
       this.data = d;
     }
@@ -39,6 +41,7 @@ export class DB {
     // eredita (bastava a far cadere il server)
     this.data.accounts = Object.assign(Object.create(null), this.data.accounts);
     this.data.chars = Object.assign(Object.create(null), this.data.chars);
+    if (ripreso) this.save();           // subito: se il computer cade di nuovo prima del prossimo salvataggio, il file buono c'è già
   }
 
   faiRiserva() {

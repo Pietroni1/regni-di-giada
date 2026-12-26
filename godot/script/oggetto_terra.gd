@@ -212,8 +212,10 @@ func _costruisci() -> void:
 	add_child(_piv)
 	if String(it.get("type", "")) == "weapon":
 		var wt := String(it.get("wt", "sword"))
-		var g := clampi(int(it.get("tier", 1)), 1, 4)
+		var g := Unici.grado(it)
 		_arma(wt, g)
+	elif it.get("unico", false):
+		_copricapo()
 	else:
 		_cosa(it)
 	_appendi()
@@ -295,6 +297,15 @@ func _armatura(tipo: String, g: int, colori: Array) -> bool:
 	return true
 
 
+## Un copricapo unico, posato com'è: la campana sulla bocca, il cappello sulla falda, la maschera che guarda in su.
+func _copricapo() -> void:
+	var incl := Node3D.new()
+	_piv.add_child(incl)
+	var alto: float = Unici.posato(id, incl)
+	_alto = alto
+	_nodo = Vector3(0, alto * 0.9, 0)
+
+
 # ------------------------------------------------------------------ le armi: quelle che si hanno in mano, piantate per terra
 func _arma(wt: String, g: int) -> void:
 	var incl := Node3D.new()
@@ -310,7 +321,7 @@ func _arma(wt: String, g: int) -> void:
 				incl.add_child(p)
 				p.position = Vector3(s * 0.10, 0, 0)
 				p.rotation = Vector3(PI, 0, s * 0.3)
-				Forme.pugnale(p, g)
+				Forme.pugnale(p, g, s)
 			alta = 0.52
 			giu = 0.07
 		"bow":

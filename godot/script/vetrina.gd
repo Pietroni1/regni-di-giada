@@ -50,7 +50,9 @@ func _ready() -> void:
 		gradi = _varianti(classi[0], sessi[0], gradi[0], passo, yaw)
 	elif _arg.has("png"):
 		gradi = _persone(String(_arg.png).split(","), passo, yaw)
-	for i in range(gradi.size() if not (_arg.has("varia") or _arg.has("png") or _arg.has("armi")) else 0):
+	elif _arg.has("indosso"):
+		gradi = _indossate(String(_arg.indosso).split(","), passo, yaw)
+	for i in range(gradi.size() if not (_arg.has("varia") or _arg.has("png") or _arg.has("armi") or _arg.has("indosso")) else 0):
 		_figura(i, gradi, classi[mini(i, classi.size() - 1)], sessi[mini(i, sessi.size() - 1)] == "f", regno, passo, yaw)
 	var cam := Camera3D.new()
 	cam.fov = 26.0
@@ -203,6 +205,26 @@ func _figura(i: int, gradi: Array, classe: String, donna: bool, regno: Color, pa
 	_posti.append(p.position)
 
 
+## --indosso=lama:m:spada_rintocco+campana_kotoba,ombra:f:…  figure coi pezzi detti (gli altri del quarto grado)
+func _indossate(quali: PackedStringArray, passo: float, yaw: float) -> Array:
+	var fatti := []
+	for i in range(quali.size()):
+		var v := quali[i].split(":")
+		var info := {"cls": v[0], "sx": v[1], "kd": String(_arg.get("regno", "drago")), "b": "corazza_60", "h": "elmo_60", "wu": int(_arg.get("up", "0")), "bu": 0, "asp": Aspetto.di_classe(v[0], v[1] == "f")}
+		info["w"] = {"lama": "spada_60", "ombra": "pugnali_60", "mietitore": "falce_60", "negromante": "bastone_60"}[v[0]]
+		for id in v[2].split("+"):
+			if id != "":
+				info["w" if String(Dati.ITEMS[id].type) == "weapon" else "h"] = id
+		var p := Entita.figura_giocatore(info, false)
+		p.position = Vector3((i - (quali.size() - 1) / 2.0) * passo, 0, 0)
+		p.rotation.y = yaw
+		add_child(p)
+		_figure.append(p)
+		_posti.append(p.position)
+		fatti.append(i)
+	return fatti
+
+
 ## Le armi da sole, sospese a mezz'aria, ognuna col lato piatto verso la visuale.
 func _rastrelliera(quali: PackedStringArray, gradi: Array, passo: float, yaw: float) -> Array:
 	const Forme := preload("res://script/forme_armi.gd")
@@ -210,7 +232,7 @@ func _rastrelliera(quali: PackedStringArray, gradi: Array, passo: float, yaw: fl
 	var posti: Array = []
 	for q in quali:
 		for g in gradi:
-			posti.append([q, clampi(int(g), 1, 4)])
+			posti.append([q, clampi(int(g), 1, 5)])
 	for i in range(posti.size()):
 		var n := Node3D.new()
 		n.position = Vector3((i - (posti.size() - 1) / 2.0) * passo, float(_arg.get("mira", "1.2")), 0)

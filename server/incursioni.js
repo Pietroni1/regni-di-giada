@@ -164,6 +164,7 @@ const metodi = {
     if (r.ab) ev.ab = r.ab;
     this.fx(q, ev);
     this.applyDamage(q, r.dmg, inc.m);
+    if (!q.dead) this.unicoSubito(q, inc.m, r.dmg + (r.ab || 0));
   },
 
   // Una forma a terra: si vede per `ms`, poi colpisce chi c'è dentro. `chi`: segue un giocatore. `su(q)`: che altro succede a chi è preso; `dopo(f)`: quando ha colpito.
@@ -754,6 +755,8 @@ const metodi = {
       const r = Math.max(rollRarity('boss'), piena && i === 0 ? P.rarita + 1 : P.rarita), it = this.premioEquip(q, Math.max(P.livPezzi, Math.min(q.lvl + 2, 80)), null, r) || this.premioEquip(q, 45, null, r);
       if (it) { give(it.id, 1, it); got.push(`${ITEMS[it.id].name} (${RARITIES[r].name})`); }
     }
+    const unico = piena && this.premioUnico(q, I.boss);          // i pezzi unici: shared/unici.js
+    if (unico) { give(unico.id, 1, unico); got.unshift(`${ITEMS[unico.id].name} (${RARITIES[unico.r].name})`); this.broadcast({ t: 'sys', m: `${q.name} ha ottenuto un pezzo unico: ${ITEMS[unico.id].name}!` }); }
     give(I.trofeo, 1); got.push(ITEMS[I.trofeo].name);
     const ess = Math.max(1, Math.round(P.essenze * k)); give('essenza_celeste', ess); got.push(`Essenza Celeste x${ess}`);
     if (piena) {

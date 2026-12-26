@@ -416,7 +416,10 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 		wear["sandali"] = true          # senza calzari equipaggiati: sandali, non piedi nudi
 	var oscuro := Tenebra.ha_modelli(modello, classe)
 	var copre := 0                  # quanto il copricapo nasconde: i capelli, o anche la faccia
-	if info.get("h") != null and not oscuro:
+	var unico := info.get("h") != null and bool(Dati.ITEMS.get(String(info.h), {}).get("unico", false))
+	if unico:
+		copre = [0, 0, 2][Unici.copre(String(info.h))]
+	elif info.get("h") != null and not oscuro:
 		# copricapo della classe (fasce, frontali, diademi: tools/blender/completi.py) secondo il grado del pezzo;
 		# sui modelli che non li hanno resta l'elmo uguale per tutti
 		var voce_h: Dictionary = Dati.ITEMS.get(String(info.h), {})
@@ -437,7 +440,7 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	var arma = info.get("w")
 	if arma != null and Dati.ITEMS.has(arma):
 		tipo_arma = String(Dati.ITEMS[arma].get("wt", "sword"))
-		grado_arma = int(Dati.ITEMS[arma].get("tier", 1))
+		grado_arma = Unici.grado(Dati.ITEMS[arma])
 	var p := Personaggio.umano(modello, wear, tipo_arma, grado_arma, Color(0.8, 0.56, 0.4), Dati.colore(look.get("trim", 0xb8a070)))
 	var donna := String(info.get("sx", "m")) == "f"
 	var asp: Dictionary = info.asp if info.get("asp") is Dictionary else {}
@@ -448,15 +451,19 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	if not asp.is_empty():
 		stile = Aspetto.stile(asp)               # l'aspetto scelto da chi gioca vince su quello della classe
 		capelli = Aspetto.tinta(asp)
+	if unico and Unici.copre(String(info.h)) == 1 and stile == "topknot":
+		stile = "short"          # la crocchia starebbe in mezzo alle facce legate dietro
 	if oscuro and stile != "bald":
 		stile = "short"          # sotto elmi chiusi e cappucci niente crocchie o code (i copricapi di classe lasciano liberi i capelli)
 	if copre > 0 and stile != "bald":
 		stile = "hood" if copre == 1 else "bald"             # sotto un cappuccio capelli rasati, sotto un elmo chiuso niente
 	p.metti_testa(stile, capelli, Dati.colore(look.get("robe", 0x26293a)), regno)
 	# chi porta una maschera (cappucci scuri, Ombra dal secondo copricapo in su o in corazza di quarto grado): vedi Aspetto.applica
-	p.coperto = 1.0 if oscuro or copre == 2 or (copre == 1 and classe in ["ombra", "mietitore"]) or (classe == "ombra" and (grado >= 4 or wear.has("ombra_e2") or wear.has("ombra_e3") or wear.has("ombra_e4"))) else 0.0
+	p.coperto = 1.0 if (unico and Unici.copre(String(info.h)) > 0) or oscuro or copre == 2 or (copre == 1 and classe in ["ombra", "mietitore"]) or (classe == "ombra" and (grado >= 4 or wear.has("ombra_e2") or wear.has("ombra_e3") or wear.has("ombra_e4"))) else 0.0
 	if not asp.is_empty():
 		Aspetto.applica(p, asp, donna)
+	if unico:
+		Unici.capo(p, String(info.h))
 	p.metti_effetti(int(info.get("wu", 0)), int(info.get("wr", 0)), int(info.get("bu", 0)), int(info.get("br", 0)), mio)
 	if info.get("au") != null:
 		p.metti_aura(String(info.au))

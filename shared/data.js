@@ -5,6 +5,7 @@ import { NPC_MISSIONI } from './missioni.js';
 import { MOBS_ALTO, OGGETTI_ALTO, FORGIA, GIARDINO } from './altolivello.js';
 import { MOBS_PROVE, componiPianta, calpestabile } from './prove.js';
 import { MOBS_INCURSIONI, OGGETTI_INCURSIONE } from './incursioni.js';
+import { OGGETTI_UNICI, BUFFS_UNICI } from './unici.js';
 export { BOSS_MONDO, BOSS_IDS, PREMI_BOSS, FURIA, ARENA, NEGOZIO_ONORE, TITOLI, IMPRESE, FORGIA, GIARDINO } from './altolivello.js';
 import { VIE, BUFFS_VIE, SKILLS_VIE, RITIRATE } from './vie.js';
 export { VIE };
@@ -672,7 +673,8 @@ Object.assign(NPC_ROLES, NPC_MISSIONI);
 Object.assign(MOBS, MOBS_ALTO);
 Object.assign(MOBS, MOBS_PROVE);   // guardiani e custodi dei tesori delle Prove (shared/prove.js)
 Object.assign(MOBS, MOBS_INCURSIONI);   // i tre Esattori e quello che mettono in campo (shared/incursioni.js)
-Object.assign(ITEMS, OGGETTI_ALTO, OGGETTI_INCURSIONE);
+Object.assign(ITEMS, OGGETTI_ALTO, OGGETTI_INCURSIONE, OGGETTI_UNICI);      // OGGETTI_UNICI: i pezzi degli Esattori, coi loro poteri (shared/unici.js)
+Object.assign(BUFFS, BUFFS_UNICI);
 // Prove del Sigillo disponibili dal Custode (la Cripta e la Forgia): id → definizione con stanze, muri, branchi e boss.
 export const PROVE = { cripta: DUNGEON, forgia: FORGIA, giardino: GIARDINO };
 

@@ -92,11 +92,14 @@ const TEMI := {
 			[Color(1.0, 0.06, 0.12), Color(0.85, 0.22, 0.05)], [Color(1.0, 0.10, 0.04), Color(1.0, 0.42, 0.10)]],
 	"ossa": [[Color(0.45, 0.8, 0.3), Color(0.8, 0.95, 0.6)], [Color(0.35, 0.95, 0.25), Color(0.75, 1.0, 0.5)],
 			[Color(0.3, 1.0, 0.45), Color(0.65, 1.0, 0.8)], [Color(0.55, 1.0, 0.2), Color(0.9, 1.0, 0.6)]],
+	"brace": [[Color(1.0, 0.66, 0.30), Color(0.75, 0.30, 0.06)], [Color(1.0, 0.52, 0.16), Color(0.85, 0.26, 0.04)],
+			[Color(1.0, 0.46, 0.10), Color(1.0, 0.70, 0.28)], [Color(1.0, 0.56, 0.16), Color(1.0, 0.82, 0.42)]],
 }
 ## I temi nati col Mietitore e col Negromante si muovono come due di quelli di prima (fiamme che salgono, lumi in orbita): cambiano i colori e gli oggetti
 ## alle caviglie (segno_passi.gd).
-const MUOVE := {"sangue": "fiamma", "ossa": "astrale"}
-const STILE_DI := {"sword": "fulmine", "daggers": "ombra", "bow": "ombra", "fists": "fiamma", "staff": "ossa", "scythe": "sangue"}
+const MUOVE := {"sangue": "fiamma", "ossa": "astrale", "brace": "fiamma"}
+const STILE_DI := {"sword": "fulmine", "daggers": "ombra", "bow": "ombra", "fists": "fiamma", "staff": "ossa", "scythe": "sangue",
+		"sword_u": "brace", "daggers_u": "sangue", "bow_u": "ossa"}          # `_u`: le armi uniche ardono del colore del loro Esattore (Personaggio._tema_arma)
 
 
 static func tema(tipo: String, up: int) -> Dictionary:
@@ -485,7 +488,7 @@ static func metti(sk: Skeleton3D, tipo: String, grado: int) -> Array:
 	var armi: Array = []
 	if sk == null:
 		return armi
-	grado = clampi(grado, 1, 4)
+	grado = clampi(grado, 1, Unici.UNICO)          # il quinto: i pezzi unici
 	match tipo:
 		"sword":
 			var a := impugna(sk, "hand_R", INCLINA.sword)
@@ -500,14 +503,14 @@ static func metti(sk: Skeleton3D, tipo: String, grado: int) -> Array:
 				var p := Node3D.new()
 				d.add_child(p)
 				p.rotation.y = PI / 2.0
-				Forme.pugnale(p, grado)
+				Forme.pugnale(p, grado, 1.0 if osso == "hand_R" else -1.0)
 				armi.append(p)
 		"fists":
 			for osso in ["hand_R", "hand_L"]:
 				var d := impugna(sk, osso, 0.0)
 				var p := Node3D.new()
 				d.add_child(p)
-				Forme.pugni(p, grado, 1.0 if osso == "hand_R" else -1.0)
+				Forme.pugni(p, mini(grado, 4), 1.0 if osso == "hand_R" else -1.0)
 				armi.append(p)
 		"bow":
 			var b := impugna(sk, "hand_L", INCLINA.bow)
@@ -805,7 +808,7 @@ static func cerchio_rune(raggio: float, colore: Color, fisso: bool) -> MeshInsta
 
 # ------------------------------------------------------------------ scia dei colpi
 ## Colore della scia senza potenziamenti: acciaio, ombra, fiamma, astri.
-const SCIA_DI := {"sword": Color(0.72, 0.86, 1.0), "daggers": Color(0.72, 0.42, 0.98), "fists": Color(1.0, 0.58, 0.22), "staff": Color(0.62, 0.95, 0.50), "scythe": Color(1.0, 0.32, 0.22)}
+const SCIA_DI := {"sword_u": Color(1.0, 0.74, 0.40), "daggers_u": Color(1.0, 0.40, 0.36), "sword": Color(0.72, 0.86, 1.0), "daggers": Color(0.72, 0.42, 0.98), "fists": Color(1.0, 0.58, 0.22), "staff": Color(0.62, 0.95, 0.50), "scythe": Color(1.0, 0.32, 0.22)}
 const SCIA_LUNGA := Color(0.80, 0.88, 1.0)          # le armi lunghe dei mostri: acciaio, non incantesimo
 
 

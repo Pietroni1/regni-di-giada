@@ -938,6 +938,13 @@ func _voce_del_copione(v: String) -> void:
 			Input.parse_input_event(su)
 			await get_tree().process_frame
 		"clic": await _clic_vero(" ".join(p.slice(1)))
+		"topo":                  # topo x y: il puntatore in quel punto (in pixel della finestra), per le descrizioni che compaiono da sole
+			for k in 2:
+				var tm := InputEventMouseMotion.new()
+				tm.position = Vector2(float(p[1]) + k, float(p[2]))
+				tm.global_position = tm.position
+				Input.parse_input_event(tm)
+				await _fotogrammi(2)
 		"puntatore": await _puntatore(" ".join(p.slice(1)))
 		"mappa": gioco.mappa.apri_chiudi()
 		"diario": gioco.missioni.apri_chiudi()

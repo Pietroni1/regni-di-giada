@@ -54,3 +54,7 @@ Richiesta dell'autore: «rendimi il gioco provabile in tutte le sue features».
   accendere il suo mondo, guarda se ce n'è già uno in ascolto (`Solo._qualcuno_risponde`): due server sullo stesso salvataggio si cancellerebbero a vicenda.
 - **Prova**: `node tools/prove/provatutto.mjs [porta]` (15 secondi, 144 verifiche) legge i pulsanti da `pannello_prova.gd` e scrive al server i loro comandi uno per uno: un pulsante nuovo è già
   provato. Un comando che risponde «sconosciuto», «Uso:», «inesistente» e simili è un errore.
+
+## Chiudere il server su Windows (26 dicembre)
+Verificato con segnali veri: col Ctrl+C e con la X della finestra il server salva tutto e si chiude in un decimo di secondo. Le due prove che fallivano da sempre su Windows sbagliavano loro: `kill` di Node lì ammazza il processo senza avvisarlo. Ora `ingresso.mjs`
+dà al server una console sua, nascosta, e gli manda i segnali con `tools/prove/console.cs` (lo compila da sé). Un difetto vero c'era: ripartendo dalla copia di riserva `db.json` si riscriveva solo al salvataggio dopo; ora subito.

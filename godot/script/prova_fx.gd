@@ -6,6 +6,7 @@ extends Node3D
 ##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1] [--io=1 --lontano=7] [--dura=3]
 ## `--antico=1|2 --x=4000 --z=4032`: nella Cripta nello stile antico (antico.gd), al posto del prato; le coordinate devono cadere dove il terreno è a zero.
 ## `--segni=statica:1` (o frecce:4, filo:1, maturo:1) mette ai bersagli i segni delle Vie, `--pietre=5` le pietre a chi gioca.
+## `unico@sipario` (o prestito, riso, pianto, rintocco, campana_muta, pennello, schizzo, registro, mai_scritto): il potere di un pezzo unico; `--elmo=volto_omote` il copricapo di chi gioca.
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
 ## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
@@ -72,7 +73,7 @@ func _ready() -> void:
 	if _arg.has("arma"):
 		arma = String(_arg.arma)
 	_io = Entita.da_info({"id": 1, "k": "p", "n": "", "x": x0, "z": z0 - dist * 0.5, "r": 0.0, "cls": classe, "sx": String(_arg.get("sesso", "m")),
-			"kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": arma, "b": "armatura_nubi" if grado >= 4 else "corazza_lamelle"}, true)
+			"kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": arma, "b": "armatura_nubi" if grado >= 4 else "corazza_lamelle", "h": _arg.get("elmo")}, true)
 	add_child(_io)
 	if _arg.has("sella"):
 		_io.in_sella(int(_arg.sella))             # --sella=20: le tecniche a cavallo, sul destriero di quel livello
@@ -134,6 +135,9 @@ func _regia() -> void:
 			continue
 		if id == "bottino":
 			await _bottino(voce, tempi, cartella)
+			continue
+		if id == "unico":
+			await _unico(voce.get_slice("@", 1), tempi, cartella)
 			continue
 		if id in ["talismani", "onda", "livello"]:
 			await _mattone(id, float(voce.get_slice("@", 1)) if voce.contains("@") else 2.4, tempi, cartella)
@@ -210,6 +214,24 @@ func _mattone(id: String, raggio: float, tempi: Array, cartella: String) -> void
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, id, int(round(t * 1000.0))])
 	await get_tree().create_timer(1.2).timeout
+
+
+## Il potere di un pezzo unico, col messaggio che manderebbe il server.
+func _unico(u: String, tempi: Array, cartella: String) -> void:
+	var b: Entita = _bersagli[0]
+	var addosso := u in ["rintocco", "campana_muta", "mai_scritto"]
+	var m := {"u": u, "x": _io.x if addosso else b.x, "z": _io.z if addosso else b.z, "m": 6.0 if addosso else 5.0, "ms": 9000, "n": int(_arg.get("n", "1"))}
+	if u in ["riso", "pianto"]:
+		m["u"] = "due_facce"
+		m["a"] = u
+	UniciFx.potere(fx, m, _io, b)
+	var prima := 0.0
+	for t: float in tempi:
+		await get_tree().create_timer(maxf(0.001, t - prima)).timeout
+		prima = t
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, u, int(round(t * 1000.0))])
+	await get_tree().create_timer(1.6).timeout
 
 
 func _bottino(voce: String, tempi: Array, cartella: String) -> void:

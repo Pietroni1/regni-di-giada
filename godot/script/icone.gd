@@ -106,8 +106,13 @@ const SMUSSI: PackedVector2Array = [Vector2(5, 0), Vector2(95, 0), Vector2(100, 
 static var _foglio: Foglio = null
 
 
+## Gli effetti dei pezzi unici: il ritratto dell'oggetto che li dà, su un fondo del suo colore. [oggetto, tema]
+const DAGLI_OGGETTI := {"volto_prestito": ["volto_omote", "sangue"], "pianto": ["pugnali_riso", "sangue"]}
+static var _oggetti: Foglio = null
+
+
 static func ha(id: String) -> bool:
-	return MAPPA.has(id)
+	return MAPPA.has(id) or DAGLI_OGGETTI.has(id)
 
 
 ## Un foglio di ritratti: l'immagine (texture/NOME.png) e in che cella sta ognuno (dati/NOME.json).
@@ -135,8 +140,8 @@ class Foglio:
 
 ## Disegna l'icona di `id` dentro `rett`. Ritorna true se esiste un disegno proprio, false se ha usato il simbolo generico.
 static func disegna(ci: CanvasItem, id: String, rett: Rect2, spento := false) -> bool:
-	var trovato := MAPPA.has(id)
-	var voce: Array = MAPPA[id] if trovato else ["neutro", "generico"]
+	var trovato := ha(id)
+	var voce: Array = MAPPA[id] if MAPPA.has(id) else [DAGLI_OGGETTI[id][1] if trovato else "neutro", "generico"]
 	var tema: Array = TEMI[voce[0]]
 	var p := Pennello.new()
 	p.ci = ci
@@ -155,6 +160,12 @@ static func disegna(ci: CanvasItem, id: String, rett: Rect2, spento := false) ->
 		if spento:                                                                  # un velo grigio: oltre che buia, smorta
 			ci.draw_colored_polygon(SMUSSI, Color(0.13, 0.14, 0.20, 0.45))
 		p.al = 0.6
+	elif DAGLI_OGGETTI.has(id):
+		if _oggetti == null:
+			_oggetti = Foglio.new("icone_oggetti")
+		p.fondo(tema[0], tema[1], tema[2])
+		ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		ci.draw_texture_rect_region(_oggetti.immagine, Rect2(4, 4, 92, 92), _oggetti.cella(String(DAGLI_OGGETTI[id][0])), Color(0.44, 0.44, 0.50) if spento else Color.WHITE)
 	else:
 		p.fondo(tema[0], tema[1], tema[2])
 		p.disegno(String(voce[1]))

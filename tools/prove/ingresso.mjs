@@ -5,7 +5,8 @@
 // In ogni giro si contano oggetti e tael nel database: non se ne deve perdere né raddoppiare nessuno.
 // Avvia da sé un server con un database temporaneo.
 // Uso: node tools/prove/ingresso.mjs [porta] [--solo oggetti,ricariche,combattimento,sella,prova,gruppo,scambio,doppio,muto,caso,nomi,salvataggio,chiusura,riserva]
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -41,6 +42,25 @@ async function accendi() {
     server.stdout.on('data', (d) => { if (String(d).includes('server avviato')) { clearTimeout(t); ok(); } });
     server.on('exit', () => { clearTimeout(t); no(new Error('il server si è chiuso ' + errori)); });
   });
+  await attesa(300);
+}
+// Su Windows `kill` non avvisa nessuno: per sapere che cosa succede a chi chiude la finestra servono una console e un segnale veri (tools/prove/console.cs).
+const WINDOWS = process.platform === 'win32', CONSOLE = path.join(cartella, 'console.exe');
+if (WINDOWS) execFileSync(path.join(process.env.SystemRoot, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'), ['/nologo', `/out:${CONSOLE}`, path.join(RADICE, 'tools', 'prove', 'console.cs')], { windowsHide: true });
+const ascolta = () => new Promise((r) => { const s = net.connect(PORTA, '127.0.0.1'); s.once('connect', () => { s.destroy(); r(true); }); s.once('error', () => r(false)); });
+// Chiude il server come farebbe chi lo ospita, e aspetta che sia uscito davvero
+async function chiudiDavvero(segnale) {
+  if (!WINDOWS) { const fine = new Promise((r) => server.once('exit', r)); server.kill(segnale); await Promise.race([fine, attesa(4000)]); return; }
+  try { execFileSync(CONSOLE, [segnale === 'SIGINT' ? 'ctrlc' : 'x', String(serverPid)], { windowsHide: true, stdio: 'ignore' }); } catch { /* con la X si chiude anche chi l'ha premuta */ }
+  for (let i = 0; i < 60; i++) { try { process.kill(serverPid, 0); } catch { return; } await attesa(100); }
+}
+let serverPid = 0;
+// Un server con la sua console: su Windows non se ne legge l'uscita, si aspetta che risponda
+async function accendiConConsole() {
+  if (!WINDOWS) return accendi();
+  const env = { ...process.env, PORT: String(PORTA), DB_FILE: DB, PING_MS: '1000', GM_ACCOUNTS: 'conto_a,conto_b,conto_x,caso_a,caso_b' };
+  serverPid = +execFileSync(CONSOLE, ['apri', `"${process.execPath}" server/index.js`], { cwd: RADICE, env, windowsHide: true }).toString();
+  for (let i = 0; i < 100 && !(await ascolta()); i++) await attesa(200);
   await attesa(300);
 }
 const inPiedi = () => server.exitCode === null && server.signalCode === null;
@@ -437,13 +457,13 @@ await fa('salvataggio', 'Un salvataggio che non riesce', async () => {
 
 await fa('chiusura', 'Chi ospita chiude il server, o ne apre due', async () => {
   for (const [segnale, come] of [['SIGINT', 'Ctrl+C'], ['SIGHUP', 'la X della finestra (su Windows Node la riceve come SIGHUP)']]) {
+    if (WINDOWS) { await spegni(); await accendiConConsole(); }
     const c = new Cliente('conto_x'), nome = segnale === 'SIGINT' ? 'Chiudino' : 'Chiudina';
     await c.apri(segnale === 'SIGINT' ? 'register' : 'login');
     await c.entra(await c.crea(nome, 'lama', 'fenice'));
     const prima = nelDb(nome).tael;
     c.gm('/tael 5000'); await attesa(400);
-    const fine = new Promise((r) => server.once('exit', r));
-    server.kill(segnale); await Promise.race([fine, attesa(4000)]);
+    await chiudiDavvero(segnale);
     verifica(`${come}: l'ultimo mezzo minuto di gioco è salvato`, nelDb(nome).tael === prima + 5000, `tael ${nelDb(nome).tael}, erano ${prima + 5000}`);
     await accendi();
   }

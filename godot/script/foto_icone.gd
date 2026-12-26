@@ -66,7 +66,7 @@ func _posa(id: String) -> Dictionary:
 	var occhio := Vector2(0.0, -0.10)            # da che parte e quanto da sopra si guarda
 	var quanto := 1.0
 	var da := -INF                               # del bastone si vedono solo questi metri, dalla cima in giù
-	var g := clampi(int(it.get("tier", 1)), 1, 4)
+	var g := Unici.grado(it)
 	if String(it.get("type", "")) == "weapon":
 		var Forme := OggettoTerra.Forme
 		match String(it.get("wt", "sword")):
@@ -74,7 +74,7 @@ func _posa(id: String) -> Dictionary:
 				for s in [-1.0, 1.0]:
 					var p := Node3D.new()
 					n.add_child(p)
-					Forme.pugnale(p, g)
+					Forme.pugnale(p, g, s)
 					_ingrossa(p, 0.004)
 					p.rotation = Vector3(0, 0.3, 0)
 					p.basis = Basis(Vector3.BACK, -s * 0.72) * p.basis
@@ -102,7 +102,7 @@ func _posa(id: String) -> Dictionary:
 				Forme.bastone(p, g, 1.14)
 				_ingrossa(p, 0.007)
 				p.basis = Basis(Vector3.BACK, -0.72) * Basis(Vector3.UP, 0.3)
-				da = 0.66
+				da = 0.66 if g < Unici.UNICO else 1.05
 			_:
 				var p := Node3D.new()
 				n.add_child(p)
@@ -155,7 +155,8 @@ func _ingrossa(n: Node3D, quanto: float) -> void:
 ## Il riquadro dell'oggetto visto dalla camera (x e y sue), dagli spigoli dei riquadri di ogni pezzo.
 func _riquadro(n: Node3D, verso: Basis, da: float) -> Rect2:
 	var punti: Array[Vector3] = []
-	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+	var pezzi := n.find_children("*", "MeshInstance3D", true, false) + n.find_children("*", "MultiMeshInstance3D", true, false)      # (le facce e le tavolette dei pezzi unici)
+	for mi: GeometryInstance3D in pezzi:
 		var a := mi.get_aabb()
 		for k in 8:
 			punti.append(mi.global_transform * a.get_endpoint(k))
@@ -202,7 +203,7 @@ func _giro() -> void:
 		tutti = Array(String(_arg.solo).split(","))
 	for id: String in tutti:
 		var it: Dictionary = Dati.ITEMS.get(id, {})
-		var chiave := "%s%d" % [it.get("wt", "sword"), clampi(int(it.get("tier", 1)), 1, 4)] if String(it.get("type", "")) == "weapon" else id
+		var chiave := "%s%d" % [it.get("wt", "sword"), Unici.grado(it)] if String(it.get("type", "")) == "weapon" else id
 		if not chi.has(chiave):
 			chi[chiave] = fila.size()
 			fila.append(id)

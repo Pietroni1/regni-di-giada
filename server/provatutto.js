@@ -17,6 +17,7 @@
 import { ITEMS, SKILLS, CLASSES, MOBS, DUNGEON, PROVE, HORSE, UPGRADE, expToNext, MAX_LEVEL, dellaVia, radiceDi } from '../shared/data.js';
 import { BOSS_MONDO } from '../shared/altolivello.js';
 import { aspettoDi } from '../shared/aspetto.js';
+import { UNICI_DI } from '../shared/unici.js';
 import { heightAt } from '../shared/world.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -110,6 +111,24 @@ const metodi = {
         if (!Object.hasOwn(BOSS_MONDO, String(a[0]))) { this.sys(p, `Boss: ${Object.keys(BOSS_MONDO).join(', ')}.`); return true; }
         const m = this.compareBoss(a[0]);
         this.davantiA(p, m, 22);
+        return true;
+      }
+      case 'unico': {
+        // i pezzi unici di un Esattore (omote, nanashi, kotoba), o uno solo col suo id: indosso, se sono per questa classe
+        const lista = UNICI_DI['esa_' + a[0]] || (ITEMS[a[0]] && ITEMS[a[0]].unico ? [a[0]] : null);
+        if (!lista) { this.sys(p, 'Uso: /unico omote | nanashi | kotoba, oppure il nome di un pezzo (volto_omote, spada_rintocco…)'); return true; }
+        const messi = [];
+        for (const id of lista) {
+          const it = ITEMS[id];
+          if (it.wt && it.wt !== armaDi(p.cls, p.ch.via)) continue;
+          const era = p.ch.equip[it.type], libero = p.ch.inv.findIndex((s) => !s);
+          if (era && libero < 0) { this.sys(p, 'La borsa è piena.'); return true; }
+          if (era) p.ch.inv[libero] = era;
+          p.ch.equip[it.type] = Object.assign(this.pezzoUnico(id, 4), { up: 9 });
+          messi.push(it.name);
+        }
+        this.rivesti(p);
+        this.sys(p, messi.length ? `Indossi: ${messi.join(', ')}.` : 'Quell\'arma non è della tua classe.');
         return true;
       }
       case 'pioggia': {

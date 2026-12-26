@@ -292,7 +292,7 @@ class Bot {
     if (o.livello >= 5) { this.chat(`/via ${this.via}`); await this.attendi('/via', () => this.me.via === this.via); }
     // arma del livello giusto (sintassi: /item id quantità potenziamento rarità)
     const wt = ROTAZIONI[this.via].arma;
-    const arma = Object.entries(ITEMS).filter(([, it]) => it.type === 'weapon' && it.wt === wt && it.lvl <= o.livello).sort((a, b) => b[1].lvl - a[1].lvl)[0][0];
+    const arma = Object.entries(ITEMS).filter(([, it]) => it.type === 'weapon' && it.wt === wt && it.lvl <= o.livello && !it.boss).sort((a, b) => b[1].lvl - a[1].lvl)[0][0];
     if (!this.eq.weapon || this.eq.weapon.id !== arma) {
       this.chat(`/item ${arma} 1 0 0`);
       const i = await this.attendi('/item', () => { const k = this.inv.findIndex((s) => s && s.id === arma); return k >= 0 ? k + 1 : 0; });

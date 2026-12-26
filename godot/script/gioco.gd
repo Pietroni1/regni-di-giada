@@ -805,6 +805,10 @@ func _su_fx(m: Dictionary) -> void:
 				lotta.laccio(s, _tutti(m.get("a", [])))
 		"contagio":
 			ViaArco.contagio(fx, m, _tutti(m.get("a", [])))
+		"unico":
+			# il potere di un pezzo unico degli Esattori (unici_fx.gd; regole in server/unici.js)
+			UniciFx.potere(fx, m, s, d)
+			lotta.unico(m, s, d)
 		"pietre":
 			# le pietre che girano attorno a chi segue la Via della Montagna (vie_lama.gd)
 			if s != null:

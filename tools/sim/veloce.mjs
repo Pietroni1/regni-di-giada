@@ -4,6 +4,7 @@
 //   boss     un bersaglio che non si muove e in un minuto passa da tutta la vita a niente (conta per chi vive di nemici feriti)
 //   branco   cinque nemici che si difendono: caduti tutti, ne arrivano altri cinque. Danni utili al secondo, vita persa, cure
 // Uso: node tools/sim/veloce.mjs [--livello 45] [--modo boss|branco|tutti] [--vie a,b] [--ripeti 6] [--secondi 60] [--dettagli]
+//      --pezzi id,id li indossa (i pezzi unici: shared/unici.js; le armi solo a chi le sa usare) · --spenti: gli stessi pezzi, coi poteri che tacciono
 //      --radice DIR misura un'altra copia del gioco · --rotazioni FILE con rotazioni sue (per confrontarsi con una versione di prima)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,18 +34,20 @@ mondo.initNpcs = mondo.initSpawns = () => {};
 for (const e of [...mondo.ents.values()]) if (e.kind === 'mob') mondo.remove(e);
 mondo.spawners.length = 0; mondo.tickBranchi = () => {};
 const fx = mondo.fx.bind(mondo);
+if (A.includes('--spenti')) mondo.haPotere = () => false;
 let conta = null;
 mondo.fx = (e, m) => { if (conta) conta(m); return fx(e, m); };
 
 function nasce(via) {
   const cls = D.VIE[via].cls, c = CLASSES[cls], R = ROTAZIONI[via], ch = newCharacter('B' + via, cls, 'fenice');
   Object.assign(ch, { id: 5000 + sorte % 1e6, lvl: L, via, x: X, z: Z });
-  const arma = Object.entries(ITEMS).filter(([, it]) => it.type === 'weapon' && it.wt === R.arma && it.lvl <= L).sort((a, b) => b[1].lvl - a[1].lvl)[0][0];
+  const arma = Object.entries(ITEMS).filter(([, it]) => it.type === 'weapon' && it.wt === R.arma && it.lvl <= L && !it.boss).sort((a, b) => b[1].lvl - a[1].lvl)[0][0];
   ch.equip.weapon = { id: arma, n: 1, up: 0, r: 0, b: [], s: [], fs: 0 };
   for (const k of ['body', 'head', 'feet']) {
-    const pz = Object.entries(ITEMS).filter(([, it]) => it.type === k && it.lvl <= L).sort((a, b) => b[1].lvl - a[1].lvl)[0];
+    const pz = Object.entries(ITEMS).filter(([, it]) => it.type === k && it.lvl <= L && !it.boss).sort((a, b) => b[1].lvl - a[1].lvl)[0];
     ch.equip[k] = pz ? { id: pz[0], n: 1, up: 0, r: 0, b: [], s: [], fs: 0 } : null;
   }
+  for (const id of (arg('pezzi', '') || '').split(',').filter((q) => q && (!ITEMS[q].wt || ITEMS[q].wt === R.arma))) ch.equip[ITEMS[id].type] = { id, n: 1, up: 0, r: 0, b: [], s: [], fs: 0 };
   const prim = c.primary === 'dex' ? 'dex' : c.primary === 'int' ? 'int' : 'str', quota = R.vitalita ?? 1 / 3;
   for (let i = 0, vit = 0; i < (L - 1) * 3; i++) {
     const inVit = (vit + 1) / (i + 1) <= quota + 1e-9;

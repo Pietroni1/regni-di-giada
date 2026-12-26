@@ -351,6 +351,31 @@ func riportato(chi: Entita) -> void:
 	_metti(0.1, "terra_ossa", chi, _io(chi), -2.0, 0.8)
 
 
+## I poteri dei pezzi unici: [quando, suono, volume, intonazione].
+const UNICI := {
+	"prestito": [[0.0, "ombra_passo", -8.0, 0.75], [0.5, "raccoglie", -5.0, 0.8]],
+	"riso": [[0.0, "su_legno", -4.0, 1.5], [0.12, "su_legno", -6.0, 1.7]],
+	"pianto": [[0.0, "su_legno", -5.0, 0.7], [0.10, "taglio", -7.0, 0.8]],
+	"sipario": [[0.0, "su_legno", 0.0, 1.25], [0.13, "su_legno", 0.0, 1.25], [0.20, "vortice", -4.0, 0.7], [0.24, "scossa", -5.0, 0.8]],
+	"rintocco": [[0.10, "bronzo", 1.0, 0.72], [0.14, "scossa", -6.0, 0.9]],
+	"campana_muta": [[0.10, "bronzo", -1.0, 1.0], [0.16, "scudo", -4.0, 0.9]],
+	"pennello": [[0.0, "ventaglio", -7.0, 0.7], [0.08, "su_legno", -5.0, 1.1]],
+	"schizzo": [[0.0, "su_legno", -2.0, 0.8], [0.03, "marchio_scoppia", -6.0, 0.6]],
+	"registro": [[0.0, "ventaglio", -5.0, 0.8], [0.45, "su_legno", -3.0, 1.0]],
+	"mai_scritto": [[0.0, "ombra_passo", 0.0, 0.6], [0.22, "esecuzione", -4.0, 0.7], [0.24, "su_legno", 1.0, 0.7]],
+}
+func unico(m: Dictionary, s: Entita, d: Entita) -> void:
+	var quale := String(m.get("u", ""))
+	if quale == "due_facce":
+		quale = String(m.get("a", "riso"))
+	var chi := s if s != null else d
+	if chi == null:
+		return
+	var punto := d.petto() if d != null and quale in ["pianto", "sipario", "pennello", "schizzo"] else _io(chi)
+	for v: Array in UNICI.get(quale, []):
+		_metti(float(v[0]), String(v[1]), chi, punto, float(v[2]), float(v[3]))
+
+
 ## Il laccio dell'Ala di Vento è scattato.
 func laccio(s: Entita, presi: Array) -> void:
 	if not presi.is_empty():

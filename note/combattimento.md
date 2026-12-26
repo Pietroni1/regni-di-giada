@@ -328,6 +328,7 @@ una mossa. Ora di comune restano **interruzione, scatto e aura**; colpi base, fi
 - **Prove**: `node tools/prove/vie.mjs` (69 verifiche, un secondo, senza porte). `incursioni.mjs` vuole i personaggi veri (`DB_ARG=--veri`).
 - **Misure** (livello 45; fra parentesi com'era prima). Danni al secondo su un boss / su branchi di cinque, con `veloce`: Fulmine 2015/3322 (2094/3606), Montagna 1335/2687 (1420/2684), Pugnali 2332/3776 (2307/3210), Arco 2110/3196 (2229/2800),
   Messe 1959/4294 (1960/3098), Salasso 1901/3541 (1967/2959), Ossario 2190/3023 (2212/3465), Trapasso 1243/1927 (1299/1936). La Messe sui branchi è alta perché le teste cadono prima: nel farming vero non si vede.
-  Uccisioni al minuto, terre di mezzo a livello 12: Fulmine 64 (54), Montagna 57 (47), Pugnali 55 (58), Arco 58 (54), Messe 52 (53), Salasso 56 (57), Ossario 60 (55); Distesa a livello 43: 55 (52), 49 (43), 38 (44), 45 (40), 42 (53), 49 (50), 44 (51).
+  Uccisioni al minuto, terre di mezzo a livello 12: Fulmine 64 (54), Montagna 57 (47), Pugnali 55 (58), Arco 58 (54), Messe 52 (53), Salasso 56 (57), Ossario 60 (55); Distesa a livello 43: 55 (52), 49 (43), 42 (44), 45 (40), 47 (48), 49 (50), 44 (51).
   Colosso Ardente in tre: 109-150 s. Omote in tre: 242 s con due danni e un Ossario, 529 s con Montagna, Salasso e Trapasso. Giardino +4: 2:43 e 4:13, nessun caduto.
-- **Da tenere d'occhio**: Messe e Pugnali nella Distesa uccidono un quinto in meno di prima (il bot non sa aspettare che il branco maturi, né scegliere chi avvelenare: una persona sì, ma non l'ha ancora provato nessuno).
+- **Una misura di farming da sola non dice niente**: da un giro all'altro cambia anche del 15% (Messe: 42, 44, 47, 56). Messe e Pugnali sembravano calate di un quinto; con quattro misure a testa sono pari a prima. Almeno tre, e si guarda
+  l'esperienza al minuto, che balla meno delle uccisioni.

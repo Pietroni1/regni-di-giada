@@ -76,6 +76,7 @@ var _scie: Array = []
 var _piedi: PiediDritti = null
 var _tiro := 0.0
 var _tipo_arma := ""
+var _tema_arma := ""                     # il tipo per i colori: con `_u` in fondo se l'arma è unica (Equip.STILE_DI)
 var _tween_tiro: Tween = null
 var _posa: SkeletonModifier3D = null    # chiude le dita sull'arma, ruota il polso, piega il gomito (posa_arma.gd)
 var _albero: AnimationTree = null      # solo umani: movimento sotto, colpi sulla parte alta del corpo
@@ -700,6 +701,7 @@ func _sfera(genitore: Node3D, pos: Vector3, raggio: float, m: Material, scala :=
 func _metti_arma(tipo: String, grado: int) -> void:
 	armi = Equip.metti(scheletro, tipo, grado)
 	_tipo_arma = tipo
+	_tema_arma = tipo + "_u" if grado >= Unici.UNICO and Equip.STILE_DI.has(tipo + "_u") else tipo
 	_posa = PosaArmaScript.new()
 	_posa.braccia = Equip.POSE.get(tipo, {}).duplicate(true)
 	_posa.prima = _dopo_animazione
@@ -715,7 +717,7 @@ func _metti_arma(tipo: String, grado: int) -> void:
 			break          # l'arco non fende: niente scia (era un velo bianco attorno a chi tira)
 		var sc := Equip.Scia.new()
 		sc.arma = a
-		sc.colore = Equip.SCIA_DI.get(tipo, Color(0.72, 0.86, 1.0))
+		sc.colore = Equip.SCIA_DI.get(_tema_arma, Color(0.72, 0.86, 1.0))
 		add_child(sc)
 		_scie.append(sc)
 
@@ -765,11 +767,11 @@ func tira_arco() -> void:
 
 ## Effetti per livello di potenziamento e rarità: wu/wr dell'arma, bu/br dell'armatura. mio = è il proprio personaggio.
 func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
-	var l := Equip.tema(_tipo_arma, wu)
+	var l := Equip.tema(_tema_arma, wu)
 	for a in armi:
-		Equip.effetti_arma(a, wu, wr, mio, _tipo_arma)
+		Equip.effetti_arma(a, wu, wr, mio, _tema_arma)
 	for sc in _scie:
-		(sc as Equip.Scia).colore = l.c1.lightened(0.15) if not l.is_empty() else Equip.SCIA_DI.get(_tipo_arma, Color(0.72, 0.86, 1.0))
+		(sc as Equip.Scia).colore = l.c1.lightened(0.15) if not l.is_empty() else Equip.SCIA_DI.get(_tema_arma, Color(0.72, 0.86, 1.0))
 	Equip.aura_armatura(self, bu, br, _tipo_arma)
 
 

@@ -164,6 +164,8 @@ static func scheda(s, azione := "", prezzo := true) -> Control:
 	var sotto: Array = []
 	if da_indossare(s) or rarita(s) > 0:
 		sotto.append(IconeOggetti.nome_rarita(rarita(s)))
+	if it.get("unico", false):
+		sotto.append("pezzo unico")
 	if genere(s) != "":
 		sotto.append(genere(s))
 	if da_indossare(s):
@@ -209,6 +211,11 @@ static func scheda(s, azione := "", prezzo := true) -> Control:
 			else:
 				var gi: Dictionary = Dati.ITEMS.get(String(gemma), {})
 				v.add_child(_segnata("%s:  %s" % [gi.get("name", gemma), effetto_gemma(String(gemma))], IconeOggetti.colore_oggetto(gi).lerp(Color.WHITE, 0.45)))
+	if it.get("dono") is Array:                  # i pezzi unici degli Esattori: il nome del loro potere e che cosa fa
+		v.add_child(Stile.scritta(String(it.dono[0]), 19, Stile.ORO if "ORO" in Stile else Color(1.0, 0.80, 0.42)))
+		var dn := Stile.testo(String(it.dono[1]), 16, Color(1.0, 0.90, 0.70))
+		dn.custom_minimum_size.x = 290
+		v.add_child(dn)
 	if it.has("desc"):
 		var d := Stile.testo(String(it.desc), 16, Stile.TESTO_2)
 		d.custom_minimum_size.x = 290

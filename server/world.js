@@ -23,6 +23,7 @@ import { installaLuoghi } from './luoghi.js';
 import { installaMischia } from './mischia.js';
 import { installaServi } from './servi.js';
 import { installaVie, grosso } from './vie.js';
+import { installaUnici } from './unici.js';
 import { installaIncursioni } from './incursioni.js';
 import { installaProvaTutto } from './provatutto.js';
 
@@ -583,6 +584,7 @@ export class World {
     }
     for (const k in g) g[k] = Math.round(g[k] * 10) / 10;
     p.gear = g;
+    p.poteri = this.poteriDi(p);                  // i pezzi unici degli Esattori (server/unici.js)
     const b = this.buffTotals(p);
     const prim = c.primary === 'dex' ? s.dex : s.str;
     const sec = c.primary === 'dex' ? s.str : s.dex;
@@ -790,7 +792,7 @@ export class World {
         else if (sk.segue === 'bersaglio') { const b = this.ents.get(w.tid); if (b && this.canAttack(p, b)) { w.x = b.x; w.z = b.z; } }
         const list = rad ? this.hostilesAround(p, w.x, w.z, rad) : [this.ents.get(w.tid)].filter(e => this.canAttack(p, e));
         for (const e of list) {
-          for (let i = 0; i < (rad ? 1 : (sk.hits || 1)); i++) if (this.canAttack(p, e)) this.hit(p, e, w.dmg * (1 + (this.vulnFrom(e, p) + this.viaPct(p, sk, e)) / 100), { sk: w.sid, aoe: rad > 0, i, post: w.post, mozza: sk.mozza && w.ultima && !grosso(e) && this.maturo(p, e) });
+          for (let i = 0; i < (rad ? 1 : (sk.hits || 1)); i++) if (this.canAttack(p, e)) this.hit(p, e, w.dmg * (1 + (this.vulnFrom(e, p) + this.viaPct(p, sk, e) + this.unicoPct(p, e)) / 100), { sk: w.sid, aoe: rad > 0, i, post: w.post, mozza: sk.mozza && w.ultima && !grosso(e) && this.maturo(p, e) });
           if (sk.marca && sk.cls === p.cls) this.mettiMarchi(p, e, sk.marca, this.lvlOf(p, w.sid) || 1);
         }
         if (sk.via) this.viaOndata(p, w, sk, list.length);
@@ -1097,6 +1099,8 @@ export class World {
     if (tgt.kind === 'player' && !tgt.dead) this.viaColpito(tgt, src, m.dmg, m.ab || 0);
     if (opts.post > 0 && tgt.postMax) this.colpisciPostura(tgt, opts.post);
     if (src.kind === 'player' && src.lifesteal && m.dmg > 0 && !src.dead) this.heal(src, m.dmg * src.lifesteal / 100, 'silent');
+    if (src.kind === 'player') this.unicoColpo(src, tgt, { crit, dmg: m.dmg }, opts);
+    if (tgt.kind === 'player' && !tgt.dead) this.unicoSubito(tgt, src, m.dmg + (m.ab || 0));
     return { crit, dmg: m.dmg };
   }
 
@@ -1133,14 +1137,14 @@ export class World {
       if (tgt.d.stone && tgt.hp > 0) this.stoneWaves(tgt, src);
       if (tgt.hp <= 0) this.mobDie(tgt, src);
     } else if (tgt.kind === 'player') {
-      if (tgt.dead) return;
+      if (tgt.dead || tgt.salvoFino > NOW()) return;
       tgt.hp = Math.max(tgt.immortale ? 1 : 0, tgt.hp - dmg);   // immortale: /immortale, per guardare i boss con calma
       tgt.lastCombat = NOW();
       if (tgt.rtype === 'ira' && dmg > 0) tgt.res = Math.min(tgt.rmax, tgt.res + dmg / tgt.maxHp * 60);
       tgt.resDirty = true;
       this.touch(tgt);
       if (src.kind === 'player') src.lastCombat = NOW();
-      if (tgt.hp <= 0) this.playerDie(tgt, src);
+      if (tgt.hp <= 0 && !this.unicoSalva(tgt)) this.playerDie(tgt, src);
     }
   }
 
@@ -1222,6 +1226,7 @@ export class World {
     if (killer && killer.kind === 'player') this.giveRes(killer, BONUS_RISORSA.kill);
     this.uccisione(m, killer);
     this.viaMorte(m, killer);
+    this.unicoMorte(m, killer);
     m.hp = 0; m.removeAt = NOW() + 2500; this.touch(m);
     this.fx(m, { k: 'die', d: m.id });
     const d = m.d;
@@ -1762,7 +1767,7 @@ export class World {
       if (sk.bonusVs && tgt.dots.some(d => d.src === p.id && d.sid === sk.bonusVs.dot)) pct += sk.bonusVs.dmg;
       // Vie
       if (mae.distanza && dist(p, tgt) > mae.distanza.m) pct += mae.distanza.pct;
-      pct += this.viaPct(p, sk, tgt);
+      pct += this.viaPct(p, sk, tgt) + this.unicoPct(p, tgt);
       if (pietre) pct += sk.sbatte.pct * pietre;
       return pct;
     };
@@ -2021,6 +2026,7 @@ export class World {
     if (sk.ruolo === 'accumulo') {
       if (mae.critPts && crit) p.pts = Math.min(PTS_MAX, p.pts + mae.critPts);
       p.ultimoBase = sid;
+      this.unicoBase(p);
       // a volte un colpo base apre un'Occasione: il prossimo finale è gratuito e a Concentrazione piena
       if (colpiti.size && Math.random() * 100 < (cls.occasionePct || COMBAT.occasionePct) * peso) this.addBuff(p, 'occasione', 1);
     }
@@ -2671,7 +2677,7 @@ export class World {
         const r = clamp(parseInt(a[3], 10) || 0, 0, 4);
         let left = 0;
         if (ITEMS[id].stack) left = this.addItem(p, id, n);
-        else for (let k = 0; k < n; k++) left += this.addItem(p, id, 1, up, makeEquip(id, r, up));
+        else for (let k = 0; k < n; k++) { const it = ITEMS[id].fissi ? this.pezzoUnico(id, r) : makeEquip(id, r, up); it.up = up; left += this.addItem(p, id, 1, up, it); }
         return sys(left ? 'Inventario pieno.' : `Ricevuto: ${ITEMS[id].name} x${n}${up ? ' +' + up : ''}${r ? ' (' + RARITIES[r].name + ')' : ''}`);
       }
       case 'level': {
@@ -3176,5 +3182,6 @@ installaLuoghi(World);
 installaMischia(World);
 installaServi(World);
 installaVie(World);
+installaUnici(World);
 installaIncursioni(World);
 installaProvaTutto(World, makeEquip);
