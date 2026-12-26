@@ -134,7 +134,7 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
   `tools/effetti/` forme scolpite da codice: quelle di luce (mani, armi, drago), le statue, le rocce, le rovine, gli arrivi, i corvi · `tools/banco/` foto, client e server di prova.
 
 ## Come si lavora
-- Dopo **ogni** ritocco: `tools/banco/sintassi.sh [script.gd …]` per gli script (4 s), `tools/banco/shader.sh [nome …]` per gli shader (5-10 s:
+- Dopo **ogni** ritocco: `tools/banco/sintassi.sh [script.gd …]` per gli script (4 s), `tools/banco/shader.sh [nome …]` per gli shader (su Windows `shader_veloce.sh`, e per le foto senza scheda `scena_win.sh`; 5-10 s:
   `--headless` non li compila). Dopo una classe nuova (`class_name`) `tools/banco/classi.sh`; dopo file nuovi (immagini, modelli, shader)
   `tools/banco/importa.sh`.
 - Dopo aver toccato `shared/`: `npm run godot:dati` (i dati del client) e riavviare il server. Se cambiano terreno, villaggi, luoghi o piante si

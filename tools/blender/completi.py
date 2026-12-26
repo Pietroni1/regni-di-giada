@@ -1273,15 +1273,15 @@ class Sarto:
             mat.node_tree.links.new(nodo.outputs['Color'], ingresso['B_Color'])
             mat.node_tree.links.new(next(o for o in mix.outputs if o.identifier == 'Result_Color'), bsdf.inputs['Base Color'])
             # lamelle: lacca su ferro (poco metallica, altrimenti il cielo le tinge di azzurro)
-            bsdf.inputs['Metallic'].default_value = {'bordo': 0.75, 'piastre': 0.5, 'lamelle': 0.22}.get(parte, 0.0)
-            bsdf.inputs['Roughness'].default_value = {'bordo': 0.3, 'piastre': 0.4, 'lamelle': 0.42, 'grani': 0.45, 'gemma': 0.15, 'cuoio': 0.7}.get(parte, 0.9)
+            bsdf.inputs['Metallic'].default_value = {'bordo': 0.75, 'acciaio': 0.8, 'piastre': 0.5, 'lamelle': 0.22}.get(parte, 0.0)
+            bsdf.inputs['Roughness'].default_value = {'bordo': 0.3, 'acciaio': 0.24, 'piastre': 0.4, 'lamelle': 0.42, 'grani': 0.45, 'gemma': 0.15, 'cuoio': 0.7}.get(parte, 0.9)
             if parte == 'gemma':
                 bsdf.inputs['Emission Color'].default_value = (*col, 1)
                 bsdf.inputs['Emission Strength'].default_value = 2.0
             me.materials.append(mat)
             for p in me.polygons:
                 p.use_smooth = True
-            if parte in ('piastre', 'lamelle', 'bordo', 'gemma'):
+            if parte in ('piastre', 'lamelle', 'bordo', 'acciaio', 'gemma'):
                 try:
                     me.set_sharp_from_angle(angle=math.radians(50))      # spigoli vivi solo sui pezzi duri
                 except Exception:

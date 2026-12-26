@@ -220,7 +220,7 @@ console.log('Via del Trapasso');
   verifica('quello che gli fai cura il più ferito', am.hp > prima + am.maxHp * 0.01, `+${Math.round(am.hp - prima)}`);
   prima = am.hp; am.crit = 0; mondo.hit(am, l[0], 2000, {}); const legato = am.hp - prima; prima = am.hp; mondo.hit(am, l[1], 2000, {});
   verifica('quello che gli fanno i compagni cura loro (e solo sui legati)', legato > 0 && am.hp === prima, `+${Math.round(legato)}`);
-  usa(p, 'rete_anime', l[2].id); usa(p, 'filo_anime', l[3].id);
+  usa(p, 'corteo_perduti', l[2].id); usa(p, 'filo_anime', l[3].id);
   verifica('al più tre fili insieme', mondo.quantiFili(p) === 3);
   p.hp = 1; am.hp = 1; p.pts = 0; let q0 = p.hp; prima = am.hp; usa(p, 'trasfusione', am.id);
   const suo = am.hp - prima, altri = p.hp - q0;
@@ -248,6 +248,16 @@ console.log('Cambiare Via');
   const maestro = [...mondo.ents.values()].find((e) => e.kind === 'npc' && e.role === 'maestro'); p.x = maestro.x + 1; p.z = maestro.z + 1; p.lastCombat = 0; mondo.onVia(p, 'fulmine');
   verifica('dal Maestro sì, e la barra resta in ordine', p.ch.via === 'fulmine' && barra() === 'cerchio_saette folgorata carica lama_tuono cavalca_fulmine risveglio_drago grido_guerra - ginseng_g -', barra());
   verifica('coi livelli di prima', mondo.lvlOf(p, 'folgorata') === 8 && mondo.lvlOf(p, 'cavalca_fulmine') === 6 && mondo.lvlOf(p, 'colpo_roccia') === 0);
+}
+{
+  const ch = newCharacter('Annodata', 'negromante', 'drago');
+  Object.assign(ch, { id: conta++, lvl: 40, via: 'trapasso', x: X, z: Z, skills: { filo_anime: 5, rete_anime: 9 } });
+  ch.qb = ch.qb.map((q, i) => (i === 1 ? { k: 's', id: 'rete_anime' } : q));
+  ch.equip.head = { id: 'elmo_drago', up: 12, r: 3 };
+  const p = mondo.addPlayer({ send() {} }, ch), i = mondo.info(p);
+  verifica("chi aveva la Rete d'Anime ritrova il Corteo dei Perduti, col livello e al suo posto", mondo.lvlOf(p, 'corteo_perduti') === 9 && p.ch.qb[1]?.id === 'corteo_perduti', p.ch.qb.map((q) => (q ? q.id : '-')).join(' '));
+  verifica('del copricapo si sa anche quanto è potenziato', i.h === 'elmo_drago' && i.hu === 12 && i.hr === 3);
+  esce(p);
 }
 fs.rmSync(cartella, { recursive: true, force: true });
 console.log(`\n${fatte - fallite}/${fatte} verifiche riuscite`);

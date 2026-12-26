@@ -84,7 +84,7 @@ const TECNICHE := {
 	"eruzione_ossa": [[0.05, "terra_ossa", -1.0, "lui", 1.0], [0.16, "ossa", -3.0, "lui", 0.9]],
 	"evoca_servi": [[0.04, "terra", -6.0, "io", 1.1], [0.10, "urlo_teschio", -9.0, "io", 0.8]],
 	"filo_anime": [[0.04, "osso_vola", -2.0, "io", 1.15], [0.16, "urlo_teschio", -9.0, "lui", 1.2]],
-	"rete_anime": [[0.08, "ventaglio", -5.0, "lui", 0.8], [0.28, "urlo_teschio", -5.0, "lui", 0.95]],
+	"corteo_perduti": [[0.02, "terra_ossa", -10.0, "lui", 0.8], [0.06, "ombra_passo", -5.0, "lui", 0.72], [0.36, "urlo_teschio", -6.0, "lui", 0.78], [0.62, "ombra_passo", -9.0, "lui", 0.62]],
 	"trasfusione": [[0.25, "sangue_cura", 2.0, "lui", 1.0]],
 	"gabbia_ossa": [[0.06, "gabbia", 0.0, "lui", 1.0]],
 	"dardi_ossa": [[0.04, "osso_vola", 0.0, "io", 1.05], [0.12, "osso_vola", -3.0, "io", 1.18]],
@@ -121,7 +121,7 @@ const ARRIVO := {
 	"uncino": [0.11, 0.0, "", -3.5, -5.5], "decapitazione": [0.13, 0.0, "", 1.0, -2.0], "luna_sangue": [0.0, 34.0, "falce_colpo", -1.5, -4.5], "grande_messe": [0.10, 0.0, "", -5.0, -5.0],
 	"solco": [0.20, 0.0, "", -4.5, -6.5], "zoccoli_pira": [0.10, 0.0, "", -8.0, -8.0], "calata_boia": [0.34, 0.0, "", -4.0, -5.0], "ruota_falci": [0.10, 0.0, "", -5.0, -7.0],
 	"dardo_osso": [0.0, 34.0, "ossa", -2.0, -5.5], "teschio_urlante": [0.30, 0.0, "", -30.0, -8.0], "lancia_osso": [0.14, 0.0, "ossa", -5.0, -3.0], "fauci_tomba": [0.24, 0.0, "", -30.0, -3.0],
-	"evoca_servi": [0.20, 0.0, "", -30.0, -11.0], "punta_osso": [0.0, 34.0, "ossa", -2.0, -5.5], "eruzione_ossa": [0.08, 0.0, "ossa", -5.0, -6.0], "filo_anime": [0.0, 34.0, "", -30.0, -7.0], "rete_anime": [0.28, 0.0, "", -30.0, -9.0], "traghettatore": [0.05, 0.0, "", -30.0, -9.0], "mano_sepolta": [0.18, 0.0, "", -30.0, -10.0], "signore_ossa": [0.27, 0.0, "", -30.0, -7.0],
+	"evoca_servi": [0.20, 0.0, "", -30.0, -11.0], "punta_osso": [0.0, 34.0, "ossa", -2.0, -5.5], "eruzione_ossa": [0.08, 0.0, "ossa", -5.0, -6.0], "filo_anime": [0.0, 34.0, "", -30.0, -7.0], "corteo_perduti": [0.40, 0.0, "", -30.0, -9.0], "traghettatore": [0.05, 0.0, "", -30.0, -9.0], "mano_sepolta": [0.18, 0.0, "", -30.0, -10.0], "signore_ossa": [0.27, 0.0, "", -30.0, -7.0],
 	"dardi_ossa": [0.02, 34.0, "ossa", -3.0, -5.5], "teschio_cometa": [0.42, 0.0, "", -30.0, -5.5], "pioggia_ossa": [0.20, 0.0, "ossa", -7.0, -5.0],
 }
 const ARRIVO_ARCO := {

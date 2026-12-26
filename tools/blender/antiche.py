@@ -273,47 +273,6 @@ def lama(S, T, g):
             spunzone(S, C, c + v * 0.05 * u, c + v * (0.46 - 0.05 * abs(k - 2)) * u, 0.034, fe, CORPO)
 
 
-def lama_elmo(S, T, g):
-    u = S.u
-    C = f'lama_ae{g}'
-    fe = [0, FERRO, FERRO, (0.070, 0.066, 0.070), FERRO_NERO][g]
-    bo = RUGGINE if g == 1 else BRONZO_V
-    z_o = T.zf - 0.052 * u
-    AV = Vector((0, -1, 0))
-    if g == 1:                                                         # una cuffia di ferro col nasale
-        rag = _raggio_elmo(T, 0.014 * u)
-        _calotta(S, T, C, 'piastre', fe, rag, T.zf + 0.012 * u, T.cima.z + 0.03 * u, aguzza=True)
-        _fascia_testa(S, T, C, 'bordo', bo, T.zf + 0.018 * u, 0.034, cala=0.0, stacco=0.018, spessore=0.006)
-        S.lama(C, 'piastre', T.p(0, T.zf + 0.02 * u, 0.020 * u), T.p(0, T.zf - 0.085 * u, 0.026 * u), 0.034 * u, AV, spessore=0.006 * u, colore=fe, pesi=PT, n=4, forma=lambda t: 0.8 + 0.4 * t)
-        return
-    rag, cima = _elmo_chiuso(S, T, C, 'piastre', fe, 0.019 * u, punta=[0, 0, 0.0, 0.03, 0.02][g] * u, becco=[0, 0, 0.0, 0.030, 0.0][g] * u)
-    for s in (1, -1):                                                  # la feritoia
-        for k in range(3):
-            a0, a1 = s * 15 * k, s * 15 * (k + 1)
-            q0 = Vector((0, T.cy, z_o + 0.002 * u * k)) + T.n(a0) * (rag(a0, z_o) + 0.004 * u)
-            q1 = Vector((0, T.cy, z_o + 0.004 * u * (k + 1))) + T.n(a1) * (rag(a1, z_o) + 0.004 * u)
-            S.lama(C, 'gemma' if g >= 3 else 'cuoio', q0, q1, 0.020 * u, T.n((a0 + a1) / 2), spessore=0.003 * u, colore=BRACE_R if g >= 3 else (0.004, 0.003, 0.003), pesi=PT, n=3, forma=lambda t: 1.0)
-    if g == 2:                                                         # un secchio di ferro con la croce di bronzo
-        for z0, z1, w in ((T.zf + 0.06 * u, T.z_collo + 0.03 * u, 0.026),):
-            S.lama(C, 'bordo', Vector((0, T.cy, z0)) + T.n(0) * (rag(0, z0) + 0.004 * u), Vector((0, T.cy, z1)) + T.n(0) * (rag(0, z1) + 0.006 * u), w * u, AV, spessore=0.006 * u, colore=bo, pesi=PT, n=4, forma=lambda t: 1.0)
-        for k in range(5):
-            spunzone(S, C, cima + Vector((0, (0.10 - 0.05 * k), -0.012 * abs(k - 2))) * u, cima + Vector((0, 0.13 - 0.055 * k, 0.075 - 0.012 * abs(k - 2))) * u, 0.018, bo, PT, parte='bordo')
-        return
-    for s in (1, -1):                                                  # le corna: di toro, poi più grandi della testa
-        base = Vector((0, T.cy, T.zf + 0.035 * u)) + T.n(s * 80) * (rag(s * 80, T.zf + 0.035 * u) - 0.008 * u)
-        if g == 3:
-            corna(S, C, base, s, 0.034, OSSO, [(0, 0, 0), (0.09, 0.02, 0.01), (0.15, 0.0, 0.08), (0.14, -0.04, 0.18)], parte='osso')
-        else:
-            corna(S, C, base, s, 0.044, OSSO, [(0, 0, 0), (0.12, 0.05, 0.02), (0.23, 0.04, 0.12), (0.24, -0.03, 0.27), (0.17, -0.08, 0.38)], parte='osso')
-            corna(S, C, base + Vector((0, 0.02, -0.07)) * u, s, 0.024, OSSO, [(0, 0, 0), (0.07, 0.03, -0.02), (0.12, 0.0, 0.03), (0.13, -0.05, 0.09)], parte='osso')
-    if g == 4:                                                         # la faccia è un teschio, la corona è di ferro
-        osso(S, C, 'teschio', Vector((0, T.cy, T.zf - 0.020 * u)) + T.n(0) * (rag(0, T.zf - 0.04 * u) - 0.060 * u), (1.10, 1.05, 1.12), None, PT, occhi=BRACE_R)
-        for k in range(-3, 4):
-            fa = k * 24
-            b = Vector((0, T.cy, T.zf + 0.075 * u)) + T.n(fa) * (rag(fa, T.zf + 0.05 * u) + 0.002 * u)
-            spunzone(S, C, b, b + (T.n(fa) * 0.35 + SU) * (0.15 - 0.014 * abs(k)) * u, 0.022, bo, PT, parte='bordo')
-
-
 # ------------------------------------------------------------------ OMBRA: cuoio nero, lame ricurve, un'ala sola
 def ombra(S, T, g):
     u, zv, zc, zp, zci = _zone(S)
@@ -374,34 +333,6 @@ def ombra(S, T, g):
         _maschera(S, C, 'stoffa2')
         p, n = _sul_busto(S, zp, -90, 0.052 * u)
         osso(S, C, 'teschio_corvo', p + Vector((0, 0.01, 0.04)) * u, 0.62, _verso(Vector((0, -1, 0.15)), Vector((0, -0.25, -1))), CORPO, colore=(0.10, 0.085, 0.08), occhi=BRACE_R)
-
-
-def ombra_elmo(S, T, g):
-    u = S.u
-    C = f'ombra_ae{g}'
-    z_o = T.zf - 0.052 * u
-    fe = FERRO_NERO
-    if g == 1:
-        _fascia_testa(S, T, C, 'fascia', (1, 1, 1), T.zf + 0.012 * u, 0.05, cala=0.03, stacco=0.010)
-        _maschera(S, C, 'stoffa2')
-        return
-    _cappuccio(S, T, C, 'stoffa', (1, 1, 1), 0.020 * u, punta=(0.03 + 0.02 * g) * u, indietro=0.07 * u)
-    _maschera(S, C, 'fascia')
-    if g >= 3:                                                         # la mezza maschera di ferro coi denti
-        rag = _raggio_elmo(T, 0.013 * u, 0.018 * u)
-        righe = []
-        for k in range(5):
-            z = T.zf - (0.075 + 0.020 * k) * u
-            righe.append([Vector((0, T.cy, z)) + T.n(fa) * rag(fa, z) for fa in range(-64, 65, 16)])
-        S.griglia(C, 'piastre', righe, fe, spessore=0.005 * u, pesi=PT, fuori=lambda p: Vector(p) - Vector((0, T.cy, p.z)))
-        for fa in (-42, -28, -14, 0, 14, 28, 42):
-            q = Vector((0, T.cy, T.zf - 0.108 * u)) + T.n(fa) * (rag(fa, T.zf - 0.108 * u) + 0.004 * u)
-            spunzone(S, C, q, q + (T.n(fa) * 0.3 + SU * (1 if (fa // 14) % 2 else -1)) * 0.036 * u, 0.010, OSSO, PT, parte='osso')
-    _occhi_accesi(S, T, C, z_o, BRACE_R)
-    if g == 4:
-        for s in (1, -1):
-            corna(S, C, T.p(s * 34, T.zf + 0.055 * u, 0.020 * u), s, 0.026, fe, [(0, 0, 0), (0.04, -0.05, 0.05), (0.08, -0.05, 0.14), (0.07, 0.01, 0.24)])
-            corna(S, C, T.p(s * 60, T.zf + 0.045 * u, 0.020 * u), s, 0.018, fe, [(0, 0, 0), (0.05, -0.01, 0.03), (0.10, 0.0, 0.10)])
 
 
 # ------------------------------------------------------------------ MIETITORE: braccia nude, costole addosso, corvi
@@ -491,29 +422,6 @@ def mietitore(S, T, g):
             osso(S, C, 'teschio', p, 0.98, _verso(Vector((0, -0.10, 1)), AVANTI), CORPO, occhi=BRACE_R)
             q, d, su, av = _spalla(info, 'L', 0.06, 0.060, u)
             osso(S, C, 'teschio', q, 1.05, _verso(su * 0.92 + d * 0.30, d * 0.62 + AVANTI * 0.85), _pesi_spalla('L'), occhi=BRACE_R)
-
-
-def mietitore_elmo(S, T, g):
-    u = S.u
-    C = f'mietitore_ae{g}'
-    AV = Vector((0, -1, 0))
-    _cappuccio(S, T, C, 'stoffa', (1, 1, 1), 0.024 * u, punta=(0.02 + 0.030 * g) * u, indietro=(0.05 + 0.012 * g) * u, mezzo=46)
-    if g == 1:
-        _maschera(S, C, 'stoffa2')
-        return
-    rag = _raggio_elmo(T, 0.010 * u)
-    fronte = Vector((0, T.cy, T.zf - 0.030 * u)) + T.n(0) * (rag(0, T.zf - 0.04 * u) - 0.058 * u)
-    if g == 2:                                                         # mezza faccia di teschio: solo la mandibola
-        osso(S, C, 'teschio_rado', fronte + Vector((0, 0.004, -0.004)) * u, (1.06, 1.02, 1.02), None, PT)
-    elif g == 3:                                                       # il becco del corvo che esce dal cappuccio
-        osso(S, C, 'teschio_corvo', Vector((0, T.cy, T.zf - 0.035 * u)) + T.n(0) * 0.035 * u, (1.30, 0.86, 1.16), _gira(4), PT, occhi=BRACE_R)
-    else:
-        osso(S, C, 'teschio', fronte, (1.10, 1.06, 1.10), None, PT, occhi=BRACE_R)
-        for s in (1, -1):                                              # i palchi: due rami per parte
-            base = T.p(s * 42, T.zf + 0.070 * u, 0.022 * u)
-            corna(S, C, base, s, 0.028, OSSO, [(0, 0, 0), (0.09, 0.02, 0.09), (0.20, 0.04, 0.15), (0.27, 0.01, 0.29), (0.23, -0.03, 0.42)], parte='osso')
-            corna(S, C, base + Vector((s * 0.12, 0.03, 0.11)) * u, s, 0.018, OSSO, [(0, 0, 0), (0.0, -0.05, 0.08), (0.03, -0.09, 0.16)], parte='osso')
-            corna(S, C, base + Vector((s * 0.235, 0.03, 0.20)) * u, s, 0.016, OSSO, [(0, 0, 0), (0.07, 0.0, 0.04), (0.13, -0.02, 0.13)], parte='osso')
 
 
 # ------------------------------------------------------------------ NEGROMANTE: la veste lunga, il libro alla cintola, le mani di chi non dorme
@@ -611,14 +519,14 @@ def negromante_elmo(S, T, g):
             b = T.p(fa, T.zf + 0.018 * u - 0.00006 * abs(fa) * u, 0.012 * u)
             osso(S, C, 'osso', b + SU * 0.062 * u, (0.22, 0.22, 0.075), _verso(SU + T.n(fa) * 0.25, T.n(fa)), PT)
         return
-    _cappuccio(S, T, C, 'stoffa', (1, 1, 1), 0.024 * u, punta=(0.05 if g < 4 else 0.02) * u, indietro=0.05 * u, mezzo=48)
+    cappuccio(S, T, C, stacco=[0, 0, 0.022, 0.022, 0.026][g], coda=[0, 0, 0.7, 0.9, 0.35][g], mezzo=48, alza=[0, 0, 0, 0.008, 0.018][g])
     rag = _raggio_elmo(T, 0.026 * u)
     if g == 2:
         _fascia_testa(S, T, C, 'fascia', (1, 1, 1), T.zf + 0.040 * u, 0.04, cala=0.0, stacco=0.034)
         osso(S, C, 'teschio_rado', Vector((0, T.cy, T.zf + 0.050 * u)) + T.n(0) * (rag(0, T.zf) + 0.022 * u), 0.52, _gira(-8), PT)
         return
     if g == 3:                                                         # il cranio di una bestia calato sulla fronte
-        osso(S, C, 'teschio', Vector((0, T.cy - 0.040 * u, T.zf + 0.075 * u)), (1.22, 1.25, 1.02), _gira(-14), PT, occhi=FUOCO_V)
+        osso(S, C, 'teschio', Vector((0, T.cy - 0.066 * u, T.zf + 0.092 * u)), (1.24, 1.12, 1.04), _gira(-14), PT, occhi=FUOCO_V)
         for s in (1, -1):
             corna(S, C, Vector((0, T.cy, T.zf + 0.105 * u)) + T.n(s * 60) * (rag(s * 60, T.zf) * 0.86), s, 0.034, OSSO, [(0, 0, 0), (0.09, 0.06, 0.04), (0.16, 0.13, 0.0), (0.18, 0.12, -0.10), (0.14, 0.04, -0.15)], parte='osso')
         return
@@ -633,6 +541,412 @@ def negromante_elmo(S, T, g):
             S.tubo(C, 'carta', [q, q + SU * 0.05 * u], [0.014 * u, 0.012 * u], (0.62, 0.54, 0.38), lati=6, pesi=PT)
             S.gemma(C, 'gemma', q + SU * 0.062 * u, 0.012 * u, SU, FUOCO_V, pesi=PT, alto=2.6, accesa=True)
     osso(S, C, 'teschio', Vector((0, T.cy, T.zf - 0.028 * u)) + T.n(0) * (_raggio_elmo(T, 0.010 * u)(0, T.zf - 0.04 * u) - 0.060 * u), (1.08, 1.04, 1.08), None, PT, occhi=FUOCO_V)
+
+
+# ------------------------------------------------------------------ gli elmi: attrezzi
+# Richiesta dell'autore (26 dicembre): «il teschio come elmo mi piace ma solo per Hoshimi [il Negromante], le altre personalizzale alla classe, elmi non solo scheletri». Le altre tre
+# classi non hanno più ossa in testa: la Lama ferro e tempesta, l'Ombra maschere e lame, il Mietitore è il boia. Quello che arde secondo il potenziamento lo fa il client (godot/script/elmi.gd).
+ACCIAIO = (0.300, 0.300, 0.330)                                        # parte «acciaio»: le lame lucide, che nessuna classe tinge
+LACCA = (0.016, 0.014, 0.018)
+CORDA = (0.260, 0.175, 0.085)
+
+
+def lama_piega(S, C, punti, larghi, normale, spess=0.005, colore=FERRO_NERO, parte='piastre', pesi=PT):
+    """Una lama piatta lungo una linea qualsiasi (falci, mezzelune, saette): `larghi` per punto, in u; il piatto guarda `normale`."""
+    P = [Vector(p) for p in punti]
+    nn = Vector(normale).normalized()
+    m = len(P)
+    righe = []
+    for i, p in enumerate(P):
+        t = (P[min(i + 1, m - 1)] - P[max(i - 1, 0)]).normalized()
+        lato = t.cross(nn).normalized()
+        w = larghi[i] * S.u / 2 + 0.0010
+        s = spess * S.u * (0.35 + 0.65 * min(1.0, larghi[i] / max(larghi)))
+        righe.append([p - lato * w, p + nn * s, p + lato * w, p - nn * s])
+
+    def fuori(q):
+        return Vector(q) - min(P, key=lambda c: (c - Vector(q)).length_squared)
+    S.griglia(C, parte, [list(reversed(r)) for r in righe], colore, chiusa=True, pesi=pesi, fuori=fuori, orli=None)
+
+
+def _curva(punti, n=9):
+    """Una linea morbida per i punti dati (Catmull-Rom)."""
+    P = [Vector(p) for p in punti]
+    P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    out = []
+    tratti = len(P) - 3
+    for i in range(n):
+        x = i / (n - 1) * tratti
+        k = min(tratti - 1, int(x))
+        t = x - k
+        a, b, c, d = P[k], P[k + 1], P[k + 2], P[k + 3]
+        out.append(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out
+
+
+def cappuccio(S, T, C, parte='stoffa', stacco=0.020, mezzo=48, sporge=0.032, cade=0.085, coda=1.0, orlo='fascia', alza=0.0):
+    """Un cappuccio cucito: sporge sulla fronte, si stringe alla nuca, si apre a pieghe sulle spalle; la punta si piega all'indietro e ricade (`coda`: quanto, 0 = tondo; `alza`: posto per quello che ci sta sotto).
+    Giocando la testa si vede sempre da dietro: è lì che deve avere una forma."""
+    u = S.u
+    base = _raggio_elmo(T, stacco * u)
+    z0, zb, zg = T.zf + 0.030 * u, T.z_collo - 0.055 * u, T.zf - 0.100 * u
+    cen = Vector((0, T.cy, T.zf - 0.010 * u))
+    lontano = lambda fa: abs((fa + 180) % 360 - 180)                   # quanto è lontano dalla fronte
+
+    def falda(fa):
+        return max(0.0, 1.0 - max(0.0, lontano(fa) - mezzo) / 44.0) ** 1.6
+
+    def piega(fa, ampia):
+        a = math.radians(fa)
+        return ampia * u * (0.62 * math.sin(9 * a + 0.9 * math.sin(2 * a)) + 0.38 * math.sin(17 * a + 1.3))
+
+    def giu(fa, z):
+        r = base(fa, z)
+        dietro = min(1.0, max(0.0, (lontano(fa) - mezzo) / 50.0))
+        nodo = math.exp(-((z - (T.z_collo + 0.022 * u)) / (0.040 * u)) ** 2)
+        r = max(T.r(fa, z) + 0.012 * u, r * (1 - 0.23 * nodo * dietro))
+        apre = max(0.0, (T.z_collo + 0.012 * u - z) / (0.067 * u))
+        r += cade * u * apre ** 1.25 + piega(fa, 0.0024 + 0.0052 * nodo + 0.0125 * apre)
+        k = 0.30 + 0.70 * min(1.0, max(0.0, (z - zg) / (z0 - zg)))
+        return Vector((0, T.cy, z)) + T.n(fa) * r + Vector((0, -sporge * u * falda(fa) * k, 0))
+    nb = 31
+    sotto = [mezzo + (360 - 2 * mezzo) * i / (nb - 1) for i in range(nb)]
+    nr = 11
+    righe = [[giu(fa, zb + (z0 - zb) * k / nr) for fa in sotto] for k in range(nr + 1)]
+    S.griglia(C, parte, righe, (1, 1, 1), spessore=0.005 * u, pesi=PT, fuori=lambda p: Vector(p) - Vector((0, T.cy, p.z)))
+    nf = 8
+    davanti = [-mezzo + 2 * mezzo * (i + 1) / (nf + 1) for i in range(nf)]
+    tutti = sotto + [360 + a for a in davanti]
+    H = T.cima.z - z0 + (stacco + alza) * u
+    dorso = _curva([(0, T.cy, z0), (0, T.cy + 0.006 * u, z0 + 0.50 * H), (0, T.cy + 0.034 * u, z0 + 0.98 * H), (0, T.cy + (0.075 + 0.020 * coda) * u, z0 + H + (0.004 + 0.022 * coda) * u),
+                    (0, T.cy + (0.100 + 0.062 * coda) * u, z0 + H + (-0.026 + 0.022 * coda) * u), (0, T.cy + (0.112 + 0.092 * coda) * u, z0 + H - (0.060 + 0.014 * coda) * u)], 14)
+    largo = [1.0, 1.0, 0.985 + alza * 1.5, 0.95 + alza * 3, 0.89 + alza * 3, 0.785 + alza * 2, 0.665, 0.545, 0.425, 0.315, 0.215, 0.130, 0.060, 0.010]
+    su = [righe[-1] + [Vector((0, T.cy, z0)) + T.n(fa) * (base(fa, z0) + piega(fa, 0.0022)) + Vector((0, -sporge * u, 0)) for fa in davanti]]
+    for k in range(1, 14):
+        c = dorso[k]
+        t = (dorso[min(13, k + 1)] - dorso[k - 1]).normalized()
+        A = Vector((0, -t.z, t.y))
+        riga = []
+        for fa in tutti:
+            a = math.radians(fa)
+            r = base(fa, z0) * largo[k] + piega(fa, 0.0030 + 0.0045 * math.sin(math.pi * k / 13)) * largo[k] ** 0.5
+            p = c + Vector((math.sin(a) * r, 0, 0)) + A * math.cos(a) * r + Vector((0, -sporge * u * falda(fa) * (1 - k / 13) ** 2.2, 0))
+            d = (p - cen).normalized()
+            hit = T.bvh.ray_cast(cen + d * 0.6 * u, -d)[0]             # mai dentro il cranio
+            if hit is not None and (p - cen).length < (hit - cen).length + 0.010 * u:
+                p = cen + d * ((hit - cen).length + 0.010 * u)
+            riga.append(p)
+        su.append(riga)
+    S.griglia(C, parte, su, (1, 1, 1), chiusa=True, spessore=0.005 * u, pesi=PT, fuori=lambda p: Vector(p) - min(dorso, key=lambda c: (c - Vector(p)).length_squared), orli=None)
+    if orlo:                                                           # il cordoncino lungo l'apertura
+        giro = [r[-1] for r in righe] + su[0][nb:] + [r[0] for r in reversed(righe)]
+        S.tubo(C, orlo, giro, 0.0052 * u, CUOIO_NERO if orlo == 'cuoio' else (1, 1, 1), lati=5, pesi=PT)
+
+    def pelle(fa, z):
+        """Un punto sulla stoffa, per posarci sopra qualcosa."""
+        return giu(fa, min(z, z0))
+    return pelle, dorso
+
+
+def nastri(S, C, parte, basi, lungo, largo=0.026, fuori=Vector((0, 1, 0)), apri=0.03, colore=(1, 1, 1)):
+    """Nastri che ricadono da ogni punto di `basi`, uno più lungo dell'altro."""
+    u = S.u
+    for i, b in enumerate(basi):
+        l = lungo * (1.0 - 0.17 * (i % 3)) * u
+        s = 1 if b.x >= 0 else -1
+        pts = _curva([b, b + fuori * 0.022 * u - SU * l * 0.10, b + fuori * 0.040 * u - SU * l * 0.42 + Vector((s * apri * 0.4, 0, 0)) * u, b + fuori * 0.026 * u - SU * l * 0.75 + Vector((s * apri, 0, 0)) * u,
+                      b + fuori * 0.040 * u - SU * l + Vector((s * apri * 1.3, 0, 0)) * u], 9)
+        S.striscia(C, parte, pts, [largo * k * u for k in (0.8, 1.0, 1.05, 1.0, 1.0, 0.95, 0.9, 0.75, 0.15)], spessore=0.003 * u, colore=colore, pesi=PT, proietta=False, normali=[fuori] * 9)
+
+
+def paranuca(S, T, C, colore, orlo, file, z0, alto, svaso, da=58, stacco=0.016, na=17):
+    """Le file di lamelle che scendono dall'elmo sul collo, dietro e ai lati, sempre più larghe."""
+    u = S.u
+    rag = _raggio_elmo(T, stacco * u)
+    fas = [da + (360 - 2 * da) * i / (na - 1) for i in range(na)]
+    cen = Vector((0, T.cy, z0))
+    for k in range(file):
+        za, zb = z0 - alto * u * k / file, z0 - alto * u * (k + 1.18) / file
+        apre = lambda t: (svaso * t ** 1.25 + 0.006) * u
+        sopra = [Vector((0, T.cy, za)) + T.n(fa) * (rag(fa, z0) + apre(k / file) + 0.004 * u) for fa in fas]
+        sotto = [Vector((0, T.cy, zb)) + T.n(fa) * (rag(fa, z0) + apre((k + 1.18) / file) + 0.004 * u) for fa in fas]
+        S.griglia(C, 'piastre', [sotto, [(a + b) / 2 + T.n(fa) * 0.004 * u for a, b, fa in zip(sotto, sopra, fas)], sopra], colore, spessore=0.004 * u, pesi=PT,
+                  fuori=lambda p: Vector(p) - Vector((0, T.cy, p.z)), orli='file0', per_fila=3)
+        S.tubo(C, 'bordo', sotto, 0.0048 * u, orlo, lati=5, pesi=PT)
+
+
+def _punto(T, rag, fa, z, su=0.0):
+    return Vector((0, T.cy, z)) + T.n(fa) * (rag(fa, z) + su)
+
+
+def feritoia(S, T, C, rag, z, mezzo, alto, colore, accesa, sale=0.0, passi=3):
+    """La fessura degli occhi: due tratti che partono dal naso; `sale`: quanto si alzano verso le tempie (cattiveria)."""
+    u = S.u
+    for s in (1, -1):
+        for k in range(passi):
+            a0, a1 = s * mezzo * k / passi, s * mezzo * (k + 1) / passi
+            if k == 0:
+                a0 = s * 3
+            q0, q1 = _punto(T, rag, a0, z + sale * u * k / passi, 0.004 * u), _punto(T, rag, a1, z + sale * u * (k + 1) / passi, 0.004 * u)
+            S.lama(C, 'gemma' if accesa else 'cuoio', q0, q1, alto * u, T.n((a0 + a1) / 2), spessore=0.003 * u, colore=colore, pesi=PT, n=3, forma=lambda t, k=k: 1.0 if k < passi - 1 else 1.0 - 0.75 * t)
+
+
+# ------------------------------------------------------------------ gli elmi della Lama: ferro nero, mezzelune di bronzo, la saetta
+def lama_elmo(S, T, g):
+    u = S.u
+    C = f'lama_ae{g}'
+    fe = [0, FERRO, FERRO, (0.070, 0.066, 0.070), FERRO_NERO][g]
+    bo = RUGGINE if g == 1 else BRONZO_V
+    z_o = T.zf - 0.052 * u
+    AV = Vector((0, -1, 0))
+    if g == 1:                                                         # una cuffia di ferro col nasale, le guance e il paranuca
+        rag = _raggio_elmo(T, 0.014 * u)
+        cima = _calotta(S, T, C, 'piastre', fe, rag, T.zf + 0.012 * u, T.cima.z + 0.03 * u, aguzza=True)
+        _fascia_testa(S, T, C, 'bordo', bo, T.zf + 0.018 * u, 0.034, cala=0.0, stacco=0.018, spessore=0.006)
+        S.lama(C, 'piastre', T.p(0, T.zf + 0.02 * u, 0.020 * u), T.p(0, T.zf - 0.085 * u, 0.026 * u), 0.034 * u, AV, spessore=0.006 * u, colore=fe, pesi=PT, n=4, forma=lambda t: 0.8 + 0.4 * t)
+        paranuca(S, T, C, fe, bo, 2, T.zf + 0.006 * u, 0.120, 0.030, da=66)
+        spunzone(S, C, cima - SU * 0.012 * u, cima + SU * 0.060 * u, 0.018, bo, PT, parte='bordo')
+        return
+    rag, cima = _elmo_chiuso(S, T, C, 'piastre', fe, 0.019 * u, punta=[0, 0, 0.0, 0.03, 0.02][g] * u, becco=[0, 0, 0.0, 0.034, 0.012][g] * u)
+    if g == 2:                                                         # un secchio di ferro con la croce di bronzo e i buchi per respirare
+        feritoia(S, T, C, rag, z_o, 46, 0.018, (0.004, 0.003, 0.003), False)
+        S.lama(C, 'bordo', _punto(T, rag, 0, T.zf + 0.06 * u, 0.004 * u), _punto(T, rag, 0, T.z_collo + 0.03 * u, 0.006 * u), 0.026 * u, AV, spessore=0.006 * u, colore=bo, pesi=PT, n=4, forma=lambda t: 1.0)
+        _fascia_testa(S, T, C, 'bordo', bo, T.zf - 0.020 * u, 0.022, cala=0.0, stacco=0.024, spessore=0.005)
+        for s in (1, -1):
+            for j in range(3):
+                for k in range(3):
+                    fa = s * (16 + 11 * k)
+                    z = T.zf - (0.092 + 0.020 * j) * u
+                    S.sfera(C, 'cuoio', _punto(T, rag, fa, z, 0.0018 * u), 0.0050 * u, (0.003, 0.002, 0.002), pesi=PT, seg=(6, 4))
+        for k in range(5):
+            spunzone(S, C, cima + Vector((0, (0.10 - 0.05 * k), -0.012 * abs(k - 2))) * u, cima + Vector((0, 0.13 - 0.055 * k, 0.075 - 0.012 * abs(k - 2))) * u, 0.018, bo, PT, parte='bordo')
+        return
+    paranuca(S, T, C, fe, bo, g, T.zf - 0.030 * u, 0.135 + 0.010 * (g - 3), 0.050 + 0.010 * (g - 3), da=62, stacco=0.024)
+    fronte = _punto(T, rag, 0, T.zf + 0.045 * u, 0.006 * u)
+    if g == 3:                                                         # il becco d'acciaio; sulla fronte due mezzelune di bronzo e il sole di chi ha giurato
+        feritoia(S, T, C, rag, z_o, 42, 0.019, BRACE_R, True, sale=0.016)
+        for z in (0.085, 0.105, 0.125):                                # le stecche sulla bocca
+            P = [_punto(T, rag, fa, T.zf - z * u, 0.004 * u) for fa in range(-34, 35, 17)]
+            S.tubo(C, 'acciaio', P, 0.0036 * u, ACCIAIO, lati=5, pesi=PT)
+        for s in (1, -1):
+            c = fronte + Vector((s * 0.012, 0.004, 0.004)) * u
+            pts = _curva([c, c + Vector((s * 0.070, 0.010, 0.040)) * u, c + Vector((s * 0.128, 0.020, 0.130)) * u, c + Vector((s * 0.130, 0.030, 0.235)) * u, c + Vector((s * 0.092, 0.036, 0.320)) * u], 9)
+            lama_piega(S, C, pts, [0.030, 0.046, 0.056, 0.058, 0.054, 0.046, 0.034, 0.018, 0.001], AV, 0.005, ACCIAIO, 'acciaio')
+        S.sfera(C, 'bordo', fronte + Vector((0, -0.004, 0.006)) * u, 0.030 * u, BRONZO_V, pesi=PT, seg=(12, 6), scala=(1, 0.32, 1))
+        S.gemma(C, 'gemma', fronte + Vector((0, -0.014, 0.006)) * u, 0.013 * u, AV, BRACE_R, pesi=PT, accesa=True)
+        return
+    # la tempesta: la visiera a sbarre con la brace dietro, due saette per corna, la cresta di lame dalla fronte alla nuca, la criniera del regno
+    for s in (1, -1):
+        for k in range(2):
+            a0, a1 = s * (3 + 20 * k), s * (23 + 20 * k)
+            S.lama(C, 'gemma', _punto(T, rag, a0, z_o, 0.003 * u), _punto(T, rag, a1, z_o + 0.012 * u * k, 0.003 * u), 0.030 * u, T.n((a0 + a1) / 2), spessore=0.002 * u, colore=BRACE_R, pesi=PT, n=3, forma=lambda t, k=k: 1.0 - 0.5 * t * k)
+    for fa in range(-40, 41, 10):
+        S.tubo(C, 'acciaio', [_punto(T, rag, fa, T.zf - z * u, 0.009 * u) for z in (0.022, 0.050, 0.085, 0.130)], [0.0050 * u, 0.0058 * u, 0.0055 * u, 0.0040 * u], ACCIAIO, lati=5, pesi=PT)
+    for z in (0.020, 0.092):
+        S.tubo(C, 'bordo', [_punto(T, rag, fa, T.zf - z * u, 0.010 * u) for fa in range(-54, 55, 12)], 0.0066 * u, bo, lati=6, pesi=PT)
+    for s in (1, -1):
+        c = Vector((0, T.cy, T.zf + 0.040 * u)) + T.n(s * 38) * (rag(s * 38, T.zf + 0.02 * u) - 0.004 * u)
+        dv = [(0, 0, 0), (0.085, 0.010, 0.062), (0.050, 0.014, 0.112), (0.150, 0.026, 0.205), (0.108, 0.030, 0.252), (0.212, 0.046, 0.420)]
+        pts, lar = [], []
+        for (a, b), (wa, wb) in zip(zip(dv, dv[1:]), ((0.050, 0.060), (0.056, 0.052), (0.052, 0.050), (0.046, 0.040), (0.038, 0.001))):
+            for t in (0.0, 0.55, 0.96):
+                pts.append(c + (Vector((s * a[0], a[1], a[2])).lerp(Vector((s * b[0], b[1], b[2])), t)) * u)
+                lar.append(wa + (wb - wa) * t)
+        pts.append(c + Vector((s * dv[-1][0], dv[-1][1], dv[-1][2])) * u)
+        lar.append(0.001)
+        lama_piega(S, C, pts, lar, AV, 0.0065, ACCIAIO, 'acciaio')
+    for k in range(7):                                                 # la cresta
+        t = k / 6
+        fa = 0 if t < 0.5 else 180
+        a = math.radians(-62 + 150 * t)
+        r = (T.cima.z + 0.022 * u) - (T.zf + 0.02 * u)
+        d = Vector((0, math.sin(a), math.cos(a)))
+        lungo_y = (rag(fa, T.zf + 0.02 * u)) if fa == 0 else rag(180, T.zf + 0.02 * u)
+        b = Vector((0, T.cy, T.zf + 0.02 * u)) + Vector((0, d.y * lungo_y, d.z * r))
+        alto = (0.085 + 0.075 * math.sin(math.pi * min(1.0, t * 1.15))) * u
+        lama_piega(S, C, [b - d * 0.010 * u, b + d * alto * 0.5 + Vector((0, 0.010, 0)) * u, b + d * alto + Vector((0, 0.034, 0)) * u], [0.052, 0.036, 0.001], Vector((1, 0, 0)), 0.0060, bo, 'bordo')
+    for i, x in enumerate((-0.030, -0.015, 0.0, 0.015, 0.030)):        # la criniera: cinque code di crine del colore del regno
+        b = Vector((x * u, T.cy + 0.035 * u, T.cima.z + 0.022 * u))
+        l = 1.0 - 0.16 * abs(i - 2) + 0.05 * (i % 2)
+        pts = _curva([b, b + Vector((x * 0.6, 0.090, 0.012)) * u, b + Vector((x * 1.4, 0.150, -0.100 * l)) * u, b + Vector((x * 2.2, 0.160, -0.240 * l)) * u, b + Vector((x * 3.0, 0.135, -0.390 * l)) * u], 9)
+        S.striscia(C, 'regno', pts, [w * u for w in (0.022, 0.032, 0.038, 0.040, 0.040, 0.036, 0.030, 0.020, 0.006)], spessore=0.004 * u, colore=(1, 1, 1), pesi=PT, proietta=False, normali=[Vector((0.0, 1.0, 0.35))] * 9)
+
+
+# ------------------------------------------------------------------ gli elmi dell'Ombra: maschere di lacca, lame al posto di una corona
+def ombra_elmo(S, T, g):
+    u = S.u
+    C = f'ombra_ae{g}'
+    z_o = T.zf - 0.052 * u
+    fe = FERRO_NERO
+    AV = Vector((0, -1, 0))
+
+    def falcetta(cen, r, larga, colore, parte, apre=150, n=11):
+        """Una mezzaluna coricata, le punte in su."""
+        pts, lar = [], []
+        for i in range(n):
+            t = i / (n - 1)
+            a = math.radians(-90 + (t - 0.5) * 2 * apre / 2 * 1.0)
+            pts.append(cen + Vector((math.cos(a) * r, 0.006 * u * abs(t - 0.5) * 2, math.sin(a) * r)))
+            lar.append(max(0.001, larga * math.sin(math.pi * t) ** 0.8))
+        lama_piega(S, C, pts, lar, AV, 0.0045, colore, parte)
+    if g == 1:                                                         # la benda, il volto coperto, una falcetta di ferro sulla fronte
+        _fascia_testa(S, T, C, 'fascia', (1, 1, 1), T.zf + 0.012 * u, 0.05, cala=0.03, stacco=0.010)
+        _maschera(S, C, 'stoffa2')
+        falcetta(T.p(0, T.zf + 0.040 * u, 0.017 * u), 0.034 * u, 0.017, ACCIAIO, 'acciaio')
+        return
+    pelle, _ = cappuccio(S, T, C, stacco=0.020, coda=0.55 + 0.22 * (g - 2), mezzo=50)
+    nastri(S, C, 'fascia', [pelle(fa, T.zf - 0.012 * u) + T.n(fa) * 0.004 * u for fa in ((176, 188) if g == 2 else (170, 180, 192))], 0.20 + 0.07 * (g - 2), 0.024)
+    if g == 2:                                                         # sul cappuccio un cerchio di ferro con tre lame da lancio
+        _maschera(S, C, 'fascia')
+        _occhi_accesi(S, T, C, z_o, BRACE_R)
+        rag = _raggio_elmo(T, 0.040 * u)
+        P = [_punto(T, rag, fa, T.zf + (0.046 - 0.00012 * abs(fa)) * u) for fa in range(-84, 85, 12)]
+        S.tubo(C, 'bordo', P, 0.0068 * u, BRONZO_V, lati=6, pesi=PT)
+        for fa, l in ((-30, 0.075), (0, 0.105), (30, 0.075)):
+            b = _punto(T, rag, fa, T.zf + 0.040 * u, 0.004 * u)
+            S.lama(C, 'acciaio', b, b + (SU + T.n(fa) * 0.16) * l * u, 0.030 * u, T.n(fa), spessore=0.005 * u, colore=ACCIAIO, pesi=PT, n=5, forma=lambda t: (1 - t) ** 0.7 * (0.55 + 0.45 * min(1.0, t * 5)))
+        return
+    # la maschera di lacca nera: liscia, senza bocca; gli occhi due tagli
+    rag = _raggio_elmo(T, 0.013 * u, 0.016 * u)
+    righe = []
+    for k in range(9):
+        z = T.zf + (0.018 - 0.0195 * k) * u
+        largo = 66 - 1.1 * max(0, k - 4) ** 2
+        righe.append([_punto(T, rag, -largo + 2 * largo * i / 12, z, -0.010 * u * max(0, k - 6)) for i in range(13)])
+    S.griglia(C, 'piastre', righe, LACCA, spessore=0.005 * u, pesi=PT, fuori=lambda p: Vector(p) - Vector((0, T.cy, p.z)))
+    for s in (1, -1):
+        q0, q1 = _punto(T, rag, s * 9, z_o - 0.004 * u, 0.0045 * u), _punto(T, rag, s * 36, z_o + 0.014 * u, 0.0045 * u)
+        lama_piega(S, C, _curva([q0, q0.lerp(q1, 0.45) - SU * 0.004 * u, q1], 5), [0.004, 0.012, 0.014, 0.010, 0.001], T.n(s * 22), 0.002, BRACE_R, 'gemma')
+    if g == 3:                                                         # una crepa scende dall'occhio sinistro: dentro arde
+        q = [_punto(T, rag, fa, T.zf + z * u, 0.0040 * u) for fa, z in ((25, -0.058), (21, -0.074), (28, -0.088), (23, -0.106), (29, -0.128))]
+        lama_piega(S, C, q, [0.006, 0.005, 0.006, 0.004, 0.001], T.n(25), 0.0016, BRACE_R, 'gemma')
+        q = [_punto(T, rag, fa, T.zf + z * u, 0.0040 * u) for fa, z in ((26, -0.082), (38, -0.092), (46, -0.090))]
+        lama_piega(S, C, q, [0.004, 0.004, 0.001], T.n(36), 0.0016, BRACE_R, 'gemma')
+        falcetta(_punto(T, _raggio_elmo(T, 0.044 * u), 0, T.zf + 0.105 * u), 0.058 * u, 0.026, BRONZO_V, 'bordo', 170)
+        for s in (1, -1):                                              # le zanne, di ferro
+            b = _punto(T, rag, s * 15, T.zf - 0.120 * u, 0.004 * u)
+            spunzone(S, C, b, b + (T.n(s * 15) * 0.25 - SU) * 0.050 * u, 0.0090, ACCIAIO, PT, parte='acciaio')
+        return
+    # l'eclissi: dietro il cappuccio un cerchio di ferro con undici lame, la luna nera sulla fronte
+    falcetta(_punto(T, _raggio_elmo(T, 0.046 * u), 0, T.zf + 0.150 * u), 0.092 * u, 0.040, ACCIAIO, 'acciaio', 190, 13)
+    cen = Vector((0, T.cy + 0.145 * u, T.zf + 0.055 * u))
+    R = 0.185 * u
+    S.tubo(C, 'bordo', [cen + Vector((math.cos(2 * math.pi * k / 28) * R, 0, math.sin(2 * math.pi * k / 28) * R)) for k in range(28)], 0.0085 * u, BRONZO_V, lati=6, pesi=PT, chiuso=True)
+    S.tubo(C, 'piastre', [cen + Vector((math.cos(2 * math.pi * k / 28) * R * 0.86, 0.004 * u, math.sin(2 * math.pi * k / 28) * R * 0.86)) for k in range(28)], 0.0045 * u, fe, lati=5, pesi=PT, chiuso=True)
+    for k in range(11):
+        a = math.radians(90 + (k - 5) * 24)
+        d = Vector((math.cos(a), 0.05, math.sin(a))).normalized()
+        l = (0.215 - 0.020 * abs(k - 5)) * u
+        gira = Vector((-d.z, 0, d.x)) * (0.022 * u * (1 if k > 5 else -1 if k < 5 else 0))
+        b = cen + d * R * 0.96
+        lama_piega(S, C, _curva([b, b + d * l * 0.55 + gira * 0.3, b + d * l + gira * 1.6], 5), [0.016, 0.030, 0.034, 0.022, 0.001], AV, 0.005, ACCIAIO if k % 2 else fe, 'acciaio' if k % 2 else 'piastre')
+    for s in (1, -1):                                                  # due bracci lo tengono al cappuccio
+        S.tubo(C, 'piastre', [T.p(s * 128, T.zf + 0.02 * u, 0.026 * u), cen + Vector((s * R * 0.70, -0.004 * u, -R * 0.70))], 0.0062 * u, fe, lati=5, pesi=PT)
+
+
+# ------------------------------------------------------------------ gli elmi del Mietitore: il boia, il medico della peste, la corona di falci
+def mietitore_elmo(S, T, g):
+    u = S.u
+    C = f'mietitore_ae{g}'
+    AV = Vector((0, -1, 0))
+    pelle, _ = cappuccio(S, T, C, stacco=0.022, coda=[0, 0.75, 0.45, 0.9, 0.0][g], mezzo=47, orlo='cuoio')
+    fe = [0, FERRO, FERRO, (0.070, 0.066, 0.070), FERRO_NERO][g]
+    if g == 1:                                                         # il volto coperto, e al collo un cappio
+        _maschera(S, C, 'stoffa2')
+        z = T.z_collo + 0.004 * u
+        rag = _raggio_elmo(T, 0.052 * u)
+        giro = [_punto(T, rag, fa, z - 0.030 * u * math.cos(math.radians(fa))) for fa in range(-180, 180, 15)]
+        S.tubo(C, 'corda', giro, [0.0112 * u * (1.0 + 0.16 * (i % 2)) for i in range(len(giro))], CORDA, lati=6, pesi=PT, chiuso=True)
+        n = _punto(T, rag, 0, z - 0.034 * u, 0.012 * u)
+        for k in range(4):                                             # il nodo, a spire
+            S.sfera(C, 'corda', n - SU * 0.017 * k * u, 0.021 * u, CORDA, pesi=PT, seg=(8, 5), scala=(1, 0.9, 0.52))
+        capo = _curva([n - SU * 0.066 * u, n + Vector((0.010, -0.012, -0.130)) * u, n + Vector((-0.004, 0.004, -0.220)) * u], 7)
+        S.tubo(C, 'corda', capo, [0.0105 * u * (1.0 + 0.16 * (i % 2)) for i in range(7)], CORDA, lati=6, pesi=PT)
+        return
+    rag = _raggio_elmo(T, 0.012 * u)
+    z_o = T.zf - 0.052 * u
+    if g in (2, 4):                                                    # la maschera del boia: una lastra ribattuta, due buchi tondi
+        larga = 60 if g == 2 else 64
+        righe = []
+        for k in range(8):
+            z = T.zf + (0.022 - 0.0235 * k) * u
+            righe.append([_punto(T, rag, -larga + 2 * larga * i / 12, z, (0.004 + 0.0012 * k) * u) for i in range(13)])
+        S.griglia(C, 'piastre', righe, fe, spessore=0.006 * u, pesi=PT, fuori=lambda p: Vector(p) - Vector((0, T.cy, p.z)))
+        S.lama(C, 'bordo', _punto(T, rag, 0, T.zf + 0.024 * u, 0.008 * u), _punto(T, rag, 0, T.zf - 0.142 * u, 0.016 * u), 0.020 * u, AV, spessore=0.007 * u, colore=RUGGINE if g == 2 else BRONZO_V, pesi=PT, n=5, forma=lambda t: 1.0)
+        for s in (1, -1):
+            c = _punto(T, rag, s * 20, z_o, 0.0085 * u)
+            S.gemma(C, 'gemma', c, 0.0125 * u, T.n(s * 20), BRACE_R, pesi=PT, accesa=True)
+            v = T.n(s * 20)
+            lato = Vector((-v.y, v.x, 0))
+            S.tubo(C, 'bordo', [c + (lato * math.cos(2 * math.pi * k / 12) + SU * math.sin(2 * math.pi * k / 12)) * 0.0175 * u for k in range(12)], 0.0036 * u, RUGGINE if g == 2 else BRONZO_V, lati=5, pesi=PT, chiuso=True)
+        P = [_punto(T, rag, fa, T.zf + z * u, 0.010 * u) for fa, z in [(f, 0.012) for f in range(-50, 51, 20)] + [(f, -0.130) for f in range(-50, 51, 20)]]
+        fila_borchie(S, C, 'bordo', RUGGINE if g == 2 else BRONZO_V, P, 0.0072 * u, pesi=PT, fuori=[(Vector(p) - Vector((0, T.cy, p.z))).normalized() for p in P])
+        if g == 2:
+            for j in range(3):                                         # i tagli per respirare
+                for s in (1, -1):
+                    q = _punto(T, rag, s * 14, T.zf - (0.092 + 0.015 * j) * u, 0.0098 * u)
+                    S.lama(C, 'cuoio', q, _punto(T, rag, s * 32, T.zf - (0.092 + 0.015 * j) * u, 0.0098 * u), 0.0052 * u, T.n(s * 23), spessore=0.001 * u, colore=(0.003, 0.002, 0.002), pesi=PT, n=3, forma=lambda t: 1.0)
+            return
+        # il cappello del boia: un cono di ferro sbrecciato, le costole di bronzo, e attorno alla tesa le falci di chi l'ha portato prima
+        api = Vector((0, T.cy + 0.012 * u, T.cima.z + 0.112 * u))
+        zt = T.zf + 0.052 * u
+        R = 0.238 * u
+        rotto = lambda fa: 1.0 + 0.022 * math.sin(math.radians(fa) * 7 + 1.0) - 0.20 * math.exp(-(((fa - 128 + 180) % 360 - 180) / 11.0) ** 2) - 0.10 * math.exp(-(((fa + 62 + 180) % 360 - 180) / 8.0) ** 2)
+
+        def tesa(fa, t):
+            a = math.radians(fa)
+            b = Vector((0, T.cy + 0.004 * u, zt - 0.016 * u * math.cos(a))) + T.n(fa) * R * rotto(fa)
+            p = api.lerp(b, t)
+            p.z -= 0.016 * u * math.sin(math.pi * t)                   # il cono è scavato
+            return p
+        nc = 40
+        righe = [[tesa(360 * i / nc, t) for i in range(nc)] for t in (1.0, 0.86, 0.70, 0.54, 0.38, 0.22, 0.08, 0.005)]
+        S.griglia(C, 'piastre', righe, fe, chiusa=True, spessore=0.005 * u, pesi=PT, fuori=lambda p: Vector(p) - Vector((0, T.cy, p.z - 0.10 * u)))
+        S.tubo(C, 'bordo', [p + SU * 0.001 * u for p in righe[0]], 0.0066 * u, BRONZO_V, lati=6, pesi=PT, chiuso=True)
+        for k in range(10):
+            fa = 18 + 36 * k
+            S.tubo(C, 'bordo', [tesa(fa, t) + SU * 0.004 * u for t in (1.0, 0.75, 0.5, 0.25, 0.06)], [0.0052 * u, 0.0048 * u, 0.0044 * u, 0.0040 * u, 0.0036 * u], BRONZO_V, lati=5, pesi=PT)
+        S.sfera(C, 'bordo', api - SU * 0.010 * u, 0.030 * u, BRONZO_V, pesi=PT, seg=(12, 6), scala=(1, 1, 0.42))
+        spunzone(S, C, api, api + Vector((0, 0.012, 0.085)) * u, 0.0135, ACCIAIO, PT, parte='acciaio')
+        for i in range(11):                                            # le falci appese (non davanti agli occhi)
+            fa = 45 + 27 * i
+            o = T.n(fa)
+            lato = Vector((-o.y, o.x, 0)) * (1 if i % 2 else -1)
+            q = tesa(fa, 0.985)
+            l = (0.108 + 0.020 * (i % 3)) * u
+            S.tubo(C, 'acciaio', [q, q - SU * 0.014 * u, q - SU * 0.028 * u], [0.0050 * u, 0.0028 * u, 0.0052 * u], ACCIAIO, lati=5, pesi=PT)
+            q = q - SU * 0.026 * u
+            pts = _curva([q, q - SU * l * 0.36 + lato * l * 0.34, q - SU * l * 0.78 + lato * l * 0.30, q - SU * l - lato * l * 0.10], 8)
+            lama_piega(S, C, pts, [0.010, 0.020, 0.027, 0.030, 0.028, 0.022, 0.012, 0.001], o, 0.0036, ACCIAIO, 'acciaio')
+        nastri(S, C, 'regno', [tesa(fa, 0.99) for fa in (162, 176, 192)], 0.34, 0.030)
+        return
+    # il medico della peste: cuoio nero, cerchi di ferro, le lenti accese
+    righe = []
+    for k in range(7):
+        z = T.zf + (0.020 - 0.0250 * k) * u
+        righe.append([_punto(T, rag, -58 + 116 * i / 12, z, 0.003 * u) for i in range(13)])
+    S.griglia(C, 'cuoio', righe, (0.022, 0.016, 0.015), spessore=0.005 * u, pesi=PT, fuori=lambda p: Vector(p) - Vector((0, T.cy, p.z)))
+    b = _punto(T, rag, 0, T.zf - 0.080 * u, -0.012 * u)
+    asse = _curva([b, b + Vector((0, -0.070, -0.004)) * u, b + Vector((0, -0.150, -0.030)) * u, b + Vector((0, -0.220, -0.086)) * u, b + Vector((0, -0.252, -0.150)) * u], 11)
+    S.tubo(C, 'cuoio', asse, [r * u for r in (0.052, 0.050, 0.046, 0.041, 0.036, 0.031, 0.026, 0.020, 0.014, 0.008, 0.001)], (0.022, 0.016, 0.015), lati=9, pesi=PT)
+    for i, r in ((1, 0.0525), (4, 0.0385), (7, 0.0225)):               # i cerchi di ferro
+        t = (asse[i + 1] - asse[i - 1]).normalized()
+        x = Vector((1, 0, 0))
+        y = t.cross(x)
+        S.tubo(C, 'bordo', [asse[i] + (x * math.cos(2 * math.pi * k / 14) + y * math.sin(2 * math.pi * k / 14)) * r * u for k in range(14)], 0.0048 * u, ACCIAIO, lati=5, pesi=PT, chiuso=True)
+    S.lama(C, 'bordo', asse[1] + SU * 0.050 * u, asse[8] + SU * 0.016 * u, 0.010 * u, SU, spessore=0.004 * u, colore=ACCIAIO, pesi=PT, n=6, forma=lambda t: 1.0 - 0.6 * t)
+    for s in (1, -1):
+        c = _punto(T, rag, s * 25, z_o + 0.004 * u, 0.0080 * u)
+        v = (T.n(s * 25) + SU * 0.05).normalized()
+        lato = Vector((-v.y, v.x, 0)).normalized()
+        S.gemma(C, 'gemma', c, 0.0195 * u, v, BRACE_R, pesi=PT, accesa=True, alto=0.35)
+        S.tubo(C, 'bordo', [c + (lato * math.cos(2 * math.pi * k / 14) + SU * math.sin(2 * math.pi * k / 14)) * 0.0250 * u for k in range(14)], 0.0058 * u, BRONZO_V, lati=6, pesi=PT, chiuso=True)
+    fila_borchie(S, C, 'bordo', ACCIAIO, [_punto(T, rag, fa, T.zf + 0.012 * u, 0.007 * u) for fa in range(-50, 51, 20)], 0.0066 * u, pesi=PT, fuori=[T.n(fa) for fa in range(-50, 51, 20)])
+    for s in (1, -1):                                                  # ai lati del cappuccio due ali chiuse
+        for k in range(5):
+            b = pelle(s * (84 + 3 * k), T.zf + (0.022 - 0.017 * k) * u) + T.n(s * 84) * 0.006 * u
+            d = Vector((s * (0.34 - 0.03 * k), 0.90, 0.62 - 0.27 * k)).normalized()
+            S.lama(C, 'piume', b, b + d * (0.235 - 0.022 * k) * u, 0.050 * u, Vector((s, 0.25, 0.12)), spessore=0.003 * u, colore=(0.03, 0.03, 0.035), pesi=PT, n=7, forma=lambda t: math.sin(math.pi * min(1.0, 0.18 + t * 0.90)) ** 0.7)
 
 
 VESTI = {'lama': (lama, lama_elmo), 'ombra': (ombra, ombra_elmo), 'mietitore': (mietitore, mietitore_elmo), 'negromante': (negromante, negromante_elmo)}

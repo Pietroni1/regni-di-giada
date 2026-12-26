@@ -633,14 +633,14 @@ export class World {
         const eq = e.ch.equip;
         return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', asp: e.ch.asp || null, via: e.ch.via || null, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
           w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0,
-          b: eq.body ? eq.body.id : null, bu: eq.body ? eq.body.up : 0, br: eq.body ? eq.body.r || 0 : 0, h: eq.head ? eq.head.id : null, f: eq.feet ? eq.feet.id : null,
+          b: eq.body ? eq.body.id : null, bu: eq.body ? eq.body.up : 0, br: eq.body ? eq.body.r || 0 : 0, h: eq.head ? eq.head.id : null, hu: eq.head ? eq.head.up || 0 : 0, hr: eq.head ? eq.head.r || 0 : 0, f: eq.feet ? eq.feet.id : null,
           gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
       }
       case 'mob': {
         const o = { ...base, k: 'm', ty: e.type, n: e.name, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp };
         // Postura (solo élite, boss e fantoccio): po = % rimasta, sq = millisecondi di Squilibrio rimasti
         if (e.postMax) { o.po = Math.round(e.post / e.postMax * 100); if (e.squil) o.sq = Math.max(0, e.squilUntil - NOW()); }
-        if (e.copia) { const q = this.info(e.copia); o.cp = { cls: q.cls, kd: q.kd, sx: q.sx, asp: q.asp, w: q.w, wu: q.wu, wr: q.wr, b: q.b, bu: q.bu, br: q.br, h: q.h, f: q.f }; }   // il doppio di qualcuno (server/incursioni.js)
+        if (e.copia) { const q = this.info(e.copia); o.cp = { cls: q.cls, kd: q.kd, sx: q.sx, asp: q.asp, w: q.w, wu: q.wu, wr: q.wr, b: q.b, bu: q.bu, br: q.br, h: q.h, hu: q.hu, hr: q.hr, f: q.f }; }   // il doppio di qualcuno (server/incursioni.js)
         if (e.pegno) o.pg = 1;
         return o;
       }

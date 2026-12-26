@@ -100,7 +100,7 @@ static func finti(quanti: int) -> Array:
 	for i in range(mini(quanti, chi.size())):
 		var c: Array = chi[i]
 		var v := {"id": i + 1, "name": c[0], "cls": c[1], "kd": c[2], "sx": c[3], "lvl": c[4], "asp": Aspetto.di_classe(c[1], c[3] == "f"),
-				"via": null, "ti": null, "zona": c[6], "ult": 1.0 + (4 - i) * 1000.0, "wu": [12, 9, 7, 0][i], "wr": 2, "bu": [12, 9, 7, 0][i], "br": 2, "h": null, "f": null}
+				"via": null, "ti": null, "zona": c[6], "ult": 1.0 + (4 - i) * 1000.0, "wu": [12, 9, 7, 0][i], "wr": 2, "bu": [12, 9, 7, 0][i], "br": 2, "hu": 0, "hr": 0, "h": null, "f": null}
 		v.merge(Soglia.vesti(c[1], c[5]))
 		o.append(v)
 	return o

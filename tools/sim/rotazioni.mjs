@@ -68,8 +68,8 @@ function ossario(S) {
 function trapasso(S) {
   if (S.ok(S.sup) && (S.giu < 0.75 || !S.gruppo)) return S.sup;
   if (S.ok('trasfusione') && ((S.giu < 0.55 && S.pts >= 2) || (S.giu < 0.8 && S.pts >= 4) || (!S.gruppo && S.pts >= 5))) return 'trasfusione';
-  if (S.multi && S.fili < 3) return 'rete_anime';
-  return S.multi && S.legato ? 'rete_anime' : 'filo_anime';
+  if (S.multi && S.fili < 3) return 'corteo_perduti';
+  return S.multi && S.legato ? 'corteo_perduti' : 'filo_anime';
 }
 
 export const ROTAZIONI = {

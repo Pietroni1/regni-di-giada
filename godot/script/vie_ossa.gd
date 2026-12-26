@@ -2,14 +2,15 @@ class_name ViaOssa
 extends RefCounted
 ## Le tecniche delle due Vie del Negromante (shared/vie.js): l'Ossario, che comanda i morti, e il Trapasso, che lega le anime.
 ##   Ossario    Punta d'Osso · Eruzione d'Ossa · Rialzatevi (gli scheletri sono in servi.gd) · le Fauci sono in tecniche_morte.gd
-##   Trapasso   Filo d'Anime (il filo che resta è in segni_via.gd) · Rete d'Anime · Trasfusione sui compagni · Ponte dei Vivi · Il Traghettatore
+##   Trapasso   Filo d'Anime (il filo che resta è in segni_via.gd) · Corteo dei Perduti (corteo.gd) · Trasfusione sui compagni · Ponte dei Vivi · Il Traghettatore
 
 const Forme := preload("res://script/forme_armi.gd")
+const Corteo := preload("res://script/corteo.gd")
 const SU := Vector3.UP
 const VERDE := Color(0.50, 1.0, 0.25)
 const ANIMA := Color(0.36, 1.0, 0.58)
 const AVORIO := Color(0.80, 0.72, 0.55)
-const REGIE := ["punta_osso", "eruzione_ossa", "evoca_servi", "filo_anime", "rete_anime"]
+const REGIE := ["punta_osso", "eruzione_ossa", "evoca_servi", "filo_anime", "corteo_perduti"]
 
 
 static func tecnica(fx: Effetti, c: Dictionary) -> void:
@@ -18,7 +19,7 @@ static func tecnica(fx: Effetti, c: Dictionary) -> void:
 		"eruzione_ossa": _eruzione(fx, c)
 		"evoca_servi": _rialzatevi(fx, c)
 		"filo_anime": _filo(fx, c)
-		"rete_anime": _rete(fx, c)
+		"corteo_perduti": _corteo(fx, c)
 
 
 # ====================================================================== Ossario
@@ -105,63 +106,26 @@ static func _filo(fx: Effetti, c: Dictionary) -> void:
 			TecnicheMorte.raccoglie(fx, p, c.da, ANIMA, 1.2))
 
 
-## Rete d'Anime: una rete larga, coi teschi ai nodi, cade dall'alto e si stringe su quelli che prende.
-static func _rete(fx: Effetti, c: Dictionary) -> void:
+## Corteo dei Perduti: due file di morti incappucciati attraversano la zona di fianco a chi guarda, ognuna col filo dietro; dove passano la terra respira.
+static func _corteo(fx: Effetti, c: Dictionary) -> void:
 	var la: Vector3 = c.la
+	var g: int = c.g
 	var R := float(c.raggio)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = Color(0.30, 1.0, 0.55, 0.85)
-	var rete := Node3D.new()
-	fx.add_child(rete)
-	rete.global_position = la + SU * 7.5
-	rete.rotation.y = randf() * TAU
-	const RAGGI := 10
-	const GIRI := 4
-	var punto := func(i: int, k: int) -> Vector3:            # più alta in mezzo: una campana che cade
-		var r := R * k / float(GIRI)
-		var a := TAU * i / RAGGI
-		return Vector3(cos(a) * r, 1.7 * (1.0 - pow(k / float(GIRI), 2.0)), sin(a) * r)
-	var tratti: Array = []
-	for i in range(RAGGI):
-		for k in range(1, GIRI + 1):
-			tratti.append([punto.call(i, k - 1), punto.call(i, k)])
-			tratti.append([punto.call(i, k), punto.call(i + 1, k)])
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.032
-	cm.bottom_radius = 0.032
-	cm.height = 1.0
-	cm.radial_segments = 5
-	cm.rings = 0
-	mm.mesh = cm
-	mm.instance_count = tratti.size()
-	for i in range(tratti.size()):
-		var a: Vector3 = tratti[i][0]
-		var b: Vector3 = tratti[i][1]
-		mm.set_instance_transform(i, Transform3D(Tecniche.base(b - a) * Basis.from_scale(Vector3(1, a.distance_to(b), 1)), (a + b) * 0.5))
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rete.add_child(mi)
-	var om := TecnicheMorte.osso_vivo(ANIMA, 3.2, 0.7)
-	for i in range(0, RAGGI, 2):
-		TecnicheMorte.pezzo(rete, "teschio_rado", om, Transform3D(Basis(SU, -TAU * i / RAGGI + PI * 0.5), punto.call(i, GIRI)), Vector3.ONE * 2.3).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rete.scale = Vector3(0.25, 1.0, 0.25)
-	var t := rete.create_tween()
-	t.tween_property(rete, "scale", Vector3.ONE, 0.16).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(rete, "global_position", la + SU * 0.3, 0.27).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	t.tween_property(rete, "scale", Vector3(0.62, 0.7, 0.62), 0.22).set_ease(Tween.EASE_IN)
-	t.parallel().tween_property(m, "albedo_color:a", 0.0, 0.45).set_ease(Tween.EASE_IN)
-	TecnicheMorte.si_disfa(rete, om, 0.45, 0.25)
-	fx._dopo(0.27, func() -> void:
-		Tecniche.onda(fx, la + Vector3(0, 0.4, 0), SU, ANIMA, Color(0.9, 1.0, 0.8), 0.6, R, 0.45, 0.05)
-		fx.fiamme(la, ANIMA, 26, R * 0.6, 2.2, 0.6)
-		fx.scuoti(0.3))
+	var via := la - (c.qui as Vector3)
+	via.y = 0.0
+	if via.length() < 0.5:
+		via = Vector3(0, 0, 1)
+	var verso := via.normalized().rotated(SU, (PI * 0.5 - 0.22) * (1.0 if randf() < 0.5 else -1.0))       # di fianco: di spalle sembravano sacchi
+	Corteo.passa(fx, Dati.suolo(la.x, la.z), verso, R, 6 + int(g / 2.0), ANIMA)
+	var da := la - verso * (R * 0.85 + 0.5)
+	var a := la + verso * (R * 0.85 + 0.5)
+	fx.fumo(Dati.suolo(da.x, da.z) + Vector3(0, 0.3, 0), Color(0.05, 0.13, 0.09), 8, R * 0.5, 0.9, 1.5, 0.7)
+	fx.fiamme(Dati.suolo(da.x, da.z), ANIMA, 10, R * 0.45, 1.2, 0.5)
+	fx._dopo(0.40, func() -> void:
+		fx.fiamme(la, ANIMA, 14, R * 0.55, 1.5, 0.6)
+		fx.scintille(la + Vector3(0, 1.0, 0), ANIMA, 12, 4.0, 0.5, -3.0, 0.12)
+		fx.scuoti(0.18))
+	fx._dopo(0.80, fx.fiamme.bind(Dati.suolo(a.x, a.z), ANIMA, 9, R * 0.45, 1.6, 0.6))
 
 
 ## Chi guarisce insieme al bersaglio della Trasfusione, dagli id del server.

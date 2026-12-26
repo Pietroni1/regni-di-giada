@@ -208,7 +208,7 @@ Via dell'Ossario (danni, con gli scheletri):
 Via del Trapasso (guaritore):
 /via trapasso
 /abilita filo_anime 20
-/abilita rete_anime 20
+/abilita corteo_perduti 20
 /abilita trasfusione 20
 /abilita gabbia_ossa 20
 /abilita ponte_vivi 20

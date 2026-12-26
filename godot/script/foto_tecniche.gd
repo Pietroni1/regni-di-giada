@@ -44,6 +44,7 @@ const PEZZI := {
 	"costola": {"fa": "osso", "forma": "costola", "yaw": 90.0, "su": 0.0, "largo": 0.6, "arde": 0.0, "fili": TOMBA},
 	"scheletro": {"fa": "scheletro", "yaw": 24.0, "su": 2.0, "largo": 2.4, "fili": TOMBA},
 	"scheletro_colpo": {"fa": "scheletro", "gesto": "fendente", "t": -0.05, "yaw": -30.0, "su": 2.0, "largo": 2.8, "fili": TOMBA},
+	"perduto": {"fa": "perduto", "yaw": 32.0, "su": 4.0, "mira": Vector3(-0.05, 1.22, 0.1), "fov": 12.0, "dist": 9.0, "fili": TOMBA},
 	"freccia": {"fa": "freccia", "yaw": 0.0, "largo": 1.0, "fili": ORO},
 	# mani, ali, draghi e magli scolpiti
 	"pugno": {"fa": "luce", "forma": "pugno", "yaw": 24.0, "su": 10.0, "largo": 1.7},
@@ -202,6 +203,8 @@ func _fai(d: Dictionary, padre: Node) -> Dictionary:
 			n.add_child(Tecniche.cristallo(Color(0.36, 0.72, 1.0), Color(1.0, 0.94, 0.70), 1.2))
 		"osso":
 			TecnicheMorte.pezzo(n, String(d.forma), TecnicheMorte.osso_vivo(d.get("fuoco", TecnicheMorte.VERDE), float(d.arde)))
+		"perduto":
+			n.add_child((load("res://script/corteo.gd") as GDScript).fermo(Color(0.36, 1.0, 0.58)))
 		"scheletro":
 			var s := Servi.scheletro("sword", 2)
 			n.add_child(s)

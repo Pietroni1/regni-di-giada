@@ -133,6 +133,11 @@ func _figura(i: int, gradi: Array, classe: String, donna: bool, regno: Color, pa
 		var ups := String(_arg.get("up", "15" if g0 >= 4 and not _arg.has("spoglio") else "0")).split(",")
 		var u := int(ups[mini(i, ups.size() - 1)])
 		var info := {"cls": classe, "kd": String(_arg.get("regno", "fenice")), "sx": "f" if donna else "m", "wu": u, "bu": u, "wr": 4 if u >= 12 else 0, "br": 4 if u >= 12 else 0}
+		if _arg.has("hup"):             # --hup=7,9,12,15: solo il copricapo potenziato, uno per figura
+			var hh := String(_arg.hup).split(",")
+			info["hu"] = int(hh[mini(i, hh.size() - 1)])
+		else:
+			info["hu"] = u
 		for id in Dati.ITEMS:
 			var it: Dictionary = Dati.ITEMS[id]
 			if int(it.get("tier", 0)) != clampi(g0, 1, 4) or it.has("boss"):
@@ -210,7 +215,7 @@ func _indossate(quali: PackedStringArray, passo: float, yaw: float) -> Array:
 	var fatti := []
 	for i in range(quali.size()):
 		var v := quali[i].split(":")
-		var info := {"cls": v[0], "sx": v[1], "kd": String(_arg.get("regno", "drago")), "b": "corazza_60", "h": "elmo_60", "wu": int(_arg.get("up", "0")), "bu": 0, "asp": Aspetto.di_classe(v[0], v[1] == "f")}
+		var info := {"cls": v[0], "sx": v[1], "kd": String(_arg.get("regno", "drago")), "b": "corazza_60", "h": "elmo_60", "wu": int(_arg.get("up", "0")), "bu": 0, "hu": int(_arg.get("hup", "0")), "asp": Aspetto.di_classe(v[0], v[1] == "f")}
 		info["w"] = {"lama": "spada_60", "ombra": "pugnali_60", "mietitore": "falce_60", "negromante": "bastone_60"}[v[0]]
 		for id in v[2].split("+"):
 			if id != "":

@@ -331,7 +331,7 @@ static func _livello(p: Personaggio, quale: int) -> void:
 ## si ricostruisce se cambiano corpo o vesti, altrimenti si ritocca soltanto l'aspetto.
 func modella(info: Dictionary) -> void:
 	var firma := ""
-	for k in ["cls", "kd", "sx", "b", "w", "h", "wu", "bu"]:
+	for k in ["cls", "kd", "sx", "b", "w", "h", "wu", "bu", "hu"]:
 		firma += str(info.get(k)) + "|"
 	if firma == _firma and modella_p != null:
 		aspetto(info)

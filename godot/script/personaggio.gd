@@ -229,7 +229,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 		var classe_c: String = capo.get_slice("_", 0)
 		var motivo: int = MOTIVI.get(classe_c, -1) if capo.get_slice_count("_") == 2 else -1
 		var orlato := motivo >= 0
-		if parte in ["piastre", "bordo", "lamelle", "grani"]:
+		if parte in ["piastre", "bordo", "acciaio", "lamelle", "grani"]:
 			var met := _dipinto("metallo", colore)
 			met.set_shader_parameter("metallico", orig.metallic if orig != null else 0.3)
 			met.set_shader_parameter("ruvido", orig.roughness if orig != null else 0.5)
@@ -269,7 +269,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 				st.set_shader_parameter("cuoio", 1.0)
 			elif parte == "piume":
 				st.set_shader_parameter("piume", 1.0)
-			elif parte == "cordone":
+			elif parte in ["cordone", "corda"]:
 				st.set_shader_parameter("ritorto", 0.012)
 			elif parte == "nappa":
 				st.set_shader_parameter("frange", 1.0)
@@ -1344,7 +1344,7 @@ func _traccia_bacino(nome: String, a: Animation) -> int:
 const GESTO_COME := {"cerchio_saette": "fendente", "cavalca_fulmine": "carica", "colpo_roccia": "martello_monte", "cuore_monte": "grido_guerra",
 	"freccia_piantata": "colpo_rapido", "ventaglio_frecce": "ventaglio", "luna_cacciatore": "eclissi", "cielo_frecce": "pioggia_frecce",
 	"andana": "mulinello", "cerchio_sangue": "mulinello", "sete_rossa": "luna_rossa",
-	"punta_osso": "dardo_osso", "eruzione_ossa": "teschio_urlante", "filo_anime": "dardo_osso", "rete_anime": "teschio_urlante", "ponte_vivi": "ora_morti", "traghettatore": "signore_ossa"}
+	"punta_osso": "dardo_osso", "eruzione_ossa": "teschio_urlante", "filo_anime": "dardo_osso", "corteo_perduti": "teschio_urlante", "ponte_vivi": "ora_morti", "traghettatore": "signore_ossa"}
 
 
 ## Il gesto disegnato per una tecnica: il suo id, o `id__arco` con l'arco in mano. "" = non ce n'è uno.

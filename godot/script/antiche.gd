@@ -76,9 +76,9 @@ static func capelli(classe: String, elmo: int, altrimenti: String) -> String:
 
 ## Quanto copre il copricapo: 0 la fronte, 1 i capelli (cappucci), 2 tutta la faccia.
 static func copre(classe: String, g: int) -> int:
-	if g <= 0 or g == 1 and classe in ["lama", "negromante"]:
+	if g <= 0 or g == 1 and classe == "negromante":
 		return 0
-	return 2 if g == 4 and classe != "ombra" or classe == "lama" or classe == "mietitore" and g == 3 else 1
+	return 2 if g == 4 or classe in ["lama", "mietitore"] and g >= 2 or classe == "ombra" and g == 3 else 1      # maschere e celate: del volto non resta niente
 
 
 # ------------------------------------------------------------------ posate a terra e nell'inventario

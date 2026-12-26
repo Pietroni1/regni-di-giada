@@ -1135,17 +1135,15 @@ def _(t):
     t.onda(0.30, 0.16, 0.62, 0.034, SPIRITO, BIANCO, 0.34, 26)
 
 
-@icona('rete_anime', tema='cura', fuoco=(0.0, 0.0), largo=1.6)
+@icona('corteo_perduti', tema='cura', fuoco=(0.0, 0.1), largo=1.6)
 def _(t):
-    t.alone(0, 0, 0.7, SPIRITO, 0.5)
-    for k in range(8):
-        a, b = np.radians(45 * k + 10), np.radians(45 * k + 55)
-        t.tratto([(0, 0), (np.cos(a) * 1.15, np.sin(a) * 1.15)], 0.016, 0.022, SPIRITO, BIANCO, 0.5)
-        for r in (0.36, 0.68, 0.98):
-            t.tratto([(np.cos(a) * r, np.sin(a) * r), (np.cos((a + b) / 2) * r * 0.88, np.sin((a + b) / 2) * r * 0.88), (np.cos(b) * r, np.sin(b) * r)], 0.016, 0.016, SPIRITO, BIANCO, 0.5)
-    for k in range(4):
-        a = np.radians(90 * k + 55)
-        t.pezzo(pezzo('teschio_fronte'), np.cos(a) * 0.70, np.sin(a) * 0.70, 0.46, toni=FANTASMI, chiaro=1.25, filo=SPIRITO, forte=1.0)
+    # tre incappucciati in fila, il più vicino davanti; il filo passa dall'uno all'altro ed esce dal quadro
+    t.alone(0.05, 0.2, 0.9, SPIRITO, 0.6)
+    veste = [(0, (0.005, 0.03, 0.02)), (0.40, (0.02, 0.13, 0.09)), (0.72, (0.20, 0.72, 0.44)), (1, (0.92, 1.0, 0.92))]
+    for x, y, r, c in ((0.72, 0.36, 1.05, 0.9), (0.30, 0.16, 1.45, 1.1), (-0.30, -0.16, 2.10, 1.35)):
+        t.pezzo(pezzo('perduto'), x, y, r, toni=veste, filo=SPIRITO, chiaro=c, forte=1.5)
+    t.tratto([(1.15, 0.30), (0.78, 0.02), (0.34, -0.10), (0.02, -0.40), (-0.34, -0.52)], 0.018, 0.030, SPIRITO, BIANCO, 0.75)
+    t.fumo([(-0.94, -1.02, 0.28), (-0.40, -1.08, 0.26), (0.12, -1.04, 0.26), (0.60, -0.98, 0.26), (0.98, -0.90, 0.28)], (0.50, 0.86, 0.66), (0.03, 0.14, 0.09), 3, 0.85, orlo=SPIRITO)
 
 
 @icona('ponte_vivi', tema='cura', fuoco=(0.0, 0.2), largo=1.7)

@@ -12,6 +12,8 @@ piccole vanno avanti coi gettoni che avanzano. Chi scrive uno script suo che apr
 | `tools/banco/prepara.sh [blender]` | container nuovo: Godot 4.4.1, Vulkan software, dipendenze, dati e modelli importati |
 | `tools/banco/sintassi.sh [mostri.gd …]` | in 4 secondi dice se gli script cambiati si leggono: **subito dopo ogni modifica**, un errore in un file comune ferma le prove di tutti |
 | `tools/banco/shader.sh [terreno …]` | lo stesso per gli shader (5-10 secondi): li compila su una figura vera, cosa che `--headless` non fa |
+| `tools/banco/shader_veloce.sh [corteo …]` | gli shader senza scheda video né finestre (5 secondi, anche su Windows): gli errori di scrittura li trova, come vengono no |
+| `tools/banco/scena_win.sh vetrina nome --classe=lama …` | **Windows**: la stessa foto di `scena.sh` disegnata dal solo processore su un desktop nascosto, anche mentre qualcuno gioca |
 | `tools/banco/scena.sh vetrina nome --nuovo=1 --classe=lama …` | una foto da una scena senza server: `vetrina`, `bestiario`, `scuderia`, `prova_fx`, `anteprima_prova`, `soglia` |
 | `RIS=1280x720 FPS=30 T=900 tools/banco/scena.sh prova_fx nome --classe=lama --lista=squarcio,carica@fulmine --t=0.2,0.45 [--subito=1] [--notte=1] [--io=1]` | le tecniche una per una su un pezzo di terreno vero, col gesto vero; `--subito=1` conta i tempi dall'inizio del gesto e fa correre chi scatta, `--sella=20` mette in sella |
 | `RIS=1800x1700 tools/banco/scena.sh bestiario nome --lista=lupo --striscia=attacco,attacco_2 --viste=lato,davanti` | i gesti di una bestia fermi a dodici istanti, col punto che colpisce (`note/gesti.md`, «Bestie»); `--corsa=4`: mentre insegue |

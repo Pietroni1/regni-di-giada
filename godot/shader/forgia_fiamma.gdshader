@@ -5,12 +5,13 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 #include "res://shader/comune.gdshaderinc"
 
 uniform float forza = 1.0;
+uniform float vicino = 1.6;                                  // da quanti metri in giù svanisce
 varying float seme;
 varying float vicina;       // a due passi dagli occhi una fiamma riempie lo schermo: lì svanisce
 
 void vertex() {
 	seme = fract(float(INSTANCE_ID) * 0.6180 + 0.13) * 19.0;
-	vicina = smoothstep(1.6, 3.4, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD));
+	vicina = smoothstep(vicino, vicino * 2.1, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD));
 	float sx = length(MODEL_MATRIX[0].xyz), sz = length(MODEL_MATRIX[2].xyz);
 	vec3 lato = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(lato * sx, 0.0), MODEL_MATRIX[1], vec4(cross(lato, vec3(0.0, 1.0, 0.0)) * sz, 0.0), MODEL_MATRIX[3]);

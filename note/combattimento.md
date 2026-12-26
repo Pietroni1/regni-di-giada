@@ -314,7 +314,7 @@ una mossa. Ora di comune restano **interruzione, scatto e aura**; colpi base, fi
 | **Messe** (Mietitore, danni) | sotto il 30% di vita un nemico è «maturo» | indebolire tutto il branco, poi un giro solo: la Decapitazione uccide i maturi e ridà Sangue e Teschi |
 | **Salasso** (Mietitore, danni e tenuta) | i colpi costano vita; meno ne hai più fai male (fino a +60%) | restare vicino al bordo, e bere (Patto di Sangue) dai nemici feriti prima di caderci |
 | **Ossario** (Negromante, danni) | Ossa: ognuna rialza uno scheletro, fino a cinque | mandarli su chi si indica, poi farli scoppiare con le Fauci e ricominciare |
-| **Trapasso** (Negromante, guaritore) | fili d'anima fra i nemici e i compagni | quello che fanno i fili cura; la Suprema è l'unica che rialza un caduto |
+| **Trapasso** (Negromante, guaritore) | fili d'anima fra i nemici e i compagni (di base Filo d'Anime e, ad area, Corteo dei Perduti, che ha preso il posto della Rete d'Anime il 26 dicembre con le stesse regole) | quello che fanno i fili cura; la Suprema è l'unica che rialza un caduto |
 
 - **Dove sta che cosa**: `shared/vie.js` (tecniche, Risvegli, Supreme, numeri del `motore`), `server/vie.js` (le regole che i campi non bastano a dire), `server/servi.js` (gli scheletri), nel client `vie_lama.gd`, `vie_arco.gd`,
   `vie_sangue.gd`, `vie_ossa.gd`, `segni_via.gd`, `servi.gd`.

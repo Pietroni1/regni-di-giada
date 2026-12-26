@@ -14,7 +14,7 @@ const PAGINE := [
 		["La tua Via", "Le due Vie della tua classe: cambiano il colpo finale e una tecnica della barra.", "@via"],
 		["Il grado dell'armatura", "Cinque completi per classe, da quello del viandante a quello più ricco. Guardati di spalle, camminando e a cavallo.",
 			[["1", "/grado 1"], ["2", "/grado 2"], ["3", "/grado 3"], ["4", "/grado 4"], ["5", "/grado 5"]]],
-		["Il potenziamento", "Ogni soglia accende qualcosa: l'arma, l'armatura, e dal +12 gli oggetti che girano alle caviglie.",
+		["Il potenziamento", "Ogni soglia accende qualcosa: l'arma, l'armatura, il copricapo (tamburi del tuono, eclissi, falci o anime attorno alla testa), e dal +12 gli oggetti che girano alle caviglie.",
 			[["+0", "/potenzia 0"], ["+7", "/potenzia 7"], ["+9", "/potenzia 9"], ["+12", "/potenzia 12"], ["+15", "/potenzia 15"]]],
 		["Salire di livello", "La carpa risale la cascata, passa la porta e diventa drago.", [["Sali di un livello", "/sali"]]],
 		["La Tecnica Suprema", "Pronta subito, coi punti della classe al massimo. Usala con {suprema} su un nemico.", [["Pronta adesso", "/suprema;/punti;/risorsa"]]],

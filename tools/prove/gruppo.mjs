@@ -335,7 +335,7 @@ async function provaCure() {
   // coi fili tesi la cura del finale arriva anche agli altri alleati vicini
   await attesa(1100);
   await H.cmd('/heal');
-  await H.tecnica('rete_anime', f.id);
+  await H.tecnica('corteo_perduti', f.id);
   await attesa(1600);
   await T.cmd('/vita 50'); await D.cmd('/vita 50');
   await attesa(600);

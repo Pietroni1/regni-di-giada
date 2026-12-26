@@ -161,12 +161,12 @@ func _rifai_figura() -> void:
 	for c in [["weapon", "w"], ["body", "b"], ["head", "h"], ["feet", "f"]]:
 		var s = eq.get(c[0])
 		info[c[1]] = s.id if s is Dictionary else null
-		if c[1] in ["w", "b"]:
+		if c[1] in ["w", "b", "h"]:
 			info[c[1] + "u"] = int(s.get("up", 0)) if s is Dictionary else 0
 			info[c[1] + "r"] = int(s.get("r", 0)) if s is Dictionary else 0
-	var firma := JSON.stringify([info.get("w"), info.get("b"), info.get("h"), info.get("f"), info.get("wu"), info.get("wr"), info.get("bu"), info.get("br"), info.get("asp"), info.get("sx")])
+	var firma := JSON.stringify([info.get("w"), info.get("b"), info.get("h"), info.get("f"), info.get("wu"), info.get("wr"), info.get("bu"), info.get("br"), info.get("hu"), info.get("hr"), info.get("asp"), info.get("sx")])
 	if firma == _firma_figura:
 		return
 	_firma_figura = firma
 	figura.colore = Stile.regno(gioco.regno)
-	figura.metti(Entita.figura_giocatore(info, false), 2.95, 1.16, 2.02)
+	figura.metti(Entita.figura_giocatore(info, false), 3.35, 1.40, 2.02)          # il posto per corna, tamburi e lune sopra la testa

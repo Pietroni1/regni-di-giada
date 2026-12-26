@@ -57,7 +57,7 @@ const MAPPA := {
 	"colpo_roccia": ["terra", "squarcio"], "scossa_monte": ["terra", "radici"], "frana": ["terra", "martello"], "cuore_monte": ["terra", "roccia"], "monte_cade": ["terra", "martello", true],
 	"freccia_piantata": ["luce", "freccia_perf"], "ventaglio_frecce": ["luce", "frecce_rapide"], "richiamo": ["luce", "frecce_rapide"], "luna_cacciatore": ["luce", "occhio"], "cielo_frecce": ["luce", "pioggia_frecce", true],
 	"primo_taglio": ["sangue", "pugno"], "andana": ["sangue", "calcio"], "vena_aperta": ["sangue", "ferita"], "cerchio_sangue": ["sangue", "calcio"], "sete_rossa": ["sangue", "teschio"], "marea_rossa": ["sangue", "onda", true],
-	"punta_osso": ["veleno", "dardo"], "eruzione_ossa": ["veleno", "sfera"], "filo_anime": ["cura", "dardo"], "rete_anime": ["cura", "sfera"], "ponte_vivi": ["cura", "astri"], "traghettatore": ["cura", "loto_cura", true],
+	"punta_osso": ["veleno", "dardo"], "eruzione_ossa": ["veleno", "sfera"], "filo_anime": ["cura", "dardo"], "corteo_perduti": ["cura", "sfera"], "ponte_vivi": ["cura", "astri"], "traghettatore": ["cura", "loto_cura", true],
 	"colpo_rapido": ["ombra", "colpo_rapido"], "ventaglio": ["ombra", "ventaglio"], "taglio_netto": ["ombra", "taglio_netto"],
 	"colpo_gola": ["sangue", "colpo_gola"], "taglio_finale": ["veleno", "morso_vipera"], "risveglio_drago": ["ira", "risv_drago"], "eclissi": ["neutro", "risv_eclissi"],
 	"luna_rossa": ["luce", "risv_sole"], "ora_morti": ["cielo", "risv_astri"], "taglio_gemello": ["ombra", "taglio_gemello"], "agguato": ["ombra", "passo_ombra"],

@@ -465,6 +465,8 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	if unico:
 		Unici.capo(p, String(info.h))
 	p.metti_effetti(int(info.get("wu", 0)), int(info.get("wr", 0)), int(info.get("bu", 0)), int(info.get("br", 0)), mio)
+	if info.get("h") != null:
+		Elmi.vesti(p, classe, int(info.get("hu", 0)), int(info.get("hr", 0)))
 	if info.get("au") != null:
 		p.metti_aura(String(info.au))
 	return p
@@ -473,10 +475,11 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 ## Aggiorna l'aspetto quando cambia l'equipaggiamento.
 func cambia_aspetto(nuovo: Dictionary) -> void:
 	var diverso := false
-	for c in ["w", "b", "h", "f", "wu", "wr", "bu", "br"]:
-		if info.get(c) != nuovo.get(c):
+	for c in ["w", "b", "h", "f", "wu", "wr", "bu", "br", "hu", "hr"]:
+		var v: Variant = nuovo.get(c, 0 if String(c).length() == 2 else null)      # potenziamento e rarità: chi non li manda dice zero, non «niente»
+		if info.get(c) != v:
 			diverso = true
-		info[c] = nuovo.get(c)
+		info[c] = v
 	for c in ["asp", "sx"]:                      # il volto non arriva con l'equipaggiamento: conta solo se c'è
 		if nuovo.has(c) and nuovo[c] != info.get(c):
 			info[c] = nuovo[c]
