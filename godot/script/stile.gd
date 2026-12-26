@@ -1,7 +1,8 @@
 class_name Stile
 extends RefCounted
-## Lo stile dell'interfaccia, «notte incantata»: tavolozza, caratteri, tema (cornici, pulsanti, campi, cursori, barre) e i
-## pezzi pronti che un tema da solo non sa fare. Tutto disegnato da codice, senza immagini: netto a ogni risoluzione.
+## Lo stile dell'interfaccia, pietra e bronzo (lo stile antico, `note/stile-antico.md`): tavolozza, caratteri, tema (cornici, pulsanti, campi, cursori, barre) e i pezzi pronti che un
+## tema da solo non sa fare. I fondi sono d'ardesia (texture/antico/pannello.png, moltiplicata per il colore), i fili di bronzo a due luci, negli angoli le borchie.
+## I nomi dei colori sono rimasti quelli della «notte incantata» di prima (NOTTE, GIADA…): li usano tutte le finestre.
 ##
 ## In una finestra nuova:
 ##   radice.theme = Stile.tema()              al primo Control del ramo: da lì in giù pulsanti, campi e cornici sono già questi
@@ -24,19 +25,19 @@ extends RefCounted
 ## Misure: la finestra logica è alta 900; sotto i 15 punti a 1280×720 non si legge più.
 
 # ------------------------------------------------------------------ tavolozza
-const NOTTE := Color(0.030, 0.040, 0.105)            # fondo dei pannelli, in basso
-const NOTTE_ALTA := Color(0.078, 0.098, 0.235)       # fondo dei pannelli, in alto
-const POZZO := Color(0.012, 0.018, 0.055)            # campi e incavi
-const ORO := Color(0.86, 0.72, 0.40)                 # lo stesso di Hud.ORO
-const ORO_CHIARO := Color(1.0, 0.94, 0.77)
-const ORO_SCURO := Color(0.50, 0.39, 0.20)
-const GIADA := Color(0.25, 0.72, 0.59)
-const GIADA_CHIARA := Color(0.66, 0.96, 0.85)
-const GIADA_SCURA := Color(0.045, 0.215, 0.215)
-const LUNA := Color(0.80, 0.87, 1.0)
-const TESTO := Color(0.92, 0.93, 0.98)
-const TESTO_2 := Color(0.72, 0.77, 0.90)             # spiegazioni
-const TESTO_3 := Color(0.64, 0.69, 0.85)             # note e voci spente
+const NOTTE := Color(0.066, 0.052, 0.042)            # fondo dei pannelli, in basso
+const NOTTE_ALTA := Color(0.170, 0.138, 0.110)       # fondo dei pannelli, in alto
+const POZZO := Color(0.026, 0.019, 0.015)            # campi e incavi
+const ORO := Color(0.80, 0.62, 0.33)                 # lo stesso di Hud.ORO
+const ORO_CHIARO := Color(0.98, 0.88, 0.66)
+const ORO_SCURO := Color(0.36, 0.25, 0.13)
+const GIADA := Color(0.80, 0.33, 0.13)
+const GIADA_CHIARA := Color(1.0, 0.72, 0.42)
+const GIADA_SCURA := Color(0.26, 0.085, 0.045)
+const LUNA := Color(0.95, 0.88, 0.76)
+const TESTO := Color(0.94, 0.90, 0.82)
+const TESTO_2 := Color(0.80, 0.73, 0.62)             # spiegazioni
+const TESTO_3 := Color(0.70, 0.62, 0.51)             # note e voci spente
 const BRACE := Color(1.0, 0.56, 0.44)                # errori
 const CORPO := 17                                    # misura dei testi
 
@@ -252,10 +253,36 @@ static func d_rombo(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
 	return PackedVector2Array([c + Vector2(0, -ry), c + Vector2(rx, 0), c + Vector2(0, ry), c + Vector2(-rx, 0)])
 
 
-## Riempie una sagoma con una sfumatura dall'alto in basso (o da sinistra a destra).
+## I blu notte sparsi nelle finestre (l'interfaccia era così) diventano pietra scura; gli altri colori restano loro.
+static func terra(c: Color) -> Color:
+	if c.b <= c.r * 1.12 or c.b <= c.g * 1.02:
+		return c
+	var quanto := clampf((c.b - c.r) / maxf(c.b, 0.01) * 1.6, 0.0, 1.0) * (1.0 - smoothstep(0.38, 0.62, c.b))
+	var l := (c.r * 0.30 + c.g * 0.45 + c.b * 0.25) * 1.12
+	return c.lerp(Color(l * 1.30, l * 1.02, l * 0.80, c.a), quanto)
+
+
+const LASTRA := Vector2(1600, 1024)           # la pietra dei pannelli, già stesa: un pannello più grande non c'è
+static var _lastra: ImageTexture
+static func lastra() -> ImageTexture:
+	if _lastra == null:
+		var im := Mondo.leggi_immagine("res://texture/antico/pannello.png")
+		im.convert(Image.FORMAT_L8)
+		im.resize(256, 256, Image.INTERPOLATE_NEAREST)
+		var tutta := Image.create_empty(int(LASTRA.x), int(LASTRA.y), false, Image.FORMAT_L8)
+		for y in range(0, int(LASTRA.y), 256):
+			for x in range(0, int(LASTRA.x), 256):
+				tutta.blit_rect(im, Rect2i(0, 0, 256, 256), Vector2i(x, y))
+		_lastra = ImageTexture.create_from_image(tutta)
+	return _lastra
+
+
+## Riempie una sagoma di pietra, con una sfumatura dall'alto in basso (o da sinistra a destra).
 static func d_riempi(ci: RID, pts: PackedVector2Array, alto: Color, basso: Color, di_lato := false) -> void:
 	if pts.is_empty():
 		return
+	alto = terra(alto)
+	basso = terra(basso)
 	var tutto := Rect2(pts[0], Vector2.ZERO)
 	for p in pts:
 		tutto = tutto.expand(p)
@@ -264,9 +291,17 @@ static func d_riempi(ci: RID, pts: PackedVector2Array, alto: Color, basso: Color
 	var da := tutto.position.x if di_lato else tutto.position.y
 	var a := tutto.end.x if di_lato else tutto.end.y
 	var colori := PackedColorArray()
+	var dove := PackedVector2Array()
+	var di_pietra := tutto.size.x > 26.0 and tutto.size.y > 14.0 and tutto.size.x < LASTRA.x and tutto.size.y < LASTRA.y
 	for p in pts:
-		colori.append(alto.lerp(basso, ((p.x if di_lato else p.y) - da) / maxf(1.0, a - da)))
-	RenderingServer.canvas_item_add_polygon(ci, pts, colori)
+		var col := alto.lerp(basso, ((p.x if di_lato else p.y) - da) / maxf(1.0, a - da))
+		colori.append(Color(col.r * 1.22, col.g * 1.22, col.b * 1.22, col.a) if di_pietra else col)
+		if di_pietra:
+			dove.append((p - tutto.position) / LASTRA)
+	if di_pietra:
+		RenderingServer.canvas_item_add_polygon(ci, pts, colori, dove, lastra().get_rid())
+	else:
+		RenderingServer.canvas_item_add_polygon(ci, pts, colori)
 
 
 ## Una linea; `chiusa` la richiude partendo da metà del primo lato, così la giunta non si vede.
@@ -321,6 +356,10 @@ static func _tondo(r: Rect2, raggio: float) -> PackedVector2Array:
 
 ## Il filo di una cornice: pieno verso gli angoli, più tenue a metà dei lati.
 static func d_filo(ci: RID, r: Rect2, t: float, colore: Color, spesso := 1.4, meta := 0.5) -> void:
+	# sotto, la fascia di bronzo: un orlo nero, il corpo scuro, e una luce sola dall'alto a sinistra
+	d_linea(ci, d_tacche(r, t), Color(0.030, 0.020, 0.014, colore.a), spesso + 4.6, true)
+	d_linea(ci, d_tacche(r, t), Color(colore.darkened(0.52), colore.a), spesso + 2.4, true)
+	meta = maxf(meta, 0.62)
 	var s := d_tacche(r, t)
 	var tenue := Color(colore, colore.a * meta)
 	for q in [[0, 1], [3, 4], [6, 7], [9, 10]]:
@@ -331,7 +370,7 @@ static func d_filo(ci: RID, r: Rect2, t: float, colore: Color, spesso := 1.4, me
 		d_linea(ci, PackedVector2Array([s[q[0]], s[q[1]], s[q[2]]]), colore, spesso)
 
 
-## Gli angoli lavorati: un secondo filo che segue la tacca e svanisce lungo i lati, un ricciolo a greca e un rombo.
+## Gli angoli lavorati: una piastra di bronzo con la borchia, e la greca che corre via dai due lati.
 static func d_angoli(ci: RID, r: Rect2, t: float, colore: Color, lungo := 70.0) -> void:
 	var l := minf(lungo, minf(r.size.x, r.size.y) * 0.42)
 	var nulla := Color(colore, 0.0)
@@ -339,11 +378,18 @@ static func d_angoli(ci: RID, r: Rect2, t: float, colore: Color, lungo := 70.0) 
 		var o: Vector2 = a[0]
 		var v := Vector2(a[1], a[2])
 		var g := t + 5.0
-		d_linea_sfumata(ci, PackedVector2Array([o + Vector2(l, 5) * v, o + Vector2(g, 5) * v, o + Vector2(g, g) * v, o + Vector2(5, g) * v, o + Vector2(5, l) * v]),
-				PackedColorArray([nulla, colore, colore, colore, nulla]), 1.1)
-		# la greca: un quadratino aperto dentro l'angolo
-		d_linea(ci, PackedVector2Array([o + Vector2(g + 12, 10) * v, o + Vector2(g + 5, 10) * v, o + Vector2(g + 5, g + 5) * v, o + Vector2(10, g + 5) * v, o + Vector2(10, g + 12) * v]), Color(colore, colore.a * 0.55), 1.1)
-		RenderingServer.canvas_item_add_polygon(ci, d_rombo(o + Vector2(t * 0.5, t * 0.5) * v, 3.0, 3.0), PackedColorArray([colore, colore, colore, colore]))
+		d_linea_sfumata(ci, PackedVector2Array([o + Vector2(l, 6) * v, o + Vector2(g, 6) * v, o + Vector2(g, g) * v, o + Vector2(6, g) * v, o + Vector2(6, l) * v]),
+				PackedColorArray([nulla, colore, colore, colore, nulla]), 1.6)
+		d_linea(ci, PackedVector2Array([o + Vector2(g + 13, 11) * v, o + Vector2(g + 5, 11) * v, o + Vector2(g + 5, g + 5) * v, o + Vector2(11, g + 5) * v, o + Vector2(11, g + 13) * v]), Color(colore, colore.a * 0.6), 1.6)
+		var q := o + Vector2(t * 0.5, t * 0.5) * v
+		d_borchia(ci, q, minf(7.0, t * 0.72), Color(colore, 1.0))
+
+
+## Una borchia di bronzo a quadretti: orlo nero, corpo, luce in alto a sinistra.
+static func d_borchia(ci: RID, c: Vector2, m: float, colore: Color) -> void:
+	for k in [[m + 1.6, Color(0.030, 0.020, 0.014), 0.0], [m, colore.darkened(0.55), 0.0], [m * 0.72, colore.darkened(0.12), 0.0], [m * 0.30, colore.lightened(0.45), -m * 0.26]]:
+		var u: float = k[0]
+		RenderingServer.canvas_item_add_rect(ci, Rect2(c + Vector2.ONE * float(k[2]) - Vector2.ONE * u, Vector2.ONE * u * 2.0), k[1])
 
 
 ## Qualche stella, sempre le stesse per lo stesso seme, più fitte in alto.
@@ -367,7 +413,7 @@ class Cornice:
 	var tacca := 9.0
 	var angoli := true
 	var ombra := 20.0
-	var stelle := 26
+	var stelle := 0
 
 	func _init(margine := 22.0) -> void:
 		set_content_margin_all(margine)
@@ -384,7 +430,7 @@ class Cornice:
 					b, Vector2(a.x, b.y), Vector2(a.x, a.y + tacca), a + Vector2(tacca, tacca)]), accento, Color(accento, 0.0))
 		if stelle > 0:
 			Stile.d_stelle(ci, q.grow(-14.0), int(stelle * clampf(q.get_area() / 160000.0, 0.25, 1.6)), int(q.size.x) * 7 + 3, 0.8)
-		Stile.d_filo(ci, q, tacca, Color(filo, 0.85), 1.5, 0.45)
+		Stile.d_filo(ci, q, tacca, Color(filo, 0.95), 1.6, 0.62)
 		if angoli:
 			Stile.d_angoli(ci, q, tacca, Color(filo, 0.55))
 
@@ -393,7 +439,7 @@ class Cornice:
 class Riquadro:
 	extends StyleBox
 	var fondo := Color(POZZO, 0.55)
-	var filo := Color(0.52, 0.60, 0.85, 0.22)
+	var filo := Color(0.62, 0.48, 0.30, 0.42)
 	var accento := Color(0, 0, 0, 0)            # da sinistra
 	var smusso := 6.0
 
@@ -411,8 +457,8 @@ class Riquadro:
 ## Il corpo di pulsanti e schede.
 class Targa:
 	extends StyleBox
-	var alto := Color(0.13, 0.17, 0.37, 0.95)
-	var basso := Color(0.060, 0.080, 0.20, 0.97)
+	var alto := Color(0.250, 0.200, 0.155, 0.95)
+	var basso := Color(0.105, 0.080, 0.060, 0.97)
 	var filo := Color(ORO, 0.62)
 	var spesso := 1.3
 	var smusso := 7.0
@@ -454,7 +500,8 @@ class Targa:
 				for k in range(n):
 					Stile.d_linea(ci, PackedVector2Array([a.lerp(b, (k + 0.18) / n), a.lerp(b, (k + 0.78) / n)]), filo, spesso)
 		elif filo.a > 0.0:
-			Stile.d_linea(ci, s, filo, spesso, true)
+			Stile.d_linea(ci, s, Color(0.030, 0.020, 0.014, filo.a), spesso + 2.6, true)
+			Stile.d_linea(ci, s, Color(filo.darkened(0.12), filo.a), spesso + 0.5, true)
 		if rombi:
 			var y := q.get_center().y
 			for l in [[q.position.x, 1.0], [q.end.x, -1.0]]:
@@ -470,7 +517,7 @@ class Targa:
 class Cartiglio:
 	extends StyleBox
 	const FETTE := 6                              # in quante fettine è disegnato lo sfumato di ogni lato
-	var fondo := Color(0.015, 0.022, 0.070, 0.86)
+	var fondo := Color(0.040, 0.028, 0.020, 0.88)
 	var filo := ORO
 	var sfuma := 1.0 / 3.0                        # quanta parte della larghezza svanisce, per lato (di meno se il testo è largo)
 
@@ -505,11 +552,11 @@ class Cartiglio:
 ## La linea sottile dei cursori e delle barre di scorrimento.
 class Solco:
 	extends StyleBox
-	var colore := Color(0.45, 0.52, 0.78, 0.45)
+	var colore := Color(0.52, 0.42, 0.30, 0.55)
 	var spesso := 3.0
 	var ritto := false
 
-	func _init(c := Color(0.45, 0.52, 0.78, 0.45), s := 3.0, in_piedi := false) -> void:
+	func _init(c := Color(0.52, 0.42, 0.30, 0.55), s := 3.0, in_piedi := false) -> void:
 		colore = c
 		spesso = s
 		ritto = in_piedi
@@ -549,19 +596,19 @@ static func tema() -> Theme:
 	t.set_constant("line_spacing", "Label", 3)
 	t.set_color("default_color", "RichTextLabel", TESTO)
 	# pulsanti
-	_pulsanti(t, "Button", 21, Color(0.13, 0.17, 0.37, 0.95), Color(0.060, 0.080, 0.20, 0.97), Color(ORO, 0.60), Color(0.93, 0.92, 0.97), 18, 8)
+	_pulsanti(t, "Button", 21, Color(0.250, 0.200, 0.155, 0.95), Color(0.105, 0.080, 0.060, 0.97), Color(ORO, 0.60), Color(0.93, 0.92, 0.97), 18, 8)
 	t.set_type_variation("Piccolo", "Button")
-	_pulsanti(t, "Piccolo", 18, Color(0.13, 0.17, 0.37, 0.90), Color(0.060, 0.080, 0.20, 0.92), Color(ORO, 0.45), TESTO, 13, 5)
+	_pulsanti(t, "Piccolo", 18, Color(0.250, 0.200, 0.155, 0.90), Color(0.105, 0.080, 0.060, 0.92), Color(ORO, 0.45), TESTO, 13, 5)
 	t.set_type_variation("Grande", "Button")
-	_pulsanti(t, "Grande", 29, Color(0.150, 0.480, 0.420), Color(0.035, 0.190, 0.205), Color(ORO, 0.95), ORO_CHIARO, 34, 10, true)
+	_pulsanti(t, "Grande", 29, Color(0.560, 0.165, 0.085), Color(0.235, 0.050, 0.035), Color(ORO, 0.95), ORO_CHIARO, 34, 10, true)
 	t.set_type_variation("Pericolo", "Button")
 	_pulsanti(t, "Pericolo", 21, Color(0.46, 0.13, 0.15), Color(0.20, 0.045, 0.075), Color(0.95, 0.55, 0.42, 0.75), Color(1.0, 0.90, 0.85), 18, 8)
 	# scelte in fila: accese quando sono premute (toggle_mode)
 	t.set_type_variation("Voce", "Button")
-	_pulsanti(t, "Voce", 19, Color(0.09, 0.12, 0.28, 0.75), Color(0.05, 0.07, 0.17, 0.80), Color(0.55, 0.62, 0.88, 0.30), TESTO_2, 12, 6)
+	_pulsanti(t, "Voce", 19, Color(0.175, 0.140, 0.110, 0.80), Color(0.090, 0.070, 0.054, 0.85), Color(0.62, 0.50, 0.34, 0.40), TESTO_2, 12, 6)
 	var acceso := Targa.new(12, 6)
-	acceso.alto = Color(0.10, 0.34, 0.33)
-	acceso.basso = Color(0.04, 0.17, 0.20)
+	acceso.alto = Color(0.430, 0.150, 0.080)
+	acceso.basso = Color(0.200, 0.060, 0.038)
 	acceso.filo = Color(ORO, 0.95)
 	t.set_stylebox("pressed", "Voce", acceso)
 	t.set_stylebox("hover_pressed", "Voce", acceso)
@@ -578,7 +625,7 @@ static func tema() -> Theme:
 	var campo := Targa.new(14, 8)
 	campo.alto = Color(POZZO, 0.88)
 	campo.basso = Color(POZZO.lightened(0.035), 0.88)
-	campo.filo = Color(0.50, 0.58, 0.85, 0.42)
+	campo.filo = Color(0.62, 0.50, 0.34, 0.55)
 	campo.riflesso = 0.0
 	campo.smusso = 5.0
 	t.set_stylebox("normal", "LineEdit", campo)
@@ -607,7 +654,7 @@ static func tema() -> Theme:
 	# barre di scorrimento
 	for b in ["VScrollBar", "HScrollBar"]:
 		var ritta: bool = b == "VScrollBar"
-		var canale := Solco.new(Color(0.45, 0.52, 0.78, 0.16), 2.0, ritta)
+		var canale := Solco.new(Color(0.52, 0.42, 0.30, 0.22), 2.0, ritta)
 		canale.set_content_margin_all(5)
 		if ritta:
 			canale.content_margin_left = 10
@@ -625,8 +672,8 @@ static func tema() -> Theme:
 	mp.riflesso = 0.0
 	t.set_stylebox("panel", "PopupMenu", mp)
 	var mv := Targa.new(8, 3)
-	mv.alto = Color(0.10, 0.34, 0.33)
-	mv.basso = Color(0.04, 0.17, 0.20)
+	mv.alto = Color(0.430, 0.150, 0.080)
+	mv.basso = Color(0.200, 0.060, 0.038)
 	mv.filo = Color(ORO, 0.75)
 	mv.smusso = 4.0
 	t.set_stylebox("hover", "PopupMenu", mv)
@@ -654,7 +701,7 @@ static func tema() -> Theme:
 	t.set_stylebox("background", "ProgressBar", vuota)
 	var piena := Targa.new(0, 0)
 	piena.alto = GIADA
-	piena.basso = Color(0.08, 0.36, 0.34)
+	piena.basso = Color(0.34, 0.09, 0.05)
 	piena.smusso = 3.0
 	piena.riflesso = 0.2
 	t.set_stylebox("fill", "ProgressBar", piena)
@@ -685,9 +732,9 @@ static func _pulsanti(t: Theme, tipo: String, misura: int, alto: Color, basso: C
 	giu.content_margin_top = my + 1.5
 	giu.content_margin_bottom = my - 1.5
 	var spento: Targa = _copia(n)
-	spento.alto = Color(0.10, 0.12, 0.20, 0.75)
-	spento.basso = Color(0.055, 0.065, 0.12, 0.8)
-	spento.filo = Color(0.5, 0.55, 0.7, 0.28)
+	spento.alto = Color(0.125, 0.115, 0.105, 0.80)
+	spento.basso = Color(0.070, 0.064, 0.058, 0.85)
+	spento.filo = Color(0.52, 0.48, 0.42, 0.30)
 	spento.riflesso = 0.0
 	spento.bagliore = Color(0, 0, 0, 0)
 	spento.rombi = false
@@ -708,7 +755,7 @@ static func _pulsanti(t: Theme, tipo: String, misura: int, alto: Color, basso: C
 	t.set_color("font_hover_color", tipo, Color(1.0, 0.98, 0.90))
 	t.set_color("font_pressed_color", tipo, ORO_CHIARO)
 	t.set_color("font_hover_pressed_color", tipo, ORO_CHIARO)
-	t.set_color("font_disabled_color", tipo, Color(0.62, 0.66, 0.78, 0.65))
+	t.set_color("font_disabled_color", tipo, Color(0.64, 0.60, 0.54, 0.70))
 	t.set_color("font_outline_color", tipo, Color(0.01, 0.03, 0.06, 0.7))
 	t.set_constant("outline_size", tipo, 5 if grande else 0)
 

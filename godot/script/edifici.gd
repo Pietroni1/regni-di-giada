@@ -954,6 +954,7 @@ static func _materia_piana(m: StandardMaterial3D) -> StandardMaterial3D:
 		u.metallic = k.y / 5.0
 		u.vertex_color_use_as_albedo = true
 		u.vertex_color_is_srgb = true
+		Antico.grana(u)
 		_piani[k] = u
 	return _piani[k]
 

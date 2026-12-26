@@ -1029,7 +1029,6 @@ func _su_dg_start(m: Dictionary) -> void:
 		cripta.queue_free()
 	_svuota_entita()
 	_dg_inizio = m
-	Antico.traduci_tutti(Antico.qui(String(m.get("dg", "cripta"))))      # lo stile antico (antico.gd): figure ed effetti a pixel netti
 	# la pianta (variante della settimana, porte, braciere, scrigno) la decide il server: qui si disegna quella
 	cripta = Cripta.crea(float(m.ox), float(m.oz), String(m.get("dg", "cripta")), m.get("pianta", {}))
 	add_child(cripta)
@@ -1051,22 +1050,18 @@ func _su_dg(m: Dictionary) -> void:
 func _su_dg_end(_m: Dictionary) -> void:
 	prova = {}
 	_svuota_entita()
-	Antico.traduci_tutti(false)
 	if cripta != null:
 		cripta.queue_free()
 		cripta = null
 
 
-## F8: la Cripta com'è oggi, nello stile antico, com'era nel 1997. È un campione per scegliere (ramo `prova-stile-hexen`): stessa partita, cambia solo il vestito.
+## F8: com'era prima, lo stile antico, com'era nel 1997. Stessa partita, cambia solo il vestito (antico.gd).
 func cambia_antico() -> void:
 	var era := Antico.modo
 	Antico.modo = (era + 1) % 3
-	var nome: String = ["com'è oggi", "antico", "antico, come nel 1997"][Antico.modo]
-	if cripta == null or cripta.id_prova != "cripta":
-		hud.riga_chat("Stile della Cripta delle Mille Lanterne: " + nome + ". Si vede entrando nella Cripta.", Hud.ORO)
-		return
+	var nome: String = ["com'era prima", "antico", "antico, come nel 1997"][Antico.modo]
 	Antico.traduci_tutti(Antico.modo > 0)
-	if (era > 0) != (Antico.modo > 0):              # tra i due antichi cambia solo la passata finale
+	if cripta != null and cripta.id_prova in SaleAntiche.PROVE and (era > 0) != (Antico.modo > 0):              # tra i due antichi cambia solo la passata finale
 		var pianta := (_dg_inizio.get("pianta", {}) as Dictionary).duplicate(true)
 		var nuova := Cripta.crea(float(_dg_inizio.ox), float(_dg_inizio.oz), cripta.id_prova, pianta)
 		add_child(nuova)
@@ -1572,7 +1567,7 @@ func _process(dt: float) -> void:
 		_fermo_immagine -= dt / maxf(Engine.time_scale, 0.05)
 		Engine.time_scale = 0.12 if _fermo_immagine > 0.0 else 1.0
 	if Engine.get_process_frames() % 6 == 0:
-		Antico.segui(ents, cripta != null and Antico.qui(cripta.id_prova))
+		Antico.segui(ents, Antico.acceso())
 	var t := ora()
 	if not coda.is_empty() and t >= float(coda.quando):
 		var in_coda := String(coda.sid)

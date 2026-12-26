@@ -12,9 +12,51 @@ const POCHI := 0.45                    # quanto sono semplici i corpi (1 = come 
 const CHIARORE := Color(1.0, 0.86, 0.70)   # la luce che tocca solo le figure (Tenebra._schiarisci_figure): di spalle, senza, erano sagome nere
 const FORZA_CHIARORE := 0.5
 const PIXEL := 34.0                    # pixel al metro sulle figure (sulle mura sono 32)
-## Gli shader che nella Cripta non si vedono, o che non vanno toccati.
-const FUORI := ["antico", "esa_", "soglia_", "tenebra_post", "tenebra_cielo", "terreno", "approdo", "borgo", "rupe", "arena", "loto", "petalo", "specchio", "tetto", "intonaco", "acqua",
-		"cascata", "sala_", "prova_", "forgia", "nebbia_bassa", "corteccia", "stendardo_volto", "fumo_basso", "velo_luoghi", "sabbia_re", "traspare"]
+const PIXEL_MONDO := 32.0              # e su ciò che non ha una venatura sua: terreno, rocce, intonaco
+## Gli shader che non si toccano: quelli già scritti in questo stile, le nebbie, le schermate prima del gioco (hanno le loro).
+const FUORI := ["antico", "esa_", "soglia_", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo_basso"]
+
+## Le tavolozze dello stile antico, al posto di quelle di Tenebra: il giorno è un cielo pesante color ruggine, la notte è nera e bruna, con le torce. Ogni posto ha la sua terra.
+## (`Tenebra` mescola giorno, notte, alba e tempo come sempre: qui cambiano solo i colori. Quello che manca viene da "sangue".)
+const GIORNO := {
+	"sangue": {"alto": Color(0.20, 0.15, 0.13), "basso": Color(0.60, 0.42, 0.28), "nubi": Color(0.42, 0.30, 0.23), "nebbia": Color(0.36, 0.27, 0.20), "densita": 0.0046,
+		"sole": Color(1.0, 0.80, 0.58), "sole_e": 1.55, "amb": Color(0.66, 0.56, 0.50), "amb_e": 0.62},
+	"borgo": {"densita": 0.0036},
+	"gelo": {"alto": Color(0.24, 0.25, 0.28), "basso": Color(0.56, 0.54, 0.52), "nubi": Color(0.38, 0.38, 0.40), "nebbia": Color(0.42, 0.42, 0.43), "sole": Color(0.96, 0.90, 0.82), "amb": Color(0.58, 0.60, 0.66)},
+	"aurora": {"alto": Color(0.22, 0.24, 0.29), "basso": Color(0.58, 0.56, 0.55), "nubi": Color(0.38, 0.39, 0.42), "nebbia": Color(0.46, 0.47, 0.49), "sole": Color(0.98, 0.92, 0.84), "amb": Color(0.60, 0.63, 0.70)},
+	"giardino": {"alto": Color(0.16, 0.16, 0.14), "basso": Color(0.44, 0.42, 0.28)},
+	"selva": {"alto": Color(0.14, 0.15, 0.09), "basso": Color(0.46, 0.44, 0.22), "nubi": Color(0.27, 0.27, 0.15), "nebbia": Color(0.25, 0.26, 0.15), "densita": 0.0066, "sole": Color(1.0, 0.90, 0.62), "amb": Color(0.55, 0.58, 0.46)},
+	"distesa": {"alto": Color(0.24, 0.11, 0.07), "basso": Color(0.72, 0.36, 0.16), "nubi": Color(0.46, 0.21, 0.12), "nebbia": Color(0.46, 0.24, 0.13), "densita": 0.0050, "sole": Color(1.0, 0.72, 0.44), "sole_e": 1.65, "amb": Color(0.72, 0.52, 0.42)},
+	"lago": {"alto": Color(0.17, 0.19, 0.20), "basso": Color(0.50, 0.50, 0.44), "nubi": Color(0.32, 0.33, 0.33), "nebbia": Color(0.32, 0.34, 0.33), "sole": Color(0.98, 0.90, 0.76), "amb": Color(0.56, 0.60, 0.62)},
+	"vestigia": {"alto": Color(0.17, 0.15, 0.17), "basso": Color(0.48, 0.42, 0.41), "nubi": Color(0.31, 0.27, 0.29), "nebbia": Color(0.31, 0.28, 0.29), "densita": 0.0058, "sole": Color(0.98, 0.84, 0.70), "amb": Color(0.58, 0.55, 0.60)},
+	"arena": {"alto": Color(0.22, 0.09, 0.08), "basso": Color(0.64, 0.30, 0.18), "nubi": Color(0.42, 0.18, 0.14), "nebbia": Color(0.34, 0.18, 0.14), "densita": 0.0026, "amb": Color(0.70, 0.56, 0.54)},
+}
+const NOTTE := {
+	"sangue": {"alto": Color(0.012, 0.010, 0.014), "basso": Color(0.085, 0.056, 0.050), "nubi": Color(0.105, 0.072, 0.066), "astro": Color(0.96, 0.80, 0.62), "tipo": 1.0, "grande": 0.17,
+		"stelle": 0.35, "aurora": 0.0, "galassia": 0.0, "guglie": 0.8, "nebbia": Color(0.050, 0.040, 0.044), "densita": 0.0078,
+		"sole": Color(0.70, 0.72, 0.84), "sole_e": 0.95, "amb": Color(0.52, 0.48, 0.55), "amb_e": 0.74},
+	"borgo": {"densita": 0.0055, "guglie": 0.0},
+	"gelo": {"alto": Color(0.010, 0.013, 0.020), "basso": Color(0.080, 0.088, 0.106), "nubi": Color(0.092, 0.096, 0.115), "astro": Color(0.84, 0.90, 0.98), "grande": 0.10, "guglie": 0.0, "aurora": 0.25,
+		"nebbia": Color(0.055, 0.062, 0.078), "sole": Color(0.72, 0.80, 0.94), "sole_e": 0.80, "amb": Color(0.48, 0.52, 0.64)},
+	"aurora": {"alto": Color(0.008, 0.016, 0.022), "basso": Color(0.065, 0.095, 0.105), "nubi": Color(0.080, 0.096, 0.110), "astro": Color(0.86, 0.92, 0.96), "grande": 0.08, "guglie": 0.0, "aurora": 0.55,
+		"nebbia": Color(0.055, 0.068, 0.080), "densita": 0.0050, "sole": Color(0.76, 0.84, 0.94), "sole_e": 0.85, "amb": Color(0.50, 0.56, 0.66), "amb_e": 0.65},
+	"giardino": {"alto": Color(0.008, 0.012, 0.012), "basso": Color(0.058, 0.078, 0.060), "nubi": Color(0.070, 0.084, 0.070), "astro": Color(0.90, 0.92, 0.76), "grande": 0.26, "guglie": 0.0,
+		"nebbia": Color(0.040, 0.050, 0.042), "sole": Color(0.74, 0.80, 0.76), "sole_e": 0.95, "amb": Color(0.46, 0.52, 0.50), "amb_e": 0.80},
+	"selva": {"alto": Color(0.006, 0.012, 0.007), "basso": Color(0.052, 0.078, 0.036), "nubi": Color(0.058, 0.078, 0.042), "astro": Color(0.72, 0.88, 0.44), "grande": 0.24, "guglie": 0.0,
+		"nebbia": Color(0.034, 0.048, 0.026), "densita": 0.0090, "sole": Color(0.70, 0.80, 0.62), "sole_e": 0.78, "amb": Color(0.42, 0.50, 0.42)},
+	"distesa": {"alto": Color(0.026, 0.007, 0.006), "basso": Color(0.200, 0.055, 0.028), "nubi": Color(0.170, 0.050, 0.032), "astro": Color(1.0, 0.24, 0.10), "tipo": 0.0, "grande": 0.18, "guglie": 0.0,
+		"nebbia": Color(0.090, 0.034, 0.022), "densita": 0.0070, "sole": Color(0.96, 0.62, 0.50), "sole_e": 0.85, "amb": Color(0.62, 0.44, 0.42), "amb_e": 0.62},
+	"lago": {"alto": Color(0.008, 0.012, 0.018), "basso": Color(0.056, 0.080, 0.092), "nubi": Color(0.070, 0.086, 0.098), "astro": Color(0.92, 0.94, 0.90), "grande": 0.12, "stelle": 0.9, "aurora": 0.2, "galassia": 0.35, "guglie": 0.0,
+		"nebbia": Color(0.040, 0.052, 0.060), "densita": 0.0052, "sole": Color(0.72, 0.80, 0.90), "sole_e": 0.85, "amb": Color(0.46, 0.53, 0.62)},
+	"vestigia": {"alto": Color(0.016, 0.013, 0.020), "basso": Color(0.110, 0.088, 0.106), "nubi": Color(0.120, 0.098, 0.112), "astro": Color(0.92, 0.86, 0.82), "grande": 0.27, "guglie": 1.0,
+		"nebbia": Color(0.066, 0.056, 0.066), "densita": 0.0076, "sole": Color(0.78, 0.76, 0.86), "sole_e": 0.90, "amb": Color(0.52, 0.49, 0.58)},
+	"arena": {"alto": Color(0.018, 0.007, 0.010), "basso": Color(0.140, 0.044, 0.040), "nubi": Color(0.120, 0.044, 0.044), "astro": Color(1.0, 0.34, 0.24), "grande": 0.23, "guglie": 0.0,
+		"nebbia": Color(0.070, 0.032, 0.034), "densita": 0.0042, "sole": Color(0.94, 0.76, 0.74), "sole_e": 1.0, "amb": Color(0.58, 0.47, 0.52), "amb_e": 0.80},
+}
+## La terra verso cui scendono i colori freddi nella passata finale (antico_post.gdshader), posto per posto.
+const TINTE := {"sangue": Color(1.0, 0.92, 0.80), "gelo": Color(0.96, 0.98, 1.02), "aurora": Color(0.96, 0.99, 1.04), "selva": Color(0.94, 1.0, 0.76), "distesa": Color(1.08, 0.90, 0.76),
+	"lago": Color(0.92, 1.0, 1.0), "vestigia": Color(1.0, 0.96, 0.98), "arena": Color(1.06, 0.90, 0.84), "giardino": Color(0.95, 1.0, 0.86)}
+const QUANTA_TERRA := 0.74
 
 static var modo := 1
 static var _mura: TextureLayered
@@ -23,9 +65,44 @@ static var _prima := {}                # percorso dello shader → il suo codice
 static var _tenuti := {}               # gli stessi shader tenuti in memoria: lasciati andare, il gioco li ricaricherebbe dal disco col codice vecchio
 
 
-## Lo stile è acceso in questa Prova? (il campione è solo la Cripta)
+## Lo stile è acceso?
+static func acceso() -> bool:
+	return modo > 0
+
+
+## Le Prove che hanno le stanze costruite in questo stile (sale_antiche.gd).
 static func qui(prova: String) -> bool:
-	return modo > 0 and prova == "cripta"
+	return modo > 0 and prova in SaleAntiche.PROVE
+
+
+## La tavolozza di un posto: quella di "sangue" con sopra la sua. Restituisce `o` coi colori cambiati.
+static func tavolozza(o: Dictionary, nome: String, notte: bool) -> Dictionary:
+	if modo == 0:
+		return o
+	var tutte: Dictionary = NOTTE if notte else GIORNO
+	for k in tutte.sangue:
+		o[k] = tutte.sangue[k]
+	var sua: Dictionary = tutte.get(nome, {})
+	for k in sua:
+		o[k] = sua[k]
+	return o
+
+
+## Il terreno antico: gli stessi nomi di Mondo.strati_da («t3», «m5»), i riquadri da 128 pixel di texture/antico/terreno.png.
+static var _terreni := {}
+static func terreno(nomi: Array) -> Texture2DArray:
+	var chiave := ",".join(nomi)
+	if not _terreni.has(chiave):
+		var atl := Mondo.leggi_immagine("res://texture/antico/terreno.png")
+		var lista: Array[Image] = []
+		for n in nomi:
+			var im := atl.get_region(Rect2i(int(String(n).substr(1)) * 128, 128 if String(n).begins_with("m") else 0, 128, 128))
+			im.generate_mipmaps()
+			lista.append(im)
+		var t := Texture2DArray.new()
+		t.create_from_images(lista)
+		_terreni[chiave] = t
+	return _terreni[chiave]
 
 
 static func mura() -> TextureLayered:
@@ -86,6 +163,7 @@ static func passata(m: ShaderMaterial, acceso: bool) -> void:
 	if m.shader != s:
 		m.shader = s
 	if acceso:
+		m.set_shader_parameter("quanta_terra", QUANTA_TERRA)
 		m.set_shader_parameter("cubo", load("res://texture/antico/cubo.png"))
 		m.set_shader_parameter("modo", float(modo))
 
@@ -104,25 +182,67 @@ static func segui(ents: Dictionary, acceso: bool) -> void:
 			figura(e.corpo, acceso)
 
 
-# ------------------------------------------------------------------ gli shader delle figure e degli effetti
-## Accende o spegne la traduzione su tutti gli shader del gioco: i materiali restano gli stessi, coi loro parametri.
+# ------------------------------------------------------------------ gli shader di tutto il gioco
+## Gli shader che hanno una versione antica scritta apposta: stessi parametri, codice loro.
+const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago"}
+
+## Quello che ad alcuni shader si cambia in più, alla fine del disegno (`a_lu` è la luminosità): i ciliegi sono rosso sangue, i bambù spenti, i selciati chiari si scuriscono, ciò che
+## di notte virava al blu resta di terra.
+const RITOCCHI := {
+	"chioma": "ALBEDO = specie == 0 ? mix(vec3(0.050, 0.004, 0.004), vec3(0.520, 0.050, 0.030), smoothstep(0.10, 0.85, a_lu)) : specie == 1 ? a_lu * vec3(0.66, 0.66, 0.36) : specie == 2 ? ALBEDO * vec3(0.72, 0.52, 0.46) : a_lu * vec3(0.72, 0.68, 0.32); EMISSION *= 0.15; BACKLIGHT = ALBEDO * 0.30;",
+	"corteccia": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.55) * vec3(0.78, 0.68, 0.54);",
+	"borgo": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74));",
+	"borgo_terra": "ALBEDO *= vec3(0.46, 0.40, 0.34);",
+	"borgo_foglie": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.55) * vec3(0.80, 0.74, 0.50);",
+	"approdo": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.55) * vec3(0.80, 0.80, 0.68); EMISSION *= 0.55;",
+	"scolpita": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.80) * vec3(0.92, 0.88, 0.80);",
+	"rupe": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68); EMISSION *= 0.12;",
+	"roccia": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68);",
+	"tetto": "ALBEDO = mix(vec3(a_lu), ALBEDO, 0.72) * 0.86;",
+	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",
+	"tenebra_fungo": "EMISSION *= 0.45;", "tenebra_cristallo": "EMISSION *= 0.50;", "fiore_notte": "EMISSION *= 0.45;",
+}
+## La grana a pixel di ciò che era a tinta liscia (Edifici._materia_piana): una pietra grigia stesa sul mondo dai tre lati.
+static var _lisci: Array[StandardMaterial3D] = []
+static var _grana: ImageTexture
+static func grana(m: StandardMaterial3D) -> void:
+	_lisci.append(m)
+	_da_grana(m, acceso())
+
+
+static func _da_grana(m: StandardMaterial3D, si: bool) -> void:
+	if si and _grana == null:
+		var im := Mondo.leggi_immagine("res://texture/antico/grana.png")
+		im.generate_mipmaps()
+		_grana = ImageTexture.create_from_image(im)
+	m.albedo_texture = _grana if si else null
+	m.uv1_triplanar = si
+	m.uv1_world_triplanar = si
+	m.uv1_scale = Vector3.ONE * 0.25
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC if si else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.metallic_specular = 0.1 if si else 0.5
+
+
+## Accende o spegne lo stile su tutti gli shader del gioco: i materiali restano gli stessi, coi loro parametri.
 static func traduci_tutti(acceso: bool) -> void:
+	for m in _lisci:
+		_da_grana(m, acceso)
 	if not acceso:
 		for f in _prima:
 			(_tenuti[f] as Shader).code = _prima[f]
 		_prima.clear()
 		_tenuti.clear()
 		return
+	if not _prima.is_empty():
+		return
 	for f in ResourceLoader.list_directory("res://shader"):
 		if not f.ends_with(".gdshader") or FUORI.any(func(x: String) -> bool: return f.begins_with(x)):
 			continue
 		var via := "res://shader/" + f
-		if _prima.has(via):
-			continue
 		var s: Shader = load(via)
 		if s == null or s.get_mode() != Shader.MODE_SPATIAL:
 			continue
-		var nuovo := traduci(s.code)
+		var nuovo := (load("res://shader/%s.gdshader" % RIFATTI[f]) as Shader).code if RIFATTI.has(f) else traduci(s.code, String(RITOCCHI.get(f.get_basename(), "")))
 		if nuovo != "":
 			_prima[via] = s.code
 			_tenuti[via] = s
@@ -148,53 +268,139 @@ static func _per_esteso(c: String) -> String:
 	return c
 
 
-## Le texture lette al centro di un quadretto vanno lette già ridotte alla sua misura, sennò ne esce un pixel a caso fra mille.
-static func _texture_ridotte(corpo: String) -> String:
-	var r := RegEx.create_from_string("\\btexture\\s*\\(")
+## Dove finisce la parentesi che si apre appena prima di `da`.
+static func _chiusa(c: String, da: int, apre := "(", chiude := ")") -> int:
+	var livello := 1
+	var i := da
+	while i < c.length() and livello > 0:
+		livello += int(c[i] == apre) - int(c[i] == chiude)
+		i += 1
+	return i
+
+
+## Le variabili del fragment scritte una volta sola: nome → da che cosa vengono. Servono a `_disteso`.
+static func _locali(corpo: String) -> Dictionary:
+	var out := {}
+	var volte := {}
+	for m in RegEx.create_from_string("(?<![\\w.])(\\w+)(?:\\s*\\.\\s*[xyzwrgba]+)?\\s*(?:[-+*/]=|=(?!=))").search_all(corpo):
+		volte[m.get_string(1)] = int(volte.get(m.get_string(1), 0)) + 1
+	for m in RegEx.create_from_string("(?<![\\w.])(?:const\\s+)?(?:float|vec2|vec3|vec4|mat2|mat3)\\s+(?=\\w+\\s*[=,;])").search_all(corpo):
+		var i := m.get_end()
+		while true:                                     # «float a = …, b = …;»: una alla volta
+			var j := i
+			while j < corpo.length() and corpo[j].is_valid_identifier() or (j < corpo.length() and corpo[j].is_valid_int()):
+				j += 1
+			var nome := corpo.substr(i, j - i)
+			while j < corpo.length() and corpo[j] in [" ", "\t", "\n"]:
+				j += 1
+			var valore := ""
+			if j < corpo.length() and corpo[j] == "=":
+				var da := j + 1
+				j = da
+				var livello := 0
+				while j < corpo.length() and not (livello == 0 and corpo[j] in [",", ";"]):
+					livello += int(corpo[j] in ["(", "["]) - int(corpo[j] in [")", "]"])
+					j += 1
+				valore = corpo.substr(da, j - da).strip_edges()
+			if nome != "":
+				out[nome] = valore if int(volte.get(nome, 0)) == 1 and not out.has(nome) else ""
+			if j >= corpo.length() or corpo[j] != ",":
+				break
+			i = j + 1
+			while i < corpo.length() and corpo[i] in [" ", "\t", "\n"]:
+				i += 1
+	return out
+
+
+## Un'espressione senza variabili del fragment: al loro posto, quello che c'è scritto dentro. Vuota se non si può (allora si lascia com'è).
+static func _disteso(e: String, locali: Dictionary, giri := 0) -> String:
+	if giri > 6 or e.length() > 1600:
+		return ""
+	var r := RegEx.create_from_string("(?<![\\w.])([A-Za-z_]\\w*)")
+	var out := ""
+	var da := 0
+	var toccata := false
+	for m in r.search_all(e):
+		var n := m.get_string(1)
+		if not locali.has(n):
+			continue
+		if String(locali[n]) == "":
+			return ""
+		out += e.substr(da, m.get_start() - da) + "(" + String(locali[n]) + ")"
+		da = m.get_end()
+		toccata = true
+	out += e.substr(da)
+	return _disteso(out, locali, giri + 1) if toccata else out
+
+
+## Quanto cambia una cosa da un punto all'altro dello schermo (dFdx, dFdy, fwidth) va misurato sul disegno di prima: su quello fermo a quadretti fa zero dentro il quadretto e salta
+## sul bordo. E niente di più piccolo di un quadretto si deve vedere: `a_k` dice quante volte il quadretto è più grande del punto dello schermo.
+## Così anche le texture si leggono già ridotte alla misura giusta, da vicino e da lontano. I pezzi già sistemati si mettono via con un segnaposto.
+static func _misure(corpo: String, via: Array) -> String:
+	var locali := _locali(corpo)
+	var r := RegEx.create_from_string("(?<![\\w.])(dFdx|dFdy|fwidth|texture)\\s*\\(")
 	var da := 0
 	while true:
 		var m := r.search(corpo, da)
 		if m == null:
 			return corpo
-		var livello := 1
-		var i := m.get_end()
-		while i < corpo.length() and livello > 0:
-			livello += int(corpo[i] == "(") - int(corpo[i] == ")")
-			i += 1
-		var dentro := corpo.substr(m.get_end(), i - 1 - m.get_end())
-		var nuovo := "textureGrad(" + dentro + ", vec2(1.0 / max(a_grana, 64.0), 0.0), vec2(0.0, 1.0 / max(a_grana, 64.0)))"
-		corpo = corpo.substr(0, m.get_start()) + nuovo + corpo.substr(i)
-		da = m.get_start() + 12
+		var fine := _chiusa(corpo, m.get_end())
+		var dentro := corpo.substr(m.get_end(), fine - 1 - m.get_end())
+		var che := m.get_string(1)
+		if che == "texture":
+			var v := dentro.find(",")
+			var coord := dentro.substr(v + 1).strip_edges()
+			var u := _disteso(coord, locali)
+			# la coordinata di una pila ha tre numeri, ma lo strato non sfuma
+			var pila := coord.begins_with("vec3(") or u.begins_with("vec3(")
+			if u != "":
+				via.append("(dFdx(%s)%s * a_k)" % [u, ".xy" if pila else ""])
+				via.append("(dFdy(%s)%s * a_k)" % [u, ".xy" if pila else ""])
+				corpo = corpo.substr(0, m.get_start()) + "textureGrad(" + dentro + ", \u00a7%d\u00a7, \u00a7%d\u00a7)" % [via.size() - 2, via.size() - 1] + corpo.substr(fine)
+			else:
+				corpo = corpo.substr(0, m.get_start()) + "textureGrad(" + dentro + ", vec2(1.0 / max(a_grana, 64.0), 0.0), vec2(0.0, 1.0 / max(a_grana, 64.0)))" + corpo.substr(fine)
+			da = m.get_start() + 12
+		else:
+			var u := _disteso(dentro, locali)
+			if u != "":
+				via.append("(%s(%s) * a_k)" % [che, u])
+				corpo = corpo.substr(0, m.get_start()) + "\u00a7%d\u00a7" % (via.size() - 1) + corpo.substr(fine)
+				da = m.get_start() + 3
+			else:
+				da = m.get_end()
 	return corpo
 
 
-static func traduci(codice: String) -> String:
+static func traduci(codice: String, ritocco := "") -> String:
 	var c := _per_esteso(_senza_note(codice))
+	c = RegEx.create_from_string("(vec3\\s+di_notte\\s*\\(\\s*vec3\\s+(\\w+)\\s*\\)\\s*\\{)").sub(c, "$1 if (true) return $2; ", true)
 	# il finto rilievo vive delle differenze fra pixel vicini dello schermo: su un disegno fermo a quadretti diventa rumore
 	c = RegEx.create_from_string("(vec3\\s+rilievo\\s*\\(\\s*vec3\\s+(\\w+)[^)]*\\)\\s*\\{)").sub(c, "$1\n\tif (true) { return $2; }", true)
 	var testa := RegEx.create_from_string("void\\s+fragment\\s*\\(\\s*\\)\\s*\\{").search(c)
 	if testa == null:
 		return ""
 	var da := testa.get_end()
-	var livello := 1
-	var fine := da
-	while fine < c.length() and livello > 0:
-		var q := c[fine]
-		if q == "{":
-			livello += 1
-		elif q == "}":
-			livello -= 1
-		fine += 1
+	var fine := _chiusa(c, da, "{", "}")
 	var corpo := c.substr(da, fine - 1 - da)
 	# i dati che arrivano dal vertice, coi loro tipi
 	var dati := {"UV": "vec2", "UV2": "vec2", "COLOR": "vec4", "VERTEX": "vec3"}
 	for m in RegEx.create_from_string("(?m)^\\s*varying\\s+(?:smooth\\s+)?(float|vec2|vec3|vec4)\\s+([^;]+);").search_all(c):
 		for nome in m.get_string(2).split(","):
 			dati[nome.strip_edges()] = m.get_string(1)
-	var prima := "\n\tvec2 a_u = UV, a_dx = dFdx(a_u), a_dy = dFdy(a_u), a_s = vec2(0.0);\n\tfloat a_det = a_dx.x * a_dy.y - a_dx.y * a_dy.x, a_grana = 0.0;\n"
-	prima += "\tif (abs(a_det) > 1e-12) {\n\t\ta_grana = exp2(clamp(floor(log2(sqrt(length(cross(dFdx(VERTEX), dFdy(VERTEX))) / abs(a_det)) * %.1f) + 0.5), 2.0, 11.0));\n" % PIXEL
+	var con_uv := RegEx.create_from_string("(?<![\\w.])UV\\b").search(corpo) != null
+	var prima := "\n\tfloat a_grana = 0.0, a_k = 1.0, a_punto = sqrt(length(cross(dFdx(VERTEX), dFdy(VERTEX))));\n"
+	if con_uv:
+		prima += "\tvec2 a_u = UV;\n"
+	else:                                      # chi non ha una venatura sua si ferma sui quadretti del mondo, dal lato da cui lo si guarda
+		prima += "\tvec3 a_pw = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, a_nw = abs(cross(dFdx(a_pw), dFdy(a_pw)));\n"
+		prima += "\tvec2 a_u = a_nw.y > max(a_nw.x, a_nw.z) ? a_pw.xz : (a_nw.x > a_nw.z ? a_pw.zy : a_pw.xy);\n"
+	prima += "\tvec2 a_dx = dFdx(a_u), a_dy = dFdy(a_u), a_s = vec2(0.0);\n\tfloat a_det = a_dx.x * a_dy.y - a_dx.y * a_dy.x;\n"
+	prima += "\tif (abs(a_det) > 1e-12) {\n\t\ta_grana = %s;\n" % ("exp2(clamp(floor(log2(a_punto / sqrt(abs(a_det)) * %.1f) + 0.5), 2.0, 11.0))" % PIXEL if con_uv else "%.1f" % PIXEL_MONDO)
 	prima += "\t\tvec2 a_m = (floor(a_u * a_grana) + 0.5) / a_grana - a_u;\n\t\ta_s = vec2(a_dy.y * a_m.x - a_dy.x * a_m.y, a_dx.x * a_m.y - a_dx.y * a_m.x) / a_det;\n"
-	prima += "\t\tfloat a_l = length(dFdx(VERTEX) * a_s.x + dFdy(VERTEX) * a_s.y);\n\t\ta_s *= min(1.0, 0.06 / max(a_l, 1e-4));\n\t}\n"
+	prima += "\t\tfloat a_l = length(dFdx(VERTEX) * a_s.x + dFdy(VERTEX) * a_s.y);\n\t\ta_s *= min(1.0, 0.06 / max(a_l, 1e-4));\n"
+	prima += "\t\ta_k = max(1.0, 0.9 / (a_grana * sqrt(abs(a_det))));\n\t}\n"
+	var via: Array = []
+	corpo = _misure(corpo, via)
 	for nome: String in dati:
 		if RegEx.create_from_string("\\b" + nome + "\\s*(?:\\.[xyzwrgba]+\\s*)?[-+*/]?=(?!=)").search(corpo) != null:
 			continue                                                  # lo riscrive lui: si lascia stare
@@ -203,11 +409,12 @@ static func traduci(codice: String) -> String:
 			continue
 		corpo = usa.sub(corpo, "a_" + nome, true)
 		prima += "\t%s a_%s = %s + dFdx(%s) * a_s.x + dFdy(%s) * a_s.y;\n" % [dati[nome], nome, nome, nome, nome]
-	corpo = _texture_ridotte(corpo)
+	for i in range(via.size() - 1, -1, -1):
+		corpo = corpo.replace("\u00a7%d\u00a7" % i, via[i])
 	var piatto := c.contains("unshaded")
-	var dopo := "\n\t{\n\t\tfloat a_g = fract(sin(dot(floor(a_u * max(a_grana, 1.0)), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n"
+	var dopo := "\n\t{\n\t\tfloat a_lu = dot(max(ALBEDO, vec3(0.0)), vec3(0.30, 0.59, 0.11));\n\t\t" + ritocco + "\n\t\tfloat a_g = fract(sin(dot(floor(a_u * max(a_grana, 1.0)), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n"
 	dopo += "\t\tfloat a_l = sqrt(max(dot(max(ALBEDO, vec3(0.0)), vec3(0.30, 0.59, 0.11)), 1e-5));\n"
-	dopo += "\t\tfloat a_q = (floor(a_l * 13.0 + a_g * %s + 0.5)) / 13.0;\n\t\tALBEDO *= clamp(a_q * a_q / (a_l * a_l), 0.0, 1.6);\n" % ("0.0" if piatto else "0.3")
+	dopo += "\t\tfloat a_q = (floor(a_l * 13.0 + a_g * %s + 0.5)) / 13.0;\n\t\tALBEDO *= clamp(a_q * a_q / (a_l * a_l), 0.0, 1.6);\n" % ("0.0" if piatto else "0.3 * min(1.0, 2.0 / a_k + 0.0)" if con_uv else "0.3")
 	if not piatto:
 		dopo += "\t\tLIGHT_VERTEX = a_VERTEX;\n\t\tROUGHNESS = 1.0;\n\t\tSPECULAR = 0.12;\n\t\tMETALLIC *= 0.25;\n"
 	dopo += "\t}\n"

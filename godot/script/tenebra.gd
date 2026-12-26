@@ -261,7 +261,7 @@ func zona(z: String, dentro: bool, prova: String, we: WorldEnvironment, base: En
 	_zona = z
 	_prova = prova if dentro else ""
 	_dentro = dentro and not Cripta.all_aperto(prova)      # una Prova all'aperto (il giardino) ha cielo, luna e lucciole
-	Antico.passata(_post, dentro and Antico.qui(prova))
+	Antico.passata(_post, Antico.acceso())
 	_mostra()
 	if _dentro:
 		_meta = prova if TAVOLOZZE.has(prova) else "cripta"
@@ -310,6 +310,7 @@ func _meta_valori() -> Dictionary:
 	notte["sole_e"] = float(notte.sole_e) * 0.78
 	notte["amb_e"] = float(notte.amb_e) * 0.72
 	notte["nebbia"] = (notte.nebbia as Color) * 0.6
+	Antico.tavolozza(notte, _meta, true)
 	var c: Cielo = gioco.cielo if gioco != null else null
 	var v := {}
 	if _prova != "" or c == null:
@@ -323,7 +324,7 @@ func _meta_valori() -> Dictionary:
 		v["sole_disco"] = Color(1.0, 0.95, 0.85)
 		return v
 	var n := c.notte()
-	var giorno := _copia_giorno(_meta, notte)
+	var giorno := Antico.tavolozza(_copia_giorno(_meta, notte), _meta, false)
 	for k in CHIAVI_COLORE:
 		v[k] = (giorno[k] as Color).lerp(notte[k], n)
 	for k in CHIAVI_NUMERO:
@@ -430,6 +431,9 @@ func _process(dt: float) -> void:
 		verso = verso.limit_length(1.0) * 1.9
 		_lume_mio.global_position = gioco.me.global_position + Vector3(0, 2.9, 0) + verso + verso.cross(Vector3.UP) * 0.35
 		_lume_mio.light_energy = 0.85 * smoothstep(0.3, 0.8, _notte_ora) * (0.75 if _dentro else 1.0)
+		if Antico.acceso():          # una torcia: più forte, più larga, e trema a scatti
+			_lume_mio.omni_range = 14.0
+			_lume_mio.light_energy *= 1.75 * (0.90 + 0.14 * fposmod(sin(floorf(Time.get_ticks_msec() / 100.0) * 12.9898) * 43758.5453, 1.0))
 		_lume_mio.visible = _lume_mio.light_energy > 0.02
 	_schiarisci_figure()
 	# le luci dei villaggi (lanterne di pietra) quasi spente di giorno e piene di notte; le falene solo di notte
@@ -479,8 +483,12 @@ func _schiarisci_figure() -> void:
 	var quanta := smoothstep(0.35, 0.9, _notte_ora) * (0.6 if _dentro else 1.0)
 	_luce_figure.light_energy = 0.8 * quanta
 	_controluce.light_energy = 1.7 * quanta
-	var antico := _dentro and Antico.qui(_prova)          # nello stile antico è il chiarore delle torce, a qualunque ora
-	_luce_figure.light_color = Antico.CHIARORE if antico else Color(0.74, 0.83, 1.0)
+	var antico := _dentro and Antico.qui(_prova)          # nelle stanze antiche è il chiarore delle torce, a qualunque ora
+	_luce_figure.light_color = Antico.CHIARORE if Antico.acceso() else Color(0.74, 0.83, 1.0)
+	_controluce.light_color = Color(0.92, 0.80, 0.70) if Antico.acceso() else Color(0.55, 0.76, 1.0)
+	if Antico.acceso():
+		_luce_figure.light_energy *= 0.70
+		_controluce.light_energy *= 0.42
 	if antico:
 		_luce_figure.light_energy = Antico.FORZA_CHIARORE
 		_controluce.light_energy = 0.45
@@ -532,6 +540,8 @@ func _applica_valori() -> void:
 	for k in ["forza", "soglia", "colore", "contrasto", "scuro", "fondo", "bordi", "nitidezza"]:
 		_post.set_shader_parameter(k, float(_ora[k]))
 	_post.set_shader_parameter("tiene_caldo", 0.0 if _dentro else 1.0)
+	if Antico.acceso():
+		_post.set_shader_parameter("terra", Antico.TINTE.get(_meta, Antico.TINTE.sangue))
 	for k in ["alto", "basso", "nubi", "astro", "orizzonte"]:
 		_cielo.set_shader_parameter(k, _ora[k])
 	cielo_alto = _ora.alto
@@ -725,7 +735,7 @@ func _lucciole_e_acqua(n: float, c: Cielo) -> void:
 		if _acqua_base == null:
 			_acqua_base = Color(0.10, 0.33, 0.42)
 	for m in _acque:
-		(m as ShaderMaterial).set_shader_parameter("colore", (_acqua_base as Color).lerp(Color(0.05, 0.2, 0.72), n))
+		(m as ShaderMaterial).set_shader_parameter("colore", (_acqua_base as Color).lerp(Color(0.045, 0.085, 0.085) if Antico.acceso() else Color(0.05, 0.2, 0.72), n))
 		(m as ShaderMaterial).set_shader_parameter("alto", cielo_alto)
 		(m as ShaderMaterial).set_shader_parameter("basso", cielo_basso)
 		(m as ShaderMaterial).set_shader_parameter("stelle", cielo_stelle)

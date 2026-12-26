@@ -63,6 +63,9 @@ func _ready() -> void:
 		add_child(AlPasso.new(int(_arg.passo)))          # filmati: il server avanza un fotogramma alla volta, insieme al disegno
 	if _arg.has("cieco"):
 		RenderingServer.render_loop_enabled = false          # prove senza scheda video: non si disegna niente finché il copione non dice «vedi»
+	if _arg.has("antico"):
+		Antico.modo = int(_arg.antico)          # prove: --antico=0 com'era prima, 1 lo stile antico, 2 com'era nel 1997
+	Antico.traduci_tutti(Antico.acceso())
 	accesso = Accesso.new()
 	add_child(accesso)
 	accesso.accedi.connect(_accedi)
