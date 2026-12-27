@@ -553,22 +553,61 @@ export class World {
   // tempo di lancio (`lancio`, in secondi) seguono la stessa regola: il lancio non finisce mai prima del tempo globale.
   ritmoTecnica(p, lancio = 0) {
     const base = Math.max(GCD_MS, lancio * 1000);
-    return ritmo(base, this.inCorsa(p) ? CORSA.gcdMin : GCD_MIN_MS, base, Math.min(1 + p.haste / 100, base / GCD_PIENO_MS));
+    return ritmo(base, (this.inCorsa(p) && CORSA[p.cls].gcdMin) || GCD_MIN_MS, base, Math.min(1 + p.haste / 100, base / GCD_PIENO_MS));
   }
   gcdMs(p) { return this.ritmoTecnica(p).ms; }
-  // La Lama a Slancio pieno (CORSA, shared/data.js)
-  inCorsa(p) { return p.cls === 'lama' && p.slancio >= SLANCIO.max; }
+  // Chi corre più veloce (CORSA, shared/data.js): a Slancio pieno; il Salasso quando è ferito, o nella Sete Rossa
+  inCorsa(p) {
+    if (!CORSA[p.cls]) return false;
+    const S = this.motore(p).corre;
+    return S ? p.hp < p.maxHp * S / 100 || p.buffs.some((b) => b.id === 'sete_rossa') : p.slancio >= SLANCIO.max;
+  }
 
-  // Un colpo che porta dal nemico (`porta`): se `t` è oltre la portata dell'arma chi colpisce gli scivola addosso, fermandosi davanti al primo muro. Torna i metri fatti.
-  siPorta(p, sk, t, fxd) {
-    const raggio = this.radiusOf(t), d = dist(p, t), lontano = (t.kind === 'player' ? Math.min(sk.porta, CORSA.arena) : sk.porta) + 2 + raggio;
-    if (d - raggio <= p.range - 0.3 || d > lontano) return 0;
-    const ang = Math.atan2(t.x - p.x, t.z - p.z), da = { x: p.x, z: p.z }, [ax, az] = this.arrivoScatto(p, t.x - Math.sin(ang) * (raggio + 1.4), t.z - Math.cos(ang) * (raggio + 1.4));
-    p.x = ax; p.z = az; p.r = ang;
+  // Un colpo che porta dal nemico (`porta`): se `t` è oltre la portata ci si arriva col colpo, fermandosi davanti al primo muro; ogni classe a modo suo (CORSA). Torna i metri fatti.
+  // `affondo`: il terzo colpo di fila dell'Ombra, che passa oltre il nemico e finisce alle sue spalle.
+  siPorta(p, sk, t, fxd, affondo = false) {
+    const C = CORSA[p.cls] || CORSA.lama, raggio = this.radiusOf(t), d = dist(p, t), daSe = typeof sk.range === 'number';
+    if (!daSe && p.range > 6) return 0;                                   // con l'arco si tira da dove si è
+    const lontano = (t.kind === 'player' ? Math.min(sk.porta, CORSA.arena) : sk.porta) + 2 + raggio;
+    // il finale dell'Ombra esce alle spalle anche da vicino. Non a un obelisco, che non ne ha, né a chi gioca; e non ai boss: lì dove stare lo decide chi gioca, fra un avviso a terra e l'altro
+    const spalle = (sk.spalle || affondo) && t.kind === 'mob' && !t.d.stone && !t.d.boss && !this.isBehind(p, t);
+    const addosso = d - raggio <= (daSe ? sk.range : p.range) - 0.3;
+    if (d > lontano || (addosso && !spalle)) return 0;
+    const da = { x: p.x, z: p.z }, off = raggio + (sk.arriva || 1.4);
+    let da_lui = Math.atan2(p.x - t.x, p.z - t.z);                        // da che parte del bersaglio si arriva
+    if (spalle || C.fianco) p.lato = -(p.lato || 1);
+    if (spalle) da_lui = (t.r || 0) + p.lato * C.spalle;
+    else if (C.fianco) da_lui += p.lato * C.fianco;
+    let [ax, az] = this.arrivoScatto(p, t.x + Math.sin(da_lui) * off, t.z + Math.cos(da_lui) * off);
+    if (Math.hypot(ax - t.x, az - t.z) > off + 0.8 && C.fianco) {         // di là c'è un muro: davanti
+      const a = Math.atan2(da.x - t.x, da.z - t.z);
+      [ax, az] = this.arrivoScatto(p, t.x + Math.sin(a) * off, t.z + Math.cos(a) * off);
+    }
+    p.x = ax; p.z = az; p.r = Math.atan2(t.x - ax, t.z - az);
+    if (C.immagine) this.lasciaImmagine(p);
     this.touch(p);
     this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: r2(p.r) });
     Object.assign(fxd, { fx: r1(da.x), fz: r1(da.z), tx: r1(ax), tz: r1(az), pa: 1 });
-    return Math.hypot(ax - da.x, az - da.z);
+    if (!addosso) return Math.hypot(ax - da.x, az - da.z);
+    fxd.ol = 1;                                                           // era già lì: è passata dall'altra parte, non è arrivata da lontano
+    return 0;
+  }
+
+  // Chi svanisce lascia indietro la propria immagine: per un momento i colpi dei mostri vanno a lei (vedi mobAttack). Le tecniche dei boss no.
+  lasciaImmagine(p) {
+    const C = CORSA.ombra, t = NOW();
+    if (t < (p.immagineProssima || 0)) return;
+    p.immagine = t + C.immagine;
+    p.immagineProssima = t + C.ancora;
+  }
+
+  // Un passo verso chi ha colpito: i più grossi, le pietre e i fantocci restano dove sono.
+  stringi(p, e, metri) {
+    if (e.kind !== 'mob' || e.hp <= 0 || e.d.boss || e.d.stone || e.d.dummy || e.postMax) return;
+    const d = dist(p, e), m = Math.min(metri, d - this.radiusOf(e) - 1.8);
+    if (m < 0.2) return;
+    [e.x, e.z] = this.arrivoScatto(e, e.x + (p.x - e.x) / d * m, e.z + (p.z - e.z) / d * m);
+    this.touch(e);
   }
 
   recalc(p) {
@@ -613,7 +652,7 @@ export class World {
     p.haste = (b.hastePct || 0) + (g.haste || 0) + (p.slancio || 0) * SLANCIO.hastePct;
     ({ ms: p.aspd, peso: p.pesoColpo } = ritmo(arma.aspd, arma.min, arma.passo, 1 + p.haste / 100 + s.dex * 0.004));   // attacco normale: ogni quanto, e quanto pesa
     const spdSerie = Math.min(SERIE.velMax, (p.serie || 0) * SERIE.velPct);   // la serie di uccisioni fa correre
-    p.speed = 8 * (1 + (spdPct + (g.moveSpd || 0) + (b.spdPct || 0) + spdSerie + (this.inCorsa(p) ? CORSA.velPct : 0)) / 100) * (p.mounted && p.ch.horse ? HORSE.speed(p.ch.horse.lvl) : 1);
+    p.speed = 8 * (1 + (spdPct + (g.moveSpd || 0) + (b.spdPct || 0) + spdSerie + (this.inCorsa(p) ? CORSA[p.cls].velPct : 0)) / 100) * (p.mounted && p.ch.horse ? HORSE.speed(p.ch.horse.lvl) : 1);
     p.monDmg = g.monDmg || 0; p.bossDmg = g.bossDmg || 0; p.aoeDmg = g.aoeDmg || 0;
     p.lifesteal = (g.lifesteal || 0) + (b.lifesteal || 0); p.dmgRed = Math.min(50, g.dmgRed || 0);
     p.expPct = (g.expPct || 0) + (b.expPct || 0); p.taelPct = (g.taelPct || 0) + (b.taelPct || 0); p.dropPct = (g.dropPct || 0) + (b.dropPct || 0);   // b: effetti dei luoghi (fuoco, santuario)
@@ -674,7 +713,7 @@ export class World {
     const chain = this.chainOf(p) && t - p.chainAt < 6000 ? p.chainIdx : 0;
     return {
       t: 'me', lvl: p.lvl, exp: ch.exp, need: expToNext(p.lvl), hp: Math.round(p.hp), mhp: p.maxHp,
-      res: Math.floor(p.res), rmax: p.rmax, rt: p.rtype, pts: p.pts, sl: p.slancio, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), chain, ...this.serieMsg(p, t), shield: Math.round(p.shieldUntil > t ? p.shield : 0),
+      res: Math.floor(p.res), rmax: p.rmax, rt: p.rtype, pts: p.pts, sl: p.slancio, co: p.correva ? 1 : 0, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), chain, ...this.serieMsg(p, t), shield: Math.round(p.shieldUntil > t ? p.shield : 0),
       atk: p.atk, matk: p.matk, def: p.def, crit: r1(p.crit), ev: r1(p.evade), aspd: p.aspd, spd: r2(p.speed), range: p.range,
       haste: r1(p.haste), gcd: this.gcdMs(p), dmgPct: r1(p.dmgPct),
       sp: ch.statPts, kp: ch.skillPts, st: ch.stats, via: ch.via, sk: this.livelli(p), tael: ch.tael, qb: ch.qb,
@@ -735,7 +774,7 @@ export class World {
       for (const id of p.known.keys()) if (!seen.has(id)) { rms.push(id); p.known.delete(id); p.knownVis.delete(id); }
       if (adds.length || ups.length || rms.length) this.send(p, { t: 'v', a: adds, u: ups, r: rms });
       if (p.selfDirty) { p.selfDirty = false; p.resDirty = false; this.send(p, this.meMsg(p)); }
-      else if (p.resDirty) { p.resDirty = false; this.send(p, { t: 'r', hp: Math.round(p.hp), res: Math.floor(p.res), pts: p.pts, sl: p.slancio, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), ...this.serieMsg(p, NOW()) }); }
+      else if (p.resDirty) { p.resDirty = false; this.send(p, { t: 'r', hp: Math.round(p.hp), res: Math.floor(p.res), pts: p.pts, sl: p.slancio, co: p.correva ? 1 : 0, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), ...this.serieMsg(p, NOW()) }); }
       if (p.invDirty) { p.invDirty = false; this.send(p, { t: 'inv', inv: p.ch.inv, eq: p.ch.equip }); }
     }
   }
@@ -815,6 +854,7 @@ export class World {
     if (p.scie.length) this.tickScie(p, t);
     if (p.servi) this.tickServi(p, t);
     if (p.ch.via) this.viaTick(p, t);
+    if (this.inCorsa(p) !== !!p.correva) { p.correva = !p.correva; this.recalc(p); p.resDirty = true; }
     // risorsa
     const R = RESOURCES[p.rtype], ooc = t - p.lastCombat > 6000, old = p.res;
     const inSerie = p.serie > 0 && t <= p.serieUntil;
@@ -1024,6 +1064,7 @@ export class World {
     const inst = m.inst ? this.instances.get(m.inst) : null;
     if (inst && inst.affixes.includes('furia') && m.hp / m.maxHp < 0.3) base *= 1.4;
     if (m.attizzato) base *= m.attizzato;       // il mantice degli Spiriti della Fornace (server/prove.js)
+    if (tgt.immagine > NOW()) return this.fx(tgt, { k: 'hit', s: m.id, d: tgt.id, sk: 'auto', a: m.d.ranged ? (m.d.magic ? 3 : 2) : 1, v: 0, miss: 1, im: 1 });      // ha colpito l'immagine
     this.hit(m, tgt, base, { auto: m.d.ranged ? (m.d.magic ? 3 : 2) : 1 });
   }
 
@@ -1772,6 +1813,7 @@ export class World {
     });
     const base = (sk.dmg === 'magic' ? p.matk : sk.dmg === 'hybrid' ? (p.atk + p.matk) * 0.55 : sk.dmg === 'best' ? Math.max(p.atk, p.matk) : p.atk) * (sk.mount ? 1 : COMBAT.scalaTecniche || 1);
     let corsa = 0;          // i metri fatti da un colpo che porta dal nemico
+    const CC = CORSA[p.cls] || CORSA.lama;
     let areaAfflitti = 0;   // Ventaglio: +% per ogni nemico già afflitto dentro l'area
     if (sk.perAfflitto && target) {
       let k = 0;
@@ -1788,7 +1830,7 @@ export class World {
       if (mae.distanza && dist(p, tgt) > mae.distanza.m) pct += mae.distanza.pct;
       pct += this.viaPct(p, sk, tgt) + this.unicoPct(p, tgt);
       if (pietre) pct += sk.sbatte.pct * pietre;
-      if (corsa >= CORSA.m) pct += CORSA.pct;
+      if (corsa >= CORSA.m) pct += CC.pct;
       return pct;
     };
     // finale: su un bersaglio vale di più per ogni punto di Concentrazione; con la Risonanza colpisce tutti ma meno forte
@@ -1824,13 +1866,20 @@ export class World {
     if (sk.porta) {
       // chi colpisce attorno a sé (`aoe_self`) entra in mezzo a loro: verso il bersaglio scelto, se attorno non ha già nessuno
       const verso = target || (tid && this.ents.get(tid)) || null, qui = { x: p.x, z: p.z };
-      if (verso && this.canAttack(p, verso) && !(sk.type === 'aoe_self' && this.hostilesAround(p, p.x, p.z, sk.radius * 0.75).length)) corsa = this.siPorta(p, sk, verso, fxd);
-      if (corsa >= CORSA.m) {
-        fxd.co = 1;
-        const strada = this.hostilesLinea(p, qui.x, qui.z, p.x, p.z, CORSA.linea).filter(e => e !== verso && !(e.kind === 'mob' && (e.d.stone || (!e.aggro.has(p.id) && !e.d.dummy))));
-        scalaColpo = CORSA.lineaPct / 100;
-        for (const e of strada) { strikeOne(e, 1); if (sk.marca) this.mettiMarchi(p, e, 1, lvl); }
+      let affondo = false;
+      if (sk.affonda) {
+        const n = p.fila && p.fila.sid === sid && t < p.fila.fino ? p.fila.n + 1 : 1;
+        affondo = n >= sk.affonda;
+        p.fila = { sid, n: affondo ? 0 : n, fino: t + CORSA.fila };
+      }
+      if (verso && this.canAttack(p, verso) && !(sk.type === 'aoe_self' && this.hostilesAround(p, p.x, p.z, sk.radius * 0.75).length)) corsa = this.siPorta(p, sk, verso, fxd, affondo);
+      if (corsa >= CORSA.m) fxd.co = 1;
+      if (corsa >= CORSA.m && CC.linea) {
+        const strada = this.hostilesLinea(p, qui.x, qui.z, p.x, p.z, CC.linea).filter(e => e !== verso && !(e.kind === 'mob' && (e.d.stone || (!e.aggro.has(p.id) && !e.d.dummy))));
+        scalaColpo = CC.lineaPct / 100;
+        for (const e of strada) { strikeOne(e, 1); if (sk.marca) this.mettiMarchi(p, e, 1, lvl); if (CC.raccoglie) this.trascina(p, e, CC.raccoglie, {}); }
         scalaColpo = 1;
+        if (CC.raccoglie && strada.length) fxd.st = strada.map(e => e.id);
       }
     }
     switch (sk.type) {
@@ -1857,6 +1906,7 @@ export class World {
           this.touch(p);
           this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: r2(p.r) });
           fxd.fx = from.x; fxd.fz = from.z; fxd.tx = r1(p.x); fxd.tz = r1(p.z);
+          if (sk.behindDash && sk.scatto) this.lasciaImmagine(p);
         }
         for (let i = 0; i < (sk.hits || 1); i++) strikeOne(target, i, sk.hits || 1);
         const presi = new Set([target]);
@@ -1870,6 +1920,12 @@ export class World {
             fxd.tx = r1(ax); fxd.tz = r1(az);
           }
           for (const e of this.hostilesLinea(p, partenza.x, partenza.z, ax, az, sk.linea)) if (!presi.has(e)) { presi.add(e); strikeOne(e); control(e); }
+        }
+        if (CC.oltre && sk.ruolo === 'accumulo' && sk.range === 'weapon' && this.inCorsa(p)) {
+          // la falce lanciata non si ferma sul primo: passa in chi trova a portata
+          scalaColpo = CC.oltre.pct / 100;
+          for (const e of this.hostilesAround(p, p.x, p.z, p.range + 0.8).filter(e => e !== target && !(e.kind === 'mob' && (e.d.stone || (!e.aggro.has(p.id) && !e.d.dummy)))).slice(0, CC.oltre.quanti)) strikeOne(e, 1);
+          scalaColpo = 1;
         }
         if (ris) { for (const e of this.hostilesAround(p, target.x, target.z, COMBAT.risRaggio)) if (e !== target) { strikeOne(e); control(e); } fxd.x = r1(target.x); fxd.z = r1(target.z); }
         if (sk.interrupt) this.interrompi(p, target);
@@ -1885,6 +1941,7 @@ export class World {
           if (sk.dot && this.canAttack(p, e)) this.applyDot(p, e, dotDi, lvl, n, base, pctFor(e));
           if (sk.provoca && e.kind === 'mob') this.provoca(p, e);
         }
+        if (sk.stringe) for (const id of colpiti) { const e = this.ents.get(id); if (e) this.stringi(p, e, sk.stringe); }
         fxd.x = r1(p.x); fxd.z = r1(p.z); offensive = true;
         break;
       case 'blink': {
@@ -2001,7 +2058,7 @@ export class World {
         this.giveRes(p, sk.esplode.energia || 0);
         this.scattiPronti(p);
         this.contagia(p, target, lvl);
-      }
+      } else this.accorcia(p, 'passo_ombra', era * (this.motore(p).scarica || 0));
     }
     if (sk.marca && offensive) {
       const k = sk.marca + (behind && sk.behind.marchi ? sk.behind.marchi : 0) + (risv && risv.marchiExtra ? risv.marchiExtra : 0);

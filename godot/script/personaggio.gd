@@ -1347,8 +1347,11 @@ const GESTO_COME := {"cerchio_saette": "fendente", "cavalca_fulmine": "carica", 
 	"punta_osso": "dardo_osso", "eruzione_ossa": "teschio_urlante", "filo_anime": "dardo_osso", "corteo_perduti": "teschio_urlante", "ponte_vivi": "ora_morti", "traghettatore": "signore_ossa"}
 
 
-## I colpi base della Lama fatti di fila: ogni gesto comincia dove quello prima è finito (tools/gesti/lama.py, «la catena»). Dopo CATENA_MS senza colpire si ricomincia dal primo.
-const CATENE := {"squarcio": ["squarcio", "strappo", "calata"], "folgorata": ["folgorata", "strappo", "calata"], "martello_monte": ["martello_monte", "rimbalzo"]}
+## I colpi base fatti di fila: ogni gesto comincia dove quello prima è finito (tools/gesti: «la catena» di lama.py, ombra.py, mietitore.py). Dopo CATENA_MS senza colpire si ricomincia dal primo.
+const CATENE := {"squarcio": ["squarcio", "strappo", "calata"], "folgorata": ["folgorata", "strappo", "calata"], "martello_monte": ["martello_monte", "rimbalzo"],
+	"colpo_rapido": ["colpo_rapido", "ritorno_lame", "affondo_ombra"],
+	"falciata": ["falciata", "giro_falce"], "primo_taglio": ["primo_taglio", "giro_falce", "calata_falce"], "mulinello": ["mulinello", "mulinello_via"], "vena_aperta": ["vena_aperta", "vena_lama"]}
+const CATENA_DA := {"mulinello": 1}          # finita la catena si riparte da qui, non dal primo: la falce che gira non torna in guardia fra un giro e l'altro
 const CATENA_MS := 1900
 var _catena_i := 0
 var _catena_di := ""
@@ -1360,7 +1363,9 @@ func incatena(id: String) -> void:
 	id = GESTO_COME.get(id, id)
 	if not CATENE.has(id):
 		return
-	_catena_i = (_catena_i + 1) % (CATENE[id] as Array).size() if _catena_di == id and Gesti.ora() < _catena_fino else 0
+	_catena_i = _catena_i + 1 if _catena_di == id and Gesti.ora() < _catena_fino else 0
+	if _catena_i >= (CATENE[id] as Array).size():
+		_catena_i = int(CATENA_DA.get(id, 0))
 	_catena_di = id
 	_catena_fino = Gesti.ora() + CATENA_MS
 

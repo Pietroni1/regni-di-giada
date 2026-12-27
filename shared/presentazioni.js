@@ -29,7 +29,7 @@ export const PRESENTAZIONI = {
       passo: 2,
       testo: "Pugnali o arco, la regola è una: ogni colpo lascia un Marchio. Il nemico se li porta addosso finché l'Esecuzione non li fa scoppiare tutti insieme. Se lui cade, tu sei già alle spalle del prossimo.",
       come: [
-        "Passo d'Ombra: riappari alle spalle del bersaglio.",
+        'I pugnali ti fanno sparire e riapparire addosso al nemico.',
         'Colpo Rapido: un Marchio, due se colpisci alle spalle.',
         'Esecuzione: a cinque Marchi il tasto lampeggia. Premilo.',
       ],
@@ -40,7 +40,7 @@ export const PRESENTAZIONI = {
       passo: 2,
       testo: "Una falce a due mani e tutto lo spazio che le serve. I colpi sono pochi e larghi, ognuno raccoglie un Teschio, e quello finale li spende in un taglio solo. Chi sta lontano ci resta poco: l'Uncino lo prende per il collo e lo porta qui.",
       come: [
-        "Uncino: il nemico arriva ai tuoi piedi, stordito.",
+        "Lancia la falce: il suo peso ti trascina dal nemico.",
         "Falciata per i Teschi, Mulinello sui gruppi.",
         "Cinque Teschi, poi il colpo finale. Uno basta.",
       ],

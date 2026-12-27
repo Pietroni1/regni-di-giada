@@ -216,6 +216,7 @@ const metodi = {
       if (teste.length) {
         p.res = Math.min(p.rmax, p.res + c.speso);
         c.punti = m.tornaPts;
+        this.scattiPronti(p, 'balzo_corvo');
         fxd.a = teste.map((e) => e.id);
       }
       fxd.g = attorno.length ? 1 : 0;
@@ -226,6 +227,7 @@ const metodi = {
       for (const e of feriti) c.strikeOne(e);
       c.scala(1);
       this.heal(p, p.maxHp * (L.cura + L.perFerito * Math.min(L.quanti, feriti.length + (c.eraFerito ? 1 : 0))) / 100 * c.peso);
+      this.accorcia(p, 'balzo_corvo', L.balzo * (feriti.length + (c.eraFerito ? 1 : 0)));
       fxd.a = feriti.map((e) => e.id);
     }
     if (sk.ordina && target) this.ordinaServi(p, target);
@@ -321,7 +323,7 @@ const metodi = {
     if (morti && sk.energia) {
       this.giveRes(p, sk.energia);
       this.scattiPronti(p);
-    }
+    } else this.accorcia(p, 'ala_vento', tutte * R.vento);
     Object.assign(c.fxd, { q: voli, n: tutte });
     c.offensive = c.offensive || c.colpiti.size > 0;
   },

@@ -200,6 +200,10 @@ class CatenaLancio:
 	var _t := 0.0
 	var tinta := Color(0.22, 0.20, 0.21)     # il ferro della catena, e quanto è grossa
 	var grossa := 1.0
+	var pelle: Material = null               # di che cosa è fatta, se non è ferro (la catena di sangue del Salasso)
+	var va := 0.11                           # quanto ci mette ad arrivare, quando comincia a tornare, quanto ci mette a tornare
+	var molla_a := 0.40
+	var torna_in := 0.20
 	var _maglie := MultiMesh.new()
 	var _punta: Node3D
 
@@ -214,7 +218,7 @@ class CatenaLancio:
 		_maglie.instance_count = ANELLI
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = _maglie
-		mi.material_override = Forme.mat_arma("falce", 2, 0, tinta, 0.45)
+		mi.material_override = pelle if pelle != null else Forme.mat_arma("falce", 2, 0, tinta, 0.45)
 		mi.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 12, 40))
 		mi.top_level = true
 		add_child(mi)
@@ -224,16 +228,16 @@ class CatenaLancio:
 
 	func _process(dt: float) -> void:
 		_t += dt
-		if not Tecniche._vivo(chi) or _t > 0.62:
+		if not Tecniche._vivo(chi) or _t > molla_a + torna_in + 0.02:
 			queue_free()
 			return
 		var mano := chi.corpo.da_dove() if chi.corpo != null else Vector3.INF
 		if mano == Vector3.INF:
 			mano = chi.petto()
 		var meta := su.petto() if Tecniche._vivo(su) else a
-		var k := clampf(_t / 0.11, 0.0, 1.0)
-		if _t > 0.40:
-			k = 1.0 - clampf((_t - 0.40) / 0.20, 0.0, 1.0)
+		var k := clampf(_t / va, 0.0, 1.0)
+		if _t > molla_a:
+			k = 1.0 - clampf((_t - molla_a) / torna_in, 0.0, 1.0)
 		var cima := mano.lerp(meta, k)
 		var d := cima - mano
 		var lunga := maxf(d.length(), 0.05)

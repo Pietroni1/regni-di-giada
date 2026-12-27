@@ -309,9 +309,9 @@ una mossa. Ora di comune restano **interruzione, scatto e aura**; colpi base, fi
 |---|---|---|
 | **Fulmine** (Lama, danni) | Statica: una carica per nemico, la folgore salta fra chi ne ha | ogni colpo porta addosso al nemico; la Lama del Tuono cade su tutti i carichi e riporta pronto il Cavalcafulmine; se uccidi, la Carica torna pronta |
 | **Montagna** (Lama, difensore) | cinque Pietre che girano attorno, ognuna −5% di danni presi | tenerle per reggere, scagliarle (Frana: metà torna indietro) o sbatterle a terra (Radici: stordisce e attira) |
-| **Pugnali** (Ombra, danni) | Marchi che avvelenano, due se colpisci alle spalle | il Morso li fa scoppiare; se uccide, il contagio passa ai vicini |
-| **Arco** (Ombra, a distanza) | frecce che restano piantate, nei nemici e per terra | mettersi dalla parte giusta e richiamarle: tornano trapassando chi sta in mezzo |
-| **Messe** (Mietitore, danni) | sotto il 30% di vita un nemico è «maturo» | indebolire tutto il branco, poi un giro solo: la Decapitazione uccide i maturi e ridà Sangue e Teschi |
+| **Pugnali** (Ombra, danni) | Marchi che avvelenano, due se colpisci alle spalle | sparisce e riappare al fianco, ogni terzo colpo alle spalle; il Morso li fa scoppiare; se uccide, il contagio passa ai vicini |
+| **Arco** (Ombra, a distanza) | frecce che restano piantate, nei nemici e per terra | mettersi dalla parte giusta e richiamarle: tornano trapassando chi sta in mezzo, e avvicinano l'Ala di Vento |
+| **Messe** (Mietitore, danni) | sotto il 30% di vita un nemico è «maturo» | la falce lo trascina in mezzo e stringe il branco; indebolirlo tutto, poi un giro solo: la Decapitazione uccide i maturi e ridà Sangue e Teschi |
 | **Salasso** (Mietitore, danni e tenuta) | i colpi costano vita; meno ne hai più fai male (fino a +60%) | restare vicino al bordo, e bere (Patto di Sangue) dai nemici feriti prima di caderci |
 | **Ossario** (Negromante, danni) | Ossa: ognuna rialza uno scheletro, fino a cinque | mandarli su chi si indica, poi farli scoppiare con le Fauci e ricominciare |
 | **Trapasso** (Negromante, guaritore) | fili d'anima fra i nemici e i compagni (di base Filo d'Anime e, ad area, Corteo dei Perduti, che ha preso il posto della Rete d'Anime il 26 dicembre con le stesse regole) | quello che fanno i fili cura; la Suprema è l'unica che rialza un caduto |
@@ -348,3 +348,24 @@ arrivava a piedi (scatti da 12-14 secondi); il colpo base era sempre lo stesso g
 - **Misure** (tre a testa). Uccisioni al minuto, terre di mezzo e Distesa: Fulmine 69 e 60 (era 64 e 55), Montagna 61 e 51 (57 e 49). Su un boss che sta fermo 2062 e 1455 al secondo (2015 e 1335). Appena fatta uccideva il 20% in più:
   camminando meno rendeva di più, perciò sono scesi il Cerchio, il Cavalcafulmine e il tuono sugli altri carichi, non i colpi sul bersaglio.
 - Prova: `node tools/prove/vie.mjs` («La Lama scorre»). Nel copione `tieni 87,49 3` tiene giù W e 1 per tre secondi.
+
+## Scorrono anche Ombra e Mietitore (27 dicembre)
+L'autore: «Sì, anche loro». Stessa idea (`porta`, colpi in catena, tasto tenuto premuto), ma **ognuna si muove a modo suo**: i numeri stanno in `CORSA` di `shared/data.js`, uno scomparto per classe; le regole in `World.siPorta`.
+Il danno al secondo è rimasto quello di prima.
+- **Pugnali: sparisce e ricompare.** Colpo Rapido e Ventaglio da 7 m, Danza e finali da 8: lancia un pugnale, svanisce, e riappare **al fianco** del nemico, una volta a destra e una a sinistra. Non alle spalle: i due Marchi restano da
+  guadagnare. Ogni **terzo Colpo Rapido di fila** (`affonda`; entro 1,9 s l'uno dall'altro, come la catena dei gesti) e ogni **finale** la fanno passare oltre il nemico: il colpo dopo è da dietro.
+  Finisce **di tre quarti** (120° da dove lui guarda), mai dritta dietro: contro un campione d'arenaria spariva alla vista per tre secondi. **Coi boss no**: lì dove stare lo decide chi gioca (ripari,
+  avvisi a terra); ci riappare solo se era lontana.
+- **L'immagine** che si lascia indietro prende i colpi dei mostri al posto suo per 0,9 s, non più di una volta ogni 3,5; le tecniche dei boss no. Sopra la testa esce «immagine». Vale anche per il Passo d'Ombra.
+- Ogni Marchio che il Morso fa scoppiare toglie un secondo al Passo d'Ombra (8 s): dopo un Morso pieno è quasi pronto.
+- **Arco**: si tira da dove si è. Ogni freccia che torna toglie 0,8 s all'Ala di Vento (15 s); tre tiri diversi in catena.
+- **Messe: la falce trascina.** Da 6-9 m la falce vola avanti sulla catena, morde, e il suo peso lo porta dal nemico. Chi sta sulla strada prende il 25% del colpo e viene trascinato con lui; l'Andana a ogni giro stringe tutti di un passo. A Slancio
+  pieno il colpo base passa anche in altri due a portata (30%). Una testa ridà subito il Balzo del Corvo. Il tempo globale non si accorcia: la falce pesa.
+- **Salasso**: Vena Aperta arriva da sé fino a 7 m; fra 7 e 11 la catena è di sangue e lo tira a tre metri e mezzo dal nemico, non addosso. Ogni ferito che la Luna prende toglie 1,2 s al Balzo. Corre di più quando è **sotto il 60% di vita**, non a
+  Slancio pieno (`corre` nel suo motore).
+- «Chi corre lanciato» lo decide il server (`inCorsa`) e lo dice al client con `co`: apre la visuale e lascia un segno a ogni passo (`Passi.di_corsa`: copie d'ombra, faville della falce che striscia, spine di sangue).
+- Nel client tutto passa da `passi.gd` (`Passi.porta`, che per la Lama chiama `ViaLama.porta`).
+- **Misure** (tre o quattro a testa). Uccisioni al minuto, terre di mezzo e Distesa: Pugnali 63 e 47 (era 55 e 42), Arco 59 e 44 (58 e 45), Messe 60 e 52 (52 e 47), Salasso 57 e 47 (56 e 49); la Lama del Fulmine fa 69 e 60. Pugnali e Messe
+  rendono di più perché camminano meno, e restano sotto la Lama. Su un boss che sta fermo, al secondo: 2366, 2272, 1974, 1900 (era 2332, 2138, 1974, 1903). All'Arco, che scattando via più spesso perdeva qualcosa sui branchi, il Ventaglio di Frecce e il
+  Richiamo sugli altri fanno un filo di più.
+- Prova: `node tools/prove/vie.mjs` («L'Ombra sparisce e ricompare», «La falce trascina il Mietitore»).

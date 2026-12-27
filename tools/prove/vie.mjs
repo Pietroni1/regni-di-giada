@@ -86,9 +86,78 @@ console.log('La Lama scorre');
   const subito = q.pts; passa(1.9);
   verifica('dopo la Frana metà delle pietre torna indietro', subito === 0 && q.pts >= 3 && colpi.some((m) => m.k === 'tornano'), `${subito} poi ${q.pts}`);
   esce(q);
-  const o = chi('ombra', 'pugnali'), d = nemico(X, Z + 8, o); fermi(d); const z = o.z; usa(o, 'colpo_rapido', d.id);
-  verifica('le altre classi restano come prima', o.z === z);
+  const o = chi('negromante', 'ossario'), d = nemico(X, Z + 8, o); fermi(d); const z = o.z; usa(o, 'punta_osso', d.id);
+  verifica('il Negromante resta dov\'è', o.z === z);
   esce(o);
+}
+
+console.log('L\'Ombra sparisce e ricompare');
+{
+  const p = chi('ombra', 'pugnali'), a = nemico(X, Z + 8, p), m = nemico(X + 0.6, Z + 4, p), l = nemico(X, Z + 24, p);
+  fermi(a, m, l); a.r = Math.PI; colpi.length = 0;
+  const vicina = (e) => Math.hypot(p.x - e.x, p.z - e.z) < 3;
+  usa(p, 'colpo_rapido', a.id);
+  const sk = colpi.find((q) => q.k === 'sk' && q.sk === 'colpo_rapido'), lato1 = Math.sign(p.x - a.x);
+  verifica('il Colpo Rapido la fa riapparire accanto al nemico da 8 metri', vicina(a) && sk.pa === 1 && sk.co === 1);
+  verifica('al fianco, non alle spalle: un Marchio solo', Math.abs(p.x - a.x) > 1.5 && !mondo.isBehind(p, a) && mondo.marchiDi(a, p) === 1, `${mondo.marchiDi(a, p)} Marchi`);
+  verifica('chi stava sulla strada non la vede passare', danni('colpo_rapido', m).length === 0);
+  Object.assign(p, { x: X, z: Z }); usa(p, 'colpo_rapido', a.id);
+  verifica('la volta dopo riappare dall\'altra parte', vicina(a) && Math.sign(p.x - a.x) === -lato1);
+  verifica('chi è lontano resta lontano', (() => { const z = p.z; usa(p, 'colpo_rapido', l.id); return p.z === z; })());
+  passa(2.2); a.r = Math.PI; Object.assign(p, { x: a.x, z: a.z - 2 }); mondo.togliMarchi(p, a);
+  const dove = [1, 2, 3, 4].map(() => { a.r = Math.PI; usa(p, 'colpo_rapido', a.id); return mondo.isBehind(p, a); });
+  verifica('il terzo colpo di fila la porta alle sue spalle, e il quarto incide due Marchi', !dove[0] && !dove[1] && dove[2] && mondo.marchiDi(a, p) === 5, `${dove.map((q) => q ? 'dietro' : 'davanti').join(', ')} · ${mondo.marchiDi(a, p)} Marchi`);
+  p.immagine = null; p.immagineProssima = 0; Object.assign(p, { x: X, z: Z }); usa(p, 'colpo_rapido', a.id);
+  const vita = p.hp; colpi.length = 0; mondo.mobAttack(a, p); mondo.mobAttack(a, p);
+  verifica('appena svanita, i mostri colpiscono la sua immagine', p.hp === vita && colpi.filter((q) => q.im === 1).length === 2);
+  adesso += 1200; p.evade = 0; mondo.mobAttack(a, p);
+  verifica('dopo un momento la ritrovano', p.hp < vita); p.hp = p.maxHp;
+  usa(p, 'colpo_rapido', m.id); verifica('l\'immagine non torna a ogni colpo', !(p.immagine > adesso));
+  Object.assign(p, { x: a.x, z: a.z - 2 }); mondo.togliMarchi(p, a); mondo.mettiMarchi(p, a, 5, 10); a.maxHp = a.hp = 1e6;
+  p.cds.passo_ombra = adesso + 7000; p.gcdUntil = 0; p.res = 100; mondo.onSkill(p, 'taglio_finale', a.id);
+  verifica('il Morso le esce alle spalle, anche da vicino', mondo.isBehind(p, a) && vicina(a));
+  verifica('e ogni Marchio scoppiato avvicina il Passo d\'Ombra', Math.abs(p.cds.passo_ombra - adesso - 2000) < 60, `${((p.cds.passo_ombra - adesso) / 1000).toFixed(1)} s`);
+  const B = mondo.spawnMob('generale', X + 30, Z, null, true); fermi(B); B.r = Math.PI; Object.assign(p, { x: B.x, z: B.z - 3 }); const xb = p.x, zb = p.z;
+  mondo.mettiMarchi(p, B, 5, 10); p.gcdUntil = 0; p.res = 100; mondo.onSkill(p, 'taglio_finale', B.id);
+  verifica('a un boss no: lì dove stare lo decide chi gioca', B.d.boss && p.x === xb && p.z === zb && danni('taglio_finale', B).length > 0); mondo.remove(B);
+  p.slancio = 0; mondo.recalc(p); const v0 = p.speed; p.slancio = 5; mondo.recalc(p);
+  verifica('a Slancio pieno corre di più', p.speed / v0 > 1.1 && mondo.gcdMs(p) >= 850);
+  esce(p);
+  const q = chi('ombra', 'arco'), b = nemico(X, Z + 9, q); fermi(b); b.maxHp = b.hp = 1e6; const z = q.z;
+  usa(q, 'freccia_piantata', b.id);
+  verifica('con l\'arco si tira da dove si è', q.z === z);
+  mondo.togliMarchi(q, b); mondo.mettiMarchi(q, b, 5, 10); q.terra = []; q.cds.ala_vento = adesso + 10000; q.gcdUntil = 0; q.res = 100; mondo.onSkill(q, 'richiamo', 0);
+  verifica('ogni freccia richiamata avvicina l\'Ala di Vento', Math.abs(q.cds.ala_vento - adesso - 6000) < 60, `${((q.cds.ala_vento - adesso) / 1000).toFixed(1)} s`);
+  esce(q);
+}
+
+console.log('La falce trascina il Mietitore');
+{
+  const p = chi('mietitore', 'messe'), a = nemico(X, Z + 8, p), m = nemico(X + 0.6, Z + 4, p);
+  fermi(a, m); m.maxHp = m.hp = a.maxHp = a.hp = 1e6; colpi.length = 0;
+  usa(p, 'primo_taglio', a.id);
+  const sk = colpi.find((q) => q.k === 'sk' && q.sk === 'primo_taglio'), d = (e) => Math.hypot(p.x - e.x, p.z - e.z);
+  verifica('il Primo Taglio lo porta dal nemico da 8 metri', d(a) < 3 && sk.pa === 1);
+  verifica('chi sta sulla strada prende il filo e viene trascinato con lui', danni('primo_taglio', m).length === 1 && d(m) < 3 && sk.st && sk.st[0] === m.id, `a ${d(m).toFixed(1)} m`);
+  const b = nemico(p.x + 5, p.z, p); fermi(b); b.maxHp = b.hp = 1e6; const era = d(b); usa(p, 'andana', a.id);
+  verifica('l\'Andana li stringe attorno a lui', d(b) < era - 1 && d(b) > 1.5, `da ${era.toFixed(1)} a ${d(b).toFixed(1)} m`);
+  p.slancio = 0; colpi.length = 0; usa(p, 'primo_taglio', a.id); const prima = danni('primo_taglio', m).length;
+  p.slancio = 5; colpi.length = 0; usa(p, 'primo_taglio', a.id);
+  verifica('a Slancio pieno la falce non si ferma sul primo', prima === 0 && danni('primo_taglio', m).length === 1 && danni('primo_taglio', m)[0].v < danni('primo_taglio', a)[0].v * 0.6, `${prima} poi ${danni('primo_taglio', m).map((q) => q.v)} contro ${danni('primo_taglio', a).map((q) => q.v)}, a ${Math.hypot(m.x - a.x, m.z - a.z).toFixed(1)} m`);
+  verifica('ma il tempo globale resta il suo', mondo.gcdMs(p) >= 900);
+  p.cds.balzo_corvo = adesso + 8000; a.hp = a.maxHp * 0.1; p.gcdUntil = 0; p.res = p.rmax; p.pts = 5; mondo.onSkill(p, 'decapitazione', a.id);
+  verifica('una testa ridà il Balzo del Corvo', a.hp <= 0 && p.cds.balzo_corvo <= adesso);
+  esce(p);
+  const q = chi('mietitore', 'salasso'), n = nemico(X, Z + 11, q), n2 = nemico(X, Z + 6, q); fermi(n, n2); n.maxHp = n.hp = n2.maxHp = n2.hp = 1e6;
+  const z = q.z; usa(q, 'vena_aperta', n2.id);
+  verifica('la Vena Aperta da 6 metri non lo muove', q.z === z);
+  usa(q, 'vena_aperta', n.id); const lontano = Math.hypot(q.x - n.x, q.z - n.z);
+  verifica('da 11 il sangue lo tira, ma non fin sotto', lontano < 6 && lontano > 3, `a ${lontano.toFixed(1)} m`);
+  q.cds.balzo_corvo = adesso + 9000; q.gcdUntil = 0; q.res = q.rmax; q.pts = 5; mondo.onSkill(q, 'luna_sangue', n.id);
+  verifica('ogni ferito che la Luna prende avvicina il Balzo', q.cds.balzo_corvo - adesso < 9000 - 1100, `${((q.cds.balzo_corvo - adesso) / 1000).toFixed(1)} s`);
+  q.hp = q.maxHp; passa(0.1); const v0 = q.speed; q.hp = q.maxHp * 0.4; passa(0.1);
+  verifica('ferito corre di più', q.speed / v0 > 1.08, `+${Math.round((q.speed / v0 - 1) * 100)}%`);
+  esce(q);
 }
 
 console.log('Via del Fulmine');

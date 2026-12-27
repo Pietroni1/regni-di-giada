@@ -969,8 +969,16 @@ func scatto(s: Entita, sk: Dictionary, m: Dictionary, aspetta: float) -> void:
 		resta_indietro(s, sk, m, aspetta)
 		return
 	var tempo := SCATTO_SELLA if s.sella > 0 else SCATTO
-	if int(m.get("pa", 0)) == 1:                 # un colpo che porta dal nemico: un passo corto dura meno di uno lungo
-		tempo = clampf(strada * 0.024, 0.10, 0.20)
+	if int(m.get("pa", 0)) == 1:                 # un colpo che porta dal nemico: ogni classe ha il suo passo, e uno corto dura meno di uno lungo
+		var passo := Passi.tempo(String(sk.get("cls", "")), strada)
+		if passo[1] >= 0.0:
+			s.scatta(da, passo[0], 0.0, passo[1])
+			resta_indietro(s, sk, m, 0.0)
+			return
+		if String(sk.get("cls", "")) == "mietitore":        # la falce lo trascina: dietro ha il solco e la catena, non le sue immagini
+			s.scatta(da, passo[0])
+			return
+		tempo = passo[0]
 	if BALZI.has(String(sk.id)):
 		var b: Array = BALZI[String(sk.id)]
 		tempo = b[0]

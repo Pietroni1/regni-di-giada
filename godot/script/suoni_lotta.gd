@@ -162,6 +162,20 @@ func _me() -> Entita:
 	return gioco.me
 
 
+## Il passo di chi arriva dal nemico col colpo (Passi.porta): piano, sotto al colpo che segue. [quando, suono, dB, dove, intonazione]
+const PASSO := {
+	"lama": [[0.0, "carica", -13.0, "io", 1.25]],
+	"ombra": [[0.0, "ombra_passo", -9.0, "io", 1.2], [0.06, "pugnale", -10.0, "la", 1.15]],
+	"mietitore": [[0.0, "catena", -6.0, "io", 1.1], [0.05, "falce", -11.0, "la", 0.9]],
+}
+
+
+func passo(classe: String, s: Entita, m: Dictionary) -> void:
+	var la := Dati.suolo(float(m.tx), float(m.tz)) + Vector3(0, 1.0, 0)
+	for v: Array in PASSO.get(classe, []):
+		_voce(v, s, la, la)
+
+
 ## Fa sentire `nome` in modo che il culmine cada fra `fra` secondi. `chi` = di chi è il suono, `punto` = dove.
 func _metti(fra: float, nome: String, chi: Entita, punto: Vector3, volume_db: float, intonazione := 1.0, peso := -1) -> void:
 	var prima := float(CULMINE.get(nome, 0.0)) / intonazione

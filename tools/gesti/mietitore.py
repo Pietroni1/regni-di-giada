@@ -125,6 +125,33 @@ def vena_aperta():
     return N.compone([(0.0, g), (0.13, filo), (0.26, carica, 'ferma'), (0.38, colpo), (0.48, fine), (0.60, fine, 'ferma'), (1.12, g)])
 
 
+# ------------------------------------------------------------------ la catena (27 dicembre): la falce non si ferma, è lei che porta in giro lui
+@gesto('giro_falce', A, segni=[0.42], scia=[0.04, 0.60], libero=0.78, intero=0.44, catena=True)
+def giro_falce():
+    """La falce ha finito il taglio a sinistra e non si ferma: gli fa fare un giro intero su sé stesso e ripassa davanti, rasoterra. Metà del Mulinello e poi il Primo Taglio."""
+    giro = mulinello().tempo([(0.40, 0.0), (0.51, 0.12), (0.60, 0.21), (0.72, 0.32)])
+    taglio = primo_taglio().tempo([(0.25, 0.0), (0.335, 0.10), (0.405, 0.18), (0.50, 0.28), (0.64, 0.42), (0.86, 0.64), (1.25, 1.02)])
+    return giro.poi(taglio, sfuma=0.09, accosta=False)
+
+
+@gesto('calata_falce', A, segni=[0.35], scia=[0.20, 0.50], libero=0.76, catena=True)
+def calata_falce():
+    """La falce sale di slancio da sinistra, scavalca la testa e cala davanti col suo peso. È la Mietitura presa da metà."""
+    return mietitura().tempo([(0.17, 0.0), (0.30, 0.14), (0.42, 0.27), (0.50, 0.35), (0.62, 0.48), (0.83, 0.70), (1.42, 1.22)])
+
+
+@gesto('mulinello_via', A, segni=[0.29], scia=[0.06, 0.55], libero=0.74, intero=0.62, catena=True)
+def mulinello_via():
+    """Un altro giro senza tornare in guardia: il Mulinello da quando la falce è già tesa a destra, che è dove il giro prima l'ha lasciata."""
+    return mulinello().tempo([(0.21, 0.0), (0.26, 0.08), (0.33, 0.16), (0.42, 0.26), (0.51, 0.35), (0.60, 0.44), (0.72, 0.56), (0.98, 0.84), (1.22, 1.08)])
+
+
+@gesto('vena_lama', A, segni=[0.31], scia=[0.18, 0.50], libero=0.70, catena=True)
+def vena_lama():
+    """Vena Aperta, il secondo colpo: il braccio è già aperto in fuori, e il sangue adesso lo lancia la falce, passando da un fianco all'altro. È la Falciata presa da metà."""
+    return falciata().tempo([(0.14, 0.0), (0.25, 0.13), (0.335, 0.24), (0.405, 0.32), (0.50, 0.42), (0.64, 0.56), (0.86, 0.78), (1.25, 1.12)])
+
+
 # ------------------------------------------------------------------ colpi finali
 @gesto('mietitura', A, segni=[0.50], scia=[0.38, 0.66], libero=0.94)
 def mietitura():

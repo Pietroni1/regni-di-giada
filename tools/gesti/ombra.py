@@ -345,6 +345,32 @@ def colpo_rapido():
                 molla=dict(da=0.39, su=0.012, busto=(2.5, -1, 0), mani=5, a=0.76), peso=5)
 
 
+# La catena dei pugnali (27 dicembre): sinistro che si apre → sinistro che ripassa → destro in affondo; ognuno comincia dove quello prima è finito (`CATENE` in personaggio.gd).
+@gesto('ritorno_lame', A, segni=[0.24], scia=[0.12, 0.38], libero=0.58, mano='L', catena=True)
+def ritorno_lame():
+    """Il sinistro è già aperto in fuori: il busto si riavvolge e lui ripassa da sinistra all'altezza della gola. È il secondo tempo di pugnali_2, senza il primo."""
+    return pugnali_2().tempo([(0.35, 0.0), (0.40, 0.13), (0.475, 0.24), (0.59, 0.37), (0.75, 0.55), (1.05, 0.92)])
+
+
+@gesto('affondo_ombra', A, segni=[0.27], scia=[0.15, 0.42], libero=0.66, mano='R', catena=True)
+def affondo_ombra():
+    """Il corpo è già voltato e carico: le gambe si scambiano e la stoccata va al ventre con tutto il peso. È pugnali_3 senza la strada per girarsi."""
+    return pugnali_3().tempo([(0.13, 0.0), (0.24, 0.12), (0.36, 0.27), (0.47, 0.39), (0.72, 0.66), (1.05, 1.00)])
+
+
+# Con l'arco, tre tiri diversi: basso e coricato (colpo_rapido), alla guancia, alto e aperto. La mano che scappa indietro dalla corda va già alla faretra.
+@gesto('ritorno_lame__arco', B, segni=[0.33], corda=[0.16, 0.33], freccia=0.05, libero=0.64, catena=True)
+def ritorno_lame_arco():
+    """Tiro alla guancia, ritto: arco_1 con la freccia già in mano."""
+    return arco_1().tempo([(0.10, 0.0), (0.28, 0.16), (0.42, 0.27), (0.50, 0.33), (0.605, 0.43), (0.76, 0.58), (1.35, 1.10)])
+
+
+@gesto('affondo_ombra__arco', B, segni=[0.36], corda=[0.15, 0.36], freccia=0.04, libero=0.68, catena=True)
+def affondo_ombra_arco():
+    """Tiro largo: l'arco scende dall'alto mentre le braccia si aprono, e alla scocca la gamba dietro spinge. È il finale di prima (taglio_netto) preso da metà."""
+    return taglio_netto_arco().tempo([(0.06, 0.0), (0.25, 0.15), (0.42, 0.29), (0.50, 0.36), (0.635, 0.48), (0.78, 0.63), (1.30, 1.10)])
+
+
 @gesto('ventaglio', A, segni=[0.34], scia=[0.18, 0.44], libero=0.68)
 def ventaglio():
     """Braccia incrociate sul petto, il corpo si chiude; poi si aprono di scatto e le lame partono a ventaglio.

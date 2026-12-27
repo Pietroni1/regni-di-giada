@@ -76,6 +76,7 @@ var in_lotta := {}                 # id del nemico → quando ha dato o preso l'
 var _spinta := 0.0                 # un colpo ci ha appena portati via
 var _apre := 0.0
 var _orma := Vector3.INF
+var _orme := 0
 var tenendo := false               # la tecnica la sta chiedendo il tasto tenuto premuto, non un clic
 var _tenuto_i := -1
 var _tenuto_da := 0.0
@@ -616,7 +617,9 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 		dove = _sopra(d)
 	var v := int(m.get("v", 0))
 	if int(m.get("miss", 0)) == 1:
-		hud.numero(dove, "schivato", Color(0.8, 0.8, 0.8), 0.8, "schivato%d" % id)
+		hud.numero(dove, "immagine" if m.has("im") else "schivato", Color(0.78, 0.64, 1.0) if m.has("im") else Color(0.8, 0.8, 0.8), 0.8, "schivato%d" % id)
+		if m.has("im") and d != null:
+			Passi.immagine_colpita(fx, s, d)
 		lotta.a_vuoto(s, d)
 		return
 	var critico := int(m.get("c", 0)) == 1
@@ -744,7 +747,8 @@ func _su_fx(m: Dictionary) -> void:
 				if m.has("fx") and m.has("tx") and int(m.get("tira", 0)) != 1:      # (l'Uncino sposta chi è preso, non chi lancia)
 					_scatto(s, sk, m, aspetta)
 					if int(m.get("pa", 0)) == 1:
-						ViaLama.porta(fx, s, String(io.get("via", "")) if s == me else String(s.info.get("via", "")), m)
+						Passi.porta(fx, s, d, _tutti(m.get("st", [])), String(sk.get("cls", "")), String(io.get("via", "")) if s == me else String(s.info.get("via", "")), m)
+						lotta.passo(String(sk.get("cls", "")), s, m)
 						if s == me:
 							_spinta = 1.0
 				if int(m.get("ally", 0)) != 1:             # chi riceve l'aura o lo scudo di un altro non fa il gesto
@@ -1390,7 +1394,7 @@ func prossimo_bersaglio(verso: int = 1) -> void:
 func portata(sk: Dictionary) -> float:
 	var r = sk.get("range")
 	var arma := float(io.get("range", 2.5)) if r == null or (r is String and r == "weapon") else float(r)
-	return maxf(arma, float(sk.get("porta", 0.0)))      # `porta`: il colpo ci porta da solo addosso al nemico (la Lama)
+	return maxf(arma, float(sk.get("porta", 0.0)))      # `porta`: il colpo ci porta da solo addosso al nemico (CORSA, shared/data.js)
 
 
 ## Il nemico su cui va il prossimo colpo: quello scelto finché è vivo, per quanto sia lontano; caduto lui, fra chi sta già combattendo con noi il più comodo — vicino, e dalla parte in cui si
@@ -1895,10 +1899,10 @@ func _distanza_libera(centro: Vector3) -> float:
 	return distanza
 
 
-## La Lama a Slancio pieno: la visuale si apre un poco mentre si corre, e di più nell'istante in cui un colpo la porta via; a terra resta il segno dei passi.
+## Chi corre lanciato (`co`: lo dice il server, inCorsa): la visuale si apre un poco mentre si corre, e di più nell'istante in cui un colpo la porta via; a terra resta il segno dei passi.
 func _corre(dt: float) -> void:
 	_spinta = move_toward(_spinta, 0.0, dt * 3.2)
-	var pieno: bool = classe == "lama" and int(io.get("sl", 0)) >= int(Dati.gioco.SLANCIO.max) and me.velocita > 2.0
+	var pieno: bool = int(io.get("co", 0)) == 1 and me.velocita > 2.0
 	_apre = lerpf(_apre, 1.0 if pieno else 0.0, 1.0 - exp(-dt * 3.0))
 	cam.fov = 60.0 + 4.0 * _apre + 5.0 * smoothstep(0.0, 1.0, _spinta)
 	if not pieno or me.sella > 0:
@@ -1908,7 +1912,8 @@ func _corre(dt: float) -> void:
 	if _orma == Vector3.INF or _orma.distance_to(qui) > 6.0:
 		_orma = qui
 	elif _orma.distance_to(qui) > 1.7:
-		ViaLama.passo_di_corsa(fx, qui, _orma, String(io.get("via", "")))
+		_orme += 1
+		Passi.di_corsa(fx, me, classe, String(io.get("via", "")), qui, _orma, _orme)
 		_orma = qui
 
 

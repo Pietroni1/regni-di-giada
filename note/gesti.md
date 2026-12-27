@@ -201,3 +201,6 @@ La regola «parte e finisce in guardia» serve ad attaccare due gesti qualsiasi,
 - Un anello si dichiara con `catena=True` in `@gesto`: comincia nella posa in cui finisce quello prima, e `controlla.py` non pretende la guardia. Lo strappo e la calata sono il secondo e il terzo attacco normale presi da metà
   (`tempo` può partire da un istante qualsiasi: `[(0.24, 0.0), …]`), il rimbalzo è la chiusura della Carica.
 - Colpiscono prima (0,24-0,32 s contro 0,34-0,52) senza essere più veloci: è sparita la ricarica, non il peso.
+- **Ombra e Mietitore** (27 dicembre): colpo_rapido → `ritorno_lame` → `affondo_ombra` (gli stessi nomi con `__arco` sono tre tiri diversi); primo_taglio → `giro_falce` → `calata_falce`; mulinello → `mulinello_via`; vena_aperta → `vena_lama`.
+  Il `giro_falce` è metà del Mulinello attaccata al Primo Taglio (`poi` con `accosta=False`, sennò alla fine il bacino resta fuori posto). `CATENA_DA`: dove si riparte finita la catena; il Mulinello riparte dal secondo e continua a girare
+  senza tornare in guardia. Un gesto che gira su sé stesso vuole `intero` finché gira, sennò correndo si torce solo il busto. `controlla.py` segna uno scivolamento del piede sul perno: lo segna anche al Mulinello di prima, è il piede che ruota.
