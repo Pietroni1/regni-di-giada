@@ -102,7 +102,7 @@ icone nello stesso stile; via Monaco e Mistico, al loro posto Mietitore (falce) 
 **otto Vie, ognuna col suo modo di giocare**: colpi base, finale, mossa, Risveglio e Suprema propri, e si cambia dal Maestro (`note/combattimento.md`, ultima parte) · otto **pezzi unici** dei tre Esattori, con
 figura e potere loro, e la **Firma di Sangue**, la versione difficile dei tre raid (`note/incursioni.md`) · copricapi di classe che si accendono col potenziamento, il Corteo dei Perduti al posto della Rete d'Anime (`note/stile-antico.md`) ·
 nelle Prove **chi tiene insieme il branco** va abbattuto per primo, e da raid e Prove si esce anche a metà (`note/prove.md`, in fondo) · **il combattimento scorre, e ogni classe si muove a modo suo**: la Lama scivola, l'Ombra sparisce e ricompare lasciando la sua immagine, il Mietitore si fa
-trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto il tasto (`CORSA` in `shared/data.js`, `passi.gd`, `note/combattimento.md` in fondo); chi muore vola via col colpo e il bottino comune arriva da solo (`note/effetti.md`).
+trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto il tasto (`CORSA` in `shared/data.js`, `passi.gd`, `note/combattimento.md` in fondo); chi muore vola via col colpo e il bottino comune arriva da solo (`note/effetti.md`) · **anche contro i boss** (`server/giganti.js`): chi esce per un soffio da un segno a terra torna su di lui con un colpo solo, i boss saltano altrove e li si insegue, Squilibrati vanno in ginocchio e i finali gli salgono addosso.
 
 **Da fare**: far provare le otto Vie a persone vere (per ora solo bot) e ritoccarle; versioni leggere, fuse, delle figure lontane.
 
@@ -119,7 +119,7 @@ npm run gioca      # tutto da sé: Godot, importazione, mondo interno, personagg
 ```
 Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
 di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/punti`,
-`/suprema`, `/unico omote`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`,
+`/suprema`, `/unico omote`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`, `/gigante salta|cede|segno|anello` (col boss vicino),
 `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
 
 ## Struttura

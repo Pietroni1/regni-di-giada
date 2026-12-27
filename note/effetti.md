@@ -245,6 +245,15 @@ lato, i pugnali quasi niente) e quanto pesa chi cade (`leggero`: un lupo vola, u
 - **Chi moriva restava in piedi fino a un secondo**: `colpo_in_volo` teneva il più lontano fra i colpi in arrivo, e un attacco normale partito insieme alla tecnica faceva aspettare tutti. Ora conta l'ultimo, che è quello che uccide.
 - I guerrieri vuoti vanno in cocci, e i cocci volano con la stessa forza (`Cocci.rompi`, `forza`). Nelle Prove e contro case e alberi si fermano al muro (`_fin_dove`).
 
+## La lotta coi boss (27 dicembre)
+`giganti.gd`; le regole in `note/combattimento.md`, «Contro un boss si scorre».
+- **Per un soffio** (`Schegge`): otto pezzi della terra che è scoppiata si fermano a mezz'aria attorno a chi è uscito, con le vene del colore della sua Via, e vanno addosso al boss col colpo dopo. Stanno **a corona, di faccia a chi guarda, le punte in fuori**:
+  in giro attorno alla figura, piccole, non si vedevano. Se in 5 s non parte un colpo tornano sassi e cadono.
+- **Il ginocchio**: `Personaggio.cede`. Chi ha un'arma lunga ha il suo gesto (`falce_cede`, `maglio_cede`, `asta_cede`: `note/gesti.md`); creature importate e bestie fanno il principio del loro cadere (`CEDE`: dove l'anca è più bassa, misurata sul modello) e
+  tornano su; chi non ha niente si piega. Il cerchio dorato piatto di prima non c'è più: attorno si alzano lastre e polvere, le pietre che gli girano attorno vanno a terra con lui.
+- **Salire addosso** (`scala`): un arco alto quanto il boss in ginocchio, e il colpo arriva in cima: `Entita.petto_su` sposta lì in alto effetti e numeri. La visuale segue il salto a metà.
+- **I salti dei boss** (`salta`): il balzo lascia un cratere di lastre, la carica solleva la terra lungo la strada, il miraggio si disfa in sabbia (o petali) del suo colore. Contro un boss alto la visuale arretra fino a 2,2 m.
+
 ## Il bottino a terra (Blocco 41)
 **Dal 27 dicembre le cose comuni volano da sé** a chi le ha guadagnate e gli passa entro 7,5 m (`gioco.gd`, `_segue_bottino`; sul server `onPickup` con `daSe`): materiali, pozioni e gemme fino al Raro, pezzi d'equipaggiamento Comuni. Una alla volta, dopo che
 si è visto cadere che cos'è. Quello con la lanterna aspetta: è un momento, non una pulizia. Si sceglie nelle Impostazioni (niente, cose comuni, tutto). Ciò che uno posa apposta resta dov'è, il bottino degli altri anche.

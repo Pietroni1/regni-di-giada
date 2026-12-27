@@ -481,6 +481,9 @@ in `server/altolivello.js` (installato su World come `mappe.js`/`missioni.js`), 
   battono il Colosso bevendo più ginseng (le pozioni non hanno ricarica: è il limite del sistema), la Forgia non è stata
   misurata in una Prova vera con la scala del sigillo.
 
+- **Dal 27 dicembre** i boss saltano altrove (`salto`), vanno in ginocchio quando sono Squilibrati, e i cinque del mondo hanno il 20% di vita in più: `note/combattimento.md`, «Contro un boss si scorre». Un boss nuovo prende tutto da sé se ha `salto` nei dati;
+  i suoi segni a terra vanno fatti con `segnoBoss` o annunciati con `segna`, sennò chi ne esce per un soffio non se lo vede riconosciuto e i colpi ci riportano dentro.
+
 ## La mischia (`server/mischia.js`)
 - Ogni mostro corre dritto al bersaglio e si ferma alla sua portata: un branco finiva tutto nello stesso punto, uno dentro l'altro. Adesso chi ha un compagno
   addosso gli scivola di lato **girando attorno al bersaglio, alla stessa distanza**: resta a portata e non perde colpi (provato: gli stessi 78 in venti secondi).

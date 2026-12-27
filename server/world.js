@@ -3,7 +3,7 @@
 import {
   CLASSES, VIE, SKILLS, BUFFS, RESOURCES, ITEMS, MOBS, UPGRADE, SHOPS, NPC_ROLES, WEAPON_TYPES, GUARD_LINES,
   INV_SIZE, QB_SIZE, STACK_MAX, STAT_MAX, EQUIP_SLOTS, MAX_LEVEL, VIA_LEVEL, SKILL_MAX_POINTS, SKILL_MAX, BOOK_CHANCE,
-  PTS_MAX, COMBAT, dungeonWalkable, GCD_MS, GCD_MIN_MS, GCD_PIENO_MS, ritmo, CORSA, MANI_NUDE, DATA_VERSION, MOUNT_SKILLS, HORSE, DUNGEON, AFFIXES, activeAffixes, weeklyAffixes, trialScale, keyChange, RARITIES, RARITY_WEIGHTS, BONUS_STATS, TIER_SCALE, GEM_TYPES, PROVE,
+  PTS_MAX, COMBAT, dungeonWalkable, GCD_MS, GCD_MIN_MS, GCD_PIENO_MS, ritmo, CORSA, GIGANTI, MANI_NUDE, DATA_VERSION, MOUNT_SKILLS, HORSE, DUNGEON, AFFIXES, activeAffixes, weeklyAffixes, trialScale, keyChange, RARITIES, RARITY_WEIGHTS, BONUS_STATS, TIER_SCALE, GEM_TYPES, PROVE,
   expToNext, skillVal, upgradedStat, equipSlotOf, SLANCIO, BONUS_RISORSA, SUPREMA, SERIE, dellaVia, radiceDi, ritirata, alPosto,
 } from '../shared/data.js';
 import {
@@ -25,6 +25,7 @@ import { installaServi } from './servi.js';
 import { installaVie, grosso } from './vie.js';
 import { installaUnici } from './unici.js';
 import { installaIncursioni } from './incursioni.js';
+import { installaGiganti } from './giganti.js';
 import { installaProvaTutto } from './provatutto.js';
 
 const VIEW = 105;
@@ -568,26 +569,35 @@ export class World {
   siPorta(p, sk, t, fxd, affondo = false) {
     const C = CORSA[p.cls] || CORSA.lama, raggio = this.radiusOf(t), d = dist(p, t), daSe = typeof sk.range === 'number';
     if (!daSe && p.range > 6) return 0;                                   // con l'arco si tira da dove si è
-    const lontano = (t.kind === 'player' ? Math.min(sk.porta, CORSA.arena) : sk.porta) + 2 + raggio;
-    // il finale dell'Ombra esce alle spalle anche da vicino. Non a un obelisco, che non ne ha, né a chi gioca; e non ai boss: lì dove stare lo decide chi gioca, fra un avviso a terra e l'altro
+    const lontano = (t.kind === 'player' ? Math.min(sk.porta, CORSA.arena) : this.portaDi(p, sk, t)) + 2 + raggio;
+    // il finale dell'Ombra esce alle spalle anche da vicino. Non a un obelisco, che non ne ha, né a chi gioca; e non ai boss: lì dove stare lo decide chi gioca, fra un segno a terra e l'altro
     const spalle = (sk.spalle || affondo) && t.kind === 'mob' && !t.d.stone && !t.d.boss && !this.isBehind(p, t);
     const addosso = d - raggio <= (daSe ? sk.range : p.range) - 0.3;
-    if (d > lontano || (addosso && !spalle)) return 0;
+    const sale = !!sk.finale && this.piegato(t);                         // il boss è a terra: il finale gli sale addosso e scende dall'altro fianco (server/giganti.js)
+    if (d > lontano || (addosso && !spalle && !sale)) return 0;
     const da = { x: p.x, z: p.z }, off = raggio + (sk.arriva || 1.4);
     let da_lui = Math.atan2(p.x - t.x, p.z - t.z);                        // da che parte del bersaglio si arriva
     if (spalle || C.fianco) p.lato = -(p.lato || 1);
     if (spalle) da_lui = (t.r || 0) + p.lato * C.spalle;
     else if (C.fianco) da_lui += p.lato * C.fianco;
+    if (sale) da_lui = this.scendeDa(p, t);
     let [ax, az] = this.arrivoScatto(p, t.x + Math.sin(da_lui) * off, t.z + Math.cos(da_lui) * off);
     if (Math.hypot(ax - t.x, az - t.z) > off + 0.8 && C.fianco) {         // di là c'è un muro: davanti
       const a = Math.atan2(da.x - t.x, da.z - t.z);
       [ax, az] = this.arrivoScatto(p, t.x + Math.sin(a) * off, t.z + Math.cos(a) * off);
+    }
+    if (sale && t.d.incursione && addosso) { ax = da.x; az = da.z; }        // un Esattore è grande quanto un palazzo: ci si sale e si torna giù
+    else if (t.kind === 'mob' && t.d.boss && this.pericoloIn(p, ax, az)) {   // mai dentro a un segno a terra: si gira attorno al boss fino a un posto pulito
+      const q = this.postoPulito(p, t, off, da_lui);
+      if (q) [ax, az] = q;
+      else if (!addosso) return 0;
     }
     p.x = ax; p.z = az; p.r = Math.atan2(t.x - ax, t.z - az);
     if (C.immagine) this.lasciaImmagine(p);
     this.touch(p);
     this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: r2(p.r) });
     Object.assign(fxd, { fx: r1(da.x), fz: r1(da.z), tx: r1(ax), tz: r1(az), pa: 1 });
+    if (sale) { fxd.sc = 1; p.sale = NOW(); }
     if (!addosso) return Math.hypot(ax - da.x, az - da.z);
     fxd.ol = 1;                                                           // era già lì: è passata dall'altra parte, non è arrivata da lontano
     return 0;
@@ -802,6 +812,7 @@ export class World {
     }
     this.tickBranchi(t);
     this.tickMissioni(t);
+    this.tickPericoli(t);
     this.tickAltoLivello(t);
     this.tickCielo(t);
     this.tickLuoghi(t);
@@ -961,6 +972,7 @@ export class World {
     }
     if (m.temp && !m.target && t - m.lastActive > 60000) { this.remove(m); return; }
     if (d.explode && m.explodeAt && t >= m.explodeAt) return this.explodeLantern(m);
+    if (m.salto && this.tickSalto(m, t)) return;                    // si sta raccogliendo per saltare altrove, o è in volo (server/giganti.js)
     if (m.stunUntil > t) {
       if (m.cast) { m.cast = null; m.nextCast = t + (d.cast ? d.cast.cd * 0.5 : 4000); this.fx(m, { k: 'mcastend', s: m.id, int: 1 }); }   // stordito: il lancio salta
       return;
@@ -1035,8 +1047,10 @@ export class World {
           if (d.cast && t >= (m.nextCast ?? (m.nextCast = t + 2500 + Math.random() * 2500))) {
             m.cast = { until: t + d.cast.ms, tid: tgt.id };
             this.fx(m, { k: 'mcast', s: m.id, n: d.cast.name, ms: d.cast.ms, r: d.cast.raggio || 0 });
+            if (d.cast.raggio) this.segna(m, { f: 'cerchio', x: m.x, z: m.z, r: d.cast.raggio }, d.cast.ms, { lancio: m.cast });
           } else if (t >= m.nextAttack) { m.nextAttack = t + d.aspd * (m.aspdMul || 1); m.colpoAt = t; this.mobAttack(m, tgt); }
         }
+        if (d.boss) this.passoGigante(m, t);   // il boss va altrove, e lo si insegue (server/giganti.js)
         if (d.mecc) this.bossMecc(m, t);   // boss con meccaniche (server/altolivello.js)
         else if (d.dungeonBoss) this.trialBossLogic(m, t);
         else if (d.boss) this.bossLogic(m, t);
@@ -1070,12 +1084,9 @@ export class World {
 
   bossLogic(m, t) {
     if (!m.slamAt) m.slamAt = t + 8000;
-    if (t >= m.slamAt) {
-      m.slamAt = t + 9000;
-      this.fx(m, { k: 'slam', s: m.id, x: r1(m.x), z: r1(m.z), r: 7 });
-      for (const p of this.players) {
-        if (this.validMobTarget(p) && dist(p, m) < 7) this.hit(m, p, m.atk * 1.5, {});
-      }
+    if (t >= m.slamAt && !m.cast && !m.salto) {
+      m.slamAt = t + 11000;
+      this.segnoBoss(m, m.x, m.z, { raggio: 7, mult: 1.9 }, 1700, new Set());
     }
     const pct = m.hp / m.maxHp;
     const want = pct < 0.3 ? 2 : pct < 0.6 ? 1 : 0;
@@ -1253,6 +1264,7 @@ export class World {
     m.postBackAt = m.squilUntil + POSTURA.recupero * 1000;
     m.stunUntil = Math.max(m.stunUntil || 0, m.squilUntil);   // vale anche per boss e fantoccio, che ignorano gli stordimenti normali
     this.fx(m, { k: 'post', d: m.id, ms });
+    this.gigantePiegato(m);
   }
 
   tickPostura(m, dt, t) {
@@ -1470,6 +1482,7 @@ export class World {
       case 'atk': return this.onAttack(p, msg.id);
       case 'skill':
         if (Number.isFinite(+msg.r) && msg.r !== null && !p.dead) p.r = +msg.r;   // direzione del Passo di Luce
+        p.vista = Number.isFinite(+msg.v) && msg.v !== null ? +msg.v : NaN;                        // dove sta la sua visuale (la mandano i finali: server/giganti.js, scendeDa)
         return this.onSkill(p, msg.s, msg.id);
       case 'chat': return this.onChat(p, msg.m);
       case 'pick': return this.onPickup(p, msg.id, msg.da === 1);
@@ -1641,8 +1654,8 @@ export class World {
     if (sk.sup && NOW() < (p.supAt || 0)) return { err: 'La Tecnica Suprema non è ancora pronta' };
     if (sk.ptsCost && p.pts < sk.ptsCost && !p.buffs.some(b => b.id === 'occasione')) return { err: `Servono ${sk.ptsCost} ${(CLASSES[p.cls].pts || {}).name || 'punti'}` };
     if (sk.spend && sk.type !== 'heal_aoe' && p.pts < (sk.minPts || 1)) return { err: `Servono almeno ${sk.minPts || 1} ${(CLASSES[p.cls].pts || {}).name || 'punti'}` };
-    const range = Math.max(sk.range === 'weapon' ? p.range : (sk.range || 0), sk.porta || 0);
     const target = tid ? this.ents.get(tid) : null;
+    const range = Math.max(sk.range === 'weapon' ? p.range : (sk.range || 0), this.portaDi(p, sk, target));
     const suo = this.viaControlla(p, sk, target);
     if (suo) return suo;
     switch (sk.type) {
@@ -1674,6 +1687,9 @@ export class World {
     if (!sk.offgcd && (p.gcdUntil > t + 150 || p.casting)) return this.skfail(p, sid);
     const chk = this.checkSkill(p, sk, lvl, tid);
     if (chk.err) return this.skfail(p, sid, chk.err);
+    // porterebbe in mezzo a uno scoppio, e attorno al boss non c'è un posto pulito: il colpo aspetta, e parte appena è passato (lo ripete il client)
+    const aspetta = this.daAspettare(p, sk, chk.target || (tid && this.ents.get(tid)));
+    if (aspetta > 0) return this.send(p, { t: 'aspetta', s: sid, id: tid, ms: Math.round(aspetta) });
     const gcd = sk.offgcd ? 0 : this.gcdMs(p);
     if (gcd) p.gcdUntil = t + gcd;
     const svegliaIst = (sk.ruolo === 'accumulo' || sk.base) && p.buffs.some(b => BUFFS[b.id].risveglio && BUFFS[b.id].risveglio.istantanei);
@@ -1813,6 +1829,7 @@ export class World {
     });
     const base = (sk.dmg === 'magic' ? p.matk : sk.dmg === 'hybrid' ? (p.atk + p.matk) * 0.55 : sk.dmg === 'best' ? Math.max(p.atk, p.matk) : p.atk) * (sk.mount ? 1 : COMBAT.scalaTecniche || 1);
     let corsa = 0;          // i metri fatti da un colpo che porta dal nemico
+    const soffio = (p.soffio || 0) > t && !!sk.mult && !sk.sup && !sk.mount && !gratis;      // è appena uscita per un soffio da un segno a terra (server/giganti.js)
     const CC = CORSA[p.cls] || CORSA.lama;
     let areaAfflitti = 0;   // Ventaglio: +% per ogni nemico già afflitto dentro l'area
     if (sk.perAfflitto && target) {
@@ -1831,6 +1848,8 @@ export class World {
       pct += this.viaPct(p, sk, tgt) + this.unicoPct(p, tgt);
       if (pietre) pct += sk.sbatte.pct * pietre;
       if (corsa >= CORSA.m) pct += CC.pct;
+      if (soffio) pct += GIGANTI.soffio.pct;
+      if (fxd.sc) pct += GIGANTI.scala.pct;
       return pct;
     };
     // finale: su un bersaglio vale di più per ogni punto di Concentrazione; con la Risonanza colpisce tutti ma meno forte
@@ -1863,7 +1882,7 @@ export class World {
       eraSegnato: !!target && target.kind === 'mob' && this.marchiDi(target, p) > 0, eraFerito: !!target && target.kind === 'mob' && this.sanguina(p, target),
     };
     const dotDi = sk.dot && (sk.dot.tipo === 'sangue' && sk.via ? { id: 'ferita', dot: sk.dot } : sk);      // le ferite del Salasso sono una sola, da qualunque colpo vengano
-    if (sk.porta) {
+    if (sk.porta || (sk.finale && target && p.range <= 6 && this.piegato(target))) {
       // chi colpisce attorno a sé (`aoe_self`) entra in mezzo a loro: verso il bersaglio scelto, se attorno non ha già nessuno
       const verso = target || (tid && this.ents.get(tid)) || null, qui = { x: p.x, z: p.z };
       let affondo = false;
@@ -2127,6 +2146,7 @@ export class World {
     if (c.punti) this.viaPunti(p, Math.max(p.pts, c.punti));
     if (sk.cd) { p.cds[sid] = t + sk.cd * 1000; }
     if (offensive) p.lastCombat = t;
+    if (soffio && colpiti.size) { p.soffio = 0; fxd.so = colpiti.has(tid) ? tid : [...colpiti][0]; }
     p.selfDirty = true; this.touch(p);
     if (!gratis) this.send(p, { t: 'cd', s: sid, ms: (sk.cd || 0) * 1000, gcd: gcd ?? (sk.offgcd ? 0 : this.gcdMs(p)) });
     this.fx(p, fxd);
@@ -2437,13 +2457,14 @@ export class World {
     const inst = this.instances.get(m.inst);
     if (!inst) return;
     if (!m.ringAt) { m.ringAt = t + 8000; m.addsAt = t + 16000; }
-    if (t >= m.ringAt) {
+    if (t >= m.ringAt && !m.salto) {
       m.ringAt = t + 14000;
       const x = m.x, z = m.z, r = 9;
       this.fx(m, { k: 'warn', x: r1(x), z: r1(z), r, ms: 2500 });
+      const segno = this.segna(m, { f: 'cerchio', x, z, r }, 2500);
       this.instBroadcast(inst, { t: 'notice', m: 'Anello di fiamme: allontanati da Shen!' });
       inst.timers.push({ at: t + 2500, fn: () => {
-        if (m.hp <= 0) return;
+        if (m.hp <= 0 || segno.via) return;
         this.fx(m, { k: 'slam', s: m.id, x: r1(x), z: r1(z), r });
         for (const q of this.instMembers(inst)) if (!q.dead && Math.hypot(q.x - x, q.z - z) < r) this.hit(m, q, m.atk * 2.5, {});
       } });
@@ -2744,7 +2765,7 @@ export class World {
     switch (c) {
       case 'aiuto': case 'help':
         sys('Comandi: /online, /pos, /ora, /meteo, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
-        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /pronto [livello], /grado 1-5, /potenzia n, /prova cripta|forgia|giardino [sigillo], /vicino mostro, /presso fabbro, /sfida boss, /immortale, /pioggia, /sali, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
+        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /pronto [livello], /grado 1-5, /potenzia n, /prova cripta|forgia|giardino [sigillo], /vicino mostro, /presso fabbro, /sfida boss, /immortale, /pioggia, /sali, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /gigante salta|cede|segno|anello, /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
         return;
       case 'invita': return this.onPartyInvite(p, this.playerByName(a[0]));
       case 'lascia': return this.leaveParty(p);
@@ -3279,4 +3300,5 @@ installaServi(World);
 installaVie(World);
 installaUnici(World);
 installaIncursioni(World);
+installaGiganti(World);
 installaProvaTutto(World, makeEquip);

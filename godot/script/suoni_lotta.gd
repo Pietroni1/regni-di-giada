@@ -274,6 +274,12 @@ func aspetta(sk: String, s: Entita) -> float:
 	return s.corpo.ritardo(sk, float(a[0]) if not a.is_empty() else SENZA_ARRIVO)
 
 
+## Fra quanti secondi l'arma arriva, contando da adesso che il gesto parte.
+func segno_di(sk: String, s: Entita) -> float:
+	var a := _voce_arrivo(sk, s)
+	return aspetta(sk, s) + (float(a[0]) if not a.is_empty() else SENZA_ARRIVO)
+
+
 static func _voce_arrivo(sk: String, s: Entita) -> Array:
 	if ARRIVO_ARCO.has(sk) and arma_di(s) == "bow":
 		return ARRIVO_ARCO[sk]
@@ -558,6 +564,27 @@ func cura() -> void:
 func squilibrio(d: Entita) -> void:
 	Suoni.qui("scudo_rompe", d.petto(), -4.0, 0.8, 2)
 	Suoni.qui("bronzo", d.petto(), -1.0, 1.15, 2, 0.12)
+
+
+## Uscita per un soffio: il vento dello scoppio che le passa accanto, e le schegge che si fermano a mezz'aria.
+func soffio(s: Entita) -> void:
+	var mio := s == _me()
+	Suoni.qui("carica", s.petto(), -5.0 if mio else -13.0, 1.35, 2 if mio else 0)
+	Suoni.qui("scudo_rompe", s.petto(), -11.0 if mio else -18.0, 1.6, 1 if mio else 0)
+
+
+## Un boss che va altrove: stacca, corre, o si disfa.
+func salta(e: Entita, come: String) -> void:
+	match come:
+		"miraggio":
+			Suoni.qui("ombra_passo", e.petto(), 0.0, 0.7, 3)
+			Suoni.qui("onda", e.petto(), -6.0, 0.8, 2)
+		"carica":
+			Suoni.qui("carica", e.petto(), 0.0, 0.7, 3)
+			Suoni.qui("roccia", e.petto(), -4.0, 0.8, 2)
+		_:
+			Suoni.qui("roccia", e.petto(), 0.0, 0.7, 3)
+			Suoni.qui("terra", e.petto(), -4.0, 0.7, 2)
 
 
 func interrotto(d: Entita) -> void:

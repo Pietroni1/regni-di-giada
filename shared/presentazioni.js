@@ -137,7 +137,9 @@ export const PRESENTAZIONI = {
     'Viandante Lu: «Ho visto il trono. Chi dice che è vuoto non è mai rimasto fino a sera.»',
 
     "La Cassiera Zhou tiene 48 caselle per tutti i tuoi personaggi: quello che lasci con uno, lo riprendi con l'altro.",
-    'La barra gialla di élite e boss è la Postura. Svuotala coi colpi finali, e per qualche secondo il nemico resta indifeso.',
+    'La barra gialla di élite e boss è la Postura. Svuotala coi colpi finali: il nemico va in ginocchio, e i finali gli salgono addosso.',
+    'La terra che si accende sotto i piedi sta per scoppiare. Chi ne esce all\'ultimo istante torna sul boss con un colpo solo, più forte.',
+    'Se un boss salta via non serve corrergli dietro: per qualche secondo un colpo base ti porta da lui, anche da lontano.',
     'I segugi delle Vestigia fanno ancora la ronda, e ogni sera tornano alla porta ad aspettare un fischio.',
 
     'Dal livello 20 il Custode Yun dà un Sigillo della Prova a chi lo chiede. Si entra in gruppo o in solitaria.',

@@ -57,6 +57,13 @@ export const CORSA = {
   ombra: { pct: 12, velPct: 15, gcdMin: 850, fianco: 1.5, spalle: 2.1, immagine: 900, ancora: 3500 },
   mietitore: { pct: 15, linea: 2.0, lineaPct: 25, raccoglie: 1.8, velPct: 12, oltre: { quanti: 2, pct: 30 } },
 };
+// Contro i boss (server/giganti.js). `soffio`: chi esce da un segno a terra negli ultimi `entro` millesimi riparte lanciato, e per `dura` il colpo dopo lo porta sul nemico da `porta` metri e fa il `pct`% in più.
+// `salto`: quando un boss va altrove chi lo insegue ha `insegui` ms per arrivargli addosso da lontano allo stesso modo. `scala`: su un boss Squilibrato i finali gli salgono addosso.
+export const GIGANTI = {
+  soffio: { entro: 700, porta: 17, pct: 30, dura: 5000, ancora: 3500 },
+  salto: { lontano: 8, volo: 620, msMetro: 34, respiro: 2600, insegui: 3500, casa: 30 },
+  scala: { pct: 20 },
+};
 export const EQUIP_SLOTS = ['weapon', 'head', 'body', 'feet'];
 export const EQUIP_NAMES = { weapon: 'Arma', head: 'Copricapo', body: 'Armatura', feet: 'Calzari' };
 export const STAT_NAMES = { vit: 'Vitalità', str: 'Forza', dex: 'Destrezza', int: 'Intelletto' };
@@ -559,7 +566,7 @@ export const MOBS = {
     drops: [['coccio_terracotta', 0.4], ['ginseng_g', 0.05], ['minerale_ferro', 0.15], ['frammento_obelisco', 0.015]] },
   tigre_spettrale: { name: 'Tigre Spettrale', lvl: 21, hp: 1900, atk: 78, def: 32, exp: 720, speed: 6.5, aggro: 12, range: 2.6, aspd: 1500, model: 'tiger', color: 0xc8d0f0, scale: 1.2, respawn: 60, tael: [120, 220],
     drops: [['ginseng_g', 0.08], ['frammento_obelisco', 0.02], ['minerale_ferro', 0.15]] },
-  generale: { name: 'Generale Senza Volto', cast: { name: 'Grido di Guerra', ms: 2600, mult: 2.4, cd: 14000, raggio: 9 }, lvl: 25, hp: 18000, atk: 120, def: 45, exp: 9000, speed: 4.5, aggro: 14, range: 3.4, aspd: 2200, model: 'general', color: 0x2a1a1a, scale: 1.9, respawn: 900, boss: true, tael: [3000, 6000],
+  generale: { name: 'Generale Senza Volto', cast: { name: 'Grido di Guerra', ms: 2600, mult: 2.4, cd: 14000, raggio: 9 }, salto: { name: 'Carica del Generale', come: 'carica', ogni: 20000, ms: 1500, raggio: 3.2, mult: 2.0, lungo: 13 }, lvl: 25, hp: 18000, atk: 120, def: 45, exp: 9000, speed: 4.5, aggro: 14, range: 3.4, aspd: 2200, model: 'general', color: 0x2a1a1a, scale: 1.9, respawn: 900, boss: true, tael: [3000, 6000],
     drops: [['frammento_obelisco', 0.9, 2, 4], ['tomo_tecnica', 0.7, 1, 2], ['sigillo_fabbro', 0.35], ['spada_gru', 0.12], ['pugnali_eclissi', 0.12], ['arco_autunno', 0.12], ['falce_eclissi', 0.12], ['bastone_nubi', 0.12], ['armatura_nubi', 0.1], ['elmo_drago', 0.1], ['stivali_nube', 0.1]] },
   fantoccio: { name: "Fantoccio d'Addestramento", lvl: 30, hp: 9999999, atk: 0, def: 25, exp: 0, dummy: true, model: 'dummy', color: 0xc8a860, scale: 1, respawn: 0, speed: 0, aggro: 0, drops: [] },
   lupo_branco: { name: 'Lupo del Branco', lvl: 6, hp: 120, atk: 14, def: 4, exp: 33, speed: 5.5, aggro: 8, range: 2.0, aspd: 1600, model: 'wolf', color: 0x8a8378, scale: 0.9, bott: 0.8, respawn: 24, tael: [3, 7],
@@ -588,7 +595,7 @@ export const MOBS = {
   sentinella_cripta: { name: 'Sentinella di Bronzo', lvl: 26, hp: 6400, atk: 72, def: 40, exp: 420, speed: 4, aggro: 11, range: 2.7, aspd: 1900, model: 'terracotta', color: 0x8a6a3a, scale: 1.25, respawn: 0, dungeon: true, tael: [60, 120], drops: [] },
   ombra_cripta: { name: 'Ombra Velata', lvl: 26, hp: 3400, atk: 66, def: 20, exp: 300, speed: 6.5, aggro: 13, range: 2.3, aspd: 1300, model: 'shade', color: 0x3a2a5a, scale: 1, respawn: 0, dungeon: true, tael: [40, 90], drops: [] },
   lanterna_cripta: { name: 'Lanterna Insonne', cast: { name: 'Fiamma Spettrale', ms: 2200, mult: 2.6, cd: 8000 }, lvl: 26, hp: 3400, atk: 78, def: 18, exp: 320, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0x8a5aff, scale: 1.05, respawn: 0, dungeon: true, tael: [40, 90], drops: [] },
-  custode_insonne: { name: 'Shen, il Custode Insonne', cast: { name: 'Giudizio delle Lanterne', ms: 3000, mult: 2.8, cd: 16000, raggio: 10 }, lvl: 28, hp: 60000, atk: 135, def: 50, exp: 15000, speed: 4.2, aggro: 16, range: 3.6, aspd: 2200, model: 'custode', color: 0x1a2a4a, scale: 2.0, respawn: 0, dungeon: true, boss: true, dungeonBoss: true, tael: [3000, 5000], drops: [] },
+  custode_insonne: { name: 'Shen, il Custode Insonne', cast: { name: 'Giudizio delle Lanterne', ms: 3000, mult: 2.8, cd: 16000, raggio: 10 }, salto: { name: 'Passo fra le Lanterne', come: 'miraggio', ogni: 23000, ms: 1700, raggio: 4.4, mult: 2.2, lungo: 11, finti: 1 }, lvl: 28, hp: 60000, atk: 135, def: 50, exp: 15000, speed: 4.2, aggro: 16, range: 3.6, aspd: 2200, model: 'custode', color: 0x1a2a4a, scale: 2.0, respawn: 0, dungeon: true, boss: true, dungeonBoss: true, tael: [3000, 5000], drops: [] },
   lanterna_instabile: { name: 'Lanterna Instabile', lvl: 26, hp: 900, atk: 0, def: 10, exp: 0, speed: 2.6, aggro: 40, range: 1.5, aspd: 99999, model: 'lantern', color: 0xff4a20, scale: 0.8, respawn: 0, dungeon: true, explode: { after: 10, radius: 6, mult: 2.2 }, drops: [] },
   eco_spirito: { name: 'Eco Inquieta', lvl: 24, hp: 500, atk: 40, def: 10, exp: 60, speed: 5, aggro: 20, range: 10, ranged: true, magic: true, aspd: 1800, model: 'lantern', color: 0xa0d8ff, scale: 0.6, respawn: 0, dungeon: true, drops: [] },
   obelisco_minore: { name: 'Obelisco Corrotto', lvl: 8, hp: 3000, atk: 0, def: 12, exp: 900, stone: true, waves: ['lupo_alfa', 'bandito'], wave: 3, model: 'obelisk', color: 0x8a3ac0, scale: 1, respawn: 300, tael: [200, 400],

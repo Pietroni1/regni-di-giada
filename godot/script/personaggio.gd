@@ -1238,6 +1238,62 @@ func carica_colpo(ms: float, area := false) -> void:
 	scuoti(0.0, -5.0)
 
 
+## La Postura si è spezzata: in ginocchio per `ms` millesimi, poi si rialza. Chi ha un'arma lunga ci si appoggia (tools/gesti/lunghe.py); le creature importate e le bestie fanno il principio del loro
+## cadere, restano lì e tornano su; chi non ha niente di suo si piega e basta.
+## Fin dove arriva il gesto della morte di chi non ne ha uno suo per cedere (parte della sua durata): lì è in ginocchio, o accucciato.
+const CEDE := {"golem": 0.32, "yeti": 0.42, "mannaro": 0.33}
+var _in_ginocchio := 0                   # fin quando
+func cede(ms: float) -> void:
+	if morto or not is_inside_tree():
+		return
+	_in_ginocchio = 0
+	var gesto := famiglia_arma + "_cede"
+	if _albero != null and famiglia_arma != "" and player.has_animation(gesto):
+		smetti()
+		bersaglio_scappa = false
+		var dopo := maxi(0, int(ms - fai(gesto) * 1000.0))
+		_tende = Vector2(0.62, 2.08)
+		_a_segno += dopo
+		_fine_gesto += dopo
+		_da_libero += dopo
+		_sosta_data = true
+		_tecnica_fino = _da_libero
+		_in_ginocchio = Gesti.ora() + int(ms)
+		return
+	var resta := ms / 1000.0
+	_in_ginocchio = Gesti.ora() + int(ms)
+	if _albero == null and player != null and player.has_animation(_nome("morte")):
+		var nome := _nome("morte")
+		var giu := player.get_animation(nome).length * float(CEDE.get(famiglia, 0.5)) / 1.25
+		player.speed_scale = 1.0
+		player.play(nome, 0.14, 1.25)
+		_blocco = resta
+		_base = ""
+		_fine_gesto = Gesti.ora() + int(ms)
+		var t := create_tween()
+		t.tween_interval(giu)
+		t.tween_callback(_cede_ferma.bind(nome, 0.0))
+		t.tween_interval(maxf(0.1, resta - giu * 2.6))
+		t.tween_callback(_cede_ferma.bind(nome, -0.8))
+		return
+	var p := create_tween()
+	p.tween_property(self, "rotation:x", 0.32, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	p.parallel().tween_property(self, "position:y", -0.10 * altezza * scale.y, 0.30)
+	p.tween_interval(maxf(0.1, resta - 0.85))
+	p.tween_property(self, "rotation:x", 0.0, 0.55).set_trans(Tween.TRANS_SINE)
+	p.parallel().tween_property(self, "position:y", 0.0, 0.55).set_trans(Tween.TRANS_SINE)
+
+
+func _cede_ferma(nome: String, vel: float) -> void:
+	if morto or player.current_animation != nome:
+		return
+	if vel == 0.0:
+		player.speed_scale = 0.0
+	else:
+		player.speed_scale = 1.0
+		player.play(nome, -1.0, vel)
+
+
 ## Il disegno di una carica si stira solo fra `_tende`: prima e dopo va alla sua velocità, lì in mezzo quanto basta per arrivare in tempo.
 func _tendi(adesso: int) -> void:
 	var p := float(_albero.get(SU[_posto][4]))
@@ -1430,6 +1486,8 @@ func prepara_lancio(ms: float) -> void:
 
 ## Lascia a metà il gesto in corso (un lancio interrotto): si torna in guardia sfumando.
 func smetti() -> void:
+	if Gesti.ora() < _in_ginocchio:            # il lancio che lo Squilibrio ha interrotto: è già andato giù
+		return
 	if _albero != null:
 		for strato in ["giu", "su"]:
 			_chiedi(strato, _posto, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)

@@ -369,3 +369,21 @@ Il danno al secondo è rimasto quello di prima.
   rendono di più perché camminano meno, e restano sotto la Lama. Su un boss che sta fermo, al secondo: 2366, 2272, 1974, 1900 (era 2332, 2138, 1974, 1903). All'Arco, che scattando via più spesso perdeva qualcosa sui branchi, il Ventaglio di Frecce e il
   Richiamo sugli altri fanno un filo di più.
 - Prova: `node tools/prove/vie.mjs` («L'Ombra sparisce e ricompare», «La falce trascina il Mietitore»).
+
+## Contro un boss si scorre (27 dicembre)
+L'autore: «Si», alla domanda se far scorrere così anche le lotte coi boss. Com'era: il boss piantato, chi gioca che gli batte addosso da fermo; per uscire da un segno a terra si smetteva di combattere; e il colpo che porta dal
+nemico riportava dritto dentro al segno. **Nessun tasto in più**: è tutto camminare e colpire. Regole in `server/giganti.js`, numeri in `GIGANTI` (`shared/data.js`), a vederlo `giganti.gd` (`note/effetti.md`).
+- **Per un soffio.** Ogni segno a terra di un boss passa da `segna()`: il mondo sa dove, quando scoppia, e chi c'era dentro un attimo prima. Chi ne esce negli ultimi 0,7 s (o rientra all'ultimo in un riparo) riparte **lanciato**: Slancio pieno, scatto
+  pronto, e per 5 s il colpo dopo lo porta sul boss **da 17 metri** e fa il 30% in più. Non più di una volta ogni 3,5 s. Vale per tutte le classi (chi non ha colpi che portano ha scatto e danno), e anche per le forme degli Esattori. Uscire
+  con comodo va benissimo: solo, non dà niente. Non è una schivata (bocciata): non c'è un tasto, è restare un colpo in più.
+- **Il colpo non posa mai dentro a un segno**: `siPorta` gira attorno al boss fino a un posto pulito (`postoPulito`; scansa anche le pozze). Se attorno è tutto segnato il server risponde `aspetta` e il client fa partire il colpo da sé un attimo dopo lo
+  scoppio, senza spendere niente; intanto chi gioca non ci cammina dentro. Chi è già sotto al boss resta dov'è: decide lui.
+- **Il boss va altrove** (`salto` nei suoi dati): *balzo* (Colosso, Dormiente, Yan), *carica* (Madre, Colui che Sedeva, Generale), *miraggio* (Re, Lian, Shen: due o tre segni, uno solo è quello vero). Va da chi sta più lontano, sennò dove capita;
+  ogni 18-24 s, mai sopra un altro segno. Per 3,5 s dopo l'arrivo lo si raggiunge da 17 metri con un colpo. Il resto delle sue mosse aspetta che abbia finito.
+- **Squilibrato, va in ginocchio**: i suoi segni si richiudono, tutti ripartono lanciati, e il finale di chi combatte da vicino **gli sale addosso** (+20%; `scala` in `siPorta`, `sc` nel messaggio) e scende sull'altro fianco. Di fianco e dalla parte che si vede
+  (`scendeDa`: i finali mandano al server dove sta la visuale), non dietro: dietro il boss la nascondeva a chi la guida. Un Esattore barcolla, e si torna giù dov'era. Il pestone del Generale adesso si annuncia (prima colpiva senza avviso).
+- **Provarlo a volontà** (Game Master): `/gigante salta | cede | segno | anello`, col boss più vicino.
+- **Misure** (`tools/sim/boss.mjs`; `--audaci`: bot che escono all'ultimo). Con la vita di prima, tre bot: Colosso 97 s (99 prima), Re 112 (120); audaci 81 e 92. Duravano già poco per farsi vedere, e adesso c'è di più da vedere: **vita dei cinque boss
+  del mondo +20%**. Ora Colosso 123 s (98 gli audaci), Re 143 (122), Madre in due 196 (169). Yan e Lian non sono cambiati.
+  Esattori, squadra di tre che sbaglia una mossa su otto, due misure a testa: Nanashi 219 s (247 prima), Omote 258 (266). Prove +4: Cripta 2:16, Forgia 2:51, Giardino 3:53, nessun caduto.
+- Prova: `node tools/prove/giganti.mjs` (46 verifiche, due secondi, senza porte).

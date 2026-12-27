@@ -16,6 +16,8 @@ import { TITOLI_INCURSIONE } from './incursioni.js';
 //          | 'alterna', raggio, mult }.
 //  scudo:  { sotto, add, n, rid, name }: sotto la soglia il boss si chiude in una corazza (danni subiti −rid) finché i
 //          suoi `n` servitori `add` non sono abbattuti; allora resta Squilibrato.
+//  salto:  il boss va altrove, e lo si insegue (server/giganti.js) { name, come 'balzo' | 'carica' | 'miraggio', ogni, ms (preavviso), raggio e mult dello schianto,
+//          lungo (metri, quando nessuno sta lontano), alto (balzo: a che altezza), finti (miraggio: quanti altri posti si segnano) }.
 //  furiaS: secondi dall'ingaggio dopo i quali entra in FURIA definitiva (colpi a tutti entro 40 m ogni 2 s, cure
 //          ricevute −75%): è il limite che rende il boss impossibile da soli e comodo in 2-3 del livello giusto.
 export const FURIA = { ogniMs: 2000, raggio: 40, mult: 1.6, antiCura: 0.75, antiCuraS: 4, atk: 1.5, aspd: 0.6 };
@@ -75,7 +77,7 @@ const nessuno = [];
 export const MOBS_ALTO = {
   // --- boss del mondo
   colosso_ardente: {
-    name: 'Colosso Ardente', lvl: 32, hp: 300000, atk: 560, def: 52, exp: 30000, speed: 4, aggro: 16, range: 3.8, aspd: 2100,
+    name: 'Colosso Ardente', lvl: 32, hp: 360000, atk: 560, def: 52, exp: 30000, speed: 4, aggro: 16, range: 3.8, aspd: 2100,
     model: 'terracotta', color: 0xb04a20, scale: 2.8, respawn: 0, boss: true, mondo: true, tael: [4000, 7000], drops: nessuno,
     mecc: {
       fasi: [
@@ -87,11 +89,12 @@ export const MOBS_ALTO = {
       lanci: [{ name: 'Pugno del Vulcano', ms: 3000, mult: 4.0, cd: 22000, raggio: 12, post: 0.35, pozze: true }],
       zone: { name: 'Pioggia di Lapilli', ogni: 13000, ms: 2600, raggio: 3.5, mult: 3.0, pozza: { s: 8, mult: 0.35 } },
       anello: { name: 'Eruzione', ogni: 30000, ms: 3200, tipo: 'lontano', raggio: 9, mult: 4.5 },
+      salto: { name: 'Passo del Vulcano', come: 'balzo', ogni: 24000, ms: 1900, raggio: 6, mult: 3.0, lungo: 13, alto: 7 },
       furiaS: 300,
     } },
   soldato_brace: { name: 'Soldato di Brace', lvl: 30, hp: 2400, atk: 150, def: 30, exp: 300, speed: 4.6, aggro: 14, range: 2.6, aspd: 1700, model: 'terracotta', color: 0xd06a30, scale: 1.0, respawn: 0, bott: 0.3, tael: [40, 80], drops: nessuno },
   madre_canne: {
-    name: 'Madre delle Canne Cantanti', lvl: 40, hp: 400000, atk: 680, def: 58, exp: 52000, speed: 6.2, aggro: 15, range: 3.4, aspd: 1800,
+    name: 'Madre delle Canne Cantanti', lvl: 40, hp: 480000, atk: 680, def: 58, exp: 52000, speed: 6.2, aggro: 15, range: 3.4, aspd: 1800,
     model: 'tiger', color: 0x2a8a5a, scale: 2.6, respawn: 0, boss: true, mondo: true, fem: true, tael: [7000, 11000], drops: nessuno,
     mecc: {
       fasi: [
@@ -103,10 +106,11 @@ export const MOBS_ALTO = {
       lanci: [{ name: 'Canto delle Mille Canne', ms: 3400, mult: 3.4, cd: 20000, raggio: 14, post: 0.35 }],
       zone: { name: 'Canne Affilate', ogni: 11000, ms: 2400, raggio: 3.2, mult: 2.4, pozza: { s: 7, mult: 0.3 } },
       anello: { name: 'Abbraccio del Vento', ogni: 28000, ms: 3500, tipo: 'vicino', raggio: 6, mult: 3.2 },
+      salto: { name: 'Corsa fra le Canne', come: 'carica', ogni: 18000, ms: 1400, raggio: 3.4, mult: 2.4, lungo: 15 },
       furiaS: 360,
     } },
   re_miraggio: {
-    name: 'Re del Miraggio Rosso', lvl: 50, hp: 480000, atk: 780, def: 64, exp: 90000, speed: 4.6, aggro: 16, range: 3.8, aspd: 2000,
+    name: 'Re del Miraggio Rosso', lvl: 50, hp: 576000, atk: 780, def: 64, exp: 90000, speed: 4.6, aggro: 16, range: 3.8, aspd: 2000,
     model: 'general', color: 0xc0602a, scale: 2.5, respawn: 0, boss: true, mondo: true, tael: [11000, 16000], drops: nessuno,
     mecc: {
       fasi: [
@@ -121,12 +125,13 @@ export const MOBS_ALTO = {
       ],
       zone: { name: 'Vortici di Sabbia', ogni: 10000, ms: 2300, raggio: 3.6, mult: 2.6, pozza: { s: 8, mult: 0.35 } },
       anello: { name: 'Respiro del Deserto', ogni: 26000, ms: 3300, tipo: 'alterna', raggio: 8, mult: 3.4 },
+      salto: { name: 'Il Re è altrove', come: 'miraggio', ogni: 21000, ms: 1800, raggio: 4.6, mult: 2.6, lungo: 13, finti: 2 },
       furiaS: 360,
     } },
 
   // --- i boss delle due zone nuove (figure: capi.gd per il re, il golem di pietra chiara per il Dormiente)
   colui_che_sedeva: {
-    name: 'Colui che Sedeva', lvl: 56, hp: 430000, atk: 900, def: 70, exp: 120000, speed: 4.6, aggro: 16, range: 3.8, aspd: 2000,
+    name: 'Colui che Sedeva', lvl: 56, hp: 516000, atk: 900, def: 70, exp: 120000, speed: 4.6, aggro: 16, range: 3.8, aspd: 2000,
     model: 'general', color: 0x2a2436, scale: 2.4, respawn: 0, boss: true, mondo: true, tael: [14000, 20000], drops: nessuno,
     mecc: {
       fasi: [
@@ -141,10 +146,11 @@ export const MOBS_ALTO = {
       ],
       zone: { name: 'Cenere del Regno', ogni: 10000, ms: 2300, raggio: 3.6, mult: 2.6, pozza: { s: 8, mult: 0.35 } },
       anello: { name: 'In ginocchio', ogni: 26000, ms: 3300, tipo: 'vicino', raggio: 7, mult: 3.4 },
+      salto: { name: 'Il Trono Avanza', come: 'carica', ogni: 21000, ms: 1600, raggio: 3.8, mult: 2.8, lungo: 14 },
       furiaS: 360,
     } },
   dormiente_lago: {
-    name: 'Il Dormiente del Lago', lvl: 64, hp: 540000, atk: 1040, def: 80, exp: 160000, speed: 3.8, aggro: 16, range: 4.2, aspd: 2300,
+    name: 'Il Dormiente del Lago', lvl: 64, hp: 640000, atk: 1040, def: 80, exp: 160000, speed: 3.8, aggro: 16, range: 4.2, aspd: 2300,
     model: 'terracotta', color: 0x9ad8e8, scale: 2.8, respawn: 0, boss: true, mondo: true, tael: [18000, 26000], drops: nessuno,
     mecc: {
       fasi: [
@@ -159,6 +165,7 @@ export const MOBS_ALTO = {
       ],
       zone: { name: 'Gorghi', ogni: 10000, ms: 2300, raggio: 3.8, mult: 2.6, pozza: { s: 8, mult: 0.35 } },
       anello: { name: 'Onda Capovolta', ogni: 26000, ms: 3300, tipo: 'alterna', raggio: 9, mult: 3.4 },
+      salto: { name: 'La Montagna si Alza', come: 'balzo', ogni: 23000, ms: 2000, raggio: 6.4, mult: 3.0, lungo: 13, alto: 6 },
       furiaS: 380,
     } },
 
@@ -181,6 +188,7 @@ export const MOBS_ALTO = {
       lanci: [{ name: 'Colata Ardente', ms: 3200, mult: 3.0, cd: 20000, raggio: 12, post: 0.35, pozze: true }],
       zone: { name: 'Martello del Drago', ogni: 11000, ms: 2400, raggio: 3.5, mult: 2.4, pozza: { s: 6, mult: 0.3 } },
       scudo: { sotto: 0.5, add: 'mantice_forgia', n: 3, rid: 0.85, name: 'Corazza di Brace', distanza: 13 },
+      salto: { name: 'Il Maglio Cade', come: 'balzo', ogni: 22000, ms: 1800, raggio: 5, mult: 2.4, lungo: 11, alto: 5 },
       furiaS: 420,
     } },
 
@@ -209,6 +217,7 @@ export const MOBS_ALTO = {
       zone: { name: 'Radici di Luce', ogni: 11000, ms: 2400, raggio: 3.5, mult: 2.4, pozza: { s: 6, mult: 0.3 } },
       anello: { name: 'Marea Lunare', ogni: 26000, ms: 3300, tipo: 'alterna', raggio: 8, mult: 3.2 },
       scudo: { sotto: 0.5, add: 'fiore_luna', n: 3, rid: 0.85, name: 'Velo di Petali', distanza: 13 },
+      salto: { name: 'Passo sulla Luna', come: 'miraggio', ogni: 20000, ms: 1700, raggio: 4.4, mult: 2.2, lungo: 11, finti: 2 },
       furiaS: 420,
     } },
 };

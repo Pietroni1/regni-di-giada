@@ -71,6 +71,9 @@ var detto_caduto := ""               # … e che cosa dice la schermata a chi è
 var falo_morte := ""                 # il fuoco a cui si può rinascere (dal messaggio `dead`; "" = nessuno)
 var effetti_bersagli: Dictionary = {}   # id → { nome effetto: millisecondi di fine } (ferite, veleni, marchi, stordimenti)
 var lanci_nemici: Dictionary = {}  # id → { nome, fine, durata }: lanci in corso di mostri e giocatori nemici (da interrompere)
+var soffio_fino := 0.0             # fin quando il prossimo colpo parte lanciato (giganti.gd)
+var saltati: Dictionary = {}       # id di un boss → fin quando lo si insegue da lontano
+var scoppio: Dictionary = {}       # la tecnica che aspetta che la terra attorno al boss abbia finito di scoppiare: {sid, id, quando}
 var voglia: Dictionary = {}        # la tecnica premuta correndo verso un nemico ancora un passo troppo lontano: {sid, id, fino}
 var in_lotta := {}                 # id del nemico → quando ha dato o preso l'ultimo colpo con noi
 var _spinta := 0.0                 # un colpo ci ha appena portati via
@@ -271,7 +274,7 @@ func _fai_luci() -> void:
 
 
 func _ascolta() -> void:
-	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc"]:
+	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "aspetta", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
 
 
@@ -725,6 +728,19 @@ func _scatto(s: Entita, sk: Dictionary, m: Dictionary, aspetta: float) -> void:
 	fx.scatto(s, sk, m, aspetta)
 
 
+## Il colpo porterebbe in mezzo a uno scoppio, e attorno al boss non c'è un posto pulito: parte da solo appena è passato (server/giganti.js).
+func _su_aspetta(m: Dictionary) -> void:
+	scoppio = {"sid": String(m.s), "id": int(m.get("id", 0)), "quando": ora() + float(m.ms) + 40.0}
+	if String(intento.get("tipo", "")) == "attacco":            # e intanto non ci si cammina dentro
+		intento = {}
+
+
+## La tinta di un mostro, schiarita: la sabbia in cui si disfa, i petali.
+func _tinta_di(e: Entita) -> Color:
+	var c := Color.hex((int(Dati.MOBS.get(String(e.info.get("ty", "")), {}).get("color", 0x9a7a50)) << 8) | 0xff)
+	return Color.from_hsv(c.h, minf(c.s, 0.55), maxf(c.v, 0.62))
+
+
 ## Gli effetti e i suoni di una tecnica, quando il gesto è arrivato al punto giusto.
 func _regia_tecnica(sk: Dictionary, chi: int, su: int, m: Dictionary) -> void:
 	var s := _ent(chi)
@@ -773,13 +789,25 @@ func _su_fx(m: Dictionary) -> void:
 				if s.corpo is Personaggio:
 					(s.corpo as Personaggio).incatena(String(sk.id))
 				aspetta = lotta.aspetta(String(sk.id), s)
-				if m.has("fx") and m.has("tx") and int(m.get("tira", 0)) != 1:      # (l'Uncino sposta chi è preso, non chi lancia)
+				if int(m.get("sc", 0)) == 1 and d != null:                          # il finale su un boss in ginocchio: gli sale addosso
+					if s != me:
+						s.bx = float(m.tx)
+						s.bz = float(m.tz)
+						s.x = s.bx
+						s.z = s.bz
+					Giganti.scala(fx, s, d, m, lotta.segno_di(String(sk.id), s))
+					lotta.passo(String(sk.get("cls", "")), s, m)
+				elif m.has("fx") and m.has("tx") and int(m.get("tira", 0)) != 1:      # (l'Uncino sposta chi è preso, non chi lancia)
 					_scatto(s, sk, m, aspetta)
 					if int(m.get("pa", 0)) == 1:
 						Passi.porta(fx, s, d, _tutti(m.get("st", [])), String(sk.get("cls", "")), String(io.get("via", "")) if s == me else String(s.info.get("via", "")), m)
 						lotta.passo(String(sk.get("cls", "")), s, m)
 						if s == me:
 							_spinta = 1.0
+				if m.has("so"):                             # le schegge del «per un soffio» vanno col colpo
+					Giganti.parte(s, _ent(m.so), lotta.segno_di(String(sk.id), s))
+					if s == me:
+						soffio_fino = 0.0
 				if int(m.get("ally", 0)) != 1:             # chi riceve l'aura o lo scudo di un altro non fa il gesto
 					s.corpo.tecnica(String(sk.id), String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"])
 			if aspetta > 0.02:
@@ -890,9 +918,11 @@ func _su_fx(m: Dictionary) -> void:
 		"post":
 			if d != null:
 				hud.numero(_sopra(d) + Vector3(0, 0.5, 0), "SQUILIBRATO", Color(1.0, 0.85, 0.3), 1.5)
-				fx.anello(d.global_position, Color(1.0, 0.85, 0.3), 4.0, 0.6, 0.2)
-				fx.scintille(d.petto(), Color(1.0, 0.85, 0.3), 30, 7.0, 0.6)
-				fx.scuoti(0.5)
+				if incursione != null and d.corpo != null and d.corpo.has_meta("colosso"):
+					incursione._su_gesto({"g": "barcolla", "ms": float(m.get("ms", 4000))})      # un Esattore non si inginocchia: barcolla
+				else:
+					Giganti.cede(fx, d, float(m.get("ms", 4000)))
+				fx.scuoti(0.4)
 				lotta.squilibrio(d)
 				_segna_effetto(d.id, "__squilibrato", float(m.get("ms", 4000)))
 		"cast":
@@ -908,6 +938,28 @@ func _su_fx(m: Dictionary) -> void:
 				var nuovo := s.get_node_or_null("legame") == null
 				if Legame.metti(self, s, String(m.ti), a, float(m.get("ms", 4000))) != null and nuovo and not a.is_empty():
 					lotta.lega(s)
+		"soffio":                          # è uscita da un segno a terra nell'ultimo istante: il colpo dopo la porta sul boss da lontano, più forte
+			if s != null:
+				Giganti.soffio(fx, s, float(m.get("ms", 5000)), String(io.get("via", "")) if s == me else String(s.info.get("via", "")))
+				lotta.soffio(s)
+				if s == me:
+					soffio_fino = ora() + float(m.get("ms", 5000))
+					hud.numero(me.testa() + Vector3(0, 0.5, 0), "per un soffio", Color(1.0, 0.92, 0.72), 1.25)
+					_fermo_immagine = maxf(_fermo_immagine, 0.07)
+					_spinta = 1.0
+		"spegni":                          # un segno a terra che non scoppierà più: il boss è andato a terra
+			for a in AvvisoTerra.vivi.duplicate():
+				if is_instance_valid(a) and a.tipo != AvvisoTerra.POZZA and Vector2(a.position.x - float(m.x), a.position.z - float(m.z)).length() < 1.0:
+					a.smetti()
+		"mprepara":                        # un boss si raccoglie per andare altrove
+			if s != null:
+				Giganti.prepara(s, float(m.ms), float(m.tot), String(m.get("c", "")))
+				creature.lancio(s)
+		"balzo" when m.has("ms"):          # e ci va
+			if s != null:
+				Giganti.salta(fx, s, m, _tinta_di(s))
+				lotta.salta(s, String(m.get("c", "")))
+				saltati[s.id] = ora() + float(m.ms) + float(Dati.gioco.GIGANTI.salto.insegui)
 		"balzo":                           # chi tiene insieme il branco salta alle spalle degli altri
 			if s != null:
 				var da := Vector2(float(m.x), float(m.z))
@@ -1420,9 +1472,12 @@ func prossimo_bersaglio(verso: int = 1) -> void:
 	bersaglio = lista[posmod(i + verso, lista.size())] if i >= 0 or verso > 0 else lista[lista.size() - 1]
 
 
-func portata(sk: Dictionary) -> float:
+## `e`: verso chi. Dopo un «per un soffio», e verso un boss che è appena saltato altrove, un colpo che porta arriva da molto più lontano (GIGANTI, shared/data.js).
+func portata(sk: Dictionary, e: Entita = null) -> float:
 	var r = sk.get("range")
 	var arma := float(io.get("range", 2.5)) if r == null or (r is String and r == "weapon") else float(r)
+	if sk.has("porta") and e != null and e.tipo == "m" and (soffio_fino > ora() or float(saltati.get(e.id, 0.0)) > ora()):
+		return maxf(arma, float(Dati.gioco.GIGANTI.soffio.porta))
 	return maxf(arma, float(sk.get("porta", 0.0)))      # `porta`: il colpo ci porta da solo addosso al nemico (CORSA, shared/data.js)
 
 
@@ -1518,6 +1573,9 @@ func usa_tecnica(sid: String) -> void:
 			Suoni.suona("errore", -10.0)
 		return
 	coda = {}
+	if not scoppio.is_empty() and String(scoppio.sid) == sid and adesso < float(scoppio.quando):
+		return                             # l'ha già chiesta: parte da sola appena la terra ha finito di scoppiare
+	scoppio = {}
 	var tipo := String(sk.get("type", ""))
 	var id_b = null
 	if tipo in ["strike", "aoe_target", "debuff", "taunt", "cavalca"]:
@@ -1533,7 +1591,7 @@ func usa_tecnica(sid: String) -> void:
 			hud.avvisa("Nessun bersaglio", true)
 			return
 		var d := Vector2(bersaglio.x - me.x, bersaglio.z - me.z).length() - bersaglio.raggio
-		if d > portata(sk) - 0.25:
+		if d > portata(sk, bersaglio) - 0.25:
 			intento = {"tipo": "tecnica", "id": bersaglio.id, "sid": sid}
 			voglia = {"sid": sid, "id": bersaglio.id, "fino": adesso + 900.0}
 			return
@@ -1557,6 +1615,9 @@ func usa_tecnica(sid: String) -> void:
 	if tipo == "blink":
 		# Passo di Luce: nella direzione in cui guarda il personaggio (quella in cui corre, se si muove)
 		Rete.manda({"t": "skill", "s": sid, "id": id_b, "r": snappedf(me.r, 0.01)})
+		return
+	if sk.get("finale", false):                 # dove sta la visuale: chi sale addosso a un boss scende dalla parte che si vede
+		Rete.manda({"t": "skill", "s": sid, "id": id_b, "v": snappedf(yaw, 0.01)})
 		return
 	Rete.manda({"t": "skill", "s": sid, "id": id_b})
 
@@ -1764,7 +1825,7 @@ func _voglia_in_corsa(t: float) -> void:
 	if t > float(voglia.fino) or e == null or not ostile(e):
 		voglia = {}
 		return
-	if Vector2(e.x - me.x, e.z - me.z).length() - e.raggio <= portata(Dati.SKILLS[String(voglia.sid)]) - 0.25:
+	if Vector2(e.x - me.x, e.z - me.z).length() - e.raggio <= portata(Dati.SKILLS[String(voglia.sid)], e) - 0.25:
 		var sid := String(voglia.sid)
 		voglia = {}
 		bersaglio = e
@@ -1831,6 +1892,13 @@ func _process(dt: float) -> void:
 		var in_coda := String(coda.sid)
 		coda = {}
 		usa_tecnica(in_coda)
+	if not scoppio.is_empty() and t >= float(scoppio.quando):
+		var chiesta := String(scoppio.sid)
+		var chi: Entita = ents.get(int(scoppio.id))
+		scoppio = {}
+		if chi != null and ostile(chi) and int(io.get("dead", 0)) == 0:
+			bersaglio = chi
+			usa_tecnica(chiesta)
 	_ripete(t)
 	_segue_bottino(t)
 	var dir := Vector2.ZERO
@@ -1947,6 +2015,15 @@ func _corre(dt: float) -> void:
 		_orma = qui
 
 
+## Quanti metri più indietro sta la visuale contro il boss che si combatte.
+var _colosso := 0.0
+func _quanto_colosso() -> float:
+	if incursione != null or bersaglio == null or not is_instance_valid(bersaglio) or bersaglio.tipo != "m" or bersaglio.morto or ora() - float(in_lotta.get(bersaglio.id, -INF)) > 8000.0:
+		return 0.0
+	var alto := bersaglio.alta() * bersaglio.scale.y
+	return clampf((alto - 3.2) * 0.6, 0.0, 2.2) if Vector2(bersaglio.x - me.x, bersaglio.z - me.z).length() < 24.0 else 0.0
+
+
 func _visuale(_dt: float) -> void:
 	_corre(_dt)
 	# mentre compare un Esattore la visuale si abbassa e guarda lui, un poco sopra la testa di chi gioca (apparizioni.gd)
@@ -1957,6 +2034,8 @@ func _visuale(_dt: float) -> void:
 	distanza = lerpf(distanza, 17.0, scena)
 	if incursione != null:                    # contro un Esattore: più indietro, e lo sguardo più in alto
 		distanza += incursione.arretra
+	_colosso = lerpf(_colosso, _quanto_colosso(), 1.0 - exp(-_dt * 1.6))      # e contro un boss, secondo quanto è alto
+	distanza += _colosso
 	var qui := me.dove(true)
 	var centro := Vector3(qui.x, Dati.altezza(qui.x, qui.y) + 1.7 + (1.0 if me.sella > 0 else 0.0), qui.y)
 	var libera := _distanza_libera(centro)
@@ -1983,7 +2062,8 @@ func _visuale(_dt: float) -> void:
 	pitch = pitch_mio
 	distanza = distanza_mia
 	cam.position = p
-	var mira := centro + (Vector3(0, incursione.alza, 0) if incursione != null else Vector3.ZERO)
+	var mira := centro + (Vector3(0, incursione.alza, 0) if incursione != null else Vector3(0, _colosso * 0.28, 0))
+	mira.y += me.sollevato() * 0.45           # chi sale addosso a un boss si segue con lo sguardo
 	cam.look_at(mira if scena <= 0.0 else mira.lerp(apparizioni.punto, scena))
 	if occhio_libero.size() == 2:          # prove e foto (copione `occhio`): la visuale sta dove le si dice
 		cam.position = occhio_libero[0]

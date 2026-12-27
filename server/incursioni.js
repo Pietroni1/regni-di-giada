@@ -169,6 +169,7 @@ const metodi = {
   pulisciIncursione(inst) {
     const inc = inst.inc;
     inc.epoca++; inst.timers = [];
+    if (this.pericoli) this.pericoli = this.pericoli.filter(z => z.inst !== inst.id);
     inc.zone = []; inc.raggi = null; inc.luce = null; inc.registro = null; inc.parola = null; inc.memoria = false; inc.pegni.clear();
     for (const id of [...inst.mobs]) if (id !== inc.m.id) { const q = this.ents.get(id); if (q) this.remove(q); inst.mobs.delete(id); }
     inc.m.esaFaccia = 0; inc.m.riduzione = 0;
@@ -204,6 +205,7 @@ const metodi = {
     if (giri.a !== undefined) giri.a = r2(giri.a);
     if (giri.punti) giri.punti = giri.punti.map(q => q.map(r1));
     this.dici(inst, 'zona', { id, ...giri, ms, st: o.st || inc.id, chi: o.chi || 0 });
+    this.segna(inc.m, f, ms, { ox: inst.ox, oz: inst.oz, chi: o.chi || 0 });          // chi ne esce per un soffio riparte lanciato (server/giganti.js)
     this.fraInc(inst, ms, () => {
       const c = o.chi ? this.ents.get(o.chi) : null;
       if (o.chi && (!c || c.dead)) return;
@@ -237,6 +239,7 @@ const metodi = {
   barcollaInc(inst, s, testo) {
     const inc = inst.inc, m = inc.m;
     m.riduzione = -0.30;
+    this.gigantePiegato(m);
     inc.prossima = Math.max(inc.prossima, NOW() + s * 1000);
     this.dici(inst, 'gesto', { g: 'barcolla', ms: s * 1000 });
     this.instBroadcast(inst, { t: 'notice', m: testo });

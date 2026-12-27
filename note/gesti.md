@@ -188,6 +188,9 @@ di 55-95, il giro largo di chi ha il martello di 20-40. **Adesso chi combatte da
 manca al più una spanna (alla guardia dei portali e al fabbro è stata accorciata anche la portata). Un colpo può tardare per questo al più mezzo secondo; in tanti attorno allo stesso bersaglio chi arriva a posti finiti resta nella fila di fuori (`calca`, da `server/mischia.js`), sennò si spingerebbero in eterno. Coi bot non cambia niente:
 57 e 71 uccisioni al minuto contro 58 e 73, danni subiti appena meno.
 
+**In ginocchio** (27 dicembre; `_cede` in `lunghe.py`): `falce_cede`, `maglio_cede`, `asta_cede`, per la Postura che si spezza. Le gambe mollano, il ginocchio destro batte a terra (`terra` 0,40) e l'arma piantata fa da stampella; fra 0,62 e 2,08 il disegno si
+stira quanto dura lo Squilibrio (`Personaggio.cede`), `segno` è quando torna in piedi. Chi ha la spada corta non ne ha ancora uno: si piega in avanti.
+
 ## Falce e ossa (26 dicembre)
 `mietitore.py` (17 gesti nuovi) e `negromante.py` (dal vecchio `mistico.py`); del Monaco resta `pugni.py`, le mani nude. Le schede in `tools/gesti/LEGGIMI.md`. La falce gira **verso sinistra**: dall'altra parte la lama arriva di piatto.
 

@@ -124,7 +124,7 @@ const metodi = {
       }
     }
     // lanci interrompibili (si parte solo se non è stordito: lo stordimento li spezza)
-    if (M.lanci && !m.cast && m.stunUntil <= t) {
+    if (M.lanci && !m.cast && !m.salto && m.stunUntil <= t) {
       for (let i = 0; i < M.lanci.length; i++) {
         if (t < mc.pronto[i]) continue;
         const l = M.lanci[i];
@@ -132,25 +132,27 @@ const metodi = {
         for (let k = 0; k < mc.pronto.length; k++) mc.pronto[k] = Math.max(mc.pronto[k], t + l.ms + 3000);   // mai due lanci attaccati
         m.cast = { until: t + l.ms, tid: m.target, def: l };
         this.fx(m, { k: 'mcast', s: m.id, n: l.name, ms: l.ms, r: l.raggio || 0 });
+        if (l.raggio) this.segna(m, { f: 'cerchio', x: m.x, z: m.z, r: l.raggio }, l.ms, { lancio: m.cast });
         if (l.raggio) this.avvisoBoss(m, `${d.name} prepara ${l.name}: interrompetelo o allontanatevi!`);
         break;
       }
     }
     // cerchi a terra sotto i giocatori
-    if (M.zone && t >= mc.prossZona) {
+    if (M.zone && t >= mc.prossZona && !m.salto) {
       const Z = M.zone;
       mc.prossZona = t + (mc.zoneOgni || Z.ogni);
       for (const q of this.bersagliBoss(m)) this.zonaBoss(m, q.x, q.z, Z, t);
     }
     // anello attorno al boss
-    if (M.anello && t >= mc.prossAnello) {
+    if (M.anello && t >= mc.prossAnello && !m.salto) {
       const A = M.anello;
       mc.prossAnello = t + A.ogni;
       const tipo = A.tipo === 'alterna' ? (mc.alterna++ % 2 ? 'vicino' : 'lontano') : A.tipo;
       this.fx(m, { k: 'warn', x: r1(m.x), z: r1(m.z), r: A.raggio, ms: A.ms, in: tipo === 'vicino' ? 1 : 0 });
       this.avvisoBoss(m, tipo === 'vicino' ? `${A.name}: stringetevi a ${d.name}!` : `${A.name}: allontanatevi da ${d.name}!`);
+      const segno = this.segna(m, { f: 'cerchio', x: m.x, z: m.z, r: A.raggio }, A.ms, { riparo: tipo === 'vicino' });
       this.altoTimer.push({ at: t + A.ms, fn: () => {
-        if (m.hp <= 0 || !this.ents.has(m.id)) return;
+        if (m.hp <= 0 || !this.ents.has(m.id) || segno.via) return;
         this.fx(m, { k: 'slam', s: m.id, x: r1(m.x), z: r1(m.z), r: tipo === 'vicino' ? 30 : A.raggio, in: tipo === 'vicino' ? A.raggio : 0 });
         for (const q of this.bersagliBoss(m)) {
           const dd = dist(q, m);
@@ -189,8 +191,9 @@ const metodi = {
 
   zonaBoss(m, x, z, Z, t) {
     this.fx(m, { k: 'warn', x: r1(x), z: r1(z), r: Z.raggio, ms: Z.ms });
+    const segno = this.segna(m, { f: 'cerchio', x, z, r: Z.raggio }, Z.ms);
     this.altoTimer.push({ at: t + Z.ms, fn: () => {
-      if (m.hp <= 0 || !this.ents.has(m.id)) return;
+      if (m.hp <= 0 || !this.ents.has(m.id) || segno.via) return;
       this.fx(m, { k: 'slam', x: r1(x), z: r1(z), r: Z.raggio });
       for (const q of this.bersagliBoss(m, 60)) if (Math.hypot(q.x - x, q.z - z) < Z.raggio) this.hit(m, q, m.mc.atkBase * Z.mult, {});
       if (Z.pozza) this.nuovaPozza(m, x, z, Z.raggio * 0.9, Z.pozza.s, m.mc.atkBase * Z.pozza.mult);
@@ -577,6 +580,7 @@ const metodi = {
 
   // true se il comando è stato gestito qui.
   comandoAltoLivello(p, c, a) {
+    if (c === 'gigante' && p.gm) return this.provaGigante(p, a[0]);      // server/giganti.js
     const sys = (m) => this.sys(p, m);
     if (c === 'titolo') { this.mettiTitolo(p, a[0] || ''); return true; }
     if (!p.gm) return false;

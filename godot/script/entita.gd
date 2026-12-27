@@ -611,7 +611,22 @@ func cima() -> Vector3:
 
 ## Dove si vedono i colpi: il petto, ma su un gigante non più su di dove arriva una lama.
 func petto() -> Vector3:
+	if _petto_fino > Gesti.ora():
+		return global_position + Vector3(0, _petto_su, 0)
 	return global_position + Vector3(0, minf(alta() * 0.55, 2.6), 0)
+
+
+## Per `secondi` i colpi gli arrivano a `metri` da terra: c'è qualcuno che gli è salito addosso (Giganti.scala).
+var _petto_su := 0.0
+var _petto_fino := 0
+func petto_su(metri: float, secondi: float) -> void:
+	_petto_su = metri
+	_petto_fino = Gesti.ora() + int(secondi * 1000.0)
+
+
+## Quanto è staccato da terra, in metri, durante un salto.
+func sollevato() -> float:
+	return _alzata
 
 
 var _posata := Vector2.INF

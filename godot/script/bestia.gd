@@ -194,6 +194,15 @@ static func non_in_coro(c: Personaggio) -> void:
 	_coro[specie] = [c.attacchi[c._att_i % c.attacchi.size()], ora, c.global_position]
 
 
+## La Postura spezzata: niente di quello che stava facendo conta più.
+func cede(ms: float) -> void:
+	_tiene = false
+	_ferma = 0.0
+	_passati = 0.0
+	_arriva = ms / 1000.0
+	super.cede(ms)
+
+
 ## Un lancio interrotto: si torna in piedi sfumando.
 func smetti() -> void:
 	super.smetti()
