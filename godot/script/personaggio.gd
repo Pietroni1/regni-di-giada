@@ -47,6 +47,7 @@ var morto := false
 var cavo := ""                            # un guerriero vuoto (Mostri.CAVI): di che cosa è fatto. Non cade, va in pezzi (cocci.gd)
 var _vita_vista := 1.0                    # quanta ne aveva l'ultima volta
 var _soffio: Tween = null
+var colpito_forza := 1.0                  # quanto forte (sbalzo.gd): serve ai cocci
 var colpito_da := Vector3.INF             # da dove è arrivato l'ultimo colpo, se si sa
 var attacchi: Array = ["spada_1", "spada_2", "spada_3"]
 var _lancio := "magia"
@@ -1529,7 +1530,7 @@ func muori() -> void:
 			via.parallel().tween_property(self, "rotation:y", rotation.y + 0.7, 0.45)
 		return
 	_segno_elite(false)
-	if cavo != "" and Cocci.rompi(self, colpito_da) != null:
+	if cavo != "" and Cocci.rompi(self, colpito_da, colpito_forza) != null:
 		morto = true
 		return
 	if _albero != null:
@@ -1548,6 +1549,26 @@ func muori() -> void:
 		var t := create_tween()
 		t.tween_property(self, "rotation:x", -PI * 0.5, 0.5)
 	morto = true
+
+
+## Chi è scaraventato via non si accascia piano: il gesto della morte va più svelto (sbalzo.gd).
+## La prima parte, in cui chi muore sta ancora in piedi, si salta: in aria non c'è tempo.
+func crolla(svelto: float) -> void:
+	if _albero == null:
+		_svelto(svelto)                       # le bestie cominciano subito a cadere
+		return
+	_svelto(SALTA_MORTE / 0.09)
+	create_tween().tween_callback(_svelto.bind(svelto)).set_delay(0.09)
+
+
+const SALTA_MORTE := 0.42                 # secondi del gesto della morte prima che le gambe cedano
+func _svelto(v: float) -> void:
+	if not morto:
+		return
+	if _albero != null:
+		_albero.set("parameters/vel_base/scale", v)
+	elif player != null:
+		player.speed_scale = v
 
 
 func rialza() -> void:

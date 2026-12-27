@@ -468,6 +468,7 @@ func _butta(e: Entita, quale: int) -> void:
 	var suo := int(e.info.get("own", 0)) if e.info.get("own") != null else 0
 	if suo != 0 and suo != mio_id and not (gruppo.get("members", []) as Array).any(func(q) -> bool: return int(q.get("id", 0)) == suo):
 		e.oggetto.riservato(20.0)
+	e.set_meta("prende", ora() + fra * 1000.0 + 850.0)      # prima si vede che cos'è, poi parte (_segue_bottino)
 	if da == Vector3.INF:
 		return
 	var qui := e.global_position
@@ -485,12 +486,36 @@ func _butta(e: Entita, quale: int) -> void:
 	e.oggetto.salta(da, fra + 0.08 * quale)
 
 
+## Il bottino non ferma la corsa: le cose comuni (materiali, pozioni, gemme, pezzi senza lanterna) volano da sé a chi le ha guadagnate, appena gli passa vicino. Quello che ha la lanterna
+## aspetta: quello è un momento, non una pulizia. Si sceglie nelle Impostazioni (0 a mano, 1 le cose comuni, 2 tutto). Ciò che uno posa apposta resta dov'è.
+const CALAMITA := 7.5
+var _calamita_poi := 0.0
+func _segue_bottino(t: float) -> void:
+	if t < _calamita_poi or Impostazioni.bottino == 0 or int(io.get("dead", 0)) == 1:
+		return
+	_calamita_poi = t + 150.0
+	for e: Entita in ents.values():
+		if e.tipo != "d" or e.oggetto == null or t < float(e.get_meta("prende", 0.0)):
+			continue
+		var it: Dictionary = Dati.ITEMS.get(String(e.info.get("it", "")), {})
+		if Impostazioni.bottino == 1 and e.rarita > (2 if it.get("stack", false) else 0):
+			continue
+		var suo := int(e.info.get("own", 0)) if e.info.get("own") != null else 0
+		if suo == 0 or (suo != mio_id and not (gruppo.get("members", []) as Array).any(func(q) -> bool: return int(q.get("id", 0)) == suo)):
+			continue
+		if Vector2(e.x - me.x, e.z - me.z).length() > CALAMITA:
+			continue
+		e.set_meta("prende", t + 3000.0)                     # se non arriva (borsa piena) si riprova più tardi
+		Rete.manda({"t": "pick", "id": e.id, "da": 1})
+		return                                               # una alla volta: si vedono arrivare in fila
+
+
 ## Un oggetto che non c'è più: chi gli sta addosso l'ha raccolto, e la cosa gli vola in mano; senza nessuno lì vicino è scaduto. Quelli lontani spariscono e basta.
 func _porta_via(e: Entita) -> void:
 	if me == null or Vector2(e.x - me.x, e.z - me.z).length() > 70.0:
 		return
 	var chi: Entita = null
-	var md := 4.8
+	var md := CALAMITA + 0.8
 	for o: Entita in ents.values():
 		if o.tipo != "p" or o.morto:
 			continue
@@ -575,6 +600,9 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 		bersaglio = s
 	if s != null and d != null and d.corpo is Personaggio:
 		(d.corpo as Personaggio).colpito_da = s.position
+		if d.tipo == "m" and v > 0 and not veleno:
+			d.spinta = Sbalzo.di(Dati.SKILLS.get(String(m.get("sk", "")), {}), s)
+			(d.corpo as Personaggio).colpito_forza = clampf(float(d.spinta[0]) / 1.3, 0.6, 2.2)
 	var servi := Servi.di(s) if String(m.get("sk", "")) == "evoca_servi" and int(m.get("i", 0)) > 0 else null
 	if servi != null and d != null:
 		fra = servi.colpisci(int(m.i), d)          # il colpo è di uno scheletro: arriva quando ci arriva lui
@@ -600,9 +628,10 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 			s.colpo_fra = lotta.aspetta(sk, s)
 			s.colpo_quando = Gesti.ora()
 	if fra > 0.02:
-		d.colpo_in_volo = maxi(d.colpo_in_volo, Gesti.ora() + int(fra * 1000.0))
+		d.colpo_in_volo = Gesti.ora() + int(fra * 1000.0)      # conta l'ultimo: se uccide è lui, e chi muore non aspetta in piedi un attacco normale partito prima
 		get_tree().create_timer(fra).timeout.connect(_colpo_arrivato.bind(m, _sopra(d)))
 	else:
+		d.colpo_in_volo = Gesti.ora()
 		_colpo_arrivato(m, _sopra(d))
 
 
@@ -1803,6 +1832,7 @@ func _process(dt: float) -> void:
 		coda = {}
 		usa_tecnica(in_coda)
 	_ripete(t)
+	_segue_bottino(t)
 	var dir := Vector2.ZERO
 	var bloccato := int(io.get("dead", 0)) == 1 or stordito_fino > t
 	if not bloccato:

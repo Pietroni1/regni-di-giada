@@ -1472,7 +1472,7 @@ export class World {
         if (Number.isFinite(+msg.r) && msg.r !== null && !p.dead) p.r = +msg.r;   // direzione del Passo di Luce
         return this.onSkill(p, msg.s, msg.id);
       case 'chat': return this.onChat(p, msg.m);
-      case 'pick': return this.onPickup(p, msg.id);
+      case 'pick': return this.onPickup(p, msg.id, msg.da === 1);
       case 'use': return this.onUse(p, msg.i | 0);
       case 'mv': return this.onMoveItem(p, msg.a, msg.b);
       case 'drop': return this.onDropItem(p, msg.i | 0);
@@ -2974,13 +2974,19 @@ export class World {
     this.add({ kind: 'drop', item: { ...s }, x: p.x + rand(-1, 1), z: p.z + rand(-1, 1), owner: 0, ownerUntil: 0, expire: NOW() + 60000 });
   }
 
-  onPickup(p, id) {
+  // `daSe`: non l'ha chiesto chi gioca, gli vola addosso perché ci è passato vicino (gioco.gd, _segue_bottino). Solo ciò che si è guadagnato, da un po' più lontano; con la borsa piena lo si dice una volta ogni tanto.
+  onPickup(p, id, daSe = false) {
     const d = this.ents.get(id);
     if (!d || d.kind !== 'drop' || p.dead) return;
-    if (dist(d, p) > 4) return;
+    if (dist(d, p) > (daSe ? 9 : 4)) return;
+    if (daSe && !(d.owner && (d.owner === p.id || (d.ownerParty && d.ownerParty === p.party)))) return;
     if (d.owner && d.owner !== p.id && !(d.ownerParty && d.ownerParty === p.party) && NOW() < d.ownerUntil) return this.err(p, 'Questo bottino appartiene a un altro giocatore');
     const it = ITEMS[d.item.id];
-    if (!this.canAdd(p, d.item.id, d.item.n)) return this.err(p, 'Inventario pieno');
+    if (!this.canAdd(p, d.item.id, d.item.n)) {
+      if (daSe && NOW() < (p.pienoDetto || 0)) return;
+      p.pienoDetto = NOW() + 30000;
+      return this.err(p, 'Inventario pieno');
+    }
     this.addItem(p, d.item.id, d.item.n, d.item.up, it.stack ? null : d.item);
     this.remove(d);
     const r = d.item.r || 0;

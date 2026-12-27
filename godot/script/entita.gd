@@ -32,6 +32,7 @@ var _quota_seduta := 0.55    # quota dei fianchi del cavaliere nella posa «sell
 var _fianchi_letti := false
 var _segni_qui := Vector3.INF      # dove si sono posati l'ultima volta i segni a terra, e di quale figura
 var _segni_di := 0
+var spinta: Array = []          # quanto spinge l'ultimo colpo preso, se lo uccide (sbalzo.gd): [metri, di lato, quanto si alza]
 var colpo_in_volo := 0           # millisecondi dell'orologio: quando arriva l'ultimo colpo che il server ha già dato (gioco.gd)
 var caduto := -100000           # quando è andato giù (stesso orologio): il bottino comparso lì accanto è suo
 var oggetto: OggettoTerra = null # per gli oggetti a terra
@@ -510,6 +511,8 @@ func aggiorna(u: Array) -> void:
 			cadi()
 		elif era_morto and not morto:
 			_cade = false
+			if tipo == "m":
+				corpo.position = Vector3.ZERO
 			corpo.rialza()
 
 
@@ -543,6 +546,7 @@ func cadi() -> void:
 func _giu() -> void:
 	if _cade and corpo != null:
 		corpo.muori()
+		Sbalzo.lancia(self)
 		if SuoniCreature.io != null:
 			SuoniCreature.io.cade(self)
 
@@ -551,7 +555,7 @@ func _giu() -> void:
 ## colpo (gli obelischi no: restano in pezzi dove sono).
 func _affonda() -> void:
 	if _cade and corpo != null:
-		create_tween().tween_property(corpo, "position:y", -0.4 * corpo.altezza * corpo.scale.y, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		create_tween().tween_property(corpo, "position:y", corpo.position.y - 0.4 * corpo.altezza * corpo.scale.y, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 ## Un effetto messo addosso (veleno, ferita, stordimento, rallentamento, marchio): si vede sul corpo finché dura.

@@ -61,7 +61,7 @@ static func _schegge(m: ArrayMesh, pelle: Skin, sk: Skeleton3D) -> Array:
 
 
 ## Manda in pezzi la figura: nasconde il corpo e lascia al suo posto i cocci, spinti via da dove è arrivato il colpo.
-static func rompi(p: Personaggio, da := Vector3.INF) -> Cocci:
+static func rompi(p: Personaggio, da := Vector3.INF, forza := 1.0) -> Cocci:
 	var sk := p.scheletro
 	if sk == null or not p.is_inside_tree():
 		return null
@@ -79,7 +79,7 @@ static func rompi(p: Personaggio, da := Vector3.INF) -> Cocci:
 	if da != Vector3.INF:
 		via = p.global_basis.inverse() * (p.global_position - da)
 		via.y = 0.0
-		via = via.normalized()
+		via = via.normalized() * forza
 	var qui := c.global_transform.affine_inverse() * sk.global_transform
 	var legami := {}
 	for i in range(corpo.skin.get_bind_count()):

@@ -237,7 +237,19 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
 - Banco: `prova_fx --lista=livello --t=0.12,0.3,0.55,0.85,1.05,1.3,1.8,2.4 --io=1 --dist=6 --l=20 --lontano=9 --mira=2.6 --su=0.22`. Nel gioco vero la fa partire **`/exp quantità`**; `/level` no (cambia il livello senza passare
   di lì). Dal 30: `/level 30`, poi `/exp 280000`.
 
+## Il colpo che uccide porta via il corpo (27 dicembre)
+`sbalzo.gd`, solo da vedere: il server i caduti li ha già tolti dal conto. Quanto lontano lo dicono la tecnica (`RUOLO`: colpo base 1,7 m, finale 3,6, Suprema 4,8), la classe (`COME`: la Lama spinge avanti, la Montagna solleva, la falce porta di
+lato, i pugnali quasi niente) e quanto pesa chi cade (`leggero`: un lupo vola, un orso si accascia, un boss resta lì).
+- `gioco.gd` segna la forza su chi prende il colpo (`Entita.spinta`), `Entita._giu` lancia. Si rovescia all'indietro e gira di mezzo giro mentre vola: il gesto della morte cade in avanti, così finisce disteso con la testa lontana da chi l'ha colpito.
+- Il gesto della morte degli eroi tiene in piedi chi muore per quasi mezzo secondo: `Personaggio.crolla` salta quella parte (0,42 s in 0,09) e poi va più svelto. Le bestie cominciano subito a cadere e non ne hanno bisogno.
+- **Chi moriva restava in piedi fino a un secondo**: `colpo_in_volo` teneva il più lontano fra i colpi in arrivo, e un attacco normale partito insieme alla tecnica faceva aspettare tutti. Ora conta l'ultimo, che è quello che uccide.
+- I guerrieri vuoti vanno in cocci, e i cocci volano con la stessa forza (`Cocci.rompi`, `forza`). Nelle Prove e contro case e alberi si fermano al muro (`_fin_dove`).
+
 ## Il bottino a terra (Blocco 41)
+**Dal 27 dicembre le cose comuni volano da sé** a chi le ha guadagnate e gli passa entro 7,5 m (`gioco.gd`, `_segue_bottino`; sul server `onPickup` con `daSe`): materiali, pozioni e gemme fino al Raro, pezzi d'equipaggiamento Comuni. Una alla volta, dopo che
+si è visto cadere che cos'è. Quello con la lanterna aspetta: è un momento, non una pulizia. Si sceglie nelle Impostazioni (niente, cose comuni, tutto). Ciò che uno posa apposta resta dov'è, il bottino degli altri anche.
+Prova: `node tools/prove/bottino.mjs`. **Non usare `/rate` nelle prove**: riscrive `server/config.json`, quello vero.
+
 - Una vecchia richiesta: «quando droppano gli oggetti che si capisca cosa sono». Al posto del modellino che girava dentro una colonna di luce c'è **la cosa vera posata a terra**, ferma, girata verso chi guarda e
   inclinata col pendio, e legata a lei con un filo **una lanterna di carta** che ne dice la rarità. La forma cambia insieme al colore, così si legge da lontano e anche da chi i colori li distingue male:
 

@@ -102,7 +102,7 @@ icone nello stesso stile; via Monaco e Mistico, al loro posto Mietitore (falce) 
 **otto Vie, ognuna col suo modo di giocare**: colpi base, finale, mossa, Risveglio e Suprema propri, e si cambia dal Maestro (`note/combattimento.md`, ultima parte) · otto **pezzi unici** dei tre Esattori, con
 figura e potere loro, e la **Firma di Sangue**, la versione difficile dei tre raid (`note/incursioni.md`) · copricapi di classe che si accendono col potenziamento, il Corteo dei Perduti al posto della Rete d'Anime (`note/stile-antico.md`) ·
 nelle Prove **chi tiene insieme il branco** va abbattuto per primo, e da raid e Prove si esce anche a metà (`note/prove.md`, in fondo) · **il combattimento scorre, e ogni classe si muove a modo suo**: la Lama scivola, l'Ombra sparisce e ricompare lasciando la sua immagine, il Mietitore si fa
-trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto il tasto (`CORSA` in `shared/data.js`, `passi.gd`, `note/combattimento.md` in fondo).
+trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto il tasto (`CORSA` in `shared/data.js`, `passi.gd`, `note/combattimento.md` in fondo); chi muore vola via col colpo e il bottino comune arriva da solo (`note/effetti.md`).
 
 **Da fare**: far provare le otto Vie a persone vere (per ora solo bot) e ritoccarle; versioni leggere, fuse, delle figure lontane.
 
