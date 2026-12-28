@@ -274,7 +274,9 @@ func _stato(s: String) -> void:
 			if s == "lampo":
 				var la: Dictionary = Dati.gioco.LAMPI.get(String(g.io.get("via", "")), Dati.gioco.LAMPI.get(g.classe, {}))
 				g.io.buffs.append({"b": String(la.buff), "ms": 60000})
-		"catena":                              # dopo «scontro»: il totale di un'esplosione a catena, sopra il branco
+		"catena":                              # dopo «scontro»: il totale di un'esplosione a catena, sopra il branco; e i tael di chi è caduto, in una riga sola
+			for q in [224, 207, 1195]:
+				g.hud.riga_tael(q)
 			g.hud.somma(g.bersaglio.cima() + Vector3(0, 1.25, 0), 12480, 9, Segni.vivo(String(g.combattimento.segno().id)).lerp(Color(1.0, 0.96, 0.82), 0.42))
 		"scontro", "pronto", "lancio":
 			var q: Array = []

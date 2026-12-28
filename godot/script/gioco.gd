@@ -1155,7 +1155,7 @@ func _su_gain(m: Dictionary) -> void:
 	if m.has("exp") and me != null:
 		hud.targhette.esperienza(me.testa() + Vector3(0, 0.6, 0), int(m.exp))
 	if m.has("tael"):
-		hud.riga_chat("Hai ottenuto %d tael." % int(m.tael), Color(1.0, 0.85, 0.4))
+		hud.riga_tael(int(m.tael))
 		creature.monete()
 	if m.has("item"):
 		var rar: Dictionary = Dati.gioco.RARITIES[clampi(int(m.get("r", 0)), 0, 4)]

@@ -325,8 +325,8 @@ func _oggetto(e: Entita, d: float, cam: Camera3D) -> void:
 	var mira: bool = e == gioco.bersaglio or p.distance_to(get_local_mouse_position()) < 46.0
 	if d > 12.0 + 4.0 * e.rarita and not mira:
 		return
-	# mentre si combatte le cose comuni non hanno nome: con un branco che salta in aria i cartelli coprivano tutto. Tornano un attimo dopo l'ultimo colpo
-	var a := 1.0 if mira or e.rarita > 0 else clampf((gioco.ora() - gioco.combattimento.ultimo - 1800.0) / 500.0, 0.0, 1.0)
+	# mentre si combatte solo le cose rare hanno un nome: con un branco che salta in aria i cartelli coprivano tutto. Gli altri tornano un attimo dopo l'ultimo colpo
+	var a := 1.0 if mira or e.rarita >= 2 else clampf((gioco.ora() - gioco.combattimento.ultimo - 1800.0) / 500.0, 0.0, 1.0)
 	if a <= 0.0:
 		return
 	var l := Pezzi.larga(e.nome, 15)

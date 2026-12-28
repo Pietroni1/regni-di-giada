@@ -173,6 +173,21 @@ func riga_chat(testo: String, colore := Color(0.9, 0.9, 0.85)) -> void:
 	chat.append_text("[color=#%s]%s[/color]\n" % [colore.lerp(Color.WHITE, 0.16).to_html(false), testo.replace("[", "[lb]")])
 
 
+## I tael raccolti uno dietro l'altro stanno in una riga sola che cresce: un branco che salta in aria riempiva la chat di righe uguali.
+var _tael := {"v": 0, "fino": -1.0, "righe": -1}
+func riga_tael(quanti: int) -> void:
+	var ora: float = gioco.ora()
+	var righe := chat.get_paragraph_count()
+	if ora < float(_tael.fino) and righe == int(_tael.righe) and righe >= 2:
+		_tael.v += quanti
+		chat.remove_paragraph(righe - 2)          # l'ultima è quella vuota dopo l'a capo
+	else:
+		_tael.v = quanti
+	riga_chat("Hai ottenuto %s tael." % Pezzi.migliaia(int(_tael.v)), Color(1.0, 0.85, 0.4))
+	_tael.righe = chat.get_paragraph_count()
+	_tael.fino = ora + 4000.0
+
+
 ## Riga di chat con la piccola icona dell'oggetto davanti (bottino, ricompense).
 func riga_chat_oggetto(testo: String, colore: Color, id: String, rar: int, up := 0) -> void:
 	if id == "tael" or Dati.ITEMS.has(id):
