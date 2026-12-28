@@ -29,7 +29,7 @@ void fragment() {
 	float calato = step(1.0 - smoothstep(0.0, 0.12, fase), y);     // la saetta scende dall'alto
 	float vita = 1.0 - smoothstep(0.45, 1.0, fase);
 	float lamp = 0.65 + 0.35 * step(0.5, fract(fase * 9.0));
-	float a = clamp((nucleo + ramo * 0.6) * calato * vita * lamp, 0.0, 4.0) * smoothstep(0.0, 0.08, UV.x) * smoothstep(1.0, 0.92, UV.x);
+	float a = clamp((nucleo + ramo * 0.6) * calato * vita * lamp, 0.0, 4.0) * (1.0 - smoothstep(0.10, 0.46, dx)) * (1.0 - smoothstep(0.34, 0.5, abs(UV.x - 0.5)));      // l'alone finisce prima del bordo: cinque saette insieme facevano vedere i riquadri
 	ALBEDO = mix(colore.rgb, vec3(1.0), clamp(nucleo * 0.12, 0.0, 0.85)) * 1.6;
-	ALPHA = clamp(a, 0.0, 1.0) * colore.a;
+	ALPHA = clamp(a, 0.0, 1.0) * colore.a * smoothstep(0.8, 3.4, length(VERTEX));          // davanti agli occhi di chi guarda no: accecava
 }

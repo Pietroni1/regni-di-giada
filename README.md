@@ -71,36 +71,36 @@ I dati (account e personaggi) stanno in `data/db.json`. Le password sono salvate
 
 ## Combattimento a rotazione
 
-Le abilità condividono un **tempo di ricarica globale** (GCD) di 1 secondo, ridotto dalla Rapidità; alcune sono "fuori dal GCD". Gli incantesimi con **tempo di lancio** si interrompono se ti muovi. Puoi premere il tasto successivo poco prima che finisca il GCD: l'abilità parte appena possibile (coda).
+Le abilità condividono un **tempo di ricarica globale** (GCD) di 1 secondo, ridotto dalla Rapidità; alcune sono "fuori dal GCD". Gli incantesimi con **tempo di lancio** si interrompono se ti muovi. Puoi premere il tasto successivo mezzo secondo prima che finisca il GCD: l'abilità aspetta e parte appena possibile (coda).
 
 Ogni Via ha **pochi tasti** (4 la Lama, 5 le altre, più la Suprema), riconoscibili dalla tacca colorata sotto la barra rapida:
 
-- **2 colpi base** (verde): gratuiti, senza ricarica, sempre premibili. Uno a bersaglio singolo, uno ad area.
-- **1 colpo finale** (rosso): spende la risorsa. Cambia da solo in base a come stai combattendo (vedi sotto).
+- **2 colpi base** (verde): gratuiti, senza ricarica, sempre premibili. Uno a bersaglio singolo, uno ad area. Tenendo giù il tasto si ripetono da soli.
+- **1 colpo finale** (rosso): spende la risorsa e fa esplodere i segni lasciati dai colpi base. Sul suo tasto si vede quanti ce ne sono.
 - **1 interruzione** (azzurro): spezza il lancio di un nemico e lo stordisce; ricarica breve.
 - **1 mossa di Via**: scatto, difesa, cura o potenziamento (la Lama non ne ha).
 - la **Tecnica Suprema** (tasto V), che si carica spendendo risorsa.
 
 Niente sequenze di tasti da ricordare:
 
-- il colpo base singolo dà punti di **Concentrazione** (Impeto, Punti combo, Sfere, Cariche): il finale fa il 9% in più per punto, su un bersaglio;
-- il colpo base ad area, se prende 3 o più nemici, accende la **Risonanza**: il prossimo finale colpisce tutti i nemici attorno al bersaglio;
-- ogni Via ha una **Maestria** passiva.
+- i colpi base lasciano un **segno** sul nemico, fino a cinque; il colpo finale li fa esplodere: +50% per segno, e con cinque è sempre critico;
+- l'esplosione **salta** sui nemici segnati lì vicino, e chi muore segnato **scoppia** addosso agli altri: i branchi cadono a catena;
+- ogni Via ha il suo segno, una **Maestria** passiva e un **lampo**: ogni tanto un tasto si accende, e per dieci secondi è gratis e più forte.
 
-| Via | Ruolo | Colpo finale | Maestria |
-|---|---|---|---|
-| Fulmine (Lama) | Danni | Lama del Tuono | +6% al finale per tacca di Slancio |
-| Montagna (Lama) | Difensore | Martello della Montagna (stordisce, attira) | dopo il finale, −25% danni subiti per 6 s |
-| Pugnali (Ombra) | Danni | Taglio Finale (+20% alle spalle) | i colpi base avvelenano; finale +20% sugli avvelenati |
-| Arco (Ombra) | Danni a distanza | Freccia Perforante | +12% oltre gli 8 metri |
-| Pugno di Ferro (Monaco) | Danni | Raffica dei Cento Pugni | +15% a un colpo base diverso dal precedente |
-| Loto Interiore (Monaco) | Danni magici | Vortice Interiore | il finale ti cura del 6% |
-| Tempesta (Mistico) | Danni a distanza | Giudizio del Cielo | un colpo base critico dà una Carica in più |
-| Benedizione (Mistico) | Guaritore | Benedizione di Giada (cura) | i danni dei colpi base curano l'alleato più ferito |
+| Via | Ruolo | Segno | Colpo finale | Maestria |
+|---|---|---|---|---|
+| Fulmine (Lama) | Danni | Scintille | Lama del Tuono | ogni Squarcio fa saltare una Scintilla su un altro nemico; +6% al finale per tacca di Slancio |
+| Montagna (Lama) | Difensore | Crepe | Martello della Montagna (stordisce, attira) | ogni Crepa frantumata fa da scudo; dopo il finale −25% danni subiti per 6 s |
+| Pugnali (Ombra) | Danni | Marchi | Morso della Vipera (+30% alle spalle) | ogni Marchio avvelena |
+| Arco (Ombra) | Danni a distanza | Marchi | Freccia Perforante | +12% oltre gli 8 metri |
+| Pugno di Ferro (Monaco) | Danni | Braci | Raffica dei Cento Pugni | un colpo base diverso dal precedente: +15% e una Brace in più |
+| Loto Interiore (Monaco) | Danni magici | Semi di loto | Vortice Interiore | ogni Seme che fiorisce cura l'1,2% della vita |
+| Tempesta (Mistico) | Danni a distanza | Stelle | Giudizio del Cielo | ogni Stella dà 4 punti di critico ai colpi base |
+| Benedizione (Mistico) | Guaritore | Petali | Benedizione di Giada (cura) | i Petali sui nemici rendono la cura più grande; i danni dei colpi base curano l'alleato più ferito |
 
 Alcuni nemici **lanciano** colpi pesanti con una barra visibile (arcieri banditi, spiriti delle lanterne, il Generale, le lanterne e il custode della cripta): l'interruzione, uno stordimento o lo Squilibrio li spezzano. In PvP gli stordimenti ripetuti in pochi secondi durano sempre meno.
 
-**Slancio**: ogni colpo a segno aggiunge una tacca (fino a 5) che aumenta risorsa generata, rapidità e rigenerazione; cala se smetti di colpire.
+**Slancio**: cinque tacche che rendono più svelti e danno più risorsa. Si accendono coi finali ben preparati, coi lampi, facendo saltare i branchi; un finale a vuoto ne spegne due, un colpo grosso preso in pieno tutte.
 **Postura**: élite e boss hanno una barra sotto la vita che cala con gli scarichi; a zero restano **Squilibrati** (storditi e vulnerabili) per qualche secondo.
 
 I **danni nel tempo** rinnovati prima della scadenza conservano fino al 30% del tempo rimasto. Le abilità si sbloccano con il livello (1 e 3 quelle di base; con la Via ai livelli 5, 7, 9, 12 e 15) e si potenziano con i punti abilità e i Tomi della Tecnica.

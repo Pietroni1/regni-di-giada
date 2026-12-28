@@ -44,8 +44,6 @@ func costruisci() -> void:
 	_voce(dx, "Volume", _livello(Impostazioni.volume, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume = x))
 	_voce(dx, "Colpi e tecniche", _livello(Impostazioni.volume_effetti, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_effetti = x),
 			"Anche passi, monete e pulsanti")
-	_voce(dx, "Il suono della Cadenza", _livello(Impostazioni.volume_note, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_note = x),
-			"Come risuona la tua arma quando vai a tempo")
 	_voce(dx, "Musica", _livello(Impostazioni.volume_musica, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_musica = x))
 	_voce(dx, "Suoni dell'ambiente", _livello(Impostazioni.volume_ambiente, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_ambiente = x))
 	dx.add_child(Stile.spazio(1))

@@ -227,7 +227,7 @@ func arrivo(sk: String, s: Entita, d: Entita, ve := 1.0) -> float:
 
 
 ## Quanto aspettano effetti, suoni e colpi di una tecnica perché il gesto di chi la fa arrivi a segno insieme a loro.
-## `ve`: a quanto va il gesto (chi va a tempo lo fa più svelto).
+## `ve`: a quanto va il gesto (con lo Slancio va più svelto).
 func aspetta(sk: String, s: Entita, ve := 1.0) -> float:
 	if s == null or s.corpo == null:
 		return 0.0
@@ -405,77 +405,79 @@ func risveglio(chi: Entita, id: String) -> void:
 		_metti(CULMINA_RISVEGLIO[RISVEGLI[id]], RISVEGLI[id], chi, _io(chi), 2.0, 1.0, 3)
 
 
-## I Marchi dell'Ombra: un battito quando se ne posa uno, uno strappo quando l'Esecuzione li fa scoppiare.
-func marchi(chi: Entita, su: Entita, quanti: int, scoppiano: int) -> void:
-	if scoppiano > 0:
-		var k := float(clampi(scoppiano, 1, 5))
-		_metti(0.035 * k + 0.03, "marchio_scoppia", chi, su.petto(), -5.0 + k, 1.12 - 0.05 * k)
-	elif quanti > 0:
-		_metti(0.12, "marchio", chi, su.petto(), -5.0, 0.92 + 0.04 * quanti)
+# ------------------------------------------------------------------ i segni (segni.gd, scoppi.gd)
+## Ogni segno ha la sua voce: [quando si posa, dB, intonazione], [quando esplode, dB, intonazione], [quando scoppia chi muore, dB, intonazione].
+const VOCE_SEGNO := {
+	"taglio": [["punta", -11.0, 1.25], ["esecuzione", -6.0, 1.10], ["taglio", -3.0, 0.72]],
+	"statica": [["scossa", -10.0, 1.25], ["tuono_colpo", -5.0, 1.16], ["tuono_colpo", -3.5, 0.86]],
+	"crepa": [["su_pietra", -9.0, 1.12], ["roccia", -3.5, 1.12], ["martello", -3.0, 0.92]],
+	"marchio": [["marchio", -5.0, 0.98], ["marchio_scoppia", -3.0, 1.0], ["marchio_scoppia", -1.0, 0.82]],
+	"brace": [["fiamma", -15.0, 1.45], ["pugno_fuoco", -4.0, 1.05], ["fiamma", -1.0, 0.78]],
+	"seme": [["luce_colpo", -13.0, 1.35], ["vortice", -6.0, 1.25], ["onda", -3.0, 0.88]],
+	"stella": [["stelle", -14.0, 1.20], ["lancia_luce", -5.0, 1.12], ["raggio", -4.0, 0.90]],
+	"petalo": [["stelle", -15.0, 1.45], ["cura", -8.0, 1.20], ["cura", -5.0, 0.90]],
+}
 
 
-# ------------------------------------------------------------------ la Cadenza (cadenza.gd)
-## Ogni classe suona la frase col suo strumento: i file sono `cad_STRUMENTO_NOTA`, fatti da tools/suoni/cadenza.py.
-const STRUMENTO := {"lama": "cetra", "ombra": "liuto", "monaco": "legni", "mistico": "campane"}
-const PIU_SU := {"la3": "la4", "do4": "do5", "re4": "re5", "mi4": "mi5", "fa4": "fa5", "sol4": "sol5", "la4": "la5", "do5": "do6", "re5": "re6", "fa5": "fa6"}
+func _voce_segno(tipo: String, quale: int) -> Array:
+	return (VOCE_SEGNO.get(tipo, VOCE_SEGNO.taglio) as Array)[quale]
 
 
-func _strumento(chi: Entita) -> String:
-	return STRUMENTO.get(String(chi.info.get("cls", gioco.classe)), "cetra")
+## Un segno si posa: la voce sale a ogni segno, e il quinto ha sopra un tocco di bronzo — è pieno, si scarica.
+func segno(chi: Entita, su: Entita, tipo: String, quanti: int) -> void:
+	if quanti <= 0 or not _primi(chi, "segno " + tipo, 2):
+		return
+	var v := _voce_segno(tipo, 0)
+	_suona(v[0], chi == _me(), su.petto(), float(v[1]), float(v[2]) * (0.86 + 0.075 * quanti), -1, 0.0)
+	if quanti >= Segni.MAX and chi == _me():
+		_suona("bronzo", true, Vector3.INF, -15.0, 1.7, 2, 0.0)
 
 
-## Le note passano di qui: quanto si sentono lo sceglie chi gioca (Impostazioni.volume_note, 0,8 = come sono fatte).
-func _corda(nome: String, mio: bool, punto: Vector3, piano: float, peso: int, tono := 1.0) -> void:
-	if Impostazioni.volume_note > 0.01:
-		_suona(nome, mio, punto, piano + linear_to_db(Impostazioni.volume_note / 0.8), tono, peso, 0.0)
+## I segni esplodono. In un branco i primi tre pieni, poi uno ogni due e più piano: dieci tuoni insieme sono rumore.
+func boato(chi: Entita, dove: Vector3, tipo: String, quanti: int) -> void:
+	if not _primi(chi, "boato", 4):
+		return
+	var v := _voce_segno(tipo, 1)
+	var k := float(clampi(quanti, 1, 5))
+	_suona(v[0], chi == _me(), dove, float(v[1]) - 3.0 + 0.8 * k, float(v[2]) * (1.10 - 0.04 * k) * randf_range(0.95, 1.06), 3 if quanti >= 4 else -1, 0.0)
 
 
-## Una premuta: la nota della frase. `come`: p preciso (con l'ottava sopra), t a tempo, "" la prima, l e q appena sfiorata, x la corda che si strozza.
-## Chi è dentro (`forza` 0-1) ha sotto anche il tamburo.
-func nota(chi: Entita, quale: String, come: String, quante: int, forza: float) -> void:
+## Chi è morto segnato scoppia.
+func morto(chi: Entita, dove: Vector3, tipo: String) -> void:
+	if not _primi(chi, "morto", 3):
+		return
+	var v := _voce_segno(tipo, 2)
+	_suona(v[0], chi == _me(), dove, float(v[1]), float(v[2]) * randf_range(0.93, 1.05), 3, 0.0)
+
+
+## Al più `quanti` uguali in un quarto di secondo.
+func _primi(chi: Entita, che: String, quanti: int) -> bool:
 	if chi == null:
-		return
-	var st := _strumento(chi)
-	var mio := chi == _me()
-	var punto := _io(chi)
-	if come == "x":
-		_corda("cad_%s_rotta" % st, mio, punto, -2.0, 3)
-		return
-	var piano: float = {"p": 0.0, "t": -2.0, "": -6.0}.get(come, -13.0)
-	_corda("cad_%s_%s" % [st, quale], mio, punto, piano, 3 if mio else 0)
-	if not mio:
-		return
-	if come == "p" and PIU_SU.has(quale):
-		_corda("cad_%s_%s" % [st, PIU_SU[quale]], true, punto, -11.0, 2)
-	if come in ["p", "t"]:
-		if forza >= 0.55:
-			_corda("cad_pelle", true, punto, lerpf(-13.0, -7.0, forza), 2, 1.0 if quante % 2 == 0 else 1.12)
-		if forza >= 0.95:                      # Slancio pieno: anche i sonagli, in levare
-			var passo: float = float(gioco.cadenza.b.get("svelto", 720.0)) / 1000.0
-			get_tree().create_timer(passo * 0.5).timeout.connect(func() -> void:
-				if gioco.cadenza.conta > 0:           # se intanto si è inciampato, silenzio
-					_corda("cad_sonagli", true, punto, -15.0, 1))
+		return false
+	var k := "%d %s" % [chi.id, che]
+	var ora := Gesti.ora()
+	var era: Array = _presi.get(k, [0, 0])
+	if ora - int(era[0]) > 250:
+		era = [ora, 0]
+	era[1] = int(era[1]) + 1
+	_presi[k] = era
+	return int(era[1]) <= quanti
 
 
-## Il finale è arrivato, a tempo: il motivo torna a casa. Tanto più pieno quante più note aveva la frase.
-func chiusa(chi: Entita, note: int) -> void:
-	var mio := chi == _me()
-	_corda("cad_%s_chiusa" % _strumento(chi), mio, _io(chi), -7.0 + 1.2 * clampi(note, 1, 5), 3)
+## Il colpo finale non ha trovato niente: il ferro rimbalza, sordo.
+func a_vuoto_finale(chi: Entita, dove: Vector3) -> void:
+	_suona("parata", chi == _me(), dove, -3.0, 0.62, 2, 0.0)
+	_suona("aura_spenta", chi == _me(), _io(chi), -6.0, 0.8, 1, 0.0)
 
 
-## Una botta l'ha preso in pieno: tutto si ferma.
+## Un lume raccolto: di vita o di risorsa.
+func lume(vita: bool) -> void:
+	Suoni.addosso("cura" if vita else "stelle", -10.0, 1.35 if vita else 0.95, 1)
+
+
+## Un colpo grosso l'ha preso in pieno: tutto si ferma.
 func barcolla(chi: Entita) -> void:
-	_corda("cad_%s_rotta" % _strumento(chi), chi == _me(), _io(chi), -1.0, 3, 0.84)
-	_suona("cad_botta", chi == _me(), _io(chi), 0.0, 1.0, 3, 0.0)
-
-
-## Preso nel varco: un ferro che canta, alto e breve, sopra al colpo.
-func varco(chi: Entita) -> void:
-	_suona("cad_varco", chi == _me(), _io(chi), 0.0, 1.0, 2, 0.0)
-
-
-func contrattempo(chi: Entita, _su: Entita) -> void:
-	_suona("cad_contrattempo", chi == _me(), _io(chi), 1.0, 1.0, 3, 0.0)
+	_suona("barcolla", chi == _me(), _io(chi), 0.0, 1.0, 3, 0.0)
 
 
 # ------------------------------------------------------------------ il lancio
@@ -531,6 +533,8 @@ func pozza(punto: Vector3) -> void:
 	Suoni.qui("fiamma", punto, -3.0, 0.9)
 
 
-## Un effetto che si accende da sé (Risonanza, prossimo colpo istantaneo…): un tocco di cristallo.
-func acceso() -> void:
-	Suoni.addosso("stelle", -5.0, 1.2, 1)
+## Un effetto che si accende da sé: un tocco di cristallo. Il lampo della Via (`pieno`) ha sotto anche la carica: si deve sentire senza guardare la barra.
+func acceso(pieno := false) -> void:
+	Suoni.addosso("stelle", -3.0 if pieno else -6.0, 1.2, 2 if pieno else 1)
+	if pieno:
+		Suoni.addosso("carica", -8.0, 1.5, 2)

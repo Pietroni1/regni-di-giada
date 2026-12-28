@@ -80,7 +80,9 @@ const MAPPA := {
 	"dardi_astri": ["cielo", "cav_dardi"], "velo_stelle": ["cielo", "cav_velo"],
 	"cometa": ["cielo", "cav_cometa"], "pioggia_stelle": ["cielo", "cav_pioggia"],
 	# effetti attivi (BUFFS e stati)
-	"scintilla": ["luce", "scintilla"], "furia_tempesta": ["fulmine", "nube_saetta"], "pelle_pietra": ["terra", "roccia"],
+	# (i lampi delle Vie, note/segni.md)
+	"contraccolpo": ["terra", "baluardo"], "rugiada": ["cura", "loto_cura"], "fonte_giada": ["cura", "loto_cura"],
+	"scintilla": ["fulmine", "nube_saetta"], "furia_tempesta": ["fulmine", "nube_saetta"], "pelle_pietra": ["terra", "roccia"],
 	"nell_ombra": ["ombra", "passo_ombra"], "fuoco_rapido": ["luce", "frecce_rapide"], "forma_perfetta": ["chi", "enso"],
 	"spirito_tigre": ["ira", "artigli"], "sigillo_interiore": ["chi", "sigillo"], "tempesta_imminente": ["fulmine", "nube_saetta"],
 	"benedizione": ["cura", "loto_cura"], "risonanza": ["chi", "risonanza"], "baluardo": ["terra", "baluardo"],
@@ -1102,9 +1104,6 @@ class Pennello:
 					var t := TAU * i / 6.0 - PI / 2.0
 					esplosione(50 + cos(t) * 32, 50 + sin(t) * 32, 2.5, 8, 4, ORO if i % 2 == 0 else BIANCO, 45, 1.0)
 				esplosione(50, 50, 6, 18, 4, BIANCO, 45, 1.4)
-			"scintilla":
-				esplosione(50, 50, 16, 44, 8, ORO, 0, 1.6)
-				scint(50, 50, 30, BIANCO, 0.0)
 			"nube_saetta":
 				nuvola(50, 32, 1.1, Color(0.52, 0.56, 0.84))
 				saetta(52, 68, 64, Color(1, 0.97, 0.6), 8)

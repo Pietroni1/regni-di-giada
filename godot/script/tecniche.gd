@@ -266,9 +266,9 @@ static func lama_cade(fx: Effetti, pos: Vector3, c1: Color, c2: Color, grado: in
 	fx._dopo(0.15, fx.bagliore.bind(pos + Vector3(0, 0.5, 0), c1.lightened(0.3), lung * 0.45, 0.2))
 
 
-## Risonanza: il colpo finale colpisce tutti attorno al bersaglio — una figura del tema su ogni nemico vicino.
+## La cura che arriva a tutti (i Petali di tre nemici): una figura del tema su ogni nemico vicino.
 static func _risonanza(fx: Effetti, c: Dictionary) -> void:
-	var R := float(Dati.gioco.COMBAT.risRaggio)
+	var R := float(Dati.gioco.SEGNI.raggio)
 	var la: Vector3 = c.la
 	onda(fx, la + Vector3(0, 0.5, 0), SU, c.colore, c.c2, 0.6, R, 0.45, 0.05)
 	fx.scuoti(0.5)

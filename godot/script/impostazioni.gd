@@ -9,7 +9,6 @@ var volume := 0.7              # 0..1, su tutto
 var volume_musica := 0.6       # 0..1, sotto al generale: canale Musica (suoni.gd)
 var volume_ambiente := 0.8     # 0..1, canale Ambiente (vento, pioggia, lago, fuoco…)
 var volume_effetti := 0.8      # 0..1, canale Effetti (colpi e tecniche, passi, monete, pulsanti)
-var volume_note := 0.8         # 0..1, come risuona l'arma di chi va a tempo (suoni_lotta.gd); 0 = tace
 var sensibilita := 1.0         # visuale col mouse
 var numeri_danno := true
 var contatore := true          # contatore dei danni visibile
@@ -33,7 +32,6 @@ func _ready() -> void:
 		volume_musica = c.get_value("audio", "musica", volume_musica)
 		volume_ambiente = c.get_value("audio", "ambiente", volume_ambiente)
 		volume_effetti = c.get_value("audio", "effetti", volume_effetti)
-		volume_note = clampf(float(c.get_value("audio", "note", volume_note)), 0.0, 1.0)
 		sensibilita = c.get_value("comandi", "sensibilita", sensibilita)
 		numeri_danno = c.get_value("comandi", "numeri_danno", numeri_danno)
 		contatore = c.get_value("comandi", "contatore", contatore)
@@ -58,7 +56,6 @@ func salva() -> void:
 	c.set_value("audio", "musica", volume_musica)
 	c.set_value("audio", "ambiente", volume_ambiente)
 	c.set_value("audio", "effetti", volume_effetti)
-	c.set_value("audio", "note", volume_note)
 	c.set_value("comandi", "sensibilita", sensibilita)
 	c.set_value("comandi", "numeri_danno", numeri_danno)
 	c.set_value("comandi", "contatore", contatore)

@@ -339,5 +339,5 @@ func _draw() -> void:
 		Pezzi.rango(self, Vector2(c - l * 0.5 - (24.0 if grande else 20.0), y - (9.0 if grande else 7.0)), 13.0 if grande else 9.5, _rango)
 	var lx := c + l * 0.5 + 12.0
 	Pezzi.scrivi(self, Vector2(lx, y), str(_livello), mis - 5, cl, -1, f, 6)
-	if _squil:
-		Pezzi.scrivi(self, Vector2(larga - 6.0, y), "SQUILIBRATO", 16, Stile.ORO_CHIARO, 1)
+	if _squil:          # accanto al livello: coi nomi lunghi esce dalla barra, mai sopra il nome
+		Pezzi.scrivi(self, Vector2(maxf(larga - 6.0, lx + Pezzi.larga(str(_livello), mis - 5, f) + 12.0 + Pezzi.larga("SQUILIBRATO", 16)), y), "SQUILIBRATO", 16, Stile.ORO_CHIARO, 1)

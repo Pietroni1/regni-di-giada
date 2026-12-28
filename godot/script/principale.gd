@@ -736,37 +736,44 @@ func _passo_del_giro(cosa: String, resto: String) -> bool:
 	return true
 
 
-## Copione `contro id ms`: resta in attesa mentre il copione va avanti, e al prossimo colpo che il bersaglio carica interrompe quando gli mancano `ms` millisecondi.
-func _contro(id: String, ms: float) -> void:
-	var fino: float = gioco.ora() + 30000.0
+## Copione `tieni id secondi`: la tecnica si ripete come col tasto tenuto premuto (combattimento.gd), senza mai perdere un colpo.
+func _tieni(sid: String, secondi: float) -> void:
+	var fino: float = gioco.ora() + secondi * 1000.0
 	while gioco != null and gioco.ora() < fino:
+		if gioco.combattimento.in_coda == "" and gioco.gcd_fine - gioco.ora() < 320.0:
+			gioco.usa_tecnica(sid, true)
+		await get_tree().process_frame
+
+
+## Copione `combatti secondi`: gioca da sé, come farebbe chi ha preso la mano: segna, scarica quando è ora, prende i lampi, passa al nemico più vicino. Per i filmati.
+func _combatti(secondi: float, fermo := false) -> void:
+	var fino: float = gioco.ora() + secondi * 1000.0
+	var via := String(gioco.io.get("via", ""))
+	var T: Array = {"fulmine": ["squarcio", "fendente", "lama_tuono"], "montagna": ["squarcio", "fendente", "martello_monte"], "pugnali": ["colpo_rapido", "ventaglio", "taglio_finale"], "arco": ["colpo_rapido", "ventaglio", "freccia_perforante"],
+			"ferro": ["pugno_ferro", "calcio_gru", "raffica"], "loto": ["pugno_ferro", "calcio_gru", "vortice_interiore"], "tempesta": ["dardo_luce", "sfera_celeste", "giudizio_cielo"], "benedizione": ["dardo_luce", "sfera_celeste", "tocco_curativo"]}.get(via, [])
+	while gioco != null and gioco.ora() < fino and T.size() == 3:
+		await get_tree().process_frame
+		if gioco.me == null or gioco.me.morto or gioco.combattimento.in_coda != "" or gioco.gcd_fine - gioco.ora() > 320.0 or not gioco.lancio.is_empty():
+			continue
+		if not gioco.ostile(gioco.bersaglio):
+			gioco.bersaglio = gioco.ostile_vicino()
 		var b: Entita = gioco.bersaglio
-		if b != null and is_instance_valid(b) and gioco.lanci_nemici.has(b.id):
-			var manca: float = float(gioco.lanci_nemici[b.id].fine) - gioco.ora()
-			if manca <= ms and manca > 0.0:
-				gioco.usa_tecnica(id)
-				await _attendi(0.35)
-				print("CONTRO %.2f %s: al colpo mancavano %d ms; dopo, Cadenza ×%d, Slancio %d" % [gioco.ora() / 1000.0, id, int(manca), gioco.cadenza.conta, int(gioco.io.get("sl", 0))])
-				return
-		await get_tree().process_frame
-
-
-## Una tecnica premuta nel momento voluto rispetto al colpo in corso (copione `batti`).
-func _batti(come: String, sid: String) -> void:
-	var c: Cadenza = gioco.cadenza
-	var fino := Time.get_ticks_msec() + 120000
-	while c.premuta != "" and c.viva() and Time.get_ticks_msec() < fino:          # quella di prima non è ancora partita
-		await get_tree().process_frame
-	var c_era := c.viva()
-	if c_era:
-		var quando: float = {"p": 0.0, "t": 125.0, "x": -float(c.b.prima) - float(c.b.quasi) - 60.0, "l": float(c.C.dopo) + 60.0}.get(come, 0.0)
-		while c.viva() and c.manca() > -quando and Time.get_ticks_msec() < fino:
-			await get_tree().process_frame
-	gioco.usa_tecnica(sid)
-	print("BATTI %.2f %s %s: giudizio «%s», Cadenza ×%d, frase %d, Slancio %d, scarto %.0f ms, passo %d ms" % [gioco.ora() / 1000.0, come, sid, c.come, c.conta, c.frase, int(gioco.io.get("sl", 0)), c.scarto, int(c.parte_a - float(c.b.get("da", c.parte_a)))])
-	var dopo := Time.get_ticks_msec() + 3000
-	while not c_era and not c.viva() and Time.get_ticks_msec() < dopo:          # la prima: si aspetta che il server la faccia partire
-		await get_tree().process_frame
+		if b == null:
+			continue
+		if fermo and Vector2(b.x - gioco.me.x, b.z - gioco.me.z).length() - b.raggio > float(gioco.io.get("range", 2.6)) + 1.2:
+			gioco.bersaglio = null                     # troppo lontano: ci pensa quando arriva
+			continue
+		var vicini := 0
+		for e: Entita in gioco.ents.values():
+			if e.tipo == "m" and gioco.ostile(e) and Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() - e.raggio < 4.4:
+				vicini += 1
+		var c: Combattimento = gioco.combattimento
+		var fin: Dictionary = Dati.SKILLS[T[2]]
+		var pago: bool = gioco.costo(fin) <= float(gioco.io.get("res", 0))
+		if pago and (c.accende(fin) or c.segni_di(b) >= (3 if vicini >= 3 else 5)):
+			gioco.usa_tecnica(T[2], true)
+		else:
+			gioco.usa_tecnica(T[1] if vicini >= 3 else T[0], true)
 
 
 ## Copione: chi fa i disegni. Per famiglia (la classe con uno script più vicina e il nome della parte): quanti oggetti, quante superfici disegnate, quante di quelle
@@ -943,14 +950,12 @@ func _voce_del_copione(v: String) -> void:
 		"nastro":      # nastro nome … nastro: quello che si sente fra i due, in nome.wav nella cartella delle foto (vale anche con CIECO=1)
 			Suoni.registra(String(_arg.get("foto", ".")).path_join(p[1] + ".wav") if p.size() > 1 else "")
 		"tecnica": gioco.usa_tecnica(p[1])
-		"batti":
-			# batti COME id [id …]: le tecniche una dietro l'altra, ognuna premuta come direbbe la mano (la Cadenza, cadenza.gd): `p` preciso, `t` a tempo,
-			# `x` presto, `l` tardi. Senza niente in corso parte subito. Scrive nel registro com'è stata giudicata
-			for k in range(2, p.size()):
-				await _batti(p[1], p[k])
-		"contro": _contro(p[1], float(p[2]) if p.size() > 2 else 250.0)          # contro id [ms]: senza fermare il copione, interrompe il prossimo colpo caricato dal bersaglio all'ultimo
+		"tecniche": gioco.racconta = p.size() < 2 or p[1] != "0"          # nel registro, una per riga, le tecniche di chi gioca: quando, quanti segni, Slancio, lampo, a vuoto
+		"tieni": await _tieni(p[1], float(p[2]) if p.size() > 2 else 3.0)          # tieni id [secondi]: come col tasto tenuto premuto
+		"combatti": await _combatti(float(p[1]) if p.size() > 1 else 6.0, "fermo" in p)          # combatti [secondi] [fermo]: combatte da sé, coi segni, il finale e i lampi; `fermo` aspetta chi arriva invece di corrergli incontro
+		"combatti_via": _combatti(float(p[1]) if p.size() > 1 else 6.0, "fermo" in p)                    # … senza fermare il copione: intanto si fotografa o si riprende
 		"premi", "mouse":
-			# premi codice [maiusc] [ctrl] [alt]  ·  mouse indice [maiusc]…: un comando vero, come dalla tastiera o dal mouse
+			# premi codice [maiusc] [ctrl] [alt] [per=secondi]  ·  mouse indice [maiusc]…: un comando vero, come dalla tastiera o dal mouse; con `per` il dito resta giù
 			var evento: InputEventWithModifiers
 			if p[0] == "premi":
 				var ek := InputEventKey.new()
@@ -969,6 +974,9 @@ func _voce_del_copione(v: String) -> void:
 			Input.parse_input_event(evento)
 			await get_tree().process_frame
 			await get_tree().process_frame
+			for q in p:
+				if q.begins_with("per="):
+					await _attendi(float(q.substr(4)))
 			var su := evento.duplicate()
 			su.set("pressed", false)
 			Input.parse_input_event(su)
@@ -1029,7 +1037,7 @@ func _voce_del_copione(v: String) -> void:
 					break
 		"interrompi":
 			# interrompi id nome [ms]: aspetta che il bersaglio inizi un lancio (fino a 20 s; col passo unito, fino a 6 minuti veri), fotografa la barra e poi usa
-			# l'interruzione. Con `ms`, quando al colpo mancano quei millisecondi: sotto i 450 è un contrattempo. Nome «-» = nessuna foto
+			# l'interruzione. Con `ms`, quando al colpo mancano quei millisecondi. Nome «-» = nessuna foto
 			var scade := Time.get_ticks_msec() + (360000 if _arg.has("passo") else 20000)
 			while Time.get_ticks_msec() < scade and not (gioco.bersaglio != null and gioco.lanci_nemici.has(gioco.bersaglio.id)):
 				await get_tree().process_frame
@@ -1038,11 +1046,7 @@ func _voce_del_copione(v: String) -> void:
 					await get_tree().process_frame
 			if p[2] != "-":
 				await _foto(p[2] + "_lancio")
-			var mancava: float = float(gioco.lanci_nemici.get(gioco.bersaglio.id, {}).get("fine", 0.0)) - gioco.ora() if gioco.bersaglio != null else -1.0
 			gioco.usa_tecnica(p[1])
-			if p.size() > 3:
-				await _attendi(0.35)
-				print("INTERROMPI %.2f %s: al colpo mancavano %d ms; dopo, Cadenza ×%d, Slancio %d" % [gioco.ora() / 1000.0, p[1], int(mancava), gioco.cadenza.conta, int(gioco.io.get("sl", 0))])
 		"accetta":
 			# aspetta (fino a 5 minuti veri) che arrivi l'invito, poi lo accetta come il pulsante del riquadro
 			var fino := Time.get_ticks_msec() + 300000

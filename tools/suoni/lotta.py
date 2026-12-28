@@ -395,6 +395,20 @@ def scudo_rompe(v, rng):
     return riverbera(somma(1.0, (urto(rng, 380, 140, 0.045, 0.035, 900, 6500), 0, -2), (vetri(rng, 0.95, 60, 2300, 11000, 2.0, 0.14), 0, 0), (piastra(rng, 1900, 0.8, 0.30, 18, 0.45, 0.9), 0, -5), (botta(rng, 2500, 14000, 0.012, 0.2), 0, -4)), 'corto', -14, 1.3)
 
 
+def _scivola(y, semitoni, in_quanto):
+    """La nota che cade: si rilegge sempre più piano."""
+    t = tempo(len(y) / SR)
+    return legge(y, 2.0 ** (-semitoni / 12.0 * dolce(t / in_quanto)))
+
+
+@ricetta(1, -14.5, sembra=('Thump', 'Thunk', 'Boom', 'Bass', 'Drum', 'Bang'), esce=0.2)
+def barcolla(v, rng):
+    """Un colpo grosso preso in pieno, da una zona che si è aperta a terra: un tonfo sordo e una corda bassa che si allenta. Tutto si ferma."""
+    y = S.corda(S.hz('re3'), 1.1, 1.0, rng, t60=1.1, t60_alto=0.15, pizzico=0.3, unghia=0.2, tesa=40)
+    x = somma(1.0, (urto(rng, 260, 70, 0.10, 0.07, 400, 3000), 0, 0), (tonfo(120, 38, 0.16, 0.05, 2.2, 0.8), 0, 0), (_scivola(y, 9, 0.7), 0.01, -7))
+    return riverbera(mono(x), 'corto', -17)
+
+
 @ricetta(1, -17.0, sembra=('Gong', 'Drum', 'Thump', 'Cymbal', 'Music', 'Whoosh', 'Timpani', 'Knock'))
 def sigillo(v, rng):
     """Il Sigillo del Silenzio: l'aria che si richiude, un colpo di legno, e poi niente."""

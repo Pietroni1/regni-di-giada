@@ -2,13 +2,13 @@ class_name Hud
 extends CanvasLayer
 ## L'interfaccia di gioco: mette insieme i riquadri e li tiene al loro posto. Ognuno sta nel suo file:
 ##   quadro_io.gd (in alto a sinistra) · quadri_gruppo.gd (sotto) · quadro_nemico.gd (bersaglio e boss, in alto al centro)
-##   minimappa.gd · riquadro_prova.gd (a destra) · barra_rapida.gd (in basso: i tasti battono il tempo della Cadenza) · riquadro_chat.gd · menu_rapido.gd
+##   minimappa.gd · riquadro_prova.gd (a destra) · barra_rapida.gd (in basso) · riquadro_chat.gd · menu_rapido.gd
 ##   targhette.gd (sopra le teste) · momenti.gd (annunci, luoghi, livelli, inviti, caduta) · finestre.gd (tutte le finestre)
 ## I mattoni comuni sono in pezzi.gd e finestra.gd, lo stile in stile.gd. Si prova da sola con `tools/banco/scena.sh prova_hud`.
 
 const ORO := Stile.ORO
-const RUOLI := {"accumulo": Color(0.36, 0.80, 0.46), "medio": Color(0.92, 0.76, 0.32), "potente": Color(0.92, 0.30, 0.25), "interr": Color(0.40, 0.70, 1.0), "scatto": Color(0.75, 0.55, 1.0), "pot": Color(1.0, 0.62, 0.25), "aura": Color(1.0, 0.62, 0.25), "gen": Color(0.36, 0.80, 0.46), "pesante": Color(0.92, 0.30, 0.25), "risveglio": Color(1.0, 0.85, 0.35)}
-const NOMI_RUOLO := {"accumulo": "Colpo base", "medio": "Scarico", "potente": "Colpo finale", "interr": "Interruzione", "scatto": "Scatto", "pot": "Potenziamento", "aura": "Aura", "gen": "Generatore", "pesante": "Scarico pesante", "risveglio": "Risveglio"}
+const RUOLI := {"accumulo": Color(0.36, 0.80, 0.46), "medio": Color(0.92, 0.76, 0.32), "potente": Color(0.92, 0.30, 0.25), "interr": Color(0.40, 0.70, 1.0), "scatto": Color(0.75, 0.55, 1.0), "pot": Color(1.0, 0.62, 0.25), "aura": Color(1.0, 0.62, 0.25), "risveglio": Color(1.0, 0.85, 0.35)}
+const NOMI_RUOLO := {"accumulo": "Colpo base", "medio": "Scarico", "potente": "Colpo finale", "interr": "Interruzione", "scatto": "Scatto", "pot": "Potenziamento", "aura": "Aura", "risveglio": "Risveglio"}
 const BORDO := 14.0                          # quanto stanno staccati i riquadri dal bordo dello schermo
 
 
@@ -24,13 +24,7 @@ static func ruolo_di(sk: Dictionary) -> String:
 		return "risveglio"
 	if sk.get("potenziamento", false):
 		return "pot"
-	# kit a generatore e scarichi (Ombra): chi spende risorsa per dare Punti genera, chi costa Punti scarica
-	var ruolo := String(sk.get("ruolo", ""))
-	if ruolo == "accumulo" and sk.has("cost") and sk.has("pts"):
-		return "gen"
-	if ruolo == "potente" and sk.has("ptsCost"):
-		return "pesante"
-	return ruolo
+	return String(sk.get("ruolo", ""))
 
 
 var gioco                                    # Gioco (non tipizzato per evitare il riferimento circolare)
@@ -198,6 +192,11 @@ func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := ""
 	targhette.numero(pos, testo, colore, grande, chi)
 
 
+## Il totale di un'esplosione a catena (combattimento.gd).
+func somma(pos: Vector3, danno: int, quanti: int, colore: Color) -> void:
+	targhette.somma(pos, danno, quanti, colore)
+
+
 func invito(da: String) -> void:
 	momenti.chiedi("%s ti invita nel suo gruppo" % da, func() -> void: Rete.manda({"t": "preply", "ok": true}), func() -> void: Rete.manda({"t": "preply", "ok": false}), 30.0, "gruppo")
 
@@ -227,7 +226,7 @@ func _process(dt: float) -> void:
 		_disponi()
 	var ora: float = gioco.ora()
 	var b: Entita = gioco.bersaglio if is_instance_valid(gioco.bersaglio) else null
-	_marchi(dt, b)
+	quadro.punti(gioco.combattimento.segni_di(b))          # i segni che si sono messi al bersaglio (segni.gd)
 	_riquadri(b)
 	gruppo.aggiorna()
 	riq_prova.aggiorna()
@@ -244,16 +243,6 @@ func _process(dt: float) -> void:
 	momenti.morte(giu)
 	if momenti.domanda.visible and momenti.genere == "gruppo" and not gioco.gruppo.is_empty():
 		momenti.ritira("gruppo")
-
-
-## Ombra: i Marchi incisi sul bersaglio fanno da punti. Scadono da soli (il server manda quanto manca).
-func _marchi(dt: float, b: Entita) -> void:
-	for id in gioco.marchi_miei.keys():
-		gioco.marchi_miei[id].resto = float(gioco.marchi_miei[id].resto) - dt
-		if float(gioco.marchi_miei[id].resto) <= 0.0:
-			gioco.marchi_miei.erase(id)
-	if Dati.CLASSES.get(String(gioco.classe), {}).has("marchi"):
-		quadro.punti(int(gioco.marchi_miei.get(b.id, {}).get("n", 0)) if b != null else 0)
 
 
 ## Bersaglio e boss: se si guarda il boss basta il suo riquadro, altrimenti il bersaglio sta sotto.
@@ -282,34 +271,24 @@ func _riquadri(b: Entita) -> void:
 	momenti.sotto = y
 
 
-## Ricariche e tasti da premere adesso: l'Interruzione quando il bersaglio lancia, il finale con la Risonanza o l'Occasione,
-## l'Esecuzione dell'Ombra con cinque Marchi, ogni tecnica nel suo varco (cadenza.gd); col Risveglio acceso i colpi base si vestono d'oro.
-## Le tecniche del tempo globale battono il tempo: la ruota si chiude quando il colpo in corso arriva, e finché è il momento il tasto è d'oro.
+## Ricariche, e i tasti da premere adesso: l'Interruzione quando il bersaglio carica un colpo; il finale quando il bersaglio ha cinque segni, o quando il branco attorno ne ha
+## abbastanza da saltare tutto insieme; quello che il lampo della Via ha acceso, più di tutti. Col Risveglio i colpi base si vestono d'oro.
 func _tasti(ora: float, b: Entita) -> void:
-	var manca: float = float(gioco.lanci_nemici.get(b.id, {}).get("fine", 0.0)) - ora if b != null else 0.0
-	var lancia := manca > 0.0
-	var ultimo: bool = lancia and manca < float(Dati.gioco.CADENZA.contrattempo)          # adesso l'interruzione è un contrattempo
-	var finale := false
+	var lancia: bool = b != null and float(gioco.lanci_nemici.get(b.id, {}).get("fine", 0.0)) > ora
 	var risveglio := false
 	for bf in gioco.io.get("buffs", []):
-		var id := String(bf.b)
-		if Dati.BUFFS.get(id, {}).has("risveglio"):
+		if Dati.BUFFS.get(String(bf.b), {}).has("risveglio"):
 			risveglio = true
-		if id == "risonanza" or id == "occasione":
-			finale = true
-	var pieno: bool = b != null and int(gioco.marchi_miei.get(b.id, {}).get("n", 0)) >= 5
-	var cad: Cadenza = gioco.cadenza
-	var batte := cad.finestra() if cad != null else 0.0
-	var fine: float = gioco.gcd_fine
-	var dura: float = gioco.gcd_durata
-	if cad != null and cad.premuta == "" and cad.viva() and not cad.b.is_empty():
-		fine = cad.b.da + cad.b.segno
-		dura = maxf(1.0, cad.b.segno)
+	var c: Combattimento = gioco.combattimento
+	var nemico: Entita = b if b != null and gioco.ostile(b) else null
+	var tutti := c.pronti(nemico)
 	for t: BarraRapida.Tasto in tasti:
-		t.tempo(int(ora), gioco.ricariche, fine, dura)
-		t.batte(batte if t.a_tempo and not t.spento else 0.0)
-		var varco: bool = t.premia != "" and not t.spento and t.secondi <= 0.0 and cad != null and cad.varco(t.premia, t.attorno, b)
-		t.segnala((t.ruolo == "interr" and lancia) or (finale and (t.ruolo == "potente" or t.pts_costo > 0)) or (t.esplode and pieno), risveglio, ultimo and t.ruolo == "interr" and t.quota <= 0.0, varco)
+		t.tempo(int(ora), gioco.ricariche, gioco.gcd_fine, gioco.gcd_durata)
+		var sk: Dictionary = Dati.SKILLS.get(t.tecnica, {})
+		t.segni = c.segni_per(sk, nemico) if t.esplode else 0
+		t.prenotato = t.tecnica != "" and c.in_coda == t.tecnica
+		var scarica: bool = t.esplode and not t.spento and (t.segni >= Segni.MAX or tutti >= Segni.MAX * 2)
+		t.segnala((t.ruolo == "interr" and lancia) or scarica, risveglio, t.tecnica != "" and c.accende(sk))
 
 
 # ------------------------------------------------------------------ dove si è

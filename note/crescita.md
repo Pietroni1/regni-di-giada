@@ -1,7 +1,7 @@
 # Crescita: branchi, livelli, missioni, bottino
 
 ## Farming nel mondo aperto: branchi (fatto)
-L'autore vuole il farming «alla Metin»: branchi da falciare con i colpi ad area (la Risonanza si accende con 3+ nemici).
+L'autore vuole il farming «alla Metin»: branchi da falciare con i colpi ad area (dal 28 dicembre l'esplosione dei segni corre dall'uno all'altro: `note/segni.md`).
 - **Branchi** (`initSpawns`, `addBranco`, `programmaRinascita`, `tickBranchi`, `chiamaBranco` in `server/world.js`): gruppi di
   4-7 mostri della stessa famiglia entro ~3,4 m dal centro (`RAGGIO_DISPERSIONE`), vagano di soli 2,5 m (`m.vaga`), branchi
   ad almeno 22 m l'uno dall'altro (`SEP_BRANCHI`), mai a meno di 58 m dai villaggi. Intorno ai villaggi: lupi, cinghiali,

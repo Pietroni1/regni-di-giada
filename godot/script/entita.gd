@@ -26,6 +26,8 @@ var ostile_base := false
 var sella := 0            # livello del destriero su cui è in sella (0 = a piedi)
 var cavallo: Personaggio = null
 var _aff: Afflizioni = null       # effetti visibili addosso (afflizioni.gd)
+var _segni := {}                  # i segni che ha addosso (segni.gd): id di chi li ha messi → Segni.Addosso
+var spinta := Vector3.ZERO        # uno scoppio l'ha ucciso: dove lo scaglia, in metri (gioco.gd)
 var colore_nome := Color(0.95, 0.9, 0.6)     # oggetti a terra: colore della rarità
 var rarita := 0
 var _quota_seduta := 0.55    # quota dei fianchi del cavaliere nella posa «sella»
@@ -37,6 +39,13 @@ var caduto := -100000           # quando è andato giù (stesso orologio): il bo
 var oggetto: OggettoTerra = null # per gli oggetti a terra
 var colpo_fra := 0.0             # l'ultima tecnica con cui ha colpito: quanto aspetta che il gesto arrivi a segno …
 var colpo_quando := 0            # … e quando il server l'ha detta
+var finale_fra := 0.0            # il suo ultimo colpo finale: fra quanto arrivava, e quando il server l'ha detto (l'esplosione che ne corre via aspetta altrettanto)
+var finale_quando := 0
+var scoppio_fra := 0.0           # lo stesso per chi gli è scoppiato morendo, e dov'era
+var scoppio_quando := 0
+var scoppio_dove := Vector3.ZERO
+var botta_da := Vector3.INF      # da dove l'ha preso l'ultimo colpo, e quanto forte: se muore di quello, vola via
+var botta_forte := 0.0
 var _colpo_prima := 0            # quando ha dato l'ultimo attacco normale (per stimarne il ritmo)
 var _cade := false
 var _da := Vector2.ZERO          # scatti: il server lo ha già spostato, qui lo si vede correre da questo punto (vedi scatta)
@@ -539,16 +548,36 @@ func cadi() -> void:
 
 func _giu() -> void:
 	if _cade and corpo != null:
+		for chi in _segni.keys():          # (se era segnato scoppia: ci pensa gioco.gd un istante dopo)
+			if is_instance_valid(_segni[chi]):
+				(_segni[chi] as Segni.Addosso).serra()
+		_segni.clear()
 		corpo.muori()
+		if spinta.length() > 0.3:
+			_vola_via()
 		if SuoniCreature.io != null:
 			SuoniCreature.io.cade(self)
+
+
+## Chi cade sotto uno scoppio vola via: un arco basso, rovesciandosi, e resta dov'è caduto.
+func _vola_via() -> void:
+	var c := corpo
+	var giu := global_position + Vector3(spinta.x, 0, spinta.z)
+	var qui := global_basis.orthonormalized().inverse() * Vector3(spinta.x, 0, spinta.z)
+	var scarto := clampf(Dati.altezza(giu.x, giu.z) - global_position.y, -1.5, 1.0) if global_position.x < float(Dati.costanti.DUNGEON_X) else 0.0
+	var alto := clampf(spinta.length() * 0.42, 0.35, 1.3)
+	var da := c.position
+	var dura := 0.30 + 0.09 * spinta.length()
+	create_tween().tween_method(func(q: float) -> void:
+		if is_instance_valid(c):
+			c.position = da + Vector3(qui.x, scarto, qui.z) * (1.0 - (1.0 - q) * (1.0 - q)) + Vector3(0, sin(q * PI) * alto, 0), 0.0, 1.0, dura)
 
 
 ## Il corpo di un mostro ucciso il server lo toglie dopo 2,5 secondi: nell'ultimo mezzo secondo va giù piano nell'erba, sennò sparirebbe di
 ## colpo (gli obelischi no: restano in pezzi dove sono).
 func _affonda() -> void:
 	if _cade and corpo != null:
-		create_tween().tween_property(corpo, "position:y", -0.4 * corpo.altezza * corpo.scale.y, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		create_tween().tween_property(corpo, "position:y", corpo.position.y - 0.4 * corpo.altezza * corpo.scale.y, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 ## Un effetto messo addosso (veleno, ferita, stordimento, rallentamento, marchio): si vede sul corpo finché dura.
@@ -562,17 +591,41 @@ func afflizione(nome: String, ms: float) -> void:
 	_aff.metti(nome, ms)
 
 
-## Marchi dell'Ombra addosso (0 = tolti).
-func marchi(n: int, ms: float) -> void:
-	if morto and n > 0:
+## I segni che `chi` gli ha lasciato addosso (0 = tolti). Quelli di chi gioca sono grandi; quelli dei compagni più piccoli e più al largo, e se ne vede una mano sola.
+func segni(chi: int, tipo: String, n: int, ms: float, miei: bool) -> void:
+	if corpo == null:
 		return
-	if _aff == null:
-		if n <= 0:
-			return
-		_aff = Afflizioni.new()
-		_aff.altezza = alta()
-		add_child(_aff)
-	_aff.marchi(n, ms)
+	var q: Segni.Addosso = _segni.get(chi) if is_instance_valid(_segni.get(chi)) else null
+	if n <= 0 or morto:
+		_segni.erase(chi)
+		if q != null:
+			q.serra()
+		return
+	if q == null or q.tipo != tipo:
+		if q != null:
+			q.queue_free()
+		if not miei:
+			for altro in _segni.keys():
+				if not is_instance_valid(_segni[altro]) or _segni[altro].has_meta("altrui"):
+					if is_instance_valid(_segni[altro]):
+						_segni[altro].queue_free()
+					_segni.erase(altro)
+		q = Segni.Addosso.new(tipo, alta(), not miei)
+		if not miei:
+			q.set_meta("altrui", true)
+		add_child(q)
+		_segni[chi] = q
+	q.metti(n, ms)
+	get_tree().create_timer(ms / 1000.0 + 0.05).timeout.connect(_scaduti)
+
+
+func _scaduti() -> void:
+	for chi in _segni.keys():
+		if not is_instance_valid(_segni[chi]):
+			_segni.erase(chi)
+		elif Gesti.ora() >= (_segni[chi] as Segni.Addosso).fine:
+			(_segni[chi] as Node).queue_free()
+			_segni.erase(chi)
 
 
 func guarda(verso: Entita) -> void:

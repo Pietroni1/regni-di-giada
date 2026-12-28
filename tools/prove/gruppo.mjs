@@ -2,7 +2,7 @@
 // Monaco del Loto per i danni) più due estranei (stesso regno senza gruppo, altro regno).
 // Avvia da sé un server con un database temporaneo e verifica: inviti, accettazione, uscita, espulsione, capogruppo;
 // auree di classe (compagni nel raggio, uscita dal raggio o dal gruppo, `au` visto dagli altri, morte); cure
-// (alleato scelto, alleato più ferito, Grazia, Risonanza che cura il gruppo, scudo, maestria del Loto, niente cure agli
+// (alleato scelto, alleato più ferito, Grazia, i Petali che curano il gruppo, scudo, maestria del Loto, niente cure agli
 // stranieri); Radici della Montagna e minaccia del difensore; Serie e Occasione; esperienza, tael e bottino divisi;
 // missioni dei compagni vicini; una Prova del Sigillo in tre con una morte, una disconnessione e le ricompense;
 // l'arena (PvP fra non compagni, niente fuoco amico, cure solo agli alleati, stordimenti ripetuti); disconnessione
@@ -330,24 +330,27 @@ async function provaCure() {
   await attesa(500);
   const g = H.cure(da, T.id);
   verifica(r3 === 'ok' && g.length > 0, `Grazia: il Dardo di Luce sul fantoccio cura il difensore ferito (+${g.map(c => c.v).join('+')})`);
-  // Risonanza: la Sfera Celeste su 3+ nemici, poi la cura del finale vale per tutti gli alleati vicini al bersaglio
+  // i Petali: la Sfera Celeste segna tre nemici o più, poi la cura del finale vale per tutti gli alleati vicini al bersaglio
   await attesa(1100);
   await H.cmd('/heal');
+  da = Date.now();
   await H.tecnica('sfera_celeste', f.id);
-  const ris = await H.finche(() => H.buff('risonanza'), 2000);
+  const petali = () => new Set(H.fxLog.filter(m => m.k === 'segni' && m.s === H.id && m.n > 0 && m.at >= da).map(m => m.d)).size;
+  await H.finche(() => petali() >= 3, 2000);
+  const quanti = petali();
   await T.cmd('/vita 50'); await D.cmd('/vita 50');
   await attesa(1100);
   da = Date.now();
   await H.tecnica('tocco_curativo', T.id);
-  await attesa(400);
-  verifica(ris && H.cure(da, T.id).length && H.cure(da, D.id).length, `Risonanza (${ris ? 'accesa' : 'spenta'}): il finale di cura cura difensore e monaco insieme`);
+  await attesa(500);
+  verifica(quanti >= 3 && H.cure(da, T.id).length && H.cure(da, D.id).length, `Petali su ${quanti} nemici: il finale di cura cura difensore e monaco insieme`);
   // scudo sull'alleato
   await attesa(1100);
   await H.tecnica('scudo_giada', T.id);
   const sc = await T.finche(() => T.me.shield > 0, 2000);
   verifica(sc, `Scudo di Giada sul difensore: ${T.me.shield} punti`);
-  // maestria del Loto: il finale cura il monaco
-  await D.cmd('/vita 50'); await D.cmd('/risorsa');
+  // maestria del Loto: ogni Seme che fiorisce cura il monaco
+  await D.cmd('/vita 50'); await D.cmd('/risorsa'); await D.cmd('/segni 3');
   await attesa(200);
   da = Date.now();
   const r4 = await D.tecnica('vortice_interiore', f.id);
@@ -402,13 +405,13 @@ async function provaDifensore() {
   await T.tp(el2.x - 1.5, el2.z);
   await T.cmd('/risorsa');
   const t0 = Date.now();
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 10; i++) {                       // pochi colpi: coi segni il difensore da solo in otto secondi l'abbatterebbe
     T.manda({ t: 'atk', id: el2.id });
     if (i % 3 === 0) await T.tecnica(i % 6 === 0 ? 'martello_monte' : 'squarcio', el2.id, 1500);
     else await attesa(350);
   }
   const t1 = Date.now();
-  for (let i = 0; i < 20; i++) { T.manda({ t: 'atk', id: el2.id }); D.manda({ t: 'atk', id: el2.id }); await attesa(300); }
+  for (let i = 0; i < 20 && T.colpi(t1, x => x.s === el2.id && x.v !== undefined).length < 3; i++) { T.manda({ t: 'atk', id: el2.id }); D.manda({ t: 'atk', id: el2.id }); await attesa(300); }
   const ult = T.colpi(t1, x => x.s === el2.id && x.v !== undefined).slice(-3);
   if (!ult.length) console.log('  colpi della tigre dopo t0:', T.colpi(t0, x => x.s === el2.id).length, 'vita', el2.hp, 'distanze', Math.hypot(T.x - el2.x, T.z - el2.z).toFixed(1));
   verifica(ult.length && ult.every(x => x.d === T.id), `minaccia ×4: dopo qualche colpo del difensore l'élite lo prende di mira senza provocazione (ultimi colpi su ${ult.map(x => x.d === T.id ? 'difensore' : x.d === D.id ? 'monaco' : x.d).join(', ')})`);

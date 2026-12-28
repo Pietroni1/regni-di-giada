@@ -164,7 +164,7 @@ class Bot {
       nelTempo: L.filter(m => mio(m) && m.dot), nelTempoDi: (a) => L.filter(m => m.t === 'fx' && m.k === 'hit' && m.s === this.id && m.dot && m.sk === a),
       cd: L.find(m => m.t === 'cd' && m.s === sid && !m.rid), lancio: L.find(m => m.t === 'cast' && m.s === sid),
       err: L.find(m => m.t === 'err'), rifiuto: L.find(m => m.t === 'skfail' && m.s === sid),
-      pos: L.find(m => m.t === 'pos'), marchi: L.filter(m => m.t === 'fx' && m.k === 'marchi' && m.s === this.id), aff: L.filter(m => m.t === 'fx' && m.k === 'aff'), stun: L.filter(m => m.t === 'fx' && m.k === 'stun'),
+      pos: L.find(m => m.t === 'pos'), marchi: L.filter(m => m.t === 'fx' && m.k === 'segni' && m.s === this.id), aff: L.filter(m => m.t === 'fx' && m.k === 'aff'), stun: L.filter(m => m.t === 'fx' && m.k === 'stun'),
       durata: colpi.length ? (colpi[colpi.length - 1]._t - t0) * VELOCITA : 0, res0, res1: this.me.res, t0,
     };
   }

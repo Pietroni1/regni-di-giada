@@ -4,6 +4,7 @@
     python3 tools/godot/icone_tecniche.py $BANCO/foto/pezzi                     # scrive godot/texture/icone_tecniche.png e godot/dati/icone_tecniche.json
     tools/banco/importa.sh
     [--solo squarcio,eclissi] [--prova foglio.png]                               # solo alcune, in un foglio grande da guardare
+    --solo rugiada,fonte_giada --aggiungi                                        # solo quelle, messe nel foglio che c'è già (niente pezzi da rifare)
 
 Ogni icona è una funzione che dipinge su una `Tela` (`pittura.py`): il fondo ha il colore del tema, e la figura è quella che si vede in gioco quando la tecnica parte.
 """
@@ -148,15 +149,6 @@ def _(t):
         t.stella(g.uniform(-0.9, 0.5), g.uniform(-0.8, 0.0) if _k < 2 else g.uniform(0.35, 0.9), g.uniform(0.06, 0.12), (0.8, 0.9, 1.0))
 
 
-@icona('scintilla', tema='luce', largo=1.5)
-def _(t):
-    t.raggi(0, 0, (1.0, 0.86, 0.42), 1.0, 14, 0.2, 1.4, 1)
-    t.stella(0, 0, 0.60, ORO, ORO_C, 45)
-    t.stella(0, 0, 0.98, (1.0, 0.84, 0.36), BIANCO, 0)
-    t.alone(0, 0, 0.22, (1.0, 0.98, 0.86), 1.2)
-    t.scintille(14, 0, 0, 0.42, 0.80, ORO, 2, 0.13, 0.016)
-
-
 @icona('risonanza', tema='chi', largo=1.6)
 def _(t):
     # il gong battuto: il bronzo e le onde che se ne vanno
@@ -235,7 +227,7 @@ def _(t):
     t.onda(0, 0.68, 0.36, 0.028, ORO, ORO_C, 0.32)
 
 
-@icona('furia_tempesta', 'tempesta_imminente', tema='fulmine', fuoco=(0.0, 0.2))
+@icona('furia_tempesta', 'tempesta_imminente', 'scintilla', tema='fulmine', fuoco=(0.0, 0.2))
 def _(t):
     t.saetta((0.10, 0.30), (-0.16, -0.92), (0.46, 0.70, 1.0), 3, 0.085, 2, 0.20)
     t.saetta((-0.40, 0.30), (-0.62, -0.50), (0.46, 0.70, 1.0), 9, 0.040, 1, 0.20, 0.7)
@@ -895,6 +887,55 @@ def _(t):
         t.pezzo(pezzo('lastra_b' if x < 0.1 else 'lastra_a'), x, -0.88, h, g, filo=(1.0, 0.5, 0.1), forte=0.6, chiaro=0.55, colore=1.4)
 
 
+@icona('contraccolpo', tema='terra', fuoco=(0.0, 0.05), largo=1.5)
+def _(t):
+    # il lampo della Montagna: la pietra ha incassato, e quello che ha preso esce dalle crepe
+    t.raggi(0, 0, (1.0, 0.70, 0.30), 0.9, 13, 0.5, 1.6, 5, 0.42)
+    t.alone(0, 0, 0.90, (1.0, 0.46, 0.10), 0.55)
+    # cinque spicchi di roccia che si staccano dal centro: fra l'uno e l'altro la luce
+    centri = [(90, 0.40, 0.40), (162, 0.40, 0.38), (234, 0.42, 0.40), (306, 0.42, 0.40), (18, 0.40, 0.38)]
+    for k, (a, d, r) in enumerate(centri):
+        x, y = np.cos(np.radians(a)) * d, np.sin(np.radians(a)) * d
+        t.sfera(x, y, r, (0.72, 0.62, 0.54), (0.34, 0.27, 0.24), (0.07, 0.05, 0.05), k + 3, (1.0, 0.55, 0.16), 1.8, riflesso=0)
+    for k in range(5):
+        a = np.radians(54 + 72 * k)
+        t.crepa((0.0, 0.0), (np.cos(a) * 0.86, np.sin(a) * 0.86), (1.0, 0.48, 0.08), k + 5, 0.070, 0.16, 1, 1.0)
+    t.stella(0.0, 0.0, 0.50, ORO, BIANCO, 18)
+    t.alone(0.0, 0.0, 0.24, (1.0, 0.90, 0.60), 0.9)
+    t.scintille(14, 0, 0, 0.74, 0.98, ORO, 4, 0.16, 0.020)
+
+
+@icona('rugiada', tema='cura', fuoco=(0.0, 0.1), largo=1.5)
+def _(t):
+    # il lampo del Loto: la goccia che il fiore ha tenuto tutta la notte
+    t.alone(0, 0.10, 0.80, (0.60, 1.0, 0.92), 0.55)
+    rosa = [(0, (0.62, 0.10, 0.34)), (0.4, (0.98, 0.46, 0.66)), (0.75, (1.0, 0.82, 0.88)), (1, BIANCO)]
+    t.loto(0.0, -0.74, 0.98, rosa, [(0, (0.40, 0.05, 0.24)), (0.5, (0.86, 0.34, 0.56)), (1, (1.0, 0.72, 0.82))])
+    t.goccia(0.0, 0.12, 0.40, (0.30, 0.86, 0.94), 0, 2.0)
+    t.stella(-0.12, 0.10, 0.34, (0.86, 1.0, 1.0), BIANCO)
+    for x, y, r in ((-0.68, 0.56, 0.16), (0.66, 0.62, 0.18), (0.44, 0.88, 0.10), (-0.80, 0.10, 0.09)):
+        t.stella(x, y, r, (0.8, 1.0, 0.95))
+
+
+@icona('fonte_giada', tema='cura', fuoco=(0.0, 0.3), largo=1.5)
+def _(t):
+    # il lampo della Benedizione: la vasca di giada che trabocca quando uno dei suoi sta male
+    t.raggi(0, 0.10, (0.60, 1.0, 0.80), 0.8, 11, 0.3, 1.6, 7, 0.46)
+    t.alone(0, 0.20, 0.70, (0.80, 1.0, 0.80), 0.8)
+    acqua = (0.62, 1.0, 0.90)
+    for largo, alto, forte in ((0.62, 0.52, 0.030), (0.34, 0.72, 0.038)):
+        for v in (-1, 1):
+            q = np.linspace(0, 1, 26)
+            t.tratto([(v * largo * u, -0.08 + alto * (4 * u * (1 - u)) ** 0.8 if u > 0.0 else -0.08) for u in q], forte, forte * 0.55, acqua, BIANCO, 0.45)
+    t.goccia(0.0, 0.66, 0.19, (0.40, 0.96, 0.80), 0, 2.0)
+    giada = [(0, (0.01, 0.14, 0.12)), (0.35, (0.06, 0.46, 0.34)), (0.7, (0.34, 0.90, 0.62)), (1, (0.88, 1.0, 0.92))]
+    t.tornito(0.0, -0.48, 0.84, [(0, 0.40), (0.10, 0.44), (0.20, 0.18), (0.34, 0.24), (0.62, 0.66), (0.86, 0.84), (1.0, 0.88)], giada, (0.90, 0.14))
+    t.onda(0, -0.07, 0.86, 0.040, acqua, BIANCO, 0.16)
+    t.alone(0, -0.05, 0.60, (0.76, 1.0, 0.90), 0.8, 0.3)
+    for x, y, r in ((-0.70, 0.58, 0.17), (0.72, 0.52, 0.15), (0.0, 0.94, 0.12)):
+        t.stella(x, y, r, (0.8, 1.0, 0.85))
+
+
 @icona('marchio_morte', tema='sangue', fuoco=(0.0, 0.1), largo=1.4)
 def _(t):
     t.fumo([(-0.56, 0.30, 0.46), (0.56, 0.34, 0.46), (0.0, 0.66, 0.44), (-0.50, -0.50, 0.42), (0.52, -0.48, 0.42)], (0.72, 0.08, 0.12), (0.10, 0.01, 0.03), 4, 0.85, orlo=(1.0, 0.2, 0.16))
@@ -1014,12 +1055,21 @@ def main():
         print(len(fatte), 'icone', out.size)
         return
     co = 12
-    out = Image.new('RGB', (co * LATO, -(-len(fatte) // co) * LATO))
-    celle = {}
-    for i, (n, _g, piccola) in enumerate(fatte):
-        out.paste(Image.fromarray(piccola), (i % co * LATO, i // co * LATO))
-        celle[n] = i
     dove = RADICE / 'godot/texture/icone_tecniche.png'
+    celle = {}
+    vecchio = Image.open(dove).convert('RGB') if '--aggiungi' in arg else None
+    if vecchio:
+        celle = json.loads((RADICE / 'godot/dati/icone_tecniche.json').read_text())['celle']
+    libera = max(celle.values(), default=-1) + 1
+    for n, _g, _p in fatte:
+        if n not in celle:
+            celle[n] = libera
+            libera += 1
+    out = Image.new('RGB', (co * LATO, -(-libera // co) * LATO))
+    if vecchio:
+        out.paste(vecchio, (0, 0))
+    for n, _g, piccola in fatte:
+        out.paste(Image.fromarray(piccola), (celle[n] % co * LATO, celle[n] // co * LATO))
     out.save(dove, optimize=True)
     (RADICE / 'godot/dati/icone_tecniche.json').write_text(json.dumps({'lato': LATO, 'colonne': co, 'celle': celle, 'supreme': [n for n in celle if ICONE[n][5]]}, separators=(',', ':')) + '\n')
     print(f'{len(fatte)} icone, {out.size[0]}×{out.size[1]}, {dove.stat().st_size / 1e6:.2f} MB')

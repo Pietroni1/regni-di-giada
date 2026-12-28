@@ -20,7 +20,7 @@ export const PRESENTAZIONI = {
       come: [
         'Carica: sei addosso al nemico, e il suo lancio si spezza.',
         "Squarcio su uno, Fendente su tanti: l'Ira sale.",
-        "Il colpo finale scarica l'Ira: più Impeto, più male.",
+        'Il colpo finale fa esplodere i segni che hai lasciato.',
       ],
     },
     ombra: {
@@ -38,21 +38,21 @@ export const PRESENTAZIONI = {
       motto: 'Due mani vuote e nessuna fretta di riempirle.',
       ruolo: 'Danno in mischia',
       passo: 3,
-      testo: 'Le mani bastano. Un balzo ti porta addosso al nemico, ogni pugno accende una Sfera e il colpo finale le brucia tutte. Nessuno colpisce più in fretta: ci vuole orecchio, più che forza, e quando perdi il tempo lo senti dal silenzio.',
+      testo: 'Le mani bastano. Un balzo ti porta addosso al nemico, ogni pugno gli lascia addosso una brace e il colpo finale le fa divampare tutte. Nessuno colpisce più in fretta: chi alterna pugni e calci arriva a cinque prima di chiunque.',
       come: [
         'Calcio Volante: chi sta lontano ci resta per poco.',
-        'Pugno di Ferro per le Sfere, Calcio della Gru sui gruppi.',
-        'Cinque Sfere accese, poi il colpo finale. Non prima.',
+        'Pugno di Ferro su uno, Calcio della Gru sui gruppi: ogni colpo, un segno.',
+        'Cinque segni, poi il colpo finale. Non prima.',
       ],
     },
     mistico: {
       motto: 'Il cielo è lontano. Per fortuna, anche i nemici.',
       ruolo: 'Magia o cure',
       passo: 2,
-      testo: 'Stelle in mano, nemici a venti passi. Dardi e sfere partono anche camminando e, a Cariche piene, il colpo finale non si fa aspettare. Hai meno vita di tutti: il Passo di Luce serve a non farti trovare dove ti cercano.',
+      testo: 'Stelle in mano, nemici a venti passi. Dardi e sfere partono anche camminando e restano appesi al nemico: quando sono cinque, il colpo finale glieli fa cadere addosso. Hai meno vita di tutti: il Passo di Luce serve a non farti trovare dove ti cercano.',
       come: [
-        'Dardo di Luce: una Carica a colpo, anche camminando.',
-        'Sfera Celeste: tanti nemici, un lancio solo.',
+        'Dardo di Luce: una stella a colpo, anche camminando.',
+        'Sfera Celeste: una stella a testa, un lancio solo.',
         'Passo di Luce: dieci metri più in là, in un lampo.',
       ],
     },
@@ -60,14 +60,14 @@ export const PRESENTAZIONI = {
 
   // id di VIE → una riga (che cosa diventi al livello 5)
   vie: {
-    fulmine: 'Un temporale con la spada: più colpi di fila, più forte cade il fulmine.',
-    montagna: 'I nemici guardano te e gli altri respirano. Sei il muro del gruppo.',
+    fulmine: 'Un temporale con la spada: le scintille saltano da un nemico all\'altro, poi cade il fulmine.',
+    montagna: 'I nemici guardano te e gli altri respirano. Ogni crepa che apri ti fa da scudo.',
     pugnali: 'Lame corte e veleno: ogni Marchio continua a mordere da solo.',
     arco: 'Colpisci da lontano, e oltre gli otto metri le frecce fanno più male.',
-    ferro: 'Cento pugni e un ritmo: se alterni i colpi, pesano di più.',
-    loto: 'Il colpo finale arriva a dieci passi, e ogni volta ti richiude le ferite.',
-    tempesta: 'Fai cadere il cielo sui nemici: a ogni colpo critico, una Carica in più.',
-    benedizione: 'Tieni in piedi il gruppo. Anche i tuoi dardi curano chi sta peggio.',
+    ferro: 'Cento pugni e un ritmo: se alterni i colpi, le braci crescono il doppio.',
+    loto: 'Semini fiori sui nemici. Quando sbocciano, a loro fanno male e a te richiudono le ferite.',
+    tempesta: 'Appendi stelle sopra ai nemici, e poi le fai cadere tutte insieme.',
+    benedizione: 'Tieni in piedi il gruppo: i petali che lasci sui nemici volano da chi curi.',
   },
 
   // id di KINGDOMS → motto (una riga), testo (2-3 frasi). Il dettaglio del borgo è al centro della piazza (Edifici.centro_piazza)
@@ -113,7 +113,7 @@ export const PRESENTAZIONI = {
     "Scrivana Mei: «Avevo chiesto quindici lupi, ne risultano diciassette. Annoto l'entusiasmo.»",
 
     'Ogni tasto si può cambiare. Apri le Impostazioni ({impostazioni}) e cerca «Personalizza i tasti».',
-    'Se un colpo base prende tre nemici insieme si accende la Risonanza, e il colpo finale che segue li raggiunge tutti.',
+    "Il colpo finale fa esplodere i segni del bersaglio, e l'esplosione salta su tutti i vicini che ne hanno. Segnali tutti, poi basta un colpo.",
     "Del giuramento del re restano tre copie, una per regno. Nessuno le ha mai lette una accanto all'altra.",
 
     'Al livello 5 scegli una Via, e non si torna indietro. Leggile tutte e due nelle Abilità ({abilita}) prima di decidere.',
@@ -153,13 +153,15 @@ export const PRESENTAZIONI = {
     "Litania degli officianti ciechi: «Lo abbiamo dato al lago, perché almeno l'acqua non mente.»",
 
     'Una Prova finita in fretta alza il Sigillo anche di tre gradi. Ogni caduta costa cinque secondi, scuse escluse.',
-    "La prossima tecnica si preme quando il colpo arriva: a tempo parte subito, legata a quella di prima. Troppo presto, si inciampa.",
-    "Ogni tecnica presa a tempo tende un filo di luce attorno al nemico. Il colpo finale li chiude tutti: più fili, più male.",
+    "Cinque segni, poi il colpo finale: è sempre critico. Con uno solo l'arma rimbalza, e un po' di Slancio se ne va.",
+    'Chi muore segnato scoppia addosso a chi gli sta vicino. In un branco stretto, il primo che cade non è mai il solo.',
 
     "Vecchio Han: «Battere i tasti a caso? L'ho fatto anch'io, da giovane. Ho rotto tre tamburi e nemmeno un lupo.»",
-    "Quando un nemico carica le zampe attorno a lui diventano d'argento. Interrompilo proprio alla fine, e il colpo torna indietro.",
-    "Un colpo grosso preso in pieno fa perdere il passo. Chi ha uno scudo che regge, o la pelle di pietra, resta in piedi.",
-    "Ogni tecnica premia una situazione più delle altre. Quando c'è, il suo tasto si accende: è il suo varco. Prendilo a tempo.",
-    "Eremita Shou: «Il colpo giusto nel momento sbagliato è un colpo sbagliato. Quello sbagliato nel momento giusto, pure. Riprova.»",
+    'Quando due ali di luce ti si aprono ai lati, guarda la barra: un tasto sta bruciando, e per dieci secondi è gratis.',
+    'Tieni premuto un tasto e la tecnica si ripete da sola. Le dita ringraziano, i nemici meno.',
+
+    "Un colpo grosso preso in pieno fa perdere tutto lo Slancio. Chi ha uno scudo che regge, o la pelle di pietra, resta in piedi.",
+    'Le braci rosse che escono da chi cade sono vita, le altre risorsa. Passaci accanto: ti seguono da sole.',
+    "Eremita Shou: «Chi colpisce subito colpisce poco. Chi aspetta il quinto segno colpisce una volta sola.»",
   ],
 };

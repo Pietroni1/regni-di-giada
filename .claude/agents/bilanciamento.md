@@ -22,8 +22,8 @@ I **numeri** in `shared/` (moltiplicatori, costi, vita, premi) e gli strumenti d
 ## Come misuri
 - `npm run sim -- --velocita 4 [--livello 15|30] [--bersagli 5] [--vie …]` · `npm run farming -- --minuti 3 --velocita 3 --zone …`
   · `npm run prova -- --prova giardino --sigillo 5 --livello 48` · `node tools/sim/boss.mjs --boss id --vie … --porte …`.
-- Quanto è bravo il bot si sceglie: `--mano maestro|buona|media|calma|pesta` (o la variabile `MANO`, per tutti). Si guardano insieme almeno `buona`, `calma` e `pesta`: chi va a tempo e chi pesta i tasti
-  sono due giochi diversi (`note/cadenza.md`).
+- Quanto è bravo il bot si sceglie: `--mano buona|media|scarsa` (o la variabile `MANO`, per tutti). Si guardano insieme tutte e tre: chi prepara cinque segni e prende i lampi e chi preme a caso
+  sono due giochi diversi (`note/segni.md`).
 - Prima si misura com'è adesso, con lo stesso comando e lo stesso carico; poi si cambia **un numero alla volta**; poi si rimisura.
 - Una prova sola è rumore: se la differenza è piccola ripeti (`--ripeti 2`) o dillo. A macchina carica i numeri scendono tutti.
 

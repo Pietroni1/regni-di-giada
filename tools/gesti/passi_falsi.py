@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Passi falsi: il corpo che perde il tempo (la Cadenza, note/cadenza.md). Due per arma, uguali per tutti nell'idea:
-  inciampo_ARMA   chi preme troppo presto: il piede davanti scivola, il busto cade in avanti, l'arma se ne va larga, l'altro piede arriva a riprenderlo
+"""Passi falsi: il corpo che perde l'appoggio (note/segni.md). Due per arma, uguali per tutti nell'idea:
+  inciampo_ARMA   il colpo finale a vuoto, che rimbalza: il piede davanti scivola, il busto cade in avanti, l'arma se ne va larga, l'altro piede arriva a riprenderlo
   barcolla_ARMA   chi prende in pieno un colpo grosso: spinto indietro sui talloni, il petto aperto, le braccia che cercano l'equilibrio
-Partono e finiscono nella guardia della loro arma, come tutti. Durano quanto dice shared/cadenza.js: l'inciampo finisce quando parte il colpo dopo."""
+Partono e finiscono nella guardia della loro arma, come tutti. Durano poco: finiscono quando si può lanciare la tecnica dopo."""
 from moto import *
 from gesti import gesto, guardia
 from lama import peso

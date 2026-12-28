@@ -10,12 +10,7 @@ var _posti: Array = []                        # rettangoli dei nomi già scritti
 var _cartelli: Array = []                       # gli oggetti a terra di questo fotogramma: [entità, punto, riquadro, col filo, in mira]
 var _coperti: Array = []                      # rettangoli dei riquadri fissi: lì sotto i nomi svaniscono
 var numeri: Array = []                        # {p: Vector3, t, c: Color, eta, g, lato, l: larghezza}
-
-
-var _conta := 0                               # la Cadenza di chi gioca (cadenza.gd): quante tecniche a tempo di fila
-var _balzo := 0.0                             # appena cresciuta
-var _persa := {}                              # appena spezzata: { t, eta }: cade e si spegne
-var _conto_a := 0.0                           # quanto si vede
+var catena := {}                              # l'esplosione che corre da un nemico all'altro, tutta in un numero: {p, v, n, c, eta: dall'ultimo scoppio}
 
 
 func _init() -> void:
@@ -63,9 +58,17 @@ func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := ""
 		numeri.pop_front()
 
 
-## Una scritta appena uscita che un'altra rende di troppo.
-func togli(testo: String) -> void:
-	numeri = numeri.filter(func(n: Dictionary) -> bool: return String(n.get("t", "")) != testo or n.eta > 0.3)
+## Un'esplosione che corre in un branco: tutti i suoi colpi in un numero solo, fermo dove è cominciata, che cresce a ogni scoppio; sotto, quanti ne sono saltati.
+## (Uno per colpo erano sessanta cifre una sull'altra.)
+func somma(pos: Vector3, danno: int, quanti: int, colore: Color) -> void:
+	if not Impostazioni.numeri_danno:
+		return
+	if catena.is_empty() or catena.eta > 0.9:
+		catena = {"p": pos, "v": 0, "n": 0, "c": colore, "eta": 0.0}
+	if danno > 0:
+		catena.v += danno
+		catena.eta = 0.0
+	catena.n = maxi(catena.n, quanti)
 
 
 ## L'esperienza guadagnata: più uccisioni in fila si sommano nella stessa scritta, che riparte.
@@ -91,19 +94,10 @@ func _process(dt: float) -> void:
 		numeri[i].eta += dt
 		if numeri[i].eta > 1.1:
 			numeri.remove_at(i)
-	if gioco != null and gioco.cadenza != null:
-		var c: int = gioco.cadenza.conta
-		if c > _conta:
-			_balzo = 1.0
-		elif c == 0 and _conta >= 3 and gioco.cadenza.gelo > 0.0:          # spezzata, non lasciata spegnere
-			_persa = {"t": "×%d" % _conta, "eta": 0.0}
-		_conta = c
-		_balzo = maxf(0.0, _balzo - dt * 5.0)
-		_conto_a = move_toward(_conto_a, 1.0 if _conta >= 2 else 0.0, dt * (8.0 if _conta >= 2 else 4.0))
-		if not _persa.is_empty():
-			_persa.eta += dt
-			if _persa.eta > 0.8:
-				_persa = {}
+	if not catena.is_empty():
+		catena.eta += dt
+		if catena.eta > 1.5:
+			catena = {}
 	queue_redraw()
 
 
@@ -145,7 +139,6 @@ func _draw() -> void:
 		if schermo.has_point(p):
 			_figura(e, v[0], p)
 	_scrivi_cartelli()
-	_scrivi_conto(cam)
 	for n in numeri:
 		var p3: Vector3 = n.p + Vector3(0, n.eta * 1.6, 0)
 		if cam.is_position_behind(p3):
@@ -158,28 +151,31 @@ func _draw() -> void:
 		draw_string_outline(Stile.titoli(), Vector2(-n.l * 0.5, 0), n.t, HORIZONTAL_ALIGNMENT_LEFT, -1, n.m, 7, Color(0.02, 0.012, 0.03, a * 0.92))
 		draw_string(Stile.titoli(), Vector2(-n.l * 0.5, 0), n.t, HORIZONTAL_ALIGNMENT_LEFT, -1, n.m, Color(n.c, a))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not catena.is_empty() and int(catena.v) > 0:
+		_somma(cam)
 
 
-## Quante tecniche a tempo di fila: un numero solo, accanto alla testa di chi gioca (non sopra: lì finisce il nome del nemico). Cresce e si scalda; se si inciampa cade e si spegne.
-func _scrivi_conto(cam: Camera3D) -> void:
-	if (_conto_a <= 0.0 and _persa.is_empty()) or gioco.me.morto:
-		return
-	var p3: Vector3 = gioco.me.cima() + Vector3(0, 0.34, 0)
+func _somma(cam: Camera3D) -> void:
+	var p3: Vector3 = catena.p + Vector3(0, maxf(0.0, catena.eta - 0.5) * 0.7, 0)
 	if cam.is_position_behind(p3):
 		return
-	var lontano := maxf(1.0, cam.global_position.distance_to(p3))
-	var p := (cam.unproject_position(p3) + Vector2(-clampf(560.0 / lontano, 46.0, 96.0), 26.0)).round()
-	if _conta >= 2:
-		var caldo := clampf(_conta / 12.0, 0.0, 1.0)
-		var col := Color(1.0, 0.96, 0.86).lerp(Color(1.0, 0.80, 0.34), caldo).lerp(Color(1.0, 0.50, 0.18), clampf((_conta - 14) / 26.0, 0.0, 1.0))
-		var k := (1.0 + 0.42 * _balzo * _balzo) * (0.82 + 0.18 * caldo)
-		draw_set_transform(p, 0.0, Vector2(k, k))
-		Pezzi.scrivi(self, Vector2.ZERO, "×%d" % _conta, 30, Color(col, _conto_a), 0, Stile.titoli(), 7)
-	if not _persa.is_empty():
-		var q := float(_persa.eta) / 0.8
-		draw_set_transform(p + Vector2(26.0 * q, 130.0 * q * q - 24.0 * q), 0.9 * q, Vector2.ONE)
-		Pezzi.scrivi(self, Vector2.ZERO, String(_persa.t), 30, Color(0.62, 0.66, 0.78, 1.0 - q), 0, Stile.titoli(), 7)
+	var p := cam.unproject_position(p3)
+	p = Vector2(clampf(p.x, 160.0, size.x - 160.0), clampf(p.y, 96.0, size.y - 200.0))          # il branco può essere mezzo fuori dallo schermo: il totale no
+	var f := Stile.titoli()
+	var mis := 34 + mini(int(catena.n), 9) * 2                                                    # più ne saltano, più è grosso
+	var a := clampf((1.5 - catena.eta) / 0.5, 0.0, 1.0)
+	var k := 1.0 + 0.28 * pow(maxf(0.0, 1.0 - catena.eta / 0.14), 2.0)
+	var t := Pezzi.migliaia(int(catena.v))
+	var l := Pezzi.larga(t, mis, f)
+	draw_set_transform(p, 0.0, Vector2(k, k))
+	draw_string_outline(f, Vector2(-l * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, 9, Color(0.02, 0.012, 0.03, a * 0.92))
+	draw_string(f, Vector2(-l * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, Color(catena.c, a))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if int(catena.n) >= 3:
+		var s := "A CATENA ×%d" % int(catena.n)
+		var ls := Pezzi.larga(s, 21, f)
+		draw_string_outline(f, p + Vector2(-ls * 0.5, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 7, Color(0.02, 0.012, 0.03, a * 0.92))
+		draw_string(f, p + Vector2(-ls * 0.5, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(1.0, 0.86, 0.46, a))
 
 
 func _figura(e: Entita, d: float, p: Vector2) -> void:

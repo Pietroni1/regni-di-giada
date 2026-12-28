@@ -2,9 +2,10 @@
 
 Regole del server, kit delle classi, taratura coi bot, gioco in gruppo. Gli effetti che si vedono stanno in `note/effetti.md`.
 
-## La Cadenza (28 dicembre): vale più di tutto quello che segue
-La prossima tecnica si preme **quando il colpo arriva**: a tempo parte subito e fa guadagnare Slancio, presto fa inciampare. Regole, numeri, taratura e insidie in `note/cadenza.md`. Qui sotto,
-dove si dice che lo Slancio cresce a ogni colpo a segno, non è più vero: lo guadagna solo chi va a tempo, i colpi a segno lo tengono acceso.
+## I segni (28 dicembre): valgono più di tutto quello che segue
+Tutte le classi hanno lo schema a Marchi dell'Ombra, ognuna a modo suo: i colpi base lasciano segni sul nemico, il finale li fa esplodere, chi muore segnato scoppia. Regole, numeri, taratura e insidie in
+`note/segni.md`. Punti di classe, Concentrazione e Risonanza **non ci sono più**; lo Slancio non lo danno i colpi ma i finali ben preparati e i lampi. Qui sotto, la storia di come ci si è arrivati e quello
+che resta vero (auree, Risvegli, Suprema nella rotazione, ritmo dei colpi, gruppo).
 
 ## Sistema di combattimento (in corso)
 Linea voluta dall'autore: generare risorsa in modo dinamico e scaricarla in tecniche epiche, quasi incantesimi; gioco
@@ -281,6 +282,6 @@ normali sono circa il 40% in meno (col bastone fino al 20%). Sostituisce i numer
   scudo né cure contro il Colosso, troppo capricciosa per dirlo (64 scontri per parte: mediana 178 → 189 s, scontri oltre 350 s 4 → 8).
   Il colpo grosso spreca di più sull'ultimo mostro: ci perde soprattutto l'Arco (−2,5% di esperienza).
 - Prova: `node tools/prove/ritmo.mjs [porta]` (72 verifiche, 30 s), da rifare quando si toccano intervalli, tempo globale o quel che rende un colpo.
-- **La tecnica premuta mentre un'altra è in corso va in coda sul server** (`premi` in `server/cadenza.js`, dal 28 dicembre) e parte al millesimo, anche alla fine di un lancio. Prima la
-  teneva il client fino al `castend`, e il viaggio della rete si perdeva a ogni colpo. L'attacco normale si ferma 130 ms prima di un lancio (`Cadenza.sta_per_lanciare`), sennò il server lo
+- **La tecnica premuta mentre un'altra è in corso va in coda sul server** (`accoda` in `server/segni.js`, dal 28 dicembre) e parte al millesimo, anche alla fine di un lancio. Prima la
+  teneva il client fino al `castend`, e il viaggio della rete si perdeva a ogni colpo. L'attacco normale si ferma 130 ms prima di un lancio (`Combattimento.sta_per_lanciare`), sennò il server lo
   rifiuta e il giro è perso.

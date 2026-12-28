@@ -8,8 +8,8 @@ extends Node3D
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
 ## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
-## `corde@4`, `chiusa@4`, `rotta@4`, `contrattempo`, `varco` (la Cadenza, con --segno=1): i fili di quattro colpi a tempo, la serie che si chiude, l'inciampo, il colpo rivoltato, quello preso
-## nella situazione giusta.
+## I segni (segni.gd, scoppi.gd), col tipo (taglio statica crepa marchio brace seme stella petalo): `segni@tipo@quanti` addosso ai fantocci; `boato@tipo@quanti` il finale li fa esplodere e corre
+## dall'uno all'altro; `morto@tipo@quanti` il primo cade e scoppia; `ali@tipo` il lampo acceso ai lati di chi gioca (con --io=1).
 ## `bottino@spada_45.3.2+ginseng_g.0`: oggetti a terra (id.rarità.potenziamento), in file da `--colonne` a `--passo` metri. Con `--salta=1` balzano fuori dal bersaglio, con `--presi=2.5` dopo quei
 ## secondi li raccoglie chi gioca; senza, restano soli sull'erba e le figure si tolgono.
 ## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
@@ -124,8 +124,8 @@ func _regia() -> void:
 		if id == "bottino":
 			await _bottino(voce, tempi, cartella)
 			continue
-		if id in ["corde", "chiusa", "rotta", "contrattempo", "varco"]:
-			await _cadenza(voce, id, int(voce.get_slice("@", 1)) if voce.contains("@") else 4, tempi, cartella)
+		if id in ["segni", "boato", "morto", "ali"]:
+			await _segni(voce, id, voce.get_slice("@", 1), int(voce.get_slice("@", 2)) if voce.count("@") > 1 else 5, tempi, cartella)
 			continue
 		if id in ["talismani", "onda", "livello"]:
 			await _mattone(id, float(voce.get_slice("@", 1)) if voce.contains("@") else 2.4, tempi, cartella)
@@ -188,6 +188,59 @@ func _regia() -> void:
 	get_tree().quit()
 
 
+## Quello che serve ad AliLampo di chi gioca.
+class Finto:
+	var me: Entita
+	var cam: Camera3D
+	var fx: Effetti
+
+
+## I segni senza partita: si posano, poi succede quello che si chiede. I tempi delle foto contano da lì.
+func _segni(voce: String, che: String, tipo: String, quanti: int, tempi: Array, cartella: String) -> void:
+	var ali: AliLampo = null
+	if che == "ali":
+		var g := Finto.new()
+		g.me = _io
+		g.cam = _cam
+		g.fx = fx
+		ali = AliLampo.new()
+		ali.gioco = g
+		add_child(ali)
+		ali.accendi(true, tipo)
+	else:
+		for b: Entita in _bersagli:
+			b.segni(1, tipo, quanti, 20000.0, true)
+		if che != "segni":
+			await get_tree().create_timer(0.7).timeout
+			if che == "boato":
+				var prima: Entita = null
+				for i in range(_bersagli.size()):
+					var b: Entita = _bersagli[i]
+					fx._dopo(0.085 * i, func() -> void:
+						if prima != null:
+							Scoppi.salto(fx, tipo, prima.petto(), b.petto())
+						b.segni(1, tipo, 0, 0.0, true)
+						Scoppi.boato(fx, tipo, b.petto(), b.global_position, quanti, b.raggio, false))
+					prima = b
+			else:
+				var m: Entita = _bersagli[0]
+				m.spinta = Vector3(0.6, 0, 2.0)
+				m.morto = true
+				m.cadi()
+				fx._dopo(0.17, Scoppi.morto.bind(fx, tipo, m.global_position, m.alta(), quanti, 4.5))
+	var passato := 0.0
+	for t: float in tempi:
+		await get_tree().create_timer(maxf(0.01, t - passato)).timeout
+		passato = t
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, voce.replace("@", "-"), int(round(t * 1000.0))])
+	await get_tree().create_timer(1.2).timeout
+	for b: Entita in _bersagli:
+		b.segni(1, tipo, 0, 0.0, true)
+	if ali != null:
+		ali.queue_free()
+
+
 ## Un mattone solo degli effetti, attorno a chi gioca: per guardarlo da vicino.
 func _mattone(id: String, raggio: float, tempi: Array, cartella: String) -> void:
 	var tinta := Color(String(_arg.get("tinta", "ffd070")))
@@ -202,41 +255,6 @@ func _mattone(id: String, raggio: float, tempi: Array, cartella: String) -> void
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, id, int(round(t * 1000.0))])
 	await get_tree().create_timer(1.2).timeout
-
-
-## La Cadenza (cadenza.gd) senza partita: le note si tendono una dopo l'altra, poi succede quello che si chiede. I tempi delle foto contano da lì.
-func _cadenza(voce: String, id: String, note: int, tempi: Array, cartella: String) -> void:
-	var su: Entita = _bersagli[0]
-	_io.guarda(su)
-	if _segno != null:
-		_segno.colora(Pezzi.PUNTI.get(String(_arg.get("classe", "lama")), Color(1.0, 0.8, 0.4)))
-		if not id in ["contrattempo", "varco"]:
-			for k in range(note):
-				_segno.tendi(k + 1, k % 2 == 1)
-				if k < note - 1 or id != "corde":
-					await get_tree().create_timer(0.3).timeout
-	match id:
-		"chiusa":
-			if _segno != null:                       # come nel gioco: il finale è partito, e la frase nuova comincia prima che arrivi
-				_segno.in_sospeso()
-				_segno.tendi(1, true)
-				_segno.pizzica()
-			get_tree().create_timer(0.09).timeout.connect(fx.chiusa.bind(_io, su, note))
-		"rotta":
-			if _segno != null:
-				_segno.spezza()
-			fx.inciampo(_io)
-			if _io.corpo != null:
-				_io.corpo.inciampa(false)
-		"contrattempo": fx.contrattempo(_io, su)
-		"varco": fx.varco(_io, su)
-	var passato := 0.0
-	for t: float in tempi:
-		await get_tree().create_timer(maxf(0.01, t - passato)).timeout
-		passato = t
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, voce.replace("@", "-"), int(round(t * 1000.0))])
-	await get_tree().create_timer(1.6).timeout
 
 
 func _bottino(voce: String, tempi: Array, cartella: String) -> void:

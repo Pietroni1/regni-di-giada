@@ -70,10 +70,7 @@ istante; `ARRIVO` e `ARRIVO_ARCO`: il primo numero è quando il colpo prende il 
 `effetti.gd` (le figure). Il gioco fa partire la regia con un ritardo: **`ritardo = segni[0] − ARRIVO[id][0]`** (se non c'è in ARRIVO: −0,15), mai sotto zero. Perciò
 ogni cosa della regia si vede a `ritardo + il suo istante`: il gesto deve averla lì. Le tecniche a ondate (`waves`, `waveGap` in `shared/data.js`) colpiscono a
 `segni[0] + k × waveGap`: si mettono tutte in `segni` e il corpo dà un impulso a ognuna. Con l'arco e con i dardi `segni[0]` è quando parte il proiettile.
-**Il server conosce questi istanti**: `segni` e `libero` dei gesti d'attacco (e degli scatti) sono ricopiati in `shared/cadenza.js` (`TEMPI`, `TEMPI_ARCO`, `TEMPI_SCATTO`), perché chi gioca è
-giudicato su quando il colpo arriva. Cambiandone uno si ricopia lì, si rifà `npm run godot:dati` e `node tools/prove/cadenza.mjs` dice se torna tutto.
-**Gli scatti** (`carica`, `calcio_volante`…): il gioco porta il corpo dal punto di partenza al bersaglio in 0,22 s da quando comincia il gesto; il gesto resta sul
-posto e disegna chi si lancia. I teletrasporti (`passo_ombra`, `passo_luce`) spostano subito: il gesto è di chi ricompare.
+**Il client conosce questi istanti** da `godot/dati/gesti.json` (`segni`, `libero`): effetti, suoni, numeri e scoppi dei segni aspettano che il colpo arrivi. Con lo Slancio il gesto va fino a 1,35 volte più svelto.
 
 ## Che cosa rende buono un gesto
 - **La carica si legge**: 0,2-0,35 s in cui il corpo si torce dalla parte opposta, il peso va indietro, l'arma arriva più lontano possibile. Poi un colpo di un

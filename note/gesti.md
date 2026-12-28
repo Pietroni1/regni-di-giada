@@ -65,7 +65,7 @@ I mostri con un'arma lunga: `asta_1…2` (e `asta_1_lungo`), `falce_1…3`, `mag
 - Si guardano col banco: `tools/banco/scena.sh prova_gesti` (a piedi, `--corsa=1`, `--sella=20`), poi nel gioco vero.
 
 ## Passi falsi (28 dicembre)
-`inciampo_*` e `barcolla_*`, uno per arma (`tools/gesti/passi_falsi.py`), per la Cadenza (`note/cadenza.md`). Si gioca guardando le spalle: un busto che si china in avanti da lì non si vede.
+`inciampo_*` e `barcolla_*`, uno per arma (`tools/gesti/passi_falsi.py`), per chi scarica a vuoto e per chi si prende un colpo grosso (`note/segni.md`). Si gioca guardando le spalle: un busto che si china in avanti da lì non si vede.
 Si legge quello che si sposta **di lato** e scende: piega −27°, bacino giù di 0,29, l'arma larga che tira verso terra.
 
 ## Bestie

@@ -765,7 +765,7 @@ func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
 	Equip.aura_armatura(self, bu, br, _tipo_arma)
 
 
-## Quanto è dentro alla Cadenza chi combatte (0-1): la scia dell'arma resta più a lungo nell'aria e prende il colore della classe `c`.
+## Quanto Slancio ha chi combatte (0-1): la scia dell'arma resta più a lungo nell'aria e prende il colore della classe `c`.
 func slancio(q: float, c: Color) -> void:
 	for sc: Equip.Scia in _scie:
 		if not sc.has_meta("sua"):
@@ -1345,7 +1345,7 @@ func gesto_di(id: String) -> String:
 
 
 ## Fa il gesto di una tecnica; se non ne ha uno suo, uno dell'attacco normale (`colpo`) o quello del lancio.
-## `ve`: chi va a tempo (cadenza.gd) la fa più svelta, legata a quella di prima.
+## `ve`: con lo Slancio va più svelta (server/segni.js, `velocitaGesto`).
 func tecnica(id: String, colpo: bool, ve := 1.0) -> void:
 	var g := gesto_di(id)
 	if g != "":
@@ -1365,7 +1365,7 @@ func ritardo(id: String, arriva: float, ve := 1.0) -> float:
 	return maxf(0.0, Gesti.segno(g) / ve - arriva) if g != "" else 0.0
 
 
-## Ha perso il passo (premuto troppo presto), o l'ha preso una botta (`botta`): il corpo cede un istante e si riprende. Finché dura l'attacco
+## Il colpo finale è rimbalzato (a vuoto), o l'ha preso una botta (`botta`): il corpo cede un istante e si riprende. Finché dura l'attacco
 ## normale non fa il suo gesto.
 func inciampa(botta := false) -> void:
 	if morto or player == null:

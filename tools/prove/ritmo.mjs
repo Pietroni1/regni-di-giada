@@ -5,7 +5,7 @@
 //    globale, lanci, e quel che rendono al secondo a ogni Rapidità (danno, Postura, cure, risorsa, Suprema);
 //  · seconda parte, un server vero con un database temporaneo: il primo colpo parte subito, chi manda attacchi troppo presto
 //    non guadagna niente, chi rispetta i tempi non perde un colpo, il client riceve `aspd` e `gcd` giusti.
-// Lo Slancio e il tempo delle premute hanno la loro prova: tools/prove/cadenza.mjs. Qui le tecniche partono senza `c`, a tempo globale intero.
+// Lo Slancio (che accorcia davvero il tempo globale), la coda e i segni hanno la loro prova: tools/prove/segni.mjs. Qui si parte sempre a tacche spente.
 // Uso: node tools/prove/ritmo.mjs [porta]   (predefinita 3986)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -120,7 +120,7 @@ for (const [wt, [cls, nome]] of Object.entries(ARMI)) {
   via(p);
 }
 {
-  // le tacche le guadagna chi preme a tempo (cadenza.mjs); un attacco normale non ne dà, ma tiene accese quelle che ci sono
+  // le tacche le danno i finali ben preparati e i lampi (segni.mjs); un attacco normale non ne dà, ma tiene accese quelle che ci sono
   const p = eroe('lama', armaDi('sword'), { dex: 0 });
   Math.random = () => 0.999;
   for (let i = 0; i < 4; i++) { mondo.onAttack(p, fantoccio.id); adesso += p.aspd; }
@@ -144,9 +144,9 @@ function ripeti(cls, wt, sid, fretta, viaPg, giri = 30, caso = 0.999) {
   for (let i = 0; i < giri; i++) {
     senzaTacche(p);
     const pronta = SKILLS[sid].sup ? 0 : adesso + 600000;          // la Suprema: ancora lontana, per vedere quanto si avvicina
-    p.res = p.rmax; p.pts = 0; p.cds = {}; p.buffs = []; p.supAt = pronta; p.hp = 1;
-    // il fantoccio torna ogni volta come nuovo: Marchi, veleni e soprattutto lo Squilibrio cambierebbero il danno
-    Object.assign(fantoccio, { marchi: {}, dots: [], post: fantoccio.postMax, squil: false, squilUntil: 0 });
+    p.res = p.rmax; p.cds = {}; p.coda = null; p.lampoConta = 0; p.buffs = []; p.supAt = pronta; p.hp = 1;
+    // il fantoccio torna ogni volta come nuovo: segni, veleni e soprattutto lo Squilibrio cambierebbero il danno (due segni: il finale non è a vuoto)
+    Object.assign(fantoccio, { segni: SKILLS[sid].finale ? { [p.id]: { n: 2, until: adesso + 1e6 } } : {}, dots: [], post: fantoccio.postMax, squil: false, squilUntil: 0 });
     const t0 = adesso;
     mondo.onSkill(p, sid, fantoccio.id);
     if (!SKILLS[sid].offgcd) gcd = Math.min(gcd, p.gcdUntil - t0);
@@ -168,8 +168,8 @@ for (const [cls, wt, sid] of [['lama', 'sword', 'squarcio'], ['ombra', 'daggers'
   const scarti = r.map((x, i) => x.dps / r[0].dps / Math.min(1 + FRETTE[i] / 100, base / GCD_PIENO_MS) - 1);
   verifica(`${SKILLS[sid].name}: danno al secondo come se la Rapidità accorciasse ancora`, scarti.every((s) => Math.abs(s) < 0.012), `scarto massimo ${(Math.max(...scarti.map(Math.abs)) * 100).toFixed(2)}%`);
   if (SKILLS[sid].cost) verifica(`${SKILLS[sid].name}: lo stesso per la Postura tolta`, r[0].postura > 0 && r.every((x, i) => vicino(x.postura / r[0].postura, Math.min(1 + FRETTE[i] / 100, base / GCD_PIENO_MS), 0.005)));
-  verifica(`${SKILLS[sid].name}: tempo globale mai sotto ${GCD_MIN_MS} ms`, r.every((x) => x.gcd >= GCD_MIN_MS) && r[0].gcd === GCD_MS && r.at(-1).gcd === GCD_MIN_MS, r.map((x) => x.gcd).join(' '));
-  if (SKILLS[sid].cast) verifica(`${SKILLS[sid].name}: il lancio non finisce prima del tempo globale`, r.every((x) => x.lancio >= x.gcd) && r[0].lancio === SKILLS[sid].cast * 1000, r.map((x) => x.lancio).join(' '));
+  verifica(`${SKILLS[sid].name}: tempo globale mai sotto ${GCD_MIN_MS} ms`, r.every((x) => x.gcd >= GCD_MIN_MS) && r[0].gcd === base && r.at(-1).gcd === GCD_MIN_MS, r.map((x) => x.gcd).join(' '));
+  if (SKILLS[sid].cast) verifica(`${SKILLS[sid].name}: il lancio finisce un soffio prima che si possa ripartire`, r.every((x) => x.gcd - x.lancio === 130) && r[0].gcd === SKILLS[sid].cast * 1000, r.map((x) => `${x.lancio}/${x.gcd}`).join(' '));
 }
 {
   const r = FRETTE.map((h) => ripeti('mistico', 'staff', 'tocco_curativo', h, 'benedizione').cure);
@@ -183,10 +183,7 @@ for (const [cls, wt, sid] of [['lama', 'sword', 'squarcio'], ['ombra', 'daggers'
 }
 {
   const r = FRETTE.map((h) => ripeti('monaco', 'fists', 'vortice_interiore', h, 'loto'));
-  verifica('i finali avvicinano la Suprema (e curano il Loto) allo stesso ritmo di prima', comePrima(r, 'suprema', 'vortice_interiore') && comePrima(r, 'cure', 'vortice_interiore'), `${r.map((x) => x.suprema.toFixed(2)).join(' ')} secondi al secondo`);
-  // un'Occasione ogni tanto: la probabilità va a peso (Ombra, senza andare a tempo: dal 5% al 6%)
-  const [lento, svelto] = [0, 60].map((h) => ripeti('ombra', 'daggers', 'colpo_rapido', h, null, 5, 0.055).occasioni);
-  verifica('le Occasioni restano altrettante: a colpi più radi, un po\' più probabili', lento === 0 && svelto === 5);
+  verifica('i finali avvicinano la Suprema allo stesso ritmo di prima', comePrima(r, 'suprema', 'vortice_interiore'), `${r.map((x) => x.suprema.toFixed(2)).join(' ')} secondi al secondo`);
 }
 for (const [cls, wt, sid, viaPg] of [['lama', 'sword', 'carica', null], ['lama', 'sword', 'giudizio_tuoni', null], ['ombra', 'daggers', 'danza_lame', 'pugnali']]) {
   const [a, b] = [0, 60].map((h) => ripeti(cls, wt, sid, h, viaPg, 6).colpo);
@@ -282,15 +279,16 @@ try {
   t0 = performance.now();
   for (let i = 0; i < 9; i++) {
     mistico.chat('/risorsa');
-    if (i === 3) mistico.chat('/cadenza 9');                       // Slancio pieno: +15% di Rapidità
+    if (i === 3) mistico.chat('/slancio 5');                       // Slancio pieno: +15% di Rapidità, e il tempo globale più corto
     const da = performance.now();
     mistico.manda({ t: 'skill', s: 'dardo_luce', id: mistico.bersaglio.id });
     await mistico.finche(() => mistico.log.some((m) => m.t === 'cd' && m.s === 'dardo_luce' && m.q > da));
     await attesa(60);
   }
   const lanci = mistico.log.filter((m) => m.t === 'cast' && m.q >= t0);
-  verifica('il lancio del Mistico dura almeno quanto il tempo globale', lanci.length === 9 && lanci.every((m) => m.ms >= m.gcd && m.ms >= GCD_MIN_MS) && lanci.at(-1).ms === GCD_MIN_MS, lanci.map((m) => m.ms).join(' '));
-  verifica('con lo Slancio pieno il tempo globale si ferma al minimo', mistico.minGcd === GCD_MIN_MS, `${mistico.minGcd} ms`);
+  const pieno = Math.round(GCD_MIN_MS * (1 - SLANCIO.max * SLANCIO.passoPct / 100));
+  verifica('il lancio del Mistico finisce un soffio prima del tempo globale: la luce fa in tempo a partire', lanci.length === 9 && lanci.every((m) => m.gcd - m.ms > 90 && m.gcd - m.ms < 170), lanci.map((m) => `${m.ms}/${m.gcd}`).join(' '));
+  verifica('con lo Slancio pieno il tempo globale si ferma al suo minimo', lanci.at(-1).gcd === pieno, `${lanci.at(-1).gcd} ms`);
 } catch (e) { verifica('la prova col server arriva in fondo', false, e.message); }
 
 server.removeAllListeners('exit');

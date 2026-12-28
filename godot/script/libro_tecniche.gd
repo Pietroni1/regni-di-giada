@@ -186,12 +186,6 @@ static func scheda(sid: String, liv: int, g, tasto := "") -> Control:
 		var u := "  ·  ".join(PackedStringArray(num))
 		righe.append([u.left(1).to_upper() + u.substr(1), Stile.ORO])
 	righe.append([String(sk.get("desc", "")), Stile.TESTO])
-	if sk.has("premia"):                       # il suo varco (shared/cadenza.js): la situazione in cui, presa a tempo, vale di più
-		var C: Dictionary = Dati.gioco.CADENZA
-		var che := "a tempo, un punto in più" if String(sk.get("ruolo", "")) == "accumulo" else ("a tempo, il %d%% in più" % int(C.varcoFinale) if sk.get("finale", false) else "a tempo, torna prima")
-		if sk.get("interrupt", false):
-			che = "il colpo torna a chi lo dava"
-		righe.append(["Il suo varco: %s (%s)." % [Dati.gioco.VARCHI[sk.premia].dice, che], Stile.ORO])
 	if sk.get("mult") is Array and String(sk.get("type", "")) != "buff":
 		var m := Dati.valore(sk.mult, maxi(liv, 1))
 		var base := float(io.get("matk" if String(sk.get("dmg", "")) == "magic" else "atk", 0))
@@ -199,9 +193,14 @@ static func scheda(sid: String, liv: int, g, tasto := "") -> Control:
 			base = maxf(float(io.get("atk", 0)), float(io.get("matk", 0)))
 		var volte := int(sk.get("waves", 1))
 		righe.append(["Danni: %d%% dell'attacco%s%s" % [roundi(m * 100.0), " per %d ondate" % volte if volte > 1 else "", ", circa %s" % Pezzi.migliaia(roundi(m * base * volte)) if base > 0.0 else ""], Stile.TESTO_2])
-	if sk.get("finale", false) and not sk.has("esplode"):
-		var C: Dictionary = Dati.gioco.COMBAT
-		righe.append("+%d%% per ogni punto di %s; con la Risonanza prende tutti i nemici vicini al %d%%." % [int(C.concPct), Dati.CLASSES.get(String(sk.get("cls", "")), {}).get("pts", {}).get("name", "Concentrazione"), int(C.risPct)])
+	if sk.has("esplode") and not (sk.esplode as Dictionary).get("cura", false):
+		var S: Dictionary = Dati.gioco.SEGNI
+		righe.append("L'esplosione salta sui nemici segnati entro %d metri, uno dopo l'altro, al %d%%. Con %s segno o nessuno è a vuoto." % [int(S.raggio), int(S.catena), "un" if int(S.vuoto) == 1 else str(int(S.vuoto))])
+	var la: Dictionary = Dati.gioco.LAMPI.get(String(io.get("via", "")) if io.get("via") != null else "", {})          # il lampo della Via, sotto la tecnica che accende
+	var bl: Dictionary = Dati.BUFFS.get(String(la.get("buff", "")), {})
+	if (bl.get("free", []) as Array).has(sid) or (bl.get("instant", []) as Array).has(sid):
+		righe.append(["%s: %s" % [bl.name, String(bl.desc)], Stile.ORO])
+		righe.append(["Arriva %s." % String(la.quando), Stile.TESTO_2])
 	if sk.get("scatto", false):
 		righe.append("Ogni uccisione ne accorcia la ricarica di %d secondi." % int(Dati.gioco.SERIE.scattoS))
 	if sk.get("sup", false):
@@ -303,10 +302,8 @@ class Voce:
 		var nome_ruolo := "Tecnica Suprema" if sk.get("sup", false) else ("In sella" if cavallo else String(Hud.NOMI_RUOLO.get(ruolo, "Tecnica")))
 		r.add_child(Stile.una_riga(nome_ruolo, 15, col.lerp(Color.WHITE, 0.30) if _aperta else Stile.TESTO_3))
 		var corta := LibroTecniche.breve(sk)
-		var d := Stile.testo_breve(corta if _aperta else ("Si impara col destriero al livello %d." % int(sk.get("hlvl", 1)) if cavallo else "Si impara al livello %d." % int(sk.get("lvl", 1))), 15, Stile.TESTO_2 if _aperta else Stile.TESTO_3, 1 if _aperta and sk.has("premia") else 2, -1)
+		var d := Stile.testo_breve(corta if _aperta else ("Si impara col destriero al livello %d." % int(sk.get("hlvl", 1)) if cavallo else "Si impara al livello %d." % int(sk.get("lvl", 1))), 15, Stile.TESTO_2 if _aperta else Stile.TESTO_3, 2, -1)
 		c.add_child(d)
-		if _aperta and sk.has("premia"):          # la situazione che premia: conta più della seconda riga
-			c.add_child(Stile.testo_breve("Varco: " + String(Dati.gioco.VARCHI[sk.premia].nome), 15, Stile.ORO, 1, -1))
 		if _aperta and not cavallo:
 			var q := Stile.colonna(2)
 			q.alignment = BoxContainer.ALIGNMENT_CENTER

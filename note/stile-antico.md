@@ -27,8 +27,8 @@ stanze e ornamenti sono nostri.
 - Lo strato di un `sampler2DArray` è già un numero intero: con `+ 0.5` ogni materia prendeva quella accanto.
 - Le foto senza scheda video (`--rendering-method mobile` con SwiftShader) danno stanze e figure giuste, ma non la nebbia volumetrica né i tempi.
 
-- **Quello che si aggiunge al combattimento si guarda anche qui**: corde, zampe, loto e rigo della Cadenza (`note/cadenza.md`) reggono la traduzione così come sono; i colori pallidi diventano beige,
-  quindi l'oro parte più carico.
+- **Quello che si aggiunge al combattimento si guarda anche qui**: segni, scoppi e ali del lampo (`note/segni.md`) reggono la traduzione così come sono, perché sono corpi pieni; i colori pallidi diventano beige,
+  quelli puri restano. `scena.sh prova_fx … --antico=1 --x=4000 --z=4032` li mostra nella Rotonda.
 
 ## Se piace
 Restano da fare le altre Prove, il mondo aperto, l'interfaccia, i mostri con texture loro. Se non piace: il ramo si lascia, `prova-dark-fantasy` non ne sa niente.

@@ -44,9 +44,9 @@ tempi. L'altro modo, per due client che riprendono insieme, è rallentare l'orol
 (`SRV_ENV="SIM_VELOCITA=0.055" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100`): va tarato a mano, e se il server corre più del client
 i colpi si vedono in anticipo.
 
-**La Cadenza** (`note/cadenza.md`): `batti p squarcio squarcio lama_tuono` preme le tecniche una dietro l'altra al momento detto (`p` preciso, `t` a tempo, `x` presto, `l` tardi) e scrive nel
-registro giudizio, frase e passo; `interrompi carica nome 250` aspetta che il bersaglio lanci e interrompe quando mancano 250 ms (sotto i 450 è un contrattempo; nome `-` = niente foto); `contro carica 250` fa lo
-stesso senza fermare il copione, così il contrattempo cade in mezzo a una frase;
+**Combattere dal copione** (`note/segni.md`): `combatti 8` gioca da sé per otto secondi (segna, scarica quando è ora, prende i lampi, passa al nemico più vicino) e `combatti_via 8` lo fa senza fermare il copione,
+così intanto si fotografa o si riprende; `tieni squarcio 5` è il tasto tenuto premuto, `premi 49 per=5` lo tiene giù davvero; `tecniche 1` scrive nel registro ogni tecnica coi segni, lo Slancio, il lampo;
+`interrompi carica nome 250` aspetta che il bersaglio lanci e interrompe quando mancano 250 ms (nome `-` = niente foto).
 `seleziona Guardiano dei Sigilli` sceglie per nome chi è più vicino. Per arrivare in fretta: `ARGS="--cieco=1"` e `vedi` quando si vuole cominciare a disegnare.
 
 **Suoni**: `suoni 1` nel copione scrive nel registro ogni suono di combattimento (quando, quale, quanto forte, da dove); `nastro nome` …

@@ -7,7 +7,7 @@ extends Node3D
 ##     [--icone=tecniche|oggetti|emblemi]   la tavola di tutte le icone disegnate da codice, col loro nome
 ##     [--tempi=1]     quanto costa l'interfaccia a ogni fotogramma (µs, media su 120 fotogrammi, scontro col gruppo)
 ## Stati (si sommano): pace scontro pronto lancio boss furia gruppo prova arena morto livello zona invito avviso sella chat vuoto
-## muto · ritmo varco spezzata (la Cadenza: i tasti nell'istante giusto, un varco aperto, tutto perso). Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
+## muto · segni lampo (cinque segni sul bersaglio; il lampo della Via acceso). Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
 ## imprese onori · diario missione · amici scambio deposito tasti quantita · mappa.
 ## In fondo a ogni prova: il copione può aggiungere `--topo=x,y` (il puntatore sopra un punto: descrizioni e tasti accesi).
 
@@ -119,9 +119,9 @@ func _monta(stati: String, mostra: String) -> void:
 	g.cam = Camera3D.new()
 	g.cam.fov = 60.0
 	g.add_child(g.cam)
-	g.cadenza = Cadenza.new()
-	g.cadenza.gioco = g
-	g.add_child(g.cadenza)
+	g.combattimento = Combattimento.new()
+	g.combattimento.gioco = g
+	g.add_child(g.combattimento)
 	g.hud = Hud.new()
 	g.hud.gioco = g
 	g.add_child(g.hud)
@@ -204,7 +204,7 @@ func _io() -> Dictionary:
 	qb.append({"k": "i", "id": "ginseng_g"})
 	qb.append({"k": "i", "id": "loto_g"} if g.classe == "mistico" else null)
 	var ora := g.ora()
-	return {"lvl": 48, "exp": 341250, "need": 912400, "hp": 2890, "mhp": 3445, "res": 62 if rt != "mana" else 1240, "rmax": 100 if rt != "mana" else 1900, "rt": rt, "pts": 3, "sl": 4, "su": 60,
+	return {"lvl": 48, "exp": 341250, "need": 912400, "hp": 2890, "mhp": 3445, "res": 62 if rt != "mana" else 1240, "rmax": 100 if rt != "mana" else 1900, "rt": rt, "sl": 4, "su": 60,
 			"sums": 9000, "_su_t": ora, "_se_t": ora, "_t": ora, "se": 0, "shield": 0, "atk": 812, "matk": 94, "def": 368, "crit": 18.4, "ev": 6.2, "haste": 12, "dmgPct": 14, "spd": 6.4, "range": 2.6,
 			"sp": 3, "kp": 2, "st": {"vit": 38, "str": 96, "dex": 21, "int": 6}, "via": via, "sk": tecniche, "tael": 128450, "qb": qb,
 			"buffs": [{"b": {"lama": "grido_guerra", "ombra": "velo_ombra", "monaco": "respiro_drago", "mistico": "benedizione_astri"}[g.classe], "ms": 1e11}, {"b": "ben_riposato", "ms": 754000}, {"b": "favore_santuario", "ms": 1310000}],
@@ -268,19 +268,14 @@ func _stato(s: String) -> void:
 	var m := g.me
 	var ora := g.ora()
 	match s:
-		"ritmo", "varco", "spezzata":          # dopo «scontro»: il colpo in corso arriva proprio adesso
-			var c := g.cadenza
-			c.conta = 12
-			g.fermo = ora
-			c.b = {"da": ora - 370.0, "segno": 370.0, "svelto": 711.0, "pieno": 900.0, "quasi": 74.0, "onde": 0, "prima": 130.0, "sid": "squarcio"}
-			if s == "varco" and g.bersaglio != null:          # il nemico carica un colpo ed è squilibrato: si accendono i tasti che lo premiano
-				g.lanci_nemici[g.bersaglio.id] = {"nome": "Ululato del Branco", "fine": ora + 1600.0, "durata": 2400.0}
-				g.effetti_bersagli[g.bersaglio.id] = {"__squilibrato": ora + 2500.0}
-			elif s == "spezzata":
-				await get_tree().create_timer(0.3).timeout
-				c.gelo = 1.0
-				c.conta = 0
-				c.b = {}
+		"segni", "lampo":                      # dopo «scontro»: il bersaglio ha cinque segni, il finale è pronto; col lampo il suo tasto brucia
+			if g.bersaglio != null:
+				g.combattimento.miei[g.bersaglio.id] = {"n": 5 if s == "segni" else 3, "fine": ora + 60000.0}
+			if s == "lampo":
+				var la: Dictionary = Dati.gioco.LAMPI.get(String(g.io.get("via", "")), Dati.gioco.LAMPI.get(g.classe, {}))
+				g.io.buffs.append({"b": String(la.buff), "ms": 60000})
+		"catena":                              # dopo «scontro»: il totale di un'esplosione a catena, sopra il branco
+			g.hud.somma(g.bersaglio.cima() + Vector3(0, 1.25, 0), 12480, 9, Segni.vivo(String(g.combattimento.segno().id)).lerp(Color(1.0, 0.96, 0.82), 0.42))
 		"scontro", "pronto", "lancio":
 			var q: Array = []
 			for i in range(5):
@@ -291,8 +286,7 @@ func _stato(s: String) -> void:
 			g.io.se = 7
 			g.io.sems = 5200
 			g.io.sl = 5
-			g.io.pts = 5 if s == "pronto" else 3
-			g.marchi_miei[102] = {"n": 5 if s == "pronto" else 3, "resto": 11.0}
+			g.combattimento.miei[102] = {"n": 5 if s == "pronto" else 3, "fine": ora + 60000.0}
 			g.effetti_bersagli[102] = {"veleno": ora + 6400.0, "__stordito": ora + 1700.0}
 			var i := 0
 			for t in g.io.qb:
@@ -303,7 +297,7 @@ func _stato(s: String) -> void:
 				g.hud.numero(g.ents[n[0]].testa(), n[1], n[2], n[3])
 			if s == "pronto":
 				g.io.sums = 0
-				g.io.buffs.append({"b": "risonanza", "ms": 7000})
+				g.io.buffs.append({"b": "occasione", "ms": 7000})
 				g.io.buffs.append({"b": {"lama": "risveglio_drago", "ombra": "eclissi", "monaco": "cuore_sole", "mistico": "congiunzione"}[g.classe], "ms": 9400})
 				g.ricariche.clear()
 			if s == "lancio":
@@ -373,7 +367,7 @@ func _stato(s: String) -> void:
 		"scambio?":
 			Rete._gestori["scambio"][0].call({"a": "richiesta", "n": "Ren"})
 		"annuncio":                             # uno corto, poi uno lungo: il secondo deve stare al centro, su due righe
-			g.hud.avvisa("Risonanza")
+			g.hud.avvisa("Cielo Carico")
 			g.hud.avvisa("Colui che Sedeva è comparso: Terrazza del Tempio (Vestigia del Trono Vuoto)! Serve un gruppo del livello 56 o più.")
 		"avviso":
 			g.hud.avvisa("Il Colosso Ardente si desterà fra 5 minuti")
@@ -475,8 +469,8 @@ func _tavola_icone(quali: String) -> void:
 		"emblemi": voci = ["lama", "ombra", "monaco", "mistico", "fenice", "tigre", "drago", "regno", "classe", "volto", "capelli", "pelle", "segni", "dado", "indietro", "avanti", "piu", "cestino", "ingranaggio", "colpo", "esci", "gira", "uomo", "donna",
 				"borsa", "diario", "mappa", "amici", "coppa", "moneta", "incudine", "cavallo", "sigillo", "bussola", "baratto", "forziere", "tastiera", "voce", "aiuto", "fuoco", "pietra", "tiranno", "furia", "eco", "scrigno", "villaggio", "ponte", "giardino", "torre", "cimitero", "neve", "tempio", "santuario", "obelisco"]
 		"oggetti": voci = Dati.ITEMS.keys()
-		_: voci = Icone.MAPPA.keys()
-	var lato := 72.0 if quali == "emblemi" else 56.0
+		_: voci = Array(quali.split(",", false)) if "," in quali else Icone.MAPPA.keys()          # «a,b,c»: solo quelle, grandi
+	var lato := 72.0 if quali == "emblemi" else (112.0 if "," in quali else 56.0)
 	var passo := Vector2(lato + 44.0, lato + 26.0)
 	var colonne := int((get_viewport().get_visible_rect().size.x - 20.0) / passo.x)
 	for i in range(voci.size()):
@@ -494,7 +488,7 @@ func _tavola_icone(quali: String) -> void:
 		tela.add_child(q)
 	await _aspetta(0.6)
 	await RenderingServer.frame_post_draw
-	var dove := String(_arg.get("cartella", ".")).path_join("icone_%s.png" % quali)
+	var dove := String(_arg.get("cartella", ".")).path_join("icone_%s.png" % quali.get_slice(",", 0))
 	DirAccess.make_dir_recursive_absolute(dove.get_base_dir())
 	get_viewport().get_texture().get_image().save_png(dove)
 	print("foto: ", dove)

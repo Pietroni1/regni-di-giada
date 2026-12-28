@@ -237,13 +237,16 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
 - Banco: `prova_fx --lista=livello --t=0.12,0.3,0.55,0.85,1.05,1.3,1.8,2.4 --io=1 --dist=6 --l=20 --lontano=9 --mira=2.6 --su=0.22`. Nel gioco vero la fa partire **`/exp quantità`**; `/level` no (cambia il livello senza passare
   di lì). Dal 30: `/level 30`, poi `/exp 280000`.
 
-## I fili e il loto della Cadenza (28 dicembre)
-Che cosa sono e quando compaiono: `note/cadenza.md`. Qui quello che è servito a farle leggere (`corde.gdshader`, `corde.gd`, `Effetti.chiusa`).
-- **Un filo di luce solo additivo sparisce a mezzogiorno** sulla sabbia e sull'erba. Alfa già moltiplicata (`blend_premul_alpha`): il filo copre, l'alone si somma. Così regge anche nello stile antico.
-- **Un nastro che si volta verso chi guarda**, visto di punta, gira a scatti: il lato si divide per `max(lunghezza, 0.22)` e lì si assottiglia.
-- **Un segno che dice «quanto» si deve poter contare**: cinque corde, cinque petali. Uno scoppio più grosso, da solo, si perdeva sotto il fulmine del colpo finale.
-- Di giorno le scintille piccole non si vedono: petali pieni (non additivi) e una forma grande.
-
+## I segni e i loro scoppi (28 dicembre)
+Che cosa sono e quando compaiono: `note/segni.md`. Qui quello che è servito a farli leggere (`segni.gd`, `segni.gdshader`, `scoppi.gd`, `fx_arco.gdshader`).
+- **Un segno che dice «quanto» si deve poter contare**: cinque posti fissi, figure piene (niente alfa, niente luce sommata), una sagoma diversa per Via. Così si contano a mezzogiorno, di notte e nella Cripta antica.
+- **I colori chiari diventano bianchi** appena si alza la luminosità: il tono puro sta nel corpo, il chiaro solo sul filo e sulle punte (`acceso²`), e la forza resta fra 1,1 e 1,25.
+- **La roccia non è un colore**: con quattro facce e una tinta pareva carta. Servono due giri di spigoli, la grana e le vene roventi (`vene`).
+- **Un arco fra due punti qualsiasi** è `fx_arco.gdshader`; `fx_fulmine.gdshader` fa solo saette dritte dal cielo (gira da sé attorno all'asse verticale, comunque lo si orienti). Alfa già moltiplicata
+  (`blend_premul_alpha`): il filo copre, l'alone si somma. Un filo solo additivo a mezzogiorno sparisce.
+- **L'alone deve finire prima del bordo del rettangolo**: cinque saette insieme sommavano cinque riquadri azzurri.
+- **Dieci scoppi in un secondo**: `Scoppi._posto` conta quelli dell'ultimo mezzo secondo e dal quarto in poi toglie particelle, lastre e luci. Senza, un branco copriva tutto e la visuale non smetteva di tremare.
+- Niente anelli attorno agli scoppi: provati e tolti (parevano cerchi disegnati). Fin dove arrivano lo dicono le schegge che partono basse.
 ## Il bottino a terra (Blocco 41)
 - Una vecchia richiesta: «quando droppano gli oggetti che si capisca cosa sono». Al posto del modellino che girava dentro una colonna di luce c'è **la cosa vera posata a terra**, ferma, girata verso chi guarda e
   inclinata col pendio, e legata a lei con un filo **una lanterna di carta** che ne dice la rarità. La forma cambia insieme al colore, così si legge da lontano e anche da chi i colori li distingue male:

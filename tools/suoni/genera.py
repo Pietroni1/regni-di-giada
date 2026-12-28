@@ -2,7 +2,6 @@
 
   python3 tools/suoni/genera.py                    i suoni e il tema della soglia (circa un minuto e mezzo)
   python3 tools/suoni/genera.py lotta              i suoni del combattimento, in godot/suoni/lotta (mezzo minuto)
-  python3 tools/suoni/genera.py cadenza            gli strumenti della Cadenza, anche questi in godot/suoni/lotta (un minuto)
   python3 tools/suoni/genera.py creature           voci delle creature, passi, oggetti, in godot/suoni/creature (un minuto)
   python3 tools/suoni/genera.py musiche            tutte le musiche del mondo e i momenti (circa un quarto d'ora)
   python3 tools/suoni/genera.py lontane            solo quelle dei posti lontani, delle Prove e dell'Arena (una decina di minuti)
@@ -22,7 +21,6 @@ import numpy as np
 
 import brani
 import brani_lontani
-import cadenza
 import creature
 import lotta
 import mondo
@@ -67,8 +65,7 @@ MUSICHE = {n: {'fa': (lambda f=f: orchestra.genera(f())), 'q': 5, 'brano': f, 'a
 
 LOTTA = lotta.RICETTE                                                 # stessa forma, con in più la sottocartella e che cosa devono sembrare
 CREATURE = creature.RICETTE
-CADENZA = cadenza.RICETTE
-TUTTI = SUONI | MUSICHE | LOTTA | CREATURE | CADENZA
+TUTTI = SUONI | MUSICHE | LOTTA | CREATURE
 
 
 def inizio_quieto(x, sr, finestra=0.12):
@@ -101,12 +98,12 @@ def main():
         del arg[i:i + 2]
     if 'musiche' in arg:
         arg = [a for a in arg if a != 'musiche'] + list(MUSICHE)
-    for gruppo, dentro in (('lontane', brani_lontani.BRANI), ('lotta', LOTTA), ('cadenza', CADENZA), ('creature', CREATURE)):
+    for gruppo, dentro in (('lontane', brani_lontani.BRANI), ('lotta', LOTTA), ('creature', CREATURE)):
         if gruppo in arg:
             arg = [a for a in arg if a != gruppo] + list(dentro)
     ignoti = [a for a in arg if a not in TUTTI]
     if ignoti:
-        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join([*SUONI, 'musiche', 'lontane', *MUSICHE, 'lotta', *LOTTA, 'cadenza', *CADENZA, 'creature', *CREATURE]))
+        sys.exit('non conosco: ' + ', '.join(ignoti) + '\nci sono: ' + ', '.join([*SUONI, 'musiche', 'lontane', *MUSICHE, 'lotta', *LOTTA, 'creature', *CREATURE]))
     corti = [a for a in arg if 'cartella' in TUTTI[a]]
     if corti:                                                         # tanti file da pochi centesimi di secondo: quattro alla volta
         from concurrent.futures import ProcessPoolExecutor

@@ -29,7 +29,8 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   `custode`, `stalla`, `colloquio`, `menu_gioco`, `pannello_impostazioni`, `pannello_aiuto`, `quantita`. Si aggiungono da sé `diario` e
   `colloquio_missioni` (da `missioni.gd`), `imprese` e `onori` (da `altolivello.gd`), `sentieri` (da `viaggi.gd`), `elenco_amici`, `baratto`,
   `deposito` e `pannello_tasti` (da `sociale.gd`).
-- I tasti della barra **battono il tempo** e mostrano il varco aperto di ogni tecnica (`BarraRapida.Tasto.batte`, `segnala`): `note/cadenza.md`. Un rigo con le note sopra la barra è stato fatto e bocciato.
+- Il tasto del colpo finale **conta i segni** del bersaglio con cinque rombi e si accende quando è ora; quello acceso dal lampo della Via **brucia** (`BarraRapida.Tasto.segni`, `segnala`, `_arde`); quello premuto in
+  anticipo ha l'orlo chiaro finché non parte (`prenotato`). Regole in `note/segni.md`. Un rigo con le note sopra la barra e i tasti che battevano il tempo sono stati fatti e bocciati.
 - `momenti.gd` = ciò che riempie lo schermo per un momento (luogo, livello, annunci, inviti, errori, caduta): uno alla volta, gli annunci
   sotto il nome del luogo. `promemoria.gd`, `riquadro_arena.gd` e `contatore.gd` stanno a destra e si fanno posto fra loro; nelle Prove e
   nell'Arena le missioni spariscono.
@@ -98,7 +99,7 @@ due pugnali dell'Ombra sotto due occhi nel buio, l'Impennata è il cavallo di gu
   il colore lo mette la pittura (`toni`).
 - **La pittura** è in `tools/godot/pittura.py` (numpy, tela di 384 punti, coordinate da −1 a 1): fondo del tema con le pennellate, raggi, falci, saette, fiamme, fumo, onde, stelle, occhi, petali, crepe.
   `tools/godot/icone_tecniche.py CARTELLA_DEI_PEZZI` compone il foglio (una funzione per icona, `@icona('id', tema=…)`) e scrive `godot/texture/icone_tecniche.png` e `godot/dati/icone_tecniche.json`;
-  con `--solo a,b --prova foglio.png` ne fa solo qualcuna, grande e a 56, 44 e 28 punti: **si giudica da quelle piccole**.
+  con `--solo a,b --prova foglio.png` ne fa solo qualcuna, grande e a 56, 44 e 28 punti: **si giudica da quelle piccole**; con `--solo a,b --aggiungi` le mette nel foglio che c'è già, senza rifare i pezzi delle altre.
 - Dopo: `tools/banco/importa.sh`, e nel `.import` `mipmaps/generate=true` (senza, a 44 punti friggono).
 - **Regole**: una sola idea per icona, grande, che tocca quasi gli orli; il colore del fondo dice l'elemento come prima (`TEMI`); le tecniche a cavallo hanno il ferro d'oro in basso a sinistra, le Supreme la
   corona d'oro (la disegna `Icone`). Una tecnica nuova senza quadretto ha ancora il pittogramma: basta la voce in `Icone.MAPPA`.
