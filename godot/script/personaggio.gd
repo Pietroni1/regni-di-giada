@@ -1493,6 +1493,8 @@ func stato(vita: float) -> void:
 func muori() -> void:
 	if morto:
 		return
+	for sc: Equip.Scia in _scie:          # chi cade a metà di un fendente non se la porta dietro: scagliato via da uno scoppio disegnava tre metri di strisce bianche
+		sc.attiva = false
 	_segno_elite(false)
 	if cavo != "" and Cocci.rompi(self, colpito_da) != null:
 		morto = true
