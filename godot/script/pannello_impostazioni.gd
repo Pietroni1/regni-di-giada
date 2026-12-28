@@ -44,6 +44,8 @@ func costruisci() -> void:
 	_voce(dx, "Volume", _livello(Impostazioni.volume, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume = x))
 	_voce(dx, "Colpi e tecniche", _livello(Impostazioni.volume_effetti, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_effetti = x),
 			"Anche passi, monete e pulsanti")
+	_voce(dx, "Il suono della Cadenza", _livello(Impostazioni.volume_note, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_note = x),
+			"Come risuona la tua arma quando vai a tempo")
 	_voce(dx, "Musica", _livello(Impostazioni.volume_musica, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_musica = x))
 	_voce(dx, "Suoni dell'ambiente", _livello(Impostazioni.volume_ambiente, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_ambiente = x))
 	dx.add_child(Stile.spazio(1))
@@ -52,9 +54,6 @@ func costruisci() -> void:
 	_voce(dx, "Numeri dei danni", Stile.segmenti(["Mostra", "Nascondi"], 0 if Impostazioni.numeri_danno else 1, func(i: int) -> void:
 		Impostazioni.numeri_danno = i == 0
 		_salva()))
-	_voce(dx, "Rigo della Cadenza", Stile.segmenti(["Mostra", "Nascondi"], 0 if Impostazioni.rigo else 1, func(i: int) -> void:
-		Impostazioni.rigo = i == 0
-		_salva()), "La musica dei tuoi colpi, sopra la barra. Senza, il momento giusto lo dicono le zampe attorno al nemico e il suono.")
 	piede.add_child(Stile.pulsante("Tasti", "", func() -> void: gioco.sociale.apri_chiudi("tasti")))
 	piede.add_child(Stile.molla())
 	var fatto := Stile.pulsante("Fatto", "", chiudi)

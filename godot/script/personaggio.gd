@@ -765,7 +765,6 @@ func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
 	Equip.aura_armatura(self, bu, br, _tipo_arma)
 
 
-## Ha in mano un'arma che tocca chi colpisce?
 ## Quanto è dentro alla Cadenza chi combatte (0-1): la scia dell'arma resta più a lungo nell'aria e prende il colore della classe `c`.
 func slancio(q: float, c: Color) -> void:
 	for sc: Equip.Scia in _scie:
@@ -775,6 +774,7 @@ func slancio(q: float, c: Color) -> void:
 		sc.colore = (sc.get_meta("sua") as Color).lerp(c, 0.6 * q)
 
 
+## Ha in mano un'arma che tocca chi colpisce?
 func da_vicino() -> bool:
 	return _tipo_arma in ["sword", "daggers", "fists"] or batte_col_ferro()
 

@@ -1,5 +1,5 @@
 shader_type spatial;
-// Le corde della Cadenza (corde.gd): una per ogni nota della frase, tese da terra fin sopra chi si è scelto, come quelle di un'arpa che lo chiude dentro. Quando la frase si chiude si serrano
+// I fili della Cadenza (corde.gd): uno per ogni tecnica a tempo, tesi da terra fin sopra chi si è scelto, come una gabbia che lo chiude dentro. Quando la serie si chiude si serrano
 // e sbocciano: ogni corda diventa un petalo d'oro. Un nastro sottile che si volta sempre verso chi guarda; dove passa ogni corda lo calcola il vertice. UV.x = −1…1 di lato, UV.y = 0 a terra … 1 in cima; COLOR.r·8 = quale corda.
 // Il filo copre e l'alone si somma (alfa già moltiplicata): così si legge contro la sabbia a mezzogiorno come nel buio di una Prova.
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
@@ -7,15 +7,15 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 const int QUANTE = 5;
 uniform float tese[QUANTE];               // quanto è salita ogni corda (0 = non c'è)
 uniform float pizzico[QUANTE];            // quanto vibra (1 = appena toccata)
-uniform float oro[QUANTE];                // la nota era precisa
+uniform float oro[QUANTE];                // il colpo era preciso
 uniform float giro = 0.0;
 uniform float raggio = 1.5;
 uniform float alto = 2.4;                 // la cima, sopra la testa
 uniform float petto = 1.1;                // dove si serrano
-uniform float serra = 0.0;                // la frase si chiude: le corde si serrano addosso al nemico (0…1)
+uniform float serra = 0.0;                // la serie si chiude: si serrano addosso al nemico (0…1)
 uniform float cade = 0.0;                 // si è inciampato: saltano in cima e ricadono come fruste (0…1)
-uniform float sboccia = 0.0;              // la frase è chiusa: ogni corda si apre in un petalo (0…1)
-uniform float quanti = 5.0;               // … e quanti petali ha il fiore: uno per nota
+uniform float sboccia = 0.0;              // la serie è chiusa: ogni filo si apre in un petalo (0…1)
+uniform float quanti = 5.0;               // … e quanti petali ha il fiore: uno per filo
 uniform float fine = 0.030;               // un quarto di mezza larghezza, in metri (il filo; il resto è alone)
 uniform vec4 quote_a = vec4(0.0);         // quanto è alto il suolo sotto ogni corda
 uniform float quota_b = 0.0;

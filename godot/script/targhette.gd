@@ -12,6 +12,12 @@ var _coperti: Array = []                      # rettangoli dei riquadri fissi: l
 var numeri: Array = []                        # {p: Vector3, t, c: Color, eta, g, lato, l: larghezza}
 
 
+var _conta := 0                               # la Cadenza di chi gioca (cadenza.gd): quante tecniche a tempo di fila
+var _balzo := 0.0                             # appena cresciuta
+var _persa := {}                              # appena spezzata: { t, eta }: cade e si spegne
+var _conto_a := 0.0                           # quanto si vede
+
+
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -57,6 +63,11 @@ func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := ""
 		numeri.pop_front()
 
 
+## Una scritta appena uscita che un'altra rende di troppo.
+func togli(testo: String) -> void:
+	numeri = numeri.filter(func(n: Dictionary) -> bool: return String(n.get("t", "")) != testo or n.eta > 0.3)
+
+
 ## L'esperienza guadagnata: più uccisioni in fila si sommano nella stessa scritta, che riparte.
 func esperienza(pos: Vector3, quanta: int) -> void:
 	if not Impostazioni.numeri_danno or quanta <= 0:
@@ -80,6 +91,19 @@ func _process(dt: float) -> void:
 		numeri[i].eta += dt
 		if numeri[i].eta > 1.1:
 			numeri.remove_at(i)
+	if gioco != null and gioco.cadenza != null:
+		var c: int = gioco.cadenza.conta
+		if c > _conta:
+			_balzo = 1.0
+		elif c == 0 and _conta >= 3 and gioco.cadenza.gelo > 0.0:          # spezzata, non lasciata spegnere
+			_persa = {"t": "×%d" % _conta, "eta": 0.0}
+		_conta = c
+		_balzo = maxf(0.0, _balzo - dt * 5.0)
+		_conto_a = move_toward(_conto_a, 1.0 if _conta >= 2 else 0.0, dt * (8.0 if _conta >= 2 else 4.0))
+		if not _persa.is_empty():
+			_persa.eta += dt
+			if _persa.eta > 0.8:
+				_persa = {}
 	queue_redraw()
 
 
@@ -121,6 +145,7 @@ func _draw() -> void:
 		if schermo.has_point(p):
 			_figura(e, v[0], p)
 	_scrivi_cartelli()
+	_scrivi_conto(cam)
 	for n in numeri:
 		var p3: Vector3 = n.p + Vector3(0, n.eta * 1.6, 0)
 		if cam.is_position_behind(p3):
@@ -132,6 +157,28 @@ func _draw() -> void:
 		var a := clampf((1.1 - n.eta) / 0.4, 0.0, 1.0)
 		draw_string_outline(Stile.titoli(), Vector2(-n.l * 0.5, 0), n.t, HORIZONTAL_ALIGNMENT_LEFT, -1, n.m, 7, Color(0.02, 0.012, 0.03, a * 0.92))
 		draw_string(Stile.titoli(), Vector2(-n.l * 0.5, 0), n.t, HORIZONTAL_ALIGNMENT_LEFT, -1, n.m, Color(n.c, a))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Quante tecniche a tempo di fila: un numero solo, accanto alla testa di chi gioca (non sopra: lì finisce il nome del nemico). Cresce e si scalda; se si inciampa cade e si spegne.
+func _scrivi_conto(cam: Camera3D) -> void:
+	if (_conto_a <= 0.0 and _persa.is_empty()) or gioco.me.morto:
+		return
+	var p3: Vector3 = gioco.me.cima() + Vector3(0, 0.34, 0)
+	if cam.is_position_behind(p3):
+		return
+	var lontano := maxf(1.0, cam.global_position.distance_to(p3))
+	var p := (cam.unproject_position(p3) + Vector2(-clampf(560.0 / lontano, 46.0, 96.0), 26.0)).round()
+	if _conta >= 2:
+		var caldo := clampf(_conta / 12.0, 0.0, 1.0)
+		var col := Color(1.0, 0.96, 0.86).lerp(Color(1.0, 0.80, 0.34), caldo).lerp(Color(1.0, 0.50, 0.18), clampf((_conta - 14) / 26.0, 0.0, 1.0))
+		var k := (1.0 + 0.42 * _balzo * _balzo) * (0.82 + 0.18 * caldo)
+		draw_set_transform(p, 0.0, Vector2(k, k))
+		Pezzi.scrivi(self, Vector2.ZERO, "×%d" % _conta, 30, Color(col, _conto_a), 0, Stile.titoli(), 7)
+	if not _persa.is_empty():
+		var q := float(_persa.eta) / 0.8
+		draw_set_transform(p + Vector2(26.0 * q, 130.0 * q * q - 24.0 * q), 0.9 * q, Vector2.ONE)
+		Pezzi.scrivi(self, Vector2.ZERO, String(_persa.t), 30, Color(0.62, 0.66, 0.78, 1.0 - q), 0, Stile.titoli(), 7)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

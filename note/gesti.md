@@ -64,6 +64,10 @@ I mostri con un'arma lunga: `asta_1…2` (e `asta_1_lungo`), `falce_1…3`, `mag
   cui il server fa partire il colpo. Interrotti, smettono subito. Arma senza carica sua: `lancio`.
 - Si guardano col banco: `tools/banco/scena.sh prova_gesti` (a piedi, `--corsa=1`, `--sella=20`), poi nel gioco vero.
 
+## Passi falsi (28 dicembre)
+`inciampo_*` e `barcolla_*`, uno per arma (`tools/gesti/passi_falsi.py`), per la Cadenza (`note/cadenza.md`). Si gioca guardando le spalle: un busto che si china in avanti da lì non si vede.
+Si legge quello che si sposta **di lato** e scende: piega −27°, bacino giù di 0,29, l'arma larga che tira verso terra.
+
 ## Bestie
 Quadrupedi (`animali.glb`, `mostri.glb`), creature importate (`creatura_*.glb`) e figure mosse da codice (lanterne, ombre, armi erranti, funghi, serpi).
 Ognuna ha **due attacchi che si alternano**, sobbalzo, morte, e un `lancio` suo se nei dati ha un `cast`.

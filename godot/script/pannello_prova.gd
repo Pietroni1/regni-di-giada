@@ -44,8 +44,10 @@ const PAGINE := [
 	]],
 	["I nemici", "obelisco", [
 		["Fantocci", "Non cadono e non rispondono: per provare le tecniche. {contatore} mostra quanto fai male.", [["Tre fantocci qui", "/spawn fantoccio 3 3"]]],
-		["La Cadenza", "Premi la prossima tecnica quando il colpo arriva: le zampe attorno al fantoccio si chiudono, la nota tocca il filo d'oro. Poi prova a pestare i tasti, e senti la differenza.",
+		["La Cadenza", "Premi la prossima tecnica quando il colpo arriva: le zampe attorno al fantoccio si chiudono e i tasti si accendono. Poi prova a pestare i tasti, e senti la differenza.",
 			[["Un fantoccio qui", "/spawn fantoccio 1 1"], ["Slancio pieno", "/cadenza 12"], ["Barcolla", "/barcolla"]]],
+		["I varchi", "Ogni tecnica premia una situazione: quando c'è il suo tasto si accende, e presa a tempo vale di più. Qui ne trovi tre: chi carica un colpo, un branco stretto, un'élite da squilibrare. Il varco di ogni tecnica è nella sua descrizione.",
+			[["Chi carica", "/spawn spirito_lanterna 2 4"], ["Un branco stretto", "/spawn soldato_terracotta 5 2"], ["Un'élite", "/vicino tigre_spettrale"]]],
 		["Il contrattempo", "Questi caricano un colpo che si vede arrivare: dagli l'Interruzione nell'ultimo istante, quando le zampe d'argento brillano. «Non posso cadere» sta nel primo capitolo.",
 			[["Lanterne", "/spawn spirito_lanterna 2 4"], ["Un'élite", "/vicino patriarca"], ["Il Generale", "/vicino generale"]]],
 		["Un branco attorno a te", "Stretto: per i colpi ad area e la Risonanza.",

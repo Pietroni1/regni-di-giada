@@ -186,6 +186,12 @@ static func scheda(sid: String, liv: int, g, tasto := "") -> Control:
 		var u := "  ·  ".join(PackedStringArray(num))
 		righe.append([u.left(1).to_upper() + u.substr(1), Stile.ORO])
 	righe.append([String(sk.get("desc", "")), Stile.TESTO])
+	if sk.has("premia"):                       # il suo varco (shared/cadenza.js): la situazione in cui, presa a tempo, vale di più
+		var C: Dictionary = Dati.gioco.CADENZA
+		var che := "a tempo, un punto in più" if String(sk.get("ruolo", "")) == "accumulo" else ("a tempo, il %d%% in più" % int(C.varcoFinale) if sk.get("finale", false) else "a tempo, torna prima")
+		if sk.get("interrupt", false):
+			che = "il colpo torna a chi lo dava"
+		righe.append(["Il suo varco: %s (%s)." % [Dati.gioco.VARCHI[sk.premia].dice, che], Stile.ORO])
 	if sk.get("mult") is Array and String(sk.get("type", "")) != "buff":
 		var m := Dati.valore(sk.mult, maxi(liv, 1))
 		var base := float(io.get("matk" if String(sk.get("dmg", "")) == "magic" else "atk", 0))
@@ -297,8 +303,10 @@ class Voce:
 		var nome_ruolo := "Tecnica Suprema" if sk.get("sup", false) else ("In sella" if cavallo else String(Hud.NOMI_RUOLO.get(ruolo, "Tecnica")))
 		r.add_child(Stile.una_riga(nome_ruolo, 15, col.lerp(Color.WHITE, 0.30) if _aperta else Stile.TESTO_3))
 		var corta := LibroTecniche.breve(sk)
-		var d := Stile.testo_breve(corta if _aperta else ("Si impara col destriero al livello %d." % int(sk.get("hlvl", 1)) if cavallo else "Si impara al livello %d." % int(sk.get("lvl", 1))), 15, Stile.TESTO_2 if _aperta else Stile.TESTO_3, 2, -1)
+		var d := Stile.testo_breve(corta if _aperta else ("Si impara col destriero al livello %d." % int(sk.get("hlvl", 1)) if cavallo else "Si impara al livello %d." % int(sk.get("lvl", 1))), 15, Stile.TESTO_2 if _aperta else Stile.TESTO_3, 1 if _aperta and sk.has("premia") else 2, -1)
 		c.add_child(d)
+		if _aperta and sk.has("premia"):          # la situazione che premia: conta più della seconda riga
+			c.add_child(Stile.testo_breve("Varco: " + String(Dati.gioco.VARCHI[sk.premia].nome), 15, Stile.ORO, 1, -1))
 		if _aperta and not cavallo:
 			var q := Stile.colonna(2)
 			q.alignment = BoxContainer.ALIGNMENT_CENTER

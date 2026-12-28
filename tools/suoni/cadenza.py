@@ -123,6 +123,12 @@ def contrattempo(rng):
                          (urto(rng, 340, 110, 0.05, 0.04, 900, 6500), 0.10, -2), (aria(rng, 0.6, 0.12, 900, 0.9, 1.4), 0.12, -8), (S.tamburo(60, 1.4, rng, SR, 1.0, 0.4), 0.10, -9)), 'aperto', -14, 3.0)
 
 
+def varco(rng):
+    """Preso nel varco: la lama che passa da parte a parte. Un filo di ferro che canta alto e breve, un colpo d'aria, un tonfo sotto."""
+    return somma(0.85, (aria(rng, 0.16, 0.035, 2600, 1.1, 0.7), 0, -7), (S.ferro(hz('la6'), 0.8, rng, SR, 0.42), 0.022, -2), (S.ferro(hz('re6'), 0.7, rng, SR, 0.36), 0.026, -5),
+                 (S.rintocco(hz('re6') * 2.0, 0.6, rng, SR, S.GIADA, 0.45, 0.7, 0.0016, 0.15), 0.024, -12), (tonfo(190, 70, 0.05, durata=0.28), 0.018, -6))
+
+
 def botta_presa(rng):
     """La Cadenza spezzata da un colpo grosso: un tonfo sordo e una corda bassa che si allenta."""
     y = S.corda(hz('re3'), 1.1, 1.0, rng, t60=1.1, t60_alto=0.15, pizzico=0.3, unghia=0.2, tesa=40)
@@ -146,6 +152,7 @@ for _s, _f in STRUMENTI.items():
 _metti('pelle', pelle, -19.0, 4, ('Drum', 'Bass drum', 'Thump', 'Timpani', 'Tabla'), 0.1)
 _metti('sonagli', sonagli, -26.0, 4, ('Jingle', 'Tambourine', 'Bell', 'Chime', 'Clang', 'Coin'), 0.08)
 _metti('contrattempo', contrattempo, -13.0, 5, ('Clang', 'Bell', 'Gong', 'Chime', 'Hammer', 'Ding', 'Church bell', 'Tubular'), 0.8, False)
+_metti('varco', varco, -18.0, 4, ('Clang', 'Ding', 'Bell', 'Knife', 'Cutlery', 'Chime', 'Coin', 'Swish', 'Tubular', 'Whip', 'Sword'), 0.15)
 _metti('botta', botta_presa, -14.5, 4, ('Thump', 'Thunk', 'Boom', 'Bass', 'Drum', 'Bang'), 0.2)
 
 

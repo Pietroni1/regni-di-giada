@@ -184,7 +184,7 @@ Via della Benedizione (guaritore):
 /punti            punti della classe al massimo (l'Ombra usa i Marchi: non le servono)
 /risorsa          risorsa piena
 /heal             vita e risorsa piene
-/uccidi           abbatte il nemico più vicino entro 20 metri
+/uccidi           abbatte il nemico più vicino entro 20 metri (/uccidi sentinella: il più vicino con quella parola nel nome)
 /vita 30          ti porta al 30% di vita
 /vita 0           cadi (per provare la rinascita)
 

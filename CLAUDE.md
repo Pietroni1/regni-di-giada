@@ -13,6 +13,7 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/armi-destrieri.md` | armi, presa, effetti del potenziamento, destrieri e tecniche a cavallo |
 | `note/effetti.md` | effetti delle tecniche, Supreme, scatti, auree, Risvegli, `prova_fx` |
 | `note/gesti.md` | animazioni d'attacco di persone e bestie: tempi, regole, come si legano a effetti e suoni (`tools/gesti/LEGGIMI.md` per farne) |
+| `note/cadenza.md` | **la Cadenza e i varchi**: quando si preme, che situazione premia ogni tecnica, chiusa, contrattempo, inciampo; come si tara con la «mano» dei bot |
 | `note/combattimento.md` | kit delle classi, regole del server, taratura coi bot, gioco in gruppo |
 | `note/crescita.md` | branchi e farming, curva dei livelli, missioni, bottino |
 | `note/mostri.md` | figure, famiglie, creature importate, boss e loro meccaniche |
@@ -40,11 +41,11 @@ Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono
 - **Gli piacciono**: colori accesi e puliti nella notte, lune e cieli enormi, fisici forti da eroe, uomo e donna belli, armature sempre più
   epiche col grado con una particolarità per classe, elmi piccoli e a tema, il caschetto e la chioma lunga con la frangia sulle donne,
   effetti epici fatti di oggetti veri nello spazio, colpi che si sentono, pochi tasti; attacchi che si leggono e pesano, non frenetici («la velocità
-  di animazione di attacco è molto alta»: 23 dicembre).
+  di animazione di attacco è molto alta»: 23 dicembre); un combattimento «dopaminico ma punitivo»: fatto bene veloce e fluido, fatto male impacciato; il ritmo dei colpi, e tecniche che premiano certe situazioni più di altre (28 dicembre).
 - **Bocciati, da non riproporre**: pixel grossi, retinatura, stile «retro PSX» a pochi poligoni; tutto ricolorato in due toni; fili d'erba 3D;
   lineamenti orientali marcati e fisici snelli; corpi generati da codice; il ciuffo corto sulle donne; cerchi e linee piatte a terra per gli
   effetti; il tempo globale da mezzo secondo («troppo spammoso»); la schivata; sequenze obbligate di tasti; barre da caricare per la Suprema;
-  per l'Ombra Flusso, Taglio Gemello e scarichi a Punti combo.
+  le note musicali a schermo; per l'Ombra Flusso, Taglio Gemello e scarichi a Punti combo.
 
 ## Decisioni dell'autore (questionario del 16 dicembre) — valgono per tutto il lavoro che segue
 L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`, 37 voci). In breve:
@@ -70,7 +71,8 @@ L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`,
   grado e figure dei boss; più avanti interfaccia, musica e suoni. **Consegne a blocchi piccoli, con le foto.**
   Eseguibile solo quando lo chiede.
 
-## A che punto siamo (ramo `prova-dark-fantasy`: tutto il lavoro sta qui, niente pull request)
+## A che punto siamo (niente pull request)
+Il lavoro nuovo **parte dal ramo in stile antico** (`prova-stile-hexen`, che contiene tutto `prova-dark-fantasy`): lo ha detto l'autore il 28 dicembre. La Cadenza sta su `claude/busy-franklin-mkzud0`, che parte da lì.
 Fatto, in ordine: Forward+, giorno e notte, meteo (Blocco 1) · mappe lontane di notte (2) · villaggi (3) · atmosfera: nebbia, scenografia, corvi
 (4) · luoghi con qualcosa da fare (5) · famiglie nuove di mostri (6) · Cripta e Forgia (7) · Prove coi bot e Giardino tarato (8) · Vestigia del Trono
 Vuoto, livelli 48-56 (9) · Lago del Cielo Capovolto, 56-64 (10) · figure dei boss (11) · boss del mondo delle zone nuove (12) · missioni fino
@@ -92,7 +94,8 @@ ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso · attorn
 trappole spaccano la terra, quattro zampe stringono il bersaglio, i rinforzi escono dal suolo, dal fumo o dalla pietra, talismani di carta al posto delle rune (40) · si sale di livello con la carpa che
 passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una lanterna di carta che ne dice la rarità, e le icone della borsa sono i ritratti di quelle stesse cose (41) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`; fatto il Borgo delle Braci (Fenice) · colpi pesanti di
 lance, falcioni e magli (34) · le sale di Cripta (qui dormono tutti) e Forgia (dentro un drago) scolpite (35) · dieci obelischi scolpiti, ognuno con la sua voce prigioniera: finiti lupo e flauto,
-gli altri otto sono sbozzati (38) · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
+gli altri otto sono sbozzati (38) · **la Cadenza e i varchi** (28 dicembre): la prossima tecnica si preme quando il colpo arriva, e ognuna premia una situazione sua (il tasto si
+accende); il finale chiude i colpi a tempo in un loto d'oro; chi pesta i tasti inciampa, chi interrompe all'ultimo rivolta il colpo · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
 quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`).
 
 **Da fare**: combattimento di Lama, Monaco e Mistico (l'Ombra ha già lo schema nuovo a Marchi: prima di portare le altre a uno
@@ -119,9 +122,9 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
 
 ## Struttura
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,
-  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`), salvataggi JSON (`db.js`).
+  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `cadenza`), salvataggi JSON (`db.js`).
 - `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
-  `postura`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
+  `postura`, `cadenza`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
 - `godot/` — il client: script in `godot/script/`, shader in `godot/shader/`, dati esportati in `godot/dati/`, modelli in `godot/modelli/`,
   texture, font e suoni. `tools/godot/` esporta i dati, dipinge terreno e mappe.
 - `client/` — il vecchio client nel browser, **abbandonato**: `client/assets/` resta la sorgente dei modelli (`.glb`) che `npm run godot:dati` copia.
@@ -188,7 +191,7 @@ e prove del suo mestiere; le regole dell'autore e quelle per lavorare insieme so
   (nei salvataggi ci sono gli indici).
 - Per rimandare ai client l'aspetto cambiato di un'entità serve `e.vis++` oltre a `touch`.
 - Nei testi del server i tasti sono segnaposto `{azione}` e il genere di chi gioca si evita, oppure `oa(p)`.
-- Dopo ogni ritocco ai numeri si misura coi bot: contano i rapporti prima e dopo, non i valori assoluti (il bot non sbaglia mai).
+- Dopo ogni ritocco ai numeri si misura coi bot: contano i rapporti prima e dopo, non i valori assoluti. Quanto è bravo il bot lo dice `--mano` (`tools/sim/mano.mjs`): si guardano insieme almeno `buona`, `calma` e `pesta`.
 
 **Client Godot**
 - **Mai caricare modelli in un altro filo** (`load_threaded_request`): crolli all'avvio una volta su tre.

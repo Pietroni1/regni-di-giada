@@ -398,7 +398,7 @@ export class World {
       kind: 'player', sess, ch, name: ch.name, cls: ch.cls, kingdom: ch.kingdom, lvl: ch.lvl,
       x: ch.x, z: ch.z, r: 0, hp: ch.hp, buffs: [], hots: [], dots: [], debuffs: [], cds: {},
       rtype: CLASSES[ch.cls].res, res: 0, rmax: 100, pts: 0, gcdUntil: 0, casting: null, chainIdx: 0, chainAt: 0,
-      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioUntil: 0, cadenza: 0, frase: 0, fraseFino: 0, cadenzaFino: 0, battuta: null, coda: null, come: '', sup: 0, waves: [], scie: [],
+      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioUntil: 0, cadenza: 0, frase: 0, fraseFino: 0, cadenzaFino: 0, battuta: null, coda: null, come: '', varco: '', scattoAt: 0, presoAt: 0, sup: 0, waves: [], scie: [],
       serie: 0, serieUntil: 0,
       nextAttack: 0, dead: false, known: new Map(), knownVis: new Map(), stunUntil: 0, slowUntil: 0,
       lastMoveAt: NOW(), lastCombat: 0, selfDirty: true, invDirty: true, resDirty: false, gm: !!sess.gm, online: true,
@@ -640,7 +640,7 @@ export class World {
     const chain = this.chainOf(p) && t - p.chainAt < 6000 ? p.chainIdx : 0;
     return {
       t: 'me', lvl: p.lvl, exp: ch.exp, need: expToNext(p.lvl), hp: Math.round(p.hp), mhp: p.maxHp,
-      res: Math.floor(p.res), rmax: p.rmax, rt: p.rtype, pts: p.pts, sl: p.slancio, ca: p.cadenza, fr: p.frase, cp: p.ch.cadenza || 0, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), chain, ...this.serieMsg(p, t), shield: Math.round(p.shieldUntil > t ? p.shield : 0),
+      res: Math.floor(p.res), rmax: p.rmax, rt: p.rtype, pts: p.pts, sl: p.slancio, ca: p.cadenza, fr: p.frase, cp: p.ch.cadenza || 0, ...this.rivalsaMsg(p), su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), chain, ...this.serieMsg(p, t), shield: Math.round(p.shieldUntil > t ? p.shield : 0),
       atk: p.atk, matk: p.matk, def: p.def, crit: r1(p.crit), ev: r1(p.evade), aspd: p.aspd, spd: r2(p.speed), range: p.range,
       haste: r1(p.haste), gcd: this.gcdMs(p), dmgPct: r1(p.dmgPct),
       sp: ch.statPts, kp: ch.skillPts, st: ch.stats, via: ch.via, sk: ch.skills, tael: ch.tael, qb: ch.qb,
@@ -701,7 +701,7 @@ export class World {
       for (const id of p.known.keys()) if (!seen.has(id)) { rms.push(id); p.known.delete(id); p.knownVis.delete(id); }
       if (adds.length || ups.length || rms.length) this.send(p, { t: 'v', a: adds, u: ups, r: rms });
       if (p.selfDirty) { p.selfDirty = false; p.resDirty = false; this.send(p, this.meMsg(p)); }
-      else if (p.resDirty) { p.resDirty = false; this.send(p, { t: 'r', hp: Math.round(p.hp), res: Math.floor(p.res), pts: p.pts, sl: p.slancio, ca: p.cadenza, fr: p.frase, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), ...this.serieMsg(p, NOW()) }); }
+      else if (p.resDirty) { p.resDirty = false; this.send(p, { t: 'r', hp: Math.round(p.hp), res: Math.floor(p.res), pts: p.pts, sl: p.slancio, ca: p.cadenza, fr: p.frase, ...this.rivalsaMsg(p), su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), ...this.serieMsg(p, NOW()) }); }
       if (p.invDirty) { p.invDirty = false; this.send(p, { t: 'inv', inv: p.ch.inv, eq: p.ch.equip }); }
     }
   }
@@ -1056,6 +1056,7 @@ export class World {
     if (opts.i) ev.i = opts.i;
     if (opts.ve > 1) ev.ve = opts.ve;                       // il gesto va più svelto: il colpo arriva prima
     if (opts.ch) ev.ch = opts.ch;                           // il finale che chiude la frase: quante note aveva
+    if (opts.va) ev.va = 1;                                 // preso nel varco (la situazione che la tecnica premia)
     if (tgt.kind === 'player' && Math.random() * 100 < tgt.evade) {
       this.fx(tgt, { ...ev, v: 0, miss: 1 });
       return { miss: true };
@@ -1067,6 +1068,7 @@ export class World {
     if (m.ab) ev.ab = m.ab;
     this.fx(tgt, ev);
     this.applyDamage(tgt, m.dmg, src, opts.threat || 1);
+    if (tgt.kind === 'player') this.incassa(tgt, m.dmg + (m.ab || 0), !!opts.grosso);
     if (opts.post > 0 && tgt.postMax) this.colpisciPostura(tgt, opts.post);
     if (src.kind === 'player' && src.lifesteal && m.dmg > 0 && !src.dead) this.heal(src, m.dmg * src.lifesteal / 100, 'silent');
     if (opts.grosso && tgt.kind === 'player') this.barcolla(tgt, m.dmg <= 0);      // una zona a terra da cui ci si poteva togliere
@@ -1306,7 +1308,7 @@ export class World {
   playerDie(p, killer) {
     p.dead = true; p.hp = 0; p.deadAt = NOW();
     p.buffs = []; p.hots = []; p.dots = []; p.waves = []; p.scie = []; p.debuffs = []; p.casting = null; p.pts = 0; p.shield = 0; p.serie = 0;
-    this.primato(p); p.cadenza = 0; p.frase = 0; p.fraseFino = 0; p.slancio = 0; p.battuta = null; p.coda = null;
+    this.primato(p); p.cadenza = 0; p.frase = 0; p.fraseFino = 0; p.slancio = 0; p.battuta = null; p.coda = null; p.scattoAt = 0; p.presoAt = 0;
     if (p.aura) { p.aura = null; this.fx(p, { k: 'aura', s: p.id, a: '' }); }
     p.mounted = false; p.mountUntil = 0; p.vis++;
     this.recalc(p);
@@ -1642,6 +1644,8 @@ export class World {
     // com'è stata premuta (server/cadenza.js): un colpo preciso è più spesso critico, quello di chi inciampa è sporco, il finale a tempo chiude la frase
     const come = p.come || '', chiusa = this.chiusaDi(p, sk);
     const suaBattuta = !sk.offgcd && !sk.mount && p.battuta && p.battuta.sid === sid ? p.battuta : null;
+    // … e se è caduta nella situazione che questa tecnica premia (VARCHI): vale di più
+    const varco = come === 'p' || come === 't' ? p.varco || this.varcoDi(p, sk, tid) : '';
     // La Rapidità che non accorcia più il tempo globale (o il lancio) diventa peso del colpo: danno, Postura, cura e tutto ciò
     // che la tecnica rende (risorsa, Slancio, Suprema più vicina, Occasione). Costi, punti e Marchi restano a lancio. Non vale
     // per chi ha una ricarica sua: quella parte quando è pronta, con qualunque Rapidità.
@@ -1705,6 +1709,7 @@ export class World {
       if (sk.bonusVs && tgt.dots.some(d => d.src === p.id && d.sid === sk.bonusVs.dot)) pct += sk.bonusVs.dmg;
       // Maestrie delle Vie
       if (chiusa) pct += chiusa.pct;
+      if (varco && sk.finale) pct += CADENZA.varcoFinale;
       if (sk.finale && mae.slancio) pct += mae.slancio * p.slancio;
       if (mae.distanza && dist(p, tgt) > mae.distanza.m) pct += mae.distanza.pct;
       if (mae.ritmo && sk.ruolo === 'accumulo' && p.ultimoBase && p.ultimoBase !== sid) pct += mae.ritmo;
@@ -1714,7 +1719,7 @@ export class World {
     const fin = sk.finale ? (ris ? COMBAT.risPct / 100 : 1 + n * COMBAT.concPct / 100) : 1;
     const dmgFor = (tgt) => base * peso * (come === 'x' ? CADENZA.sporco : 1) * (sk.mult ? skillVal(sk.mult, lvl) : 0) * (sk.spend ? n : 1) * fin * scalaColpo * (sk.esplode ? 1 + this.marchiDi(tgt, p) * sk.esplode.pct / 100 : 1) * (1 + pctFor(tgt) / 100);
     let inflitti = 0;
-    const opts = { sk: sid, ignoreDef: sk.ignoreDef, threat: sk.threat, critPiu: come === 'p' ? CADENZA.critico : 0, ve: suaBattuta ? suaBattuta.vel : 1, ch: chiusa ? chiusa.note : 0 };
+    const opts = { sk: sid, ignoreDef: sk.ignoreDef, threat: sk.threat, critPiu: come === 'p' ? CADENZA.critico : 0, ve: suaBattuta ? suaBattuta.vel : 1, ch: chiusa ? chiusa.note : 0, va: varco };
     // Postura: la riducono solo le tecniche che spendono risorsa o punti (costo nominale in % del massimo) e le Supreme
     const costoPct = sk.ptsCost ? sk.ptsCost * 14 : sk.cost > 0 ? (p.rtype === 'mana' ? sk.cost : sk.cost / Math.max(1, p.rmax) * 100) : 0;
     const postDi = (colpi) => posturaColpo(sk, costoPct, n, colpi);
@@ -1736,6 +1741,7 @@ export class World {
     if (ris) fxd.ris = 1;                                 // finale ad area: il client lo mostra su tutta la zona
     if (suaBattuta && suaBattuta.vel > 1) fxd.ve = suaBattuta.vel;   // a quanto va il gesto
     if (chiusa) fxd.ch = chiusa.note;                     // la frase si chiude: quante note aveva
+    if (varco) fxd.va = varco;                            // nel varco: quale
     switch (sk.type) {
       case 'strike': {
         const partenza = { x: p.x, z: p.z };
@@ -1850,7 +1856,7 @@ export class World {
         break;
       case 'heal_self': this.heal(p, p.maxHp * skillVal(sk.heal, lvl)); break;
       case 'heal_target': {
-        const cura = (p.matk * skillVal(sk.heal, lvl) + 40) * (1 + (p.healPct + (chiusa ? chiusa.pct : 0)) / 100) * fin * peso * (come === 'x' ? CADENZA.sporco : 1);
+        const cura = (p.matk * skillVal(sk.heal, lvl) + 40) * (1 + (p.healPct + (chiusa ? chiusa.pct : 0) + (varco ? CADENZA.varcoFinale : 0)) / 100) * fin * peso * (come === 'x' ? CADENZA.sporco : 1);
         if (ris) {
           for (const q of this.players) if (this.alleato(p, q) && !q.dead && dist(q, target) <= 10) this.heal(q, cura);
           fxd.x = r1(target.x); fxd.z = r1(target.z);
@@ -1908,7 +1914,7 @@ export class World {
       }
     }
     if (sk.marca && offensive) {
-      const k = sk.marca + (behind && sk.behind.marchi ? sk.behind.marchi : 0) + (risv && risv.marchiExtra ? risv.marchiExtra : 0);
+      const k = sk.marca + (behind && sk.behind.marchi ? sk.behind.marchi : 0) + (varco && !sk.behind && sk.ruolo === 'accumulo' ? CADENZA.varcoPunti : 0) + (risv && risv.marchiExtra ? risv.marchiExtra : 0);
       for (const id of colpiti) this.mettiMarchi(p, this.ents.get(id), k, lvl);
     }
     if (risv && offensive && sk.mult) {
@@ -1942,6 +1948,10 @@ export class World {
       this.tieniSlancio(p);
     }
     if (sk.pts) p.pts = Math.min(PTS_MAX, p.pts + sk.pts + (behind ? sk.behind.pts : 0) + (risv && risv.ptsExtra ? risv.ptsExtra : 0));
+    if (varco && !cls.marchi) {                            // (l'Ombra non ha punti: per lei contano i Marchi, qui sopra, e l'Energia)
+      if (sk.finale) p.pts = Math.min(PTS_MAX, p.pts + CADENZA.varcoResto);
+      else if (sk.ruolo === 'accumulo' && (colpiti.size || !offensive)) p.pts = Math.min(PTS_MAX, p.pts + CADENZA.varcoPunti);
+    } else if (varco && sk.finale) this.giveRes(p, CADENZA.varcoEnergia);
     if (sk.risonanza && colpiti.size >= COMBAT.risMin) this.addBuff(p, 'risonanza', 1);
     if (affl) for (const id of colpiti) { const e = this.ents.get(id); if (e && this.canAttack(p, e)) this.applyDot(p, e, affl, lvl, 0, base, p.dmgPct); }
     if (rotazione) {
@@ -1971,11 +1981,13 @@ export class World {
     this.advanceChain(p, sid, t);
     if (sk.finale && !sk.offgcd) { p.frase = 0; p.fraseFino = 0; }             // col finale, a tempo o no, la frase è finita
     if (suaBattuta) suaBattuta.preso = !offensive || colpiti.size > 0;
-    const ricarica = (sk.cd || 0) * (mezzaRicarica ? 500 : 1000);      // il contrattempo rende l'interruzione in metà tempo
+    // il contrattempo rende l'interruzione in metà tempo; una mossa di Via presa nel suo varco torna prima
+    const ricarica = Math.round((sk.cd || 0) * (mezzaRicarica ? 500 : varco && !sk.finale && sk.ruolo !== 'accumulo' ? 1000 * CADENZA.varcoRicarica : 1000));
+    const arrivo = !!(sk.scatto && sk.dash && !sk.mount) && this.arriva(p, sid);          // lo scatto da fermi è la prima battuta
     if (sk.cd) p.cds[sid] = t + ricarica;
     if (offensive) p.lastCombat = t;
     p.selfDirty = true; this.touch(p);
-    this.send(p, { t: 'cd', s: sid, ms: ricarica, ...(mezzaRicarica ? { tot: sk.cd * 1000 } : {}), gcd: gcd ?? (sk.offgcd ? 0 : this.gcdMs(p)), ...(gcd && suaBattuta ? { ba: this.battutaMsg(p) } : {}) });
+    this.send(p, { t: 'cd', s: sid, ms: ricarica, ...(ricarica < (sk.cd || 0) * 1000 ? { tot: sk.cd * 1000 } : {}), gcd: gcd ?? (sk.offgcd ? 0 : this.gcdMs(p)), ...(gcd && suaBattuta || arrivo ? { ba: this.battutaMsg(p) } : {}) });
     this.fx(p, fxd);
   }
 
@@ -2660,10 +2672,11 @@ export class World {
         return;
       }
       case 'barcolla': p.barcollaAt = 0; this.barcolla(p, false); return;        // per le prove: come aver preso un colpo grosso
-      case 'uccidi': {
+      case 'uccidi': {                                                           // /uccidi [parola nel nome]
         let best = null, bd = 20;
+        const parola = a.join(' ').toLowerCase();
         for (const e of this.ents.values()) {
-          if (e.kind !== 'mob' || e.hp <= 0 || e.d.dummy) continue;
+          if (e.kind !== 'mob' || e.hp <= 0 || e.d.dummy || (parola && !String(e.name || '').toLowerCase().includes(parola))) continue;
           const dd = dist(e, p);
           if (dd < bd) { bd = dd; best = e; }
         }

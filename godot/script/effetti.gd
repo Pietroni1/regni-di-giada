@@ -1945,8 +1945,8 @@ func salita_livello(chi: Entita) -> void:
 
 
 # ------------------------------------------------------------------ la Cadenza (cadenza.gd)
-## La frase si chiude: le corde si sono serrate sul nemico (corde.gd) e scoppiano. Trucioli d'oro in tutte le direzioni, petali di giada e d'oro che si staccano e
-## cadono, e le note tornano a chi le ha suonate: tante gocce di luce quante ne aveva la frase, che si alzano, girano al largo e gli si tuffano nel petto.
+## La serie si chiude: i fili si sono stretti sul nemico (corde.gd) e sbocciano. Trucioli d'oro in tutte le direzioni, petali di giada e d'oro che si staccano e
+## cadono, e la luce torna a chi l'ha tesa: tante gocce quanti erano i fili, che si alzano, girano al largo e gli si tuffano nel petto.
 func chiusa(chi: Entita, su: Entita, note: int) -> void:
 	var p := (su if su != null else chi).petto()
 	var col: Color = Pezzi.PUNTI.get(String(chi.info.get("cls", "lama")), Color(1.0, 0.8, 0.4))
@@ -1961,13 +1961,13 @@ func chiusa(chi: Entita, su: Entita, note: int) -> void:
 	scuoti(0.10 + 0.05 * k)
 	for i in range(int(k)):
 		var a := TAU * i / k + 0.4
-		_dopo(0.06 + 0.06 * i, _nota_torna.bind(p + Vector3(sin(a), 0.2, cos(a)) * 0.4, a, chi, oro if i % 2 == 0 else col))
+		_dopo(0.06 + 0.06 * i, _luce_torna.bind(p + Vector3(sin(a), 0.2, cos(a)) * 0.4, a, chi, oro if i % 2 == 0 else col))
 
 
-func _nota_torna(da: Vector3, verso: float, chi: Entita, col: Color) -> void:
+func _luce_torna(da: Vector3, verso: float, chi: Entita, col: Color) -> void:
 	if not is_instance_valid(chi):
 		return
-	var n := NotaVola.new()
+	var n := LuceTorna.new()
 	n.fx = self
 	n.chi = chi
 	n.col = col
@@ -1977,8 +1977,8 @@ func _nota_torna(da: Vector3, verso: float, chi: Entita, col: Color) -> void:
 	add_child(n)
 
 
-## Una nota che torna a casa: una goccia di luce con la coda, su una strada che si alza, gira al largo e scende sempre più svelta.
-class NotaVola:
+## Una luce che torna a casa: una goccia con la coda, su una strada che si alza, gira al largo e scende sempre più svelta.
+class LuceTorna:
 	extends Node3D
 	const DURA := 0.62
 	const GROSSA := 0.075
@@ -2021,6 +2021,40 @@ class NotaVola:
 		position = qui
 		if corsa.length() > 0.004:
 			basis = Tecniche.base(corsa, Vector3.UP)
+
+
+## Presa nel suo varco (la situazione che quella tecnica premia: cadenza.gd): il colpo passa il nemico da parte a parte. Una lama di luce lo attraversa e resta un istante
+## nell'aria, e tre schegge del colore della classe gli escono dalla schiena. Con un colpo ad area lo fanno solo i primi tre.
+var _varchi := [0, 0.0]
+func varco(chi: Entita, su: Entita) -> void:
+	if chi == null or su == null:
+		return
+	var ora := Time.get_ticks_msec() / 1000.0
+	if ora - float(_varchi[1]) > 0.25:
+		_varchi = [0, ora]
+	_varchi[0] = int(_varchi[0]) + 1
+	var p := su.petto()
+	var col: Color = Pezzi.PUNTI.get(String(chi.info.get("cls", "lama")), Color(1.0, 0.8, 0.4))
+	var oro := Color(1.0, 0.74, 0.28)
+	bagliore(p, oro, 2.4, 0.18)
+	if int(_varchi[0]) > 3:
+		return
+	var verso := (su.global_position - chi.global_position) * Vector3(1, 0, 1)
+	verso = verso.normalized() if verso.length() > 0.05 else Vector3(sin(chi.r), 0, cos(chi.r))
+	var lato := verso.cross(Vector3.UP)
+	var alto := Vector3(0, p.y - su.global_position.y - 0.9, 0)          # la striscia sta già a novanta centimetri da terra
+	var prima := su.global_position - verso * (su.raggio + 1.3) + alto
+	var oltre := su.global_position + verso * (su.raggio + 3.4) + alto
+	scia(prima, oltre, col, 1.9, 0.42)
+	scia(prima + verso * 0.3, oltre - verso * 0.5, oro, 0.75, 0.34)
+	for i in range(3):
+		var q := float(i - 1)
+		var da := p + verso * 0.2 + lato * 0.12 * q
+		var a := p + verso * (su.raggio + 3.4 - 0.6 * absf(q)) + lato * 1.15 * q + Vector3(0, 0.55 - 0.45 * absf(q), 0)
+		Tecniche._scheggia_vola(self, da, a, oro if i == 1 else col, Color(1.0, 0.95, 0.82), 0.95 if i == 1 else 0.7, 15.0)
+	scintille(p + verso * (su.raggio + 0.2), oro, 18, 10.0, 0.42, -9.0, 0.24)
+	lampo(p, oro, 3.4, 7.0, 0.2)
+	scuoti(0.16)
 
 
 ## Ha perso il passo: polvere sotto il piede che scivola, niente di più. È la mancanza di luce a dirlo.

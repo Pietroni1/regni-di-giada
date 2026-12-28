@@ -349,6 +349,7 @@ func _su_me(m: Dictionary) -> void:
 	io = m
 	cadenza.dal_server(io)
 	io["_t"] = ora()
+	io["_rv_t"] = io["_t"]
 	io["_su_t"] = io["_t"]
 	io["_se_t"] = io["_t"]
 	if me != null:
@@ -373,6 +374,8 @@ func _su_r(m: Dictionary) -> void:
 	for k in ["hp", "res", "pts", "sl", "su", "sums", "se", "sems", "ca", "fr"]:
 		if m.has(k):
 			io[k] = m[k]
+	io["rv"] = m.get("rv", 0)                  # quanto resta della rivalsa (cadenza.gd, `varco`)
+	io["_rv_t"] = ora()
 	cadenza.dal_server(io)
 	if m.has("se"):
 		io["_se_t"] = ora()
@@ -632,9 +635,15 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 		if mio and m.has("ch") and d != me and not veleno:          # il finale che chiude la frase: il numero più grosso di tutti, d'oro rosso
 			grande = 1.5
 			colore = Color(1.0, 0.62, 0.20)
+		elif mio and m.has("va") and d != me and not veleno:        # preso nel varco: il numero ha il colore della classe
+			grande = maxf(grande, 1.2)
+			colore = (Pezzi.PUNTI.get(classe, Hud.ORO) as Color).lerp(Color(1.0, 0.94, 0.78), 0.25)
 		hud.numero(dove, str(v) + ("!" if critico and insieme == "" else ""), colore, grande, insieme)
 	if veleno or d == null:
 		return
+	if m.has("va") and int(m.get("i", 0)) == 0:
+		fx.varco(s, d)
+		lotta.varco(s)
 	lotta.colpo(s, d, String(m.get("sk", "")), v, critico, int(m.get("ab", 0)))
 	creature.colpito(d, critico, mio)
 	fx.colpo(d, critico)
@@ -695,7 +704,7 @@ func _chiusa(chi: int, su: int, note: int) -> void:
 		return
 	lotta.chiusa(s, note)
 	if s == me:
-		cadenza.chiusa(note)
+		cadenza.chiusa()
 		segno_bersaglio.pizzica()
 	get_tree().create_timer(0.09).timeout.connect(_scoppiano.bind(chi, su, note))
 
@@ -944,6 +953,9 @@ func _su_cd(m: Dictionary) -> void:
 	if g > 0.0:
 		gcd_fine = t + g
 		gcd_durata = g
+	var sk: Dictionary = Dati.SKILLS.get(String(m.s), {})
+	if sk.get("scatto", false) and sk.get("dash", false) and int(m.get("rid", 0)) != 1 and float(m.get("ms", 0)) > 0.0:
+		cadenza.scattato()
 	if m.has("ba"):
 		cadenza.parte(m.ba, String(m.s))
 

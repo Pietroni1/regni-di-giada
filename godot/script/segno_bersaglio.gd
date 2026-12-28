@@ -7,7 +7,7 @@ extends MeshInstance3D
 ## Le zampe **battono il tempo** (la Cadenza: cadenza.gd). Quando parte una tecnica si aprono, e si richiudono di scatto nell'istante in cui il colpo arriva: è il
 ## momento di premere la prossima. Prese a tempo restano serrate, d'oro, finché il colpo dopo non parte; chi preme troppo presto le fa scivolare. Allo stesso
 ## modo, d'argento, si chiudono sull'ultimo istante del colpo che il nemico sta caricando: lì l'interruzione è un contrattempo.
-## Attorno, le corde della frase (corde.gd).
+## Attorno, i fili dei colpi a tempo (corde.gd).
 
 const NEMICO := Color(1.0, 0.27, 0.05)
 const AMICO := Color(0.95, 0.74, 0.36)
@@ -27,6 +27,9 @@ var _luce := 0.0
 var _giu := 1.0                           # 1 = sotto terra
 var _dove := Vector3.ZERO
 var _corde: Corde
+var _sospese: Corde                       # quelle che il finale in volo sta per chiudere
+var _filo := Color(1.0, 0.72, 0.36)       # il colore delle corde: quello della classe
+var _chi: Entita
 var _nemico := true
 var _tinta := NEMICO
 var _alto := 2.0                          # la testa di chi si stringe
@@ -46,14 +49,30 @@ func _init() -> void:
 	add_child(_corde)
 
 
-## La nota numero `quale` della frase: si tende una corda.
+## La tecnica a tempo numero `quale`: si tende un filo.
 func tendi(quale: int, precisa: bool) -> void:
 	_corde.tendi(quale, precisa)
 
 
-## Il finale a tempo è arrivato: le corde si serrano sul nemico.
+## Il finale a tempo è partito: i fili tesi restano attorno a quel nemico ad aspettarlo, la serie nuova ne tende altri.
+func in_sospeso() -> void:
+	if _corde.quante() == 0 or not is_instance_valid(_chi):
+		return
+	_sospese = _corde
+	_sospese.reparent(get_parent(), false)          # non più figlie delle zampe: se il nemico cade quelle spariscono, il fiore no
+	_sospese.stacca(_chi)
+	_corde = Corde.new()
+	_corde.tinta(_filo)
+	add_child(_corde)
+
+
+## Il finale a tempo è arrivato: le corde si serrano sul nemico e sbocciano.
 func pizzica() -> void:
-	_corde.serra()
+	if not is_instance_valid(_sospese):
+		in_sospeso()
+	if is_instance_valid(_sospese):
+		_sospese.serra()
+	_sospese = null
 
 
 ## Si è inciampato: le corde cadono.
@@ -62,11 +81,13 @@ func spezza() -> void:
 
 
 func colora(c: Color) -> void:
+	_filo = c
 	_corde.tinta(c)
 
 
 ## Da chiamare a ogni fotogramma: `chi` null = nessuno scelto. `cad` = la Cadenza di chi gioca; `minaccia` = millisecondi che mancano al colpo che il nemico sta caricando.
 func segui(chi: Entita, nemico: bool, a_portata: bool, dt: float, cad: Cadenza = null, minaccia := INF) -> void:
+	_chi = chi
 	if chi == null:
 		if not visible:
 			return

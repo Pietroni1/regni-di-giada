@@ -4,7 +4,8 @@
 //   a tempo   la tecnica dopo parte appena il corpo è libero, senza il ritorno in guardia: si va svelti e legati
 //   presto    (chi pesta i tasti) il colpo dopo inciampa: parte tardi, è sporco, la Cadenza si spezza e lo Slancio se ne va
 //   tardi     come sempre: il tempo globale intero, niente di guadagnato e niente di perso
-// Non ci sono sequenze da imparare: qualunque tecnica può seguire qualunque altra, conta solo il momento.
+// Non ci sono sequenze da imparare: qualunque tecnica può seguire qualunque altra, conta il momento.
+// Il ritmo dice *quando*; *quale* lo dicono i **varchi** (qui sotto): ogni tecnica premia una situazione più delle altre.
 //
 // Qui ci sono numeri e regole pure, usati da server (server/cadenza.js), client (godot/script/cadenza.gd, coi numeri di
 // gioco.json) e bot (tools/sim/mano.mjs). Questo file non importa niente.
@@ -39,8 +40,31 @@ export const CADENZA = {
   contraccolpo: 2.6,                  // … glielo rivolta contro: danno in attacchi, critico sicuro
   contraPostura: 0.45,                // … e toglie questa parte della Postura a élite e boss
   contraStun: 1.2,                    // … e allunga lo stordimento di tanti secondi
+  // --- i varchi: che cosa vale in più una tecnica presa a tempo nella situazione che premia
+  varcoPunti: 1, varcoFrase: 1,       // un colpo base: un punto (o un Marchio) in più, e la catena cresce di due invece che di uno
+  varcoFinale: 25, varcoResto: 2,     // un colpo finale: +25% (danni o cura) e lascia due punti (all'Ombra, che non ne ha, `varcoEnergia`)
+  varcoEnergia: 15,
+  varcoRicarica: 0.6,                 // una mossa di Via: la sua ricarica dura sei decimi
+  arrivo: 1500,                       // ms dopo uno scatto in cui vale «arrivo»
+  rivalsa: 3000, rivalsaPct: 8,       // ms dopo un colpo preso in cui vale «rivalsa»; colpo grosso = almeno questa % della vita, scudo compreso, o una zona a terra
+  ferito: 0.35, feritoAmico: 0.5,     // sotto questa parte di vita un nemico, o un compagno da curare, è «ferito»
+  mucchio: 3, mucchioRaggio: 5,       // tanti nemici entro tanti metri
   // --- la rete: di quanto può essere in ritardo una premuta rispetto a quello che il client dice di aver visto
   rete: 450, reteAnticipo: 60,
+};
+
+// I VARCHI — il campo `premia` di una tecnica (SKILLS) dice quale di queste situazioni la premia. Non è un ordine di tasti: sono cose che succedono
+// (al nemico, a chi gioca, tutt'attorno) e che si vedono. `nome` sta nel libro delle tecniche («Varco: …»), `dice` nella loro descrizione.
+export const VARCHI = {
+  carica: { nome: 'chi carica un colpo', dice: 'sul nemico che sta caricando un colpo' },
+  scoperto: { nome: 'chi è stordito', dice: 'sul nemico stordito o squilibrato' },
+  spalle: { nome: 'alle spalle', dice: 'alle spalle del nemico' },
+  arrivo: { nome: 'arrivando di scatto', dice: 'appena arrivi con lo scatto' },
+  rivalsa: { nome: 'dopo una botta presa', dice: 'subito dopo aver preso un colpo grosso' },
+  ferito: { nome: 'chi è quasi finito', dice: 'sul nemico a cui resta un terzo di vita' },
+  soccorso: { nome: 'chi sta per cadere', dice: 'su chi è sotto metà vita' },
+  istante: { nome: "l'ultimo istante", dice: "nell'ultimo mezzo secondo prima che il nemico colpisca" },          // delle interruzioni: è il contrattempo, qui sopra
+  mucchio: { nome: 'il branco stretto', dice: 'dove tre nemici o più stanno stretti' },
 };
 
 // Quando arriva a segno il gesto di ogni tecnica del tempo globale, e da quando il corpo è libero (secondi, a velocità
@@ -55,6 +79,8 @@ export const TEMPI = {
   danza_lame: [0.24, 1.28], pioggia_frecce: [0.88, 0.98],
   giudizio_tuoni: [0.45, 1.84], mille_ombre: [0.34, 1.42], drago_celeste: [0.45, 1.78], collera_cielo: [0.5, 2.62],
 };
+// gli scatti che portano addosso al nemico: da fermi sono loro la prima battuta, e la tecnica dopo si preme quando il piede tocca terra
+export const TEMPI_SCATTO = { carica: 0.24, passo_ombra: 0.24, ala_vento: 0.3, calcio_volante: 0.28 };
 // … con l'arco in mano, dove il gesto è un altro
 export const TEMPI_ARCO = { colpo_rapido: [0.34, 0.64], ventaglio: [0.38, 0.72], taglio_netto: [0.5, 0.92] };
 // un incantesimo reso istantaneo (Congiunzione) ha il gesto brevissimo: si aspetta che la luce voli
@@ -96,6 +122,12 @@ export function battuta({ sk, arma, pieno, slancio = 0, lancio = 0, legata = fal
   const vel = legata ? Math.max(1, Math.min(C.fretta, libero * 1000 / svelto)) : 1;
   const segno = (sk.cast ? Math.max(arriva, ISTANTANEO) : arriva) * 1000 / vel;
   return { segno: Math.round(segno), svelto, pieno, quasi: Math.round(Math.min(C.quasi, segno * C.quasiPct)), onde: 0, prima: Math.round(Math.min(C.prima, segno * C.primaPct)), vel: Math.round(vel * 100) / 100 };
+}
+
+/** La battuta di uno scatto partito da fermi: niente tempo globale, si preme quando si arriva. Chi preme prima parte all'arrivo, e non inciampa. */
+export function battutaScatto(id) {
+  const ms = Math.round((TEMPI_SCATTO[id] || 0) * 1000);
+  return ms ? { segno: ms, svelto: ms, pieno: ms, quasi: ms, onde: 1, prima: Math.round(Math.min(CADENZA.prima, ms * CADENZA.primaPct)), vel: 1 } : null;
 }
 
 /**

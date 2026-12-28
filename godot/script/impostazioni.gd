@@ -9,10 +9,10 @@ var volume := 0.7              # 0..1, su tutto
 var volume_musica := 0.6       # 0..1, sotto al generale: canale Musica (suoni.gd)
 var volume_ambiente := 0.8     # 0..1, canale Ambiente (vento, pioggia, lago, fuoco…)
 var volume_effetti := 0.8      # 0..1, canale Effetti (colpi e tecniche, passi, monete, pulsanti)
+var volume_note := 0.8         # 0..1, come risuona l'arma di chi va a tempo (suoni_lotta.gd); 0 = tace
 var sensibilita := 1.0         # visuale col mouse
 var numeri_danno := true
 var contatore := true          # contatore dei danni visibile
-var rigo := true               # il rigo della Cadenza sopra la barra (rigo.gd)
 var stile := 2                 # il cielo: 2 giorno e notte come nel mondo, 0 sempre giorno, 1 sempre notte (tenebra.gd)
 var server := "localhost:3000"
 var utente := ""
@@ -33,10 +33,10 @@ func _ready() -> void:
 		volume_musica = c.get_value("audio", "musica", volume_musica)
 		volume_ambiente = c.get_value("audio", "ambiente", volume_ambiente)
 		volume_effetti = c.get_value("audio", "effetti", volume_effetti)
+		volume_note = clampf(float(c.get_value("audio", "note", volume_note)), 0.0, 1.0)
 		sensibilita = c.get_value("comandi", "sensibilita", sensibilita)
 		numeri_danno = c.get_value("comandi", "numeri_danno", numeri_danno)
 		contatore = c.get_value("comandi", "contatore", contatore)
-		rigo = c.get_value("comandi", "rigo", rigo)
 		stile = clampi(int(c.get_value("schermo", "cielo", stile)), 0, 2)      # («stile» era l'interruttore della prova: non si legge più)
 		scala = clampf(float(c.get_value("interfaccia", "scala", scala)), 0.85, 1.3)
 		fps = c.get_value("interfaccia", "fps", fps)
@@ -58,10 +58,10 @@ func salva() -> void:
 	c.set_value("audio", "musica", volume_musica)
 	c.set_value("audio", "ambiente", volume_ambiente)
 	c.set_value("audio", "effetti", volume_effetti)
+	c.set_value("audio", "note", volume_note)
 	c.set_value("comandi", "sensibilita", sensibilita)
 	c.set_value("comandi", "numeri_danno", numeri_danno)
 	c.set_value("comandi", "contatore", contatore)
-	c.set_value("comandi", "rigo", rigo)
 	c.set_value("schermo", "cielo", stile)
 	c.set_value("interfaccia", "scala", scala)
 	c.set_value("interfaccia", "fps", fps)

@@ -12,7 +12,7 @@ quello che si è imparato. **Nessuno ha mai ascoltato niente**: nel container si
 - `godot/script/regia_musicale.gd` decide **quale** musica e **quando si tace**; `ambiente_sonoro.gd` i fondi e i versi per zona, ora, tempo e Prova.
 - `tools/suoni/`: `sintesi.py` (strumenti calcolati, riverbero, livelli), `tema.py` e `soglia.py` (l'accesso), `mondo.py` (fondi e versi),
   `orchestra.py` (la notazione, gli strumenti campionati, il missaggio), `brani.py` e `brani_lontani.py` (le partiture), `materia.py` e `lotta.py` (il
-  combattimento), `creature.py` con `creature.json` (le voci trovate) e `cerca_voci.py` (chi le trova), `genera.py`, `controlla.py`, `orecchio.py` (a che
+  combattimento), `cadenza.py` (gli strumenti con cui ogni classe suona combattendo: `note/cadenza.md`), `creature.py` con `creature.json` (le voci trovate) e `cerca_voci.py` (chi le trova), `genera.py`, `controlla.py`, `orecchio.py` (a che
   cosa somiglia un suono), `ricette.py` (quanto è forte ogni tecnica nel gioco).
 - `varco.ogg` culmina a 2,2 s come il volo di `soglia.gd`: se cambia l'uno va cambiato l'altro (`CULMINE` in `tools/suoni/soglia.py`).
 

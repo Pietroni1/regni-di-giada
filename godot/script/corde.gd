@@ -1,13 +1,14 @@
 class_name Corde
 extends MeshInstance3D
-## Le corde della Cadenza: ogni nota della frase tende una corda di luce attorno a chi si è scelto, da terra fin sopra la testa, e la fa vibrare.
-## Quando il finale a tempo arriva si serrano tutte insieme addosso al nemico e sbocciano in un loto d'oro, un petalo per nota; se si inciampa saltano in cima e ricadono come fruste. Si contano a colpo d'occhio:
-## quante corde, tanto più forte la chiusa. Un disegno solo: dove passano lo calcola lo shader (corde.gdshader), qui si tengono i tempi.
-## Le muove SegnoBersaglio, che sta già sotto i piedi del nemico.
+## I fili di luce della Cadenza (cadenza.gd): ogni tecnica a tempo ne tende uno attorno a chi si è scelto, da terra fin sopra la testa, e lo fa vibrare.
+## Quando il finale a tempo arriva si serrano tutti insieme addosso al nemico e sbocciano in un loto d'oro, un petalo per filo; se si inciampa saltano in cima e ricadono come fruste.
+## Si contano a colpo d'occhio: quanti fili, tanto più forte la chiusa. Un disegno solo: dove passano lo calcola lo shader (corde.gdshader), qui si tengono i tempi.
+## Li muove SegnoBersaglio, che sta già sotto i piedi del nemico. Quando il finale parte, quelli che sta per chiudere si staccano da lui e restano col nemico
+## colpito (`stacca`): la serie nuova comincia prima che il colpo arrivi, e il bersaglio intanto può cambiare.
 
 const QUANTE := 5
 const PASSI := 46
-const DURANO := 4.2                   # secondi senza una nota nuova dopo i quali si ritirano da sé (la frase, sul server, è scaduta: CADENZA.tiene)
+const DURANO := 4.2                   # secondi senza un filo nuovo dopo i quali si ritirano da sé (sul server la serie è scaduta: CADENZA.tiene)
 
 static var _nastri: ArrayMesh
 
@@ -21,6 +22,8 @@ const SERRANO := 0.12                  # … quanto ci mettono, e per quanto il 
 const FIORE := 0.62
 var _cade := -1.0                      # … da quando cadono
 var _vive := 0.0                       # … quanto restano ancora tese
+var _col: Node3D                       # staccate: con chi stanno
+var _come := []                        # … e com'erano messe: giro, raggio, alto, petto, quote
 
 
 func _init() -> void:
@@ -34,11 +37,15 @@ func _init() -> void:
 	visible = false
 
 
+func _ready() -> void:
+	set_process(_col != null)          # (prima di qui Godot non ascolta: chi ha un `_process` parte acceso)
+
+
 func tinta(c: Color) -> void:
 	_mat.set_shader_parameter("colore", c)
 
 
-## La nota numero `quale` (da 1): si tende la sua corda, le altre fremono appena.
+## Il filo numero `quale` (da 1): si tende, gli altri fremono appena. `precisa` = d'oro.
 func tendi(quale: int, precisa: bool) -> void:
 	if _cade >= 0.0 or _serra >= 0.0:
 		_spegni()
@@ -65,6 +72,24 @@ func cadi() -> void:
 		_cade = 0.0
 
 
+## La serie è finita: da qui vanno da sole, attorno a `chi`, finché il colpo non arriva (`serra`) o non passa troppo tempo.
+func stacca(chi: Node3D) -> void:
+	_col = chi
+	_vive = 1.8
+	if chi != null:
+		global_position = chi.global_position
+	set_process(true)
+
+
+func _process(dt: float) -> void:
+	if is_instance_valid(_col) and _serra < 0.0:
+		global_position = _col.global_position
+	if not _come.is_empty():
+		avanza(dt, _come[0], _come[1], _come[2], _come[3], _come[4])
+	if not visible:
+		queue_free()
+
+
 func quante() -> int:
 	return _accese if _serra < 0.0 and _cade < 0.0 else 0
 
@@ -80,6 +105,7 @@ func _spegni() -> void:
 
 ## A ogni fotogramma, da SegnoBersaglio. `quote` = il suolo sotto le corde; `forza` = quanto si è dentro (0…1).
 func avanza(dt: float, giro: float, raggio: float, alto: float, petto: float, quote: PackedFloat32Array) -> void:
+	_come = [giro, raggio, alto, petto, quote]
 	if _accese == 0 and _tese[0] <= 0.0:
 		visible = false
 		return

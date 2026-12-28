@@ -7,13 +7,17 @@ extends Node3D
 ##     [--icone=tecniche|oggetti|emblemi]   la tavola di tutte le icone disegnate da codice, col loro nome
 ##     [--tempi=1]     quanto costa l'interfaccia a ogni fotogramma (µs, media su 120 fotogrammi, scontro col gruppo)
 ## Stati (si sommano): pace scontro pronto lancio boss furia gruppo prova arena morto livello zona invito avviso sella chat vuoto
-## muto · frase chiusa inciampo contrattempo (il rigo della Cadenza). Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
+## muto · ritmo varco spezzata (la Cadenza: i tasti nell'istante giusto, un varco aperto, tutto perso). Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
 ## imprese onori · diario missione · amici scambio deposito tasti quantita · mappa.
 ## In fondo a ogni prova: il copione può aggiungere `--topo=x,y` (il puntatore sopra un punto: descrizioni e tasti accesi).
 
 class GiocoFinto:
 	extends Gioco
 	var mandati: Array = []
+	var fermo := -1.0                # l'orologio fermo su un istante, per fotografarlo
+
+	func ora() -> float:
+		return fermo if fermo >= 0.0 else super.ora()
 
 	func _ready() -> void:
 		pass
@@ -264,25 +268,19 @@ func _stato(s: String) -> void:
 	var m := g.me
 	var ora := g.ora()
 	match s:
-		"frase", "chiusa", "inciampo", "contrattempo":          # il rigo: quattro note prese e il colpo in volo; poi la frase chiusa, o spezzata
+		"ritmo", "varco", "spezzata":          # dopo «scontro»: il colpo in corso arriva proprio adesso
 			var c := g.cadenza
-			c.b = {"da": ora, "segno": 1750.0, "svelto": 2000.0, "pieno": 4000.0, "quasi": 90.0, "onde": 0, "prima": 130.0, "sid": "squarcio"}
-			c.conta = 9
-			for q: Array in [["la3", ""], ["do4", "t"], ["re4", "p"], ["fa4", "p"], ["sol4", "t"]]:
-				g.hud.rigo._scrivi_nota({"nome": q[0], "come": q[1], "fin": false})
-				await get_tree().create_timer(0.18).timeout
-			if s == "contrattempo":
-				for q: String in ["la4", "do5"]:
-					g.hud.rigo._scrivi_nota({"nome": q, "come": "c", "fin": false})
-			elif s != "frase":
-				await get_tree().create_timer(0.75).timeout
-				if s == "chiusa":
-					g.hud.rigo._scrivi_nota({"nome": "mi4", "come": "p", "fin": true})
-					c.chiusa(5)
-				else:
-					c.conta = 0
-					c.gelo = 1.0
-					c.spezzata.emit()
+			c.conta = 12
+			g.fermo = ora
+			c.b = {"da": ora - 370.0, "segno": 370.0, "svelto": 711.0, "pieno": 900.0, "quasi": 74.0, "onde": 0, "prima": 130.0, "sid": "squarcio"}
+			if s == "varco" and g.bersaglio != null:          # il nemico carica un colpo ed è squilibrato: si accendono i tasti che lo premiano
+				g.lanci_nemici[g.bersaglio.id] = {"nome": "Ululato del Branco", "fine": ora + 1600.0, "durata": 2400.0}
+				g.effetti_bersagli[g.bersaglio.id] = {"__squilibrato": ora + 2500.0}
+			elif s == "spezzata":
+				await get_tree().create_timer(0.3).timeout
+				c.gelo = 1.0
+				c.conta = 0
+				c.b = {}
 		"scontro", "pronto", "lancio":
 			var q: Array = []
 			for i in range(5):

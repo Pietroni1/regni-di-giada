@@ -29,6 +29,7 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   `custode`, `stalla`, `colloquio`, `menu_gioco`, `pannello_impostazioni`, `pannello_aiuto`, `quantita`. Si aggiungono da sé `diario` e
   `colloquio_missioni` (da `missioni.gd`), `imprese` e `onori` (da `altolivello.gd`), `sentieri` (da `viaggi.gd`), `elenco_amici`, `baratto`,
   `deposito` e `pannello_tasti` (da `sociale.gd`).
+- I tasti della barra **battono il tempo** e mostrano il varco aperto di ogni tecnica (`BarraRapida.Tasto.batte`, `segnala`): `note/cadenza.md`. Un rigo con le note sopra la barra è stato fatto e bocciato.
 - `momenti.gd` = ciò che riempie lo schermo per un momento (luogo, livello, annunci, inviti, errori, caduta): uno alla volta, gli annunci
   sotto il nome del luogo. `promemoria.gd`, `riquadro_arena.gd` e `contatore.gd` stanno a destra e si fanno posto fra loro; nelle Prove e
   nell'Arena le missioni spariscono.
@@ -58,7 +59,7 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
 - **Niente scritte una sull'altra**: `Hud.coperti()` dà i posti occupati dai riquadri fissi in questo momento, e i nomi sopra le teste
   (`targhette.gd`) ci svaniscono sotto, anche quello del bersaglio (un boss alto finiva dietro il suo riquadro). Un riquadro fisso nuovo
   va aggiunto lì. Élite e boss che si accavallano salgono di un gradino; oltre il secondo resta solo la barretta.
-- **Numeri dei colpi**: `Hud.numero(pos, testo, colore, grande, chi)`. Con lo stesso `chi` quelli arrivati entro mezzo secondo diventano un
+- **Numeri dei colpi**: `Hud.numero(pos, testo, colore, grande, chi)`. Quelli arrivati insieme sullo stesso nemico stanno uno di qua e uno di là, per quanto sono larghi davvero, tre per fila. Con lo stesso `chi` quelli arrivati entro mezzo secondo diventano un
   numero solo che cresce (colpi di un branco, veleno, compagni). Partono da `gioco._sopra(d)`, mai più su di 2,7 m da terra.
 - **Chi affida missioni e ha anche un mestiere** (vende, porta via, apre le Prove): il server manda le due cose insieme; il mestiere passa da
   `Finestre.servizio(m, invito, finestra, apri_la)`, che lo tiene in fondo al dialogo delle missioni.

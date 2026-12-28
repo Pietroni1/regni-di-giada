@@ -424,6 +424,12 @@ func _strumento(chi: Entita) -> String:
 	return STRUMENTO.get(String(chi.info.get("cls", gioco.classe)), "cetra")
 
 
+## Le note passano di qui: quanto si sentono lo sceglie chi gioca (Impostazioni.volume_note, 0,8 = come sono fatte).
+func _corda(nome: String, mio: bool, punto: Vector3, piano: float, peso: int, tono := 1.0) -> void:
+	if Impostazioni.volume_note > 0.01:
+		_suona(nome, mio, punto, piano + linear_to_db(Impostazioni.volume_note / 0.8), tono, peso, 0.0)
+
+
 ## Una premuta: la nota della frase. `come`: p preciso (con l'ottava sopra), t a tempo, "" la prima, l e q appena sfiorata, x la corda che si strozza.
 ## Chi è dentro (`forza` 0-1) ha sotto anche il tamburo.
 func nota(chi: Entita, quale: String, come: String, quante: int, forza: float) -> void:
@@ -433,34 +439,39 @@ func nota(chi: Entita, quale: String, come: String, quante: int, forza: float) -
 	var mio := chi == _me()
 	var punto := _io(chi)
 	if come == "x":
-		_suona("cad_%s_rotta" % st, mio, punto, -2.0, 1.0, 3, 0.0)
+		_corda("cad_%s_rotta" % st, mio, punto, -2.0, 3)
 		return
 	var piano: float = {"p": 0.0, "t": -2.0, "": -6.0}.get(come, -13.0)
-	_suona("cad_%s_%s" % [st, quale], mio, punto, piano, 1.0, 3 if mio else 0, 0.0)
+	_corda("cad_%s_%s" % [st, quale], mio, punto, piano, 3 if mio else 0)
 	if not mio:
 		return
 	if come == "p" and PIU_SU.has(quale):
-		_suona("cad_%s_%s" % [st, PIU_SU[quale]], true, punto, -11.0, 1.0, 2, 0.0)
+		_corda("cad_%s_%s" % [st, PIU_SU[quale]], true, punto, -11.0, 2)
 	if come in ["p", "t"]:
 		if forza >= 0.55:
-			_suona("cad_pelle", true, punto, lerpf(-13.0, -7.0, forza), 1.0 if quante % 2 == 0 else 1.12, 2, 0.0)
+			_corda("cad_pelle", true, punto, lerpf(-13.0, -7.0, forza), 2, 1.0 if quante % 2 == 0 else 1.12)
 		if forza >= 0.95:                      # Slancio pieno: anche i sonagli, in levare
 			var passo: float = float(gioco.cadenza.b.get("svelto", 720.0)) / 1000.0
 			get_tree().create_timer(passo * 0.5).timeout.connect(func() -> void:
 				if gioco.cadenza.conta > 0:           # se intanto si è inciampato, silenzio
-					_suona("cad_sonagli", true, punto, -15.0, 1.0, 1, 0.0))
+					_corda("cad_sonagli", true, punto, -15.0, 1))
 
 
 ## Il finale è arrivato, a tempo: il motivo torna a casa. Tanto più pieno quante più note aveva la frase.
 func chiusa(chi: Entita, note: int) -> void:
 	var mio := chi == _me()
-	_suona("cad_%s_chiusa" % _strumento(chi), mio, _io(chi), -7.0 + 1.2 * clampi(note, 1, 5), 1.0, 3, 0.0)
+	_corda("cad_%s_chiusa" % _strumento(chi), mio, _io(chi), -7.0 + 1.2 * clampi(note, 1, 5), 3)
 
 
 ## Una botta l'ha preso in pieno: tutto si ferma.
 func barcolla(chi: Entita) -> void:
-	_suona("cad_%s_rotta" % _strumento(chi), chi == _me(), _io(chi), -1.0, 0.84, 3, 0.0)
+	_corda("cad_%s_rotta" % _strumento(chi), chi == _me(), _io(chi), -1.0, 3, 0.84)
 	_suona("cad_botta", chi == _me(), _io(chi), 0.0, 1.0, 3, 0.0)
+
+
+## Preso nel varco: un ferro che canta, alto e breve, sopra al colpo.
+func varco(chi: Entita) -> void:
+	_suona("cad_varco", chi == _me(), _io(chi), 0.0, 1.0, 2, 0.0)
 
 
 func contrattempo(chi: Entita, _su: Entita) -> void:

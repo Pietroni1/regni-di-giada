@@ -3,13 +3,12 @@ extends Node
 ## La Cadenza di chi gioca (progetto: note/cadenza.md; regole e numeri: shared/cadenza.js, che arrivano in Dati.gioco.CADENZA).
 ## La prossima tecnica si preme quando il colpo arriva: a tempo parte subito, legata a quella di prima; troppo presto e il colpo dopo
 ## inciampa; tardi, è come sempre. Il server giudica con quello che si manda da qui (`c`: a che punto della tecnica in corso si è premuto,
-## per gli occhi di chi gioca), ma nota, rigo, zampe e visuale rispondono subito, senza aspettare la rete: qui si fa lo stesso conto.
+## per gli occhi di chi gioca), ma suono, zampe, tasti e visuale rispondono subito, senza aspettare la rete: qui si fa lo stesso conto.
 ##
-## Ogni premuta a tempo è una nota. Il motivo dei Regni è `la re fa~mi` e da solo non arriva mai a casa: la frase la chiude il colpo
-## finale, che si preme sul mi e quando arriva suona il re.
+## Il ritmo dice *quando*; *quale* tecnica lo dicono i varchi: ognuna premia una situazione (`varco`), e quando c'è il suo tasto si accende.
+## Ogni premuta a tempo fa risuonare l'arma: il motivo dei Regni è `la re fa~mi` e da solo non arriva mai a casa; la serie la chiude il colpo
+## finale, che si preme sul mi e quando arriva suona il re. A schermo non ci sono note (l'autore non le vuole): solo il suono.
 
-signal nota(che: Dictionary)              # per il rigo: { nome, come, fin }
-signal frase_chiusa(note: int)
 signal spezzata()
 
 const SALITE := [
@@ -39,6 +38,7 @@ var _ancora := 0                          # quante volte si è ripremuto lo stes
 var _presto: Array[float] = []            # gli ultimi inciampi, per il consiglio
 var _consiglio := -1e9
 var _scie_a := -1.0                       # lo Slancio con cui sono accese adesso le scie dell'arma
+var _scatto_a := -1e9                     # quando si è scattati addosso a qualcuno l'ultima volta
 
 
 func _ready() -> void:
@@ -67,14 +67,65 @@ func parte(ba: Array, sid: String) -> void:
 	era = come
 	come = ""
 	var sk: Dictionary = Dati.SKILLS.get(sid, {})
+	if sk.get("scatto", false):                                 # uno scatto da fermi è già una battuta: la tecnica dopo si preme quando si arriva
+		frase = 0
 	if sk.get("finale", false) or sk.get("sup", false):          # la frase finisce qui, chiusa o no: la prossima premuta è la prima nota di un'altra
 		frase = 0
 		_frase_fino = -1e9
+		if era in ["p", "t"] and gioco.segno_bersaglio != null:          # le corde aspettano il colpo attorno al nemico; la frase nuova ne tende altre
+			gioco.segno_bersaglio.in_sospeso()
 
 
 ## C'è una battuta su cui andare a tempo?
 func viva() -> bool:
 	return not b.is_empty() and (gioco.ora() < b.da + b.pieno + FERMA or not gioco.lancio.is_empty())
+
+
+## Quanto è il momento di premere (0-1): ci si accendono i tasti della barra.
+func finestra() -> float:
+	if premuta != "" or b.is_empty() or not viva():
+		return 0.0
+	var m := manca()
+	if m > float(b.prima) or m < -float(C.dopo):
+		return 0.0
+	return 0.4 + 0.6 * (1.0 - m / maxf(1.0, float(b.prima))) if m > 0.0 else 1.0 - 0.65 * smoothstep(float(C.precisoDopo), float(C.dopo), -m)
+
+
+## La situazione che una tecnica premia (`premia`: una voce di VARCHI, shared/cadenza.js) c'è, adesso? Decide il server: qui si accende il tasto.
+## `attorno`: la tecnica colpisce attorno a chi gioca, non al bersaglio. `b_` = il bersaglio.
+func varco(premia: String, attorno: bool, b_: Entita) -> bool:
+	var ora: float = gioco.ora()
+	var nemico: bool = b_ != null and gioco.ostile(b_)
+	match premia:
+		"carica": return nemico and float(gioco.lanci_nemici.get(b_.id, {}).get("fine", 0.0)) > ora
+		"scoperto":
+			var e: Dictionary = gioco.effetti_bersagli.get(b_.id, {}) if nemico else {}
+			return float(e.get("__stordito", 0.0)) > ora or float(e.get("__squilibrato", 0.0)) > ora
+		"spalle":
+			if not nemico:
+				return false
+			var via := Vector2(gioco.me.x - b_.x, gioco.me.z - b_.z).normalized()
+			return Vector2(sin(b_.r), cos(b_.r)).dot(via) < -0.25
+		"ferito": return nemico and b_.hp <= b_.mhp * float(C.ferito) and b_.hp > 0
+		"arrivo": return ora - _scatto_a <= float(C.arrivo)
+		"rivalsa": return float(gioco.io.get("rv", 0)) - (ora - float(gioco.io.get("_rv_t", ora))) > 0.0
+		"mucchio":
+			var c: Entita = gioco.me if attorno else (b_ if nemico else null)
+			if c == null:
+				return false
+			var quanti := 0
+			for e: Entita in gioco.ents.values():
+				if e.tipo in ["m", "p"] and e != gioco.me and not e.morto and Vector2(e.x - c.x, e.z - c.z).length() - e.raggio <= float(C.mucchioRaggio) and gioco.ostile(e):
+					quanti += 1
+			return quanti >= int(C.mucchio)
+		"soccorso":
+			if b_ != null and b_.tipo == "p" and not nemico:
+				return b_.hp <= b_.mhp * float(C.feritoAmico)
+			for e: Entita in gioco.ents.values():
+				if e.tipo == "p" and not e.morto and (e == gioco.me or gioco.compagno(e)) and e.hp <= e.mhp * float(C.feritoAmico):
+					return true
+			return float(gioco.io.get("hp", 1)) <= float(gioco.io.get("mhp", 1)) * float(C.feritoAmico)
+	return false
 
 
 ## Millisecondi che mancano all'arrivo del colpo (negativi: è già arrivato).
@@ -200,9 +251,9 @@ func nome_nota(finale: bool) -> String:
 
 func _suona(sk: Dictionary, q: String) -> void:
 	var fin: bool = sk.get("finale", false) or sk.get("sup", false)
-	var che := {"nome": nome_nota(fin), "come": q, "fin": fin}
-	nota.emit(che)
-	gioco.lotta.nota(gioco.me, che.nome, q, conta, forza())
+	if frase == 0 and q != "x":                 # tardi, dopo uno scatto: la prima tecnica apre la serie comunque
+		frase = 1
+	gioco.lotta.nota(gioco.me, nome_nota(fin), q, conta, forza())
 	if q in ["p", "t", ""] and not fin and gioco.segno_bersaglio != null:
 		gioco.segno_bersaglio.tendi(frase, q == "p")
 
@@ -239,15 +290,16 @@ func detto(m: Dictionary, s: Entita, d: Entita) -> void:
 				colpo = 1.0
 				_frase_fino = gioco.ora() + float(C.tiene)
 				gioco.ferma_tutto(0.16)
-				gioco.segno_bersaglio.tendi(frase, true)          # le due note che regala: due corde in più, e sul rigo due note legate
-				for k in range(2):
-					nota.emit({"nome": SALITE[giro % SALITE.size()][clampi(frase - 2 + k, 0, 6)], "come": "c", "fin": false})
+				gioco.segno_bersaglio.tendi(frase, true)          # due fili in più, regalati
+			gioco.hud.targhette.togli("INTERROTTO")          # lo dice già lui
 			gioco.fx.contrattempo(s, d)
 			gioco.lotta.contrattempo(s, d)
 			gioco.hud.numero(gioco._sopra(d if d != null else s) + Vector3(0, 0.6, 0), "CONTRATTEMPO", Color(1.0, 0.86, 0.42), 1.5)
 		"p", "t":
 			var sk: Dictionary = Dati.SKILLS.get(String(m.get("sk", "")), {})
 			if mio:
+				if m.has("v") and String(sk.get("ruolo", "")) == "accumulo" and gioco.segno_bersaglio != null:
+					gioco.segno_bersaglio.tendi(frase, true)          # nel varco un colpo base tende due fili
 				if premuta == "":                 # l'ha accettata il server quando qui sembrava non bastasse la risorsa
 					premuta = String(sk.get("id", ""))
 					come = q
@@ -280,10 +332,14 @@ func dal_server(io: Dictionary) -> void:
 		frase = int(io.get("fr", frase))
 
 
-## Il finale a tempo è arrivato: la frase è chiusa.
-func chiusa(note: int) -> void:
+## Il finale a tempo è arrivato: la serie è chiusa, la prossima ha un'altra salita.
+func chiusa() -> void:
 	giro = (giro + 1) % SALITE.size()
-	frase_chiusa.emit(note)
+
+
+## Si è scattati addosso a un nemico (messaggio `cd` di uno scatto).
+func scattato() -> void:
+	_scatto_a = gioco.ora()
 
 
 ## Morti, usciti dalla Prova, cambiato posto: si ricomincia.

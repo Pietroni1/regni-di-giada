@@ -122,6 +122,12 @@ class Tasto:
 	var spento := false            # risorsa insufficiente o non imparata
 	var acceso := false            # è il momento di premerlo
 	var istante := false           # … proprio adesso: l'ultimo soffio prima del colpo nemico (contrattempo)
+	var a_tempo := false           # va a cadenza (cadenza.gd): il tasto batte il tempo
+	var premia := ""               # la situazione che questa tecnica premia (VARCHI): lì il tasto si accende
+	var attorno := false           # … contata attorno a chi gioca invece che al bersaglio (tecniche ad area su di sé)
+	var _batte := 0.0              # quanto è il momento di premerlo
+	var _varco := 0.0              # la sua situazione c'è: si alza una gemma sopra il tasto
+	var nel_varco := false
 	var quota := 0.0               # 0..1 di ricarica rimasta
 	var secondi := 0.0
 	var _giu := false
@@ -159,6 +165,8 @@ class Tasto:
 		esplode = false
 		base = false
 		pts_costo = 0
+		a_tempo = false
+		premia = ""
 		if v is Dictionary and v.get("k") == "s" and Dati.SKILLS.has(v.id):
 			var sk: Dictionary = Dati.SKILLS[v.id]
 			glifo = String(sk.get("glyph", "?"))
@@ -174,6 +182,9 @@ class Tasto:
 			pts_costo = int(sk.get("ptsCost", 0))
 			base = String(sk.get("ruolo", "")) == "accumulo" or sk.get("base", false)
 			esplode = sk.has("esplode")
+			a_tempo = not sk.get("offgcd", false) and not sk.get("mount", false)
+			premia = String(sk.get("premia", ""))
+			attorno = String(sk.get("type", "")) == "aoe_self"
 			if pts_costo > int(io.get("pts", 0)):
 				spento = spento or not io.get("buffs", []).any(func(bf) -> bool: return String(bf.b) == "occasione")
 			liv = maxi(int(io.get("sk", {}).get(v.id, 0)), 1)
@@ -213,12 +224,20 @@ class Tasto:
 			_sopra.queue_redraw()
 
 	## Accende il tasto («adesso!») o lo segna risvegliato; costa un ridisegno solo se cambia o se sta pulsando.
-	func segnala(adesso: bool, risveglio: bool, ultimo := false) -> void:
-		if adesso != acceso or risveglio != risvegliato or ultimo != istante:
+	func segnala(adesso: bool, risveglio: bool, ultimo := false, varco := false) -> void:
+		if adesso != acceso or risveglio != risvegliato or ultimo != istante or varco != nel_varco:
 			acceso = adesso
 			risvegliato = risveglio
 			istante = ultimo
+			nel_varco = varco
 			set_process(true)
+			queue_redraw()
+			_sopra.queue_redraw()
+
+	## 0-1: quanto è il momento di premere la prossima tecnica.
+	func batte(q: float) -> void:
+		if absf(q - _batte) > 0.02 or (q <= 0.0 and _batte > 0.0):
+			_batte = q
 			queue_redraw()
 			_sopra.queue_redraw()
 
@@ -231,8 +250,9 @@ class Tasto:
 		_colpo = maxf(0.0, _colpo - dt * 6.0)
 		_disegno.scale = Vector2.ONE * (1.0 - 0.07 * _colpo)
 		_disegno.pivot_offset = size * 0.5
+		_varco = move_toward(_varco, 1.0 if nel_varco else 0.0, dt * 7.0)
 		_sopra.queue_redraw()
-		if acceso or (risvegliato and base):
+		if acceso or _varco > 0.0 or (risvegliato and base):
 			queue_redraw()
 		elif _lampo <= 0.0 and _colpo <= 0.0:
 			set_process(false)
@@ -293,6 +313,12 @@ class Tasto:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		var rid := get_canvas_item()
+		if _varco > 0.0:                       # il suo varco: una vampa del colore del suo mestiere sale dietro al tasto
+			var qv := _varco * (0.80 + 0.20 * sin(Time.get_ticks_msec() * 0.012))
+			var cv: Color = Hud.RUOLI.get(ruolo, Stile.ORO_CHIARO)
+			Stile.d_ombra(rid, Rect2(r.position + Vector2(-3, -12), r.size + Vector2(6, 12)), 24.0, Color(cv.lerp(Color(1.0, 0.86, 0.46), 0.45), 0.95 * qv))
+		if _batte > 0.0:
+			Stile.d_ombra(rid, r.grow(1.0), 15.0, Color(1.0, 0.74, 0.24, 0.85 * _batte))
 		if istante:
 			Stile.d_ombra(rid, r.grow(4.0), 26.0, Color(0.80, 0.93, 1.0, 0.95))
 		elif acceso:
@@ -340,12 +366,21 @@ class Tasto:
 			orlo = Stile.ORO_CHIARO
 		if base and risvegliato:
 			orlo = Color(1.0, 0.86, 0.42)
-		if acceso:
+		if acceso or nel_varco:
 			orlo = (Hud.RUOLI.get(ruolo, Color.WHITE) as Color).lerp(Color(1.0, 0.96, 0.80), 0.35 + 0.35 * sin(Time.get_ticks_msec() * 0.011))
 		if istante:
 			orlo = Color(0.96, 0.99, 1.0)
 			ci.draw_rect(Rect2(3, 3, size.x - 6, size.y - 6), Color(0.75, 0.90, 1.0, 0.28))
-		Pezzi.cornice_icona(ci, r, orlo, 6.0, 4.2 if istante else (2.6 if acceso else 1.6))
+		elif _batte > 0.0:
+			orlo = orlo.lerp(Color(1.0, 0.88, 0.50), _batte)
+		Pezzi.cornice_icona(ci, r, orlo, 6.0, 4.2 if istante else maxf(2.6 if acceso else 1.6, 1.6 + 1.7 * _batte))
+		if _varco > 0.0:                       # … e la gemma che lo indica, con la punta in giù
+			var qg := Time.get_ticks_msec() * 0.012
+			var alto := Vector2(c.x, -14.0 - 8.0 * _varco - 2.5 * sin(qg))
+			var cg: Color = Hud.RUOLI.get(ruolo, Stile.ORO_CHIARO)
+			for q: Array in [[Pezzi.BUIO, Pezzi.BUIO, 12.5, 16.0], [Color(1.0, 0.97, 0.86), cg.lightened(0.15), 9.5, 13.0]]:
+				var punte := PackedVector2Array([alto + Vector2(-q[2], -q[3] * 0.35), alto + Vector2(0, -q[3] * 0.8), alto + Vector2(q[2], -q[3] * 0.35), alto + Vector2(0, q[3])])
+				Stile.d_riempi(rid, punte, Color(q[0], _varco), Color(q[1], _varco))
 		if Hud.RUOLI.has(ruolo):               # che cosa fa: la pietra colorata sul bordo
 			var g := Vector2(c.x, size.y - 1.5)
 			var col: Color = Hud.RUOLI[ruolo]

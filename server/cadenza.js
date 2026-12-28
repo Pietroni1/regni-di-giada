@@ -8,7 +8,7 @@
 //   · `premi` giudica, avvisa tutti (`fx` `cad`) e la mette in coda: parte da sé al momento giusto, al millesimo, per lenta che sia la linea.
 // Un client (o un bot) che non manda `c` gioca come prima della Cadenza: tempo globale intero, niente Slancio.
 import { SKILLS, BUFFS, ITEMS, SLANCIO, PTS_MAX } from '../shared/data.js';
-import { CADENZA, battuta, giudica, attesa, lancioSvelto } from '../shared/cadenza.js';
+import { CADENZA, battuta, battutaScatto, giudica, attesa, lancioSvelto } from '../shared/cadenza.js';
 
 const NOW = () => Date.now();
 const NUOVA_FRASE = 900;          // ms oltre il tempo globale: chi riprende dopo una pausa comincia una frase nuova
@@ -25,7 +25,7 @@ const metodi = {
     if (p.coda) {                                  // già premuta in questa battuta: si può cambiare tecnica, non il giudizio…
       const q = p.coda;
       q.ancora = q.sid === sid ? (q.ancora || 0) + 1 : 0;
-      q.sid = sid; q.tid = tid;
+      q.sid = sid; q.tid = tid; q.varco = this.varcoDi(p, SKILLS[sid], tid);
       if (q.come !== 'x' && b && b.sid && q.ancora >= CADENZA.ripete) {          // … ma chi continua a battere lo stesso tasto lo sta pestando
         q.come = 'x'; p.comeEra = 'x';
         q.at = Math.max(t, b.t0 + attesa(b, 'x'));
@@ -43,10 +43,13 @@ const metodi = {
     const dopo = mio - visto >= -CADENZA.reteAnticipo && mio - visto <= CADENZA.rete ? visto : mio;
     const come = visto < 0 ? 'l' : giudica(b, dopo, p.comeEra);          // −1: non l'ha premuta la mano adesso (era lontano e si è avvicinato): non si giudica
     p.comeEra = come;
+    if (b.scatto && !p.frase) p.frase = come === 'p' || come === 't' ? 0 : 1;          // dopo uno scatto la prima tecnica apre la catena comunque
     const at = Math.max(b.t0 + attesa(b, come), p.cds[sid] || 0, t);
-    this.segnaTempo(p, come, sid, at - t);
-    if (at <= t + 3 && !p.casting) return this.lancia(p, sid, tid, come);
-    p.coda = { sid, tid, come, at };
+    // il varco si guarda qui e di nuovo quando parte: vale se c'era in uno dei due istanti (fra l'uno e l'altro il nemico può aver finito di caricare)
+    const varco = come === 'p' || come === 't' ? this.varcoDi(p, SKILLS[sid], tid) : '';
+    this.segnaTempo(p, come, sid, at - t, varco);
+    if (at <= t + 3 && !p.casting) return this.lancia(p, sid, tid, come, varco);
+    p.coda = { sid, tid, come, at, varco };
     this.alMomento(p, at - t);
   },
 
@@ -61,9 +64,9 @@ const metodi = {
       const c = p.casting;
       p.casting = null;
       this.send(p, { t: 'castend', ok: 1 });
-      p.come = c.come || '';
+      p.come = c.come || ''; p.varco = c.varco || '';
       this.resolveSkill(p, c.sid, c.tid, 0, c.peso);
-      p.come = '';
+      p.come = ''; p.varco = '';
     }
     if (p.coda && !p.casting && t >= p.coda.at - 1) this.scocca(p);
   },
@@ -79,7 +82,7 @@ const metodi = {
     if (MIRATE.includes(sk.type) && !this.canAttack(p, this.ents.get(q.tid))) q.tid = this.ilPiuAddosso(p, sk);
     const chk = this.checkSkill(p, sk, lvl, q.tid);
     if (chk.err) return this.skfail(p, q.sid, q.tid ? chk.err : '');
-    this.lancia(p, q.sid, q.tid, q.come);
+    this.lancia(p, q.sid, q.tid, q.come, q.varco);
   },
 
   // Il nemico più vicino a portata che ce l'ha già con p (mai uno che non c'entra: non si svegliano altri branchi).
@@ -94,8 +97,8 @@ const metodi = {
     return meglio;
   },
 
-  // Una tecnica del tempo globale parte adesso. `come`: il giudizio della premuta ('' = nessuno).
-  lancia(p, sid, tid, come) {
+  // Una tecnica del tempo globale parte adesso. `come`: il giudizio della premuta ('' = nessuno); `varco`: la situazione che premia c'era già premendo.
+  lancia(p, sid, tid, come, varco = '') {
     const sk = SKILLS[sid], t = NOW(), pieno = this.gcdMs(p);
     p.gcdUntil = t + pieno;
     if (sk.mount) { p.battuta = null; return this.resolveSkill(p, sid, tid, pieno); }          // in sella non c'è Cadenza
@@ -108,25 +111,66 @@ const metodi = {
     }
     p.battuta = { ...battuta({ sk, arma: this.armaDi(p), pieno, slancio: p.slancio, lancio, legata }), t0: t, sid, preso: true };
     if (lancio) {
-      p.casting = { sid, tid, until: t + lancio, x: p.x, z: p.z, peso, come };
+      p.casting = { sid, tid, until: t + lancio, x: p.x, z: p.z, peso, come, varco };
       this.send(p, { t: 'cast', s: sid, ms: lancio, gcd: pieno, ba: this.battutaMsg(p) });
       this.fx(p, { k: 'cast', s: p.id, sk: sid, ms: lancio });
       this.alMomento(p, lancio);
       return;
     }
-    p.come = come;
+    p.come = come; p.varco = varco;
     this.resolveSkill(p, sid, tid, pieno);
-    p.come = '';
+    p.come = ''; p.varco = '';
   },
+
+  // ------------------------------------------------------------ i varchi
+  // La situazione che questa tecnica premia (`premia` in SKILLS, VARCHI in shared/cadenza.js) c'è, adesso? Rende il suo nome, o ''.
+  varcoDi(p, sk, tid) {
+    if (!sk || !sk.premia) return '';
+    const t = NOW(), C = CADENZA, e = this.ents.get(tid);
+    const nemico = e && (e.kind === 'mob' || e.kind === 'player') && this.canAttack(p, e) ? e : null;
+    let si = false;
+    switch (sk.premia) {
+      case 'carica': si = !!nemico && !!(nemico.cast || nemico.casting); break;
+      case 'scoperto': si = !!nemico && (nemico.stunUntil > t || !!nemico.squil); break;
+      case 'spalle': si = !!nemico && this.isBehind(p, nemico); break;
+      case 'ferito': si = !!nemico && nemico.hp / nemico.maxHp <= C.ferito; break;
+      case 'arrivo': si = t - (p.scattoAt || 0) <= C.arrivo; break;
+      case 'rivalsa': si = t - (p.presoAt || 0) <= C.rivalsa; break;
+      case 'mucchio': { const c = sk.type === 'aoe_self' ? p : nemico; si = !!c && this.hostilesAround(p, c.x, c.z, C.mucchioRaggio).length >= C.mucchio; break; }
+      case 'soccorso': { const q = e && e.kind === 'player' && !nemico ? e : this.piuFerito(p, 25); si = !!q && q.hp / q.maxHp <= C.feritoAmico; break; }
+    }
+    return si ? sk.premia : '';
+  },
+
+  // Uno scatto addosso al nemico è già una battuta, se non ce n'è un'altra in corso: la tecnica dopo si preme quando il piede tocca terra.
+  arriva(p, sid) {
+    const t = NOW(), b = p.battuta;
+    p.scattoAt = t;
+    if (p.coda || p.casting || (b && t <= b.t0 + b.pieno + NUOVA_FRASE)) return false;
+    const s = battutaScatto(sid);
+    if (!s) return false;
+    p.battuta = { ...s, t0: t, sid, preso: true, scatto: true };
+    if (t >= (p.fraseFino || 0)) p.frase = 0;
+    p.comeEra = '';
+    return true;
+  },
+
+  // Un colpo grosso arrivato addosso a chi gioca (anche fermato dallo scudo): per un attimo vale la rivalsa. `quanto` = danno e scudo insieme.
+  incassa(p, quanto, grosso) {
+    if (p.dead || !(grosso || quanto >= p.maxHp * CADENZA.rivalsaPct / 100)) return;
+    p.presoAt = NOW(); p.resDirty = true;
+  },
+  // Quanto resta della rivalsa, per il client (messaggi `me` e `r`).
+  rivalsaMsg(p) { const ms = (p.presoAt || 0) + CADENZA.rivalsa - NOW(); return ms > 0 ? { rv: Math.round(ms) } : {}; },
 
   // Quello che il client deve sapere della battuta: [arrivo del colpo, passo svelto, passo pieno, quasi, ondate, prima]
   battutaMsg(p) { const b = p.battuta; return b ? [b.segno, b.svelto, b.pieno, b.quasi, b.onde, b.prima] : undefined; },
 
   // ------------------------------------------------------------ che cosa si guadagna e che cosa si perde
-  segnaTempo(p, come, sid, fra) {
+  segnaTempo(p, come, sid, fra, varco = '') {
     const C = CADENZA, bene = come === 'p' || come === 't', era = p.cadenza;
     if (bene && p.battuta.preso) {                 // solo se il colpo su cui si è premuto ha preso qualcuno: non ci si scalda nell'aria
-      p.cadenza++; p.frase++;
+      p.cadenza++; p.frase += varco && SKILLS[sid].ruolo === 'accumulo' ? 1 + C.varcoFrase : 1;          // nel varco un colpo base conta doppio
       this.tacche(p, C.tacche[come]);
       this.tieniCadenza(p);
     } else if (come === 'x') {
@@ -134,7 +178,7 @@ const metodi = {
       p.cadenza = 0; p.frase = 0; p.fraseFino = 0;
       this.tacche(p, C.tacche.x);
     }
-    this.fx(p, { k: 'cad', s: p.id, q: come, n: p.cadenza, f: p.frase, sl: p.slancio, sk: sid, ms: Math.max(0, Math.round(fra)), ...(come === 'x' && era ? { era } : {}) });
+    this.fx(p, { k: 'cad', s: p.id, q: come, n: p.cadenza, f: p.frase, sl: p.slancio, sk: sid, ms: Math.max(0, Math.round(fra)), ...(come === 'x' && era ? { era } : {}), ...(varco ? { v: varco } : {}) });
     p.resDirty = true;
   },
 

@@ -4,7 +4,8 @@ Richiesta dell'autore (25 dicembre): «fai il gioco in stile Hexen 2, non rifarl
 persona, gameplay rimane questo». Il campione è la **Cripta delle Mille Lanterne**. Di quei giochi si prende il genere (blocchi di pietra, torce, buio, pochi colori di terra): texture,
 stanze e ornamenti sono nostri.
 
-**Non è deciso.** «Pixel grossi, retinatura, stile retro PSX» erano stati bocciati: perciò lo stile di partenza è quello *nitido*, e i pixel grossi stanno solo nel terzo modo.
+**28 dicembre: le modifiche nuove partono da questo ramo** («sul branch chiaramente stile hexen2 intendo, la partenza delle mod»). Se portare lo stile fuori dalla Cripta resta da chiedere.
+«Pixel grossi, retinatura, stile retro PSX» erano stati bocciati: perciò lo stile di partenza è quello *nitido*, e i pixel grossi stanno solo nel terzo modo.
 
 ## Come si guarda
 - **F8** (`Tasti`, azione `stile_antico`) gira fra tre modi, anche a metà Prova: com'è oggi · antico nitido · com'era nel 1997 (400 righe, 256 colori). `Antico.modo`, all'avvio 1.
@@ -25,6 +26,9 @@ stanze e ornamenti sono nostri.
 - Uno shader tradotto va **tenuto in memoria** (`_tenuti`): lasciato andare, il gioco lo ricarica dal disco col codice vecchio.
 - Lo strato di un `sampler2DArray` è già un numero intero: con `+ 0.5` ogni materia prendeva quella accanto.
 - Le foto senza scheda video (`--rendering-method mobile` con SwiftShader) danno stanze e figure giuste, ma non la nebbia volumetrica né i tempi.
+
+- **Quello che si aggiunge al combattimento si guarda anche qui**: corde, zampe, loto e rigo della Cadenza (`note/cadenza.md`) reggono la traduzione così come sono; i colori pallidi diventano beige,
+  quindi l'oro parte più carico.
 
 ## Se piace
 Restano da fare le altre Prove, il mondo aperto, l'interfaccia, i mostri con texture loro. Se non piace: il ramo si lascia, `prova-dark-fantasy` non ne sa niente.

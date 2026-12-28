@@ -16,7 +16,7 @@ const PORTA = parseInt(process.argv[2] || '3987', 10);
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
 const { SKILLS, ITEMS, SLANCIO, BUFFS, GCD_MS, GCD_MIN_MS } = await import(path.join(RADICE, 'shared/data.js'));
-const { CADENZA: C, TEMPI, TEMPI_ARCO, battuta, giudica, attesa, passoSvelto, lancioSvelto } = await import(path.join(RADICE, 'shared/cadenza.js'));
+const { CADENZA: C, VARCHI, TEMPI, TEMPI_ARCO, TEMPI_SCATTO, battuta, giudica, attesa, passoSvelto, lancioSvelto } = await import(path.join(RADICE, 'shared/cadenza.js'));
 const { DB } = await import(path.join(RADICE, 'server/db.js'));
 const { World, newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
 
@@ -38,6 +38,7 @@ console.log('Le regole');
   const uguale = (id, nome, [segno, libero]) => { const g = gesti[nome]; if (!g || g.segni[0] !== segno || g.libero !== libero) diversi.push(`${id}: qui ${segno}/${libero}, là ${g ? g.segni[0] + '/' + g.libero : 'niente'}`); };
   for (const [id, t] of Object.entries(TEMPI)) uguale(id, id, t);
   for (const [id, t] of Object.entries(TEMPI_ARCO)) uguale(id + ' (arco)', id + '__arco', t);
+  for (const [id, t] of Object.entries(TEMPI_SCATTO)) if (!gesti[id] || gesti[id].segni[0] !== t || !(SKILLS[id].scatto && SKILLS[id].dash)) diversi.push(id + ' (scatto)');
   verifica('le misure dei gesti sono quelle di gesti.json', !diversi.length, diversi.join(' · '));
   const aTempo = Object.values(SKILLS).filter((s) => !s.offgcd && !s.mount);
   verifica('ogni tecnica del tempo globale ha le sue misure', aTempo.every((s) => TEMPI[s.id]), aTempo.filter((s) => !TEMPI[s.id]).map((s) => s.id).join(', ') || `${aTempo.length} tecniche`);
@@ -46,7 +47,7 @@ console.log('Le regole');
   const dati = path.join(RADICE, 'godot/dati/gioco.json');
   if (fs.existsSync(dati)) {
     const g = JSON.parse(fs.readFileSync(dati, 'utf8'));
-    verifica('gioco.json porta gli stessi numeri (npm run godot:dati)', JSON.stringify(g.CADENZA) === JSON.stringify(C) && JSON.stringify(g.TEMPI) === JSON.stringify(TEMPI) && JSON.stringify(g.SLANCIO) === JSON.stringify(SLANCIO));
+    verifica('gioco.json porta gli stessi numeri (npm run godot:dati)', JSON.stringify(g.CADENZA) === JSON.stringify(C) && JSON.stringify(g.TEMPI) === JSON.stringify(TEMPI) && JSON.stringify(g.SLANCIO) === JSON.stringify(SLANCIO) && JSON.stringify(g.VARCHI) === JSON.stringify(VARCHI));
   }
   const guai = [];
   let stretto = Infinity, lungo = 0;
@@ -380,6 +381,74 @@ console.log('Il nemico');
   verifica('chi cade ricomincia da zero', a.cadenza === 0 && a.slancio === 0 && !a.coda && !a.battuta);
   via(a);
   for (const m of [orso, uno, due, tre]) mondo.remove(m);
+}
+console.log('I varchi: ogni tecnica premia una situazione');
+{
+  const senza = Object.entries(SKILLS).filter(([, s]) => s.cls && !s.mount && !s.offgcd && !s.sup && !VARCHI[s.premia]).map(([k]) => k);
+  verifica('ogni tecnica del tempo globale ne ha una, e si sa dire', !senza.length && Object.values(VARCHI).every((v) => v.nome && v.dice), senza.join(' '));
+  const orso = mondo.spawnMob('orso_nero', QUI.x, QUI.z + 2, null, true);
+  const pulito = () => { orso.hp = orso.maxHp = 1e6; orso.cast = null; orso.stunUntil = 0; orso.squil = false; orso.post = orso.postMax; orso.dots = []; orso.r = Math.PI; if (orso.marchi) orso.marchi = {}; };
+  // una battuta già in corso, poi la tecnica premuta a tempo (o tardi, d = 400) nella situazione voluta; rende com'è partita e che cosa ha dato
+  const prova = (cls, arma, sid, situazione, { d = 0, via: v = '', primo = 'squarcio' } = {}) => {
+    const p = eroe(cls, arma, v ? { via: v } : {});
+    pulito(); prima(p, primo, orso.id); parti(p); pulito(); p.pts = 1; p.cds = {}; p.scattoAt = 0; p.presoAt = 0; p.msg.length = 0;
+    const era = p.frase;
+    passa(p, Math.max(0, p.battuta.t0 + p.battuta.segno + d - adesso));
+    pulito(); situazione(p);
+    p.res = p.rmax; p.pts = 1;
+    mondo.onSkill(p, sid, orso.id, adesso - p.battuta.t0);
+    const g = p.giudizi().at(-1), frase = p.frase, vita = orso.hp;
+    parti(p); if (p.casting) passa(p, 1600);
+    const sk = p.partite().at(-1), colpo = p.msg.filter((m) => m.k === 'hit' && m.sk === sid && m.s === p.id).at(-1);
+    const r = { p, g, sk, colpo, pts: p.pts, frase: frase - era, danno: vita - orso.hp, cd: (p.cds[sid] || 0) - (p.msg.filter((m) => m.t === 'cd' && m.s === sid).length ? adesso : 0), ultimoCd: p.msg.filter((m) => m.t === 'cd' && m.s === sid).at(-1) };
+    via(p);
+    return r;
+  };
+  const carica = () => { orso.cast = { until: adesso + 2000, tid: 0, def: { ms: 2000, mult: 2, cd: 9000 } }; };
+  const stordito = () => { orso.stunUntil = adesso + 2500; };
+  const niente = () => {};
+  let si = prova('lama', 'sword', 'squarcio', carica), no = prova('lama', 'sword', 'squarcio', niente), tardi = prova('lama', 'sword', 'squarcio', carica, { d: 400 });
+  verifica('un colpo base nel varco dà un punto in più e la catena cresce di due', si.g.v === 'carica' && si.sk.va === 'carica' && si.pts === no.pts + C.varcoPunti && si.frase === 2 && no.frase === 1 && !no.sk.va, `punti ${no.pts} → ${si.pts}`);
+  verifica('fuori tempo il varco non conta', tardi.g.q === 'l' && !tardi.g.v && !tardi.sk.va && tardi.pts === no.pts);
+  si = prova('lama', 'sword', 'lama_tuono', stordito, { via: 'fulmine', d: 100 }); no = prova('lama', 'sword', 'lama_tuono', niente, { via: 'fulmine', d: 100 });
+  verifica(`un colpo finale nel varco vale +${C.varcoFinale}% e lascia ${C.varcoResto} punti`, si.sk.va === 'scoperto' && si.colpo.va === 1 && si.pts === C.varcoResto && no.pts === 0 && si.danno > no.danno * 1.15, `${no.danno} → ${si.danno}`);
+  si = prova('lama', 'sword', 'martello_monte', (p) => mondo.hit(orso, p, p.maxHp * 0.4, {}), { via: 'montagna', d: 100 });
+  verifica('rivalsa: dopo un colpo grosso', si.sk.va === 'rivalsa');
+  si = prova('lama', 'sword', 'martello_monte', (p) => { p.shield = 1e6; p.shieldUntil = adesso + 5000; mondo.hit(orso, p, p.maxHp * 0.4, {}); }, { via: 'montagna', d: 100 });
+  verifica('… anche se l\'ha fermato lo scudo', si.sk.va === 'rivalsa');
+  si = prova('lama', 'sword', 'martello_monte', (p) => mondo.hit(orso, p, 1, {}), { via: 'montagna', d: 100 });
+  verifica('… ma non dopo un graffio', !si.sk.va);
+  si = prova('ombra', 'daggers', 'taglio_finale', () => { orso.hp = orso.maxHp * 0.3; }, { via: 'pugnali', primo: 'colpo_rapido', d: 60 }); no = prova('ombra', 'daggers', 'taglio_finale', () => { orso.hp = orso.maxHp * 0.6; }, { via: 'pugnali', primo: 'colpo_rapido', d: 60 });
+  verifica('ferito: sotto un terzo di vita', si.sk.va === 'ferito' && !no.sk.va);
+  si = prova('ombra', 'daggers', 'colpo_rapido', () => { orso.r = 0; }, { primo: 'colpo_rapido', d: 60 }); no = prova('ombra', 'daggers', 'colpo_rapido', niente, { primo: 'colpo_rapido', d: 60 });
+  verifica('spalle: vale dove il nemico non guarda', si.sk.va === 'spalle' && !no.sk.va);
+  si = prova('ombra', 'daggers', 'danza_lame', stordito, { via: 'pugnali', primo: 'colpo_rapido', d: 60 }); no = prova('ombra', 'daggers', 'danza_lame', niente, { via: 'pugnali', primo: 'colpo_rapido', d: 60 });
+  verifica('una mossa di Via nel varco torna prima', si.ultimoCd.ms === Math.round(SKILLS.danza_lame.cd * 1000 * C.varcoRicarica) && si.ultimoCd.tot === SKILLS.danza_lame.cd * 1000 && no.ultimoCd.ms === SKILLS.danza_lame.cd * 1000, `${no.ultimoCd.ms} → ${si.ultimoCd.ms} ms`);
+  const altri = [1, 2].map((i) => mondo.spawnMob('orso_nero', QUI.x + i, QUI.z + 2, null, true));
+  si = prova('monaco', 'fists', 'vortice_interiore', niente, { via: 'loto', primo: 'pugno_ferro', d: 60 });
+  for (const m of altri) mondo.remove(m);
+  no = prova('monaco', 'fists', 'vortice_interiore', niente, { via: 'loto', primo: 'pugno_ferro', d: 60 });
+  verifica('mucchio: tre nemici stretti', si.sk.va === 'mucchio' && !no.sk.va);
+  si = prova('mistico', 'staff', 'dardo_luce', carica, { primo: 'dardo_luce' });
+  verifica('un lancio lo prende anche se il nemico ha finito mentre la luce si raccoglieva', si.sk.va === 'carica');
+  si = prova('mistico', 'staff', 'tocco_curativo', (p) => { p.hp = p.maxHp * 0.3; }, { via: 'benedizione', primo: 'dardo_luce', d: 60 });
+  verifica('soccorso: chi cura è premiato quando serve', si.sk.va === 'soccorso');
+  // lo scatto è la prima battuta
+  pulito();
+  const p = eroe('lama', 'sword'); p.z = QUI.z - 8; p.cds = {};
+  mondo.onSkill(p, 'carica', orso.id, NaN);
+  const cd = p.msg.filter((m) => m.t === 'cd' && m.s === 'carica').at(-1);
+  verifica('uno scatto da fermi è già una battuta, senza tempo globale', p.battuta && p.battuta.scatto && cd.ba && cd.ba[0] === Math.round(TEMPI_SCATTO.carica * 1000) && cd.gcd === 0 && p.gcdUntil <= adesso);
+  p.res = p.rmax; passa(p, p.battuta.segno);
+  mondo.onSkill(p, 'fendente', orso.id, p.battuta.segno);
+  verifica('… e chi preme quando arriva apre la catena a tempo, nel varco', p.giudizi().at(-1).q === 'p' && p.partite().at(-1).va === 'arrivo' && p.frase === 2 && p.cadenza === 1, JSON.stringify(p.giudizi().at(-1)));
+  via(p);
+  const q = eroe('monaco', 'fists'); q.z = QUI.z - 8; q.cds = {};
+  mondo.onSkill(q, 'calcio_volante', orso.id, NaN);
+  mondo.onSkill(q, 'pugno_ferro', orso.id, 20);
+  verifica('chi preme mentre è ancora in volo parte all\'arrivo e non inciampa', q.giudizi().at(-1).q === 'q' && q.coda && q.coda.at === q.battuta.t0 + q.battuta.pieno && q.frase === 1);
+  via(q);
+  mondo.remove(orso);
 }
 {
   const p = eroe('lama', 'sword');
