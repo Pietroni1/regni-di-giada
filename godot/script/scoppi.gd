@@ -1,7 +1,7 @@
 class_name Scoppi
 extends RefCounted
 ## Come esplodono i segni (segni.gd), come l'esplosione corre da un nemico all'altro, come scoppia chi muore segnato. Niente cerchi a terra: fulmini, rocce che si aprono, fiammate,
-## loti che sbocciano, stelle che cadono. In un branco ne scoppiano dieci in un secondo: dal quarto insieme in poi ognuno costa molto meno (`_pieno`), e la visuale trema una volta sola.
+## loti che sbocciano, stelle che cadono. In un branco ne scoppiano dieci in un secondo: dal quarto insieme in poi ognuno costa molto meno (`_posto`), e la visuale trema una volta sola.
 
 const SH_ARCO := preload("res://shader/fx_arco.gdshader")
 
@@ -10,8 +10,8 @@ static var _quando: Array[float] = []          # gli scoppi dell'ultimo mezzo se
 
 ## Quanto è già pieno lo schermo di scoppi: 1 = c'è posto per tutto, 0 = solo l'essenziale. Da chiamare una volta per scoppio.
 static func _posto() -> float:
-	var ora := Time.get_ticks_msec() / 1000.0
-	_quando = _quando.filter(func(t: float) -> bool: return ora - t < 0.5)
+	var ora := Gesti.ora() / 1000.0          # il tempo del gioco, non del computer: sennò nei filmati, che girano più piano, il freno non si vedeva
+	_quando = _quando.filter(func(t: float) -> bool: return ora - t < 0.5 and t <= ora)
 	_quando.append(ora)
 	return clampf(1.0 - (_quando.size() - 3) / 4.0, 0.0, 1.0)
 
