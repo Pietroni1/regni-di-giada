@@ -103,7 +103,8 @@ Cripta e Forgia che contino come quelli del Giardino.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); che cosa custodiva il re delle Vestigia e gli altri particolari inventati
 della storia; se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie
-passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltate).
+passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltate); dopo i segni: armi leggendarie che cambiano una tecnica e branchi con un campione
+nel mondo aperto (`note/segni.md`, in fondo).
 
 **Visto su un computer vero** (Windows, scheda forte, 25 dicembre): eseguibile e pacchetto partono, resa giusta di giorno e di notte, 116-330 fotogrammi al
 secondo (numeri in `note/leggerezza.md`). **Mai verificato da nessuno**: una scheda media di qualche anno fa, i suoni all'ascolto, molti giocatori insieme.

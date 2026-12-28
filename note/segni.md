@@ -72,8 +72,8 @@ dieci uccisioni di fila. Scatti e Supreme segnano anche loro (la Carica due, ogn
 | Colosso Ardente, livello 32, in tre | 145 s | 118 s, un caduto | 138 s | 165-172 s, due o tre caduti; una volta su tre non ce l'hanno fatta |
 | farming, livello 5 / 28 / Selva (Fulmine) | 2599 / 17433 / 25640 | +7% / +7% / −4% | | +6% / −8% / −22% (Tempesta) |
 
-Fra chi prepara e chi preme a caso c'è il 40%, e nei branchi facili molto meno: lì chiunque fa saltare tutto, ed è giusto. Le Vie da danno restano fra loro entro ±8% (Pugnali la più forte su uno solo e
-la meno su cinque), Montagna 66%, Benedizione 61%. Cripta +4 al livello 26 in tre: 1:20, era 1:48.
+Fra chi prepara e chi preme a caso c'è il 40%, e nei branchi facili molto meno: lì chiunque fa saltare tutto, ed è giusto. Le Vie da danno restano fra loro entro ±8% su un bersaglio (Pugnali la più
+forte) e ±11% su cinque (Fulmine la più forte, Ferro la meno); Montagna 66%, Benedizione 61%. Cripta +4 al livello 26 in tre: 1:20, era 1:48.
 
 - **Che cosa muove che cosa**: `slancio` (genPct, passoPct) alza tutti insieme; `esplode.pct` quanto conta preparare; `catena` e `morte.mult` i branchi e quindi il farming (da 0,30 a 0,27 di `morte.mult` il
   farming alto passava da +18% a +7%); `LAMPI.ogni` quanto spesso brucia un tasto.
