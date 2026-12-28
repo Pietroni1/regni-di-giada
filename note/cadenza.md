@@ -81,7 +81,19 @@ sui tasti, e si sente.
 
 ## Taratura (`tools/sim/mano.mjs`: quanto è brava la mano del bot)
 `--mano maestro|buona|media|calma|pesta` in `simula.mjs` e `farming.mjs`, variabile `MANO` per tutti. La predefinita è `buona`.
-@@TARATURA@@
+Danni al secondo al livello 30, un fantoccio, 60 s, due giri, media delle Vie da danno (prima della Cadenza: 1523); ed esperienza al minuto nel farming (bassa, alta, Selva; Fulmine e Tempesta):
+
+| mano | che cosa fa | danni al secondo | farming |
+|---|---|---|---|
+| maestro | 97% a tempo | 1997 (+31%) | |
+| buona | 80% a tempo, 5% presto | 1875 (+23%) | +10% |
+| media | 55% a tempo, 12% presto: chi sta imparando | 1597 (+5%) | |
+| calma | aspetta sempre il tempo globale | 1214 (−20%) | −6% |
+| pesta | cinque volte al secondo | 957 (−37%) | −23% |
+
+Fra chi pesta i tasti e chi gioca bene c'è il doppio. Le Vie restano fra loro entro ±13% (Tempesta la più forte, Ferro la meno: com'era), Montagna 60%, Benedizione 55%. Sul fantoccio i varchi
+pesano più che nel mondo, perché ogni stordimento apre quello di metà delle tecniche; il bot non li cerca, li prende quando capitano. Boss del mondo in tre (Colosso, livello 32): 145 s prima,
+112 con la mano buona, 168 con la calma, 185-192 pestando i tasti. La vita dei boss non è stata toccata: chi gioca bene finisce prima, è il suo premio.
 
 ## Provarla
 - In gioco: «Prova tutto» (G) → nemici → «La Cadenza», «I varchi», «Il contrattempo». GM: `/cadenza n`, `/barcolla`.

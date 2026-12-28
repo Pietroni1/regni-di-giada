@@ -70,6 +70,8 @@ istante; `ARRIVO` e `ARRIVO_ARCO`: il primo numero è quando il colpo prende il 
 `effetti.gd` (le figure). Il gioco fa partire la regia con un ritardo: **`ritardo = segni[0] − ARRIVO[id][0]`** (se non c'è in ARRIVO: −0,15), mai sotto zero. Perciò
 ogni cosa della regia si vede a `ritardo + il suo istante`: il gesto deve averla lì. Le tecniche a ondate (`waves`, `waveGap` in `shared/data.js`) colpiscono a
 `segni[0] + k × waveGap`: si mettono tutte in `segni` e il corpo dà un impulso a ognuna. Con l'arco e con i dardi `segni[0]` è quando parte il proiettile.
+**Il server conosce questi istanti**: `segni` e `libero` dei gesti d'attacco (e degli scatti) sono ricopiati in `shared/cadenza.js` (`TEMPI`, `TEMPI_ARCO`, `TEMPI_SCATTO`), perché chi gioca è
+giudicato su quando il colpo arriva. Cambiandone uno si ricopia lì, si rifà `npm run godot:dati` e `node tools/prove/cadenza.mjs` dice se torna tutto.
 **Gli scatti** (`carica`, `calcio_volante`…): il gioco porta il corpo dal punto di partenza al bersaglio in 0,22 s da quando comincia il gesto; il gesto resta sul
 posto e disegna chi si lancia. I teletrasporti (`passo_ombra`, `passo_luce`) spostano subito: il gesto è di chi ricompare.
 
@@ -170,6 +172,12 @@ Tempi in secondi. «Arrivo» = `ARRIVO` di oggi. Sono indicazioni: se un tempo d
 | `collera_cielo` (0,27; 5 ondate ogni 0,35) Suprema | 2,3 · 0,50 | bastone levato al cielo a due mani, il corpo si allunga, un impulso a ogni ondata, in fondo la calata |
 | `benedizione_astri` aura, `congiunzione` Risveglio | 1,1 · 0,45 / 1,5 · 0,35 | un cerchio largo col bastone; le mani si allineano davanti al volto e salgono |
 | in sella: `sella_bastone` `dardi_astri` (0,02) `velo_stelle` (0,22) `cometa` (0,42) `pioggia_stelle` (0,20) | 1,0-1,3 | bastone puntato; braccio che traccia un arco sopra la testa; bastone alto che cala; bastone levato e tenuto |
+
+### Tutte le classi — passi falsi (`passi_falsi.py`). Il corpo che perde il ritmo; di spalle si legge solo quello che va di lato e scende
+| gesto | dura · libero | che cosa si vede |
+|---|---|---|
+| `inciampo_spada` `_pugnali` `_arco` `_pugni` `_bastone` | 0,84 · 0,74 | il piede scivola, il busto casca avanti e di lato (piega −27°, bacino giù 0,29), l'arma larga tira a terra, l'altro piede lo riprende |
+| `barcolla_…` (le stesse armi) | 0,82 · 0,60 | spinto sui talloni, il petto aperto, le braccia che cercano l'equilibrio |
 
 ### Mostri — armi lunghe (`lunghe.py`). Enormi, corazzati, lenti a partire, terribili quando arrivano; si guardano da davanti
 Il perché e le trappole: `note/gesti.md`, «Le armi lunghe». Tipi d'arma `asta`, `falce`, `maglio` (e `cerbottana`): `anteprima.py` disegna il ferro alla sua misura, `--schiena` ci mette anche lo schienale di Colui che Sedeva.
