@@ -23,7 +23,7 @@ void vertex() {
 void fragment() {
 	float x = abs(UV.x * 2.0 - 1.0);
 	float y = 1.0 - UV.y;                              // 0 in coda, 1 in testa
-	float filo = pow(max(1.0 - x, 0.0), 1.6) * smoothstep(0.0, 0.85, y) * (1.0 - smoothstep(0.93, 1.0, y));
+	float filo = pow(max(1.0 - x, 0.0), 1.6) * smoothstep(0.0, 0.85, y) * (1.0 - smoothstep(0.93, 1.0, y)) * smoothstep(0.7, 2.8, length(VERTEX));          // davanti agli occhi di chi guarda sparisce: sembrava un'asse bianca
 	float bianco = filo * smoothstep(0.55, 1.0, y) * (1.0 - fase);
 	vec3 c = COLOR.rgb * filo + vec3(1.0) * bianco * 0.8;
 	ALBEDO = c * COLOR.a * forza;

@@ -8,6 +8,7 @@ const LONTANO := 46.0
 var gioco                                     # Gioco
 var _posti: Array = []                        # rettangoli dei nomi già scritti in questo fotogramma
 var _cartelli: Array = []                       # gli oggetti a terra di questo fotogramma: [entità, punto, riquadro, col filo, in mira]
+var _io := Rect2()                            # dove sta sullo schermo chi gioca: i cartelli degli oggetti gli girano al largo
 var _coperti: Array = []                      # rettangoli dei riquadri fissi: lì sotto i nomi svaniscono
 var numeri: Array = []                        # {p: Vector3, t, c: Color, eta, g, lato, l: larghezza}
 var catena := {}                              # l'esplosione che corre da un nemico all'altro, tutta in un numero: {p, v, n, c, eta: dall'ultimo scoppio}
@@ -125,6 +126,7 @@ func _draw() -> void:
 	_posti.clear()
 	_cartelli.clear()
 	_coperti = gioco.hud.coperti()
+	_io = _sagoma(cam)
 	for v in tutti:
 		var e: Entita = v[1]
 		if e.tipo == "d":
@@ -323,8 +325,15 @@ func _oggetto(e: Entita, d: float, cam: Camera3D) -> void:
 	var mira: bool = e == gioco.bersaglio or p.distance_to(get_local_mouse_position()) < 46.0
 	if d > 12.0 + 4.0 * e.rarita and not mira:
 		return
+	# mentre si combatte le cose comuni non hanno nome: con un branco che salta in aria i cartelli coprivano tutto. Tornano un attimo dopo l'ultimo colpo
+	var a := 1.0 if mira or e.rarita > 0 else clampf((gioco.ora() - gioco.combattimento.ultimo - 1800.0) / 500.0, 0.0, 1.0)
+	if a <= 0.0:
+		return
 	var l := Pezzi.larga(e.nome, 15)
 	var r := Rect2(p + Vector2(-l * 0.5 - 8.0, -16.0), Vector2(l + 16.0, 21.0))
+	var scosta := r.intersects(_io)
+	if scosta:                       # davanti a chi gioca no: di lato, dalla parte più vicina
+		r.position.x = _io.position.x - r.size.x - 6.0 if p.x < _io.get_center().x else _io.end.x + 6.0
 	# un mucchio d'oggetti: i nomi si impilano verso l'alto, un filo riporta al proprio
 	var salti := 0
 	while _occupato(r):
@@ -333,7 +342,19 @@ func _oggetto(e: Entita, d: float, cam: Camera3D) -> void:
 			return
 		r.position.y -= 23.0
 	_posti.append(r)
-	_cartelli.append([e, p, r, salti > 0, mira])
+	_cartelli.append([e, p, r, salti > 0 or scosta, mira, a])
+
+
+## Il riquadro di chi gioca sullo schermo, dai piedi alla testa.
+func _sagoma(cam: Camera3D) -> Rect2:
+	var piedi: Vector3 = gioco.me.global_position
+	var testa: Vector3 = gioco.me.testa()
+	if cam.is_position_behind(piedi) or cam.is_position_behind(testa):
+		return Rect2()
+	var giu := cam.unproject_position(piedi)
+	var su := cam.unproject_position(testa)
+	var alto := maxf(8.0, giu.y - su.y)
+	return Rect2((giu.x + su.x) * 0.5 - alto * 0.27, su.y, alto * 0.54, alto)
 
 
 ## Prima tutti i fili, poi i cartelli: scritti uno per volta, il filo di uno tagliava il nome dell'altro.
@@ -341,17 +362,20 @@ func _scrivi_cartelli() -> void:
 	for v in _cartelli:
 		if v[3]:
 			var col: Color = v[0].colore_nome
+			var a: float = v[5]
+			var q: Rect2 = v[2]
 			var piede: Vector2 = v[1] + Vector2(0, 4)
-			var capo := Vector2(piede.x, (v[2] as Rect2).end.y)
-			draw_line(piede, capo, Color(0.01, 0.015, 0.05, 0.55), 3.0, true)
-			draw_line(piede, capo, Color(col, 0.55), 1.2, true)
-			draw_circle(piede, 2.4, Color(col, 0.8), true, -1.0, true)
+			var capo := Vector2(clampf(piede.x, q.position.x + 6.0, q.end.x - 6.0), q.end.y if piede.y > q.end.y else q.get_center().y)
+			draw_line(piede, capo, Color(0.01, 0.015, 0.05, 0.55 * a), 3.0, true)
+			draw_line(piede, capo, Color(col, 0.55 * a), 1.2, true)
+			draw_circle(piede, 2.4, Color(col, 0.8 * a), true, -1.0, true)
 	var rid := get_canvas_item()
 	for v in _cartelli:
 		var e: Entita = v[0]
 		var r: Rect2 = v[2]
+		var a: float = v[5]
 		var s := Stile.d_smussi(r, 4.0)
-		Stile.d_riempi(rid, s, Color(0.04, 0.05, 0.12, 0.84), Color(0.012, 0.018, 0.055, 0.90))
+		Stile.d_riempi(rid, s, Color(0.04, 0.05, 0.12, 0.84 * a), Color(0.012, 0.018, 0.055, 0.90 * a))
 		if v[4] or e.rarita >= 2:
-			Stile.d_linea(rid, s, Color(e.colore_nome, 0.95 if v[4] else 0.55), 1.2, true)
-		Pezzi.scrivi(self, Vector2(v[1].x, r.position.y + 16.0), e.nome, 15, e.colore_nome.lightened(0.16), 0)
+			Stile.d_linea(rid, s, Color(e.colore_nome, (0.95 if v[4] else 0.55) * a), 1.2, true)
+		Pezzi.scrivi(self, Vector2(r.get_center().x, r.position.y + 16.0), e.nome, 15, Color(e.colore_nome.lightened(0.16), a), 0)

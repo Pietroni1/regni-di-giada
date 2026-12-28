@@ -620,6 +620,8 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 	var critico := int(m.get("c", 0)) == 1
 	var veleno := int(m.get("dot", 0)) == 1
 	var mio := s == me
+	if mio or d == me:
+		combattimento.ultimo = ora()
 	var via: bool = m.has("k2") or String(m.get("sk", "")) == "scoppio"          # non è il ferro: è un'esplosione arrivata da un altro nemico
 	var colore := Color(1.0, 0.95, 0.8) if mio else Color(0.85, 0.85, 0.85)
 	if d == me:
@@ -1400,9 +1402,9 @@ func compagno(e: Entita) -> bool:
 	return false
 
 
-func ostile_vicino(salta: Entita = null) -> Entita:
+func ostile_vicino(salta: Entita = null, entro := 30.0) -> Entita:
 	var meglio: Entita = null
-	var md := 30.0
+	var md := entro
 	for e: Entita in ents.values():
 		if e == salta or not ostile(e):
 			continue
@@ -1513,7 +1515,7 @@ func usa_tecnica(sid: String, zitta := false) -> void:
 	var id_b = null
 	if tipo in ["strike", "aoe_target", "debuff", "taunt"]:
 		if not ostile(bersaglio):
-			bersaglio = ostile_vicino()
+			bersaglio = ostile_vicino(null, 10.0 if zitta else 30.0)          # col tasto tenuto giù si passa a chi è lì accanto, non si corre a svegliare un altro branco
 		if bersaglio == null:
 			if not zitta:
 				hud.avvisa("Nessun bersaglio", true)

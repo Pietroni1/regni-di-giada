@@ -38,7 +38,7 @@ const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
 const { DB } = await import(path.join(RADICE, 'server/db.js'));
 const { newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
-const { CLASSES, ITEMS, MOBS, DUNGEON } = await import(path.join(RADICE, 'shared/data.js'));
+const { CLASSES, ITEMS, MOBS, DUNGEON, SERIE } = await import(path.join(RADICE, 'shared/data.js'));
 const { villageSpawn, safeZoneAt } = await import(path.join(RADICE, 'shared/world.js'));
 const { componiPianta } = await import(path.join(RADICE, 'shared/prove.js'));
 
@@ -439,16 +439,17 @@ async function provaSerie() {
   await tuttiA(RADURA.x, RADURA.z);
   await E.tp(RADURA.x + 2, RADURA.z + 3);
   await attesa(7500);   // la serie delle sezioni prima si spezza
-  for (let i = 0; i < 5; i++) {
+  const QUANTE = SERIE.occasioneOgni;
+  for (let i = 0; i < QUANTE; i++) {
     await D.cmd('/spawn sciacallo_dune 1 0.5', 250);
     await D.cmd('/uccidi', 250);
   }
   await attesa(400);
-  verifica(D.me.se === 5, `Serie del monaco che uccide: ×${D.me.se}`);
-  verifica(T.me.se === 5 && H.me.se === 5, `Serie condivisa dai compagni vicini (entro 40 m): difensore ×${T.me.se}, guaritore ×${H.me.se}`);
+  verifica(D.me.se === QUANTE, `Serie del monaco che uccide: ×${D.me.se}`);
+  verifica(T.me.se === QUANTE && H.me.se === QUANTE, `Serie condivisa dai compagni vicini (entro 40 m): difensore ×${T.me.se}, guaritore ×${H.me.se}`);
   verifica(!E.me.se, `l'estraneo vicino non entra nella serie (×${E.me.se || 0})`);
   const occ = await T.finche(() => T.buff('occasione') && H.buff('occasione') && D.buff('occasione'), 2000);
-  verifica(occ, 'Occasione alla quinta uccisione per tutti e tre');
+  verifica(occ, `Occasione all'uccisione numero ${QUANTE} per tutti e tre`);
   // l'Occasione è di chi la ha: il finale del monaco consuma solo la sua
   await T.cmd('/spawn fantoccio 1 0.5');
   await attesa(300);

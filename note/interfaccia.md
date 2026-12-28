@@ -29,6 +29,8 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   `custode`, `stalla`, `colloquio`, `menu_gioco`, `pannello_impostazioni`, `pannello_aiuto`, `quantita`. Si aggiungono da sé `diario` e
   `colloquio_missioni` (da `missioni.gd`), `imprese` e `onori` (da `altolivello.gd`), `sentieri` (da `viaggi.gd`), `elenco_amici`, `baratto`,
   `deposito` e `pannello_tasti` (da `sociale.gd`).
+- **I cartelli degli oggetti a terra** (`Targhette._oggetto`) girano al largo dal riquadro di chi gioca, e quelli delle cose comuni spariscono mentre si combatte (tornano due secondi dopo l'ultimo colpo): coi
+  branchi che saltano in aria coprivano il personaggio. Il totale di una catena è `Targhette.somma`.
 - Il tasto del colpo finale **conta i segni** del bersaglio con cinque rombi e si accende quando è ora; quello acceso dal lampo della Via **brucia** (`BarraRapida.Tasto.segni`, `segnala`, `_arde`); quello premuto in
   anticipo ha l'orlo chiaro finché non parte (`prenotato`). Regole in `note/segni.md`. Un rigo con le note sopra la barra e i tasti che battevano il tempo sono stati fatti e bocciati.
 - `momenti.gd` = ciò che riempie lo schermo per un momento (luogo, livello, annunci, inviti, errori, caduta): uno alla volta, gli annunci

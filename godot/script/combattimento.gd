@@ -26,6 +26,7 @@ var _dentro := 0.0                        # quanto lo Slancio ha aperto la visua
 var _in_fila := 0                         # quanti ne sono scoppiati uno dietro l'altro
 var _fila_fino := 0.0
 var _da_dove := Vector3.ZERO              # dove è cominciata la catena: il suo totale resta lì
+var ultimo := -1e9                       # quando si è dato o preso l'ultimo colpo (ms): finché si combatte certe scritte stanno zitte
 var _detti := {}                          # quante volte si è detto il nome di ogni lampo
 
 

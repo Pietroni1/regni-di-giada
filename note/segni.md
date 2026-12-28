@@ -19,7 +19,7 @@ branchi che saltano in aria a catena, il tasto che si tiene premuto, i corpi che
    esplodere otto fra tutti (+1), una catena, un'uccisione col finale, un lampo usato, un'interruzione (+1 l'uno). I colpi a segno lo tengono acceso, non ne danno.
 7. **Fatto male**: un finale con due segni toglie una tacca; con uno o nessuno è **a vuoto**: due tacche in meno, l'arma rimbalza, la tecnica dopo tarda 300 ms, e la risorsa è spesa (60 di Ira: quattro o
    cinque colpi base). Un **colpo grosso** preso in pieno (le zone che si aprono a terra) fa barcollare 650 ms e toglie tutto lo Slancio; chi è saldo no (scudo che regge, Baluardo, pelle di pietra o di bronzo).
-8. **Le mani**: un tasto tenuto premuto si ripete da sé; una tecnica premuta nell'ultimo mezzo secondo aspetta in coda sul server e parte al millesimo. Premere tanto non rende e non costa.
+8. **Le mani**: un tasto tenuto premuto si ripete da sé, e se il bersaglio cade passa a chi sta entro 10 metri (non corre a svegliare un altro branco); una tecnica premuta nell'ultimo mezzo secondo aspetta in coda sul server e parte al millesimo. Premere tanto non rende e non costa.
 9. **I lumi**: da chi cade escono braci di vita (5%) o di risorsa (15 punti), 12% delle volte, 28% se era segnato, sempre da élite e boss. Si raccolgono passando a 3,6 metri; ognuno ha le sue.
 
 | Via | segno | che cosa fa di suo | lampo: quando, e che cosa accende |
@@ -42,7 +42,8 @@ dieci uccisioni di fila. Scatti e Supreme segnano anche loro (la Carica due, ogn
 - **I segni addosso** (`segni.gd`, `segni.gdshader`): oggetti pieni, non luce sommata, così si contano a mezzogiorno sulla sabbia come nella Cripta antica. Cinque posti fissi attorno al petto (le Stelle sopra la
   testa, le Crepe piantate nel corpo); con cinque battono e girano svelti. Una mesh per nemico, le figure le muove lo shader: fermi non costano niente. Quelli dei compagni sono più piccoli e più al largo.
 - **Lo scoppio** (`scoppi.gd`), diverso per ogni segno, e il modo in cui corre: un arco di fulmine (`fx_arco.gdshader`), la terra che si apre, una vampa, un raggio di petali. Dal quarto insieme in poi ognuno
-  costa molto meno (`_posto`). Niente anelli: fino a dove arriva lo dicono le schegge. I numeri hanno il colore del segno, e con cinque segni sono i più grossi.
+  costa molto meno (`_posto`): dieci nemici con cinque segni pesano 26 superfici in più su 517, e quando saltano tutti altrettante. Niente anelli: fino a dove arriva lo dicono le schegge.
+  Archi, saette e scintille **svaniscono sotto i tre metri dalla visuale** (`smoothstep` su `length(VERTEX)`): con la visuale stretta a un muro accecavano.
 - **Chi muore di uno scoppio vola via** (`Gioco._spinta`, `Entita._vola_via`), mai dentro un muro. I guerrieri vuoti vanno in pezzi come prima.
 - **Il lampo** (`ali_lampo.gd`): due ali fatte col segno di chi gioca si aprono ai lati delle spalle, e il suo tasto brucia. Sulla barra il tasto del finale **conta i segni** con cinque rombi, e si accende quando
   sono pieni o quando il branco ne ha dieci fra tutti.
