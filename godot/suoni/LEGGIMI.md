@@ -9,6 +9,7 @@ cambia lo script e si rigenera. Stesso codice, stesso file: i numeri casuali han
 ```
 python3 tools/suoni/genera.py                         i suoni e il tema della soglia (circa un minuto e mezzo)
 python3 tools/suoni/genera.py lotta                   i suoni del combattimento (12 secondi)
+python3 tools/suoni/genera.py cadenza                 le note della Cadenza, uno strumento per classe (7 secondi)
 python3 tools/suoni/genera.py creature                le voci delle creature, i passi, gli oggetti (un minuto)
 python3 tools/suoni/genera.py musiche                 le musiche del mondo e i momenti (circa un quarto d'ora)
 python3 tools/suoni/genera.py lontane                 solo quelle delle mappe lontane, delle Prove e dell'Arena (una decina di minuti)

@@ -43,6 +43,7 @@ var pitch := 0.42
 var distanza := 13.0
 var _trascina := false
 var _dist_vista := 13.0
+var _dentro_vista := 0.0          # quanto la Cadenza ha aperto la visuale (0-1)
 
 var autocorsa := false            # corsa automatica (tasto «autocorsa»): si va avanti da soli
 var intento: Dictionary = {}       # { tipo: "muovi" | "attacco" | "tecnica", ... }
@@ -84,6 +85,7 @@ var lotta: SuoniLotta = null        # che cosa si sente quando si combatte (suon
 var creature: SuoniCreature = null  # le voci delle creature, i passi, gli oggetti (suoni_creature.gd)
 var altolivello: AltoLivello = null # boss del mondo, imprese e titoli, onori dell'arena (altolivello.gd)
 var contatore: Contatore = null     # contatore dei danni (contatore.gd)
+var cadenza: Cadenza = null         # il tempo dei colpi: quando si preme la prossima tecnica (cadenza.gd)
 var sociale: Sociale = null         # scambio, deposito, amici, tasti (sociale.gd)
 var terra: TerraLontana = null      # la mappa lontana in cui si trova il personaggio (terra_lontana.gd)
 var _zona_amb := "-"                # ambiente in uso: "" mondo dei regni, "cripta" o id della mappa
@@ -187,6 +189,9 @@ func _finisci(bene: bool) -> void:
 func _fai_interfaccia() -> void:
 	fx = Effetti.new()
 	add_child(fx)
+	cadenza = Cadenza.new()
+	cadenza.gioco = self
+	add_child(cadenza)
 	cam = Camera3D.new()             # entra nella scena solo alla fine (_guarda_il_borgo): finché non c'è una visuale il mondo non si disegna
 	cam.far = 620.0
 	cam.fov = 60.0
@@ -250,10 +255,11 @@ func _fai_luci() -> void:
 	_ambiente("")
 	segno_bersaglio = SegnoBersaglio.new()
 	add_child(segno_bersaglio)
+	cadenza.spezzata.connect(segno_bersaglio.spezza)
 
 
 func _ascolta() -> void:
-	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot"]:
+	for t_msg in ["me", "r", "v", "fx", "cd", "skfail", "cast", "castend", "pos", "guarda", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
 
 
@@ -316,6 +322,7 @@ func entra(m: Dictionary) -> void:
 	var c: Dictionary = Dati.costanti.CENTER
 	yaw = atan2(me.x - float(c.x), me.z - float(c.z))
 	me.r = yaw + PI
+	segno_bersaglio.colora(Pezzi.PUNTI.get(classe, Hud.ORO))
 	hud.presenta()
 	hud.riga_chat(Tasti.sostituisci("Benvenut" + ("a" if String(m.get("sx", "m")) == "f" else "o") + " nei Regni di Giada. {avanti}{sinistra}{indietro}{destra} per muoverti, tasto destro per girare la visuale, {bersaglio} per il bersaglio, {barra_1}-{barra_10} per le tecniche, {amici} per gli amici."), Hud.ORO)
 	if gm:
@@ -340,6 +347,7 @@ func nome_zona() -> String:
 # ------------------------------------------------------------------ messaggi dal server
 func _su_me(m: Dictionary) -> void:
 	io = m
+	cadenza.dal_server(io)
 	io["_t"] = ora()
 	io["_su_t"] = io["_t"]
 	io["_se_t"] = io["_t"]
@@ -351,6 +359,7 @@ func _su_me(m: Dictionary) -> void:
 		me.morto = int(m.get("dead", 0)) == 1
 		if me.morto and not era:
 			me.corpo.muori()
+			cadenza.azzera()
 		elif era and not me.morto:
 			me.corpo.rialza()
 		var lv_destriero := 0
@@ -361,9 +370,10 @@ func _su_me(m: Dictionary) -> void:
 
 
 func _su_r(m: Dictionary) -> void:
-	for k in ["hp", "res", "pts", "sl", "su", "sums", "se", "sems"]:
+	for k in ["hp", "res", "pts", "sl", "su", "sums", "se", "sems", "ca", "fr"]:
 		if m.has(k):
 			io[k] = m[k]
+	cadenza.dal_server(io)
 	if m.has("se"):
 		io["_se_t"] = ora()
 	if m.has("sums"):
@@ -572,8 +582,9 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 				fra += fx.tiro(s, d, come == 3, fra)
 		else:
 			var sk := String(m.get("sk", ""))
-			fra = lotta.arrivo(sk, s, d) + s.corpo.colpo_dopo(sk, int(m.get("i", 0)))
-			s.colpo_fra = lotta.aspetta(sk, s)
+			var ve := float(m.get("ve", 1.0))           # chi va a tempo fa il gesto più svelto: arriva prima
+			fra = lotta.arrivo(sk, s, d, ve) + s.corpo.colpo_dopo(sk, int(m.get("i", 0)))
+			s.colpo_fra = lotta.aspetta(sk, s, ve)
 			s.colpo_quando = Gesti.ora()
 	if fra > 0.02:
 		d.colpo_in_volo = maxi(d.colpo_in_volo, Gesti.ora() + int(fra * 1000.0))
@@ -617,7 +628,11 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 			insieme = "dot%d" % id
 		elif not mio:
 			insieme = "altri%d" % id
-		hud.numero(dove, str(v) + ("!" if critico and insieme == "" else ""), colore, 1.35 if critico and insieme == "" else (0.8 if veleno else 1.0), insieme)
+		var grande := 1.35 if critico and insieme == "" else (0.8 if veleno else 1.0)
+		if mio and m.has("ch") and d != me and not veleno:          # il finale che chiude la frase: il numero più grosso di tutti, d'oro rosso
+			grande = 1.5
+			colore = Color(1.0, 0.62, 0.20)
+		hud.numero(dove, str(v) + ("!" if critico and insieme == "" else ""), colore, grande, insieme)
 	if veleno or d == null:
 		return
 	lotta.colpo(s, d, String(m.get("sk", "")), v, critico, int(m.get("ab", 0)))
@@ -668,6 +683,36 @@ func _regia_tecnica(sk: Dictionary, chi: int, su: int, m: Dictionary) -> void:
 		return
 	fx.tecnica(sk, s, _ent(su), m)
 	lotta.tecnica(sk, s, _ent(su), m)
+	if m.has("ch"):
+		get_tree().create_timer(maxf(0.01, lotta.arrivo_nudo(String(sk.id), s))).timeout.connect(_chiusa.bind(chi, su, int(m.ch)))
+
+
+## Il finale a tempo è arrivato: la frase si chiude. Le corde tese attorno al nemico gli si serrano addosso, e il motivo arriva a casa.
+func _chiusa(chi: int, su: int, note: int) -> void:
+	var s := _ent(chi)
+	var d := _ent(su)
+	if me == null or s == null:
+		return
+	lotta.chiusa(s, note)
+	if s == me:
+		cadenza.chiusa(note)
+		segno_bersaglio.pizzica()
+	get_tree().create_timer(0.09).timeout.connect(_scoppiano.bind(chi, su, note))
+
+
+## … e un istante dopo, serrate, scoppiano: lì il fotogramma si ferma.
+func _scoppiano(chi: int, su: int, note: int) -> void:
+	var s := _ent(chi)
+	if me == null or s == null:
+		return
+	fx.chiusa(s, _ent(su), note)
+	if s == me:
+		ferma_tutto(0.05 + 0.014 * note)
+
+
+## Il fotogramma resta fermo un istante: i colpi che contano.
+func ferma_tutto(secondi: float) -> void:
+	_fermo_immagine = maxf(_fermo_immagine, secondi)
 
 
 func _su_fx(m: Dictionary) -> void:
@@ -696,12 +741,13 @@ func _su_fx(m: Dictionary) -> void:
 			if d != null and d != s:
 				s.guarda(d)
 			var aspetta := 0.0
+			var ve := float(m.get("ve", 1.0))
 			if s.corpo != null:
-				aspetta = lotta.aspetta(String(sk.id), s)
+				aspetta = lotta.aspetta(String(sk.id), s, ve)
 				if m.has("fx") and m.has("tx"):
 					_scatto(s, sk, m, aspetta)
 				if int(m.get("ally", 0)) != 1:             # chi riceve l'aura o lo scudo di un altro non fa il gesto
-					s.corpo.tecnica(String(sk.id), String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"])
+					s.corpo.tecnica(String(sk.id), String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"], ve)
 			if aspetta > 0.02:
 				get_tree().create_timer(aspetta).timeout.connect(_regia_tecnica.bind(sk, s.id, int(m.get("d", 0)), m))
 			else:
@@ -712,6 +758,8 @@ func _su_fx(m: Dictionary) -> void:
 				_fermo_su = String(sk.id) if String(sk.get("ruolo", "")) == "potente" else ""
 				if sk.get("sup", false):
 					get_tree().create_timer(aspetta + SuoniLotta.fine_suprema(sk)).timeout.connect(func() -> void: _fermo_immagine = 0.16)
+		"cad":
+			cadenza.detto(m, s, d)
 		"heal":
 			if d != null and int(m.get("v", 0)) > 0 and int(m.get("q", 0)) != 1:
 				hud.numero(_sopra(d), "+" + str(int(m.v)), Color(0.4, 1.0, 0.5))
@@ -896,6 +944,13 @@ func _su_cd(m: Dictionary) -> void:
 	if g > 0.0:
 		gcd_fine = t + g
 		gcd_durata = g
+	if m.has("ba"):
+		cadenza.parte(m.ba, String(m.s))
+
+
+## Il server non l'ha fatta partire (bersaglio caduto, risorsa finita intanto): la premuta non vale, si può riprovare.
+func _su_skfail(m: Dictionary) -> void:
+	cadenza.rifiutata(String(m.get("s", "")))
 
 
 func _su_cast(m: Dictionary) -> void:
@@ -906,6 +961,8 @@ func _su_cast(m: Dictionary) -> void:
 	if g > 0.0:
 		gcd_fine = ora() + g
 		gcd_durata = g
+	if m.has("ba"):
+		cadenza.parte(m.ba, String(m.get("s", "")))
 	if me != null and me.corpo != null:
 		me.corpo.prepara_lancio(ms)
 	if not sk.is_empty():                    # (montare in sella è un lancio senza tecnica)
@@ -1297,26 +1354,40 @@ func usa_suprema() -> void:
 			return
 
 
-func usa_tecnica(sid: String) -> void:
+## Quanto costa adesso una tecnica: gli effetti accesi la possono rendere gratuita (come `costOf` nel server).
+func costo(sk: Dictionary) -> float:
+	var c := float(sk.get("cost", 0))
+	if c <= 0.0:
+		return 0.0
+	for bf in io.get("buffs", []):
+		var e: Dictionary = Dati.BUFFS.get(String(bf.b), {})
+		if e.get("finaleGratis", false) and sk.get("finale", false) or (e.get("free", []) as Array).has(sk.id):
+			return 0.0
+		if String(sk.get("ruolo", "")) == "accumulo" and (e.get("risveglio", {}) as Dictionary).get("gratis", false):
+			return 0.0
+		c += float((e.get("costMod", {}) as Dictionary).get(sk.id, 0))
+	return roundf(float(io.get("rmax", 0)) * maxf(0.0, c) / 100.0) if String(io.get("rt", "")) == "mana" else maxf(0.0, c)
+
+
+## `da_se`: non l'ha premuta la mano adesso (era lontano dal bersaglio e ci si è avvicinato): non si giudica il momento.
+func usa_tecnica(sid: String, da_se := false) -> void:
 	var sk: Dictionary = Dati.SKILLS.get(sid, {})
 	if sk.is_empty() or me == null or int(io.get("dead", 0)) == 1:
 		return
 	if int(io.get("mounted", 0)) == 1 and not sk.get("mount", false):
 		hud.avvisa("Scendi da cavallo (" + Tasti.nome("cavalcatura") + ") per usare le tecniche della tua classe", true)
 		return
-	# coda: se la tecnica sarà pronta fra meno di mezzo secondo, parte da sola appena può
 	var adesso := ora()
+	# le tecniche del tempo globale vanno a cadenza (cadenza.gd): si mandano subito, il server le fa partire quando è il momento
+	var a_tempo: bool = not sk.get("offgcd", false) and not sk.get("mount", false)
 	var libera := 0.0
-	var lanciando := false
-	if not sk.get("offgcd", false):
-		libera = maxf(gcd_fine, float(lancio.get("fine", 0.0)))
-		lanciando = not lancio.is_empty()
+	if not sk.get("offgcd", false) and not a_tempo:
+		libera = gcd_fine
 	if ricariche.has(sid):
 		libera = maxf(libera, float(ricariche[sid].fine))
-	# (durante un lancio si aspetta che il server lo dica finito, `castend`: mandata anche un istante prima la rifiuta, e chi ha premuto una
-	# volta sola la perde)
-	if libera > adesso + 30.0 or lanciando:
-		if libera - adesso < 500.0:
+	if libera > adesso + (700.0 if a_tempo else 30.0):
+		# le altre: se sarà pronta fra meno di mezzo secondo, parte da sola appena può
+		if not a_tempo and libera - adesso < 500.0:
 			coda = {"sid": sid, "quando": libera - 100.0}
 		elif ricariche.has(sid) and float(ricariche[sid].fine) > adesso + 500.0:
 			hud.avvisa("Tecnica in ricarica", true)
@@ -1342,13 +1413,17 @@ func usa_tecnica(sid: String) -> void:
 			intento = {"tipo": "attacco", "id": bersaglio.id}
 	elif bersaglio != null:
 		id_b = bersaglio.id
-	if float(sk.get("cast", 0.0)) > 0.0:        # fino alla risposta del server niente attacco normale: durante un lancio lo rifiuta, e il giro andrebbe perso
-		prossimo_attacco = maxf(prossimo_attacco, adesso + 250.0)
-	if tipo == "blink":
-		# Passo di Luce: nella direzione in cui guarda il personaggio (quella in cui corre, se si muove)
-		Rete.manda({"t": "skill", "s": sid, "id": id_b, "r": snappedf(me.r, 0.01)})
+	if a_tempo:
+		# se la risorsa sembra non bastare decide il server (un'Occasione può essere appena nata): la risposta arriva da lui
+		var c := cadenza.premi(sk, da_se) if costo(sk) <= float(io.get("res", 0)) + 0.5 else cadenza.passati()
+		Rete.manda({"t": "skill", "s": sid, "id": id_b, "c": c})
 		return
-	Rete.manda({"t": "skill", "s": sid, "id": id_b})
+	var msg := {"t": "skill", "s": sid, "id": id_b}
+	if tipo == "blink":
+		msg["r"] = snappedf(me.r, 0.01)          # Passo di Luce: nella direzione in cui guarda il personaggio (quella in cui corre, se si muove)
+	if sk.get("interrupt", false) and bersaglio != null and lanci_nemici.has(bersaglio.id):
+		msg["c"] = int(float(lanci_nemici[bersaglio.id].fine) - adesso)          # quanto manca al suo colpo: all'ultimo istante è un contrattempo
+	Rete.manda(msg)
 
 
 # ------------------------------------------------------------------ comandi
@@ -1525,7 +1600,7 @@ func _segui_intento(t: float) -> Vector2:
 		if d > float(io.get("range", 2.5)) - 0.25:
 			return _verso(e.x, e.z, 0.0)
 		me.guarda(e)
-		if t >= prossimo_attacco:
+		if t >= prossimo_attacco and not cadenza.sta_per_lanciare():
 			Rete.manda({"t": "atk", "id": e.id})
 			prossimo_attacco = t + float(io.get("aspd", 1000))
 			_colpisci()
@@ -1536,7 +1611,7 @@ func _segui_intento(t: float) -> Vector2:
 			return _verso(e.x, e.z, 0.0)
 		var sid := String(intento.sid)
 		intento = {"tipo": "attacco", "id": e.id}
-		usa_tecnica(sid)
+		usa_tecnica(sid, true)
 	return Vector2.ZERO
 
 
@@ -1551,7 +1626,7 @@ func _colpisci() -> void:
 func _attacco_in_movimento(t: float) -> void:
 	if bersaglio == null or bersaglio.id != attacco_auto_id or not ostile(bersaglio) or not lancio.is_empty():
 		return
-	if t < prossimo_attacco:
+	if t < prossimo_attacco or cadenza.sta_per_lanciare():
 		return
 	var d := Vector2(bersaglio.x - me.x, bersaglio.z - me.z).length() - bersaglio.raggio
 	if d > float(io.get("range", 2.5)) - 0.25:
@@ -1638,7 +1713,8 @@ func _process(dt: float) -> void:
 	_visuale(dt)
 	if bersaglio != null and is_instance_valid(bersaglio):
 		var fin_la := Vector2(bersaglio.x - me.x, bersaglio.z - me.z).length() - bersaglio.raggio
-		segno_bersaglio.segui(bersaglio, ostile(bersaglio), fin_la <= float(io.get("range", 2.5)), dt)
+		var carica: Dictionary = lanci_nemici.get(bersaglio.id, {})
+		segno_bersaglio.segui(bersaglio, ostile(bersaglio), fin_la <= float(io.get("range", 2.5)), dt, cadenza, float(carica.fine) - t if not carica.is_empty() else INF)
 	else:
 		bersaglio = null
 		segno_bersaglio.segui(null, false, false, dt)
@@ -1693,6 +1769,11 @@ func _visuale(_dt: float) -> void:
 		p += Vector3(randf_range(-f, f), randf_range(-f, f), randf_range(-f, f))
 	cam.position = p
 	cam.look_at(centro)
+	# chi va a tempo vede il mondo aprirsi un poco ai lati; un colpo preciso è un cenno in avanti, un inciampo uno scossone storto
+	_dentro_vista = lerpf(_dentro_vista, cadenza.forza() if int(io.get("dead", 0)) != 1 else 0.0, 1.0 - exp(-_dt * 2.6))
+	cam.fov = 60.0 + 5.5 * _dentro_vista - 1.8 * cadenza.colpo * cadenza.colpo
+	if cadenza.gelo > 0.0:
+		cam.rotate_object_local(Vector3.BACK, 0.045 * cadenza.gelo * cadenza.gelo * sin(cadenza.gelo * 11.0))
 	if occhio_libero.size() == 2:          # prove e foto (copione `occhio`): la visuale sta dove le si dice
 		cam.position = occhio_libero[0]
 		cam.look_at(occhio_libero[1])

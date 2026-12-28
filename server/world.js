@@ -11,6 +11,7 @@ import {
   PLAY_LIMIT, mulberry32, DUNGEON_X, inLuogo, LUOGHI, luogoMondo,
 } from '../shared/world.js';
 import { POSTURA, posturaBase, posturaColpo } from '../shared/postura.js';
+import { CADENZA } from '../shared/cadenza.js';
 import { pulisciAspetto } from '../shared/aspetto.js';
 import { installaMappe, MAPPE, arrivoMappa } from './mappe.js';
 import { installaBottino } from './bottino.js';
@@ -21,6 +22,7 @@ import { installaProve } from './prove.js';
 import { installaCielo } from './cielo.js';
 import { installaLuoghi } from './luoghi.js';
 import { installaMischia } from './mischia.js';
+import { installaCadenza } from './cadenza.js';
 import { installaProvaTutto } from './provatutto.js';
 
 const VIEW = 105;
@@ -396,7 +398,7 @@ export class World {
       kind: 'player', sess, ch, name: ch.name, cls: ch.cls, kingdom: ch.kingdom, lvl: ch.lvl,
       x: ch.x, z: ch.z, r: 0, hp: ch.hp, buffs: [], hots: [], dots: [], debuffs: [], cds: {},
       rtype: CLASSES[ch.cls].res, res: 0, rmax: 100, pts: 0, gcdUntil: 0, casting: null, chainIdx: 0, chainAt: 0,
-      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioResto: 0, slancioUntil: 0, sup: 0, waves: [], scie: [],
+      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioUntil: 0, cadenza: 0, frase: 0, fraseFino: 0, cadenzaFino: 0, battuta: null, coda: null, come: '', sup: 0, waves: [], scie: [],
       serie: 0, serieUntil: 0,
       nextAttack: 0, dead: false, known: new Map(), knownVis: new Map(), stunUntil: 0, slowUntil: 0,
       lastMoveAt: NOW(), lastCombat: 0, selfDirty: true, invDirty: true, resDirty: false, gm: !!sess.gm, online: true,
@@ -638,7 +640,7 @@ export class World {
     const chain = this.chainOf(p) && t - p.chainAt < 6000 ? p.chainIdx : 0;
     return {
       t: 'me', lvl: p.lvl, exp: ch.exp, need: expToNext(p.lvl), hp: Math.round(p.hp), mhp: p.maxHp,
-      res: Math.floor(p.res), rmax: p.rmax, rt: p.rtype, pts: p.pts, sl: p.slancio, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), chain, ...this.serieMsg(p, t), shield: Math.round(p.shieldUntil > t ? p.shield : 0),
+      res: Math.floor(p.res), rmax: p.rmax, rt: p.rtype, pts: p.pts, sl: p.slancio, ca: p.cadenza, fr: p.frase, cp: p.ch.cadenza || 0, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), chain, ...this.serieMsg(p, t), shield: Math.round(p.shieldUntil > t ? p.shield : 0),
       atk: p.atk, matk: p.matk, def: p.def, crit: r1(p.crit), ev: r1(p.evade), aspd: p.aspd, spd: r2(p.speed), range: p.range,
       haste: r1(p.haste), gcd: this.gcdMs(p), dmgPct: r1(p.dmgPct),
       sp: ch.statPts, kp: ch.skillPts, st: ch.stats, via: ch.via, sk: ch.skills, tael: ch.tael, qb: ch.qb,
@@ -699,7 +701,7 @@ export class World {
       for (const id of p.known.keys()) if (!seen.has(id)) { rms.push(id); p.known.delete(id); p.knownVis.delete(id); }
       if (adds.length || ups.length || rms.length) this.send(p, { t: 'v', a: adds, u: ups, r: rms });
       if (p.selfDirty) { p.selfDirty = false; p.resDirty = false; this.send(p, this.meMsg(p)); }
-      else if (p.resDirty) { p.resDirty = false; this.send(p, { t: 'r', hp: Math.round(p.hp), res: Math.floor(p.res), pts: p.pts, sl: p.slancio, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), ...this.serieMsg(p, NOW()) }); }
+      else if (p.resDirty) { p.resDirty = false; this.send(p, { t: 'r', hp: Math.round(p.hp), res: Math.floor(p.res), pts: p.pts, sl: p.slancio, ca: p.cadenza, fr: p.frase, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), ...this.serieMsg(p, NOW()) }); }
       if (p.invDirty) { p.invDirty = false; this.send(p, { t: 'inv', inv: p.ch.inv, eq: p.ch.equip }); }
     }
   }
@@ -753,12 +755,7 @@ export class World {
       this.send(p, { t: 'castend', ok: 1 });
       this.recalc(p); p.vis++; this.touch(p);
     }
-    if (p.casting && t >= p.casting.until) {
-      const c = p.casting;
-      p.casting = null;
-      this.send(p, { t: 'castend', ok: 1 });
-      this.resolveSkill(p, c.sid, c.tid, 0, c.peso);
-    }
+    this.cadenzaOra(p, t);   // finisce il lancio, parte la tecnica premuta a tempo (server/cadenza.js)
     // ondate delle Tecniche Supreme
     if (p.waves.length && p.waves[0].at <= t) {
       const due = p.waves.filter(w => w.at <= t);
@@ -785,7 +782,8 @@ export class World {
     if (R.regenPct) p.res = Math.min(p.rmax, p.res + p.rmax * (ooc ? R.regenPctOoc : R.regenPct) / 100 * dt);
     if (Math.floor(old) !== Math.floor(p.res)) p.resDirty = true;
     if (ooc && p.pts > 0 && t - p.lastCombat > 20000) { p.pts = 0; p.resDirty = true; }
-    if (p.slancio > 0 && t > p.slancioUntil && !inSerie) { p.slancio--; p.slancioResto = 0; p.slancioUntil = t + SLANCIO.decayMs; this.recalc(p); p.resDirty = true; }
+    if (p.slancio > 0 && t > p.slancioUntil && !inSerie) { p.slancio--; p.slancioUntil = t + SLANCIO.decayMs; this.recalc(p); p.resDirty = true; }
+    this.tickCadenza(p, t, inSerie);
     if (regen && p.hp < p.maxHp) {
       p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (ooc ? 0.02 : 0.004) + p.maxHp * p.hpRegen / 100);
       p.resDirty = true; this.touch(p);
@@ -893,7 +891,7 @@ export class World {
       this.fx(m, { k: 'mcastend', s: m.id });
       if (c.raggio) {
         this.fx(m, { k: 'slam', s: m.id, x: r1(m.x), z: r1(m.z), r: c.raggio });
-        for (const q of this.players) if (this.validMobTarget(q) && dist(q, m) < c.raggio) this.hit(m, q, m.atk * c.mult, {});
+        for (const q of this.players) if (this.validMobTarget(q) && dist(q, m) < c.raggio) this.hit(m, q, m.atk * c.mult, { grosso: true });
       } else if (this.validMobTarget(bers) && dist(bers, m) < (d.range || 2.2) + 8) this.hit(m, bers, m.atk * c.mult, { auto: 3 });
       if (c.pozze) this.pozzeLancio(m, c);
       return;
@@ -1044,7 +1042,7 @@ export class World {
   hit(src, tgt, base, opts = {}) {
     let mult = 1, crit = false;
     if (src.kind === 'player') {
-      if (Math.random() * 100 < src.crit) { crit = true; mult = src.critMult || 1.6; }
+      if (Math.random() * 100 < src.crit + (opts.critPiu || 0)) { crit = true; mult = src.critMult || 1.6; }      // critPiu: colpo preciso (shared/cadenza.js)
       if (tgt.kind === 'mob') {
         mult *= 1 + (src.monDmg || 0) / 100;
         if (tgt.d.boss || tgt.d.stone) mult *= 1 + (src.bossDmg || 0) / 100;
@@ -1056,6 +1054,8 @@ export class World {
     const ev = { k: 'hit', s: src.id, d: tgt.id, sk: opts.sk || 'auto' };
     if (opts.auto) ev.a = opts.auto;
     if (opts.i) ev.i = opts.i;
+    if (opts.ve > 1) ev.ve = opts.ve;                       // il gesto va più svelto: il colpo arriva prima
+    if (opts.ch) ev.ch = opts.ch;                           // il finale che chiude la frase: quante note aveva
     if (tgt.kind === 'player' && Math.random() * 100 < tgt.evade) {
       this.fx(tgt, { ...ev, v: 0, miss: 1 });
       return { miss: true };
@@ -1069,6 +1069,7 @@ export class World {
     this.applyDamage(tgt, m.dmg, src, opts.threat || 1);
     if (opts.post > 0 && tgt.postMax) this.colpisciPostura(tgt, opts.post);
     if (src.kind === 'player' && src.lifesteal && m.dmg > 0 && !src.dead) this.heal(src, m.dmg * src.lifesteal / 100, 'silent');
+    if (opts.grosso && tgt.kind === 'player') this.barcolla(tgt, m.dmg <= 0);      // una zona a terra da cui ci si poteva togliere
     return { crit, dmg: m.dmg };
   }
 
@@ -1305,6 +1306,7 @@ export class World {
   playerDie(p, killer) {
     p.dead = true; p.hp = 0; p.deadAt = NOW();
     p.buffs = []; p.hots = []; p.dots = []; p.waves = []; p.scie = []; p.debuffs = []; p.casting = null; p.pts = 0; p.shield = 0; p.serie = 0;
+    this.primato(p); p.cadenza = 0; p.frase = 0; p.fraseFino = 0; p.slancio = 0; p.battuta = null; p.coda = null;
     if (p.aura) { p.aura = null; this.fx(p, { k: 'aura', s: p.id, a: '' }); }
     p.mounted = false; p.mountUntil = 0; p.vis++;
     this.recalc(p);
@@ -1374,7 +1376,7 @@ export class World {
       case 'atk': return this.onAttack(p, msg.id);
       case 'skill':
         if (Number.isFinite(+msg.r) && msg.r !== null && !p.dead) p.r = +msg.r;   // direzione del Passo di Luce
-        return this.onSkill(p, msg.s, msg.id);
+        return this.onSkill(p, msg.s, msg.id, msg.c === null ? NaN : +msg.c);   // c: a che punto della tecnica in corso l'ha premuta (server/cadenza.js)
       case 'chat': return this.onChat(p, msg.m);
       case 'pick': return this.onPickup(p, msg.id);
       case 'use': return this.onUse(p, msg.i | 0);
@@ -1428,20 +1430,12 @@ export class World {
   }
 
   // ------------------------------------------------------------ Slancio e risorsa dinamica
-  // Un colpo a segno vale tante tacche quanto pesa (una tecnica circa una, un attacco normale quasi due): la parte che avanza
-  // resta per il prossimo.
-  gainSlancio(p, quanto = 1) {
-    const old = p.slancio, tot = p.slancio + p.slancioResto + quanto;
-    p.slancio = Math.min(SLANCIO.max, Math.floor(tot));
-    p.slancioResto = p.slancio < SLANCIO.max ? tot - p.slancio : 0;
-    p.slancioUntil = NOW() + SLANCIO.windowMs;
-    if (p.slancio !== old) { this.recalc(p); p.resDirty = true; }
-  }
+  // Le tacche dello Slancio le guadagna chi va a tempo (server/cadenza.js: `tacche`, `tieniSlancio`).
 
   // Risorsa generata giocando: cresce con lo Slancio; per il Mana i punti valgono un quarto, in % del massimo.
   giveRes(p, amount) {
     if (!amount || p.dead) return;
-    const v = amount * (1 + p.slancio * SLANCIO.genPct / 100);
+    const v = amount * (1 + (SLANCIO.genBase + p.slancio * SLANCIO.genPct) / 100);
     p.res = Math.min(p.rmax, p.res + (p.rtype === 'mana' ? p.rmax * v * 0.25 / 100 : v));
     p.resDirty = true;
   }
@@ -1457,7 +1451,7 @@ export class World {
     if (dist(p, e) > p.range + 2 + this.radiusOf(e)) return;
     p.nextAttack = Math.max(t, p.nextAttack) + p.aspd;   // chi arriva in anticipo non accorcia il ritmo: il colpo dopo si conta da quando toccava questo
     p.lastCombat = t;
-    // tutto ciò che un colpo dà (danni, risorsa dal critico, Slancio) va a peso: al secondo rende sempre lo stesso
+    // tutto ciò che un colpo dà (danni, risorsa dal critico) va a peso: al secondo rende sempre lo stesso
     const peso = p.pesoColpo;
     const base = (CLASSES[p.cls].autoMagic ? p.matk * 0.8 : p.atk) * peso * (1 + p.dmgPct / 100) * (1 + this.vulnFrom(e, p) / 100);
     const wt = p.ch.equip.weapon ? ITEMS[p.ch.equip.weapon.id].wt : 'fists';
@@ -1466,7 +1460,7 @@ export class World {
     if (r.miss) return;
     if (ar) this.giveRes(p, ar * p.aspd / 1000);
     if (r.crit) this.giveRes(p, BONUS_RISORSA.crit * peso);
-    this.gainSlancio(p, peso);
+    this.tieniSlancio(p);
   }
 
   // ------------------------------------------------------------ motore delle abilità
@@ -1562,7 +1556,9 @@ export class World {
     }
   }
 
-  onSkill(p, sid, tid) {
+  // `visto`: per chi va a cadenza, a che punto della tecnica in corso l'ha premuta (ms, per i suoi occhi); per l'interruzione, quanto mancava
+  // al colpo del nemico. Chi non lo manda gioca col tempo globale e basta.
+  onSkill(p, sid, tid, visto) {
     const sk = SKILLS[sid];
     if (!sk || p.dead) return;
     const t = NOW();
@@ -1570,25 +1566,21 @@ export class World {
     if (p.mounted && !sk.mount) return this.skfail(p, sid, 'Scendi da cavallo per usare le tecniche della tua classe ({cavalcatura})');
     if (!lvl) return this.skfail(p, sid, sk.mount ? (sk.cls !== p.cls ? 'Questa tecnica a cavallo è di un\'altra classe' : p.mounted ? `Il destriero deve essere di livello ${sk.hlvl}` : 'Le tecniche a cavallo si usano in sella ({cavalcatura})') : 'Non conosci ancora questa abilità');
     if (p.stunUntil > t) return this.skfail(p, sid, 'Stordimento: aspetta che passi');
-    if ((p.cds[sid] || 0) > t + 150) return this.skfail(p, sid, 'Abilità in ricarica');
-    if (!sk.offgcd && (p.gcdUntil > t + 150 || p.casting)) return this.skfail(p, sid);
+    const aTempo = !sk.offgcd && !sk.mount && Number.isFinite(visto);
+    if ((p.cds[sid] || 0) > t + (aTempo ? 700 : 150)) return this.skfail(p, sid, 'Abilità in ricarica');
+    if (!sk.offgcd && !aTempo && (p.gcdUntil > t + 150 || p.casting)) return this.skfail(p, sid);
     const chk = this.checkSkill(p, sk, lvl, tid);
     if (chk.err) return this.skfail(p, sid, chk.err);
-    const gcd = sk.offgcd ? 0 : this.gcdMs(p);
-    if (gcd) p.gcdUntil = t + gcd;
-    const svegliaIst = (sk.ruolo === 'accumulo' || sk.base) && p.buffs.some(b => BUFFS[b.id].risveglio && BUFFS[b.id].risveglio.istantanei);
-    if (sk.cast && !svegliaIst && !this.hasBuffWith(p, 'instant', sid)) {
-      const { ms, peso } = this.ritmoTecnica(p, sk.cast);
-      p.casting = { sid, tid, until: t + ms, x: p.x, z: p.z, peso };
-      this.send(p, { t: 'cast', s: sid, ms, gcd });
-      this.fx(p, { k: 'cast', s: p.id, sk: sid, ms });
-      return;
-    }
-    this.resolveSkill(p, sid, tid, gcd);
+    if (aTempo) return this.premi(p, sid, tid, visto);            // server/cadenza.js
+    if (!sk.offgcd) return this.lancia(p, sid, tid, 'l');
+    p.visto = Number.isFinite(visto) ? visto : null;
+    this.resolveSkill(p, sid, tid, 0);
+    p.visto = null;
   }
 
   cancelCast(p) {
     p.casting = null;
+    p.battuta = null; p.coda = null;
     p.gcdUntil = Math.min(p.gcdUntil, NOW());
     this.send(p, { t: 'castend', ok: 0 });
     this.fx(p, { k: 'castend', s: p.id });
@@ -1647,6 +1639,9 @@ export class World {
     const chk = this.checkSkill(p, sk, lvl, tid);
     if (chk.err) return this.skfail(p, sid, chk.err);
     const target = chk.target;
+    // com'è stata premuta (server/cadenza.js): un colpo preciso è più spesso critico, quello di chi inciampa è sporco, il finale a tempo chiude la frase
+    const come = p.come || '', chiusa = this.chiusaDi(p, sk);
+    const suaBattuta = !sk.offgcd && !sk.mount && p.battuta && p.battuta.sid === sid ? p.battuta : null;
     // La Rapidità che non accorcia più il tempo globale (o il lancio) diventa peso del colpo: danno, Postura, cura e tutto ciò
     // che la tecnica rende (risorsa, Slancio, Suprema più vicina, Occasione). Costi, punti e Marchi restano a lancio. Non vale
     // per chi ha una ricarica sua: quella parte quando è pronta, con qualunque Rapidità.
@@ -1709,6 +1704,7 @@ export class World {
       pct += areaAfflitti;
       if (sk.bonusVs && tgt.dots.some(d => d.src === p.id && d.sid === sk.bonusVs.dot)) pct += sk.bonusVs.dmg;
       // Maestrie delle Vie
+      if (chiusa) pct += chiusa.pct;
       if (sk.finale && mae.slancio) pct += mae.slancio * p.slancio;
       if (mae.distanza && dist(p, tgt) > mae.distanza.m) pct += mae.distanza.pct;
       if (mae.ritmo && sk.ruolo === 'accumulo' && p.ultimoBase && p.ultimoBase !== sid) pct += mae.ritmo;
@@ -1716,13 +1712,13 @@ export class World {
     };
     // finale: su un bersaglio vale di più per ogni punto di Concentrazione; con la Risonanza colpisce tutti ma meno forte
     const fin = sk.finale ? (ris ? COMBAT.risPct / 100 : 1 + n * COMBAT.concPct / 100) : 1;
-    const dmgFor = (tgt) => base * peso * (sk.mult ? skillVal(sk.mult, lvl) : 0) * (sk.spend ? n : 1) * fin * scalaColpo * (sk.esplode ? 1 + this.marchiDi(tgt, p) * sk.esplode.pct / 100 : 1) * (1 + pctFor(tgt) / 100);
+    const dmgFor = (tgt) => base * peso * (come === 'x' ? CADENZA.sporco : 1) * (sk.mult ? skillVal(sk.mult, lvl) : 0) * (sk.spend ? n : 1) * fin * scalaColpo * (sk.esplode ? 1 + this.marchiDi(tgt, p) * sk.esplode.pct / 100 : 1) * (1 + pctFor(tgt) / 100);
     let inflitti = 0;
-    const opts = { sk: sid, ignoreDef: sk.ignoreDef, threat: sk.threat };
+    const opts = { sk: sid, ignoreDef: sk.ignoreDef, threat: sk.threat, critPiu: come === 'p' ? CADENZA.critico : 0, ve: suaBattuta ? suaBattuta.vel : 1, ch: chiusa ? chiusa.note : 0 };
     // Postura: la riducono solo le tecniche che spendono risorsa o punti (costo nominale in % del massimo) e le Supreme
     const costoPct = sk.ptsCost ? sk.ptsCost * 14 : sk.cost > 0 ? (p.rtype === 'mana' ? sk.cost : sk.cost / Math.max(1, p.rmax) * 100) : 0;
     const postDi = (colpi) => posturaColpo(sk, costoPct, n, colpi);
-    let crit = false, offensive = false;
+    let crit = false, offensive = false, mezzaRicarica = false;
     const colpiti = new Set();
     const strikeOne = (tgt, i = 0, colpi = 1) => {
       if (!sk.mult || !this.canAttack(p, tgt)) return;
@@ -1738,6 +1734,8 @@ export class World {
     const fxd = { k: 'sk', s: p.id, sk: sid, l: lvl };   // l: livello dell'abilità, per l'aspetto dell'effetto nel client
     if (risv) fxd.pot = 1;                                // colpo base risvegliato: altri colori ed effetti nel client
     if (ris) fxd.ris = 1;                                 // finale ad area: il client lo mostra su tutta la zona
+    if (suaBattuta && suaBattuta.vel > 1) fxd.ve = suaBattuta.vel;   // a quanto va il gesto
+    if (chiusa) fxd.ch = chiusa.note;                     // la frase si chiude: quante note aveva
     switch (sk.type) {
       case 'strike': {
         const partenza = { x: p.x, z: p.z };
@@ -1763,6 +1761,7 @@ export class World {
           this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: r2(p.r) });
           fxd.fx = from.x; fxd.fz = from.z; fxd.tx = r1(p.x); fxd.tz = r1(p.z);
         }
+        const caricava = sk.interrupt && target.kind === 'mob' ? target.cast : null;          // il colpo stesso può squilibrarlo o ucciderlo: il lancio era in corso lo stesso
         for (let i = 0; i < (sk.hits || 1); i++) strikeOne(target, i, sk.hits || 1);
         const presi = new Set([target]);
         if (sk.splash) for (const e of this.hostilesAround(p, target.x, target.z, sk.splash)) if (e !== target) { presi.add(e); strikeOne(e); control(e); }
@@ -1777,7 +1776,8 @@ export class World {
           for (const e of this.hostilesLinea(p, partenza.x, partenza.z, ax, az, sk.linea)) if (!presi.has(e)) { presi.add(e); strikeOne(e); control(e); }
         }
         if (ris) { for (const e of this.hostilesAround(p, target.x, target.z, COMBAT.risRaggio)) if (e !== target) { strikeOne(e); control(e); } fxd.x = r1(target.x); fxd.z = r1(target.z); }
-        if (sk.interrupt) this.interrompi(p, target);
+        const contrattempo = !!sk.interrupt && this.interrompi(p, target, sid, caricava);
+        if (contrattempo) mezzaRicarica = true;
         control(target);
         if (sk.dot && this.canAttack(p, target)) this.applyDot(p, target, sk, lvl, n, base, pctFor(target));
         fxd.d = target.id; offensive = true;
@@ -1850,7 +1850,7 @@ export class World {
         break;
       case 'heal_self': this.heal(p, p.maxHp * skillVal(sk.heal, lvl)); break;
       case 'heal_target': {
-        const cura = (p.matk * skillVal(sk.heal, lvl) + 40) * (1 + p.healPct / 100) * fin * peso;
+        const cura = (p.matk * skillVal(sk.heal, lvl) + 40) * (1 + (p.healPct + (chiusa ? chiusa.pct : 0)) / 100) * fin * peso * (come === 'x' ? CADENZA.sporco : 1);
         if (ris) {
           for (const q of this.players) if (this.alleato(p, q) && !q.dead && dist(q, target) <= 10) this.heal(q, cura);
           fxd.x = r1(target.x); fxd.z = r1(target.z);
@@ -1936,10 +1936,10 @@ export class World {
     // generazione di risorsa e punti, effetti su di sé
     if (sk.gen) this.giveRes(p, sk.gen * peso * (risv && risv.genPct ? 1 + risv.genPct / 100 : 1));
     if (colpiti.size) {
-      // più bersagli insieme e colpi critici rendono risorsa; ogni tecnica a segno alimenta lo Slancio
+      // più bersagli insieme e colpi critici rendono risorsa; una tecnica a segno tiene acceso lo Slancio (a guadagnarne è chi va a tempo)
       if (colpiti.size > 1) this.giveRes(p, Math.min(BONUS_RISORSA.multiMax, (colpiti.size - 1) * BONUS_RISORSA.multi) * peso);
       if (crit) this.giveRes(p, BONUS_RISORSA.crit * peso);
-      this.gainSlancio(p, peso);
+      this.tieniSlancio(p);
     }
     if (sk.pts) p.pts = Math.min(PTS_MAX, p.pts + sk.pts + (behind ? sk.behind.pts : 0) + (risv && risv.ptsExtra ? risv.ptsExtra : 0));
     if (sk.risonanza && colpiti.size >= COMBAT.risMin) this.addBuff(p, 'risonanza', 1);
@@ -1961,7 +1961,7 @@ export class World {
       if (mae.grazia && inflitti > 0) this.heal(this.piuFerito(p, 25), inflitti * mae.grazia / 100 * (1 + p.healPct / 100));
       p.ultimoBase = sid;
       // a volte un colpo base apre un'Occasione: il prossimo finale è gratuito e a Concentrazione piena
-      if (colpiti.size && Math.random() * 100 < (cls.occasionePct || COMBAT.occasionePct) * peso) this.addBuff(p, 'occasione', 1);
+      if (colpiti.size && Math.random() * 100 < (cls.occasionePct || COMBAT.occasionePct) * peso * (CADENZA.occasione[come] ?? 1)) this.addBuff(p, 'occasione', 1);
     }
     if (sk.finale && mae.cura) this.heal(p, p.maxHp * mae.cura / 100 * peso);
     if (sk.buff && (sk.type === 'strike' || sk.type === 'aoe_self')) this.addBuff(p, sk.buff, lvl);
@@ -1969,10 +1969,13 @@ export class World {
     if (crit && sk.onCrit && viaOk(sk.onCrit)) this.addBuff(p, sk.onCrit.buff, 1);
     if (sk.proc && viaOk(sk.proc) && Math.random() < sk.proc.chance) this.addBuff(p, sk.proc.buff, 1);
     this.advanceChain(p, sid, t);
-    if (sk.cd) { p.cds[sid] = t + sk.cd * 1000; }
+    if (sk.finale && !sk.offgcd) { p.frase = 0; p.fraseFino = 0; }             // col finale, a tempo o no, la frase è finita
+    if (suaBattuta) suaBattuta.preso = !offensive || colpiti.size > 0;
+    const ricarica = (sk.cd || 0) * (mezzaRicarica ? 500 : 1000);      // il contrattempo rende l'interruzione in metà tempo
+    if (sk.cd) p.cds[sid] = t + ricarica;
     if (offensive) p.lastCombat = t;
     p.selfDirty = true; this.touch(p);
-    this.send(p, { t: 'cd', s: sid, ms: (sk.cd || 0) * 1000, gcd: gcd ?? (sk.offgcd ? 0 : this.gcdMs(p)) });
+    this.send(p, { t: 'cd', s: sid, ms: ricarica, ...(mezzaRicarica ? { tot: sk.cd * 1000 } : {}), gcd: gcd ?? (sk.offgcd ? 0 : this.gcdMs(p)), ...(gcd && suaBattuta ? { ba: this.battutaMsg(p) } : {}) });
     this.fx(p, fxd);
   }
 
@@ -2024,10 +2027,17 @@ export class World {
   }
 
   // Interruzione: spezza il lancio del bersaglio (mostro o giocatore) e rende un po' di risorsa.
-  interrompi(p, target) {
-    if (!target || !this.canAttack(p, target)) return;
-    if (target.kind === 'mob' && target.cast) {
-      const def = target.cast.def;
+  // Vero se è stato un contrattempo (all'ultimo istante: server/cadenza.js).
+  interrompi(p, target, sid = '', caricava = null) {
+    if (!target) return false;
+    const lancio = target.kind === 'mob' ? target.cast || caricava : null;
+    // `visto` = quanto mancava al colpo per gli occhi di chi gioca (vede il lancio finire un po' dopo il server)
+    const manca = lancio ? lancio.until - NOW() : 0;
+    const vedeva = p.visto !== null && p.visto !== undefined && p.visto - manca >= -CADENZA.reteAnticipo && p.visto - manca <= CADENZA.rete ? p.visto : manca;
+    if (lancio && target.hp <= 0) return this.contrattempo(p, target, sid, vedeva);          // è morto col colpo ancora in canna: l'istante era quello giusto
+    if (!this.canAttack(p, target)) return false;
+    if (lancio) {
+      const def = lancio.def;
       target.cast = null;
       if (def && def.post && target.postMax) this.colpisciPostura(target, target.postMax * def.post);   // lancio di un boss interrotto: barcolla
       target.nextCast = NOW() + (target.d.cast ? target.d.cast.cd : 8000);
@@ -2035,12 +2045,14 @@ export class World {
       this.giveRes(p, COMBAT.genInterr);
       this.addBuff(p, 'occasione', 1);       // interruzione riuscita: finestra per un finale gratuito e pieno
       p.resDirty = true;
+      return this.contrattempo(p, target, sid, vedeva);          // all'ultimo istante è un contrattempo
     } else if (target.kind === 'player' && target.casting) {
       this.cancelCast(target);
       this.fx(target, { k: 'mcastend', s: target.id, int: 1 });
       this.giveRes(p, COMBAT.genInterr);
       this.addBuff(p, 'occasione', 1);
     }
+    return false;
   }
 
   // Punti consumati da cure e scudi (`spendBonus`): riempiono la barra Suprema come quelli degli scarichi.
@@ -2273,7 +2285,7 @@ export class World {
       inst.timers.push({ at: t + 2500, fn: () => {
         if (m.hp <= 0) return;
         this.fx(m, { k: 'slam', s: m.id, x: r1(x), z: r1(z), r });
-        for (const q of this.instMembers(inst)) if (!q.dead && Math.hypot(q.x - x, q.z - z) < r) this.hit(m, q, m.atk * 2.5, {});
+        for (const q of this.instMembers(inst)) if (!q.dead && Math.hypot(q.x - x, q.z - z) < r) this.hit(m, q, m.atk * 2.5, { grosso: true });
       } });
     }
     if (t >= m.addsAt) {
@@ -2296,7 +2308,7 @@ export class World {
     const inst = this.instances.get(m.inst);
     const r = m.d.explode.radius;
     this.fx(m, { k: 'slam', s: m.id, x: r1(m.x), z: r1(m.z), r });
-    if (inst) for (const q of this.instMembers(inst)) if (!q.dead && Math.hypot(q.x - m.x, q.z - m.z) < r) this.hit(m, q, m.explodeDmg, {});
+    if (inst) for (const q of this.instMembers(inst)) if (!q.dead && Math.hypot(q.x - m.x, q.z - m.z) < r) this.hit(m, q, m.explodeDmg, { grosso: true });
     m.hp = 0; this.touch(m);
     this.fx(m, { k: 'die', d: m.id });
     if (inst) inst.mobs.delete(m.id);
@@ -2569,7 +2581,7 @@ export class World {
     switch (c) {
       case 'aiuto': case 'help':
         sys('Comandi: /online, /pos, /ora, /meteo, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
-        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /pronto [livello], /grado 1-5, /potenzia n, /prova cripta|forgia|giardino [sigillo], /vicino mostro, /presso fabbro, /sfida boss, /immortale, /pioggia, /sali, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
+        if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /cadenza n, /barcolla, /abilita id livello, /uccidi, /pronto [livello], /grado 1-5, /potenzia n, /prova cripta|forgia|giardino [sigillo], /vicino mostro, /presso fabbro, /sfida boss, /immortale, /pioggia, /sali, /via nome, /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
         return;
       case 'invita': return this.onPartyInvite(p, this.playerByName(a[0]));
       case 'lascia': return this.leaveParty(p);
@@ -2641,6 +2653,13 @@ export class World {
       }
       case 'punti': p.pts = PTS_MAX; p.lastCombat = NOW(); p.selfDirty = true; return;                 // per le prove: punti combo/sfere/cariche al massimo
       case 'suprema': p.supAt = 0; p.selfDirty = true; return;           // per le prove: barra Suprema piena
+      case 'cadenza': {                                                          // per le prove: /cadenza n accende la Cadenza (e lo Slancio)
+        const n = clamp(parseInt(a[0], 10) || 0, 0, 999);
+        p.cadenza = n; p.frase = Math.min(n, 4); p.slancio = Math.min(SLANCIO.max, n);
+        this.tieniCadenza(p); this.tieniSlancio(p); this.recalc(p);
+        return;
+      }
+      case 'barcolla': p.barcollaAt = 0; this.barcolla(p, false); return;        // per le prove: come aver preso un colpo grosso
       case 'uccidi': {
         let best = null, bd = 20;
         for (const e of this.ents.values()) {
@@ -3078,4 +3097,5 @@ installaProve(World);
 installaCielo(World);
 installaLuoghi(World);
 installaMischia(World);
+installaCadenza(World);
 installaProvaTutto(World, makeEquip);

@@ -40,6 +40,7 @@ import { performance } from 'node:perf_hooks';
 import WebSocket from 'ws';
 import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, MOBS, PTS_MAX, SUPREMA, STAT_MAX, supremaOf, expToNext, equipSlotOf } from '../../shared/data.js';
 import { KINGDOMS, CENTER } from '../../shared/world.js';
+import { Mano, MANI } from './mano.mjs';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const RADICE = path.resolve(QUI, '..', '..');
@@ -61,7 +62,7 @@ const ZONE = {
 
 // ------------------------------------------------------------------ opzioni
 function leggiOpzioni(argv) {
-  const o = { zone: ['bassa', 'media'], vie: ['fulmine', 'arco'], minuti: 5, velocita: 3, livello: 0, bonus: 0, ripeti: 1, paralleli: 1, json: null };
+  const o = { zone: ['bassa', 'media'], vie: ['fulmine', 'arco'], minuti: 5, velocita: 3, livello: 0, bonus: 0, ripeti: 1, paralleli: 1, json: null, mano: process.env.MANO || 'buona' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = () => argv[++i];
     switch (a) {
@@ -72,6 +73,7 @@ function leggiOpzioni(argv) {
       case '--livello': o.livello = Math.max(1, parseInt(v(), 10) || 0); break;
       case '--bonus-livello': o.bonus = Math.max(0, parseInt(v(), 10) || 0); break;
       case '--ripeti': o.ripeti = Math.max(1, parseInt(v(), 10) || 1); break;
+      case '--mano': o.mano = v(); if (!MANI[o.mano]) { console.error(`Mano sconosciuta. Ci sono: ${Object.keys(MANI).join(', ')}`); process.exit(1); } break;   // quanto va a tempo il bot
       case '--paralleli': o.paralleli = Math.max(1, Math.min(2, parseInt(v(), 10) || 1)); break;
       case '--json': o.json = v(); break;
       case '--porte': { const [a, b] = v().split('-').map((x) => parseInt(x, 10)); PORTE = [a, b || a]; break; }
@@ -205,7 +207,8 @@ class Bot {
     this.mob = new Map(); this.drops = new Map();
     this.attese = [];
     this.cds = {}; this.blocco = {}; this.buffs = {};
-    this.gcdFino = 0; this.lancio = null; this.attesa = null; this.prossimoAtk = 0;
+    this.lancio = null; this.attesa = null; this.prossimoAtk = 0;
+    this.mano = new Mano(opt.mano);
     this.ultimoBase = null; this.fuoriAttesa = {};
     this.scatti = 0; this.serieMax = 0; this.serieSomma = 0; this.serieN = 0;
     this.ostili = new Map();        // id del mostro -> istante dell'ultimo colpo subito da lui
@@ -287,16 +290,17 @@ class Bot {
         break;
       case 'cast':
         this.lancio = { sid: m.s, fino: ora + m.ms, costo: this.attesa && this.attesa.sid === m.s ? this.attesa.costo : 0 };
-        if (m.gcd) this.gcdFino = ora + m.gcd;
+        if (m.ba) this.mano.parte(m.ba, ora);
         this.attesa = null;
         break;
       case 'castend': if (!m.ok) this.lancio = null; else if (this.lancio) this.lancio.finito = true; break;
       case 'skfail':
-        if (this.attesa && this.attesa.sid === m.s) { this.gcdFino = this.attesa.gcdPrima; this.attesa = null; }
+        if (this.attesa && this.attesa.sid === m.s) { this.attesa = null; this.mano.libera(); }
         this.blocco[m.s] = 0;
         break;
-      case 'cd': if (m.rid) { this.cds[m.s] = ora + m.ms; break; } this.usata(m, ora); break;   // rid: ricarica accorciata da un'uccisione
-      case 'fx': if (m.k === 'marchi') { if (m.s === this.id) (this.marchi || (this.marchi = {}))[m.d] = m.n; break; }
+      case 'cd': if (m.ba) this.mano.parte(m.ba, ora); if (m.rid) { this.cds[m.s] = ora + m.ms; break; } this.usata(m, ora); break;   // rid: ricarica accorciata da un'uccisione
+      case 'fx': if (m.k === 'cad') { if (m.s === this.id && this.inCorso) this.mano.detto(m); break; }
+        if (m.k === 'marchi') { if (m.s === this.id) (this.marchi || (this.marchi = {}))[m.d] = m.n; break; }
         if (m.k === 'hit' && m.d === this.id && m.s !== this.id) { if (this.inCorso) this.subiti += m.v || 0; this.ostili.set(m.s, ora); } break;
       case 'gain':
         if (!this.inCorso) break;
@@ -328,7 +332,6 @@ class Bot {
     const sk = SKILLS[m.s];
     if (!sk) return;
     if (m.ms) this.cds[m.s] = ora + m.ms;
-    if (m.gcd) this.gcdFino = ora + m.gcd;
     let costo = 0;
     if (this.lancio && this.lancio.sid === m.s) { costo = this.lancio.costo; this.lancio = null; }
     else if (this.attesa && this.attesa.sid === m.s) { costo = this.attesa.costo; this.attesa = null; }
@@ -512,7 +515,7 @@ class Bot {
     const sk = SKILLS[sid], costo = this.costo(sid);
     const bid = BERSAGLIATE.includes(sk.type) ? id : 0;
     if (sk.offgcd) { this.blocco[sid] = ora + 300; this.fuoriAttesa[sid] = costo; }
-    else { this.attesa = { sid, costo, gcdPrima: this.gcdFino, da: ora }; this.gcdFino = ora + (this.me.gcd || 1000); }
+    else { this.attesa = { sid, costo, da: ora }; return this.manda({ t: 'skill', s: sid, id: bid, c: this.mano.c(ora) }); }      // parte da sé quando è il momento: lo decide il server
     this.manda(r === undefined ? { t: 'skill', s: sid, id: bid } : { t: 'skill', s: sid, id: bid, r: +r.toFixed(2) });
   }
 
@@ -524,7 +527,7 @@ class Bot {
       if (ora >= this.rinasciFino) { this.manda({ t: 'respawn', mode: 'village' }); this.rinasciFino = ora + 1000; }
       return;
     }
-    if (this.attesa && ora - this.attesa.da > 800) this.attesa = null;
+    if (this.attesa && ora - this.attesa.da > 2200) { this.attesa = null; this.mano.libera(); }
     // ginseng sotto il 40% di vita (al massimo uno ogni 3 secondi)
     if (me.hp / me.mhp < 0.4 && ora >= this.pozioneFino) {
       const i = this.inv.findIndex((s) => s && s.id === this.ginseng);
@@ -561,7 +564,7 @@ class Bot {
       if (SKILLS[sid].aura) { if ((me.buffs || []).some((b) => b.b === SKILLS[sid].buff) || ora < (this.auraProva || 0)) continue; this.auraProva = ora + 3000; }
       this.lancia(sid, ora, id);
     }
-    if (ora >= this.gcdFino && !this.lancio && !this.attesa && d <= st + 2.5) {
+    if (this.mano.ora(ora) && !this.attesa && d <= st + 2.5) {
       const sid = this.rot.gcd(S);
       if (sid && S.ok(sid)) this.lancia(sid, ora, id);
     }
@@ -594,7 +597,7 @@ class Bot {
       tael_min: this.tael / min,
       subiti_min: this.subiti / min, vita_min_pct: this.minVita * 100, morti: this.morti, pozioni: this.pozioni,
       oggetti: this.oggetti, equip_ora: this.oggetti.equip / min * 60, utili_ora: this.utili / min * 60, pregiati_ora: this.utiliPregiati / min * 60, valore_min: this.valore / min, dettaglio: this.dettaglio,
-      scatti_min: this.scatti / min, serie_max: this.serieMax,
+      scatti_min: this.scatti / min, serie_max: this.serieMax, mano: this.mano.riassunto(),
       quote: { combatte: this.tCombatto / (T * 1000) * 100, cammina: this.tCammino / (T * 1000) * 100, morto: this.tMorto / (T * 1000) * 100 },
     };
   }
@@ -636,7 +639,7 @@ async function main() {
   const gruppi = new Map();
   for (const r of risultati) { const k = r.zona + '/' + r.via; (gruppi.get(k) || gruppi.set(k, []).get(k)).push(r); }
   const media = (l, f) => l.reduce((s, r) => s + f(r), 0) / l.length;
-  console.log(`\nFarming: ${opt.minuti} min di gioco per prova, velocità ${opt.velocita}, ${opt.ripeti} prova/e per riga${opt.bonus ? `, livello +${opt.bonus}` : ''}`);
+  console.log(`\nFarming: ${opt.minuti} min di gioco per prova, velocità ${opt.velocita}, ${opt.ripeti} prova/e per riga${opt.bonus ? `, livello +${opt.bonus}` : ''}, mano ${opt.mano}`);
   console.log('zona/via          liv  ucc/min  exp/min  exp/h(%liv)  tael/min  subiti/s  vitaMin%  morti  ginseng  equip/h  utili/h (pregiati)  valore/min  (combatte/cammina/morto %)');
   const righe = [];
   for (const [k, l] of [...gruppi.entries()].sort()) {
@@ -649,7 +652,7 @@ async function main() {
       scatti_min: media(l, (r) => r.scatti_min || 0), serie_max: Math.max(...l.map((r) => r.serie_max || 0)),
     };
     righe.push(r);
-    console.log(`${k.padEnd(16)} ${String(r.livello).padStart(4)} ${r.ucc_min.toFixed(1).padStart(8)} ${r.exp_min.toFixed(0).padStart(8)} ${r.exp_ora_pct.toFixed(0).padStart(11)}% ${r.tael_min.toFixed(0).padStart(9)} ${r.subiti_s.toFixed(1).padStart(9)} ${r.vita_min.toFixed(0).padStart(9)} ${r.morti.toFixed(1).padStart(6)} ${r.pozioni.toFixed(0).padStart(8)} ${r.equip_ora.toFixed(1).padStart(8)} ${r.utili_ora.toFixed(1).padStart(8)} (${r.pregiati_ora.toFixed(1).padStart(5)}) ${r.valore_min.toFixed(0).padStart(11)}   (${r.quote.join('/')})${r.livelli ? `  +${r.livelli.toFixed(1)} livelli` : ''}  scatti/min ${r.scatti_min.toFixed(1)}, serie max ${r.serie_max}`);
+    console.log(`${k.padEnd(16)} ${String(r.livello).padStart(4)} ${r.ucc_min.toFixed(1).padStart(8)} ${r.exp_min.toFixed(0).padStart(8)} ${r.exp_ora_pct.toFixed(0).padStart(11)}% ${r.tael_min.toFixed(0).padStart(9)} ${r.subiti_s.toFixed(1).padStart(9)} ${r.vita_min.toFixed(0).padStart(9)} ${r.morti.toFixed(1).padStart(6)} ${r.pozioni.toFixed(0).padStart(8)} ${r.equip_ora.toFixed(1).padStart(8)} ${r.utili_ora.toFixed(1).padStart(8)} (${r.pregiati_ora.toFixed(1).padStart(5)}) ${r.valore_min.toFixed(0).padStart(11)}   (${r.quote.join('/')})${r.livelli ? `  +${r.livelli.toFixed(1)} livelli` : ''}  scatti/min ${r.scatti_min.toFixed(1)}, serie max ${r.serie_max}, a tempo ${l[0].mano.tempo}, presto ${l[0].mano.presto}, Cadenza ×${Math.max(...l.map((q) => q.mano.massima))}, barcollate ${media(l, (q) => q.mano.barcollate).toFixed(1)}`);
   }
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify({ opzioni: opt, righe, risultati }, null, 1));
   process.exit(0);

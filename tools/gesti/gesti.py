@@ -7,7 +7,7 @@ import os
 import numpy as np
 import moto as M
 
-CLASSI = ['lama', 'ombra', 'monaco', 'mistico', 'lunghe']
+CLASSI = ['lama', 'ombra', 'monaco', 'mistico', 'lunghe', 'passi_falsi']
 GUARDIE = {'sword': 'guardia_spada', 'daggers': 'guardia_pugnali', 'bow': 'guardia_arco', 'fists': 'guardia_pugni', 'staff': 'guardia_bastone'}
 GUARDIE.update({a: 'guardia_bastone' for a in M.LUNGHE + (M.CANNA,)})          # da fermi i mostri con un'arma lunga stanno come il Mistico: arma diritta, sinistra aperta
 GESTI = {}

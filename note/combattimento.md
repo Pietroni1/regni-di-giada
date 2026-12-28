@@ -2,6 +2,10 @@
 
 Regole del server, kit delle classi, taratura coi bot, gioco in gruppo. Gli effetti che si vedono stanno in `note/effetti.md`.
 
+## La Cadenza (28 dicembre): vale più di tutto quello che segue
+La prossima tecnica si preme **quando il colpo arriva**: a tempo parte subito e fa guadagnare Slancio, presto fa inciampare. Regole, numeri, taratura e insidie in `note/cadenza.md`. Qui sotto,
+dove si dice che lo Slancio cresce a ogni colpo a segno, non è più vero: lo guadagna solo chi va a tempo, i colpi a segno lo tengono acceso.
+
 ## Sistema di combattimento (in corso)
 Linea voluta dall'autore: generare risorsa in modo dinamico e scaricarla in tecniche epiche, quasi incantesimi; gioco
 dinamico e divertente, difficoltà delle classi progressiva. **Niente schivata per ora** (l'ha esclusa lui).
@@ -277,6 +281,6 @@ normali sono circa il 40% in meno (col bastone fino al 20%). Sostituisce i numer
   scudo né cure contro il Colosso, troppo capricciosa per dirlo (64 scontri per parte: mediana 178 → 189 s, scontri oltre 350 s 4 → 8).
   Il colpo grosso spreca di più sull'ultimo mostro: ci perde soprattutto l'Arco (−2,5% di esperienza).
 - Prova: `node tools/prove/ritmo.mjs [porta]` (72 verifiche, 30 s), da rifare quando si toccano intervalli, tempo globale o quel che rende un colpo.
-- **Durante un lancio la tecnica premuta aspetta il `castend` del server** (`usa_tecnica` in `gioco.gd`). Prima partiva 30 ms avanti e, col server
-  vicino, `onSkill` la rifiutava: il Mistico che premeva una volta sola la perdeva sempre. Tenerla in coda sul server chiuderebbe anche il viaggio
-  della rete, ma non lascerebbe più tempo agli attacchi normali: sarebbe da ritarare.
+- **La tecnica premuta mentre un'altra è in corso va in coda sul server** (`premi` in `server/cadenza.js`, dal 28 dicembre) e parte al millesimo, anche alla fine di un lancio. Prima la
+  teneva il client fino al `castend`, e il viaggio della rete si perdeva a ogni colpo. L'attacco normale si ferma 130 ms prima di un lancio (`Cadenza.sta_per_lanciare`), sennò il server lo
+  rifiuta e il giro è perso.

@@ -12,6 +12,7 @@ var volume_effetti := 0.8      # 0..1, canale Effetti (colpi e tecniche, passi, 
 var sensibilita := 1.0         # visuale col mouse
 var numeri_danno := true
 var contatore := true          # contatore dei danni visibile
+var rigo := true               # il rigo della Cadenza sopra la barra (rigo.gd)
 var stile := 2                 # il cielo: 2 giorno e notte come nel mondo, 0 sempre giorno, 1 sempre notte (tenebra.gd)
 var server := "localhost:3000"
 var utente := ""
@@ -35,6 +36,7 @@ func _ready() -> void:
 		sensibilita = c.get_value("comandi", "sensibilita", sensibilita)
 		numeri_danno = c.get_value("comandi", "numeri_danno", numeri_danno)
 		contatore = c.get_value("comandi", "contatore", contatore)
+		rigo = c.get_value("comandi", "rigo", rigo)
 		stile = clampi(int(c.get_value("schermo", "cielo", stile)), 0, 2)      # («stile» era l'interruttore della prova: non si legge più)
 		scala = clampf(float(c.get_value("interfaccia", "scala", scala)), 0.85, 1.3)
 		fps = c.get_value("interfaccia", "fps", fps)
@@ -59,6 +61,7 @@ func salva() -> void:
 	c.set_value("comandi", "sensibilita", sensibilita)
 	c.set_value("comandi", "numeri_danno", numeri_danno)
 	c.set_value("comandi", "contatore", contatore)
+	c.set_value("comandi", "rigo", rigo)
 	c.set_value("schermo", "cielo", stile)
 	c.set_value("interfaccia", "scala", scala)
 	c.set_value("interfaccia", "fps", fps)

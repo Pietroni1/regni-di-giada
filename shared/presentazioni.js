@@ -153,5 +153,12 @@ export const PRESENTAZIONI = {
     "Litania degli officianti ciechi: «Lo abbiamo dato al lago, perché almeno l'acqua non mente.»",
 
     'Una Prova finita in fretta alza il Sigillo anche di tre gradi. Ogni caduta costa cinque secondi, scuse escluse.',
+    "La prossima tecnica si preme quando il colpo arriva: a tempo parte subito, legata a quella di prima. Troppo presto, si inciampa.",
+    "Ogni tecnica presa a tempo è una nota. Mettine quattro o cinque in fila e chiudi col colpo finale: più note, più male.",
+
+    "Vecchio Han: «Battere i tasti a caso? L'ho fatto anch'io, da giovane. Ho rotto tre tamburi e nemmeno un lupo.»",
+    "Quando un nemico carica le zampe attorno a lui diventano d'argento. Interrompilo proprio alla fine, e il colpo torna indietro.",
+    "Un colpo grosso preso in pieno fa perdere il passo. Chi ha uno scudo che regge, o la pelle di pietra, resta in piedi.",
+    "Nessuno ha mai sentito finire la canzone dei Regni. Chi combatte bene giura che l'ultima nota c'è, e che è sua.",
   ],
 };

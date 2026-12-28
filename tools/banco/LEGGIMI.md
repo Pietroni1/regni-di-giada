@@ -44,6 +44,11 @@ tempi. L'altro modo, per due client che riprendono insieme, è rallentare l'orol
 (`SRV_ENV="SIM_VELOCITA=0.055" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100`): va tarato a mano, e se il server corre più del client
 i colpi si vedono in anticipo.
 
+**La Cadenza** (`note/cadenza.md`): `batti p squarcio squarcio lama_tuono` preme le tecniche una dietro l'altra al momento detto (`p` preciso, `t` a tempo, `x` presto, `l` tardi) e scrive nel
+registro giudizio, frase e passo; `interrompi carica nome 250` aspetta che il bersaglio lanci e interrompe quando mancano 250 ms (sotto i 450 è un contrattempo; nome `-` = niente foto); `contro carica 250` fa lo
+stesso senza fermare il copione, così il contrattempo cade in mezzo a una frase;
+`seleziona Guardiano dei Sigilli` sceglie per nome chi è più vicino. Per arrivare in fretta: `ARGS="--cieco=1"` e `vedi` quando si vuole cominciare a disegnare.
+
 **Suoni**: `suoni 1` nel copione scrive nel registro ogni suono di combattimento (quando, quale, quanto forte, da dove); `nastro nome` …
 `nastro` registra quello che si sente in `nome.wav`, anche con `CIECO=1`; in quel caso `SCHEDA=1` usa una scheda audio finta col tempo
 esatto (senza, l'uscita muta di Godot va a scatti di 93 ms).

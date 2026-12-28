@@ -761,10 +761,20 @@ func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
 		Equip.effetti_arma(a, wu, wr, mio, _tipo_arma)
 	for sc in _scie:
 		(sc as Equip.Scia).colore = l.c1.lightened(0.15) if not l.is_empty() else Equip.SCIA_DI.get(_tipo_arma, Color(0.72, 0.86, 1.0))
+		sc.set_meta("sua", sc.colore)
 	Equip.aura_armatura(self, bu, br, _tipo_arma)
 
 
 ## Ha in mano un'arma che tocca chi colpisce?
+## Quanto è dentro alla Cadenza chi combatte (0-1): la scia dell'arma resta più a lungo nell'aria e prende il colore della classe `c`.
+func slancio(q: float, c: Color) -> void:
+	for sc: Equip.Scia in _scie:
+		if not sc.has_meta("sua"):
+			sc.set_meta("sua", sc.colore)
+		sc.vita = 0.17 + 0.17 * q
+		sc.colore = (sc.get_meta("sua") as Color).lerp(c, 0.6 * q)
+
+
 func da_vicino() -> bool:
 	return _tipo_arma in ["sword", "daggers", "fists"] or batte_col_ferro()
 
@@ -1114,14 +1124,14 @@ func ritmo_di(quale: String, velocita: float) -> float:
 
 ## Fa un gesto alla velocità in cui è disegnato, o più in fretta se ha meno tempo (`entro` secondi), mai oltre Gesti.FRETTA. Quelli non ancora
 ## misurati (gesti.json) si stringono come prima dentro `entro`. Rende fra quanti secondi arriva a segno (0 = non si fa).
-func fai(n: String, entro := 0.0) -> float:
+func fai(n: String, entro := 0.0, almeno := 1.0) -> float:
 	var nome := _nome(n)
 	if player == null or morto or not player.has_animation(nome):
 		return 0.0
 	var m := Gesti.di(nome, famiglia)
 	var lunga := player.get_animation(nome).length
 	var serve := float(m.get("libero", lunga))        # quello che deve starci è il colpo: il ritorno in guardia può finire sotto il gesto dopo
-	var vel := maxf(1.0, serve / entro) if entro > 0.0 else 1.0
+	var vel := maxf(almeno, serve / entro) if entro > 0.0 else maxf(1.0, almeno)
 	if not m.is_empty():
 		vel = minf(vel, Gesti.FRETTA)
 	var ora := Gesti.ora()
@@ -1335,10 +1345,11 @@ func gesto_di(id: String) -> String:
 
 
 ## Fa il gesto di una tecnica; se non ne ha uno suo, uno dell'attacco normale (`colpo`) o quello del lancio.
-func tecnica(id: String, colpo: bool) -> void:
+## `ve`: chi va a tempo (cadenza.gd) la fa più svelta, legata a quella di prima.
+func tecnica(id: String, colpo: bool, ve := 1.0) -> void:
 	var g := gesto_di(id)
 	if g != "":
-		fai(g)
+		fai(g, 0.0, ve)
 		scuoti(3.0 if _att_i % 2 == 0 else -3.0, -6.0)
 	elif colpo:
 		attacca()
@@ -1349,9 +1360,23 @@ func tecnica(id: String, colpo: bool) -> void:
 
 ## Quanto deve aspettare la regia di una tecnica (effetti, suoni, colpi) perché il gesto arrivi a segno: la regia, da sola, fa cadere il
 ## suo colpo dopo `arriva` secondi (SuoniLotta.ARRIVO).
-func ritardo(id: String, arriva: float) -> float:
+func ritardo(id: String, arriva: float, ve := 1.0) -> float:
 	var g := gesto_di(id)
-	return maxf(0.0, Gesti.segno(g) - arriva) if g != "" else 0.0
+	return maxf(0.0, Gesti.segno(g) / ve - arriva) if g != "" else 0.0
+
+
+## Ha perso il passo (premuto troppo presto), o l'ha preso una botta (`botta`): il corpo cede un istante e si riprende. Finché dura l'attacco
+## normale non fa il suo gesto.
+func inciampa(botta := false) -> void:
+	if morto or player == null:
+		return
+	var g := ("barcolla_" if botta else "inciampo_") + String(NOMI_ARMI.get(_tipo_arma, "pugni"))
+	if _albero != null and player.has_animation(g):
+		fai(g)
+		_tecnica_fino = _da_libero
+	else:
+		fai("colpito", 0.45)
+	scuoti(4.0 if _att_i % 2 == 0 else -4.0, 7.0)
 
 
 ## Quanto dopo il primo arriva l'i-esimo colpo di una tecnica che ne dà più d'uno.

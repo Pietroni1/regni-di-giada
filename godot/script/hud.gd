@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## L'interfaccia di gioco: mette insieme i riquadri e li tiene al loro posto. Ognuno sta nel suo file:
 ##   quadro_io.gd (in alto a sinistra) · quadri_gruppo.gd (sotto) · quadro_nemico.gd (bersaglio e boss, in alto al centro)
-##   minimappa.gd · riquadro_prova.gd (a destra) · barra_rapida.gd (in basso) · riquadro_chat.gd · menu_rapido.gd
+##   minimappa.gd · riquadro_prova.gd (a destra) · barra_rapida.gd (in basso), sopra rigo.gd (la Cadenza) · riquadro_chat.gd · menu_rapido.gd
 ##   targhette.gd (sopra le teste) · momenti.gd (annunci, luoghi, livelli, inviti, caduta) · finestre.gd (tutte le finestre)
 ## I mattoni comuni sono in pezzi.gd e finestra.gd, lo stile in stile.gd. Si prova da sola con `tools/banco/scena.sh prova_hud`.
 
@@ -42,6 +42,7 @@ var quadro_boss: QuadroNemico
 var bott_invita: Button
 var gruppo: QuadriGruppo
 var barra: BarraRapida
+var rigo: Rigo
 var tasti: Array = []
 var minimappa: Minimappa
 var riq_prova: RiquadroProva
@@ -81,6 +82,8 @@ func _ready() -> void:
 	quadro_b.pulsanti.add_child(bott_invita)
 	minimappa = _metti(Minimappa.new())
 	riq_prova = _metti(RiquadroProva.new())
+	if gioco.cadenza != null:
+		rigo = _metti(Rigo.new())
 	barra = _metti(BarraRapida.new())
 	tasti = barra.tasti
 	riq_chat = _metti(RiquadroChat.new())
@@ -142,6 +145,8 @@ func _disponi() -> void:
 	riq_chat.position = Vector2(BORDO + 8.0, s.y - riq_chat.size.y - (102.0 if stretto else 8.0))
 	menu.position = Vector2(s.x - menu.size.x - BORDO, s.y - menu.size.y - (102.0 if stretto else BORDO))
 	momenti.stretto = stretto
+	if rigo != null:
+		rigo.position = Vector2(roundf(s.x * 0.5 - Rigo.FILO), s.y - 232.0)          # il filo d'oro al centro, sopra la barra del lancio
 
 
 ## I posti occupati dai riquadri fissi, com'è in questo momento: i nomi sopra le teste ci svaniscono sotto, sennò si leggevano
@@ -285,7 +290,9 @@ func _riquadri(b: Entita) -> void:
 ## Ricariche e tasti da premere adesso: l'Interruzione quando il bersaglio lancia, il finale con la Risonanza o l'Occasione,
 ## l'Esecuzione dell'Ombra con cinque Marchi; col Risveglio acceso i colpi base si vestono d'oro.
 func _tasti(ora: float, b: Entita) -> void:
-	var lancia: bool = b != null and float(gioco.lanci_nemici.get(b.id, {}).get("fine", 0.0)) > ora
+	var manca: float = float(gioco.lanci_nemici.get(b.id, {}).get("fine", 0.0)) - ora if b != null else 0.0
+	var lancia := manca > 0.0
+	var ultimo: bool = lancia and manca < float(Dati.gioco.CADENZA.contrattempo)          # adesso l'interruzione è un contrattempo
 	var finale := false
 	var risveglio := false
 	for bf in gioco.io.get("buffs", []):
@@ -297,7 +304,7 @@ func _tasti(ora: float, b: Entita) -> void:
 	var pieno: bool = b != null and int(gioco.marchi_miei.get(b.id, {}).get("n", 0)) >= 5
 	for t: BarraRapida.Tasto in tasti:
 		t.tempo(int(ora), gioco.ricariche, gioco.gcd_fine, gioco.gcd_durata)
-		t.segnala((t.ruolo == "interr" and lancia) or (finale and (t.ruolo == "potente" or t.pts_costo > 0)) or (t.esplode and pieno), risveglio)
+		t.segnala((t.ruolo == "interr" and lancia) or (finale and (t.ruolo == "potente" or t.pts_costo > 0)) or (t.esplode and pieno), risveglio, ultimo and t.ruolo == "interr" and t.quota <= 0.0)
 
 
 # ------------------------------------------------------------------ dove si è

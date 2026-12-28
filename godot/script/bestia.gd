@@ -33,7 +33,7 @@ func _init() -> void:
 	_att_i = randi() % 2          # un branco non attacca tutto con lo stesso gesto
 
 
-func fai(n: String, entro := 0.0) -> float:
+func fai(n: String, entro := 0.0, almeno := 1.0) -> float:
 	_tiene = false
 	_ferma = 0.0
 	_fermata = false
@@ -43,7 +43,7 @@ func fai(n: String, entro := 0.0) -> float:
 		if _zampe == null:
 			_zampe = Zampe.su(self)
 		_zampe.comincia(self, _nome(n))
-	_arriva = super.fai(n, entro)
+	_arriva = super.fai(n, entro, almeno)
 	return _arriva
 
 

@@ -121,6 +121,7 @@ class Tasto:
 	var risvegliato := false       # Risveglio acceso: cornice d'oro
 	var spento := false            # risorsa insufficiente o non imparata
 	var acceso := false            # è il momento di premerlo
+	var istante := false           # … proprio adesso: l'ultimo soffio prima del colpo nemico (contrattempo)
 	var quota := 0.0               # 0..1 di ricarica rimasta
 	var secondi := 0.0
 	var _giu := false
@@ -212,10 +213,11 @@ class Tasto:
 			_sopra.queue_redraw()
 
 	## Accende il tasto («adesso!») o lo segna risvegliato; costa un ridisegno solo se cambia o se sta pulsando.
-	func segnala(adesso: bool, risveglio: bool) -> void:
-		if adesso != acceso or risveglio != risvegliato:
+	func segnala(adesso: bool, risveglio: bool, ultimo := false) -> void:
+		if adesso != acceso or risveglio != risvegliato or ultimo != istante:
 			acceso = adesso
 			risvegliato = risveglio
+			istante = ultimo
 			set_process(true)
 			queue_redraw()
 			_sopra.queue_redraw()
@@ -291,7 +293,9 @@ class Tasto:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		var rid := get_canvas_item()
-		if acceso:
+		if istante:
+			Stile.d_ombra(rid, r.grow(4.0), 26.0, Color(0.80, 0.93, 1.0, 0.95))
+		elif acceso:
 			var p := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.011)
 			var cb: Color = Hud.RUOLI.get(ruolo, Color.WHITE)
 			Stile.d_ombra(rid, r.grow(-3.0), 17.0, Color(cb.lerp(Color(1, 0.9, 0.6), 0.35), 0.45 + 0.45 * p))
@@ -338,7 +342,10 @@ class Tasto:
 			orlo = Color(1.0, 0.86, 0.42)
 		if acceso:
 			orlo = (Hud.RUOLI.get(ruolo, Color.WHITE) as Color).lerp(Color(1.0, 0.96, 0.80), 0.35 + 0.35 * sin(Time.get_ticks_msec() * 0.011))
-		Pezzi.cornice_icona(ci, r, orlo, 6.0, 2.6 if acceso else 1.6)
+		if istante:
+			orlo = Color(0.96, 0.99, 1.0)
+			ci.draw_rect(Rect2(3, 3, size.x - 6, size.y - 6), Color(0.75, 0.90, 1.0, 0.28))
+		Pezzi.cornice_icona(ci, r, orlo, 6.0, 4.2 if istante else (2.6 if acceso else 1.6))
 		if Hud.RUOLI.has(ruolo):               # che cosa fa: la pietra colorata sul bordo
 			var g := Vector2(c.x, size.y - 1.5)
 			var col: Color = Hud.RUOLI[ruolo]

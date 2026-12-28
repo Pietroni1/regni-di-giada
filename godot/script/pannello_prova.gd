@@ -44,6 +44,10 @@ const PAGINE := [
 	]],
 	["I nemici", "obelisco", [
 		["Fantocci", "Non cadono e non rispondono: per provare le tecniche. {contatore} mostra quanto fai male.", [["Tre fantocci qui", "/spawn fantoccio 3 3"]]],
+		["La Cadenza", "Premi la prossima tecnica quando il colpo arriva: le zampe attorno al fantoccio si chiudono, la nota tocca il filo d'oro. Poi prova a pestare i tasti, e senti la differenza.",
+			[["Un fantoccio qui", "/spawn fantoccio 1 1"], ["Slancio pieno", "/cadenza 12"], ["Barcolla", "/barcolla"]]],
+		["Il contrattempo", "Questi caricano un colpo che si vede arrivare: dagli l'Interruzione nell'ultimo istante, quando le zampe d'argento brillano. «Non posso cadere» sta nel primo capitolo.",
+			[["Lanterne", "/spawn spirito_lanterna 2 4"], ["Un'élite", "/vicino patriarca"], ["Il Generale", "/vicino generale"]]],
 		["Un branco attorno a te", "Stretto: per i colpi ad area e la Risonanza.",
 			[["Lupi", "/spawn lupo_branco 8 4"], ["Banditi", "/spawn bandito 6 4"], ["Terracotta", "/spawn soldato_terracotta 6 4"], ["Sciacalli", "/spawn sciacallo_dune 6 4"], ["Servi senza nome", "/spawn servo_senza_nome 6 4"]]],
 		["Gli obelischi della valle", "Ogni pietra tiene prigioniera una voce. Colpendola si rompe a pezzi e chiama i suoi; se la lasci stare si ricompone.",

@@ -8,6 +8,7 @@ export { BOSS_MONDO, BOSS_IDS, PREMI_BOSS, FURIA, ARENA, NEGOZIO_ONORE, TITOLI, 
 import { NPC_SOCIALE } from './sociale.js';
 import { NPC_LUOGHI, MOBS_LUOGHI, BUFFS_LUOGHI } from './luoghi.js';
 export { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, ZONE_MISSIONI, SBLOCCHI } from './missioni.js';
+export { CADENZA, TEMPI, TEMPI_ARCO } from './cadenza.js';
 
 export const MAX_LEVEL = 99;
 export const INV_SIZE = 45;
@@ -15,10 +16,10 @@ export const QB_SIZE = 10;
 export const STACK_MAX = 200;
 export const STAT_MAX = 90;
 export const PTS_MAX = 5;
-// Slancio: ogni colpo a segno entro la finestra aggiunge tante tacche quanto pesa (vedi `ritmo`: una tecnica circa una, un
-// attacco normale quasi due, col bastone poco più di una); le tacche aumentano la risorsa generata, la rapidità e la
-// rigenerazione. Se smetti di colpire calano una alla volta.
-export const SLANCIO = { max: 5, windowMs: 3200, decayMs: 900, genPct: 10, hastePct: 3, regenPct: 8 };
+// Slancio: le tacche le guadagna chi preme a tempo (la Cadenza: shared/cadenza.js) e le perde chi pesta i tasti; aumentano la risorsa
+// generata, la rapidità e la rigenerazione, e accorciano il passo di chi va a tempo. Un colpo a segno, anche normale, le tiene accese
+// per `windowMs`; se smetti di colpire calano una alla volta, ogni `decayMs`.
+export const SLANCIO = { max: 5, windowMs: 3200, decayMs: 900, genBase: 15, genPct: 7, hastePct: 3, regenPct: 8 };      // genBase: risorsa in più per tutti, anche a tacche spente
 // Risorsa extra per come giochi (Ira/Energia/Chi in punti; per il Mana vale un quarto, in % del massimo).
 // multi: per ogni bersaglio oltre il primo colpito da una tecnica, fino a multiMax.
 export const BONUS_RISORSA = { multi: 0.75, multiMax: 3, crit: 3, kill: 10 };
@@ -171,12 +172,12 @@ export const VIE = {
 export const BUFFS = {
   scintilla: { name: 'Scintilla', glyph: '閃', dur: 10, proc: true, costMod: { lama_tuono: -28 }, skillDmg: { lama_tuono: 30 }, consume: ['lama_tuono'], desc: 'La prossima Lama del Tuono costa metà Ira e infligge il 30% di danni in più.' },
   furia_tempesta: { name: 'Furia della Tempesta', glyph: '嵐', dur: 15, stats: { dmgPct: [20, 1] }, costMod: { lama_tuono: -15 }, desc: 'Danni aumentati e Lama del Tuono costa 15 Ira in meno.' },
-  pelle_pietra: { name: 'Pelle di Pietra', glyph: '岩', dur: 10, stats: { dmgTaken: [-25, -1], hpRegen: [2, 0.1] }, desc: 'Danni subiti ridotti e rigenerazione della vita.' },
+  pelle_pietra: { name: 'Pelle di Pietra', glyph: '岩', dur: 10, saldo: true, stats: { dmgTaken: [-25, -1], hpRegen: [2, 0.1] }, desc: 'Danni subiti ridotti e rigenerazione della vita.' },
   nell_ombra: { name: "Nell'Ombra", glyph: '隠', dur: 8, proc: true, skillDmg: { taglio_finale: 30 }, consume: ['taglio_finale'], desc: 'Il prossimo Taglio Finale infligge il 30% di danni in più.' },
   fuoco_rapido: { name: 'Fuoco Rapido', glyph: '速', dur: 10, proc: true, free: ['pioggia_frecce'], consume: ['pioggia_frecce'], desc: 'La prossima Pioggia di Frecce non costa Energia.' },
   occhio_falco: { name: 'Occhio del Falco', glyph: '鷹', dur: 6, stats: { hastePct: [15, 0.75], resRegenPct: [50, 2] }, desc: 'Rapidità e rigenerazione dell\'Energia aumentate.' },
   forma_perfetta: { name: 'Forma Perfetta', glyph: '極', dur: 10, proc: true, spenderDmg: 40, consumeSpender: true, desc: 'Il prossimo scarico potente (che consuma le Sfere) infligge il 40% di danni in più.' },
-  pelle_bronzo: { name: 'Pelle di Bronzo', glyph: '銅', dur: 10, stats: { dmgTaken: [-20, -1], hpRegen: [2, 0.1] }, desc: 'Danni subiti ridotti e rigenerazione della vita.' },
+  pelle_bronzo: { name: 'Pelle di Bronzo', glyph: '銅', dur: 10, saldo: true, stats: { dmgTaken: [-20, -1], hpRegen: [2, 0.1] }, desc: 'Danni subiti ridotti e rigenerazione della vita.' },
   spirito_tigre: { name: 'Spirito della Tigre', glyph: '虎', dur: 15, stats: { dmgPct: [20, 1], resRegenPct: [50, 2] }, desc: 'Danni e rigenerazione del Chi aumentati.' },
   sigillo_interiore: { name: 'Sigillo Interiore', glyph: '印', dur: 15, stats: { matkPct: [25, 1.5], atkPct: [10, 0.5] }, desc: 'Attacco magico e fisico aumentati.' },
   tempesta_imminente: { name: 'Tempesta Imminente', glyph: '迅', dur: 10, proc: true, instant: ['dardo_luce', 'sfera_celeste'], consume: ['dardo_luce', 'sfera_celeste'], desc: 'Il prossimo Dardo di Luce o Sfera Celeste è istantaneo.' },
@@ -192,7 +193,7 @@ export const BUFFS = {
   cuore_sole: { name: 'Cuore del Sole', glyph: '陽', dur: 12, stats: { dmgPct: [10, 0.3] }, risveglio: { scoppio: { raggio: 4.5, pct: 60 }, eco: 45, ptsExtra: 1 }, desc: 'Il Pugno di Ferro esplode in una vampa attorno al bersaglio e dà una Sfera in più; il Calcio della Gru colpisce due volte; tutti i danni aumentano.' },
   congiunzione: { name: 'Congiunzione', glyph: '合', dur: 12, stats: { dmgPct: [6, 0.2] }, risveglio: { istantanei: true, eco: 35 }, desc: 'Dardo di Luce e Sfera Celeste sono istantanei e ognuno scaglia un secondo astro; tutti i danni aumentano.' },
   occasione: { name: 'Occasione', glyph: '機', dur: 8, proc: true, finaleGratis: true, desc: 'Il prossimo colpo finale non costa risorsa e vale come se avessi la Concentrazione piena.' },
-  baluardo: { name: 'Baluardo', glyph: '塁', dur: 6, stats: { dmgTaken: [-25, -0.3] }, desc: 'Danni subiti ridotti.' },
+  baluardo: { name: 'Baluardo', glyph: '塁', dur: 6, saldo: true, stats: { dmgTaken: [-25, -0.3] }, desc: 'Danni subiti ridotti.' },
   // potenziamenti di classe (uno per classe, livello 8; quelli con «gruppo» valgono anche per i compagni vicini)
   grido_guerra: { name: 'Aura di Guerra', glyph: '吼', aura: true, dur: 0, stats: { dmgPct: [5, 0.2], dmgTaken: [-5, -0.15] }, desc: 'Aura: danni aumentati e danni subiti ridotti finché resta accesa.' },
   velo_ombra: { name: "Aura d'Ombra", glyph: '幽', aura: true, dur: 0, stats: { critPct: [8, 0.3], spdPct: [8, 0.2] }, desc: 'Aura: probabilità di critico e velocità di movimento aumentate finché resta accesa.' },

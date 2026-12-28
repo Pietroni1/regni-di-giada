@@ -154,7 +154,7 @@ const metodi = {
         this.fx(m, { k: 'slam', s: m.id, x: r1(m.x), z: r1(m.z), r: tipo === 'vicino' ? 30 : A.raggio, in: tipo === 'vicino' ? A.raggio : 0 });
         for (const q of this.bersagliBoss(m)) {
           const dd = dist(q, m);
-          if (tipo === 'lontano' ? dd < A.raggio : dd > A.raggio) this.hit(m, q, mc.atkBase * A.mult, {});
+          if (tipo === 'lontano' ? dd < A.raggio : dd > A.raggio) this.hit(m, q, mc.atkBase * A.mult, { grosso: true });
         }
       } });
     }
@@ -192,7 +192,7 @@ const metodi = {
     this.altoTimer.push({ at: t + Z.ms, fn: () => {
       if (m.hp <= 0 || !this.ents.has(m.id)) return;
       this.fx(m, { k: 'slam', x: r1(x), z: r1(z), r: Z.raggio });
-      for (const q of this.bersagliBoss(m, 60)) if (Math.hypot(q.x - x, q.z - z) < Z.raggio) this.hit(m, q, m.mc.atkBase * Z.mult, {});
+      for (const q of this.bersagliBoss(m, 60)) if (Math.hypot(q.x - x, q.z - z) < Z.raggio) this.hit(m, q, m.mc.atkBase * Z.mult, { grosso: true });
       if (Z.pozza) this.nuovaPozza(m, x, z, Z.raggio * 0.9, Z.pozza.s, m.mc.atkBase * Z.pozza.mult);
     } });
   },

@@ -219,19 +219,25 @@ func fischio_carica(chi: Entita, fra: float) -> void:
 
 
 ## Fra quanti secondi un colpo di tecnica arriva su chi lo prende, contando da quando parte la sua regia (`aspetta`: il gesto che la precede).
-func arrivo(sk: String, s: Entita, d: Entita) -> float:
+func arrivo(sk: String, s: Entita, d: Entita, ve := 1.0) -> float:
 	var a := _voce_arrivo(sk, s)
 	if a.is_empty():
-		return aspetta(sk, s)
-	return aspetta(sk, s) + float(a[0]) + (s.global_position.distance_to(d.global_position) / float(a[1]) if float(a[1]) > 0.0 else 0.0)
+		return aspetta(sk, s, ve)
+	return aspetta(sk, s, ve) + float(a[0]) + (s.global_position.distance_to(d.global_position) / float(a[1]) if float(a[1]) > 0.0 else 0.0)
 
 
 ## Quanto aspettano effetti, suoni e colpi di una tecnica perché il gesto di chi la fa arrivi a segno insieme a loro.
-func aspetta(sk: String, s: Entita) -> float:
+## `ve`: a quanto va il gesto (chi va a tempo lo fa più svelto).
+func aspetta(sk: String, s: Entita, ve := 1.0) -> float:
 	if s == null or s.corpo == null:
 		return 0.0
+	return s.corpo.ritardo(sk, arrivo_nudo(sk, s), ve)
+
+
+## Quando arriva il colpo contando da quando comincia la regia, senza il gesto che la precede né il volo.
+func arrivo_nudo(sk: String, s: Entita) -> float:
 	var a := _voce_arrivo(sk, s)
-	return s.corpo.ritardo(sk, float(a[0]) if not a.is_empty() else SENZA_ARRIVO)
+	return float(a[0]) if not a.is_empty() else SENZA_ARRIVO
 
 
 static func _voce_arrivo(sk: String, s: Entita) -> Array:
@@ -406,6 +412,59 @@ func marchi(chi: Entita, su: Entita, quanti: int, scoppiano: int) -> void:
 		_metti(0.035 * k + 0.03, "marchio_scoppia", chi, su.petto(), -5.0 + k, 1.12 - 0.05 * k)
 	elif quanti > 0:
 		_metti(0.12, "marchio", chi, su.petto(), -5.0, 0.92 + 0.04 * quanti)
+
+
+# ------------------------------------------------------------------ la Cadenza (cadenza.gd)
+## Ogni classe suona la frase col suo strumento: i file sono `cad_STRUMENTO_NOTA`, fatti da tools/suoni/cadenza.py.
+const STRUMENTO := {"lama": "cetra", "ombra": "liuto", "monaco": "legni", "mistico": "campane"}
+const PIU_SU := {"la3": "la4", "do4": "do5", "re4": "re5", "mi4": "mi5", "fa4": "fa5", "sol4": "sol5", "la4": "la5", "do5": "do6", "re5": "re6", "fa5": "fa6"}
+
+
+func _strumento(chi: Entita) -> String:
+	return STRUMENTO.get(String(chi.info.get("cls", gioco.classe)), "cetra")
+
+
+## Una premuta: la nota della frase. `come`: p preciso (con l'ottava sopra), t a tempo, "" la prima, l e q appena sfiorata, x la corda che si strozza.
+## Chi è dentro (`forza` 0-1) ha sotto anche il tamburo.
+func nota(chi: Entita, quale: String, come: String, quante: int, forza: float) -> void:
+	if chi == null:
+		return
+	var st := _strumento(chi)
+	var mio := chi == _me()
+	var punto := _io(chi)
+	if come == "x":
+		_suona("cad_%s_rotta" % st, mio, punto, -2.0, 1.0, 3, 0.0)
+		return
+	var piano: float = {"p": 0.0, "t": -2.0, "": -6.0}.get(come, -13.0)
+	_suona("cad_%s_%s" % [st, quale], mio, punto, piano, 1.0, 3 if mio else 0, 0.0)
+	if not mio:
+		return
+	if come == "p" and PIU_SU.has(quale):
+		_suona("cad_%s_%s" % [st, PIU_SU[quale]], true, punto, -11.0, 1.0, 2, 0.0)
+	if come in ["p", "t"]:
+		if forza >= 0.55:
+			_suona("cad_pelle", true, punto, lerpf(-13.0, -7.0, forza), 1.0 if quante % 2 == 0 else 1.12, 2, 0.0)
+		if forza >= 0.95:                      # Slancio pieno: anche i sonagli, in levare
+			var passo: float = float(gioco.cadenza.b.get("svelto", 720.0)) / 1000.0
+			get_tree().create_timer(passo * 0.5).timeout.connect(func() -> void:
+				if gioco.cadenza.conta > 0:           # se intanto si è inciampato, silenzio
+					_suona("cad_sonagli", true, punto, -15.0, 1.0, 1, 0.0))
+
+
+## Il finale è arrivato, a tempo: il motivo torna a casa. Tanto più pieno quante più note aveva la frase.
+func chiusa(chi: Entita, note: int) -> void:
+	var mio := chi == _me()
+	_suona("cad_%s_chiusa" % _strumento(chi), mio, _io(chi), -7.0 + 1.2 * clampi(note, 1, 5), 1.0, 3, 0.0)
+
+
+## Una botta l'ha preso in pieno: tutto si ferma.
+func barcolla(chi: Entita) -> void:
+	_suona("cad_%s_rotta" % _strumento(chi), chi == _me(), _io(chi), -1.0, 0.84, 3, 0.0)
+	_suona("cad_botta", chi == _me(), _io(chi), 0.0, 1.0, 3, 0.0)
+
+
+func contrattempo(chi: Entita, _su: Entita) -> void:
+	_suona("cad_contrattempo", chi == _me(), _io(chi), 1.0, 1.0, 3, 0.0)
 
 
 # ------------------------------------------------------------------ il lancio

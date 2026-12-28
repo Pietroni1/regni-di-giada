@@ -7,7 +7,7 @@ extends Node3D
 ##     [--icone=tecniche|oggetti|emblemi]   la tavola di tutte le icone disegnate da codice, col loro nome
 ##     [--tempi=1]     quanto costa l'interfaccia a ogni fotogramma (µs, media su 120 fotogrammi, scontro col gruppo)
 ## Stati (si sommano): pace scontro pronto lancio boss furia gruppo prova arena morto livello zona invito avviso sella chat vuoto
-## muto. Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
+## muto · frase chiusa inciampo contrattempo (il rigo della Cadenza). Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
 ## imprese onori · diario missione · amici scambio deposito tasti quantita · mappa.
 ## In fondo a ogni prova: il copione può aggiungere `--topo=x,y` (il puntatore sopra un punto: descrizioni e tasti accesi).
 
@@ -115,6 +115,9 @@ func _monta(stati: String, mostra: String) -> void:
 	g.cam = Camera3D.new()
 	g.cam.fov = 60.0
 	g.add_child(g.cam)
+	g.cadenza = Cadenza.new()
+	g.cadenza.gioco = g
+	g.add_child(g.cadenza)
 	g.hud = Hud.new()
 	g.hud.gioco = g
 	g.add_child(g.hud)
@@ -134,7 +137,7 @@ func _monta(stati: String, mostra: String) -> void:
 	Rete._gestori.get("mis", [func(_m: Dictionary) -> void: pass])[0].call(_missioni())
 	Rete._gestori.get("boss_mondo", [func(_m: Dictionary) -> void: pass])[0].call({"l": _boss_mondo()})
 	for s in stati.split(",", false):
-		_stato(s.strip_edges())
+		await _stato(s.strip_edges())
 	g.hud.aggiorna_io(g.io, g.me.nome)
 	for riga in [["Benvenuto nei Regni di Giada. WASD per muoverti, tasto destro per girare la visuale.", Hud.ORO], ["Yumi: qualcuno viene alle Prove stasera?", Color(0.95, 0.95, 0.9)],
 			["[Gruppo] Ren: arrivo, prendo due pozioni", Color(0.5, 0.8, 1.0)], ["Hai ottenuto 214 tael.", Color(1.0, 0.85, 0.4)], ["Il Colosso Ardente si è destato nella Valle delle Braci!", Hud.ORO]]:
@@ -261,6 +264,25 @@ func _stato(s: String) -> void:
 	var m := g.me
 	var ora := g.ora()
 	match s:
+		"frase", "chiusa", "inciampo", "contrattempo":          # il rigo: quattro note prese e il colpo in volo; poi la frase chiusa, o spezzata
+			var c := g.cadenza
+			c.b = {"da": ora, "segno": 1750.0, "svelto": 2000.0, "pieno": 4000.0, "quasi": 90.0, "onde": 0, "prima": 130.0, "sid": "squarcio"}
+			c.conta = 9
+			for q: Array in [["la3", ""], ["do4", "t"], ["re4", "p"], ["fa4", "p"], ["sol4", "t"]]:
+				g.hud.rigo._scrivi_nota({"nome": q[0], "come": q[1], "fin": false})
+				await get_tree().create_timer(0.18).timeout
+			if s == "contrattempo":
+				for q: String in ["la4", "do5"]:
+					g.hud.rigo._scrivi_nota({"nome": q, "come": "c", "fin": false})
+			elif s != "frase":
+				await get_tree().create_timer(0.75).timeout
+				if s == "chiusa":
+					g.hud.rigo._scrivi_nota({"nome": "mi4", "come": "p", "fin": true})
+					c.chiusa(5)
+				else:
+					c.conta = 0
+					c.gelo = 1.0
+					c.spezzata.emit()
 		"scontro", "pronto", "lancio":
 			var q: Array = []
 			for i in range(5):

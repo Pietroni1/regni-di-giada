@@ -52,6 +52,9 @@ func costruisci() -> void:
 	_voce(dx, "Numeri dei danni", Stile.segmenti(["Mostra", "Nascondi"], 0 if Impostazioni.numeri_danno else 1, func(i: int) -> void:
 		Impostazioni.numeri_danno = i == 0
 		_salva()))
+	_voce(dx, "Rigo della Cadenza", Stile.segmenti(["Mostra", "Nascondi"], 0 if Impostazioni.rigo else 1, func(i: int) -> void:
+		Impostazioni.rigo = i == 0
+		_salva()), "La musica dei tuoi colpi, sopra la barra. Senza, il momento giusto lo dicono le zampe attorno al nemico e il suono.")
 	piede.add_child(Stile.pulsante("Tasti", "", func() -> void: gioco.sociale.apri_chiudi("tasti")))
 	piede.add_child(Stile.molla())
 	var fatto := Stile.pulsante("Fatto", "", chiudi)

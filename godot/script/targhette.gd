@@ -33,18 +33,26 @@ func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := ""
 				n.p = pos
 				n.eta = minf(n.eta, 0.09)
 				return
-	# i numeri recenti sullo stesso punto si scalano di lato, cinque per fila, così non si coprono
-	var vicini := 0
-	for n in numeri:
-		if n.eta < 0.5 and (n.p as Vector3).distance_to(pos) < 1.5:
-			vicini += 1
 	var t := testo
 	if nudo.is_valid_int() and not nudo.begins_with("+"):
 		t = Pezzi.migliaia(int(nudo)) + ("!" if testo.ends_with("!") else "")
-	var mis := 30 if grande > 1.15 else (18 if grande < 0.9 else 23)
-	var posto := vicini % 5
-	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": Pezzi.larga(t, mis, Stile.titoli()), "chi": chi, "v": int(nudo) if nudo.is_valid_int() else 0,
-			"lato": (((posto + 1) / 2) * (1 if posto % 2 == 0 else -1)) * 50.0, "su": (vicini / 5) * 26.0})
+	var mis := 38 if grande > 1.45 else (30 if grande > 1.15 else (18 if grande < 0.9 else 23))
+	var l := Pezzi.larga(t, mis, Stile.titoli())
+	# i numeri recenti sullo stesso punto si mettono uno di qua e uno di là, per quanto sono larghi davvero, tre per fila: non si coprono
+	var fila := 0
+	var vicini: Array = numeri.filter(func(n: Dictionary) -> bool: return n.eta < 0.6 and (n.p as Vector3).distance_to(pos) < 1.5)
+	while vicini.filter(func(n: Dictionary) -> bool: return int(n.get("fila", 0)) == fila).size() >= 3:
+		fila += 1
+	var da := 0.0
+	var a := 0.0
+	var primo := true
+	for n: Dictionary in vicini:
+		if int(n.get("fila", 0)) == fila:
+			da = minf(da, float(n.lato) - float(n.l) * 0.5)
+			a = maxf(a, float(n.lato) + float(n.l) * 0.5)
+			primo = false
+	var lato := 0.0 if primo else (a + l * 0.5 + 9.0 if a <= -da else da - l * 0.5 - 9.0)
+	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": l, "chi": chi, "v": int(nudo) if nudo.is_valid_int() else 0, "lato": lato, "fila": fila, "su": fila * 34.0})
 	if numeri.size() > 60:
 		numeri.pop_front()
 

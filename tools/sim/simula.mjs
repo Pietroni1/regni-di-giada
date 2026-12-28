@@ -26,13 +26,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import WebSocket from 'ws';
 import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, PTS_MAX, SUPREMA, supremaOf } from '../../shared/data.js';
+import { Mano, MANI } from './mano.mjs';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const RADICE = path.resolve(QUI, '..', '..');
 
 // ------------------------------------------------------------------ opzioni
 function leggiOpzioni(argv) {
-  const o = { livello: 30, secondi: 60, vie: Object.keys(VIE), bersagli: 1, ripeti: 1, velocita: 1, paralleli: 0, spalle: false, senza: null, dettagli: false, json: null, radura: [-228, -228], par: {} };
+  const o = { livello: 30, secondi: 60, vie: Object.keys(VIE), bersagli: 1, ripeti: 1, velocita: 1, paralleli: 0, spalle: false, senza: null, dettagli: false, json: null, radura: [-228, -228], par: {}, mano: process.env.MANO || 'buona' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = () => argv[++i];
     switch (a) {
@@ -50,10 +51,11 @@ function leggiOpzioni(argv) {
       case '--porta': PORTA_FISSA = parseInt(v(), 10) || 0; break;
       case '--vitalita': o.vitalita = Math.max(0, Math.min(1, parseFloat(v()))); break;
       case '--par': for (const kv of v().split(',')) { const [k, x] = kv.split('='); o.par[k] = Number(x); } break;   // prove sulle soglie della rotazione
+      case '--mano': o.mano = v(); break;   // quanto va a tempo il bot (tools/sim/mano.mjs)
       case '--radura': o.radura = v().split(',').map(Number); break;
       case '--aiuto': case '-h': case '--help':
         console.log('Uso: node tools/sim/simula.mjs [--livello 30] [--secondi 60] [--vie fulmine,arco] [--bersagli 1|5]\n' +
-          '       [--ripeti 1] [--velocita 1] [--paralleli 8] [--dettagli] [--json file]\n' +
+          `       [--ripeti 1] [--velocita 1] [--paralleli 8] [--dettagli] [--json file] [--mano ${Object.keys(MANI).join('|')}]\n` +
           '       per indagare: [--spalle] [--senza medio|potente] [--vitalita 0.33] [--radura x,z] [--par chiave=valore,...]\n' +
           `Vie: ${Object.keys(VIE).join(', ')}`);
         process.exit(0);
@@ -61,6 +63,7 @@ function leggiOpzioni(argv) {
       default: console.error(`Opzione sconosciuta: ${a} (prova --aiuto)`); process.exit(1);
     }
   }
+  if (!MANI[o.mano]) { console.error(`Mano sconosciuta: ${o.mano}. Ci sono: ${Object.keys(MANI).join(', ')}`); process.exit(1); }
   for (const v of o.vie) if (!VIE[v]) { console.error(`Via sconosciuta: ${v}. Vie: ${Object.keys(VIE).join(', ')}`); process.exit(1); }
   // a velocità reale un server pesa poco (8 insieme vanno bene su 4 processori); accelerato, uno per processore
   if (!o.paralleli) o.paralleli = Math.max(1, Math.min(o.velocita > 1 ? 4 : 8, os.cpus().length * (o.velocita > 1 ? 1 : 2)));
@@ -180,7 +183,8 @@ class Bot {
     this.bersagli = []; this.primo = 0;
     this.attese = [];
     this.cds = {}; this.blocco = {}; this.buffs = {}; this.dots = {};
-    this.gcdFino = 0; this.lancio = null; this.attesa = null; this.prossimoAtk = 0; this.tpFino = 0;
+    this.lancio = null; this.attesa = null; this.prossimoAtk = 0; this.tpFino = 0;
+    this.mano = new Mano(opt.mano);
     this.ultimo = 'altro'; this.ultimoUso = {};
     this.inCorso = false; this.t0 = 0;
     // misure
@@ -252,16 +256,16 @@ class Bot {
       case 'dot': (this.dots[m.d] || (this.dots[m.d] = {}))[m.s] = ora + m.ms; break;
       case 'cast':
         this.lancio = { sid: m.s, fino: ora + m.ms, costo: this.attesa && this.attesa.sid === m.s ? this.attesa.costo : 0 };
-        if (m.gcd) this.gcdFino = ora + m.gcd;
+        if (m.ba) this.mano.parte(m.ba, ora);
         this.attesa = null;
         break;
       case 'castend': if (!m.ok && this.lancio && this.inCorso) this.lanciInterrotti++; if (!m.ok) this.lancio = null; else if (this.lancio) this.lancio.finito = true; break;
       case 'skfail':
         if (this.inCorso) this.rifiuti++;
-        if (this.attesa && this.attesa.sid === m.s) { this.gcdFino = this.attesa.gcdPrima; this.attesa = null; }
+        if (this.attesa && this.attesa.sid === m.s) { this.attesa = null; this.mano.libera(); }
         this.blocco[m.s] = 0;
         break;
-      case 'cd': if (m.rid) { this.cds[m.s] = ora + m.ms; break; } this.usata(m, ora); break;   // rid: ricarica accorciata da un'uccisione
+      case 'cd': if (m.ba) this.mano.parte(m.ba, ora); if (m.rid) { this.cds[m.s] = ora + m.ms; break; } this.usata(m, ora); break;   // rid: ricarica accorciata da un'uccisione
       case 'fx': this.effetto(m, ora); break;
     }
   }
@@ -285,7 +289,6 @@ class Bot {
     if (!sk) return;
     this.ultimoUso[m.s] = ora;
     if (m.ms) this.cds[m.s] = ora + m.ms;
-    if (m.gcd) this.gcdFino = ora + m.gcd;
     let costo = 0;
     if (this.lancio && this.lancio.sid === m.s) { costo = this.lancio.costo; this.lancio = null; }
     else if (this.attesa && this.attesa.sid === m.s) { costo = this.attesa.costo; this.attesa = null; }
@@ -308,6 +311,7 @@ class Bot {
   }
 
   effetto(m, ora) {
+    if (m.k === 'cad') { if (m.s === this.id && this.inCorso) this.mano.detto(m); return; }
     if (m.k === 'marchi') { if (m.s === this.id) (this.marchi || (this.marchi = {}))[m.d] = m.n; return; }
     if (m.k === 'hit') {
       if (m.d === this.id && m.s !== this.id) { if (this.inCorso) this.subiti += m.v || 0; this.ostili.add(m.s); return; }
@@ -459,8 +463,9 @@ class Bot {
       this.blocco[sid] = ora + 300;
       (this.fuoriAttesa || (this.fuoriAttesa = {}))[sid] = costo;
     } else {
-      this.attesa = { sid, costo, gcdPrima: this.gcdFino, da: ora };
-      this.gcdFino = ora + (this.me.gcd || 1000);
+      this.attesa = { sid, costo, da: ora };
+      this.manda({ t: 'skill', s: sid, id, c: this.mano.c(ora) });        // parte da sé quando è il momento: lo decide il server
+      return;
     }
     this.manda({ t: 'skill', s: sid, id });
   }
@@ -473,7 +478,7 @@ class Bot {
       this.chat(`/tp ${this.casa.x.toFixed(2)} ${this.casa.z.toFixed(2)}`);
       this.tpFino = ora + 500;
     }
-    if (this.attesa && ora - this.attesa.da > 800) this.attesa = null;          // risposta persa: non restare fermo
+    if (this.attesa && ora - this.attesa.da > 2200) { this.attesa = null; this.mano.libera(); }          // risposta persa: non restare fermo
     const lanciando = this.lancio && !this.lancio.finito;
     if (!lanciando && ora >= this.prossimoAtk) { this.manda({ t: 'atk', id: this.primo }); this.prossimoAtk = ora + me.aspd; }
     const S = this.stato();
@@ -484,7 +489,7 @@ class Bot {
       if (SKILLS[sid].aura) { if ((me.buffs || []).some((b) => b.b === SKILLS[sid].buff) || ora < (this.auraProva || 0)) continue; this.auraProva = ora + 3000; }
       this.lancia(sid, ora);
     }
-    if (ora >= this.gcdFino && !this.lancio && !this.attesa) {
+    if (this.mano.ora(ora) && !this.attesa) {
       const sid = this.rot.gcd(S);
       if (sid && S.ok(sid)) this.lancia(sid, ora);
     }
@@ -528,7 +533,7 @@ class Bot {
       risFinalePct: me.res / me.rmax * 100,
       suprema, supremaStimata: stimata, supremaUsi: this.usi[this.sup] || 0,
       squilibri: this.squilibri, rifiuti: this.rifiuti, errori: this.errori, lanciInterrotti: this.lanciInterrotti,
-      subiti: this.subiti, mostriVicini: this.vicini || 0,
+      subiti: this.subiti, mostriVicini: this.vicini || 0, mano: this.mano.riassunto(),
     };
   }
 }
@@ -582,15 +587,15 @@ const DA_DANNO = ['fulmine', 'pugnali', 'arco', 'ferro', 'loto', 'tempesta'];
 function stampa(ris, opt) {
   const pc = (r, k) => num((r.perCat[k] || 0) / (r.totale || 1) * 100, 0) + '%';
   console.log(`\n=== Livello ${opt.livello} · ${opt.bersagli} ${opt.bersagli === 1 ? 'bersaglio' : 'bersagli'} · ${opt.secondi} s` +
-    `${opt.ripeti > 1 ? ' · media di ' + opt.ripeti + ' prove' : ''}${opt.velocita > 1 ? ' · orologio ×' + opt.velocita : ''}${opt.spalle ? ' · alle spalle' : ''}${opt.senza ? ' · senza scarichi di ruolo «' + opt.senza + '»' : ''} ===`);
+    ` · mano ${opt.mano}${opt.ripeti > 1 ? ' · media di ' + opt.ripeti + ' prove' : ''}${opt.velocita > 1 ? ' · orologio ×' + opt.velocita : ''}${opt.spalle ? ' · alle spalle' : ''}${opt.senza ? ' · senza scarichi di ruolo «' + opt.senza + '»' : ''} ===`);
   const dd = ris.filter((r) => DA_DANNO.includes(r.via));
   const rif = dd.length ? media(dd.map((r) => r.dps)) : media(ris.map((r) => r.dps));
-  const righe = [['Via', 'DPS', 'vs media', 'min-max', 'senza Squil.', 'accum.', 'medio', 'potente', 'Suprema', 'base', 'altro', 'ris. al max', 'ris. finale', 'barra Supr.', 'Squil.', 'rifiuti']];
+  const righe = [['Via', 'DPS', 'vs media', 'min-max', 'senza Squil.', 'accum.', 'medio', 'potente', 'Suprema', 'base', 'altro', 'ris. al max', 'ris. finale', 'barra Supr.', 'Squil.', 'rifiuti', 'a tempo (precisi)', 'presto', 'Cadenza max']];
   for (const r of ris) {
     righe.push([r.via, num(r.dps), (r.dps >= rif ? '+' : '') + num((r.dps / rif - 1) * 100, 0) + '%', r.n > 1 ? `${num(r.dpsMin)}-${num(r.dpsMax)}` : '', num(r.dpsSenzaSquil),
       pc(r, 'accumulo'), pc(r, 'medio'), pc(r, 'potente'), pc(r, 'suprema'), pc(r, 'auto'), pc(r, 'supporto'),
       num(r.sprecoPct, 0) + '%', num(r.risFinalePct, 0) + '%',
-      r.suprema === null ? '—' : (r.supremaStimata ? '~' : '') + num(r.suprema, 0) + ' s', num(r.squilibri, r.n > 1 ? 1 : 0), num(r.rifiuti, r.n > 1 ? 1 : 0)]);
+      r.suprema === null ? '—' : (r.supremaStimata ? '~' : '') + num(r.suprema, 0) + ' s', num(r.squilibri, r.n > 1 ? 1 : 0), num(r.rifiuti, r.n > 1 ? 1 : 0), `${r.mano.tempo} (${r.mano.precisi})`, r.mano.presto, '×' + r.mano.massima]);
   }
   console.log(tabella(righe, ['s']));
   console.log(`«vs media»: rispetto alla media delle Vie da danno presenti (${num(rif)} DPS). «ris. al max»: tempo passato con la risorsa al massimo (sprecata).` +

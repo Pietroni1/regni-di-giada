@@ -111,6 +111,7 @@ const metodi = {
           if (q.dead || Math.hypot(q.x - x, q.z - z) > tr.r) continue;
           this.fx(q, { k: 'hit', s: 0, d: q.id, v: dmg, sk: 'trappola' });
           this.applyDamage(q, dmg, env);
+          this.barcolla(q, false);                                // una trappola annunciata: chi ci resta sopra perde il passo
         }
       } });
     }

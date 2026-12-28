@@ -26,6 +26,8 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /potenzia 12      tutto quello che hai addosso a +12
 /pioggia 4        un oggetto per tipo cade a terra (0 comune … 4 leggendario; senza numero, misti)
 /sali             un livello in più, con la carpa che diventa drago
+/cadenza 12       parti già a tempo: Cadenza ×12 e Slancio pieno, per vedere subito com'è
+/barcolla         come se un colpo grosso ti avesse preso in pieno
 
 
 1. MAXARE IL PERSONAGGIO (uguale per tutte le classi)

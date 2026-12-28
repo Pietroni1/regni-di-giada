@@ -1942,3 +1942,109 @@ func colpo(su: Entita, critico: bool) -> void:
 
 func salita_livello(chi: Entita) -> void:
 	Salita.parti(self, chi)
+
+
+# ------------------------------------------------------------------ la Cadenza (cadenza.gd)
+## La frase si chiude: le corde si sono serrate sul nemico (corde.gd) e scoppiano. Trucioli d'oro in tutte le direzioni, petali di giada e d'oro che si staccano e
+## cadono, e le note tornano a chi le ha suonate: tante gocce di luce quante ne aveva la frase, che si alzano, girano al largo e gli si tuffano nel petto.
+func chiusa(chi: Entita, su: Entita, note: int) -> void:
+	var p := (su if su != null else chi).petto()
+	var col: Color = Pezzi.PUNTI.get(String(chi.info.get("cls", "lama")), Color(1.0, 0.8, 0.4))
+	var oro := Color(1.0, 0.66, 0.16)
+	var k := float(clampi(note, 1, 5))
+	bagliore(p, oro, 1.8 + 0.6 * k, 0.18)
+	bagliore(p, col, 2.6 + 0.8 * k, 0.36)
+	scintille(p, oro, 14 + int(8 * k), 8.0 + 1.6 * k, 0.55, -11.0, 0.24)
+	petali(p, Color(0.16, 0.72, 0.46), 5 + int(3 * k), 0.5, 1.1, -1.5, Vector2(0.13, 0.30), false, oro)
+	petali(p, Color(1.0, 0.70, 0.20), 4 + int(2 * k), 0.4, 1.0, -1.2, Vector2(0.10, 0.24), false, oro)
+	lampo(p, oro, 2.4 + 0.9 * k, 8.0, 0.24)
+	scuoti(0.10 + 0.05 * k)
+	for i in range(int(k)):
+		var a := TAU * i / k + 0.4
+		_dopo(0.06 + 0.06 * i, _nota_torna.bind(p + Vector3(sin(a), 0.2, cos(a)) * 0.4, a, chi, oro if i % 2 == 0 else col))
+
+
+func _nota_torna(da: Vector3, verso: float, chi: Entita, col: Color) -> void:
+	if not is_instance_valid(chi):
+		return
+	var n := NotaVola.new()
+	n.fx = self
+	n.chi = chi
+	n.col = col
+	n.da = da
+	n.largo = da + Vector3(sin(verso) * 1.9, 1.7 + 0.35 * sin(verso * 2.0), cos(verso) * 1.9)
+	n.position = da
+	add_child(n)
+
+
+## Una nota che torna a casa: una goccia di luce con la coda, su una strada che si alza, gira al largo e scende sempre più svelta.
+class NotaVola:
+	extends Node3D
+	const DURA := 0.62
+	const GROSSA := 0.075
+	var fx: Effetti
+	var chi: Entita
+	var col := Color.WHITE
+	var da := Vector3.ZERO
+	var largo := Vector3.ZERO
+	var _t := 0.0
+
+	func _ready() -> void:
+		var mi := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = GROSSA
+		s.height = GROSSA * 3.0
+		s.radial_segments = 14
+		s.rings = 7
+		mi.mesh = s
+		var m := Tecniche.mat(col, col.lightened(0.22), 0.8, 1.5, 1.1 / GROSSA)
+		m.set_shader_parameter("fase", 0.3)
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		Tecniche.coda_luce(self, col, col.lightened(0.35), GROSSA * 17.0, GROSSA * 2.8, GROSSA * 0.4)
+
+	func _process(dt: float) -> void:
+		if not is_instance_valid(chi) or not is_instance_valid(fx):
+			queue_free()
+			return
+		_t += dt / DURA
+		var casa := chi.petto()
+		if _t >= 1.0:
+			fx.bagliore(casa, col, 1.1, 0.2)
+			fx.scintille(casa, col, 5, 3.4, 0.32)
+			queue_free()
+			return
+		var u := _t * (0.55 + 0.45 * _t * _t)          # si stacca piano, arriva di corsa
+		var qui := da.lerp(largo, u).lerp(largo.lerp(casa, u), u)
+		var corsa := qui - position
+		position = qui
+		if corsa.length() > 0.004:
+			basis = Tecniche.base(corsa, Vector3.UP)
+
+
+## Ha perso il passo: polvere sotto il piede che scivola, niente di più. È la mancanza di luce a dirlo.
+func inciampo(chi: Entita) -> void:
+	if chi == null:
+		return
+	polvere(chi.global_position + Vector3(0, 0.05, 0), 0.75, 9)
+	schegge(chi.global_position + Vector3(0, 0.1, 0), 4, 2.4)
+
+
+## Il contrattempo: il colpo del nemico gli torna addosso. Un lampo d'acciaio fra i due, schegge verso chi l'aveva caricato, un anello d'aria.
+func contrattempo(chi: Entita, su: Entita) -> void:
+	if chi == null or su == null:
+		return
+	var verso := (su.global_position - chi.global_position).normalized()
+	var in_mezzo := su.petto() - verso * (su.raggio + 0.25)
+	var argento := Color(0.70, 0.88, 1.0)
+	var oro := Color(1.0, 0.76, 0.30)
+	bagliore(in_mezzo, Color.WHITE, 2.6, 0.12)
+	bagliore(in_mezzo, argento, 4.6, 0.32)
+	scintille(in_mezzo, argento, 34, 11.0, 0.5, -9.0, 0.2)
+	scintille(in_mezzo, oro, 18, 7.0, 0.6, -9.0, 0.16)
+	lampo(in_mezzo, argento, 6.5, 12.0, 0.25)
+	Tecniche.onda(self, in_mezzo, verso, argento, oro, 0.4, 3.4, 0.34, 0.10)
+	for i in range(5):
+		_dopo(0.02 * i, scia_aria.bind(in_mezzo + Vector3(randf_range(-0.5, 0.5), randf_range(-1.0, 0.3), randf_range(-0.5, 0.5)), su.petto() + verso * randf_range(1.6, 3.2) + Vector3(randf_range(-0.9, 0.9), randf_range(-0.9, 0.7), randf_range(-0.9, 0.9)), argento if i % 2 == 0 else oro, 0.35, 0.3))
+	scuoti(0.42)

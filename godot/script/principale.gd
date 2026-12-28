@@ -736,6 +736,39 @@ func _passo_del_giro(cosa: String, resto: String) -> bool:
 	return true
 
 
+## Copione `contro id ms`: resta in attesa mentre il copione va avanti, e al prossimo colpo che il bersaglio carica interrompe quando gli mancano `ms` millisecondi.
+func _contro(id: String, ms: float) -> void:
+	var fino: float = gioco.ora() + 30000.0
+	while gioco != null and gioco.ora() < fino:
+		var b: Entita = gioco.bersaglio
+		if b != null and is_instance_valid(b) and gioco.lanci_nemici.has(b.id):
+			var manca: float = float(gioco.lanci_nemici[b.id].fine) - gioco.ora()
+			if manca <= ms and manca > 0.0:
+				gioco.usa_tecnica(id)
+				await _attendi(0.35)
+				print("CONTRO %.2f %s: al colpo mancavano %d ms; dopo, Cadenza ×%d, Slancio %d" % [gioco.ora() / 1000.0, id, int(manca), gioco.cadenza.conta, int(gioco.io.get("sl", 0))])
+				return
+		await get_tree().process_frame
+
+
+## Una tecnica premuta nel momento voluto rispetto al colpo in corso (copione `batti`).
+func _batti(come: String, sid: String) -> void:
+	var c: Cadenza = gioco.cadenza
+	var fino := Time.get_ticks_msec() + 120000
+	while c.premuta != "" and c.viva() and Time.get_ticks_msec() < fino:          # quella di prima non è ancora partita
+		await get_tree().process_frame
+	var c_era := c.viva()
+	if c_era:
+		var quando: float = {"p": 0.0, "t": 125.0, "x": -float(c.b.prima) - float(c.b.quasi) - 60.0, "l": float(c.C.dopo) + 60.0}.get(come, 0.0)
+		while c.viva() and c.manca() > -quando and Time.get_ticks_msec() < fino:
+			await get_tree().process_frame
+	gioco.usa_tecnica(sid)
+	print("BATTI %.2f %s %s: giudizio «%s», Cadenza ×%d, frase %d, Slancio %d, scarto %.0f ms, passo %d ms" % [gioco.ora() / 1000.0, come, sid, c.come, c.conta, c.frase, int(gioco.io.get("sl", 0)), c.scarto, int(c.parte_a - float(c.b.get("da", c.parte_a)))])
+	var dopo := Time.get_ticks_msec() + 3000
+	while not c_era and not c.viva() and Time.get_ticks_msec() < dopo:          # la prima: si aspetta che il server la faccia partire
+		await get_tree().process_frame
+
+
 ## Copione: chi fa i disegni. Per famiglia (la classe con uno script più vicina e il nome della parte): quanti oggetti, quante superfici disegnate, quante di quelle
 ## fanno ombra entro la distanza delle ombre, quanti triangoli a pieno dettaglio. Conta quello che è nel cono della telecamera e dentro la sua distanza di vista
 ## (per l'ombra, anche quello che sta alle spalle): una stima per difetto, ma i rapporti fra le famiglie sono quelli veri.
@@ -910,6 +943,12 @@ func _voce_del_copione(v: String) -> void:
 		"nastro":      # nastro nome … nastro: quello che si sente fra i due, in nome.wav nella cartella delle foto (vale anche con CIECO=1)
 			Suoni.registra(String(_arg.get("foto", ".")).path_join(p[1] + ".wav") if p.size() > 1 else "")
 		"tecnica": gioco.usa_tecnica(p[1])
+		"batti":
+			# batti COME id [id …]: le tecniche una dietro l'altra, ognuna premuta come direbbe la mano (la Cadenza, cadenza.gd): `p` preciso, `t` a tempo,
+			# `x` presto, `l` tardi. Senza niente in corso parte subito. Scrive nel registro com'è stata giudicata
+			for k in range(2, p.size()):
+				await _batti(p[1], p[k])
+		"contro": _contro(p[1], float(p[2]) if p.size() > 2 else 250.0)          # contro id [ms]: senza fermare il copione, interrompe il prossimo colpo caricato dal bersaglio all'ultimo
 		"premi", "mouse":
 			# premi codice [maiusc] [ctrl] [alt]  ·  mouse indice [maiusc]…: un comando vero, come dalla tastiera o dal mouse
 			var evento: InputEventWithModifiers
@@ -989,12 +1028,21 @@ func _voce_del_copione(v: String) -> void:
 					Rete.manda({"t": "viaggio", "npc": e.id, "a": "torna" if p[1] == "torna" else "vai", "m": p[1]})
 					break
 		"interrompi":
-			# aspetta che il bersaglio inizi un lancio (fino a 20 s), fotografa la barra e poi usa l'interruzione
-			var scade := Time.get_ticks_msec() + 20000
+			# interrompi id nome [ms]: aspetta che il bersaglio inizi un lancio (fino a 20 s; col passo unito, fino a 6 minuti veri), fotografa la barra e poi usa
+			# l'interruzione. Con `ms`, quando al colpo mancano quei millisecondi: sotto i 450 è un contrattempo. Nome «-» = nessuna foto
+			var scade := Time.get_ticks_msec() + (360000 if _arg.has("passo") else 20000)
 			while Time.get_ticks_msec() < scade and not (gioco.bersaglio != null and gioco.lanci_nemici.has(gioco.bersaglio.id)):
 				await get_tree().process_frame
-			await _foto(p[2] + "_lancio")
+			if p.size() > 3:
+				while gioco.bersaglio != null and gioco.lanci_nemici.has(gioco.bersaglio.id) and float(gioco.lanci_nemici[gioco.bersaglio.id].fine) - gioco.ora() > float(p[3]):
+					await get_tree().process_frame
+			if p[2] != "-":
+				await _foto(p[2] + "_lancio")
+			var mancava: float = float(gioco.lanci_nemici.get(gioco.bersaglio.id, {}).get("fine", 0.0)) - gioco.ora() if gioco.bersaglio != null else -1.0
 			gioco.usa_tecnica(p[1])
+			if p.size() > 3:
+				await _attendi(0.35)
+				print("INTERROMPI %.2f %s: al colpo mancavano %d ms; dopo, Cadenza ×%d, Slancio %d" % [gioco.ora() / 1000.0, p[1], int(mancava), gioco.cadenza.conta, int(gioco.io.get("sl", 0))])
 		"accetta":
 			# aspetta (fino a 5 minuti veri) che arrivi l'invito, poi lo accetta come il pulsante del riquadro
 			var fino := Time.get_ticks_msec() + 300000
@@ -1141,10 +1189,17 @@ func _voce_del_copione(v: String) -> void:
 					break
 				prima = ora_v
 				await get_tree().process_frame
-		"seleziona":   # seleziona nome: un'entità (compagno, PNG...) per nome
+		"seleziona":   # seleziona nome: un'entità (compagno, PNG, mostro…) per nome, la più vicina
+			var chiamata := " ".join(p.slice(1))
+			var scelta_e: Entita = null
 			for e: Entita in gioco.ents.values():
-				if e.nome == p[1]:
-					gioco.bersaglio = e
+				if e.nome == chiamata and not e.morto and (scelta_e == null or Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < Vector2(scelta_e.x - gioco.me.x, scelta_e.z - gioco.me.z).length()):
+					scelta_e = e
+			if scelta_e != null:
+				gioco.bersaglio = scelta_e
+				gioco.me.guarda(scelta_e)
+			else:
+				printerr("copione: «%s» non c'è" % chiamata)
 		"attacca":
 			if gioco.bersaglio != null:
 				gioco.intento = {"tipo": "attacco", "id": gioco.bersaglio.id}

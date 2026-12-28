@@ -8,6 +8,7 @@ extends Node3D
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
 ## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
+## `corde@4`, `chiusa@4`, `rotta@4`, `contrattempo` (la Cadenza, con --segno=1): le corde di quattro note, la frase che si chiude, l'inciampo, il colpo rivoltato.
 ## `bottino@spada_45.3.2+ginseng_g.0`: oggetti a terra (id.rarità.potenziamento), in file da `--colonne` a `--passo` metri. Con `--salta=1` balzano fuori dal bersaglio, con `--presi=2.5` dopo quei
 ## secondi li raccoglie chi gioca; senza, restano soli sull'erba e le figure si tolgono.
 ## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
@@ -122,6 +123,9 @@ func _regia() -> void:
 		if id == "bottino":
 			await _bottino(voce, tempi, cartella)
 			continue
+		if id in ["corde", "chiusa", "rotta", "contrattempo"]:
+			await _cadenza(voce, id, int(voce.get_slice("@", 1)) if voce.contains("@") else 4, tempi, cartella)
+			continue
 		if id in ["talismani", "onda", "livello"]:
 			await _mattone(id, float(voce.get_slice("@", 1)) if voce.contains("@") else 2.4, tempi, cartella)
 			continue
@@ -197,6 +201,38 @@ func _mattone(id: String, raggio: float, tempi: Array, cartella: String) -> void
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, id, int(round(t * 1000.0))])
 	await get_tree().create_timer(1.2).timeout
+
+
+## La Cadenza (cadenza.gd) senza partita: le note si tendono una dopo l'altra, poi succede quello che si chiede. I tempi delle foto contano da lì.
+func _cadenza(voce: String, id: String, note: int, tempi: Array, cartella: String) -> void:
+	var su: Entita = _bersagli[0]
+	_io.guarda(su)
+	if _segno != null:
+		_segno.colora(Pezzi.PUNTI.get(String(_arg.get("classe", "lama")), Color(1.0, 0.8, 0.4)))
+		if id != "contrattempo":
+			for k in range(note):
+				_segno.tendi(k + 1, k % 2 == 1)
+				if k < note - 1 or id != "corde":
+					await get_tree().create_timer(0.3).timeout
+	match id:
+		"chiusa":
+			if _segno != null:
+				_segno.pizzica()
+			get_tree().create_timer(0.09).timeout.connect(fx.chiusa.bind(_io, su, note))
+		"rotta":
+			if _segno != null:
+				_segno.spezza()
+			fx.inciampo(_io)
+			if _io.corpo != null:
+				_io.corpo.inciampa(false)
+		"contrattempo": fx.contrattempo(_io, su)
+	var passato := 0.0
+	for t: float in tempi:
+		await get_tree().create_timer(maxf(0.01, t - passato)).timeout
+		passato = t
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, voce.replace("@", "-"), int(round(t * 1000.0))])
+	await get_tree().create_timer(1.6).timeout
 
 
 func _bottino(voce: String, tempi: Array, cartella: String) -> void:

@@ -3,10 +3,18 @@ extends MeshInstance3D
 ## Chi si è scelto: quattro zampe di ferro laccato, da drago, escono da terra e gli si chiudono attorno. Girano piano, seguono il terreno e dicono anche se ci si arriva: strette e accese quando è a
 ## portata del colpo normale, aperte e più spente quando è lontano. Rosse di brace per chi si può colpire, d'oro pallido per gli altri (prima era un anello arancione piatto, uguale per tutti).
 ## Un disegno solo: dove stanno gli artigli lo calcola lo shader (segno_bersaglio.gdshader), qui si tengono il tempo e le quattro altezze del suolo.
+##
+## Le zampe **battono il tempo** (la Cadenza: cadenza.gd). Quando parte una tecnica si aprono, e si richiudono di scatto nell'istante in cui il colpo arriva: è il
+## momento di premere la prossima. Prese a tempo restano serrate, d'oro, finché il colpo dopo non parte; chi preme troppo presto le fa scivolare. Allo stesso
+## modo, d'argento, si chiudono sull'ultimo istante del colpo che il nemico sta caricando: lì l'interruzione è un contrattempo.
+## Attorno, le corde della frase (corde.gd).
 
 const NEMICO := Color(1.0, 0.27, 0.05)
 const AMICO := Color(0.95, 0.74, 0.36)
 const GIRO := 0.32                       # radianti al secondo
+const ORO := Color(1.0, 0.66, 0.16)
+const ARGENTO := Color(0.62, 0.84, 1.0)
+const SI_APRE := 0.62                    # quanto si allargano a ogni colpo
 
 static var _artigli: ArrayMesh
 
@@ -18,6 +26,10 @@ var _aperto := 1.0
 var _luce := 0.0
 var _giu := 1.0                           # 1 = sotto terra
 var _dove := Vector3.ZERO
+var _corde: Corde
+var _nemico := true
+var _tinta := NEMICO
+var _alto := 2.0                          # la testa di chi si stringe
 
 
 func _init() -> void:
@@ -30,10 +42,31 @@ func _init() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-9, -4, -9), Vector3(18, 9, 18))
 	visible = false
+	_corde = Corde.new()
+	add_child(_corde)
 
 
-## Da chiamare a ogni fotogramma: `chi` null = nessuno scelto.
-func segui(chi: Entita, nemico: bool, a_portata: bool, dt: float) -> void:
+## La nota numero `quale` della frase: si tende una corda.
+func tendi(quale: int, precisa: bool) -> void:
+	_corde.tendi(quale, precisa)
+
+
+## Il finale a tempo è arrivato: le corde si serrano sul nemico.
+func pizzica() -> void:
+	_corde.serra()
+
+
+## Si è inciampato: le corde cadono.
+func spezza() -> void:
+	_corde.cadi()
+
+
+func colora(c: Color) -> void:
+	_corde.tinta(c)
+
+
+## Da chiamare a ogni fotogramma: `chi` null = nessuno scelto. `cad` = la Cadenza di chi gioca; `minaccia` = millisecondi che mancano al colpo che il nemico sta caricando.
+func segui(chi: Entita, nemico: bool, a_portata: bool, dt: float, cad: Cadenza = null, minaccia := INF) -> void:
 	if chi == null:
 		if not visible:
 			return
@@ -51,9 +84,12 @@ func segui(chi: Entita, nemico: bool, a_portata: bool, dt: float) -> void:
 			_giu = 1.0
 			_aperto = 1.0 if a_portata else 1.26
 			_largo = largo
-			set_instance_shader_parameter(&"colore", NEMICO if nemico else AMICO)
+			_nemico = nemico
+			_tinta = NEMICO if nemico else AMICO
+			set_instance_shader_parameter(&"colore", _tinta)
 		_largo = lerpf(_largo, largo, minf(1.0, dt * 8.0))
 		_dove = chi.global_position
+		_alto = chi.cima().y - _dove.y
 		_giu = maxf(0.0, _giu - dt * 7.0)
 		_aperto = lerpf(_aperto, 1.0 if a_portata else 1.26, 1.0 - exp(-dt * 9.0))
 		_luce = lerpf(_luce, 1.0 if a_portata else 0.55, 1.0 - exp(-dt * 9.0))
@@ -62,15 +98,62 @@ func segui(chi: Entita, nemico: bool, a_portata: bool, dt: float) -> void:
 	_giro = fposmod(_giro + dt * GIRO, TAU)
 	# la stretta: partono larghi, chiudono un poco troppo e si assestano
 	var morsa := 1.0 + 0.75 * exp(-_t * 11.0) - 0.16 * exp(-_t * 7.0) * sin(_t * 19.0)
-	var r := _largo * _aperto * morsa
+	var batte := _batte(cad, minaccia) if chi != null and nemico else Vector2(1.0, 0.0)
+	var r := _largo * _aperto * morsa * batte.x
 	var misura := clampf(0.60 + _largo * 0.26, 0.75, 2.3)
 	global_position = _dove
 	var quote := Vector4.ZERO
 	for i in range(4):
 		var a := _giro + TAU * i / 4.0
 		quote[i] = clampf(Dati.altezza(_dove.x + sin(a) * r, _dove.z + cos(a) * r) - _dove.y, -3.0, 3.0) - 0.75 * misura * _giu
-	set_instance_shader_parameter(&"stato", Vector4(_giro, r, misura, _luce + 1.4 * exp(-_t * 6.0) * float(_di != 0)))
+	set_instance_shader_parameter(&"stato", Vector4(_giro, r, misura, _luce + 1.4 * exp(-_t * 6.0) * float(_di != 0) + batte.y))
 	set_instance_shader_parameter(&"quote", quote)
+	# le corde passano per le punte: cinque, dove il suolo è alto diverso
+	var sotto := PackedFloat32Array()
+	for i in range(Corde.QUANTE):
+		var a := _giro + TAU * i / Corde.QUANTE
+		sotto.append(clampf(Dati.altezza(_dove.x + sin(a) * r * 1.08, _dove.z + cos(a) * r * 1.08) - _dove.y, -3.0, 3.0))
+	_corde.avanza(dt, _giro, r * 1.08, _alto + 0.16 + 0.10 * _largo, _alto * 0.55, sotto)
+
+
+## Quanto si allargano le zampe in questo istante, e quanta luce in più: x = moltiplica il raggio, y = si somma alla luce.
+func _batte(cad: Cadenza, minaccia: float) -> Vector2:
+	var tinta := NEMICO
+	var apre := 1.0
+	var luce := 0.0
+	if minaccia < 1100.0 and minaccia > -120.0:
+		# il colpo grosso del nemico: si chiudono con lui. Negli ultimi istanti l'interruzione è un contrattempo
+		var q := clampf(minaccia / 1100.0, 0.0, 1.0)
+		var dentro := cad != null and minaccia < float(cad.C.contrattempo)
+		apre = 0.84 + 1.05 * q
+		tinta = ARGENTO
+		luce = 0.5 + (1.6 + 0.9 * sin(minaccia * 0.035) if dentro else 0.0)
+	elif cad != null and cad.viva() and not cad.b.is_empty():
+		var m := cad.manca()
+		var largo := minf(float(cad.b.segno), 460.0)
+		if cad.premuta != "" and cad.come in ["p", "t"]:
+			apre = 0.86 + 0.05 * (1.0 - cad.colpo)                 # presa: restano serrate finché non parte il colpo dopo
+			tinta = NEMICO.lerp(ORO, 0.95 if cad.come == "p" else 0.7)
+			luce = 0.5 + 2.6 * cad.colpo
+		elif m > 0.0:
+			var q := clampf(m / maxf(1.0, largo), 0.0, 1.0)
+			var parte := clampf((float(cad.b.segno) - m) / 110.0, 0.0, 1.0)      # si aprono in un decimo di secondo …
+			apre = 0.84 + (0.16 + SI_APRE) * minf(pow(q, 0.72), 1.0) * parte + 0.16 * (1.0 - parte)      # … e si chiudono sempre più in fretta
+			tinta = NEMICO.lerp(ORO, clampf(1.0 - m / 200.0, 0.0, 1.0) * 0.6)
+			luce = 0.9 * clampf(1.0 - m / 160.0, 0.0, 1.0)
+		else:
+			var dopo := clampf(-m / float(cad.C.dopo), 0.0, 1.0)      # la stretta resta finché vale, poi si allenta
+			apre = lerpf(0.84, 1.0, smoothstep(0.55, 1.0, dopo))
+			tinta = NEMICO.lerp(ORO, 0.6 * (1.0 - dopo))
+			luce = 1.5 * (1.0 - dopo)
+	if cad != null and cad.gelo > 0.0:
+		apre += 0.45 * cad.gelo * cad.gelo                        # sono scivolate
+		tinta = tinta.lerp(Color(0.30, 0.34, 0.44), cad.gelo)
+		luce -= 0.7 * cad.gelo
+	if tinta != _tinta:
+		_tinta = tinta
+		set_instance_shader_parameter(&"colore", tinta)
+	return Vector2(apre, luce)
 
 
 ## Quattro zampe: un artiglio grande al centro, due più piccoli ai lati, e la terra smossa ai piedi. x = di lato, y = su, z = in fuori (0 = sull'orlo).
