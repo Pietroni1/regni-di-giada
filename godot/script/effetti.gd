@@ -128,22 +128,23 @@ func rune(pos: Vector3, colore: Color, raggio: float, durata := 1.0) -> void:
 	Talismani.leva(self, pos, colore, raggio, durata)
 
 
-## Macchia di luce che si gonfia e svanisce (impatti, cariche).
+const SH_BAGLIORE := preload("res://shader/fx_bagliore.gdshader")
+static var _quadro: QuadMesh
+
+
+## Macchia di luce che si gonfia e svanisce (impatti, cariche). Vicino a terra sfuma: tagliata dal pavimento lasciava una riga dritta.
 func bagliore(pos: Vector3, colore: Color, grande := 2.0, durata := 0.3) -> void:
 	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(1, 1)
-	mi.mesh = q
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = Equip.alone()
-	m.albedo_color = Color(colore.r, colore.g, colore.b, 0.5)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.billboard_keep_scale = true
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	m.no_depth_test = false
+	if _quadro == null:
+		_quadro = QuadMesh.new()
+	mi.mesh = _quadro
+	var m := ShaderMaterial.new()
+	m.shader = SH_BAGLIORE
+	m.set_shader_parameter("colore", Color(colore.r, colore.g, colore.b))
+	m.set_shader_parameter("forza", 0.5)
+	var terra := Dati.altezza(pos.x, pos.z)
+	if pos.y > terra - 0.2:          # (sotto la quota del terreno non si sa dove sia il pavimento)
+		m.set_shader_parameter("suolo", terra)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = pos
@@ -151,7 +152,7 @@ func bagliore(pos: Vector3, colore: Color, grande := 2.0, durata := 0.3) -> void
 	add_child(mi)
 	var t := create_tween().set_parallel()
 	t.tween_property(mi, "scale", Vector3.ONE * grande, durata).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	t.tween_property(m, "albedo_color:a", 0.0, durata).set_ease(Tween.EASE_IN)
+	t.tween_property(m, "shader_parameter/forza", 0.0, durata).set_ease(Tween.EASE_IN)
 	t.chain().tween_callback(mi.queue_free)
 
 
@@ -724,7 +725,7 @@ func taglio_ombra(pos: Vector3, yaw: float, acido: Color, scuro: Color, raggio :
 	mi.rotation = Vector3(0, yaw + PI, 0)
 	mi.rotate_object_local(Vector3(0, 0, 1), inclina)
 	# bordo acido che brilla (additivo) sopra al corpo scuro
-	var mi2 := _piano(SH_FENDENTE, acido, durata * 0.9, raggio * 2.04, {"arco": arco, "interno": 0.84, "bianco": 0.0})
+	var mi2 := _piano(SH_FENDENTE, acido, durata * 0.9, raggio * 2.04, {"arco": arco, "interno": 0.84, "bianco": 0.0, "artiglio": 1.0})
 	mi2.transform = mi.transform
 
 
