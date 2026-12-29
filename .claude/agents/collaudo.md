@@ -15,6 +15,7 @@ codice**: puoi scrivere solo in `tools/prove/`, per una verifica che manca.
 2. Prove automatiche: `node tools/prove/NOME.mjs PORTA`, più suite insieme su porte diverse (`aspetto`, `cielo`, `luoghi`,
    `famiglie`, `mappe`, `missioni`, `sociale`, `destriero`, `altolivello`; `gruppo` dura 6 minuti: in background; `prove_sigillo` si divide
    con `--solo cripta|forgia|giardino` su tre porte, un minuto l'una). Senza server e in pochi secondi: `mano`, `anime`, `vie`, `giganti`, `ritmo`, e `compagnia`, che mette otto persone insieme a menare le mani.
+   Il server se lo accendono da sé: acceso prima, falliscono tutte per la porta occupata. Fa eccezione `incursioni`, che lo vuole già acceso (`DB_ARG=--veri tools/banco/server.sh PORTA`). `cielo` usa anche la porta dopo la sua.
 3. Il gioco vero: `tools/banco/server.sh` + `gioco.sh`. Percorri la strada di chi gioca, poi quella di chi sbaglia: nome già preso,
    password sbagliata, disconnessione a metà, due clic veloci, borsa piena, finestra piccola, primo personaggio, account vuoto.
 4. Apri ogni foto e guardala: pezzi che si attraversano, testi tagliati, cose che galleggiano, buchi, colori fuori posto.
