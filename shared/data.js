@@ -237,7 +237,7 @@ export const COMBAT = {
   risRaggio: 6,      // raggio del finale ad area attorno al bersaglio
   risPct: 60,        // danni del finale ad area su ogni nemico, in % del finale singolo senza Concentrazione
   genInterr: 15,     // risorsa restituita da un'interruzione riuscita (che dà anche un'Occasione)
-  occasionePct: 6,   // probabilità che un colpo base a segno dia un'Occasione (prossimo finale gratuito e a Concentrazione piena)
+  occasionePct: 6,   // probabilità che un colpo base a segno dia un'Occasione (prossimo finale gratuito e a Concentrazione piena); con la Via arriva il lampo, al suo posto (shared/mano.js)
 };
 export const SKILLS = {
   // ======================= LAMA (Ira) — 4 tasti
