@@ -60,7 +60,7 @@ veloce e fluido, se no può essere impacciato». Sui branchi la differenza è pi
 
 **In otto, una per Via** (`node tools/sim/otto.mjs`, tredici secondi; danni al secondo a testa, livello 52, branchi da quindici e un boss vero). In gruppo i nemici cadono per mano di tutti, e chi vive di chi cade guadagna
 di più: i Pugnali +41% sui branchi, ma partivano fra gli ultimi. Fra la Via più forte e la più debole (senza chi cura) c'era un divario del 46%: con la mano resta quello (48%), con le armi leggendarie scende al 30%.
-L'Ossario era ed è l'ultimo sui branchi grossi: quando tutti colpiscono, cadono prima che i suoi scheletri servano.
+L'Ossario era ed è l'ultimo sui branchi grossi, pur aprendo le Fauci trentuno volte al minuto come da solo: se giocando si sente, la prima cosa da provare è il loro raggio (`scoppio.raggio`, 4,5 m).
 
 | | branchi: prima → la mano → con le armi leggendarie | boss: prima → la mano → con le armi |
 |---|---|---|
