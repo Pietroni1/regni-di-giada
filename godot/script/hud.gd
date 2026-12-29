@@ -187,6 +187,21 @@ func riga_chat_oggetto(testo: String, colore: Color, id: String, rar: int, up :=
 	riga_chat(testo, colore)
 
 
+## I tael raccolti uno dietro l'altro stanno in una riga sola che cresce: un branco che cade a catena riempiva la chat di righe uguali.
+var _tael := {"v": 0, "fino": -1.0, "righe": -1}
+func riga_tael(quanti: int) -> void:
+	var ora: float = gioco.ora()
+	var righe := chat.get_paragraph_count()
+	if ora < float(_tael.fino) and righe == int(_tael.righe) and righe >= 2:
+		_tael.v += quanti
+		chat.remove_paragraph(righe - 2)          # l'ultima è quella vuota dopo l'a capo
+	else:
+		_tael.v = quanti
+	riga_chat("Hai ottenuto %s tael." % Pezzi.migliaia(int(_tael.v)), Color(1.0, 0.85, 0.4))
+	_tael.righe = chat.get_paragraph_count()
+	_tael.fino = ora + 4000.0
+
+
 func avvisa(testo: String, errore := false) -> void:
 	if errore:
 		momenti.errore(testo)
@@ -196,6 +211,11 @@ func avvisa(testo: String, errore := false) -> void:
 
 func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := "") -> void:
 	targhette.numero(pos, testo, colore, grande, chi)
+
+
+## Il totale di una catena di scoppi (mano.gd).
+func somma(pos: Vector3, danno: int, quanti: int, colore: Color) -> void:
+	targhette.somma(pos, danno, quanti, colore)
 
 
 func invito(da: String) -> void:

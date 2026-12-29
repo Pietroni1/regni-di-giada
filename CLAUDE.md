@@ -14,6 +14,8 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/effetti.md` | effetti delle tecniche, Supreme, scatti, auree, Risvegli, `prova_fx` |
 | `note/gesti.md` | animazioni d'attacco di persone e bestie: tempi, regole, come si legano a effetti e suoni (`tools/gesti/LEGGIMI.md` per farne) |
 | `note/combattimento.md` | kit delle classi, regole del server, taratura coi bot, gioco in gruppo |
+| `note/mano.md` | giocare bene la propria Via: finale preparato o a vuoto, il lampo di ogni Via, chi cade carico scoppia, barcollare, i lumi |
+| `note/anime.md` | le armi leggendarie: ognuna ha un nome suo e cambia una tecnica; come si trovano, come si travasano, come se ne fa una nuova |
 | `note/crescita.md` | branchi e farming, curva dei livelli, missioni, bottino |
 | `note/mostri.md` | figure, famiglie, creature importate, boss e loro meccaniche |
 | `note/mondo.md` | terreno, villaggi, luoghi, scenografia, mappe lontane, Vestigia, Lago |
@@ -102,9 +104,11 @@ icone nello stesso stile; via Monaco e Mistico, al loro posto Mietitore (falce) 
 **otto Vie, ognuna col suo modo di giocare**: colpi base, finale, mossa, Risveglio e Suprema propri, e si cambia dal Maestro (`note/combattimento.md`, ultima parte) · otto **pezzi unici** dei tre Esattori, con
 figura e potere loro, e la **Firma di Sangue**, la versione difficile dei tre raid (`note/incursioni.md`) · copricapi di classe che si accendono col potenziamento, il Corteo dei Perduti al posto della Rete d'Anime (`note/stile-antico.md`) ·
 nelle Prove **chi tiene insieme il branco** va abbattuto per primo, e da raid e Prove si esce anche a metà (`note/prove.md`, in fondo) · **il combattimento scorre, e ogni classe si muove a modo suo**: la Lama scivola, l'Ombra sparisce e ricompare lasciando la sua immagine, il Mietitore si fa
-trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto il tasto (`CORSA` in `shared/data.js`, `passi.gd`, `note/combattimento.md` in fondo); chi muore vola via col colpo e il bottino comune arriva da solo (`note/effetti.md`) · **anche contro i boss** (`server/giganti.js`): chi esce per un soffio da un segno a terra torna su di lui con un colpo solo, i boss saltano altrove e li si insegue, Squilibrati vanno in ginocchio e i finali gli salgono addosso.
+trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto il tasto (`CORSA` in `shared/data.js`, `passi.gd`, `note/combattimento.md` in fondo); chi muore vola via col colpo e il bottino comune arriva da solo (`note/effetti.md`) · **anche contro i boss** (`server/giganti.js`): chi esce per un soffio da un segno a terra torna su di lui con un colpo solo, i boss saltano altrove e li si insegue, Squilibrati vanno in ginocchio e i finali gli salgono addosso ·
+**la mano** (`note/mano.md`): un finale preparato dà Slancio, a vuoto rimbalza; un lampo per Via, con due ali ai lati e il tasto che brucia; chi cade carico scoppia sul branco; chi resta in una zona a terra barcolla ·
+**diciassette armi leggendarie** con un nome loro, ognuna cambia una tecnica (`note/anime.md`): la Carica che attraversa il branco, le teste che rotolano, le Fauci che restano aperte, il dado d'osso; dal fabbro si travasano.
 
-**Da fare**: far provare le otto Vie a persone vere (per ora solo bot) e ritoccarle; versioni leggere, fuse, delle figure lontane.
+**Da fare**: far provare le otto Vie, la mano e le armi leggendarie a persone vere (per ora solo bot) e ritoccarle; versioni leggere, fuse, delle figure lontane.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).
 
@@ -120,17 +124,18 @@ npm run gioca      # tutto da sé: Godot, importazione, mondo interno, personagg
 Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
 di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/punti`,
 `/suprema`, `/unico omote`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`, `/gigante salta|cede|segno|anello` (col boss vicino),
-`/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
+`/pieno`, `/lampo`, `/slancio 5`, `/barcolla`, `/anima luna`, `/ricarica`, `/sgombra`, `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
 
 ## Struttura
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,
-  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`), salvataggi JSON (`db.js`).
-- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
+  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`, `incursioni`, `giganti`, `mano`, `anime`: **mai due metodi con lo stesso nome**, il secondo copre il primo in silenzio e lo controlla
+  `tools/prove/anime.mjs`), salvataggi JSON (`db.js`).
+- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `mano.js`: lampi e colpi preparati; `anime.js`: le armi leggendarie; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
   `postura`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
 - `godot/` — il client: script in `godot/script/`, shader in `godot/shader/`, dati esportati in `godot/dati/`, modelli in `godot/modelli/`,
   texture, font e suoni. `tools/godot/` esporta i dati, dipinge terreno e mappe.
 - `client/` — il vecchio client nel browser, **abbandonato**: `client/assets/` resta la sorgente dei modelli (`.glb`) che `npm run godot:dati` copia.
-- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`; per tarare in fretta `tools/sim/veloce.mjs`; le rotazioni di tutti in `rotazioni.mjs`) ·
+- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`; per tarare in fretta `tools/sim/veloce.mjs` e `confronta.mjs`; le rotazioni di tutti in `rotazioni.mjs`) ·
   `tools/prove/` prove automatiche del server e delle schermate · `tools/suoni/` musica e suoni calcolati · `tools/gesti/` animazioni d'attacco calcolate ·
   `tools/effetti/` forme scolpite da codice: quelle di luce (mani, armi, drago), le statue, le rocce, le rovine, gli arrivi, i corvi · `tools/banco/` foto, client e server di prova.
 

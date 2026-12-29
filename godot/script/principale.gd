@@ -749,7 +749,10 @@ func _combatti(secondi: float, fermo := false) -> void:
 			T[String(q.posto)] = sid
 	var via := String(gioco.io.get("via", "")) if gioco.io.get("via") != null else ""
 	var pronta := func(sid: String) -> bool:
-		return sid != "" and float(gioco.ricariche.get(sid, {}).get("fine", 0.0)) <= gioco.ora() and gioco.costo(Dati.SKILLS[sid]) <= float(gioco.io.get("res", 0))
+		if sid == "" or float(gioco.ricariche.get(sid, {}).get("fine", 0.0)) > gioco.ora():
+			return false
+		var costa := float(Dati.SKILLS[sid].get("cost", 0))
+		return (costa * float(gioco.io.get("rmax", 0)) / 100.0 if String(gioco.io.get("rt", "")) == "mana" else costa) <= float(gioco.io.get("res", 0)) + 0.5
 	while gioco != null and gioco.ora() < fino:
 		await get_tree().process_frame
 		if gioco.me == null or gioco.me.morto or not gioco.coda.is_empty() or gioco.gcd_fine - gioco.ora() > 40.0 or not gioco.lancio.is_empty():

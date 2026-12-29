@@ -73,35 +73,37 @@ I dati (account e personaggi) stanno in `data/db.json`. Le password sono salvate
 
 Le abilità condividono un **tempo di ricarica globale** (GCD) di 1 secondo, ridotto dalla Rapidità; alcune sono "fuori dal GCD". Gli incantesimi con **tempo di lancio** si interrompono se ti muovi. Puoi premere il tasto successivo mezzo secondo prima che finisca il GCD: l'abilità aspetta e parte appena possibile (coda).
 
-Ogni Via ha **pochi tasti** (4 la Lama, 5 le altre, più la Suprema), riconoscibili dalla tacca colorata sotto la barra rapida:
+Ogni Via ha **pochi tasti**, riconoscibili dalla tacca colorata sotto la barra rapida:
 
-- **2 colpi base** (verde): gratuiti, senza ricarica, sempre premibili. Uno a bersaglio singolo, uno ad area. Tenendo giù il tasto si ripetono da soli.
-- **1 colpo finale** (rosso): spende la risorsa e fa esplodere i segni lasciati dai colpi base. Sul suo tasto si vede quanti ce ne sono.
-- **1 interruzione** (azzurro): spezza il lancio di un nemico e lo stordisce; ricarica breve.
-- **1 mossa di Via**: scatto, difesa, cura o potenziamento (la Lama non ne ha).
-- la **Tecnica Suprema** (tasto V), che si carica spendendo risorsa.
+- **2 colpi base** (verde): sempre premibili, uno per un nemico solo e uno per i gruppi. Tenendo giù il tasto si ripetono, e portano dal nemico anche da lontano.
+- **1 colpo finale** (rosso): scarica quello che si è raccolto. Cinque tacche sul suo tasto dicono quanto è pronto.
+- **1 interruzione** (azzurro): spezza il lancio di un nemico e lo stordisce.
+- **1 scatto, 1 aura, 1 mossa di Via, 1 Risveglio** (dodici secondi in cui i colpi base cambiano).
+- la **Tecnica Suprema** (tasto V).
 
-Niente sequenze di tasti da ricordare:
+| Via | Ruolo | Che cosa si raccoglie | Colpo finale |
+|---|---|---|---|
+| Fulmine (Lama) | Danni | Statica su ogni nemico colpito: la folgore salta fra chi è carico | Lama del Tuono, su tutti i carichi insieme |
+| Montagna (Lama) | Difensore | pietre che girano attorno e fermano i colpi | Frana: le scaglia, e metà torna |
+| Pugnali (Ombra) | Danni | Marchi avvelenati sul bersaglio | Morso della Vipera: li fa esplodere |
+| Arco (Ombra) | Danni a distanza | frecce che restano piantate, nei nemici e a terra | Richiamo: tornano tutte insieme |
+| Messe (Mietitore) | Danni | Teschi; sotto il 30% di vita un nemico è maturo | Decapitazione: chi è maturo cade sul colpo |
+| Salasso (Mietitore) | Danni, si cura | Gocce della propria vita, e ferite sui nemici | Luna di Sangue: si divide sui feriti e rende vita |
+| Ossario (Negromante) | Danni, evoca | Ossa: ognuna rialza uno scheletro | Fauci della Tomba: gli scheletri ci si gettano e scoppiano |
+| Trapasso (Negromante) | Guaritore | Anime, dai fili tesi sui nemici | Trasfusione: le versa in chi ne ha bisogno |
 
-- i colpi base lasciano un **segno** sul nemico, fino a cinque; il colpo finale li fa esplodere: +50% per segno, e con cinque è sempre critico;
-- l'esplosione **salta** sui nemici segnati lì vicino, e chi muore segnato **scoppia** addosso agli altri: i branchi cadono a catena;
-- ogni Via ha il suo segno, una **Maestria** passiva e un **lampo**: ogni tanto un tasto si accende, e per dieci secondi è gratis e più forte;
-- un'**arma leggendaria** ha un nome suo e cambia una tecnica: la Carica attraversa il branco e chiama il tuono, la Sfera Celeste resta sospesa come una luna. Il tasto cambiato ha una gemma arancio. Dal fabbro il suo potere si travasa in un'altra arma leggendaria.
+Niente sequenze di tasti da ricordare; ma giocare bene si sente:
 
-| Via | Ruolo | Segno | Colpo finale | Maestria |
-|---|---|---|---|---|
-| Fulmine (Lama) | Danni | Scintille | Lama del Tuono | ogni Squarcio fa saltare una Scintilla su un altro nemico; +6% al finale per tacca di Slancio |
-| Montagna (Lama) | Difensore | Crepe | Martello della Montagna (stordisce, attira) | ogni Crepa frantumata fa da scudo; dopo il finale −25% danni subiti per 6 s |
-| Pugnali (Ombra) | Danni | Marchi | Morso della Vipera (+30% alle spalle) | ogni Marchio avvelena |
-| Arco (Ombra) | Danni a distanza | Marchi | Freccia Perforante | +12% oltre gli 8 metri |
-| Pugno di Ferro (Monaco) | Danni | Braci | Raffica dei Cento Pugni | un colpo base diverso dal precedente: +15% e una Brace in più |
-| Loto Interiore (Monaco) | Danni magici | Semi di loto | Vortice Interiore | ogni Seme che fiorisce cura l'1,2% della vita |
-| Tempesta (Mistico) | Danni a distanza | Stelle | Giudizio del Cielo | ogni Stella dà 4 punti di critico ai colpi base |
-| Benedizione (Mistico) | Guaritore | Petali | Benedizione di Giada (cura) | i Petali sui nemici rendono la cura più grande; i danni dei colpi base curano l'alleato più ferito |
+- un finale **preparato** dà Slancio; uno **a vuoto** fa la metà, e la lama rimbalza;
+- ogni Via ha un **lampo**: due ali si aprono ai lati, un tasto prende fuoco, e per dieci secondi quella tecnica è gratis e vale molto di più. Arriva più spesso a chi gioca la sua Via come va giocata;
+- con Fulmine, Pugnali e Salasso chi cade carico **scoppia** addosso ai vicini: i branchi cadono a catena;
+- da chi cade escono **lumi** di vita e di risorsa: basta passarci vicino;
+- un'**arma leggendaria** ha un nome suo e cambia una tecnica: la Carica attraversa il branco e chiama il tuono, le Fauci restano spalancate e masticano, le teste mozzate rotolano dal nemico dopo. Il tasto cambiato ha una gemma
+  arancio. Dal fabbro il suo potere si travasa in un'altra arma leggendaria.
 
 Alcuni nemici **lanciano** colpi pesanti con una barra visibile (arcieri banditi, spiriti delle lanterne, il Generale, le lanterne e il custode della cripta): l'interruzione, uno stordimento o lo Squilibrio li spezzano. In PvP gli stordimenti ripetuti in pochi secondi durano sempre meno.
 
-**Slancio**: cinque tacche che rendono più svelti e danno più risorsa. Si accendono coi finali ben preparati, coi lampi, facendo saltare i branchi; un finale a vuoto ne spegne due, un colpo grosso preso in pieno tutte.
+**Slancio**: cinque tacche che rendono più svelti e danno più risorsa; a cinque si corre. I colpi a segno arrivano a tre, le ultime si guadagnano giocando bene. Una zona a terra presa in pieno le spegne tutte.
 **Postura**: élite e boss hanno una barra sotto la vita che cala con gli scarichi; a zero restano **Squilibrati** (storditi e vulnerabili) per qualche secondo.
 
 I **danni nel tempo** rinnovati prima della scadenza conservano fino al 30% del tempo rimasto. Le abilità si sbloccano con il livello (1 e 3 quelle di base; con la Via ai livelli 5, 7, 9, 12 e 15) e si potenziano con i punti abilità e i Tomi della Tecnica.
@@ -214,7 +216,7 @@ Ogni script salva anche un file `.blend` accanto a sé (`tools/blender/`), da ap
 ## Sistemi presenti
 
 - **Regni:** Fenice Vermiglia (sud), Tigre Bianca (ovest) e Drago di Giada (est). Ognuno ha un villaggio fortificato che è zona sicura.
-- **Classi:** Lama, Ombra, Monaco e Mistico. Al livello 5 si sceglie una delle due **Vie** della classe, in modo definitivo: danni, difensore o guaritore.
+- **Classi:** Lama, Ombra, Mietitore e Negromante. Al livello 5 si sceglie una delle due **Vie** della classe (si cambia quando si vuole dal Maestro): danni, difensore o guaritore.
 - **Abilità:** 7-8 per Via, livelli 1-10 con i punti abilità, 11-20 con i Tomi della Tecnica (50% di successo).
 - **Statistiche:** Vitalità, Forza, Destrezza e Intelletto, con 3 punti per livello.
 - **Mostri:** dai lupi del livello 2 ai guerrieri di terracotta, fino al **Generale Senza Volto** (boss, livello 25).

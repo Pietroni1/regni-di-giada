@@ -361,7 +361,8 @@ async function provaVariante(A, id, v, cu, esportate) {
   verifica(A.dg && A.dg.done && A.dg.result && premi && A.dg.forces >= base.forcesNeeded,
     `Prova completata: forze ${A.dg && A.dg.forces}%, sigillo +${A.dg && A.dg.result && A.dg.result.oldKl} → +${A.dg && A.dg.result && A.dg.result.newKl}; pezzi ${pezzi}${A.dg && A.dg.tes ? ` (${rolls} + 1 dello scrigno)` : ` (${rolls})`}`);
   const essenze = 1 + (base.livPremi ? 1 : 0) + (A.dg && A.dg.tes ? 1 : 0);
-  if (A.dg && A.dg.tes) verifica(premi && pezzi <= rolls + 1 && premi.got.includes(`Essenza Celeste x${essenze}`), `lo scrigno aggiunge un premio (un pezzo e un'essenza in più): ${premi && premi.got.join(', ')}`);
+  const sete = premi && premi.got.some(g => /\(Leggendario\)/.test(g)) ? 1 : 0;          // ogni tanto ne esce una in più: l'arma leggendaria di chi aspettava da molto (note/anime.md, la sete)
+  if (A.dg && A.dg.tes) verifica(premi && pezzi <= rolls + 1 + sete && premi.got.includes(`Essenza Celeste x${essenze}`), `lo scrigno aggiunge un premio (un pezzo e un'essenza in più): ${premi && premi.got.join(', ')}`);
   A.controlla = null;
   const fine = A.forse(m => m.t === 'dg_end', 6000);
   A.manda({ t: 'tleave' });

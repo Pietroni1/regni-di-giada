@@ -33,6 +33,8 @@ piccole vanno avanti coi gettoni che avanzano. Chi scrive uno script suo che apr
 | `tools/banco/corpi.sh` | ricostruisce i due corpi dei personaggi in Blender, dati e importazione (~50 s) |
 | `python3 tools/banco/tavola.py out.png 2 0.5 prima.png:prima dopo.png:dopo` | tavola di confronto con le etichette |
 | `PASSO=1 FILM=1 FPS=24 tools/banco/gioco.sh 4100 Kaede cartella "…;ripresa nome 400;…"` | un filmato del gioco vero **col suo suono**, già montato in `cartella/nome.mp4` (server avviato con `PASSO=1`) |
+| `tools/banco/filma.sh 4100 Kaede cartella "…;ripresa nome 90;…"` | lo stesso in un comando solo: accende il server, filma, lo spegne; due riprese sulla stessa porta fanno la fila. Per le armi leggendarie il copione lo scrive `copioni_anime.py` |
+| `python3 tools/banco/riprese.py strisce uscita.jpg film.mp4 …` · `monta uscita.mp4 elenco.txt` · `quadro uscita.jpg elenco.txt` | guardare un filmato a fotogrammi (uno ogni 0,42 s, col tempo sopra), attaccare i pezzi col nome e una riga, fare la tavola delle foto strette sull'azione |
 | `python3 tools/banco/filmato.py out.mp4 nome cartella` | monta in un video i fotogrammi di `ripresa nome N` |
 | `tools/banco/gira.sh soglia nome --schermata=porta "--copione=…"` | un filmato con l'audio da una scena di prova (`gira.sh unisci nome parte1 parte2` attacca i pezzi) |
 
@@ -45,6 +47,18 @@ client che disegna, e i colpi si vedono nell'istante giusto anche col computer p
 tempi. L'altro modo, per due client che riprendono insieme, è rallentare l'orologio del server
 (`SRV_ENV="SIM_VELOCITA=0.055" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100`): va tarato a mano, e se il server corre più del client
 i colpi si vedono in anticipo.
+
+**Combattere dal copione**: `combatti 8` gioca da sé per otto secondi come farebbe chi conosce la sua Via (colpi base, finale quando è preparato, lampi, la tecnica che l'arma leggendaria cambia, il nemico più vicino) e
+`combatti_via 8` lo fa senza fermare il copione, così intanto si fotografa o si riprende (con `fermo` in fondo aspetta chi arriva invece di corrergli incontro). `/pieno`, `/lampo`, `/slancio 5`, `/anima ID`, `/ricarica` e
+`/sgombra` preparano la scena.
+
+**Filmare in fretta** (senza scheda video): un fotogramma a 1280×720 costa circa un secondo nelle Prove e tre o quattro nel mondo aperto, quindi si gira nelle Prove: Rotonda della Cripta (`prova_tp 0 32`), Sala
+delle Incudini nella Forgia (`0 32`), Radura dei Funghi (`-43.5 35`) e Terrazza dei Glicini (`0 99`) nel Giardino. Più riprese in un giro solo: `buio` smette di disegnare mentre si prepara la scena dopo
+(`/uccidi`, `/anima`, `/spawn`), `vedi` ricomincia, `ripresa nome N` prende il pezzo. Prima un giro piccolo (`RIS=480x270 FPS=12`) per le inquadrature: chi sta davanti copre tutto, e chi attacca da lontano vuole
+bersagli fermi (`/spawn fantoccio 1 0.1`) e la visuale un poco di lato (`dietro 0.3`).
+Anche le foto: `ARGS="--cieco=1"`, e attorno a ogni foto `vedi;attendi 0.09;foto nome;buio`: si disegnano tre fotogrammi invece di trecento.
+**Una porta a testa**: `server.sh PORTA` riavvia il server anche se qualcuno ci sta giocando, quindi due riprese sulla stessa porta si tagliano il filo a vicenda, pure se la seconda aspetta ancora il suo turno per disegnare. Il segno:
+un filmato di pochi KB e nel registro «saltata, non si è nel mondo».
 
 **Suoni**: `suoni 1` nel copione scrive nel registro ogni suono di combattimento (quando, quale, quanto forte, da dove); `nastro nome` …
 `nastro` registra quello che si sente in `nome.wav`, anche con `CIECO=1`; in quel caso `SCHEDA=1` usa una scheda audio finta col tempo

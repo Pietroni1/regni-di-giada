@@ -11,6 +11,7 @@ var _posti: Array = []                        # rettangoli dei nomi già scritti
 var _cartelli: Array = []                       # gli oggetti a terra di questo fotogramma: [entità, punto, riquadro, col filo, in mira]
 var _coperti: Array = []                      # rettangoli dei riquadri fissi: lì sotto i nomi svaniscono
 var numeri: Array = []                        # {p: Vector3, t, c: Color, eta, g, lato, l: larghezza}
+var catena := {}                              # gli scoppi che corrono da un nemico all'altro, tutti in un numero: {p, v, n, c, eta: dall'ultimo scoppio}
 
 
 func _init() -> void:
@@ -34,20 +35,41 @@ func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := ""
 				n.p = pos
 				n.eta = minf(n.eta, 0.09)
 				return
-	# i numeri recenti sullo stesso punto si scalano di lato, cinque per fila, così non si coprono
-	var vicini := 0
-	for n in numeri:
-		if n.eta < 0.5 and (n.p as Vector3).distance_to(pos) < 1.5:
-			vicini += 1
 	var t := testo
 	if nudo.is_valid_int() and not nudo.begins_with("+"):
 		t = Pezzi.migliaia(int(nudo)) + ("!" if testo.ends_with("!") else "")
 	var mis := 30 if grande > 1.15 else (18 if grande < 0.9 else 23)
-	var posto := vicini % 5
-	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": Pezzi.larga(t, mis, Stile.titoli()), "chi": chi, "v": int(nudo) if nudo.is_valid_int() else 0,
-			"lato": (((posto + 1) / 2) * (1 if posto % 2 == 0 else -1)) * 50.0, "su": (vicini / 5) * 26.0})
+	var l := Pezzi.larga(t, mis, Stile.titoli())
+	# i numeri recenti sullo stesso punto si mettono uno di qua e uno di là, per quanto sono larghi davvero, tre per fila: non si coprono
+	var fila := 0
+	var vicini: Array = numeri.filter(func(n: Dictionary) -> bool: return n.eta < 0.6 and (n.p as Vector3).distance_to(pos) < 1.5)
+	while vicini.filter(func(n: Dictionary) -> bool: return int(n.get("fila", 0)) == fila).size() >= 3:
+		fila += 1
+	var da := 0.0
+	var a := 0.0
+	var primo := true
+	for n: Dictionary in vicini:
+		if int(n.get("fila", 0)) == fila:
+			da = minf(da, float(n.lato) - float(n.l) * 0.5)
+			a = maxf(a, float(n.lato) + float(n.l) * 0.5)
+			primo = false
+	var lato := 0.0 if primo else (a + l * 0.5 + 9.0 if a <= -da else da - l * 0.5 - 9.0)
+	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": l, "chi": chi, "v": int(nudo) if nudo.is_valid_int() else 0, "lato": lato, "fila": fila, "su": fila * 34.0})
 	if numeri.size() > 60:
 		numeri.pop_front()
+
+
+## Una catena di scoppi in un branco (mano.gd): tutti i colpi in un numero solo, fermo dove è cominciata, che cresce a ogni scoppio; sopra, quanti ne sono saltati.
+## (Uno per colpo erano sessanta cifre una sull'altra.)
+func somma(pos: Vector3, danno: int, quanti: int, colore: Color) -> void:
+	if not Impostazioni.numeri_danno:
+		return
+	if catena.is_empty() or catena.eta > 0.9:
+		catena = {"p": pos, "v": 0, "n": 0, "c": colore, "eta": 0.0}
+	if danno > 0:
+		catena.v += danno
+		catena.eta = 0.0
+	catena.n = maxi(catena.n, quanti)
 
 
 ## L'esperienza guadagnata: più uccisioni in fila si sommano nella stessa scritta, che riparte.
@@ -73,6 +95,10 @@ func _process(dt: float) -> void:
 		numeri[i].eta += dt
 		if numeri[i].eta > 1.1:
 			numeri.remove_at(i)
+	if not catena.is_empty():
+		catena.eta += dt
+		if catena.eta > 1.5:
+			catena = {}
 	queue_redraw()
 
 
@@ -126,6 +152,31 @@ func _draw() -> void:
 		draw_string_outline(Stile.titoli(), Vector2(-n.l * 0.5, 0), n.t, HORIZONTAL_ALIGNMENT_LEFT, -1, n.m, 7, Color(0.02, 0.012, 0.03, a * 0.92))
 		draw_string(Stile.titoli(), Vector2(-n.l * 0.5, 0), n.t, HORIZONTAL_ALIGNMENT_LEFT, -1, n.m, Color(n.c, a))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not catena.is_empty() and int(catena.v) > 0:
+		_somma(cam)
+
+
+func _somma(cam: Camera3D) -> void:
+	var p3: Vector3 = catena.p + Vector3(0, maxf(0.0, catena.eta - 0.5) * 0.7, 0)
+	if cam.is_position_behind(p3):
+		return
+	var p := cam.unproject_position(p3)
+	p = Vector2(clampf(p.x, 160.0, size.x - 160.0), clampf(p.y, 132.0, size.y - 200.0))          # il branco può essere mezzo fuori dallo schermo: il totale no
+	var f := Stile.titoli()
+	var mis := 34 + mini(int(catena.n), 9) * 2                                                    # più ne saltano, più è grosso
+	var a := clampf((1.5 - catena.eta) / 0.5, 0.0, 1.0)
+	var k := 1.0 + 0.28 * pow(maxf(0.0, 1.0 - catena.eta / 0.14), 2.0)
+	var t := Pezzi.migliaia(int(catena.v))
+	var l := Pezzi.larga(t, mis, f)
+	draw_set_transform(p, 0.0, Vector2(k, k))
+	draw_string_outline(f, Vector2(-l * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, 9, Color(0.02, 0.012, 0.03, a * 0.92))
+	draw_string(f, Vector2(-l * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, Color(catena.c, a))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if int(catena.n) >= 3:          # sopra il totale: sotto ci sono i numeri dei colpi, e la coprivano
+		var s := "A CATENA ×%d" % int(catena.n)
+		var q := p + Vector2(-Pezzi.larga(s, 21, f) * 0.5, -mis * 0.86 - 5.0)
+		draw_string_outline(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 7, Color(0.02, 0.012, 0.03, a * 0.92))
+		draw_string(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(1.0, 0.86, 0.46, a))
 
 
 func _figura(e: Entita, d: float, p: Vector2) -> void:

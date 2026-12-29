@@ -867,7 +867,7 @@ export class World {
       }
     }
     this.passoOra(p, t);           // i colpi che arrivano dopo: chi cade e scoppia, le anime (server/mano.js)
-    this.tickAnime(p, t);          // quello che le armi leggendarie hanno acceso (server/anime.js)
+    this.tickPoteri(p, t);         // quello che le armi leggendarie hanno acceso (server/anime.js)
     if (p.dead) return;
     if (p.lumi.length) this.tickLumi(p, t);
     if (p.scie.length) this.tickScie(p, t);

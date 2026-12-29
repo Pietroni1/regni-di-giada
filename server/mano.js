@@ -208,13 +208,14 @@ const metodi = {
   // Si cade, o si cambia Via.
   manoPulisci(p) { p.scoppi = []; p.lampoConta = 0; p.presi = 0; p.maturoOra = 0; p.buffs = p.buffs.filter((b) => !BUFFS[b.id].lampo); },
 
-  // /pieno (Game Master, prove e foto): il colpo finale è pronto al massimo, come lo vuole la Via; i nemici attorno sono carichi.
+  // /pieno (Game Master, prove e foto): il colpo finale è pronto al massimo, come lo vuole la Via; i nemici attorno sono carichi, feriti, o maturi.
   riempi(p) {
     const vicini = this.hostilesAround(p, p.x, p.z, 22);
     p.pts = 5; p.lastCombat = NOW(); p.selfDirty = true;
     for (const e of vicini) {
       this.mettiMarchi(p, e, 5, this.lvlOf(p, 'colpo_rapido') || 1);
       if (p.ch.via === 'salasso') this.ferisci(p, e);
+      if (p.ch.via === 'messe' && e.kind === 'mob' && !e.d.dummy && !e.d.boss && !e.d.stone) { e.hp = Math.min(e.hp, Math.ceil(e.maxHp * 0.28)); this.touch(e); }          // maturi
     }
     this.rialzaGratis(p, 5);
   },

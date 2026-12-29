@@ -235,10 +235,10 @@ const POTERI = {
       p.shield = Math.max(p.shieldUntil > t ? p.shield : 0, p.maxHp * a.scudo / 100);
       p.shieldUntil = Math.max(p.shieldUntil > t ? p.shieldUntil : 0, t + a.dura * 1000);
       p.selfDirty = true;
-      p.specchio = { a: a.id, da: p.id, pieno: p.shield, fino: p.shieldUntil };
+      p.guscio = { a: a.id, da: p.id, pieno: p.shield, fino: p.shieldUntil };
       w.vediAnima(p, a, { f: 'chiude', d: p.id });
     },
-    prima(w, p, a) { if (p.specchio && !((p.cds[a.tec] || 0) > NOW())) w.rompiSpecchio(p); return false; },
+    prima(w, p, a) { if (p.guscio && !((p.cds[a.tec] || 0) > NOW())) w.rompiGuscio(p); return false; },
   },
   // ------------------------------------------------------------ bastoni d'ossa
   fame: {                // le Fauci restano aperte, e chi ci muore si rialza
@@ -292,12 +292,12 @@ const POTERI = {
   osso: {                // la Gabbia va in schegge quando si rompe, quando finisce, o quando se ne mette un'altra
     dopo(w, p, a, c) {
       const q = c.target;
-      q.specchio = { a: a.id, da: p.id, pieno: q.shield, fino: q.shieldUntil };
+      q.guscio = { a: a.id, da: p.id, pieno: q.shield, fino: q.shieldUntil };
       w.vediAnima(p, a, { f: 'chiude', d: q.id });
     },
     prima(w, p, a, tid) {          // rilanciata prima che finisca: quella di prima scoppia
       const c = w.checkSkill(p, SKILLS[a.tec], 1, tid);
-      if (c.target && c.target.specchio && !((p.cds[a.tec] || 0) > NOW())) w.rompiSpecchio(c.target);
+      if (c.target && c.target.guscio && !((p.cds[a.tec] || 0) > NOW())) w.rompiGuscio(c.target);
       return false;
     },
   },
@@ -352,14 +352,14 @@ const metodi = {
     this.vediAnima(chi, ANIME.ciliegio, { f: 'petalo', d: src.id, da: p.id });
     this.mettiMarchi(chi, src, ANIME.ciliegio.marca, 1);
   },
-  tickAnime(p, t) {
-    if (p.specchio && (t >= p.specchio.fino || p.shield <= 0)) this.rompiSpecchio(p);
+  tickPoteri(p, t) {
+    if (p.guscio && (t >= p.guscio.fino || p.shield <= 0)) this.rompiGuscio(p);
     const a = this.anima(p);
     if (a && POTERI[a.id].giro) POTERI[a.id].giro(this, p, a, t);
   },
   // Cambiata l'arma, caduti, portati altrove: quello che era acceso si spegne.
   spegniAnime(p) {
-    p.acceso = {}; p.ciliegio = null; p.specchio = null;
+    p.acceso = {}; p.ciliegio = null; p.guscio = null;
     this.fx(p, { k: 'anima', s: p.id, a: '', f: 'via' });
   },
 
@@ -386,9 +386,9 @@ const metodi = {
     if (this.canAttack(p, e)) this.applyDot(p, e, { id: 'ferita', dot: SKILLS.vena_aperta.dot }, lvl || this.lvlOf(p, 'vena_aperta') || 1, 0, p.atk, p.dmgPct);
   },
   // Lo scudo di cristalli (Sangue Freddo) o la Gabbia d'Ossa (Osso Duro) vanno in schegge addosso a chi sta attorno a chi li portava.
-  rompiSpecchio(q) {
-    const s = q.specchio, a = ANIME[s.a], chi = this.ents.get(s.da), fermato = Math.max(0, s.pieno - Math.max(0, q.shield));
-    q.specchio = null; q.shield = 0; q.selfDirty = true;
+  rompiGuscio(q) {
+    const s = q.guscio, a = ANIME[s.a], chi = this.ents.get(s.da), fermato = Math.max(0, s.pieno - Math.max(0, q.shield));
+    q.guscio = null; q.shield = 0; q.selfDirty = true;
     if (!chi || !chi.online || chi.dead) return;
     this.vediAnima(chi, a, { f: 'rompe', d: q.id, x: r1(q.x), z: r1(q.z), r: a.raggio, ms: 140 });
     this.scoppia(chi, 140, () => this.inLotta(chi, q.x, q.z, a.raggio, 12).forEach((e, i) => {
@@ -454,7 +454,7 @@ const metodi = {
       p.ch.tael = Math.max(p.ch.tael, 200000); this.addItem(p, TRAVASO.mat, 4); p.selfDirty = true;
       return this.sys(p, 'Due armi leggendarie nella borsa: portale dal fabbro.');
     }
-    if (q === 'muta') { if (s) { s.r = 4; delete s.an; } this.spegniAnime(p); this.rivesti(p); return this.sys(p, 'Arma leggendaria, ma senza anima: per misurare quanto conta (tools/sim/anime.mjs).'); }
+    if (q === 'muta') { if (s) { s.r = 4; delete s.an; } this.spegniAnime(p); this.rivesti(p); return this.sys(p, 'Arma leggendaria, ma senza anima: per misurare quanto conta (tools/sim/confronta.mjs).'); }
     if (q === 'nessuna') { if (s) { delete s.an; s.r = Math.min(s.r || 0, 3); } this.spegniAnime(p); this.rivesti(p); return this.sys(p, 'L\'arma non ha più un\'anima (e non è più leggendaria).'); }
     const a = sue.find((x) => x.id === q) || sue.find((x) => x.nome.toLowerCase().includes(q));
     if (!a) return this.sys(p, 'Quest\'anima non è della tua classe. Scrivi /anima per l\'elenco.');

@@ -266,9 +266,9 @@ console.log('Le falci');
 {
   const A = ANIME.gelo, p = eroe('salasso', 'gelo'), a = mostro(0, 3, { contro: p }), l = mostro(2, 4);
   p.hp = p.maxHp * 0.3; usa(p, 'patto_sangue');
-  verifica('Sangue Freddo: lo scudo c\'è anche quando non avanza niente', vicino(p.shield, p.maxHp * A.scudo / 100, 2) && !!p.specchio);
+  verifica('Sangue Freddo: lo scudo c\'è anche quando non avanza niente', vicino(p.shield, p.maxHp * A.scudo / 100, 2) && !!p.guscio);
   p.shield = 0; passa(p, 400);
-  verifica('… rotto, i cristalli feriscono chi sta attorno', colpi(p, 'gelo', a).length === 1 && mondo.sanguina(p, a) && !perso(l) && !p.specchio);
+  verifica('… rotto, i cristalli feriscono chi sta attorno', colpi(p, 'gelo', a).length === 1 && mondo.sanguina(p, a) && !perso(l) && !p.guscio);
   p.msg.length = 0; usa(p, 'patto_sangue'); passa(p, A.dura * 1000 + 300);
   verifica('… e anche se finisce da solo', colpi(p, 'gelo', a).length === 1);
   via(p); via_mostri();
@@ -315,8 +315,8 @@ console.log('I bastoni d\'ossa');
   mondo.updatePlayer(q, adesso, false, 0.005); passa(p, 300);
   verifica('Osso Duro: rotta la Gabbia, le schegge feriscono e legano chi sta attorno', colpi(p, 'osso', a).length === 1 && mondo.marchiDi(a, p) === 1 && !perso(l));
   verifica('… e a chi la portava torna in vita una parte di quello che ha fermato', vicino(q.hp - h, pieno * A.resa / 100 * (1 + p.healPct / 100), pieno * 0.05), `${Math.round(q.hp - h)} su ${pieno}`);
-  p.msg.length = 0; usa(p, 'gabbia_ossa', q); const prima = q.specchio; pronto(p); mondo.onSkill(p, 'gabbia_ossa', q.id); passa(p, 300);
-  verifica('… rilanciata prima che finisca, scoppia quella di prima', q.specchio !== prima && colpi(p, 'osso', a).length === 1 && q.shield > 0);
+  p.msg.length = 0; usa(p, 'gabbia_ossa', q); const prima = q.guscio; pronto(p); mondo.onSkill(p, 'gabbia_ossa', q.id); passa(p, 300);
+  verifica('… rilanciata prima che finisca, scoppia quella di prima', q.guscio !== prima && colpi(p, 'osso', a).length === 1 && q.shield > 0);
   via(p); via(q); via_mostri();
 }
 
@@ -333,5 +333,23 @@ console.log('Chi non la sente');
 
 Date.now = veraOra; Math.random = veroCaso;
 fs.rmSync(cartella, { recursive: true, force: true });
+// I moduli del server si montano tutti sulla stessa classe: due metodi con lo stesso nome e il secondo copre il primo, in silenzio (era successo coi raid: tickAnime, rompiSpecchio).
+{
+  const src = fs.readFileSync(new URL('../../server/world.js', import.meta.url), 'utf8'), di = {};
+  const VOLUTI = ['canAttack', 'mitigate', 'alleato'];          // mappe.js e incursioni.js ci mettono davanti una regola loro, e poi chiamano quello di prima
+  for (const m of new Set([...src.matchAll(/^ {2}(?:async )?([a-zA-Z_]\w*)\(.*\) \{/gm)].map((q) => q[1]))) di[m] = ['world'];
+  for (const [, nome] of new Set([...src.matchAll(/import \{[^}]*installa\w+[^}]*\} from '\.\/(\w+)\.js'/g)])) {
+    const mod = await import(new URL(`../../server/${nome}.js`, import.meta.url));
+    for (const [k, installa] of Object.entries(mod)) {
+      if (!k.startsWith('installa')) continue;
+      class Finto {}
+      installa(Finto);
+      for (const q of Object.getOwnPropertyNames(Finto.prototype)) if (q !== 'constructor') (di[q] ||= []).push(nome);
+    }
+  }
+  const doppi = Object.entries(di).filter(([k, l]) => l.length > 1 && !VOLUTI.includes(k));
+  verifica('nessun modulo del server copre un metodo di un altro', Object.keys(di).length > 200 && !doppi.length, doppi.map(([k, l]) => `${k}: ${l.join(' e ')}`).join(' · '));
+}
+
 console.log(`\n${fatte - fallite}/${fatte} verifiche passate`);
 process.exit(fallite ? 1 : 0);

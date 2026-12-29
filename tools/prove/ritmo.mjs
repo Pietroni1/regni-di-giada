@@ -143,7 +143,8 @@ function ripeti(cls, wt, sid, fretta, viaPg, giri = 30, caso = 0.999) {
   for (let i = 0; i < giri; i++) {
     senzaTacche(p);
     const pronta = SKILLS[sid].sup ? 0 : adesso + 600000;          // la Suprema: ancora lontana, per vedere quanto si avvicina
-    p.res = p.rmax; p.pts = 0; p.cds = {}; p.buffs = []; p.supAt = pronta; p.hp = 1;
+    p.res = p.rmax; p.pts = SKILLS[sid].finale && viaPg ? 5 : 0; p.cds = {};          // (il finale di una Via va preparato: a vuoto rimbalza e tarda, note/mano.md)
+    p.buffs = []; p.supAt = pronta; p.hp = 1;
     // il fantoccio torna ogni volta come nuovo: Marchi, veleni e soprattutto lo Squilibrio cambierebbero il danno
     Object.assign(fantoccio, { marchi: {}, dots: [], post: fantoccio.postMax, squil: false, squilUntil: 0 });
     const t0 = adesso;
