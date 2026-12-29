@@ -98,7 +98,7 @@ func spiega(che: String) -> void:
 	match che:
 		"vuoto":
 			if PREPARA.has(via):
-				gioco.hud.riga_chat("A vuoto: il colpo finale non era pronto. Lo dicono le cinque tacche sul suo tasto: contano %s." % PREPARA[via], Hud.ORO)
+				gioco.hud.riga_chat("A vuoto: il colpo finale non era pronto. Lo dicono le cinque tacche sul suo tasto (%s)." % PREPARA[via], Hud.ORO)
 		"botta": gioco.hud.riga_chat("Un segno a terra preso in pieno: hai perso tutto lo Slancio. Esci prima che scoppi.", Hud.ORO)
 		"lampo":
 			var b: Dictionary = Dati.BUFFS.get(lampo, {})
