@@ -88,6 +88,9 @@ L'obiettivo: da sei a dodici su uno per quelle da duello, da dieci a venti su ci
 - I colori scritti nei vertici arrivano allo shader così come sono: vanno elevati a 2,2, sennò il rosso dell'acero diventa giallo.
 - `CPUParticles3D` non fa rotolare le mesh: ci pensa `fx_pieno` con `rotola`, dall'angolo e dall'età che stanno in `INSTANCE_CUSTOM`.
 - Chi cambia `makeEquip` o aggiunge un modo di dare armi passi la Via di chi le riceve, sennò può uscire un'anima che tace.
+- **Le misure si decidono da dove si gioca**, non dal banco: l'obiettivo sta a otto o nove metri dalla schiena e i nemici altri sei più in là. Quello che al banco sembrava giusto nel filmato era un filo: i macigni parevano ciottoli
+  (raddoppiati, e a 2,3 metri invece che a 1,8), le frecce piantate si riducevano alle foglie (aste più grosse di due volte e mezza e accese), l'airone un gabbiano lontano (vola grande e rimpicciolisce tornando in mano), il Dardo che
+  rimbalza un cristallo celeste su un prato blu (adesso è un sasso d'oro, e gli archi restano nell'aria sei decimi). Ciò che passa davanti all'obiettivo sta basso, sotto la schiena di chi gioca.
 
 ## Mai verificato
 - Nessuno l'ha giocato con le mani: né se la sete ha il ritmo giusto, né se la Fornace ripremuta viene naturale.
