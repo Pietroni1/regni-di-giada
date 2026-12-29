@@ -1433,7 +1433,7 @@ static func _ultima(fx: Effetti, s: Entita, d: Entita, m: Dictionary, P: Array, 
 				var n := Stella.new()
 				n.sotto = d
 				n.peso = peso
-				_accendi(fx, k, n, P, 40.0, d.cima() + Vector3(0, 1.2, 0)))
+				_accendi(fx, k, n, P, float(m.get("dur", 40000)) / 1000.0, d.cima() + Vector3(0, 1.2, 0)))
 
 
 class Stella:

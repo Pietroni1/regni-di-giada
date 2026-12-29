@@ -286,6 +286,8 @@ console.log('I bastoni');
   for (let i = 0; i < 3; i++) giudizio(4);
   const v = colpi(p, 'ultima', a).map((m) => m.v / uno(p));
   verifica('Ultima a Cadere: una Stella resta appesa, e a ogni Giudizio pieno cade più pesante, fino a tre volte', una === 1 && !niente && v.length === 3 && [1, 2, 3].every((k, i) => vicino(v[i], A.mult * k, 0.06)) && mondo.segniDi(a, p) === 1, peso());
+  passa(p, A.dur * 1000 + 100); a.segni = {}; p.msg.length = 0; giudizio(5);
+  verifica('… dopo quaranta secondi se n\'è andata da sola', !colpi(p, 'ultima', a).length && a.ultima.peso === 1);
   p.msg.length = 0; giudizio(2);
   verifica('… se le Stelle non erano cinque cade lei, e si ricomincia', colpi(p, 'ultima', a).length === 1 && mondo.segniDi(a, p) === 0 && !a.ultima, peso());
   via(p); via_mostri();

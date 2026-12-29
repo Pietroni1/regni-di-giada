@@ -106,7 +106,7 @@ export const ANIME = {
     nome: 'Ultima a Cadere', cls: 'mistico', via: 'tempesta', wt: ['staff'], tec: 'giudizio_cielo', per: 'duelli',
     desc: 'Quando il Giudizio del Cielo fa cadere cinque Stelle, una resta appesa al bersaglio e cresce. Al Giudizio dopo cade per ultima, più pesante, e ne resta un\'altra ancora più grande: tre volte. Se le Stelle non erano cinque cade lei, e si ricomincia.',
     storia: 'Le altre la chiamano testarda. Lei le guarda, da sopra.',
-    restano: 1, mult: 0.42, grande: 3, fra: 620,
+    restano: 1, mult: 0.42, grande: 3, fra: 620, dur: 40,
   },
   ciliegio: {
     nome: 'Ciliegio Ostinato', cls: 'mistico', via: 'benedizione', wt: ['staff'], tec: 'tocco_curativo', per: 'cura',

@@ -77,7 +77,7 @@ L'obiettivo: da sei a dodici su uno per quelle da duello, da dieci a venti su ci
 ## Provarla
 - In gioco: «Prova tutto» (G) → «Armi leggendarie»: un clic la mette in mano (cambia anche la Via, se serve). GM: `/anima` elenca quelle della classe, `/anima luna`, `/anima nessuna`, `/anima muta` (leggendaria senza anima, per
   misurare). `/anima borsa` e `/presso fabbro` per il travaso, `/pioggia 4` ne butta a terra.
-- `node tools/prove/anime.mjs` (61 verifiche, 3 s, senza server): dati, oggetti, sete, travaso, ogni potere con l'orologio finto.
+- `node tools/prove/anime.mjs` (62 verifiche, 3 s, senza server): dati, oggetti, sete, travaso, ogni potere con l'orologio finto.
 - Da vicino, senza server: `scena.sh prova_fx nome --classe=mistico --lista=anima@luna,anima@ultima --t=1.5,3 --bersagli=4`; con `--antico=1 --x=4000 --z=4033` nella Cripta. L'interfaccia: `prova_hud` con `--anima=chiodo` e le
   finestre `arma`, `arma_muta`, `tecnica`, `nome`, `travaso`.
 - Nel copione `combatti 8` usa da sé anche la tecnica che l'arma cambia; con `tecniche 1` il registro scrive `ANIMA id fase`.

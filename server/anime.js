@@ -231,12 +231,12 @@ const POTERI = {
     },
   },
   ultima: {              // una Stella resta appesa, e pesa sempre di più
-    dopo(w, p, a, c) {
-      const e = c.target, era = e.ultima && e.ultima.da === p.id ? e.ultima.peso : 0, piena = c.fin.n >= SEGNI.max;
+    dopo(w, p, a, c, t) {
+      const e = c.target, era = e.ultima && e.ultima.da === p.id && t < e.ultima.fino ? e.ultima.peso : 0, piena = c.fin.n >= SEGNI.max;
       if (!era && !piena) return;
       const peso = piena && !c.caduto ? Math.min(a.grande, era + 1) : 0;
-      e.ultima = peso ? { da: p.id, peso } : null;
-      w.vediAnima(p, a, { d: e.id, era, peso, ms: a.fra });
+      e.ultima = peso ? { da: p.id, peso, fino: t + a.dur * 1000 } : null;
+      w.vediAnima(p, a, { d: e.id, era, peso, ms: a.fra, dur: a.dur * 1000 });
       if (era) w.scoppia(p, a.fra, () => w.colpoAnima(p, e, a, a.mult * era));
       if (peso) w.scoppia(p, a.fra + 60, () => { if (w.canAttack(p, e)) w.mettiSegni(p, e, a.restano, 1); });
     },
@@ -258,7 +258,7 @@ const POTERI = {
     },
     prima(w, p, a, tid) {          // rilanciato prima che finisca: quello di prima scoppia
       const sk = SKILLS[a.tec], c = w.checkSkill(p, sk, 1, tid);
-      if (c.target && c.target.specchio && !((p.cds[a.tec] || 0) > NOW())) w.rompiSpecchio(c.target);
+      if (c.target && c.target.specchio && !((p.cds[a.tec] || 0) > NOW())) w.rompiSpecchio(c.target);          // lo Scudo è fuori dal tempo globale: quello nuovo arriva subito
       return false;
     },
   },
