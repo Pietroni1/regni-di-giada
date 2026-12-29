@@ -32,6 +32,7 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /barcolla         come se un colpo grosso ti avesse preso in pieno
 /anima            le armi leggendarie della tua classe, e che tecnica cambia ognuna
 /ricarica         tutte le tecniche pronte subito, risorsa piena
+/sgombra          via tutti quelli chiamati con /spawn, fantocci compresi
 /anima luna       te la mette in mano (cambia anche la Via, se serve); /anima nessuna la toglie
 /anima borsa      due armi leggendarie nella borsa, per provare il travaso dal fabbro
 

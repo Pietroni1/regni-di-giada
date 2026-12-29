@@ -2533,8 +2533,13 @@ export class World {
         if (!MOBS[ty]) return sys('Mostro inesistente. Scrivi /mobs per la lista.');
         // terzo parametro facoltativo: raggio della dispersione (predefinito 5), usato da tools/sim per gruppi compatti
         const n = clamp(parseInt(a[1], 10) || 1, 1, 30), rg = clamp(parseFloat(a[2]) || 5, 0.05, 30);
-        for (let i = 0; i < n; i++) this.spawnMob(ty, p.x + rand(-rg, rg), p.z + rand(-rg, rg), null, true);
+        for (let i = 0; i < n; i++) this.spawnMob(ty, p.x + rand(-rg, rg), p.z + rand(-rg, rg), null, true).chiamato = true;
         return;
+      }
+      case 'sgombra': {                                                          // toglie chi è stato chiamato con /spawn, fantocci compresi, entro 80 metri
+        const via = [...this.ents.values()].filter((e) => e.chiamato && dist(e, p) < 80);
+        for (const e of via) this.remove(e);
+        return sys(via.length ? `Via: ${via.length}.` : 'Qui non c\'è nessuno chiamato con /spawn.');
       }
       case 'heal': p.hp = p.maxHp; if (p.rtype !== 'ira') p.res = p.rmax; p.selfDirty = true; this.touch(p); return;
       case 'risorsa': p.res = p.rmax; p.selfDirty = true; return;

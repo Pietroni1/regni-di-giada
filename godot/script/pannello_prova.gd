@@ -44,7 +44,7 @@ const PAGINE := [
 		["Arena del Loto Cremisi", "Ventiquattro petali di pietra attorno agli spalti. Per duellare serve un altro giocatore: vedi «In compagnia».", [["Portami lì", "/tp arena"]]],
 	]],
 	["I nemici", "obelisco", [
-		["Fantocci", "Non cadono e non rispondono: per provare le tecniche. {contatore} mostra quanto fai male.", [["Tre fantocci qui", "/spawn fantoccio 3 3"]]],
+		["Fantocci", "Non cadono e non rispondono: per provare le tecniche. {contatore} mostra quanto fai male.", [["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Via tutti", "/sgombra"]]],
 		["I segni e l'esplosione", "Colpisci, e guarda i segni addosso al nemico. A cinque il tasto del colpo finale si accende: premilo. Poi prova a premerlo subito, senza segni.",
 			[["Un fantoccio qui", "/spawn fantoccio 1 1"], ["Tre insieme", "/spawn fantoccio 3 3"], ["Segna tutti", "/segni"], ["Accendi il lampo", "/lampo"], ["Slancio pieno", "/slancio 5"], ["Barcolla", "/barcolla"]]],
 		["Un branco che salta in aria", "Segnalo tutto coi colpi ad area, poi un colpo finale. Chi muore segnato scoppia addosso agli altri.",
@@ -193,7 +193,7 @@ func _mostra(i: int) -> void:
 ## Ogni arma leggendaria della classe: chi è, che cosa cambia, e un clic per averla in mano con qualcuno da colpire.
 func _anime() -> Array:
 	var voci := [["Un'arma, un'anima", "Ogni arma leggendaria ha un nome suo e cambia una tecnica: il suo tasto ha l'orlo arancio. Qui si impugna quella che si vuole provare (se serve cambia anche la Via). Dal fabbro un'anima si travasa in un'altra arma.",
-			[["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Un branco", "/spawn soldato_terracotta 8 3"], ["Non posso cadere", "/immortale"], ["Segna tutti", "/segni"], ["Tecniche pronte", "/ricarica"], ["Senza anima", "/anima nessuna"], ["Travaso dal fabbro", "/anima borsa;/presso fabbro"]]]]
+			[["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Un branco", "/spawn soldato_terracotta 8 3"], ["Non posso cadere", "/immortale"], ["Segna tutti", "/segni"], ["Tecniche pronte", "/ricarica"], ["Via tutti", "/sgombra"], ["Senza anima", "/anima nessuna"], ["Travaso dal fabbro", "/anima borsa;/presso fabbro"]]]]
 	for id: String in Dati.gioco.ANIME:
 		var a: Dictionary = Dati.gioco.ANIME[id]
 		if String(a.cls) == gioco.classe:
