@@ -84,6 +84,9 @@ export class Mano {
   }
 }
 
+// Con certe anime (shared/anime.js) si preme altro: col Dardo che rimbalza, in un branco conviene lui.
+export const TASTI_ANIMA = { sasso: { f2: 'dardo_luce' } };
+
 // I tasti di ogni Via, per i bot. `lampoSu`: quale tecnica accende il lampo ('base' = il colpo base che si sta usando); senza, il finale.
 export const TASTI = {
   fulmine: { f1: 'squarcio', f2: 'fendente', fin: 'lama_tuono', lampo: 'scintilla' },

@@ -93,7 +93,7 @@ const metodi = {
         for (const slot of ['weapon', 'head', 'body', 'feet']) {
           const era = p.ch.equip[slot];
           if (!liv && (slot === 'body' || slot === 'head')) { p.ch.equip[slot] = null; continue; }
-          p.ch.equip[slot] = this.pezzoNuovo(migliore(slot, liv || 1, slot === 'weapon' ? armaDi(p.cls, p.ch.via) : null), era ? era.r : 4, era ? era.up : 0);
+          p.ch.equip[slot] = this.pezzoNuovo(migliore(slot, liv || 1, slot === 'weapon' ? armaDi(p.cls, p.ch.via) : null), era ? era.r : 4, era ? era.up : 0, p.ch.via);
         }
         this.rivesti(p);
         this.sys(p, `Addosso hai il grado ${g} della tua classe.`);
@@ -119,7 +119,7 @@ const metodi = {
         cose.filter(Boolean).forEach((id, i) => {
           const ang = i / cose.length * Math.PI * 2, x = p.x + Math.cos(ang) * 4.5, z = p.z + Math.sin(ang) * 4.5;
           if (ITEMS[id].stack) this.dropInstance({ id, n: 1, up: 0 }, x, z, p.id);
-          else this.dropInstance(this.pezzoNuovo(id, r < 0 ? i % 5 : r), x, z, p.id);
+          else this.dropInstance(this.pezzoNuovo(id, r < 0 ? i % 5 : r, 0, p.ch.via), x, z, p.id);
         });
         return true;
       }
@@ -155,7 +155,7 @@ const metodi = {
         if (libero < 0) { pieni++; continue; }
         ch.inv[libero] = era;
       }
-      ch.equip[slot] = this.pezzoNuovo(id, 4, livello >= 50 ? 13 : 9);
+      ch.equip[slot] = this.pezzoNuovo(id, 4, livello >= 50 ? 13 : 9, ch.via);
     }
     if (livello >= HORSE.minLevel) ch.horse = { lvl: Math.max(ch.horse ? ch.horse.lvl : 1, livello >= 50 ? HORSE.maxLevel : 10), exp: 0 };
     ch.tael = Math.max(ch.tael, 1000000);
@@ -212,7 +212,7 @@ const metodi = {
 };
 
 export function installaProvaTutto(World, makeEquip) {
-  Object.assign(World.prototype, metodi, { pezzoNuovo: (id, r, up = 0) => makeEquip(id, r, up) });
+  Object.assign(World.prototype, metodi, { pezzoNuovo: (id, r, up = 0, via = null) => makeEquip(id, r, up, via) });
 }
 
 /** I personaggi già cresciuti della copia da provare (config `personaggiPronti`): si aggiungono una volta sola a un account,
@@ -236,7 +236,7 @@ export function mettiPersonaggiPronti(db, utente, chi, newCharacter, makeEquip) 
     c.statPts = (v.livello - 1) * 3; spendiPunti(c);
     c.skillPts = 0;
     for (const id of tecnicheDi(v.cls, v.via, v.livello)) c.skills[id] = 20;
-    for (const slot of ['weapon', 'head', 'body', 'feet']) c.equip[slot] = makeEquip(migliore(slot, v.livello, slot === 'weapon' ? armaDi(v.cls, v.via) : null), 4, v.up);
+    for (const slot of ['weapon', 'head', 'body', 'feet']) c.equip[slot] = makeEquip(migliore(slot, v.livello, slot === 'weapon' ? armaDi(v.cls, v.via) : null), 4, v.up, v.via);
     c.horse = { lvl: HORSE.maxLevel, exp: 0 };
     c.tael = 1000000;
     c.inv.fill(null);

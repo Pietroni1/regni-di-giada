@@ -40,7 +40,7 @@ import { performance } from 'node:perf_hooks';
 import WebSocket from 'ws';
 import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, MOBS, SUPREMA, STAT_MAX, supremaOf, expToNext, equipSlotOf } from '../../shared/data.js';
 import { KINGDOMS, CENTER } from '../../shared/world.js';
-import { Mano, MANI, TASTI } from './mano.mjs';
+import { Mano, MANI, TASTI, TASTI_ANIMA } from './mano.mjs';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const RADICE = path.resolve(QUI, '..', '..');
@@ -73,6 +73,7 @@ function leggiOpzioni(argv) {
       case '--livello': o.livello = Math.max(1, parseInt(v(), 10) || 0); break;
       case '--bonus-livello': o.bonus = Math.max(0, parseInt(v(), 10) || 0); break;
       case '--ripeti': o.ripeti = Math.max(1, parseInt(v(), 10) || 1); break;
+      case '--anima': o.anima = v(); break;   // arma leggendaria con quell'anima, o `muta` (shared/anime.js)
       case '--mano': o.mano = v(); if (!MANI[o.mano]) { console.error(`Mano sconosciuta. Ci sono: ${Object.keys(MANI).join(', ')}`); process.exit(1); } break;   // quanto è bravo il bot
       case '--paralleli': o.paralleli = Math.max(1, Math.min(2, parseInt(v(), 10) || 1)); break;
       case '--json': o.json = v(); break;
@@ -172,7 +173,7 @@ class Bot {
     this.livello = (opt.livello || this.zona.livello) + opt.bonus;
     this.cls = VIE[via].cls;
     this.rot = ROTAZIONI[via];
-    this.tasti = TASTI[via];
+    this.tasti = { ...TASTI[via], ...TASTI_ANIMA[opt.anima] };
     this.sup = (supremaOf(this.cls) || {}).id || null;
     this.p0 = performance.now();
     this.me = null; this.id = 0; this.pos = { x: 0, z: 0 };
@@ -345,6 +346,7 @@ class Bot {
       await this.attendi(`equipaggiamento di ${id}`, () => Object.values(this.eq).some((s) => s && s.id === id));
     }
     this.arma = pezzi[0];
+    if (this.opt.anima) { this.chat('/anima ' + this.opt.anima); await this.attendi('/anima', () => this.eq.weapon && this.eq.weapon.r === 4 && (this.opt.anima === 'muta' ? !this.eq.weapon.an : this.eq.weapon.an === this.opt.anima)); }
     // punti statistica: due al valore primario, uno alla vitalità (il difensore al contrario)
     const prim = c.primary === 'dex' ? 'dex' : c.primary === 'int' ? 'int' : 'str';
     let n = this.me.sp;

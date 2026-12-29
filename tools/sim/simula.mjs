@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import WebSocket from 'ws';
 import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, SUPREMA, STAT_MAX, supremaOf } from '../../shared/data.js';
-import { Mano, MANI, TASTI } from './mano.mjs';
+import { Mano, MANI, TASTI, TASTI_ANIMA } from './mano.mjs';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const RADICE = path.resolve(QUI, '..', '..');
@@ -51,6 +51,7 @@ function leggiOpzioni(argv) {
       case '--porta': PORTA_FISSA = parseInt(v(), 10) || 0; break;
       case '--vitalita': o.vitalita = Math.max(0, Math.min(1, parseFloat(v()))); break;
       case '--par': for (const kv of v().split(',')) { const [k, x] = kv.split('='); o.par[k] = Number(x); } break;   // prove sulle soglie della rotazione
+      case '--anima': o.anima = v(); break;   // l'arma diventa leggendaria con quell'anima; `muta` = leggendaria senza (shared/anime.js)
       case '--mano': o.mano = v(); break;   // quanto è bravo il bot (tools/sim/mano.mjs)
       case '--radura': o.radura = v().split(',').map(Number); break;
       case '--aiuto': case '-h': case '--help':
@@ -140,7 +141,7 @@ class Bot {
     this.via = via; this.opt = opt; this.porta = porta;
     this.cls = VIE[via].cls;
     this.rot = ROTAZIONI[via];
-    this.tasti = TASTI[via];
+    this.tasti = { ...TASTI[via], ...TASTI_ANIMA[opt.anima] };
     this.sup = (supremaOf(this.cls) || {}).id || null;
     this.p0 = performance.now();
     this.me = null; this.id = 0; this.pos = { x: 0, z: 0 }; this.casa = null;
@@ -316,6 +317,7 @@ class Bot {
       await this.attendi("equipaggiamento dell'arma", () => this.eq.weapon && this.eq.weapon.id === arma);
     }
     this.arma = arma;
+    if (o.anima) { this.chat('/anima ' + o.anima); await this.attendi('/anima', () => this.eq.weapon && this.eq.weapon.r === 4 && (o.anima === 'muta' ? !this.eq.weapon.an : this.eq.weapon.an === o.anima)); }
     // punti statistica: due al valore primario e uno alla vitalità (il difensore al contrario; --vitalita cambia la quota per tutti)
     const prim = c.primary === 'dex' ? 'dex' : c.primary === 'int' ? 'int' : 'str';
     let n = this.me.sp;

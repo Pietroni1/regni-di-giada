@@ -22,6 +22,7 @@ import { installaCielo } from './cielo.js';
 import { installaLuoghi } from './luoghi.js';
 import { installaMischia } from './mischia.js';
 import { installaSegni } from './segni.js';
+import { installaAnime, haAnima, scegliAnima, nomeDi, colNome } from './anime.js';
 import { installaProvaTutto } from './provatutto.js';
 
 const VIEW = 105;
@@ -71,10 +72,11 @@ function rollBonuses(slot, tier, count, exclude) {
   return pool.slice(0, Math.max(0, count)).map(k => [k, rollValue(k, tier)]);
 }
 
-export function makeEquip(id, r = 0, up = 0) {
+// `via`: la Via di chi l'ha guadagnato, perché l'anima di un'arma leggendaria gli parli (server/anime.js)
+export function makeEquip(id, r = 0, up = 0, via = null) {
   const it = ITEMS[id];
   r = Math.max(0, Math.min(4, r | 0));
-  return { id, n: 1, up, r, b: rollBonuses(equipSlotOf(it), it.tier || 1, RARITIES[r].bonuses, []), s: Array(RARITIES[r].sockets).fill(null), fs: 0 };
+  return { id, n: 1, up, r, b: rollBonuses(equipSlotOf(it), it.tier || 1, RARITIES[r].bonuses, []), s: Array(RARITIES[r].sockets).fill(null), fs: 0, ...(haAnima(it, r) ? { an: scegliAnima(it.wt, via) } : {}) };
 }
 
 function normalizeEquip(s) {
@@ -397,7 +399,7 @@ export class World {
       kind: 'player', sess, ch, name: ch.name, cls: ch.cls, kingdom: ch.kingdom, lvl: ch.lvl,
       x: ch.x, z: ch.z, r: 0, hp: ch.hp, buffs: [], hots: [], dots: [], debuffs: [], cds: {},
       rtype: CLASSES[ch.cls].res, res: 0, rmax: 100, gcdUntil: 0, casting: null,
-      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioUntil: 0, coda: null, scoppi: [], lumi: [], lampoConta: 0, presi: 0, sup: 0, waves: [], scie: [],
+      shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioUntil: 0, coda: null, scoppi: [], lumi: [], lampoConta: 0, presi: 0, sup: 0, waves: [], scie: [], poteri: {},
       serie: 0, serieUntil: 0,
       nextAttack: 0, dead: false, known: new Map(), knownVis: new Map(), stunUntil: 0, slowUntil: 0,
       lastMoveAt: NOW(), lastCombat: 0, selfDirty: true, invDirty: true, resDirty: false, gm: !!sess.gm, online: true,
@@ -405,6 +407,7 @@ export class World {
     };
     this.add(p);
     this.players.add(p);
+    this.destaAnima(p);            // un'arma leggendaria di prima che ci fossero le anime (server/anime.js)
     this.recalc(p);
     this.autoQuickbar(p, false);   // chi ha già una Via trova subito il suo finale nella barra
     const R = RESOURCES[p.rtype];
@@ -613,7 +616,7 @@ export class World {
       case 'player': {
         const eq = e.ch.equip;
         return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', asp: e.ch.asp || null, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
-          w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0,
+          w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0, wa: (eq.weapon && eq.weapon.an) || null,
           b: eq.body ? eq.body.id : null, bu: eq.body ? eq.body.up : 0, br: eq.body ? eq.body.r || 0 : 0, h: eq.head ? eq.head.id : null, f: eq.feet ? eq.feet.id : null,
           gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
       }
@@ -624,7 +627,7 @@ export class World {
         return o;
       }
       case 'npc': { const o = { ...base, k: 'n', role: e.role, kd: e.kingdom, n: e.name }; if (e.st != null) o.st = e.st; if (e.tg) o.tg = e.tg; return o; }   // st: stato dei punti dei luoghi (fuochi, bracieri)
-      case 'drop': return { ...base, k: 'd', it: e.item.id, n: e.item.n, up: e.item.up, r: e.item.r || 0, own: e.owner, op: e.ownerParty || 0 };
+      case 'drop': return { ...base, k: 'd', it: e.item.id, n: e.item.n, up: e.item.up, r: e.item.r || 0, ...(e.item.an ? { an: e.item.an } : {}), own: e.owner, op: e.ownerParty || 0 };
     }
     return base;
   }
@@ -754,6 +757,8 @@ export class World {
       this.recalc(p); p.vis++; this.touch(p);
     }
     this.passoOra(p, t);   // gli scoppi che toccano adesso, il lancio che finisce, la tecnica in coda (server/segni.js)
+    this.tickAnime(p, t);  // quello che le anime hanno acceso (server/anime.js)
+    if (p.dead) return;
     if (p.lumi.length) this.tickLumi(p, t);
     // ondate delle Tecniche Supreme
     if (p.waves.length && p.waves[0].at <= t) {
@@ -1065,7 +1070,7 @@ export class World {
     if (m.ab) ev.ab = m.ab;
     this.fx(tgt, ev);
     this.applyDamage(tgt, m.dmg, src, opts.threat || 1);
-    if (tgt.kind === 'player' && !tgt.dead) { this.provaLampo(tgt, 'preso', !!opts.grosso || m.dmg + (m.ab || 0) >= tgt.maxHp * 0.08); this.lampoFerito(tgt); }
+    if (tgt.kind === 'player' && !tgt.dead) { this.provaLampo(tgt, 'preso', !!opts.grosso || m.dmg + (m.ab || 0) >= tgt.maxHp * 0.08); this.lampoFerito(tgt); if (src.kind === 'mob' || src.kind === 'player') this.animaPreso(tgt, src); }
     if (opts.post > 0 && tgt.postMax) this.colpisciPostura(tgt, opts.post);
     if (src.kind === 'player' && src.lifesteal && m.dmg > 0 && !src.dead) this.heal(src, m.dmg * src.lifesteal / 100, 'silent');
     if (opts.grosso && tgt.kind === 'player') this.barcolla(tgt, m.dmg <= 0);      // una zona a terra da cui ci si poteva togliere
@@ -1307,6 +1312,7 @@ export class World {
     p.dead = true; p.hp = 0; p.deadAt = NOW();
     p.buffs = []; p.hots = []; p.dots = []; p.waves = []; p.scie = []; p.debuffs = []; p.casting = null; p.shield = 0; p.serie = 0;
     p.slancio = 0; p.coda = null; p.scoppi = []; p.lumi = []; p.lampoConta = 0; p.presi = 0;
+    this.spegniAnime(p);
     if (p.aura) { p.aura = null; this.fx(p, { k: 'aura', s: p.id, a: '' }); }
     p.mounted = false; p.mountUntil = 0; p.vis++;
     this.recalc(p);
@@ -1362,7 +1368,9 @@ export class World {
   }
 
   teleport(p, x, z) {
+    const da = { x: p.x, z: p.z };
     [p.x, p.z] = this.clampPos(p, x, z);
+    if (dist(p, da) > 40) this.spegniAnime(p);
     const inst = p.inst ? this.instances.get(p.inst) : null;
     if (inst) [p.x, p.z] = this.liberoProva(inst, p.x, p.z);   // dentro una Prova: mai dentro un muro
     this.touch(p);
@@ -1392,6 +1400,7 @@ export class World {
       case 'sell': return this.onSell(p, msg.npc, msg.i | 0);
       case 'up': return this.onUpgrade(p, msg.npc, msg.i | 0, !!msg.seal);
       case 'salvage': return this.onSalvage(p, msg.npc, msg.i | 0);
+      case 'travaso': return this.onTravaso(p, msg.npc, msg.i | 0, msg.da | 0);      // l'anima di un'arma in un'altra (server/anime.js)
       case 'apply': return this.onApply(p, msg.i | 0, msg.tgt);
       case 'combine': return this.onCombine(p, msg.i | 0);
       case 'respawn': return this.respawn(p, msg.mode);
@@ -1564,6 +1573,7 @@ export class World {
     if (p.mounted && !sk.mount) return this.skfail(p, sid, 'Scendi da cavallo per usare le tecniche della tua classe ({cavalcatura})');
     if (!lvl) return this.skfail(p, sid, sk.mount ? (sk.cls !== p.cls ? 'Questa tecnica a cavallo è di un\'altra classe' : p.mounted ? `Il destriero deve essere di livello ${sk.hlvl}` : 'Le tecniche a cavallo si usano in sella ({cavalcatura})') : 'Non conosci ancora questa abilità');
     if (p.stunUntil > t) return this.skfail(p, sid, 'Stordimento: aspetta che passi');
+    if (this.animaPrima(p, sid, tid)) return;                      // la si è ripremuta mentre è ancora accesa (server/anime.js)
     const manca = sk.offgcd ? 0 : this.occupato(p, t);
     if (manca > CODA_MS) return this.skfail(p, sid);
     if ((p.cds[sid] || 0) > t + Math.max(150, manca)) return this.skfail(p, sid, 'Abilità in ricarica');
@@ -1605,7 +1615,7 @@ export class World {
   // pesoLancio: la tecnica arriva dalla fine di un tempo di lancio vero (non resa istantanea da un effetto), e questo è il
   // peso deciso quando il lancio è cominciato
   resolveSkill(p, sid, tid, gcd, pesoLancio = 0) {
-    const sk = SKILLS[sid];
+    const sk = this.tecnicaDi(p, sid), parte = { x: p.x, z: p.z };          // l'arma leggendaria può averla cambiata (server/anime.js)
     const lvl = this.lvlOf(p, sid);
     if (!sk || !lvl || p.dead) return;
     const t = NOW();
@@ -1906,6 +1916,7 @@ export class World {
     p.selfDirty = true; this.touch(p);
     this.send(p, { t: 'cd', s: sid, ms: (sk.cd || 0) * 1000, gcd: gcd ?? (sk.offgcd ? 0 : this.gcdMs(p)) });
     this.fx(p, fxd);
+    this.animaDopo(p, { sk, sid, lvl, target, colpiti, fin, peso, parte, caduto: !!target && (target.kind === 'mob' ? target.hp <= 0 : !!target.dead) });
   }
 
   // Provocazione: il mostro mette p in cima alla sua minaccia (fantocci e pietre non hanno minaccia).
@@ -2545,6 +2556,7 @@ export class World {
         return;
       }
       case 'slancio': p.slancio = 0; this.tacche(p, clamp(parseInt(a[0], 10) || 0, 0, SLANCIO.max)); return;
+      case 'anima': return this.comandoAnima(p, a.join(' '));                     // per le prove: /anima [id o nome | nessuna]
       case 'lampo': this.accendiLampo(p); return;                                // per le prove: accende il lampo della Via
       case 'suprema': p.supAt = 0; p.selfDirty = true; return;           // per le prove: barra Suprema piena
       case 'barcolla': p.barcollaAt = 0; this.barcolla(p, false); return;        // per le prove: come aver preso un colpo grosso
@@ -2663,6 +2675,8 @@ export class World {
   }
 
   afterEquip(p) {
+    this.destaAnima(p);
+    if (p.impugna !== p.ch.equip.weapon) { p.impugna = p.ch.equip.weapon; this.spegniAnime(p); }          // cambiata l'arma: quello che la sua anima aveva acceso si spegne
     this.recalc(p);
     p.invDirty = true; p.vis++; this.touch(p);
   }
@@ -2717,9 +2731,9 @@ export class World {
     this.addItem(p, d.item.id, d.item.n, d.item.up, it.stack ? null : d.item);
     this.remove(d);
     const r = d.item.r || 0;
-    this.send(p, { t: 'gain', item: it.name, n: d.item.n, up: d.item.up, r });
+    this.send(p, { t: 'gain', item: it.name, n: d.item.n, up: d.item.up, r, ...(d.item.an ? { an: d.item.an } : {}) });
     this.missioniRaccolta(p, d.item.id, d.item.n);
-    if (r >= 4) this.broadcast({ t: 'sys', m: `${p.name} ha trovato un oggetto Leggendario: ${it.name}!` });
+    if (r >= 4) this.broadcast({ t: 'sys', m: `${p.name} ha trovato un oggetto Leggendario: ${colNome(d.item)}!` });
   }
 
   onUse(p, i) {
@@ -2857,7 +2871,7 @@ export class World {
     p.ch.inv[i] = null;
     p.ch.tael += val;
     p.invDirty = true; p.selfDirty = true;
-    this.sys(p, `Venduto: ${it.name}${s.n > 1 ? ' x' + s.n : ''} per ${val} tael.`);
+    this.sys(p, `Venduto: ${nomeDi(s)}${s.n > 1 ? ' x' + s.n : ''} per ${val} tael.`);
   }
 
   onUpgrade(p, npcId, i, useSeal) {
@@ -2888,8 +2902,8 @@ export class World {
       }
     }
     p.invDirty = true; p.selfDirty = true;
-    this.send(p, { t: 'smith_res', ok, destroyed, sealUsed, down, up: s.up, name: it.name, i, fs: s.fs });
-    if (ok && s.up >= 10) this.broadcast({ t: 'sys', m: `${p.name} ha portato ${it.name} a +${s.up}!` });
+    this.send(p, { t: 'smith_res', ok, destroyed, sealUsed, down, up: s.up, name: nomeDi(s), i, fs: s.fs });
+    if (ok && s.up >= 10) this.broadcast({ t: 'sys', m: `${p.name} ha portato ${nomeDi(s)} a +${s.up}!` });
   }
 
   // Smonta un oggetto in materiali (e restituisce le gemme incastonate).
@@ -2910,8 +2924,8 @@ export class World {
       if (left) this.spawnDrop(id, left, p.x, p.z, p.id);
       got.push(`${ITEMS[id].name} x${n}`);
     }
-    this.send(p, { t: 'smith_res', salvaged: 1, name: ITEMS[s.id].name, got });
-    this.sys(p, `Smontato ${ITEMS[s.id].name}: ${got.join(', ')}.`);
+    this.send(p, { t: 'smith_res', salvaged: 1, name: nomeDi(s), got });
+    this.sys(p, `Smontato ${nomeDi(s)}: ${got.join(', ')}.`);
   }
 
   // Applica un modificatore o una gemma a un oggetto (dall'inventario o equipaggiato).
@@ -2948,7 +2962,8 @@ export class World {
         target.b.push(...rollBonuses(slot, tier, R.bonuses - target.b.length, target.b.map(x => x[0])));
         while (target.s.length < R.sockets) target.s.push(null);
         msg = `Ascensione riuscita! ${it.name} è ora ${R.name}.`;
-        if (target.r >= 4) this.broadcast({ t: 'sys', m: `${p.name} ha elevato ${it.name} a Leggendario!` });
+        if (haAnima(it, target.r)) { target.an = scegliAnima(it.wt, p.ch.via); msg = `Ascensione riuscita! L'anima si desta: ${it.name} è ora ${nomeDi(target)}.`; }
+        if (target.r >= 4) this.broadcast({ t: 'sys', m: `${p.name} ha elevato ${it.name} a Leggendario!${target.an ? ` Il suo nome è ${nomeDi(target)}.` : ''}` });
       } else msg = "L'ascensione non è riuscita: il sigillo si è dissolto.";
     } else if (mi.mod === 'extract') {
       const gems = target.s.filter(Boolean);
@@ -2987,4 +3002,5 @@ installaCielo(World);
 installaLuoghi(World);
 installaMischia(World);
 installaSegni(World);
+installaAnime(World);
 installaProvaTutto(World, makeEquip);

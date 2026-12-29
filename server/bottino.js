@@ -11,6 +11,9 @@
 import { ITEMS, CLASSES, GEM_TYPES, equipSlotOf } from '../shared/data.js';
 import { makeEquip, rollRarity } from './world.js';
 
+// La Via a cui deve parlare l'anima di un'arma leggendaria: quella di chi l'ha guadagnata, se l'arma è della sua classe.
+const viaPer = (p, id) => (p && p.ch && usabile(p.cls, ITEMS[id]) ? p.ch.via : null);
+
 const SLOT = ['weapon', 'body', 'head', 'feet'];
 const EQUIP_IDS = Object.keys(ITEMS).filter((id) => equipSlotOf(ITEMS[id]) && !ITEMS[id].boss);   // i pezzi unici dei boss si ottengono solo da loro
 const PROB_CLASSE = 0.75;
@@ -80,7 +83,7 @@ const metodi = {
     for (let i = 0; i < rolls; i++) {
       if (!roll(CHANCE[source])) continue;
       const id = equipAdatto(livPezzi, { cls: perChi && perChi.cls, wt: armaDi(perChi) });
-      if (id) this.dropInstance(makeEquip(id, rollRarity(source)), m.x, m.z, owner);
+      if (id) this.dropInstance(makeEquip(id, rollRarity(source), 0, viaPer(perChi, id)), m.x, m.z, owner);
     }
     const gems = Object.keys(GEM_TYPES);
     if (roll(d.boss ? 0.8 : d.stone ? 0.45 : source === 'elite' ? 0.08 : lv >= 5 ? 0.015 : 0)) {
@@ -96,7 +99,7 @@ const metodi = {
   // Un pezzo della classe per un premio (missioni, Prove del Sigillo). slot facoltativo; r = rarità.
   premioEquip(p, liv, slot, r = 0) {
     const id = this.idPremioEquip(p, liv, slot);
-    return id ? makeEquip(id, r) : null;
+    return id ? makeEquip(id, r, 0, viaPer(p, id)) : null;
   },
   idPremioEquip(p, liv, slot) {
     return equipAdatto(liv, { cls: p.cls, wt: armaDi(p), slot, esatto: true, classe: true });
