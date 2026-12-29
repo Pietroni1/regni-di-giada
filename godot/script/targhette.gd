@@ -59,7 +59,7 @@ func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := ""
 		numeri.pop_front()
 
 
-## Un'esplosione che corre in un branco: tutti i suoi colpi in un numero solo, fermo dove è cominciata, che cresce a ogni scoppio; sotto, quanti ne sono saltati.
+## Un'esplosione che corre in un branco: tutti i suoi colpi in un numero solo, fermo dove è cominciata, che cresce a ogni scoppio; sopra, quanti ne sono saltati.
 ## (Uno per colpo erano sessanta cifre una sull'altra.)
 func somma(pos: Vector3, danno: int, quanti: int, colore: Color) -> void:
 	if not Impostazioni.numeri_danno:
@@ -162,7 +162,7 @@ func _somma(cam: Camera3D) -> void:
 	if cam.is_position_behind(p3):
 		return
 	var p := cam.unproject_position(p3)
-	p = Vector2(clampf(p.x, 160.0, size.x - 160.0), clampf(p.y, 96.0, size.y - 200.0))          # il branco può essere mezzo fuori dallo schermo: il totale no
+	p = Vector2(clampf(p.x, 160.0, size.x - 160.0), clampf(p.y, 132.0, size.y - 200.0))          # il branco può essere mezzo fuori dallo schermo: il totale no
 	var f := Stile.titoli()
 	var mis := 34 + mini(int(catena.n), 9) * 2                                                    # più ne saltano, più è grosso
 	var a := clampf((1.5 - catena.eta) / 0.5, 0.0, 1.0)
@@ -173,11 +173,11 @@ func _somma(cam: Camera3D) -> void:
 	draw_string_outline(f, Vector2(-l * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, 9, Color(0.02, 0.012, 0.03, a * 0.92))
 	draw_string(f, Vector2(-l * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, Color(catena.c, a))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if int(catena.n) >= 3:
+	if int(catena.n) >= 3:          # sopra il totale: sotto ci sono i numeri dei colpi, e la coprivano
 		var s := "A CATENA ×%d" % int(catena.n)
-		var ls := Pezzi.larga(s, 21, f)
-		draw_string_outline(f, p + Vector2(-ls * 0.5, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 7, Color(0.02, 0.012, 0.03, a * 0.92))
-		draw_string(f, p + Vector2(-ls * 0.5, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(1.0, 0.86, 0.46, a))
+		var q := p + Vector2(-Pezzi.larga(s, 21, f) * 0.5, -mis * 0.86 - 5.0)
+		draw_string_outline(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 7, Color(0.02, 0.012, 0.03, a * 0.92))
+		draw_string(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(1.0, 0.86, 0.46, a))
 
 
 func _figura(e: Entita, d: float, p: Vector2) -> void:

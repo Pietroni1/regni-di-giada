@@ -37,7 +37,7 @@ Prima della Via: Tagli (Lama), Marchi (Ombra), Braci (Monaco), Stelle (Mistico),
 dieci uccisioni di fila. Scatti e Supreme segnano anche loro (la Carica due, ogni ondata della Suprema uno): Suprema e poi finale è il colpo più grosso che c'è.
 
 ## Che cosa si vede e si sente
-- **Un numero solo per tutta la catena** (`Targhette.somma`): il totale resta fermo dove è cominciata, cresce a ogni scoppio, e sotto dice quanti ne sono saltati. Uno per colpo erano sessanta cifre una
+- **Un numero solo per tutta la catena** (`Targhette.somma`): il totale resta fermo dove è cominciata, cresce a ogni scoppio, e sopra dice quanti ne sono saltati. Uno per colpo erano sessanta cifre una
   sull'altra. Il colpo finale sul bersaglio ha il suo, grosso, col colore del segno.
 - **I segni addosso** (`segni.gd`, `segni.gdshader`): oggetti pieni, non luce sommata, così si contano a mezzogiorno sulla sabbia come nella Cripta antica. Cinque posti fissi attorno al petto (le Stelle sopra la
   testa, le Crepe piantate nel corpo); con cinque battono e girano svelti. Una mesh per nemico, le figure le muove lo shader: fermi non costano niente. Quelli dei compagni sono più piccoli e più al largo.
