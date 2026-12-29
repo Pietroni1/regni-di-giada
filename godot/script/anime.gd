@@ -617,7 +617,7 @@ static func _passo(fx: Effetti, s: Entita, m: Dictionary, P: Array) -> void:
 
 
 # ====================================================================== pugnali e archi
-## Doppia Mezzanotte: la propria ombra, viva, dall'altra parte del nemico. Fa quello che si fa, un attimo dopo: le pose sono quelle vere, tenute da parte.
+## Doppia Mezzanotte: la propria ombra, viva, dall'altra parte del nemico (un poco di lato: dritta dietro di lui, da chi gioca, non si vedrebbe). Fa quello che si fa, un attimo dopo: le pose sono quelle vere, tenute da parte.
 class OmbraViva:
 	extends Resta
 	const RITARDO := 0.17
@@ -710,7 +710,7 @@ class OmbraViva:
 			var d := c - qui
 			d.y = 0.0
 			if d.length() > 0.2 and d.length() < 26.0:
-				posto = c + d.normalized() * clampf(d.length(), contro.raggio + 0.9, 7.0)
+				posto = c + d.normalized().rotated(SU, 0.75) * clampf(d.length(), contro.raggio + 1.0, 7.0)
 				guarda = atan2(c.x - posto.x, c.z - posto.z)
 		posto = Dati.suolo(posto.x, posto.z)
 		_arrivata = minf(1.0, _arrivata + dt * 1.6)
@@ -909,7 +909,7 @@ static func _airone(fx: Effetti, s: Entita, m: Dictionary, P: Array, ms: float) 
 		_sbuffo(fx, a, forma("piuma"), _pieno(0.55, true), 14, 0.34, 3.4, 1.2)
 		fx.bagliore(a, P[1], 2.6, 0.18)
 		var cresce := corpo.create_tween()          # lontano è grande, sennò non si vede; quando torna in mano no, sennò copre la schiena
-		cresce.tween_property(corpo, "scale", Vector3.ONE * 2.1, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		cresce.tween_property(corpo, "scale", Vector3.ONE * 2.6, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		cresce.tween_interval(maxf(0.01, float(tappe[-2][0]) - parte - 0.20))
 		cresce.tween_property(corpo, "scale", Vector3.ONE * 1.1, maxf(0.05, ms - float(tappe[-2][0]))).set_trans(Tween.TRANS_SINE)
 		for x: float in [-1.4, 1.4]:                    # l'aria che si apre alle punte delle ali

@@ -208,9 +208,9 @@ const metodi = {
   // Si cade, o si cambia Via.
   manoPulisci(p) { p.scoppi = []; p.lampoConta = 0; p.presi = 0; p.maturoOra = 0; p.buffs = p.buffs.filter((b) => !BUFFS[b.id].lampo); },
 
-  // /pieno (Game Master, prove e foto): il colpo finale è pronto al massimo, come lo vuole la Via; i nemici attorno sono carichi, feriti, o maturi.
+  // /pieno (Game Master, prove e foto): il colpo finale è pronto al massimo, come lo vuole la Via; chi lo combatte (e chi si è chiamato con /spawn) è carico, ferito, o maturo.
   riempi(p) {
-    const vicini = this.hostilesAround(p, p.x, p.z, 22);
+    const vicini = this.hostilesAround(p, p.x, p.z, 22).filter((e) => e.kind !== 'mob' || e.d.dummy || e.evocato || e.aggro.has(p.id));          // non chi sta nella sala accanto e non sa niente
     p.pts = 5; p.lastCombat = NOW(); p.selfDirty = true;
     for (const e of vicini) {
       this.mettiMarchi(p, e, 5, this.lvlOf(p, 'colpo_rapido') || 1);

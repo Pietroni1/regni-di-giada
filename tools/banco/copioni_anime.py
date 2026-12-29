@@ -23,19 +23,19 @@ R = ("/pieno", "/risorsa", "bersaglio", 0.1)          # il finale pronto, addoss
 # `mano`: cinque secondi di lotta com'è adesso, senza arma leggendaria (note/mano.md): il lampo acceso, il branco carico, e poi gioca da sé
 def mano(via, n=8): return scena("mano", 125, ";".join([branco(N, n, 3.4, 0, 2.4), a(0, -2.0), "/pieno;/lampo;/slancio 4;/risorsa;attendi 0.3;bersaglio", vista(0.0, 0.42, 9.5)]), T("combatti 5.4"), f"/anima nessuna;/via {via}")
 C = {
- "lama": [
+ "lama": lambda: [
   mano("fulmine"),
   scena("passatuono", 64, ";".join([branco(N, 5, 1.8, 0, 1.5), branco(S, 1, 0.8, 0, 1.5), a(0, -8.5), "attendi 0.4;bersaglio", vista()]), T(0.3, "carica", 3.4)),
   scena("chiodo", 118, ";".join([sparsi(P, (0, 1.6), (3.0, 3.4), (-3.0, 3.2)), a(0, -2.2), "attendi 0.4;bersaglio", vista(0.16, 0.36, 9.0)]), T(*R, "lama_tuono", 1.45, "folgorata", 0.95, "folgorata", 0.95, "cerchio_saette", 0.95, "folgorata", 1.3)),
   scena("frana", 80, ";".join([sparsi(P, (0, 2.0), (2.4, 3.4), (-2.4, 3.6)), branco(N, 3, 1.6, 0, 4.6), a(0, -4.6), "attendi 0.5;bersaglio", vista(0.10, 0.36, 9.0)]), T(*R, "frana", 3.6)),
   scena("monte", 104, ";".join([sparsi(P, (1.6, 0.4), (-1.8, 2.6), (1.4, 5.0)), branco(N, 3, 2.0, 0, 2.0), a(0, -7.5), "attendi 0.2;bersaglio", vista(0.0, 0.38, 9.5)]), T("radici_monte", 0.75, "tieni 87 1.35", 2.5))],
- "ombra": [
+ "ombra": lambda: [
   mano("pugnali"),
   scena("serpi", 80, ";".join([sparsi(P, (0, 2.0), (5.0, 3.6), (-5.0, 3.2), (0.4, 7.4)), a(0, 0), "attendi 0.4;bersaglio", vista(0.12, 0.55, 7.8)]), T(*R, "taglio_finale", 3.7)),
-  scena("mezzanotte", 115, ";".join([sparsi(P, (0, 1)), a(0, -5.5), "attendi 0.4;bersaglio", vista(0.70, 0.30, 7.2)]), T(0.2, "passo_ombra", 0.8, "colpo_rapido", 0.95, "colpo_rapido", 0.95, "ventaglio", 0.95, "colpo_rapido", 1.6)),
+  scena("mezzanotte", 115, ";".join([sparsi(P, (0, 1)), a(0, -5.5), "attendi 0.4;bersaglio", vista(0.45, 0.36, 7.6)]), T(0.2, "passo_ombra", 0.8, "colpo_rapido", 0.95, "colpo_rapido", 0.95, "ventaglio", 0.95, "colpo_rapido", 1.6)),
   scena("airone", 84, ";".join([sparsi(P, (0, 0.5), (3.4, 2.6), (-3.2, 3.4), (0.6, 6.2), (4.2, 7.2)), a(0, -6.0), "attendi 0.4;bersaglio", vista(0.16, 0.42, 8.0)]), T(*R, "richiamo", 4.0)),
   scena("autunno", 132, ";".join([sparsi(P, (0, 0), (2.8, 2.2), (-2.8, 2.0)), a(0, -5.6), "attendi 0.4;bersaglio", vista(0.30, 0.42, 7.0)]), T(0.1, "pioggia_frecce", 6.2))],
- "mietitore": [
+ "mietitore": lambda: [
   mano("salasso"),
   # chi cade sta vicino, e le teste rotolano fino ai fantocci, che stanno fermi
   scena("testa", 84, ";".join([sparsi(P, (4.6, 4.4), (-4.4, 4.8), (0.6, 7.8), (-1.8, 9.4)), sparsi(N, (0, 1.6), (0.9, 1.9), (-0.9, 1.9)), a(0, -2.6), "attendi 0.25;bersaglio", vista(0.10, 0.50, 9.0)]), T(*R, "decapitazione", 3.8)),
@@ -44,11 +44,11 @@ C = {
   scena("corvi", 122, ";".join([sparsi(S, (0, 1)), a(0, -6.5), "attendi 0.4;bersaglio", vista(0.45, 0.24, 7.6)]), T(0.2, "balzo_corvo", 1.1, "primo_taglio", 0.95, "primo_taglio", 0.95, "primo_taglio", 0.95, "primo_taglio", 1.6)),
   scena("luna", 128, ";".join([sparsi(P, (0, 0), (-3.2, 2.6), (3.4, 2.2)), a(0, -5.6), "attendi 0.4;bersaglio", vista(0.42, 0.13, 8.8)]), T(*R, "luna_sangue", 1.35, *R, "luna_sangue", 1.35, *R, "luna_sangue", 3.0)),
   scena("gelo", 108, ";".join([branco(G, 3, 2.0, 0, 3.4), a(0, 0), "attendi 0.6;bersaglio", vista(0.0, 0.36, 8.0)]), T("/pieno", 0.1, "patto_sangue", 2.1, "/ricarica", "/pieno", "patto_sangue", 2.4))],
- "negromante": [
+ "negromante": lambda: [
   mano("ossario"),
   scena("fame", 140, ";".join([branco(N, 6, 2.2, 0, 2.6), branco(S, 1, 0.3, 0.4, 3.0), a(0, -5.2), "attendi 0.5;bersaglio", vista(0.12, 0.42, 9.2)]), T(*R, "fauci_tomba", 6.4)),
   scena("dado", 92, ";".join([sparsi(P, (0, 0), (-3.8, 1.6), (-1.4, 5.0), (2.6, 3.2), (-5.0, 6.4)), a(0, -5.5), "attendi 0.4;bersaglio", vista(0.20, 0.38, 8.2)]), T(0.1, "punta_osso", 1.9, "bersaglio", "punta_osso", 2.4)),
   scena("ciliegio", 92, ";".join([branco(E, 1, 0.3, 1.0, 5), a(0, 0), "/vita 45;attendi 0.5;bersaglio", vista(0.12, 0.20, 6.8)]), T("/pieno", 0.1, "trasfusione", 1.7, "filo_anime", 1.0, "filo_anime", 1.6)),
   scena("osso", 100, ";".join([branco(G, 3, 1.4, 0, 4), a(0, 0), "attendi 0.6;bersaglio", vista(0.10, 0.34, 8.0)]), T("/pieno", 0.1, "gabbia_ossa", 2.0, "/ricarica", "gabbia_ossa", 2.4))],
-}[cls]
+}[cls]()          # (solo le scene della sua classe: `fatte` conta quelle)
 print(f"/immortale;/prova {prova} 12;finche_prova;attendi 1.0;chiudi;{a(0, 0)};attendi 0.6" + "".join(C))

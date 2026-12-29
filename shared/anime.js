@@ -56,7 +56,7 @@ export const ANIME = {
     nome: 'Airone di Ritorno', cls: 'ombra', via: 'arco', wt: ['bow'], tec: 'richiamo', per: 'branchi',
     desc: 'Quando fai il Richiamo, una delle frecce non è una freccia: è un airone. Invece di tornare dritto passa sopra quattro nemici, li taglia con le ali e pianta una freccia in ognuno. Il Richiamo dopo ha già di che tornare.',
     storia: 'Partì con la prima neve. Il fabbro lasciò la finestra aperta per trent\'anni.',
-    n: 4, raggio: 24, mult: 0.26, marca: 1, passo: 24, fra: 380,
+    n: 4, raggio: 24, mult: 0.26, marca: 1, passo: 19, fra: 380,
   },
   autunno: {
     nome: 'Autunno Fermo', cls: 'ombra', via: 'arco', wt: ['bow'], tec: 'pioggia_frecce', per: 'duelli',
