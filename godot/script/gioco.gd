@@ -649,6 +649,7 @@ func _a_vuoto(chi: int, su: int) -> void:
 		(s.corpo as Personaggio).inciampa(false)
 	if s == me:
 		mano.scossa()
+		mano.spiega("vuoto")
 		hud.numero(_sopra(d if d != null else s) + Vector3(0, 0.7, 0), "A VUOTO", Color(0.66, 0.70, 0.80), 1.1)
 
 
@@ -982,6 +983,7 @@ func _su_fx(m: Dictionary) -> void:
 					(s.corpo as Personaggio).inciampa(true)
 				if s == me:
 					mano.scossa()
+					mano.spiega("botta")
 		"lume":
 			# una brace di vita o di risorsa: esce quando il corpo cade, non prima
 			if int(m.get("preso", 0)) == 1:

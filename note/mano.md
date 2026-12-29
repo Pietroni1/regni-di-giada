@@ -36,6 +36,7 @@ chiede un ordine, non misura il tempo. Si guarda il nemico.
 - Client: `mano.gd` (il lampo acceso, la catena in un numero solo, la visuale che si storce, `preparato` rifatto coi dati che ha: tiene il passo del server per le tacche sul tasto), `ali_lampo.gd` (due ali, una mesh di cinque
   figure a lato, `ali_lampo.gdshader`; premendo il tasto le dieci figure partono e si piantano dove arriva il colpo), `scoppi.gd` (folgore, artigli, spine di sangue; dal quarto scoppio insieme ognuno costa meno),
   `lumi_caduti.gd`. Il corpo cede un passo con `inciampo_ARMA` e `barcolla_ARMA` (`tools/gesti/passi_falsi.py`, sei armi).
+- La prima volta in una partita che un finale va a vuoto, che una zona a terra toglie lo Slancio o che un lampo si accende, una riga in chat dice perché (`mano.gd::spiega`). Poi basta.
 - **Le ali non coprono la schiena**: stanno sempre ai lati di chi guarda, da qualunque parte lo si guardi.
 
 ## Taratura

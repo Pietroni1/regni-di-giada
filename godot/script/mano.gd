@@ -28,6 +28,7 @@ var _in_fila := 0                         # quanti ne sono scoppiati uno dietro 
 var _fila_fino := 0.0
 var _da_dove := Vector3.ZERO              # dove è cominciata la catena: il suo totale resta lì
 var _detti := {}                          # quante volte si è detto il nome di ogni lampo
+var _spiegati := {}                       # quello che si è già spiegato in chat
 
 
 func _ready() -> void:
@@ -88,6 +89,22 @@ func da_dire(quale: String) -> bool:
 	return int(_detti[quale]) <= 3
 
 
+## Una riga nella chat la prima volta che succede, e poi basta: perché la lama è rimbalzata, dov'è finito lo Slancio, che cos'è quel tasto che brucia.
+func spiega(che: String) -> void:
+	if _spiegati.has(che):
+		return
+	_spiegati[che] = true
+	var via := via_di(gioco.me)
+	match che:
+		"vuoto":
+			if PREPARA.has(via):
+				gioco.hud.riga_chat("A vuoto: il colpo finale non era pronto. Lo dicono le cinque tacche sul suo tasto: contano %s." % PREPARA[via], Hud.ORO)
+		"botta": gioco.hud.riga_chat("Un segno a terra preso in pieno: hai perso tutto lo Slancio. Esci prima che scoppi.", Hud.ORO)
+		"lampo":
+			var b: Dictionary = Dati.BUFFS.get(lampo, {})
+			gioco.hud.riga_chat("%s: %s" % [String(b.get("name", "")), String(b.get("desc", ""))], Hud.ORO)
+
+
 # ------------------------------------------------------------------ quello che dice il server
 ## Uno dei miei è scoppiato cadendo: `dove` sta la cima della sua testa.
 func scoppiato(dove: Vector3) -> void:
@@ -140,6 +157,8 @@ func _process(dt: float) -> void:
 	if acceso != lampo:
 		lampo = acceso
 		ali.accendi(lampo != "", via_di(gioco.me))
+		if lampo != "":
+			spiega("lampo")
 
 
 ## La visuale che si storce per un istante.
