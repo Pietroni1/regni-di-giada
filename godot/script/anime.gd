@@ -1296,9 +1296,10 @@ static func _sasso(fx: Effetti, d: Entita, m: Dictionary, P: Array) -> void:
 		var k := i
 		var parte_da := da
 		var volo := maxf(0.14, arriva - prima)
-		var alto := 0.9 + 0.11 * parte_da.distance_to(e.petto()) + (1.4 if parte_da.distance_to(e.petto()) < 0.6 else 0.0)
+		var alto := 1.3 + 0.13 * parte_da.distance_to(e.petto()) + (1.4 if parte_da.distance_to(e.petto()) < 0.6 else 0.0)
 		fx._dopo(prima, func() -> void:
-			_acqua(fx, parte_da, P, 0.75)
+			if k == 0:
+				_acqua(fx, parte_da, P, 1.1)
 			var n := Volo.new()
 			var meta := e.petto() if Tecniche._vivo(e) else parte_da
 			n.durata = volo
@@ -1306,17 +1307,17 @@ static func _sasso(fx: Effetti, d: Entita, m: Dictionary, P: Array) -> void:
 				if Tecniche._vivo(e):
 					meta = e.petto()
 				return _arco(parte_da, meta, Vector3(0, alto, 0), u)
-			var g := Tecniche.cristallo(P[2], Color.WHITE, 0.66 + 0.07 * k)
-			g.rotation.x = PI * 0.5
-			n.add_child(g)
-			TecnicheDestriero._lume(n, 1.1 + 0.12 * k, Color(P[0].r, P[0].g, P[0].b, 0.35))
-			TecnicheDestriero._coda(fx, n, "stella", P[1], 12, 0.35, 0.2, 0.07)
+			var g := _pezzo(RocceRotte.sasso(1), RocceRotte.materiale(Color(1.0, 0.80, 0.38)), n)          # un sasso piatto di fiume, con la luce nelle crepe, che gira su sé stesso
+			g.scale = Vector3(1.15, 0.34, 0.92) * (0.80 + 0.12 * k)
+			g.create_tween().tween_property(g, "rotation:y", TAU * 2.2, volo).from(0.0)
+			TecnicheDestriero._lume(n, 1.6 + 0.2 * k, Color(1.0, 0.82, 0.45, 0.40))
+			TecnicheDestriero._coda(fx, n, "stella", P[1], 14, 0.45, 0.26, 0.09)
 			fx.add_child(n)
-			TecnicheDestriero._nastro(fx, n, P[1], P[0], 0.24, 0.09, volo)
+			TecnicheDestriero._nastro(fx, n, Color(1.0, 0.86, 0.50), P[2], 0.62, 0.24, volo)
 			n.fine = func() -> void:
-				_acqua(fx, n.global_position, P, 1.0 + 0.12 * k)
+				_acqua(fx, n.global_position, P, 1.35 + 0.22 * k)
 				fx.stelle(n.global_position, P[1], 7 + 2 * k, 4.0, 0.45, 0.0, 0.22)
-				fx.bagliore(n.global_position, P[0], 1.7 + 0.25 * k, 0.16)
+				fx.bagliore(n.global_position, P[1], 2.0 + 0.3 * k, 0.18)
 				Suoni.qui("luce_colpo", n.global_position, -4.0 + k, 1.0 + 0.13 * k, 1)
 				n.queue_free())
 		da = e.petto()
@@ -1328,7 +1329,7 @@ static func _sasso(fx: Effetti, d: Entita, m: Dictionary, P: Array) -> void:
 static func _acqua(fx: Effetti, p: Vector3, P: Array, k: float) -> void:
 	for j in range(3):
 		fx._dopo(0.05 * j, Tecniche.onda.bind(fx, p, SU, P[2], P[1], 0.15, (0.9 + 0.55 * j) * k, 0.34, 0.03))
-	fx.gocce(p, P[2], 7)
+	fx.scintille(p, P[2], int(14 * k), 4.2 + 1.2 * k, 0.65, -13.0, 0.26)          # gli spruzzi
 
 
 ## Luna Prigioniera: la luna vera, coi crateri, tenuta da tre catene d'argento piantate attorno al nemico.

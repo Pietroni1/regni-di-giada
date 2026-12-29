@@ -94,7 +94,7 @@ export const ANIME = {
     nome: "Sasso sull'Acqua", cls: 'mistico', wt: ['staff'], tec: 'dardo_luce', per: 'branchi',
     desc: "Il Dardo di Luce rimbalza come un sasso sull'acqua: dal bersaglio a un altro nemico, fino a quattro volte. A ogni salto fa un po' più male, e lascia un segno.",
     storia: 'Il primo rimbalzo è per chi se n\'è andato, il secondo per chi resta, il terzo per chi deve venire. Il quarto non lo conta nessuno.',
-    salti: 4, raggio: 9, pct: 65, cresce: 15, solo: 14, marca: 1, ogni: 210,
+    salti: 4, raggio: 9, pct: 65, cresce: 15, solo: 14, marca: 1, ogni: 260,
   },
   luna: {
     nome: 'Luna Prigioniera', cls: 'mistico', wt: ['staff'], tec: 'sfera_celeste', per: 'branchi',
