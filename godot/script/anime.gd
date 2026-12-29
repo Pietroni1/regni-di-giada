@@ -1302,7 +1302,7 @@ class Luna:
 	var _misura := 0.05
 
 	func _ready() -> void:
-		m = Anime._mat("fx_luna", {"colore": Color(1.0, 0.20, 0.13), "caldo": Color(1.0, 0.56, 0.30), "buio": Color(0.24, 0.014, 0.02), "forza": 1.45})
+		m = Anime._mat("fx_luna", {"colore": Color(0.92, 0.055, 0.05), "caldo": Color(1.0, 0.27, 0.17), "buio": Color(0.20, 0.008, 0.016), "forza": 1.25})          # più verde di così e nel gioco diventa arancione
 		_palla = Anime._pezzo(Anime.forma("luna"), m, self, 0.05)
 		_palla.rotation = Vector3(0.3, randf() * TAU, 0.15)
 		TecnicheDestriero._lume(self, 3.6, Color(P[0].r, P[0].g, P[0].b, 0.30))
@@ -1342,7 +1342,7 @@ class Luna:
 	func cade(a_chi: Entita, raggio: float) -> void:
 		_batte = 1.0
 		var giu := Dati.suolo(global_position.x, global_position.z)
-		Tecniche.fascio(fx, global_position - Vector3(0, _misura * 0.5, 0), giu, P[0], P[1], 0.75 + 0.35 * fasi, 0.65)
+		Tecniche.fascio(fx, global_position - Vector3(0, _misura * 0.5, 0), giu, P[0], Color(1.0, 0.20, 0.14), 0.70 + 0.32 * fasi, 0.65, 0.34 + 0.06 * fasi)          # velata: chi ci sta sotto si deve vedere
 		for i in range(4 + 3 * fasi):
 			var g := TAU * i / (4.0 + 3.0 * fasi) + randf() * 0.5
 			var fuori := Vector3(sin(g), 0, cos(g)) * raggio * randf_range(0.35, 0.85)

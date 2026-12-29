@@ -113,7 +113,8 @@ trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).
 
 **Visto su un computer vero** (Windows, scheda forte, 25 dicembre): eseguibile e pacchetto partono, resa giusta di giorno e di notte, 116-330 fotogrammi al
-secondo (numeri in `note/leggerezza.md`). **Mai verificato da nessuno**: una scheda media di qualche anno fa, i suoni all'ascolto, molti giocatori insieme.
+secondo (numeri in `note/leggerezza.md`). **Mai verificato da nessuno**: una scheda media di qualche anno fa, i suoni all'ascolto, molti giocatori insieme
+(otto bot insieme sì, uno per Via con le armi leggendarie in mano: `tools/prove/compagnia.mjs`).
 
 ## Avvio
 ```

@@ -591,8 +591,8 @@ static func _lancia_cade(fx: Effetti, pos: Vector3, c1: Color, c2: Color, lung: 
 	fx._dopo(0.12, fx.bagliore.bind(pos + Vector3(0, 0.6, 0), c1, lung * 0.5, 0.2))
 
 
-## Fascio pieno fra due punti: un cilindro di luce con l'anima chiara (onde di chi, giudizi).
-static func fascio(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Color, raggio: float, durata: float) -> void:
+## Fascio pieno fra due punti: un cilindro di luce con l'anima chiara (onde di chi, giudizi). `quanta`: 1 è una colonna piena, 0,4 un velo che lascia vedere chi ci sta dentro.
+static func fascio(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Color, raggio: float, durata: float, quanta := 1.0) -> void:
 	var d := a - da
 	if d.length() < 0.3:
 		return
@@ -610,7 +610,7 @@ static func fascio(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Color, r
 		m.shader = SH_FASCIO
 		m.set_shader_parameter("colore", Color.from_hsv(c1.h, clampf(c1.s, 0.45, 0.85), 1.0))
 		m.set_shader_parameter("cuore", c2)
-		m.set_shader_parameter("forza", 0.8 if k == 0 else 0.55)
+		m.set_shader_parameter("forza", (0.8 if k == 0 else 0.55) * quanta)
 		m.set_shader_parameter("lungo", d.length())
 		vesti(mi, m)
 		fx.add_child(mi)
