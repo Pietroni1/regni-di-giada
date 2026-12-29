@@ -114,11 +114,11 @@ console.log('Gli oggetti');
   mondo.onTravaso(p, fabbro.id, 0, 5); mondo.onTravaso(p, fabbro.id, 0, 6); mondo.onTravaso(p, fabbro.id, 6, 0); mondo.onTravaso(p, fabbro.id, 0, 0);
   verifica('fra armi diverse, o non leggendarie, non passa niente e non si paga', p.ch.inv[0].an === 'passatuono' && p.ch.inv[5] && p.ch.inv[6] && !p.ch.inv[6].an && p.msg.filter((m) => m.t === 'err').length === 3 && p.ch.tael === tael - prezzo.tael);
   Object.assign(p, era); p.ch.inv.fill(null);
-  // la sete: prima o poi arriva, mai a raffica, mai mai
+  // la sete: prima o poi arriva, mai a raffica, mai mai. Si guarda la massa: il più fortunato di duecento può trovarla anche dopo cento nemici, e va bene così
   const attese = [];
-  for (let i = 0, n = 0; attese.length < 60 && i < 400000; i++) { n++; if (mondo.assetato(p, SETE.mob)) { attese.push(n); n = 0; } }
+  for (let i = 0, n = 0; attese.length < 200 && i < 1500000; i++) { n++; if (mondo.assetato(p, SETE.mob)) { attese.push(n); n = 0; } }
   attese.sort((q, z) => q - z);
-  verifica('la sete: un\'arma leggendaria arriva dopo circa duemila nemici, mai subito e mai oltre seimila', attese.length === 60 && attese[30] > 1600 && attese[30] < 3000 && attese[0] > 250 && attese[59] < 6500, `la più svelta ${attese[0]}, la metà ${attese[30]}, la più lenta ${attese[59]}`);
+  verifica('la sete: un\'arma leggendaria arriva dopo circa duemila nemici, di rado prima di cinquecento e mai oltre seimila', attese.length === 200 && attese[100] > 1800 && attese[100] < 2900 && attese[9] > 500 && attese[199] < 6500, `uno su venti entro ${attese[9]}, la metà entro ${attese[100]}, l'ultimo ${attese[199]}`);
   p.ch.sete = 1e6; const m = mostro(2, 2, { contro: p }), prima = new Set(mondo.ents.keys()); m.aggro.set(p.id, 100); mondo.mobDie(m, p);
   const sua = [...mondo.ents.values()].find((e) => e.kind === 'drop' && !prima.has(e.id) && e.item.r === 4);
   verifica('… cade per lui solo, del suo livello, con un\'anima che gli parla; e la sete si calma', !!sua && sua.owner === p.id && !sua.ownerParty && animePer('sword', 'fulmine').includes(sua.item.an) && ITEMS[sua.item.id].lvl === 40 && p.ch.sete === 0);
