@@ -55,8 +55,8 @@ con un'arma leggendaria (`/anima luna`) `combatti` usa da sé anche la tecnica c
 delle Incudini nella Forgia (`0 32`), Radura dei Funghi (`-43.5 35`) e Terrazza dei Glicini (`0 99`) nel Giardino. Più riprese in un giro solo: `buio` smette di disegnare mentre si prepara la scena dopo
 (`/uccidi`, `/anima`, `/spawn`), `vedi` ricomincia, `ripresa nome N` prende il pezzo. Prima un giro piccolo (`RIS=480x270 FPS=12`) per le inquadrature: chi sta davanti copre tutto, e chi attacca da lontano vuole
 bersagli fermi (`/spawn fantoccio 1 0.1`) e la visuale un poco di lato (`dietro 0.3`).
-Mentre gira un filmato non si lancia altro di pesante: senza scheda video il caricamento di una Prova passa il minuto, e il server saluta chi tace da un minuto (con `PASSO=1` adesso aspetta un quarto d'ora). Il segno è un filmato di pochi KB
-e nel registro «saltata, non si è nel mondo».
+**Una porta a testa**: `server.sh PORTA` riavvia il server anche se qualcuno ci sta giocando, quindi due riprese sulla stessa porta si tagliano il filo a vicenda, pure se la seconda aspetta ancora il suo turno per disegnare. Il segno:
+un filmato di pochi KB e nel registro «saltata, non si è nel mondo».
 
 **Suoni**: `suoni 1` nel copione scrive nel registro ogni suono di combattimento (quando, quale, quanto forte, da dove); `nastro nome` …
 `nastro` registra quello che si sente in `nome.wav`, anche con `CIECO=1`; in quel caso `SCHEDA=1` usa una scheda audio finta col tempo

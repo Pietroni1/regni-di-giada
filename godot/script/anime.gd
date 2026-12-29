@@ -790,7 +790,7 @@ static func _serpi(fx: Effetti, m: Dictionary, P: Array) -> void:
 class Serpe:
 	extends Node3D
 	const BALZO := 0.20
-	const LUNGA := 2.8
+	const LUNGA := 3.3
 	var fx: Effetti
 	var su: Entita
 	var da := Vector3.ZERO
@@ -808,9 +808,9 @@ class Serpe:
 	var _torna := false
 
 	func _ready() -> void:
-		m = Anime._mat("fx_serpe", {"lunga": LUNGA, "alza": 0.24, "percorso": 0.0})
+		m = Anime._mat("fx_serpe", {"lunga": LUNGA, "alza": 0.34, "percorso": 0.0, "grossa": 2.2})          # grosse come un braccio: da dove si gioca una vipera vera è un filo
 		var mi := Anime._pezzo(Anime.forma("serpe"), m, self)
-		mi.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 3, 6))
+		mi.custom_aabb = AABB(Vector3(-3.6, -1, -3.6), Vector3(7.2, 3.4, 7.2))
 		_guarda()
 		_torna = da.distance_to(_meta) < 1.6
 		_verso = randf() * TAU
