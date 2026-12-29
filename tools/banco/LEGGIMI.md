@@ -51,6 +51,11 @@ con un'arma leggendaria (`/anima luna`) `combatti` usa da sé anche la tecnica c
 `interrompi carica nome 250` aspetta che il bersaglio lanci e interrompe quando mancano 250 ms (nome `-` = niente foto).
 `seleziona Guardiano dei Sigilli` sceglie per nome chi è più vicino. Per arrivare in fretta: `ARGS="--cieco=1"` e `vedi` quando si vuole cominciare a disegnare.
 
+**Filmare in fretta** (senza scheda video): un fotogramma a 1280×720 costa circa un secondo nelle Prove e tre o quattro nel mondo aperto, quindi si gira nelle Prove: Rotonda della Cripta (`prova_tp 0 32`), Sala
+delle Incudini nella Forgia (`0 32`), Radura dei Funghi (`-43.5 35`) e Terrazza dei Glicini (`0 99`) nel Giardino. Più riprese in un giro solo: `buio` smette di disegnare mentre si prepara la scena dopo
+(`/uccidi`, `/anima`, `/spawn`), `vedi` ricomincia, `ripresa nome N` prende il pezzo. Prima un giro piccolo (`RIS=480x270 FPS=12`) per le inquadrature: chi sta davanti copre tutto, e chi attacca da lontano vuole
+bersagli fermi (`/spawn fantoccio 1 0.1`) e la visuale un poco di lato (`dietro 0.3`).
+
 **Suoni**: `suoni 1` nel copione scrive nel registro ogni suono di combattimento (quando, quale, quanto forte, da dove); `nastro nome` …
 `nastro` registra quello che si sente in `nome.wav`, anche con `CIECO=1`; in quel caso `SCHEDA=1` usa una scheda audio finta col tempo
 esatto (senza, l'uscita muta di Godot va a scatti di 93 ms).

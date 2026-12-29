@@ -422,7 +422,7 @@ static func _passatuono(fx: Effetti, m: Dictionary, P: Array, ms: float) -> void
 			if e == null:
 				return
 			var p := e.global_position
-			TecnicheDestriero._saetta_cielo(fx, p, P[0].lerp(P[1], 0.4), 19.0, 3.6, 0.34, 14)
+			TecnicheDestriero._saetta_cielo(fx, p, P[0].lerp(P[1], 0.3), 19.0, 3.0, 0.34, 14)
 			Scoppi.arco(fx, p + Vector3(randf_range(-1.5, 1.5), 11.0, randf_range(-1.5, 1.5)), p + Vector3(0, 0.3, 0), P[1], 2.2, 0.3, 2)
 			fx.schegge(p + Vector3(0, 0.3, 0), 6, 6.0)
 			fx.bagliore(e.petto(), P[0], 1.9, 0.18)
