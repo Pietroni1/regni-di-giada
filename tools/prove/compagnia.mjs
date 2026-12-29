@@ -6,7 +6,7 @@
 //  · finita la lotta tutto si spegne: niente resta acceso, niente resta in giro;
 //  · quanto pesa: millisecondi a giro del mondo (ne ha cinquanta) e kB al secondo verso ognuno.
 // Il mondo gira in questo stesso processo con un orologio finto: nessuna porta, meno di un minuto.
-// Uso: node tools/prove/compagnia.mjs [--numeri]      (--numeri: anche i danni di ognuno e i messaggi più pesanti)
+// Uso: node tools/prove/compagnia.mjs [--numeri] [--seme 7]      (--numeri: anche i danni di ognuno e i messaggi più pesanti; un altro seme è un'altra partita)
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -28,7 +28,7 @@ function verifica(nome, ok, extra = '') {
 
 // ------------------------------------------------------------------ il mondo, con un orologio e un caso finti (ogni volta la stessa partita)
 const veraSveglia = globalThis.setTimeout;
-let adesso = Date.now(), sorte = 7;
+let adesso = Date.now(), sorte = process.argv.includes('--seme') ? +process.argv[process.argv.indexOf('--seme') + 1] : 7;
 Date.now = () => adesso;
 Math.random = () => { sorte = (sorte * 1103515245 + 12345) % 2147483648; return sorte / 2147483648; };
 globalThis.setTimeout = (f, ms, ...a) => (new Error().stack.includes('mano.js') ? 0 : veraSveglia(f, ms, ...a));          // i colpi che arrivano dopo li fa partire il giro del mondo
@@ -155,6 +155,7 @@ for (let turno = 0; turno < 3; turno++) {
   }
   let ondate = 0;
   secondi(24, squadra, (i) => {
+    if (i % 80 === 50) { const p = squadra[(i / 10 + turno) % squadra.length | 0]; if (!p.dead) p.hp = Math.min(p.hp, p.maxHp * 0.4); }          // ogni tanto uno prende una botta vera: chi cura ha da fare
     if (!vivi().length) {
       for (const m of mostri()) mondo.remove(m);
       ondate++;
