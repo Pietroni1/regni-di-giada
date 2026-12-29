@@ -58,6 +58,21 @@ Chi gioca bene fa quasi quanto prima (i boss e le Prove non vanno rifatti); chi 
 buona e media dal 92 al 98%, come nella versione senza questo strato; scarsa 18% Fulmine e Pugnali, 25% Salasso, 30% Arco, 38% Messe, 44% Montagna, 47% Ossario. È la frase dell'autore, misurata: «se fatto bene deve essere
 veloce e fluido, se no può essere impacciato». Sui branchi la differenza è più piccola apposta: lì diverte vederli saltare.
 
+**In otto, una per Via** (`node tools/sim/otto.mjs`, tredici secondi; danni al secondo a testa, livello 52, branchi da quindici e un boss vero). In gruppo i nemici cadono per mano di tutti, e chi vive di chi cade guadagna
+di più: i Pugnali +41% sui branchi, ma partivano fra gli ultimi. Le sette Vie che fanno danno sono più vicine fra loro di prima.
+
+| | branchi: prima → la mano → con le armi leggendarie | boss: prima → la mano → con le armi |
+|---|---|---|
+| Fulmine | 4870 → 5150 → 5360 | 2390 → 2420 → 2490 |
+| Montagna | 5400 → 5660 → 6250 | 1990 → 2030 → 2220 |
+| Pugnali | 4100 → 5780 → 6550 | 2980 → 3160 → 3410 |
+| Arco | 5450 → 5770 → 5970 | 2960 → 2890 → 3150 |
+| Messe | 5550 → 5540 → 6170 | 2400 → 2470 → 2500 |
+| Salasso | 3960 → 4640 → 5330 | 1980 → 1980 → 2100 |
+| Ossario | 3810 → 3910 → 5020 | 2280 → 2440 → 2480 |
+| Trapasso (chi cura) | 2250 → 1920 → 1870 | 1550 → 1480 → 1500 |
+
+
 ## Provarla
 - In gioco: «Prova tutto» (G) → «La mano». GM: `/pieno` (il finale pronto, i nemici attorno carichi, feriti o maturi), `/lampo`, `/slancio 5`, `/barcolla`, `/sgombra`.
 - `node tools/prove/mano.mjs` (45 verifiche, 2 s, senza server). Da vicino: `scena.sh prova_fx nome --lista=ali@messe,parte@messe,scoppio@sangue --io=1 --lontano=9 --yaw=1.57`.
