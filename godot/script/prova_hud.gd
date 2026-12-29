@@ -422,7 +422,7 @@ func _apri(f: String) -> void:
 			fin.provatutto.apri()
 			fin.provatutto._mostra(int(f.trim_prefix("provatutto")))
 		"negozio": tratta.call("shop", {"npc": 0, "items": ["ginseng_p", "ginseng_m", "ginseng_g", "loto_p", "loto_m", "loto_g", "spada_15", "corazza_15", "elmo_15", "calzari_15"]})
-		"arma": _aperta(Oggetti.scheda(g.inv.eq.weapon, "Clic destro: togli"), 420)
+		"arma": _aperta(Oggetti.scheda(g.inv.eq.weapon, "Clic destro: togli"), 330)
 		"arma_muta": _aperta(Oggetti.scheda(g.inv.inv[0], "Clic destro: indossa"), 860)
 		"tecnica": _aperta(LibroTecniche.scheda(String(_anima().tec), 12, g, "4"), 860)
 		"nome": g._annuncia_arma(_anima())
