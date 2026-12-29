@@ -910,16 +910,19 @@ func _voce_del_copione(v: String) -> void:
 	match p[0]:
 		"attendi": await _attendi(float(p[1]))
 		"stat":
-			# misura del peso: media su 12 fotogrammi di chiamate di disegno, triangoli e tempo del fotogramma
+			# misura del peso: dodici fotogrammi. Il tempo è la media; disegni e triangoli sono quelli dell'ultimo, e in fondo la punta: un'esplosione dura meno di così
 			var t0 := Time.get_ticks_usec()
+			var punta := [0, 0]
 			for _k in range(12):
 				await get_tree().process_frame
+				punta[0] = maxi(punta[0], int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+				punta[1] = maxi(punta[1], int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
 			var ms := (Time.get_ticks_usec() - t0) / 12000.0
-			print("STAT %s: %.0f ms/fotogramma, %d disegni, %d triangoli, %d oggetti, %d nodi" % [p[1] if p.size() > 1 else "",
+			print("STAT %s: %.0f ms/fotogramma, %d disegni, %d triangoli, %d oggetti, %d nodi, punta %d disegni e %d triangoli" % [p[1] if p.size() > 1 else "",
 					ms, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 					int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
 					int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
-					int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
+					int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), punta[0], punta[1]])
 		"scheda": await _misura_scheda(p[1] if p.size() > 1 else "", float(p[2]) if p.size() > 2 else 4.0)
 		"tempi":
 			# quanto lavora il filo principale a ogni fotogramma, senza contare le attese: così il numero vale anche col container pieno di altri programmi.
