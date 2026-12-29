@@ -77,7 +77,9 @@ L'obiettivo è da 0 a +15%: abbastanza da sentirla, non da rendere brutte le alt
 ## Provarla
 - In gioco: «Prova tutto» (G) → «Armi leggendarie»: un clic la mette in mano (cambia anche la Via, se serve). GM: `/anima` elenca quelle della classe, `/anima luna`, `/anima nessuna`, `/anima muta` (leggendaria senza anima, per
   misurare). `/anima borsa` e `/presso fabbro` per il travaso, `/pioggia 4` ne butta a terra.
-- `node tools/prove/anime.mjs` (74 verifiche, 2 s, senza server): dati, oggetti, sete, travaso, ogni potere con l'orologio finto.
+- `node tools/prove/compagnia.mjs` (17 verifiche, 3 s, senza server): otto persone insieme, una per Via, tutte le armi in tre turni: branchi, un boss vero, quattro contro quattro. Niente si rompe, nessuno si
+  prende il potere di un altro, finita la lotta si spegne tutto; e quanto pesa (`--numeri`).
+- `node tools/prove/anime.mjs` (75 verifiche, 2 s, senza server): dati, oggetti, sete, travaso, ogni potere con l'orologio finto.
 - Da vicino, senza server: `scena.sh prova_fx nome --classe=mietitore --lista=anima@testa@0.7+0.9,anima@luna@1.2+2.9 --bersagli=5` (dopo l'ultima chiocciola gli istanti delle foto). L'interfaccia: `prova_hud` con
   `--anima=chiodo` e le finestre `arma`, `arma_muta`, `tecnica`, `nome`, `travaso`.
 - Il filmato: `tools/banco/filma.sh PORTA Falco armi "$(python3 tools/banco/copioni_anime.py mietitore)"`.

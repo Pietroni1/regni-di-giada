@@ -40,7 +40,7 @@ def monta(esce, voci):
     for i, (f, da, a, nome, riga, *stretta) in enumerate(voci):
         dur = float(a) - float(da); n = f'{tmp}/{i}.mp4'; pezzi.append(n)
         vf = [f"drawtext=fontfile={FONT}:text='{scritta(t)}':fontsize={mis}:fontcolor={c}:borderw=4:bordercolor=black@0.85:x=(w-text_w)/2:y=h-{y}:alpha='min(1,min(t/0.25,({dur}-t)/0.3))'"
-              for t, mis, y, c in ((nome, 38, 206, '0xFFB45A'), (riga, 24, 156, 'white'))]
+              for t, mis, y, c in ((nome, 38, 104 if stretta else 206, '0xFFB45A'), (riga, 24, 54 if stretta else 156, 'white'))]          # stretto, la barra delle tecniche è fuori: le scritte scendono
         if stretta:
             z, cx, cy = (float(q) for q in (stretta + ['0.5', '0.5'])[:3]); w, h = map(int, subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', f], capture_output=True, text=True).stdout.strip().split('x'))
             lw, lh = int(w / z) // 2 * 2, int(h / z) // 2 * 2; vf.insert(0, f'crop={lw}:{lh}:{int(min(max(0, cx * w - lw / 2), w - lw))}:{int(min(max(0, cy * h - lh / 2), h - lh))},scale={w}:{h}:flags=lanczos')

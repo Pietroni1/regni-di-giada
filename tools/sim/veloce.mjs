@@ -22,10 +22,10 @@ const { DB } = await prendi('server/db.js');
 const { World, newCharacter } = await prendi('server/world.js');
 const D = await prendi('shared/data.js');
 const { ROTAZIONI, conMano } = await import(pathToFileURL(path.resolve(arg('rotazioni', path.join(QUI, 'rotazioni.mjs')))).href);
+const { occhiDi, BERSAGLIATE } = await import(pathToFileURL(path.join(QUI, 'occhi.mjs')).href);
 const L = +arg('livello', 45), T = +arg('secondi', 60), N = +arg('ripeti', 6), MODI = arg('modo', 'tutti') === 'tutti' ? ['boss', 'branco'] : [arg('modo')];
 const VIE = arg('vie', Object.keys(D.VIE).join(',')).split(',');
 const { SKILLS, BUFFS, CLASSES, ITEMS } = D;
-const BERSAGLIATE = ['strike', 'aoe_target', 'debuff', 'taunt', 'cavalca'];
 const [X, Z] = [-228, -228];
 
 let adesso = Date.now(), sorte = 1;
@@ -69,21 +69,7 @@ function nasce(via) {
   return p;
 }
 
-function vede(p, primo, t) {
-  const bl = (id) => { const b = p.buffs.find((q) => q.id === id); return b ? b.until - t : 0; };
-  const vivi = [...mondo.ents.values()].filter((e) => e.kind === 'mob' && e.hp > 0), vicino = (e, m) => Math.hypot(e.x - p.x, e.z - p.z) <= m;
-  const ferito = (e) => e.dots.some((d) => d.src === p.id && d.sid === 'ferita'), soglia = bl('luna_rossa') ? 50 : 30, maturo = (e) => e.hp / e.maxHp * 100 <= soglia;
-  const segnati = vivi.filter((e) => mondo.marchiDi(e, p));
-  return {
-    sup: (Object.values(SKILLS).find((s) => s.sup && s.cls === p.cls && (!s.via || s.via === p.ch.via)) || {}).id, risv: (Object.values(SKILLS).find((s) => s.risveglio && s.cls === p.cls && (!s.via || s.via === p.ch.via)) || {}).id,
-    pts: p.pts, res: p.res, rmax: p.rmax, vita: p.hp / p.maxHp, multi: vivi.length >= 3, quanti: vivi.filter((e) => vicino(e, 5.9)).length, par: {}, ultimoBase: p.ultimoBase,
-    b: bl, sa: (id) => mondo.lvlOf(p, id) > 0, eta: () => Infinity,
-    ok: (id) => { const sk = SKILLS[id]; return !!sk && mondo.lvlOf(p, id) > 0 && (p.cds[id] || 0) <= t && !mondo.checkSkill(p, sk, 1, BERSAGLIATE.includes(sk.type) ? primo.id : 0).err; },
-    marchi: mondo.marchiDi(primo, p), legato: !!mondo.marchiDi(primo, p), maturo: maturo(primo), ferito: ferito(primo), lungo: !!(primo.d.boss || primo.d.dummy),
-    carichi: segnati.filter((e) => vicino(e, 14)).length, fili: segnati.length, maturi: vivi.filter((e) => vicino(e, 6) && maturo(e)).length, feriti: vivi.filter((e) => ferito(e) && vicino(e, 14)).length,
-    frecce: mondo.frecceFuori ? mondo.frecceFuori(p) : 0, servi: p.servi ? (p.servi.lista || []).length : 0, giu: p.hp / p.maxHp, gruppo: false, anima: arg('anima', ''),
-  };
-}
+const vede = occhiDi(mondo, SKILLS, () => arg('anima', ''));
 
 const MANO = arg('mano', 'buona');
 function prova(via, modo) {
