@@ -9,6 +9,7 @@ extends Node3D
 ## Stati (si sommano): pace scontro pronto lancio boss furia gruppo prova arena morto livello zona invito avviso sella chat vuoto
 ## muto · segni lampo (cinque segni sul bersaglio; il lampo della Via acceso). Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
 ## imprese onori · diario missione · amici scambio deposito tasti quantita · mappa.
+## `--anima=chiodo`: l'arma impugnata è leggendaria, con quell'anima (e la Via che ci vuole); finestre in più: arma tecnica (le loro schede, aperte) nome (l'annuncio) travaso.
 ## In fondo a ogni prova: il copione può aggiungere `--topo=x,y` (il puntatore sopra un punto: descrizioni e tasti accesi).
 
 class GiocoFinto:
@@ -184,7 +185,7 @@ func _figura(info: Dictionary, x: float, z: float, mio := false) -> Entita:
 
 
 func _io() -> Dictionary:
-	var via: String = {"lama": "fulmine", "ombra": "pugnali", "monaco": "ferro", "mistico": "tempesta"}[g.classe]
+	var via: String = String(_anima().get("via", {"lama": "fulmine", "ombra": "pugnali", "monaco": "ferro", "mistico": "tempesta"}[g.classe]))
 	var rt: String = {"lama": "ira", "ombra": "energia", "monaco": "chi", "mistico": "mana"}[g.classe]
 	var tecniche := {}
 	var qb: Array = []
@@ -239,7 +240,25 @@ func _borsa() -> Dictionary:
 	for c in [["weapon", arma, 12, 4], ["body", "corazza_45", 9, 3], ["head", "elmo_45", 3, 2], ["feet", "calzari_45", 0, 1]]:
 		if Dati.ITEMS.has(c[1]):
 			eq[c[0]] = {"id": c[1], "up": c[2], "r": c[3], "b": [["str", 10], ["vit", 8]]}
+	if not _anima().is_empty():
+		eq.weapon["an"] = String(_arg.anima)
+		var altre: Array = Dati.gioco.ANIME.keys().filter(func(k: String) -> bool: return k != _arg.anima and Dati.gioco.ANIME[k].wt == _anima().wt)
+		l[0] = {"id": arma, "up": 12, "r": 4, "b": [["str", 12], ["crit", 2.5]], "s": ["gemma_rubino_1", null, null], "an": altre[0]}
+		l[24] = {"id": arma.replace("45", "40"), "up": 0, "r": 4, "b": [["vit", 9]], "s": [null, null, null], "an": String(_arg.anima)}
 	return {"inv": l, "eq": eq}
+
+
+func _anima() -> Dictionary:
+	return Dati.gioco.ANIME.get(String(_arg.get("anima", "")), {})
+
+
+## Una scheda aperta in mezzo allo schermo, come se ci si passasse sopra col puntatore.
+func _aperta(c: Control, x: float) -> void:
+	var p := PanelContainer.new()
+	p.theme_type_variation = "TooltipPanel"
+	p.add_child(c)
+	g.hud.radice.add_child(p)
+	p.position = Vector2(x, 150)
 
 
 func _missioni() -> Dictionary:
@@ -403,6 +422,15 @@ func _apri(f: String) -> void:
 			fin.provatutto.apri()
 			fin.provatutto._mostra(int(f.trim_prefix("provatutto")))
 		"negozio": tratta.call("shop", {"npc": 0, "items": ["ginseng_p", "ginseng_m", "ginseng_g", "loto_p", "loto_m", "loto_g", "spada_15", "corazza_15", "elmo_15", "calzari_15"]})
+		"arma": _aperta(Oggetti.scheda(g.inv.eq.weapon, "Clic destro: togli"), 420)
+		"arma_muta": _aperta(Oggetti.scheda(g.inv.inv[0], "Clic destro: indossa"), 860)
+		"tecnica": _aperta(LibroTecniche.scheda(String(_anima().tec), 12, g, "4"), 860)
+		"nome": g._annuncia_arma(_anima())
+		"travaso":
+			tratta.call("smith", {"npc": 0})
+			fin.scelta = 0
+			fin.fabbro._altra_i = 24
+			fin.aggiorna()
 		"fabbro":
 			tratta.call("smith", {"npc": 0})
 			fin.scelta = 0

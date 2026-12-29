@@ -132,6 +132,12 @@ class Tasto:
 				_sopra.queue_redraw()
 	var lampo := false             # il lampo della Via l'ha acceso: gratis, e più forte
 	var _arde := 0.0               # quanto arde (sale e scende in un attimo)
+	var anima := false             # l'arma leggendaria impugnata cambia questa tecnica (anime.gd)
+	var calore := -1:              # … la Fornace Chiusa: quanto è calda (0-10, −1 spenta)
+		set(v):
+			if v != calore:
+				calore = v
+				_sopra.queue_redraw()
 	var _conta := 0.0              # un segno appena arrivato
 	var base := false              # colpo base (cambia durante il Risveglio)
 	var risvegliato := false       # Risveglio acceso: cornice d'oro
@@ -163,7 +169,7 @@ class Tasto:
 		set_process(false)
 
 	func imposta(v, io: Dictionary) -> void:
-		var prima := [icona, ogg, glifo, spento, ruolo, tecnica]
+		var prima := [icona, ogg, glifo, spento, ruolo, tecnica, anima]
 		voce = v
 		glifo = ""
 		icona = ""
@@ -174,6 +180,7 @@ class Tasto:
 		esplode = false
 		base = false
 		tecnica = ""
+		anima = false
 		if v is Dictionary and v.get("k") == "s" and Dati.SKILLS.has(v.id):
 			var sk: Dictionary = Dati.SKILLS[v.id]
 			glifo = String(sk.get("glyph", "?"))
@@ -185,6 +192,7 @@ class Tasto:
 			tecnica = String(v.id)
 			base = String(sk.get("ruolo", "")) == "accumulo" or sk.get("base", false)
 			esplode = sk.has("esplode")
+			anima = String(Anime.impugnata(gioco).get("tec", "")) == tecnica
 			liv = maxi(int(io.get("sk", {}).get(v.id, 0)), 1)
 			TecnicheDestriero.imposta_tasto(self, sk, io)      # tecniche a cavallo: livello del destriero richiesto
 		elif v is Dictionary and v.get("k") == "i" and Dati.ITEMS.has(v.id):
@@ -194,7 +202,7 @@ class Tasto:
 			colore = Color(0.85, 0.85, 0.8)
 		if ogg == "":
 			quanti = -1
-		if prima != [icona, ogg, glifo, spento, ruolo, tecnica]:
+		if prima != [icona, ogg, glifo, spento, ruolo, tecnica, anima]:
 			_disegno.queue_redraw()
 			_sopra.queue_redraw()
 
@@ -243,7 +251,7 @@ class Tasto:
 		_disegno.scale = Vector2.ONE * (1.0 - 0.07 * _colpo + 0.10 * _arde)
 		_disegno.pivot_offset = size * 0.5
 		_sopra.queue_redraw()
-		if acceso or _arde > 0.0 or (risvegliato and base):
+		if acceso or _arde > 0.0 or (risvegliato and base) or calore >= 10:
 			queue_redraw()
 		elif _lampo <= 0.0 and _colpo <= 0.0 and _conta <= 0.0:
 			set_process(false)
@@ -361,6 +369,21 @@ class Tasto:
 		elif prenotato:                        # premuta in anticipo: è già in coda
 			orlo = Color(1.0, 0.98, 0.90)
 		Pezzi.cornice_icona(ci, r, orlo, 6.0, maxf(2.6 if acceso or prenotato else 1.6, 4.0 * _arde))
+		if anima:                              # l'arma leggendaria la cambia: l'orlo è d'arancio, e in alto a destra c'è incastonata una brace
+			var ar := Color(1.0, 0.52, 0.12)
+			Stile.d_linea(rid, Stile.d_smussi(r.grow(-2.6), 5.5), Color(ar, 0.95), 2.0, true)
+			var g := Vector2(size.x - 6.5, 6.5)
+			Stile.d_ombra(rid, Rect2(g - Vector2(6, 6), Vector2(12, 12)), 9.0, Color(ar, 0.75))
+			Stile.d_riempi(rid, Stile.d_rombo(g, 9.5, 11.0), Pezzi.BUIO, Pezzi.BUIO)
+			Stile.d_riempi(rid, Stile.d_rombo(g, 7.2, 8.6), Color(1.0, 0.78, 0.36), Color(0.92, 0.26, 0.04))
+			Stile.d_riempi(rid, Stile.d_rombo(g + Vector2(0, 1.4), 3.0, 4.4), Color(1.0, 0.98, 0.86), Color(1.0, 0.86, 0.50))
+			if calore >= 0:                    # la Fornace: si scalda dal basso, e quando è piena batte
+				var h := (size.y - 7.0) * calore / 10.0
+				var pieno := calore >= 10
+				var bat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012) if pieno else 0.0
+				ci.draw_rect(Rect2(3.5, size.y - 3.5 - h, size.x - 7.0, h), Color(1.0, 0.36 + 0.30 * bat, 0.05, 0.42 + 0.25 * bat))
+				if pieno:
+					set_process(true)
 		if Hud.RUOLI.has(ruolo):               # che cosa fa: la pietra colorata sul bordo
 			var g := Vector2(c.x, size.y - 1.5)
 			var col: Color = Hud.RUOLI[ruolo]

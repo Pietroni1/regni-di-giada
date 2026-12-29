@@ -302,6 +302,7 @@ func _tasti(ora: float, b: Entita) -> void:
 		var sk: Dictionary = Dati.SKILLS.get(t.tecnica, {})
 		t.segni = c.segni_per(sk, nemico) if t.esplode else 0
 		t.prenotato = t.tecnica != "" and c.in_coda == t.tecnica
+		t.calore = Anime.calore(gioco.me.id) if t.anima and t.tecnica == "pelle_bronzo" else -1
 		var scarica: bool = t.esplode and not t.spento and (t.segni >= Segni.MAX or tutti >= Segni.MAX * 2)
 		t.segnala((t.ruolo == "interr" and lancia) or scarica, risveglio, t.tecnica != "" and c.accende(sk))
 

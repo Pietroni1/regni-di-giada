@@ -385,6 +385,7 @@ func _su_inv(m: Dictionary) -> void:
 		return
 	hud.finestre.aggiorna()
 	var eq: Dictionary = m.get("eq", {})
+	_nuova_arma(eq.get("weapon"))
 	var aspetto := {}
 	for coppia in [["w", "weapon"], ["b", "body"], ["h", "head"], ["f", "feet"]]:
 		var pezzo = eq.get(coppia[1])
@@ -394,6 +395,19 @@ func _su_inv(m: Dictionary) -> void:
 		aspetto[coppia[0] + "u"] = int(pezzo.get("up", 0)) if pezzo is Dictionary else 0
 		aspetto[coppia[0] + "r"] = int(pezzo.get("r", 0)) if pezzo is Dictionary else 0
 	me.cambia_aspetto(aspetto)
+
+
+## Impugnata un'altra arma: i tasti si rivestono, e se è leggendaria si presenta (non appena si entra nel mondo).
+var _arma_di_prima: Variant = null
+func _nuova_arma(s) -> void:
+	var questa := "%s/%s" % [s.get("id", ""), s.get("an", "")] if s is Dictionary else "-"
+	if questa == _arma_di_prima:
+		return
+	var entrato := _arma_di_prima == null
+	_arma_di_prima = questa
+	hud.barra.imposta(barra(), io)
+	if not entrato and not Anime.di(s).is_empty():
+		_annuncia_arma(Anime.di(s))
 
 
 func _su_v(m: Dictionary) -> void:
@@ -577,7 +591,10 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 				fra += fx.tiro(s, d, come == 3, fra)
 		else:
 			var sk := String(m.get("sk", ""))
-			if sk == "scoppio":                          # chi è morto segnato: il colpo arriva col suo scoppio, detto un istante prima
+			if sk.begins_with("anima_"):                 # il potere di un'arma leggendaria: il server lo dice quando arriva davvero (anime.gd l'ha già fatto volare)
+				d.botta_da = s.position
+				d.botta_forte = 1.7
+			elif sk == "scoppio":                          # chi è morto segnato: il colpo arriva col suo scoppio, detto un istante prima
 				fra = s.scoppio_fra if Gesti.ora() - s.scoppio_quando < 80 else 0.0
 				d.botta_da = s.scoppio_dove
 				d.botta_forte = 2.6
@@ -622,6 +639,7 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 	var mio := s == me
 	if mio or d == me:
 		combattimento.ultimo = ora()
+	var anima := String(m.get("sk", "")).begins_with("anima_")
 	var via: bool = m.has("k2") or String(m.get("sk", "")) == "scoppio"          # non è il ferro: è un'esplosione arrivata da un altro nemico
 	var colore := Color(1.0, 0.95, 0.8) if mio else Color(0.85, 0.85, 0.85)
 	if d == me:
@@ -630,6 +648,8 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 		colore = Color(1.0, 0.8, 0.25)
 	if veleno:
 		colore = Color(0.75, 0.9, 0.45) if mio else Color(0.7, 0.7, 0.7)
+	elif anima and mio and d != me:
+		colore = IconeOggetti.colore_rarita(4).lerp(Color.WHITE, 0.45 if critico else 0.15)          # i colpi dell'arma leggendaria hanno il suo colore
 	if d == me and v == 0 and int(m.get("ab", 0)) > 0:
 		hud.numero(dove, "assorbito", Color(0.6, 0.95, 0.8), 0.8, "assorbito")
 	elif mio or d == me or v > 0:
@@ -641,6 +661,8 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 			insieme = "dot%d" % id
 		elif not mio:
 			insieme = "altri%d" % id
+		elif anima:                                  # arrivano a raffica (sei frecce, la luce della luna): un totale che cresce
+			insieme = "anima%d" % id
 		var grande := 1.35 if critico and insieme == "" else (0.8 if veleno else 1.0)
 		if mio and via and d != me:                  # l'esplosione che corre: un totale solo per tutto il branco
 			combattimento.di_catena(dove, v)
@@ -651,7 +673,7 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 			hud.numero(dove, str(v) + ("!" if critico and insieme == "" else ""), colore, grande, insieme)
 	if veleno or d == null:
 		return
-	if via:                                       # la voce e la luce sono quelle dello scoppio (_segni, _scoppia)
+	if via or anima:                              # la voce e la luce sono quelle dello scoppio (_segni, _scoppia) o del potere (anime.gd)
 		creature.colpito(d, critico, mio)
 		if d.corpo != null and d != me and not d.morto:
 			d.corpo.colpito()
@@ -901,6 +923,10 @@ func _su_fx(m: Dictionary) -> void:
 						Scoppi.salto(fx, tipo, prima.petto(), d.petto())
 						Scoppi.boato(fx, tipo, d.petto(), d.global_position, 1, d.raggio, false)
 						lotta.boato(s, d.petto(), tipo, 1))
+		"anima":
+			Anime.succede(fx, m)          # il potere di un'arma leggendaria (anime.gd)
+			if racconta and s == me:
+				print("ANIMA %.2f %s %s" % [ora() / 1000.0, m.get("a", ""), m.get("f", "")])
 		"scoppio":
 			# chi è morto segnato scoppia: un istante dopo essere caduto, e i colpi che ne vengono lo aspettano (_su_colpo)
 			if s != null:
@@ -1159,7 +1185,10 @@ func _su_gain(m: Dictionary) -> void:
 		creature.monete()
 	if m.has("item"):
 		var rar: Dictionary = Dati.gioco.RARITIES[clampi(int(m.get("r", 0)), 0, 4)]
-		var testo := "Hai raccolto: %s" % m.item
+		var anima := Anime.di(m)
+		var testo := "Hai raccolto: %s" % (m.item if anima.is_empty() else "%s (%s)" % [anima.nome, m.item])
+		if not anima.is_empty():
+			_annuncia_arma(anima, "arma leggendaria")
 		if int(m.get("up", 0)) > 0:
 			testo += " +%d" % int(m.up)
 		if int(m.get("n", 1)) > 1:
@@ -1170,6 +1199,13 @@ func _su_gain(m: Dictionary) -> void:
 		var rr := IconeOggetti.rarita(id_ogg, m) if id_ogg != "" else int(m.get("r", 0))
 		hud.riga_chat_oggetto(testo, IconeOggetti.colore_rarita(rr), id_ogg, rr, int(m.get("up", 0)))
 		creature.raccolto(rr)
+
+
+## Il nome di un'arma leggendaria in grande, e che cosa cambia.
+func _annuncia_arma(a: Dictionary, sennò := "") -> void:
+	var sk := String(Dati.SKILLS[a.tec].name)
+	hud.momenti.arma(String(a.nome), "Cambia: %s" % sk if Anime.ascolta(a, classe, io.get("via")) else (Anime.a_chi(a, self) if sennò == "" else sennò))
+	Suoni.addosso("bottino_grado4", 0.0, 0.9)
 
 
 ## Effetti che ho messo io su un bersaglio (il server li comunica con `dot`): servono per i riquadri e le targhette.
@@ -1501,7 +1537,7 @@ func usa_tecnica(sid: String, zitta := false) -> void:
 	# aspetta qui. In tutti e due i casi vale l'ultima premuta
 	var globale: bool = not sk.get("offgcd", false)
 	var libera := maxf(gcd_fine, float(lancio.get("fine", 0.0))) if globale else 0.0
-	if ricariche.has(sid):
+	if ricariche.has(sid) and not (sid == "pelle_bronzo" and Anime.calore(me.id) >= 0):          # la Fornace Chiusa si riapre ripremendola
 		libera = maxf(libera, float(ricariche[sid].fine))
 	if libera > adesso + (Combattimento.CODA if globale else 30.0):
 		if libera - adesso < (1300.0 if globale else 500.0):

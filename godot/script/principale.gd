@@ -768,6 +768,11 @@ func _combatti(secondi: float, fermo := false) -> void:
 			if e.tipo == "m" and gioco.ostile(e) and Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() - e.raggio < 4.4:
 				vicini += 1
 		var c: Combattimento = gioco.combattimento
+		var sua := String(Anime.impugnata(gioco).get("tec", ""))          # la tecnica che l'arma leggendaria cambia, appena è pronta
+		if sua != "" and not sua in T and float(gioco.ricariche.get(sua, {}).get("fine", 0.0)) <= gioco.ora() and gioco.costo(Dati.SKILLS[sua]) <= float(gioco.io.get("res", 0)):
+			gioco.usa_tecnica(sua, true)
+			await get_tree().create_timer(0.35).timeout
+			continue
 		var fin: Dictionary = Dati.SKILLS[T[2]]
 		var pago: bool = gioco.costo(fin) <= float(gioco.io.get("res", 0))
 		if pago and (c.accende(fin) or c.segni_di(b) >= (3 if vicini >= 3 else 5)):

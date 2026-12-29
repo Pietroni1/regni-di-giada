@@ -5,7 +5,7 @@ extends Finestra
 ## I pulsanti scrivono in chat gli stessi comandi che si possono scrivere a mano (COMANDI_GM.txt; quelli nuovi in
 ## server/provatutto.js), più comandi di fila separati da «;». Una voce nuova è una riga in PAGINE.
 ##   ["Nome", "che cos'è e che cosa guardare", [["pulsante", "/comando;/altro comando"], …]]
-## «@via» diventa i due pulsanti con le Vie della classe di chi gioca.
+## «@via» diventa i due pulsanti con le Vie della classe di chi gioca; una pagina fatta di «@anime» diventa l'elenco delle armi leggendarie della sua classe.
 
 const PAGINE := [
 	["Il personaggio", "volto", [
@@ -24,6 +24,7 @@ const PAGINE := [
 			[["Non posso cadere", "/immortale"], ["I mostri non mi vedono", "/invisibile"], ["Vita piena", "/heal"]]],
 		["Cadere e rialzarsi", "La schermata di chi cade, e le tre strade per tornare.", [["Cadi", "/vita 0"]]],
 	]],
+	["Armi leggendarie", "lama", "@anime"],
 	["Villaggi e luoghi", "villaggio", [
 		["Il Borgo delle Braci", "Il villaggio della Fenice, appena scolpito: l'albero dei desideri, il braciere, le lanterne sui fili. Guardalo di giorno e di notte.", [["Portami lì", "/tp fenice"]]],
 		["Gli altri due villaggi", "La Rocca dei Bambù (Tigre) e l'Approdo delle Nebbie (Drago): ancora nello stile di prima.", [["Rocca dei Bambù", "/tp tigre"], ["Approdo delle Nebbie", "/tp drago"]]],
@@ -170,7 +171,7 @@ func _mostra(i: int) -> void:
 	_quale = i
 	Finestre.svuota(_pagina.dentro)
 	_pagina.scroll_vertical = 0
-	for p in PAGINE[i][2]:
+	for p in (_anime() if PAGINE[i][2] is String else PAGINE[i][2]):
 		_pagina.dentro.add_child(Pezzi.capitolo(String(p[0])))
 		_pagina.dentro.add_child(PannelloAiuto._ricco(String(p[1])))
 		var voci: Array = _vie() if p[2] is String else p[2]
@@ -187,6 +188,17 @@ func _mostra(i: int) -> void:
 		_pagina.dentro.add_child(fila)
 		_pagina.dentro.add_child(Stile.spazio(4))
 	_alta.call_deferred()
+
+
+## Ogni arma leggendaria della classe: chi è, che cosa cambia, e un clic per averla in mano con qualcuno da colpire.
+func _anime() -> Array:
+	var voci := [["Un'arma, un'anima", "Ogni arma leggendaria ha un nome suo e cambia una tecnica: il suo tasto ha l'orlo arancio. Qui si impugna quella che si vuole provare (se serve cambia anche la Via). Dal fabbro un'anima si travasa in un'altra arma.",
+			[["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Un branco", "/spawn soldato_terracotta 8 3"], ["Non posso cadere", "/immortale"], ["Segna tutti", "/segni"], ["Senza anima", "/anima nessuna"], ["Dal fabbro", "/pioggia 4;/presso fabbro"]]]]
+	for id: String in Dati.gioco.ANIME:
+		var a: Dictionary = Dati.gioco.ANIME[id]
+		if String(a.cls) == gioco.classe:
+			voci.append([String(a.nome), "%s%s" % ["" if not a.has("via") else "%s. " % Dati.VIE[a.via].name, a.desc], [["Impugnala", "/anima " + id]]])
+	return voci
 
 
 func _vie() -> Array:

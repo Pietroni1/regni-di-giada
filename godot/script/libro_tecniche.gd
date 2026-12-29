@@ -201,6 +201,9 @@ static func scheda(sid: String, liv: int, g, tasto := "") -> Control:
 	if (bl.get("free", []) as Array).has(sid) or (bl.get("instant", []) as Array).has(sid):
 		righe.append(["%s: %s" % [bl.name, String(bl.desc)], Stile.ORO])
 		righe.append(["Arriva %s." % String(la.quando), Stile.TESTO_2])
+	var an := Anime.impugnata(g)          # l'arma leggendaria che la cambia
+	if String(an.get("tec", "")) == sid:
+		righe.append(["%s: %s" % [an.nome, an.desc], IconeOggetti.colore_rarita(4).lerp(Color.WHITE, 0.25)])
 	if sk.get("scatto", false):
 		righe.append("Ogni uccisione ne accorcia la ricarica di %d secondi." % int(Dati.gioco.SERIE.scattoS))
 	if sk.get("sup", false):
