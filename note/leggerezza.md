@@ -24,6 +24,12 @@ che disegna sono di un disegno software e non dicono niente.
 Le superfici che fanno ombra, da sole: altopiano da 1918 a 577, prato da 699 a 178, borgo da 549 a 357. Fra due giri lo stesso punto cambia di qualche decina di disegni:
 mostri e passanti si muovono.
 
+**Gli scoppi a catena** (29 dicembre, `scoppi.gd`; prato dei banditi, mezzogiorno, 1280×720, dieci nemici carichi fatti cadere nello stesso istante). Pugnali: 1559 disegni prima, **1493 al massimo** mentre
+scoppiano: i caduti ne tolgono più di quanti ne aggiungano gli scoppi. Fulmine: 1489 prima, 1515 quattro decimi dopo, e un decimo di triangoli in più. Per confronto un colpo ad area qualunque (Cerchio di Saette) ne aggiunge
+un centinaio. Il freno (`Scoppi._posto`: dal quarto scoppio nello stesso mezzo secondo ognuno costa molto meno) basta. Il Salasso non è stato misurato.
+- **Insidia della misura**: `stat` legge dodici fotogrammi e un'esplosione dura meno: si guarda la **punta** che scrive in fondo, e si fa sempre una foto nello stesso istante. La prima volta il branco non era ancora caduto, e il
+  numero diceva una cosa falsa.
+
 ## Che cosa si è fatto, e le regole che restano
 - **Le figure lontane si muovono meno volte al secondo** (`Entita._ritmo`): sempre entro 15 m, per sé e per chi scatta; 33 volte al secondo oltre i 36 m, 22 oltre i 62,
   13 chi respira e basta oltre i 24 m, 11 chi è fuori dallo sguardo. Il tempo saltato si somma (`_saltato`), perciò passi e gesti restano alla loro velocità. **Chi
