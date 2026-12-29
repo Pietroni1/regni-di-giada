@@ -911,7 +911,10 @@ static func _airone(fx: Effetti, s: Entita, d: Entita, m: Dictionary, P: Array, 
 		piume.emitting = true
 		_sbuffo(fx, a, forma("piuma"), _pieno(0.55, true), 12, 0.32, 3.4, 1.2)
 		fx.bagliore(a, P[1], 2.4, 0.18)
-		corpo.create_tween().tween_property(corpo, "scale", Vector3.ONE * 1.32, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var cresce := corpo.create_tween()          # lontano è grande, sennò non si vede; quando torna in mano no, sennò copre la schiena
+		cresce.tween_property(corpo, "scale", Vector3.ONE * 2.1, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		cresce.tween_interval(maxf(0.01, giro - esce - 0.26))
+		cresce.tween_property(corpo, "scale", Vector3.ONE * 1.15, maxf(0.05, ms - giro)).set_trans(Tween.TRANS_SINE)
 		for x: float in [-1.4, 1.4]:                    # l'aria che si apre alle punte delle ali
 			var punta := Node3D.new()
 			punta.position = Vector3(x, 0.12, -0.1)
