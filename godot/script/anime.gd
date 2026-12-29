@@ -941,15 +941,16 @@ class Frecce:
 	var _foglie: CPUParticles3D
 
 	func _ready() -> void:
-		var legno := Anime._pieno(0.42)
+		var legno := Anime._pieno(0.95)          # accese: devono restare nell'occhio per dieci secondi, anche in una cripta
 		for i in range(quante):
 			var a := i * 2.39996 + 0.7
 			var d := raggio * 0.86 * sqrt((i + 0.5) / quante)
 			var q := Dati.suolo(global_position.x + cos(a) * d, global_position.z + sin(a) * d)
 			var n := Node3D.new()
 			add_child(n)
-			var mi := Anime._pezzo(Anime.forma("freccia"), legno, n, 1.25)
-			mi.position.y = -0.18
+			var mi := Anime._pezzo(Anime.forma("freccia"), legno, n)
+			mi.scale = Vector3(2.4, 1.6, 2.4) * (1.0 + 0.10 * (i % 3))          # grosse: a misura d'uomo l'asta è un filo, e si vedono solo le foglie
+			mi.position.y = -0.24
 			n.rotation = Vector3(sin(i * 7.1) * 0.30, i * 1.7, cos(i * 5.3) * 0.30)
 			_aste.append(n)
 			var fra := 0.0 if subito else 0.15 + 0.085 * i
@@ -965,7 +966,7 @@ class Frecce:
 					fx.scintille(giu + Vector3(0, 0.15, 0), P[1], 4, 3.0, 0.3, -8.0, 0.1)
 					if i % 3 == 0:
 						Suoni.qui("punta", giu, -9.0, randf_range(0.9, 1.2), 0))
-		_foglie = Anime._cadono(self, Anime.forma("foglia"), Anime._pieno(0.5, true), 18, 3.2, 0.24, raggio * 0.75, 0.55)
+		_foglie = Anime._cadono(self, Anime.forma("foglia"), Anime._pieno(0.7, true), 22, 3.2, 0.32, raggio * 0.75, 0.55)
 		_foglie.position.y = 2.6
 
 	func chiama(d: Entita, ms: float) -> void:
