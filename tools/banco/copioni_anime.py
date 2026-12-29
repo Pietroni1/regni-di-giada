@@ -34,7 +34,7 @@ C = {
  "mistico": [
   scena("luna", 135, ";".join([branco(P, 1, 0.1, 0, 0), branco(P, 1, 0.1, -3.2, 2.6), branco(P, 1, 0.1, 3.4, 2.2), a(0, -5.6), "attendi 0.4;bersaglio", vista(0.42, 0.11, 8.8)]), T("sfera_celeste", 1.3, "sfera_celeste", 1.3, "sfera_celeste", 3.2)),
   scena("ultima", 125, ";".join([branco(P, 1, 0.1, 0, 0), a(0, -6.5), "attendi 0.4;bersaglio", vista(0.55, 0.10, 10), "/segni"]), T("bersaglio", 0.1, "giudizio_cielo", 1.65, "/segni", "bersaglio", "/risorsa", 0.1, "giudizio_cielo", 1.65, "/segni", "bersaglio", "/risorsa", 0.1, "giudizio_cielo", 2.0)),
-  scena("sasso", 92, ";".join([branco(P, 1, 0.1, 0, 0), branco(P, 1, 0.1, -4.2, 2.2), branco(P, 1, 0.1, -0.6, 5.5), branco(P, 1, 0.1, 4.2, 4.0), branco(P, 1, 0.1, 3.4, 9.0), a(0, -5.5), "attendi 0.4;bersaglio", vista(0.38, 0.34, 8.2)]), T("dardo_luce", 1.5, "dardo_luce", 2.4)),
+  scena("sasso", 92, ";".join([branco(P, 1, 0.1, 0, 0), branco(P, 1, 0.1, -3.8, 1.6), branco(P, 1, 0.1, -1.4, 5.0), branco(P, 1, 0.1, 2.6, 3.2), branco(P, 1, 0.1, -5.0, 6.4), a(0, -5.5), "attendi 0.4;bersaglio", vista(0.22, 0.40, 8.0)]), T("dardo_luce", 1.5, "dardo_luce", 2.4)),
   scena("ciliegio", 95, ";".join([branco(E, 1, 0.3, 1.0, 5), a(0, 0), "/vita 45;attendi 0.5;bersaglio", vista(0.12, 0.20, 6.8)]), T("tocco_curativo", 1.7, "dardo_luce", 1.1, "dardo_luce", 1.6)),
   scena("specchio", 100, ";".join([branco(E, 2, 1.0, 0, 5), a(0, 0), "attendi 0.6;bersaglio", vista(0.12, 0.26, 7.5)]), T("scudo_giada", 1.7, "dardo_luce", 0.9, "/ricarica", "scudo_giada", 2.2))],
 }[cls]

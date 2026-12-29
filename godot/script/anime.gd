@@ -1297,7 +1297,7 @@ static func _sasso(fx: Effetti, d: Entita, m: Dictionary, P: Array) -> void:
 		var k := i
 		var parte_da := da
 		var volo := maxf(0.14, arriva - prima)
-		var alto := 1.3 + 0.13 * parte_da.distance_to(e.petto()) + (1.4 if parte_da.distance_to(e.petto()) < 0.6 else 0.0)
+		var alto := 0.70 + 0.06 * parte_da.distance_to(e.petto()) + (1.4 if parte_da.distance_to(e.petto()) < 0.6 else 0.0)          # basso: un sasso che rimbalza sfiora l'acqua, e più su ci sono i nomi
 		fx._dopo(prima, func() -> void:
 			if k == 0:
 				_acqua(fx, parte_da, P, 1.1)
@@ -1308,13 +1308,19 @@ static func _sasso(fx: Effetti, d: Entita, m: Dictionary, P: Array) -> void:
 				if Tecniche._vivo(e):
 					meta = e.petto()
 				return _arco(parte_da, meta, Vector3(0, alto, 0), u)
-			var g := _pezzo(RocceRotte.sasso(1), RocceRotte.materiale(Color(1.0, 0.80, 0.38)), n)          # un sasso piatto di fiume, con la luce nelle crepe, che gira su sé stesso
-			g.scale = Vector3(1.15, 0.34, 0.92) * (0.80 + 0.12 * k)
+			var g := _pezzo(RocceRotte.sasso(1), _oro(), n)          # un sasso piatto di fiume, d'oro, che gira su sé stesso
+			g.scale = Vector3(1.35, 0.42, 1.10) * (0.85 + 0.12 * k)
 			g.create_tween().tween_property(g, "rotation:y", TAU * 2.2, volo).from(0.0)
 			TecnicheDestriero._lume(n, 1.6 + 0.2 * k, Color(1.0, 0.82, 0.45, 0.40))
 			TecnicheDestriero._coda(fx, n, "stella", P[1], 14, 0.45, 0.26, 0.09)
 			fx.add_child(n)
-			TecnicheDestriero._nastro(fx, n, Color(1.0, 0.86, 0.50), P[2], 0.62, 0.24, volo)
+			var scia := Destrieri.Scia.new(Color(1.0, 0.56, 0.08), Color(1.0, 0.88, 0.40), 0.62, 0.0, 0.26)
+			(scia.material_override as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_MIX          # sommato a un luogo chiaro l'oro diventa bianco
+			scia.alfa = 1.0
+			scia.sorgente = n
+			scia.attiva = true
+			fx.add_child(scia)
+			fx._dopo(volo + 0.75, scia.queue_free)
 			n.fine = func() -> void:
 				_acqua(fx, n.global_position, P, 1.35 + 0.22 * k)
 				fx.stelle(n.global_position, P[1], 7 + 2 * k, 4.0, 0.45, 0.0, 0.22)
@@ -1324,6 +1330,19 @@ static func _sasso(fx: Effetti, d: Entita, m: Dictionary, P: Array) -> void:
 		da = e.petto()
 		prima = arriva
 		i += 1
+
+
+static var _d_oro: StandardMaterial3D
+static func _oro() -> StandardMaterial3D:
+	if _d_oro == null:
+		_d_oro = StandardMaterial3D.new()
+		_d_oro.albedo_color = Color(1.0, 0.66, 0.18)
+		_d_oro.metallic = 0.25
+		_d_oro.roughness = 0.35
+		_d_oro.emission_enabled = true
+		_d_oro.emission = Color(1.0, 0.52, 0.10)
+		_d_oro.emission_energy_multiplier = 0.9
+	return _d_oro
 
 
 ## I cerchi che si allargano nell'aria come se fosse acqua ferma, e le gocce.
