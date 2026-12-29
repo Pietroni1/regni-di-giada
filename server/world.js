@@ -4,7 +4,7 @@ import {
   CLASSES, VIE, SKILLS, BUFFS, RESOURCES, ITEMS, MOBS, UPGRADE, SHOPS, NPC_ROLES, WEAPON_TYPES, GUARD_LINES,
   INV_SIZE, QB_SIZE, STACK_MAX, STAT_MAX, EQUIP_SLOTS, MAX_LEVEL, VIA_LEVEL, SKILL_MAX_POINTS, SKILL_MAX, BOOK_CHANCE,
   SEGNI, CODA_MS, segnoDi, COMBAT, dungeonWalkable, GCD_MS, GCD_MIN_MS, GCD_PIENO_MS, ritmo, MANI_NUDE, DATA_VERSION, MOUNT_SKILLS, HORSE, DUNGEON, AFFIXES, activeAffixes, weeklyAffixes, trialScale, keyChange, RARITIES, RARITY_WEIGHTS, BONUS_STATS, TIER_SCALE, GEM_TYPES, PROVE,
-  expToNext, skillVal, upgradedStat, equipSlotOf, SLANCIO, BONUS_RISORSA, SUPREMA, SERIE,
+  expToNext, skillVal, upgradedStat, equipSlotOf, SLANCIO, BONUS_RISORSA, SUPREMA, SERIE, SETE,
 } from '../shared/data.js';
 import {
   KINGDOMS, KINGDOM_IDS, CENTER, heightAt, villageFrame, toWorld, VILLAGE_LAYOUT, safeZoneAt, villageSpawn,
@@ -616,7 +616,7 @@ export class World {
       case 'player': {
         const eq = e.ch.equip;
         return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', asp: e.ch.asp || null, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
-          w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0, wa: (eq.weapon && eq.weapon.an) || null,
+          w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0,
           b: eq.body ? eq.body.id : null, bu: eq.body ? eq.body.up : 0, br: eq.body ? eq.body.r || 0 : 0, h: eq.head ? eq.head.id : null, f: eq.feet ? eq.feet.id : null,
           gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
       }
@@ -1229,6 +1229,7 @@ export class World {
         const got = Math.max(1, Math.round(pool / members.length * expMod(q.lvl, d.lvl) * gap * (1 + (q.expPct || 0) / 100)));
         this.gainExp(q, got);
         if (q.mounted) this.gainHorseExp(q, pool / members.length * HORSE.expShare);
+        if (!m.inst && !d.dummy) this.sete(q, m, Math.min(1, expMod(q.lvl, d.lvl)) * gap * (d.bott ?? 1));      // prima o poi un'arma leggendaria (server/anime.js)
       }
     }
     if (top && d.tael) {
@@ -2276,8 +2277,10 @@ export class World {
       const it = this.premioEquip(q, Math.min(45, Math.max(dg.livPremi || 30, q.lvl + 2) + Math.floor(kl / 4) * 5), null, r);
       if (!it) continue;
       give(it.id, 1, it);
-      got.push(`${ITEMS[it.id].name} (${RARITIES[r].name})`);
+      got.push(`${colNome(it)} (${RARITIES[r].name})`);
     }
+    const arma = this.assetato(q, SETE.prova + SETE.provaSigillo * kl);          // la Prova disseta (server/anime.js)
+    if (arma) { give(arma.id, 1, arma); got.push(`${colNome(arma)} (${RARITIES[4].name})`); }
     const ess = Math.ceil(kl / 2) + (dg.livPremi ? 1 : 0) + (dg.scrigno ? 1 : 0);   // la Forgia rende un'essenza in più, lo scrigno un'altra
     give('essenza_celeste', ess); got.push(`Essenza Celeste x${ess}`);
     const gems = Object.keys(GEM_TYPES);
@@ -2557,6 +2560,7 @@ export class World {
       }
       case 'slancio': p.slancio = 0; this.tacche(p, clamp(parseInt(a[0], 10) || 0, 0, SLANCIO.max)); return;
       case 'anima': return this.comandoAnima(p, a.join(' '));                     // per le prove: /anima [id o nome | nessuna]
+      case 'ricarica': this.azzeraRicariche(p); return sys('Tecniche pronte.');
       case 'lampo': this.accendiLampo(p); return;                                // per le prove: accende il lampo della Via
       case 'suprema': p.supAt = 0; p.selfDirty = true; return;           // per le prove: barra Suprema piena
       case 'barcolla': p.barcollaAt = 0; this.barcolla(p, false); return;        // per le prove: come aver preso un colpo grosso

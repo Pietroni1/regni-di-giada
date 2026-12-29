@@ -30,6 +30,9 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /lampo            accende il lampo della tua Via: il tasto brucia, gratis e più forte
 /slancio 5        lo Slancio pieno, per sentire subito quanto si va più svelti
 /barcolla         come se un colpo grosso ti avesse preso in pieno
+/anima            le armi leggendarie della tua classe, e che tecnica cambia ognuna
+/ricarica         tutte le tecniche pronte subito, risorsa piena
+/anima luna       te la mette in mano (cambia anche la Via, se serve); /anima nessuna la toglie
 
 
 1. MAXARE IL PERSONAGGIO (uguale per tutte le classi)

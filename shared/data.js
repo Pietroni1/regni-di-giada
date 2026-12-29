@@ -9,7 +9,7 @@ import { NPC_SOCIALE } from './sociale.js';
 import { NPC_LUOGHI, MOBS_LUOGHI, BUFFS_LUOGHI } from './luoghi.js';
 export { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, ZONE_MISSIONI, SBLOCCHI } from './missioni.js';
 export { SEGNI, SEGNO, LAMPI, CODA_MS, segnoDi, lampoDi } from './segni.js';
-export { ANIME, animePer, animaAscolta, TRAVASO } from './anime.js';
+export { ANIME, animePer, animaAscolta, TRAVASO, costoTravaso, SETE } from './anime.js';
 
 export const MAX_LEVEL = 99;
 export const INV_SIZE = 45;

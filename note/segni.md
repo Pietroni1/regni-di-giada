@@ -98,6 +98,6 @@ forte) e ±11% su cinque (Fulmine la più forte, Ferro la meno); Montagna 66%, B
 - Più di tre giocatori insieme sullo stesso branco: quanti scoppi, e se si capisce di chi sono.
 
 ## Dove può andare (da decidere con l'autore)
-- **Poteri leggendari**: un'arma leggendaria cambia una tecnica (la Carica lascia una scia di Scintille, il Martello frantuma due volte, i Semi sbocciano due volte). Due Lame non giocherebbero più uguale.
+- Fatto (29 dicembre): i poteri delle armi leggendarie, `note/anime.md`.
 - **Campioni nel mondo aperto**: un branco ogni tanto ha un capo con una o due qualità (fulmineo, scudato, che si divide), più lumi e più bottino.
 - **Altari di passaggio**: un minuto di potere, trovato per strada.

@@ -1145,6 +1145,8 @@ func _voce_del_copione(v: String) -> void:
 			gioco.cambia_stile()
 		"vedi":    # con --cieco=1: da qui in poi si disegna
 			RenderingServer.render_loop_enabled = true
+		"buio":    # da qui a `vedi` non si disegna: fra una ripresa e l'altra si prepara la scena in un attimo
+			RenderingServer.render_loop_enabled = false
 		"antico":  # il tasto F8: la Cripta com'è oggi, antica, come nel 1997
 			gioco.cambia_antico()
 		"prova_tp":

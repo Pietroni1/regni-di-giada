@@ -32,6 +32,7 @@ const PAGINE := [
 		["Attributi e tecniche", "A ogni livello arrivano punti da dare: gli attributi nella finestra del personaggio ({personaggio}), le tecniche in quella delle abilità ({abilita}). Ai livelli 5, 10, 15 e 20 di una tecnica cambia anche il suo effetto."],
 		["La Via", "Al livello 5 scegli una delle due Vie della tua classe: un colpo finale nuovo e una maestria che premia il tuo modo di combattere. La scelta è per sempre."],
 		["Armi e armature", "Passando su un oggetto vedi se è meglio (▲) o peggio (▼) di quello che indossi. Nella borsa, una freccia verde segna i pezzi migliori dei tuoi e un velo rosso quelli che non puoi portare."],
+		["Armi leggendarie", "Le armi *leggendarie* hanno un nome loro, e cambiano una tua tecnica: la scheda dice quale e come, e il suo tasto porta una gemma arancio. Più nemici abbatti, più ce n'è una vicina. Trovandone una più forte non perdi quella che ti piace: dal *fabbro* il suo potere si travasa in un'altra arma leggendaria dello stesso tipo."],
 		["Il fabbro", "Potenzia armi e armature fino a +15. Fino a +3 non si rischia niente; dopo, se va male, il pezzo si rompe, a meno di proteggerlo con un Sigillo del Fabbro."],
 		["Gemme e pergamene", "Lasciale cadere sull'arma o sull'armatura. Tre gemme uguali si fondono in una più grande col clic destro."],
 	]],

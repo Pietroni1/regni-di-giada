@@ -927,6 +927,7 @@ func _su_fx(m: Dictionary) -> void:
 			Anime.succede(fx, m)          # il potere di un'arma leggendaria (anime.gd)
 			if racconta and s == me:
 				print("ANIMA %.2f %s %s" % [ora() / 1000.0, m.get("a", ""), m.get("f", "")])
+				get_tree().create_timer(1.3).timeout.connect(func() -> void: print("ACCESE %s" % [Anime.accese()]))
 		"scoppio":
 			# chi è morto segnato scoppia: un istante dopo essere caduto, e i colpi che ne vengono lo aspettano (_su_colpo)
 			if s != null:

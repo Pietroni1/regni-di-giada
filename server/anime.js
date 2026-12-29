@@ -8,7 +8,8 @@
 //   giro     a ogni giro del mondo, finché c'è qualcosa di acceso in `p.poteri`
 // `c` (dopo, base, finale): { sk, sid, lvl, target, colpiti: Set di id, fin, caduto, peso, parte: { x, z } da dove si è partiti }.
 // I colpi partono dopo, al loro momento (`this.scoppia`): il client riceve subito `fx` `anima` con `ms` = fra quanto arrivano, e intanto li fa vedere arrivare.
-import { ANIME, animePer, animaAscolta, TRAVASO, SKILLS, ITEMS, CLASSES, SEGNI, WEAPON_TYPES, skillVal } from '../shared/data.js';
+import { ANIME, animePer, animaAscolta, TRAVASO, costoTravaso, SETE, SKILLS, ITEMS, CLASSES, SEGNI, WEAPON_TYPES, skillVal } from '../shared/data.js';
+import { fonteDi } from './bottino.js';
 
 const NOW = () => Date.now();
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -373,6 +374,17 @@ const metodi = {
     this.sys(p, `L'arma si desta nella tua mano: ${colNome(s)}.`);
     p.invDirty = true;
   },
+  // La sete (shared/anime.js): q ha abbattuto m, e prima o poi un'arma leggendaria cade per lui solo. `quota`: quanto conta (meno per i mostri di molto sotto il suo livello).
+  sete(q, m, quota) {
+    const arma = this.assetato(q, SETE[fonteDi(m.d)] * quota);
+    if (arma) this.dropInstance(arma, m.x, m.z, q.id, true);
+  },
+  // Aggiunge `peso` a quello che ha già aspettato; torna l'arma, quando è l'ora.
+  assetato(q, peso) {
+    if (q.lvl < SETE.liv || !(peso > 0)) return null;
+    const s = q.ch.sete = (q.ch.sete || 0) + peso;
+    return Math.random() < peso * SETE.k * s * s ? this.premioEquip(q, q.lvl, 'weapon', 4) : null;
+  },
   // Dal fabbro: l'anima di `da` passa all'arma `i` (tutte e due nella borsa); `da` si scioglie, le sue gemme restano.
   onTravaso(p, npcId, i, da) {
     if (!this.nearNpc(p, npcId, ['fabbro'])) return;
@@ -381,11 +393,11 @@ const metodi = {
     const ia = ITEMS[a.id], ib = ITEMS[b.id];
     if (!haAnima(ia, a.r) || !haAnima(ib, b.r) || !ANIME[b.an]) return this.err(p, 'Un\'anima passa solo fra due armi leggendarie');
     if (ia.wt !== ib.wt) return this.err(p, `Quest'anima vuole un'arma dello stesso tipo: ${WEAPON_TYPES[ib.wt].name}`);
-    const [mat, quanti] = TRAVASO.mat;
-    if (p.ch.tael < TRAVASO.tael) return this.err(p, 'Tael insufficienti');
+    const mat = TRAVASO.mat, { tael, essenze: quanti } = costoTravaso(ia.lvl);
+    if (p.ch.tael < tael) return this.err(p, 'Tael insufficienti');
     if (this.countItem(p, mat) < quanti) return this.err(p, `Servono ${quanti}x ${ITEMS[mat].name}`);
-    p.ch.tael -= TRAVASO.tael;
-    this.takeItem(p, mat, quanti);
+    p.ch.tael -= tael;
+    if (quanti) this.takeItem(p, mat, quanti);
     a.an = b.an;
     p.ch.inv[da] = null;
     for (const g of b.s || []) if (g) { const resta = this.addItem(p, g, 1); if (resta) this.spawnDrop(g, 1, p.x, p.z, p.id); }
@@ -412,8 +424,13 @@ const metodi = {
     Object.assign(p.ch.equip.weapon, { r: 4, an: a.id });
     this.spegniAnime(p);
     this.rivesti(p);
-    p.cds = {};
+    this.azzeraRicariche(p);
     this.sys(p, `${a.nome} — ${SKILLS[a.tec].name}. ${a.desc}`);
+  },
+  // Comando GM /ricarica: tutte le tecniche pronte e la risorsa piena.
+  azzeraRicariche(p) {
+    for (const s of Object.keys(p.cds)) this.send(p, { t: 'cd', s, ms: 0, tot: 1000, rid: 1 });
+    p.cds = {}; p.supAt = 0; p.res = p.rmax; p.selfDirty = true;
   },
   armaMigliore(livello, wt) {
     let id = null;

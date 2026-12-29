@@ -180,6 +180,11 @@ static func calore(id: int) -> int:
 	return b.gradi if b != null else -1
 
 
+## Che cosa c'è di acceso adesso (per il registro delle prove).
+static func accese() -> Array:
+	return _accese.keys().filter(func(k: String) -> bool: return _accesa(k) != null)
+
+
 ## Tutto quello che l'arma di `id` ha acceso si spegne (è caduto, ha cambiato arma, è andato lontano).
 static func spegni(id: int) -> void:
 	for k: String in _accese.keys():
@@ -204,7 +209,8 @@ static func _ent(fx: Effetti, id) -> Entita:
 	var g := fx.get_parent()
 	if id == null or g == null or not ("ents" in g):
 		return null
-	var e := (g.get("ents") as Dictionary).get(int(id)) as Entita
+	var io := g.get("me") as Entita          # chi gioca non sta fra le altre figure (Gioco.ents)
+	var e := io if io != null and io.id == int(id) else (g.get("ents") as Dictionary).get(int(id)) as Entita
 	return e if Tecniche._vivo(e) else null
 
 

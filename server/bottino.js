@@ -83,7 +83,10 @@ const metodi = {
     for (let i = 0; i < rolls; i++) {
       if (!roll(CHANCE[source])) continue;
       const id = equipAdatto(livPezzi, { cls: perChi && perChi.cls, wt: armaDi(perChi) });
-      if (id) this.dropInstance(makeEquip(id, rollRarity(source), 0, viaPer(perChi, id)), m.x, m.z, owner);
+      if (!id) continue;
+      const pezzo = makeEquip(id, rollRarity(source), 0, viaPer(perChi, id));
+      if (pezzo.an && viaPer(perChi, id)) perChi.ch.sete = 0;          // l'ha trovata: la sete si calma (server/anime.js)
+      this.dropInstance(pezzo, m.x, m.z, owner);
     }
     const gems = Object.keys(GEM_TYPES);
     if (roll(d.boss ? 0.8 : d.stone ? 0.45 : source === 'elite' ? 0.08 : lv >= 5 ? 0.015 : 0)) {
@@ -99,7 +102,9 @@ const metodi = {
   // Un pezzo della classe per un premio (missioni, Prove del Sigillo). slot facoltativo; r = rarità.
   premioEquip(p, liv, slot, r = 0) {
     const id = this.idPremioEquip(p, liv, slot);
-    return id ? makeEquip(id, r, 0, viaPer(p, id)) : null;
+    const pezzo = id ? makeEquip(id, r, 0, viaPer(p, id)) : null;
+    if (pezzo && pezzo.an) p.ch.sete = 0;
+    return pezzo;
   },
   idPremioEquip(p, liv, slot) {
     return equipAdatto(liv, { cls: p.cls, wt: armaDi(p), slot, esatto: true, classe: true });

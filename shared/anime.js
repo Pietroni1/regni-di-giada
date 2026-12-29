@@ -131,5 +131,12 @@ export function animePer(wt, via = null) {
 // Quest'anima parla a chi è di quella classe e segue quella Via?
 export const animaAscolta = (id, cls, via) => !!ANIME[id] && ANIME[id].cls === cls && (!ANIME[id].via || ANIME[id].via === via);
 
-// Travasare un'anima dal fabbro: dall'arma che si scioglie a quella che resta (tutte e due leggendarie, dello stesso tipo).
-export const TRAVASO = { tael: 60000, mat: ['essenza_celeste', 2] };
+// Travasare un'anima dal fabbro: dall'arma che si scioglie a quella che resta (tutte e due leggendarie, dello stesso tipo). Costa secondo il livello di quella che resta:
+// tael = `tael` × livello², e un'essenza da `una` in su, due da `due` (la stessa formula è in godot/script/fucina.gd).
+export const TRAVASO = { tael: 30, mat: 'essenza_celeste', una: 20, due: 35 };
+export const costoTravaso = (liv) => ({ tael: Math.round(TRAVASO.tael * liv * liv / 100) * 100, essenze: liv >= TRAVASO.due ? 2 : liv >= TRAVASO.una ? 1 : 0 });
+
+// La sete: ogni nemico abbattuto pesa qualcosa, e più è che non si trova un'arma leggendaria della propria classe, più è vicina. La probabilità a ogni passo è
+// peso × k × (quanto si è già pesato)²: quasi niente subito dopo averne trovata una, metà delle volte arriva entro 2300, quasi mai si va oltre 4500. Un'ora di caccia
+// pesa fra 1200 e 1800. Vale oltre al bottino normale; quella che esce è del proprio livello, e parla alla propria Via (server/anime.js, `sete`).
+export const SETE = { mob: 1, elite: 8, stone: 20, boss: 90, prova: 150, provaSigillo: 12, k: 1.7e-10, liv: 5 };

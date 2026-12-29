@@ -47,6 +47,7 @@ i colpi si vedono in anticipo.
 **Combattere dal copione** (`note/segni.md`): `combatti 8` gioca da sé per otto secondi (segna, scarica quando è ora, prende i lampi, passa al nemico più vicino) e `combatti_via 8` lo fa senza fermare il copione
 (con `fermo` in fondo non corre incontro a nessuno e aspetta chi arriva: la scena resta dove la si è messa),
 così intanto si fotografa o si riprende; `tieni squarcio 5` è il tasto tenuto premuto, `premi 49 per=5` lo tiene giù davvero; `tecniche 1` scrive nel registro ogni tecnica coi segni, lo Slancio, il lampo;
+con un'arma leggendaria (`/anima luna`) `combatti` usa da sé anche la tecnica che lei cambia, e il registro scrive `ANIMA id fase`;
 `interrompi carica nome 250` aspetta che il bersaglio lanci e interrompe quando mancano 250 ms (nome `-` = niente foto).
 `seleziona Guardiano dei Sigilli` sceglie per nome chi è più vicino. Per arrivare in fretta: `ARGS="--cieco=1"` e `vedi` quando si vuole cominciare a disegnare.
 

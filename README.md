@@ -85,7 +85,8 @@ Niente sequenze di tasti da ricordare:
 
 - i colpi base lasciano un **segno** sul nemico, fino a cinque; il colpo finale li fa esplodere: +50% per segno, e con cinque è sempre critico;
 - l'esplosione **salta** sui nemici segnati lì vicino, e chi muore segnato **scoppia** addosso agli altri: i branchi cadono a catena;
-- ogni Via ha il suo segno, una **Maestria** passiva e un **lampo**: ogni tanto un tasto si accende, e per dieci secondi è gratis e più forte.
+- ogni Via ha il suo segno, una **Maestria** passiva e un **lampo**: ogni tanto un tasto si accende, e per dieci secondi è gratis e più forte;
+- un'**arma leggendaria** ha un nome suo e cambia una tecnica: la Carica attraversa il branco e chiama il tuono, la Sfera Celeste resta sospesa come una luna. Il tasto cambiato ha una gemma arancio. Dal fabbro il suo potere si travasa in un'altra arma leggendaria.
 
 | Via | Ruolo | Segno | Colpo finale | Maestria |
 |---|---|---|---|---|

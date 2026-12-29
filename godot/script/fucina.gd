@@ -150,15 +150,19 @@ func _aggiorna_travaso(s) -> void:
 		return
 	var a := Anime.di(q)
 	_detta.text = "%s diventa %s. %s%s" % [String(Oggetti.dati(s).name), a.nome, "%s va perduta. " % sua.nome if not sua.is_empty() else "", Anime.a_chi(a, gioco)]
-	var T: Dictionary = Dati.gioco.TRAVASO
-	var ho := _quanti(String(T.mat[0]))
-	var basta: bool = int(gioco.io.get("tael", 0)) >= int(T.tael) and ho >= int(T.mat[1])
+	var T: Dictionary = Dati.gioco.TRAVASO          # la formula di `costoTravaso` (shared/anime.js)
+	var liv := int(Oggetti.dati(s).get("lvl", 1))
+	var costo := roundi(float(T.tael) * liv * liv / 100.0) * 100
+	var essenze := 2 if liv >= int(T.due) else 1 if liv >= int(T.una) else 0
+	var ho := _quanti(String(T.mat))
+	var ricco := int(gioco.io.get("tael", 0)) >= costo
 	_prezzo.add_child(Stile.una_riga("Serve:", 17, Stile.TESTO_2))
-	var t := Pezzi.Tael.new(int(T.tael), 19)
-	t.metti(int(T.tael), int(gioco.io.get("tael", 0)) >= int(T.tael))
+	var t := Pezzi.Tael.new(costo, 19)
+	t.metti(costo, ricco)
 	_prezzo.add_child(t)
-	_prezzo.add_child(Stile.una_riga("%s  %d / %d" % [String(Dati.ITEMS[T.mat[0]].name), ho, int(T.mat[1])], 17, Stile.TESTO if ho >= int(T.mat[1]) else Oggetti.PEGGIO))
-	_travasa.disabled = not basta
+	if essenze > 0:
+		_prezzo.add_child(Stile.una_riga("%s  %d / %d" % [String(Dati.ITEMS[T.mat].name), ho, essenze], 17, Stile.TESTO if ho >= essenze else Oggetti.PEGGIO))
+	_travasa.disabled = not ricco or ho < essenze
 
 
 func mostra(m: Dictionary) -> void:

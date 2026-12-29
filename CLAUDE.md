@@ -14,6 +14,7 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/effetti.md` | effetti delle tecniche, Supreme, scatti, auree, Risvegli, `prova_fx` |
 | `note/gesti.md` | animazioni d'attacco di persone e bestie: tempi, regole, come si legano a effetti e suoni (`tools/gesti/LEGGIMI.md` per farne) |
 | `note/segni.md` | **il combattimento di adesso, un po' WoW e un po' Diablo**: segni che i colpi base lasciano e il finale fa esplodere, morti che scoppiano, lampi, Slancio, colpi a vuoto; la «mano» dei bot |
+| `note/anime.md` | armi leggendarie: ognuna ha un nome suo e cambia una tecnica; come si trovano, si travasano, si vedono; come se ne aggiunge una |
 | `note/combattimento.md` | kit delle classi, regole del server, taratura coi bot, gioco in gruppo |
 | `note/crescita.md` | branchi e farming, curva dei livelli, missioni, bottino |
 | `note/mostri.md` | figure, famiglie, creature importate, boss e loro meccaniche |
@@ -96,14 +97,15 @@ passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una
 lance, falcioni e magli (34) · le sale di Cripta (qui dormono tutti) e Forgia (dentro un drago) scolpite (35) · dieci obelischi scolpiti, ognuno con la sua voce prigioniera: finiti lupo e flauto,
 gli altri otto sono sbozzati (38) · **il combattimento a segni** (28 dicembre, al posto della Cadenza, bocciata): i colpi base lasciano segni
 sul nemico, il finale li fa esplodere e l'esplosione corre sui vicini; chi muore segnato scoppia; ogni Via ha il suo segno e il suo lampo (il tasto brucia, due ali si aprono); chi gioca bene accelera, chi scarica a vuoto rimbalza · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
-quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`).
+quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`) · **le armi leggendarie** (29 dicembre): diciassette, ognuna col suo nome e una tecnica che nelle sue mani diventa un'altra (la luna
+in catene, le serpi, l'ombra che combatte dall'altra parte); prima o poi una arriva a tutti (43).
 
-**Da fare**: sentire dall'autore che cosa pensa dei segni, giocandoli; la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di
+**Da fare**: sentire dall'autore che cosa pensa dei segni e delle armi leggendarie, giocandoli; la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di
 Cripta e Forgia che contino come quelli del Giardino.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); che cosa custodiva il re delle Vestigia e gli altri particolari inventati
 della storia; se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie
-passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltate); dopo i segni: armi leggendarie che cambiano una tecnica e branchi con un campione
+passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltate); dopo le armi leggendarie: branchi con un campione
 nel mondo aperto (`note/segni.md`, in fondo).
 
 **Visto su un computer vero** (Windows, scheda forte, 25 dicembre): eseguibile e pacchetto partono, resa giusta di giorno e di notte, 116-330 fotogrammi al
@@ -116,7 +118,7 @@ npm start          # http://localhost:3000 — account GM: "admin" (server/confi
 npm run gioca      # tutto da sé: Godot, importazione, mondo interno, personaggi pronti, «Prova tutto» (G)
 ```
 Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
-di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/segni`, `/lampo`,
+di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/segni`, `/lampo`, `/anima luna`,
 `/suprema`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`,
 `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
 

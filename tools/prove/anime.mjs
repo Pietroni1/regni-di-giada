@@ -9,7 +9,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, TRAVASO, SEGNI } = await import(path.join(RADICE, 'shared/data.js'));
+const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, TRAVASO, costoTravaso, SETE, SEGNI } = await import(path.join(RADICE, 'shared/data.js'));
 const { DB } = await import(path.join(RADICE, 'server/db.js'));
 const { World, newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
 
@@ -104,15 +104,27 @@ console.log('Gli oggetti');
   const fabbro = [...mondo.ents.values()].find((e) => e.kind === 'npc' && e.role === 'fabbro'), era = { x: p.x, z: p.z };
   p.x = fabbro.x; p.z = fabbro.z; p.ch.tael = 1e6;
   p.ch.inv[0] = makeEquip('spada_45', 4, 3, 'fulmine'); p.ch.inv[0].an = 'chiodo';
-  p.ch.inv[1] = makeEquip('spada_gru', 4, 0, 'fulmine'); p.ch.inv[1].an = 'passatuono'; p.ch.inv[1].s[0] = 'gemma_rubino_1'; mondo.addItem(p, TRAVASO.mat[0], 10);
-  const tael = p.ch.tael, ess = mondo.countItem(p, TRAVASO.mat[0]);
+  p.ch.inv[1] = makeEquip('spada_gru', 4, 0, 'fulmine'); p.ch.inv[1].an = 'passatuono'; p.ch.inv[1].s[0] = 'gemma_rubino_1'; mondo.addItem(p, TRAVASO.mat, 10);
+  const tael = p.ch.tael, ess = mondo.countItem(p, TRAVASO.mat), prezzo = costoTravaso(45);
   mondo.onTravaso(p, fabbro.id, 0, 1);
   verifica('dal fabbro l\'anima passa alla spada migliore; la vecchia si scioglie e rende le gemme', p.ch.inv[0].id === 'spada_45' && p.ch.inv[0].up === 3 && p.ch.inv[0].an === 'passatuono' && mondo.countItem(p, 'gemma_rubino_1') === 1 && !p.ch.inv.some((x) => x && x.id === 'spada_gru')
-    && tael - p.ch.tael === TRAVASO.tael && ess - mondo.countItem(p, TRAVASO.mat[0]) === TRAVASO.mat[1]);
+    && tael - p.ch.tael === prezzo.tael && ess - mondo.countItem(p, TRAVASO.mat) === prezzo.essenze, `${prezzo.tael} tael e ${prezzo.essenze} essenze`);
+  verifica('… al livello 10 costa poco: la prima arma si può tenere viva', costoTravaso(10).tael <= 3000 && costoTravaso(10).essenze === 0, `${costoTravaso(10).tael} tael`);
   p.ch.inv[5] = makeEquip('arco_40', 4, 0, 'arco'); p.ch.inv[6] = makeEquip('spada_40', 3); p.msg.length = 0;
   mondo.onTravaso(p, fabbro.id, 0, 5); mondo.onTravaso(p, fabbro.id, 0, 6); mondo.onTravaso(p, fabbro.id, 6, 0); mondo.onTravaso(p, fabbro.id, 0, 0);
-  verifica('fra armi diverse, o non leggendarie, non passa niente e non si paga', p.ch.inv[0].an === 'passatuono' && p.ch.inv[5] && p.ch.inv[6] && !p.ch.inv[6].an && p.msg.filter((m) => m.t === 'err').length === 3 && p.ch.tael === tael - TRAVASO.tael);
-  Object.assign(p, era); via(p);
+  verifica('fra armi diverse, o non leggendarie, non passa niente e non si paga', p.ch.inv[0].an === 'passatuono' && p.ch.inv[5] && p.ch.inv[6] && !p.ch.inv[6].an && p.msg.filter((m) => m.t === 'err').length === 3 && p.ch.tael === tael - prezzo.tael);
+  Object.assign(p, era); p.ch.inv.fill(null);
+  // la sete: prima o poi arriva, mai a raffica, mai mai
+  const attese = [];
+  for (let i = 0, n = 0; attese.length < 60 && i < 400000; i++) { n++; if (mondo.assetato(p, SETE.mob)) { attese.push(n); n = 0; } }
+  attese.sort((q, z) => q - z);
+  verifica('la sete: un\'arma leggendaria arriva dopo circa duemila nemici, mai subito e mai oltre seimila', attese.length === 60 && attese[30] > 1600 && attese[30] < 3000 && attese[0] > 250 && attese[59] < 6500, `la più svelta ${attese[0]}, la metà ${attese[30]}, la più lenta ${attese[59]}`);
+  p.ch.sete = 1e6; const m = mostro(2, 2, { contro: p }), prima = new Set(mondo.ents.keys()); m.aggro.set(p.id, 100); mondo.mobDie(m, p);
+  const sua = [...mondo.ents.values()].find((e) => e.kind === 'drop' && !prima.has(e.id) && e.item.r === 4);
+  verifica('… cade per lui solo, del suo livello, con un\'anima che gli parla; e la sete si calma', !!sua && sua.owner === p.id && !sua.ownerParty && animePer('sword', 'fulmine').includes(sua.item.an) && ITEMS[sua.item.id].lvl === 40 && p.ch.sete === 0);
+  p.ch.sete = 1e6; const f = mondo.spawnMob('fantoccio', p.x, p.z, null, true); f.aggro.set(p.id, 100); mondo.mobDie(f, p);
+  verifica('… i fantocci non dissetano', p.ch.sete === 1e6);
+  via(p);
   Math.random = () => 0.999;
 }
 
@@ -299,6 +311,14 @@ console.log('I bastoni');
   verifica('… e se se ne mette un altro il primo scoppia', colpi(p, 'specchio', a).length === 2 && q.shield === pieno && !!q.specchio);
   adesso += 15100; mondo.updatePlayer(q, adesso, false, 0.005); passa(p, 200); verifica('… o quando finisce', colpi(p, 'specchio', a).length === 3);
   via(p); via(q); via_mostri();
+}
+{
+  // i comandi per provarle
+  const p = eroe('fulmine'), a = mostro(0, 6, { contro: p }); p.gm = true; usa(p, 'carica', a); p.msg.length = 0;
+  mondo.comandoAnima(p, 'monte');
+  verifica('/anima mette in mano l\'arma, cambia la Via se serve e rende pronte le tecniche', p.ch.via === 'montagna' && p.ch.equip.weapon.an === 'monte' && p.ch.equip.weapon.r === 4 && !Object.keys(p.cds).length && p.msg.some((m) => m.t === 'cd' && m.s === 'carica' && m.ms === 0));
+  mondo.comandoAnima(p, 'nessuna'); verifica('… e /anima nessuna la toglie', !p.ch.equip.weapon.an && p.ch.equip.weapon.r === 3);
+  via(p); via_mostri();
 }
 {
   // cadere spegne tutto, e non resta niente in coda
