@@ -540,7 +540,7 @@ static func _frana(fx: Effetti, m: Dictionary, P: Array, ms: float) -> void:
 		Suoni.qui("terra", c, 2.0, 0.85, 2))
 
 
-## Monte che Cammina: i macigni che girano attorno, bassi, e uno alla volta partono.
+## Monte che Cammina: i macigni che girano attorno, grandi e bassi (davanti all'obiettivo passano sotto la schiena di chi gioca), e uno alla volta partono.
 class Sassi:
 	extends Resta
 	var chi: Entita
@@ -551,10 +551,10 @@ class Sassi:
 	func _ready() -> void:
 		for i in range(quanti):
 			var mi := Anime._pezzo(RocceRotte.sasso(i), RocceRotte.materiale(P[2]), self)
-			var k := randf_range(0.46, 0.64)
+			var k := randf_range(0.92, 1.22) * (1.12 if i % 2 == 0 else 0.86)          # uno grande, uno piccolo: un anello di sassi uguali sembra una giostra
 			mi.scale = Vector3(k * randf_range(0.9, 1.2), k * 0.88, k)
 			mi.rotation = Vector3(randf(), randf(), randf()) * TAU
-			_giri.append([mi, TAU * i / quanti, randf_range(0.42, 0.95), Vector3(randf_range(-1, 1), 1.0, randf_range(-1, 1)).normalized(), randf_range(0.5, 1.2)])
+			_giri.append([mi, TAU * i / quanti, randf_range(0.50, 1.05), Vector3(randf_range(-1, 1), 1.0, randf_range(-1, 1)).normalized(), randf_range(0.35, 0.85)])
 		fx.polvere(chi.global_position, 2.0, 18)
 		fx.schegge(chi.global_position + Vector3(0, 0.3, 0), 10, 4.0)
 
@@ -563,7 +563,7 @@ class Sassi:
 			return
 		_sale = minf(1.0, _sale + dt * 2.0)
 		var e := smoothstep(0.0, 1.0, _sale)
-		var largo := 1.80 * (1.45 if chi.sella > 0 else 1.0)
+		var largo := 2.35 * (1.35 if chi.sella > 0 else 1.0)
 		for q: Array in _giri:
 			q[1] += dt * 1.25
 			var mi: MeshInstance3D = q[0]
@@ -599,10 +599,10 @@ class Sassi:
 			if is_instance_valid(d) and d.is_inside_tree():
 				meta = d.petto()
 			mi.global_position = da.lerp(meta, u * u) + Vector3(0, 1.1 * sin(PI * u), 0)
-			mi.global_basis = base.rotated(Vector3(0.6, 0.3, 0.7).normalized(), u * 7.0).scaled(Vector3.ONE * (1.0 + 0.5 * u)), 0.0, 1.0, maxf(0.1, ms - dopo))
+			mi.global_basis = base.rotated(Vector3(0.6, 0.3, 0.7).normalized(), u * 7.0).scaled(Vector3.ONE * (1.0 + 0.18 * u)), 0.0, 1.0, maxf(0.1, ms - dopo))
 		tw.tween_callback(func() -> void:
-			fx.schegge(mi.global_position, 12, 7.0)
-			fx.polvere(mi.global_position - Vector3(0, 0.6, 0), 0.9, 10)
+			fx.schegge(mi.global_position, 16, 8.0)
+			fx.polvere(mi.global_position - Vector3(0, 0.6, 0), 1.2, 14)
 			fx.scintille(mi.global_position, c1, 8, 5.0, 0.35, -10.0, 0.13)
 			fx.bagliore(mi.global_position, c1, 1.6, 0.16)
 			fx.scuoti(0.3)
