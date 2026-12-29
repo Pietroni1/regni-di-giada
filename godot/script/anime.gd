@@ -1209,6 +1209,7 @@ class Stormo:
 			var m := Corvi._materiale(Corvi.PENNE, randf_range(11.0, 16.0), 0.85, false)
 			m.set_shader_parameter("orbita", false)
 			m.set_shader_parameter("fase_libera", randf())
+			m.set_shader_parameter("acceso", Color(0.95, 0.12, 0.20))
 			u.material_override = m
 			u.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			u.top_level = true
@@ -1301,7 +1302,7 @@ class Luna:
 	var _misura := 0.05
 
 	func _ready() -> void:
-		m = Anime._mat("fx_luna", {"colore": Color(1.0, 0.20, 0.13), "caldo": Color(1.0, 0.56, 0.30), "buio": Color(0.20, 0.012, 0.02)})
+		m = Anime._mat("fx_luna", {"colore": Color(1.0, 0.20, 0.13), "caldo": Color(1.0, 0.56, 0.30), "buio": Color(0.24, 0.014, 0.02), "forza": 1.45})
 		_palla = Anime._pezzo(Anime.forma("luna"), m, self, 0.05)
 		_palla.rotation = Vector3(0.3, randf() * TAU, 0.15)
 		TecnicheDestriero._lume(self, 3.6, Color(P[0].r, P[0].g, P[0].b, 0.30))
@@ -1325,7 +1326,7 @@ class Luna:
 		Suoni.qui("catena", _dove, -4.0, 0.8, 1)
 
 	func _posto() -> Vector3:
-		return (sotto.cima() if Anime._vivo(sotto) else _dove - Vector3(0, 1.75, 0)) + Vector3(0, 1.75, 0)
+		return (sotto.cima() if Anime._vivo(sotto) else _dove - Vector3(0, 1.95, 0)) + Vector3(0, 1.95, 0)
 
 	func cresce(quale: int, ancora: float, d: Entita) -> void:
 		fasi = quale
@@ -1358,7 +1359,7 @@ class Luna:
 		_batte = maxf(0.0, _batte - dt * 1.9)
 		if not finisce:
 			_piena = lerpf(_piena, [0.30, 0.58, 1.0][clampi(fasi, 1, 3) - 1], 1.0 - exp(-dt * 3.5))
-			_misura = lerpf(_misura, [0.50, 0.64, 0.80][clampi(fasi, 1, 3) - 1], 1.0 - exp(-dt * 5.0))
+			_misura = lerpf(_misura, [0.72, 0.92, 1.18][clampi(fasi, 1, 3) - 1], 1.0 - exp(-dt * 5.0))
 		m.set_shader_parameter("piena", _piena)
 		m.set_shader_parameter("batte", _batte)
 		_palla.scale = Vector3.ONE * _misura * (1.0 + 0.07 * _batte)
@@ -1515,7 +1516,12 @@ class Fauci:
 				_denti.append([perno, base, 0.018 * i, perno.position.y])
 		fx.crepe(global_position, P[0], raggio * 0.8, 2.0)
 		fx.lastre(global_position, r, 9, 0.9, 1.0, P[0])
-		TecnicheDestriero._lume(self, raggio * 1.1, Color(P[0].r, P[0].g, P[0].b, 0.14)).position.y = 0.5
+		var luce := OmniLight3D.new()          # quello che arde là sotto rischiara le zanne da dentro (un alone, da lontano, era un disco)
+		luce.light_color = P[0].lerp(Color.WHITE, 0.25)
+		luce.light_energy = 1.6
+		luce.omni_range = raggio * 1.5
+		luce.position.y = 0.7
+		add_child(luce)
 		Suoni.qui("terra_ossa", global_position, -1.0, 0.7, 2)
 
 	func morde(quanti: int) -> void:

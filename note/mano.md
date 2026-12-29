@@ -62,4 +62,4 @@ Chi gioca bene fa quasi quanto prima (i boss e le Prove non vanno rifatti); chi 
 
 ## Mai verificato
 - Nessuno l'ha giocato con le mani. Da guardare: se il rimbalzo del finale a vuoto (tre decimi) si sente come un impaccio giusto o come un torto; se le tacche sul tasto bastano a capire; se le ali per dieci secondi stancano.
-- Barcollare nei tre raid contro gli Esattori: le loro mosse colpiscono spesso, e perdere tutto lo Slancio ogni volta può essere troppo.
+- Nei tre raid non si barcolla (i colpi degli Esattori passano da `colpoInc`): lì la punizione sono già i pegni. Se giocandoli manca, basta chiamarla da lì.

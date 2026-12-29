@@ -9,6 +9,7 @@ uniform vec3 buio : source_color = vec3(0.10, 0.13, 0.34);
 uniform float piena = 1.0;
 uniform float batte = 0.0;
 uniform float fase = 0.0;
+uniform float forza = 1.0;
 varying vec3 pm;
 
 void vertex() { pm = VERTEX; }
@@ -26,5 +27,5 @@ void fragment() {
 	vec3 c = mix(buio * (0.55 + 0.6 * pelle), mix(colore, caldo, 0.55 - 0.45 * COLOR.b) * pelle * rilievo_ * (0.86 + 0.42 * batte), luce);
 	c += colore * orlo * (0.22 + 0.40 * batte) + caldo * batte * 0.07;
 	c += colore * 1.8 * (1.0 - smoothstep(muore, muore + 0.12, k)) * step(0.001, fase);
-	ALBEDO = c;
+	ALBEDO = c * forza;
 }

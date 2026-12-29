@@ -7,7 +7,7 @@ extends Node3D
 ##     [--icone=tecniche|oggetti|emblemi]   la tavola di tutte le icone disegnate da codice, col loro nome
 ##     [--tempi=1]     quanto costa l'interfaccia a ogni fotogramma (µs, media su 120 fotogrammi, scontro col gruppo)
 ## Stati (si sommano): pace scontro pronto lancio boss furia gruppo prova arena morto livello zona invito avviso sella chat vuoto
-## muto. Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
+## muto · lampo catena (dopo «scontro»: il lampo della Via acceso; il totale di chi cade a catena). Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
 ## imprese onori · diario missione · amici scambio deposito tasti quantita · mappa.
 ## `--anima=chiodo`: l'arma impugnata è leggendaria, con quell'anima (e la Via che ci vuole); finestre in più: arma tecnica (le loro schede, aperte) nome (l'annuncio) travaso.
 ## In fondo a ogni prova: il copione può aggiungere `--topo=x,y` (il puntatore sopra un punto: descrizioni e tasti accesi).
@@ -126,6 +126,8 @@ func _monta(stati: String, mostra: String) -> void:
 	var z0 := float(v.z) + 62.0
 	g.me = _figura({"id": 1, "k": "p", "n": {"lama": "Kaede", "ombra": "Ombrina", "mietitore": "Falco", "negromante": "Ossana"}[g.classe], "cls": g.classe, "kd": g.regno, "sx": "f" if donna else "m",
 			"asp": Aspetto.di_classe(g.classe, donna), "lvl": 48, "hp": 2890, "mhp": 3445}, x0, z0, true)
+	g.mano = Mano.new()                  # (fuori dall'albero: qui serve solo a dire quanto è pronto il finale, e se il lampo è acceso)
+	g.mano.gioco = g
 	g.cam.position = g.me.position + Vector3(0, 4.2, 9.5)
 	g.cam.look_at(g.me.position + Vector3(0, 1.4, 0))
 	g.io = _io()
@@ -280,6 +282,13 @@ func _stato(s: String) -> void:
 	var m := g.me
 	var ora := g.ora()
 	match s:
+		"lampo":                               # dopo «scontro»: il lampo della Via acceso
+			g.mano.lampo = String(Dati.gioco.LAMPI[String(g.io.via)].buff)
+			g.io.buffs.append({"b": g.mano.lampo, "ms": 8000})
+		"catena":                              # dopo «scontro»: il totale di chi cade a catena, sopra il branco; e i tael dei caduti, in una riga sola
+			for v in [224, 207, 1195]:
+				g.hud.riga_tael(v)
+			g.hud.somma(g.bersaglio.cima() + Vector3(0, 1.25, 0), 12480, 9, Mano.tinta(g.io.via).lerp(Color(1.0, 0.96, 0.82), 0.42))
 		"scontro", "pronto", "lancio":
 			var q: Array = []
 			for i in range(5):

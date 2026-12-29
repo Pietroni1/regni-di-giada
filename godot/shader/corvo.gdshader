@@ -12,6 +12,7 @@ uniform float ampiezza = 0.62;                                      // radianti 
 uniform float traspare = 0.0;                                       // la membrana dei pipistrelli contro la luna
 uniform bool solo_notte = false;
 uniform float fase_libera = 0.0;
+uniform vec3 acceso : source_color = vec3(0.0);                     // quelli che combattono (anime.gd): gli orli delle penne ardono, sennò al buio di una cripta un corvo nero non c'è
 global uniform float notte;
 const float SPALLA = 0.05, POLSO = 0.34;                            // metri dal mezzo del corpo, e dalla spalla
 
@@ -58,7 +59,7 @@ void vertex() {
 void fragment() {
 	float striscio = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	ALBEDO = mix(colore * (0.35 + 0.65 * COLOR.r) + riflesso * striscio * 0.30, vec3(0.9, 0.72, 0.42), 1.0 - COLOR.g);
-	EMISSION = vec3(0.9, 0.62, 0.30) * (1.0 - COLOR.g) * 0.6 * notte;
+	EMISSION = vec3(0.9, 0.62, 0.30) * (1.0 - COLOR.g) * 0.6 * notte + acceso * (0.10 + 2.2 * striscio + 3.0 * (1.0 - COLOR.g));
 	BACKLIGHT = colore * traspare;
 	ROUGHNESS = 0.46;
 	SPECULAR = 0.45;

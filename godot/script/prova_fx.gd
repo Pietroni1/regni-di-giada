@@ -563,6 +563,7 @@ func _attendi(sec: float) -> void:
 	await RenderingServer.frame_post_draw
 
 
+## Uno scatto come lo manda il server: chi scatta arriva davanti al bersaglio (alle spalle, se ci si infila l'Ombra), o dieci metri più avanti.
 func _corri(sk: Dictionary, su: Entita, m: Dictionary, aspetta: float) -> void:
 	var qui := Vector2(_io.x, _io.z)
 	var verso := (Vector2(su.x, su.z) - qui).normalized() if su != null and su != _io else Vector2(sin(_io.r), cos(_io.r))
