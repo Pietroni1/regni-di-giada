@@ -33,6 +33,7 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /anima            le armi leggendarie della tua classe, e che tecnica cambia ognuna
 /ricarica         tutte le tecniche pronte subito, risorsa piena
 /anima luna       te la mette in mano (cambia anche la Via, se serve); /anima nessuna la toglie
+/anima borsa      due armi leggendarie nella borsa, per provare il travaso dal fabbro
 
 
 1. MAXARE IL PERSONAGGIO (uguale per tutte le classi)

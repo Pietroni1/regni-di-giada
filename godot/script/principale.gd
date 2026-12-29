@@ -1063,6 +1063,22 @@ func _voce_del_copione(v: String) -> void:
 			gioco.hud.finestre.scelta = int(p[1])
 			gioco.hud.finestre.aggiorna()
 		"potenzia": gioco.hud.finestre._potenzia(false)
+		"travasa":
+			# travasa: alla fucina aperta, l'anima della seconda arma leggendaria della borsa nella prima, coi pulsanti veri; nel registro com'erano e come sono
+			var fuc: Fucina = gioco.hud.finestre.fabbro
+			var due: Array = range(gioco.inv.get("inv", []).size()).filter(func(i: int) -> bool: return not Anime.di(gioco.inv.inv[i]).is_empty())
+			if due.size() < 2 or not fuc.visible:
+				printerr("travasa: servono la fucina aperta e due armi leggendarie nella borsa")
+				return
+			gioco.hud.finestre.scelta = due[0]
+			fuc._altra_i = due[1]
+			gioco.hud.finestre.aggiorna()
+			print("TRAVASO prima: %s | %s | %s" % [Oggetti.nome(gioco.inv.inv[due[0]]), Oggetti.nome(gioco.inv.inv[due[1]]), fuc._detta.text])
+			for _volta in range(2):          # il pulsante chiede conferma
+				await _attendi(0.3)
+				fuc._travasa.pressed.emit()
+			await _attendi(1.0)
+			print("TRAVASO dopo: %s | %s | %s" % [Oggetti.nome(gioco.inv.inv[due[0]]), gioco.inv.inv[due[1]], fuc._esito.text])
 		"usa":
 			# fra più copie dello stesso oggetto si usa quella più potenziata
 			var lista: Array = gioco.inv.get("inv", [])

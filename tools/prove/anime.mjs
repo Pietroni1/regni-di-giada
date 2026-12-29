@@ -317,6 +317,8 @@ console.log('I bastoni');
   const p = eroe('fulmine'), a = mostro(0, 6, { contro: p }); p.gm = true; usa(p, 'carica', a); p.msg.length = 0;
   mondo.comandoAnima(p, 'monte');
   verifica('/anima mette in mano l\'arma, cambia la Via se serve e rende pronte le tecniche', p.ch.via === 'montagna' && p.ch.equip.weapon.an === 'monte' && p.ch.equip.weapon.r === 4 && !Object.keys(p.cds).length && p.msg.some((m) => m.t === 'cd' && m.s === 'carica' && m.ms === 0));
+  p.ch.inv.fill(null); mondo.comandoAnima(p, 'borsa'); const [u, v] = p.ch.inv;
+  verifica('… /anima borsa ne mette due nella borsa, pronte per il travaso', u && v && u.an && v.an && u.an !== v.an && ITEMS[u.id].wt === ITEMS[v.id].wt && mondo.countItem(p, TRAVASO.mat) >= 2);
   mondo.comandoAnima(p, 'nessuna'); verifica('… e /anima nessuna la toglie', !p.ch.equip.weapon.an && p.ch.equip.weapon.r === 3);
   via(p); via_mostri();
 }

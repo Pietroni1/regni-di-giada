@@ -406,11 +406,21 @@ const metodi = {
     this.sys(p, `L'anima è passata: adesso ${ia.name} è ${ANIME[a.an].nome}.`);
   },
 
-  // Comando GM: /anima [id o nome | nessuna | muta]. Cambia arma e Via se serve, così il potere si può provare subito.
+  // Comando GM: /anima [id o nome | nessuna | muta | borsa]. Cambia arma e Via se serve, così il potere si può provare subito.
   comandoAnima(p, testo) {
     const q = testo.trim().toLowerCase(), sue = Object.values(ANIME).filter((a) => a.cls === p.cls);
     if (!q) return this.sys(p, `Anime della tua classe: ${sue.map((a) => `${a.id} («${a.nome}»)`).join(', ')}. Uso: /anima id · /anima nessuna`);
     const s = p.ch.equip.weapon;
+    if (q === 'borsa') {          // due armi leggendarie del suo tipo nella borsa, con due anime diverse: per provare il travaso
+      const wt = s ? ITEMS[s.id].wt : CLASSES[p.cls].weapons[0], due = animePer(wt, p.ch.via).sort(() => Math.random() - 0.5);
+      for (const [i, liv] of [p.lvl, Math.max(1, p.lvl - 12)].entries()) {
+        const pezzo = this.pezzoNuovo(this.armaMigliore(liv, wt), 4, 0, p.ch.via);
+        pezzo.an = due[i % due.length];
+        if (this.addItem(p, pezzo.id, 1, 0, pezzo)) return this.err(p, 'Inventario pieno');
+      }
+      p.ch.tael = Math.max(p.ch.tael, 200000); this.addItem(p, TRAVASO.mat, 4); p.selfDirty = true;
+      return this.sys(p, 'Due armi leggendarie nella borsa: portale dal fabbro.');
+    }
     if (q === 'muta') { if (s) { s.r = 4; delete s.an; } this.spegniAnime(p); this.rivesti(p); return this.sys(p, 'Arma leggendaria, ma senza anima: per misurare quanto conta (tools/sim/anime.mjs).'); }
     if (q === 'nessuna') { if (s) { delete s.an; s.r = Math.min(s.r || 0, 3); } this.spegniAnime(p); this.rivesti(p); return this.sys(p, 'L\'arma non ha più un\'anima (e non è più leggendaria).'); }
     const a = sue.find((x) => x.id === q) || sue.find((x) => x.nome.toLowerCase().includes(q));
