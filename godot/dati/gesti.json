@@ -135,5 +135,17 @@
  "solco": {"dura": 1.183, "segni": [0.44], "libero": 0.8, "scia": [0.26, 0.62]},
  "zoccoli_pira": {"dura": 1.1, "segni": [0.42], "libero": 0.8, "scia": [0.0, 0.0]},
  "calata_boia": {"dura": 1.083, "segni": [0.34], "libero": 1.05, "scia": [0.2, 0.44], "intero": 1.05, "terra": 0.34, "due": [0.217, 0.617]},
- "ruota_falci": {"dura": 1.317, "segni": [0.16, 0.46, 0.76], "libero": 1.25, "scia": [0.1, 0.92], "intero": 1.25, "due": [0.1, 0.9]}
+ "ruota_falci": {"dura": 1.317, "segni": [0.16, 0.46, 0.76], "libero": 1.25, "scia": [0.1, 0.92], "intero": 1.25, "due": [0.1, 0.9]},
+ "inciampo_spada": {"dura": 0.833, "libero": 0.74, "intero": 0.55},
+ "barcolla_spada": {"dura": 0.817, "libero": 0.6, "intero": 0.55},
+ "inciampo_pugnali": {"dura": 0.833, "libero": 0.74, "intero": 0.55},
+ "barcolla_pugnali": {"dura": 0.817, "libero": 0.6, "intero": 0.55},
+ "inciampo_arco": {"dura": 0.833, "libero": 0.74, "intero": 0.55},
+ "barcolla_arco": {"dura": 0.817, "libero": 0.6, "intero": 0.55},
+ "inciampo_pugni": {"dura": 0.833, "libero": 0.74, "intero": 0.55},
+ "barcolla_pugni": {"dura": 0.817, "libero": 0.6, "intero": 0.55},
+ "inciampo_bastone": {"dura": 0.833, "libero": 0.74, "intero": 0.55},
+ "barcolla_bastone": {"dura": 0.817, "libero": 0.6, "intero": 0.55},
+ "inciampo_falce": {"dura": 0.833, "libero": 0.74, "intero": 0.55},
+ "barcolla_falce": {"dura": 0.817, "libero": 0.6, "intero": 0.55}
 }

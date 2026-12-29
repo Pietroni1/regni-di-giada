@@ -296,9 +296,13 @@ func _tasti(ora: float, b: Entita) -> void:
 			finale = true
 	var pieno: bool = b != null and int(gioco.marchi_miei.get(b.id, {}).get("n", 0)) >= 5
 	finale = finale or _e_il_momento(b)
+	var quanto: int = gioco.mano.preparato(b)
 	for t: BarraRapida.Tasto in tasti:
 		t.tempo(int(ora), gioco.ricariche, gioco.gcd_fine, gioco.gcd_durata)
-		t.segnala((t.ruolo == "interr" and lancia) or (finale and (t.ruolo == "potente" or t.pts_costo > 0)) or (t.esplode and pieno), risveglio)
+		var brucia: bool = t.tecnica != "" and gioco.mano.accende(t.tecnica)
+		if t.finale:
+			t.pronto = int(Dati.gioco.MANO.pieno) if brucia else quanto
+		t.segnala((t.ruolo == "interr" and lancia) or (finale and (t.ruolo == "potente" or t.pts_costo > 0)) or (t.esplode and pieno), risveglio, brucia)
 
 
 ## La Via dice quando il colpo finale rende di più: cinque punti raccolti, il bersaglio maturo, l'esercito al completo, le frecce tutte fuori.

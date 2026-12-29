@@ -199,6 +199,17 @@ static func scheda(sid: String, liv: int, g, tasto := "") -> Control:
 		var C: Dictionary = Dati.gioco.COMBAT
 		var punto := String((Dati.VIE.get(String(sk.get("via", "")), {}) as Dictionary).get("pts", Dati.CLASSES.get(String(sk.get("cls", "")), {}).get("pts", {})).get("name", "Concentrazione"))
 		righe.append("%s: +%d%% per ognuna che spendi%s." % [punto, int(sk.get("perPunto", C.concPct)), "" if sk.has("via") else "; con la Risonanza prende tutti i nemici vicini al %d%%" % int(C.risPct)])
+	var via := String(io.get("via", "")) if io.get("via") != null else ""
+	if sk.get("finale", false) and Mano.PREPARA.has(via) and String(sk.get("ruolo", "")) == "potente":
+		righe.append(["Le cinque tacche sul tasto dicono quanto è pronta: %s. A tacche piene corri di più; con una o nessuna va a vuoto, e fa la metà." % Mano.PREPARA[via], Stile.TESTO_2])
+	var la: Dictionary = Dati.gioco.LAMPI.get(via, {})          # il lampo della Via, sotto la tecnica che accende
+	var bl: Dictionary = Dati.BUFFS.get(String(la.get("buff", "")), {})
+	if (bl.get("consume", []) as Array).has(sid):
+		righe.append(["%s: %s" % [bl.name, String(bl.desc)], Stile.ORO])
+		righe.append(["Si accende da sé: %s." % String(la.quando), Stile.TESTO_2])
+	var an := Anime.impugnata(g)          # l'arma leggendaria che la cambia
+	if String(an.get("tec", "")) == sid:
+		righe.append(["%s: %s" % [an.nome, an.desc], IconeOggetti.colore_rarita(4).lerp(Color.WHITE, 0.25)])
 	if sk.get("scatto", false):
 		righe.append("Ogni uccisione ne accorcia la ricarica di %d secondi." % int(Dati.gioco.SERIE.scattoS))
 	if sk.get("sup", false):

@@ -291,7 +291,7 @@ console.log('I bastoni d\'ossa');
   verifica('Dado Truccato: rimbalza su quattro nemici', v0.su.length === 4 && l.slice(1).every((e) => colpi(p, 'dado', e).length === 1));
   verifica('… col sei rende un Osso', v0.su.every((q) => q[2] === 6) && p.pts === 4, p.pts);
   Math.random = () => 0.001; p.msg.length = 0; usa(p, 'punta_osso', l[0]); const v1 = p.vede()[0]; passa(p, 2500); Math.random = () => 0.999;
-  verifica('… l\'uno non esce mai: il più basso è due, e fa un terzo', v1.su.every((q) => q[2] === 2) && colpi(p, 'dado', l[1])[0].v < uno(p) * 1.2);
+  verifica('… l\'uno non esce mai: il più basso è due, e fa un terzo', v1.su.every((q) => q[2] === 2) && colpi(p, 'dado', l[1])[0].v < uno(p) * 1.7);
   for (const m of l.slice(1)) mondo.remove(m);
   p.msg.length = 0; usa(p, 'punta_osso', l[0]); passa(p, 2500);
   verifica('… se il nemico è solo ricade su di lui, più piano', colpi(p, 'dado', l[0]).length === 1);

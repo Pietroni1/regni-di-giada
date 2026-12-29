@@ -43,7 +43,7 @@ void vertex() {
 }
 
 void fragment() {
-	float v = UV.y;
+	float v = clamp(UV.y, 0.0, 1.0);          // (vedi fx_scia: mai pow di un numero negativo)
 	float vita = smoothstep(0.0, 0.05, fase) * (1.0 - smoothstep(0.5, 1.0, fase));
 	float a, chiaro;
 	if (terra > 0.5) {

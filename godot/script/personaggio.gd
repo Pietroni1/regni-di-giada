@@ -1510,6 +1510,19 @@ func impegnato() -> bool:
 	return Gesti.ora() < _tecnica_fino
 
 
+## Il colpo finale non era pronto e la lama scivola via, o l'ha preso una botta (`botta`): il corpo cede un istante e si riprende. Finché dura l'attacco normale non fa il suo gesto.
+func inciampa(botta := false) -> void:
+	if morto or player == null or in_sella:
+		return
+	var g := ("barcolla_" if botta else "inciampo_") + String(NOMI_ARMI.get(_tipo_arma, "pugni"))
+	if _albero != null and player.has_animation(g):
+		fai(g)
+		_tecnica_fino = _da_libero
+	else:
+		fai("colpito", 0.45)
+	scuoti(4.0 if _att_i % 2 == 0 else -4.0, 7.0)
+
+
 ## Uno strattone alle stoffe sciolte (un colpo dato, un lancio, un colpo preso): x di lato, y avanti (negativo = la stoffa
 ## va indietro). La molla di _soffia lo smorza in mezzo secondo.
 func scuoti(x: float, y: float) -> void:

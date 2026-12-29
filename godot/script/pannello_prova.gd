@@ -5,7 +5,7 @@ extends Finestra
 ## I pulsanti scrivono in chat gli stessi comandi che si possono scrivere a mano (COMANDI_GM.txt; quelli nuovi in
 ## server/provatutto.js), più comandi di fila separati da «;». Una voce nuova è una riga in PAGINE.
 ##   ["Nome", "che cos'è e che cosa guardare", [["pulsante", "/comando;/altro comando"], …]]
-## «@via» diventa i due pulsanti con le Vie della classe di chi gioca.
+## «@via» diventa i due pulsanti con le Vie della classe di chi gioca; una pagina fatta di «@anime» diventa l'elenco delle armi leggendarie della sua classe.
 
 const PAGINE := [
 	["Il personaggio", "volto", [
@@ -24,6 +24,17 @@ const PAGINE := [
 			[["Non posso cadere", "/immortale"], ["I mostri non mi vedono", "/invisibile"], ["Vita piena", "/heal"]]],
 		["Cadere e rialzarsi", "La schermata di chi cade, e le tre strade per tornare.", [["Cadi", "/vita 0"]]],
 	]],
+	["La mano", "colpo", [
+		["Il finale, preparato o a vuoto", "Le cinque tacche sul tasto del colpo finale dicono quanto è pronto. Premilo subito, senza prepararlo: va a vuoto e la lama rimbalza. Poi riempilo e ripremilo: guarda le tacche dello Slancio attorno al ritratto.",
+			[["Un fantoccio qui", "/sgombra;/spawn fantoccio 1 1"], ["Tre insieme", "/sgombra;/spawn fantoccio 3 3"], ["Tacche piene", "/pieno;/risorsa"], ["Slancio pieno", "/slancio 5"], ["Slancio a zero", "/slancio 0"]]],
+		["Il lampo della tua Via", "Due ali ai lati, un tasto che prende fuoco: quella tecnica è gratis e vale molto di più. Premendolo le ali partono col colpo. Ogni Via ha il suo: cambiala e riprova.",
+			[["Accendilo", "/lampo"], ["Un fantoccio qui", "/sgombra;/spawn fantoccio 1 1"]]],
+		["Le Vie", "Quella da provare.", "@via"],
+		["Un branco che cade a catena", "Fulmine, Pugnali e Salasso: chi cade carico scoppia sui vicini e li carica. «Caricali» lo fa subito; poi basta abbatterne uno.",
+			[["Otto lupi", "/spawn lupo_branco 8 3"], ["Otto di terracotta", "/spawn soldato_terracotta 8 3"], ["Otto servi", "/spawn servo_senza_nome 8 3"], ["Caricali", "/pieno"], ["Via tutti", "/sgombra"]]],
+		["Barcollare", "Quello che succede restando dentro a un segno a terra di un boss.", [["Barcolla", "/slancio 5;/barcolla"], ["Un boss che colpisce la terra", "/immortale;/vicino generale"]]],
+	]],
+	["Armi leggendarie", "lama", "@anime"],
 	["Villaggi e luoghi", "villaggio", [
 		["Il Borgo delle Braci", "Il villaggio della Fenice, appena scolpito: l'albero dei desideri, il braciere, le lanterne sui fili. Guardalo di giorno e di notte.", [["Portami lì", "/tp fenice"]]],
 		["Gli altri due villaggi", "La Rocca dei Bambù (Tigre) e l'Approdo delle Nebbie (Drago): ancora nello stile di prima.", [["Rocca dei Bambù", "/tp tigre"], ["Approdo delle Nebbie", "/tp drago"]]],
@@ -43,7 +54,7 @@ const PAGINE := [
 		["Arena del Loto Cremisi", "Ventiquattro petali di pietra attorno agli spalti. Per duellare serve un altro giocatore: vedi «In compagnia».", [["Portami lì", "/tp arena"]]],
 	]],
 	["I nemici", "obelisco", [
-		["Fantocci", "Non cadono e non rispondono: per provare le tecniche. {contatore} mostra quanto fai male.", [["Tre fantocci qui", "/spawn fantoccio 3 3"]]],
+		["Fantocci", "Non cadono e non rispondono: per provare le tecniche. {contatore} mostra quanto fai male.", [["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Via tutti", "/sgombra"]]],
 		["Un branco attorno a te", "Stretto: per i colpi ad area e la Risonanza.",
 			[["Lupi", "/spawn lupo_branco 8 4"], ["Banditi", "/spawn bandito 6 4"], ["Terracotta", "/spawn soldato_terracotta 6 4"], ["Sciacalli", "/spawn sciacallo_dune 6 4"], ["Servi senza nome", "/spawn servo_senza_nome 6 4"]]],
 		["Gli obelischi della valle", "Ogni pietra tiene prigioniera una voce. Colpendola si rompe a pezzi e chiama i suoi; se la lasci stare si ricompone.",
@@ -179,7 +190,7 @@ func _mostra(i: int) -> void:
 	_quale = i
 	Finestre.svuota(_pagina.dentro)
 	_pagina.scroll_vertical = 0
-	for p in PAGINE[i][2]:
+	for p in (_anime() if PAGINE[i][2] is String else PAGINE[i][2]):
 		_pagina.dentro.add_child(Pezzi.capitolo(String(p[0])))
 		_pagina.dentro.add_child(PannelloAiuto._ricco(String(p[1])))
 		var voci: Array = _vie() if p[2] is String else p[2]
@@ -196,6 +207,17 @@ func _mostra(i: int) -> void:
 		_pagina.dentro.add_child(fila)
 		_pagina.dentro.add_child(Stile.spazio(4))
 	_alta.call_deferred()
+
+
+## Ogni arma leggendaria della classe: chi è, che cosa cambia, e un clic per averla in mano con qualcuno da colpire.
+func _anime() -> Array:
+	var voci := [["Un'arma, un'anima", "Ogni arma leggendaria ha un nome suo e cambia una tecnica: il suo tasto ha l'orlo arancio. Qui si impugna quella che si vuole provare (se serve cambia anche la Via). Dal fabbro un'anima si travasa in un'altra arma.",
+			[["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Un branco", "/spawn soldato_terracotta 8 3"], ["Non posso cadere", "/immortale"], ["Segna tutti", "/segni"], ["Tecniche pronte", "/ricarica"], ["Via tutti", "/sgombra"], ["Senza anima", "/anima nessuna"], ["Travaso dal fabbro", "/anima borsa;/presso fabbro"]]]]
+	for id: String in Dati.gioco.ANIME:
+		var a: Dictionary = Dati.gioco.ANIME[id]
+		if String(a.cls) == gioco.classe:
+			voci.append([String(a.nome), "%s%s" % ["" if not a.has("via") else "%s. " % Dati.VIE[a.via].name, a.desc], [["Impugnala", "/anima " + id]]])
+	return voci
 
 
 func _vie() -> Array:

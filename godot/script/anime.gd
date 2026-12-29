@@ -2,8 +2,8 @@ class_name Anime
 extends RefCounted
 ## Come si vedono le anime delle armi leggendarie (regole e nomi: shared/anime.js, server/anime.js; progetto: note/anime.md). Il server manda un `fx` `anima` appena il potere parte, con `ms` =
 ## fra quanto arriva il colpo: qui la cosa si vede partire, volare e arrivare in quell'istante, quando arrivano anche i numeri. Ogni anima porta nel mondo una cosa sua, scolpita
-## (modelli/anime.glb, tools/effetti/anime.py): la vipera, l'airone, le gru di carta, la luna in catene, il ciliegio, il braciere di bronzo, le schegge di specchio, la stella appesa.
-## Quello che resta acceso (la spada piantata, i macigni, la luna…) è un nodo `Resta` tenuto in `_accese`, uno per arma: i messaggi dopo lo ritrovano lì.
+## (modelli/anime.glb, tools/effetti/anime.py; le ossa sono quelle del Negromante, i corvi quelli del mondo).
+## Quello che resta acceso (la spada piantata, lo stormo, le fauci…) è un nodo `Resta` tenuto in `_accese`, uno per arma: i messaggi dopo lo ritrovano lì.
 
 # [colore, chiaro, terzo]: i primi due vanno anche agli effetti comuni
 const TINTE := {
@@ -15,20 +15,21 @@ const TINTE := {
 	"serpi": [Color(0.35, 0.85, 0.15), Color(0.85, 1.0, 0.40), Color(0.12, 0.22, 0.08)],
 	"airone": [Color(0.52, 0.74, 1.0), Color(0.95, 0.98, 1.0), Color(1.0, 0.76, 0.25)],
 	"autunno": [Color(1.0, 0.30, 0.06), Color(1.0, 0.66, 0.16), Color(0.70, 0.07, 0.03)],
-	"gru": [Color(1.0, 0.97, 0.92), Color(1.0, 0.86, 0.45), Color(0.86, 0.07, 0.09)],
-	"centounesimo": [Color(1.0, 0.36, 0.04), Color(1.0, 0.72, 0.22), Color(1.0, 0.20, 0.03)],
-	"fornace": [Color(1.0, 0.40, 0.06), Color(1.0, 0.80, 0.32), Color(0.80, 0.50, 0.20)],
-	"fiore": [Color(1.0, 0.45, 0.72), Color(1.0, 0.93, 0.96), Color(0.25, 0.90, 0.70)],
-	"sasso": [Color(0.30, 0.68, 1.0), Color(1.0, 0.95, 0.76), Color(0.55, 0.90, 1.0)],
-	"luna": [Color(0.62, 0.74, 1.0), Color(1.0, 0.97, 0.86), Color(0.36, 0.36, 0.92)],
-	"ultima": [Color(1.0, 0.74, 0.26), Color(1.0, 0.98, 0.84), Color(0.46, 0.34, 1.0)],
-	"ciliegio": [Color(1.0, 0.56, 0.74), Color(1.0, 0.92, 0.95), Color(0.30, 0.95, 0.60)],
-	"specchio": [Color(0.30, 0.92, 0.66), Color(0.92, 1.0, 0.96), Color(1.0, 0.88, 0.40)],
+	"testa": [Color(0.95, 0.10, 0.05), Color(1.0, 0.72, 0.26), Color(0.34, 0.01, 0.015)],
+	"covone": [Color(1.0, 0.18, 0.06), Color(1.0, 0.72, 0.42), Color(0.62, 0.55, 0.52)],
+	"corvi": [Color(0.42, 0.18, 0.62), Color(0.80, 0.62, 1.0), Color(0.05, 0.045, 0.055)],
+	"luna": [Color(1.0, 0.09, 0.07), Color(1.0, 0.60, 0.40), Color(0.34, 0.01, 0.015)],
+	"gelo": [Color(0.80, 0.01, 0.04), Color(1.0, 0.50, 0.52), Color(0.16, 0.0, 0.015)],
+	"fame": [Color(0.50, 1.0, 0.25), Color(0.90, 1.0, 0.70), Color(0.80, 0.72, 0.55)],
+	"dado": [Color(0.50, 1.0, 0.25), Color(0.90, 1.0, 0.70), Color(0.80, 0.72, 0.55)],
+	"ciliegio": [Color(1.0, 0.56, 0.74), Color(1.0, 0.92, 0.95), Color(0.36, 1.0, 0.58)],
+	"osso": [Color(0.36, 1.0, 0.58), Color(0.90, 1.0, 0.94), Color(0.80, 0.72, 0.55)],
 }
 const SU := Vector3.UP
 
 static var _forme := {}
 static var _accese := {}          # "id/anima" (o id di chi ce l'ha addosso) → Resta
+static var _rotolano := {}        # chi porta la falce → quando le teste che ha tagliato si sono messe a rotolare (ViaSangue non le fa volare anche lui)
 
 
 # ====================================================================== quello che chiama il gioco
@@ -45,70 +46,59 @@ static func succede(fx: Effetti, m: Dictionary) -> void:
 	var d := _ent(fx, m.get("d"))
 	var ms := float(m.get("ms", 0)) / 1000.0
 	var f := String(m.get("f", ""))
+	var k := "%d/%s" % [s.id, a]
 	match a:
 		"passatuono": _passatuono(fx, m, P, ms)
 		"chiodo":
 			if f == "pianta":
-				_dopo_il_gesto(fx, s, 0.62, func() -> void: _accendi(fx, "%d/chiodo" % s.id, Chiodo.new(), P, ms, _punto(m)))
+				_dopo_il_gesto(fx, s, 0.62, func() -> void: _accendi(fx, k, Chiodo.new(), P, ms, _punto(m)))
 			else:
 				_saetta(fx, s, m, P, ms)
 		"frana": _frana(fx, m, P, ms)
 		"monte":
-			if f == "sorge":
-				var g := Sassi.new()
+			if f == "cammina":
+				var g := Monte.new()
 				g.chi = s
-				g.quanti = int(m.get("n", 6))
-				_accendi(fx, "%d/monte" % s.id, g, P, ms, s.global_position)
-			elif d != null and _accesa("%d/monte" % s.id) != null:
-				(_accesa("%d/monte" % s.id) as Sassi).parte(d, float(m.get("dopo", 0)) / 1000.0, ms)
+				_accendi(fx, k, g, P, ms, s.global_position)
+			else:
+				_passo(fx, s, m, P)
 		"mezzanotte":
 			if f == "resta":
 				var o := OmbraViva.new()
 				o.chi = s
 				o.contro = d
 				o.da = _punto(m)
-				_accendi(fx, "%d/mezzanotte" % s.id, o, P, ms, _punto(m))
+				_accendi(fx, k, o, P, ms, _punto(m))
 			elif d != null:
 				_colpo_ombra(fx, s, d, String(m.get("sk", "")), P, ms)
-		"serpi": _serpi(fx, m, P)
-		"airone": _airone(fx, s, d, m, P, ms)
+		"serpi": _serpi(fx, m, P, _gesto(s) + 0.14)
+		"airone": _airone(fx, s, m, P, ms)
 		"autunno":
 			if f == "restano":
-				var q := Frecce.new()
-				q.raggio = float(m.get("r", 3))
-				q.quante = int(m.get("n", 12))
-				_accendi(fx, "%d/autunno" % s.id, q, P, ms, _punto(m))
-			else:
-				var q := _accesa("%d/autunno" % s.id) as Frecce
-				if q == null:          # arrivati adesso: le frecce che si alzano si vedono lo stesso
-					q = Frecce.new()
-					q.raggio = float(m.get("r", 3))
-					q.quante = int(m.get("n", 12))
-					q.subito = true
-					_accendi(fx, "%d/autunno" % s.id, q, P, 3.0, _punto(m))
-				if d != null:
-					q.chiama(d, ms)
-		"gru": _gru(fx, s, m, P)
-		"centounesimo": _centounesimo(fx, s, m, P, ms)
-		"fornace":
-			if f == "accende":
-				var b := Braciere.new()
-				b.chi = s
-				_accendi(fx, "%d/fornace" % s.id, b, P, ms + 0.4, s.global_position)
-			elif _accesa("%d/fornace" % s.id) != null:
-				var b := _accesa("%d/fornace" % s.id) as Braciere
-				if f == "caldo":
-					b.scalda(int(m.get("n", 0)))
+				_foglie_a_terra(fx, s, m, P, ms)
+			elif d != null:
+				_foglia_salta(fx, s, d, m, P, ms)
+		"testa": _teste(fx, s, m, P)
+		"covone":
+			if f == "lega":
+				var c := Catene.new()
+				c.chi = (m.get("su", []) as Array).map(func(q: Variant) -> Entita: return _ent(fx, q)).filter(func(q: Variant) -> bool: return q != null)
+				_dopo_il_gesto(fx, s, 0.35, func() -> void: _accendi(fx, k, c, P, ms, s.global_position))
+			elif d != null and _accesa(k) != null:
+				(_accesa(k) as Catene).tira(d)
+		"corvi":
+			var o := _accesa(k) as Stormo
+			if f == "stormo":
+				var n := Stormo.new()
+				n.chi = s
+				n.su = d
+				_accendi(fx, k, n, P, ms, s.global_position)
+			elif o != null and d != null:
+				if f == "becca":
+					o.becca(d, ms)
 				else:
-					b.scoppia(int(m.get("n", 0)), float(m.get("r", 7)), ms)
-		"fiore":
-			_dopo_il_gesto(fx, s, 0.35, func() -> void:
-				var l := Fiore.new()
-				l.raggio = float(m.get("r", 4.5))
-				_accendi(fx, "%d/fiore%d" % [s.id, randi()], l, P, ms, _punto(m)))
-		"sasso": _sasso(fx, d, m, P)
+					o.porta(d)
 		"luna":
-			var k := "%d/luna" % s.id
 			var l := _accesa(k) as Luna
 			match f:
 				"sorge":
@@ -125,8 +115,32 @@ static func succede(fx: Effetti, m: Dictionary) -> void:
 						l.sotto = d
 				"luce":
 					if l != null:
-						l.cade(float(m.get("r", 4.5)))
-		"ultima": _ultima(fx, s, d, m, P, ms)
+						l.cade(s, float(m.get("r", 4.5)))
+		"gelo", "osso":
+			var kd := "%d/%s" % [int(m.get("d", 0)), a]
+			if f == "chiude":
+				if d != null:
+					var c: Guscio = Gelo.new() if a == "gelo" else Gabbia.new()
+					c.chi = d
+					c.ritardo = _gesto(s) + (0.45 if a == "gelo" else 0.7)
+					_accendi(fx, kd, c, P, 16.0, d.global_position)
+			elif _accesa(kd) != null:
+				(_accesa(kd) as Guscio).scoppia(float(m.get("r", 6)), ms)
+		"fame":
+			var b := _accesa(k) as Fauci
+			match f:
+				"apre":
+					_dopo_il_gesto(fx, s, 0.55, func() -> void:
+						var n := Fauci.new()
+						n.raggio = float(m.get("r", 4.5))
+						_accendi(fx, k, n, P, ms - 0.5, _punto(m)))
+				"morde":
+					if b != null:
+						b.morde(int(m.get("n", 0)))
+				"sputa":
+					if b != null:
+						b.sputa()
+		"dado": _tira_il_dado(fx, s, d, m, P)
 		"ciliegio":
 			if f == "fiorisce":
 				if d != null:
@@ -135,16 +149,6 @@ static func succede(fx: Effetti, m: Dictionary) -> void:
 					_accendi(fx, "%d/ciliegio" % d.id, c, P, ms, d.global_position)
 			else:
 				_petalo(fx, _ent(fx, m.get("da")), d, P)
-		"specchio":
-			if f == "chiude":
-				if d != null:
-					var c := Specchi.new()
-					c.chi = d
-					_accendi(fx, "%d/specchio" % d.id, c, P, 16.0, d.global_position)
-			else:
-				var c := _accesa("%d/specchio" % int(m.get("d", 0))) as Specchi
-				if c != null:
-					c.scoppia(float(m.get("r", 6)), ms)
 
 
 ## L'anima dell'arma impugnata, se parla a chi la porta ({} se non ce n'è una, o se tace). `g`: Gioco.
@@ -172,12 +176,6 @@ static func a_chi(a: Dictionary, g) -> String:
 	if a.is_empty() or g == null or not is_instance_valid(g) or ascolta(a, g.classe, g.io.get("via")):
 		return ""
 	return "Tace: parla solo a chi segue la %s" % Dati.VIE[a.via].name if a.has("via") else "Tace: parla solo a chi è %s" % Dati.CLASSES[a.cls].name
-
-
-## Quanto è calda la Fornace Chiusa di chi gioca, 0-10 (-1: spenta). Il suo tasto lo mostra, e finché arde si può ripremere.
-static func calore(id: int) -> int:
-	var b := _accesa("%d/fornace" % id) as Braciere
-	return b.gradi if b != null else -1
 
 
 ## Che cosa c'è di acceso adesso (per il registro delle prove).
@@ -214,6 +212,11 @@ static func _ent(fx: Effetti, id) -> Entita:
 	return e if Tecniche._vivo(e) else null
 
 
+static func _io(fx: Effetti) -> Entita:
+	var g := fx.get_parent()
+	return g.get("me") as Entita if g != null and "me" in g else null
+
+
 static func _vivo(e) -> bool:
 	return Tecniche._vivo(e) and not (e as Entita).morto
 
@@ -239,10 +242,18 @@ static func _accendi(fx: Effetti, chiave: String, r: Resta, P: Array, durata: fl
 	_accese[chiave] = r
 
 
-## Quando il gesto di chi colpisce è arrivato a segno, e `poi` dopo.
+## Quanto manca perché il gesto di chi colpisce arrivi a segno, e cominci la regia della tecnica.
+static func _gesto(s: Entita) -> float:
+	return clampf(s.colpo_fra - (Gesti.ora() - s.colpo_quando) / 1000.0, 0.0, 0.6) if Gesti.ora() - s.colpo_quando < 600 else 0.0
+
+
 static func _dopo_il_gesto(fx: Effetti, s: Entita, poi: float, f: Callable) -> void:
-	var gesto := clampf(s.colpo_fra - (Gesti.ora() - s.colpo_quando) / 1000.0, 0.0, 0.6) if Gesti.ora() - s.colpo_quando < 600 else 0.0
-	fx._dopo(gesto + poi, f)
+	fx._dopo(_gesto(s) + poi, f)
+
+
+## Le teste che `s` ha appena tagliato se ne vanno rotolando (Una Tira l'Altra)?
+static func rotolano(s: Entita) -> bool:
+	return s != null and Gesti.ora() - int(_rotolano.get(s.id, -9999)) < 1500
 
 
 static func _pezzo(mesh: Mesh, mat: Material, genitore: Node, misura := 1.0) -> MeshInstance3D:
@@ -540,86 +551,69 @@ static func _frana(fx: Effetti, m: Dictionary, P: Array, ms: float) -> void:
 		Suoni.qui("terra", c, 2.0, 0.85, 2))
 
 
-## Monte che Cammina: i macigni che girano attorno, grandi e bassi (davanti all'obiettivo passano sotto la schiena di chi gioca), e uno alla volta partono.
-class Sassi:
+## Monte che Cammina: un giro di macigni mezzi sepolti viene dietro a chi cammina, arando la terra. A ogni passo saltano tutti, e la terra con loro.
+class Monte:
 	extends Resta
+	const QUANTI := 10
 	var chi: Entita
-	var quanti := 6
-	var _giri: Array = []          # [nodo, angolo, altezza, asse, velocità]
+	var _sassi: Array = []          # [nodo, angolo, distanza, misura, quanto tarda a saltare]
+	var _salto := 9.0               # secondi dall'ultimo passo
+	var _prima := Vector3.ZERO
 	var _sale := 0.0
 
 	func _ready() -> void:
-		for i in range(quanti):
+		for i in range(QUANTI):
+			var k := randf_range(0.70, 1.0) * (1.45 if i % 3 == 0 else 0.95)          # uno grande e due piccoli: un giro di sassi uguali sembra un recinto
 			var mi := Anime._pezzo(RocceRotte.sasso(i), RocceRotte.materiale(P[2]), self)
-			var k := randf_range(0.92, 1.22) * (1.12 if i % 2 == 0 else 0.86)          # uno grande, uno piccolo: un anello di sassi uguali sembra una giostra
-			mi.scale = Vector3(k * randf_range(0.9, 1.2), k * 0.88, k)
+			mi.scale = Vector3(k * randf_range(0.85, 1.15), k * randf_range(0.95, 1.35), k)
 			mi.rotation = Vector3(randf(), randf(), randf()) * TAU
-			_giri.append([mi, TAU * i / quanti, randf_range(0.50, 1.05), Vector3(randf_range(-1, 1), 1.0, randf_range(-1, 1)).normalized(), randf_range(0.35, 0.85)])
-		fx.polvere(chi.global_position, 2.0, 18)
-		fx.schegge(chi.global_position + Vector3(0, 0.3, 0), 10, 4.0)
+			_sassi.append([mi, TAU * i / QUANTI + randf_range(-0.2, 0.2), randf_range(1.7, 2.5), k, randf_range(0.0, 0.08)])
+		_prima = global_position
+		fx.polvere(global_position, 2.6, 22)
+		fx.schegge(global_position + Vector3(0, 0.3, 0), 14, 5.0)
+		Suoni.qui("terra", global_position, -1.0, 0.7, 2)
+
+	func passo() -> void:
+		_salto = 0.0
 
 	func _vivi(dt: float) -> void:
-		if not _segui(chi, dt, 13.0):
+		if not _segui(chi, dt, 11.0):
 			return
-		_sale = minf(1.0, _sale + dt * 2.0)
-		var e := smoothstep(0.0, 1.0, _sale)
-		var largo := 2.35 * (1.35 if chi.sella > 0 else 1.0)
-		for q: Array in _giri:
-			q[1] += dt * 1.25
+		_sale = minf(1.0, _sale + dt * 2.2) if not finisce else maxf(0.0, _sale - dt * 2.4)
+		_salto += dt
+		var corsa := global_position - _prima
+		corsa.y = 0.0
+		_prima = global_position
+		for q: Array in _sassi:
 			var mi: MeshInstance3D = q[0]
-			var p := Vector3(cos(q[1]) * largo, 0.0, sin(q[1]) * largo)
+			var k: float = q[3]
+			var p := Vector3(cos(q[1]), 0.0, sin(q[1])) * float(q[2])
 			var terra := Dati.altezza(global_position.x + p.x, global_position.z + p.z) - global_position.y
-			mi.position = p + Vector3(0, terra * 0.7 + lerpf(-0.6, float(q[2]) + 0.10 * sin(t * 2.1 + float(q[1]) * 3.0), e), 0)
-			mi.rotate(q[3], dt * float(q[4]))
-
-	func parte(d: Entita, dopo: float, ms: float) -> void:
-		if _giri.is_empty() or not is_instance_valid(d):
-			return
-		var verso := atan2(d.global_position.z - global_position.z, d.global_position.x - global_position.x)
-		var quale := 0
-		var meno := 9.0
-		for i in range(_giri.size()):
-			var scarto := absf(angle_difference(float(_giri[i][1]), verso))
-			if scarto < meno:
-				meno = scarto
-				quale = i
-		var mi: MeshInstance3D = _giri[quale][0]
-		_giri.remove_at(quale)
-		var era := mi.global_transform
-		remove_child(mi)
-		fx.add_child(mi)
-		mi.global_transform = era
-		var da := era.origin
-		var meta := d.petto()
-		var base := era.basis
-		var c1: Color = P[2]
-		var tw := mi.create_tween()
-		tw.tween_interval(maxf(0.01, dopo))
-		tw.tween_method(func(u: float) -> void:
-			if is_instance_valid(d) and d.is_inside_tree():
-				meta = d.petto()
-			mi.global_position = da.lerp(meta, u * u) + Vector3(0, 1.1 * sin(PI * u), 0)
-			mi.global_basis = base.rotated(Vector3(0.6, 0.3, 0.7).normalized(), u * 7.0).scaled(Vector3.ONE * (1.0 + 0.18 * u)), 0.0, 1.0, maxf(0.1, ms - dopo))
-		tw.tween_callback(func() -> void:
-			fx.schegge(mi.global_position, 16, 8.0)
-			fx.polvere(mi.global_position - Vector3(0, 0.6, 0), 1.2, 14)
-			fx.scintille(mi.global_position, c1, 8, 5.0, 0.35, -10.0, 0.13)
-			fx.bagliore(mi.global_position, c1, 1.6, 0.16)
-			fx.scuoti(0.3)
-			Suoni.qui("roccia", mi.global_position, -2.0, randf_range(0.95, 1.2), 1)
-			mi.queue_free())
-		if _giri.is_empty():
-			smetti()
+			var su := sin(PI * clampf((_salto - float(q[4])) / 0.44, 0.0, 1.0)) * (0.55 + 0.45 * k)
+			mi.position = p + Vector3(0, terra + lerpf(-1.3 * k, 0.02, smoothstep(0.0, 1.0, _sale)) + su, 0)
+			if corsa.length() > 0.001:          # rotolano come rotola la terra sotto un aratro
+				mi.rotate(Vector3(corsa.z, 0, -corsa.x).normalized(), corsa.length() / (0.62 * k))
+			if su > 0.02:
+				mi.rotate(Vector3(sin(q[1]), 0.4, cos(q[1])).normalized(), dt * 3.0)
 
 	func _chiudi() -> void:
-		for q: Array in _giri:
-			var mi: MeshInstance3D = q[0]
-			var tw := mi.create_tween()
-			tw.tween_property(mi, "position:y", -0.7, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		_giri.clear()
 		var fine := create_tween()
-		fine.tween_interval(0.5)
+		fine.tween_interval(0.6)
 		fine.tween_callback(queue_free)
+
+
+static func _passo(fx: Effetti, s: Entita, m: Dictionary, P: Array) -> void:
+	var c := _punto(m)
+	var r := float(m.get("r", 4.6))
+	var n := _accesa("%d/monte" % s.id) as Monte
+	if n != null:
+		n.passo()
+	fx.lastre(c, r * 0.78, 8, 1.35, 0.6, P[2])
+	fx.schegge(c + Vector3(0, 0.3, 0), 10, 6.5)
+	fx.polvere(c, r * 0.8, 14)
+	fx.scuoti(0.26 if s == _io(fx) else 0.1)
+	Suoni.qui("terra", c, -4.0, randf_range(0.70, 0.82), 1)
+	Suoni.qui("roccia", c, -8.0, randf_range(0.8, 1.0), 1)
 
 
 # ====================================================================== pugnali e archi
@@ -765,9 +759,9 @@ static func _colpo_ombra(fx: Effetti, s: Entita, d: Entita, sk: String, P: Array
 
 
 ## Madre delle Serpi: escono dal nemico, strisciano, si tendono e mordono.
-static func _serpi(fx: Effetti, m: Dictionary, P: Array) -> void:
+static func _serpi(fx: Effetti, m: Dictionary, P: Array, escono: float) -> void:
 	var da := _punto(m)
-	fx._dopo(0.22, func() -> void:
+	fx._dopo(escono, func() -> void:
 		fx.gocce(da + Vector3(0, 1.1, 0), P[0], 16)
 		fx.nube(da, 1.1, 0.9, Color(0.10, 0.20, 0.06), P[0]))
 	var i := 0
@@ -780,7 +774,7 @@ static func _serpi(fx: Effetti, m: Dictionary, P: Array) -> void:
 		n.su = e
 		n.da = da + Vector3(randf_range(-0.2, 0.2), 0, randf_range(-0.2, 0.2))
 		n.arriva = float(q[1]) / 1000.0
-		n.parte = minf(0.20 + 0.09 * i, n.arriva * 0.5)
+		n.parte = minf(escono + 0.07 * i, n.arriva - 0.32)
 		n.quale = i
 		n.P = P
 		fx.add_child(n)
@@ -872,55 +866,66 @@ class Serpe:
 		global_position = p
 
 
-## Airone di Ritorno: dalla freccia esce l'uccello; va in fondo, si volta in alto e torna basso in mezzo a loro.
-static func _airone(fx: Effetti, s: Entita, d: Entita, m: Dictionary, P: Array, ms: float) -> void:
-	var fin := Dati.suolo(float(m.x2), float(m.z2))
-	var a := d.petto() if d != null else _punto(m) + Vector3(0, 1.3, 0)
-	var via := fin - _punto(m)
-	via.y = 0.0
-	via = via.normalized()
-	var lato := SU.cross(via)
-	var esce := 0.30 + _punto(m).distance_to(a) * 0.014
-	var vola := float(m.get("vola", 700)) / 1000.0
-	var torna := ms - vola                   # il giro, e poi il ritorno: i colpi del server contano su questi due tempi
-	var giro := vola + torna * 0.35
-	var tutto := maxf(0.3, ms - esce)
-	var cima := fin + Vector3(0, 2.7, 0)
+## Airone di Ritorno: una delle frecce che tornano apre le ali, passa basso sopra ognuno e ci pianta una freccia, poi va in mano a chi l'ha tirata.
+static func _airone(fx: Effetti, s: Entita, m: Dictionary, P: Array, ms: float) -> void:
+	var parte := float(m.get("fra", 380)) / 1000.0
+	var tappe: Array = [[parte, null, _punto(m) + Vector3(0, 0.4, 0)]]          # [quando, chi, dove]
+	for q: Array in m.get("su", []):
+		var e := _ent(fx, q[0])
+		if e != null:
+			tappe.append([float(q[1]) / 1000.0, e, e.petto()])
+	if tappe.size() < 2:
+		return
+	tappe.append([ms, s, s.petto()])
+	var posto := func(i: int) -> Vector3:
+		var v: Array = tappe[clampi(i, 0, tappe.size() - 1)]
+		if v[1] != null and Tecniche._vivo(v[1]):
+			v[2] = (v[1] as Entita).petto() + Vector3(0, 0.45, 0)
+		return v[2]
 	var n := Volo.new()
-	n.durata = tutto
+	n.durata = maxf(0.2, ms - parte)
+	n.inclina = 1.4
 	n.strada = func(u: float) -> Vector3:
-		var q := esce + u * tutto
-		if q < vola:
-			var k := clampf((q - esce) / maxf(0.05, vola - esce), 0.0, 1.0)
-			return a.lerp(cima, k) - Vector3(0, 0.5 * sin(PI * k), 0)
-		if q < giro:
-			var k := (q - vola) / (giro - vola)
-			return cima + via * 1.9 * sin(PI * k) + lato * (1.0 - cos(PI * k)) * 1.05 + Vector3(0, 0.55 * sin(PI * k) - 0.9 * k * k, 0)
-		var k := clampf((q - giro) / maxf(0.05, ms - giro), 0.0, 1.0)
-		var da := cima + lato * 2.1 - Vector3(0, 0.9, 0)
-		var a_casa := s.petto() + Vector3(0, 0.3, 0) if Tecniche._vivo(s) else _punto(m) + Vector3(0, 1.4, 0)
-		return da.lerp(a_casa, k) - Vector3(0, 0.55 * sin(PI * k), 0) - lato * 0.8 * sin(PI * minf(1.0, k * 1.3)) * (1.0 - k)
+		var t := parte + u * (ms - parte)
+		var i := 0
+		while i < tappe.size() - 2 and t > float(tappe[i + 1][0]):
+			i += 1
+		var k := clampf((t - float(tappe[i][0])) / maxf(0.05, float(tappe[i + 1][0]) - float(tappe[i][0])), 0.0, 1.0)
+		var a: Vector3 = posto.call(i)
+		var b: Vector3 = posto.call(i + 1)
+		var v0: Vector3 = (b - (posto.call(i - 1) as Vector3)) * 0.5
+		var v1: Vector3 = ((posto.call(i + 2) as Vector3) - a) * 0.5
+		return a.cubic_interpolate(b, a - v0, b + v1, k) + Vector3(0, minf(1.3, 0.16 * a.distance_to(b)) * sin(PI * k), 0)
 	var mat := _mat("fx_uccello", {"acceso": P[0], "battito": 13.0, "ampiezza": 0.62, "inizio": randf() * 6.0})
 	var corpo := _pezzo(forma("airone"), mat, n, 0.2)
 	var piume := _cadono(n, forma("piuma"), _pieno(0.55, true), 16, 1.2, 0.34, 0.5, 0.9)
 	piume.emitting = false
 	n.visible = false
-	fx._dopo(esce, func() -> void:
+	fx._dopo(parte, func() -> void:
+		var a: Vector3 = tappe[0][2]
 		fx.add_child(n)
 		n.visible = true
 		piume.emitting = true
-		_sbuffo(fx, a, forma("piuma"), _pieno(0.55, true), 12, 0.32, 3.4, 1.2)
-		fx.bagliore(a, P[1], 2.4, 0.18)
+		_sbuffo(fx, a, forma("piuma"), _pieno(0.55, true), 14, 0.34, 3.4, 1.2)
+		fx.bagliore(a, P[1], 2.6, 0.18)
 		var cresce := corpo.create_tween()          # lontano è grande, sennò non si vede; quando torna in mano no, sennò copre la schiena
-		cresce.tween_property(corpo, "scale", Vector3.ONE * 2.1, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		cresce.tween_interval(maxf(0.01, giro - esce - 0.26))
-		cresce.tween_property(corpo, "scale", Vector3.ONE * 1.15, maxf(0.05, ms - giro)).set_trans(Tween.TRANS_SINE)
+		cresce.tween_property(corpo, "scale", Vector3.ONE * 2.1, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		cresce.tween_interval(maxf(0.01, float(tappe[-2][0]) - parte - 0.20))
+		cresce.tween_property(corpo, "scale", Vector3.ONE * 1.1, maxf(0.05, ms - float(tappe[-2][0]))).set_trans(Tween.TRANS_SINE)
 		for x: float in [-1.4, 1.4]:                    # l'aria che si apre alle punte delle ali
 			var punta := Node3D.new()
 			punta.position = Vector3(x, 0.12, -0.1)
 			n.add_child(punta)
-			TecnicheDestriero._nastro(fx, punta, P[1], P[0], 0.34, 0.05, tutto)
+			TecnicheDestriero._nastro(fx, punta, P[1], P[0], 0.34, 0.05, ms - parte)
 		Suoni.qui("ventaglio", a, -1.0, 0.72, 1))
+	for i in range(1, tappe.size() - 1):          # e a ogni nemico: l'ala che taglia, le penne
+		fx._dopo(float(tappe[i][0]), func() -> void:
+			var p: Vector3 = posto.call(i)
+			var via: Vector3 = (posto.call(i + 1) as Vector3) - (posto.call(i - 1) as Vector3)
+			fx.taglio(p, atan2(via.x, via.z), P[1], 2.6, 2.4, 0.24, 0.35 if i % 2 == 0 else -0.35, 0.3)
+			fx.scintille(p, P[2], 9, 6.0, 0.35, -9.0, 0.13)
+			_sbuffo(fx, p, forma("piuma"), _pieno(0.55, true), 7, 0.30, 3.0, 1.0)
+			Suoni.qui("taglio", p, -4.0, 1.15 + 0.06 * i, 1))
 	n.fine = func() -> void:
 		_sbuffo(fx, n.global_position, forma("piuma"), _pieno(0.55, true), 14, 0.34, 2.6, 0.9)
 		fx.bagliore(n.global_position, P[1], 2.0, 0.2)
@@ -931,428 +936,357 @@ static func _airone(fx: Effetti, s: Entita, d: Entita, m: Dictionary, P: Array, 
 		tw.tween_callback(n.queue_free)
 
 
-## Autunno Fermo: le frecce con le foglie d'acero, piantate; e quando sono chiamate si strappano da terra.
-class Frecce:
+## Autunno Fermo: le frecce della Pioggia rimaste a terra (ViaArco.ATerra) hanno le foglie d'acero al posto delle penne, e finché ce n'è ne cadono altre.
+static func _foglie_a_terra(fx: Effetti, s: Entita, m: Dictionary, P: Array, ms: float) -> void:
+	var t := ViaArco.terra_di(fx, s.id)
+	var centro := Vector3.ZERO
+	var quali: Array = []
+	for q: Array in m.get("q", []):
+		var g: Dictionary = t.gruppi.get(int(q[0]), {})
+		if g.is_empty():
+			continue
+		quali.append(int(q[0]))
+		centro += Dati.suolo(float(q[1]), float(q[2]))
+		for f in (g.nodo as Node).get_children():
+			var mi := f as MeshInstance3D
+			mi.mesh = forma("freccia")
+			mi.material_override = _pieno(0.95)          # accese: devono restare nell'occhio, anche in una cripta
+			mi.basis = mi.basis * Basis.from_scale(Vector3(1.75, 1.2, 1.75))          # grosse: a misura d'uomo l'asta è un filo, e si vedono solo le foglie
+	if quali.is_empty():
+		return
+	var n := Foglie.new()
+	n.terra = t
+	n.quali = quali
+	_accendi(fx, "%d/autunno" % s.id, n, P, ms, centro / quali.size())
+
+
+class Foglie:
 	extends Resta
-	var raggio := 3.0
-	var quante := 12
-	var subito := false
-	var _aste: Array = []
-	var _foglie: CPUParticles3D
+	var terra: ViaArco.ATerra
+	var quali: Array = []
+	var _loro: CPUParticles3D
 
 	func _ready() -> void:
-		var legno := Anime._pieno(0.95)          # accese: devono restare nell'occhio per dieci secondi, anche in una cripta
-		for i in range(quante):
-			var a := i * 2.39996 + 0.7
-			var d := raggio * 0.86 * sqrt((i + 0.5) / quante)
-			var q := Dati.suolo(global_position.x + cos(a) * d, global_position.z + sin(a) * d)
-			var n := Node3D.new()
-			add_child(n)
-			var mi := Anime._pezzo(Anime.forma("freccia"), legno, n)
-			mi.scale = Vector3(2.4, 1.6, 2.4) * (1.0 + 0.10 * (i % 3))          # grosse: a misura d'uomo l'asta è un filo, e si vedono solo le foglie
-			mi.position.y = -0.24
-			n.rotation = Vector3(sin(i * 7.1) * 0.30, i * 1.7, cos(i * 5.3) * 0.30)
-			_aste.append(n)
-			var fra := 0.0 if subito else 0.15 + 0.085 * i
-			var giu := q
-			n.global_position = giu + n.global_basis.y * 13.0
-			n.visible = subito
-			var tw := n.create_tween()
-			tw.tween_interval(maxf(0.01, fra))
-			tw.tween_callback(func() -> void: n.visible = true)
-			tw.tween_property(n, "global_position", giu, 0.01 if subito else 0.15)
-			tw.tween_callback(func() -> void:
-				if not subito:
-					fx.scintille(giu + Vector3(0, 0.15, 0), P[1], 4, 3.0, 0.3, -8.0, 0.1)
-					if i % 3 == 0:
-						Suoni.qui("punta", giu, -9.0, randf_range(0.9, 1.2), 0))
-		_foglie = Anime._cadono(self, Anime.forma("foglia"), Anime._pieno(0.7, true), 22, 3.2, 0.32, raggio * 0.75, 0.55)
-		_foglie.position.y = 2.6
+		_loro = Anime._cadono(self, Anime.forma("foglia"), Anime._pieno(0.7, true), 24, 3.2, 0.32, 3.2, 0.55)
+		_loro.position.y = 2.6
 
-	func chiama(d: Entita, ms: float) -> void:
-		if finisce:
-			return
-		finisce = true
-		_foglie.emitting = false
-		Suoni.qui("ventaglio", global_position + Vector3(0, 1, 0), -1.0, 0.85, 1)
-		var ultimo := ms
-		for i in range(_aste.size()):
-			var n: Node3D = _aste[i]
-			var a := n.global_position + Vector3(0, 1.5 + 0.10 * (i % 4), 0)
-			var volo := maxf(0.10, a.distance_to(d.petto()) / 42.0)
-			var quando := ms + 0.065 * (i / 2)
-			ultimo = quando
-			var tw := n.create_tween()
-			tw.tween_property(n, "global_position", a, maxf(0.05, minf(0.26, quando - volo - 0.02))).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			var base := n.global_basis.orthonormalized()
-			tw.parallel().tween_method(func(u: float) -> void:          # a mezz'aria si girano tutte verso di lui (la punta è giù: -y)
-				var v := (a - d.petto()).normalized() if Tecniche._vivo(d) else base.y
-				n.global_basis = base.slerp(Tecniche.base(v, Vector3.UP), u), 0.0, 1.0, maxf(0.05, minf(0.26, quando - volo - 0.02)))
-			tw.tween_interval(maxf(0.01, quando - volo - minf(0.26, maxf(0.05, quando - volo - 0.02))))
-			tw.tween_method(func(u: float) -> void:
-				var meta := d.petto() + Vector3(sin(i * 2.1), cos(i * 3.3), sin(i * 4.7)) * 0.22 if Tecniche._vivo(d) else a
-				n.global_position = a.lerp(meta, u), 0.0, 1.0, volo)
-			tw.tween_callback(func() -> void:
-				fx.scintille(n.global_position, P[1], 5, 5.0, 0.3, -9.0, 0.12)
-				Anime._sbuffo(fx, n.global_position, Anime.forma("foglia"), Anime._pieno(0.5, true), 5, 0.24, 3.6, 1.6, 1.2)
-				if i % 2 == 0:
-					fx.bagliore(n.global_position, P[0], 1.6, 0.13)
-					fx.scuoti(0.16)
-					Suoni.qui("freccia", n.global_position, -3.0, 0.9 + 0.05 * (i / 2), 1)
-				n.queue_free())
-		var fine := create_tween()
-		fine.tween_interval(ultimo + 3.4)
-		fine.tween_callback(queue_free)
+	func _vivi(_dt: float) -> void:
+		if not finisce and (not is_instance_valid(terra) or not quali.any(func(q: int) -> bool: return terra.gruppi.has(q))):
+			smetti()
 
 	func _chiudi() -> void:
-		_foglie.emitting = false
-		for n: Node3D in _aste:
-			if is_instance_valid(n):
-				var tw := n.create_tween()
-				tw.tween_interval(randf() * 0.4)
-				tw.tween_property(n, "scale", Vector3.ONE * 0.01, 0.25)
+		_loro.emitting = false
 		var fine := create_tween()
 		fine.tween_interval(3.4)
 		fine.tween_callback(queue_free)
 
 
-# ====================================================================== pugni
-## Due Gru Bianche: si alzano dal calcio, girano larghe e beccano.
-static func _gru(fx: Effetti, s: Entita, m: Dictionary, P: Array) -> void:
-	var qui := s.global_position
+## Una si strappa da terra, si gira a mezz'aria verso il più vicino e ci si pianta.
+static func _foglia_salta(fx: Effetti, s: Entita, d: Entita, m: Dictionary, P: Array, ms: float) -> void:
+	ViaArco.terra_di(fx, s.id).togli(int(m.get("id", 0)))
+	var giu := _punto(m)
+	var n := Node3D.new()
+	fx.add_child(n)
+	n.global_position = giu
+	n.rotation = Vector3(randf_range(-0.3, 0.3), randf() * TAU, randf_range(-0.3, 0.3))
+	_pezzo(forma("freccia"), _pieno(1.0), n).scale = Vector3(2.4, 1.6, 2.4)
+	var alto := giu + Vector3(0, 1.7, 0)
+	var base := n.global_basis.orthonormalized()
+	_sbuffo(fx, giu + Vector3(0, 0.6, 0), forma("foglia"), _pieno(0.6, true), 6, 0.26, 2.4, 1.2, 1.1)
+	Suoni.qui("ventaglio", giu, -8.0, randf_range(1.1, 1.3), 0)
+	var tw := n.create_tween()
+	tw.tween_property(n, "global_position", alto, ms * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_method(func(u: float) -> void:          # la punta è giù (−y): verso di lui
+		var v := (alto - d.petto()).normalized() if Tecniche._vivo(d) else base.y
+		n.global_basis = base.slerp(Tecniche.base(v, SU), u), 0.0, 1.0, ms * 0.55)
+	tw.tween_method(func(u: float) -> void:
+		if Tecniche._vivo(d):
+			n.global_position = alto.lerp(d.petto(), u), 0.0, 1.0, ms * 0.45)
+	tw.tween_callback(func() -> void:
+		var p := n.global_position
+		fx.scintille(p, P[1], 7, 5.0, 0.3, -9.0, 0.12)
+		fx.bagliore(p, P[0], 1.7, 0.14)
+		_sbuffo(fx, p, forma("foglia"), _pieno(0.5, true), 7, 0.26, 3.6, 1.6, 1.2)
+		Suoni.qui("freccia", p, -3.0, randf_range(0.9, 1.1), 1)
+		n.queue_free())
+
+
+# ====================================================================== falci
+## Una Tira l'Altra: le teste tagliate cadono, rotolano ridendo fino al prossimo e gli scoppiano fra i piedi.
+static func _teste(fx: Effetti, s: Entita, m: Dictionary, P: Array) -> void:
 	var i := 0
+	_rotolano[s.id] = Gesti.ora()
 	for q: Array in m.get("su", []):
-		var e := _ent(fx, q[0])
+		var e := _ent(fx, q[2])
 		if e == null:
 			continue
-		var arriva := float(q[1]) / 1000.0
-		var parte := minf(0.24 + 0.08 * i, arriva * 0.5)
-		var lato := 1.0 if i % 2 == 0 else -1.0
-		i += 1
-		var da := qui + Vector3(0, 0.9, 0)
-		var via := e.global_position - qui
-		via.y = 0.0
-		var fianco := SU.cross(via.normalized()) * lato if via.length() > 0.5 else Vector3(lato, 0, 0)
-		var meta := e.petto()
-		var n := Volo.new()
-		n.durata = maxf(0.15, arriva - parte)
-		n.inclina = 1.6
-		n.strada = func(u: float) -> Vector3:
-			if Tecniche._vivo(e):
-				meta = e.petto() + Vector3(0, 0.15, 0)
-			return _arco(da, meta, fianco * (1.3 + via.length() * 0.10) + Vector3(0, 1.5 + via.length() * 0.05, 0), u * (0.55 + 0.45 * u))
-		var mat := _mat("fx_uccello", {"carta": 1.0, "colore": Color(1.0, 0.98, 0.94), "scuro": P[2], "acceso": P[1], "battito": 21.0, "ampiezza": 0.60, "spalla": 0.05, "inizio": randf() * 6.0})
-		var corpo := _pezzo(forma("gru"), mat, n, 0.1)
-		fx._dopo(parte, func() -> void:
-			fx.add_child(n)
-			corpo.create_tween().tween_property(corpo, "scale", Vector3.ONE * 0.95, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			TecnicheDestriero._nastro(fx, n, P[1], P[2], 0.26, 0.07, arriva - parte)
-			Suoni.qui("ventaglio", da, -6.0, randf_range(1.35, 1.6), 0))
-		n.fine = func() -> void:
-			fx.petali(n.global_position, Color(1.0, 0.98, 0.94), 9, 0.25, 0.9, -1.0, Vector2(0.15, 0.15), false, P[2])
-			fx.scintille(n.global_position, P[1], 6, 5.0, 0.28, -8.0, 0.11)
-			fx.bagliore(n.global_position, P[1], 1.3, 0.14)
-			Suoni.qui("su_legno", n.global_position, -4.0, 1.5, 0)
-			var tw := n.create_tween()
-			tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("fase", v), 0.0, 1.0, 0.16)
-			tw.tween_callback(n.queue_free)
-
-
-## Centounesimo: si forma alle spalle di chi ha appena finito di picchiare, grande come una porta. Quando arriva, spostati.
-static func _centounesimo(fx: Effetti, s: Entita, m: Dictionary, P: Array, ms: float) -> void:
-	var a := _punto(m)
-	var b := Dati.suolo(float(m.x2), float(m.z2))
-	var dir := b - a
-	dir.y = 0.0
-	dir = dir.normalized()
-	var su := Vector3(0, 1.55, 0)
-	var mat := Tecniche.mat(P[0], P[1], 0.80, 1.5, 2.2, 0.94)
-	var n := Tecniche.pugno(mat, 2.5)
-	var lato := SU.cross(dir).normalized() * -1.7
-	var alzato := s.global_position + lato + dir * 0.4 + Vector3(0, 2.0, 0)
-	fx._dopo(maxf(0.01, ms - 0.46), func() -> void:
+		var n := Testa.new()
+		n.fx = fx
+		n.su = e
+		n.P = P
+		n.da = Dati.suolo(float(q[0]), float(q[1]))
+		n.parte = _gesto(s) + 0.13 + 0.05 * i
+		n.arriva = maxf(float(q[3]) / 1000.0, n.parte + 0.3)
+		n.quale = i
 		fx.add_child(n)
-		# alzato accanto a chi picchia, col dorso verso chi gioca: si legge che è un pugno; poi si abbatte in avanti
-		var su_dritto := Tecniche.base(SU - dir * 0.12, -dir)
-		var in_avanti := Tecniche.base(dir, SU)
-		n.global_transform = Transform3D(su_dritto, alzato - Vector3(0, 0.9, 0))
-		n.scale = Vector3.ONE * 0.2
-		var nasce := n.create_tween().set_parallel()
-		nasce.tween_property(n, "scale", Vector3.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		nasce.tween_property(n, "global_position", alzato, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		var tw := n.create_tween()
-		tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("fase", v), 0.0, 0.5, 0.32)
-		tw.tween_method(func(u: float) -> void:
-			var k := u * u
-			n.global_transform = Transform3D(su_dritto.slerp(in_avanti, smoothstep(0.0, 0.85, u)), alzato.lerp(a + su, k) + Vector3(0, 0.7 * sin(PI * k), 0)), 0.0, 1.0, 0.14)
-		tw.tween_property(n, "global_position", b + su, 0.20)
-		tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("fase", v), 0.6, 1.0, 0.25)
-		tw.tween_callback(n.queue_free)
-		var fiamma := TecnicheDestriero._coda(fx, n, "", P[0], 46, 0.42, 0.75, 0.55, P[2])
-		fiamma.position.y = -0.6
-		var coda := MeshInstance3D.new()          # la vampa che gli esce dal polso: chi gioca lo guarda da dietro, e lì il pugno è cavo
-		var cono := CylinderMesh.new()
-		cono.top_radius = 0.92
-		cono.bottom_radius = 0.05
-		cono.height = 3.4
-		cono.radial_segments = 28
-		cono.rings = 6
-		coda.mesh = cono
-		coda.position.y = -2.0
-		var mc := Tecniche.mat(P[2], P[1], 0.72, 1.5, 1.5, 0.94)
-		Tecniche.vesti(coda, mc)
-		n.add_child(coda)
-		var tc := coda.create_tween()
-		tc.tween_method(func(v: float) -> void: mc.set_shader_parameter("fase", v), 0.0, 0.5, 0.25)
-		tc.tween_interval(0.36)
-		tc.tween_method(func(v: float) -> void: mc.set_shader_parameter("fase", v), 0.6, 1.0, 0.25)
-		Tecniche.coda_luce(n, P[0], P[1], 5.0, 2.0, -0.6, 0.8)
-		fx.fiamme(alzato - Vector3(0, 1.6, 0), P[0], 16, 0.7, 1.6, 0.45)
-		Suoni.qui("raccoglie", alzato, 0.0, 0.7, 2))
-	fx._dopo(ms, func() -> void:
-		var lunga := a.distance_to(b)
-		fx.scuoti(1.0)
-		fx.lastre_linea(a, b, 7, 0.85, P[2])
-		Tecniche.onda(fx, a + su, dir, P[0], P[1], 0.8, 4.0, 0.36, 0.06)
-		fx.lampo(a + su, P[0], 7.0, 13.0, 0.4)
-		Suoni.qui("pugno_fuoco", a + su, 4.0, 0.66, 2)
-		Suoni.qui("roccia", a, -2.0, 0.8, 1)
-		for i in range(5):
-			var q := a.lerp(b, (i + 0.5) / 5.0)
-			fx._dopo(0.04 * i, func() -> void:
-				fx.fiamme(Dati.suolo(q.x, q.z), P[0], 14, 1.1, 2.3, 0.65)
-				if i % 2 == 1:
-					Tecniche.onda(fx, q + su, dir, P[1], Color.WHITE, 0.9, 2.6 + lunga * 0.05, 0.3, 0.05)))
+		i += 1
 
 
-## Fornace Chiusa: un braciere di bronzo attorno alle gambe; più ne prendi, più si arroventa; poi si apre.
-class Braciere:
-	extends Resta
-	const PIASTRE := 8
-	var chi: Entita
-	var m: ShaderMaterial
-	var _perni: Array = []
-	var gradi := 0
-	var _calore := 0.0
-	var _vero := 0.0
-	var _fiamme: CPUParticles3D
+class Testa:
+	extends Node3D
+	const CADE := 0.24
+	var fx: Effetti
+	var su: Entita
+	var P: Array
+	var da := Vector3.ZERO
+	var parte := 0.0                          # quando la falce la stacca
+	var arriva := 1.0
+	var quale := 0
+	var t := 0.0
+	var _m: ShaderMaterial
+	var _cranio: MeshInstance3D
+	var _meta := Vector3.ZERO
+	var _fatti := 0.0
+	var _scoppiata := false
 
 	func _ready() -> void:
-		m = Anime._mat("fx_bronzo", {"colore": P[2]})
-		for i in range(PIASTRE):
-			var giro := Node3D.new()
-			giro.rotation.y = TAU * i / PIASTRE
-			add_child(giro)
-			var perno := Node3D.new()               # si apre come un petalo, dal piede
-			perno.position = Vector3(0, -0.02, 1.0)
-			perno.rotation.x = 1.5
-			giro.add_child(perno)
-			for nome in ["piastra", "piastra_brace"]:
-				Anime._pezzo(Anime.forma(nome), m, perno).position = Vector3(0, 0, -1.0)
-			_perni.append(perno)
-			var tw := perno.create_tween()
-			tw.tween_interval(0.05 + 0.03 * i)
-			tw.tween_property(perno, "rotation:x", 0.0, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		scale = Vector3.ONE * 0.94
-		_fiamme = Equip.particelle(self, 26, 0.20, 0.55, P[0], P[1], 0.9)
-		_fiamme.mesh = QuadMesh.new()
-		(_fiamme.mesh as QuadMesh).size = Vector2(0.20, 0.42)
-		_fiamme.material_override = Effetti.mat_lingua()
-		_fiamme.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-		_fiamme.emission_ring_axis = Vector3.UP
-		_fiamme.emission_ring_radius = 1.05
-		_fiamme.emission_ring_inner_radius = 0.9
-		_fiamme.emission_ring_height = 0.1
-		_fiamme.position.y = 0.34
-		_fiamme.gravity = Vector3(0, 2.4, 0)
-		_fiamme.emitting = false
-		Suoni.qui("bronzo", chi.global_position, -3.0, 0.8, 1)
+		_m = TecnicheMorte.osso_vivo(P[1], 5.5)
+		_cranio = TecnicheMorte.pezzo(self, "teschio", _m, Transform3D.IDENTITY, Vector3.ONE * 3.0)
+		global_position = da + Vector3(0, 1.8, 0)
+		_meta = su.global_position
+		visible = false
 
-	func scalda(n: int) -> void:
-		gradi = n
-		_calore = clampf(n / float(Dati.gioco.ANIME.fornace.max), 0.0, 1.0)
-		_fiamme.emitting = n >= 4
-		fx.scintille(global_position + Vector3(0, 0.6, 0), P[1], 5 + n, 3.0 + 0.3 * n, 0.4, -4.0, 0.12)
-		Suoni.qui("bronzo", global_position, -9.0 + 0.5 * n, 0.8 + 0.06 * n, 0)
-
-	func _vivi(dt: float) -> void:
-		if not _segui(chi, dt, 22.0):
+	func _process(dt: float) -> void:
+		t += dt
+		if _scoppiata or t < parte:
 			return
-		_vero = lerpf(_vero, _calore, 1.0 - exp(-dt * 7.0))
-		m.set_shader_parameter("calore", _vero + 0.05 * sin(t * 11.0) * _vero)
-		rotation.y += dt * (0.12 + 0.5 * _vero)
+		if not visible:
+			visible = true
+			TecnicheDestriero._coda(fx, self, "", P[0], 22, 0.45, 0.42, 0.1, P[2])
+			Suoni.qui("urlo_teschio", global_position, -5.0, 1.55 + 0.12 * quale, 1)
+		if Tecniche._vivo(su):
+			_meta = su.global_position
+		var prima := global_position
+		var via := _meta - da
+		via.y = 0.0
+		var q := t - parte
+		var u := clampf((q - CADE * 0.5) / maxf(0.05, arriva - parte - CADE * 0.5), 0.0, 1.0)
+		var p := da + via * u
+		var r := 0.38
+		var alto := 1.8 * (1.0 - pow(clampf(q / CADE, 0.0, 1.0), 2.0))                       # cade dal collo, poi rimbalza, sempre più basso
+		if q > CADE:
+			alto = absf(sin((q - CADE) * 11.0)) * 0.75 * (1.0 - 0.6 * u)
+		p.y = Dati.altezza(p.x, p.z) + r + alto
+		if u > 0.86:                                                                         # l'ultimo salto: gli arriva fra i piedi
+			p.y += 0.5 * sin(PI * (u - 0.86) / 0.14)
+		global_position = p
+		var passo := Vector2(p.x - prima.x, p.z - prima.z).length()
+		_fatti += passo
+		if via.length() > 0.1:
+			var av := via.normalized()
+			basis = Basis(SU.cross(av).normalized(), SU, av) * Basis(Vector3.RIGHT, _fatti / r * 0.8 + t * 5.0)
+		if t >= arriva:
+			_scoppia()
 
-	func scoppia(n: int, raggio: float, ms: float) -> void:
-		if finisce:
-			return
-		finisce = true
-		var k := 0.45 + 0.055 * n
-		var qui := global_position
-		_fiamme.emitting = false
-		fx._dopo(maxf(0.01, ms - 0.10), func() -> void:
-			m.set_shader_parameter("calore", 1.0)
-			for perno: Node3D in _perni:
-				var tw := perno.create_tween().set_parallel()
-				tw.tween_property(perno, "rotation:x", 1.25, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-				tw.tween_property(perno, "position", perno.position + Vector3(0, 0.55, 1.3 + 1.5 * k), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-				tw.tween_property(perno, "rotation:y", randf_range(-1.6, 1.6), 0.42))
-		fx._dopo(ms, func() -> void:
-			var giri := 7 + n
-			for i in range(giri):
-				var a := TAU * i / giri + randf() * 0.2
-				var via := Vector3(cos(a), 0, sin(a))
-				fx._dopo(randf() * 0.05, fx.fiamme.bind(Dati.suolo(qui.x + via.x * 1.6, qui.z + via.z * 1.6), P[0], 9, 0.6, 1.6 + 1.8 * k, 0.5))
-				fx._dopo(0.09 + randf() * 0.05, fx.fiamme.bind(Dati.suolo(qui.x + via.x * raggio * 0.62, qui.z + via.z * raggio * 0.62), P[0] if i % 2 == 0 else P[1], 8, 0.8, 1.2 + 1.4 * k, 0.55))
-			Tecniche.onda(fx, qui + Vector3(0, 0.4, 0), SU, P[0], P[1], 0.8, raggio, 0.42, 0.06)
-			fx.scintille(qui + Vector3(0, 1.0, 0), P[1], 18 + 3 * n, 8.0 + 0.5 * n, 0.6, -10.0, 0.15)
-			fx.bagliore(qui + Vector3(0, 1.0, 0), P[0], 3.0 + 3.0 * k, 0.24)
-			fx.lampo(qui + Vector3(0, 1.4, 0), P[0], 5.0 + 5.0 * k, 12.0, 0.45)
-			fx.scuoti(0.4 + 0.6 * k)
-			Suoni.qui("bronzo_rompe", qui, 1.0, 0.8, 2)
-			Suoni.qui("pugno_fuoco", qui, 0.0 + 3.0 * k, 0.8, 2))
+	func _scoppia() -> void:
+		_scoppiata = true
+		var p := global_position + Vector3(0, 0.3, 0)
+		TecnicheMorte.schizzo(fx, p, SU, 26, 9.0, P[0])
+		TecnicheMorte.briciole(fx, p, 5, 5.5)
+		fx.fiamme(p - Vector3(0, 0.3, 0), P[1], 16, 0.7, 2.2, 0.5)
+		fx.bagliore(p, P[1], 2.6, 0.18)
+		fx.scuoti(0.3)
+		Suoni.qui("ossa", p, -1.0, 1.1, 2)
+		Suoni.qui("urlo_teschio", p, -5.0, 1.9, 1)
+		_cranio.visible = false
 		var fine := create_tween()
-		fine.tween_interval(ms + 0.25)
-		fine.tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.0, 1.0, 0.4)
+		fine.tween_interval(0.6)
 		fine.tween_callback(queue_free)
 
-	func _chiudi() -> void:
-		_fiamme.emitting = false
-		_svanisci(m, 0.5)
 
-
-## Fiore che Resta: il loto grande come una stanza, coi petali veri, che batte come un cuore.
-class Fiore:
+## Nessuno Cade Solo: catene di ferro vero da un nemico all'altro, a giro. Quando si colpisce uno, si tendono arroventate.
+class Catene:
 	extends Resta
-	var raggio := 4.5
-	var m: ShaderMaterial
-	var _perni: Array = []
-	var _batte := 0.0
-	var _prossimo := 0.6
-	var _polline: CPUParticles3D
+	const MAGLIE := 24
+	var chi: Array = []
+	var _fili: Array = []          # [insieme, da, a]
+	var _m: ShaderMaterial
+	var _tesa := 0.0
+	var _nate := 0.0
+	var _ultimo := 0.0
 
 	func _ready() -> void:
-		m = Tecniche.mat(P[0], P[1], 0.44, 1.15, 2.6, 0.96)
-		var file := [[11, raggio * 0.86, 0.10, 0.02], [9, raggio * 0.60, 0.42, 0.08], [7, raggio * 0.34, 0.86, 0.14]]
-		for i in range(file.size()):
-			var f: Array = file[i]
-			var l: Array = Tecniche.loto(m, int(f[0]), float(f[1]), 1.45)
-			var n: Node3D = l[0]
-			n.position.y = float(f[3])
-			n.rotation.y = 0.4 * i + randf()
-			add_child(n)
-			for perno: Node3D in l[1]:
-				var tw := perno.create_tween()
-				tw.tween_interval(0.07 * (2 - i))
-				tw.tween_property(perno, "rotation:z", float(f[2]) + randf_range(-0.03, 0.03), 0.62).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-				_perni.append(perno)
-		create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.0, 0.5, 0.4)
-		_polline = fx._pezzi(Vector3.ZERO, "stella", P[1], 22, 1.9, Vector2(0.17, 0.17), true)
-		fx.remove_child(_polline)
-		add_child(_polline)
-		_polline.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		_polline.emission_sphere_radius = raggio * 0.6
-		_polline.gravity = Vector3(0, 0.7, 0)
-		_polline.initial_velocity_max = 0.4
-		_polline.emitting = true
-		var lume := TecnicheDestriero._lume(self, raggio * 1.3, Color(P[2].r, P[2].g, P[2].b, 0.16))
-		lume.position.y = 0.7
-		Suoni.qui("vortice", global_position, -3.0, 0.85, 1)
+		_m = Anime._mat("fx_pieno", {"luce": 0.34, "metallo": 0.7, "tinta": Color(0.92, 0.86, 0.84)})
+		_annoda()
+		Suoni.qui("catena", global_position, 0.0, 0.75, 2)
+
+	## Ognuno col vicino, e l'ultimo col primo.
+	func _annoda() -> void:
+		for q: Array in _fili:
+			(q[0] as Node).queue_free()
+		_fili.clear()
+		var n := chi.size()
+		for i in range(n if n > 2 else n - 1):
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = Anime.forma("maglia")
+			mm.instance_count = MAGLIE
+			var g := MultiMeshInstance3D.new()
+			g.multimesh = mm
+			g.material_override = _m
+			g.top_level = true
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			g.custom_aabb = AABB(Vector3(-16, -6, -16), Vector3(32, 14, 32))
+			add_child(g)
+			_fili.append([g, chi[i], chi[(i + 1) % n]])
+
+	func tira(d: Entita) -> void:
+		_tesa = 1.0
+		if t - _ultimo < 0.14:
+			return
+		_ultimo = t
+		Suoni.qui("catena", d.petto(), -9.0, randf_range(1.2, 1.4), 0)
+		for e: Entita in chi:
+			if e != d and Anime._vivo(e):
+				fx.scintille(e.petto(), P[1], 5, 5.0, 0.3, -12.0, 0.12)
 
 	func _vivi(dt: float) -> void:
-		_batte = maxf(0.0, _batte - dt * 2.2)
-		_prossimo -= dt
-		if _prossimo <= 0.0 and not finisce:
-			_prossimo += 1.0
-			_batte = 1.0
-			fx.petali(global_position + Vector3(0, 0.5, 0), P[0], 9, raggio * 0.55, 1.3, 0.9, Vector2(0.17, 0.28), false, P[1])
-			fx.bagliore(global_position + Vector3(0, 0.6, 0), P[0], 2.6, 0.3)
-			Suoni.qui("cura", global_position, -13.0, 1.2, 0)
-		m.set_shader_parameter("forza", 1.05 + 0.95 * _batte)
-		scale = Vector3.ONE * (1.0 + 0.035 * _batte)
+		_nate = minf(1.0, _nate + dt * 4.0)
+		_tesa = maxf(0.0, _tesa - dt * 3.2)
+		_m.set_shader_parameter("tinta", Color(0.92, 0.86, 0.84).lerp(Color(1.0, 0.34, 0.12), _tesa))
+		_m.set_shader_parameter("luce", 0.34 + 2.4 * _tesa)
+		if not finisce:
+			var vivi := chi.filter(func(e: Variant) -> bool: return Anime._vivo(e))
+			if vivi.size() != chi.size():
+				chi = vivi
+				if chi.size() < 2:
+					smetti()
+					return
+				_annoda()
+		for q: Array in _fili:
+			if not Tecniche._vivo(q[1]) or not Tecniche._vivo(q[2]):
+				(q[0] as Node3D).visible = false
+				continue
+			var a := (q[1] as Entita).petto()
+			var b := a.lerp((q[2] as Entita).petto(), _nate)
+			var mm: MultiMesh = (q[0] as MultiMeshInstance3D).multimesh
+			(q[0] as Node3D).global_position = a
+			var asse := b - a
+			var lunga := maxf(0.4, asse.length())
+			var cala := minf(0.9, 0.11 * lunga) * (1.0 - 0.85 * _tesa)
+			var lato := asse.cross(SU).normalized() if lunga > 0.5 else Vector3.RIGHT
+			var prima := Vector3.ZERO
+			for i in range(MAGLIE):
+				var u := (i + 1.0) / MAGLIE
+				var p := asse * u - SU * sin(PI * u) * cala + lato * sin(u * 19.0 - t * 52.0) * 0.07 * _tesa * sin(PI * u)
+				var v := p - prima
+				var k := v.length()
+				mm.set_instance_transform(i, Transform3D(Tecniche.base(v if k > 0.001 else SU) * Basis(SU, PI * 0.5 * (i % 2)) * Basis.from_scale(Vector3.ONE * maxf(k * 0.96, 0.16)), (p + prima) * 0.5))
+				prima = p
 
 	func _chiudi() -> void:
-		_polline.emitting = false
-		for perno: Node3D in _perni:
-			perno.create_tween().tween_property(perno, "rotation:z", 1.35, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		var tw := create_tween()
-		tw.tween_interval(0.25)
-		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.5, 1.0, 0.5)
-		tw.tween_interval(1.2)
-		tw.tween_callback(queue_free)
+		for e: Variant in chi:
+			if Tecniche._vivo(e):
+				fx.scintille((e as Entita).petto(), Color(1.0, 0.8, 0.5), 6, 4.0, 0.35, -12.0, 0.11)
+		queue_free()
 
 
-# ====================================================================== bastoni
-## Sasso sull'Acqua: la scheggia di luce salta da uno all'altro, e dove tocca l'aria fa i cerchi, come l'acqua. Ogni salto suona più alto.
-static func _sasso(fx: Effetti, d: Entita, m: Dictionary, P: Array) -> void:
-	var da: Vector3 = d.petto() if d != null else Vector3.INF
-	var prima := 0.43
-	var i := 0
-	for q: Array in m.get("su", []):
-		var e := _ent(fx, q[0])
-		if e == null:
-			continue
-		if da == Vector3.INF:
-			da = e.petto()
-		var arriva := float(q[1]) / 1000.0
-		var k := i
-		var parte_da := da
-		var volo := maxf(0.14, arriva - prima)
-		var alto := 0.70 + 0.06 * parte_da.distance_to(e.petto()) + (1.4 if parte_da.distance_to(e.petto()) < 0.6 else 0.0)          # basso: un sasso che rimbalza sfiora l'acqua, e più su ci sono i nomi
-		fx._dopo(prima, func() -> void:
-			if k == 0:
-				_acqua(fx, parte_da, P, 1.1)
-			var n := Volo.new()
-			var meta := e.petto() if Tecniche._vivo(e) else parte_da
-			n.durata = volo
-			n.strada = func(u: float) -> Vector3:
-				if Tecniche._vivo(e):
-					meta = e.petto()
-				return _arco(parte_da, meta, Vector3(0, alto, 0), u)
-			var g := _pezzo(RocceRotte.sasso(1), _oro(), n)          # un sasso piatto di fiume, d'oro, che gira su sé stesso
-			g.scale = Vector3(1.35, 0.42, 1.10) * (0.85 + 0.12 * k)
-			g.create_tween().tween_property(g, "rotation:y", TAU * 2.2, volo).from(0.0)
-			TecnicheDestriero._lume(n, 1.6 + 0.2 * k, Color(1.0, 0.82, 0.45, 0.40))
-			TecnicheDestriero._coda(fx, n, "stella", P[1], 14, 0.45, 0.26, 0.09)
-			fx.add_child(n)
-			var scia := Destrieri.Scia.new(Color(1.0, 0.56, 0.08), Color(1.0, 0.88, 0.40), 0.62, 0.0, 0.26)
-			(scia.material_override as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_MIX          # sommato a un luogo chiaro l'oro diventa bianco
-			scia.alfa = 1.0
-			scia.sorgente = n
-			scia.attiva = true
-			fx.add_child(scia)
-			fx._dopo(volo + 0.75, scia.queue_free)
-			n.fine = func() -> void:
-				_acqua(fx, n.global_position, P, 1.35 + 0.22 * k)
-				fx.stelle(n.global_position, P[1], 7 + 2 * k, 4.0, 0.45, 0.0, 0.22)
-				fx.bagliore(n.global_position, P[1], 2.0 + 0.3 * k, 0.18)
-				Suoni.qui("luce_colpo", n.global_position, -4.0 + k, 1.0 + 0.13 * k, 1)
-				n.queue_free())
-		da = e.petto()
-		prima = arriva
-		i += 1
+## Parlamento dei Corvi: lo stormo gira sopra chi si sta colpendo, e uno alla volta gli cala addosso.
+class Stormo:
+	extends Resta
+	const QUANTI := 11
+	const PICCHIA := 0.42                      # quanto dura una beccata, andata e ritorno
+	var chi: Entita
+	var su: Entita
+	var _loro: Array = []                      # [nodo, angolo, raggio, altezza, velocità, da quanto picchia (−1: gira), su chi]
+	var _centro := Vector3.ZERO
+
+	func _ready() -> void:
+		_centro = _dove()
+		for i in range(QUANTI):
+			var u := MeshInstance3D.new()
+			u.mesh = Corvi.forma("volo")
+			var m := Corvi._materiale(Corvi.PENNE, randf_range(11.0, 16.0), 0.85, false)
+			m.set_shader_parameter("orbita", false)
+			m.set_shader_parameter("fase_libera", randf())
+			u.material_override = m
+			u.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			u.top_level = true
+			add_child(u)
+			u.scale = Vector3.ONE * randf_range(0.95, 1.35)
+			u.global_position = chi.global_position + Vector3(randf_range(-6, 6), randf_range(4, 8), randf_range(-6, 6))
+			_loro.append([u, TAU * i / QUANTI, randf_range(1.3, 2.7), randf_range(-0.3, 1.5), randf_range(1.6, 2.6) * (1.0 if i % 4 != 0 else -1.0), -1.0, null])
+		fx._pezzi(chi.petto(), "", P[2], 16, 1.1, Vector2(0.10, 0.26), false)
+		Suoni.qui("corvo", chi.petto(), 0.0, 0.9, 1)
+
+	func _dove() -> Vector3:
+		if Anime._vivo(su):
+			return su.global_position + Vector3(0, su.alta() + 0.5, 0)
+		return chi.global_position + Vector3(0, chi.alta() + 1.0, 0)
+
+	func becca(d: Entita, _ms: float) -> void:
+		su = d
+		var meglio: Array = []
+		for q: Array in _loro:
+			if float(q[5]) < 0.0 and (meglio.is_empty() or (q[0] as Node3D).global_position.distance_to(d.petto()) < (meglio[0] as Node3D).global_position.distance_to(d.petto())):
+				meglio = q
+		if not meglio.is_empty():
+			meglio[5] = 0.0
+			meglio[6] = d
+		fx._dopo(0.20, func() -> void:
+			if Tecniche._vivo(d):
+				TecnicheMorte.schizzo(fx, d.petto(), SU, 8, 5.0)
+				fx._pezzi(d.petto(), "", P[2], 5, 0.9, Vector2(0.08, 0.2), false)
+				Suoni.qui("punta", d.petto(), -6.0, randf_range(1.0, 1.3), 0))
+		if randf() < 0.35:
+			Suoni.qui("corvo", d.petto(), -12.0, randf_range(1.1, 1.35), 0)
+
+	## Uno torna da chi porta la falce, col boccone: un teschio, o una goccia.
+	func porta(d: Entita) -> void:
+		var g := fx.get_parent()
+		if g != null and "mano" in g and g.mano != null and g.mano.via_di(chi) == "salasso":
+			TecnicheMorte.goccia_torna(fx, d.petto(), chi, TecnicheMorte.SANGUE)
+		else:
+			TecnicheMorte.raccoglie(fx, d.petto(), chi)
+
+	func _vivi(dt: float) -> void:
+		if not Anime._vivo(chi):
+			if not finisce:
+				smetti()
+			return
+		_centro = _centro.lerp(_dove(), 1.0 - exp(-dt * 7.0))
+		for q: Array in _loro:
+			var u: Node3D = q[0]
+			var qui := u.global_position
+			q[1] += dt * float(q[4])
+			var p := _centro + Vector3(cos(q[1]) * float(q[2]), float(q[3]) + 0.25 * sin(t * 2.0 + float(q[1])), sin(q[1]) * float(q[2]))
+			if finisce:
+				p = qui + (qui - _centro).normalized() * 3.0 + Vector3(0, 3.5, 0)
+			elif float(q[5]) >= 0.0:
+				q[5] += dt / PICCHIA
+				if float(q[5]) >= 1.0 or not Tecniche._vivo(q[6]):
+					q[5] = -1.0
+				else:
+					p = p.lerp((q[6] as Entita).petto(), pow(sin(PI * float(q[5])), 0.7))
+			var nuovo := qui.lerp(p, 1.0 - exp(-dt * (24.0 if float(q[5]) >= 0.0 else 5.0 if t > 0.5 else 3.2)))
+			var v := nuovo - qui
+			var k := u.scale
+			u.global_position = nuovo
+			if v.length() > 0.002:
+				u.global_basis = u.global_basis.orthonormalized().slerp(Basis.looking_at(-v.normalized(), SU if absf(v.normalized().y) < 0.95 else Vector3.FORWARD), 1.0 - exp(-dt * 14.0))
+			u.scale = k
+
+	func _chiudi() -> void:
+		Suoni.qui("corvo", _centro, -8.0, 0.8, 0)
+		var fine := create_tween()
+		fine.tween_interval(0.5)
+		fine.tween_method(func(v: float) -> void:
+			for q: Array in _loro:
+				(q[0] as Node3D).scale = Vector3.ONE * v, 1.1, 0.05, 0.5)
+		fine.tween_callback(queue_free)
 
 
-static var _d_oro: StandardMaterial3D
-static func _oro() -> StandardMaterial3D:
-	if _d_oro == null:
-		_d_oro = StandardMaterial3D.new()
-		_d_oro.albedo_color = Color(1.0, 0.66, 0.18)
-		_d_oro.metallic = 0.25
-		_d_oro.roughness = 0.35
-		_d_oro.emission_enabled = true
-		_d_oro.emission = Color(1.0, 0.52, 0.10)
-		_d_oro.emission_energy_multiplier = 0.9
-	return _d_oro
-
-
-## I cerchi che si allargano nell'aria come se fosse acqua ferma, e le gocce.
-static func _acqua(fx: Effetti, p: Vector3, P: Array, k: float) -> void:
-	for j in range(3):
-		fx._dopo(0.05 * j, Tecniche.onda.bind(fx, p, SU, P[2], P[1], 0.15, (0.9 + 0.55 * j) * k, 0.34, 0.03))
-	fx.scintille(p, P[2], int(14 * k), 4.2 + 1.2 * k, 0.65, -13.0, 0.26)          # gli spruzzi
-
-
-## Luna Prigioniera: la luna vera, coi crateri, tenuta da tre catene d'argento piantate attorno al nemico.
+## Luna Prigioniera: la luna di sangue, vera, coi crateri, tenuta da tre catene piantate attorno al nemico. Rilanciata cresce: falce, mezza, piena.
 class Luna:
 	extends Resta
 	const ANELLI := 11
@@ -1367,11 +1301,11 @@ class Luna:
 	var _misura := 0.05
 
 	func _ready() -> void:
-		m = Anime._mat("fx_luna")
+		m = Anime._mat("fx_luna", {"colore": Color(1.0, 0.20, 0.13), "caldo": Color(1.0, 0.56, 0.30), "buio": Color(0.20, 0.012, 0.02)})
 		_palla = Anime._pezzo(Anime.forma("luna"), m, self, 0.05)
 		_palla.rotation = Vector3(0.3, randf() * TAU, 0.15)
 		TecnicheDestriero._lume(self, 3.6, Color(P[0].r, P[0].g, P[0].b, 0.30))
-		var ferro := Anime._pieno(0.38, false, 0.7)
+		var ferro := Anime._pieno(0.30, false, 0.7, Color(1.0, 0.80, 0.76))
 		for i in range(3):
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -1387,7 +1321,8 @@ class Luna:
 			_catene.append([g, TAU * i / 3.0 + 0.5])
 		_dove = _posto()
 		global_position = _dove - Vector3(0, 1.4, 0)
-		Suoni.qui("stelle", _dove, -2.0, 0.6, 1)
+		Suoni.qui("onda", _dove, -4.0, 0.6, 1)
+		Suoni.qui("catena", _dove, -4.0, 0.8, 1)
 
 	func _posto() -> Vector3:
 		return (sotto.cima() if Anime._vivo(sotto) else _dove - Vector3(0, 1.75, 0)) + Vector3(0, 1.75, 0)
@@ -1398,16 +1333,24 @@ class Luna:
 		if d != null:
 			sotto = d
 		_batte = 1.0
-		fx.stelle(global_position, P[1], 14, 4.0, 0.7, 0.0, 0.24)
-		Suoni.qui("stelle", global_position, -2.0, 0.55 + 0.12 * quale, 1)
+		TecnicheMorte.schizzo(fx, global_position, Vector3.DOWN, 22, 6.0)
+		fx.bagliore(global_position, P[0], 3.0, 0.3)
+		Suoni.qui("onda", global_position, -3.0, 0.55 + 0.10 * quale, 1)
 
-	func cade(raggio: float) -> void:
+	## La sua luce cade: un fascio rosso, il sangue che ci scende dentro, e spine dove tocca. Quello che ridà torna a chi porta la falce.
+	func cade(a_chi: Entita, raggio: float) -> void:
 		_batte = 1.0
 		var giu := Dati.suolo(global_position.x, global_position.z)
 		Tecniche.fascio(fx, global_position - Vector3(0, _misura * 0.5, 0), giu, P[0], P[1], 0.75 + 0.35 * fasi, 0.65)
-		fx.pioggia_stelle(giu, raggio * 0.8, 0.7, 4 + 3 * fasi, P[1])
-		Tecniche.onda(fx, giu + Vector3(0, 0.3, 0), SU, P[0], P[1], 0.8, raggio * 0.9, 0.5, 0.03)
-		Suoni.qui("luce_colpo", giu, -9.0 + 2.0 * fasi, 0.62 + 0.08 * fasi, 0)
+		for i in range(4 + 3 * fasi):
+			var g := TAU * i / (4.0 + 3.0 * fasi) + randf() * 0.5
+			var fuori := Vector3(sin(g), 0, cos(g)) * raggio * randf_range(0.35, 0.85)
+			var q := Dati.suolo(giu.x + fuori.x, giu.z + fuori.z)
+			fx._dopo(0.10 + randf() * 0.16, ViaSangue.spina.bind(fx, q, SU + fuori.normalized() * 0.3, randf_range(0.6, 1.1) + 0.2 * fasi, 0.10))
+		fx.scintille(global_position, P[0], 8 + 5 * fasi, 2.0, 0.8, -14.0, 0.20)
+		if Anime._vivo(a_chi) and Anime._vivo(sotto):
+			fx._dopo(0.2, TecnicheMorte.goccia_torna.bind(fx, sotto.petto(), a_chi, TecnicheMorte.SANGUE))
+		Suoni.qui("onda", giu, -9.0 + 2.0 * fasi, 0.72 + 0.06 * fasi, 0)
 
 	func _vivi(dt: float) -> void:
 		_dove = _posto()
@@ -1437,92 +1380,278 @@ class Luna:
 	func _chiudi() -> void:
 		for q: Array in _catene:
 			(q[0] as Node3D).visible = false
-		fx.stelle(global_position, P[1], 20, 4.5, 0.9, 0.0, 0.26)
+		TecnicheMorte.schizzo(fx, global_position, Vector3.DOWN, 34, 7.0)
+		Suoni.qui("catena", global_position, -5.0, 1.2, 0)
 		_svanisci(m, 0.6)
 
 
-## Ultima a Cadere: quella di prima cade, e ne resta appesa un'altra, più grande.
-static func _ultima(fx: Effetti, s: Entita, d: Entita, m: Dictionary, P: Array, ms: float) -> void:
-	if d == null:
-		return
-	var k := "%d/ultima%d" % [s.id, d.id]
-	var era := _accesa(k) as Stella
-	if era != null:
-		era.cade(ms)
-		_accese.erase(k)
-	var peso := int(m.get("peso", 0))
-	if peso > 0:
-		fx._dopo(ms + 0.12, func() -> void:
-			if _vivo(d):
-				var n := Stella.new()
-				n.sotto = d
-				n.peso = peso
-				_accendi(fx, k, n, P, float(m.get("dur", 40000)) / 1000.0, d.cima() + Vector3(0, 1.2, 0)))
-
-
-class Stella:
+## Quello che sta addosso a chi è protetto (i cristalli, le costole), e quando si rompe va in schegge.
+class Guscio:
 	extends Resta
-	var sotto: Entita
-	var peso := 1
-	var m: ShaderMaterial
-	var _corpo: MeshInstance3D
-	var _filo: MeshInstance3D
-	var _misura := 0.5
-
-	func _ready() -> void:
-		_misura = [0.78, 1.08, 1.42][clampi(peso, 1, 3) - 1]
-		m = Anime._mat("fx_vetro", {"colore": P[0], "cuore": P[1], "buio": Color(0.44, 0.20, 0.02), "copre": 1.0, "forza": 1.05 + 0.1 * peso})
-		_corpo = Anime._pezzo(Anime.forma("stella"), m, self, 0.05)
-		_corpo.create_tween().tween_property(_corpo, "scale", Vector3.ONE * _misura, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		TecnicheDestriero._lume(self, 1.3 + 0.8 * peso, Color(P[0].r, P[0].g, P[0].b, 0.40))
-		_filo = Anime._pezzo(CylinderMesh.new(), Anime._pieno(1.4, false, 0.0, P[1]), self)          # è appesa davvero
-		(_filo.mesh as CylinderMesh).top_radius = 0.004
-		(_filo.mesh as CylinderMesh).bottom_radius = 0.012
-		(_filo.mesh as CylinderMesh).height = 9.0
-		(_filo.mesh as CylinderMesh).radial_segments = 5
-		_filo.position.y = 4.5 + _misura * 0.62
-		fx.stelle(global_position, P[1], 6 + 3 * peso, 3.0, 0.6, 0.0, 0.22)
-		Suoni.qui("stelle", global_position, -6.0, 0.95 - 0.10 * peso, 0)
+	var chi: Entita
+	var ritardo := 0.0                        # aspetta la regia della sua tecnica
+	var _pezzi: Array = []                    # i nodi, ognuno rivolto in fuori
+	var _chiuso := 0.0
 
 	func _vivi(dt: float) -> void:
-		_corpo.rotate_y(dt * 1.1)
-		if finisce:
+		if finisce or not _segui(chi, dt, 18.0):
 			return
-		if not Anime._vivo(sotto):
-			smetti()
+		visible = t >= ritardo
+		if not visible:
 			return
-		var p := sotto.cima() + Vector3(0, 0.75 + _misura * 1.05 + 0.06 * sin(t * 2.3), 0)
-		global_position = global_position.lerp(p, 1.0 - exp(-dt * 9.0))
-		rotation.z = 0.05 * sin(t * 1.4)
+		_chiuso = minf(1.0, _chiuso + dt * 2.4)
+		_gira(dt, 1.0 - pow(1.0 - _chiuso, 3.0))
 
-	func cade(ms: float) -> void:
+	func _gira(_dt: float, _e: float) -> void:
+		pass
+
+	func scoppia(raggio: float, ms: float) -> void:
 		if finisce:
 			return
 		finisce = true
-		_filo.visible = false
-		var su := global_position + Vector3(0, 0.7, 0)
-		var tw := create_tween()
-		tw.tween_property(self, "global_position", su, maxf(0.05, ms - 0.16)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_callback(func() -> void: TecnicheDestriero._nastro(fx, self, P[1], P[0], 0.3, 0.16 * _misura, 0.16))
-		tw.tween_method(func(u: float) -> void:
-			var giu := sotto.petto() if Tecniche._vivo(sotto) else su - Vector3(0, 3, 0)
-			global_position = su.lerp(giu, u * u * u), 0.0, 1.0, 0.16)
-		tw.tween_callback(func() -> void:
-			var p := global_position
-			TecnicheDestriero._lingua(fx, p, Vector2(2.2, 2.2) * (0.7 + 0.35 * peso), P[1], P[0], 0.3, 1, 1.4)
-			fx.stelle(p, P[1], 12 + 6 * peso, 6.0 + peso, 0.7, 0.0, 0.28)
-			fx.scintille(p, P[0], 10 + 5 * peso, 7.0, 0.45, -9.0, 0.15)
-			fx.bagliore(p, P[1], 2.0 + peso, 0.22)
-			Tecniche.onda(fx, p, SU + Vector3(0.2, 0, 0.1), P[0], P[1], 0.4, 1.6 + 0.8 * peso, 0.36, 0.04)
-			fx.scuoti(0.2 + 0.2 * peso)
-			Suoni.qui("luce_colpo", p, -1.0 + peso, 0.9 - 0.12 * peso, 2)
-			visible = false)
-		tw.tween_interval(0.4)
-		tw.tween_callback(queue_free)
+		visible = true
+		var qui := global_position + Vector3(0, 1.0, 0)
+		fx._dopo(ms * 0.4, func() -> void: _in_schegge(qui, raggio))
+		var fine := create_tween()
+		fine.tween_interval(ms * 0.4 + 0.62)
+		fine.tween_callback(queue_free)
+
+	func _in_schegge(_qui: Vector3, _raggio: float) -> void:
+		pass
+
+	func _vola_via(mi: Node3D, quanto: float, alto := 0.0) -> void:
+		var via := Vector3(mi.position.x, 0, mi.position.z).normalized()
+		var giu := mi.position + via * quanto
+		var terra := Dati.altezza(global_position.x + giu.x, global_position.z + giu.z) - global_position.y + 0.1
+		var da := mi.position
+		var gira := Vector3(randf_range(-7, 7), randf_range(-5, 5), randf_range(-7, 7))
+		var era := mi.rotation
+		mi.create_tween().tween_method(func(u: float) -> void:
+			mi.position = Vector3(lerpf(da.x, giu.x, u), lerpf(da.y, terra, u * u) + sin(PI * u) * alto, lerpf(da.z, giu.z, u))
+			mi.rotation = era + gira * u, 0.0, 1.0, 0.46).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Sangue Freddo: ciuffi di sangue gelato attorno alla vita di chi ha bevuto, con le punte in fuori.
+class Gelo:
+	extends Guscio
+	const TANTI := 8
+	var m: ShaderMaterial
+
+	func _ready() -> void:
+		m = Anime._mat("fx_vetro", {"colore": P[0], "cuore": P[1], "buio": P[2], "copre": 0.94, "forza": 1.0})
+		for i in range(TANTI):
+			var n := Node3D.new()
+			add_child(n)
+			var mi := Anime._pezzo(Anime.forma("cristallo_%d" % (i % 3 + 1)), m, n, randf_range(0.72, 1.0) * (1.25 if i % 2 == 0 else 0.85))
+			mi.rotation = Vector3(0, randf() * TAU, 0)
+			n.set_meta("giro", TAU * i / TANTI)
+			n.set_meta("alto", 0.62 + 0.42 * float(i % 3) / 2.0)
+			_pezzi.append(n)
+		fx.scintille(chi.petto(), P[1], 18, 3.5, 0.6, -2.0, 0.14)
+		Suoni.qui("scudo", chi.global_position, -3.0, 1.35, 1)
+		Suoni.qui("coccio_rompe", chi.global_position, -10.0, 1.9, 0)
+
+	func _gira(dt: float, e: float) -> void:
+		for n: Node3D in _pezzi:
+			var a := float(n.get_meta("giro")) + dt * lerpf(3.0, 0.42, e)
+			n.set_meta("giro", a)
+			var fuori := Vector3(sin(a), 0, cos(a))
+			var largo := lerpf(2.4, 0.86, e) * (1.35 if chi.sella > 0 else 1.0)
+			n.position = fuori * largo + Vector3(0, float(n.get_meta("alto")) + 0.04 * sin(t * 1.8 + a * 2.0), 0)
+			n.basis = Tecniche.base((fuori + SU * 0.55).normalized(), SU) * Basis.from_scale(Vector3.ONE * maxf(0.05, e))          # escono dal nulla crescendo, le punte in fuori e in su
+
+	func _in_schegge(qui: Vector3, raggio: float) -> void:
+		fx.bagliore(qui, P[1], 3.4, 0.2)
+		fx.bagliore(qui, P[0], 5.0, 0.3)
+		fx.scintille(qui, P[0], 36, 10.0, 0.6, -11.0, 0.16)
+		fx.scintille(qui, P[1], 20, 8.0, 0.5, -9.0, 0.11)
+		fx.scuoti(0.4)
+		Suoni.qui("scudo_rompe", qui, 2.0, 1.15, 2)
+		Suoni.qui("coccio_rompe", qui, -2.0, 1.6, 1)
+		for n: Node3D in _pezzi:
+			for j in range(2):                       # ognuno si spezza in tre
+				var altra := Node3D.new()
+				add_child(altra)
+				altra.position = n.position + Vector3(randf_range(-0.2, 0.2), 0.3 - 0.4 * j, randf_range(-0.2, 0.2))
+				altra.rotation = n.rotation + Vector3(randf(), randf(), randf()) * 0.8
+				Anime._pezzo(Anime.forma("cristallo_%d" % (j + 1)), m, altra, 0.55)
+				_vola_via(altra, raggio * randf_range(0.55, 1.0), 0.5)
+			n.scale *= 0.8
+			_vola_via(n, raggio * randf_range(0.8, 1.0), 0.7)
+		create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.0, 1.0, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 	func _chiudi() -> void:
-		_filo.visible = false
-		_svanisci(m, 0.45)
+		_svanisci(m, 0.4)
+
+
+# ====================================================================== bastoni d'ossa
+## Fame Antica: le Fauci non si richiudono. Due file di zanne attorno a una buca che arde, aperte, e a ogni morso si serrano.
+class Fauci:
+	extends Resta
+	var raggio := 4.5
+	var _denti: Array = []                    # [perno, base, quanto tarda]
+	var _m: ShaderMaterial
+	var _morso := 9.0
+	var _sale := 0.0
+	var _fuoco := 0.0
+
+	func _ready() -> void:
+		_m = TecnicheMorte.osso_vivo(P[0], 0.0)
+		var cam := get_viewport().get_camera_3d()
+		rotation.y = atan2(cam.global_position.x - global_position.x, cam.global_position.z - global_position.z) + PI * 0.5 if cam != null else 0.0          # le due file ai lati di chi guarda: la bocca si vede aprirsi
+		var r := raggio * 0.66
+		for sgn: float in [-1.0, 1.0]:
+			for i in range(8):
+				var u := (i + 0.5) / 8.0 * 2.0 - 1.0
+				var via := Vector3(sgn * sqrt(1.0 - u * u * 0.80), 0, u * 1.02)
+				var dentro := -Vector3(sgn, 0, u * 0.35).normalized()
+				var perno := Node3D.new()
+				add_child(perno)
+				var q := global_transform * (via * r)
+				perno.position = via * r + Vector3(0, Dati.altezza(q.x, q.z) - global_position.y - 0.30, 0)
+				var base := Basis(SU.cross(dentro).normalized(), SU, dentro)
+				var alta := (2.5 - absf(u) * 0.75) * (1.0 if i % 2 == 0 else 0.66)          # zanne, non costole: grosse alla radice, una lunga e una corta
+				TecnicheMorte.pezzo(perno, "costola", _m, Transform3D(Basis(Vector3.RIGHT, -0.30), Vector3.ZERO), Vector3(alta * 2.0, alta, alta * 1.5))
+				_denti.append([perno, base, 0.018 * i, perno.position.y])
+		fx.crepe(global_position, P[0], raggio * 0.8, 2.0)
+		fx.lastre(global_position, r, 9, 0.9, 1.0, P[0])
+		TecnicheDestriero._lume(self, raggio * 1.1, Color(P[0].r, P[0].g, P[0].b, 0.14)).position.y = 0.5
+		Suoni.qui("terra_ossa", global_position, -1.0, 0.7, 2)
+
+	func morde(quanti: int) -> void:
+		_morso = 0.0
+		var c := global_position
+		fx._dopo(0.06, func() -> void:
+			TecnicheMorte.briciole(fx, c + Vector3(0, 0.9, 0), 2 + mini(quanti, 3), 4.5)
+			fx.fiamme(c, P[0], 12 + 3 * mini(quanti, 5), raggio * 0.45, 2.2, 0.45)
+			fx.scuoti(0.12 + 0.05 * mini(quanti, 5))
+			Suoni.qui("ossa", c, -5.0 if quanti > 0 else -11.0, randf_range(0.62, 0.74), 1))
+
+	func sputa() -> void:
+		var c := global_position
+		fx.fiamme(c, P[0], 30, 1.0, 4.4, 0.7)
+		fx.bagliore(c + Vector3(0, 1.2, 0), P[1], 3.0, 0.24)
+		TecnicheMorte.briciole(fx, c + Vector3(0, 1.4, 0), 6, 7.0)
+		Suoni.qui("urlo_teschio", c, -5.0, 0.8, 1)
+		Suoni.qui("terra_ossa", c, -3.0, 1.0, 1)
+
+	func _vivi(dt: float) -> void:
+		_morso += dt
+		_sale = minf(1.0, _sale + dt * 5.0)
+		_fuoco -= dt
+		if _fuoco <= 0.0 and not finisce:
+			_fuoco = 0.35
+			fx.fiamme(global_position, P[0], 6, raggio * 0.42, 1.3, 0.6)
+		# aperta, serrata in sei centesimi, ferma un attimo, e di nuovo aperta
+		for q: Array in _denti:
+			var x := _morso - float(q[2]) * 0.4
+			var chiusa := smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.16, 0.62, x))
+			var k := lerpf(-0.16 + 0.07 * sin(t * 2.6 + float(q[2]) * 60.0), 0.92, chiusa)
+			(q[0] as Node3D).basis = (q[1] as Basis) * Basis(Vector3.RIGHT, k)
+			(q[0] as Node3D).position.y = float(q[3]) - 2.6 * (1.0 - smoothstep(0.0, 1.0, _sale))
+
+	func _chiudi() -> void:
+		morde(0)
+		var tw := create_tween()
+		tw.tween_interval(0.2)
+		tw.tween_method(func(v: float) -> void: _m.set_shader_parameter("vita", v), 1.0, 0.0, 0.45)
+		tw.tween_callback(queue_free)
+
+
+## Dado Truccato: un dado d'osso grosso come una testa salta da un nemico all'altro, e su ognuno mostra il numero che ha fatto.
+static func _tira_il_dado(fx: Effetti, s: Entita, d: Entita, m: Dictionary, P: Array) -> void:
+	if d == null:
+		return
+	var n := Dado.new()
+	n.fx = fx
+	n.chi = s
+	n.P = P
+	n.tappe.append([0.43, d, 0])
+	for q: Array in m.get("su", []):
+		var e := _ent(fx, q[0])
+		if e != null:
+			n.tappe.append([float(q[1]) / 1000.0, e, int(q[2])])
+	if n.tappe.size() > 1:
+		fx.add_child(n)
+
+
+class Dado:
+	extends Node3D
+	const LARGO := 0.95
+	const FACCE := {6: Vector3(0, 1, 0), 5: Vector3(1, 0, 0), 2: Vector3(-1, 0, 0), 3: Vector3(0, 0, 1), 4: Vector3(0, 0, -1)}          # tools/effetti/anime.py
+	var fx: Effetti
+	var chi: Entita
+	var P: Array
+	var tappe: Array = []                     # [quando arriva, su chi, che numero fa]
+	var t := 0.0
+	var _i := 0
+	var _dove := Vector3.ZERO                 # l'ultima fermata
+	var _gira := Basis.IDENTITY
+	var _asse := Vector3.RIGHT
+	var _m: ShaderMaterial
+	var _corpo: MeshInstance3D
+
+	func _ready() -> void:
+		_m = TecnicheMorte.osso_vivo(P[0], 5.0)
+		_corpo = Anime._pezzo(Anime.forma("dado"), _m, self, LARGO)
+		TecnicheDestriero._coda(fx, self, "", P[0], 20, 0.4, 0.34, 0.1, P[0].darkened(0.6))
+		_dove = _posto(tappe[0][1])
+		_gira = Basis.from_euler(Vector3(randf(), randf(), randf()) * TAU)
+		visible = false
+
+	func _posto(e: Variant) -> Vector3:
+		return (e as Entita).petto() + Vector3(0, 0.55, 0) if Tecniche._vivo(e) else _dove
+
+	## Il numero uscito guarda chi guarda.
+	func _mostra(numero: int) -> Basis:
+		var cam := get_viewport().get_camera_3d()
+		var verso := (cam.global_position - global_position).normalized() if cam != null else SU
+		var da: Vector3 = FACCE.get(numero, SU)
+		var asse := da.cross(verso)
+		return Basis(asse.normalized(), da.angle_to(verso)) if asse.length() > 0.01 else Basis.IDENTITY
+
+	func _process(dt: float) -> void:
+		t += dt
+		if t < float(tappe[0][0]):
+			return
+		if not visible:
+			visible = true
+			global_position = _dove
+			fx.bagliore(_dove, P[1], 1.8, 0.16)
+		if _i >= tappe.size() - 1:
+			return
+		var parte := float(tappe[_i][0]) + (0.07 if _i > 0 else 0.0)
+		var arriva := float(tappe[_i + 1][0])
+		var numero := int(tappe[_i + 1][2])
+		var meta := _posto(tappe[_i + 1][1])
+		var u := clampf((t - parte) / maxf(0.06, arriva - parte), 0.0, 1.0)
+		var lungo := _dove.distance_to(meta)
+		global_position = _dove.lerp(meta, u) + SU * sin(PI * u) * (1.0 + 0.10 * lungo if lungo > 0.7 else 2.4)
+		var giri := Basis(_asse, u * TAU * 1.5) * _gira
+		_corpo.basis = giri.slerp(_mostra(numero), smoothstep(0.62, 1.0, u)).orthonormalized().scaled(Vector3.ONE * LARGO * (1.0 + 0.35 * smoothstep(0.8, 1.0, u)))
+		if u >= 1.0:
+			_batte(numero, meta)
+			_i += 1
+			_dove = meta
+			_gira = _corpo.basis.orthonormalized()
+			_asse = Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1)).normalized()
+			if _i >= tappe.size() - 1:
+				var fine := create_tween()          # l'ultimo si legge con calma, poi si sbriciola
+				fine.tween_interval(0.45)
+				fine.tween_method(func(v: float) -> void: _m.set_shader_parameter("vita", v), 1.0, 0.0, 0.3)
+				fine.tween_interval(0.5)
+				fine.tween_callback(queue_free)
+
+	func _batte(numero: int, p: Vector3) -> void:
+		fx.scintille(p, P[2], 6 + 2 * numero, 5.0 + 0.5 * numero, 0.4, -11.0, 0.12)
+		fx.fiamme(p - Vector3(0, 0.6, 0), P[0], 3 * numero, 0.4, 1.0 + 0.2 * numero, 0.4)
+		fx.bagliore(p, P[0], 0.9 + 0.35 * numero, 0.17)
+		Suoni.qui("ossa", p, -7.0 + numero, 1.45 - 0.09 * numero, 1)
+		if numero == 6:
+			fx.scuoti(0.25)
+			TecnicheMorte.briciole(fx, p, 4, 5.0)
+			if Tecniche._vivo(chi):
+				TecnicheMorte.raccoglie(fx, p, chi, P[0], 1.4)
 
 
 ## Ciliegio Ostinato: due rami in fiore che fanno arco sopra chi è stato curato.
@@ -1587,65 +1716,46 @@ static func _petalo(fx: Effetti, da: Entita, d: Entita, P: Array) -> void:
 	Suoni.qui("cura", d.petto(), -14.0, 1.5, 0)
 
 
-## Specchio Infranto: sette schegge di specchio attorno a chi porta lo scudo; quando si rompe volano via tutte.
-class Specchi:
-	extends Resta
-	const TANTE := 7
-	var chi: Entita
+## Osso Duro: la Gabbia resta attorno a chi è protetto, bassa, finché regge; quando si rompe le costole partono come frecce.
+class Gabbia:
+	extends Guscio
+	const TANTE := 9
 	var m: ShaderMaterial
-	var _schegge: Array = []
-	var _chiuse := 0.0
 
 	func _ready() -> void:
-		m = Anime._mat("fx_vetro", {"colore": P[0], "cuore": P[1], "copre": 0.46})
+		m = TecnicheMorte.osso_vivo(P[0], 2.4)
 		for i in range(TANTE):
-			var mi := Anime._pezzo(Anime.forma("specchio_%d" % (i % 3 + 1)), m, self, randf_range(1.05, 1.35))
-			_schegge.append([mi, TAU * i / TANTE, 0.92 + 0.72 * float(i % 3) / 2.0 + randf_range(-0.08, 0.08), randf_range(-0.25, 0.25)])
-		Suoni.qui("scudo", chi.global_position, -3.0, 1.25, 1)
+			var n := Node3D.new()
+			add_child(n)
+			var alta := 1.55 if i % 2 == 0 else 1.2
+			TecnicheMorte.pezzo(n, "costola", m, Transform3D.IDENTITY, Vector3(alta * 1.35, alta * 1.08, alta * 1.15))
+			n.set_meta("giro", TAU * i / TANTE)
+			_pezzi.append(n)
+		Suoni.qui("gabbia", chi.global_position, -6.0, 1.15, 1)
 
-	func _vivi(dt: float) -> void:
-		if finisce or not _segui(chi, dt, 18.0):
-			return
-		_chiuse = minf(1.0, _chiuse + dt * 2.2)
-		var e := 1.0 - pow(1.0 - _chiuse, 3.0)
-		var largo := lerpf(3.4, 1.22, e) * (1.35 if chi.sella > 0 else 1.0)
-		for q: Array in _schegge:
-			q[1] += dt * lerpf(2.6, 0.55, e)
-			var mi: MeshInstance3D = q[0]
-			mi.position = Vector3(sin(q[1]) * largo, float(q[2]) + 0.05 * sin(t * 1.8 + float(q[1]) * 2.0), cos(q[1]) * largo)
-			mi.rotation = Vector3(0.10, float(q[1]) + (1.0 - e) * 4.0, float(q[3]))
+	func _gira(dt: float, e: float) -> void:
+		for n: Node3D in _pezzi:
+			var a := float(n.get_meta("giro")) + dt * lerpf(2.4, 0.30, e)
+			n.set_meta("giro", a)
+			var fuori := Vector3(sin(a), 0, cos(a))
+			n.position = fuori * lerpf(2.2, 0.98, e) * (1.35 if chi.sella > 0 else 1.0) + Vector3(0, lerpf(-1.4, -0.14, e), 0)
+			n.basis = Basis(SU.cross(-fuori).normalized(), SU, -fuori) * Basis(Vector3.RIGHT, lerpf(-0.6, 0.10, e))
 
-	func scoppia(raggio: float, ms: float) -> void:
-		if finisce:
-			return
-		finisce = true
-		var qui := global_position + Vector3(0, 1.1, 0)
-		fx._dopo(ms * 0.4, func() -> void:
-			fx.bagliore(qui, P[1], 3.4, 0.2)
-			fx.scintille(qui, P[1], 34, 10.0, 0.55, -10.0, 0.13)
-			fx.stelle(qui, P[0], 14, 7.0, 0.6, 0.0, 0.22)
-			fx.scuoti(0.4)
-			Suoni.qui("scudo_rompe", qui, 2.0, 1.1, 2)
-			Suoni.qui("coccio_rompe", qui, -3.0, 1.7, 1)
-			for q: Array in _schegge:
-				var mi: MeshInstance3D = q[0]
-				for j in range(2):                       # ognuna si spezza in tre
-					var altra := Anime._pezzo(Anime.forma("specchio_%d" % (j + 1)), m, self, 0.45)
-					altra.position = mi.position + Vector3(0, 0.3 - 0.6 * j, 0)
-					altra.rotation = mi.rotation
-					_vola_via(altra, raggio * randf_range(0.7, 1.0))
-				mi.scale *= 0.6
-				_vola_via(mi, raggio))
-		var fine := create_tween()
-		fine.tween_interval(ms * 0.4 + 0.12)
-		fine.tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.0, 1.0, 0.42).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		fine.tween_callback(queue_free)
-
-	func _vola_via(mi: MeshInstance3D, quanto: float) -> void:
-		var via := Vector3(mi.position.x, 0, mi.position.z).normalized()
-		var tw := mi.create_tween().set_parallel()
-		tw.tween_property(mi, "position", mi.position + via * quanto + Vector3(0, randf_range(-0.5, 0.9), 0), 0.46).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(mi, "rotation", mi.rotation + Vector3(randf_range(-7, 7), randf_range(-5, 5), randf_range(-7, 7)), 0.5)
+	func _in_schegge(qui: Vector3, raggio: float) -> void:
+		fx.bagliore(qui, P[0], 4.0, 0.24)
+		fx.fiamme(global_position, P[0], 26, 1.2, 2.6, 0.6)
+		fx.scintille(qui, P[2], 30, 10.0, 0.6, -12.0, 0.15)
+		fx.scuoti(0.4)
+		TecnicheMorte.briciole(fx, qui, 9, 8.0)
+		Suoni.qui("scudo_rompe", qui, 0.0, 0.85, 2)
+		Suoni.qui("ossa", qui, 0.0, 0.9, 2)
+		for n: Node3D in _pezzi:
+			_vola_via(n, raggio * randf_range(0.8, 1.0), 0.9)
+		var tw := create_tween()
+		tw.tween_interval(0.22)
+		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("vita", v), 1.0, 0.0, 0.32)
 
 	func _chiudi() -> void:
-		_svanisci(m, 0.4)
+		var tw := create_tween()
+		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("vita", v), 1.0, 0.0, 0.35)
+		tw.tween_callback(queue_free)

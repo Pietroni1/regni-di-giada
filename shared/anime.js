@@ -31,7 +31,7 @@ export const ANIME = {
     nome: 'Frana Paziente', cls: 'lama', via: 'montagna', wt: ['sword'], tec: 'frana', per: 'duelli',
     desc: 'La Frana batte due volte: un attimo dopo la terra risponde, e una corona di roccia si alza attorno al bersaglio. E le pietre che hai scagliato ti tornano addosso tutte, non metà.',
     storia: 'Le frane non hanno fretta. Aspettano che tu ti volti.',
-    fra: 650, raggio: 5.5, mult: 0.45,
+    fra: 900, raggio: 5.5, mult: 0.45,
   },
   monte: {
     nome: 'Monte che Cammina', cls: 'lama', via: 'montagna', wt: ['sword'], tec: 'radici_monte', per: 'difesa',
@@ -50,7 +50,7 @@ export const ANIME = {
     nome: 'Madre delle Serpi', cls: 'ombra', via: 'pugnali', wt: ['daggers'], tec: 'taglio_finale', per: 'branchi',
     desc: 'Dai Marchi che il Morso della Vipera fa esplodere nascono fino a tre serpi. Strisciano dai nemici vicini, li mordono forte e lasciano un Marchio. Se non c\'è nessun altro tornano dal bersaglio: morsi piccoli, e un Marchio in tutto.',
     storia: 'Il manico è tiepido. Se lo appoggi all\'orecchio, qualcosa si gira nel sonno.',
-    n: 3, mult: 0.75, marca: 1, piccolo: 0.25, raggio: 11, passo: 10, fra: 420,
+    n: 3, mult: 0.75, marca: 1, piccolo: 0.25, raggio: 11, passo: 10, fra: 480,
   },
   airone: {
     nome: 'Airone di Ritorno', cls: 'ombra', via: 'arco', wt: ['bow'], tec: 'richiamo', per: 'branchi',
@@ -69,7 +69,7 @@ export const ANIME = {
     nome: "Una Tira l'Altra", cls: 'mietitore', via: 'messe', wt: ['scythe'], tec: 'decapitazione', per: 'branchi',
     desc: 'Le teste che la Decapitazione taglia non restano dove cadono: rotolano ridendo dal nemico più vicino e gli scoppiano fra i piedi. Se così diventa maturo anche lui, la falce è già pronta. Élite e boss la testa non la perdono, ma una risata sì.',
     storia: 'Come le ciliegie.',
-    n: 4, raggio: 13, mult: 1.05, attorno: 2.8, altri: 0.5, passo: 9, fra: 380,
+    n: 4, raggio: 13, mult: 1.05, attorno: 2.8, altri: 0.5, passo: 8, fra: 620,
   },
   covone: {
     nome: 'Nessuno Cade Solo', cls: 'mietitore', via: 'messe', wt: ['scythe'], tec: 'sudario', per: 'branchi',

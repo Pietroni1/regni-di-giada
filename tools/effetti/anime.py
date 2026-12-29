@@ -3,17 +3,15 @@
 
 - serpe: la vipera di Madre delle Serpi. Nasce diritta lungo -z (la testa nell'origine, verso +z), lunga 1; la piega fx_serpe mentre striscia;
 - airone: ad ali aperte, il collo raccolto, il becco verso +z, le zampe tese dietro. Le ali le muove fx_uccello (spalla a 9 cm, polso a 61);
-- gru: la gru di carta, tutta facce piane; ali con lo stesso shader, che non hanno polso;
 - luna: raggio 1, coi crateri scavati davvero; maglia: l'anello della catena che la tiene;
 - ramo: un ramo di ciliegio alto due metri e mezzo che si piega verso +x; cresce dal piede alle punte (fx_ramo) e poi fiorisce;
-- specchio_1…3: schegge di specchio di giada, con lo spigolo molato;
-- piastra, piastra_brace: un petalo del braciere di bronzo della Fornace Chiusa, a un metro dall'asse, e la brace che si vede dalle feritoie;
-- stella: la Stella che resta appesa, con la punta lunga in giù;
+- dado: il dado d'osso del Dado Truccato, coi punti che ardono (osso.gdshader); dove ci andrebbe l'uno c'è un altro sei;
+- cristallo_1…3: ciuffi di sangue gelato di Sangue Freddo, a facce piane (fx_vetro);
 - foglia, freccia, piuma: l'acero dell'Autunno Fermo, la sua freccia, le penne dell'airone (questi, e la maglia, hanno nei vertici il loro colore vero: fx_pieno).
 
     python3 tools/effetti/anime.py [--solo serpe,luna] [--foto cartella]        scrive godot/modelli/anime.glb (poi tools/banco/importa.sh)
 
-Colori dei vertici: R = quanta luce arriva, G = 0 quello che brilla (occhi, brace; nel ramo: quando cresce, da 0 il piede a 1 le punte), B = l'altro colore del pezzo.
+Colori dei vertici: R = quanta luce arriva, G = 0 quello che brilla (occhi, i punti del dado; nel ramo: quando cresce, da 0 il piede a 1 le punte), B = l'altro colore del pezzo.
 """
 import argparse, os, sys
 import numpy as np
@@ -171,22 +169,7 @@ def airone():
     return unisci(corpo, ali, coda.fine())
 
 
-def gru():
-    F, B, T, K, L = (0, 0.045, 0.300), (0, 0.045, -0.300), (0, 0.170, 0.0), (0, -0.170, 0.0), (0.150, 0.010, 0.0)
-    m = lambda q: (-q[0], q[1], q[2])
-    mezza = [([F, T, L], 0.92, 0), ([T, B, L], 0.80, 0), ([F, L, K], 0.62, 0), ([L, B, K], 0.52, 0)]
-    # l'ala: due facce lungo la piega, e il lembo che sporge sotto (rosso, com'è la carta dall'altra parte)
-    rf, rb, rm, pt, me = (0.030, 0.115, 0.235), (0.030, 0.115, -0.235), (0.050, 0.150, 0.0), (1.0, 0.250, -0.150), (0.55, 0.215, -0.020)
-    mezza += [([rf, rm, me], 1.0, 0), ([rf, me, pt], 0.95, 0), ([rm, rb, me], 0.80, 0), ([rb, pt, me], 0.72, 0), ([(0.10, 0.104, -0.215), (0.95, 0.236, -0.165), (0.62, 0.180, -0.215)], 0.8, 1)]
-    # il collo e la coda: due lame piegate a tetto
-    for z, (qx, qy, qz), l in ((0.19, (0, 0.590, 0.640), 1.0), (-0.19, (0, 0.560, -0.700), 0.86)):
-        r0, r1, basso = (0.062, 0.030, z), (0, 0.150, z * 0.80), (0, -0.020, z * 1.55); q = (qx, qy, qz)
-        mezza += [([r0, r1, q], l, 0), ([basso, r0, q], l * 0.70, 0)]
-    mezza += [([(0.0, 0.590, 0.640), (0.028, 0.530, 0.660), (0, 0.470, 0.900)], 0.95, 1), ([(0.028, 0.530, 0.660), (0.0, 0.490, 0.610), (0, 0.470, 0.900)], 0.7, 1)]
-    return piane(mezza + [([m(q) for q in punti][::-1], l * 0.94, b) for punti, l, b in mezza])
-
-
-# ------------------------------------------------------------------ la luna, la catena, la stella
+# ------------------------------------------------------------------ la luna, la catena
 def luna():
     n, m = 88, 46; rng = np.random.default_rng(11)
     A, B = np.meshgrid(np.linspace(0, 2 * np.pi, n + 1), np.linspace(0, np.pi, m + 1), indexing="ij")
@@ -209,16 +192,6 @@ def luna():
 def maglia():
     a = np.linspace(0, 2 * np.pi, 15)[:-1]; q = np.stack([0.30 * np.sign(np.cos(a)) * np.abs(np.cos(a)) ** 0.8, 0.52 * np.sin(a), 0 * a], 1); q = np.vstack([q, q[:1]])
     return dipinta(tubo(q, [0.095] * len(q), 6, 1.0, 1.0, 0.9), (0.70, 0.77, 0.95))
-
-
-def stella():
-    facce = []; r = 0.150
-    punte = [((0, -1, 0), 1.0), ((0, 1, 0), 0.66)] + [((np.sin(a), 0, np.cos(a)), 0.52) for a in np.arange(4) * np.pi / 2] + [((np.sin(a) * 0.8, y, np.cos(a) * 0.8), 0.30) for a in (np.arange(4) + 0.5) * np.pi / 2 for y in (-0.62, 0.62)]
-    for d, l in punte:
-        d = V(*d); d /= np.linalg.norm(d); u = np.cross(d, (0.0, 0.0, 1.0) if abs(d[2]) < 0.9 else (1.0, 0, 0)); u /= np.linalg.norm(u); w = np.cross(d, u); k = r * (1.0 if l > 0.4 else 0.62)
-        base = [d * r * 0.35 + (u * np.cos(a) + w * np.sin(a)) * k for a in (np.arange(4) + 0.5 * (l < 0.4)) * np.pi / 2]
-        facce += [([base[j], base[(j + 1) % 4], d * l], (1.0, 0.66, 0.86, 0.55)[j], 0) for j in range(4)]
-    return piane(facce, (0, 0, 0))
 
 
 # ------------------------------------------------------------------ il ciliegio
@@ -251,55 +224,47 @@ def ramo():
     return unisci_uv(*pezzi, (np.array(P), N, np.array(C), np.array(F), np.array(U), np.array(W)))
 
 
-# ------------------------------------------------------------------ lo specchio, la fornace
-def specchio(seme):
-    rng = np.random.default_rng(seme); sagome = {1: [(-0.05, -0.50), (0.13, -0.30), (0.17, 0.02), (0.09, 0.34), (-0.01, 0.50), (-0.13, 0.20), (-0.15, -0.16)], 2: [(0.02, -0.44), (0.18, -0.16), (0.14, 0.18), (0.02, 0.44), (-0.12, 0.26), (-0.17, -0.10)],
-              3: [(0.0, -0.36), (0.14, -0.20), (0.20, 0.10), (0.04, 0.36), (-0.14, 0.22), (-0.13, -0.12)]}[seme]
-    q = np.array(sagome, float); s, m = 0.020, 0.80; c = q.mean(0); dentro = c + (q - c) * m; facce = []
-    for z, verso in ((s, 1), (-s, -1)):
-        facce.append(([(x, y, z) for x, y in (dentro if verso > 0 else dentro[::-1])], 0.92 if verso > 0 else 0.80, 0))
-        for k in range(len(q)):                                # lo spigolo molato
-            j = (k + 1) % len(q); a = [(*dentro[k], z), (*q[k], 0), (*q[j], 0), (*dentro[j], z)]; facce.append((a if verso > 0 else a[::-1], rng.uniform(0.55, 1.0), 1))
+# ------------------------------------------------------------------ il dado d'osso, il sangue gelato
+FACCE_DADO = {6: (0, 1, 0), 5: (1, 0, 0), 2: (-1, 0, 0), 3: (0, 0, 1), 4: (0, 0, -1), 0: (0, -1, 0)}          # 0: dove ci andrebbe l'uno c'è un altro sei
+
+
+def _dado(p):
+    """Un dado d'osso consumato, largo 1: gli angoli tondi, i punti scavati con la brace in fondo."""
+    s = Pezzi(); storto = 0.012 * (rumore(p * 3.0 + 2.0, 1.0, 2) - 0.5)
+    q = np.abs(p) - 0.36; d = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.14
+    s.piu(np.maximum(d, np.linalg.norm(p, axis=1) - 0.735) + storto)
+    c = 0.235; punti = {2: [(-c, -c), (c, c)], 3: [(-c, -c), (0, 0), (c, c)], 4: [(-c, -c), (c, c), (-c, c), (c, -c)], 5: [(-c, -c), (c, c), (-c, c), (c, -c), (0, 0)], 6: [(x, y) for x in (-0.20, 0.20) for y in (-0.27, 0.0, 0.27)]}
+    for n, asse in FACCE_DADO.items():
+        asse = V(*asse); u = V(0, 0, 1) if abs(asse[0]) + abs(asse[1]) > 0.5 else V(1, 0, 0); w = np.cross(asse, u)
+        for x, y in punti[n or 6]:
+            o = asse * 0.545 + u * x + w * y
+            s.meno(np.linalg.norm(p - o, axis=1) - 0.108, 0.012, 1.0)
+    for a, b, r in (((0.30, 0.52, -0.52), (-0.10, 0.20, -0.54), 0.018), ((-0.54, -0.40, 0.10), (-0.52, 0.05, 0.42), 0.014)):          # due crepe
+        s.meno(catena(p, [a, b], [r, r * 0.3], 0.0), 0.006)
+    return s.fine()
+
+
+def dado():
+    return cala(_dado, (-0.56, -0.56, -0.56), (0.56, 0.56, 0.56), 0.017, 3400)
+
+
+def cristallo(seme):
+    """Un ciuffo di cristalli a sei facce che esce da un punto: il più lungo dritto, gli altri aperti attorno. Alto circa 1."""
+    rng = np.random.default_rng(40 + seme); facce = []
+    canne = [((0.05 * rng.normal(), 1.0, 0.05 * rng.normal()), 1.0, 0.115)]
+    for k in range(4 + seme % 2):
+        a = 2 * np.pi * (k + rng.uniform(-0.2, 0.2)) / (4 + seme % 2); apre = rng.uniform(0.42, 0.85); canne.append(((np.cos(a) * apre, 1.0, np.sin(a) * apre), rng.uniform(0.38, 0.72), rng.uniform(0.055, 0.090)))
+    for d, l, r in canne:
+        d = V(*d); d /= np.linalg.norm(d); u = np.cross(d, (0.2, 0.1, 0.97)); u /= np.linalg.norm(u); w = np.cross(d, u); giro_ = rng.uniform(0, 1); spalla = l * rng.uniform(0.62, 0.74)
+        lato = lambda q, k, h: q + d * h + (u * np.cos((k + giro_) * np.pi / 3) + w * np.sin((k + giro_) * np.pi / 3)) * r * (0.62 if h < 0.01 else 1.0)
+        o = V(0, 0, 0); cima = d * l + u * r * 0.25; centro = d * l * 0.5
+        for k in range(6):
+            q = [lato(o, k, 0.0), lato(o, k + 1, 0.0), lato(o, k + 1, spalla), lato(o, k, spalla)]; m = np.cross(q[1] - q[0], q[2] - q[0])
+            if m @ (np.mean(q, 0) - centro) < 0:
+                q = q[::-1]
+            facce.append((q, rng.uniform(0.45, 0.95), 0)); t = [lato(o, k, spalla), lato(o, k + 1, spalla), cima]; m = np.cross(t[1] - t[0], t[2] - t[0])
+            facce.append((t if m @ (np.mean(t, 0) - centro) > 0 else t[::-1], rng.uniform(0.75, 1.0), 0.30))
     return piane(facce)
-
-
-R_PIASTRA = 1.0
-
-
-def _piastra_misure(p):
-    a = np.arctan2(p[:, 0], p[:, 2]); r = np.hypot(p[:, 0], p[:, 2]); u = a * R_PIASTRA; y = p[:, 1]
-    svasa = R_PIASTRA + 0.20 * np.clip(y / 0.7, 0, 1.3) ** 1.6                                         # si apre in alto, come un calice
-    largo = np.interp(y, [-0.02, 0.05, 0.20, 0.38, 0.52, 0.64, 0.74, 0.80], [0.20, 0.27, 0.335, 0.325, 0.265, 0.165, 0.060, 0.0])
-    return u, y, r - svasa, np.abs(u) - largo
-
-
-def _piastra(p):
-    u, y, w, fuori = _piastra_misure(p); f2 = np.maximum(fuori * 0.80, -y); s = Pezzi()
-    d = np.maximum(np.abs(w) - 0.016, f2)
-    for x0, y0, hx, hy in ((0.0, 0.34, 0.030, 0.190), (0.145, 0.27, 0.026, 0.140), (-0.145, 0.27, 0.026, 0.140)):          # le feritoie, a goccia di fiamma
-        t = np.clip((y - y0) / hy, -1, 1); d = togli(d, np.maximum(np.abs(u - x0) - hx * np.sqrt(np.maximum(1 - t * t, 0)) * (1 - 0.45 * t) + 0.004, np.abs(y - y0) - hy), 0.010)
-    s.piu(d)
-    s.piu(np.hypot(np.maximum(np.abs(f2 + 0.022) - 0.006, 0), np.abs(w - 0.012)) - 0.017, 0.008)                               # il cordone sull'orlo
-    # le nuvole a ricciolo, sotto e ai lati
-    q = np.stack([np.abs(u), y, w - 0.018], 1)
-    for cx, cy, r0, giri, da, sp in ((0.232, 0.130, 0.066, 1.15, 1.2, 0.0170), (0.088, 0.560, 0.050, 1.05, 3.6, 0.0140)):
-        t = np.linspace(0, 1, 13); a = da + giri * 2 * np.pi * t; k = r0 * (1 - 0.82 * t); s.piu(catena(q, np.stack([cx + k * np.cos(a), cy + k * np.sin(a), 0 * a], 1), list(sp - 0.004 * t), 0.004), 0.004)
-    s.piu(catena(q, [(0.0, 0.055, 0.0), (0.150, 0.050, 0.0)], [0.017, 0.010], 0.0), 0.004)
-    d, *resto = s.fine(); return (np.maximum(d, y - 0.785),) + tuple(resto)
-
-
-def piastra():
-    return cala(_piastra, (-0.45, -0.06, 0.86), (0.45, 0.86, 1.34), 0.0115, 2300)
-
-
-def piastra_brace():
-    p, c = [], []; righe = np.linspace(0.02, 0.70, 9); m = 9
-    for y in righe:
-        l = np.interp(y, [-0.02, 0.05, 0.20, 0.38, 0.52, 0.64, 0.74], [0.17, 0.24, 0.30, 0.29, 0.23, 0.13, 0.03])
-        for k in range(m):
-            a = l * (2 * k / (m - 1) - 1) / R_PIASTRA; r = R_PIASTRA + 0.20 * (y / 0.7) ** 1.6 - 0.040; p.append((np.sin(a) * r, y, np.cos(a) * r)); c.append((1.0, 0.0, 1 - y / 0.7, 1.0))
-    f = [q for i in range(len(righe) - 1) for k in range(m - 1) for q in ((i * m + k, i * m + k + 1, (i + 1) * m + k + 1), (i * m + k, (i + 1) * m + k + 1, (i + 1) * m + k))]
-    p, f = np.array(p), np.array(f); n = normali(p, f); return p, n, np.array(c), f
 
 
 # ------------------------------------------------------------------ l'autunno e le piume
@@ -336,8 +301,8 @@ def piuma():
     p, f = np.array(p, float), np.array(f); m = normali(p, f); return dipinta((p, m * np.sign(m[:, 1:2] + 1e-9), np.array(c, float), f), (1.0, 1.0, 1.0), (0.86, 0.93, 1.0), (0.52, 0.68, 1.0))
 
 
-FORME = {"serpe": serpe, "airone": airone, "gru": gru, "luna": luna, "maglia": maglia, "stella": stella, "ramo": ramo, "specchio_1": lambda: specchio(1), "specchio_2": lambda: specchio(2), "specchio_3": lambda: specchio(3),
-         "piastra": piastra, "piastra_brace": piastra_brace, "foglia": foglia, "freccia": freccia, "piuma": piuma}
+FORME = {"serpe": serpe, "airone": airone, "luna": luna, "maglia": maglia, "ramo": ramo, "dado": dado,
+         "cristallo_1": lambda: cristallo(1), "cristallo_2": lambda: cristallo(2), "cristallo_3": lambda: cristallo(3), "foglia": foglia, "freccia": freccia, "piuma": piuma}
 
 
 def main():
@@ -346,7 +311,7 @@ def main():
         fatte[nome] = FORME[nome](); p = fatte[nome][0]
         print("%-14s %5d triangoli  da %s a %s" % (nome, len(fatte[nome][3]), np.round(p.min(0), 2), np.round(p.max(0), 2)), flush=True)
         if o.foto:
-            foto(o.foto, nome, fatte[nome][:4], 420, {"serpe": ((60, 30), (20, 15), (90, 5)), "airone": ((25, 50), (0, 88), (120, 15)), "gru": ((35, 30), (0, 80), (100, 10)), "piastra": ((15, 8), (50, 20), (180, 5)), "foglia": ((0, 88), (30, 40), (90, 10))}.get(nome, ((25, 12), (100, 10), (205, 24))), (168, 160, 170))
+            foto(o.foto, nome, fatte[nome][:4], 420, {"serpe": ((60, 30), (20, 15), (90, 5)), "airone": ((25, 50), (0, 88), (120, 15)), "foglia": ((0, 88), (30, 40), (90, 10))}.get(nome, ((25, 12), (100, 10), (205, 24))), (168, 160, 170))
     if not o.solo:
         scrivi_glb(o.uscita, fatte)
         print("scritto", os.path.normpath(o.uscita), os.path.getsize(o.uscita) // 1024, "KB")

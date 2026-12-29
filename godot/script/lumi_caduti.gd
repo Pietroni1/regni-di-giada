@@ -1,7 +1,7 @@
 class_name LumiCaduti
 extends Node3D
 ## I lumi: da chi cade escono braci di vita (rosse) o di risorsa (del colore della classe). Stanno sospese dove il corpo è caduto; a chi gioca basta passarci vicino, e gli volano nel petto.
-## Le decide il server (server/segni.js, `lasciaLumi`): ognuno vede e raccoglie solo le sue.
+## Li decide il server (server/mano.js, `lasciaLumi`): ognuno vede e raccoglie solo le sue.
 
 var gioco
 var _qui := {}                            # id → { nodo, vita, fine }
@@ -14,7 +14,7 @@ func _init() -> void:
 
 
 static func tinta(vita: bool, classe: String) -> Color:
-	return Color(1.0, 0.16, 0.22) if vita else {"lama": Color(1.0, 0.45, 0.12), "ombra": Color(1.0, 0.80, 0.20), "monaco": Color(0.20, 0.90, 0.62), "mistico": Color(0.32, 0.56, 1.0)}.get(classe, Color(1.0, 0.8, 0.3))
+	return Color(1.0, 0.16, 0.22) if vita else {"lama": Color(1.0, 0.45, 0.12), "ombra": Color(1.0, 0.80, 0.20), "mietitore": Color(0.86, 0.30, 1.0), "negromante": Color(0.40, 1.0, 0.35)}.get(classe, Color(1.0, 0.8, 0.3))
 
 
 func nasce(m: Dictionary) -> void:

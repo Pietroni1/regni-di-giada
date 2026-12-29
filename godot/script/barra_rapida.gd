@@ -117,6 +117,20 @@ class Tasto:
 	var colore := Color(0.8, 0.8, 0.8)
 	var pts_costo := 0             # Punti consumati: rombi sul tasto
 	var esplode := false           # Esecuzione dell'Ombra: si accende con 5 Marchi sul bersaglio
+	var tecnica := ""              # id della tecnica ("" = un oggetto, o niente)
+	var finale := false            # il colpo finale: il tasto dice quanto è preparato
+	var pronto := -1:              # … da 0 a 5 (mano.gd, `preparato`); −1: non lo dice
+		set(v):
+			if v != pronto:
+				if v > pronto and pronto >= 0:
+					_conta = 1.0
+					set_process(true)
+				pronto = v
+				_sopra.queue_redraw()
+	var lampo := false             # il lampo della Via l'ha acceso: gratis, e più forte
+	var anima := false             # l'arma leggendaria impugnata cambia questa tecnica (anime.gd)
+	var _arde := 0.0               # quanto arde (sale e scende in un attimo)
+	var _conta := 0.0              # una tacca appena arrivata
 	var base := false              # colpo base (cambia durante il Risveglio)
 	var risvegliato := false       # Risveglio acceso: cornice d'oro
 	var spento := false            # risorsa insufficiente o non imparata
@@ -147,7 +161,7 @@ class Tasto:
 		set_process(false)
 
 	func imposta(v, io: Dictionary) -> void:
-		var prima := [icona, ogg, glifo, spento, ruolo, pts_costo]
+		var prima := [icona, ogg, glifo, spento, ruolo, pts_costo, tecnica, anima]
 		voce = v
 		glifo = ""
 		icona = ""
@@ -158,6 +172,9 @@ class Tasto:
 		esplode = false
 		base = false
 		pts_costo = 0
+		tecnica = ""
+		finale = false
+		anima = false
 		if v is Dictionary and v.get("k") == "s" and Dati.SKILLS.has(v.id):
 			var sk: Dictionary = Dati.SKILLS[v.id]
 			glifo = String(sk.get("glyph", "?"))
@@ -173,6 +190,9 @@ class Tasto:
 			pts_costo = int(sk.get("ptsCost", 0))
 			base = String(sk.get("ruolo", "")) == "accumulo" or sk.get("base", false)
 			esplode = sk.has("esplode")
+			tecnica = String(v.id)
+			finale = sk.get("finale", false) and ruolo == "potente"
+			anima = String(Anime.impugnata(gioco).get("tec", "")) == tecnica
 			if pts_costo > int(io.get("pts", 0)):
 				spento = spento or not io.get("buffs", []).any(func(bf) -> bool: return String(bf.b) == "occasione")
 			liv = maxi(int(io.get("sk", {}).get(v.id, 0)), 1)
@@ -186,7 +206,7 @@ class Tasto:
 			colore = Color(0.85, 0.85, 0.8)
 		if ogg == "":
 			quanti = -1
-		if prima != [icona, ogg, glifo, spento, ruolo, pts_costo]:
+		if prima != [icona, ogg, glifo, spento, ruolo, pts_costo, tecnica, anima]:
 			_disegno.queue_redraw()
 			_sopra.queue_redraw()
 
@@ -213,11 +233,12 @@ class Tasto:
 			secondi = s
 			_sopra.queue_redraw()
 
-	## Accende il tasto («adesso!») o lo segna risvegliato; costa un ridisegno solo se cambia o se sta pulsando.
-	func segnala(adesso: bool, risveglio: bool) -> void:
-		if adesso != acceso or risveglio != risvegliato:
+	## Accende il tasto («adesso!»), lo segna risvegliato, o lo fa bruciare perché è arrivato il lampo; costa un ridisegno solo se cambia o se sta pulsando.
+	func segnala(adesso: bool, risveglio: bool, dal_lampo := false) -> void:
+		if adesso != acceso or risveglio != risvegliato or dal_lampo != lampo:
 			acceso = adesso
 			risvegliato = risveglio
+			lampo = dal_lampo
 			set_process(true)
 			queue_redraw()
 			_sopra.queue_redraw()
@@ -229,12 +250,14 @@ class Tasto:
 	func _process(dt: float) -> void:
 		_lampo = maxf(0.0, _lampo - dt * 2.6)
 		_colpo = maxf(0.0, _colpo - dt * 6.0)
-		_disegno.scale = Vector2.ONE * (1.0 - 0.07 * _colpo)
+		_conta = maxf(0.0, _conta - dt * 4.0)
+		_arde = move_toward(_arde, 1.0 if lampo else 0.0, dt * 6.0)
+		_disegno.scale = Vector2.ONE * (1.0 - 0.07 * _colpo + 0.10 * _arde)
 		_disegno.pivot_offset = size * 0.5
 		_sopra.queue_redraw()
-		if acceso or (risvegliato and base):
+		if acceso or _arde > 0.0 or (risvegliato and base):
 			queue_redraw()
-		elif _lampo <= 0.0 and _colpo <= 0.0:
+		elif _lampo <= 0.0 and _colpo <= 0.0 and _conta <= 0.0:
 			set_process(false)
 
 	func _gui_input(ev: InputEvent) -> void:
@@ -293,7 +316,11 @@ class Tasto:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		var rid := get_canvas_item()
-		if acceso:
+		if _arde > 0.0:                        # il lampo: il tasto brucia del colore della Via, e una vampa gli sale dietro
+			var q := _arde * (0.82 + 0.18 * sin(Time.get_ticks_msec() * 0.017))
+			Stile.d_ombra(rid, Rect2(r.position + Vector2(-5, -16), r.size + Vector2(10, 18)), 30.0, Color(Mano.tinta(gioco.io.get("via")), 0.95 * q))
+			Stile.d_ombra(rid, r.grow(3.0), 12.0, Color(1.0, 0.95, 0.82, 0.75 * q))
+		elif acceso:
 			var p := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.011)
 			var cb: Color = Hud.RUOLI.get(ruolo, Color.WHITE)
 			Stile.d_ombra(rid, r.grow(-3.0), 17.0, Color(cb.lerp(Color(1, 0.9, 0.6), 0.35), 0.45 + 0.45 * p))
@@ -340,12 +367,33 @@ class Tasto:
 			orlo = Color(1.0, 0.86, 0.42)
 		if acceso:
 			orlo = (Hud.RUOLI.get(ruolo, Color.WHITE) as Color).lerp(Color(1.0, 0.96, 0.80), 0.35 + 0.35 * sin(Time.get_ticks_msec() * 0.011))
-		Pezzi.cornice_icona(ci, r, orlo, 6.0, 2.6 if acceso else 1.6)
+		if _arde > 0.0:
+			orlo = orlo.lerp(Mano.tinta(gioco.io.get("via")).lerp(Color(1.0, 0.98, 0.90), 0.55 + 0.35 * sin(Time.get_ticks_msec() * 0.017)), _arde)
+		Pezzi.cornice_icona(ci, r, orlo, 6.0, maxf(2.6 if acceso else 1.6, 4.0 * _arde))
+		if anima:                              # l'arma leggendaria la cambia: l'orlo è d'arancio, e in alto a destra c'è incastonata una brace
+			var ar := Color(1.0, 0.52, 0.12)
+			Stile.d_linea(rid, Stile.d_smussi(r.grow(-2.6), 5.5), Color(ar, 0.95), 2.0, true)
+			var g := Vector2(size.x - 6.5, 6.5)
+			Stile.d_ombra(rid, Rect2(g - Vector2(6, 6), Vector2(12, 12)), 9.0, Color(ar, 0.75))
+			Stile.d_riempi(rid, Stile.d_rombo(g, 9.5, 11.0), Pezzi.BUIO, Pezzi.BUIO)
+			Stile.d_riempi(rid, Stile.d_rombo(g, 7.2, 8.6), Color(1.0, 0.78, 0.36), Color(0.92, 0.26, 0.04))
+			Stile.d_riempi(rid, Stile.d_rombo(g + Vector2(0, 1.4), 3.0, 4.4), Color(1.0, 0.98, 0.86), Color(1.0, 0.86, 0.50))
 		if Hud.RUOLI.has(ruolo):               # che cosa fa: la pietra colorata sul bordo
 			var g := Vector2(c.x, size.y - 1.5)
 			var col: Color = Hud.RUOLI[ruolo]
 			Stile.d_riempi(rid, Stile.d_rombo(g, 8.0, 6.5), Pezzi.BUIO, Pezzi.BUIO)
 			Stile.d_riempi(rid, Stile.d_rombo(g, 6.0, 4.8), col.lightened(0.40), col.darkened(0.30))
+		if finale and pronto >= 0:             # quanto è preparato: cinque tacche, del colore della Via; accese tutte, è ora
+			var tinta := Mano.tinta(gioco.io.get("via"))
+			for k in range(5):
+				var nuova := _conta if k == pronto - 1 else 0.0
+				var p := Vector2(c.x + (k - 2) * 10.5, size.y - 13.0)
+				Stile.d_riempi(rid, Stile.d_rombo(p, 6.4 + 3.0 * nuova, 7.4 + 3.0 * nuova), Pezzi.BUIO, Pezzi.BUIO)
+				if k < pronto:
+					var f := tinta.lerp(Color(1.0, 0.98, 0.90), 0.30 + 0.6 * nuova) if not spento else Color(0.5, 0.45, 0.35)
+					Stile.d_riempi(rid, Stile.d_rombo(p, 4.6 + 2.5 * nuova, 5.6 + 2.5 * nuova), f.lightened(0.35), f)
+				else:
+					Stile.d_riempi(rid, Stile.d_rombo(p, 4.0, 5.0), Color(0.30, 0.27, 0.24), Color(0.17, 0.15, 0.14))
 		for k in range(pts_costo):             # costo in Punti: rombi in basso a destra
 			var p := Vector2(size.x - 9.0 - k * 10.0, size.y - 13.0)
 			Stile.d_riempi(rid, Stile.d_rombo(p, 5.0, 6.0), Pezzi.BUIO, Pezzi.BUIO)

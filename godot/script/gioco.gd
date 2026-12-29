@@ -55,6 +55,7 @@ var gcd_durata := 1000.0
 var lancio: Dictionary = {}
 var stordito_fino := 0.0
 var lento_fino := 0.0
+var mano: Mano = null             # quello che dice se si gioca bene la propria Via: lampo, catene di scoppi, botte, lumi (mano.gd)
 var _fermo_immagine := 0.0
 var _fermo_su := ""                # la tecnica potente appena lanciata: il fotogramma si ferma quando arriva il suo colpo
 var cripta: Cripta = null
@@ -211,6 +212,9 @@ func _fai_interfaccia() -> void:
 	hud = Hud.new()
 	hud.gioco = self
 	add_child(hud)
+	mano = Mano.new()
+	mano.gioco = self
+	add_child(mano)
 
 
 func _fai_aria() -> void:
@@ -404,6 +408,7 @@ func _su_inv(m: Dictionary) -> void:
 		return
 	hud.finestre.aggiorna()
 	var eq: Dictionary = m.get("eq", {})
+	_nuova_arma(eq.get("weapon"))
 	var aspetto := {}
 	for coppia in [["w", "weapon"], ["b", "body"], ["h", "head"], ["f", "feet"]]:
 		var pezzo = eq.get(coppia[1])
@@ -413,6 +418,19 @@ func _su_inv(m: Dictionary) -> void:
 		aspetto[coppia[0] + "u"] = int(pezzo.get("up", 0)) if pezzo is Dictionary else 0
 		aspetto[coppia[0] + "r"] = int(pezzo.get("r", 0)) if pezzo is Dictionary else 0
 	me.cambia_aspetto(aspetto)
+
+
+## Impugnata un'altra arma: i tasti si rivestono, e se è leggendaria si presenta (non appena si entra nel mondo).
+var _arma_di_prima: Variant = null
+func _nuova_arma(s) -> void:
+	var questa := "%s/%s" % [s.get("id", ""), s.get("an", "")] if s is Dictionary else "-"
+	if questa == _arma_di_prima:
+		return
+	var entrato := _arma_di_prima == null
+	_arma_di_prima = questa
+	hud.barra.imposta(barra(), io)
+	if not entrato and not Anime.di(s).is_empty():
+		_annuncia_arma(Anime.di(s))
 
 
 func _su_v(m: Dictionary) -> void:
@@ -591,6 +609,62 @@ func _sassi_del_ferro(s: Entita, quanto: float) -> Vector3:
 	return qui
 
 
+## Il colpo non viene dal ferro ma da uno scoppio, o dal potere di un'arma: se uccide, il corpo vola via da lì (sbalzo.gd).
+func _scagliato(d: Entita, da: Vector3, forza: float) -> void:
+	if d.corpo is Personaggio and d.tipo == "m":
+		(d.corpo as Personaggio).colpito_da = Vector3(da.x, d.position.y, da.z)
+		(d.corpo as Personaggio).colpito_forza = clampf(forza / 1.3, 0.6, 2.2)
+		d.spinta = [forza, 0.0, 1.15]
+
+
+## Quando arriva quello che il server ha appena detto di `d`: insieme all'ultimo colpo che sta volando verso di lui.
+func _in_volo(d: Entita) -> float:
+	return clampf((d.colpo_in_volo - Gesti.ora()) / 1000.0, 0.0, 1.6)
+
+
+## Chi cade carico scoppia addosso agli altri (scoppi.gd).
+func _scoppia(m: Dictionary) -> void:
+	var s := _ent(m.get("s"))
+	var d := _ent(m.get("d"))
+	if me == null or s == null:
+		return
+	var piedi := Dati.suolo(float(m.x), float(m.z)) if d == null else Vector3(float(m.x), d.global_position.y, float(m.z))
+	var alto := d.alta() if d != null else 1.8
+	Scoppi.morto(fx, String(m.get("g", "statica")), piedi, alto, int(m.get("n", 1)), float(m.get("r", 4.5)), s)
+	lotta.scoppio(s, piedi + Vector3(0, 1, 0), String(m.get("g", "statica")))
+	if s == me:
+		mano.scoppiato(piedi + Vector3(0, alto, 0))
+
+
+## Il colpo finale non era pronto: la lama scivola via, e chi l'ha dato perde il passo.
+func _a_vuoto(chi: int, su: int) -> void:
+	var s := _ent(chi)
+	if me == null or s == null:
+		return
+	var d := _ent(su)
+	var p := d.petto() if d != null else s.petto()
+	fx.scintille(p, Color(0.62, 0.66, 0.75), 14, 5.0, 0.4)
+	lotta.a_vuoto_finale(s, p)
+	if s.corpo is Personaggio:
+		(s.corpo as Personaggio).inciampa(false)
+	if s == me:
+		mano.scossa()
+		hud.numero(_sopra(d if d != null else s) + Vector3(0, 0.7, 0), "A VUOTO", Color(0.66, 0.70, 0.80), 1.1)
+
+
+## Il nemico appena caduto lì: i suoi lumi escono con lui.
+func _caduto_in(x: float, z: float) -> Entita:
+	var meglio: Entita = null
+	var md := 3.0
+	for e: Entita in ents.values():
+		if e.tipo == "m" and (e.morto or e.hp <= 0.0):
+			var q := Vector2(e.x - x, e.z - z).length()
+			if q < md:
+				md = q
+				meglio = e
+	return meglio
+
+
 ## Un colpo deciso dal server. Chi l'ha dato fa il gesto; quello che se ne vede e se ne sente (numero, scintille, sobbalzo, suono)
 ## aspetta che l'arma arrivi davvero: la lama a metà del suo giro, la freccia in fondo al volo, la tecnica quando lo dice la sua regia.
 func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
@@ -627,9 +701,15 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 				fra += fx.tiro(s, d, come == 3, fra)
 		else:
 			var sk := String(m.get("sk", ""))
-			fra = lotta.arrivo(sk, s, d) + s.corpo.colpo_dopo(sk, int(m.get("i", 0)))
-			s.colpo_fra = lotta.aspetta(sk, s)
-			s.colpo_quando = Gesti.ora()
+			if sk.begins_with("anima_"):                 # il potere di un'arma leggendaria: il server lo dice quando arriva davvero (anime.gd l'ha già fatto volare)
+				_scagliato(d, s.position, 2.4)
+			elif sk == "scoppio":                          # chi è caduto carico è scoppiato: il colpo aspetta il suo scoppio, detto un istante prima
+				fra = s.scoppio_fra if Gesti.ora() - s.scoppio_quando < 80 else 0.0
+				_scagliato(d, s.scoppio_dove, 2.8)
+			else:
+				fra = lotta.arrivo(sk, s, d) + s.corpo.colpo_dopo(sk, int(m.get("i", 0)))
+				s.colpo_fra = lotta.aspetta(sk, s)
+				s.colpo_quando = Gesti.ora()
 	if fra > 0.02:
 		d.colpo_in_volo = Gesti.ora() + int(fra * 1000.0)      # conta l'ultimo: se uccide è lui, e chi muore non aspetta in piedi un attacco normale partito prima
 		get_tree().create_timer(fra).timeout.connect(_colpo_arrivato.bind(m, _sopra(d)))
@@ -657,6 +737,8 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 	var critico := int(m.get("c", 0)) == 1
 	var veleno := int(m.get("dot", 0)) == 1
 	var mio := s == me
+	var anima := String(m.get("sk", "")).begins_with("anima_")          # il potere di un'arma leggendaria
+	var scoppiato := String(m.get("sk", "")) == "scoppio"               # non è il ferro: è chi gli è caduto accanto, carico
 	var colore := Color(1.0, 0.95, 0.8) if mio else Color(0.85, 0.85, 0.85)
 	if d == me:
 		colore = Color(1.0, 0.35, 0.3)
@@ -666,6 +748,8 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 		colore = Color(0.75, 0.9, 0.45) if mio else Color(0.7, 0.7, 0.7)
 	elif int(m.get("ve", 0)) == 1:          # sotto il velo di una Lanterna: il colpo entra a metà, e si vede
 		colore = Color(0.72, 0.62, 1.0)
+	elif anima and mio and d != me:
+		colore = IconeOggetti.colore_rarita(4).lerp(Color.WHITE, 0.45 if critico else 0.15)          # i colpi dell'arma leggendaria hanno il suo colore
 	if d == me and v == 0 and int(m.get("ab", 0)) > 0:
 		hud.numero(dove, "assorbito", Color(0.6, 0.95, 0.8), 0.8, "assorbito")
 	elif mio or d == me or v > 0:
@@ -677,11 +761,20 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 			insieme = "dot%d" % id
 		elif not mio:
 			insieme = "altri%d" % id
+		elif anima:                                  # arrivano a raffica (i corvi, la luce della luna, chi è legato): un totale che cresce
+			insieme = "anima%d" % id
 		if int(m.get("mz", 0)) == 1:          # una testa che cade: il numero vero sarebbe solo la vita che gli restava
 			hud.numero(dove + Vector3(0, 0.5, 0), "DECAPITATO", Color(1.0, 0.18, 0.12), 1.35 if mio else 0.9, "testa%d" % id)
+		elif mio and scoppiato and d != me:          # la catena: un totale solo per tutto il branco
+			mano.di_catena(dove, v)
 		else:
 			hud.numero(dove, str(v) + ("!" if critico and insieme == "" else ""), colore, 1.35 if critico and insieme == "" else (0.8 if veleno else 1.0), insieme)
 	if veleno or d == null:
+		return
+	if scoppiato or anima:                        # la voce e la luce sono quelle dello scoppio (_scoppia) o del potere (anime.gd)
+		creature.colpito(d, critico, mio)
+		if d.corpo != null and d != me and not d.morto:
+			d.corpo.colpito()
 		return
 	lotta.colpo(s, d, String(m.get("sk", "")), v, critico, int(m.get("ab", 0)))
 	creature.colpito(d, critico, mio)
@@ -746,8 +839,13 @@ func _regia_tecnica(sk: Dictionary, chi: int, su: int, m: Dictionary) -> void:
 	var s := _ent(chi)
 	if me == null or s == null:
 		return
+	if m.has("vu"):                    # a vuoto: il gesto c'è, la forza no
+		m = m.duplicate()
+		m["l"] = 1
 	fx.tecnica(sk, s, _ent(su), m)
 	lotta.tecnica(sk, s, _ent(su), m)
+	if m.has("vu"):
+		get_tree().create_timer(maxf(0.01, lotta.arrivo_nudo(String(sk.id), s) + 0.02)).timeout.connect(_a_vuoto.bind(chi, su))
 
 
 ## Le entità con questi id, quelle che si vedono.
@@ -814,6 +912,9 @@ func _su_fx(m: Dictionary) -> void:
 				get_tree().create_timer(aspetta).timeout.connect(_regia_tecnica.bind(sk, s.id, int(m.get("d", 0)), m))
 			else:
 				_regia_tecnica(sk, s.id, int(m.get("d", 0)), m)
+			if m.has("la"):                                   # presa col lampo acceso: le ali partono col colpo
+				AliLampo.parte(fx, s, d, mano.via_di(s), lotta.segno_di(String(sk.id), s))
+				lotta.lampo_preso(s)
 			if s == me and sk.has("ruolo"):
 				ultima_tecnica = String(sk.id)
 			if s == me:
@@ -856,6 +957,36 @@ func _su_fx(m: Dictionary) -> void:
 					Servi.messaggio(fx, s, m, preda)
 				if m.has("su"):
 					lotta.servi(s, (m.su as Array).size())
+		"anima":
+			Anime.succede(fx, m)          # il potere di un'arma leggendaria (anime.gd)
+		"scoppio":
+			# chi è caduto carico scoppia: un istante dopo essere caduto, e i colpi che ne vengono lo aspettano (_su_colpo)
+			if s != null:
+				var manca := _in_volo(d) if d != null else 0.0
+				var fra := manca + float(Dati.gioco.MANO.scoppio.fra) / 1000.0 if manca > 0.0 else 0.0
+				s.scoppio_fra = fra
+				s.scoppio_quando = Gesti.ora()
+				s.scoppio_dove = Vector3(float(m.x), 0, float(m.z))
+				if fra > 0.02:
+					get_tree().create_timer(fra).timeout.connect(_scoppia.bind(m))
+				else:
+					_scoppia(m)
+		"barcolla":
+			# una zona a terra l'ha preso in pieno: per un attimo non lancia niente, e lo Slancio se n'è andato
+			if s != null:
+				lotta.barcolla(s)
+				fx.barcolla(s)
+				if s.corpo is Personaggio:
+					(s.corpo as Personaggio).inciampa(true)
+				if s == me:
+					mano.scossa()
+		"lume":
+			# una brace di vita o di risorsa: esce quando il corpo cade, non prima
+			if int(m.get("preso", 0)) == 1:
+				mano.lumi.preso(int(m.id))
+			else:
+				var chi_cade := _caduto_in(float(m.x), float(m.z))
+				get_tree().create_timer(maxf(0.02, _in_volo(chi_cade) if chi_cade != null else 0.0)).timeout.connect(mano.lumi.nasce.bind(m))
 		"raccolto":
 			# un osso, o un'anima, che resta di chi è morto e va a chi lo raccoglie
 			if s != null:
@@ -1082,8 +1213,10 @@ func _su_fx(m: Dictionary) -> void:
 			if s == me:
 				var b: Dictionary = Dati.BUFFS.get(String(m.get("b", "")), {})
 				if b.has("name"):
-					hud.avvisa(String(b.name))
-					lotta.acceso()
+					var lampo: bool = b.get("lampo", false)
+					if not lampo or mano.da_dire(String(m.b)):          # le ali e il tasto che brucia bastano: il nome si dice le prime volte
+						hud.avvisa(String(b.name))
+					lotta.acceso(lampo)
 
 
 func _su_cd(m: Dictionary) -> void:
@@ -1184,7 +1317,10 @@ func _su_gain(m: Dictionary) -> void:
 		creature.monete()
 	if m.has("item"):
 		var rar: Dictionary = Dati.gioco.RARITIES[clampi(int(m.get("r", 0)), 0, 4)]
-		var testo := "Hai raccolto: %s" % m.item
+		var anima := Anime.di(m)
+		var testo := "Hai raccolto: %s" % (m.item if anima.is_empty() else "%s (%s)" % [anima.nome, m.item])
+		if not anima.is_empty():
+			_annuncia_arma(anima, "arma leggendaria")
 		if int(m.get("up", 0)) > 0:
 			testo += " +%d" % int(m.up)
 		if int(m.get("n", 1)) > 1:
@@ -1195,6 +1331,13 @@ func _su_gain(m: Dictionary) -> void:
 		var rr := IconeOggetti.rarita(id_ogg, m) if id_ogg != "" else int(m.get("r", 0))
 		hud.riga_chat_oggetto(testo, IconeOggetti.colore_rarita(rr), id_ogg, rr, int(m.get("up", 0)))
 		creature.raccolto(rr)
+
+
+## Il nome di un'arma leggendaria in grande, e che cosa cambia.
+func _annuncia_arma(a: Dictionary, sennò := "") -> void:
+	var sk := String(Dati.SKILLS[a.tec].name)
+	hud.momenti.arma(String(a.nome), "Cambia: %s" % sk if Anime.ascolta(a, classe, io.get("via")) else (Anime.a_chi(a, self) if sennò == "" else sennò))
+	Suoni.addosso("bottino_grado4", 0.0, 0.9)
 
 
 ## Effetti che ho messo io su un bersaglio (il server li comunica con `dot`): servono per i riquadri e le targhette.
@@ -2003,6 +2146,7 @@ func _corre(dt: float) -> void:
 	var pieno: bool = int(io.get("co", 0)) == 1 and me.velocita > 2.0
 	_apre = lerpf(_apre, 1.0 if pieno else 0.0, 1.0 - exp(-dt * 3.0))
 	cam.fov = 60.0 + 4.0 * _apre + 5.0 * smoothstep(0.0, 1.0, _spinta)
+	mano.visuale(cam)
 	if not pieno or me.sella > 0:
 		_orma = Vector3.INF
 		return

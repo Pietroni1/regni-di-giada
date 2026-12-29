@@ -116,6 +116,13 @@ class ATerra:
 			t.tween_callback(func() -> void: f.visible = true)
 			t.tween_property(f, "position", qui, 0.18)
 
+	## Quante ce ne sono piantate adesso.
+	func quante() -> int:
+		var n := 0
+		for id in gruppi:
+			n += (gruppi[id].nodo as Node).get_child_count()
+		return n
+
 	func togli(id: int) -> void:
 		if gruppi.has(id):
 			(gruppi[id].nodo as Node3D).queue_free()

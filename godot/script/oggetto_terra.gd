@@ -150,7 +150,7 @@ static func nome_di(info: Dictionary) -> String:
 	var n := int(info.get("n", 1)) if info.get("n") != null else 1
 	if i == "tael":
 		return "%d tael" % n
-	var t := String(Dati.ITEMS.get(i, {}).get("name", "Oggetto"))
+	var t := String(Anime.di(info).get("nome", Dati.ITEMS.get(i, {}).get("name", "Oggetto")))          # un'arma leggendaria si presenta col nome suo
 	if int(info.get("up", 0)) > 0:
 		t += " +%d" % int(info.up)
 	if n > 1:

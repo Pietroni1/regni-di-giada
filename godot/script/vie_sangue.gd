@@ -116,6 +116,10 @@ static func _testa_vola(fx: Effetti, p: Vector3, chi: Entita, k: int) -> void:
 	fx.bagliore(p, SANGUE, 2.6, 0.18)
 	for i in range(3):                                    # il fiotto dal collo
 		fx._dopo(0.09 * i, fx.scintille.bind(p, SANGUE.darkened(0.15 * i), 12, 4.5, 0.6, -13.0, 0.17))
+	for i in range(3):
+		fx._dopo(0.18 + 0.07 * i + 0.03 * k, TecnicheMorte.raccoglie.bind(fx, p + SU * 0.2 * i, chi))
+	if Anime.rotolano(chi):                               # con «Una Tira l'Altra» la testa rotola via per conto suo (anime.gd)
+		return
 	var m := TecnicheMorte.osso_vivo(SANGUE, 3.6)
 	var n := TecnicheMorte.pezzo(fx, "teschio", m, Transform3D(Basis.IDENTITY, p), Vector3.ONE * 1.55)
 	var a := randf() * TAU
@@ -126,8 +130,6 @@ static func _testa_vola(fx: Effetti, p: Vector3, chi: Entita, k: int) -> void:
 		n.global_position = p.lerp(giu, u) + SU * sin(u * PI) * 1.8
 		n.rotation = giro * u, 0.0, 1.0, 0.6)
 	TecnicheMorte.si_disfa(n, m, 0.75, 0.45)
-	for i in range(3):
-		fx._dopo(0.18 + 0.07 * i + 0.03 * k, TecnicheMorte.raccoglie.bind(fx, p + SU * 0.2 * i, chi))
 
 
 ## Covone di Catene: una catena per nemico parte in ogni direzione, lo prende e se lo porta ai piedi; poi si chiudono tutte attorno.

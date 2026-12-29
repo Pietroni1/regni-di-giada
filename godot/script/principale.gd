@@ -739,6 +739,48 @@ func _passo_del_giro(cosa: String, resto: String) -> bool:
 	return true
 
 
+## Copione `combatti secondi`: gioca da sé, come farebbe chi ha preso la mano: colpi base, il finale quando è preparato, i lampi, le mosse appena sono pronte, il nemico più vicino. Per i filmati.
+func _combatti(secondi: float, fermo := false) -> void:
+	var fino: float = gioco.ora() + secondi * 1000.0
+	var T := {}                                    # posto nella barra → tecnica (shared/data.js, `posto`)
+	for sid: String in Dati.SKILLS:
+		var q: Dictionary = Dati.SKILLS[sid]
+		if String(q.get("cls", "")) == gioco.classe and q.has("posto") and not q.get("mount", false) and Dati.della_via(q, gioco.io.get("via")) and gioco.livello_tecnica(sid) > 0:
+			T[String(q.posto)] = sid
+	var via := String(gioco.io.get("via", "")) if gioco.io.get("via") != null else ""
+	var pronta := func(sid: String) -> bool:
+		return sid != "" and float(gioco.ricariche.get(sid, {}).get("fine", 0.0)) <= gioco.ora() and gioco.costo(Dati.SKILLS[sid]) <= float(gioco.io.get("res", 0))
+	while gioco != null and gioco.ora() < fino:
+		await get_tree().process_frame
+		if gioco.me == null or gioco.me.morto or not gioco.coda.is_empty() or gioco.gcd_fine - gioco.ora() > 40.0 or not gioco.lancio.is_empty():
+			continue
+		if not gioco.ostile(gioco.bersaglio) or gioco.bersaglio.morto:
+			gioco.bersaglio = gioco.ostile_vicino()
+		var b: Entita = gioco.bersaglio
+		if b == null:
+			continue
+		if fermo and Vector2(b.x - gioco.me.x, b.z - gioco.me.z).length() - b.raggio > maxf(9.0, float(gioco.io.get("range", 2.6))):
+			gioco.bersaglio = null                     # troppo lontano: ci pensa quando arriva
+			continue
+		var vicini := 0
+		for e: Entita in gioco.ents.values():
+			if e.tipo == "m" and not e.morto and gioco.ostile(e) and Vector2(e.x - b.x, e.z - b.z).length() < 5.0:
+				vicini += 1
+		var sua := String(Anime.impugnata(gioco).get("tec", ""))          # la tecnica che l'arma leggendaria cambia, appena è pronta
+		var fin := String(T.get("finale", ""))
+		var quanto: int = gioco.mano.preparato(b)
+		if sua != "" and not sua in [fin, T.get("colpo", ""), T.get("area", "")] and pronta.call(sua):
+			gioco.usa_tecnica(sua)
+			await get_tree().create_timer(0.3).timeout
+		elif via == "ossario" and T.has("mossa") and quanto < 4 and int(gioco.io.get("pts", 0)) >= 2 and pronta.call("evoca_servi"):
+			gioco.usa_tecnica("evoca_servi")
+		elif fin != "" and pronta.call(fin) and (gioco.mano.accende(fin) or (quanto >= (3 if vicini >= 3 else 5) and via != "trapasso") or (via == "trapasso" and gioco.me.hp < gioco.me.mhp * 0.6)):
+			gioco.usa_tecnica(fin)
+		else:
+			gioco.usa_tecnica(String(T.get("area" if vicini >= 3 and pronta.call(String(T.get("area", ""))) else "colpo", "")))
+		await get_tree().create_timer(0.08).timeout          # la risposta del server: sennò la stessa tecnica parte due volte
+
+
 ## Copione: chi fa i disegni. Per famiglia (la classe con uno script più vicina e il nome della parte): quanti oggetti, quante superfici disegnate, quante di quelle
 ## fanno ombra entro la distanza delle ombre, quanti triangoli a pieno dettaglio. Conta quello che è nel cono della telecamera e dentro la sua distanza di vista
 ## (per l'ombra, anche quello che sta alle spalle): una stima per difetto, ma i rapporti fra le famiglie sono quelli veri.
@@ -913,6 +955,8 @@ func _voce_del_copione(v: String) -> void:
 		"nastro":      # nastro nome … nastro: quello che si sente fra i due, in nome.wav nella cartella delle foto (vale anche con CIECO=1)
 			Suoni.registra(String(_arg.get("foto", ".")).path_join(p[1] + ".wav") if p.size() > 1 else "")
 		"tecnica": gioco.usa_tecnica(p[1])
+		"combatti": await _combatti(float(p[1]) if p.size() > 1 else 6.0, "fermo" in p)          # combatti [secondi] [fermo]: combatte da sé; `fermo` aspetta chi arriva invece di corrergli incontro
+		"combatti_via": _combatti(float(p[1]) if p.size() > 1 else 6.0, "fermo" in p)                    # … senza fermare il copione: intanto si fotografa o si riprende
 		"premi", "mouse":
 			# premi codice [maiusc] [ctrl] [alt]  ·  mouse indice [maiusc]…: un comando vero, come dalla tastiera o dal mouse
 			var evento: InputEventWithModifiers
@@ -1032,6 +1076,22 @@ func _voce_del_copione(v: String) -> void:
 			gioco.hud.finestre.scelta = int(p[1])
 			gioco.hud.finestre.aggiorna()
 		"potenzia": gioco.hud.finestre._potenzia(false)
+		"travasa":
+			# travasa: alla fucina aperta, l'anima della seconda arma leggendaria della borsa nella prima, coi pulsanti veri; nel registro com'erano e come sono
+			var fuc: Fucina = gioco.hud.finestre.fabbro
+			var due: Array = range(gioco.inv.get("inv", []).size()).filter(func(i: int) -> bool: return not Anime.di(gioco.inv.inv[i]).is_empty())
+			if due.size() < 2 or not fuc.visible:
+				printerr("travasa: servono la fucina aperta e due armi leggendarie nella borsa")
+				return
+			gioco.hud.finestre.scelta = due[0]
+			fuc._altra_i = due[1]
+			gioco.hud.finestre.aggiorna()
+			print("TRAVASO prima: %s | %s | %s" % [Oggetti.nome(gioco.inv.inv[due[0]]), Oggetti.nome(gioco.inv.inv[due[1]]), fuc._detta.text])
+			for _volta in range(2):          # il pulsante chiede conferma
+				await _attendi(0.3)
+				fuc._travasa.pressed.emit()
+			await _attendi(1.0)
+			print("TRAVASO dopo: %s | %s | %s" % [Oggetti.nome(gioco.inv.inv[due[0]]), gioco.inv.inv[due[1]], fuc._esito.text])
 		"usa":
 			# fra più copie dello stesso oggetto si usa quella più potenziata
 			var lista: Array = gioco.inv.get("inv", [])
@@ -1114,6 +1174,8 @@ func _voce_del_copione(v: String) -> void:
 			gioco.cambia_stile()
 		"vedi":    # con --cieco=1: da qui in poi si disegna
 			RenderingServer.render_loop_enabled = true
+		"buio":    # da qui a `vedi` non si disegna: fra una ripresa e l'altra si prepara la scena in un attimo
+			RenderingServer.render_loop_enabled = false
 		"antico":  # il tasto F8: la Cripta com'è oggi, antica, come nel 1997
 			gioco.cambia_antico()
 		"prova_tp":

@@ -17,7 +17,7 @@ float rumore(vec2 p) {
 }
 
 void fragment() {
-	float v = UV.y;
+	float v = clamp(UV.y, 0.0, 1.0);          // (vedi fx_scia: mai pow di un numero negativo)
 	float largo = mix(1.0, 0.12, pow(v, 0.7));
 	float x = abs(UV.x - 0.5) * 2.0 / largo;
 	float corpo = pow(clamp(1.0 - x, 0.0, 1.0), 1.6);

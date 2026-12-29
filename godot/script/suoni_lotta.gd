@@ -270,14 +270,18 @@ func arrivo(sk: String, s: Entita, d: Entita) -> float:
 func aspetta(sk: String, s: Entita) -> float:
 	if s == null or s.corpo == null:
 		return 0.0
+	return s.corpo.ritardo(sk, arrivo_nudo(sk, s))
+
+
+## Quando arriva il colpo contando da quando comincia la regia, senza il gesto che la precede né il volo.
+static func arrivo_nudo(sk: String, s: Entita) -> float:
 	var a := _voce_arrivo(sk, s)
-	return s.corpo.ritardo(sk, float(a[0]) if not a.is_empty() else SENZA_ARRIVO)
+	return float(a[0]) if not a.is_empty() else SENZA_ARRIVO
 
 
 ## Fra quanti secondi l'arma arriva, contando da adesso che il gesto parte.
 func segno_di(sk: String, s: Entita) -> float:
-	var a := _voce_arrivo(sk, s)
-	return aspetta(sk, s) + (float(a[0]) if not a.is_empty() else SENZA_ARRIVO)
+	return aspetta(sk, s) + arrivo_nudo(sk, s)
 
 
 static func _voce_arrivo(sk: String, s: Entita) -> Array:
@@ -607,6 +611,60 @@ func pozza(punto: Vector3) -> void:
 	Suoni.qui("fiamma", punto, -3.0, 0.9)
 
 
-## Un effetto che si accende da sé (Risonanza, prossimo colpo istantaneo…): un tocco di cristallo.
-func acceso() -> void:
-	Suoni.addosso("stelle", -5.0, 1.2, 1)
+## Un effetto che si accende da sé (Risonanza, prossimo colpo istantaneo…): un tocco di cristallo. Il lampo della Via (`pieno`) ha sotto anche la carica: si deve sentire
+## senza guardare la barra.
+func acceso(pieno := false) -> void:
+	Suoni.addosso("stelle", -3.0 if pieno else -5.0, 1.2, 2 if pieno else 1)
+	if pieno:
+		Suoni.addosso("carica", -8.0, 1.5, 2)
+
+
+# ------------------------------------------------------------------ la mano (mano.gd, scoppi.gd)
+## Chi cade carico scoppia: [suono, dB, intonazione], e sotto un secondo strato.
+const SCOPPI := {
+	"statica": [["tuono_colpo", -3.5, 0.86], ["scossa", -6.0, 0.80]],
+	"marchio": [["marchio_scoppia", -1.0, 0.82], ["ombra_lama", -6.0, 0.75]],
+	"sangue": [["terra_ossa", -4.0, 0.72], ["sangue_cura", -4.0, 0.60]],
+}
+
+
+func scoppio(chi: Entita, dove: Vector3, tipo: String) -> void:
+	if not _primi(chi, "scoppio", 3):          # dieci insieme sono rumore
+		return
+	for v: Array in SCOPPI.get(tipo, SCOPPI.statica):
+		_suona(v[0], chi == _me(), dove, float(v[1]), float(v[2]) * randf_range(0.93, 1.05), 3, 0.0)
+
+
+## Al più `quanti` uguali in un quarto di secondo.
+func _primi(chi: Entita, che: String, quanti: int) -> bool:
+	if chi == null:
+		return false
+	var k := "%d %s" % [chi.id, che]
+	var ora := Gesti.ora()
+	var era: Array = _presi.get(k, [0, 0])
+	if ora - int(era[0]) > 250:
+		era = [ora, 0]
+	era[1] = int(era[1]) + 1
+	_presi[k] = era
+	return int(era[1]) <= quanti
+
+
+## Il lampo è stato usato: le ali partono.
+func lampo_preso(chi: Entita) -> void:
+	_suona("carica", chi == _me(), _io(chi), -4.0, 1.3, 2, 0.0)
+
+
+## Il colpo finale non era pronto: il ferro rimbalza, sordo.
+func a_vuoto_finale(chi: Entita, dove: Vector3) -> void:
+	_suona("parata", chi == _me(), dove, -3.0, 0.62, 2, 0.0)
+	_suona("aura_spenta", chi == _me(), _io(chi), -6.0, 0.8, 1, 0.0)
+
+
+## Un lume raccolto: di vita o di risorsa.
+func lume(vita: bool) -> void:
+	Suoni.addosso("cura" if vita else "stelle", -10.0, 1.35 if vita else 0.95, 1)
+
+
+## Un colpo grosso l'ha preso in pieno: tutto si ferma.
+func barcolla(chi: Entita) -> void:
+	_suona("barcolla", chi == _me(), _io(chi), 0.0, 1.0, 3, 0.0)

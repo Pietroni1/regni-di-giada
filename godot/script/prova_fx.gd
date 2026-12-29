@@ -12,6 +12,7 @@ extends Node3D
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
 ## `bottino@spada_45.3.2+ginseng_g.0`: oggetti a terra (id.rarità.potenziamento), in file da `--colonne` a `--passo` metri. Con `--salta=1` balzano fuori dal bersaglio, con `--presi=2.5` dopo quei
 ## secondi li raccoglie chi gioca; senza, restano soli sull'erba e le figure si tolgono.
+## `anima@id` il potere di un'arma leggendaria · `scoppio@statica|marchio|sangue` chi cade carico · `ali@via` e `parte@via` il lampo di una Via (con --io=1).
 ## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
 
 const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
@@ -153,6 +154,12 @@ func _regia() -> void:
 			continue
 		if id == "unico":
 			await _unico(voce.get_slice("@", 1), tempi, cartella)
+			continue
+		if id == "anima":
+			await _anima(voce, tempi, cartella)
+			continue
+		if id in ["scoppio", "ali", "parte"]:
+			await _mano(voce, id, voce.get_slice("@", 1), tempi, cartella)
 			continue
 		if id in ["talismani", "onda", "livello"]:
 			await _mattone(id, float(voce.get_slice("@", 1)) if voce.contains("@") else 2.4, tempi, cartella)
@@ -313,7 +320,249 @@ func _avviso(voce: String, tempi: Array, cartella: String) -> void:
 	await get_tree().create_timer(maxf(1.6, ms / 1000.0 - prima + 1.6)).timeout
 
 
-## Uno scatto come lo manda il server: chi scatta arriva davanti al bersaglio (alle spalle, se ci si infila l'Ombra), o dieci metri più avanti.
+## `anima@id`: il potere di un'arma leggendaria, coi messaggi che manderebbe il server (server/anime.js). Con un terzo pezzo (`anima@luna@1.2+2.9`) gli istanti delle foto sono i suoi.
+func _anima(voce: String, tempi: Array, cartella: String) -> void:
+	var id := voce.get_slice("@", 1)
+	var A: Dictionary = Dati.gioco.ANIME.get(id, {})
+	if A.is_empty():
+		print("anima sconosciuta: ", id)
+		return
+	var su: Entita = _bersagli[0]
+	var altri: Array = _bersagli.slice(1)
+	var qui := Vector2(_io.x, _io.z)
+	var li := Vector2(su.x, su.z)
+	var verso := (li - qui).normalized()
+	var manda := func(quando: float, m: Dictionary) -> void:
+		m["s"] = _io.id
+		m["a"] = id
+		get_tree().create_timer(maxf(0.001, quando)).timeout.connect(func() -> void: Anime.succede(fx, m))
+	var tec := func(quando: float, sk: String, di_piu := {}) -> void:          # il gesto e l'effetto della tecnica che lo fa partire
+		get_tree().create_timer(maxf(0.001, quando)).timeout.connect(func() -> void:
+			var q: Dictionary = (Dati.SKILLS[sk] as Dictionary).duplicate()
+			_io.guarda(su)
+			_io.corpo.tecnica(sk, true)
+			var a_segno := SuoniLotta.arrivo_nudo(sk, _io)
+			var aspetta: float = _io.corpo.ritardo(sk, a_segno)
+			_io.colpo_fra = aspetta
+			_io.colpo_quando = Gesti.ora()
+			var m: Dictionary = {"sk": sk, "l": int(_arg.get("l", "10")), "x": li.x, "z": li.y}.merged(di_piu)
+			if String(q.get("type", "")) == "aoe_self":
+				m["x"] = _io.x
+				m["z"] = _io.z
+			get_tree().create_timer(maxf(0.001, aspetta)).timeout.connect(_lancia.bind(q, su, m, 0)))
+	var salta := func(tx: float, tz: float, sk: String, tp := false) -> void:          # uno scatto: la figura è già all'arrivo, la corsa la fa vedere Effetti
+		var m := {"fx": _io.x, "fz": _io.z, "tx": tx, "tz": tz}
+		if tp:
+			m["tp"] = 1
+		_io.x = tx
+		_io.z = tz
+		fx.scatto(_io, Dati.SKILLS[sk], m, 0.0)
+	var in_fila := func(quali: Array, prima: float, passo: float) -> Array:          # [id, ms] di chi si raggiunge uno dopo l'altro, a `passo` metri al secondo
+		var esce: Array = []
+		var da := su
+		var ms := prima
+		for e: Entita in quali:
+			ms += maxf(110.0, Vector2(e.x - da.x, e.z - da.z).length() / passo * 1000.0)
+			esce.append([e.id, int(ms)])
+			da = e
+		return esce
+	var ids := func(l: Array) -> Array: return l.map(func(e: Entita) -> int: return e.id)
+	var uno := {"d": su.id, "x": li.x, "z": li.y}
+	match id:
+		"passatuono":
+			var a := li + verso * 4.0
+			salta.call(a.x, a.y, "carica")
+			manda.call(0.0, {"x": qui.x, "z": qui.y, "x2": a.x, "z2": a.y, "su": ids.call(_bersagli), "ms": A.fra})
+		"chiodo":
+			tec.call(0.0, "lama_tuono")
+			manda.call(0.0, uno.merged({"f": "pianta", "ms": 7000}))
+			for i in range(5):
+				tec.call(1.4 + i, "folgorata")
+				manda.call(1.4 + i, {"f": "saetta", "x": li.x, "z": li.y, "su": ids.call(_bersagli.slice(0, 3)), "ms": 340})
+		"frana":
+			tec.call(0.0, "frana", {"n": 5})
+			manda.call(0.0, uno.merged({"r": A.raggio, "ms": A.fra}))
+		"monte":
+			tec.call(0.0, "radici_monte")
+			manda.call(0.1, {"f": "cammina", "ms": 8000})
+			for i in range(5):
+				manda.call(0.9 + 0.55 * i, {"f": "passo", "x": qui.x, "z": qui.y, "r": A.raggio})
+		"mezzanotte":
+			var a := li + verso * (su.raggio + 1.1)
+			salta.call(a.x, a.y, "passo_ombra", true)
+			manda.call(0.0, {"f": "resta", "x": qui.x, "z": qui.y, "d": su.id, "ms": 6000})
+			for i in range(5):
+				tec.call(0.7 + i, "colpo_rapido")
+				manda.call(0.7 + i, {"f": "colpo", "d": su.id, "sk": "colpo_rapido", "ms": A.fra + 260})
+		"serpi":
+			tec.call(0.0, "taglio_finale")
+			manda.call(0.0, {"x": li.x, "z": li.y, "su": (altri.slice(0, 3) if not altri.is_empty() else [su, su]).map(func(e: Entita) -> Array: return [e.id, 580 + 90 * (e.id % 3) + int(Vector2(e.x, e.z).distance_to(li) * 100.0)])})
+		"airone":
+			var f := li + verso * 5.0
+			tec.call(0.0, "richiamo")
+			var giro: Array = in_fila.call(altri.slice(0, 4) if not altri.is_empty() else [su], float(A.fra), float(A.passo))
+			manda.call(0.0, {"x": f.x, "z": f.y, "su": giro, "fra": A.fra, "ms": int(giro[-1][1]) + 420})
+		"autunno":
+			tec.call(0.0, "pioggia_frecce")
+			var q: Array = []
+			for i in range(8):
+				var g := i * 2.39996 + 0.7
+				var r := 3.6 * sqrt((i + 0.5) / 8.0)
+				q.append([900 + i, li.x + cos(g) * r, li.y + sin(g) * r, 1])
+			ViaArco.a_terra(fx, _io.id, {"q": q, "fra": 900, "ms": 14000})
+			manda.call(0.02, {"f": "restano", "q": q, "fra": 900, "ms": 14000})
+			for i in range(8):
+				var c: Entita = _bersagli[i % _bersagli.size()]
+				manda.call(2.4 + 0.7 * i, {"f": "salta", "id": 900 + i, "x": q[i][1], "z": q[i][2], "d": c.id, "ms": A.fra + int(Vector2(c.x, c.z).distance_to(Vector2(q[i][1], q[i][2])) * 16.0)})
+		"testa":
+			tec.call(0.0, "decapitazione", {"a": [su.id]})
+			var teste: Array = [su] + altri.slice(2, 4)
+			var a_chi: Array = altri if not altri.is_empty() else [su]
+			var l: Array = []
+			for i in range(teste.size()):
+				var e: Entita = a_chi[i % a_chi.size()]
+				l.append([teste[i].x, teste[i].z, e.id, int(A.fra) + 110 * i + int(Vector2(e.x - teste[i].x, e.z - teste[i].z).length() / float(A.passo) * 1000.0)])
+			manda.call(0.0, {"su": l})
+		"covone":
+			tec.call(0.0, "sudario")
+			manda.call(0.0, {"f": "lega", "su": ids.call(_bersagli.slice(0, 6)), "ms": 8000})
+			for i in range(4):
+				tec.call(2.0 + i, "primo_taglio")
+				manda.call(2.35 + i, {"f": "tira", "d": su.id, "su": ids.call(altri)})
+		"corvi":
+			var a := li - verso * (su.raggio + 1.3)
+			salta.call(a.x, a.y, "balzo_corvo")
+			manda.call(0.0, {"f": "stormo", "d": su.id, "ms": 6000})
+			for i in range(9):
+				manda.call(0.9 + 0.52 * i, {"f": "becca", "d": su.id, "ms": 200})
+				if i % 4 == 3:
+					manda.call(1.1 + 0.52 * i, {"f": "porta", "d": su.id})
+		"luna":
+			for i in range(3):
+				tec.call(1.6 * i, "luna_sangue")
+				manda.call(1.6 * i, {"f": "sorge", "d": su.id, "fase": i + 1, "ms": 7000})
+			for i in range(6):
+				manda.call(1.1 + 1.1 * i, {"f": "luce", "x": li.x, "z": li.y, "r": A.raggio})
+		"gelo":
+			tec.call(0.0, "patto_sangue")
+			manda.call(0.45, {"f": "chiude", "d": _io.id})
+			manda.call(2.6, {"f": "rompe", "d": _io.id, "x": qui.x, "z": qui.y, "r": A.raggio, "ms": 140})
+		"fame":
+			tec.call(0.0, "fauci_tomba")
+			manda.call(0.0, uno.merged({"f": "apre", "r": A.raggio, "ms": 6000}))
+			for i in range(5):
+				manda.call(1.1 + i, {"f": "morde", "x": li.x, "z": li.y, "n": _bersagli.size()})
+			manda.call(2.4, {"f": "sputa", "x": li.x, "z": li.y})
+		"dado":
+			tec.call(0.0, "punta_osso")
+			var giro: Array = []
+			var ms := 430.0
+			var da := su
+			for e: Entita in altri.slice(0, 4) if not altri.is_empty() else [su]:
+				ms += float(A.ogni) + Vector2(e.x - da.x, e.z - da.z).length() * 12.0
+				giro.append([e.id, int(ms), [6, 3, 5, 2][giro.size()]])
+				da = e
+			manda.call(0.0, {"d": su.id, "su": giro})
+		"ciliegio":
+			manda.call(0.0, {"f": "fiorisce", "d": _io.id, "ms": 7000})
+			for i in range(4):
+				manda.call(1.4 + 0.6 * i, {"f": "petalo", "d": (_bersagli[i % _bersagli.size()] as Entita).id, "da": _io.id})
+		"osso":
+			tec.call(0.0, "gabbia_ossa")
+			manda.call(0.35, {"f": "chiude", "d": _io.id})
+			manda.call(2.6, {"f": "rompe", "d": _io.id, "x": qui.x, "z": qui.y, "r": A.raggio, "ms": 140})
+	await _scatti("anima-" + id, _tempi_di(voce, tempi), cartella)
+	Anime.spegni(_io.id)
+	await get_tree().create_timer(1.6).timeout
+	_io.x = qui.x
+	_io.z = qui.y
+
+
+## `scoppio@statica|marchio|sangue`: il primo bersaglio cade carico e scoppia · `ali@via`: il lampo della Via acceso · `parte@via`: e quando si preme il tasto (per tutti e due: --io=1).
+func _mano(voce: String, che: String, quale: String, tempi: Array, cartella: String) -> void:
+	var su: Entita = _bersagli[0]
+	if che == "scoppio":
+		for i in range(mini(3, _bersagli.size()) if _arg.has("fila") else 1):
+			var b: Entita = _bersagli[i]
+			fx._dopo(0.001 + 0.3 * i, func() -> void:
+				Scoppi.morto(fx, quale, b.global_position, b.alta(), 5 - i, float(Dati.gioco.MANO.scoppio[{"statica": "fulmine", "marchio": "pugnali", "sangue": "salasso"}[quale]].m), _io))
+	else:
+		var ali := AliLampo.new()
+		ali.gioco = _finto()
+		add_child(ali)
+		ali.accendi(true, quale)
+		if che == "parte":
+			await get_tree().create_timer(1.0).timeout
+			ali.accendi(false, quale)
+			AliLampo.parte(fx, _io, su, quale, 0.32)
+		_da_buttare = ali
+	await _scatti("%s-%s" % [che, quale], _tempi_di(voce, tempi), cartella)
+	if is_instance_valid(_da_buttare):
+		_da_buttare.queue_free()
+	await get_tree().create_timer(1.2).timeout
+
+
+var _da_buttare: Node
+
+
+## Quello che le ali chiedono a Gioco.
+class Finto:
+	extends Node
+	var me: Entita
+	var cam: Camera3D
+	var fx: Effetti
+
+
+func _finto() -> Finto:
+	var f := Finto.new()
+	f.me = _io
+	f.cam = _cam
+	f.fx = fx
+	add_child(f)
+	return f
+
+
+## Gli istanti di una voce sola, se li dice lei: `anima@luna@1.2+2.9+4.5`.
+func _tempi_di(voce: String, tempi: Array) -> Array:
+	return Array(voce.get_slice("@", 2).split("+")).map(func(t: String) -> float: return float(t)) if voce.count("@") > 1 else tempi
+
+
+## Le foto agli istanti dati, in secondi da adesso.
+func _scatti(nome: String, tempi: Array, cartella: String) -> void:
+	if _arg.has("film"):
+		await get_tree().create_timer(float(_arg.get("film", "2.5"))).timeout
+		return
+	var prima := 0.0
+	for t: float in tempi:
+		if t < 0.0:
+			continue
+		await _attendi(maxf(0.001, t - prima))
+		prima = t
+		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, nome, int(round(t * 1000.0))])
+		print("foto: %s_%04d" % [nome, int(round(t * 1000.0))])
+		if _arg.has("elenco"):          # che cosa c'è in scena, per capire di chi è una cosa che non si riconosce
+			for q in fx.get_children() + get_children():
+				if q is Node3D:
+					print("   %s %s %s" % [q.name, q.get_class(), (q as Node3D).global_position.snapped(Vector3.ONE * 0.1)])
+	RenderingServer.render_loop_enabled = false          # chi chiama aspetta che finisca tutto: non serve disegnarlo
+	await get_tree().create_timer(2.0).timeout
+	RenderingServer.render_loop_enabled = true
+
+
+## Aspetta senza disegnare, e riaccende il disegno per gli ultimi fotogrammi: senza scheda video disegnare è quasi tutto il tempo che ci si mette.
+## Vale solo con --fixed-fps, e finché le particelle sono quelle calcolate dal processore (CPUParticles3D).
+func _attendi(sec: float) -> void:
+	var ultimi := 5.0 / Engine.get_frames_per_second() if Engine.get_frames_per_second() > 1.0 else 0.17
+	ultimi = clampf(ultimi, 0.05, 0.17)
+	if sec > ultimi + 0.05:
+		RenderingServer.render_loop_enabled = false
+		await get_tree().create_timer(sec - ultimi).timeout
+		RenderingServer.render_loop_enabled = true
+		sec = ultimi
+	await get_tree().create_timer(sec).timeout
+	await RenderingServer.frame_post_draw
+
+
 func _corri(sk: Dictionary, su: Entita, m: Dictionary, aspetta: float) -> void:
 	var qui := Vector2(_io.x, _io.z)
 	var verso := (Vector2(su.x, su.z) - qui).normalized() if su != null and su != _io else Vector2(sin(_io.r), cos(_io.r))

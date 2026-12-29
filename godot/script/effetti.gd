@@ -1533,6 +1533,14 @@ func esplosione_marchi(su: Entita, n: int) -> void:
 	_dopo(t0, scuoti.bind(0.2 + 0.1 * k))
 
 
+## Una botta l'ha preso in pieno: polvere e sassi sotto il piede che scivola.
+func barcolla(chi: Entita) -> void:
+	if chi == null:
+		return
+	polvere(chi.global_position + Vector3(0, 0.05, 0), 0.75, 9)
+	schegge(chi.global_position + Vector3(0, 0.1, 0), 4, 2.4)
+
+
 ## Guizzo d'ombra da un punto a un altro: una fila di sbuffi di fumo scuro e scintille viola (una copia che attraversa).
 func _guizzo(da: Vector3, a: Vector3, scuro: Color, viola: Color) -> void:
 	var n := clampi(int((a - da).length() / 0.9), 3, 7)
