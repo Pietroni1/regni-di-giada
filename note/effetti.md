@@ -184,7 +184,7 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
 Un effetto fatto di un quadrato si tradisce dove finisce di netto. A occhio, in un fotogramma buio, si nota appena; **si vede sottraendo due fotogrammi** (prima e durante) e moltiplicando per quattro: è così che si sono trovati
 questi due, e conviene rifarlo con ogni effetto nuovo.
 - **I bagliori** (`Effetti.bagliore`, un'ottantina di posti) sono quadrati in piedi, e il pavimento li tagliava: una riga dritta sotto ogni scoppio, un riquadro quando ne scoppiano dieci. Adesso `fx_bagliore.gdshader` sa la
-  quota del suolo sotto il centro e sfuma prima di toccarlo; il centro resta sempre pieno, sennò uno scoppio raso terra si spegnerebbe. È fra i `FUORI` di `antico.gd`: a quadretti era brutto. Chi fa un alone grande con
+  quota del suolo sotto il centro e sfuma prima di toccarlo; il centro resta sempre pieno, sennò uno scoppio raso terra si spegnerebbe. È fra i `FUORI` di `antico.gd`, così resta liscio com'era (prima usava un materiale di Godot, che il traduttore non tocca). Chi fa un alone grande con
   `TecnicheDestriero._lume` ha lo stesso difetto: per i colpi si usa `bagliore`.
 - **Gli artigli d'ombra** (`taglio_ombra`) finivano con un taglio dritto, come un pezzo di carta: verso la punta la lama si stringe sul filo (`stretta` in `fx_ombra`, `artiglio` in `fx_fendente`, che per le spade resta a zero).
 
