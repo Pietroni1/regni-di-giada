@@ -77,7 +77,11 @@ b.ws.close();
 
 // ogni pulsante del pannello
 const testo = fs.readFileSync(path.join(RADICE, 'godot/script/pannello_prova.gd'), 'utf8').split('const PAGINE')[1].split('const PORTANO')[0];
-const pulsanti = [...testo.matchAll(/\["([^"]+)", "(\/[^"]+)"\]/g)].map((m) => [m[1], m[2]]);
+// … più quelli della pagina delle armi leggendarie, che il pannello compone da sé (`_anime`): i suoi pulsanti, e un'arma per ognuna della classe
+const { ANIME } = await import('../../shared/anime.js');
+const anime = fs.readFileSync(path.join(RADICE, 'godot/script/pannello_prova.gd'), 'utf8').split('func _anime()')[1].split('\nfunc ')[0];
+const pulsanti = [...(testo + anime).matchAll(/\["([^"]+)", "(\/[^"]+)"\]/g)].map((m) => [m[1], m[2]])
+  .concat(Object.values(ANIME).filter((q) => q.cls === 'lama').map((q) => [q.nome, `/anima ${q.id}`]));
 verifica('il pannello ha i suoi pulsanti', pulsanti.length > 90, `${pulsanti.length}`);
 const ROTTO = /sconosciut|inesistente|Uso:|non trovat|Nessun mostro|Nessuno con|Nessun boss|disponibili:|Boss: |Prove: |Serve il livello|Destinazione|Zone:|Tempi:/i;
 await a.di('/immortale'); await a.di('/invisibile');

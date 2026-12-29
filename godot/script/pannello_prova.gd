@@ -212,7 +212,7 @@ func _mostra(i: int) -> void:
 ## Ogni arma leggendaria della classe: chi è, che cosa cambia, e un clic per averla in mano con qualcuno da colpire.
 func _anime() -> Array:
 	var voci := [["Un'arma, un'anima", "Ogni arma leggendaria ha un nome suo e cambia una tecnica: il suo tasto ha l'orlo arancio. Qui si impugna quella che si vuole provare (se serve cambia anche la Via). Dal fabbro un'anima si travasa in un'altra arma.",
-			[["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Un branco", "/spawn soldato_terracotta 8 3"], ["Non posso cadere", "/immortale"], ["Segna tutti", "/segni"], ["Tecniche pronte", "/ricarica"], ["Via tutti", "/sgombra"], ["Senza anima", "/anima nessuna"], ["Travaso dal fabbro", "/anima borsa;/presso fabbro"]]]]
+			[["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Un branco", "/spawn soldato_terracotta 8 3"], ["Non posso cadere", "/immortale"], ["Tacche piene", "/pieno;/risorsa"], ["Tecniche pronte", "/ricarica"], ["Via tutti", "/sgombra"], ["Senza anima", "/anima nessuna"], ["Travaso dal fabbro", "/anima borsa;/presso fabbro"]]]]
 	for id: String in Dati.gioco.ANIME:
 		var a: Dictionary = Dati.gioco.ANIME[id]
 		if String(a.cls) == gioco.classe:
