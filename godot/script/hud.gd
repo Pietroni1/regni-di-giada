@@ -209,8 +209,8 @@ func avvisa(testo: String, errore := false) -> void:
 		momenti.annuncia(testo)
 
 
-func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := "") -> void:
-	targhette.numero(pos, testo, colore, grande, chi)
+func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := "", tanti := "") -> void:
+	targhette.numero(pos, testo, colore, grande, chi, tanti)
 
 
 ## Il totale di una catena di scoppi (mano.gd).

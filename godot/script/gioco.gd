@@ -764,7 +764,7 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 		elif anima:                                  # arrivano a raffica (i corvi, la luce della luna, chi è legato): un totale che cresce
 			insieme = "anima%d" % id
 		if int(m.get("mz", 0)) == 1:          # una testa che cade: il numero vero sarebbe solo la vita che gli restava
-			hud.numero(dove + Vector3(0, 0.5, 0), "DECAPITATO", Color(1.0, 0.18, 0.12), 1.35 if mio else 0.9, "testa%d" % id)
+			hud.numero(dove + Vector3(0, 0.5, 0), "DECAPITATO", Color(1.0, 0.18, 0.12), 1.35 if mio else 0.9, "teste%d" % int(m.get("s", 0)), "DECAPITATI ×%d")
 		elif mio and scoppiato and d != me:          # la catena: un totale solo per tutto il branco
 			mano.di_catena(dove, v)
 		else:

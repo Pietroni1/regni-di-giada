@@ -20,14 +20,20 @@ func _init() -> void:
 
 
 ## `chi` non vuoto: i colpi della stessa specie arrivati quasi insieme (quelli subiti da un branco, il veleno, i compagni) fanno un
-## numero solo che cresce, invece di una pioggia di cifre piccole.
-func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := "") -> void:
+## numero solo che cresce, invece di una pioggia di cifre piccole. `tanti`: lo stesso per una parola, «DECAPITATI ×%d».
+func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := "", tanti := "") -> void:
 	if not Impostazioni.numeri_danno:
 		return
 	var nudo := testo.trim_suffix("!")
 	if chi != "":
 		for n in numeri:
 			if n.get("chi", "") == chi and n.eta < 0.55:
+				if tanti != "":          # una parola detta di più insieme: una sola, col numero («DECAPITATI ×3»), ferma dove è nata
+					n.v = int(n.v) + 1
+					n.t = tanti % n.v
+					n.l = Pezzi.larga(n.t, n.m, Stile.titoli())
+					n.eta = minf(n.eta, 0.09)
+					return
 				if nudo.is_valid_int() and not nudo.begins_with("+"):
 					n.v += int(nudo)
 					n.t = Pezzi.migliaia(n.v)
@@ -54,7 +60,7 @@ func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := ""
 			a = maxf(a, float(n.lato) + float(n.l) * 0.5)
 			primo = false
 	var lato := 0.0 if primo else (a + l * 0.5 + 9.0 if a <= -da else da - l * 0.5 - 9.0)
-	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": l, "chi": chi, "v": int(nudo) if nudo.is_valid_int() else 0, "lato": lato, "fila": fila, "su": fila * 34.0})
+	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": l, "chi": chi, "v": int(nudo) if nudo.is_valid_int() else (1 if tanti != "" else 0), "lato": lato, "fila": fila, "su": fila * 34.0})
 	if numeri.size() > 60:
 		numeri.pop_front()
 
