@@ -59,7 +59,8 @@ buona e media dal 92 al 98%, come nella versione senza questo strato; scarsa 18%
 veloce e fluido, se no può essere impacciato». Sui branchi la differenza è più piccola apposta: lì diverte vederli saltare.
 
 **In otto, una per Via** (`node tools/sim/otto.mjs`, tredici secondi; danni al secondo a testa, livello 52, branchi da quindici e un boss vero). In gruppo i nemici cadono per mano di tutti, e chi vive di chi cade guadagna
-di più: i Pugnali +41% sui branchi, ma partivano fra gli ultimi. Le sette Vie che fanno danno sono più vicine fra loro di prima.
+di più: i Pugnali +41% sui branchi, ma partivano fra gli ultimi. Fra la Via più forte e la più debole (senza chi cura) c'era un divario del 46%: con la mano resta quello (48%), con le armi leggendarie scende al 30%.
+L'Ossario era ed è l'ultimo sui branchi grossi: quando tutti colpiscono, cadono prima che i suoi scheletri servano.
 
 | | branchi: prima → la mano → con le armi leggendarie | boss: prima → la mano → con le armi |
 |---|---|---|
@@ -71,7 +72,6 @@ di più: i Pugnali +41% sui branchi, ma partivano fra gli ultimi. Le sette Vie c
 | Salasso | 3960 → 4640 → 5330 | 1980 → 1980 → 2100 |
 | Ossario | 3810 → 3910 → 5020 | 2280 → 2440 → 2480 |
 | Trapasso (chi cura) | 2250 → 1920 → 1870 | 1550 → 1480 → 1500 |
-
 
 ## Provarla
 - In gioco: «Prova tutto» (G) → «La mano». GM: `/pieno` (il finale pronto, i nemici attorno carichi, feriti o maturi), `/lampo`, `/slancio 5`, `/barcolla`, `/sgombra`.
