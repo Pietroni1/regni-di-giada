@@ -240,7 +240,8 @@ async function provaClasse(cls, C) {
   await attesa(500);
 }
 
-const DURO = Object.entries(MOBS).filter(([, d]) => !d.boss && !d.stone && !d.dummy && !d.mecc && !d.cast && !d.waves).sort((a, b) => b[1].hp - a[1].hp)[0][0];
+// quello con più vita, ma non le creature dei raid: il Doppio di Omote inseguiva chi cavalca per tutto il prato, e una volta su due lo ammazzava prima della fine
+const DURO = Object.entries(MOBS).filter(([, d]) => !d.boss && !d.stone && !d.dummy && !d.mecc && !d.cast && !d.waves && !d.incursione).sort((a, b) => b[1].hp - a[1].hp)[0][0];
 async function mostroVero(b, x, z) {
   const m = await b.piazza(DURO, x, z);
   await b.cmd('/heal', 50);

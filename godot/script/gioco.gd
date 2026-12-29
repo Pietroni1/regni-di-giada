@@ -808,7 +808,7 @@ func _marchi(m: Dictionary) -> void:
 	if boom > 0:
 		fx.esplosione_marchi(d, boom)
 		if s == me:
-			hud.numero(_sopra(d) + Vector3(0, 0.6, 0), "ESECUZIONE  ✦×%d" % boom, Color(1.0, 0.3, 0.4), 1.0 + 0.12 * boom)
+			hud.numero(_sopra(d) + Vector3(0, 0.6, 0), "ESECUZIONE  ✦×%d" % boom, Color(1.0, 0.3, 0.4), 1.0 + 0.12 * boom, "esecuzioni", "ESECUZIONI ×%d")
 			_fermo_immagine = maxf(_fermo_immagine, 0.05 + 0.025 * boom)
 
 
@@ -1052,7 +1052,7 @@ func _su_fx(m: Dictionary) -> void:
 				hud.numero(me.testa() + Vector3(0, 0.4, 0), "Flusso spezzato", Color(0.75, 0.6, 0.95), 0.9)
 		"post":
 			if d != null:
-				hud.numero(_sopra(d) + Vector3(0, 0.5, 0), "SQUILIBRATO", Color(1.0, 0.85, 0.3), 1.5)
+				hud.numero(_sopra(d) + Vector3(0, 0.5, 0), "SQUILIBRATO", Color(1.0, 0.85, 0.3), 1.5, "squilibrati", "SQUILIBRATI ×%d")
 				if incursione != null and d.corpo != null and d.corpo.has_meta("colosso"):
 					incursione._su_gesto({"g": "barcolla", "ms": float(m.get("ms", 4000))})      # un Esattore non si inginocchia: barcolla
 				else:
