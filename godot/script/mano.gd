@@ -21,6 +21,7 @@ const TINTE := {
 var gioco                                 # Gioco
 var lampo := ""                           # l'effetto che tiene acceso un tasto (BUFFS con `lampo`), "" = nessuno
 var storto := 0.0                         # 1 nell'istante di un colpo a vuoto o di una botta, poi svanisce
+var ultimo := -1e9                        # quando si è dato o preso l'ultimo colpo (ms): finché si combatte certe scritte stanno zitte (targhette.gd)
 var lumi: LumiCaduti
 var ali: AliLampo
 var _in_fila := 0                         # quanti ne sono scoppiati uno dietro l'altro

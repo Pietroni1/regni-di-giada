@@ -859,6 +859,8 @@ func _su_fx(m: Dictionary) -> void:
 	match String(m.get("k", "")):
 		"hit":
 			if d != null:
+				if (s == me or d == me) and mano != null:
+					mano.ultimo = ora()
 				if s == me and d.tipo == "m":
 					in_lotta[d.id] = ora()
 				elif d == me and s != null and s.tipo == "m":

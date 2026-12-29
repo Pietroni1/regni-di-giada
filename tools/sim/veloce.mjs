@@ -120,7 +120,7 @@ function prova(via, modo) {
       if (R.distanza < 3 && d > R.distanza + 0.8) { p.x += (primo.x - p.x) / d * Math.min(passo, d); p.z += (primo.z - p.z) / d * Math.min(passo, d); }
     }
     if (boss && Math.hypot(p.x - casa.x, p.z - casa.z) > 0.5) { p.x = casa.x; p.z = casa.z; }
-    m.giri++; m.sommaVita += p.hp / p.maxHp; m.minVita = Math.min(m.minVita, p.hp / p.maxHp);
+    m.giri++; m.pieno = (m.pieno || 0) + (p.slancio >= 5 ? 1 : 0); m.sommaVita += p.hp / p.maxHp; m.minVita = Math.min(m.minVita, p.hp / p.maxHp);
     if (p.hp <= 1.5) { m.morti++; p.hp = p.maxHp * 0.6; }
     const S = vede(p, primo, adesso);
     if (!p.casting && adesso >= p.nextAttack) mondo.onAttack(p, primo.id);
@@ -195,7 +195,7 @@ for (const modo of MODI) {
     const per = {}; for (const x of r) for (const [k, v] of Object.entries(x.per)) per[k] = (per[k] || 0) + v / N;
     const usi = {}; for (const x of r) for (const [k, v] of Object.entries(x.usi)) usi[k] = (usi[k] || 0) + v / N;
     const righe = Object.entries(per).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / tot * 100).toFixed(0)}%${usi[k] ? '×' + usi[k].toFixed(0) : ''}`);
-    console.log(`${via.padEnd(10)} ${num(dps).padStart(7)}/s   subiti ${num(md((x) => x.subiti) / T).padStart(4)}/s   vita media ${(md((x) => x.sommaVita / x.giri) * 100).toFixed(0).padStart(3)}%  minima ${(Math.min(...r.map((x) => x.minVita)) * 100).toFixed(0).padStart(3)}%  a terra ${md((x) => x.morti).toFixed(1)}${modo === 'branco' ? `   uccisi ${md((x) => x.uccisi).toFixed(0)}` : ''}`);
+    console.log(`${via.padEnd(10)} ${num(dps).padStart(7)}/s   subiti ${num(md((x) => x.subiti) / T).padStart(4)}/s   vita media ${(md((x) => x.sommaVita / x.giri) * 100).toFixed(0).padStart(3)}%  minima ${(Math.min(...r.map((x) => x.minVita)) * 100).toFixed(0).padStart(3)}%  a terra ${md((x) => x.morti).toFixed(1)}${modo === 'branco' ? `   uccisi ${md((x) => x.uccisi).toFixed(0)}` : ''}   di corsa ${(md((x) => (x.pieno || 0) / x.giri) * 100).toFixed(0).padStart(3)}%`);
     if (A.includes('--dettagli')) console.log('           ' + righe.join(' · ') + '\n           ' + Object.entries(usi).filter(([k]) => !per[k]).map(([k, v]) => `${k}×${v.toFixed(0)}`).join(' · '));
   }
 }

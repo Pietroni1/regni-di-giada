@@ -326,6 +326,9 @@ func _oggetto(e: Entita, d: float, cam: Camera3D) -> void:
 	var mira: bool = e == gioco.bersaglio or p.distance_to(get_local_mouse_position()) < 46.0
 	if d > 12.0 + 4.0 * e.rarita and not mira:
 		return
+	# mentre si combatte solo le cose rare hanno un nome: con un branco che cade a catena i cartelli coprivano tutto. Gli altri tornano poco dopo l'ultimo colpo
+	if e.rarita < 2 and not mira and gioco.mano != null and gioco.ora() - gioco.mano.ultimo < 2200.0:
+		return
 	var l := Pezzi.larga(e.nome, 15)
 	var r := Rect2(p + Vector2(-l * 0.5 - 8.0, -16.0), Vector2(l + 16.0, 21.0))
 	# un mucchio d'oggetti: i nomi si impilano verso l'alto, un filo riporta al proprio

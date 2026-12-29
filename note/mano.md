@@ -53,7 +53,9 @@ la versione senza questo strato:
 | Ossario | +8 · −9 · −20% | +7 · +8 · −6% |
 | Trapasso | 0 · 0 · 0% | 0 · 0 · 0% |
 
-Chi gioca bene fa quasi quanto prima (i boss e le Prove non vanno rifatti); chi scarica a caso perde un decimo o due, e soprattutto non corre. Sui branchi la differenza è più piccola apposta: lì diverte vederli saltare.
+Chi gioca bene fa quasi quanto prima (i boss e le Prove non vanno rifatti); chi scarica a caso perde un decimo o due, e soprattutto **non corre**. Quanto tempo si sta a Slancio pieno contro un boss (`veloce.mjs`, ultima colonna):
+buona e media dal 92 al 98%, come nella versione senza questo strato; scarsa 18% Fulmine e Pugnali, 25% Salasso, 30% Arco, 38% Messe, 44% Montagna, 47% Ossario. È la frase dell'autore, misurata: «se fatto bene deve essere
+veloce e fluido, se no può essere impacciato». Sui branchi la differenza è più piccola apposta: lì diverte vederli saltare.
 
 ## Provarla
 - In gioco: «Prova tutto» (G) → «La mano». GM: `/pieno` (il finale pronto, i nemici attorno carichi, feriti o maturi), `/lampo`, `/slancio 5`, `/barcolla`, `/sgombra`.
