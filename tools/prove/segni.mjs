@@ -286,6 +286,22 @@ console.log('Il passo, la coda, chi barcolla');
   passa(p, 700); mondo.onSkill(p, 'squarcio', b.id); b.hp = 0; b.segni = {};
   passa(p, 500);
   verifica('se il bersaglio cade mentre si aspetta, il colpo va a chi ti sta addosso', p.fx('sk').at(-1).d === a.id);
+  // il bersaglio è caduto un istante prima che il server lo sapesse premuto (uno scoppio): a schermo sta ancora in piedi
+  senzaEffetti(p); a.segni = {}; pronto(p); p.msg.length = 0; mondo.onSkill(p, 'squarcio', b.id);
+  verifica('… anche se era caduto appena prima di premere, e senza dire niente', p.fx('sk').at(-1).d === a.id && !p.msg.some((m) => m.t === 'err'));
+  a.segni = {}; mondo.mettiSegni(p, a, 1); p.slancio = 3; pronto(p); p.msg.length = 0; mondo.onSkill(p, 'lama_tuono', b.id);
+  verifica('il colpo finale invece non si spreca su chi ha un segno solo', !p.fx('sk').length && p.res === p.rmax && p.slancio === 3 && !p.msg.some((m) => m.t === 'err') && p.msg.some((m) => m.t === 'skfail'));
+  const c2 = mostro(-1.4, 1.6); combattono(p, c2); mondo.mettiSegni(p, c2, 4); pronto(p); p.msg.length = 0; mondo.onSkill(p, 'lama_tuono', b.id);
+  verifica('… va a chi ne ha di più', p.fx('sk')[0] && p.fx('sk')[0].d === c2.id && p.fx('sk')[0].mk === 4);
+  pronto(p); p.msg.length = 0; mondo.onSkill(p, 'squarcio', 0);
+  verifica('senza nessun bersaglio invece lo dice', p.msg.some((m) => m.t === 'err') && !p.fx('sk').length);
+  mondo.remove(mostri.pop()); a.segni = {};
+  {
+    const q = eroe('tempesta'), d = mostro(2, 6), e = mostro(-2, 6); combattono(q, d, e); pronto(q); q.msg.length = 0;
+    mondo.onSkill(q, 'dardo_luce', d.id); const lancia = !!q.casting; passa(q, 200); d.hp = 0; d.segni = {}; passa(q, 1200);
+    verifica('un lancio già cominciato non va perso se il bersaglio cade: passa al vicino', lancia && q.fx('sk').length === 1 && q.fx('sk')[0].d === e.id && !q.msg.some((m) => m.t === 'err'));
+    via(q);
+  }
   p.slancio = 5; pronto(p); mondo.hit(a, p, 10, { grosso: true });
   verifica('un colpo grosso preso in pieno: si barcolla e lo Slancio se ne va', p.slancio === 0 && p.gcdUntil - adesso === S.barcolla && p.fx('barcolla').length === 1);
   p.barcollaAt = 0; p.slancio = 5; p.gcdUntil = 0; mondo.addBuff(p, 'baluardo'); mondo.hit(a, p, 10, { grosso: true });

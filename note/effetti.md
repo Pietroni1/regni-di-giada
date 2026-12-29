@@ -245,7 +245,9 @@ Che cosa sono e quando compaiono: `note/segni.md`. Qui quello che è servito a f
 - **Un arco fra due punti qualsiasi** è `fx_arco.gdshader`; `fx_fulmine.gdshader` fa solo saette dritte dal cielo (gira da sé attorno all'asse verticale, comunque lo si orienti). Alfa già moltiplicata
   (`blend_premul_alpha`): il filo copre, l'alone si somma. Un filo solo additivo a mezzogiorno sparisce.
 - **L'alone deve finire prima del bordo del rettangolo**: cinque saette insieme sommavano cinque riquadri azzurri.
-- **Dieci scoppi in un secondo**: `Scoppi._posto` conta quelli dell'ultimo mezzo secondo e dal quarto in poi toglie particelle, lastre e luci. Senza, un branco copriva tutto e la visuale non smetteva di tremare.
+- **Dieci scoppi in un secondo**: `Scoppi._posto` conta quelli dell'ultimo mezzo secondo (**di gioco**, `Gesti.ora()`: con l'orologio del computer nei filmati il freno non si vedeva) e dal quarto in poi toglie
+  particelle, lastre e luci. Senza, un branco copriva tutto e la visuale non smetteva di tremare.
+- Chi muore a metà di un fendente deve spegnere la scia dell'arma (`Personaggio.muori`): scagliato via, disegnava tre metri di strisce bianche.
 - Niente anelli attorno agli scoppi: provati e tolti (parevano cerchi disegnati). Fin dove arrivano lo dicono le schegge che partono basse.
 ## Il bottino a terra (Blocco 41)
 - Una vecchia richiesta: «quando droppano gli oggetti che si capisca cosa sono». Al posto del modellino che girava dentro una colonna di luce c'è **la cosa vera posata a terra**, ferma, girata verso chi guarda e

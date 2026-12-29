@@ -1567,8 +1567,10 @@ export class World {
     const manca = sk.offgcd ? 0 : this.occupato(p, t);
     if (manca > CODA_MS) return this.skfail(p, sid);
     if ((p.cds[sid] || 0) > t + Math.max(150, manca)) return this.skfail(p, sid, 'Abilità in ricarica');
+    const scelto = tid;
+    tid = this.ancoraVivo(p, sk, tid);                     // caduto in questo istante, e a schermo sta ancora in piedi (server/segni.js)
     const chk = this.checkSkill(p, sk, lvl, tid);
-    if (chk.err) return this.skfail(p, sid, chk.err);
+    if (chk.err) return this.skfail(p, sid, scelto && !tid ? '' : chk.err);
     if (sk.offgcd) return this.resolveSkill(p, sid, tid, 0);
     if (manca > 2) return this.accoda(p, sid, tid, manca);            // server/segni.js
     this.lancia(p, sid, tid);
@@ -1608,7 +1610,7 @@ export class World {
     if (!sk || !lvl || p.dead) return;
     const t = NOW();
     const chk = this.checkSkill(p, sk, lvl, tid);
-    if (chk.err) return this.skfail(p, sid, chk.err);
+    if (chk.err) return this.skfail(p, sid, tid ? chk.err : '');
     const target = chk.target;
     // La Rapidità che non accorcia più il tempo globale (o il lancio) diventa peso del colpo: danno, Postura, cura e tutto ciò
     // che la tecnica rende (risorsa, Suprema più vicina). Costi e segni restano a lancio. Non vale per chi ha una ricarica sua:

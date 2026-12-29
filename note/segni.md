@@ -19,7 +19,8 @@ branchi che saltano in aria a catena, il tasto che si tiene premuto, i corpi che
    esplodere otto fra tutti (+1), una catena, un'uccisione col finale, un lampo usato, un'interruzione (+1 l'uno). I colpi a segno lo tengono acceso, non ne danno.
 7. **Fatto male**: un finale con due segni toglie una tacca; con uno o nessuno è **a vuoto**: due tacche in meno, l'arma rimbalza, la tecnica dopo tarda 300 ms, e la risorsa è spesa (60 di Ira: quattro o
    cinque colpi base). Un **colpo grosso** preso in pieno (le zone che si aprono a terra) fa barcollare 650 ms e toglie tutto lo Slancio; chi è saldo no (scudo che regge, Baluardo, pelle di pietra o di bronzo).
-8. **Le mani**: un tasto tenuto premuto si ripete da sé, e se il bersaglio cade passa a chi sta entro 10 metri (non corre a svegliare un altro branco); una tecnica premuta nell'ultimo mezzo secondo aspetta in coda sul server e parte al millesimo. Premere tanto non rende e non costa.
+8. **Le mani**: un tasto tenuto premuto si ripete da sé, e se il bersaglio cade passa a chi sta entro 10 metri (non corre a svegliare un altro branco). Se il
+   bersaglio è caduto un istante prima (una catena, e a schermo è ancora in piedi) la tecnica va al più vicino che combatte; il finale solo a chi ha tre segni o più, sennò non parte e non costa (`ancoraVivo`); una tecnica premuta nell'ultimo mezzo secondo aspetta in coda sul server e parte al millesimo. Premere tanto non rende e non costa.
 9. **I lumi**: da chi cade escono braci di vita (5%) o di risorsa (15 punti), 12% delle volte, 28% se era segnato, sempre da élite e boss. Si raccolgono passando a 3,6 metri; ognuno ha le sue.
 
 | Via | segno | che cosa fa di suo | lampo: quando, e che cosa accende |

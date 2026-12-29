@@ -44,7 +44,7 @@ const metodi = {
       const c = p.casting;
       p.casting = null;
       this.send(p, { t: 'castend', ok: 1 });
-      this.resolveSkill(p, c.sid, c.tid, 0, c.peso);
+      this.resolveSkill(p, c.sid, this.ancoraVivo(p, SKILLS[c.sid], c.tid), 0, c.peso);
     }
     if (p.coda && !p.casting && t >= p.coda.at - 1) this.scocca(p);
   },
@@ -57,18 +57,28 @@ const metodi = {
     if (!lvl || (p.mounted && !sk.mount)) return this.skfail(p, q.sid);
     if (p.stunUntil > t) return this.skfail(p, q.sid, 'Stordimento: aspetta che passi');
     if ((p.cds[q.sid] || 0) > t + 150) return this.skfail(p, q.sid);
-    if (MIRATE.includes(sk.type) && !this.canAttack(p, this.ents.get(q.tid))) q.tid = this.ilPiuAddosso(p, sk);
-    const chk = this.checkSkill(p, sk, lvl, q.tid);
-    if (chk.err) return this.skfail(p, q.sid, q.tid ? chk.err : '');
-    this.lancia(p, q.sid, q.tid);
+    const chi = this.ancoraVivo(p, sk, q.tid), chk = this.checkSkill(p, sk, lvl, chi);
+    if (chk.err) return this.skfail(p, q.sid, chi ? chk.err : '');
+    this.lancia(p, q.sid, chi);
   },
 
-  // Il nemico più vicino a portata che ce l'ha già con p (mai uno che non c'entra: non si svegliano altri branchi). `tranne`: chi non vale.
+  // A chi va una tecnica il cui bersaglio è appena caduto, magari di uno scoppio che a schermo non è ancora arrivato: a chi ce l'ha già con p, il più vicino.
+  // Un colpo finale solo a chi ha abbastanza segni (o col lampo acceso): a vuoto su un altro costerebbe caro a chi non ha sbagliato niente. 0 = a nessuno, e in silenzio.
+  ancoraVivo(p, sk, tid) {
+    const e = this.ents.get(tid);
+    if (!tid || !MIRATE.includes(sk.type) || (e && !e.dead && !(e.kind === 'mob' && e.hp <= 0))) return tid;
+    if (!sk.finale || p.buffs.some((b) => BUFFS[b.id].finaleGratis || (BUFFS[b.id].lampo && (BUFFS[b.id].consume || []).includes(sk.id)))) return this.ilPiuAddosso(p, sk);
+    const [m] = this.addosso(p, sk, 40).sort((a, b) => this.segniDi(b, p) - this.segniDi(a, p));
+    return m && this.segniDi(m, p) >= SEGNI.buono ? m.id : 0;
+  },
+
+  // Il nemico più vicino a portata che ce l'ha già con p (mai uno che non c'entra: non si svegliano altri branchi).
   ilPiuAddosso(p, sk) {
-    const portata = (sk.range === 'weapon' ? p.range : sk.range || 0) + 2;
-    const [e] = this.giaAddosso(p, p.x, p.z, portata, 1);
+    const [e] = this.addosso(p, sk, 1);
     return e ? e.id : 0;
   },
+  addosso(p, sk, quanti) { return this.giaAddosso(p, p.x, p.z, (sk.range === 'weapon' ? p.range : sk.range || 0) + 2, quanti); },
+  // … e tutti quelli attorno a un punto. `tranne`: chi non vale.
   giaAddosso(p, x, z, raggio, quanti, tranne = null) {
     const l = [];
     for (const e of this.ents.values()) {
