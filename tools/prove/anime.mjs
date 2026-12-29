@@ -6,12 +6,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, TRAVASO, costoTravaso, SETE, radiceDi } = await import(path.join(RADICE, 'shared/data.js'));
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { World, newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
+const prendi = (f) => import(pathToFileURL(path.join(RADICE, f)).href);          // (su Windows un percorso nudo non si importa)
+const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, TRAVASO, costoTravaso, SETE, radiceDi } = await prendi('shared/data.js');
+const { DB } = await prendi('server/db.js');
+const { World, newCharacter, makeEquip } = await prendi('server/world.js');
 
 let fatte = 0, fallite = 0;
 function verifica(nome, ok, extra = '') {

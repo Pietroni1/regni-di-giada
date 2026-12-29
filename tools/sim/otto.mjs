@@ -6,10 +6,10 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const QUI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), A = process.argv.slice(2), opz = (k, d) => { const i = A.indexOf('--' + k); return i < 0 ? d : A[i + 1]; };
-const R = path.resolve(opz('radice', QUI)), armi = A.includes('--armi') ? 'armi' : 'mute', seme = +opz('seme', 0), prendi = (r, f) => import(path.join(r, f));
+const R = path.resolve(opz('radice', QUI)), armi = A.includes('--armi') ? 'armi' : 'mute', seme = +opz('seme', 0), prendi = (r, f) => import(pathToFileURL(path.join(r, f)).href);
 if (!seme) {          // ogni partita in un processo suo (l'orologio finto è uno solo), poi la media
   const T = {}, semi = +opz('semi', 4);
   for (let i = 1; i <= semi; i++) {

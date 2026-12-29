@@ -10,14 +10,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), NUMERI = process.argv.includes('--numeri');
-const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, radiceDi, SLANCIO } = await import(path.join(RADICE, 'shared/data.js'));
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { World, newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
-const { ROTAZIONI } = await import(path.join(RADICE, 'tools/sim/rotazioni.mjs'));
-const { occhiDi, BERSAGLIATE } = await import(path.join(RADICE, 'tools/sim/occhi.mjs'));
+const prendi = (f) => import(pathToFileURL(path.join(RADICE, f)).href);          // (su Windows un percorso nudo non si importa)
+const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, radiceDi, SLANCIO } = await prendi('shared/data.js');
+const { DB } = await prendi('server/db.js');
+const { World, newCharacter, makeEquip } = await prendi('server/world.js');
+const { ROTAZIONI } = await prendi('tools/sim/rotazioni.mjs');
+const { occhiDi, BERSAGLIATE } = await prendi('tools/sim/occhi.mjs');
 
 let fatte = 0, fallite = 0;
 function verifica(nome, ok, extra = '') {
