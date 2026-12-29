@@ -128,7 +128,7 @@ static func solo_pianta(ox: float, oz: float, id := "cripta", stato := {}) -> Cr
 	c.pianta = Dati.gioco.PIANTE[c.id_prova]
 	c.variante = clampi(int(stato.get("v", 0)), 0, (c.pianta.composte as Array).size() - 1)
 	c.composta = c.pianta.composte[c.variante]
-	c._T = TEMI[c.id_prova]
+	c._T = TEMI.get(c.id_prova, TEMI.cripta)
 	c.position = Vector3(ox, 0, oz)
 	for k in c.composta.porte:
 		c.porte[k] = int(c.composta.porte[k])
@@ -158,6 +158,8 @@ const LUCE_PIENA := 0.42
 
 
 static func ambiente(id: String) -> Environment:
+	if SaleEsattori.ARENE.has(id):
+		return SaleEsattori.aria(id)               # le arene degli Esattori (incursione.gd)
 	if Antico.qui(id):
 		return Antico.ambiente()
 	var t: Dictionary = TEMI.get(id, TEMI.cripta)
@@ -202,7 +204,7 @@ func calpestabile(x: float, z: float, margine := 0.5) -> bool:
 		if p.x >= float(r[0]) + margine and p.x <= float(r[2]) - margine and p.y >= float(r[1]) + margine and p.y <= float(r[3]) - margine:
 			dentro = true
 			break
-	if not dentro:
+	if not dentro or _fuori_dal_tondo(p, margine):
 		return false
 	for o in _ostacoli:
 		var lim := float(o[2]) + margine * 0.5
@@ -211,8 +213,16 @@ func calpestabile(x: float, z: float, margine := 0.5) -> bool:
 	return true
 
 
+## Un pavimento rotondo (l'Isola dei Nomi) finisce prima del suo rettangolo.
+func _fuori_dal_tondo(p: Vector2, margine: float) -> bool:
+	var t := float(pianta.get("tondo", 0))
+	return t > 0.0 and p.length() > t - margine
+
+
 ## La visuale può stare qui? Stanze (anche dietro una porta chiusa) e vuoti: i muri no.
 func visuale_libera(x: float, z: float) -> bool:
+	if SaleEsattori.ARENE.has(id_prova):
+		return true                                # attorno alle arene c'è solo il buio
 	var p := _locale(x, z)
 	for s in _stanze:
 		var r: Array = s.r
@@ -235,6 +245,8 @@ func piu_vicino(x: float, z: float, margine := 0.6) -> Vector2:
 		if d < md:
 			md = d
 			meglio = q
+	if _fuori_dal_tondo(meglio, margine):
+		meglio = meglio.normalized() * (float(pianta.tondo) - margine - 0.05)
 	for o in _ostacoli:
 		var c := Vector2(float(o[0]), float(o[1]))
 		var lim := float(o[2]) + margine * 0.5 + 0.05
@@ -321,6 +333,10 @@ func _costruisci() -> void:
 	_rng.seed = hash(id_prova) + variante * 977
 	_ostacoli = composta.ostacoli
 	_materiali()
+	if SaleEsattori.ARENE.has(id_prova):
+		_sale = SaleEsattori.new()
+		(_sale as SaleEsattori).costruisci(self)
+		return
 	if Antico.qui(id_prova):
 		_verso_il_boss()
 		_sale = SaleAntiche.new()               # lo stile antico: stessa pianta, un altro vestito
@@ -2356,7 +2372,7 @@ func disegna_pianta(ci: CanvasItem, rett: Rect2, io: Vector3, rot: float, grande
 		var b: Vector2 = su.call(float(r[0]), float(r[1]))
 		return Rect2(a, b - a)
 	var lava := int(_T.fluido) == 0
-	for r in composta.vuoti:
+	for r in (composta.vuoti if not SaleEsattori.ARENE.has(id_prova) else []):
 		var q: Rect2 = rr.call(r)
 		var q4 := PackedVector2Array([q.position, Vector2(q.end.x, q.position.y), q.end, Vector2(q.position.x, q.end.y)])
 		Stile.d_riempi(rid, q4, Color(0.72, 0.24, 0.06, 0.8) if lava else Color(0.10, 0.12, 0.34, 0.85), Color(0.36, 0.08, 0.03, 0.85) if lava else Color(0.03, 0.03, 0.12, 0.9))

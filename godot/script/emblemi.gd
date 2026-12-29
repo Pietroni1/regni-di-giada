@@ -6,7 +6,7 @@ extends RefCounted
 ##   Emblemi.medaglione(self, "lama", Rect2(0, 0, 64, 64), colore)   su un disco del colore dato, col bordo d'oro
 ##   Emblemi.Vista.new("drago", 72, colore)                          controllo pronto (colore trasparente = segno da solo)
 ##   Emblemi.anello(150)                                             l'anello di luna, animato
-## Segni: lama ombra monaco mistico · fenice tigre drago · regno classe volto capelli pelle segni · dado indietro avanti
+## Segni: lama ombra mietitore negromante · fenice tigre drago · regno classe volto capelli pelle segni · dado indietro avanti
 ## piu cestino ingranaggio colpo esci gira uomo donna · borsa diario mappa amici coppa moneta incudine cavallo sigillo
 ## bussola baratto forziere tastiera voce aiuto fuoco · pietra tiranno furia brace eco (gli affissi delle Prove) · scrigno
 ## · i luoghi sulla mappa: villaggio ponte giardino torre cimitero neve tempio santuario obelisco.
@@ -236,8 +236,8 @@ class Penna:
 		match id:
 			"lama": _lama()
 			"ombra": _ombra()
-			"monaco": _monaco()
-			"mistico": _mistico()
+			"mietitore": _mietitore()
+			"negromante": _negromante()
 			"fenice": _fenice()
 			"tigre": _tigre()
 			"drago": _drago()
@@ -418,49 +418,40 @@ class Penna:
 		foglia(9, 46, 91, 46, 8.0, -0.56, M, 1.0)
 		foglia(9, 46, 91, 46, 3.4, -0.61, L, 1.0)
 
-	func _monaco() -> void:
-		# un pugno davanti a un giro di grani
-		for i in range(15):
-			var a := deg_to_rad(118.0 + i * 304.0 / 14.0)
-			var g := 5.6 if i == 7 else 4.2
-			disco(50 + cos(a) * 42.0, 50 + sin(a) * 42.0, g, B if i % 2 == 1 else M)
-			disco(50 + cos(a) * 42.0 - 1.2, 50 + sin(a) * 42.0 - 1.3, g * 0.42, L)
-		forma([39, 68, 61, 68, 63, 92, 37, 92], B)
-		linea([38, 76, 62, 76], 2.2, M)
-		linea([37.5, 84, 62.5, 84], 2.2, M)
-		forma(morbida([28, 40, 34, 34, 66, 34, 72, 40, 73, 56, 65, 70, 35, 70, 27, 56], 4, true), M)
+	## Un teschio di faccia, largo `r`, col centro in (x, y).
+	func _teschio(x: float, y: float, r: float, chiaro: Color, scuro: Color, luce: Color) -> void:
+		forma(morbida([x - r * 0.98, y - r * 0.1, x - r * 0.72, y - r * 0.82, x, y - r * 1.08, x + r * 0.72, y - r * 0.82, x + r * 0.98, y - r * 0.1, x + r * 0.70, y + r * 0.46, x + r * 0.44, y + r * 0.56,
+				x + r * 0.42, y + r * 1.06, x - r * 0.42, y + r * 1.06, x - r * 0.44, y + r * 0.56, x - r * 0.70, y + r * 0.46], 3, true), chiaro)
+		forma(morbida([x - r * 0.62, y - r * 0.52, x - r * 0.1, y - r * 0.92, x + r * 0.30, y - r * 0.80, x - r * 0.10, y - r * 0.52], 3, true), luce)
+		for s in [-1.0, 1.0]:
+			forma(morbida([x + s * r * 0.14, y + r * 0.14, x + s * r * 0.20, y - r * 0.16, x + s * r * 0.62, y - r * 0.30, x + s * r * 0.68, y + r * 0.04, x + s * r * 0.42, y + r * 0.24], 3, true), scuro)
+		forma([x, y + r * 0.14, x + r * 0.13, y + r * 0.44, x - r * 0.13, y + r * 0.44], scuro)
 		for i in range(4):
-			var x := 33.5 + 11.0 * i
-			var y := 32.0 + absf(i - 1.4) * 1.6
-			forma(morbida([x - 4.9, y - 4, x, y - 7, x + 4.9, y - 4, x + 4.9, y + 14, x, y + 16.5, x - 4.9, y + 14], 3, true), L)
-			linea([x - 2.6, y + 8.5, x + 2.6, y + 8.5], 1.5, M)
-		for i in range(3):
-			linea([39 + 11 * i, 29, 39 + 11 * i, 47], 1.6, B)
-		forma(morbida([27, 53, 40, 51.5, 60, 54, 63, 60, 58, 65, 40, 64, 30, 63], 4, true), L)
-		linea([54, 56, 57, 62], 1.5, M)
+			linea([x + (i - 1.5) * r * 0.21, y + r * 0.62, x + (i - 1.5) * r * 0.21, y + r * 1.02], r * 0.075, scuro)
 
-	func _mistico() -> void:
-		# una stella lunga sull'orbita di due astri
-		var giro := []
-		for i in range(49):
-			var a := TAU * i / 48.0
-			giro.append(Vector2(50, 52) + Vector2(cos(a) * 45.0, sin(a) * 15.0).rotated(deg_to_rad(-24)))
-		linea(giro, 2.4, B)
-		stella(50, 50, 25, 7, 4, B, -45)
-		stella(50, 50, 47, 8.5, 4, M)
-		forma([50, 3, 50, 50, 41.5, 41.5], L)
-		forma([97, 50, 50, 50, 58.5, 41.5], L)
-		forma([50, 97, 50, 50, 58.5, 58.5], L)
-		forma([3, 50, 50, 50, 41.5, 58.5], L)
-		linea(giro.slice(4, 21), 3.0, L)
-		disco(50, 50, 7.0, L)
-		disco(50, 50, 3.4, M)
-		for a in [[16.0, 6.0], [206.0, 4.6]]:
-			var v := Vector2(cos(deg_to_rad(a[0])) * 45.0, sin(deg_to_rad(a[0])) * 15.0).rotated(deg_to_rad(-24))
-			disco(50 + v.x, 52 + v.y, a[1], M)
-			disco(50 + v.x - a[1] * 0.25, 52 + v.y - a[1] * 0.3, a[1] * 0.5, L)
-		stella(20, 20, 7, 2.0, 4, L)
-		stella(82, 82, 5.5, 1.7, 4, L)
+	func _mietitore() -> void:
+		# la falce che attraversa tutto il segno, e il teschio sotto la lama
+		linea([72, 6, 66, 40, 54, 96], 6.4, B)
+		linea([71, 8, 65, 40, 53.6, 93], 2.4, M)
+		for v in [[63.4, 47], [57.6, 74]]:
+			linea([v[0] - 5, v[1] - 1.2, v[0] + 5, v[1] + 1.2], 5.0, M)
+		foglia(80, 13, 6, 66, 24.0, 0.40, M, 0.55)
+		foglia(80, 13, 6, 66, 9.5, 0.475, L, 0.60)
+		forma([70, 3, 92, 1, 84, 14, 76, 21, 66, 18], B)
+		disco(75, 12, 3.4, L)
+		_teschio(34, 66, 20.0, M, FONDO, L)
+
+	func _negromante() -> void:
+		# il teschio con la corona di costole, e la fiamma che gli esce dalle orbite
+		for i in range(7):
+			var a := deg_to_rad(-90.0 + (i - 3) * 24.0)
+			var piede := Vector2(50, 46) + Vector2.from_angle(a) * 23.0
+			var cima := Vector2(50, 46) + Vector2.from_angle(a + 0.10 * (i - 3)) * (45.0 - 3.2 * absf(i - 3))
+			foglia(piede.x, piede.y, cima.x, cima.y, 6.2, 0.10 * (i - 3), B if i % 2 == 0 else M, 0.9)
+		_teschio(50, 58, 28.0, M, FONDO, L)
+		for s in [-1.0, 1.0]:
+			disco(50 + s * 12.0, 57.0, 3.6, L)
+			foglia(50 + s * 12.0, 57.0, 50 + s * 17.0, 38.0, 4.4, 0.25 * s, L, 0.8)
 
 	func _fenice() -> void:
 		# coda: tre penne lunghe che si arricciano, con l'occhio in punta

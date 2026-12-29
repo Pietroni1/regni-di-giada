@@ -45,12 +45,12 @@ def cella(im):
     voluta = np.clip(intorno * 0.93 + (luce - intorno) * 1.55, 0.015, 1.0)
     voluta = np.where(voluta > 0.72, 0.72 + (voluta - 0.72) * 0.72, voluta)          # i chiarissimi si trattengono: restano bianchi, ma con le pieghe
     col = np.clip(col * np.clip(voluta / np.maximum(luce, 0.02), 0.45, 1.7)[..., None], 0, 1)
-    # un poco più contrasto e colore: da piccole le cose si spengono
+    # un poco più contrasto, e i colori portati verso le terre: è roba usata, trovata in un mondo cupo
     luce = col @ np.array([0.299, 0.587, 0.114])
-    col = luce[..., None] + (col - luce[..., None]) * 1.14
+    col = luce[..., None] + (col - luce[..., None]) * 0.94
     col = np.clip(col, 0, 1)
     col = col * (1 - 0.22) + 0.22 * col * col * (3 - 2 * col)
-    col = np.clip(col * 1.06, 0, 1)
+    col = np.clip(col * np.array([1.0, 0.955, 0.89]), 0, 1)
     sagoma = Image.fromarray((alfa * 255).astype(np.uint8))
     orlo = np.asarray(sagoma.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(0.9)), float) / 255.0
     ombra = Image.new('L', sagoma.size)

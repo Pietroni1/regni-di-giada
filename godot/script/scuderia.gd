@@ -1,7 +1,7 @@
 extends Node3D
 ## Scuderia: i destrieri in fila, costruiti come nel gioco (Entita + Destrieri), senza server.
 ## Serve a guardare (e fotografare) i cavalli per classe e per livello, con o senza cavaliere, fermi o al galoppo.
-##   godot --path godot res://scene/scuderia.tscn --fixed-fps 30 -- [--classi=lama,ombra,monaco,mistico] [--livelli=20]
+##   godot --path godot res://scene/scuderia.tscn --fixed-fps 30 -- [--classi=lama,ombra,mietitore,negromante] [--livelli=20]
 ##         [--cavaliere=1] [--sesso=m|f] [--regno=fenice|tigre|drago] [--posa=fermo|passo|galoppo|impennata]
 ##         [--corre=1]      le figure avanzano davvero (le scie restano indietro) e la visuale le segue
 ##         [--fasi=8 --azione=corsa]   una classe sola, la stessa azione fermata in N istanti (per controllare le andature)
@@ -26,7 +26,7 @@ func _ready() -> void:
 			_arg[kv[0]] = kv[1]
 	_ambiente()
 	Destrieri.senza_effetti = _arg.has("spento")
-	var classi := String(_arg.get("classi", "lama,ombra,monaco,mistico")).split(",")
+	var classi := String(_arg.get("classi", "lama,ombra,mietitore,negromante")).split(",")
 	var livelli: Array = []
 	for l in String(_arg.get("livelli", "20")).split(","):
 		livelli.append(int(l))
@@ -55,7 +55,7 @@ func _ready() -> void:
 			if _arg.has("equip"):
 				# --equip=1: armatura e arma del grado più alto, come un personaggio di alto livello
 				info["b"] = "armatura_nubi"
-				info["w"] = {"lama": "spada_gru", "ombra": "pugnali_eclissi", "monaco": "guanti_sole", "mistico": "bastone_nubi"}.get(classe, "spada_gru")
+				info["w"] = {"lama": "spada_gru", "ombra": "pugnali_eclissi", "mietitore": "falce_eclissi", "negromante": "bastone_nubi"}.get(classe, "spada_gru")
 			if _arg.has("armatura"):
 				info["b"] = String(_arg.armatura)
 			if _arg.has("arma"):

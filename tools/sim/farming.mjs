@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Misura del FARMING nel mondo aperto, senza browser: un bot di livello adatto gira in una zona, combatte i mostri con
-// i kit a pochi tasti (colpo base ad area finché il branco è segnato, poi il colpo finale; colpo base singolo sui
-// solitari: tools/sim/mano.mjs) e riporta mostri uccisi al minuto, esperienza al minuto, danni subiti, morti, bottino caduto.
+// i kit a pochi tasti (colpo base ad area finché non c'è la Risonanza, poi il colpo finale; colpo base singolo sui
+// solitari) e riporta mostri uccisi al minuto, esperienza al minuto, danni subiti, morti, bottino caduto.
 //
 //   npm run farming                                  (tutte le zone, Fulmine e Arco, 5 minuti, velocità 3)
 //   node tools/sim/farming.mjs [--zone bassa,media,alta] [--vie fulmine,arco] [--minuti 5] [--velocita 3]
@@ -18,7 +18,7 @@
 //   distesa  Distesa dei Venti Rossi (mappa lontana)                                                 (livello 43)
 // --livello N        forza lo stesso livello in tutte le zone;  --bonus-livello K  aggiunge K livelli a quello della zona
 //                    (prova del giocatore sopra la zona: l'esperienza non deve esplodere).
-// Vie provabili: fulmine, montagna, pugnali, arco, ferro, loto, tempesta (le rotazioni sono nella tabella ROTAZIONI).
+// Vie provabili: fulmine, montagna, pugnali, arco, messe, salasso, ossario (le rotazioni sono nella tabella ROTAZIONI).
 //
 // Ogni prova avvia da sé un server (porta fra 4201 e 4209, database temporaneo in TMPDIR), registra l'account GM
 // `admin`, crea il personaggio, lo porta al livello (/level), gli dà Via, arma e armatura del suo livello, punti
@@ -38,9 +38,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import WebSocket from 'ws';
-import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, MOBS, SUPREMA, STAT_MAX, supremaOf, expToNext, equipSlotOf } from '../../shared/data.js';
+import { CLASSES, VIE, SKILLS, BUFFS, ITEMS, MOBS, PTS_MAX, SUPREMA, STAT_MAX, supremaOf, risveglioOf, dellaVia, expToNext, equipSlotOf } from '../../shared/data.js';
+import { ROTAZIONI, Occhi } from './rotazioni.mjs';
 import { KINGDOMS, CENTER } from '../../shared/world.js';
-import { Mano, MANI, TASTI, TASTI_ANIMA } from './mano.mjs';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const RADICE = path.resolve(QUI, '..', '..');
@@ -62,7 +62,7 @@ const ZONE = {
 
 // ------------------------------------------------------------------ opzioni
 function leggiOpzioni(argv) {
-  const o = { zone: ['bassa', 'media'], vie: ['fulmine', 'arco'], minuti: 5, velocita: 3, livello: 0, bonus: 0, ripeti: 1, paralleli: 1, json: null, mano: process.env.MANO || 'buona' };
+  const o = { zone: ['bassa', 'media'], vie: ['fulmine', 'arco'], minuti: 5, velocita: 3, livello: 0, bonus: 0, ripeti: 1, paralleli: 1, json: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = () => argv[++i];
     switch (a) {
@@ -73,8 +73,6 @@ function leggiOpzioni(argv) {
       case '--livello': o.livello = Math.max(1, parseInt(v(), 10) || 0); break;
       case '--bonus-livello': o.bonus = Math.max(0, parseInt(v(), 10) || 0); break;
       case '--ripeti': o.ripeti = Math.max(1, parseInt(v(), 10) || 1); break;
-      case '--anima': o.anima = v(); break;   // arma leggendaria con quell'anima, o `muta` (shared/anime.js)
-      case '--mano': o.mano = v(); if (!MANI[o.mano]) { console.error(`Mano sconosciuta. Ci sono: ${Object.keys(MANI).join(', ')}`); process.exit(1); } break;   // quanto è bravo il bot
       case '--paralleli': o.paralleli = Math.max(1, Math.min(2, parseInt(v(), 10) || 1)); break;
       case '--json': o.json = v(); break;
       case '--porte': { const [a, b] = v().split('-').map((x) => parseInt(x, 10)); PORTE = [a, b || a]; break; }
@@ -150,20 +148,8 @@ async function avviaServer(velocita, envExtra = {}) {
   return { porta, chiudi };
 }
 
-// ------------------------------------------------------------------ rotazioni
-// Che cosa premere lo decide la mano (tools/sim/mano.mjs), coi tasti di ogni Via. Qui: dove sta, che arma ha, che cosa usa fuori dal tempo globale.
-// scatti: tecniche con `scatto` usate per raggiungere prima il bersaglio (Carica, Passo d'Ombra, Ala di Vento,
-// Calcio Volante, Passo di Luce) quando è a più di qualche metro.
-const ROTAZIONI = {
-  fulmine: { distanza: 1.6, arma: 'sword', fuori: { grido_guerra: () => true }, scatti: ['carica'] },
-  montagna: { distanza: 1.6, arma: 'sword', vitalita: 2 / 3, fuori: { grido_guerra: () => true, radici_monte: (S) => S.multi }, scatti: ['carica'] },
-  pugnali: { distanza: 1.6, arma: 'daggers', fuori: { velo_ombra: () => true }, scatti: ['passo_ombra'] },
-  arco: { distanza: 10, arma: 'bow', fuori: { velo_ombra: () => true }, scatti: ['ala_vento'] },
-  ferro: { distanza: 1.6, arma: 'fists', fuori: { respiro_drago: () => true, pelle_bronzo: () => true }, scatti: ['calcio_volante'] },
-  loto: { distanza: 1.6, arma: 'fists', fuori: { respiro_drago: () => true, meditazione: () => true }, scatti: ['calcio_volante'] },
-  tempesta: { distanza: 12, arma: 'staff', fuori: { benedizione_astri: () => true, occhio_ciclone: () => true }, scatti: ['passo_luce'] },
-};
-const BERSAGLIATE = ['strike', 'aoe_target', 'debuff', 'taunt'];
+// Le rotazioni (una mano sola per tutti i bot) stanno in tools/sim/rotazioni.mjs.
+const BERSAGLIATE = ['strike', 'aoe_target', 'debuff', 'taunt', 'cavalca'];
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ------------------------------------------------------------------ bot
@@ -173,17 +159,16 @@ class Bot {
     this.livello = (opt.livello || this.zona.livello) + opt.bonus;
     this.cls = VIE[via].cls;
     this.rot = ROTAZIONI[via];
-    this.tasti = { ...TASTI[via], ...TASTI_ANIMA[opt.anima] };
-    this.sup = (supremaOf(this.cls) || {}).id || null;
+    this.sup = (supremaOf(this.cls, via) || {}).id || null;
+    this.occhi = new Occhi();
     this.p0 = performance.now();
     this.me = null; this.id = 0; this.pos = { x: 0, z: 0 };
     this.inv = null; this.eq = null;
     this.mob = new Map(); this.drops = new Map();
     this.attese = [];
     this.cds = {}; this.blocco = {}; this.buffs = {};
-    this.lancio = null; this.attesa = null; this.prossimoAtk = 0;
-    this.mano = new Mano(opt.mano);
-    this.ultimoBase = null; this.fuoriAttesa = {}; this.segni = {}; this.lumi = 0;
+    this.gcdFino = 0; this.lancio = null; this.attesa = null; this.prossimoAtk = 0;
+    this.ultimoBase = null; this.fuoriAttesa = {};
     this.scatti = 0; this.serieMax = 0; this.serieSomma = 0; this.serieN = 0;
     this.ostili = new Map();        // id del mostro -> istante dell'ultimo colpo subito da lui
     this.primo = 0; this.ondaGiro = 0; this.passoMove = 0; this.pozioneFino = 0; this.rinasciFino = 0;
@@ -225,6 +210,7 @@ class Bot {
   // ---------------------------------------------------------------- messaggi dal server
   ricevi(m) {
     const ora = this.ora();
+    this.occhi.vedi(m, this.id, ora);
     switch (m.t) {
       case 'auth_ok': this.autenticato = true; break;
       case 'auth_err': this.ultimoErr = m.m; break;
@@ -248,8 +234,7 @@ class Bot {
       }
       case 'r':
         if (!this.me) break;
-        this.me.hp = m.hp; this.me.res = m.res; this.me.su = m.su || 0;
-        if (this.inCorso) this.mano.slancio(m.sl, ora);
+        this.me.hp = m.hp; this.me.res = m.res; this.me.pts = m.pts;
         if (this.inCorso) { this.minVita = Math.min(this.minVita, m.hp / this.me.mhp); this.serieMax = Math.max(this.serieMax, m.se || 0); }
         break;
       case 'v':
@@ -265,20 +250,16 @@ class Bot {
         break;
       case 'cast':
         this.lancio = { sid: m.s, fino: ora + m.ms, costo: this.attesa && this.attesa.sid === m.s ? this.attesa.costo : 0 };
-        this.mano.parte(Math.max(m.ms, m.gcd || 0), ora);
+        if (m.gcd) this.gcdFino = ora + m.gcd;
         this.attesa = null;
         break;
       case 'castend': if (!m.ok) this.lancio = null; else if (this.lancio) this.lancio.finito = true; break;
       case 'skfail':
-        if (this.attesa && this.attesa.sid === m.s) { this.attesa = null; this.mano.libera(); }
+        if (this.attesa && this.attesa.sid === m.s) { this.gcdFino = this.attesa.gcdPrima; this.attesa = null; }
         this.blocco[m.s] = 0;
         break;
-      case 'cd': if (m.gcd) this.mano.parte(m.gcd, ora); if (m.rid) { this.cds[m.s] = ora + m.ms; break; } this.usata(m, ora); break;   // rid: ricarica accorciata da un'uccisione
+      case 'cd': if (m.rid) { this.cds[m.s] = ora + m.ms; break; } this.usata(m, ora); break;   // rid: ricarica accorciata da un'uccisione
       case 'fx':
-        if (m.s === this.id && this.inCorso) this.mano.detto(m);
-        if (m.k === 'segni') { if (m.s === this.id) this.segni[m.d] = m.n; break; }
-        if (m.k === 'lume') { if (this.inCorso && m.preso) this.lumi++; break; }
-        if (m.k === 'proc' && m.s === this.id && BUFFS[m.b]) this.buffs[m.b] = ora + BUFFS[m.b].dur * 1000;
         if (m.k === 'hit' && m.d === this.id && m.s !== this.id) { if (this.inCorso) this.subiti += m.v || 0; this.ostili.set(m.s, ora); } break;
       case 'gain':
         if (!this.inCorso) break;
@@ -310,13 +291,18 @@ class Bot {
     const sk = SKILLS[m.s];
     if (!sk) return;
     if (m.ms) this.cds[m.s] = ora + m.ms;
+    if (m.gcd) this.gcdFino = ora + m.gcd;
     let costo = 0;
     if (this.lancio && this.lancio.sid === m.s) { costo = this.lancio.costo; this.lancio = null; }
     else if (this.attesa && this.attesa.sid === m.s) { costo = this.attesa.costo; this.attesa = null; }
     else if (this.fuoriAttesa[m.s] !== undefined) { costo = this.fuoriAttesa[m.s]; delete this.fuoriAttesa[m.s]; }
     if (this.me) {
       this.me.res = Math.max(0, this.me.res - costo);
+      if (((sk.spend && sk.type !== 'heal_aoe') || sk.finale) && !sk.tienePunti) this.me.pts = 0;
       if (sk.ruolo === 'accumulo') this.ultimoBase = m.s;
+      if (sk.ruolo) this.ultimaTecnica = m.s;
+      if (sk.ptsCost && !((this.buffs.occasione || 0) > ora)) this.me.pts = Math.max(0, this.me.pts - sk.ptsCost);
+      if (sk.pts) this.me.pts = Math.min(PTS_MAX, this.me.pts + sk.pts);
       if (sk.sup) this.me.su = 0;
     }
   }
@@ -346,7 +332,6 @@ class Bot {
       await this.attendi(`equipaggiamento di ${id}`, () => Object.values(this.eq).some((s) => s && s.id === id));
     }
     this.arma = pezzi[0];
-    if (this.opt.anima) { this.chat('/anima ' + this.opt.anima); await this.attendi('/anima', () => this.eq.weapon && this.eq.weapon.r === 4 && (this.opt.anima === 'muta' ? !this.eq.weapon.an : this.eq.weapon.an === this.opt.anima)); }
     // punti statistica: due al valore primario, uno alla vitalità (il difensore al contrario)
     const prim = c.primary === 'dex' ? 'dex' : c.primary === 'int' ? 'int' : 'str';
     let n = this.me.sp;
@@ -365,7 +350,7 @@ class Bot {
     }
     await this.attendi('punti statistica', () => this.me.sp === 0);
     // punti abilità: in parti uguali fra le tecniche con ruolo (e la Suprema)
-    const mie = Object.values(SKILLS).filter((s) => s.cls === this.cls && (!s.via || s.via === this.via) && s.lvl <= L && (s.ruolo || s.sup) && !s.finoVia).map((s) => s.id);
+    const mie = Object.values(SKILLS).filter((s) => s.cls === this.cls && dellaVia(s, this.via) && s.lvl <= L && (s.ruolo || s.sup)).map((s) => s.id);
     n = this.me.kp;
     const spesi = Math.min(n, mie.length * 9);   // oltre il livello 10 servono i Tomi: i punti in più restano da parte
     for (let i = 0; i < spesi && mie.length; i++) { this.manda({ t: 'skup', s: mie[i % mie.length] }); if (i % 20 === 19) await this.dormi(450); }
@@ -436,8 +421,7 @@ class Bot {
   conosce(sid) {
     const sk = SKILLS[sid], me = this.me;
     if (!sk || sk.cls !== this.cls || me.lvl < sk.lvl) return false;
-    if (sk.via && sk.via !== me.via) return false;
-    if (sk.finoVia && me.via) return false;
+    if (!dellaVia(sk, me.via)) return false;
     if (sk.req && ITEMS[this.arma].wt !== sk.req) return false;
     return true;
   }
@@ -458,8 +442,8 @@ class Bot {
   stato(bers) {
     const ora = this.ora(), me = this.me, bot = this;
     return {
-      sup: this.sup, res: me.res, rmax: me.rmax, segni: this.segni[this.primo] || 0, sa: (id) => bot.conosce(id), ultimoBase: this.ultimoBase,
-      quasiMorto: bers && bers.hp < bers.mhp * 0.4,
+      ...this.occhi.stato(ora, this.mob, this.pos, this.primo, (this.buffs.luna_rossa || 0) > ora ? 50 : 30),
+      sup: this.sup, res: me.res, rmax: me.rmax, pts: me.pts, vita: me.hp / me.mhp, giu: this.piuGiu(), lungo: !!(bers && MOBS[bers.ty] && (MOBS[bers.ty].boss || MOBS[bers.ty].hp >= 1000)), gruppo: !!(this.party || (this.compagni || []).length), sa: (id) => bot.conosce(id), ultimoBase: this.ultimoBase, ultimaTecnica: this.ultimaTecnica,
       multi: this.vicini(bers, 4.5) >= 3,
       b: (id) => Math.max(0, (bot.buffs[id] || 0) - ora),
       ok: (id) => {
@@ -468,10 +452,17 @@ class Bot {
         if ((bot.cds[id] || 0) > ora) return false;
         if (bot.costo(id) > me.res) return false;
         if (sk.sup && (me.su || 0) < SUPREMA.max) return false;
+        if (sk.type === 'richiamo' && !bot.occhi.stato(ora, bot.mob, bot.pos, bot.primo).frecce) return false;
+        if (sk.type === 'rialza' && me.pts < 1) return false;
+        if (sk.spend && sk.type !== 'heal_aoe' && me.pts < (sk.minPts || 1)) return false;
+        if (sk.ptsCost && me.pts < sk.ptsCost && !((bot.buffs.occasione || 0) > ora)) return false;
         return true;
       },
     };
   }
+
+  // la vita del compagno messo peggio (in gruppo)
+  piuGiu() { return Math.min(this.me ? this.me.hp / this.me.mhp : 1, ...(this.party ? this.party.members : this.compagni || []).filter((c) => !c.dead && c.mhp).map((c) => c.hp / c.mhp)); }
 
   // uno scatto verso il bersaglio lontano, se pronto e a portata (Passo di Luce: nella direzione del bersaglio)
   provaScatti(ora, id, q, d) {
@@ -487,9 +478,11 @@ class Bot {
 
   lancia(sid, ora, id, r) {
     const sk = SKILLS[sid], costo = this.costo(sid);
-    const bid = BERSAGLIATE.includes(sk.type) ? id : 0;
+    // cure e scudi al compagno messo peggio (sé compreso)
+    const giu = ['shield', 'heal_target'].includes(sk.type) && this.party ? [...this.party.members].filter((c) => !c.dead && c.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0] : null;
+    const bid = BERSAGLIATE.includes(sk.type) || sk.porta ? id : giu ? giu.id : 0;
     if (sk.offgcd) { this.blocco[sid] = ora + 300; this.fuoriAttesa[sid] = costo; }
-    else { this.attesa = { sid, costo, da: ora }; return this.manda({ t: 'skill', s: sid, id: bid }); }      // se manca poco aspetta in coda sul server, e parte da sé
+    else { this.attesa = { sid, costo, gcdPrima: this.gcdFino, da: ora }; this.gcdFino = ora + (this.me.gcd || 1000); }
     this.manda(r === undefined ? { t: 'skill', s: sid, id: bid } : { t: 'skill', s: sid, id: bid, r: +r.toFixed(2) });
   }
 
@@ -501,7 +494,7 @@ class Bot {
       if (ora >= this.rinasciFino) { this.manda({ t: 'respawn', mode: 'village' }); this.rinasciFino = ora + 1000; }
       return;
     }
-    if (this.attesa && ora - this.attesa.da > 2200) { this.attesa = null; this.mano.libera(); }
+    if (this.attesa && ora - this.attesa.da > 800) this.attesa = null;
     // ginseng sotto il 40% di vita (al massimo uno ogni 3 secondi)
     if (me.hp / me.mhp < 0.4 && ora >= this.pozioneFino) {
       const i = this.inv.findIndex((s) => s && s.id === this.ginseng);
@@ -531,16 +524,17 @@ class Bot {
     const lanciando = this.lancio && !this.lancio.finito;
     if (!lanciando && ora >= this.prossimoAtk) { this.manda({ t: 'atk', id }); this.prossimoAtk = ora + me.aspd; }
     const S = this.stato(q);
-    const risveglio = Object.values(SKILLS).find((s) => s.risveglio && s.cls === VIE[this.via].cls);
+    const risveglio = risveglioOf(this.via);
     for (const [sid, cond] of Object.entries({ ...(this.rot.fuori || {}), ...(risveglio ? { [risveglio.id]: () => true } : {}) })) {
       if ((this.blocco[sid] || 0) > ora || !S.ok(sid) || !cond(S)) continue;
       // le auree si accendono una volta sola (ripremere il tasto le spegnerebbe)
       if (SKILLS[sid].aura) { if ((me.buffs || []).some((b) => b.b === SKILLS[sid].buff) || ora < (this.auraProva || 0)) continue; this.auraProva = ora + 3000; }
       this.lancia(sid, ora, id);
     }
-    if (this.mano.ora(ora) && !this.attesa && d <= st + 2.5) {
-      const sid = this.mano.scegli(S, this.tasti);
-      if (sid && S.ok(sid)) this.lancia(sid, ora, id);
+    // i colpi della Lama portano da soli dal nemico (`porta`): non serve esserci già arrivati a piedi
+    if (ora >= this.gcdFino && !this.lancio && !this.attesa && d <= st + 8) {
+      const sid = this.rot.gcd(S);
+      if (sid && S.ok(sid) && (d <= st + 2.5 || (SKILLS[sid].porta || 0) >= d - 0.5)) this.lancia(sid, ora, id);
     }
   }
 
@@ -571,7 +565,7 @@ class Bot {
       tael_min: this.tael / min,
       subiti_min: this.subiti / min, vita_min_pct: this.minVita * 100, morti: this.morti, pozioni: this.pozioni,
       oggetti: this.oggetti, equip_ora: this.oggetti.equip / min * 60, utili_ora: this.utili / min * 60, pregiati_ora: this.utiliPregiati / min * 60, valore_min: this.valore / min, dettaglio: this.dettaglio,
-      scatti_min: this.scatti / min, serie_max: this.serieMax, lumi_min: this.lumi / min, mano: this.mano.riassunto(),
+      scatti_min: this.scatti / min, serie_max: this.serieMax,
       quote: { combatte: this.tCombatto / (T * 1000) * 100, cammina: this.tCammino / (T * 1000) * 100, morto: this.tMorto / (T * 1000) * 100 },
     };
   }
@@ -613,7 +607,7 @@ async function main() {
   const gruppi = new Map();
   for (const r of risultati) { const k = r.zona + '/' + r.via; (gruppi.get(k) || gruppi.set(k, []).get(k)).push(r); }
   const media = (l, f) => l.reduce((s, r) => s + f(r), 0) / l.length;
-  console.log(`\nFarming: ${opt.minuti} min di gioco per prova, velocità ${opt.velocita}, ${opt.ripeti} prova/e per riga${opt.bonus ? `, livello +${opt.bonus}` : ''}, mano ${opt.mano}`);
+  console.log(`\nFarming: ${opt.minuti} min di gioco per prova, velocità ${opt.velocita}, ${opt.ripeti} prova/e per riga${opt.bonus ? `, livello +${opt.bonus}` : ''}`);
   console.log('zona/via          liv  ucc/min  exp/min  exp/h(%liv)  tael/min  subiti/s  vitaMin%  morti  ginseng  equip/h  utili/h (pregiati)  valore/min  (combatte/cammina/morto %)');
   const righe = [];
   for (const [k, l] of [...gruppi.entries()].sort()) {
@@ -626,7 +620,7 @@ async function main() {
       scatti_min: media(l, (r) => r.scatti_min || 0), serie_max: Math.max(...l.map((r) => r.serie_max || 0)),
     };
     righe.push(r);
-    console.log(`${k.padEnd(16)} ${String(r.livello).padStart(4)} ${r.ucc_min.toFixed(1).padStart(8)} ${r.exp_min.toFixed(0).padStart(8)} ${r.exp_ora_pct.toFixed(0).padStart(11)}% ${r.tael_min.toFixed(0).padStart(9)} ${r.subiti_s.toFixed(1).padStart(9)} ${r.vita_min.toFixed(0).padStart(9)} ${r.morti.toFixed(1).padStart(6)} ${r.pozioni.toFixed(0).padStart(8)} ${r.equip_ora.toFixed(1).padStart(8)} ${r.utili_ora.toFixed(1).padStart(8)} (${r.pregiati_ora.toFixed(1).padStart(5)}) ${r.valore_min.toFixed(0).padStart(11)}   (${r.quote.join('/')})${r.livelli ? `  +${r.livelli.toFixed(1)} livelli` : ''}  scatti/min ${r.scatti_min.toFixed(1)}, serie max ${r.serie_max}; finali ${media(l, (q) => q.mano.finali).toFixed(0)} (${media(l, (q) => q.mano.segni).toFixed(1)} segni, a vuoto ${l[0].mano.vuoto}), Slancio ${media(l, (q) => q.mano.slancio).toFixed(1)}, lampi ${media(l, (q) => q.mano.lampi).toFixed(0)}, scoppi ${media(l, (q) => q.mano.scoppi).toFixed(0)}, presi a catena ${media(l, (q) => q.mano.saltati).toFixed(0)}, lumi/min ${media(l, (q) => q.lumi_min).toFixed(1)}`);
+    console.log(`${k.padEnd(16)} ${String(r.livello).padStart(4)} ${r.ucc_min.toFixed(1).padStart(8)} ${r.exp_min.toFixed(0).padStart(8)} ${r.exp_ora_pct.toFixed(0).padStart(11)}% ${r.tael_min.toFixed(0).padStart(9)} ${r.subiti_s.toFixed(1).padStart(9)} ${r.vita_min.toFixed(0).padStart(9)} ${r.morti.toFixed(1).padStart(6)} ${r.pozioni.toFixed(0).padStart(8)} ${r.equip_ora.toFixed(1).padStart(8)} ${r.utili_ora.toFixed(1).padStart(8)} (${r.pregiati_ora.toFixed(1).padStart(5)}) ${r.valore_min.toFixed(0).padStart(11)}   (${r.quote.join('/')})${r.livelli ? `  +${r.livelli.toFixed(1)} livelli` : ''}  scatti/min ${r.scatti_min.toFixed(1)}, serie max ${r.serie_max}`);
   }
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify({ opzioni: opt, righe, risultati }, null, 1));
   process.exit(0);

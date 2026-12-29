@@ -8,7 +8,7 @@ render_mode cull_disabled;
 //           1 lama    (UV.x: 0 filo, 0,36-0,64 piatto, 1 dorso; UV.y: metri dall'impugnatura)
 //           2 asta    (bastone, flettenti dell'arco: UV.x = giro attorno all'asta, UV.y = metri, UV2.x = giro in metri)
 //   motivo: 1 spada (scrittura e una vena di fulmine) · 2 pugnali (falci di luna e spine) · 3 arco (le fasi della luna)
-//           4 pugni (crepe di brace) · 5 bastone (costellazioni)
+//           4 pugni (crepe di brace) · 5 bastone (costellazioni) · 6 falce (vene di brace)
 
 global uniform float notte;
 
@@ -110,6 +110,11 @@ void fragment() {
 				float dv = abs(u - 0.80 - z) * largo;
 				s = max(s, linea(dv, 0.0009, px) * 0.8);
 				d = min(d, dv);
+			} else if (motivo == 6) {
+				// vene di brace che vanno dal dorso al filo, storte, e si perdono prima di arrivarci
+				float vv = abs(fbm(vec2(y * 7.0 + u * 2.2, u * 3.0 + 1.3)) - 0.5) * 0.30;
+				d = max(vv * largo * 1.6, 0.0) + max(0.30 - u, 0.0) * 0.05;
+				s = linea(d, 0.0022, px);
 			} else {
 				// falci di luna, una a destra e una a sinistra, e una spina fra l'una e l'altra
 				float v = mod(k, 2.0) * 2.0 - 1.0;

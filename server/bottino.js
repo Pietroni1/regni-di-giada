@@ -11,9 +11,6 @@
 import { ITEMS, CLASSES, GEM_TYPES, equipSlotOf } from '../shared/data.js';
 import { makeEquip, rollRarity } from './world.js';
 
-// La Via a cui deve parlare l'anima di un'arma leggendaria: quella di chi l'ha guadagnata, se l'arma è della sua classe.
-const viaPer = (p, id) => (p && p.ch && usabile(p.cls, ITEMS[id]) ? p.ch.via : null);
-
 const SLOT = ['weapon', 'body', 'head', 'feet'];
 const EQUIP_IDS = Object.keys(ITEMS).filter((id) => equipSlotOf(ITEMS[id]) && !ITEMS[id].boss);   // i pezzi unici dei boss si ottengono solo da loro
 const PROB_CLASSE = 0.75;
@@ -68,6 +65,9 @@ export function fonteDi(d) {
   if (d.hp >= 1000 && !d.dungeon && !d.dummy) return 'elite';
   return 'mob';
 }
+
+// La Via a cui deve parlare l'anima di un'arma leggendaria: quella di chi l'ha guadagnata, se l'arma è della sua classe.
+const viaPer = (p, id) => (p && p.ch && usabile(p.cls, ITEMS[id]) ? p.ch.via : null);
 
 const metodi = {
   // Bottino aggiuntivo per fascia di livello: equipaggiamento (per classe e livello), gemme, modificatori, essenze.

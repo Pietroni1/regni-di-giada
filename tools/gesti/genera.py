@@ -14,7 +14,9 @@ SORGENTE = os.path.join(M.RADICE, 'client/assets/modelli/eroe_anim.glb')
 GIOCO = os.path.join(M.RADICE, 'godot/modelli/eroe_anim.glb')
 MISURE = os.path.join(M.RADICE, 'godot/dati/gesti.json')
 # gesti di una volta, sostituiti da quelli nuovi: si tolgono quando i nuovi ci sono
-VECCHI = {'pugnali': 'pugnali_1', 'pugni': 'pugni_1', 'pugni_2': 'pugni_1', 'calcio': 'calcio_gru', 'arco': 'arco_1', 'bastone': 'bastone_1', 'magia': 'dardo_luce', 'guardia': 'guardia_spada'}
+VECCHI = {'pugnali': 'pugnali_1', 'pugni': 'pugni_1', 'pugni_2': 'pugni_1', 'calcio': 'pugni_4', 'arco': 'arco_1', 'bastone': 'bastone_1', 'magia': 'dardo_osso', 'guardia': 'guardia_spada'}
+# le animazioni che non si disegnano qui (tools/blender/importa_eroi.py)
+BASE = ('fermo', 'camminata', 'corsa', 'colpito', 'morte', 'sella')
 TOLLERA = np.radians(0.12)
 
 
@@ -69,6 +71,8 @@ def main():
     animazioni = []
     ci_sono = {a['name'] for a in j['animations']} | set(nomi)
     for a in j['animations']:
+        if a['name'] not in G.GESTI and a['name'] not in BASE and a['name'] not in VECCHI:
+            continue                                        # un gesto che non c'è più (le tecniche di una classe tolta)
         serve = a['name'] == 'guardia' and not all(g in ci_sono for g in G.GUARDIE.values())       # la guardia di una volta: finché manca quella di un'arma
         vecchia = VECCHI.get(a['name']) in ci_sono and a['name'] not in G.GESTI        # `pugni_2` è anche un gesto di oggi: con --solo su un altro file si perdeva
         if a['name'] in nomi or (vecchia and not serve) or a['name'].startswith('prova_'):
@@ -83,7 +87,7 @@ def main():
                           'output': w.metti(v, 'VEC4' if c['target']['path'] == 'rotation' else 'VEC3')})
             canali.append({'sampler': len(campi) - 1, 'target': c['target']})
         animazioni.append({'name': a['name'], 'channels': canali, 'samplers': campi})
-    misure = {n: v for n, v in prima.items() if n in ci_sono and n not in nomi}
+    misure = {n: v for n, v in prima.items() if n in ci_sono and n not in nomi and n in G.GESTI}
     for n in nomi:
         m = G.costruisci(n)
         q = M.con_posa_arma(m.q, m.arma, -1.0)              # posa_arma.gd, dopo l'animazione, riaggiunge le sue rotazioni

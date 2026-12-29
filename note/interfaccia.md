@@ -29,11 +29,6 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   `custode`, `stalla`, `colloquio`, `menu_gioco`, `pannello_impostazioni`, `pannello_aiuto`, `quantita`. Si aggiungono da sé `diario` e
   `colloquio_missioni` (da `missioni.gd`), `imprese` e `onori` (da `altolivello.gd`), `sentieri` (da `viaggi.gd`), `elenco_amici`, `baratto`,
   `deposito` e `pannello_tasti` (da `sociale.gd`).
-- **I cartelli degli oggetti a terra** (`Targhette._oggetto`) girano al largo dal riquadro di chi gioca, e mentre si combatte restano solo quelli delle cose rare (gli altri tornano due secondi dopo l'ultimo colpo): coi
-  branchi che saltano in aria coprivano il personaggio. Il totale di una catena è `Targhette.somma`. In chat i tael presi uno dietro l'altro stanno in una riga
-  sola che cresce (`Hud.riga_tael`).
-- Il tasto del colpo finale **conta i segni** del bersaglio con cinque rombi e si accende quando è ora; quello acceso dal lampo della Via **brucia** (`BarraRapida.Tasto.segni`, `segnala`, `_arde`); quello premuto in
-  anticipo ha l'orlo chiaro finché non parte (`prenotato`). Regole in `note/segni.md`. Un rigo con le note sopra la barra e i tasti che battevano il tempo sono stati fatti e bocciati.
 - `momenti.gd` = ciò che riempie lo schermo per un momento (luogo, livello, annunci, inviti, errori, caduta): uno alla volta, gli annunci
   sotto il nome del luogo. `promemoria.gd`, `riquadro_arena.gd` e `contatore.gd` stanno a destra e si fanno posto fra loro; nelle Prove e
   nell'Arena le missioni spariscono.
@@ -63,7 +58,7 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
 - **Niente scritte una sull'altra**: `Hud.coperti()` dà i posti occupati dai riquadri fissi in questo momento, e i nomi sopra le teste
   (`targhette.gd`) ci svaniscono sotto, anche quello del bersaglio (un boss alto finiva dietro il suo riquadro). Un riquadro fisso nuovo
   va aggiunto lì. Élite e boss che si accavallano salgono di un gradino; oltre il secondo resta solo la barretta.
-- **Numeri dei colpi**: `Hud.numero(pos, testo, colore, grande, chi)`. Quelli arrivati insieme sullo stesso nemico stanno uno di qua e uno di là, per quanto sono larghi davvero, tre per fila. Con lo stesso `chi` quelli arrivati entro mezzo secondo diventano un
+- **Numeri dei colpi**: `Hud.numero(pos, testo, colore, grande, chi)`. Con lo stesso `chi` quelli arrivati entro mezzo secondo diventano un
   numero solo che cresce (colpi di un branco, veleno, compagni). Partono da `gioco._sopra(d)`, mai più su di 2,7 m da terra.
 - **Chi affida missioni e ha anche un mestiere** (vende, porta via, apre le Prove): il server manda le due cose insieme; il mestiere passa da
   `Finestre.servizio(m, invito, finestra, apri_la)`, che lo tiene in fondo al dialogo delle missioni.
@@ -102,11 +97,14 @@ due pugnali dell'Ombra sotto due occhi nel buio, l'Impennata è il cavallo di gu
   il colore lo mette la pittura (`toni`).
 - **La pittura** è in `tools/godot/pittura.py` (numpy, tela di 384 punti, coordinate da −1 a 1): fondo del tema con le pennellate, raggi, falci, saette, fiamme, fumo, onde, stelle, occhi, petali, crepe.
   `tools/godot/icone_tecniche.py CARTELLA_DEI_PEZZI` compone il foglio (una funzione per icona, `@icona('id', tema=…)`) e scrive `godot/texture/icone_tecniche.png` e `godot/dati/icone_tecniche.json`;
-  con `--solo a,b --prova foglio.png` ne fa solo qualcuna, grande e a 56, 44 e 28 punti: **si giudica da quelle piccole**; con `--solo a,b --aggiungi` le mette nel foglio che c'è già, senza rifare i pezzi delle altre.
+  con `--solo a,b --prova foglio.png` ne fa solo qualcuna, grande e a 56, 44 e 28 punti: **si giudica da quelle piccole**.
 - Dopo: `tools/banco/importa.sh`, e nel `.import` `mipmaps/generate=true` (senza, a 44 punti friggono).
 - **Regole**: una sola idea per icona, grande, che tocca quasi gli orli; il colore del fondo dice l'elemento come prima (`TEMI`); le tecniche a cavallo hanno il ferro d'oro in basso a sinistra, le Supreme la
   corona d'oro (la disegna `Icone`). Una tecnica nuova senza quadretto ha ancora il pittogramma: basta la voce in `Icone.MAPPA`.
 - Il foglio prende anche dei ritratti dal bottino (`ritaglio('sigillo')`): se si rifanno quelli, si rifanno anche queste.
+
+**Dal 26 dicembre** (otto Vie): 25 quadretti nuovi. I punti sopra la barra hanno la forma della Via (fulmine, pietra, freccia, teschio, goccia, osso, filo: `forma` in `shared/vie.js`, disegnate in `pezzi.gd`); il finale si accende quando è il momento
+(`_e_il_momento` in `hud.gd`). Il libro delle tecniche mostra solo quelle della propria Via; il Maestro ha il tasto per cambiarla.
 
 ## Il pannello «Prova tutto» (tasto G, solo Game Master)
 `pannello_prova.gd`: dieci capitoli (personaggio, villaggi, terre lontane, nemici, boss, Prove, ora e tempo, oggetti e mestieri, missioni, compagnia); per ogni cosa due righe su che cosa guardare e i pulsanti

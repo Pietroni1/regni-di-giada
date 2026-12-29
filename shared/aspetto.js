@@ -107,8 +107,8 @@ export const VOLTI = {
 export const ASPETTO_CLASSE = {
   lama: { m: { cap: 'nodo', tin: 1, pel: 3, occ: 0, bar: 1, vis: 1 }, f: { cap: 'coda', tin: 3, pel: 2, occ: 2, tru: 1, vis: 1 } },
   ombra: { m: { cap: 'corti', tin: 0, pel: 2, occ: 5, vis: 2 }, f: { cap: 'caschetto', tin: 0, pel: 1, occ: 7, tru: 3, vis: 3 } },
-  monaco: { m: { cap: 'calvo', tin: 0, pel: 4, occ: 1, bar: 3, vis: 0 }, f: { cap: 'treccia', tin: 2, pel: 4, occ: 6, tru: 1, vis: 5 } },
-  mistico: { m: { cap: 'chioma', tin: 8, pel: 1, occ: 4, vis: 4 }, f: { cap: 'chioma', tin: 8, pel: 0, occ: 3, tru: 4, vis: 4 } },
+  mietitore: { m: { cap: 'nodo', tin: 0, pel: 1, occ: 5, bar: 2, vis: 1 }, f: { cap: 'coda', tin: 0, pel: 0, occ: 5, tru: 3, vis: 3 } },
+  negromante: { m: { cap: 'chioma', tin: 8, pel: 0, occ: 3, bar: 0, vis: 4 }, f: { cap: 'chioma', tin: 8, pel: 0, occ: 3, tru: 4, vis: 4 } },
 };
 
 const intero = (v, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 && n <= max ? n : 0; };

@@ -9,7 +9,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, TRAVASO, costoTravaso, SETE, SEGNI } = await import(path.join(RADICE, 'shared/data.js'));
+const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, TRAVASO, costoTravaso, SETE, radiceDi } = await import(path.join(RADICE, 'shared/data.js'));
 const { DB } = await import(path.join(RADICE, 'server/db.js'));
 const { World, newCharacter, makeEquip } = await import(path.join(RADICE, 'server/world.js'));
 
@@ -21,7 +21,7 @@ function verifica(nome, ok, extra = '') {
 }
 const vicino = (a, b, tol) => Math.abs(a - b) <= tol;
 const cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'rdg-anime-'));
-const ARMA = { fulmine: 'sword', montagna: 'sword', pugnali: 'daggers', arco: 'bow', ferro: 'fists', loto: 'fists', tempesta: 'staff', benedizione: 'staff' };
+const ARMA = { fulmine: 'sword', montagna: 'sword', pugnali: 'daggers', arco: 'bow', messe: 'scythe', salasso: 'scythe', ossario: 'staff', trapasso: 'staff' };
 const armaDi = (wt, liv) => Object.entries(ITEMS).filter(([, it]) => it.type === 'weapon' && it.wt === wt && it.lvl <= liv).sort((a, b) => b[1].lvl - a[1].lvl)[0][0];
 
 // ------------------------------------------------------------------ i dati
@@ -48,13 +48,14 @@ console.log('I dati');
 const veraOra = Date.now, veroCaso = Math.random, veraSveglia = globalThis.setTimeout;
 let adesso = veraOra();
 Date.now = () => adesso;
-globalThis.setTimeout = (f, ms, ...a) => (new Error().stack.includes('segni.js') ? 0 : veraSveglia(f, ms, ...a));
+globalThis.setTimeout = (f, ms, ...a) => (new Error().stack.includes('mano.js') ? 0 : veraSveglia(f, ms, ...a));
 const mondo = new World(new DB(path.join(cartella, 'finto.json')), { port: 0, rates: { exp: 1, drop: 1, tael: 1 }, gmAccounts: [], pvp: true, pvpMinLevel: 10 });
 let quanti = 0;
 const QUI = { x: -228, z: -228 };
 function eroe(via, anima = null, { liv = 40, party = null } = {}) {
   const cls = VIE[via].cls, ch = newCharacter('Ani' + ++quanti, cls, 'fenice');
   Object.assign(ch, { id: 9000 + quanti, lvl: liv, via, ...QUI });
+  for (const q of Object.values(SKILLS)) if (q.cls === cls) ch.skills[radiceDi(q.id)] = 10;
   ch.equip.weapon = makeEquip(armaDi(ARMA[via], liv), anima ? 4 : 0); ch.equip.weapon.b = [];
   if (anima) ch.equip.weapon.an = anima;
   const msg = [], p = mondo.addPlayer({ send(m) { msg.push(JSON.parse(JSON.stringify(m))); } }, ch);
@@ -88,10 +89,12 @@ console.log('Gli oggetti');
     if (viste.size !== buone.length) guai.push(`${v}: ne escono solo ${viste.size}`);
   }
   verifica('ogni arma leggendaria nasce con un\'anima che parla a chi l\'ha guadagnata, e prima o poi escono tutte', !guai.length, guai.slice(0, 4).join(' · '));
-  verifica('le altre rarità e le armature no', !makeEquip('spada_40', 3).an && !makeEquip('corazza_40', 4).an);
+  verifica('le altre rarità, le armature e i pezzi unici degli Esattori no', !makeEquip('spada_40', 3).an && !makeEquip('corazza_40', 4).an && !makeEquip('falce_sipario', 4).an);
   const p = eroe('fulmine'), vecchia = makeEquip('spada_40', 4); delete vecchia.an;
   p.ch.inv[0] = vecchia; mondo.equip(p, 0);
   verifica('un\'arma leggendaria di prima si desta quando la si impugna', animePer('sword', 'fulmine').includes(p.ch.equip.weapon.an) && p.msg.some((m) => m.t === 'sys' && m.m.includes('si desta')));
+  const orfana = makeEquip('spada_40', 4); orfana.an = 'centounesimo'; p.ch.inv[0] = orfana; mondo.equip(p, 0);
+  verifica('… e così una con l\'anima di una classe che non c\'è più', animePer('sword', 'fulmine').includes(p.ch.equip.weapon.an));
   p.ch.inv[1] = makeEquip('spada_40', 3); p.ch.inv[2] = { id: 'sigillo_ascensione', n: 1, up: 0 };
   Math.random = () => 0.1; mondo.onApply(p, 2, { k: 'i', i: 1 }); Math.random = veroCaso;
   verifica('l\'Ascensione che riesce ne desta una', p.ch.inv[1].r === 4 && animePer('sword', 'fulmine').includes(p.ch.inv[1].an));
@@ -128,211 +131,207 @@ console.log('Gli oggetti');
   Math.random = () => 0.999;
 }
 
-console.log('A chi parla');
-{
-  const p = eroe('montagna', 'chiodo'), a = mostro(0, 1.6, { contro: p });
-  usa(p, 'squarcio', a); usa(p, 'martello_monte', a); passa(p, 1500);
-  verifica('un\'anima dell\'altra Via tace', !p.vede().length && mondo.anima(p) === null);
-  p.ch.equip.weapon.an = 'frana'; usa(p, 'martello_monte', a);
-  verifica('… quella della propria parla', p.vede((m) => m.a === 'frana').length === 1);
-  p.ch.inv[0] = makeEquip('spada_40', 0); p.msg.length = 0; mondo.equip(p, 0); const dopo = p.vede((m) => m.f === 'via').length;
-  usa(p, 'martello_monte', a); passa(p, 900);
-  verifica('cambiata l\'arma tutto quello che era acceso si spegne', dopo === 1 && !p.vede((m) => m.a).length && !Object.keys(p.poteri).length);
-  via(p); via_mostri();
-}
-
 console.log('Le spade');
 {
-  const p = eroe('fulmine', 'passatuono'), A = ANIME.passatuono;
-  const fila = [6, 8, 10].map((d) => mostro(0, d, { contro: p })), lato = mostro(6, 8, { contro: p });
-  usa(p, 'carica', fila[1]);
-  const presi = fila.map((m) => perso(m));
-  verifica('Passatuono: la Carica passa oltre e prende tutti quelli sulla strada', presi.every((d) => d > 0) && perso(lato) === 0 && p.z > QUI.z + 8 + 3 && fila.every((m) => mondo.segniDi(m, p) === 2), `arriva ${(p.z - QUI.z - 8).toFixed(1)} m più in là`);
-  verifica('… e torna pronta prima, tanto per ognuno', vicino(p.cds.carica - adesso, SKILLS.carica.cd * 1000 - 3 * A.resa, 20), `${p.cds.carica - adesso} ms`);
+  const A = ANIME.passatuono, p = eroe('fulmine', 'passatuono'), a = mostro(0, 8, { contro: p }), b = mostro(0.6, 4, { contro: p }), l = mostro(9, 5, { contro: p }), z = mostro(0.4, 6);
+  usa(p, 'carica', a);
+  verifica('Passatuono: la Carica attraversa il bersaglio e finisce dietro', p.z > a.z + 2.5, `${(p.z - a.z).toFixed(1)} m oltre`);
+  verifica('… chi stava sulla strada è preso, chi è di lato no', perso(b) > 0 && !perso(l));
+  verifica('… e ogni nemico attraversato la fa tornare un secondo prima', vicino(p.cds.carica - adesso, SKILLS.carica.cd * 1000 - 3000, 60), Math.round(p.cds.carica - adesso) + ' ms');
   passa(p, A.fra + 300);
-  verifica('… poi arriva il tuono, su ognuno', fila.every((m, i) => vicino(perso(m) - presi[i], uno(p) * A.mult, uno(p) * 0.08)) && colpi(p, 'passatuono').length === 3);
-  via(p); via_mostri();
+  verifica('… poi il tuono, uno a testa, e li lascia carichi', colpi(p, 'passatuono', a).length === 1 && colpi(p, 'passatuono', b).length === 1 && mondo.marchiDi(a, p) === 1 && vicino(colpi(p, 'passatuono', a)[0].v, uno(p) * A.mult, uno(p) * 0.08));
+  via(p); via_mostri(); void z;
 }
 {
-  const p = eroe('fulmine', 'chiodo'), A = ANIME.chiodo, a = mostro(0, 1.6, { contro: p }), b = mostro(3, 1.6, { contro: p }), ignaro = mostro(-3, 1.6);
-  for (let i = 0; i < 3; i++) usa(p, 'squarcio', a);
-  const prima = colpi(p, 'chiodo').length;
-  usa(p, 'lama_tuono', a); const pianta = p.vede((m) => m.f === 'pianta')[0];
-  usa(p, 'squarcio', a); passa(p, 600);
-  verifica('Chiodo del Cielo: la spada resta piantata, e il colpo base dopo la fa scaricare su chi le sta vicino', !prima && pianta && colpi(p, 'chiodo', a).length === 1 && colpi(p, 'chiodo', b).length === 1);
-  verifica('… mai su chi non sta combattendo', ignaro.hp === 1e6 && !ignaro.aggro.size);
-  passa(p, A.dur * 1000); p.msg.length = 0; usa(p, 'squarcio', a); passa(p, 600);
+  const A = ANIME.chiodo, p = eroe('fulmine', 'chiodo'), a = mostro(0, 2, { contro: p }), b = mostro(4, 3, { contro: p }), l = mostro(3, 5);
+  usa(p, 'lama_tuono', a);
+  verifica('Chiodo del Cielo: la spada resta piantata dove cade la Lama del Tuono', p.vede((m) => m.f === 'pianta').length === 1);
+  usa(p, 'folgorata', a); passa(p, 600);
+  verifica('… un colpo base ne fa partire una saetta sui nemici che combattono, e li carica', colpi(p, 'chiodo', a).length === 1 && colpi(p, 'chiodo', b).length === 1 && mondo.marchiDi(b, p) === 1);
+  verifica('… chi non c\'entrava non è toccato', !perso(l) && !l.aggro.size);
+  passa(p, A.dur * 1000); p.msg.length = 0; usa(p, 'folgorata', a); passa(p, 600);
   verifica('… e dopo sette secondi non c\'è più', !colpi(p, 'chiodo').length);
+  usa(p, 'lama_tuono', a); mondo.ch; p.ch.inv[0] = makeEquip('spada_40', 1); mondo.equip(p, 0); p.msg.length = 0; usa(p, 'folgorata', a); passa(p, 600);
+  verifica('… cambiata l\'arma si spegne', !colpi(p, 'chiodo').length);
   via(p); via_mostri();
 }
 {
-  const p = eroe('montagna', 'frana'), A = ANIME.frana, a = mostro(0, 1.6, { contro: p }), b = mostro(3.5, 1.6, { contro: p }), c = mostro(A.raggio + 4, 1.6, { contro: p });
-  mondo.mettiSegni(p, a, 5); usa(p, 'martello_monte', a); const subito = mondo.segniDi(a, p); passa(p, A.fra + 20);
-  verifica('Frana Paziente: la terra risponde attorno al bersaglio e lascia una Crepa', subito === 0 && mondo.segniDi(a, p) === 1 && mondo.segniDi(b, p) === 1 && colpi(p, 'frana').length === 2 && c.hp === 1e6);
+  const A = ANIME.frana, p = eroe('montagna', 'frana'), a = mostro(0, 6, { contro: p }), b = mostro(3, 7, { contro: p }), l = mostro(0, 11.4);          // l: fuori dalla Frana, dentro alla corona
+  p.pts = 5; usa(p, 'frana', a); passa(p, A.fra - 60);
+  const prima = colpi(p, 'frana').length;
+  passa(p, 120);
+  verifica('Frana Paziente: la terra risponde un attimo dopo, attorno al bersaglio', !prima && colpi(p, 'frana', a).length === 1 && colpi(p, 'frana', b).length === 1 && !perso(l));
+  passa(p, 1800);
+  verifica('… e le pietre tornano tutte e cinque, non metà', p.pts === 5, p.pts);
   via(p); via_mostri();
 }
 {
-  const p = eroe('montagna', 'monte'), A = ANIME.monte, a = mostro(0, 2, { contro: p }), b = mostro(12, 2, { contro: p });
-  usa(p, 'radici_monte'); p.hp = p.maxHp = 1e6; a.segni = {};
-  const colpisce = (m) => { mondo.hit(m, p, 10, { auto: 1 }); passa(p, A.ogni + 10); };
-  for (let i = 0; i < 4; i++) colpisce(a);
-  for (let i = 0; i < 4; i++) colpisce(b);
-  passa(p, 800);
-  verifica('Monte che Cammina: sei macigni, uno per ogni colpo preso, a chi l\'ha dato', colpi(p, 'monte', a).length === 4 && colpi(p, 'monte', b).length === 2 && mondo.segniDi(a, p) === 4, p.vede((m) => m.f === 'parte').map((m) => m.n).join(' '));
-  p.msg.length = 0; usa(p, 'radici_monte'); usa(p, 'martello_monte', a); passa(p, 1200);
-  verifica('… e il Martello ne scaglia due sul bersaglio', colpi(p, 'monte', a).length === A.martello && p.poteri.sassi.n === A.n - A.martello);
+  const A = ANIME.monte, p = eroe('montagna', 'monte'), a = mostro(0, 2, { contro: p }), l = mostro(2, 1);
+  usa(p, 'radici_monte'); p.msg.length = 0; p.pts = 0; l.hp = l.maxHp; l.aggro.clear();
+  passa(p, A.fermo * 2 + 60);
+  const fermo = p.vede((m) => m.f === 'passo').length;
+  verifica('Monte che Cammina: da fermi il monte respira piano', fermo === 2, fermo + ' passi');
+  p.msg.length = 0; for (let i = 0; i < 4; i++) { p.x += i % 2 ? -3 : 3; passa(p, A.svelto + 20); }
+  verifica('… camminando ogni passo fa saltare la terra', p.vede((m) => m.f === 'passo').length === 4 && colpi(p, 'monte', a).length === 4);
+  verifica('… e ogni due passi a segno si alza una pietra', p.pts === 3, p.pts);
+  verifica('… chi viene colpito si volta', a.aggro.get(p.id) > perso(a) * 3);
+  passa(p, A.dur * 1000); p.msg.length = 0; p.x += 5; passa(p, 1500);
+  verifica('… dopo otto secondi il monte si ferma', !p.vede((m) => m.f === 'passo').length);
   via(p); via_mostri();
 }
 
 console.log('Pugnali e archi');
 {
-  const p = eroe('pugnali', 'mezzanotte'), A = ANIME.mezzanotte, a = mostro(0, 6, { contro: p });
-  usa(p, 'passo_ombra', a); const o = p.vede((m) => m.f === 'resta')[0]; a.segni = {}; const prima = perso(a);
-  a.r = Math.atan2(p.x - a.x, p.z - a.z); p.buffs = [];
-  usa(p, 'colpo_rapido', a); const mio = perso(a) - prima, segni = mondo.segniDi(a, p); passa(p, A.fra + 300);
-  verifica('Doppia Mezzanotte: l\'ombra resta e ripete il colpo base, col suo Marchio', o && o.x === QUI.x && colpi(p, 'mezzanotte', a).length === 1 && vicino(colpi(p, 'mezzanotte', a)[0].v / mio, A.pct / 100, 0.05) && mondo.segniDi(a, p) === segni + 1, `${Math.round(colpi(p, 'mezzanotte', a)[0].v / mio * 100)}%`);
-  passa(p, A.dur * 1000); p.msg.length = 0; usa(p, 'colpo_rapido', a); passa(p, 600);
+  const A = ANIME.mezzanotte, p = eroe('pugnali', 'mezzanotte'), a = mostro(0, 6, { contro: p });
+  usa(p, 'passo_ombra', a);
+  verifica('Doppia Mezzanotte: dove si stava resta l\'ombra', p.vede((m) => m.f === 'resta').length === 1);
+  mondo.togliMarchi(p, a); p.msg.length = 0; usa(p, 'colpo_rapido', a); const v = p.fx('hit', (m) => m.sk === 'colpo_rapido')[0].v, m0 = mondo.marchiDi(a, p); passa(p, 700);
+  verifica('… che ripete il colpo base, più piano, e incide un Marchio anche lei', colpi(p, 'mezzanotte', a).length === 1 && colpi(p, 'mezzanotte', a)[0].v < v * 0.7 && mondo.marchiDi(a, p) === m0 + 1, `${v} e ${colpi(p, 'mezzanotte', a)[0].v}`);
+  passa(p, A.dur * 1000); p.msg.length = 0; usa(p, 'colpo_rapido', a); passa(p, 700);
   verifica('… per sei secondi', !colpi(p, 'mezzanotte').length);
   via(p); via_mostri();
 }
 {
-  const p = eroe('pugnali', 'serpi'), A = ANIME.serpi, a = mostro(0, 1.6, { contro: p }), altri = [2, 4, 6, 8].map((d) => mostro(d, 1.6, { contro: p })), lontano = mostro(0, A.raggio + 6, { contro: p });
-  mondo.mettiSegni(p, a, 5); usa(p, 'taglio_finale', a); passa(p, 2500);
-  const morsi = altri.map((m) => colpi(p, 'serpi', m).length);
-  verifica('Madre delle Serpi: da cinque Marchi tre serpi, sui tre più vicini, tre Marchi e il veleno', morsi.join() === '1,1,1,0' && altri.slice(0, 3).every((m) => mondo.segniDi(m, p) === 3 && m.dots.some((d) => d.sid === 'veleno')) && !colpi(p, 'serpi', lontano).length && !colpi(p, 'serpi', a).length, morsi.join(' '));
-  via_mostri(); const solo = mostro(0, 1.6, { contro: p }); mondo.mettiSegni(p, solo, 3); p.msg.length = 0; usa(p, 'taglio_finale', solo); passa(p, 1500);
-  verifica('… se è solo tornano da lui: morsi piccoli, e un Marchio solo', colpi(p, 'serpi', solo).length === 2 && mondo.segniDi(solo, p) === 1 && vicino(colpi(p, 'serpi', solo)[0].v / uno(p), ANIME.serpi.piccolo, 0.05));
-  p.msg.length = 0; solo.segni = {}; usa(p, 'taglio_finale', solo); passa(p, 1500);
-  verifica('… e senza Marchi non nasce niente', !colpi(p, 'serpi').length);
+  const A = ANIME.serpi, p = eroe('pugnali', 'serpi'), a = mostro(0, 2, { contro: p }), b = mostro(7, 2, { contro: p }), d = mostro(-7, 2, { contro: p }), l = mostro(3, 7);
+  mondo.mettiMarchi(p, a, 5); usa(p, 'taglio_finale', a); passa(p, 2500);
+  verifica('Madre delle Serpi: cinque Marchi, tre serpi; due vanno dagli altri e mordono forte', colpi(p, 'serpi', b).length === 1 && colpi(p, 'serpi', d).length === 1 && mondo.marchiDi(b, p) === A.marca);
+  verifica('… la terza torna dal bersaglio, piano; chi non combatte non la vede', colpi(p, 'serpi', a).length === 1 && colpi(p, 'serpi', a)[0].v < colpi(p, 'serpi', b)[0].v * 0.6 && !perso(l));
+  p.msg.length = 0; mondo.togliMarchi(p, a); usa(p, 'taglio_finale', a); passa(p, 2000);
+  verifica('… senza Marchi non nasce niente', !colpi(p, 'serpi').length);
   via(p); via_mostri();
 }
 {
-  const p = eroe('arco', 'airone'), A = ANIME.airone, a = mostro(0, 8, { contro: p }), dietro = [11, 15].map((d) => mostro(0, d, { contro: p })), lato = mostro(5, 11, { contro: p });
-  usa(p, 'freccia_perforante', a); p.res = 0; passa(p, 2600);
-  verifica('Airone di Ritorno: passa chi sta dietro e ripassa tornando, e lascia un Marchio', dietro.every((m) => colpi(p, 'airone', m).length === 2 && mondo.segniDi(m, p) === 1) && colpi(p, 'airone', a).length === 1 && mondo.segniDi(a, p) === 1 && lato.hp === 1e6);
-  verifica('… e rende Energia per ognuno', p.res > 3 * A.energia, `${p.res.toFixed(0)} con quella che torna da sé`);
-  via(p); via_mostri();
+  const A = ANIME.airone, p = eroe('arco', 'airone'), a = mostro(0, 14, { contro: p }), b = mostro(4, 10, { contro: p }), d = mostro(-4, 8, { contro: p }), l = mostro(3, 12);
+  usa(p, 'freccia_piantata', a); usa(p, 'richiamo'); 
+  verifica('Airone di Ritorno: le frecce tornano, e l\'airone parte', p.vede().length === 1 && mondo.marchiDi(a, p) === 0);
+  passa(p, 2500);
+  verifica('… passa sopra a tutti quelli che combattono e pianta una freccia in ognuno', [a, b, d].every((e) => colpi(p, 'airone', e).length === 1 && mondo.marchiDi(e, p) === 1) && !perso(l));
+  verifica('… così il Richiamo dopo ha di che tornare', mondo.frecceFuori(p) === 3);
+  via(p); via_mostri(); void A;
 }
 {
-  const p = eroe('arco', 'autunno'), A = ANIME.autunno, a = mostro(0, 10, { contro: p }), b = mostro(1.8, 10, { contro: p }), c = mostro(12, 10, { contro: p });
-  usa(p, 'pioggia_frecce', a); passa(p, 1500); p.msg.length = 0;
-  usa(p, 'freccia_perforante', c); passa(p, 1800);
-  const tot = colpi(p, 'autunno', c).reduce((s, m) => s + m.v, 0);
-  verifica('Autunno Fermo: la Freccia Perforante chiama tutte quelle rimaste a terra', colpi(p, 'autunno', c).length === A.volate && vicino(tot / (uno(p) * A.mult), 1, 0.08) && p.vede((m) => m.f === 'chiama').length === 1, `${(tot / uno(p)).toFixed(1)} attacchi`);
-  p.msg.length = 0; usa(p, 'freccia_perforante', a); passa(p, 1500);
-  verifica('… una volta sola', !colpi(p, 'autunno').length);
-  void b; via(p); via_mostri();
-}
-
-console.log('I pugni');
-{
-  const p = eroe('ferro', 'gru'), a = mostro(0, 1.6, { contro: p }), l1 = mostro(9, 0, { contro: p }), l2 = mostro(-12, 0, { contro: p }), l3 = mostro(0, -14, { contro: p }), ignaro = mostro(7, 0);
-  usa(p, 'calcio_gru'); passa(p, 1800);
-  verifica('Due Gru Bianche: vanno dai due più vicini che il calcio non ha preso, e li segnano', [l1, l2].every((m) => colpi(p, 'gru', m).length === 1 && mondo.segniDi(m, p) === 1) && !colpi(p, 'gru', l3).length && !colpi(p, 'gru', a).length && ignaro.hp === 1e6);
-  via_mostri(); const b = mostro(0, 1.6, { contro: p }); p.msg.length = 0; usa(p, 'calcio_gru'); passa(p, 1200);
-  verifica('… se sono tutti lì picchiano su di loro, senza un segno in più', colpi(p, 'gru', b).length === 2 && mondo.segniDi(b, p) === 1);
-  via(p); via_mostri();
-}
-{
-  const p = eroe('ferro', 'centounesimo'), A = ANIME.centounesimo, a = mostro(0, 1.6, { contro: p }), dietro = mostro(0.6, 7, { contro: p }), lato = mostro(5, 5, { contro: p }), spalle = mostro(0, -3, { contro: p });
-  mondo.mettiSegni(p, a, 5); usa(p, 'raffica', a); const subito = colpi(p, 'centounesimo').length; passa(p, A.fra + 400);
-  verifica('Centounesimo: dopo la Raffica un pugno attraversa il bersaglio e chi ha dietro, e lascia una Brace', !subito && [a, dietro].every((m) => colpi(p, 'centounesimo', m).length === 1 && mondo.segniDi(m, p) === 1) && lato.hp === 1e6 && spalle.hp === 1e6);
-  via(p); via_mostri();
-}
-{
-  const p = eroe('ferro', 'fornace'), A = ANIME.fornace, a = mostro(0, 2, { contro: p }), b = mostro(5, 2, { contro: p });
-  p.hp = p.maxHp = 1e6; usa(p, 'pelle_bronzo');
-  for (let i = 0; i < 4; i++) mondo.hit(a, p, 10, { auto: 1 });
-  p.gcdUntil = 0; const cd = p.cds.pelle_bronzo; mondo.onSkill(p, 'pelle_bronzo', 0); passa(p, 200);
-  verifica('Fornace Chiusa: si scalda coi colpi presi, e a ripremerla si apre su chi c\'è attorno', cd > adesso && [a, b].every((m) => vicino(perso(m) / (uno(p) * (A.mult + 4 * A.colpo)), 1, 0.08) && mondo.segniDi(m, p) === 2) && !p.buffs.some((q) => q.id === 'pelle_bronzo'), `${(perso(a) / uno(p)).toFixed(2)} attacchi`);
-  const prima = perso(a); pronto(p); mondo.onSkill(p, 'pelle_bronzo', 0); passa(p, A.dur * 1000 + 400);
-  verifica('… o da sola quando finisce', perso(a) > prima);
-  usa(p, 'pelle_bronzo'); a.segni = {}; mondo.mettiSegni(p, a, 4); usa(p, 'raffica', a);
-  verifica('… e la scaldano anche le Braci che si fanno esplodere', p.poteri.calore.n === 4);
-  via(p); via_mostri();
-}
-{
-  const p = eroe('loto', 'fiore'), A = ANIME.fiore, a = mostro(0, 3, { contro: p }), b = mostro(3, 3, { contro: p }), c = mostro(12, 3, { contro: p });
-  usa(p, 'vortice_interiore', a); p.hp = p.maxHp * 0.5; const vita = p.hp; passa(p, A.dur * 1000 + 300);
-  const n = colpi(p, 'fiore', b).length;
-  verifica('Fiore che Resta: per sei secondi ferisce, e un secondo su due lascia un Seme a chi ci sta dentro', n === A.dur && mondo.segniDi(b, p) === Math.min(SEGNI.max, A.dur / A.marcaOgni) && c.hp === 1e6, `${n} volte`);
-  verifica('… e cura chi l\'ha aperto', p.hp - vita > p.maxHp * A.cura / 100 * (A.dur - 1), `${Math.round((p.hp - vita) / p.maxHp * 100)}% della vita`);
-  p.msg.length = 0; passa(p, 2000); verifica('… poi si chiude', !colpi(p, 'fiore').length);
+  const A = ANIME.autunno, p = eroe('arco', 'autunno'), a = mostro(0, 9, { contro: p });
+  usa(p, 'pioggia_frecce', a);
+  verifica('Autunno Fermo: ne restano a terra otto', p.terra.length === 8 && p.vede((m) => m.f === 'restano')[0].q.length === 8);
+  passa(p, 900 + 900 + A.ogni * 2 + 300); mondo.togliMarchi(p, a);
+  const salti = p.vede((m) => m.f === 'salta').length;
+  verifica('… una alla volta si strappano da terra e si piantano nel nemico', salti >= 2 && salti <= 4 && p.terra.length === 8 - salti && colpi(p, 'autunno', a).length >= 2, `${salti} saltate`);
+  passa(p, A.ogni * 9); usa(p, 'freccia_piantata', a);
+  verifica('… e finite quelle, basta', !p.terra.length && p.acceso.autunno === null);
   via(p); via_mostri();
 }
 
-console.log('I bastoni');
+console.log('Le falci');
 {
-  const p = eroe('tempesta', 'sasso'), A = ANIME.sasso, l = [0, 5, 10, 15, 20, 25].map((d) => mostro(d, 8, { contro: p })), ignaro = mostro(0, 10);
-  usa(p, 'dardo_luce', l[0]); passa(p, 2600);
-  const v = l.map((m) => (colpi(p, 'sasso', m)[0] || {}).v || 0);
-  verifica('Sasso sull\'Acqua: quattro rimbalzi, dal più vicino al più vicino, ognuno più forte, e un segno', A.salti === 4 && v[0] === 0 && v[5] === 0 && v[1] < v[2] && v[2] < v[3] && v[3] < v[4] && l.slice(1, 5).every((m) => mondo.segniDi(m, p) === 1) && ignaro.hp === 1e6, v.join(' '));
+  const A = ANIME.testa, p = eroe('messe', 'testa'), a = mostro(0, 2, { contro: p }), b = mostro(5, 5, { contro: p }), l = mostro(-7, 9);
+  a.hp = 2e5; usa(p, 'decapitazione', a); passa(p, 2500);
+  verifica('Una Tira l\'Altra: la testa rotola dal più vicino e scoppia', a.hp <= 0 && colpi(p, 'testa', b).length === 1 && !perso(l));
+  p.msg.length = 0; usa(p, 'decapitazione', b); passa(p, 2500);
+  verifica('… chi non è maturo non perde la testa, e non rotola niente', b.hp > 0 && !colpi(p, 'testa').length);
+  const g = mostro(3, 3, { contro: p, ty: 'fantoccio' }); g.hp = 2e5; p.msg.length = 0; usa(p, 'decapitazione', g); passa(p, 2500);
+  verifica('… da un grosso maturo esce solo la risata, e va a segno', g.hp > 0 && colpi(p, 'testa').length >= 1);
+  via(p); via_mostri(); void A;
+}
+{
+  const A = ANIME.covone, p = eroe('messe', 'covone'), a = mostro(2, 3, { contro: p }), b = mostro(-2, 3, { contro: p }), d = mostro(0, 4, { contro: p }), l = mostro(14, 0, { contro: p });
+  usa(p, 'sudario');
+  verifica('Nessuno Cade Solo: le catene restano su chi è stato preso', p.vede((m) => m.f === 'lega')[0].su.length === 3);
+  p.msg.length = 0; const h = [b.hp, d.hp, l.hp]; usa(p, 'primo_taglio', a); const v = p.fx('hit', (m) => m.sk === 'primo_taglio' && m.d === a.id)[0].v;
+  verifica('… un colpo a uno arriva in parte agli altri due', vicino(h[0] - b.hp, v * A.pct / 100, 2) && vicino(h[1] - d.hp, v * A.pct / 100, 2) && l.hp === h[2], `${v} e ${h[0] - b.hp}`);
+  passa(p, A.dur * 1000 + 100); const q = b.hp; usa(p, 'primo_taglio', a);
+  verifica('… per otto secondi', b.hp === q);
   via(p); via_mostri();
 }
 {
-  const p = eroe('tempesta', 'luna'), A = ANIME.luna, a = mostro(0, 8, { contro: p }), b = mostro(3, 8, { contro: p });
-  usa(p, 'sfera_celeste', a); passa(p, A.ogni * 2 + 50); const una = colpi(p, 'luna', b)[0].v; usa(p, 'sfera_celeste', a); passa(p, A.ogni * 2);
-  const due = colpi(p, 'luna', b).at(-1).v;
-  verifica('Luna Prigioniera: resta sul bersaglio e la sua luce cade; rilanciata cresce', vicino(due / una, 2, 0.12) && p.vede((m) => m.f === 'sorge').map((m) => m.fase).join() === '1,2', `${una} → ${due}`);
-  a.hp = 0; p.msg.length = 0; passa(p, A.ogni + 60);
-  verifica('… se chi ha sotto cade scivola sul più vicino', p.vede((m) => m.f === 'va')[0].d === b.id && colpi(p, 'luna', b).length >= 1);
-  passa(p, A.dur * 1000); p.msg.length = 0; passa(p, 2500); verifica('… e tramonta', !colpi(p, 'luna').length);
+  const A = ANIME.corvi, p = eroe('salasso', 'corvi'), a = mostro(0, 7, { contro: p }), l = mostro(4, 9);
+  usa(p, 'balzo_corvo', a); p.pts = 0; p.msg.length = 0; passa(p, A.dur * 1000 + 600);
+  const n = colpi(p, 'corvi', a).length;
+  verifica('Parlamento dei Corvi: per sei secondi lo stormo becca chi si sta colpendo', n >= 9 && n <= 11 && !perso(l), n + ' beccate');
+  verifica('… e ogni quattro beccate rende una Goccia', p.pts === Math.floor(p.vede((m) => m.f === 'becca').length / A.pts), p.pts);
   via(p); via_mostri();
 }
 {
-  const p = eroe('tempesta', 'ultima'), A = ANIME.ultima, a = mostro(0, 8, { contro: p }), peso = () => p.vede((m) => m.a === 'ultima').map((m) => `${m.era}→${m.peso}`).join(' ');
-  const giudizio = (n) => { mondo.mettiSegni(p, a, n); usa(p, 'giudizio_cielo', a); passa(p, 900); };
-  giudizio(5); const una = mondo.segniDi(a, p), niente = colpi(p, 'ultima').length;
-  for (let i = 0; i < 3; i++) giudizio(4);
-  const v = colpi(p, 'ultima', a).map((m) => m.v / uno(p));
-  verifica('Ultima a Cadere: una Stella resta appesa, e a ogni Giudizio pieno cade più pesante, fino a tre volte', una === 1 && !niente && v.length === 3 && [1, 2, 3].every((k, i) => vicino(v[i], A.mult * k, 0.06)) && mondo.segniDi(a, p) === 1, peso());
-  passa(p, A.dur * 1000 + 100); a.segni = {}; p.msg.length = 0; giudizio(5);
-  verifica('… dopo quaranta secondi se n\'è andata da sola', !colpi(p, 'ultima', a).length && a.ultima.peso === 1);
-  p.msg.length = 0; giudizio(2);
-  verifica('… se le Stelle non erano cinque cade lei, e si ricomincia', colpi(p, 'ultima', a).length === 1 && mondo.segniDi(a, p) === 0 && !a.ultima, peso());
+  const A = ANIME.luna, p = eroe('salasso', 'luna'), a = mostro(0, 6, { contro: p }), b = mostro(2, 7, { contro: p }), l = mostro(-2, 7);
+  usa(p, 'luna_sangue', a); passa(p, A.ogni + 60);
+  const v = colpi(p, 'luna', a)[0].v;
+  verifica('Luna Prigioniera: resta sospesa, e la sua luce ferisce chi ci sta sotto', colpi(p, 'luna', b).length === 1 && mondo.sanguina(p, b) && !perso(l));
+  usa(p, 'luna_sangue', a); p.msg.length = 0; passa(p, A.ogni + 60);
+  verifica('… rilanciata cresce', vicino(colpi(p, 'luna', a)[0].v, v * 2, v * 0.1) && p.acceso.luna.fase === 2, `${v} e ${colpi(p, 'luna', a)[0].v}`);
+  a.hp = 0; mondo.remove(a); passa(p, A.ogni + 60);
+  verifica('… caduto chi aveva sotto scivola sopra il più vicino', p.acceso.luna.su === b.id && p.vede((m) => m.f === 'va').length === 1);
+  passa(p, A.dur * 1000 + 200);
+  verifica('… e dopo sette secondi tramonta', p.acceso.luna === null);
   via(p); via_mostri();
 }
 {
-  const p = eroe('benedizione', 'ciliegio', { party: 77 }), q = eroe('montagna', null, { party: 77 }), A = ANIME.ciliegio, a = mostro(0, 3, { contro: q }), b = mostro(3, 3, { contro: q });
-  mondo.parties.set(77, { id: 77, leader: p.id, members: [p.id, q.id] });
-  q.hp = q.maxHp * 0.4; usa(p, 'tocco_curativo', q); q.hp = q.maxHp * 0.3; const vita = q.hp;
-  mondo.hit(a, q, 5, { auto: 1 }); mondo.hit(a, q, 5, { auto: 1 }); mondo.hit(b, q, 5, { auto: 1 });
-  verifica('Ciliegio Ostinato: chi colpisce chi hai curato si ritrova un Petalo (uno per volta)', mondo.segniDi(a, p) === 1 && mondo.segniDi(b, p) === 1);
-  passa(q, A.dur * 1000 + 100);
-  verifica('… e le ferite continuano a chiudersi', q.hp - vita > q.maxHp * A.cura / 100 * (A.dur - 1), `${Math.round((q.hp - vita) / q.maxHp * 100)}% della vita`);
-  mondo.hit(a, q, 5, { auto: 1 }); verifica('… per sette secondi', mondo.segniDi(a, p) === 1);
+  const A = ANIME.gelo, p = eroe('salasso', 'gelo'), a = mostro(0, 3, { contro: p }), l = mostro(2, 4);
+  p.hp = p.maxHp * 0.3; usa(p, 'patto_sangue');
+  verifica('Sangue Freddo: lo scudo c\'è anche quando non avanza niente', vicino(p.shield, p.maxHp * A.scudo / 100, 2) && !!p.specchio);
+  p.shield = 0; passa(p, 400);
+  verifica('… rotto, i cristalli feriscono chi sta attorno', colpi(p, 'gelo', a).length === 1 && mondo.sanguina(p, a) && !perso(l) && !p.specchio);
+  p.msg.length = 0; usa(p, 'patto_sangue'); passa(p, A.dura * 1000 + 300);
+  verifica('… e anche se finisce da solo', colpi(p, 'gelo', a).length === 1);
+  via(p); via_mostri();
+}
+
+console.log('I bastoni d\'ossa');
+{
+  const A = ANIME.fame, p = eroe('ossario', 'fame'), a = mostro(0, 6, { contro: p }), b = mostro(2, 7, { contro: p, hp: 1e6 }), l = mostro(-2, 7);
+  usa(p, 'fauci_tomba', a); passa(p, A.ogni * 2 + 100);
+  verifica('Fame Antica: le Fauci restano aperte e masticano chi ci sta sopra', colpi(p, 'fame', a).length === 2 && colpi(p, 'fame', b).length === 2 && !perso(l));
+  const era = p.servi ? p.servi.lista.length : 0; b.hp = 1; passa(p, A.ogni + 50);
+  verifica('… chi ci muore dentro si rialza dalla parte di chi le ha aperte', b.hp <= 0 && p.servi && p.servi.lista.length === era + 1);
+  passa(p, A.dur * 1000); p.msg.length = 0; passa(p, 2500);
+  verifica('… per sei secondi', !colpi(p, 'fame').length);
+  via(p); via_mostri();
+}
+{
+  const A = ANIME.dado, p = eroe('ossario', 'dado'), l = [mostro(0, 8, { contro: p }), mostro(3, 9, { contro: p }), mostro(6, 10, { contro: p }), mostro(9, 11, { contro: p }), mostro(12, 12, { contro: p })];
+  usa(p, 'punta_osso', l[0]); const v0 = p.vede()[0]; p.pts = 0; passa(p, 2500);
+  verifica('Dado Truccato: rimbalza su quattro nemici', v0.su.length === 4 && l.slice(1).every((e) => colpi(p, 'dado', e).length === 1));
+  verifica('… col sei rende un Osso', v0.su.every((q) => q[2] === 6) && p.pts === 4, p.pts);
+  Math.random = () => 0.001; p.msg.length = 0; usa(p, 'punta_osso', l[0]); const v1 = p.vede()[0]; passa(p, 2500); Math.random = () => 0.999;
+  verifica('… l\'uno non esce mai: il più basso è due, e fa un terzo', v1.su.every((q) => q[2] === 2) && colpi(p, 'dado', l[1])[0].v < uno(p) * 1.2);
+  for (const m of l.slice(1)) mondo.remove(m);
+  p.msg.length = 0; usa(p, 'punta_osso', l[0]); passa(p, 2500);
+  verifica('… se il nemico è solo ricade su di lui, più piano', colpi(p, 'dado', l[0]).length === 1);
+  via(p); via_mostri(); void A;
+}
+{
+  const p = eroe('trapasso', 'ciliegio', { party: 5 }), q = eroe('montagna', null, { party: 5 }), a = mostro(0, 4, { contro: q }), l = mostro(3, 5);
+  mondo.parties.set(5, { id: 5, leader: p.id, members: [p.id, q.id] }); q.x += 2;
+  q.hp = q.maxHp * 0.4; usa(p, 'trasfusione', q);
+  verifica('Ciliegio Ostinato: fiorisce su chi è curato', p.vede((m) => m.f === 'fiorisce')[0].d === q.id && !!q.ciliegio);
+  a.stunUntil = 0; mondo.hit(a, q, 10, {});
+  verifica('… chi lo colpisce resta legato a un filo del guaritore', mondo.marchiDi(a, p) === 1 && !mondo.marchiDi(l, p) && p.vede((m) => m.f === 'petalo').length === 1);
+  const h = q.hp = q.maxHp * 0.5; for (let i = 0; i < 60; i++) { adesso += 50; mondo.updatePlayer(q, adesso, true, 0.05); }
+  verifica('… e intanto le ferite si chiudono', q.hp > h);
   via(p); via(q); via_mostri();
 }
 {
-  const p = eroe('benedizione', 'specchio', { party: 78 }), q = eroe('montagna', null, { party: 78 }), A = ANIME.specchio, a = mostro(0, 3, { contro: q });
-  mondo.parties.set(78, { id: 78, leader: p.id, members: [p.id, q.id] });
-  usa(p, 'scudo_giada', q); const pieno = q.shield; q.maxHp = 1e5; q.hp = 5e4; mondo.hit(a, q, pieno * 4, { auto: 1 }); const vita = q.hp; passa(q, 20); passa(p, 200);
-  verifica('Specchio Infranto: rotto, ferisce chi c\'è attorno e lascia due Petali', q.shield === 0 && !q.specchio && colpi(p, 'specchio', a).length === 1 && mondo.segniDi(a, p) === 2);
-  verifica('… e rende in vita una parte di quello che ha fermato', vicino((q.hp - vita) / (pieno * A.resa / 100 * (1 + p.healPct / 100)), 1, 0.1), `${Math.round(q.hp - vita)} di ${pieno}`);
-  usa(p, 'scudo_giada', q); usa(p, 'scudo_giada', q); passa(p, 200);
-  verifica('… e se se ne mette un altro il primo scoppia', colpi(p, 'specchio', a).length === 2 && q.shield === pieno && !!q.specchio);
-  adesso += 15100; mondo.updatePlayer(q, adesso, false, 0.005); passa(p, 200); verifica('… o quando finisce', colpi(p, 'specchio', a).length === 3);
+  const A = ANIME.osso, p = eroe('trapasso', 'osso', { party: 6 }), q = eroe('montagna', null, { party: 6 }), a = mostro(2, 3, { contro: q }), l = mostro(3, 5);
+  mondo.parties.set(6, { id: 6, leader: p.id, members: [p.id, q.id] }); a.aggro.set(p.id, 1); q.x += 2;
+  usa(p, 'gabbia_ossa', q); const pieno = q.shield; q.hp = q.maxHp * 0.4; q.shield = 0; const h = q.hp;
+  mondo.updatePlayer(q, adesso, false, 0.005); passa(p, 300);
+  verifica('Osso Duro: rotta la Gabbia, le schegge feriscono e legano chi sta attorno', colpi(p, 'osso', a).length === 1 && mondo.marchiDi(a, p) === 1 && !perso(l));
+  verifica('… e a chi la portava torna in vita una parte di quello che ha fermato', vicino(q.hp - h, pieno * A.resa / 100 * (1 + p.healPct / 100), pieno * 0.05), `${Math.round(q.hp - h)} su ${pieno}`);
+  p.msg.length = 0; usa(p, 'gabbia_ossa', q); const prima = q.specchio; pronto(p); mondo.onSkill(p, 'gabbia_ossa', q.id); passa(p, 300);
+  verifica('… rilanciata prima che finisca, scoppia quella di prima', q.specchio !== prima && colpi(p, 'osso', a).length === 1 && q.shield > 0);
   via(p); via(q); via_mostri();
 }
+
+console.log('Chi non la sente');
 {
-  // i comandi per provarle
-  const p = eroe('fulmine'), a = mostro(0, 6, { contro: p }); p.gm = true; usa(p, 'carica', a); p.msg.length = 0;
-  mondo.comandoAnima(p, 'monte');
-  verifica('/anima mette in mano l\'arma, cambia la Via se serve e rende pronte le tecniche', p.ch.via === 'montagna' && p.ch.equip.weapon.an === 'monte' && p.ch.equip.weapon.r === 4 && !Object.keys(p.cds).length && p.msg.some((m) => m.t === 'cd' && m.s === 'carica' && m.ms === 0));
-  p.ch.inv.fill(null); mondo.comandoAnima(p, 'borsa'); const [u, v] = p.ch.inv;
-  verifica('… /anima borsa ne mette due nella borsa, pronte per il travaso', u && v && u.an && v.an && u.an !== v.an && ITEMS[u.id].wt === ITEMS[v.id].wt && mondo.countItem(p, TRAVASO.mat) >= 2);
-  mondo.comandoAnima(p, 'nessuna'); verifica('… e /anima nessuna la toglie', !p.ch.equip.weapon.an && p.ch.equip.weapon.r === 3);
-  via(p); via_mostri();
-}
-{
-  // cadere spegne tutto, e non resta niente in coda
-  const p = eroe('fulmine', 'chiodo'), a = mostro(0, 1.6, { contro: p });
-  usa(p, 'lama_tuono', a); usa(p, 'squarcio', a); const acceso = !!p.poteri.chiodo; mondo.applyDamage(p, 1e9, a); adesso += 3000;
-  verifica('chi cade perde quello che aveva acceso', acceso && p.dead && !p.poteri.chiodo && !p.scoppi.length);
+  const p = eroe('salasso', 'testa'), a = mostro(0, 3, { contro: p });
+  verifica('un\'anima dell\'altra Via tace', mondo.anima(p) === null);
+  mondo.cambiaVia(p, 'messe');
+  verifica('… e cambiando Via si sveglia', mondo.anima(p) && mondo.anima(p).id === 'testa');
+  a.hp = 2e5; const b = mostro(4, 4, { contro: p }); usa(p, 'decapitazione', a); mondo.playerDie(p, a); p.msg.length = 0; adesso += 3000; mondo.passoOra(p, adesso);
+  verifica('caduto chi la porta, i colpi in viaggio si perdono', !colpi(p, 'testa', b).length);
   via(p); via_mostri();
 }
 
-Date.now = veraOra; Math.random = veroCaso; globalThis.setTimeout = veraSveglia;
+Date.now = veraOra; Math.random = veroCaso;
 fs.rmSync(cartella, { recursive: true, force: true });
-console.log(`${fatte - fallite}/${fatte} verifiche passate`);
+console.log(`\n${fatte - fallite}/${fatte} verifiche passate`);
 process.exit(fallite ? 1 : 0);

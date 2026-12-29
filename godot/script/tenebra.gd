@@ -149,7 +149,7 @@ var _giro := 0                       # a ogni fotogramma si guarda un'entità (i
 var _velati := false
 
 ## Colore del contorno acceso: per classe ai giocatori, rosso ai nemici, oro spento ai PNG.
-const ACCENTI := {"lama": Color(0.35, 0.62, 1.0), "ombra": Color(0.72, 0.28, 1.0), "monaco": Color(1.0, 0.55, 0.15), "mistico": Color(0.5, 0.75, 1.0)}
+const ACCENTI := {"lama": Color(0.35, 0.62, 1.0), "ombra": Color(0.72, 0.28, 1.0), "mietitore": Color(1.0, 0.16, 0.08), "negromante": Color(0.45, 1.0, 0.28)}
 
 
 ## La prova di stile «sempre notte»: completi scuri `<classe>_t`, velo e occhi accesi sui personaggi.
@@ -261,7 +261,7 @@ func zona(z: String, dentro: bool, prova: String, we: WorldEnvironment, base: En
 	_zona = z
 	_prova = prova if dentro else ""
 	_dentro = dentro and not Cripta.all_aperto(prova)      # una Prova all'aperto (il giardino) ha cielo, luna e lucciole
-	Antico.passata(_post, dentro and Antico.qui(prova))
+	Antico.passata(_post, Antico.acceso())
 	_mostra()
 	if _dentro:
 		_meta = prova if TAVOLOZZE.has(prova) else "cripta"
@@ -310,6 +310,7 @@ func _meta_valori() -> Dictionary:
 	notte["sole_e"] = float(notte.sole_e) * 0.78
 	notte["amb_e"] = float(notte.amb_e) * 0.72
 	notte["nebbia"] = (notte.nebbia as Color) * 0.6
+	Antico.tavolozza(notte, _meta, true)
 	var c: Cielo = gioco.cielo if gioco != null else null
 	var v := {}
 	if _prova != "" or c == null:
@@ -323,7 +324,7 @@ func _meta_valori() -> Dictionary:
 		v["sole_disco"] = Color(1.0, 0.95, 0.85)
 		return v
 	var n := c.notte()
-	var giorno := _copia_giorno(_meta, notte)
+	var giorno := Antico.tavolozza(_copia_giorno(_meta, notte), _meta, false)
 	for k in CHIAVI_COLORE:
 		v[k] = (giorno[k] as Color).lerp(notte[k], n)
 	for k in CHIAVI_NUMERO:
@@ -430,6 +431,9 @@ func _process(dt: float) -> void:
 		verso = verso.limit_length(1.0) * 1.9
 		_lume_mio.global_position = gioco.me.global_position + Vector3(0, 2.9, 0) + verso + verso.cross(Vector3.UP) * 0.35
 		_lume_mio.light_energy = 0.85 * smoothstep(0.3, 0.8, _notte_ora) * (0.75 if _dentro else 1.0)
+		if Antico.acceso():          # una torcia: più forte, più larga, e trema a scatti
+			_lume_mio.omni_range = 14.0
+			_lume_mio.light_energy *= 1.75 * (0.90 + 0.14 * fposmod(sin(floorf(Time.get_ticks_msec() / 100.0) * 12.9898) * 43758.5453, 1.0))
 		_lume_mio.visible = _lume_mio.light_energy > 0.02
 	_schiarisci_figure()
 	# le luci dei villaggi (lanterne di pietra) quasi spente di giorno e piene di notte; le falene solo di notte
@@ -479,8 +483,12 @@ func _schiarisci_figure() -> void:
 	var quanta := smoothstep(0.35, 0.9, _notte_ora) * (0.6 if _dentro else 1.0)
 	_luce_figure.light_energy = 0.8 * quanta
 	_controluce.light_energy = 1.7 * quanta
-	var antico := _dentro and Antico.qui(_prova)          # nello stile antico è il chiarore delle torce, a qualunque ora
-	_luce_figure.light_color = Antico.CHIARORE if antico else Color(0.74, 0.83, 1.0)
+	var antico := _dentro and Antico.qui(_prova)          # nelle stanze antiche è il chiarore delle torce, a qualunque ora
+	_luce_figure.light_color = Antico.CHIARORE if Antico.acceso() else Color(0.74, 0.83, 1.0)
+	_controluce.light_color = Color(0.92, 0.80, 0.70) if Antico.acceso() else Color(0.55, 0.76, 1.0)
+	if Antico.acceso():
+		_luce_figure.light_energy *= 0.70
+		_controluce.light_energy *= 0.42
 	if antico:
 		_luce_figure.light_energy = Antico.FORZA_CHIARORE
 		_controluce.light_energy = 0.45
@@ -508,6 +516,8 @@ func _e_figura(e: Entita) -> void:
 	if e == null or e.corpo == null or e.tipo == "d":
 		return
 	e.corpo.set_meta("figura", true)
+	if e.corpo.has_meta("esattore"):
+		return                                     # i colossi hanno le loro luci
 	for n in e.corpo.find_children("*", "GeometryInstance3D", true, false):          # anche i MultiMesh: le serpi, le raggiere dei boss
 		(n as GeometryInstance3D).layers |= FIGURE
 
@@ -532,6 +542,8 @@ func _applica_valori() -> void:
 	for k in ["forza", "soglia", "colore", "contrasto", "scuro", "fondo", "bordi", "nitidezza"]:
 		_post.set_shader_parameter(k, float(_ora[k]))
 	_post.set_shader_parameter("tiene_caldo", 0.0 if _dentro else 1.0)
+	if Antico.acceso():
+		_post.set_shader_parameter("terra", Antico.TINTE.get(_meta, Antico.TINTE.sangue))
 	for k in ["alto", "basso", "nubi", "astro", "orizzonte"]:
 		_cielo.set_shader_parameter(k, _ora[k])
 	cielo_alto = _ora.alto
@@ -725,7 +737,7 @@ func _lucciole_e_acqua(n: float, c: Cielo) -> void:
 		if _acqua_base == null:
 			_acqua_base = Color(0.10, 0.33, 0.42)
 	for m in _acque:
-		(m as ShaderMaterial).set_shader_parameter("colore", (_acqua_base as Color).lerp(Color(0.05, 0.2, 0.72), n))
+		(m as ShaderMaterial).set_shader_parameter("colore", (_acqua_base as Color).lerp(Color(0.045, 0.085, 0.085) if Antico.acceso() else Color(0.05, 0.2, 0.72), n))
 		(m as ShaderMaterial).set_shader_parameter("alto", cielo_alto)
 		(m as ShaderMaterial).set_shader_parameter("basso", cielo_basso)
 		(m as ShaderMaterial).set_shader_parameter("stelle", cielo_stelle)
@@ -800,10 +812,10 @@ static func _colori_classe(classe: String, r: Color) -> Dictionary:
 		"ombra":
 			return {"stoffa": Color(0.045, 0.04, 0.055), "stoffa2": Color(0.035, 0.035, 0.045), "fascia": Color(0.36, 0.04, 0.07), "regno": Color(0.3, 0.03, 0.05),
 				"piastre": Color(0.1, 0.1, 0.12), "lamelle": Color(0.09, 0.09, 0.11), "bordo": Color(0.22, 0.2, 0.22), "cuoio": Color(0.06, 0.045, 0.04)}
-		"monaco":
+		"mietitore":
 			return {"stoffa": Color(0.1, 0.07, 0.05), "stoffa2": Color(0.09, 0.065, 0.05), "fascia": Color(0.42, 0.18, 0.06), "regno": r,
 				"piastre": Color(0.22, 0.15, 0.08), "bordo": Color(0.26, 0.18, 0.09), "grani": Color(0.45, 0.42, 0.36), "cuoio": Color(0.07, 0.05, 0.04)}
-		"mistico":
+		"negromante":
 			return {"stoffa": Color(0.05, 0.06, 0.13), "stoffa2": Color(0.04, 0.045, 0.09), "fascia": Color(0.4, 0.5, 0.65), "regno": r,
 				"piastre": Color(0.16, 0.2, 0.26), "bordo": Color(0.45, 0.5, 0.6), "carta": Color(0.5, 0.48, 0.42), "cuoio": Color(0.06, 0.05, 0.06)}
 	return {"stoffa": Color(0.06, 0.06, 0.08), "stoffa2": Color(0.04, 0.04, 0.05), "fascia": Color(0.3, 0.3, 0.35), "regno": r}
@@ -877,7 +889,7 @@ func _togli_veli() -> void:
 ## accessori dei banditi in mostri.gd); si toglie spegnendo lo stile. Figure di genere, niente di copiato:
 ##   Lama     cavaliere: elmo chiuso d'acciaio nero con la feritoia accesa, cresta e due corna all'indietro, lungo mantello;
 ##   Ombra    sicario: cappuccio, bavaglio cremisi, occhi rossi, mantellina a brandelli e due code di sciarpa;
-##   Monaco   pellegrino: largo cappello a cono con le strisce di carta appese, occhi di brace, due stole sulla schiena;
+##   Mietitore   pellegrino: largo cappello a cono con le strisce di carta appese, occhi di brace, due stole sulla schiena;
 ##   Mistico  veggente: cappuccio a punta, occhi pallidi, anello spezzato dietro la testa, mantello lungo fino ai piedi.
 static func trucca(p: Personaggio, classe: String, accento: Color) -> void:
 	if p == null or p.scheletro == null or p.scheletro.find_bone("head") < 0:
@@ -911,7 +923,7 @@ static func trucca(p: Personaggio, classe: String, accento: Color) -> void:
 			_occhi_su(ba, c, r, lume)
 			nodi.append(_mantello(p, Color(0.05, 0.04, 0.06), Color(0.4, 0.04, 0.06), [0.42, 0.62, 0.5, 0.66, 0.44], 0.36, 0.26))
 			nodi.append(_mantello(p, Color(0.42, 0.04, 0.06), Color(0.2, 0.02, 0.03), [1.0, 0.82], 0.1, 0.34, 0.07))        # code della sciarpa
-		"monaco":
+		"mietitore":
 			var paglia := Forme.opaco(Color(0.11, 0.085, 0.06), 0.95)
 			# (niente velo sul cappello: visto dall'alto il contorno acceso lo prenderebbe tutto)
 			Mostri._cil(0.02, 0.36, 0.17, c + Vector3(0, r * 0.98, 0), paglia, ba, Vector3.ZERO, 14).set_meta("ten", true)
@@ -928,7 +940,7 @@ static func trucca(p: Personaggio, classe: String, accento: Color) -> void:
 				ba.add_child(carta)
 			_occhi_su(ba, c, r, lume)
 			nodi.append(_mantello(p, Color(0.1, 0.07, 0.05), accento.darkened(0.5), [0.95, 0.0, 0.0, 1.05], 0.34, 0.2, 0.09))
-		"mistico":
+		"negromante":
 			Mostri._sfera(r * 1.22, c + Vector3(0, 0.025, -0.03), Mostri._stoffa(Color(0.04, 0.05, 0.11)), ba, Vector3(1.0, 1.08, 1.1))
 			Mostri._cil(0.0, r * 0.95, 0.4, c + Vector3(0, r * 1.5, -0.085), Mostri._stoffa(Color(0.04, 0.05, 0.11)), ba, Vector3(-0.38, 0, 0), 8)
 			_occhi_su(ba, c, r, lume)

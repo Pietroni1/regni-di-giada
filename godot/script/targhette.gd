@@ -6,12 +6,11 @@ extends Control
 const LONTANO := 46.0
 
 var gioco                                     # Gioco
+var senza_nomi := false                       # Nanashi si è presa i nomi di tutti (incursione.gd)
 var _posti: Array = []                        # rettangoli dei nomi già scritti in questo fotogramma
 var _cartelli: Array = []                       # gli oggetti a terra di questo fotogramma: [entità, punto, riquadro, col filo, in mira]
-var _io := Rect2()                            # dove sta sullo schermo chi gioca: i cartelli degli oggetti gli girano al largo
 var _coperti: Array = []                      # rettangoli dei riquadri fissi: lì sotto i nomi svaniscono
 var numeri: Array = []                        # {p: Vector3, t, c: Color, eta, g, lato, l: larghezza}
-var catena := {}                              # l'esplosione che corre da un nemico all'altro, tutta in un numero: {p, v, n, c, eta: dall'ultimo scoppio}
 
 
 func _init() -> void:
@@ -35,41 +34,20 @@ func numero(pos: Vector3, testo: String, colore: Color, grande := 1.0, chi := ""
 				n.p = pos
 				n.eta = minf(n.eta, 0.09)
 				return
+	# i numeri recenti sullo stesso punto si scalano di lato, cinque per fila, così non si coprono
+	var vicini := 0
+	for n in numeri:
+		if n.eta < 0.5 and (n.p as Vector3).distance_to(pos) < 1.5:
+			vicini += 1
 	var t := testo
 	if nudo.is_valid_int() and not nudo.begins_with("+"):
 		t = Pezzi.migliaia(int(nudo)) + ("!" if testo.ends_with("!") else "")
-	var mis := 38 if grande > 1.45 else (30 if grande > 1.15 else (18 if grande < 0.9 else 23))
-	var l := Pezzi.larga(t, mis, Stile.titoli())
-	# i numeri recenti sullo stesso punto si mettono uno di qua e uno di là, per quanto sono larghi davvero, tre per fila: non si coprono
-	var fila := 0
-	var vicini: Array = numeri.filter(func(n: Dictionary) -> bool: return n.eta < 0.6 and (n.p as Vector3).distance_to(pos) < 1.5)
-	while vicini.filter(func(n: Dictionary) -> bool: return int(n.get("fila", 0)) == fila).size() >= 3:
-		fila += 1
-	var da := 0.0
-	var a := 0.0
-	var primo := true
-	for n: Dictionary in vicini:
-		if int(n.get("fila", 0)) == fila:
-			da = minf(da, float(n.lato) - float(n.l) * 0.5)
-			a = maxf(a, float(n.lato) + float(n.l) * 0.5)
-			primo = false
-	var lato := 0.0 if primo else (a + l * 0.5 + 9.0 if a <= -da else da - l * 0.5 - 9.0)
-	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": l, "chi": chi, "v": int(nudo) if nudo.is_valid_int() else 0, "lato": lato, "fila": fila, "su": fila * 34.0})
+	var mis := 30 if grande > 1.15 else (18 if grande < 0.9 else 23)
+	var posto := vicini % 5
+	numeri.append({"p": pos, "t": t, "c": colore, "eta": 0.0, "g": grande, "m": mis, "l": Pezzi.larga(t, mis, Stile.titoli()), "chi": chi, "v": int(nudo) if nudo.is_valid_int() else 0,
+			"lato": (((posto + 1) / 2) * (1 if posto % 2 == 0 else -1)) * 50.0, "su": (vicini / 5) * 26.0})
 	if numeri.size() > 60:
 		numeri.pop_front()
-
-
-## Un'esplosione che corre in un branco: tutti i suoi colpi in un numero solo, fermo dove è cominciata, che cresce a ogni scoppio; sopra, quanti ne sono saltati.
-## (Uno per colpo erano sessanta cifre una sull'altra.)
-func somma(pos: Vector3, danno: int, quanti: int, colore: Color) -> void:
-	if not Impostazioni.numeri_danno:
-		return
-	if catena.is_empty() or catena.eta > 0.9:
-		catena = {"p": pos, "v": 0, "n": 0, "c": colore, "eta": 0.0}
-	if danno > 0:
-		catena.v += danno
-		catena.eta = 0.0
-	catena.n = maxi(catena.n, quanti)
 
 
 ## L'esperienza guadagnata: più uccisioni in fila si sommano nella stessa scritta, che riparte.
@@ -95,10 +73,6 @@ func _process(dt: float) -> void:
 		numeri[i].eta += dt
 		if numeri[i].eta > 1.1:
 			numeri.remove_at(i)
-	if not catena.is_empty():
-		catena.eta += dt
-		if catena.eta > 1.5:
-			catena = {}
 	queue_redraw()
 
 
@@ -126,7 +100,6 @@ func _draw() -> void:
 	_posti.clear()
 	_cartelli.clear()
 	_coperti = gioco.hud.coperti()
-	_io = _sagoma(cam)
 	for v in tutti:
 		var e: Entita = v[1]
 		if e.tipo == "d":
@@ -153,31 +126,6 @@ func _draw() -> void:
 		draw_string_outline(Stile.titoli(), Vector2(-n.l * 0.5, 0), n.t, HORIZONTAL_ALIGNMENT_LEFT, -1, n.m, 7, Color(0.02, 0.012, 0.03, a * 0.92))
 		draw_string(Stile.titoli(), Vector2(-n.l * 0.5, 0), n.t, HORIZONTAL_ALIGNMENT_LEFT, -1, n.m, Color(n.c, a))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if not catena.is_empty() and int(catena.v) > 0:
-		_somma(cam)
-
-
-func _somma(cam: Camera3D) -> void:
-	var p3: Vector3 = catena.p + Vector3(0, maxf(0.0, catena.eta - 0.5) * 0.7, 0)
-	if cam.is_position_behind(p3):
-		return
-	var p := cam.unproject_position(p3)
-	p = Vector2(clampf(p.x, 160.0, size.x - 160.0), clampf(p.y, 132.0, size.y - 200.0))          # il branco può essere mezzo fuori dallo schermo: il totale no
-	var f := Stile.titoli()
-	var mis := 34 + mini(int(catena.n), 9) * 2                                                    # più ne saltano, più è grosso
-	var a := clampf((1.5 - catena.eta) / 0.5, 0.0, 1.0)
-	var k := 1.0 + 0.28 * pow(maxf(0.0, 1.0 - catena.eta / 0.14), 2.0)
-	var t := Pezzi.migliaia(int(catena.v))
-	var l := Pezzi.larga(t, mis, f)
-	draw_set_transform(p, 0.0, Vector2(k, k))
-	draw_string_outline(f, Vector2(-l * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, 9, Color(0.02, 0.012, 0.03, a * 0.92))
-	draw_string(f, Vector2(-l * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, Color(catena.c, a))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if int(catena.n) >= 3:          # sopra il totale: sotto ci sono i numeri dei colpi, e la coprivano
-		var s := "A CATENA ×%d" % int(catena.n)
-		var q := p + Vector2(-Pezzi.larga(s, 21, f) * 0.5, -mis * 0.86 - 5.0)
-		draw_string_outline(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 7, Color(0.02, 0.012, 0.03, a * 0.92))
-		draw_string(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(1.0, 0.86, 0.46, a))
 
 
 func _figura(e: Entita, d: float, p: Vector2) -> void:
@@ -185,6 +133,8 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 	var f := Stile.titoli()
 	match e.tipo:
 		"m":
+			if e.corpo != null and e.corpo.has_meta("esattore"):
+				return                          # il nome e la vita di un colosso stanno già in alto, grandi
 			if e.morto:
 				return
 			var rango := QuadroNemico.rango_di(e)
@@ -257,10 +207,10 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 				a *= _scoperto(Rect2(p.x - l * 0.5, p.y - 15.0, l, 24.0))
 				if a <= 0.0:
 					return
-			var ti := _titolo(e)
+			var ti := _titolo(e) if not senza_nomi else {}
 			if not ti.is_empty():
 				Pezzi.scrivi(self, p - Vector2(0, 18), ti.nome, 15, Color(Color.html(String(ti.colore)).lightened(0.2), a), 0)
-			Pezzi.scrivi(self, p, e.nome, 18, Color(col, a), 0, f)
+			Pezzi.scrivi(self, p, e.nome if not senza_nomi else "———", 18, Color(col, a), 0, f)
 			if not e.io and not e.morto and (e.hp < e.mhp or mira):
 				_vita(e, p + Vector2(0, 7), 96.0, Pezzi.VITA_AMICA if amico else Pezzi.VITA, mira, a)
 
@@ -325,15 +275,8 @@ func _oggetto(e: Entita, d: float, cam: Camera3D) -> void:
 	var mira: bool = e == gioco.bersaglio or p.distance_to(get_local_mouse_position()) < 46.0
 	if d > 12.0 + 4.0 * e.rarita and not mira:
 		return
-	# mentre si combatte solo le cose rare hanno un nome: con un branco che salta in aria i cartelli coprivano tutto. Gli altri tornano un attimo dopo l'ultimo colpo
-	var a := 1.0 if mira or e.rarita >= 2 else clampf((gioco.ora() - gioco.combattimento.ultimo - 1800.0) / 500.0, 0.0, 1.0)
-	if a <= 0.0:
-		return
 	var l := Pezzi.larga(e.nome, 15)
 	var r := Rect2(p + Vector2(-l * 0.5 - 8.0, -16.0), Vector2(l + 16.0, 21.0))
-	var scosta := r.intersects(_io)
-	if scosta:                       # davanti a chi gioca no: di lato, dalla parte più vicina
-		r.position.x = _io.position.x - r.size.x - 6.0 if p.x < _io.get_center().x else _io.end.x + 6.0
 	# un mucchio d'oggetti: i nomi si impilano verso l'alto, un filo riporta al proprio
 	var salti := 0
 	while _occupato(r):
@@ -342,19 +285,7 @@ func _oggetto(e: Entita, d: float, cam: Camera3D) -> void:
 			return
 		r.position.y -= 23.0
 	_posti.append(r)
-	_cartelli.append([e, p, r, salti > 0 or scosta, mira, a])
-
-
-## Il riquadro di chi gioca sullo schermo, dai piedi alla testa.
-func _sagoma(cam: Camera3D) -> Rect2:
-	var piedi: Vector3 = gioco.me.global_position
-	var testa: Vector3 = gioco.me.testa()
-	if cam.is_position_behind(piedi) or cam.is_position_behind(testa):
-		return Rect2()
-	var giu := cam.unproject_position(piedi)
-	var su := cam.unproject_position(testa)
-	var alto := maxf(8.0, giu.y - su.y)
-	return Rect2((giu.x + su.x) * 0.5 - alto * 0.27, su.y, alto * 0.54, alto)
+	_cartelli.append([e, p, r, salti > 0, mira])
 
 
 ## Prima tutti i fili, poi i cartelli: scritti uno per volta, il filo di uno tagliava il nome dell'altro.
@@ -362,20 +293,17 @@ func _scrivi_cartelli() -> void:
 	for v in _cartelli:
 		if v[3]:
 			var col: Color = v[0].colore_nome
-			var a: float = v[5]
-			var q: Rect2 = v[2]
 			var piede: Vector2 = v[1] + Vector2(0, 4)
-			var capo := Vector2(clampf(piede.x, q.position.x + 6.0, q.end.x - 6.0), q.end.y if piede.y > q.end.y else q.get_center().y)
-			draw_line(piede, capo, Color(0.01, 0.015, 0.05, 0.55 * a), 3.0, true)
-			draw_line(piede, capo, Color(col, 0.55 * a), 1.2, true)
-			draw_circle(piede, 2.4, Color(col, 0.8 * a), true, -1.0, true)
+			var capo := Vector2(piede.x, (v[2] as Rect2).end.y)
+			draw_line(piede, capo, Color(0.01, 0.015, 0.05, 0.55), 3.0, true)
+			draw_line(piede, capo, Color(col, 0.55), 1.2, true)
+			draw_circle(piede, 2.4, Color(col, 0.8), true, -1.0, true)
 	var rid := get_canvas_item()
 	for v in _cartelli:
 		var e: Entita = v[0]
 		var r: Rect2 = v[2]
-		var a: float = v[5]
 		var s := Stile.d_smussi(r, 4.0)
-		Stile.d_riempi(rid, s, Color(0.04, 0.05, 0.12, 0.84 * a), Color(0.012, 0.018, 0.055, 0.90 * a))
+		Stile.d_riempi(rid, s, Color(0.04, 0.05, 0.12, 0.84), Color(0.012, 0.018, 0.055, 0.90))
 		if v[4] or e.rarita >= 2:
-			Stile.d_linea(rid, s, Color(e.colore_nome, (0.95 if v[4] else 0.55) * a), 1.2, true)
-		Pezzi.scrivi(self, Vector2(r.get_center().x, r.position.y + 16.0), e.nome, 15, Color(e.colore_nome.lightened(0.16), a), 0)
+			Stile.d_linea(rid, s, Color(e.colore_nome, 0.95 if v[4] else 0.55), 1.2, true)
+		Pezzi.scrivi(self, Vector2(v[1].x, r.position.y + 16.0), e.nome, 15, e.colore_nome.lightened(0.16), 0)

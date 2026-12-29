@@ -5,7 +5,7 @@ render_mode shadows_disabled, cull_back;
 
 #include "res://shader/comune.gdshaderinc"
 
-uniform int quale = 0;                                      // 0 punte di spada, 1 gocce, 2 grani, 3 lune
+uniform int quale = 0;                                      // 0 punte di spada, 1 gocce, 2 grani, 3 lune, 4 teschi, 5 mani
 instance uniform vec4 colore : source_color = vec4(0.7, 0.8, 1.0, 1.0);
 instance uniform vec4 colore2 : source_color = vec4(1.0);
 instance uniform vec4 stato = vec4(0.0);                    // tempo, slancio di un colpo, quanto restano indietro (x, z)
@@ -25,7 +25,26 @@ void vertex() {
 	v_q = VERTEX;
 	v_seme = s;
 	v_dato = COLOR.g;
-	if (quale == 0) {
+	if (quale == 4) {
+		// in fila, col mento basso, e ognuno guarda in fuori
+		centro = fuori * (r + 0.03 * sin(giro * 2.0 + t));
+		centro.y = 0.22 + 0.05 * sin(giro * 3.0 + t * 1.3) + 0.10 * stato.y;
+		float china = 0.22 + 0.20 * sin(t * 1.7 + s * 40.0) - 0.7 * stato.y;
+		vec3 su = normalize(vec3(0.0, cos(china), 0.0) + fuori * sin(china));
+		m = mat3(cross(su, fuori), su, normalize(fuori - su * dot(fuori, su)));
+	} else if (quale == 5) {
+		// esce da terra, afferra l'aria, torna giù; ogni volta da un'altra parte
+		float vita = t * COLOR.b + s * 9.0, f = fract(vita), volta = floor(vita), a = TAU * fract(INSTANCE_CUSTOM.x + volta * 0.618);
+		vec3 f2 = vec3(cos(a), 0.0, sin(a)), l2 = vec3(-sin(a), 0.0, cos(a));
+		float su_giu = smoothstep(0.0, 0.18, f) * (1.0 - smoothstep(0.72, 0.95, f));
+		centro = f2 * r;
+		centro.y = -0.30 + 0.30 * su_giu;
+		p.z += p.y * p.y * 1.6 * smoothstep(0.30, 0.55, f);          // le dita si chiudono
+		float dondola = 0.25 * sin(t * 2.3 + s * 30.0);
+		vec3 su = normalize(vec3(0.0, 1.0, 0.0) + l2 * dondola + f2 * (0.15 + 0.5 * stato.y));
+		vec3 av = normalize(-f2 - su * dot(-f2, su));
+		m = mat3(cross(su, av), su, av);
+	} else if (quale == 0) {
 		// in piedi sulla punta, un po' aperte come una corona; quando si colpisce si aprono di più
 		centro.y = INSTANCE_CUSTOM.y + 0.035 * sin(t * (1.1 + 0.5 * s) + s * 60.0);
 		vec3 su = normalize(vec3(0.0, 1.0, 0.0) + fuori * (0.20 + 0.10 * sin(t * 0.7 + s * 30.0) + 0.55 * stato.y) + lungo * (0.16 * sin(t * 0.9 + s * 50.0) + 0.45 * stato.y));
@@ -71,7 +90,15 @@ void vertex() {
 void fragment() {
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0), t = stato.x;
 	vec3 c1 = colore.rgb, c2 = colore2.rgb;
-	if (quale == 0) {
+	if (quale >= 4) {
+		float n = fbm3(v_q * 24.0 + v_seme * 9.0);
+		vec3 c = mix(vec3(0.20, 0.13, 0.08), vec3(0.80, 0.72, 0.55), smoothstep(0.25, 0.75, n + 0.12)) * (0.7 + 0.5 * n);
+		float orbita = quale == 4 ? (1.0 - smoothstep(0.012, 0.024, length(vec2(abs(v_q.x) - 0.032, v_q.y + 0.004)))) * smoothstep(0.03, 0.05, v_q.z) : 0.0;
+		ALBEDO = mix(c, vec3(0.02), orbita);
+		ROUGHNESS = 0.9;
+		SPECULAR = 0.2;
+		EMISSION = c1 * orbita * (2.2 + 2.0 * stato.y) + c1 * pow(1.0 - nv, 2.4) * (0.35 + 0.7 * stato.y);
+	} else if (quale == 0) {
 		float filo = abs(v_q.x), alto = v_q.y;
 		float graffi = rum(vec2(v_q.x * 7.0 + v_seme * 50.0, alto * 46.0));
 		bool rotta = alto > 1.2;

@@ -18,9 +18,9 @@ export const PRESENTAZIONI = {
       passo: 1,
       testo: 'Hai una spada e poca voglia di girarci intorno. I colpi che dai e quelli che prendi diventano Ira: quando basta, la scarichi in un affondo. Reggi più di tutti, e se sbagli fai in tempo ad accorgertene.',
       come: [
-        'Carica: sei addosso al nemico, e il suo lancio si spezza.',
+        'Ogni colpo ti porta addosso al nemico: non fermarti mai.',
         "Squarcio su uno, Fendente su tanti: l'Ira sale.",
-        'Il colpo finale fa esplodere i segni che hai lasciato.',
+        "Il colpo finale scarica l'Ira: più Impeto, più male.",
       ],
     },
     ombra: {
@@ -29,45 +29,45 @@ export const PRESENTAZIONI = {
       passo: 2,
       testo: "Pugnali o arco, la regola è una: ogni colpo lascia un Marchio. Il nemico se li porta addosso finché l'Esecuzione non li fa scoppiare tutti insieme. Se lui cade, tu sei già alle spalle del prossimo.",
       come: [
-        "Passo d'Ombra: riappari alle spalle del bersaglio.",
+        'I pugnali ti fanno sparire e riapparire addosso al nemico.',
         'Colpo Rapido: un Marchio, due se colpisci alle spalle.',
         'Esecuzione: a cinque Marchi il tasto lampeggia. Premilo.',
       ],
     },
-    monaco: {
-      motto: 'Due mani vuote e nessuna fretta di riempirle.',
-      ruolo: 'Danno in mischia',
-      passo: 3,
-      testo: 'Le mani bastano. Un balzo ti porta addosso al nemico, ogni pugno gli lascia addosso una brace e il colpo finale le fa divampare tutte. Nessuno colpisce più in fretta: chi alterna pugni e calci arriva a cinque prima di chiunque.',
+    mietitore: {
+      motto: "Non ha fretta. Non ne ha mai avuto bisogno.",
+      ruolo: "Danno in mischia",
+      passo: 2,
+      testo: "Una falce a due mani e tutto lo spazio che le serve. I colpi sono pochi e larghi, ognuno raccoglie un Teschio, e quello finale li spende in un taglio solo. Chi sta lontano ci resta poco: l'Uncino lo prende per il collo e lo porta qui.",
       come: [
-        'Calcio Volante: chi sta lontano ci resta per poco.',
-        'Pugno di Ferro su uno, Calcio della Gru sui gruppi: ogni colpo, un segno.',
-        'Cinque segni, poi il colpo finale. Non prima.',
+        "Lancia la falce: il suo peso ti trascina dal nemico.",
+        "Falciata per i Teschi, Mulinello sui gruppi.",
+        "Cinque Teschi, poi il colpo finale. Uno basta.",
       ],
     },
-    mistico: {
-      motto: 'Il cielo è lontano. Per fortuna, anche i nemici.',
-      ruolo: 'Magia o cure',
+    negromante: {
+      motto: "I morti non se ne vanno. Aspettano di essere chiamati.",
+      ruolo: "Ossa o cure",
       passo: 2,
-      testo: 'Stelle in mano, nemici a venti passi. Dardi e sfere partono anche camminando e restano appesi al nemico: quando sono cinque, il colpo finale glieli fa cadere addosso. Hai meno vita di tutti: il Passo di Luce serve a non farti trovare dove ti cercano.',
+      testo: "La terra dei tre regni è piena, e lui sa come si chiede. Schegge e teschi partono anche camminando, e a ogni colpo un'Anima gli si appende addosso. Può farne un esercito, oppure la vita di chi gli sta accanto.",
       come: [
-        'Dardo di Luce: una stella a colpo, anche camminando.',
-        'Sfera Celeste: una stella a testa, un lancio solo.',
-        'Passo di Luce: dieci metri più in là, in un lampo.',
+        "Dardo d'Osso: un'Anima a colpo, anche camminando.",
+        "Teschio Urlante: tanti nemici, un grido solo.",
+        "Passo di Nebbia: dieci metri più in là, e non ci sei più.",
       ],
     },
   },
 
   // id di VIE → una riga (che cosa diventi al livello 5)
   vie: {
-    fulmine: 'Un temporale con la spada: le scintille saltano da un nemico all\'altro, poi cade il fulmine.',
-    montagna: 'I nemici guardano te e gli altri respirano. Ogni crepa che apri ti fa da scudo.',
-    pugnali: 'Lame corte e veleno: ogni Marchio continua a mordere da solo.',
-    arco: 'Colpisci da lontano, e oltre gli otto metri le frecce fanno più male.',
-    ferro: 'Cento pugni e un ritmo: se alterni i colpi, le braci crescono il doppio.',
-    loto: 'Semini fiori sui nemici. Quando sbocciano, a loro fanno male e a te richiudono le ferite.',
-    tempesta: 'Appendi stelle sopra ai nemici, e poi le fai cadere tutte insieme.',
-    benedizione: 'Tieni in piedi il gruppo: i petali che lasci sui nemici volano da chi curi.',
+    fulmine: 'La folgore salta fra i nemici carichi. Uccidi, e la Carica è di nuovo pronta.',
+    montagna: 'I colpi che prendi ti alzano pietre attorno: le tieni, o le scagli.',
+    pugnali: 'Alle spalle, col veleno: chi uccidi lo passa ai suoi vicini.',
+    arco: 'Le frecce restano piantate, poi tornano tutte insieme trapassando chi trovano.',
+    messe: "Il boia: chi è quasi a terra lo decapiti, e ogni testa ti ricarica il colpo.",
+    salasso: "Paghi i colpi con la tua vita: meno ne hai, più fai male. E la bevi indietro.",
+    ossario: "Un esercito: rialzi i morti, li mandi avanti, li fai scoppiare.",
+    trapasso: "Leghi i nemici con un filo d'anime: ferirli cura i tuoi compagni.",
   },
 
   // id di KINGDOMS → motto (una riga), testo (2-3 frasi). Il dettaglio del borgo è al centro della piazza (Edifici.centro_piazza)
@@ -89,7 +89,7 @@ export const PRESENTAZIONI = {
   // aiuti della creazione: regno, classe, volto, capelli, pelle, segni, nome → una riga
   schede: {
     regno: 'Decide dove nasci e con chi fai gruppo, non quanto sei forte. Fra amici, sceglietene uno per tutti.',
-    classe: 'Cambia tutto: arma, tasti, posto nel gruppo. Al livello 5 sceglierai una delle sue due Vie.',
+    classe: 'Cambia tutto: arma, tasti, posto nel gruppo. Al livello 5 sceglierai una delle sue due Vie: si giocano in modo diverso.',
     volto: 'Parti da un volto pronto e ritoccalo. Potrai cambiarlo anche dopo, dalla scelta del personaggio.',
     capelli: 'Giocando ti vedrai quasi sempre di spalle: scegli un taglio che stia bene da dietro.',
     pelle: 'La luna cambia i colori: gira la figura e guardali alla luce dei bracieri.',
@@ -113,7 +113,7 @@ export const PRESENTAZIONI = {
     "Scrivana Mei: «Avevo chiesto quindici lupi, ne risultano diciassette. Annoto l'entusiasmo.»",
 
     'Ogni tasto si può cambiare. Apri le Impostazioni ({impostazioni}) e cerca «Personalizza i tasti».',
-    "Il colpo finale fa esplodere i segni del bersaglio, e l'esplosione salta su tutti i vicini che ne hanno. Segnali tutti, poi basta un colpo.",
+    'Al livello 5 scegli una Via: cambiano i colpi, il finale, tutto. Se non fa per te, il Maestro del villaggio ti passa all\'altra.',
     "Del giuramento del re restano tre copie, una per regno. Nessuno le ha mai lette una accanto all'altra.",
 
     'Al livello 5 scegli una Via, e non si torna indietro. Leggile tutte e due nelle Abilità ({abilita}) prima di decidere.',
@@ -137,7 +137,9 @@ export const PRESENTAZIONI = {
     'Viandante Lu: «Ho visto il trono. Chi dice che è vuoto non è mai rimasto fino a sera.»',
 
     "La Cassiera Zhou tiene 48 caselle per tutti i tuoi personaggi: quello che lasci con uno, lo riprendi con l'altro.",
-    'La barra gialla di élite e boss è la Postura. Svuotala coi colpi finali, e per qualche secondo il nemico resta indifeso.',
+    'La barra gialla di élite e boss è la Postura. Svuotala coi colpi finali: il nemico va in ginocchio, e i finali gli salgono addosso.',
+    'La terra che si accende sotto i piedi sta per scoppiare. Chi ne esce all\'ultimo istante torna sul boss con un colpo solo, più forte.',
+    'Se un boss salta via non serve corrergli dietro: per qualche secondo un colpo base ti porta da lui, anche da lontano.',
     'I segugi delle Vestigia fanno ancora la ronda, e ogni sera tornano alla porta ad aspettare un fischio.',
 
     'Dal livello 20 il Custode Yun dà un Sigillo della Prova a chi lo chiede. Si entra in gruppo o in solitaria.',
@@ -150,18 +152,9 @@ export const PRESENTAZIONI = {
 
     'I boss del mondo hanno un orario: è in Imprese ({imprese}). I premi sono personali, per chiunque abbia combattuto.',
     'La Tecnica Suprema ({suprema}) si impara al livello 15 e torna ogni trenta secondi. Ogni colpo finale la avvicina di due.',
+    'Un colpo base si ripete da solo finché tieni premuto il suo tasto, e caduto un nemico passa al prossimo. I finali no: quelli li decidi tu.',
     "Litania degli officianti ciechi: «Lo abbiamo dato al lago, perché almeno l'acqua non mente.»",
 
     'Una Prova finita in fretta alza il Sigillo anche di tre gradi. Ogni caduta costa cinque secondi, scuse escluse.',
-    "Cinque segni, poi il colpo finale: è sempre critico. Con uno solo l'arma rimbalza, e un po' di Slancio se ne va.",
-    'Chi muore segnato scoppia addosso a chi gli sta vicino. In un branco stretto, il primo che cade non è mai il solo.',
-
-    "Vecchio Han: «Battere i tasti a caso? L'ho fatto anch'io, da giovane. Ho rotto tre tamburi e nemmeno un lupo.»",
-    'Quando due ali di luce ti si aprono ai lati, guarda la barra: un tasto sta bruciando, e per dieci secondi è gratis.',
-    'Tieni premuto un tasto e la tecnica si ripete da sola. Le dita ringraziano, i nemici meno.',
-
-    "Un colpo grosso preso in pieno fa perdere tutto lo Slancio. Chi ha uno scudo che regge, o la pelle di pietra, resta in piedi.",
-    'Le braci rosse che escono da chi cade sono vita, le altre risorsa. Passaci accanto: ti seguono da sole.',
-    "Eremita Shou: «Chi colpisce subito colpisce poco. Chi aspetta il quinto segno colpisce una volta sola.»",
   ],
 };

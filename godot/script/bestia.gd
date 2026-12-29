@@ -33,7 +33,7 @@ func _init() -> void:
 	_att_i = randi() % 2          # un branco non attacca tutto con lo stesso gesto
 
 
-func fai(n: String, entro := 0.0, almeno := 1.0) -> float:
+func fai(n: String, entro := 0.0) -> float:
 	_tiene = false
 	_ferma = 0.0
 	_fermata = false
@@ -43,7 +43,7 @@ func fai(n: String, entro := 0.0, almeno := 1.0) -> float:
 		if _zampe == null:
 			_zampe = Zampe.su(self)
 		_zampe.comincia(self, _nome(n))
-	_arriva = super.fai(n, entro, almeno)
+	_arriva = super.fai(n, entro)
 	return _arriva
 
 
@@ -192,6 +192,15 @@ static func non_in_coro(c: Personaggio) -> void:
 	if prima.size() == 3 and prima[0] == c.attacchi[c._att_i % c.attacchi.size()] and ora - int(prima[1]) < 14 and c.global_position.distance_to(prima[2]) < 6.0:
 		c._att_i += 1
 	_coro[specie] = [c.attacchi[c._att_i % c.attacchi.size()], ora, c.global_position]
+
+
+## La Postura spezzata: niente di quello che stava facendo conta più.
+func cede(ms: float) -> void:
+	_tiene = false
+	_ferma = 0.0
+	_passati = 0.0
+	_arriva = ms / 1000.0
+	super.cede(ms)
 
 
 ## Un lancio interrotto: si torna in piedi sfumando.

@@ -37,6 +37,7 @@ func _ready() -> void:
 	fabbro = aggiungi(Fucina.new())
 	dialogo = aggiungi(Colloquio.new())
 	prove = aggiungi(CustodeProve.new())
+	gioco.registro = aggiungi(RegistroTre.new())
 	scuderia = aggiungi(Stalla.new())
 	menu = aggiungi(MenuGioco.new())
 	impostazioni = aggiungi(PannelloImpostazioni.new())

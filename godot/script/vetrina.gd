@@ -5,15 +5,16 @@ extends Node3D
 ##         [--gradi=0,1,2,3,4] [--yaw=0] [--foto=cartella/nome.png] [--zoom=3 --mira=1.45 --fuoco=2]
 ##   --posa=giro --film=9: corre in tondo, si ferma, colpisce (per guardare mantelli e vesti che si muovono; con --write-movie)
 ##   --segue=1 [--raggio=7 --lontano=5.4]: la visuale segue la prima figura da dietro, come in gioco
-##   --classe=lama,ombra,monaco,mistico --gradi=4: una figura per classe invece che una per grado (--sessi=m,f,m,f)
+##   --classe=lama,ombra,mietitore,negromante --gradi=4: una figura per classe invece che una per grado (--sessi=m,f,m,f)
 ##   --varia=cap|tin|pel|occ|bar|seg|tru|volto [--sesso=f --classe=ombra]: una figura per ogni valore di quella voce
 ##   dell'aspetto (shared/aspetto.js), partendo da quello della classe; [--asp={"seg":3}] fissa altre voci; [--elmo=1] il
 ##   copricapo del grado in --gradi. --png=maestro,erbe,guardia [--regno=tigre]: i PNG di quei ruoli. Primo piano: --zoom=1 --passo=0.42 --mira=2.1
 ## Il grado 4 porta anche gli effetti dell'armatura +15 Leggendaria (Equip.aura_armatura, con gli oggetti attorno alle caviglie di segno_passi.gd).
 ##   --notte=1 (o 0.5): luce di notte e l'uniforme globale `notte` a quel valore   --arma=bow: un'altra arma in mano
-##   --armi=spada,pugnale,arco,pugni,bastone --gradi=3,4 [--up=12]: le armi da sole, in fila (con --passo=0.5)
+##   --antico=0: senza lo stile antico (antico.gd)
+##   --armi=spada,pugnale,arco,pugni,bastone,falce --gradi=3,4 [--up=12]: le armi da sole, in fila (con --passo=0.5)
 
-const ARMI := {"lama": "sword", "ombra": "daggers", "monaco": "fists", "mistico": "staff"}
+const ARMI := {"lama": "sword", "ombra": "daggers", "mietitore": "scythe", "negromante": "staff"}
 
 var _arg := {}
 var _figure: Array = []
@@ -30,6 +31,8 @@ func _ready() -> void:
 		if a.begins_with("--") and a.contains("="):
 			var kv := a.substr(2).split("=", true, 1)
 			_arg[kv[0]] = kv[1]
+	if String(_arg.get("antico", "1")) != "0":
+		Antico.traduci_tutti(true)
 	var classi := String(_arg.get("classe", "lama")).split(",")
 	var sessi := String(_arg.get("sessi", _arg.get("sesso", "m"))).split(",")
 	var gradi: Array = []
@@ -47,7 +50,9 @@ func _ready() -> void:
 		gradi = _varianti(classi[0], sessi[0], gradi[0], passo, yaw)
 	elif _arg.has("png"):
 		gradi = _persone(String(_arg.png).split(","), passo, yaw)
-	for i in range(gradi.size() if not (_arg.has("varia") or _arg.has("png") or _arg.has("armi")) else 0):
+	elif _arg.has("indosso"):
+		gradi = _indossate(String(_arg.indosso).split(","), passo, yaw)
+	for i in range(gradi.size() if not (_arg.has("varia") or _arg.has("png") or _arg.has("armi") or _arg.has("indosso")) else 0):
 		_figura(i, gradi, classi[mini(i, classi.size() - 1)], sessi[mini(i, sessi.size() - 1)] == "f", regno, passo, yaw)
 	var cam := Camera3D.new()
 	cam.fov = 26.0
@@ -122,6 +127,35 @@ func _persone(ruoli: PackedStringArray, passo: float, yaw: float) -> Array:
 
 
 func _figura(i: int, gradi: Array, classe: String, donna: bool, regno: Color, passo: float, yaw: float) -> void:
+	if classe != "dama" and not _arg.has("tenebra") and not _arg.has("vecchio"):
+		# come in gioco: la figura nasce dagli oggetti che porta (--elmo=0 senza copricapo, --armato=0 a mani nude)
+		var g0: int = gradi[i]
+		var ups := String(_arg.get("up", "15" if g0 >= 4 and not _arg.has("spoglio") else "0")).split(",")
+		var u := int(ups[mini(i, ups.size() - 1)])
+		var info := {"cls": classe, "kd": String(_arg.get("regno", "fenice")), "sx": "f" if donna else "m", "wu": u, "bu": u, "wr": 4 if u >= 12 else 0, "br": 4 if u >= 12 else 0}
+		if _arg.has("hup"):             # --hup=7,9,12,15: solo il copricapo potenziato, uno per figura
+			var hh := String(_arg.hup).split(",")
+			info["hu"] = int(hh[mini(i, hh.size() - 1)])
+		else:
+			info["hu"] = u
+		for id in Dati.ITEMS:
+			var it: Dictionary = Dati.ITEMS[id]
+			if int(it.get("tier", 0)) != clampi(g0, 1, 4) or it.has("boss"):
+				continue
+			if String(it.type) == "body" and g0 > 0 and not info.has("b"):
+				info["b"] = id
+			elif String(it.type) == "head" and g0 > 0 and String(_arg.get("elmo", "1")) != "0" and not info.has("h"):
+				info["h"] = id
+			elif String(it.type) == "weapon" and String(it.get("wt", "")) == String(_arg.get("arma", ARMI.get(classe, "sword"))) and String(_arg.get("armato", "1")) != "0" and not info.has("w"):
+				info["w"] = id
+		info["asp"] = Aspetto.di_classe(classe, donna)
+		var f := Entita.figura_giocatore(info, false)
+		f.position = Vector3((i - (gradi.size() - 1) / 2.0) * passo, 0, 0)
+		f.rotation.y = yaw
+		add_child(f)
+		_figure.append(f)
+		_posti.append(f.position)
+		return
 	var look: Dictionary = Dati.CLASSES.get(classe, {}).get("look", {})
 	var colori := {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
 			"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
@@ -176,14 +210,34 @@ func _figura(i: int, gradi: Array, classe: String, donna: bool, regno: Color, pa
 	_posti.append(p.position)
 
 
+## --indosso=lama:m:spada_rintocco+campana_kotoba,ombra:f:…  figure coi pezzi detti (gli altri del quarto grado)
+func _indossate(quali: PackedStringArray, passo: float, yaw: float) -> Array:
+	var fatti := []
+	for i in range(quali.size()):
+		var v := quali[i].split(":")
+		var info := {"cls": v[0], "sx": v[1], "kd": String(_arg.get("regno", "drago")), "b": "corazza_60", "h": "elmo_60", "wu": int(_arg.get("up", "0")), "bu": 0, "hu": int(_arg.get("hup", "0")), "asp": Aspetto.di_classe(v[0], v[1] == "f")}
+		info["w"] = {"lama": "spada_60", "ombra": "pugnali_60", "mietitore": "falce_60", "negromante": "bastone_60"}[v[0]]
+		for id in v[2].split("+"):
+			if id != "":
+				info["w" if String(Dati.ITEMS[id].type) == "weapon" else "h"] = id
+		var p := Entita.figura_giocatore(info, false)
+		p.position = Vector3((i - (quali.size() - 1) / 2.0) * passo, 0, 0)
+		p.rotation.y = yaw
+		add_child(p)
+		_figure.append(p)
+		_posti.append(p.position)
+		fatti.append(i)
+	return fatti
+
+
 ## Le armi da sole, sospese a mezz'aria, ognuna col lato piatto verso la visuale.
 func _rastrelliera(quali: PackedStringArray, gradi: Array, passo: float, yaw: float) -> Array:
 	const Forme := preload("res://script/forme_armi.gd")
-	const TIPO := {"spada": "sword", "pugnale": "daggers", "arco": "bow", "pugni": "fists", "bastone": "staff"}
+	const TIPO := {"spada": "sword", "pugnale": "daggers", "arco": "bow", "pugni": "fists", "bastone": "staff", "falce": "scythe"}
 	var posti: Array = []
 	for q in quali:
 		for g in gradi:
-			posti.append([q, clampi(int(g), 1, 4)])
+			posti.append([q, clampi(int(g), 1, 5)])
 	for i in range(posti.size()):
 		var n := Node3D.new()
 		n.position = Vector3((i - (posti.size() - 1) / 2.0) * passo, float(_arg.get("mira", "1.2")), 0)
@@ -208,6 +262,9 @@ func _rastrelliera(quali: PackedStringArray, gradi: Array, passo: float, yaw: fl
 			"bastone":
 				Forme.bastone(a, posti[i][1], 1.14)
 				a.position.y = -float(_arg.get("abbassa", "0.0"))
+			"falce":
+				Forme.falce(a, posti[i][1], 1.14)
+				a.position.x = -0.4
 		if _arg.has("up"):
 			Equip.effetti_arma(a, int(_arg.up), 3, false, TIPO[posti[i][0]])
 	return posti

@@ -17,108 +17,108 @@ export const ANIME = {
   // ---------------------------------------------------------------- spade
   passatuono: {
     nome: 'Passatuono', cls: 'lama', wt: ['sword'], tec: 'carica', per: 'branchi',
-    desc: 'La Carica Fulminea non si ferma davanti al nemico: lo attraversa, lui e chiunque trovi sulla strada, e li segna tutti. Un istante dopo, su ognuno, arriva il tuono. Per ogni nemico attraversato torna pronta un secondo prima.',
+    desc: 'La Carica Fulminea non si ferma davanti al nemico: lo attraversa, lui e chiunque trovi sulla strada. Un istante dopo, su ognuno, arriva il tuono. Per ogni nemico attraversato torna pronta un secondo prima.',
     storia: 'Chi la forgiò contava i passi fra il lampo e il tuono. Un giorno smise di contare.',
-    cambia: { oltre: 4, linea: 2.6 }, mult: 0.7, fra: 420, resa: 1000, resaMax: 5000,
+    cambia: { oltre: 4, linea: 2.6 }, mult: 0.6, fra: 420, resa: 1000, resaMax: 5000,
   },
   chiodo: {
     nome: 'Chiodo del Cielo', cls: 'lama', via: 'fulmine', wt: ['sword'], tec: 'lama_tuono', per: 'duelli',
-    desc: 'La spada di fulmine della Lama del Tuono resta piantata a terra per sette secondi. Finché è lì, ogni tuo colpo base a segno ne fa partire una saetta sui tre nemici più vicini a lei.',
+    desc: 'La spada di fulmine della Lama del Tuono resta piantata a terra per sette secondi. Finché è lì, ogni tuo colpo base a segno ne fa partire una saetta sui tre nemici più vicini a lei, e li lascia carichi.',
     storia: 'Qualcuno, una volta, inchiodò il cielo alla terra perché non cadesse. Poi si riprese il chiodo.',
-    dur: 7, raggio: 8, mult: 0.38, quanti: 3,
+    dur: 7, raggio: 8, mult: 0.46, quanti: 3, marca: 1,
   },
   frana: {
-    nome: 'Frana Paziente', cls: 'lama', via: 'montagna', wt: ['sword'], tec: 'martello_monte', per: 'difesa',
-    desc: 'Il Martello della Montagna batte due volte: un attimo dopo la terra risponde, e una corona di roccia si alza attorno al bersaglio. Chi ne è preso resta con una Crepa: la prossima non parte da zero.',
+    nome: 'Frana Paziente', cls: 'lama', via: 'montagna', wt: ['sword'], tec: 'frana', per: 'duelli',
+    desc: 'La Frana batte due volte: un attimo dopo la terra risponde, e una corona di roccia si alza attorno al bersaglio. E le pietre che hai scagliato ti tornano addosso tutte, non metà.',
     storia: 'Le frane non hanno fretta. Aspettano che tu ti volti.',
-    fra: 650, raggio: 5.5, mult: 0.6, marca: 1,
+    fra: 650, raggio: 5.5, mult: 0.45,
   },
   monte: {
     nome: 'Monte che Cammina', cls: 'lama', via: 'montagna', wt: ['sword'], tec: 'radici_monte', per: 'difesa',
-    desc: 'Con le Radici della Montagna sei macigni si staccano da terra e ti girano attorno. A ogni colpo che prendi uno parte e schianta chi te l\'ha dato, lasciandogli una Crepa; il Martello della Montagna ne scaglia altri due.',
+    desc: 'Con le Radici della Montagna il monte ti viene dietro: per otto secondi ogni tuo passo fa saltare la terra, ferisce chi ti sta vicino e lo volta verso di te. Ogni due passi a segno ti si alza attorno una pietra.',
     storia: 'Il villaggio la mattina dopo trovò la valle vuota, e le orme.',
-    n: 6, dur: 15, mult: 0.7, marca: 1, ogni: 300, raggio: 18, martello: 2,
+    dur: 8, raggio: 4.6, mult: 0.34, passo: 2.6, svelto: 480, fermo: 1300, pietra: 2,          // un passo ogni `passo` metri; da fermi il monte respira ogni `fermo` ms
   },
   // ---------------------------------------------------------------- pugnali e archi
   mezzanotte: {
-    nome: 'Doppia Mezzanotte', cls: 'ombra', wt: ['daggers', 'bow'], tec: 'passo_ombra', per: 'duelli',
+    nome: 'Doppia Mezzanotte', cls: 'ombra', via: 'pugnali', wt: ['daggers'], tec: 'passo_ombra', per: 'duelli',
     desc: "Col Passo d'Ombra tu sparisci e la tua ombra resta. Per sei secondi combatte dal lato opposto al tuo: ripete ogni tuo colpo base, più piano, e incide un Marchio anche lei.",
     storia: "L'orologio della torre batte dodici colpi. Chi è nella piazza ne sente ventiquattro.",
-    dur: 6, pct: 45, marca: 1, fra: 170,
+    dur: 6, pct: 38, marca: 1, fra: 170,
   },
   serpi: {
     nome: 'Madre delle Serpi', cls: 'ombra', via: 'pugnali', wt: ['daggers'], tec: 'taglio_finale', per: 'branchi',
-    desc: 'Dai Marchi che il Morso della Vipera fa esplodere nascono fino a tre serpi. Strisciano dai nemici vicini, li mordono forte e lasciano tre Marchi. Se non c\'è nessun altro tornano dal bersaglio: morsi piccoli, e un Marchio solo.',
+    desc: 'Dai Marchi che il Morso della Vipera fa esplodere nascono fino a tre serpi. Strisciano dai nemici vicini, li mordono forte e lasciano un Marchio. Se non c\'è nessun altro tornano dal bersaglio: morsi piccoli, e un Marchio in tutto.',
     storia: 'Il manico è tiepido. Se lo appoggi all\'orecchio, qualcosa si gira nel sonno.',
-    n: 3, mult: 1.2, marca: 3, piccolo: 0.4, raggio: 11, passo: 10, fra: 420,
+    n: 3, mult: 0.75, marca: 1, piccolo: 0.25, raggio: 11, passo: 10, fra: 420,
   },
   airone: {
-    nome: 'Airone di Ritorno', cls: 'ombra', via: 'arco', wt: ['bow'], tec: 'freccia_perforante', per: 'branchi',
-    desc: 'La Freccia Perforante trapassa tutti quelli che ha dietro il bersaglio, si volta in volo e torna da te ripassando in mezzo a loro. Al ritorno lascia un Marchio e ti rende 3 Energia per ognuno.',
+    nome: 'Airone di Ritorno', cls: 'ombra', via: 'arco', wt: ['bow'], tec: 'richiamo', per: 'branchi',
+    desc: 'Quando fai il Richiamo, una delle frecce non è una freccia: è un airone. Invece di tornare dritto passa sopra quattro nemici, li taglia con le ali e pianta una freccia in ognuno. Il Richiamo dopo ha già di che tornare.',
     storia: 'Partì con la prima neve. Il fabbro lasciò la finestra aperta per trent\'anni.',
-    oltre: 10, largo: 2.4, mult: 0.5, ritorno: 0.4, marca: 1, energia: 3, energiaMax: 15, fra: 900,
+    n: 4, raggio: 24, mult: 0.26, marca: 1, passo: 24, fra: 380,
   },
   autunno: {
     nome: 'Autunno Fermo', cls: 'ombra', via: 'arco', wt: ['bow'], tec: 'pioggia_frecce', per: 'duelli',
-    desc: 'Le frecce della Pioggia restano piantate a terra per dieci secondi. La prossima Freccia Perforante le chiama: si staccano tutte insieme e le vanno dietro, addosso al bersaglio.',
-    storia: 'Una foglia rossa è incisa sul legno. Ogni anno, lo stesso giorno, cade.',
-    n: 12, dur: 10, mult: 3, volate: 6, raggio: 2.6, portata: 24, fra: 420,
+    desc: 'La Pioggia di Frecce ne lascia piantate a terra otto, non tre, con le foglie d\'acero al posto delle penne. E non aspettano il Richiamo: una alla volta si strappano dal terreno e si piantano nel nemico più vicino.',
+    storia: 'Le foglie cadono. Queste, dicono, ci stanno ancora pensando.',
+    cambia: { terra: 8 }, ogni: 700, raggio: 10, mult: 0.34, fra: 280, marca: 1,
   },
-  // ---------------------------------------------------------------- pugni
-  gru: {
-    nome: 'Due Gru Bianche', cls: 'monaco', wt: ['fists'], tec: 'calcio_gru', per: 'branchi',
-    desc: 'A ogni Calcio della Gru si alzano in volo due gru di carta. Vanno dai nemici che il calcio non ha preso, fino a sedici metri, li feriscono e gli portano un segno. Se sono tutti lì, picchiano su di loro.',
-    storia: 'Mille gru di carta esaudiscono un desiderio. Queste due sono scappate prima.',
-    n: 2, mult: 0.6, marca: 1, raggio: 16, passo: 17, fra: 260,
+  // ---------------------------------------------------------------- falci
+  testa: {
+    nome: "Una Tira l'Altra", cls: 'mietitore', via: 'messe', wt: ['scythe'], tec: 'decapitazione', per: 'branchi',
+    desc: 'Le teste che la Decapitazione taglia non restano dove cadono: rotolano ridendo dal nemico più vicino e gli scoppiano fra i piedi. Se così diventa maturo anche lui, la falce è già pronta. Élite e boss la testa non la perdono, ma una risata sì.',
+    storia: 'Come le ciliegie.',
+    n: 4, raggio: 13, mult: 1.05, attorno: 2.8, altri: 0.5, passo: 9, fra: 380,
   },
-  centounesimo: {
-    nome: 'Centounesimo', cls: 'monaco', via: 'ferro', wt: ['fists'], tec: 'raffica', per: 'duelli',
-    desc: 'Dopo la Raffica dei Cento Pugni ne arriva un altro: un pugno di fuoco grande come una porta, che attraversa il bersaglio e tutto quello che ha dietro per nove metri, e lascia una Brace.',
-    storia: 'Il maestro ne insegnava cento. Dell\'altro diceva solo: «Quando arriva, spostati».',
-    lungo: 9, largo: 2.8, mult: 1, dietro: 0.75, marca: 1, fra: 760,
+  covone: {
+    nome: 'Nessuno Cade Solo', cls: 'mietitore', via: 'messe', wt: ['scythe'], tec: 'sudario', per: 'branchi',
+    desc: 'Le catene del Covone di Catene non si sciolgono: per otto secondi chi ci è legato divide il dolore con gli altri. Una parte di ogni colpo che dai a uno arriva a tutti.',
+    storia: 'Erano in fila, legati alla stessa corda. Ne cadde uno solo, dicono. Il primo.',
+    dur: 8, pct: 20, quanti: 6, lungo: 15,
   },
-  fornace: {
-    nome: 'Fornace Chiusa', cls: 'monaco', via: 'ferro', wt: ['fists'], tec: 'pelle_bronzo', per: 'difesa',
-    desc: 'Finché hai la Pelle di Bronzo ogni colpo che prendi la arroventa, e ogni Brace che fai esplodere: fino a dieci. Quando finisce, o se la ripremi prima, si spalanca: tutto quel calore esce addosso a chi hai attorno, e lascia Braci.',
-    storia: 'Non ha sportello. Lo hanno cercato in molti.',
-    dur: 10, max: 10, raggio: 7, mult: 0.5, colpo: 0.32, ogniBraci: 4,
-  },
-  fiore: {
-    nome: 'Fiore che Resta', cls: 'monaco', via: 'loto', wt: ['fists'], tec: 'vortice_interiore', per: 'duelli',
-    desc: 'Dove si apre il Vortice Interiore resta un loto grande come una stanza, per sei secondi. A chi sta con te cura le ferite; ai nemici fa male ogni secondo, e un secondo su due lascia un Seme.',
-    storia: 'Tutti i fiori del lago si chiusero, quella sera. Tranne uno, che aspettava qualcuno.',
-    dur: 6, raggio: 4.5, ogni: 1000, mult: 0.14, marca: 1, marcaOgni: 2, cura: 1.2, quanti: 2,
-  },
-  // ---------------------------------------------------------------- bastoni
-  sasso: {
-    nome: "Sasso sull'Acqua", cls: 'mistico', wt: ['staff'], tec: 'dardo_luce', per: 'branchi',
-    desc: "Il Dardo di Luce rimbalza come un sasso sull'acqua: dal bersaglio a un altro nemico, fino a quattro volte. A ogni salto fa un po' più male, e lascia un segno.",
-    storia: 'Il primo rimbalzo è per chi se n\'è andato, il secondo per chi resta, il terzo per chi deve venire. Il quarto non lo conta nessuno.',
-    salti: 4, raggio: 9, pct: 65, cresce: 15, solo: 14, marca: 1, ogni: 260,
+  corvi: {
+    nome: 'Parlamento dei Corvi', cls: 'mietitore', wt: ['scythe'], tec: 'balzo_corvo', per: 'duelli',
+    desc: 'Il Balzo del Corvo non lo fai da solo: dove atterri arriva uno stormo, e per sei secondi becca il nemico che stai colpendo. Ogni quattro beccate ti rende quello che i tuoi colpi raccolgono: un Teschio, o una Goccia.',
+    storia: 'Si riuniscono all\'alba sul tetto della torre, discutono, votano. Vince sempre la carne.',
+    dur: 6, ogni: 520, mult: 0.2, pts: 4, raggio: 11,
   },
   luna: {
-    nome: 'Luna Prigioniera', cls: 'mistico', wt: ['staff'], tec: 'sfera_celeste', per: 'branchi',
-    desc: 'La Sfera Celeste non scoppia e basta: resta sospesa sopra il bersaglio come una piccola luna, per sette secondi, e la sua luce cade su chiunque ci stia sotto. Rilanciarla la fa crescere: falce, mezza, piena.',
+    nome: 'Luna Prigioniera', cls: 'mietitore', via: 'salasso', wt: ['scythe'], tec: 'luna_sangue', per: 'branchi',
+    desc: 'La Luna di Sangue non cade e basta: resta sospesa sopra il bersaglio, tenuta da tre catene, per sette secondi. La sua luce ferisce chiunque ci stia sotto, e ti ridà un po\' di vita. Rilanciarla la fa crescere: falce, mezza, piena.',
     storia: 'Da allora, una notte al mese, il cielo la cerca.',
-    dur: 7, ogni: 1100, raggio: 4.5, mult: 0.13, marcaOgni: 2, fasi: 3,
+    dur: 7, ogni: 1100, raggio: 4.5, mult: 0.1, fasi: 3, vita: 0.4,
   },
-  ultima: {
-    nome: 'Ultima a Cadere', cls: 'mistico', via: 'tempesta', wt: ['staff'], tec: 'giudizio_cielo', per: 'duelli',
-    desc: 'Quando il Giudizio del Cielo fa cadere cinque Stelle, una resta appesa al bersaglio e cresce. Al Giudizio dopo cade per ultima, più pesante, e ne resta un\'altra ancora più grande: tre volte. Se le Stelle non erano cinque cade lei, e si ricomincia.',
-    storia: 'Le altre la chiamano testarda. Lei le guarda, da sopra.',
-    restano: 1, mult: 0.42, grande: 3, fra: 620, dur: 40,
+  gelo: {
+    nome: 'Sangue Freddo', cls: 'mietitore', via: 'salasso', wt: ['scythe'], tec: 'patto_sangue', per: 'difesa',
+    desc: 'Quello che bevi col Patto di Sangue ti si gela addosso in cristalli: uno scudo, anche quando non avanza niente. Quando si rompe, o finisce, i cristalli partono in tutte le direzioni e lasciano ferito chi prendono.',
+    storia: '«Come fai a restare così calmo?» gli chiedevano. Lui non rispondeva. Colava.',
+    scudo: 9, dura: 9, raggio: 6.5, mult: 1.6,
+  },
+  // ---------------------------------------------------------------- bastoni d'ossa
+  fame: {
+    nome: 'Fame Antica', cls: 'negromante', via: 'ossario', wt: ['staff'], tec: 'fauci_tomba', per: 'branchi',
+    desc: 'Le Fauci della Tomba non si richiudono: restano spalancate per sei secondi e masticano chi ci sta sopra. Chi ci muore dentro si rialza subito, dalla tua parte.',
+    storia: 'La tomba era per uno. Ne ha presi quaranta, e non ha ancora detto basta.',
+    dur: 6, ogni: 1000, raggio: 4.5, mult: 0.16, lento: 1.2,
+  },
+  dado: {
+    nome: 'Dado Truccato', cls: 'negromante', via: 'ossario', wt: ['staff'], tec: 'punta_osso', per: 'branchi',
+    desc: "La Punta d'Osso è un dado: colpisce, rimbalza su un altro nemico, poi su un altro ancora, fino a quattro volte. A ogni rimbalzo fa un numero, e più è alto più fa male. Col sei ti rende un Osso. L'uno non esce mai.",
+    storia: 'Si giocarono un regno in una notte. Vinse chi aveva portato il dado.',
+    salti: 4, raggio: 9, pct: 17, solo: 4, ogni: 270,          // pct: % del colpo per ogni punto del dado; solo: lo stesso quando ricade sul bersaglio
   },
   ciliegio: {
-    nome: 'Ciliegio Ostinato', cls: 'mistico', via: 'benedizione', wt: ['staff'], tec: 'tocco_curativo', per: 'cura',
-    desc: 'Su chi curi con la Benedizione di Giada fiorisce un ciliegio, per sette secondi: le sue ferite continuano a chiudersi, e ogni nemico che lo colpisce si ritrova addosso un Petalo.',
+    nome: 'Ciliegio Ostinato', cls: 'negromante', via: 'trapasso', wt: ['staff'], tec: 'trasfusione', per: 'cura',
+    desc: 'Su chi curi con la Trasfusione fiorisce un ciliegio, per sette secondi: le sue ferite continuano a chiudersi, e ogni nemico che lo colpisce resta legato a un tuo filo.',
     storia: 'Lo tagliarono tre volte. La quarta venne giù l\'ascia.',
-    dur: 7, cura: 1.5, ogni: 800, marca: 1,
+    dur: 7, cura: 1.4, ogni: 800, marca: 1,
   },
-  specchio: {
-    nome: 'Specchio Infranto', cls: 'mistico', via: 'benedizione', wt: ['staff'], tec: 'scudo_giada', per: 'cura',
-    desc: 'Quando lo Scudo di Giada si rompe, o finisce, va in mille schegge: feriscono tutti i nemici attorno a chi lo portava e lasciano due Petali, e a lui rendono in vita una parte di quello che ha fermato.',
-    storia: 'Sette anni di sventura, dicono. Non dicono a chi.',
-    raggio: 6, mult: 1.3, marca: 2, resa: 35,
+  osso: {
+    nome: 'Osso Duro', cls: 'negromante', via: 'trapasso', wt: ['staff'], tec: 'gabbia_ossa', per: 'cura',
+    desc: "Quando la Gabbia d'Ossa si rompe, o finisce, va in mille schegge: feriscono tutti i nemici attorno a chi la portava, ne legano tre ai tuoi fili, e a lui rendono in vita una parte di quello che ha fermato.",
+    storia: 'Tre cani, un inverno intero. È ancora tutto.',
+    raggio: 6, mult: 1.0, resa: 30, fili: 3,
   },
 };
 for (const [id, a] of Object.entries(ANIME)) a.id = id;

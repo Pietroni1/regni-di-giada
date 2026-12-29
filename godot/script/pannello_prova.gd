@@ -5,7 +5,7 @@ extends Finestra
 ## I pulsanti scrivono in chat gli stessi comandi che si possono scrivere a mano (COMANDI_GM.txt; quelli nuovi in
 ## server/provatutto.js), più comandi di fila separati da «;». Una voce nuova è una riga in PAGINE.
 ##   ["Nome", "che cos'è e che cosa guardare", [["pulsante", "/comando;/altro comando"], …]]
-## «@via» diventa i due pulsanti con le Vie della classe di chi gioca; una pagina fatta di «@anime» diventa l'elenco delle armi leggendarie della sua classe.
+## «@via» diventa i due pulsanti con le Vie della classe di chi gioca.
 
 const PAGINE := [
 	["Il personaggio", "volto", [
@@ -14,7 +14,7 @@ const PAGINE := [
 		["La tua Via", "Le due Vie della tua classe: cambiano il colpo finale e una tecnica della barra.", "@via"],
 		["Il grado dell'armatura", "Cinque completi per classe, da quello del viandante a quello più ricco. Guardati di spalle, camminando e a cavallo.",
 			[["1", "/grado 1"], ["2", "/grado 2"], ["3", "/grado 3"], ["4", "/grado 4"], ["5", "/grado 5"]]],
-		["Il potenziamento", "Ogni soglia accende qualcosa: l'arma, l'armatura, e dal +12 gli oggetti che girano alle caviglie.",
+		["Il potenziamento", "Ogni soglia accende qualcosa: l'arma, l'armatura, il copricapo (tamburi del tuono, eclissi, falci o anime attorno alla testa), e dal +12 gli oggetti che girano alle caviglie.",
 			[["+0", "/potenzia 0"], ["+7", "/potenzia 7"], ["+9", "/potenzia 9"], ["+12", "/potenzia 12"], ["+15", "/potenzia 15"]]],
 		["Salire di livello", "La carpa risale la cascata, passa la porta e diventa drago.", [["Sali di un livello", "/sali"]]],
 		["La Tecnica Suprema", "Pronta subito, coi punti della classe al massimo. Usala con {suprema} su un nemico.", [["Pronta adesso", "/suprema;/punti;/risorsa"]]],
@@ -24,7 +24,6 @@ const PAGINE := [
 			[["Non posso cadere", "/immortale"], ["I mostri non mi vedono", "/invisibile"], ["Vita piena", "/heal"]]],
 		["Cadere e rialzarsi", "La schermata di chi cade, e le tre strade per tornare.", [["Cadi", "/vita 0"]]],
 	]],
-	["Armi leggendarie", "lama", "@anime"],
 	["Villaggi e luoghi", "villaggio", [
 		["Il Borgo delle Braci", "Il villaggio della Fenice, appena scolpito: l'albero dei desideri, il braciere, le lanterne sui fili. Guardalo di giorno e di notte.", [["Portami lì", "/tp fenice"]]],
 		["Gli altri due villaggi", "La Rocca dei Bambù (Tigre) e l'Approdo delle Nebbie (Drago): ancora nello stile di prima.", [["Rocca dei Bambù", "/tp tigre"], ["Approdo delle Nebbie", "/tp drago"]]],
@@ -44,12 +43,8 @@ const PAGINE := [
 		["Arena del Loto Cremisi", "Ventiquattro petali di pietra attorno agli spalti. Per duellare serve un altro giocatore: vedi «In compagnia».", [["Portami lì", "/tp arena"]]],
 	]],
 	["I nemici", "obelisco", [
-		["Fantocci", "Non cadono e non rispondono: per provare le tecniche. {contatore} mostra quanto fai male.", [["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Via tutti", "/sgombra"]]],
-		["I segni e l'esplosione", "Colpisci, e guarda i segni addosso al nemico. A cinque il tasto del colpo finale si accende: premilo. Poi prova a premerlo subito, senza segni.",
-			[["Un fantoccio qui", "/spawn fantoccio 1 1"], ["Tre insieme", "/spawn fantoccio 3 3"], ["Segna tutti", "/segni"], ["Accendi il lampo", "/lampo"], ["Slancio pieno", "/slancio 5"], ["Barcolla", "/barcolla"]]],
-		["Un branco che salta in aria", "Segnalo tutto coi colpi ad area, poi un colpo finale. Chi muore segnato scoppia addosso agli altri.",
-			[["Otto lupi", "/spawn lupo_branco 8 3"], ["Otto di terracotta", "/spawn soldato_terracotta 8 3"], ["Otto servi", "/spawn servo_senza_nome 8 3"], ["Già segnati", "/segni"]]],
-		["Un branco attorno a te", "Un poco più largo: di che cosa sono fatti lo dicono i colpi.",
+		["Fantocci", "Non cadono e non rispondono: per provare le tecniche. {contatore} mostra quanto fai male.", [["Tre fantocci qui", "/spawn fantoccio 3 3"]]],
+		["Un branco attorno a te", "Stretto: per i colpi ad area e la Risonanza.",
 			[["Lupi", "/spawn lupo_branco 8 4"], ["Banditi", "/spawn bandito 6 4"], ["Terracotta", "/spawn soldato_terracotta 6 4"], ["Sciacalli", "/spawn sciacallo_dune 6 4"], ["Servi senza nome", "/spawn servo_senza_nome 6 4"]]],
 		["Gli obelischi della valle", "Ogni pietra tiene prigioniera una voce. Colpendola si rompe a pezzi e chiama i suoi; se la lasci stare si ricompone.",
 			[["Il lupo", "/vicino obelisco_minore"], ["L'abisso", "/vicino obelisco_abisso"]]],
@@ -71,6 +66,19 @@ const PAGINE := [
 		["Il Dormiente del Lago", "Livello 64.", [["Affrontalo", "/sfida dormiente_lago"]]],
 		["Le fasi", "Sono scontri per un gruppo: da soli conviene «Non posso cadere». Qui salti da una fase all'altra del boss più vicino.",
 			[["Non posso cadere", "/immortale"], ["Metà vita", "/boss vita 0.5"], ["Un quarto", "/boss vita 0.25"], ["Agli sgoccioli", "/boss vita 0.03"], ["La furia", "/boss furia"]]],
+	]],
+	["I tre Esattori", "tiranno", [
+		["Come funzionano", "I tre boss della storia. Durante le missioni compaiono e basta: ogni clic mostra una scena diversa, Esc la salta. Per combatterli si firma dalla Viandante Lu, o da qui; da soli o fino a dieci.",
+			[["Notte", "/ora 23 ferma"], ["Prato aperto", "/tp -200 -168"]]],
+		["Omote, l'Esattore dei Volti", "Livelli 8-27. Il signore della guerra burattinaio: ventitré metri, l'elmo con le corna, la tua faccia. Ai suoi fili rossi pende una figura uguale a te.", [["Combatti", "/incursione omote"], ["Fallo comparire", "/appare omote"]]],
+		["Nanashi, l'Esattrice dei Nomi", "Livelli 33-47. Trenta metri di dama di corte: capelli neri fino a terra, la gonna di tavolette da tomba. In una delle scene ti porta via il tuo, da sopra la testa.", [["Combatti", "/incursione nanashi"], ["Falla comparire", "/appare nanashi"]]],
+		["Kotoba, l'Esattore delle Parole", "Livelli 48-53. Una montagna con una campana di tempio al posto della testa, davanti a un portale spezzato e all'eclissi.", [["Combatti", "/incursione kotoba"], ["Fallo comparire", "/appare kotoba"]]],
+		["Dentro lo scontro", "Per guardarne un pezzo solo: salta a una fase, o resta senza farti male.", [["Fase 2", "/incursione fase 2"], ["Fase 3", "/incursione fase 3"], ["Quasi finito", "/incursione vita 4"], ["Immortale", "/immortale"]]],
+		["La Firma di Sangue", "La versione difficile, per chi li ha già battuti: nessuno risponde per te, una mossa nuova a testa e un ultimo atto sotto un quinto della vita. Piove sangue.",
+			[["Omote", "/incursione omote sangue"], ["Nanashi", "/incursione nanashi sangue"], ["Kotoba", "/incursione kotoba sangue"], ["Ultimo atto", "/incursione fase 4"]]],
+		["I loro pezzi unici", "Otto in tutto, ognuno con la sua figura e il suo potere: un copricapo a testa, e un'arma per ogni tipo. Te li metto addosso, se la tua classe li può portare; il potere si legge nella scheda dell'oggetto.",
+			[["Omote", "/unico omote"], ["Nanashi", "/unico nanashi"], ["Kotoba", "/unico kotoba"]]],
+		["Tutti e tre", "La scena del livello 63, quando il lago risponde. Pesa: sono tre colossi insieme.", [["Falli comparire", "/appare tutti"]]],
 	]],
 	["Prove del Sigillo", "sigillo", [
 		["Cripta delle Mille Lanterne", "Dal livello 20. Le sale sono nuove: qui dormono tutti. In fondo c'è Shen, il Custode Insonne.", [["Sigillo +2", "/prova cripta 2"], ["+8", "/prova cripta 8"], ["+15", "/prova cripta 15"]]],
@@ -98,8 +106,8 @@ const PAGINE := [
 			[["Maestro", "/presso maestro"], ["Custode", "/presso custode"], ["Guida", "/presso guida"], ["Araldo", "/presso araldo"]]],
 	]],
 	["Missioni e onori", "diario", [
-		["La catena di missioni", "Trentaquattro missioni, dal primo giorno al livello 63. Qui salti a quella che vuoi: chi la affida ha il «!».",
-			[["La prima", "/missione c01"], ["Decima", "/missione c10"], ["Ventesima", "/missione c20"], ["Trentesima", "/missione c30"], ["L'ultima", "/missione c34"]]],
+		["La catena di missioni", "Cinquantuno missioni, dal primo giorno al livello 64: la storia dei tre Esattori. Qui salti a quella che vuoi: chi la affida ha il «!».",
+			[["La prima", "/missione c01"], ["Decima", "/missione c10"], ["Ventesima", "/missione c20"], ["Trentesima", "/missione c30"], ["Quarantesima", "/missione c37"], ["L'ultima", "/missione n05"]]],
 		["Finire una missione", "Completa gli obiettivi di quelle aperte: poi torna da chi l'ha affidata, che ha il «?».", [["Completa gli obiettivi", "/missione fatta"]]],
 		["Gli incarichi del giorno", "Dalla Scrivana Mei. Se li hai finiti, eccone di nuovi.", [["Portami dalla Scrivana", "/presso scrivano"], ["Incarichi nuovi", "/missione giorno"]]],
 		["Imprese e titoli", "{imprese} apre l'elenco. Un titolo si porta sopra il nome.", [["Sblocca un'impresa", "/impresa spezzacolossi"], ["Un'altra", "/impresa veglia_lago"], ["Indossa un titolo", "/titolo spezzacolossi"]]],
@@ -171,7 +179,7 @@ func _mostra(i: int) -> void:
 	_quale = i
 	Finestre.svuota(_pagina.dentro)
 	_pagina.scroll_vertical = 0
-	for p in (_anime() if PAGINE[i][2] is String else PAGINE[i][2]):
+	for p in PAGINE[i][2]:
 		_pagina.dentro.add_child(Pezzi.capitolo(String(p[0])))
 		_pagina.dentro.add_child(PannelloAiuto._ricco(String(p[1])))
 		var voci: Array = _vie() if p[2] is String else p[2]
@@ -188,17 +196,6 @@ func _mostra(i: int) -> void:
 		_pagina.dentro.add_child(fila)
 		_pagina.dentro.add_child(Stile.spazio(4))
 	_alta.call_deferred()
-
-
-## Ogni arma leggendaria della classe: chi è, che cosa cambia, e un clic per averla in mano con qualcuno da colpire.
-func _anime() -> Array:
-	var voci := [["Un'arma, un'anima", "Ogni arma leggendaria ha un nome suo e cambia una tecnica: il suo tasto ha l'orlo arancio. Qui si impugna quella che si vuole provare (se serve cambia anche la Via). Dal fabbro un'anima si travasa in un'altra arma.",
-			[["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Un branco", "/spawn soldato_terracotta 8 3"], ["Non posso cadere", "/immortale"], ["Segna tutti", "/segni"], ["Tecniche pronte", "/ricarica"], ["Via tutti", "/sgombra"], ["Senza anima", "/anima nessuna"], ["Travaso dal fabbro", "/anima borsa;/presso fabbro"]]]]
-	for id: String in Dati.gioco.ANIME:
-		var a: Dictionary = Dati.gioco.ANIME[id]
-		if String(a.cls) == gioco.classe:
-			voci.append([String(a.nome), "%s%s" % ["" if not a.has("via") else "%s. " % Dati.VIE[a.via].name, a.desc], [["Impugnala", "/anima " + id]]])
-	return voci
 
 
 func _vie() -> Array:

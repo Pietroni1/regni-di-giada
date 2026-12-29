@@ -95,12 +95,12 @@ func _velo_subito() -> void:
 ## Quattro personaggi finti, uno per classe, con aspetto ed equipaggiamento diversi (voci come nel messaggio `chars`).
 static func finti(quanti: int) -> Array:
 	var chi := [["Kaede", "lama", "fenice", "m", 52, 4, "Vestigia del Trono Vuoto"], ["Ombrina", "ombra", "tigre", "f", 37, 3, "Selva dei Mille Steli"],
-			["Monachino", "monaco", "drago", "m", 21, 2, "Altopiano delle Spade Spezzate"], ["Mistichina", "mistico", "fenice", "f", 6, 1, "Borgo delle Braci"]]
+			["Falco", "mietitore", "drago", "m", 21, 2, "Altopiano delle Spade Spezzate"], ["Ossana", "negromante", "fenice", "f", 6, 1, "Borgo delle Braci"]]
 	var o := []
 	for i in range(mini(quanti, chi.size())):
 		var c: Array = chi[i]
 		var v := {"id": i + 1, "name": c[0], "cls": c[1], "kd": c[2], "sx": c[3], "lvl": c[4], "asp": Aspetto.di_classe(c[1], c[3] == "f"),
-				"via": null, "ti": null, "zona": c[6], "ult": 1.0 + (4 - i) * 1000.0, "wu": [12, 9, 7, 0][i], "wr": 2, "bu": [12, 9, 7, 0][i], "br": 2, "h": null, "f": null}
+				"via": null, "ti": null, "zona": c[6], "ult": 1.0 + (4 - i) * 1000.0, "wu": [12, 9, 7, 0][i], "wr": 2, "bu": [12, 9, 7, 0][i], "br": 2, "hu": 0, "hr": 0, "h": null, "f": null}
 		v.merge(Soglia.vesti(c[1], c[5]))
 		o.append(v)
 	return o

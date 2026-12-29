@@ -5,10 +5,10 @@
 // d'interruzione della sua classe ed esce dai cerchi a terra (o si stringe al boss per gli anelli «vicino»).
 // Riporta: boss abbattuto o no, tempo, morti, ginseng, se il boss è entrato in furia.
 //
-//   node tools/sim/boss.mjs [--boss colosso_ardente] [--vie fulmine,arco,tempesta] [--livello 32] [--velocita 3]
-//                           [--goffi] [--ripeti 1] [--porte 3976-3978] [--limite 480]
+//   node tools/sim/boss.mjs [--boss colosso_ardente] [--vie fulmine,arco,ossario] [--livello 32] [--velocita 3]
+//                           [--goffi | --audaci] [--ripeti 1] [--porte 3976-3978] [--limite 480]
 //
-// --goffi: i bot non interrompono e non si spostano (giocatori distratti).  --limite: secondi di gioco prima di arrendersi.
+// --goffi: i bot non interrompono e non si spostano (giocatori distratti).  --audaci: restano nei segni a terra fino all'ultimo, ed escono per un soffio (server/giganti.js).  --limite: secondi di gioco prima di arrendersi.
 // Obiettivo di taratura: 3 bot del livello del boss lo battono in 2-4 minuti, 2 bot entro la furia, 1 bot no.
 import { performance } from 'node:perf_hooks';
 import { Bot, avviaServer, usaPorte } from './farming.mjs';
@@ -16,7 +16,7 @@ import { MOBS, SKILLS, VIE, BOSS_MONDO } from '../../shared/data.js';
 import { MAPPE } from '../../shared/mappe.js';
 
 function opzioni(argv) {
-  const o = { boss: 'colosso_ardente', vie: ['fulmine', 'arco', 'tempesta'], livello: 0, velocita: 3, abili: true, ripeti: 1, limite: 0, porte: null };
+  const o = { boss: 'colosso_ardente', vie: ['fulmine', 'arco', 'ossario'], livello: 0, velocita: 3, abili: true, audaci: false, ripeti: 1, limite: 0, porte: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = () => argv[++i];
     switch (a) {
@@ -25,6 +25,7 @@ function opzioni(argv) {
       case '--livello': o.livello = parseInt(v(), 10) || 0; break;
       case '--velocita': o.velocita = Math.max(1, Math.min(6, parseFloat(v()) || 3)); break;
       case '--goffi': o.abili = false; break;
+      case '--audaci': o.audaci = true; break;
       case '--ripeti': o.ripeti = Math.max(1, parseInt(v(), 10) || 1); break;
       case '--limite': o.limite = parseFloat(v()) || 0; break;
       case '--porte': o.porte = v(); break;
@@ -48,7 +49,7 @@ class BotBoss extends Bot {
   constructor(via, opt, porta, k, boss) {
     super(via, 'selva', { ...opt, livello: opt.livello, bonus: 0, minuti: 1 }, porta);
     this.utente = 'boss' + k; this.nome = 'Boss' + k + via.slice(0, 6);
-    this.bossTipo = boss; this.abili = opt.abili;
+    this.bossTipo = boss; this.abili = opt.abili; this.audace = opt.audaci; this.soffi = 0;
     this.schiva = null; this.morteT = 0;
     this.interr = Object.values(SKILLS).find((s) => s.interrupt && s.cls === VIE[via].cls && !s.via) || null;
     this.lancioBoss = 0;
@@ -57,6 +58,7 @@ class BotBoss extends Bot {
     super.ricevi(m);
     if (m.t !== 'fx' || !this.inCorso) return;
     const ora = this.ora();
+    if (m.k === 'soffio' && m.s === this.id) this.soffi++;
     if (m.k === 'mcast' && this.mob.get(m.s) && this.mob.get(m.s).ty === this.bossTipo) this.lancioBoss = m.s;
     if (m.k === 'mcastend' && m.s === this.lancioBoss) this.lancioBoss = 0;
     if (m.k === 'warn' && this.abili && this.me && !this.me.dead) {
@@ -66,7 +68,7 @@ class BotBoss extends Bot {
         if (d > m.r - 1) this.schiva = { x: m.x + dx / (d || 1) * (m.r - 2.5), z: m.z + dz / (d || 1) * (m.r - 2.5), fino: ora + m.ms + 300 };
       } else if (d < m.r + 0.8) {
         const k = (m.r + 2) / (d || 1);
-        this.schiva = { x: m.x + (d ? dx : 1) * k, z: m.z + (d ? dz : 0) * k, fino: ora + m.ms + 300 };
+        this.schiva = { x: m.x + (d ? dx : 1) * k, z: m.z + (d ? dz : 0) * k, fino: ora + m.ms + 300, da: this.audace ? ora + m.ms - Math.max(0, m.r + 1 - d) / 7 * 1000 - 380 : 0 };
       }
     }
   }
@@ -93,7 +95,7 @@ class BotBoss extends Bot {
     this.morteT = 0;
     if (this.schiva) {
       if (ora > this.schiva.fino) this.schiva = null;
-      else { this.camminaVerso(this.schiva.x, this.schiva.z, ora); return; }
+      else if (!(this.schiva.da > ora)) { this.camminaVerso(this.schiva.x, this.schiva.z, ora); return; }
     }
     // interruzione del lancio del boss, appena possibile
     if (this.abili && this.lancioBoss && this.interr && (this.cds[this.interr.id] || 0) <= ora && (this.blocco[this.interr.id] || 0) <= ora) {
@@ -140,7 +142,7 @@ async function prova(opt) {
     const q = bossVivo();
     return {
       esito, secondi: (bots[0].ora() - t0) / 1000, furia, vitaBoss: q ? Math.round(q.hp / q.mhp * 100) : 0,
-      morti: bots.reduce((s, b) => s + b.morti, 0), ginseng: bots.reduce((s, b) => s + b.pozioni, 0),
+      morti: bots.reduce((s, b) => s + b.morti, 0), ginseng: bots.reduce((s, b) => s + b.pozioni, 0), soffi: bots.map((b) => b.soffi),
       subiti: bots.map((b) => Math.round(b.subiti)),
     };
   } finally {
@@ -163,7 +165,7 @@ const t = performance.now();
 for (let k = 0; k < opt.ripeti; k++) {
   const r = await prova(opt);
   console.log(`${opt.boss} · ${opt.vie.join('+')} · livello ${opt.livello}${opt.abili ? '' : ' · goffi'}: ${r.esito} in ${r.secondi.toFixed(0)} s` +
-    `${r.esito !== 'abbattuto' ? ` (boss al ${r.vitaBoss}%)` : ''} · morti ${r.morti} · ginseng ${r.ginseng} · furia ${r.furia ? 'sì' : 'no'} · danni subiti ${r.subiti.join('/')}`);
+    `${r.esito !== 'abbattuto' ? ` (boss al ${r.vitaBoss}%)` : ''} · morti ${r.morti} · ginseng ${r.ginseng} · furia ${r.furia ? 'sì' : 'no'} · danni subiti ${r.subiti.join('/')} · per un soffio ${r.soffi.join('/')}`);
 }
 console.error(`(${((performance.now() - t) / 1000).toFixed(0)} s reali)`);
 process.exit(0);

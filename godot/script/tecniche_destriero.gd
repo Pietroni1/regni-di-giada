@@ -5,8 +5,8 @@ extends RefCounted
 ## Nessuna luce dinamica. Effetti.tecnica passa di qui quando la tecnica ha `mount`; i mattoni sono quelli di effetti.gd.
 ##   Lama (saette e acciaio)    Falciata dalla Sella · Carica Travolgente · Impennata di Ferro · Galoppo del Tuono
 ##   Ombra (fumo e sagome)      Lame al Galoppo · Passaggio Tagliente · Agguato dal Buio · Branco d'Ombre
-##   Monaco (fiamma del chi)    Onda Ardente · Zoccoli di Fiamma · Balzo della Gru Ardente · Ruota del Sole
-##   Mistico (stelle)           Dardi d'Astri · Velo di Stelle · Cometa · Pioggia di Stelle
+##   Mietitore (sangue e pira)  Solco · Zoccoli della Pira · Calata del Boia · Ruota delle Falci
+##   Negromante (ossa)          Schegge d'Osso · Velo d'Anime · Teschio Cadente · Pioggia d'Ossa
 ## In fondo: ciò che serve all'interfaccia (barra in sella, livello del destriero richiesto, elenco nella scuderia).
 
 const SH_FX := preload("res://shader/destriero_fx.gdshader")
@@ -16,8 +16,8 @@ const SH_SAGOMA := preload("res://shader/fx_sagoma_destriero.gdshader")
 const PAL := {
 	"lama": [Color(0.35, 0.68, 1.0), Color(0.9, 0.96, 1.0), Color(0.6, 0.4, 1.0), Color(1.0, 0.78, 0.35)],
 	"ombra": [Color(0.6, 0.28, 0.95), Color(0.17, 0.07, 0.27), Color(0.72, 1.0, 0.35), Color(0.8, 0.08, 0.14)],
-	"monaco": [Color(1.0, 0.34, 0.05), Color(1.0, 0.66, 0.18), Color(1.0, 0.18, 0.03), Color(1.0, 0.9, 0.5)],
-	"mistico": [Color(0.42, 0.48, 1.0), Color(1.0, 0.88, 0.5), Color(0.55, 0.85, 1.0), Color(1.0, 1.0, 1.0)],
+	"mietitore": [Color(1.0, 0.10, 0.03), Color(1.0, 0.36, 0.10), Color(0.75, 0.02, 0.02), Color(1.0, 0.62, 0.30)],
+	"negromante": [Color(0.40, 1.0, 0.22), Color(0.72, 1.0, 0.40), Color(0.30, 0.85, 0.35), Color(0.92, 1.0, 0.75)],
 }
 
 
@@ -39,14 +39,14 @@ static func tecnica(fx: Effetti, c: Dictionary) -> void:
 		"passaggio_tagliente": _passaggio(fx, c)
 		"agguato_buio": _agguato(fx, c)
 		"branco_ombre": _branco(fx, c)
-		"onda_ardente": _onda(fx, c)
-		"zoccoli_fiamma": _zoccoli_fiamma(fx, c)
-		"balzo_gru": _balzo(fx, c)
-		"ruota_sole": _ruota(fx, c)
-		"dardi_astri": _dardi(fx, c)
-		"velo_stelle": _velo_addosso(fx, da, true)
-		"cometa": _cometa(fx, c)
-		"pioggia_stelle": _pioggia(fx, c)
+		"solco": _onda(fx, c)
+		"zoccoli_pira": _zoccoli_fiamma(fx, c)
+		"calata_boia": _balzo(fx, c)
+		"ruota_falci": _ruota(fx, c)
+		"dardi_ossa": _dardi(fx, c)
+		"velo_anime": _velo_addosso(fx, da, true)
+		"teschio_cometa": _cometa(fx, c)
+		"pioggia_ossa": _pioggia(fx, c)
 		_: fx._generico(c)
 
 
@@ -592,11 +592,11 @@ static func _chiazza(fx: Effetti, pos: Vector3, P: Array, vita: float, lingue :=
 	fx._dopo(vita + 0.5, f.queue_free)
 
 
-## Onda Ardente: un fronte di fiamma parte dal palmo e corre dritto fino in fondo alla linea, lasciando lingue di fuoco.
+## Solco: un fronte di fiamma parte dal palmo e corre dritto fino in fondo alla linea, lasciando lingue di fuoco.
 static func _onda(fx: Effetti, c: Dictionary) -> void:
 	var da: Entita = c.da
 	var m: Dictionary = c.m
-	var P: Array = PAL.monaco
+	var P: Array = PAL.mietitore
 	var a := da.global_position + _avanti(da) * 1.2
 	var fine: Vector3 = c.la
 	if m.has("tx") and m.has("tz"):
@@ -614,8 +614,9 @@ static func _onda(fx: Effetti, c: Dictionary) -> void:
 	testa.position = a + Vector3(0, 1.2, 0)
 	fx.add_child(testa)
 	_coda(fx, testa, "", P[0], 40, 0.45, 0.9, 0.7, P[2])
+	TecnicheMorte._luna_vola(fx, a + Vector3(0, 0.75, 0), Vector3(fine.x, a.y + 0.75, fine.z), 2.6, tempo)
 	for k in range(5):
-		# cinque lingue affiancate, più alte al centro: il fronte dell'onda
+		# dietro alla falce di sangue, cinque lingue affiancate, più alte al centro
 		var dist := absf(k - 2.0)
 		_lingua(fx, lato * (k - 2) * 0.62 - dir * dist * 0.35 + Vector3(0, -1.15, 0), Vector2(1.25, 3.0 - 0.55 * dist), P[0], P[1], 0.0, 0, 1.45, testa)
 	var t := testa.create_tween()
@@ -639,11 +640,11 @@ static func _onda(fx: Effetti, c: Dictionary) -> void:
 				fx.bagliore(q.petto(), P[0], 1.6, 0.2))
 
 
-## Zoccoli di Fiamma: gli zoccoli si accendono e per tutta la durata lasciano a terra fuoco che resta ad ardere.
+## Zoccoli della Pira: gli zoccoli si accendono e per tutta la durata lasciano a terra fuoco che resta ad ardere.
 static func _zoccoli_fiamma(fx: Effetti, c: Dictionary) -> void:
 	var da: Entita = c.da
 	var sc: Dictionary = (c.sk as Dictionary).get("scia", {})
-	var P: Array = PAL.monaco
+	var P: Array = PAL.mietitore
 	var dur := float(sc.get("dur", 5.0))
 	var vita := float(sc.get("vita", 3.0))
 	var largo := float(sc.get("raggio", 2.3)) * 0.6
@@ -665,13 +666,12 @@ static func _zoccoli_fiamma(fx: Effetti, c: Dictionary) -> void:
 				ultima[0] = p)
 
 
-const BALZO_GRU := 0.34            # quanto dura il salto: il gesto `balzo_gru` batte il palmo a terra in quell'istante (e così SuoniLotta.ARRIVO)
+const BALZO_GRU := 0.34            # quanto dura il salto: il gesto `calata_boia` batte il palmo a terra in quell'istante (e così SuoniLotta.ARRIVO)
 
-## Balzo della Gru Ardente: il cavaliere lascia la sella con una capriola, colpisce il suolo dov'è il bersaglio con un
-## palmo di fuoco e torna in sella.
+## Calata del Boia: il cavaliere lascia la sella con una capriola, cala la falce dov'è il bersaglio e torna in sella.
 static func _balzo(fx: Effetti, c: Dictionary) -> void:
 	var da: Entita = c.da
-	var P: Array = PAL.monaco
+	var P: Array = PAL.mietitore
 	var R := float((c.sk as Dictionary).get("radius", 4.5))
 	var centro: Vector3 = c.la
 	var verso := Vector3(centro.x - da.global_position.x, 0.0, centro.z - da.global_position.z)
@@ -688,7 +688,7 @@ static func _balzo(fx: Effetti, c: Dictionary) -> void:
 			var r := R * randf_range(0.45, 0.8)
 			var p := Dati.suolo(centro.x + cos(ang) * r, centro.z + sin(ang) * r)
 			fx._dopo(0.02 * i, func() -> void: _lingua(fx, p, Vector2(0.9, randf_range(1.4, 2.1)), P[0], P[1], 0.7, 0, 1.1))
-		if _vivo(da) and da.corpo != null and da.corpo.gesto_di("balzo_gru") == "":
+		if _vivo(da) and da.corpo != null and da.corpo.gesto_di("calata_boia") == "":
 			da.corpo.attacca()
 		fx.scuoti(0.65)
 	if _cav(da) == null or da.corpo == null:
@@ -704,11 +704,11 @@ static func _balzo(fx: Effetti, c: Dictionary) -> void:
 	da.add_child(s)
 
 
-## Ruota del Sole: in piedi sulla sella, tre calci di fuoco tutt'attorno che seguono il destriero.
+## Ruota delle Falci: in piedi sulla sella, tre giri di lama tutt'attorno che seguono il destriero.
 static func _ruota(fx: Effetti, c: Dictionary) -> void:
 	var da: Entita = c.da
 	var sk: Dictionary = c.sk
-	var P: Array = PAL.monaco
+	var P: Array = PAL.mietitore
 	var R := float(sk.get("radius", 6.0))
 	var onde := int(sk.get("waves", 3))
 	var passo := float(sk.get("waveGap", 0.3))
@@ -723,8 +723,8 @@ static func _ruota(fx: Effetti, c: Dictionary) -> void:
 				return
 			var centro := da.global_position + Vector3(0, 1.9 - 0.25 * w, 0)
 			var yaw := da.r + TAU * w / 3.0
-			_mezzaluna(fx, centro, yaw, P[0] if w < onde - 1 else P[1], R * 0.97, 5.8, passo + 0.12, 0.12 - 0.1 * w, 0.74, 0.3)
-			_mezzaluna(fx, centro, yaw, P[3], R * 0.99, 5.6, passo + 0.06, 0.12 - 0.1 * w, 0.93, 0.8)
+			_mezzaluna(fx, centro, yaw, P[2], R * 0.97, 5.8, passo + 0.12, 0.12 - 0.1 * w, 0.80, 0.0)
+			_mezzaluna(fx, centro, yaw, P[0], R * 0.99, 5.6, passo + 0.06, 0.12 - 0.1 * w, 0.95, 0.15)
 			fx.fiamme(da.global_position, P[0], 12, R * 0.35, 1.8, 0.4)
 			for q: Entita in _nemici(fx, da, da.global_position, R, 6):
 				_lingua(fx, q.global_position, Vector2(0.9, 1.7), P[0], P[1], 0.45, 0, 1.2)
@@ -734,27 +734,30 @@ static func _ruota(fx: Effetti, c: Dictionary) -> void:
 				fx.scuoti(0.45))
 
 
-# ====================================================================== Mistico: stelle
-## Una stella che vola fino a un punto o a un bersaglio con la sua coda (proiettile vero: lo muove Effetti).
+# ====================================================================== Negromante: ossa
+## Un osso che vola fino a un punto o a un bersaglio con la sua coda di fuoco verde (proiettile vero: lo muove Effetti).
 static func _stella(fx: Effetti, da: Vector3, verso, c1: Color, c2: Color, velocita: float, misura: float, fine := Callable(), coda := 14) -> void:
 	var nodo := Node3D.new()
 	nodo.position = da
 	fx.add_child(nodo)
-	_lingua(fx, Vector3.ZERO, Vector2(misura, misura), c1, c2, 0.0, 1, 1.7, nodo)
-	_lume(nodo, misura * 0.75, Color(c1.r, c1.g, c1.b, 0.7))
+	var perno := Node3D.new()
+	nodo.add_child(perno)
+	TecnicheMorte.pezzo(perno, "osso" if randf() < 0.6 else ("costola" if randf() < 0.6 else "teschio_rado"), TecnicheMorte.osso_vivo(c1, 3.0), Transform3D(Basis.IDENTITY, Vector3(0, -0.3 * misura, 0)), Vector3.ONE * misura * (0.62 if perno.get_child_count() == 0 else 1.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	perno.create_tween().set_loops(8).tween_property(perno, "rotation", Vector3(TAU, TAU * 0.5, 0), 0.4).from(Vector3.ZERO)
+	_lume(nodo, misura * 0.6, Color(c1.r, c1.g, c1.b, 0.45))
 	_nastro(fx, nodo, c1, c2, 0.28, misura * 0.13, 1.2)
 	if coda > 0:
-		_coda(fx, nodo, "stella", c1, coda, 0.32, misura * 0.3, misura * 0.08)
+		_coda(fx, nodo, "", c1, coda, 0.32, misura * 0.3, misura * 0.08)
 	fx._proiettili.append({"n": nodo, "verso": verso, "v": velocita, "c": c1, "fine": fine, "t": 0.0, "r": 0.1, "dardo": true})
 
 
-## Dardi d'Astri: tre stelle con la coda, sul bersaglio e su chi gli sta accanto.
+## Schegge d'Osso: tre ossa con la coda di fuoco, sul bersaglio e su chi gli sta accanto.
 static func _dardi(fx: Effetti, c: Dictionary) -> void:
 	var da: Entita = c.da
 	var su: Entita = c.su
 	if not _vivo(su):
 		return
-	var P: Array = PAL.mistico
+	var P: Array = PAL.negromante
 	var mete: Array = [su]
 	for q: Entita in _nemici(fx, da, su.global_position, float((c.sk as Dictionary).get("splash", 3.5)), 4):
 		if q != su and mete.size() < 3:
@@ -770,18 +773,19 @@ static func _dardi(fx: Effetti, c: Dictionary) -> void:
 			var parte := _petto(da) + Vector3(0, 0.6 + 0.35 * i, 0) + Vector3(cos(da.r), 0, -sin(da.r)) * (i - 1) * 0.6
 			_stella(fx, parte, q, P[1] if i == 0 else P[2], P[3], 40.0, 1.5, func() -> void:
 				if _vivo(q):
-					fx.stelle(q.petto(), P[1], 8, 3.6, 0.5, 0.0, 0.26)
+					fx.scintille(q.petto(), P[1], 8, 3.6, 0.5, 0.0, 0.13)
+					TecnicheMorte.briciole(fx, q.petto(), 3, 3.5)
 					fx.bagliore(q.petto(), P[0], 1.7, 0.2)))
 
 
-## Velo di Stelle addosso a chi lo riceve: una cupola di luce che si chiude e, finché dura, stelle che gli girano attorno.
+## Velo d'Anime addosso a chi lo riceve: una cupola di luce che si chiude e, finché dura, teschi di fumo che gli girano attorno.
 static func _velo_addosso(fx: Effetti, chi: Entita, pieno: bool) -> void:
-	var P: Array = PAL.mistico
-	var dur := float((Dati.BUFFS.get("velo_stelle", {}) as Dictionary).get("dur", 8.0))
+	var P: Array = PAL.negromante
+	var dur := float((Dati.BUFFS.get("velo_anime", {}) as Dictionary).get("dur", 8.0))
 	var alto := 1.0 if chi.sella > 0 else 0.0
 	if pieno:
 		fx.cupola(chi.global_position + Vector3(0, alto * 0.4, 0), 2.9, P[0], P[1], 1.3)
-	fx.stelle(chi.global_position + Vector3(0, 1.4 + alto, 0), P[1], 16 if pieno else 9, 3.0, 0.9, 1.5, 0.3)
+	fx.scintille(chi.global_position + Vector3(0, 1.4 + alto, 0), P[1], 16 if pieno else 9, 3.0, 0.9, 1.5, 0.15)
 	var vecchio := chi.get_node_or_null("VeloStelle")
 	if vecchio != null:
 		vecchio.name = "VeloVecchio"
@@ -794,42 +798,46 @@ static func _velo_addosso(fx: Effetti, chi: Entita, pieno: bool) -> void:
 	for i in range(n):
 		var ang := TAU * i / n
 		var h := 0.7 + alto * 0.6 + 1.6 * fmod(i * 0.618, 1.0)
-		_lingua(fx, Vector3(cos(ang) * 1.9, h, sin(ang) * 1.9), Vector2(0.55, 0.55), P[1] if i % 2 == 0 else P[2], P[3], 0.0, 1, 1.3, giro)
+		TecnicheMorte.pezzo(giro, "teschio_rado", TecnicheMorte.osso_vivo(P[1] if i % 2 == 0 else P[2], 3.0, 0.5), Transform3D(Basis(Vector3.UP, -ang), Vector3(cos(ang) * 1.9, h, sin(ang) * 1.9)), Vector3.ONE * 1.3).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var t := giro.create_tween()
 	t.tween_interval(maxf(0.2, dur - 0.5))
 	t.tween_property(giro, "scale", Vector3(0.05, 1.0, 0.05), 0.5)
 	t.tween_callback(giro.queue_free)
 
 
-## Cometa: scende dal cielo in diagonale da dietro il cavaliere, con la coda, ed esplode sulla zona del bersaglio.
+## Teschio Cadente: scende dal cielo in diagonale, da davanti al cavaliere, con la coda, ed esplode sulla zona del bersaglio.
 static func _cometa(fx: Effetti, c: Dictionary) -> void:
 	var da: Entita = c.da
-	var P: Array = PAL.mistico
+	var P: Array = PAL.negromante
 	var R := float((c.sk as Dictionary).get("radius", 5.5))
 	var centro: Vector3 = c.la
 	var verso := Vector3(centro.x - da.global_position.x, 0.0, centro.z - da.global_position.z)
 	var dir := verso.normalized() if verso.length() > 0.1 else _avanti(da)
-	var parte := centro - dir * 11.0 + Vector3(0, 19.0, 0)
+	var parte := centro + dir * 10.0 + Vector3(0, 17.0, 0)          # dal fondo verso chi l'ha chiamato: lo si vede arrivare in faccia
 	fx.bagliore(_petto(da) + Vector3(0, 0.9, 0), P[1], 1.8, 0.25)
 	var testa := Node3D.new()
 	testa.position = parte
 	fx.add_child(testa)
-	_lingua(fx, Vector3.ZERO, Vector2(4.2, 4.2), P[1], P[3], 0.0, 1, 1.8, testa)
-	_lume(testa, 3.6, Color(P[2].r, P[2].g, P[2].b, 0.85))
-	_lume(testa, 1.6, Color(1, 1, 1, 0.9))
+	# un teschio grande come una casa, che urla cadendo
+	var cranio := TecnicheMorte.pezzo(testa, "teschio_urlo", TecnicheMorte.osso_vivo(P[0], 6.0), Transform3D(Basis.looking_at((dir + Vector3(0, 0.30, 0)).normalized(), Vector3.UP), Vector3.ZERO), Vector3.ONE * 14.0)
+	cranio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lume(testa, 3.6, Color(P[2].r, P[2].g, P[2].b, 0.5))
 	_nastro(fx, testa, P[0], P[3], 0.5, 0.75, 0.5)
 	_nastro(fx, testa, P[1], P[3], 0.3, 0.3, 0.5)
 	_coda(fx, testa, "", P[0], 44, 0.55, 1.2, 0.3, P[2])
-	_coda(fx, testa, "stella", P[1], 18, 0.6, 0.4, 0.5)
+	_coda(fx, testa, "", P[1], 26, 0.6, 0.9, 0.6)
 	var t := testa.create_tween()
 	t.tween_property(testa, "position", centro + Vector3(0, 0.6, 0), 0.42).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	t.tween_callback(func() -> void:
 		fx.raggio_luce(parte.lerp(centro, 0.55), centro + Vector3(0, 0.3, 0), P[0], 1.6, 0.3)
 		fx.bagliore(centro + Vector3(0, 1.0, 0), P[3], R * 1.5, 0.3)
 		fx.colonna(centro, P[0], 1.5, 8.0, 0.5)
-		fx.stelle(centro + Vector3(0, 0.6, 0), P[1], 34, 10.0, 0.9, -5.0, 0.36)
-		fx.stelle(centro + Vector3(0, 0.6, 0), P[2], 20, 6.0, 1.1, 1.5, 0.26)
+		fx.scintille(centro + Vector3(0, 0.6, 0), P[1], 34, 10.0, 0.9, -5.0, 0.18)
+		fx.scintille(centro + Vector3(0, 0.6, 0), P[2], 20, 6.0, 1.1, 1.5, 0.13)
 		fx.polvere(centro, R * 0.4, 14)
+		fx.fiamme(centro, P[0], 40, R * 0.6, 3.6, 0.8)
+		fx.lastre(centro, R * 0.6, 14, 2.0, 1.1, P[0])
+		TecnicheMorte.briciole(fx, centro + Vector3(0, 1.2, 0), 9, 8.0)
 		for i in range(7):
 			var ang := TAU * i / 7.0 + randf() * 0.4
 			var p := Dati.suolo(centro.x + cos(ang) * R * 0.9, centro.z + sin(ang) * R * 0.9) + Vector3(0, 0.5, 0)
@@ -838,15 +846,15 @@ static func _cometa(fx: Effetti, c: Dictionary) -> void:
 		testa.queue_free())
 
 
-## Pioggia di Stelle: a ogni scroscio le stelle cadono attorno al cavaliere, dovunque sia arrivato, e sui nemici vicini.
+## Pioggia d'Ossa: a ogni scroscio le ossa cadono attorno al cavaliere, dovunque sia arrivato, e sui nemici vicini.
 static func _pioggia(fx: Effetti, c: Dictionary) -> void:
 	var da: Entita = c.da
 	var sk: Dictionary = c.sk
-	var P: Array = PAL.mistico
+	var P: Array = PAL.negromante
 	var R := float(sk.get("radius", 6.5))
 	var onde := int(sk.get("waves", 6))
 	var passo := float(sk.get("waveGap", 0.5))
-	fx.stelle(_petto(da) + Vector3(0, 1.0, 0), P[1], 14, 4.0, 0.8, 3.0, 0.3)
+	fx.scintille(_petto(da) + Vector3(0, 1.0, 0), P[1], 14, 4.0, 0.8, 3.0, 0.15)
 	for w in range(onde):
 		fx._dopo(maxf(0.01, w * passo - 0.18), func() -> void:
 			if not _vivo(da):
@@ -862,7 +870,7 @@ static func _pioggia(fx: Effetti, c: Dictionary) -> void:
 			for i in range(punti.size()):
 				var p: Vector3 = punti[i]
 				var tocca := func() -> void:
-					fx.stelle(p + Vector3(0, 0.3, 0), P[1], 5, 3.0, 0.45, 0.0, 0.24)
+					fx.scintille(p + Vector3(0, 0.3, 0), P[1], 5, 3.0, 0.45, 0.0, 0.12)
 					fx.bagliore(p + Vector3(0, 0.4, 0), P[0], 1.4, 0.18)
 				fx._dopo(0.03 * i, func() -> void:
 					var parte := p + Vector3(randf_range(-2.0, 2.0) + 3.0, 11.0, randf_range(-2.0, 2.0))

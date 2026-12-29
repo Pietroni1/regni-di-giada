@@ -237,8 +237,8 @@ func prova() -> void:
 	print("— scelta")
 	var finti := []
 	for i in range(3):
-		finti.append({"id": 11 + i, "name": ["Kaede", "Ombrina", "Lìn"][i], "cls": ["lama", "ombra", "mistico"][i], "kd": ["fenice", "tigre", "drago"][i], "sx": ["m", "f", "f"][i], "lvl": 5 + i,
-				"asp": Aspetto.di_classe(["lama", "ombra", "mistico"][i], i > 0), "w": null, "b": null, "h": null, "f": null, "zona": "Borgo delle Braci", "ult": Time.get_unix_time_from_system() * 1000.0 - i * 90000000.0})
+		finti.append({"id": 11 + i, "name": ["Kaede", "Ombrina", "Lìn"][i], "cls": ["lama", "ombra", "negromante"][i], "kd": ["fenice", "tigre", "drago"][i], "sx": ["m", "f", "f"][i], "lvl": 5 + i,
+				"asp": Aspetto.di_classe(["lama", "ombra", "negromante"][i], i > 0), "w": null, "b": null, "h": null, "f": null, "zona": "Borgo delle Braci", "ult": Time.get_unix_time_from_system() * 1000.0 - i * 90000000.0})
 	eventi.clear()
 	a.scelta(finti, 4, 12)
 	await aspetta(5)
@@ -295,7 +295,7 @@ func prova() -> void:
 	await premi("nuovo")
 	ok("schermata = creazione", a.schermata == "creazione")
 	var k: Creazione = a._creazione
-	ok("propone una classe non ancora usata", String(k.info.cls) in ["lama", "monaco"], k.info.cls)
+	ok("propone una classe non ancora usata", String(k.info.cls) in ["lama", "mietitore"], k.info.cls)
 	ok("propone il regno degli altri", String(k.info.kd) == "tigre", k.info.kd)
 	await premi("crea")
 	ok("senza nome non si crea", eventi.is_empty() and scritte().contains("Manca il nome"), scritte())
@@ -305,9 +305,9 @@ func prova() -> void:
 		ok("nome «%s»: %s" % t, k._fumetto_t.text.contains(t[1]), k._fumetto_t.text)
 	a.apri_scheda("classe")
 	await aspetta()
-	await premi("monaco")
-	ok("la classe cambia", String(k.info.cls) == "monaco", k.info.cls)
-	ok("e l'aspetto è quello di partenza della classe", k.info.asp == Aspetto.di_classe("monaco", k._donna()), "")
+	await premi("mietitore")
+	ok("la classe cambia", String(k.info.cls) == "mietitore", k.info.cls)
+	ok("e l'aspetto è quello di partenza della classe", k.info.asp == Aspetto.di_classe("mietitore", k._donna()), "")
 	await premi("donna" if String(k.info.sx) == "m" else "uomo")
 	var prima: String = k.info.sx
 	a.apri_scheda("classe")
@@ -412,7 +412,7 @@ func prova() -> void:
 	a.apri_scheda("classe")
 	await aspetta()
 	k._inquadra("volto")
-	await premi("mistico")
+	await premi("negromante")
 	ok("primo piano del Mistico: niente bastone davanti al viso", k._nuda, k._vista)
 	await premi("lama")
 	ok("passando alla Lama si rivede il grado scelto", not k._nuda, k.grado)

@@ -7,17 +7,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORTA = parseInt(process.argv[2] || '3982', 10);
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { newCharacter, World } = await import(path.join(RADICE, 'server/world.js'));
-const { MOBS, ITEMS } = await import(path.join(RADICE, 'shared/data.js'));
-const { MAPPE } = await import(path.join(RADICE, 'shared/mappe.js'));
-const { MISSIONI } = await import(path.join(RADICE, 'shared/missioni.js'));
+const { DB } = await import(pathToFileURL(path.join(RADICE, 'server/db.js')).href);
+const { newCharacter, World } = await import(pathToFileURL(path.join(RADICE, 'server/world.js')).href);
+const { MOBS, ITEMS } = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
+const { MAPPE } = await import(pathToFileURL(path.join(RADICE, 'shared/mappe.js')).href);
+const { MISSIONI } = await import(pathToFileURL(path.join(RADICE, 'shared/missioni.js')).href);
 
 let fatte = 0, fallite = 0;
 function verifica(nome, ok, extra = '') {
@@ -70,7 +70,7 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
   const armi = [...w.ents.values()].filter((e) => e.kind === 'mob' && FAMIGLIE.armi.tipi.includes(e.type));
   verifica("le Armi dei Caduti stanno sull'Altopiano", armi.every((e) => Math.hypot(e.x, e.z - 10) < 100), String(armi.length));
   // il Vegliardo delle Nevi (élite sulla neve attorno al Borgo dell'Aurora; figura: lo yeti importato)
-  const { LUOGHI } = await import(path.join(RADICE, 'shared/luoghi.js'));
+  const { LUOGHI } = await import(pathToFileURL(path.join(RADICE, 'shared/luoghi.js')).href);
   const borgo = LUOGHI.find((l) => l.id === 'borgo');
   const vegliardi = [...w.ents.values()].filter((e) => e.kind === 'mob' && e.type === 'vegliardo_nevi');
   const v = MOBS.vegliardo_nevi;
@@ -80,8 +80,8 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
     vegliardi.map((e) => `${e.x.toFixed(0)},${e.z.toFixed(0)}`).join(' '));
   verifica("c'è l'incarico dei Vegliardi", !!MISSIONI.g_nevi);
   // --- Vestigia del Trono Vuoto: la zona nuova (48-56), con la città che fa da ostacolo
-  const { urtiMappe, urtiScheletro, urtiReliquie, stradaMappa, occupatoMappa, mappaAt, piediPietra } = await import(path.join(RADICE, 'shared/mappe.js'));
-  const W = await import(path.join(RADICE, 'shared/world.js'));
+  const { urtiMappe, urtiScheletro, urtiReliquie, stradaMappa, occupatoMappa, mappaAt, piediPietra } = await import(pathToFileURL(path.join(RADICE, 'shared/mappe.js')).href);
+  const W = await import(pathToFileURL(path.join(RADICE, 'shared/world.js')).href);
   const V = MAPPE.vestigia;
   const corte = ['segugio_cenere', 'servo_senza_nome', 'pellegrino_cenere', 'armigero_trono', 'sicario_velato', 'officiante_cieco', 'cavaliere_giuramento', 'guardiano_porte'];
   verifica('Vestigia: la mappa e i suoi otto mostri esistono, nei livelli della zona', !!V && corte.every((t) => MOBS[t] && MOBS[t].lvl >= V.liv[0] && MOBS[t].lvl <= V.liv[1]));
@@ -127,7 +127,7 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
   const hT = W.heightAt(V.cx + V.citta.tempio.x, V.cz + V.citta.tempio.z);
   verifica('Vestigia: la terrazza del tempio è piana e rialzata', [[10, 0], [-20, 15], [0, -30], [25, 20]].every(([x, z]) => Math.abs(W.heightAt(V.cx + x, V.cz + V.citta.tempio.z + z) - hT) < 0.05)
     && hT > W.heightAt(V.cx, V.cz + V.citta.tempio.z - 70) + 3, hT.toFixed(1));
-  verifica('Vestigia: zona del cielo con la pioggia di cenere, incarichi del giorno', !!(await import(path.join(RADICE, 'shared/cielo.js'))).CIELO.zone.vestigia.meteo.cenere
+  verifica('Vestigia: zona del cielo con la pioggia di cenere, incarichi del giorno', !!(await import(pathToFileURL(path.join(RADICE, 'shared/cielo.js')).href)).CIELO.zone.vestigia.meteo.cenere
     && ['g_servi', 'g_corte'].every((id) => MISSIONI[id] && MISSIONI[id].ob.every((o) => (o.mob || []).every((t) => MOBS[t]) && (!o.item || ITEMS[o.item]))));
   const mgd = fs.readFileSync(path.join(RADICE, 'godot/script/mostri.gd'), 'utf8');
   // --- Lago del Cielo Capovolto (56-64): l'acqua bassa, gli spiazzi asciutti, i custodi
@@ -155,7 +155,7 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
     && TL.passerelle.every(([x1, z1, x2, z2]) => [0.2, 0.5, 0.8].every((k) => hL(x1 + (x2 - x1) * k, z1 + (z2 - z1) * k) > TL.acqua + 0.05)));
   verifica("Lago: gli ostacoli dell'isola ci sono e nessuno nasce dentro", dove('lago') === L.urti.length + piedi('lago') + scolpiti('lago')
     && nelLago.every((e) => MOBS[e.type].stone || !occupatoMappa('lago', e.x - L.cx, e.z - L.cz, 0)));
-  verifica('Lago: zona del cielo, incarichi del giorno, figure nel client', !!(await import(path.join(RADICE, 'shared/cielo.js'))).CIELO.zone.lago
+  verifica('Lago: zona del cielo, incarichi del giorno, figure nel client', !!(await import(pathToFileURL(path.join(RADICE, 'shared/cielo.js')).href)).CIELO.zone.lago
     && ['g_custodi', 'g_squame'].every((id) => MISSIONI[id] && MISSIONI[id].ob.every((o) => (o.mob || []).every((t) => MOBS[t]) && (!o.item || ITEMS[o.item])))
     && custodi.every((t) => mgd.includes(`"${t}":`) || fs.readFileSync(path.join(RADICE, 'godot/script/famiglie.gd'), 'utf8').includes(`"${t}":`)));
   verifica('Vestigia: il client ha una figura per ognuno', corte.every((t) => mgd.includes(`"${t}":`)), corte.filter((t) => !mgd.includes(`"${t}":`)).join(','));

@@ -2,11 +2,6 @@
 
 Regole del server, kit delle classi, taratura coi bot, gioco in gruppo. Gli effetti che si vedono stanno in `note/effetti.md`.
 
-## I segni (28 dicembre): valgono più di tutto quello che segue
-Tutte le classi hanno lo schema a Marchi dell'Ombra, ognuna a modo suo: i colpi base lasciano segni sul nemico, il finale li fa esplodere, chi muore segnato scoppia. Regole, numeri, taratura e insidie in
-`note/segni.md`. Punti di classe, Concentrazione e Risonanza **non ci sono più**; lo Slancio non lo danno i colpi ma i finali ben preparati e i lampi. Qui sotto, la storia di come ci si è arrivati e quello
-che resta vero (auree, Risvegli, Suprema nella rotazione, ritmo dei colpi, gruppo).
-
 ## Sistema di combattimento (in corso)
 Linea voluta dall'autore: generare risorsa in modo dinamico e scaricarla in tecniche epiche, quasi incantesimi; gioco
 dinamico e divertente, difficoltà delle classi progressiva. **Niente schivata per ora** (l'ha esclusa lui).
@@ -282,6 +277,113 @@ normali sono circa il 40% in meno (col bastone fino al 20%). Sostituisce i numer
   scudo né cure contro il Colosso, troppo capricciosa per dirlo (64 scontri per parte: mediana 178 → 189 s, scontri oltre 350 s 4 → 8).
   Il colpo grosso spreca di più sull'ultimo mostro: ci perde soprattutto l'Arco (−2,5% di esperienza).
 - Prova: `node tools/prove/ritmo.mjs [porta]` (72 verifiche, 30 s), da rifare quando si toccano intervalli, tempo globale o quel che rende un colpo.
-- **La tecnica premuta mentre un'altra è in corso va in coda sul server** (`accoda` in `server/segni.js`, dal 28 dicembre) e parte al millesimo, anche alla fine di un lancio. Prima la
-  teneva il client fino al `castend`, e il viaggio della rete si perdeva a ogni colpo. L'attacco normale si ferma 130 ms prima di un lancio (`Combattimento.sta_per_lanciare`), sennò il server lo
-  rifiuta e il giro è perso.
+- **Durante un lancio la tecnica premuta aspetta il `castend` del server** (`usa_tecnica` in `gioco.gd`). Prima partiva 30 ms avanti e, col server
+  vicino, `onSkill` la rifiutava: il Mistico che premeva una volta sola la perdeva sempre. Tenerla in coda sul server chiuderebbe anche il viaggio
+  della rete, ma non lascerebbe più tempo agli attacchi normali: sarebbe da ritarare.
+
+## Mietitore e Negromante (26 dicembre): Monaco e Mistico non ci sono più
+Richiesta dell'autore: «togliamo monk e il caster, facciamo qualcosa di più vicino allo stile, tipo negromante che è anche curatore e un fighter stile Hexen 2 che usa le falci come armi». I nomi sono **provvisori** (li dà lui).
+Tutto quello che in queste note dice Monaco o Mistico vale come storia: i numeri e lo schema a pochi tasti sono passati, tecnica per tecnica, alle classi nuove.
+- **Mietitore** (`mietitore`, falce, risorsa Sangue, punti Teschi). Base: Falciata, Mulinello (gruppi), Mietitura, Uncino, Balzo del Corvo, Ali del Corvo (aura), Luna Rossa (Risveglio), La Grande Messe (Suprema).
+  Vie: **Messe** (Decapitazione, Sudario di Ferro; maestria `ferite: 35`: il finale fa fino al 35% in più, in proporzione alla vita che manca al bersaglio) e **Salasso** (Luna di Sangue a dieci passi, Patto di Sangue; `cura: 6`).
+  La falce è lenta e larga: `WEAPON_TYPES.scythe` colpisce ogni 2,05 s (mai sotto 1,5) a 3,4 m.
+- **Uncino** (campo `tira`): interrompe e trascina il bersaglio a 2,2 m (`trascina` in `world.js`). Boss, élite, obelischi e fantocci restano dove sono. Nel messaggio `fx` ci sono `tira`, `fx/fz`, `tx/tz`.
+- **Negromante** (`negromante`, bastone d'ossa, Mana, punti Anime). Base: Dardo d'Osso, Teschio Urlante (gruppi), Lancia d'Osso, Mano Sepolta, Passo di Nebbia, Aura delle Anime, Ora dei Morti, Il Signore delle Ossa.
+  Vie: **Ossario** (Fauci della Tomba, Chiama i Servi) e **Trapasso**, il guaritore (Trasfusione, Gabbia d'Ossa; `grazia: 40`, cure +15%).
+- **I Servi** (`server/servi.js`): sul server sono colpi a tempo, non creature; le figure le muove il client (`servi.gd`). Vanno **sugli altri** nemici che ce l'hanno con chi li ha chiamati, e solo se non ce n'è su quello che sta colpendo;
+  il colpo prende anche chi sta accanto (`attorno`, `aCanto`); un loro colpo (`servo`) non fa chiamare il branco. Finché ci sono, chi li ha chiamati lancia più in fretta e subisce meno danni.
+- **Il lancio non va più perso**: se il bersaglio cade mentre si lancia, il colpo passa al nemico più vicino che ce l'ha con te (`chiRestaDi`). Coi servi che finivano il bersaglio a metà lancio l'Ossario uccideva un terzo degli altri.
+- **Chi giocava prima** (`server/conversione.js`): all'avvio del server Monaco → Mietitore e Mistico → Negromante, con livello, punti, tecniche, barra, oggetti, gemme e potenziamenti; i pugni diventano falci. Una volta sola; accanto ai
+  salvataggi resta `<file>.prima-del-mietitore`. `DATA_VERSION` non è cambiata.
+- Prova: `node tools/prove/classi.mjs` (38 verifiche, un secondo, senza porte).
+- Misure (livello 45, orologio ×3; fra parentesi com'erano Ferro, Loto, Tempesta e Benedizione). Un bersaglio: Messe 1975 (2168; sui fantocci, sempre interi, la sua maestria non conta), Salasso 2123 (2134), Ossario 2193 (2135),
+  Trapasso 1291 (1303); Fulmine 2173. Cinque bersagli: Messe 5362 (5610), Salasso 5681 (5337), Ossario 6704 (6133), Trapasso 2865 (2681); Fulmine 5964. Farming in Distesa: Messe 53 uccisioni al minuto, Salasso 56, Ossario 54 (Fulmine e
+  Arco 48). Colosso Ardente in tre: 124-143 s. Omote in tre (Messe, Arco, Ossario): 290 s, una caduta.
+- `npm run sim` oltre il livello ~40 si fermava (tetto dei punti statistica e tomi): corretto.
+
+## Otto Vie, otto modi di giocare (26 dicembre)
+Richiesta dell'autore: «ogni classe deve avere due specializzazioni diverse e con abilità e gameplay diverso». Prima le due Vie di una classe avevano gli stessi colpi base, lo stesso Risveglio e la stessa Suprema: cambiavano solo il finale e
+una mossa. Ora di comune restano **interruzione, scatto e aura**; colpi base, finale, mossa, Risveglio e Suprema sono della Via. Stessi tasti di prima. Tutto quello che sta scritto sopra sulle singole tecniche delle Vie vale come storia.
+
+| Via | il suo motore | come si gioca |
+|---|---|---|
+| **Fulmine** (Lama, danni) | Statica: una carica per nemico, la folgore salta fra chi ne ha | ogni colpo porta addosso al nemico; la Lama del Tuono cade su tutti i carichi e riporta pronto il Cavalcafulmine; se uccidi, la Carica torna pronta |
+| **Montagna** (Lama, difensore) | cinque Pietre che girano attorno, ognuna −5% di danni presi | tenerle per reggere, scagliarle (Frana: metà torna indietro) o sbatterle a terra (Radici: stordisce e attira) |
+| **Pugnali** (Ombra, danni) | Marchi che avvelenano, due se colpisci alle spalle | sparisce e riappare al fianco, ogni terzo colpo alle spalle; il Morso li fa scoppiare; se uccide, il contagio passa ai vicini |
+| **Arco** (Ombra, a distanza) | frecce che restano piantate, nei nemici e per terra | mettersi dalla parte giusta e richiamarle: tornano trapassando chi sta in mezzo, e avvicinano l'Ala di Vento |
+| **Messe** (Mietitore, danni) | sotto il 30% di vita un nemico è «maturo» | la falce lo trascina in mezzo e stringe il branco; indebolirlo tutto, poi un giro solo: la Decapitazione uccide i maturi e ridà Sangue e Teschi |
+| **Salasso** (Mietitore, danni e tenuta) | i colpi costano vita; meno ne hai più fai male (fino a +60%) | restare vicino al bordo, e bere (Patto di Sangue) dai nemici feriti prima di caderci |
+| **Ossario** (Negromante, danni) | Ossa: ognuna rialza uno scheletro, fino a cinque | mandarli su chi si indica, poi farli scoppiare con le Fauci e ricominciare |
+| **Trapasso** (Negromante, guaritore) | fili d'anima fra i nemici e i compagni (di base Filo d'Anime e, ad area, Corteo dei Perduti, che ha preso il posto della Rete d'Anime il 26 dicembre con le stesse regole) | quello che fanno i fili cura; la Suprema è l'unica che rialza un caduto |
+
+- **Dove sta che cosa**: `shared/vie.js` (tecniche, Risvegli, Supreme, numeri del `motore`), `server/vie.js` (le regole che i campi non bastano a dire), `server/servi.js` (gli scheletri), nel client `vie_lama.gd`, `vie_arco.gd`,
+  `vie_sangue.gd`, `vie_ossa.gd`, `segni_via.gd`, `servi.gd`.
+- **Il posto conta, non il nome** (`posto`: colpo, area, finale, mossa, scatto, risveglio, suprema). Il livello di una tecnica è del posto (`radiceDi`): cambiando Via non si perde un punto e la barra resta com'era. Le tecniche di base
+  (`finoVia`) valgono fino alla scelta; `resta` dice la Via che se le tiene anche dopo. Una tecnica tolta va in `RITIRATE`, col nome di chi ne prende il livello. `DATA_VERSION` non è cambiata.
+- **La Via si cambia** dal Maestro del villaggio, gratis, fuori dal combattimento da 6 secondi. (Prima era per sempre.)
+- **Difese che non si vedono nei numeri**: Pietre 5% l'una, scheletri 4% l'uno (sul gioco vero contano più delle cure). Il debito di sangue del Salasso non uccide mai da solo.
+- **Sui grossi** (élite e boss) la Decapitazione non uccide sul colpo: fa il 60% in più. L'Uncino e il Covone non li spostano.
+- **Bot**: le rotazioni stanno in un file solo, `tools/sim/rotazioni.mjs`, per `simula`, `farming` e `veloce`. **`tools/sim/veloce.mjs`** fa girare il server nello stesso processo con un orologio finto: boss o branco in pochi secondi, per tarare; i numeri
+  da credere restano quelli di `farming` e delle squadre.
+- **Prove**: `node tools/prove/vie.mjs` (69 verifiche, un secondo, senza porte). `incursioni.mjs` vuole i personaggi veri (`DB_ARG=--veri`).
+- **Misure** (livello 45; fra parentesi com'era prima). Danni al secondo su un boss / su branchi di cinque, con `veloce`: Fulmine 2015/3322 (2094/3606), Montagna 1335/2687 (1420/2684), Pugnali 2332/3776 (2307/3210), Arco 2110/3196 (2229/2800),
+  Messe 1959/4294 (1960/3098), Salasso 1901/3541 (1967/2959), Ossario 2190/3023 (2212/3465), Trapasso 1243/1927 (1299/1936). La Messe sui branchi è alta perché le teste cadono prima: nel farming vero non si vede.
+  Uccisioni al minuto, terre di mezzo a livello 12: Fulmine 64 (54), Montagna 57 (47), Pugnali 55 (58), Arco 58 (54), Messe 52 (53), Salasso 56 (57), Ossario 60 (55); Distesa a livello 43: 55 (52), 49 (43), 42 (44), 45 (40), 47 (48), 49 (50), 44 (51).
+  Colosso Ardente in tre: 109-150 s. Omote in tre: 242 s con due danni e un Ossario, 529 s con Montagna, Salasso e Trapasso. Giardino +4: 2:43 e 4:13, nessun caduto.
+- **Una misura di farming da sola non dice niente**: da un giro all'altro cambia anche del 15% (Messe: 42, 44, 47, 56). Messe e Pugnali sembravano calate di un quinto; con quattro misure a testa sono pari a prima. Almeno tre, e si guarda
+  l'esperienza al minuto, che balla meno delle uccisioni.
+
+## La Lama scorre (26 dicembre, notte)
+L'autore, dopo aver giocato: «il Negromante è bello, il war[rior] non mi piace, voglio flow flow flow». Che cosa la inceppava: un tasto premuto correndo, col nemico un passo troppo lontano, andava perso; fra un nemico e l'altro ci si
+arrivava a piedi (scatti da 12-14 secondi); il colpo base era sempre lo stesso gesto. Il danno al secondo **non è cambiato**, è cambiato come ci si muove.
+- **Il colpo porta dal nemico** (`porta`, metri, su colpi base e finali della Lama; `World.siPorta`): oltre la portata dell'arma si scivola addosso al bersaglio, fermandosi al primo muro. 9 m il Fulmine, 7 la Montagna e chi non ha
+  ancora la Via; contro altri giocatori 4,5. I colpi tutt'attorno entrano in mezzo a loro, se intorno non c'è già nessuno.
+- **Di corsa** (`CORSA` in `shared/data.js`): da almeno 3 m il colpo fa il 20% in più e taglia (30%) chi sta sulla strada, lasciandogli la Statica. Solo chi sta già combattendo: un branco che dorme non si sveglia per sbaglio.
+- **Slancio pieno**, solo la Lama: corre il 15% in più e il tempo globale scende a 870 ms (non di più: mezzo secondo l'autore l'aveva bocciato). La visuale si apre un poco, a terra restano scariche o sassi.
+- **Fulmine**: ogni Statica spesa dalla Lama del Tuono toglie 1,4 s al Cavalcafulmine, ogni nemico ucciso 1: torna ogni 3-6 secondi invece di 14. **Montagna**: 1,7 s dopo una Frana metà delle pietre torna rotolando, e ogni pietra
+  scagliata toglie un secondo alle Radici.
+- **Nel client** (`gioco.gd`), per tutte le classi: un colpo base **si ripete tenendo premuto il tasto** (finali e mosse no: quelli si decidono); una tecnica premuta correndo un passo troppo lontano parte appena il nemico è a portata
+  (`voglia`, 0,9 s). Per la Lama il bersaglio passa da sé al nemico più comodo fra quelli già in lotta (`scorre_su`): vicino, e dalla parte in cui si va.
+- **Gesti in catena** (`Personaggio.CATENE`): ogni colpo comincia dove quello prima è finito; anche il suono sale di un filo a ogni anello. Vedi `note/gesti.md`.
+- **Misure** (tre a testa). Uccisioni al minuto, terre di mezzo e Distesa: Fulmine 69 e 60 (era 64 e 55), Montagna 61 e 51 (57 e 49). Su un boss che sta fermo 2062 e 1455 al secondo (2015 e 1335). Appena fatta uccideva il 20% in più:
+  camminando meno rendeva di più, perciò sono scesi il Cerchio, il Cavalcafulmine e il tuono sugli altri carichi, non i colpi sul bersaglio.
+- Prova: `node tools/prove/vie.mjs` («La Lama scorre»). Nel copione `tieni 87,49 3` tiene giù W e 1 per tre secondi.
+
+## Scorrono anche Ombra e Mietitore (27 dicembre)
+L'autore: «Sì, anche loro». Stessa idea (`porta`, colpi in catena, tasto tenuto premuto), ma **ognuna si muove a modo suo**: i numeri stanno in `CORSA` di `shared/data.js`, uno scomparto per classe; le regole in `World.siPorta`.
+Il danno al secondo è rimasto quello di prima.
+- **Pugnali: sparisce e ricompare.** Colpo Rapido e Ventaglio da 7 m, Danza e finali da 8: lancia un pugnale, svanisce, e riappare **al fianco** del nemico, una volta a destra e una a sinistra. Non alle spalle: i due Marchi restano da
+  guadagnare. Ogni **terzo Colpo Rapido di fila** (`affonda`; entro 1,9 s l'uno dall'altro, come la catena dei gesti) e ogni **finale** la fanno passare oltre il nemico: il colpo dopo è da dietro.
+  Finisce **di tre quarti** (120° da dove lui guarda), mai dritta dietro: contro un campione d'arenaria spariva alla vista per tre secondi. **Coi boss no**: lì dove stare lo decide chi gioca (ripari,
+  avvisi a terra); ci riappare solo se era lontana.
+- **L'immagine** che si lascia indietro prende i colpi dei mostri al posto suo per 0,9 s, non più di una volta ogni 3,5; le tecniche dei boss no. Sopra la testa esce «immagine». Vale anche per il Passo d'Ombra.
+- Ogni Marchio che il Morso fa scoppiare toglie un secondo al Passo d'Ombra (8 s): dopo un Morso pieno è quasi pronto.
+- **Arco**: si tira da dove si è. Ogni freccia che torna toglie 0,8 s all'Ala di Vento (15 s); tre tiri diversi in catena.
+- **Messe: la falce trascina.** Da 6-9 m la falce vola avanti sulla catena, morde, e il suo peso lo porta dal nemico. Chi sta sulla strada prende il 25% del colpo e viene trascinato con lui; l'Andana a ogni giro stringe tutti di un passo. A Slancio
+  pieno il colpo base passa anche in altri due a portata (30%). Una testa ridà subito il Balzo del Corvo. Il tempo globale non si accorcia: la falce pesa.
+- **Salasso**: Vena Aperta arriva da sé fino a 7 m; fra 7 e 11 la catena è di sangue e lo tira a tre metri e mezzo dal nemico, non addosso. Ogni ferito che la Luna prende toglie 1,2 s al Balzo. Corre di più quando è **sotto il 60% di vita**, non a
+  Slancio pieno (`corre` nel suo motore).
+- «Chi corre lanciato» lo decide il server (`inCorsa`) e lo dice al client con `co`: apre la visuale e lascia un segno a ogni passo (`Passi.di_corsa`: copie d'ombra, faville della falce che striscia, spine di sangue).
+- Nel client tutto passa da `passi.gd` (`Passi.porta`, che per la Lama chiama `ViaLama.porta`).
+- **Misure** (tre o quattro a testa). Uccisioni al minuto, terre di mezzo e Distesa: Pugnali 63 e 47 (era 55 e 42), Arco 59 e 44 (58 e 45), Messe 60 e 52 (52 e 47), Salasso 57 e 47 (56 e 49); la Lama del Fulmine fa 69 e 60. Pugnali e Messe
+  rendono di più perché camminano meno, e restano sotto la Lama. Su un boss che sta fermo, al secondo: 2366, 2272, 1974, 1900 (era 2332, 2138, 1974, 1903). All'Arco, che scattando via più spesso perdeva qualcosa sui branchi, il Ventaglio di Frecce e il
+  Richiamo sugli altri fanno un filo di più.
+- Prova: `node tools/prove/vie.mjs` («L'Ombra sparisce e ricompare», «La falce trascina il Mietitore»).
+
+## Contro un boss si scorre (27 dicembre)
+L'autore: «Si», alla domanda se far scorrere così anche le lotte coi boss. Com'era: il boss piantato, chi gioca che gli batte addosso da fermo; per uscire da un segno a terra si smetteva di combattere; e il colpo che porta dal
+nemico riportava dritto dentro al segno. **Nessun tasto in più**: è tutto camminare e colpire. Regole in `server/giganti.js`, numeri in `GIGANTI` (`shared/data.js`), a vederlo `giganti.gd` (`note/effetti.md`).
+- **Per un soffio.** Ogni segno a terra di un boss passa da `segna()`: il mondo sa dove, quando scoppia, e chi c'era dentro un attimo prima. Chi ne esce negli ultimi 0,7 s (o rientra all'ultimo in un riparo) riparte **lanciato**: Slancio pieno, scatto
+  pronto, e per 5 s il colpo dopo lo porta sul boss **da 17 metri** e fa il 30% in più. Non più di una volta ogni 3,5 s. Vale per tutte le classi (chi non ha colpi che portano ha scatto e danno), e anche per le forme degli Esattori. Uscire
+  con comodo va benissimo: solo, non dà niente. Non è una schivata (bocciata): non c'è un tasto, è restare un colpo in più.
+- **Il colpo non posa mai dentro a un segno**: `siPorta` gira attorno al boss fino a un posto pulito (`postoPulito`; scansa anche le pozze). Se attorno è tutto segnato il server risponde `aspetta` e il client fa partire il colpo da sé un attimo dopo lo
+  scoppio, senza spendere niente; intanto chi gioca non ci cammina dentro. Chi è già sotto al boss resta dov'è: decide lui.
+- **Il boss va altrove** (`salto` nei suoi dati): *balzo* (Colosso, Dormiente, Yan), *carica* (Madre, Colui che Sedeva, Generale), *miraggio* (Re, Lian, Shen: due o tre segni, uno solo è quello vero). Va da chi sta più lontano, sennò dove capita;
+  ogni 18-24 s, mai sopra un altro segno. Per 3,5 s dopo l'arrivo lo si raggiunge da 17 metri con un colpo. Il resto delle sue mosse aspetta che abbia finito.
+- **Squilibrato, va in ginocchio**: i suoi segni si richiudono, tutti ripartono lanciati, e il finale di chi combatte da vicino **gli sale addosso** (+20%; `scala` in `siPorta`, `sc` nel messaggio) e scende sull'altro fianco. Di fianco e dalla parte che si vede
+  (`scendeDa`: i finali mandano al server dove sta la visuale), non dietro: dietro il boss la nascondeva a chi la guida. Un Esattore barcolla, e si torna giù dov'era. Il pestone del Generale adesso si annuncia (prima colpiva senza avviso).
+- **Provarlo a volontà** (Game Master): `/gigante salta | cede | segno | anello`, col boss più vicino.
+- **Misure** (`tools/sim/boss.mjs`; `--audaci`: bot che escono all'ultimo). Con la vita di prima, tre bot: Colosso 97 s (99 prima), Re 112 (120); audaci 81 e 92. Duravano già poco per farsi vedere, e adesso c'è di più da vedere: **vita dei cinque boss
+  del mondo +20%**. Ora Colosso 123 s (98 gli audaci), Re 143 (122), Madre in due 196 (169). Yan e Lian non sono cambiati.
+  Esattori, squadra di tre che sbaglia una mossa su otto, due misure a testa: Nanashi 219 s (247 prima), Omote 258 (266). Prove +4: Cripta 2:16, Forgia 2:51, Giardino 3:53, nessun caduto.
+- Prova: `node tools/prove/giganti.mjs` (46 verifiche, due secondi, senza porte).

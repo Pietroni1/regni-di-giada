@@ -4,12 +4,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { World, newCharacter } = await import(path.join(RADICE, 'server/world.js'));
-const { calpestabile } = await import(path.join(RADICE, 'shared/prove.js'));
+const { DB } = await import(pathToFileURL(path.join(RADICE, 'server/db.js')).href);
+const { World, newCharacter } = await import(pathToFileURL(path.join(RADICE, 'server/world.js')).href);
+const { calpestabile } = await import(pathToFileURL(path.join(RADICE, 'shared/prove.js')).href);
 
 let fatte = 0, fallite = 0;
 function verifica(nome, ok, extra = '') {

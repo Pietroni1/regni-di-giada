@@ -5,20 +5,21 @@
 // In ogni giro si contano oggetti e tael nel database: non se ne deve perdere né raddoppiare nessuno.
 // Avvia da sé un server con un database temporaneo.
 // Uso: node tools/prove/ingresso.mjs [porta] [--solo oggetti,ricariche,combattimento,sella,prova,gruppo,scambio,doppio,muto,caso,nomi,salvataggio,chiusura,riserva]
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORTA = parseInt(process.argv.find((a) => /^\d+$/.test(a)) || '3986', 10);
 const solo = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1].split(',') : null;
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const { INV_SIZE } = await import(path.join(RADICE, 'shared/data.js'));
-const { DUNGEON_X } = await import(path.join(RADICE, 'shared/world.js'));
+const { INV_SIZE } = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
+const { DUNGEON_X } = await import(pathToFileURL(path.join(RADICE, 'shared/world.js')).href);
 
 let fatte = 0, fallite = 0;
 function verifica(nome, ok, extra = '') {
@@ -41,6 +42,25 @@ async function accendi() {
     server.stdout.on('data', (d) => { if (String(d).includes('server avviato')) { clearTimeout(t); ok(); } });
     server.on('exit', () => { clearTimeout(t); no(new Error('il server si è chiuso ' + errori)); });
   });
+  await attesa(300);
+}
+// Su Windows `kill` non avvisa nessuno: per sapere che cosa succede a chi chiude la finestra servono una console e un segnale veri (tools/prove/console.cs).
+const WINDOWS = process.platform === 'win32', CONSOLE = path.join(cartella, 'console.exe');
+if (WINDOWS) execFileSync(path.join(process.env.SystemRoot, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'), ['/nologo', `/out:${CONSOLE}`, path.join(RADICE, 'tools', 'prove', 'console.cs')], { windowsHide: true });
+const ascolta = () => new Promise((r) => { const s = net.connect(PORTA, '127.0.0.1'); s.once('connect', () => { s.destroy(); r(true); }); s.once('error', () => r(false)); });
+// Chiude il server come farebbe chi lo ospita, e aspetta che sia uscito davvero
+async function chiudiDavvero(segnale) {
+  if (!WINDOWS) { const fine = new Promise((r) => server.once('exit', r)); server.kill(segnale); await Promise.race([fine, attesa(4000)]); return; }
+  try { execFileSync(CONSOLE, [segnale === 'SIGINT' ? 'ctrlc' : 'x', String(serverPid)], { windowsHide: true, stdio: 'ignore' }); } catch { /* con la X si chiude anche chi l'ha premuta */ }
+  for (let i = 0; i < 60; i++) { try { process.kill(serverPid, 0); } catch { return; } await attesa(100); }
+}
+let serverPid = 0;
+// Un server con la sua console: su Windows non se ne legge l'uscita, si aspetta che risponda
+async function accendiConConsole() {
+  if (!WINDOWS) return accendi();
+  const env = { ...process.env, PORT: String(PORTA), DB_FILE: DB, PING_MS: '1000', GM_ACCOUNTS: 'conto_a,conto_b,conto_x,caso_a,caso_b' };
+  serverPid = +execFileSync(CONSOLE, ['apri', `"${process.execPath}" server/index.js`], { cwd: RADICE, env, windowsHide: true }).toString();
+  for (let i = 0; i < 100 && !(await ascolta()); i++) await attesa(200);
   await attesa(300);
 }
 const inPiedi = () => server.exitCode === null && server.signalCode === null;
@@ -105,8 +125,8 @@ const fa = async (nome, titolo, f) => {
 await accendi();
 const a = new Cliente('conto_a'), b = new Cliente('conto_b');
 await a.apri('register'); await b.apri('register');
-const A1 = await a.crea('Primo', 'lama', 'fenice'), A2 = await a.crea('Secondo', 'monaco', 'fenice');
-const B1 = await b.crea('Compagna', 'mistico', 'fenice', 'f');
+const A1 = await a.crea('Primo', 'lama', 'fenice'), A2 = await a.crea('Secondo', 'mietitore', 'fenice');
+const B1 = await b.crea('Compagna', 'negromante', 'fenice', 'f');
 
 await fa('oggetti', 'Avanti e indietro: oggetti, tael, barra, stato', async () => {
   await a.entra(A1);
@@ -133,7 +153,7 @@ await fa('oggetti', 'Avanti e indietro: oggetti, tael, barra, stato', async () =
 });
 
 await fa('ricariche', 'Le ricariche non ripartono da zero', async () => {
-  await a.entra(A1); a.gm('/level 40'); await attesa(200);
+  await a.entra(A1); a.gm('/level 40'); a.gm('/via fulmine'); await attesa(200);
   a.manda({ t: 'skill', s: 'risveglio_drago' });
   verifica('(il Risveglio parte)', !!(await a.aspetta('cd', (m) => m.s === 'risveglio_drago' && m.ms > 50000)));
   await a.scelta(); await attesa(300);
@@ -246,7 +266,7 @@ await fa('gruppo', 'Eliminato e rifatto con lo stesso nome', async () => {
   console.log(`       (il compagno intanto vede: ${JSON.stringify(ultimo && { membri: (ultimo.members || []).length, assenti: (ultimo.off || []).map((q) => q.n) })})`);
   const c = new Cliente('conto_c');
   await c.apri('register');
-  const nuovo = await c.crea('Effimero', 'mistico', 'drago', 'f');
+  const nuovo = await c.crea('Effimero', 'negromante', 'drago', 'f');
   await c.entra(nuovo);
   const dentro = await c.aspetta('party', (m) => (m.members || []).length >= 2, 1500);
   verifica('un altro giocatore con lo stesso nome non finisce nel gruppo di quello eliminato', !dentro, dentro ? `è nel gruppo con ${(dentro.members || []).map((q) => q.n).join(', ')} (e sono di regni diversi)` : '');
@@ -437,13 +457,13 @@ await fa('salvataggio', 'Un salvataggio che non riesce', async () => {
 
 await fa('chiusura', 'Chi ospita chiude il server, o ne apre due', async () => {
   for (const [segnale, come] of [['SIGINT', 'Ctrl+C'], ['SIGHUP', 'la X della finestra (su Windows Node la riceve come SIGHUP)']]) {
+    if (WINDOWS) { await spegni(); await accendiConConsole(); }
     const c = new Cliente('conto_x'), nome = segnale === 'SIGINT' ? 'Chiudino' : 'Chiudina';
     await c.apri(segnale === 'SIGINT' ? 'register' : 'login');
     await c.entra(await c.crea(nome, 'lama', 'fenice'));
     const prima = nelDb(nome).tael;
     c.gm('/tael 5000'); await attesa(400);
-    const fine = new Promise((r) => server.once('exit', r));
-    server.kill(segnale); await Promise.race([fine, attesa(4000)]);
+    await chiudiDavvero(segnale);
     verifica(`${come}: l'ultimo mezzo minuto di gioco è salvato`, nelDb(nome).tael === prima + 5000, `tael ${nelDb(nome).tael}, erano ${prima + 5000}`);
     await accendi();
   }

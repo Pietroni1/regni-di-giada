@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""gesti.py — l'elenco dei gesti e come si costruiscono. Ogni classe ha il suo file (lama.py, ombra.py, monaco.py, mistico.py), i mostri con un'arma lunga
+"""gesti.py — l'elenco dei gesti e come si costruiscono. Ogni classe ha il suo file (lama.py, ombra.py, mietitore.py, negromante.py), i mostri con un'arma lunga
 il loro (lunghe.py): una funzione per gesto, con davanti `@gesto(nome, arma, …)`, che rende un Moto. Le regole e le misure: note/gesti.md; gli strumenti:
 LEGGIMI.md."""
 import importlib
@@ -7,14 +7,14 @@ import os
 import numpy as np
 import moto as M
 
-CLASSI = ['lama', 'ombra', 'monaco', 'mistico', 'lunghe', 'passi_falsi']
+CLASSI = ['lama', 'ombra', 'pugni', 'negromante', 'lunghe', 'mietitore']
 GUARDIE = {'sword': 'guardia_spada', 'daggers': 'guardia_pugnali', 'bow': 'guardia_arco', 'fists': 'guardia_pugni', 'staff': 'guardia_bastone'}
-GUARDIE.update({a: 'guardia_bastone' for a in M.LUNGHE + (M.CANNA,)})          # da fermi i mostri con un'arma lunga stanno come il Mistico: arma diritta, sinistra aperta
+GUARDIE.update({a: 'guardia_bastone' for a in M.LUNGHE + (M.CANNA,)})          # da fermi i mostri con un'arma lunga stanno come il Negromante: arma diritta, sinistra aperta
 GESTI = {}
 _fatti = {}
 
 
-def gesto(nome, arma, segni=(), scia=None, libero=None, anello=False, sella=False, corda=None, freccia=None, mano=None, da=None, intero=None, terra=None, fino=None):
+def gesto(nome, arma, segni=(), scia=None, libero=None, anello=False, sella=False, corda=None, freccia=None, mano=None, da=None, intero=None, terra=None, fino=None, catena=False):
     """Dichiara un gesto.  segni: quando arriva a segno (secondi; uno o più)   scia: [da, a] in cui l'arma lascia la scia   libero: da quando se ne può
     fare un altro (se non lo si dice: ultimo segno + 0,35)   anello: gira finché serve (guardie, `lancio`)   sella: solo dalla vita in su, seduti
     corda: [da, a] in cui la mano tiene la corda dell'arco   freccia: da quando la freccia è in mano (prima della corda)
@@ -23,9 +23,10 @@ def gesto(nome, arma, segni=(), scia=None, libero=None, anello=False, sella=Fals
     intero: fino a quell'istante comanda anche le gambe pure se chi gioca cammina (scatti, salti, giri su sé stessi)
     terra: quando il ferro batte a terra, se non è lo stesso istante in cui arriva a segno: polvere, sassi e tonfo partono lì
     fino: fin dove arriva, in metri dal centro della figura a scala 1; chi sta più in là il gioco lo colpisce con `NOME_lungo`"""
+    # catena: comincia dove finisce il gesto prima di lui, non dalla guardia (i controlli lo sanno)
     def dentro(f):
         GESTI[nome] = dict(fn=f, arma=arma, segni=[round(float(x), 3) for x in segni], scia=scia, libero=libero, anello=anello, sella=sella,
-                           corda=corda, freccia=freccia, mano=mano, da=da, intero=intero, terra=terra, fino=fino, file=os.path.basename(f.__code__.co_filename))
+                           corda=corda, freccia=freccia, mano=mano, da=da, intero=intero, terra=terra, fino=fino, catena=catena, file=os.path.basename(f.__code__.co_filename))
         return f
     return dentro
 

@@ -50,6 +50,25 @@ func _riempi() -> void:
 		h.add_child(b)
 	else:
 		corpo.add_child(Stile.testo("«Oltre i monti ci sono terre dove chi è forte lo diventa di più. Dimmi dove vuoi andare.»", 16, Stile.TESTO_2, true))
+	# la strada che porta dai Tre: la Viandante la conosce dalla missione n05
+	var tre := PanelContainer.new()
+	var stt := Stile.Riquadro.new(10.0)
+	stt.accento = Color(0.72, 0.10, 0.06, 0.30)
+	stt.filo = Color(0.86, 0.30, 0.16, 0.7)
+	tre.add_theme_stylebox_override("panel", stt)
+	corpo.add_child(tre)
+	var ht := Stile.riga(14)
+	tre.add_child(ht)
+	var v := Stile.colonna(1)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ht.add_child(v)
+	v.add_child(Stile.scritta("Il Registro dei Tre", 21, Stile.ORO_CHIARO))
+	v.add_child(Stile.testo("«C'è anche una strada che porta da loro. Per farla bisogna firmare.»  Livello %d, da 1 a %d." % [int(Dati.gioco.INCURSIONE.liv), int(Dati.gioco.INCURSIONE.max)], 15, Stile.TESTO_2))
+	var b := Stile.pulsante("Apri il Registro", "", func() -> void:
+		Rete.manda({"t": "inc", "a": "apri", "npc": png})
+		chiudi(), "ui_conferma")
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ht.add_child(b)
 	for id: String in defs:
 		if id != qui:
 			corpo.add_child(_meta(id, defs[id]))

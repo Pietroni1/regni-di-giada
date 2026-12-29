@@ -35,9 +35,8 @@ static func colore(s) -> Color:
 	return IconeOggetti.colore_rarita(rarita(s))
 
 
-## Le armi leggendarie hanno un nome loro (Anime.di): quello comune va sotto.
 static func nome(s) -> String:
-	var n := String(Anime.di(s).get("nome", dati(s).get("name", "")))
+	var n := String(dati(s).get("name", ""))
 	return "%s +%d" % [n, int(s.get("up", 0))] if int(s.get("up", 0)) > 0 else n
 
 
@@ -162,10 +161,11 @@ static func scheda(s, azione := "", prezzo := true) -> Control:
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n.custom_minimum_size.x = 290
 	v.add_child(n)
-	var anima := Anime.di(s)
-	var sotto: Array = [] if anima.is_empty() else [String(it.name)]
+	var sotto: Array = []
 	if da_indossare(s) or rarita(s) > 0:
 		sotto.append(IconeOggetti.nome_rarita(rarita(s)))
+	if it.get("unico", false):
+		sotto.append("pezzo unico")
 	if genere(s) != "":
 		sotto.append(genere(s))
 	if da_indossare(s):
@@ -211,8 +211,11 @@ static func scheda(s, azione := "", prezzo := true) -> Control:
 			else:
 				var gi: Dictionary = Dati.ITEMS.get(String(gemma), {})
 				v.add_child(_segnata("%s:  %s" % [gi.get("name", gemma), effetto_gemma(String(gemma))], IconeOggetti.colore_oggetto(gi).lerp(Color.WHITE, 0.45)))
-	if not anima.is_empty():
-		v.add_child(_anima(anima))
+	if it.get("dono") is Array:                  # i pezzi unici degli Esattori: il nome del loro potere e che cosa fa
+		v.add_child(Stile.scritta(String(it.dono[0]), 19, Stile.ORO if "ORO" in Stile else Color(1.0, 0.80, 0.42)))
+		var dn := Stile.testo(String(it.dono[1]), 16, Color(1.0, 0.90, 0.70))
+		dn.custom_minimum_size.x = 290
+		v.add_child(dn)
 	if it.has("desc"):
 		var d := Stile.testo(String(it.desc), 16, Stile.TESTO_2)
 		d.custom_minimum_size.x = 290
@@ -229,44 +232,6 @@ static func scheda(s, azione := "", prezzo := true) -> Control:
 	if azione != "":
 		v.add_child(Stile.una_riga(azione, 15, Stile.GIADA_CHIARA))
 	return h
-
-
-## L'anima di un'arma leggendaria: la tecnica che cambia, con la sua icona, che cosa le succede, e la riga della storia.
-static func _anima(a: Dictionary) -> Control:
-	var col := IconeOggetti.colore_rarita(4)
-	var fuori := PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(col.darkened(0.80), 0.55)
-	st.border_color = Color(col, 0.75)
-	st.border_width_left = 3
-	st.set_content_margin_all(9)
-	st.content_margin_left = 12
-	fuori.add_theme_stylebox_override("panel", st)
-	var v := Stile.colonna(5)
-	fuori.add_child(v)
-	var testa := Stile.riga(9)
-	v.add_child(testa)
-	if Icone.ha(String(a.tec)):
-		var ic := Icone.Vista.new(String(a.tec), 40.0)
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		testa.add_child(ic)
-	var t := Stile.colonna(0)
-	t.alignment = BoxContainer.ALIGNMENT_CENTER
-	testa.add_child(t)
-	t.add_child(Stile.una_riga("Cambia la tua tecnica", 14, Stile.TESTO_3))
-	t.add_child(Stile.scritta(String(Dati.SKILLS[a.tec].name), 18, col.lerp(Color.WHITE, 0.35)))
-	var d := Stile.testo(String(a.desc), 16, Stile.TESTO)
-	d.custom_minimum_size.x = 268
-	v.add_child(d)
-	var muta := Anime.a_chi(a, gioco)
-	if muta != "":
-		var m := Stile.testo(muta, 16, PEGGIO)
-		m.custom_minimum_size.x = 268
-		v.add_child(m)
-	var storia := Stile.testo("«%s»" % String(a.storia).replace("«", "“").replace("»", "”"), 15, col.lerp(Stile.TESTO_3, 0.55))
-	storia.custom_minimum_size.x = 268
-	v.add_child(storia)
-	return fuori
 
 
 ## Una riga col rombo davanti (vuoto se `libero`).

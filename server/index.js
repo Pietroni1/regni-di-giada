@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { DB } from './db.js';
 import { World, newCharacter, makeEquip } from './world.js';
 import { mettiPersonaggiPronti } from './provatutto.js';
+import { convertiArchivio } from './conversione.js';
 import { CLASSES } from '../shared/data.js';
 import { KINGDOMS, DUNGEON_X, zoneAt } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
@@ -52,6 +53,8 @@ if (SOLO) {
   process.on('uncaughtException', (e) => { scrivi('Errore non gestito', e); process.exit(1); });
 }
 const db = new DB(DB_FILE);
+const convertiti = convertiArchivio(db);       // Monaci e Mistici di prima diventano Mietitori e Negromanti (server/conversione.js)
+if (convertiti) console.log(`Personaggi passati alle classi nuove: ${convertiti} (la copia di prima è accanto, .prima-del-mietitore).`);
 const world = new World(db, cfg, saveConfig);
 world.start();
 
@@ -138,7 +141,7 @@ function charSummary(c) {
   return {
     id: c.id, name: c.name, cls: c.cls, kd: c.kingdom, lvl: c.lvl, sx: c.sex === 'f' ? 'f' : 'm', asp: c.asp || null,
     w: w ? w.id : null, wu: w ? w.up : 0, wr: w ? w.r || 0 : 0, b: b ? b.id : null, bu: b ? b.up : 0, br: b ? b.r || 0 : 0,
-    h: e.head ? e.head.id : null, f: e.feet ? e.feet.id : null, via: c.via || null, ti: c.titolo || null, zona, ult: c.ult || c.visto || 0,
+    h: e.head ? e.head.id : null, hu: e.head ? e.head.up || 0 : 0, hr: e.head ? e.head.r || 0 : 0, f: e.feet ? e.feet.id : null, via: c.via || null, ti: c.titolo || null, zona, ult: c.ult || c.visto || 0,
   };
 }
 

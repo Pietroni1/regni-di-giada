@@ -17,6 +17,7 @@ var effetti: HBoxContainer
 var medaglione: Medaglione
 var _punti: Control
 var _n := 0                                # punti accesi
+var _forma := "lama"                       # la loro forma: della Via, o della classe
 var _serie := 0
 var _serie_resta := 0.0
 var _voci := {}                            # id dell'effetto → Pezzi.Effetto
@@ -85,15 +86,18 @@ func aggiorna(io: Dictionary, chi: String) -> void:
 	risorsa.colore = QuadroIo.colore_risorsa(rt)
 	risorsa.metti(float(io.get("res", 0)) / maxf(1.0, float(io.get("rmax", 100))), "%s  %s" % [Dati.RESOURCES.get(rt, {}).get("name", ""), Pezzi.migliaia(int(io.get("res", 0)))])
 	medaglione.metti(int(io.get("lvl", 1)), int(io.get("sl", 0)), int(io.get("dead", 0)) == 1)
+	_forma = Pezzi.forma_punti(gioco.classe, io.get("via"))
+	if not Dati.CLASSES.get(gioco.classe, {}).has("marchi"):
+		punti(int(io.get("pts", 0)))
 	_tempo_serie()
 
 
 ## I colori delle risorse, un poco più accesi di quelli dei dati (che erano tarati sul fondo nero di prima).
 static func colore_risorsa(rt: String) -> Color:
-	return {"ira": Color(0.93, 0.36, 0.15), "energia": Color(0.93, 0.76, 0.22), "chi": Color(0.22, 0.76, 0.58), "mana": Color(0.27, 0.50, 0.96)}.get(rt, Color(0.6, 0.6, 0.7))
+	return {"ira": Color(0.93, 0.36, 0.15), "energia": Color(0.93, 0.76, 0.22), "sangue": Color(0.52, 0.04, 0.24), "mana": Color(0.27, 0.50, 0.96)}.get(rt, Color(0.6, 0.6, 0.7))
 
 
-## Quanti segni ha il bersaglio (li conta combattimento.gd, li manda hud.gd).
+## Quanti punti di classe sono accesi (per l'Ombra: i Marchi incisi sul bersaglio, li conta hud.gd).
 func punti(n: int) -> void:
 	if n != _n:
 		_n = n
@@ -122,9 +126,9 @@ func _process(_dt: float) -> void:
 
 # ------------------------------------------------------------------ punti di classe e Serie
 func _disegna_punti() -> void:
-	var pieni := _n >= Segni.MAX
-	for i in range(Segni.MAX):
-		Pezzi.segno(_punti, gioco.classe, Vector2(PUNTI_X + i * 27.0, RIGA_PUNTI), 10.0, i < _n, 2.0 if pieni else 1.0)
+	var pieni := _n >= int(Dati.costanti.PTS_MAX)
+	for i in range(int(Dati.costanti.PTS_MAX)):
+		Pezzi.segno(_punti, _forma, Vector2(PUNTI_X + i * 27.0, RIGA_PUNTI), 10.0, i < _n, 2.0 if pieni else 1.0)
 	if _serie <= 0:
 		return
 	var S: Dictionary = Dati.gioco.SERIE
@@ -178,18 +182,24 @@ func _spiega_me() -> Control:
 	var sl: Dictionary = Dati.gioco.SLANCIO
 	return Pezzi.descrizione(String(gioco.me.nome), Stile.ORO_CHIARO, [
 		["Slancio %d su %d" % [int(io.get("sl", 0)), int(sl.max)], Color(1.0, 0.78, 0.36)],
-		"Le tacche attorno al ritratto: a ognuna sei più svelto e guadagni più risorsa. Le accendi facendo esplodere almeno tre segni (due tacche con cinque), prendendo i lampi, facendo saltare un branco.",
-		"Un colpo finale a vuoto ne spegne due. Un colpo grosso preso in pieno, tutte.",
+		"I colpi a segno accendono le tacche attorno al ritratto, quelli pesanti anche due alla volta: più risorsa, più rapidità. Se smetti di colpire si spengono.",
 	], Emblemi.Vista.new(gioco.classe, 52, Stile.classe(gioco.classe)), 300.0, "%s  ·  %sLivello %d" % [c.get("name", ""), (String(via.name) + "  ·  ") if via.has("name") else "", int(io.get("lvl", 1))])
 
 
 func _spiega_punti() -> Control:
-	var col: Color = Pezzi.PUNTI.get(gioco.classe, Stile.ORO)
+	var c: Dictionary = Dati.CLASSES.get(gioco.classe, {})
+	var via: Dictionary = Dati.VIE.get(String(gioco.io.get("via", "")), {}) if gioco.io.get("via") != null else {}
+	var col: Color = Pezzi.PUNTI.get(_forma, Stile.ORO)
 	var righe: Array = []
-	var sg: Dictionary = gioco.combattimento.segno()
-	var titolo := "%s sul bersaglio" % String(sg.nome)
-	righe.append("Li lasciano i tuoi colpi base, fino a cinque. Il colpo finale li fa esplodere: più ne trova, più fa male, e con cinque è sempre critico. L'esplosione salta sui nemici vicini che ne hanno.")
-	righe.append("Chi muore segnato scoppia addosso agli altri.")
+	var titolo := String(c.get("pts", {}).get("name", "Punti"))
+	if via.has("pts"):
+		titolo = String(via.pts.name)
+		righe.append(String(via.pts.get("spiega", "")))
+	elif c.has("marchi"):
+		titolo = "Marchi sul bersaglio"
+		righe.append("Li incidono i tuoi colpi: a cinque l'Esecuzione li fa esplodere tutti insieme.")
+	else:
+		righe.append("Li danno i colpi base; il colpo finale li spende: +%d%% di danni a punto." % int(Dati.gioco.get("COMBAT", {}).get("concPct", 9)))
 	righe.append(["Serie", Color(1.0, 0.80, 0.36)])
 	righe.append("Uccisioni a breve distanza l'una dall'altra: corri più veloce, le ricariche degli scatti si accorciano, Slancio e Ira non calano.")
 	return Pezzi.descrizione(titolo, col, righe)

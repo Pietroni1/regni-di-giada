@@ -147,11 +147,6 @@ func zona(nome: String, riga := "") -> void:
 	_luogo.mostra(nome, riga)
 
 
-## Un'arma leggendaria trovata, o che si desta in mano: il suo nome in grande, nel colore della sua rarità.
-func arma(nome: String, riga: String) -> void:
-	_luogo.mostra(nome, riga, IconeOggetti.colore_rarita(4))
-
-
 ## Passaggio di livello: il numero in un medaglione, sotto ciò che si è sbloccato. Se una finestra copre il centro dello schermo
 ## (di solito il dialogo in cui si è appena consegnata la missione) aspetta che la si chiuda.
 func livello(n: int, righe: Array) -> void:
@@ -348,7 +343,6 @@ class Luogo:
 	var _nome := ""
 	var _riga := ""
 	var _t := -1.0
-	var _tinta := Stile.ORO
 	const DURA := 4.2
 
 	func _init() -> void:
@@ -356,8 +350,7 @@ class Luogo:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
 
-	func mostra(nome: String, riga: String, tinta := Stile.ORO) -> void:
-		_tinta = tinta
+	func mostra(nome: String, riga: String) -> void:
 		_nome = nome
 		_riga = riga
 		_t = 0.0
@@ -388,15 +381,14 @@ class Luogo:
 					PackedVector2Array([c + Vector2(0, -8), c + Vector2(mezza, -8), c + Vector2(mezza, 70 * v - 8), c + Vector2(0, 70 * v - 8)]), PackedColorArray([buio, nulla, nulla, nulla]))
 			RenderingServer.canvas_item_add_triangle_array(rid, PackedInt32Array([0, 1, 2, 0, 2, 3]),
 					PackedVector2Array([c + Vector2(0, -8), c + Vector2(-mezza, -8), c + Vector2(-mezza, 70 * v - 8), c + Vector2(0, 70 * v - 8)]), PackedColorArray([buio, nulla, nulla, nulla]))
-		var chiara := Stile.ORO_CHIARO if _tinta == Stile.ORO else _tinta.lerp(Color.WHITE, 0.30)
-		Pezzi.scrivi(self, c + Vector2(0, 10), _nome, mis, Color(chiara, a), 0, f, 10)
+		Pezzi.scrivi(self, c + Vector2(0, 10), _nome, mis, Color(Stile.ORO_CHIARO, a), 0, f, 10)
 		# due filetti che si aprono dal centro, col rombo in mezzo
 		var y := c.y + 30.0
 		var lung := (l * 0.5 + 90.0) * apre
 		for v: float in [-1.0, 1.0]:
-			Stile.d_linea_sfumata(rid, PackedVector2Array([Vector2(c.x + 16 * v, y), Vector2(c.x + lung * v, y)]), PackedColorArray([Color(_tinta, a), Color(_tinta, 0.0)]), 1.8)
-			Stile.d_riempi(rid, Stile.d_rombo(Vector2(c.x + 24 * v * apre, y), 3.4, 3.4), Color(chiara, a), Color(_tinta, a))
-		Stile.d_riempi(rid, Stile.d_rombo(Vector2(c.x, y), 8.0 * apre, 6.4 * apre), Color(chiara, a), Color(_tinta, a))
+			Stile.d_linea_sfumata(rid, PackedVector2Array([Vector2(c.x + 16 * v, y), Vector2(c.x + lung * v, y)]), PackedColorArray([Color(Stile.ORO, a), Color(Stile.ORO, 0.0)]), 1.8)
+			Stile.d_riempi(rid, Stile.d_rombo(Vector2(c.x + 24 * v * apre, y), 3.4, 3.4), Color(Stile.ORO_CHIARO, a), Color(Stile.ORO, a))
+		Stile.d_riempi(rid, Stile.d_rombo(Vector2(c.x, y), 8.0 * apre, 6.4 * apre), Color(Stile.ORO_CHIARO, a), Color(Stile.ORO, a))
 		if _riga != "":
 			Pezzi.scrivi(self, Vector2(c.x, y + 27.0), _riga, 19, Color(Stile.LUNA, a), 0)
 
@@ -506,11 +498,18 @@ void fragment() {
 		var da: float = (float(g.ora()) - float(g.morto_da)) / 1000.0
 		var arena := Mappe.in_arena(g.me.x, g.me.z)
 		var prova: bool = not g.prova.is_empty()
-		_qui.visible = not arena
-		_falo.visible = not arena and not prova and g.falo_morte != ""
+		var firmato: bool = g.incursione != null          # contro un Esattore non si rinasce da soli
+		_borgo.visible = not firmato
+		_qui.visible = not arena and not firmato
+		_falo.visible = not arena and not prova and not firmato and g.falo_morte != ""
 		_voce(_qui, "Rialzati qui, con metà vita", 8.0 - da)
 		_voce(_borgo, "Rinasci a una porta dell'arena" if arena else ("Torna all'ingresso della Prova" if prova else "Torna al villaggio"), 3.0 - da)
 		_voce(_falo, "Rinasci al fuoco: " + String(g.falo_morte), 3.0 - da)
 		var r := "Nell'arena non si perde niente." if arena else ("Ogni caduta costa cinque secondi a tutto il gruppo." if prova else "Un respiro, e si ricomincia.")
+		if firmato:
+			r = String(g.detto_caduto)
+			_riga.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_riga.clip_text = false
+			_riga.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING       # coi puntini l'etichetta non chiede altezza
 		if _riga.text != r:
 			_riga.text = r

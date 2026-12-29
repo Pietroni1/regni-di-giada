@@ -3,6 +3,7 @@
 // Solo dati e regole pure: la logica è in server/altolivello.js (boss, arena, imprese) e in server/world.js (Prove).
 // Importa solo shared/prove.js (la pianta della Forgia); lo importa data.js, che aggiunge MOBS_ALTO a MOBS e OGGETTI_ALTO a ITEMS.
 import { componiPianta, muriDaStanze } from './prove.js';
+import { TITOLI_INCURSIONE } from './incursioni.js';
 
 // ------------------------------------------------------------------ meccaniche dei boss (campo `mecc` dei mostri)
 // Le legge server/altolivello.js (bossMecc) per i boss del mondo e per il boss della Forgia.
@@ -15,6 +16,8 @@ import { componiPianta, muriDaStanze } from './prove.js';
 //          | 'alterna', raggio, mult }.
 //  scudo:  { sotto, add, n, rid, name }: sotto la soglia il boss si chiude in una corazza (danni subiti −rid) finché i
 //          suoi `n` servitori `add` non sono abbattuti; allora resta Squilibrato.
+//  salto:  il boss va altrove, e lo si insegue (server/giganti.js) { name, come 'balzo' | 'carica' | 'miraggio', ogni, ms (preavviso), raggio e mult dello schianto,
+//          lungo (metri, quando nessuno sta lontano), alto (balzo: a che altezza), finti (miraggio: quanti altri posti si segnano) }.
 //  furiaS: secondi dall'ingaggio dopo i quali entra in FURIA definitiva (colpi a tutti entro 40 m ogni 2 s, cure
 //          ricevute −75%): è il limite che rende il boss impossibile da soli e comodo in 2-3 del livello giusto.
 export const FURIA = { ogniMs: 2000, raggio: 40, mult: 1.6, antiCura: 0.75, antiCuraS: 4, atk: 1.5, aspd: 0.6 };
@@ -74,7 +77,7 @@ const nessuno = [];
 export const MOBS_ALTO = {
   // --- boss del mondo
   colosso_ardente: {
-    name: 'Colosso Ardente', lvl: 32, hp: 300000, atk: 560, def: 52, exp: 30000, speed: 4, aggro: 16, range: 3.8, aspd: 2100,
+    name: 'Colosso Ardente', lvl: 32, hp: 360000, atk: 560, def: 52, exp: 30000, speed: 4, aggro: 16, range: 3.8, aspd: 2100,
     model: 'terracotta', color: 0xb04a20, scale: 2.8, respawn: 0, boss: true, mondo: true, tael: [4000, 7000], drops: nessuno,
     mecc: {
       fasi: [
@@ -86,11 +89,12 @@ export const MOBS_ALTO = {
       lanci: [{ name: 'Pugno del Vulcano', ms: 3000, mult: 4.0, cd: 22000, raggio: 12, post: 0.35, pozze: true }],
       zone: { name: 'Pioggia di Lapilli', ogni: 13000, ms: 2600, raggio: 3.5, mult: 3.0, pozza: { s: 8, mult: 0.35 } },
       anello: { name: 'Eruzione', ogni: 30000, ms: 3200, tipo: 'lontano', raggio: 9, mult: 4.5 },
+      salto: { name: 'Passo del Vulcano', come: 'balzo', ogni: 24000, ms: 1900, raggio: 6, mult: 3.0, lungo: 13, alto: 7 },
       furiaS: 300,
     } },
   soldato_brace: { name: 'Soldato di Brace', lvl: 30, hp: 2400, atk: 150, def: 30, exp: 300, speed: 4.6, aggro: 14, range: 2.6, aspd: 1700, model: 'terracotta', color: 0xd06a30, scale: 1.0, respawn: 0, bott: 0.3, tael: [40, 80], drops: nessuno },
   madre_canne: {
-    name: 'Madre delle Canne Cantanti', lvl: 40, hp: 400000, atk: 680, def: 58, exp: 52000, speed: 6.2, aggro: 15, range: 3.4, aspd: 1800,
+    name: 'Madre delle Canne Cantanti', lvl: 40, hp: 480000, atk: 680, def: 58, exp: 52000, speed: 6.2, aggro: 15, range: 3.4, aspd: 1800,
     model: 'tiger', color: 0x2a8a5a, scale: 2.6, respawn: 0, boss: true, mondo: true, fem: true, tael: [7000, 11000], drops: nessuno,
     mecc: {
       fasi: [
@@ -102,10 +106,11 @@ export const MOBS_ALTO = {
       lanci: [{ name: 'Canto delle Mille Canne', ms: 3400, mult: 3.4, cd: 20000, raggio: 14, post: 0.35 }],
       zone: { name: 'Canne Affilate', ogni: 11000, ms: 2400, raggio: 3.2, mult: 2.4, pozza: { s: 7, mult: 0.3 } },
       anello: { name: 'Abbraccio del Vento', ogni: 28000, ms: 3500, tipo: 'vicino', raggio: 6, mult: 3.2 },
+      salto: { name: 'Corsa fra le Canne', come: 'carica', ogni: 18000, ms: 1400, raggio: 3.4, mult: 2.4, lungo: 15 },
       furiaS: 360,
     } },
   re_miraggio: {
-    name: 'Re del Miraggio Rosso', lvl: 50, hp: 480000, atk: 780, def: 64, exp: 90000, speed: 4.6, aggro: 16, range: 3.8, aspd: 2000,
+    name: 'Re del Miraggio Rosso', lvl: 50, hp: 576000, atk: 780, def: 64, exp: 90000, speed: 4.6, aggro: 16, range: 3.8, aspd: 2000,
     model: 'general', color: 0xc0602a, scale: 2.5, respawn: 0, boss: true, mondo: true, tael: [11000, 16000], drops: nessuno,
     mecc: {
       fasi: [
@@ -120,12 +125,13 @@ export const MOBS_ALTO = {
       ],
       zone: { name: 'Vortici di Sabbia', ogni: 10000, ms: 2300, raggio: 3.6, mult: 2.6, pozza: { s: 8, mult: 0.35 } },
       anello: { name: 'Respiro del Deserto', ogni: 26000, ms: 3300, tipo: 'alterna', raggio: 8, mult: 3.4 },
+      salto: { name: 'Il Re è altrove', come: 'miraggio', ogni: 21000, ms: 1800, raggio: 4.6, mult: 2.6, lungo: 13, finti: 2 },
       furiaS: 360,
     } },
 
   // --- i boss delle due zone nuove (figure: capi.gd per il re, il golem di pietra chiara per il Dormiente)
   colui_che_sedeva: {
-    name: 'Colui che Sedeva', lvl: 56, hp: 430000, atk: 900, def: 70, exp: 120000, speed: 4.6, aggro: 16, range: 3.8, aspd: 2000,
+    name: 'Colui che Sedeva', lvl: 56, hp: 516000, atk: 900, def: 70, exp: 120000, speed: 4.6, aggro: 16, range: 3.8, aspd: 2000,
     model: 'general', color: 0x2a2436, scale: 2.4, respawn: 0, boss: true, mondo: true, tael: [14000, 20000], drops: nessuno,
     mecc: {
       fasi: [
@@ -140,10 +146,11 @@ export const MOBS_ALTO = {
       ],
       zone: { name: 'Cenere del Regno', ogni: 10000, ms: 2300, raggio: 3.6, mult: 2.6, pozza: { s: 8, mult: 0.35 } },
       anello: { name: 'In ginocchio', ogni: 26000, ms: 3300, tipo: 'vicino', raggio: 7, mult: 3.4 },
+      salto: { name: 'Il Trono Avanza', come: 'carica', ogni: 21000, ms: 1600, raggio: 3.8, mult: 2.8, lungo: 14 },
       furiaS: 360,
     } },
   dormiente_lago: {
-    name: 'Il Dormiente del Lago', lvl: 64, hp: 540000, atk: 1040, def: 80, exp: 160000, speed: 3.8, aggro: 16, range: 4.2, aspd: 2300,
+    name: 'Il Dormiente del Lago', lvl: 64, hp: 640000, atk: 1040, def: 80, exp: 160000, speed: 3.8, aggro: 16, range: 4.2, aspd: 2300,
     model: 'terracotta', color: 0x9ad8e8, scale: 2.8, respawn: 0, boss: true, mondo: true, tael: [18000, 26000], drops: nessuno,
     mecc: {
       fasi: [
@@ -158,17 +165,18 @@ export const MOBS_ALTO = {
       ],
       zone: { name: 'Gorghi', ogni: 10000, ms: 2300, raggio: 3.8, mult: 2.6, pozza: { s: 8, mult: 0.35 } },
       anello: { name: 'Onda Capovolta', ogni: 26000, ms: 3300, tipo: 'alterna', raggio: 9, mult: 3.4 },
+      salto: { name: 'La Montagna si Alza', come: 'balzo', ogni: 23000, ms: 2000, raggio: 6.4, mult: 3.0, lungo: 13, alto: 6 },
       furiaS: 380,
     } },
 
   // --- Forgia del Drago Addormentato (seconda Prova del Sigillo, livello 35+)
-  fabbro_cenere: { name: 'Fabbro di Cenere', lvl: 36, hp: 3200, atk: 128, def: 48, exp: 560, speed: 4.2, aggro: 11, range: 2.4, aspd: 1900, model: 'terracotta', color: 0x4a4040, scale: 1.2, respawn: 0, dungeon: true, tael: [80, 160], drops: nessuno },
-  cane_brace: { name: 'Cane di Brace', lvl: 36, hp: 1700, atk: 112, def: 28, exp: 380, speed: 7, aggro: 14, range: 2.2, aspd: 1300, model: 'wolf', color: 0xd0502a, scale: 1.15, respawn: 0, dungeon: true, tael: [60, 120], drops: nessuno },
-  spirito_fornace: { name: 'Spirito della Fornace', cast: { name: 'Colata di Fuoco', ms: 2200, mult: 2.8, cd: 8000 }, lvl: 36, hp: 1700, atk: 132, def: 22, exp: 420, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0xff6020, scale: 1.1, respawn: 0, dungeon: true, tael: [60, 120], drops: nessuno },
-  martellatore_bronzo: { name: 'Martellatore di Bronzo', cast: { name: "Colpo d'Incudine", ms: 2600, mult: 2.4, cd: 12000, raggio: 7 }, lvl: 37, hp: 9000, atk: 160, def: 56, exp: 1500, speed: 3.8, aggro: 12, range: 3.0, aspd: 2200, model: 'terracotta', color: 0x8a5a2a, scale: 1.6, respawn: 0, dungeon: true, tael: [200, 400], drops: nessuno },
+  fabbro_cenere: { name: 'Fabbro di Cenere', lvl: 36, hp: 13000, atk: 128, def: 48, exp: 560, speed: 4.2, aggro: 11, range: 2.4, aspd: 1900, model: 'terracotta', color: 0x4a4040, scale: 1.2, respawn: 0, dungeon: true, tael: [80, 160], drops: nessuno },
+  cane_brace: { name: 'Cane di Brace', lvl: 36, hp: 7000, atk: 112, def: 28, exp: 380, speed: 7, aggro: 14, range: 2.2, aspd: 1300, model: 'wolf', color: 0xd0502a, scale: 1.15, respawn: 0, dungeon: true, tael: [60, 120], drops: nessuno },
+  spirito_fornace: { name: 'Spirito della Fornace', cast: { name: 'Colata di Fuoco', ms: 2200, mult: 2.8, cd: 8000 }, lvl: 36, hp: 6500, atk: 132, def: 22, exp: 420, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0xff6020, scale: 1.1, respawn: 0, dungeon: true, tael: [60, 120], drops: nessuno },
+  martellatore_bronzo: { name: 'Martellatore di Bronzo', cast: { name: "Colpo d'Incudine", ms: 2600, mult: 2.4, cd: 12000, raggio: 7 }, lvl: 37, hp: 26000, atk: 160, def: 56, exp: 1500, speed: 3.8, aggro: 12, range: 3.0, aspd: 2200, model: 'terracotta', color: 0x8a5a2a, scale: 1.6, respawn: 0, dungeon: true, tael: [200, 400], drops: nessuno },
   mantice_forgia: { name: 'Mantice Ardente', lvl: 38, hp: 5200, atk: 0, def: 30, exp: 200, speed: 0, aggro: 0, range: 0.5, aspd: 99999, model: 'obelisk', color: 0xff7030, scale: 0.5, respawn: 0, dungeon: true, drops: nessuno },
   yan_fornace: {
-    name: 'Yan, il Cuore della Fornace', lvl: 38, hp: 180000, atk: 380, def: 60, exp: 22000, speed: 4.2, aggro: 18, range: 3.6, aspd: 2100,
+    name: 'Yan, il Cuore della Fornace', lvl: 38, hp: 160000, atk: 380, def: 60, exp: 22000, speed: 4.2, aggro: 18, range: 3.6, aspd: 2100,
     model: 'general', color: 0x6a1a10, scale: 2.2, respawn: 0, dungeon: true, boss: true, dungeonBoss: true, tael: [4000, 6500], drops: nessuno,
     mecc: {
       fasi: [
@@ -180,15 +188,16 @@ export const MOBS_ALTO = {
       lanci: [{ name: 'Colata Ardente', ms: 3200, mult: 3.0, cd: 20000, raggio: 12, post: 0.35, pozze: true }],
       zone: { name: 'Martello del Drago', ogni: 11000, ms: 2400, raggio: 3.5, mult: 2.4, pozza: { s: 6, mult: 0.3 } },
       scudo: { sotto: 0.5, add: 'mantice_forgia', n: 3, rid: 0.85, name: 'Corazza di Brace', distanza: 13 },
+      salto: { name: 'Il Maglio Cade', come: 'balzo', ogni: 22000, ms: 1800, raggio: 5, mult: 2.4, lungo: 11, alto: 5 },
       furiaS: 420,
     } },
 
   // --- Giardino della Luna Sommersa (terza Prova del Sigillo, livello 45+)
-  statua_muschio: { name: 'Guardiano di Muschio', lvl: 46, hp: 10000, atk: 196, def: 58, exp: 1000, speed: 4.2, aggro: 11, range: 2.8, aspd: 1900, model: 'terracotta', color: 0x4a6a4a, scale: 1.2, respawn: 0, dungeon: true, tael: [150, 280], drops: nessuno },
-  volpe_luna: { name: 'Volpe di Luna', lvl: 46, hp: 5200, atk: 172, def: 32, exp: 800, speed: 7.2, aggro: 14, range: 2.2, aspd: 1250, model: 'wolf', color: 0xc8d0f0, scale: 1.05, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
-  lume_senza_nome: { name: 'Lume dei Senza Nome', cast: { name: 'Fiamma Verde', ms: 2200, mult: 2.8, cd: 8000 }, lvl: 46, hp: 5200, atk: 200, def: 26, exp: 860, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0x70ff90, scale: 1.1, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
-  velo_spore: { name: 'Velo di Spore', lvl: 46, hp: 4800, atk: 165, def: 24, exp: 760, speed: 6.5, aggro: 13, range: 2.3, aspd: 1300, model: 'shade', color: 0x40d8c0, scale: 1, respawn: 0, dungeon: true, tael: [110, 200], drops: nessuno },
-  giardiniere_rovi: { name: 'Giardiniere dei Rovi', cast: { name: 'Falciata delle Spine', ms: 2600, mult: 2.4, cd: 12000, raggio: 7 }, lvl: 47, hp: 26000, atk: 240, def: 64, exp: 3000, speed: 3.9, aggro: 12, range: 3.0, aspd: 2200, model: 'bandit', color: 0x3a5a2a, scale: 1.5, respawn: 0, dungeon: true, tael: [400, 700], drops: nessuno },
+  statua_muschio: { name: 'Guardiano di Muschio', lvl: 46, hp: 14000, atk: 196, def: 58, exp: 1000, speed: 4.2, aggro: 11, range: 2.8, aspd: 1900, model: 'terracotta', color: 0x4a6a4a, scale: 1.2, respawn: 0, dungeon: true, tael: [150, 280], drops: nessuno },
+  volpe_luna: { name: 'Volpe di Luna', lvl: 46, hp: 7600, atk: 172, def: 32, exp: 800, speed: 7.2, aggro: 14, range: 2.2, aspd: 1250, model: 'wolf', color: 0xc8d0f0, scale: 1.05, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
+  lume_senza_nome: { name: 'Lume dei Senza Nome', cast: { name: 'Fiamma Verde', ms: 2200, mult: 2.8, cd: 8000 }, lvl: 46, hp: 7000, atk: 200, def: 26, exp: 860, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0x70ff90, scale: 1.1, respawn: 0, dungeon: true, tael: [120, 220], drops: nessuno },
+  velo_spore: { name: 'Velo di Spore', lvl: 46, hp: 7000, atk: 165, def: 24, exp: 760, speed: 6.5, aggro: 13, range: 2.3, aspd: 1300, model: 'shade', color: 0x40d8c0, scale: 1, respawn: 0, dungeon: true, tael: [110, 200], drops: nessuno },
+  giardiniere_rovi: { name: 'Giardiniere dei Rovi', cast: { name: 'Falciata delle Spine', ms: 2600, mult: 2.4, cd: 12000, raggio: 7 }, lvl: 47, hp: 32000, atk: 240, def: 64, exp: 3000, speed: 3.9, aggro: 12, range: 3.0, aspd: 2200, model: 'bandit', color: 0x3a5a2a, scale: 1.5, respawn: 0, dungeon: true, tael: [400, 700], drops: nessuno },
   custode_serra: { name: 'Custode della Serra', cast: { name: 'Schegge di Vetro', ms: 2400, mult: 3.0, cd: 9000 }, lvl: 48, hp: 34000, atk: 250, def: 60, exp: 4200, speed: 4.0, aggro: 11, range: 2.8, aspd: 2000, model: 'terracotta', color: 0x90e0ff, scale: 1.6, respawn: 0, dungeon: true, tael: [1400, 2000], drops: nessuno },
   fiore_luna: { name: 'Fiore di Luna', lvl: 48, hp: 7000, atk: 0, def: 34, exp: 300, speed: 0, aggro: 0, range: 0.5, aspd: 99999, model: 'obelisk', color: 0xb0c8ff, scale: 0.5, respawn: 0, dungeon: true, drops: nessuno },
   dama_luna: {
@@ -208,6 +217,7 @@ export const MOBS_ALTO = {
       zone: { name: 'Radici di Luce', ogni: 11000, ms: 2400, raggio: 3.5, mult: 2.4, pozza: { s: 6, mult: 0.3 } },
       anello: { name: 'Marea Lunare', ogni: 26000, ms: 3300, tipo: 'alterna', raggio: 8, mult: 3.2 },
       scudo: { sotto: 0.5, add: 'fiore_luna', n: 3, rid: 0.85, name: 'Velo di Petali', distanza: 13 },
+      salto: { name: 'Passo sulla Luna', come: 'miraggio', ogni: 20000, ms: 1700, raggio: 4.4, mult: 2.2, lungo: 11, finti: 2 },
       furiaS: 420,
     } },
 };
@@ -297,6 +307,7 @@ export const NEGOZIO_ONORE = [
 // ------------------------------------------------------------------ titoli e imprese
 // Un titolo compare sopra il nome; si sceglie dalla finestra delle Imprese (tasto J). `colore` del titolo.
 export const TITOLI = {
+  ...TITOLI_INCURSIONE,
   spezzacolossi: { nome: 'Spezzacolossi', colore: '#ff9a50' },
   flagello_selva: { nome: 'Flagello della Selva', colore: '#6ad08a' },
   oltre_miraggio: { nome: 'Oltre il Miraggio', colore: '#f0c060' },

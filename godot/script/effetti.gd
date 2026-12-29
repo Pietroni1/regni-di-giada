@@ -838,24 +838,6 @@ func tiro(da: Entita, su: Entita, magico: bool, fra: float) -> float:
 	return volo
 
 
-## Pioggia di stelle che cade da un'area sopra un punto (buff del Mistico, Suprema).
-func pioggia_stelle(centro: Vector3, raggio: float, durata := 1.4, quante := 26, colore := Color(1.0, 0.9, 0.5)) -> void:
-	var p := _pezzi(centro + Vector3(0, 6.0, 0), "stella", colore, quante, 1.0, Vector2(0.5, 0.5), true)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(raggio, 0.2, raggio)
-	p.direction = Vector3.DOWN
-	p.spread = 6.0
-	p.initial_velocity_min = 4.0
-	p.initial_velocity_max = 7.0
-	p.gravity = Vector3(0, -3.0, 0)
-	p.angle_min = 0.0
-	p.angle_max = 90.0
-	p.local_coords = false
-	p.emitting = true
-	_dopo(durata, p.set_emitting.bind(false))
-	_dopo(durata + 1.4, p.queue_free)
-
-
 ## Come cambia colore una lingua di fuoco (o di chi): nasce chiara, prende il suo colore, si spegne scura.
 static func _brace(colore: Color) -> Gradient:
 	var g := Gradient.new()
@@ -909,8 +891,9 @@ func sbuffo_ombra(pos: Vector3, c: Dictionary, grande := 1.0) -> void:
 ## Ogni classe ha un aspetto proprio, usato da tutte le sue tecniche; le Vie lo variano:
 ##   Lama: base = acciaio (fendenti netti, scintille di metallo), Fulmine = saette, Montagna = roccia (lastre, crepe, polvere);
 ##   Ombra: base e Pugnali = ombra e veleno (fumo viola, tagli scuri col bordo acido, gocce, copie), Arco = vento e penne;
-##   Monaco: base e Ferro = fiamma del chi (pugni di fuoco, impronte di palmo, onde calde), Loto = fiori di loto e petali;
-##   Mistico: base e Tempesta = astrale (stelle, costellazioni, lance di luce, vento stellato), Benedizione = luce di giada.
+##   Mietitore: base e Messe = sangue (tagli larghi, schizzi, teschi raccolti), Salasso = lune di sangue che tornano da chi le lancia;
+##   Negromante: base e Ossario = ossa e fuoco verde, Trapasso = anime (dal rosso del nemico al verde di chi guarisce).
+##   (fiamma, loto, astrale e giada restano per obelischi, boss e luoghi.)
 ## Palette: [colore principale, secondario, terzo].
 const PALETTE := {
 	"acciaio": [Color(0.72, 0.82, 0.96), Color(1.0, 0.7, 0.25), Color(0.6, 0.66, 0.78)],
@@ -922,6 +905,10 @@ const PALETTE := {
 	"loto": [Color(1.0, 0.45, 0.72), Color(1.0, 0.93, 0.96), Color(0.25, 0.9, 0.7)],
 	"astrale": [Color(0.36, 0.26, 1.0), Color(1.0, 0.86, 0.45), Color(0.3, 0.8, 1.0)],
 	"giada": [Color(0.25, 0.95, 0.5), Color(1.0, 0.88, 0.4), Color(0.7, 1.0, 0.8)],
+	"sangue": [Color(0.95, 0.06, 0.04), Color(1.0, 0.55, 0.32), Color(0.45, 0.01, 0.02)],
+	"salasso": [Color(1.0, 0.05, 0.12), Color(1.0, 0.45, 0.40), Color(0.50, 0.01, 0.06)],
+	"ossa": [Color(0.50, 1.0, 0.25), Color(0.90, 0.84, 0.64), Color(0.24, 0.75, 0.20)],
+	"anime": [Color(0.40, 1.0, 0.45), Color(1.0, 0.35, 0.32), Color(0.80, 1.0, 0.65)],
 }
 
 
@@ -932,15 +919,15 @@ static func tema_di(sk: Dictionary) -> String:
 		"montagna": return "roccia"
 		"pugnali": return "ombra"
 		"arco": return "vento"
-		"ferro": return "fiamma"
-		"loto": return "loto"
-		"tempesta": return "astrale"
-		"benedizione": return "giada"
+		"messe": return "sangue"
+		"salasso": return "salasso"
+		"ossario": return "ossa"
+		"trapasso": return "anime"
 	match String(sk.get("cls", "")):
 		"lama": return "acciaio"
 		"ombra": return "ombra"
-		"monaco": return "fiamma"
-		"mistico": return "astrale"
+		"mietitore": return "sangue"
+		"negromante": return "ossa"
 	return "neutro"
 
 
@@ -965,7 +952,7 @@ func _tinte_copia(sk: Dictionary, m: Dictionary) -> Array:
 
 const SCATTO := 0.22                # quanto dura la corsa di uno scatto a piedi (tools/gesti/LEGGIMI.md: i gesti ci contano)
 const SCATTO_SELLA := 0.28
-const BALZI := {"calcio_volante": [0.26, 0.24, 2.4], "ala_vento": [0.26, 0.12, 1.1]}          # quanto dura, metri di altezza per metro di strada, al più
+const BALZI := {"balzo_corvo": [0.26, 0.24, 2.4], "ala_vento": [0.26, 0.12, 1.1]}          # quanto dura, metri di altezza per metro di strada, al più
 
 ## Uno scatto si vede: chi scatta (che è già all'arrivo) ci corre dal punto di partenza, o svanisce e ricompare se è un teletrasporto, e si lascia
 ## dietro le proprie immagini. m: fx, fz la partenza, tx, tz l'arrivo, tp 1 se svanisce; aspetta: fra quanto comincia la regia della tecnica.
@@ -974,11 +961,24 @@ func scatto(s: Entita, sk: Dictionary, m: Dictionary, aspetta: float) -> void:
 	var strada := da.distance_to(Vector2(float(m.tx), float(m.tz)))
 	if strada < 0.8 or strada > 40.0:
 		return
+	if m.has("via"):
+		s.scatta(da, 0.36, 0.0, aspetta + 0.02)          # Cavalcafulmine: diventa folgore, si rivede all'ultima fermata
+		return
 	if int(m.get("tp", 0)) == 1:
 		s.scatta(da, 0.24, 0.0, aspetta + 0.04)
 		resta_indietro(s, sk, m, aspetta)
 		return
 	var tempo := SCATTO_SELLA if s.sella > 0 else SCATTO
+	if int(m.get("pa", 0)) == 1:                 # un colpo che porta dal nemico: ogni classe ha il suo passo, e uno corto dura meno di uno lungo
+		var passo := Passi.tempo(String(sk.get("cls", "")), strada)
+		if passo[1] >= 0.0:
+			s.scatta(da, passo[0], 0.0, passo[1])
+			resta_indietro(s, sk, m, 0.0)
+			return
+		if String(sk.get("cls", "")) == "mietitore":        # la falce lo trascina: dietro ha il solco e la catena, non le sue immagini
+			s.scatta(da, passo[0])
+			return
+		tempo = passo[0]
 	if BALZI.has(String(sk.id)):
 		var b: Array = BALZI[String(sk.id)]
 		tempo = b[0]
@@ -1045,13 +1045,13 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 		Tecniche.suprema(self, c)             # le quattro Supreme: regie in tecniche.gd
 		return
 	if String(c.fx) == "risveglio":
-		_fiato(da, PALETTE_RISVEGLIO.get(c.cls, [Color.WHITE, Color.WHITE, Color.WHITE]))
+		_fiato(da, PALETTE_RISVEGLIO.get(via_di(sk), [Color.WHITE, Color.WHITE, Color.WHITE]))
 		_dopo(SuoniLotta.RISVEGLIO_FRA, _divampa.bind(c))
 		return
 	# colpo base durante il Risveglio: colori del Risveglio e un effetto in più, diverso per classe
-	c["pot"] = int(m.get("pot", 0)) == 1 and PALETTE_RISVEGLIO.has(c.cls)
+	c["pot"] = int(m.get("pot", 0)) == 1 and PALETTE_RISVEGLIO.has(via_di(sk))
 	if c.pot:
-		var pr: Array = PALETTE_RISVEGLIO[c.cls]
+		var pr: Array = PALETTE_RISVEGLIO[via_di(sk)]
 		c.colore = pr[0]
 		c.c2 = pr[1]
 		c.c3 = pr[2]
@@ -1074,13 +1074,13 @@ func tecnica(sk: Dictionary, da: Entita, su: Entita, m: Dictionary) -> void:
 	if c.fx == "dash":
 		match String(c.cls):
 			"lama": Tecniche.carica(self, c)
-			"monaco": Tecniche.balzo(self, c)
+			"mietitore": TecnicheMorte.balzo(self, c)
 			"ombra":
 				if tema == "vento":
 					_folata(c)
 				else:
 					_teletrasporto(c)
-			_: _passo_luce(c)
+			_: TecnicheMorte.passo(self, c)
 		return
 	_generico(c)
 
@@ -1129,14 +1129,23 @@ func _ombra(c: Dictionary) -> void:
 
 # ------------------------------------------------------------------ Risvegli (cooldown offensivi)
 ## Colori dei colpi base durante il Risveglio: [principale, secondo, terzo]. Lama rosso e oro del drago, Ombra bianco
-## lunare con bordo cremisi, Monaco bianco e oro del sole, Mistico oro e bianco degli astri.
+## lunare con bordo cremisi, Mietitore rosso di luna, Negromante verde di fuoco fatuo.
 const PALETTE_RISVEGLIO := {
-	"lama": [Color(1.0, 0.3, 0.08), Color(1.0, 0.8, 0.25), Color(1.0, 0.55, 0.1)],
-	"ombra": [Color(0.95, 0.95, 1.0), Color(0.05, 0.03, 0.08), Color(1.0, 0.15, 0.25)],
-	"monaco": [Color(1.0, 0.95, 0.7), Color(1.0, 0.8, 0.3), Color(1.0, 1.0, 1.0)],
-	"mistico": [Color(1.0, 0.85, 0.3), Color(1.0, 1.0, 0.9), Color(1.0, 0.6, 0.15)],
+	"fulmine": [Color(0.12, 0.46, 1.0), Color(0.45, 0.80, 1.0), Color(0.55, 0.32, 1.0)],
+	"montagna": [Color(1.0, 0.45, 0.12), Color(1.0, 0.78, 0.40), Color(0.60, 0.42, 0.26)],
+	"pugnali": [Color(0.95, 0.95, 1.0), Color(0.05, 0.03, 0.08), Color(1.0, 0.15, 0.25)],
+	"arco": [Color(1.0, 0.86, 0.45), Color(1.0, 0.97, 0.86), Color(0.70, 0.90, 1.0)],
+	"messe": [Color(1.0, 0.08, 0.05), Color(1.0, 0.42, 0.18), Color(0.55, 0.01, 0.02)],
+	"salasso": [Color(1.0, 0.03, 0.14), Color(1.0, 0.50, 0.46), Color(0.45, 0.0, 0.08)],
+	"ossario": [Color(0.52, 1.0, 0.26), Color(0.92, 1.0, 0.70), Color(0.18, 0.85, 0.35)],
+	"trapasso": [Color(0.45, 1.0, 0.72), Color(0.92, 1.0, 0.94), Color(1.0, 0.42, 0.40)],
 }
-const RISVEGLIO_DI := {"risveglio_drago": "lama", "eclissi": "ombra", "cuore_sole": "monaco", "congiunzione": "mistico"}
+const RISVEGLIO_DI := {"risveglio_drago": "fulmine", "cuore_monte": "montagna", "eclissi": "pugnali", "luna_cacciatore": "arco", "luna_rossa": "messe", "sete_rossa": "salasso", "ora_morti": "ossario", "ponte_vivi": "trapasso"}
+
+
+## La Via di una tecnica, per i colori del Risveglio: quelle che la Via dei Pugnali tiene dal corredo di base non ce l'hanno scritta.
+static func via_di(sk: Dictionary) -> String:
+	return String(sk.get("via", sk.get("resta", "")))
 
 
 ## Il fiato trattenuto prima del Risveglio: faville e due anelli che da ogni parte corrono verso il petto (col suono: suoni_lotta.gd).
@@ -1166,25 +1175,25 @@ func _divampa(c: Dictionary) -> void:
 
 ## Accensione del Risveglio: uno scoppio attorno al corpo nei colori della classe (niente segni a terra).
 func _risveglio_accendi(c: Dictionary) -> void:
-	var pr: Array = PALETTE_RISVEGLIO.get(c.cls, [Color.WHITE, Color.WHITE, Color.WHITE])
+	var pr: Array = PALETTE_RISVEGLIO.get(via_di(c.sk), [Color.WHITE, Color.WHITE, Color.WHITE])
 	var p: Vector3 = c.qui + Vector3(0, 1.1, 0)
 	bagliore(p, pr[0], 4.5, 0.4)
 	scintille(p, pr[1], 40, 9.0, 0.7, -3.0, 0.16)
-	match String(c.cls):
-		"lama":
-			fiamme(c.qui, pr[0], 26, 0.7, 3.2, 0.9)
-			for i in range(3):
-				_dopo(0.08 * i, taglio.bind(p, randf() * TAU, pr[1], 2.6 + 0.4 * i, TAU, 0.35, randf_range(-0.5, 0.5)))
-		"ombra":
+	match via_di(c.sk):
+		"fulmine":
+			for i in range(6):
+				var a := TAU * i / 6.0
+				_dopo(0.04 * i, ViaLama.folgore.bind(self, p + Vector3(0, 1.6, 0), Dati.suolo(c.qui.x + cos(a) * 2.8, c.qui.z + sin(a) * 2.8), 1.3, 0.3))
+		"montagna":
+			pass
+		"arco":
+			ViaArco.accendi_luna(self, c)
+		"pugnali":
 			fumo(p, pr[1], 16, 1.0, 1.2, 1.6, 0.4)
 			for i in range(4):
 				_dopo(0.06 * i, taglio_ombra.bind(p, randf() * TAU, pr[0], pr[1], 2.6, 2.6, 0.35, randf_range(-1.2, 1.2)))
-		"monaco":
-			fiamme(c.qui, pr[1], 30, 0.8, 3.6, 1.0)
-			stelle(p, pr[2], 16, 6.0, 0.8, 1.5, 0.3)
 		_:
-			stelle(p, pr[0], 28, 7.0, 1.0, 2.0, 0.34)
-			spirale(c.qui, pr[1], 1.0, 3.0, 1.0, 2.5, "stella", 0.3)
+			fiamme(c.qui, pr[0], 30, 0.8, 3.6, 1.0)
 	scuoti(0.35)
 	Tecniche.risveglio_accendi(self, c, pr)        # la figura della classe (drago, eclissi, sole, congiunzione)
 
@@ -1206,23 +1215,23 @@ func _potenziato(c: Dictionary) -> void:
 			_dopo(0.14, taglio.bind(c.qui + Vector3(0, 1.2, 0), da.r, c2, (float(c.raggio) if c.area else 3.2), (TAU if c.area else 2.6), 0.3, randf_range(0.7, 1.1)))
 			_dopo(0.14, fiamme.bind(p - Vector3(0, 0.9, 0), col, 12, 0.5, 2.2, 0.5))
 			_dopo(0.14, scintille.bind(p, c2, 22, 9.0, 0.45, -14.0, 0.13))
+		"ombra" when via_di(c.sk) == "arco":
+			# Luna del Cacciatore: il tiro esce dall'altra parte e va avanti fino a chi c'è dietro
+			var m: Dictionary = c.m
+			if not c.area and su != null:
+				var oltre := Dati.suolo(float(m.tx2), float(m.tz2)) + Vector3(0, 1.1, 0) if m.has("tx2") else p + (la - (c.qui as Vector3)).normalized() * 9.0
+				_dopo(0.12, dardo.bind(p, oltre, ViaArco.LUNA, 58.0, "freccia", Callable(), 1.7))
+				_dopo(0.12, raggio_luce.bind(p, oltre, ViaArco.LUNA, 0.30, 0.25))
+				_dopo(0.12, bagliore.bind(p, ViaArco.LUNA, 1.8, 0.16))
+			else:
+				_dopo(0.1, scintille.bind(p, ViaArco.LUNA, 26, 8.0, 0.5, -8.0, 0.15))
 		"ombra":
 			# il taglio d'eclissi: una mezzaluna bianca col bordo cremisi e un alone scuro
 			_dopo(0.16, taglio_ombra.bind(p, da.r + PI * 0.5, col, c2, 2.9, 2.8, 0.34, randf_range(-0.4, 0.4)))
 			_dopo(0.16, scintille.bind(p, c3, 12, 6.0, 0.4, -6.0, 0.11))
 			_dopo(0.16, bagliore.bind(p, col, 1.8, 0.16))
-		"monaco":
-			# la vampa del sole: scoppio di fiamme chiare e faville tutt'attorno al bersaglio
-			_dopo(0.08, fiamme.bind(p - Vector3(0, 1.0, 0), c2, 26, 2.2, 2.6, 0.6))
-			_dopo(0.08, stelle.bind(p, c3, 14, 8.0, 0.5, 0.0, 0.3))
-			_dopo(0.08, bagliore.bind(p, col, 4.0, 0.25))
-			_dopo(0.08, scuoti.bind(0.25))
-		"mistico":
-			# il secondo astro: una stella d'oro che segue la prima, con una pioggia di scintille all'arrivo
-			if su != null:
-				_dopo(0.14, proiettile.bind(c.mano + Vector3(randf_range(-0.6, 0.6), 0.8, 0), su, c3, 34.0, 0.2, stelle.bind(p, c2, 14, 6.0, 0.6, 0.5, 0.3), false))
-			else:
-				_dopo(0.14, stelle.bind(p, c2, 20, 7.0, 0.7, 0.5, 0.32))
+		"mietitore", "negromante":
+			TecnicheMorte.potenziato(self, c)
 
 
 ## Finché dura il Risveglio il corpo arde nei colori della classe: particelle agganciate a chi l'ha acceso.
@@ -1241,22 +1250,28 @@ class Temporaneo:
 
 
 func risveglio(chi: Entita, id: String, ms: float) -> void:
-	var cls := String(RISVEGLIO_DI.get(id, ""))
-	if chi == null or not PALETTE_RISVEGLIO.has(cls):
+	var via := String(RISVEGLIO_DI.get(id, ""))
+	if chi == null:
 		return
 	var vecchio := chi.get_node_or_null("risveglio")
 	if vecchio != null:
 		vecchio.name = "risveglio_vecchio"
 		vecchio.queue_free()
-	var pr: Array = PALETTE_RISVEGLIO[cls]
+	if not PALETTE_RISVEGLIO.has(via):          # (id vuoto: è finito prima del tempo, perché si è cambiata Via)
+		return
+	var pr: Array = PALETTE_RISVEGLIO[via]
 	var g := Temporaneo.new()
 	g.name = "risveglio"
 	g.resto = ms / 1000.0
 	chi.add_child(g)
 	var h := chi.alta()
-	Tecniche.emblema_risveglio(g, cls, pr, ms / 1000.0)      # il segno che resta dietro le spalle finché dura
+	Tecniche.emblema_risveglio(g, via, pr, ms / 1000.0)
+	if via == "fulmine":
+		var sc := ViaLama.Scariche.new()
+		sc.fx = self
+		g.add_child(sc)      # il segno che resta dietro le spalle finché dura
 	# lingue che salgono lungo il corpo
-	var su := Equip.particelle(g, 22, 0.42, 0.8, pr[0], pr[2], 0.85, cls == "ombra")
+	var su := Equip.particelle(g, 22, 0.42, 0.8, pr[0], pr[2], 0.85, via == "pugnali")
 	su.position = Vector3(0, 0.3, 0)
 	su.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	su.emission_sphere_radius = 0.45
@@ -1265,10 +1280,10 @@ func risveglio(chi: Entita, id: String, ms: float) -> void:
 	su.initial_velocity_min = 1.6
 	su.initial_velocity_max = 3.2
 	su.gravity = Vector3(0, 1.2, 0)
-	if cls == "monaco" or cls == "lama":
+	if via != "pugnali":
 		Equip.a_lingue(su, Vector2(0.24, 0.50), pr[0])
 	# faville (o stelle) che orbitano all'altezza del petto
-	var fa := Equip.particelle(g, 14, 0.2, 1.1, pr[1] if cls != "ombra" else pr[2], pr[0], 0.95)
+	var fa := Equip.particelle(g, 14, 0.2, 1.1, pr[1] if via != "pugnali" else pr[2], pr[0], 0.95)
 	fa.position = Vector3(0, h * 0.55, 0)
 	fa.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	fa.emission_ring_axis = Vector3.UP
@@ -1279,11 +1294,6 @@ func risveglio(chi: Entita, id: String, ms: float) -> void:
 	fa.spread = 40.0
 	fa.initial_velocity_min = 0.4
 	fa.initial_velocity_max = 1.2
-	if cls == "mistico" or cls == "monaco":
-		fa.material_override = Afflizioni.mat_stella().duplicate()
-		(fa.material_override as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		(fa.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
-		(fa.material_override as StandardMaterial3D).albedo_color = Color.WHITE
 
 
 # ------------------------------------------------------------------ Ombra: kit a generatore e scarichi
@@ -1299,6 +1309,9 @@ func _arma_di(e: Entita) -> String:
 
 func _ombra_kit(c: Dictionary) -> void:
 	var da: Entita = c.da
+	if String(c.sk.id) == "richiamo":
+		ViaArco.richiamo(self, c)
+		return
 	var arco := _arma_di(da) == "bow"
 	if c.get("pot", false):
 		if arco:
@@ -1497,6 +1510,27 @@ func _scroscio(la: Vector3, R: float, col: Color, c2: Color, quante: int, ultima
 	if ultima:
 		scuoti(0.3)
 		polvere(la, R * 0.7, 14)
+
+
+## I Marchi esplodono (Esecuzione dell'Ombra): le schegge cremisi si chiudono sul nemico una dopo l'altra, poi lo scoppio.
+## Più Marchi, più grande: n = 1..5. Niente segni a terra.
+func esplosione_marchi(su: Entita, n: int) -> void:
+	if su == null:
+		return
+	var p := su.petto()
+	var rosso := Color(1.0, 0.12, 0.3)
+	var scuro := Color(0.08, 0.02, 0.1)
+	var k := float(clampi(n, 1, 5))
+	for i in range(int(k)):
+		var a := TAU * i / k + randf() * 0.4
+		_dopo(0.035 * i, taglio_ombra.bind(p, a, rosso, scuro, 2.0 + 0.25 * k, 2.0, 0.3, randf_range(-1.3, 1.3)))
+	var t0 := 0.035 * k + 0.03
+	_dopo(t0, bagliore.bind(p, Color(1.0, 0.85, 0.9), 1.6 + 0.9 * k, 0.22))
+	_dopo(t0, bagliore.bind(p, rosso, 2.4 + 1.1 * k, 0.35))
+	_dopo(t0, scintille.bind(p, rosso, 10 + int(8 * k), 6.0 + 1.6 * k, 0.55, -9.0, 0.14))
+	_dopo(t0, fumo.bind(p - Vector3(0, 0.3, 0), scuro, 4 + int(2 * k), 0.4 + 0.15 * k, 0.9, 1.3, 0.5))
+	_dopo(t0, petali.bind(p, rosso, 4 + int(3 * k), 0.4, 0.9, -1.2, Vector2(0.08, 0.3), true, rosso))
+	_dopo(t0, scuoti.bind(0.2 + 0.1 * k))
 
 
 ## Guizzo d'ombra da un punto a un altro: una fila di sbuffi di fumo scuro e scintille viola (una copia che attraversa).
@@ -1761,26 +1795,6 @@ func _folata(c: Dictionary) -> void:
 				scintille(su.petto(), c.c2, 10, 4.0, 0.35, -8.0, 0.1))
 
 
-## Passo di Luce (Mistico): ci si scioglie in una colonna di stelle (la propria immagine resta un attimo lì, e sale) e si riappare più avanti
-## dentro un guscio di luce che si rompe.
-func _passo_luce(c: Dictionary) -> void:
-	var pp := _punti_scatto(c, false)
-	var partenza: Vector3 = pp[0]
-	var arrivo: Vector3 = pp[1]
-	var col: Color = c.colore
-	colonna(partenza, col, 0.7, 5.0, 0.6)
-	stelle(partenza + Vector3(0, 1.0, 0), c.c2, 14, 2.5, 0.9, 1.5)
-	for i in range(1, 6):
-		var p := partenza.lerp(arrivo, i / 6.0) + Vector3(0, 1.1, 0)
-		_dopo(0.025 * i, stelle.bind(p, col, 3, 0.8, 0.6, 0.3, 0.2))
-	_dopo(0.14, func() -> void:
-		Tecniche.onda(self, arrivo + Vector3(0, 0.3, 0), Vector3.UP, col, c.c2, 0.4, 2.2, 0.45, 0.04)
-		colonna(arrivo, col.lightened(0.3), 0.5, 4.0, 0.45)
-		Copia.lascia(self, c.da, col, c.c2, {"durata": 0.4, "forza": 1.5, "via": Vector3(0, 0.5, 0)})
-		stelle(arrivo + Vector3(0, 1.0, 0), c.c2, 12, 3.0, 0.8, 0.8)
-		bagliore(arrivo + Vector3(0, 1.2, 0), col, 2.4, 0.25))
-
-
 # ------------------------------------------------------------------ cavalcature e tecniche senza classe (aspetto neutro)
 func _generico(c: Dictionary) -> void:
 	var sk: Dictionary = c.sk
@@ -1921,11 +1935,3 @@ func colpo(su: Entita, critico: bool) -> void:
 
 func salita_livello(chi: Entita) -> void:
 	Salita.parti(self, chi)
-
-
-## Una botta l'ha preso in pieno: polvere e sassi sotto il piede che scivola.
-func barcolla(chi: Entita) -> void:
-	if chi == null:
-		return
-	polvere(chi.global_position + Vector3(0, 0.05, 0), 0.75, 9)
-	schegge(chi.global_position + Vector3(0, 0.1, 0), 4, 2.4)

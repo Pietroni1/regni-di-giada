@@ -14,6 +14,7 @@ import { POSTURA } from '../../shared/postura.js';
 import * as A from '../../shared/aspetto.js';
 import { PRESENTAZIONI } from '../../shared/presentazioni.js';
 import { PIANTE, componiPianta } from '../../shared/prove.js';
+import * as INC from '../../shared/incursioni.js';
 import { togliDraco } from './togli_draco.mjs';
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -254,16 +255,17 @@ function piante() {
 const gioco = {
   versione: D.DATA_VERSION,
   costanti: {
-    QB_SIZE: D.QB_SIZE, INV_SIZE: D.INV_SIZE, GCD_MS: D.GCD_MS, VIA_LEVEL: D.VIA_LEVEL,
+    PTS_MAX: D.PTS_MAX, QB_SIZE: D.QB_SIZE, INV_SIZE: D.INV_SIZE, GCD_MS: D.GCD_MS, VIA_LEVEL: D.VIA_LEVEL,
     WORLD_HALF: W.WORLD_HALF, PLAY_LIMIT: W.PLAY_LIMIT, SAFE_RADIUS: W.SAFE_RADIUS, WALL_RADIUS: W.WALL_RADIUS,
     VILLAGE_HEIGHT: W.VILLAGE_HEIGHT, CENTER: W.CENTER, DUNGEON_X: W.DUNGEON_X, MAPPE_X: M.MAPPE_X, MAPPE_REGIONE: M.MAPPE_REGIONE,
   },
-  SLANCIO: D.SLANCIO, SUPREMA: D.SUPREMA, COMBAT: D.COMBAT, SERIE: D.SERIE, SEGNI: D.SEGNI, SEGNO: D.SEGNO, LAMPI: D.LAMPI, ANIME: D.ANIME, TRAVASO: D.TRAVASO, POSTURA,
+  SLANCIO: D.SLANCIO, GIGANTI: D.GIGANTI, SUPREMA: D.SUPREMA, COMBAT: D.COMBAT, SERIE: D.SERIE, MANO: D.MANO, LAMPI: D.LAMPI, ANIME: D.ANIME, TRAVASO: D.TRAVASO, POSTURA,
   WEAPON_TYPES: D.WEAPON_TYPES, RESOURCES: D.RESOURCES, CLASSES: D.CLASSES, VIE: D.VIE, BUFFS: D.BUFFS,
   SKILLS: D.SKILLS, ITEMS: D.ITEMS, RARITIES: D.RARITIES, MOBS: D.MOBS, NPC_ROLES: D.NPC_ROLES,
   EQUIP_NAMES: D.EQUIP_NAMES, STAT_NAMES: D.STAT_NAMES, STAT_DESC: D.STAT_DESC, BONUS_STATS: D.BONUS_STATS, SHOPS: D.SHOPS, UPGRADE: D.UPGRADE,
   DUNGEON: D.DUNGEON, AFFIXES: D.AFFIXES, MOUNT_SKILLS: D.MOUNT_SKILLS,
   PIANTE: piante(),
+  INCURSIONI: INC.INCURSIONI, INCURSIONE: { liv: INC.LIV_INCURSIONE, max: INC.MAX_INCURSIONE, sangue: INC.SANGUE.desc },          // gli scontri coi tre Esattori (shared/incursioni.js)
   PROVE: D.PROVE, BOSS_MONDO: D.BOSS_MONDO, TITOLI: D.TITOLI, IMPRESE: D.IMPRESE,   // livello alto (shared/altolivello.js)
   HORSE: { minLevel: D.HORSE.minLevel, price: D.HORSE.price, maxLevel: D.HORSE.maxLevel, names: D.HORSE.names, trainPct: D.HORSE.trainPct,
     need: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.need(l)), trainCost: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.trainCost(l)) },

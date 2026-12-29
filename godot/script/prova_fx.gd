@@ -5,18 +5,17 @@ extends Node3D
 ##         --t=0.12,0.3,0.6 --cartella=/percorso [--l=20] [--ris=1] [--pot=1] [--bersagli=5] [--dist=6] [--sesso=f]
 ##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1] [--io=1 --lontano=7] [--dura=3]
 ## `--antico=1|2 --x=4000 --z=4032`: nella Cripta nello stile antico (antico.gd), al posto del prato; le coordinate devono cadere dove il terreno è a zero.
+## `--segni=statica:1` (o frecce:4, filo:1, maturo:1) mette ai bersagli i segni delle Vie, `--pietre=5` le pietre a chi gioca.
+## `unico@sipario` (o prestito, riso, pianto, rintocco, campana_muta, pennello, schizzo, registro, mai_scritto): il potere di un pezzo unico; `--elmo=volto_omote` il copricapo di chi gioca.
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
 ## `--film=1` con `--write-movie` non scatta foto: lancia e aspetta. Le foto si chiamano <id>_<millisecondi>.png.
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
-## I segni (segni.gd, scoppi.gd), col tipo (taglio statica crepa marchio brace seme stella petalo): `segni@tipo@quanti` addosso ai fantocci; `boato@tipo@quanti` il finale li fa esplodere e corre
-## dall'uno all'altro; `morto@tipo@quanti` il primo cade e scoppia; `ali@tipo` il lampo acceso ai lati di chi gioca (con --io=1).
-## `anima@id`: il potere di un'arma leggendaria (anime.gd), coi messaggi che manderebbe il server; `anima@id@secondi` lo guarda cominciando più tardi (per quelli che crescono).
 ## `bottino@spada_45.3.2+ginseng_g.0`: oggetti a terra (id.rarità.potenziamento), in file da `--colonne` a `--passo` metri. Con `--salta=1` balzano fuori dal bersaglio, con `--presi=2.5` dopo quei
 ## secondi li raccoglie chi gioca; senza, restano soli sull'erba e le figure si tolgono.
 ## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
 
 const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
-		"monaco": ["bende", "artigli", "guanti_tigre", "guanti_sole"], "mistico": ["bastone_salice", "bastone_luna", "bastone_anello", "bastone_nubi"]}
+		"mietitore": ["falce_fienaia", "falce_becchino", "falce_corvo", "falce_eclissi"], "negromante": ["bastone_salice", "bastone_pruno", "bastone_cielo", "bastone_nubi"]}
 
 var ents := {}              # come in Gioco: gli effetti cercano qui i nemici vicini
 var fx: Effetti
@@ -74,7 +73,7 @@ func _ready() -> void:
 	if _arg.has("arma"):
 		arma = String(_arg.arma)
 	_io = Entita.da_info({"id": 1, "k": "p", "n": "", "x": x0, "z": z0 - dist * 0.5, "r": 0.0, "cls": classe, "sx": String(_arg.get("sesso", "m")),
-			"kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": arma, "b": "armatura_nubi" if grado >= 4 else "corazza_lamelle"}, true)
+			"kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": arma, "b": "armatura_nubi" if grado >= 4 else "corazza_lamelle", "h": _arg.get("elmo")}, true)
 	add_child(_io)
 	if _arg.has("sella"):
 		_io.in_sella(int(_arg.sella))             # --sella=20: le tecniche a cavallo, sul destriero di quel livello
@@ -85,7 +84,7 @@ func _ready() -> void:
 		if i > 0:
 			var a := TAU * (i - 1) / maxf(1.0, quanti - 1.0) + 0.4
 			off = Vector3(cos(a), 0, sin(a)) * 3.0
-		var b := Entita.da_info({"id": 10 + i, "k": "m", "ty": String(_arg.get("mostro", "fantoccio")), "n": "", "x": x0 + off.x, "z": z0 + dist * 0.5 + off.z, "r": PI, "lvl": 30, "hp": 100, "mhp": 100})
+		var b := Entita.da_info({"id": 10 + i, "k": "m", "ty": _mostro(i), "n": "", "x": x0 + off.x, "z": z0 + dist * 0.5 + off.z, "r": PI, "lvl": 30, "hp": 100, "mhp": 100})
 		add_child(b)
 		ents[10 + i] = b
 		_bersagli.append(b)
@@ -110,8 +109,35 @@ func _ready() -> void:
 	_regia.call_deferred()
 
 
+## --mostro=lanterna_cripta,sentinella_cripta: uno per bersaglio, l'ultimo per tutti gli altri.
+func _mostro(i: int) -> String:
+	var l := String(_arg.get("mostro", "fantoccio")).split(",")
+	return l[mini(i, l.size() - 1)]
+
+
+## Quello che Legame chiede al gioco (qui il gioco non c'è).
+var lanci_nemici := {}
+func ora() -> float:
+	return float(Time.get_ticks_msec())
+
+
 func _regia() -> void:
 	await get_tree().create_timer(0.7).timeout
+	if _arg.has("legame"):                     # --legame=velo|mantice|riaccende: il primo bersaglio tiene insieme gli altri (legame.gd)
+		Legame.metti(self, _bersagli[0], String(_arg.legame), _bersagli.slice(1), 1e9)
+		await get_tree().create_timer(0.8).timeout
+	if _arg.has("segni"):
+		for b: Entita in _bersagli:                # quello che le Vie lasciano addosso: --segni=statica:1 | frecce:4 | filo:1 | maturo:1
+			if String(_arg.segni).begins_with("maturo"):
+				b.hp = 20.0
+				SegniVia.maturi(ents, _io, 30.0)
+			else:
+				SegniVia.metti(fx, _io, b, String(_arg.segni).get_slice(":", 0), int(String(_arg.segni).get_slice(":", 1)), 60000.0)
+	if _arg.has("servi"):                      # --servi=5: l'esercito dell'Ossario; le Fauci lo fanno scoppiare
+		Servi.messaggio(fx, _io, {"su": range(1, int(_arg.servi) + 1)})
+		await get_tree().create_timer(1.6).timeout
+	if _arg.has("pietre"):
+		ViaLama.Pietre.di_quante(_io, int(_arg.pietre))
 	var cartella := String(_arg.get("cartella", "user://"))
 	var tempi: Array = []
 	for t in String(_arg.get("t", "0.15,0.4")).split(","):
@@ -125,11 +151,8 @@ func _regia() -> void:
 		if id == "bottino":
 			await _bottino(voce, tempi, cartella)
 			continue
-		if id == "anima":
-			await _anima(voce, tempi, cartella)
-			continue
-		if id in ["segni", "boato", "morto", "ali"]:
-			await _segni(voce, id, voce.get_slice("@", 1), int(voce.get_slice("@", 2)) if voce.count("@") > 1 else 5, tempi, cartella)
+		if id == "unico":
+			await _unico(voce.get_slice("@", 1), tempi, cartella)
 			continue
 		if id in ["talismani", "onda", "livello"]:
 			await _mattone(id, float(voce.get_slice("@", 1)) if voce.contains("@") else 2.4, tempi, cartella)
@@ -192,59 +215,6 @@ func _regia() -> void:
 	get_tree().quit()
 
 
-## Quello che serve ad AliLampo di chi gioca.
-class Finto:
-	var me: Entita
-	var cam: Camera3D
-	var fx: Effetti
-
-
-## I segni senza partita: si posano, poi succede quello che si chiede. I tempi delle foto contano da lì.
-func _segni(voce: String, che: String, tipo: String, quanti: int, tempi: Array, cartella: String) -> void:
-	var ali: AliLampo = null
-	if che == "ali":
-		var g := Finto.new()
-		g.me = _io
-		g.cam = _cam
-		g.fx = fx
-		ali = AliLampo.new()
-		ali.gioco = g
-		add_child(ali)
-		ali.accendi(true, tipo)
-	else:
-		for b: Entita in _bersagli:
-			b.segni(1, tipo, quanti, 20000.0, true)
-		if che != "segni":
-			await get_tree().create_timer(0.7).timeout
-			if che == "boato":
-				var prima: Entita = null
-				for i in range(_bersagli.size()):
-					var b: Entita = _bersagli[i]
-					fx._dopo(0.085 * i, func() -> void:
-						if prima != null:
-							Scoppi.salto(fx, tipo, prima.petto(), b.petto())
-						b.segni(1, tipo, 0, 0.0, true)
-						Scoppi.boato(fx, tipo, b.petto(), b.global_position, quanti, b.raggio, false))
-					prima = b
-			else:
-				var m: Entita = _bersagli[0]
-				m.spinta = Vector3(0.6, 0, 2.0)
-				m.morto = true
-				m.cadi()
-				fx._dopo(0.17, Scoppi.morto.bind(fx, tipo, m.global_position, m.alta(), quanti, 4.5))
-	var passato := 0.0
-	for t: float in tempi:
-		await get_tree().create_timer(maxf(0.01, t - passato)).timeout
-		passato = t
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, voce.replace("@", "-"), int(round(t * 1000.0))])
-	await get_tree().create_timer(1.2).timeout
-	for b: Entita in _bersagli:
-		b.segni(1, tipo, 0, 0.0, true)
-	if ali != null:
-		ali.queue_free()
-
-
 ## Un mattone solo degli effetti, attorno a chi gioca: per guardarlo da vicino.
 func _mattone(id: String, raggio: float, tempi: Array, cartella: String) -> void:
 	var tinta := Color(String(_arg.get("tinta", "ffd070")))
@@ -259,6 +229,24 @@ func _mattone(id: String, raggio: float, tempi: Array, cartella: String) -> void
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, id, int(round(t * 1000.0))])
 	await get_tree().create_timer(1.2).timeout
+
+
+## Il potere di un pezzo unico, col messaggio che manderebbe il server.
+func _unico(u: String, tempi: Array, cartella: String) -> void:
+	var b: Entita = _bersagli[0]
+	var addosso := u in ["rintocco", "campana_muta", "mai_scritto"]
+	var m := {"u": u, "x": _io.x if addosso else b.x, "z": _io.z if addosso else b.z, "m": 6.0 if addosso else 5.0, "ms": 9000, "n": int(_arg.get("n", "1"))}
+	if u in ["riso", "pianto"]:
+		m["u"] = "due_facce"
+		m["a"] = u
+	UniciFx.potere(fx, m, _io, b)
+	var prima := 0.0
+	for t: float in tempi:
+		await get_tree().create_timer(maxf(0.001, t - prima)).timeout
+		prima = t
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [cartella, u, int(round(t * 1000.0))])
+	await get_tree().create_timer(1.6).timeout
 
 
 func _bottino(voce: String, tempi: Array, cartella: String) -> void:
@@ -326,149 +314,6 @@ func _avviso(voce: String, tempi: Array, cartella: String) -> void:
 
 
 ## Uno scatto come lo manda il server: chi scatta arriva davanti al bersaglio (alle spalle, se ci si infila l'Ombra), o dieci metri più avanti.
-## Il potere di un'arma leggendaria: gli stessi messaggi del server (server/anime.js), agli stessi tempi. `voce`: anima@id[@da quando si guarda].
-func _anima(voce: String, tempi: Array, cartella: String) -> void:
-	var id := voce.get_slice("@", 1)
-	var A: Dictionary = Dati.gioco.ANIME.get(id, {})
-	if A.is_empty():
-		print("anima sconosciuta: ", id)
-		return
-	var su: Entita = _bersagli[0]
-	var altri: Array = _bersagli.slice(1)
-	var qui := Vector2(_io.x, _io.z)
-	var li := Vector2(su.x, su.z)
-	var verso := (li - qui).normalized()
-	var manda := func(quando: float, m: Dictionary) -> void:
-		m["s"] = _io.id
-		m["a"] = id
-		get_tree().create_timer(maxf(0.001, quando)).timeout.connect(func() -> void: Anime.succede(fx, m))
-	var tec := func(quando: float, sk: String) -> void:          # il gesto e l'effetto della tecnica che lo fa partire
-		get_tree().create_timer(maxf(0.001, quando)).timeout.connect(func() -> void:
-			_io.guarda(su)
-			_io.corpo.tecnica(sk, true)
-			_lancia((Dati.SKILLS[sk] as Dictionary).duplicate(), su, {"sk": sk, "l": int(_arg.get("l", "10")), "x": li.x, "z": li.y}, 0))
-	var uno := {"d": su.id, "x": li.x, "z": li.y}
-	match id:
-		"passatuono":
-			var a := li + verso * 4.0
-			var m := {"fx": qui.x, "fz": qui.y, "tx": a.x, "tz": a.y}
-			_io.x = a.x
-			_io.z = a.y
-			fx.scatto(_io, Dati.SKILLS.carica, m, 0.0)
-			manda.call(0.0, {"x": qui.x, "z": qui.y, "x2": a.x, "z2": a.y, "su": _bersagli.map(func(e: Entita) -> int: return e.id), "ms": A.fra})
-		"chiodo":
-			tec.call(0.0, "lama_tuono")
-			manda.call(0.0, uno.merged({"f": "pianta", "ms": 7000}))
-			for i in range(5):
-				tec.call(1.4 + i, "squarcio")
-				manda.call(1.4 + i, {"f": "saetta", "x": li.x, "z": li.y, "su": _bersagli.slice(0, 3).map(func(e: Entita) -> int: return e.id), "ms": 340})
-		"frana":
-			tec.call(0.0, "martello_monte")
-			manda.call(0.0, uno.merged({"r": A.raggio, "ms": A.fra}))
-		"monte":
-			tec.call(0.0, "radici_monte")
-			manda.call(0.1, {"f": "sorge", "n": 6, "ms": 9000})
-			for i in range(3):
-				manda.call(2.2 + 0.8 * i, {"f": "parte", "d": (_bersagli[i % _bersagli.size()] as Entita).id, "n": 5 - i, "dopo": 0, "ms": 420})
-		"mezzanotte":
-			var a := li + verso * (su.raggio + 1.1)
-			_io.x = a.x
-			_io.z = a.y
-			fx.scatto(_io, Dati.SKILLS.passo_ombra, {"fx": qui.x, "fz": qui.y, "tx": a.x, "tz": a.y, "tp": 1}, 0.0)
-			manda.call(0.0, {"f": "resta", "x": qui.x, "z": qui.y, "d": su.id, "ms": 6000})
-			for i in range(5):
-				tec.call(0.7 + i, "colpo_rapido")
-				manda.call(0.7 + i, {"f": "colpo", "d": su.id, "sk": "colpo_rapido", "ms": A.fra + 260})
-		"serpi":
-			tec.call(0.0, "taglio_finale")
-			manda.call(0.0, {"x": li.x, "z": li.y, "su": (altri.slice(0, 3) if not altri.is_empty() else [su, su]).map(func(e: Entita) -> Array: return [e.id, 700 + 90 * (e.id % 5) + int(Vector2(e.x, e.z).distance_to(li) * 100.0)])})
-		"airone":
-			var f := li + verso * 10.0
-			tec.call(0.0, "freccia_perforante")
-			var vola := 300.0 + qui.distance_to(f) * 14.0
-			manda.call(0.0, {"x": qui.x, "z": qui.y, "x2": f.x, "z2": f.y, "d": su.id, "vola": vola, "ms": vola + A.fra})
-		"autunno":
-			tec.call(0.0, "pioggia_frecce")
-			manda.call(0.0, {"f": "restano", "x": li.x, "z": li.y, "r": Dati.SKILLS.pioggia_frecce.radius, "n": 12, "ms": 11000})
-			var c: Entita = altri[0] if not altri.is_empty() else su
-			manda.call(3.0, {"f": "chiama", "d": c.id, "x": li.x, "z": li.y, "r": Dati.SKILLS.pioggia_frecce.radius, "n": 12, "ms": 620})
-		"gru":
-			tec.call(0.0, "calcio_gru")
-			manda.call(0.0, {"su": _bersagli.slice(0, 2).map(func(e: Entita) -> Array: return [e.id, 620 + 110 * (e.id % 2) + int(Vector2(e.x, e.z).distance_to(qui) * 58.0)])})
-		"centounesimo":
-			var a := li - verso
-			var b := li + verso * 9.0
-			tec.call(0.0, "raffica")
-			manda.call(0.0, {"x": a.x, "z": a.y, "x2": b.x, "z2": b.y, "d": su.id, "ms": A.fra})
-		"fornace":
-			tec.call(0.0, "pelle_bronzo")
-			manda.call(0.0, {"f": "accende", "ms": 10000})
-			for i in range(10):
-				manda.call(0.7 + 0.25 * i, {"f": "caldo", "n": i + 1})
-			manda.call(4.0, {"f": "scoppia", "n": 10, "r": A.raggio, "ms": 160})
-		"fiore":
-			tec.call(0.0, "vortice_interiore")
-			manda.call(0.0, uno.merged({"f": "sboccia", "r": A.raggio, "ms": 6000}))
-		"sasso":
-			tec.call(0.0, "dardo_luce")
-			var l: Array = []
-			var ms := 430.0
-			var da := su
-			for e: Entita in altri.slice(0, 4):
-				ms += A.ogni + Vector2(e.x - da.x, e.z - da.z).length() * 12.0
-				l.append([e.id, ms])
-				da = e
-			manda.call(0.0, {"d": su.id, "su": l if not l.is_empty() else [[su.id, 640]]})
-		"luna":
-			tec.call(0.0, "sfera_celeste")
-			for i in range(3):
-				manda.call(1.6 * i, {"f": "sorge", "d": su.id, "fase": i + 1, "ms": 7000})
-			for i in range(6):
-				manda.call(1.1 + 1.1 * i, {"f": "luce", "x": li.x, "z": li.y, "r": A.raggio})
-		"ultima":
-			for i in range(3):
-				tec.call(2.4 * i, "giudizio_cielo")
-				manda.call(2.4 * i, {"d": su.id, "era": i, "peso": i + 1, "ms": A.fra})
-		"ciliegio":
-			tec.call(0.0, "tocco_curativo")
-			manda.call(0.1, {"f": "fiorisce", "d": _io.id, "ms": 7000})
-			for i in range(3):
-				manda.call(1.8 + 0.9 * i, {"f": "petalo", "d": su.id, "da": _io.id})
-		"specchio":
-			tec.call(0.0, "scudo_giada")
-			manda.call(0.2, {"f": "chiude", "d": _io.id})
-			manda.call(3.0, {"f": "rompe", "d": _io.id, "x": qui.x, "z": qui.y, "r": A.raggio, "ms": 140})
-	var prima := 0.0
-	var parte := float(voce.get_slice("@", 2)) if voce.count("@") > 1 else 0.0
-	for t: float in tempi:
-		await _attendi(maxf(0.001, parte + t - prima))
-		prima = parte + t
-		var nome := "%s/%s_%04d.png" % [cartella, id, int(round((parte + t) * 1000.0))]
-		get_viewport().get_texture().get_image().save_png(nome)
-		print("foto: ", nome)
-	Anime.spegni(_io.id)
-	RenderingServer.render_loop_enabled = false
-	await get_tree().create_timer(4.0).timeout
-	RenderingServer.render_loop_enabled = true
-	_io.x = qui.x
-	_io.z = qui.y
-	_io.guarda(su)
-
-
-## Aspetta senza disegnare, e riaccende il disegno per gli ultimi fotogrammi: senza scheda video disegnare è quasi tutto il tempo che ci si mette.
-## Vale solo con --fixed-fps, e finché le particelle sono quelle calcolate dal processore (CPUParticles3D).
-func _attendi(sec: float) -> void:
-	var ultimi := 5.0 / Engine.get_frames_per_second() if Engine.get_frames_per_second() > 1.0 else 0.17
-	ultimi = clampf(ultimi, 0.05, 0.17)
-	if sec > ultimi + 0.05:
-		RenderingServer.render_loop_enabled = false
-		await get_tree().create_timer(sec - ultimi).timeout
-		RenderingServer.render_loop_enabled = true
-		sec = ultimi
-	await get_tree().create_timer(sec).timeout
-	await RenderingServer.frame_post_draw
-
-
 func _corri(sk: Dictionary, su: Entita, m: Dictionary, aspetta: float) -> void:
 	var qui := Vector2(_io.x, _io.z)
 	var verso := (Vector2(su.x, su.z) - qui).normalized() if su != null and su != _io else Vector2(sin(_io.r), cos(_io.r))
@@ -487,6 +332,8 @@ func _corri(sk: Dictionary, su: Entita, m: Dictionary, aspetta: float) -> void:
 func _lancia(sk: Dictionary, su: Entita, m: Dictionary, onda: int) -> void:
 	if onda == 0:
 		fx.tecnica(sk, _io, su, m)
+		if _arg.has("servi") and String(sk.id) == "fauci_tomba":
+			Servi.messaggio(fx, _io, {"giu": range(1, int(_arg.servi) + 1)}, su)
 	else:
 		var m2 := m.duplicate()
 		m2["w"] = onda

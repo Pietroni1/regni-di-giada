@@ -2,7 +2,6 @@ class_name Fucina
 extends Finestra
 ## La fucina: il pezzo sull'incudine, quanto diventerebbe forte, quante probabilità ci sono, che cosa costa e che cosa si
 ## rischia. Il pezzo si lascia cadere qui dalla borsa, o lo si sceglie lì con un clic.
-## Sotto, se sull'incudine c'è un'arma leggendaria, il travaso: l'anima di un'altra passa a questa (server/anime.js, onTravaso).
 
 var gioco
 var fin                                       # Finestre
@@ -24,12 +23,6 @@ var _pieno: VBoxContainer
 var _firma := ""
 var _lampo := 0.0
 var _lampo_c := Color.WHITE
-var _travaso: PanelContainer
-var _altra: Casella                           # l'arma che si scioglie
-var _altra_i := -1
-var _detta: Label
-var _prezzo: HBoxContainer
-var _travasa: Button
 
 
 func _init() -> void:
@@ -80,7 +73,6 @@ func costruisci() -> void:
 	_batti.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_batti.custom_minimum_size.x = 230
 	_pieno.add_child(_batti)
-	_fai_travaso()
 	_esito = Stile.scritta("", 19, Stile.ORO_CHIARO, true)
 	_esito.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_esito.visible = false
@@ -94,80 +86,8 @@ func costruisci() -> void:
 	set_process(false)
 
 
-## L'anima di un'altra arma in questa: si lascia cadere accanto, si legge che cosa cambia, si paga.
-func _fai_travaso() -> void:
-	_travaso = PanelContainer.new()
-	_travaso.theme_type_variation = "Riquadro"
-	_travaso.visible = false
-	corpo.add_child(_travaso)
-	var v := Stile.colonna(7)
-	_travaso.add_child(v)
-	v.add_child(Stile.scritta("Travasa un'anima", 19, IconeOggetti.colore_rarita(4).lerp(Color.WHITE, 0.25)))
-	var h := Stile.riga(12)
-	v.add_child(h)
-	_altra = Incudine.new(60.0)
-	_altra.spazio = "weapon"
-	_altra.tooltip_text = "Lascia cadere qui l'arma leggendaria da cui prendere l'anima"
-	_altra.finestre = self
-	_altra.destro.connect(func(_i: int) -> void:
-		_altra_i = -1
-		_firma = ""
-		aggiorna())
-	h.add_child(_altra)
-	_detta = Stile.testo("", 16, Stile.TESTO_2)
-	_detta.custom_minimum_size.x = 340
-	_detta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(_detta)
-	_prezzo = Stile.riga(20)
-	v.add_child(_prezzo)
-	_travasa = Pezzi.sicuro("Travasa", "Piccolo", "L'altra si scioglie: davvero?", func() -> void:
-		if fin.scelta >= 0 and _altra_i >= 0:
-			Rete.manda({"t": "travaso", "npc": png, "i": fin.scelta, "da": _altra_i}))
-	_travasa.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(_travasa)
-
-
-## Quella da cui si può prendere: leggendaria, con un'anima, dello stesso tipo, e non la stessa.
-func _donatrice(i: int, s) -> bool:
-	var q = fin.oggetto(i)
-	return i != fin.scelta and not Anime.di(q).is_empty() and String(Oggetti.dati(q).get("wt", "")) == String(Oggetti.dati(s).get("wt", "-"))
-
-
-func _aggiorna_travaso(s) -> void:
-	_travaso.visible = s is Dictionary and Oggetti.tipo(s) == "weapon" and int(s.get("r", 0)) >= 4
-	if not _travaso.visible:
-		_altra_i = -1
-		return
-	if _altra_i >= 0 and not _donatrice(_altra_i, s):
-		_altra_i = -1
-	var q = fin.oggetto(_altra_i) if _altra_i >= 0 else null
-	_altra.imposta(q)
-	var sua := Anime.di(s)
-	Finestre.svuota(_prezzo)
-	_travasa.disabled = true
-	if q == null:
-		_detta.text = ("Adesso è %s. " % sua.nome if not sua.is_empty() else "") + "Lascia cadere qui un'altra arma leggendaria dello stesso tipo: la sua anima passa a questa, e lei si scioglie. Le gemme tornano in borsa."
-		return
-	var a := Anime.di(q)
-	_detta.text = "%s diventa %s. %s%s" % [String(Oggetti.dati(s).name), a.nome, "%s va perduta. " % sua.nome if not sua.is_empty() else "", Anime.a_chi(a, gioco)]
-	var T: Dictionary = Dati.gioco.TRAVASO          # la formula di `costoTravaso` (shared/anime.js)
-	var liv := int(Oggetti.dati(s).get("lvl", 1))
-	var costo := roundi(float(T.tael) * liv * liv / 100.0) * 100
-	var essenze := 2 if liv >= int(T.due) else 1 if liv >= int(T.una) else 0
-	var ho := _quanti(String(T.mat))
-	var ricco := int(gioco.io.get("tael", 0)) >= costo
-	_prezzo.add_child(Stile.una_riga("Serve:", 17, Stile.TESTO_2))
-	var t := Pezzi.Tael.new(costo, 19)
-	t.metti(costo, ricco)
-	_prezzo.add_child(t)
-	if essenze > 0:
-		_prezzo.add_child(Stile.una_riga("%s  %d / %d" % [String(Dati.ITEMS[T.mat].name), ho, essenze], 17, Stile.TESTO if ho >= essenze else Oggetti.PEGGIO))
-	_travasa.disabled = not ricco or ho < essenze
-
-
 func mostra(m: Dictionary) -> void:
 	png = int(m.npc)
-	_altra_i = -1
 	_esito.visible = false
 	_firma = ""
 	if fin.scelta >= 0 and not Oggetti.da_indossare(fin.oggetto(fin.scelta)):
@@ -182,21 +102,12 @@ func batti(con_sigillo: bool) -> void:
 	Rete.manda({"t": "up", "npc": png, "i": fin.scelta, "seal": con_sigillo})
 
 
-## Qualcosa è stato lasciato cadere sull'incudine, o accanto.
-func rilascia(d: Dictionary, su: Casella) -> void:
+## Qualcosa è stato lasciato cadere sull'incudine.
+func rilascia(d: Dictionary, _su: Casella) -> void:
 	if String(d.get("eq", "")) != "" or d.has("da"):
 		gioco.hud.avvisa("Il fabbro lavora solo sui pezzi che hai nella borsa", true)
 		return
 	var s = fin.oggetto(int(d.i))
-	if su == _altra:
-		if not _donatrice(int(d.i), fin.oggetto(fin.scelta)):
-			gioco.hud.avvisa("Serve un'altra arma leggendaria, dello stesso tipo", true)
-			return
-		_altra_i = int(d.i)
-		Suoni.suona("ui_scelta")
-		_firma = ""
-		aggiorna()
-		return
 	if not Oggetti.da_indossare(s):
 		gioco.hud.avvisa("Il fabbro lavora solo armi e armature", true)
 		return
@@ -209,10 +120,7 @@ func rilascia(d: Dictionary, su: Casella) -> void:
 ## Il fabbro ha finito.
 func esito(m: Dictionary) -> void:
 	var nome := String(m.get("name", ""))
-	if int(m.get("travaso", 0)) == 1:
-		_altra_i = -1
-		_scrivi_esito("L'anima è passata: %s adesso è %s" % [nome, String(Anime.di(m).get("nome", ""))], IconeOggetti.colore_rarita(4).lerp(Color.WHITE, 0.2))
-	elif int(m.get("salvaged", 0)) == 1:
+	if int(m.get("salvaged", 0)) == 1:
 		_scrivi_esito("%s smontato: %s" % [nome, ", ".join(PackedStringArray(m.get("got", [])))], Stile.TESTO)
 	elif m.get("destroyed", false):
 		_scrivi_esito("Fallito: %s è andato distrutto" % nome, Oggetti.PEGGIO)
@@ -266,7 +174,7 @@ func aggiorna() -> void:
 	var s = fin.oggetto(fin.scelta)
 	if not Oggetti.da_indossare(s):
 		s = null
-	var firma := JSON.stringify([s, _altra_i, fin.oggetto(_altra_i) if _altra_i >= 0 else null, gioco.io.get("tael"), sigillo, _quanti("sigillo_fabbro"), _quanti("minerale_ferro"), _quanti("frammento_obelisco"), _quanti("essenza_celeste")])
+	var firma := JSON.stringify([s, gioco.io.get("tael"), sigillo, _quanti("sigillo_fabbro"), _quanti("minerale_ferro"), _quanti("frammento_obelisco"), _quanti("essenza_celeste")])
 	if firma == _firma:
 		return
 	_firma = firma
@@ -277,12 +185,11 @@ func aggiorna() -> void:
 	_valori.visible = s != null
 	_pieno.visible = s != null
 	_smonta.disabled = s == null
-	_aggiorna_travaso(s)
 	if s == null:
 		return
 	var U: Dictionary = Dati.gioco.UPGRADE
 	var su := int(s.get("up", 0))
-	_nome.text = String(Anime.di(s).get("nome", Oggetti.dati(s).name))
+	_nome.text = String(Oggetti.dati(s).name)
 	_nome.add_theme_color_override("font_color", Oggetti.colore(s).lerp(Color.WHITE, 0.18))
 	if su >= int(U.max):
 		_salto.text = "+%d" % su

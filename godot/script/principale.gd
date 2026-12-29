@@ -63,6 +63,9 @@ func _ready() -> void:
 		add_child(AlPasso.new(int(_arg.passo)))          # filmati: il server avanza un fotogramma alla volta, insieme al disegno
 	if _arg.has("cieco"):
 		RenderingServer.render_loop_enabled = false          # prove senza scheda video: non si disegna niente finché il copione non dice «vedi»
+	if _arg.has("antico"):
+		Antico.modo = int(_arg.antico)          # prove: --antico=0 com'era prima, 1 lo stile antico, 2 com'era nel 1997
+	Antico.traduci_tutti(Antico.acceso())
 	accesso = Accesso.new()
 	add_child(accesso)
 	accesso.accedi.connect(_accedi)
@@ -736,51 +739,6 @@ func _passo_del_giro(cosa: String, resto: String) -> bool:
 	return true
 
 
-## Copione `tieni id secondi`: la tecnica si ripete come col tasto tenuto premuto (combattimento.gd), senza mai perdere un colpo.
-func _tieni(sid: String, secondi: float) -> void:
-	var fino: float = gioco.ora() + secondi * 1000.0
-	while gioco != null and gioco.ora() < fino:
-		if gioco.combattimento.in_coda == "" and gioco.gcd_fine - gioco.ora() < 320.0:
-			gioco.usa_tecnica(sid, true)
-		await get_tree().process_frame
-
-
-## Copione `combatti secondi`: gioca da sé, come farebbe chi ha preso la mano: segna, scarica quando è ora, prende i lampi, passa al nemico più vicino. Per i filmati.
-func _combatti(secondi: float, fermo := false) -> void:
-	var fino: float = gioco.ora() + secondi * 1000.0
-	var via := String(gioco.io.get("via", ""))
-	var T: Array = {"fulmine": ["squarcio", "fendente", "lama_tuono"], "montagna": ["squarcio", "fendente", "martello_monte"], "pugnali": ["colpo_rapido", "ventaglio", "taglio_finale"], "arco": ["colpo_rapido", "ventaglio", "freccia_perforante"],
-			"ferro": ["pugno_ferro", "calcio_gru", "raffica"], "loto": ["pugno_ferro", "calcio_gru", "vortice_interiore"], "tempesta": ["dardo_luce", "sfera_celeste", "giudizio_cielo"], "benedizione": ["dardo_luce", "sfera_celeste", "tocco_curativo"]}.get(via, [])
-	while gioco != null and gioco.ora() < fino and T.size() == 3:
-		await get_tree().process_frame
-		if gioco.me == null or gioco.me.morto or gioco.combattimento.in_coda != "" or gioco.gcd_fine - gioco.ora() > 320.0 or not gioco.lancio.is_empty():
-			continue
-		if not gioco.ostile(gioco.bersaglio):
-			gioco.bersaglio = gioco.ostile_vicino()
-		var b: Entita = gioco.bersaglio
-		if b == null:
-			continue
-		if fermo and Vector2(b.x - gioco.me.x, b.z - gioco.me.z).length() - b.raggio > float(gioco.io.get("range", 2.6)) + 1.2:
-			gioco.bersaglio = null                     # troppo lontano: ci pensa quando arriva
-			continue
-		var vicini := 0
-		for e: Entita in gioco.ents.values():
-			if e.tipo == "m" and gioco.ostile(e) and Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() - e.raggio < 4.4:
-				vicini += 1
-		var c: Combattimento = gioco.combattimento
-		var sua := String(Anime.impugnata(gioco).get("tec", ""))          # la tecnica che l'arma leggendaria cambia, appena è pronta
-		if sua != "" and not sua in T and float(gioco.ricariche.get(sua, {}).get("fine", 0.0)) <= gioco.ora() and gioco.costo(Dati.SKILLS[sua]) <= float(gioco.io.get("res", 0)):
-			gioco.usa_tecnica(sua, true)
-			await get_tree().create_timer(0.35).timeout
-			continue
-		var fin: Dictionary = Dati.SKILLS[T[2]]
-		var pago: bool = gioco.costo(fin) <= float(gioco.io.get("res", 0))
-		if pago and (c.accende(fin) or c.segni_di(b) >= (3 if vicini >= 3 else 5)):
-			gioco.usa_tecnica(T[2], true)
-		else:
-			gioco.usa_tecnica(T[1] if vicini >= 3 else T[0], true)
-
-
 ## Copione: chi fa i disegni. Per famiglia (la classe con uno script più vicina e il nome della parte): quanti oggetti, quante superfici disegnate, quante di quelle
 ## fanno ombra entro la distanza delle ombre, quanti triangoli a pieno dettaglio. Conta quello che è nel cono della telecamera e dentro la sua distanza di vista
 ## (per l'ombra, anche quello che sta alle spalle): una stima per difetto, ma i rapporti fra le famiglie sono quelli veri.
@@ -955,12 +913,8 @@ func _voce_del_copione(v: String) -> void:
 		"nastro":      # nastro nome … nastro: quello che si sente fra i due, in nome.wav nella cartella delle foto (vale anche con CIECO=1)
 			Suoni.registra(String(_arg.get("foto", ".")).path_join(p[1] + ".wav") if p.size() > 1 else "")
 		"tecnica": gioco.usa_tecnica(p[1])
-		"tecniche": gioco.racconta = p.size() < 2 or p[1] != "0"          # nel registro, una per riga, le tecniche di chi gioca: quando, quanti segni, Slancio, lampo, a vuoto
-		"tieni": await _tieni(p[1], float(p[2]) if p.size() > 2 else 3.0)          # tieni id [secondi]: come col tasto tenuto premuto
-		"combatti": await _combatti(float(p[1]) if p.size() > 1 else 6.0, "fermo" in p)          # combatti [secondi] [fermo]: combatte da sé, coi segni, il finale e i lampi; `fermo` aspetta chi arriva invece di corrergli incontro
-		"combatti_via": _combatti(float(p[1]) if p.size() > 1 else 6.0, "fermo" in p)                    # … senza fermare il copione: intanto si fotografa o si riprende
 		"premi", "mouse":
-			# premi codice [maiusc] [ctrl] [alt] [per=secondi]  ·  mouse indice [maiusc]…: un comando vero, come dalla tastiera o dal mouse; con `per` il dito resta giù
+			# premi codice [maiusc] [ctrl] [alt]  ·  mouse indice [maiusc]…: un comando vero, come dalla tastiera o dal mouse
 			var evento: InputEventWithModifiers
 			if p[0] == "premi":
 				var ek := InputEventKey.new()
@@ -979,14 +933,29 @@ func _voce_del_copione(v: String) -> void:
 			Input.parse_input_event(evento)
 			await get_tree().process_frame
 			await get_tree().process_frame
-			for q in p:
-				if q.begins_with("per="):
-					await _attendi(float(q.substr(4)))
 			var su := evento.duplicate()
 			su.set("pressed", false)
 			Input.parse_input_event(su)
 			await get_tree().process_frame
+		"tieni":
+			# tieni codice[,codice…] secondi: tasti veri tenuti giù insieme (87 = W, 49 = 1), per provare i colpi che si ripetono e quelli dati correndo
+			var giu: Array = Array(p[1].split(","))
+			for su_giu in [true, false]:
+				for c in giu:
+					var tk := InputEventKey.new()
+					tk.physical_keycode = int(c) as Key
+					tk.pressed = su_giu
+					Input.parse_input_event(tk)
+				if su_giu:
+					await get_tree().create_timer(float(p[2])).timeout
 		"clic": await _clic_vero(" ".join(p.slice(1)))
+		"topo":                  # topo x y: il puntatore in quel punto (in pixel della finestra), per le descrizioni che compaiono da sole
+			for k in 2:
+				var tm := InputEventMouseMotion.new()
+				tm.position = Vector2(float(p[1]) + k, float(p[2]))
+				tm.global_position = tm.position
+				Input.parse_input_event(tm)
+				await _fotogrammi(2)
 		"puntatore": await _puntatore(" ".join(p.slice(1)))
 		"mappa": gioco.mappa.apri_chiudi()
 		"diario": gioco.missioni.apri_chiudi()
@@ -1010,6 +979,11 @@ func _voce_del_copione(v: String) -> void:
 			gioco.missioni.colloquio.rispondi(mid, p[1] == "consegna")
 			gioco.missioni._ultimo_dialogo = {}
 		"finestra": gioco.hud.finestre.apri_chiudi(p[1])
+		"registro":              # registro: la finestra della firma, dalla Viandante più vicina
+			for e: Entita in gioco.ents.values():
+				if e.tipo == "n" and String(e.info.get("role", "")) == "guida" and Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < 9.0:
+					Rete.manda({"t": "inc", "a": "apri", "npc": e.id})
+					break
 		"png":
 			# il PNG di quel ruolo più vicino
 			var vicino: Entita = null
@@ -1041,16 +1015,11 @@ func _voce_del_copione(v: String) -> void:
 					Rete.manda({"t": "viaggio", "npc": e.id, "a": "torna" if p[1] == "torna" else "vai", "m": p[1]})
 					break
 		"interrompi":
-			# interrompi id nome [ms]: aspetta che il bersaglio inizi un lancio (fino a 20 s; col passo unito, fino a 6 minuti veri), fotografa la barra e poi usa
-			# l'interruzione. Con `ms`, quando al colpo mancano quei millisecondi. Nome «-» = nessuna foto
-			var scade := Time.get_ticks_msec() + (360000 if _arg.has("passo") else 20000)
+			# aspetta che il bersaglio inizi un lancio (fino a 20 s), fotografa la barra e poi usa l'interruzione
+			var scade := Time.get_ticks_msec() + 20000
 			while Time.get_ticks_msec() < scade and not (gioco.bersaglio != null and gioco.lanci_nemici.has(gioco.bersaglio.id)):
 				await get_tree().process_frame
-			if p.size() > 3:
-				while gioco.bersaglio != null and gioco.lanci_nemici.has(gioco.bersaglio.id) and float(gioco.lanci_nemici[gioco.bersaglio.id].fine) - gioco.ora() > float(p[3]):
-					await get_tree().process_frame
-			if p[2] != "-":
-				await _foto(p[2] + "_lancio")
+			await _foto(p[2] + "_lancio")
 			gioco.usa_tecnica(p[1])
 		"accetta":
 			# aspetta (fino a 5 minuti veri) che arrivi l'invito, poi lo accetta come il pulsante del riquadro
@@ -1063,22 +1032,6 @@ func _voce_del_copione(v: String) -> void:
 			gioco.hud.finestre.scelta = int(p[1])
 			gioco.hud.finestre.aggiorna()
 		"potenzia": gioco.hud.finestre._potenzia(false)
-		"travasa":
-			# travasa: alla fucina aperta, l'anima della seconda arma leggendaria della borsa nella prima, coi pulsanti veri; nel registro com'erano e come sono
-			var fuc: Fucina = gioco.hud.finestre.fabbro
-			var due: Array = range(gioco.inv.get("inv", []).size()).filter(func(i: int) -> bool: return not Anime.di(gioco.inv.inv[i]).is_empty())
-			if due.size() < 2 or not fuc.visible:
-				printerr("travasa: servono la fucina aperta e due armi leggendarie nella borsa")
-				return
-			gioco.hud.finestre.scelta = due[0]
-			fuc._altra_i = due[1]
-			gioco.hud.finestre.aggiorna()
-			print("TRAVASO prima: %s | %s | %s" % [Oggetti.nome(gioco.inv.inv[due[0]]), Oggetti.nome(gioco.inv.inv[due[1]]), fuc._detta.text])
-			for _volta in range(2):          # il pulsante chiede conferma
-				await _attendi(0.3)
-				fuc._travasa.pressed.emit()
-			await _attendi(1.0)
-			print("TRAVASO dopo: %s | %s | %s" % [Oggetti.nome(gioco.inv.inv[due[0]]), gioco.inv.inv[due[1]], fuc._esito.text])
 		"usa":
 			# fra più copie dello stesso oggetto si usa quella più potenziata
 			var lista: Array = gioco.inv.get("inv", [])
@@ -1161,8 +1114,6 @@ func _voce_del_copione(v: String) -> void:
 			gioco.cambia_stile()
 		"vedi":    # con --cieco=1: da qui in poi si disegna
 			RenderingServer.render_loop_enabled = true
-		"buio":    # da qui a `vedi` non si disegna: fra una ripresa e l'altra si prepara la scena in un attimo
-			RenderingServer.render_loop_enabled = false
 		"antico":  # il tasto F8: la Cripta com'è oggi, antica, come nel 1997
 			gioco.cambia_antico()
 		"prova_tp":
@@ -1216,17 +1167,10 @@ func _voce_del_copione(v: String) -> void:
 					break
 				prima = ora_v
 				await get_tree().process_frame
-		"seleziona":   # seleziona nome: un'entità (compagno, PNG, mostro…) per nome, la più vicina
-			var chiamata := " ".join(p.slice(1))
-			var scelta_e: Entita = null
+		"seleziona":   # seleziona nome: un'entità (compagno, PNG...) per nome
 			for e: Entita in gioco.ents.values():
-				if e.nome == chiamata and not e.morto and (scelta_e == null or Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < Vector2(scelta_e.x - gioco.me.x, scelta_e.z - gioco.me.z).length()):
-					scelta_e = e
-			if scelta_e != null:
-				gioco.bersaglio = scelta_e
-				gioco.me.guarda(scelta_e)
-			else:
-				printerr("copione: «%s» non c'è" % chiamata)
+				if e.nome == p[1]:
+					gioco.bersaglio = e
 		"attacca":
 			if gioco.bersaglio != null:
 				gioco.intento = {"tipo": "attacco", "id": gioco.bersaglio.id}
@@ -1239,6 +1183,8 @@ func _voce_del_copione(v: String) -> void:
 			tg.tween_property(gioco, "yaw", float(p[1]), float(p[4]))
 			tg.tween_property(gioco, "pitch", float(p[2]), float(p[4]))
 			tg.tween_property(gioco, "distanza", float(p[3]), float(p[4]))
+		"appare":        # appare omote|nanashi|kotoba|tutti [battuta]: la scena, senza passare dal server
+			gioco.apparizioni._su_appare({"chi": p[1], "b": [[" ".join(p.slice(2)), 5.0, "kotoba" if p[1] == "tutti" else p[1]]] if p.size() > 2 else []})
 		"interfaccia":   # interfaccia 0 | 1: la nasconde, per le foto del solo mondo (la passata finale sta sotto lo zero e resta)
 			for c in gioco.find_children("*", "CanvasLayer", true, false):
 				if (c as CanvasLayer).layer >= 0:
@@ -1253,5 +1199,12 @@ func _voce_del_copione(v: String) -> void:
 				gioco.occhio_libero = [da, verso]
 			else:
 				gioco.occhio_libero = []
-		"dietro":
+		"interfaccia":          # interfaccia 0 | 1: toglie o rimette tutto quello che sta sopra la scena (ritratti, manifesti)
+			gioco.hud.radice.visible = p.size() > 1 and p[1] == "1"
+			if gioco.incursione != null:
+				gioco.incursione._strato.visible = p.size() > 1 and p[1] == "1"
+		"dietro":        # dietro [di lato] [pitch distanza]: la visuale alle spalle di chi gioca
 			gioco.yaw = gioco.me.r + PI + (float(p[1]) if p.size() > 1 else 0.0)
+			if p.size() > 3:
+				gioco.pitch = float(p[2])
+				gioco.distanza = float(p[3])

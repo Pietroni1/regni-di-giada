@@ -29,7 +29,7 @@ export const POSTURA = {
 
 // Postura massima di base per un tipo di mostro (0 = non ha Postura). `d` è la voce di MOBS.
 export function posturaBase(d) {
-  if (!d || d.stone || d.explode) return 0;
+  if (!d || d.stone || d.explode || (d.incursione && !d.boss)) return 0;
   if (d.dummy) return POSTURA.dummy;
   if (d.boss) return Math.round(POSTURA.boss.base + POSTURA.boss.perLvl * (d.lvl || 1));
   if ((d.hp || 0) >= POSTURA.eliteHp) return Math.round(POSTURA.elite.base + POSTURA.elite.perLvl * (d.lvl || 1));

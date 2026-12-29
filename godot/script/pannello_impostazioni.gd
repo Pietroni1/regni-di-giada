@@ -49,6 +49,9 @@ func costruisci() -> void:
 	dx.add_child(Stile.spazio(1))
 	dx.add_child(Pezzi.capitolo("Comandi"))
 	_voce(dx, "Velocità della visuale", _livello(Impostazioni.sensibilita, 0.3, 2.5, func(x: float) -> void: Impostazioni.sensibilita = x))
+	_voce(dx, "Bottino che vola da te", Stile.segmenti(["Niente", "Cose comuni", "Tutto"], Impostazioni.bottino, func(i: int) -> void:
+		Impostazioni.bottino = i
+		_salva()), "Materiali, pozioni, gemme e pezzi comuni. Quello raro aspetta con la sua lanterna")
 	_voce(dx, "Numeri dei danni", Stile.segmenti(["Mostra", "Nascondi"], 0 if Impostazioni.numeri_danno else 1, func(i: int) -> void:
 		Impostazioni.numeri_danno = i == 0
 		_salva()))

@@ -184,6 +184,23 @@ func risolvi_urti(x: float, z: float, raggio: float) -> Vector2:
 
 
 ## Valore di una tecnica al livello dato: [base, incremento per livello] oppure un numero.
+## Una tecnica della classe si può usare con questa Via (null o "": senza)? Come `dellaVia` di shared/data.js.
+func della_via(sk: Dictionary, via) -> bool:
+	var v := String(via) if via != null else ""
+	if sk.has("via"):
+		return String(sk.via) == v
+	return not sk.get("finoVia", false) or v == "" or String(sk.get("resta", "")) == v
+
+
+## La tecnica di una Via che sta a un posto (colpo, area, finale, mossa, scatto, risveglio, suprema); "" se non c'è.
+func al_posto(cls: String, via, posto: String) -> String:
+	for sid in SKILLS:
+		var sk: Dictionary = SKILLS[sid]
+		if String(sk.get("cls", "")) == cls and String(sk.get("posto", "")) == posto and not sk.get("mount", false) and della_via(sk, via):
+			return String(sid)
+	return ""
+
+
 func valore(arr, lvl: int) -> float:
 	if arr is Array:
 		return float(arr[0]) + float(arr[1]) * (lvl - 1)

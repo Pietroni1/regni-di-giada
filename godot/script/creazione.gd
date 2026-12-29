@@ -765,7 +765,7 @@ func _vesti() -> void:
 	var f := info.duplicate(true)
 	if not (esistente and _col_copricapo):
 		f["h"] = null
-	if _nuda and String(info.cls) == "mistico":
+	if _nuda and String(info.cls) == "negromante":
 		f["w"] = null
 	elif _nuda:
 		f.merge(Soglia.vesti(String(info.cls), 2), true)
@@ -775,7 +775,7 @@ func _vesti() -> void:
 
 ## Nel primo piano niente deve coprire il viso: né la mezza maschera dell'Ombra di quarto grado né il bastone del Mistico.
 func _copre() -> bool:
-	return String(info.cls) == "mistico" or (String(info.cls) == "ombra" and grado >= 4)
+	return String(info.cls) == "negromante" or (String(info.cls) == "ombra" and grado >= 4)
 
 
 func _scopri_viso(si: bool) -> void:

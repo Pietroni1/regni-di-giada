@@ -1,5 +1,7 @@
 # Corpi, armature, stoffe, volti
 
+> **Dal 26 dicembre** chi gioca, le guardie e i banditi portano le armature antiche (`note/stile-antico.md`, «Armi, armature e classi»; `tools/blender/antiche.py`, `antiche.gd`). I completi raccontati qui sotto restano nei corpi per le PNG donne (`dama_*`) e come riserva.
+
 Come sono fatti i personaggi e che cosa indossano. L'aspetto scelto da chi gioca (volti, capelli, capi visti da vicino) sta in `note/aspetto.md`.
 
 ## Modelli ad alta definizione (in corso)

@@ -2,7 +2,8 @@ class_name RiquadroProva
 extends Control
 ## La Prova del Sigillo in corso, a destra sotto la minimappa: nome e sigillo, il tempo, le forze nemiche radunate, il custode,
 ## gli affissi della settimana. Senza finestra: scritte con l'orlo e barre, come il resto di ciò che sta sul mondo.
-## Alla fine della Prova diventa l'esito, col sigillo che sale o scende.
+## Alla fine della Prova diventa l'esito, col sigillo che sale o scende. Contro un Esattore (incursione.gd) restano il nome dello scontro e il modo di andarsene.
+## Il pulsante per uscire si vede sempre, spento; il primo clic chiede, il secondo esce (`Pezzi.sicuro`): in combattimento non si esce per sbaglio.
 
 const LARGA := 300.0
 
@@ -15,6 +16,7 @@ var _esci: Button
 var _firma := ""
 var _testi := []                              # [x, y, testo, misura, colore, verso, titoli]
 var _alto := 0.0
+var _via: Button                              # a Prova finita: un clic basta
 
 
 func _ready() -> void:
@@ -31,8 +33,10 @@ func _ready() -> void:
 	_segni.alignment = BoxContainer.ALIGNMENT_END
 	_segni.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_segni)
-	_esci = Stile.pulsante("Abbandona la Prova", "Piccolo", func() -> void: Rete.manda({"t": "tleave"}))
-	add_child(_esci)
+	_esci = Pezzi.sicuro("Abbandona la Prova", "Piccolo", "Sì, esco", func() -> void: Rete.manda({"t": "tleave"}))
+	_via = Stile.pulsante("Esci", "Piccolo", func() -> void: Rete.manda({"t": "tleave"}))
+	for b in [_esci, _via]:
+		add_child(b)
 
 
 static func _orologio(ms: float) -> String:
@@ -40,9 +44,55 @@ static func _orologio(ms: float) -> String:
 	return "%d:%02d" % [s / 60, s % 60]
 
 
+## Il pulsante in fondo; quando chiede conferma dice anche che cosa si perde. Torna la quota sotto.
+func _uscita(testi: Array, y: float, cosa: String, perde: String) -> float:
+	var chiede := _esci.has_meta("sicuro")
+	if chiede:
+		y += 16.0
+		testi.append([LARGA, y, perde, 15, Color(1.0, 0.78, 0.52), 1, false])
+		y += 4.0
+	else:
+		_esci.text = cosa
+	_posa_pulsante(_esci, y)
+	_esci.modulate.a = 1.0 if chiede or _esci.is_hovered() else 0.55
+	return y + 40.0
+
+
+func _posa_pulsante(b: Button, y: float) -> void:
+	b.visible = true
+	b.reset_size()
+	b.position = Vector2(LARGA - b.size.x, y + 2.0)
+
+
+func _fine(testi: Array, y: float) -> void:
+	_alto = y
+	size = Vector2(LARGA, y)
+	if str(testi) != str(_testi):
+		_testi = testi
+		queue_redraw()
+
+
+## Lo scontro con un Esattore: vita, tempo e avvisi li mostra lui, in mezzo allo schermo.
+func _scontro() -> void:
+	for b: Control in [_tempo, _forze, _boss, _segni, _via]:
+		b.visible = false
+	var testi := [[LARGA, 22.0, String(gioco.incursione.dati.nome), 18, Stile.TESTO, 1, true]]
+	if gioco.incursione.finita():
+		_esci.visible = false                 # c'è già quello grande in mezzo
+		_fine(testi, 30.0)
+		return
+	var altri: bool = not (gioco.gruppo as Dictionary).is_empty()
+	_fine(testi, _uscita(testi, 26.0, "Lascia lo scontro", "Gli altri restano dentro senza di te." if altri else "Lo scontro ricomincerà da capo."))
+
+
 func aggiorna() -> void:
 	var p: Dictionary = gioco.prova
-	visible = not p.is_empty()
+	var contro: bool = p.is_empty() and gioco.incursione != null
+	visible = contro or not p.is_empty()
+	if contro:
+		_firma = ""
+		_scontro()
+		return
 	if p.is_empty():
 		_firma = ""
 		return
@@ -125,19 +175,14 @@ func aggiorna() -> void:
 		_segni.position = Vector2(LARGA - l.x, y + 2.0)
 		_segni.size = l
 		y += l.y + 8.0
-	# l'uscita compare passandoci sopra (o a Prova finita): in combattimento non si sfiora per sbaglio
-	var sopra := fatto or Rect2(global_position, Vector2(LARGA, y + 40.0)).has_point(get_global_mouse_position())
-	_esci.text = "Esci" if fatto else "Abbandona la Prova"
-	_esci.visible = sopra
-	if sopra:
-		_esci.reset_size()
-		_esci.position = Vector2(LARGA - _esci.size.x, y + 2.0)
+	_esci.visible = false
+	_via.visible = false
+	if fatto:
+		_posa_pulsante(_via, y)
 		y += 40.0
-	_alto = y
-	size = Vector2(LARGA, y)
-	if str(testi) != str(_testi):
-		_testi = testi
-		queue_redraw()
+	else:
+		y = _uscita(testi, y, "Abbandona la Prova", "Il sigillo di chi l'ha aperta scende.")
+	_fine(testi, y)
 
 
 ## Quanto è alto adesso (0 se non c'è): il promemoria delle missioni sta sotto.

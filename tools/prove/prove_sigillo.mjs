@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
@@ -25,11 +25,11 @@ const SOLO = opz('solo', '');
 const VARIANTI = opz('varianti', '') ? String(opz('varianti')).split(',').map(Number) : null;
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { newCharacter, World } = await import(path.join(RADICE, 'server/world.js'));
-const { PROVE } = await import(path.join(RADICE, 'shared/data.js'));
-const { villageFrame, toWorld } = await import(path.join(RADICE, 'shared/world.js'));
-const { PIANTE, componiPianta, calpestabile, vistaLibera, grafoStanze, forzePianta } = await import(path.join(RADICE, 'shared/prove.js'));
+const { DB } = await import(pathToFileURL(path.join(RADICE, 'server/db.js')).href);
+const { newCharacter, World } = await import(pathToFileURL(path.join(RADICE, 'server/world.js')).href);
+const { PROVE } = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
+const { villageFrame, toWorld } = await import(pathToFileURL(path.join(RADICE, 'shared/world.js')).href);
+const { PIANTE, componiPianta, calpestabile, vistaLibera, grafoStanze, forzePianta } = await import(pathToFileURL(path.join(RADICE, 'shared/prove.js')).href);
 
 const DBF = path.join(os.tmpdir(), `regni-prova-sigillo-${PORTA}.json`);
 for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
@@ -413,7 +413,7 @@ async function main() {
   const tr = await A.aspetta(m => m.t === 'trial');
   verifica(tr.prove.every(p => p.pianta && p.pianta.nota && p.pianta.ali.length >= 2), `il Custode annuncia le strade della settimana: ${tr.prove.map(p => `${p.n}: ${p.pianta.nome}`).join('; ')}`);
   const esportate = JSON.parse(fs.readFileSync(path.join(RADICE, 'godot/dati/gioco.json'), 'utf8')).PIANTE;
-  for (const id of Object.keys(PIANTE)) {
+  for (const id of Object.keys(PIANTE).filter(k => Object.hasOwn(PROVE, k))) {
     if (SOLO && SOLO !== id) continue;
     for (let v = 0; v < PIANTE[id].varianti.length; v++) {
       if (VARIANTI && !VARIANTI.includes(v)) continue;

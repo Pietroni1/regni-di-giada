@@ -7,7 +7,8 @@ Tutto in Python con numpy, senza Blender: un gesto si costruisce e si disegna in
 |---|---|
 | `moto.py` | gli strumenti: scheletro, movimenti (`Moto`), pose (`Posa`), `componi` |
 | `gesti.py` | il registro (`@gesto(…)`), `guardia(arma)`, `sella(arma)` |
-| `lama.py` `ombra.py` `monaco.py` `mistico.py` | i gesti di ogni classe: una funzione per gesto |
+| `lama.py` `ombra.py` `mietitore.py` `negromante.py` | i gesti di ogni classe: una funzione per gesto |
+| `pugni.py` | le mani nude: guardia e quattro colpi (erano del Monaco; servono a chi non ha un'arma e a qualche mostro) |
 | `lunghe.py` | i gesti dei mostri con un'arma lunga: `asta`, `falce`, `maglio` (tipi d'arma di `moto.py`: stessa presa del bastone, misure loro) |
 | `anteprima.py` | fogli di fotogrammi col manichino (un secondo) |
 | `controlla.py` | i difetti che nei fogli non si vedono: strappi, piedi che scivolano, arma nel corpo, colpo troppo veloce |
@@ -70,7 +71,8 @@ istante; `ARRIVO` e `ARRIVO_ARCO`: il primo numero è quando il colpo prende il 
 `effetti.gd` (le figure). Il gioco fa partire la regia con un ritardo: **`ritardo = segni[0] − ARRIVO[id][0]`** (se non c'è in ARRIVO: −0,15), mai sotto zero. Perciò
 ogni cosa della regia si vede a `ritardo + il suo istante`: il gesto deve averla lì. Le tecniche a ondate (`waves`, `waveGap` in `shared/data.js`) colpiscono a
 `segni[0] + k × waveGap`: si mettono tutte in `segni` e il corpo dà un impulso a ognuna. Con l'arco e con i dardi `segni[0]` è quando parte il proiettile.
-**Il client conosce questi istanti** da `godot/dati/gesti.json` (`segni`, `libero`): effetti, suoni, numeri e scoppi dei segni aspettano che il colpo arrivi. Con lo Slancio il gesto va fino a 1,35 volte più svelto.
+**Gli scatti** (`carica`, `calcio_volante`…): il gioco porta il corpo dal punto di partenza al bersaglio in 0,22 s da quando comincia il gesto; il gesto resta sul
+posto e disegna chi si lancia. I teletrasporti (`passo_ombra`, `passo_luce`) spostano subito: il gesto è di chi ricompare.
 
 ## Che cosa rende buono un gesto
 - **La carica si legge**: 0,2-0,35 s in cui il corpo si torce dalla parte opposta, il peso va indietro, l'arma arriva più lontano possibile. Poi un colpo di un
@@ -80,7 +82,7 @@ ogni cosa della regia si vede a `ritardo + il suo istante`: il gesto deve averla
 - **La mano libera fa qualcosa**: bilancia, si apre, si stringe, punta il nemico.
 - **Archi, non linee**: la punta dell'arma disegna una curva larga e pulita (la riga gialla nel foglio); niente gomiti.
 - **Si riconosce dalla sagoma di spalle**: due tecniche della stessa classe non devono avere la stessa posa al colpo. Mani e arma fuori dal profilo del corpo.
-- **Eroi forti**: petto aperto, gambe larghe, gesti grandi. Niente mosse molli, niente pose da ballerino (salvo il Mistico, che è elegante, non fragile).
+- **Eroi forti**: petto aperto, gambe larghe, gesti grandi. Niente mosse molli, niente pose da ballerino (salvo il Negromante, che è solenne, non fragile).
 - Velocità della punta al colpo: spada al più 55 m/s, bastone 45, pugnali 34, pugni e piedi 24. Sopra non si vede: si allarga il tratto del colpo.
 
 ## Prima di dire «fatto»
@@ -109,6 +111,11 @@ Tempi in secondi. «Arrivo» = `ARRIVO` di oggi. Sono indicazioni: se un tempo d
 | `risveglio_drago` (divampa 0,20 dopo il segno) | 1,5 · 0,35 | si raccoglie, poi esplode: braccia spalancate, testa indietro |
 | in sella: `sella_spada` `falciata_sella` (0,11) `carica_travolgente` (0,24) `impennata_ferro` (0,40) `galoppo_tuono` (0,27; 3 ondate ogni 0,4) | 1,2 | tagli larghi dal lato destro; la spada in resta; levata in alto e giù col cavallo; alta contro il cielo e poi avanti |
 
+| `folgorata` | 1,05 · 0,34 | stoccata secca col passo, la spada resta puntata: la scarica parte dalla punta |
+| `scossa_monte` | 1,2 · 0,42 | la spada a due mani picchiata a terra di piatto, davanti ai piedi |
+| `frana` | 1,3 · 0,46 | il braccio raccoglie le pietre da dietro e le scaglia avanti, tutto il peso sulla gamba davanti |
+| `monte_cade` (3 ondate ogni 0,42) Suprema | 2,25 · 0,62 | chiama giù il monte con la spada alta, poi tre calate, ognuna più a fondo; `intero` 1,5 |
+
 ### Ombra — pugnali e arco. Bassa, scattante, mai ferma a lungo; con l'arco composta e precisa
 | gesto | dura · segno | che cosa si vede |
 |---|---|---|
@@ -132,49 +139,37 @@ Tempi in secondi. «Arrivo» = `ARRIVO` di oggi. Sono indicazioni: se un tempo d
 | `mille_ombre__arco` `velo_ombra__arco` `eclissi__arco` | come sopra | se con l'arco in mano la posa non regge |
 | in sella: `sella_pugnali` `sella_arco` `lame_galoppo` (+`__arco`) `passaggio_tagliente` (0,16) `agguato_buio` (0,21) `branco_ombre` (0,14; 4 ondate ogni 0,4) | 0,95-1,3 | lancio largo; busto fuori dalla sella con la lama tesa di lato; colpo dall'alto; il braccio che manda avanti le sagome |
 
-### Monaco — pugni e calci. Radicato, esplosivo, posizioni larghe e basse; pugni che partono dai piedi
+| `richiamo` | 1,2 · 0,40 | la mano della corda si apre e si chiude a pugno, e tira a sé: le frecce tornano |
+
+### Mietitore — falce (arma `falce`, presa a due mani). Largo, pesante, in ritardo: la lama parte dopo il corpo e arriva con tutto il suo peso
 | gesto | dura · segno | che cosa si vede |
 |---|---|---|
-| `guardia_pugni` | anello 1,8-2,4 | posizione larga di tre quarti, una mano aperta avanti, l'altro pugno al fianco |
-| `pugni_1…4` | 0,9-1,0 · 0,28-0,34 | diretto, gancio, montante, calcio frontale (`mano='piede_R'`) |
-| `pugno_ferro` (0,07) | 1,0 · 0,32 | affondo profondo e pugno rovescio con tutta l'anca |
-| `calcio_gru` (0,10) | 1,1 · 0,36 | calcio girato a gamba tesa, giro completo, braccia ad ala; `intero` |
-| `onda_chi` (0,19; il fascio parte a 0,15) | 1,3 · 0,50 | raccoglie il chi al fianco fra le mani, poi due palmi avanti, tenuti mentre il fascio corre |
-| `calcio_volante` (0,25) | 0,95 · 0,28 | balzo, gamba tesa avanti, atterra; `intero` 0,65; il bacino sale di 0,4-0,5 |
-| `palmo_chi` (0,13) | 0,8 · 0,24 | mezzo passo e palmo aperto al petto |
-| `raffica` (0,56: è il pugno finale; i piccoli a 0,08 0,17 0,27 0,36 0,45) | 1,35 · 0,66 | cinque pugni alternati fitti, poi una carica breve e il pugno enorme |
-| `pelle_bronzo` (gong a 0,34; vale −0,15) | 1,15 · 0,30 | braccia incrociate, poi pugni giù ai fianchi e petto fuori, un piede che batte |
-| `vortice_interiore` (0,22) | 1,3 · 0,48 | un cerchio largo con le due mani (tai chi) e i palmi che spingono avanti e in basso |
-| `meditazione` (a 0,50; −0,15) | 1,5 · 0,35 | le braccia salgono in cerchio, le mani si uniscono davanti al petto, respiro |
-| `drago_celeste` (0,10; 3 ondate ogni 0,4) Suprema | 2,1 · 0,40 | si raccoglie a terra, montante che sale con tutto il corpo, poi pugno a terra a ogni ondata |
-| `respiro_drago` aura, `cuore_sole` Risveglio | 1,1 · 0,45 / 1,5 · 0,35 | pugni al petto che si aprono; si raccoglie e spalanca le braccia col volto al sole |
-| in sella: `sella_pugni` `onda_ardente` (0,20) `zoccoli_fiamma` (0,10) | 0,95-1,1 | pugno di lato; palmo avanti; pugno alzato che cala |
-| `balzo_gru` (0,34), `ruota_sole` (0,10; 3 ondate ogni 0,3) | 1,05 · 0,34 / 1,25 · 0,16 | **in piedi, tutto il corpo** (`sella=False`, `intero` fino alla fine): il primo salta raccolto (la capriola la fa il gioco), batte il palmo a terra, resta fino a 0,58 e torna su raccolto; il secondo tiene la gamba tesa di lato (due giri: li fa il gioco). Il gioco alza in piedi il cavaliere finché dura `intero` |
+| `falciata` | · 0,40 | passo lungo e la lama passa da destra a sinistra all'altezza dei fianchi |
+| `mulinello` | · 0,46 | un giro intero (**verso sinistra**: dall'altra parte la lama viene di piatto), falce tesa; `intero` |
+| `mietitura` | · 0,50 | la falce sale sopra la testa e cala dritta |
+| `decapitazione` | · 0,54 | giro solo, all'altezza del collo; `intero` |
+| `luna_sangue` | · 0,50 | la lama si apre in fuori e lancia la falce di sangue |
+| `uncino` | · 0,26 | la destra lancia il ferro in avanti, le due mani tirano |
+| `balzo_corvo` | · 0,31 | salto raccolto con le braccia ad ala e calata; `terra` 0,33 |
+| `sudario` `patto_sangue` `ali_corvo` `luna_rossa` | · 0,32-0,45 | asta piantata a terra; mano sulla lama; braccia che si aprono; falce alzata alla luna |
+| `grande_messe` (3 ondate ogni 0,55) Suprema | 2,1+ · 0,55 | tre passate larghe, una per ondata, senza rovescio: il gigante dietro al nemico le ripete |
+| in sella: `sella_falce` `solco` `zoccoli_pira`; in piedi: `calata_boia` (0,34) `ruota_falci` (3 ogni 0,3) | 0,8-1,25 | falciate basse di lato; la capriola col colpo; tre giri di lama |
 
-### Mistico — bastone. Alto, elegante, sicuro: comanda la luce, non la spinge
+| `primo_taglio` | 1,25 · 0,40 | la falce bassa, a mietere le gambe |
+| `vena_aperta` | 1,1 · 0,38 | la lama prima sul proprio palmo, poi fuori |
+| `marea_rossa` (4 ondate ogni 0,42) Suprema | 2,45 · 0,56 | l'asta piantata a terra e le braccia che alzano l'onda, un impulso a ondata; `intero` 1,9 |
+
+### Negromante — bastone d'ossa. Alto, solenne, sicuro: comanda quello che sta sotto terra
 | gesto | dura · segno | che cosa si vede |
 |---|---|---|
-| `guardia_bastone` | anello 2-2,6 | bastone nella destra, inclinato avanti, la sinistra aperta a mezz'altezza |
-| `bastone_1…2` | 1,25 · 0,44 | il bastone rotea e si punta avanti: parte una scheggia di luce; la seconda dal basso, di rovescio |
-| `lancio` | anello 1,2-1,6 | la sinistra raccoglie luce davanti alla cima del bastone; piccoli cerchi; si fa anche camminando |
-| `dardo_luce` (0, vola a 34 m/s) `da='lancio'` | 0,85 · 0,16 | dal lancio: il bastone scatta avanti e resta puntato |
-| `sfera_celeste` (0,30; parte a 0,05) `da='lancio'` | 0,95 · 0,43 | dal lancio: la sinistra spinge la sfera in alto e avanti (parte a 0,18) |
-| `lancia_luce` (0,20) | 1,25 · 0,46 | bastone alzato in verticale con due mani, poi tirato giù: la lancia scende con lui |
-| `passo_luce` (teletrasporto) | 0,75 · 0,15 | ricompare di tre quarti con la veste che gira, bastone largo |
-| `sigillo_silenzio` (0,18) | 0,85 · 0,26 | due dita della sinistra puntate al nemico, il bastone indietro |
-| `giudizio_cielo` (0,26) | 1,35 · 0,52 | braccia aperte al cielo, poi il piede del bastone batte a terra |
-| `occhio_ciclone` (il vento a 0,70) | 1,25 · 0,35 | il bastone gira sopra la testa |
-| `tocco_curativo` (a 0,20; −0,15) | 1,2 · 0,38 | la mano sinistra sale col palmo in su, la luce, e si offre avanti |
-| `scudo_giada` (a 0,30; −0,15) | 1,0 · 0,32 | bastone di traverso con due mani, spinto avanti come un muro |
-| `collera_cielo` (0,27; 5 ondate ogni 0,35) Suprema | 2,3 · 0,50 | bastone levato al cielo a due mani, il corpo si allunga, un impulso a ogni ondata, in fondo la calata |
-| `benedizione_astri` aura, `congiunzione` Risveglio | 1,1 · 0,45 / 1,5 · 0,35 | un cerchio largo col bastone; le mani si allineano davanti al volto e salgono |
-| in sella: `sella_bastone` `dardi_astri` (0,02) `velo_stelle` (0,22) `cometa` (0,42) `pioggia_stelle` (0,20) | 1,0-1,3 | bastone puntato; braccio che traccia un arco sopra la testa; bastone alto che cala; bastone levato e tenuto |
-
-### Tutte le classi — passi falsi (`passi_falsi.py`). Il corpo che perde il ritmo; di spalle si legge solo quello che va di lato e scende
-| gesto | dura · libero | che cosa si vede |
-|---|---|---|
-| `inciampo_spada` `_pugnali` `_arco` `_pugni` `_bastone` | 0,84 · 0,74 | il piede scivola, il busto casca avanti e di lato (piega −27°, bacino giù 0,29), l'arma larga tira a terra, l'altro piede lo riprende |
-| `barcolla_…` (le stesse armi) | 0,82 · 0,60 | spinto sui talloni, il petto aperto, le braccia che cercano l'equilibrio |
+| `guardia_bastone`, `lancio` | anelli | bastone nella destra; la sinistra raccoglie davanti alla cima, si fa anche camminando |
+| `bastone_1…2` | · 0,45-0,51 | il bastone rotea e si punta avanti |
+| `dardo_osso` `teschio_urlante` `da='lancio'` | · 0,16 / 0,43 | il bastone scatta avanti; la sinistra spinge il teschio |
+| `lancia_osso` `fauci_tomba` | · 0,46 / 0,52 | bastone tirato giù a due mani; braccia aperte e il piede del bastone batte a terra: da lì escono le ossa |
+| `mano_sepolta` `trasfusione` `gabbia_ossa` | · 0,26 / 0,38 / 0,32 | la mano artiglia l'aria; il palmo si offre; il bastone di traverso |
+| `evoca_servi` `aura_anime` `ora_morti` `passo_nebbia` | · 0,35 / 0,45 / 0,35 / 0,15 | giro sopra la testa; cerchio largo; le mani salgono davanti al volto; ricomparsa di tre quarti |
+| `signore_ossa` (5 ondate ogni 0,45… segni in `negromante.py`) Suprema | 2,6 · 0,50 | bastone levato, un impulso a ogni pugno del gigante, in fondo la calata |
+| in sella: `sella_bastone` `dardi_ossa` `velo_anime` `teschio_cometa` `pioggia_ossa` | 0,7-1,0 | bastone puntato, arco sopra la testa, bastone alto che cala |
 
 ### Mostri — armi lunghe (`lunghe.py`). Enormi, corazzati, lenti a partire, terribili quando arrivano; si guardano da davanti
 Il perché e le trappole: `note/gesti.md`, «Le armi lunghe». Tipi d'arma `asta`, `falce`, `maglio` (e `cerbottana`): `anteprima.py` disegna il ferro alla sua misura, `--schiena` ci mette anche lo schienale di Colui che Sedeva.
@@ -198,5 +193,5 @@ affondo, destra a (−0,16; −0,28; 0,44), sinistra a 0,19, busto a −20 (lung
 - Nelle librerie il colpo di spada dura tre fotogrammi (la punta va a 80-90 m/s): si allarga con `tempo` finché sta sotto i 55.
 - L'accelerazione del bacino si vede più di tutto: un avvio in un fotogramma solo è uno strappo. Fra due pose del bacino almeno 0,12 s.
 - Correndo o in sella le gambe non sono quelle del gesto, ma il busto sì: il gioco torce la vita di quanto serve (`Personaggio._dopo_animazione`).
-- `genera.py --solo FILE` riscrive solo i gesti di quel file. `--solo` tocca anche `gesti.json`: prima toglieva `pugni_2` del Monaco se il file era un altro (corretto).
+- `genera.py --solo FILE` riscrive solo i gesti di quel file. `--solo` tocca anche `gesti.json`: prima toglieva `pugni_2` se il file era un altro (corretto). Tutto da capo dura quasi quattro minuti; le animazioni che nessun file fa più vanno via da sole (`BASE` in `genera.py`).
 - L'arco e il bastone hanno rotazioni in più che il gioco aggiunge dopo (`posa_arma.gd`): `genera.py` le toglie prima, quindi qui si disegna la posa finale.

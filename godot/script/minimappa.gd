@@ -134,7 +134,7 @@ func _disegna() -> void:
 			pts.append(c + v * r)
 			uv.append(qui + v * k)
 		var notte: float = gioco.cielo.notte() if gioco.cielo != null and not gioco.cielo.in_prova() else 0.0
-		draw_polygon(pts, PackedColorArray([Color.WHITE.lerp(Color(0.50, 0.58, 0.95), notte * 0.62)]), uv, q[0])
+		draw_polygon(pts, PackedColorArray([Color(0.90, 0.76, 0.58).lerp(Color(0.44, 0.38, 0.40), notte * 0.62)]), uv, q[0])
 	var scala := r / METRI
 	Mappe.disegna_minimappa(self, io.x, io.z, c, scala, size.x)     # confini e zone sicure delle mappe lontane
 	# dove guarda la visuale

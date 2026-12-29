@@ -8,17 +8,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORTA = parseInt(process.argv[2] || '4102', 10);
 const require = createRequire(path.join(RADICE, 'package.json'));
 const WebSocket = require('ws');
-const { DB } = await import(path.join(RADICE, 'server/db.js'));
-const { newCharacter } = await import(path.join(RADICE, 'server/world.js'));
-const { MOBS, ITEMS, BOSS_MONDO, FORGIA, TITOLI } = await import(path.join(RADICE, 'shared/data.js'));
+const { DB } = await import(pathToFileURL(path.join(RADICE, 'server/db.js')).href);
+const { newCharacter } = await import(pathToFileURL(path.join(RADICE, 'server/world.js')).href);
+const { MOBS, ITEMS, BOSS_MONDO, FORGIA, TITOLI } = await import(pathToFileURL(path.join(RADICE, 'shared/data.js')).href);
 
-const { componiPianta } = await import(path.join(RADICE, 'shared/prove.js'));
+const { componiPianta } = await import(pathToFileURL(path.join(RADICE, 'shared/prove.js')).href);
 const DBF = path.join(os.tmpdir(), `regni-prova-altolivello-${PORTA}.json`);
 for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const db = new DB(DBF);
@@ -26,7 +26,7 @@ db.createAccount('admin', 'prova');
 db.createAccount('compagno', 'prova');
 const a = newCharacter('Provalama', 'lama', 'fenice', 'm'); a.lvl = 40; a.tael = 100000;
 db.createChar('admin', a);
-const b = newCharacter('Compagna', 'mistico', 'fenice', 'f'); b.lvl = 40; b.tael = 100000;
+const b = newCharacter('Compagna', 'negromante', 'fenice', 'f'); b.lvl = 40; b.tael = 100000;
 db.createChar('compagno', b);
 db.save();
 
@@ -140,7 +140,7 @@ async function main() {
   const tStato = A.aspetta(m => m.t === 'boss' && m.ty === 'colosso_ardente', 8000);
   const tCast = A.aspetta(m => m.t === 'fx' && m.k === 'mcast' && m.s === boss.id, 15000);
   const tZona = A.aspetta(m => m.t === 'fx' && m.k === 'warn' && Math.hypot(m.x - A.x, m.z - A.z) < 1.5, 15000);
-  // la compagna (Mistico) partecipa colpendo da lontano
+  // la compagna (Negromante) partecipa colpendo da lontano
   let colpi = true;
   // (le cure GM tengono in piedi i bot: qui si provano le meccaniche, non la tenuta)
   (async () => { for (let k = 0; colpi; k++) { A.manda({ t: 'atk', id: boss.id }); B.manda({ t: 'atk', id: boss.id }); A.manda({ t: 'chat', m: '/heal' }); B.manda({ t: 'chat', m: '/heal' }); await attesa(300); } })();

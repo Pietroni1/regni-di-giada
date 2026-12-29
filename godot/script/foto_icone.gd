@@ -66,15 +66,15 @@ func _posa(id: String) -> Dictionary:
 	var occhio := Vector2(0.0, -0.10)            # da che parte e quanto da sopra si guarda
 	var quanto := 1.0
 	var da := -INF                               # del bastone si vedono solo questi metri, dalla cima in giù
-	var g := clampi(int(it.get("tier", 1)), 1, 4)
-	if String(it.get("type", "")) == "weapon" and not (it.get("wt") == "fists" and g == 1):          # (le bende sono due rotoli: vedi OggettoTerra)
+	var g := Unici.grado(it)
+	if String(it.get("type", "")) == "weapon":
 		var Forme := OggettoTerra.Forme
 		match String(it.get("wt", "sword")):
 			"daggers":
 				for s in [-1.0, 1.0]:
 					var p := Node3D.new()
 					n.add_child(p)
-					Forme.pugnale(p, g)
+					Forme.pugnale(p, g, s)
 					_ingrossa(p, 0.004)
 					p.rotation = Vector3(0, 0.3, 0)
 					p.basis = Basis(Vector3.BACK, -s * 0.72) * p.basis
@@ -89,21 +89,20 @@ func _posa(id: String) -> Dictionary:
 				var corda := Forme.cil(0.008, 0.008, a.distance_to(b), (a + b) * 0.5, Forme.opaco(Color(0.95, 0.93, 0.85)), p)
 				corda.basis = Basis(Quaternion(Vector3.UP, (a - b).normalized()))
 				p.basis = Basis(Vector3.BACK, -0.72) * Basis(Vector3.UP, -PI / 2.0 + 0.25)
-			"fists":
-				for s in [-1.0, 1.0]:
-					var p := Node3D.new()
-					n.add_child(p)
-					p.position = Vector3(s * 0.15, s * 0.05, -s * 0.08)
-					p.rotation = Vector3(-0.15, s * 0.5 - 0.3, 0)
-					Forme.pugni(p, g, s)
-				occhio = Vector2(-0.35, -0.42)
+			"scythe":
+				var p := Node3D.new()
+				n.add_child(p)
+				Forme.falce(p, g, 1.14)
+				_ingrossa(p, 0.017)
+				p.basis = Basis(Vector3.BACK, 0.30) * Basis(Vector3.UP, 0.25)
+				da = 0.80
 			"staff":
 				var p := Node3D.new()
 				n.add_child(p)
 				Forme.bastone(p, g, 1.14)
 				_ingrossa(p, 0.007)
 				p.basis = Basis(Vector3.BACK, -0.72) * Basis(Vector3.UP, 0.3)
-				da = 0.66
+				da = 0.66 if g < Unici.UNICO else 1.05
 			_:
 				var p := Node3D.new()
 				n.add_child(p)
@@ -156,7 +155,8 @@ func _ingrossa(n: Node3D, quanto: float) -> void:
 ## Il riquadro dell'oggetto visto dalla camera (x e y sue), dagli spigoli dei riquadri di ogni pezzo.
 func _riquadro(n: Node3D, verso: Basis, da: float) -> Rect2:
 	var punti: Array[Vector3] = []
-	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+	var pezzi := n.find_children("*", "MeshInstance3D", true, false) + n.find_children("*", "MultiMeshInstance3D", true, false)      # (le facce e le tavolette dei pezzi unici)
+	for mi: GeometryInstance3D in pezzi:
 		var a := mi.get_aabb()
 		for k in 8:
 			punti.append(mi.global_transform * a.get_endpoint(k))
@@ -203,7 +203,7 @@ func _giro() -> void:
 		tutti = Array(String(_arg.solo).split(","))
 	for id: String in tutti:
 		var it: Dictionary = Dati.ITEMS.get(id, {})
-		var chiave := "%s%d" % [it.get("wt", "sword"), clampi(int(it.get("tier", 1)), 1, 4)] if String(it.get("type", "")) == "weapon" else id
+		var chiave := "%s%d" % [it.get("wt", "sword"), Unici.grado(it)] if String(it.get("type", "")) == "weapon" else id
 		if not chi.has(chiave):
 			chi[chiave] = fila.size()
 			fila.append(id)

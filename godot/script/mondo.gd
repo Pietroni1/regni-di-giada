@@ -105,6 +105,7 @@ func _terreno() -> void:
 	_mat_terreno.set_shader_parameter("pelo", -0.05)          # quota dell'acqua (_acqua): a riva la terra è bagnata
 	_mat_terreno.set_shader_parameter("variazione", _immagine("res://texture/variazione.png"))
 	_mat_terreno.set_shader_parameter("strati", strati_terreno())
+	_mat_terreno.set_shader_parameter("strati_antichi", Antico.terreno(["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"]))
 	if await respira(0.8):
 		_mat_terreno.set_shader_parameter("strati_notte", strati_terreno(true))
 

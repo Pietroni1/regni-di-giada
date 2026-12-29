@@ -13,8 +13,6 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/armi-destrieri.md` | armi, presa, effetti del potenziamento, destrieri e tecniche a cavallo |
 | `note/effetti.md` | effetti delle tecniche, Supreme, scatti, auree, Risvegli, `prova_fx` |
 | `note/gesti.md` | animazioni d'attacco di persone e bestie: tempi, regole, come si legano a effetti e suoni (`tools/gesti/LEGGIMI.md` per farne) |
-| `note/segni.md` | **il combattimento di adesso, un po' WoW e un po' Diablo**: segni che i colpi base lasciano e il finale fa esplodere, morti che scoppiano, lampi, Slancio, colpi a vuoto; la «mano» dei bot |
-| `note/anime.md` | armi leggendarie: ognuna ha un nome suo e cambia una tecnica; come si trovano, si travasano, si vedono; come se ne aggiunge una |
 | `note/combattimento.md` | kit delle classi, regole del server, taratura coi bot, gioco in gruppo |
 | `note/crescita.md` | branchi e farming, curva dei livelli, missioni, bottino |
 | `note/mostri.md` | figure, famiglie, creature importate, boss e loro meccaniche |
@@ -27,7 +25,9 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/interfaccia.md` | riquadri, barra, finestre, mappa dipinta, banco `prova_hud` |
 | `note/server.md` | salvataggi, collegamento, uscite e rientri |
 | `note/leggerezza.md` | prestazioni: che cosa pesa, come si misura, le regole per chi aggiunge figure, armi, case o pezzi d'interfaccia |
-| `note/stile-antico.md` | il campione «alla Hexen 2» della Cripta (ramo `prova-stile-hexen`, da decidere): F8, texture, traduzione degli shader |
+| `note/storia.md` | la storia: i tre Esattori, chi sono, missione per missione, che cosa dicono e quando compaiono |
+| `note/incursioni.md` | gli scontri coi tre Esattori: firma, pegni, mosse fase per fase, taratura coi bot, come si aggiunge una mossa |
+| `note/stile-antico.md` | lo stile «alla Hexen 2» di tutto il gioco (26 dicembre): terreno, cielo, luci, interfaccia, traduzione degli shader; F8 |
 | `note/client-godot.md` | storia del client, esportazioni, versione web, pacchetto «gioca da solo», icone degli oggetti |
 
 Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono vale la più recente (i «Blocchi» sono in ordine).
@@ -41,15 +41,16 @@ Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono
   farlo»). A fine lavoro basta il ramo inviato su GitHub, con le immagini. Usa Windows (PowerShell: `npm.cmd install`, `npm.cmd start`).
 - **Gli piacciono**: colori accesi e puliti nella notte, lune e cieli enormi, fisici forti da eroe, uomo e donna belli, armature sempre più
   epiche col grado con una particolarità per classe, elmi piccoli e a tema, il caschetto e la chioma lunga con la frangia sulle donne,
-  effetti epici fatti di oggetti veri nello spazio, colpi che si sentono, pochi tasti; attacchi che si leggono e pesano, non frenetici («la velocità
-  di animazione di attacco è molto alta»: 23 dicembre); un combattimento «dopaminico ma punitivo»: fatto bene veloce e fluido, fatto male impacciato; tecniche che premiano certe interazioni più di altre, e un combattimento «un po' WoW mix con Diablo» (28 dicembre).
+  effetti epici fatti di oggetti veri nello spazio, colpi che si sentono, pochi tasti, **combattimento che scorre** («voglio flow flow flow», 26 dicembre: i colpi portano dal nemico, niente tempi morti fra uno e l'altro); attacchi che si leggono e pesano, non frenetici («la velocità
+  di animazione di attacco è molto alta»: 23 dicembre).
 - **Bocciati, da non riproporre**: pixel grossi, retinatura, stile «retro PSX» a pochi poligoni; tutto ricolorato in due toni; fili d'erba 3D;
   lineamenti orientali marcati e fisici snelli; corpi generati da codice; il ciuffo corto sulle donne; cerchi e linee piatte a terra per gli
   effetti; il tempo globale da mezzo secondo («troppo spammoso»); la schivata; sequenze obbligate di tasti; barre da caricare per la Suprema;
-  la Cadenza, cioè premere le tecniche a tempo («non mi piace questa modalità», 28 dicembre), e le note musicali a schermo; per l'Ombra Flusso, Taglio Gemello e scarichi a Punti combo.
+  per l'Ombra Flusso, Taglio Gemello e scarichi a Punti combo.
 
 ## Decisioni dell'autore (questionario del 16 dicembre) — valgono per tutto il lavoro che segue
 L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`, 37 voci). In breve:
+- **Dal 26 dicembre vale lo stile «alla Hexen» con trama giapponese per tutto il gioco** (giorno cupo ma leggibile, notte con le torce): dove le righe qui sotto dicono altro sui colori, vince questo.
 - **Direzione**: non solo notte: «stile fantasy, e dark in certe istanze e situazioni». **Giorno e notte che si
   alternano**, tono **fiabesco a colori accesi**, impronta orientale **mista** (né tutta orientale né tolta). Si resta su
   questo ramo.
@@ -67,13 +68,12 @@ L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`,
 - **Tecnica**: il computer più debole è una scheda media di qualche anno fa; **si passa a Forward+**; la versione nel
   browser non serve più e il vecchio client nel browser si abbandona (`client/` resta solo come sorgente dei modelli).
 - **Testi e gioco**: i nomi nuovi nel tono notturno, i vecchi restano; **una storia vera con missioni sue**; il
-  combattimento di Lama, Monaco e Mistico dopo la grafica.
+  combattimento di Lama, Monaco e Mistico dopo la grafica (il 26 dicembre Monaco e Mistico li ha fatti togliere).
 - **Ordine**: subito mostri nuovi, villaggi, luoghi nuovi, mappe lontane, Prove del Sigillo, meteo; dopo armature per
   grado e figure dei boss; più avanti interfaccia, musica e suoni. **Consegne a blocchi piccoli, con le foto.**
   Eseguibile solo quando lo chiede.
 
-## A che punto siamo (niente pull request)
-Il lavoro nuovo **parte dal ramo in stile antico** (`prova-stile-hexen`, che contiene tutto `prova-dark-fantasy`): lo ha detto l'autore il 28 dicembre. Il combattimento nuovo (i segni) sta su `claude/busy-franklin-mkzud0`, che parte da lì.
+## A che punto siamo (ramo `prova-dark-fantasy`: tutto il lavoro sta qui, niente pull request)
 Fatto, in ordine: Forward+, giorno e notte, meteo (Blocco 1) · mappe lontane di notte (2) · villaggi (3) · atmosfera: nebbia, scenografia, corvi
 (4) · luoghi con qualcosa da fare (5) · famiglie nuove di mostri (6) · Cripta e Forgia (7) · Prove coi bot e Giardino tarato (8) · Vestigia del Trono
 Vuoto, livelli 48-56 (9) · Lago del Cielo Capovolto, 56-64 (10) · figure dei boss (11) · boss del mondo delle zone nuove (12) · missioni fino
@@ -95,18 +95,18 @@ ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso · attorn
 trappole spaccano la terra, quattro zampe stringono il bersaglio, i rinforzi escono dal suolo, dal fumo o dalla pietra, talismani di carta al posto delle rune (40) · si sale di livello con la carpa che
 passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una lanterna di carta che ne dice la rarità, e le icone della borsa sono i ritratti di quelle stesse cose (41) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`; fatto il Borgo delle Braci (Fenice) · colpi pesanti di
 lance, falcioni e magli (34) · le sale di Cripta (qui dormono tutti) e Forgia (dentro un drago) scolpite (35) · dieci obelischi scolpiti, ognuno con la sua voce prigioniera: finiti lupo e flauto,
-gli altri otto sono sbozzati (38) · **il combattimento a segni** (28 dicembre, al posto della Cadenza, bocciata): i colpi base lasciano segni
-sul nemico, il finale li fa esplodere e l'esplosione corre sui vicini; chi muore segnato scoppia; ogni Via ha il suo segno e il suo lampo (il tasto brucia, due ali si aprono); chi gioca bene accelera, chi scarica a vuoto rimbalza · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
-quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`) · **le armi leggendarie** (29 dicembre): diciassette, ognuna col suo nome e una tecnica che nelle sue mani diventa un'altra (la luna
-in catene, le serpi, l'ombra che combatte dall'altra parte); prima o poi una arriva a tutti (43).
+gli altri otto sono sbozzati (38) · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
+quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`) · **tutto il gioco nello stile antico, alla Hexen** (ramo `storia-tre-esattori`): terreno, cielo, acqua, villaggi, Prove, interfaccia, ingresso
+(`note/stile-antico.md`) · i tre raid contro gli Esattori, da 1 a 10 (`note/incursioni.md`) · **armi, armature, PNG, banditi e
+icone nello stesso stile; via Monaco e Mistico, al loro posto Mietitore (falce) e Negromante (ossa, tre scheletri, o cure)**: nomi provvisori, i personaggi vecchi si convertono da soli ·
+**otto Vie, ognuna col suo modo di giocare**: colpi base, finale, mossa, Risveglio e Suprema propri, e si cambia dal Maestro (`note/combattimento.md`, ultima parte) · otto **pezzi unici** dei tre Esattori, con
+figura e potere loro, e la **Firma di Sangue**, la versione difficile dei tre raid (`note/incursioni.md`) · copricapi di classe che si accendono col potenziamento, il Corteo dei Perduti al posto della Rete d'Anime (`note/stile-antico.md`) ·
+nelle Prove **chi tiene insieme il branco** va abbattuto per primo, e da raid e Prove si esce anche a metà (`note/prove.md`, in fondo) · **il combattimento scorre, e ogni classe si muove a modo suo**: la Lama scivola, l'Ombra sparisce e ricompare lasciando la sua immagine, il Mietitore si fa
+trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto il tasto (`CORSA` in `shared/data.js`, `passi.gd`, `note/combattimento.md` in fondo); chi muore vola via col colpo e il bottino comune arriva da solo (`note/effetti.md`) · **anche contro i boss** (`server/giganti.js`): chi esce per un soffio da un segno a terra torna su di lui con un colpo solo, i boss saltano altrove e li si insegue, Squilibrati vanno in ginocchio e i finali gli salgono addosso.
 
-**Da fare**: sentire dall'autore che cosa pensa dei segni e delle armi leggendarie, giocandoli; la storia «vera»; versioni leggere, fuse, delle figure lontane; branchi di
-Cripta e Forgia che contino come quelli del Giardino.
+**Da fare**: far provare le otto Vie a persone vere (per ora solo bot) e ritoccarle; versioni leggere, fuse, delle figure lontane.
 
-**Da decidere con l'autore**: nomi nuovi delle classi (li dà lui); che cosa custodiva il re delle Vestigia e gli altri particolari inventati
-della storia; se rifare le sagome di Ombra, Monaco e Mistico come quella della Lama; se i calzari devono tornare a cambiare aspetto; se PNG e guardie
-passano allo stile nuovo; un parere sulle musiche (nessuno le ha ancora ascoltate); dopo le armi leggendarie: branchi con un campione
-nel mondo aperto (`note/segni.md`, in fondo).
+**Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).
 
 **Visto su un computer vero** (Windows, scheda forte, 25 dicembre): eseguibile e pacchetto partono, resa giusta di giorno e di notte, 116-330 fotogrammi al
 secondo (numeri in `note/leggerezza.md`). **Mai verificato da nessuno**: una scheda media di qualche anno fa, i suoni all'ascolto, molti giocatori insieme.
@@ -118,24 +118,24 @@ npm start          # http://localhost:3000 — account GM: "admin" (server/confi
 npm run gioca      # tutto da sé: Godot, importazione, mondo interno, personaggi pronti, «Prova tutto» (G)
 ```
 Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
-di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/segni`, `/lampo`, `/anima luna`,
-`/suprema`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/sgombra`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`,
+di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/punti`,
+`/suprema`, `/unico omote`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`, `/gigante salta|cede|segno|anello` (col boss vicino),
 `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
 
 ## Struttura
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,
-  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `segni`), salvataggi JSON (`db.js`).
-- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
-  `postura`, `segni`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
+  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`), salvataggi JSON (`db.js`).
+- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
+  `postura`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
 - `godot/` — il client: script in `godot/script/`, shader in `godot/shader/`, dati esportati in `godot/dati/`, modelli in `godot/modelli/`,
   texture, font e suoni. `tools/godot/` esporta i dati, dipinge terreno e mappe.
 - `client/` — il vecchio client nel browser, **abbandonato**: `client/assets/` resta la sorgente dei modelli (`.glb`) che `npm run godot:dati` copia.
-- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`) ·
+- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`; per tarare in fretta `tools/sim/veloce.mjs`; le rotazioni di tutti in `rotazioni.mjs`) ·
   `tools/prove/` prove automatiche del server e delle schermate · `tools/suoni/` musica e suoni calcolati · `tools/gesti/` animazioni d'attacco calcolate ·
   `tools/effetti/` forme scolpite da codice: quelle di luce (mani, armi, drago), le statue, le rocce, le rovine, gli arrivi, i corvi · `tools/banco/` foto, client e server di prova.
 
 ## Come si lavora
-- Dopo **ogni** ritocco: `tools/banco/sintassi.sh [script.gd …]` per gli script (4 s), `tools/banco/shader.sh [nome …]` per gli shader (5-10 s:
+- Dopo **ogni** ritocco: `tools/banco/sintassi.sh [script.gd …]` per gli script (4 s), `tools/banco/shader.sh [nome …]` per gli shader (su Windows `shader_veloce.sh`, e per le foto senza scheda `scena_win.sh`; 5-10 s:
   `--headless` non li compila). Dopo una classe nuova (`class_name`) `tools/banco/classi.sh`; dopo file nuovi (immagini, modelli, shader)
   `tools/banco/importa.sh`.
 - Dopo aver toccato `shared/`: `npm run godot:dati` (i dati del client) e riavviare il server. Se cambiano terreno, villaggi, luoghi o piante si
@@ -193,7 +193,7 @@ e prove del suo mestiere; le regole dell'autore e quelle per lavorare insieme so
   (nei salvataggi ci sono gli indici).
 - Per rimandare ai client l'aspetto cambiato di un'entità serve `e.vis++` oltre a `touch`.
 - Nei testi del server i tasti sono segnaposto `{azione}` e il genere di chi gioca si evita, oppure `oa(p)`.
-- Dopo ogni ritocco ai numeri si misura coi bot: contano i rapporti prima e dopo, non i valori assoluti. Quanto è bravo il bot lo dice `--mano` (`tools/sim/mano.mjs`): si guardano insieme almeno `buona`, `media` e `scarsa`.
+- Dopo ogni ritocco ai numeri si misura coi bot: contano i rapporti prima e dopo, non i valori assoluti (il bot non sbaglia mai).
 
 **Client Godot**
 - **Mai caricare modelli in un altro filo** (`load_threaded_request`): crolli all'avvio una volta su tre.

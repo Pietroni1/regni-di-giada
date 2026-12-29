@@ -11,6 +11,7 @@ var volume_ambiente := 0.8     # 0..1, canale Ambiente (vento, pioggia, lago, fu
 var volume_effetti := 0.8      # 0..1, canale Effetti (colpi e tecniche, passi, monete, pulsanti)
 var sensibilita := 1.0         # visuale col mouse
 var numeri_danno := true
+var bottino := 1               # il bottino vola da sé a chi gli passa vicino: 0 a mano, 1 le cose comuni, 2 tutto (gioco.gd, _segue_bottino)
 var contatore := true          # contatore dei danni visibile
 var stile := 2                 # il cielo: 2 giorno e notte come nel mondo, 0 sempre giorno, 1 sempre notte (tenebra.gd)
 var server := "localhost:3000"
@@ -35,6 +36,7 @@ func _ready() -> void:
 		sensibilita = c.get_value("comandi", "sensibilita", sensibilita)
 		numeri_danno = c.get_value("comandi", "numeri_danno", numeri_danno)
 		contatore = c.get_value("comandi", "contatore", contatore)
+		bottino = clampi(int(c.get_value("comandi", "bottino", bottino)), 0, 2)
 		stile = clampi(int(c.get_value("schermo", "cielo", stile)), 0, 2)      # («stile» era l'interruttore della prova: non si legge più)
 		scala = clampf(float(c.get_value("interfaccia", "scala", scala)), 0.85, 1.3)
 		fps = c.get_value("interfaccia", "fps", fps)
@@ -59,6 +61,7 @@ func salva() -> void:
 	c.set_value("comandi", "sensibilita", sensibilita)
 	c.set_value("comandi", "numeri_danno", numeri_danno)
 	c.set_value("comandi", "contatore", contatore)
+	c.set_value("comandi", "bottino", bottino)
 	c.set_value("schermo", "cielo", stile)
 	c.set_value("interfaccia", "scala", scala)
 	c.set_value("interfaccia", "fps", fps)

@@ -304,7 +304,7 @@ class Sarto:
 				match String(it.get("wt", "sword")):
 					"daggers": pugnali(g)
 					"bow": arco_p(g)
-					"fists": pugni_p(g)
+					"scythe": bastone_p(g)
 					"staff": bastone_p(g)
 					_: spada(g)
 			"body": corazza(g)

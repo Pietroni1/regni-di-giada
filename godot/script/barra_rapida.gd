@@ -115,30 +115,8 @@ class Tasto:
 	var ruolo := ""
 	var liv := 1                   # livello della tecnica (o del destriero, per quelle a cavallo)
 	var colore := Color(0.8, 0.8, 0.8)
-	var tecnica := ""              # id della tecnica ("" = un oggetto, o niente)
-	var esplode := false           # il colpo finale: fa esplodere i segni del bersaglio, e il tasto li conta
-	var segni := 0:                # … quanti ne ha adesso
-		set(v):
-			if v != segni:
-				if v > segni:
-					_conta = 1.0
-					set_process(true)
-				segni = v
-				_sopra.queue_redraw()
-	var prenotato := false:        # premuta in anticipo: aspetta in coda sul server
-		set(v):
-			if v != prenotato:
-				prenotato = v
-				_sopra.queue_redraw()
-	var lampo := false             # il lampo della Via l'ha acceso: gratis, e più forte
-	var _arde := 0.0               # quanto arde (sale e scende in un attimo)
-	var anima := false             # l'arma leggendaria impugnata cambia questa tecnica (anime.gd)
-	var calore := -1:              # … la Fornace Chiusa: quanto è calda (0-10, −1 spenta)
-		set(v):
-			if v != calore:
-				calore = v
-				_sopra.queue_redraw()
-	var _conta := 0.0              # un segno appena arrivato
+	var pts_costo := 0             # Punti consumati: rombi sul tasto
+	var esplode := false           # Esecuzione dell'Ombra: si accende con 5 Marchi sul bersaglio
 	var base := false              # colpo base (cambia durante il Risveglio)
 	var risvegliato := false       # Risveglio acceso: cornice d'oro
 	var spento := false            # risorsa insufficiente o non imparata
@@ -169,7 +147,7 @@ class Tasto:
 		set_process(false)
 
 	func imposta(v, io: Dictionary) -> void:
-		var prima := [icona, ogg, glifo, spento, ruolo, tecnica, anima]
+		var prima := [icona, ogg, glifo, spento, ruolo, pts_costo]
 		voce = v
 		glifo = ""
 		icona = ""
@@ -179,8 +157,7 @@ class Tasto:
 		spento = false
 		esplode = false
 		base = false
-		tecnica = ""
-		anima = false
+		pts_costo = 0
 		if v is Dictionary and v.get("k") == "s" and Dati.SKILLS.has(v.id):
 			var sk: Dictionary = Dati.SKILLS[v.id]
 			glifo = String(sk.get("glyph", "?"))
@@ -188,12 +165,19 @@ class Tasto:
 			nome = String(sk.name)
 			ruolo = Hud.ruolo_di(sk)
 			colore = Dati.colore(sk.get("color", 0xcccccc))
-			spento = gioco.costo(sk) > float(io.get("res", 0)) + 0.5
-			tecnica = String(v.id)
+			var costo := float(sk.get("cost", 0))
+			var ho := float(io.get("res", 0))
+			if String(io.get("rt", "")) == "mana":
+				costo = float(io.get("rmax", 0)) * costo / 100.0
+			spento = costo > ho + 0.5
+			pts_costo = int(sk.get("ptsCost", 0))
 			base = String(sk.get("ruolo", "")) == "accumulo" or sk.get("base", false)
 			esplode = sk.has("esplode")
-			anima = String(Anime.impugnata(gioco).get("tec", "")) == tecnica
+			if pts_costo > int(io.get("pts", 0)):
+				spento = spento or not io.get("buffs", []).any(func(bf) -> bool: return String(bf.b) == "occasione")
 			liv = maxi(int(io.get("sk", {}).get(v.id, 0)), 1)
+			if String(sk.get("type", "")) == "rialza" and int(io.get("pts", 0)) < 1:       # senza Ossa non si rialza nessuno
+				spento = true
 			TecnicheDestriero.imposta_tasto(self, sk, io)      # tecniche a cavallo: livello del destriero richiesto
 		elif v is Dictionary and v.get("k") == "i" and Dati.ITEMS.has(v.id):
 			var it: Dictionary = Dati.ITEMS[v.id]
@@ -202,7 +186,7 @@ class Tasto:
 			colore = Color(0.85, 0.85, 0.8)
 		if ogg == "":
 			quanti = -1
-		if prima != [icona, ogg, glifo, spento, ruolo, tecnica, anima]:
+		if prima != [icona, ogg, glifo, spento, ruolo, pts_costo]:
 			_disegno.queue_redraw()
 			_sopra.queue_redraw()
 
@@ -230,11 +214,10 @@ class Tasto:
 			_sopra.queue_redraw()
 
 	## Accende il tasto («adesso!») o lo segna risvegliato; costa un ridisegno solo se cambia o se sta pulsando.
-	func segnala(adesso: bool, risveglio: bool, dal_lampo := false) -> void:
-		if adesso != acceso or risveglio != risvegliato or dal_lampo != lampo:
+	func segnala(adesso: bool, risveglio: bool) -> void:
+		if adesso != acceso or risveglio != risvegliato:
 			acceso = adesso
 			risvegliato = risveglio
-			lampo = dal_lampo
 			set_process(true)
 			queue_redraw()
 			_sopra.queue_redraw()
@@ -246,14 +229,12 @@ class Tasto:
 	func _process(dt: float) -> void:
 		_lampo = maxf(0.0, _lampo - dt * 2.6)
 		_colpo = maxf(0.0, _colpo - dt * 6.0)
-		_conta = maxf(0.0, _conta - dt * 4.0)
-		_arde = move_toward(_arde, 1.0 if lampo else 0.0, dt * 6.0)
-		_disegno.scale = Vector2.ONE * (1.0 - 0.07 * _colpo + 0.10 * _arde)
+		_disegno.scale = Vector2.ONE * (1.0 - 0.07 * _colpo)
 		_disegno.pivot_offset = size * 0.5
 		_sopra.queue_redraw()
-		if acceso or _arde > 0.0 or (risvegliato and base) or calore >= 10:
+		if acceso or (risvegliato and base):
 			queue_redraw()
-		elif _lampo <= 0.0 and _colpo <= 0.0 and _conta <= 0.0:
+		elif _lampo <= 0.0 and _colpo <= 0.0:
 			set_process(false)
 
 	func _gui_input(ev: InputEvent) -> void:
@@ -312,12 +293,7 @@ class Tasto:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		var rid := get_canvas_item()
-		if _arde > 0.0:                        # il lampo: il tasto brucia del colore dei segni, e una vampa gli sale dietro
-			var q := _arde * (0.82 + 0.18 * sin(Time.get_ticks_msec() * 0.017))
-			var cl := Segni.vivo(String(gioco.combattimento.segno().id))
-			Stile.d_ombra(rid, Rect2(r.position + Vector2(-5, -16), r.size + Vector2(10, 18)), 30.0, Color(cl, 0.95 * q))
-			Stile.d_ombra(rid, r.grow(3.0), 12.0, Color(1.0, 0.95, 0.82, 0.75 * q))
-		elif acceso:
+		if acceso:
 			var p := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.011)
 			var cb: Color = Hud.RUOLI.get(ruolo, Color.WHITE)
 			Stile.d_ombra(rid, r.grow(-3.0), 17.0, Color(cb.lerp(Color(1, 0.9, 0.6), 0.35), 0.45 + 0.45 * p))
@@ -364,42 +340,16 @@ class Tasto:
 			orlo = Color(1.0, 0.86, 0.42)
 		if acceso:
 			orlo = (Hud.RUOLI.get(ruolo, Color.WHITE) as Color).lerp(Color(1.0, 0.96, 0.80), 0.35 + 0.35 * sin(Time.get_ticks_msec() * 0.011))
-		if _arde > 0.0:
-			orlo = orlo.lerp(Segni.vivo(String(gioco.combattimento.segno().id)).lerp(Color(1.0, 0.98, 0.90), 0.55 + 0.35 * sin(Time.get_ticks_msec() * 0.017)), _arde)
-		elif prenotato:                        # premuta in anticipo: è già in coda
-			orlo = Color(1.0, 0.98, 0.90)
-		Pezzi.cornice_icona(ci, r, orlo, 6.0, maxf(2.6 if acceso or prenotato else 1.6, 4.0 * _arde))
-		if anima:                              # l'arma leggendaria la cambia: l'orlo è d'arancio, e in alto a destra c'è incastonata una brace
-			var ar := Color(1.0, 0.52, 0.12)
-			Stile.d_linea(rid, Stile.d_smussi(r.grow(-2.6), 5.5), Color(ar, 0.95), 2.0, true)
-			var g := Vector2(size.x - 6.5, 6.5)
-			Stile.d_ombra(rid, Rect2(g - Vector2(6, 6), Vector2(12, 12)), 9.0, Color(ar, 0.75))
-			Stile.d_riempi(rid, Stile.d_rombo(g, 9.5, 11.0), Pezzi.BUIO, Pezzi.BUIO)
-			Stile.d_riempi(rid, Stile.d_rombo(g, 7.2, 8.6), Color(1.0, 0.78, 0.36), Color(0.92, 0.26, 0.04))
-			Stile.d_riempi(rid, Stile.d_rombo(g + Vector2(0, 1.4), 3.0, 4.4), Color(1.0, 0.98, 0.86), Color(1.0, 0.86, 0.50))
-			if calore >= 0:                    # la Fornace: si scalda dal basso, e quando è piena batte
-				var h := (size.y - 7.0) * calore / 10.0
-				var pieno := calore >= 10
-				var bat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012) if pieno else 0.0
-				ci.draw_rect(Rect2(3.5, size.y - 3.5 - h, size.x - 7.0, h), Color(1.0, 0.36 + 0.30 * bat, 0.05, 0.42 + 0.25 * bat))
-				if pieno:
-					set_process(true)
+		Pezzi.cornice_icona(ci, r, orlo, 6.0, 2.6 if acceso else 1.6)
 		if Hud.RUOLI.has(ruolo):               # che cosa fa: la pietra colorata sul bordo
 			var g := Vector2(c.x, size.y - 1.5)
 			var col: Color = Hud.RUOLI[ruolo]
 			Stile.d_riempi(rid, Stile.d_rombo(g, 8.0, 6.5), Pezzi.BUIO, Pezzi.BUIO)
 			Stile.d_riempi(rid, Stile.d_rombo(g, 6.0, 4.8), col.lightened(0.40), col.darkened(0.30))
-		if esplode:                            # il colpo finale conta i segni del bersaglio: cinque rombi, pieni quando è ora
-			var tinta := Segni.colore(String(gioco.combattimento.segno().id))
-			for k in range(Segni.MAX):
-				var nuovo := _conta if k == segni - 1 else 0.0
-				var p := Vector2(c.x + (k - 2) * 10.5, size.y - 13.0)
-				Stile.d_riempi(rid, Stile.d_rombo(p, 6.4 + 3.0 * nuovo, 7.4 + 3.0 * nuovo), Pezzi.BUIO, Pezzi.BUIO)
-				if k < segni:
-					var f := tinta.lerp(Color(1.0, 0.98, 0.90), 0.30 + 0.6 * nuovo) if not spento else Color(0.5, 0.45, 0.35)
-					Stile.d_riempi(rid, Stile.d_rombo(p, 4.6 + 2.5 * nuovo, 5.6 + 2.5 * nuovo), f.lightened(0.35), f)
-				else:
-					Stile.d_riempi(rid, Stile.d_rombo(p, 4.0, 5.0), Color(0.16, 0.19, 0.34), Color(0.09, 0.11, 0.22))
+		for k in range(pts_costo):             # costo in Punti: rombi in basso a destra
+			var p := Vector2(size.x - 9.0 - k * 10.0, size.y - 13.0)
+			Stile.d_riempi(rid, Stile.d_rombo(p, 5.0, 6.0), Pezzi.BUIO, Pezzi.BUIO)
+			Stile.d_riempi(rid, Stile.d_rombo(p, 3.4, 4.4), Color(1.0, 0.9, 0.55) if not spento else Color(0.5, 0.45, 0.35), Color(0.9, 0.62, 0.2) if not spento else Color(0.4, 0.35, 0.3))
 		if quanti >= 0:
 			Pezzi.scrivi(ci, Vector2(size.x - 5.0, size.y - 6.0), str(quanti), 16, Color.WHITE if quanti > 0 else Stile.BRACE, 1)
 		Pezzi.targa_tasto(ci, Vector2(-4, -6), Tasti.nome_barra(indice), 14, acceso)

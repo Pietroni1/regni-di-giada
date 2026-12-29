@@ -1,15 +1,19 @@
 // Le anime delle armi leggendarie nel server: quale arma ne ha una, che cosa fa, come si travasa. Metodi aggiunti a World (installaAnime in fondo a
-// server/world.js), come server/segni.js. Nomi, testi e numeri stanno in shared/anime.js, il progetto in note/anime.md.
+// server/world.js). Nomi, testi e numeri stanno in shared/anime.js, il progetto in note/anime.md. Lavorano sui motori delle otto Vie (server/vie.js):
+// Statica, pietre, Marchi, frecce piantate, teste, ferite, scheletri, fili.
 //
 // Un potere è una voce di POTERI e reagisce a quello che succede:
 //   dopo     la sua tecnica (`tec`) è appena andata a segno       base     un colpo base qualunque ha preso qualcuno
-//   finale   un colpo finale è appena partito
-//   preso    chi porta l'arma è stato colpito                     prima    si ripreme la sua tecnica (true = se ne è occupata lei)
-//   giro     a ogni giro del mondo, finché c'è qualcosa di acceso in `p.poteri`
-// `c` (dopo, base, finale): { sk, sid, lvl, target, colpiti: Set di id, fin, caduto, peso, parte: { x, z } da dove si è partiti }.
-// I colpi partono dopo, al loro momento (`this.scoppia`): il client riceve subito `fx` `anima` con `ms` = fra quanto arrivano, e intanto li fa vedere arrivare.
-import { ANIME, animePer, animaAscolta, TRAVASO, costoTravaso, SETE, SKILLS, ITEMS, CLASSES, SEGNI, WEAPON_TYPES, skillVal } from '../shared/data.js';
+//   preso    chi porta l'arma è stato colpito                     ferito   chi porta l'arma ha appena fatto male a qualcuno
+//   prima    si ripreme la sua tecnica (true = se ne è occupata lei)
+//   muore    è caduto un nemico che combatteva con chi porta l'arma
+//   giro     a ogni giro del mondo, finché c'è qualcosa di acceso in `p.acceso`
+// `c` (dopo, base) è quello di resolveSkill: { sk, sid, lvl, target, colpiti: Set di id, fxd, n, peso, eraMaturo, parte: { x, z } da dove si è partiti }.
+// I colpi partono dopo, al loro momento (`this.scoppia`, server/mano.js): il client riceve subito `fx` `anima` con `ms` = fra quanto arrivano, e intanto li fa vedere arrivare.
+// (`p.poteri` è un'altra cosa: i pezzi unici degli Esattori, server/unici.js. Un pezzo unico ha già il suo potere, e non ha un'anima.)
+import { ANIME, animePer, animaAscolta, TRAVASO, costoTravaso, SETE, SKILLS, ITEMS, CLASSES, WEAPON_TYPES, skillVal } from '../shared/data.js';
 import { fonteDi } from './bottino.js';
+import { grosso } from './vie.js';
 
 const NOW = () => Date.now();
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -19,12 +23,14 @@ const pesca = (l) => l[Math.floor(Math.random() * l.length)];
 // Le tecniche come diventano per chi porta l'arma (`cambia` in shared/anime.js): una copia sola per anima.
 const CAMBIATE = Object.fromEntries(Object.values(ANIME).filter((a) => a.cambia).map((a) => [a.id, { ...SKILLS[a.tec], ...a.cambia }]));
 
-export const haAnima = (it, r) => !!it && it.type === 'weapon' && (r || 0) >= 4;
+export const haAnima = (it, r) => !!it && it.type === 'weapon' && !it.unico && (r || 0) >= 4;
 // Un'anima per un'arma di tipo `wt`, che parli a chi segue `via`.
 export const scegliAnima = (wt, via = null) => pesca(animePer(wt, via)) || null;
 // Come si chiama un oggetto: le armi leggendarie hanno un nome loro.
 export const nomeDi = (s) => (s && s.an && ANIME[s.an] ? ANIME[s.an].nome : s && ITEMS[s.id] ? ITEMS[s.id].name : '');
-const colNome = (s) => (s.an && ANIME[s.an] ? `${ANIME[s.an].nome} (${ITEMS[s.id].name})` : ITEMS[s.id].name);
+export const colNome = (s) => (s.an && ANIME[s.an] ? `${ANIME[s.an].nome} (${ITEMS[s.id].name})` : ITEMS[s.id].name);
+
+const vivi = (w, p, ids) => [...ids].map((id) => w.ents.get(id)).filter((e) => w.canAttack(p, e));
 
 const POTERI = {
   // ------------------------------------------------------------ spade
@@ -32,53 +38,59 @@ const POTERI = {
     dopo(w, p, a, c, t) {
       const presi = [...c.colpiti].map((id) => w.ents.get(id)).filter(Boolean).sort((q, z) => lontani(q, c.parte) - lontani(z, c.parte));
       if (!presi.length) return;
-      w.anticipa(p, a.tec, Math.min(a.resaMax, a.resa * presi.length), t);
+      w.accorcia(p, a.tec, Math.min(a.resaMax, a.resa * presi.length) / 1000);
       w.vediAnima(p, a, { x: r1(c.parte.x), z: r1(c.parte.z), x2: r1(p.x), z2: r1(p.z), su: presi.map((e) => e.id), ms: a.fra });
-      presi.forEach((e, i) => w.scoppia(p, a.fra + i * 55, () => w.colpoAnima(p, e, a, a.mult, { aoe: true })));
+      presi.forEach((e, i) => w.scoppia(p, a.fra + i * 55, () => { w.colpoAnima(p, e, a, a.mult, { aoe: true, marca: 1 }); }));
     },
   },
   chiodo: {              // la spada di fulmine resta piantata; i colpi base la fanno scaricare
     dopo(w, p, a, c, t) {
-      p.poteri.chiodo = { x: c.target.x, z: c.target.z, fino: t + a.dur * 1000 };
+      p.acceso.chiodo = { x: c.target.x, z: c.target.z, fino: t + a.dur * 1000 };
       w.vediAnima(p, a, { f: 'pianta', x: r1(c.target.x), z: r1(c.target.z), ms: a.dur * 1000 });
     },
     base(w, p, a, c, t) {
-      const k = p.poteri.chiodo;
+      const k = p.acceso.chiodo;
       if (!k || t > k.fino || lontani(p, k) > a.raggio * 2) return;
-      const su = w.inMischia(p, k.x, k.z, a.raggio, a.quanti);
+      const su = w.inLotta(p, k.x, k.z, a.raggio, a.quanti);
       if (!su.length) return;
       w.vediAnima(p, a, { f: 'saetta', x: r1(k.x), z: r1(k.z), su: su.map((e) => e.id), ms: 340 });
-      su.forEach((e, i) => w.scoppia(p, 340 + i * 45, () => w.colpoAnima(p, e, a, a.mult)));
+      su.forEach((e, i) => w.scoppia(p, 340 + i * 45, () => w.colpoAnima(p, e, a, a.mult, { marca: a.marca })));
     },
   },
-  frana: {               // la terra risponde al Martello
+  frana: {               // la terra risponde alla Frana, e le pietre tornano tutte
     dopo(w, p, a, c) {
       const x = c.target.x, z = c.target.z;
+      if (p.tornano) p.tornano.n = c.n;
       w.vediAnima(p, a, { x: r1(x), z: r1(z), r: a.raggio, ms: a.fra });
-      w.scoppia(p, a.fra, () => { for (const e of w.inMischia(p, x, z, a.raggio)) w.colpoAnima(p, e, a, a.mult, { aoe: true, marca: a.marca, threat: 3 }); });
+      w.scoppia(p, a.fra, () => { for (const e of w.inLotta(p, x, z, a.raggio, 12)) w.colpoAnima(p, e, a, a.mult, { aoe: true, threat: 3 }); });
     },
   },
-  monte: {               // sei macigni attorno; ognuno parte addosso a chi colpisce
+  monte: {               // a ogni passo la terra salta attorno a chi cammina
     dopo(w, p, a, c, t) {
-      p.poteri.sassi = { n: a.n, fino: t + a.dur * 1000, prox: 0 };
-      w.vediAnima(p, a, { f: 'sorge', n: a.n, ms: a.dur * 1000 });
+      p.acceso.monte = { fino: t + a.dur * 1000, x: p.x, z: p.z, da: t, n: 0 };
+      w.vediAnima(p, a, { f: 'cammina', ms: a.dur * 1000 });
     },
-    preso(w, p, a, src, t) {
-      const s = p.poteri.sassi;
-      if (!s || t < s.prox || !w.canAttack(p, src) || lontani(p, src) > a.raggio) return;
-      s.prox = t + a.ogni;
-      w.scagliaSasso(p, a, src, t, 0);
+    giro(w, p, a, t) {
+      const m = p.acceso.monte;
+      if (!m) return;
+      if (t > m.fino) { p.acceso.monte = null; return; }
+      const fa = t - m.da;
+      if (fa < a.svelto || (lontani(p, m) < a.passo && fa < a.fermo)) return;
+      Object.assign(m, { x: p.x, z: p.z, da: t });
+      w.vediAnima(p, a, { f: 'passo', x: r1(p.x), z: r1(p.z), r: a.raggio });
+      const presi = w.inLotta(p, p.x, p.z, a.raggio, 10);
+      for (const e of presi) w.colpoAnima(p, e, a, a.mult, { aoe: true, threat: 4 });
+      if (presi.length && ++m.n % a.pietra === 0) w.viaPunti(p, p.pts + 1);
     },
-    finale(w, p, a, c, t) { for (let i = 0; i < a.martello && !c.caduto; i++) w.scagliaSasso(p, a, c.target, t, 260 + i * 150); },
   },
   // ------------------------------------------------------------ pugnali e archi
   mezzanotte: {          // l'ombra resta, e ripete
     dopo(w, p, a, c, t) {
-      p.poteri.ombra = { fino: t + a.dur * 1000 };
+      p.acceso.ombra = { fino: t + a.dur * 1000 };
       w.vediAnima(p, a, { f: 'resta', x: r1(c.parte.x), z: r1(c.parte.z), d: c.target.id, ms: a.dur * 1000 });
     },
     base(w, p, a, c, t) {
-      const o = p.poteri.ombra;
+      const o = p.acceso.ombra;
       if (!o || t > o.fino || !c.target) return;
       const mult = skillVal(c.sk.mult, c.lvl) * a.pct / 100 * c.peso, presi = [...c.colpiti].map((id) => w.ents.get(id)).filter(Boolean);
       w.vediAnima(p, a, { f: 'colpo', d: c.target.id, sk: c.sid, ms: a.fra + 260 });
@@ -87,161 +99,188 @@ const POTERI = {
   },
   serpi: {               // i Marchi esplosi si schiudono
     dopo(w, p, a, c) {
-      const n = Math.min(a.n, Math.ceil(c.fin.vale / 2));
+      const n = Math.min(a.n, Math.ceil((c.fxd.mk || 0) / 2));
       if (!n) return;
-      const altri = w.inMischia(p, c.target.x, c.target.z, a.raggio).filter((e) => e !== c.target)
-        .sort((q, z) => w.segniDi(q, p) - w.segniDi(z, p) || lontani(q, c.target) - lontani(z, c.target)).slice(0, n);
+      const altri = w.inLotta(p, c.target.x, c.target.z, a.raggio, 20).filter((e) => e !== c.target)
+        .sort((q, z) => w.marchiDi(q, p) - w.marchiDi(z, p) || lontani(q, c.target) - lontani(z, c.target)).slice(0, n);
       const via = altri.length;          // da qui in poi tornano dal bersaglio: morsi piccoli, e un Marchio solo in tutto
-      while (altri.length < n && !c.caduto) altri.push(c.target);
+      while (altri.length < n && w.canAttack(p, c.target)) altri.push(c.target);
       if (!altri.length) return;
       const su = altri.map((e, i) => [e.id, Math.round(a.fra + 160 + i * 90 + lontani(e, c.target) / a.passo * 1000)]);
       w.vediAnima(p, a, { x: r1(c.target.x), z: r1(c.target.z), su });
       altri.forEach((e, i) => w.scoppia(p, su[i][1], () => w.colpoAnima(p, e, a, i < via ? a.mult : a.piccolo, { marca: i < via ? a.marca : i === via ? 1 : 0, lvl: c.lvl })));
     },
   },
-  airone: {              // la freccia passa, si volta e torna
+  airone: {              // una delle frecce che tornano passa sopra i nemici, e pianta quelle nuove
     dopo(w, p, a, c) {
-      const d = lontani(p, c.target) || 1, vx = (c.target.x - p.x) / d, vz = (c.target.z - p.z) / d;
-      const da = { x: p.x, z: p.z }, fin = { x: c.target.x + vx * a.oltre, z: c.target.z + vz * a.oltre };
-      const vola = 300 + Math.round(lontani(da, fin) * 14);
-      w.vediAnima(p, a, { x: r1(da.x), z: r1(da.z), x2: r1(fin.x), z2: r1(fin.z), d: c.target.id, vola, ms: vola + a.fra });
-      for (const e of w.inLinea(p, da, fin, a.largo)) if (e !== c.target) w.scoppia(p, 300 + lontani(da, e) * 14, () => w.colpoAnima(p, e, a, a.mult, { aoe: true }));
-      w.scoppia(p, vola + a.fra * 0.35, () => {
-        const presi = w.inLinea(p, fin, p, a.largo);
-        for (const e of presi) w.scoppia(p, a.fra * 0.65 * lontani(fin, e) / (lontani(fin, p) || 1), () => w.colpoAnima(p, e, a, a.ritorno, { aoe: true, marca: a.marca }));
-        if (presi.length) w.scoppia(p, a.fra * 0.65, () => w.giveRes(p, Math.min(a.energiaMax, a.energia * presi.length)));
+      const da = (c.fxd.q || []).map((v) => ({ x: v[1], z: v[2] })).sort((q, z) => lontani(z, p) - lontani(q, p))[0];
+      if (!da) return;
+      const resto = w.inLotta(p, p.x, p.z, a.raggio, 30).filter((e) => !(e.kind === 'mob' && e.d.stone)), giro = [];
+      let qui = da, ms = a.fra;
+      while (giro.length < a.n && resto.length) {
+        resto.sort((q, z) => lontani(q, qui) - lontani(z, qui));
+        const e = resto.shift();
+        ms += Math.max(110, lontani(e, qui) / a.passo * 1000);
+        giro.push([e, Math.round(ms)]);
+        qui = e;
+      }
+      if (!giro.length) return;
+      w.vediAnima(p, a, { x: r1(da.x), z: r1(da.z), su: giro.map(([e, q]) => [e.id, q]), fra: a.fra, ms: Math.round(ms + Math.max(180, lontani(qui, p) / a.passo * 1000)) });
+      for (const [e, q] of giro) w.scoppia(p, q, () => w.colpoAnima(p, e, a, a.mult, { aoe: true, marca: a.marca }));
+    },
+  },
+  autunno: {             // le frecce a terra non aspettano: una alla volta saltano addosso al più vicino
+    dopo(w, p, a, c, t) {
+      const ondate = Math.round((c.sk.waves - 1) * c.sk.waveGap * 1000);
+      p.acceso.autunno = { prox: t + ondate + 900 };
+      w.vediAnima(p, a, { f: 'restano', q: (p.terra || []).filter((q) => q.da > t).map((q) => [q.id, q.x, q.z]), fra: ondate, ms: w.motore(p).terraDur * 1000 });
+    },
+    giro(w, p, a, t) {
+      const f = p.acceso.autunno;
+      if (!f || t < f.prox) return;
+      const terra = (p.terra || []).filter((q) => q.da <= t && q.fino > t);
+      if (!terra.length) { p.acceso.autunno = null; return; }
+      f.prox = t + a.ogni;
+      let meglio = null;
+      for (const q of terra) for (const e of w.inLotta(p, q.x, q.z, a.raggio, 1)) { const d = lontani(q, e); if (!meglio || d < meglio.d) meglio = { q, e, d }; }
+      if (!meglio) return;
+      const { q, e } = meglio, ms = a.fra + Math.round(meglio.d * 16);
+      p.terra = p.terra.filter((z) => z !== q);
+      w.vediAnima(p, a, { f: 'salta', id: q.id, x: q.x, z: q.z, d: e.id, ms });
+      w.scoppia(p, ms, () => w.colpoAnima(p, e, a, a.mult, { marca: a.marca }));
+    },
+  },
+  // ------------------------------------------------------------ falci
+  testa: {               // ogni testa rotola dal più vicino, e gli scoppia fra i piedi
+    dopo(w, p, a, c) {
+      let teste = (c.fxd.a || []).map((id) => w.ents.get(id)).filter(Boolean);
+      if (!teste.length && c.eraMaturo && grosso(c.target)) teste = [c.target];          // un boss non la perde: ne esce solo la risata
+      if (!teste.length) return;
+      const su = [], gia = new Set();
+      for (const m of teste.slice(0, a.n)) {
+        const vicini = w.inLotta(p, m.x, m.z, a.raggio, 12).filter((e) => e.hp > 0), e = vicini.find((q) => !gia.has(q) && q !== m) || vicini[0];
+        if (!e) continue;
+        gia.add(e);
+        su.push([m, e, Math.round(a.fra + su.length * 110 + lontani(m, e) / a.passo * 1000)]);
+      }
+      if (!su.length) return;
+      w.vediAnima(p, a, { su: su.map(([m, e, ms]) => [r1(m.x), r1(m.z), e.id, ms]) });
+      for (const [, e, ms] of su) w.scoppia(p, ms, () => {
+        const x = e.x, z = e.z;
+        w.colpoAnima(p, e, a, a.mult);
+        for (const q of w.inLotta(p, x, z, a.attorno, 6)) if (q !== e) w.colpoAnima(p, q, a, a.mult * a.altri, { aoe: true });
       });
     },
   },
-  autunno: {             // le frecce restano a terra finché la Perforante non le chiama
+  covone: {              // chi è legato divide il dolore
     dopo(w, p, a, c, t) {
-      const ondate = (c.sk.waves || 1) * (c.sk.waveGap || 0) * 1000;
-      p.poteri.frecce = { x: c.target.x, z: c.target.z, da: t + ondate, fino: t + ondate + a.dur * 1000 };
-      w.vediAnima(p, a, { f: 'restano', x: r1(c.target.x), z: r1(c.target.z), r: c.sk.radius, n: a.n, ms: ondate + a.dur * 1000 });
+      const chi = vivi(w, p, c.colpiti).slice(0, a.quanti);
+      if (chi.length < 2) return;
+      p.acceso.covone = { chi: chi.map((e) => e.id), fino: t + a.dur * 1000 };
+      w.vediAnima(p, a, { f: 'lega', su: chi.map((e) => e.id), ms: a.dur * 1000 });
     },
-    finale(w, p, a, c, t) {
-      const f = p.poteri.frecce;
-      if (!f || t > f.fino || lontani(f, c.target) > a.portata) return;
-      p.poteri.frecce = null;
-      const mira = c.target, ms = a.fra + Math.round(lontani(f, mira) * 16);
-      w.vediAnima(p, a, { f: 'chiama', d: mira.id, x: r1(f.x), z: r1(f.z), r: SKILLS[a.tec].radius, n: a.n, ms });
-      let dove = { x: mira.x, z: mira.z };
-      for (let i = 0; i < a.volate; i++) {
-        w.scoppia(p, ms + i * 65, () => {
-          if (w.canAttack(p, mira)) { dove = { x: mira.x, z: mira.z }; w.colpoAnima(p, mira, a, a.mult / a.volate); }
-          for (const e of w.inMischia(p, dove.x, dove.z, a.raggio)) if (e !== mira) w.colpoAnima(p, e, a, a.mult / a.volate / 2, { aoe: true });
-        });
-      }
+    ferito(w, p, a, e, dmg, t) {
+      const L = p.acceso.covone;
+      if (!L || t > L.fino || !L.chi.includes(e.id)) return;
+      const altri = vivi(w, p, L.chi).filter((q) => q !== e && q.hp > 0 && lontani(q, e) <= a.lungo);
+      if (!altri.length) return;
+      w.vediAnima(p, a, { f: 'tira', d: e.id, su: altri.map((q) => q.id) });
+      for (const q of altri) w.dannoSecco(p, q, dmg * a.pct / 100, a);
     },
   },
-  // ------------------------------------------------------------ pugni
-  gru: {                 // due gru di carta vanno da chi il calcio non ha preso
-    dopo(w, p, a, c) {
-      const tutti = w.inMischia(p, p.x, p.z, a.raggio), fuori = tutti.filter((e) => !c.colpiti.has(e.id)).slice(0, a.n);
-      const presi = tutti.filter((e) => c.colpiti.has(e.id)).sort((q, z) => w.segniDi(q, p) - w.segniDi(z, p));
-      const chi = [...fuori];
-      for (let i = 0; chi.length < a.n && presi.length; i++) chi.push(presi[i % presi.length]);
-      if (!chi.length) return;
-      const su = chi.map((e, i) => [e.id, Math.round(a.fra + 260 + i * 110 + lontani(e, p) / a.passo * 1000)]);
-      w.vediAnima(p, a, { su });
-      chi.forEach((e, i) => w.scoppia(p, su[i][1], () => w.colpoAnima(p, e, a, a.mult, { marca: fuori.includes(e) ? a.marca : 0 })));
-    },
-  },
-  centounesimo: {        // l'ultimo pugno attraversa tutto
-    dopo(w, p, a, c) {
-      const d = lontani(p, c.target) || 1, vx = (c.target.x - p.x) / d, vz = (c.target.z - p.z) / d;
-      const da = { x: c.target.x - vx, z: c.target.z - vz }, fin = { x: c.target.x + vx * a.lungo, z: c.target.z + vz * a.lungo };
-      w.vediAnima(p, a, { x: r1(da.x), z: r1(da.z), x2: r1(fin.x), z2: r1(fin.z), d: c.target.id, ms: a.fra });
-      w.scoppia(p, a.fra, () => { for (const e of w.inLinea(p, da, fin, a.largo)) w.scoppia(p, lontani(da, e) * 20, () => w.colpoAnima(p, e, a, e === c.target ? a.mult : a.dietro, { aoe: true, marca: a.marca })); });
-    },
-  },
-  fornace: {             // il bronzo si arroventa coi colpi presi; quando si apre, brucia
+  corvi: {               // lo stormo becca chi si sta colpendo
     dopo(w, p, a, c, t) {
-      p.poteri.calore = { n: 0, fino: t + a.dur * 1000 };
-      w.vediAnima(p, a, { f: 'accende', ms: a.dur * 1000 });
-    },
-    preso(w, p, a, src, t) {
-      w.scalda(p, a, 1, t);
-    },
-    finale(w, p, a, c, t) { w.scalda(p, a, c.fin.n, t); },
-    prima(w, p, a) {
-      if (!p.poteri.calore) return false;
-      w.apriFornace(p, a);
-      return true;
-    },
-    giro(w, p, a, t) { if (p.poteri.calore && t >= p.poteri.calore.fino) w.apriFornace(p, a); },
-  },
-  fiore: {               // il loto del Vortice non si richiude subito
-    dopo(w, p, a, c, t) {
-      const l = p.poteri.fiori || (p.poteri.fiori = []);
-      l.push({ x: c.target.x, z: c.target.z, fino: t + a.dur * 1000 + 100, prox: t + a.ogni, giri: 0 });
-      while (l.length > a.quanti) l.shift();
-      w.vediAnima(p, a, { f: 'sboccia', x: r1(c.target.x), z: r1(c.target.z), r: a.raggio, ms: a.dur * 1000 });
+      p.acceso.corvi = { fino: t + a.dur * 1000, prox: t + 700, n: 0 };
+      w.vediAnima(p, a, { f: 'stormo', d: c.target.id, ms: a.dur * 1000 });
     },
     giro(w, p, a, t) {
-      const l = p.poteri.fiori;
-      if (!l || !l.length) return;
-      for (const f of l) {
-        if (t < f.prox || f.prox > f.fino) continue;
-        f.prox += a.ogni; f.giri++;
-        for (const e of w.inMischia(p, f.x, f.z, a.raggio)) w.colpoAnima(p, e, a, a.mult, { aoe: true, marca: f.giri % a.marcaOgni === 0 ? a.marca : 0 });
-        for (const q of w.players) if (!q.dead && w.alleato(p, q) && lontani(q, f) <= a.raggio) w.heal(q, q.maxHp * a.cura / 100, true);
-      }
-      p.poteri.fiori = l.filter((f) => t < f.fino);
+      const s = p.acceso.corvi;
+      if (!s) return;
+      if (t > s.fino) { p.acceso.corvi = null; return; }
+      if (t < s.prox) return;
+      s.prox = t + a.ogni;
+      const u = w.ents.get(p.ultimoColpito), e = w.canAttack(p, u) && lontani(p, u) <= a.raggio + 4 ? u : w.inLotta(p, p.x, p.z, a.raggio, 1)[0];
+      if (!e) return;
+      w.vediAnima(p, a, { f: 'becca', d: e.id, ms: 200 });
+      w.scoppia(p, 200, () => w.colpoAnima(p, e, a, a.mult));
+      if (++s.n % a.pts === 0) { w.viaPunti(p, p.pts + 1); w.vediAnima(p, a, { f: 'porta', d: e.id }); }
     },
   },
-  // ------------------------------------------------------------ bastoni
-  sasso: {               // il Dardo rimbalza
-    dopo(w, p, a, c) {
-      const visti = new Set([c.target]), su = [], dardo = skillVal(c.sk.mult, c.lvl) / 100, mult = dardo * a.pct;
-      let da = c.target, ms = 430;
-      for (let i = 0; i < a.salti; i++) {
-        const e = w.inMischia(p, da.x, da.z, a.raggio).find((q) => !visti.has(q));
-        if (!e) break;
-        ms += a.ogni + Math.round(lontani(da, e) * 12);
-        su.push([e, ms, mult * (1 + a.cresce / 100 * i), a.marca]);
-        visti.add(e); da = e;
-      }
-      if (!su.length && !c.caduto) su.push([c.target, ms + a.ogni, dardo * a.solo, 0]);          // è solo: ricade su di lui
-      if (!su.length) return;
-      w.vediAnima(p, a, { d: c.target.id, su: su.map((q) => [q[0].id, q[1]]) });
-      for (const [e, fra, m, k] of su) w.scoppia(p, fra, () => w.colpoAnima(p, e, a, m, { marca: k }));
-    },
-  },
-  luna: {                // la Sfera resta sospesa, e la sua luce cade
+  luna: {                // la Luna di Sangue resta sospesa, e la sua luce ferisce
     dopo(w, p, a, c, t) {
-      const viva = p.poteri.luna && t < p.poteri.luna.fino;
-      p.poteri.luna = { su: c.target.id, x: c.target.x, z: c.target.z, fino: t + a.dur * 1000 + 100, prox: viva ? p.poteri.luna.prox : t + a.ogni, fase: Math.min(a.fasi, viva ? p.poteri.luna.fase + 1 : 1), giri: viva ? p.poteri.luna.giri : 0 };
-      w.vediAnima(p, a, { f: 'sorge', d: c.target.id, fase: p.poteri.luna.fase, ms: a.dur * 1000 });
+      const era = p.acceso.luna, viva = era && t < era.fino;
+      p.acceso.luna = { su: c.target.id, x: c.target.x, z: c.target.z, fino: t + a.dur * 1000 + 100, prox: viva ? era.prox : t + a.ogni, fase: Math.min(a.fasi, viva ? era.fase + 1 : 1), giri: viva ? era.giri : 0, lvl: c.lvl };
+      w.vediAnima(p, a, { f: 'sorge', d: c.target.id, fase: p.acceso.luna.fase, ms: a.dur * 1000 });
     },
     giro(w, p, a, t) {
-      const l = p.poteri.luna;
+      const l = p.acceso.luna;
       if (!l) return;
-      if (t >= l.fino) { p.poteri.luna = null; return; }
+      if (t >= l.fino) { p.acceso.luna = null; return; }
       if (t < l.prox) return;
       l.prox += a.ogni; l.giri++;
       let sotto = w.ents.get(l.su);
       if (!w.canAttack(p, sotto)) {          // chi aveva sotto è caduto: scivola sopra il più vicino
-        sotto = w.inMischia(p, l.x, l.z, a.raggio * 2, 1)[0];
+        sotto = w.inLotta(p, l.x, l.z, a.raggio * 2, 1)[0];
         if (sotto) { l.su = sotto.id; w.vediAnima(p, a, { f: 'va', d: sotto.id }); }
       }
       if (sotto) { l.x = sotto.x; l.z = sotto.z; }
       w.vediAnima(p, a, { f: 'luce', x: r1(l.x), z: r1(l.z), r: a.raggio });
-      for (const e of w.inMischia(p, l.x, l.z, a.raggio)) w.colpoAnima(p, e, a, a.mult * l.fase, { aoe: true, marca: l.giri % a.marcaOgni === 0 ? 1 : 0 });
+      const presi = w.inLotta(p, l.x, l.z, a.raggio, 10);
+      for (const e of presi) { w.colpoAnima(p, e, a, a.mult * l.fase, { aoe: true }); if (l.giri % 2) w.ferisci(p, e, l.lvl); }
+      if (presi.length) w.heal(p, p.maxHp * a.vita / 100 * l.fase, 'silent');
     },
   },
-  ultima: {              // una Stella resta appesa, e pesa sempre di più
+  gelo: {                // il sangue bevuto si gela addosso, e quando si rompe parte in schegge
     dopo(w, p, a, c, t) {
-      const e = c.target, era = e.ultima && e.ultima.da === p.id && t < e.ultima.fino ? e.ultima.peso : 0, piena = c.fin.n >= SEGNI.max;
-      if (!era && !piena) return;
-      const peso = piena && !c.caduto ? Math.min(a.grande, era + 1) : 0;
-      e.ultima = peso ? { da: p.id, peso, fino: t + a.dur * 1000 } : null;
-      w.vediAnima(p, a, { d: e.id, era, peso, ms: a.fra, dur: a.dur * 1000 });
-      if (era) w.scoppia(p, a.fra, () => w.colpoAnima(p, e, a, a.mult * era));
-      if (peso) w.scoppia(p, a.fra + 60, () => { if (w.canAttack(p, e)) w.mettiSegni(p, e, a.restano, 1); });
+      p.shield = Math.max(p.shieldUntil > t ? p.shield : 0, p.maxHp * a.scudo / 100);
+      p.shieldUntil = Math.max(p.shieldUntil > t ? p.shieldUntil : 0, t + a.dura * 1000);
+      p.selfDirty = true;
+      p.specchio = { a: a.id, da: p.id, pieno: p.shield, fino: p.shieldUntil };
+      w.vediAnima(p, a, { f: 'chiude', d: p.id });
+    },
+    prima(w, p, a) { if (p.specchio && !((p.cds[a.tec] || 0) > NOW())) w.rompiSpecchio(p); return false; },
+  },
+  // ------------------------------------------------------------ bastoni d'ossa
+  fame: {                // le Fauci restano aperte, e chi ci muore si rialza
+    dopo(w, p, a, c, t) {
+      p.acceso.fame = { x: c.target.x, z: c.target.z, fino: t + a.dur * 1000 + 100, prox: t + a.ogni };
+      w.vediAnima(p, a, { f: 'apre', x: r1(c.target.x), z: r1(c.target.z), r: a.raggio, ms: a.dur * 1000 });
+    },
+    giro(w, p, a, t) {
+      const f = p.acceso.fame;
+      if (!f) return;
+      if (t >= f.fino) { p.acceso.fame = null; return; }
+      if (t < f.prox) return;
+      f.prox += a.ogni;
+      const presi = w.inLotta(p, f.x, f.z, a.raggio, 10);
+      w.vediAnima(p, a, { f: 'morde', x: r1(f.x), z: r1(f.z), n: presi.length });
+      for (const e of presi) { w.colpoAnima(p, e, a, a.mult, { aoe: true }); w.slow(e, a.lento); }
+    },
+    muore(w, p, a, m, t) {
+      const f = p.acceso.fame;
+      if (!f || t > f.fino || Math.hypot(m.x - f.x, m.z - f.z) > a.raggio + 1) return;
+      if (w.rialzaGratis(p, 1)) w.vediAnima(p, a, { f: 'sputa', x: r1(f.x), z: r1(f.z) });
     },
   },
-  ciliegio: {            // su chi è curato fiorisce un ciliegio: chi lo tocca si riempie di Petali
+  dado: {                // la Punta d'Osso rimbalza, e a ogni rimbalzo fa un numero (mai l'uno)
+    dopo(w, p, a, c) {
+      const visti = new Set([c.target]), su = [], colpo = skillVal(c.sk.mult, c.lvl) * c.peso;
+      let da = c.target, ms = 430;
+      const tira = (pct, e) => { const n = 2 + Math.floor(Math.random() * 5); su.push([e, ms, colpo * pct / 100 * n, n]); };
+      for (let i = 0; i < a.salti; i++) {
+        const e = w.inLotta(p, da.x, da.z, a.raggio, 12).find((q) => !visti.has(q) && q.hp > 0);
+        if (!e) break;
+        ms += a.ogni + Math.round(lontani(da, e) * 12);
+        tira(a.pct, e);
+        visti.add(e); da = e;
+      }
+      if (!su.length && w.canAttack(p, c.target)) { ms += a.ogni; tira(a.solo, c.target); }          // è solo: ricade su di lui
+      if (!su.length) return;
+      w.vediAnima(p, a, { d: c.target.id, su: su.map((q) => [q[0].id, q[1], q[3]]) });
+      for (const [e, fra, m, n] of su) w.scoppia(p, fra, () => { w.colpoAnima(p, e, a, m); if (n === 6) w.viaPunti(p, p.pts + 1); });
+    },
+  },
+  ciliegio: {            // su chi è curato fiorisce un ciliegio: chi lo tocca resta legato
     dopo(w, p, a, c, t) {
       const q = c.target;
       q.ciliegio = { da: p.id, fino: t + a.dur * 1000, chi: {} };
@@ -250,15 +289,15 @@ const POTERI = {
       w.vediAnima(p, a, { f: 'fiorisce', d: q.id, ms: a.dur * 1000 });
     },
   },
-  specchio: {            // lo Scudo va in schegge quando si rompe, quando finisce, o quando se ne mette un altro
+  osso: {                // la Gabbia va in schegge quando si rompe, quando finisce, o quando se ne mette un'altra
     dopo(w, p, a, c) {
       const q = c.target;
-      q.specchio = { da: p.id, pieno: q.shield, fino: q.shieldUntil };
+      q.specchio = { a: a.id, da: p.id, pieno: q.shield, fino: q.shieldUntil };
       w.vediAnima(p, a, { f: 'chiude', d: q.id });
     },
-    prima(w, p, a, tid) {          // rilanciato prima che finisca: quello di prima scoppia
-      const sk = SKILLS[a.tec], c = w.checkSkill(p, sk, 1, tid);
-      if (c.target && c.target.specchio && !((p.cds[a.tec] || 0) > NOW())) w.rompiSpecchio(c.target);          // lo Scudo è fuori dal tempo globale: quello nuovo arriva subito
+    prima(w, p, a, tid) {          // rilanciata prima che finisca: quella di prima scoppia
+      const c = w.checkSkill(p, SKILLS[a.tec], 1, tid);
+      if (c.target && c.target.specchio && !((p.cds[a.tec] || 0) > NOW())) w.rompiSpecchio(c.target);
       return false;
     },
   },
@@ -281,7 +320,6 @@ const metodi = {
     const a = this.anima(p);
     if (!a || p.dead) return;
     const P = POTERI[a.id], t = NOW();
-    if (c.fin && c.target && c.sk.cls === p.cls && !c.sk.mount && P.finale) P.finale(this, p, a, c, t);
     if (c.sid === a.tec && P.dopo) P.dopo(this, p, a, c, t);
     if (c.sk.ruolo === 'accumulo' && c.colpiti.size && P.base) P.base(this, p, a, c, t);
   },
@@ -289,7 +327,20 @@ const metodi = {
     const a = this.anima(p);
     return !!a && a.tec === sid && !!POTERI[a.id].prima && POTERI[a.id].prima(this, p, a, tid);
   },
-  // Qualcuno ha colpito p: i macigni, il bronzo, il ciliegio di chi l'ha curato.
+  // Chi porta l'arma ha appena fatto male a `e` (le catene del Covone).
+  animaFerito(p, e, dmg) {
+    const a = this.anima(p);
+    if (a && dmg > 0 && POTERI[a.id].ferito) POTERI[a.id].ferito(this, p, a, e, dmg, NOW());
+  },
+  // È caduto un nemico: chi lo combatteva può averne bisogno (le Fauci aperte).
+  animaMorte(m) {
+    if (!m.aggro || m.d.dummy) return;
+    for (const pid of m.aggro.keys()) {
+      const p = this.ents.get(pid), a = p && p.kind === 'player' && !p.dead ? this.anima(p) : null;
+      if (a && POTERI[a.id].muore) POTERI[a.id].muore(this, p, a, m, NOW());
+    }
+  },
+  // Qualcuno ha colpito p: il ciliegio di chi l'ha curato.
   animaPreso(p, src) {
     const t = NOW(), a = this.anima(p), c = p.ciliegio;
     if (a && POTERI[a.id].preso) POTERI[a.id].preso(this, p, a, src, t);
@@ -299,7 +350,7 @@ const metodi = {
     if (t < (c.chi[src.id] || 0) || !this.canAttack(chi, src)) return;
     c.chi[src.id] = t + ANIME.ciliegio.ogni;
     this.vediAnima(chi, ANIME.ciliegio, { f: 'petalo', d: src.id, da: p.id });
-    this.mettiSegni(chi, src, ANIME.ciliegio.marca, 1);
+    this.mettiMarchi(chi, src, ANIME.ciliegio.marca, 1);
   },
   tickAnime(p, t) {
     if (p.specchio && (t >= p.specchio.fino || p.shield <= 0)) this.rompiSpecchio(p);
@@ -308,61 +359,43 @@ const metodi = {
   },
   // Cambiata l'arma, caduti, portati altrove: quello che era acceso si spegne.
   spegniAnime(p) {
-    p.poteri = {}; p.ciliegio = null; p.specchio = null;
+    p.acceso = {}; p.ciliegio = null; p.specchio = null;
     this.fx(p, { k: 'anima', s: p.id, a: '', f: 'via' });
   },
 
   // ------------------------------------------------------------ attrezzi dei poteri
   vediAnima(p, a, di_piu) { this.fx(p, { k: 'anima', s: p.id, a: a.id, ...di_piu }); },
-  // I nemici che stanno già combattendo entro `raggio` da un punto, dal più vicino (`quanti`: al massimo). Mai uno che non c'entra: non si svegliano altri branchi.
-  inMischia(p, x, z, raggio, quanti = 99) {
-    return this.hostilesAround(p, x, z, raggio).filter((e) => this.inLotta(e)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, quanti);
-  },
-  inLinea(p, da, a, largo) { return this.hostilesLinea(p, da.x, da.z, a.x, a.z, largo).filter((e) => this.inLotta(e)); },
-  // Un colpo dell'anima: `mult` attacchi. o: { aoe, marca: segni che lascia, lvl, threat }
+  // Un colpo dell'anima: `mult` attacchi. o: { aoe, marca: segni della Via che lascia, lvl, threat }. Chi può prenderlo: `inLotta` (server/unici.js), solo chi sta già
+  // combattendo: non si svegliano altri branchi.
   colpoAnima(p, e, a, mult, o = {}) {
     if (!this.canAttack(p, e)) return null;
     const base = Math.max(p.atk, p.matk) * mult * (1 + (p.dmgPct + this.vulnFrom(e, p)) / 100);
-    const r = this.hit(p, e, base, { sk: 'anima_' + a.id, aoe: !!o.aoe, threat: o.threat });
-    if (!r.miss && o.marca) this.mettiSegni(p, e, o.marca, o.lvl || 1);
+    const r = this.hit(p, e, base, { sk: 'anima_' + a.id, aoe: !!o.aoe, threat: o.threat, servo: true });
+    if (!r.miss && o.marca) this.mettiMarchi(p, e, o.marca, o.lvl || 1);
     p.lastCombat = NOW();
     return r;
   },
-  // Una ricarica in corso si accorcia.
-  anticipa(p, sid, ms, t) {
-    if ((p.cds[sid] || 0) <= t) return;
-    p.cds[sid] = Math.max(t, p.cds[sid] - ms);
-    this.send(p, { t: 'cd', s: sid, ms: p.cds[sid] - t, tot: SKILLS[sid].cd * 1000, rid: 1 });
+  // Danno che arriva com'è, senza passare di nuovo da difesa e critici.
+  dannoSecco(p, e, v, a) {
+    v = Math.max(1, Math.round(v));
+    this.fx(e, { k: 'hit', s: p.id, d: e.id, sk: 'anima_' + a.id, i: 1, v });
+    this.applyDamage(e, v, p, 1, true);
   },
-  // Un macigno di quelli che girano attorno a p va addosso a `e`.
-  scagliaSasso(p, a, e, t, dopo) {
-    const s = p.poteri.sassi;
-    if (!s || !s.n || t > s.fino) return;
-    s.n--;
-    const ms = Math.round(dopo + 200 + lontani(p, e) * 22);
-    this.vediAnima(p, a, { f: 'parte', d: e.id, n: s.n, dopo, ms });
-    this.scoppia(p, ms, () => this.colpoAnima(p, e, a, a.mult, { marca: a.marca, threat: 3 }));
+  // La ferita del Salasso, come la lascia la Vena Aperta.
+  ferisci(p, e, lvl = 0) {
+    if (this.canAttack(p, e)) this.applyDot(p, e, { id: 'ferita', dot: SKILLS.vena_aperta.dot }, lvl || this.lvlOf(p, 'vena_aperta') || 1, 0, p.atk, p.dmgPct);
   },
-  scalda(p, a, quanto, t) {
-    const k = p.poteri.calore;
-    if (!k || t > k.fino || k.n >= a.max || !quanto) return;
-    k.n = Math.min(a.max, k.n + quanto);
-    this.vediAnima(p, a, { f: 'caldo', n: k.n });
-  },
-  apriFornace(p, a) {
-    const n = p.poteri.calore.n;
-    p.poteri.calore = null;
-    if (p.buffs.some((b) => b.id === 'pelle_bronzo')) { p.buffs = p.buffs.filter((b) => b.id !== 'pelle_bronzo'); this.recalc(p); }
-    this.vediAnima(p, a, { f: 'scoppia', n, r: a.raggio, ms: 160 });
-    this.scoppia(p, 160, () => { for (const e of this.inMischia(p, p.x, p.z, a.raggio)) this.colpoAnima(p, e, a, a.mult + a.colpo * n, { aoe: true, marca: 1 + Math.floor(n / a.ogniBraci) }); });
-  },
+  // Lo scudo di cristalli (Sangue Freddo) o la Gabbia d'Ossa (Osso Duro) vanno in schegge addosso a chi sta attorno a chi li portava.
   rompiSpecchio(q) {
-    const s = q.specchio, a = ANIME.specchio, chi = this.ents.get(s.da), fermato = Math.max(0, s.pieno - Math.max(0, q.shield));
+    const s = q.specchio, a = ANIME[s.a], chi = this.ents.get(s.da), fermato = Math.max(0, s.pieno - Math.max(0, q.shield));
     q.specchio = null; q.shield = 0; q.selfDirty = true;
     if (!chi || !chi.online || chi.dead) return;
     this.vediAnima(chi, a, { f: 'rompe', d: q.id, x: r1(q.x), z: r1(q.z), r: a.raggio, ms: 140 });
-    this.scoppia(chi, 140, () => { for (const e of this.inMischia(chi, q.x, q.z, a.raggio)) this.colpoAnima(chi, e, a, a.mult, { aoe: true, marca: a.marca }); });
-    if (fermato > 0 && !q.dead) this.heal(q, fermato * a.resa / 100 * (1 + chi.healPct / 100));
+    this.scoppia(chi, 140, () => this.inLotta(chi, q.x, q.z, a.raggio, 12).forEach((e, i) => {
+      this.colpoAnima(chi, e, a, a.mult, { aoe: true, marca: i < (a.fili || 0) ? 1 : 0 });
+      if (a.id === 'gelo') this.ferisci(chi, e);
+    }));
+    if (a.resa && fermato > 0 && !q.dead) this.heal(q, fermato * a.resa / 100 * (1 + chi.healPct / 100));
   },
 
   // ------------------------------------------------------------ gli oggetti
@@ -448,7 +481,6 @@ const metodi = {
     return id;
   },
 };
-export { colNome };
 
 export function installaAnime(World) {
   Object.assign(World.prototype, metodi);

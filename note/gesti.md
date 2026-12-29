@@ -64,10 +64,6 @@ I mostri con un'arma lunga: `asta_1…2` (e `asta_1_lungo`), `falce_1…3`, `mag
   cui il server fa partire il colpo. Interrotti, smettono subito. Arma senza carica sua: `lancio`.
 - Si guardano col banco: `tools/banco/scena.sh prova_gesti` (a piedi, `--corsa=1`, `--sella=20`), poi nel gioco vero.
 
-## Passi falsi (28 dicembre)
-`inciampo_*` e `barcolla_*`, uno per arma (`tools/gesti/passi_falsi.py`), per chi scarica a vuoto e per chi si prende un colpo grosso (`note/segni.md`). Si gioca guardando le spalle: un busto che si china in avanti da lì non si vede.
-Si legge quello che si sposta **di lato** e scende: piega −27°, bacino giù di 0,29, l'arma larga che tira verso terra.
-
 ## Bestie
 Quadrupedi (`animali.glb`, `mostri.glb`), creature importate (`creatura_*.glb`) e figure mosse da codice (lanterne, ombre, armi erranti, funghi, serpi).
 Ognuna ha **due attacchi che si alternano**, sobbalzo, morte, e un `lancio` suo se nei dati ha un `cast`.
@@ -191,3 +187,23 @@ gioca ce li ha di fronte. Da fermi non è cambiato niente (l'arma dritta nella d
 di 55-95, il giro largo di chi ha il martello di 20-40. **Adesso chi combatte da vicino si fa sotto** fino a quattro quinti della portata prima di colpire, e se il bersaglio si scosta gli si riavvicina fra un colpo e l'altro (`ACCOSTA` in `server/world.js`): a tutti
 manca al più una spanna (alla guardia dei portali e al fabbro è stata accorciata anche la portata). Un colpo può tardare per questo al più mezzo secondo; in tanti attorno allo stesso bersaglio chi arriva a posti finiti resta nella fila di fuori (`calca`, da `server/mischia.js`), sennò si spingerebbero in eterno. Coi bot non cambia niente:
 57 e 71 uccisioni al minuto contro 58 e 73, danni subiti appena meno.
+
+**In ginocchio** (27 dicembre; `_cede` in `lunghe.py`): `falce_cede`, `maglio_cede`, `asta_cede`, per la Postura che si spezza. Le gambe mollano, il ginocchio destro batte a terra (`terra` 0,40) e l'arma piantata fa da stampella; fra 0,62 e 2,08 il disegno si
+stira quanto dura lo Squilibrio (`Personaggio.cede`), `segno` è quando torna in piedi. Chi ha la spada corta non ne ha ancora uno: si piega in avanti.
+
+## Falce e ossa (26 dicembre)
+`mietitore.py` (17 gesti nuovi) e `negromante.py` (dal vecchio `mistico.py`); del Monaco resta `pugni.py`, le mani nude. Le schede in `tools/gesti/LEGGIMI.md`. La falce gira **verso sinistra**: dall'altra parte la lama arriva di piatto.
+
+## Un gesto per ogni Via (26 dicembre)
+Otto gesti nuovi per le otto Vie: `folgorata`, `scossa_monte`, `frana`, `monte_cade` (in `lama.py`), `richiamo` (`ombra.py`), `primo_taglio`, `vena_aperta`, `marea_rossa` (`mietitore.py`). Le altre tecniche nuove prendono in prestito un gesto
+già fatto: la tabella è `GESTO_COME` in `personaggio.gd` (cerchio di saette come il fendente, andana come il mulinello…). Un gesto disegnato apposta prende il posto del prestito appena lo si toglie dalla tabella.
+
+## I colpi in catena della Lama (26 dicembre)
+La regola «parte e finisce in guardia» serve ad attaccare due gesti qualsiasi, ma lo stesso colpo ripetuto ogni secondo tornava ogni volta in guardia: si vedeva la pausa. I colpi base della Lama ora sono anelli (`CATENE` e
+`incatena` in `personaggio.gd`): folgorata o squarcio → `strappo` → `calata`; martello_monte → `rimbalzo`. Dopo 1,9 s senza colpire si riparte dal primo.
+- Un anello si dichiara con `catena=True` in `@gesto`: comincia nella posa in cui finisce quello prima, e `controlla.py` non pretende la guardia. Lo strappo e la calata sono il secondo e il terzo attacco normale presi da metà
+  (`tempo` può partire da un istante qualsiasi: `[(0.24, 0.0), …]`), il rimbalzo è la chiusura della Carica.
+- Colpiscono prima (0,24-0,32 s contro 0,34-0,52) senza essere più veloci: è sparita la ricarica, non il peso.
+- **Ombra e Mietitore** (27 dicembre): colpo_rapido → `ritorno_lame` → `affondo_ombra` (gli stessi nomi con `__arco` sono tre tiri diversi); primo_taglio → `giro_falce` → `calata_falce`; mulinello → `mulinello_via`; vena_aperta → `vena_lama`.
+  Il `giro_falce` è metà del Mulinello attaccata al Primo Taglio (`poi` con `accosta=False`, sennò alla fine il bacino resta fuori posto). `CATENA_DA`: dove si riparte finita la catena; il Mulinello riparte dal secondo e continua a girare
+  senza tornare in guardia. Un gesto che gira su sé stesso vuole `intero` finché gira, sennò correndo si torce solo il busto. `controlla.py` segna uno scivolamento del piede sul perno: lo segna anche al Mulinello di prima, è il piede che ruota.

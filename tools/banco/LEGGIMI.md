@@ -12,6 +12,8 @@ piccole vanno avanti coi gettoni che avanzano. Chi scrive uno script suo che apr
 | `tools/banco/prepara.sh [blender]` | container nuovo: Godot 4.4.1, Vulkan software, dipendenze, dati e modelli importati |
 | `tools/banco/sintassi.sh [mostri.gd …]` | in 4 secondi dice se gli script cambiati si leggono: **subito dopo ogni modifica**, un errore in un file comune ferma le prove di tutti |
 | `tools/banco/shader.sh [terreno …]` | lo stesso per gli shader (5-10 secondi): li compila su una figura vera, cosa che `--headless` non fa |
+| `tools/banco/shader_veloce.sh [corteo …]` | gli shader senza scheda video né finestre (5 secondi, anche su Windows): gli errori di scrittura li trova, come vengono no |
+| `tools/banco/scena_win.sh vetrina nome --classe=lama …` | **Windows**: la stessa foto di `scena.sh` disegnata dal solo processore su un desktop nascosto, anche mentre qualcuno gioca |
 | `tools/banco/scena.sh vetrina nome --nuovo=1 --classe=lama …` | una foto da una scena senza server: `vetrina`, `bestiario`, `scuderia`, `prova_fx`, `anteprima_prova`, `soglia` |
 | `RIS=1280x720 FPS=30 T=900 tools/banco/scena.sh prova_fx nome --classe=lama --lista=squarcio,carica@fulmine --t=0.2,0.45 [--subito=1] [--notte=1] [--io=1]` | le tecniche una per una su un pezzo di terreno vero, col gesto vero; `--subito=1` conta i tempi dall'inizio del gesto e fa correre chi scatta, `--sella=20` mette in sella |
 | `RIS=1800x1700 tools/banco/scena.sh bestiario nome --lista=lupo --striscia=attacco,attacco_2 --viste=lato,davanti` | i gesti di una bestia fermi a dodici istanti, col punto che colpisce (`note/gesti.md`, «Bestie»); `--corsa=4`: mentre insegue |
@@ -31,8 +33,6 @@ piccole vanno avanti coi gettoni che avanzano. Chi scrive uno script suo che apr
 | `tools/banco/corpi.sh` | ricostruisce i due corpi dei personaggi in Blender, dati e importazione (~50 s) |
 | `python3 tools/banco/tavola.py out.png 2 0.5 prima.png:prima dopo.png:dopo` | tavola di confronto con le etichette |
 | `PASSO=1 FILM=1 FPS=24 tools/banco/gioco.sh 4100 Kaede cartella "…;ripresa nome 400;…"` | un filmato del gioco vero **col suo suono**, già montato in `cartella/nome.mp4` (server avviato con `PASSO=1`) |
-| `tools/banco/filma.sh 4100 Kaede cartella "…;ripresa nome 90;…"` | lo stesso in un comando solo: accende il server, filma, lo spegne; due riprese sulla stessa porta fanno la fila. Per le armi leggendarie il copione lo scrive `copioni_anime.py` |
-| `python3 tools/banco/riprese.py strisce uscita.jpg film.mp4 …` · `monta uscita.mp4 elenco.txt` · `quadro uscita.jpg elenco.txt` | guardare un filmato a fotogrammi (uno ogni 0,42 s, col tempo sopra), attaccare i pezzi col nome e una riga, fare la tavola delle foto strette sull'azione |
 | `python3 tools/banco/filmato.py out.mp4 nome cartella` | monta in un video i fotogrammi di `ripresa nome N` |
 | `tools/banco/gira.sh soglia nome --schermata=porta "--copione=…"` | un filmato con l'audio da una scena di prova (`gira.sh unisci nome parte1 parte2` attacca i pezzi) |
 
@@ -45,20 +45,6 @@ client che disegna, e i colpi si vedono nell'istante giusto anche col computer p
 tempi. L'altro modo, per due client che riprendono insieme, è rallentare l'orologio del server
 (`SRV_ENV="SIM_VELOCITA=0.055" SRV_NODE="--import ./tools/sim/orologio.mjs" tools/banco/server.sh 4100`): va tarato a mano, e se il server corre più del client
 i colpi si vedono in anticipo.
-
-**Combattere dal copione** (`note/segni.md`): `combatti 8` gioca da sé per otto secondi (segna, scarica quando è ora, prende i lampi, passa al nemico più vicino) e `combatti_via 8` lo fa senza fermare il copione
-(con `fermo` in fondo non corre incontro a nessuno e aspetta chi arriva: la scena resta dove la si è messa),
-così intanto si fotografa o si riprende; `tieni squarcio 5` è il tasto tenuto premuto, `premi 49 per=5` lo tiene giù davvero; `tecniche 1` scrive nel registro ogni tecnica coi segni, lo Slancio, il lampo;
-con un'arma leggendaria (`/anima luna`) `combatti` usa da sé anche la tecnica che lei cambia, e il registro scrive `ANIMA id fase`;
-`interrompi carica nome 250` aspetta che il bersaglio lanci e interrompe quando mancano 250 ms (nome `-` = niente foto).
-`seleziona Guardiano dei Sigilli` sceglie per nome chi è più vicino. Per arrivare in fretta: `ARGS="--cieco=1"` e `vedi` quando si vuole cominciare a disegnare.
-
-**Filmare in fretta** (senza scheda video): un fotogramma a 1280×720 costa circa un secondo nelle Prove e tre o quattro nel mondo aperto, quindi si gira nelle Prove: Rotonda della Cripta (`prova_tp 0 32`), Sala
-delle Incudini nella Forgia (`0 32`), Radura dei Funghi (`-43.5 35`) e Terrazza dei Glicini (`0 99`) nel Giardino. Più riprese in un giro solo: `buio` smette di disegnare mentre si prepara la scena dopo
-(`/uccidi`, `/anima`, `/spawn`), `vedi` ricomincia, `ripresa nome N` prende il pezzo. Prima un giro piccolo (`RIS=480x270 FPS=12`) per le inquadrature: chi sta davanti copre tutto, e chi attacca da lontano vuole
-bersagli fermi (`/spawn fantoccio 1 0.1`) e la visuale un poco di lato (`dietro 0.3`).
-**Una porta a testa**: `server.sh PORTA` riavvia il server anche se qualcuno ci sta giocando, quindi due riprese sulla stessa porta si tagliano il filo a vicenda, pure se la seconda aspetta ancora il suo turno per disegnare. Il segno:
-un filmato di pochi KB e nel registro «saltata, non si è nel mondo».
 
 **Suoni**: `suoni 1` nel copione scrive nel registro ogni suono di combattimento (quando, quale, quanto forte, da dove); `nastro nome` …
 `nastro` registra quello che si sente in `nome.wav`, anche con `CIECO=1`; in quel caso `SCHEDA=1` usa una scheda audio finta col tempo

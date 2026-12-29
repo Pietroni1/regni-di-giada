@@ -345,6 +345,32 @@ def colpo_rapido():
                 molla=dict(da=0.39, su=0.012, busto=(2.5, -1, 0), mani=5, a=0.76), peso=5)
 
 
+# La catena dei pugnali (27 dicembre): sinistro che si apre → sinistro che ripassa → destro in affondo; ognuno comincia dove quello prima è finito (`CATENE` in personaggio.gd).
+@gesto('ritorno_lame', A, segni=[0.24], scia=[0.12, 0.38], libero=0.58, mano='L', catena=True)
+def ritorno_lame():
+    """Il sinistro è già aperto in fuori: il busto si riavvolge e lui ripassa da sinistra all'altezza della gola. È il secondo tempo di pugnali_2, senza il primo."""
+    return pugnali_2().tempo([(0.35, 0.0), (0.40, 0.13), (0.475, 0.24), (0.59, 0.37), (0.75, 0.55), (1.05, 0.92)])
+
+
+@gesto('affondo_ombra', A, segni=[0.27], scia=[0.15, 0.42], libero=0.66, mano='R', catena=True)
+def affondo_ombra():
+    """Il corpo è già voltato e carico: le gambe si scambiano e la stoccata va al ventre con tutto il peso. È pugnali_3 senza la strada per girarsi."""
+    return pugnali_3().tempo([(0.13, 0.0), (0.24, 0.12), (0.36, 0.27), (0.47, 0.39), (0.72, 0.66), (1.05, 1.00)])
+
+
+# Con l'arco, tre tiri diversi: basso e coricato (colpo_rapido), alla guancia, alto e aperto. La mano che scappa indietro dalla corda va già alla faretra.
+@gesto('ritorno_lame__arco', B, segni=[0.33], corda=[0.16, 0.33], freccia=0.05, libero=0.64, catena=True)
+def ritorno_lame_arco():
+    """Tiro alla guancia, ritto: arco_1 con la freccia già in mano."""
+    return arco_1().tempo([(0.10, 0.0), (0.28, 0.16), (0.42, 0.27), (0.50, 0.33), (0.605, 0.43), (0.76, 0.58), (1.35, 1.10)])
+
+
+@gesto('affondo_ombra__arco', B, segni=[0.36], corda=[0.15, 0.36], freccia=0.04, libero=0.68, catena=True)
+def affondo_ombra_arco():
+    """Tiro largo: l'arco scende dall'alto mentre le braccia si aprono, e alla scocca la gamba dietro spinge. È il finale di prima (taglio_netto) preso da metà."""
+    return taglio_netto_arco().tempo([(0.06, 0.0), (0.25, 0.15), (0.42, 0.29), (0.50, 0.36), (0.635, 0.48), (0.78, 0.63), (1.30, 1.10)])
+
+
 @gesto('ventaglio', A, segni=[0.34], scia=[0.18, 0.44], libero=0.68)
 def ventaglio():
     """Braccia incrociate sul petto, il corpo si chiude; poi si aprono di scatto e le lame partono a ventaglio.
@@ -710,6 +736,26 @@ def pioggia_frecce():
              [('R', 0.08, 0.28, -0.06, -0.10, -84, 0), ('L', 0.72, 0.86, 0.06, 0.18, 0, 0), ('R', 0.70, 0.88, 0, 0, -50, 30), ('R', 0.98, 1.18, 0, 0), ('L', 1.12, 1.34, 0, 0)],
              molla=dict(da=0.87, su=0.010, busto=(1.5, 1.5, 0), a=1.12), casa=B)
     return _sulla_corda(m, 0.21, 0.42, sfuma=0.07)
+
+
+@gesto('richiamo', B, segni=[0.40], libero=0.84, mano='R')
+def richiamo():
+    """Il Richiamo: l'arco giù di fianco, la mano destra si allunga aperta davanti come a prendere un filo che nessuno vede, lo stringe, e lo strappa al petto
+    voltandosi tutto: di lì tornano le frecce."""
+    g = guardia(B)
+    cerca = Posa(g).bacino(su=-0.05, avanti=0.08, gira=6, china=6).busto(gira=22, avanti=12, piega=0).testa(gira=0, avanti=2)
+    cerca.mano('R', (-0.04, 0.10, 0.71), dita=(0.0, 0.2, 0.98), pollice=(0.6, 0.7, 0.0)).dita('R', 'aperta')
+    cerca.mano('L', (0.46, -0.44, 0.02), lama=(0.30, 0.80, 0.52), filo=(0.75, -0.45, 0.4))
+    stringe = Posa(cerca).bacino(su=-0.02, avanti=0.03, gira=9).busto(gira=26, avanti=14, piega=0)
+    stringe.mano('R', (-0.03, 0.09, 0.72), dita=(0.1, 0.1, 0.99), pollice=(0.6, 0.7, 0.0)).dita('R', 'pugno')
+    strappa = Posa(g).bacino(su=-0.16, avanti=-0.16, gira=-58, china=-2).busto(gira=-84, avanti=-6, piega=-8).testa(gira=-6, avanti=2)
+    strappa.mano('R', (-0.50, -0.04, -0.34), dita=(-0.3, 0.3, 0.9), pollice=(0.2, 0.9, -0.2)).dita('R', 'pugno')
+    strappa.mano('L', (0.30, -0.10, 0.58), lama=(0.20, 0.95, 0.20), filo=(0.2, -0.2, 0.95))
+    regge = Posa(strappa).bacino(su=0.02, avanti=0.02, gira=-55).busto(gira=-80, avanti=-4, piega=-7)
+    regge.mano('R', (-0.46, 0.0, -0.32), dita=(-0.3, 0.4, 0.85), pollice=(0.2, 0.9, -0.2)).dita('R', 'pugno')
+    return _fai([(0.0, g), (0.19, cerca), (0.27, stringe, 'ferma'), (0.40, strappa), (0.50, regge, 'ferma'), (0.70, Posa(regge).bacino(su=-0.01), 'ferma'), (1.20, g)],
+                [('L', 0.04, 0.18, 0.02, 0.14, 0, 0), ('R', 0.28, 0.42, -0.02, -0.12, -70, 0), ('L', 0.30, 0.42, 0.0, 0.04, 0, 0), ('R', 0.76, 0.96, 0, 0), ('L', 0.92, 1.12, 0, 0)],
+                molla=dict(da=0.41, su=0.010, busto=(2.5, 1.0, 0), a=0.70), casa=B)
 
 
 @gesto('ala_vento', B, segni=[0.30], corda=[0.16, 0.30], freccia=0.04, libero=0.62, intero=0.72)

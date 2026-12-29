@@ -14,7 +14,7 @@ const CULMINE := {
 	"ombra_lama": 0.06, "luce_dardo": 0.04, "carica": 0.20, "ventaglio": 0.08, "sigillo": 0.42, "marchio_scoppia": 0.07, "esecuzione": 0.12,
 	"vortice": 1.10, "scudo": 0.16, "onda": 0.11, "fiamma": 0.10, "bronzo": 0.30, "cura": 0.16, "ciclone": 0.70, "meditazione": 0.50, "terra": 0.12,
 	"stelle": 0.14, "frecce_pioggia": 0.12, "drago_ruggito": 0.28, "suprema_carica": 0.93, "suprema_lama": 0.04, "suprema_ombra": 0.10,
-	"suprema_mistico": 0.12, "risveglio_lama": 0.42, "risveglio_ombra": 0.72, "risveglio_monaco": 0.78, "risveglio_mistico": 0.85, "raccoglie": 1.15,
+	"suprema_negromante": 0.03, "suprema_mietitore": 0.03, "falce": 0.14, "catena": 0.11, "osso_vola": 0.045, "terra_ossa": 0.02, "urlo_teschio": 0.10, "sangue_cura": 0.10, "gabbia": 0.04, "risveglio_lama": 0.42, "risveglio_ombra": 0.72, "risveglio_mietitore": 0.78, "risveglio_negromante": 0.85, "raccoglie": 1.15,
 }
 
 ## Le tecniche: [quando, suono, dB, dove, intonazione]. Dove: "io" chi la usa, "lui" il bersaglio o il centro dell'area, "la" dove finisce
@@ -27,7 +27,12 @@ const TECNICHE := {
 	"carica": [[0.13, "carica", -2.0, "io", 0.95], [0.16, "roccia", -9.0, "la", 1.15]],
 	"lama_tuono": [[0.10, "fendente", -5.5, "io", 0.9], [0.20, "tuono_colpo", -1.5, "lui", 1.0], [0.32, "scossa", -6.5, "lui", 1.0], [0.54, "scossa", -10.5, "lui", 1.1], [0.86, "scossa", -11.5, "lui", 1.2]],
 	"radici_monte": [[0.02, "roccia", -5.5, "io", 1.1], [0.22, "terra", -0.5, "io", 1.0], [0.40, "bronzo", -12.5, "io", 0.7]],
-	"martello_monte": [[0.20, "martello", -1.0, "lui", 1.0], [0.62, "roccia", -10.0, "lui", 1.1]],
+	"folgorata": [[0.05, "fendente", -5.0, "io", 1.2], [0.08, "scossa", -3.5, "lui", 1.15], [0.18, "scossa", -9.0, "lui", 1.4]],
+	"cerchio_saette": [[0.08, "fendente", -4.0, "io", 0.9], [0.12, "scossa", -4.0, "io", 1.0], [0.26, "scossa", -7.0, "io", 1.25], [0.34, "scossa", -10.0, "io", 0.9]],
+	"cavalca_fulmine": [[0.02, "tuono_colpo", -4.0, "io", 1.2], [0.10, "scossa", -4.0, "lui", 1.0], [0.19, "scossa", -4.0, "lui", 1.15], [0.27, "scossa", -4.0, "lui", 0.95], [0.38, "tuono_colpo", -3.0, "la", 1.05]],
+	"colpo_roccia": [[0.10, "roccia", -3.0, "lui", 1.05], [0.02, "fendente", -8.0, "io", 0.8]],
+	"scossa_monte": [[0.04, "terra", -2.0, "io", 1.1], [0.14, "roccia", -5.0, "io", 0.95]],
+	"frana": [[0.02, "carica", -7.0, "io", 0.8], [0.17, "roccia", -3.0, "lui", 0.95], [0.24, "roccia", -4.0, "lui", 1.1], [0.32, "martello", -3.0, "lui", 0.85], [0.50, "roccia", -10.0, "lui", 0.8]],
 	"falciata_sella": [[0.09, "fendente", -4.0, "io", 0.8], [0.18, "fendente", -10.0, "io", 0.95]],
 	"carica_travolgente": [[0.15, "carica", -2.5, "io", 0.85], [0.24, "roccia", -7.5, "la", 1.0], [0.26, "scossa", -8.5, "la", 1.0]],
 	"impennata_ferro": [[0.40, "martello", -3.0, "io", 0.95], [0.44, "scossa", -8.0, "io", 1.0], [0.62, "roccia", -12.0, "io", 1.0]],
@@ -38,46 +43,54 @@ const TECNICHE := {
 	"taglio_netto": [[0.07, "pugnale", -5.0, "io", 0.9], [0.12, "ombra_lama", 0.0, "lui", 0.9]],
 	"colpo_gola": [[0.03, "pugnale", -3.0, "io", 1.15], [0.05, "ombra_lama", -4.0, "lui", 1.2]],
 	"taglio_finale": [[0.12, "esecuzione", -1.0, "lui", 1.0]],
+	"freccia_piantata": [[0.04, "arco", -3.0, "io", 1.0]],
+	"ventaglio_frecce": [[0.04, "arco", -1.5, "io", 0.95], [0.08, "ventaglio", -7.5, "io", 1.1]],
+	"richiamo": [[0.03, "catena", -5.0, "io", 1.5], [0.05, "ventaglio", -2.0, "lui", 0.9], [0.30, "ventaglio", -3.0, "io", 1.2], [0.36, "freccia", -7.0, "io", 1.1]],
 	"danza_lame": [[0.04, "ombra_lama", -4.0, "lui", 1.0], [0.02, "pugnale", -7.0, "io", 1.0], [0.34, "ombra_lama", -5.0, "lui", 1.06], [0.32, "pugnale", -8.0, "io", 1.05],
 		[0.64, "ombra_lama", -4.0, "lui", 0.97], [0.62, "pugnale", -8.0, "io", 0.95], [0.94, "ombra_lama", -2.0, "lui", 0.86], [0.92, "pugnale", -6.0, "io", 0.9]],
 	"passo_ombra": [[0.12, "ombra_passo", -3.5, "la", 1.0], [0.16, "ombra_lama", -7.5, "lui", 1.05]],
-	"freccia_perforante": [[0.07, "pugnale", -5.0, "io", 0.9], [0.12, "ombra_lama", 0.0, "lui", 0.95]],
 	"pioggia_frecce": [[0.04, "ombra_lama", -2.0, "lui", 1.05], [0.34, "ombra_lama", -3.0, "lui", 1.0], [0.64, "ombra_lama", -3.0, "lui", 1.08], [0.94, "ombra_lama", -1.0, "lui", 0.9]],
 	"ala_vento": [[0.12, "carica", 2.5, "io", 1.15]],
 	"lame_galoppo": [[0.06, "ventaglio", -3.0, "io", 1.05]],
 	"passaggio_tagliente": [[0.12, "carica", -4.5, "io", 1.05], [0.14, "ombra_lama", -2.5, "lui", 1.0], [0.24, "ombra_lama", -6.5, "la", 1.1]],
 	"agguato_buio": [[0.17, "ombra_passo", -2.5, "la", 0.95], [0.21, "ombra_lama", -2.5, "lui", 0.85]],
 	"branco_ombre": [[0.10, "ombra_passo", -3.5, "lui", 1.1], [0.14, "ombra_lama", -3.5, "lui", 1.0], [0.52, "ombra_lama", -2.5, "lui", 0.94], [0.92, "ombra_lama", -2.5, "lui", 1.06], [1.32, "ombra_lama", -0.5, "lui", 0.88], [1.30, "ombra_passo", -5.5, "lui", 0.95]],
-	# — Monaco
-	"pugno_ferro": [[0.04, "pugno", -8.0, "io", 1.0], [0.07, "pugno_fuoco", -8.0, "lui", 1.05]],
-	"calcio_gru": [[0.07, "pugno", -5.0, "io", 0.82], [0.14, "fiamma", -14.0, "io", 1.2]],
-	"onda_chi": [[0.15, "onda", 1.0, "io", 1.0]],
-	"calcio_volante": [[0.13, "carica", -7.5, "io", 1.1], [0.25, "pugno_fuoco", -3.5, "la", 0.85], [0.25, "roccia", -14.5, "la", 1.2]],
-	"palmo_chi": [[0.08, "pugno", -8.5, "io", 0.9], [0.13, "pugno_fuoco", -3.5, "lui", 0.92], [0.15, "onda", -10.5, "lui", 1.2]],
-	"raffica": [[0.06, "pugno", -10.5, "io", 1.0], [0.08, "percossa", -11.5, "lui", 1.1], [0.17, "percossa", -11.5, "lui", 1.02], [0.25, "pugno", -10.5, "io", 1.08], [0.27, "percossa", -10.5, "lui", 1.12],
-		[0.36, "percossa", -9.5, "lui", 1.06], [0.45, "percossa", -9.5, "lui", 1.16], [0.56, "pugno_fuoco", -2.5, "lui", 0.82], [0.56, "onda", -7.5, "lui", 0.95]],
-	"pelle_bronzo": [[0.34, "bronzo", -1.0, "io", 1.0]],
-	"vortice_interiore": [[0.55, "vortice", 2.5, "lui", 1.0]],
-	"meditazione": [[0.50, "meditazione", 0.0, "io", 1.0]],
-	"onda_ardente": [[0.12, "onda", -2.5, "io", 0.95], [0.30, "fiamma", -7.5, "lui", 1.0]],
-	"zoccoli_fiamma": [[0.10, "fiamma", 0.0, "io", 1.0], [0.62, "fiamma", -6.0, "io", 0.9]],
-	"balzo_gru": [[0.10, "carica", -6.0, "io", 1.1], [0.34, "martello", -5.0, "la", 1.2], [0.40, "fiamma", -6.0, "la", 1.0]],
-	"ruota_sole": [[0.08, "fendente", -8.0, "io", 1.1], [0.12, "fiamma", -3.0, "io", 1.0], [0.38, "fendente", -8.0, "io", 1.16], [0.42, "fiamma", -6.0, "io", 1.1], [0.68, "fendente", -7.0, "io", 1.05], [0.72, "fiamma", -4.0, "io", 0.92]],
-	# — Mistico
-	"dardo_luce": [[0.04, "luce_dardo", -0.5, "io", 1.0]],
-	"sfera_celeste": [[0.05, "luce_dardo", -5.0, "io", 0.85], [0.30, "luce_colpo", 0.0, "lui", 0.78], [0.44, "stelle", -9.0, "lui", 1.0]],
-	"lancia_luce": [[0.20, "lancia_luce", 1.0, "lui", 1.0]],
-	"passo_luce": [[0.05, "luce_dardo", 1.5, "io", 1.2], [0.20, "stelle", -5.5, "io", 1.15]],
-	"sigillo_silenzio": [[0.18, "sigillo", 2.0, "lui", 1.0]],
-	"giudizio_cielo": [[0.26, "raggio", 2.0, "lui", 1.0]],
-	"occhio_ciclone": [[0.70, "ciclone", -1.0, "io", 1.0]],
-	"tocco_curativo": [[0.20, "cura", 2.0, "lui", 1.0]],
-	"scudo_giada": [[0.30, "scudo", -1.0, "lui", 1.0]],
-	"dardi_astri": [[0.04, "luce_dardo", -0.5, "io", 1.05], [0.16, "luce_dardo", -3.5, "io", 1.18]],
-	"velo_stelle": [[0.22, "scudo", -2.0, "io", 1.12], [0.40, "stelle", -6.0, "io", 1.0]],
-	"cometa": [[0.42, "raggio", -1.5, "lui", 0.82], [0.42, "tuono_colpo", -6.5, "lui", 0.9], [0.60, "stelle", -9.5, "lui", 1.0]],
-	"pioggia_stelle": [[0.06, "luce_colpo", -1.0, "io", 1.1], [0.16, "stelle", -2.0, "io", 1.0], [0.54, "luce_colpo", -3.0, "io", 1.2], [1.04, "luce_colpo", -2.0, "io", 1.06], [1.10, "stelle", -4.0, "io", 1.08],
-		[1.54, "luce_colpo", -3.0, "io", 1.16], [2.04, "luce_colpo", -2.0, "io", 1.1], [2.54, "luce_colpo", -1.0, "io", 0.98]],
+	# — Mietitore
+	"falciata": [[0.07, "falce", -2.0, "io", 1.0]],
+	"mulinello": [[0.10, "falce", -2.0, "io", 0.88], [0.26, "falce", -7.0, "io", 1.02]],
+	"mietitura": [[0.08, "falce", -1.0, "io", 0.8], [0.12, "roccia", -8.0, "lui", 1.1]],
+	"balzo_corvo": [[0.02, "corvo", -4.0, "io", 1.0], [0.10, "corvo", -8.0, "io", 1.15], [0.13, "carica", -7.5, "io", 1.0], [0.27, "falce", -3.0, "la", 0.85], [0.28, "roccia", -7.0, "la", 1.0]],
+	"uncino": [[0.05, "catena", -1.0, "io", 1.0], [0.40, "catena", -7.0, "io", 1.12]],
+	"decapitazione": [[0.10, "falce", 0.0, "io", 0.74], [0.14, "esecuzione", -4.0, "lui", 0.9], [0.62, "ossa", -11.0, "lui", 1.2]],
+	"primo_taglio": [[0.07, "falce", -2.0, "io", 0.95]],
+	"andana": [[0.10, "falce", -2.0, "io", 0.82], [0.24, "falce", -5.0, "io", 0.95], [0.06, "corvo", -10.0, "io", 1.1]],
+	"sudario": [[0.06, "catena", -1.0, "io", 0.85], [0.14, "catena", -5.0, "io", 1.1], [0.46, "bronzo", -5.0, "io", 0.8]],
+	"vena_aperta": [[0.02, "pugnale", -6.0, "io", 0.8], [0.06, "falce", -4.0, "io", 1.2]],
+	"cerchio_sangue": [[0.10, "falce", -2.5, "io", 1.0], [0.16, "sangue_cura", -9.0, "io", 0.7]],
+	"luna_sangue": [[0.06, "falce", -2.0, "io", 1.05], [0.20, "onda", -5.0, "lui", 0.8]],
+	"patto_sangue": [[0.35, "sangue_cura", 0.0, "io", 0.94]],
+	"solco": [[0.10, "falce", -2.0, "io", 0.95], [0.24, "onda", -8.0, "lui", 0.85]],
+	"zoccoli_pira": [[0.10, "fiamma", 0.0, "io", 0.9], [0.62, "fiamma", -6.0, "io", 0.82]],
+	"calata_boia": [[0.10, "carica", -6.0, "io", 1.0], [0.30, "falce", -4.0, "la", 0.8], [0.34, "martello", -5.0, "la", 1.1], [0.36, "roccia", -7.0, "la", 0.95]],
+	"ruota_falci": [[0.10, "falce", -3.0, "io", 1.0], [0.40, "falce", -4.0, "io", 1.08], [0.70, "falce", -2.0, "io", 0.9]],
+	# — Negromante
+	"dardo_osso": [[0.04, "osso_vola", 0.0, "io", 1.0]],
+	"teschio_urlante": [[0.05, "urlo_teschio", -1.0, "io", 1.0], [0.30, "fiamma", -2.0, "lui", 0.95], [0.32, "ossa", -4.0, "lui", 0.95]],
+	"lancia_osso": [[0.08, "terra_ossa", 0.0, "lui", 1.05]],
+	"passo_nebbia": [[0.05, "ombra_passo", -2.0, "io", 1.05], [0.10, "urlo_teschio", -13.0, "io", 1.3]],
+	"mano_sepolta": [[0.06, "terra_ossa", -4.0, "lui", 1.2], [0.20, "ossa", -5.0, "lui", 0.8]],
+	"fauci_tomba": [[0.02, "terra_ossa", -1.0, "lui", 0.9], [0.24, "ossa", 1.0, "lui", 0.72], [0.26, "scossa", -14.0, "lui", 0.7]],
+	"punta_osso": [[0.04, "osso_vola", 0.0, "io", 1.0], [0.30, "ossa", -9.0, "lui", 1.2]],
+	"eruzione_ossa": [[0.05, "terra_ossa", -1.0, "lui", 1.0], [0.16, "ossa", -3.0, "lui", 0.9]],
+	"evoca_servi": [[0.04, "terra", -6.0, "io", 1.1], [0.10, "urlo_teschio", -9.0, "io", 0.8]],
+	"filo_anime": [[0.04, "osso_vola", -2.0, "io", 1.15], [0.16, "urlo_teschio", -9.0, "lui", 1.2]],
+	"corteo_perduti": [[0.02, "terra_ossa", -10.0, "lui", 0.8], [0.06, "ombra_passo", -5.0, "lui", 0.72], [0.36, "urlo_teschio", -6.0, "lui", 0.78], [0.62, "ombra_passo", -9.0, "lui", 0.62]],
+	"trasfusione": [[0.25, "sangue_cura", 2.0, "lui", 1.0]],
+	"gabbia_ossa": [[0.06, "gabbia", 0.0, "lui", 1.0]],
+	"dardi_ossa": [[0.04, "osso_vola", 0.0, "io", 1.05], [0.12, "osso_vola", -3.0, "io", 1.18]],
+	"velo_anime": [[0.10, "aura_negromante", -4.0, "io", 1.15]],
+	"teschio_cometa": [[0.10, "urlo_teschio", 0.0, "lui", 0.7], [0.42, "terra", -1.0, "lui", 0.9], [0.44, "ossa", -3.0, "lui", 0.8]],
+	"pioggia_ossa": [[0.10, "ossa", -2.0, "io", 1.0], [0.56, "ossa", -4.0, "io", 1.1], [1.06, "ossa", -3.0, "io", 0.94], [1.56, "ossa", -4.0, "io", 1.06], [2.06, "ossa", -3.0, "io", 1.0], [2.56, "ossa", -2.0, "io", 0.88]],
 }
 
 ## Le stesse tecniche dell'Ombra quando in mano c'è l'arco.
@@ -88,7 +101,6 @@ const CON_ARCO := {
 	"colpo_gola": [[0.04, "arco", -1.5, "io", 1.15]],
 	"taglio_finale": [[0.0, "freccia_potente", -0.5, "io", 0.94]],
 	"danza_lame": [[0.04, "arco", -2.0, "io", 0.9], [0.52, "frecce_pioggia", 0.0, "lui", 1.0]],
-	"freccia_perforante": [[0.0, "freccia_potente", -1.0, "io", 1.0]],
 	"pioggia_frecce": [[0.04, "arco", -2.0, "io", 0.9], [0.52, "frecce_pioggia", 0.0, "lui", 1.0]],
 }
 
@@ -96,29 +108,33 @@ const CON_ARCO := {
 ## dB dell'arma, dB della materia di chi è colpito]. Vale anche per i numeri, le scintille e il sobbalzo di chi è colpito (gioco.gd).
 const ARRIVO := {
 	"squarcio": [0.08, 0.0, "", -2.5, -5.5], "fendente": [0.10, 0.0, "", -4.5, -7.5], "affondo_ira": [0.20, 0.0, "", 1.0, -1.0], "carica": [0.16, 0.0, "", -3.0, -4.0],
-	"lama_tuono": [0.20, 0.0, "", -4.5, -3.5], "martello_monte": [0.20, 0.0, "percossa", -5.0, -2.0], "falciata_sella": [0.11, 0.0, "", -4.0, -7.0],
+	"lama_tuono": [0.20, 0.0, "", -4.5, -3.5], "folgorata": [0.06, 0.0, "", -3.0, -5.5], "cerchio_saette": [0.09, 0.0, "", -5.0, -7.5], "cavalca_fulmine": [0.03, 0.0, "", -4.0, -5.0],
+	"colpo_roccia": [0.06, 0.0, "percossa", -4.0, -3.5], "scossa_monte": [0.05, 0.0, "percossa", -8.0, -6.0], "frana": [0.17, 0.0, "percossa", -4.0, -2.0], "radici_monte": [0.15, 0.0, "percossa", -8.0, -6.0], "monte_cade": [0.30, 0.0, "percossa", -3.0, -2.0], "falciata_sella": [0.11, 0.0, "", -4.0, -7.0],
 	"carica_travolgente": [0.24, 0.0, "", -3.5, -4.5], "impennata_ferro": [0.40, 0.0, "percossa", -8.0, -6.0], "galoppo_tuono": [0.27, 0.0, "", -7.0, -7.0], "giudizio_tuoni": [0.33, 0.0, "", -5.0, -4.0],
 	"colpo_rapido": [0.05, 0.0, "", -1.0, -4.0], "ventaglio": [0.10, 34.0, "punta", -4.0, -9.0], "taglio_netto": [0.13, 0.0, "", -1.0, -3.0], "colpo_gola": [0.05, 0.0, "", 0.0, -4.0],
-	"taglio_finale": [0.14, 0.0, "", -3.0, -4.0], "danza_lame": [0.06, 0.0, "", -8.0, -9.0], "passo_ombra": [0.16, 0.0, "", -4.5, -6.5], "freccia_perforante": [0.13, 0.0, "", -1.0, -3.0],
+	"taglio_finale": [0.14, 0.0, "", -3.0, -4.0], "danza_lame": [0.06, 0.0, "", -8.0, -9.0], "passo_ombra": [0.16, 0.0, "", -4.5, -6.5],
 	"pioggia_frecce": [0.06, 0.0, "", -6.0, -7.0], "mille_ombre": [0.12, 0.0, "", -5.0, -5.0], "lame_galoppo": [0.06, 34.0, "punta", -3.0, -7.0],
 	"passaggio_tagliente": [0.16, 0.0, "", -3.5, -5.5], "agguato_buio": [0.21, 0.0, "", -3.5, -5.5], "branco_ombre": [0.14, 0.0, "punta", -4.5, -6.5],
-	"pugno_ferro": [0.07, 0.0, "", -3.0, -6.0], "calcio_gru": [0.10, 0.0, "", -4.0, -8.0], "onda_chi": [0.19, 0.0, "", -4.0, -3.0], "calcio_volante": [0.25, 0.0, "", -3.5, -5.5],
-	"palmo_chi": [0.13, 0.0, "", -3.5, -5.5], "raffica": [0.56, 0.0, "", -2.5, -3.5], "vortice_interiore": [0.22, 0.0, "", -5.5, -5.5], "drago_celeste": [0.10, 0.0, "", -6.0, -5.0],
-	"onda_ardente": [0.20, 0.0, "", -8.5, -7.5], "zoccoli_fiamma": [0.10, 0.0, "", -8.0, -8.0], "balzo_gru": [0.34, 0.0, "", -5.0, -5.0], "ruota_sole": [0.10, 0.0, "", -7.0, -8.0],
-	"dardo_luce": [0.0, 34.0, "luce_colpo", 0.5, -5.5], "sfera_celeste": [0.30, 0.0, "luce_colpo", -9.0, -8.0], "lancia_luce": [0.20, 0.0, "luce_colpo", -7.0, -3.0], "giudizio_cielo": [0.26, 0.0, "luce_colpo", -6.0, -3.0],
-	"occhio_ciclone": [0.20, 0.0, "", -30.0, -11.0], "sigillo_silenzio": [0.18, 0.0, "", -30.0, -10.0], "collera_cielo": [0.27, 0.0, "luce_colpo", -8.0, -7.0],
-	"dardi_astri": [0.02, 34.0, "luce_colpo", -0.5, -5.5], "cometa": [0.42, 0.0, "luce_colpo", -9.5, -5.5], "pioggia_stelle": [0.20, 0.0, "luce_colpo", -4.0, -5.0],
+	"richiamo": [0.05, 0.0, "freccia", -2.0, -4.0],
+	"primo_taglio": [0.08, 0.0, "", -2.0, -6.0], "andana": [0.10, 0.0, "", -4.0, -8.0], "sudario": [0.10, 0.0, "", -5.0, -7.0], "vena_aperta": [0.0, 30.0, "falce_colpo", -2.5, -5.5], "cerchio_sangue": [0.09, 0.0, "", -4.0, -8.0], "patto_sangue": [0.10, 0.0, "", -30.0, -7.0], "marea_rossa": [0.34, 0.0, "", -30.0, -5.0],
+	"falciata": [0.08, 0.0, "", -2.0, -6.0], "mulinello": [0.10, 0.0, "", -4.0, -8.0], "mietitura": [0.10, 0.0, "", 0.0, -3.0], "balzo_corvo": [0.27, 0.0, "", -2.5, -5.0],
+	"uncino": [0.11, 0.0, "", -3.5, -5.5], "decapitazione": [0.13, 0.0, "", 1.0, -2.0], "luna_sangue": [0.0, 34.0, "falce_colpo", -1.5, -4.5], "grande_messe": [0.10, 0.0, "", -5.0, -5.0],
+	"solco": [0.20, 0.0, "", -4.5, -6.5], "zoccoli_pira": [0.10, 0.0, "", -8.0, -8.0], "calata_boia": [0.34, 0.0, "", -4.0, -5.0], "ruota_falci": [0.10, 0.0, "", -5.0, -7.0],
+	"dardo_osso": [0.0, 34.0, "ossa", -2.0, -5.5], "teschio_urlante": [0.30, 0.0, "", -30.0, -8.0], "lancia_osso": [0.14, 0.0, "ossa", -5.0, -3.0], "fauci_tomba": [0.24, 0.0, "", -30.0, -3.0],
+	"evoca_servi": [0.20, 0.0, "", -30.0, -11.0], "punta_osso": [0.0, 34.0, "ossa", -2.0, -5.5], "eruzione_ossa": [0.08, 0.0, "ossa", -5.0, -6.0], "filo_anime": [0.0, 34.0, "", -30.0, -7.0], "corteo_perduti": [0.40, 0.0, "", -30.0, -9.0], "traghettatore": [0.05, 0.0, "", -30.0, -9.0], "mano_sepolta": [0.18, 0.0, "", -30.0, -10.0], "signore_ossa": [0.27, 0.0, "", -30.0, -7.0],
+	"dardi_ossa": [0.02, 34.0, "ossa", -3.0, -5.5], "teschio_cometa": [0.42, 0.0, "", -30.0, -5.5], "pioggia_ossa": [0.20, 0.0, "ossa", -7.0, -5.0],
 }
 const ARRIVO_ARCO := {
 	"colpo_rapido": [0.0, 52.0, "", -1.0, -5.0], "ventaglio": [0.0, 50.0, "", -3.5, -7.5], "taglio_netto": [0.0, 64.0, "", 1.0, -2.0], "colpo_gola": [0.0, 60.0, "", 0.5, -3.5], "taglio_finale": [0.0, 64.0, "", 0.5, -2.5],
-	"danza_lame": [0.50, 0.0, "", -6.0, -8.0], "freccia_perforante": [0.0, 64.0, "", 0.0, -3.0], "pioggia_frecce": [0.50, 0.0, "", -6.0, -8.0],
+	"danza_lame": [0.50, 0.0, "", -6.0, -8.0], "pioggia_frecce": [0.50, 0.0, "", -6.0, -8.0],
 	"ala_vento": [0.15, 34.0, "", -2.5, -6.0],
+	"freccia_piantata": [0.0, 52.0, "", -1.0, -5.0], "ventaglio_frecce": [0.0, 50.0, "", -3.5, -7.5], "cielo_frecce": [0.24, 0.0, "", -5.0, -6.0],
 }
 
 const SENZA_ARRIVO := 0.15       # auree, cure, scudi: quando «succede» la regia di chi non colpisce nessuno
 
-const GESTO := {"sword": "fendente", "daggers": "pugnale", "bow": "arco", "fists": "pugno", "staff": "luce_dardo"}       # l'arma nell'aria
-const ARMA := {"sword": "taglio", "daggers": "punta", "bow": "freccia", "fists": "percossa", "staff": "luce_colpo"}       # e quando arriva
+const GESTO := {"sword": "fendente", "daggers": "pugnale", "bow": "arco", "fists": "pugno", "staff": "osso_vola", "scythe": "falce"}       # l'arma nell'aria
+const ARMA := {"sword": "taglio", "daggers": "punta", "bow": "freccia", "fists": "percossa", "staff": "ossa", "scythe": "falce_colpo"}       # e quando arriva
 ## Di che cosa sono fatti i mostri («» = carne: basta il colpo). I nomi sono i `model` di MOBS; sotto, i tipi che fanno eccezione.
 const MATERIA := {"arma_errante": "su_metallo", "terracotta": "su_pietra", "general": "su_pietra", "custode": "su_metallo", "obelisk": "su_pietra", "lantern": "su_spirito", "shade": "su_spirito",
 	"dummy": "su_legno", "fungo": "su_molle"}
@@ -127,13 +143,13 @@ const MATERIA_DI := {"stendardo_caduti": "su_legno", "lanciere_bronzo": "su_meta
 ## Con che cosa colpiscono i mostri, sotto al colpo preso da chi gioca: [suono, dB, intonazione].
 const COLPO_DEI := {"bandit": ["taglio", -8.0, 1.0], "terracotta": ["percossa", -6.0, 0.8], "general": ["taglio", -4.0, 0.85], "custode": ["taglio", -4.0, 0.85], "arma_errante": ["taglio", -6.0, 1.1], "bandit_archer": ["freccia", -3.0, 1.0],
 	"lantern": ["luce_colpo", -9.0, 0.7], "shade": ["ombra_lama", -8.0, 0.8], "fungo": ["su_molle", -6.0, 1.0], "serpe": ["punta", -6.0, 0.9]}
-const AURE := {"grido_guerra": "aura_lama", "velo_ombra": "aura_ombra", "respiro_drago": "aura_monaco", "benedizione_astri": "aura_mistico"}
-const RISVEGLI := {"risveglio_drago": "risveglio_lama", "eclissi": "risveglio_ombra", "cuore_sole": "risveglio_monaco", "congiunzione": "risveglio_mistico"}
+const AURE := {"grido_guerra": "aura_lama", "velo_ombra": "aura_ombra", "ali_corvo": "aura_mietitore", "aura_anime": "aura_negromante"}
+const RISVEGLI := {"risveglio_drago": "risveglio_lama", "cuore_monte": "risveglio_lama", "eclissi": "risveglio_ombra", "luna_cacciatore": "risveglio_ombra", "luna_rossa": "risveglio_mietitore", "sete_rossa": "risveglio_mietitore", "ora_morti": "risveglio_negromante", "ponte_vivi": "risveglio_negromante"}
 const RISVEGLIO_FRA := 0.35       # il fiato trattenuto prima che il Risveglio divampi (effetti.gd)
 ## Quando culmina il suono: subito per il drago e il sole, più tardi per l'eclissi che si chiude e la luce che scende (tecniche.gd).
-const CULMINA_RISVEGLIO := {"risveglio_lama": 0.36, "risveglio_ombra": 0.77, "risveglio_monaco": 0.45, "risveglio_mistico": 0.77}
+const CULMINA_RISVEGLIO := {"risveglio_lama": 0.36, "risveglio_ombra": 0.77, "risveglio_mietitore": 0.45, "risveglio_negromante": 0.77}
 ## In più, sui colpi base durante il Risveglio.
-const RISVEGLIATO := {"lama": ["fiamma", -8.0, 1.1], "ombra": ["marchio", -4.0, 0.9], "monaco": ["fiamma", -7.0, 1.0], "mistico": ["stelle", -10.0, 1.2]}
+const RISVEGLIATO := {"lama": ["fiamma", -8.0, 1.1], "ombra": ["marchio", -4.0, 0.9], "mietitore": ["falce", -6.0, 1.2], "negromante": ["urlo_teschio", -11.0, 1.25]}
 
 var _raccoglie: AudioStreamPlayer = null       # il lancio in corso di chi gioca
 var _cura_t := 0                               # quando si è sentita l'ultima cura ricevuta
@@ -144,6 +160,20 @@ var _presi := {}                               # colpi dello stesso istante, per
 # ------------------------------------------------------------------ strumenti
 func _me() -> Entita:
 	return gioco.me
+
+
+## Il passo di chi arriva dal nemico col colpo (Passi.porta): piano, sotto al colpo che segue. [quando, suono, dB, dove, intonazione]
+const PASSO := {
+	"lama": [[0.0, "carica", -13.0, "io", 1.25]],
+	"ombra": [[0.0, "ombra_passo", -9.0, "io", 1.2], [0.06, "pugnale", -10.0, "la", 1.15]],
+	"mietitore": [[0.0, "catena", -6.0, "io", 1.1], [0.05, "falce", -11.0, "la", 0.9]],
+}
+
+
+func passo(classe: String, s: Entita, m: Dictionary) -> void:
+	var la := Dati.suolo(float(m.tx), float(m.tz)) + Vector3(0, 1.0, 0)
+	for v: Array in PASSO.get(classe, []):
+		_voce(v, s, la, la)
 
 
 ## Fa sentire `nome` in modo che il culmine cada fra `fra` secondi. `chi` = di chi è il suono, `punto` = dove.
@@ -212,6 +242,16 @@ func _fischio(chi: Entita, fra: float) -> void:
 
 
 ## Lo stesso per il colpo grosso che si carica: arriva fra `fra` secondi, se nel frattempo nessuno lo interrompe.
+func pietre_tornano(chi: Entita) -> void:
+	_suona("roccia", chi == _me(), _io(chi), -9.0, 1.15, 1, 0.0)
+	_suona("terra", chi == _me(), _io(chi), -7.0, 0.9, 1, 0.0)
+
+
+func lega(chi: Entita) -> void:
+	_suona("catena", false, chi.petto(), -6.0, 0.72, 1, 0.0)
+	_suona("aura_negromante", false, chi.petto(), -9.0, 0.8, 1, 0.05)
+
+
 func fischio_carica(chi: Entita, fra: float) -> void:
 	get_tree().create_timer(maxf(0.01, fra - 0.3)).timeout.connect(func() -> void:
 		if is_instance_valid(chi) and not chi.morto and gioco.lanci_nemici.has(chi.id):
@@ -219,25 +259,25 @@ func fischio_carica(chi: Entita, fra: float) -> void:
 
 
 ## Fra quanti secondi un colpo di tecnica arriva su chi lo prende, contando da quando parte la sua regia (`aspetta`: il gesto che la precede).
-func arrivo(sk: String, s: Entita, d: Entita, ve := 1.0) -> float:
+func arrivo(sk: String, s: Entita, d: Entita) -> float:
 	var a := _voce_arrivo(sk, s)
 	if a.is_empty():
-		return aspetta(sk, s, ve)
-	return aspetta(sk, s, ve) + float(a[0]) + (s.global_position.distance_to(d.global_position) / float(a[1]) if float(a[1]) > 0.0 else 0.0)
+		return aspetta(sk, s)
+	return aspetta(sk, s) + float(a[0]) + (s.global_position.distance_to(d.global_position) / float(a[1]) if float(a[1]) > 0.0 else 0.0)
 
 
 ## Quanto aspettano effetti, suoni e colpi di una tecnica perché il gesto di chi la fa arrivi a segno insieme a loro.
-## `ve`: a quanto va il gesto (con lo Slancio va più svelto).
-func aspetta(sk: String, s: Entita, ve := 1.0) -> float:
+func aspetta(sk: String, s: Entita) -> float:
 	if s == null or s.corpo == null:
 		return 0.0
-	return s.corpo.ritardo(sk, arrivo_nudo(sk, s), ve)
-
-
-## Quando arriva il colpo contando da quando comincia la regia, senza il gesto che la precede né il volo.
-func arrivo_nudo(sk: String, s: Entita) -> float:
 	var a := _voce_arrivo(sk, s)
-	return float(a[0]) if not a.is_empty() else SENZA_ARRIVO
+	return s.corpo.ritardo(sk, float(a[0]) if not a.is_empty() else SENZA_ARRIVO)
+
+
+## Fra quanti secondi l'arma arriva, contando da adesso che il gesto parte.
+func segno_di(sk: String, s: Entita) -> float:
+	var a := _voce_arrivo(sk, s)
+	return aspetta(sk, s) + (float(a[0]) if not a.is_empty() else SENZA_ARRIVO)
 
 
 static func _voce_arrivo(sk: String, s: Entita) -> Array:
@@ -320,13 +360,58 @@ func tecnica(sk: Dictionary, s: Entita, d: Entita, m: Dictionary) -> void:
 	if String(sk.get("fx", "")) == "heal":
 		_cura_mia = Gesti.ora()
 	var voci: Array = CON_ARCO[id] if CON_ARCO.has(id) and arma_di(s) == "bow" else TECNICHE.get(id, [])
-	for v in voci:
-		_voce(v, s, lui, la)
+	# colpi in catena (Personaggio.CATENE): ognuno un filo più alto di quello prima, si sente che si sta salendo
+	var sale := 1.0 + 0.07 * (s.corpo as Personaggio).anello(id) if s.corpo is Personaggio else 1.0
+	for v: Array in voci:
+		_voce(v if sale == 1.0 or v.size() < 5 else [v[0], v[1], v[2], v[3], float(v[4]) * sale], s, lui, la)
 	if int(m.get("pot", 0)) == 1 and RISVEGLIATO.has(String(sk.get("cls", ""))):
 		var r: Array = RISVEGLIATO[String(sk.cls)]
 		_metti(0.10, r[0], s, lui, r[1], r[2])
 	if int(m.get("ris", 0)) == 1:
 		_metti(0.20, "onda", s, lui, -4.0, 0.85)
+
+
+## Scheletri che si rialzano: uno scricchiolio a testa.
+func servi(s: Entita, quanti: int) -> void:
+	for i in range(mini(quanti, 5)):
+		_metti(0.08 + 0.10 * i, "terra_ossa", s, _io(s), -6.0, 1.0 + 0.07 * i)
+
+
+## Un compagno riportato in piedi dal Traghettatore.
+func riportato(chi: Entita) -> void:
+	_metti(0.3, "sangue_cura", chi, _io(chi), 2.0, 1.2)
+	_metti(0.1, "terra_ossa", chi, _io(chi), -2.0, 0.8)
+
+
+## I poteri dei pezzi unici: [quando, suono, volume, intonazione].
+const UNICI := {
+	"prestito": [[0.0, "ombra_passo", -8.0, 0.75], [0.5, "raccoglie", -5.0, 0.8]],
+	"riso": [[0.0, "su_legno", -4.0, 1.5], [0.12, "su_legno", -6.0, 1.7]],
+	"pianto": [[0.0, "su_legno", -5.0, 0.7], [0.10, "taglio", -7.0, 0.8]],
+	"sipario": [[0.0, "su_legno", 0.0, 1.25], [0.13, "su_legno", 0.0, 1.25], [0.20, "vortice", -4.0, 0.7], [0.24, "scossa", -5.0, 0.8]],
+	"rintocco": [[0.10, "bronzo", 1.0, 0.72], [0.14, "scossa", -6.0, 0.9]],
+	"campana_muta": [[0.10, "bronzo", -1.0, 1.0], [0.16, "scudo", -4.0, 0.9]],
+	"pennello": [[0.0, "ventaglio", -7.0, 0.7], [0.08, "su_legno", -5.0, 1.1]],
+	"schizzo": [[0.0, "su_legno", -2.0, 0.8], [0.03, "marchio_scoppia", -6.0, 0.6]],
+	"registro": [[0.0, "ventaglio", -5.0, 0.8], [0.45, "su_legno", -3.0, 1.0]],
+	"mai_scritto": [[0.0, "ombra_passo", 0.0, 0.6], [0.22, "esecuzione", -4.0, 0.7], [0.24, "su_legno", 1.0, 0.7]],
+}
+func unico(m: Dictionary, s: Entita, d: Entita) -> void:
+	var quale := String(m.get("u", ""))
+	if quale == "due_facce":
+		quale = String(m.get("a", "riso"))
+	var chi := s if s != null else d
+	if chi == null:
+		return
+	var punto := d.petto() if d != null and quale in ["pianto", "sipario", "pennello", "schizzo"] else _io(chi)
+	for v: Array in UNICI.get(quale, []):
+		_metti(float(v[0]), String(v[1]), chi, punto, float(v[2]), float(v[3]))
+
+
+## Il laccio dell'Ala di Vento è scattato.
+func laccio(s: Entita, presi: Array) -> void:
+	if not presi.is_empty():
+		_metti(0.02, "catena", s, (presi[0] as Entita).petto(), -3.0, 1.35)
 
 
 func _voce(v: Array, s: Entita, lui: Vector3, la: Vector3) -> void:
@@ -341,22 +426,57 @@ func _voce(v: Array, s: Entita, lui: Vector3, la: Vector3) -> void:
 static func fine_suprema(sk: Dictionary) -> float:
 	var onde := int(sk.get("waves", 4))
 	var passo := float(sk.get("waveGap", 0.3))
-	match String(sk.get("cls", "")):
-		"lama": return 0.30 + onde * passo
-		"ombra": return 0.32 + onde * passo
-		"monaco": return 0.20 + maxi(onde, 3) * passo
+	match String(sk.get("id", "")):
+		"giudizio_tuoni": return 0.30 + onde * passo
+		"monte_cade": return 0.30                          # la prima caduta è la più forte
+		"mille_ombre": return 0.32 + onde * passo
+		"cielo_frecce": return 0.24 + (onde - 1) * passo
+		"grande_messe": return 0.02 + (onde - 1) * passo
+		"marea_rossa": return 0.34 + (onde - 1) * passo
+		"signore_ossa": return 0.27 + (onde - 1) * passo
+		"traghettatore": return 0.05 + (onde - 1) * passo
 	return 0.35 + onde * passo
 
 
-## Le quattro Supreme, coi tempi delle regie di tecniche.gd: la carica culmina quando arriva il colpo finale.
+## Le otto Supreme, coi tempi delle loro regie: la carica culmina quando arriva il colpo finale.
 func _suprema(sk: Dictionary, s: Entita, lui: Vector3, la: Vector3) -> void:
 	var io := _io(s)
 	var onde := int(sk.get("waves", 4))
 	var passo := float(sk.get("waveGap", 0.3))
 	var tot := onde * passo
 	var fine := fine_suprema(sk)
-	match String(sk.get("cls", "")):
-		"lama":
+	match String(sk.get("id", "")):
+		"monte_cade":
+			_metti(0.10, "suprema_carica", s, io, -4.0, 0.7, 3)
+			for i in range(onde):
+				var q := 0.30 + passo * i
+				_metti(q, "martello", s, lui, 1.0 - 2.0 * i, 0.62 + 0.06 * i, 3)
+				_metti(q + 0.02, "terra", s, lui, 1.0 - 1.5 * i, 0.7)
+				_metti(q + 0.08, "roccia", s, lui, -1.0 - i, 0.75 + 0.1 * i)
+			_metti(fine, "suprema_lama", s, io if s == _me() else lui, -2.0, 0.72, 3)
+			_metti(tot + 0.55, "roccia", s, lui, -7.0, 0.7)
+		"cielo_frecce":
+			_metti(0.02, "freccia_potente", s, io, -1.0, 0.8)
+			for i in range(onde):
+				_metti(0.22 + passo * i, "frecce_pioggia", s, lui, 1.0, 0.92 + 0.05 * i)
+				_metti(0.24 + passo * i, "roccia", s, lui, -7.0, 1.15)
+			_metti(fine, "suprema_carica", s, io, -5.0, 1.1, 3)
+			_metti(fine, "suprema_ombra", s, io if s == _me() else lui, -2.0, 1.15, 3)
+		"marea_rossa":
+			_metti(0.05, "sangue_cura", s, io, -2.0, 0.6)
+			for i in range(onde):
+				_metti(0.30 + passo * i, "onda", s, lui, 1.0, 0.62 + 0.03 * i)
+				_metti(0.34 + passo * i, "terra", s, lui, -5.0, 0.85)
+			_metti(fine, "suprema_carica", s, io, -5.0, 0.8, 3)
+			_metti(fine, "suprema_mietitore", s, io, -1.0, 0.85, 3)
+		"traghettatore":
+			_metti(0.10, "urlo_teschio", s, lui, -3.0, 0.55)
+			_metti(0.05, "terra_ossa", s, lui, -3.0, 0.6)
+			for i in range(onde):
+				_metti(0.10 + passo * i, "onda", s, lui, -4.0, 0.7)
+				_metti(0.16 + passo * i, "sangue_cura", s, io, -3.0, 1.0 + 0.04 * i)
+			_metti(fine, "suprema_negromante", s, io if s == _me() else lui, -5.0, 1.2, 3)
+		"giudizio_tuoni":
 			_metti(0.13, "carica", s, io, -2.0, 0.9)
 			for k in range(6):
 				var q := 0.18 + tot * k / 6.0 + 0.15
@@ -365,7 +485,7 @@ func _suprema(sk: Dictionary, s: Entita, lui: Vector3, la: Vector3) -> void:
 					_metti(q + 0.02, "tuono_colpo", s, lui, -8.0, 1.1)
 			_metti(fine, "suprema_carica", s, io, -3.0, 0.9, 3)
 			_metti(fine, "suprema_lama", s, io if s == _me() else lui, 0.0, 1.0, 3)
-		"ombra":
+		"mille_ombre":
 			_metti(0.12, "ombra_passo", s, io, -1.0)
 			var copie := 8
 			for i in range(copie):
@@ -374,22 +494,21 @@ func _suprema(sk: Dictionary, s: Entita, lui: Vector3, la: Vector3) -> void:
 					_metti(0.27 + tot * i / copie, "ombra_lama", s, lui, -5.0, randf_range(0.95, 1.1))
 			_metti(fine, "suprema_carica", s, io, -5.0, 1.1, 3)
 			_metti(fine, "suprema_ombra", s, io if s == _me() else lui, 0.0, 1.0, 3)
-		"monaco":
-			onde = maxi(onde, 3)
+		"grande_messe":
+			_metti(0.0, "corvo", s, io, -3.0, 0.8)
 			for i in range(onde):
-				_metti(0.06 + passo * i, "onda", s, io, -4.0 + i, 1.05 - 0.08 * i)
-				_metti(0.10 + passo * i, "fiamma", s, io, -6.0 + i, 1.0 - 0.05 * i)
+				_metti(0.02 + passo * i, "falce", s, io, 1.0, 0.62 - 0.05 * i)
+				_metti(0.06 + passo * i, "roccia", s, io, -5.0 + i, 0.8)
 			_metti(fine, "suprema_carica", s, io, -5.0, 0.85, 3)
-			_metti(fine, "suprema_monaco", s, io, 0.0, 1.0, 3)
-		"mistico":
-			for i in range(onde * 3):
-				var q := 0.27 + tot * i / (onde * 3)
-				if i % 3 == 0:
-					_metti(q, "lancia_luce", s, lui, -5.0, randf_range(0.95, 1.1))
-				else:
-					_metti(q, "luce_colpo", s, lui, -9.0, randf_range(1.0, 1.25))
-			_metti(fine, "suprema_carica", s, io, -3.0, 1.0, 3)
-			_metti(fine, "suprema_mistico", s, io if s == _me() else lui, 0.0, 1.0, 3)
+			_metti(fine, "suprema_mietitore", s, io, 0.0, 1.0, 3)
+		"signore_ossa":
+			_metti(0.04, "terra_ossa", s, lui, 2.0, 0.6)
+			_metti(0.12, "urlo_teschio", s, lui, -2.0, 0.5)
+			for i in range(onde - 1):
+				_metti(0.27 + passo * i, "terra", s, lui, -3.0, 0.9)
+				_metti(0.27 + passo * i, "ossa", s, lui, -4.0, 0.6)
+			_metti(fine, "suprema_carica", s, io, -4.0, 0.9, 3)
+			_metti(fine, "suprema_negromante", s, io if s == _me() else lui, 0.0, 1.0, 3)
 
 
 ## L'aura di classe che si accende o si spegne.
@@ -405,79 +524,13 @@ func risveglio(chi: Entita, id: String) -> void:
 		_metti(CULMINA_RISVEGLIO[RISVEGLI[id]], RISVEGLI[id], chi, _io(chi), 2.0, 1.0, 3)
 
 
-# ------------------------------------------------------------------ i segni (segni.gd, scoppi.gd)
-## Ogni segno ha la sua voce: [quando si posa, dB, intonazione], [quando esplode, dB, intonazione], [quando scoppia chi muore, dB, intonazione].
-const VOCE_SEGNO := {
-	"taglio": [["punta", -11.0, 1.25], ["esecuzione", -6.0, 1.10], ["taglio", -3.0, 0.72]],
-	"statica": [["scossa", -10.0, 1.25], ["tuono_colpo", -5.0, 1.16], ["tuono_colpo", -3.5, 0.86]],
-	"crepa": [["su_pietra", -9.0, 1.12], ["roccia", -3.5, 1.12], ["martello", -3.0, 0.92]],
-	"marchio": [["marchio", -5.0, 0.98], ["marchio_scoppia", -3.0, 1.0], ["marchio_scoppia", -1.0, 0.82]],
-	"brace": [["fiamma", -15.0, 1.45], ["pugno_fuoco", -4.0, 1.05], ["fiamma", -1.0, 0.78]],
-	"seme": [["luce_colpo", -13.0, 1.35], ["vortice", -6.0, 1.25], ["onda", -3.0, 0.88]],
-	"stella": [["stelle", -14.0, 1.20], ["lancia_luce", -5.0, 1.12], ["raggio", -4.0, 0.90]],
-	"petalo": [["stelle", -15.0, 1.45], ["cura", -8.0, 1.20], ["cura", -5.0, 0.90]],
-}
-
-
-func _voce_segno(tipo: String, quale: int) -> Array:
-	return (VOCE_SEGNO.get(tipo, VOCE_SEGNO.taglio) as Array)[quale]
-
-
-## Un segno si posa: la voce sale a ogni segno, e il quinto ha sopra un tocco di bronzo — è pieno, si scarica.
-func segno(chi: Entita, su: Entita, tipo: String, quanti: int) -> void:
-	if quanti <= 0 or not _primi(chi, "segno " + tipo, 2):
-		return
-	var v := _voce_segno(tipo, 0)
-	_suona(v[0], chi == _me(), su.petto(), float(v[1]), float(v[2]) * (0.86 + 0.075 * quanti), -1, 0.0)
-	if quanti >= Segni.MAX and chi == _me():
-		_suona("bronzo", true, Vector3.INF, -15.0, 1.7, 2, 0.0)
-
-
-## I segni esplodono. In un branco i primi tre pieni, poi uno ogni due e più piano: dieci tuoni insieme sono rumore.
-func boato(chi: Entita, dove: Vector3, tipo: String, quanti: int) -> void:
-	if not _primi(chi, "boato", 4):
-		return
-	var v := _voce_segno(tipo, 1)
-	var k := float(clampi(quanti, 1, 5))
-	_suona(v[0], chi == _me(), dove, float(v[1]) - 3.0 + 0.8 * k, float(v[2]) * (1.10 - 0.04 * k) * randf_range(0.95, 1.06), 3 if quanti >= 4 else -1, 0.0)
-
-
-## Chi è morto segnato scoppia.
-func morto(chi: Entita, dove: Vector3, tipo: String) -> void:
-	if not _primi(chi, "morto", 3):
-		return
-	var v := _voce_segno(tipo, 2)
-	_suona(v[0], chi == _me(), dove, float(v[1]), float(v[2]) * randf_range(0.93, 1.05), 3, 0.0)
-
-
-## Al più `quanti` uguali in un quarto di secondo.
-func _primi(chi: Entita, che: String, quanti: int) -> bool:
-	if chi == null:
-		return false
-	var k := "%d %s" % [chi.id, che]
-	var ora := Gesti.ora()
-	var era: Array = _presi.get(k, [0, 0])
-	if ora - int(era[0]) > 250:
-		era = [ora, 0]
-	era[1] = int(era[1]) + 1
-	_presi[k] = era
-	return int(era[1]) <= quanti
-
-
-## Il colpo finale non ha trovato niente: il ferro rimbalza, sordo.
-func a_vuoto_finale(chi: Entita, dove: Vector3) -> void:
-	_suona("parata", chi == _me(), dove, -3.0, 0.62, 2, 0.0)
-	_suona("aura_spenta", chi == _me(), _io(chi), -6.0, 0.8, 1, 0.0)
-
-
-## Un lume raccolto: di vita o di risorsa.
-func lume(vita: bool) -> void:
-	Suoni.addosso("cura" if vita else "stelle", -10.0, 1.35 if vita else 0.95, 1)
-
-
-## Un colpo grosso l'ha preso in pieno: tutto si ferma.
-func barcolla(chi: Entita) -> void:
-	_suona("barcolla", chi == _me(), _io(chi), 0.0, 1.0, 3, 0.0)
+## I Marchi dell'Ombra: un battito quando se ne posa uno, uno strappo quando l'Esecuzione li fa scoppiare.
+func marchi(chi: Entita, su: Entita, quanti: int, scoppiano: int) -> void:
+	if scoppiano > 0:
+		var k := float(clampi(scoppiano, 1, 5))
+		_metti(0.035 * k + 0.03, "marchio_scoppia", chi, su.petto(), -5.0 + k, 1.12 - 0.05 * k)
+	elif quanti > 0:
+		_metti(0.12, "marchio", chi, su.petto(), -5.0, 0.92 + 0.04 * quanti)
 
 
 # ------------------------------------------------------------------ il lancio
@@ -513,6 +566,27 @@ func squilibrio(d: Entita) -> void:
 	Suoni.qui("bronzo", d.petto(), -1.0, 1.15, 2, 0.12)
 
 
+## Uscita per un soffio: il vento dello scoppio che le passa accanto, e le schegge che si fermano a mezz'aria.
+func soffio(s: Entita) -> void:
+	var mio := s == _me()
+	Suoni.qui("carica", s.petto(), -5.0 if mio else -13.0, 1.35, 2 if mio else 0)
+	Suoni.qui("scudo_rompe", s.petto(), -11.0 if mio else -18.0, 1.6, 1 if mio else 0)
+
+
+## Un boss che va altrove: stacca, corre, o si disfa.
+func salta(e: Entita, come: String) -> void:
+	match come:
+		"miraggio":
+			Suoni.qui("ombra_passo", e.petto(), 0.0, 0.7, 3)
+			Suoni.qui("onda", e.petto(), -6.0, 0.8, 2)
+		"carica":
+			Suoni.qui("carica", e.petto(), 0.0, 0.7, 3)
+			Suoni.qui("roccia", e.petto(), -4.0, 0.8, 2)
+		_:
+			Suoni.qui("roccia", e.petto(), 0.0, 0.7, 3)
+			Suoni.qui("terra", e.petto(), -4.0, 0.7, 2)
+
+
 func interrotto(d: Entita) -> void:
 	Suoni.qui("scudo_rompe", d.petto(), -4.0, 1.25, 2)
 
@@ -533,8 +607,6 @@ func pozza(punto: Vector3) -> void:
 	Suoni.qui("fiamma", punto, -3.0, 0.9)
 
 
-## Un effetto che si accende da sé: un tocco di cristallo. Il lampo della Via (`pieno`) ha sotto anche la carica: si deve sentire senza guardare la barra.
-func acceso(pieno := false) -> void:
-	Suoni.addosso("stelle", -3.0 if pieno else -6.0, 1.2, 2 if pieno else 1)
-	if pieno:
-		Suoni.addosso("carica", -8.0, 1.5, 2)
+## Un effetto che si accende da sé (Risonanza, prossimo colpo istantaneo…): un tocco di cristallo.
+func acceso() -> void:
+	Suoni.addosso("stelle", -5.0, 1.2, 1)

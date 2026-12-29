@@ -4,7 +4,7 @@ enorme, corazzato, lento a partire e terribile quando arriva; si guardano da dav
 from moto import *
 from moto import _hermite, _pendenze
 from gesti import gesto as _gesto, guardia
-from mistico import _asta, _petto, _strada, _liscia1, _tardi, _braccio_sciolto, DITA_PUGNO
+from negromante import _asta, _petto, _strada, _liscia1, _tardi, _braccio_sciolto, DITA_PUGNO
 
 
 PIEDI = 0.65          # fin qui le gambe fanno il gesto anche se lui è appena arrivato di corsa: la figura si ferma mezzo secondo dopo che il server l'ha fermata
@@ -67,7 +67,7 @@ def _collo(m, fino=15.0, oltre=0.25):
 
 
 def brandisci(chiavi, frusta=1.0, tardi=None, strada=(), prende=0.13, lascia=0.18, forza=4.0, due_versi=False, fremito=()):
-    """Dalle pose al gesto, per un'arma tenuta con `tiene`. Come `compone` del Mistico la CIMA va da una posa all'altra per la strada più corta, il pugno gira
+    """Dalle pose al gesto, per un'arma tenuta con `tiene`. Come `compone` del Negromante la CIMA va da una posa all'altra per la strada più corta, il pugno gira
     attorno alla spalla e le mani si dispongono da sole; in più il ferro arriva di taglio, e la sinistra prende e lascia l'asta quando lo dicono le pose.
     tardi: (quando, quanto): l'arma pesa e parte dopo il corpo      strada: [(t, dove, lama), …] punti in più per la sola arma
     prende, lascia: secondi per afferrare l'asta e per lasciarla    forza: quanto conta il verso del ferro      due_versi: va bene anche l'altro filo
@@ -702,3 +702,42 @@ def cerbottana_1():
     fuori, basso, alto = ((-0.38, -0.12, 0.36), (0.26, 0.86, 0.44)), ((-0.14, 0.14, 0.40), (0.85, 0.50, 0.10)), ((-0.06, 0.34, 0.46), (0.90, 0.12, 0.42))
     return brandisci([(0.0, g), (0.32, sale), (0.46, pieno, 'ferma'), (0.53, soffia, 'ferma'), (0.70, resta), (1.38, g)], frusta=0.4, prende=0.13, lascia=0.17, forza=0.0,
                      strada=[(0.07, *fuori), (0.15, *basso), (0.24, *alto), (0.82, *alto), (0.95, *basso), (1.14, *fuori)])
+
+
+# ------------------------------------------------------------------ in ginocchio: la Postura che cede (Personaggio.cede)
+def _cede(arma, mano, lama, sotto):
+    """Le gambe mollano di colpo, il ginocchio destro batte a terra e l'arma si pianta a fare da stampella; ci resta appeso, il respiro lo scuote; poi fa forza sull'asta e si rialza.
+    Il gioco allunga la sosta (fra 0,60 e 2,10) quanto dura lo Squilibrio: `segno` è quando torna in piedi."""
+    g = guardia(arma)
+    colpito = Posa(g).bacino(su=-0.05, avanti=-0.12, gira=-10).busto(gira=-8, avanti=-16, piega=5).testa(avanti=-14)
+    tiene(colpito, (-0.22, -0.10, 0.42), (-0.10, 0.98, -0.12))
+    colpito.mano('L', (0.50, -0.20, 0.12), dita=(0.8, 0.2, 0.5)).dita('L', 'aperta')
+    giu = Posa(g).bacino(su=-0.62, avanti=0.02, gira=-12, china=10).busto(gira=-14, avanti=44, piega=-7).testa(gira=-6, avanti=46)
+    giu.piede('L', sinistra=0.10, avanti=0.30, gira=10).piede('R', sinistra=-0.04, avanti=-0.52, gira=-8, tallone=62)
+    tiene(giu, mano, lama, sotto)
+    appeso = Posa(giu).bacino(su=0.03, avanti=0.01, gira=-13, china=8).busto(gira=-16, avanti=38, piega=-9).testa(gira=-10, avanti=40, piega=4)
+    tiene(appeso, mano, lama, sotto)
+    fiato = Posa(giu).bacino(su=0.0, avanti=0.0, gira=-11, china=11).busto(gira=-12, avanti=47, piega=-6).testa(gira=-2, avanti=52, piega=-5)
+    tiene(fiato, mano, lama, sotto)
+    guarda = Posa(giu).bacino(su=0.05, avanti=0.03, gira=-12, china=6).busto(gira=-12, avanti=26, piega=-6).testa(gira=0, avanti=2)
+    tiene(guarda, mano, lama, sotto)
+    sale = Posa(g).bacino(su=-0.22, avanti=0.10, gira=-14, china=4).busto(gira=-14, avanti=16, piega=-4).testa(avanti=0)
+    sale.piede('L', sinistra=0.10, avanti=0.30, gira=10).piede('R', avanti=-0.20, su=0.04, gira=-8, tallone=30)
+    tiene(sale, (-0.16, -0.06, 0.48), (-0.03, 1.0, 0.03), sotto)
+    return brandisci([(0.0, g), (0.12, colpito), (0.40, giu, 'ferma'), (0.62, appeso, 'ferma'), (1.00, fiato, 'ferma'), (1.42, appeso, 'ferma'), (1.80, fiato, 'ferma'), (2.12, guarda, 'ferma'), (2.44, sale), (2.86, g)], frusta=0.6,
+                     prende=0.2, lascia=0.24)
+
+
+@gesto('falce_cede', 'falce', segni=[2.60], scia=[0.0, 0.01], libero=2.60, intero=2.60, terra=0.40)
+def falce_cede():
+    return _cede('falce', (-0.16, 0.08, 0.50), (-0.04, 1.0, 0.06), -0.40)
+
+
+@gesto('maglio_cede', 'maglio', segni=[2.60], scia=[0.0, 0.01], libero=2.60, intero=2.60, terra=0.40)
+def maglio_cede():
+    return _cede('maglio', (-0.16, -0.02, 0.50), (-0.04, 1.0, 0.06), -0.40)
+
+
+@gesto('asta_cede', 'asta', segni=[2.60], scia=[0.0, 0.01], libero=2.60, intero=2.60, terra=0.40)
+def asta_cede():
+    return _cede('asta', (-0.16, 0.08, 0.50), (-0.04, 1.0, 0.06), -0.40)

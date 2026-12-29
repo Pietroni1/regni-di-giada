@@ -237,19 +237,28 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
 - Banco: `prova_fx --lista=livello --t=0.12,0.3,0.55,0.85,1.05,1.3,1.8,2.4 --io=1 --dist=6 --l=20 --lontano=9 --mira=2.6 --su=0.22`. Nel gioco vero la fa partire **`/exp quantità`**; `/level` no (cambia il livello senza passare
   di lì). Dal 30: `/level 30`, poi `/exp 280000`.
 
-## I segni e i loro scoppi (28 dicembre)
-Che cosa sono e quando compaiono: `note/segni.md`. Qui quello che è servito a farli leggere (`segni.gd`, `segni.gdshader`, `scoppi.gd`, `fx_arco.gdshader`).
-- **Un segno che dice «quanto» si deve poter contare**: cinque posti fissi, figure piene (niente alfa, niente luce sommata), una sagoma diversa per Via. Così si contano a mezzogiorno, di notte e nella Cripta antica.
-- **I colori chiari diventano bianchi** appena si alza la luminosità: il tono puro sta nel corpo, il chiaro solo sul filo e sulle punte (`acceso²`), e la forza resta fra 1,1 e 1,25.
-- **La roccia non è un colore**: con quattro facce e una tinta pareva carta. Servono due giri di spigoli, la grana e le vene roventi (`vene`).
-- **Un arco fra due punti qualsiasi** è `fx_arco.gdshader`; `fx_fulmine.gdshader` fa solo saette dritte dal cielo (gira da sé attorno all'asse verticale, comunque lo si orienti). Alfa già moltiplicata
-  (`blend_premul_alpha`): il filo copre, l'alone si somma. Un filo solo additivo a mezzogiorno sparisce.
-- **L'alone deve finire prima del bordo del rettangolo**: cinque saette insieme sommavano cinque riquadri azzurri.
-- **Dieci scoppi in un secondo**: `Scoppi._posto` conta quelli dell'ultimo mezzo secondo (**di gioco**, `Gesti.ora()`: con l'orologio del computer nei filmati il freno non si vedeva) e dal quarto in poi toglie
-  particelle, lastre e luci. Senza, un branco copriva tutto e la visuale non smetteva di tremare.
-- Chi muore a metà di un fendente deve spegnere la scia dell'arma (`Personaggio.muori`): scagliato via, disegnava tre metri di strisce bianche.
-- Niente anelli attorno agli scoppi: provati e tolti (parevano cerchi disegnati). Fin dove arrivano lo dicono le schegge che partono basse.
+## Il colpo che uccide porta via il corpo (27 dicembre)
+`sbalzo.gd`, solo da vedere: il server i caduti li ha già tolti dal conto. Quanto lontano lo dicono la tecnica (`RUOLO`: colpo base 1,7 m, finale 3,6, Suprema 4,8), la classe (`COME`: la Lama spinge avanti, la Montagna solleva, la falce porta di
+lato, i pugnali quasi niente) e quanto pesa chi cade (`leggero`: un lupo vola, un orso si accascia, un boss resta lì).
+- `gioco.gd` segna la forza su chi prende il colpo (`Entita.spinta`), `Entita._giu` lancia. Si rovescia all'indietro e gira di mezzo giro mentre vola: il gesto della morte cade in avanti, così finisce disteso con la testa lontana da chi l'ha colpito.
+- Il gesto della morte degli eroi tiene in piedi chi muore per quasi mezzo secondo: `Personaggio.crolla` salta quella parte (0,42 s in 0,09) e poi va più svelto. Le bestie cominciano subito a cadere e non ne hanno bisogno.
+- **Chi moriva restava in piedi fino a un secondo**: `colpo_in_volo` teneva il più lontano fra i colpi in arrivo, e un attacco normale partito insieme alla tecnica faceva aspettare tutti. Ora conta l'ultimo, che è quello che uccide.
+- I guerrieri vuoti vanno in cocci, e i cocci volano con la stessa forza (`Cocci.rompi`, `forza`). Nelle Prove e contro case e alberi si fermano al muro (`_fin_dove`).
+
+## La lotta coi boss (27 dicembre)
+`giganti.gd`; le regole in `note/combattimento.md`, «Contro un boss si scorre».
+- **Per un soffio** (`Schegge`): otto pezzi della terra che è scoppiata si fermano a mezz'aria attorno a chi è uscito, con le vene del colore della sua Via, e vanno addosso al boss col colpo dopo. Stanno **a corona, di faccia a chi guarda, le punte in fuori**:
+  in giro attorno alla figura, piccole, non si vedevano. Se in 5 s non parte un colpo tornano sassi e cadono.
+- **Il ginocchio**: `Personaggio.cede`. Chi ha un'arma lunga ha il suo gesto (`falce_cede`, `maglio_cede`, `asta_cede`: `note/gesti.md`); creature importate e bestie fanno il principio del loro cadere (`CEDE`: dove l'anca è più bassa, misurata sul modello) e
+  tornano su; chi non ha niente si piega. Il cerchio dorato piatto di prima non c'è più: attorno si alzano lastre e polvere, le pietre che gli girano attorno vanno a terra con lui.
+- **Salire addosso** (`scala`): un arco alto quanto il boss in ginocchio, e il colpo arriva in cima: `Entita.petto_su` sposta lì in alto effetti e numeri. La visuale segue il salto a metà.
+- **I salti dei boss** (`salta`): il balzo lascia un cratere di lastre, la carica solleva la terra lungo la strada, il miraggio si disfa in sabbia (o petali) del suo colore. Contro un boss alto la visuale arretra fino a 2,2 m.
+
 ## Il bottino a terra (Blocco 41)
+**Dal 27 dicembre le cose comuni volano da sé** a chi le ha guadagnate e gli passa entro 7,5 m (`gioco.gd`, `_segue_bottino`; sul server `onPickup` con `daSe`): materiali, pozioni e gemme fino al Raro, pezzi d'equipaggiamento Comuni. Una alla volta, dopo che
+si è visto cadere che cos'è. Quello con la lanterna aspetta: è un momento, non una pulizia. Si sceglie nelle Impostazioni (niente, cose comuni, tutto). Ciò che uno posa apposta resta dov'è, il bottino degli altri anche.
+Prova: `node tools/prove/bottino.mjs`. **Non usare `/rate` nelle prove**: riscrive `server/config.json`, quello vero.
+
 - Una vecchia richiesta: «quando droppano gli oggetti che si capisca cosa sono». Al posto del modellino che girava dentro una colonna di luce c'è **la cosa vera posata a terra**, ferma, girata verso chi guarda e
   inclinata col pendio, e legata a lei con un filo **una lanterna di carta** che ne dice la rarità. La forma cambia insieme al colore, così si legge da lontano e anche da chi i colori li distingue male:
 
@@ -278,3 +287,19 @@ Che cosa sono e quando compaiono: `note/segni.md`. Qui quello che è servito a f
   poco più grossi del vero (`_ingrossa`): a cinquanta punti un arco vero è un filo.
 - Banco: `prova_fx --lista=bottino@id.rarità.potenziamento+id… [--colonne=8 --passo=0.8 --file=1.5] [--salta=1] [--presi=2.5] --mostro=lupo_alfa`; le foto prendono il nome dal primo oggetto. Nel gioco vero: `butta id…`,
   `raccogli`, `finche_oggetti N raggio`.
+
+## Sangue e ossa (26 dicembre)
+Le due classi nuove hanno il loro file, `tecniche_morte.gd`: niente stelle, soli e fiamme d'oro, ma lame di sangue, corvi, catene, costole che escono dalla terra, teschi che urlano, fuoco verde. Tavolozze `sangue`, `salasso`, `ossa`, `anime`.
+- `costola_esce`, `osso_vola`, `corvi_scoppiano`, `taglio`, `briciole`, `si_disfa`: i mattoni con cui sono fatte tutte. `Gigante`: la figura enorme delle due Supreme; sta **oltre** i nemici e guarda chi l'ha chiamato, sennò copre la visuale.
+- Un nodo scolpito messo in un `MultiMesh` va spogliato dei colori dei suoi vertici (`segno_passi.gd`, `_senza_colori`): lì il colore porta le misure del pezzo.
+- Una figura appena nata si credeva in lotta per i primi sei secondi dall'avvio (`_fine_gesto` partiva da zero): nei banchi stava in guardia. Corretto.
+
+## Le otto Vie (26 dicembre)
+Ogni Via ha il suo oggetto, che si vede **sempre**, non solo quando colpisce: scariche addosso a chi ha la Statica, pietre che girano attorno alla Montagna, frecce che restano piantate, una falce rossa sospesa sopra chi è maturo, fili con piccoli teschi,
+scheletri. Da lontano si capisce che Via è e che cosa sta per fare.
+- File: `vie_lama.gd` (`Pietre`, `Scariche`), `vie_arco.gd`, `vie_sangue.gd`, `vie_ossa.gd` (`Barca`), `segni_via.gd` (`Statica`, `Filo`, `Maturo`: segni attaccati a un nemico). Il sangue è `sangue.gdshader`: liquido e lucido, non luce.
+- **Le luci a strisce** (`fx_fulmine`) devono spegnersi prima del bordo del loro rettangolo: con un alone che non arriva a zero, all'aperto si vedono i pannelli.
+- **Una maglia lunga** (filo, corda) si posa vicino a ciò che lega e si misura da lì: con l'origine a zero, lontano dal centro del mondo Godot la crede fuori dallo sguardo e la toglie.
+- Un `timer` con una funzione che ricorda un nodo: se il nodo muore prima, Godot protesta. Si ricorda un `weakref`.
+- Quello che copre chi gioca è sbagliato anche se è bello: la Marea Rossa si alza solo **dall'altra parte** e sui fianchi.
+- Foto al banco: `prova_fx` con `--segni=statica:1|frecce:4|filo:1|maturo:1`, `--pietre=5`, `--servi=5`.

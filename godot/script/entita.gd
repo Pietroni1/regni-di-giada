@@ -26,26 +26,18 @@ var ostile_base := false
 var sella := 0            # livello del destriero su cui è in sella (0 = a piedi)
 var cavallo: Personaggio = null
 var _aff: Afflizioni = null       # effetti visibili addosso (afflizioni.gd)
-var _segni := {}                  # i segni che ha addosso (segni.gd): id di chi li ha messi → Segni.Addosso
-var spinta := Vector3.ZERO        # uno scoppio l'ha ucciso: dove lo scaglia, in metri (gioco.gd)
 var colore_nome := Color(0.95, 0.9, 0.6)     # oggetti a terra: colore della rarità
 var rarita := 0
 var _quota_seduta := 0.55    # quota dei fianchi del cavaliere nella posa «sella»
 var _fianchi_letti := false
 var _segni_qui := Vector3.INF      # dove si sono posati l'ultima volta i segni a terra, e di quale figura
 var _segni_di := 0
+var spinta: Array = []          # quanto spinge l'ultimo colpo preso, se lo uccide (sbalzo.gd): [metri, di lato, quanto si alza]
 var colpo_in_volo := 0           # millisecondi dell'orologio: quando arriva l'ultimo colpo che il server ha già dato (gioco.gd)
 var caduto := -100000           # quando è andato giù (stesso orologio): il bottino comparso lì accanto è suo
 var oggetto: OggettoTerra = null # per gli oggetti a terra
 var colpo_fra := 0.0             # l'ultima tecnica con cui ha colpito: quanto aspetta che il gesto arrivi a segno …
 var colpo_quando := 0            # … e quando il server l'ha detta
-var finale_fra := 0.0            # il suo ultimo colpo finale: fra quanto arrivava, e quando il server l'ha detto (l'esplosione che ne corre via aspetta altrettanto)
-var finale_quando := 0
-var scoppio_fra := 0.0           # lo stesso per chi gli è scoppiato morendo, e dov'era
-var scoppio_quando := 0
-var scoppio_dove := Vector3.ZERO
-var botta_da := Vector3.INF      # da dove l'ha preso l'ultimo colpo, e quanto forte: se muore di quello, vola via
-var botta_forte := 0.0
 var _colpo_prima := 0            # quando ha dato l'ultimo attacco normale (per stimarne il ritmo)
 var _cade := false
 var _da := Vector2.ZERO          # scatti: il server lo ha già spostato, qui lo si vede correre da questo punto (vedi scatta)
@@ -172,60 +164,42 @@ static func da_info(i: Dictionary, mio := false) -> Entita:
 ## La figura di un PNG (abitanti, guardie, maestri, viandanti…) dal suo ruolo.
 func _png() -> Personaggio:
 	var regno := Dati.stoffa_regno(info.get("kd"))
-	var veste := {"veste": regno.darkened(0.35), "pantaloni": Color(0.18, 0.15, 0.13), "sandali": true}
-	var arma := "fists"
-	if String(info.get("role", "")) == "guardia":
-		veste["lamellare"] = {"stoffa": regno}
-		veste["elmo_bronzo"] = true
-		arma = "sword"
-	elif String(info.get("role", "")) in ["maestro", "custode"]:
-		veste["cappello_paglia"] = true
-		arma = "staff"
-	elif String(info.get("role", "")) == "veterano":
-		veste["cappello_paglia"] = true
-		arma = "sword"
-	elif String(info.get("role", "")) == "guida":
-		# viandante delle mappe lontane: cappello di paglia, bastone, veste color terra
-		veste = {"veste": Color(0.45, 0.36, 0.22), "pantaloni": Color(0.22, 0.18, 0.13), "cappello_paglia": true, "sandali": true}
-		arma = "staff"
-	elif String(info.get("role", "")) == "araldo":
-		# araldo dell'arena: armatura laccata vermiglia
-		veste = {"veste": Color(0.42, 0.08, 0.06), "pantaloni": Color(0.12, 0.08, 0.07), "lamellare": {"stoffa": Color(0.6, 0.1, 0.08), "piastre": Color(0.75, 0.6, 0.3)}, "elmo_bronzo": true, "stivali_cuoio": true}
-		arma = "sword"
 	var ruolo := String(info.get("role", ""))
-	if ha_completi("base_uomo"):
-		# PNG con i completi delle classi: abitanti con tunica e pantaloni, guardie e araldo in corazza,
-		# maestri, guide ed erboriste con la veste lunga
-		var tinte := {"stoffa": regno.darkened(0.35), "stoffa2": Color(0.18, 0.15, 0.13), "fascia": regno.darkened(0.6), "regno": regno}
-		var extra := {}
-		for c in ["sandali", "cappello_paglia", "elmo_bronzo", "stivali_cuoio"]:
-			if veste.has(c):
-				extra[c] = true
-		match ruolo:
-			"guardia": veste = completo("lama", 2, tinte)
-			"araldo": veste = completo("lama", 3, {"stoffa": Color(0.42, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.75, 0.6, 0.3), "regno": Color(0.6, 0.1, 0.08), "lamelle": Color(0.55, 0.08, 0.05)})
-			"maestro", "custode": veste = completo("mistico", 1, {"stoffa": Color(0.82, 0.78, 0.68), "stoffa2": Color(0.6, 0.56, 0.48), "fascia": regno.darkened(0.3), "regno": regno})
-			"guida": veste = completo("mistico", 0, {"stoffa": Color(0.45, 0.36, 0.22), "stoffa2": Color(0.22, 0.18, 0.13), "fascia": Color(0.3, 0.22, 0.12), "regno": Color(0.5, 0.4, 0.2)})
-			"veterano": veste = completo("lama", 1, {"stoffa": Color(0.3, 0.27, 0.24), "stoffa2": Color(0.16, 0.14, 0.13), "fascia": Color(0.35, 0.2, 0.12), "regno": Color(0.42, 0.16, 0.12), "cuoio": Color(0.24, 0.17, 0.12)})
-			"erbe": veste = completo("mistico", 0, {"stoffa": Color(0.45, 0.55, 0.35), "stoffa2": Color(0.3, 0.28, 0.22), "fascia": Color(0.6, 0.5, 0.3), "regno": regno})
-			_: veste = completo("lama", 0, tinte)
-		veste.merge(extra)
+	# chi è, dal vestito: guardie e araldo in ferro, il veterano con quello che gli resta, maestri e custodi con la veste lunga e i teschi alla cintura, gli altri in panno e cuoio
+	var arma: String = {"guardia": "sword", "araldo": "sword", "veterano": "sword", "maestro": "staff", "custode": "staff", "guida": "staff"}.get(ruolo, "fists")
+	var classe := "negromante" if ruolo in ["maestro", "custode", "guida", "erbe"] else "lama"
+	var grado: int = {"guardia": 2, "araldo": 3, "veterano": 1, "maestro": 1, "custode": 2}.get(ruolo, 0)
+	var elmo: int = {"guardia": 2, "araldo": 3}.get(ruolo, 0)
+	var tinte := {"regno": regno}
+	match ruolo:
+		"araldo": tinte = {"regno": Color(0.62, 0.08, 0.06), "piastre": Color(0.30, 0.10, 0.07), "lamelle": Color(0.34, 0.07, 0.05), "bordo": Color(0.46, 0.34, 0.16)}
+		"maestro", "custode": tinte.merge({"stoffa": Color(0.34, 0.31, 0.25), "stoffa2": Color(0.20, 0.18, 0.15)})
+		"guida": tinte.merge({"stoffa": Color(0.24, 0.18, 0.11), "stoffa2": Color(0.14, 0.11, 0.08)})
+		"veterano": tinte = {"regno": Color(0.42, 0.16, 0.12), "stoffa": Color(0.16, 0.14, 0.12), "piastre": Color(0.24, 0.20, 0.17), "cuoio": Color(0.14, 0.09, 0.06)}
+		"guardia": pass
+		_: tinte.merge({"stoffa": regno.darkened(0.62), "stoffa2": Color(0.10, 0.08, 0.07), "fascia": regno.darkened(0.7)})
+	var veste := Antiche.veste("base_uomo", classe, grado, elmo, tinte)
+	if ruolo in ["veterano", "maestro", "guida"]:
+		veste["cappello_paglia"] = Antiche.PAGLIA
 	# PNG donne (richiesta dell'autore: più provocanti): speziale, scrivana, cassiera, viandante e una guardia su due.
 	# Abiti `dama_0|1|2` di tools/blender/completi.py (abito a spacco, danzatrice, guerriera), solo sul corpo femminile.
 	var donna := ruolo in ["erbe", "scrivano", "magazziniere", "guida"] or (ruolo == "guardia" and id % 2 == 0)
 	if donna and (Dati.indice.get("modelli", {}).get("base_donna", {}).get("capi", []) as Array).has("dama_0"):
 		var oro_scuro := Color(0.1, 0.08, 0.1)
+		elmo = 0
 		match ruolo:
-			"erbe": veste = {"dama_1": {"stoffa": Color(0.1, 0.42, 0.3), "stoffa2": Color(0.05, 0.14, 0.11), "fascia": oro_scuro, "regno": regno}}
-			"guida": veste = {"dama_1": {"stoffa": Color(0.6, 0.38, 0.12), "stoffa2": Color(0.2, 0.12, 0.06), "fascia": oro_scuro, "regno": regno}}
-			"scrivano": veste = {"dama_0": {"stoffa": regno.darkened(0.25), "fascia": oro_scuro, "regno": Color(0.85, 0.8, 0.7)}}
-			"magazziniere": veste = {"dama_0": {"stoffa": Color(0.3, 0.1, 0.4), "fascia": oro_scuro, "regno": regno}}
-			_: veste = {"dama_2": {"lamelle": regno.darkened(0.3), "regno": regno}, "elmo_bronzo": false}
-		veste["sandali"] = true
-		veste.erase("elmo_bronzo")
+			"erbe": veste = {"dama_1": {"stoffa": Color(0.06, 0.22, 0.13), "stoffa2": Color(0.04, 0.09, 0.07), "fascia": oro_scuro, "regno": regno}}
+			"guida": veste = {"dama_1": {"stoffa": Color(0.30, 0.16, 0.06), "stoffa2": Color(0.12, 0.07, 0.04), "fascia": oro_scuro, "regno": regno}}
+			"scrivano": veste = {"dama_0": {"stoffa": regno.darkened(0.55), "fascia": oro_scuro, "regno": Color(0.46, 0.40, 0.31)}}
+			"magazziniere": veste = {"dama_0": {"stoffa": Color(0.17, 0.05, 0.16), "fascia": oro_scuro, "regno": regno}}
+			_: veste = Antiche.veste("base_donna", "ombra", 2, 0, {"regno": regno})          # la guardia: cuoio e ferro come gli altri, a viso scoperto
+		if ruolo != "guardia":
+			veste["sandali"] = true
 	var fig := Personaggio.umano("base_donna" if donna else "base_uomo", veste, arma, 2 if (donna and ruolo == "guardia") else 1)
-	var asp := _volto_png(ruolo, donna, veste.has("cappello_paglia") or veste.has("elmo_bronzo"))
-	fig.metti_testa(Aspetto.stile(asp), Aspetto.tinta(asp), Color(0.15, 0.15, 0.2), regno)
+	var asp := _volto_png(ruolo, donna, veste.has("cappello_paglia") or elmo > 0)
+	var copre := Antiche.copre(classe, elmo)
+	fig.coperto = 1.0 if copre == 2 else 0.0
+	fig.metti_testa(Antiche.capelli(classe, elmo, Aspetto.stile(asp)), Aspetto.tinta(asp), Color(0.15, 0.15, 0.2), regno)
 	Aspetto.applica(fig, asp, donna)
 	return fig
 
@@ -263,7 +237,7 @@ func _costruisci() -> void:
 		"m":
 			var d: Dictionary = Dati.MOBS.get(String(info.get("ty", "")), {})
 			var scala := float(d.get("scale", 1.0))
-			raggio = 0.6 * scala
+			raggio = float(d.get("raggio", 0.6 * scala))
 			var colore := Dati.colore(d.get("color", 0x777777))
 			var modello := String(d.get("model", ""))
 			# figure dei mostri (mostri.gd): bestie, spiriti, banditi, statue, capi; sotto i ripieghi di prima
@@ -271,6 +245,8 @@ func _costruisci() -> void:
 				corpo = Cripta.mantice_ardente(scala)      # il mantice di cuoio e ferro della Forgia (cripta.gd)
 			elif String(info.get("ty", "")) == "fiore_luna":
 				corpo = Cripta.fiore_luna(scala)           # il fiore che la Dama fa sbocciare nel Giardino (cripta.gd)
+			elif String(info.get("ty", "")).begins_with("esa_"):
+				corpo = FigureEsattori.crea(String(info.ty), info)      # i tre Esattori e quello che mettono in campo
 			elif not d.get("dummy", false) and modello != "obelisk":
 				corpo = Mostri.crea(String(info.get("ty", "")), d)
 			if corpo != null:
@@ -288,8 +264,6 @@ func _costruisci() -> void:
 					# banditi: completo dell'assassino nei colori del mostro; generale: corazza leggendaria della Lama
 					var tinte := {"stoffa": colore, "stoffa2": colore.darkened(0.3), "fascia": colore.darkened(0.5), "regno": Color(0.45, 0.1, 0.08)}
 					veste = completo("lama", 4, {"stoffa": Color(0.3, 0.08, 0.06), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.7, 0.55, 0.3), "regno": Color(0.5, 0.1, 0.1)}) if modello == "general" else completo("ombra", 1 if modello == "bandit_archer" else 0, tinte)
-					if modello == "general":
-						veste["elmo_drago"] = true
 				corpo = Personaggio.umano("base_uomo", veste, "bow" if modello == "bandit_archer" else "sword", 2, Color(0.62, 0.48, 0.38))
 				corpo.metti_testa("hood" if modello != "general" else "short", Color(0.08, 0.07, 0.06), colore.darkened(0.2))
 				corpo.scale = Vector3.ONE * scala
@@ -302,14 +276,10 @@ func _costruisci() -> void:
 				if ha_completi("base_uomo"):
 					if modello == "custode":
 						capi = completo("lama", 4, {"stoffa": Color(0.12, 0.1, 0.16), "stoffa2": Color(0.08, 0.07, 0.1), "fascia": Color(0.5, 0.3, 0.6), "regno": Color(0.35, 0.1, 0.45)})
-						capi["elmo_drago"] = true
-						capi["stivali_nube"] = true
 					else:
 						# tutto d'argilla, anche le piastre
 						capi = completo("lama", 2, {"stoffa": argilla.darkened(0.15), "stoffa2": argilla.darkened(0.25), "fascia": argilla.darkened(0.1),
 								"regno": argilla.darkened(0.3), "lamelle": argilla, "piastre": argilla.darkened(0.1), "bordo": argilla.darkened(0.2), "cuoio": argilla.darkened(0.35)})
-						capi["elmo_bronzo"] = true
-						capi["stivali_cuoio"] = true
 				corpo = Personaggio.umano("base_uomo", capi, "sword", 4 if modello == "custode" else 2, argilla if modello == "terracotta" else Color(0.3, 0.28, 0.36))
 				corpo.scale = Vector3.ONE * scala
 			elif modello == "lantern":
@@ -363,13 +333,16 @@ func _costruisci() -> void:
 ## (0 = senza armatura, 1-4 = grado dell'armatura). colori: tinte delle parti stoffa, stoffa2, fascia, regno
 ## (e, per chi ne ha bisogno, anche piastre, lamelle, bordo, cuoio: altrimenti restano quelle del modello).
 static func completo(classe: String, grado: int, colori: Dictionary) -> Dictionary:
+	var antico := Antiche.veste("base_uomo", classe, clampi(grado, 0, 4), 0, colori)
+	if not antico.is_empty():
+		return antico
 	return {classe + "_base": colori, "%s_%d" % [classe, clampi(grado, 0, 4)]: colori}
 
 
 ## Il modello ha i capi dello stile nuovo per la classe?
 static func ha_nuovi(modello: String, classe: String) -> bool:
 	var capi: Array = Dati.indice.get("modelli", {}).get(modello, {}).get("capi", [])
-	return capi.has(classe + "_n0") or capi.has(classe + "_x0")
+	return capi.has(classe + "_n0") or capi.has(classe + "_x0") or Antiche.ha(modello, classe + "_a0")
 
 
 ## I capi del grado nello stile nuovo: la Lama ha completi suoi (`lama_n<g>`), le altre classi il completo di sempre
@@ -377,6 +350,9 @@ static func ha_nuovi(modello: String, classe: String) -> bool:
 static func completo_nuovo(modello: String, classe: String, grado: int, colori: Dictionary) -> Dictionary:
 	var capi: Array = Dati.indice.get("modelli", {}).get(modello, {}).get("capi", [])
 	var g := clampi(grado, 0, 4)
+	var antico := Antiche.completo(modello, classe, g, colori)
+	if not antico.is_empty():
+		return antico
 	if capi.has("%s_n%d" % [classe, g]):
 		var sotto := colori
 		if g >= 2:
@@ -393,7 +369,7 @@ static func completo_nuovo(modello: String, classe: String, grado: int, colori: 
 
 ## Il modello ha i completi per classe? (indice.json, capi del modello)
 static func ha_completi(modello: String, classe := "lama") -> bool:
-	return (Dati.indice.get("modelli", {}).get(modello, {}).get("capi", []) as Array).has(classe + "_base")
+	return (Dati.indice.get("modelli", {}).get(modello, {}).get("capi", []) as Array).has(classe + "_base") or Antiche.ha(modello, classe + "_base")
 
 
 func _giocatore() -> Personaggio:
@@ -440,12 +416,22 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	else:
 		wear["sandali"] = true          # senza calzari equipaggiati: sandali, non piedi nudi
 	var oscuro := Tenebra.ha_modelli(modello, classe)
-	if info.get("h") != null and not oscuro:
+	var copre := 0                  # quanto il copricapo nasconde: i capelli, o anche la faccia
+	var unico := info.get("h") != null and bool(Dati.ITEMS.get(String(info.h), {}).get("unico", false))
+	if unico:
+		copre = [0, 0, 2][Unici.copre(String(info.h))]
+	elif info.get("h") != null and not oscuro:
 		# copricapo della classe (fasce, frontali, diademi: tools/blender/completi.py) secondo il grado del pezzo;
 		# sui modelli che non li hanno resta l'elmo uguale per tutti
 		var voce_h: Dictionary = Dati.ITEMS.get(String(info.h), {})
-		var capo_h := "%s_e%d" % [classe, clampi(int(voce_h.get("tier", 1)), 1, 4)]
-		if (Dati.indice.get("modelli", {}).get(modello, {}).get("capi", []) as Array).has(capo_h):
+		var gh := clampi(int(voce_h.get("tier", 1)), 1, 4)
+		var capo_h := "%s_e%d" % [classe, gh]
+		if Antiche.ha(modello, "%s_ae%d" % [classe, gh]):
+			capo_h = "%s_ae%d" % [classe, gh]
+			copre = Antiche.copre(classe, gh)
+			wear[capo_h] = {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
+					"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
+		elif (Dati.indice.get("modelli", {}).get(modello, {}).get("capi", []) as Array).has(capo_h):
 			wear[capo_h] = {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
 					"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
 		else:
@@ -455,7 +441,7 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	var arma = info.get("w")
 	if arma != null and Dati.ITEMS.has(arma):
 		tipo_arma = String(Dati.ITEMS[arma].get("wt", "sword"))
-		grado_arma = int(Dati.ITEMS[arma].get("tier", 1))
+		grado_arma = Unici.grado(Dati.ITEMS[arma])
 	var p := Personaggio.umano(modello, wear, tipo_arma, grado_arma, Color(0.8, 0.56, 0.4), Dati.colore(look.get("trim", 0xb8a070)))
 	var donna := String(info.get("sx", "m")) == "f"
 	var asp: Dictionary = info.asp if info.get("asp") is Dictionary else {}
@@ -466,14 +452,22 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	if not asp.is_empty():
 		stile = Aspetto.stile(asp)               # l'aspetto scelto da chi gioca vince su quello della classe
 		capelli = Aspetto.tinta(asp)
+	if unico and Unici.copre(String(info.h)) == 1 and stile == "topknot":
+		stile = "short"          # la crocchia starebbe in mezzo alle facce legate dietro
 	if oscuro and stile != "bald":
 		stile = "short"          # sotto elmi chiusi e cappucci niente crocchie o code (i copricapi di classe lasciano liberi i capelli)
+	if copre > 0 and stile != "bald":
+		stile = "hood" if copre == 1 else "bald"             # sotto un cappuccio capelli rasati, sotto un elmo chiuso niente
 	p.metti_testa(stile, capelli, Dati.colore(look.get("robe", 0x26293a)), regno)
 	# chi porta una maschera (cappucci scuri, Ombra dal secondo copricapo in su o in corazza di quarto grado): vedi Aspetto.applica
-	p.coperto = 1.0 if oscuro or (classe == "ombra" and (grado >= 4 or wear.has("ombra_e2") or wear.has("ombra_e3") or wear.has("ombra_e4"))) else 0.0
+	p.coperto = 1.0 if (unico and Unici.copre(String(info.h)) > 0) or oscuro or copre == 2 or (copre == 1 and classe in ["ombra", "mietitore"]) or (classe == "ombra" and (grado >= 4 or wear.has("ombra_e2") or wear.has("ombra_e3") or wear.has("ombra_e4"))) else 0.0
 	if not asp.is_empty():
 		Aspetto.applica(p, asp, donna)
+	if unico:
+		Unici.capo(p, String(info.h))
 	p.metti_effetti(int(info.get("wu", 0)), int(info.get("wr", 0)), int(info.get("bu", 0)), int(info.get("br", 0)), mio)
+	if info.get("h") != null:
+		Elmi.vesti(p, classe, int(info.get("hu", 0)), int(info.get("hr", 0)))
 	if info.get("au") != null:
 		p.metti_aura(String(info.au))
 	return p
@@ -482,10 +476,11 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 ## Aggiorna l'aspetto quando cambia l'equipaggiamento.
 func cambia_aspetto(nuovo: Dictionary) -> void:
 	var diverso := false
-	for c in ["w", "b", "h", "f", "wu", "wr", "bu", "br"]:
-		if info.get(c) != nuovo.get(c):
+	for c in ["w", "b", "h", "f", "wu", "wr", "bu", "br", "hu", "hr"]:
+		var v: Variant = nuovo.get(c, 0 if String(c).length() == 2 else null)      # potenziamento e rarità: chi non li manda dice zero, non «niente»
+		if info.get(c) != v:
 			diverso = true
-		info[c] = nuovo.get(c)
+		info[c] = v
 	for c in ["asp", "sx"]:                      # il volto non arriva con l'equipaggiamento: conta solo se c'è
 		if nuovo.has(c) and nuovo[c] != info.get(c):
 			info[c] = nuovo[c]
@@ -516,6 +511,8 @@ func aggiorna(u: Array) -> void:
 			cadi()
 		elif era_morto and not morto:
 			_cade = false
+			if tipo == "m":
+				corpo.position = Vector3.ZERO
 			corpo.rialza()
 
 
@@ -548,29 +545,10 @@ func cadi() -> void:
 
 func _giu() -> void:
 	if _cade and corpo != null:
-		for chi in _segni.keys():          # (se era segnato scoppia: ci pensa gioco.gd un istante dopo)
-			if is_instance_valid(_segni[chi]):
-				(_segni[chi] as Segni.Addosso).serra()
-		_segni.clear()
 		corpo.muori()
-		if spinta.length() > 0.3:
-			_vola_via()
+		Sbalzo.lancia(self)
 		if SuoniCreature.io != null:
 			SuoniCreature.io.cade(self)
-
-
-## Chi cade sotto uno scoppio vola via: un arco basso, rovesciandosi, e resta dov'è caduto.
-func _vola_via() -> void:
-	var c := corpo
-	var giu := global_position + Vector3(spinta.x, 0, spinta.z)
-	var qui := global_basis.orthonormalized().inverse() * Vector3(spinta.x, 0, spinta.z)
-	var scarto := clampf(Dati.altezza(giu.x, giu.z) - global_position.y, -1.5, 1.0) if global_position.x < float(Dati.costanti.DUNGEON_X) else 0.0
-	var alto := clampf(spinta.length() * 0.42, 0.35, 1.3)
-	var da := c.position
-	var dura := 0.30 + 0.09 * spinta.length()
-	create_tween().tween_method(func(q: float) -> void:
-		if is_instance_valid(c):
-			c.position = da + Vector3(qui.x, scarto, qui.z) * (1.0 - (1.0 - q) * (1.0 - q)) + Vector3(0, sin(q * PI) * alto, 0), 0.0, 1.0, dura)
 
 
 ## Il corpo di un mostro ucciso il server lo toglie dopo 2,5 secondi: nell'ultimo mezzo secondo va giù piano nell'erba, sennò sparirebbe di
@@ -591,41 +569,17 @@ func afflizione(nome: String, ms: float) -> void:
 	_aff.metti(nome, ms)
 
 
-## I segni che `chi` gli ha lasciato addosso (0 = tolti). Quelli di chi gioca sono grandi; quelli dei compagni più piccoli e più al largo, e se ne vede una mano sola.
-func segni(chi: int, tipo: String, n: int, ms: float, miei: bool) -> void:
-	if corpo == null:
+## Marchi dell'Ombra addosso (0 = tolti).
+func marchi(n: int, ms: float) -> void:
+	if morto and n > 0:
 		return
-	var q: Segni.Addosso = _segni.get(chi) if is_instance_valid(_segni.get(chi)) else null
-	if n <= 0 or morto:
-		_segni.erase(chi)
-		if q != null:
-			q.serra()
-		return
-	if q == null or q.tipo != tipo:
-		if q != null:
-			q.queue_free()
-		if not miei:
-			for altro in _segni.keys():
-				if not is_instance_valid(_segni[altro]) or _segni[altro].has_meta("altrui"):
-					if is_instance_valid(_segni[altro]):
-						_segni[altro].queue_free()
-					_segni.erase(altro)
-		q = Segni.Addosso.new(tipo, alta(), not miei)
-		if not miei:
-			q.set_meta("altrui", true)
-		add_child(q)
-		_segni[chi] = q
-	q.metti(n, ms)
-	get_tree().create_timer(ms / 1000.0 + 0.05).timeout.connect(_scaduti)
-
-
-func _scaduti() -> void:
-	for chi in _segni.keys():
-		if not is_instance_valid(_segni[chi]):
-			_segni.erase(chi)
-		elif Gesti.ora() >= (_segni[chi] as Segni.Addosso).fine:
-			(_segni[chi] as Node).queue_free()
-			_segni.erase(chi)
+	if _aff == null:
+		if n <= 0:
+			return
+		_aff = Afflizioni.new()
+		_aff.altezza = alta()
+		add_child(_aff)
+	_aff.marchi(n, ms)
 
 
 func guarda(verso: Entita) -> void:
@@ -657,7 +611,22 @@ func cima() -> Vector3:
 
 ## Dove si vedono i colpi: il petto, ma su un gigante non più su di dove arriva una lama.
 func petto() -> Vector3:
+	if _petto_fino > Gesti.ora():
+		return global_position + Vector3(0, _petto_su, 0)
 	return global_position + Vector3(0, minf(alta() * 0.55, 2.6), 0)
+
+
+## Per `secondi` i colpi gli arrivano a `metri` da terra: c'è qualcuno che gli è salito addosso (Giganti.scala).
+var _petto_su := 0.0
+var _petto_fino := 0
+func petto_su(metri: float, secondi: float) -> void:
+	_petto_su = metri
+	_petto_fino = Gesti.ora() + int(secondi * 1000.0)
+
+
+## Quanto è staccato da terra, in metri, durante un salto.
+func sollevato() -> float:
+	return _alzata
 
 
 var _posata := Vector2.INF
