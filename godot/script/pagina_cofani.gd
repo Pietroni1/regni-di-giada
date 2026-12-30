@@ -43,7 +43,14 @@ func mostra(m: Dictionary) -> void:
 	_scrivi()
 
 
+## La scena prende l'altezza che avanza: con l'interfaccia ingrandita si stringe lei, non i pulsanti.
+func _misura() -> void:
+	if gioco != null and gioco.hud != null:
+		_vista.custom_minimum_size.y = clampf(gioco.hud.radice.size.y - 552.0, 120.0, 264.0)
+
+
 func _scrivi() -> void:
+	_misura()
 	var si := Cofani.da_aprire(_m)
 	var k: Array = _m.get("k", [])
 	if si:

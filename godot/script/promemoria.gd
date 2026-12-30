@@ -105,7 +105,7 @@ func aggiorna() -> void:
 		var n := int(gg.libere)
 		_note.append(["Un incarico del giorno da prendere" if n == 1 else "%d incarichi del giorno da prendere" % n, Stile.TESTO_2])
 	if Cofani.da_aprire(gioco.cofani):
-		_note.append(["Un cofano da aprire dal Custode Yun", PaginaCofani.COLORI.giada])
+		_note.append(["Un cofano da aprire dal Custode Yun", Missioni.ORO])
 	_misura()
 
 

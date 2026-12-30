@@ -34,6 +34,8 @@ var _fogli: Array[MeshInstance3D] = []
 var _pezzi: Array[MeshInstance3D] = []
 var _brace: MeshInstance3D                  # la luce dentro
 var _lume: OmniLight3D
+var forza := FORZA                          # quanta luce esce: nel villaggio di più, che si veda da lontano (cofani.gd)
+var _faville: GPUParticles3D
 var _t := 0.0
 var _tw: Tween
 
@@ -162,7 +164,8 @@ func pronto(si: bool) -> void:
 		f.set_instance_shader_parameter("acceso", 1.0 if si else 0.0)
 	for p in _pezzi:
 		p.set_instance_shader_parameter("spinta", 1.0 if si else 0.0)
-	_accendi(FORZA if si else 0.0)
+	_accendi(forza if si else 0.0)
+	_favilla(si)
 	set_process(si)
 
 
@@ -184,6 +187,74 @@ func _accendi(quanto: float) -> void:
 	_lume.light_energy = quanto
 
 
+## Le faville che salgono dalla fessura, del colore di quello che c'è dentro.
+func _favilla(si: bool, svelte := 1.0) -> void:
+	if _faville == null:
+		if not si:
+			return
+		_faville = GPUParticles3D.new()
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(VANO[id].x * 0.5, 0.004, VANO[id].y * 0.5) * MISURA
+		pm.direction = Vector3.UP
+		pm.spread = 16.0
+		pm.initial_velocity_min = 0.22
+		pm.initial_velocity_max = 0.62
+		pm.gravity = Vector3(0, 0.10, 0)
+		pm.turbulence_enabled = true
+		pm.turbulence_noise_strength = 0.35
+		pm.turbulence_noise_scale = 2.2
+		pm.scale_min = 0.5
+		pm.scale_max = 1.25
+		var vita := Curve.new()
+		vita.add_point(Vector2(0.0, 0.0))
+		vita.add_point(Vector2(0.12, 1.0))
+		vita.add_point(Vector2(1.0, 0.0))
+		var ct := CurveTexture.new()
+		ct.curve = vita
+		pm.scale_curve = ct
+		_faville.process_material = pm
+		var q := QuadMesh.new()
+		q.size = Vector2(0.050, 0.050)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		m.albedo_texture = _tondo()
+		m.albedo_color = Color(SEGNI[id]).lerp(Color(LUCE[id]), 0.55) * 1.5
+		q.material = m
+		_faville.draw_pass_1 = q
+		_faville.amount = 14
+		_faville.lifetime = 2.6
+		_faville.local_coords = true
+		_faville.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_faville.visibility_range_end = 45.0
+		_faville.scale = Vector3.ONE / MISURA                # in metri veri
+		_faville.position = _brace.position + Vector3(0, 0.03, 0)
+		_faville.visibility_aabb = AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3, 4, 3))
+		add_child(_faville)
+	_faville.speed_scale = svelte
+	_faville.emitting = si
+
+
+static func _tondo() -> Texture2D:
+	if not _mat.has("tondo"):
+		var g := Gradient.new()
+		g.set_color(0, Color.WHITE)
+		g.set_color(1, Color(1, 1, 1, 0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(0.5, 0.0)
+		t.width = 32
+		t.height = 32
+		_mat["tondo"] = t
+	return _mat["tondo"]
+
+
 ## Ogni tanto il coperchio sussulta: qualcosa là dentro ha fretta.
 func _process(dt: float) -> void:
 	_t += dt
@@ -191,7 +262,7 @@ func _process(dt: float) -> void:
 	var colpo := exp(-giro * 5.0) * absf(sin(giro * 21.0)) if giro < 1.2 else 0.0
 	_su.rotation.x = -FESSURA - 0.10 * colpo - 0.008 * sin(_t * 1.7)
 	if _lume != null:
-		_lume.light_energy = FORZA * (1.0 + 0.14 * sin(_t * 2.4) + 0.9 * colpo)
+		_lume.light_energy = forza * (1.0 + 0.14 * sin(_t * 2.4) + 0.9 * colpo)
 
 
 func _ferma() -> void:
@@ -224,9 +295,10 @@ func apri() -> float:
 	_tw.tween_interval(0.42)
 	_tw.tween_callback(func() -> void: Suoni.qui("porta" if id != "ferro" else "martello", global_position, -3.0, 1.35))
 	_tw.tween_property(_su, "rotation:x", -SPALANCATO, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_accendi(FORZA)
-	_tw.parallel().tween_property(_lume, "light_energy", FORZA * 3.0, 0.35)
-	_tw.tween_property(_lume, "light_energy", FORZA * 1.4, 1.2)
+	_accendi(forza)
+	_favilla(true, 3.0)
+	_tw.parallel().tween_property(_lume, "light_energy", forza * 3.0, 0.35)
+	_tw.tween_property(_lume, "light_energy", forza * 1.4, 1.2)
 	return 0.75
 
 
@@ -246,6 +318,7 @@ func richiudi(dopo := 0.0) -> void:
 		return
 	aperto = false
 	_brucia(0.7)
+	_favilla(false)
 	_tw = create_tween()
 	_tw.tween_interval(maxf(dopo, 0.01))
 	_tw.tween_property(_su, "rotation:x", 0.0, 0.30).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)

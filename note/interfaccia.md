@@ -115,3 +115,11 @@ due pugnali dell'Ombra sotto due occhi nel buio, l'Impennata è il cavallo di gu
 `pannello_prova.gd`: dieci capitoli (personaggio, villaggi, terre lontane, nemici, boss, Prove, ora e tempo, oggetti e mestieri, missioni, compagnia); per ogni cosa due righe su che cosa guardare e i pulsanti
 che ci portano o la fanno succedere. Un pulsante scrive in chat dei comandi veri, separati da «;»: una voce nuova è **una riga in `PAGINE`**, e quando si aggiunge qualcosa al gioco la si aggiunge anche lì.
 Un clic che porta altrove chiude la finestra (`PORTANO`). Al banco: `scena.sh prova_hud NOME "--serie=p0:pace:provatutto0"` (il numero è il capitolo).
+
+## La finestra di Yun (30 dicembre)
+`custode.gd` ha due pagine: «Le Prove» (com'era, più la riga d'oro di chi è in testa all'albo) e «I tre cofani» (`pagina_cofani.gd`). Se c'è un cofano da aprire si apre lì e la linguetta lo dice; sotto la minimappa il promemoria.
+- In alto i tre cofani veri (`Cofani.Vista`: un mondo piccolo suo, disegnato solo mentre si vede), sotto a ognuno i foglietti coi numeri delle Prove e che cosa c'è dentro. «Apri questo» chiede conferma da sé (`Pezzi.sicuro`):
+  gli altri due si richiudono, e non si torna indietro.
+- Aperto uno, la visuale gli va incontro e quello che esce viene verso chi guarda, di traverso se è un'arma, della stessa altezza qualunque cosa sia. Finché dura, quello che manda il server aspetta (`_in_scena`, `Cofani._scena`).
+- L'altezza della scena è quella che avanza (`_misura`): con l'interfaccia al 130% si stringe lei, non i pulsanti.
+- Al banco: `prova_hud --mostra=cofani|cofani_pronti|cofano_ferro|cofano_lacca|cofano_giada`, con `--dopo=` il momento dell'apertura.

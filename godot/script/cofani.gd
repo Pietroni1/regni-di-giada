@@ -9,8 +9,9 @@ extends Node3D
 
 const ORDINE := ["ferro", "lacca", "giada"]
 ## Dove stanno rispetto a Yun (la sua destra è -x, il davanti +z) e come sono girati
-const POSTO := Vector3(3.35, 0.0, -0.35)
+const POSTO := Vector3(3.75, 0.0, -0.35)
 const GIRATI := -0.30
+const GRANDI := 1.32                        # nel villaggio, dalla visuale di chi gioca, a misura vera si perdevano
 
 static var nel_mondo: Cofani = null
 
@@ -29,7 +30,9 @@ static func accanto(yun: Entita, gioco: Node3D) -> void:
 	var qui := Transform3D(Basis(Vector3.UP, yun.rotation.y), yun.global_position) * Transform3D(Basis(Vector3.UP, GIRATI), POSTO)
 	var p := qui.origin
 	p.y = Dati.suolo(p.x, p.z).y
-	c.global_transform = Transform3D(qui.basis, p)
+	c.global_transform = Transform3D(qui.basis.scaled(Vector3.ONE * GRANDI), p)
+	for q: Cofano in c.cofani.values():
+		q.forza = 1.15
 	c.stato(gioco.cofani)
 	yun.tree_exiting.connect(func() -> void:
 		if is_instance_valid(c):
@@ -168,8 +171,8 @@ class Vista:
 		var amb := Environment.new()
 		amb.background_mode = Environment.BG_CLEAR_COLOR
 		amb.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		amb.ambient_light_color = Color(0.72, 0.70, 0.78)
-		amb.ambient_light_energy = 0.62
+		amb.ambient_light_color = Color(0.70, 0.66, 0.70)
+		amb.ambient_light_energy = 0.46
 		amb.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		amb.tonemap_white = 1.7
 		_cam = Camera3D.new()
@@ -178,7 +181,7 @@ class Vista:
 		_cam.far = 40.0
 		_cam.environment = amb
 		_vp.add_child(_cam)
-		for l in [[Vector3(-42, -34, 0), Color(1.0, 0.90, 0.74), 1.55], [Vector3(-16, 150, 0), Color(0.62, 0.74, 1.0), 1.1]]:
+		for l in [[Vector3(-42, -34, 0), Color(1.0, 0.88, 0.70), 1.18], [Vector3(-16, 150, 0), Color(0.62, 0.74, 1.0), 0.9]]:
 			var s := DirectionalLight3D.new()
 			s.rotation_degrees = l[0]
 			s.light_color = l[1]
