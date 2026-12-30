@@ -323,6 +323,7 @@ export const TITOLI = {
   sfidante: { nome: 'Sfidante del Loto', colore: '#e0a0a0' },
   lama_cremisi: { nome: 'Lama Cremisi', colore: '#ff3040' },
   campione_loto: { nome: 'Campione della Settimana', colore: '#ffe070', settimana: true },
+  sigillo_alto: { nome: 'Il Sigillo più Alto', colore: '#8fe6b4', settimana: true },          // chi ha finito la Prova più alta della settimana passata (server/cofani.js)
 };
 // Imprese: contatore `c` in ch.imp (uccisioni dei boss, migliore sigillo superato in tempo, abbattuti nell'arena...)
 // che deve arrivare a `n`; il premio è un titolo. `tutti`: ogni contatore dell'elenco deve arrivare a `n`.

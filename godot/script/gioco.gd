@@ -64,6 +64,7 @@ var cielo: Cielo                    # ora del giorno e tempo che fa (li manda il
 var tenebra: Tenebra                # l'aria del mondo: cielo, luce, nebbia e passata finale secondo ora, zona e tempo
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
+var cofani: Dictionary = {}        # ultimo messaggio `cofani`: i sigilli della settimana, e quelli dei cofani da aprire
 var marchi_miei: Dictionary = {}       # id del nemico → { n, resto }: i Marchi che ho inciso io (Ombra)
 var ultima_tecnica := ""               # ultima tecnica di rotazione usata (Flusso: ripeterla lo spezza)
 var registro: RegistroTre            # la finestra dove si firma
@@ -278,7 +279,7 @@ func _fai_luci() -> void:
 
 
 func _ascolta() -> void:
-	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "aspetta", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc", "segreto"]:
+	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "aspetta", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc", "segreto", "cofani"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
 
 
@@ -445,6 +446,8 @@ func _su_v(m: Dictionary) -> void:
 		ents[id] = e
 		add_child(e)
 		e.desta()
+		if e.tipo == "n" and String(i.get("role", "")) == "custode":
+			Cofani.accanto(e, self)          # i tre cofani stanno accanto a Yun (cofani.gd)
 		if e.tipo == "m" and not e.morto and not _ondate.is_empty():
 			_arriva(e)
 		if e.tipo == "d":
@@ -1477,6 +1480,15 @@ func _su_dg_reward(m: Dictionary) -> void:
 			hud.riga_chat_oggetto("  " + nome, Hud.ORO, "tael", 0)
 		else:
 			hud.riga_chat_oggetto("  " + nome, IconeOggetti.colore_rarita(IconeOggetti.rarita(id_ogg)), id_ogg, IconeOggetti.rarita(id_ogg))
+
+
+## I sigilli della settimana e i cofani da aprire (server/cofani.js): li mostrano i cofani accanto a Yun, il promemoria e la finestra di Yun.
+func _su_cofani(m: Dictionary) -> void:
+	cofani = m
+	if Cofani.nel_mondo != null and is_instance_valid(Cofani.nel_mondo):
+		Cofani.nel_mondo.stato(m, false)
+	if missioni != null and missioni.elenco != null:
+		missioni.elenco.aggiorna()
 
 
 func _su_party(m: Dictionary) -> void:

@@ -407,12 +407,47 @@ func _stato(s: String) -> void:
 			Rete.muto = 12.0
 
 
+## I primi passi, tutti insieme: in gioco se ne vede uno alla volta, qui si leggono i testi, i tasti e gli emblemi di tutti; l'ultimo con la spunta.
+func _primi_passi() -> void:
+	for i in PrimiPassi.PASSI.size() + 1:
+		var p := PrimiPassi.new()
+		p.gioco = g
+		g.hud.radice.add_child(p)
+		p._di(mini(i, 3) if i == PrimiPassi.PASSI.size() else i)
+		p.modulate.a = 1.0
+		p.visible = true
+		if i == PrimiPassi.PASSI.size():
+			p._spunta = 0.5
+		get_tree().create_timer(0.3).timeout.connect(func() -> void:
+			p.reset_size()
+			p.position = Vector2(330.0 if i < 5 else 850.0, 130.0 + 92.0 * float(i % 5)) if g.hud.radice.size.x > 1500.0 else Vector2(60.0 if i < 5 else 640.0, 150.0 + 84.0 * float(i % 5)))
+
+
+## I tre cofani di Yun: a metà settimana (`cofani`), da aprire (`cofani_pronti`), mentre se ne apre uno (`cofano_giada`, `cofano_ferro`).
+func _cofani_finti(f: String) -> Dictionary:
+	if f == "prove" or f == "cofani":
+		return {"k": [8, 6, 5, 4], "p": null, "fine": 4.2 * 86400000.0, "dentro": null}
+	var arma := {"id": g.inv.eq.weapon.id, "n": 1, "up": 4, "r": 4, "b": [["crit", 6], ["hp", 420]], "s": [null, null, null], "fs": 0, "an": String(_arg.get("anima", "passatuono"))}
+	return {"k": [], "p": [8, 8, 7, 6, 6, 5], "fine": 6.4 * 86400000.0, "dentro": {
+			"ferro": {"oggetti": [["essenza_celeste", 12], ["frammento_obelisco", 7], ["sigillo_fabbro", 3], ["sigillo_ascensione", 2]], "tael": 80000},
+			"lacca": {"id": "corazza_45", "n": 1, "up": 5, "r": 3, "b": [["hp", 380], ["def", 12], ["crit", 3]], "s": [null, null], "fs": 0}, "giada": arma}}
+
+
 # ------------------------------------------------------------------ le finestre
 func _apri(f: String) -> void:
 	var fin := g.hud.finestre
 	var tratta := func(t: String, m: Dictionary) -> void:
 		for q in Rete._gestori.get(t, []):
 			q.call(m)
+	if f == "cofani":
+		get_tree().create_timer(0.1).timeout.connect(func() -> void: fin.prove.vai_a(1))
+	if f.begins_with("cofano_"):          # --dopo=… dice a che punto dell'apertura si scatta
+		var quale := f.trim_prefix("cofano_")
+		get_tree().create_timer(0.4).timeout.connect(func() -> void:
+			var m := {"q": quale, "got": []}
+			if quale != "ferro":
+				m["s"] = _cofani_finti(f).dentro[quale]
+			fin.prove._cofani.apri(m))
 	match f:
 		"inventario", "personaggio", "abilita", "menu", "impostazioni", "aiuto":
 			fin.apri_chiudi(f)
@@ -428,6 +463,7 @@ func _apri(f: String) -> void:
 		"segreti":
 			fin.apri_chiudi("abilita")
 			fin.abilita.vai_a(2)
+		"passi": _primi_passi()
 		"segreto": _aperta(PaginaSegreti.scheda(Segreti.tutti()[g.io.sg[0]], g, true), 860)
 		"scelto": g._su_segreto({"id": g.io.sg[0]})
 		"tecnica_segreta": _aperta(LibroTecniche.scheda(String(Segreti.tutti()[g.io.sg[0]].tec), 12, g, "1"), 860)
@@ -441,8 +477,8 @@ func _apri(f: String) -> void:
 			fin.scelta = 0
 			fin.aggiorna()
 		"dialogo": tratta.call("dialog", {"n": "Vecchio Han", "m": "Ai Mille Steli ci andai una volta sola. Le canne cantavano, e una delle voci era la mia. Se ci vai, tappati un orecchio: l'altro ti serve per sentire da che parte si torna."})
-		"prove": tratta.call("trial", {"npc": 0, "key": 7, "party": 3, "leader": true, "week": Dati.gioco.AFFIXES.keys().slice(0, 2), "prove": [
-				{"id": "cripta", "n": "Cripta delle Mille Lanterne", "min": 20, "tl": 900, "best": 6, "desc": "Una tomba piena di luci che nessuno ha acceso. Tre sentieri, un custode che non dorme.", "pianta": {"nome": "Galleria franata", "nota": "La strada a est è chiusa da una frana."}},
+		"prove", "cofani", "cofani_pronti", "cofano_giada", "cofano_ferro", "cofano_lacca": tratta.call("trial", {"npc": 0, "key": 7, "party": 3, "leader": true, "week": Dati.gioco.AFFIXES.keys().slice(0, 2), "cof": _cofani_finti(f), "prove": [
+				{"id": "cripta", "n": "Cripta delle Mille Lanterne", "min": 20, "tl": 900, "best": 6, "desc": "Una tomba piena di luci che nessuno ha acceso. Tre sentieri, un custode che non dorme.", "albo": {"kl": 9, "t": 391, "n": ["Shiro", "Yumi"]}, "pianta": {"nome": "Galleria franata", "nota": "La strada a est è chiusa da una frana."}},
 				{"id": "forgia", "n": "Forgia del Drago Addormentato", "min": 35, "tl": 1080, "best": 0, "desc": "Il crogiolo batte ancora, da solo.", "pianta": {"nome": "Ponte emerso", "nota": "Il ponte sul lago è già fuori dalla lava."}},
 				{"id": "giardino", "n": "Giardino della Luna Sommersa", "min": 50, "tl": 1200, "best": 0, "desc": "Una notte che non passa."}]})
 		"scuderia": tratta.call("stable", {"npc": 0})

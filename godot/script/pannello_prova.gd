@@ -97,6 +97,10 @@ const PAGINE := [
 		["Forgia del Drago Addormentato", "Dal livello 35. Si entra dalla bocca di un drago che dorme. In fondo c'è Yan, il Cuore della Fornace.", [["Sigillo +2", "/prova forgia 2"], ["+8", "/prova forgia 8"], ["+15", "/prova forgia 15"]]],
 		["Giardino della Luna Sommersa", "Dal livello 45. In fondo c'è Lian, la Dama della Luna Sommersa.", [["Sigillo +2", "/prova giardino 2"], ["+8", "/prova giardino 8"], ["+15", "/prova giardino 15"]]],
 		["Dentro una Prova", "Il tempo corre. Puoi saltare davanti al boss, oppure uscire: il Sigillo scende di uno.", [["Dal boss", "/prova boss"], ["Esci", "/prova esci"]]],
+		["I tre cofani di Yun", "Ogni Prova finita in tempo ci incolla un sigillo: con uno, tre e sei si aprono ferro, lacca e giada. Il lunedì se ne sceglie uno solo. Qui non serve aspettare lunedì: falli trovare pronti e vai da lui.",
+			[["Tutti e tre, a +8", "/cofani pronti 6 8"], ["A +14", "/cofani pronti 6 14"], ["Solo il ferro", "/cofani pronti 1 4"], ["Portami da Yun", "/presso custode"]]],
+		["Un sigillo alla volta", "Come se avessi appena finito una Prova a +6. Il foglio si incolla sui cofani accanto a Yun.", [["Un sigillo", "/cofani sigillo 6"], ["È lunedì", "/cofani lunedi"]]],
+		["L'albo della settimana", "La Prova più alta di tutti, nella finestra di Yun. Il lunedì chi è in testa porta un titolo per sette giorni.", [["Una riga", "/cofani albo forgia 9 391 Shiro,Yumi"], ["Mettimi in testa", "/cofani albo cripta 20 420"], ["Chiudi l'albo", "/cofani albo chiudi"]]],
 		["Le piante", "Le strade cambiano ogni settimana. Scegline una e poi apri la Prova.", [["Pianta 1", "/pianta 0"], ["Pianta 2", "/pianta 1"], ["Pianta 3", "/pianta 2"], ["Della settimana", "/pianta"]]],
 	]],
 	["Ora e tempo", "eco", [

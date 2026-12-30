@@ -307,3 +307,22 @@ un mostro da abbattere per primo (`LEGAMI` in `shared/prove.js`, regole in `serv
   sopra, e nei raid non c'era.
 - Prova automatica: `node tools/prove/legami.mjs` (18). Al banco: `prova_fx --legame=velo|mantice|riaccende --mostro=lanterna_cripta,sentinella_cripta,ombra_cripta --bersagli=4`.
 - **Non provato**: con persone vere, che ci mettono di più dei bot e non interrompono sempre.
+
+## La settimana: i tre cofani di Yun e l'albo (30 dicembre)
+«Cosa manca per renderlo un gioco completo»: chi era arrivato in cima non aveva un motivo per tornare la settimana dopo. E guardando i premi è venuto fuori un guasto: **le Prove e i boss del mondo davano pezzi al massimo di
+livello 45**, mentre ne esistono fino al 60; il Dormiente del Lago, livello 64, lasciava roba vecchia di quindici livelli.
+- **Il tetto** ora è `LIV_PEZZI_MAX` = 60 per i boss (livello del boss + 3) e `livPremioProva` per le Prove: fino al 40 è come prima, poi mai più di cinque livelli sopra chi gioca (sennò un +12 dava a un 45 pezzi da 60).
+- **I cofani** (`shared/cofani.js`, `server/cofani.js`). Ogni Prova finita in tempo mette un sigillo, a chiunque sia dentro. Con **uno** si apre il ferro (essenze, frammenti, sigilli del fabbro e dell'Ascensione, tael), con **tre** la
+  lacca (il pezzo d'armatura che si ha più indietro, epico e già potenziato; dal +10 leggendario), con **sei** la giada (un'arma leggendaria che parla alla propria Via, con un'anima che non si possiede ancora finché ce n'è una).
+  Il lunedì (mezzanotte di Greenwich, come le piante e l'Arena) se ne apre **uno solo**. Quanto vale un cofano lo dice la Prova più bassa fra quelle che servono ad aprirlo: sei Prove facili non fanno una giada bella.
+  - Quello che c'è dentro si tira a sorte la prima volta che si guarda e resta quello. La giada ne tiene una per Via, perché la Via si può cambiare. Chi non viene lo ritrova anche dopo settimane, finché non guadagna sigilli nuovi.
+  - Aprire la giada calma la sete (`ch.sete`), come trovare un'arma leggendaria.
+- **L'albo**: di ogni Prova la più alta della settimana, coi nomi e il tempo, nella finestra di Yun. Di ogni compagnia resta solo la migliore; il lunedì chi è in testa a tutto porta per sette giorni il titolo «Il Sigillo più Alto»
+  (a parità di sigillo, chi aveva più tempo avanzato). Sta in `db.data.albo`.
+- **Si vede** (`cofani.gd`, `cofano.gd`): tre cofani scolpiti (`tools/effetti/cofani.py` → `modelli/cofani.glb`, 17 s) su tre gradini accanto a Yun, in ogni villaggio, e gli stessi dentro la sua finestra (`pagina_cofani.gd`). Ognuno
+  vede i suoi: a ogni Prova finita un foglio di carta si stende sul coperchio (`sigillo_carta.gdshader`), il lunedì i segni ardono, i coperchi si sollevano di un dito e sussultano. Scelto uno, i fogli bruciano, il coperchio si
+  spalanca e ne esce la cosa vera (`OggettoTerra`); gli altri due ricadono.
+- Prova automatica: `node tools/prove/cofani.mjs` (47, orologio finto). A mano: `/cofani pronti 6 8`, `/cofani sigillo 6`, `/cofani lunedi`, `/cofani albo …`; in «Prova tutto» sotto «Prove del Sigillo».
+  Al banco: `prova_hud --mostra=cofani|cofani_pronti|cofano_giada|cofano_ferro`.
+- **Non misurato**: quanto in fretta si arriva a +9 con un ferro alla settimana. I numeri vengono dai prezzi: a +6 un ferro vale quattro o cinque Prove finite, ma con persone vere
+  non l'ha provato nessuno.

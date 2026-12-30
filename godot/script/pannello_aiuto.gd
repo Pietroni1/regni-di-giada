@@ -51,6 +51,7 @@ const PAGINE := [
 		["Gruppo", "Un clic su un giocatore del tuo regno e poi «Invita», oppure /invita nome in chat. Esperienza e tael si dividono, i pezzi delle classi vanno a turno."],
 		["Parlare", "{chat} apre la chat. !testo grida al regno, #testo parla al gruppo, /s nome testo sussurra, /r risponde."],
 		["Prove del Sigillo", "Dal livello 20, da soli o fino a cinque: una corsa a tempo dentro la Cripta, la Forgia o il Giardino. Finendo in tempo il Sigillo sale, e con lui nemici e premi. Le strade cambiano ogni settimana."],
+		["I tre cofani", "Ogni Prova finita in tempo incolla un sigillo sui cofani del Custode Yun: uno apre il ferro, tre la lacca, sei la giada. Il lunedì ne scegli uno solo. Quanto vale lo dice la più bassa delle Prove che servono ad aprirlo."],
 		["L'Arena", "L'Araldo porta all'Arena del Loto Cremisi, dove ci si affronta senza perdere niente. I punti diventano onore da spendere, e la classifica ricomincia ogni settimana."],
 		["Scambiare", "Un clic su un giocatore e poi «Scambia»: l'affare si chiude solo quando confermate tutti e due, e ogni ritocco azzera le conferme."],
 		["Deposito", "La Cassiera Zhou custodisce 48 caselle, le stesse per tutti i tuoi personaggi."],

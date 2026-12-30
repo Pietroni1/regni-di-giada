@@ -91,7 +91,7 @@ Pochi tasti: due colpi base (tenendo premuto si ripetono, e portano dal nemico a
 - **La storia**: 51 missioni dal livello 1 al 64, e trenta incarichi giornalieri fra cui pescare.
 - **Terre aperte e quattro mappe lontane**: Selva dei Mille Steli (30-40), Distesa dei Venti Rossi (40-50), Vestigia del Trono Vuoto (48-56), Lago del Cielo Capovolto (56-64). Obelischi che chiamano ondate, accampamenti fitti, luoghi con qualcosa da scoprire.
 - **Cinque boss del mondo**, a orari annunciati: Colosso Ardente, Madre delle Canne Cantanti, Re del Miraggio Rosso, Colui che Sedeva, il Dormiente del Lago.
-- **Prove del Sigillo** (da 1 a 5, dal Custode Yun): Cripta delle Mille Lanterne dal 20, Forgia del Drago Addormentato dal 35, Giardino della Luna Sommersa dal 45. Dungeon a tempo che salgono di livello con chi li vince, con modificatori e piante che cambiano ogni settimana.
+- **Prove del Sigillo** (da 1 a 5, dal Custode Yun): Cripta delle Mille Lanterne dal 20, Forgia del Drago Addormentato dal 35, Giardino della Luna Sommersa dal 45. Dungeon a tempo che salgono di livello con chi li vince, con modificatori e piante che cambiano ogni settimana. Ogni Prova finita in tempo mette un sigillo sui **tre cofani** di Yun, ferro lacca e giada: il lunedì se ne apre uno solo, e chi ha fatto la Prova più alta porta il titolo della settimana.
 - **Incursioni** (da 1 a 10, dal 60): i tre Esattori, e per chi li ha battuti la Firma di Sangue.
 - **Arena del Loto Cremisi**, a stagioni settimanali, e combattimento fra regni fuori dalle mura.
 - **Destrieri** dal livello 10, che crescono combattendo in sella; **fabbro** fino a +15; gemme, bonus casuali, pezzi unici; imprese e titoli; scambio, deposito, amici.

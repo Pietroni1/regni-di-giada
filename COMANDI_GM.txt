@@ -334,6 +334,12 @@ Tasto N in gioco: contatore dei danni.
 /impresa id       sblocca un'impresa (tasto J per vederle)
 /stagione         stato della stagione dell'arena
 /stagione chiudi  chiude la settimana e assegna i premi
+/cofani           a che punto si è coi tre cofani del Custode Yun
+/cofani pronti 6 8       li trovi da aprire, come dopo sei Prove a +8
+/cofani sigillo 6        un sigillo in più questa settimana
+/cofani lunedi           per i tuoi cofani è già lunedì
+/cofani albo cripta 9 391 Shiro,Yumi     una riga nell'albo delle Prove
+/cofani albo chiudi      chiude l'albo e dà il titolo della settimana
 
 
 11. SERVER

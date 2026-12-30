@@ -29,6 +29,8 @@ import { installaGiganti } from './giganti.js';
 import { installaMano } from './mano.js';
 import { installaAnime, haAnima, scegliAnima, nomeDi, colNome } from './anime.js';
 import { installaSegreti } from './segreti.js';
+import { installaCofani } from './cofani.js';
+import { livPremioProva } from '../shared/cofani.js';
 import { installaProvaTutto } from './provatutto.js';
 
 const VIEW = 105;
@@ -438,6 +440,7 @@ export class World {
     this.broadcast({ t: 'sys', m: `${p.name} (${KINGDOMS[p.kingdom].short}) è entrat${oa(p)} nel mondo.` });
     this.missioniEntra(p);   // missioni (server/missioni.js): stato, incarichi del giorno, segni sui PNG
     this.altoLivelloEntra(p);   // boss del mondo, titoli, imprese (server/altolivello.js)
+    this.cofaniEntra(p);        // i sigilli della settimana, e i cofani da aprire (server/cofani.js)
     this.riprendiRicariche(p);
     this.rientra(p);         // disconnesso da poco: torna nel gruppo e nella Prova
     this.socialeEntra(p);    // pegno di scambi interrotti, amici (server/sociale.js)
@@ -2425,7 +2428,8 @@ export class World {
       leader: !party || party.leader === p.id, party: party ? party.members.length : 1, minLevel: DUNGEON.minLevel,
       // le Prove fra cui scegliere (Cripta e Forgia): stesso sigillo, livelli e premi diversi
       prove: Object.values(PROVE).map(dg => ({ id: dg.id, n: dg.name, tr: dg.trial, min: dg.minLevel, tl: dg.timeLimit, desc: dg.desc || '', best: dg.id === 'cripta' ? Math.max(p.ch.trialBest || 0, migliori.cripta || 0) : (migliori[dg.id] || 0),
-        pianta: this.infoPianta(p, dg.id) })),   // la variante della settimana e le strade (server/prove.js)
+        pianta: this.infoPianta(p, dg.id), albo: this.primoAlbo(dg.id) })),   // la variante della settimana e le strade (server/prove.js) · la migliore di tutti (server/cofani.js)
+      cof: this.statoCofani(p),
     });
   }
 
@@ -2440,6 +2444,7 @@ export class World {
       return this.sendTrialInfo(p, npcId);
     }
     if (action === 'open') return this.openTrial(p, npc, prova);
+    if (action === 'cofano') return this.apriCofano(p, npc, String(prova || ''));
   }
 
   openTrial(p, npc, prova) {
@@ -2596,7 +2601,9 @@ export class World {
       this.trialRewards(q, oldKl, change > 0, dg);
       this.missioniEvento(q, 'prova');
       this.impresaProva(q, dg.id, oldKl, change > 0);   // imprese e titoli (server/altolivello.js)
+      if (change > 0) this.cofaniProva(q, oldKl);       // un sigillo per i cofani del Custode Yun (server/cofani.js)
     }
+    if (change > 0) this.segnaAlbo(dg.id, oldKl, elapsed, this.instMembers(inst).map(q => q.name));
     const mm = Math.floor(elapsed / 60), ss = String(Math.round(elapsed % 60)).padStart(2, '0');
     this.instBroadcast(inst, { t: 'notice', m: change > 0 ? `Prova completata in ${mm}:${ss}! Sigillo +${oldKl} → +${newKl}` : `Prova completata fuori tempo (${mm}:${ss}). Sigillo +${oldKl} → +${newKl}` });
     const names = this.instMembers(inst).map(q => q.name);
@@ -2615,8 +2622,8 @@ export class World {
       let r = rollRarity('boss');
       if (kl >= 6) r = Math.max(r, 2);
       if (kl >= 10) r = Math.max(r, 3);
-      // pezzi della classe, qualche livello sopra il personaggio (dal 30 in su, il sigillo alto alza il livello)
-      const it = this.premioEquip(q, Math.min(45, Math.max(dg.livPremi || 30, q.lvl + 2) + Math.floor(kl / 4) * 5), null, r);
+      // pezzi della classe, qualche livello sopra il personaggio (dal 30 in su, il sigillo alto alza il livello: shared/cofani.js)
+      const it = this.premioEquip(q, livPremioProva(q.lvl, kl, dg.livPremi), null, r);
       if (!it) continue;
       give(it.id, 1, it);
       got.push(`${colNome(it)} (${RARITIES[r].name})`);
@@ -2904,6 +2911,7 @@ export class World {
       case 'punti': p.pts = PTS_MAX; p.lastCombat = NOW(); p.selfDirty = true; return;                 // per le prove: punti combo/sfere/cariche al massimo
       case 'pieno': return this.riempi(p);                                       // per le prove: il colpo finale pronto al massimo, come lo vuole la Via (server/mano.js)
       case 'anima': return this.comandoAnima(p, a.join(' '));                     // per le prove: /anima [id o nome | nessuna | borsa]
+      case 'cofani': return this.comandoCofani(p, a);                             // i tre cofani di Yun e l'albo: /cofani pronti 6 8
       case 'segreto': return this.comandoSegreto(p, a.join(' '));                 // per le prove: /segreto [id o nome | nessuno | tutti duelli]
       case 'ricarica': this.azzeraRicariche(p); return sys('Tecniche pronte.');
       case 'lampo': case 'slancio': case 'barcolla': return this.provaMano(p, c, parseInt(a[0], 10));
@@ -3379,4 +3387,5 @@ installaGiganti(World);
 installaMano(World);
 installaAnime(World);
 installaSegreti(World);
+installaCofani(World);
 installaProvaTutto(World, makeEquip);

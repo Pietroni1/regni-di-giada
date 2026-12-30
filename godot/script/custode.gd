@@ -1,12 +1,17 @@
 class_name CustodeProve
 extends Finestra
 ## Il Custode delle Prove: il proprio Sigillo, i modificatori della settimana e le Prove fra cui scegliere, ognuna con la sua
-## pianta, la strada chiusa di questa settimana e la migliore superata.
+## pianta, la strada chiusa di questa settimana, la migliore superata e chi è in testa all'albo. Nell'altra pagina i tre cofani
+## (pagina_cofani.gd): se ce n'è uno da aprire la finestra si apre lì.
 
 var gioco
 var png := 0
 var _testa: HBoxContainer
+var _quadro: PanelContainer
 var _elenco: VBoxContainer
+var _pagine: HBoxContainer
+var _cofani: PaginaCofani
+var _pagina := 0
 
 
 func _init() -> void:
@@ -15,17 +20,44 @@ func _init() -> void:
 
 
 func costruisci() -> void:
-	var p := PanelContainer.new()
-	p.theme_type_variation = "Riquadro"
-	corpo.add_child(p)
+	_pagine = Stile.segmenti(["Le Prove", "I tre cofani"], 0, vai_a)
+	corpo.add_child(_pagine)
+	_quadro = PanelContainer.new()
+	_quadro.theme_type_variation = "Riquadro"
+	corpo.add_child(_quadro)
 	_testa = Stile.riga(14)
-	p.add_child(_testa)
+	_quadro.add_child(_testa)
 	_elenco = Stile.colonna(8)
 	corpo.add_child(_elenco)
+	_cofani = PaginaCofani.new()
+	_cofani.gioco = gioco
+	corpo.add_child(_cofani)
+	vai_a(0)
+	Rete.su("cofano", func(m: Dictionary) -> void:          # se n'è aperto uno: si vede qui e accanto a Yun
+		if Cofani.nel_mondo != null and is_instance_valid(Cofani.nel_mondo):
+			Cofani.nel_mondo.apri(String(m.q), PaginaCofani.cose_di(m, _cofani._m), gioco.me)
+		vai_a(1)
+		_cofani.apri(m))
+
+
+func vai_a(quale: int) -> void:
+	_pagina = quale
+	(_pagine.get_child(quale) as Button).button_pressed = true
+	_quadro.visible = quale == 0
+	_elenco.visible = quale == 0
+	_cofani.visible = quale == 1
+	_sistema.call_deferred()
 
 
 func mostra(m: Dictionary) -> void:
 	png = int(m.npc)
+	_cofani.png = png
+	if m.get("cof") is Dictionary:
+		var si := Cofani.da_aprire(m.cof)
+		(_pagine.get_child(1) as Button).text = "I tre cofani (da aprire)" if si else "I tre cofani"
+		if not visible:
+			vai_a(1 if si else 0)
+		_cofani.mostra(m.cof)
 	var chiave = m.get("key")
 	var ho := chiave != null
 	var liv := int(chiave) if ho else 0
@@ -97,6 +129,9 @@ func _prova(pr: Dictionary, lvl: int, ho: bool, capo: bool) -> Control:
 	v.add_child(Stile.scritta(String(pr.n), 23, Stile.ORO_CHIARO if aperta_a_me else Stile.TESTO_3))
 	var best := int(pr.get("best", 0))
 	v.add_child(Stile.testo("Dal livello %d  ·  %d minuti  ·  %s" % [int(pr.min), int(pr.tl) / 60, "la tua migliore: +%d" % best if best > 0 else "mai superata"], 16, Stile.TESTO_2))
+	if pr.get("albo") is Dictionary:          # la più alta di tutti, questa settimana (server/cofani.js)
+		var t := int(pr.albo.t)
+		v.add_child(Stile.testo("In testa questa settimana: +%d in %d:%02d, %s" % [int(pr.albo.kl), t / 60, t % 60, ", ".join(PackedStringArray(pr.albo.n))], 16, Stile.ORO_CHIARO))
 	if pr.get("pianta") is Dictionary and String(pr.pianta.get("nota", "")) != "":
 		v.add_child(Stile.testo("Questa settimana: %s" % _minuscola(String(pr.pianta.nota)), 16, Color(1.0, 0.76, 0.52)))
 	if pr.get("pianta") is Dictionary and String(pr.pianta.get("capo", "")) != "":

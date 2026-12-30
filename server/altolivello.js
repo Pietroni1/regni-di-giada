@@ -16,6 +16,7 @@ import { MOBS, ITEMS, RARITIES, GEM_TYPES, expToNext, trialScale, BOSS_MONDO, BO
 import { MAPPE } from '../shared/mappe.js';
 import { KINGDOMS } from '../shared/world.js';
 import { settimana, fineSettimana } from '../shared/altolivello.js';
+import { LIV_PEZZI_MAX } from '../shared/cofani.js';
 import { makeEquip, rollRarity, oa } from './world.js';
 
 const NOW = () => Date.now();
@@ -66,6 +67,7 @@ const metodi = {
     if (t - this._altoT < 1000) return;
     this._altoT = t;
     this.tickBossMondo(t);
+    if (settimana(t) !== this.albo().sett) this.chiudiAlbo();          // i cofani del Custode Yun e l'albo delle Prove (server/cofani.js)
     if (settimana(t) !== this.db.data.arena.sett) this.chiudiStagione();
   },
 
@@ -364,7 +366,7 @@ const metodi = {
     // pezzi della classe, rari o meglio, qualche livello sopra il boss
     for (let i = 0; i < PREMI_BOSS.pezzi; i++) {
       const r = Math.max(2, rollRarity('boss'));
-      const it = this.premioEquip(q, Math.min(45, b.liv + 3), null, r);
+      const it = this.premioEquip(q, Math.min(LIV_PEZZI_MAX, b.liv + 3), null, r);
       if (it) { give(it.id, 1, it); got.push(`${ITEMS[it.id].name} (${RARITIES[r].name})`); }
     }
     // pezzo unico del boss: 25%, garantito dopo qualche uccisione senza
@@ -514,6 +516,7 @@ const metodi = {
   titoliDi(ch) {
     const out = [...(ch.titoli || [])];
     if ((this.db.data.arena.campioni || []).includes(ch.name)) out.push('campione_loto');
+    if ((this.albo().primi || []).includes(ch.name)) out.push('sigillo_alto');
     return out;
   },
   valoreImpresa(ch, I) {

@@ -487,8 +487,7 @@ static func _radici(fx: Effetti, c: Dictionary) -> void:
 		var r := R * (0.3 + 0.32 * i)
 		fx._dopo(0.11 * i, fx.lastre.bind(qui, r, 6 + 2 * i + g, 1.3 + 0.35 * i, 0.9, c3))
 		fx._dopo(0.11 * i, fx.polvere.bind(qui, r, 10 + 4 * i))
-	onda(fx, qui + Vector3(0, 0.4, 0), SU, c3, col, 0.8, R, 0.5, 0.035)
-	fx.scuoti(0.6)
+	fx.scuoti(0.6)                    # (fin dove arriva lo dicono le lastre dell'ultimo giro: niente anello)
 	# la provocazione: un filo di brace da ogni nemico al petto di chi provoca
 	for q: Entita in TecnicheDestriero._nemici(fx, da, qui, R, 8):
 		fx._dopo(0.12, fx.raggio_luce.bind(q.petto(), da.petto(), c3, 0.22, 0.45))
