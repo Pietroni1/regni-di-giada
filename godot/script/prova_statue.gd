@@ -67,6 +67,19 @@ func _fai(chi: String) -> Array:
 		e.free()
 		g.add_child(fig)
 		return [g, 1.95, 1.2]
+	if chi.begins_with("banco:"):          # banco:vuoto, banco:kin …, banco:tuo (un giocatore con la casata): i banchi del mercato (banco_mercato.gd)
+		var chi_e := chi.split(":")[1]
+		var ban = null
+		if chi_e == "tuo":
+			ban = {"n": "Yumi", "s": [1, 1, 7, 1], "g": [{"id": "arco_40", "up": 5, "r": 3}, {"id": "gemma_giada_2", "r": 0}, {"id": "essenza_celeste"}, {"id": "elmo_drago", "r": 2, "up": 3}, {"id": "spada_ferro", "r": 4, "up": 7}]}
+		elif chi_e != "vuoto":
+			ban = {"n": chi_e, "f": chi_e, "g": (Dati.gioco.FORESTIERI[chi_e].vende as Array).map(func(v: Array) -> Dictionary: return {"id": v[0]})}
+			if chi_e == "cieco":
+				ban.g = [{"id": "spada_ferro", "r": 3, "up": 4}, {"id": "spada_giada", "r": 3, "up": 6}, {"id": "bastone_40", "r": 3, "up": 3}, {"id": "pugnali_40", "r": 3, "up": 5}]
+			if chi_e == "moneta":
+				ban.g.append_array([{"id": "sacchetto_chiuso"}, {"id": "sacchetto_chiuso"}])
+		g.add_child(BancoMercato.crea(ban))
+		return [g, 2.7, 3.4]
 	if ":" in chi:
 		var parti := chi.split(":")
 		if parti[0] == "oggetto":

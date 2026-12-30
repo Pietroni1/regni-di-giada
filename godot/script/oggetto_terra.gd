@@ -91,6 +91,7 @@ const COSE := {
 	"zanna_lupo": ["zanna", 1.05], "pelle_cinghiale": ["pelle", 1.0], "benda_bandito": ["benda", 1.0, "9c3430", "4a1212"], "coccio_terracotta": ["coccio", 1.0], "scheggia_lama": ["scheggia", 1.15],
 	"cappella_fungo": ["fungo", 1.05], "vello_nevi": ["vello", 0.95], "squama_specchio": ["squama", 0.95], "polvere_trono": ["sacchetto", 1.0], "pelle_serpe": ["pelle_serpe", 1.1], "minerale_ferro": ["minerale", 1.1],
 	"frammento_obelisco": ["frammento", 1.1], "essenza_celeste": ["essenza", 1.0], "trofeo_colosso": ["cuore_colosso", 1.1], "trofeo_canne": ["canna", 1.1], "trofeo_miraggio": ["specchio", 1.15],
+	"sacchetto_chiuso": ["sacchetto", 1.35, "7a2f6a", "e0b850"],
 	"trofeo_trono": ["mezzo_sigillo", 1.1], "trofeo_lago": ["dito_pietra", 1.15],
 	"cappello_paglia": ["elmo_1", 1.0], "elmo_5": ["benda", 1.05, "2c5a9a", "e8d8a8"], "elmo_bronzo": ["elmo_2", 1.1], "elmo_15": ["elmo_2", 1.1, "5c524a", "20222c"], "elmo_cornuto": ["elmo_3", 1.08],
 	"elmo_25": ["elmo_3", 1.08, "3fae86", "e8c060", "1c2a2a"], "elmo_drago": ["elmo_4", 1.1], "corona_canne": ["corona", 1.1, "6aa84e|0", "d8c070", "50ffa0*1.2"], "corona_sedeva": ["corona", 1.15],
@@ -122,6 +123,7 @@ var _volo := 1.0
 var _rimbalzo := 1.0
 var _aperta := 1.0
 var _chiusa_per := 0.0                   # è di un altro: quanti secondi ancora
+var _nuda := false                       # solo la cosa, senza lanterna (`in_mostra`)
 var toccata := Callable()                # chiamata quando arriva a terra (polvere e suono li fa chi conosce gli effetti)
 
 static var _forme := {}
@@ -142,6 +144,23 @@ static func crea(info: Dictionary) -> OggettoTerra:
 	o._fase = randf()
 	o._costruisci()
 	return o
+
+
+## La cosa e basta, ferma, per metterla in mostra su un banco (banco_mercato.gd): niente lanterna, niente luce. Nei metadati «alto» (quanto è alta) e «in_piedi» (le armi: 10 cm vanno conficcati).
+static func in_mostra(info: Dictionary) -> Node3D:
+	var o := OggettoTerra.new()
+	o.id = String(info.get("id", info.get("it", "")))
+	o.up = int(info.get("up", 0))
+	o.rar = clampi(IconeOggetti.rarita(o.id, info), 0, 4)
+	o._fase = randf()
+	o._nuda = true
+	o._costruisci()
+	var p := o._piv
+	p.set_meta("alto", o._alto)
+	p.set_meta("in_piedi", o._in_piedi)
+	o.remove_child(p)
+	o.free()
+	return p
 
 
 ## Nome da mostrare nell'etichetta: «Spada di Giada +3», «Zanna di Lupo ×2», «120 tael».
@@ -218,7 +237,8 @@ func _costruisci() -> void:
 		_copricapo()
 	else:
 		_cosa(it)
-	_appendi()
+	if not _nuda:
+		_appendi()
 	_mostra()
 	set_process(false)
 

@@ -1020,6 +1020,7 @@ func _voce_del_copione(v: String) -> void:
 			for _k in range(int(p[2])):
 				Rete.manda({"t": "stat", "s": p[1]})
 		"casata": gioco.casata.copione(p)            # casata.gd
+		"mercato": gioco.mercato.copione(p)          # mercato.gd
 		"sociale": await gioco.sociale.copione(p)   # scambio, deposito, amici, tasti (sociale.gd)
 		"missione":
 			# missione accetta|consegna id: risponde al dialogo delle missioni aperto («*» = la prima voce del dialogo)

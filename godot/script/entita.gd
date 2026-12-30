@@ -367,6 +367,11 @@ func _costruisci() -> void:
 				corpo.altezza = 4.3
 				if int(info.get("nu", 0)) == 1:
 					v.pianta.call_deferred()
+			elif String(info.get("role", "")) == "banco":
+				# un banco del Mercato delle Lanterne: cambia aspetto con chi ci vende (server/mercato.js)
+				corpo = Personaggio.new()
+				corpo.add_child(BancoMercato.crea(info.get("ban")))
+				corpo.altezza = 2.72
 			elif String(info.get("role", "")) in Fuoco.RUOLI:
 				# un punto di un luogo (fuoco, altare, braciere): non è una persona, ma ci si «parla» allo stesso modo
 				corpo = Personaggio.new()

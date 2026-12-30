@@ -109,7 +109,7 @@ const metodi = {
     if (!NOME.test(nome)) return this.err(p, `Il nome: da ${CASATA.nome[0]} a ${CASATA.nome[1]} lettere, senza numeri`);
     if (Object.values(this.casate().l).some((c) => c.n.toLowerCase() === nome.toLowerCase())) return this.err(p, 'Questo nome l\'ha già preso qualcuno');
     if (!stemmaValido(stemma)) return this.err(p, 'Lo stemma non è completo');
-    if (p.ch.tael < CASATA.tael) return this.err(p, `Servono ${CASATA.tael.toLocaleString('it-IT')} tael`);
+    if (p.ch.tael < CASATA.tael) return this.err(p, `Servono ${CASATA.tael.toLocaleString('it-IT', { useGrouping: 'always' })} tael`);
     p.ch.tael -= CASATA.tael; p.selfDirty = true;
     const c = this.nuovaCasata(p, nome, stemma);
     this.broadcast({ t: 'notice', m: `Una nuova casata: ${c.n}!` });
@@ -198,7 +198,7 @@ const metodi = {
     if (!npc) return this.err(p, `Lo stemma lo ridisegna ${NPC_ROLES.registro.name}, davanti alla sala grande`);
     if (!stemmaValido(s)) return this.err(p, 'Lo stemma non è completo');
     if (s.join() === c.s.join()) return;
-    if (p.ch.tael < CASATA.stemma) return this.err(p, `Servono ${CASATA.stemma.toLocaleString('it-IT')} tael`);
+    if (p.ch.tael < CASATA.stemma) return this.err(p, `Servono ${CASATA.stemma.toLocaleString('it-IT', { useGrouping: 'always' })} tael`);
     p.ch.tael -= CASATA.stemma; p.selfDirty = true;
     c.s = s.slice();
     this.dilloCasata(c, `${p.name} ha cambiato lo stemma.`);

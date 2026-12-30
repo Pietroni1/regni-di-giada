@@ -16,6 +16,8 @@ export { ANIME, animePer, animaAscolta, TRAVASO, costoTravaso, SETE } from './an
 export { SEGRETI, GRADINI, PER_SEGRETO, segretiPer, segretoVale, fondi } from './segreti.js';
 import { NPC_SOCIALE } from './sociale.js';
 import { NPC_CASATA } from './casata.js';
+import { NPC_MERCATO } from './mercato.js';
+export { MERCATO, SACCHETTO, FORESTIERI, forestieriDi } from './mercato.js';
 export { CASATA, RUOLI_CASATA, FIGURE_STEMMA, SCUDI_STEMMA, TINTE_STEMMA, stemmaValido, GRADI_CASATA, gradoCasata, VESSILLO_SELLA, META_GABELLA, FRANGIA_ORO, ONORI, insieme, IMPEGNI, impegniDi, PREMI_IMPEGNI } from './casata.js';
 import { NPC_LUOGHI, MOBS_LUOGHI, BUFFS_LUOGHI } from './luoghi.js';
 export { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, ZONE_MISSIONI, SBLOCCHI } from './missioni.js';
@@ -424,6 +426,7 @@ export const ITEMS = {
   essenza_celeste: { name: 'Essenza Celeste', type: 'material', price: 6000, stack: true, glyph: '霊', color: '#3a8ac0', desc: 'Il fabbro la richiede per i potenziamenti da +10 a +15. La lasciano i boss e gli obelischi più potenti.' },
   sigillo_prova: { name: 'Sigillo della Prova', type: 'key', price: 0, glyph: '鍵', color: '#a02a2a', tier: 4, desc: 'Apre una Prova del Sigillo dal Custode Yun: la Cripta delle Mille Lanterne (dal livello 20), la Forgia del Drago Addormentato (dal 35) o il Giardino della Luna Sommersa (dal 45). Completala in tempo per far salire il livello del sigillo.' },
   // Modificatori: si trascinano su un'arma o un'armatura
+  sacchetto_chiuso: { name: 'Sacchetto Chiuso', type: 'material', price: 0, stack: true, glyph: '袋', color: '#7a3a6a', desc: 'Un pezzo per la tua classe e il tuo livello. Quale, lo sa solo il sacchetto.' },          // si vede sul banco di Tre Monete: in borsa arriva già aperto (shared/mercato.js)
   pietra_affinamento: { name: "Pietra dell'Affinamento", type: 'mod', mod: 'refine', price: 2500, stack: true, glyph: '磨', color: '#5a7a8a', desc: "Trascinala su un oggetto: rilancia i valori dei bonus casuali mantenendone i tipi." },
   pergamena_mutamento: { name: 'Pergamena del Mutamento', type: 'mod', mod: 'reroll', price: 6000, stack: true, glyph: '変', color: '#7a5a2a', desc: "Trascinala su un oggetto: rimescola completamente i bonus casuali (tipi e valori)." },
   sigillo_ascensione: { name: "Sigillo dell'Ascensione", type: 'mod', mod: 'ascend', price: 40000, stack: true, glyph: '昇', color: '#a05ac0', desc: "Trascinalo su un oggetto: 35% di probabilità di alzarne la rarità di un grado (nuovo bonus e incavi). Si consuma comunque." },
@@ -708,7 +711,7 @@ Object.assign(BUFFS, BUFFS_UNICI, BUFFS_LAMPI, BUFFS_SEGRETI);          // BUFFS
 // Prove del Sigillo disponibili dal Custode (la Cripta e la Forgia): id → definizione con stanze, muri, branchi e boss.
 export const PROVE = { cripta: DUNGEON, forgia: FORGIA, giardino: GIARDINO };
 
-Object.assign(NPC_ROLES, NPC_SOCIALE, NPC_CASATA);          // la Vecchia Ume, che tiene i registri delle casate (shared/casata.js)
+Object.assign(NPC_ROLES, NPC_SOCIALE, NPC_CASATA, NPC_MERCATO);          // la Vecchia Ume, che tiene i registri delle casate (shared/casata.js)
 
 // Luoghi del mondo aperto con qualcosa da fare (shared/luoghi.js): fuochi, altare, bracieri, il custode del Tempio.
 Object.assign(NPC_ROLES, NPC_LUOGHI);

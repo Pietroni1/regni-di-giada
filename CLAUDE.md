@@ -24,6 +24,7 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/prove.md` | Cripta, Forgia, Giardino: piante, varianti, temi, arredi, tempi |
 | `note/arena-sociale.md` | Arena, onori, imprese, scambio, deposito, amici, tasti |
 | `note/casata.md` | la casata: fondarla, ruoli, forziere, onori e gradi, impegni della settimana, stemmi e stendardi |
+| `note/mercato.md` | il Mercato delle Lanterne: vendere anche da non in linea, i forestieri del giorno, prezzi e gabella, i banchi |
 | `note/soglia.md` | accesso, scelta, creazione, caricamento |
 | `note/suoni.md` | suoni, musiche, quando suona che cosa; scrivere musica senza sentirla |
 | `note/interfaccia.md` | riquadri, barra, finestre, mappa dipinta, banco `prova_hud` |
@@ -111,10 +112,10 @@ trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto
 **diciassette armi leggendarie** con un nome loro, ognuna cambia una tecnica (`note/anime.md`): la Carica che attraversa il branco, le teste che rotolano, le Fauci che restano aperte, il dado d'osso; dal fabbro si travasano ·
 **sessanta Segreti della Via** (`note/segreti.md`): ai livelli 20, 30 e 40 se ne sceglie uno fra tre, e cambia le tecniche che si hanno (finestra Abilità, K); prima dal 15 in poi non s'imparava più niente · **i primi passi** di chi comincia da zero: una striscia, una cosa alla volta, che se ne va appena la si è fatta (`primi_passi.gd`, `note/interfaccia.md`) ·
 **i tre cofani di Yun** e l'albo della settimana: il premio per chi le Prove le sa già finire; e i premi di Prove e boss arrivano ai pezzi del 60, prima si fermavano al 45 (`note/prove.md`, in fondo) · **la casata** (`note/casata.md`): stemma, forziere, impegni, dieci gradi,
-stendardi davanti alla sala, in sella, e quello che chiama gli altri dove sei.
+stendardi davanti alla sala, in sella, e quello che chiama gli altri dove sei · **il Mercato delle Lanterne** (`note/mercato.md`): sei banchi veri per villaggio, si vende anche da non in linea, e ogni giorno tre forestieri che vendono e cercano.
 
 **Da fare**, in ordine di peso (30 dicembre, «cosa manca per renderlo un gioco completo»): far provare tutto a persone vere (per ora solo bot) · **in cima** c'è il
-premio della settimana, ma si sale fino al 99 e zone e pezzi finiscono al 64 · la **storia non ha un finale** · **mercato e mestieri** (in corso) · Rocca dei Bambù, Approdo delle Nebbie e otto obelischi da finire di
+premio della settimana, ma si sale fino al 99 e zone e pezzi finiscono al 64 · la **storia non ha un finale** · **mestieri** (in corso) · Rocca dei Bambù, Approdo delle Nebbie e otto obelischi da finire di
 scolpire · Segreti dei livelli 50 e 60 · versioni leggere, fuse, delle figure lontane.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); a che livello si ferma il gioco; come finisce la storia; se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).
@@ -132,13 +133,13 @@ npm run gioca      # tutto da sé: Godot, importazione, mondo interno, personagg
 Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
 di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/punti`,
 `/suprema`, `/unico omote`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`, `/gigante salta|cede|segno|anello` (col boss vicino),
-`/pieno`, `/lampo`, `/slancio 5`, `/barcolla`, `/anima luna`, `/segreto un_ago`, `/cofani pronti 6 8`, `/casata fonda Tre Lanterne 7 5 7 4`, `/ricarica`, `/sgombra`, `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
+`/pieno`, `/lampo`, `/slancio 5`, `/barcolla`, `/anima luna`, `/segreto un_ago`, `/cofani pronti 6 8`, `/casata fonda Tre Lanterne 7 5 7 4`, `/mercato prova`, `/ricarica`, `/sgombra`, `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
 
 ## Struttura
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,
-  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`, `incursioni`, `giganti`, `mano`, `anime`, `segreti`, `cofani`, `casata`: **mai due metodi con lo stesso nome**, il secondo copre il primo in silenzio e lo controlla
+  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`, `incursioni`, `giganti`, `mano`, `anime`, `segreti`, `cofani`, `casata`, `mercato`: **mai due metodi con lo stesso nome**, il secondo copre il primo in silenzio e lo controlla
   `tools/prove/anime.mjs`), salvataggi JSON (`db.js`).
-- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `mano.js`: lampi e colpi preparati; `anime.js`: le armi leggendarie; `segreti.js`: i Segreti della Via; `cofani.js`: il premio della settimana; `casata.js`: gradi, ruoli, impegni e stemmi; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
+- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `mano.js`: lampi e colpi preparati; `anime.js`: le armi leggendarie; `segreti.js`: i Segreti della Via; `cofani.js`: il premio della settimana; `casata.js`: gradi, ruoli, impegni e stemmi; `mercato.js`: forestieri, prezzi e gabella; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
   `postura`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
 - `godot/` — il client: script in `godot/script/`, shader in `godot/shader/`, dati esportati in `godot/dati/`, modelli in `godot/modelli/`,
   texture, font e suoni. `tools/godot/` esporta i dati, dipinge terreno e mappe.

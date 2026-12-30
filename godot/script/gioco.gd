@@ -64,6 +64,7 @@ var cielo: Cielo                    # ora del giorno e tempo che fa (li manda il
 var tenebra: Tenebra                # l'aria del mondo: cielo, luce, nebbia e passata finale secondo ora, zona e tempo
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
+var mercato: Mercato               # la finestra del Mercato delle Lanterne (mercato.gd)
 var casata: Casata                 # la propria casata, e gli stendardi dei tre villaggi (casata.gd)
 var cofani: Dictionary = {}        # ultimo messaggio `cofani`: i sigilli della settimana, e quelli dei cofani da aprire
 var marchi_miei: Dictionary = {}       # id del nemico → { n, resto }: i Marchi che ho inciso io (Ombra)
@@ -264,6 +265,8 @@ func _fai_pannelli() -> void:
 	casata.gioco = self
 	add_child(casata)
 	casata.aggancia()
+	mercato = Mercato.new()        # mercato.gd
+	hud.finestre.aggiungi(mercato)
 	contatore = Contatore.new()
 	contatore.gioco = self
 	hud.radice.add_child(contatore)

@@ -407,6 +407,36 @@ func _stato(s: String) -> void:
 			Rete.muto = 12.0
 
 
+## Il mercato: i banchi (`mercato`), i forestieri (`mercato_forestieri`, `mercato_sacchetto`: Tre Monete che ne ha appena aperto uno), le proprie cose (`mercato_tue`).
+func _mercato_finto(f: String) -> void:
+	var c := g.mercato
+	c.set_process(false)          # qui i banchi non ci sono: non si chiuda da sé
+	var ora := Time.get_unix_time_from_system() * 1000.0
+	var FO: Dictionary = Dati.gioco.FORESTIERI
+	var foresti := (["moneta", "kin", "vedova"] if f == "mercato_sacchetto" else ["cieco", "sesamo", "bottone"]).map(func(id: String) -> Dictionary:
+		var F: Dictionary = FO[id]
+		var i := -1
+		var vende := (F.vende as Array).map(func(v: Array) -> Dictionary:
+			i += 1
+			return {"i": i, "it": {"id": v[0], "n": v[1]}, "p": v[2], "r": v[3]})
+		if id == "cieco":
+			vende = [["spada_35", 5, 16500], ["arco_45", 3, 24800], ["falce_55", 6, 58200], ["pugnali_15", 4, 7100]].map(func(v: Array) -> Dictionary: return {"i": 100, "it": {"id": v[0], "r": 3, "up": v[1], "n": 1}, "p": v[2], "r": 1})
+		if id == "moneta":
+			vende.append({"i": 200, "it": {"id": "sacchetto_chiuso", "n": 1}, "p": 12880, "r": 9})
+		return {"id": id, "n": F.nome, "d": F.detto, "vende": vende, "cerca": (F.cerca as Array).slice(0, 2).map(func(v: Array) -> Dictionary: return {"i": 0, "id": v[0], "p": v[1], "q": v[2]})})
+	var v: Array = [[1, "Yumi", {"id": "arco_45", "r": 3, "up": 5, "n": 1, "b": [["crit", 3.1], ["agi", 12]]}, 62000], [2, "Yumi", {"id": "gemma_giada_1", "n": 2}, 3100], [3, "Ren", {"id": "falce_50", "r": 4, "up": 2, "n": 1}, 148000], [4, "Ren", {"id": "minerale_ferro", "n": 60}, 280],
+			[5, "Aiko", {"id": "sigillo_fabbro", "n": 3}, 14800], [6, "Aiko", {"id": "ginseng_g", "n": 80}, 290], [7, "Ren", {"id": "corazza_45", "r": 3, "up": 4, "n": 1}, 71000], [8, g.me.nome, {"id": "essenza_celeste", "n": 6}, 6900], [9, g.me.nome, {"id": "elmo_drago", "r": 2, "up": 3, "n": 1}, 14500]].map(func(q: Array) -> Dictionary:
+		return {"id": q[0], "n": q[1], "it": q[2], "p": q[3]}.merged({"mio": 1, "da": ora - 9.1e7} if q[1] == g.me.nome else {}))
+	c.mostra({"npc": 9, "chi": "" if f == "mercato" else (g.me.nome if f == "mercato_tue" else foresti[0].id), "gab": 5, "posti": 8, "prezzi": {"minerale_ferro": 280, "ginseng_g": 290}, "v": v, "foresti": foresti,
+			"io": {"tael": 23180, "ogg": [{"id": "vello_nevi", "n": 12}], "note": [{"t": ora - 9e7, "k": "torna", "c": "Vello delle Nevi", "q": 12}, {"t": ora - 7e6, "k": "venduto", "c": "Zucca di Ginseng", "q": 40, "p": 11780, "a": "Yumi"}, {"t": ora - 4e5, "k": "venduto", "c": "Minerale di Ferro Grezzo", "q": 40, "p": 11400, "a": "Ren"}]}})
+	if f == "mercato_tue":
+		for i in (g.inv.inv as Array).size():
+			if g.inv.inv[i] is Dictionary and String(g.inv.inv[i].id) == "minerale_ferro":
+				c.scegli(i)
+	if f == "mercato_sacchetto":
+		c._fatto({"k": "sacchetto", "c": "Spada", "q": 1, "p": 1, "s": {"id": "spada_45", "r": 4, "up": 0, "n": 1}})
+
+
 ## La casata: fondarla da Ume (`casata_nuova`), la gente (`casata`), impegni e gradi (`casata_gradi`), il forziere (`casata_forziere`), rifare lo stemma (`casata_stemma`).
 func _casata_finta(f: String) -> void:
 	var c := g.casata
@@ -491,6 +521,7 @@ func _apri(f: String) -> void:
 			fin.apri_chiudi("abilita")
 			fin.abilita.vai_a(2)
 		"passi": _primi_passi()
+		"mercato", "mercato_forestieri", "mercato_tue", "mercato_sacchetto": _mercato_finto(f)
 		"casata_nuova", "casata", "casata_gradi", "casata_forziere", "casata_stemma": _casata_finta(f)
 		"segreto": _aperta(PaginaSegreti.scheda(Segreti.tutti()[g.io.sg[0]], g, true), 860)
 		"scelto": g._su_segreto({"id": g.io.sg[0]})

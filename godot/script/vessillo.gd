@@ -4,11 +4,12 @@ extends Node3D
 ##   Vessillo.crea(c, "piantato")     quello che chiama gli altri: si pianta con un colpo e il telo si srotola (`pianta`)
 ##   Vessillo.crea(c, "sala")         davanti alla sala grande del villaggio, sul suo zoccolo
 ##   Vessillo.crea(c, "sella")        dietro la sella; `corri(quanto)` lo distende all'indietro
+##   Vessillo.crea(c, "insegna")      appeso a un banco del mercato: solo la traversa e il telo, dall'origine in giù
 
 const SH := preload("res://shader/vessillo.gdshader")
 const MISURA := 3.0
 ## alto dell'asta, telo largo e alto (metri)
-const TIPI := {"piantato": [3.9, 1.15, 2.15], "sala": [5.4, 1.50, 3.05], "sella": [2.05, 0.66, 1.12]}
+const TIPI := {"piantato": [3.9, 1.15, 2.15], "sala": [5.4, 1.50, 3.05], "sella": [2.05, 0.66, 1.12], "insegna": [0.0, 0.46, 0.80]}
 const RICETTE := {
 	"puntale": [["9aa3ae", 0.75, 0.36, 0.0, 0], ["b98c4a", 0.80, 0.36, 0.0, 0], ["8e1a16", 0.0, 0.9, 0.0, 6]],
 	"traversa": [["3a2216", 0.0, 0.6, 0.0, 3], ["b98c4a", 0.80, 0.36, 0.0, 0], ["8e1a16", 0.0, 0.85, 0.0, 1]],
@@ -60,12 +61,13 @@ func _costruisci(c: Dictionary, tipo: String) -> void:
 		da = 0.46                         # lo zoccolo c'è già: è un elemento del villaggio (`pietra`)
 	elif tipo == "sella":
 		_pezzo("staffa", Vector3.ZERO)
-	var grosso := {"piantato": 1.0, "sala": 1.35, "sella": 0.62}[tipo] as float
-	var asta := _pezzo("asta", Vector3(0, da, 0))
-	asta.scale = Vector3(MISURA * grosso, alto - da, MISURA * grosso)
-	_pezzo("puntale", Vector3(0, alto - 0.02, 0), {"piantato": 1.0, "sala": 1.3, "sella": 0.55}[tipo])
+	var grosso := {"piantato": 1.0, "sala": 1.35, "sella": 0.62, "insegna": 0.5}[tipo] as float
+	if tipo != "insegna":
+		var asta := _pezzo("asta", Vector3(0, da, 0))
+		asta.scale = Vector3(MISURA * grosso, alto - da, MISURA * grosso)
+		_pezzo("puntale", Vector3(0, alto - 0.02, 0), {"piantato": 1.0, "sala": 1.3, "sella": 0.55}[tipo])
 	var largo: float = mis[1]
-	var su := alto - {"piantato": 0.36, "sala": 0.44, "sella": 0.20}[tipo] as float
+	var su := alto - {"piantato": 0.36, "sala": 0.44, "sella": 0.20, "insegna": 0.0}[tipo] as float
 	var tr := _pezzo("traversa", Vector3(0, su, 0))
 	tr.scale = Vector3(largo / 0.385, MISURA * grosso, MISURA * grosso)          # la traversa è larga 0,385 fra gli anelli estremi: si allunga quanto il telo
 	if _quadro == null:

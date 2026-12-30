@@ -128,6 +128,8 @@ func che_fa_il_destro(i: int) -> String:
 	var altrove: String = gioco.sociale.verbo_inventario() if gioco.sociale != null else ""
 	if gioco.casata != null and gioco.casata.forziere != null and gioco.casata.forziere.visible:
 		altrove = "mettilo nel forziere"
+	if gioco.mercato != null and gioco.mercato.visible:
+		altrove = "mettilo in vendita"
 	if altrove != "":
 		return "Clic destro: " + altrove
 	if negozio.visible:
@@ -192,6 +194,8 @@ func destro_borsa(i: int) -> void:
 		return
 	scelta = -1
 	if gioco.casata != null and gioco.casata.destro_inventario(i):      # col forziere della casata aperto l'oggetto va lì
+		return
+	if gioco.mercato != null and gioco.mercato.destro_inventario(i):    # col mercato aperto lo si mette in vendita
 		return
 	if gioco.sociale.destro_inventario(i):                  # con uno scambio o il deposito aperti l'oggetto va lì
 		return

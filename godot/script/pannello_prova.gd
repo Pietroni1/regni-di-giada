@@ -110,6 +110,12 @@ const PAGINE := [
 		["Gli impegni", "Tre a settimana. Ogni clic ne mantiene uno: guarda il forziere.", [["Uno", "/casata impegno"], ["Cento onori", "/casata onori 100"]]],
 		["Lo stendardo che chiama", "Piantato, gli altri della casata possono arrivare lì. Da soli si può solo guardarlo.", [["Piantalo", "/casata stendardo"]]],
 	]],
+	["Mercato", "moneta", [
+		["Il Mercato delle Lanterne", "Sei banchi lungo la strada della porta grande, uguali nei tre regni. Tre sono dei forestieri di oggi, tre di chi mette in vendita qualcosa.", [["Portami lì", "/presso banditore"]]],
+		["Gente che vende", "Tre banchi pieni di roba di chi non è in linea: si compra davvero.", [["Riempi", "/mercato prova"], ["Svuota", "/mercato svuota"]]],
+		["Altri forestieri", "Ogni giorno ne arrivano tre su sei, con cose diverse da vendere e da cercare. Tre Monete ha i sacchetti chiusi.", [["Domani", "/mercato giorno"]]],
+		["Hai venduto", "Come se qualcuno avesse comprato una cosa tua mentre non c'eri: i tael aspettano nella cassa.", [["Vendi", "/mercato venduto"]]],
+	]],
 	["Ora e tempo", "eco", [
 		["L'ora", "Ferma dove la metti. Un giorno intero dura 48 minuti: «Scorre» la fa ripartire.",
 			[["Alba", "/ora 6 ferma"], ["Mattino", "/ora 9 ferma"], ["Mezzogiorno", "/ora 13 ferma"], ["Tramonto", "/ora 19 ferma"], ["Notte", "/ora 23 ferma"], ["Scorre", "/ora vai"]]],

@@ -73,6 +73,7 @@ func _tutto() -> bool:
 	for i in range(torri.size()):
 		_metti(torre(torri[i][1], i), _sul_giro(torri[i][0]), torri[i][0])
 	fili()
+	mercato()
 	mucchi()
 	aiuole()
 	bandiere()
@@ -221,6 +222,27 @@ func piazza(dove: Vector3) -> void:
 
 func lanterna(_quale: int) -> Node3D:
 	return Edifici.lanterna(true)
+
+
+## Il Mercato delle Lanterne (VILLAGE_LAYOUT.banchi): un filo di lanterne che va a zigzag da una parte all'altra della strada, su pali di bambù. I banchi non sono qui: sono entità, perché cambiano
+## con chi ci vende (banco_mercato.gd).
+func mercato() -> void:
+	var banchi: Array = pianta.get("banchi", [])
+	if banchi.is_empty():
+		return
+	var da := float(banchi[0].z) - 1.4
+	var a := float(banchi[-1].z) + 2.2
+	var pali: Array[Vector3] = []
+	for k in 4:
+		var p := Vector3(10.9 * (-1.0 if k % 2 == 0 else 1.0), 0, lerpf(da, a, k / 3.0))
+		pali.append(p)
+		var alto := 4.7 + 0.25 * (k % 2)
+		Edifici.cilindro(0.045, 0.075, alto, p + Vector3(0, alto * 0.5, 0), Edifici.mat(Color(0.34, 0.27, 0.13), 0.7), radice, 7)
+		for y in [1.2, 2.4, 3.6]:          # i nodi del bambù
+			Edifici.cilindro(0.074, 0.074, 0.05, p + Vector3(0, y, 0), Edifici.mat(Color(0.24, 0.18, 0.09), 0.8), radice, 7)
+	for k in 3:
+		Edifici.filo_lanterne(pali[k] + Vector3(0, 4.55 + 0.25 * (k % 2), 0), pali[k + 1] + Vector3(0, 4.55 + 0.25 * ((k + 1) % 2), 0), 8,
+				[Color(1.0, 0.52, 0.22), Color(1.0, 0.74, 0.38), Color(0.95, 0.30, 0.16)], radice, 0.75, 2)
 
 
 ## `altarino`, `campana`, `desideri`, `zoccolo` (la pietra che tiene lo stendardo di una casata, davanti alla sala grande: vuota finché non ce n'è una; gli stendardi li alza casata.gd).

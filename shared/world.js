@@ -117,8 +117,11 @@ export const VILLAGE_LAYOUT = {
     { role: 'guida', x: 31, z: -3.5, face: -Math.PI / 2 },   // viaggi verso le mappe lontane (shared/mappe.js)
     { role: 'scrivano', x: -6.5, z: 9, face: Math.PI / 2 },   // incarichi giornalieri (shared/missioni.js)
     { role: 'magazziniere', x: 6.5, z: 9, face: -Math.PI / 2 },   // deposito dell'account (shared/sociale.js)
+    { role: 'banditore', x: -7.4, z: 12.4, face: 0.9 },   // la Banditrice Nao, dove comincia il mercato (shared/mercato.js)
     { role: 'registro', x: -16, z: -19.8, face: 0 },   // la Vecchia Ume, davanti alla sala grande: le casate (shared/casata.js)
   ],
+  // il Mercato delle Lanterne: sei banchi sui due lati della strada che entra dalla porta grande (shared/mercato.js). I primi tre sono dei forestieri del giorno
+  banchi: [{ x: -8.6, z: 15.6, face: Math.PI / 2 }, { x: 8.6, z: 15.6, face: -Math.PI / 2 }, { x: -8.6, z: 20.4, face: Math.PI / 2 }, { x: 8.6, z: 20.4, face: -Math.PI / 2 }, { x: -8.6, z: 25.2, face: Math.PI / 2 }, { x: 8.6, z: 25.2, face: -Math.PI / 2 }],
   lanterns: [[-4, 18], [4, 18], [-4, 28], [4, 28], [-14, -8], [14, -8], [-14, 8], [14, 8]],
   trees: [[-28, -25], [28, -25], [-12, 25], [12, 25], [-30, 28], [30, 28]],
   dummies: [[-15, 21], [15, 21]],
@@ -294,6 +297,10 @@ export function buildColliders() {
     }
     const w = toWorld(f, VILLAGE_LAYOUT.well.x, VILLAGE_LAYOUT.well.z);
     list.push({ t: 'circle', x: w.x, z: w.z, r: 1.3 });
+    for (const b of VILLAGE_LAYOUT.banchi) {                                          // il mercato: banchi girati di lato, larghi 2,6 lungo la strada
+      const c = toWorld(f, b.x, b.z);
+      list.push({ t: 'box', x: c.x, z: c.z, hw: 0.7, hd: 1.35, cos: f.cos, sin: f.sin });
+    }
     for (const e of VILLAGE_LAYOUT.elementi) {
       const c = toWorld(f, e.x, e.z);
       list.push({ t: 'circle', x: c.x, z: c.z, r: e.r });

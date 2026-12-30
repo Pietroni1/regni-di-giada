@@ -334,6 +334,7 @@ Tasto N in gioco: contatore dei danni.
 /impresa id       sblocca un'impresa (tasto J per vederle)
 /stagione         stato della stagione dell'arena
 /stagione chiudi  chiude la settimana e assegna i premi
+/mercato prova    tre banchi pieni di roba di chi non c'è · giorno (altri forestieri) · venduto (tael in cassa) · svuota
 /casata fonda Tre Lanterne 7 5 7 4     una casata tua (figura, scudo, campo, segno)
 /casata grado 5   · onori 100 · impegno (ne mantiene uno) · membro Nome · stendardo · sciogli
 /c testo          (per tutti) la chat della casata, anche %testo · /aduna pianta lo stendardo

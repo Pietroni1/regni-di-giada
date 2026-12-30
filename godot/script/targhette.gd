@@ -239,6 +239,19 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 			if a <= 0.0:
 				return
 			var mestiere := String(Dati.gioco.NPC_ROLES.get(String(e.info.get("role", "")), {}).get("title", ""))
+			if String(e.info.get("role", "")) in ["banco", "forestiero"] and not mira:          # al mercato sono in tanti e vicini: i nomi solo a pochi passi
+				a *= clampf((13.0 - d) / 3.0, 0.0, 1.0)
+				if a <= 0.0:
+					return
+			if String(e.info.get("role", "")) == "banco":          # i banchi del mercato: quello di un forestiero ha già il nome di chi ci sta dietro, uno vuoto lo dice solo da vicino
+				var ban = e.info.get("ban")
+				if ban is Dictionary and ban.get("f") != null and not mira:
+					return
+				if not (ban is Dictionary):
+					mestiere = "Può essere il tuo"
+					a *= 1.0 if mira else clampf((9.0 - d) / 3.0, 0.0, 1.0)
+					if a <= 0.0:
+						return
 			var am := clampf((15.0 - d) / 3.0, 0.0, 1.0)
 			if not mira:
 				var l := maxf(Pezzi.larga(e.nome, 18, f), Pezzi.larga(mestiere, 15) if am > 0.0 else 0.0)

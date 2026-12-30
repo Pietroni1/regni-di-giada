@@ -31,6 +31,7 @@ import { installaAnime, haAnima, scegliAnima, nomeDi, colNome } from './anime.js
 import { installaSegreti } from './segreti.js';
 import { installaCofani } from './cofani.js';
 import { installaCasata } from './casata.js';
+import { installaMercato } from './mercato.js';
 import { livPremioProva } from '../shared/cofani.js';
 import { installaProvaTutto } from './provatutto.js';
 
@@ -184,6 +185,7 @@ export class World {
     this.initMappe();   // mappe da esperienza e arena (server/mappe.js)
     this.initAltoLivello();   // boss del mondo, stagioni dell'arena, imprese (server/altolivello.js)
     this.initCielo();   // ora del giorno e tempo per zona (server/cielo.js)
+    this.creaBanchi();   // il mercato: sei banchi per villaggio, i forestieri del giorno (server/mercato.js)
   }
 
   start() {
@@ -445,6 +447,7 @@ export class World {
     this.riprendiRicariche(p);
     this.rientra(p);         // disconnesso da poco: torna nel gruppo e nella Prova
     this.socialeEntra(p);    // pegno di scambi interrotti, amici (server/sociale.js)
+    this.mercatoEntra(p);    // tael e cose che aspettano al mercato (server/mercato.js)
     this.casataEntra(p);     // la propria casata, e gli stendardi di quelle dei tre regni (server/casata.js)
     this.cieloEntra(p);      // che ora è e che tempo fa (server/cielo.js)
     this.luoghiEntra(p);     // favori dei luoghi non ancora scaduti (server/luoghi.js)
@@ -495,6 +498,7 @@ export class World {
   // Un personaggio eliminato: nessuno lo aspetta più, né nel gruppo né nella Prova (chi poi ne riusa il nome è un altro).
   dimentica(ch) {
     this.casataDimentica(ch);
+    this.mercatoDimentica(ch);
     this.assenti.delete(ch.id);
     this.sospese.delete(ch.id);
     for (const party of [...this.parties.values()]) {
@@ -720,7 +724,7 @@ export class World {
         if (e.pegno) o.pg = 1;
         return o;
       }
-      case 'npc': { const o = { ...base, k: 'n', role: e.role, kd: e.kingdom, n: e.name }; if (e.st != null) o.st = e.st; if (e.tg) o.tg = e.tg; if (e.cas) { o.cas = e.cas; if (e.da && NOW() - e.da < 1500) o.nu = 1; } return o; }   // st: stato dei punti dei luoghi (fuochi, bracieri)
+      case 'npc': { const o = { ...base, k: 'n', role: e.role, kd: e.kingdom, n: e.name }; if (e.st != null) o.st = e.st; if (e.tg) o.tg = e.tg; if (e.cas) { o.cas = e.cas; if (e.da && NOW() - e.da < 1500) o.nu = 1; } if (e.fo) o.fo = e.fo; if (e.role === 'banco') o.ban = e.ban; return o; }   // st: stato dei punti dei luoghi (fuochi, bracieri)
       case 'drop': return { ...base, k: 'd', it: e.item.id, n: e.item.n, up: e.item.up, r: e.item.r || 0, ...(e.item.an ? { an: e.item.an } : {}), own: e.owner, op: e.ownerParty || 0 };
     }
     return base;
@@ -828,6 +832,7 @@ export class World {
     this.tickPericoli(t);
     this.tickAltoLivello(t);
     this.tickCasata(t);
+    this.tickMercato(t);
     this.tickCielo(t);
     this.tickLuoghi(t);
     this.tickSociale(t);
@@ -1552,6 +1557,7 @@ export class World {
       case 'stable': return this.onStable(p, msg.npc, msg.a);
       case 'viaggio': return this.onViaggio(p, msg);
       case 'casata': return this.onCasata(p, msg);      // server/casata.js
+      case 'merc': return this.onMercato(p, msg);       // server/mercato.js
       case 'alto': return this.onAltoLivello(p, msg);   // titoli, negozio dell'onore, imprese (server/altolivello.js)
       case 'pinv': return this.onPartyInvite(p, msg.id ? this.ents.get(msg.id) : this.playerByName(msg.n));
       case 'preply': return this.onPartyReply(p, !!msg.ok);
@@ -2922,6 +2928,7 @@ export class World {
       case 'punti': p.pts = PTS_MAX; p.lastCombat = NOW(); p.selfDirty = true; return;                 // per le prove: punti combo/sfere/cariche al massimo
       case 'pieno': return this.riempi(p);                                       // per le prove: il colpo finale pronto al massimo, come lo vuole la Via (server/mano.js)
       case 'anima': return this.comandoAnima(p, a.join(' '));                     // per le prove: /anima [id o nome | nessuna | borsa]
+      case 'mercato': return this.comandoMercato(p, a);                           // /mercato prova | giorno | venduto | svuota
       case 'cofani': return this.comandoCofani(p, a);                             // i tre cofani di Yun e l'albo: /cofani pronti 6 8
       case 'segreto': return this.comandoSegreto(p, a.join(' '));                 // per le prove: /segreto [id o nome | nessuno | tutti duelli]
       case 'ricarica': this.azzeraRicariche(p); return sys('Tecniche pronte.');
@@ -3219,6 +3226,7 @@ export class World {
     if (n.role === 'magazziniere') return this.apriDeposito(p, n);
     if (n.role === 'registro') return this.mandaCasata(p, n);          // la Vecchia Ume (server/casata.js)
     if (n.role === 'vessillo') return;                                  // uno stendardo piantato non parla
+    if (n.role === 'banco' || n.role === 'banditore' || n.role === 'forestiero') return this.mandaMercato(p, n);          // server/mercato.js
     if (n.role === 'fabbro') return this.send(p, { t: 'smith', npc: n.id });
     if (n.role === 'stalliere') return this.send(p, { t: 'stable', npc: n.id });
     if (n.role === 'custode') return this.sendTrialInfo(p, n.id);
@@ -3402,4 +3410,5 @@ installaAnime(World);
 installaSegreti(World);
 installaCofani(World);
 installaCasata(World);
+installaMercato(World);
 installaProvaTutto(World, makeEquip);
