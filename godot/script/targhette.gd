@@ -268,6 +268,12 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 			if not ti.is_empty():
 				Pezzi.scrivi(self, p - Vector2(0, 18), ti.nome, 15, Color(Color.html(String(ti.colore)).lightened(0.2), a), 0)
 			Pezzi.scrivi(self, p, e.nome if not senza_nomi else "———", 18, Color(col, a), 0, f)
+			var c = e.info.get("cas") if not e.io else (gioco.casata.stato if gioco.casata != null else null)          # lo stemma accanto al nome, e da vicino come si chiama la casata
+			if c is Dictionary and not senza_nomi:
+				var ln := Pezzi.larga(e.nome, 18, f)
+				Stemma.disegna(self, Rect2(p + Vector2(-ln * 0.5 - 27.0, -17.0), Vector2(22, 22)), c.s, a)
+				if d < 16.0 and not e.io and not mira:
+					Pezzi.scrivi(self, p + Vector2(0, 17), String(c.n), 15, Color(Casata.COLORE, a * clampf((16.0 - d) / 3.0, 0.0, 1.0) * 0.9), 0)
 			if not e.io and not e.morto and (e.hp < e.mhp or mira):
 				_vita(e, p + Vector2(0, 7), 96.0, Pezzi.VITA_AMICA if amico else Pezzi.VITA, mira, a)
 

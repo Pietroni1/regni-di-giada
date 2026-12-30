@@ -117,6 +117,7 @@ export const VILLAGE_LAYOUT = {
     { role: 'guida', x: 31, z: -3.5, face: -Math.PI / 2 },   // viaggi verso le mappe lontane (shared/mappe.js)
     { role: 'scrivano', x: -6.5, z: 9, face: Math.PI / 2 },   // incarichi giornalieri (shared/missioni.js)
     { role: 'magazziniere', x: 6.5, z: 9, face: -Math.PI / 2 },   // deposito dell'account (shared/sociale.js)
+    { role: 'registro', x: -16, z: -19.8, face: 0 },   // la Vecchia Ume, davanti alla sala grande: le casate (shared/casata.js)
   ],
   lanterns: [[-4, 18], [4, 18], [-4, 28], [4, 28], [-14, -8], [14, -8], [-14, 8], [14, 8]],
   trees: [[-28, -25], [28, -25], [-12, 25], [12, 25], [-30, 28], [30, 28]],
@@ -128,6 +129,9 @@ export const VILLAGE_LAYOUT = {
     { tipo: 'altarino', x: -8.3, z: -24.5, r: 1.4 }, // altarino degli antenati, fra la pagoda e la sala: candele e incenso
     { tipo: 'campana', x: 24, z: 26, r: 1.9 },       // la campana del borgo sotto la sua tettoia
     { tipo: 'desideri', x: -24, z: 26, r: 1.4 },     // l'albero dei desideri: nastri rossi e lumini
+    // davanti alla sala grande, quattro pietre per gli stendardi delle casate: vuote finché non ce n'è una (shared/casata.js, godot/script/casata.gd)
+    { tipo: 'zoccolo', x: -19.4, z: -20.0, r: 0.5 }, { tipo: 'zoccolo', x: -12.6, z: -20.0, r: 0.5 },
+    { tipo: 'zoccolo', x: -22.8, z: -19.6, r: 0.5 }, { tipo: 'zoccolo', x: -9.4, z: -19.8, r: 0.5 },
   ],
 };
 

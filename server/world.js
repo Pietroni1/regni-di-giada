@@ -4,7 +4,7 @@ import {
   CLASSES, VIE, SKILLS, BUFFS, RESOURCES, ITEMS, MOBS, UPGRADE, SHOPS, NPC_ROLES, WEAPON_TYPES, GUARD_LINES,
   INV_SIZE, QB_SIZE, STACK_MAX, STAT_MAX, EQUIP_SLOTS, MAX_LEVEL, VIA_LEVEL, SKILL_MAX_POINTS, SKILL_MAX, BOOK_CHANCE,
   PTS_MAX, COMBAT, dungeonWalkable, GCD_MS, GCD_MIN_MS, GCD_PIENO_MS, ritmo, CORSA, GIGANTI, MANI_NUDE, DATA_VERSION, MOUNT_SKILLS, HORSE, DUNGEON, AFFIXES, activeAffixes, weeklyAffixes, trialScale, keyChange, RARITIES, RARITY_WEIGHTS, BONUS_STATS, TIER_SCALE, GEM_TYPES, PROVE,
-  expToNext, skillVal, upgradedStat, equipSlotOf, SLANCIO, BONUS_RISORSA, SUPREMA, SERIE, dellaVia, radiceDi, ritirata, alPosto, MANO, SETE,
+  expToNext, skillVal, upgradedStat, equipSlotOf, SLANCIO, BONUS_RISORSA, SUPREMA, SERIE, dellaVia, radiceDi, ritirata, alPosto, MANO, SETE, ONORI,
 } from '../shared/data.js';
 import {
   KINGDOMS, KINGDOM_IDS, CENTER, heightAt, villageFrame, toWorld, VILLAGE_LAYOUT, safeZoneAt, villageSpawn,
@@ -30,6 +30,7 @@ import { installaMano } from './mano.js';
 import { installaAnime, haAnima, scegliAnima, nomeDi, colNome } from './anime.js';
 import { installaSegreti } from './segreti.js';
 import { installaCofani } from './cofani.js';
+import { installaCasata } from './casata.js';
 import { livPremioProva } from '../shared/cofani.js';
 import { installaProvaTutto } from './provatutto.js';
 
@@ -444,6 +445,7 @@ export class World {
     this.riprendiRicariche(p);
     this.rientra(p);         // disconnesso da poco: torna nel gruppo e nella Prova
     this.socialeEntra(p);    // pegno di scambi interrotti, amici (server/sociale.js)
+    this.casataEntra(p);     // la propria casata, e gli stendardi di quelle dei tre regni (server/casata.js)
     this.cieloEntra(p);      // che ora è e che tempo fa (server/cielo.js)
     this.luoghiEntra(p);     // favori dei luoghi non ancora scaduti (server/luoghi.js)
     return p;
@@ -463,6 +465,7 @@ export class World {
     this.players.delete(p);
     this.broadcast({ t: 'sys', m: `${p.name} ha lasciato il mondo.` });
     this.socialeEsci(p);   // scambio aperto annullato, amici avvisati (server/sociale.js)
+    this.casataEsce(p);    // server/casata.js
     // lo stesso personaggio è già rientrato da un'altra sessione (la vecchia si chiude dopo): torna subito al suo posto
     const altro = [...this.players].find(q => q.ch.id === p.ch.id);
     if (altro) this.rientra(altro);
@@ -491,6 +494,7 @@ export class World {
 
   // Un personaggio eliminato: nessuno lo aspetta più, né nel gruppo né nella Prova (chi poi ne riusa il nome è un altro).
   dimentica(ch) {
+    this.casataDimentica(ch);
     this.assenti.delete(ch.id);
     this.sospese.delete(ch.id);
     for (const party of [...this.parties.values()]) {
@@ -706,7 +710,7 @@ export class World {
         return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', asp: e.ch.asp || null, via: e.ch.via || null, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
           w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0,
           b: eq.body ? eq.body.id : null, bu: eq.body ? eq.body.up : 0, br: eq.body ? eq.body.r || 0 : 0, h: eq.head ? eq.head.id : null, hu: eq.head ? eq.head.up || 0 : 0, hr: eq.head ? eq.head.r || 0 : 0, f: eq.feet ? eq.feet.id : null,
-          gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
+          gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, cas: this.vessilloDi(e.ch), mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
       }
       case 'mob': {
         const o = { ...base, k: 'm', ty: e.type, n: e.name, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp };
@@ -716,7 +720,7 @@ export class World {
         if (e.pegno) o.pg = 1;
         return o;
       }
-      case 'npc': { const o = { ...base, k: 'n', role: e.role, kd: e.kingdom, n: e.name }; if (e.st != null) o.st = e.st; if (e.tg) o.tg = e.tg; return o; }   // st: stato dei punti dei luoghi (fuochi, bracieri)
+      case 'npc': { const o = { ...base, k: 'n', role: e.role, kd: e.kingdom, n: e.name }; if (e.st != null) o.st = e.st; if (e.tg) o.tg = e.tg; if (e.cas) { o.cas = e.cas; if (e.da && NOW() - e.da < 1500) o.nu = 1; } return o; }   // st: stato dei punti dei luoghi (fuochi, bracieri)
       case 'drop': return { ...base, k: 'd', it: e.item.id, n: e.item.n, up: e.item.up, r: e.item.r || 0, ...(e.item.an ? { an: e.item.an } : {}), own: e.owner, op: e.ownerParty || 0 };
     }
     return base;
@@ -823,6 +827,7 @@ export class World {
     this.tickMissioni(t);
     this.tickPericoli(t);
     this.tickAltoLivello(t);
+    this.tickCasata(t);
     this.tickCielo(t);
     this.tickLuoghi(t);
     this.tickSociale(t);
@@ -1357,7 +1362,7 @@ export class World {
       const maxL = Math.max(...members.map(q => q.lvl));
       for (const q of members) {
         const gap = maxL - q.lvl > 15 ? 0.2 : 1; // niente "trasporto" di personaggi molto più bassi
-        const got = Math.max(1, Math.round(pool / members.length * expMod(q.lvl, d.lvl) * gap * (1 + (q.expPct || 0) / 100)));
+        const got = Math.max(1, Math.round(pool / members.length * expMod(q.lvl, d.lvl) * gap * (1 + (q.expPct || 0) / 100) * this.casataEsp(q, members)));
         this.gainExp(q, got);
         if (q.mounted) this.gainHorseExp(q, pool / members.length * HORSE.expShare);
         if (!m.inst && !d.dummy) this.sete(q, m, Math.min(1, expMod(q.lvl, d.lvl)) * gap * (d.bott ?? 1));      // prima o poi un'arma leggendaria (server/anime.js)
@@ -1369,6 +1374,7 @@ export class World {
       const each = Math.max(1, Math.round(amt / Math.max(1, members.length)));
       for (const q of members) { q.ch.tael += each; q.selfDirty = true; this.send(q, { t: 'gain', tael: each }); }
     }
+    if (top && !d.dummy) this.casataFatto(groupOf(top), d.stone ? ONORI.obelisco : 0, d.stone ? { obelischi: 1 } : { caccia: 1 });          // server/casata.js
     this.missioniMorte(m, killer);   // server/missioni.js
     this.luoghiMorte(m, killer);     // il custode di un rito (server/luoghi.js)
     if (d.mondo) this.bossMondoMorto(m, top);   // boss del mondo: premi personali a chi ha partecipato (server/altolivello.js)
@@ -1545,6 +1551,7 @@ export class World {
       case 'inc': return this.onIncursione(p, msg);                   // la firma contro gli Esattori (server/incursioni.js)
       case 'stable': return this.onStable(p, msg.npc, msg.a);
       case 'viaggio': return this.onViaggio(p, msg);
+      case 'casata': return this.onCasata(p, msg);      // server/casata.js
       case 'alto': return this.onAltoLivello(p, msg);   // titoli, negozio dell'onore, imprese (server/altolivello.js)
       case 'pinv': return this.onPartyInvite(p, msg.id ? this.ents.get(msg.id) : this.playerByName(msg.n));
       case 'preply': return this.onPartyReply(p, !!msg.ok);
@@ -2604,6 +2611,8 @@ export class World {
       if (change > 0) this.cofaniProva(q, oldKl);       // un sigillo per i cofani del Custode Yun (server/cofani.js)
     }
     if (change > 0) this.segnaAlbo(dg.id, oldKl, elapsed, this.instMembers(inst).map(q => q.name));
+    if (change > 0) this.casataFatto(this.instMembers(inst), ONORI.prova(oldKl), { prove: 1, insieme: 1, sigillo: oldKl }, `${dg.name} +${oldKl} finita in tempo`);          // server/casata.js
+    else this.casataFatto(this.instMembers(inst), Math.ceil(ONORI.prova(oldKl) / 2), { insieme: 1 }, `${dg.name} +${oldKl} finita`);
     const mm = Math.floor(elapsed / 60), ss = String(Math.round(elapsed % 60)).padStart(2, '0');
     this.instBroadcast(inst, { t: 'notice', m: change > 0 ? `Prova completata in ${mm}:${ss}! Sigillo +${oldKl} → +${newKl}` : `Prova completata fuori tempo (${mm}:${ss}). Sigillo +${oldKl} → +${newKl}` });
     const names = this.instMembers(inst).map(q => q.name);
@@ -2813,6 +2822,7 @@ export class World {
       for (const id of party.members) { const q = this.ents.get(id); if (q) this.send(q, { t: 'chat', ch: 'party', n: p.name, kd: p.kingdom, m }); }
       return;
     }
+    if (msg[0] === '%') return this.parlaCasata(p, msg.slice(1).trim());          // la casata (server/casata.js)
     if (msg[0] === '@') {
       const sp = msg.indexOf(' ');
       if (sp < 0) return;
@@ -2832,7 +2842,7 @@ export class World {
     const sys = m => this.sys(p, m);
     switch (c) {
       case 'aiuto': case 'help':
-        sys('Comandi: /online, /pos, /ora, /meteo, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
+        sys('Comandi: /online, /pos, /ora, /meteo, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, %testo = casata, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
         if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /pronto [livello], /grado 1-5, /potenzia n, /prova cripta|forgia|giardino [sigillo], /vicino mostro, /presso fabbro, /sfida boss, /immortale, /pioggia, /sali, /via nome, /segreto [id | nessuno | tutti duelli], /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /gigante salta|cede|segno|anello, /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
         return;
       case 'invita': return this.onPartyInvite(p, this.playerByName(a[0]));
@@ -2843,6 +2853,7 @@ export class World {
     }
     if (this.comandoAltoLivello(p, c, a)) return;   // /titolo, e per i GM /boss, /onore, /stagione, /impresa
     if (this.comandoSociale(p, c, a)) return;   // /s /r /amico /amici /scambia (server/sociale.js)
+    if (this.comandoCasata(p, c, a)) return;   // /c /aduna /casata (server/casata.js)
     if (this.comandoCielo(p, c, a)) return;   // /ora, /meteo (server/cielo.js)
     if (this.comandoLuoghi(p, c, a)) return;  // /rito (server/luoghi.js)
     if (this.comandoProvaTutto(p, c, a)) return;   // GM: /pronto /prova /vicino /immortale /pioggia /sali (server/provatutto.js)
@@ -3206,6 +3217,8 @@ export class World {
     if (mis && (n.role === 'maestro' || n.role === 'guardia')) return;
     if (n.role === 'armi' || n.role === 'erbe') return this.send(p, { t: 'shop', npc: n.id, role: n.role, items: SHOPS[n.role] });
     if (n.role === 'magazziniere') return this.apriDeposito(p, n);
+    if (n.role === 'registro') return this.mandaCasata(p, n);          // la Vecchia Ume (server/casata.js)
+    if (n.role === 'vessillo') return;                                  // uno stendardo piantato non parla
     if (n.role === 'fabbro') return this.send(p, { t: 'smith', npc: n.id });
     if (n.role === 'stalliere') return this.send(p, { t: 'stable', npc: n.id });
     if (n.role === 'custode') return this.sendTrialInfo(p, n.id);
@@ -3388,4 +3401,5 @@ installaMano(World);
 installaAnime(World);
 installaSegreti(World);
 installaCofani(World);
+installaCasata(World);
 installaProvaTutto(World, makeEquip);

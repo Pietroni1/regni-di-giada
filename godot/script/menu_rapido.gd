@@ -1,6 +1,6 @@
 class_name MenuRapido
 extends Control
-## In basso a destra: le finestre del gioco in otto icone, ognuna col suo tasto nella descrizione. Un punto d'oro col numero
+## In basso a destra: le finestre del gioco in nove icone, ognuna col suo tasto nella descrizione. Un punto d'oro col numero
 ## dice che lì c'è qualcosa da fare: punti da assegnare, missioni da consegnare.
 
 const LATO := 42.0
@@ -13,7 +13,7 @@ var voci: Array = []
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var donna: bool = gioco != null and gioco.me != null and String(gioco.me.info.get("sx", "m")) == "f"
-	var tutte := [["personaggio", "donna" if donna else "uomo", "Personaggio", "Statistiche ed equipaggiamento."], ["inventario", "borsa", "Borsa", "Gli oggetti che porti con te."],
+	var tutte := [["casata", "regno", "Casata", "Il nome in tanti: chi c'è, gli impegni della settimana, lo stendardo che chiama."], ["personaggio", "donna" if donna else "uomo", "Personaggio", "Statistiche ed equipaggiamento."], ["inventario", "borsa", "Borsa", "Gli oggetti che porti con te."],
 			["abilita", "colpo", "Abilità", "Le tecniche: si imparano, si migliorano, si trascinano sulla barra."], ["diario", "diario", "Diario", "Missioni e incarichi."],
 			["mappa", "mappa", "Mappa", "I Regni e i Sentieri Lontani."], ["amici", "amici", "Amici", "Chi è in linea, sussurri e inviti."],
 			["imprese", "coppa", "Imprese", "Imprese, titoli e boss del mondo."], ["menu", "ingranaggio", "Menu", "Impostazioni, tasti, cambio personaggio, uscita."]]

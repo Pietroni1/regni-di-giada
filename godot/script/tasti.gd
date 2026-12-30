@@ -51,6 +51,7 @@ const AZIONI := [
 	["diario", "Diario delle missioni", "Finestre", KEY_L],
 	["imprese", "Imprese e titoli", "Finestre", KEY_J],
 	["amici", "Amici", "Finestre", KEY_F],
+	["casata", "Casata", "Finestre", KEY_P],
 	["contatore", "Contatore dei danni", "Finestre", KEY_N],
 	["aiuto", "Comandi e aiuto", "Finestre", KEY_H, KEY_F1],
 	["impostazioni", "Impostazioni", "Finestre", KEY_O],

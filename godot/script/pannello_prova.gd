@@ -103,6 +103,13 @@ const PAGINE := [
 		["L'albo della settimana", "La Prova più alta di tutti, nella finestra di Yun. Il lunedì chi è in testa porta un titolo per sette giorni.", [["Una riga", "/cofani albo forgia 9 391 Shiro,Yumi"], ["Mettimi in testa", "/cofani albo cripta 20 420"], ["Chiudi l'albo", "/cofani albo chiudi"]]],
 		["Le piante", "Le strade cambiano ogni settimana. Scegline una e poi apri la Prova.", [["Pianta 1", "/pianta 0"], ["Pianta 2", "/pianta 1"], ["Pianta 3", "/pianta 2"], ["Della settimana", "/pianta"]]],
 	]],
+	["Casata", "regno", [
+		["Una casata tua", "Come se l'avessi fondata dalla Vecchia Ume: nome, stemma, forziere, e il tuo nome che lo porta. La finestra è {casata}.", [["Fondala", "/casata fonda Tre Lanterne 7 5 7 4"], ["Un'altra", "/casata fonda Lame Storte 14 6 2 4"], ["Sciogli", "/casata sciogli"]]],
+		["Il registro", "Davanti alla sala grande del villaggio. Qui si sceglie lo stemma, si apre il forziere, e sulle pietre stanno gli stendardi.", [["Portami da Ume", "/presso registro"]]],
+		["I gradi", "Dal secondo in sella si porta il vessillo; al decimo gli stendardi hanno la frangia d'oro.", [["Grado 2", "/casata grado 2"], ["Grado 5", "/casata grado 5"], ["Grado 10", "/casata grado 10"]]],
+		["Gli impegni", "Tre a settimana. Ogni clic ne mantiene uno: guarda il forziere.", [["Uno", "/casata impegno"], ["Cento onori", "/casata onori 100"]]],
+		["Lo stendardo che chiama", "Piantato, gli altri della casata possono arrivare lì. Da soli si può solo guardarlo.", [["Piantalo", "/casata stendardo"]]],
+	]],
 	["Ora e tempo", "eco", [
 		["L'ora", "Ferma dove la metti. Un giorno intero dura 48 minuti: «Scorre» la fa ripartire.",
 			[["Alba", "/ora 6 ferma"], ["Mattino", "/ora 9 ferma"], ["Mezzogiorno", "/ora 13 ferma"], ["Tramonto", "/ora 19 ferma"], ["Notte", "/ora 23 ferma"], ["Scorre", "/ora vai"]]],

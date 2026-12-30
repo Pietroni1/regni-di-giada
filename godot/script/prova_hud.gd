@@ -407,6 +407,33 @@ func _stato(s: String) -> void:
 			Rete.muto = 12.0
 
 
+## La casata: fondarla da Ume (`casata_nuova`), la gente (`casata`), impegni e gradi (`casata_gradi`), il forziere (`casata_forziere`), rifare lo stemma (`casata_stemma`).
+func _casata_finta(f: String) -> void:
+	var c := g.casata
+	c.set_process(false)          # qui Ume non c'è: non si chiuda da sé
+	if f == "casata_nuova":
+		c._su_casata({"c": null, "npc": 7})
+		c.finestra.scegli([13, 5, 0, 3], "Tre Lanterne")
+		return
+	var ora := Time.get_unix_time_from_system() * 1000.0
+	var m: Array = [[g.me.nome, "capo", "lama", 48, 1, 812, "Borgo delle Braci"], ["Yumi", "anziano", "ombra", 51, 1, 764, "Selva dei Mille Steli"], ["Ren", "anziano", "mietitore", 47, 1, 690, "In una Prova"], ["Aiko", "membro", "negromante", 44, 0, 401, ora - 86400000.0 * 1.2],
+			["Taro", "membro", "lama", 33, 0, 96, ora - 86400000.0 * 4.0]].map(func(v: Array) -> Dictionary: return {"n": v[0], "r": v[1], "cls": v[2], "lvl": v[3], "on": v[4], "o": v[5]}.merged({"z": v[6]} if v[4] == 1 else {"v": v[6]}))
+	c._su_casata({"npc": 7, "c": {"id": 1, "n": "Tre Lanterne", "s": [7, 5, 7, 4], "kd": g.regno, "da": ora, "r": "capo", "g": 4, "on": 1130, "b": "Sabato alle nove, Forgia +8. Portate le zucche.", "tes": 48200, "pr": "tutti", "m": m,
+			"imp": {"l": [{"k": "prove", "n": 5, "v": 3}, {"k": "obelischi", "n": 13, "v": 13}, {"k": "sigillo", "n": 8, "v": 6}], "tutti": 0, "fine": 3.2 * 86400000.0}, "ad": 0}})
+	match f:
+		"casata_gradi": c.finestra.vai_a(1)
+		"casata_stemma":
+			c.finestra._ridisegna = true
+			c.finestra._firma = ""
+			c.finestra.aggiorna()
+		"casata_forziere":
+			c.finestra.chiudi()
+			var l: Array = [{"id": "minerale_ferro", "n": 46}, {"id": "essenza_celeste", "n": 9}, g.inv.inv[0], {"id": "frammento_obelisco", "n": 12}, {"id": "sigillo_fabbro", "n": 3}, {"id": "gemma_giada_1", "n": 2}, {"id": "ginseng_g", "n": 60}]
+			l.resize(24)
+			c.forziere.mostra({"slots": l, "tes": 48200, "puo": 1, "att": 0, "npc": 7, "reg": [{"t": ora - 9e7, "n": "Aiko", "a": "+", "c": "Zucca di Ginseng", "q": 60}, {"t": ora - 4e6, "n": "Vecchia Ume", "a": "+", "c": "Essenza Celeste", "q": 4},
+					{"t": ora - 3e6, "n": "Yumi", "a": "-", "c": "Minerale di Ferro Grezzo", "q": 12}, {"t": ora - 6e5, "n": "Ren", "a": "+", "c": "Spada delle Dune Cantanti", "q": 1, "u": 5}, {"t": ora - 2e5, "n": "Yumi", "a": "+", "c": "tael", "q": 12000}]})
+
+
 ## I primi passi, tutti insieme: in gioco se ne vede uno alla volta, qui si leggono i testi, i tasti e gli emblemi di tutti; l'ultimo con la spunta.
 func _primi_passi() -> void:
 	for i in PrimiPassi.PASSI.size() + 1:
@@ -464,6 +491,7 @@ func _apri(f: String) -> void:
 			fin.apri_chiudi("abilita")
 			fin.abilita.vai_a(2)
 		"passi": _primi_passi()
+		"casata_nuova", "casata", "casata_gradi", "casata_forziere", "casata_stemma": _casata_finta(f)
 		"segreto": _aperta(PaginaSegreti.scheda(Segreti.tutti()[g.io.sg[0]], g, true), 860)
 		"scelto": g._su_segreto({"id": g.io.sg[0]})
 		"tecnica_segreta": _aperta(LibroTecniche.scheda(String(Segreti.tutti()[g.io.sg[0]].tec), 12, g, "1"), 860)

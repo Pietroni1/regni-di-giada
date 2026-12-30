@@ -15,6 +15,8 @@ export { MANO, LAMPI, lampoDi };
 export { ANIME, animePer, animaAscolta, TRAVASO, costoTravaso, SETE } from './anime.js';
 export { SEGRETI, GRADINI, PER_SEGRETO, segretiPer, segretoVale, fondi } from './segreti.js';
 import { NPC_SOCIALE } from './sociale.js';
+import { NPC_CASATA } from './casata.js';
+export { CASATA, RUOLI_CASATA, FIGURE_STEMMA, SCUDI_STEMMA, TINTE_STEMMA, stemmaValido, GRADI_CASATA, gradoCasata, VESSILLO_SELLA, META_GABELLA, FRANGIA_ORO, ONORI, insieme, IMPEGNI, impegniDi, PREMI_IMPEGNI } from './casata.js';
 import { NPC_LUOGHI, MOBS_LUOGHI, BUFFS_LUOGHI } from './luoghi.js';
 export { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, ZONE_MISSIONI, SBLOCCHI } from './missioni.js';
 
@@ -706,7 +708,7 @@ Object.assign(BUFFS, BUFFS_UNICI, BUFFS_LAMPI, BUFFS_SEGRETI);          // BUFFS
 // Prove del Sigillo disponibili dal Custode (la Cripta e la Forgia): id → definizione con stanze, muri, branchi e boss.
 export const PROVE = { cripta: DUNGEON, forgia: FORGIA, giardino: GIARDINO };
 
-Object.assign(NPC_ROLES, NPC_SOCIALE);
+Object.assign(NPC_ROLES, NPC_SOCIALE, NPC_CASATA);          // la Vecchia Ume, che tiene i registri delle casate (shared/casata.js)
 
 // Luoghi del mondo aperto con qualcosa da fare (shared/luoghi.js): fuochi, altare, bracieri, il custode del Tempio.
 Object.assign(NPC_ROLES, NPC_LUOGHI);

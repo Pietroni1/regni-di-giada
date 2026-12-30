@@ -25,6 +25,7 @@ var velocita := 0.0
 var ostile_base := false
 var sella := 0            # livello del destriero su cui è in sella (0 = a piedi)
 var cavallo: Personaggio = null
+var vessillo: Vessillo = null          # in sella, se la casata è abbastanza grande (vessillo.gd)
 var _aff: Afflizioni = null       # effetti visibili addosso (afflizioni.gd)
 var colore_nome := Color(0.95, 0.9, 0.6)     # oggetti a terra: colore della rarità
 var rarita := 0
@@ -65,6 +66,9 @@ func in_sella(livello: int) -> void:
 	if cavallo != null:
 		cavallo.queue_free()
 		cavallo = null
+	if vessillo != null:
+		vessillo.queue_free()
+		vessillo = null
 	corpo.in_sella = livello > 0
 	corpo.transform = Transform3D.IDENTITY
 	if livello > 0:
@@ -74,6 +78,7 @@ func in_sella(livello: int) -> void:
 			_quota_seduta = Destrieri.quota_seduta(corpo)
 			corpo.metti_posa_sella(true)
 			_siedi()
+			rifai_vessillo()
 			if era == 0:
 				(cavallo as Destrieri.Destriero).impenna()
 		else:
@@ -137,6 +142,30 @@ func passo_sella(dt: float, guida := false) -> void:
 		if guida:
 			cavallo.avanza(dt)
 		_siedi()
+		if vessillo != null:
+			_porta_vessillo(dt)
+
+
+## In sella si porta il vessillo della casata, dal grado che dicono i dati. Si richiama quando la casata cambia (casata.gd): le informazioni del proprio personaggio arrivano una volta sola.
+func rifai_vessillo() -> void:
+	if vessillo != null:
+		vessillo.queue_free()
+		vessillo = null
+	var c = info.get("cas")
+	if sella > 0 and cavallo is Destrieri.Destriero and c is Dictionary and int(c.get("g", 1)) >= int(Dati.gioco.CASATA.sella):
+		vessillo = Vessillo.crea(c, "sella")
+		add_child(vessillo)
+		_porta_vessillo(0.0)
+
+
+## Il vessillo sta dietro la sella, da una parte: dalla visuale di chi gioca la schiena resta scoperta. Segue il cavallo, e al galoppo si distende.
+func _porta_vessillo(dt: float) -> void:
+	var d := cavallo as Destrieri.Destriero
+	if d == null:
+		return
+	var t := d.posto()
+	vessillo.transform = Transform3D(Basis.IDENTITY.slerp(t.basis.orthonormalized(), 0.6), t.origin) * Transform3D(Basis(Vector3(0, 0, 1), -0.07) * Basis(Vector3(1, 0, 0), -0.10), Vector3(0.34, -0.10, -0.52))
+	vessillo.corri(velocita / 11.0, dt)
 
 
 static func da_info(i: Dictionary, mio := false) -> Entita:
@@ -165,9 +194,45 @@ static func da_info(i: Dictionary, mio := false) -> Entita:
 
 
 ## La figura di un PNG (abitanti, guardie, maestri, viandanti…) dal suo ruolo.
+## Chi non si veste come gli altri del villaggio: il registro delle casate, la banditrice e i forestieri del mercato (il ruolo, oppure `fo`, chi è). `d` donna, `v` classe e grado delle vesti antiche
+## (oppure `dama`, un abito di completi.py), `t` tinte, `c` capelli [taglio, tinta], `b` barba, `p` cappello di paglia, `k` statura, `asp` altro del volto.
+const SU_MISURA := {
+	"registro": {"d": true, "v": ["negromante", 1], "t": {"stoffa": Color(0.16, 0.13, 0.17), "stoffa2": Color(0.30, 0.09, 0.08), "fascia": Color(0.40, 0.10, 0.08), "bordo": Color(0.46, 0.34, 0.16)}, "c": ["nodo", 8], "k": 0.91, "asp": {"tru": 0, "pel": 2}},
+	"banditore": {"d": true, "dama": "dama_1", "t": {"stoffa": Color(0.52, 0.13, 0.07), "stoffa2": Color(0.13, 0.06, 0.05), "fascia": Color(0.62, 0.42, 0.14)}, "c": ["coda", 3], "k": 1.0, "asp": {"tru": 2}},
+	"sesamo": {"d": true, "v": ["negromante", 0], "t": {"stoffa": Color(0.33, 0.22, 0.10), "stoffa2": Color(0.45, 0.35, 0.20), "fascia": Color(0.52, 0.42, 0.26)}, "c": ["crocchia", 8], "k": 0.88, "asp": {"tru": 0, "pel": 3}},
+	"kin": {"d": false, "v": ["lama", 1], "t": {"regno": Color(0.20, 0.18, 0.16), "stoffa": Color(0.17, 0.14, 0.11), "fascia": Color(0.34, 0.22, 0.12), "piastre": Color(0.27, 0.21, 0.17), "cuoio": Color(0.20, 0.12, 0.07)}, "c": ["corti", 7], "b": 4, "k": 0.97, "asp": {"seg": 2, "pel": 4}},
+	"moneta": {"d": false, "v": ["ombra", 1], "t": {"regno": Color(0.36, 0.10, 0.34), "stoffa": Color(0.22, 0.07, 0.22), "stoffa2": Color(0.40, 0.28, 0.08)}, "c": ["coda", 0], "b": 2, "k": 1.0, "asp": {"seg": 0, "pel": 2}},
+	"vedova": {"d": true, "dama": "dama_0", "t": {"stoffa": Color(0.045, 0.04, 0.06), "fascia": Color(0.10, 0.09, 0.13), "regno": Color(0.42, 0.42, 0.50)}, "c": ["chioma", 0], "k": 1.02, "asp": {"tru": 3, "pel": 1, "occ": 5}},
+	"cieco": {"d": false, "v": ["negromante", 1], "t": {"stoffa": Color(0.24, 0.24, 0.25), "stoffa2": Color(0.11, 0.11, 0.13), "fascia": Color(0.42, 0.40, 0.36)}, "c": ["nodo", 8], "b": 5, "p": true, "k": 0.98, "asp": {"seg": 0, "occ": 5, "pel": 3}},
+	"bottone": {"d": true, "dama": "dama_2", "t": {"stoffa": Color(0.10, 0.22, 0.30), "stoffa2": Color(0.42, 0.34, 0.24), "fascia": Color(0.48, 0.16, 0.20), "piastre": Color(0.36, 0.27, 0.15), "bordo": Color(0.58, 0.44, 0.20)}, "c": ["caschetto", 4], "k": 0.96, "asp": {"tru": 4}},
+}
+
+
+func _su_misura(m: Dictionary) -> Personaggio:
+	var regno := Dati.stoffa_regno(info.get("kd"))
+	var donna: bool = m.d
+	var base := "base_donna" if donna else "base_uomo"
+	var tinte: Dictionary = {"regno": regno}
+	tinte.merge(m.t, true)
+	var veste: Dictionary = {String(m.dama): tinte} if m.has("dama") else Antiche.veste(base, String(m.v[0]), int(m.v[1]), 0, tinte)
+	if m.has("p"):
+		veste["cappello_paglia"] = Antiche.PAGLIA
+	var fig := Personaggio.umano(base, veste, "nude", 1)          # a mani nude: «pugni» ci mette le fasce
+	var asp := _volto_png(String(info.get("fo", info.get("role", ""))), donna, m.has("p"))
+	asp.merge({"cap": m.c[0], "tin": m.c[1], "bar": int(m.get("b", 0)), "seg": 0}, true)
+	asp.merge(m.asp, true)
+	fig.metti_testa(Aspetto.stile(asp), Aspetto.tinta(asp), Color(0.15, 0.15, 0.2), tinte.regno)
+	Aspetto.applica(fig, asp, donna)
+	fig.scale = Vector3.ONE * float(m.k)
+	return fig
+
+
 func _png() -> Personaggio:
 	var regno := Dati.stoffa_regno(info.get("kd"))
 	var ruolo := String(info.get("role", ""))
+	var mia = SU_MISURA.get(String(info.get("fo", ruolo)))
+	if mia is Dictionary:
+		return _su_misura(mia)
 	# chi è, dal vestito: guardie e araldo in ferro, il veterano con quello che gli resta, maestri e custodi con la veste lunga e i teschi alla cintura, gli altri in panno e cuoio
 	var arma: String = {"guardia": "sword", "araldo": "sword", "veterano": "sword", "maestro": "staff", "custode": "staff", "guida": "staff"}.get(ruolo, "fists")
 	var classe := "negromante" if ruolo in ["maestro", "custode", "guida", "erbe"] else "lama"
@@ -294,7 +359,15 @@ func _costruisci() -> void:
 			else:
 				corpo = Personaggio.sagoma(colore, scala, 1.8)
 		"n":
-			if String(info.get("role", "")) in Fuoco.RUOLI:
+			if String(info.get("role", "")) == "vessillo":
+				# lo stendardo che una casata ha piantato per chiamare gli altri (server/casata.js)
+				corpo = Personaggio.new()
+				var v := Vessillo.crea(info.get("cas", {}), "piantato")
+				corpo.add_child(v)
+				corpo.altezza = 4.3
+				if int(info.get("nu", 0)) == 1:
+					v.pianta.call_deferred()
+			elif String(info.get("role", "")) in Fuoco.RUOLI:
 				# un punto di un luogo (fuoco, altare, braciere): non è una persona, ma ci si «parla» allo stesso modo
 				corpo = Personaggio.new()
 				corpo.add_child(Fuoco.punto(info))

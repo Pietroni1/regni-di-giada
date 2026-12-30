@@ -223,8 +223,10 @@ func lanterna(_quale: int) -> Node3D:
 	return Edifici.lanterna(true)
 
 
-## `altarino`, `campana`, `desideri`.
+## `altarino`, `campana`, `desideri`, `zoccolo` (la pietra che tiene lo stendardo di una casata, davanti alla sala grande: vuota finché non ce n'è una; gli stendardi li alza casata.gd).
 func elemento(tipo: String) -> Node3D:
+	if tipo == "zoccolo":
+		return Vessillo.pietra()
 	return Edifici.elemento(tipo, tetto, accento)
 
 

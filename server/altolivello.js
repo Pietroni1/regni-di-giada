@@ -12,7 +12,7 @@
 //
 // Messaggi al client: boss_mondo, boss, boss_premi, onori, imprese, impresa. Dal client: { t: 'alto', a: 'titolo' | 'compra'
 // | 'imprese' | 'onori', ... }. Comandi: /titolo [id]; GM: /boss, /onore, /stagione, /impresa.
-import { MOBS, ITEMS, RARITIES, GEM_TYPES, expToNext, trialScale, BOSS_MONDO, BOSS_IDS, PREMI_BOSS, FURIA, ARENA, NEGOZIO_ONORE, TITOLI, IMPRESE } from '../shared/data.js';
+import { MOBS, ITEMS, RARITIES, GEM_TYPES, expToNext, trialScale, BOSS_MONDO, BOSS_IDS, PREMI_BOSS, FURIA, ARENA, NEGOZIO_ONORE, TITOLI, IMPRESE, ONORI } from '../shared/data.js';
 import { MAPPE } from '../shared/mappe.js';
 import { KINGDOMS } from '../shared/world.js';
 import { settimana, fineSettimana } from '../shared/altolivello.js';
@@ -351,6 +351,7 @@ const metodi = {
     }
     if (top && top.kind === 'player') chi.add(top);
     for (const q of chi) this.premiBoss(q, id, b, d);
+    this.casataFatto([...chi], ONORI.boss, { boss: 1 }, `${d.name} ${d.fem ? 'abbattuta' : 'abbattuto'}`);          // server/casata.js
     const nomi = [...chi].map(q => q.name);
     this.broadcast({ t: 'notice', m: `${d.name} è stat${oa(d)} abbattut${oa(d)}${nomi.length ? ' da ' + (nomi.length > 1 ? nomi.slice(0, -1).join(', ') + ' e ' + nomi[nomi.length - 1] : nomi[0]) : ''}!` });
     this.statoBoss(m);

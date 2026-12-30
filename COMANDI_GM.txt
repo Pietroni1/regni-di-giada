@@ -334,6 +334,9 @@ Tasto N in gioco: contatore dei danni.
 /impresa id       sblocca un'impresa (tasto J per vederle)
 /stagione         stato della stagione dell'arena
 /stagione chiudi  chiude la settimana e assegna i premi
+/casata fonda Tre Lanterne 7 5 7 4     una casata tua (figura, scudo, campo, segno)
+/casata grado 5   · onori 100 · impegno (ne mantiene uno) · membro Nome · stendardo · sciogli
+/c testo          (per tutti) la chat della casata, anche %testo · /aduna pianta lo stendardo
 /cofani           a che punto si è coi tre cofani del Custode Yun
 /cofani pronti 6 8       li trovi da aprire, come dopo sei Prove a +8
 /cofani sigillo 6        un sigillo in più questa settimana

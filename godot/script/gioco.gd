@@ -64,6 +64,7 @@ var cielo: Cielo                    # ora del giorno e tempo che fa (li manda il
 var tenebra: Tenebra                # l'aria del mondo: cielo, luce, nebbia e passata finale secondo ora, zona e tempo
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
+var casata: Casata                 # la propria casata, e gli stendardi dei tre villaggi (casata.gd)
 var cofani: Dictionary = {}        # ultimo messaggio `cofani`: i sigilli della settimana, e quelli dei cofani da aprire
 var marchi_miei: Dictionary = {}       # id del nemico → { n, resto }: i Marchi che ho inciso io (Ombra)
 var ultima_tecnica := ""               # ultima tecnica di rotazione usata (Flusso: ripeterla lo spezza)
@@ -259,6 +260,10 @@ func _fai_pannelli() -> void:
 	sociale.gioco = self
 	hud.radice.add_child(sociale)
 	sociale.aggancia()
+	casata = Casata.new()          # casata.gd
+	casata.gioco = self
+	add_child(casata)
+	casata.aggancia()
 	contatore = Contatore.new()
 	contatore.gioco = self
 	hud.radice.add_child(contatore)
@@ -1883,6 +1888,7 @@ func _azione(az: String) -> void:
 		"imprese": altolivello.apri_imprese()
 		"contatore": contatore.apri_chiudi()
 		"amici": sociale.apri_chiudi("amici")
+		"casata": casata.apri_chiudi()
 		"cavalcatura": Rete.manda({"t": "mount"})
 		"interagisci": _raccogli()
 

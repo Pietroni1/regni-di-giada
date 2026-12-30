@@ -1,6 +1,6 @@
 extends Node3D
 ## Le statue senza server, montate dalle stesse funzioni del gioco, di giorno e di notte, da vicino e da lontano.
-##   tools/banco/scena.sh prova_statue nome [--cosa=re0,re1,re2,re3,dolente,rotta,giurato,leone,leonessa,mano,drago,fenice,tigre,guerriero,guardiano,corvi]
+##   tools/banco/scena.sh prova_statue nome [--cosa=re0,re1,re2,re3,dolente,rotta,giurato,leone,leonessa,mano,drago,fenice,tigre,guerriero,guardiano,corvi,png:registro,png:forestiero:cieco]
 ##         (--cosa=oggetto:albero_storto,oggetto:runica_alta: le forme di modelli/oggetti.glb una per una; --cosa=scena:tombe:3,scena:ossa:1: un oggetto della
 ##         scenografia col suo seme, com'è montato nel mondo; --passo=1 ci mette accanto una sagoma alta un metro e ottanta; --neve=1 innevati)
 ##         [--ora=giorno|notte|tutte, oppure cripta|custode|forgia: l'aria, le luci e la passata finale di quella Prova] [--giri=25,180] (da che parte si guarda, gradi) [--dist=1.0] (1 = figura intera; 0.4 da vicino) [--alza=0.0] [--sopra=0.10] (0.5 = come guarda chi gioca)
@@ -56,6 +56,17 @@ func _fai(chi: String) -> Array:
 	rng.seed = 7
 	var M := {"pietra": Edifici.pietra(Color(0.34, 0.33, 0.37)), "scura": Edifici.pietra(Color(0.2, 0.2, 0.24)), "chiara": Edifici.pietra(Color(0.47, 0.45, 0.48)), "muschio": Edifici.mat(Color(0.2, 0.36, 0.18), 0.95),
 		"lume": Edifici.lume(Vestigia.VIOLA, 3.2, 0.3), "candela": Edifici.lume(Color(1.0, 0.8, 0.5), 3.0, 0.2), "cera": Edifici.mat(Color(0.62, 0.58, 0.5), 0.8)}
+	if chi.begins_with("png:"):          # png:registro, png:forestiero:cieco: chi sta nei villaggi, vestito come nel gioco (entita.gd)
+		var e := Entita.new()
+		e.id = 2
+		e.tipo = "n"
+		e.info = {"role": chi.split(":")[1], "kd": String(_arg.get("regno", "fenice")), "n": chi}
+		if chi.split(":").size() > 2:
+			e.info["fo"] = chi.split(":")[2]
+		var fig := e._png()
+		e.free()
+		g.add_child(fig)
+		return [g, 1.95, 1.2]
 	if ":" in chi:
 		var parti := chi.split(":")
 		if parti[0] == "oggetto":

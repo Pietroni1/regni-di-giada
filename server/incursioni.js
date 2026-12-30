@@ -8,7 +8,7 @@
 //
 // Messaggi al client: { t: 'inc', k: … }: registro (la finestra della firma), zona, raggi, luce, parola, faccia, sguardo, spinta, filo, nomi, legge, batti, gesto, fase, pulisci, bordo, stato, vinta.
 // Le coordinate delle forme sono quelle dell'arena (il client ci aggiunge l'origine). Lo stato generale è il messaggio `boss` di server/altolivello.js.
-import { MOBS, ITEMS, RARITIES, GEM_TYPES, TITOLI, expToNext } from '../shared/data.js';
+import { MOBS, ITEMS, RARITIES, GEM_TYPES, TITOLI, ONORI, expToNext } from '../shared/data.js';
 import { componiPianta, grafoStanze } from '../shared/prove.js';
 import { INCURSIONI, SANGUE, PAROLE, NOMI_PRESI, PREMI_INCURSIONE, LIV_INCURSIONE, MAX_INCURSIONE, RAGGIO_FIRMA, scalaIncursione, dentroForma } from '../shared/incursioni.js';
 import { rollRarity } from './world.js';
@@ -831,6 +831,7 @@ const metodi = {
     this.dici(inst, 'vinta', { id: inc.id, sec, sa: inc.sangue ? 1 : 0 });
     this.instBroadcast(inst, { t: 'notice', m: { omote: 'La ruota si ferma. Le facce tornano a casa, una alla volta.', nanashi: 'Le tavolette si voltano da sole: dietro non c\'è scritto niente.', kotoba: 'La campana si apre in due. Dentro c\'era una parola sola, ed era tua.' }[inc.id] });
     for (const q of this.instMembers(inst)) this.premiIncursione(q, inc.id, sec, inc.sangue);
+    this.casataFatto(this.instMembers(inst), ONORI.esattore, { esattore: 1 }, `il conto con ${I.chi} è chiuso`);          // server/casata.js
     const nomi = this.instMembers(inst).map(q => q.name);
     this.broadcast({ t: 'sys', m: `${nomi.join(', ')} ${nomi.length > 1 ? 'hanno' : 'ha'} chiuso il conto con ${I.chi}${inc.sangue ? ', col sangue,' : ''} in ${mm}:${ss}.` });
     m.removeAt = t + 6000;

@@ -54,9 +54,9 @@ I salvataggi stanno in `data/db.json` (le password sono cifrate con scrypt): per
 ## Tasti
 
 WASD o clic per muoversi, tasto destro trascinato o Q/E per girare la visuale, rotella per lo zoom. **1-0** la barra rapida, **V** la Tecnica Suprema, **Tab** il bersaglio successivo, **R** a cavallo, **Z** raccoglie, **Invio** scrive.
-Le finestre: **I** borsa, **C** personaggio, **K** abilità, **M** mappa, **L** diario, **J** imprese, **F** amici, **N** contatore dei danni, **H** aiuto, **O** impostazioni. Tutti si cambiano da Impostazioni.
+Le finestre: **I** borsa, **C** personaggio, **K** abilità, **M** mappa, **L** diario, **J** imprese, **F** amici, **P** casata, **N** contatore dei danni, **H** aiuto, **O** impostazioni. Tutti si cambiano da Impostazioni.
 
-In chat: `!testo` grida al regno, `#testo` scrive al gruppo, `/s nome testo` sussurra, `/aiuto` elenca il resto. I comandi del Game Master sono in [`COMANDI_GM.txt`](COMANDI_GM.txt); quasi tutti hanno un pulsante nel pannello **G**.
+In chat: `!testo` grida al regno, `#testo` scrive al gruppo, `%testo` alla casata, `/s nome testo` sussurra, `/aiuto` elenca il resto. I comandi del Game Master sono in [`COMANDI_GM.txt`](COMANDI_GM.txt); quasi tutti hanno un pulsante nel pannello **G**.
 
 ## Come si combatte
 
@@ -93,6 +93,7 @@ Pochi tasti: due colpi base (tenendo premuto si ripetono, e portano dal nemico a
 - **Cinque boss del mondo**, a orari annunciati: Colosso Ardente, Madre delle Canne Cantanti, Re del Miraggio Rosso, Colui che Sedeva, il Dormiente del Lago.
 - **Prove del Sigillo** (da 1 a 5, dal Custode Yun): Cripta delle Mille Lanterne dal 20, Forgia del Drago Addormentato dal 35, Giardino della Luna Sommersa dal 45. Dungeon a tempo che salgono di livello con chi li vince, con modificatori e piante che cambiano ogni settimana. Ogni Prova finita in tempo mette un sigillo sui **tre cofani** di Yun, ferro lacca e giada: il lunedì se ne apre uno solo, e chi ha fatto la Prova più alta porta il titolo della settimana.
 - **Incursioni** (da 1 a 10, dal 60): i tre Esattori, e per chi li ha battuti la Firma di Sangue.
+- **La casata**, dal livello 15, dalla Vecchia Ume davanti alla sala grande: un nome e uno stemma in tanti, un forziere in comune, tre impegni a settimana, dieci gradi, e uno stendardo che chiama gli altri dove sei. Il vessillo si porta in sella, e gli stendardi delle casate più grandi stanno davanti alla sala.
 - **Arena del Loto Cremisi**, a stagioni settimanali, e combattimento fra regni fuori dalle mura.
 - **Destrieri** dal livello 10, che crescono combattendo in sella; **fabbro** fino a +15; gemme, bonus casuali, pezzi unici; imprese e titoli; scambio, deposito, amici.
 

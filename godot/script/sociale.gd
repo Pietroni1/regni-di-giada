@@ -249,7 +249,7 @@ func _su_amici(m: Dictionary) -> void:
 
 # ------------------------------------------------------------------ nomi in chat e menu del nome
 func riga_chat(m: Dictionary) -> void:
-	var canali := {"say": Color(0.95, 0.95, 0.9), "shout": Color(1.0, 0.7, 0.4), "party": Color(0.5, 0.8, 1.0), "wh": Color(0.9, 0.6, 0.95)}
+	var canali := {"say": Color(0.95, 0.95, 0.9), "shout": Color(1.0, 0.7, 0.4), "party": Color(0.5, 0.8, 1.0), "wh": Color(0.9, 0.6, 0.95), "casa": Casata.COLORE}
 	var colore: Color = canali.get(String(m.get("ch", "say")), Color.WHITE)
 	var nome := String(m.get("n", "?"))
 	var testo := _con_oggetti(String(m.get("m", "")).replace("[", "[lb]"))
@@ -260,6 +260,8 @@ func riga_chat(m: Dictionary) -> void:
 		else:
 			riga = "[url=%s]%s[/url] ti sussurra: %s" % [nome, nome, testo]
 			ultimo_sussurro = nome
+	elif String(m.get("ch", "")) == "casa" and nome == "":          # è successo qualcosa alla casata
+		riga = testo
 	else:
 		riga = "[url=%s]%s[/url]: %s" % [nome, nome, testo]
 	gioco.hud.chat.append_text("[color=#%s]%s[/color]\n" % [colore.to_html(false), riga])
@@ -346,6 +348,8 @@ func _menu_per(nome: String, amico: bool, pos: Vector2) -> void:
 		menu_nome.add_item("Togli dagli amici", 4)
 	else:
 		menu_nome.add_item("Aggiungi agli amici", 5)
+	if gioco.casata != null and gioco.casata.posso("invita"):
+		menu_nome.add_item("Invita nella casata", 6)
 	menu_nome.position = Vector2i(get_viewport().get_final_transform() * pos) if not get_viewport().gui_embed_subwindows else Vector2i(pos)
 	menu_nome.popup()
 
@@ -360,6 +364,7 @@ func _su_menu_nome(id: int) -> void:
 		3: Rete.manda({"t": "scambio", "a": "chiedi", "n": _nome_scelto})
 		4: Rete.manda({"t": "amico", "a": "rimuovi", "n": _nome_scelto})
 		5: Rete.manda({"t": "amico", "a": "aggiungi", "n": _nome_scelto})
+		6: gioco.casata.manda({"a": "invita", "n": _nome_scelto})
 
 
 # ------------------------------------------------------------------ copione di prova (principale.gd, comando «sociale»)

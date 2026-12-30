@@ -126,6 +126,8 @@ func che_fa_il_destro(i: int) -> String:
 	if s == null:
 		return ""
 	var altrove: String = gioco.sociale.verbo_inventario() if gioco.sociale != null else ""
+	if gioco.casata != null and gioco.casata.forziere != null and gioco.casata.forziere.visible:
+		altrove = "mettilo nel forziere"
 	if altrove != "":
 		return "Clic destro: " + altrove
 	if negozio.visible:
@@ -141,6 +143,9 @@ func che_fa_il_destro(i: int) -> String:
 
 ## Quello che si trascina cade su una casella della borsa o dell'equipaggiamento.
 func rilascia(d: Dictionary, su: Casella) -> void:
+	if String(d.get("da", "")) == "cas":                  # dal forziere della casata
+		gioco.casata.da_altrove(d, su)
+		return
 	if d.has("da"):                                       # arriva dal deposito o da uno scambio
 		gioco.sociale.da_altrove(d, su)
 		return
@@ -186,6 +191,8 @@ func destro_borsa(i: int) -> void:
 	if s == null:
 		return
 	scelta = -1
+	if gioco.casata != null and gioco.casata.destro_inventario(i):      # col forziere della casata aperto l'oggetto va lì
+		return
 	if gioco.sociale.destro_inventario(i):                  # con uno scambio o il deposito aperti l'oggetto va lì
 		return
 	if negozio.visible and negozio.png != 0:
