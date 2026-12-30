@@ -10,6 +10,8 @@ extends Node3D
 ## muto · lampo catena (dopo «scontro»: il lampo della Via acceso; il totale di chi cade a catena). Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
 ## imprese onori · diario missione · amici scambio deposito tasti quantita · mappa.
 ## `--anima=chiodo`: l'arma impugnata è leggendaria, con quell'anima (e la Via che ci vuole); finestre in più: arma tecnica (le loro schede, aperte) nome (l'annuncio) travaso.
+## `--segreti=un_ago,crepa` quelli già scelti (`--lvl=32` il livello: chi è sotto un gradino lo vede chiuso); finestre in più: segreti (la loro pagina), segreto (la scheda del primo), scelto (l'annuncio),
+## tecnica_segreta (la scheda di una tecnica che il primo cambia).
 ## In fondo a ogni prova: il copione può aggiungere `--topo=x,y` (il puntatore sopra un punto: descrizioni e tasti accesi).
 
 class GiocoFinto:
@@ -131,6 +133,7 @@ func _monta(stati: String, mostra: String) -> void:
 	g.cam.position = g.me.position + Vector3(0, 4.2, 9.5)
 	g.cam.look_at(g.me.position + Vector3(0, 1.4, 0))
 	g.io = _io()
+	Segreti.aggiorna(g.io, g.classe)
 	g.inv = _borsa()
 	g.hud.presenta()
 
@@ -181,6 +184,9 @@ func _figura(info: Dictionary, x: float, z: float, mio := false) -> Entita:
 
 func _io() -> Dictionary:
 	var via: String = String(_anima().get("via", {"lama": "fulmine", "ombra": "pugnali", "mietitore": "messe", "negromante": "ossario"}[g.classe]))
+	var sg := Array(String(_arg.get("segreti", "")).split(",", false))
+	if not sg.is_empty() and Segreti.tutti()[sg[0]].has("via"):
+		via = String(Segreti.tutti()[sg[0]].via)
 	var rt: String = {"lama": "ira", "ombra": "energia", "mietitore": "chi", "negromante": "mana"}[g.classe]
 	var tecniche := {}
 	var qb: Array = []
@@ -200,7 +206,7 @@ func _io() -> Dictionary:
 	qb.append({"k": "i", "id": "ginseng_g"})
 	qb.append({"k": "i", "id": "loto_g"} if g.classe == "negromante" else null)
 	var ora := g.ora()
-	return {"lvl": 48, "exp": 341250, "need": 912400, "hp": 2890, "mhp": 3445, "res": 62 if rt != "mana" else 1240, "rmax": 100 if rt != "mana" else 1900, "rt": rt, "pts": 3, "sl": 4, "su": 60,
+	return {"sg": sg, "lvl": int(_arg.get("lvl", 48)), "exp": 341250, "need": 912400, "hp": 2890, "mhp": 3445, "res": 62 if rt != "mana" else 1240, "rmax": 100 if rt != "mana" else 1900, "rt": rt, "pts": 3, "sl": 4, "su": 60,
 			"sums": 9000, "_su_t": ora, "_se_t": ora, "_t": ora, "se": 0, "shield": 0, "atk": 812, "matk": 94, "def": 368, "crit": 18.4, "ev": 6.2, "haste": 12, "dmgPct": 14, "spd": 6.4, "range": 2.6,
 			"sp": 3, "kp": 2, "st": {"vit": 38, "str": 96, "dex": 21, "int": 6}, "via": via, "sk": tecniche, "tael": 128450, "qb": qb,
 			"buffs": [{"b": {"lama": "grido_guerra", "ombra": "velo_ombra", "mietitore": "ali_corvo", "negromante": "aura_anime"}[g.classe], "ms": 1e11}, {"b": "ben_riposato", "ms": 754000}, {"b": "favore_santuario", "ms": 1310000}],
@@ -419,6 +425,12 @@ func _apri(f: String) -> void:
 		"arma_muta": _aperta(Oggetti.scheda(g.inv.inv[0], "Clic destro: indossa"), 860)
 		"tecnica": _aperta(LibroTecniche.scheda(String(_anima().tec), 12, g, "4"), 860)
 		"nome": g._annuncia_arma(_anima())
+		"segreti":
+			fin.apri_chiudi("abilita")
+			fin.abilita.vai_a(2)
+		"segreto": _aperta(PaginaSegreti.scheda(Segreti.tutti()[g.io.sg[0]], g, true), 860)
+		"scelto": g._su_segreto({"id": g.io.sg[0]})
+		"tecnica_segreta": _aperta(LibroTecniche.scheda(String(Segreti.tutti()[g.io.sg[0]].tec), 12, g, "1"), 860)
 		"travaso":
 			tratta.call("smith", {"npc": 0})
 			fin.scelta = 0

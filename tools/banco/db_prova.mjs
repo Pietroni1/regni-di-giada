@@ -1,5 +1,7 @@
 // Database di prova: account «admin» (password prova1) con un personaggio per classe.
 // Uso: node tools/banco/db_prova.mjs uscita.json [--livello 48] [--gradi]   (--gradi: ognuno con l'equipaggiamento di un grado diverso)
+// --nuovi: in più l'account «novizio» (password prova1) con uno appena nato per classe, Nuovolama Nuovombra Nuovomiete Nuovonecro: per provare i primi passi
+//          (con SRV_ENV="GM_ACCOUNTS=admin,novizio" può usare anche lui i comandi)
 import fs from 'node:fs';
 import path from 'node:path';
 import { DB } from '../../server/db.js';
@@ -30,6 +32,10 @@ for (const [nome, cls, regno, sesso, grado, up, r] of CHI) {
   }
   if (opz('veri', false)) vissuto(c, wt0(c), up, r);
   db.createChar('admin', c);
+}
+if (opz('nuovi', false)) {
+  db.createAccount('novizio', 'prova1');
+  for (const [nome, cls, sesso] of [['Nuovolama', 'lama', 'm'], ['Nuovombra', 'ombra', 'f'], ['Nuovomiete', 'mietitore', 'm'], ['Nuovonecro', 'negromante', 'f']]) db.createChar('novizio', newCharacter(nome, cls, 'fenice', sesso));
 }
 
 function wt0(c) { return ITEMS[c.equip.weapon.id].wt; }

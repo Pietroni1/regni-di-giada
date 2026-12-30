@@ -4,6 +4,7 @@
 # Senza database usa quello di prova: account `admin` (GM), password `prova1`, personaggi Kaede (Lama), Ombrina (Ombra),
 # Falco (Mietitore), Ossana (Negromante) di livello 48.
 #   DB_ARG=--veri      personaggi come dopo settimane di gioco: Via, tecniche, quattro pezzi potenziati, destriero, borsa mezza piena
+#   DB_ARG=--nuovi     anche quattro appena nati, sull'account novizio (vedi db_prova.mjs)
 #   PASSO=1            orologio a passo: il server avanza solo quando il client ha disegnato un fotogramma (filmati e foto in combattimento). PASSO=1 anche a gioco.sh
 #   SRV_ENV="SIM_VELOCITA=0.2" SRV_NODE="--import ./tools/sim/orologio.mjs"   orologio rallentato, o accelerato
 RADICE="$(cd "$(dirname "$0")/../.." && pwd)"; BANCO="${BANCO:-/tmp/regni-banco}"; mkdir -p "$BANCO/registri"

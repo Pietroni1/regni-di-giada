@@ -57,7 +57,7 @@ export const CATENA = [
     premio: { exp: 0.6, equip: [{ slot: 'weapon', liv: 5, r: 1 }] } },
   { id: 'c05', titolo: 'Il sentiero delle Vie', liv: 5, da: 'armi', a: 'maestro',
     testo: "«Le armi non bastano: ogni guerriero cammina su una Via. Torna dall'Eremita: apri la finestra Abilità ({abilita}) e scegli la tua.»",
-    fine: "«La scelta è fatta, e non si torna indietro. Qui si dice che le parole hanno un'anima: questa è l'unica promessa che nessuno ti può comprare. Tienila stretta.»",
+    fine: "«Hai scelto. Se un giorno ci ripensi torna da me: sui passi si può tornare, sulle parole no. Qui si dice che hanno un'anima, e questa è l'unica promessa che nessuno ti può comprare. Tienila stretta.»",
     ob: [{ tipo: 'via', testo: 'Scegli la tua Via (finestra Abilità, {abilita})' }],
     premio: { exp: 0.5, oggetti: [['ginseng_p', 10], ['loto_p', 5]] } },
   { id: 'c06', titolo: 'Il Lupo Anziano', liv: 5, da: 'maestro', a: 'guardia',

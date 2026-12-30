@@ -211,7 +211,7 @@ func _draw() -> void:
 	tec.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
 	for i in range(mini(_tecniche, tec.size())):
 		var id := String(tec[i][0])
-		var nome := "Attacco base" if id == "auto" else "Chi scoppia cadendo" if id == "scoppio" else String(Dati.gioco.ANIME.get(id.trim_prefix("anima_"), {}).get("nome", id)) if id.begins_with("anima_") else String(Dati.SKILLS.get(id, Dati.BUFFS.get(id, {})).get("name", id))
+		var nome := "Attacco base" if id == "auto" else "Chi scoppia cadendo" if id == "scoppio" else String(Dati.gioco.ANIME.get(id.trim_prefix("anima_"), {}).get("nome", id)) if id.begins_with("anima_") else String(Segreti.tutti().get(id.trim_prefix("segreto_"), {}).get("nome", id)) if id.begins_with("segreto_") else String(Dati.SKILLS.get(id, Dati.BUFFS.get(id, {})).get("name", id))
 		var quota := float(tec[i][1]) / float(mio.tot)
 		draw_rect(Rect2(d - 136.0, y + 5.5, 86.0, 5.0), Color(0.03, 0.04, 0.10, 0.75))
 		draw_rect(Rect2(d - 136.0, y + 5.5, 86.0 * quota, 5.0), Color(Stile.ORO, 0.95))

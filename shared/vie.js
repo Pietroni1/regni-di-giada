@@ -46,7 +46,7 @@ export const VIE = {
     cls: 'ombra', name: "Via dell'Arco", role: 'Danni a distanza',
     desc: "Le tue frecce restano piantate: nei nemici, e per terra. Il Richiamo le strappa via tutte insieme e le fa tornare da te, trapassando chiunque trovino sulla strada. Da lontano (più di 8 metri) fai il 12% in più. Richiede un arco.",
     gioca: 'Pianta frecce, mettiti dalla parte giusta, richiamale: più ne tornano, prima riparti con l\'Ala di Vento.',
-    passive: {}, maestria: { distanza: { m: 8, pct: 12 } },
+    passive: {}, maestria: { distanza: { m: 8, pct: 12, grossi: 12 } },          // grossi: la stessa cosa contro élite e boss
     pts: { name: 'Frecce nel bersaglio', glyph: '矢', forma: 'freccia', spiega: 'Restano piantate, fino a cinque per nemico. Il Richiamo le strappa via tutte insieme, dai nemici e da terra: +60% per freccia a chi le ha addosso.' },
     segni: { tipo: 'frecce', name: 'Frecce', max: 5, dur: 20 },
     // richiamo: fin dove arriva, quanto vale ogni freccia piantata, con che parte del colpo trapassa chi sta in mezzo, larghezza della strada
@@ -60,7 +60,7 @@ export const VIE = {
     gioca: 'Fatti trascinare dalla falce, stringi il branco, poi un giro solo.',
     passive: {}, maestria: {},
     pts: { name: 'Teschi', glyph: '●', forma: 'mietitore', spiega: 'Li raccolgono i colpi base; la Decapitazione li spende. Se prende una testa te ne ridà tre, con tutto il Sangue: puoi rifarla subito.' },
-    motore: { maturo: 30, giro: 6, quanti: 6, tornaPts: 3, grossi: 60 },          // grossi: +% della Decapitazione su élite e boss maturi, che non muoiono sul colpo; ogni testa ridà pronto il Balzo del Corvo
+    motore: { maturo: 30, maturoGrossi: 30, giro: 6, quanti: 6, tornaPts: 3, grossi: 60 },          // maturoGrossi: la stessa soglia per élite e boss · grossi: +% della Decapitazione su élite e boss maturi, che non muoiono sul colpo; ogni testa ridà pronto il Balzo del Corvo
   },
   salasso: {
     cls: 'mietitore', name: 'Via del Salasso', role: 'Danni e tenuta',

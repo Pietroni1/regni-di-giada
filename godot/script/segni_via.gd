@@ -173,11 +173,19 @@ class Maturo:
 
 
 ## Da chiamare ogni tanto: accende il collo ai nemici vicini sotto `soglia` (% di vita), lo spegne agli altri. soglia 0 = nessuno.
-static func maturi(ents: Dictionary, me: Entita, soglia: float) -> void:
+## `grossi`: la soglia per élite e boss (di suo è la stessa: shared/segreti.js, Occhio del Boia). Chi sta in un Covone Grande è maturo prima.
+static func maturi(ents: Dictionary, me: Entita, soglia_di_tutti: float, grossi := 0.0) -> void:
 	for q in ents.values():
 		var e := q as Entita
 		if e == null or not is_instance_valid(e) or e.tipo != "m":
 			continue
+		var soglia := soglia_di_tutti
+		if soglia > 0.0:
+			if e.info.has("po"):                 # ha la Postura: élite, boss, fantocci
+				soglia = maxf(soglia, grossi)
+			var nel: Array = e.get_meta("covone", [])
+			if not nel.is_empty() and Gesti.ora() < int(nel[1]):
+				soglia = maxf(soglia, float(nel[0]))
 		var c := e.get_node_or_null("maturo")
 		var si: bool = soglia > 0.0 and not e.morto and e.hp > 0.0 and e.hp / maxf(1.0, e.mhp) * 100.0 <= soglia and e.global_position.distance_to(me.global_position) < 34.0 \
 				and not Dati.MOBS.get(String(e.info.get("ty", "")), {}).get("stone", false)

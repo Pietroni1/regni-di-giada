@@ -278,7 +278,7 @@ func _fai_luci() -> void:
 
 
 func _ascolta() -> void:
-	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "aspetta", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc"]:
+	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "aspetta", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc", "segreto"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
 
 
@@ -342,6 +342,7 @@ func entra(m: Dictionary) -> void:
 	yaw = atan2(me.x - float(c.x), me.z - float(c.z))
 	me.r = yaw + PI
 	hud.presenta()
+	hud.passi.comincia(m)
 	hud.riga_chat(Tasti.sostituisci("Benvenut" + ("a" if String(m.get("sx", "m")) == "f" else "o") + " nei Regni di Giada. {avanti}{sinistra}{indietro}{destra} per muoverti, tasto destro per girare la visuale, {bersaglio} per il bersaglio, {barra_1}-{barra_10} per le tecniche, {amici} per gli amici."), Hud.ORO)
 	if gm:
 		hud.riga_chat(Tasti.sostituisci("Sei Game Master: {prova_tutto} apre «Prova tutto», con ogni luogo, boss, Prova e regola a portata di clic."), Hud.ORO)
@@ -367,6 +368,7 @@ func nome_zona() -> String:
 # ------------------------------------------------------------------ messaggi dal server
 func _su_me(m: Dictionary) -> void:
 	io = m
+	Segreti.aggiorna(io, classe)          # le tecniche come le usa chi gioca
 	io["_t"] = ora()
 	io["_su_t"] = io["_t"]
 	io["_se_t"] = io["_t"]
@@ -702,7 +704,7 @@ func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
 				fra += fx.tiro(s, d, come == 3, fra)
 		else:
 			var sk := String(m.get("sk", ""))
-			if sk.begins_with("anima_"):                 # il potere di un'arma leggendaria: il server lo dice quando arriva davvero (anime.gd l'ha già fatto volare)
+			if sk.begins_with("anima_") or sk.begins_with("segreto_"):          # il potere di un'arma leggendaria, o un Segreto: il server lo dice quando arriva davvero (anime.gd l'ha già fatto volare)
 				_scagliato(d, s.position, 2.4)
 			elif sk == "scoppio":                          # chi è caduto carico è scoppiato: il colpo aspetta il suo scoppio, detto un istante prima
 				fra = s.scoppio_fra if Gesti.ora() - s.scoppio_quando < 80 else 0.0
@@ -729,6 +731,9 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 	if d != null:
 		dove = _sopra(d)
 	var v := int(m.get("v", 0))
+	if m.has("sa"):                         # un Segreto si è messo in mezzo: uno scheletro, un'ombra (segreti.gd lo fa vedere)
+		hud.numero(dove, {"posto_tuo": "al posto tuo", "non_cero": "non c'eri"}.get(String(m.sa), "salvo"), Color(0.62, 1.0, 0.86), 1.1, "salvo%d" % id)
+		return
 	if int(m.get("miss", 0)) == 1:
 		hud.numero(dove, "immagine" if m.has("im") else "schivato", Color(0.78, 0.64, 1.0) if m.has("im") else Color(0.8, 0.8, 0.8), 0.8, "schivato%d" % id)
 		if m.has("im") and d != null:
@@ -738,7 +743,8 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 	var critico := int(m.get("c", 0)) == 1
 	var veleno := int(m.get("dot", 0)) == 1
 	var mio := s == me
-	var anima := String(m.get("sk", "")).begins_with("anima_")          # il potere di un'arma leggendaria
+	var segreto := String(m.get("sk", "")).begins_with("segreto_")       # quello che fa un Segreto della Via
+	var anima := segreto or String(m.get("sk", "")).begins_with("anima_")          # o il potere di un'arma leggendaria
 	var scoppiato := String(m.get("sk", "")) == "scoppio"               # non è il ferro: è chi gli è caduto accanto, carico
 	var colore := Color(1.0, 0.95, 0.8) if mio else Color(0.85, 0.85, 0.85)
 	if d == me:
@@ -750,7 +756,7 @@ func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
 	elif int(m.get("ve", 0)) == 1:          # sotto il velo di una Lanterna: il colpo entra a metà, e si vede
 		colore = Color(0.72, 0.62, 1.0)
 	elif anima and mio and d != me:
-		colore = IconeOggetti.colore_rarita(4).lerp(Color.WHITE, 0.45 if critico else 0.15)          # i colpi dell'arma leggendaria hanno il suo colore
+		colore = (Color(0.45, 0.95, 0.80) if segreto else IconeOggetti.colore_rarita(4)).lerp(Color.WHITE, 0.45 if critico else 0.15)          # i colpi dell'arma leggendaria hanno il suo colore; quelli dei Segreti, la giada
 	if d == me and v == 0 and int(m.get("ab", 0)) > 0:
 		hud.numero(dove, "assorbito", Color(0.6, 0.95, 0.8), 0.8, "assorbito")
 	elif mio or d == me or v > 0:
@@ -883,6 +889,10 @@ func _su_fx(m: Dictionary) -> void:
 			var sk: Dictionary = Dati.SKILLS.get(String(m.get("sk", "")), {})
 			if sk.is_empty():
 				return
+			if m.has("ra") or m.has("on"):             # un Segreto l'ha allargata, o le ha dato un'ondata in più
+				sk = sk.duplicate()
+				sk["radius"] = float(m.get("ra", sk.get("radius", 3.0)))
+				sk["waves"] = int(m.get("on", sk.get("waves", 1)))
 			if d != null and d != s:
 				s.guarda(d)
 			var aspetta := 0.0
@@ -918,6 +928,8 @@ func _su_fx(m: Dictionary) -> void:
 			if m.has("la"):                                   # presa col lampo acceso: le ali partono col colpo
 				AliLampo.parte(fx, s, d, mano.via_di(s), lotta.segno_di(String(sk.id), s))
 				lotta.lampo_preso(s)
+			if s == me and int(m.get("ally", 0)) != 1:
+				hud.passi.usata(sk)
 			if s == me and sk.has("ruolo"):
 				ultima_tecnica = String(sk.id)
 			if s == me:
@@ -962,6 +974,8 @@ func _su_fx(m: Dictionary) -> void:
 					lotta.servi(s, (m.su as Array).size())
 		"anima":
 			Anime.succede(fx, m)          # il potere di un'arma leggendaria (anime.gd)
+		"segreto":
+			Segreti.succede(fx, m)        # quello che un Segreto della Via ha di suo da mostrare (segreti.gd)
 		"scoppio":
 			# chi è caduto carico scoppia: un istante dopo essere caduto, e i colpi che ne vengono lo aspettano (_su_colpo)
 			if s != null:
@@ -1344,6 +1358,14 @@ func _annuncia_arma(a: Dictionary, sennò := "") -> void:
 	Suoni.addosso("bottino_grado4", 0.0, 0.9)
 
 
+## Si è scelto un Segreto della Via: il suo nome in grande, e sotto la frase del Maestro.
+func _su_segreto(m: Dictionary) -> void:
+	var s: Dictionary = Segreti.tutti().get(String(m.get("id", "")), {})
+	if not s.is_empty():
+		hud.momenti.zona(String(s.nome), "«%s»" % s.detto)
+		Suoni.addosso("stelle", -4.0, 0.85)
+
+
 ## Effetti che ho messo io su un bersaglio (il server li comunica con `dot`): servono per i riquadri e le targhette.
 func _su_dot(m: Dictionary) -> void:
 	_segna_effetto(int(m.d), String(m.s), float(m.get("ms", 0)))
@@ -1695,7 +1717,7 @@ func usa_suprema() -> void:
 
 
 func usa_tecnica(sid: String) -> void:
-	var sk: Dictionary = Dati.SKILLS.get(sid, {})
+	var sk := Segreti.tecnica(sid)
 	if sk.is_empty() or me == null or int(io.get("dead", 0)) == 1:
 		return
 	if int(io.get("mounted", 0)) == 1 and not sk.get("mount", false):
@@ -1949,7 +1971,7 @@ func _segui_intento(t: float) -> Vector2:
 			_colpisci()
 		return Vector2.ZERO
 	if intento.tipo == "tecnica":
-		var sk: Dictionary = Dati.SKILLS.get(String(intento.sid), {})
+		var sk := Segreti.tecnica(String(intento.sid))
 		if d > portata(sk) - 0.25:
 			return _verso(e.x, e.z, 0.0)
 		var sid := String(intento.sid)
@@ -1972,7 +1994,7 @@ func _voglia_in_corsa(t: float) -> void:
 	if t > float(voglia.fino) or e == null or not ostile(e):
 		voglia = {}
 		return
-	if Vector2(e.x - me.x, e.z - me.z).length() - e.raggio <= portata(Dati.SKILLS[String(voglia.sid)], e) - 0.25:
+	if Vector2(e.x - me.x, e.z - me.z).length() - e.raggio <= portata(Segreti.tecnica(String(voglia.sid)), e) - 0.25:
 		var sid := String(voglia.sid)
 		voglia = {}
 		bersaglio = e
@@ -2030,10 +2052,10 @@ func _process(dt: float) -> void:
 		if classe == "mietitore":            # Via della Messe: chi è maturo si vede
 			var soglia := 0.0
 			if String(io.get("via", "")) == "messe":
-				soglia = float(Dati.VIE.messe.motore.maturo)
+				soglia = float(Segreti.motore("messe").maturo)
 				if io.get("buffs", []).any(func(b) -> bool: return String(b.b) == "luna_rossa"):
 					soglia = float(Dati.BUFFS.luna_rossa.risveglio.maturo)
-			SegniVia.maturi(ents, me, soglia)
+			SegniVia.maturi(ents, me, soglia, float(Segreti.motore("messe").maturoGrossi) if soglia > 0.0 else 0.0)
 	var t := ora()
 	if not coda.is_empty() and t >= float(coda.quando):
 		var in_coda := String(coda.sid)

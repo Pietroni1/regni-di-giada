@@ -4,7 +4,7 @@
 // un salvataggio che non riesce, la finestra del server chiusa, due server sulla stessa porta.
 // In ogni giro si contano oggetti e tael nel database: non se ne deve perdere né raddoppiare nessuno.
 // Avvia da sé un server con un database temporaneo.
-// Uso: node tools/prove/ingresso.mjs [porta] [--solo oggetti,ricariche,combattimento,sella,prova,gruppo,scambio,doppio,muto,caso,nomi,salvataggio,chiusura,riserva]
+// Uso: node tools/prove/ingresso.mjs [porta] [--solo oggetti,passi,ricariche,combattimento,sella,prova,gruppo,scambio,doppio,muto,caso,nomi,salvataggio,chiusura,riserva]
 import { spawn, execFileSync } from 'node:child_process';
 import net from 'node:net';
 import fs from 'node:fs';
@@ -150,6 +150,16 @@ await fa('oggetti', 'Avanti e indietro: oggetti, tael, barra, stato', async () =
   a.arrivati = []; for (const m of [{ t: 'scelta' }, { t: 'play', id: A2 }, { t: 'scelta' }, { t: 'play', id: A1 }, { t: 'scelta' }]) a.manda(m);
   await attesa(500);
   verifica('esci-entra-esci in un istante: tre elenchi, due entrate', a.arrivati.filter((m) => m.t === 'chars').length === 3 && a.arrivati.filter((m) => m.t === 'enter').length === 2);
+});
+
+await fa('passi', 'I primi passi di chi è nuovo', async () => {
+  const e = await a.entra(A2);
+  verifica('chi è appena nato li ha tutti da fare', e.pas === 0, String(e.pas));
+  for (const n of [3, 'boh', null, 1, 1e9]) a.manda({ t: 'passi', n });
+  await attesa(150); await a.scelta();
+  const poi = await a.entra(A2);
+  verifica('rientrando si riprende da dove si era, e i numeri strani non fanno danni', (poi.pas & 3) === 3 && poi.pas < 1024, String(poi.pas));
+  await a.scelta();
 });
 
 await fa('ricariche', 'Le ricariche non ripartono da zero', async () => {

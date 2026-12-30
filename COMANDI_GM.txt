@@ -34,6 +34,9 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /anima            le armi leggendarie della tua classe, e che tecnica cambia ognuna
 /anima luna       te la mette in mano (cambia anche la Via, se serve); /anima nessuna la toglie
 /anima borsa      due armi leggendarie nella borsa, per provare il travaso dal fabbro
+/segreto          i Segreti della Via della tua classe (dal livello 20: finestra Abilità, K)
+/segreto un_ago   te lo dà (cambia anche Via e livello, se serve); /segreto nessuno li toglie
+/segreto tutti duelli   uno per gradino: branchi, duelli, difesa, mossa
 /ricarica         tutte le tecniche pronte subito, risorsa piena
 /sgombra          via tutti quelli chiamati con /spawn, fantocci compresi
 /incursione omote   si combatte subito contro un Esattore: omote, nanashi, kotoba (col gruppo che hai vicino)

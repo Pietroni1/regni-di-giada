@@ -27,7 +27,7 @@ const { ROTAZIONI } = await prendi(QUI, 'tools/sim/rotazioni.mjs'), { occhiDi, B
 let adesso = Date.now(), sorte = seme; Date.now = () => adesso; Math.random = () => { sorte = (sorte * 1103515245 + 12345) % 2147483648; return sorte / 2147483648; };
 const veraSveglia = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => (new Error().stack.includes('mano.js') ? 0 : veraSveglia(f, ms, ...a));
 const mondo = new World(new DB(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rdg-otto-')), 'f.json')), { port: 0, rates: { exp: 0, drop: 0, tael: 0 }, gmAccounts: [], pvp: false, pvpMinLevel: 10 });
-for (const e of [...mondo.ents.values()]) if (e.kind === 'mob') mondo.remove(e); mondo.spawners.length = 0; mondo.tickBranchi = () => {};
+for (const e of [...mondo.ents.values()]) if (e.kind === 'mob') mondo.remove(e); mondo.spawners.length = 0; mondo.tickBranchi = mondo.tickBossMondo = () => {};
 const X = -228, Z = -228, LIV = 52, vede = occhiDi(mondo, SKILLS, (p) => p.ch.equip.weapon.an || '');
 let n = 0; const danni = {}; let fase = 'branchi'; const fx = mondo.fx.bind(mondo);
 mondo.fx = (e, m) => { const c = mondo.ents.get(m.s); if (m.k === 'hit' && c && c.via) { const k = fase + ' ' + c.via; danni[k] = (danni[k] || 0) + m.v; } return fx(e, m); };

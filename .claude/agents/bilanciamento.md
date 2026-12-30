@@ -23,8 +23,8 @@ I **numeri** in `shared/` (moltiplicatori, costi, vita, premi) e gli strumenti d
 - `npm run sim -- --velocita 4 [--livello 15|30] [--bersagli 5] [--vie …]` · `npm run farming -- --minuti 3 --velocita 3 --zone …`
   · `npm run prova -- --prova giardino --sigillo 5 --livello 48` · `node tools/sim/boss.mjs --boss id --vie … --porte …`.
 - **In gruppo**: `node tools/sim/otto.mjs [--armi] [--radice DIR]`, otto insieme, una per Via: da soli e in otto i rapporti fra le Vie cambiano molto (gli scoppi a catena, le Fauci).
-- **In dieci secondi**: `node tools/sim/veloce.mjs` (tutte le Vie, un boss e branchi) e `node tools/sim/confronta.mjs mani|armi` (chi gioca bene, così così e male: `note/mano.md`; ogni arma leggendaria contro la stessa muta:
-  `note/anime.md`). A mano buona si resta entro il 10% di prima, a mano scarsa nettamente sotto; un'arma leggendaria vale da 0 a +15%.
+- **In dieci secondi**: `node tools/sim/veloce.mjs` (tutte le Vie, un boss e branchi) e `node tools/sim/confronta.mjs mani|armi|segreti` (chi gioca bene, così così e male: `note/mano.md`; ogni arma leggendaria contro la stessa muta:
+  `note/anime.md`; ogni Segreto contro nessuno: `note/segreti.md`; `--forza 3` per quello che serve quando si è colpiti). A mano buona si resta entro il 10% di prima, a mano scarsa nettamente sotto; un'arma leggendaria vale da 0 a +15%, un Segreto dal 3 al 9% nel suo campo.
 - Prima si misura com'è adesso, con lo stesso comando e lo stesso carico; poi si cambia **un numero alla volta**; poi si rimisura.
 - Una prova sola è rumore: se la differenza è piccola ripeti (`--ripeti 2`) o dillo. A macchina carica i numeri scendono tutti.
 

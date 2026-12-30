@@ -52,6 +52,7 @@ var menu: MenuRapido
 var momenti: Momenti
 var riq_invito: Control
 var finestre: Finestre
+var passi: PrimiPassi                        # per chi comincia da zero
 var _zona := ""                              # dove si è
 var _zona_nuova := ""
 var _zona_t := 0.0
@@ -89,6 +90,7 @@ func _ready() -> void:
 	scrivi.text_submitted.connect(_manda_chat)
 	menu = MenuRapido.new()
 	radice.add_child(momenti.mezzo)
+	passi = _metti(PrimiPassi.new())
 	finestre = _metti(Finestre.new())
 	radice.add_child(momenti)
 	riq_invito = momenti.domanda
@@ -149,7 +151,7 @@ func _disponi() -> void:
 func coperti() -> Array:
 	var r: Array = [Rect2(quadro.position, Vector2(quadro.size.x, 124.0)), barra.get_rect(), menu.get_rect(),
 			Rect2(minimappa.position - Vector2.ONE * Minimappa.ANELLO, Vector2(Minimappa.LATO + Minimappa.ANELLO * 2.0, minimappa.fondo() + Minimappa.ANELLO))]
-	for c: Control in [quadro_b, quadro_boss, riq_prova, gioco.contatore]:
+	for c: Control in [quadro_b, quadro_boss, riq_prova, gioco.contatore, passi]:
 		if c != null and c.is_visible_in_tree():
 			r.append(c.get_rect())
 	if gioco.missioni != null and gioco.missioni.elenco.is_visible_in_tree() and gioco.missioni.elenco.modulate.a > 0.5:

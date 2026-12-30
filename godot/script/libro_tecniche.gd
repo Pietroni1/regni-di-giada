@@ -1,7 +1,7 @@
 class_name LibroTecniche
 extends Finestra
-## Le tecniche (K): la Via (o la sua scelta), le tecniche a piedi e a cavallo, i punti da dare. Una tecnica si trascina sulla
-## barra rapida, oppure si sceglie con un clic e si preme il tasto dove metterla.
+## Le tecniche (K): la Via (o la sua scelta), le tecniche a piedi e a cavallo, i punti da dare, e i Segreti della Via (pagina_segreti.gd). Una tecnica si
+## trascina sulla barra rapida, oppure si sceglie con un clic e si preme il tasto dove metterla.
 ##   LibroTecniche.scheda(id, livello, gioco, tasto)     la descrizione di una tecnica, uguale nel libro e sulla barra
 
 const GRADI := [5, 10, 15, 20]                # a questi livelli l'effetto si arricchisce
@@ -10,8 +10,9 @@ var gioco
 var fin                                       # Finestre
 var _via: PanelContainer
 var _pagine: HBoxContainer
-var _pagina := 0                              # 0 a piedi, 1 a cavallo
+var _pagina := 0                              # 0 a piedi, 1 a cavallo, 2 i Segreti
 var _griglia: GridContainer
+var _segreti: PaginaSegreti
 var _punti: Label
 var _dove: HBoxContainer
 var _aiuto: Label
@@ -27,16 +28,15 @@ func costruisci() -> void:
 	_via = PanelContainer.new()
 	_via.theme_type_variation = "Riquadro"
 	corpo.add_child(_via)
-	_pagine = Stile.segmenti(["A piedi", "In sella"], 0, func(i: int) -> void:
-		_pagina = i
-		_firma = ""
-		aggiorna())
+	_pagine = Stile.segmenti(["A piedi", "In sella", "Segreti"], 0, vai_a)
 	corpo.add_child(_pagine)
 	_griglia = GridContainer.new()
 	_griglia.columns = 2
 	_griglia.add_theme_constant_override("h_separation", 10)
 	_griglia.add_theme_constant_override("v_separation", 8)
 	corpo.add_child(_griglia)
+	_segreti = PaginaSegreti.new()
+	corpo.add_child(_segreti)
 	_punti = Stile.scritta("", 19)
 	piede.add_child(_punti)
 	piede.add_child(Stile.molla())
@@ -54,8 +54,16 @@ func costruisci() -> void:
 		Tasti.registra(b, "{barra_%d}" % (i + 1))
 		_dove.add_child(b)
 	aperta.connect(func() -> void:
-		_firma = ""
-		aggiorna())
+		# c'è un Segreto da scegliere: il libro si apre lì
+		vai_a(2 if gioco != null and not Segreti.liberi(gioco.io, gioco.classe).is_empty() else (0 if _pagina == 2 else _pagina)))
+
+
+func vai_a(pagina: int) -> void:
+	_pagina = pagina
+	(_pagine.get_child(pagina) as Button).button_pressed = true
+	larga = 980.0 if pagina == 2 else 836.0          # tre carte di testo, una accanto all'altra
+	_firma = ""
+	aggiorna()
 
 
 func aggiorna() -> void:
@@ -63,7 +71,7 @@ func aggiorna() -> void:
 		return
 	var io: Dictionary = gioco.io
 	var destriero := int(io.horse.get("lvl", 0)) if io.get("horse") is Dictionary else 0
-	var firma := JSON.stringify([io.get("sk"), io.get("kp"), io.get("via"), io.get("lvl"), destriero, fin.tecnica_scelta, _pagina])
+	var firma := JSON.stringify([io.get("sk"), io.get("kp"), io.get("via"), io.get("lvl"), io.get("sg"), destriero, fin.tecnica_scelta, _pagina])
 	if firma == _firma:
 		return
 	_firma = firma
@@ -73,8 +81,21 @@ func aggiorna() -> void:
 	_dove.visible = fin.tecnica_scelta != ""
 	_aiuto.visible = not _dove.visible
 	_pagine.visible = Dati.gioco.MOUNT_SKILLS.has(gioco.classe)
-	_riempi_via(io)
+	var liberi := Segreti.liberi(io, gioco.classe).size()
+	(_pagine.get_child(2) as Button).text = "Segreti" if liberi == 0 else "Segreti (%d)" % liberi
 	Finestre.svuota(_griglia)
+	for c: Control in [_via, _griglia, _punti]:
+		c.visible = _pagina != 2
+	_segreti.visible = _pagina == 2
+	_aiuto.text = "Trascina una tecnica sulla barra, oppure sceglila"
+	if _pagina == 2:
+		_dove.visible = false
+		_aiuto.visible = true
+		_aiuto.text = "Uno per gradino. Li cambi quando vuoi, ma non mentre combatti"
+		_segreti.riempi(gioco)
+		_sistema.call_deferred()
+		return
+	_riempi_via(io)
 	for sid in (tecniche(gioco.classe, io.get("via")) if _pagina == 0 else Dati.gioco.MOUNT_SKILLS.get(gioco.classe, [])):
 		var v := Voce.new()
 		v.id = String(sid)
@@ -148,7 +169,7 @@ func _riempi_via(io: Dictionary) -> void:
 
 # ------------------------------------------------------------------ la descrizione di una tecnica
 static func scheda(sid: String, liv: int, g, tasto := "") -> Control:
-	var sk: Dictionary = Dati.SKILLS.get(sid, {})
+	var sk: Dictionary = Segreti.tecnica(sid) if g != null else Dati.SKILLS.get(sid, {})
 	if sk.is_empty():
 		return null
 	var io: Dictionary = g.io if g != null else {}
@@ -210,6 +231,9 @@ static func scheda(sid: String, liv: int, g, tasto := "") -> Control:
 	var an := Anime.impugnata(g)          # l'arma leggendaria che la cambia
 	if String(an.get("tec", "")) == sid:
 		righe.append(["%s: %s" % [an.nome, an.desc], IconeOggetti.colore_rarita(4).lerp(Color.WHITE, 0.25)])
+	if g != null:                         # i Segreti della Via che la cambiano (i numeri qui sopra ne tengono già conto)
+		for s: Dictionary in Segreti.di_tecnica(sid):
+			righe.append(["%s: %s" % [s.nome, s.desc], (PaginaSegreti.PER[String(s.per)] as Color).lerp(Color.WHITE, 0.45)])
 	if sk.get("scatto", false):
 		righe.append("Ogni uccisione ne accorcia la ricarica di %d secondi." % int(Dati.gioco.SERIE.scattoS))
 	if sk.get("sup", false):

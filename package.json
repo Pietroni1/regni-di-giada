@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "MMORPG privato in stile orientale classico, giocabile dal browser",
+  "description": "MMORPG privato in stile orientale misto: server Node, client Godot",
   "scripts": {
     "start": "node server/index.js",
     "sim": "node tools/sim/simula.mjs",

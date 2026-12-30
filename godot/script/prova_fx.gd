@@ -12,7 +12,7 @@ extends Node3D
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
 ## `bottino@spada_45.3.2+ginseng_g.0`: oggetti a terra (id.rarità.potenziamento), in file da `--colonne` a `--passo` metri. Con `--salta=1` balzano fuori dal bersaglio, con `--presi=2.5` dopo quei
 ## secondi li raccoglie chi gioca; senza, restano soli sull'erba e le figure si tolgono.
-## `anima@id` il potere di un'arma leggendaria · `scoppio@statica|marchio|sangue` chi cade carico · `ali@via` e `parte@via` il lampo di una Via (con --io=1).
+## `segreto@id` un Segreto della Via, con la tecnica che cambia. `anima@id` il potere di un'arma leggendaria · `scoppio@statica|marchio|sangue` chi cade carico · `ali@via` e `parte@via` il lampo di una Via (con --io=1).
 ## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
 
 const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
@@ -157,6 +157,9 @@ func _regia() -> void:
 			continue
 		if id == "anima":
 			await _anima(voce, tempi, cartella)
+			continue
+		if id == "segreto":
+			await _segreto(voce, tempi, cartella)
 			continue
 		if id in ["scoppio", "ali", "parte"]:
 			await _mano(voce, id, voce.get_slice("@", 1), tempi, cartella)
@@ -476,6 +479,45 @@ func _anima(voce: String, tempi: Array, cartella: String) -> void:
 	await get_tree().create_timer(1.6).timeout
 	_io.x = qui.x
 	_io.z = qui.y
+
+
+## `segreto@id`: un Segreto della Via, con la tecnica che cambia e il messaggio che manderebbe il server (server/segreti.js). Anche qui gli istanti possono essere suoi (`segreto@nodo@0.5+3`).
+func _segreto(voce: String, tempi: Array, cartella: String) -> void:
+	var id := voce.get_slice("@", 1)
+	var S: Dictionary = Segreti.tutti().get(id, {})
+	if S.is_empty():
+		print("Segreto sconosciuto: ", id)
+		return
+	var su: Entita = _bersagli[0]
+	var altri: Array = _bersagli.slice(1).map(func(e: Entita) -> int: return e.id)
+	var sid := Segreti.icona(S, "")
+	var v := Vector2(su.x - _io.x, su.z - _io.z).normalized()
+	var m: Dictionary = {"s": _io.id, "g": id, "d": su.id, "x": su.x, "z": su.z}
+	match id:
+		"chi_tocca": m["ms"] = 160
+		"punto_debole": m["n"] = 5
+		"fino_osso": m.merge({"su": [su.id], "n": 5})
+		"seconda_pelle", "non_cero", "posto_tuo": m.merge({"x": _io.x, "z": _io.z, "ms": 1500}, true)
+		"punta_lunga": m.merge({"x2": su.x + v.x * 7.0, "z2": su.z + v.y * 7.0, "su": altri})
+		"nodo", "covone_grande": m.merge({"su": [su.id], "ms": 8000})
+		"tre_punte": m["su"] = altri.slice(0, 2).map(func(q: int) -> Array: return [q, ents[q].x, ents[q].z])
+		"gabbia_spine": m["da"] = _io.id
+		"due_gabbie": m["d"] = altri[0] if not altri.is_empty() else _io.id
+		_: m["su"] = altri.slice(0, 2)
+	var sk := Segreti.fondi(Dati.SKILLS[sid], (S.get("sk", {}) as Dictionary).get(sid, {}))
+	var fermo := id in ["chi_tocca", "seconda_pelle", "non_cero", "posto_tuo", "gabbia_spine", "tributo"]          # questi non li fa partire una tecnica
+	_io.guarda(su)
+	var aspetta := 0.0
+	if not fermo:
+		_io.corpo.tecnica(sid, true)
+		aspetta = _io.corpo.ritardo(sid, SuoniLotta.arrivo_nudo(sid, _io))
+		_io.colpo_fra = aspetta
+		_io.colpo_quando = Gesti.ora()
+		var intorno: bool = String(sk.get("type", "")) in ["aoe_self", "covone", "bevi"]
+		get_tree().create_timer(maxf(0.001, aspetta)).timeout.connect(_lancia.bind(sk, _io if String(sk.get("type", "")) == "shield" else su, {"sk": sid, "l": 10, "x": _io.x if intorno else su.x, "z": _io.z if intorno else su.z}, 0))
+	Segreti.succede(fx, m)
+	await _scatti("segreto-" + id, _tempi_di(voce, tempi), cartella)
+	await get_tree().create_timer(1.6 if id != "nodo" else 6.0).timeout
 
 
 ## `scoppio@statica|marchio|sangue`: il primo bersaglio cade carico e scoppia · `ali@via`: il lampo della Via acceso · `parte@via`: e quando si preme il tasto (per tutti e due: --io=1).

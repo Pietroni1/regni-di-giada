@@ -1007,6 +1007,10 @@ func _voce_del_copione(v: String) -> void:
 				Input.parse_input_event(tm)
 				await _fotogrammi(2)
 		"puntatore": await _puntatore(" ".join(p.slice(1)))
+		"primi":                 # che cosa dice adesso la striscia dei primi passi, e quali sono fatti
+			var pp: PrimiPassi = gioco.hud.passi
+			print("PRIMI %s: %s%s, fatti %s" % [p[1] if p.size() > 1 else "", String(PrimiPassi.PASSI[pp._ora].id) if pp._ora >= 0 else "-", " (si legge)" if pp.visible else "",
+				PrimiPassi.PASSI.filter(func(q: Dictionary) -> bool: return pp._ha_fatto(String(q.id))).map(func(q: Dictionary) -> String: return String(q.id))])
 		"mappa": gioco.mappa.apri_chiudi()
 		"diario": gioco.missioni.apri_chiudi()
 		"imprese": gioco.altolivello.apri_imprese()

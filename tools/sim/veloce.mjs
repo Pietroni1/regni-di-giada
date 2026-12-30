@@ -8,6 +8,8 @@
 // Uso: node tools/sim/veloce.mjs [--livello 45] [--modo boss|branco|tutti|legami] [--vie a,b] [--ripeti 6] [--secondi 60] [--dettagli]
 //      --pezzi id,id li indossa (i pezzi unici: shared/unici.js; le armi solo a chi le sa usare) · --spenti: gli stessi pezzi, coi poteri che tacciono
 //      --mano buona|media|scarsa quanto è bravo il bot (rotazioni.mjs, conMano) · --anima id|muta gli mette in mano un'arma leggendaria con quell'anima, o senza (note/anime.md)
+//      --forza 3 i nemici dei branchi picchiano tre volte tanto: per vedere che cosa cambia chi serve a restare in piedi
+//      --segreti id,id gli dà quei Segreti (note/segreti.md)
 //      --radice DIR misura un'altra copia del gioco · --rotazioni FILE con rotazioni sue (per confrontarsi con una versione di prima)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,7 +37,7 @@ const cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'rdg-veloce-'));
 const mondo = new World(new DB(path.join(cartella, 'finto.json')), { port: 0, rates: { exp: 0, drop: 0, tael: 0 }, gmAccounts: [], pvp: false, pvpMinLevel: 10 });
 mondo.initNpcs = mondo.initSpawns = () => {};
 for (const e of [...mondo.ents.values()]) if (e.kind === 'mob') mondo.remove(e);
-mondo.spawners.length = 0; mondo.tickBranchi = () => {};
+mondo.spawners.length = 0; mondo.tickBranchi = mondo.tickBossMondo = () => {};          // (né i boss del mondo: ogni tanto ne compariva uno e il bot gli correva dietro)
 const fx = mondo.fx.bind(mondo);
 if (A.includes('--spenti')) mondo.haPotere = () => false;
 let conta = null;
@@ -43,7 +45,7 @@ mondo.fx = (e, m) => { if (conta) conta(m); return fx(e, m); };
 
 function nasce(via) {
   const cls = D.VIE[via].cls, c = CLASSES[cls], R = ROTAZIONI[via], ch = newCharacter('B' + via, cls, 'fenice');
-  Object.assign(ch, { id: 5000 + sorte % 1e6, lvl: L, via, x: X, z: Z });
+  Object.assign(ch, { id: 5000 + sorte % 1e6, lvl: L, via, x: X, z: Z, sg: arg('segreti', '').split(',').filter(Boolean) });
   const arma = Object.entries(ITEMS).filter(([, it]) => it.type === 'weapon' && it.wt === R.arma && it.lvl <= L && !it.boss).sort((a, b) => b[1].lvl - a[1].lvl)[0][0];
   ch.equip.weapon = { id: arma, n: 1, up: 0, r: 0, b: [], s: [], fs: 0 };
   for (const k of ['body', 'head', 'feet']) {
@@ -75,12 +77,13 @@ const MANO = arg('mano', 'buona');
 function prova(via, modo) {
   for (const e of [...mondo.ents.values()]) if (e.kind === 'mob') mondo.remove(e);
   const p = nasce(via), R = { ...ROTAZIONI[via], gcd: conMano ? conMano(via, MANO) : ROTAZIONI[via].gcd }, m = { utili: 0, totale: 0, per: {}, usi: {}, subiti: 0, minVita: 1, morti: 0, uccisi: 0, ondate: 0, sommaVita: 0, giri: 0, cure: 0 };
-  const boss = modo === 'boss', VITA = Math.round(60 * L * (1 + L / 60)), ATK = Math.round(20 + L * 5.2);
+  const boss = modo === 'boss', VITA = Math.round(60 * L * (1 + L / 60)), ATK = Math.round((20 + L * 5.2) * +arg('forza', 1));
   const arriva = () => {
     m.ondate++;
     for (let i = 0; i < 5; i++) {
       const a = i / 5 * 6.283, e = mondo.spawnMob('predone', X + Math.cos(a) * 5, Z + Math.sin(a) * 5, null, true);
-      Object.assign(e, { maxHp: VITA, hp: VITA, def: Math.round(L * 0.9), lvl: L, atk: ATK, chiamato: true, target: p.id }); e.aggro.set(p.id, 1);
+      const vita = Math.round(VITA * (0.8 + Math.random() * 0.4));          // non tutti uguali: sennò conta solo se per un branco ci vogliono quattro giri o cinque
+      Object.assign(e, { maxHp: vita, hp: vita, def: Math.round(L * 0.9), lvl: L, atk: ATK, chiamato: true, target: p.id }); e.aggro.set(p.id, 1);
       e.d = { ...e.d, atk: ATK };
     }
   };
@@ -90,7 +93,7 @@ function prova(via, modo) {
     if (q.k === 'hit') {
       if (q.s === p.id) { m.per[q.sk] = (m.per[q.sk] || 0) + q.v; m.totale += q.v; } else if (q.d === p.id) m.subiti += q.v;
     } else if (q.k === 'heal' && q.d === p.id) m.cure += q.v;
-    else if (q.k === 'die') m.uccisi++;
+    else if (q.k === 'die') { m.uccisi++; const e = mondo.ents.get(q.d); m.caduti = (m.caduti || 0) + (e ? e.maxHp : VITA); }
   };
   const t0 = adesso, casa = { x: p.x, z: p.z };
   let auraT = 0;
@@ -119,7 +122,7 @@ function prova(via, modo) {
     if (primo.hp > 0 && !p.casting && adesso >= p.gcdUntil) { const id = R.gcd(vede(p, primo, adesso)); if (id && S.ok(id)) usa(id); }
   }
   conta = null;
-  m.utili = boss ? m.totale : m.uccisi * VITA + [...mondo.ents.values()].filter((e) => e.kind === 'mob' && e.hp > 0).reduce((a, e) => a + e.maxHp - e.hp, 0);
+  m.utili = boss ? m.totale : (m.caduti || 0) + [...mondo.ents.values()].filter((e) => e.kind === 'mob' && e.hp > 0).reduce((a, e) => a + e.maxHp - e.hp, 0);
   mondo.removePlayer(p);
   return m;
 }
@@ -172,7 +175,7 @@ if (MODI[0] === 'legami') {
   process.exit(0);
 }
 
-const num = (v) => Math.round(v).toLocaleString('it-IT');
+const num = (v) => Math.round(v).toLocaleString('it-IT'), uno = (v) => (v < 100 ? v.toFixed(1).replace('.', ',') : num(v));
 for (const modo of MODI) {
   console.log(`\n${modo === 'boss' ? 'Un boss che in un minuto cade' : 'Branchi di cinque, uno dopo l\'altro'} — livello ${L}, ${N} prove da ${T} s`);
   for (const via of VIE) {
@@ -181,7 +184,7 @@ for (const modo of MODI) {
     const per = {}; for (const x of r) for (const [k, v] of Object.entries(x.per)) per[k] = (per[k] || 0) + v / N;
     const usi = {}; for (const x of r) for (const [k, v] of Object.entries(x.usi)) usi[k] = (usi[k] || 0) + v / N;
     const righe = Object.entries(per).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / tot * 100).toFixed(0)}%${usi[k] ? '×' + usi[k].toFixed(0) : ''}`);
-    console.log(`${via.padEnd(10)} ${num(dps).padStart(7)}/s   subiti ${num(md((x) => x.subiti) / T).padStart(4)}/s   vita media ${(md((x) => x.sommaVita / x.giri) * 100).toFixed(0).padStart(3)}%  minima ${(Math.min(...r.map((x) => x.minVita)) * 100).toFixed(0).padStart(3)}%  a terra ${md((x) => x.morti).toFixed(1)}${modo === 'branco' ? `   uccisi ${md((x) => x.uccisi).toFixed(0)}` : ''}   di corsa ${(md((x) => (x.pieno || 0) / x.giri) * 100).toFixed(0).padStart(3)}%`);
+    console.log(`${via.padEnd(10)} ${num(dps).padStart(7)}/s   subiti ${uno(md((x) => x.subiti) / T).padStart(4)}/s   vita media ${(md((x) => x.sommaVita / x.giri) * 100).toFixed(0).padStart(3)}%  minima ${(Math.min(...r.map((x) => x.minVita)) * 100).toFixed(0).padStart(3)}%  a terra ${md((x) => x.morti).toFixed(1)}   ±${(Math.sqrt(md((x) => (x.utili - md((y) => y.utili)) ** 2) / Math.max(1, N - 1)) / md((x) => x.utili) * 100).toFixed(1)}%${modo === 'branco' ? `   uccisi ${md((x) => x.uccisi).toFixed(0)}` : ''}   di corsa ${(md((x) => (x.pieno || 0) / x.giri) * 100).toFixed(0).padStart(3)}%`);
     if (A.includes('--dettagli')) console.log('           ' + righe.join(' · ') + '\n           ' + Object.entries(usi).filter(([k]) => !per[k]).map(([k, v]) => `${k}×${v.toFixed(0)}`).join(' · '));
   }
 }

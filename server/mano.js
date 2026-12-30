@@ -108,7 +108,7 @@ const metodi = {
     for (const s of D.pronta || []) {
       if ((p.cds[s] || 0) <= t) continue;
       p.cds[s] = t;
-      this.send(p, { t: 'cd', s, ms: 0, tot: SKILLS[s].cd * 1000, rid: 1 });
+      this.send(p, { t: 'cd', s, ms: 0, tot: this.tecnicaDi(p, s).cd * 1000, rid: 1 });
     }
   },
   // Il lampo del guaritore: uno del suo gruppo (o lui stesso) è appena sceso sotto metà vita.

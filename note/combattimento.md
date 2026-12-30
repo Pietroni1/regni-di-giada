@@ -2,7 +2,7 @@
 
 Regole del server, kit delle classi, taratura coi bot, gioco in gruppo. Gli effetti che si vedono stanno in `note/effetti.md`.
 Dal 29 dicembre, sopra le otto Vie: **`note/mano.md`** (il finale preparato o a vuoto, il lampo di ogni Via, chi cade carico scoppia, barcollare; lo Slancio coi soli colpi arriva a tre) e **`note/anime.md`** (le armi
-leggendarie che cambiano una tecnica).
+leggendarie che cambiano una tecnica). Dal 30 dicembre, dal livello 20, anche **`note/segreti.md`** (come ognuno cambia le sue tecniche).
 
 ## Sistema di combattimento (in corso)
 Linea voluta dall'autore: generare risorsa in modo dinamico e scaricarla in tecniche epiche, quasi incantesimi; gioco

@@ -35,6 +35,7 @@ const PAGINE := [
 		["Barcollare", "Quello che succede restando dentro a un segno a terra di un boss.", [["Barcolla", "/slancio 5;/barcolla"], ["Un boss che colpisce la terra", "/immortale;/vicino generale"]]],
 	]],
 	["Armi leggendarie", "lama", "@anime"],
+	["Segreti della Via", "sigillo", "@segreti"],
 	["Villaggi e luoghi", "villaggio", [
 		["Il Borgo delle Braci", "Il villaggio della Fenice, appena scolpito: l'albero dei desideri, il braciere, le lanterne sui fili. Guardalo di giorno e di notte.", [["Portami lì", "/tp fenice"]]],
 		["Gli altri due villaggi", "La Rocca dei Bambù (Tigre) e l'Approdo delle Nebbie (Drago): ancora nello stile di prima.", [["Rocca dei Bambù", "/tp tigre"], ["Approdo delle Nebbie", "/tp drago"]]],
@@ -190,7 +191,7 @@ func _mostra(i: int) -> void:
 	_quale = i
 	Finestre.svuota(_pagina.dentro)
 	_pagina.scroll_vertical = 0
-	for p in (_anime() if PAGINE[i][2] is String else PAGINE[i][2]):
+	for p in ({"@anime": _anime, "@segreti": _segreti}[PAGINE[i][2]].call() if PAGINE[i][2] is String else PAGINE[i][2]):
 		_pagina.dentro.add_child(Pezzi.capitolo(String(p[0])))
 		_pagina.dentro.add_child(PannelloAiuto._ricco(String(p[1])))
 		var voci: Array = _vie() if p[2] is String else p[2]
@@ -217,6 +218,20 @@ func _anime() -> Array:
 		var a: Dictionary = Dati.gioco.ANIME[id]
 		if String(a.cls) == gioco.classe:
 			voci.append([String(a.nome), "%s%s" % ["" if not a.has("via") else "%s. " % Dati.VIE[a.via].name, a.desc], [["Impugnala", "/anima " + id]]])
+	return voci
+
+
+## I Segreti della Via: ognuno con un clic, ai tre gradini; se serve cambia Via e livello.
+func _segreti() -> Array:
+	var voci := [["Uno per gradino", "Dal livello 20 si sceglie come cambiano le proprie tecniche: finestra Abilità ({abilita}), pagina Segreti. Qui si provano subito, senza badare al livello; dopo averne preso uno, chiama qualcuno da colpire.",
+			[["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Un branco", "/spawn soldato_terracotta 8 3"], ["Non posso cadere", "/immortale"], ["Tacche piene", "/pieno;/risorsa"], ["Tecniche pronte", "/ricarica"], ["Via tutti", "/sgombra"],
+			["Tutti per i branchi", "/segreto tutti branchi"], ["Tutti per i duelli", "/segreto tutti duelli"], ["Tutti per la difesa", "/segreto tutti difesa"], ["Nessuno", "/segreto nessuno"]]]]
+	var vie: Array = Dati.CLASSES.get(gioco.classe, {}).get("vie", [])
+	for via: String in vie:
+		for liv: int in Segreti.gradini():
+			for s: Dictionary in Segreti.del_gradino(liv, gioco.classe, via):
+				if s.has("via") or via == String(vie[0]):          # quelli della classe una volta sola
+					voci.append([String(s.nome), "%s, livello %d. %s" % [Dati.VIE[via].name if s.has("via") else "Tutta la classe", liv, s.desc], [["Tienilo", "/segreto " + String(s.id)]]])
 	return voci
 
 

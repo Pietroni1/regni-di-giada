@@ -116,7 +116,7 @@ export const PRESENTAZIONI = {
     'Al livello 5 scegli una Via: cambiano i colpi, il finale, tutto. Se non fa per te, il Maestro del villaggio ti passa all\'altra.',
     "Del giuramento del re restano tre copie, una per regno. Nessuno le ha mai lette una accanto all'altra.",
 
-    'Al livello 5 scegli una Via, e non si torna indietro. Leggile tutte e due nelle Abilità ({abilita}) prima di decidere.',
+    'Ai livelli 20, 30 e 40 il Maestro ti confida tre segreti, e te ne lascia tenere uno. Cambiano le tue tecniche: scegli nelle Abilità ({abilita}).',
     "Passa il puntatore su un oggetto. In verde c'è quello che guadagni rispetto a ciò che indossi, in rosso quello che perdi.",
     'Eremita Shou: «Le Vie sono due perché la terza è restare a casa. Quella non la insegno.»',
 

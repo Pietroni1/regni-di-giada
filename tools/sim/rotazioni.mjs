@@ -8,6 +8,8 @@
 //   sul bersaglio: marchi, maturo, ferito, legato · in giro: carichi (con la Statica), maturi, feriti, fili, frecce (piantate, anche a terra), servi (in piedi)
 //   lungo: il bersaglio è uno che dura (boss, élite)
 //   giu: la vita del compagno messo peggio (1 = nessuno da curare) · anima: l'id dell'arma leggendaria che ha in mano, se ce l'ha (note/anime.md)
+//   seg(id): ha quel Segreto (note/segreti.md); chi gioca dalla rete non ne ha, e non lo dice
+const seg = (S, id) => !!(S.seg && S.seg(id));
 export const POSTO = (S, id) => S.ok(id) && id;
 // Un colpo finale gratis e pieno: l'Occasione, o il lampo della Via (shared/mano.js).
 const acceso = (S, lampo) => S.b('occasione') || S.b(lampo);
@@ -17,6 +19,7 @@ function fulmine(S) {
   const pieno = S.pts >= 5 || S.b('cielo_carico') || (S.b('occasione') && (S.carichi >= 2 || !S.multi));
   if (pieno && S.ok('lama_tuono')) return 'lama_tuono';
   if (S.pts >= 3 && S.res >= S.rmax - 10 && S.ok('lama_tuono')) return 'lama_tuono';
+  if (seg(S, 'affamata') && S.carichi >= 4) return 'folgorata';          // la folgore passa a tutti: rende più del Cerchio
   return S.quanti >= 3 ? 'cerchio_saette' : 'folgorata';
 }
 function montagna(S) {
@@ -81,8 +84,8 @@ export const ROTAZIONI = {
   montagna: { distanza: 1.6, arma: 'sword', vitalita: 2 / 3, gcd: montagna, fuori: { grido_guerra: () => true, carica: (S) => S.res <= S.rmax - 25, radici_monte: (S) => (S.anima === 'monte' && S.pts <= 2) || S.quanti >= 3 && (S.pts >= 3 && S.vita < 0.65 || S.pts === 0) }, scatti: ['carica'] },
   pugnali: { distanza: 1.6, arma: 'daggers', gcd: pugnali, fuori: { velo_ombra: () => true, passo_ombra: () => true, colpo_gola: () => true }, scatti: ['passo_ombra'] },
   arco: { distanza: 10, arma: 'bow', gcd: arco, fuori: { velo_ombra: () => true, ala_vento: () => true, colpo_gola: () => true }, scatti: ['ala_vento'] },
-  messe: { distanza: 1.6, arma: 'scythe', gcd: messe, fuori: { ali_corvo: () => true, sudario: (S) => S.multi || S.vita < 0.5, balzo_corvo: (S) => S.pts < 5, uncino: () => true }, scatti: ['balzo_corvo'] },
-  salasso: { distanza: 1.8, arma: 'scythe', gcd: salasso, fuori: { ali_corvo: () => true, patto_sangue: (S) => (S.anima === 'gelo' && S.quanti >= 2) || (S.vita < 0.62 && S.feriti >= Math.min(3, S.quanti || 1)) || S.vita < 0.3, balzo_corvo: (S) => S.pts < 5, uncino: () => true }, scatti: ['balzo_corvo'] },
+  messe: { distanza: 1.6, arma: 'scythe', gcd: messe, fuori: { ali_corvo: () => true, sudario: (S) => S.multi || S.vita < 0.5 || (S.lungo && seg(S, 'nodo')), balzo_corvo: (S) => S.pts < 5, uncino: () => true }, scatti: ['balzo_corvo'] },
+  salasso: { distanza: 1.8, arma: 'scythe', gcd: salasso, fuori: { ali_corvo: () => true, patto_sangue: (S) => (S.anima === 'gelo' && S.quanti >= 2) || (seg(S, 'coppa_piena') && S.feriti >= 1 && S.vita < 0.9) || (S.vita < 0.62 && S.feriti >= Math.min(3, S.quanti || 1)) || S.vita < 0.3, balzo_corvo: (S) => S.pts < 5, uncino: () => true }, scatti: ['balzo_corvo'] },
   ossario: { distanza: 12, arma: 'staff', gcd: ossario, fuori: { aura_anime: () => true, evoca_servi: (S) => S.servi < 5 && S.pts >= Math.min(2, 5 - S.servi), mano_sepolta: () => true }, scatti: ['passo_nebbia'] },
   trapasso: { distanza: 12, arma: 'staff', gcd: trapasso, fuori: { aura_anime: () => true, gabbia_ossa: (S) => S.giu < 0.85 || !S.gruppo, mano_sepolta: () => true }, scatti: ['passo_nebbia'] },
 };

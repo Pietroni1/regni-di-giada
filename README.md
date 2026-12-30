@@ -1,85 +1,66 @@
 # Regni di Giada
 
-MMORPG privato in stile orientale classico per giocare con gli amici. Si gioca dal browser, senza installare un client; il server gira in Node.js.
+MMORPG privato in stile orientale misto, dipinto a mano, cupo di notte e alla luce delle torce, per giocare con gli amici. Il server gira in Node.js; il gioco è un programma fatto con **Godot 4.4** (cartella `godot/`).
 
-Tre regni in guerra, quattro classi con due Vie ciascuna, obelischi che richiamano ondate di mostri, potenziamento degli oggetti dal fabbro con rischio di distruzione, un boss sull'altopiano centrale e PvP tra regni fuori dalle mura.
+Tre regni in guerra, quattro classi con due Vie a testa, missioni con una storia vera, dungeon a tempo, incursioni da uno a dieci contro i tre Esattori, un fabbro che ogni tanto rompe le cose.
 
-## Avvio rapido
+## Provarlo subito, da soli
 
-Serve [Node.js](https://nodejs.org) 18 o superiore.
+Serve [Node.js](https://nodejs.org) 18 o superiore. Su Windows, in PowerShell, dalla cartella del progetto:
 
-```bash
-npm install
+```powershell
+npm.cmd install
+npm.cmd run gioca
 ```
 
-```bash
-npm start
+(Su Linux: `npm install` e `npm run gioca`.) Fa tutto da sé: prende Godot, prepara modelli e suoni (la prima volta qualche minuto) e apre il gioco in solitaria, con quattro personaggi già cresciuti. In gioco il tasto **G** apre **«Prova tutto»**: ogni luogo, boss, Prova e regola a portata di clic.
+
+Per avere l'ultima versione: `git pull`, e di nuovo `npm.cmd run gioca`.
+
+## Giocare con gli amici
+
+**1. Il server**, sul tuo computer, acceso finché si gioca:
+
+```powershell
+npm.cmd start
 ```
 
-Poi apri `http://localhost:3000` nel browser (Chrome, Edge o Firefox).
+All'avvio stampa gli indirizzi a cui collegarsi. **La prima cosa da fare è registrare l'account `admin`**: è il Game Master, e chi lo registra per primo ha i comandi GM (il nome si cambia in `server/config.json`).
 
-**La prima cosa da fare è registrare l'account `admin`.** È l'account Game Master predefinito: chi lo registra per primo ha i comandi GM. Puoi cambiarne il nome in `server/config.json`.
+**2. Il gioco**, per ognuno. Gli amici non hanno bisogno di Godot né del progetto: da Godot si esporta un solo file, `RegniDiGiada.exe`, e si manda quello. Come si fa, passo per passo, è in [`godot/LEGGIMI.md`](godot/LEGGIMI.md).
 
-## Far entrare gli amici
+**3. L'indirizzo** da scrivere nella schermata d'ingresso:
 
-All'avvio il server stampa gli indirizzi a cui collegarsi.
+- **stessa rete di casa**: `IL-TUO-IP:3000` (l'IP lo dà `ipconfig`). Se non si collegano, consenti Node.js nel firewall di Windows;
+- **case diverse, il modo più semplice**: installate tutti [Tailscale](https://tailscale.com) (gratuito) e usate l'IP Tailscale del tuo computer, senza toccare il router;
+- **case diverse, senza installare altro**: inoltra la porta TCP 3000 del router verso il tuo computer e dai agli amici il tuo IP pubblico;
+- **sempre acceso**: su un server Linux da pochi euro al mese, gli stessi comandi; `npx pm2 start server/index.js --name regni-di-giada` lo tiene su.
 
-- **Stessa rete (LAN):** gli amici aprono `http://IP-DEL-TUO-PC:3000`, per esempio `http://192.168.1.20:3000`. Se non si collegano, consenti Node.js nel firewall di Windows.
-- **Via Internet, il modo più semplice:** installate tutti [Tailscale](https://tailscale.com) (gratuito). Gli amici usano l'IP Tailscale del tuo PC, senza toccare il router.
-- **Via Internet, port forwarding:** inoltra la porta TCP 3000 del router verso il tuo PC e dai agli amici il tuo IP pubblico.
-- **Server sempre acceso:** su un VPS Linux da pochi euro al mese esegui gli stessi comandi. Per tenerlo attivo in background puoi usare `pm2`:
+I salvataggi stanno in `data/db.json` (le password sono cifrate con scrypt): per un backup basta copiare quel file a server spento.
 
-```bash
-npx pm2 start server/index.js --name regni-di-giada
-```
+> La cartella `client/` è il vecchio client per il browser, abbandonato: resta solo perché da lì vengono i modelli. Aprire `http://localhost:3000` nel browser mostra quello, non il gioco.
 
 ## Configurazione (`server/config.json`)
 
 | Chiave | Significato |
 |---|---|
-| `port` | Porta del server (default 3000) |
-| `rates.exp` / `rates.drop` / `rates.tael` | Moltiplicatori di esperienza, bottino e denaro |
+| `port` | Porta del server (3000) |
+| `rates.exp` · `rates.drop` · `rates.tael` | Moltiplicatori di esperienza, bottino e denaro |
 | `gmAccounts` | Account con i comandi GM |
-| `pvp` / `pvpMinLevel` | PvP tra regni attivo e livello minimo per attaccare o essere attaccati |
+| `pvp` · `pvpMinLevel` | Combattimento fra regni, e da che livello |
 | `maxCharsPerAccount` | Personaggi per account |
 | `saveIntervalSec` | Ogni quanti secondi si salva su disco |
 
-I dati (account e personaggi) stanno in `data/db.json`. Le password sono salvate con hash scrypt. Per un backup basta copiare quel file a server spento.
+## Tasti
 
-## Comandi
+WASD o clic per muoversi, tasto destro trascinato o Q/E per girare la visuale, rotella per lo zoom. **1-0** la barra rapida, **V** la Tecnica Suprema, **Tab** il bersaglio successivo, **R** a cavallo, **Z** raccoglie, **Invio** scrive.
+Le finestre: **I** borsa, **C** personaggio, **K** abilità, **M** mappa, **L** diario, **J** imprese, **F** amici, **N** contatore dei danni, **H** aiuto, **O** impostazioni. Tutti si cambiano da Impostazioni.
 
-**Controlli:** WASD per muoversi, clic sinistro per muoversi, attaccare, parlare o raccogliere. Tasto destro trascinato o Q/E per ruotare la visuale, rotella per lo zoom. Spazio attacca, Tab cambia bersaglio, 1-9 e 0 usano la barra rapida, R sale o scende da cavallo, Z raccoglie, I/C/K/P/H aprono inventario, personaggio, abilità, misuratore dei danni e guida, Invio apre la chat.
+In chat: `!testo` grida al regno, `#testo` scrive al gruppo, `/s nome testo` sussurra, `/aiuto` elenca il resto. I comandi del Game Master sono in [`COMANDI_GM.txt`](COMANDI_GM.txt); quasi tutti hanno un pulsante nel pannello **G**.
 
-**Chat:** `!testo` grida a tutto il regno, `#testo` scrive al gruppo, `@nome testo` sussurra, `/online` mostra chi è in linea, `/pos` mostra la posizione.
+## Come si combatte
 
-**GM:**
-
-| Comando | Effetto |
-|---|---|
-| `/item id [quantità] [+livello] [rarità 0-4]` | Crea un oggetto (`/items` per la lista degli id) |
-| `/level n` · `/exp n` · `/tael n` | Imposta livello, aggiunge esperienza o tael |
-| `/tp x z` · `/tp nome` · `/tp fenice\|tigre\|drago` | Teletrasporto |
-| `/spawn mostro [n]` | Evoca mostri (`/mobs` per la lista) |
-| `/heal` · `/risorsa` | Cura completa · risorsa al massimo |
-| `/via nome` | Cambia la Via del personaggio (per provare le specializzazioni) |
-| `/destriero livello` | Dà un destriero del livello indicato |
-| `/sigillo livello` | Imposta il livello del proprio Sigillo della Prova |
-| `/uccidi` | Abbatte il nemico più vicino (entro 20 metri) |
-| `/rate exp\|drop\|tael valore` | Cambia i moltiplicatori al volo (vengono salvati) |
-| `/annuncio testo` | Messaggio a tutto il server |
-| `/save` | Salvataggio immediato |
-
-## Combattimento a rotazione
-
-Le abilità condividono un **tempo di ricarica globale** (GCD) di 1 secondo, ridotto dalla Rapidità; alcune sono "fuori dal GCD". Gli incantesimi con **tempo di lancio** si interrompono se ti muovi. Puoi premere il tasto successivo mezzo secondo prima che finisca il GCD: l'abilità aspetta e parte appena possibile (coda).
-
-Ogni Via ha **pochi tasti**, riconoscibili dalla tacca colorata sotto la barra rapida:
-
-- **2 colpi base** (verde): sempre premibili, uno per un nemico solo e uno per i gruppi. Tenendo giù il tasto si ripetono, e portano dal nemico anche da lontano.
-- **1 colpo finale** (rosso): scarica quello che si è raccolto. Cinque tacche sul suo tasto dicono quanto è pronto.
-- **1 interruzione** (azzurro): spezza il lancio di un nemico e lo stordisce.
-- **1 scatto, 1 aura, 1 mossa di Via, 1 Risveglio** (dodici secondi in cui i colpi base cambiano).
-- la **Tecnica Suprema** (tasto V).
+Fino al livello 5 si gioca col corredo della classe; poi si sceglie una **Via**, che ha tecniche e modo di giocare suoi (si cambia quando si vuole dal Maestro del villaggio).
 
 | Via | Ruolo | Che cosa si raccoglie | Colpo finale |
 |---|---|---|---|
@@ -92,162 +73,37 @@ Ogni Via ha **pochi tasti**, riconoscibili dalla tacca colorata sotto la barra r
 | Ossario (Negromante) | Danni, evoca | Ossa: ognuna rialza uno scheletro | Fauci della Tomba: gli scheletri ci si gettano e scoppiano |
 | Trapasso (Negromante) | Guaritore | Anime, dai fili tesi sui nemici | Trasfusione: le versa in chi ne ha bisogno |
 
-Niente sequenze di tasti da ricordare; ma giocare bene si sente:
+Pochi tasti: due colpi base (tenendo premuto si ripetono, e portano dal nemico anche da lontano), un finale, un'interruzione, uno scatto, la mossa della Via, un'aura, il Risveglio, la Suprema. Niente sequenze da ricordare, ma giocare bene si sente:
 
 - un finale **preparato** dà Slancio; uno **a vuoto** fa la metà, e la lama rimbalza;
-- ogni Via ha un **lampo**: due ali si aprono ai lati, un tasto prende fuoco, e per dieci secondi quella tecnica è gratis e vale molto di più. Arriva più spesso a chi gioca la sua Via come va giocata;
+- ogni Via ha un **lampo**: due ali si aprono ai lati, un tasto prende fuoco, e per dieci secondi quella tecnica è gratis e vale molto di più;
 - con Fulmine, Pugnali e Salasso chi cade carico **scoppia** addosso ai vicini: i branchi cadono a catena;
 - da chi cade escono **lumi** di vita e di risorsa: basta passarci vicino;
-- un'**arma leggendaria** ha un nome suo e cambia una tecnica: la Carica attraversa il branco e chiama il tuono, le Fauci restano spalancate e masticano, le teste mozzate rotolano dal nemico dopo. Il tasto cambiato ha una gemma
-  arancio. Dal fabbro il suo potere si travasa in un'altra arma leggendaria.
+- le zone a terra dei boss fanno **barcollare**; chi ne esce per un soffio torna su di loro con un colpo solo;
+- élite e boss hanno la **Postura**: a zero vanno in ginocchio, e il finale gli sale addosso.
 
-Alcuni nemici **lanciano** colpi pesanti con una barra visibile (arcieri banditi, spiriti delle lanterne, il Generale, le lanterne e il custode della cripta): l'interruzione, uno stordimento o lo Squilibrio li spezzano. In PvP gli stordimenti ripetuti in pochi secondi durano sempre meno.
+**Segreti della Via.** Ai livelli **20, 30 e 40** il Maestro confida tre cose, e se ne tiene una: la Danza delle Lame più larga o tutta per un nemico solo, le Radici che tirano da dodici metri o che piegano le ginocchia ai boss, uno scheletro che si mette in mezzo quando si sta per cadere. Si scelgono nella finestra Abilità (**K**), pagina Segreti, e si cambiano quando si vuole purché non si stia combattendo.
 
-**Slancio**: cinque tacche che rendono più svelti e danno più risorsa; a cinque si corre. I colpi a segno arrivano a tre, le ultime si guadagnano giocando bene. Una zona a terra presa in pieno le spegne tutte.
-**Postura**: élite e boss hanno una barra sotto la vita che cala con gli scarichi; a zero restano **Squilibrati** (storditi e vulnerabili) per qualche secondo.
+**Armi leggendarie.** Ognuna delle diciassette ha un nome suo e cambia una tecnica: la Carica attraversa il branco e chiama il tuono, le Fauci restano spalancate, le teste mozzate rotolano dal nemico dopo. Dal fabbro il loro potere si travasa in un'altra arma.
 
-I **danni nel tempo** rinnovati prima della scadenza conservano fino al 30% del tempo rimasto. Le abilità si sbloccano con il livello (1 e 3 quelle di base; con la Via ai livelli 5, 7, 9, 12 e 15) e si potenziano con i punti abilità e i Tomi della Tecnica.
+## Che cosa c'è da fare
 
-Nei villaggi ci sono due **fantocci d'addestramento**: con il **misuratore dei danni** (tasto P) vedi DPS e contributo di ogni abilità, per ottimizzare la rotazione.
+- **La storia**: 51 missioni dal livello 1 al 64, e trenta incarichi giornalieri fra cui pescare.
+- **Terre aperte e quattro mappe lontane**: Selva dei Mille Steli (30-40), Distesa dei Venti Rossi (40-50), Vestigia del Trono Vuoto (48-56), Lago del Cielo Capovolto (56-64). Obelischi che chiamano ondate, accampamenti fitti, luoghi con qualcosa da scoprire.
+- **Cinque boss del mondo**, a orari annunciati: Colosso Ardente, Madre delle Canne Cantanti, Re del Miraggio Rosso, Colui che Sedeva, il Dormiente del Lago.
+- **Prove del Sigillo** (da 1 a 5, dal Custode Yun): Cripta delle Mille Lanterne dal 20, Forgia del Drago Addormentato dal 35, Giardino della Luna Sommersa dal 45. Dungeon a tempo che salgono di livello con chi li vince, con modificatori e piante che cambiano ogni settimana.
+- **Incursioni** (da 1 a 10, dal 60): i tre Esattori, e per chi li ha battuti la Firma di Sangue.
+- **Arena del Loto Cremisi**, a stagioni settimanali, e combattimento fra regni fuori dalle mura.
+- **Destrieri** dal livello 10, che crescono combattendo in sella; **fabbro** fino a +15; gemme, bonus casuali, pezzi unici; imprese e titoli; scambio, deposito, amici.
 
-## Grind dell'equipaggiamento
+## Dove mettere le mani
 
-Ogni arma o armatura che cade ha una **rarità**: Comune, Pregiato, Raro, Epico o Leggendario. Più è alta, più l'oggetto ha statistiche di base, **bonus casuali** (fino a 4) e **incavi** per le gemme (fino a 3).
-
-- **Bonus casuali** (18 tipi): vita, difesa, attacco, attacco magico, critico, danni critici, rapidità, danni ai mostri, danni a boss e obelischi, danni ad area, vita rubata, riduzione dei danni dai mostri, velocità, evasione, rigenerazione della risorsa, esperienza, tael e probabilità di bottino. Il suggerimento valuta ogni valore da ★ a ★★★★★: i valori alti sono più rari.
-- **Modificatori** (si trascinano sull'oggetto): Pietra dell'Affinamento (rilancia i valori), Pergamena del Mutamento (rimescola i bonus), Sigillo dell'Ascensione (35%: rarità +1), Scalpello del Gioielliere (estrae le gemme).
-- **Gemme**: Rubino, Zaffiro, Giada, Ambra, Onice e Perla, ognuna su 3 gradi. Clic destro su 3 gemme uguali per fonderle nel grado successivo.
-- **Fabbro**: potenziamento fino a **+15**. Da +10 serve l'Essenza Celeste. Ogni fallimento aggiunge il 2% di "perseveranza" a quell'oggetto, fino al 20%. Con il Sigillo del Fabbro un fallimento non distrugge l'oggetto: da +9 in su lo fa scendere di un livello. Il pulsante **Smonta** trasforma un oggetto in materiali e restituisce le gemme.
-- **Bottino**: ogni mostro può lasciare equipaggiamento del suo livello; obelischi e boss lasciano oggetti più rari, gemme, modificatori ed essenze. Tieni premuto **Alt** per vedere i nomi di tutti gli oggetti a terra.
-
-## Gruppi
-
-Fino a 5 giocatori dello stesso regno. Seleziona un alleato e premi **Invita nel gruppo**, oppure scrivi `/invita nome`. Per uscire usa `/lascia`; il capogruppo può espellere qualcuno dal riquadro del compagno o con `/espelli nome`.
-
-- **Esperienza:** il danno del gruppo vale come un'unica quota, divisa tra i membri entro 80 metri con un bonus del 10% per ogni compagno. Chi è più di 15 livelli sotto il membro più alto ne riceve solo il 20%.
-- **Tael e bottino:** i tael vengono divisi tra i membri vicini. Il bottino appartiene a tutto il gruppo per i primi 20 secondi.
-- **Riquadri dei compagni:** vita e risorsa sono sempre visibili, anche da lontano; un clic seleziona il compagno, per esempio per curarlo.
-- **Chat e mappa:** `#testo` scrive al gruppo. I compagni appaiono in verde sulla minimappa e sopra la testa.
-
-## Cavalcature
-
-Dal livello 10 lo **Stalliere** (Mastro Bo, vicino alla porta laterale di ogni villaggio) vende un Puledro per 5.000 tael. Premi **R** per salire in sella: servono 1,5 secondi da fermo, e muoversi annulla il richiamo. Premi di nuovo **R** per scendere.
-
-- **In sella** corri più veloce: da +50% a +97,5% a seconda del livello del destriero. Le prime quattro caselle della barra rapida diventano le **tecniche a cavallo**, ad area e senza costo di risorsa:
-
-  | Tecnica | Livello del destriero |
-  |---|---|
-  | Carica del Destriero | 1 |
-  | Fendente in Corsa | 1 |
-  | Zoccoli di Tuono | 8 |
-  | Turbine al Galoppo | 15 |
-
-  Le tecniche della classe si usano solo a piedi.
-- **Il destriero cresce combattendo in sella**: riceve il 30% dell'esperienza base dei mostri. Puoi anche addestrarlo a pagamento dallo Stalliere (+25% del livello per volta). Al livello 10 diventa Destriero, al 20 Destriero da Guerra, e ogni grado ha un aspetto diverso.
-- **Accampamenti**: raduni fitti di mostri deboli che ricompaiono in fretta, ideali per il grind ad area:
-  - Lupi del Branco vicino ai villaggi;
-  - Predoni delle Colline nelle terre di confine;
-  - Soldati di Terracotta intorno all'altopiano.
-
-## Prove del Sigillo (dungeon a tempo)
-
-Dal livello 20 il **Custode Yun** (accanto alla pagoda di ogni villaggio) affida un **Sigillo della Prova +2**. Il capogruppo, o chi gioca da solo, apre la prova: i compagni entro 40 metri entrano con lui nella **Cripta delle Mille Lanterne**, un'istanza riservata al gruppo.
-
-- **Obiettivo:** in 15 minuti sconfiggere almeno il 100% delle forze nemiche e il boss, **Shen, il Custode Insonne**. Ogni morte costa 5 secondi.
-- **Shen:**
-  - lancia un anello di fiamme segnalato a terra in rosso: allontanati prima che si riempia;
-  - evoca Lanterne Instabili che esplodono dopo 10 secondi se non le distruggi;
-  - sotto il 30% di vita entra in furia.
-- **Livelli:** ogni livello del sigillo aumenta vita e danni dei nemici; la vita si adatta anche al numero di giocatori, da 1 a 5.
-- **Modificatori settimanali:** dal +3 è attivo il primo, dal +6 anche il secondo. Ruotano tra Pelle di Pietra, Re Tiranno, Furia Ancestrale, Sangue di Brace ed Eco degli Spiriti.
-- **Esito:** completata in tempo, il sigillo sale di **+3** se impieghi al massimo il 60% del tempo, di **+2** entro l'80% e di **+1** altrimenti. Fuori tempo o abbandonando, scende di 1.
-- **Premi:** equipaggiamento di grado 4, più numeroso e più raro ai livelli alti (almeno Raro dal +6, Epico dal +10), Essenza Celeste, gemme, Pietre dell'Affinamento, tael ed esperienza.
-
-## Grafica
-
-Stile **dipinto a mano** da MMO stilizzato, con architettura giappo-coreana. Personaggi, animali, alberi e rocce sono modellati e animati in **Blender** con script Python (`tools/blender/`); texture ed effetti sono generati dal codice.
-
-- **Personaggi:**
-  - modello con scheletro a 19 ossa e 17 animazioni: camminata, corsa, sella, tre colpi di spada, pugnali, pugni, arco, magia, colpito, morte;
-  - forme lisce con ombre di contatto e bordi illuminati calcolati in Blender;
-  - metallo spazzolato, stoffa con trama, ciocche dei capelli, luce calda di contorno;
-  - armatura robusta: spallacci a cupola con borchie, bracciali, cinturone con medaglione;
-  - mentre si corre o si cavalca gli attacchi animano solo la parte alta del corpo;
-  - il polso si orienta da solo nella direzione del colpo.
-- **Animali:** lupo, cinghiale, orso, tigre e cavallo, ciascuno con scheletro, pelliccia dipinta e sei animazioni. Il cavallo in sella ha sella e bardatura secondo il livello.
-- **Natura:**
-  - pini giapponesi a nuvole, ciliegi in fiore, aceri, bambù, cespugli: chiome di foglie e fiori dipinti che ondeggiano al vento;
-  - rocce lisce col muschio;
-  - terreno dipinto: erba fiorita, sentieri, roccia sui pendii, sabbia, selciato nei villaggi, neve.
-- **Luce:** cielo fisico col sole, luce ambientale e riflessi presi dal cielo, nuvole morbide, petali nell'aria, lago che riflette il cielo.
-- **Architettura:** tetti a coppi, travetti dipinti in stile *dancheong*, fasce a losanghe, lanterne di pietra accese, pennellate su intonaco e legno.
-- **Armi e armature:**
-  - da +7 la lama brilla e lascia particelle: gelo a +7, braci a +9, archi elettrici a +12, colori cangianti a +15;
-  - ogni colpo lascia una scia luminosa;
-  - dal +9 o da Epica in su l'armatura ha un'aura di scintille; le Leggendarie anche un cerchio di rune sotto i piedi.
-- **Abilità:** ogni tecnica ha effetti densi intonati alla sua Via: fendenti luminosi, fulmini ramificati, terra che si crepa con detriti, fumo d'ombra e veleno, fuoco di chi, petali di loto, colonne di luce, bolla di giada. I colpi a segno fanno scintille, i critici anche un piccolo scossone della camera.
-- **Visuale libera:** alberi, case e bancarelle che coprono il personaggio si dissolvono con una retinatura.
-- **Qualità grafica:** si sceglie nella guida (tasto **H**) e resta salvata nel browser.
-
-| Qualità | Cosa cambia |
+| Cartella | Che cosa c'è |
 |---|---|
-| Alta | Tutto attivo; consigliata con scheda video dedicata |
-| Media | Ombre e antialiasing ridotti |
-| Bassa | Niente bloom, ombre, contorni né petali; per portatili e computer datati |
+| `shared/` | I dati: classi e oggetti (`data.js`), le otto Vie (`vie.js`), i Segreti (`segreti.js`), le armi leggendarie (`anime.js`), missioni, mappe, Prove, incursioni, e la geografia (`world.js`) |
+| `server/` | Il server: `world.js` e i suoi moduli |
+| `godot/` | Il client: script, shader, modelli, suoni |
+| `tools/` | Prove automatiche (`prove/`), bot per tarare (`sim/`), banco per le foto (`banco/`), modelli da codice (`blender/`, `effetti/`), musica e gesti |
+| `note/` | Un quaderno per argomento: com'è fatto, perché, e che cosa non rifare |
 
-### Modificare modelli e animazioni in Blender
-
-Servono Blender 4.0 o più recente (con il modulo `numpy`). I file `.glb` già generati sono nel repository, quindi per giocare Blender non serve. Per rigenerarli dopo una modifica agli script:
-
-```bash
-blender -b --factory-startup --python tools/blender/personaggio.py -- client/assets/personaggio.glb
-```
-
-```bash
-blender -b --factory-startup --python tools/blender/animali.py -- client/assets/animali.glb
-```
-
-```bash
-blender -b --factory-startup --python tools/blender/natura.py -- client/assets/natura.glb
-```
-
-Ogni script salva anche un file `.blend` accanto a sé (`tools/blender/`), da aprire in Blender per vedere modelli, ossa e animazioni.
-
-## Sistemi presenti
-
-- **Regni:** Fenice Vermiglia (sud), Tigre Bianca (ovest) e Drago di Giada (est). Ognuno ha un villaggio fortificato che è zona sicura.
-- **Classi:** Lama, Ombra, Mietitore e Negromante. Al livello 5 si sceglie una delle due **Vie** della classe (si cambia quando si vuole dal Maestro): danni, difensore o guaritore.
-- **Abilità:** 7-8 per Via, livelli 1-10 con i punti abilità, 11-20 con i Tomi della Tecnica (50% di successo).
-- **Statistiche:** Vitalità, Forza, Destrezza e Intelletto, con 3 punti per livello.
-- **Mostri:** dai lupi del livello 2 ai guerrieri di terracotta, fino al **Generale Senza Volto** (boss, livello 25).
-- **Obelischi corrotti:** quando vengono colpiti richiamano ondate di mostri all'80, 60, 40 e 20% della vita e rilasciano tomi e materiali.
-- **Negozi:** armaiolo (armi, armature e modificatori) ed erborista. Clic destro su un oggetto dell'inventario per venderlo.
-- **Bottino:** gli oggetti a terra appartengono per 20 secondi a chi ha fatto più danni. L'esperienza si divide in base al danno inflitto.
-- **Morte:** si perde il 3% dell'esperienza del livello se si muore contro un mostro. Si può rinascere sul posto o al villaggio.
-- **PvP:** fuori dalle mura, tra regni diversi, dal livello 10.
-
-## Dove personalizzare
-
-| File | Cosa contiene |
-|---|---|
-| `shared/data.js` | Classi, Vie, abilità, oggetti, mostri e drop, tabella del fabbro, negozi, PNG |
-| `shared/world.js` | Regni, posizione dei villaggi, terreno, strade, zone |
-| `server/world.js` | Generazione dei mostri sulla mappa, formule di danno ed esperienza, IA, comandi |
-| `client/js/models.js` | Aspetto di personaggi, mostri e PNG (colori, armi, cappelli) |
-| `tools/blender/*.py` | Modelli, scheletri e animazioni di personaggi, animali e natura |
-| `client/js/vfx.js` | Effetti delle abilità |
-| `client/js/gear-fx.js` | Effetti di armi e armature |
-| `client/js/world3d.js` | Grafica del mondo: edifici, decorazioni dei tetti, lanterne di pietra, alberi, cielo, acqua, petali |
-| `client/js/post.js` | Post-elaborazione e preimpostazioni di qualità grafica |
-| `client/css/style.css` | Aspetto dell'interfaccia |
-
-Dopo una modifica riavvia il server e ricarica la pagina.
-
-## Struttura
-
-```
-server/   server Node.js (HTTP + WebSocket), logica autoritativa del gioco
-shared/   dati e geografia usati sia dal server sia dal client
-client/   gioco nel browser (Three.js, grafica tutta procedurale)
-data/     salvataggi (creato al primo avvio)
-```
+Dopo aver toccato `shared/`: `npm.cmd run godot:dati` (porta i dati nel client) e si riavvia il server. Il riassunto di tutto il progetto, per chi ci lavora, è in [`CLAUDE.md`](CLAUDE.md).

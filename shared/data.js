@@ -10,8 +10,10 @@ export { BOSS_MONDO, BOSS_IDS, PREMI_BOSS, FURIA, ARENA, NEGOZIO_ONORE, TITOLI, 
 import { VIE, BUFFS_VIE, SKILLS_VIE, RITIRATE } from './vie.js';
 export { VIE };
 import { MANO, LAMPI, BUFFS_LAMPI, lampoDi } from './mano.js';
+import { BUFFS_SEGRETI } from './segreti.js';
 export { MANO, LAMPI, lampoDi };
 export { ANIME, animePer, animaAscolta, TRAVASO, costoTravaso, SETE } from './anime.js';
+export { SEGRETI, GRADINI, PER_SEGRETO, segretiPer, segretoVale, fondi } from './segreti.js';
 import { NPC_SOCIALE } from './sociale.js';
 import { NPC_LUOGHI, MOBS_LUOGHI, BUFFS_LUOGHI } from './luoghi.js';
 export { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, ZONE_MISSIONI, SBLOCCHI } from './missioni.js';
@@ -700,7 +702,7 @@ Object.assign(MOBS, MOBS_ALTO);
 Object.assign(MOBS, MOBS_PROVE);   // guardiani e custodi dei tesori delle Prove (shared/prove.js)
 Object.assign(MOBS, MOBS_INCURSIONI);   // i tre Esattori e quello che mettono in campo (shared/incursioni.js)
 Object.assign(ITEMS, OGGETTI_ALTO, OGGETTI_INCURSIONE, OGGETTI_UNICI);      // OGGETTI_UNICI: i pezzi degli Esattori, coi loro poteri (shared/unici.js)
-Object.assign(BUFFS, BUFFS_UNICI, BUFFS_LAMPI);          // BUFFS_LAMPI: i lampi delle Vie (shared/mano.js)
+Object.assign(BUFFS, BUFFS_UNICI, BUFFS_LAMPI, BUFFS_SEGRETI);          // BUFFS_LAMPI: i lampi delle Vie (shared/mano.js) · BUFFS_SEGRETI: quello che i Segreti mettono addosso (shared/segreti.js)
 // Prove del Sigillo disponibili dal Custode (la Cripta e la Forgia): id → definizione con stanze, muri, branchi e boss.
 export const PROVE = { cripta: DUNGEON, forgia: FORGIA, giardino: GIARDINO };
 

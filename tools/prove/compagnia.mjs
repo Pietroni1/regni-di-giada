@@ -1,5 +1,5 @@
-// Prova in compagnia: otto persone insieme, una per Via, ognuna con un'arma leggendaria in mano, giocate dai bot (tools/sim/rotazioni.mjs). Tre turni, così passano tutte
-// le armi: ogni turno un branco dopo l'altro, poi un boss vero, poi più niente. Alla fine quattro contro quattro, a tecniche tirate a caso.
+// Prova in compagnia: otto persone insieme, una per Via, ognuna con un'arma leggendaria in mano e tre Segreti della Via, giocate dai bot (tools/sim/rotazioni.mjs). Tre turni, così passano tutte
+// le armi e tutti i Segreti: ogni turno un branco dopo l'altro, poi un boss vero, poi più niente. Alla fine quattro contro quattro, a tecniche tirate a caso.
 //  · niente si rompe, e nessun numero esce dai binari (vita, risorsa, Slancio, posizioni), con tutti i poteri accesi insieme;
 //  · ogni arma fa la sua cosa anche quando intorno la fanno gli altri, e nessuno si prende i colpi del potere di un altro;
 //  · chi cade in mezzo alla lotta, chi se ne va, chi cambia arma: gli altri non se ne accorgono;
@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), NUMERI = process.argv.includes('--numeri');
 const prendi = (f) => import(pathToFileURL(path.join(RADICE, f)).href);          // (su Windows un percorso nudo non si importa)
-const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, radiceDi, SLANCIO } = await prendi('shared/data.js');
+const { SKILLS, ITEMS, VIE, CLASSES, ANIME, animePer, SEGRETI, GRADINI, segretiPer, radiceDi, SLANCIO } = await prendi('shared/data.js');
 const { DB } = await prendi('server/db.js');
 const { World, newCharacter, makeEquip } = await prendi('server/world.js');
 const { ROTAZIONI } = await prendi('tools/sim/rotazioni.mjs');
@@ -38,14 +38,14 @@ const veroErrore = console.error; console.error = (...a) => rotto('scritto dal s
 const cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'rdg-compagnia-'));
 const mondo = new World(new DB(path.join(cartella, 'finto.json')), { port: 0, rates: { exp: 0, drop: 0, tael: 0 }, gmAccounts: [], pvp: false, pvpMinLevel: 10 });
 for (const e of [...mondo.ents.values()]) if (e.kind === 'mob') mondo.remove(e);
-mondo.spawners.length = 0; mondo.tickBranchi = () => {};
+mondo.spawners.length = 0; mondo.tickBranchi = mondo.tickBossMondo = () => {};
 const X = -228, Z = -228, LIV = 52, vede = occhiDi(mondo, SKILLS, (p) => p.ch.equip.weapon.an || '');
 
 let quanti = 0;
-function eroe(via, anima, regno = 'fenice') {
+function eroe(via, anima, turno, regno = 'fenice') {
   const cls = VIE[via].cls, ch = newCharacter('Comp' + ++quanti, cls, regno), prim = CLASSES[cls].primary;
   const migliore = (tipo, wt) => Object.entries(ITEMS).filter(([, it]) => it.type === tipo && (!wt || it.wt === wt) && it.lvl <= LIV && !it.boss).sort((a, b) => b[1].lvl - a[1].lvl)[0][0];
-  Object.assign(ch, { id: 9600 + quanti, lvl: LIV, via, x: X + quanti - 4, z: Z - 6 });
+  Object.assign(ch, { id: 9600 + quanti, lvl: LIV, via, x: X + quanti - 4, z: Z - 6, sg: GRADINI.map((g) => segretiPer(cls, via)[g][turno % 3]) });
   ch.stats[prim] += 90; ch.stats.vit += 60;
   for (const q of Object.values(SKILLS)) if (q.cls === cls) ch.skills[radiceDi(q.id)] = 10;
   for (const k of ['body', 'head', 'feet']) ch.equip[k] = makeEquip(migliore(k), 2);
@@ -61,14 +61,16 @@ function peso(p, m) {
   spedito.byte += n; spedito.per[chi] = (spedito.per[chi] || 0) + n; spedito.secondo.set(k, s); spedito.massimo = Math.max(spedito.massimo, s);
 }
 // quello che si vede: i poteri, e di chi sono i colpi
-const visti = new Map(), rubati = [], danni = {};
+const visti = new Map(), segreti = new Set(), rubati = [], danni = {};
 const fx = mondo.fx.bind(mondo);
 mondo.fx = (e, m) => {
   const chi = mondo.ents.get(m.s);
   if (m.k === 'anima' && m.a) { visti.set(m.a, (visti.get(m.a) || 0) + 1); if (!chi || chi.anima !== m.a) rubati.push(`${m.a} a ${chi && chi.via}`); }
+  if (m.k === 'segreto' && m.g) { segreti.add(m.g); if (!chi || !chi.ch.sg.includes(m.g)) rubati.push(`${m.g} a ${chi && chi.via}`); }
   if (m.k === 'hit' && chi && chi.via) {
     danni[chi.via] = (danni[chi.via] || 0) + m.v;
     if (String(m.sk).startsWith('anima_') && m.sk !== 'anima_' + chi.anima) rubati.push(`${m.sk} a ${chi.via}`);
+    if (String(m.sk).startsWith('segreto_') && !chi.ch.sg.includes(String(m.sk).slice(8))) rubati.push(`${m.sk} a ${chi.via}`);
   }
   return fx(e, m);
 };
@@ -148,8 +150,8 @@ const BRANCO = ['servo_senza_nome', 'servo_senza_nome', 'soldato_terracotta', 'a
 
 const caduti = [];
 for (let turno = 0; turno < 3; turno++) {
-  const vie = Object.keys(VIE), squadra = vie.map((v) => { const l = animePer(ROTAZIONI[v].arma, v); return eroe(v, l[turno % l.length]); });
-  console.log(`Turno ${turno + 1}: ${squadra.map((p) => ANIME[p.anima].nome).join(' · ')}`);
+  const vie = Object.keys(VIE), squadra = vie.map((v) => { const l = animePer(ROTAZIONI[v].arma, v); return eroe(v, l[turno % l.length], turno); });
+  console.log(`Turno ${turno + 1}: ${squadra.map((p) => `${ANIME[p.anima].nome} (${p.ch.sg.map((id) => SEGRETI[id].nome).join(', ')})`).join(' · ')}`);
   for (const [k, membri] of [squadra.slice(0, 5), squadra.slice(5)].entries()) {          // un gruppo pieno e uno di tre
     const g = { id: 700 + turno * 10 + k, leader: membri[0].id, members: membri.map((p) => p.id) };
     mondo.parties.set(g.id, g); for (const p of membri) p.party = g.id;
@@ -189,7 +191,7 @@ for (let turno = 0; turno < 3; turno++) {
 console.log('Quattro contro quattro');
 {
   mondo.cfg.pvp = true;
-  const vie = Object.keys(VIE), squadra = vie.map((v, i) => { const l = animePer(ROTAZIONI[v].arma, v); return eroe(v, l[l.length - 1], i % 2 ? 'fenice' : 'tigre'); }), prima = giri;
+  const vie = Object.keys(VIE), squadra = vie.map((v, i) => { const l = animePer(ROTAZIONI[v].arma, v); return eroe(v, l[l.length - 1], i, i % 2 ? 'fenice' : 'tigre'); }), prima = giri;
   let feriti = 0; const conta = mondo.fx; mondo.fx = (e, m) => { const d = mondo.ents.get(m.d); if (m.k === 'hit' && d && d.kind === 'player' && String(m.sk).startsWith('anima_')) feriti++; return conta(e, m); };
   secondi(60, squadra, null, 'scimmia');
   mondo.fx = conta;
@@ -204,6 +206,8 @@ verifica('nessun numero fuori dai binari', !fuori.size, [...fuori].slice(0, 6).j
 verifica('chi cade nel mezzo si spegne, e torna', caduti.length === 1 && caduti[0][1] === true && caduti[0][2] === true, caduti.join(' '));
 const mute = Object.keys(ANIME).filter((id) => !visti.get(id));
 verifica('tutte e diciassette le armi hanno fatto la loro cosa', !mute.length, mute.join(', '));
+const DI_VISTA = ['chi_tocca', 'punto_debole', 'fino_osso', 'quattr_occhi', 'punta_lunga', 'pane_rosso', 'covone_grande', 'nodo', 'coppa_comune', 'crosta', 'tre_punte', 'non_restano', 'due_gabbie', 'mani_sepolte', 'tributo'], zitti = DI_VISTA.filter((id) => !segreti.has(id));
+verifica('i Segreti lavorano anche in otto insieme', zitti.length <= 1, `${segreti.size} visti${zitti.length ? '; mai: ' + zitti.join(', ') : ''}`);          // (gabbia_spine, posto_tuo e i salvavita dipendono da chi viene colpito)
 verifica('nessuno si prende il potere di un altro', !rubati.length, [...new Set(rubati)].slice(0, 6).join(' · '));
 const ord = [...tempi].sort((a, b) => a - b), media = tempi.reduce((a, b) => a + b, 0) / tempi.length, p99 = ord[Math.floor(ord.length * 0.99)];
 verifica('il mondo resta svelto: otto poteri insieme, e ogni giro sta largo nei suoi 50 ms', media < 5 && p99 < 25, `media ${media.toFixed(2)} ms, uno su cento ${p99.toFixed(1)} ms, il peggiore ${ord.at(-1).toFixed(1)} ms`);

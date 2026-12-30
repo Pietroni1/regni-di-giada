@@ -20,9 +20,6 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const lontani = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const pesca = (l) => l[Math.floor(Math.random() * l.length)];
 
-// Le tecniche come diventano per chi porta l'arma (`cambia` in shared/anime.js): una copia sola per anima.
-const CAMBIATE = Object.fromEntries(Object.values(ANIME).filter((a) => a.cambia).map((a) => [a.id, { ...SKILLS[a.tec], ...a.cambia }]));
-
 export const haAnima = (it, r) => !!it && it.type === 'weapon' && !it.unico && (r || 0) >= 4;
 // Un'anima per un'arma di tipo `wt`, che parli a chi segue `via`.
 export const scegliAnima = (wt, via = null) => pesca(animePer(wt, via)) || null;
@@ -296,7 +293,7 @@ const POTERI = {
       w.vediAnima(p, a, { f: 'chiude', d: q.id });
     },
     prima(w, p, a, tid) {          // rilanciata prima che finisca: quella di prima scoppia
-      const c = w.checkSkill(p, SKILLS[a.tec], 1, tid);
+      const c = w.checkSkill(p, w.tecnicaDi(p, a.tec), 1, tid);
       if (c.target && c.target.guscio && !((p.cds[a.tec] || 0) > NOW())) w.rompiGuscio(c.target);
       return false;
     },
@@ -309,11 +306,7 @@ const metodi = {
     const s = p.ch.equip.weapon;
     return s && s.an && (s.r || 0) >= 4 && animaAscolta(s.an, p.cls, p.ch.via) ? ANIME[s.an] : null;
   },
-  // Una tecnica com'è nelle mani di p.
-  tecnicaDi(p, sid) {
-    const a = this.anima(p);
-    return (a && a.tec === sid && CAMBIATE[a.id]) || SKILLS[sid];
-  },
+  // (com'è una tecnica nelle mani di p, con quello che l'arma ne cambia: `tecnicaDi`, server/segreti.js)
 
   // ------------------------------------------------------------ gli agganci (chiamati da server/world.js)
   animaDopo(p, c) {
@@ -474,6 +467,7 @@ const metodi = {
   azzeraRicariche(p) {
     for (const s of Object.keys(p.cds)) this.send(p, { t: 'cd', s, ms: 0, tot: 1000, rid: 1 });
     p.cds = {}; p.supAt = 0; p.res = p.rmax; p.selfDirty = true;
+    this.azzeraAttese(p);
   },
   armaMigliore(livello, wt) {
     let id = null;

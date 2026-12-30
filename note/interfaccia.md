@@ -33,6 +33,11 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   sotto il nome del luogo. `promemoria.gd`, `riquadro_arena.gd` e `contatore.gd` stanno a destra e si fanno posto fra loro; nelle Prove e
   nell'Arena le missioni spariscono.
 
+- `primi_passi.gd` = **i primi passi** (30 dicembre). Una striscia sopra la barra per chi comincia da zero: camminare, seguire la freccia fino al Maestro, scegliere un bersaglio, tenere premuto il colpo base,
+  il finale con almeno tre segni, quello per i gruppi, spezzare un lancio, scegliere la Via. Una cosa alla volta, detta **quando serve** (`_pronto`) e tolta **appena la si è fatta** (`_fatto`), coi tasti veri
+  di chi gioca. Quello che uno ha già imparato da sé non si dice. La crocetta li chiude per sempre, e dal livello 9 se ne vanno da soli. Il server ne tiene solo il conto (`ch.passi`, un bit a passo: ce l'hanno
+  soltanto i personaggi nati da quel giorno). Un passo nuovo: una voce in fondo a `PASSI`, i suoi due casi, e `TUTTI`. Si prova dalla prima schermata, con un account nuovo: `ingresso.sh`, e nel copione `gioco primi`.
+
 ## La mappa
 - Le carte sono dipinte dai dati veri del terreno con `tools/godot/mappe_dipinte.py` → `godot/texture/mappe/<id>.webp` (`--solo mondo,selva`).
   **Va rilanciato quando cambiano terreno, villaggi, luoghi o piante**, poi `importa.sh`. Le usano mappa, minimappa, mete dei viaggi.

@@ -6,7 +6,7 @@
 //   viaDopo    dopo aver colpito: folgore che salta, massi, teste, luna, scheletri che scoppiano, cure
 // e il resto del mondo in altri: viaTick (a ogni giro), viaColpito (chi gioca ha preso un colpo), viaFerito (un nemico ha preso un colpo da chi gioca),
 // viaMorte (è morto un nemico), viaOndata (un'ondata di una Suprema), viaPulisci (si cade, si cambia Via).
-import { SKILLS, VIE, CLASSES, BUFFS, PTS_MAX, skillVal } from '../shared/data.js';
+import { SKILLS, BUFFS, PTS_MAX, skillVal } from '../shared/data.js';
 
 const NOW = () => Date.now();
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -16,12 +16,13 @@ const VUOTO = Object.freeze({});
 export const grosso = (e) => e.kind !== 'mob' || !!(e.d.boss || e.d.stone || e.d.dummy || e.d.mecc || e.postMax);
 
 const metodi = {
-  motore(p) { return (p.ch.via && VIE[p.ch.via] && VIE[p.ch.via].motore) || VUOTO; },
+  // i numeri della sua Via, con dentro quello che cambiano i Segreti (server/segreti.js)
+  motore(p) { return this.segretiDi(p).motore; },
   // il Risveglio acceso (i suoi numeri), se c'è
   svegliato(p) { const b = p.buffs.find((q) => BUFFS[q.id].risveglio); return b ? BUFFS[b.id].risveglio : null; },
 
   // ---------------------------------------------------------------- segni sui nemici (Marchi, Statica, frecce, fili): mettiMarchi in world.js
-  segniDella(p) { return (p.ch.via && VIE[p.ch.via] && VIE[p.ch.via].segni) || CLASSES[p.cls].marchi || null; },
+  segniDella(p) { return this.segretiDi(p).segni; },
 
   // I nemici che portano i segni di p entro `raggio` da un punto.
   segnati(p, x, z, raggio) {
@@ -45,7 +46,7 @@ const metodi = {
     const t = NOW();
     if (!s || (p.cds[sid] || 0) <= t) return;
     p.cds[sid] -= s * 1000;
-    this.send(p, { t: 'cd', s: sid, ms: Math.max(0, p.cds[sid] - t), tot: SKILLS[sid].cd * 1000, rid: 1 });
+    this.send(p, { t: 'cd', s: sid, ms: Math.max(0, p.cds[sid] - t), tot: this.tecnicaDi(p, sid).cd * 1000, rid: 1 });
   },
 
   // ---------------------------------------------------------------- punti
@@ -57,13 +58,14 @@ const metodi = {
 
   maturo(p, e) {
     if (p.ch.via !== 'messe' || e.hp <= 0) return false;
-    return e.hp / e.maxHp * 100 <= Math.max(p.maturoOra || 0, (this.svegliato(p) || VUOTO).maturo || this.motore(p).maturo);          // maturoOra: Filo Nuovo (server/mano.js)
+    const M = this.motore(p), C = e.covone && e.covone.di === p.id && e.covone.fino > NOW() ? e.covone.soglia : 0;          // legato nel Covone Grande (server/segreti.js)
+    return e.hp / e.maxHp * 100 <= Math.max(C, p.maturoOra || 0, (this.svegliato(p) || VUOTO).maturo || 0, grosso(e) ? M.maturoGrossi : M.maturo);          // maturoOra: Filo Nuovo (server/mano.js)
   },
   sanguina(p, e) { return e.dots.some((d) => d.src === p.id && d.sid === 'ferita'); },
 
   viaPct(p, sk, tgt) {
     switch (p.ch.via) {
-      case 'salasso': return this.motore(p).furia * ((this.svegliato(p) || VUOTO).furia ? 1 : 1 - p.hp / p.maxHp);
+      case 'salasso': return this.motore(p).furia * ((this.svegliato(p) || VUOTO).furia || p.buffs.some((b) => b.id === 'coppa_piena') ? 1 : 1 - p.hp / p.maxHp);
       case 'messe':
         if (!tgt || !this.maturo(p, tgt)) return 0;
         return sk.perMaturo || (sk.mozza && grosso(tgt) ? this.motore(p).grossi : 0);
@@ -158,6 +160,7 @@ const metodi = {
         }
         const cura = p.maxHp * (B.cura + B.perFerito * Math.min(B.quanti, feriti.length)) / 100, manca = p.maxHp - p.hp;
         this.heal(p, cura);
+        c.cura = cura;
         if (cura > manca) { p.shield = Math.min(p.maxHp * B.scudo / 100, (p.shieldUntil > t ? p.shield : 0) + cura - manca); p.shieldUntil = t + 10000; p.selfDirty = true; }
         Object.assign(fxd, { a: feriti.map((e) => e.id) });
         c.offensive = feriti.length > 0;
@@ -177,7 +180,10 @@ const metodi = {
       if (altri.length) {
         c.scala(S.pct / 100);
         for (const e of altri) { c.strikeOne(e, 1); this.mettiMarchi(p, e, 1, c.lvl); }
-      } else if (c.eraSegnato) { c.scala(S.solo / 100); c.strikeOne(target, 1); }
+      } else if (c.eraSegnato) {
+        c.scala(S.solo / 100); c.strikeOne(target, 1);
+        if (S.torna) { c.scala(S.torna / 100); c.strikeOne(target, 2); fxd.to = 1; }          // Un Ago Solo (shared/segreti.js)
+      }
       c.scala(1);
       fxd.a = altri.map((e) => e.id);
     }
@@ -335,7 +341,7 @@ const metodi = {
     for (const id of Object.keys(p.cds)) {
       if (!SKILLS[id] || !SKILLS[id].scatto || p.cds[id] <= t || (solo && id !== solo)) continue;
       p.cds[id] = t;
-      this.send(p, { t: 'cd', s: id, ms: 0, tot: SKILLS[id].cd * 1000, rid: 1 });
+      this.send(p, { t: 'cd', s: id, ms: 0, tot: this.tecnicaDi(p, id).cd * 1000, rid: 1 });
     }
   },
 
@@ -407,11 +413,15 @@ const metodi = {
     if (p.ch.via === 'montagna' && src.kind === 'mob' && dmg + ab > 0 && t >= (p.pietraAt || 0)) {
       p.pietraAt = t + this.motore(p).ogni;
       this.viaPunti(p, p.pts + 1);
+      this.segretiPietra(p, src);
     }
     const g = p.gabbia;
     if (g && ab > 0 && g.fino > t && src.kind === 'mob') {
       const H = this.ents.get(g.di);
-      if (H && !H.dead && H.ch.via === 'trapasso' && !this.marchiDi(src, H) && this.canAttack(H, src)) this.mettiMarchi(H, src, 1, 1);
+      if (H && !H.dead && H.ch.via === 'trapasso' && this.canAttack(H, src)) {
+        if (!this.marchiDi(src, H)) this.mettiMarchi(H, src, 1, 1);
+        this.segretiGabbia(H, src, p);
+      }
     }
   },
 

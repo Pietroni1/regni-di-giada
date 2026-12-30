@@ -10,7 +10,7 @@
 //   gg   incarichi del giorno: { d: 'AAAA-MM-GG', scelte: [id], fatte: [id] }
 // I personaggi creati prima delle missioni ricevono ch.mis al primo ingresso: la catena riparte dalla missione del
 // loro livello (quelle più basse si saltano), nient'altro cambia.
-import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, expToNext, dellaVia } from '../shared/data.js';
+import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, GRADINI, expToNext, dellaVia } from '../shared/data.js';
 import { CATENA, CATENA_DI_PRIMA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI, daChi } from '../shared/missioni.js';
 import { KINGDOMS, CENTER, DUNGEON_X, mulberry32 } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
@@ -101,6 +101,7 @@ const metodi = {
     const voci = [];
     for (let L = prima + 1; L <= p.lvl; L++) {
       if (SBLOCCHI[L]) voci.push(SBLOCCHI[L]);
+      if (GRADINI.includes(L) && p.ch.via) voci.push('Un Segreto della Via: tre possibilità, una da tenere (finestra Abilità, {abilita}).');          // server/segreti.js
       for (const sk of Object.values(SKILLS)) {
         if (sk.cls !== p.cls || sk.lvl !== L || sk.mount || sk.sup) continue;
         if (!dellaVia(sk, p.ch.via)) continue;

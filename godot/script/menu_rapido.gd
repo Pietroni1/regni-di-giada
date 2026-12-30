@@ -35,7 +35,7 @@ func aggiorna(io: Dictionary) -> void:
 	for v: Voce in voci:
 		match v.azione:
 			"personaggio": v.quanti = int(io.get("sp", 0))
-			"abilita": v.quanti = int(io.get("kp", 0))
+			"abilita": v.quanti = int(io.get("kp", 0)) + Segreti.liberi(io, gioco.classe).size()          # punti da dare, e Segreti da scegliere
 			"diario":
 				var n := 0
 				if gioco.missioni != null:
