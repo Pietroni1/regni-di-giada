@@ -119,9 +119,9 @@ const metodi = {
     if (r < n[1] + 1) return this.err(p, `${nome}: serve un ${RANGHI[n[1]][0]}`);
     if (Math.hypot(n[2] - p.x, n[3] - p.z) > MESTIERE.raggio) return this.err(p, 'Sei troppo lontano');
     if ((this.mestieriDi(p).nodi[i] || 0) > t) return;
-    if (p.cast || p.inst) return;
+    if (p.casting || p.inst) return;          // (chi gioca ha `casting`; `cast` è dei mostri, e qui non fermava niente)
     if (p.mounted) { p.mounted = false; this.recalc(p); p.vis++; this.touch(p); }
-    p.racc = { i, at: t + MESTIERE.gesto, x: p.x, z: p.z, hp: p.hp };
+    p.racc = { i, at: t + MESTIERE.gesto, x: p.x, z: p.z, hp: p.hp, gcd: p.gcdUntil };
     (this.raccolgono || (this.raccolgono = new Set())).add(p);
     this.send(p, { t: 'racc', i, ms: MESTIERE.gesto });
     this.fx(p, { k: 'racc', s: p.id, i, ms: MESTIERE.gesto });
@@ -142,8 +142,8 @@ const metodi = {
       for (const p of [...this.raccolgono]) {
         const R = p.racc;
         if (!R || !p.online) { this.raccolgono.delete(p); if (p) p.racc = null; continue; }
-        // ci si è mossi, si è cominciata una tecnica o qualcuno ha colpito: si lascia lì
-        if (p.dead || p.cast || p.hp < R.hp || Math.hypot(p.x - R.x, p.z - R.z) > 0.9) { this.lasciaRaccolta(p); continue; }
+        // ci si è mossi, si è cominciata una tecnica (un lancio, o una che parte subito: il tempo globale è andato avanti) o qualcuno ha colpito: si lascia lì
+        if (p.dead || p.casting || p.gcdUntil > R.gcd || p.hp < R.hp || Math.hypot(p.x - R.x, p.z - R.z) > 0.9) { this.lasciaRaccolta(p); continue; }
         if (t >= R.at) { p.racc = null; this.raccolgono.delete(p); this.raccolto(p, R.i, t); }
       }
     }

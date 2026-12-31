@@ -5,7 +5,9 @@
 //  · i salvataggi: una copia al giorno, tenute sette;
 //  · un server vero: l'impronta delle regole all'accesso (la stessa di gioco.json), cinque password sbagliate e si viene salutati, dodici sbagli al minuto da un
 //    indirizzo e non si prova più, le registrazioni che si chiudono (ma chi tiene il server entra sempre), il diario su file, un errore sfuggito a tutti che non
-//    fa cadere nessuno e dieci di fila che fanno salvare e uscire.
+//    fa cadere nessuno e dieci di fila che fanno salvare e uscire;
+//  · l'account di chi tiene il server: un nome di gmAccounts si registra solo da questo stesso computer (da fuori: «riservato»), a meno di `gmDaFuori` in
+//    config.json; e finché non esiste il server lo dice in chiaro all'avvio. «Da fuori» qui è l'indirizzo di rete di questa macchina al posto di 127.0.0.1.
 // La prima parte in un mondo nello stesso processo; la seconda accende da sé tre server con archivio e configurazione temporanei.
 // Uso: node tools/prove/tenuta.mjs [porta]   (predefinita 4186; usa anche le due dopo)
 import { spawn } from 'node:child_process';
@@ -128,20 +130,34 @@ const accendi = async (porta, nome, config, env = {}, argomenti = []) => {
   for (let i = 0; i < 80 && !/server avviato/.test(srv.detto) && srv.codice === undefined; i++) await attesa(100);
   return srv;
 };
-const filo = (porta) => new Promise((ok, no) => {
-  const ws = new WebSocket(`ws://127.0.0.1:${porta}/ws`); ws.posta = [];
+// l'indirizzo di rete di questa macchina: chi si collega lì, per il server, arriva «da fuori» (non da 127.0.0.1)
+const FUORI = (Object.values(os.networkInterfaces()).flat().find((a) => a && a.family === 'IPv4' && !a.internal) || {}).address || '';
+const filo = (porta, indirizzo = '127.0.0.1') => new Promise((ok, no) => {
+  const ws = new WebSocket(`ws://${indirizzo}:${porta}/ws`); ws.posta = [];
   ws.on('message', (d) => { try { const l = JSON.parse(d); ws.posta.push(...(Array.isArray(l) ? l : [l])); } catch { /* niente */ } });
   ws.chiuso = new Promise((fine) => ws.on('close', (codice, motivo) => { ws.codice = codice; ws.motivo = String(motivo); fine(codice); }));
   ws.dici = (m) => ws.send(JSON.stringify(m));
   ws.aspetta = async (f, ms = 4000) => { for (let t = 0; t < ms; t += 25) { const m = ws.posta.find(f); if (m) return m; await attesa(25); } return null; };
   ws.once('open', () => ok(ws)); ws.once('error', no);
 });
-const prova = async (porta, t, user, pass) => { const ws = await filo(porta); ws.dici({ t, user, pass }); const m = await ws.aspetta((x) => x.t === 'auth_ok' || x.t === 'auth_err'); return { ws, m }; };
+const prova = async (porta, t, user, pass, indirizzo) => { const ws = await filo(porta, indirizzo); ws.dici({ t, user, pass }); const m = await ws.aspetta((x) => x.t === 'auth_ok' || x.t === 'auth_err'); return { ws, m }; };
 
 {
   const srv = await accendi(PORTA, 'uno', {});
   const gioco = JSON.parse(fs.readFileSync(path.join(RADICE, 'godot/dati/gioco.json'), 'utf8'));
+  // l'account di chi tiene il server non esiste ancora: il primo che lo registra è Game Master (/tael, /item: tutta l'economia in mano sua)
+  await attesa(300);
+  verifica("all'avvio, finché l'account GM non esiste, il server lo dice in chiaro", /ATTENZIONE: l'account GM «capo» NON ESISTE ANCORA/.test(srv.detto) && /da questo computer/.test(srv.detto), srv.detto.split('\n').find((r) => /ATTENZIONE/.test(r)) || 'non lo dice');
+  if (FUORI) {
+    const ladro = await prova(PORTA, 'register', 'Capo', 'furbizia', FUORI);
+    verifica('da un altro computer il nome di chi tiene il server non si registra', ladro.m && ladro.m.t === 'auth_err' && /riservato a chi tiene il server/.test(ladro.m.m), ladro.m && (ladro.m.t === 'auth_ok' ? `entrato, gm = ${ladro.m.gm}` : ladro.m.m));
+    ladro.ws.close();
+    const amico = await prova(PORTA, 'register', 'amico_di_fuori', 'parola', FUORI);
+    verifica('… un altro nome sì, e non è Game Master', amico.m && amico.m.t === 'auth_ok' && amico.m.gm === 0, amico.m && amico.m.m);
+    amico.ws.close();
+  } else console.log('  --   (questa macchina non ha un indirizzo di rete: «da fuori» non si può provare)');
   let { ws, m } = await prova(PORTA, 'register', 'capo', 'segreta');
+  verifica('da questo stesso computer sì, anche coi limiti accesi: ed è Game Master', m && m.t === 'auth_ok' && m.gm === 1, m && m.m);
   verifica("all'accesso il server dice l'impronta delle sue regole", m && m.t === 'auth_ok' && m.imp === improntaRegole(), m && m.imp);
   verifica('i dati che il gioco si porta dietro hanno la stessa impronta (sennò: npm run godot:dati)', gioco.impronta === improntaRegole(), `${gioco.impronta} · ${improntaRegole()}`);
   ws.close();
@@ -184,13 +200,20 @@ const prova = async (porta, t, user, pass) => { const ws = await filo(porta); ws
   // errori sfuggiti a tutti: una bomba caricata nello stesso processo del server
   const bomba = path.join(cartella, 'bomba.mjs');
   fs.writeFileSync(bomba, "const n = Number(process.env.BOMBE || 1), da = Number(process.env.BOMBE_DA || 1500);\nfor (let i = 0; i < n; i++) setTimeout(() => { throw new Error('bomba finta ' + i); }, da + i * 60);\nif (process.env.PROMESSA) setTimeout(() => { Promise.reject(new Error('promessa finta')); }, da);\n");
-  let srv = await accendi(PORTA + 2, 'tre', {}, { BOMBE: '2', PROMESSA: '1' }, ['--import', pathToFileURL(bomba).href]);
+  let srv = await accendi(PORTA + 2, 'tre', { gmDaFuori: true, gmAccounts: ['capo', 'lontano'] }, { BOMBE: '2', PROMESSA: '1' }, ['--import', pathToFileURL(bomba).href]);
+  if (FUORI) {
+    // chi ospita su una macchina lontana non ha un «questo computer» da cui registrarsi: `gmDaFuori: true` in config.json, e il server avvisa che allora vale per chiunque
+    const lontano = await prova(PORTA + 2, 'register', 'lontano', 'segreta', FUORI);
+    verifica('con gmDaFuori in config.json il nome si registra anche da fuori (e il server avvisa che lo può fare chiunque)', lontano.m && lontano.m.t === 'auth_ok' && lontano.m.gm === 1 && /lo può registrare CHIUNQUE/.test(srv.detto), lontano.m && lontano.m.m);
+    lontano.ws.close();
+  }
   await attesa(1900);
   const { ws, m } = await prova(PORTA + 2, 'register', 'capo', 'segreta');
   const diario = fs.readFileSync(path.join(srv.cartella, 'server.log'), 'utf8');
   verifica('un errore sfuggito a tutti (un timer, una promessa) finisce nel diario e il server resta in piedi', m && m.t === 'auth_ok' && srv.codice === undefined && /Errore non gestito: Error: bomba finta 0/.test(diario) && /Promessa non gestita: Error: promessa finta/.test(diario) && /bomba\.mjs/.test(diario));
   ws.close(); srv.kill('SIGTERM'); await srv.uscito;
   srv = await accendi(PORTA + 2, 'tre', {}, { BOMBE: '12', BOMBE_DA: '2500' }, ['--import', pathToFileURL(bomba).href]);
+  verifica("quando l'account GM esiste già, all'avvio l'avviso non c'è più", /Account GM: capo/.test(srv.detto) && !/NON ESISTE ANCORA/.test(srv.detto));
   const entrato = await prova(PORTA + 2, 'login', 'capo', 'segreta');
   entrato.ws.dici({ t: 'create', name: 'Custode', cls: 'lama', kd: 'fenice', sex: 'm' });
   const ch = await entrato.ws.aspetta((x) => x.t === 'chars' && x.list.length === 1);

@@ -3,7 +3,10 @@
 //
 //   db.data.casate = { prox, l: { id: casata } }      ch.cas = id della propria
 //   casata = { id, n nome, kd regno, s stemma, da fondata il, on onori, b bacheca, tes tael, forz caselle, reg righe del registro, pr chi può prendere ('tutti' | 'anziani'),
-//              m: { idPersonaggio: { r ruolo, da, on onori portati } }, imp { s settimana, l [{ k, n, v }], tutti }, att oggetti che non ci stavano, ad ultimo stendardo piantato }
+//              m: { idPersonaggio: { r ruolo, da, on onori portati } }, imp { s settimana, l [{ k, n, v }], tutti }, att oggetti che non ci stavano, ad ultimo stendardo piantato,
+//              seme: chi l'ha fondata (da lui escono gli impegni: rifondarla non li cambia) }
+//   ch.impSett = { s settimana, n }     quanti premi degli impegni ha già avuto questa settimana, in QUALUNQUE casata: al più tre (PREMI_A_SETTIMANA). Sta sul personaggio perché
+//                                       la casata si scioglie e si rifonda in un minuto, e i premi si riscuotevano di nuovo.
 //
 // Dal client { t: 'casata', a: … }: info · fonda n s · invita n · rispondi ok · esci · manda n · ruolo n r · capo n · bacheca m · stemma s · chiavi v · versa n · preleva n ·
 //   forziere (apri) · metti i n s · prendi s n i · sposta da a2 n · ordina · aduna · vengo ok
@@ -22,6 +25,7 @@ const intero = (v) => (Number.isSafeInteger(v) ? v : NaN);
 const pulito = (t, max) => String(t || '').replace(/[\u0000-\u001f\u200b-\u200f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const NOME = new RegExp(`^[\\p{L}][\\p{L}'’ ]{${CASATA.nome[0] - 1},${CASATA.nome[1] - 1}}$`, 'u');
 const elenco = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}`);
+const PREMI_A_SETTIMANA = 3;          // quanti impegni premia una casata in una settimana: tanti ne può avere un personaggio, qualunque casata sia
 
 const metodi = {
   // ------------------------------------------------------------ chi e quale
@@ -73,6 +77,14 @@ const metodi = {
     for (const q of this.suoiInLinea(c)) if (q !== p) this.mandaCasata(q);
   },
   casataEsce(p) { const c = this.casataDi(p); if (c) for (const q of this.suoiInLinea(c)) if (q !== p) this.mandaCasata(q); },
+  // L'ultimo di una casata con qualcosa nel forziere o nel tesoro non si elimina: sparirebbe tutto con lui («esci» lo impedisce già). Torna che cosa fare prima, o ''.
+  casataTrattiene(ch) {
+    const c = ch.cas && this.casate().l[ch.cas];
+    if (!c || !c.m[ch.id] || Object.keys(c.m).length > 1) return '';
+    const cose = c.forz.some(Boolean) || c.att.length > 0;
+    if (!cose && !(c.tes > 0)) return '';
+    return `Con ${ch.name} la casata ${c.n} si scioglie, e ${cose ? 'nel forziere c\'è ancora qualcosa' : 'nel tesoro ci sono ancora dei tael'}: prima ${cose ? `svuotalo${c.tes > 0 ? ' e preleva i tael' : ''}` : 'prelevali'} da ${NPC_ROLES.registro.name}.`;
+  },
   casataDimentica(ch) {
     const c = ch.cas && this.casate().l[ch.cas];
     if (c && c.m[ch.id]) this.togliDaCasata(c, ch.id, ch.name);
@@ -117,7 +129,9 @@ const metodi = {
   },
   nuovaCasata(p, nome, stemma) {
     const D = this.casate(), id = D.prox++;
-    const c = D.l[id] = { id, n: nome, kd: p.kingdom, s: stemma.slice(), da: NOW(), on: 0, b: '', tes: 0, forz: [], reg: [], pr: 'tutti', m: {}, imp: null, att: [], ad: 0 };
+    // `pr: 'anziani'`: alla nascita dal forziere prendono solo capo e anziani, e chi fonda può allargare («chiavi»). Con 'tutti' un invitato appena entrato lo svuotava.
+    // `seme`: gli impegni escono da chi fonda, non dal numero della casata: scioglierla e rifondarla (15.000 tael) non li cambia.
+    const c = D.l[id] = { id, n: nome, kd: p.kingdom, s: stemma.slice(), da: NOW(), on: 0, b: '', tes: 0, forz: [], reg: [], pr: 'anziani', m: {}, imp: null, att: [], ad: 0, seme: p.ch.id };
     this.mettiInCasata(c, p, 'capo');
     this.mandaCasate();
     return c;
@@ -125,6 +139,7 @@ const metodi = {
   mettiInCasata(c, p, ruolo = 'membro') {
     c.m[p.ch.id] = { r: ruolo, da: NOW(), on: 0 };
     p.ch.cas = c.id; p.vis++; this.touch(p);
+    this.rimisuraImpegni(c);
     this.aggiornaCasata(c);
     this.salvaPresto();
   },
@@ -275,7 +290,7 @@ const metodi = {
         if (dice) this.dilloCasata(c, `${elenco(qq.map((q) => q.name))}: ${dice}. +${tot} onori alla casata.`);
         this.onoriCasata(c, tot);
       }
-      for (const [k, v] of Object.entries(che)) if (qq.length >= (k === 'insieme' ? 2 : 1)) this.avantiImpegno(c, k, v);
+      for (const [k, v] of Object.entries(che)) if (qq.length >= (k === 'insieme' ? 2 : 1)) this.avantiImpegno(c, k, v, qq);
     }
   },
   onoriCasata(c, n) {
@@ -296,17 +311,49 @@ const metodi = {
   },
   impegniCasata(c) {
     const s = settimana(NOW());
-    if (!c.imp || c.imp.s !== s) { const { g, liv } = this.misuraCasata(c); c.imp = { s, l: impegniDi(s, c.id, g, liv), tutti: 0 }; }
+    if (!c.imp || c.imp.s !== s) { const { g, liv } = this.misuraCasata(c); c.imp = { s, l: impegniDi(s, c.seme || c.id, g, liv), tutti: 0 }; }
     return c.imp;
   },
-  avantiImpegno(c, k, quanto) {
+  // Chi entra a settimana cominciata fa crescere le quote degli impegni non ancora mantenuti (mai scendere). La misura si prendeva una volta sola, al primo sguardo
+  // della settimana: in otto si usciva in sette la domenica, il lunedì chi restava guardava (quote da uno) e gli altri rientravano.
+  rimisuraImpegni(c) {
+    const I = c.imp;
+    if (!I || I.s !== settimana(NOW())) return;
+    const { g } = this.misuraCasata(c);
+    let cresciuti = 0;
+    for (const v of I.l) { const n = IMPEGNI[v.k].q(g); if (v.v < v.n && n > v.n) { v.n = n; cresciuti++; } }
+    if (cresciuti) { c.sporca = true; this.dilloCasata(c, 'Siete di più: gli impegni non ancora mantenuti crescono a misura.'); }
+  },
+  // Quanti premi degli impegni ha già avuto questa settimana, in qualunque casata.
+  premiAvuti(ch) { return ch && ch.impSett && ch.impSett.s === settimana(NOW()) ? ch.impSett.n || 0 : 0; },
+  // Ume ha messo un premio nel forziere: lo ha avuto ognuno di quelli che ci sono dentro adesso.
+  contaPremio(c) {
+    const s = settimana(NOW());
+    for (const id of Object.keys(c.m)) {
+      const q = [...this.players].find((x) => x.ch.id === +id), ch = q ? q.ch : this.db.data.chars[id];
+      if (ch) ch.impSett = { s, n: this.premiAvuti(ch) + 1 };
+    }
+  },
+  // `chi`: quelli che l'hanno fatto andare avanti adesso (null: un comando dei Game Master). Un impegno lo CHIUDE solo chi ha ancora premi da avere questa settimana:
+  // sennò resta a un passo dalla fine, finché non lo chiude un altro della casata. Così tre impegni a settimana sono tre a testa, anche per chi scioglie la casata e la rifonda.
+  avantiImpegno(c, k, quanto, chi = null) {
     const I = this.impegniCasata(c), v = I.l.find((x) => x.k === k);
     if (!v || v.v >= v.n) return;
-    v.v = Math.min(v.n, IMPEGNI[k].alto ? (quanto >= v.n ? v.n : Math.max(v.v, Math.min(quanto, v.n - 1))) : v.v + quanto);
-    c.sporca = true;
+    let nuovo = Math.min(v.n, IMPEGNI[k].alto ? (quanto >= v.n ? v.n : Math.max(v.v, Math.min(quanto, v.n - 1))) : v.v + quanto);
+    if (nuovo >= v.n && chi && !chi.some((q) => this.premiAvuti(q.ch) < PREMI_A_SETTIMANA)) {
+      nuovo = v.n - 1;
+      if (!v.fermo) {
+        v.fermo = 1;
+        this.dilloCasata(c, `Impegno a un passo dalla fine, ma non si chiude: ${elenco(chi.map((q) => q.name))} ${chi.length > 1 ? 'hanno' : 'ha'} già avuto da ${NPC_ROLES.registro.name} i premi di questa settimana (${PREMI_A_SETTIMANA} a testa, in qualunque casata). Lo chiuda un altro della casata, o se ne riparla lunedì.`);
+      }
+    }
+    if (nuovo !== v.v) c.sporca = true;
+    v.v = nuovo;
     if (v.v < v.n) return;
+    delete v.fermo;
     this.dilloCasata(c, `Impegno mantenuto: ${IMPEGNI[k].t.replace('{n}', v.n).toLowerCase()}. Nel forziere c'è qualcosa in più.`);
     this.premiaCasata(c, PREMI_IMPEGNI.uno, ONORI.impegno);
+    this.contaPremio(c);
     if (!I.tutti && I.l.every((x) => x.v >= x.n)) {
       I.tutti = 1;
       this.dilloCasata(c, 'Tutti e tre gli impegni della settimana. Ume ha messo da parte il meglio.');
@@ -372,7 +419,7 @@ const metodi = {
     const g = Math.random() * Math.PI * 2;
     this.viaggia(q, C.x + Math.sin(g) * 2.4, C.z + Math.cos(g) * 2.4);
     this.dilloCasata(c, `${q.name} è allo stendardo.`);
-    this.avantiImpegno(c, 'adunata', 1);
+    this.avantiImpegno(c, 'adunata', 1, [q]);
   },
 
   // ------------------------------------------------------------ chat e comandi

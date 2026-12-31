@@ -210,6 +210,15 @@ console.log('La domanda');
   const g = chi(), k = entra([g]); fermo(k, 3); mondo.applyDamage(k.inc.m, 1e9, g); passa(0.5); mondo.leaveTrial ? mondo.leaveTrial(g) : mondo.esciTrial?.(g); passa(0.5);
   verifica('chi esce a metà non ha risposto: può rifarlo', !g.ch.mis.risposta && g.ch.mis.att.n10?.p[0] !== 1);
   esce(g);
+  // chi è rimasto zitto per sbaglio (chi tace acconsente) la risposta non può riaverla da sé: gliela ridà chi tiene il server
+  const zitto = chi({ r: 'si', nome: 'Zitto' }), capo = chi({ a: 'c30', vinti: {}, nome: 'Custode' }); capo.gm = true; zitto.ch.titoli = ['garante']; zitto.ch.titolo = 'garante'; zitto.ch.mis.id = 'n10'; posta.length = 0;          // (l'id: sennò il posto nella catena torna quello con cui è nato)
+  mondo.handle(zitto, { t: 'chat', m: '/risposta annulla' });
+  verifica('chi non è Game Master la sua risposta non la toglie', zitto.ch.mis.risposta === 'si');
+  mondo.handle(capo, { t: 'chat', m: '/risposta annulla Zitto' });
+  verifica('il Game Master la toglie a un altro, col titolo, e glielo dice', !zitto.ch.mis.risposta && !mondo.titoliDi(zitto.ch).includes('garante') && !zitto.ch.titolo && posta.some((m) => m.t === 'sys' && m.per === zitto.ch.id && /ti aspetta di nuovo/.test(m.m)) && mondo.puoRispondere(zitto) === 'ora');
+  mondo.handle(capo, { t: 'chat', m: '/risposta annulla Nessuno' });
+  verifica('e se il nome non c\'è lo dice', posta.some((m) => m.t === 'sys' && m.per === capo.ch.id && /non trovato/.test(m.m)) && !capo.ch.mis.risposta);
+  esce(zitto, capo);
 }
 
 console.log('Fuori dalla porta');

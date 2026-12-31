@@ -470,7 +470,8 @@ async function provaBottino() {
   const tael = [T, H, D].map((b, i) => raccogli(b, iniz[i], 'tael'));
   // l'esperienza può differire di qualche punto per i bonus casuali dell'equipaggiamento (esperienza +%)
   const medio = exp.reduce((a, v) => a + v, 0) / 3;
-  verifica(exp.every(v => v > 0 && Math.abs(v - medio) / medio < 0.15) && tael.every(v => v > 0 && v === tael[0]), `esperienza (${exp.join('/')}, a parte i bonus dell'equipaggiamento) e tael (${tael.join('/')}) divisi in parti uguali`);
+  // i tael si dividono senza crearne: quello che avanza dalla divisione va uno a testa, a turno (prima ognuno prendeva l'arrotondato, e ne uscivano più di quanti il mostro ne aveva)
+  verifica(exp.every(v => v > 0 && Math.abs(v - medio) / medio < 0.15) && tael.every(v => v > 0) && Math.max(...tael) - Math.min(...tael) <= 1, `esperienza (${exp.join('/')}, a parte i bonus dell'equipaggiamento) e tael (${tael.join('/')}) divisi in parti uguali, a meno del tael che avanza`);
   // confronto con l'uccisione da soli
   D.manda({ t: 'pleave' }); await attesa(300);
   const i0 = D.log.length;

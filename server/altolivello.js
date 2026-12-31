@@ -417,6 +417,15 @@ const metodi = {
     return v;
   },
 
+  // Un personaggio eliminato esce dalla classifica e non è più Campione: la stagione va per nome, e chi rifaceva un personaggio con lo stesso nome (su qualunque account)
+  // ne ereditava i punti, il premio del lunedì e il titolo.
+  arenaDimentica(ch) {
+    const A = this.db.data.arena;
+    if (Object.hasOwn(A.cl, ch.name)) delete A.cl[ch.name];
+    A.campioni = (A.campioni || []).filter((n) => n !== ch.name);
+    for (const k of [...this.arenaRecenti.keys()]) if (k.startsWith(ch.name + '>') || k.endsWith('>' + ch.name)) this.arenaRecenti.delete(k);
+  },
+
   // Chiamata da uccisioneArena (server/mappe.js): punti stagionali, onore, imprese.
   puntiArena(killer, vittima, serie, serieSpezzata) {
     const t = NOW();

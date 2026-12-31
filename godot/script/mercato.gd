@@ -339,7 +339,7 @@ func _vende(f: Dictionary, v: Dictionary) -> Control:
 	var resta := int(v.r)
 	var sotto := "Finito: torna domani" if resta <= 0 else ("Un pezzo solo" if int(v.i) >= 100 and int(v.i) < SACCHETTO else ("Ancora %d per te" % resta if int(v.i) >= SACCHETTO else "Ne ha ancora %d" % resta))
 	var q := _riga_fo(s, Oggetti.nome(s), sotto, Oggetti.colore(s) if Oggetti.da_indossare(s) else Stile.TESTO, int(v.p), int(gioco.io.get("tael", 0)) >= int(v.p))
-	var b := Stile.pulsante("Prendi" if int(v.i) < SACCHETTO else "Apri", "Piccolo", func() -> void: manda({"a": "prendi", "f": String(f.id), "i": int(v.i)}), "")
+	var b := Stile.pulsante("Prendi" if int(v.i) < SACCHETTO else "Apri", "Piccolo", func() -> void: manda({"a": "prendi", "f": String(f.id), "i": int(v.i), "o": String(s.id), "p": int(v.p)}), "")          # `o`, `p`: quello che si è visto; se intanto il banco è cambiato il server non vende
 	b.disabled = resta <= 0 or int(gioco.io.get("tael", 0)) < int(v.p)
 	q[1].add_child(b)
 	return q[0]
@@ -350,7 +350,7 @@ func _vuole(f: Dictionary, c: Dictionary) -> Control:
 	var vuole := int(c.q)
 	var q := _riga_fo({"id": String(c.id), "n": 1}, String(Dati.ITEMS[String(c.id)].name), "Per oggi basta" if vuole <= 0 else "Ancora %d, ne hai %d" % [vuole, ne_ho], Stile.TESTO, int(c.p), true, " l'uno")
 	var n := mini(vuole, ne_ho)
-	var b := Stile.pulsante("Dai %d" % n if n > 1 else "Dai", "Piccolo", func() -> void: manda({"a": "dai", "f": String(f.id), "i": int(c.i)}), "")
+	var b := Stile.pulsante("Dai %d" % n if n > 1 else "Dai", "Piccolo", func() -> void: manda({"a": "dai", "f": String(f.id), "i": int(c.i), "o": String(c.id), "p": int(c.p)}), "")
 	b.disabled = n <= 0
 	q[1].add_child(b)
 	return q[0]

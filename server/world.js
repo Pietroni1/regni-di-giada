@@ -106,6 +106,8 @@ function normalizeEquip(s) {
 // La desinenza giusta per un personaggio (giocatore, voce salvata) o per un mostro (`fem: true` nei suoi dati): «entrat${oa(p)}».
 export const oa = (x) => ((x.ch || x).sex === 'f' || x.fem ? 'a' : 'o');
 
+// Il corredo di chi nasce «vale poco» (`nv`) come un pezzo comprato: sennò un personaggio creato, smontato ed eliminato era ferro gratis, quanto se ne voleva.
+const corredo = (id) => ({ ...makeEquip(id), nv: 1 });
 export function newCharacter(name, cls, kingdom, sex = 'm', aspetto = null) {
   const c = CLASSES[cls];
   const sp = villageSpawn(kingdom);
@@ -113,14 +115,14 @@ export function newCharacter(name, cls, kingdom, sex = 'm', aspetto = null) {
   const ch = {
     name, cls, kingdom, sex: sex === 'f' ? 'f' : 'm', lvl: 1, exp: 0, statPts: 0, skillPts: 0,
     stats: { ...c.start }, via: null, skills: {}, v: DATA_VERSION, passi: 0,          // passi: i primi passi già fatti (godot/script/primi_passi.gd), uno per bit
-    inv, equip: { weapon: makeEquip(c.startWeapon), head: null, body: makeEquip('tunica_canapa'), feet: makeEquip('sandali') },
+    inv, equip: { weapon: corredo(c.startWeapon), head: null, body: corredo('tunica_canapa'), feet: corredo('sandali') },
     tael: 300, x: sp.x, z: sp.z, hp: -1, mp: -1, qb: Array(QB_SIZE).fill(null), created: Date.now(),
   };
   // volto, capelli, carnagione e segni scelti alla creazione (shared/aspetto.js); senza, quelli della classe
   const asp = pulisciAspetto(aspetto, ch.sex);
   if (asp) ch.asp = asp;
   let i = 0;
-  for (const id of c.extraItems) inv[i++] = makeEquip(id);
+  for (const id of c.extraItems) inv[i++] = corredo(id);
   inv[i++] = { id: 'ginseng_p', n: 10, up: 0 };
   inv[i++] = { id: 'loto_p', n: 6, up: 0 };
   inv[i++] = { id: 'pergamena_ritorno', n: 1, up: 0 };
@@ -504,10 +506,19 @@ export class World {
     }
   }
 
+  // Prima di eliminare un personaggio: che cosa sparirebbe con lui senza che la finestra di conferma lo dica (lì c'è scritto «equipaggiamento, borsa e missioni»).
+  // Finché c'è qualcosa, non lo si elimina, e si dice che cosa fare prima. Torna '' se si può.
+  nonSiElimina(ch) {
+    return this.mercatoTrattiene(ch) || this.casataTrattiene(ch) || '';
+  }
+
   // Un personaggio eliminato: nessuno lo aspetta più, né nel gruppo né nella Prova (chi poi ne riusa il nome è un altro).
+  // Si chiama PRIMA di toglierlo dall'archivio (server/index.js): così il salvataggio che segue lo scrive già senza le sue cose.
   dimentica(ch) {
     this.casataDimentica(ch);
     this.mercatoDimentica(ch);
+    this.arenaDimentica(ch);          // classifica, premio e titoli della settimana vanno per nome: chi rifà un personaggio con lo stesso nome non li eredita
+    this.alboDimentica(ch);
     this.assenti.delete(ch.id);
     this.sospese.delete(ch.id);
     for (const party of [...this.parties.values()]) {
@@ -1431,9 +1442,16 @@ export class World {
     }
     if (top && d.tael) {
       const amt = Math.round(randi(d.tael[0], d.tael[1]) * this.cfg.rates.tael * (1 + (top.taelPct || 0) / 100));
-      const members = groupOf(top);
-      const each = Math.max(1, Math.round(amt / Math.max(1, members.length)));
-      for (const q of members) { q.ch.tael += each; q.selfDirty = true; this.send(q, { t: 'gain', tael: each }); }
+      // in gruppo si divide quello che il mostro aveva, senza crearne: prima «almeno 1 a testa» e l'arrotondamento facevano uscire più tael di quanti ce n'erano
+      // (3 tael in cinque diventavano 5). Quello che avanza dalla divisione va uno a testa, a turno.
+      const members = groupOf(top), n = members.length, tutto = Math.max(1, amt), base = n ? Math.floor(tutto / n) : 0, party = top.party ? this.parties.get(top.party) : null;
+      let avanza = n ? tutto - base * n : 0;
+      const da = party && n > 1 ? (party.turnoTael = ((party.turnoTael || 0) + 1) % n) : 0;
+      for (let k = 0; k < n; k++) {
+        const q = members[(da + k) % n], each = base + (avanza > 0 ? 1 : 0);
+        if (avanza > 0) avanza--;
+        if (each > 0) { q.ch.tael += each; q.selfDirty = true; this.send(q, { t: 'gain', tael: each }); }
+      }
     }
     if (top && !d.dummy) this.casataFatto(groupOf(top), d.stone ? ONORI.obelisco : 0, d.stone ? { obelischi: 1 } : { caccia: 1 });          // server/casata.js
     if (top) this.cuoioMorte(m, groupOf(top));           // il cuoio, per i Conciatori (server/mestieri.js)
@@ -3338,7 +3356,9 @@ export class World {
     if (p.ch.tael < cost) return this.err(p, 'Tael insufficienti');
     if (!this.canAdd(p, itemId, n)) return this.err(p, 'Inventario pieno');
     p.ch.tael -= cost;
-    this.addItem(p, itemId, n);
+    // un pezzo comprato «vale poco» (`nv`, shared/mercato.js) come quelli dei forestieri: al mercante torna per un niente e il fabbro non ne cava materiali.
+    // Senza, i Sandali da 80 tael diventavano un Minerale di Ferro che un forestiero paga 320
+    if (it.stack) this.addItem(p, itemId, n); else this.addItem(p, itemId, 1, 0, { ...makeEquip(itemId), nv: 1 });
     p.selfDirty = true;
     this.sys(p, `Acquistato: ${it.name}${n > 1 ? ' x' + n : ''} per ${cost} tael.`);
   }
@@ -3393,6 +3413,10 @@ export class World {
     if (!this.nearNpc(p, npcId, ['fabbro'])) return;
     const s = normalizeEquip(p.ch.inv[i]);
     if (!s || !equipSlotOf(ITEMS[s.id])) return this.err(p, 'Si possono smontare solo armi e armature');
+    // quello che «vale poco» (`nv`: comprato da un mercante o da un forestiero, uscito da un sacchetto, del corredo di chi nasce, fatto su misura) non rende materiali:
+    // il fabbro lo dice e lo lascia com'è (si può sempre venderlo; le gemme escono con lo Scalpello).
+    // La regola: nessuno deve cercare una cosa a più di quanto costa procurarsela, smontaggio compreso (note/mercato.md)
+    if (s.nv) return this.err(p, `${nomeDi(s)} non rende materiali: è un pezzo comprato, del corredo di partenza o fatto su misura. Resta com'è${s.s.some(Boolean) ? '; le gemme si tolgono con lo Scalpello' : ''}.`);
     const t = ITEMS[s.id].tier || 1, r = s.r || 0, up = s.up || 0;
     const out = [['minerale_ferro', t + r]];
     if (r >= 2 || up >= 7) out.push(['frammento_obelisco', Math.max(r - 1, 0) + (up >= 7 ? Math.floor(up / 3) : 0)]);

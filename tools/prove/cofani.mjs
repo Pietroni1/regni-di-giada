@@ -117,7 +117,7 @@ console.log('Il lunedì');
   pieno(); mondo.handle(p, { t: 'trial', npc: yun.id, a: 'cofano', p: 'giada' });
   verifica('con la borsa piena non si perde niente', p.detto('Inventario pieno') && !!p.ch.cofani.pronti);
   p.ch.inv[0] = p.ch.inv[1] = null; mondo.handle(p, { t: 'trial', npc: yun.id, a: 'cofano', p: 'ferro' });
-  verifica('… e per il ferro si dice quante caselle servono', /servono 4 caselle/.test(p.errore()) && !!p.ch.cofani.pronti, p.errore());
+  verifica('… e il ferro non si apre finché non ci sta tutto', /non si apre finché non ci sta tutto/.test(p.errore()) && !!p.ch.cofani.pronti, p.errore());
   mondo.handle(p, { t: 'trial', npc: yun.id, a: 'cofano', p: '__proto__' }); mondo.handle(p, { t: 'trial', npc: yun.id, a: 'cofano' });
   p.ch.sete = 900; p.msg.length = 0;
   mondo.handle(p, { t: 'trial', npc: yun.id, a: 'cofano', p: 'giada' });

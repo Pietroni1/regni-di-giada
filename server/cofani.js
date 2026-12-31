@@ -12,6 +12,7 @@ import { settimana, fineSettimana, TITOLI } from '../shared/altolivello.js';
 import { COFANI, ORDINE_COFANI, SIGILLI_MAX, valeCofano, dentroFerro, PIU_COFANO, RARITA_LACCA } from '../shared/cofani.js';
 import { colNome } from './anime.js';
 import { makeEquip } from './world.js';
+import { entrano } from './sociale.js';
 
 const NOW = () => Date.now();
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -101,10 +102,10 @@ const metodi = {
     const D = this.dentroCofani(p)[quale], got = [], liberi = p.ch.inv.filter((s) => !s).length;
     let pezzo = null;
     if (quale === 'ferro') {
-      const inPila = (id) => p.ch.inv.reduce((s, x) => s + (x && x.id === id ? 1 : 0), 0);
-      const servono = D.oggetti.filter(([id, n]) => !inPila(id) || !this.canAdd(p, id, n)).length;
-      if (liberi < servono) return this.err(p, `Fai posto nella borsa: servono ${servono} caselle libere`);
-      for (const [id, n] of D.oggetti) { this.addItem(p, id, n); got.push(`${ITEMS[id].name} x${n}`); }
+      // tutto insieme o niente (`entrano`, server/sociale.js). Contando le caselle oggetto per oggetto, più pile quasi piene «ci stavano» tutte grazie alla stessa casella
+      // libera: il cofano si apriva, la prima se la prendeva e l'avanzo delle altre spariva.
+      if (!entrano(p.ch.inv, D.oggetti.map(([id, n]) => ({ id, n })))) return this.err(p, `Fai posto nella borsa: il ${F.nome} non si apre finché non ci sta tutto`);
+      for (const [id, n] of D.oggetti) { const resto = this.addItem(p, id, n); if (resto) this.spawnDrop(id, resto, p.x, p.z, p.id); got.push(`${ITEMS[id].name} x${n}`); }
       p.ch.tael += D.tael; got.push(`${D.tael.toLocaleString('it-IT')} tael`);
     } else {
       if (!D) return this.err(p, 'Questo cofano è vuoto. Yun allarga le braccia.');
@@ -136,6 +137,12 @@ const metodi = {
     if (scavalcata) this.broadcast({ t: 'sys', m: `Albo della settimana, ${PROVE[id].name}: in testa ${elenco(n)} con un +${kl} in ${mmss(v.t)}.` });
   },
   primoAlbo(id) { return (this.albo().r[id] || [])[0] || null; },
+  // Un personaggio eliminato esce dall'albo e perde il titolo: l'albo va per nome, e chi ne rifaceva uno con lo stesso nome se li ritrovava.
+  alboDimentica(ch) {
+    const A = this.albo();
+    A.primi = (A.primi || []).filter((n) => n !== ch.name);
+    for (const id of Object.keys(A.r)) A.r[id] = A.r[id].map((v) => (v.n.includes(ch.name) ? { ...v, n: v.n.filter((n) => n !== ch.name) } : v)).filter((v) => v.n.length);
+  },
 
   // Il lunedì: la Prova più alta della settimana dà il titolo a chi l'ha finita, e i cofani si possono aprire.
   chiudiAlbo() {

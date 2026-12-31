@@ -4,7 +4,7 @@
 // un salvataggio che non riesce, la finestra del server chiusa, due server sulla stessa porta.
 // In ogni giro si contano oggetti e tael nel database: non se ne deve perdere né raddoppiare nessuno.
 // Avvia da sé un server con un database temporaneo.
-// Uso: node tools/prove/ingresso.mjs [porta] [--solo oggetti,passi,ricariche,combattimento,sella,prova,gruppo,scambio,doppio,muto,caso,nomi,salvataggio,chiusura,riserva]
+// Uso: node tools/prove/ingresso.mjs [porta] [--solo oggetti,passi,ricariche,combattimento,sella,prova,gruppo,elimina,scambio,doppio,muto,caso,nomi,salvataggio,chiusura,riserva]
 import { spawn, execFileSync } from 'node:child_process';
 import net from 'node:net';
 import fs from 'node:fs';
@@ -35,7 +35,7 @@ const cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'rdg-ingresso-'));
 const DB = path.join(cartella, 'db.json');
 let server = null, errori = '';
 async function accendi() {
-  server = spawn('node', ['server/index.js'], { cwd: RADICE, env: { ...process.env, PORT: String(PORTA), DB_FILE: DB, PING_MS: '1000', GM_ACCOUNTS: 'conto_a,conto_b,conto_x,caso_a,caso_b' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  server = spawn('node', ['server/index.js'], { cwd: RADICE, env: { ...process.env, PORT: String(PORTA), DB_FILE: DB, PING_MS: '1000', GM_ACCOUNTS: 'conto_a,conto_b,conto_x,caso_a,caso_b,conto_e' }, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stderr.on('data', (d) => { errori += d; });
   await new Promise((ok, no) => {
     const t = setTimeout(() => no(new Error('il server non parte ' + errori)), 40000);
@@ -58,7 +58,7 @@ let serverPid = 0;
 // Un server con la sua console: su Windows non se ne legge l'uscita, si aspetta che risponda
 async function accendiConConsole() {
   if (!WINDOWS) return accendi();
-  const env = { ...process.env, PORT: String(PORTA), DB_FILE: DB, PING_MS: '1000', GM_ACCOUNTS: 'conto_a,conto_b,conto_x,caso_a,caso_b' };
+  const env = { ...process.env, PORT: String(PORTA), DB_FILE: DB, PING_MS: '1000', GM_ACCOUNTS: 'conto_a,conto_b,conto_x,caso_a,caso_b,conto_e' };
   serverPid = +execFileSync(CONSOLE, ['apri', `"${process.execPath}" server/index.js`], { cwd: RADICE, env, windowsHide: true }).toString();
   for (let i = 0; i < 100 && !(await ascolta()); i++) await attesa(200);
   await attesa(300);
@@ -283,6 +283,43 @@ await fa('gruppo', 'Eliminato e rifatto con lo stesso nome', async () => {
   c.manda({ t: 'pleave' }); await attesa(100); c.chiudi();
   b.manda({ t: 'pleave' }); await attesa(100);
   await b.scelta();
+});
+
+await fa('elimina', 'Eliminare chi ha ancora qualcosa al mercato o nel forziere', async () => {
+  // la finestra di conferma dice «equipaggiamento, borsa e missioni»: la merce al banco, gli incassi e il forziere di una casata di cui si è l'ultimo non devono
+  // sparire con lui. Il server rifiuta, dice che cosa fare prima (`auth_err`: la schermata di scelta lo mostra) e l'archivio resta com'era
+  const e = new Cliente('conto_e'); await e.apri('register');
+  const archivio = () => JSON.parse(fs.readFileSync(DB, 'utf8'));
+  const id = await e.crea('Bancarella', 'lama', 'fenice');
+  await e.entra(id);
+  for (const c of ['/level 15', '/tael 40000', '/item essenza_celeste 5']) { e.gm(c); await attesa(60); }
+  const borsa = await e.aspetta('inv', (m) => (m.inv || []).some((x) => x && x.id === 'essenza_celeste'));
+  const ume = await e.vaiDalPng('registro');
+  e.manda({ t: 'casata', npc: ume.id, a: 'fonda', n: 'Ultimo Lume', s: [14, 0, 2, 4] });
+  const fondata = await e.aspetta('casata', (m) => !!m.c);
+  e.manda({ t: 'casata', npc: ume.id, a: 'versa', n: 5000 });
+  const versati = await e.aspetta('cforz', (m) => m.tes === 5000);
+  const banco = await e.vaiDalPng('banco');
+  e.manda({ t: 'merc', npc: banco.id, a: 'vendi', i: borsa.inv.findIndex((x) => x && x.id === 'essenza_celeste'), n: 5, p: 100 });
+  const messa = await e.aspetta('mercok', (m) => m.k === 'vendi');
+  verifica('(ha fondato una casata, versato dei tael e messo qualcosa in vendita)', !!fondata && !!versati && !!messa);
+  await e.scelta();
+  let no = await e.chiedi({ t: 'delete', id }, 'auth_err'), lista = await e.chiedi({ t: 'chars' }, 'chars');
+  verifica('con la merce al banco il server non elimina, e dice che cosa fare prima', !!no && /in vendita/.test(no.m) && lista.list.some((c) => c.id === id) && archivio().mercato.v.length === 1 && !!nelDb('Bancarella'), no ? no.m : 'eliminato: la merce è sparita con lui');
+  await e.entra(id);
+  const b2 = await e.vaiDalPng('banco'), stato = await e.chiedi({ t: 'merc', npc: b2.id, a: 'apri' }, 'merc');
+  await e.chiedi({ t: 'merc', npc: b2.id, a: 'togli', id: (stato.v.find((x) => x.mio) || {}).id }, 'merc');
+  await e.scelta();
+  no = await e.chiedi({ t: 'delete', id }, 'auth_err'); lista = await e.chiedi({ t: 'chars' }, 'chars');
+  verifica('ripresa la merce resta la casata: l\'ultimo, coi tael nel tesoro, non si elimina', !!no && /si scioglie/.test(no.m) && lista.list.some((c) => c.id === id) && Object.values(archivio().casate.l).some((c) => c.tes === 5000) && nelDb('Bancarella').inv.some((x) => x && x.id === 'essenza_celeste' && x.n === 5), no ? no.m : 'eliminato: casata e tesoro spariti con lui');
+  await e.entra(id);
+  const u2 = await e.vaiDalPng('registro');
+  e.manda({ t: 'casata', npc: u2.id, a: 'preleva', n: 5000 }); await e.aspetta('cforz', (m) => m.tes === 0);
+  await e.scelta();
+  lista = await e.chiedi({ t: 'delete', id }, 'chars');
+  const A = archivio();
+  verifica('messo tutto in salvo si elimina: via il personaggio, sciolta la casata, niente al banco', !!lista && !lista.list.some((c) => c.id === id) && !nelDb('Bancarella') && !Object.keys(A.casate.l).length && !A.mercato.v.length && !A.mercato.casse[id]);
+  e.chiudi();
 });
 
 await fa('scambio', 'Con uno scambio aperto', async () => {
