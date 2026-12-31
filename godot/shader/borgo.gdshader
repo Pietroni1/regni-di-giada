@@ -48,6 +48,8 @@ instance uniform float gira = 0.0;      // il ventaglio sulla pagoda: quanto lo 
 instance uniform float cade = 0.0;      // una piuma che cade: da quanti metri (il nodo sta dove tocca terra)
 instance uniform float dondola = 0.0;   // un filo teso: dondola attorno alla retta fra i due capi (l'asse x della forma)
 instance uniform float cenere = 0.0;    // il selciato attorno a un fuoco: fin dove (metri dal nodo) le pietre sono annerite e la cenere riempie i giunti
+instance uniform float rotolo = 0.0;    // la strada del Bivacco: quanti metri sono ancora arrotolati (luogo_bivacco.gd)
+uniform float strada_lunga = 7.4;       //    quanto è lunga in tutto, lungo z (LUNGA in luogo_bivacco.py)
 uniform float barbe = 1.0;              // quanto si leggono le barbe incise
 uniform float fitte = 26.0;             // quante a metro
 uniform float muschio = 1.0;            // sulle tegole, dalla parte di nord
@@ -127,6 +129,14 @@ void vertex() {
 		vec3 lungo_ = normalize(MODEL_MATRIX[0].xyz), traverso = normalize(MODEL_MATRIX[2].xyz); float perno = INSTANCE_CUSTOM.y, dove = dot(MODEL_MATRIX[3].xyz, lungo_) + (perno > 0.0 ? 0.0 : VERTEX.x * length(MODEL_MATRIX[0].xyz));
 		float w = dondola * (0.085 * sin(TIME * 0.83 + dot(MODEL_MATRIX[3].xyz, traverso)) + 0.045 * sin(TIME * 1.6 + dove * 0.8)), cw = cos(w), sw = sin(w), y = VERTEX.y - perno;
 		VERTEX.yz = vec2(cw * y - sw * VERTEX.z + perno, sw * y + cw * VERTEX.z); NORMAL.yz = vec2(cw * NORMAL.y - sw * NORMAL.z, sw * NORMAL.y + cw * NORMAL.z);
+	}
+	if (rotolo > 0.0) {
+		// quel che sta oltre `dove` si avvolge su sé stesso come un tappeto, a strati di 7,5 cm attorno a un'anima vuota: più ce n'è, più il rotolo è grosso (lo stesso conto di `arrotola` in luogo_bivacco.py)
+		float dove = strada_lunga - rotolo;
+		if (VERTEX.z > dove) {
+			float q = 0.075 / PI, grande = sqrt(0.01 + rotolo * q), qui = sqrt(0.01 + max(strada_lunga - VERTEX.z, 0.0) * q), w = (grande - qui) * 2.0 / q, cw = cos(w), sw = sin(w), h = qui - VERTEX.y;
+			VERTEX.yz = vec2(grande - h * cw, dove + h * sw); NORMAL.yz = vec2(cw * NORMAL.y + sw * NORMAL.z, cw * NORMAL.z - sw * NORMAL.y);
+		}
 	}
 	if (gira > 0.0) {
 		float w = gira * (0.72 * sin(TIME * 0.17) + 0.32 * sin(TIME * 0.43 + 1.3) + 0.05 * sin(TIME * 1.9));

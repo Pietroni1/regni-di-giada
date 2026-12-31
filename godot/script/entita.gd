@@ -255,6 +255,8 @@ func _costruisci() -> void:
 			var d: Dictionary = Dati.MOBS.get(String(info.get("ty", "")), {})
 			var scala := float(d.get("scale", 1.0))
 			raggio = 0.6 * scala
+			if String(info.get("ty", "")) == "giurato_caduto":
+				add_to_group("giurato_desto")          # finché c'è, nel Tempio sul basamento non sta in ginocchio nessuno (luogo_tempio.gd)
 			var colore := Dati.colore(d.get("color", 0x777777))
 			var modello := String(d.get("model", ""))
 			# figure dei mostri (mostri.gd): bestie, spiriti, banditi, statue, capi; sotto i ripieghi di prima

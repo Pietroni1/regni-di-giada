@@ -87,9 +87,10 @@ const ALBERI_TEMPIO = [[-17, 23, 1.2], [19, 30, 1.0], [-24, 6, 1.3], [23, 9, 1.1
   .map(([x, z, s]) => ({ x, z, s }));
 
 // ------------------------------------------------------------------ Santuario delle Cento Campanelle
-// In cima a un colle a est, sopra il lago. Una scala di pietra sale da sud (z locale positivo) sotto sette portali
-// laccati di rosso, storti dal tempo; in cima la terrazza col padiglione dell'altare, l'Albero Bianco che di notte
-// fiorisce di luce, e le corde con le campanelle tese fra i pali.
+// In cima a un colle a est, sopra il lago. Una scala di pietra sale da sud (z locale positivo) sotto sette portali fatti di
+// due corna laccate, ognuno con la sua campana: la più piccola in basso, la più grande in cima. Sulla terrazza quattro
+// suonatori di pietra reggono sulle spalle una campana spaccata: sotto di lei si lasciano le offerte. L'Albero Bianco di notte
+// fiorisce di luce, e fra i pali corrono i fili con le campanelle.
 const PORTALI_SANTUARIO = [13.5, 17.2, 20.9, 24.6, 28.3, 32, 35.7];
 const PALI_SANTUARIO = [-150, -110, -70, -30, 30, 70, 110, 150].map(g => ({
   x: +(Math.sin(g * Math.PI / 180) * 9.6).toFixed(2), z: +(-Math.cos(g * Math.PI / 180) * 9.6).toFixed(2) }));
@@ -110,22 +111,27 @@ export const LUOGHI = [
     urti: [],
   },
   {
-    id: 'giardino', nome: 'Giardino della Fonte Lunare', tipo: 'giardino', nota: "Archi, edera e una vasca da cui sale una luce azzurra.", x: 96, z: 60, rot: 0.5,
+    id: 'giardino', nome: 'Giardino della Fonte Lunare', tipo: 'giardino', nota: "Qui l'acqua cade in su, e riempie una luna che non è mai caduta.", x: 96, z: 60, rot: 0.5,
     piano: { y: 1.9, r0: 16, r1: 26 }, libero: 22, quiete: 32,
     urti: [
       { t: 'c', x: 0, z: 0, r: 2.5 },                                             // la vasca
       ...[-60, -36, -12, 12, 36, 60].map(g => ({ t: 'c', x: +(Math.sin(g * Math.PI / 180) * 12.5).toFixed(2), z: +(-Math.cos(g * Math.PI / 180) * 12.5).toFixed(2), r: 0.8 })),   // i pilastri degli archi
       { t: 'c', x: -6.5, z: 5, r: 1.9 }, { t: 'c', x: 6.5, z: 5, r: 1.9 },         // le aiuole
       { t: 'c', x: -8, z: -3.5, r: 1.9 }, { t: 'c', x: 8, z: -3.5, r: 1.9 },
-      { t: 'c', x: -4.5, z: 13, r: 0.45 }, { t: 'c', x: 4.5, z: 13, r: 0.45 },    // le lanterne all'ingresso
+      { t: 'c', x: -4.5, z: 13, r: 0.6 }, { t: 'c', x: 4.5, z: 13, r: 0.6 },      // i conigli con la lanterna, all'ingresso
+      { t: 'c', x: 10.4, z: 8.4, r: 1.1 },                                        // il treppiede col secchio capovolto
     ],
   },
   {
-    id: 'torre', nome: 'Torre del Guardiano Muto', tipo: 'torre', nota: "Una torre diroccata fra i pini. Una feritoia, lassù, è ancora accesa.", x: -92, z: -172, rot: 0.9,
+    id: 'torre', nome: 'Torre del Guardiano Muto', tipo: 'torre', nota: "Da lontano è una torre mozza fra i pini. Da vicino ha una faccia, e la bocca gliel'hanno murata.", x: -92, z: -172, rot: 0.9,
     piano: { y: 11.6, r0: 7, r1: 14 }, libero: 6, quiete: 16,
+    sgombro: [[0, 14, 9.5]],                           // davanti alla faccia niente alberi (li toglie l'esportazione): x, z, raggio
     urti: [
       { t: 'c', x: 0, z: 0, r: 3.5 },
       { t: 'c', x: 4.6, z: 2.2, r: 0.9 }, { t: 'c', x: -4.2, z: 3.4, r: 0.8 }, { t: 'c', x: 2.0, z: 5.2, r: 0.7 },
+      { t: 'c', x: 3.25, z: 3.75, r: 0.7 },                                       // il corno caduto, nel mezzo
+      { t: 'c', x: -5.3, z: -1.0, r: 1.9 }, { t: 'c', x: 5.5, z: -1.9, r: 1.3 },  // le spalle che escono dalla collina
+      { t: 'c', x: -2.35, z: 3.35, r: 0.45 },                                     // la panca accanto alla porta
     ],
   },
   {
@@ -163,7 +169,7 @@ export const LUOGHI = [
     arida: { r0: 30, r1: 58 },                         // terra morta tutt'attorno: erba secca e terra nuda
     sentieri: [[[0, 42], [0, 15]]], piazza: 0,
     colonne: COLONNE_TEMPIO, rocchi: ROCCHI_TEMPIO, testa: { x: 5.4, z: 5.6, r: 1.15 },
-    statua: { x: 0, z: -12.5, r: 2.7 }, altare: { x: 0, z: -5.6 }, cerchio: { x: 0, z: 3, r: 6 }, alberi: ALBERI_TEMPIO,
+    statua: { x: 4.3, z: -12.4, r: 2.7 }, altare: { x: 0, z: -5.6 }, cerchio: { x: 0, z: 3, r: 6 }, alberi: ALBERI_TEMPIO,
     // il rito: accesi tutti e tre i bracieri si desta il custode (server/luoghi.js)
     rito: { mostro: 'giurato_caduto', x: 0, z: 3, accesoS: 90, riposoS: 600, pazienzaS: 150 },
     punti: [
@@ -175,26 +181,28 @@ export const LUOGHI = [
       ...COLONNE_TEMPIO.map(c => ({ t: 'c', x: c.x, z: c.z, r: c.viale ? 0.75 : 0.95 })),
       ...ROCCHI_TEMPIO.map(c => ({ t: 'c', x: c.x, z: c.z, r: c.r })),
       { t: 'c', x: 5.4, z: 5.6, r: 1.15 },                                       // la testa caduta
-      { t: 'c', x: 0, z: -12.5, r: 2.7 },                                        // il Giurato di pietra
+      { t: 'c', x: 4.3, z: -12.4, r: 2.7 },                                      // il Giurato di pietra: di lato, perché dal viale si veda l'occhio nel muro
       { t: 'b', x: 0, z: -5.6, hw: 1.5, hd: 0.8, rot: 0 },                       // l'altare
       { t: 'b', x: -6.6, z: -17, hw: 4.4, hd: 0.7, rot: 0 }, { t: 'b', x: 6.6, z: -17, hw: 4.4, hd: 0.7, rot: 0 }, { t: 'b', x: 0, z: -17, hw: 2.4, hd: 0.7, rot: 0 },   // il muro di fondo
       { t: 'b', x: -11, z: -11.5, hw: 0.7, hd: 5.6, rot: 0 }, { t: 'b', x: 11, z: -14.6, hw: 0.7, hd: 2.6, rot: 0 },   // i resti dei muri di lato
       ...BRACIERI_TEMPIO.map(b => ({ t: 'c', x: b.x, z: b.z, r: 0.6 })),
       { t: 'c', x: -5.6, z: 25, r: 1.0 }, { t: 'c', x: 5.6, z: 25, r: 1.0 },      // le due statue del viale
       ...ALBERI_TEMPIO.map(a => ({ t: 'c', x: a.x, z: a.z, r: +(0.45 * a.s).toFixed(2) })),
+      { t: 'c', x: 12.3, z: 1.8, r: 0.9 },                                       // la trave scivolata fuori, dove si pianta in terra
     ],
   },
   {
     id: 'santuario', nome: 'Santuario delle Cento Campanelle', tipo: 'santuario', nota: "Un'offerta all'altare porta per mezz'ora più tael e più bottino.", x: 147, z: -49, rot: 0,
     piano: { y: 10.3, r0: 11, r1: 20 }, libero: 21, quiete: 30, cancello: { z: 38 },
     sentieri: [[[0, 41], [0, 9]]], piazza: 9.4,
-    portali: PORTALI_SANTUARIO, pali: PALI_SANTUARIO, albero: { x: -5.6, z: 2.6 }, padiglione: { x: 0, z: -4.6 },
+    portali: PORTALI_SANTUARIO, pali: PALI_SANTUARIO, albero: { x: -5.6, z: 2.6 },
     // l'offerta all'altare: costo in tael per livello, effetto `favore_santuario`
     offerta: { taelPerLivello: 15, buff: 'favore_santuario' },
-    punti: [{ ruolo: 'altare', nome: "Altare delle Campanelle", x: 0, z: -1.6 }],
+    punti: [{ ruolo: 'altare', nome: "Altare delle Campanelle", x: 0, z: -4.9 }],
     urti: [
-      { t: 'b', x: 0, z: -5.4, hw: 2.9, hd: 1.9, rot: 0 },                        // il padiglione (dietro l'altare)
-      { t: 'c', x: 0, z: -1.6, r: 0.75 },                                         // la cassa delle offerte
+      ...[-2.12, 2.12].flatMap(x => [-7.02, -2.78].map(z => ({ t: 'c', x, z, r: 0.95 }))),   // i quattro suonatori sotto la campana: fra l'uno e l'altro si passa
+      { t: 'c', x: 0, z: -4.9, r: 0.75 },                                         // la cassa delle offerte
+      { t: 'c', x: 5.9, z: -4.4, r: 0.8 },                                        // il pezzo di bronzo caduto dalla campana
       { t: 'c', x: -5.6, z: 2.6, r: 1.25 },                                       // l'Albero Bianco
       ...PALI_SANTUARIO.map(p => ({ t: 'c', x: p.x, z: p.z, r: 0.3 })),
       ...PORTALI_SANTUARIO.flatMap(z => [{ t: 'c', x: -1.95, z, r: 0.32 }, { t: 'c', x: 1.95, z, r: 0.32 }]),
@@ -203,7 +211,7 @@ export const LUOGHI = [
     ],
   },
   {
-    id: 'bivacco', nome: 'Bivacco dei Senza Strada', tipo: 'bivacco', nota: "Un fuoco per riposare, una vivandiera e un veterano che sa dove andare.", x: -22, z: 158, rot: 3.1416,
+    id: 'bivacco', nome: 'Bivacco dei Senza Strada', tipo: 'bivacco', nota: "Chi si è fermato qui tiene la strada arrotolata accanto al fuoco. C'è da riposare, una vivandiera e un veterano che sa dove andare.", x: -22, z: 158, rot: 3.1416,
     piano: { y: 3.9, r0: 12, r1: 20 }, libero: 16, quiete: 26, terra: { r0: 7, r1: 13 },
     tende: TENDE_BIVACCO, carro: { x: -8.6, z: 5.4, rot: 0.5 }, barriere: BARRIERE_BIVACCO,
     punti: [{ ruolo: 'falo', nome: 'Falò del Bivacco', x: 0, z: 0, tg: 1.5 }],
@@ -219,6 +227,7 @@ export const LUOGHI = [
       { t: 'c', x: 6.4, z: 3.6, r: 0.7 },                                         // la rastrelliera delle armi
       { t: 'c', x: -3.6, z: 10.4, r: 0.3 }, { t: 'c', x: 3.6, z: 10.4, r: 0.3 },   // i pali con le lanterne all'entrata
       { t: 'c', x: -3.4, z: -2.2, r: 0.55 }, { t: 'c', x: 0.2, z: 3.9, r: 0.55 },  // due tronchi per sedersi
+      { t: 'c', x: -2.3, z: 8.3, r: 0.25 },                                       // il palo dei cartelli piallati
       ...BARRIERE_BIVACCO.map(b => ({ t: 'b', x: b.x, z: b.z, hw: 1.7, hd: 0.55, rot: b.rot })),
     ],
   },
