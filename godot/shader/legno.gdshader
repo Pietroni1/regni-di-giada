@@ -2,17 +2,21 @@ shader_type spatial;
 // Legno scuro con venature lungo l'asse più lungo del pezzo, nodi e spigoli consumati.
 render_mode diffuse_burley;
 #include "res://shader/comune.gdshaderinc"
+#include "res://shader/traspare.gdshaderinc"
 
 uniform vec3 colore : source_color = vec3(0.20, 0.12, 0.08);
 varying vec3 pl;
 varying vec3 nl;
+varying vec3 mondo;
 
 void vertex() {
 	pl = VERTEX;
 	nl = NORMAL;
+	mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
+	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 	// le travi sono scatole: la fibra corre lungo il lato più esteso della faccia sullo schermo
 	vec3 a = abs(nl);
 	vec2 uv = a.y > 0.7 ? pl.xz : (a.x > a.z ? pl.zy : pl.xy);

@@ -1,6 +1,6 @@
 shader_type spatial;
 // Effetti dei destrieri al livello massimo, su quadrati sempre rivolti alla visuale (additivi, senza luci):
-// forma 0 = lingua di fuoco a due colori che sale, 1 = stella a quattro punte che palpita, 2 = ciuffo di saette.
+// forma 0 = lingua di fuoco a due colori che sale, 1 = stella a quattro punte che palpita, 2 = ciuffo di saette, 3 = chiarore a cupola attorno a uno zoccolo.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 
 #include "res://shader/comune.gdshaderinc"
@@ -48,6 +48,11 @@ void fragment() {
 		float nucleo = smoothstep(0.16, 0.0, r);
 		v = (raggi + diag * 0.6 + nucleo * 1.3) * palpito;
 		c = mix(colore, colore2, nucleo);
+	} else if (forma == 3) {
+		// posato a terra: un alone tondo il terreno lo tagliava con una riga dritta
+		float r = length(vec2(q.x * 2.0, q.y));
+		v = pow(max(1.0 - r, 0.0), 1.6) * smoothstep(0.0, 0.16, q.y);
+		c = mix(colore, colore2, v * 0.6);
 	} else {
 		// ciuffo di saette: tre rami spezzati che cambiano a scatti
 		float scatto = floor(t * 12.0);

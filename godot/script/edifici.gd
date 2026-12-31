@@ -31,6 +31,20 @@ static func mat(c: Color, ruvido := 0.85, metallo := 0.0, emissione := 0.0) -> S
 
 
 ## Materiali dipinti da codice (shader/intonaco, legno, pietra): un materiale per colore, riusato.
+## Materiale che fa luce e segue l'ora: quasi spento di giorno, acceso dal tramonto (shader/lume.gdshader).
+static var _lumi: Dictionary = {}
+static func lume(c: Color, acceso := 2.0, spento := 0.2) -> ShaderMaterial:
+	var k := "%s|%s|%s" % [c.to_html(), acceso, spento]
+	if not _lumi.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/lume.gdshader")
+		m.set_shader_parameter("colore", c)
+		m.set_shader_parameter("acceso", acceso)
+		m.set_shader_parameter("spento", spento)
+		_lumi[k] = m
+	return _lumi[k]
+
+
 static func _dipinto(nome: String, c: Color) -> ShaderMaterial:
 	var k := nome + c.to_html()
 	if _mat_cache.has(k):
@@ -173,7 +187,7 @@ static func casa(w: float, d: float, tetto_col: Color, muro_h := 2.8, tetto_h :=
 	# porta scorrevole e finestre a grata
 	scatola(Vector3(1.5, 2.1, 0.1), Vector3(0, 0.45 + 1.05, d * 0.5 + 0.06), mat(Color(0.30, 0.18, 0.10), 0.7), g)
 	scatola(Vector3(0.06, 2.1, 0.12), Vector3(0, 0.45 + 1.05, d * 0.5 + 0.07), travi, g)
-	var carta := mat(Color(0.95, 0.88, 0.66), 0.9, 0.0, 0.35)
+	var carta := lume(Color(1.0, 0.8, 0.5), 2.4, 0.3)        # le finestre si accendono al tramonto
 	for sx in [-1.0, 1.0]:
 		if w > 5.0:
 			var fx: float = sx * (w * 0.5 - 1.3)
@@ -210,10 +224,12 @@ static func pagoda(lato: float, tetto_col: Color, accento: Color) -> Node3D:
 			for sz in [-1.0, 1.0]:
 				cilindro(0.2, 0.22, hm, Vector3(sx * l * 0.47, y + hm * 0.5, sz * l * 0.47), lacca, g, 10)
 		scatola(Vector3(l + 0.1, 0.26, l + 0.1), Vector3(0, y + hm - 0.13, 0), lacca, g)
-		if piano == 0:
-			scatola(Vector3(1.9, 2.4, 0.12), Vector3(0, y + 1.2, l * 0.43 + 0.05), mat(Color(0.25, 0.12, 0.08), 0.6), g)
-		else:
-			scatola(Vector3(l * 0.5, hm * 0.4, l * 0.87), Vector3(0, y + hm * 0.55, 0), mat(Color(0.95, 0.86, 0.6), 0.9, 0.0, 0.5), g)
+		for lato_k in range(4):
+			var parete := Node3D.new()
+			parete.rotation.y = lato_k * PI * 0.5
+			parete.position.y = y
+			g.add_child(parete)
+			_parete_pagoda(parete, l, hm, piano, lato_k == 0, lacca)
 		var sporto := 1.5 - 0.2 * piano
 		var t := tetto(l, l, 1.5 if piano < 2 else 2.4, sporto, tetto_col, 0.8, true)
 		t.position.y = y + hm
@@ -231,6 +247,55 @@ static func pagoda(lato: float, tetto_col: Color, accento: Color) -> Node3D:
 	for sx in [-1.0, 1.0]:
 		stendardo(Vector3(sx * lato * 0.3, 0.85 + 3.0, lato * 0.43 + 0.12), 2.2, accento, g)
 	return g
+
+
+## Una parete di pagoda, sul lato +Z: tre campate fra montanti laccati, zoccolo di tavole, finestre di carta a grata che di notte si accendono; al pianterreno
+## davanti c'è la porta a due ante, ai piani alti la balaustra; sotto la gronda le mensole a incastro.
+static func _parete_pagoda(g: Node3D, l: float, hm: float, piano: int, con_porta: bool, lacca: Material) -> void:
+	var travi := legno(LEGNO)
+	var carta := lume(Color(1.0, 0.68, 0.34), 1.25, 0.4)
+	var z := l * 0.43
+	var campata := l * 0.86 / 3.0
+	for i in range(4):
+		var x := -l * 0.43 + campata * i
+		if i == 1 or i == 2:
+			scatola(Vector3(0.2, hm, 0.16), Vector3(x, hm * 0.5, z + 0.05), lacca, g)
+		# le mensole: tre pezzi incrociati, ognuno più largo di quello sotto
+		scatola(Vector3(0.24, 0.15, 0.44), Vector3(x, hm - 0.50, z + 0.20), travi, g)
+		scatola(Vector3(0.62, 0.13, 0.20), Vector3(x, hm - 0.37, z + 0.30), lacca, g)
+		scatola(Vector3(0.24, 0.13, 0.78), Vector3(x, hm - 0.25, z + 0.36), travi, g)
+	for i in range(3):
+		var x := -l * 0.43 + campata * (i + 0.5)
+		var largo := campata - 0.30
+		if con_porta and piano == 0 and i == 1:
+			for sx in [-1.0, 1.0]:
+				var xa: float = x + sx * largo * 0.25
+				scatola(Vector3(largo * 0.5 - 0.03, 2.35, 0.10), Vector3(xa, 1.18, z + 0.07), mat(Color(0.30, 0.10, 0.07), 0.55), g)
+				for yy in [0.42, 1.12, 1.86]:
+					scatola(Vector3(largo * 0.5 - 0.16, 0.05, 0.03), Vector3(xa, yy, z + 0.13), mat(ORO, 0.4, 0.8), g)
+				cilindro(0.07, 0.07, 0.05, Vector3(x + sx * 0.12, 1.2, z + 0.14), mat(ORO, 0.35, 0.9), g, 10).rotation.x = PI * 0.5
+			scatola(Vector3(largo + 0.1, 0.14, 0.2), Vector3(x, 2.43, z + 0.06), lacca, g)
+			continue
+		var zoccolo := hm * 0.26
+		scatola(Vector3(largo, zoccolo, 0.08), Vector3(x, zoccolo * 0.5, z + 0.03), travi, g)
+		scatola(Vector3(largo + 0.06, 0.09, 0.14), Vector3(x, zoccolo + 0.04, z + 0.05), lacca, g)
+		var alta := hm - zoccolo - 0.78
+		var cy := zoccolo + 0.09 + alta * 0.5
+		scatola(Vector3(largo - 0.10, alta, 0.05), Vector3(x, cy, z + 0.02), carta, g)
+		for k in range(1, 5):
+			scatola(Vector3(0.045, alta, 0.05), Vector3(x + (k / 5.0 - 0.5) * largo, cy, z + 0.055), travi, g)
+		for k in range(1, 4):
+			scatola(Vector3(largo - 0.10, 0.045, 0.05), Vector3(x, cy + (k / 4.0 - 0.5) * alta, z + 0.055), travi, g)
+		for sx in [-1.0, 1.0]:
+			scatola(Vector3(0.09, alta + 0.06, 0.09), Vector3(x + sx * (largo * 0.5 - 0.02), cy, z + 0.05), travi, g)
+	if piano > 0:
+		# la balaustra attorno al piano
+		var fuori := z + 0.46
+		scatola(Vector3(l * 0.86 + 1.1, 0.10, 0.62), Vector3(0, 0.16, z + 0.28), travi, g)
+		for yy in [0.42, 0.78]:
+			scatola(Vector3(fuori * 2.0, 0.07, 0.07), Vector3(0, yy, fuori), lacca, g)
+		for i in range(7):
+			scatola(Vector3(0.08, 0.68, 0.08), Vector3((i / 6.0 - 0.5) * fuori * 2.0, 0.50, fuori), lacca, g)
 
 
 ## Fucina: casa bassa con camino e bagliore del fuoco.
@@ -267,6 +332,9 @@ static func bancarella(telo: Color, ruolo := "") -> Node3D:
 		scatola(Vector3(0.24, 0.16, 0.035), Vector3(-2.0 + k * 0.5, 2.4, 1.33), mat(telo.darkened(0.25), 0.9), g).rotation.z = PI / 4.0
 	merci(ruolo, g)
 	lanterna_carta(Vector3(1.85, 2.75, 1.15), CARTA, g, 0.7)
+	# una lanterna sotto il telo: di notte i banchi erano sagome nere, con chi vende
+	lanterna_carta(Vector3(-0.7, 2.86, -0.25), CARTA, g, 0.8)
+	luce_notte(Vector3(-0.7, 2.25, -0.35), Color(1.0, 0.68, 0.36), 3.0, 6.5, g)
 	return g
 
 
@@ -282,25 +350,37 @@ static func pozzo() -> Node3D:
 	return g
 
 
-## Lanterna di pietra con la fiamma accesa (la luce vera si aggiunge solo ad alcune, per non pesare).
+## Luce vera di una lanterna: di giorno quasi spenta, di notte piena (gruppo `luci_notte`, tenebra.gd); si spegne da lontano,
+## perché ogni luce accesa costa.
+static func luce_notte(pos: Vector3, colore: Color, energia: float, raggio: float, genitore: Node3D) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	# schiarita: i colori delle luci si leggono come quelli di una foto, e l'arancio di una lanterna in luce vera è quasi rosso
+	# (sulla pelle di chi sta dietro un banco non restava altro). Il terreno il suo tepore lo riprende da sé (`di_lume`)
+	l.light_color = colore.lerp(Color(1.0, 0.93, 0.82), 0.48)
+	l.light_energy = energia
+	l.omni_range = raggio
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 45.0
+	l.distance_fade_length = 15.0
+	l.position = pos
+	l.set_meta("energia", energia)
+	l.add_to_group("luci_notte")
+	genitore.add_child(l)
+	return l
+
+
+## Lanterna di pietra con la fiamma accesa (con_luce: anche la luce vera, e le falene attorno).
 static func lanterna(con_luce: bool) -> Node3D:
 	var g := Node3D.new()
 	var pietra := pietra(PIETRA.lightened(0.08))
 	scatola(Vector3(0.7, 0.2, 0.7), Vector3(0, 0.1, 0), pietra, g)
 	cilindro(0.14, 0.18, 1.2, Vector3(0, 0.8, 0), pietra, g, 8)
 	scatola(Vector3(0.62, 0.12, 0.62), Vector3(0, 1.46, 0), pietra, g)
-	scatola(Vector3(0.36, 0.42, 0.36), Vector3(0, 1.73, 0), mat(Color(1.0, 0.72, 0.32), 0.6, 0.0, 4.0), g)
+	scatola(Vector3(0.36, 0.42, 0.36), Vector3(0, 1.73, 0), lume(Color(1.0, 0.72, 0.32), 4.5, 0.5), g)
 	cilindro(0.0, 0.55, 0.38, Vector3(0, 2.13, 0), pietra, g, 4).rotation.y = PI / 4.0
 	if con_luce:
-		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.7, 0.35)
-		l.light_energy = 1.6
-		l.omni_range = 8.0
-		l.distance_fade_enabled = true       # le luci lontane si spengono: ogni luce accesa costa
-		l.distance_fade_begin = 45.0
-		l.distance_fade_length = 15.0
-		l.position = Vector3(0, 1.8, 0)
-		g.add_child(l)
+		luce_notte(Vector3(0, 1.8, 0), Color(1.0, 0.66, 0.3), 3.2, 9.0, g)
+		g.add_child(falene(Vector3(0, 1.85, 0)))
 	return g
 
 
@@ -362,16 +442,53 @@ static func porta(luce: float, tetto_col: Color, accento: Color) -> Node3D:
 
 # ------------------------------------------------------------------ dettagli dei villaggi
 ## Lanterna di carta appesa: corpo bombato luminoso, coperchi di legno, nappa. pos = punto d'aggancio (in alto).
+## Falene attorno a una luce: pochi puntini chiari che le girano intorno, solo di notte (gruppo «falene»: le accende
+## tenebra.gd) e solo da vicino.
+static var _mesh_falena: QuadMesh
+static func falene(pos: Vector3) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = 6
+	p.lifetime = 4.0
+	p.preprocess = 4.0
+	p.emitting = false
+	p.position = pos
+	p.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))
+	p.visibility_range_end = 38.0
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.55
+	pm.direction = Vector3(1, 0.2, 0)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.5
+	pm.initial_velocity_max = 1.1
+	pm.gravity = Vector3.ZERO
+	pm.radial_accel_min = -2.2          # tornano verso la luce: restano a girarle intorno
+	pm.radial_accel_max = -1.2
+	pm.tangential_accel_min = -1.0
+	pm.tangential_accel_max = 1.0
+	p.process_material = pm
+	if _mesh_falena == null:
+		_mesh_falena = QuadMesh.new()
+		_mesh_falena.size = Vector2(0.085, 0.085)
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/falena.gdshader")
+		_mesh_falena.material = m
+	p.draw_pass_1 = _mesh_falena
+	p.add_to_group("falene")
+	return p
+
+
 static func lanterna_carta(pos: Vector3, colore: Color, genitore: Node3D, scala := 1.0) -> void:
 	var legno_s := mat(Color(0.14, 0.08, 0.05), 0.6)
 	var corpo := MeshInstance3D.new()
 	var sf := SphereMesh.new()
 	sf.radius = 0.24 * scala
 	sf.height = 0.56 * scala
-	sf.radial_segments = 8
-	sf.rings = 3
+	sf.radial_segments = 14          # (con otto lati da vicino si vedevano gli spigoli)
+	sf.rings = 7
 	corpo.mesh = sf
-	corpo.material_override = mat(colore, 0.9, 0.0, 1.4)
+	corpo.material_override = lume(colore, 2.4, 0.3)
 	corpo.position = pos + Vector3(0, -0.42 * scala, 0)
 	corpo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	genitore.add_child(corpo)
@@ -384,7 +501,8 @@ static func lanterna_carta(pos: Vector3, colore: Color, genitore: Node3D, scala 
 
 
 ## Filo teso fra due punti con lanterne appese (catenaria approssimata a tratti dritti).
-static func filo_lanterne(a: Vector3, b: Vector3, quante: int, colori: Array, genitore: Node3D, freccia := 0.6) -> void:
+## luci: quante luci vere sotto il filo, a distanze uguali (le lanterne di carta da sole non illuminano niente).
+static func filo_lanterne(a: Vector3, b: Vector3, quante: int, colori: Array, genitore: Node3D, freccia := 0.6, luci := 0) -> void:
 	var corda := mat(Color(0.12, 0.08, 0.05), 0.9)
 	var tratti := 8
 	var punto := func(t: float) -> Vector3: return a.lerp(b, t) - Vector3(0, freccia * 4.0 * t * (1.0 - t), 0)
@@ -395,6 +513,8 @@ static func filo_lanterne(a: Vector3, b: Vector3, quante: int, colori: Array, ge
 		seg.transform = Transform3D(Basis.looking_at(p1 - p0, Vector3.UP), (p0 + p1) * 0.5)
 	for k in range(quante):
 		lanterna_carta(punto.call((k + 1.0) / (quante + 1.0)), colori[k % colori.size()], genitore, 0.75)
+	for k in range(luci):
+		luce_notte(punto.call((k + 0.5) / luci) - Vector3(0, 0.45, 0), Color(1.0, 0.66, 0.36), 2.6, 10.0, genitore)
 
 
 ## Insegna verticale di legno con pannello laccato e segni dorati (motivo astratto, non scrittura vera).
@@ -409,20 +529,40 @@ static func insegna(pos: Vector3, accento: Color, genitore: Node3D) -> void:
 		scatola(Vector3(0.14, 0.04, 0.02), pos + Vector3(0.04, y - 0.1, 0.07), oro, genitore)
 
 
+## Asta piantata a terra con un gonfalone lungo che si muove al vento (portali, arena, accampamenti): `pos` è il piede, `verso` da che parte pende.
+static func gonfalone(pos: Vector3, alta: float, accento: Color, genitore: Node3D, largo := 1.05, lungo := 3.6, logoro := 0.08, segno := 1.0, verso := 1.0) -> Node3D:
+	var g := Node3D.new()
+	g.position = pos
+	genitore.add_child(g)
+	var m := legno(LEGNO)
+	var oro := mat(ORO, 0.35, 0.8)
+	cilindro(0.055, 0.085, alta, Vector3(0, alta * 0.5, 0), m, g, 10)
+	cilindro(0.16, 0.22, 0.3, Vector3(0, 0.12, 0), pietra(PIETRA), g, 10)
+	cilindro(0.032, 0.032, largo + 0.3, Vector3(verso * (largo * 0.5 + 0.04), alta - 0.42, 0), m, g, 8).rotation.z = PI / 2.0
+	cilindro(0.1, 0.1, 0.06, Vector3(0, alta, 0), oro, g, 12)
+	cilindro(0.0, 0.07, 0.44, Vector3(0, alta + 0.24, 0), oro, g, 8)
+	Drappo.crea(g, Vector3(verso * (largo * 0.5 + 0.10), alta - 0.44, 0), largo, lungo, accento, logoro, segno)
+	return g
+
+
 ## Stendardo appeso a un'asta orizzontale (torri, pagode): telo nel colore del regno, bordo e disco d'oro, due code.
 ## La faccia guarda +z del genitore.
 static func stendardo(pos: Vector3, alto: float, accento: Color, genitore: Node3D) -> void:
-	scatola(Vector3(1.2, 0.08, 0.08), pos, legno(LEGNO), genitore)
-	scatola(Vector3(0.95, alto, 0.04), pos + Vector3(0, -alto * 0.5 - 0.05, 0), mat(accento, 0.85), genitore)
+	var asta := cilindro(0.045, 0.045, 1.3, pos, legno(LEGNO), genitore, 8)
+	asta.rotation.z = PI / 2.0
 	var oro := mat(ORO, 0.35, 0.8)
-	scatola(Vector3(0.95, 0.1, 0.05), pos + Vector3(0, -alto - 0.05, 0), oro, genitore)
-	var disco := cilindro(0.26, 0.26, 0.03, pos + Vector3(0, -alto * 0.38, 0.03), oro, genitore, 12)
-	disco.rotation.x = PI / 2.0
-	var rombo := scatola(Vector3(0.2, 0.2, 0.02), pos + Vector3(0, -alto * 0.38, 0.05), mat(accento.darkened(0.3), 0.85), genitore)
-	rombo.rotation.z = PI / 4.0
 	for sx in [-1.0, 1.0]:
-		var coda := scatola(Vector3(0.22, 0.45, 0.03), pos + Vector3(sx * 0.32, -alto - 0.3, 0), mat(accento.darkened(0.25), 0.85), genitore)
-		coda.rotation.z = sx * 0.08
+		var pomo := MeshInstance3D.new()
+		var sfera := SphereMesh.new()
+		sfera.radius = 0.08
+		sfera.height = 0.16
+		sfera.radial_segments = 12
+		sfera.rings = 6
+		pomo.mesh = sfera
+		pomo.material_override = oro
+		pomo.position = pos + Vector3(sx * 0.68, 0, 0)
+		genitore.add_child(pomo)
+	Drappo.crea(genitore, pos + Vector3(0, -0.03, 0.02), 1.05, alto + 0.55, accento, 0.06, 1.0)
 
 
 ## Torre ottagonale di pietra e intonaco con tetto ornato (sta sopra un ostacolo delle mura: raggio ≤ 2 m).
@@ -433,7 +573,7 @@ static func torre(alto: float, tetto_col: Color, accento: Color) -> Node3D:
 	cilindro(1.7, 1.8, alto - 2.4, Vector3(0, 2.4 + (alto - 2.4) * 0.5, 0), intonaco(INTONACO.darkened(0.05)), g, 8).rotation.y = PI / 8.0
 	cilindro(1.95, 1.95, 0.22, Vector3(0, alto - 0.1, 0), travi, g, 8).rotation.y = PI / 8.0
 	cilindro(1.85, 1.85, 0.16, Vector3(0, 2.45, 0), travi, g, 8).rotation.y = PI / 8.0
-	var carta := mat(Color(0.95, 0.88, 0.66), 0.9, 0.0, 0.35)
+	var carta := lume(Color(1.0, 0.8, 0.5), 2.2, 0.3)
 	for k in range(4):
 		var a := TAU * k / 4.0
 		var fin := scatola(Vector3(0.5, 0.75, 0.06), Vector3(sin(a) * 1.66, alto - 1.3, cos(a) * 1.66), carta, g)
@@ -518,81 +658,55 @@ static func centro_piazza(regno: String, accento: Color) -> Node3D:
 	cilindro(1.05, 1.15, 0.2, Vector3(0, 0.6, 0), pietra(PIETRA.darkened(0.1)), g, 8).rotation.y = PI / 8.0
 	match regno:
 		"fenice":
-			# braciere sacro: treppiede di bronzo, conca con le braci, fiamme stilizzate e piume d'oro attorno
-			var bronzo := mat(BRONZO, 0.4, 0.7)
-			for k in range(3):
-				var a := TAU * k / 3.0
-				var gamba := cilindro(0.06, 0.1, 1.3, Vector3(sin(a) * 0.55, 1.25, cos(a) * 0.55), bronzo, g, 6)
-				gamba.rotation = Vector3(cos(a) * 0.25, 0, -sin(a) * 0.25)
-			cilindro(0.95, 0.5, 0.55, Vector3(0, 2.0, 0), bronzo, g, 14)
-			cilindro(1.0, 1.0, 0.08, Vector3(0, 2.28, 0), oro, g, 14)
-			var braci := cilindro(0.85, 0.85, 0.06, Vector3(0, 2.25, 0), mat(Color(1.0, 0.42, 0.1), 0.6, 0.0, 4.0), g, 14)
+			# braciere sacro: tre fenici di bronzo spalla a spalla reggono la conca con le ali alzate (scolpite: statue.glb)
+			Statue.crea("braciere_fenice", {"colore": BRONZO, "metallo": 1.0, "altro": ORO, "altro_metallo": 0.9, "altro_luce": Color(1.0, 0.55, 0.15), "forza_luce": 0.5, "verderame": 0.25, "muschio": 0.0, "colature": 0.3, "crepe": 0.0,
+				"fiamma": Vector4(0, 1.75, 0, 1.75), "fiamma_colore": Color(1.0, 0.52, 0.18)}, g, Vector3(0, 0.7, 0))
+			var braci := cilindro(0.78, 0.6, 0.1, Vector3(0, 2.08, 0), mat(Color(1.0, 0.42, 0.1), 0.6, 0.0, 4.0), g, 16)
 			braci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var fuoco := mat(Color(1.0, 0.55, 0.15), 0.6, 0.0, 5.0)
-			for k in range(5):
-				var a := TAU * k / 5.0 + 0.3
-				var f := cilindro(0.0, 0.2, 0.9 - (k % 2) * 0.3, Vector3(sin(a) * 0.35, 2.7 - (k % 2) * 0.12, cos(a) * 0.35), fuoco, g, 5)
-				f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var cuore := cilindro(0.0, 0.3, 1.4, Vector3(0, 2.95, 0), mat(Color(1.0, 0.8, 0.35), 0.6, 0.0, 6.0), g, 6)
-			cuore.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			for k in range(6):
-				var a := TAU * k / 6.0
-				var piuma := scatola(Vector3(0.14, 0.7, 0.04), Vector3(sin(a) * 1.0, 2.55, cos(a) * 1.0), oro, g)
-				piuma.rotation = Vector3(0, a, 0)
-				piuma.rotate_object_local(Vector3.RIGHT, 0.5)
-			var l := OmniLight3D.new()
-			l.light_color = Color(1.0, 0.6, 0.25)
-			l.light_energy = 2.2
-			l.omni_range = 10.0
-			l.distance_fade_enabled = true
-			l.distance_fade_begin = 45.0
-			l.distance_fade_length = 15.0
-			l.position = Vector3(0, 3.0, 0)
-			g.add_child(l)
+			# il fuoco del giuramento: vivo, come quello dei falò (fuoco.gd); la pozza di luce la fa la pietra della piazza
+			var fuoco := Fuoco.crea(0.92, "fuoco", false, 17.0, 5.0)
+			fuoco.position = Vector3(0, 2.12, 0)
+			fuoco.chiazza.free()
+			fuoco.chiazza = null
+			fuoco.add_to_group("fuochi")          # si sente scoppiettare (ambiente_sonoro.gd)
+			g.add_child(fuoco)
 		"tigre":
-			# stele della tigre: lastra di pietra con fasce incise, volto stilizzato, cappello a tetto, due lanterne
-			var lastra := pietra(Color(0.55, 0.55, 0.53))
-			scatola(Vector3(1.6, 0.35, 0.8), Vector3(0, 0.88, 0), lastra, g)
-			scatola(Vector3(1.0, 3.0, 0.32), Vector3(0, 2.55, 0), lastra, g)
-			for k in range(3):
-				scatola(Vector3(0.78, 0.05, 0.36), Vector3(0, 1.6 + k * 0.85, 0), pietra(PIETRA.darkened(0.25)), g)
-			for lato in [1.0, -1.0]:
-				for sx in [-1.0, 1.0]:
-					for k in range(3):
-						var st := scatola(Vector3(0.32, 0.06, 0.04), Vector3(sx * 0.2, 3.5 - k * 0.15, lato * 0.17), mat(Color(0.1, 0.1, 0.1), 0.7), g)
-						st.rotation.z = sx * 0.45
-					scatola(Vector3(0.1, 0.06, 0.04), Vector3(sx * 0.16, 3.72, lato * 0.18), oro, g)
-			var cap := tetto(1.0, 0.32, 0.35, 0.25, Color(0.28, 0.27, 0.28), 0.25)
-			cap.position.y = 4.05
-			g.add_child(cap)
-			for sx in [-1.0, 1.0]:
-				cilindro(0.13, 0.15, 1.6, Vector3(sx * 0.95, 1.5, 0.45), lastra, g, 6)
-				scatola(Vector3(0.36, 0.3, 0.36), Vector3(sx * 0.95, 2.45, 0.45), mat(Color(1.0, 0.75, 0.4), 0.6, 0.0, 3.0), g)
-				scatola(Vector3(0.48, 0.08, 0.48), Vector3(sx * 0.95, 2.64, 0.45), lastra, g)
+			# la tigre che scende dal monte: pietra chiara, le strisce incise e scure (scolpita: statue.glb); ceri sulla rupe
+			Statue.crea("tigre", {"colore": Color(0.52, 0.50, 0.46), "rupe": Color(0.31, 0.30, 0.32), "altro": Color(0.055, 0.055, 0.065), "altro_metallo": 0.0, "muschio": 0.45, "colature": 0.45, "crepe": 0.35}, g, Vector3(0, 0.62, 0))
+			var occhio := SphereMesh.new()
+			occhio.radius = 0.5
+			occhio.height = 1.0
+			occhio.radial_segments = 12
+			occhio.rings = 6
+			occhio.material = lume(Color(1.0, 0.72, 0.2), 5.0, 0.8)
+			for q in [Vector3(-0.131, 2.931, 1.082), Vector3(0.109, 2.931, 1.039)]:
+				var o := MeshInstance3D.new()
+				o.mesh = occhio
+				o.position = q
+				o.scale = Vector3(0.062, 0.036, 0.05)
+				o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				g.add_child(o)
+			for q in [[-0.74, 0.60, 0.84, 0.2], [-0.58, 0.74, 0.82, 0.13], [0.0, 0.92, 0.77, 0.17], [0.60, 0.88, 0.82, 0.25], [0.76, 0.76, 0.83, 0.12]]:      # sul gradino basso della rupe
+				candela(Vector3(float(q[0]), 0.62 + float(q[2]), float(q[1])), float(q[3]), g)
+			luce_notte(Vector3(0, 2.6, 1.5), Color(1.0, 0.72, 0.38), 3.4, 10.0, g)
 		_:
-			# fontana del drago: vasca d'acqua, colonna di giada con spire che salgono, testa e perla in cima
+			# fontana del drago: vasca d'acqua, il drago di giada attorno alla rupe, la perla davanti al muso
 			cilindro(0.98, 0.98, 0.04, Vector3(0, 0.72, 0), mat(Color(0.12, 0.3, 0.32), 0.05, 0.3), g, 16)
-			var giada := mat(accento.lerp(Color(0.2, 0.55, 0.4), 0.5), 0.35, 0.1)
-			cilindro(0.2, 0.26, 2.6, Vector3(0, 2.0, 0), giada, g, 8)
-			for k in range(14):
-				var a := k * 0.9
-				var sp := cilindro(0.11, 0.11, 0.42, Vector3(sin(a) * 0.32, 1.0 + k * 0.17, cos(a) * 0.32), giada, g, 6)
-				sp.rotation = Vector3(0, a, PI / 2.0 - 0.35)
-			var testa := scatola(Vector3(0.3, 0.26, 0.55), Vector3(0, 3.35, 0.22), giada, g)
-			testa.rotation.x = 0.35
-			for sx in [-1.0, 1.0]:
-				var corno := cilindro(0.0, 0.05, 0.4, Vector3(sx * 0.1, 3.6, 0.05), oro, g, 4)
-				corno.rotation.x = -0.7
+			var tinta := accento.lerp(Color(0.2, 0.55, 0.4), 0.5)
+			var giada := mat(tinta.darkened(0.4), 0.35, 0.1)
+			# il drago s'avvolge alla rupe che esce dalle onde (scolpito: statue.glb) e insegue la perla
+			Statue.crea("fonte_drago", {"colore": tinta.darkened(0.08), "rupe": Color(0.30, 0.31, 0.35), "lucida": 0.9, "altro": ORO, "altro_metallo": 0.85, "muschio": 0.2, "colature": 0.35, "crepe": 0.12}, g, Vector3(0, 0.72, 0))
 			var perla := MeshInstance3D.new()
 			var sf := SphereMesh.new()
-			sf.radius = 0.2
-			sf.height = 0.4
-			sf.radial_segments = 12
-			sf.rings = 6
+			sf.radius = 0.16
+			sf.height = 0.32
+			sf.radial_segments = 28
+			sf.rings = 14
 			perla.mesh = sf
-			perla.material_override = mat(Color(0.85, 0.95, 0.9), 0.2, 0.0, 1.2)
-			perla.position = Vector3(0, 3.62, 0.55)
+			perla.material_override = lume(Color(0.62, 1.0, 0.86), 1.3, 0.30)
+			perla.position = Vector3(0, 3.46, 1.50)
 			g.add_child(perla)
+			luce_notte(Vector3(0, 3.4, 1.6), Color(0.55, 1.0, 0.84), 3.0, 11.0, g)
 			for k in range(4):
 				var a := TAU * k / 4.0 + PI / 4.0
 				var bocca := cilindro(0.06, 0.09, 0.2, Vector3(sin(a) * 1.15, 0.62, cos(a) * 1.15), giada, g, 6)
@@ -639,7 +753,214 @@ static func merci(ruolo: String, genitore: Node3D) -> void:
 
 # ------------------------------------------------------------------ fusione
 ## Firma di un materiale: due materiali con la stessa firma si disegnano insieme.
+# ------------------------------------------------------------------ elementi nuovi dei villaggi
+## Altarino degli antenati, campana del borgo, albero dei desideri (VILLAGE_LAYOUT.elementi). Il davanti è verso +z.
+static func elemento(tipo: String, tetto_col: Color, accento: Color) -> Node3D:
+	match tipo:
+		"altarino": return altarino(tetto_col, accento)
+		"campana": return campana(tetto_col, accento)
+		"desideri": return albero_desideri(accento)
+	return null
+
+
+## Una candela: cera chiara e fiammella che si accende al tramonto.
+static func candela(pos: Vector3, alta: float, genitore: Node3D) -> void:
+	cilindro(0.035, 0.04, alta, pos + Vector3(0, alta * 0.5, 0), mat(Color(0.92, 0.88, 0.78), 0.7), genitore, 6).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cilindro(0.0, 0.028, 0.09, pos + Vector3(0, alta + 0.05, 0), lume(Color(1.0, 0.72, 0.3), 6.0, 1.2), genitore, 5).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Altarino degli antenati: gradini di pietra, una nicchia col suo tetto, la tavoletta, l'incenso, candele e offerte.
+static func altarino(tetto_col: Color, accento: Color) -> Node3D:
+	var g := Node3D.new()
+	var sasso := pietra(PIETRA)
+	var laccato := legno(Color(0.42, 0.08, 0.06))
+	var oro := mat(Color(0.86, 0.68, 0.28), 0.35, 0.8)
+	scatola(Vector3(2.4, 0.22, 1.9), Vector3(0, 0.11, 0), sasso, g)
+	scatola(Vector3(1.9, 0.22, 1.4), Vector3(0, 0.33, -0.1), sasso, g)
+	scatola(Vector3(1.5, 0.5, 0.9), Vector3(0, 0.69, -0.25), pietra(PIETRA.darkened(0.12)), g)
+	# la nicchia: schienale, fianchi, tetto
+	scatola(Vector3(1.3, 1.1, 0.08), Vector3(0, 1.49, -0.62), laccato, g)
+	for sx in [-1.0, 1.0]:
+		scatola(Vector3(0.1, 1.1, 0.62), Vector3(sx * 0.62, 1.49, -0.34), laccato, g)
+		cilindro(0.05, 0.05, 1.1, Vector3(sx * 0.62, 1.49, -0.02), oro, g, 6)
+	var t := tetto(1.5, 0.9, 0.55, 0.3, tetto_col, 0.22)
+	t.position = Vector3(0, 2.04, -0.3)
+	g.add_child(t)
+	# la tavoletta degli antenati, col bordo d'oro e una fascia nel colore del regno
+	scatola(Vector3(0.34, 0.72, 0.06), Vector3(0, 1.36, -0.5), mat(Color(0.1, 0.07, 0.06), 0.5), g)
+	scatola(Vector3(0.38, 0.05, 0.07), Vector3(0, 1.74, -0.5), oro, g)
+	scatola(Vector3(0.38, 0.05, 0.07), Vector3(0, 0.98, -0.5), oro, g)
+	scatola(Vector3(0.1, 0.5, 0.065), Vector3(0, 1.36, -0.495), mat(accento, 0.6), g)
+	# il braciere dell'incenso: tre bastoncini con la punta accesa
+	cilindro(0.2, 0.13, 0.2, Vector3(0, 1.04, 0.0), mat(Color(0.5, 0.36, 0.16), 0.4, 0.7), g, 8)
+	for k in range(3):
+		var ba := cilindro(0.008, 0.008, 0.42, Vector3((k - 1) * 0.06, 1.33, 0.0), mat(Color(0.35, 0.2, 0.12), 0.8), g, 4)
+		ba.rotation = Vector3(0.12 * (k - 1), 0, 0.14 * (k - 1))
+		ba.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cilindro(0.012, 0.012, 0.03, Vector3((k - 1) * 0.085, 1.54, (k - 1) * -0.03), lume(Color(1.0, 0.45, 0.15), 7.0, 2.0), g, 4).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# candele sui gradini e sull'altare, offerte (arance e ciotole)
+	var posti := [[-0.55, 0.94, 0.05, 0.22], [0.55, 0.94, 0.05, 0.26], [-0.38, 0.94, -0.3, 0.16], [0.38, 0.94, -0.3, 0.18],
+			[-0.8, 0.44, 0.35, 0.2], [0.8, 0.44, 0.35, 0.16], [-0.5, 0.44, 0.45, 0.12], [0.5, 0.44, 0.45, 0.14], [-1.0, 0.22, 0.75, 0.18], [1.0, 0.22, 0.75, 0.2]]
+	for p in posti:
+		candela(Vector3(p[0], p[1], p[2]), p[3], g)
+	for k in range(3):
+		var arancia := MeshInstance3D.new()
+		var sf := SphereMesh.new()
+		sf.radius = 0.07
+		sf.height = 0.13
+		sf.radial_segments = 8
+		sf.rings = 4
+		arancia.mesh = sf
+		arancia.material_override = mat(Color(0.95, 0.5, 0.1), 0.6)
+		arancia.position = Vector3(-0.28 + (k % 2) * 0.13, 1.0 + (0.11 if k == 2 else 0.0), 0.28 - (0.06 if k == 2 else 0.0))
+		g.add_child(arancia)
+	cilindro(0.11, 0.07, 0.07, Vector3(0.3, 0.975, 0.28), mat(Color(0.85, 0.85, 0.8), 0.3), g, 8)
+	# due lanterne di carta ai lati, su paletti
+	for sx in [-1.0, 1.0]:
+		cilindro(0.05, 0.06, 1.9, Vector3(sx * 1.0, 0.95, -0.55), laccato, g, 6)
+		scatola(Vector3(0.5, 0.06, 0.06), Vector3(sx * 0.82, 1.86, -0.55), laccato, g)
+		lanterna_carta(Vector3(sx * 0.62, 1.86, -0.55), CARTA, g, 0.7)
+	luce_notte(Vector3(0, 1.3, 0.5), Color(1.0, 0.66, 0.34), 2.3, 7.0, g)
+	return g
+
+
+## La campana del borgo: quattro colonne laccate su un basamento, la tettoia, la campana di bronzo e il battente.
+static func campana(tetto_col: Color, accento: Color) -> Node3D:
+	var g := Node3D.new()
+	var sasso := pietra(PIETRA)
+	var laccato := legno(Color(0.5, 0.1, 0.07))
+	var bronzo := mat(Color(0.36, 0.42, 0.3), 0.45, 0.75)
+	var bronzo_chiaro := mat(Color(0.62, 0.5, 0.24), 0.4, 0.8)
+	scatola(Vector3(3.4, 0.3, 3.4), Vector3(0, 0.15, 0), sasso, g)
+	scatola(Vector3(2.9, 0.22, 2.9), Vector3(0, 0.41, 0), pietra(PIETRA.darkened(0.1)), g)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			cilindro(0.13, 0.15, 3.0, Vector3(sx * 1.15, 2.02, sz * 1.15), laccato, g, 8)
+			scatola(Vector3(0.42, 0.14, 0.42), Vector3(sx * 1.15, 0.59, sz * 1.15), bronzo_chiaro, g)
+	for z in [-1.15, 1.15]:
+		scatola(Vector3(2.9, 0.2, 0.2), Vector3(0, 3.42, z), laccato, g)
+	for x in [-1.15, 1.15]:
+		scatola(Vector3(0.2, 0.2, 2.9), Vector3(x, 3.42, 0), laccato, g)
+	scatola(Vector3(0.24, 0.24, 2.7), Vector3(0, 3.62, 0), laccato, g)         # la trave che regge la campana
+	var t := tetto(3.0, 3.0, 1.25, 0.85, tetto_col, 0.5, true)
+	t.position = Vector3(0, 3.52, 0)
+	g.add_child(t)
+	# la campana: corona, corpo svasato, labbro, fasce
+	cilindro(0.1, 0.16, 0.22, Vector3(0, 3.38, 0), bronzo_chiaro, g, 8)
+	cilindro(0.34, 0.5, 0.3, Vector3(0, 3.12, 0), bronzo, g, 14)
+	cilindro(0.5, 0.56, 0.9, Vector3(0, 2.52, 0), bronzo, g, 14)
+	cilindro(0.6, 0.62, 0.12, Vector3(0, 2.02, 0), bronzo_chiaro, g, 14)
+	cilindro(0.515, 0.525, 0.07, Vector3(0, 2.86, 0), bronzo_chiaro, g, 14)
+	cilindro(0.56, 0.565, 0.07, Vector3(0, 2.3, 0), mat(accento.darkened(0.15), 0.5, 0.3), g, 14)
+	# il battente: un tronco appeso a due corde, pronto a colpire il fianco
+	var tronco := cilindro(0.11, 0.11, 1.5, Vector3(1.35, 2.4, 0), legno(Color(0.36, 0.22, 0.12)), g, 8)
+	tronco.rotation.z = PI / 2.0
+	for dx in [0.85, 1.85]:
+		var corda := cilindro(0.015, 0.015, 1.05, Vector3(dx, 2.94, 0), mat(Color(0.7, 0.6, 0.4), 0.9), g, 4)
+		corda.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	scatola(Vector3(1.4, 0.12, 0.12), Vector3(1.35, 3.46, 0), laccato, g)
+	# lanterne di carta alle colonne davanti e uno stendardo del regno dietro
+	for sx in [-1.0, 1.0]:
+		scatola(Vector3(0.06, 0.06, 0.5), Vector3(sx * 1.15, 3.05, 1.4), laccato, g)
+		lanterna_carta(Vector3(sx * 1.15, 3.05, 1.6), CARTA, g, 0.8)
+	luce_notte(Vector3(0, 2.9, 1.5), Color(1.0, 0.7, 0.4), 2.2, 8.0, g)
+	return g
+
+
+## L'albero dei desideri: un vecchio tronco spoglio in un'aiuola di pietra, carico di nastri rossi, strisce di carta coi
+## voti e lumini che di notte si accendono.
+static func albero_desideri(accento: Color) -> Node3D:
+	var g := Node3D.new()
+	var sasso := pietra(PIETRA)
+	var scorza := legno(Color(0.2, 0.15, 0.13))
+	cilindro(1.35, 1.45, 0.45, Vector3(0, 0.22, 0), sasso, g, 10)
+	cilindro(1.15, 1.15, 0.08, Vector3(0, 0.46, 0), mat(Color(0.2, 0.16, 0.1), 0.95), g, 10)
+	# tronco contorto a tre tratti e rami che si aprono
+	var punti := [Vector3(0, 0.45, 0), Vector3(0.12, 1.5, 0.05), Vector3(-0.1, 2.5, -0.08), Vector3(0.05, 3.3, 0.04)]
+	var raggi := [0.36, 0.28, 0.2, 0.13]
+	for k in range(3):
+		_ramo(punti[k], punti[k + 1], raggi[k], raggi[k + 1], scorza, g)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var nastro := mat(Color(0.78, 0.1, 0.08), 0.85)
+	var carta := mat(Color(0.93, 0.89, 0.78), 0.9)
+	var regno := mat(accento, 0.85)
+	var lumi: Array[Color] = [Color(1.0, 0.72, 0.4), Color(1.0, 0.5, 0.65), Color(0.6, 0.85, 1.0)]
+	for i in range(9):
+		var a := TAU * i / 9.0 + rng.randf_range(-0.2, 0.2)
+		var da: Vector3 = punti[2 + (i % 2)] + Vector3(0, rng.randf_range(-0.5, 0.0), 0)
+		var lung := rng.randf_range(1.5, 2.3)
+		var meta := da + Vector3(cos(a) * lung * 0.55, lung * 0.45, sin(a) * lung * 0.55)
+		var punta := meta + Vector3(cos(a + 0.3) * lung * 0.5, lung * 0.12, sin(a + 0.3) * lung * 0.5)
+		_ramo(da, meta, 0.09, 0.06, scorza, g)
+		_ramo(meta, punta, 0.06, 0.025, scorza, g)
+		# appesi ai rami: nastri, strisce coi voti, lumini
+		for j in range(5):
+			var su := meta.lerp(punta, rng.randf()) if j % 2 == 0 else da.lerp(meta, rng.randf_range(0.4, 1.0))
+			var lunga := rng.randf_range(0.35, 0.85)
+			var m: Material = [nastro, carta, nastro, regno, carta][j]
+			var st := scatola(Vector3(0.07, lunga, 0.012), su + Vector3(0, -lunga * 0.5 - 0.02, 0), m, g)
+			st.rotation.y = rng.randf() * TAU
+			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lp := meta.lerp(punta, 0.6) + Vector3(0, -0.45, 0)
+		var filo := cilindro(0.006, 0.006, 0.4, lp + Vector3(0, 0.22, 0), mat(Color(0.1, 0.08, 0.06), 0.8), g, 3)
+		filo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lumino := MeshInstance3D.new()
+		var sf := SphereMesh.new()
+		sf.radius = 0.085
+		sf.height = 0.2
+		sf.radial_segments = 8
+		sf.rings = 3
+		lumino.mesh = sf
+		lumino.material_override = lume(lumi[i % 3], 4.5, 0.25)
+		lumino.position = lp
+		lumino.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(lumino)
+	# nastri annodati attorno al tronco e candele sul bordo dell'aiuola
+	cilindro(0.3, 0.33, 0.14, Vector3(0.08, 1.2, 0.03), nastro, g, 10)
+	cilindro(0.25, 0.27, 0.1, Vector3(0.0, 1.9, 0.0), regno, g, 10)
+	for k in range(7):
+		var ca := TAU * k / 7.0 + 0.3
+		candela(Vector3(cos(ca) * 1.22, 0.45, sin(ca) * 1.22), 0.12 + 0.08 * (k % 3), g)
+	luce_notte(Vector3(0, 3.0, 0), Color(1.0, 0.62, 0.5), 2.5, 8.5, g)
+	return g
+
+
+## Un tratto di ramo fra due punti (cilindro rastremato).
+static func _ramo(a: Vector3, b: Vector3, ra: float, rb: float, m: Material, genitore: Node3D) -> void:
+	var d := b - a
+	var c := cilindro(rb, ra, d.length(), (a + b) * 0.5, m, genitore, 7)
+	var su := d.normalized()
+	var asse := Vector3.UP.cross(su)
+	if asse.length() > 0.0001:
+		c.basis = Basis(asse.normalized(), Vector3.UP.angle_to(su))
+
+
+## Un colore liscio e basta: né luce né trame. Una casa ne ha una ventina, diversi solo nella tinta: fusi in un materiale solo, col colore scritto nei vertici.
+static func _piano(m: Material) -> bool:
+	var b := m as StandardMaterial3D
+	return b != null and not b.emission_enabled and b.albedo_texture == null and not b.normal_enabled and b.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED \
+			and b.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and b.cull_mode == BaseMaterial3D.CULL_BACK and b.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED \
+			and not b.rim_enabled and not b.clearcoat_enabled and not b.backlight_enabled and not b.vertex_color_use_as_albedo and b.next_pass == null \
+			and maxf(b.albedo_color.r, maxf(b.albedo_color.g, b.albedo_color.b)) <= 1.0
+
+
+static var _piani: Dictionary = {}
+static func _materia_piana(m: StandardMaterial3D) -> StandardMaterial3D:
+	var k := Vector2i(roundi(m.roughness * 8.0), roundi(m.metallic * 5.0))          # (la ruvidezza a ottavi: la differenza non si vede)
+	if not _piani.has(k):
+		var u := StandardMaterial3D.new()
+		u.roughness = k.x / 8.0
+		u.metallic = k.y / 5.0
+		u.vertex_color_use_as_albedo = true
+		u.vertex_color_is_srgb = true
+		_piani[k] = u
+	return _piani[k]
+
+
 static func _firma(m: Material) -> String:
+	if _piano(m):
+		return "piano|%d" % _materia_piana(m).get_instance_id()
 	if m is ShaderMaterial:
 		var sm := m as ShaderMaterial
 		var t := sm.shader.resource_path
@@ -653,14 +974,58 @@ static func _firma(m: Material) -> String:
 	return str(m.get_instance_id()) if m != null else "nullo"
 
 
+## I vertici di una mesh, per la fusione: [dati della superficie, scala da applicare]. Scatole, cilindri e sfere sono quasi
+## tutti i pezzi del mondo e rileggerli uno a uno dalla scheda video costava più del resto della fusione: se ne tiene una
+## copia di misura uno per forma e la si scala (stessi vertici, stesse normali, stesse coordinate).
+static var _unitarie: Dictionary = {}
+static func _dati_mesh(m: Mesh, si: int) -> Array:
+	var scala := Vector3.ONE
+	var chiave := ""
+	if m is BoxMesh:
+		if m.subdivide_width == 0 and m.subdivide_height == 0 and m.subdivide_depth == 0:
+			scala = m.size
+			chiave = "scatola"
+	elif m is CylinderMesh:
+		var r := maxf(m.top_radius, m.bottom_radius)
+		if r > 0.0 and m.height > 0.0:
+			scala = Vector3(r, m.height, r)
+			chiave = "cilindro|%d|%d|%s|%s|%.7f|%.7f" % [m.radial_segments, m.rings, m.cap_top, m.cap_bottom, m.top_radius / r, m.bottom_radius / r]
+	elif m is SphereMesh:
+		if m.radius > 0.0 and m.height > 0.0 and not m.is_hemisphere:
+			scala = Vector3(m.radius, m.height, m.radius)
+			chiave = "sfera|%d|%d" % [m.radial_segments, m.rings]
+	if chiave == "":
+		return [m.surface_get_arrays(si), scala]
+	if not _unitarie.has(chiave):
+		var u := m.duplicate() as PrimitiveMesh
+		if u is BoxMesh:
+			u.size = Vector3.ONE
+		elif u is CylinderMesh:
+			u.top_radius = m.top_radius / scala.x
+			u.bottom_radius = m.bottom_radius / scala.x
+			u.height = 1.0
+		elif u is SphereMesh:
+			u.radius = 1.0
+			u.height = 1.0
+		_unitarie[chiave] = u.surface_get_arrays(0)
+	return [_unitarie[chiave], scala]
+
+
 ## Fonde tutte le mesh ferme sotto «radice» in poche mesh, una per materiale (e per ombra sì/no): meno disegni.
 ## Restano fuori quelli trasparenti e ciò che non è fatto di triangoli; una mesh con figli si fonde e resta come nodo vuoto.
 ## vista: oltre questa distanza (metri) il gruppo non si disegna.
-static func fondi(radice: Node3D, vista := 0.0) -> void:
+## respira (facoltativa, Mondo.respira): chiamata ogni tanto, perché un villaggio intero dura più di un fotogramma (allora
+## si aspetta con `await`); se torna falso si smette e la radice resta a metà: chi l'ha chiamata la butta via.
+static func fondi(radice: Node3D, vista := 0.0, respira := Callable()) -> void:
 	var gruppi := {}
+	var firme := {}                  # materiale → firma: pochi materiali per migliaia di pezzi
+	var visti := 0
 	for n in radice.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		if mi.mesh == null or not mi.visible or mi.get_script() != null:
+		visti += 1
+		if visti % 24 == 0 and respira.is_valid() and not await respira.call():
+			return
+		if mi.mesh == null or not mi.visible or mi.get_script() != null or mi.get_parent() is Fuoco:
 			continue
 		# trasformazione rispetto alla radice
 		var rel := Transform3D.IDENTITY
@@ -669,36 +1034,57 @@ static func fondi(radice: Node3D, vista := 0.0) -> void:
 			if p is Node3D:
 				rel = (p as Node3D).transform * rel
 			p = p.get_parent()
-		var nb := rel.basis.inverse().transposed()
 		var tolte := true
 		for si in range(mi.mesh.get_surface_count()):
 			var mat: Material = mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(si)
-			var arr := mi.mesh.surface_get_arrays(si)
-			if mat == null or arr.is_empty() or arr[Mesh.ARRAY_VERTEX] == null:
-				tolte = false
-				continue
 			if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				tolte = false
 				continue
-			var chiave := "%s#%d" % [_firma(mat), mi.cast_shadow]
+			var dati := _dati_mesh(mi.mesh, si) if mat != null else [[], Vector3.ONE]
+			var arr: Array = dati[0]
+			if arr.is_empty() or arr[Mesh.ARRAY_VERTEX] == null:
+				tolte = false
+				continue
+			if not firme.has(mat):
+				firme[mat] = _firma(mat)
+			var chiave := "%s#%d" % [firme[mat], mi.cast_shadow]
+			var piano: bool = String(firme[mat]).begins_with("piano|")
 			if not gruppi.has(chiave):
-				gruppi[chiave] = {"mat": mat, "ombra": mi.cast_shadow, "v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(), "i": PackedInt32Array()}
+				gruppi[chiave] = {"mat": _materia_piana(mat) if piano else mat, "ombra": mi.cast_shadow, "v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(),
+						"c": PackedColorArray(), "i": PackedInt32Array()}
 			var g: Dictionary = gruppi[chiave]
+			# (le normali di una scatola non dipendono dalle sue misure: così vanno bene anche quelle senza spessore)
+			var base_t := rel.basis * Basis.from_scale(dati[1])
+			var base_n := (rel.basis if mi.mesh is BoxMesh else base_t).inverse().transposed()
 			var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var base: int = (g.v as PackedVector3Array).size()
-			var nn = arr[Mesh.ARRAY_NORMAL]
-			var uu = arr[Mesh.ARRAY_TEX_UV]
-			for k in range(vv.size()):
-				g.v.append(rel * vv[k])
-				g.n.append((nb * (nn[k] as Vector3)).normalized() if nn != null else Vector3.UP)
-				g.uv.append(uu[k] if uu != null else Vector2.ZERO)
-			var ii = arr[Mesh.ARRAY_INDEX]
-			if ii != null:
-				for k in ii:
-					g.i.append(base + int(k))
+			g.v.append_array(Transform3D(base_t, rel.origin) * vv)
+			if arr[Mesh.ARRAY_NORMAL] != null:
+				g.n.append_array(Transform3D(base_n, Vector3.ZERO) * (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array))
 			else:
-				for k in range(vv.size()):
-					g.i.append(base + k)
+				var su := PackedVector3Array()
+				su.resize(vv.size())
+				su.fill(Vector3.UP)
+				g.n.append_array(su)
+			if arr[Mesh.ARRAY_TEX_UV] != null:
+				g.uv.append_array(arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
+			else:
+				# (non `(g.uv as PackedVector2Array).resize(…)`: allungava una copia, la mesh fusa veniva rifiutata intera e l'Arena restava senza gradinate)
+				var senza := PackedVector2Array()
+				senza.resize(vv.size())
+				g.uv.append_array(senza)
+			if piano:
+				var tinta := PackedColorArray()
+				tinta.resize(vv.size())
+				tinta.fill(Color((mat as StandardMaterial3D).albedo_color, 1.0))
+				g.c.append_array(tinta)
+			if arr[Mesh.ARRAY_INDEX] != null:
+				var ii := (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
+				for k in range(ii.size()):
+					ii[k] += base
+				g.i.append_array(ii)
+			else:
+				g.i.append_array(PackedInt32Array(range(base, base + vv.size())))
 		if tolte and mi.get_child_count() > 0:
 			mi.mesh = null          # resta come nodo vuoto: i figli (colmo del tetto, telo dello stendardo) si fondono a parte
 		elif tolte:
@@ -711,6 +1097,8 @@ static func fondi(radice: Node3D, vista := 0.0) -> void:
 		arr[Mesh.ARRAY_VERTEX] = g.v
 		arr[Mesh.ARRAY_NORMAL] = g.n
 		arr[Mesh.ARRAY_TEX_UV] = g.uv
+		if not (g.c as PackedColorArray).is_empty():
+			arr[Mesh.ARRAY_COLOR] = g.c
 		arr[Mesh.ARRAY_INDEX] = g.i
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

@@ -1,61 +1,46 @@
 class_name Missioni
 extends Control
-## Missioni (server/missioni.js): diario (tasto L), elenco delle missioni aperte a lato dello schermo, dialogo dei PNG
-## che affidano o ricevono missioni, segni «!» e «?» sopra i PNG, obiettivo sulla minimappa e sulla mappa grande,
-## avvisi di avanzamento e del passaggio di livello. Messaggi del server: `mis`, `mis_png`, `mis_ev`, `sblocchi`.
-## Qui non si decide nulla: si mostra lo stato che manda il server.
+## Missioni (server/missioni.js). Qui arrivano i messaggi del server (`mis`, `mis_png`, `mis_ev`, `sblocchi`) e stanno i segni
+## sul mondo: «!» e «?» sopra i PNG, l'obiettivo sulla minimappa e sulla mappa grande. Quello che si legge sta altrove:
+##   promemoria.gd            le missioni aperte sotto la minimappa      diario.gd   il diario (tasto L)
+##   colloquio_missioni.gd    chi affida e chi riceve                    momenti.gd  il passaggio di livello
+## Non si decide nulla: si mostra lo stato che manda il server.
+## Colori: l'oro è una missione da prendere o da fare, il verde una da riconsegnare.
 
-const ORO_CHIARO := Color(1.0, 0.86, 0.45)
-const VERDE := Color(0.55, 0.92, 0.5)
-const GRIGIO := Color(0.72, 0.7, 0.64)
+const ORO := Color(1.0, 0.84, 0.44)
+const VERDE := Color(0.52, 0.94, 0.56)
 
 var gioco
 var stato: Dictionary = {}         # ultimo messaggio `mis`
-var diario: PanelContainer
-var _corpo_diario: VBoxContainer
-var elenco: PanelContainer
-var _testo_elenco: RichTextLabel
-var dialogo: PanelContainer
-var _corpo_dialogo: VBoxContainer
-var _titolo_dialogo: Label
+var elenco: Promemoria
+var diario: Diario
+var colloquio: ColloquioMissioni
+var segni: Control                 # disegna «!» e «?» sopra i PNG (sotto i riquadri)
 var _png_dialogo := 0
 var _ultimo_dialogo: Dictionary = {}
-var segni: Control                 # disegna «!» e «?» sopra i PNG (sotto le finestre)
-var riquadro_livello: PanelContainer
-var _testo_livello: RichTextLabel
-var _livello_t := 0.0
-var progresso: Label               # riga piccola dell'avanzamento («Lupi abbattuti 3/6»)
-var _progresso_t := 0.0
-var _firma_elenco := ""
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_crea_elenco()
-	_crea_diario()
-	_crea_dialogo()
-	_crea_livello()
-	progresso = Label.new()
-	progresso.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	progresso.offset_left = -300.0
-	progresso.offset_right = 300.0
-	progresso.offset_top = 164.0
-	progresso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	progresso.add_theme_font_size_override("font_size", 16)
-	progresso.add_theme_color_override("font_color", ORO_CHIARO)
-	progresso.add_theme_color_override("font_outline_color", Color.BLACK)
-	progresso.add_theme_constant_override("outline_size", 5)
-	progresso.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(progresso)
+	elenco = Promemoria.new()
+	elenco.gioco = gioco
+	elenco.missioni = self
+	add_child(elenco)
 	Rete.su("mis", _su_stato)
 	Rete.su("mis_png", _su_dialogo)
 	Rete.su("mis_ev", _su_evento)
 	Rete.su("sblocchi", _su_sblocchi)
 
 
-## Da chiamare dopo che il gioco ha creato l'interfaccia: segni sopra i PNG (subito sopra le targhette) e minimappa.
+## Da chiamare dopo che il gioco ha creato l'interfaccia: finestre, segni sopra i PNG (subito sopra le targhette), minimappa.
 func aggancia() -> void:
+	diario = Diario.new()
+	diario.missioni = self
+	gioco.hud.finestre.aggiungi(diario)
+	colloquio = ColloquioMissioni.new()
+	colloquio.missioni = self
+	gioco.hud.finestre.aggiungi(colloquio)
 	segni = Control.new()
 	segni.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	segni.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -66,371 +51,162 @@ func aggancia() -> void:
 
 
 func apri_chiudi() -> void:
-	diario.visible = not diario.visible
-	if diario.visible:
-		_riempi_diario()
-	Suoni.suona("clic", -12.0)
+	diario.inverti()
 
 
-## Chiude diario e dialogo; true se qualcosa era aperto (per Esc).
+## Chiude diario e dialogo; true se qualcosa era aperto.
 func chiudi() -> bool:
-	var era := diario.visible or dialogo.visible or riquadro_livello.visible
-	diario.visible = false
-	dialogo.visible = false
-	riquadro_livello.visible = false
+	var era := diario.visible or colloquio.visible
+	diario.chiudi()
+	colloquio.chiudi()
 	return era
 
 
-# ------------------------------------------------------------------ costruzione
-func _pannello(colore_bordo: Color, spessore := 2) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Hud.stile(Color(0.07, 0.06, 0.06, 0.94), colore_bordo, 8, spessore))
-	add_child(p)
-	return p
-
-
-func _testata(p: PanelContainer, titolo: String) -> Array:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	p.add_child(v)
-	var testa := HBoxContainer.new()
-	v.add_child(testa)
-	var t := Label.new()
-	t.text = titolo
-	t.add_theme_color_override("font_color", Hud.ORO)
-	t.add_theme_font_size_override("font_size", 18)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.mouse_filter = Control.MOUSE_FILTER_STOP
-	t.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			p.position += ev.relative)
-	testa.add_child(t)
-	var x := Button.new()
-	x.text = "✕"
-	x.flat = true
-	x.pressed.connect(func() -> void: p.visible = false)
-	testa.add_child(x)
-	return [v, t]
-
-
-func _etichetta(genitore: Control, testo: String, colore := Color(0.9, 0.88, 0.82), misura := 14, larga := 0.0) -> Label:
-	var l := Label.new()
-	l.text = testo
-	l.add_theme_color_override("font_color", colore)
-	l.add_theme_font_size_override("font_size", misura)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if larga > 0.0:
-		l.custom_minimum_size = Vector2(larga, 0)
-	genitore.add_child(l)
-	return l
-
-
-func _crea_elenco() -> void:
-	elenco = PanelContainer.new()
-	elenco.add_theme_stylebox_override("panel", Hud.stile(Color(0.05, 0.04, 0.04, 0.55), Color(0, 0, 0, 0), 6))
-	# ancorato in alto a destra, sotto la minimappa (offset espliciti: quando nasce il genitore ha già la sua misura)
-	elenco.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	elenco.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	elenco.offset_right = -16.0
-	elenco.offset_left = -16.0 - 270.0
-	elenco.offset_top = 246.0
-	elenco.custom_minimum_size = Vector2(270, 0)
-	elenco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(elenco)
-	_testo_elenco = RichTextLabel.new()
-	_testo_elenco.bbcode_enabled = true
-	_testo_elenco.fit_content = true
-	_testo_elenco.scroll_active = false
-	_testo_elenco.custom_minimum_size = Vector2(270, 0)
-	_testo_elenco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_testo_elenco.add_theme_font_size_override("normal_font_size", 13)
-	_testo_elenco.add_theme_font_size_override("bold_font_size", 14)
-	_testo_elenco.add_theme_constant_override("outline_size", 4)
-	_testo_elenco.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	elenco.add_child(_testo_elenco)
-
-
-func _crea_diario() -> void:
-	diario = _pannello(Hud.ORO.darkened(0.35))
-	diario.position = Vector2(60, 110)
-	diario.custom_minimum_size = Vector2(560, 0)
-	diario.visible = false
-	var t := _testata(diario, "")
-	Tasti.registra(t[1], "Diario delle missioni  [{diario}]")
-	var scorri := ScrollContainer.new()
-	scorri.custom_minimum_size = Vector2(540, 560)
-	scorri.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	(t[0] as VBoxContainer).add_child(scorri)
-	_corpo_diario = VBoxContainer.new()
-	_corpo_diario.add_theme_constant_override("separation", 6)
-	_corpo_diario.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scorri.add_child(_corpo_diario)
-
-
-func _crea_dialogo() -> void:
-	dialogo = _pannello(Hud.ORO, 2)
-	dialogo.position = Vector2(60, 140)
-	dialogo.custom_minimum_size = Vector2(470, 0)
-	dialogo.visible = false
-	var t := _testata(dialogo, "")
-	_titolo_dialogo = t[1]
-	_corpo_dialogo = VBoxContainer.new()
-	_corpo_dialogo.add_theme_constant_override("separation", 6)
-	(t[0] as VBoxContainer).add_child(_corpo_dialogo)
-
-
-func _crea_livello() -> void:
-	riquadro_livello = _pannello(Hud.ORO, 2)
-	riquadro_livello.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	riquadro_livello.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	riquadro_livello.offset_left = -260.0
-	riquadro_livello.offset_right = 260.0
-	riquadro_livello.offset_top = 196.0
-	riquadro_livello.custom_minimum_size = Vector2(520, 0)
-	riquadro_livello.visible = false
-	riquadro_livello.mouse_filter = Control.MOUSE_FILTER_STOP
-	riquadro_livello.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed:
-			riquadro_livello.visible = false)
-	_testo_livello = RichTextLabel.new()
-	_testo_livello.bbcode_enabled = true
-	_testo_livello.fit_content = true
-	_testo_livello.scroll_active = false
-	_testo_livello.custom_minimum_size = Vector2(500, 0)
-	_testo_livello.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_testo_livello.add_theme_font_size_override("normal_font_size", 14)
-	_testo_livello.add_theme_font_size_override("bold_font_size", 24)
-	riquadro_livello.add_child(_testo_livello)
+## Le missioni aperte: prima la storia, poi gli incarichi del giorno.
+func aperte() -> Array:
+	var l: Array = (stato.get("a", []) as Array).duplicate()
+	var storia := l.filter(func(v) -> bool: return int(v.get("g", 0)) == 0)
+	return storia + l.filter(func(v) -> bool: return int(v.get("g", 0)) != 0)
 
 
 # ------------------------------------------------------------------ messaggi del server
 func _su_stato(m: Dictionary) -> void:
 	stato = m
-	_scrivi_elenco()
-	if diario.visible:
-		_riempi_diario()
+	elenco.aggiorna()
+	if diario != null and diario.visible:
+		diario.riempi()
 
 
 func _su_dialogo(m: Dictionary) -> void:
 	_png_dialogo = int(m.get("npc", 0))
 	_ultimo_dialogo = m
-	_titolo_dialogo.text = String(m.get("n", ""))
-	for c in _corpo_dialogo.get_children():
-		c.queue_free()
-	var consegne: Array = m.get("consegne", [])
-	var offerte: Array = m.get("offerte", [])
-	if consegne.is_empty() and offerte.is_empty():
-		_etichetta(_corpo_dialogo, "«Per oggi non ho altro da chiederti. Torna domani: il regno ha sempre bisogno di qualcuno.»", GRIGIO, 13, 440)
-	for v in consegne:
-		_voce_dialogo(v, true)
-	for v in offerte:
-		_voce_dialogo(v, false)
-	dialogo.visible = true
-	Suoni.suona("clic", -10.0)
-
-
-func _voce_dialogo(v: Dictionary, consegna: bool) -> void:
-	var riquadro := PanelContainer.new()
-	riquadro.add_theme_stylebox_override("panel", Hud.stile(Color(0.12, 0.1, 0.08, 0.9), (VERDE if consegna else Hud.ORO).darkened(0.4), 6))
-	_corpo_dialogo.add_child(riquadro)
-	var c := VBoxContainer.new()
-	c.add_theme_constant_override("separation", 3)
-	riquadro.add_child(c)
-	var segno := "?" if consegna else "!"
-	var tipo := "Incarico del giorno" if int(v.get("g", 0)) == 1 else "Missione"
-	_etichetta(c, "%s  %s — %s" % [segno, tipo, String(v.ti)], VERDE if consegna else ORO_CHIARO, 16, 430)
-	if not consegna:
-		_etichetta(c, String(v.get("d", "")), Color(0.86, 0.84, 0.78), 13, 430)
-		for o in v.get("ob", []):
-			_etichetta(c, "•  %s%s" % [String(o.t), "" if int(o.n) <= 1 else "  (0/%d)" % int(o.n)], Color(0.8, 0.85, 0.9), 13, 430)
-	_etichetta(c, "Premio: %s" % String(v.get("pr", "")), Color(0.95, 0.8, 0.45), 12, 430)
-	var b := Button.new()
-	b.text = "Consegna" if consegna else "Accetta"
-	b.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var id := String(v.id)
-	b.pressed.connect(func() -> void:
-		Rete.manda({"t": "mis", "a": "consegna" if consegna else "accetta", "id": id, "npc": _png_dialogo})
-		dialogo.visible = false)
-	c.add_child(b)
+	colloquio.mostra(m)
 
 
 func _su_evento(m: Dictionary) -> void:
-	var k := String(m.get("k", ""))
 	var hud = gioco.hud
-	match k:
+	var cosa := String(m.get("m", ""))
+	match String(m.get("k", "")):
 		"nuova":
-			hud.avvisa(String(m.get("m", "")))
-			hud.riga_chat(String(m.get("m", "")), ORO_CHIARO)
+			hud.avvisa(cosa)
+			hud.riga_chat(cosa, ORO)
 			if String(m.get("d", "")) != "":
 				hud.riga_chat(String(m.d), Color(0.82, 0.8, 0.72))
-			Suoni.suona("aura", -10.0, 1.3)
+			Suoni.suona("stelle", -7.0)
 		"avanza":
-			progresso.text = String(m.get("m", ""))
-			progresso.modulate.a = 1.0
-			_progresso_t = 2.2
+			hud.momenti.passo(cosa)
+			elenco.lampo(String(m.get("id", "")))
 		"pronta":
-			hud.avvisa(String(m.get("m", "")))
-			hud.riga_chat(String(m.get("m", "")), VERDE)
-			Suoni.suona("raccolta", -6.0, 1.2)
+			hud.avvisa(cosa)
+			hud.riga_chat(cosa, VERDE)
+			elenco.lampo(String(m.get("id", "")))
+			Suoni.suona("bottino_grado2", -6.0)
 		"fatta":
-			hud.avvisa(String(m.get("m", "")))
-			hud.riga_chat(String(m.get("m", "")), Hud.ORO)
+			hud.avvisa(cosa)
+			hud.riga_chat(cosa, Hud.ORO)
 			if String(m.get("d", "")) != "":
 				hud.riga_chat(String(m.d), Color(0.86, 0.84, 0.76))
-			Suoni.suona("moneta", -6.0)
+			Suoni.momento("momento_missione")
 		"via":
-			hud.riga_chat(String(m.get("m", "")), GRIGIO)
+			hud.riga_chat(cosa, Stile.TESTO_3)
 
 
 func _su_sblocchi(m: Dictionary) -> void:
-	var righe: Array = ["[center][b][color=#f0c860]Livello %d[/color][/b][/center]" % int(m.get("lvl", 1))]
-	for t in m.get("m", []):
-		righe.append("[color=#e8e2d0]•  %s[/color]" % String(t))
-		gioco.hud.riga_chat("Livello %d — %s" % [int(m.get("lvl", 1)), String(t)], Color(0.95, 0.85, 0.55))
-	if (m.get("m", []) as Array).is_empty():
-		righe.append("[center][color=#c8c0b0]Più forte di prima.[/color][/center]")
-	righe.append("[center][color=#8a8478](clic per chiudere)[/color][/center]")
-	_testo_livello.text = "\n".join(PackedStringArray(righe))
-	riquadro_livello.visible = true
-	_livello_t = 9.0
+	var n := int(m.get("lvl", 1))
+	var righe: Array = m.get("m", [])
+	for t in righe:
+		gioco.hud.riga_chat("Livello %d: %s" % [n, String(t)], Color(0.95, 0.85, 0.55))
+	gioco.hud.momenti.livello(n, righe)
 
 
-# ------------------------------------------------------------------ elenco a lato
-func _scrivi_elenco() -> void:
-	var righe: Array = []
-	var aperte: Array = stato.get("a", [])
-	# prima la catena, poi gli incarichi
-	aperte.sort_custom(func(a, b) -> bool: return int(a.get("g", 0)) < int(b.get("g", 0)))
-	for v in aperte.slice(0, 5):
-		var ok := int(v.get("ok", 0)) == 1
-		var col := "#90e888" if ok else ("#f0c860" if int(v.get("g", 0)) == 0 else "#d8c8a0")
-		righe.append("[b][color=%s]%s%s[/color][/b]" % [col, "◆ " if int(v.get("g", 0)) == 0 else "◇ ", String(v.ti)])
-		if ok:
-			righe.append("   [color=#90e888]✓ Torna da %s[/color]" % String(v.get("a", "")))
-			continue
-		for o in v.get("ob", []):
-			var fatto := int(o.p) >= int(o.n)
-			var testo := String(o.t)
-			if int(o.n) > 1:
-				testo += " %d/%d" % [int(o.p), int(o.n)]
-			righe.append("   [color=%s]%s%s[/color]" % ["#80c878" if fatto else "#e8e4d8", "✓ " if fatto else "", testo])
-	if aperte.size() > 5:
-		righe.append("[color=#a09a8c]   …e altre %d nel diario (L)[/color]" % (aperte.size() - 5))
-	var pross = stato.get("pross")
-	if pross is Dictionary and aperte.filter(func(v) -> bool: return int(v.get("g", 0)) == 0).is_empty():
-		if int(pross.get("ok", 0)) == 1:
-			righe.append("[color=#f0c860]! %s ha una missione per te[/color]" % String(pross.da))
-		else:
-			righe.append("[color=#a09a8c]Prossima missione al livello %d[/color]" % int(pross.liv))
-	var gg = stato.get("gg")
-	if gg is Dictionary and int(gg.get("libere", 0)) > 0:
-		righe.append("[color=#c8b890]◇ %d incarichi del giorno dalla Scrivana Mei[/color]" % int(gg.libere))
-	var testo := "\n".join(PackedStringArray(righe))
-	if testo != _firma_elenco:
-		_firma_elenco = testo
-		_testo_elenco.text = testo
-	elenco.visible = not righe.is_empty()
-
-
-# ------------------------------------------------------------------ diario
-func _riempi_diario() -> void:
-	for c in _corpo_diario.get_children():
-		c.queue_free()
-	var cat := int(stato.get("cat", 0))
-	var tot := int(stato.get("tot", 1))
-	_etichetta(_corpo_diario, "Cammino del regno: %d di %d missioni compiute" % [mini(cat, tot), tot], Hud.ORO, 15, 520)
-	var barra := ProgressBar.new()
-	barra.show_percentage = false
-	barra.custom_minimum_size = Vector2(520, 8)
-	barra.max_value = tot
-	barra.value = cat
-	barra.add_theme_stylebox_override("background", Hud.stile(Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), 3))
-	barra.add_theme_stylebox_override("fill", Hud.stile(Hud.ORO.darkened(0.2), Color(0, 0, 0, 0), 3))
-	_corpo_diario.add_child(barra)
-	var gg = stato.get("gg")
-	if gg is Dictionary:
-		_etichetta(_corpo_diario, "Incarichi di oggi: %d compiuti su %d (dalla Scrivana Mei, nei villaggi; nelle terre lontane dalla Viandante Lu)" % [int(gg.fatte), int(gg.tot)], Color(0.85, 0.8, 0.65), 12, 520)
-	var aperte: Array = stato.get("a", [])
-	aperte.sort_custom(func(a, b) -> bool: return int(a.get("g", 0)) < int(b.get("g", 0)))
-	if aperte.is_empty():
-		_etichetta(_corpo_diario, "Nessuna missione aperta.", GRIGIO, 13, 520)
-	for v in aperte:
-		_corpo_diario.add_child(HSeparator.new())
-		var ok := int(v.get("ok", 0)) == 1
-		var testa := "%s  %s" % ["Incarico del giorno" if int(v.get("g", 0)) == 1 else "Livello %d" % int(v.get("liv", 1)), String(v.ti)]
-		_etichetta(_corpo_diario, testa, VERDE if ok else ORO_CHIARO, 16, 520)
-		_etichetta(_corpo_diario, String(v.get("d", "")), Color(0.84, 0.82, 0.76), 13, 520)
-		for o in v.get("ob", []):
-			var fatto := int(o.p) >= int(o.n)
-			_etichetta(_corpo_diario, "%s  %s  %d/%d" % ["✓" if fatto else "•", String(o.t), int(o.p), int(o.n)], VERDE if fatto else Color(0.85, 0.88, 0.92), 13, 520)
-		var dove = v.get("dove")
-		var riga := "Consegna a: %s" % String(v.get("a", ""))
-		if dove is Dictionary and not ok:
-			riga += "   ·   obiettivo: %s (segnato sulla mappa, M)" % String(dove.get("n", ""))
-		_etichetta(_corpo_diario, riga, Color(0.7, 0.85, 0.7), 12, 520)
-		_etichetta(_corpo_diario, "Premio: %s" % String(v.get("pr", "")), Color(0.95, 0.8, 0.45), 12, 520)
-		var b := Button.new()
-		b.text = "Abbandona"
-		b.size_flags_horizontal = Control.SIZE_SHRINK_END
-		var id := String(v.id)
-		b.pressed.connect(func() -> void: Rete.manda({"t": "mis", "a": "abbandona", "id": id}))
-		_corpo_diario.add_child(b)
-	var pross = stato.get("pross")
-	if pross is Dictionary:
-		_corpo_diario.add_child(HSeparator.new())
-		var t := "Prossima missione: «%s»" % String(pross.ti)
-		t += (" — parla con %s" % String(pross.da)) if int(pross.get("ok", 0)) == 1 else (" — dal livello %d" % int(pross.liv))
-		_etichetta(_corpo_diario, t, Color(0.8, 0.76, 0.62), 13, 520)
-
-
-# ------------------------------------------------------------------ obiettivi sulla mappa
-## Punti delle missioni aperte: [ { p: Vector2 (x, z del mondo), n: nome, ok: completa } ]
+# ------------------------------------------------------------------ dove andare
+## Punti delle missioni aperte: [ { p: Vector2 (x, z del mondo), n: nome, ok: completa, ti: titolo, id } ]
 func obiettivi() -> Array:
 	var out: Array = []
-	for v in stato.get("a", []):
+	for v in aperte():
 		var d = v.get("dove")
 		if d is Dictionary:
-			out.append({"p": Vector2(float(d.x), float(d.z)), "n": String(d.get("n", "")), "ok": int(v.get("ok", 0)) == 1, "ti": String(v.ti)})
+			out.append({"p": Vector2(float(d.x), float(d.z)), "n": String(d.get("n", "")), "ok": int(v.get("ok", 0)) == 1, "ti": String(v.ti), "id": String(v.id)})
 	return out
 
 
-func _disegna_minimappa() -> void:
+## Quanto manca a un punto, detto a parole: «120 m», o il nome della mappa se sta altrove.
+func quanto_manca(p: Vector2) -> String:
 	if gioco == null or gioco.me == null:
+		return ""
+	var qui := Mappe.mappa_a(gioco.me.x, gioco.me.z)
+	var la := Mappe.mappa_a(p.x, p.y)
+	if qui != la or gioco._dentro:
+		return String(Mappe.definizioni()[la].nome) if la != "" else "Nei tre regni"
+	var d := Vector2(gioco.me.x, gioco.me.z).distance_to(p)
+	return "%d m" % (int(d) if d < 100.0 else int(roundf(d / 5.0) * 5.0))
+
+
+## L'articolo davanti a chi aspetta: «Torna dalla Scrivana Mei», «dal Fabbro Gao», «da Dama Lin». (Lo stesso in shared/missioni.js.)
+const DA := {"Fabbro": "dal ", "Eremita": "dall'", "Guardia": "dalla ", "Custode": "dal ", "Viandante": "dalla ", "Araldo": "dall'", "Scrivana": "dalla ", "Cassiera": "dalla ", "Vecchio": "dal "}
+static func da(nome: String) -> String:
+	return " o ".join(PackedStringArray(Array(nome.split(" o ")).map(func(n: String) -> String: return String(DA.get(n.get_slice(" ", 0), "da ")) + n)))
+
+
+## «La Viandante Lu», «L'Eremita Shou», «Dama Lin»: lo stesso, a inizio frase.
+static func chi(nome: String) -> String:
+	return String({"dal ": "Il ", "dalla ": "La ", "dall'": "L'"}.get(DA.get(nome.get_slice(" ", 0), ""), "")) + nome
+
+
+## Il segno di una missione: un rombo pieno (la storia) o vuoto (gli incarichi).
+static func rombo(ci: CanvasItem, c: Vector2, r: float, colore: Color, pieno := true) -> void:
+	var rid := ci.get_canvas_item()
+	Stile.d_riempi(rid, Stile.d_rombo(c, r + 2.4, r + 2.4), Color(0.01, 0.015, 0.05, 0.92), Color(0.01, 0.015, 0.05, 0.92))
+	if pieno:
+		Stile.d_riempi(rid, Stile.d_rombo(c, r, r), colore.lightened(0.5), colore.darkened(0.1))
+	else:
+		Stile.d_linea(rid, Stile.d_rombo(c, r - 0.6, r - 0.6), colore, 1.8, true)
+
+
+func _disegna_minimappa() -> void:
+	if gioco == null or gioco.me == null or gioco._dentro:
 		return
 	var mm: Control = gioco.hud.minimappa
-	var lato := mm.size.x
-	var c := Vector2(lato, lato) * 0.5
-	var scala := lato * 0.5 / 60.0
+	var r := mm.size.x * 0.5
+	var c := Vector2(r, r)
 	var io := Vector2(gioco.me.x, gioco.me.z)
+	var qui := Mappe.mappa_a(io.x, io.y)
 	for o in obiettivi():
-		var rel: Vector2 = (o.p - io) * scala
-		var col: Color = VERDE if o.ok else ORO_CHIARO
-		if rel.length() < lato * 0.5 - 8.0:
-			var p := c + rel
-			mm.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -6), p + Vector2(5, 0), p + Vector2(0, 6), p + Vector2(-5, 0)]), col)
-			mm.draw_polyline(PackedVector2Array([p + Vector2(0, -6), p + Vector2(5, 0), p + Vector2(0, 6), p + Vector2(-5, 0), p + Vector2(0, -6)]), Color(0.1, 0.06, 0.0), 1.2)
-		elif (o.p - io).length() < 2500.0:
-			# fuori dalla minimappa: una freccia sul bordo nella sua direzione
-			var dir: Vector2 = rel.normalized()
-			var p := c + dir * (lato * 0.5 - 7.0)
-			var lat := Vector2(dir.y, -dir.x)
-			mm.draw_colored_polygon(PackedVector2Array([p + dir * 6.0, p - dir * 4.0 + lat * 5.0, p - dir * 4.0 - lat * 5.0]), col)
+		if Mappe.mappa_a(o.p.x, o.p.y) != qui:
+			continue
+		var rel: Vector2 = (o.p - io) * (r / Minimappa.METRI)
+		var col: Color = VERDE if o.ok else ORO
+		if rel.length() < r - 9.0:
+			rombo(mm, c + rel, 5.2, col)
+		else:                                          # più lontano: una punta sul bordo, nella sua direzione
+			Minimappa.punta(mm, c + rel.normalized() * (r - 10.0), rel.normalized(), col)
 
 
-func disegna_mappa(mappa: MappaGrande) -> void:
-	var f := ThemeDB.fallback_font
+## Gli obiettivi sulla mappa grande: rombo, anello che respira e titolo. Due missioni nello stesso posto dividono il rombo.
+func disegna_mappa(v: MappaGrande.Veduta, e: Pezzi.Etichette) -> void:
+	var qui: Array = []                                # [punto, titoli, pronta]
 	for o in obiettivi():
-		var p = mappa.punto_mappa(o.p.x, o.p.y)
+		var p = v.punto(o.p.x, o.p.y)
 		if p == null:
 			continue
-		var col: Color = VERDE if o.ok else ORO_CHIARO
-		var t := Time.get_ticks_msec() * 0.004
-		mappa.draw_arc(p, 9.0 + 2.0 * sin(t), 0, TAU, 24, col, 2.0)
-		mappa.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -6), p + Vector2(5, 0), p + Vector2(0, 6), p + Vector2(-5, 0)]), col)
-		var testo := "%s: %s" % [o.ti, o.n]
-		var larg := f.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		mappa.draw_string_outline(f, p + Vector2(-larg * 0.5, -14), testo, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0.05, 0.04, 0.03, 0.95))
-		mappa.draw_string(f, p + Vector2(-larg * 0.5, -14), testo, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+		var c := qui.filter(func(q) -> bool: return (q[0] as Vector2).distance_to(p) < 14.0)
+		if c.is_empty():
+			qui.append([p, [o.ti], o.ok])
+		else:
+			c[0][1].append(o.ti)
+			c[0][2] = c[0][2] or o.ok
+	var bat := 2.0 * sin(Time.get_ticks_msec() * 0.004)
+	for q in qui:
+		e.tieni(q[0], 12.0)
+	for q in qui:
+		var col: Color = VERDE if q[2] else ORO
+		v.draw_arc(q[0], 12.0 + bat, 0, TAU, 28, Color(0.01, 0.015, 0.05, 0.7), 4.4, true)
+		v.draw_arc(q[0], 12.0 + bat, 0, TAU, 28, col, 2.0, true)
+		rombo(v, q[0], 6.4, col)
+		var righe: Array = []
+		for t in q[1]:
+			righe.append([String(t), 17, col.lightened(0.12), true])
+		e.metti(v, q[0], righe, 15.0, true)
 
 
 # ------------------------------------------------------------------ segni sopra i PNG
@@ -441,7 +217,6 @@ func _disegna_segni() -> void:
 	if png.is_empty():
 		return
 	var cam: Camera3D = gioco.cam
-	var f := ThemeDB.fallback_font
 	var t := Time.get_ticks_msec() * 0.003
 	for v in gioco.ents.values():
 		if not is_instance_valid(v):
@@ -459,36 +234,130 @@ func _disegna_segni() -> void:
 		var dist := p3.distance_to(cam.global_position)
 		if dist > 70.0 or cam.is_position_behind(p3):
 			continue
-		var p := cam.unproject_position(p3)
-		var misura := int(clampf(46.0 - dist * 0.35, 22.0, 44.0))
-		var col := Color(1.0, 0.82, 0.2) if segno == "!" else Color(0.55, 0.95, 0.45)
-		var larg := f.get_string_size(segno, HORIZONTAL_ALIGNMENT_LEFT, -1, misura).x
-		segni.draw_circle(p + Vector2(0, -misura * 0.32), misura * 0.48, Color(0, 0, 0, 0.35))
-		segni.draw_string_outline(f, p + Vector2(-larg * 0.5, 0), segno, HORIZONTAL_ALIGNMENT_LEFT, -1, misura, 7, Color(0.15, 0.08, 0.0, 0.95))
-		segni.draw_string(f, p + Vector2(-larg * 0.5, 0), segno, HORIZONTAL_ALIGNMENT_LEFT, -1, misura, col)
+		disegna_segno(segni, segno, cam.unproject_position(p3), clampf(44.0 - dist * 0.36, 20.0, 40.0), clampf((70.0 - dist) / 8.0, 0.0, 1.0))
 
 
-func _process(dt: float) -> void:
-	if gioco == null or gioco.me == null:
+## «!» (c'è qualcosa per te) d'oro, «?» (ti aspetta) verde. `h` = altezza in punti; `p` = dove poggia.
+static func disegna_segno(ci: CanvasItem, quale: String, p: Vector2, h: float, forza := 1.0) -> void:
+	var rid := ci.get_canvas_item()
+	var col := ORO if quale == "!" else VERDE
+	var c := p - Vector2(0, h * 0.5)
+	for k in range(4):
+		ci.draw_circle(c, h * (0.95 - k * 0.17), Color(col, 0.055 * forza), true, -1.0, true)
+	var u := h * 0.5
+	var punto := p - Vector2(0, h * 0.11)
+	var buio := Color(0.05, 0.025, 0.01, 0.95 * forza)
+	var chiaro := Color(col.lightened(0.62), forza)
+	var pieno := Color(col, forza)
+	var fondo := Color(col.darkened(0.34), forza)
+	if quale == "!":
+		var goccia := PackedVector2Array()
+		for q in [[0.0, -1.0], [0.34, -0.72], [0.27, -0.10], [0.0, 0.42], [-0.27, -0.10], [-0.34, -0.72]]:
+			goccia.append(c + Vector2(q[0], q[1]) * u)
+		var giro := PackedVector2Array(goccia)
+		giro.append(goccia[0])
+		ci.draw_polyline(giro, buio, maxf(4.0, h * 0.17), true)
+		Stile.d_riempi(rid, goccia, chiaro, pieno.lerp(fondo, 0.35))
+	else:
+		var arco := PackedVector2Array()
+		for i in range(15):                                # l'uncino, poi scende verso il punto
+			arco.append(c + Vector2(0, -0.50 * u) + Vector2.from_angle(PI * 1.08 + PI * 1.30 * i / 14.0) * u * 0.42)
+		arco.append(c + Vector2(0.02, 0.10) * u)
+		arco.append(c + Vector2(0.0, 0.34) * u)
+		ci.draw_polyline(arco, buio, h * 0.30, true)
+		for q in [arco[0], arco[-1]]:
+			ci.draw_circle(q, h * 0.15, buio, true, -1.0, true)
+		ci.draw_polyline(arco, fondo, h * 0.165, true)
+		for q in [arco[0], arco[-1]]:
+			ci.draw_circle(q, h * 0.082, fondo, true, -1.0, true)
+		ci.draw_polyline(arco, chiaro, h * 0.095, true)
+	Stile.d_riempi(rid, Stile.d_rombo(punto, h * 0.125 + 2.6, h * 0.125 + 2.6), buio, buio)
+	Stile.d_riempi(rid, Stile.d_rombo(punto, h * 0.125, h * 0.125), chiaro, pieno.lerp(fondo, 0.35))
+
+
+# ------------------------------------------------------------------ premi
+## Il premio di una missione a pezzi (`prd`: server/missioni.js, premioDati): le caselle degli oggetti, poi esperienza e tael.
+static func premi(v: Dictionary, lato := 46.0) -> Control:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 8)
+	f.add_theme_constant_override("v_separation", 6)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for q in v.get("prd", []):
+		match String(q.k):
+			"ogg":
+				var c := Casella.new(lato)
+				c.ferma = true
+				c.imposta(q.v)
+				if int(q.get("forse", 0)) == 1:
+					c.azione = func() -> String: return "I suoi bonus si scoprono accettando"
+				f.add_child(c)
+			"scrigno": f.add_child(Sorpresa.new("forziere", lato, "Uno scrigno", "Un pezzo per la tua classe, oppure materiali per il fabbro."))
+			"destriero": f.add_child(Sorpresa.new("cavallo", lato, "Un Puledro", "La tua prima cavalcatura: cresce combattendo al tuo fianco."))
+	for q in v.get("prd", []):
+		match String(q.k):
+			"exp": f.add_child(Quanto.new("exp", int(q.n), lato))
+			"tael": f.add_child(Quanto.new("tael", int(q.n), lato))
+	return f
+
+
+## Una casella con un emblema: un premio che non è un oggetto della borsa.
+class Sorpresa:
+	extends Control
+	var _id := ""
+	var _nome := ""
+	var _desc := ""
+
+	func _init(id: String, lato: float, nome: String, desc: String) -> void:
+		_id = id
+		_nome = nome
+		_desc = desc
+		custom_minimum_size = Vector2(lato, lato)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var s := Stile.d_smussi(r.grow(-1.0), 5.0)
+		Stile.d_riempi(get_canvas_item(), s, Color(0.20, 0.15, 0.06, 0.95), Color(0.07, 0.05, 0.03, 0.95))
+		Emblemi.disegna(self, _id, r.grow(-size.x * 0.15))
+		Stile.d_linea(get_canvas_item(), s, Stile.ORO, 1.6, true)
+
+	func _get_tooltip(_p: Vector2) -> String:
+		return _nome
+
+	func _make_custom_tooltip(_t: String) -> Object:
+		return Pezzi.descrizione(_nome, Stile.ORO_CHIARO, [_desc])
+
+
+## Esperienza o tael: il segno e la cifra.
+class Quanto:
+	extends HBoxContainer
+
+	func _init(cosa: String, n: int, lato: float) -> void:
+		custom_minimum_size.y = lato
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_theme_constant_override("separation", 5)
+		if cosa == "tael":
+			add_child(Pezzi.Tael.new(n, 18))
+			return
+		var s := Control.new()
+		s.custom_minimum_size = Vector2(24, 24)
+		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		s.draw.connect(func() -> void:
+			var pts := PackedVector2Array()
+			for i in range(8):
+				pts.append(Vector2(12, 12) + Vector2.from_angle(TAU * i / 8.0 - PI * 0.5) * (11.0 if i % 2 == 0 else 4.0))
+			Stile.d_riempi(s.get_canvas_item(), pts, Color(0.86, 0.78, 1.0), Pezzi.ESPERIENZA))
+		add_child(s)
+		add_child(Stile.una_riga("%s esperienza" % Pezzi.migliaia(n), 17, Color(0.84, 0.77, 1.0)))
+
+
+func _process(_dt: float) -> void:
+	if gioco == null or gioco.me == null or colloquio == null:
 		return
-	if segni != null:
-		segni.queue_redraw()
-	if _progresso_t > 0.0:
-		_progresso_t -= dt
-		progresso.modulate.a = clampf(_progresso_t / 0.5, 0.0, 1.0)
-	if _livello_t > 0.0:
-		_livello_t -= dt
-		if _livello_t <= 0.0:
-			riquadro_livello.visible = false
-	# l'elenco scende sotto i riquadri della Prova e dell'arena, se ci sono
-	var y := 246.0
-	if gioco.hud.riq_prova.visible:
-		y += gioco.hud.riq_prova.size.y + 8.0
-	if gioco.viaggi != null and gioco.viaggi.riquadro_arena.visible:
-		y += gioco.viaggi.riquadro_arena.size.y + 8.0
-	elenco.offset_top = y
+	segni.queue_redraw()
 	# il dialogo si chiude se ci si allontana dal PNG
-	if dialogo.visible and _png_dialogo != 0:
+	if colloquio.visible and _png_dialogo != 0:
 		var n = gioco.ents.get(_png_dialogo)
 		if n == null or Vector2(n.x - gioco.me.x, n.z - gioco.me.z).length() > 10.0:
-			dialogo.visible = false
+			colloquio.chiudi()

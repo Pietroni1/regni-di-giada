@@ -2,9 +2,11 @@
 // Modifica questo file per bilanciare classi, abilità, oggetti e mostri.
 import { MOBS_MAPPE, NPC_MAPPE } from './mappe.js';
 import { NPC_MISSIONI } from './missioni.js';
-import { MOBS_ALTO, OGGETTI_ALTO, FORGIA } from './altolivello.js';
-export { BOSS_MONDO, BOSS_IDS, PREMI_BOSS, FURIA, ARENA, NEGOZIO_ONORE, TITOLI, IMPRESE, FORGIA } from './altolivello.js';
+import { MOBS_ALTO, OGGETTI_ALTO, FORGIA, GIARDINO } from './altolivello.js';
+import { MOBS_PROVE, componiPianta, calpestabile } from './prove.js';
+export { BOSS_MONDO, BOSS_IDS, PREMI_BOSS, FURIA, ARENA, NEGOZIO_ONORE, TITOLI, IMPRESE, FORGIA, GIARDINO } from './altolivello.js';
 import { NPC_SOCIALE } from './sociale.js';
+import { NPC_LUOGHI, MOBS_LUOGHI, BUFFS_LUOGHI } from './luoghi.js';
 export { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, ZONE_MISSIONI, SBLOCCHI } from './missioni.js';
 
 export const MAX_LEVEL = 99;
@@ -13,8 +15,9 @@ export const QB_SIZE = 10;
 export const STACK_MAX = 200;
 export const STAT_MAX = 90;
 export const PTS_MAX = 5;
-// Slancio: ogni colpo a segno entro la finestra aggiunge una tacca; le tacche aumentano la risorsa generata,
-// la rapidità e la rigenerazione. Se smetti di colpire calano una alla volta.
+// Slancio: ogni colpo a segno entro la finestra aggiunge tante tacche quanto pesa (vedi `ritmo`: una tecnica circa una, un
+// attacco normale quasi due, col bastone poco più di una); le tacche aumentano la risorsa generata, la rapidità e la
+// rigenerazione. Se smetti di colpire calano una alla volta.
 export const SLANCIO = { max: 5, windowMs: 3200, decayMs: 900, genPct: 10, hastePct: 3, regenPct: 8 };
 // Risorsa extra per come giochi (Ira/Energia/Chi in punti; per il Mana vale un quarto, in % del massimo).
 // multi: per ogni bersaglio oltre il primo colpito da una tecnica, fino a multiMax.
@@ -32,7 +35,8 @@ export const SERIE = { finestraMs: 7000, velPct: 4, velMax: 24, scattoS: 2, potS
 // che ogni colpo finale accorcia di `finaleS` secondi. `max` resta per il client: `su` = percentuale di ricarica (100 = pronta).
 export const SUPREMA = { max: 100, cd: 30, finaleS: 2, puntoS: 0.8, lvl: 15 };   // puntoS: secondi tolti per ogni Punto speso dalle tecniche `ptsCost`
 export const GCD_MS = 1000;       // tempo globale fra due tecniche (provato a 500: l'autore l'ha trovato troppo frenetico)
-export const GCD_MIN_MS = 750;
+export const GCD_MIN_MS = 900;    // la Rapidità non lo accorcia di più: da qui in poi le tecniche pesano di più (vedi `ritmo`)…
+export const GCD_PIENO_MS = 750;  // …fino alla Rapidità che lo porterebbe a questo valore: quella oltre non dà altro
 export const EQUIP_SLOTS = ['weapon', 'head', 'body', 'feet'];
 export const EQUIP_NAMES = { weapon: 'Arma', head: 'Copricapo', body: 'Armatura', feet: 'Calzari' };
 export const STAT_NAMES = { vit: 'Vitalità', str: 'Forza', dex: 'Destrezza', int: 'Intelletto' };
@@ -72,13 +76,27 @@ export function equipSlotOf(item) {
   return EQUIP_SLOTS.includes(item.type) ? item.type : null;
 }
 
+// ------------------------------------------------------------------ ritmo dei colpi
+// Meno colpi e più pesanti, con la stessa forza al secondo. Un colpo parte ogni `base` ms diviso la velocità, ma mai prima
+// di `min`; e vale quanto avrebbero dato in quel tempo tanti colpi «da 1», uno ogni `passo` ms diviso la stessa velocità.
+// Così la velocità che non può più accorciare l'attesa (si è al minimo) diventa colpo più pesante, senza altri conti: il
+// danno al secondo è sempre velocità / passo. Vale per gli attacchi normali e per le tecniche (server/world.js: `recalc` e
+// `ritmoTecnica`); per cambiare il ritmo si toccano `base` e `min`, per cambiare la forza `passo`.
+export function ritmo(base, min, passo, velocita) {
+  const ms = Math.round(Math.max(min, base / velocita));
+  return { ms, peso: ms * velocita / passo };
+}
+// aspd, min, passo: i tre numeri di `ritmo` per l'attacco normale, in ms (velocità = 1 + Rapidità + 0,4% per punto di
+// destrezza). Il passo è il vecchio intervallo dell'arma; quello del bastone era 1300, ma il Mistico attacca solo fra un
+// lancio e l'altro: allora un colpo su cinque si perdeva nell'attesa, coi colpi radi di oggi no (misurato coi bot)
 export const WEAPON_TYPES = {
-  sword: { name: 'Spada', aspd: 1100, range: 2.8 },
-  daggers: { name: 'Pugnali', aspd: 820, range: 2.5 },
-  bow: { name: 'Arco', aspd: 1250, range: 15 },
-  fists: { name: 'Armi da pugno', aspd: 760, range: 2.4 },
-  staff: { name: 'Bastone', aspd: 1300, range: 15 },
+  sword: { name: 'Spada', aspd: 1900, min: 1400, passo: 1100, range: 2.8 },
+  daggers: { name: 'Pugnali', aspd: 1350, min: 1000, passo: 820, range: 2.5 },
+  bow: { name: 'Arco', aspd: 2000, min: 1500, passo: 1250, range: 15 },
+  fists: { name: 'Armi da pugno', aspd: 1250, min: 950, passo: 760, range: 2.4 },
+  staff: { name: 'Bastone', aspd: 2000, min: 1500, passo: 1600, range: 15 },
 };
+export const MANI_NUDE = { aspd: 1250, min: 950, passo: 1000, range: 2.2 };   // chi non ha un'arma in mano
 
 // ------------------------------------------------------------------ risorse
 // Ira: si genera colpendo e subendo colpi, cala fuori dal combattimento.
@@ -118,7 +136,7 @@ export const CLASSES = {
     start: { vit: 4, str: 5, dex: 4, int: 3 }, hp: [115, 24, 20], mp: [0, 0, 0],
     primary: 'str', autoMagic: false, weapons: ['fists'], res: 'chi', pts: { name: 'Sfere', glyph: '●' },
     vie: ['ferro', 'loto'], baseSkills: ['pugno_ferro', 'calcio_gru', 'onda_chi', 'palmo_chi', 'calcio_volante', 'respiro_drago', 'cuore_sole'], startWeapon: 'bende_seta', extraItems: [],
-    look: { robe: 0xc8681c, trim: 0x7a3b10, pants: 0x6a3a14, hair: null, hairStyle: 'bald' },
+    look: { robe: 0x5e2226, trim: 0x7a3b10, pants: 0x6a3a14, hair: null, hairStyle: 'bald' },          // vinaccia: arancione era il colore della pelle
   },
   mistico: {
     name: 'Mistico', title: 'Veggente dei venti', glyph: '仙',
@@ -143,7 +161,7 @@ export const VIE = {
   arco: { cls: 'ombra', name: "Via dell'Arco", role: 'Danni a distanza', desc: 'Combatte dalla distanza. Maestria — Occhio Lungo: +12% ai danni sui bersagli a più di 8 metri. Richiede un arco.', passive: {}, maestria: { distanza: { m: 8, pct: 12 } } },
   ferro: { cls: 'monaco', name: 'Via del Pugno di Ferro', role: 'Danni', desc: 'Raffiche ravvicinate. Maestria — Ritmo: un colpo base diverso dal precedente infligge il 15% in più.', passive: {}, maestria: { ritmo: 15 } },
   loto: { cls: 'monaco', name: 'Via del Loto Interiore', role: 'Danni magici', desc: "Chi che colpisce a media distanza e sostiene. Maestria — Fiore di Loto: il colpo finale ti cura del 6% della vita massima.", passive: {}, maestria: { cura: 6 } },
-  tempesta: { cls: 'mistico', name: 'Via della Tempesta', role: 'Danni a distanza', desc: 'Fulmini e saette. Maestria — Sovraccarico: un colpo base critico dà una Carica celeste in più.', passive: {}, maestria: { critPts: 1 } },
+  tempesta: { cls: 'mistico', name: 'Via della Tempesta', role: 'Danni a distanza', desc: 'Lance di luce e stelle che cadono. Maestria — Sovraccarico: un colpo base critico dà una Carica celeste in più.', passive: {}, maestria: { critPts: 1 } },
   benedizione: { cls: 'mistico', name: 'Via della Benedizione', role: 'Guaritore', desc: "Guaritore con gli stessi tasti degli altri. Cure +15%. Maestria — Grazia: i danni dei tuoi colpi base curano del 40% l'alleato più ferito entro 25 metri (te compreso).", passive: { healPct: 15 }, maestria: { grazia: 40 } },
 };
 
@@ -173,16 +191,18 @@ export const BUFFS = {
   eclissi: { name: 'Eclissi', glyph: '蝕', dur: 12, stats: { dmgPct: [10, 0.3] }, risveglio: { gratis: true, marchiExtra: 1, eco: 50 }, desc: 'Il Colpo Rapido non costa Energia, incide due Marchi e lascia un taglio d\'eclissi in più; tutti i danni aumentano.' },
   cuore_sole: { name: 'Cuore del Sole', glyph: '陽', dur: 12, stats: { dmgPct: [10, 0.3] }, risveglio: { scoppio: { raggio: 4.5, pct: 60 }, eco: 45, ptsExtra: 1 }, desc: 'Il Pugno di Ferro esplode in una vampa attorno al bersaglio e dà una Sfera in più; il Calcio della Gru colpisce due volte; tutti i danni aumentano.' },
   congiunzione: { name: 'Congiunzione', glyph: '合', dur: 12, stats: { dmgPct: [6, 0.2] }, risveglio: { istantanei: true, eco: 35 }, desc: 'Dardo di Luce e Sfera Celeste sono istantanei e ognuno scaglia un secondo astro; tutti i danni aumentano.' },
-  occasione: { name: 'Occasione', glyph: '機', dur: 8, proc: true, finaleGratis: true, desc: 'Il prossimo colpo finale non costa risorsa e vale come se avessi la Concentrazione piena. Per l\'Ombra: il prossimo scarico non consuma Punti combo.' },
+  occasione: { name: 'Occasione', glyph: '機', dur: 8, proc: true, finaleGratis: true, desc: 'Il prossimo colpo finale non costa risorsa e vale come se avessi la Concentrazione piena.' },
   baluardo: { name: 'Baluardo', glyph: '塁', dur: 6, stats: { dmgTaken: [-25, -0.3] }, desc: 'Danni subiti ridotti.' },
   // potenziamenti di classe (uno per classe, livello 8; quelli con «gruppo» valgono anche per i compagni vicini)
   grido_guerra: { name: 'Aura di Guerra', glyph: '吼', aura: true, dur: 0, stats: { dmgPct: [5, 0.2], dmgTaken: [-5, -0.15] }, desc: 'Aura: danni aumentati e danni subiti ridotti finché resta accesa.' },
   velo_ombra: { name: "Aura d'Ombra", glyph: '幽', aura: true, dur: 0, stats: { critPct: [8, 0.3], spdPct: [8, 0.2] }, desc: 'Aura: probabilità di critico e velocità di movimento aumentate finché resta accesa.' },
   respiro_drago: { name: 'Aura del Drago', glyph: '龍', aura: true, dur: 0, stats: { hastePct: [6, 0.2], lifesteal: [3, 0.12] }, desc: 'Aura: rapidità aumentata e i tuoi colpi ti curano di una parte dei danni, finché resta accesa.' },
   benedizione_astri: { name: 'Aura degli Astri', glyph: '星', aura: true, dur: 0, stats: { matkPct: [5, 0.2], atkPct: [4, 0.15], resRegenPct: [15, 0.5] }, desc: 'Aura: attacco e rigenerazione della risorsa aumentati finché resta accesa.' },
+  // tecniche a cavallo
+  velo_stelle: { name: 'Velo di Stelle', glyph: '帳', dur: 8, stats: { dmgTaken: [-12, -0.4], spdPct: [8, 0.2] }, desc: 'Danni subiti ridotti e velocità di movimento aumentata.' },
   // effetti sui nemici
-  veleno: { name: 'Veleno', glyph: '毒', dur: 10, debuff: true, tipo: 'veleno', desc: 'Subisce danni nel tempo. Morso e Ventaglio fanno più male ai bersagli avvelenati.' },
-  ferita: { name: 'Ferita', glyph: '血', dur: 10, debuff: true, tipo: 'sangue', desc: 'Sanguina: subisce danni nel tempo. I colpi pesanti e il Ventaglio dell\'Ombra fanno più male ai bersagli feriti.' },
+  veleno: { name: 'Veleno', glyph: '毒', dur: 10, debuff: true, tipo: 'veleno', desc: 'Il veleno morde da solo: subisce danni nel tempo.' },
+  ferita: { name: 'Ferita', glyph: '血', dur: 10, debuff: true, tipo: 'sangue', desc: 'Sanguina: subisce danni nel tempo.' },
   agguato: { name: 'Agguato', glyph: '襲', dur: 5, proc: true, behind: true, consume: ['colpo_rapido', 'taglio_netto', 'taglio_finale', 'freccia_perforante'], desc: 'Sei alle spalle: il prossimo Colpo Rapido incide un Marchio in più, la prossima Esecuzione fa il 30% in più.' },
   marchio_morte: { name: 'Marchio della Morte', glyph: '死', dur: 15, debuff: true, vuln: [20, 1], desc: "Subisce più danni da chi l'ha marchiato." },
 };
@@ -266,13 +286,13 @@ export const SKILLS = {
   meditazione: { name: 'Meditazione', cls: 'monaco', via: 'loto', lvl: 7, type: 'hot_self', offgcd: true, heal: [0.035, 0.002], dur: 8, cd: 20, glyph: '禅', color: 0x9fe0c0, fx: 'heal', desc: 'Mossa: rigeneri la vita per 8 secondi.' },
 
   // ======================= MISTICO (Mana) — 5 tasti
-  dardo_luce: { name: 'Dardo di Luce', cls: 'mistico', lvl: 1, ruolo: 'accumulo', type: 'strike', range: 20, dmg: 'magic', mult: [1.95, 0.098], gen: 3, pts: 1, cast: 1.0, mobile: true, glyph: '光', color: 0xfff4b0, fx: 'bolt', desc: 'Colpo base (0,5 s, anche camminando): un dardo su un bersaglio. Rende Mana e 1 Carica celeste.' },
-  sfera_celeste: { name: 'Sfera Celeste', cls: 'mistico', lvl: 1, ruolo: 'accumulo', type: 'aoe_target', range: 20, radius: 4.5, dmg: 'magic', mult: [0.92, 0.046], gen: 3, risonanza: true, cast: 1.2, mobile: true, glyph: '球', color: 0xc0e8ff, fx: 'bolt', desc: 'Colpo base ad area (0,6 s, anche camminando): una sfera esplode sul bersaglio. Se prende 3 o più nemici accende la Risonanza.' },
+  dardo_luce: { name: 'Dardo di Luce', cls: 'mistico', lvl: 1, ruolo: 'accumulo', type: 'strike', range: 20, dmg: 'magic', mult: [1.95, 0.098], gen: 3, pts: 1, cast: 1.0, mobile: true, glyph: '光', color: 0xfff4b0, fx: 'bolt', desc: 'Colpo base (1 s, anche camminando): un dardo su un bersaglio. Rende Mana e 1 Carica celeste.' },
+  sfera_celeste: { name: 'Sfera Celeste', cls: 'mistico', lvl: 1, ruolo: 'accumulo', type: 'aoe_target', range: 20, radius: 4.5, dmg: 'magic', mult: [0.92, 0.046], gen: 3, risonanza: true, cast: 1.2, mobile: true, glyph: '球', color: 0xc0e8ff, fx: 'bolt', desc: 'Colpo base ad area (1,2 s, anche camminando): una sfera esplode sul bersaglio. Se prende 3 o più nemici accende la Risonanza.' },
   lancia_luce: { name: 'Lancia di Luce', cls: 'mistico', lvl: 2, ruolo: 'potente', finale: true, finoVia: true, type: 'strike', range: 20, dmg: 'magic', mult: [3.2, 0.16], cost: 9, glyph: '槍', color: 0xffe890, fx: 'lightning', desc: 'Colpo finale istantaneo: scarica Mana e Cariche. Con la Risonanza colpisce tutti i nemici attorno al bersaglio.' },
   passo_luce: { name: 'Passo di Luce', cls: 'mistico', lvl: 4, type: 'blink', dist: 10, scatto: true, offgcd: true, cd: 10, glyph: '閃', color: 0xd8f0ff, fx: 'dash', desc: 'Scatto: ti sciogli in luce e riappari 10 metri più avanti, nella direzione in cui guardi. Non interrompe il lancio in corso.' },
   sigillo_silenzio: { name: 'Sigillo del Silenzio', cls: 'mistico', lvl: 3, type: 'strike', offgcd: true, interrupt: true, range: 20, dmg: 'magic', mult: [0.5, 0.025], gen: 2, stun: [1, 0.02], cd: 14, glyph: '封', color: 0xa0b0ff, fx: 'mark', desc: 'Interruzione a distanza: spezza il lancio del bersaglio e lo stordisce.' },
   // Via della Tempesta
-  giudizio_cielo: { name: 'Giudizio del Cielo', cls: 'mistico', via: 'tempesta', lvl: 5, ruolo: 'potente', finale: true, type: 'strike', range: 20, dmg: 'magic', mult: [3.4, 0.17], cost: 9, glyph: '審', color: 0x9fd4ff, fx: 'lightning', desc: 'Colpo finale istantaneo: una folgore. Con la Risonanza un diluvio di saette su tutti i nemici attorno al bersaglio.' },
+  giudizio_cielo: { name: 'Giudizio del Cielo', cls: 'mistico', via: 'tempesta', lvl: 5, ruolo: 'potente', finale: true, type: 'strike', range: 20, dmg: 'magic', mult: [3.4, 0.17], cost: 9, glyph: '審', color: 0x9fd4ff, fx: 'lightning', desc: 'Colpo finale istantaneo: il cielo si apre e una colonna di luce cade sul bersaglio. Con la Risonanza, lance di luce su tutti i nemici attorno.' },
   occhio_ciclone: { name: 'Occhio del Ciclone', cls: 'mistico', via: 'tempesta', lvl: 7, type: 'buff', offgcd: true, buff: 'occhio_ciclone', cd: 45, glyph: '旋', color: 0xa0d8ff, fx: 'wind', desc: 'Mossa: per 15 secondi rapidità e danni aumentano.' },
   // Via della Benedizione (guaritore): i colpi base fanno danni e, per la Maestria, curano l'alleato più ferito
   tocco_curativo: { name: 'Benedizione di Giada', cls: 'mistico', via: 'benedizione', lvl: 5, ruolo: 'potente', finale: true, type: 'heal_target', range: 25, heal: [3.2, 0.16], cost: 9, glyph: '癒', color: 0x7fd07f, fx: 'heal', desc: "Colpo finale istantaneo: cura l'alleato scelto (o, se hai un nemico come bersaglio, l'alleato più ferito vicino). Con la Risonanza cura tutti gli alleati vicini." },
@@ -284,19 +304,50 @@ Object.assign(SKILLS, {
   giudizio_tuoni: { name: 'Giudizio dei Cento Tuoni', cls: 'lama', lvl: 15, sup: true, type: 'strike', dash: true, range: 16, dmg: 'phys', mult: [2.2, 0.11], splash: 7, radius: 7, waves: 4, waveGap: 0.28, stun: [1.5, 0.03], glyph: '轟', color: 0x9fd4ff, fx: 'dash', desc: 'TECNICA SUPREMA. Scatti sul bersaglio e il cielo si spezza: quattro ondate di fulmini colpiscono tutti i nemici intorno, stordendoli.' },
   mille_ombre: { name: 'Danza delle Mille Ombre', cls: 'ombra', lvl: 15, sup: true, type: 'strike', dash: true, behindDash: true, range: 20, dmg: 'phys', mult: [0.94, 0.047], hits: 3, splash: 5, waves: 3, waveGap: 0.22, marca: 2, glyph: '幻', color: 0xb08ae0, fx: 'dash', desc: 'TECNICA SUPREMA. Ti dissolvi in copie d\'ombra che colpiscono il bersaglio da ogni lato e falciano i nemici attorno: nove colpi, e tutti restano marchiati.' },
   drago_celeste: { name: 'Ascesa del Drago Celeste', cls: 'monaco', lvl: 15, sup: true, type: 'aoe_self', radius: 9, dmg: 'hybrid', mult: [3.05, 0.153], waves: 3, waveGap: 0.4, stun: [2, 0.03], pts: 3, glyph: '龍', color: 0xffb04a, fx: 'quake', desc: 'TECNICA SUPREMA. Un drago di chi sale dal suolo e ricade tre volte su tutti i nemici intorno, stordendoli. Genera 3 Sfere.' },
-  collera_cielo: { name: 'Collera del Cielo', cls: 'mistico', lvl: 15, sup: true, type: 'aoe_target', range: 22, radius: 8, dmg: 'magic', mult: [1.5, 0.075], waves: 5, waveGap: 0.35, pts: 2, glyph: '天', color: 0xa0d8ff, fx: 'lightning', desc: 'TECNICA SUPREMA. Il cielo si apre sul bersaglio: cinque ondate di saette su tutta la zona. Istantanea.' },
+  collera_cielo: { name: 'Collera del Cielo', cls: 'mistico', lvl: 15, sup: true, type: 'aoe_target', range: 22, radius: 8, dmg: 'magic', mult: [1.5, 0.075], waves: 5, waveGap: 0.35, pts: 2, glyph: '天', color: 0xa0d8ff, fx: 'lightning', desc: 'TECNICA SUPREMA. Il cielo si apre sul bersaglio: cinque ondate di lance di luce e di stelle su tutta la zona. Istantanea.' },
 });
 export const supremaOf = (cls) => Object.values(SKILLS).find((s) => s.sup && s.cls === cls) || null;
 
-// ======================= TECNICHE A CAVALLO (tutte le classi, solo in sella)
-// hlvl: livello del destriero richiesto. dmg 'best': il maggiore tra attacco fisico e magico.
+// ======================= TECNICHE A CAVALLO (quattro per classe, solo in sella sul destriero della classe)
+// hlvl: livello del destriero richiesto (1, 5, 10, 15); il livello della tecnica è quello del destriero.
+// Non usano la risorsa della classe e non hanno tempo di lancio: si usano galoppando, ognuna con la sua ricarica.
+// dmg 'best': il maggiore tra attacco fisico e magico. Campi del motore nati per loro (valgono per qualsiasi tecnica):
+//   linea: N        il colpo prende anche chi sta entro N metri dalla linea percorsa (dalla partenza all'arrivo dello
+//                   scatto; senza scatto, da chi colpisce al bersaglio e `lineaOltre` metri più in là);
+//   oltre: N        lo scatto attraversa il bersaglio e finisce N metri dopo di lui;
+//   segue: 'se' | 'bersaglio'   le ondate (`waves`) seguono chi le ha lanciate o il bersaglio, invece di restare sul posto;
+//   scia: { dur, ogni, vita, raggio, mult }   per `dur` secondi si lascia una scia a terra (un tratto ogni `ogni` secondi,
+//                   che resta `vita` secondi): chi la calpesta subisce `mult` a ogni scatto e si vede bruciare.
 Object.assign(SKILLS, {
-  carica_destriero: { name: 'Carica del Destriero', cls: '*', mount: true, hlvl: 1, type: 'strike', dash: true, range: 15, dmg: 'best', mult: [1.4, 0.07], splash: 3.5, stun: [0.8, 0.02], cd: 8, glyph: '駆', color: 0xffd27a, fx: 'dash', desc: 'Il destriero carica il bersaglio travolgendo chi gli sta intorno.' },
-  fendente_corsa: { name: 'Fendente in Corsa', cls: '*', mount: true, hlvl: 1, type: 'aoe_self', dmg: 'best', mult: [1.1, 0.06], radius: 5.5, cd: 2, glyph: '疾', color: 0xffe0a0, fx: 'spin', desc: 'Un ampio fendente dalla sella su tutti i nemici intorno. Il colpo base del grind a cavallo.' },
-  zoccoli_tuono: { name: 'Zoccoli di Tuono', cls: '*', mount: true, hlvl: 8, type: 'aoe_self', dmg: 'best', mult: [1.6, 0.08], radius: 7, stun: [1.2, 0.02], cd: 10, glyph: '蹄', color: 0xc9a66b, fx: 'quake', desc: 'Il destriero si impenna e pesta il suolo: danni ad area e stordimento.' },
-  turbine_galoppo: { name: 'Turbine al Galoppo', cls: '*', mount: true, hlvl: 15, type: 'aoe_self', dmg: 'best', mult: [2.4, 0.1], radius: 8, cd: 18, glyph: '旋', color: 0x9fd4ff, fx: 'wind', desc: 'Un turbine di colpi in pieno galoppo su un\'area molto ampia.' },
+  // --- Lama: urto e mischia dal destriero da guerra
+  falciata_sella: { name: 'Falciata dalla Sella', cls: 'lama', mount: true, hlvl: 1, type: 'aoe_self', dmg: 'best', mult: [1.1, 0.06], radius: 5.5, cd: 2, glyph: '薙', color: 0x9fd4ff, fx: 'spin', desc: 'Un fendente largo dalla sella su tutti i nemici attorno al destriero. Si ripete di continuo: è il colpo con cui si falcia galoppando.' },
+  carica_travolgente: { name: 'Carica Travolgente', cls: 'lama', mount: true, hlvl: 5, type: 'strike', dash: true, linea: 2.4, range: 16, dmg: 'best', mult: [1.4, 0.07], stun: [1, 0.02], cd: 9, glyph: '駆', color: 0x9fd4ff, fx: 'dash', desc: 'Il destriero carica in linea retta fino al bersaglio: travolge e stordisce lui e chiunque trovi sulla strada.' },
+  impennata_ferro: { name: 'Impennata di Ferro', cls: 'lama', mount: true, hlvl: 10, type: 'aoe_self', dmg: 'best', mult: [1.6, 0.08], radius: 6.5, stun: [1.5, 0.03], cd: 11, glyph: '蹄', color: 0x9fd4ff, fx: 'quake', desc: 'Il destriero si impenna e ricade con tutto il peso: gli zoccoli ferrati schiacciano e stordiscono i nemici attorno.' },
+  galoppo_tuono: { name: 'Galoppo del Tuono', cls: 'lama', mount: true, hlvl: 15, type: 'strike', dash: true, linea: 2.6, range: 24, dmg: 'best', mult: [0.75, 0.035], splash: 7, radius: 7, waves: 3, waveGap: 0.4, stun: [1, 0.02], cd: 20, glyph: '轟', color: 0x9fd4ff, fx: 'dash', desc: 'Una carica da lontano fra le saette: travolge chi sta sulla linea e, all\'arrivo, tre scariche di fulmini cadono su tutti i nemici attorno al bersaglio, stordendoli.' },
+  // --- Ombra: mordi e fuggi dal corsiero nero; incide Marchi come a piedi e l'Agguato li fa esplodere
+  lame_galoppo: { name: 'Lame al Galoppo', cls: 'ombra', mount: true, hlvl: 1, type: 'aoe_target', range: 16, radius: 4.5, dmg: 'best', mult: [0.72, 0.036], marca: 1, cd: 2, glyph: '投', color: 0xb08ae0, fx: 'arrow', desc: 'Senza fermarti scagli un ventaglio di lame (di frecce, con l\'arco) fino a 16 metri: una sul bersaglio e una su ogni nemico entro 4,5 metri da lui. Ogni lama incide un Marchio.' },
+  passaggio_tagliente: { name: 'Passaggio Tagliente', cls: 'ombra', mount: true, hlvl: 5, type: 'strike', dash: true, oltre: 5, linea: 3, range: 14, dmg: 'best', mult: [1.45, 0.07], marca: 2, cd: 8, glyph: '疾', color: 0xb08ae0, fx: 'dash', desc: 'Il corsiero attraversa il bersaglio e prosegue oltre: tutti i nemici sfiorati lungo la corsa restano con due Marchi.' },
+  agguato_buio: { name: 'Agguato dal Buio', cls: 'ombra', mount: true, hlvl: 10, type: 'strike', dash: true, behindDash: true, range: 20, dmg: 'best', mult: [1.05, 0.052], esplode: { pct: 45, raggio: 6, catena: 60, energia: 0 }, slow: { dur: 3 }, cd: 12, glyph: '潜', color: 0x7a5aa8, fx: 'dash', desc: 'Cavallo e cavaliere svaniscono nel fumo e riappaiono alle spalle del bersaglio con un colpo solo che lo rallenta e fa esplodere i suoi Marchi (+45% a Marchio); i nemici marchiati entro 6 metri saltano a catena.' },
+  branco_ombre: { name: "Branco d'Ombre", cls: 'ombra', mount: true, hlvl: 15, type: 'strike', range: 18, dmg: 'best', mult: [0.68, 0.034], splash: 5, radius: 5, waves: 4, waveGap: 0.4, segue: 'bersaglio', marca: 1, cd: 18, glyph: '群', color: 0x7a5aa8, fx: 'rain', desc: 'Dal corsiero si staccano quattro sagome d\'ombra che inseguono il bersaglio una dopo l\'altra, travolgendo lui e chi gli sta accanto: ogni sagoma incide un Marchio. Tu intanto continui a galoppare.' },
+  // --- Monaco: chi e fuoco dal sauro
+  onda_ardente: { name: 'Onda Ardente', cls: 'monaco', mount: true, hlvl: 1, type: 'strike', linea: 2, lineaOltre: 3, range: 12, dmg: 'best', mult: [1.05, 0.055], cd: 2.5, glyph: '波', color: 0xffa040, fx: 'wave', desc: 'Dal palmo parte un\'onda di chi infuocato che corre dritta fino al bersaglio e lo oltrepassa, colpendo tutti i nemici sulla sua strada.' },
+  zoccoli_fiamma: { name: 'Zoccoli di Fiamma', cls: 'monaco', mount: true, hlvl: 5, type: 'aoe_self', radius: 3, dmg: 'best', mult: [0.5, 0.025], scia: { dur: 5, ogni: 0.5, vita: 3, raggio: 2.3, mult: [0.14, 0.007] }, cd: 12, glyph: '炎', color: 0xff7a30, fx: 'fire', desc: 'Per 5 secondi gli zoccoli del sauro incendiano il suolo: dove passi resta una scia di fiamme per 3 secondi e chi la calpesta brucia. Fatti inseguire e portali sul fuoco.' },
+  balzo_gru: { name: 'Balzo della Gru Ardente', cls: 'monaco', mount: true, hlvl: 10, type: 'aoe_target', range: 13, radius: 4.5, dmg: 'best', mult: [1.7, 0.085], stun: [1.2, 0.03], cd: 10, glyph: '鶴', color: 0xffa040, fx: 'quake', desc: 'Balzi dalla sella fino al bersaglio, a 13 metri, colpisci il suolo con un palmo di fuoco che stordisce chi è lì attorno e torni in sella d\'un salto.' },
+  ruota_sole: { name: 'Ruota del Sole', cls: 'monaco', mount: true, hlvl: 15, type: 'aoe_self', radius: 6, dmg: 'best', mult: [0.8, 0.04], waves: 3, waveGap: 0.3, segue: 'se', dot: { mult: [0.1, 0.005], dur: 6, every: 2, tipo: 'fuoco' }, cd: 16, glyph: '輪', color: 0xffb04a, fx: 'spin', desc: 'Ti alzi sulla sella e ruoti tre calci di fuoco tutt\'attorno, senza smettere di galoppare: i nemici colpiti restano in fiamme.' },
+  // --- Mistico: magia a distanza dal bianco destriero
+  dardi_astri: { name: "Dardi d'Astri", cls: 'mistico', mount: true, hlvl: 1, type: 'strike', range: 20, dmg: 'best', mult: [1.1, 0.06], splash: 5, cd: 2, glyph: '星', color: 0xa0d8ff, fx: 'bolt', desc: 'Tre dardi di luce stellare partono dalla sella, fino a 20 metri: colpiscono il bersaglio e chi gli sta accanto. Si lanciano galoppando, senza tempo di lancio.' },
+  velo_stelle: { name: 'Velo di Stelle', cls: 'mistico', mount: true, hlvl: 5, type: 'buff', buff: 'velo_stelle', gruppo: 15, offgcd: true, cd: 20, glyph: '帳', color: 0xd8f0ff, fx: 'shield', desc: 'Un velo di stelle avvolge te e i compagni di gruppo entro 15 metri per 8 secondi: danni subiti ridotti e passo più svelto.' },
+  cometa: { name: 'Cometa', cls: 'mistico', mount: true, hlvl: 10, type: 'aoe_target', range: 22, radius: 6, dmg: 'best', mult: [2.0, 0.1], stun: [1, 0.02], cd: 12, glyph: '彗', color: 0xa0d8ff, fx: 'meteor', desc: 'Chiami una cometa dal cielo sul bersaglio, fino a 22 metri: esplode su tutta la zona e stordisce chi è sotto.' },
+  pioggia_stelle: { name: 'Pioggia di Stelle', cls: 'mistico', mount: true, hlvl: 15, type: 'aoe_self', radius: 6.5, dmg: 'best', mult: [0.5, 0.025], waves: 6, waveGap: 0.5, segue: 'se', slow: { dur: 2 }, cd: 18, glyph: '雨', color: 0xa0d8ff, fx: 'rain', desc: 'Per 3 secondi le stelle cadono attorno a te e ti seguono lungo il percorso: sei scrosci su tutti i nemici vicini al destriero, rallentati dal primo.' },
 });
-export const MOUNT_SKILLS = ['carica_destriero', 'fendente_corsa', 'zoccoli_tuono', 'turbine_galoppo'];
+// Le quattro tecniche a cavallo di ogni classe, in ordine di livello del destriero (la barra rapida in sella).
+export const MOUNT_SKILLS = {
+  lama: ['falciata_sella', 'carica_travolgente', 'impennata_ferro', 'galoppo_tuono'],
+  ombra: ['lame_galoppo', 'passaggio_tagliente', 'agguato_buio', 'branco_ombre'],
+  monaco: ['onda_ardente', 'zoccoli_fiamma', 'balzo_gru', 'ruota_sole'],
+  mistico: ['dardi_astri', 'velo_stelle', 'cometa', 'pioggia_stelle'],
+};
+export const mountSkillsOf = (cls) => MOUNT_SKILLS[cls] || [];
 
 for (const [id, sk] of Object.entries(SKILLS)) sk.id = id;
 
@@ -370,12 +421,19 @@ export const ITEMS = {
   pelle_cinghiale: { name: 'Pelle di Cinghiale', type: 'material', price: 50, stack: true, glyph: '皮', color: '#6a4a2a', desc: 'Pelle robusta. Si vende ai mercanti.' },
   benda_bandito: { name: 'Benda del Bandito', type: 'material', price: 90, stack: true, glyph: '布', color: '#7a2a2a', desc: 'Strappata a un fuorilegge. Si vende ai mercanti.' },
   coccio_terracotta: { name: 'Coccio di Terracotta', type: 'material', price: 200, stack: true, glyph: '陶', color: '#a0603a', desc: 'Frammento di un guerriero animato. Si vende ai mercanti.' },
+  // trofei delle famiglie nuove delle zone alte (armi stregate, funghi, serpi)
+  scheggia_lama: { name: 'Scheggia di Lama Errante', type: 'material', price: 240, stack: true, glyph: '刃', color: '#9ab8d8', desc: "Un pezzo d'acciaio ancora freddo di chi lo impugnava. Si vende ai mercanti." },
+  cappella_fungo: { name: 'Cappella di Fungo Lucente', type: 'material', price: 600, stack: true, glyph: '茸', color: '#d8584a', desc: 'Al buio fa ancora un filo di luce. Si vende ai mercanti.' },
+  vello_nevi: { name: 'Vello delle Nevi', type: 'material', price: 420, stack: true, glyph: '雪', color: '#dfe8f6', desc: 'Un ciuffo di pelo bianco, freddo anche accanto al fuoco. Si vende ai mercanti.' },
+  squama_specchio: { name: 'Squama di Specchio', type: 'material', price: 1700, stack: true, glyph: '鱗', color: '#a8e8ff', desc: "Una scaglia che riflette il cielo anche al chiuso. Si vende ai mercanti." },
+  polvere_trono: { name: 'Polvere del Trono', type: 'material', price: 1200, stack: true, glyph: '塵', color: '#b8a8e0', desc: 'Cenere fine che non si posa mai del tutto. Si vende ai mercanti.' },
+  pelle_serpe: { name: 'Pelle di Serpe delle Dune', type: 'material', price: 900, stack: true, glyph: '蛇', color: '#c89a5a', desc: 'Scaglie color sabbia, dure come unghie. Si vende ai mercanti.' },
   minerale_ferro: { name: 'Minerale di Ferro Grezzo', type: 'material', price: 300, stack: true, glyph: '鉄', color: '#4a5a6a', desc: 'Il fabbro lo richiede per i potenziamenti da +4 a +6.' },
   frammento_obelisco: { name: "Frammento d'Obelisco", type: 'material', price: 1200, stack: true, glyph: '晶', color: '#6a3a8a', desc: 'Il fabbro lo richiede per i potenziamenti da +7 a +9.' },
   tomo_tecnica: { name: 'Tomo della Tecnica', type: 'book', price: 5000, stack: true, glyph: '書', color: '#2a6a4a', desc: "Permette di studiare un'abilità oltre il livello 10 (50% di successo). Si usa dal tasto + nella finestra Abilità." },
   sigillo_fabbro: { name: 'Sigillo del Fabbro', type: 'seal', price: 15000, stack: true, glyph: '印', color: '#8a7a2a', desc: "Se un potenziamento rischioso fallisce, l'oggetto non viene distrutto (da +9 in su scende di un livello). Il sigillo si consuma solo se il potenziamento fallisce." },
   essenza_celeste: { name: 'Essenza Celeste', type: 'material', price: 6000, stack: true, glyph: '霊', color: '#3a8ac0', desc: 'Il fabbro la richiede per i potenziamenti da +10 a +15. La lasciano i boss e gli obelischi più potenti.' },
-  sigillo_prova: { name: 'Sigillo della Prova', type: 'key', price: 0, glyph: '鍵', color: '#a02a2a', tier: 4, desc: 'Apre una Prova del Sigillo dal Custode Yun: la Cripta delle Mille Lanterne (dal livello 20) o la Forgia del Drago Addormentato (dal 35). Completala in tempo per far salire il livello del sigillo.' },
+  sigillo_prova: { name: 'Sigillo della Prova', type: 'key', price: 0, glyph: '鍵', color: '#a02a2a', tier: 4, desc: 'Apre una Prova del Sigillo dal Custode Yun: la Cripta delle Mille Lanterne (dal livello 20), la Forgia del Drago Addormentato (dal 35) o il Giardino della Luna Sommersa (dal 45). Completala in tempo per far salire il livello del sigillo.' },
   // Modificatori: si trascinano su un'arma o un'armatura
   pietra_affinamento: { name: "Pietra dell'Affinamento", type: 'mod', mod: 'refine', price: 2500, stack: true, glyph: '磨', color: '#5a7a8a', desc: "Trascinala su un oggetto: rilancia i valori dei bonus casuali mantenendone i tipi." },
   pergamena_mutamento: { name: 'Pergamena del Mutamento', type: 'mod', mod: 'reroll', price: 6000, stack: true, glyph: '変', color: '#7a5a2a', desc: "Trascinala su un oggetto: rimescola completamente i bonus casuali (tipi e valori)." },
@@ -384,34 +442,35 @@ export const ITEMS = {
 };
 
 // ------------------------------------------------------------------ gradi intermedi (un pezzo ogni 5 livelli)
-// Fra i quattro gradi dei livelli 1/10/20/30 c'erano dieci livelli vuoti: qui un pezzo ai livelli 5, 15, 25, 35, 40 e 45
+// Fra i quattro gradi dei livelli 1/10/20/30 c'erano dieci livelli vuoti: qui un pezzo ai livelli 5, 15, 25, 35, 40, 45
+// (e 50, 55, 60 per le zone nuove)
 // per ogni arma e per armatura, copricapo e calzari. L'aspetto nel client viene dal grado (`tier`, 1-4) come per gli
 // altri; copricapi e calzari hanno anche `aspetto`, l'id del pezzo di cui usano il modello (i modelli si chiamano come
 // gli oggetti dei quattro gradi). Statistiche e prezzi stanno a metà fra i gradi vicini (oltre il 30 crescono allo stesso passo).
-export const LIV_INTERMEDI = [5, 15, 25, 35, 40, 45];
+export const LIV_INTERMEDI = [5, 15, 25, 35, 40, 45, 50, 55, 60];   // 50-60: i pezzi delle Vestigia e del Lago
 const tierDi = (l) => (l < 10 ? 1 : l < 20 ? 2 : l < 30 ? 3 : 4);
 const ELMO_DI = ['', 'cappello_paglia', 'elmo_bronzo', 'elmo_cornuto', 'elmo_drago'];
 const CALZARE_DI = ['', 'sandali', 'stivali_cuoio', 'stivali_vento', 'stivali_nube'];
-const PREZZI_ARMI = [1000, 7000, 24000, 60000, 85000, 115000];
-const PREZZI_CORAZZE = [800, 6500, 22000, 55000, 78000, 105000];
+const PREZZI_ARMI = [1000, 7000, 24000, 60000, 85000, 115000, 150000, 190000, 235000];
+const PREZZI_CORAZZE = [800, 6500, 22000, 55000, 78000, 105000, 137000, 174000, 215000];
 const INTERMEDI = [
   // [prefisso dell'id, campi comuni, valori per livello, nomi per livello]
-  ['spada', { type: 'weapon', wt: 'sword', glyph: '剣' }, { atk: [22, 43, 68, 95, 108, 121] },
-    ['Spada del Viandante', 'Lama di Ferro Temprato', 'Spada del Fiume di Giada', 'Spada della Gru Argentata', 'Spada del Vento Rosso', 'Spada delle Dune Cantanti']],
-  ['pugnali', { type: 'weapon', wt: 'daggers', glyph: '刃' }, { atk: [18, 35, 56, 79, 90, 101] },
-    ['Pugnali del Cacciatore', 'Pugnali a Dente di Lupo', 'Pugnali della Vipera Verde', 'Pugnali della Luna Nuova', 'Pugnali dello Scorpione Rosso', 'Pugnali del Miraggio']],
-  ['arco', { type: 'weapon', wt: 'bow', glyph: '弓' }, { atk: [16, 33, 53, 75, 86, 97], range: [15, 16, 17, 18, 18, 18] },
-    ['Arco di Gelso', 'Arco del Cacciatore di Gole', 'Arco del Salice Piangente', 'Arco della Canna Cava', 'Arco del Simun', 'Arco del Sole Calante']],
-  ['pugni', { type: 'weapon', wt: 'fists', glyph: '拳' }, { atk: [16, 33, 52, 72, 82, 92], matk: [9, 20, 33, 47, 54, 61] },
-    ['Fasce di Cuoio Intrecciato', 'Nocche di Bronzo', 'Artigli della Gru di Giada', 'Guanti del Tuono Verde', 'Guanti della Sabbia Rovente', 'Pugni del Leone delle Dune']],
-  ['bastone', { type: 'weapon', wt: 'staff', glyph: '杖' }, { atk: [7, 13, 19, 25, 28, 31], matk: [22, 43, 67, 93, 106, 119], range: [15, 16, 17, 18, 18, 18] },
-    ['Bastone di Bambù Nero', 'Bastone della Lanterna', "Bastone del Loto d'Argento", 'Bastone dello Smeraldo Cavo', 'Bastone del Vento Rosso', 'Bastone del Miraggio Eterno']],
-  ['corazza', { type: 'body', glyph: '鎧' }, { def: [10, 23, 38, 54, 62, 70] },
-    ['Giubba Imbottita', 'Corazza di Cuoio Borchiato', 'Corazza del Guardiano di Giada', 'Armatura della Gru Celeste', 'Armatura delle Dune', 'Armatura del Sole Rosso']],
-  ['elmo', { type: 'head', glyph: '兜' }, { def: [4, 8, 14, 20, 23, 26] },
-    ['Fascia del Viandante', 'Elmo del Predone', 'Elmo del Guardiano di Giada', 'Elmo della Gru Celeste', 'Elmo delle Dune', 'Elmo del Sole Rosso']],
-  ['calzari', { type: 'feet', glyph: '靴' }, { def: [2, 4, 6, 9, 10, 11], speed: [2, 7, 12, 15, 16, 17] },
-    ['Calzari di Feltro', 'Stivali delle Gole', 'Stivali del Guardiano di Giada', 'Stivali della Gru Celeste', 'Stivali delle Dune', 'Stivali del Sole Rosso']],
+  ['spada', { type: 'weapon', wt: 'sword', glyph: '剣' }, { atk: [22, 43, 68, 95, 108, 121, 134, 147, 160] },
+    ['Spada del Viandante', 'Lama di Ferro Temprato', 'Spada del Fiume di Giada', 'Spada della Gru Argentata', 'Spada del Vento Rosso', 'Spada delle Dune Cantanti', 'Spada del Giuramento Infranto', 'Lama del Trono Vuoto', 'Spada del Cielo Capovolto']],
+  ['pugnali', { type: 'weapon', wt: 'daggers', glyph: '刃' }, { atk: [18, 35, 56, 79, 90, 101, 112, 123, 134] },
+    ['Pugnali del Cacciatore', 'Pugnali a Dente di Lupo', 'Pugnali della Vipera Verde', 'Pugnali della Luna Nuova', 'Pugnali dello Scorpione Rosso', 'Pugnali del Miraggio', 'Pugnali del Sicario Velato', 'Zanne di Cenere', 'Pugnali delle Due Lune']],
+  ['arco', { type: 'weapon', wt: 'bow', glyph: '弓' }, { atk: [16, 33, 53, 75, 86, 97, 108, 119, 130], range: [15, 16, 17, 18, 18, 18, 18, 18, 18] },
+    ['Arco di Gelso', 'Arco del Cacciatore di Gole', 'Arco del Salice Piangente', 'Arco della Canna Cava', 'Arco del Simun', 'Arco del Sole Calante', 'Arco della Corte Caduta', 'Arco della Cenere Lenta', 'Arco delle Stelle Sommerse']],
+  ['pugni', { type: 'weapon', wt: 'fists', glyph: '拳' }, { atk: [16, 33, 52, 72, 82, 92, 102, 112, 122], matk: [9, 20, 33, 47, 54, 61, 68, 75, 82] },
+    ['Fasce di Cuoio Intrecciato', 'Nocche di Bronzo', 'Artigli della Gru di Giada', 'Guanti del Tuono Verde', 'Guanti della Sabbia Rovente', 'Pugni del Leone delle Dune', 'Fasce del Pellegrino di Cenere', 'Pugni del Guardiano delle Porte', 'Guanti del Leone di Giada']],
+  ['bastone', { type: 'weapon', wt: 'staff', glyph: '杖' }, { atk: [7, 13, 19, 25, 28, 31, 34, 37, 40], matk: [22, 43, 67, 93, 106, 119, 132, 145, 158], range: [15, 16, 17, 18, 18, 18, 18, 18, 18] },
+    ['Bastone di Bambù Nero', 'Bastone della Lanterna', "Bastone del Loto d'Argento", 'Bastone dello Smeraldo Cavo', 'Bastone del Vento Rosso', 'Bastone del Miraggio Eterno', "Bastone dell'Officiante Cieco", 'Bastone della Litania Spenta', 'Bastone del Loto Chiuso']],
+  ['corazza', { type: 'body', glyph: '鎧' }, { def: [10, 23, 38, 54, 62, 70, 78, 86, 94] },
+    ['Giubba Imbottita', 'Corazza di Cuoio Borchiato', 'Corazza del Guardiano di Giada', 'Armatura della Gru Celeste', 'Armatura delle Dune', 'Armatura del Sole Rosso', "Armatura dell'Armigero", 'Armatura del Trono Vuoto', 'Armatura dei Portali']],
+  ['elmo', { type: 'head', glyph: '兜' }, { def: [4, 8, 14, 20, 23, 26, 29, 32, 35] },
+    ['Fascia del Viandante', 'Elmo del Predone', 'Elmo del Guardiano di Giada', 'Elmo della Gru Celeste', 'Elmo delle Dune', 'Elmo del Sole Rosso', "Elmo dell'Armigero", 'Elmo del Trono Vuoto', 'Elmo dei Portali']],
+  ['calzari', { type: 'feet', glyph: '靴' }, { def: [2, 4, 6, 9, 10, 11, 12, 13, 14], speed: [2, 7, 12, 15, 16, 17, 18, 19, 20] },
+    ['Calzari di Feltro', 'Stivali delle Gole', 'Stivali del Guardiano di Giada', 'Stivali della Gru Celeste', 'Stivali delle Dune', 'Stivali del Sole Rosso', "Stivali dell'Armigero", 'Stivali del Trono Vuoto', 'Calzari delle Acque Quiete']],
 ];
 for (const [pre, comuni, valori, nomi] of INTERMEDI) {
   LIV_INTERMEDI.forEach((lvl, i) => {
@@ -540,6 +599,17 @@ export const MOBS = {
     drops: [['benda_bandito', 0.25], ['ginseng_m', 0.05], ['minerale_ferro', 0.03]] },
   lanciere_bronzo: { name: 'Lanciere di Bronzo', lvl: 24, hp: 640, atk: 70, def: 26, exp: 228, speed: 4.3, aggro: 10, range: 2.8, aspd: 1750, model: 'terracotta', color: 0x8a6a3a, scale: 1.0, bott: 0.85, respawn: 36, tael: [30, 60],
     drops: [['coccio_terracotta', 0.25], ['ginseng_g', 0.03], ['minerale_ferro', 0.05]] },
+  // --- Armi dei Caduti (Altopiano, 21-26): le armi di chi è morto nella vecchia battaglia. Stanno piantate nel terreno fra
+  // le spade spezzate e si alzano da sole quando qualcuno passa. Figure da codice (godot/script/famiglie.gd).
+  lama_errante: { name: 'Lama Errante', lvl: 22, hp: 560, atk: 64, def: 20, exp: 200, speed: 5.4, aggro: 9, range: 2.4, aspd: 1500, model: 'arma_errante', color: 0x9ab8d8, scale: 1, bott: 0.85, respawn: 36, tael: [27, 54],
+    drops: [['scheggia_lama', 0.25], ['ginseng_g', 0.02], ['minerale_ferro', 0.06]] },
+  lancia_errante: { name: 'Lancia del Caduto', cast: { name: 'Affondo del Caduto', ms: 1700, mult: 2.4, cd: 9000 }, lvl: 23, hp: 500, atk: 68, def: 18, exp: 215, speed: 4.6, aggro: 13, range: 11, ranged: true, aspd: 1900, model: 'arma_errante', color: 0x9ab8d8, scale: 1, bott: 0.85, respawn: 36, tael: [28, 56],
+    drops: [['scheggia_lama', 0.25], ['ginseng_g', 0.02], ['minerale_ferro', 0.06]] },
+  stendardo_caduti: { name: 'Stendardo dei Caduti', cast: { name: 'Chiamata alle Armi', ms: 2600, mult: 2.3, cd: 12000, raggio: 8 }, lvl: 26, hp: 2600, atk: 96, def: 34, exp: 980, speed: 4.2, aggro: 12, range: 3.0, aspd: 1900, model: 'arma_errante', color: 0x7a1a1a, scale: 1.25, respawn: 70, tael: [160, 300],
+    drops: [['scheggia_lama', 0.8, 1, 3], ['ginseng_g', 0.1], ['minerale_ferro', 0.2], ['frammento_obelisco', 0.03]] },
+  // il Vegliardo delle Nevi: élite solitaria sulla neve attorno al Borgo dell'Aurora (figura: lo yeti importato)
+  vegliardo_nevi: { name: 'Vegliardo delle Nevi', cast: { name: 'Urlo della Valanga', ms: 2400, mult: 2.2, cd: 12000, raggio: 7 }, lvl: 18, hp: 1500, atk: 62, def: 26, exp: 540, speed: 4.6, aggro: 9, range: 2.9, aspd: 1900, model: 'bear', color: 0xe8f0ff, scale: 1.3, respawn: 60, tael: [90, 170],
+    drops: [['vello_nevi', 0.8, 1, 2], ['ginseng_m', 0.25, 1, 2], ['minerale_ferro', 0.15], ['frammento_obelisco', 0.02]] },
   sentinella_cripta: { name: 'Sentinella di Bronzo', lvl: 26, hp: 2600, atk: 72, def: 40, exp: 420, speed: 4, aggro: 11, range: 2.7, aspd: 1900, model: 'terracotta', color: 0x8a6a3a, scale: 1.25, respawn: 0, dungeon: true, tael: [60, 120], drops: [] },
   ombra_cripta: { name: 'Ombra Velata', lvl: 26, hp: 1400, atk: 66, def: 20, exp: 300, speed: 6.5, aggro: 13, range: 2.3, aspd: 1300, model: 'shade', color: 0x3a2a5a, scale: 1, respawn: 0, dungeon: true, tael: [40, 90], drops: [] },
   lanterna_cripta: { name: 'Lanterna Insonne', cast: { name: 'Fiamma Spettrale', ms: 2200, mult: 2.6, cd: 8000 }, lvl: 26, hp: 1300, atk: 78, def: 18, exp: 320, speed: 3.5, aggro: 13, range: 12, ranged: true, magic: true, aspd: 2100, model: 'lantern', color: 0x8a5aff, scale: 1.05, respawn: 0, dungeon: true, tael: [40, 90], drops: [] },
@@ -590,37 +660,15 @@ export const GUARD_LINES = [
 ];
 
 // ------------------------------------------------------------------ Prove del Sigillo
-// Coordinate locali rispetto all'origine dell'istanza. rooms: rettangoli calpestabili [x1, z1, x2, z2].
+// La pianta (stanze, ali a scelta, porte, varianti settimanali, branchi, pericoli) è in shared/prove.js: qui i dati
+// generali della Prova più la pianta «tutta aperta» (rooms, walls, packs, boss, spawn, forces, bounds), che serve a chi
+// non conosce le varianti. Il server compone la pianta di ogni istanza con la variante della settimana (server/prove.js).
 export const DUNGEON = {
   id: 'cripta', name: 'Cripta delle Mille Lanterne', trial: 'Prova del Sigillo',
-  desc: "Un labirinto di sale funebri dove le lanterne non si spengono mai. In fondo veglia Shen, il Custode Insonne.",
+  desc: "Una tomba antica dove le lanterne non si spengono mai. Dalla Rotonda tre strade portano alla Sala dei Sigilli: sceglietene una, radunate le forze nemiche e affrontate Shen, il Custode Insonne.",
   minLevel: 20, startKey: 2, timeLimit: 900, deathPenalty: 5, forcesNeeded: 100, maxKey: 30,
-  originX: 1200, slotSpacing: 400, boundsMin: [-15, -15], boundsMax: [82, 125],
-  spawn: [0, -5],
-  rooms: [
-    [-10, -10, 10, 10], [-4, 9, 4, 31], [-15, 30, 15, 60], [14, 41, 41, 49], [40, 30, 70, 60], [51, 59, 59, 81], [33, 80, 77, 120],
-  ],
-  // muri: [x1, z1, x2, z2] (segmenti orizzontali o verticali)
-  walls: [
-    [-10, -10, 10, -10], [-10, -10, -10, 10], [10, -10, 10, 10], [-10, 10, -4, 10], [4, 10, 10, 10],
-    [-4, 10, -4, 30], [4, 10, 4, 30],
-    [-15, 30, -4, 30], [4, 30, 15, 30], [-15, 60, 15, 60], [-15, 30, -15, 60], [15, 30, 15, 41], [15, 49, 15, 60],
-    [15, 41, 40, 41], [15, 49, 40, 49],
-    [40, 30, 40, 41], [40, 49, 40, 60], [40, 30, 70, 30], [70, 30, 70, 60], [40, 60, 51, 60], [59, 60, 70, 60],
-    [51, 60, 51, 80], [59, 60, 59, 80],
-    [33, 80, 51, 80], [59, 80, 77, 80], [33, 80, 33, 120], [77, 80, 77, 120], [33, 120, 77, 120],
-  ],
-  packs: [
-    { x: 0, z: 22, mobs: ['sentinella_cripta', 'sentinella_cripta', 'ombra_cripta'] },
-    { x: -7, z: 44, mobs: ['ombra_cripta', 'ombra_cripta', 'ombra_cripta', 'lanterna_cripta'] },
-    { x: 8, z: 53, mobs: ['sentinella_cripta', 'sentinella_cripta', 'lanterna_cripta', 'lanterna_cripta'] },
-    { x: 28, z: 45, mobs: ['ombra_cripta', 'ombra_cripta', 'ombra_cripta'] },
-    { x: 54, z: 39, mobs: ['sentinella_cripta', 'sentinella_cripta', 'lanterna_cripta', 'lanterna_cripta'] },
-    { x: 62, z: 53, mobs: ['ombra_cripta', 'ombra_cripta', 'ombra_cripta', 'ombra_cripta'] },
-    { x: 55, z: 70, mobs: ['sentinella_cripta', 'sentinella_cripta'] },
-  ],
-  boss: { type: 'custode_insonne', x: 55, z: 106 },
-  forces: { sentinella_cripta: 5, ombra_cripta: 4, lanterna_cripta: 5, eco_spirito: 1 },
+  originX: 1200, slotSpacing: 400,
+  ...componiPianta('cripta'),
 };
 
 // Modificatori settimanali (a rotazione). Dal livello 3 ne è attivo uno, dal livello 6 due.
@@ -652,12 +700,9 @@ export function keyChange(elapsed, limit) {
   return 1;
 }
 
-// Il punto (coordinate locali della cripta) è calpestabile? margin = raggio del personaggio.
+// Il punto (coordinate locali della Prova) è calpestabile? margin = raggio del personaggio. Stanze e ostacoli di `dg`.
 export function dungeonWalkable(lx, lz, margin = 0.5, dg = DUNGEON) {
-  for (const [x1, z1, x2, z2] of dg.rooms) {
-    if (lx >= x1 + margin && lx <= x2 - margin && lz >= z1 + margin && lz <= z2 - margin) return true;
-  }
-  return false;
+  return calpestabile(lx, lz, margin, dg);
 }
 
 // Mostri e PNG delle mappe da esperienza e dell'Arena (definiti in shared/mappe.js).
@@ -667,8 +712,18 @@ Object.assign(NPC_ROLES, NPC_MISSIONI);
 
 // Contenuto per il livello alto (shared/altolivello.js): boss del mondo, Forgia, pezzi unici e trofei.
 Object.assign(MOBS, MOBS_ALTO);
+Object.assign(MOBS, MOBS_PROVE);   // guardiani e custodi dei tesori delle Prove (shared/prove.js)
 Object.assign(ITEMS, OGGETTI_ALTO);
 // Prove del Sigillo disponibili dal Custode (la Cripta e la Forgia): id → definizione con stanze, muri, branchi e boss.
-export const PROVE = { cripta: DUNGEON, forgia: FORGIA };
+export const PROVE = { cripta: DUNGEON, forgia: FORGIA, giardino: GIARDINO };
 
 Object.assign(NPC_ROLES, NPC_SOCIALE);
+
+// Luoghi del mondo aperto con qualcosa da fare (shared/luoghi.js): fuochi, altare, bracieri, il custode del Tempio.
+Object.assign(NPC_ROLES, NPC_LUOGHI);
+Object.assign(MOBS, MOBS_LUOGHI);
+Object.assign(BUFFS, BUFFS_LUOGHI);
+export { RIPOSO, FRASI_VETERANO } from './luoghi.js';
+
+// Il cielo: ora del giorno e tempo per zona (shared/cielo.js).
+export { CIELO, fattoreNotte, oraTesto } from './cielo.js';

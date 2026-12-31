@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="1"]
+script/source = "extends Node
+# Carica gli script detti dopo `--` con gli autoload del gioco già pronti: gli errori li scrive Godot (vedi sintassi.sh)
+func _ready() -> void:
+	for f in OS.get_cmdline_user_args():
+		var s = load(f)
+		print(\"LETTO \" if s is Script and (s as Script).can_instantiate() else \"ROTTO \", f)
+	get_tree().quit()
+"
+
+[node name="Sintassi" type="Node"]
+script = SubResource("1")

@@ -18,8 +18,9 @@ const { DB } = await import(path.join(RADICE, 'server/db.js'));
 const { newCharacter } = await import(path.join(RADICE, 'server/world.js'));
 const { MOBS, ITEMS, BOSS_MONDO, FORGIA, TITOLI } = await import(path.join(RADICE, 'shared/data.js'));
 
+const { componiPianta } = await import(path.join(RADICE, 'shared/prove.js'));
 const DBF = path.join(os.tmpdir(), `regni-prova-altolivello-${PORTA}.json`);
-try { fs.unlinkSync(DBF); } catch {}
+for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const db = new DB(DBF);
 db.createAccount('admin', 'prova');
 db.createAccount('compagno', 'prova');
@@ -112,14 +113,18 @@ async function main() {
 
   // ------------------------------------------------ boss del mondo: elenco, annunci, comparsa
   const el = A.trova(m => m.t === 'boss_mondo');
-  verifica(el && el.l.length === 3 && el.l.every(x => !x.vivo && x.tra > 0), `elenco dei boss del mondo all'ingresso: ${el && el.l.map(x => `${x.id} fra ${Math.round(x.tra / 60000)} min`).join(', ')}`);
-  const n0 = A.log.length;
+  verifica(el && el.l.length === 5 && el.l.every(x => !x.vivo && x.tra > 0), `elenco dei boss del mondo all'ingresso: ${el && el.l.map(x => `${x.id} fra ${Math.round(x.tra / 60000)} min`).join(', ')}`);
+  await A.cmd('/level 30');                                   // l'avviso va a chi è vicino al livello del boss (32)…
+  await B.cmd('/level 1');
+  const n0 = A.log.length, nB0 = B.log.length;
   await A.cmd('/boss colosso_ardente tra 0.06');
   const avv = await A.prendi(m => m.t === 'notice' && /Fra 1 minuto/.test(m.m) && /Colosso/.test(m.m), n0, 8000);
-  verifica(avv, `annuncio a tutti prima della comparsa: «${avv.m}»`);
+  verifica(avv, `annuncio prima della comparsa: «${avv.m}»`);
   const comp = await A.prendi(m => m.t === 'notice' && /Colosso Ardente è comparso/.test(m.m), n0, 12000);
   const el2 = await A.prendi(m => m.t === 'boss_mondo' && m.l.find(x => x.id === 'colosso_ardente').vivo, n0);
   const bm = el2.l.find(x => x.id === 'colosso_ardente');
+  verifica(!B.log.slice(nB0).some(m => m.t === 'notice' && /Colosso/.test(m.m)) && B.log.slice(nB0).some(m => m.t === 'boss_mondo'),
+    '…e non a chi è di livello 1, che lo vede solo nel calendario e sulla mappa');
   verifica(comp && Math.hypot(bm.x - BOSS_MONDO.colosso_ardente.x, bm.z - BOSS_MONDO.colosso_ardente.z) < 1, `comparsa annunciata («${comp.m}») e segnata sulla mappa a ${bm.x}, ${bm.z}`);
 
   // ------------------------------------------------ combattimento: fase, lancio interrotto, zone a terra
@@ -224,7 +229,7 @@ async function main() {
   await A.cmd('/level 30');
   A.manda({ t: 'npc', id: cu.id });
   const tr = await A.aspetta(m => m.t === 'trial');
-  verifica(tr.prove && tr.prove.map(p => p.id).join() === 'cripta,forgia' && tr.prove[1].min === FORGIA.minLevel, `il Custode offre due Prove: ${tr.prove.map(p => `${p.n} (dal ${p.min})`).join(', ')}`);
+  verifica(tr.prove && tr.prove.map(p => p.id).join() === 'cripta,forgia,giardino' && tr.prove[1].min === FORGIA.minLevel, `il Custode offre le tre Prove: ${tr.prove.map(p => `${p.n} (dal ${p.min})`).join(', ')}`);
   A.manda({ t: 'trial', npc: cu.id, a: 'open', p: 'forgia' });
   const e1 = await A.aspetta(m => m.t === 'err');
   verifica(/livello 35/.test(e1.m), `requisito della Forgia: «${e1.m}»`);
@@ -237,7 +242,8 @@ async function main() {
   verifica(ds.dg === 'forgia' && dg.name === FORGIA.name && dg.limit === FORGIA.timeLimit * 1000 && tipi.has('fabbro_cenere'), `Forgia aperta (sigillo +${ds.kl}): ${dg.name}, ${dg.limit / 60000} min, mostri ${[...tipi].join(', ')}`);
   const ox = ds.ox, oz = ds.oz;
   // fino al boss
-  await A.cmd(`/tp ${ox + 33} ${oz + 118}`);
+  const pianta = componiPianta('forgia', ds.pianta.v);   // la variante della settimana, mandata con dg_start
+  await A.cmd(`/tp ${ox + pianta.boss.x} ${oz + pianta.boss.z - 10}`);
   await attesa(800);
   const yan = A.vicino(e => e.k === 'm' && e.ty === 'yan_fornace');
   verifica(yan && yan.mhp > 50000, `Yan nel Cuore della Forgia: vita ${yan && yan.mhp}`);
@@ -261,13 +267,15 @@ async function main() {
   // pulizia della Prova: tutti i mostri abbattuti, poi il boss
   const tFine = A.aspetta(m => m.t === 'dg_reward', 60000);
   const tImp2 = A.aspetta(m => m.t === 'impresa' && m.id === 'forgia_spenta', 60000);
-  const tappe = [[0, 30], [-9, 40], [-20, 75], [-9, 83], [33, 70], [33, 86], [33, 100], [33, 125]];
+  // un branco alla volta (la leva del ponte sulla Terrazza si tira passandoci accanto), per ultimo il boss
+  const leva = pianta.leve[0];
+  const tappe = [...(leva ? [[leva.x, leva.z + 1.5]] : []), ...pianta.packs.map(b => [b.x, b.z - 1]), [pianta.boss.x, pianta.boss.z - 3]];
   for (let giro = 0; giro < 3; giro++) {
     for (const [lx, lz] of tappe) {
       await A.cmd(`/tp ${ox + lx} ${oz + lz}`);
       await attesa(400);
       for (let k = 0; k < 8; k++) {
-        const m = A.vicino(e => e.k === 'm' && e.hp > 0 && !e.dead && Math.hypot(e.x - A.x, e.z - A.z) < 30);
+        const m = A.vicino(e => e.k === 'm' && e.hp > 0 && !e.dead && Math.hypot(e.x - A.x, e.z - A.z) < 16);
         if (!m) break;
         await A.cmd(`/tp ${m.x} ${m.z + 1.2}`);
         await A.cmd('/uccidi');
@@ -294,9 +302,10 @@ async function main() {
   await A.cmd(`/tp ${B.x + 1.5} ${B.z}`);
   await attesa(300);
   let caduta = null;
-  const tCad = B.aspetta(m => m.t === 'dead', 30000).then(m => { caduta = m; }).catch(() => {});
-  const tPunti = A.aspetta(m => m.t === 'sys' && /punti stagionali/.test(m.m), 30000);
-  for (let i = 0; i < 250 && !caduta; i++) { A.manda({ t: 'atk', id: B.id }); await attesa(100); }
+  // a soli attacchi normali ci vogliono 20-30 s: pochi colpi pesanti, e una schivata in più o in meno si sente
+  const tCad = B.aspetta(m => m.t === 'dead', 50000).then(m => { caduta = m; }).catch(() => {});
+  const tPunti = A.aspetta(m => m.t === 'sys' && /punti stagionali/.test(m.m), 50000);
+  for (let i = 0; i < 450 && !caduta; i++) { A.manda({ t: 'atk', id: B.id }); await attesa(100); }
   await tCad;
   const pt = await tPunti;
   verifica(caduta && /\+10 punti/.test(pt.m), `uccisione nell'arena: «${pt.m}»`);

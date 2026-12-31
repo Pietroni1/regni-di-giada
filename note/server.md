@@ -1,0 +1,56 @@
+# Il server che regge: salvataggi, collegamento, rientri
+
+Che cosa succede quando qualcosa va storto. Da leggere prima di toccare `server/db.js`, `server/index.js` o
+`addPlayer`/`removePlayer` in `server/world.js`. Nasce dal collaudo dell'ingresso: ogni voce qui sotto era un difetto vero.
+
+## I salvataggi (`server/db.js`)
+- `save()` **non lancia mai**: scrive su un file provvisorio, lo porta fino al disco (`fsync`) e lo mette al posto di quello buono. Se
+  non riesce (su Windows l'antivirus o una cartella sincronizzata tengono il file per un attimo) lo dice e riprova dopo 2 secondi.
+  Prima un salvataggio fallito faceva cadere il server a tutti.
+- **Copia di riserva** `db.json.riserva`: all'avvio e ogni 10 minuti. Se `db.json` non si legge (corrente saltata a metà scrittura) si
+  riparte da lì e il file rovinato resta da parte come `db.json.rovinato-<istante>`. Se non si legge nemmeno la riserva il server **non
+  parte**: ripartire da zero cancellerebbe i personaggi di tutti.
+- Account e personaggi stanno in oggetti senza prototipo, e gli id che arrivano dal client si cercano con `Object.hasOwn`: un account
+  chiamato «constructor» bastava a far cadere il server.
+- Alla chiusura (`SIGINT`, `SIGTERM`, `SIGHUP` = la X della finestra su Windows, `SIGBREAK`) si salva insistendo per un paio di secondi.
+- Porta occupata: lo dice in chiaro ed esce con codice 3 (`Solo` ci conta per provare la porta dopo). `ws` ascolta lo stesso errore
+  del server HTTP e lo rilancia: il gestore va messo su tutti e due.
+
+## Il collegamento
+- Ogni messaggio passa da `suMessaggio` dentro un `try/catch`: uno malfatto risponde «Richiesta non valida» e il server resta in piedi.
+- **Silenzio da una parte e dall'altra.** Il server manda un ping ogni 15 s e dopo quattro senza risposta chiude (`ws.muti`): prima chi
+  perdeva la rete restava nel mondo coi mostri addosso anche un quarto d'ora. Il client (`rete.gd`) manda `{ t: 'eco' }` dopo 8 s senza
+  notizie e dopo 24 s si considera caduto; `Rete.muto` = secondi di silenzio, per chi vuole dirlo a schermo.
+  `PING_MS` accorcia l'attesa nelle prove.
+- L'indirizzo si scrive come viene (`Rete.pulisci_indirizzo`): `http://…`, con o senza porta, con un percorso, la riga intera copiata
+  dalla finestra del server, IPv6. La porta che manca è 3000.
+- Chiudere dicendo perché: `ws.close(4000, testo)`, non un messaggio prima della chiusura (si perdeva).
+
+## Uscire e rientrare
+- Chi entra fra i mostri ha 6 secondi (`RIPARO_MS`, `p.riparoFino`) in cui non lo notano, o meno se colpisce lui.
+- Le **ricariche** restano dove sono (`sospese`): uscire e rientrare non rende più pronto il Risveglio.
+- Gruppo e Prova aspettano 5 minuti (`assenti`), e si tiene l'**id del personaggio**, non il nome: chi eliminava un personaggio e ne
+  faceva un altro con lo stesso nome ne ereditava il posto. `dimentica(ch)` all'eliminazione.
+- **Il pegno di uno scambio** (`ch.escrow`) che non entra nella borsa resta lì, salvato col personaggio, e torna da sé appena si fa
+  posto (`tickSociale`). Prima cadeva a terra, e lo perdeva proprio chi stava uscendo.
+- Uscendo da una Prova non finita da soli la Prova si chiude e il sigillo scende di uno: il menu Esc lo dice e chiede un secondo clic
+  (`Finestre._lascia_il_mondo`), sia per «Cambia personaggio» sia per «Esci dal gioco».
+- Nella schermata di scelta la zona è quella in cui si **ricomparirà** (`doveRiparte`, le stesse regole di `addPlayer`), non l'ultima.
+
+## Prove
+`node tools/prove/ingresso.mjs [porta]` (69 verifiche, due minuti; `--solo muto,riserva,…`): avanti e indietro, ricariche, combattimento,
+sella, Prova da soli e in due, gruppo, scambio con la borsa piena, lo stesso account aperto due volte, chi non risponde più, nomi
+cattivi, salvataggio impossibile, chiusura, porta occupata, archivio rovinato; in ogni giro conta oggetti e tael.
+**Non provato**: su Windows (il file tenuto da un altro programma, la X della finestra) e con una rete che cade davvero.
+
+## «Prova tutto» (25 dicembre)
+Richiesta dell'autore: «rendimi il gioco provabile in tutte le sue features».
+- **Comandi nuovi** (`server/provatutto.js`, solo GM): `/pronto [livello]`, `/prova id [sigillo]` · `boss` · `esci`, `/vicino parola`, `/presso ruolo`, `/sfida idboss`, `/grado 1-5`,
+  `/potenzia n`, `/pioggia [rarità]`, `/sali`, `/immortale`. Chi porta davanti a qualcosa passa da `davantiA`: sceglie il lato in piano e all'asciutto e manda `{ t: 'guarda', x, z, d }`, con cui
+  il client ci gira la visuale.
+- **Personaggi pronti**: con `personaggiPronti: true` in `config.json` (lo mette il pacchetto `--gm`) o `PERSONAGGI_PRONTI=1`, ogni account trova una volta sola quattro personaggi di
+  livello 60, uno per classe (`mettiPersonaggiPronti`, segno in `db.data.pronti`), e ha posto per dodici. Chi li elimina non se li ritrova.
+- **Due giocatori sullo stesso computer**: in solitaria (`SOLO`) chi entra con un account già collegato diventa `giocatore2` (poi 3, 4, 5), invece di buttar fuori il primo. Il client, prima di
+  accendere il suo mondo, guarda se ce n'è già uno in ascolto (`Solo._qualcuno_risponde`): due server sullo stesso salvataggio si cancellerebbero a vicenda.
+- **Prova**: `node tools/prove/provatutto.mjs [porta]` (15 secondi, 144 verifiche) legge i pulsanti da `pannello_prova.gd` e scrive al server i loro comandi uno per uno: un pulsante nuovo è già
+  provato. Un comando che risponde «sconosciuto», «Uso:», «inesistente» e simili è un errore.

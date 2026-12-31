@@ -2,12 +2,29 @@ class_name Gioco
 extends Node3D
 ## La partita: riceve lo stato dal server, muove il proprio personaggio, gestisce visuale, bersagli e tecniche.
 ## Il server resta autoritativo: qui si mandano intenzioni (`move`, `atk`, `skill`) e si mostra quello che risponde.
+##
+## Nasce un pezzo per volta (il mondo dura un paio di secondi e intanto il velo deve muoversi):
+##   gioco = Gioco.new(); gioco.avanzamento.connect(velo.avanza); add_child(gioco)
+##   if await gioco.pronto: …        ora si può chiedere al server di entrare (`play`); falso = nel frattempo si è
+##                                   chiamata `smetti()` e il nodo si toglie da sé
+## Finché non è pronto il ramo è fermo (process_mode): nessuno dei suoi pezzi lavora con gli altri ancora mancanti.
+## Uscendo rimette a posto ciò che non è suo: luce e ambiente della scena, tempo, uniformi, statiche (vedi _exit_tree).
 
+signal avanzamento(quanto: float, testo: String)
+signal pronto(riuscito: bool)
+
+const MODELLI := ["base_uomo", "base_donna", "eroe_anim", "animali", "mostri", "destrieri", "creatura_mannaro"]      # si caricano uno per volta (Personaggio.prepara)
+
+var costruito := false
+var tempi := {}                    # quanto è durato ogni pezzo della costruzione (millisecondi di lavoro)
+var _smesso := false
+var _scena_prima := {}             # luce e ambiente come li ha trovati
 var mondo: Mondo
 var hud: Hud
 var fx: Effetti
 var cam: Camera3D
-var anello_bersaglio: MeshInstance3D
+var segno_bersaglio: SegnoBersaglio
+var _ondate: Array = []            # chi ha appena chiamato rinforzi: {quando, chi}: i nemici che compaiono lì attorno arrivano da lui
 
 var mio_id := 0
 var classe := "lama"
@@ -17,6 +34,7 @@ var inv: Dictionary = {}           # ultimo messaggio `inv`: { inv: [...], eq: {
 var ents: Dictionary = {}          # id → Entita
 var me: Entita = null
 var bersaglio: Entita = null
+var gm := false                 # chi gioca è Game Master: ha il pannello «Prova tutto»
 var pvp := false
 var pvp_min := 1
 
@@ -26,6 +44,7 @@ var distanza := 13.0
 var _trascina := false
 var _dist_vista := 13.0
 
+var autocorsa := false            # corsa automatica (tasto «autocorsa»): si va avanti da soli
 var intento: Dictionary = {}       # { tipo: "muovi" | "attacco" | "tecnica", ... }
 var prossimo_attacco := 0.0
 var ultimo_invio := 0.0
@@ -37,25 +56,31 @@ var lancio: Dictionary = {}
 var stordito_fino := 0.0
 var lento_fino := 0.0
 var _fermo_immagine := 0.0
+var _fermo_su := ""                # la tecnica potente appena lanciata: il fotogramma si ferma quando arriva il suo colpo
 var cripta: Cripta = null
+var occhio_libero: Array = []      # [da, verso]: visuale libera per le foto (copione `occhio x y z tx ty tz`; `occhio` la toglie)
+var cielo: Cielo                    # ora del giorno e tempo che fa (li manda il server), particelle del meteo
+var tenebra: Tenebra                # l'aria del mondo: cielo, luce, nebbia e passata finale secondo ora, zona e tempo
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
 var marchi_miei: Dictionary = {}       # id del nemico → { n, resto }: i Marchi che ho inciso io (Ombra)
 var ultima_tecnica := ""               # ultima tecnica di rotazione usata (Flusso: ripeterla lo spezza)
+var falo_morte := ""                 # il fuoco a cui si può rinascere (dal messaggio `dead`; "" = nessuno)
 var effetti_bersagli: Dictionary = {}   # id → { nome effetto: millisecondi di fine } (ferite, veleni, marchi, stordimenti)
 var lanci_nemici: Dictionary = {}  # id → { nome, fine, durata }: lanci in corso di mostri e giocatori nemici (da interrompere)
 var coda: Dictionary = {}          # tecnica premuta poco prima che fosse pronta: { sid, quando }
 var attacco_auto_id := 0           # nemico su cui l'attacco automatico continua anche camminando (WASD)
 var morto_da := 0.0
-var _alberi_vicini: Array = []
-var _alberi_t := 0.0
-var _passo_t := 0.0
 var _amb_fuori: Environment = null
 var _amb_cripta: Environment = null
+var _amb_prove: Dictionary = {}     # id della Prova → Environment
 var _dentro := false
 var mappa: MappaGrande = null      # mappa grande delle zone (tasto M)
 var viaggi: Viaggi = null           # finestra dei viaggi e classifica dell'arena (viaggi.gd)
 var missioni: Missioni = null       # diario, elenco a lato e segni sopra i PNG (missioni.gd)
+var regia: RegiaMusicale = null     # la musica dei luoghi e dei boss (regia_musicale.gd)
+var lotta: SuoniLotta = null        # che cosa si sente quando si combatte (suoni_lotta.gd)
+var creature: SuoniCreature = null  # le voci delle creature, i passi, gli oggetti (suoni_creature.gd)
 var altolivello: AltoLivello = null # boss del mondo, imprese e titoli, onori dell'arena (altolivello.gd)
 var contatore: Contatore = null     # contatore dei danni (contatore.gd)
 var sociale: Sociale = null         # scambio, deposito, amici, tasti (sociale.gd)
@@ -66,18 +91,135 @@ var _sole_base: Dictionary = {}
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_DISABLED
+	_ricorda_scena()
+	_costruisci()
+
+
+## Chi se ne va mentre si costruisce: ci si ferma al primo respiro, si avvisa (`pronto` falso) e il nodo si toglie.
+func smetti() -> void:
+	_smesso = true
+	if mondo != null:
+		mondo.annulla = true
+	if costruito:
+		queue_free()
+
+
+## I pezzi della partita dopo il mondo: [funzione, testo per chi aspetta, peso (millisecondi misurati)]. L'ordine conta:
+## Tenebra cerca l'acqua del mondo, i pannelli vanno dentro l'interfaccia, i messaggi si ascoltano quando c'è tutto.
+func _passi() -> Array:
+	return [
+		[_fai_interfaccia, "Si srotolano le mappe", 100.0],
+		[_fai_aria, "Il cielo prende il suo colore", 10.0],
+		[_fai_suoni, "Si alza il vento", 15.0],
+		[_fai_pannelli, "Qualcuno appende gli incarichi del giorno", 90.0],
+		[_fai_luci, "Le lucciole aspettano la sera", 40.0],
+		[_ascolta, "", 5.0]]
+
+
+const PESO_MONDO := 1700.0
+const PESO_MODELLI := 450.0         # senza i due corpi, che di solito ha già caricato la soglia
+const PESO_FOTOGRAMMA := 150.0       # uno dei primi fotogrammi: la scheda video prepara i colori di ciò che vede
+
+func _costruisci() -> void:
+	var passi := _passi()
+	var totale := PESO_MONDO + PESO_MODELLI + PESO_FOTOGRAMMA * (1 + Mondo.NUOVI.size())
+	for p in passi:
+		totale += float(p[2])
+	Personaggio.prepara(MODELLI)
 	mondo = Mondo.new()
 	add_child(mondo)
+	mondo.avanzamento.connect(func(quanto: float, testo: String) -> void: avanzamento.emit(quanto * PESO_MONDO / totale, testo))
+	var bene: bool = await mondo.costruisci()
+	tempi = mondo.tempi
+	var fatto := PESO_MONDO
+	for p in passi:
+		if not bene or _smesso:
+			return _finisci(false)
+		avanzamento.emit(fatto / totale, p[1])
+		var da := Time.get_ticks_usec()
+		(p[0] as Callable).call()
+		tempi[(p[0] as Callable).get_method().trim_prefix("_")] = snappedf((Time.get_ticks_usec() - da) / 1000.0, 0.1)
+		fatto += float(p[2])
+		bene = await mondo.respira()
+	var modelli := 0.0
+	while not _smesso:
+		avanzamento.emit((fatto + modelli) / totale, "Gli abitanti escono di casa")
+		await get_tree().process_frame               # prima si ridisegna il velo, poi si carica il prossimo
+		if Personaggio.arrivati():
+			break
+		modelli = minf(modelli + PESO_MODELLI / 4.0, PESO_MODELLI)
+	fatto += PESO_MODELLI
+	# i primi fotogrammi si disegnano qui, prima di entrare: ogni cosa nuova che appare ferma tutto il tempo di preparare i
+	# suoi shader, e il personaggio non deve stare intanto nel mondo senza che chi gioca lo veda. Prima il cielo e l'aria da
+	# soli, poi il mondo un gruppo per volta: il velo si ferma poco e spesso, invece di una volta sola e a lungo
+	var gruppi := [[]]
+	for g: Array in mondo.gruppi:
+		gruppi.append(g.filter(func(n: Node) -> bool: return n is Node3D and n.visible))
+		for n: Node3D in gruppi[-1]:
+			n.hide()
+	if not _smesso:
+		_guarda_il_borgo()
+	for g: Array in gruppi:
+		if _smesso:
+			return _finisci(false)
+		avanzamento.emit(fatto / totale, "Il mondo si desta")
+		for n: Node3D in g:
+			n.show()
+		await get_tree().process_frame
+		fatto += PESO_FOTOGRAMMA
+	_finisci(not _smesso)
+
+
+func _finisci(bene: bool) -> void:
+	if bene:
+		costruito = true
+		process_mode = Node.PROCESS_MODE_INHERIT
+		avanzamento.emit(1.0, "")
+	pronto.emit(bene)
+	if not bene:
+		if cam != null and cam.get_parent() == null:
+			cam.free()                   # la visuale entra nella scena solo alla fine: qui è ancora di nessuno
+		queue_free()
+
+
+func _fai_interfaccia() -> void:
 	fx = Effetti.new()
 	add_child(fx)
-	cam = Camera3D.new()
+	cam = Camera3D.new()             # entra nella scena solo alla fine (_guarda_il_borgo): finché non c'è una visuale il mondo non si disegna
 	cam.far = 620.0
 	cam.fov = 60.0
-	add_child(cam)
-	cam.make_current()
 	hud = Hud.new()
 	hud.gioco = self
 	add_child(hud)
+
+
+func _fai_aria() -> void:
+	cielo = Cielo.new()
+	cielo.gioco = self
+	add_child(cielo)
+	tenebra = Tenebra.new()
+	tenebra.gioco = self
+	add_child(tenebra)
+
+
+func _fai_suoni() -> void:
+	var voci_ambiente := AmbienteSonoro.new()      # vento, pioggia, grilli, gufo, lupo, campana (ambiente_sonoro.gd)
+	voci_ambiente.gioco = self
+	add_child(voci_ambiente)
+	regia = RegiaMusicale.new()                    # quale musica, e quando (regia_musicale.gd)
+	regia.gioco = self
+	add_child(regia)
+	lotta = SuoniLotta.new()
+	lotta.gioco = self
+	add_child(lotta)
+	creature = SuoniCreature.new()
+	creature.gioco = self
+	add_child(creature)
+	Suoni.prepara_lotta()
+
+
+func _fai_pannelli() -> void:
 	viaggi = Viaggi.new()
 	viaggi.gioco = self
 	hud.radice.add_child(viaggi)
@@ -97,22 +239,66 @@ func _ready() -> void:
 	contatore.gioco = self
 	hud.radice.add_child(contatore)
 	mappa = MappaGrande.new()
-	mappa.gioco = self
-	hud.radice.add_child(mappa)
-	anello_bersaglio = MeshInstance3D.new()
-	var t := TorusMesh.new()
-	t.inner_radius = 0.92
-	t.outer_radius = 1.0
-	t.rings = 32
-	t.ring_segments = 6
-	anello_bersaglio.mesh = t
-	anello_bersaglio.material_override = Edifici.mat(Color(1.0, 0.3, 0.2), 0.5, 0.0, 2.5)
-	anello_bersaglio.scale = Vector3(1, 0.15, 1)
-	anello_bersaglio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	anello_bersaglio.visible = false
-	add_child(anello_bersaglio)
-	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot"]:
+	hud.finestre.aggiungi(mappa)
+	hud.radice.move_child(hud.finestre, -1)          # le finestre stanno sopra a tutti i riquadri, gli annunci sopra alle finestre
+	hud.radice.move_child(hud.momenti, -1)
+
+
+## Funghi, cristalli e banchi di nebbia (tenebra.gd li semina la prima volta che si mostra una zona) e le zampe che stringono il bersaglio.
+func _fai_luci() -> void:
+	_ambiente("")
+	segno_bersaglio = SegnoBersaglio.new()
+	add_child(segno_bersaglio)
+
+
+func _ascolta() -> void:
+	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
+
+
+## La visuale si accende davanti a una porta del borgo più vicino a chi sta per arrivare: lì c'è un po' di tutto.
+var partenza := ""                   # il regno di chi entra (principale.gd)
+func _guarda_il_borgo() -> void:
+	add_child(cam)
+	cam.make_current()
+	var kid: String = partenza if Dati.KINGDOMS.has(partenza) else String(Dati.KINGDOMS.keys()[0])
+	var da := Dati.nel_villaggio(kid, 0.0, 34.0)
+	var a := Dati.nel_villaggio(kid, 0.0, 0.0)
+	cam.position = Dati.suolo(da.x, da.y) + Vector3(0, 7.0, 0)
+	cam.look_at(Dati.suolo(a.x, a.y) + Vector3(0, 2.0, 0))
+
+
+# ------------------------------------------------------------------ ciò che non è della partita
+func _ricorda_scena() -> void:
+	var radice := get_tree().current_scene
+	var we: WorldEnvironment = radice.get_node_or_null("Ambiente") if radice != null else null
+	var sole: DirectionalLight3D = radice.get_node_or_null("Sole") if radice != null else null
+	if we != null:
+		_scena_prima["ambiente"] = we.environment
+	if sole != null:
+		_scena_prima["sole"] = {}
+		for k in ["visible", "global_transform", "light_color", "light_energy", "shadow_opacity", "light_volumetric_fog_energy"]:
+			_scena_prima.sole[k] = sole.get(k)
+
+
+## Uscendo (cambio di personaggio, collegamento perduto) tutto torna com'era: la partita dopo deve partire da capo.
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	Suoni.eco("")
+	Personaggio.vento = Vector2.ZERO
+	Scenografia.posatoi.clear()
+	Scenografia.cupi.clear()
+	RenderingServer.global_shader_parameter_set(&"notte", 0.0)
+	RenderingServer.global_shader_parameter_set(&"bagnato", 0.0)
+	Tenebra.buio = 0.0
+	var radice := get_tree().current_scene
+	var we: WorldEnvironment = radice.get_node_or_null("Ambiente") if radice != null else null
+	var sole: DirectionalLight3D = radice.get_node_or_null("Sole") if radice != null else null
+	if we != null and _scena_prima.has("ambiente"):
+		we.environment = _scena_prima.ambiente
+	if sole != null and _scena_prima.has("sole"):
+		for k in _scena_prima.sole:
+			sole.set(k, _scena_prima.sole[k])
 
 
 ## Primo messaggio dopo `play`: chi sono e dove.
@@ -120,19 +306,23 @@ func entra(m: Dictionary) -> void:
 	mio_id = int(m.id)
 	classe = String(m.cls)
 	regno = String(m.kd)
+	gm = int(m.get("gm", 0)) == 1
 	pvp = int(m.get("pvp", 0)) == 1
 	pvp_min = int(m.get("pvpMin", 1))
-	var info := {"id": m.id, "k": "p", "n": m.name, "cls": m.cls, "kd": m.kd, "sx": m.get("sx", "m"), "x": m.x, "z": m.z, "r": 0.0, "hp": 1, "mhp": 1}
+	var info := {"id": m.id, "k": "p", "n": m.name, "cls": m.cls, "kd": m.kd, "sx": m.get("sx", "m"), "asp": m.get("asp"), "x": m.x, "z": m.z, "r": 0.0, "hp": 1, "mhp": 1}
 	me = Entita.da_info(info, true)
 	add_child(me)
 	var c: Dictionary = Dati.costanti.CENTER
 	yaw = atan2(me.x - float(c.x), me.z - float(c.z))
 	me.r = yaw + PI
-	hud.riga_chat(Tasti.sostituisci("Benvenuto nei Regni di Giada. {avanti}{sinistra}{indietro}{destra} per muoverti, tasto destro per girare la visuale, {bersaglio} per il bersaglio, {barra_1}-{barra_10} per le tecniche, {amici} per gli amici."), Hud.ORO)
+	hud.presenta()
+	hud.riga_chat(Tasti.sostituisci("Benvenut" + ("a" if String(m.get("sx", "m")) == "f" else "o") + " nei Regni di Giada. {avanti}{sinistra}{indietro}{destra} per muoverti, tasto destro per girare la visuale, {bersaglio} per il bersaglio, {barra_1}-{barra_10} per le tecniche, {amici} per gli amici."), Hud.ORO)
+	if gm:
+		hud.riga_chat(Tasti.sostituisci("Sei Game Master: {prova_tutto} apre «Prova tutto», con ogni luogo, boss, Prova e regola a portata di clic."), Hud.ORO)
 
 
 func ora() -> float:
-	return float(Time.get_ticks_msec())
+	return AlPasso.ora if AlPasso.ora >= 0.0 else float(Time.get_ticks_msec())
 
 
 func nome_zona() -> String:
@@ -143,14 +333,7 @@ func nome_zona() -> String:
 		return lontana
 	if me.x > float(Dati.costanti.DUNGEON_X):
 		return String(cripta.definizione.name) if cripta != null else String(Dati.gioco.DUNGEON.name)
-	for kid in Dati.KINGDOMS:
-		var v: Dictionary = Dati.KINGDOMS[kid].village
-		if Vector2(me.x - float(v.x), me.z - float(v.z)).length() < float(Dati.costanti.SAFE_RADIUS):
-			return String(Dati.KINGDOMS[kid].villageName)
-	var c: Dictionary = Dati.costanti.CENTER
-	if Vector2(me.x - float(c.x), me.z - float(c.z)).length() < 95.0:
-		return "Altopiano delle Spade Spezzate"
-	return "Terre di Confine"
+	return MappaGrande.zona_mondo(me.x, me.z)
 
 
 # ------------------------------------------------------------------ messaggi dal server
@@ -191,6 +374,8 @@ func _su_r(m: Dictionary) -> void:
 
 func _su_inv(m: Dictionary) -> void:
 	inv = m
+	if hud != null:
+		hud.barra.conta(inv.get("inv", []))      # pozioni e pergamene sulla barra: la borsa arriva anche da sola
 	if me == null:
 		return
 	hud.finestre.aggiorna()
@@ -207,6 +392,7 @@ func _su_inv(m: Dictionary) -> void:
 
 
 func _su_v(m: Dictionary) -> void:
+	var caduti: Array[Entita] = []
 	for i in m.get("a", []):
 		var id := int(i.id)
 		if ents.has(id):
@@ -214,21 +400,106 @@ func _su_v(m: Dictionary) -> void:
 		var e := Entita.da_info(i)
 		ents[id] = e
 		add_child(e)
-		if e.tipo == "d" and e.rarita >= 2 and me != null and Vector2(e.x - me.x, e.z - me.z).length() < 30.0:
-			# un oggetto raro o migliore è caduto qui vicino: piccolo suono (il lampo della colonna lo fa l'oggetto stesso)
-			Suoni.suona("aura" if e.rarita >= 4 else ("magia" if e.rarita == 3 else "raccolta"), -11.0 if e.rarita >= 3 else -14.0, 1.0 if e.rarita >= 3 else 1.5)
+		e.desta()
+		if e.tipo == "m" and not e.morto and not _ondate.is_empty():
+			_arriva(e)
+		if e.tipo == "d":
+			caduti.append(e)
 	for u in m.get("u", []):
 		var e2: Entita = ents.get(int(u[0]))
 		if e2 != null:
 			e2.aggiorna(u)
+	for i in caduti.size():
+		_butta(caduti[i], i)
 	for id in m.get("r", []):
 		lanci_nemici.erase(int(id))
 		var e3: Entita = ents.get(int(id))
 		if e3 != null:
 			if bersaglio == e3:
 				bersaglio = null
+			if e3.oggetto != null:
+				_porta_via(e3)
 			e3.queue_free()
 			ents.erase(int(id))
+
+
+## Un oggetto appena comparso: balza fuori da chi è appena andato giù lì accanto, o dalle mani di chi l'ha posato, e si ferma al suo posto; se non c'è nessuno era già lì, con la lanterna aperta.
+## Si guarda dopo aver letto tutto il messaggio: la notizia della morte arriva insieme al bottino, ma più in fondo.
+func _butta(e: Entita, quale: int) -> void:
+	var adesso := Gesti.ora()
+	var da := Vector3.INF
+	var fra := 0.0
+	var md := 3.6
+	for o: Entita in ents.values():
+		var d := Vector2(e.x - o.x, e.z - o.z).length()
+		if o.tipo == "m" and d < md and adesso - o.caduto < 1500:
+			md = d
+			da = o.petto()
+			fra = maxf(0.0, (o.caduto - adesso) / 1000.0) + 0.24
+	if da == Vector3.INF:
+		md = 1.7
+		for o: Entita in ents.values():
+			var d := Vector2(e.x - o.x, e.z - o.z).length()
+			if o.tipo == "p" and not o.morto and d < md:
+				md = d
+				da = o.petto()
+	var suo := int(e.info.get("own", 0)) if e.info.get("own") != null else 0
+	if suo != 0 and suo != mio_id and not (gruppo.get("members", []) as Array).any(func(q) -> bool: return int(q.get("id", 0)) == suo):
+		e.oggetto.riservato(20.0)
+	if da == Vector3.INF:
+		return
+	var qui := e.global_position
+	var rar := e.rarita
+	var suono := e.oggetto.suono()
+	e.oggetto.toccata = func() -> void:
+		if me == null or Vector2(qui.x - me.x, qui.z - me.z).length() > 30.0:
+			return
+		fx.fumo(qui + Vector3(0, 0.18, 0), Color(0.55, 0.49, 0.40), 5, 0.24, 0.6, 0.5, 0.3)
+		Suoni.qui(suono, qui, -15.0, randf_range(1.05, 1.3), 1)
+		if rar >= 3:
+			Suoni.qui("stelle", qui, -2.0 if rar >= 4 else -5.0, 0.9 if rar >= 4 else 1.1)
+		elif rar == 2:
+			Suoni.suona("bottino_grado1", -12.0, 1.1)
+	e.oggetto.salta(da, fra + 0.08 * quale)
+
+
+## Un oggetto che non c'è più: chi gli sta addosso l'ha raccolto, e la cosa gli vola in mano; senza nessuno lì vicino è scaduto. Quelli lontani spariscono e basta.
+func _porta_via(e: Entita) -> void:
+	if me == null or Vector2(e.x - me.x, e.z - me.z).length() > 70.0:
+		return
+	var chi: Entita = null
+	var md := 4.8
+	for o: Entita in ents.values():
+		if o.tipo != "p" or o.morto:
+			continue
+		var d := Vector2(e.x - o.x, e.z - o.z).length() - (0.6 if o == me else 0.0)
+		if d < md:
+			md = d
+			chi = o
+	e.oggetto.preso(chi, fx)
+
+
+## Un nemico comparso mentre qualcuno chiamava rinforzi: non spunta dal nulla. Da un obelisco balza fuori della pietra, attorno a un boss si tira su da terra (o esce dal fumo, se è uno spirito).
+func _arriva(e: Entita) -> void:
+	var adesso := ora()
+	var da: Entita = null
+	var meglio := 26.0
+	for i in range(_ondate.size() - 1, -1, -1):
+		var o: Dictionary = _ondate[i]
+		if adesso - float(o.quando) > 1500.0 or not is_instance_valid(o.chi):
+			_ondate.remove_at(i)
+			continue
+		var chi: Entita = o.chi
+		var d := Vector2(e.x - chi.x, e.z - chi.z).length()
+		if chi != e and d < meglio:
+			meglio = d
+			da = chi
+	if da == null:
+		return
+	if Dati.MOBS.get(String(da.info.get("ty", "")), {}).get("stone", false):
+		fx.balza_fuori(e, da)
+	else:
+		fx.sorge(e)
 
 
 func _ent(id) -> Entita:
@@ -239,52 +510,182 @@ func _ent(id) -> Entita:
 	return ents.get(int(id))
 
 
+## Dove nascono i numeri di un colpo: sopra la testa, ma non oltre l'altezza degli occhi di chi gioca. Sopra un boss di sei metri
+## finivano dietro il suo riquadro.
+func _sopra(d: Entita) -> Vector3:
+	var p := d.testa()
+	p.y = minf(p.y, d.global_position.y + 2.7)
+	return p
+
+
+## La testa del maglio è arrivata a terra dopo un attacco normale (Personaggio.batte): sassi, polvere, il tonfo e un tremito, tanto più forti quanto più chi
+## lo porta è grande e vicino. Il colpo grosso ha lo schianto suo (`slam`).
+func _ferro_a_terra(s: Entita) -> void:
+	if not is_instance_valid(s) or s.corpo == null or s.morto or me == null:
+		return
+	var lontano := s.global_position.distance_to(me.global_position)
+	if lontano > 45.0:
+		return
+	var grande := s.corpo.scale.x
+	lotta.tonfo(_sassi_del_ferro(s, 0.45), grande)
+	fx.scuoti(0.13 * grande * clampf(1.6 - lontano / (4.0 + 3.0 * grande), 0.0, 1.0))
+
+
+## Dove arriva il ferro saltano sassi e polvere: oggetti veri, mai cerchi disegnati. Rende il punto a terra.
+func _sassi_del_ferro(s: Entita, quanto: float) -> Vector3:
+	var ferro := s.corpo.ferro()
+	var qui := Dati.suolo(ferro.x, ferro.z)
+	var grande := s.corpo.scale.x
+	fx.schegge(qui, int(18.0 * quanto), 3.0 + 2.0 * quanto + 2.0 * grande * quanto)
+	fx.polvere(qui, (1.2 + 0.7 * grande) * lerpf(0.6, 1.0, quanto), int(16.0 * quanto))
+	return qui
+
+
+## Un colpo deciso dal server. Chi l'ha dato fa il gesto; quello che se ne vede e se ne sente (numero, scintille, sobbalzo, suono)
+## aspetta che l'arma arrivi davvero: la lama a metà del suo giro, la freccia in fondo al volo, la tecnica quando lo dice la sua regia.
+func _su_colpo(m: Dictionary, s: Entita, d: Entita) -> void:
+	var v := int(m.get("v", 0))
+	var fra := 0.0
+	var veleno := int(m.get("dot", 0)) == 1
+	if contatore != null and s != null and v > 0:
+		contatore.colpo(s, v, String(m.get("sk", "")))
+	if d == me and bersaglio == null and ostile(s) and int(m.get("miss", 0)) != 1:
+		bersaglio = s
+	if s != null and d != null and d.corpo is Personaggio:
+		(d.corpo as Personaggio).colpito_da = s.position
+	if s != null and s.corpo != null and not veleno:
+		var come := int(m.get("a", 0))               # 1 corpo a corpo, 2 freccia, 3 magia; 0 = una tecnica o la botta di un boss
+		if come > 0:
+			if s != me:
+				s.guarda(d)
+				s.corpo.ritmo = s.ritmo_attacchi()
+				if not s.corpo.impegnato():
+					if s.corpo.batte_col_ferro():
+						s.corpo.batte = _ferro_a_terra.bind(s)
+					lotta.gesto(s, s.corpo.attacca())
+				creature.attacca(s, d)
+			fra = s.corpo.manca_al_colpo()
+			if come >= 2:
+				if s != me:
+					fra = minf(fra, 0.5)            # la freccia parte quando il gesto lascia la corda, non prima
+				fra += fx.tiro(s, d, come == 3, fra)
+		else:
+			var sk := String(m.get("sk", ""))
+			fra = lotta.arrivo(sk, s, d) + s.corpo.colpo_dopo(sk, int(m.get("i", 0)))
+			s.colpo_fra = lotta.aspetta(sk, s)
+			s.colpo_quando = Gesti.ora()
+	if fra > 0.02:
+		d.colpo_in_volo = maxi(d.colpo_in_volo, Gesti.ora() + int(fra * 1000.0))
+		get_tree().create_timer(fra).timeout.connect(_colpo_arrivato.bind(m, _sopra(d)))
+	else:
+		_colpo_arrivato(m, _sopra(d))
+
+
+## `dove` = dove stava chi l'ha preso quando il colpo è partito: se intanto è sparito, il numero si legge lì.
+func _colpo_arrivato(m: Dictionary, dove: Vector3) -> void:
+	if me == null:
+		return
+	var s := _ent(m.get("s"))
+	var d := _ent(m.get("d"))
+	var id := int(m.get("d", 0))
+	if d != null:
+		dove = _sopra(d)
+	var v := int(m.get("v", 0))
+	if int(m.get("miss", 0)) == 1:
+		hud.numero(dove, "schivato", Color(0.8, 0.8, 0.8), 0.8, "schivato%d" % id)
+		lotta.a_vuoto(s, d)
+		return
+	var critico := int(m.get("c", 0)) == 1
+	var veleno := int(m.get("dot", 0)) == 1
+	var mio := s == me
+	var colore := Color(1.0, 0.95, 0.8) if mio else Color(0.85, 0.85, 0.85)
+	if d == me:
+		colore = Color(1.0, 0.35, 0.3)
+	elif critico:
+		colore = Color(1.0, 0.8, 0.25)
+	if veleno:
+		colore = Color(0.75, 0.9, 0.45) if mio else Color(0.7, 0.7, 0.7)
+	if d == me and v == 0 and int(m.get("ab", 0)) > 0:
+		hud.numero(dove, "assorbito", Color(0.6, 0.95, 0.8), 0.8, "assorbito")
+	elif mio or d == me or v > 0:
+		# i propri colpi si leggono uno per uno; quelli subiti, i veleni e i colpi degli altri si sommano
+		var insieme := ""
+		if d == me:
+			insieme = "subiti"
+		elif veleno:
+			insieme = "dot%d" % id
+		elif not mio:
+			insieme = "altri%d" % id
+		hud.numero(dove, str(v) + ("!" if critico and insieme == "" else ""), colore, 1.35 if critico and insieme == "" else (0.8 if veleno else 1.0), insieme)
+	if veleno or d == null:
+		return
+	lotta.colpo(s, d, String(m.get("sk", "")), v, critico, int(m.get("ab", 0)))
+	creature.colpito(d, critico, mio)
+	fx.colpo(d, critico)
+	if s != null and s.corpo != null and s.corpo.da_vicino() and Vector2(s.x - d.x, s.z - d.z).length() < 4.0 + d.raggio + (2.0 * s.corpo.scale.x if s.corpo.famiglia_arma != "" else 0.0):
+		s.corpo.ferma_sul_colpo((0.045 if int(m.get("a", 0)) > 0 else 0.06) + (0.03 if critico else 0.0))
+	if d.corpo != null and d != me and not d.morto:
+		d.corpo.colpito()
+	if mio and critico:
+		fx.scuoti(0.25)
+	if mio and _fermo_su == String(m.get("sk", "")):
+		# le tecniche potenti tengono il fotogramma nell'istante in cui arrivano, una volta sola per lancio
+		_fermo_su = ""
+		_fermo_immagine = 0.09
+
+
+func _marchi(m: Dictionary) -> void:
+	var s := _ent(m.get("s"))
+	var d := _ent(m.get("d"))
+	if d == null or me == null:
+		return
+	d.marchi(int(m.get("n", 0)), float(m.get("ms", 14000)))
+	var boom := int(m.get("boom", 0))
+	if s != null:
+		lotta.marchi(s, d, int(m.get("n", 0)), boom)
+	if boom > 0:
+		fx.esplosione_marchi(d, boom)
+		if s == me:
+			hud.numero(_sopra(d) + Vector3(0, 0.6, 0), "ESECUZIONE  ✦×%d" % boom, Color(1.0, 0.3, 0.4), 1.0 + 0.12 * boom)
+			_fermo_immagine = maxf(_fermo_immagine, 0.05 + 0.025 * boom)
+
+
+## Uno scatto: il server ha già messo chi scatta all'arrivo; la corsa fin lì la fa vedere Effetti.scatto.
+func _scatto(s: Entita, sk: Dictionary, m: Dictionary, aspetta: float) -> void:
+	if s != me:
+		s.bx = float(m.tx)
+		s.bz = float(m.tz)
+		s.x = s.bx
+		s.z = s.bz
+	fx.scatto(s, sk, m, aspetta)
+
+
+## Gli effetti e i suoni di una tecnica, quando il gesto è arrivato al punto giusto.
+func _regia_tecnica(sk: Dictionary, chi: int, su: int, m: Dictionary) -> void:
+	var s := _ent(chi)
+	if me == null or s == null:
+		return
+	fx.tecnica(sk, s, _ent(su), m)
+	lotta.tecnica(sk, s, _ent(su), m)
+
+
 func _su_fx(m: Dictionary) -> void:
 	var s := _ent(m.get("s"))
 	var d := _ent(m.get("d"))
 	match String(m.get("k", "")):
 		"hit":
-			if d == null:
-				return
-			var v := int(m.get("v", 0))
-			if int(m.get("miss", 0)) == 1:
-				hud.numero(d.testa(), "schivato", Color(0.8, 0.8, 0.8), 0.8)
-				return
-			var critico := int(m.get("c", 0)) == 1
-			var mio := s == me
-			var colore := Color(1.0, 0.95, 0.8) if mio else Color(0.85, 0.85, 0.85)
-			if d == me:
-				colore = Color(1.0, 0.35, 0.3)
-			elif critico:
-				colore = Color(1.0, 0.8, 0.25)
-			if int(m.get("dot", 0)) == 1:
-				colore = Color(0.75, 0.9, 0.45) if mio else Color(0.7, 0.7, 0.7)
-			if contatore != null and s != null and v > 0:
-				contatore.colpo(s, v, String(m.get("sk", "")))
-			if mio or d == me or v > 0:
-				hud.numero(d.testa(), str(v) + ("!" if critico else ""), colore, 1.35 if critico else (0.8 if int(m.get("dot", 0)) == 1 else 1.0))
-			if d == me and bersaglio == null and ostile(s):
-				bersaglio = s
-			if int(m.get("dot", 0)) != 1:
-				if mio:
-					Suoni.suona("critico" if critico else "colpo", -2.0 if critico else -6.0)
-				elif d == me:
-					Suoni.suona("subito", -5.0)
-				fx.colpo(d, critico)
-				if d.corpo != null and d != me:
-					d.corpo.colpito()
-				if s != null and s != me and String(m.get("sk", "")) == "auto" and s.corpo != null:
-					s.guarda(d)
-					s.corpo.attacca()
-				if mio and critico:
-					fx.scuoti(0.25)
+			if d != null:
+				_su_colpo(m, s, d)
 		"auto":
-			if s != null and s != me and s.corpo != null:
+			if s != null and s != me and s.corpo != null and not s.corpo.impegnato():
 				s.corpo.attacca()
 		"wave":
 			# un obelisco evoca un'ondata di nemici
 			if s != null and s.corpo != null and s.corpo.has_method("ondata"):
 				s.corpo.call("ondata")
+			if s != null:
+				creature.evoca(s)
+				_ondate.append({"quando": ora(), "chi": s})
 		"sk":
 			if s == null:
 				return
@@ -293,28 +694,33 @@ func _su_fx(m: Dictionary) -> void:
 				return
 			if d != null and d != s:
 				s.guarda(d)
+			var aspetta := 0.0
 			if s.corpo != null:
-				if String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"]:
-					s.corpo.attacca()
-				else:
-					s.corpo.lancia()
-			fx.tecnica(sk, s, d, m)
-			_suono_tecnica(sk, s == me)
+				aspetta = lotta.aspetta(String(sk.id), s)
+				if m.has("fx") and m.has("tx"):
+					_scatto(s, sk, m, aspetta)
+				if int(m.get("ally", 0)) != 1:             # chi riceve l'aura o lo scudo di un altro non fa il gesto
+					s.corpo.tecnica(String(sk.id), String(sk.get("fx", "")) in ["slash", "spin", "dash", "quake", "arrow", "rain"])
+			if aspetta > 0.02:
+				get_tree().create_timer(aspetta).timeout.connect(_regia_tecnica.bind(sk, s.id, int(m.get("d", 0)), m))
+			else:
+				_regia_tecnica(sk, s.id, int(m.get("d", 0)), m)
 			if s == me and sk.has("ruolo"):
 				ultima_tecnica = String(sk.id)
 			if s == me:
-				var forte: bool = String(sk.get("ruolo", "")) == "potente" or sk.get("sup", false)
-				if forte:
-					_fermo_immagine = 0.09 if not sk.get("sup", false) else 0.16
+				_fermo_su = String(sk.id) if String(sk.get("ruolo", "")) == "potente" else ""
+				if sk.get("sup", false):
+					get_tree().create_timer(aspetta + SuoniLotta.fine_suprema(sk)).timeout.connect(func() -> void: _fermo_immagine = 0.16)
 		"heal":
 			if d != null and int(m.get("v", 0)) > 0 and int(m.get("q", 0)) != 1:
-				hud.numero(d.testa(), "+" + str(int(m.v)), Color(0.4, 1.0, 0.5))
+				hud.numero(_sopra(d), "+" + str(int(m.v)), Color(0.4, 1.0, 0.5))
 				if d == me:
-					Suoni.suona("cura", -10.0)
+					lotta.cura()
 		"die":
 			if d != null and d.corpo != null:
-				d.corpo.muori()
 				d.morto = true
+				d.cadi()
+				regia.caduto(d)
 				if d == bersaglio:
 					get_tree().create_timer(0.8).timeout.connect(func() -> void:
 						if bersaglio == d:
@@ -323,7 +729,7 @@ func _su_fx(m: Dictionary) -> void:
 			if s != null:
 				fx.salita_livello(s)
 				if s == me:
-					Suoni.suona("livello")
+					Suoni.momento("momento_livello")
 		"stun":
 			if d != null:
 				d.afflizione("__stordito", float(m.get("ms", 1000)))
@@ -331,21 +737,24 @@ func _su_fx(m: Dictionary) -> void:
 		"marchi":
 			# Marchi dell'Ombra su un nemico: si vedono addosso a lui; `boom` = l'Esecuzione li ha fatti esplodere
 			if d != null:
-				var quanti := int(m.get("n", 0))
-				d.marchi(quanti, float(m.get("ms", 14000)))
 				if s == me:
-					if quanti > 0:
-						marchi_miei[d.id] = {"n": quanti, "resto": float(m.get("ms", 14000)) / 1000.0}
+					if int(m.get("n", 0)) > 0:
+						marchi_miei[d.id] = {"n": int(m.n), "resto": float(m.get("ms", 14000)) / 1000.0}
 					else:
 						marchi_miei.erase(d.id)
-				if int(m.get("boom", 0)) > 0:
-					fx.esplosione_marchi(d, int(m.boom))
-					if s == me:
-						hud.numero(d.testa() + Vector3(0, 0.6, 0), "ESECUZIONE  ✦×%d" % int(m.boom), Color(1.0, 0.3, 0.4), 1.0 + 0.12 * int(m.boom))
-						_fermo_immagine = maxf(_fermo_immagine, 0.05 + 0.025 * int(m.boom))
+				# il segno si posa (o scoppia) quando l'arma arriva: il server lo dice subito dopo il colpo che l'ha inciso
+				var fra := s.colpo_fra if s != null and Gesti.ora() - s.colpo_quando < 60 else 0.0
+				if fra > 0.02:
+					get_tree().create_timer(fra).timeout.connect(_marchi.bind(m))
+				else:
+					_marchi(m)
 		"risveglio":
 			if s != null:
-				fx.risveglio(s, String(m.get("a", "")), float(m.get("ms", 12000)))
+				lotta.risveglio(s, String(m.get("a", "")))
+				var chi := s.id
+				get_tree().create_timer(SuoniLotta.RISVEGLIO_FRA).timeout.connect(func() -> void:
+					if _ent(chi) != null:
+						fx.risveglio(_ent(chi), String(m.get("a", "")), float(m.get("ms", 12000))))
 		"aff":
 			# effetto messo su qualcuno (veleno, ferita, rallentamento, marchio...): si vede addosso a lui finché dura
 			if d != null:
@@ -355,66 +764,125 @@ func _su_fx(m: Dictionary) -> void:
 				hud.numero(me.testa() + Vector3(0, 0.4, 0), "Flusso spezzato", Color(0.75, 0.6, 0.95), 0.9)
 		"post":
 			if d != null:
-				hud.numero(d.testa() + Vector3(0, 0.5, 0), "SQUILIBRATO", Color(1.0, 0.85, 0.3), 1.5)
+				hud.numero(_sopra(d) + Vector3(0, 0.5, 0), "SQUILIBRATO", Color(1.0, 0.85, 0.3), 1.5)
 				fx.anello(d.global_position, Color(1.0, 0.85, 0.3), 4.0, 0.6, 0.2)
 				fx.scintille(d.petto(), Color(1.0, 0.85, 0.3), 30, 7.0, 0.6)
 				fx.scuoti(0.5)
-				Suoni.suona("squilibrio")
+				lotta.squilibrio(d)
 				_segna_effetto(d.id, "__squilibrato", float(m.get("ms", 4000)))
 		"cast":
 			if s != null and s != me and s.corpo != null:
-				s.corpo.lancia()
+				s.corpo.prepara_lancio(float(m.get("ms", 1000)))
+				lotta.raccoglie(s, float(m.get("ms", 1000)))
+		"castend":
+			if s != null and s != me and s.corpo != null:
+				s.corpo.smetti()
 		"mcast":
 			if s != null:
 				var ms := float(m.get("ms", 2000))
 				lanci_nemici[s.id] = {"nome": String(m.get("n", "Lancio")), "fine": ora() + ms, "durata": ms}
 				if s.corpo != null:
-					s.corpo.lancia()
+					s.corpo.carica_colpo(ms, float(m.get("r", 0)) > 0.0)
+					lotta.fischio_carica(s, ms / 1000.0)
+					var pietre := SegnoTerra.di(s.corpo)
+					if pietre != null:
+						pietre.carica(ms)
 				if float(m.get("r", 0)) > 0.0:
-					# lancio ad area: il cerchio a terra dice da dove togliersi (o chi interrompere)
-					fx.anello(s.global_position, Color(1.0, 0.25, 0.12), float(m.r), ms / 1000.0, 0.05, 1.0)
+					# lancio ad area: la terra che si apre dice da dove togliersi (o chi interrompere)
+					lanci_nemici[s.id]["avviso"] = AvvisoTerra.apri(fx, s.global_position, float(m.r), ms)
 				fx.bagliore(s.testa(), Color(1.0, 0.5, 0.2), 1.6, 0.4)
+				creature.lancio(s)
 		"mcastend":
 			if s != null:
+				var aperto: Variant = (lanci_nemici.get(s.id, {}) as Dictionary).get("avviso")
 				lanci_nemici.erase(s.id)
 				if int(m.get("int", 0)) == 1:
-					hud.numero(s.testa() + Vector3(0, 0.4, 0), "INTERROTTO", Color(0.5, 0.85, 1.0), 1.3)
+					if is_instance_valid(aperto):
+						(aperto as AvvisoTerra).smetti()
+					hud.numero(_sopra(s) + Vector3(0, 0.4, 0), "INTERROTTO", Color(0.5, 0.85, 1.0), 1.3)
 					fx.scintille(s.testa(), Color(0.5, 0.85, 1.0), 16, 5.0, 0.4)
-					Suoni.suona("squilibrio", -6.0, 1.3)
+					lotta.interrotto(s)
+					if s.corpo != null:
+						s.corpo.smetti()
+						var pietre := SegnoTerra.di(s.corpo)
+						if pietre != null:
+							pietre.smetti()
 		"slam":
-			fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(1.0, 0.25, 0.12), float(m.get("r", 5)), 0.6, 0.2, 1.0)
-			fx.scuoti(0.5)
-			if s != null and s.corpo != null:
+			var colpito := Dati.suolo(float(m.x), float(m.z))
+			var dentro := float(m.get("in", 0))
+			var largo := dentro if dentro > 0.0 else float(m.get("r", 5))
+			AvvisoTerra.colpo(fx, colpito, largo, dentro, m.has("trap"))
+			# la botta si sente da vicino: le trappole in fondo al corridoio non fanno tremare la visuale
+			var vicino := clampf(1.0 - (Vector2(colpito.x - me.x, colpito.z - me.z).length() - largo) / 24.0, 0.0, 1.0) if me != null else 1.0
+			fx.scuoti((0.28 if m.has("trap") else 0.5 + minf(largo, 14.0) * 0.012) * vicino)
+			if vicino > 0.0 and dentro <= 0.0:
+				fx.schianto_polvere(colpito, largo, m.has("trap"))
+			lotta.schianto(colpito, largo)
+			if s != null and s.corpo != null and s.corpo.batte_col_ferro() and s.corpo.impegnato():
+				_sassi_del_ferro(s, 1.0)                                       # l'arma lunga si è piantata a terra
+			if s != null and s.corpo != null and not s.corpo.impegnato():       # chi lo caricava sta già calando il colpo
 				s.corpo.attacca()
 		"warn":
-			if int(m.get("in", 0)) == 1:
-				# anello di un boss da cui NON uscire: il cerchio sicuro è verde, il resto della zona brucia
-				fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(0.35, 1.0, 0.45), float(m.get("r", 4)), float(m.get("ms", 2000)) / 1000.0, 0.1, 0.35)
-				fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(1.0, 0.2, 0.1), float(m.get("r", 4)) + 18.0, float(m.get("ms", 2000)) / 1000.0, 0.03, 0.0)
-			else:
-				fx.anello(Dati.suolo(float(m.x), float(m.z)), Color(1.0, 0.2, 0.1), float(m.get("r", 4)), float(m.get("ms", 2000)) / 1000.0, 0.06, 1.0)
+			# la terra si apre (avviso_terra.gd); `in` = l'anello di un boss da cui NON uscire: dentro i denti di giada si è al sicuro, fuori brucia tutto
+			var minaccia := Dati.suolo(float(m.x), float(m.z))
+			creature.avviso(minaccia, float(m.get("r", 4)), m.has("trap"))
+			AvvisoTerra.apri(fx, minaccia, float(m.get("r", 4)), float(m.get("ms", 2000)), AvvisoTerra.RIPARO if int(m.get("in", 0)) == 1 else AvvisoTerra.PERICOLO, m.has("trap"))
+			if m.has("trap") and cripta != null:      # la cosa che colpirà si muove davvero: il maglio cala, lo sfiato avvampa
+				cripta.scatta(String(m.trap), float(m.get("ms", 2000)) / 1000.0)
 		"hazard":
-			# pozza ardente (boss e braci della Prova): disco rosso che resta e fiammelle
+			# pozza ardente (boss e braci della Prova): crosta che arde, e fiamme finché dura
 			var pz := Dati.suolo(float(m.x), float(m.z))
-			fx.anello(pz, Color(1.0, 0.32, 0.08), float(m.get("r", 3)), float(m.get("ms", 6000)) / 1000.0, 0.12, 0.55)
-			fx.fiamme(pz, Color(1.0, 0.45, 0.12), 14, float(m.get("r", 3)) * 0.7, 1.4, 1.2)
+			AvvisoTerra.apri(fx, pz, float(m.get("r", 3)), float(m.get("ms", 6000)), AvvisoTerra.POZZA)
+			lotta.pozza(pz)
 		"tp":
 			if s != null:
 				fx.colonna(s.global_position, Color(0.55, 0.82, 1.0), 1.2, 12.0, 1.0)
+				creature.viaggio(s)
 		"aura":
 			# aura di classe accesa o spenta (a = id dell'effetto, vuoto = spenta)
 			if s != null:
 				s.info["au"] = String(m.get("a", ""))
 				if s.corpo != null:
 					s.corpo.metti_aura(String(m.get("a", "")))
-				if s == me:
-					Suoni.suona("aura", -6.0, 1.0 if String(m.get("a", "")) != "" else 0.7)
+				lotta.aura(s, String(m.get("a", "")))
+		"luogo":
+			# qualcosa è successo in un luogo (server/luoghi.js): un fuoco scelto, un braciere acceso, un'offerta, il custode
+			if s == null:
+				return
+			var p0 := s.global_position
+			var freddo := Color(0.3, 0.95, 0.8)
+			match String(m.get("a", "")):
+				"falo":
+					fx.bagliore(p0 + Vector3(0, 1.3, 0), Color(1.0, 0.6, 0.25), 3.2, 0.6)
+					fx.scintille(p0 + Vector3(0, 0.9, 0), Color(1.0, 0.7, 0.3), 28, 4.0, 1.1, 1.5, 0.16)
+					Suoni.qui("fiamma", p0, 2.0, 0.9)
+				"braciere":
+					fx.bagliore(p0 + Vector3(0, 1.7, 0), freddo, 2.6, 0.5)
+					fx.scintille(p0 + Vector3(0, 1.6, 0), freddo, 20, 3.5, 0.9, 1.0, 0.14)
+					Suoni.qui("fiamma", p0, 0.0, 1.15)
+					Suoni.qui("stelle", p0, -4.0, 0.85)
+				"offerta":
+					fx.colonna(p0, Color(1.0, 0.85, 0.5), 0.9, 6.0, 1.2)
+					fx.scintille(p0 + Vector3(0, 1.2, 0), Color(1.0, 0.9, 0.6), 24, 3.0, 1.2, 1.0, 0.12)
+					Suoni.qui("cura", p0, -2.0)
+				"desto":
+					fx.rune(p0, freddo, 6.0, 2.2)
+					fx.colonna(p0, freddo, 2.2, 11.0, 1.5)
+					fx.crepe(p0, freddo, 6.0, 2.6)
+					fx.lampo(p0 + Vector3(0, 3, 0), freddo, 7.0, 22.0, 0.6)
+					fx.polvere(p0, 4.0, 30)
+					Suoni.qui("terra", p0, 2.0, 0.8, 3)
+					Suoni.qui("tuono_colpo", p0, 0.0, 0.8, 3)
+				"pietra":
+					fx.polvere(p0, 3.0, 34)
+					fx.bagliore(p0 + Vector3(0, 2.0, 0), freddo, 3.0, 0.7)
+					Suoni.qui("roccia", p0, 2.0, 0.85, 3)
 		"proc":
 			if s == me:
 				var b: Dictionary = Dati.BUFFS.get(String(m.get("b", "")), {})
 				if b.has("name"):
 					hud.avvisa(String(b.name))
-					Suoni.suona("aura", -6.0, 1.4)
+					lotta.acceso()
 
 
 func _su_cd(m: Dictionary) -> void:
@@ -438,11 +906,16 @@ func _su_cast(m: Dictionary) -> void:
 		gcd_fine = ora() + g
 		gcd_durata = g
 	if me != null and me.corpo != null:
-		me.corpo.lancia()
+		me.corpo.prepara_lancio(ms)
+	if not sk.is_empty():                    # (montare in sella è un lancio senza tecnica)
+		lotta.raccoglie(me, ms)
 
 
-func _su_castend(_m: Dictionary) -> void:
+func _su_castend(m: Dictionary) -> void:
 	lancio = {}
+	if int(m.get("ok", 0)) != 1 and me != null and me.corpo != null:
+		me.corpo.smetti()
+	lotta.lancio_finito(int(m.get("ok", 0)) == 1)
 
 
 func _su_pos(m: Dictionary) -> void:
@@ -458,11 +931,23 @@ func _su_pos(m: Dictionary) -> void:
 		intento = {}
 
 
+## Il pannello «Prova tutto» porta davanti a qualcosa: la visuale ci si gira da sola, un poco dall'alto.
+func _su_guarda(m: Dictionary) -> void:
+	if me == null:
+		return
+	yaw = atan2(me.x - float(m.x), me.z - float(m.z))
+	me.r = yaw + PI
+	pitch = 0.2
+	distanza = maxf(distanza, float(m.get("d", 9.0)))
+
+
 func _su_dead(m: Dictionary) -> void:
 	morto_da = ora()
+	falo_morte = str(m.falo) if m.get("falo") != null else ""
 	coda = {}
 	intento = {}
-	Suoni.suona("morte")
+	creature.cado()
+	Suoni.momento("momento_caduta")
 	hud.riga_chat("Sei stato sconfitto da %s." % m.get("by", "?"), Color(1.0, 0.45, 0.4))
 
 
@@ -492,10 +977,10 @@ func _su_st(m: Dictionary) -> void:
 
 func _su_gain(m: Dictionary) -> void:
 	if m.has("exp") and me != null:
-		hud.numero(me.testa() + Vector3(0, 0.6, 0), "+%d esp" % int(m.exp), Color(0.75, 0.6, 1.0), 0.8)
+		hud.targhette.esperienza(me.testa() + Vector3(0, 0.6, 0), int(m.exp))
 	if m.has("tael"):
 		hud.riga_chat("Hai ottenuto %d tael." % int(m.tael), Color(1.0, 0.85, 0.4))
-		Suoni.suona("moneta", -8.0)
+		creature.monete()
 	if m.has("item"):
 		var rar: Dictionary = Dati.gioco.RARITIES[clampi(int(m.get("r", 0)), 0, 4)]
 		var testo := "Hai raccolto: %s" % m.item
@@ -508,7 +993,7 @@ func _su_gain(m: Dictionary) -> void:
 		var id_ogg := IconeOggetti.id_da_nome(String(m.item))
 		var rr := IconeOggetti.rarita(id_ogg, m) if id_ogg != "" else int(m.get("r", 0))
 		hud.riga_chat_oggetto(testo, IconeOggetti.colore_rarita(rr), id_ogg, rr, int(m.get("up", 0)))
-		Suoni.suona("raccolta", -6.0)
+		creature.raccolto(rr)
 
 
 ## Effetti che ho messo io su un bersaglio (il server li comunica con `dot`): servono per i riquadri e le targhette.
@@ -522,37 +1007,42 @@ func _segna_effetto(id: int, nome: String, ms: float) -> void:
 	effetti_bersagli[id][nome] = ora() + ms
 
 
-func _suono_tecnica(sk: Dictionary, mia: bool) -> void:
-	var vol := -4.0 if mia else -12.0
-	if sk.get("sup", false):
-		Suoni.suona("suprema", vol + 3.0)
-	match String(sk.get("fx", "")):
-		"spin", "slash", "dash": Suoni.suona("fendente", vol, 0.8 if String(sk.get("ruolo", "")) == "potente" else 1.0)
-		"lightning": Suoni.suona("fulmine", vol)
-		"quake": Suoni.suona("terra", vol)
-		"arrow", "rain": Suoni.suona("freccia", vol)
-		"bolt": Suoni.suona("magia", vol)
-		"heal", "shield": Suoni.suona("cura", vol)
-		_: Suoni.suona("aura", vol)
+## Entrando o uscendo da una Prova il server dimentica ciò che ci aveva mostrato (e non manda le rimozioni): le
+## entità viste fin lì si tolgono qui, quelle ancora in vista tornano con il prossimo aggiornamento.
+func _svuota_entita() -> void:
+	for id in ents:
+		var e: Entita = ents[id]
+		if is_instance_valid(e):
+			e.queue_free()
+	ents.clear()
+	lanci_nemici.clear()
+	bersaglio = null
 
 
 func _su_dg_start(m: Dictionary) -> void:
 	if cripta != null:
 		cripta.queue_free()
-	cripta = Cripta.crea(float(m.ox), float(m.oz), String(m.get("dg", "cripta")))
+	_svuota_entita()
+	# la pianta (variante della settimana, porte, braciere, scrigno) la decide il server: qui si disegna quella
+	cripta = Cripta.crea(float(m.ox), float(m.oz), String(m.get("dg", "cripta")), m.get("pianta", {}))
 	add_child(cripta)
+	Tenebra.arreda_prova(cripta)          # stile notturno: funghi luminosi lungo i muri
 	prova = {"kl": m.get("kl", 2), "affixes": m.get("affixes", [])}
-	bersaglio = null
 	intento = {}
+	_zona_amb = "-"                 # l'ambiente è quello di questa Prova
 
 
 func _su_dg(m: Dictionary) -> void:
 	prova = m
 	prova["ricevuto"] = ora()
+	if cripta != null:
+		cripta.aggiorna_stato(m.get("po", {}), String(m.get("rit", "")), int(m.get("tes", 0)) == 1)
+		cripta.compagni = m.get("chi", [])
 
 
 func _su_dg_end(_m: Dictionary) -> void:
 	prova = {}
+	_svuota_entita()
 	if cripta != null:
 		cripta.queue_free()
 		cripta = null
@@ -603,6 +1093,7 @@ func _ambiente(zona: String) -> void:
 	_zona_amb = zona
 	var dentro := zona == "cripta"
 	_dentro = dentro
+	Suoni.eco((cripta.id_prova if cripta != null else "cripta") if dentro else "")
 	var radice := get_tree().current_scene
 	var we: WorldEnvironment = radice.get_node_or_null("Ambiente")
 	var sole: DirectionalLight3D = radice.get_node_or_null("Sole")
@@ -628,17 +1119,35 @@ func _ambiente(zona: String) -> void:
 	if sole != null and _sole_base.is_empty():
 		_sole_base = {"colore": sole.light_color, "energia": sole.light_energy}
 	if dentro:
-		we.environment = _amb_cripta
+		# ogni Prova ha la sua aria (Cripta.ambiente): buio violaceo la tomba, rosso di brace la fucina
+		var idp := cripta.id_prova if cripta != null else "cripta"
+		if not _amb_prove.has(idp):
+			_amb_prove[idp] = Cripta.ambiente(idp)
+		we.environment = _amb_prove[idp]
 	elif zona != "":
 		we.environment = _ambiente_mappa(zona)
 	else:
 		we.environment = _amb_fuori
 	if sole != null:
-		sole.visible = not dentro
+		var aperta := dentro and cripta != null and Cripta.all_aperto(cripta.id_prova)      # il giardino: c'è la luna
+		sole.visible = not dentro or aperta
 		var tema: Dictionary = Mappe.definizioni().get(zona, {}).get("tema", {})
 		sole.light_color = Color(String(tema.sole)) if tema.has("sole") else _sole_base.colore
 		sole.light_energy = float(tema.luce) if tema.has("luce") else float(_sole_base.energia)
+		if aperta:
+			var luna := Cripta.luna(cripta.id_prova)
+			sole.light_color = luna[0]
+			sole.light_energy = luna[1]
 	mondo.visible = zona == ""
+	if tenebra != null:
+		tenebra.zona(zona, dentro, cripta.id_prova if (dentro and cripta != null) else "", we, _amb_fuori)
+
+
+## Lo stile grafico è cambiato dalle Impostazioni: si rifà l'ambiente della zona in cui si è.
+func cambia_stile() -> void:
+	var z := _zona_amb
+	_zona_amb = "?"
+	_ambiente(z)
 
 
 ## Ambiente di una mappa lontana: copia di quello della scena con cielo e nebbia del tema.
@@ -702,7 +1211,7 @@ func ostile_vicino(salta: Entita = null) -> Entita:
 	return meglio
 
 
-func prossimo_bersaglio() -> void:
+func prossimo_bersaglio(verso: int = 1) -> void:
 	var lista: Array = []
 	for e: Entita in ents.values():
 		if ostile(e) and Vector2(e.x - me.x, e.z - me.z).length() < 30.0:
@@ -711,7 +1220,8 @@ func prossimo_bersaglio() -> void:
 		return
 	lista.sort_custom(func(a: Entita, b: Entita) -> bool: return Vector2(a.x - me.x, a.z - me.z).length() < Vector2(b.x - me.x, b.z - me.z).length())
 	var i := lista.find(bersaglio)
-	bersaglio = lista[(i + 1) % lista.size()]
+	# verso -1 = bersaglio precedente (dal più lontano se non ce n'è uno scelto)
+	bersaglio = lista[posmod(i + verso, lista.size())] if i >= 0 or verso > 0 else lista[lista.size() - 1]
 
 
 func portata(sk: Dictionary) -> float:
@@ -725,12 +1235,12 @@ func livello_tecnica(sid: String) -> int:
 	return int(io.get("sk", {}).get(sid, 0))
 
 
-## Barra rapida in uso: in sella ci sono le tecniche a cavallo.
+## Barra rapida in uso: in sella ci sono le quattro tecniche a cavallo della propria classe.
 func barra() -> Array:
 	if int(io.get("mounted", 0)) != 1:
 		return io.get("qb", [])
 	var b: Array = []
-	for sid in Dati.gioco.MOUNT_SKILLS:
+	for sid in TecnicheDestriero.della_classe(classe):
 		b.append({"k": "s", "id": sid})
 	return b
 
@@ -768,11 +1278,15 @@ func usa_tecnica(sid: String) -> void:
 	# coda: se la tecnica sarà pronta fra meno di mezzo secondo, parte da sola appena può
 	var adesso := ora()
 	var libera := 0.0
+	var lanciando := false
 	if not sk.get("offgcd", false):
 		libera = maxf(gcd_fine, float(lancio.get("fine", 0.0)))
+		lanciando = not lancio.is_empty()
 	if ricariche.has(sid):
 		libera = maxf(libera, float(ricariche[sid].fine))
-	if libera > adesso + 30.0:
+	# (durante un lancio si aspetta che il server lo dica finito, `castend`: mandata anche un istante prima la rifiuta, e chi ha premuto una
+	# volta sola la perde)
+	if libera > adesso + 30.0 or lanciando:
 		if libera - adesso < 500.0:
 			coda = {"sid": sid, "quando": libera - 100.0}
 		elif ricariche.has(sid) and float(ricariche[sid].fine) > adesso + 500.0:
@@ -794,9 +1308,13 @@ func usa_tecnica(sid: String) -> void:
 			return
 		me.guarda(bersaglio)
 		id_b = bersaglio.id
-		intento = {"tipo": "attacco", "id": bersaglio.id}
+		# le tecniche a cavallo a distanza (o che attraversano il bersaglio) si lanciano galoppando: non ci si butta in mischia
+		if not (sk.get("mount", false) and (not sk.get("dash", false) or sk.has("oltre"))):
+			intento = {"tipo": "attacco", "id": bersaglio.id}
 	elif bersaglio != null:
 		id_b = bersaglio.id
+	if float(sk.get("cast", 0.0)) > 0.0:        # fino alla risposta del server niente attacco normale: durante un lancio lo rifiuta, e il giro andrebbe perso
+		prossimo_attacco = maxf(prossimo_attacco, adesso + 250.0)
 	if tipo == "blink":
 		# Passo di Luce: nella direzione in cui guarda il personaggio (quella in cui corre, se si muove)
 		Rete.manda({"t": "skill", "s": sid, "id": id_b, "r": snappedf(me.r, 0.01)})
@@ -816,60 +1334,75 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed:
 			distanza = minf(32.0, distanza + 1.2)
 		elif ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+			autocorsa = false
 			_clic(ev.position)
+		elif ev.pressed and not hud.chat_attiva():
+			_azione(Tasti.azione_evento(ev))      # tasto centrale e tasti laterali
 	elif ev is InputEventMouseMotion and _trascina:
 		yaw -= ev.relative.x * 0.006 * Impostazioni.sensibilita
 		pitch = clampf(pitch + ev.relative.y * 0.005 * Impostazioni.sensibilita, 0.08, 1.35)
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
 		if hud.chat_attiva():
 			return
-		var k: int = ev.physical_keycode
-		# i tasti sono quelli scelti dal giocatore (tasti.gd); Esc, F1 e F11 restano fissi
-		var az := Tasti.azione_di(k)
-		if az.begins_with("barra_"):
-			usa_tasto(int(az.substr(6)) - 1)
-		elif az == "bersaglio":
-			prossimo_bersaglio()
-		elif az == "suprema":
-			usa_suprema()
-		elif az == "chat" or k == KEY_KP_ENTER:
-			hud.apri_chat()
-			get_viewport().set_input_as_handled()
-		elif k == KEY_ESCAPE:
-			if not hud.finestre.chiudi_tutto():
-				if bersaglio != null or not intento.is_empty():
+		# i comandi sono quelli scelti dal giocatore (tasti.gd); solo Esc resta fisso
+		if ev.physical_keycode == KEY_ESCAPE:
+			if not Finestra.chiudi_ultima():
+				if bersaglio != null or not intento.is_empty() or autocorsa:
 					bersaglio = null
 					intento = {}
+					autocorsa = false
 				else:
 					hud.finestre.apri_chiudi("menu")
-		elif az == "aiuto" or k == KEY_F1:
-			hud.finestre.apri_chiudi("aiuto")
-		elif az == "impostazioni":
-			hud.finestre.apri_chiudi("impostazioni")
-		elif k == KEY_F11:
+			return
+		_azione(Tasti.azione_evento(ev))
+
+
+## Esegue un'azione dei tasti (da tastiera o dai tasti centrale e laterali del mouse).
+func _azione(az: String) -> void:
+	if az.is_empty():
+		return
+	if az.begins_with("barra_"):
+		usa_tasto(int(az.substr(6)) - 1)
+		return
+	match az:
+		"bersaglio": prossimo_bersaglio()
+		"bersaglio_prec": prossimo_bersaglio(-1)
+		"attacca":
+			if bersaglio == null or not ostile(bersaglio):
+				prossimo_bersaglio()
+			if bersaglio != null and ostile(bersaglio):
+				intento = {"tipo": "attacco", "id": bersaglio.id}
+				autocorsa = false
+		"suprema": usa_suprema()
+		"autocorsa":
+			autocorsa = not autocorsa
+			if autocorsa:
+				intento = {}
+			hud.avvisa("Corsa automatica" if autocorsa else "Corsa automatica: ferma")
+		"chat":
+			hud.apri_chat()
+			get_viewport().set_input_as_handled()
+		"aiuto": hud.finestre.apri_chiudi("aiuto")
+		"prova_tutto":
+			if gm:
+				hud.finestre.apri_chiudi("provatutto")
+			else:
+				hud.avvisa("Il pannello «Prova tutto» è solo per chi fa il Game Master")
+		"impostazioni": hud.finestre.apri_chiudi("impostazioni")
+		"schermo_intero":
 			Impostazioni.schermo_intero = not Impostazioni.schermo_intero
 			Impostazioni.applica()
 			Impostazioni.salva()
-		elif az == "mappa":
-			mappa.apri_chiudi()
-		elif az == "inventario":
-			hud.finestre.apri_chiudi("inventario")
-		elif az == "personaggio":
-			hud.finestre.apri_chiudi("personaggio")
-		elif az == "abilita":
-			hud.finestre.apri_chiudi("abilita")
-		elif az == "diario":
-			missioni.apri_chiudi()
-		elif k == KEY_J:
-			altolivello.apri_imprese()
-		elif az == "contatore":
-			contatore.apri_chiudi()
-		elif az == "amici":
-			sociale.apri_chiudi("amici")
-		elif az == "cavalcatura":
-			Rete.manda({"t": "mount"})
-		elif az == "interagisci":
-			_raccogli()
+		"mappa": mappa.apri_chiudi()
+		"inventario": hud.finestre.apri_chiudi("inventario")
+		"personaggio": hud.finestre.apri_chiudi("personaggio")
+		"abilita": hud.finestre.apri_chiudi("abilita")
+		"diario": missioni.apri_chiudi()
+		"imprese": altolivello.apri_imprese()
+		"contatore": contatore.apri_chiudi()
+		"amici": sociale.apri_chiudi("amici")
+		"cavalcatura": Rete.manda({"t": "mount"})
+		"interagisci": _raccogli()
 
 
 func _clic(p: Vector2) -> void:
@@ -881,6 +1414,8 @@ func _clic(p: Vector2) -> void:
 		if cam.is_position_behind(c):
 			continue
 		var d := cam.unproject_position(c).distance_to(p)
+		if e.oggetto != null and e.oggetto.appesa():
+			d = minf(d, cam.unproject_position(e.global_position + Vector3(0, e.oggetto.cartello() + 0.16, 0)).distance_to(p) + 12.0)      # vale anche la lanterna
 		if d < md:
 			md = d
 			meglio = e
@@ -963,7 +1498,7 @@ func _segui_intento(t: float) -> Vector2:
 		if t >= prossimo_attacco:
 			Rete.manda({"t": "atk", "id": e.id})
 			prossimo_attacco = t + float(io.get("aspd", 1000))
-			me.corpo.attacca()
+			_colpisci()
 		return Vector2.ZERO
 	if intento.tipo == "tecnica":
 		var sk: Dictionary = Dati.SKILLS.get(String(intento.sid), {})
@@ -973,6 +1508,12 @@ func _segui_intento(t: float) -> Vector2:
 		intento = {"tipo": "attacco", "id": e.id}
 		usa_tecnica(sid)
 	return Vector2.ZERO
+
+
+func _colpisci() -> void:
+	me.corpo.ritmo = float(io.get("aspd", 1000)) / 1000.0
+	if not me.corpo.impegnato():           # durante il gesto di una tecnica il colpo arriva insieme al suo (_su_colpo)
+		lotta.gesto(me, me.corpo.attacca())
 
 
 ## Attacco automatico che non si spegne camminando: se si è già ingaggiato il bersaglio e lo si ha a portata,
@@ -987,7 +1528,7 @@ func _attacco_in_movimento(t: float) -> void:
 		return
 	Rete.manda({"t": "atk", "id": bersaglio.id})
 	prossimo_attacco = t + float(io.get("aspd", 1000))
-	me.corpo.attacca()
+	_colpisci()
 
 
 func _process(dt: float) -> void:
@@ -1001,11 +1542,6 @@ func _process(dt: float) -> void:
 		var in_coda := String(coda.sid)
 		coda = {}
 		usa_tecnica(in_coda)
-	if me.velocita > 3.0 and not me.morto:
-		_passo_t -= dt
-		if _passo_t <= 0.0:
-			_passo_t = 0.31 if me.sella == 0 else 0.22
-			Suoni.suona("passo", -16.0 if me.sella == 0 else -11.0, 1.0 if me.sella == 0 else 0.7)
 	var dir := Vector2.ZERO
 	var bloccato := int(io.get("dead", 0)) == 1 or stordito_fino > t
 	if not bloccato:
@@ -1014,10 +1550,15 @@ func _process(dt: float) -> void:
 		if not hud.chat_attiva():
 			avanti = float(Tasti.premuto("avanti")) - float(Tasti.premuto("indietro"))
 			lato = float(Tasti.premuto("destra")) - float(Tasti.premuto("sinistra"))
+			# corsa automatica: si va avanti da soli finché non si preme avanti o indietro (o Esc, o un clic)
+			if avanti != 0.0:
+				autocorsa = false
 			if Tasti.premuto("ruota_sx"):
 				yaw += dt * 2.2
 			if Tasti.premuto("ruota_dx"):
 				yaw -= dt * 2.2
+		if autocorsa:
+			avanti = 1.0
 		if avanti != 0.0 or lato != 0.0:
 			intento = {}
 			dir = Vector2(-sin(yaw) * avanti + cos(yaw) * lato, -cos(yaw) * avanti - sin(yaw) * lato).normalized()
@@ -1040,20 +1581,11 @@ func _process(dt: float) -> void:
 			nx = lim.x
 			nz = lim.y
 		elif me.x > float(Dati.costanti.DUNGEON_X):
-			# nella cripta si cammina solo in stanze e corridoi, scivolando lungo i muri
-			if cripta != null and not cripta.calpestabile(me.x, me.z):
-				# finito dentro un muro (scatto, spinta, ritardo di rete): si esce verso il punto libero più vicino
-				var libero := cripta.piu_vicino(me.x, me.z)
-				nx = libero.x
-				nz = libero.y
-			elif cripta != null and not cripta.calpestabile(nx, nz):
-				if cripta.calpestabile(nx, me.z):
-					nz = me.z
-				elif cripta.calpestabile(me.x, nz):
-					nx = me.x
-				else:
-					nx = me.x
-					nz = me.z
+			# nelle Prove si cammina solo in stanze e corridoi aperti, scivolando lungo i muri e attorno agli ostacoli
+			if cripta != null:
+				var q := cripta.passo(Vector2(me.x, me.z), Vector2(nx, nz))
+				nx = q.x
+				nz = q.y
 		else:
 			var u := Dati.risolvi_urti(nx, nz, 0.5)
 			var lim := float(Dati.costanti.PLAY_LIMIT)
@@ -1071,16 +1603,13 @@ func _process(dt: float) -> void:
 			inviata = Vector3(me.x, me.r, me.z)
 		ultimo_invio = t
 	_aggiorna_zona()
-	_aggiorna_alberi(dt)
 	_visuale(dt)
 	if bersaglio != null and is_instance_valid(bersaglio):
-		anello_bersaglio.visible = true
-		anello_bersaglio.position = bersaglio.global_position + Vector3(0, 0.12, 0)
-		var s := bersaglio.raggio * 1.8 + 0.4
-		anello_bersaglio.scale = Vector3(s, 0.15, s)
+		var fin_la := Vector2(bersaglio.x - me.x, bersaglio.z - me.z).length() - bersaglio.raggio
+		segno_bersaglio.segui(bersaglio, ostile(bersaglio), fin_la <= float(io.get("range", 2.5)), dt)
 	else:
 		bersaglio = null
-		anello_bersaglio.visible = false
+		segno_bersaglio.segui(null, false, false, dt)
 
 
 ## Quanto può arretrare la visuale prima di entrare in un edificio (gli ostacoli a scatola del villaggio, alti ~8 m).
@@ -1091,7 +1620,7 @@ func _distanza_libera(centro: Vector3) -> float:
 	while t < distanza:
 		var q := centro + dir * t
 		if q.y < base + 8.5:
-			for o in Dati.gioco.ostacoli:
+			for o: Dictionary in Dati.ostacoli_vicini(q.x, q.z):
 				if o.t != "box" or float(o.hd) < 2.0:
 					continue
 				var dx: float = q.x - o.x
@@ -1102,31 +1631,13 @@ func _distanza_libera(centro: Vector3) -> float:
 				var lz: float = dx * o.sin + dz * o.cos
 				if absf(lx) < o.hw + 1.6 and absf(lz) < o.hd + 1.6:
 					return maxf(2.5, t - 0.6)
-		# chiome degli alberi vicini: sfere a circa 4,5 m da terra
-		for a in _alberi_vicini:
-			var c := Vector3(a[0], float(a[1]) + 4.6 * float(a[3]), a[2])
-			if q.distance_squared_to(c) < pow(2.9 * float(a[3]), 2.0):
-				return maxf(3.0, t - 0.8)
 		t += 0.5
 	return distanza
 
 
-## Ogni mezzo secondo si aggiorna l'elenco degli alberi abbastanza vicini da poter coprire la visuale.
-func _aggiorna_alberi(dt: float) -> void:
-	_alberi_t -= dt
-	if _alberi_t > 0.0:
-		return
-	_alberi_t = 0.5
-	_alberi_vicini.clear()
-	var veg: Dictionary = Dati.gioco.vegetazione
-	for specie in ["ciliegio", "acero", "pino"]:
-		for a in veg.get(specie, []):
-			if absf(float(a[0]) - me.x) < 34.0 and absf(float(a[2]) - me.z) < 34.0:
-				_alberi_vicini.append(a)
-
-
 func _visuale(_dt: float) -> void:
-	var centro := Vector3(me.x, Dati.altezza(me.x, me.z) + 1.7 + (1.0 if me.sella > 0 else 0.0), me.z)
+	var qui := me.dove(true)
+	var centro := Vector3(qui.x, Dati.altezza(qui.x, qui.y) + 1.7 + (1.0 if me.sella > 0 else 0.0), qui.y)
 	var libera := _distanza_libera(centro)
 	if _dentro:
 		# nella cripta la visuale non esce dai muri: si accorcia finché resta in una stanza
@@ -1135,7 +1646,7 @@ func _visuale(_dt: float) -> void:
 		var t := 1.0
 		while t < distanza and cripta != null:
 			var q := centro + d * t
-			if not cripta.calpestabile(q.x, q.z, -0.2):
+			if not cripta.visuale_libera(q.x, q.z):
 				libera = maxf(3.5, t - 0.3)
 				break
 			t += 0.5
@@ -1150,3 +1661,11 @@ func _visuale(_dt: float) -> void:
 		p += Vector3(randf_range(-f, f), randf_range(-f, f), randf_range(-f, f))
 	cam.position = p
 	cam.look_at(centro)
+	if occhio_libero.size() == 2:          # prove e foto (copione `occhio`): la visuale sta dove le si dice
+		cam.position = occhio_libero[0]
+		cam.look_at(occhio_libero[1])
+	Suoni.ascolta(centro if occhio_libero.size() != 2 else cam.position, cam.global_basis)
+	# pilastri, alberi e legni che capitano in mezzo si aprono attorno a chi gioca (shader/traspare.gdshaderinc)
+	Tenebra.chi = Vector3(centro.x, centro.y - 0.6, centro.z)
+	RenderingServer.global_shader_parameter_set("chi_gioca", Vector4(centro.x, centro.y - 0.6, centro.z, 0.0 if occhio_libero.size() == 2 else 2.3))
+	RenderingServer.global_shader_parameter_set("da_dove", cam.position)

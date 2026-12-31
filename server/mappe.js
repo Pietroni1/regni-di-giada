@@ -2,8 +2,9 @@
 // a server/world.js). Definizioni, terreno e confini sono in shared/mappe.js.
 import { NPC_ROLES } from '../shared/data.js';
 import { KINGDOMS, villageSpawn, mulberry32 } from '../shared/world.js';
-import { MAPPE, MAPPE_IDS, mappaAt, limitaMappa, arrivoMappa, portaArena, zonaSicuraMappa } from '../shared/mappe.js';
+import { MAPPE, MAPPE_IDS, mappaAt, limitaMappa, arrivoMappa, portaArena, zonaSicuraMappa, occupatoMappa } from '../shared/mappe.js';
 import { BOSS_MONDO } from '../shared/altolivello.js';
+import { oa } from './world.js';
 
 const RINASCITA_ARENA_MS = 5000;   // nell'arena si rinasce da soli dopo 5 secondi
 const CLASSIFICA_RIGHE = 10;
@@ -37,6 +38,7 @@ const metodi = {
           const a = rng() * Math.PI * 2, d = dmin + rng() * (dmax - dmin);
           const lx = m.arrivo.x + Math.sin(a) * d, lz = m.arrivo.z + Math.cos(a) * d;
           if (Math.hypot(lx, lz) > m.raggio - 14 || !libero(lx, lz, nmax >= 8 ? 26 : 17)) continue;
+          if (occupatoMappa(id, lx, lz, nmax >= 8 ? 11 : 7)) continue;   // non dentro i muri della città (il branco si sparpaglia di 6-10 m)
           presi.push([lx, lz]);
           const n = nmin + Math.floor(rng() * (nmax - nmin + 1));
           this.addSpawner(tipo, m.cx + lx, m.cz + lz, n, nmax >= 8 ? 10 : 6);
@@ -128,7 +130,7 @@ const metodi = {
     }
     this.puntiArena(ka ? killer : null, vittima, ka ? ka.s : 0, serieSpezzata);   // stagione e onore (server/altolivello.js)
     const nome = (q) => `${q.name} (${KINGDOMS[q.kingdom] ? KINGDOMS[q.kingdom].short : '?'})`;
-    let testo = ka ? `${nome(killer)} ha abbattuto ${nome(vittima)}` : `${nome(vittima)} è caduto`;
+    let testo = ka ? `${nome(killer)} ha abbattuto ${nome(vittima)}` : `${nome(vittima)} è cadut${oa(vittima)}`;
     if (ka && ka.s >= 3) testo += ` — ${ka.s} di fila!`;
     if (serieSpezzata >= 3) testo += ` (serie di ${serieSpezzata} spezzata)`;
     const msg = { t: 'arena_k', a: ka ? killer.name : '', akd: ka ? killer.kingdom : '', v: vittima.name, vkd: vittima.kingdom, s: ka ? ka.s : 0, m: testo };
@@ -175,7 +177,7 @@ const metodi = {
       if (!mappaAt(p.x, p.z)) return this.err(p, 'Sei già nelle terre dei regni');
       const s = villageSpawn(p.kingdom);
       this.viaggia(p, s.x, s.z);
-      return this.send(p, { t: 'notice', m: `Sei tornato a ${KINGDOMS[p.kingdom].villageName}.` });
+      return this.send(p, { t: 'notice', m: `Di nuovo a ${KINGDOMS[p.kingdom].villageName}.` });
     }
     if (msg.a !== 'vai') return;
     const id = String(msg.m || '');
@@ -190,7 +192,7 @@ const metodi = {
     this.viaggia(p, a.x, a.z);
     const fascia = m.liv ? ` (livelli ${m.liv[0]}-${m.liv[1]})` : '';
     this.send(p, { t: 'notice', m: `${m.nome}${fascia}` });
-    if (m.tipo === 'caccia') this.sys(p, `Sei arrivato a ${m.nome}. Lo spiazzo dell'arrivo è sicuro; per tornare parla con ${NPC_ROLES.guida.name}.`);
+    if (m.tipo === 'caccia') this.sys(p, `Sei arrivat${oa(p)} a ${m.nome}. Lo spiazzo dell'arrivo è sicuro; per tornare parla con ${NPC_ROLES.guida.name}.`);
   },
 
   // Spostamento lontano: annulla lanci e salite in sella, colonna di luce alla partenza e all'arrivo.

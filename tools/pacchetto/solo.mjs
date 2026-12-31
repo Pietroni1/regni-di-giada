@@ -74,8 +74,9 @@ copiaCartella(path.join(ROOT, 'node_modules', 'ws'), path.join(SRV, 'node_module
 fs.writeFileSync(path.join(SRV, 'package.json'), JSON.stringify({ name: 'regni-di-giada-solo', private: true, type: 'module' }, null, 2) + '\n');
 // chi gioca da solo è un giocatore normale; con --gm il suo account interno ha i comandi del Game Master
 fs.writeFileSync(path.join(SRV, 'server', 'config.json'), JSON.stringify({
-  port: 31717, rates: { exp: 1, drop: 1, tael: 1 }, gmAccounts: arg('gm') ? ['giocatore'] : [],
-  pvp: true, pvpMinLevel: 10, maxCharsPerAccount: 4, saveIntervalSec: 30,
+  port: 31717, rates: { exp: 1, drop: 1, tael: 1 }, gmAccounts: arg('gm') ? ['giocatore', 'giocatore2', 'giocatore3'] : [],
+  pvp: true, pvpMinLevel: 10, maxCharsPerAccount: arg('gm') ? 12 : 4, saveIntervalSec: 30,
+  ...(arg('gm') ? { personaggiPronti: true } : {}),   // la copia da provare ha già un personaggio cresciuto per classe (server/provatutto.js)
 }, null, 2) + '\n');
 
 const node = typeof arg('node') === 'string' ? path.resolve(arg('node')) : (piattaforma === 'windows' ? nodeWindows() : process.execPath);
@@ -101,7 +102,23 @@ fs.writeFileSync(path.join(DEST, 'LEGGIMI.txt'), [
   'questa cartella con una versione nuova.',
   '',
   'In gioco il tasto H apre l\'aiuto.',
-  ...(arg('gm') ? ['Sei Game Master: i comandi da scrivere in chat sono in COMANDI_GM.txt.'] : []),
+  ...(arg('gm') ? [
+    '',
+    'QUESTA È LA COPIA PER PROVARE TUTTO',
+    '',
+    '• Trovi quattro personaggi già cresciuti, uno per classe: livello 60, tutte le tecniche, il destriero e la borsa piena.',
+    '  Puoi crearne altri (fino a dodici) per provare la creazione e i primi livelli.',
+    '• In gioco premi G: si apre «Prova tutto». Da lì vai in ogni luogo, davanti a ogni boss, dentro ogni Prova,',
+    '  cambi ora e tempo, fai cadere il bottino, sali di livello. Tutto con un clic.',
+    '• «Non posso cadere», nel pannello, serve a guardare con calma i boss, che sono pensati per un gruppo.',
+    '• Gruppo, scambi, duelli: apri il gioco una seconda volta senza chiudere la prima finestra e premi «Gioca».',
+    '  Entri come un altro giocatore, coi suoi personaggi.',
+    '• Se va piano: tasto O, impostazioni, qualità più bassa. Se qualcosa non va, il diario del mondo è nella cartella',
+    '  dei salvataggi (server.log): con due righe su che cosa stavi facendo basta a capire che cosa è successo.',
+    '',
+    'Tutti i comandi, per chi preferisce scriverli in chat, sono in COMANDI_GM.txt.',
+    '',
+  ] : []),
   'Per giocare con gli amici: «Gioca in rete con gli amici…» e l\'indirizzo di chi ospita.',
   '',
 ].join('\r\n'));

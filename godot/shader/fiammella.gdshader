@@ -6,10 +6,12 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform vec3 colore : source_color = vec3(1.0, 0.55, 0.15);
 uniform float forza = 1.4;
+uniform float ritta = 0.0;          // 1: la fiamma sale dritta anche se chi la porta si china
 
 void vertex() {
 	// sempre di fronte alla visuale (attorno all'asse verticale del nodo)
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], MODEL_MATRIX[1], vec4(normalize(cross(INV_VIEW_MATRIX[0].xyz, MODEL_MATRIX[1].xyz)), 0.0), MODEL_MATRIX[3]);
+	vec4 su = mix(MODEL_MATRIX[1], vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0), ritta);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], su, vec4(normalize(cross(INV_VIEW_MATRIX[0].xyz, su.xyz)), 0.0), MODEL_MATRIX[3]);
 }
 
 void fragment() {

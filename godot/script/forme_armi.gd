@@ -9,6 +9,7 @@ const ACCENDI := "accendi"
 
 static var _mats: Dictionary = {}
 static var _mesh: Dictionary = {}
+static var _fuse: Dictionary = {}          # le armi già forgiate: vedi `_forgia`
 
 
 # ------------------------------------------------------------------ materiali
@@ -50,6 +51,38 @@ static func luce(c: Color, en := 1.5) -> StandardMaterial3D:
 	m.emission = c
 	m.emission_energy_multiplier = en
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mats[k] = m
+	return m
+
+
+## L'acciaio (e il legno) delle armi: shader/arma.gdshader. Dal grado 3 l'arma di notte si desta: per ogni tipo, il disegno
+## che si accende, il colore che prende il metallo al buio e la luce dei segni.
+const NOTTE := {
+	"spada": [1, Color(0.055, 0.085, 0.2), Color(0.42, 0.72, 1.0)],
+	"pugnale": [2, Color(0.10, 0.035, 0.13), Color(1.0, 0.24, 0.42)],
+	"arco": [3, Color(0.05, 0.10, 0.17), Color(0.55, 0.95, 0.86)],
+	"pugni": [4, Color(0.12, 0.05, 0.035), Color(1.0, 0.46, 0.10)],
+	"bastone": [5, Color(0.06, 0.05, 0.19), Color(1.0, 0.80, 0.42)],
+}
+
+## parte: 0 metallo, 1 lama, 2 asta (un `tubo`). tratto: da dove a dove corrono i segni (metri); largo: larghezza della lama.
+static func mat_arma(tipo: String, g: int, parte: int, colore: Color, ruvido := 0.3, tratto := Vector2(0.1, 1.0), largo := 0.12) -> ShaderMaterial:
+	var k := "w%s%d%d%s%s%s%s" % [tipo, g, parte, colore.to_html(), ruvido, tratto, largo]
+	if _mats.has(k):
+		return _mats[k]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shader/arma.gdshader")
+	var n: Array = NOTTE[tipo]
+	m.set_shader_parameter("tinta", colore)
+	m.set_shader_parameter("ruvido", ruvido)
+	m.set_shader_parameter("metallo", 0.0 if parte == 2 else 0.5)
+	m.set_shader_parameter("parte", parte)
+	m.set_shader_parameter("motivo", n[0])
+	m.set_shader_parameter("segni", 0.0 if g < 3 else (0.7 if g == 3 else 1.0))
+	m.set_shader_parameter("scuro", n[1])
+	m.set_shader_parameter("lume", n[2])
+	m.set_shader_parameter("tratto", tratto)
+	m.set_shader_parameter("largo", largo)
 	_mats[k] = m
 	return m
 
@@ -119,13 +152,15 @@ static func lama(st: Array, m: Material, gen: Node3D) -> MeshInstance3D:
 		var xb := lerpf(xl, xr, 0.64)
 		anelli.append([Vector3(xl, y, 0), Vector3(xa, y, h), Vector3(xb, y, h), Vector3(xr, y, 0), Vector3(xb, y, -h), Vector3(xa, y, -h)])
 	var col := [Color(1, 1, 1), Color(0.8, 0.8, 0.82), Color(0.8, 0.8, 0.82), Color(0.62, 0.62, 0.66), Color(0.8, 0.8, 0.82), Color(0.8, 0.8, 0.82)]
+	var qua := [0.0, 0.36, 0.64, 1.0, 0.64, 0.36]               # a che punto della larghezza (per arma.gdshader), con i metri in y
 	for k in range(anelli.size() - 1):
 		var r0: Array = anelli[k]
 		var r1: Array = anelli[k + 1]
 		for j in range(6):
 			var j2 := (j + 1) % 6
-			for v in [[r0[j], col[j]], [r0[j2], col[j2]], [r1[j2], col[j2]], [r0[j], col[j]], [r1[j2], col[j2]], [r1[j], col[j]]]:
-				s.set_color(v[1])
+			for v in [[r0[j], j], [r0[j2], j2], [r1[j2], j2], [r0[j], j], [r1[j2], j2], [r1[j], j]]:
+				s.set_color(col[v[1]])
+				s.set_uv(Vector2(qua[v[1]], (v[0] as Vector3).y))
 				s.add_vertex(v[0])
 	s.generate_normals()
 	var mi := _mi(s.commit(), m, gen)
@@ -204,6 +239,9 @@ static func tubo(pt: Array, rag: Array, m: Material, gen: Node3D, lati := 7, pos
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var anelli: Array = []
 	var nor: Array = []
+	var metri := PackedFloat32Array([0.0])          # lunghezza fino a ogni punto (UV.y; UV.x = giro)
+	for i in range(1, n):
+		metri.append(metri[i - 1] + (pt[i] as Vector3).distance_to(pt[i - 1]))
 	var prec := Vector3.ZERO
 	for i in range(n):
 		var a: Vector3 = pt[maxi(i - 1, 0)]
@@ -227,11 +265,13 @@ static func tubo(pt: Array, rag: Array, m: Material, gen: Node3D, lati := 7, pos
 		nor.append(rn)
 	for i in range(n - 1):
 		for j in range(lati):
-			var j2 := (j + 1) % lati
-			var q := [[i, j], [i, j2], [i + 1, j2], [i, j], [i + 1, j2], [i + 1, j]]
+			# in senso orario visto da fuori (è il dritto per Godot: al rovescio la luce arriva dal lato sbagliato)
+			var q := [[i, j], [i + 1, j + 1], [i, j + 1], [i, j], [i + 1, j], [i + 1, j + 1]]
 			for e in q:
-				s.set_normal(nor[e[0]][e[1]])
-				s.add_vertex(anelli[e[0]][e[1]])
+				s.set_normal(nor[e[0]][e[1] % lati])
+				s.set_uv(Vector2(float(e[1]) / lati, metri[e[0]]))
+				s.set_uv2(Vector2(TAU * float(rag[e[0]]), 0.0))
+				s.add_vertex(anelli[e[0]][e[1] % lati])
 	for capo in [0, n - 1]:
 		if float(rag[capo]) < 0.003:
 			continue
@@ -242,7 +282,7 @@ static func tubo(pt: Array, rag: Array, m: Material, gen: Node3D, lati := 7, pos
 			var j2 := (j + 1) % lati
 			s.set_normal(tt)
 			s.add_vertex(cen)
-			if capo == 0:
+			if capo != 0:
 				s.set_normal(tt)
 				s.add_vertex(anelli[capo][j2])
 				s.set_normal(tt)
@@ -274,6 +314,120 @@ static func mezzaluna(re: float, ri: float, a0: float, a1: float, passi := 10) -
 	return p
 
 
+# ------------------------------------------------------------------ dai pezzi all'arma
+## Un'arma è fatta di molti pezzi (la spada di grado 4 ne ha ventinove) e ogni pezzo in vista si disegna due volte, profondità e colore. La prima volta
+## `fai` la costruisce su un banco e i pezzi dello stesso materiale si fondono; da lì in poi nasce già fusa. Restano distinti i pezzi che si accendono col
+## potenziamento (ACCENDI) e, sotto un nodo loro, quelli che girano: `fai` rende quel nodo, oppure un valore qualsiasi (i punti d'incocco dell'arco).
+static func _forgia(chiave: String, a: Node3D, fai: Callable) -> Variant:
+	if not _fuse.has(chiave):
+		var banco := Node3D.new()
+		var reso: Variant = fai.call(banco)
+		var gira: Node3D = reso if reso is Node3D else null
+		var tutti := banco.find_children("*", "MeshInstance3D", true, false)
+		var suoi: Array = []
+		if gira != null:
+			suoi = gira.find_children("*", "MeshInstance3D", true, false)
+			if gira is MeshInstance3D:
+				suoi.append(gira)
+		var meta := {}
+		for m in banco.get_meta_list():
+			meta[m] = banco.get_meta(m)
+		_fuse[chiave] = {"pezzi": fondi_pezzi(tutti.filter(func(n: Node) -> bool: return not n in suoi), banco), "meta": meta, "reso": null if gira != null else reso,
+				"gira": gira.transform if gira != null else null, "girano": fondi_pezzi(suoi, gira) if gira != null else []}
+		banco.free()
+	var f: Dictionary = _fuse[chiave]
+	_posa(f.pezzi, a)
+	for m in f.meta:
+		a.set_meta(m, f.meta[m])
+	if f.gira == null:
+		return f.reso
+	var n := Node3D.new()
+	n.transform = f.gira
+	a.add_child(n)
+	_posa(f.girano, n)
+	return n
+
+
+## Mette sotto `gen` i gruppi resi da `fondi_pezzi`. L'acciaio, il legno e l'osso (arma.gdshader) fanno ombra; fili, nappe e gemme no: si perdono nella loro.
+static func _posa(gruppi: Array, gen: Node3D) -> void:
+	for g: Dictionary in gruppi:
+		var mi := _mi(g.mesh, g.mat, gen)
+		if g.mat is ShaderMaterial:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if g.accendi:
+			mi.set_meta(ACCENDI, true)
+
+
+## Fonde sul posto dei pezzi fermi appena messi sotto `gen` (un collare di ciuffi, un turbante). Chi ne fa molti uguali ripesca la forma con la stessa chiave.
+static func raduna(chiave: String, gen: Node3D, pezzi: Array) -> void:
+	if not _fuse.has(chiave):
+		_fuse[chiave] = fondi_pezzi(pezzi, gen)
+	for n: Node in pezzi:
+		gen.remove_child(n)
+		n.free()
+	for g: Dictionary in _fuse[chiave]:
+		_mi(g.mesh, g.mat, gen).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## Fonde delle mesh ferme, una per materiale, nelle coordinate di `rispetto`: [{ mesh, mat, accendi }]. Tiene normali, colori e tutte e due le UV.
+static func fondi_pezzi(pezzi: Array, rispetto: Node3D) -> Array:
+	var gruppi := {}
+	for mi: MeshInstance3D in pezzi:
+		if mi.mesh == null:
+			continue
+		var t := Transform3D.IDENTITY
+		var su: Node = mi
+		while su != null and su != rispetto:
+			t = (su as Node3D).transform * t
+			su = su.get_parent()
+		for si in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(si)
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var chiave := "%d %s" % [mat.get_instance_id() if mat != null else 0, mi.has_meta(ACCENDI)]
+			var g: Dictionary = gruppi.get_or_add(chiave, {"mat": mat, "accendi": mi.has_meta(ACCENDI), "v": PackedVector3Array(), "n": PackedVector3Array(),
+					"c": PackedColorArray(), "uv": PackedVector2Array(), "uv2": PackedVector2Array(), "i": PackedInt32Array()})
+			var base: int = (g.v as PackedVector3Array).size()
+			g.v.append_array(t * v)
+			var norma := t.basis.inverse().transposed()
+			for q: Vector3 in arr[Mesh.ARRAY_NORMAL]:
+				g.n.append((norma * q).normalized())
+			var c := PackedColorArray()
+			if arr[Mesh.ARRAY_COLOR] != null:
+				c = arr[Mesh.ARRAY_COLOR]
+			else:
+				c.resize(v.size())
+				c.fill(Color.WHITE)
+			g.c.append_array(c)
+			for quale in [["uv", Mesh.ARRAY_TEX_UV], ["uv2", Mesh.ARRAY_TEX_UV2]]:
+				var uv := PackedVector2Array()
+				if arr[quale[1]] != null:
+					uv = arr[quale[1]]
+				else:
+					uv.resize(v.size())
+				g[quale[0]].append_array(uv)
+			var indici: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var rovescio := t.basis.determinant() < 0.0            # un pezzo specchiato ha i triangoli girati
+			for k in range(0, indici.size(), 3):
+				g.i.append(base + indici[k])
+				g.i.append(base + indici[k + (2 if rovescio else 1)])
+				g.i.append(base + indici[k + (1 if rovescio else 2)])
+	var fatti: Array = []
+	for g: Dictionary in gruppi.values():
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = g.v
+		arr[Mesh.ARRAY_NORMAL] = g.n
+		arr[Mesh.ARRAY_COLOR] = g.c
+		arr[Mesh.ARRAY_TEX_UV] = g.uv
+		arr[Mesh.ARRAY_TEX_UV2] = g.uv2
+		arr[Mesh.ARRAY_INDEX] = g.i
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		fatti.append({"mesh": m, "mat": g.mat, "accendi": g.accendi})
+	return fatti
+
+
 static func _lega(y0: float, y1: float, r: float, m: Material, gen: Node3D) -> void:
 	# fasce dell'impugnatura: anelli sottili ogni 4,5 cm
 	var y := y0 + 0.02
@@ -282,26 +436,20 @@ static func _lega(y0: float, y1: float, r: float, m: Material, gen: Node3D) -> v
 		y += 0.045
 
 
-## Incisioni luminose a trattini lungo la lama (centro, entrambe le facce).
-static func _incisioni(y0: float, y1: float, h: float, n: int, m: Material, gen: Node3D, x := 0.0) -> void:
-	for i in range(n):
-		var t := float(i) / maxf(1.0, n - 1.0)
-		var y := lerpf(y0, y1, t)
-		var spess := h * (1.0 - 0.4 * clampf((y - y0) / maxf(0.01, y1 - y0 + 0.2), 0.0, 1.0))
-		for lato in [1.0, -1.0]:
-			var tr := scatola(Vector3(0.016, 0.05 if i % 2 == 0 else 0.028, 0.004), Vector3(x, y, lato * (spess + 0.001)), m, gen)
-			tr.set_meta(ACCENDI, true)
-
-
 # ================================================================== SPADA (Lama)
 ## Gradi: 1 spada larga di ferro · 2 sciabola di bronzo con guardia a mezzaluna · 3 spada di giada a due mani con
-## guardia cornuta e uncini sul dorso · 4 «Cento Gru»: lama enorme, guardia ad ali di gru, incisioni luminose.
+## guardia cornuta e uncini sul dorso · 4 «Cento Gru»: lama enorme, guardia ad ali di gru, scrittura incisa (arma.gdshader).
 static func spada(a: Node3D, g: int) -> void:
+	_forgia("spada%d" % g, a, func(n: Node3D) -> Variant:
+		_spada(n, g)
+		return null)
+
+
+static func _spada(a: Node3D, g: int) -> void:
 	var lame := [Color(0.7, 0.72, 0.76), Color(0.8, 0.6, 0.3), Color(0.52, 0.84, 0.68), Color(0.88, 0.92, 0.98)]
 	var guardie := [Color(0.28, 0.28, 0.32), Color(0.55, 0.37, 0.17), Color(0.92, 0.72, 0.3), Color(0.96, 0.76, 0.32)]
 	var fasce := [Color(0.3, 0.16, 0.1), Color(0.48, 0.1, 0.08), Color(0.08, 0.08, 0.1), Color(0.1, 0.05, 0.08)]
-	var mlama := acciaio(lame[g - 1], 0.26 - 0.02 * g, true)
-	var mgu := acciaio(guardie[g - 1], 0.3)
+	var mgu := mat_arma("spada", g, 0, guardie[g - 1])
 	var mgr := opaco(fasce[g - 1], 0.85)
 	var mcorda := opaco(fasce[g - 1].lightened(0.22), 0.8)
 	var gem: Color = [Color(0.9, 0.5, 0.2), Color(1.0, 0.45, 0.15), Color(0.3, 1.0, 0.65), Color(1.0, 0.2, 0.2)][g - 1]
@@ -323,7 +471,7 @@ static func spada(a: Node3D, g: int) -> void:
 		denti = [[0.2, 0.1, 0.04], [0.36, 0.1, 0.046], [0.52, 0.095, 0.05], [0.68, 0.09, 0.046]]
 	var fd: Array = [[0.46, 0.06, 0.02], [0.62, 0.06, 0.022]] if g == 4 else []
 	var pf := profilo(yg - 0.01, lunga, w0, w1, curva, h, 0.15, denti, 0.0, 0.0, fd)
-	lama(pf, mlama, a)
+	lama(pf, mat_arma("spada", g, 1, lame[g - 1], 0.30 - 0.02 * g, Vector2(yg + 0.15, yg + lunga * 0.84), (w0 + w1) * 0.5), a)
 	# guardia
 	match g:
 		1:
@@ -364,7 +512,6 @@ static func spada(a: Node3D, g: int) -> void:
 			for k in range(3):
 				var an := k * TAU / 3.0
 				tubo([Vector3(cos(an) * 0.05, coda + 0.03, sin(an) * 0.05), Vector3(cos(an) * 0.07, coda - 0.04, sin(an) * 0.07), Vector3(cos(an) * 0.03, coda - 0.11, sin(an) * 0.03)], [0.014, 0.011, 0.002], mgu, a, 6)
-			_incisioni(yg + 0.16, yg + lunga * 0.78, h, 7, luce(gem.lightened(0.15), 1.7), a, 0.0)
 	a.set_meta("lama", [Vector3(0, yg + 0.12, 0), Vector3(curva, yg - 0.01 + lunga, 0)])
 	a.set_meta("largo", 0.4 + 0.08 * g)
 
@@ -373,12 +520,14 @@ static func spada(a: Node3D, g: int) -> void:
 ## Gradi: 1 zanna d'osso · 2 acciaio con dente · 3 lama serpentina con testa di serpe · 4 lama d'eclissi scura
 ## con filo luminoso e guardia a falce di luna. `sinistra`: lama specchiata.
 static func pugnale(a: Node3D, g: int) -> void:
+	_forgia("pugnale%d" % g, a, func(n: Node3D) -> Variant:
+		_pugnale(n, g)
+		return null)
+
+
+static func _pugnale(a: Node3D, g: int) -> void:
 	var lame := [Color(0.9, 0.86, 0.76), Color(0.74, 0.76, 0.8), Color(0.5, 0.72, 0.5), Color(0.2, 0.16, 0.3)]
-	var mlama := acciaio(lame[g - 1], 0.28 if g != 1 else 0.55, true)
-	if g == 1:
-		mlama = opaco(lame[0], 0.55)
-		mlama = _osso()
-	var mgu := acciaio([Color(0.35, 0.3, 0.22), Color(0.3, 0.3, 0.34), Color(0.9, 0.72, 0.3), Color(0.9, 0.8, 0.55)][g - 1], 0.3)
+	var mgu := mat_arma("pugnale", g, 0, [Color(0.35, 0.3, 0.22), Color(0.3, 0.3, 0.34), Color(0.9, 0.72, 0.3), Color(0.9, 0.8, 0.55)][g - 1])
 	var mgr := opaco([Color(0.5, 0.12, 0.1), Color(0.1, 0.1, 0.12), Color(0.1, 0.16, 0.1), Color(0.08, 0.06, 0.1)][g - 1], 0.85)
 	var gem: Color = [Color(0.9, 0.5, 0.2), Color(1.0, 0.5, 0.2), Color(0.5, 1.0, 0.3), Color(0.75, 0.45, 1.0)][g - 1]
 	var yg := 0.07
@@ -398,7 +547,7 @@ static func pugnale(a: Node3D, g: int) -> void:
 		onda = 0.017
 		onde = 2.5
 	var pf := profilo(yg - 0.01, lunga, w0, w1, curva, 0.009 + 0.001 * g, 0.2, denti, onda, onde)
-	lama(pf, mlama, a)
+	lama(pf, _osso() if g == 1 else mat_arma("pugnale", g, 1, lame[g - 1], 0.28, Vector2(yg + 0.05, yg + lunga * 0.80), (w0 + w1) * 0.5), a)
 	var gemm := luce(gem, 1.6)
 	match g:
 		1:
@@ -441,9 +590,13 @@ static func _osso() -> StandardMaterial3D:
 ## d'osso · 3 airone con ali piumate e punte a lama · 4 vento d'autunno: ali, foglie e lame alle estremità.
 ## Restituisce i punti d'incocco [alto, basso] per la corda.
 static func arco(a: Node3D, g: int) -> Array:
+	return _forgia("arco%d" % g, a, func(n: Node3D) -> Variant: return _arco(n, g))
+
+
+static func _arco(a: Node3D, g: int) -> Array:
 	var legni := [Color(0.62, 0.55, 0.22), Color(0.2, 0.1, 0.07), Color(0.93, 0.92, 0.86), Color(0.55, 0.14, 0.1)]
-	var mleg := opaco(legni[g - 1], 0.45)
-	var mor := acciaio([Color(0.5, 0.4, 0.2), Color(0.9, 0.86, 0.74), Color(0.92, 0.72, 0.3), Color(0.95, 0.78, 0.35)][g - 1], 0.3)
+	var mleg := mat_arma("arco", g, 2, legni[g - 1], 0.42, Vector2(0.05, 0.72))
+	var mor := mat_arma("arco", g, 0, [Color(0.5, 0.4, 0.2), Color(0.9, 0.86, 0.74), Color(0.92, 0.72, 0.3), Color(0.95, 0.78, 0.35)][g - 1])
 	var gem: Color = [Color(0.9, 0.6, 0.2), Color(1.0, 0.5, 0.2), Color(0.5, 0.85, 1.0), Color(1.0, 0.45, 0.1)][g - 1]
 	var L: float = [0.86, 0.92, 0.98, 1.04][g - 1]
 	var c: float = [0.3, 0.32, 0.34, 0.36][g - 1]
@@ -473,7 +626,7 @@ static func arco(a: Node3D, g: int) -> Array:
 				tubo([tip, tip + Vector3(0, s * 0.06, 0.04), tip + Vector3(0, s * 0.12, 0.16)], [0.016, 0.011, 0.002], mor, a, 6)
 		# ali: penne che escono di lato dai flettenti, a ventaglio verso la punta
 		if g >= 3:
-			var mpenna := mleg if g == 3 else mor
+			var mpenna := mat_arma("arco", g, 0, legni[g - 1], 0.45) if g == 3 else mor
 			var npenne := 3 if g == 3 else 4
 			for k in range(npenne):
 				var tt := 0.22 + 0.1 * k
@@ -501,10 +654,16 @@ static func arco(a: Node3D, g: int) -> Array:
 ## Su ogni mano. Gradi: 1 bende di seta · 2 tirapugni e artigli di ferro · 3 guanti d'arme della Tigre Bianca con
 ## borchie e grossi artigli · 4 guanti del Sole con dischi dorati. lato: +1 destra, -1 sinistra.
 static func pugni(a: Node3D, g: int, lato: float) -> void:
+	_forgia("pugni%d%s" % [g, lato > 0.0], a, func(n: Node3D) -> Variant:
+		_pugni(n, g, lato)
+		return null)
+
+
+static func _pugni(a: Node3D, g: int, lato: float) -> void:
 	var seta := opaco([Color(0.9, 0.85, 0.75), Color(0.6, 0.6, 0.64), Color(0.9, 0.9, 0.92), Color(0.9, 0.7, 0.25)][g - 1], 0.7)
-	var ferro := acciaio([Color(0.55, 0.55, 0.58), Color(0.5, 0.5, 0.55), Color(0.82, 0.84, 0.88), Color(0.95, 0.75, 0.3)][g - 1], 0.3)
-	var scuro := acciaio(Color(0.16, 0.16, 0.2), 0.4)
-	var osso := _osso()
+	var ferro := mat_arma("pugni", g, 0, [Color(0.55, 0.55, 0.58), Color(0.5, 0.5, 0.55), Color(0.82, 0.84, 0.88), Color(0.95, 0.75, 0.3)][g - 1])
+	var scuro := mat_arma("pugni", g, 0, Color(0.16, 0.16, 0.2), 0.4)
+	var osso: Material = _osso() if g < 3 else mat_arma("pugni", g, 0, Color(0.9, 0.86, 0.74), 0.45)
 	var rosso := opaco(Color(0.6, 0.1, 0.1), 0.7)
 	var sole := luce(Color(1.0, 0.75, 0.25), 1.5)
 	var rz := Vector3(PI / 2, 0, 0)                       # cilindri lungo z (l'avambraccio)
@@ -568,16 +727,20 @@ static func pugni(a: Node3D, g: int, lato: float) -> void:
 ## 2 pruno con mezzaluna e sfera · 3 cielo limpido con anello e sfera · 4 mille nubi: corona d'oro con riccioli di nube
 ## e gemma sospesa che ruota lentamente. Restituisce il nodo della gemma/sfera da animare (o null).
 static func bastone(a: Node3D, g: int, base := 1.0) -> Node3D:
+	return _forgia("bastone%d %.3f" % [g, base], a, func(n: Node3D) -> Variant: return _bastone(n, g, base))
+
+
+static func _bastone(a: Node3D, g: int, base := 1.0) -> Node3D:
 	var legni := [Color(0.5, 0.36, 0.19), Color(0.4, 0.19, 0.15), Color(0.45, 0.3, 0.17), Color(0.3, 0.15, 0.17)]
-	var mleg := opaco(legni[g - 1], 0.55)
-	var mor := acciaio([Color(0.5, 0.4, 0.22), Color(0.8, 0.65, 0.3), Color(0.55, 0.85, 0.7), Color(0.95, 0.76, 0.32)][g - 1], 0.28)
+	var mor := mat_arma("bastone", g, 0, [Color(0.5, 0.4, 0.22), Color(0.8, 0.65, 0.3), Color(0.55, 0.85, 0.7), Color(0.95, 0.76, 0.32)][g - 1], 0.28)
 	var colori := [Color(1.0, 0.9, 0.55), Color(1.0, 0.6, 0.78), Color(0.45, 0.95, 0.85), Color(0.7, 0.55, 1.0)]
 	var mgem := luce(colori[g - 1], 1.0)
 	var alt: float = [2.15, 2.4, 2.65, 2.95][g - 1]               # lunghezza totale
 	var cima: float = alt - base
 	var r: float = [0.022, 0.024, 0.026, 0.03][g - 1]
-	# asta
-	cil(r, r * 1.12, alt - 0.1, Vector3(0, (cima - base) * 0.5 - 0.0 + 0.0, 0), mleg, a, Vector3.ZERO, 10)
+	# asta (i segni corrono da sopra la presa alla testa)
+	var mleg := mat_arma("bastone", g, 2, legni[g - 1], 0.5, Vector2(base + 0.12, alt - 0.16))
+	tubo([Vector3(0, -base + 0.05, 0), Vector3(0, 0, 0), Vector3(0, cima - 0.05, 0)], [r * 1.12, r * 1.06, r], mleg, a, 12)
 	cil(r * 1.4, r * 1.4, 0.22, Vector3(0, 0, 0), opaco(Color(0.12, 0.09, 0.09), 0.85), a)                 # fasciatura della presa
 	_lega(-0.1, 0.1, r * 1.4, opaco(Color(0.85, 0.78, 0.6)), a)
 	# puntale

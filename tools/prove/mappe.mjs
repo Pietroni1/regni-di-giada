@@ -20,7 +20,7 @@ const { MAPPE } = await import(path.join(RADICE, 'shared/mappe.js'));
 const { MOBS } = await import(path.join(RADICE, 'shared/data.js'));
 
 const DBF = path.join(os.tmpdir(), `regni-prova-mappe-${PORTA}.json`);
-try { fs.unlinkSync(DBF); } catch {}
+for (const f of [DBF, DBF + '.riserva']) fs.rmSync(f, { force: true });
 const db = new DB(DBF);
 db.createAccount('admin', 'prova');
 db.createAccount('sfidante', 'prova');

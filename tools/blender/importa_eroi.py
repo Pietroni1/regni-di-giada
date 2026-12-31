@@ -21,7 +21,8 @@ SRC, OUT = os.path.abspath(argv[0]), os.path.abspath(argv[1])
 sys.argv = sys.argv[:sys.argv.index('--') + 1] + [tempfile.mkdtemp(), OUT] + argv[2:]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importa_mixamo as M
-from completi import crea_completi
+from completi import SCHIENE, crea_completi
+from volti import crea_volti, rilassa
 
 ANIM_FILE = 'eroe_anim.glb'
 # nome nel gioco → azione della libreria (la prima che esiste)
@@ -39,6 +40,13 @@ CORPI = {'base_uomo': ('Superhero_Male_FullBody.gltf', ['Hair_SimpleParted', 'Ha
          'base_donna': ('Superhero_Female_FullBody.gltf', ['Hair_SimpleParted', 'Hair_Buns', 'Hair_Long', 'Hair_BuzzedFemale'])}
 CAPELLI = {'Hair_SimpleParted': 'capelli_corti', 'Hair_Buns': 'capelli_crocchia', 'Hair_Long': 'capelli_lunghi',
            'Hair_Buzzed': 'capelli_rasati', 'Hair_BuzzedFemale': 'capelli_rasati', 'Hair_Beard': 'barba'}
+# Ogni capigliatura del pacchetto è modellata su UNA delle due teste: ciuffo corto, rasati e barba su quella dell'uomo,
+# crocchie e lunghi su quella della donna. Sull'altra finivano 5 cm troppo in basso (la «calvizie» dell'uomo coi capelli
+# lunghi) o troppo in alto (la fronte altissima della donna col ciuffo). Per asse (x, y, z): scala e spostamento che
+# portano la capigliatura sul cranio giusto, nello spazio del corpo alto 2,35 m (crani sovrapposti ai minimi quadrati).
+ALLINEA = {('Male', 'capelli_crocchia'): ((1.00326, 0.0), (0.95907, -0.0038), (0.96061, 0.14683)),
+           ('Male', 'capelli_lunghi'): ((1.00326, 0.0), (0.95907, -0.0038), (0.96061, 0.14683)),
+           ('Female', 'capelli_corti'): ((0.99675, 0.0), (1.04267, 0.00406), (1.04101, -0.15663))}
 
 
 def nome_gioco(n):
@@ -207,7 +215,71 @@ def prepara(file, capigliature):
     for img in bpy.data.images:
         if img.size[0] > M.TEX or img.size[1] > M.TEX:
             img.scale(min(M.TEX, img.size[0]), min(M.TEX, img.size[1]))
+    allinea_capelli(ob, extra, 'Female' if 'Female' in file else 'Male')
+    stacca_ciglia(ob)
+    from capigliature import barbe
+    barbe(ob)
     return ob, arm, extra
+
+
+def allinea_capelli(ob, extra, corpo):
+    """Porta le capigliature fatte per l'altra testa sul cranio di questo corpo (tabella ALLINEA); chi finisce sotto la
+    pelle viene riportato a due millimetri sopra."""
+    from mathutils.bvhtree import BVHTree
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bvh = BVHTree.FromBMesh(bm)
+    for o in extra:
+        t = ALLINEA.get((corpo, o.name[5:].split('__')[0]))
+        if t is None:
+            continue
+        for v in o.data.vertices:
+            v.co = Vector([v.co[i] * t[i][0] + t[i][1] for i in range(3)])
+            loc, nor, _, _ = bvh.find_nearest(v.co)
+            if loc is not None and (v.co - loc).dot(nor) < 0.002:
+                v.co = loc + nor * 0.002
+        o.data.update()
+    bm.free()
+
+
+def stacca_ciglia(ob):
+    """Nel pacchetto le ciglia stanno nella stessa mesh delle sopracciglia: si dividono, così restano scure anche quando le
+    sopracciglia prendono il colore dei capelli (coi capelli bianchi le ciglia chiare facevano lo sguardo spento)."""
+    import bmesh
+    sop = bpy.data.objects.get('sopracciglia')
+    occhi = bpy.data.objects.get('occhi')
+    if sop is None or occhi is None:
+        return
+    zo = [v.co.z for v in occhi.data.vertices]
+    ze = (min(zo) + max(zo)) / 2 + 0.0115 * M.H / 2.35
+    cig = sop.copy()
+    cig.data = sop.data.copy()
+    cig.name = cig.data.name = 'ciglia'
+    bpy.context.scene.collection.objects.link(cig)
+    for o, tieni_ciglia in ((sop, False), (cig, True)):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        visti, via = set(), []
+        for v in bm.verts:
+            if v in visti:
+                continue
+            isola, coda = [], [v]
+            visti.add(v)
+            while coda:
+                w = coda.pop()
+                isola.append(w)
+                for e in w.link_edges:
+                    q = e.other_vert(w)
+                    if q not in visti:
+                        visti.add(q)
+                        coda.append(q)
+            e_ciglia = sum(w.co.z for w in isola) / len(isola) < ze
+            if e_ciglia != tieni_ciglia:
+                via += isola
+        bmesh.ops.delete(bm, geom=via, context='VERTS')
+        bm.to_mesh(o.data)
+        bm.free()
 
 
 def gonfia_seno(ob, arm, quanto=0.034, raggio=0.115):
@@ -239,25 +311,160 @@ def gonfia_seno(ob, arm, quanto=0.034, raggio=0.115):
     me.update()
 
 
+def cuoio_capelluto(ob, capelli, stacco=0.005):
+    """Una calotta nel colore dei capelli sotto le ciocche: le capigliature del pacchetto sulla nuca lasciavano vedere
+    chiazze di pelle (e si gioca guardando il personaggio da dietro). Si prende la pelle della testa coperta dalle
+    ciocche (due terzi dei raggi a ventaglio le incontrano: così non sconfina sulla fronte), la si alza di mezzo
+    centimetro e la si aggiunge ai capelli, con le UV della ciocca più vicina."""
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    u = M.H / 1.8
+    me = ob.data
+    testa = ob.vertex_groups['head'].index
+    bm = bmesh.new()
+    bm.from_mesh(capelli.data)
+    bm.faces.ensure_lookup_table()
+    bvh = BVHTree.FromBMesh(bm)
+    uvl = bm.loops.layers.uv.active
+    dl = bm.verts.layers.deform.verify()
+    bm.faces.ensure_lookup_table()
+    ciocche = list(bm.faces)             # le facce di partenza: l'albero dei raggi conta con questi numeri
+    gh = capelli.vertex_groups['head'].index
+    coperti = set()
+    for v in me.vertices:
+        if not any(g.group == testa and g.weight > 0.5 for g in v.groups):
+            continue
+        n = v.normal
+        x = n.orthogonal().normalized()
+        y = n.cross(x)
+        colpi = 0
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            d = (n + (x * math.cos(a) + y * math.sin(a)) * 1.1).normalized()
+            colpi += bvh.ray_cast(v.co - n * 0.006 * u, d, 0.07 * u)[0] is not None
+        if colpi >= 8:
+            coperti.add(v.index)
+    nuovi, fatte = {}, 0
+    for p in me.polygons:
+        if not all(i in coperti for i in p.vertices):
+            continue
+        for i in p.vertices:
+            if i not in nuovi:
+                w = bm.verts.new(me.vertices[i].co + me.vertices[i].normal * stacco * u)
+                w[dl][gh] = 1.0
+                nuovi[i] = w
+        f = bm.faces.new([nuovi[i] for i in p.vertices])
+        f.smooth = True
+        f.material_index = 0
+        fatte += 1
+        if uvl is not None:
+            for l in f.loops:
+                loc, _, idx, _ = bvh.find_nearest(l.vert.co)
+                src = ciocche[idx]
+                pesi = poly_3d_calc([q.co for q in src.verts], loc)
+                l[uvl].uv = sum((q[uvl].uv * t for q, t in zip(src.loops, pesi)), Vector((0, 0)))
+    bm.to_mesh(capelli.data)
+    bm.free()
+    capelli.data.update()
+    return fatte
+
+
+def sotto_i_panni(ob, arm, quanto=0.012):
+    """Chiavi di forma del corpo sotto i vestiti. «sotto_gambe»: dalla vita a sotto il ginocchio la pelle rientra di un centimetro. Il client la
+    porta a 1 quando il personaggio indossa i pantaloni di un completo (`<classe>_base`): piegando la gamba la pelle non
+    buca più la stoffa. Va chiamata DOPO aver costruito i capi (che si misurano sulla forma di base)."""
+    u = M.H / 1.8
+    B = arm.data.bones
+    z_su, z_giu = B['spine'].head_local.z - 0.02 * u, B['shin_L'].head_local.z - 0.16 * u
+    sfuma = 0.05 * u
+    gambe = {ob.vertex_groups[n].index for n in ('hips', 'spine', 'thigh_L', 'thigh_R', 'shin_L', 'shin_R') if n in ob.vertex_groups}
+    if not ob.data.shape_keys:
+        ob.shape_key_add(name='Basis')
+    chiave = ob.shape_key_add(name='sotto_gambe')
+    mossi = 0
+    for v in ob.data.vertices:
+        if not z_giu < v.co.z < z_su:
+            continue
+        peso = sum(g.weight for g in v.groups if g.group in gambe)          # le mani pendono a quell'altezza: fuori
+        w = min(1.0, (v.co.z - z_giu) / sfuma, (z_su - v.co.z) / sfuma) * min(1.0, peso * 2 - 1.0 if peso > 0.5 else 0.0)
+        if w > 0:
+            chiave.data[v.index].co = v.co - v.normal * quanto * u * w
+            mossi += 1
+    chiave.value = 0.0
+    # «sotto_braccia»: la stessa cosa attorno al gomito, per chi indossa le maniche lunghe (piegandolo la pelle le bucava)
+    chiave = ob.shape_key_add(name='sotto_braccia')
+    for lato in 'LR':
+        ga = {ob.vertex_groups[n + lato].index for n in ('upper_arm_', 'forearm_')}
+        gomito = B['forearm_' + lato].head_local
+        for v in ob.data.vertices:
+            if sum(g.weight for g in v.groups if g.group in ga) < 0.6:
+                continue
+            d = (v.co - gomito).length          # piena entro 9 cm dal gomito, sfuma a 17
+            w = max(0.0, min(1.0, (0.17 * u - d) / (0.08 * u)))
+            if w > 0:
+                chiave.data[v.index].co = v.co - v.normal * 0.021 * u * w
+                mossi += 1
+    chiave.value = 0.0
+    # «sotto_piedi»: per chi porta gli stivali veri (completi `_n<g>` e `_x<g>`): la pianta del piede bucava la suola
+    chiave = ob.shape_key_add(name='sotto_piedi')
+    pi = {g.index for g in ob.vertex_groups if g.name.startswith(('foot_', 'toe_'))}
+    for v in ob.data.vertices:
+        w = sum(g.weight for g in v.groups if g.group in pi)
+        if w > 0.3:
+            chiave.data[v.index].co = v.co - v.normal * 0.012 * u * min(1.0, w * 1.4)
+            mossi += 1
+    chiave.value = 0.0
+    return mossi
+
+
+def _del_viso():
+    """Ciò che si muove col viso: occhi, sopracciglia, ciglia, barbe e capigliature."""
+    return [o for o in bpy.data.objects if o.type == 'MESH' and (o.name in ('occhi', 'sopracciglia', 'ciglia')
+            or o.name.startswith(('capo_barba', 'capo_baffi', 'capo_pizzetto', 'capo_eremita', 'capo_capelli_')))]
+
+
 def corpo(nome, file, capigliature):
     ob, arm, extra = prepara(file, capigliature)
     if nome.endswith('donna'):
         gonfia_seno(ob, arm)
+    rilassa(ob, _del_viso(), *((1.3, 1.2) if nome.endswith('donna') else (0.8, 0.5)))
+    for o in extra:
+        if any(k in o.name for k in ('capelli_corti__1', 'capelli_crocchia__1', 'capelli_lunghi__1', 'capelli_rasati__1')):
+            print(f'cuoio capelluto {o.name}: {cuoio_capelluto(ob, o, 0.0035 if "rasati" in o.name else 0.005)} facce')
     # capi e armature di prima (li usa ancora il client nel browser) + completi per classe e grado (client Godot)
     capi = (M.crea_capi(ob, arm) + M.crea_armature(ob, arm, M.H) + crea_completi(ob, arm, M.H, donna=nome.endswith('donna'))
             + sorted({o.name[5:].split('__')[0] for o in extra}))
+    sotto_i_panni(ob, arm)
+    # lineamenti regolabili (volti.py): stesse chiavi di forma su pelle, sopracciglia, ciglia, barba e capelli
+    print(f'lineamenti: {crea_volti(ob, _del_viso())} chiavi di forma')
     arm.data.pose_position = 'POSE'
     out = os.path.join(OUT, nome + '.glb')
-    kw = dict(export_animations=False, export_materials='EXPORT')
+    kw = dict(export_animations=False, export_materials='EXPORT', export_morph=True, export_morph_normal=True)
     try:
         M.esporta(out, export_image_format='WEBP', **kw)
     except TypeError:
         M.esporta(out, **kw)
+    if SCHIENE:
+        # per i capelli lunghi sopra i mantelli (completi.py, `misura_schiene`)
+        fs = os.path.join(OUT, 'schiena.json')
+        tutte = {}
+        if os.path.exists(fs):
+            with open(fs, encoding='utf-8') as fh:
+                tutte = json.load(fh)
+        tutte[nome] = SCHIENE
+        with open(fs, 'w', encoding='utf-8') as fh:
+            json.dump(tutte, fh, separators=(',', ':'))
     print(f'corpo {nome}: {len(ob.data.vertices)} vertici, ossa {len(arm.data.bones)}, capi {capi}, {os.path.getsize(out) / 1e6:.1f} MB')
     return capi
 
 
 if __name__ == '__main__':
+    if os.environ.get('SOLO_CORPO'):
+        # prova rapida: un corpo solo, senza animazioni e senza toccare indice.json (vedi SOLO_NUOVO in completi.py)
+        nome = os.environ['SOLO_CORPO']
+        print('capi:', corpo(nome, *CORPI[nome]))
+        raise SystemExit(0)
     fatte = animazioni()
     idx_path = os.path.join(OUT, 'indice.json')
     with open(idx_path, encoding='utf-8') as fh:

@@ -133,7 +133,7 @@ async function prova(opt) {
       if (bots.some((b) => b.notizie && b.notizie.some((n) => /FURIA/.test(n)))) furia = true;
       const q = bossVivo();
       if (q && q.hp <= 0) esito = 'abbattuto';
-      else if (bots.some((b) => (b.notizie || []).some((n) => /abbattuto/.test(n)))) esito = 'abbattuto';
+      else if (bots.some((b) => (b.notizie || []).some((n) => /abbattut[oa]/.test(n)))) esito = 'abbattuto';
       else if ((ora - t0) / 1000 > opt.limite) esito = 'resa';
       await bots[0].dormi(15);
     }

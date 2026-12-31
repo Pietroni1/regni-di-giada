@@ -1,5 +1,6 @@
 shader_type spatial;
-// Cerchio di rune a terra: anelli, tacche, un doppio triangolo e dodici «glifi» fatti di tratti; ruota e pulsa.
+// Cerchio di rune a terra: anelli, tacche, raggi e dodici «glifi» fatti di tratti; ruota e pulsa. Resta solo per gli obelischi vecchi e per il rito del Tempio:
+// si toglie quando saranno scolpiti anche quelli (niente cerchi piatti a terra).
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 uniform vec4 colore : source_color = vec4(1.0, 0.8, 0.4, 1.0);
 uniform float fase = 0.0;          // 0 → 1 per gli effetti a tempo; resta a 0.5 per quelli fissi
@@ -36,16 +37,12 @@ void fragment() {
 		vec2 b = vec2(h11(s + 2.0) - 0.5, h11(s + 3.0) - 0.5) * 1.6;
 		v += segmento(l, a, b, 0.22) * 0.9;
 	}
-	// doppio triangolo interno, che ruota al contrario
+	// dentro, dodici raggi corti che girano al contrario
 	float cb = cos(-2.0 * t), sb = sin(-2.0 * t);
 	vec2 r = vec2(q.x * cb - q.y * sb, q.x * sb + q.y * cb);
-	for (int k = 0; k < 2; k++) {
-		for (int i = 0; i < 3; i++) {
-			float a0 = float(i) / 3.0 * 6.2832 + float(k) * 1.0472;
-			float a1 = float(i + 1) / 3.0 * 6.2832 + float(k) * 1.0472;
-			v += segmento(r, vec2(cos(a0), sin(a0)) * 0.48, vec2(cos(a1), sin(a1)) * 0.48, 0.012) * 0.8;
-		}
-	}
+	float ar = atan(r.y, r.x) / 6.2832 * 12.0;
+	float largo_raggio = abs(fract(ar) - 0.5) / 12.0 * 6.2832 * d;
+	v += smoothstep(0.012, 0.0, largo_raggio) * smoothstep(0.24, 0.27, d) * smoothstep(0.46, 0.40, d) * 0.8;
 	float vita = mix(smoothstep(0.0, 0.15, fase) * (1.0 - smoothstep(0.6, 1.0, fase)), 0.75 + 0.25 * sin(TIME * 2.4), fisso);
 	float alone = (1.0 - smoothstep(0.0, 1.0, d)) * 0.05;
 	ALBEDO = colore.rgb * 1.25;

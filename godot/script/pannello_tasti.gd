@@ -1,111 +1,125 @@
 class_name PannelloTasti
-extends PanelContainer
-## Pagina delle impostazioni per riassegnare i tasti (tasti.gd). Clic su un tasto, poi si preme quello nuovo; se è già
-## usato da un'altra azione i due si scambiano. Esc annulla. Le assegnazioni si salvano con le altre impostazioni.
+extends Finestra
+## I tasti del gioco (tasti.gd). Ogni azione ha due caselle: tasto principale e alternativo. Clic su una casella, poi si preme
+## il comando nuovo: un tasto, anche con Maiusc / Ctrl / Alt, oppure un tasto del mouse (centrale o laterali). Se era già di
+## un'altra azione le viene tolto. Esc annulla, Backspace o clic destro svuotano la casella. Le scelte si salvano subito.
+
+const GUIDA := "Clic su una casella, poi premi il tasto nuovo: anche con Maiusc, Ctrl o Alt, o un tasto laterale del mouse. Il clic destro la svuota."
+const LARGA := 124.0
 
 var gioco
-var _lista: VBoxContainer
 var _avviso: Label
-var _in_attesa := ""
-var _bottoni: Dictionary = {}
+var _lista: VBoxContainer
+var _in_attesa := ""           # «id:posto» della casella che aspetta un comando
+var _bottoni: Dictionary = {}  # «id:posto» → Button
 
 
-func _ready() -> void:
-	add_theme_stylebox_override("panel", Hud.stile(Color(0.07, 0.06, 0.06, 0.96), Hud.ORO.darkened(0.35), 8, 2))
-	position = Vector2(420, 70)
-	custom_minimum_size = Vector2(430, 0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	add_child(v)
-	var testa := HBoxContainer.new()
-	v.add_child(testa)
-	var t := Label.new()
-	t.text = "Tasti"
-	t.add_theme_color_override("font_color", Hud.ORO)
-	t.add_theme_font_size_override("font_size", 18)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.mouse_filter = Control.MOUSE_FILTER_STOP
-	t.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			position += ev.relative)
-	testa.add_child(t)
-	var x := Button.new()
-	x.text = "✕"
-	x.flat = true
-	x.pressed.connect(func() -> void:
-		_in_attesa = ""
-		visible = false)
-	testa.add_child(x)
-	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(410, 470)
-	v.add_child(sc)
-	_lista = VBoxContainer.new()
-	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lista.add_theme_constant_override("separation", 3)
-	sc.add_child(_lista)
-	_avviso = Label.new()
-	_avviso.add_theme_font_size_override("font_size", 12)
-	_avviso.add_theme_color_override("font_color", Color(0.95, 0.85, 0.5))
-	_avviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_avviso.text = "Clic su un tasto, poi premi quello nuovo (Esc annulla). Se è già usato i due si scambiano. Fissi: Esc, F1, F11 e le frecce."
-	v.add_child(_avviso)
-	var ripr := Button.new()
-	ripr.text = "Ripristina i tasti predefiniti"
-	ripr.pressed.connect(func() -> void:
+func _init() -> void:
+	super("tasti", "Tasti", "tastiera", 600)
+	posto = Vector2(0.5, 0.35)
+
+
+func costruisci() -> void:
+	_lista = Stile.colonna(4)
+	corpo.add_child(_lista)
+	_avviso = Stile.testo(GUIDA, 16, Stile.TESTO_2)
+	_avviso.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_avviso.custom_minimum_size = Vector2(0, 46)
+	piede.add_child(_avviso)
+	var ripr := Pezzi.sicuro("Tasti di partenza", "Piccolo", "Rimetterli tutti?", func() -> void:
 		Tasti.ripristina()
 		_salva()
-		_avviso.text = "Tasti predefiniti ripristinati.")
-	v.add_child(ripr)
-	riempi()
+		_avviso.text = "I tasti sono tornati quelli di partenza.")
+	ripr.size_flags_vertical = Control.SIZE_SHRINK_END
+	piede.add_child(ripr)
+	aperta.connect(func() -> void:
+		_avviso.text = GUIDA
+		riempi())
+	chiusa.connect(func() -> void: _in_attesa = "")
 
 
 func riempi() -> void:
 	if _lista == null:
 		return
-	for c in _lista.get_children():
-		c.queue_free()
+	Finestre.svuota(_lista)
 	_bottoni.clear()
 	var gruppo := ""
 	for a in Tasti.AZIONI:
 		if String(a[2]) != gruppo:
 			gruppo = String(a[2])
-			var g := Label.new()
-			g.text = gruppo
-			g.add_theme_color_override("font_color", Hud.ORO)
-			g.add_theme_font_size_override("font_size", 14)
-			_lista.add_child(g)
+			var rg := Pezzi.capitolo(gruppo)
+			_lista.add_child(rg)
+			for cosa in ["Tasto", "Altro tasto"]:
+				var e := Stile.una_riga(cosa, 15, Stile.TESTO_3, true)
+				e.custom_minimum_size.x = LARGA
+				rg.add_child(e)
 		var id := String(a[0])
-		var riga := HBoxContainer.new()
+		var riga := Stile.riga(10)
 		_lista.add_child(riga)
-		var n := Label.new()
-		n.text = String(a[1])
+		var n := Stile.una_riga(String(a[1]), 17, Stile.TESTO)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		n.add_theme_font_size_override("font_size", 13)
+		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		riga.add_child(n)
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(110, 0)
-		b.pressed.connect(func() -> void: _comincia(id))
-		riga.add_child(b)
-		_bottoni[id] = b
-		_aggiorna(id)
+		for q in range(2):
+			var chiave := "%s:%d" % [id, q]
+			var b := Stile.pulsante("", "Voce", func() -> void: _comincia(chiave))
+			b.custom_minimum_size = Vector2(LARGA, 32)
+			b.clip_text = true
+			b.focus_mode = Control.FOCUS_NONE
+			b.add_theme_font_size_override("font_size", 17)
+			b.gui_input.connect(func(ev: InputEvent) -> void:
+				if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
+					_svuota(chiave))
+			riga.add_child(b)
+			_bottoni[chiave] = b
+			_aggiorna(chiave)
+	_mancanti()
 
 
-func _aggiorna(id: String) -> void:
-	var b: Button = _bottoni.get(id)
+func _id(chiave: String) -> String:
+	return chiave.get_slice(":", 0)
+
+
+func _quale(chiave: String) -> int:
+	return int(chiave.get_slice(":", 1))
+
+
+func _aggiorna(chiave: String) -> void:
+	var b: Button = _bottoni.get(chiave)
 	if b == null:
 		return
-	b.text = "Premi un tasto…" if _in_attesa == id else Tasti.nome(id)
-	var cambiato := Tasti.codice(id) != Tasti.predefinito(id)
-	b.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45) if cambiato else Color(0.9, 0.88, 0.82))
+	var id := _id(chiave)
+	var q := _quale(chiave)
+	var aspetta := _in_attesa == chiave
+	b.text = "Premi un tasto" if aspetta else Tasti.nome_tasto(int(Tasti.codici(id)[q]))
+	var vuoto := int(Tasti.codici(id)[q]) == KEY_NONE and not aspetta
+	var c := Stile.GIADA_CHIARA if aspetta else (Color(1.0, 0.82, 0.42) if Tasti.cambiata(id, q) else (Color(0.5, 0.54, 0.70) if vuoto else Stile.TESTO))
+	b.add_theme_color_override("font_color", c)
+	b.add_theme_color_override("font_focus_color", c)
 
 
-func _comincia(id: String) -> void:
+func _comincia(chiave: String) -> void:
 	var prima := _in_attesa
-	_in_attesa = id
+	_in_attesa = chiave
 	if prima != "":
 		_aggiorna(prima)
-	_aggiorna(id)
-	_avviso.text = "Premi il nuovo tasto per «%s» (Esc annulla)." % _nome_azione(id)
+	_aggiorna(chiave)
+	_avviso.text = "Premi il tasto per «%s»%s. Esc lascia com'era, Backspace svuota." % [_nome_azione(_id(chiave)), " (il secondo)" if _quale(chiave) == 1 else ""]
+
+
+func _svuota(chiave: String) -> void:
+	_in_attesa = ""
+	Tasti.togli(_id(chiave), _quale(chiave))
+	_salva()
+	_avviso.text = "«%s»: casella svuotata." % _nome_azione(_id(chiave))
+	_mancanti()
+
+
+## Avvisa se qualche azione è rimasta senza nessun tasto.
+func _mancanti() -> void:
+	var m := Tasti.senza_tasto()
+	if not m.is_empty() and not _avviso.text.contains("Senza tasto"):
+		_avviso.text += "\nSenza tasto: %s." % ", ".join(m)
 
 
 func _nome_azione(id: String) -> String:
@@ -126,25 +140,36 @@ func _salva() -> void:
 
 func _input(ev: InputEvent) -> void:
 	if _in_attesa == "" or not visible:
+		super(ev)
 		return
-	if ev is InputEventKey and ev.pressed and not ev.echo:
-		var k: int = ev.physical_keycode
-		get_viewport().set_input_as_handled()
-		if k in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:
-			return
-		var id := _in_attesa
+	var premuto: bool = (ev is InputEventKey and ev.pressed and not ev.echo) or (ev is InputEventMouseButton and ev.pressed)
+	if not premuto:
+		return
+	if ev is InputEventMouseButton and not Tasti.NOMI_TOPO.has(int(ev.button_index)):
+		return                     # sinistro, destro e rotella restano del gioco (e servono a cliccare un'altra casella)
+	get_viewport().set_input_as_handled()
+	var chiave := _in_attesa
+	var id := _id(chiave)
+	if ev is InputEventKey and ev.physical_keycode == KEY_ESCAPE:
 		_in_attesa = ""
-		if k == KEY_ESCAPE:
-			_aggiorna(id)
-			_avviso.text = "Annullato."
-			return
-		var altra := Tasti.assegna(id, k)
-		if altra == "!":
-			_avviso.text = "Quel tasto è riservato: scegline un altro."
-			_aggiorna(id)
-			return
-		if altra != "":
-			_avviso.text = "«%s» ora è %s; «%s» ha preso il vecchio tasto." % [_nome_azione(id), Tasti.nome_tasto(k), _nome_azione(altra)]
-		else:
-			_avviso.text = "«%s» ora è %s." % [_nome_azione(id), Tasti.nome_tasto(k)]
-		_salva()
+		_aggiorna(chiave)
+		_avviso.text = GUIDA
+		return
+	if ev is InputEventKey and ev.physical_keycode == KEY_BACKSPACE:
+		_svuota(chiave)
+		return
+	var k := Tasti.comando_evento(ev)
+	if k == KEY_NONE:
+		return                     # Maiusc, Ctrl o Alt da soli: si aspetta il tasto che li segue
+	_in_attesa = ""
+	var persa := Tasti.assegna(id, _quale(chiave), k)
+	if persa == "!":
+		_avviso.text = "Quel tasto serve già a chiudere le finestre: scegline un altro."
+		_aggiorna(chiave)
+		return
+	_salva()
+	if persa != "":
+		_avviso.text = "«%s» ora è %s, tolto a «%s»." % [_nome_azione(id), Tasti.nome_tasto(k), _nome_azione(persa)]
+	else:
+		_avviso.text = "«%s» ora è %s." % [_nome_azione(id), Tasti.nome_tasto(k)]
+	_mancanti()

@@ -1,6 +1,7 @@
 class_name IconeOggetti
 extends RefCounted
-## Icone degli OGGETTI, disegnate da codice (nessun file immagine, nessun kanji), nello stile di Icone.
+## Icone degli OGGETTI: il ritratto della cosa vera, la stessa che si vede cadere a terra (`OggettoTerra`). Stanno in un foglio solo, texture/icone_oggetti.png, che si
+## rifà con `tools/godot/icone_oggetti.py`. Fondo, cornice e «+N» si disegnano qui; chi nel foglio non c'è (un oggetto nuovo) ha ancora la sagoma disegnata da codice:
 ## Una sola funzione per tutto: IconeOggetti.disegna(ci, id, rett, spento, rarita, potenziamento) dentro un _draw().
 ## Il disegno si ricava dal TIPO dell'oggetto (type, wt, tier, color, gem, grade, mod), non da un elenco di id:
 ##   weapon  -> sagoma del tipo (spada, pugnali, arco, pugni, bastone) nel grado 1-4 (come in forme_armi.gd)
@@ -34,7 +35,9 @@ const CARTA := Color(0.93, 0.86, 0.68)
 
 const RARITA_COL := [Color("#e8e0d0"), Color("#6ad86a"), Color("#5aa0ff"), Color("#c070ff"), Color("#ff9a30")]
 const EQUIP := ["weapon", "body", "head", "feet"]
+const TINTE_BOSS := {"colosso_ardente": Color(1.0, 0.42, 0.12), "madre_canne": Color(0.16, 0.80, 0.40), "re_miraggio": Color(0.98, 0.70, 0.22), "colui_che_sedeva": Color(0.52, 0.36, 0.98), "dormiente_lago": Color(0.24, 0.76, 1.0)}
 
+static var _foglio: Icone.Foglio = null
 static var _nomi: Dictionary = {}
 static var _tex: Dictionary = {}
 
@@ -92,7 +95,17 @@ static func disegna(ci: CanvasItem, id: String, rett: Rect2, spento := false, r 
 	s.spento = spento
 	ci.draw_set_transform(rett.position, 0.0, rett.size / 100.0)
 	s.sfondo(col, r)
-	s.oggetto(id, it)
+	if _foglio == null:
+		_foglio = Icone.Foglio.new("icone_oggetti")
+	var cella := _foglio.cella(id)
+	if cella.size.x > 0.0:
+		ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS          # il foglio è a 128 punti, qui se ne vedono da 20 a 64
+		ci.draw_texture_rect_region(_foglio.immagine, Rect2(5, 5, 90, 90), cella, Color(0.40, 0.40, 0.46, 0.85) if spento else Color.WHITE)
+	else:
+		if it.has("boss"):                              # i pezzi unici hanno il colore di chi li lascia
+			s.tinta = Color(TINTE_BOSS.get(String(it.boss), Color.WHITE), 0.82 if TINTE_BOSS.has(String(it.boss)) else 0.0)
+		s.oggetto(id, it)
+		s.tinta.a = 0.0
 	s.vetro()
 	s.cornice(col, r)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -201,6 +214,10 @@ static func forma_materiale(id: String, it: Dictionary) -> String:
 	var k := id.to_lower()
 	var nome := String(it.get("name", "")).to_lower()
 	var parole := {
+		"cuore": ["cuore"],
+		"canna": ["canna cantante"],
+		"specchio": ["specchio"],
+		"sigillo": ["sigillo"],
 		"zanna": ["zanna", "dente", "artiglio", "corno", "unghia"],
 		"pelle": ["pelle", "cuoio", "pelliccia", "vello"],
 		"benda": ["benda", "stoffa", "seta", "tessuto", "tela", "nastro"],
@@ -213,9 +230,10 @@ static func forma_materiale(id: String, it: Dictionary) -> String:
 		"erba": ["erba", "radice", "fiore", "petalo", "foglia", "ginseng", "fungo"],
 		"polvere": ["polvere", "cenere", "sabbia"],
 	}
-	for forma in ["zanna", "pelle", "benda", "coccio", "lingotto", "essenza", "osso", "erba", "polvere", "cristallo", "minerale"]:
+	var frase := " " + k.replace("_", " ") + " " + nome.replace("'", " ")
+	for forma in ["cuore", "canna", "specchio", "sigillo", "zanna", "pelle", "benda", "coccio", "lingotto", "essenza", "osso", "erba", "polvere", "cristallo", "minerale"]:
 		for p in parole[forma]:
-			if k.contains(p) or nome.contains(p):
+			if frase.contains(" " + p):           # le parole contano dall'inizio: «colosso» non è un osso
 				return forma
 	return "sacchetto"
 
@@ -967,6 +985,41 @@ class Sarto:
 				pol([-34, 10, 34, 10, 34, 28, -34, 28], c, SCURO, 2.0)
 				pol([-34, 10, -24, -10, -22, 10], c.lightened(0.5), SCURO, 0.0)
 				scint(14, -2, 6, BIANCO, 0.0)
+				chiudi()
+			"cuore":
+				alone(50, 52, 42, c, 1.2)
+				pol([50, 84, 24, 58, 20, 40, 28, 26, 42, 26, 50, 36, 58, 26, 72, 26, 80, 40, 76, 58], c.darkened(0.45), SCURO, 2.2)
+				pol([50, 78, 29, 56, 26, 41, 32, 32, 41, 32, 50, 42, 59, 32, 68, 32, 74, 41, 71, 56], c.darkened(0.15), SCURO, 0.0)
+				for q in [[50, 42, 46, 56, 53, 64, 49, 76], [46, 56, 34, 52, 30, 44], [53, 64, 66, 54, 68, 42]]:
+					poli(q, 4.2, Color(1.0, 0.82, 0.40))
+					poli(q, 1.6, Color(1.0, 0.98, 0.84))
+			"canna":
+				apri(Vector2(50, 50), 38.0, 1.0)
+				osso(0, -38, 0, 38, 15, c, 1.8)
+				lin(-3.5, -36, -3.5, 36, 3.0, c.lightened(0.45))
+				for y in [-20.0, 16.0]:
+					osso(-8, y, 8, y, 4, c.darkened(0.25), 1.0)
+				for y in [-8.0, 2.0, 27.0]:
+					disco(1.5, y, 3.0, Color(0.03, 0.10, 0.06), 0.8)
+				disco(0, -39, 6.5, Color(0.03, 0.10, 0.06), 1.6)
+				chiudi()
+				for q in [[72, 30, 9.0], [80, 46, 6.0]]:                 # il vento che ci suona dentro
+					arco(q[0], q[1], q[2], 200, 420, 2.2, c.lightened(0.6))
+			"specchio":
+				alone(50, 44, 40, c, 0.9)
+				osso(50, 70, 50, 90, 7, ORO_O, 1.6)
+				disco(50, 44, 30, ORO, 2.0)
+				disco(50, 44, 24, c, 1.4)
+				pol(arcopts(50, 44, 24, 150, 330) + [Vector2(58, 52)], c.lightened(0.45), SCURO, 0.0)
+				poli([60, 26, 51, 40, 58, 47, 49, 64], 1.8, Color(0.10, 0.04, 0.03, 0.85))
+				scint(40, 34, 7, BIANCO, 0.0)
+			"sigillo":
+				apri(Vector2(50, 50), -8.0, 1.0)
+				pol(ell(0, 0, 32, 32), ORO_O, SCURO, 2.0)
+				pol(ell(0, 0, 25, 25), c.darkened(0.30), SCURO, 1.2)
+				pol([-14, 8, -14, -10, -7, -2, 0, -14, 7, -2, 14, -10, 14, 8], c.lightened(0.45), SCURO, 1.2)
+				lin(-13, 13, 13, 13, 3.0, c.lightened(0.45))
+				poli([-8, -34, 2, -12, -5, 2, 6, 16, -1, 34], 4.6, Color(0.05, 0.04, 0.09))     # spezzato in due
 				chiudi()
 			"essenza":
 				alone(50, 50, 40, c, 1.0)

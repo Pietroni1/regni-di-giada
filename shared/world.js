@@ -1,6 +1,10 @@
 // Geografia del mondo, condivisa da server e client.
 // Tutto è deterministico: server e client calcolano esattamente lo stesso terreno.
-import { MAPPE_X, altezzaMappa, zonaSicuraMappa, zonaMappa } from './mappe.js';
+import { MAPPE_X, altezzaMappa, zonaSicuraMappa, zonaMappa, urtiMappe } from './mappe.js';
+import { LUOGHI, luogoMondo, quotaLuoghi, inLuogo, pitturaLuoghi } from './luoghi.js';
+export { LUOGHI, inLuogo, luogoMondo, pitturaLuoghi };
+import { SCENA_TIPI, generaScenografia } from './scenografia.js';
+export { SCENA_TIPI };
 
 export const WORLD_HALF = 300;
 export const PLAY_LIMIT = 280;
@@ -9,11 +13,13 @@ export const WALL_RADIUS = 40;
 export const VILLAGE_HEIGHT = 3;
 export const CENTER = { x: 0, z: 10 };
 
+// `hex` è il colore del regno nell'interfaccia; `stoffa`, dove c'è, quello di mantelli e drappi (il vermiglio, giusto in un
+// emblema, su un mantello intero abbagliava).
 export const KINGDOMS = {
   fenice: {
-    name: 'Regno della Fenice Vermiglia', short: 'Fenice', color: '#d0452f', hex: 0xd0452f, roof: 0x6e2a22,
+    name: 'Regno della Fenice Vermiglia', short: 'Fenice', color: '#d0452f', hex: 0xd0452f, stoffa: 0x8c3430, roof: 0x6e2a22,
     village: { x: 0, z: -195 }, villageName: 'Borgo delle Braci',
-    desc: 'Popolo fiero delle pianure del sud. Onora il fuoco, il coraggio e la parola data.',
+    desc: 'Popolo fiero delle pianure del nord. Onora il fuoco, il coraggio e la parola data.',
   },
   tigre: {
     name: 'Regno della Tigre Bianca', short: 'Tigre', color: '#d8dce4', hex: 0xd8dce4, roof: 0x45484e,
@@ -116,6 +122,13 @@ export const VILLAGE_LAYOUT = {
   trees: [[-28, -25], [28, -25], [-12, 25], [12, 25], [-30, 28], [30, 28]],
   dummies: [[-15, 21], [15, 21]],
   well: { x: 0, z: -7 },
+  // elementi aggiunti con lo stile nuovo (li costruisce godot/script/edifici.gd): ostacoli tondi negli angoli liberi,
+  // lontani dalle strade che vanno dalle porte alla piazza
+  elementi: [
+    { tipo: 'altarino', x: -8.3, z: -24.5, r: 1.4 }, // altarino degli antenati, fra la pagoda e la sala: candele e incenso
+    { tipo: 'campana', x: 24, z: 26, r: 1.9 },       // la campana del borgo sotto la sua tettoia
+    { tipo: 'desideri', x: -24, z: 26, r: 1.4 },     // l'albero dei desideri: nastri rossi e lumini
+  ],
 };
 
 export function wallAngles() {
@@ -203,7 +216,7 @@ export function heightAt(x, z) {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d < 82) h = lerp(VILLAGE_HEIGHT, h, smoothstep(47, 82, d));
   }
-  return h;
+  return quotaLuoghi(x, z, h);          // i luoghi del mondo aperto col loro piano (shared/luoghi.js)
 }
 
 // ---------------------------------------------------------------- zone
@@ -220,9 +233,10 @@ export function safeZoneAt(x, z) {
 
 export function zoneAt(x, z) {
   if (x > MAPPE_X) return zonaMappa(x, z);
-  if (x > DUNGEON_X) return { name: 'Cripta delle Mille Lanterne', dungeon: true };
+  if (x > DUNGEON_X) return { name: 'Prova del Sigillo', dungeon: true };
   const safe = safeZoneAt(x, z);
   if (safe) return { name: KINGDOMS[safe].villageName, safe };
+  for (const l of LUOGHI) if (Math.hypot(x - l.x, z - l.z) < l.quiete) return { name: l.nome };
   if (Math.max(Math.abs(x), Math.abs(z)) > 236) return { name: 'Monti Nebbiosi' };
   if (Math.hypot(x - CENTER.x, z - CENTER.z) < 95) return { name: 'Altopiano delle Spade Spezzate' };
   for (const kid of KINGDOM_IDS) {
@@ -233,6 +247,35 @@ export function zoneAt(x, z) {
 }
 
 // ---------------------------------------------------------------- collisioni
+// Le «terre morte»: chiazze del mondo aperto dove la terra è spoglia (0 = terra viva … 1 = terra morta). Lì la
+// scenografia è fitta (alberi morti, ossa, rovine), l'esportazione toglie quasi tutti gli alberi vivi e dipinge terra
+// nuda ed erba secca. È lo stesso rumore che usa shared/scenografia.js per i posti «cupi».
+export function terraMorta(x, z) {
+  const m = smoothstep(0.515, 0.6, fbm(x * 0.021, z * 0.021, 3, 77));
+  // attorno ai luoghi «aridi» (il Tempio) la terra è morta comunque
+  return Math.max(m, pitturaLuoghi(x, z, fbm(x * 0.05 + 9, z * 0.05, 2, 13)).arida);
+}
+
+// La scenografia del mondo aperto (shared/scenografia.js): si genera una volta sola, uguale per server e client.
+let _scena = null;
+export function scenografia() {
+  if (!_scena) _scena = generaScenografia({ heightAt, roadDistance, fbm, mulberry32, ROADS, KINGDOMS, CENTER, LUOGHI });
+  return _scena;
+}
+
+// Le Nove Lame dell'Altopiano: una spada di pietra per capitano, piantata di punta attorno alla piazza del Generale, la faccia verso il centro. `a`: l'angolo in gradi (0 = +x, 90 = +z);
+// le tre strade entrano a 30, 150 e 270, ognuna fra due lame. `t`: la forma (la mette godot/script/mondo.gd); la «caduta» è la metà alta di una spezzata, distesa fuori dal cerchio.
+export const LAME = [
+  { t: 'vuota', a: 10.2, r: 23.6 }, { t: 'volto', a: 50.2, r: 23.2 }, { t: 'rotta', a: 90.2, r: 24.0 }, { t: 'vuota', a: 130.2, r: 23.4 }, { t: 'volto', a: 170.2, r: 23.8 },
+  { t: 'rotta', a: 210.2, r: 23.3 }, { t: 'vuota', a: 250.2, r: 23.9 }, { t: 'volto', a: 290.2, r: 23.5 }, { t: 'volto', a: 330.2, r: 23.4 },
+  { t: 'caduta', a: 96.5, r: 28.6 }, { t: 'caduta', a: 203.0, r: 28.2 },
+].map((l, i) => {
+  const a = l.a * Math.PI / 180, x = CENTER.x + Math.cos(a) * l.r, z = CENTER.z + Math.sin(a) * l.r;
+  // il davanti (+z) guarda la piazza; quella caduta è rovesciata all'indietro, il pomo in fuori e un po' di sbieco
+  const giro = l.t === 'caduta' ? Math.atan2(x - CENTER.x, z - CENTER.z) + (i % 2 ? 0.42 : -0.55) : Math.atan2(CENTER.x - x, CENTER.z - z);
+  return { t: l.t, x, z, giro };
+});
+
 export function buildColliders() {
   const list = [];
   for (const kid of KINGDOM_IDS) {
@@ -247,10 +290,34 @@ export function buildColliders() {
     }
     const w = toWorld(f, VILLAGE_LAYOUT.well.x, VILLAGE_LAYOUT.well.z);
     list.push({ t: 'circle', x: w.x, z: w.z, r: 1.3 });
+    for (const e of VILLAGE_LAYOUT.elementi) {
+      const c = toWorld(f, e.x, e.z);
+      list.push({ t: 'circle', x: c.x, z: c.z, r: e.r });
+    }
     for (const a of wallAngles()) {
       const c = toWorld(f, Math.sin(a) * WALL_RADIUS, Math.cos(a) * WALL_RADIUS);
       list.push({ t: 'circle', x: c.x, z: c.z, r: 2.3 });
     }
+  }
+  // la scenografia: alberi morti, rovine, statue, spade giganti… (solo quelli con un raggio)
+  for (const o of scenografia()) {
+    const r = SCENA_TIPI[o.t].r;
+    if (r > 0) list.push({ t: 'circle', x: o.x, z: o.z, r: r * o.s });
+  }
+  // gli ostacoli dei luoghi del mondo aperto
+  for (const l of LUOGHI) {
+    for (const u of l.urti) {
+      const c = luogoMondo(l, u.x, u.z);
+      if (u.t === 'b') list.push({ t: 'box', x: c.x, z: c.z, hw: u.hw, hd: u.hd, cos: Math.cos(l.rot + u.rot), sin: Math.sin(l.rot + u.rot) });
+      else list.push({ t: 'circle', x: c.x, z: c.z, r: u.r });
+    }
+  }
+  // le città delle mappe lontane (shared/mappe.js)
+  for (const u of urtiMappe()) list.push(u);
+  // le Nove Lame dell'Altopiano
+  for (const l of LAME) {
+    if (l.t === 'caduta') list.push({ t: 'box', x: l.x, z: l.z, hw: 0.95, hd: 2.4, cos: Math.cos(l.giro), sin: Math.sin(l.giro) });
+    else list.push({ t: 'circle', x: l.x, z: l.z, r: 0.95 });
   }
   return list;
 }

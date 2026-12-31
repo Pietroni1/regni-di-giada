@@ -6,9 +6,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocketServer } from 'ws';
 import { DB } from './db.js';
-import { World, newCharacter } from './world.js';
+import { World, newCharacter, makeEquip } from './world.js';
+import { mettiPersonaggiPronti } from './provatutto.js';
 import { CLASSES } from '../shared/data.js';
-import { KINGDOMS } from '../shared/world.js';
+import { KINGDOMS, DUNGEON_X, zoneAt } from '../shared/world.js';
+import { MAPPE, mappaAt } from '../shared/mappe.js';
+import { pulisciAspetto } from '../shared/aspetto.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_FILE = path.join(ROOT, 'server', 'config.json');
@@ -31,6 +34,9 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : cfg.port;
 const SOLO = process.env.SOLO === '1';
 // account GM in più solo per i server di prova (tools/prove): non finiscono in config.json
 const GM_PROVE = String(process.env.GM_ACCOUNTS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+// la copia per provare tutto: ogni account trova quattro personaggi già cresciuti e ha posto per dodici (server/provatutto.js)
+const PRONTI = cfg.personaggiPronti === true || process.env.PERSONAGGI_PRONTI === '1';
+const MAX_PERSONAGGI = PRONTI ? Math.max(12, cfg.maxCharsPerAccount) : cfg.maxCharsPerAccount;
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2) + '\n');
 if (!fs.existsSync(CONFIG_FILE)) saveConfig();
 
@@ -113,7 +119,28 @@ const online = new Map(); // account -> sessione
 const NAME_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9_]{2,15}$/;
 const USER_RE = /^[A-Za-z0-9_]{3,20}$/;
 
-function charSummary(c) { return { id: c.id, name: c.name, cls: c.cls, kd: c.kingdom, lvl: c.lvl, sx: c.sex === 'f' ? 'f' : 'm' }; }
+// Dove ricomparirà il personaggio (le stesse regole di addPlayer): da una Prova, dall'Arena o da caduti si riparte dal villaggio.
+function doveRiparte(c) {
+  const villaggio = (KINGDOMS[c.kingdom] || {}).villageName || '';
+  if (!Number.isFinite(c.x) || !Number.isFinite(c.z) || c.hp === 0) return villaggio;
+  if (c.x > DUNGEON_X) {
+    const m = MAPPE[mappaAt(c.x, c.z)];
+    if (!m || m.tipo !== 'caccia' || c.lvl < m.minLvl) return villaggio;
+  }
+  return zoneAt(c.x, c.z).name;
+}
+
+// Un personaggio nella schermata di scelta: abbastanza per disegnarlo com'è nel mondo (equipaggiamento e aspetto scelto) e
+// per dire dov'è. `ult` = quando ci si è giocato l'ultima volta (`visto` per chi non è più entrato da quando lo si segna).
+function charSummary(c) {
+  const e = c.equip || {}, w = e.weapon, b = e.body;
+  const zona = doveRiparte(c);
+  return {
+    id: c.id, name: c.name, cls: c.cls, kd: c.kingdom, lvl: c.lvl, sx: c.sex === 'f' ? 'f' : 'm', asp: c.asp || null,
+    w: w ? w.id : null, wu: w ? w.up : 0, wr: w ? w.r || 0 : 0, b: b ? b.id : null, bu: b ? b.up : 0, br: b ? b.r || 0 : 0,
+    h: e.head ? e.head.id : null, f: e.feet ? e.feet.id : null, via: c.via || null, ti: c.titolo || null, zona, ult: c.ult || c.visto || 0,
+  };
+}
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
 
@@ -124,9 +151,16 @@ wss.on('connection', (ws) => {
   };
 
   const reply = (obj) => sess.send(obj);
-  const sendChars = () => reply({ t: 'chars', list: db.charsOf(sess.user).map(charSummary), max: cfg.maxCharsPerAccount });
+  const sendChars = () => reply({ t: 'chars', list: db.charsOf(sess.user).map(charSummary), max: MAX_PERSONAGGI });
 
+  // Un messaggio malfatto (di un client modificato, o di un errore nostro) non deve far cadere il server per tutti.
+  ws.on('pong', () => { ws.muti = 0; });
   ws.on('message', (raw) => {
+    ws.muti = 0;
+    try { suMessaggio(raw); } catch (e) { console.error('Errore in un messaggio di', sess.user || 'chi non è entrato', e); reply({ t: 'auth_err', m: 'Richiesta non valida' }); }
+  });
+
+  const suMessaggio = (raw) => {
     const t = Date.now();
     sess.tokens = Math.min(80, sess.tokens + (t - sess.last) * 0.05);
     sess.last = t;
@@ -135,7 +169,13 @@ wss.on('connection', (ws) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
     if (!msg || typeof msg.t !== 'string') return;
+    if (msg.t === 'eco') return reply({ t: 'eco' });   // «ci sei?»: se nessuno risponde il client sa che il server non c'è più
 
+    if (sess.player && msg.t === 'scelta') {
+      // «Cambia personaggio»: si esce dal mondo ma non dall'account
+      world.removePlayer(sess.player); sess.player = null; db.save();
+      return sendChars();
+    }
     if (sess.player) { try { world.handle(sess.player, msg); } catch (e) { console.error('Errore nel messaggio', msg.t, e); } return; }
 
     if (!sess.user) {
@@ -146,10 +186,30 @@ wss.on('connection', (ws) => {
         if (!db.createAccount(user, pass)) return reply({ t: 'auth_err', m: 'Questo account esiste già' });
       } else if (msg.t !== 'login') return;
       if (!db.verify(user, pass)) return reply({ t: 'auth_err', m: 'Account o password errati' });
-      const acc = db.account(user);
-      const key = acc.user.toLowerCase();
+      let acc = db.account(user), key = acc.user.toLowerCase();
+      let chi = 0;
+      if (SOLO) {
+        // due copie del gioco aperte sullo stesso computer: la seconda è un altro giocatore (giocatore2, giocatore3…), così gruppo,
+        // scambi e duelli si provano anche da soli. Chi si chiude libera subito il posto: i due stanno sullo stesso computer
+        while (online.has(key) && chi < 4) {
+          chi++;
+          const altro = `${user}${chi + 1}`;
+          if (!db.account(altro)) db.createAccount(altro, pass);
+          acc = db.account(altro); key = altro.toLowerCase();
+        }
+        // la copia da provare (npm run pacchetto -- --gm): accanto ai personaggi di chi gioca, quattro già cresciuti
+        if (PRONTI) mettiPersonaggiPronti(db, acc.user, chi, newCharacter, makeEquip);
+      }
       const prev = online.get(key);
-      if (prev && prev !== sess) { prev.send({ t: 'kicked', m: 'Il tuo account è stato aperto da un altro dispositivo.' }); prev.ws.close(); }
+      if (prev && prev !== sess) {
+        // chi c'era prima esce subito dal mondo: se gli è caduta la rete il suo collegamento resta muto per un pezzo, e chi
+        // rientra troverebbe un'altra copia di sé. Il motivo viaggia nella chiusura: un messaggio mandato un istante prima il
+        // client Godot lo perde (chiudendosi svuota la coda)
+        if (prev.player) { world.removePlayer(prev.player); prev.player = null; db.save(); }
+        prev.user = null;
+        const m = 'Il tuo account è stato aperto da un altro dispositivo.';
+        prev.send({ t: 'kicked', m }); prev.ws.close(4000, m);
+      }
       online.set(key, sess);
       sess.user = acc.user;
       // GM_EXTRA / GM_ACCOUNTS (variabili d'ambiente, solo per le prove con più bot): altri account GM oltre a quelli di config.json
@@ -163,24 +223,38 @@ wss.on('connection', (ws) => {
       case 'create': {
         const name = String(msg.name || '').trim();
         if (!NAME_RE.test(name)) return reply({ t: 'auth_err', m: 'Nome: 3-16 caratteri, deve iniziare con una lettera' });
-        if (!CLASSES[msg.cls] || !KINGDOMS[msg.kd]) return reply({ t: 'auth_err', m: 'Classe o regno non validi' });
-        if (db.charsOf(sess.user).length >= cfg.maxCharsPerAccount) return reply({ t: 'auth_err', m: 'Hai raggiunto il numero massimo di personaggi' });
+        const cls = String(msg.cls), kd = String(msg.kd);
+        if (!Object.hasOwn(CLASSES, cls) || !Object.hasOwn(KINGDOMS, kd)) return reply({ t: 'auth_err', m: 'Classe o regno non validi' });
+        if (db.charsOf(sess.user).length >= MAX_PERSONAGGI) return reply({ t: 'auth_err', m: 'Hai raggiunto il numero massimo di personaggi' });
         if (db.nameTaken(name)) return reply({ t: 'auth_err', m: 'Questo nome è già in uso' });
-        db.createChar(sess.user, newCharacter(name, msg.cls, msg.kd, msg.sex === 'f' ? 'f' : 'm'));
+        const nuovo = db.createChar(sess.user, newCharacter(name, cls, kd, msg.sex === 'f' ? 'f' : 'm', msg.asp));
+        reply({ t: 'creato', id: nuovo.id });   // il client lo sceglie da sé quando arriva l'elenco
+        return sendChars();
+      }
+      case 'aspetto': {
+        // cambiare volto, capelli e segni di un personaggio già creato (dalla schermata di scelta; anche uomo ↔ donna)
+        const ch = db.charsOf(sess.user).find(c => c.id === (msg.id | 0));
+        if (!ch) return reply({ t: 'auth_err', m: 'Questo personaggio non esiste più' });
+        const sesso = msg.sex === 'f' ? 'f' : 'm', asp = pulisciAspetto(msg.asp, sesso);
+        if (!asp) return reply({ t: 'auth_err', m: 'Aspetto non valido' });
+        ch.sex = sesso; ch.asp = asp;
+        db.save();
         return sendChars();
       }
       case 'delete': {
-        db.deleteChar(sess.user, msg.id | 0);
+        const ch = db.charsOf(sess.user).find(c => c.id === (msg.id | 0));
+        if (ch && db.deleteChar(sess.user, ch.id)) world.dimentica(ch);
         return sendChars();
       }
       case 'play': {
         const ch = db.charsOf(sess.user).find(c => c.id === (msg.id | 0));
         if (!ch) return;
+        ch.ult = Date.now();
         sess.player = world.addPlayer(sess, ch);
         return;
       }
     }
-  });
+  };
 
   ws.on('close', () => {
     if (sess.player) { world.removePlayer(sess.player); sess.player = null; db.save(); }
@@ -190,13 +264,28 @@ wss.on('connection', (ws) => {
 
 setInterval(() => { world.saveAll(); db.save(); }, cfg.saveIntervalSec * 1000);
 
+// Chi non risponde più (rete caduta, computer spento) esce dal mondo dopo un minuto: sennò il suo personaggio resterebbe lì
+// fermo, coi mostri addosso, finché il sistema non si accorge del filo tagliato (anche un quarto d'ora).
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.muti >= 4) { ws.terminate(); continue; }
+    ws.muti = (ws.muti || 0) + 1;
+    ws.ping();
+  }
+}, Number(process.env.PING_MS) || 15000);
+
+let chiudendo = false;
 function shutdown() {
+  if (chiudendo) return;
+  chiudendo = true;
   console.log('\nSalvataggio in corso...');
-  world.saveAll(); db.save();
-  process.exit(0);
+  world.saveAll();
+  const fatto = db.salvaInsistendo();
+  if (!fatto) console.error('Non è stato possibile salvare: resta il salvataggio di prima.');
+  process.exit(fatto ? 0 : 1);
 }
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+// SIGHUP è la X della finestra (su Windows Node la riceve così), SIGBREAK è Ctrl+Pausa
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(s, shutdown);
 
 if (SOLO) {
   // nessuno collegato: all'avvio si aspetta il gioco per due minuti, poi bastano 10 secondi senza nessuno (il gioco è
@@ -208,11 +297,13 @@ if (SOLO) {
   }, 1000);
 }
 
-server.on('error', (e) => {
+const nonParte = (e) => {
   // porta già occupata (un altro server, o un altro programma): si esce con un codice riconoscibile
-  console.error(e.code === 'EADDRINUSE' ? `La porta ${PORT} è già occupata.` : e);
+  console.error(e.code === 'EADDRINUSE' ? `La porta ${PORT} è già occupata: forse il server è già acceso in un'altra finestra.` : e);
   process.exit(e.code === 'EADDRINUSE' ? 3 : 1);
-});
+};
+server.on('error', nonParte);
+wss.on('error', nonParte);   // ascolta lo stesso errore per primo e lo rilancia: senza nessuno in ascolto si cadeva qui
 server.listen(PORT, SOLO ? '127.0.0.1' : undefined, () => {
   console.log('=====================================================');
   console.log('  Regni di Giada — server avviato');

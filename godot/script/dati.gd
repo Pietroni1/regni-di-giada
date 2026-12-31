@@ -4,6 +4,7 @@ extends Node
 
 var gioco: Dictionary = {}
 var indice: Dictionary = {}
+var schiena: Dictionary = {}     # quanto sporgono dietro i capi di ogni corpo (Aspetto.scosta)
 var SKILLS: Dictionary
 var CLASSES: Dictionary
 var VIE: Dictionary
@@ -20,6 +21,7 @@ var lato_p := 0
 var passo_p := 1.0
 var meta := 300.0
 var altezze: PackedFloat32Array
+var _ponti: Array = []           # luoghi con un ponte: sopra l'impalcato si cammina alla sua quota
 var pesi_a: Image
 var pesi_b: Image
 
@@ -27,6 +29,7 @@ var pesi_b: Image
 func _ready() -> void:
 	gioco = _json("res://dati/gioco.json")
 	indice = _json("res://dati/indice.json")
+	schiena = _json("res://dati/schiena.json")
 	SKILLS = gioco.SKILLS
 	CLASSES = gioco.CLASSES
 	VIE = gioco.VIE
@@ -36,6 +39,9 @@ func _ready() -> void:
 	RESOURCES = gioco.RESOURCES
 	KINGDOMS = gioco.KINGDOMS
 	costanti = gioco.costanti
+	for l in gioco.get("LUOGHI", []):
+		if l.has("ponte"):
+			_ponti.append(l)
 	meta = float(costanti.WORLD_HALF)
 	_terreno()
 
@@ -64,7 +70,26 @@ func _terreno() -> void:
 
 
 ## Altezza del terreno in un punto (interpolazione sulla griglia esportata dal server).
+## Quota a cui si cammina: il terreno, oppure l'impalcato di un ponte se ci si sta sopra (shared/luoghi.js).
 func altezza(x: float, z: float) -> float:
+	var h := altezza_terreno(x, z)
+	for l in _ponti:
+		var dx := x - float(l.x)
+		var dz := z - float(l.z)
+		if absf(dx) > 30.0 or absf(dz) > 30.0:
+			continue
+		var c := cos(float(l.rot))
+		var s := sin(float(l.rot))
+		var lx := dx * c - dz * s
+		var lz := dx * s + dz * c
+		var p: Dictionary = l.ponte
+		if absf(lx) <= float(p.lung) * 0.5 and absf(lz) <= float(p.larg) * 0.5:
+			h = maxf(h, Luoghi.quota_ponte(p, lx))
+	return h
+
+
+## Quota del terreno vero (senza i ponti): la usa chi costruisce la mesh del terreno.
+func altezza_terreno(x: float, z: float) -> float:
 	if x > float(costanti.DUNGEON_X) or lato_h == 0:
 		return Mappe.altezza(x, z) if costanti.has("MAPPE_X") and x > float(costanti.MAPPE_X) else 0.0   # cripta piatta, poi le mappe lontane
 	var gx := clampf((x + meta) / passo_h, 0.0, lato_h - 1.001)
@@ -85,6 +110,12 @@ func suolo(x: float, z: float) -> Vector3:
 
 
 ## Colore da un numero 0xRRGGBB delle tabelle.
+## Il colore delle stoffe di un regno (mantelli, drappi, gualdrappe); quello dell'interfaccia è `hex`.
+func stoffa_regno(id: Variant, altrimenti := 0x888888) -> Color:
+	var k: Dictionary = KINGDOMS.get(String(id) if id != null else "", {})
+	return colore(k.get("stoffa", k.get("hex", altrimenti)))
+
+
 func colore(v, alfa := 1.0) -> Color:
 	if v == null:
 		return Color(1, 1, 1, alfa)
@@ -100,9 +131,23 @@ func nel_villaggio(kid: String, lx: float, lz: float) -> Vector2:
 	return Vector2(f.x + lx * f.cos + lz * f.sin, f.z - lx * f.sin + lz * f.cos)
 
 
+## Gli ostacoli attorno a un punto (tutti quelli col centro entro venti metri, nel loro ordine). Sono settecentocinquanta: chi li guarda a ogni fotogramma, come la
+## visuale che li prova sedici volte, scorre solo quelli della sua casella.
+const CASELLA := 24.0
+var _caselle := {}
+func ostacoli_vicini(x: float, z: float) -> Array:
+	var k := Vector2i(floori(x / CASELLA), floori(z / CASELLA))
+	if _caselle.has(k):
+		return _caselle[k]
+	var c := (Vector2(k) + Vector2(0.5, 0.5)) * CASELLA
+	var r: Array = (gioco.ostacoli as Array).filter(func(o: Dictionary) -> bool: return absf(float(o.x) - c.x) < CASELLA * 0.5 + 24.0 and absf(float(o.z) - c.y) < CASELLA * 0.5 + 24.0)
+	_caselle[k] = r
+	return r
+
+
 ## Spinge fuori dagli ostacoli (edifici, mura, pozzo): come resolveCollisions in shared/world.js.
 func risolvi_urti(x: float, z: float, raggio: float) -> Vector2:
-	for c in gioco.ostacoli:
+	for c in ostacoli_vicini(x, z):
 		var dx: float = x - c.x
 		var dz: float = z - c.z
 		if dx * dx + dz * dz > 400.0:

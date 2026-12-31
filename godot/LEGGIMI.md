@@ -3,7 +3,12 @@
 Client del gioco fatto con **Godot 4.4** al posto del client nel browser (`client/`). Il server è lo stesso
 (`server/`, Node.js): questo progetto si collega via WebSocket e mostra quello che il server decide.
 
-## Come si avvia (Windows)
+## Il modo più corto (Windows)
+Nella cartella del progetto: `npm.cmd install` (una volta), poi **`npm.cmd run gioca`**. Prende da sé Godot, prepara modelli e suoni (la prima volta qualche minuto), apre il gioco in
+solitaria con quattro personaggi già cresciuti e i comandi da Game Master: in gioco **G** apre «Prova tutto». Per l'ultima versione: `git pull` e di nuovo `npm.cmd run gioca`.
+Un secondo giocatore, da soli: `npm.cmd run gioca -- --secondo` mentre la prima finestra è aperta.
+
+## Come si avvia a mano (Windows)
 1. Scarica **Godot 4.4** (versione standard, non .NET) da https://godotengine.org/download — è un solo `.exe`, non si installa.
 2. Avvia il server del gioco dalla cartella del progetto: `npm.cmd start`.
 3. Apri Godot → **Importa** → scegli `godot/project.godot`. La prima volta importa i modelli (qualche secondo).
@@ -69,7 +74,10 @@ Riscrive `godot/dati/` (tabelle e terreno) e `godot/modelli/` (copie dei `.glb` 
 ## Struttura
 - `scene/principale.tscn` — scena d'avvio: qui si regolano **dall'editor** cielo, nebbia, sole e correzione colore.
 - `script/dati.gd`, `script/rete.gd` — caricati sempre (autoload): tabelle + terreno, connessione al server.
-- `script/principale.gd` — accesso, scelta e creazione del personaggio.
+- `script/principale.gd` — il collegamento e il passaggio fra le schermate: accesso, scelta, caricamento, mondo, ritorno.
+- `script/soglia.gd`, `script/soglia_luogo.gd`, `script/accesso.gd`, `script/creazione.gd`, `script/velo.gd` — la notte dell'accesso, la
+  scelta e la creazione del personaggio, il velo del caricamento (particolari in `note/soglia.md` e `note/aspetto.md`).
+- `script/stile.gd` — colori, cornici e pulsanti dell'interfaccia: le finestre nuove partono da qui.
 - `script/gioco.gd` — la partita: messaggi del server, movimento, visuale, bersagli, tecniche.
 - `script/entita.gd`, `script/personaggio.gd` — creature del mondo e loro aspetto (capi indossati, armi, animazioni).
 - `script/mondo.gd`, `script/edifici.gd` — terreno, acqua, vegetazione, villaggi (edifici costruiti da codice).
@@ -78,13 +86,22 @@ Riscrive `godot/dati/` (tabelle e terreno) e `godot/modelli/` (copie dei `.glb` 
 - `script/cripta.gd` — la cripta delle Prove del Sigillo.
 - `script/mappe.gd`, `script/terra_lontana.gd`, `script/viaggi.gd` — mappe da esperienza (Selva dei Mille Steli, Distesa dei
   Venti Rossi) e Arena del Loto Cremisi: geografia, costruzione da codice, finestra della Guida dei Sentieri e classifica.
-- `script/impostazioni.gd`, `script/suoni.gd` — caricati sempre: impostazioni salvate e suoni (generati da codice, nessun file audio).
+- `script/impostazioni.gd`, `script/suoni.gd` — caricati sempre: impostazioni salvate, suoni e musica. Musiche, fondi e suoni
+  dell'interfaccia stanno in `suoni/` (originali, calcolati dagli script di `tools/suoni/`); quelli di combattimento li calcola il gioco.
 - `shader/` — terreno dipinto, chiome, cortecce, rocce, tetti a coppi, acqua.
 
 ## Resa grafica
-Il progetto parte con il renderer **Compatibilità** (leggero, gira anche su schede vecchie). Con una scheda video
-recente si può passare a **Forward+** dal menù in alto a destra dell'editor: aggiunge occlusione ambientale e
-ombre migliori (le impostazioni sono già nella scena), ma la luce va ricontrollata a vista.
+Il progetto usa il renderer **Forward+** (la «modalità piena», Vulkan): l'ha scelto l'autore, che gioca con gli amici
+su schede video medie di qualche anno fa. Il cielo, la luce e i colori cambiano con l'ora del giorno e col tempo che
+fa (`script/cielo.gd`, `script/tenebra.gd`; li manda il server). Su una scheda che non regge Vulkan Godot ripiega da
+solo sul renderer Compatibilità: il gioco gira, ma il terreno viene un po' più scuro e la luce non è tarata lì.
+Nel container delle prove Forward+ gira con il Vulkan software di Mesa (`apt-get install mesa-vulkan-drivers`,
+`xvfb-run … godot --rendering-driver vulkan`), circa un fotogramma al secondo.
 
 ## Cosa manca rispetto al client nel browser
-Niente di importante: restano da rifinire grafica e modelli (corpi base, edifici, mostri senza modello). I suoni sono generati da codice e sono essenziali: si possono sostituire con registrazioni vere. I mostri senza modello (scimmie, spiriti, statue) sono sagome provvisorie.
+Niente di importante: restano da rifinire grafica e modelli (corpi base, edifici, mostri senza modello). I suoni sono calcolati, non registrati: si possono sostituire con registrazioni vere mettendo un file con lo stesso nome in `suoni/`.
+
+## Prove dalla riga di comando
+Il gioco sa seguire un copione, per foto e controlli: `--auto=account:password:Personaggio "--comandi=…"` entra da solo e lavora nel
+mondo, `"--ingresso=aspetta porta;scrivi 0 nome;…"` parte dalla prima schermata, `--foto=cartella` dice dove salvare le immagini,
+`--tempi=1` stampa quanto dura ogni passo del caricamento. Gli script pronti sono in `tools/banco/` (`LEGGIMI.md`).
