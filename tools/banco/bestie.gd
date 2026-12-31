@@ -128,7 +128,8 @@ func _livelli(ty: String, c: Personaggio) -> void:
 	var l: Array = (m.get("_surfaces")[0] as Dictionary).get("lods", [])
 	var ultimo := (l[-1] as PackedByteArray).size() / 6 if not l.is_empty() else m.surface_get_array_index_len(0) / 3
 	var punti := m.surface_get_array_len(0)
-	_dice(ty, l.size() >= 8 and ultimo < 1500 and punti < 65536, "scolpita: %d triangoli, %d vertici, da lontano cala in %d passi fino a %d" % [
+	var uno := Mostri.GIGANTI.has(ty)                # un gigante è uno solo, e grande: di triangoli ne ha sessantamila e può tenerne di più
+	_dice(ty, l.size() >= (4 if uno else 8) and ultimo < (14000 if uno else 1500) and punti < 65536, "scolpita: %d triangoli, %d vertici, da lontano cala in %d passi fino a %d" % [
 			m.surface_get_array_index_len(0) / 3, punti, l.size() / 2, ultimo])
 
 

@@ -230,6 +230,12 @@ func muori() -> void:
 	if morto:
 		return
 	_lumi(false)
+	if cavo != "":                               # i giganti scolpiti: vanno in pezzi dove sono, come i guerrieri vuoti
+		if _scossa != null:
+			_scossa.ferma()
+		_tiene = false
+		super.muori()
+		return
 	if player == null or not player.has_animation(_nome("morte")):
 		super.muori()
 		return
@@ -249,7 +255,8 @@ func rialza() -> void:
 	_lumi(true)
 
 
-## I fuochi che si porta dietro (le volpi: `fuoco` nella ricetta di mostri.gd; il cane di brace: `tizzone`): quando muore si spengono, quelli delle volpi raccogliendosi sopra di lei.
+## I fuochi che si porta dietro (le volpi: `fuoco` nella ricetta di mostri.gd; il cane di brace: `tizzone`): quando muore si spengono, quelli delle volpi raccogliendosi sopra di lei. Il segno
+## `fuoco` può essere il nome del parametro della pelle da spegnere (la Madre delle Canne, che ha la pelle dei capi scolpiti); di solito è `vivo`.
 func _lumi(accesi: bool) -> void:
 	if not has_meta("fuoco") or scheletro == null:
 		return
@@ -261,9 +268,10 @@ func _lumi(accesi: bool) -> void:
 
 
 func _vivi(quanto: float) -> void:
+	var nome := String(get_meta("fuoco")) if get_meta("fuoco") is String else "vivo"
 	for n in scheletro.get_children():
 		if n is MeshInstance3D:
-			(n as MeshInstance3D).set_instance_shader_parameter("vivo", quanto)
+			(n as MeshInstance3D).set_instance_shader_parameter(nome, quanto)
 		elif n is BoneAttachment3D:                    # le faville del cane di brace
 			for f in n.get_children():
 				if f is CPUParticles3D:

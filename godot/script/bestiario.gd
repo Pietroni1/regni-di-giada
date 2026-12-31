@@ -2,7 +2,7 @@ extends Node3D
 ## Bestiario: tutti i mostri di MOBS in fila, costruiti come nel gioco (Entita.da_info), senza server.
 ## Serve a guardare (e fotografare) le figure dei mostri: sagome, taglie, élite, animazioni.
 ##   godot --path godot res://scene/bestiario.tscn --fixed-fps 30 -- [--gruppo=lupi|bestie|spiriti|banditi|statue|capi|tutti]
-##         [--lista=lupo,orso_nero,...] [--posa=fermo|passo|corsa|attacco|morte] [--colonne=6] [--yaw=0.5] [--notte=1] [--su=0.33: altezza della visuale]
+##         [--lista=lupo,orso_nero,...] [--posa=fermo|passo|corsa|attacco|morte] [--colonne=6] [--yaw=0.5: anche una lista, un valore per figura] [--notte=1] [--su=0.33: altezza della visuale]
 ##         [--dopo=1.6] [--foto=cartella/nome.png] [--zoom=1] [--mira=1.0] [--nomi=0] [--pesa=1: disegni e triangoli] [--ferite=0.7: quanta vita ha perso]
 ## Gli obelischi hanno la loro figura (obelischi.gd) e qui si vedono solo con --lista. Per loro --ferite può essere una lista, un valore per figura (0,0.25,0.45,0.65,0.85: i quattro tempi
 ## della rottura); --ferite_da=0.6 aspetta tanto prima di ferire (sennò nascono già rotti e il volo non si vede); --canta=1: a quel secondo chiamano i loro.
@@ -56,7 +56,7 @@ func _ready() -> void:
 		_striscia(lista, String(_arg.striscia).split(","))
 		return
 	var colonne := int(_arg.get("colonne", str(mini(lista.size(), 6))))
-	var yaw := float(_arg.get("yaw", "0.5"))
+	var girate := String(_arg.get("yaw", "0.5")).split(",")
 	var mostra_nomi := String(_arg.get("nomi", "1")) != "0"
 	# file di figure affiancate: ognuna occupa la sua larghezza (taglia del modello × scala di MOBS)
 	var righe: Array = []
@@ -93,7 +93,7 @@ func _ready() -> void:
 					add_child(ec)
 					ec.set_process(false)
 					ec.position = Vector3(x, 0, z)
-					ec.rotation.y = yaw
+					ec.rotation.y = float(girate[(n - 1) % girate.size()])
 					_entita.append(ec)
 					alto = maxf(alto, ec.alta())
 				x += w * 0.5
@@ -110,7 +110,7 @@ func _ready() -> void:
 			add_child(e)
 			e.set_process(false)          # niente terreno né interpolazione: la posizione la decide il bestiario
 			e.position = Vector3(x, 0, z)
-			e.rotation.y = yaw
+			e.rotation.y = float(girate[(n - 1) % girate.size()])
 			_entita.append(e)
 			if mostra_nomi:
 				var l := Label3D.new()
@@ -294,7 +294,7 @@ func _punta(c: Personaggio, azione: String) -> Vector3:
 	var i := c.scheletro.find_bone(String(m.osso))
 	if i < 0:
 		i = Destrieri.osso(c.scheletro, String(m.osso))
-	return c.global_transform.affine_inverse() * c.scheletro.global_transform * c.scheletro.get_bone_global_pose(i) * Vector3(p[0], p[1], p[2])
+	return c.global_transform.affine_inverse() * c.scheletro.global_transform * c.scheletro.get_bone_global_pose(i) * (Vector3(p[0], p[1], p[2]) * (0.01 if c.has_meta("metri") else 1.0))
 
 
 ## Quanto dura un gesto, quando arriva a segno secondo le misure e quando ci arriva davvero: il punto che colpisce si segue ogni 1/240 di secondo.

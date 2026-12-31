@@ -40,8 +40,6 @@ const BESTIE := {
 	"orso_ventre_giada": {"specie": "orso", "colore": Color(0.11, 0.18, 0.15), "ventre": Color(0.17, 0.42, 0.31), "ventre_luce": 2.6, "filtra": 2.0, "luna": 0.6, "criniera": Color(0.07, 0.14, 0.12), "punte": Color(0.3, 0.64, 0.46), "faccia": Color(0.36, 0.56, 0.45),
 			"scuro": Color(0.1, 0.12, 0.115), "zanne": Color(0.8, 0.74, 0.56), "artigli": Color(0.3, 0.6, 0.45), "occhi": Color(0.4, 1.0, 0.6), "occhi_luce": 3.0},
 	"tigre_spettrale": {"specie": "tigre", "spettro": Color(0.55, 0.8, 1.0), "raso": 1.0, "tigrato": 1.0, "segni_pieni": 1.0, "segni": Color(0.7, 0.9, 1.0), "segni_luce": 1.6, "occhi": Color(0.6, 0.9, 1.0), "occhi_luce": 4.0},
-	"madre_canne": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.2, 0.42, 0.22), "ventre": Color(0.86, 0.86, 0.58), "criniera": Color(0.08, 0.2, 0.1), "segni": Color(0.72, 1.0, 0.4), "segni_luce": 2.2,
-			"faccia": Color(0.5, 0.36, 0.3), "zanne": Color(0.84, 0.78, 0.56), "artigli": Color(0.3, 0.26, 0.16), "occhi": Color(1.0, 0.72, 0.16), "occhi_luce": 2.6},
 	"tigre_smeraldo": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.12, 0.44, 0.3), "ventre": Color(0.72, 0.88, 0.74), "criniera": Color(0.04, 0.19, 0.14), "segni": Color(0.2, 1.0, 0.55), "segni_luce": 2.0,
 			"faccia": Color(0.42, 0.34, 0.36), "artigli": Color(0.1, 0.13, 0.12), "occhi": Color(0.3, 1.0, 0.5), "occhi_luce": 2.4},
 	"tigre_sole_rovente": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.82, 0.4, 0.11), "ventre": Color(0.94, 0.82, 0.62), "criniera": Color(0.4, 0.16, 0.06), "segni": Color(1.0, 0.27, 0.05), "segni_luce": 2.6,
@@ -109,11 +107,6 @@ const CREATURE := {
 	"servo_senza_nome": {"file": "creatura_servo", "alta": 2.15, "aspetto": {
 		"tinta": Color(0.86, 0.8, 0.84), "grigio": 0.9, "dipinto": 0.3, "ruvido": 0.95,
 		"bordo": 0.35, "bordo_col": Color(0.6, 0.5, 0.9)}},
-	# Il Dormiente del Lago: il golem in pietra chiara bagnata, vene e gemma d'acqua (le mani di pietra del lago sono le sue)
-	"dormiente_lago": {"file": "creatura_golem", "alta": 6.6, "aspetto": {
-		"tinta": Color(0.78, 0.9, 0.9), "grigio": 0.7, "dipinto": 0.35, "ruvido": 0.45,
-		"accesi_tono": Vector3(0.0, 0.8, 0.7), "accesi_soglia": 0.72, "accesi_sat": 0.16,
-		"accesi_col": Color(0.4, 0.95, 1.0), "accesi_giorno": 1.4, "accesi_notte": 3.6, "bordo": 0.7, "bordo_col": Color(0.6, 0.9, 1.0)}},
 	# Guardiano delle Porte: il golem in pietra nera, vene e gemma viola
 	"guardiano_porte": {"file": "creatura_golem", "alta": 3.9, "aspetto": {
 		"tinta": Color(0.5, 0.48, 0.56), "grigio": 0.9, "dipinto": 0.3,
@@ -123,12 +116,6 @@ const CREATURE := {
 	"statua_muschio": {"file": "creatura_golem", "alta": 2.7, "aspetto": {
 		"dipinto": 0.4, "accesi_tono": Vector3(0.0, 0.8, 0.7), "accesi_soglia": 0.72, "accesi_sat": 0.16,
 		"accesi_col": Color(0.25, 1.0, 0.8), "accesi_giorno": 0.5, "accesi_notte": 3.2, "bordo": 0.6, "bordo_col": Color(0.4, 0.9, 0.8)}},
-	# Colosso Ardente: lo stesso golem in roccia nera, il muschio è cenere, vene e gemma di lava, gli incavi ardono
-	"colosso_ardente": {"file": "creatura_golem", "alta": 6.2, "aspetto": {
-		"tinta": Color(0.5, 0.36, 0.33), "grigio": 0.92, "dipinto": 0.5, "ruvido": 0.7,
-		"accesi_tono": Vector3(0.0, 0.8, 0.7), "accesi_soglia": 0.6, "accesi_sat": 0.12, "accesi_col": Color(1.0, 0.5, 0.1),
-		"accesi_giorno": 2.6, "accesi_notte": 4.2, "crepe_col": Color(1.0, 0.28, 0.05), "crepe_forza": 1.5, "crepe_buio": 0.2,
-		"bordo": 0.5, "bordo_col": Color(1.0, 0.4, 0.15)}},
 	# yeti: il Vegliardo delle Nevi, pelle di ghiaccio che di notte ha un chiarore freddo
 	"vegliardo_nevi": {"file": "creatura_yeti", "alta": 3.1, "aspetto": {
 		"tinta": Color(0.9, 0.95, 1.05), "dipinto": 0.3, "ruvido": 0.9,
@@ -209,6 +196,19 @@ const CAVI := {
 		"mat": {"nudo": Color(0.50, 0.524, 0.525), "brace": Color(0.18, 0.80, 0.66), "forza": 1.1, "crepe": 0.45, "accese": 0.25},
 		"ferro": {"materia": 2, "nudo": Color(0.455, 0.478, 0.486), "crepe": 0.45}},
 }
+## I giganti scolpiti (Blocco 39, tools/effetti/giganti.py → `creatura_NOME.glb`). Il Colosso e il Dormiente hanno le ossa e i gesti pesanti del golem, e la pelle a gusci rigidi dei guerrieri vuoti (vanno in
+## pezzi anche loro: `rompe`); la Madre delle Canne ha quelli della tigre, si piega, e quando muore cade come una bestia mentre la luce che ha dentro si spegne.
+## `gesti`: di quale creatura sono le misure dei gesti e quanti metri fanno al secondo il passo e la corsa, nella taglia della scultura (se mancano valgono quelle di mostri.glb); `taglia`: quanto è ingrandita; `alta` e `cima`: fin dove arriva
+## la testa, e tutta la figura, nella scultura; `dati`: la tabella che la pelle vuole (godot/dati/…json).
+const GIGANTI := {
+	"colosso_ardente": {"file": "creatura_colosso", "gesti": ["golem", 2.55, 8.9], "taglia": 2.214, "alta": 2.86, "cima": 3.30, "pelle": "capo_colosso", "rompe": "coccio", "schegge": {"Spine": 7, "Spine01": 2, "Hips": 3, "LeftArm": 2, "RightArm": 2, "LeftForeArm": 2, "RightForeArm": 2, "LeftUpLeg": 2, "RightUpLeg": 2, "LeftLeg": 2, "RightLeg": 2}, "dati": "gigante_colosso",
+		"mat": {"materia": 0, "nudo": Color(0.60, 0.315, 0.185), "piastre": Color(0.22, 0.175, 0.17), "cuoio": Color(0.17, 0.13, 0.125), "borchie": Color(0.74, 0.50, 0.22), "laccio": Color(0.72, 0.28, 0.13), "polvere": Color(0.47, 0.38, 0.33),
+			"pittura": 0.74, "patina": 0.80, "brace": Color(1.0, 0.36, 0.06), "forza": 1.3, "crepe": 0.55, "accese": 0.85}},
+	"dormiente_lago": {"file": "creatura_dormiente", "gesti": ["golem", 2.55, 8.9], "taglia": 2.35, "alta": 2.95, "cima": 3.36, "pelle": "capo_dormiente", "rompe": "arenaria", "schegge": {"Spine": 6, "Spine01": 2, "Hips": 3, "Head": 2, "LeftArm": 2, "RightArm": 3, "LeftForeArm": 3, "RightForeArm": 2, "LeftUpLeg": 3, "RightUpLeg": 3, "LeftLeg": 3, "RightLeg": 3},
+		"mat": {"materia": 0, "nudo": Color(0.62, 0.64, 0.58), "borchie": Color(0.86, 0.66, 0.26), "polvere": Color(0.70, 0.82, 0.86), "brace": Color(0.16, 0.56, 1.0), "forza": 1.0, "crepe": 0.30, "accese": 0.35}},
+	"madre_canne": {"file": "creatura_madre", "gesti": ["tigre"], "taglia": 2.808, "alta": 1.32, "cima": 2.02, "pelle": "capo_madre", "rompe": "",
+		"mat": {"materia": 0, "nudo": Color(0.50, 0.40, 0.18), "borchie": Color(0.80, 0.62, 0.30), "polvere": Color(0.50, 0.54, 0.36), "brace": Color(0.20, 1.0, 0.36), "forza": 1.0, "crepe": 0.0, "accese": 0.0}},
+}
 static var _gusci := {}                   # file → {nome: [mesh, pelle]}
 static var _nati := 0                     # i cavi si alternano: figura, tinta, scrostature
 
@@ -274,6 +274,55 @@ static func cavo(ty: String, s: Dictionary, scala: float) -> Personaggio:
 	return p
 
 
+## Un gigante scolpito: le ossa e i gesti sono quelli di una creatura importata, il resto come i guerrieri vuoti. Le cose che nel file stanno fuori dallo scheletro (`_gusci`) le appende capi.gd.
+static func gigante(ty: String, s: Dictionary) -> Personaggio:
+	var file := String(s.file)
+	var p := Personaggio.creatura(file) as Bestia
+	if p == null:
+		return null
+	var pelle_di := p.scheletro.get_node("personaggio") as MeshInstance3D
+	var sciolti := {}
+	for n in p.get_child(0).find_children("*", "MeshInstance3D", true, false):
+		if n != pelle_di:
+			sciolti[String(n.name)] = [_da_ferma((n as MeshInstance3D).mesh as ArrayMesh), null]
+			n.free()
+	if not _gusci.has(file):
+		_gusci[file] = sciolti
+	var k := "cavo:" + ty
+	if not _mat.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/%s.gdshader" % String(s.pelle))
+		for nome in s.get("mat", {}):
+			m.set_shader_parameter(nome, s.mat[nome])
+		if s.has("dati"):
+			var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dati/%s.json" % String(s.dati)))
+			for nome in d:
+				var righe: Array = d[nome]
+				var v := PackedVector4Array()
+				for r: Array in righe:
+					v.append(Vector4(r[0], r[1], r[2], r[3] if r.size() > 3 else 1.0))
+				m.set_shader_parameter(nome, v)
+		_mat[k] = m
+	pelle_di.mesh = _da_ferma(pelle_di.mesh as ArrayMesh)
+	pelle_di.material_override = _mat[k]
+	pelle_di.set_instance_shader_parameter("suo", 0.0)
+	p.famiglia = String(s.gesti[0])
+	if s.gesti.size() > 1:
+		p._vanno = {"passo": float(s.gesti[1]) * float(s.taglia), "corsa": float(s.gesti[2]) * float(s.taglia)}
+	else:
+		p.ingrandita = float(s.taglia)
+	p.cavo = String(s.rompe)
+	p.altezza = float(s.alta) + 0.1
+	p.set_meta("cima", float(s.cima))
+	p.set_meta("metri", true)                                 # (gesti_bestie.json conta in centimetri: le ossa di queste creature sono scritte così, le nostre no)
+	if p.cavo != "":
+		Cocci.prepara(pelle_di.mesh as ArrayMesh, pelle_di.skin, p.scheletro, s.get("schegge", {}))
+	else:
+		p.set_meta("fuoco", "fuoco")                           # chi non va in pezzi si spegne (Bestia._vivi)
+	p.scale = Vector3.ONE * float(s.taglia)
+	return p
+
+
 # ------------------------------------------------------------------ ingresso
 ## Figura di un mostro. ty = chiave di MOBS; d = la sua voce. null se il modello non è dei mostri (obelischi, fantocci).
 static func crea(ty: String, d: Dictionary) -> Personaggio:
@@ -291,6 +340,8 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 		p = Personaggio.creatura(String(cr.file), float(cr.get("alta", 0.0)), cr.get("aspetto", {}))
 	if p != null:
 		pass
+	elif GIGANTI.has(ty):
+		p = gigante(ty, GIGANTI[ty])
 	elif CAVI.has(ty):
 		p = cavo(ty, CAVI[ty], vista)
 	elif Famiglie.ha(ty, modello):

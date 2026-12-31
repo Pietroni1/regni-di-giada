@@ -38,7 +38,9 @@ const PAGINE := [
 	["Segreti della Via", "sigillo", "@segreti"],
 	["Villaggi e luoghi", "villaggio", [
 		["Il Borgo delle Braci", "Il villaggio della Fenice, appena scolpito: l'albero dei desideri, il braciere, le lanterne sui fili. Guardalo di giorno e di notte.", [["Portami lì", "/tp fenice"]]],
-		["Gli altri due villaggi", "La Rocca dei Bambù (Tigre) e l'Approdo delle Nebbie (Drago): ancora nello stile di prima.", [["Rocca dei Bambù", "/tp tigre"], ["Approdo delle Nebbie", "/tp drago"]]],
+		["L'Approdo delle Nebbie", "Il villaggio del Drago: le mura sono un drago che dorme. Passagli davanti al muso, e aspetta: apre un occhio. La sera guarda il faro, i pesci di carta e la nebbia che entra dalla porta.",
+			[["Davanti al muso", "/tp 137.8 83.2"], ["In piazza", "/tp drago"]]],
+		["La Rocca dei Bambù", "Il villaggio della Tigre Bianca, scolpito: la porta fra le fauci, le lanterne che si voltano a guardarti, le orecchie di rame della pagoda che seguono i tuoi passi. Di notte restano soltanto gli occhi.", [["Portami lì", "/tp tigre"], ["Di notte", "/tp tigre;/ora 22"], ["Di giorno", "/tp tigre;/ora 13"]]],
 		["Il Campo dei Senza Nome", "Le pietre lisce e i fuochi fatui, che si scostano quando passi.", [["Portami lì", "/tp cimitero"]]],
 		["Le Nove Lame", "Le spade di pietra sull'altopiano, al centro della valle, dove aspetta il Generale Senza Volto.", [["Portami lì", "/invisibile;/tp 0 -34"]]],
 		["Il Tempio dei Giuramenti Infranti", "Accendi i tre bracieri prima che si spengano: si desta il Giurato Senza Riposo.", [["Portami lì", "/rito pronto;/tp tempio"]]],

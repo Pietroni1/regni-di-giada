@@ -148,6 +148,10 @@ func cade(chi: Entita) -> void:
 	var boss := String(BOSS.get(String(chi.info.get("ty", "")), ""))
 	if boss != "":
 		Suoni.qui("boss_%s_muore" % boss, chi.petto(), 0.0, 1.0, 3)
+		if Mostri.GIGANTI.has(String(chi.info.get("ty", ""))) and chi.corpo is Personaggio:      # sotto alla sua voce, un gigante si sente crollare: due schianti gravi, il corpo e poi quello che si stacca
+			var crolla := (chi.corpo as Personaggio).cavo + "_rompe"
+			Suoni.qui(crolla, chi.petto(), 0.0, 0.62, 3)
+			get_tree().create_timer(0.55).timeout.connect(Suoni.qui.bind(crolla, chi.petto(), -4.0, 0.80, 1))
 		return
 	var gia := _quante(_morti, ora, 260)         # dieci lupi presi dalla stessa tecnica: gridano in tre, uno dopo l'altro più piano
 	if gia >= 3:
