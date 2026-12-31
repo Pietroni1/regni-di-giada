@@ -11,6 +11,7 @@ const PORTATA := 4.2
 var gioco
 var _aperti := {}            # id → quanto della missione è fatto
 var _cose := {}              # id → Cosa
+var _altrove := {}           # quelli che adesso non sono al solito posto (`altrove` nei dati)
 var _conto := 0.0
 
 
@@ -29,6 +30,19 @@ func _su_missioni(m: Dictionary) -> void:
 		for v: Dictionary in m.get("a", []):
 			if String(v.id) == String(dati()[id].mis) and int(v.get("ok", 0)) == 0:
 				_aperti[id] = int(v.ob[0].p)
+				if v.has("alt") != _altrove.has(id):          # si è spostato: la scena si rifà di là
+					if v.has("alt"):
+						_altrove[id] = true
+					else:
+						_altrove.erase(id)
+					if _cose.has(id) and not (_cose[id] as Cosa).vivo:
+						(_cose[id] as Cosa).queue_free()
+						_cose.erase(id)
+
+
+func _dati(id: String) -> Dictionary:
+	var D: Dictionary = dati()[id]
+	return D.merged(D.altrove, true) if _altrove.has(id) else D
 
 
 func _su_incontro(m: Dictionary) -> void:
@@ -54,7 +68,7 @@ func _cosa(id: String, subito := false) -> Cosa:
 	c.inc = self
 	c.gioco = gioco
 	c.id = id
-	c.D = dati()[id]
+	c.D = _dati(id)
 	c.name = id
 	add_child(c)
 	c.metti()
@@ -82,7 +96,7 @@ func _process(dt: float) -> void:
 		return
 	_conto = 0.4
 	for id: String in dati():
-		var D: Dictionary = dati()[id]
+		var D := _dati(id)
 		var c := _cose.get(id) as Cosa
 		var lontano := Cosa.posto(D, [D.x, D.z]).distance_to(gioco.me.position)
 		if c == null and _aperti.has(id) and lontano < VISTA:
@@ -377,7 +391,7 @@ class Fila:
 		if visto:
 			if _mosso:               # appena ci si rivolta: la sabbia che gli scende ancora dal collo
 				_mosso = false
-				gioco.fx.polvere(testa - Vector3(0, 0.25, 0), 0.18, 5)
+				gioco.fx.petali(testa - Vector3(0, 0.22, 0), Color(0.66, 0.48, 0.30), 9, 0.10, 0.9, -1.3, Vector2(0.035, 0.05))
 				Suoni.qui("lotta/su_pietra_1", testa, -13.0, 0.55, 2)
 			return
 		var voglio := clampf(angle_difference(e.r, atan2(gioco.me.x - e.x, gioco.me.z - e.z)), -1.45, 1.45)
@@ -490,6 +504,7 @@ class Corsa:
 	var _fuochi: Array[Fuoco] = []
 	var _fino: Array[float] = []
 	var _accesa := -1.0
+	var _giu := {}
 
 	func metti() -> void:
 		for q: Array in D.punti:
@@ -514,7 +529,8 @@ class Corsa:
 				gioco.fx.lampo(p, Color(1.0, 0.70, 0.36), 7.0, 14.0, 0.7)
 				gioco.fx.scintille(p, Color(1.0, 0.66, 0.26), 30, 8.0, 1.0, -7.0, 0.15)
 				Suoni.qui("fuoco", p, 3.0, 0.82 + 0.09 * int(m.n), 3)
-				conta("%d di %d" % [int(m.n), _fuochi.size()] if int(m.n) > 1 else "Il primo. Corri.")
+				if int(m.n) < _fuochi.size():          # (l'ultimo lo dice la strada)
+					conta("%d di %d" % [int(m.n), _fuochi.size()] if int(m.n) > 1 else "Il primo. Corri.")
 			"spegne":
 				var i := int(m.i)
 				_fino[i] = 0.0
@@ -525,15 +541,21 @@ class Corsa:
 				_accesa = 0.0
 				Suoni.qui("campana", _fuochi[2].global_position, 0.0, 0.8, 3)
 				gioco.hud.momenti.zona("La strada del re", "Le guardie si inginocchiano")
-				for i in m.su:
-					var e: Entita = gioco._ent(i)
-					if e != null and e.corpo != null:
-						e.corpo.cede(float(m.ms))
+				_in_ginocchio(m.su, float(m.ms))
+				# le due dell'ultimo braciere sono appena nate: di loro il client non sa ancora niente
+				get_tree().create_timer(0.45).timeout.connect(_in_ginocchio.bind(m.su, float(m.ms) - 450.0))
 			"fine":
 				if int(m.ok) == 0:
 					for i in range(_fuochi.size()):
 						_fuochi[i].visible = false
 						_fino[i] = 0.0
+
+	func _in_ginocchio(chi: Array, ms: float) -> void:
+		for i in chi:
+			var e: Entita = gioco._ent(i)
+			if e != null and e.corpo != null and not _giu.has(int(i)):
+				_giu[int(i)] = true
+				e.corpo.cede(ms)
 
 	func passa(dt: float) -> void:
 		if _accesa >= 0.0:                        # la strada accesa: le fiamme salgono, una dopo l'altra
@@ -649,7 +671,7 @@ class Duello:
 	func _aspetta() -> void:
 		if _chi == null:
 			var p := posto(D, D.dove)
-			_chi = figura(String(D.chi), p, PI)          # guarda chi arriva: la scala ce l'ha alle spalle
+			_chi = figura(String(D.chi), p, PI)          # guarda chi arriva: il trono ce l'ha alle spalle
 
 	func messaggio(m: Dictionary) -> void:
 		match String(m.k):

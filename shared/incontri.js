@@ -51,9 +51,9 @@ export const INCONTRI = {
     strada: [[-16, 108], [-34, 118], [-52, 116], [-68, 110], [-82, 118], [-90, 104], [-76, 92]],
     sussurri: ['', 'I talloni affondano dalla parte sbagliata.', 'Qualcuno, dietro, si è fermato quando ti sei fermato tu.', '', 'Le orme davanti sono fresche. Quelle dietro di te, di più.', ''],
   },
-  // Uno contro uno, ai piedi della scala (non sulla terrazza: lì si alza il boss del mondo). Prima si inchina: chi lo colpisce mentre si inchina se ne pente, chi aspetta combatte meglio.
+  // Uno contro uno, davanti al trono. Lì però ogni ora si alza Colui che Sedeva: finché c'è lui il Secondo gli cede il posto, e aspetta ai piedi della scala (`altrove`). Prima si inchina: chi lo colpisce mentre si inchina se ne pente, chi aspetta combatte meglio.
   secondo: {
-    mis: 'i54', tipo: 'duello', mappa: 'vestigia', x: 0, z: -17, nome: 'Il Secondo', tocca: 'Accetta il duello', chi: 'secondo_trono', campo: 20, dove: [0, -8],
+    mis: 'i54', tipo: 'duello', mappa: 'vestigia', x: 0, z: 30, nome: 'Il Secondo', tocca: 'Accetta il duello', chi: 'secondo_trono', campo: 24, dove: [0, 41], altrove: { se: 'colui_che_sedeva', x: 0, z: -17, campo: 20, dove: [0, -8] },
     inchino: 2800, onore: { pct: 12, dur: 60 }, offesa: 1.3,
   },
   // Una fiamma da portare a piedi dalla riva al grande albero. Ogni colpo preso la abbassa, ogni nemico che cade la rialza.

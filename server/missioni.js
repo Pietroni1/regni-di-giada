@@ -15,7 +15,7 @@ import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, GRADINI, RITR
 import { CATENA, CATENA_DI_PRIMA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI, daChi } from '../shared/missioni.js';
 import { KINGDOMS, CENTER, DUNGEON_X, mulberry32, villageFrame, toWorld, VILLAGE_LAYOUT } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
-import { INCONTRI, postoIncontro } from '../shared/incontri.js';
+import { postoIncontro } from '../shared/incontri.js';
 
 const STATO_OB = ['via', 'destriero', 'livello', 'luogo', 'esattore'];   // obiettivi che si verificano guardando il personaggio
 const RAGGIO_GRUPPO = 80;                                     // i compagni entro questa distanza dividono le uccisioni
@@ -449,6 +449,8 @@ const metodi = {
       a: def.giornaliera ? `${NPC_ROLES.scrivano.name} o ${NPC_ROLES.guida.name}` : NPC_ROLES[def.a].name,
     };
     if (a) v.dove = this.doveMissione(p, def, a);
+    const inc = def.ob.find((o) => o.tipo === 'incontro');
+    if (a && inc && this.datiIncontro(inc.chi).spostato) v.alt = 1;          // non è al solito posto (shared/incontri.js, `altrove`)
     if (v.ok && def.fine) v.f = fineDi(def, p.ch.mis);     // che cosa dice chi la riceve, mentre dà il premio
     return v;
   },
@@ -477,7 +479,7 @@ const metodi = {
       case 'esattore': return this.dovePng(p, ['guida']);
       case 'campana': { const c = campanaDi(p.kingdom); return { x: r1(c.x), z: r1(c.z), n: 'La campana del villaggio' }; }
       case 'incontro': {          // quello in corso dice dov'è adesso (il soldato che cammina, la prossima orma, l'albero)
-        const I = this.incontroDi(p, o.chi), D = INCONTRI[o.chi], q = I ? (D.fine && D.tipo === 'fiamma' ? postoIncontro(D, ...D.fine) : this.postoDi(I)) : postoIncontro(D);
+        const I = this.incontroDi(p, o.chi), D = this.datiIncontro(o.chi), q = I ? (D.fine && D.tipo === 'fiamma' ? postoIncontro(D, ...D.fine) : this.postoDi(I)) : postoIncontro(D);
         return { x: r1(q.x), z: r1(q.z), n: D.nome };
       }
       case 'arena': return MAPPE.arena ? { x: MAPPE.arena.cx, z: MAPPE.arena.cz, n: MAPPE.arena.nome } : null;

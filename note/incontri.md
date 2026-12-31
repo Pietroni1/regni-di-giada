@@ -10,7 +10,7 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 | 46 | Fino al suo posto | Distesa, da ovest a est | si accompagna quello della fila: cammina se gli si sta vicino, tre agguati, sei cose da dire | se resta solo un minuto torna indietro |
 | 50 | I cinque bracieri | Vestigia, la Via Regia | si accendono passandoci accanto, e vanno visti **accesi tutti insieme** (21 secondi l'uno): si corre, con le guardie dietro. Accesa la strada, le guardie si inginocchiano otto secondi e subiscono il 40% in più | si spengono uno alla volta |
 | 52 | Le orme all'indietro | Vestigia, dietro le ultime case | si seguono orme coi talloni dalla parte sbagliata; in fondo non c'è nessuno, perché **è dietro**. Colui che Cammina all'Indietro viene avanti di spalle | si ricomincia dalla prima orma |
-| 54 | Il Secondo | Vestigia, ai piedi della scala | **uno contro uno**: prima si inchina. Chi aspetta fa il 12% di danni in più; gli altri non lo possono toccare | chi lo colpisce mentre si inchina lo trova più forte del 30%; chi esce dal campo lo perde |
+| 54 | Il Secondo | Vestigia, davanti al trono | **uno contro uno**: prima si inchina. Chi aspetta fa il 12% di danni in più; gli altri non lo possono toccare | chi lo colpisce mentre si inchina lo trova più forte del 30%; chi esce dal campo lo perde |
 | 58 | La fiamma che non si posa | Lago, dalla riva all'albero | si porta una fiamma a piedi: **ogni colpo preso la abbassa, ogni nemico che cade la rialza** | si spegne, e si torna a riva |
 | 61 | Un filo per dito | Lago, la mano di pietra | un filo rosso per dito, e qualcuno che tira: **prima chi tira** (18 secondi), gli altri dopo | a tre dita perse la mano si apre |
 
@@ -35,8 +35,8 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 - **Provarli**: `/incontro fuoco` (o `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. Nel pannello G, «Gli incontri».
 
 ## Farne uno nuovo
-1. Una voce in `INCONTRI`. Se il tipo c'è già basta quella: posto, ondate, frasi. Il posto si sceglie lontano dai branchi, dagli ostacoli e **dai boss del mondo** (la prova lo controlla: il duello stava sulla terrazza,
-   e dopo un quarto d'ora Colui che Sedeva si alzava lì in mezzo).
+1. Una voce in `INCONTRI`. Se il tipo c'è già basta quella: posto, ondate, frasi. Il posto si sceglie lontano dai branchi, dagli ostacoli e **dai boss del mondo** (la prova lo controlla). Dove il posto era troppo bello per rinunciarci c'è
+   `altrove`: il duello è sulla terrazza, e quando si alza Colui che Sedeva il Secondo scende ad aspettare ai piedi della scala.
 2. Un tipo nuovo: le regole in `TIPI` sul server, una classe `Cosa` nel client, la sua prova.
 3. La missione in `shared/missioni.js`, al suo livello; `npm run godot:dati`.
 

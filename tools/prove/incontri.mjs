@@ -22,7 +22,7 @@ console.log('I dati');
     if (!m || !o || !m.testo || !m.fine) { guai.push(`${id}: niente missione`); continue; }
     const mostri = [...(D.ondate || []).flat(), ...(D.soste || []).flatMap((s) => s.mob), ...(D.giri || []).flatMap((s) => s.mob), ...[D.sveglia, D.preda, D.chi, D.tira, D.guardie && D.guardie[0]].filter((q) => typeof q === 'string').map((q) => [q, 1])];
     for (const [ty] of mostri) if (!MOBS[ty]) guai.push(`${id}: ${ty} non esiste`); else if (Math.abs(MOBS[ty].lvl - m.liv) > 9) guai.push(`${id}: ${ty} è di livello ${MOBS[ty].lvl}`);
-    const punti = [postoIncontro(D), ...(D.dove ? [postoIncontro(D, ...D.dove)] : []), ...(D.strada || []).map((q) => postoIncontro(D, ...q)), ...(D.punti || []).map((q) => postoIncontro(D, ...q)), ...(D.quanti ? Array.from({ length: D.quanti }, (_, i) => postoFila(D, i)) : [])], M = MAPPE[D.mappa];
+    const punti = [postoIncontro(D), ...(D.dove ? [postoIncontro(D, ...D.dove)] : []), ...(D.altrove ? [postoIncontro(D, D.altrove.x, D.altrove.z), postoIncontro(D, ...D.altrove.dove)] : []), ...(D.strada || []).map((q) => postoIncontro(D, ...q)), ...(D.punti || []).map((q) => postoIncontro(D, ...q)), ...(D.quanti ? Array.from({ length: D.quanti }, (_, i) => postoFila(D, i)) : [])], M = MAPPE[D.mappa];
     for (const q of punti) if (mappaAt(q.x, q.z) !== D.mappa || Math.hypot(q.x - M.cx, q.z - M.cz) > M.raggio - 4) guai.push(`${id}: (${q.x - M.cx}, ${q.z - M.cz}) fuori mappa`);
     if (!['fuoco', 'fili'].includes(id)) for (const q of punti) if (occupatoMappa(D.mappa, q.x - M.cx, q.z - M.cz, 0.4)) guai.push(`${id}: (${q.x - M.cx}, ${q.z - M.cz}) dentro un ostacolo`);
     if (D.strada) for (let s = 0; s < lungaStrada(D.strada); s += 1.5) { const q = puntoStrada(D.strada, s); if (occupatoMappa(D.mappa, q.x, q.z, 0.4)) guai.push(`${id}: la strada passa in un ostacolo a ${s} m`); }
@@ -30,7 +30,7 @@ console.log('I dati');
   }
   for (const [k, q] of Object.entries(MOBS_INCONTRI)) for (const [it] of q.drops) if (!ITEMS[it]) guai.push(`${k}: ${it}`);
   // i boss del mondo si alzano ogni ora: un incontro lì vicino finirebbe in mezzo a loro
-  for (const [id, D] of Object.entries(INCONTRI)) for (const [b, B] of Object.entries(BOSS_MONDO)) if (B.luogo === D.mappa && Math.hypot(B.x - D.x, B.z - D.z) < 40) guai.push(`${id}: a ${Math.hypot(B.x - D.x, B.z - D.z).toFixed(0)} m da ${b}`);
+  for (const [id, D] of Object.entries(INCONTRI)) for (const [b, B] of Object.entries(BOSS_MONDO)) if (B.luogo === D.mappa && !(D.altrove && D.altrove.se === b && Math.hypot(B.x - D.altrove.x, B.z - D.altrove.z) > 40) && Math.hypot(B.x - D.x, B.z - D.z) < 40) guai.push(`${id}: a ${Math.hypot(B.x - D.x, B.z - D.z).toFixed(0)} m da ${b}`);
   verifica('ognuno ha la sua missione, un posto libero e mostri del suo livello', !guai.length, guai.slice(0, 6).join(' · '));
   const liv = CATENA.map((m) => m.liv), ordine = liv.every((l, i) => !i || l >= liv[i - 1]);
   const buchi = Array.from({ length: 65 - 40 }, (_, i) => 40 + i).filter((l) => !liv.includes(l));
@@ -142,12 +142,17 @@ console.log('Il Secondo');
   passa(1000, () => sano(p)); const fermo = m.stunUntil > adesso; mondo.hit(p, m, 50, {}); passa(200, () => sano(p));
   verifica('colpito mentre si inchina se la lega al dito', fermo && p.dice('offeso').length === 1 && m.atk === Math.round(MOBS.secondo_trono.atk * D.offesa) && m.stunUntil <= adesso && !p.buffs.some((b) => b.id === 'onore_duello'));
   verifica('gli altri non lo possono toccare', mondo.canAttack(p, m) && !mondo.canAttack(o, m));
-  mette(p, postoIncontro(D, 24, -30)); passa(300, () => sano(p)); verifica('chi esce dal campo lo perde', !incontro(p, 'secondo') && !mondo.ents.has(m.id) && p.dice('fine').at(-1).ok === 0);
+  mette(p, postoIncontro(D, 30, 40)); passa(300, () => sano(p)); verifica('chi esce dal campo lo perde', !incontro(p, 'secondo') && !mondo.ents.has(m.id) && p.dice('fine').at(-1).ok === 0);
   mette(p, postoIncontro(D)); tocca(p, 'secondo'); I = incontro(p, 'secondo'); m = I.m; passa(D.inchino + 200, () => sano(p));
   verifica('chi aspetta l\'inchino combatte meglio', p.dice('comincia').length === 1 && p.buffs.some((b) => b.id === 'onore_duello' && b.stats.dmgPct === 12) && m.atk === MOBS.secondo_trono.atk && BUFFS.onore_duello.desc.includes('12%'));
   p.dead = true; passa(300); const perso = !incontro(p, 'secondo'); p.dead = false; sano(p); tocca(p, 'secondo'); I = incontro(p, 'secondo'); passa(3200, () => sano(p)); muore(I.m, p); passa(300);
   verifica('cadere lo chiude; batterlo chiude la missione', perso && !p.ap('secondo') && p.dice('fine').at(-1).ok === 1);
-  via(p, o);
+  const g = eroe('i54'), re = mondo.spawnMob('colui_che_sedeva', postoIncontro(D).x, postoIncontro(D).z, null, true); re.stunUntil = adesso + 1e9; g.msg.length = 0; passa(1200, () => sano(g));
+  const voce = g.msg.filter((q) => q.t === 'mis').at(-1), quella = voce && voce.a.find((q) => q.id === 'i54'); mette(g, postoIncontro(D)); tocca(g, 'secondo'); const no = !incontro(g, 'secondo');
+  mette(g, postoIncontro(D, D.altrove.x, D.altrove.z)); tocca(g, 'secondo'); const J = incontro(g, 'secondo');
+  verifica('quando sulla terrazza si alza il re, aspetta ai piedi della scala', quella && quella.alt === 1 && Math.abs(quella.dove.z - postoIncontro(D, 0, D.altrove.z).z) < 1 && no && J && Math.abs(J.m.z - postoIncontro(D, ...D.altrove.dove).z) < 1);
+  mondo.remove(re); passa(1200, () => sano(g)); verifica('… e quando il re se ne va torna su', !g.msg.filter((q) => q.t === 'mis').at(-1).a.find((q) => q.id === 'i54').alt);
+  via(p, o, g);
 }
 console.log('La fiamma che non si posa');
 {

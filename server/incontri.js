@@ -205,6 +205,8 @@ const metodi = {
     return i >= 0 && a.p[i] < n ? { a, i, n, fatto: a.p[i] } : null;
   },
   incontroDi(p, id) { for (const I of this.incontri.values()) if (I.id === id && (I.p === p || (p.party && p.party === I.p.party && dist(p, this.postoDi(I)) <= VICINO))) return I; return null; },
+  // I suoi dati come valgono adesso: il Secondo si sposta quando sulla terrazza c'è il boss del mondo.
+  datiIncontro(id) { const D = INCONTRI[id], A = D.altrove; return A && this.altrove && this.altrove[A.se] ? { ...D, ...A, spostato: 1 } : D; },
   postoDi(I) { const T = TIPI[I.D.tipo]; return T.posto && (I.D.tipo !== 'orme' || I.k) ? T.posto(I) : postoIncontro(I.D); },
   // Chi ne fa parte adesso: chi l'ha cominciato e i compagni di gruppo vicini.
   conChi(I) {
@@ -215,7 +217,7 @@ const metodi = {
   vivi: (I) => { const l = []; for (const m of I.mobs) if (m.hp > 0) l.push(m); else I.mobs.delete(m); return l; },
 
   apriIncontro(p, id) {
-    const ap = this.incontroAperto(p, id), D = INCONTRI[id];
+    const ap = this.incontroAperto(p, id), D = this.datiIncontro(id);
     if (!ap) return null;
     const I = { id, D, p, chiave: `${id}|${p.id}`, mobs: new Set(), fatto: ap.fatto, da: NOW(), giroAt: NOW(), soliAt: 0 };
     this.incontri.set(I.chiave, I);
@@ -262,7 +264,7 @@ const metodi = {
 
   // Il tasto {interagisci} accanto a una cosa di un incontro (client: godot/script/incontri.gd).
   onIncontro(p, msg) {
-    const id = String(msg.id || ''), D = Object.hasOwn(INCONTRI, id) ? INCONTRI[id] : null;
+    const id = String(msg.id || ''), D = Object.hasOwn(INCONTRI, id) ? this.datiIncontro(id) : null;
     if (!D || p.dead || p.inst || !this.incontroAperto(p, id)) return;
     const T = TIPI[D.tipo], I = this.incontroDi(p, id);
     if (msg.a === 'vedo') { if (T.vedo && dist(p, postoIncontro(D)) <= VICINO) { const J = I || this.apriIncontro(p, id); if (J) T.vedo(this, J); } return; }
@@ -275,6 +277,13 @@ const metodi = {
   tickIncontri(t) {
     if (t < (this._incAt || 0)) return;
     this._incAt = t + 100;
+    if (t >= (this._altroveAt || 0)) {          // una volta al secondo: c'è un boss del mondo dove dovrebbe esserci un incontro?
+      this._altroveAt = t + 1000;
+      const prima = JSON.stringify(this.altrove || {}), ora = {};
+      for (const id in INCONTRI) { const A = INCONTRI[id].altrove; if (A) for (const e of this.ents.values()) if (e.type === A.se && e.hp > 0) ora[A.se] = 1; }
+      this.altrove = ora;
+      if (JSON.stringify(ora) !== prima) for (const p of this.players) for (const id in INCONTRI) if (INCONTRI[id].altrove && this.incontroAperto(p, id)) this.mandaMissioni(p);
+    }
     for (const p of this.players) {          // quelli che partono da soli, passandoci
       if (p.dead || p.inst || !p.ch.mis || !p.ch.mis.att) continue;
       for (const mis in p.ch.mis.att) {
@@ -311,7 +320,7 @@ const metodi = {
 
   // /incontro id · /incontro vinci      (Game Master) la missione aperta, davanti al posto
   comandoIncontro(p, a) {
-    const id = String(a[0] || ''), D = Object.hasOwn(INCONTRI, id) ? INCONTRI[id] : null;
+    const id = String(a[0] || ''), D = Object.hasOwn(INCONTRI, id) ? this.datiIncontro(id) : null;
     if (id === 'vinci') { for (const I of [...this.incontri.values()]) if (this.conChi(I).includes(p)) this.chiudiIncontro(I, true, ''); return; }
     if (!D) return this.sys(p, `Uso: /incontro ${Object.keys(INCONTRI).join(' | ')} | vinci`);
     this.incontriEsce(p);
