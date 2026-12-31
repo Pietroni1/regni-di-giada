@@ -203,7 +203,7 @@ const TIPI = {
 const la = (w, I, p, x, z) => { const q = postoIncontro(I.D, x, z); w.teleport(p, q.x, q.z); };
 const QUASI = {
   veglia(w, I, p, t) { I.onda = I.D.ondate.length - 1; w.avanzaIncontro(I, I.onda); I.arriva = false; I.pausa = t + 800; },
-  fila(w, I, p) { if (I.vero === undefined) return; const q = postoFila(I.D, I.vero); w.teleport(p, q.x + Math.sin(I.D.giro) * 3, q.z + Math.cos(I.D.giro) * 3); },
+  fila(w, I, p) { if (I.vero === undefined) return; const q = postoFila(I.D, I.vero); w.teleport(p, q.x - Math.sin(I.D.giro) * 3.4, q.z - Math.cos(I.D.giro) * 3.4); },          // davanti a lui, dalla parte da cui la fila si guarda
   cammino(w, I, p) { I.s = I.lungo - 12; I.sosta = I.D.soste.length; I.detto = I.D.dice.length - 1; const q = puntoStrada(I.D.strada, I.s); la(w, I, p, q.x - Math.sin(q.r) * 2, q.z - Math.cos(q.r) * 2); },
   corsa(w, I, p, t) { I.fino = I.fino.map((f, i, F) => (i < F.length - 1 ? t + I.D.dura : 0)); I.fino.forEach((f, i) => { I.guardie.add(i); if (f) w.dicono(I, { k: 'accende', i, ms: I.D.dura, n: i + 1, chi: p.id }); });
     const [x, z] = I.D.punti[I.fino.length - 1]; la(w, I, p, x, z - 9); },
