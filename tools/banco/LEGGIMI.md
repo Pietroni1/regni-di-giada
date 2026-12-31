@@ -51,6 +51,8 @@ i colpi si vedono in anticipo.
 **Combattere dal copione**: `combatti 8` gioca da sé per otto secondi come farebbe chi conosce la sua Via (colpi base, finale quando è preparato, lampi, la tecnica che l'arma leggendaria cambia, il nemico più vicino) e
 `combatti_via 8` lo fa senza fermare il copione, così intanto si fotografa o si riprende (con `fermo` in fondo aspetta chi arriva invece di corrergli incontro). `/pieno`, `/lampo`, `/slancio 5`, `/anima ID`, `/ricarica` e
 `/sgombra` preparano la scena.
+Nelle incursioni `combatti` esce da sé dai segni a terra e sta fermo quando Tegata si volta. `sta x z` manda chi gioca in un punto contando dal centro della sala; `tieni_parola 0|1` tiene premuta la prima o la seconda
+risposta alla domanda; `relitto elmo|tavola|campana distanza altezza` mette la visuale davanti a una delle cose rimaste nel prato; `registro tegata` apre quella pagina del Registro.
 
 **Filmare in fretta** (senza scheda video): un fotogramma a 1280×720 costa circa un secondo nelle Prove e tre o quattro nel mondo aperto, quindi si gira nelle Prove: Rotonda della Cripta (`prova_tp 0 32`), Sala
 delle Incudini nella Forgia (`0 32`), Radura dei Funghi (`-43.5 35`) e Terrazza dei Glicini (`0 99`) nel Giardino. Più riprese in un giro solo: `buio` smette di disegnare mentre si prepara la scena dopo

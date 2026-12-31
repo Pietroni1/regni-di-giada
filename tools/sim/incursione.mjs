@@ -185,7 +185,7 @@ async function prova() {
       ultimo = ora;
       const c = capo();
       if (c && c.mhp && bots[0].scontro.st === 'lotta') giro.vita = Math.min(giro.vita, Math.round(c.hp / c.mhp * 100));
-      if (bots[0].scontro.ten > giro.n) { giri.push(`${giro.vita}% in ${((ora - giro.da) / 1000).toFixed(0)} s, ${quanti() - giro.morti} cadute`); giro = { n: bots[0].scontro.ten, da: ora, vita: 100, morti: quanti() }; }
+      if (bots[0].scontro.ten > giro.n) { giri.push(`${giro.vita}% in ${((ora - giro.da) / 1000).toFixed(0)} s, ${quanti() - giro.morti} cadute`); giro = { n: bots[0].scontro.ten, da: ora, vita: 100, morti: quanti() }; for (const b of bots) b.chat(`/item ${b.ginseng} 60`); }          // chi riprova si rifornisce
       if (bots[0].vinta) esito = 'vinta';
       else if (bots[0].scontro && bots[0].scontro.ten >= o.tentativi) esito = 'persa';
       else if ((ora - t0) / 1000 > o.limite) esito = 'tempo';

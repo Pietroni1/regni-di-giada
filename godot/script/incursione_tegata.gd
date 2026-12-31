@@ -291,7 +291,7 @@ func _cala_palmo(x: float, z: float, a: float, s: int, ms: float, tante := false
 ## Un suono messo in modo che il suo colpo cada quando deve.
 func _suona_fra(nome: String, db: float, tono: float, secondi: float) -> void:
 	if secondi > 0.02:
-		await get_tree().create_timer(secondi).timeout
+		await get_tree().create_timer(secondi, true, false, true).timeout          # (non si ferma coi colpi pesanti: il server nemmeno)
 	if is_inside_tree():
 		Suoni.suona(nome, db, tono)
 
@@ -306,7 +306,7 @@ func _titolo_atto(f: int) -> void:
 
 ## Il colpo che arriva fra `ms`: la terra comincia a tremare prima, e allora balza.
 func _trema(ms: float, quanto: float) -> void:
-	await get_tree().create_timer(maxf(0.02, ms / 1000.0)).timeout
+	await get_tree().create_timer(maxf(0.02, ms / 1000.0), true, false, true).timeout
 	if is_inside_tree():
 		gioco.fx.scuoti(quanto)
 

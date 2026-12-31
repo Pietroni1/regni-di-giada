@@ -50,8 +50,9 @@ perfetti cadano al primo tentativo.
 Quarta pagina del Registro: si vede solo quando si è battuto almeno uno dei tre, la apre chi li ha battuti tutti e tre. Da 1 a 10, come gli altri, senza Firma di Sangue. Il pegno di chi cade è un pugno di carta: i compagni lo aprono, ma **a ogni
 caduta della stessa persona stringe di più** (`inc.cadute`): sennò in cinque ci si rialza a vicenda all'infinito.
 
-**Chi rialza.** Il re non può garantire (è lui il debitore): quando sono a terra tutti li rialza **chi ha detto di no**. Al primo tentativo c'è una voce sola, Shen. **A ogni sconfitta se ne aggiunge un'altra**: Yan, Lian, Mastro Bo, Dama Lin, Fabbro Gao.
-Così lo scontro può essere feroce senza chiudere fuori dal finale nessuno, e la storia lo racconta da sé: più si insiste, più gente dice di no. Chi lo batte al primo colpo e senza che nessuno lo rialzi ha il titolo **Mano Ferma**.
+**Chi rialza.** Il re non può garantire (è lui il debitore): quando sono a terra tutti li rialza **chi ha detto di no**. Al primo tentativo c'è una voce sola, Shen. **A ogni sconfitta se ne aggiunge un'altra**, fino a dieci: Yan, Lian, Mastro Bo, Dama Lin, Fabbro Gao, il vecchio Fu, la Scrivana Mei, l'eremita Shou, la guardia della porta.
+Rialzarsi non gli ridà vita (con gli altri tre sì, il 5%): quello che gli si è levato resta levato, sennò le voci in più si annullavano da sole. E chi è da solo non ha sconti sui danni
+(`danni` in `INCURSIONI.tegata`). Così lo scontro può essere feroce senza chiudere fuori dal finale nessuno, e la storia lo racconta da sé: più si insiste, più gente dice di no. Chi lo batte al primo colpo e senza che nessuno lo rialzi ha il titolo **Mano Ferma**.
 
 **Ognuno vede sé stesso**: il gigante lo disegna il client, con l'aspetto, l'armatura e l'arma di chi guarda; le mosse sono le stesse per tutti, il gesto è quello della propria classe.
 
@@ -65,7 +66,7 @@ finché coprono la luna. Dal terzo atto si sente un cuore, sempre più svelto.
 | 2 Il volto (82%) | la faccia | **la falciata**, **la pagina** (mezzo foglio si chiude), **le firme** (mani che camminano). Mentre conta calano anche le mani |
 | 3 Il nome (60%) | i nomi di tutti; il suo adesso è il tuo | **lo strappo**: spacca il foglio in due, per il resto dello scontro; stare nel vuoto brucia, attraversarlo costa, uno scatto costa meno. **I doppi**: uno a testa, di carta, con la tua figura e la tua arma. **La tua Suprema**: uccide ovunque tranne sulla firma del re, che sta sempre lì, da una parte sola |
 | 4 La parola (36%) | le icone e i nomi delle tecniche; quello che scrivi in chat lo dice lui | **mille mani**: a ondate, dove sei e tutt'attorno, una al secondo. E tutto il resto, più in fretta |
-| 5 L'ultima riga (13%) | si china sul foglio a bocca aperta: ti vuole intero | **la bocca**: tira a sé, poi morde. Ogni respiro tira mezzo metro di più: è lì che si vince o si perde |
+| 5 L'ultima riga (11%) | si china sul foglio a bocca aperta: ti vuole intero | **la bocca**: tira a sé, poi morde. Ogni respiro tira un po' di più: è lì che si vince o si perde. Qui niente sigilli né pagine: chi viene trascinato non deve finire sotto a un colpo senza colpa |
 
 A ogni passaggio **urla**, e fa volare indietro chi ha davanti.
 
@@ -87,7 +88,7 @@ A ogni passaggio **urla**, e fa volare indietro chi ha davanti.
 | `finale.gd` | la domanda e le due scene. Le parole si tengono premute 0,9 secondi; Esc salta alla carta |
 | `sale_esattori.gd` (`_foglio`) | il Foglio: un pavimento che si legge, si timbra, brucia (`shader/esa_foglio`); la scrittura è `texture/antico/foglio.png`, fatta da `tools/antico/foglio.py` |
 | `apparizioni.gd`, `relitti.gd` | dopo: i tre che aspettano, i quattro, o le loro cose nel prato |
-| `campana.gd` | la corda, i rintocchi, le lanterne di carta che salgono |
+| `campana.gd` | la corda, i rintocchi, le lanterne di carta: ventiquattro a colpo, da terra e piano, attorno a chi suona e da tutto il villaggio (chi suona guarda la corda, non la piazza) |
 
 Le forme (mani, pugno, sigillo) sono in `modelli/tegata.glb`, da `tools/effetti/tegata.py`. I suoni da `tools/suoni/tegata.py`, le musiche da `tools/suoni/brani_finale.py`: quella dello scontro è **la melodia del villaggio**, scura; nel finale
 del «No» il motivo di tutto il gioco, che sale sempre e non arriva mai, arriva; in quello del «Sì» no, e in fondo si sentono tre campane e poi una quarta.

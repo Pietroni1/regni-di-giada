@@ -276,7 +276,8 @@ func _al_tramonto() -> void:
 		var base := atan2(porta.x, porta.y)
 		var chi := [["kotoba", 0.0, 205.0], ["omote", -0.26, 128.0], ["nanashi", 0.24, 140.0]]
 		if come == "si":
-			chi.append(["tegata", -0.02, 104.0])
+			chi[0][1] = 0.05                                    # fanno posto: sta fra il maggiore e Omote, e abbastanza lontano da vederlo intero dalla porta (è alto trentasei metri)
+			chi.append(["tegata", -0.115, 152.0])
 		for q: Array in chi:
 			var a := base + float(q[1])
 			var p := Vector3(c.x + sin(a) * float(q[2]), 0, c.y + cos(a) * float(q[2]))

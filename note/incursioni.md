@@ -59,7 +59,28 @@ Otto in tutto, con figura e potere loro: `shared/unici.js` (numeri e testi), `se
 `node tools/sim/incursione.mjs --chi omote --vie fulmine,arco,tempesta --errore 0.12` : bot che conoscono le mosse e ne sbagliano una su otto, con l'equipaggiamento comune del loro livello.
 Misure del 26 dicembre: tre bot vincono fra i sette e i nove minuti, con zero-sei cadute; cinque bot contro Omote in sette e mezzo. Da soli, un bot attento ha battuto Omote e Kotoba in cinque minuti e ha
 perso con Nanashi (poi ammorbidita: meno vita, e il nome cancellato non uccide più chi è da solo; non rimisurata). Chi ignora tutte le mosse (`--errore 1`) in tre perde sempre, in tre-quattro minuti.
-**Tegata** (31 dicembre; `--tentativi 6`: dopo una sconfitta si riprova, e ogni volta c'è una voce in più che rialza): @@MISURE@@
+**Tegata** (31 dicembre; `--tentativi 6`: dopo una sconfitta si riprova, e ogni volta c'è una voce in più che rialza). Una misura per riga, e la fortuna conta molto: servono a vedere la forma, non i decimali.
+
+| squadra di bot | mosse sbagliate | com'è andata (fra parentesi la vita che gli restava a ogni sconfitta) |
+|---|---|---|
+| da solo (Fulmine) | 1 su 10 | vinta al primo, 6 minuti e mezzo, una caduta e la voce spesa |
+| | 1 su 4 | vinta al terzo (5, 28%) |
+| | 4 su 10 | vinta al sesto (69, 7, 48, 28, 28%) |
+| in tre col guaritore (Salasso, Trapasso, Fulmine) | 1 su 10 | vinta al primo, 8 minuti, 4 cadute |
+| | 1 su 4 | vinta al quarto (23, 4, 2%) |
+| | 4 su 10 | persi tutti e sei (28, 9, 29, 23, 3, 6%): per questo le voci adesso arrivano a dieci |
+| in tre senza (Fulmine, Arco, Ossario) | 1 su 4 | una volta persi sei di fila (9, 30, 3, 9, 9, 3%), un'altra vinta al terzo (36, 1%) |
+| in cinque (Montagna, Trapasso, Arco, Messe, Pugnali) | 1 su 10 | vinta al primo, 5 minuti e mezzo, 2 cadute |
+| | 1 su 4 | vinta al primo, 6 minuti e mezzo, 20 cadute e la voce spesa |
+| | 4 su 10 | vinta al secondo (9%), 111 cadute |
+
+Che cosa si è imparato tarandolo, buono anche per il prossimo colosso:
+- **Difficile non è ingiusto**: nell'ultimo atto il respiro trascinava la gente dentro ai sigilli che stavano già cadendo, e cinque bot perdevano sei volte su sei col 2-10% rimasto. Mai due mosse di cui una sposta e l'altra copre mezza sala.
+- **La vita del colosso si taglia sul gruppo col guaritore**, non su chi picchia e basta: a parità di teste fa un terzo di danni in meno, e una scadenza stretta lo condanna anche se gioca bene.
+- **Le spirali**: chi cade va liberato, e intanto nessuno picchia. Il pugno che stringe di più a ogni caduta serve in cinque (sennò ci si rialza all'infinito), in tre va tenuto leggero (`cadute` in `server/incursioni.js`).
+- **Un aiuto che si annulla da solo non è un aiuto**: ogni voce ridava a lui il 2% di vita, e in tre si perdeva sei volte al 6, 5, 4, 4, 2, 1%.
+- Fra un tentativo e l'altro i bot si riforniscono di ginseng: senza, dal quarto in poi le misure peggioravano solo per quello.
+
 **Mai provati dieci giocatori** (il gruppo dei bot arriva a cinque) **né giocatori veri**.
 Un personaggio con armatura e armi potenziate fa molto più danno dei bot: per lui gli scontri sono più corti.
 

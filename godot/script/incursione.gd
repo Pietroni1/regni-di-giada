@@ -110,9 +110,10 @@ func _tinta(st := "") -> Array:
 	return TINTE.get(st if st != "" else id, TINTE[id])
 
 
-## L'orologio del gioco, non del computer: così nei filmati e nelle prove a passo le mani cadono quando cade il colpo.
+## L'orologio dello scontro è quello del server, lo stesso di `Gioco.ora`. Non `Gesti.ora`: quello si ferma a ogni colpo pesante (il fermo-immagine rallenta il client, non il server), e in una mossa
+## lunga il ritardo si sommava: nella conta di Tegata si veniva visti prima che si voltasse. Nei filmati a passo lo tiene AlPasso.
 static func ora() -> float:
-	return float(Gesti.ora())
+	return AlPasso.ora if AlPasso.ora >= 0.0 else float(Time.get_ticks_msec())
 
 
 func scritta(t: String, sotto: String, ms: int, col: Color) -> void:

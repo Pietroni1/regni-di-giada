@@ -329,7 +329,7 @@ func _illumina(dt: float) -> void:
 ## Un urlo: la bocca si strappa, si sporge sul foglio, e fra `ms` millisecondi è al massimo.
 func grida(ms: float) -> void:
 	_nome_gesto = ""
-	var tw := create_tween()
+	var tw := create_tween().set_ignore_time_scale(true)
 	tw.tween_property(self, "urla", 1.0, ms / 1000.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.75)
 	tw.tween_property(self, "urla", 0.0, 1.3).set_trans(Tween.TRANS_SINE)
@@ -338,13 +338,13 @@ func grida(ms: float) -> void:
 
 ## Il respiro: si tira indietro, spalanca le braccia, e aspira. Poi `chiudi`: cala sul foglio e morde.
 func aspira(ms: float) -> void:
-	var tw := create_tween()
+	var tw := create_tween().set_ignore_time_scale(true)
 	tw.tween_property(self, "tira", 1.0, ms / 1000.0).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(self, "tira", 0.0, 0.9).set_trans(Tween.TRANS_SINE)
 
 
 func chiudi(ms: float) -> void:
-	var tw := create_tween()
+	var tw := create_tween().set_ignore_time_scale(true)
 	tw.tween_interval(maxf(0.0, ms / 1000.0 - 0.26))
 	tw.tween_property(self, "morde", 1.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.35)
@@ -353,7 +353,7 @@ func chiudi(ms: float) -> void:
 
 ## Le braccia della schiena si chinano tutte insieme, e calano.
 func mille(ms: float) -> void:
-	var tw := create_tween()
+	var tw := create_tween().set_ignore_time_scale(true)
 	tw.tween_property(self, "_colpo", 0.35, ms / 1000.0 * 0.55).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(self, "_colpo", 1.0, ms / 1000.0 * 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_property(self, "_colpo", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
@@ -399,7 +399,7 @@ func _posa(dt: float) -> void:
 	if not ap.has_animation(guardia):
 		guardia = "fermo"
 	if _nome_gesto != "":
-		_t_gesto += dt
+		_t_gesto += dt / maxf(Engine.time_scale, 0.05)          # il colpo cade quando dice il server, anche se l'immagine si è fermata un istante su un colpo nostro
 		var i := _istante()
 		if i >= _lunga - 0.02:
 			_nome_gesto = ""

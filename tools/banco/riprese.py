@@ -2,7 +2,7 @@
 """Guardare e montare le riprese.
   riprese.py strisce uscita.jpg film.mp4 [film.mp4 …]     i fotogrammi in fila, col tempo scritto sopra, un film sotto l'altro   (OGNI=0.42 COLONNE=6 LARGO=330)
   riprese.py monta uscita.mp4 elenco.txt                  un pezzo per riga, «film|da|a|Nome|che cosa si guarda», con le due scritte in basso; in fondo, se si vuole, «|zoom|cx|cy»: stretto
-                                                          attorno a (cx, cy) da 0 a 1 (dalla visuale di chi gioca l'azione è piccola; 1.4 basta)
+                                                          attorno a (cx, cy) da 0 a 1 (dalla visuale di chi gioca l'azione è piccola; 1.4 basta). SCRITTE=2.5: le scritte restano solo i primi due secondi e mezzo
   riprese.py quadro uscita.jpg elenco.txt                 una foto per riga, «film o foto|secondi|cx|cy|zoom|Nome|riga», stretta attorno a (cx, cy) da 0 a 1   (COLONNE=3 LARGO=640 ALTO=400)
 Negli elenchi le righe vuote e quelle che cominciano con # non contano, e un film che manca si salta."""
 import os, subprocess, sys, tempfile
@@ -43,7 +43,8 @@ def monta(esce, voci):
     tmp = tempfile.mkdtemp(); pezzi = []
     for i, (f, da, a, nome, riga, *stretta) in enumerate(voci):
         dur = float(a) - float(da); n = f'{tmp}/{i}.mp4'; pezzi.append(n); k = list(misure(f))[1] / 720          # le scritte sono misurate sui 720p
-        vf = [f"drawtext=fontfile={FONT}:text='{scritta(t)}':fontsize={round(mis * k)}:fontcolor={c}:borderw={max(2, round(4 * k))}:bordercolor=black@0.85:x=(w-text_w)/2:y=h-{round(y * k)}:alpha='min(1,min(t/0.25,({dur}-t)/0.3))'"
+        fine = min(dur, num('SCRITTE', dur))
+        vf = [f"drawtext=fontfile={FONT}:text='{scritta(t)}':fontsize={round(mis * k)}:fontcolor={c}:borderw={max(2, round(4 * k))}:bordercolor=black@0.85:x=(w-text_w)/2:y=h-{round(y * k)}:alpha='max(0,min(1,min(t/0.25,({fine}-t)/0.3)))'"
               for t, mis, y, c in ((nome, 38, 104 if stretta else 206, '0xFFB45A'), (riga, 24, 54 if stretta else 156, 'white'))]          # stretto, la barra delle tecniche è fuori: le scritte scendono
         if stretta:
             z, cx, cy = (float(q) for q in (stretta + ['0.5', '0.5'])[:3]); w, h = misure(f)

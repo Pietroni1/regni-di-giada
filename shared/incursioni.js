@@ -11,10 +11,11 @@ export const LIV_INCURSIONE = 60;
 export const MAX_INCURSIONE = 10;
 export const RAGGIO_FIRMA = 40;            // chi firma sta entro questi metri dalla Viandante
 
+const DANNI_INCURSIONE = [0, 0.80, 1.02, 1.20, 1.28, 1.34];          // da soli, in due, … da cinque in su
 // Quanto pesa lo scontro secondo quanti sono: vita del colosso (per la vita base), danni delle mosse, ogni quanti giocatori una mossa ne prende di mira uno in più.
-export function scalaIncursione(n) {
+export function scalaIncursione(n, danni = DANNI_INCURSIONE) {
   const q = Math.max(1, Math.min(MAX_INCURSIONE, n));
-  return { vita: q === 1 ? 0.92 : q * 0.98, danni: [0, 0.80, 1.02, 1.20, 1.28][q] || 1.34, mira: 1 + Math.floor((q - 1) / 3) };
+  return { vita: q === 1 ? 0.92 : q * 0.98, danni: danni[Math.min(q, danni.length - 1)], mira: 1 + Math.floor((q - 1) / 3) };
 }
 
 // ------------------------------------------------------------------ forme a terra
@@ -60,8 +61,8 @@ export const MOBS_INCURSIONI = {
   esa_kotoba: { ...base, name: "Kotoba, l'Esattore delle Parole", lvl: 66, hp: 318000, atk: 800, def: 84, exp: 120000, speed: 0, aggro: 60, range: 60, aspd: 2600, model: 'terracotta', color: 0xd08030, scale: 2, raggio: 13, boss: true, tael: [22000, 32000],
     mecc: { fasi: [{ sotto: 1, nome: 'Il rintocco' }, { sotto: 0.70, nome: 'Le dodici bocche' }, { sotto: 0.35, nome: 'La bugia' }] } },
   // l'ultimo: il debito fatto persona. Ognuno ci vede sé stesso (godot/script/tegata.gd)
-  esa_tegata: { ...base, name: 'Tegata, la Firma', lvl: 67, hp: 500000, atk: 600, def: 84, exp: 160000, speed: 0, aggro: 60, range: 60, aspd: 2600, model: 'terracotta', color: 0xc02018, scale: 2, raggio: 12, boss: true, tael: [30000, 42000],
-    mecc: { fasi: [{ sotto: 1, nome: 'La mano' }, { sotto: 0.82, nome: 'Il volto' }, { sotto: 0.60, nome: 'Il nome' }, { sotto: 0.36, nome: 'La parola' }, { sotto: 0.13, nome: 'L\'ultima riga' }] } },
+  esa_tegata: { ...base, name: 'Tegata, la Firma', lvl: 67, hp: 470000, atk: 600, def: 84, exp: 160000, speed: 0, aggro: 60, range: 60, aspd: 2600, model: 'terracotta', color: 0xc02018, scale: 2, raggio: 12, boss: true, tael: [30000, 42000],
+    mecc: { fasi: [{ sotto: 1, nome: 'La mano' }, { sotto: 0.82, nome: 'Il volto' }, { sotto: 0.60, nome: 'Il nome' }, { sotto: 0.36, nome: 'La parola' }, { sotto: 0.11, nome: 'L\'ultima riga' }] } },
   // il doppio di carta: la figura, l'arma e il nome di chi insegue (server/finale.js, m_doppi)
   esa_copia: { ...base, name: 'Copia', lvl: 67, hp: 15000, atk: 360, def: 40, exp: 200, speed: 5.6, aggro: 60, range: 2.6, aspd: 1500, model: 'bandit', color: 0xe0d0a0, scale: 1.1, tael: [0, 0] },
   esa_firma: { ...base, name: 'Firma', lvl: 66, hp: 5200, atk: 250, def: 26, exp: 120, speed: 4.4, aggro: 40, range: 1.9, aspd: 1900, model: 'bandit', color: 0x101010, scale: 1, tael: [0, 0] },
@@ -164,12 +165,15 @@ for (const id of INCURSIONI_IDS) INCURSIONI[id].sangue = DI_SANGUE[id];
 // ------------------------------------------------------------------ l'ultima pagina del Registro: Tegata
 // `chiede`: la pagina la apre solo chi ha battuto quei tre (gli altri firmano con lui). `voci`: chi rialza la squadra quando cadono tutti, uno per volta: il re qui non può garantire, il debitore è lui.
 INCURSIONI.tegata = {
-  id: 'tegata', nome: 'Il Foglio', boss: 'esa_tegata', chi: 'Tegata', soprannome: 'la Firma', pegno: 'la mano', liv: 60, furiaS: 840, titolo: 'proprio_pugno', trofeo: 'trofeo_tegata', chiede: INCURSIONI_IDS,
+  id: 'tegata', nome: 'Il Foglio', boss: 'esa_tegata', chi: 'Tegata', soprannome: 'la Firma', pegno: 'la mano', liv: 60, furiaS: 900, titolo: 'proprio_pugno', trofeo: 'trofeo_tegata', chiede: INCURSIONI_IDS,
   desc: "Un foglio grande come una piazza, e in fondo uno spazio bianco. Chi ti aspetta lassù ha la tua faccia, il tuo nome e la tua parola. Gli manca solo la mano. Nessuno l'ha mai battuto al primo colpo.",
+  danni: [0, 1, 1.12, 1.24, 1.32, 1.38],          // qui chi è da solo non ha sconti: è lo scontro più duro del gioco
   caduto: 'Tegata ti tiene in pugno. Un compagno deve aprirgli la mano: ogni volta stringe di più.',
   // chi rialza la squadra quando sono caduti tutti. Si comincia con uno; a ogni sconfitta se ne aggiunge un altro (server/incursioni.js, azzeraIncursione): è duro, ma prima o poi ci arrivano tutti
   voci: [['Shen', 'Non dormo da mille anni. Tu puoi rialzarti una volta.'], ['Yan', 'Ho bruciato di peggio. Su.'], ['Lian', 'Sotto i fiori c\'è ancora posto per il tuo nome. Non oggi.'],
-    ['Mastro Bo', 'Il puledro ti aspetta. Non farmi dare spiegazioni a un cavallo.'], ['Dama Lin', 'Ti ho già preparato il conto delle pozioni. In piedi.'], ['Fabbro Gao', 'Il ferro si raddrizza battendolo. Anche tu.']],
+    ['Mastro Bo', 'Il puledro ti aspetta. Non farmi dare spiegazioni a un cavallo.'], ['Dama Lin', 'Ti ho già preparato il conto delle pozioni. In piedi.'], ['Fabbro Gao', 'Il ferro si raddrizza battendolo. Anche tu.'],
+    ['Il vecchio Fu', 'Quest\'anno il riso è venuto bene. Alzati, che lo devi assaggiare.'], ['La Scrivana Mei', 'Metto agli atti che non è finita.'],
+    ['L\'Eremita Shou', 'Cado da cinquant\'anni. L\'unica cosa che s\'impara è rialzarsi.'], ['La guardia della porta', 'Da qui non esce nessuno prima di sera. Torna là dentro.']],
   mosse: [
     ['Le impronte, e l\'incasso', 'La mano cala dove stai e il segno resta. Poi si riaccendono tutte insieme: lasciale dove non ti serve stare.'],
     ['Un, due, tre', 'Spegne la luce e conta con la tua voce. Quando si volta, chi si muove è suo.'],

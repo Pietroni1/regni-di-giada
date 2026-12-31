@@ -143,7 +143,7 @@ const metodi = {
     dg.grafo = grafoStanze(dg);
     let slot = 0;
     while (this.instSlots[slot]) slot++;
-    const ox = dg.originX + slot * dg.slotSpacing, oz = 0, n = chi.length, sc = scalaIncursione(n);
+    const ox = dg.originX + slot * dg.slotSpacing, oz = 0, n = chi.length, sc = scalaIncursione(n, I.danni);
     if (sangue) { sc.vita *= SANGUE.vita; sc.danni *= SANGUE.danni; }
     const inst = {
       id: this.nextInst++, slot, ox, oz, kl: 0, dg, affixes: [], members: new Set(chi.map(q => q.id)), owner: chi[0].id, ownerCh: chi[0].ch.id, key: null, players: n, start: NOW(), deaths: 0, forces: 0,
@@ -801,7 +801,7 @@ const metodi = {
       inst.timers.push({ at: NOW() + 4200, fn: () => {
         if (inc.epoca !== epoca || inst.done) return;
         for (const q of this.instMembers(inst)) this.riscatta(inst, q.id, ...dove(), 0.9);
-        m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * (inc.I.voci ? 0.02 : 0.05))); this.touch(m);
+        if (!inc.I.voci) { m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * 0.05)); this.touch(m); }          // a Tegata quello che si è levato resta levato: sennò le voci in più si annullavano da sole
         Object.assign(inc, { stato: 'lotta', fase, bordo, margine, nomi, finale, strappo: strappo ? NOW() : 0, bocca: bocca ? { at: NOW() + 5200, n: Math.max(0, bocca.n - 3) } : null, prossima: NOW() + 4000, colpoAt: NOW() + 3000, giro: finale ? -1 : 1 });
         if (bordo) this.dici(inst, 'bordo', bordo);
         if (nomi) this.dici(inst, 'nomi', { v: 1 });
@@ -809,7 +809,7 @@ const metodi = {
       } });
     } else {
       inc.tentativi++;
-      this.instBroadcast(inst, { t: 'notice', m: inc.I.voci && inc.tentativi < inc.I.voci.length ? `Il Foglio è ancora bianco. Ma qualcuno vi ha sentito: la prossima volta a rialzarvi saranno in ${['', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei'][1 + inc.tentativi]}.` : `${inc.I.chi} chiude il Registro. Il conto resta aperto: potete riprovare.` });
+      this.instBroadcast(inst, { t: 'notice', m: inc.I.voci && inc.tentativi < inc.I.voci.length ? `Il Foglio è ancora bianco. Ma qualcuno vi ha sentito: la prossima volta a rialzarvi saranno in ${['', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci'][1 + inc.tentativi]}.` : `${inc.I.chi} chiude il Registro. Il conto resta aperto: potete riprovare.` });
       this.dici(inst, 'gesto', { g: 'vittoria', ms: 4000 });
       inst.timers.push({ at: NOW() + 6000, fn: () => {
         if (inc.epoca !== epoca || inst.done) return;

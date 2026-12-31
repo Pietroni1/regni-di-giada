@@ -125,8 +125,10 @@ const metodi = {
   // Un, due, tre. Si copre gli occhi e conta con la voce di chi guarda, al buio: intanto le mani calano. Quando si volta, chi si muove è suo.
   m_conta(inst) {
     const inc = inst.inc, volte = inc.fase >= 2 ? 3 : 2, guarda = 1500, p = [];
+    if (inc.contaEpoca === inc.epoca && NOW() < inc.contaFino) return 0;          // una alla volta: due insieme (dal pannello di prova) e si verrebbe visti da quella che non si vede
     let fra = 900;
     for (let k = 0; k < volte; k++) { const conta = Math.round(caso(1700, 3300)); p.push([Math.round(fra), conta, guarda]); fra += conta + guarda + 350; }
+    inc.contaEpoca = inc.epoca; inc.contaFino = NOW() + fra;
     this.dici(inst, 'conta', { p, ms: Math.round(fra) });
     for (const [da, conta] of p) {
       if (inc.fase >= 1) this.fraInc(inst, Math.max(0, da + conta - 1950), () => { for (const q of this.miraInc(inst, inc.sc.mira + (inc.n > 1 ? 1 : 0))) this.improntaInc(inst, q.x - inst.ox, q.z - inst.oz, 1600); });
@@ -226,7 +228,7 @@ const metodi = {
     const B = inc.bocca;
     if (!B || t < B.at) return;
     const forte = Math.min(10.5, 5 + B.n * 0.35), ms = 1200;
-    B.n++; B.at = t + Math.max(4200, 6400 - B.n * 130);
+    B.n++; B.at = t + Math.max(5200, 7200 - B.n * 150);
     this.dici(inst, 'gesto', { g: 'risucchio', ms, v: r1(forte) });
     this.fraInc(inst, ms, () => {
       for (const q of this.viviInc(inst)) this.spingiInc(inst, q, (q.x - inst.ox) * 0.92, Math.min(19.4, q.z - inst.oz + forte), 640);

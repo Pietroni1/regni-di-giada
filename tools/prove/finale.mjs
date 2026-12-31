@@ -112,7 +112,7 @@ console.log('Gli atti');
   const a = chi(), b = chi(), i = entra([a, b]);
   // un, due, tre
   fermo(i, 2); metti(i, a, 2, 2); metti(i, b, -8, -8); a.immortale = b.immortale = true; a.hp = a.maxHp; b.hp = b.maxHp; posta.length = 0;
-  const mira = mondo.miraInc; mondo.miraInc = () => []; const dura = mondo.m_conta(i), P = inc('conta', a)[0] || null; let passo = 0; const t0 = adesso;
+  const mira = mondo.miraInc; mondo.miraInc = () => []; const dura = mondo.m_conta(i), P = inc('conta', a)[0] || null; verifica('una conta alla volta', mondo.m_conta(i) === 0 && inc('conta', a).length === 1); let passo = 0; const t0 = adesso;
   passa(dura / 1000 + 0.3, () => { const p = (P || inc('conta', a)[0]).p, t = adesso - t0; if (p.some(([da, c, g]) => t > da + c + 500 && t < da + c + g)) { b.x += 0.3; passo++; } });
   mondo.miraInc = mira;
   verifica('la conta: chi sta fermo quando si volta non rischia niente, chi si muove sì', a.hp === a.maxHp && b.hp < b.maxHp * 0.7 && inc('visto', a).every((m) => m.s === b.id) && passo > 0, `${a.hp}/${a.maxHp} · ${b.hp}/${b.maxHp}`);
@@ -152,6 +152,8 @@ console.log('Chi rialza');
     for (let k = 0; k < 9; k++) { fermo(i, 2); a.immortale = false; posta.length = 0; a.incSalvo = 0; mondo.colpoInc(i, a, 60); passa(7); const v = posta.find((m) => m.t === 'notice' && voci.some((n) => m.m.startsWith(n))); if (v) { quante++; sentite.push(voci.find((n) => v.m.startsWith(n))); } else break; }
     verifica(`tentativo ${giro}: ${quante} voc${quante > 1 ? 'i' : 'e'}, poi da capo`, quante === giro && i.inc.stato === 'attesa' && i.inc.garanzie === Math.min(6, giro + 1) && !i.inc.strappo && !i.inc.bocca);
   }
+  fermo(i, 2); i.inc.garanzie = 1; i.inc.m.hp = i.inc.m.maxHp * 0.5; const segnata = i.inc.m.hp; a.immortale = false; a.incSalvo = 0; mondo.colpoInc(i, a, 60); passa(7);
+  verifica('chi viene rialzato riparte da dove era: a lui la vita non torna', !a.dead && i.inc.stato === 'lotta' && i.inc.m.hp === segnata, `${segnata} → ${i.inc.m.hp}`);
   verifica('ognuna dice la sua, in ordine', sentite.slice(0, 6).join() === voci.slice(0, 6).join(), sentite.join(', '));
   esce(a);
   const b = chi(), j = entra([b]); fermo(j, 4); mondo.applyDamage(j.inc.m, 1e9, b); passa(0.3); mondo.onIncursione(b, { a: 'rispondi', v: 'no' }); passa(3);
