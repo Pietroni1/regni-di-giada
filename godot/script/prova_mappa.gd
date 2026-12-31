@@ -77,6 +77,7 @@ func _giro() -> void:
 	_finto.cam.current = true
 	_finto.me = Entita.new()
 	add_child(_finto.me)
+	_finto.me.set_process(false)               # sennò scivola verso (0, 0), e l'aria diventa quella dell'altopiano
 	_finto.mondo = Node3D.new()
 	add_child(_finto.mondo)
 	_finto.cielo = Cielo.new()
@@ -101,7 +102,7 @@ func _giro() -> void:
 		ten._conta = INF                       # e resta quella
 	else:
 		_finto.regni = regni
-	_finto.mondo.visible = false
+	_finto.mondo.visible = regni               # nei regni ci stanno i banchi di nebbia bassa della notte
 	var viste: Array = []
 	if _arg.has("giro"):
 		var c := String(_arg.giro).split_floats(":")
