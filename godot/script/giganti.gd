@@ -230,9 +230,13 @@ static func cede(fx: Effetti, e: Entita, ms: float) -> void:
 	var pietre := SegnoTerra.di(e.corpo)
 	if pietre != null:                           # le pietre che gli girano attorno vanno a terra con lui, e si rialzano quando si rialza
 		pietre.spegni()
+		var lui: WeakRef = weakref(e)              # (può sparire prima di rialzarsi: una funzione che tiene il nodo si lamenterebbe)
+		var loro: WeakRef = weakref(pietre)
 		e.get_tree().create_timer(ms / 1000.0).timeout.connect(func() -> void:
-			if is_instance_valid(e) and not e.morto and is_instance_valid(pietre):
-				pietre.accendi())
+			var chi := lui.get_ref() as Entita
+			var q := loro.get_ref() as SegnoTerra
+			if chi != null and not chi.morto and q != null:
+				q.accendi())
 	# il ginocchio batte a terra: la terra si alza attorno
 	fx._dopo(0.36, func() -> void:
 		if not is_instance_valid(e):

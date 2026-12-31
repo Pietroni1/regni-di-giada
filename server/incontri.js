@@ -376,7 +376,7 @@ const metodi = {
   nomina(p, testo) {
     if (!testo.includes('{')) return testo;
     const g = p.party ? this.parties.get(p.party) : null, c = g ? g.members.map((id) => this.ents.get(id)).filter((q) => q && q !== p).map((q) => q.name) : [];
-    const l = c.length ? c : (this.amiciDi ? this.amiciDi(p) : []), chi = l.length ? l : ['Dama Lin', 'Fabbro Gao', 'Mastro Bo'];
+    const l = c.length ? c : (this.amiciDi ? this.amiciDi(p) : []), chi = l.length ? l : ['Dama Lin', 'Yun', 'Mastro Bo'];
     return testo.replaceAll('{io}', p.name).replaceAll('{amico}', chi[caso(chi.length)]);
   },
   // La missione di quell'incontro, se è aperta e non ancora fatta: { a, i (quale obiettivo), n, fatto }.

@@ -199,9 +199,7 @@ class Cosa:
 				e.in_ginocchio = true          # niente stelline sopra la testa: non è stordito, si è inchinato
 				if e._aff != null:
 					e._aff.togli("stordito")
-				e.get_tree().create_timer(ms / 1000.0).timeout.connect(func() -> void:
-					if is_instance_valid(e):
-						e.in_ginocchio = false)
+				e.get_tree().create_timer(ms / 1000.0).timeout.connect(e.set.bind("in_ginocchio", false))          # (legato a lui: se intanto sparisce, il richiamo sparisce con lui)
 
 	## Una riga al centro, e la stessa in chat: chi sta guardando altro la ritrova.
 	func dico(cosa: String) -> void:

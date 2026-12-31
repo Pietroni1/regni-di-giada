@@ -209,7 +209,7 @@ console.log('Chi ti chiama per nome');
   for (const m of su) muore(m, p); mette(p, vero(da)); passa(150, () => sano(p));
   verifica('trovato quello vero, la missione avanza e chiamano altri', p.dice('vero').length === 1 && p.ap('richiami').fatto === 1 && !I.chiamano);
   mette(p, q); passa(D.respiro + 300, () => sano(p)); const due = giro();
-  verifica('le scimmie ripetono: una dice quello che ha detto lui, una fa il nome di qualcuno che si conosce', due.su.length === 3 && due.su.filter((c) => c.f && c.m === D.veri[0].dice).length === 1 && due.su.some((c) => c.f && /Dama Lin|Fabbro Gao|Mastro Bo/.test(c.m)), due.su.map((c) => c.m).join(' / '));
+  verifica('le scimmie ripetono: una dice quello che ha detto lui, una fa il nome di qualcuno che si conosce', due.su.length === 3 && due.su.filter((c) => c.f && c.m === D.veri[0].dice).length === 1 && due.su.some((c) => c.f && /Dama Lin|Yun|Mastro Bo/.test(c.m)), due.su.map((c) => c.m).join(' / '));
   for (let i = 0; i < 3; i++) { mette(p, vero(giro())); passa(150, () => sano(p)); if (i === 1) { mette(p, q); passa(D.respiro + 300, () => sano(p)); verifica('all\'ultimo giro ripetono anche i ringraziamenti', giro().su.some((c) => c.f && c.m === D.veri[1].grazie)); } else { mette(p, q); passa(D.respiro + 300, () => sano(p)); } }
   const ancora = !!incontro(p, 'richiami'); passa(D.finale, () => sano(p));
   verifica('riportati tutti e quattro la missione è fatta, dopo un momento', ancora && !p.ap('richiami') && p.dice('fine').at(-1).ok === 1);
