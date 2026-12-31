@@ -298,51 +298,39 @@ static func falo(taglia := 1.0) -> Node3D:
 	return g
 
 
-## Braciere del rito: conca di bronzo scuro su un piede di pietra. 0 cenere fredda, 1 fiamma fredda, 2 braci.
+## Braciere del rito: due mani di pietra a coppa, coi polsi stretti da un anello della catena (tools/effetti/luogo_tempio.py). Nel palmo, 0 cenere fredda, 1 fiamma fredda, 2 braci.
 static func braciere(stato: int) -> Node3D:
 	var g := Node3D.new()
-	var pietra := Edifici.pietra(Color(0.28, 0.29, 0.34))
-	var bronzo := Edifici.mat(Color(0.2, 0.2, 0.19), 0.55, 0.25)
-	Edifici.cilindro(0.5, 0.62, 0.26, Vector3(0, 0.13, 0), pietra, g, 8)
-	Edifici.cilindro(0.2, 0.3, 0.8, Vector3(0, 0.62, 0), pietra, g, 8)
-	Edifici.cilindro(0.62, 0.26, 0.42, Vector3(0, 1.2, 0), bronzo, g, 12)
-	Edifici.cilindro(0.66, 0.66, 0.06, Vector3(0, 1.42, 0), bronzo, g, 12)
-	for k in range(3):
-		var a := TAU * k / 3.0
-		var z := Edifici.cilindro(0.0, 0.07, 0.34, Vector3(sin(a) * 0.66, 1.52, cos(a) * 0.66), bronzo, g, 4)
-		z.rotation = Vector3(-cos(a) * 0.5, 0, sin(a) * 0.5)
-	var cenere := Color(0.16, 0.16, 0.17)
-	var luce_c := 0.0
-	if stato == 1:
-		cenere = Color(0.3, 0.95, 0.8)
-		luce_c = 3.4
-	elif stato == 2:
-		cenere = Color(0.2, 0.6, 0.55)
-		luce_c = 1.3
-	var letto := Edifici.cilindro(0.56, 0.56, 0.05, Vector3(0, 1.42, 0), Edifici.mat(cenere, 0.8, 0.0, luce_c), g, 12)
+	load("res://script/luogo_tempio.gd").forme()
+	var conca: Vector3 = Scolpiti.punti("tempio_coppa", "fiamme")[0]
+	var freddo := Color(0.3, 0.95, 0.8)
+	var rischiara := {}
+	if stato > 0:          # le dita prendono luce da dentro
+		rischiara = {"fiamma": Vector4(conca.x, conca.y + 0.30, conca.z, 2.4 if stato == 1 else 1.0), "fiamma_colore": freddo, "fiamma_giorno": 0.6}
+	Scolpiti.crea("tempio_coppa", g, Vector3.ZERO, 0.0, 1.0, rischiara, 120.0)
+	var cenere: Color = [Color(0.16, 0.16, 0.17), freddo, Color(0.2, 0.6, 0.55)][clampi(stato, 0, 2)]
+	var letto := MeshInstance3D.new()
+	var m := SphereMesh.new()
+	m.radius = 0.27
+	m.height = 0.14
+	m.radial_segments = 20
+	m.rings = 6
+	letto.mesh = m
+	letto.material_override = Edifici.mat(cenere, 0.9, 0.0, [0.0, 3.4, 1.3][clampi(stato, 0, 2)])
+	letto.position = conca
 	letto.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	letto.visibility_range_end = 80.0
+	g.add_child(letto)
 	if stato == 1:
 		var f := crea(0.62, "spettro", false, 11.0, 5.0)
-		f.position.y = 1.44
+		f.position = conca + Vector3(0, 0.02, 0)
 		g.add_child(f)
 	return g
 
 
-## Cassa delle offerte del Santuario: legno scuro a doghe con gli angoli d'oro, tre candele e l'incenso sopra.
+## Cassa delle offerte del Santuario: doghe di lacca, il battente a forma di campana, i due ceri (tools/effetti/luogo_santuario.py). La luce e il battaglio che le pende sopra li mette il luogo.
 static func cassa_offerte() -> Node3D:
 	var g := Node3D.new()
-	var legno := Edifici.legno(Color(0.2, 0.11, 0.08))
-	var scuro := Edifici.legno(Color(0.12, 0.07, 0.05))
-	var oro := Edifici.mat(Color(0.75, 0.58, 0.25), 0.4, 0.3)
-	Edifici.scatola(Vector3(1.3, 0.7, 0.75), Vector3(0, 0.45, 0), legno, g)
-	Edifici.scatola(Vector3(1.42, 0.1, 0.86), Vector3(0, 0.08, 0), scuro, g)
-	Edifici.scatola(Vector3(1.42, 0.08, 0.86), Vector3(0, 0.84, 0), scuro, g)
-	for k in range(6):
-		Edifici.scatola(Vector3(1.2, 0.05, 0.06), Vector3(0, 0.9, -0.28 + k * 0.112), legno, g)          # le doghe: fra l'una e l'altra cadono le monete
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			Edifici.scatola(Vector3(0.1, 0.84, 0.1), Vector3(sx * 0.66, 0.46, sz * 0.39), oro, g)
-	Edifici.scatola(Vector3(0.34, 0.34, 0.03), Vector3(0, 0.46, 0.385), oro, g)
-	for k in range(3):
-		Edifici.candela(Vector3(-0.42 + k * 0.42, 0.93, -0.3), 0.2 + 0.07 * (k % 2), g)
+	load("res://script/luogo_santuario.gd").forme()
+	Scolpiti.crea("santuario_cassa", g, Vector3.ZERO, 0.0, 1.0, {}, 110.0)
 	return g

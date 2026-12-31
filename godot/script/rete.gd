@@ -17,6 +17,7 @@ const SILENZIO := 24.0          # …e dopo tanti lo si dà per perduto (macchin
 var ws: WebSocketPeer = null
 var motivo := ""                # perché il server ha chiuso, se l'ha detto (una frase per chi gioca); vuoto se è solo caduto
 var muto := 0.0                 # da quanti secondi il server tace (nel mondo parla di continuo)
+var copia_diversa := false      # il server ha regole di un'altra versione rispetto ai dati di questa copia (server/impronta.js): lo si dice alla scelta e in chat
 var _chiesto := false
 var _risponde := false          # questo server conosce la domanda (i più vecchi no: con loro il silenzio non dice nulla)
 var _prima := 0

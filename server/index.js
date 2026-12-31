@@ -9,13 +9,14 @@ import { DB } from './db.js';
 import { World, newCharacter, makeEquip } from './world.js';
 import { mettiPersonaggiPronti } from './provatutto.js';
 import { convertiArchivio } from './conversione.js';
+import { improntaRegole } from './impronta.js';
 import { CLASSES } from '../shared/data.js';
 import { KINGDOMS, DUNGEON_X, zoneAt } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
 import { pulisciAspetto } from '../shared/aspetto.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CONFIG_FILE = path.join(ROOT, 'server', 'config.json');
+const CONFIG_FILE = process.env.CONFIG_FILE || path.join(ROOT, 'server', 'config.json');   // CONFIG_FILE: le prove ne usano uno loro, per non toccare quello vero
 
 const DEFAULT_CONFIG = {
   port: 3000,
@@ -25,6 +26,7 @@ const DEFAULT_CONFIG = {
   pvpMinLevel: 10,
   maxCharsPerAccount: 4,
   saveIntervalSec: 30,
+  registrazioni: true,       // false: chi non ha già un account non può farsene uno (in gioco, da GM: /registrazioni apri | chiudi)
 };
 const cfg = { ...DEFAULT_CONFIG, ...(fs.existsSync(CONFIG_FILE) ? JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) : {}) };
 cfg.rates = { ...DEFAULT_CONFIG.rates, ...cfg.rates };
@@ -42,16 +44,44 @@ const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null,
 if (!fs.existsSync(CONFIG_FILE)) saveConfig();
 
 const DB_FILE = process.env.DB_FILE || path.join(ROOT, 'data', 'db.json');
-if (SOLO) {
-  const diario = path.join(path.dirname(DB_FILE), 'server.log');
-  try { fs.mkdirSync(path.dirname(diario), { recursive: true }); fs.writeFileSync(diario, ''); } catch { /* senza diario si gioca lo stesso */ }
-  const scrivi = (...a) => {
-    try { fs.appendFileSync(diario, a.map(x => (x instanceof Error ? x.stack : typeof x === 'string' ? x : JSON.stringify(x))).join(' ') + '\n'); } catch { /* disco pieno o cartella sparita */ }
-  };
-  console.log = scrivi;
-  console.error = scrivi;
-  process.on('uncaughtException', (e) => { scrivi('Errore non gestito', e); process.exit(1); });
+// Il diario: quello che il server scrive resta in un file accanto ai salvataggi (data/server.log), con l'ora davanti. In solitaria non c'è una finestra, e il file è
+// l'unico posto; quando si ospitano gli amici la finestra c'è, ma la mattina dopo è chiusa: «ieri a un certo punto è caduto tutto» si legge lì.
+const DIARIO = path.join(path.dirname(DB_FILE), 'server.log');
+try {
+  fs.mkdirSync(path.dirname(DIARIO), { recursive: true });
+  if (SOLO) fs.writeFileSync(DIARIO, '');
+  else if (fs.existsSync(DIARIO) && fs.statSync(DIARIO).size > 4e6) fs.renameSync(DIARIO, DIARIO + '.prima');     // non cresce per sempre: resta il pezzo di prima
+} catch { /* senza diario si gioca lo stesso */ }
+const sulDiario = (...a) => {
+  try {
+    const riga = a.map(x => (x instanceof Error ? x.stack : typeof x === 'string' ? x : JSON.stringify(x))).join(' ');
+    fs.appendFileSync(DIARIO, `${new Date().toISOString().slice(0, 19).replace('T', ' ')}  ${riga}\n`);
+  } catch { /* disco pieno o cartella sparita */ }
+};
+if (SOLO) { console.log = sulDiario; console.error = sulDiario; } else {
+  const dire = console.log, gridare = console.error;
+  console.log = (...a) => { dire(...a); sulDiario(...a); };
+  console.error = (...a) => { gridare(...a); sulDiario(...a); };
 }
+// Un errore sfuggito a tutti (il timer di un modulo, una promessa): prima, fuori dalla solitaria, il processo moriva senza scrivere né salvare, e cadevano tutti.
+// Ora si scrive e si resta in piedi; se ne arrivano dieci in dieci secondi qualcosa è rotto davvero: si salva e si esce, che chi tiene il server lo riaccenda.
+// Prima che il server sia in ascolto (`avviato`) ogni errore resta quello che era: non si parte, non si salva niente (l'archivio che non si legge non va riscritto) e si esce con codice 1.
+let sfuggiti = [], avviato = false;
+const sfuggito = (che, e) => {
+  console.error(che, e);
+  if (!avviato) process.exit(1);
+  const t = Date.now();
+  sfuggiti = sfuggiti.filter(x => t - x < 10000); sfuggiti.push(t);
+  if (SOLO || sfuggiti.length >= 10) {
+    try { world.saveAll(); db.salvaInsistendo(); } catch (e2) { console.error('Non è stato possibile salvare:', e2); }
+    process.exit(1);
+  }
+};
+process.on('uncaughtException', (e) => sfuggito('Errore non gestito:', e));
+process.on('unhandledRejection', (e) => sfuggito('Promessa non gestita:', e));
+
+// L'impronta delle regole (server/impronta.js): chi entra con una copia del gioco di un'altra versione se lo sente dire.
+const IMPRONTA = improntaRegole();
 const db = new DB(DB_FILE);
 const convertiti = convertiArchivio(db);       // Monaci e Mistici di prima diventano Mietitori e Negromanti (server/conversione.js)
 if (convertiti) console.log(`Personaggi passati alle classi nuove: ${convertiti} (la copia di prima è accanto, .prima-del-mietitore).`);
@@ -122,6 +152,15 @@ const online = new Map(); // account -> sessione
 const NAME_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9_]{2,15}$/;
 const USER_RE = /^[A-Za-z0-9_]{3,20}$/;
 
+// Tentativi d'accesso. Controllare una password costa apposta un decimo di secondo, e in quel decimo il mondo sta fermo per tutti: chi sbaglia cinque volte di fila
+// viene salutato, e da uno stesso indirizzo non passano più di dodici sbagli al minuto né più di otto account nuovi all'ora. Da questo stesso computer (la solitaria,
+// le prove) non si conta, a meno di LIMITI_ANCHE_QUI=1.
+const SBAGLI_AL_MINUTO = 12, ACCOUNT_ALL_ORA = 8, SBAGLI_DI_FILA = 5;
+const sbagli = new Map(), nuovi = new Map();   // indirizzo -> istanti
+const diCasa = (ip) => process.env.LIMITI_ANCHE_QUI !== '1' && (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1');
+const quanti = (mappa, ip, entro) => { const t = Date.now(), v = (mappa.get(ip) || []).filter(x => t - x < entro); if (v.length) mappa.set(ip, v); else mappa.delete(ip); return v.length; };
+const segna = (mappa, ip) => { const v = mappa.get(ip) || []; v.push(Date.now()); mappa.set(ip, v); };
+
 // Dove ricomparirà il personaggio (le stesse regole di addPlayer): da una Prova, dall'Arena o da caduti si riparte dal villaggio.
 function doveRiparte(c) {
   const villaggio = (KINGDOMS[c.kingdom] || {}).villageName || '';
@@ -147,9 +186,10 @@ function charSummary(c) {
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  const ip = (req && req.socket && req.socket.remoteAddress) || '';
   const sess = {
-    ws, user: null, gm: false, player: null, tokens: 60, last: Date.now(),
+    ws, user: null, gm: false, player: null, tokens: 60, last: Date.now(), sbagli: 0,
     send(obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); },
   };
 
@@ -183,12 +223,23 @@ wss.on('connection', (ws) => {
 
     if (!sess.user) {
       const user = String(msg.user || '').trim(), pass = String(msg.pass || '');
+      if (msg.t !== 'register' && msg.t !== 'login') return;
+      if (!diCasa(ip) && quanti(sbagli, ip, 60000) >= SBAGLI_AL_MINUTO) return reply({ t: 'auth_err', m: 'Troppi tentativi da questo indirizzo: riprova fra un minuto.' });
       if (msg.t === 'register') {
         if (!USER_RE.test(user)) return reply({ t: 'auth_err', m: 'Nome account: 3-20 caratteri, solo lettere, numeri e _' });
         if (pass.length < 4 || pass.length > 64) return reply({ t: 'auth_err', m: 'La password deve avere almeno 4 caratteri' });
+        // l'account di chi tiene il server si può sempre fare: è il primo, e senza di lui nessuno riapre le registrazioni
+        if (cfg.registrazioni === false && !SOLO && !cfg.gmAccounts.map(x => String(x).toLowerCase()).includes(user.toLowerCase())) return reply({ t: 'auth_err', m: 'Le registrazioni sono chiuse: chiedi a chi tiene il server di riaprirle.' });
+        if (!diCasa(ip) && quanti(nuovi, ip, 3600000) >= ACCOUNT_ALL_ORA) return reply({ t: 'auth_err', m: 'Troppi account nuovi da questo indirizzo: riprova più tardi.' });
         if (!db.createAccount(user, pass)) return reply({ t: 'auth_err', m: 'Questo account esiste già' });
-      } else if (msg.t !== 'login') return;
-      if (!db.verify(user, pass)) return reply({ t: 'auth_err', m: 'Account o password errati' });
+        segna(nuovi, ip);
+      }
+      if (!db.verify(user, pass)) {
+        segna(sbagli, ip);
+        if (++sess.sbagli >= SBAGLI_DI_FILA) { const m = 'Troppi tentativi sbagliati: riprova fra un momento.'; reply({ t: 'auth_err', m }); return ws.close(4001, m); }
+        return reply({ t: 'auth_err', m: 'Account o password errati' });
+      }
+      sess.sbagli = 0;
       let acc = db.account(user), key = acc.user.toLowerCase();
       let chi = 0;
       if (SOLO) {
@@ -217,7 +268,7 @@ wss.on('connection', (ws) => {
       sess.user = acc.user;
       // GM_EXTRA / GM_ACCOUNTS (variabili d'ambiente, solo per le prove con più bot): altri account GM oltre a quelli di config.json
       sess.gm = [...cfg.gmAccounts, ...String(process.env.GM_EXTRA || '').split(',').filter(Boolean)].map(s => s.toLowerCase()).includes(key) || GM_PROVE.includes(key);
-      reply({ t: 'auth_ok', user: acc.user, gm: sess.gm ? 1 : 0 });
+      reply({ t: 'auth_ok', user: acc.user, gm: sess.gm ? 1 : 0, imp: IMPRONTA });
       return sendChars();
     }
 
@@ -270,6 +321,8 @@ setInterval(() => { world.saveAll(); db.save(); }, cfg.saveIntervalSec * 1000);
 // Chi non risponde più (rete caduta, computer spento) esce dal mondo dopo un minuto: sennò il suo personaggio resterebbe lì
 // fermo, coi mostri addosso, finché il sistema non si accorge del filo tagliato (anche un quarto d'ora).
 setInterval(() => {
+  for (const ip of [...sbagli.keys()]) quanti(sbagli, ip, 60000);
+  for (const ip of [...nuovi.keys()]) quanti(nuovi, ip, 3600000);
   for (const ws of wss.clients) {
     if (ws.muti >= 4) { ws.terminate(); continue; }
     ws.muti = (ws.muti || 0) + 1;
@@ -308,6 +361,7 @@ const nonParte = (e) => {
 server.on('error', nonParte);
 wss.on('error', nonParte);   // ascolta lo stesso errore per primo e lo rilancia: senza nessuno in ascolto si cadeva qui
 server.listen(PORT, SOLO ? '127.0.0.1' : undefined, () => {
+  avviato = true;
   console.log('=====================================================');
   console.log('  Regni di Giada — server avviato');
   console.log('=====================================================');
@@ -317,6 +371,7 @@ server.listen(PORT, SOLO ? '127.0.0.1' : undefined, () => {
     for (const a of list || []) if (a.family === 'IPv4' && !a.internal) console.log(`  In rete locale:       http://${a.address}:${PORT}`);
   }
   console.log(`  Account GM: ${cfg.gmAccounts.join(', ')}  (modificabili in server/config.json)`);
+  console.log(`  Registrazioni: ${cfg.registrazioni === false ? 'chiuse' : 'aperte'}  ·  regole ${IMPRONTA}  ·  diario e segnalazioni in ${path.dirname(DIARIO)}`);
   console.log(`  Moltiplicatori: exp x${cfg.rates.exp}, drop x${cfg.rates.drop}, tael x${cfg.rates.tael}`);
   console.log(`  Entità nel mondo: ${world.ents.size}`);
 });

@@ -125,9 +125,9 @@ func _fai(chi: String) -> Array:
 			g.add_child(Scenografia._statua(rng))
 			return [g, 3.6, 1.8]
 		"giurato":
-			var s := Node3D.new()
-			g.add_child(s)
-			Luoghi._giurato(g, s, Vector3.ZERO, Vector3(-4.6, 0, 1.5))
+			var tempio: GDScript = load("res://script/luogo_tempio.gd")
+			tempio.forme()
+			tempio._giurato(g, Vector3.ZERO, Vector3(-4.6, 0, 1.5))
 			return [g, 7.0, 6.0]
 		"leone", "leonessa":
 			var l := LagoSacro.new()

@@ -127,7 +127,7 @@ class Albero:
                 if 0.02 < r < 0.14 and abs(v[1]) < 0.62 and q[1] > 1.6:
                     cima = q + V(0, r * 1.02, 0)
                     libero = min(f(np.array([cima + V(0, h, 0)]))[0][0] - 0.55 * h for h in (0.14, 0.26, 0.38))
-                    fili = min(np.linalg.norm(ff.p - cima - V(0, 0.2, 0), axis=1).min() for ff, _ in self.fili)
+                    fili = min((np.linalg.norm(ff.p - cima - V(0, 0.2, 0), axis=1).min() for ff, _ in self.fili), default=9.0)
                     if libero > -0.10 and fili > 0.17:
                         voti.append((abs(v[1]) - 0.12 * q[1], cima))
         voti.sort(key=lambda x: x[0]); presi = []

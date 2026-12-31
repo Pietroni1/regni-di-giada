@@ -19,6 +19,7 @@ import * as FIN from '../../shared/finale.js';
 import * as COF from '../../shared/cofani.js';
 import { nodi } from '../../shared/nodi.js';
 import { togliDraco } from './togli_draco.mjs';
+import { improntaRegole } from '../../server/impronta.js';
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const uscita = path.join(radice, 'godot');
@@ -50,6 +51,7 @@ function vegetazione() {
     const morta = W.terraMorta(px, pz), sorte = Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1;
     const s = 0.8 + rnd() * 0.5, rot = rnd() * Math.PI * 2;
     const el = [r2(px), r2(h - 0.2), r2(pz), r2(s), r2(rot)];
+    if (W.LUOGHI.some((l) => (l.sgombro || []).some(([sx, sz, sr]) => { const m = W.luogoMondo(l, sx, sz); return Math.hypot(px - m.x, pz - m.z) < sr; }))) { if (r >= 0.04 && r < 0.047 && h < 14) rnd(); continue; }   // davanti alle cose da vedere
     const viva = (lista) => { if (morta > 0.35 && sorte < (lista === liste.pino ? 0.7 : 0.94) * morta) return; lista.push(el); };
     if (dens > 0.53 && r < (dens - 0.5) * 2.6) {
       const ovest = px < -60 && pz > -60, sud = pz < -90, est = px > 60 && pz > -60;
@@ -257,6 +259,7 @@ function piante() {
 
 const gioco = {
   versione: D.DATA_VERSION,
+  impronta: improntaRegole(),          // le regole con cui sono fatti questi dati: il server dice la sua all'accesso, e se è diversa il gioco avvisa (server/impronta.js)
   costanti: {
     PTS_MAX: D.PTS_MAX, QB_SIZE: D.QB_SIZE, INV_SIZE: D.INV_SIZE, GCD_MS: D.GCD_MS, VIA_LEVEL: D.VIA_LEVEL,
     WORLD_HALF: W.WORLD_HALF, PLAY_LIMIT: W.PLAY_LIMIT, SAFE_RADIUS: W.SAFE_RADIUS, WALL_RADIUS: W.WALL_RADIUS,

@@ -99,6 +99,9 @@ static func forma(nome: String) -> Mesh:
 
 static func _leggi(modello: String) -> void:
 	_letti[modello] = true
+	if not ResourceLoader.exists(modello):
+		push_warning("Scolpiti: manca %s (tools/banco/importa.sh)" % modello)
+		return
 	var tutte := (load(modello) as PackedScene).instantiate()
 	for q in tutte.find_children("*", "MeshInstance3D", true, false):
 		_forme[String(q.name)] = (q as MeshInstance3D).mesh
@@ -179,6 +182,28 @@ static func tante(nome: String, genitore: Node3D, dove: Array[Transform3D], in_p
 	m.visibility_range_end = vista
 	m.lod_bias = PRIMA.get(nome, 1.0)
 	genitore.add_child(m, true)
+	return m
+
+
+## Come `tante`, per le cose appese a un filo che il vento fa dondolare: `perni` dice, di ognuna, quanto sta più in alto la retta fra i due capi del filo. Così vanno insieme a lui (`dondola` in borgo.gdshader).
+static func appese(nome: String, genitore: Node3D, dove: Array[Transform3D], perni: PackedFloat32Array, vista := 90.0) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = forma(nome)
+	mm.instance_count = dove.size()
+	for i in range(dove.size()):
+		mm.set_instance_transform(i, dove[i])
+		mm.set_instance_custom_data(i, Color(0, perni[i], 0, 0))
+	var m := MultiMeshInstance3D.new()
+	m.name = nome
+	m.multimesh = mm
+	m.material_override = materia(nome)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visibility_range_end = vista
+	m.extra_cull_margin = 0.5
+	genitore.add_child(m, true)
+	m.set_instance_shader_parameter(&"dondola", 1.0)
 	return m
 
 

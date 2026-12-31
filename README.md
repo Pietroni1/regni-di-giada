@@ -36,7 +36,9 @@ All'avvio stampa gli indirizzi a cui collegarsi. **La prima cosa da fare è regi
 - **case diverse, senza installare altro**: inoltra la porta TCP 3000 del router verso il tuo computer e dai agli amici il tuo IP pubblico;
 - **sempre acceso**: su un server Linux da pochi euro al mese, gli stessi comandi; `npx pm2 start server/index.js --name regni-di-giada` lo tiene su.
 
-I salvataggi stanno in `data/db.json` (le password sono cifrate con scrypt): per un backup basta copiare quel file a server spento.
+I salvataggi stanno in `data/db.json` (le password sono cifrate con scrypt): per un backup basta copiare quel file a server spento. Il server ne tiene da sé una copia al giorno per sette giorni (`db.json.giorno-…`): per tornare a ieri, a server spento, si copia quella sopra `db.json`.
+
+**Quando si prova con gli amici.** Chi gioca scrive in chat `/segnala` e che cosa è successo: finisce in `data/segnalazioni.log` con dove era, che cosa stava facendo e che scheda video ha; da Game Master le leggi subito, e `/segnalazioni` le rilegge. Quello che il server ha scritto (errori compresi) sta in `data/server.log`. Quando tutti hanno il loro account, `/registrazioni chiudi` impedisce a chi passa di farsene uno. Se aggiorni il server e un amico ha ancora la copia vecchia del gioco, il gioco glielo dice all'ingresso.
 
 > La cartella `client/` è il vecchio client per il browser, abbandonato: resta solo perché da lì vengono i modelli. Aprire `http://localhost:3000` nel browser mostra quello, non il gioco.
 
@@ -50,6 +52,7 @@ I salvataggi stanno in `data/db.json` (le password sono cifrate con scrypt): per
 | `pvp` · `pvpMinLevel` | Combattimento fra regni, e da che livello |
 | `maxCharsPerAccount` | Personaggi per account |
 | `saveIntervalSec` | Ogni quanti secondi si salva su disco |
+| `registrazioni` | `false`: non si fanno account nuovi (in gioco, da GM: `/registrazioni apri` o `chiudi`) |
 
 ## Tasti
 

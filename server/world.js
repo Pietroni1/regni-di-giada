@@ -1,5 +1,7 @@
 // Logica di gioco lato server: entità, combattimento, IA dei mostri, oggetti, PNG.
 // Il server è autoritativo su danni, oggetti, esperienza e tael.
+import fs from 'fs';
+import path from 'path';
 import {
   CLASSES, VIE, SKILLS, BUFFS, RESOURCES, ITEMS, MOBS, UPGRADE, SHOPS, NPC_ROLES, WEAPON_TYPES, GUARD_LINES,
   INV_SIZE, QB_SIZE, STACK_MAX, STAT_MAX, EQUIP_SLOTS, MAX_LEVEL, VIA_LEVEL, SKILL_MAX_POINTS, SKILL_MAX, BOOK_CHANCE,
@@ -8,8 +10,9 @@ import {
 } from '../shared/data.js';
 import {
   KINGDOMS, KINGDOM_IDS, CENTER, heightAt, villageFrame, toWorld, VILLAGE_LAYOUT, safeZoneAt, villageSpawn,
-  PLAY_LIMIT, mulberry32, DUNGEON_X, inLuogo, LUOGHI, luogoMondo,
+  PLAY_LIMIT, mulberry32, DUNGEON_X, inLuogo, LUOGHI, luogoMondo, zoneAt,
 } from '../shared/world.js';
+import { mappaAt } from '../shared/mappe.js';
 import { POSTURA, posturaBase, posturaColpo } from '../shared/postura.js';
 import { pulisciAspetto } from '../shared/aspetto.js';
 import { installaMappe, MAPPE, arrivoMappa } from './mappe.js';
@@ -163,6 +166,9 @@ function migrate(ch) {
   defaultQuickbar(ch);
   ch.v = DATA_VERSION;
 }
+
+// Gli ultimi passi del giro del mondo, dopo giocatori, mostri, Prove, mappe e nascite, nell'ordine di sempre (ognuno nel suo modulo): `tick` li chiama uno per uno, ognuno nel suo `try`.
+const PASSI_DEL_GIRO = ['tickBranchi', 'tickMissioni', 'tickPericoli', 'tickAltoLivello', 'tickCasata', 'tickMercato', 'tickMestieri', 'tickCielo', 'tickLuoghi', 'tickSociale'];
 
 export class World {
   constructor(db, cfg, saveConfig) {
@@ -780,66 +786,111 @@ export class World {
 
   netTick() {
     for (const party of [...this.parties.values()]) {
-      if (party.assenti && party.assenti.size && this.controllaAssenti(party)) continue;
-      const st = this.partyState(party);
-      const key = JSON.stringify(st);
-      if (key === party.last) continue;
-      party.last = key;
-      for (const id of party.members) { const q = this.ents.get(id); if (q) this.send(q, st); }
+      try {
+        if (party.assenti && party.assenti.size && this.controllaAssenti(party)) continue;
+        const st = this.partyState(party);
+        const key = JSON.stringify(st);
+        if (key === party.last) continue;
+        party.last = key;
+        for (const id of party.members) { const q = this.ents.get(id); if (q) this.send(q, st); }
+      } catch (e) { this.guasto('notizie del gruppo', e, NOW()); }
     }
-    for (const p of this.players) {
-      const adds = [], ups = [], rms = [];
-      const seen = new Set();
-      for (const e of this.ents.values()) {
-        if (e === p) continue;
-        if (Math.abs(e.x - p.x) > VIEW || Math.abs(e.z - p.z) > VIEW) continue;
-        seen.add(e.id);
-        const kv = p.known.get(e.id);
-        if (kv === undefined || p.knownVis.get(e.id) !== e.vis) {
-          adds.push(this.info(e)); p.known.set(e.id, e.ver); p.knownVis.set(e.id, e.vis);
-        } else if (kv !== e.ver) {
-          ups.push(this.upd(e)); p.known.set(e.id, e.ver);
-        }
+    for (const p of this.players) { try { this.notizieA(p); } catch (e) { this.guasto(`notizie a ${p.name}`, e, NOW()); } }
+  }
+
+  // Quello che un giocatore vede cambiare attorno a sé, e di sé. Ognuno nel suo `try` (netTick): se una cosa non si riesce a descrivere a uno, gli altri le notizie le ricevono lo stesso.
+  notizieA(p) {
+    const adds = [], ups = [], rms = [];
+    const seen = new Set();
+    for (const e of this.ents.values()) {
+      if (e === p) continue;
+      if (Math.abs(e.x - p.x) > VIEW || Math.abs(e.z - p.z) > VIEW) continue;
+      seen.add(e.id);
+      const kv = p.known.get(e.id);
+      if (kv === undefined || p.knownVis.get(e.id) !== e.vis) {
+        adds.push(this.info(e)); p.known.set(e.id, e.ver); p.knownVis.set(e.id, e.vis);
+      } else if (kv !== e.ver) {
+        ups.push(this.upd(e)); p.known.set(e.id, e.ver);
       }
-      for (const id of p.known.keys()) if (!seen.has(id)) { rms.push(id); p.known.delete(id); p.knownVis.delete(id); }
-      if (adds.length || ups.length || rms.length) this.send(p, { t: 'v', a: adds, u: ups, r: rms });
-      if (p.selfDirty) { p.selfDirty = false; p.resDirty = false; this.send(p, this.meMsg(p)); }
-      else if (p.resDirty) { p.resDirty = false; this.send(p, { t: 'r', hp: Math.round(p.hp), res: Math.floor(p.res), pts: p.pts, sl: p.slancio, co: p.correva ? 1 : 0, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), ...this.serieMsg(p, NOW()) }); }
-      if (p.invDirty) { p.invDirty = false; this.send(p, { t: 'inv', inv: p.ch.inv, eq: p.ch.equip }); }
     }
+    for (const id of p.known.keys()) if (!seen.has(id)) { rms.push(id); p.known.delete(id); p.knownVis.delete(id); }
+    if (adds.length || ups.length || rms.length) this.send(p, { t: 'v', a: adds, u: ups, r: rms });
+    if (p.selfDirty) { p.selfDirty = false; p.resDirty = false; this.send(p, this.meMsg(p)); }
+    else if (p.resDirty) { p.resDirty = false; this.send(p, { t: 'r', hp: Math.round(p.hp), res: Math.floor(p.res), pts: p.pts, sl: p.slancio, co: p.correva ? 1 : 0, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), ...this.serieMsg(p, NOW()) }); }
+    if (p.invDirty) { p.invDirty = false; this.send(p, { t: 'inv', inv: p.ch.inv, eq: p.ch.equip }); }
+  }
+
+  // ------------------------------------------------------------ segnalazioni
+  // «/segnala il ponte non si attraversa»: una riga in data/segnalazioni.log (accanto ai salvataggi) con chi, dove, che cosa stava facendo e quello che il client sa di sé
+  // (fotogrammi, qualità, scheda video). È il filo fra chi prova il gioco e chi lo ripara: senza, di una serata di prova resta «a un certo punto si è rotto».
+  segnala(p, testo, info) {
+    const t = NOW();
+    testo = String(testo || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 500).trim();
+    if (!testo) return this.sys(p, 'Scrivi che cosa non va, per esempio: /segnala il ponte non si attraversa');
+    if (t < (p.segnalaDopo || 0)) return this.sys(p, 'Una segnalazione alla volta: aspetta qualche secondo.');
+    p.segnalaDopo = t + 8000;
+    const dati = {};
+    if (info && typeof info === 'object' && !Array.isArray(info)) {
+      for (const k of Object.keys(info).slice(0, 10)) {
+        const v = info[k];
+        if (/^[a-z_]{1,16}$/.test(k) && (typeof v === 'string' || Number.isFinite(v))) dati[k] = typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80) : v;
+      }
+    }
+    const inst = p.inst ? this.instances.get(p.inst) : null;
+    const voce = {
+      quando: new Date().toISOString(), account: p.sess && p.sess.user, nome: p.name, classe: p.cls, via: p.ch.via || null, liv: p.lvl,
+      x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, dove: inst ? `prova ${(inst.dg && inst.dg.id) || inst.id}` : this.doveSta(p),
+      vita: Math.round(p.hp), caduto: !!p.dead, missione: (p.ch.mis && p.ch.mis.id) || null,
+      testo, client: dati,
+    };
+    (this.segnalazioni ||= []).push(voce);
+    if (this.segnalazioni.length > 60) this.segnalazioni.shift();
+    if (this.db && this.db.file) {
+      try { fs.appendFileSync(path.join(path.dirname(this.db.file), 'segnalazioni.log'), JSON.stringify(voce) + '\n'); }
+      catch (e) { console.error('Segnalazione non scritta su disco:', e.message); }
+    }
+    console.log(`Segnalazione di ${p.name} (${voce.dove}, ${voce.x} ${voce.z}): ${testo}`);
+    this.sys(p, 'Segnalazione scritta: grazie.');
+    for (const q of this.players) if (q.gm && q !== p) this.sys(q, `Segnalazione di ${p.name}: ${testo}`);
+  }
+
+  doveSta(p) {
+    try { const m = MAPPE[mappaAt(p.x, p.z)]; return m ? m.nome || m.id : zoneAt(p.x, p.z).name; } catch { return ''; }
   }
 
   // ------------------------------------------------------------ ciclo
+  // Un passo che sbaglia non ferma gli altri: prima tutto il giro stava in un `try` solo, e bastava un personaggio o un mostro in uno stato storto perché il mondo
+  // restasse fermo per tutti (mostri immobili, Prove bloccate) col server ancora acceso. L'errore si scrive una volta ogni cinque secondi per passo, col conto: a venti
+  // giri al secondo riempirebbe il diario.
+  guasto(dove, e, t) {
+    const g = (this.guasti ||= new Map()), v = g.get(dove) || { n: 0, detto: -1e9 };
+    v.n++; g.set(dove, v);
+    if (t - v.detto > 5000) { v.detto = t; console.error(`Errore nel giro del mondo (${dove}; ${v.n} ${v.n === 1 ? 'volta' : 'volte'}):`, e); }
+  }
+
   tick(dt, t) {
     this.regenAcc += dt;
     const regen = this.regenAcc >= 1;
     if (regen) this.regenAcc -= 1;
-    for (const p of this.players) this.updatePlayer(p, t, regen, dt);
+    for (const p of this.players) { try { this.updatePlayer(p, t, regen, dt); } catch (e) { this.guasto(`giocatore ${p.name}`, e, t); } }
     const mischia = [];
     for (const e of [...this.ents.values()]) {
       if (e.kind === 'mob') {
-        this.updateMob(e, dt, t);
+        try { this.updateMob(e, dt, t); } catch (err) { this.guasto(`mostro ${e.type}`, err, t); }
         if (e.target && e.hp > 0 && !e.d.stone && !e.d.dummy) mischia.push(e);
       } else if (e.kind === 'drop' && t > e.expire) this.remove(e);
     }
-    this.faiLargo(mischia, dt, t);   // chi insegue la stessa persona non le finisce tutto nello stesso punto (server/mischia.js)
-    for (const inst of [...this.instances.values()]) this.updateTrial(inst, t, regen);
-    this.tickMappe(t);
-    for (const sp of this.spawners) {
-      for (let i = sp.pending.length - 1; i >= 0; i--) {
-        if (sp.pending[i] <= t) { sp.pending.splice(i, 1); this.spawnFromSpawner(sp); }
+    try { this.faiLargo(mischia, dt, t); } catch (e) { this.guasto('mischia', e, t); }   // chi insegue la stessa persona non le finisce tutto nello stesso punto (server/mischia.js)
+    for (const inst of [...this.instances.values()]) { try { this.updateTrial(inst, t, regen); } catch (e) { this.guasto(`prova ${(inst.dg && inst.dg.id) || inst.id}`, e, t); } }
+    try { this.tickMappe(t); } catch (e) { this.guasto('tickMappe', e, t); }
+    try {
+      for (const sp of this.spawners) {
+        for (let i = sp.pending.length - 1; i >= 0; i--) {
+          if (sp.pending[i] <= t) { sp.pending.splice(i, 1); this.spawnFromSpawner(sp); }
+        }
       }
-    }
-    this.tickBranchi(t);
-    this.tickMissioni(t);
-    this.tickPericoli(t);
-    this.tickAltoLivello(t);
-    this.tickCasata(t);
-    this.tickMercato(t);
-    this.tickMestieri(t);
-    this.tickCielo(t);
-    this.tickLuoghi(t);
-    this.tickSociale(t);
+    } catch (e) { this.guasto('nascite', e, t); }
+    for (const passo of PASSI_DEL_GIRO) { try { this[passo](t); } catch (e) { this.guasto(passo, e, t); } }
   }
 
   updatePlayer(p, t, regen, dt) {
@@ -1536,6 +1587,7 @@ export class World {
         p.vista = Number.isFinite(+msg.v) && msg.v !== null ? +msg.v : NaN;                        // dove sta la sua visuale (la mandano i finali: server/giganti.js, scendeDa)
         return this.onSkill(p, msg.s, msg.id);
       case 'chat': return this.onChat(p, msg.m);
+      case 'segnala': return this.segnala(p, msg.m, msg.info);   // il client ci aggiunge da sé fotogrammi, qualità e scheda video
       case 'pick': return this.onPickup(p, msg.id, msg.da === 1);
       case 'use': return this.onUse(p, msg.i | 0);
       case 'mv': return this.onMoveItem(p, msg.a, msg.b);
@@ -2859,6 +2911,7 @@ export class World {
     const sys = m => this.sys(p, m);
     switch (c) {
       case 'aiuto': case 'help':
+        sys('Qualcosa non va? /segnala e poi che cosa è successo: lo legge chi tiene il server, con dove eri e che cosa stavi facendo.');
         sys('Comandi: /online, /pos, /ora, /meteo, /invita nome, /lascia, /espelli nome, /titolo [id], /aiuto. Chat: !testo = grido al regno, #testo = gruppo, %testo = casata, @nome testo o /s nome testo = sussurro, /r = rispondi, [[3]] = mostra l\'oggetto della casella 3. Amici e scambi: /amico nome, /amici, /scambia nome.');
         if (p.gm) sys('GM: /item id [n] [+liv] [rarità 0-4], /level n, /exp n, /tael n, /tp x z | /tp nome | /tp fenice|tigre|drago|selva|distesa|vestigia|lago|arena, /missione c01..c34|fatta|giorno, /spawn mostro [n] [raggio], /heal, /vita %, /risorsa, /punti, /suprema, /abilita id livello, /uccidi, /pronto [livello], /grado 1-5, /potenzia n, /prova cripta|forgia|giardino [sigillo], /vicino mostro, /presso fabbro, /sfida boss, /immortale, /pioggia, /sali, /via nome, /segreto [id | nessuno | tutti duelli], /destriero livello, /sigillo livello, /pianta [n], /invisibile, /rate exp|drop|tael valore, /items, /mobs, /save, /annuncio testo, /boss [id qui|via|tra min], /gigante salta|cede|segno|anello, /onore n, /stagione [chiudi|punti n], /impresa id Cielo: /ora 0-24 | ferma | vai, /meteo tempo [zona | tutte] | auto.');
         return;
@@ -2867,6 +2920,7 @@ export class World {
       case 'espelli': { const q = this.playerByName(a[0]); return q ? this.onPartyKick(p, q.id) : sys('Giocatore non trovato.'); }
       case 'online': return sys(`In linea (${this.players.size}): ${[...this.players].map(q => `${q.name} [${q.lvl}]`).join(', ')}`);
       case 'pos': return sys(`Posizione: ${Math.round(p.x)}, ${Math.round(p.z)}`);
+      case 'segnala': return this.segnala(p, a.join(' '));
     }
     if (this.comandoAltoLivello(p, c, a)) return;   // /titolo, e per i GM /boss, /onore, /stagione, /impresa
     if (this.comandoSociale(p, c, a)) return;   // /s /r /amico /amici /scambia (server/sociale.js)
@@ -2876,6 +2930,18 @@ export class World {
     if (this.comandoProvaTutto(p, c, a)) return;   // GM: /pronto /prova /vicino /immortale /pioggia /sali (server/provatutto.js)
     if (!p.gm) return sys('Comando sconosciuto. Scrivi /aiuto');
     switch (c) {
+      case 'segnalazioni': {
+        // le ultime scritte da chi gioca (tutte stanno in data/segnalazioni.log)
+        const v = (this.segnalazioni || []).slice(-(clamp(parseInt(a[0], 10) || 5, 1, 20)));
+        if (!v.length) return sys('Nessuna segnalazione da quando il server è acceso (quelle di prima sono in data/segnalazioni.log).');
+        for (const x of v) sys(`${x.quando.slice(11, 16)} ${x.nome} [${x.liv}] ${x.dove} (${x.x}, ${x.z}): ${x.testo}`);
+        return;
+      }
+      case 'registrazioni': {
+        // chiuse: chi non ha già un account non può farsene uno. Si aprono la sera in cui arrivano gli amici, poi si richiudono.
+        if (a[0] === 'apri' || a[0] === 'chiudi') { this.cfg.registrazioni = a[0] === 'apri'; this.saveConfig(); }
+        return sys(`Registrazioni ${this.cfg.registrazioni === false ? 'chiuse: chi non ha un account non entra' : 'aperte'}. /registrazioni apri | chiudi`);
+      }
       case 'item': {
         const id = a[0];
         if (!ITEMS[id]) return sys('Oggetto inesistente. Scrivi /items per la lista.');
