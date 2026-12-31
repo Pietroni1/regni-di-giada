@@ -15,6 +15,7 @@ var genere := ""                              # di che cosa si tratta («gruppo�
 var stretto := false                          # chat e menu stanno sopra la barra: gli errori più in alto
 var _bordi: ColorRect
 var _luogo: Luogo
+var _luogo_poi: Array = []                    # [nome, riga, tinta, è un posto] che aspettano il loro turno: al centro ci sta una scritta grande sola
 var _livello: Control
 var _livello_poi: Array = []                  # [numero, sblocchi, quando]: aspetta che al centro non ci sia una finestra
 var _annuncio: Label
@@ -143,13 +144,19 @@ func passo(cosa: String) -> void:
 
 
 # ------------------------------------------------------------------ luoghi e livelli
-func zona(nome: String, riga := "") -> void:
-	_luogo.mostra(nome, riga)
+## Una scritta grande al centro: il nome di un posto (`posto`: conta solo dove si è adesso, quello di prima si butta) o una cosa successa, che aspetta il suo turno.
+func zona(nome: String, riga := "", posto := false) -> void:
+	if posto:
+		_luogo_poi = _luogo_poi.filter(func(v: Array) -> bool: return not v[3])
+		if _luogo.visible and _luogo.posto:
+			_luogo.mostra(nome, riga, Stile.ORO, true)
+			return
+	_luogo_poi.append([nome, riga, Stile.ORO, posto])
 
 
 ## Un'arma leggendaria trovata, o che si desta in mano: il suo nome in grande, nel colore della sua rarità.
 func arma(nome: String, riga: String) -> void:
-	_luogo.mostra(nome, riga, IconeOggetti.colore_rarita(4))
+	_luogo_poi.push_front([nome, riga, IconeOggetti.colore_rarita(4), false])
 
 
 ## Passaggio di livello: il numero in un medaglione, sotto ciò che si è sbloccato. Se una finestra copre il centro dello schermo
@@ -293,17 +300,26 @@ func _process(dt: float) -> void:
 	_bordi.visible = grave > 0.0
 	if grave > 0.0:
 		(_bordi.material as ShaderMaterial).set_shader_parameter("forza", grave)
-	if not _livello_poi.is_empty() and Gesti.ora() >= int(_livello_poi[2]) and _centro_libero():
+	# al centro ci sta una cosa grande per volta: il livello aspetta che finisca il nome del luogo (e manda via l'annuncio che c'è), il luogo e gli annunci aspettano che finisca il livello
+	var sale := not _livello_poi.is_empty() and Gesti.ora() >= int(_livello_poi[2]) and _centro_libero()
+	if sale and _annuncio.visible:
+		_annuncio_t = minf(_annuncio_t, 0.4)
+	if sale and not _luogo.visible and not _annuncio.visible:
 		if Gesti.ora() - int(_livello_poi[2]) < 90000:
 			_mostra_livello(int(_livello_poi[0]), _livello_poi[1])
 		_livello_poi = []
+	if not _luogo_poi.is_empty() and _livello == null and not sale and not _luogo.visible:
+		_luogo.callv("mostra", _luogo_poi.pop_front())
 	# annunci, uno alla volta
 	var y := maxf(sotto + 18.0, 118.0)
 	if _luogo.visible:                             # il nome del luogo ha il suo posto: il resto sta sotto
 		y = maxf(y, size.y * 0.235 + 78.0)
+	if _livello != null:
+		y = maxf(y, _livello.position.y + _livello.size.y + 6.0)
+	var fermi := _livello != null or sale
 	_annuncio_t -= dt
-	if _annuncio_t <= 0.0 or (_annuncio_t < 1.6 and not _coda.is_empty()):
-		if _coda.is_empty():
+	if _annuncio_t <= 0.0 or (_annuncio_t < 1.6 and not _coda.is_empty() and not fermi):
+		if _coda.is_empty() or fermi:
 			_annuncio.visible = false
 		else:
 			_annuncio.visible = true
@@ -349,7 +365,8 @@ class Luogo:
 	var _nome := ""
 	var _riga := ""
 	var _t := -1.0
-	var _tinta := Stile.ORO
+	var tinta := Stile.ORO
+	var posto := false
 	const DURA := 4.2
 
 	func _init() -> void:
@@ -357,8 +374,9 @@ class Luogo:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
 
-	func mostra(nome: String, riga: String, tinta := Stile.ORO) -> void:
-		_tinta = tinta
+	func mostra(nome: String, riga: String, col: Color, di_posto: bool) -> void:
+		tinta = col
+		posto = di_posto
 		_nome = nome
 		_riga = riga
 		_t = 0.0
@@ -389,15 +407,15 @@ class Luogo:
 					PackedVector2Array([c + Vector2(0, -8), c + Vector2(mezza, -8), c + Vector2(mezza, 70 * v - 8), c + Vector2(0, 70 * v - 8)]), PackedColorArray([buio, nulla, nulla, nulla]))
 			RenderingServer.canvas_item_add_triangle_array(rid, PackedInt32Array([0, 1, 2, 0, 2, 3]),
 					PackedVector2Array([c + Vector2(0, -8), c + Vector2(-mezza, -8), c + Vector2(-mezza, 70 * v - 8), c + Vector2(0, 70 * v - 8)]), PackedColorArray([buio, nulla, nulla, nulla]))
-		var chiara := Stile.ORO_CHIARO if _tinta == Stile.ORO else _tinta.lerp(Color.WHITE, 0.30)
+		var chiara := Stile.ORO_CHIARO if tinta == Stile.ORO else tinta.lerp(Color.WHITE, 0.30)
 		Pezzi.scrivi(self, c + Vector2(0, 10), _nome, mis, Color(chiara, a), 0, f, 10)
 		# due filetti che si aprono dal centro, col rombo in mezzo
 		var y := c.y + 30.0
 		var lung := (l * 0.5 + 90.0) * apre
 		for v: float in [-1.0, 1.0]:
-			Stile.d_linea_sfumata(rid, PackedVector2Array([Vector2(c.x + 16 * v, y), Vector2(c.x + lung * v, y)]), PackedColorArray([Color(_tinta, a), Color(_tinta, 0.0)]), 1.8)
-			Stile.d_riempi(rid, Stile.d_rombo(Vector2(c.x + 24 * v * apre, y), 3.4, 3.4), Color(chiara, a), Color(_tinta, a))
-		Stile.d_riempi(rid, Stile.d_rombo(Vector2(c.x, y), 8.0 * apre, 6.4 * apre), Color(chiara, a), Color(_tinta, a))
+			Stile.d_linea_sfumata(rid, PackedVector2Array([Vector2(c.x + 16 * v, y), Vector2(c.x + lung * v, y)]), PackedColorArray([Color(tinta, a), Color(tinta, 0.0)]), 1.8)
+			Stile.d_riempi(rid, Stile.d_rombo(Vector2(c.x + 24 * v * apre, y), 3.4, 3.4), Color(chiara, a), Color(tinta, a))
+		Stile.d_riempi(rid, Stile.d_rombo(Vector2(c.x, y), 8.0 * apre, 6.4 * apre), Color(chiara, a), Color(tinta, a))
 		if _riga != "":
 			Pezzi.scrivi(self, Vector2(c.x, y + 27.0), _riga, 19, Color(Stile.LUNA, a), 0)
 

@@ -95,6 +95,10 @@ func senti(ms: float) -> void:
 
 
 func _giudica() -> void:
+	if Impostazioni.qualita_scelta:                # la sceglie chi gioca: non si tocca, nemmeno per rimettere quella di prima (magari è stata appena cambiata a mano)
+		_provo = {}
+		_lente = 0
+		return
 	if not _provo.is_empty():
 		if mezzo < float(_provo.mezzo) * 0.9:
 			_da_dire = "La grafica è scesa a «%s»: il gioco andava a %d fotogrammi al secondo, adesso a %d. Si cambia nelle Impostazioni." % [
@@ -108,7 +112,7 @@ func _giudica() -> void:
 		_provo = {}
 		return
 	_lente = _lente + 1 if mezzo > LENTO else 0
-	if _lente < 2 or _ferma or Impostazioni.qualita_scelta or Impostazioni.qualita <= 0:
+	if _lente < 2 or _ferma or Impostazioni.qualita <= 0:
 		return
 	_lente = 0
 	_provo = {"da": Impostazioni.qualita, "mezzo": mezzo}
