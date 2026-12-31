@@ -41,10 +41,11 @@ uniform vec3 gesso_acqua : source_color = vec3(0.420, 0.680, 0.650);
 uniform vec3 pietra : source_color = vec3(0.560, 0.600, 0.585);          // 5: la pietra del molo
 uniform vec3 pietra_scura : source_color = vec3(0.285, 0.350, 0.360);
 uniform vec3 selce_0 : source_color = vec3(0.780, 0.800, 0.755);         //    il selciato: ciottoli di fiume (`tono` in borgo.py): bianchi, per le ricciole delle onde…
-uniform vec3 selce_1 : source_color = vec3(0.500, 0.575, 0.590);         //    …azzurri…
-uniform vec3 selce_2 : source_color = vec3(0.420, 0.545, 0.490);         //    …verdi…
-uniform vec3 selce_3 : source_color = vec3(0.265, 0.320, 0.345);         //    …d'ardesia…
-uniform vec3 selce_4 : source_color = vec3(0.200, 0.460, 0.420);         //    …e di giada, per pochi segni
+uniform vec3 selce_1 : source_color = vec3(0.372, 0.500, 0.468);         //    …e poi i colori di quelli dipinti (approdo_terra.gdshaderinc): la scia dell'onda…
+uniform vec3 selce_2 : source_color = vec3(0.250, 0.392, 0.396);         //    …il fianco…
+uniform vec3 selce_3 : source_color = vec3(0.165, 0.268, 0.298);         //    …la conca…
+uniform vec3 selce_4 : source_color = vec3(0.480, 0.400, 0.325);         //    …e quelli di un altro fiume
+uniform vec3 strada : source_color = vec3(0.585, 0.505, 0.385);          //    la terra della strada, che sale sulle ultime pietre
 uniform vec3 giunto : source_color = vec3(0.270, 0.285, 0.235);
 group_uniforms coccio;
 uniform vec3 coccio_alto : source_color = vec3(0.060, 0.265, 0.290);     // 3: le tegole a scaglia: dal colmo (petrolio)…
@@ -58,6 +59,7 @@ uniform vec3 coccio2_mezzo : source_color = vec3(0.260, 0.520, 0.360);
 uniform vec3 coccio2_orlo : source_color = vec3(0.780, 0.870, 0.640);
 instance uniform float tinta = 0.0;     // quale dei tre (0, 1, 2): lo dice ogni casa
 instance uniform float dondola = 0.0;   // un filo teso: dondola attorno alla retta fra i due capi (l'asse x della forma)
+instance uniform float perla_da = 1000.0;   // da che altezza in su (metri dal piede) i lumi scritti nei punti sono di perla e non di fiamma: la cima del faro
 instance uniform float desta = 0.0;     // l'occhio del drago: 0 dorme, 1 guarda (script/drago_dorme.gd)…
 instance uniform vec2 guarda = vec2(0.0);   // …e dove (raggi d'occhio)
 uniform vec3 verde : source_color = vec3(0.250, 0.330, 0.130);
@@ -78,6 +80,9 @@ uniform vec3 paglia_scura : source_color = vec3(0.355, 0.290, 0.195);
 group_uniforms vive;
 uniform vec3 foglia : source_color = vec3(0.185, 0.380, 0.130);          // 11: felci, muschio, ninfee, salice
 uniform vec3 foglia_chiara : source_color = vec3(0.530, 0.660, 0.230);
+uniform vec3 alga_1 : source_color = vec3(0.150, 0.180, 0.110);           //     le alghe appese alla casa della maga: la costa…
+uniform vec3 alga_2 : source_color = vec3(0.395, 0.425, 0.190);           //     …gli orli…
+uniform vec3 alga_secca : source_color = vec3(0.330, 0.225, 0.130);       //     …e il fondo che si è già seccato
 uniform vec3 perla : source_color = vec3(0.900, 0.925, 0.900);           // 12
 uniform vec3 perla_acqua : source_color = vec3(0.520, 0.870, 0.840);
 uniform vec3 perla_rosa : source_color = vec3(0.950, 0.780, 0.820);
@@ -89,6 +94,7 @@ uniform vec3 carta : source_color = vec3(1.0, 0.840, 0.580);             // 14: 
 uniform float forza_luce = 1.05;           // oltre, la passata finale sbianca tutto
 uniform float luce_giorno = 0.55;
 uniform vec3 lume_colore : source_color = vec3(1.0, 0.740, 0.460);       // la luce dei lumi di casa sulle cose
+uniform vec3 lume_perla : source_color = vec3(0.620, 0.960, 0.900);        //    …e quella delle perle
 uniform float lume_forza = 3.0;
 uniform float lume_giorno = 0.08;
 group_uniforms;
@@ -131,13 +137,18 @@ void vertex() {
 		float onda = sin(TIME * 1.3 + VERTEX.x * 1.9 + VERTEX.y * 1.1) + 0.6 * sin(TIME * 2.9 + VERTEX.x * 5.0 + UV2.y * 6.3);      // le foglie si muovono piano
 		VERTEX += vec3(0.5, 0.15, 0.4) * onda * 0.011 * COLOR.b;
 	}
-	if (m == 6 || m == 4) {
+	if (m == 6 || m == 4 || m == 11) {
 		// la stoffa appesa libera (nastri, bandierine, vele): la venatura parte da trenta, e quel che avanza è quanto è lontana da dove è legata
 		float d = v.y - 30.0;
 		if (d > 0.0) {
 			float w = TIME * 1.35 + UV2.y * 40.0 + MODEL_MATRIX[3].x, soffia = 0.55 + 0.45 * sin(TIME * 0.31 + UV2.y * 4.0 + MODEL_MATRIX[3].z * 0.2);
 			VERTEX += vec3(0.17 * sin(w - d * 2.4), 0.10 * d * soffia, 0.20 * sin(w * 0.81 + 1.7 - d * 2.0)) * d * soffia;
 		}
+	}
+	if (m == 14 && v.y > 9.0) {
+		// i pesci di carta nuotano nell'aria: un colpo di coda che nasce dal muso e cresce (la forma è distesa lungo x)
+		float s = v.y - 10.0, fa = TIME * 2.3 + fract(dot(MODEL_MATRIX[3].xz, vec2(0.371, 0.517))) * 40.0, d = 0.030 + 0.30 * s * s, w = fa - s * 5.2;
+		VERTEX.z += d * sin(w); float pend = 0.60 * s * sin(w) - d * 5.2 * cos(w); NORMAL = normalize(vec3(NORMAL.x + NORMAL.z * pend, NORMAL.y, NORMAL.z));
 	}
 	// chi sta in una MultiMesh porta con sé quattro numeri (`Villaggio.sciame`): x = luce dei lumi in più, y = quanto sta in alto il filo a cui è appeso (nelle sue misure)
 	UV2.x = clamp(UV2.x + INSTANCE_CUSTOM.x, 0.0, 1.0);
@@ -273,6 +284,11 @@ void fragment() {
 		float fessura = smoothstep(0.80, 0.90, rum(vec2(g.x * 19.0 + storta * 4.0, g.y * 0.62 + 11.0))) * vicino * nitida.w;
 		c *= 1.0 - 0.62 * fessura;
 		ruvida = 0.86; alta = fibra * 0.6 + riga * 0.4 - fessura * 0.9;
+	} else if (m == 2 && g.y > 40.0) {
+		// acqua ferma in una conchiglia: scura, liscia, appena mossa; di notte ci si vede dentro la perla
+		vec3 su_ = normalize(vec3(0.050 * (rum(g * 9.0 + TIME * 0.35) - 0.5), 1.0, 0.050 * (rum(g.yx * 8.0 - TIME * 0.30) - 0.5))), da_ = normalize(CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz - ps), rf = reflect(-da_, su_), verso_ = mat3(MODEL_MATRIX) * vec3(0.0, 0.785, -0.080) - ps; float l_ = max(dot(verso_, rf), 0.0), d_ = length(verso_ - rf * l_);
+		c = mix(vec3(0.035, 0.120, 0.115), vec3(0.110, 0.270, 0.240), smoothstep(0.55, 0.95, pieghe) * (0.7 + 0.6 * media)); luce_sua = lume_perla * (smoothstep(0.175, 0.140, d_) * 0.85 + 0.20 * exp(-d_ * 6.0)) * forza_luce * smoothstep(0.2, 0.7, notte);
+		alta = rum(g * 9.0 + TIME * 0.35) + 0.5 * rum(g.yx * 21.0 - TIME * 0.5); forza_rilievo = 0.004; ruvida = 0.05; lucido = 0.75; segno_spigolo = 0.0; fondo = vec3(0.75);
 	} else if (m == 2) {
 		// il gesso: spuma di mare spalmata a mano, bianca sulle creste e color d'acqua in fondo alle onde; le strisciate seguono la venatura
 		float mani = rum3(q * vec3(5.0, 8.0, 5.0) + 11.0), dita = rum(vec2(g.x * 26.0 + 2.0 * storta, g.y * 2.2 + caso * 7.0));
@@ -287,13 +303,13 @@ void fragment() {
 		// le tegole a scaglia, smaltate: di traverso da -1 a 1, per il lungo da 0 (sotto la tegola di sopra) a 1; oltre i due metri di `x` è lo spessore. `a`: dal colmo (0) alla spuma della gronda (1)
 		bool taglio = g.x > 2.0; float t = clamp(g.y, 0.0, 1.0), x = clamp(g.x, -1.0, 1.0), tono = fract(caso * 7.0);
 		vec3 s0 = tinta < 0.5 ? coccio_alto : (tinta < 1.5 ? coccio1_alto : coccio2_alto), s1 = tinta < 0.5 ? coccio_mezzo : (tinta < 1.5 ? coccio1_mezzo : coccio2_mezzo), s2 = tinta < 0.5 ? coccio_orlo : (tinta < 1.5 ? coccio1_orlo : coccio2_orlo);
-		vec3 smalto = a < 0.5 ? mix(s0, s1, smoothstep(0.0, 1.0, a * 2.0)) : mix(s1, s2, smoothstep(0.0, 1.0, a * 2.0 - 1.0)), cruda = vec3(0.330, 0.205, 0.140) * (0.66 + 0.44 * media) * (0.86 + 0.28 * fine);
+		vec3 smalto = a < 0.5 ? mix(s0, s1, smoothstep(0.0, 1.0, a * 2.0)) : mix(s1, s2, smoothstep(0.0, 1.0, a * 2.0 - 1.0)), cruda = vec3(0.310, 0.232, 0.178) * (0.66 + 0.44 * media) * (0.86 + 0.28 * fine);
 		// lo smalto cola: denso e scuro in alto, sottile e chiaro sulla costa e all'orlo; mai uguale da una tegola all'altra
 		float denso = rum(vec2(x * 5.0 + caso * 20.0, t * 1.6 + caso * 3.0)), gocce = smoothstep(0.62, 0.80, t + 0.24 * (rum(vec2(x * 7.0 + caso * 30.0, 3.0)) - 0.5));
 		smalto *= mix(vec3(0.62, 0.70, 0.78), vec3(1.26, 1.20, 1.08), tono) * (0.78 + 0.36 * grande) * (0.76 + 0.44 * denso);
 		smalto = mix(smalto, mix(smalto, s2, 0.55) * 1.02, gocce * 0.55 + 0.35 * smoothstep(0.22, 0.0, abs(x)) * (1.0 - t));
 		vec2 cv = celle(vec2(x * 2.6, t * 5.0) + caso * 17.0); smalto *= 1.0 - 0.20 * smoothstep(max(0.05, px * 6.0), 0.0, cv.x) * (1.0 - smoothstep(0.10, 0.35, px * 2.6));
-		float saltato = smoothstep(0.735, 0.775, 0.42 * spigolo + 0.44 * rum(vec2(x * 3.4, t * 4.0) + caso * 31.0) + 0.26 * rum(vec2(x * 11.0, t * 13.0) + caso * 11.0) + 0.20 * (media - 0.5) - 0.10 * tono);
+		float saltato = smoothstep(0.800, 0.835, 0.42 * spigolo + 0.44 * rum(vec2(x * 3.4, t * 4.0) + caso * 31.0) + 0.26 * rum(vec2(x * 11.0, t * 13.0) + caso * 11.0) + 0.20 * (media - 0.5) - 0.10 * tono);
 		c = mix(smalto, cruda, taglio ? 0.65 : saltato);
 		float mu_n = smoothstep(0.54, 0.70, fbm3(q * 1.7 + 21.0) + 0.16 * (1.0 - pieghe) + 0.12 * smoothstep(0.55, 0.15, t)) * smoothstep(0.1, 0.5, n.y) * muschio;
 		c = mix(c, mix(muschio_1, muschio_2, fine) * (0.8 + 0.4 * grande), mu_n * 0.80);
@@ -324,6 +340,7 @@ void fragment() {
 			c = mix(giada, giada_fonda, 0.16 + 0.40 * (sq.y - 0.5) * a) * (0.84 + 0.30 * media) * (0.94 + 0.12 * fine); c = mix(c, giada_mare, 0.40 * smoothstep(0.45, 0.70, rum3(q0 * 0.9 + 7.0)));
 			c = mix(c, giada_chiara * (0.80 + 0.3 * media), clamp(smoothstep(0.46, 0.76, nube) * 0.55 + 0.46 * (1.0 - a) * (0.55 + 0.9 * (grande - 0.25)), 0.0, 0.80));
 			c *= 1.0 - (0.50 * sq.z - 0.16 * sq.x) * a * leggi; c = mix(c, c * 1.30 + 0.012, (sq.x - 0.4) * a * leggi);
+			c = mix(c, giada_fonda * vec3(0.30, 0.40, 0.52), smoothstep(0.78, 0.26, pieghe) * 0.72);                                      // le orbite, sotto lo zigomo, l'attacco delle labbra: petrolio (`_trucco`, allo scalpello)
 			float orlo = smoothstep(0.42, 0.98, spigolo + 0.30 * (media - 0.5) + 0.12 * (fine - 0.5)); c = mix(c, giada_orlo * (0.72 + 0.34 * media), orlo * 0.62);
 			vec2 cr = celle(piano(q0, n) * 1.1 + media * 0.5); float crepa = smoothstep(max(0.018, length(dFdx(ps)) * 2.0), 0.0, cr.x) * smoothstep(0.58, 0.72, rum3(q0 * 0.8 + 31.0)); c *= 1.0 - 0.55 * crepa;
 			mu = smoothstep(0.56, 0.70, chiazza + 0.36 * n.y - 0.22 + 0.14 * (1.0 - pieghe) + 0.10 * (fine - 0.5) - 0.10 * orlo) * smoothstep(0.05, 0.55, n.y);
@@ -368,6 +385,12 @@ void fragment() {
 			int k = int(a * 5.0); float chiazza = rum3(q * vec3(9.0, 9.0, 8.0) + caso * 7.0);
 			c = (k == 0 ? selce_0 : (k == 1 ? selce_1 : (k == 2 ? selce_2 : (k == 3 ? selce_3 : selce_4)))) * mix(vec3(0.76, 0.78, 0.82), vec3(1.16, 1.12, 1.04), fract(caso * 5.0)) * (0.80 + 0.30 * media + 0.14 * chiazza) * (0.95 + 0.10 * fine);
 			c *= 1.0 - 0.45 * smoothstep(max(0.020, length(dFdx(ps)) * 3.0), 0.0, cr.x) * smoothstep(0.54, 0.66, rum3(q * 1.3 + 31.0)) * vicino;
+			if (g.y > 36.0) {
+				// le ultime pietre, in mezzo alla strada: la terra ci sale dagli orli e resta nelle conche; negli angoli, dove non si mette il piede, il muschio
+				float sale = 1.05 * (1.0 - pieghe) + 0.62 * (rum3(q * 5.3 + 3.0) - 0.5) + 0.40 * (media - 0.5) + 0.30 * (fine - 0.5);
+				c = mix(c, strada * (0.70 + 0.28 * media + 0.26 * fine), smoothstep(0.10, 0.52, sale) * 0.92);
+				c = mix(c, mix(muschio_1, muschio_2, fine) * (0.62 + 0.5 * media), smoothstep(0.60, 0.74, rum3(q * 2.3 + 9.0) + 0.30 * (1.0 - pieghe) + 0.2 * (fine - 0.5)) * 0.85);
+			}
 			c = mix(c, di_notte(c), notte * (1.0 - smoothstep(0.04, 0.35, UV2.x)));             // il terreno di notte è ridipinto di blu; dove arriva il fuoco resta del suo colore
 			fondo = vec3(0.30, 0.27, 0.25); forza_rilievo = 0.012; ruvida = 0.90; alta = media * 0.5 + chiazza * 0.4 + fine * 0.2;
 		}
@@ -419,6 +442,12 @@ void fragment() {
 		met = 0.40 * (1.0 - ossido); ruvida = mix(0.32, 0.80, ossido); lucido = 0.5; fondo = vec3(0.40, 0.26, 0.28);
 	} else if (m == 11) {
 		c = mix(foglia, foglia_chiara, clamp(a * 1.25 + 0.4 * (caso - 0.5), 0.0, 1.0)) * (0.72 + 0.40 * media) * (0.85 + 0.30 * grande); c = mix(c, c * 1.25, smoothstep(0.012 + px, 0.004, abs(g.x)) * 0.5); ruvida = 0.72; fondo = vec3(0.30, 0.42, 0.38);
+		if (a > 0.97) {
+			// le alghe a seccare: la costa bruna, gli orli sottili e chiari (`spigolo`), il fondo già secco
+			float giu = g.y - 30.0, orlo = smoothstep(0.10, 0.95, spigolo + 0.30 * (media - 0.5));
+			c = mix(alga_1, alga_2, clamp(0.06 + 0.72 * orlo + 0.35 * (caso - 0.5), 0.0, 1.0)); c = mix(c, alga_secca, smoothstep(0.45, 1.15, giu + 0.5 * (media - 0.5)) * (0.35 + 0.5 * caso));
+			c *= (0.74 + 0.36 * media) * (0.86 + 0.28 * fine); ruvida = 0.50; alta = media * 0.6 + fine * 0.4; forza_rilievo = 0.010; fondo = vec3(0.40, 0.42, 0.34); segno_spigolo = 0.0;
+		}
 	} else if (m == 12 && g.y > 18.0) {
 		// l'occhio del drago (la venatura ha il mezzo a (0, 22), in raggi d'occhio): l'iride di giada accesa, a raggi, la pupilla stretta e dritta, attorno il bianco che bianco non è
 		vec2 p = vec2(g.x, g.y - 22.0) - guarda; float r = length(p), an = atan(p.y, p.x), raggi = rum(vec2(an * 7.0, r * 3.0)) * 0.6 + 0.4 * rum(vec2(an * 21.0, r * 6.0));
@@ -429,9 +458,19 @@ void fragment() {
 	} else if (m == 12) {
 		// la perla: latte, e sotto un velo d'acqua e uno di rosa che girano con chi guarda. Di notte fa luce da sé: dentro ci passa della nebbia, piano. `a`: quanta luce fa
 		float di_faccia = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), nebbia_ = fbm3(vec3(ps.x * 5.0 + TIME * 0.10, ps.y * 5.0 - TIME * 0.14, ps.z * 5.0) + seme), gira_ = sin(5.0 * di_faccia + 2.6 * nebbia_ + caso * 6.0);
-		c = mix(perla, mix(perla_acqua, perla_rosa, 0.5 + 0.5 * gira_), 0.42 * (1.0 - di_faccia) + 0.16) * (0.92 + 0.12 * media); ruvida = 0.16; lucido = 0.6; alta = 0.0; segno_spigolo = 0.0; fondo = vec3(0.55, 0.75, 0.75);
-		float vive = 0.94 + 0.06 * sin(TIME * 0.9 + seme + caso * 20.0); vec3 dentro_ = mix(perla_acqua, vec3(0.93, 1.0, 0.96), smoothstep(0.25, 0.85, di_faccia * 0.75 + 0.45 * (nebbia_ - 0.35)));
-		luce_sua = dentro_ * a * vive * (0.52 + 0.55 * di_faccia * di_faccia) * (0.80 + 0.40 * nebbia_) * forza_luce; c *= mix(1.0, 0.25, a * smoothstep(0.2, 0.7, notte));
+		c = mix(perla * 0.70, mix(perla_acqua * 0.58, perla_rosa * 0.72, 0.5 + 0.5 * gira_), clamp(0.85 * (1.0 - di_faccia) + 0.26 + 0.20 * (nebbia_ - 0.5), 0.0, 1.0)) * (0.92 + 0.12 * media) * (0.80 + 0.20 * smoothstep(-0.7, 0.5, n.y)); ruvida = 0.16; lucido = 0.6; alta = 0.0; segno_spigolo = 0.0; fondo = vec3(0.55, 0.75, 0.75);
+		float vive = 0.94 + 0.06 * sin(TIME * 0.9 + seme + caso * 20.0); vec3 dentro_ = mix(vec3(0.10, 0.86, 0.74), vec3(0.90, 1.0, 0.95), smoothstep(0.42, 0.98, di_faccia * 0.80 + 0.42 * (nebbia_ - 0.35)));
+		luce_sua = dentro_ * a * vive * (0.62 + 0.66 * di_faccia * di_faccia) * (0.76 + 0.50 * nebbia_) * forza_luce; c *= mix(1.0, mix(0.38, 0.25, a), smoothstep(0.2, 0.7, notte));      // (la madreperla, `a` bassa, di notte aspetta la luce degli altri)
+	} else if (m == 14 && g.y > 9.0) {
+		// un pesce di carta: la venatura fa il giro (0 la schiena, ±1 la pancia) e corre dal muso (10) alla coda. Carta tinta a mano, le scaglie a pennello, i cerchietti di canna che si vedono contro luce
+		float s_ = g.y - 10.0, x = abs(g.x), quale = fract(seme * 0.731 + 0.17); vec3 t0 = quale < 0.38 ? vec3(0.900, 0.330, 0.185) : (quale < 0.64 ? vec3(0.225, 0.640, 0.585) : (quale < 0.88 ? vec3(0.920, 0.660, 0.300) : vec3(0.150, 0.360, 0.560)));
+		vec3 chiara = mix(t0, vec3(0.930, 0.880, 0.760), 0.72); float macchia = smoothstep(0.46, 0.60, rum(vec2(g.x * 2.1 + seme, s_ * 4.5)));
+		vec2 f = vec2(g.x * 7.0, s_ * 21.0); float fila = floor(f.y); f.x += 0.5 * mod(fila, 2.0); vec2 e = fract(f) - vec2(0.5, 0.0); float giro_ = length(e * vec2(1.0, 0.92)), riga = smoothstep(0.13, 0.02, abs(giro_ - 0.60)) * smoothstep(0.16, 0.20, s_) * smoothstep(0.72, 0.62, s_) * smoothstep(0.62, 0.40, x) * (1.0 - smoothstep(0.4, 1.0, px * 7.0));
+		c = mix(chiara, t0, clamp(smoothstep(0.62, 0.25, x) * (0.45 + 0.55 * macchia) + smoothstep(0.60, 0.80, s_), 0.0, 1.0)); c *= 1.0 - 0.55 * riga; c = mix(c, t0 * 0.35, smoothstep(0.018, 0.006, abs(s_ - 0.150 - 0.05 * (0.4 - x))) * step(0.12, x) * 0.8);
+		float canna = smoothstep(0.012, 0.004, min(min(abs(s_ - 0.012), abs(s_ - 0.30)), min(abs(s_ - 0.50), abs(s_ - 0.70)))); float raggi_ = smoothstep(0.35, 0.10, abs(fract(g.x * 9.0) - 0.5)) * step(0.72, s_);
+		vec2 oc = vec2((x - 0.40) * 0.50, s_ - 0.085); float occhio_ = length(oc); c = mix(c, vec3(0.95, 0.92, 0.80), smoothstep(0.034, 0.030, occhio_)); c = mix(c, vec3(0.03, 0.03, 0.04), smoothstep(0.018, 0.014, occhio_));
+		luce_sua = c * mix(vec3(1.0, 0.86, 0.62), vec3(0.80, 1.0, 0.92), step(0.38, quale) * step(quale, 0.64)) * (0.42 + 0.95 * exp(-pow((s_ - 0.32) / 0.30, 2.0))) * (1.0 - 0.75 * canna) * (1.0 - 0.35 * raggi_) * (0.90 + 0.10 * sin(TIME * 2.1 + seme)) * forza_luce;
+		c *= (1.0 - 0.5 * canna) * mix(1.0, 0.30, notte) * (0.88 + 0.20 * media); segno_spigolo = 0.0; ruvida = 0.95; fondo = vec3(0.7, 0.6, 0.5);
 	} else if (m == 14) {
 		// la carta delle finestre: fibre lunghe, più chiara dov'è vicino il lume; di notte ci passa dietro qualcuno
 		float fili = rum(vec2(g.x * 16.0 + 3.0 * rum(g * 3.0), g.y * 5.0)), alone = exp(-dot(g - vec2(0.0, -0.10), g - vec2(0.0, -0.10)) * 1.1);
@@ -440,7 +479,7 @@ void fragment() {
 		// nelle copie leggere la grata è dipinta: `a` dice quanto è larga la finestra
 		float grata = a > 0.05 ? smoothstep(0.018 + 0.6 * max(px, py), max(0.0, 0.018 - 0.6 * max(px, py)), min(abs(abs(g.x) - a / 3.0), abs(abs(g.y) - a / 3.0))) * min(1.0, 0.045 / max(px, py)) : 0.0;
 		c = mix(c, arso * 0.7, grata * 0.9);
-		luce_sua = carta * vec3(1.0, 0.66, 0.36) * (0.34 + 0.62 * alone + 0.16 * (fili - 0.5)) * (0.94 + 0.06 * sin(TIME * 3.1 + caso * 30.0) * sin(TIME * 7.3 + caso * 11.0)) * forza_luce * 0.70 * (1.0 - 0.92 * chi) * (1.0 - 0.88 * grata); segno_spigolo = 0.0; ruvida = 0.95; fondo = vec3(0.7, 0.6, 0.5);
+		luce_sua = carta * vec3(1.0, 0.66, 0.36) * (0.34 + 0.62 * alone + 0.16 * (fili - 0.5)) * (0.94 + 0.06 * sin(TIME * 3.1 + caso * 30.0) * sin(TIME * 7.3 + caso * 11.0)) * forza_luce * 1.10 * (1.0 - 0.92 * chi) * (1.0 - 0.88 * grata); segno_spigolo = 0.0; ruvida = 0.95; fondo = vec3(0.7, 0.6, 0.5);
 	} else {
 		float rug = smoothstep(0.50, 0.78, media + 0.45 * (1.0 - pieghe) + a * 0.5 + 0.25 * (fine - 0.5) - 0.20 * spigolo);
 		c = mix(ferro * (0.80 + 0.45 * grande), vec3(0.135, 0.060, 0.034) * (0.7 + 0.7 * fine), rug * 0.85); met = 0.45 * (1.0 - rug); ruvida = mix(0.42, 0.92, rug); lucido = 0.45; alta = fine * 0.4 + media * 0.2;
@@ -455,6 +494,8 @@ void fragment() {
 		c = mix(c, vec3(0.80, 0.86, 0.95) * (0.90 + 0.12 * media), fiocca);
 	}
 	float acqua = bagnato * (1.0 - fiocca) * smoothstep(0.35, 0.8, pieghe);
+	// di notte la spuma dei tetti, le assi e le vele si spengono un poco: sennò accanto a un lume si bruciano, e le finestre non sono più la cosa più chiara della casa
+	c *= mix(vec3(1.0), m == 2 ? vec3(0.36, 0.44, 0.54) : (m == 1 ? vec3(0.74, 0.62, 0.50) : (m == 6 ? vec3(0.62, 0.62, 0.66) : vec3(1.0))), smoothstep(0.2, 0.7, notte));
 	ALBEDO = c * (1.0 - 0.28 * acqua);
 	ROUGHNESS = mix(ruvida, min(ruvida, 0.40), acqua * 0.7);
 	METALLIC = met * (1.0 - fiocca);
@@ -463,8 +504,8 @@ void fragment() {
 	// la luce dei lumi di casa: sta scritta nei punti, di notte si accende e respira appena
 	float n_ = smoothstep(0.2, 0.7, notte), trema = 0.94 + 0.06 * sin(TIME * 2.3 + seme) * sin(TIME * 5.1 + seme * 2.0);
 	vec3 toccata = mix(c, vec3(dot(c, vec3(0.34, 0.48, 0.18))) * vec3(1.16, 1.0, 0.84), 0.38) + 0.014;
-	vec3 lume = ((m == 7 || m == 14) ? 0.10 : 1.0) * toccata * lume_colore * (UV2.x * UV2.x * 0.55 + UV2.x * 0.45) * lume_forza * mix(lume_giorno, trema, n_);
+	vec3 lume = ((m == 7 || m == 14) ? 0.10 : 1.0) * toccata * mix(lume_colore, lume_perla, smoothstep(perla_da, perla_da + 1.2, ps.y)) * (UV2.x * UV2.x * 0.55 + UV2.x * 0.45) * lume_forza * mix(lume_giorno, trema, n_);
 	float bordo = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.4);
-	vec3 cielo_su_scuro = vec3(0.030, 0.042, 0.085) * notte * (0.25 + 0.75 * pieghe) * (0.55 + 0.45 * n.y) * (0.6 + 0.8 * alta) * ((m == 0 || m == 8 || m == 15) ? 1.0 : 0.35);
+	vec3 cielo_su_scuro = vec3(0.030, 0.042, 0.085) * notte * (0.25 + 0.75 * pieghe) * (0.55 + 0.45 * n.y) * (0.6 + 0.8 * alta) * ((m == 0 || m == 8 || m == 15) ? 1.0 : (m == 1 ? 0.62 : 0.35));
 	EMISSION = lume + cielo_su_scuro + luce_sua * mix(luce_giorno, 1.0, n_) + vec3(0.26, 0.56, 0.72) * bordo * notte * 0.15 * (0.3 + 0.7 * pieghe) * (0.45 + 0.55 * clamp(n.y + 0.5, 0.0, 1.0));
 }

@@ -2,15 +2,16 @@ class_name Capi
 extends RefCounted
 ## Le figure proprie dei boss: quello che si aggiunge sopra la ricetta di base (mostri.gd) perché ogni capo si
 ## riconosca dalla sagoma. Yan (scolpito) ha il mantice che respira, il fumo dei camini, le gocce del crogiolo; il Re del Miraggio (scolpito)
-## i cerchi di vetro spezzati, la città capovolta che vede ancora e la sabbia che non smette di cadergli; la Madre delle Canne le
-## canne cave che le crescono dalla schiena; Lian la falce di luna dietro il capo e la tiara di petali; il Generale Senza
+## i cerchi di vetro spezzati, la città capovolta che vede ancora e la sabbia che non smette di cadergli; la Madre delle Canne (scolpita)
+## il canneto che dondola sulla schiena, i cuccioli di germoglio nel nido, i campanelli; il Colosso Ardente lo sportello del forno e la brace che batte come un
+## cuore; il Dormiente del Lago la barca ormeggiata al fianco e l'acqua che gli cola di dosso; Lian la falce di luna dietro il capo e la tiara di petali; il Generale Senza
 ## Volto la maschera liscia e la raggiera delle facce che ha preso ai suoi soldati; Shen, il Custode Insonne, il giogo
 ## con le lanterne e l'aureola di occhi che non si chiudono; il Giurato una fiamma fredda al posto della testa; il
 ## Custode della Serra la campana di vetro col fiore acceso, e i petali che gli cadono.
 ## Tutto è agganciato alle ossa (o ai perni delle figure fluttuanti): segue le animazioni senza conti in più.
 
 const Forme := preload("res://script/forme_armi.gd")
-const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "dama_luna", "colui_che_sedeva", "generale", "custode_insonne", "giurato_caduto", "custode_serra"]
+const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "dama_luna", "colui_che_sedeva", "generale", "custode_insonne", "giurato_caduto", "custode_serra", "colosso_ardente", "dormiente_lago"]
 
 
 static func vesti(p: Personaggio, ty: String) -> void:
@@ -24,12 +25,29 @@ static func vesti(p: Personaggio, ty: String) -> void:
 		"custode_insonne": _insonne(p)
 		"giurato_caduto": _giurato(p)
 		"custode_serra": _serra(p)
+		"colosso_ardente": _colosso(p)
+		"dormiente_lago": _dormiente(p)
 
 
 ## Dallo spazio della scultura (la figura ferma a braccia aperte, in metri: quello di tools/effetti/capo_*.py) a quello di un osso. Non basta togliere la sua origine: a riposo
 ## le ossa sono girate (il petto pende di tredici gradi, il bacino e il collo di sedici, le braccia di novanta).
 static func _riposo(p: Personaggio, osso: String) -> Transform3D:
 	return p.scheletro.get_bone_global_rest(p.scheletro.find_bone(osso)).affine_inverse()
+
+
+## Il sostegno agganciato a un osso di mostri.glb, e dove sta quell'osso a riposo; vuoto se non c'è.
+static func _su(p: Personaggio, osso: String) -> Array:
+	# Godot rinomina le ossa degli scheletri dopo il primo dello stesso file (chest → chest_7…): si cerca anche così
+	var i := p.scheletro.find_bone(osso)
+	if i < 0:
+		for b in range(p.scheletro.get_bone_count()):
+			var nome := p.scheletro.get_bone_name(b)
+			if nome.begins_with(osso + "_") and nome.substr(osso.length() + 1).is_valid_int():
+				i = b
+				break
+	if i < 0:
+		return []
+	return [Mostri._osso(p, p.scheletro.get_bone_name(i)), p.scheletro.get_bone_global_rest(i)]
 
 
 static func _senza_ombra(mi: MeshInstance3D) -> MeshInstance3D:
@@ -233,137 +251,104 @@ class Girevole:
 
 
 # ------------------------------------------------------------------ la Madre delle Canne Cantanti
-## Un pezzo dato nello spazio dello scheletro (y in alto) viene agganciato all'osso più adatto.
-static func _su(p: Personaggio, osso: String) -> Array:
-	# Godot rinomina le ossa degli scheletri dopo il primo dello stesso file (chest → chest_7…): si cerca anche così
-	var i := p.scheletro.find_bone(osso)
-	if i < 0:
-		for b in range(p.scheletro.get_bone_count()):
-			var nome := p.scheletro.get_bone_name(b)
-			if nome.begins_with(osso + "_") and nome.substr(osso.length() + 1).is_valid_int():
-				i = b
-				break
-	if i < 0:
-		return []
-	return [Mostri._osso(p, p.scheletro.get_bone_name(i)), p.scheletro.get_bone_global_rest(i)]
-
-
-## Un ciuffo di foglie di canna: quattro lame lunghe, piegate a V, che escono dallo stesso nodo e ricadono col peso. Una mesh sola per tutti.
-static func _ciuffo_foglie() -> Mesh:
-	if Mostri._mesh.has("foglie_canna"):
-		return Mostri._mesh["foglie_canna"]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for f: Vector3 in [Vector3(0.0, 0.27, 0.75), Vector3(1.9, 0.21, 0.35), Vector3(3.4, 0.25, 0.95), Vector3(4.9, 0.18, 0.5)]:          # da che parte (radianti), lunga (metri), quanto sale prima di ricadere
-		var fuori := Vector3(cos(f.x), 0, sin(f.x))
-		var lato := Vector3(-sin(f.x), 0, cos(f.x))
-		var righe := []
-		for k in range(7):
-			var u := k / 6.0
-			var largo := 0.019 * sin(PI * pow(u, 0.62))
-			var mezzo := fuori * (0.02 + f.y * u * (1.0 - 0.16 * u)) + Vector3.UP * f.y * (f.z * u - 1.05 * u * u)
-			righe.append([mezzo - lato * largo + Vector3.UP * largo * 0.4, mezzo, mezzo + lato * largo + Vector3.UP * largo * 0.4])
-		for k in range(6):
-			for q in range(2):
-				for v: Vector3 in [righe[k][q], righe[k + 1][q], righe[k + 1][q + 1], righe[k][q], righe[k + 1][q + 1], righe[k][q + 1]]:
-					st.add_vertex(v)
-	st.generate_normals()
-	var m := st.commit()
-	Mostri._mesh["foglie_canna"] = m
-	return m
-
-
-## La bocca di una canna che canta: un foro buio, con la voce che fa luce in fondo. Un disco solo per tutte, coi colori nei vertici; `r` il raggio, `y` a che altezza.
-static func _bocca_canna(r: float, y: float) -> MeshInstance3D:
-	if not Mostri._mesh.has("bocca_canna"):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var giri := [[0.0, Color(0.72, 1.0, 0.5)], [0.36, Color(0.3, 0.78, 0.26)], [0.74, Color(0.05, 0.15, 0.06)], [1.0, Color(0.02, 0.045, 0.02)]]
-		for k in range(3):
-			for j in range(10):
-				for v: Vector2i in [Vector2i(k, j), Vector2i(k + 1, j), Vector2i(k + 1, j + 1), Vector2i(k, j), Vector2i(k + 1, j + 1), Vector2i(k, j + 1)]:
-					st.set_color(giri[v.x][1])
-					st.add_vertex(Vector3(cos(v.y * TAU / 10.0), 0, sin(v.y * TAU / 10.0)) * float(giri[v.x][0]))
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.albedo_color = Color(1.5, 1.5, 1.5)
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		st.set_material(m)
-		Mostri._mesh["bocca_canna"] = st.commit()
-	var mi := MeshInstance3D.new()
-	mi.mesh = Mostri._mesh["bocca_canna"]
-	mi.position.y = y
-	mi.scale = Vector3(r, 1.0, r)
-	return _senza_ombra(mi)
-
-
+## Tutta la figura è scolpita (tools/effetti/gigante_madre.py, da cui vengono i numeri; la pelle, e il vuoto che si vede fra le canne, è capo_madre.gdshader). Qui resta quello che si muove: il canneto
+## che dondola, i tre cuccioli di germoglio che respirano nel nido, la luce che ne esce, i campanelli e le tavolette votive che i pellegrini le hanno legato addosso, le foglie che perde.
 static func _madre(p: Personaggio) -> void:
-	if p.scheletro == null:
+	if p.scheletro == null or p.scheletro.find_bone("fuso_canneto") < 0:
 		return
-	var canne := [Forme.opaco(Color(0.36, 0.5, 0.22), 0.6), Forme.opaco(Color(0.47, 0.51, 0.24), 0.6), Forme.opaco(Color(0.25, 0.41, 0.2), 0.6)]          # verdi, ingiallite, giovani
-	var canna: Material = canne[0]
-	var nodo := Forme.opaco(Color(0.2, 0.3, 0.14), 0.7)
-	var foglie := [Forme.opaco(Color(0.2, 0.46, 0.2), 0.8), Forme.opaco(Color(0.36, 0.52, 0.2), 0.8)]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 404
-	var ossa := ["chest", "spine", "hips"]
-	var pelle := [[0.105, 0.115, 0.085], [0.075, 0.095, 0.02], [0.125, 0.135, 0.12]]          # quanto sopra l'osso sta la schiena della tigre: in mezzo, sui muscoli, di lato
-	for oi in range(ossa.size()):
-		var su := _su(p, ossa[oi])
-		if su.is_empty():
-			continue
-		var ba: Node3D = su[0]
-		var riposo: Transform3D = su[1]
-		var inv := riposo.affine_inverse()
-		# le canne spuntano dalla schiena e salgono a ventaglio, più alte al centro del dorso
-		for k in range(5):
-			var lato := (k - 2.0) * 0.075
-			var avanti := rng.randf_range(-0.1, 0.1)
-			var alta := (0.6 if oi == 1 else 0.44) * rng.randf_range(0.7, 1.15) * (1.0 - absf(k - 2.0) * 0.12)
-			var base := riposo.origin + Vector3(lato, pelle[oi][absi(k - 2)], avanti)
-			var dir := Vector3(lato * 1.6, 1.0, (0.25 if oi == 0 else (-0.3 if oi == 2 else 0.0)) + rng.randf_range(-0.12, 0.12)).normalized()
-			var g := Node3D.new()
-			g.transform = inv * Transform3D(Basis(Quaternion(Vector3.UP, dir)), base)
-			ba.add_child(g)
-			var r := rng.randf_range(0.032, 0.048)
-			Mostri._cil(r * 0.9, r, alta, Vector3(0, alta * 0.5, 0), canne[(k + oi) % 3], g, Vector3.ZERO, 9)
-			var y := 0.14
-			while y < alta - 0.05:
-				Mostri._cil(r * 1.15, r * 1.15, 0.016, Vector3(0, y, 0), nodo, g, Vector3.ZERO, 7)
-				y += 0.17
-			# la bocca della canna: è da lì che canta
-			g.add_child(_bocca_canna(r * 0.74, alta + 0.002))
-			for j in range(2):          # le foglie escono dai nodi
-				var f := MeshInstance3D.new()
-				f.mesh = _ciuffo_foglie()
-				f.material_override = foglie[(k + j) % 2]
-				f.position.y = 0.14 + 0.17 * maxf(0.0, floorf((alta * (0.5 + j * 0.36) - 0.14) / 0.17))
-				f.rotation.y = k * 2.1 + j * 1.3 + oi
-				f.scale = Vector3.ONE * (1.0 - j * 0.22) * clampf(alta / 0.5, 0.75, 1.15)
-				g.add_child(_senza_ombra(f))
-	# una collana di canne corte sul petto, sotto la gola, infilate in un cordone
-	var collo := _su(p, "neck")
-	if not collo.is_empty():
-		var inv: Transform3D = (collo[1] as Transform3D).affine_inverse()
-		var fibra := Forme.opaco(Color(0.5, 0.38, 0.2), 0.8)
-		var prima := Vector3.ZERO
-		for k in range(9):
-			var a := -1.6 + k * 0.4
-			var capo := Vector3(sin(a) * 0.185, 0.84 - cos(a) * 0.075, 0.80 + cos(a) * 0.115)
-			if k > 0:
-				var filo := Node3D.new()
-				filo.transform = inv * Transform3D(Basis(Quaternion(Vector3.UP, (capo - prima).normalized())), prima)
-				(collo[0] as Node3D).add_child(filo)
-				Mostri._cil(0.008, 0.008, prima.distance_to(capo), Vector3(0, prima.distance_to(capo) * 0.5, 0), fibra, filo, Vector3.ZERO, 5)
-			prima = capo
-			var g := Node3D.new()
-			g.transform = inv * Transform3D(Basis(Quaternion(Vector3.UP, Vector3(sin(a) * 0.35, -1.0, 0.12 * cos(a)).normalized())), capo)
-			(collo[0] as Node3D).add_child(g)
-			var alta := 0.13 + (k % 3) * 0.035
-			Mostri._cil(0.013, 0.016, alta, Vector3(0, alta * 0.5, 0), canna, g, Vector3.ZERO, 7)
-			g.add_child(_bocca_canna(0.0105, alta + 0.001))
+	var petto := Mostri._osso(p, "chest")
+	var q := _riposo(p, "chest")
+	var canneto := Canneto.new()
+	canneto.di = p
+	p.add_child(canneto)
+	var luce := OmniLight3D.new()                              # davanti al nido: verde chiaro sul petto, sulle zampe e sull'erba
+	luce.position = q * Vector3(0, 0.66, 0.98)
+	luce.light_color = Color(0.62, 1.0, 0.60)
+	luce.omni_range = 6.5
+	luce.omni_attenuation = 1.3
+	luce.shadow_enabled = false
+	luce.distance_fade_enabled = true
+	luce.distance_fade_begin = 50.0
+	luce.distance_fade_length = 20.0
+	petto.add_child(luce)
+	canneto.luce = luce
+	var cime := Mostri._osso(p, "fuso_canneto")
+	var qc := _riposo(p, "fuso_canneto")
+	for a: Array in APPESI:
+		var c := Appesa.new()
+		c.mesh = (Mostri._gusci["creatura_madre"][String(a[0])] as Array)[0]
+		c.material_override = Mostri._mat["cavo:madre_canne"]
+		c.di = p
+		c.perno = qc * (a[1] as Vector3)
+		c.gancio = 0.10
+		c.fianco = qc.basis * Vector3(cos(float(a[2])), 0.0, sin(float(a[2])))
+		c.set_meta("peso", 0.2)
+		cime.add_child(_senza_ombra(c))
+	var lucciole := _faville(Color(0.66, 1.0, 0.34))
+	lucciole.amount = 10
+	lucciole.lifetime = 4.5
+	lucciole.preprocess = 4.5
+	lucciole.position = _riposo(p, "spine") * Vector3(0, 0.98, -0.05)
+	lucciole.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	lucciole.emission_box_extents = Vector3(0.26, 0.30, 0.50)
+	lucciole.spread = 180.0
+	lucciole.initial_velocity_min = 0.10
+	lucciole.initial_velocity_max = 0.35
+	lucciole.gravity = Vector3(0.05, 0.06, 0.03)
+	Mostri._osso(p, "spine").add_child(lucciole)
+
+
+## Che cosa pende dal canneto, da dove (nella scultura) e da che parte guarda. I punti li scrive `python3 tools/effetti/gigante_madre.py`.
+const APPESI := []
+
+
+## Il canneto sulla schiena della Madre, e quello che le vive dentro. Le cime delle canne sono legate a un osso loro (`fuso_canneto`): il vento le muove piano, i balzi e le zampate le lasciano indietro e le
+## frustano avanti. I cuccioli respirano (`fuso_cuccioli`), e la luce del nido col loro respiro: è lo stesso ritmo di `respiro` in capo_madre.gdshader. Quando muore le canne si piegano e la luce va via.
+class Canneto:
+	extends Node
+	var di: Personaggio = null
+	var luce: OmniLight3D = null
+	var _canne := -1
+	var _cuccioli := -1
+	var _da := -1                             # l'osso da cui si misurano gli strattoni
+	var _dritte := Quaternion.IDENTITY        # com'è girato l'osso a riposo
+	var _a := Vector2.ZERO                    # quanto pendono in avanti e di lato (radianti)
+	var _v := Vector2.ZERO
+	var _qui := Vector3.INF
+	var _va := Vector3.ZERO
+	var _t := randf() * 9.0
+	var _spenta := 0.0
+
+	func _ready() -> void:
+		var sk := di.scheletro
+		_canne = sk.find_bone("fuso_canneto")
+		_cuccioli = sk.find_bone("fuso_cuccioli")
+		_da = sk.get_bone_parent(_canne)
+		_dritte = sk.get_bone_rest(_canne).basis.get_rotation_quaternion()
+
+	func _process(dt: float) -> void:
+		if di == null or dt <= 0.0 or not di.is_visible_in_tree():
+			return
+		dt = minf(dt, 0.05)
+		_t += dt
+		_spenta = move_toward(_spenta, 1.0 if di.morto else 0.0, dt / 1.4)
+		var ferite := clampf(1.0 - di._vita_vista, 0.0, 1.0)
+		var soffio := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * 1.25)
+		luce.light_energy = lerpf(0.5, 1.25, soffio) * (1.0 + 0.6 * ferite) * (1.0 - _spenta)
+		var sk := di.scheletro
+		sk.set_bone_pose_scale(_cuccioli, Vector3.ONE * (1.0 + 0.045 * soffio * (1.0 - _spenta)))
+		var w := sk.global_transform * sk.get_bone_global_pose(_da)
+		var alto := w * Vector3(0, 0.35, 0)              # si misura un poco sopra alla schiena: conta anche quanto si impenna
+		var ora := (alto - _qui) / dt if _qui != Vector3.INF else Vector3.ZERO
+		var spinta := ((ora - _va) / dt).limit_length(40.0) if _qui != Vector3.INF else Vector3.ZERO
+		_va = ora
+		_qui = alto
+		var s := w.basis.orthonormalized().inverse() * spinta
+		var vento := Vector2(sin(_t * 0.61 + 2.0) + 0.4 * sin(_t * 1.7), sin(_t * 0.83) + 0.45 * sin(_t * 1.9 + 1.0)) * 0.018 * (1.0 - _spenta) + Vector2(0.10, 0.24) * _spenta
+		_v += (Vector2(-s.z, -s.x) * 0.55 - (_a - vento) * 60.0) * dt
+		_v *= exp(-3.2 * dt)
+		_a = (_a + _v * dt).limit_length(0.34)
+		sk.set_bone_pose_rotation(_canne, _dritte * Quaternion(Vector3.RIGHT, _a.x) * Quaternion(Vector3.BACK, -_a.y))
 
 
 # ------------------------------------------------------------------ Lian, la Dama della Luna Sommersa
@@ -797,6 +782,7 @@ class Appesa:
 	var perno := Vector3.ZERO
 	var gancio := 0.3
 	var taglia := 1.0
+	var fianco := Vector3.RIGHT               # il suo fianco destro, nello spazio di chi la tiene
 	var _qui := Vector3.INF
 	var _v := Vector3.ZERO
 	var _x := Vector3.ZERO
@@ -832,7 +818,7 @@ class Appesa:
 		_qui = nuovo
 		var su := (q - _qui).normalized()
 		# da che parte guarda: segue chi la porta, ma piano, sennò quando si corica gira su sé stessa di scatto
-		var x := w.basis.x.normalized()
+		var x := (w.basis * fianco).normalized()
 		x = _x.lerp(x, minf(4.0 * dt, 1.0)) if _x != Vector3.ZERO else x
 		x -= su * su.dot(x)
 		_x = x.normalized() if x.length() > 0.05 else su.cross(w.basis.z).normalized()
@@ -917,6 +903,242 @@ static func _faville(tinta: Color) -> CPUParticles3D:
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.visibility_range_end = 40.0
 	return c
+
+
+# ------------------------------------------------------------------ il Colosso Ardente (Valle delle Braci)
+## La fornata andata male: tutta la figura è scolpita (tools/effetti/gigante_colosso.py, da cui vengono i numeri) e dipinta (capo_colosso.gdshader). Qui resta lo sportello del forno, che pende
+## da un cardine solo e gli sbatte sulla pancia, la luce della bocca che batte col cuore, il fumo e le faville.
+static func _colosso(p: Personaggio) -> void:
+	if p.scheletro == null or p.scheletro.find_bone("Spine") < 0:
+		return
+	var petto := Mostri._osso(p, "Spine")
+	var q := _riposo(p, "Spine")
+	var luce := Batticuore.new()
+	luce.chi = p
+	luce.position = q * Vector3(0, 1.98, 0.78)
+	luce.light_color = Color(1.0, 0.78, 0.56)
+	luce.omni_range = 13.0
+	luce.shadow_enabled = false
+	luce.distance_fade_enabled = true
+	luce.distance_fade_begin = 60.0
+	luce.distance_fade_length = 20.0
+	petto.add_child(luce)
+	var porta := Sportello.new()
+	porta.mesh = (Mostri._gusci["creatura_colosso"]["sportello"] as Array)[0]
+	porta.material_override = Mostri._mat["cavo:colosso_ardente"]
+	porta.di = p
+	porta.casa = q * Transform3D(Basis.IDENTITY, Vector3(0.214, 1.955, 0.372))              # CARDINE in gigante_colosso.py
+	porta.transform = porta.casa
+	petto.add_child(porta)
+	# il fumo esce in cima all'arco e dalle crepe della schiena, le faville dalla bocca: un disegno per tutte
+	var fumo := Equip.particelle(petto, 26, 1.15, 3.2, Color(0.20, 0.16, 0.15), Color(0.06, 0.06, 0.075), 0.50, true)
+	fumo.color_ramp.offsets = PackedFloat32Array([0.0, 0.06, 0.24, 1.0])
+	fumo.color_ramp.colors = PackedColorArray([Color(0.66, 0.26, 0.08, 0.0), Color(0.46, 0.20, 0.09, 0.30), Color(0.17, 0.14, 0.14, 0.34), Color(0.06, 0.06, 0.075, 0.0)])
+	fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	fumo.emission_points = PackedVector3Array([q * Vector3(-0.09, 2.24, 0.36), q * Vector3(0.10, 2.50, -0.26), q * Vector3(-0.26, 2.46, -0.22), q * Vector3(0.22, 2.44, -0.20)])
+	fumo.direction = q.basis * Vector3(0, 0.96, 0.26)
+	fumo.spread = 16.0
+	fumo.gravity = Vector3(0.15, 0.95, 0.08)
+	fumo.initial_velocity_min = 0.20
+	fumo.initial_velocity_max = 0.45
+	var faville := Equip.particelle(petto, 26, 0.075, 1.7, Color(1.0, 0.46, 0.09), Color(0.85, 0.12, 0.02), 0.95)
+	faville.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	faville.emission_box_extents = Vector3(0.11, 0.09, 0.02)
+	faville.position = q * Vector3(0, 2.02, 0.32)
+	faville.direction = q.basis * Vector3(0, 0.55, 0.84)
+	faville.spread = 34.0
+	faville.gravity = Vector3(0.2, 1.6, 0.1)
+	faville.initial_velocity_min = 0.35
+	faville.initial_velocity_max = 1.25
+
+
+## La luce che esce dalla bocca del Colosso: batte come il suo cuore (gli stessi tempi di capo_colosso.gdshader), più in fretta quando è ferito.
+class Batticuore:
+	extends OmniLight3D
+	var chi: Personaggio
+	var _t := 0.0
+
+	func _process(dt: float) -> void:
+		if not is_instance_valid(chi) or chi.morto:
+			return
+		_t += dt
+		var ferite := clampf(1.0 - chi._vita_vista, 0.0, 1.0)
+		var lento := fposmod(_t * 0.80, 1.0)
+		var svelto := fposmod(_t * 1.60, 1.0)
+		var colpo := lerpf(exp(-lento * 7.0) + 0.6 * exp(-absf(lento - 0.26) * 16.0), exp(-svelto * 5.0) + 0.6 * exp(-absf(svelto - 0.34) * 11.0), smoothstep(0.35, 0.65, ferite))
+		light_energy = 0.65 + 0.35 * colpo + 0.50 * ferite
+
+
+## Lo sportello del forno: pende da un cardine solo, davanti alla pancia. Dondola coi passi e coi colpi, non entra mai nel corpo (ci sbatte, e si sente), e quando il cuore è scoperto
+## (sotto quattro decimi di vita, la terza fase) il cardine cede e cade a terra. Torna al suo posto se il Colosso si riprende.
+class Sportello:
+	extends MeshInstance3D
+	var di: Personaggio = null
+	var casa := Transform3D.IDENTITY          # dov'è il cardine, e com'è girato a riposo, nello spazio dell'osso
+	var _a := Vector2.ZERO                    # in avanti, di lato (radianti)
+	var _v := Vector2.ZERO
+	var _qui := Vector3.INF
+	var _va := Vector3.ZERO
+	var _giu := 0.0                           # da quanto cade (secondi); 0 = è attaccato
+	var _cade := Vector3.ZERO
+	var _zitto := 0.0
+
+	func _process(dt: float) -> void:
+		var da := get_parent() as Node3D
+		if da == null or da is Cocci or di == null or di.morto or dt <= 0.0 or not is_visible_in_tree():
+			return
+		dt = minf(dt, 0.05)
+		_zitto = maxf(0.0, _zitto - dt)
+		var ferite := 1.0 - di._vita_vista
+		if _giu > 0.0:
+			_a_terra(da, dt, ferite)
+			return
+		var w := da.global_transform * casa
+		# il peso, meno quanto accelera il cardine: è così che i passi e i colpi lo fanno dondolare
+		var ora := (w.origin - _qui) / dt if _qui != Vector3.INF else Vector3.ZERO
+		var spinta := ((ora - _va) / dt).limit_length(26.0) if _qui != Vector3.INF else Vector3.ZERO
+		_va = ora
+		_qui = w.origin
+		var g := w.basis.orthonormalized().inverse() * (Vector3.DOWN * 9.8 - spinta * 0.35)
+		var lungo := 0.75
+		_v += Vector2((g.z * cos(_a.x) + g.y * sin(_a.x)) / lungo, (g.x * cos(_a.y) + g.y * sin(_a.y)) / lungo) * dt
+		_v *= exp(-1.1 * dt)
+		_a += _v * dt
+		if _a.x < 0.0:                                # la pancia
+			if _v.x < -0.9 and _zitto <= 0.0:
+				_zitto = 0.45
+				Suoni.qui("bronzo_cade", global_position, -16.0, 0.72, 0)
+			_a.x = 0.0
+			_v.x *= -0.28
+		_a.x = minf(_a.x, 1.35)
+		_a.y = clampf(_a.y, -0.9, 0.9)
+		transform = casa * Transform3D(Basis(Vector3.BACK, _a.y) * Basis(Vector3.LEFT, _a.x), Vector3.ZERO)
+		if ferite > 0.60:
+			_giu = 0.0001
+			_cade = da.global_basis.z.normalized() * 1.6 + Vector3.UP * 1.2
+			top_level = true
+			global_transform = w * Transform3D(transform.basis, Vector3.ZERO)
+			Suoni.qui("bronzo_rompe", global_position, -8.0, 0.7, 1)
+
+	func _a_terra(da: Node3D, dt: float, ferite: float) -> void:
+		var prima := _giu
+		_giu += dt
+		var suolo := di.global_position.y + 0.07
+		var terra := global_position.y <= suolo + 0.02
+		if not terra or prima < 0.1:
+			_cade.y -= 9.8 * dt
+			global_position += _cade * dt
+			global_basis = Basis(global_basis.x.normalized(), -2.6 * dt) * global_basis      # si corica cadendo in avanti
+			if global_position.y < suolo:
+				global_position.y = suolo
+				Suoni.qui("bronzo_cade", global_position, -5.0, 0.62, 1)
+				var x := global_basis.x
+				x = Vector3(x.x, 0.0, x.z).normalized()
+				var s := global_basis.get_scale().y
+				global_basis = Basis(x, Vector3.UP, x.cross(Vector3.UP)).orthonormalized() * Basis(Vector3.LEFT, -PI * 0.5 + 0.06) * Basis.from_scale(Vector3.ONE * s)
+		if ferite < 0.30:                             # si è ripreso
+			_giu = 0.0
+			top_level = false
+			_a = Vector2.ZERO
+			_v = Vector2.ZERO
+			_qui = Vector3.INF
+			transform = casa
+
+
+# ------------------------------------------------------------------ il Dormiente del Lago (Lago del Cielo Capovolto)
+## L'isola che si è alzata: tutta la figura è scolpita (tools/effetti/gigante_dormiente.py, da cui vengono i numeri) e dipinta (capo_dormiente.gdshader). Qui resta l'acqua che non smette
+## di colargli dagli orli, la barca legata al molo, il lume della cappella, le lucciole del pino, e la luce degli occhi quando, alla fine, li apre.
+static func _dormiente(p: Personaggio) -> void:
+	if p.scheletro == null or p.scheletro.find_bone("Spine") < 0:
+		return
+	var petto := Mostri._osso(p, "Spine")
+	var q := _riposo(p, "Spine")
+	var fianchi := Mostri._osso(p, "Hips")
+	var qf := _riposo(p, "Hips")
+	var barca := Appesa.new()
+	barca.mesh = (Mostri._gusci["creatura_dormiente"]["barca"] as Array)[0]
+	barca.material_override = Mostri._mat["cavo:dormiente_lago"]
+	barca.di = p
+	barca.perno = qf * Vector3(-0.5546, 1.5035, 0.4392)                                       # ORMEGGIO in gigante_dormiente.py
+	barca.gancio = 0.12
+	barca.fianco = qf.basis * Vector3(0.9135, 0.0, 0.4067)
+	fianchi.add_child(barca)
+	# l'acqua: l'osso, il nome dell'orlo, la sua forma, da dove a dove, di quanti metri cade, quanta ne scende
+	for orlo: Array in [["LeftArm", "manica", _orlo_manica, -200.0, 25.0, 2.4, 1.0], ["LeftForeArm", "cuscino", _orlo_cuscino, 0.0, 57.3, 2.6, 0.8], ["LeftLeg", "calzone", _orlo_calzone, -180.0, 180.0, 0.72, 1.0],
+			["RightLeg", "calzone", _orlo_calzone, -180.0, 180.0, 0.72, 0.7], ["Hips", "molo", _orlo_molo, 0.0, 57.3, 3.0, 0.40]]:
+		var osso := String(orlo[0])
+		var velo := MeshInstance3D.new()
+		velo.mesh = _tenda("lago_" + String(orlo[1]), orlo[2], deg_to_rad(orlo[3]), deg_to_rad(orlo[4]))
+		velo.material_override = _acqua_che_cola()
+		velo.set_instance_shader_parameter("lunga", orlo[5])
+		velo.set_instance_shader_parameter("portata", orlo[6])
+		velo.extra_cull_margin = 1.5
+		velo.transform = _riposo(p, osso) * Transform3D(Basis.from_scale(Vector3(-1.0 if osso.begins_with("Right") else 1.0, 1.0, 1.0)), Vector3.ZERO)
+		velo.set_meta("svanisce", true)
+		Mostri._osso(p, osso).add_child(_senza_ombra(velo))
+	Edifici.luce_notte(q * Vector3(-0.255, 2.575, 0.055), Color(1.0, 0.78, 0.50), 1.5, 4.6, petto)       # davanti alla porta della cappella
+	var occhi := Sveglio.new()
+	occhi.chi = p
+	occhi.position = _riposo(p, "Head") * Vector3(0.02, 2.60, 0.62)
+	occhi.light_color = Color(0.66, 0.90, 1.0)
+	occhi.omni_range = 9.0
+	occhi.shadow_enabled = false
+	occhi.visible = false
+	Mostri._osso(p, "Head").add_child(occhi)
+	var lucciole := _faville(Color(0.72, 1.0, 0.36))
+	lucciole.amount = 12
+	lucciole.lifetime = 4.2
+	lucciole.preprocess = 4.2
+	lucciole.position = q * Vector3(-0.56, 2.66, -0.10)
+	lucciole.emission_sphere_radius = 0.30
+	lucciole.spread = 180.0
+	lucciole.initial_velocity_min = 0.10
+	lucciole.initial_velocity_max = 0.35
+	lucciole.gravity = Vector3(0.05, 0.02, 0.03)
+	petto.add_child(lucciole)
+
+
+## Gli orli da cui cola l'acqua, nella posa ferma (le misure di `_braccio`, `_cuscino`, `_stinco` e `_molo` in tools/effetti/gigante_dormiente.py): appena dentro al panno, così il filo
+## ne esce da sotto. Il cuscino e il molo sono spezzate: a va da 0 a 1.
+static func _orlo_manica(a: float) -> Vector3:
+	return Vector3(0.704, 1.852, -0.024) + Vector3(0.866, 0.500, 0.0) * 0.176 * sin(a) + Vector3(0.0, 0.0, 0.178) * cos(a)
+
+
+static func _orlo_calzone(a: float) -> Vector3:
+	return Vector3(0.384 + 0.182 * sin(a), 0.326 + 0.018 * sin(a), 0.004 + 0.182 * cos(a))
+
+
+static func _orlo_cuscino(a: float) -> Vector3:
+	return Vector3(0.815, 1.322, 0.293).lerp(Vector3(1.089, 1.349, 0.045), a) + Vector3(0.0, 0.020 * sin(a * PI), 0.0)
+
+
+static func _orlo_molo(a: float) -> Vector3:
+	var su := [Vector3(-0.412, 1.525, 0.109), Vector3(-0.580, 1.498, 0.449), Vector3(-0.347, 1.502, 0.565), Vector3(-0.179, 1.529, 0.225)]
+	var t := clampf(a, 0.0, 0.9999) * 3.0
+	return (su[int(t)] as Vector3).lerp(su[int(t) + 1], fposmod(t, 1.0))
+
+
+static func _acqua_che_cola() -> ShaderMaterial:
+	if not Mostri._mat.has("acqua_dormiente"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/acqua_dormiente.gdshader")
+		Mostri._mat["acqua_dormiente"] = m
+	return Mostri._mat["acqua_dormiente"]
+
+
+## La luce degli occhi del Dormiente: spenta finché dorme, si accende quando li apre (gli stessi numeri di capo_dormiente.gdshader).
+class Sveglio:
+	extends OmniLight3D
+	var chi: Personaggio
+	var _t := 0.0
+
+	func _process(dt: float) -> void:
+		if get_parent() is Cocci or not is_instance_valid(chi) or chi.morto:
+			return
+		_t += dt
+		var apre := smoothstep(0.845, 0.905, 1.0 - chi._vita_vista)
+		visible = apre > 0.01
+		light_energy = apre * (1.7 + 0.35 * sin(_t * 2.1) + 0.15 * sin(_t * 5.3))
 
 
 # ------------------------------------------------------------------ il Custode della Serra (Giardino della Luna Sommersa)

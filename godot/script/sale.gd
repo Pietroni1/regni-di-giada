@@ -226,3 +226,13 @@ func arredo(_c: Cripta, _root: Node3D, _p: Vector3, _yaw: float, _caso: float, _
 ## I funghi che fanno luce lungo i muri: `voci` = [trasformazione, colore].
 func funghi(_c: Cripta, _voci: Array) -> bool:
 	return false
+
+
+## Quello che si vede oltre i muri di una Prova all'aperto (suolo, alberi, lontananze).
+func fuori(_c: Cripta) -> bool:
+	return false
+
+
+## Quello che c'è dove il pavimento manca (l'acqua, la lava, il buio): `r` = [x1, z1, x2, z2].
+func vuoto(_c: Cripta, _r: Array) -> bool:
+	return false

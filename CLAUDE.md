@@ -36,6 +36,7 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/incursioni.md` | gli scontri coi tre Esattori: firma, pegni, mosse fase per fase, taratura coi bot, come si aggiunge una mossa |
 | `note/stile-antico.md` | lo stile «alla Hexen 2» di tutto il gioco (26 dicembre): terreno, cielo, luci, interfaccia, traduzione degli shader; F8 |
 | `note/client-godot.md` | storia del client, esportazioni, versione web, pacchetto «gioca da solo», icone degli oggetti |
+| `note/beta.md` | **che cosa manca per la beta con gli amici**: l'elenco tenuto aggiornato, le decisioni che spettano all'autore, la sera della prova |
 
 Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono vale la più recente (i «Blocchi» sono in ordine).
 
@@ -100,7 +101,7 @@ Custode della Serra di porcellana con una peonia sotto la campana di vetro, il G
 i luoghi dei tre regni scolpiti (36, in corso): il Campo dei Senza Nome, con le pietre lisce, le strisce bianche e i fuochi fatui che si scostano da chi passa; le Nove Lame dell'Altopiano, spade di pietra con la faccia di
 ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso; il Tempio dei Giuramenti Infranti (mani di pietra che stringono), il Santuario dei Suonatori (la campana spaccata), la Torre del Guardiano Muto (una testa con la bocca murata), il Giardino della Fonte Lunare (l'acqua cade in su e riempie una luna), la Passerella delle Lucciole, il Bivacco dei Senza Strada (la strada arrotolata come un tappeto); resta il Borgo dell'Aurora, a metà (`tools/effetti/luogo_neve.py`) · attorno a élite e boss, al posto del cerchio piatto, le pietre si staccano da terra (`segno_terra.gd`); alle caviglie di chi gioca, dal +12, oggetti veri della sua classe (`segno_passi.gd`), comete con la scia al posto dei pallini (`comete.gd`), fuoco a lingue (38, in corso: gli obelischi) · niente più cerchi piatti: gli avvisi dei boss e delle
 trappole spaccano la terra, quattro zampe stringono il bersaglio, i rinforzi escono dal suolo, dal fumo o dalla pietra, talismani di carta al posto delle rune (40) · si sale di livello con la carpa che
-passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una lanterna di carta che ne dice la rarità, e le icone della borsa sono i ritratti di quelle stesse cose (41) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`; fatto il Borgo delle Braci (Fenice) · colpi pesanti di
+passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una lanterna di carta che ne dice la rarità, e le icone della borsa sono i ritratti di quelle stesse cose (41) · i tre villaggi (37): ogni regno la sua lingua di forme, gancio `villaggio.gd`: il Borgo delle Braci (Fenice, nidi e penne), la Rocca dei Bambù (Tigre: si entra fra le zanne, le case hanno gli occhi, le lanterne si voltano a guardare) e l'Approdo delle Nebbie (Drago: le mura sono un drago che dorme, il selciato e i tetti sono onde, i banchi barche) · colpi pesanti di
 lance, falcioni e magli (34) · le sale di Cripta (qui dormono tutti) e Forgia (dentro un drago) scolpite (35) · dieci obelischi scolpiti, ognuno con la sua voce prigioniera: finiti lupo e flauto,
 gli altri otto sono sbozzati (38) · le icone delle tecniche sono quadretti con le cose vere del gioco (42) · **«Prova tutto»** (tasto G per i Game Master): ogni luogo, boss, Prova e regola a portata di clic;
 quello che si aggiunge al gioco si aggiunge anche lì (`pannello_prova.gd`) · **tutto il gioco nello stile antico, alla Hexen** (ramo `storia-tre-esattori`): terreno, cielo, acqua, villaggi, Prove, interfaccia, ingresso
@@ -120,7 +121,7 @@ stendardi davanti alla sala, in sella, e quello che chiama gli altri dove sei ·
 fa una domanda sola. Due risposte, due finali, e il mondo dopo non è più lo stesso; la campana del villaggio la suona chi ha risposto, per chi comincia.
 
 **Da fare**, in ordine di peso (30 dicembre, «cosa manca per renderlo un gioco completo»): far provare tutto a persone vere (per ora solo bot) · **in cima** c'è il
-premio della settimana, ma si sale fino al 99 e zone e pezzi finiscono al 64 · Rocca dei Bambù, Approdo delle Nebbie e otto obelischi da finire di
+premio della settimana, ma si sale fino al 99 e zone e pezzi finiscono al 64 · otto obelischi da finire di
 scolpire · Segreti dei livelli 50 e 60 · versioni leggere, fuse, delle figure lontane.
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); a che livello si ferma il gioco; se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).

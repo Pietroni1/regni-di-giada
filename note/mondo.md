@@ -650,15 +650,29 @@ I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escon
 - **Il selciato** è una ruota di penne attorno al braciere e tre strade a penna, a pietre vere incassate fra quelle dipinte dal terreno: le tinte delle cinque pietre (`selce_0…4`) sono prese da lì, e di notte `di_notte()` le ridipinge come fa `terreno.gdshader`.
   Sopra ci si vive: muschio lungo le mura e dietro le case, cenere attorno al braciere, il cammino consumato dalla porta alla pagoda (il **velo**, più sotto). Il terreno comune non è stato toccato.
 
-### L'Approdo delle Nebbie (Blocco 37, in corso)
+### La Rocca dei Bambù (Blocco 37, seconda dei tre)
 
-- **C'è**: le mura che sono il corpo del drago, la testa e la coda alla porta grande, le spire sopra le porte di lato, le garitte, le lanterne-artiglio. **Manca**: case, selciato, banchi, fucina, pagoda, sala, campana, altarino, albero dei desideri (sono ancora quelli di prima).
-- **L'idea**: una sera di nebbia un drago stanco è venuto a riva, si è acciambellato attorno al pozzo e dorme; la gente del fiume ha tirato su le case dentro, e nessuno parla forte (le campanelle hanno il batacchio fasciato). Non c'è una porta: c'è **il varco fra il muso e la coda**, con
-  una corda di perle legata al corno e al gambo della coda; dalle porte di lato si passa **sotto una spira**.
+- **C'è**: tutto: porta grande (una testa di tigre su un'impalcatura di canne, si entra fra le zanne), porte laterali (due artigli incrociati), palizzata di canne giganti, torri, lanterne-occhio (`occhi.gd`), bandiere, quattro case accovacciate, selciato a strisce, due banchi,
+  fucina, pagoda con le orecchie che ascoltano, sala che dorme, campana, altarino, ciuffo dei desideri, mucchi, fili.
+- **Manca**: la prova in gioco (occhi e orecchie che si voltano, urti rasente ai muri) e i pesi definitivi.
+
+### L'Approdo delle Nebbie (Blocco 37, terzo dei tre)
+
+- **C'è**: tutto quello che sta nella pianta: le mura che sono il corpo del drago, testa e coda alla porta grande, spire sopra le porte di lato, garitte, lanterne-artiglio; le quattro case, la pagoda-faro, la sala della barca delle feste, la fucina, i due banchi; il selciato a onde, i fili coi
+  pesci di carta, le pietre e le perle lungo la strada; la campana, l'altarino, il salice dei desideri, i mucchi, i pini sulla schiena, le offerte davanti al muso, la nebbia bassa. **Di prima restano** la statua sul pozzo, i ciliegi e i fiori sotto le mura.
+- **L'idea**: una sera di nebbia un drago stanco è venuto a riva, si è acciambellato attorno al pozzo e dorme; la gente del fiume ha tirato su le case dentro, e nessuno parla forte (le campanelle hanno il batacchio fasciato, la campana ha la sciarpa, il tamburo della sala sta sotto una trapunta).
+  Non c'è una porta: c'è **il varco fra il muso e la coda**, con una corda di perle legata al corno e al gambo della coda; dalle porte di lato si passa **sotto una spira**.
 - **Il corpo** (`corpo()` in `tools/effetti/villaggio_drago.py`): dieci file di scaglie sempre, dal collo alla coda, contate in raggi e non in metri; `Spira` per i tratti sul giro (quota, raggi e pancia sono funzioni), `Serpe` per una curva qualsiasi (la coda, la spalla delle zampe). Dove due
   pezzi si incontrano la sezione è sempre `FISSO`, e ogni pezzo costruisce anche due file del vicino, che fanno ombra e basta: la giunta non si vede. Ordine dalla testa: collo, a, arco, b a b a, arco, b, coda.
 - **Il respiro** lo fa lo shader (`approdo.gdshader`, ramo della giada): due onde girano attorno al villaggio in venti secondi, ogni scaglia ruota sulla sua radice (`a` dice da che parte del corpo sta); di notte sotto quelle sollevate passa un filo di luce. **L'occhio** (`drago_dorme.gd`): a chi
   passa davanti al muso la palpebra si alza di una fessura, l'iride lo segue per quattro secondi, sbuffa e si riaddormenta.
+- **I tetti sono onde** (`Onda`: quanto è alta la cresta e quanto si rompe, lungo la facciata): la stessa superficie regge le tegole a scaglia, il rovescio di gesso, il fregio di riccioli e taglia le pareti in alto. Tre case diverse (scriba, pescatori, maga delle nebbie), la quarta è la prima allo
+  specchio con un altro smalto (`tinta` d'istanza).
+- **Il selciato** è uno shader (`approdo_terra.gdshaderinc`): le creste delle onde sono una formula (`cresta`), e **la stessa formula sta in `creste()`** dello script Python, che ci posa sopra le volute di sassi veri: chi tocca una tocca l'altra. Fuori dalle porte i sassi si diradano
+  (`approdo_terra_orlo`). Le pozze riflettono il cielo vero (`Tenebra.copia_cielo`) e le perle delle lanterne (`PERLE`: le stesse posizioni di `LANTERNE` in `villaggio_drago.gd`).
+- **Una materia può avere una sorella**: oltre certi metri di venatura lo stesso numero vuol dire altro (il gesso oltre 40 è acqua ferma, la carta oltre 9 è un pesce acceso, la perla oltre 18 è l'occhio, la pietra da selciato oltre 36 è in mezzo alla strada e ci sale sopra la terra, stoffe e foglie oltre 30 si muovono col vento; una foglia con `a` = 1 è un'alga). La
+  scrittura del .glb si ferma se la venatura esce da −12…52.
+- **`Edifici.fondi` fonde ogni `MeshInstance3D` ferma**: una forma che si muove nello shader attorno al suo centro (la luce del faro, `approdo_faro.gdshader`) va messa in una `MultiMeshInstance3D`, anche di una copia sola; sennò sparisce senza un errore.
 - **Il calcolo lungo è uno solo**, la pelle della testa (dieci minuti): con `TIENI_PELLE=cartella` resta da parte e barba, corna e criniera si rifanno in dieci secondi.
 
 ### Gli attrezzi per un villaggio scolpito (servono anche a Tigre e Drago)

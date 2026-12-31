@@ -38,7 +38,9 @@ const PAGINE := [
 	["Segreti della Via", "sigillo", "@segreti"],
 	["Villaggi e luoghi", "villaggio", [
 		["Il Borgo delle Braci", "Il villaggio della Fenice, appena scolpito: l'albero dei desideri, il braciere, le lanterne sui fili. Guardalo di giorno e di notte.", [["Portami lì", "/tp fenice"]]],
-		["Gli altri due villaggi", "La Rocca dei Bambù (Tigre) e l'Approdo delle Nebbie (Drago): ancora nello stile di prima.", [["Rocca dei Bambù", "/tp tigre"], ["Approdo delle Nebbie", "/tp drago"]]],
+		["L'Approdo delle Nebbie", "Il villaggio del Drago: le mura sono un drago che dorme. Passagli davanti al muso, e aspetta: apre un occhio. La sera guarda il faro, i pesci di carta e la nebbia che entra dalla porta.",
+			[["Davanti al muso", "/tp 137.8 83.2"], ["In piazza", "/tp drago"]]],
+		["La Rocca dei Bambù", "Il villaggio della Tigre Bianca, scolpito: la porta fra le fauci, le lanterne che si voltano a guardarti, le orecchie di rame della pagoda che seguono i tuoi passi. Di notte restano soltanto gli occhi.", [["Portami lì", "/tp tigre"], ["Di notte", "/tp tigre;/ora 22"], ["Di giorno", "/tp tigre;/ora 13"]]],
 		["Il Campo dei Senza Nome", "Le pietre lisce e i fuochi fatui, che si scostano quando passi.", [["Portami lì", "/tp cimitero"]]],
 		["Le Nove Lame", "Le spade di pietra sull'altopiano, al centro della valle, dove aspetta il Generale Senza Volto.", [["Portami lì", "/invisibile;/tp 0 -34"]]],
 		["Il Tempio dei Giuramenti Infranti", "Accendi i tre bracieri prima che si spengano: si desta il Giurato Senza Riposo.", [["Portami lì", "/rito pronto;/tp tempio"]]],
@@ -109,7 +111,7 @@ const PAGINE := [
 	["Prove del Sigillo", "sigillo", [
 		["Cripta delle Mille Lanterne", "Dal livello 20. Le sale sono nuove: qui dormono tutti. In fondo c'è Shen, il Custode Insonne.", [["Sigillo +2", "/prova cripta 2"], ["+8", "/prova cripta 8"], ["+15", "/prova cripta 15"]]],
 		["Forgia del Drago Addormentato", "Dal livello 35. Si entra dalla bocca di un drago che dorme. In fondo c'è Yan, il Cuore della Fornace.", [["Sigillo +2", "/prova forgia 2"], ["+8", "/prova forgia 8"], ["+15", "/prova forgia 15"]]],
-		["Giardino della Luna Sommersa", "Dal livello 45. In fondo c'è Lian, la Dama della Luna Sommersa.", [["Sigillo +2", "/prova giardino 2"], ["+8", "/prova giardino 8"], ["+15", "/prova giardino 15"]]],
+		["Giardino della Luna Sommersa", "Dal livello 45. Le sale sono nuove: la luna è caduta nello stagno, e ogni lume è un suo pezzo. In fondo c'è Lian, la Dama della Luna Sommersa.", [["Sigillo +2", "/prova giardino 2"], ["+8", "/prova giardino 8"], ["+15", "/prova giardino 15"]]],
 		["Dentro una Prova", "Il tempo corre. Puoi saltare davanti al boss, oppure uscire: il Sigillo scende di uno.", [["Dal boss", "/prova boss"], ["Esci", "/prova esci"]]],
 		["I tre cofani di Yun", "Ogni Prova finita in tempo ci incolla un sigillo: con uno, tre e sei si aprono ferro, lacca e giada. Il lunedì se ne sceglie uno solo. Qui non serve aspettare lunedì: falli trovare pronti e vai da lui.",
 			[["Tutti e tre, a +8", "/cofani pronti 6 8"], ["A +14", "/cofani pronti 6 14"], ["Solo il ferro", "/cofani pronti 1 4"], ["Portami da Yun", "/presso custode"]]],

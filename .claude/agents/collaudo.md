@@ -29,9 +29,10 @@ Se va tutto bene dillo in una riga, senza riempire.
 ## Regole dell'autore (valgono sempre)
 - **Italiano** ovunque: risposte, testi del gioco, commenti, nomi nel codice come quelli che ci sono già.
 - **Tutto originale**: dei giochi citati si prende il genere, mai nomi, personaggi, luoghi, testi o file.
-- Stile **«notte incantata»**: fiaba a colori accesi, cupa solo in certe zone, impronta orientale mista. Alta definizione:
-  mai pochi poligoni in vista, pixel grossi o effetto retro. Niente fili d'erba 3D. Ogni blocco porta **atmosfera**
-  (oggetti che raccontano, luce che conta, cose che si muovono, suono), non soltanto tinte.
+- Stile: dal 26 dicembre **l'antico**, per tutto il gioco (`note/stile-antico.md`: pietra, ferro, osso, torce; giorno cupo ma leggibile,
+  notte buia; trama giapponese). Si lavora nel modo nitido: i pixel grossi stanno solo nel terzo modo di F8. Le forme restano ricche: mai pochi
+  poligoni in vista. Niente fili d'erba 3D. Ogni blocco porta **atmosfera** (oggetti che raccontano, luce che conta, cose che si muovono,
+  suono), non soltanto tinte.
 - Quello che ha bocciato non si ripropone: l'elenco sta in testa a `CLAUDE.md`, i casi nelle note.
 - I nomi nuovi delle classi li darà lui. Eseguibili, zip e versione web soltanto quando li chiede.
 - I suoi dati (nome, email) non vanno mai in richieste a servizi esterni.

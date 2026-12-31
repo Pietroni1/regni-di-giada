@@ -1,0 +1,60 @@
+# Verso la beta: che cosa c'è, che cosa manca
+
+Richiesta dell'autore (31 dicembre): «fai una revisione specifica del lavoro fatto, pensiamo a cosa manca per rilasciare una beta». La beta è una decina di amici collegati allo
+stesso server per qualche sera. Qui sta l'elenco, tenuto aggiornato: **chi chiude una voce la sposta in fondo**, con la data. Due sessioni lavorano sullo stesso ramo: una al
+finale della storia, l'altra a questo elenco.
+
+## Com'è messo il gioco (misurato il 31 dicembre sul ramo `claude/busy-franklin-mkzud0`)
+- **Prove automatiche**: 37 suite, circa 2100 verifiche, tutte riuscite. Due sono fragili per conto loro: `gruppo` («minaccia ×4»: l'élite a volte muore prima della misura) e
+  `sangue` («chi dimentica la seconda la paga»: una soglia a sorte, 4 su 7, che una volta su cinque esce 3). Da rendere ferme, o da capire se la seconda nasconde una regola che non tiene.
+- **Client**: i 197 script si leggono, i 200 shader compilano, una partita alla cieca attraverso luoghi, villaggi e boss del mondo esce senza errori di script.
+- **Scambi fra giocatori** (mercato, scambio e pegno, deposito, forziere, ricette, fabbro, gemme, travaso) e **riavvio del server**: 324.000 messaggi a caso, metà malfatti, senza un
+  oggetto perso, raddoppiato o in due posti; spento bene o ammazzato, al riavvio compratore e venditore stanno sempre nello stesso salvataggio.
+- **Non verificato da nessuno**: una scheda video media di qualche anno fa; i suoni e le musiche all'ascolto; persone vere (finora solo bot); Windows per tutto ciò che è nato dopo il 26 dicembre.
+
+## Prima di chiamare gli amici
+Quello che, lasciato com'è, rovina una serata di prova.
+
+| che cosa | stato |
+|---|---|
+| Il server si fermava per tutti se un pezzo sbagliava; cadeva senza salvare né scrivere; nessun limite agli accessi | **chiuso** il 31 (`note/server.md`, «Prima della beta») |
+| Nessun modo di dire «qui non va» dal gioco | **chiuso**: `/segnala testo` → `data/segnalazioni.log` |
+| Un amico con la copia vecchia del gioco dopo un aggiornamento | **chiuso**: il gioco lo dice alla scelta del personaggio (l'impronta delle regole) |
+| Una sola riserva dei salvataggi, vecchia dieci minuti | **chiuso**: una copia al giorno per sette giorni |
+| Stampare denaro: sandali smontati e rivenduti a Kin, sacchetti ai livelli bassi, «Vendi i comuni», casata sciolta e rifondata | in corso (copia di lavoro `economia`) |
+| Comprare e vendere dai forestieri la cosa sbagliata (si va per posizione nell'elenco) | in corso |
+| Eliminando un personaggio spariscono incassi, merce al banco e, se è l'ultimo, il forziere della casata | in corso |
+| Chi registra per primo il nome di `gmAccounts` è Game Master | in corso: quel nome si registra solo dal computer del server |
+| Tenuta con dieci, venti, quaranta giocatori; messaggi malfatti in ogni stato | collaudo in corso |
+| La prima ora di chi non ha mai visto il gioco, da livello 1 | collaudo in corso |
+| Il finale della storia | **chiuso** il 31 (`note/finale.md`): provato coi bot e fotografato, da far giocare a persone vere |
+| L'eseguibile per gli amici (solo il gioco, che si collega al server di chi ospita) | **quando l'autore lo chiede**: `godot/LEGGIMI.md`, «Far giocare gli amici» |
+
+## Si vede, ma non ferma
+- **Si sale fino al 99, il mondo finisce al 64** (zone, pezzi, storia). Chi arriva in fondo continua a salire senza niente di nuovo. È una decisione dell'autore (vedi sotto).
+- **Segreti della Via** ai livelli 50 e 60: mancano; dal 40 in poi non si sceglie più niente.
+- **Scolpire**: otto obelischi sono sbozzati (quattro hanno la versione fine pronta fuori dal progetto); il Borgo dell'Aurora è a metà (`tools/effetti/luogo_neve.py`: case, manti di neve, volpi, lampioni, faro, pini sono scolpiti, nel gioco c'è ancora quello di prima);
+  le sale della Prova del Giardino erano quasi finite il 25 dicembre e non sono mai entrate; Lian e il Guardiano delle Porte non sono cominciati.
+- **Rimasto nello stile di prima**: la scena dietro accesso, scelta e creazione; i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
+- **«Lambda capture … was freed»** nel registro del client quando si cambia classe in creazione e dopo un teletrasporto: un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
+- **Versioni leggere delle figure lontane**; la **prima Suprema** costa un fotogramma lungo (81 ms misurati dall'autore).
+
+## Decisioni che spettano all'autore
+1. **A che livello si ferma la beta.** Proposta: 64, dove finiscono storia, zone e pezzi (`MAX_LEVEL` in `shared/data.js`); il 99 torna quando c'è qualcosa oltre.
+2. **I nomi delle classi** («Mietitore» e «Negromante» sono provvisori).
+3. **Le musiche e i suoni**: nessuno li ha mai ascoltati. Bastano dieci minuti: i tre villaggi, una zona aperta di giorno e di notte, una Prova, un boss, un raid.
+4. **«Un tanto a testa»** dai forestieri: a persona (account) o a personaggio. Intanto va per account, che è il solo modo di farlo tenere.
+
+## La sera della prova (per chi ospita)
+1. `git pull`, `npm.cmd install`, `npm.cmd run godot:dati`, `npm.cmd start`. La finestra dice se l'account Game Master esiste già: se no, registralo tu per primo, da quel computer.
+2. Manda agli amici l'eseguibile di **questa** versione: se ne hanno uno vecchio il gioco glielo dice.
+3. Quando tutti hanno l'account: `/registrazioni chiudi`.
+4. Di' a tutti: se qualcosa non va, in chat `/segnala` e due parole.
+5. Il giorno dopo: `data/segnalazioni.log` (che cosa hanno scritto, dove erano, con che scheda video), `data/server.log` (che cosa ha scritto il server), e `db.json.giorno-…` se serve tornare a ieri.
+6. Su una scheda lenta: Impostazioni, qualità bassa; e F8 non serve toccarlo.
+
+## Chiuso
+- 31 dicembre: i sei luoghi scolpiti (Tempio, Santuario, Torre, Giardino della Fonte, Passerella, Bivacco) uniti al ramo nello stile antico.
+- 31 dicembre: la Rocca dei Bambù e l'Approdo delle Nebbie scolpiti (erano «da finire»).
+- 31 dicembre: la tenuta del server (`tools/prove/tenuta.mjs`, 29 verifiche).
+- 31 dicembre: il finale della storia (`tools/prove/finale.mjs`, 52 verifiche): sei missioni, Tegata, due risposte, la campana. Le musiche nuove, come le altre, non le ha ascoltate nessuno.
