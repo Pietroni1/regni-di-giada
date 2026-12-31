@@ -502,12 +502,12 @@ class Conta:
 			for i in range(4):
 				if i != _vuoto:
 					var l := OmniLight3D.new()
-					l.light_color = Color(0.86, 0.93, 1.0)
+					l.light_color = Color(1.0, 0.96, 0.88)
 					l.omni_range = 4.5
 					l.light_energy = 0.0
 					l.position = Vector3(0, 2.9, 1.4)
 					(_cespi[i].n as Node3D).add_child(l)
-					create_tween().tween_property(l, "light_energy", 2.6, 1.4)
+					create_tween().tween_property(l, "light_energy", 0.95, 1.4)
 		for i in range(4):
 			for k in range((_cespi[i].davanti as Array).size()):
 				var n := (_cespi[i].davanti as Array)[k] as Node3D
