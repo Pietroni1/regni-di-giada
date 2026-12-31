@@ -131,7 +131,8 @@ rientri): **leggerli prima di toccare quei file**.
 - **Nebbia** (`tenebra.gd`): col tempo «nebbia» non si vedeva nemmeno il proprio personaggio. Le tre nebbie hanno ognuna un
   tetto, attorno a chi gioca i banchi si aprono (`qui` in `nebbia_bassa`) e di giorno sono color perla.
 - **Avvisi dei boss del mondo** solo a chi è a meno di 10 livelli dal boss, o oltre (`annunciaBossMondo`): prima chi comincia ne leggeva una
-  quindicina all'ora. Gli altri li trovano nelle Imprese e sulla mappa.
+  quindicina all'ora. Gli altri li trovano nelle Imprese e sulla mappa. Dal 31 dicembre chi li ha superati di oltre sedici livelli ha la riga in chat, e «torna a dormire» è una riga per tutti: a chi sta in cima ne
+  arrivavano una ventina a giro.
 - **Suoni e musica**: tema «L'anello spezzato», lago di notte, varco, suoni dei pulsanti; tutto in `note/suoni.md`.
 - **Banco**: una fila sola a gettoni di memoria (`posto <GB>` in `comune.sh`: i comandi della sessione hanno un tetto comune di 13
   GB e oltre vengono chiusi tutti). Dopo **ogni** ritocco: `sintassi.sh [script.gd …]` (4 s) per gli script, `shader.sh [nome …]`

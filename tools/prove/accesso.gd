@@ -475,6 +475,13 @@ func prova() -> void:
 	gira.call(h, 60.0, 80.0)
 	ok("quella scelta a mano non si tocca", Impostazioni.qualita == 2)
 	h.free()
+	h = nuova.call(false)
+	gira.call(h, 33.4, 24.0)
+	Impostazioni.qualita = 0                       # mentre sta provando «Media», chi gioca apre le Impostazioni e sceglie «Bassa»
+	Impostazioni.qualita_scelta = true
+	gira.call(h, 33.4, 60.0)
+	ok("e se la si sceglie mentre sta provando, resta quella scelta", Impostazioni.qualita == 0 and h._da_dire == "")
+	h.free()
 	Impostazioni.qualita = com_era[0]
 	Impostazioni.qualita_scelta = com_era[1]
 	Impostazioni.applica()

@@ -231,7 +231,7 @@ func invito(da: String) -> void:
 
 ## Il nome del luogo in grande (lo si usa da soli nelle prove; di solito ci pensa `_guarda_zona`).
 func momento_zona(nome: String) -> void:
-	momenti.zona(nome, _riga_zona(nome))
+	momenti.zona(nome, _riga_zona(nome), true)
 
 
 # ------------------------------------------------------------------ aggiornamento

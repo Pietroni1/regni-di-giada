@@ -1,6 +1,6 @@
 shader_type spatial;
 // L'acqua dei laghi nello stile antico: prende il posto di acqua.gdshader coi suoi stessi parametri. Una texture sola che ondeggia tutta intera, torbida, coi riflessi a pixel; a riva il fondo
-// si vede a pixel sparsi e la schiuma è una riga netta che va e viene.
+// traspare a gradini e la schiuma è un cordone sottile che va e viene.
 render_mode blend_mix, depth_draw_never, cull_back, diffuse_lambert, specular_disabled;
 #include "fondale.gdshaderinc"
 
@@ -37,11 +37,23 @@ void fragment() {
 	vec3 specchio_ = mix(basso, alto, 0.35) * 0.55;
 	ALBEDO = torba * l * 0.9;
 	EMISSION = specchio_ * f * (0.25 + 0.55 * l) * mix(1.0, 0.65, notte);
-	float marea = 0.10 + 0.05 * sin(t * 0.8 + macchie(p * 0.15) * 12.0), rotta = macchie(p * 2.6 + floor(t * 1.5) * 0.7);
-	float schiuma = step(fondo, marea) * step(0.40, rotta) * vicino;
-	ALBEDO = mix(ALBEDO, vec3(0.55, 0.52, 0.44), schiuma * 0.8);
-	float densa = mix(0.45, 1.0, smoothstep(0.03, 0.9, fondo));
+	// a riva: il fondo traspare a gradini, coi bordi sgranati; la schiuma è un merletto sottile che va e viene (la larghezza è in metri: sulle rive piatte la quota sola faceva lastre bianche), e un filo più rado al largo
 	float caso = f21(floor((pm.xz - quote_origine) * 16.0));
-	ALPHA = step(caso * 0.9 + 0.05, densa) * step(0.012, fondo) * 0.97;
+	float schiuma = 0.0;
+	if (fondo < 0.6 && vicino > 0.0) {
+		vec3 q = vec3(p.x + quote_origine.x, pm.y, p.y + quote_origine.y);
+		float pende = max(0.06, length(vec2(fondale(q + vec3(0.7, 0.0, 0.0)), fondale(q + vec3(0.0, 0.0, 0.7))) - fondo) / 0.7);
+		float marea = 0.085 + 0.035 * sin(t * 0.8 + macchie(p * 0.15) * 12.0);
+		float trama = macchie(p * 1.1 + floor(t * 1.5) * 0.17) * 0.45 + macchie(p * 7.0 - floor(t * 2.0) * 0.31) * 0.55;
+		float d = (fondo - marea) / pende, al_largo = (fondo - marea * 3.1) / pende;
+		schiuma = step(abs(d), 0.02 + 0.11 * trama) * step(0.34, trama);                                          // l'orlo
+		schiuma = max(schiuma, 0.8 * step(0.0, d) * step(onda(w * 4.4), 0.34 * (1.0 - d / (0.25 + 0.7 * trama))));     // e quello che si trascina dietro, a maglie
+		schiuma = max(schiuma, 0.45 * step(onda(w * 3.4 + 2.0), 0.20 * (1.0 - abs(al_largo) / (0.1 + 0.7 * trama)))) * step(caso, vicino);
+	}
+	ALBEDO = mix(ALBEDO, vec3(0.150, 0.155, 0.135) * mix(1.0, 0.72, notte), schiuma);
+	EMISSION *= 1.0 - 0.7 * schiuma;
+	float densa = mix(0.26, 0.97, smoothstep(0.02, 0.85, fondo));
+	densa = floor(densa * 7.0 + 0.5 + (caso - 0.5) * 0.45) / 7.0;
+	ALPHA = clamp(max(densa, schiuma * 0.95), 0.0, 0.97) * step(0.012, fondo);
 	LIGHT_VERTEX = VERTEX;
 }

@@ -17,6 +17,9 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
     spenti, selciati scuri). `FUORI`: chi non si tocca. Uno shader nuovo entra da solo; se esce male, un ritocco o una versione sua.
 - **Terreno**: `tools/antico/terreno.py` riduce i sedici riquadri dipinti a 128 pixel e li ferma sulle loro terre (`texture/antico/terreno.png`); `Antico.terreno` ne fa la pila. Un materiale solo per pixel, i monti lontani coi
   blocchi quattro volte più larghi.
+  Tre riquadri (31 dicembre) sono **dipinti a mano** lì dentro, `A_MANO`: la sabbia di fiume, la neve e le dune rosse, che ridotte a 128 pixel erano strisce da zebra e righe nere. Una macchia grande e scura
+  si vede ripetere ogni cinque metri: contrasti larghi bassi, il disegno nel minuto. Gira anche senza Blender: `OMP_NUM_THREADS=1 python3 tools/antico/terreno.py`, poi `tools/banco/importa.sh`.
+- **Acqua a riva** (`antico_lago`): il fondo traspare a gradini e la schiuma è un merletto largo in **metri** (si divide la quota per la pendenza). Coi pixel sparsi a caso, da vicino, la riva friggeva di quadrati bianchi.
 - **Cielo e luce**: `Antico.GIORNO` e `Antico.NOTTE`, tavolozze per zona al posto di quelle di `Tenebra`, che continua a mescolare ore e tempo. La passata finale (`antico_post`) porta i colori freddi verso la terra del posto
   (`TINTE`) e lascia stare rossi, ori e ciò che fa luce. Di notte chi gioca porta una torcia che trema.
 - **Ciò che era a tinta liscia** (`Edifici._materia_piana`) prende una grana di pietra stesa sul mondo (`Antico.grana`, `texture/antico/grana.png`).

@@ -30,7 +30,8 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   `colloquio_missioni` (da `missioni.gd`), `imprese` e `onori` (da `altolivello.gd`), `sentieri` (da `viaggi.gd`), `elenco_amici`, `baratto`,
   `deposito` e `pannello_tasti` (da `sociale.gd`).
 - `momenti.gd` = ciò che riempie lo schermo per un momento (luogo, livello, annunci, inviti, errori, caduta): uno alla volta, gli annunci
-  sotto il nome del luogo. `promemoria.gd`, `riquadro_arena.gd` e `contatore.gd` stanno a destra e si fanno posto fra loro; nelle Prove e
+  sotto il nome del luogo. **Al centro ci sta una scritta grande per volta** (31 dicembre: livello, luogo e boss si scrivevano uno sull'altro): `_luogo_poi` è la fila; il nome di un posto butta via quello di prima, un'arma
+  leggendaria passa davanti, il livello aspetta che finisca il nome del luogo e manda via l'annuncio che c'è, tutto il resto aspetta il livello. `promemoria.gd`, `riquadro_arena.gd` e `contatore.gd` stanno a destra e si fanno posto fra loro; nelle Prove e
   nell'Arena le missioni spariscono.
 
 - `primi_passi.gd` = **i primi passi** (30 dicembre). Una striscia sopra la barra per chi comincia da zero: camminare, seguire la freccia fino al Maestro, scegliere un bersaglio, tenere premuto il colpo base,

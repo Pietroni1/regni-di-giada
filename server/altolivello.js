@@ -271,9 +271,11 @@ const metodi = {
 
   // ------------------------------------------------------------ boss del mondo a tempo
   // Gli avvisi a tutto schermo vanno a chi può farsene qualcosa: con cinque boss chi comincia ne leggeva una quindicina
-  // all'ora. Sotto quel livello restano il calendario delle Imprese e i segni sulla mappa.
-  annunciaBossMondo(id, m) {
-    for (const p of this.players) if (p.lvl >= BOSS_MONDO[id].liv - 10) this.send(p, { t: 'notice', m });
+  // all'ora. Sotto quel livello restano il calendario delle Imprese e i segni sulla mappa. Chi lo ha superato da un pezzo, e tutti
+  // quando un boss se ne torna a dormire (`piano`), hanno solo la riga in chat: a chi sta in cima ne arrivavano una ventina a giro.
+  annunciaBossMondo(id, m, piano = false) {
+    const { liv } = BOSS_MONDO[id];
+    for (const p of this.players) if (p.lvl >= liv - 10) this.send(p, piano || p.lvl > liv + 16 ? { t: 'sys', m } : { t: 'notice', m });
   },
 
   tickBossMondo(t) {
@@ -286,7 +288,7 @@ const metodi = {
         if (t - S.comparso > b.restaMin * 60000 && t - m.lastActive > 60000 && !m.target) {
           this.fx(m, { k: 'tp', s: m.id });
           this.remove(m);
-          this.annunciaBossMondo(id, `${MOBS[id].name} torna a dormire: nessuno l'ha sfidat${oa(MOBS[id])}.`);
+          this.annunciaBossMondo(id, `${MOBS[id].name} torna a dormire: nessuno l'ha sfidat${oa(MOBS[id])}.`, true);
           this.riprogramma(id, t);
         }
         continue;

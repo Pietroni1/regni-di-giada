@@ -50,10 +50,11 @@ func _tutto() -> bool:
 	var lampioni := apri(Vector3.ZERO, 0.0, 140.0)
 	for i in range(pianta.lanterns.size()):
 		_lampione(lampioni.qui(Vector3(pianta.lanterns[i][0], 0, pianta.lanterns[i][1])), i)
+	var zoccoli := apri(Vector3.ZERO, 0.0, 110.0)
 	for e in pianta.get("elementi", []):
 		var p := Vector3(float(e.x), 0, float(e.z))
 		if String(e.tipo) == "zoccolo":
-			_metti(Vessillo.pietra(), p, atan2(-p.x, -p.z))
+			_zoccolo(zoccoli.qui(p, atan2(-p.x, -p.z)))
 		else:
 			_elemento(apri(p, atan2(-p.x, -p.z), 200.0), String(e.tipo))
 	if not await mondo.respira(0.1):
@@ -134,6 +135,20 @@ func _piazza(_c: Cantiere) -> void:
 
 func _lampione(_c: Cantiere, _quale: int) -> void:
 	pass
+
+
+## La pietra davanti alla sala grande che tiene lo stendardo di una casata (Vessillo «sala»: l'asta parte da 46 centimetri): finché è vuota si vede il manicotto di ferro, con la sua corda.
+func _zoccolo(c: Cantiere) -> void:
+	c.scatola(Vector3(0, 0.07, 0), Vector3(1.02, 0.14, 1.02), Cantiere.LASTRE)
+	c.scarpa(0.66, 0.66, 0.14, 0.40, 0.09, Cantiere.PIETRA, false, 1)
+	c.scatola(Vector3(0, 0.43, 0), Vector3(0.74, 0.08, 0.74), Cantiere.LASTRE)
+	c.palo(Vector3(0, 0.46, 0), Vector3(0, 0.68, 0), 0.15, 0.115, Cantiere.FERRO, 8, -1, true)
+	for k in 8:
+		var a := TAU * k / 8.0
+		var b := TAU * (k + 1) / 8.0
+		c.palo(Vector3(sin(a) * 0.17, 0.55 + 0.02 * (k % 2), cos(a) * 0.17), Vector3(sin(b) * 0.17, 0.55 + 0.02 * ((k + 1) % 2), cos(b) * 0.17), 0.028, 0.028, Cantiere.PAGLIA, 5)
+	c.carta(Vector3(-0.09, 0.55, 0.20), 0.10, 0.30, 0)
+	c.carta(Vector3(0.10, 0.55, 0.20), 0.10, 0.24, 1)
 
 
 ## `altarino`, `campana` (la corda pende dal mezzo, da due metri e mezzo in giù: campana.gd), `desideri`.
