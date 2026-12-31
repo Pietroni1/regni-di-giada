@@ -5,6 +5,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocketServer } from 'ws';
+import { filoStretto } from './filo.js';
 import { DB } from './db.js';
 import { World, newCharacter, makeEquip } from './world.js';
 import { mettiPersonaggiPronti } from './provatutto.js';
@@ -126,12 +127,19 @@ function servWeb(req, res, url) {
     testa['Content-Length'] = compresso ? fs.statSync(gz).size : st.size;
     res.writeHead(200, testa);
     if (req.method === 'HEAD') { res.end(); return; }
-    fs.createReadStream(compresso ? gz : file).pipe(res);
+    fs.createReadStream(compresso ? gz : file).on('error', () => res.destroy()).pipe(res);
   });
 }
 
+// Un indirizzo malfatto («/%», «/%00»: li mandano i robot che scandagliano Internet) faceva cadere il server a tutti: `decodeURIComponent` e `fs` lanciano subito.
 const server = http.createServer((req, res) => {
+  try { servi(req, res); } catch (e) {
+    try { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Richiesta non valida'); } catch { /* la risposta era già partita */ }
+  }
+});
+function servi(req, res) {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (url.includes('\0')) { res.writeHead(400); res.end('Richiesta non valida'); return; }
   if (url === '/gioca' || url.startsWith('/gioca/')) return servWeb(req, res, url);
   if (url === '/') url = '/index.html';
   for (const [prefix, dir] of MOUNTS) {
@@ -146,7 +154,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   res.writeHead(404); res.end('Non trovato');
-});
+}
 
 // ---------------------------------------------------------------- sessioni
 const online = new Map(); // account -> sessione
@@ -163,6 +171,20 @@ const diCasa = (ip) => process.env.LIMITI_ANCHE_QUI !== '1' && daQui(ip);
 // I nomi che fanno di un account un Game Master (config.json, più quelli delle prove). Chi ne registra uno per primo ha /tael e /item: tutta l'economia in mano sua.
 // Perciò un nome così si registra solo da questo stesso computer, a meno di `gmDaFuori: true` in config.json.
 const nomiGM = () => [...cfg.gmAccounts, ...String(process.env.GM_EXTRA || '').split(',')].map(x => String(x).trim().toLowerCase()).filter(Boolean).concat(GM_PROVE);
+const CODA_MASSIMA = 2e6, ATTESA_ACCESSO_MS = Number(process.env.ATTESA_ACCESSO_MS) || 120000;
+const STRINGE = !process.env.SIM_PASSO && process.env.FILO !== 'largo';          // con l'orologio a passo (foto e filmati) i messaggi devono essere già partiti quando il giro finisce; FILO=largo: testo per tutti
+const VELENO = /"(?:toString|valueOf|__proto__)"\s*:/;
+// Un errore in un messaggio si scrive per intero la prima volta; poi una riga sola, e non più di una ogni due secondi per tipo: un client rotto ne manda cinquanta al secondo.
+const visti = new Map();
+function erroreVisto(tipo, chi, e) {
+  const firma = `${tipo}|${e && e.message}`, t = Date.now(), v = visti.get(firma) || { n: 0, detto: 0 };
+  v.n++;
+  if (v.n === 1) console.error(`Errore nel messaggio «${tipo}» di ${chi}:`, e);
+  else if (t - v.detto > 2000) console.error(`Errore nel messaggio «${tipo}» di ${chi} (${v.n} volte): ${e && e.message}`);
+  if (v.n === 1 || t - v.detto > 2000) v.detto = t;
+  if (visti.size > 300) visti.clear();
+  visti.set(firma, v);
+}
 const quanti = (mappa, ip, entro) => { const t = Date.now(), v = (mappa.get(ip) || []).filter(x => t - x < entro); if (v.length) mappa.set(ip, v); else mappa.delete(ip); return v.length; };
 const segna = (mappa, ip) => { const v = mappa.get(ip) || []; v.push(Date.now()); mappa.set(ip, v); };
 
@@ -195,8 +217,23 @@ wss.on('connection', (ws, req) => {
   const ip = (req && req.socket && req.socket.remoteAddress) || '';
   const sess = {
     ws, user: null, gm: false, player: null, tokens: 60, last: Date.now(), sbagli: 0,
-    send(obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); },
+    // chi manda ma non legge (o ha il filo intasato) non accumula all'infinito: oltre due milioni di byte in coda lo si saluta
+    send(obj) {
+      if (ws.readyState !== 1) return;
+      if (ws.bufferedAmount > CODA_MASSIMA) return ws.terminate();
+      if (sess.stretto && sess.user && !sess.filo) sess.filo = filoStretto(ws);          // si comincia dopo l'accesso: chi apre il filo e basta non costa memoria
+      const testo = JSON.stringify(obj);
+      if (sess.filo) sess.filo.manda(testo); else ws.send(testo);
+    },
+    // chiude dicendo perché: prima esce quello che è ancora in macchina
+    chiudi(codice, m) { if (sess.filo) sess.filo.poi(() => ws.close(codice, m)); else ws.close(codice, m); },
   };
+  // `ws` emette `error` quando rifiuta un pezzo (più grande di maxPayload, non mascherato, non UTF-8…) e poi chiude da sé: senza nessuno in ascolto Node chiudeva
+  // tutto il server. Bastava un messaggio da 9 kB, anche da chi non era entrato (31 dicembre).
+  ws.on('error', () => {});
+  // chi apre il filo e non entra occupa un posto per niente: dopo due minuti lo si chiude (la schermata d'ingresso si collega solo quando si preme «Entra»)
+  const scade = setTimeout(() => { if (!sess.user) ws.close(4002, 'Nessun accesso: collegamento chiuso.'); }, ATTESA_ACCESSO_MS);
+  ws.on('close', () => { clearTimeout(scade); if (sess.filo) sess.filo.chiudi(); });
 
   const reply = (obj) => sess.send(obj);
   const sendChars = () => reply({ t: 'chars', list: db.charsOf(sess.user).map(charSummary), max: MAX_PERSONAGGI });
@@ -205,26 +242,28 @@ wss.on('connection', (ws, req) => {
   ws.on('pong', () => { ws.muti = 0; });
   ws.on('message', (raw) => {
     ws.muti = 0;
-    try { suMessaggio(raw); } catch (e) { console.error('Errore in un messaggio di', sess.user || 'chi non è entrato', e); reply({ t: 'auth_err', m: 'Richiesta non valida' }); }
+    try { suMessaggio(raw); } catch (e) { erroreVisto('prima di entrare', sess.user || 'chi non è entrato', e); reply({ t: 'auth_err', m: 'Richiesta non valida' }); }
   });
 
   const suMessaggio = (raw) => {
     const t = Date.now();
-    sess.tokens = Math.min(80, sess.tokens + (t - sess.last) * 0.05);
+    sess.tokens = Math.min(80, sess.tokens + Math.max(0, t - sess.last) * 0.05);          // (mai meno di zero: se l'orologio del computer torna indietro il server restava sordo per minuti)
     sess.last = t;
-    if (sess.tokens < 1) return;
+    if (sess.tokens < 1 || sess.sbagli >= SBAGLI_DI_FILA) return;
     sess.tokens--;
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
     if (!msg || typeof msg.t !== 'string') return;
-    if (msg.t === 'eco') return reply({ t: 'eco' });   // «ci sei?»: se nessuno risponde il client sa che il server non c'è più
+    // un campo che finge di essere un valore (un oggetto con un suo `toString` o `valueOf`) fa lanciare chiunque lo converta: nessun client vero ne manda
+    if (VELENO.test(String(raw))) { if (!sess.player) reply({ t: 'auth_err', m: 'Richiesta non valida' }); return; }
+    if (msg.t === 'eco') { if (msg.z === 1 && STRINGE) sess.stretto = true; return reply({ t: 'eco' }); }   // «ci sei?»: se nessuno risponde il client sa che il server non c'è più. `z`: sa leggere il filo stretto
 
     if (sess.player && msg.t === 'scelta') {
       // «Cambia personaggio»: si esce dal mondo ma non dall'account
       world.removePlayer(sess.player); sess.player = null; db.save();
       return sendChars();
     }
-    if (sess.player) { try { world.handle(sess.player, msg); } catch (e) { console.error('Errore nel messaggio', msg.t, e); } return; }
+    if (sess.player) { try { world.handle(sess.player, msg); } catch (e) { erroreVisto(msg.t, sess.user, e); } return; }
 
     if (!sess.user) {
       const user = String(msg.user || '').trim(), pass = String(msg.pass || '');
@@ -268,7 +307,7 @@ wss.on('connection', (ws, req) => {
         if (prev.player) { world.removePlayer(prev.player); prev.player = null; db.save(); }
         prev.user = null;
         const m = 'Il tuo account è stato aperto da un altro dispositivo.';
-        prev.send({ t: 'kicked', m }); prev.ws.close(4000, m);
+        prev.send({ t: 'kicked', m }); prev.chiudi(4000, m);
       }
       online.set(key, sess);
       sess.user = acc.user;
@@ -282,7 +321,7 @@ wss.on('connection', (ws, req) => {
       case 'chars': return sendChars();
       case 'create': {
         const name = String(msg.name || '').trim();
-        if (!NAME_RE.test(name)) return reply({ t: 'auth_err', m: 'Nome: 3-16 caratteri, deve iniziare con una lettera' });
+        if (!NAME_RE.test(name) || name in Object.prototype) return reply({ t: 'auth_err', m: 'Nome: 3-16 caratteri, deve iniziare con una lettera' });          // («constructor», «toString»: nomi che ogni tabella ha già)
         const cls = String(msg.cls), kd = String(msg.kd);
         if (!Object.hasOwn(CLASSES, cls) || !Object.hasOwn(KINGDOMS, kd)) return reply({ t: 'auth_err', m: 'Classe o regno non validi' });
         if (db.charsOf(sess.user).length >= MAX_PERSONAGGI) return reply({ t: 'auth_err', m: 'Hai raggiunto il numero massimo di personaggi' });
@@ -317,7 +356,14 @@ wss.on('connection', (ws, req) => {
         const ch = db.charsOf(sess.user).find(c => c.id === (msg.id | 0));
         if (!ch) return;
         ch.ult = Date.now();
-        sess.player = world.addPlayer(sess, ch);
+        try { sess.player = world.addPlayer(sess, ch); } catch (e) {
+          // se entrare lancia a metà, nel mondo restava un fantasma col suo nome: lo si toglie, e si torna alla scelta
+          erroreVisto('play', sess.user, e);
+          for (const q of [...world.players]) if (q.ch === ch) { try { world.removePlayer(q); } catch { world.players.delete(q); world.ents.delete(q.id); } }
+          sess.player = null;
+          reply({ t: 'auth_err', m: 'Non si riesce a entrare con questo personaggio: riprova, e se continua scrivilo a chi tiene il server.' });
+          return sendChars();
+        }
         return;
       }
     }

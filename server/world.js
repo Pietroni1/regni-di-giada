@@ -205,7 +205,7 @@ export class World {
     let last = NOW();
     setInterval(() => {
       const t = NOW();
-      const dt = Math.min(0.25, (t - last) / 1000);
+      const dt = Math.min(0.25, Math.max(0, (t - last) / 1000));          // mai negativo: se l'orologio del computer torna indietro le risorse andavano sotto zero
       last = t;
       try { this.tick(dt, t); } catch (e) { console.error('Errore nel tick:', e); }
     }, 50);
@@ -1611,7 +1611,8 @@ export class World {
       case 'move': return this.onMove(p, msg);
       case 'atk': return this.onAttack(p, msg.id);
       case 'skill':
-        if (Number.isFinite(+msg.r) && msg.r !== null && !p.dead) p.r = +msg.r;   // direzione del Passo di Luce
+        if (typeof msg.s !== 'string') return;                                    // (una lista col nome dentro passava, e arrivava tale e quale ai vicini)
+        if (Number.isFinite(+msg.r) && msg.r !== null && Math.abs(+msg.r) < 1000 && !p.dead) p.r = +msg.r;   // direzione del Passo di Luce
         p.vista = Number.isFinite(+msg.v) && msg.v !== null ? +msg.v : NaN;                        // dove sta la sua visuale (la mandano i finali: server/giganti.js, scendeDa)
         return this.onSkill(p, msg.s, msg.id);
       case 'chat': return this.onChat(p, msg.m);
@@ -1671,7 +1672,7 @@ export class World {
     // dentro una Prova i muri valgono anche per il server (server/prove.js)
     if (p.inst && !this.passoLecitoProva(p, x, z)) { this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) }); return; }
     [p.x, p.z] = this.clampPos(p, x, z);
-    if (Number.isFinite(+msg.r)) p.r = +msg.r;
+    if (Number.isFinite(+msg.r) && Math.abs(+msg.r) < 1000) p.r = +msg.r;
     if (p.casting && !SKILLS[p.casting.sid].mobile && Math.hypot(p.x - p.casting.x, p.z - p.casting.z) > 0.35) this.cancelCast(p);
     if (p.mountUntil && Math.hypot(p.x - p.mountX, p.z - p.mountZ) > 0.35) { p.mountUntil = 0; this.send(p, { t: 'castend', ok: 0 }); }
     this.touch(p);
@@ -2975,7 +2976,7 @@ export class World {
       }
       case 'item': {
         const id = a[0];
-        if (!ITEMS[id]) return sys('Oggetto inesistente. Scrivi /items per la lista.');
+        if (!Object.hasOwn(ITEMS, id || '')) return sys('Oggetto inesistente. Scrivi /items per la lista.');
         const n = clamp(parseInt(a[1], 10) || 1, 1, STACK_MAX), up = clamp(parseInt(a[2], 10) || 0, 0, UPGRADE.max);
         const r = clamp(parseInt(a[3], 10) || 0, 0, 4);
         let left = 0;
@@ -3006,7 +3007,7 @@ export class World {
       }
       case 'spawn': {
         const ty = a[0];
-        if (!MOBS[ty]) return sys('Mostro inesistente. Scrivi /mobs per la lista.');
+        if (!Object.hasOwn(MOBS, ty || '')) return sys('Mostro inesistente. Scrivi /mobs per la lista.');
         // terzo parametro facoltativo: raggio della dispersione (predefinito 5), usato da tools/sim per gruppi compatti
         const n = clamp(parseInt(a[1], 10) || 1, 1, 30), rg = clamp(parseFloat(a[2]) || 5, 0.05, 30);
         for (let i = 0; i < n; i++) this.spawnMob(ty, p.x + rand(-rg, rg), p.z + rand(-rg, rg), null, true).evocato = true;

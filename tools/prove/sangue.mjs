@@ -123,15 +123,15 @@ console.log('Due ordini e le campane (Kotoba)');
     posta.length = 0; a.hp = a.maxHp; a.x = i.ox; a.z = i.oz + 1; const da = adesso, dura = mondo.m_ordini(i), m = inc('parola')[0];
     diverse &&= m.p !== m.poi && m.ordine.includes('POI');
     const [p1, p2] = [m.p, m.poi].map((k) => (m.bugia ? PAROLE[k].opposta : k));
-    const tardi = g % 2 === 1;                               // una volta sì e una no si dimentica del secondo
-    passa(dura / 1000, () => { const t = adesso - da; if (t < 5200) ubbidisce(p1, da); else if (!tardi) ubbidisce(p2, da); });
+    const tardi = g % 2 === 1;                               // una volta sì e una no sbaglia il secondo: fa proprio il contrario (restando dov'era, una volta su tre ubbidiva lo stesso, e la verifica andava a sorte)
+    passa(dura / 1000, () => { const t = adesso - da; if (t < 5200) ubbidisce(p1, da); else ubbidisce(tardi ? PAROLE[p2].opposta : p2, da); });
     const colpi = posta.filter((q) => q.t === 'fx' && q.k === 'hit' && q.sk === 'parola').length;
     if (!tardi && !colpi) puliti++;
     if (tardi && colpi) sbagli++;
   }
   verifica('due parole diverse, dette insieme', diverse);
   verifica('chi le esegue tutte e due non si fa niente', puliti === giri / 2, `${puliti} su ${giri / 2}`);
-  verifica('chi dimentica la seconda la paga (quasi sempre)', sbagli >= 4, `${sbagli} su ${giri / 2}`);
+  verifica('chi sbaglia la seconda la paga, sempre', sbagli === giri / 2, `${sbagli} su ${giri / 2}`);
   posta.length = 0; const dura = mondo.m_campane(i); passa(dura / 1000 + 0.3);
   verifica('le campane: i cerchi di corda e la mano', inc('zona').some((m) => m.f === 'salvo') && inc('zona').some((m) => m.f === 'cerchio') && inc('gesto').some((m) => m.g === 'mano'));
   i.inc.fase = 3; i.inc.m.hp = i.inc.m.maxHp * 0.07; i.inc.prossima = adesso + 1e7; posta.length = 0; passa(1);

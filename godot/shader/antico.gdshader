@@ -9,18 +9,30 @@ uniform float da_se = 1.0;          // quanto è acceso ciò che fa luce da sé 
 uniform float fermo = 0.0;          // a uno: non si apre davanti a chi gioca (i pavimenti)
 uniform float grande = 0.0;         // travi, archi, soffitti: entro questi metri dalla visuale svaniscono
 uniform float gradini = 20.0;       // in quanti toni si ferma la luce
+uniform float loto = 16.0;          // lo strato che è un quarto di disco (il loto della Cripta); i villaggi non ne hanno: -9
+uniform float fronde = -9.0;        // lo strato ritagliato (le foglie dei villaggi): lì l'alfa non è luce, dice dove c'è qualcosa
+uniform float rete = -9.0;          // un altro ritagliato: le reti da pesca
+uniform float tinge = 0.0;          // a uno la tinta del pezzo colora anche quello che fa luce (le lanterne di carta rosse)
+uniform float chiaro = 1.0;         // all'aperto (i villaggi): di giorno le materie sono più chiare di così, sennò sotto il cielo coperto le assi nere sono solo nere
+uniform float di_giorno = 1.0;      // all'aperto (i villaggi): quanto resta acceso di giorno ciò che fa luce da sé
+global uniform float notte;
 
 varying flat float strato;
 varying vec3 mondo;
 
 void vertex() {
 	strato = UV2.x;
+	if (UV2.y > 1.5) {
+		// una stoffa o una carta appesa (villaggio_antico.gd): quello che avanza da due è quanto è lontana da dove è legata. Si muove a scatti, dieci volte al secondo, come il fuoco
+		float d = UV2.y - 2.0, t = floor(TIME * 10.0) * 0.1; vec3 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		VERTEX += (vec3(0.16, 0.0, 0.10) * sin(t * 1.5 + m.x * 0.9 + m.z * 0.7 - d * 1.9) + NORMAL * 0.24 * (0.4 + sin(t * 0.9 + m.x * 0.35 + m.z * 0.5) * 0.6)) * d * min(d, 1.6) * 0.62;
+	}
 	mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	if (fermo < 0.5 && (UV2.y > 0.5 ? mi_copre_grande(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD, 9.0) : mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD))) discard;
-	if (abs(strato - 16.0) < 0.5 && distance(UV, vec2(1.0)) > 0.985) discard;          // il loto è tondo
+	if (fermo < 0.5 && (UV2.y > 0.5 && UV2.y < 1.5 ? mi_copre_grande(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD, 9.0) : mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD))) discard;
+	if (abs(strato - loto) < 0.5 && distance(UV, vec2(1.0)) > 0.985) discard;          // il loto è tondo
 	// il centro del pixel della texture: è lì che si guarda quanta luce arriva
 	vec2 t = UV * 128.0, manca = floor(t) + 0.5 - t, dx = dFdx(t), dy = dFdy(t);
 	float det = dx.x * dy.y - dx.y * dy.x;
@@ -32,8 +44,9 @@ void fragment() {
 	}
 	LIGHT_VERTEX = qui;
 	vec4 c = texture(mura, vec3(UV, strato));
-	ALBEDO = c.rgb * COLOR.rgb;
-	EMISSION = c.rgb * step(0.5, c.a) * da_se * COLOR.a;
+	if (abs(strato - fronde) < 0.5 || abs(strato - rete) < 0.5) { if (c.a < 0.5) discard; c.a = 0.0; }
+	ALBEDO = c.rgb * COLOR.rgb * mix(chiaro, 1.0, notte);
+	EMISSION = c.rgb * mix(vec3(1.0), COLOR.rgb, tinge) * step(0.5, c.a) * da_se * COLOR.a * mix(di_giorno, 1.0, notte);
 	ROUGHNESS = 1.0;
 }
 

@@ -97,3 +97,43 @@ Revisione fatta pensando a una decina di amici collegati per ore a un server che
   su qualunque account, ne ereditava i punti, il titolo e il premio del lunedì (150.000 tael e 600 d'onore al primo).
 - **Prove**: `tenuta.mjs` (35: il nome riservato, `gmDaFuori`, l'avviso; «da fuori» è l'indirizzo di rete della macchina al posto di 127.0.0.1, e senza una scheda di rete quelle tre si saltano) e
   `ingresso.mjs --solo elimina` (4, con un server vero); il resto in `economia.mjs`.
+
+## Il collaudo della tenuta (31 dicembre, sera)
+Un agente ha passato due ore a far cadere il server: 307.000 messaggi malfatti in tredici stati diversi (nessuno stato impossibile, nessun comando GM aperto a chi non lo è), entrate e uscite a
+centinaia, mezzanotti e lunedì con la gente dentro, e il carico con 10, 20, 40 e 80 bot. Gli attrezzi restano in `scratchpad/revisione/robustezza/` (`sonda.mjs` misura il server con `node --import`, senza toccarlo).
+- **Bastava un messaggio per far cadere tutto**, anche da chi non era entrato: un pezzo WebSocket più grande di `maxPayload` (8 kB), non mascherato o non UTF-8 fa emettere `error` a `ws`, e
+  senza nessuno in ascolto Node chiude il processo, senza salvare. Ora ogni collegamento ha `ws.on('error')`. **Chi aggiunge un altro posto dove si ascolta la rete ci metta il suo.**
+- **Bastava una richiesta web**: `GET /%` o `/%00` (le mandano i robot che scandagliano Internet). `decodeURIComponent` e `fs` lanciano subito: il gestore HTTP ora sta in un `try` e risponde 400.
+- Chi apre il collegamento e non entra viene chiuso dopo due minuti (`ATTESA_ACCESSO_MS`); chi manda ma non legge oltre due milioni di byte in coda (`CODA_MASSIMA`); dopo cinque sbagli di fila
+  i messaggi di quel collegamento non si guardano più. Prima 300 tentativi d'accesso in un colpo fermavano il mondo undici secondi.
+- I campi che fingono di essere valori (`{"toString": …}`, `{"valueOf": …}`) si scartano prima di arrivare ai gestori (`VELENO`): erano l'unica classe di errore trovata dal fuzz, uno stack a messaggio.
+  Gli errori nei messaggi si scrivono per intero la prima volta, poi una riga ogni due secondi (`erroreVisto`).
+- Se entrare nel mondo lancia a metà (`addPlayer`), il personaggio non resta come fantasma. Un personaggio non si può chiamare «constructor» o «toString». L'orologio del computer che torna
+  indietro non rende più sordo il server né manda le risorse sotto zero. La tecnica di `skill` deve essere una stringa, la direzione un numero sensato: prima passavano tali e quali ai vicini.
+- **Carico** (una macchina a 4 processori, divisa con altro): 10 giocatori 11% di un processore, 20 il 20%, 40 il 36% senza un giro in ritardo; il limite è fra 60 e 80 sparsi, o 40 nella stessa
+  mischia. L'82% del giro è `updateMob`, l'87% della banda è `v` (ognuno riceve dieci volte al secondo i mostri attorno, `VIEW = 105`). Il salvataggio è sincrono: 7 ms con 40 personaggi a borsa
+  piena, 16 ms con 200.
+- **Prima del processore cedeva la banda in salita di chi ospita**: 25-40 kB/s per giocatore, cioè 2,2 Mbit/s per dieci e 4,2 per venti. Risolto la stessa sera: «Il filo stretto», qui sotto.
+- **Lasciato com'è, da sapere**: mandando tanti piccoli `move` si corre dodici volte più veloci (`onMove` concede il margine a ogni messaggio e non nel tempo). Fra amici non è un guaio, e toccarlo
+  senza provarlo col client vero rischia di far tornare indietro chi combatte scorrendo. Si chiude con un conto di metri nel tempo, da provare coi gesti veri.
+- Prova: le verifiche stanno in `tools/prove/tenuta.mjs` (40).
+
+## Il filo stretto (31 dicembre)
+Dieci volte al secondo il server ridice a ognuno chi ha attorno, dove, con quanta vita: quasi sempre le stesse cifre. Adesso tutto quello che va verso un giocatore passa in **un unico flusso zlib con la memoria di quello che è già passato**
+(`server/filo.js`), e se ne mandano solo le differenze. Venti bot, misurati insieme sulla stessa macchina:
+
+| | testo, com'era | filo stretto |
+|---|---|---|
+| verso ogni giocatore | 27,4 kB/s (il più carico 47,1) | **1,0 kB/s** (1,5) |
+| in tutto | 547 kB/s, cioè 4,4 Mbit/s | 20,5 kB/s, cioè 0,16 Mbit/s |
+| processore del server | 19,8% | 21,4% |
+| memoria del server | 173 MB | 178 MB |
+
+A questi vanno aggiunte le buste dei pacchi (una ventina al secondo, meno di 1 kB/s a testa). Comprimere ogni messaggio da solo rendeva tre volte invece di venticinque: è la memoria fra un giro e l'altro che conta.
+- **Come si parlano**: il client, appena aperto il collegamento, manda `{t:'eco', z:1}` («so leggere il filo stretto»). Fino all'accesso il server risponde in testo; dopo manda solo pacchi binari. Dentro c'è un messaggio JSON per riga (`JSON.stringify` non scrive mai un a capo);
+  quello che parte nello stesso giro va in un pacco solo. Verso il server resta tutto testo: sono pochi byte.
+- **Chi non lo chiede riceve testo**: i client di prima, i bot, le prove. `FILO=largo` nell'ambiente del server lo spegne per tutti (per leggere i messaggi con uno strumento di rete), e con l'orologio a passo (`SIM_PASSO`) è spento da sé: lì i
+  messaggi devono essere già partiti quando il giro finisce.
+- **Nel client** (`rete.gd`, `_srotola`): `StreamPeerGZIP` tenuto aperto per tutto il collegamento. Un pacco può finire a metà di una riga, e uno grosso (la borsa e il mondo attorno di chi entra) può non starci in una volta: sono i due casi scritti nel codice.
+- **Chiudere dicendo perché** si fa con `sess.chiudi(codice, frase)`, non con `ws.close`: prima deve uscire quello che è ancora in macchina.
+- Prova: `tools/prove/banda.sh` (server e client vero senza schermo, mezzo minuto) o solo `node tools/prove/banda.mjs`.

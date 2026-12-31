@@ -123,6 +123,24 @@ static func materia(fermo := false) -> ShaderMaterial:
 	return _materie[k]
 
 
+## La materia dei villaggi (texture/antico/villaggio.png, tools/antico/villaggio.py): le stesse regole delle mura, trentadue materie di fuori. `fermo` per quello che sta per terra.
+static func villaggio(fermo := false) -> ShaderMaterial:
+	var k := "borgo_fermo" if fermo else "borgo"
+	if not _materie.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/antico.gdshader")
+		m.set_shader_parameter("mura", load("res://texture/antico/villaggio.png"))
+		m.set_shader_parameter("fermo", 1.0 if fermo else 0.0)
+		m.set_shader_parameter("di_giorno", 0.30)
+		m.set_shader_parameter("chiaro", 1.35)
+		m.set_shader_parameter("loto", -9.0)
+		m.set_shader_parameter("tinge", 1.0)
+		m.set_shader_parameter("fronde", float(Cantiere.FOGLIE))
+		m.set_shader_parameter("rete", float(Cantiere.RETE))
+		_materie[k] = m
+	return _materie[k]
+
+
 static func acqua() -> ShaderMaterial:
 	if not _materie.has("acqua"):
 		var m := ShaderMaterial.new()

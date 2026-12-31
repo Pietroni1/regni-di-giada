@@ -396,9 +396,10 @@ async function provaDifensore() {
   verifica(rr === 'ok' && suT >= 1 && suD === 0, `Radici della Montagna: l'élite passa al difensore (${suT} colpi su di lui, ${suD} sul mietitore)`);
   await T.tp(el.x, el.z + 1.5); await T.cmd('/uccidi');
   // minaccia senza provocazione: il mietitore apre, il difensore colpisce per qualche secondo
-  await D.cmd('/spawn tigre_smeraldo 1 0.5');
+  // (un'élite che regga fino alla misura: la Tigre di Smeraldo, 5.400 punti vita, a volte cadeva prima, e la verifica falliva senza che ci fosse niente di rotto)
+  await D.cmd('/spawn martellatore_bronzo 1 0.5');
   await attesa(300);
-  const el2 = D.vicino(e => e.k === 'm' && e.ty === 'tigre_smeraldo' && e.hp > 0);
+  const el2 = D.vicino(e => e.k === 'm' && e.ty === 'martellatore_bronzo' && e.hp > 0);
   for (let i = 0; i < 4; i++) { D.manda({ t: 'atk', id: el2.id }); await attesa(300); }
   await D.finche(() => D.colpi(0, x => x.s === el2.id && x.d === D.id).length, 4000);
   await T.tp(el2.x - 1.5, el2.z);

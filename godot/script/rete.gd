@@ -23,6 +23,8 @@ var _risponde := false          # questo server conosce la domanda (i più vecch
 var _prima := 0
 var _aperta := false
 var _gestori: Dictionary = {}   # t → Array[Callable]
+var _filo: StreamPeerGZIP = null        # il filo stretto (server/filo.js): un flusso solo per tutto il collegamento, un messaggio per riga
+var _avanzo := PackedByteArray()        # la riga arrivata a metà
 
 
 ## Nel browser: l'indirizzo da cui è stata aperta la pagina (il server del gioco è lo stesso che la serve).
@@ -70,6 +72,8 @@ func connetti(indirizzo: String) -> void:
 	muto = 0.0
 	_chiesto = false
 	_risponde = false
+	_filo = null
+	_avanzo = PackedByteArray()
 	ws = WebSocketPeer.new()
 	# con il buffer predefinito (64 KB) si legge al massimo quel tanto a fotogramma: a pochi fotogrammi al secondo, in una
 	# zona affollata (boss, branchi, effetti) i messaggi restavano in coda per minuti
@@ -118,7 +122,7 @@ func _process(dt: float) -> void:
 	if stato == WebSocketPeer.STATE_OPEN:
 		if not _aperta:
 			_aperta = true
-			manda({"t": "eco"})
+			manda({"t": "eco", "z": 1})          # `z`: sappiamo leggere il filo stretto; un server di prima non lo guarda e continua col testo
 			aperta.emit()
 		if ws != null and ws.get_available_packet_count() > 0:
 			muto = 0.0
@@ -129,23 +133,59 @@ func _process(dt: float) -> void:
 				return
 		var questo := ws             # un messaggio può far chiudere il collegamento (o aprirne un altro) a metà della fila
 		while ws == questo and questo.get_available_packet_count() > 0:
-			var m = JSON.parse_string(questo.get_packet().get_string_from_utf8())
-			if m is Dictionary and m.has("t"):
-				if m.t == "eco":
-					_risponde = true
-					continue
-				if CON_TASTI.has(m.t):
-					_scrivi_tasti(m)
-				messaggio.emit(m)
-				for f: Callable in _gestori.get(m.t, []):
-					if f.is_valid():
-						f.call(m)
+			var pacco := questo.get_packet()
+			if questo.was_string_packet():
+				_arriva(pacco.get_string_from_utf8())
+				continue
+			for riga in _srotola(pacco):
+				if ws != questo:
+					break
+				_arriva(riga)
 	elif stato == WebSocketPeer.STATE_CLOSED:
 		# il perché sta nella chiusura stessa: i messaggi arrivati insieme a lei si perdono (la coda si svuota)
 		motivo = ws.get_close_reason() if ws.get_close_code() == 4000 else ""
 		ws = null
 		_aperta = false
 		chiusa.emit()
+
+
+func _arriva(testo: String) -> void:
+	var m = JSON.parse_string(testo)
+	if not (m is Dictionary and m.has("t")):
+		return
+	if m.t == "eco":
+		_risponde = true
+		return
+	if CON_TASTI.has(m.t):
+		_scrivi_tasti(m)
+	messaggio.emit(m)
+	for f: Callable in _gestori.get(m.t, []):
+		if f.is_valid():
+			f.call(m)
+
+
+## Un pacco del filo stretto: dentro ci sono una o più righe intere, a volte l'ultima a metà (il resto è nel pacco dopo).
+func _srotola(pacco: PackedByteArray) -> PackedStringArray:
+	if _filo == null:
+		_filo = StreamPeerGZIP.new()
+		_filo.start_decompression(true, 1 << 20)
+	var da := 0
+	while da < pacco.size():                                     # un pacco grosso (chi entra riceve la borsa e tutto il mondo attorno) può non starci in una volta
+		var fatto: Array = _filo.put_partial_data(pacco.slice(da))
+		var pronti := _filo.get_available_bytes()
+		if pronti > 0:
+			_avanzo.append_array(_filo.get_data(pronti)[1])
+		if int(fatto[0]) != OK or (int(fatto[1]) == 0 and pronti == 0):
+			push_warning("Il filo stretto si è rotto: si chiude il collegamento")
+			ws.close()
+			return PackedStringArray()
+		da += int(fatto[1])
+	var fine := _avanzo.rfind(10)
+	if fine < 0:
+		return PackedStringArray()
+	var righe := _avanzo.slice(0, fine).get_string_from_utf8().split("\n")
+	_avanzo = _avanzo.slice(fine + 1)
+	return righe
 
 
 func _nel_silenzio(passato: float) -> void:
