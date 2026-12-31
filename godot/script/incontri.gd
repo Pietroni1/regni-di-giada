@@ -76,7 +76,26 @@ func _cosa(id: String, subito := false) -> Cosa:
 	add_child(c)
 	c.metti()
 	_cose[id] = c
+	gioco._su_specie({"l": _chi_viene(c.D)})
 	return c
+
+
+## Chi si incontrerà qui: le specie che il gioco non ha ancora visto si preparano adesso, mentre ci si avvicina. I due che stanno solo negli incontri il server non li nomina arrivando nella mappa, e la
+## prima volta di una specie ferma il gioco per un istante: proprio mentre lui sbuca alle spalle (gioco.gd, `prepara_una`).
+static func _chi_viene(d: Dictionary) -> Array:
+	var chi := []
+	for k: String in ["chi", "preda", "tira", "sveglia"]:
+		if d.has(k):
+			chi.append(String(d[k]))
+	if d.has("guardie"):
+		chi.append(String(d.guardie[0]))
+	for o: Array in d.get("ondate", []):
+		for q: Array in o:
+			chi.append(String(q[0]))
+	for o: Dictionary in d.get("soste", []) + d.get("giri", []):
+		for q: Array in o.mob:
+			chi.append(String(q[0]))
+	return chi
 
 
 func tocca() -> bool:
@@ -420,8 +439,8 @@ class Fila:
 			_giro = move_toward(_giro, voglio, dt * 3.0)
 			_mosso = true
 			_gira(_vero, _giro)
-		if _passo < 1.5:                 # un passo ogni volta che ci si volta un paio di secondi; mai addosso
-			_passo = minf(1.5, _passo + dt * 0.55)
+		if _passo < float(D.esce):       # un passo, voltandosi un paio di secondi; mai addosso
+			_passo = minf(float(D.esce), _passo + dt * 0.55)
 			_mosso = true
 			var casa := _uno(_vero)
 			var v := Vector3(gioco.me.x - casa.x, 0, gioco.me.z - casa.z)

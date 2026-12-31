@@ -97,7 +97,11 @@ console.log('Uno di troppo');
   verifica('toccarne uno sbagliato sveglia lui e i vicini, mai quello vero', lontano && su && su.su.includes(sbagliato) && !su.su.includes(vero) && vivi(I).length === su.su.length && su.su.length >= 2, `${su.su} con ${vero} vero`);
   tocca(p, 'fila', vero); const fermo = !I.trovato; for (const m of vivi(I)) muore(m, p); passa(300); const nuovo = p.dice('fila').at(-1);
   verifica('finché sono in piedi non si tocca altro; poi la fila si rimescola', fermo && nuovo.nuova === 1 && nuovo.vero !== vero && I.vero === nuovo.vero);
-  mette(p, postoFila(D, I.vero)); tocca(p, 'fila', I.vero); passa(6000);
+  const altro = (I.vero + 2) % D.quanti, da = (i, m) => { const q = postoFila(D, i); return { x: q.x + Math.sin(D.giro) * m, z: q.z + Math.cos(D.giro) * m }; };          // di fronte alla statua, a tanti metri
+  mette(p, da(altro, 5.7)); tocca(p, 'fila', altro); const calmo = !I.sveglie;
+  mette(p, da(I.vero, 5.7)); tocca(p, 'fila', I.vero);
+  verifica('quello vero esce dalla fila di un passo, e si tocca da dove è arrivato; gli altri no', calmo && !!I.trovato);
+  passa(6000);
   verifica('trovato quello vero la missione è fatta', !p.ap('fila') && p.dice('trovato').length === 1 && p.dice('fine').at(-1).ok === 1);
   via(p);
 }
