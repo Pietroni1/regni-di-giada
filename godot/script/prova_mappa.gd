@@ -10,7 +10,7 @@ extends Node3D
 ##         [--aria=sangue|gelo|aurora…]      il cielo e l'aria di un'altra zona (Tenebra.TAVOLOZZE): «sangue» sono i tre Regni
 ##         [--antico=0|1|2]                  lo stile: 1 l'antico in cui si gioca (se non si dice niente), 0 com'era prima, 2 come nel 1997
 ## Esce una foto per vista e ora nella cartella del banco.
-## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista
+## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
 ##         [--cofani=x:z:gradi]              i tre cofani di Yun, a metà settimana (coi segni di --chi)
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
 
@@ -77,6 +77,7 @@ func _giro() -> void:
 	_finto.cam.current = true
 	_finto.me = Entita.new()
 	add_child(_finto.me)
+	_finto.me.set_process(false)               # sennò scivola verso (0, 0), e l'aria diventa quella dell'altopiano
 	_finto.mondo = Node3D.new()
 	add_child(_finto.mondo)
 	_finto.cielo = Cielo.new()
@@ -101,7 +102,7 @@ func _giro() -> void:
 		ten._conta = INF                       # e resta quella
 	else:
 		_finto.regni = regni
-	_finto.mondo.visible = false
+	_finto.mondo.visible = regni               # nei regni ci stanno i banchi di nebbia bassa della notte
 	var viste: Array = []
 	if _arg.has("giro"):
 		var c := String(_arg.giro).split_floats(":")
@@ -149,9 +150,47 @@ func _giro() -> void:
 			if _arg.has("stat"):
 				print("STAT %s_%s: %d disegni, %d triangoli, %d MB di video, %d luci" % [v[0], ora, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 						int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0), get_tree().get_nodes_in_group("luci_notte").size()])
+				if String(_arg.stat) == "2":
+					_pesi()
 			for q in via:
 				q.visible = true
 	get_tree().quit()
+
+
+## Che cosa pesa in quello che si vede adesso: triangoli a dettaglio pieno e senza le ombre (il totale vero, coi livelli di dettaglio e le ombre, è quello di STAT), messi insieme per forma.
+func _pesi() -> void:
+	var occhio := _finto.cam.global_position
+	var piani := _finto.cam.get_frustum()
+	var conto := {}
+	for n: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var m: Mesh = null
+		var quante := 1
+		if n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null:
+			var mm := (n as MultiMeshInstance3D).multimesh
+			m = mm.mesh
+			quante = mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
+		elif n is MeshInstance3D:
+			m = (n as MeshInstance3D).mesh
+		if m == null or not n.is_visible_in_tree():
+			continue
+		var scatola := n.global_transform * n.get_aabb()
+		if n.visibility_range_end > 0.0 and scatola.get_center().distance_to(occhio) > n.visibility_range_end:
+			continue
+		if piani.any(func(piano: Plane) -> bool: return piano.distance_to(scatola.get_support(-piano.normal)) > 0.0):          # tutta fuori da un piano dell'inquadratura
+			continue
+		var facce := 0
+		for i in range(m.get_surface_count()):
+			var pezzi := m.surface_get_arrays(i)
+			facce += (pezzi[Mesh.ARRAY_VERTEX].size() if pezzi[Mesh.ARRAY_INDEX] == null else pezzi[Mesh.ARRAY_INDEX].size()) / 3
+		var nome := m.resource_name if m.resource_name != "" else "%s di %s" % [n.name.rstrip("0123456789").replace("@", ""), n.get_parent().name.rstrip("0123456789").replace("@", "")]
+		var c: Array = conto.get_or_add(nome, [0, 0, 0])
+		c[0] += facce * quante
+		c[1] += 1
+		c[2] += quante
+	var nomi := conto.keys()
+	nomi.sort_custom(func(x: String, y: String) -> bool: return conto[x][0] > conto[y][0])
+	for nome: String in nomi.slice(0, 14):
+		print("PESA %8d  %4d nodi %5d pezzi  %s" % [conto[nome][0], conto[nome][1], conto[nome][2], nome])
 
 
 func _personaggio(p: PackedStringArray, centro: Vector2) -> void:

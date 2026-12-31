@@ -1015,27 +1015,46 @@ static func togli_trucco(p: Personaggio) -> void:
 
 
 # ------------------------------------------------------------------ funghi, fiori, lucciole, acqua
+static var _funghi: ArrayMesh
+
+
+## Cinque funghi da un piede solo, storti, col cappello a punta: il gambo d'osso, le lamelle di sotto accese, il cappello scuro coi puntini. L'alfa dei vertici dice che cosa è
+## (0,96 il gambo, 0,975 il sotto, 1 il cappello: tenebra_fungo.gdshader).
 static func _mesh_funghi() -> ArrayMesh:
+	if _funghi != null:
+		return _funghi
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# tre funghi di taglie diverse: gambo e cappello largo e basso
-	for f in [[0.0, 0.0, 1.0], [0.22, 0.1, 0.62], [-0.14, 0.2, 0.45]]:
-		var k := float(f[2])
-		var gambo := CylinderMesh.new()
-		gambo.radial_segments = 6
-		gambo.rings = 1
-		gambo.top_radius = 0.03 * k
-		gambo.bottom_radius = 0.045 * k
-		gambo.height = 0.3 * k
-		st.append_from(gambo, 0, Transform3D(Basis(), Vector3(float(f[0]), 0.15 * k, float(f[1]))))
-		var cap := SphereMesh.new()
-		cap.radius = 0.17 * k
-		cap.height = 0.12 * k
-		cap.is_hemisphere = true
-		cap.radial_segments = 10
-		cap.rings = 4
-		st.append_from(cap, 0, Transform3D(Basis(), Vector3(float(f[0]), 0.29 * k, float(f[1]))))
-	return st.commit()
+	const LATI := 7
+	for f: Array in [[0.0, 0.0, 1.0, 0.10, 0.4], [0.21, 0.09, 0.66, 0.26, 1.2], [-0.15, 0.19, 0.50, 0.30, 3.0], [-0.17, -0.12, 0.74, 0.20, 4.2], [0.10, -0.20, 0.36, 0.34, 5.5]]:
+		var k: float = f[2]
+		var alto := 0.34 * k
+		var via := Vector3(cos(f[4]), 0, sin(f[4])) * (f[3] as float) * alto       # il gambo si piega in fuori
+		var piede := Vector3(f[0], -0.03, f[1]) * 0.75
+		var testa := piede + Vector3(0, alto, 0) + via
+		var dritto := (Vector3.UP + via / alto * 0.8).normalized()
+		var x := dritto.cross(Vector3.BACK).normalized()
+		var z := x.cross(dritto)
+		# [centro, raggio, gruppo di lisciatura, che cosa è]
+		var giri := [[piede, 0.050 * k, 0, 0.96], [piede.lerp(testa, 0.55) + via * 0.10, 0.030 * k, 0, 0.96], [testa, 0.034 * k, 0, 0.96],
+				[testa - dritto * 0.030 * k, 0.185 * k, 1, 0.975],
+				[testa + dritto * 0.004 * k, 0.190 * k, 2, 1.0], [testa + dritto * 0.060 * k, 0.125 * k, 2, 1.0], [testa + dritto * 0.120 * k, 0.040 * k, 2, 1.0], [testa + dritto * 0.150 * k, 0.0, 2, 1.0]]
+		for g in range(giri.size() - 1):
+			var sotto: Array = giri[g]
+			var sopra: Array = giri[g + 1]
+			st.set_smooth_group(sopra[2])
+			for i in range(LATI):
+				var v := []
+				for q: Array in [[sotto, i], [sopra, i], [sopra, i + 1], [sotto, i + 1]]:
+					var a := TAU * float((q[1] as int) % LATI) / LATI
+					v.append((q[0][0] as Vector3) + (x * cos(a) + z * sin(a)) * (q[0][1] as float))
+				for j: int in ([0, 1, 2] if (sopra[1] as float) == 0.0 else [0, 1, 2, 0, 2, 3]):
+					st.set_color(Color(1, 1, 1, sopra[3]))
+					st.add_vertex(v[j])
+	st.index()
+	st.generate_normals()
+	_funghi = st.commit()
+	return _funghi
 
 
 static func mesh_cespo() -> ArrayMesh:
@@ -1137,14 +1156,13 @@ static func materia_fiori() -> ShaderMaterial:
 	return _mat_fiori
 
 
-## Funghi luminosi ai piedi di un albero su tre e cespi fioriti accanto ai cespugli (tronchi e cespugli sono già
-## ostacoli o non intralciano): turchesi e viola, come lanterne basse lungo il bosco.
+## Funghi ai piedi di un albero su tre e gigli accanto ai cespugli (tronchi e cespugli sono già ostacoli o non intralciano): luci basse e rade lungo il bosco.
 func _semina_funghi() -> void:
 	var veg: Dictionary = Dati.gioco.get("vegetazione", {})
 	var funghi: Array = []
 	var cespi: Array = []
-	var luci: Array[Color] = [Color(0.2, 1.0, 0.85), Color(0.35, 0.6, 1.0), Color(0.75, 0.4, 1.0)]
-	var fiori: Array[Color] = [Color(0.6, 0.35, 1.0), Color(1.0, 0.4, 0.75), Color(0.45, 0.5, 1.0)]
+	var luci: Array[Color] = [Color(0.24, 0.78, 0.52), Color(0.52, 0.78, 0.26), Color(0.92, 0.52, 0.16)]
+	var fiori: Array[Color] = [Color(0.72, 0.62, 0.46), Color(0.66, 0.24, 0.09), Color(0.44, 0.30, 0.50)]
 	var n := 0
 	for specie in veg:
 		if String(specie) == "roccia":
@@ -1165,25 +1183,8 @@ func _semina_funghi() -> void:
 				var k2 := 0.9 + 1.1 * fposmod(float(n) * 0.618, 1.0)
 				var cl: Color = luci[n % 3]
 				funghi.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * k2), Vector3(x2, Dati.altezza(x2, z2) - 0.02, z2)), Color(cl.r, cl.g, cl.b, 1.0)])
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shader/tenebra_fungo.gdshader")
-	for coppia in [[_mesh_funghi(), funghi, mat], [mesh_fiori(), cespi, materia_fiori()]]:
-		var voci: Array = coppia[1]
-		if voci.is_empty():
-			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = coppia[0]
-		mm.instance_count = voci.size()
-		for i in range(voci.size()):
-			mm.set_instance_transform(i, voci[i][0])
-			mm.set_instance_color(i, voci[i][1])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = coppia[2]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_cristalli.add_child(mi)
+	Mondo.sciame(_cristalli, _mesh_funghi(), _mat_luce("fungo"), funghi, false, 70.0)
+	Mondo.sciame(_cristalli, mesh_fiori(), materia_fiori(), cespi, false, 80.0)
 
 
 ## Dentro una Prova: grappoli di funghi luminosi lungo i muri delle stanze, nel colore dell'ala (turchesi nelle sale
@@ -1307,21 +1308,21 @@ func _crea_lucciole() -> void:
 ## Che cosa si accende di notte in ogni mappa: funghi ai piedi di un fusto ogni `ogni`, cespi fioriti accanto ai
 ## cespugli, cristalli accanto a una roccia ogni `rocce`; `chioma`: tinta, forza e luce propria delle foglie di notte.
 const LUCI_MAPPE := {
-	"selva": {"funghi": [Color(0.3, 1.0, 0.6), Color(0.2, 0.95, 0.85), Color(0.55, 1.0, 0.35)], "ogni": 6,
-		"fiori": [Color(0.45, 1.0, 0.7), Color(0.4, 0.8, 1.0)], "cristalli": [Color(0.25, 1.0, 0.6), Color(0.3, 0.9, 1.0)], "rocce": 2,
+	"selva": {"funghi": [Color(0.34, 0.80, 0.30), Color(0.24, 0.76, 0.52), Color(0.60, 0.78, 0.22)], "ogni": 6,
+		"fiori": [Color(0.60, 0.68, 0.28), Color(0.72, 0.64, 0.46)], "cristalli": [Color(0.46, 0.84, 0.16)], "rocce": 2,
 		"chioma": [Color(0.4, 0.95, 0.85), 0.5, 0.04]},
-	"distesa": {"funghi": [Color(1.0, 0.4, 0.3), Color(1.0, 0.3, 0.7)], "ogni": 2,
-		"fiori": [Color(1.0, 0.35, 0.3), Color(1.0, 0.55, 0.2), Color(0.9, 0.3, 0.8)],
-		"cristalli": [Color(1.0, 0.2, 0.25), Color(0.85, 0.25, 1.0), Color(1.0, 0.45, 0.15)], "rocce": 2,
+	"distesa": {"funghi": [Color(0.95, 0.36, 0.10), Color(0.85, 0.20, 0.08)], "ogni": 2,
+		"fiori": [Color(0.84, 0.24, 0.07), Color(0.88, 0.44, 0.11), Color(0.58, 0.09, 0.08)],
+		"cristalli": [Color(1.0, 0.34, 0.06), Color(0.92, 0.14, 0.05)], "rocce": 2,
 		"chioma": [Color(1.0, 0.45, 0.6), 0.55, 0.08]},
-	"lago": {"funghi": [Color(1.0, 0.6, 0.85), Color(0.5, 0.9, 1.0)], "ogni": 4, "ciuffi": 2,
-		"fiori": [Color(1.0, 0.55, 0.8), Color(0.55, 0.9, 1.0), Color(1.0, 0.85, 0.5)], "cristalli": [Color(0.5, 0.9, 1.0), Color(0.8, 0.7, 1.0)], "rocce": 2,
+	"lago": {"funghi": [Color(0.42, 0.74, 0.78), Color(0.76, 0.68, 0.50)], "ogni": 4, "ciuffi": 2,
+		"fiori": [Color(0.74, 0.50, 0.48), Color(0.68, 0.70, 0.64), Color(0.78, 0.62, 0.32)], "cristalli": [Color(0.38, 0.74, 0.84)], "rocce": 2,
 		"chioma": [Color(1.0, 0.7, 0.95), 0.45, 0.12], "verdi": [Color(0.42, 0.86, 0.96), 0.5, 0.05]},          # verdi: pini e cespugli (col rosa dei ciliegi erano grigi)
-	"vestigia": {"funghi": [Color(0.7, 0.5, 1.0), Color(0.5, 0.6, 1.0)], "ogni": 3, "ciuffi": 4,
-		"fiori": [Color(1.0, 0.10, 0.14), Color(0.95, 0.08, 0.20), Color(1.0, 0.16, 0.12), Color(0.86, 0.78, 1.0)], "cristalli": [Color(0.7, 0.45, 1.0), Color(0.55, 0.6, 1.0)], "rocce": 3,
+	"vestigia": {"funghi": [Color(0.54, 0.42, 0.84), Color(0.42, 0.48, 0.80)], "ogni": 3, "ciuffi": 4,
+		"fiori": [Color(0.90, 0.09, 0.10), Color(0.82, 0.07, 0.12), Color(0.90, 0.14, 0.09), Color(0.74, 0.68, 0.66)], "cristalli": [Color(0.52, 0.40, 0.86)], "rocce": 3,
 		"chioma": [Color(0.55, 0.5, 0.75), 0.5, 0.03]},
-	"arena": {"funghi": [Color(1.0, 0.45, 0.58), Color(0.80, 0.50, 1.0)], "ogni": 4, "ciuffi": 3,
-		"fiori": [Color(1.0, 0.30, 0.42), Color(1.0, 0.55, 0.70)], "cristalli": [Color(1.0, 0.34, 0.50)], "rocce": 5,
+	"arena": {"funghi": [Color(0.90, 0.20, 0.14), Color(0.80, 0.36, 0.14)], "ogni": 4, "ciuffi": 3,
+		"fiori": [Color(0.86, 0.12, 0.12), Color(0.78, 0.32, 0.26)], "cristalli": [Color(0.95, 0.12, 0.08)], "rocce": 5,
 		"chioma": [Color(1.0, 0.58, 0.78), 0.45, 0.09], "verdi": [Color(0.55, 0.62, 1.0), 0.5, 0.04]},
 }
 static var _mat_luci: Dictionary = {}
@@ -1335,34 +1336,15 @@ static func _mat_luce(quale: String) -> ShaderMaterial:
 	return _mat_luci[quale]
 
 
-static func _spargi_luci(radice: Node3D, mesh: Mesh, voci: Array, mat: Material) -> void:
-	if voci.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = mesh
-	mm.instance_count = voci.size()
-	for i in range(voci.size()):
-		mm.set_instance_transform(i, voci[i][0])
-		mm.set_instance_color(i, voci[i][1])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	radice.add_child(mi)
-
-
 ## Chiamata da terra_lontana.gd dopo aver piantato la vegetazione (`veg`: specie → [[x, y, z, …], …]).
-## Funghi, fiori e cristalli stanno accanto a fusti, cespugli e rocce (già ostacoli o che non intralciano), divisi in
-## quattro spicchi attorno al centro della mappa così quelli alle spalle si scartano.
-static func luci_mappa(radice: Node3D, id: String, veg: Dictionary, centro: Vector2) -> void:
+## Funghi, gigli e schegge stanno accanto a fusti, cespugli e rocce (già ostacoli o che non intralciano).
+static func luci_mappa(radice: Node3D, id: String, veg: Dictionary, _centro: Vector2) -> void:
 	var t: Dictionary = LUCI_MAPPE.get(id, {})
 	if t.is_empty():
 		return
-	var funghi: Array = [[], [], [], []]
-	var cespi: Array = [[], [], [], []]
-	var cristalli: Array = [[], [], [], []]
+	var funghi: Array = []
+	var cespi: Array = []
+	var cristalli: Array = []
 	var acqua := float((Dati.gioco.MAPPE[id].terreno as Dictionary).get("acqua", -1000.0)) + 0.12
 	var n := 0
 	for specie in veg:
@@ -1372,13 +1354,12 @@ static func luci_mappa(radice: Node3D, id: String, veg: Dictionary, centro: Vect
 			var chi := fposmod(float(n) * 0.618, 1.0)
 			var px := float(e[0])
 			var pz := float(e[2])
-			var spicchio := (1 if px > centro.x else 0) + (2 if pz > centro.y else 0)
 			if String(specie) == "roccia":
 				if n % int(t.rocce) == 0:
 					var x := px + cos(ang) * 1.3
 					var z := pz + sin(ang) * 1.3
 					var cc: Color = t.cristalli[n % (t.cristalli as Array).size()]
-					cristalli[spicchio].append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.6 + 1.0 * chi)), Vector3(x, Mappe.altezza(x, z) - 0.15, z)), cc])
+					cristalli.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.6 + 1.0 * chi)), Vector3(x, Mappe.altezza(x, z) - 0.15, z)), cc])
 			elif String(specie) == "cespuglio":
 				# i ciuffi di gigli attorno al cespuglio, fuori dalle sue foglie (a un metro dal centro ci stavano dentro)
 				for k in range(int(t.get("ciuffi", 1))):
@@ -1390,37 +1371,64 @@ static func luci_mappa(radice: Node3D, id: String, veg: Dictionary, centro: Vect
 					if y2 < acqua:
 						continue
 					var cf: Color = t.fiori[(n + k) % (t.fiori as Array).size()]
-					cespi[spicchio].append([Transform3D(Basis(Vector3.UP, a2).scaled(Vector3.ONE * (0.95 + 0.55 * fposmod(chi + k * 0.618, 1.0))), Vector3(x2, y2 - 0.03, z2)), Color(cf.r, cf.g, cf.b, 0.0)])
+					cespi.append([Transform3D(Basis(Vector3.UP, a2).scaled(Vector3.ONE * (0.95 + 0.55 * fposmod(chi + k * 0.618, 1.0))), Vector3(x2, y2 - 0.03, z2)), Color(cf.r, cf.g, cf.b, 0.0)])
 			elif n % int(t.ogni) == 0:
 				var x3 := px + cos(ang) * 0.8
 				var z3 := pz + sin(ang) * 0.8
 				var cl: Color = t.funghi[n % (t.funghi as Array).size()]
-				funghi[spicchio].append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.9 + 1.2 * chi)), Vector3(x3, Mappe.altezza(x3, z3) - 0.02, z3)), Color(cl.r, cl.g, cl.b, 1.0)])
-	for k in range(4):
-		_spargi_luci(radice, _mesh_funghi(), funghi[k], _mat_luce("fungo"))
-		_spargi_luci(radice, mesh_fiori(), cespi[k], materia_fiori())
-		_spargi_luci(radice, _mesh_cristallo(), cristalli[k], _mat_luce("cristallo"))
+				funghi.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * (0.9 + 1.2 * chi)), Vector3(x3, Mappe.altezza(x3, z3) - 0.02, z3)), Color(cl.r, cl.g, cl.b, 1.0)])
+	Mondo.sciame(radice, _mesh_funghi(), _mat_luce("fungo"), funghi, false, 70.0)
+	Mondo.sciame(radice, mesh_fiori(), materia_fiori(), cespi, false, 80.0)
+	Mondo.sciame(radice, _mesh_schegge(), _mat_luce("cristallo"), cristalli, false, 150.0)
 
 
-# ------------------------------------------------------------------ cristalli
-static func _mesh_cristallo() -> ArrayMesh:
+# ------------------------------------------------------------------ schegge
+static var _schegge: ArrayMesh
+
+
+## Quello che resta dove è caduto un pezzo d'obelisco: schegge di pietra nera sfaldata, a facce piatte, con la punta spezzata di sbieco, e i calcinacci attorno. Nella crepa cova ancora la
+## voce che c'era dentro (tenebra_cristallo.gdshader). UV: x gira attorno, una unità per faccia; y i metri da terra.
+static func _mesh_schegge() -> ArrayMesh:
+	if _schegge != null:
+		return _schegge
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# un grappolo: una punta grande e quattro più piccole inclinate attorno
-	var punte := [[0.0, 0.0, 1.0, 0.0, 0.0], [0.34, 0.1, 0.62, 0.42, 0.4], [-0.3, 0.22, 0.5, -0.5, 1.9], [0.08, -0.36, 0.56, 0.38, 3.6], [-0.22, -0.2, 0.36, -0.6, 5.0]]
-	for p in punte:
-		var c := CylinderMesh.new()
-		c.radial_segments = 6
-		c.rings = 1
-		c.top_radius = 0.03
-		c.bottom_radius = 0.26
-		c.height = 2.6
-		var b := Basis(Vector3(cos(float(p[4])), 0, sin(float(p[4]))), float(p[3])).scaled(Vector3.ONE * float(p[2]))
-		st.append_from(c, 0, Transform3D(b, Vector3(float(p[0]), 0, float(p[1])) + b * Vector3(0, 1.1, 0)))
-	return st.commit()
+	st.set_smooth_group(-1)
+	const LATI := 5
+	var n := 0
+	# [x, z, altezza, mezza larghezza, quanto pende, verso dove]
+	for f: Array in [[0.0, 0.0, 2.35, 0.36, 0.16, 0.6], [0.42, 0.16, 1.25, 0.24, 0.46, 0.35], [-0.34, 0.26, 0.92, 0.22, 0.60, 2.5], [0.08, -0.44, 0.70, 0.20, 0.52, 4.6],
+			[-0.66, -0.30, 0.26, 0.17, 0.9, 3.6], [0.80, -0.26, 0.20, 0.15, 1.0, 5.9], [0.36, 0.72, 0.18, 0.13, 0.9, 1.2]]:
+		n += 1
+		var alto: float = f[2]
+		var largo: float = f[3]
+		var via := Vector3(cos(f[5]), 0, sin(f[5])) * (f[4] as float)
+		var giri := []
+		for g: Vector2 in [Vector2(0.0, 1.05), Vector2(0.16, 1.14), Vector2(0.52, 0.86), Vector2(0.84, 0.52)]:
+			var giro := []
+			for i in range(LATI):
+				var a := TAU * i / LATI + 0.35 * sin(i * 2.7 + n)
+				var r := largo * g.y * (1.0 + 0.16 * sin(i * 5.1 + n * 3.0 + g.x * 9.0))
+				var y := g.x * alto
+				if g.x > 0.8:
+					y += largo * 0.75 * cos(a - n * 1.7)                     # dove si è spezzata, il taglio è di sbieco
+				giro.append(Vector3(f[0], -0.12, f[1]) + Vector3(cos(a) * r, y, sin(a) * r * 0.70) + via * alto * g.x * (0.6 + 0.4 * g.x))
+			giri.append(giro)
+		var punta := Vector3(f[0], -0.12 + alto, f[1]) + via * alto * 0.95 + Vector3(cos(n * 1.7), 0.35, sin(n * 1.7) * 0.7) * largo * 0.22
+		for g in range(giri.size()):
+			for i in range(LATI):
+				var i2 := (i + 1) % LATI
+				var quattro := [giri[g][i], giri[g + 1][i], giri[g + 1][i2], giri[g][i2]] if g < giri.size() - 1 else [giri[g][i], punta, giri[g][i2]]
+				var lungo := [float(i), float(i), i + 1.0, i + 1.0] if g < giri.size() - 1 else [float(i), i + 0.5, i + 1.0]
+				for j: int in ([0, 1, 2, 0, 2, 3] if g < giri.size() - 1 else [0, 1, 2]):
+					st.set_uv(Vector2(lungo[j] + n * 0.37, (quattro[j] as Vector3).y))
+					st.add_vertex(quattro[j])
+	st.generate_normals()
+	_schegge = st.commit()
+	return _schegge
 
 
-## Un grappolo di cristalli accanto a una roccia su due del mondo aperto: azzurri sull'Altopiano, rossi e viola altrove.
+## Un gruppo di schegge accanto a una roccia su tre del mondo aperto. La brace ha il colore di chi abita lì vicino, fredda sull'Altopiano; le più grandi di notte fanno luce.
 func _semina_cristalli() -> void:
 	_cristalli = Node3D.new()
 	_cristalli.name = "Cristalli"
@@ -1428,50 +1436,26 @@ func _semina_cristalli() -> void:
 	var rocce: Array = Dati.gioco.get("vegetazione", {}).get("roccia", [])
 	var voci: Array = []
 	var centro: Dictionary = Dati.costanti.CENTER
-	for i in range(rocce.size()):
-		if i % 3 != 0:
-			continue
+	const BRACI := {"fenice": Color(1.0, 0.36, 0.07), "tigre": Color(0.95, 0.17, 0.06), "drago": Color(0.20, 0.82, 0.50)}
+	for i in range(0, rocce.size(), 3):
 		var e: Array = rocce[i]
 		var ang := float(i) * 2.399
 		var x := float(e[0]) + cos(ang) * 1.3
 		var z := float(e[2]) + sin(ang) * 1.3
-		var freddo := Vector2(x - float(centro.x), z - float(centro.z)).length() < 110.0
-		var caldi: Array[Color] = [Color(1.0, 0.16, 0.2), Color(0.62, 0.25, 1.0), Color(1.0, 0.3, 0.75)]
-		var col: Color = Color(0.2, 0.75, 1.0) if freddo else caldi[(i / 2) % 3]
+		var col := Color(0.30, 0.62, 0.95)
+		if Vector2(x - float(centro.x), z - float(centro.z)).length() > 110.0:
+			var vicino := INF
+			for kid: String in BRACI:
+				var v: Dictionary = Dati.gioco.villaggi[kid]
+				var d := Vector2(x - float(v.x), z - float(v.z)).length()
+				if d < vicino:
+					vicino = d
+					col = BRACI[kid]
 		var s := 0.7 + 1.1 * fposmod(float(i) * 0.618, 1.0)
-		voci.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * s), Vector3(x, Dati.altezza(x, z) - 0.15, z)), col])
-	# e uno piccolo ai piedi di un albero ogni sei (i tronchi sono già ostacoli: non si finisce a camminarci dentro)
-	var veg: Dictionary = Dati.gioco.get("vegetazione", {})
-	var n := 0
-	for specie in veg:
-		if String(specie) == "roccia" or String(specie) == "cespuglio":
-			continue
-		for e in veg[specie]:
-			n += 1
-			if n % 6 != 0:
-				continue
-			var ang2 := float(n) * 1.71
-			var x2 := float(e[0]) + cos(ang2) * 0.9
-			var z2 := float(e[2]) + sin(ang2) * 0.9
-			var freddo2 := Vector2(x2 - float(centro.x), z2 - float(centro.z)).length() < 110.0
-			var caldi2: Array[Color] = [Color(1.0, 0.16, 0.2), Color(0.62, 0.25, 1.0), Color(1.0, 0.3, 0.75)]
-			var col2: Color = Color(0.2, 0.75, 1.0) if freddo2 else caldi2[n % 3]
-			var s2 := 0.3 + 0.35 * fposmod(float(n) * 0.618, 1.0)
-			voci.append([Transform3D(Basis(Vector3.UP, ang2).scaled(Vector3.ONE * s2), Vector3(x2, Dati.altezza(x2, z2) - 0.08, z2)), col2])
-	if voci.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = _mesh_cristallo()
-	mm.instance_count = voci.size()
-	for i in range(voci.size()):
-		mm.set_instance_transform(i, voci[i][0])
-		mm.set_instance_color(i, voci[i][1])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shader/tenebra_cristallo.gdshader")
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_cristalli.add_child(mi)
+		var dove := Vector3(x, Dati.altezza(x, z) - 0.15, z)
+		voci.append([Transform3D(Basis(Vector3.UP, ang).scaled(Vector3.ONE * s), dove), col])
+		if s > 1.0:
+			var luce := Edifici.luce_notte(dove + Vector3(cos(ang), 0.0, sin(ang)) * 1.3 + Vector3(0, 1.0, 0), col, 0.7, 6.5, _cristalli)       # di lato: dentro la pietra faceva una macchia tonda
+			luce.light_color = col.lerp(Color.WHITE, 0.12)
+			luce.light_specular = 0.0
+	Mondo.sciame(_cristalli, _mesh_schegge(), _mat_luce("cristallo"), voci, false, 150.0)

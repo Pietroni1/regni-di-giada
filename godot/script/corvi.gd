@@ -8,12 +8,14 @@ extends Node3D
 
 const FUGA_M := 10.0            # a questa distanza dalla visuale il corvo appollaiato vola via
 const RITORNO_S := 45.0
+const VISTA := 80.0             # un corvo fermo più lontano di così è un puntino: non si disegna (erano duecento, 352 mila triangoli in ogni fotogramma dei tre regni)
 const PENNE := Color(0.13, 0.13, 0.16)
 const MEMBRANA := Color(0.17, 0.11, 0.15)
 
 var _posati: MultiMesh
 var _dove: Array[Vector3] = []
 var _via: Array[float] = []         # secondi che mancano al ritorno (0 = è sul posatoio)
+var _vivi := PackedInt32Array()     # quelli che si disegnano adesso: sul posatoio e a portata d'occhio
 var _conta := 0.0
 var _propri := false               # true: usa `_cupi` e `_posatoi` al posto di quelli della scenografia
 var _cupi: Array = []
@@ -41,13 +43,14 @@ static func crea_in(genitore: Node3D, cupi: Array, posatoi: Array) -> void:
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7741
-	# stormi sopra un posto cupo su due
-	var voci: Array = []
-	var pipistrelli: Array = []
+	# stormi sopra un posto cupo su due, pipistrelli sopra l'altro; ognuno per conto suo, così si disegnano solo quelli che si vedono
+	var penne := _materiale(PENNE, 8.5, 0.55, false)
+	var membrana := _materiale(MEMBRANA, 17.0, 0.70, true)
 	var cupi: Array = _cupi if _propri else Scenografia.cupi
 	var posatoi: Array = _posatoi if _propri else Scenografia.posatoi
 	for i in range(cupi.size()):
 		var c: Vector3 = cupi[i]
+		var voci: Array = []
 		if i % 2 == 0:
 			var quanti := rng.randi_range(4, 8)
 			var verso := -1.0 if rng.randf() < 0.5 else 1.0
@@ -56,10 +59,12 @@ func _ready() -> void:
 						Color(rng.randf(), rng.randf_range(5.0, 13.0), verso * rng.randf_range(0.35, 0.6), rng.randf_range(0.6, 2.0)), rng.randf_range(0.8, 1.2)])
 		else:
 			for k in range(rng.randi_range(5, 9)):
-				pipistrelli.append([c + Vector3(rng.randf_range(-2, 2), rng.randf_range(3.5, 7.5), rng.randf_range(-2, 2)),
+				voci.append([c + Vector3(rng.randf_range(-2, 2), rng.randf_range(3.5, 7.5), rng.randf_range(-2, 2)),
 						Color(rng.randf(), rng.randf_range(2.0, 6.5), (-1.0 if k % 2 == 0 else 1.0) * rng.randf_range(1.1, 2.0), rng.randf_range(0.8, 1.8)), rng.randf_range(0.45, 0.65)])
-	_stormo(voci, forma("volo"), _materiale(PENNE, 8.5, 0.55, false))
-	_stormo(pipistrelli, forma("pipistrello"), _materiale(MEMBRANA, 17.0, 0.70, true))
+		if i % 2 == 0:
+			_stormo(voci, forma("volo"), penne, 230.0)
+		else:
+			_stormo(voci, forma("pipistrello"), membrana, 130.0)
 	# corvi appollaiati: uno ogni due posatoi
 	for i in range(posatoi.size()):
 		if i % 2 == 0:
@@ -71,8 +76,7 @@ func _ready() -> void:
 	_posati.transform_format = MultiMesh.TRANSFORM_3D
 	_posati.mesh = forma("posato")
 	_posati.instance_count = _dove.size()
-	for i in range(_dove.size()):
-		_posati.set_instance_transform(i, _su_posatoio(i))
+	_posati.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _posati
 	var fermi := _materiale(PENNE, 0.0, 0.0, false)
@@ -102,9 +106,7 @@ static func _materiale(colore: Color, battito: float, ampiezza: float, solo_nott
 	return m
 
 
-func _stormo(voci: Array, mesh: Mesh, mat: Material) -> void:
-	if voci.is_empty():
-		return
+func _stormo(voci: Array, mesh: Mesh, mat: Material, vista: float) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -118,6 +120,8 @@ func _stormo(voci: Array, mesh: Mesh, mat: Material) -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.extra_cull_margin = 24.0
+	mi.visibility_range_end = vista
+	mi.visibility_range_end_margin = 10.0
 	add_child(mi)
 
 
@@ -143,19 +147,23 @@ func _process(dt: float) -> void:
 	if cam == null or not is_visible_in_tree():
 		return
 	var qui := cam.global_position
+	var vivi := PackedInt32Array()
 	for i in range(_dove.size()):
+		var lontano := qui.distance_to(_dove[i])
 		if _via[i] > 0.0:
-			_via[i] -= passo
-			if _via[i] <= 0.0:
-				if qui.distance_to(_dove[i]) < 28.0:
-					_via[i] = 8.0                      # torna solo quando non c'è nessuno vicino
-				else:
-					_via[i] = 0.0
-					_posati.set_instance_transform(i, _su_posatoio(i))
-		elif qui.distance_to(_dove[i]) < FUGA_M:
+			_via[i] = maxf(0.0, _via[i] - passo)
+			if _via[i] == 0.0 and lontano < 28.0:
+				_via[i] = 8.0                      # torna solo quando non c'è nessuno vicino
+		elif lontano < FUGA_M:
 			_via[i] = RITORNO_S
-			_posati.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.001), _dove[i] + Vector3(0, -50, 0)))
 			_vola_via(_dove[i], qui)
+		if _via[i] == 0.0 and lontano < VISTA:
+			vivi.append(i)
+	if vivi != _vivi:
+		_vivi = vivi
+		for k in range(vivi.size()):
+			_posati.set_instance_transform(k, _su_posatoio(vivi[k]))
+		_posati.visible_instance_count = vivi.size()
 
 
 ## Il corvo spaventato: si alza battendo le ali e si allontana da chi arriva, poi sparisce.

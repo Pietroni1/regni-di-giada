@@ -344,6 +344,7 @@ func _vegetazione() -> void:
 	for n in radice.find_children("*", "MeshInstance3D", true, false):
 		forme[String(n.name)] = (n as MeshInstance3D).mesh
 	radice.free()
+	forme["bambu_tronco"] = snella(forme["bambu_tronco"], 2)
 	var chioma := ShaderMaterial.new()
 	chioma.shader = preload("res://shader/chioma.gdshader")
 	var corteccia := ShaderMaterial.new()
@@ -409,6 +410,65 @@ static func _semina_zolla(genitore: Node3D, forma: Mesh, materiale: Material, ar
 	mi.visibility_range_end = vista
 	mi.visibility_range_end_margin = 12.0
 	genitore.add_child(mi)
+
+
+## Come `semina`, per le cose piccole che hanno già posto e colore ([Transform3D, Color]): funghi, gigli, schegge, ninfee. Mai un mucchio solo grande come la mappa:
+## la visuale ci sta sempre dentro, e la scheda lo disegna tutto e a dettaglio pieno in ogni fotogramma, anche senza vederne un pezzo.
+static func sciame(genitore: Node3D, forma: Mesh, materiale: Material, voci: Array, ombra: bool, vista: float) -> void:
+	if forma == null:
+		return
+	var zolle := {}
+	for v: Array in voci:
+		var o := (v[0] as Transform3D).origin
+		(zolle.get_or_add(Vector2i(floori(o.x / ZOLLA), floori(o.z / ZOLLA)), []) as Array).append(v)
+	for chiave: Vector2i in zolle:
+		var sue: Array = zolle[chiave]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = forma
+		mm.instance_count = sue.size()
+		for i in range(sue.size()):
+			mm.set_instance_transform(i, sue[i][0])
+			mm.set_instance_color(i, sue[i][1])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = materiale
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = vista
+		mi.visibility_range_end_margin = 8.0
+		genitore.add_child(mi)
+
+
+## I livelli di dettaglio che l'importazione ha fatto per una superficie, dal più fine: [a quanti metri d'errore, gli indici]. Si leggono da `_surfaces`
+## perché `RenderingServer.mesh_get_surface` di Godot 4.4 al loro posto rende un elenco che contiene sé stesso.
+static func dettagli(m: ArrayMesh, superficie: int) -> Array:
+	var livelli: Array = (m.get("_surfaces")[superficie] as Dictionary).get("lods", [])
+	var out := []
+	for l in range(0, livelli.size(), 2):
+		var grezzi: PackedByteArray = livelli[l + 1]          # a 16 bit, in fila
+		var indici := PackedInt32Array()
+		indici.resize(grezzi.size() / 2)
+		for i in range(indici.size()):
+			indici[i] = grezzi.decode_u16(i * 2)
+		out.append([float(livelli[l]), indici])
+	return out
+
+
+## La stessa forma che comincia già dal livello di dettaglio `livello` (1 il primo dopo quello pieno): per le cose sottili e tante, come le canne di bambù, dove il pieno pesa e non si vede.
+static func snella(m: ArrayMesh, livello: int) -> ArrayMesh:
+	var livelli := dettagli(m, 0)
+	if livelli.size() < livello:
+		return m
+	var pezzi := m.surface_get_arrays(0)
+	pezzi[Mesh.ARRAY_INDEX] = livelli[livello - 1][1]
+	var lod := {}
+	for l: Array in livelli.slice(livello):
+		lod[l[0]] = l[1]
+	var r := ArrayMesh.new()
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pezzi, [], lod)
+	r.resource_name = m.resource_name
+	return r
 
 
 # ------------------------------------------------------------------ villaggi

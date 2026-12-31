@@ -153,7 +153,7 @@ func _isola(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNum
 			var tinta: Color = [Color(1, 1, 1), Color(1.06, 0.92, 1.0), Color(0.98, 0.84, 0.94), Color(1.04, 1.0, 1.02)][rng.randi() % 4]
 			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.22, 0.22))
 			fronde.append([Transform3D(b.scaled(Vector3(g, g * 1.1, g)), ab.position + Vector3(float(cima[0]), float(cima[1]), float(cima[2])) + o - Vector3(0, 3.5 * g, 0)), tinta])
-	_sciame(v, fronde, TerraLontana._forme.get("ciliegio_chioma"), chioma, true)
+	Mondo.sciame(v, TerraLontana._forme.get("ciliegio_chioma"), chioma, fronde, true, 420.0)
 	# la corda dei voti, tesa sopra il cavo, con le strisce di carta
 	for k in range(2):
 		var corda := MeshInstance3D.new()
@@ -355,24 +355,6 @@ static func _telaio() -> ArrayMesh:
 	return st.commit()
 
 
-func _sciame(g: Node3D, voci: Array, mesh: Mesh, m: Material, ombra := false) -> void:
-	if voci.is_empty() or mesh == null:
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = mesh
-	mm.instance_count = voci.size()
-	for i in range(voci.size()):
-		mm.set_instance_transform(i, voci[i][0])
-		mm.set_instance_color(i, voci[i][1])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	g.add_child(mi)
-
-
 func _ninfee(t: TerraLontana, s: Node3D, rng: RandomNumberGenerator, acqua: float, R: float) -> void:
 	var foglie: Array = []
 	var fiori: Array = []
@@ -408,8 +390,8 @@ func _ninfee(t: TerraLontana, s: Node3D, rng: RandomNumberGenerator, acqua: floa
 	var petalo := ShaderMaterial.new()
 	petalo.shader = preload("res://shader/loto.gdshader")
 	var vivo := t.get_node("SantuarioVivo") as Node3D
-	_sciame(vivo, foglie, _foglia(), petalo)
-	_sciame(vivo, fiori, _loto(), petalo)
+	Mondo.sciame(vivo, _foglia(), petalo, foglie, false, 110.0)
+	Mondo.sciame(vivo, _loto(), petalo, fiori, false, 110.0)
 	# le lanterne galleggianti: la carta di notte si accende (lume.gdshader vuole un colore solo: tre sciami), il telaio è di legno
 	var per_colore := {}
 	var telai: Array = []
@@ -426,8 +408,8 @@ func _ninfee(t: TerraLontana, s: Node3D, rng: RandomNumberGenerator, acqua: floa
 	carta.bottom_radius = 0.196
 	carta.height = 0.36
 	for col in per_colore:
-		_sciame(vivo, _sposta(per_colore[col], Vector3(0, 0.28, 0), PI * 0.25), carta, Edifici.lume(col, 1.7, 0.35))
-	_sciame(vivo, telai, _telaio(), Edifici.mat(Color(0.16, 0.10, 0.07), 0.8))
+		Mondo.sciame(vivo, carta, Edifici.lume(col, 1.7, 0.35), _sposta(per_colore[col], Vector3(0, 0.28, 0), PI * 0.25), false, 220.0)          # di notte si vedono da una riva all'altra
+	Mondo.sciame(vivo, _telaio(), Edifici.mat(Color(0.16, 0.10, 0.07), 0.8), telai, false, 110.0)
 
 
 func _sposta(voci: Array, di: Vector3, giro := 0.0) -> Array:

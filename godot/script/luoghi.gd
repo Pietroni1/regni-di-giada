@@ -132,7 +132,7 @@ static func _cimitero(n: Node3D, _s: Node3D, l: Dictionary) -> void:
 			fiori.append(_giglio(caso, p * caso.randf_range(0.92, 1.06)))
 	for i in range(9):                            # e un ciuffo ai piedi dell'albero
 		fiori.append(_giglio(caso, Basis(Vector3.UP, TAU * i / 9.0 + caso.randf_range(-0.3, 0.3)) * Vector3(0, 0, caso.randf_range(1.2, 2.3))))
-	Tenebra._spargi_luci(n, Tenebra.mesh_fiori(), fiori, Tenebra.materia_fiori())
+	Mondo.sciame(n, Tenebra.mesh_fiori(), Tenebra.materia_fiori(), fiori, false, 90.0)
 	# il sentiero dal cancello all'albero, e le pile di sassi: chi è passato di qui ne ha posato uno
 	var passi: Array[Transform3D] = []
 	for i in range(9):

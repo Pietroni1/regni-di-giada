@@ -323,10 +323,11 @@ export const LAME = [
   return { t: l.t, x, z, giro };
 });
 
-// Quello che sta in piedi in mezzo al mercato (coordinate del villaggio): i portali di lacca del Borgo, col quarto puntellato, e le costole della Rocca. Le stesse misure stanno
-// in godot/script/villaggio_fenice.gd e villaggio_tigre.gd.
+// Quello che sta in piedi in mezzo al mercato (coordinate del villaggio): i portali di lacca del Borgo, col quarto puntellato, le costole della Rocca, gli alberi maestri
+// dell'Approdo. Le stesse misure stanno in godot/script/villaggio_fenice.gd, villaggio_tigre.gd e villaggio_drago.gd.
 const PORTALI = [31.8, 27.6, 22.8, 18.0, 13.2].flatMap((z) => [[-10.9, z, 0.45], [10.9, z, 0.45]]);
-const COLONNE = { fenice: [...PORTALI, [12, 16.9, 0.3], [12, 19.1, 0.3]], tigre: PORTALI };
+const ALBERI = [27.2, 22.6, 18.0, 13.4].flatMap((z) => [[-10.9, z, 0.4], [10.9, z, 0.4]]);
+const COLONNE = { fenice: [...PORTALI, [12, 16.9, 0.3], [12, 19.1, 0.3]], tigre: PORTALI, drago: ALBERI };
 
 export function buildColliders() {
   const list = [];

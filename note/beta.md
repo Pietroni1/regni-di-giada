@@ -63,9 +63,8 @@ Quello che, lasciato com'è, rovina una serata di prova.
   al 60 (`note/segreti.md`), l'ultimo livello alla campana, e fino in fondo undici ore e mezza invece di quasi quindici (`note/crescita.md`). **Nessuno li ha giocati con le mani**: solo i bot.
 - 31 dicembre: gli scatti. Il fotogramma lungo a ogni balzo dell'Ombra, alla prima Suprema e alla prima aura (fino a 89 ms) erano le figure che nascevano tutte insieme: ora nascono un poco per volta, e le specie della mappa si preparano dietro il velo (`note/leggerezza.md`, «Gli scatti»).
 - 31 dicembre: le sei mappe dipinte e il velo di caricamento nello stile antico (erano rimasti verdi, azzurri e blu notte); nella creazione il volto non finisce più dietro la barra del nome.
-- 31 dicembre: i villaggi rifatti nello stile antico («non mi piace lo stile del villaggio»): la Rocca dei Bambù dentro la carcassa di una bestia, il Borgo delle Braci sotto la fenice di ferro, il Borgo dell'Aurora attorno alla lanterna gigante (`note/mondo.md`, «I villaggi a mattoni»).
+- 31 dicembre: i villaggi rifatti nello stile antico («non mi piace lo stile del villaggio»): la Rocca dei Bambù dentro la carcassa di una bestia, il Borgo delle Braci sotto la fenice di ferro, l'Approdo delle Nebbie fatto coi resti di una flotta, il Borgo dell'Aurora attorno alla lanterna gigante (`note/mondo.md`, «I villaggi a mattoni»).
 - 31 dicembre: i sei luoghi scolpiti (Tempio, Santuario, Torre, Giardino della Fonte, Passerella, Bivacco) uniti al ramo nello stile antico.
-- 31 dicembre: la Rocca dei Bambù e l'Approdo delle Nebbie scolpiti (erano «da finire»).
 - 31 dicembre: la tenuta del server (`tools/prove/tenuta.mjs`, 35 verifiche).
 - 31 dicembre: recuperati dal lavoro del 25 tre giganti (Colosso, Dormiente, Madre delle Canne), le sale della Prova del Giardino e quattro obelischi fini.
 - 31 dicembre: il finale della storia (`tools/prove/finale.mjs`, 78 verifiche): sei missioni, Tegata, due risposte, la campana. Lo stesso giorno lo scontro è stato rifatto (cinque atti, molto più duro e più

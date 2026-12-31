@@ -440,17 +440,9 @@ static func _da_ferma(m: ArrayMesh) -> ArrayMesh:
 		var pezzi := m.surface_get_arrays(s)
 		pezzi[Mesh.ARRAY_CUSTOM0] = (pezzi[Mesh.ARRAY_VERTEX] as PackedVector3Array).to_byte_array().to_float32_array()
 		pezzi[Mesh.ARRAY_CUSTOM1] = (pezzi[Mesh.ARRAY_NORMAL] as PackedVector3Array).to_byte_array().to_float32_array()
-		# i livelli di dettaglio fatti all'importazione restano quelli: a che distanza e con quali indici (a 16 bit), in fila. Si leggono da qui
-		# perché `RenderingServer.mesh_get_surface` di Godot 4.4 al loro posto rende un elenco che contiene sé stesso
-		var livelli: Array = (m.get("_surfaces")[s] as Dictionary).get("lods", [])
-		var lod := {}
-		for l in range(0, livelli.size(), 2):
-			var grezzi: PackedByteArray = livelli[l + 1]
-			var indici := PackedInt32Array()
-			indici.resize(grezzi.size() / 2)
-			for i in range(indici.size()):
-				indici[i] = grezzi.decode_u16(i * 2)
-			lod[float(livelli[l])] = indici
+		var lod := {}                      # i livelli di dettaglio fatti all'importazione restano quelli: a che distanza e con quali indici
+		for l: Array in Mondo.dettagli(m, s):
+			lod[l[0]] = l[1]
 		var com := (m.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) \
 				| (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 		r.add_surface_from_arrays(m.surface_get_primitive_type(s), pezzi, [], lod, com)
