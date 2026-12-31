@@ -924,6 +924,18 @@ func _voce_del_copione(v: String) -> void:
 			gioco.hud._manda_chat(v.substr(5))
 			await _attendi(0.3)
 		"attendi": await _attendi(float(p[1]))
+		"relitto":
+			# relitto elmo|tavola|campana distanza altezza [gira]: la visuale davanti a quello che resta dei tre (relitti.gd)
+			var rel: Relitti = gioco.apparizioni._relitti if gioco.apparizioni != null else null
+			if rel != null and rel._punti.has(p[1]):
+				var qui_r: Vector3 = rel._punti[p[1]]
+				var verso_r := (Vector3(Dati.gioco.villaggi[rel.kid].x, 0, Dati.gioco.villaggi[rel.kid].z) - Vector3(qui_r.x, 0, qui_r.z)).normalized().rotated(Vector3.UP, float(p[4]) if p.size() > 4 else 0.0)
+				gioco.occhio_libero = [qui_r + verso_r * float(p[2]) + Vector3(0, float(p[3]), 0), qui_r + Vector3(0, float(p[3]) * 0.75, 0)]
+				print("RELITTO %s %s" % [p[1], qui_r])
+		"tieni_parola":          # tieni_parola 0: alla domanda di Tegata, il dito resta giù sulla prima parola (0 No, 1 Sì) finché non vale
+			var fin: Finale = (gioco.incursione as IncursioneTegata).finale if gioco.incursione is IncursioneTegata else null
+			if fin != null:
+				fin._premuta = int(p[1])
 		"stat":
 			# misura del peso: dodici fotogrammi. Il tempo è la media; disegni e triangoli sono quelli dell'ultimo, e in fondo la punta: un'esplosione dura meno di così
 			var t0 := Time.get_ticks_usec()
@@ -1051,7 +1063,11 @@ func _voce_del_copione(v: String) -> void:
 			gioco.missioni.colloquio.rispondi(mid, p[1] == "consegna")
 			gioco.missioni._ultimo_dialogo = {}
 		"finestra": gioco.hud.finestre.apri_chiudi(p[1])
-		"registro":              # registro: la finestra della firma, dalla Viandante più vicina
+		"registro":              # registro [pagina]: la finestra della firma, dalla Viandante più vicina
+			if p.size() > 1 and gioco.registro.visible:
+				gioco.registro._pagina = p[1]
+				gioco.registro._riempi()
+				return
 			for e: Entita in gioco.ents.values():
 				if e.tipo == "n" and String(e.info.get("role", "")) == "guida" and Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < 9.0:
 					Rete.manda({"t": "inc", "a": "apri", "npc": e.id})

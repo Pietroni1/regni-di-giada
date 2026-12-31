@@ -8,6 +8,7 @@ const COLOSSI := {
 	"esa_omote": {"chi": "omote", "dove": Vector3(0, -8.6, -9.5), "misura": 1.62, "nome": 6.5, "lumi": 1.9},
 	"esa_nanashi": {"chi": "nanashi", "dove": Vector3(0, -0.4, 0), "misura": 0.80, "nome": 7.0, "lumi": 1.3},
 	"esa_kotoba": {"chi": "kotoba", "dove": Vector3(0, -6.0, -17.0), "misura": 0.66, "nome": 8.5, "lumi": 1.35},
+	"esa_tegata": {"chi": "tegata", "dove": Vector3(0, -2.0, -6.0), "misura": 1.0, "nome": 8.5, "lumi": 1.0},
 }
 
 
@@ -27,6 +28,8 @@ static func crea(ty: String, info: Dictionary) -> Personaggio:
 		"esa_bocca": _campana(p, 0.30, true)
 		"esa_pegno": _campana(p, 0.17, false)
 		"esa_anima": _anima(p)
+		"esa_firma": _firma(p)
+		"esa_pugno": _pugno(p)
 	return p
 
 
@@ -34,7 +37,7 @@ static func _colosso(p: Personaggio, q: Dictionary) -> void:
 	var opz := {}
 	if String(q.chi) == "omote":
 		opz["volto"] = {"modello": "base_donna" if String(chi_gioca.get("sx", "m")) == "f" else "base_uomo", "asp": chi_gioca.asp if chi_gioca.get("asp") is Dictionary else {}}
-	var e := Esattori.crea(String(q.chi), opz)
+	var e: Esattori = Tegata.fai(chi_gioca) if String(q.chi) == "tegata" else Esattori.crea(String(q.chi), opz)
 	e.name = "Colosso"
 	e.position = q.dove
 	e.scale = Vector3.ONE * float(q.misura)
@@ -158,3 +161,33 @@ static func _anima(p: Personaggio) -> void:
 	fiamma(p, 0.9, 1.4, Color(0.85, 1.0, 0.88, 1.0), 3, 0.35)
 	_lume(p, 1.5, Color(0.45, 1.0, 0.55), 2.4, 6.0)
 	p.altezza = 2.7
+
+
+## Una firma che cammina: la mano d'inchiostro ritta sulle dita. A che passo vanno le dita lo dice chi la muove (`cammina`, incursione.gd).
+static func _firma(p: Personaggio) -> void:
+	var m := SaleEsattori.materia_esa("esa_mani", {"tipo": 2, "a_tanti": false, "forza": 0.7, "quadro": 0.035})
+	var mi := MeshInstance3D.new()
+	mi.name = "Mano"
+	mi.mesh = SaleEsattori.forma_tegata("mano_ragno")
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.basis = Basis(Vector3(-1.05, 0, 0), Vector3(0, -1.05, 0), Vector3(0, 0, 1.05))          # il palmo in giù, le dita avanti
+	mi.position = Vector3(0, 0.62, -0.1)
+	p.add_child(mi)
+	p.set_meta("zampe", m)
+	_lume(p, 0.6, Color(1.0, 0.24, 0.12), 1.3, 3.2)
+	p.altezza = 1.7
+
+
+## Il pugno di carta che tiene chi è caduto: fra le dita passa la sua luce.
+static func _pugno(p: Personaggio) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = SaleEsattori.forma_tegata("pugno")
+	mi.material_override = SaleEsattori.materia_esa("esa_mani", {"tipo": 3, "a_tanti": false, "quadro": 0.05})
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.basis = Basis(Vector3(2.0, 0, 0), Vector3(0, 0, 2.0), Vector3(0, 2.0, 0))          # ritto: il polso nel foglio
+	mi.position = Vector3(0, 2.0, 0)
+	p.add_child(mi)
+	fiamma(p, 0.05, 0.7, Color(1.0, 0.72, 0.36, 1.0), 7, 1.25)
+	_lume(p, 2.3, Color(1.0, 0.80, 0.50), 3.4, 7.5)
+	p.altezza = 4.2

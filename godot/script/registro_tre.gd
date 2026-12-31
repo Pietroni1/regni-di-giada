@@ -1,7 +1,7 @@
 class_name RegistroTre
 extends Finestra
 ## Il Registro dei Tre: la finestra della Viandante Lu dove si firma contro un Esattore (server/incursioni.js, note/incursioni.md). Tre pagine, una per ognuno: chi è, che cosa si dà in pegno,
-## le sue mosse, quante volte lo si è già battuto. Chi firma per primo decide quando si parte; gli altri firmano dalla stessa Viandante.
+## le sue mosse, quante volte lo si è già battuto. La quarta, quella di Tegata (note/finale.md), compare dopo la prima vittoria e la apre chi li ha battuti tutti e tre. Chi firma per primo decide quando si parte; gli altri firmano dalla stessa Viandante.
 
 var gioco
 var png := 0
@@ -46,6 +46,8 @@ func _riempi() -> void:
 	Finestre.svuota(_schede)
 	for id: String in Dati.gioco.INCURSIONI:
 		var d: Dictionary = Dati.gioco.INCURSIONI[id]
+		if d.has("chiede") and int(_m.get("quarta", 0)) == 0:          # la pagina che non si vede ancora
+			continue
 		var b := Stile.pulsante("%s\n%s" % [d.chi, "" if int((_m.fatte[id] as Dictionary).n) == 0 else "chiuso %d volt%s" % [int(_m.fatte[id].n), "a" if int(_m.fatte[id].n) == 1 else "e"]], "Voce", func() -> void:
 			_pagina = id
 			_sangue = false
@@ -76,7 +78,7 @@ func _riempi() -> void:
 	var f: Dictionary = _m.fatte[_pagina]
 	v.add_child(Stile.testo(String(Dati.gioco.INCURSIONE.sangue) if _sangue else "Firmando dai in pegno: %s. Se cadi, se lo tiene finché un compagno non lo riscatta." % d.pegno, 17, Color(1.0, 0.50, 0.42) if _sangue else Stile.ORO_CHIARO))
 	var aperta := String(_m.aperta) != ""
-	if int(f.n) > 0 or _sangue:
+	if (int(f.n) > 0 or _sangue) and d.has("sangue"):
 		var come := Stile.segmenti(["Con l'inchiostro", "Col sangue"], 1 if _sangue else 0, func(i: int) -> void:
 			_sangue = i == 1
 			_riempi())
@@ -126,6 +128,9 @@ func _riempi() -> void:
 		r.add_child(b)
 		if b.disabled:
 			b.text = "Dal livello %d" % int(d.liv)
+		elif d.has("chiede") and not aperta and int(_m.get("quarta", 0)) < 2:
+			b.disabled = true
+			b.text = "Prima gli altri tre"
 
 
 ## Il ritratto dell'Esattore: una fotografia della sua figura vera (texture/antico/ritratti.png, tre quadri affiancati), in cornice.

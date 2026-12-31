@@ -65,6 +65,7 @@ var tenebra: Tenebra                # l'aria del mondo: cielo, luce, nebbia e pa
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
 var raccolta: Raccolta             # i mestieri: i nodi nel mondo, la lucciola, lo stato (raccolta.gd)
+var campana: CampanaBorgo          # la campana del villaggio, per chi ha finito la storia (campana.gd)
 var mercato: Mercato               # la finestra del Mercato delle Lanterne (mercato.gd)
 var casata: Casata                 # la propria casata, e gli stendardi dei tre villaggi (casata.gd)
 var cofani: Dictionary = {}        # ultimo messaggio `cofani`: i sigilli della settimana, e quelli dei cofani da aprire
@@ -272,6 +273,10 @@ func _fai_pannelli() -> void:
 	raccolta.gioco = self
 	add_child(raccolta)
 	raccolta.aggancia()
+	campana = CampanaBorgo.new()   # campana.gd
+	campana.gioco = self
+	add_child(campana)
+	campana.aggancia()
 	contatore = Contatore.new()
 	contatore.gioco = self
 	hud.radice.add_child(contatore)
@@ -1423,7 +1428,7 @@ func _su_dg_start(m: Dictionary) -> void:
 	cripta = Cripta.crea(float(m.ox), float(m.oz), quale, m.get("pianta", {}))
 	add_child(cripta)
 	if SaleEsattori.ARENE.has(quale):
-		incursione = Incursione.crea(self, quale, Vector2(float(m.ox), float(m.oz)), SaleEsattori.sangue)
+		incursione = IncursioneTegata.nuova(self, Vector2(float(m.ox), float(m.oz))) if quale == "tegata" else Incursione.crea(self, quale, Vector2(float(m.ox), float(m.oz)), SaleEsattori.sangue)
 		add_child(incursione)
 		prova = {}
 		intento = {}
@@ -1957,6 +1962,8 @@ func _raccogli() -> void:
 		elif d < md:
 			md = d
 			vicino = e
+	if presi == 0 and campana != null and campana.tira():          # la corda della campana, nel villaggio
+		return
 	if presi == 0 and raccolta != null and (vicino == null or md > 5.0) and raccolta.prendi():          # un nodo dei mestieri a portata, o lì vicino
 		return
 	if presi == 0 and vicino != null:

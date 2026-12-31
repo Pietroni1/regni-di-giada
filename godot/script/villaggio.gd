@@ -236,12 +236,12 @@ func mercato() -> void:
 	for k in 4:
 		var p := Vector3(10.9 * (-1.0 if k % 2 == 0 else 1.0), 0, lerpf(da, a, k / 3.0))
 		pali.append(p)
-		var alto := 4.7 + 0.25 * (k % 2)
+		var alto := 6.5 + 0.3 * (k % 2)          # sopra la visuale di chi passa, non davanti
 		Edifici.cilindro(0.045, 0.075, alto, p + Vector3(0, alto * 0.5, 0), Edifici.mat(Color(0.34, 0.27, 0.13), 0.7), radice, 7)
-		for y in [1.2, 2.4, 3.6]:          # i nodi del bambù
+		for y in [1.2, 2.4, 3.6, 4.8]:          # i nodi del bambù
 			Edifici.cilindro(0.074, 0.074, 0.05, p + Vector3(0, y, 0), Edifici.mat(Color(0.24, 0.18, 0.09), 0.8), radice, 7)
 	for k in 3:
-		Edifici.filo_lanterne(pali[k] + Vector3(0, 4.55 + 0.25 * (k % 2), 0), pali[k + 1] + Vector3(0, 4.55 + 0.25 * ((k + 1) % 2), 0), 8,
+		Edifici.filo_lanterne(pali[k] + Vector3(0, 6.35 + 0.3 * (k % 2), 0), pali[k + 1] + Vector3(0, 6.35 + 0.3 * ((k + 1) % 2), 0), 8,
 				[Color(1.0, 0.52, 0.22), Color(1.0, 0.74, 0.38), Color(0.95, 0.30, 0.16)], radice, 0.75, 2)
 
 

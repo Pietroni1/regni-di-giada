@@ -27,7 +27,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 | Chi registra per primo il nome di `gmAccounts` è Game Master | in corso: quel nome si registra solo dal computer del server |
 | Tenuta con dieci, venti, quaranta giocatori; messaggi malfatti in ogni stato | collaudo in corso |
 | La prima ora di chi non ha mai visto il gioco, da livello 1 | collaudo in corso |
-| Il finale della storia | lo scrive l'altra sessione; poi va riletto e giocato |
+| Il finale della storia | **chiuso** il 31 (`note/finale.md`): provato coi bot e fotografato, da far giocare a persone vere |
 | L'eseguibile per gli amici (solo il gioco, che si collega al server di chi ospita) | **quando l'autore lo chiede**: `godot/LEGGIMI.md`, «Far giocare gli amici» |
 
 ## Si vede, ma non ferma
@@ -57,3 +57,4 @@ Quello che, lasciato com'è, rovina una serata di prova.
 - 31 dicembre: i sei luoghi scolpiti (Tempio, Santuario, Torre, Giardino della Fonte, Passerella, Bivacco) uniti al ramo nello stile antico.
 - 31 dicembre: la Rocca dei Bambù e l'Approdo delle Nebbie scolpiti (erano «da finire»).
 - 31 dicembre: la tenuta del server (`tools/prove/tenuta.mjs`, 29 verifiche).
+- 31 dicembre: il finale della storia (`tools/prove/finale.mjs`, 52 verifiche): sei missioni, Tegata, due risposte, la campana. Le musiche nuove, come le altre, non le ha ascoltate nessuno.

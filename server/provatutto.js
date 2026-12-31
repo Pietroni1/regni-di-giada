@@ -18,7 +18,8 @@ import { ITEMS, SKILLS, CLASSES, MOBS, DUNGEON, PROVE, HORSE, UPGRADE, expToNext
 import { BOSS_MONDO } from '../shared/altolivello.js';
 import { aspettoDi } from '../shared/aspetto.js';
 import { UNICI_DI } from '../shared/unici.js';
-import { heightAt } from '../shared/world.js';
+import { heightAt, toWorld, villageFrame } from '../shared/world.js';
+import { campanaDi } from './missioni.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const stretto = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -71,7 +72,9 @@ const metodi = {
       case 'sali': this.gainExp(p, Math.max(1, expToNext(p.lvl) - p.ch.exp)); return true;
       case 'vicino': {
         const parola = a.join(' ').toLowerCase();
-        if (!parola) { this.sys(p, 'Uso: /vicino parola (per esempio /vicino obelisco)'); return true; }
+        if (!parola) { this.sys(p, 'Uso: /vicino parola (per esempio /vicino obelisco), /vicino campana, /vicino relitti'); return true; }
+        if (parola === 'campana') { const c = campanaDi(p.kingdom), v = villageFrame(p.kingdom); this.davantiA(p, c, 3.6, Math.atan2(v.x - c.x, v.z - c.z)); return true; }          // la corda della campana del proprio villaggio
+        if (parola === 'relitti') { const c = toWorld(villageFrame(p.kingdom), 0, 45), v = toWorld(villageFrame(p.kingdom), 0, 75); this.teleport(p, c.x, c.z); this.send(p, { t: 'guarda', x: Math.round(v.x * 10) / 10, z: Math.round(v.z * 10) / 10, d: 13 }); return true; }          // fuori dalla porta grande: quello che resta dei tre, o loro in persona
         let m = null;
         for (const e of this.ents.values()) {
           if (e.kind !== 'mob' || e.hp <= 0 || e.inst || !(e.type.includes(parola) || String(e.name || MOBS[e.type].name).toLowerCase().includes(parola))) continue;

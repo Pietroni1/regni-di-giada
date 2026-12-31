@@ -20,6 +20,7 @@ import time
 import numpy as np
 
 import brani
+import brani_finale
 import brani_lontani
 import creature
 import lotta
@@ -61,7 +62,7 @@ SUONI = {
     'campana': {'fa': mondo.campana, 'q': 5},
 }
 MUSICHE = {n: {'fa': (lambda f=f: orchestra.genera(f())), 'q': 5, 'brano': f, 'anello': f().giro, 'fermo': True}
-           for n, f in (brani.BRANI | brani_lontani.BRANI).items()}
+           for n, f in (brani.BRANI | brani_lontani.BRANI | brani_finale.BRANI).items()}
 
 LOTTA = lotta.RICETTE                                                 # stessa forma, con in più la sottocartella e che cosa devono sembrare
 CREATURE = creature.RICETTE

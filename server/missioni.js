@@ -8,17 +8,26 @@
 //   id   la stessa cosa per nome ('fine' = catena finita): è lei che comanda, così una missione aggiunta in mezzo non sposta nessuno
 //   att  missioni accettate: id → { p: [avanzamento per obiettivo], eq: [oggetti del premio scelti all'accettazione] }
 //   gg   incarichi del giorno: { d: 'AAAA-MM-GG', scelte: [id], fatte: [id] }
+//   risposta  'no' | 'si': che cosa ha detto a Tegata (server/finale.js). Si dà una volta sola
 // I personaggi creati prima delle missioni ricevono ch.mis al primo ingresso: la catena riparte dalla missione del
 // loro livello (quelle più basse si saltano), nient'altro cambia.
 import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, GRADINI, expToNext, dellaVia } from '../shared/data.js';
 import { CATENA, CATENA_DI_PRIMA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI, daChi } from '../shared/missioni.js';
-import { KINGDOMS, CENTER, DUNGEON_X, mulberry32 } from '../shared/world.js';
+import { KINGDOMS, CENTER, DUNGEON_X, mulberry32, villageFrame, toWorld, VILLAGE_LAYOUT } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
 
-const STATO_OB = ['via', 'destriero', 'livello', 'luogo'];   // obiettivi che si verificano guardando il personaggio
+const STATO_OB = ['via', 'destriero', 'livello', 'luogo', 'esattore'];   // obiettivi che si verificano guardando il personaggio
 const RAGGIO_GRUPPO = 80;                                     // i compagni entro questa distanza dividono le uccisioni
 const CONTROLLO_MS = 1000;
 const SI_CHIAMA = { omote: 'n02', nanashi: 'c37', kotoba: 'c46' };   // la missione in cui si scopre il nome di ognuno dei tre Esattori
+const DOPO = CATENA.findIndex((m) => m.id === 'n06');                // da qui in poi c'è il finale (note/finale.md)
+// Che cosa dice chi riceve la missione: nel finale dipende dalla risposta data a Tegata.
+const fineDi = (def, s) => (def.fine && typeof def.fine === 'object' ? def.fine[s.risposta || 'no'] : def.fine || '');
+// La campana del villaggio di un regno, nel mondo (VILLAGE_LAYOUT.elementi).
+export function campanaDi(kid) {
+  const e = VILLAGE_LAYOUT.elementi.find((x) => x.tipo === 'campana');
+  return toWorld(villageFrame(kid), e.x, e.z);
+}
 const r1 = (v) => Math.round(v * 10) / 10;
 const migliaia = (n) => Math.round(n).toLocaleString('it-IT');
 
@@ -61,6 +70,7 @@ const metodi = {
     // il posto nella catena si riconosce dall'id. Chi giocava da prima ha solo il numero, contato sulla catena vecchia; chi l'aveva finita riprende da quello che è venuto dopo
     if (!s.id && nuovo) s.id = (CATENA[s.cat] || { id: 'fine' }).id;
     if (!s.id) s.id = CATENA_DI_PRIMA[s.cat] || CATENA[CATENA.findIndex((m) => m.id === CATENA_DI_PRIMA.at(-1)) + 1]?.id || 'fine';
+    if (s.id === 'fine' && !s.risposta) s.id = CATENA[DOPO].id;          // aveva finito la catena quando finiva coi tre alla porta: adesso c'è il seguito
     const qui = s.id === 'fine' ? CATENA.length : CATENA.findIndex((m) => m.id === s.id);
     if (qui >= 0) s.cat = qui;
     if (!s.att || typeof s.att !== 'object') s.att = {};
@@ -77,11 +87,13 @@ const metodi = {
 
   // ------------------------------------------------------------ ingresso, tick e livello
   missioniEntra(p) {
+    const appena = !p.ch.mis && p.lvl === 1;
     this.statoMissioni(p);
     this.giornoMissioni(p);
     this.catenaAutomatica(p);
     this.controllaMissioni(p);
     this.mandaMissioni(p);
+    if (appena) this.campaneEntra(p);          // chi ha suonato le campane per lui (server/finale.js)
   },
 
   tickMissioni(t) {
@@ -161,6 +173,7 @@ const metodi = {
         else if (o.tipo === 'destriero') fatto = !!p.ch.horse;
         else if (o.tipo === 'livello') fatto = p.lvl >= o.n;
         else if (o.tipo === 'luogo') { zona = zona || zonaMissione(p.x, p.z); fatto = zona === o.zona; }
+        else if (o.tipo === 'esattore') { const v = (p.ch.incursioni || {})[o.chi] || {}; fatto = o.chi === 'tegata' ? !!s.risposta : (v.n || 0) + (v.sn || 0) > 0; }
         if (fatto) this.segnaObiettivo(p, id, i, o.n || 1);
       });
     }
@@ -268,7 +281,14 @@ const metodi = {
   // restituisce true (con `sempre` lo manda comunque, anche vuoto).
   missioniPng(p, n, sempre = false) {
     if (!p.ch.mis) return false;
+    // `dice`: chi non riceve la missione ma ha qualcosa da dire (una volta sola: poi l'obiettivo è fatto)
+    let detto = '';
+    for (const [id, a] of Object.entries(p.ch.mis.att)) MISSIONI[id].ob.forEach((o, i) => { if (o.tipo === 'parla' && o.png === n.role && o.dice && a.p[i] < 1) detto = o.dice; });
     this.avanzaMissioni(p, (o) => o.tipo === 'parla' && o.png === n.role);
+    if (detto) {
+      this.send(p, { t: 'dialog', npc: n.id, n: `${n.name} — ${(NPC_ROLES[n.role] || {}).title || ''}`, m: detto });
+      return true;
+    }
     const { offerte, consegne } = this.missioniDelPng(p, n.role, !n.kingdom);
     if (!offerte.length && !consegne.length && !sempre) return false;
     const ruolo = NPC_ROLES[n.role] || { name: n.name, title: '' };
@@ -357,7 +377,7 @@ const metodi = {
     }
     if (exp > 0) got.unshift(`${migliaia(exp)} esperienza`);
     p.selfDirty = true; p.invDirty = true;
-    this.send(p, { t: 'mis_ev', k: 'fatta', id: def.id, ti: def.titolo, m: `Missione compiuta: «${def.titolo}»`, d: def.fine || '', got });
+    this.send(p, { t: 'mis_ev', k: 'fatta', id: def.id, ti: def.titolo, m: `Missione compiuta: «${def.titolo}»`, d: fineDi(def, s), got });
     this.sys(p, `Missione compiuta: «${def.titolo}». Premio: ${got.join(', ')}.`);
     if (exp > 0) this.gainExp(p, exp);   // può far salire di livello (e quindi offrire la missione dopo)
     this.catenaAutomatica(p);
@@ -418,7 +438,7 @@ const metodi = {
       a: def.giornaliera ? `${NPC_ROLES.scrivano.name} o ${NPC_ROLES.guida.name}` : NPC_ROLES[def.a].name,
     };
     if (a) v.dove = this.doveMissione(p, def, a);
-    if (v.ok && def.fine) v.f = def.fine;                 // che cosa dice chi la riceve, mentre dà il premio
+    if (v.ok && def.fine) v.f = fineDi(def, p.ch.mis);     // che cosa dice chi la riceve, mentre dà il premio
     return v;
   },
 
@@ -443,6 +463,8 @@ const metodi = {
       case 'prova': return this.dovePng(p, ['custode']);
       case 'via': return this.dovePng(p, ['maestro']);
       case 'destriero': return this.dovePng(p, ['stalliere']);
+      case 'esattore': return this.dovePng(p, ['guida']);
+      case 'campana': { const c = campanaDi(p.kingdom); return { x: r1(c.x), z: r1(c.z), n: 'La campana del villaggio' }; }
       case 'arena': return MAPPE.arena ? { x: MAPPE.arena.cx, z: MAPPE.arena.cz, n: MAPPE.arena.nome } : null;
       case 'luogo': {
         if (MAPPE[o.zona]) { const m = MAPPE[o.zona]; return { x: m.cx + (m.arrivo ? m.arrivo.x : 0), z: m.cz + (m.arrivo ? m.arrivo.z : 0), n: m.nome }; }
@@ -497,7 +519,9 @@ const metodi = {
     const def = CATENA[s.cat];
     const pross = def && !s.att[def.id] ? { ti: def.titolo, liv: def.liv, da: def.da ? NPC_ROLES[def.da].name : '', ok: p.lvl >= def.liv ? 1 : 0 } : null;
     const gg = s.gg ? { fatte: s.gg.fatte.length, tot: s.gg.scelte.length, libere: s.gg.scelte.filter((id) => !s.att[id] && !s.gg.fatte.includes(id)).length } : null;
-    this.send(p, { t: 'mis', a, png, pross, gg, cat: s.cat, tot: CATENA.length });
+    // chi trova fuori dalla porta al tramonto (apparizioni.gd): i tre che aspettano, nessuno, o i tre e un quarto
+    const fuori = s.risposta || (s.cat >= DOPO ? 'tre' : '');
+    this.send(p, { t: 'mis', a, png, pross, gg, cat: s.cat, tot: CATENA.length, fuori });
   },
 
   // ------------------------------------------------------------ comandi GM per le prove
@@ -526,7 +550,7 @@ const metodi = {
       return sys('Obiettivi delle missioni aperte completati.');
     }
     const i = CATENA.findIndex((m) => m.id === a[0]);
-    if (i < 0) return sys(`Uso: /missione c01..c46 o n01..n05 (la porta lì e la accetta) | fatta | giorno. Catena al passo ${s.cat + 1}/${CATENA.length}.`);
+    if (i < 0) return sys(`Uso: /missione c01..c46 o n01..n11 (la porta lì e la accetta) | fatta | giorno. Catena al passo ${s.cat + 1}/${CATENA.length}.`);
     for (const id of Object.keys(s.att)) if (!MISSIONI[id].giornaliera) delete s.att[id];
     s.cat = i;
     s.id = CATENA[i].id;

@@ -37,14 +37,17 @@ func _ready() -> void:
 	env.fog_light_color = Color(0.05, 0.08, 0.3)
 	env.fog_density = 0.0042
 	env.fog_sky_affect = 0.0
-	we.environment = env
+	we.environment = env if not _arg.has("arena") else SaleEsattori.aria(chi)          # --arena=1: dentro la sua arena vera, con l'aria che ha nel gioco
 	add_child(we)
+	if _arg.has("arena"):
+		add_child(Cripta.crea(0.0, 0.0, chi, {"v": 0, "id": "unica", "nome": "", "nota": "", "stanze": Dati.gioco.PIANTE[chi].stanze, "porte": {}, "rit": "", "tes": 0}))
 	RenderingServer.global_shader_parameter_set("notte", 1.0)
 	var luna := DirectionalLight3D.new()
 	luna.rotation_degrees = Vector3(-42, 28, 0)
 	luna.light_energy = 0.85
 	luna.light_color = Color(0.82, 0.88, 1.0)
 	add_child(luna)
+	luna.visible = not _arg.has("arena")
 	var terra := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(400, 400)
@@ -54,6 +57,7 @@ func _ready() -> void:
 	tm.roughness = 1.0
 	terra.material_override = tm
 	add_child(terra)
+	terra.visible = not _arg.has("arena")
 	var opz := {"volto": {"modello": "base_donna" if _arg.get("sesso", "m") == "f" else "base_uomo", "asp": {}}}
 	if _arg.has("vis"):                          # --vis=6,-4,…: i lineamenti scelti da chi gioca, per vedere se il volto grande è davvero il suo
 		opz.volto.asp = {"vis": Array(String(_arg.vis).split_floats(","))}
@@ -61,9 +65,35 @@ func _ready() -> void:
 		var c := Entita.da_info({"id": 2, "k": "p", "n": "", "x": 0.0, "z": 0.0, "r": 0.0, "cls": "lama", "sx": String(_arg.get("sesso", "m")), "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": "spada_gru", "b": "armatura_nubi"}, false)
 		c.set_process(false)
 		opz["copia"] = c
-	e = Esattori.crea(chi, opz)
+	if chi == "tegata":
+		# --chi=tegata --classe=mietitore --sesso=f [--fase=0…3] [--ginocchio=1] [--gesto=fendente --quando=0.5 (parte dell'avviso già passata)] [--timbro=1]
+		var cls := String(_arg.get("classe", "lama"))
+		var ti := {"cls": cls, "sx": String(_arg.get("sesso", "m")), "kd": "fenice", "b": "corazza_40", "asp": Aspetto.di_classe(cls, _arg.get("sesso", "m") == "f")}
+		var wt := String(_arg.get("arma", {"lama": "sword", "ombra": "daggers", "mietitore": "scythe", "negromante": "staff"}.get(cls, "sword")))
+		for id in Dati.ITEMS:
+			if String(Dati.ITEMS[id].get("wt", "")) == wt and int(Dati.ITEMS[id].get("lvl", 1)) <= 60 and not bool(Dati.ITEMS[id].get("unico", false)):
+				ti["w"] = id
+		e = Tegata.fai(ti)
+	else:
+		e = Esattori.crea(chi, opz)
 	add_child(e)
+	if e is Tegata:
+		(e as Tegata).fase(int(_arg.get("fase", "0")), true)
+		if _arg.has("timbro"):
+			(e as Tegata).timbra(float(_arg.timbro))
+		if _arg.get("ginocchio", "0") == "1":
+			(e as Tegata).inginocchia(true)
+			(e as Tegata)._in_ginocchio = 1.0
+		if _arg.has("gesto"):
+			(e as Tegata).gesto(String(_arg.gesto), 2300.0)
+			(e as Tegata)._t_gesto = 2.3 * float(_arg.get("quando", "0.5")) - float(_arg.get("dopo", "1.2"))
 	e.comparsa = float(_arg.get("com", "1"))
+	if _arg.has("arena"):                        # al posto e della misura che ha nello scontro
+		var q: Dictionary = FigureEsattori.COLOSSI["esa_" + chi]
+		var b: Dictionary = Dati.gioco.PIANTE[chi].boss
+		e.scale = Vector3.ONE * float(q.misura)
+		e.rotation.y = PI
+		e.position = Vector3(float(b.x), 0, float(b.z)) + Basis(Vector3.UP, PI) * (q.dove as Vector3)
 	if _arg.has("tutti"):                        # la scena del 63, dal punto di vista di chi gioca (a z = 96)
 		for q: Array in [["omote", -0.50, 40.0], ["nanashi", 0.50, 50.0]]:
 			var a := PI + float(q[1]) * -1.0
@@ -72,6 +102,28 @@ func _ready() -> void:
 			f.rotation.y = a + PI
 			add_child(f)
 			f.comparsa = 1.0
+	if _arg.has("relitto"):                      # --relitto=elmo|tavola|campana: quello che resta dei tre dopo il «No» (relitti.gd)
+		e.visible = false
+		add_child(Relitti.prova(String(_arg.relitto)))
+	if _arg.has("pagina"):                       # --pagina=96: la pagina di Tegata a quell'angolo; --palmo=y: la mano che cala, a quell'altezza
+		var foglia := PlaneMesh.new()
+		foglia.size = Vector2(21.0, 42.0)
+		foglia.subdivide_width = 24
+		foglia.subdivide_depth = 6
+		var pa := MeshInstance3D.new()
+		pa.mesh = foglia
+		pa.material_override = SaleEsattori.materia_esa("esa_pagina", {"scrittura": load("res://texture/antico/foglio.png"), "alza": 1.0, "angolo": float(_arg.pagina)})
+		add_child(pa)
+	if _arg.has("palmo"):
+		var ma := MeshInstance3D.new()
+		ma.mesh = SaleEsattori.forma_tegata("mano_cala")
+		ma.material_override = SaleEsattori.materia_esa("esa_mani", {"tipo": 3, "a_tanti": false, "quadro": 0.10, "palmo": 1.0})
+		ma.basis = Basis(Vector3(-4.3, 0, 0), Vector3(0, -4.3, 0), Vector3(0, 0, 4.3))
+		var pe := Node3D.new()
+		pe.position = Vector3(-6, float(_arg.palmo), -4)
+		pe.rotation = Vector3(0.62 if float(_arg.palmo) > 2.0 else 0.0, 0.7, 0)
+		pe.add_child(ma)
+		add_child(pe)
 	if _arg.has("faccia"):
 		e.cambia_faccia(int(_arg.faccia))
 	if _arg.has("io"):

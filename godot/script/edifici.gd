@@ -500,10 +500,14 @@ static func lanterna_carta(pos: Vector3, colore: Color, genitore: Node3D, scala 
 		pezzo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+static var _corda: ShaderMaterial = null
 ## Filo teso fra due punti con lanterne appese (catenaria approssimata a tratti dritti).
 ## luci: quante luci vere sotto il filo, a distanze uguali (le lanterne di carta da sole non illuminano niente).
 static func filo_lanterne(a: Vector3, b: Vector3, quante: int, colori: Array, genitore: Node3D, freccia := 0.6, luci := 0) -> void:
-	var corda := mat(Color(0.12, 0.08, 0.05), 0.9)
+	if _corda == null:          # vicino alla visuale svanisce (shader/filo.gdshader)
+		_corda = ShaderMaterial.new()
+		_corda.shader = load("res://shader/filo.gdshader")
+	var corda := _corda
 	var tratti := 8
 	var punto := func(t: float) -> Vector3: return a.lerp(b, t) - Vector3(0, freccia * 4.0 * t * (1.0 - t), 0)
 	for k in range(tratti):

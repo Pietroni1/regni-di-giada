@@ -1,16 +1,19 @@
 class_name SaleEsattori
 extends SaleAntiche
 ## Le tre arene degli Esattori (shared/incursioni.js, note/incursioni.md), coi mattoni dello stile antico: il palco dei Volti sospeso nel buio con la sua platea di maschere, l'isola dei Nomi in
-## mezzo all'acqua nera e alle tavolette, la riva della Parola con le campane rotte. Il colosso non sta qui: è un'entità come le altre (figure_esattori.gd).
+## mezzo all'acqua nera e alle tavolette, la riva della Parola con le campane rotte, e il Foglio di Tegata: il contratto steso su un mare d'inchiostro. Il colosso non sta qui: è un'entità come le altre (figure_esattori.gd).
 ## Le misure del pavimento sono quelle del server; quello che c'è attorno non si calpesta.
 
-const ARENE := ["omote", "nanashi", "kotoba"]
+const ARENE := ["omote", "nanashi", "kotoba", "tegata"]
 ## L'aria di ogni arena: fondo, nebbia, quanto è fitta, luce d'ambiente e quanta.
 const ARIE := {
 	"omote": [Color(0.016, 0.004, 0.004), Color(0.040, 0.010, 0.008), 0.0065, Color(0.70, 0.54, 0.52), 0.52],
 	"nanashi": [Color(0.004, 0.010, 0.008), Color(0.012, 0.026, 0.020), 0.0070, Color(0.50, 0.62, 0.56), 0.50],
 	"kotoba": [Color(0.020, 0.011, 0.006), Color(0.052, 0.028, 0.015), 0.0050, Color(0.68, 0.58, 0.50), 0.52],
+	"tegata": [Color(0.007, 0.006, 0.010), Color(0.026, 0.017, 0.020), 0.0046, Color(0.66, 0.60, 0.60), 0.50],
 }
+static var foglio: ShaderMaterial = null      # il pavimento dell'ultima arena: ci scrive incursione.gd (impronte, sigilli, fuoco)
+static var mani: ShaderMaterial = null             # le mani di chi ha firmato, attorno al Foglio (finale.gd le fa ritirare)
 static var luci_di_scena: Array = []          # i nodi Lumi dell'arena in piedi: l'eclissi li spegne (incursione.gd)
 
 
@@ -50,6 +53,7 @@ func costruisci(c: Cripta) -> void:
 		"omote": _palco(c)
 		"nanashi": _isola(c)
 		"kotoba": _riva(c)
+		"tegata": _foglio(c)
 	for k: String in _muri:
 		(_muri[k] as Mattoni).nodi(c._radice(k), Antico.materia(true), 0.0)
 	for k: String in _terre:
@@ -384,3 +388,128 @@ func _riva(c: Cripta) -> void:
 		m.posa(Vector3(0, -0.35 - k * 0.42, -20.6 - k * 1.1))
 		m.scatola(Vector3.ZERO, Vector3(9.0, 0.7, 1.4), LASTRE, "")
 	_acqua_scura(c, -2.6, 0.14)
+
+
+# ------------------------------------------------------------------ Tegata: il Foglio
+## Le forme di tools/effetti/tegata.py: le mani, il pugno, il sigillo.
+static var _forme_tegata := {}
+static func forma_tegata(nome: String) -> Mesh:
+	if _forme_tegata.is_empty():
+		var scena: Node = (load("res://modelli/tegata.glb") as PackedScene).instantiate()
+		for n in scena.find_children("*", "MeshInstance3D", true, false):
+			_forme_tegata[String(n.name)] = (n as MeshInstance3D).mesh
+		scena.free()
+	return _forme_tegata.get(nome)
+
+
+func _foglio(c: Cripta) -> void:
+	var m := _m("arena")
+	# la carta: un piano solo, fitto agli orli perché si arricci
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(45.0, 45.0)
+	pm.subdivide_width = 44
+	pm.subdivide_depth = 44
+	foglio = materia_esa("esa_foglio", {"scrittura": load("res://texture/antico/foglio.png")})
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.material_override = foglio
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.add_child(mi)
+	# i due bastoni del rotolo, di legno laccato coi pomoli d'ottone
+	var lacca := materia_esa("esa_materia", {"tipo": 8, "chiaro": 0.08, "colore": Color(0.320, 0.040, 0.024), "colore_b": Color(0.130, 0.100, 0.080), "oro": Color(0.42, 0.27, 0.10), "bordo_col": Color(1.0, 0.45, 0.25), "bordo": 0.4, "grana": 1.2, "quadro": 0.06})
+	var ottone := materia_esa("esa_materia", {"tipo": 0, "chiaro": 0.08, "colore": Color(0.34, 0.22, 0.08), "colore_b": Color(0.13, 0.09, 0.04), "bordo_col": Color(1.0, 0.75, 0.45), "bordo": 0.5, "quadro": 0.06})
+	for z: float in [-22.6, 22.9]:
+		for q: Array in [[1.05, 46.0, 0.0, lacca], [1.42, 1.6, 23.6, ottone], [1.42, 1.6, -23.6, ottone], [0.80, 1.5, 25.1, lacca], [0.80, 1.5, -25.1, lacca], [1.10, 0.7, 26.1, ottone], [1.10, 0.7, -26.1, ottone]]:
+			var ci := CylinderMesh.new()
+			ci.top_radius = q[0]
+			ci.bottom_radius = q[0]
+			ci.height = q[1]
+			ci.radial_segments = 14
+			var b := MeshInstance3D.new()
+			b.mesh = ci
+			b.material_override = q[3]
+			b.position = Vector3(q[2], -0.72, z)
+			b.rotation_degrees = Vector3(0, 0, 90)
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			c.add_child(b)
+	# le candele lungo i lati, su spuntoni di ferro che escono dall'inchiostro; ai quattro angoli i bracieri
+	for s: float in [-1.0, 1.0]:
+		for i in range(11):
+			var z := -20.5 + i * 4.1
+			var p := Vector3(s * (23.5 + 0.3 * sin(i * 2.3)), 0, z)
+			var h := 0.7 + 0.5 * absf(sin(i * 1.7 + s))
+			m.tinta = Color(0.8, 0.8, 0.8)
+			m.posa(p)
+			m.scatola(Vector3(0, h * 0.5 - 1.5, 0), Vector3(0.16, h + 3.0, 0.16), FERRO)
+			m.scatola(Vector3(0, h + 0.05, 0), Vector3(0.85, 0.12, 0.85), FERRO, "")
+			m.tinta = Color.WHITE
+			for k: Vector2 in [Vector2(0, 0), Vector2(0.25, 0.2), Vector2(-0.24, 0.12), Vector2(0.05, -0.28)]:
+				var a := 0.20 + 0.22 * absf(sin(i * 3.1 + k.x * 9.0))
+				m.scatola(Vector3(k.x, h + 0.1 + a * 0.5, k.y), Vector3(0.15, a, 0.15), OSSO)
+				_fuoco(p + Vector3(k.x, h + 0.06 + a, k.y), 0.46)
+			if i % 2 == 0:
+				_lumi.metti(p + Vector3(-s * 1.2, h + 1.3, 0), Color(1.0, 0.70, 0.42), 1.9, 12.0, 0.7)
+	for p: Vector3 in [Vector3(-24.2, -0.4, 21.6), Vector3(24.2, -0.4, 21.6), Vector3(-24.2, -0.4, -21.6), Vector3(24.2, -0.4, -21.6)]:
+		_braciere(m, p, 1.7, Color(1, 0.7, 0.4, 0.0), 1.7)
+	_lumi.metti(Vector3(0, 13.0, 2.0), Color(1.0, 0.90, 0.76), 3.0, 36.0, 0.10)
+	_lumi.metti(Vector3(0, 6.0, -12.0), Color(1.0, 0.84, 0.66), 2.2, 22.0, 0.2)
+	# le mani: tutti quelli che hanno firmato, dalle due parti e in fondo, sempre più fitte
+	var posti := []
+	var numeri := []
+	for i in range(330):
+		var a := _rng.randf() * TAU
+		var r := 29.0 + pow(_rng.randf(), 0.75) * 48.0
+		var p := Vector3(sin(a) * r, 0, cos(a) * r)
+		if absf(p.x) < 27.5 and absf(p.z) < 27.0:
+			continue
+		if p.z > 22.0 and absf(p.x) < 15.0 + (p.z - 22.0) * 0.5:          # davanti alla luna resta sgombro
+			continue
+		var g := _rng.randf_range(1.5, 3.1) * (0.85 + (r - 29.0) * 0.018)
+		var verso := (Vector3(0, _rng.randf_range(1.6, 3.4), 0) - p.normalized() * _rng.randf_range(0.1, 0.9)).normalized()          # le dita in su, un poco verso il foglio
+		var su := (-p.normalized() + Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5)))
+		su = (su - verso * su.dot(verso)).normalized()
+		posti.append(Transform3D(Basis(su.cross(verso) * (g if i % 2 == 0 else -g), su * g, verso * g), p + Vector3(0, -1.6 + g * _rng.randf_range(0.3, 1.0), 0)))
+		numeri.append(Color(_rng.randf(), _rng.randf(), _rng.randf(), _rng.randf()))
+	mani = materia_esa("esa_mani", {"tipo": 0, "quadro": 0.07})
+	tante(c, forma_tegata("mano_affiora"), mani, posti, numeri)
+	# le pile di contratti, come torri di una città
+	var pile := []
+	var np := []
+	for q: Array in [[-37, 12, 5.0, 15.0], [-43, 21, 6.0, 24.0], [-34, 27, 4.4, 9.0], [36, 9, 5.4, 12.0], [42, 19, 6.4, 27.0], [33, 26, 4.6, 8.0], [-48, 3, 6.5, 18.0], [49, -2, 6.0, 21.0], [-39, -14, 5.0, 8.0], [40, -17, 5.6, 11.0], [-56, 32, 8.0, 38.0], [57, 34, 8.4, 42.0], [-30, -30, 4.6, 6.0], [31, -31, 5.0, 7.0]]:
+		var h: float = q[3]
+		var y := -2.0
+		while y < h:                                             # a blocchi, ognuno un poco storto
+			var alto := minf(_rng.randf_range(2.2, 4.8), h - y + 0.5)
+			var largo: float = float(q[2]) * _rng.randf_range(0.90, 1.05)
+			pile.append(Transform3D(Basis(Vector3.UP, _rng.randf_range(-0.22, 0.22) + float(q[0])) * Basis.from_scale(Vector3(largo, alto, largo * 1.35)), Vector3(float(q[0]) + _rng.randf_range(-0.35, 0.35), y + alto * 0.5, float(q[1]) + _rng.randf_range(-0.35, 0.35))))
+			np.append(Color(_rng.randf(), _rng.randf(), _rng.randf(), _rng.randf()))
+			y += alto
+		if h > 14.0:
+			_fuoco(Vector3(q[0], h + 0.3, q[1]), 1.6)
+			_lumi.metti(Vector3(float(q[0]) * 0.93, h * 0.6, float(q[1]) * 0.93), Color(1.0, 0.55, 0.30), 2.2, 20.0, 0.6)
+	tante(c, BoxMesh.new(), materia_esa("esa_mani", {"tipo": 1, "quadro": 0.10}), pile, np)
+	# i pennelli piantati come alberi, e tre sigilli affondati
+	var legno := materia_esa("esa_materia", {"tipo": 0, "colore": Color(0.200, 0.120, 0.055), "colore_b": Color(0.090, 0.055, 0.032), "oro": Esattori.OTTONE, "terzo": Color(0.012, 0.012, 0.012), "acceso": Color(1.0, 0.2, 0.05), "bordo_col": Color(0.95, 0.40, 0.25), "bordo": 0.45, "chiaro": 0.06, "quadro": 0.10})
+	for q: Array in [[Vector3(-30, 8, 18), Vector3(0.10, 0.4, 0.13), 5.2], [Vector3(31, 9, 16), Vector3(-0.07, 1.0, -0.15), 5.8], [Vector3(-34, 6, -6), Vector3(0.16, 2.0, -0.10), 4.4], [Vector3(35, 7, -8), Vector3(-0.12, 0.1, 0.17), 4.8]]:
+		var b := MeshInstance3D.new()
+		b.mesh = Esattori.forma("pennello")
+		b.material_override = legno
+		b.position = q[0]
+		b.rotation = (q[1] as Vector3) + Vector3(PI, 0, 0)          # con la punta nell'inchiostro
+		b.scale = Vector3.ONE * float(q[2])
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.add_child(b)
+	for q: Array in [[Vector3(-33, -1.5, 4), Vector3(0.25, 0.6, -0.30), 0.62], [Vector3(34, -2.2, 1), Vector3(-0.5, 2.2, 0.25), 0.74], [Vector3(29, -1.8, -27), Vector3(0.2, 4.0, 0.4), 0.55]]:
+		var b := MeshInstance3D.new()
+		b.mesh = forma_tegata("timbro")
+		b.material_override = materia_sigillo()
+		b.position = q[0]
+		b.rotation = q[1]
+		b.scale = Vector3.ONE * float(q[2])
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.add_child(b)
+	_acqua_scura(c, -1.9, 0.05)
+
+
+static func materia_sigillo() -> ShaderMaterial:
+	return materia_esa("esa_materia", {"tipo": 4, "chiaro": 0.12, "colore": Color(0.150, 0.170, 0.140), "colore_b": Color(0.260, 0.290, 0.230), "oro": Color(0.46, 0.016, 0.012), "acceso": Color(1.0, 0.22, 0.06), "forza": 0.5, "bordo_col": Color(0.80, 0.70, 0.62), "bordo": 0.45, "misura": 3.0, "grana": 0.9})

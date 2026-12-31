@@ -88,7 +88,7 @@ Nessuna raccolta libera ha lupi e orsi, e una gola tutta calcolata sembra un gio
   ciotole sfiorate e gocce). Per l'orecchio: `ossa` vento 57, `loti` ciotola 17 (e musica 52), `canto` musica 85, cioè uno strumento a fiato; il primo tentativo, sinusoidi soffiate a
   147 Hz, sembrava la sirena di una nave.
 - **Tutto nasce da `la re fa~mi`**, il motivo della soglia: tre note che salgono e una che ricade senza arrivare a casa. Si resta in re minore
-  pentatonico (il villaggio di giorno è in fa maggiore, le stesse note), e solo la vittoria su un boss arriva davvero sul re.
+  pentatonico (il villaggio di giorno è in fa maggiore, le stesse note), e solo la vittoria su un boss arriva davvero sul re. E, dal 31 dicembre, il finale del «No».
 - **Il silenzio fa parte della regia**: un brano si sente una volta, poi 75-150 secondi di vento e passi. Una musica che non smette mai dopo mezz'ora
   non si sente più. Quando viene notte si lascia finire il brano che c'è; cambiando posto invece sfuma.
 - **I boss**: vale per chiunque abbia `boss` in `MOBS`, vivo e già ferito, entro 48 m. Non ci si appoggia ai messaggi `boss` del server, che arrivano
@@ -147,3 +147,12 @@ Suprema delle due classi. Le tabelle sono in `suoni_lotta.gd`. **Nessuno li ha a
 
 ## I suoni delle Vie (26 dicembre)
 Le tecniche nuove non hanno file nuovi: in `suoni_lotta.gd` sono ricette fatte coi suoni che c'erano (tuono, pietra, ossa, sangue, catena), a tempi e altezze loro. **Nessuno le ha ancora ascoltate.**
+
+## Il finale (31 dicembre)
+- **Le musiche** sono in `brani_finale.py`. `tegata`, lo scontro, è **la melodia del villaggio di giorno** (quella del livello 1) con un passo che zoppica (tre, tre e due) e accordi che non le vogliono bene; nel mezzo, dieci secondi
+  di koto da solo, com'era a casa. `finale_no`: il motivo sale e ricade come sempre, poi il coro dei «No», un silenzio con una nota sola, e alla nona battuta **arriva sul re**. `finale_si`: lo stesso motivo nelle voci basse, che
+  non arriva; in fondo tre campane, e una quarta sotto. Durano quanto le scene di `finale.gd`: se si allunga una battuta si guarda anche la musica.
+- **I suoni** (`tools/suoni/tegata.py`, gli attrezzi sono quelli di `esattori.py` e non serve più Blender per scriverli): lo strappo, il sigillo, la pagina, la lama lunga venti metri, il colpo di ogni «No», il fuoco, la domanda detta di
+  fiato, l'arrivo. La carta è fatta di fibre che si spezzano una per una (`fibre`).
+- **Chi tiene la musica**: durante la domanda e le due scene la regia tace (`RegiaMusicale.zitta`) e comanda `finale.gd`.
+- Misurati (−18,0…−18,5 LUFS, come i boss; giunta dell'anello di `tegata` 0,59). **Nessuno li ha ancora ascoltati.**

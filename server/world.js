@@ -36,6 +36,7 @@ import { installaCofani } from './cofani.js';
 import { installaCasata } from './casata.js';
 import { installaMercato } from './mercato.js';
 import { installaMestieri } from './mestieri.js';
+import { installaFinale } from './finale.js';
 import { livPremioProva } from '../shared/cofani.js';
 import { installaProvaTutto } from './provatutto.js';
 
@@ -1050,7 +1051,7 @@ export class World {
     if (m.hp <= 0) return;
     const d = m.d;
     if (m.postMax) this.tickPostura(m, dt, t);
-    if (d.incursione && m.type !== 'esa_doppio') return;          // i colossi e le loro cose li muove server/incursioni.js
+    if (d.incursione && m.type !== 'esa_doppio' && m.type !== 'esa_firma') return;          // i colossi e le loro cose li muove server/incursioni.js
     if (d.dummy) {
       if (t - m.lastActive > 6000 && (m.hp < m.maxHp || m.dots.length)) { m.hp = m.maxHp; m.dots = []; m.debuffs = []; this.touch(m); }
       return;
@@ -1297,7 +1298,7 @@ export class World {
       if (tgt.hp <= 0) return;
       tgt.lastActive = NOW();
       if (tgt.d.dummy) { tgt.hp = Math.max(1, tgt.hp - dmg); this.touch(tgt); if (src.kind === 'player') src.lastCombat = NOW(); return; }
-      tgt.hp = Math.max(0, tgt.hp - dmg);
+      tgt.hp = Math.max(tgt.nonCade ? 1 : 0, tgt.hp - dmg);          // nonCade: Tegata, che prima fa una domanda (server/finale.js)
       this.touch(tgt);
       if (src.kind === 'player') {
         tgt.aggro.set(src.id, (tgt.aggro.get(src.id) || 0) + dmg * threat * (src.threat || 1));
@@ -1635,6 +1636,7 @@ export class World {
       case 'casata': return this.onCasata(p, msg);      // server/casata.js
       case 'merc': return this.onMercato(p, msg);       // server/mercato.js
       case 'mest': return this.onMestiere(p, msg);      // server/mestieri.js
+      case 'campana': return this.onCampana(p);         // la campana del villaggio (server/finale.js)
       case 'alto': return this.onAltoLivello(p, msg);   // titoli, negozio dell'onore, imprese (server/altolivello.js)
       case 'pinv': return this.onPartyInvite(p, msg.id ? this.ents.get(msg.id) : this.playerByName(msg.n));
       case 'preply': return this.onPartyReply(p, !!msg.ok);
@@ -2890,6 +2892,8 @@ export class World {
     let msg = String(raw || '').replace(/[\u0000-\u001f]/g, '').slice(0, 200).trim();
     if (!msg) return;
     if (msg[0] === '/') return this.command(p, msg);
+    if (p.inst && this.chatTegata(p, msg)) return;          // con Tegata la parola può non essere più tua (server/finale.js)
+    if (!'#%@'.includes(msg[0])) this.ricordaDetto(p, msg.replace(/^!\s*/, ''));
     msg = this.collegaOggetti(p, msg);   // «[[3]]» = oggetto della casella 3 mostrato in chat (server/sociale.js)
     if (!msg) return;
     if (msg[0] === '!') {
@@ -3073,6 +3077,8 @@ export class World {
       case 'missione': return this.comandoMissione(p, a);   // /missione c05 | fatta | giorno
       case 'incursione': return this.comandoIncursione(p, a); // /incursione omote | nanashi | kotoba (da dentro: fase n, vita %, mossa nome)
       case 'appare': return this.comandoAppare(p, a);       // /appare omote | nanashi | kotoba | tutti
+      case 'risposta': return this.comandoRisposta(p, a);   // /risposta no | si | annulla: che cosa si è detto a Tegata (server/finale.js)
+      case 'campana': return this.suonaCampana(p, p.kingdom);          // /campana: suona adesso quella del proprio villaggio, senza contare i giorni
       case 'annuncio': return this.broadcast({ t: 'notice', m: a.join(' ').slice(0, 120) });
     }
     sys('Comando sconosciuto. Scrivi /aiuto');
@@ -3513,4 +3519,5 @@ installaCofani(World);
 installaCasata(World);
 installaMercato(World);
 installaMestieri(World);
+installaFinale(World);
 installaProvaTutto(World, makeEquip);

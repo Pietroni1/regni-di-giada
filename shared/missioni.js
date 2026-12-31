@@ -4,14 +4,17 @@
 //
 // Missione: { id, titolo, liv (livello per riceverla), da (ruolo del PNG che la affida; null = arriva da sola),
 //   a (ruolo del PNG a cui si consegna), testo (quando la si riceve), fine (alla consegna), ob: [obiettivi], premio, appare }
-// La storia intera sta in note/storia.md: i tre Esattori, chi sono e perché compaiono e basta. `n01`…`n05` sono nate dopo: stanno al loro posto nella catena, che si salva per id.
+// La storia intera sta in note/storia.md (i tre Esattori, chi sono e perché all'inizio compaiono e basta) e note/finale.md (come finisce). `n01`…`n11` sono nate dopo: stanno al loro posto nella
+// catena, che si salva per id. `fine` può essere { no, si }: che cosa si sente dire secondo la risposta data a Tegata.
 // appare: { chi: 'omote' | 'nanashi' | 'kotoba' | 'tutti', quando: 'pronta' (l'ultimo obiettivo è fatto) | 'consegna', b: [[battuta, secondi, chi la dice], …], modo } — la vede solo chi ha la missione
 //   (client: godot/script/apparizioni.gd). `modo: 'nome'`: per qualche minuto il nome sopra la testa non c'è più.
 // Obiettivi (`n` = quante volte; `testo` = riga nell'elenco a lato, con l'avanzamento «3/8» aggiunto dal client):
 //   uccidi    { mob: [tipi di mostro], n }             ogni mostro conta per tutti quelli che l'hanno colpito (e il loro gruppo)
 //   raccogli  { item, mob: [tipi], prob, n }           oggetti raccolti dal bottino dopo aver accettato; finché la missione è
 //                                                      aperta i mostri elencati lasciano l'oggetto con probabilità `prob` in più
-//   parla     { png: ruolo }                           parlare con un PNG di quel ruolo
+//   parla     { png: ruolo, dice }                     parlare con un PNG di quel ruolo; `dice`: che cosa risponde, se non è lui che riceve la missione
+//   esattore  { chi: 'omote' | 'nanashi' | 'kotoba' }   averlo battuto (anche prima di avere la missione); 'tegata': avergli risposto
+//   campana   {}                                       suonare la campana del villaggio
 //   prova     { n }                                    completare una Prova del Sigillo (anche fuori tempo)
 //   obelisco  { liv: [min, max], n }                   abbattere un obelisco di quel livello (o `mob` per uno preciso)
 //   luogo     { zona: 'confine' | 'altopiano' | 'selva' | 'distesa' | 'arena' }   arrivarci
@@ -310,6 +313,46 @@ export const CATENA = [
     ob: [{ tipo: 'parla', png: 'guida', testo: 'Parla con la Viandante Lu' }],
     appare: { chi: 'tutti', quando: 'consegna', b: [['La scadenza è alla prossima luna.', 3.8, 'nanashi'], ['Porta pazienza: il maggiore parla poco.', 3.8, 'omote'], ['Con comodo.', 4.6, 'kotoba']] },
     premio: { exp: 1.0, tael: 25000, oggetti: [['essenza_celeste', 3]] } },
+  // ---------------------------------------------------------------- il finale (note/finale.md)
+  { id: 'n06', titolo: 'La prima firma', liv: 64, da: 'guida', a: 'guida',
+    testo: "«Shou ti ha insegnato a non firmare mai niente, e aveva ragione. Però chi non firma non li può toccare. Omote aspetta sul suo palco: il Registro ce l'ho io. In tanti è meglio, ma si può anche andare da soli.»",
+    fine: "«Stamattina Mastro Bo rideva da solo, nella stalla. Suo fratello aveva il naso storto: se l'è ricordato spazzolando un cavallo. E uno.»",
+    ob: [{ tipo: 'esattore', chi: 'omote', testo: 'Batti Omote (il Registro dei Tre, dalla Viandante Lu)' }],
+    premio: { exp: 1.0, tael: 25000, oggetti: [['essenza_celeste', 2]] } },
+  { id: 'n07', titolo: 'La seconda firma', liv: 64, da: 'guida', a: 'guida',
+    testo: "«Nanashi non si offende: ha già preparato la pagina. Se mentre combatti senti chiamare il tuo nome non voltarti, sta solo controllando come si scrive.»",
+    fine: "«La città sotto la sabbia si chiamava Asagiri. Vuol dire \"nebbia del mattino\": c'era l'acqua, allora. E la tavoletta al collo della tigre, nella Selva, aveva il nome di mia madre. Mi cercava. E due.»",
+    ob: [{ tipo: 'esattore', chi: 'nanashi', testo: 'Batti Nanashi (il Registro dei Tre, dalla Viandante Lu)' }],
+    premio: { exp: 1.0, tael: 28000, oggetti: [['essenza_celeste', 2]] } },
+  { id: 'n08', titolo: 'La terza firma', liv: 64, da: 'guida', a: 'guida',
+    testo: "«Resta il maggiore. A lui la parola l'ho data che avevo sei anni, una notte di neve: gli chiesi di arrivare al mattino. Non mi disse quale. Va', e se ti dice \"con comodo\" non credergli.»",
+    fine: "«Te lo prometto. ... Hai sentito? È mia, è tornata! Te lo prometto, te lo prometto, te lo prom... Fammi vedere la mano. No, l'altra. Da quando hai il palmo rosso?»",
+    ob: [{ tipo: 'esattore', chi: 'kotoba', testo: 'Batti Kotoba (il Registro dei Tre, dalla Viandante Lu)' }],
+    appare: { chi: 'tutti', quando: 'consegna', b: [['Una firma per il volto.', 3.2, 'omote'], ['Una per il nome.', 3.2, 'nanashi'], ['Una per la parola.', 4.0, 'kotoba'], ['Con tre firme si fa una persona. Da soli non ci saremmo mai arrivati: grazie.', 6.0, 'omote']] },
+    premio: { exp: 1.0, tael: 32000, oggetti: [['essenza_celeste', 3]] } },
+  { id: 'n09', titolo: "L'ultima riga", liv: 64, da: 'guida', a: 'guida',
+    testo: "«Non hai vinto niente: ti hanno fatto firmare. Adesso hanno il tuo volto, il tuo nome e la tua parola, e dove stanno tutti e tre insieme ci sei anche tu. Fatti dire da Mei e da Shou che cosa c'è scritto davvero in fondo a quelle carte. E poi torna da me. Io... torna da me.»",
+    fine: "«L'ho scritta io. Il re mi aveva dato le tre copie perché ero l'unica a sapere le strade. Mi disse: scrivi che un giorno qualcuno risponda per me. Avevo sei anni e un pennello più grosso del braccio, ho scritto così e basta. Non ho scritto che paghi.»",
+    ob: [
+      { tipo: 'parla', png: 'scrivano', testo: "Chiedi alla Scrivana Mei dell'ultima riga",
+        dice: "«L'ultima riga? Guarda. Il re scrive dritto, da re. Questa pende, e il pennello pesa a ogni lettera: è la mano di un bambino. La stessa, su tutte e tre le copie. E non dice \"paghi\". Dice \"risponda\". Un esattore serio si sarebbe arrabbiato.»" },
+      { tipo: 'parla', png: 'maestro', testo: "Chiedi all'Eremita Shou delle campane",
+        dice: "«Quella notte ho chiesto a tutto il villaggio chi avesse suonato. A te no, e ho sbagliato: dovevo dirti subito che chi arriva con le campane arriva per questo. Avevo paura che te ne andassi. Le tre copie, piuttosto: chi le portò nei tre regni, secondo te? Chi conosceva già tutte le strade?»" },
+    ],
+    premio: { exp: 1.0, tael: 32000, oggetti: [['ginseng_g', 12], ['loto_g', 12]] } },
+  { id: 'n10', titolo: 'Il Foglio', liv: 64, da: 'guida', a: 'guida',
+    testo: "«Quella persona adesso c'è: sta sul contratto, ha la tua faccia, e viene a riscuotere te. Si chiama Tegata: l'impronta della mano, quella che lasciava chi non sapeva scrivere. C'è una strada sola che non ho mai fatto, perché finisce. Ti accompagno fino all'orlo.»",
+    fine: {
+      no: "«Hai detto di no. Si poteva! L'avevo scritto apposta così, che si potesse... no, non è vero, avevo sei anni e non ne sapevo niente. Stanotte dormo. Sono mille anni che non dormo. Se domani mi sveglio, vuol dire che era una notte come le altre.»",
+      si: "«Dovevi dire di no. Si poteva, sai? C'era scritto apposta... no, non è vero, avevo sei anni e non ne sapevo niente. Senti: quando le campane suoneranno per qualcuno, sulla strada ci vado io, prima di te. Te lo prometto. Adesso posso.»",
+    },
+    ob: [{ tipo: 'esattore', chi: 'tegata', testo: 'Affronta Tegata sul Foglio, e rispondi (dalla Viandante Lu)' }],
+    premio: { exp: 1.0, tael: 60000, oggetti: [['essenza_celeste', 6]], equip: [{ slot: 'weapon', liv: 60, r: 4 }] } },
+  { id: 'n11', titolo: 'Per chi suonavano', liv: 64, da: 'guida', a: 'maestro',
+    testo: "«Shou ti aspetta alla campana, in fondo al villaggio. Dice che stanotte tocca a te, e che la corda è più pesante di come sembra.»",
+    fine: "«Fammi vedere le mani.» Le guarda a lungo. «Non tremano più. Lo senti? Sulla strada c'è qualcuno: un'altra foglia portata dal vento. Vacci tu, stavolta. Io ho detto a tutti la stessa frase per cinquant'anni: sarebbe ora che qualcuno la dicesse meglio.»",
+    ob: [{ tipo: 'campana', testo: 'Suona la campana del villaggio ({interagisci})' }],
+    premio: { exp: 1.0, tael: 64000, oggetti: [['essenza_celeste', 6], ['pietra_affinamento', 3]] } },
 ];
 
 // Incarichi giornalieri: ogni giorno la Scrivana (o la Guida nelle mappe lontane) ne propone 3 (4 dal livello 20) fra

@@ -1,5 +1,5 @@
 // Prova della storia dei tre Esattori (note/storia.md): la catena si salva per id e chi giocava da prima resta al suo posto; ogni apparizione arriva a chi è a quel punto, e solo a lui;
-// il Vecchio Han dà il rimedio; il finale si gioca fino all'ultima consegna. Avvia da sé un server con un database temporaneo.
+// il Vecchio Han dà il rimedio; la catena si gioca fino all'ultima consegna, campana compresa (lo scontro finale e la risposta li prova finale.mjs). Avvia da sé un server con un database temporaneo.
 // Uso: node tools/prove/storia.mjs [porta]   (predefinita 4182)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -28,6 +28,9 @@ nuovo('ospite', 'Vicino');
 // chi giocava da prima: nel salvataggio c'è solo il numero, contato sulla catena vecchia
 const VECCHI = [[24, 'c25'], [34, 'c35'], [46, 'n04']];
 VECCHI.forEach(([cat], i) => nuovo('vecchio' + i, 'Antico' + 'abc'[i], (ch) => { ch.lvl = 64; ch.mis = { cat, att: {}, gg: null }; }));
+// chi l'aveva finita quando finiva a «Quelli alla porta»: la storia riprende da lì. Chi l'ha finita davvero no
+nuovo('finito', 'Anticod', (ch) => { ch.lvl = 64; ch.mis = { cat: 0, id: 'fine', att: {}, gg: null }; });
+nuovo('risposto', 'Anticoe', (ch) => { ch.lvl = 64; ch.mis = { cat: 0, id: 'fine', att: {}, gg: null, risposta: 'si' }; });
 db.save ? db.save() : db.flush && db.flush();
 
 const srv = spawn(process.execPath, ['server/index.js'], { cwd: RADICE, env: { ...process.env, PORT: String(PORTA), DB_FILE: DBF }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -69,7 +72,7 @@ class Bot {
 try {
   const A = await new Bot('admin').entra(), B = await new Bot('ospite').entra();
   // --- i dati
-  verifica(CATENA.length === 51 && new Set(CATENA.map((m) => m.id)).size === 51, `la catena ha ${CATENA.length} missioni, tutte diverse`);
+  verifica(CATENA.length === 57 && new Set(CATENA.map((m) => m.id)).size === 57, `la catena ha ${CATENA.length} missioni, tutte diverse`);
   verifica(CATENA_DI_PRIMA.every((id) => CATENA.some((m) => m.id === id)), 'le 46 di prima ci sono ancora');
   verifica(!CATENA.some((m) => m.ob.some((o) => o.tipo === 'uccidi' && o.mob.some((k) => /omote|nanashi|kotoba/i.test(MOBS[k].name)))), 'nessuna missione chiede di abbattere uno dei tre');
   // --- ogni apparizione, al suo momento
@@ -97,7 +100,9 @@ try {
   const da = A.log.length; await A.consegna('n05');
   const f = A.apparse(da);
   verifica(f.length === 1 && f[0].chi === 'tutti' && f[0].b.at(-1)[0] === 'Con comodo.', 'all\'ultima consegna compaiono tutti e tre');
-  verifica(A.mis.cat === CATENA.length && A.mis.tot === CATENA.length, `la catena è finita (${A.mis.cat}/${A.mis.tot})`);
+  verifica(CATENA[A.mis.cat]?.id === 'n06' && A.mis.fuori === 'tre', 'poi comincia il finale, e i tre aspettano fuori dalla porta');
+  await A.cmd('/risposta no'); await A.cmd('/missione n11'); await A.cmd('/campana', 400); await A.parla('maestro'); await A.consegna('n11');
+  verifica(A.mis.cat === CATENA.length && A.mis.tot === CATENA.length && A.mis.fuori === 'no', `suonata la campana la catena è finita (${A.mis.cat}/${A.mis.tot})`);
   // --- /appare, solo per i Game Master
   const x = A.log.length, y = B.log.length; for (const c of ['omote', 'nanashi', 'kotoba', 'tutti']) { await A.cmd('/appare ' + c); await B.cmd('/appare ' + c); }
   verifica(A.apparse(x).map((m) => m.chi).join() === 'omote,nanashi,kotoba,tutti' && !B.apparse(y).length, '/appare funziona, e solo per i Game Master');
@@ -106,6 +111,9 @@ try {
     const v = await new Bot('vecchio' + i).entra(); const id = (CATENA[v.mis.cat] || {}).id;
     verifica(id === VECCHI[i][1], `salvataggio di prima al numero ${VECCHI[i][0]}: riparte da ${id} «${(CATENA[v.mis.cat] || {}).titolo}»`); v.ws.close();
   }
+  const vf = await new Bot('finito').entra(), vr = await new Bot('risposto').entra();
+  verifica(CATENA[vf.mis.cat]?.id === 'n06', 'chi l\'aveva finita prima che ci fosse il finale lo trova ad aspettarlo'); verifica(vr.mis.cat === CATENA.length && vr.mis.fuori === 'si', 'chi ha già risposto resta alla fine');
+  vf.ws.close(); vr.ws.close();
   const da2 = A.log.length; A.ws.close(); await attesa(500); const A2 = await new Bot('admin').entra();
   verifica(A2.mis.cat === CATENA.length && da2 > 0, 'chi rientra a storia finita la ritrova finita');
   A2.ws.close(); B.ws.close();

@@ -62,6 +62,14 @@ func _draw() -> void:
 				PackedColorArray([Color(Stile.ORO, 0.75), Color(Stile.ORO, 0.55), Color(Stile.ORO, 0.55), Color(Stile.ORO, 0.55), Color(Stile.ORO, 0.55), Color(Stile.ORO, 0.0)]), 1.3)
 
 
+## Tegata si è presa la parola (incursione_tegata.gd): sui tasti restano solo i numeri, e quello che fanno lo si deve sapere.
+static var muta := false
+func ridisegna() -> void:
+	for t: Tasto in tasti:
+		t._disegno.queue_redraw()
+		t._sopra.queue_redraw()
+
+
 ## I dieci tasti (a piedi quelli della classe, in sella quelli del destriero).
 func imposta(voci: Array, io: Dictionary) -> void:
 	for i in range(tasti.size()):
@@ -306,6 +314,8 @@ class Tasto:
 
 	## La stessa descrizione che c'è nel libro delle tecniche e nella borsa.
 	func _make_custom_tooltip(_t: String) -> Object:
+		if BarraRapida.muta:
+			return Pezzi.descrizione("———", Stile.ORO_CHIARO, ["La parola ce l'ha lui. Tu hai ancora la Via."])
 		var tasto := Tasti.nome_barra(indice)
 		if ogg != "":
 			return Oggetti.scheda({"id": ogg, "n": maxi(quanti, 0)}, "Non ne hai più" if quanti == 0 else ("Tasto %s: usa" % tasto if tasto != "" else ""), false)
@@ -330,6 +340,13 @@ class Tasto:
 
 	func _disegna_icona() -> void:
 		var q := Rect2(2.5, 2.5, size.x - 5.0, size.y - 5.0)
+		if BarraRapida.muta and ogg == "" and (icona != "" or glifo != ""):          # inchiostro sulla carta, e nessuna parola
+			_disegno.draw_rect(q, Color(0.52, 0.44, 0.31))
+			var c := q.get_center()
+			for k in range(5):
+				var a := indice * 1.7 + k * 1.3
+				_disegno.draw_circle(c + Vector2(cos(a), sin(a)) * (4.0 + k * 1.6), 9.0 + 4.0 * sin(indice * 2.1 + k * 3.7), Color(0.045, 0.034, 0.034), true, -1.0, true)
+			return
 		if ogg != "":
 			IconeOggetti.disegna(_disegno, ogg, q, spento or quanti == 0)
 		elif icona != "":

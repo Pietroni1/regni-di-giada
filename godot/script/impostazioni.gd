@@ -20,6 +20,7 @@ var scala := 1.0               # grandezza dell'interfaccia nel mondo (0.85 … 
 var fps := true                # fotogrammi al secondo accanto all'ora
 var posti := {}                # dove chi gioca ha messo le finestre: id → Vector2 (finestra.gd)
 var ultimo := {}              # l'ultimo personaggio con cui si è entrati (voce del messaggio `chars`): sta nella scena d'accesso (soglia.gd)
+var motto := ""                # il motto sotto il titolo: cambia per chi ha finito la storia (finale.gd)
 var _tema: Theme
 
 
@@ -46,6 +47,7 @@ func _ready() -> void:
 		utente = c.get_value("accesso", "utente", utente)
 		var u = c.get_value("accesso", "ultimo", {})
 		ultimo = u if u is Dictionary else {}
+		motto = String(c.get_value("storia", "motto", motto))
 		Tasti.carica(c)
 	applica.call_deferred()
 
@@ -69,8 +71,15 @@ func salva() -> void:
 	c.set_value("accesso", "server", server)
 	c.set_value("accesso", "utente", utente)
 	c.set_value("accesso", "ultimo", ultimo)
+	c.set_value("storia", "motto", motto)
 	Tasti.salva(c)
 	c.save(FILE)
+
+
+func metti_motto(quale: String) -> void:
+	if quale != motto:
+		motto = quale
+		salva()
 
 
 ## Applica schermo, qualità e volume. La qualità tocca ombre, antialiasing e risoluzione interna.
