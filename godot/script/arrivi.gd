@@ -57,12 +57,12 @@ static func materia(nome: String) -> ShaderMaterial:
 			"osso": {"colore": Color(0.79, 0.72, 0.60), "muschio": 0.0, "colature": 0.32, "crepe": 0.6, "altro": Color(0.05, 0.03, 0.03), "altro_metallo": 0.0, "altro_luce": Color(1.0, 0.28, 0.08), "forza_luce": 2.4},
 			"marmo": {"colore": Color(0.72, 0.71, 0.73), "muschio": 0.20, "colature": 0.32, "crepe": 0.30, "altro": Color(0.80, 0.60, 0.24), "altro_metallo": 0.35, "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.12,
 				"rupe": Color(0.30, 0.40, 0.36)},
-			# i loti: petali di alabastro, col lume dentro
-			"loto": {"colore": Color(0.86, 0.78, 0.80), "muschio": 0.05, "colature": 0.16, "crepe": 0.20, "altro": Color(0.80, 0.60, 0.24), "altro_metallo": 0.35, "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.12,
-				"rupe": Color(0.30, 0.40, 0.36), "fiamma": Vector4(4.35, 6.30, 0.0, 4.6), "fiamma_colore": Color(0.72, 0.42, 0.38), "velo": 1.0},
-			"loto_lume": {"colore": Color(0.86, 0.78, 0.80), "muschio": 0.12, "colature": 0.22, "crepe": 0.20, "altro": Color(0.80, 0.60, 0.24), "altro_metallo": 0.35, "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.12,
-				"rupe": Color(0.30, 0.40, 0.36), "fiamma": Vector4(0.0, 1.78, 0.0, 1.9), "fiamma_colore": Color(0.76, 0.45, 0.34), "velo": 1.0},
-			"giada": {"colore": Color(0.24, 0.46, 0.36), "muschio": 0.0, "colature": 0.15, "crepe": 0.0, "lucida": 0.85, "altro": Color(0.80, 0.60, 0.24), "altro_metallo": 0.35, "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.10},
+			# i loti: petali d'alabastro vecchio, color osso, con l'orlo di bronzo e il lume dentro (rosa e oro erano di porcellana)
+			"loto": {"colore": Color(0.560, 0.520, 0.455), "muschio": 0.12, "colature": 0.45, "crepe": 0.35, "altro": Color(0.40, 0.265, 0.105), "altro_metallo": 0.35, "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.12,
+				"rupe": Color(0.30, 0.40, 0.36), "fiamma": Vector4(4.35, 6.30, 0.0, 4.6), "fiamma_colore": Color(0.62, 0.36, 0.17), "velo": 1.0},
+			"loto_lume": {"colore": Color(0.560, 0.520, 0.455), "muschio": 0.20, "colature": 0.45, "crepe": 0.35, "altro": Color(0.40, 0.265, 0.105), "altro_metallo": 0.35, "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.12,
+				"rupe": Color(0.30, 0.40, 0.36), "fiamma": Vector4(0.0, 1.78, 0.0, 1.9), "fiamma_colore": Color(0.62, 0.36, 0.16), "velo": 1.0},
+			"giada": {"colore": Color(0.150, 0.270, 0.205), "muschio": 0.0, "colature": 0.15, "crepe": 0.0, "lucida": 0.85, "altro": Color(0.80, 0.60, 0.24), "altro_metallo": 0.35, "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.10},
 			"lacca": {"colore": Color(0.56, 0.085, 0.055), "muschio": 0.10, "colature": 0.55, "crepe": 0.0, "altro": Color(0.84, 0.62, 0.24), "altro_metallo": 0.35, "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.12,
 				"rupe": Color(0.075, 0.075, 0.095)},
 			# il campo delle carovane
@@ -296,7 +296,7 @@ static func _loto(genitore: Node3D, dove: Vector3, giro: float, misura := 1.15) 
 	Statue.fiammella(Color(1.0, 0.70, 0.46), g, Vector3(4.42, 5.75, 0) * misura, 0.75, 140.0)
 	Edifici.luce_notte(Vector3(4.9, 3.9, 0) * misura, Color(1.0, 0.76, 0.66), 2.6, 14.0, g)
 	Luoghi._luce_notte(g, Vector3(1.6, 6.4, -5.5), Color(0.84, 0.88, 1.0), 2.2, 13.0)          # la luna sta dietro ai fiori: chi arriva li vedrebbe in ombra
-	Luoghi._petali(g, Vector3(4.6, 5.0, 0) * misura, Color(1.0, 0.66, 0.80))
+	Luoghi._petali(g, Vector3(4.6, 5.0, 0) * misura, Color(0.92, 0.60, 0.34))
 
 
 ## Un portale di lacca scolpito, con due lanterne di carta sotto la trave. La luce sta dalla parte di chi arriva (-z): di là lo schiarisce la luna, di qua sarebbe nero.

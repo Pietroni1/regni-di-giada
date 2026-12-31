@@ -11,6 +11,7 @@ extends Node3D
 ##         [--antico=0|1|2]                  lo stile: 1 l'antico in cui si gioca (se non si dice niente), 0 com'era prima, 2 come nel 1997
 ## Esce una foto per vista e ora nella cartella del banco.
 ## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista
+##         [--cofani=x:z:gradi]              i tre cofani di Yun, a metà settimana (coi segni di --chi)
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
 
 ## Il mondo dei regni coi soli passi che servono a guardare un luogo.
@@ -114,6 +115,15 @@ func _giro() -> void:
 	var centro := Vector2(float(d.cx), float(d.cz))
 	for v in String(_arg.get("chi", "")).split(",", false):
 		_personaggio(v.split(":"), centro)
+	if _arg.has("cofani"):
+		var q := String(_arg.cofani).split(":")
+		var c := Cofani.new()
+		add_child(c)
+		c.position = Vector3(centro.x + float(q[0]), 0, centro.y + float(q[1]))
+		c.position.y = Dati.altezza_terreno(c.position.x, c.position.z) if regni else Mappe.altezza(c.position.x, c.position.z)
+		c.rotation.y = deg_to_rad(float(q[2]) if q.size() > 2 else 0.0)
+		c.scale = Vector3.ONE * Cofani.GRANDI
+		c.stato({"k": [15, 8, 4, 2, 0]})
 	if _arg.has("onda"):
 		ArenaLoto.colpo(float(_arg.onda))
 	var tempo := String(_arg.get("tempo", "sereno"))

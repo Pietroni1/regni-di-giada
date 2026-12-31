@@ -349,9 +349,9 @@ livello 45**, mentre ne esistono fino al 60; il Dormiente del Lago, livello 64, 
   (a parità di sigillo, chi aveva più tempo avanzato). Sta in `db.data.albo`.
 - **Si vede** (`cofani.gd`, `cofano.gd`): tre cofani scolpiti (`tools/effetti/cofani.py` → `modelli/cofani.glb`, 17 s) su tre gradini accanto a Yun, in ogni villaggio, e gli stessi dentro la sua finestra (`pagina_cofani.gd`). Ognuno
   vede i suoi: a ogni Prova finita un foglio di carta si stende sul coperchio (`sigillo_carta.gdshader`), il lunedì i segni ardono, i coperchi si sollevano di un dito e sussultano. Scelto uno, i fogli bruciano, il coperchio si
-  spalanca e ne esce la cosa vera (`OggettoTerra`); gli altri due ricadono.
+  spalanca e ne esce la cosa vera (`OggettoTerra`); gli altri due ricadono. Dal 31 dicembre sono cose vecchie (ruggine, lacca scrostata, giada scura): lucidi, accanto ai villaggi a mattoni, sembravano di plastica.
 - Prova automatica: `node tools/prove/cofani.mjs` (47, orologio finto). A mano: `/cofani pronti 6 8`, `/cofani sigillo 6`, `/cofani lunedi`, `/cofani albo …`; in «Prova tutto» sotto «Prove del Sigillo».
-  Al banco: `prova_hud --mostra=cofani|cofani_pronti|cofano_giada|cofano_ferro`.
+  Al banco: `prova_hud --mostra=cofani|cofani_pronti|cofano_giada|cofano_ferro`; nel villaggio `prova_mappa --mappa=regni --villaggi=fenice --cofani=3.75:-213.75:0`.
 - **Non misurato**: quanto in fretta si arriva a +9 con un ferro alla settimana. I numeri vengono dai prezzi: a +6 un ferro vale quattro o cinque Prove finite, ma con persone vere
   non l'ha provato nessuno.
 

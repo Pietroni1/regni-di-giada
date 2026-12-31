@@ -12,18 +12,18 @@ const PILASTRI: Array[float] = [-60.0, -36.0, -12.0, 12.0, 36.0, 60.0]          
 const AIUOLE: Array[Vector3] = [Vector3(-6.5, 0, 5), Vector3(6.5, 0, 5), Vector3(-8, 0, -3.5), Vector3(8, 0, -3.5)]
 const TREPPIEDE := Vector3(10.4, 0, 8.4)
 const MATERIE := {
-	"giardino": {"shader": BORGO, "selce_0": Color(0.470, 0.510, 0.590), "selce_1": Color(0.800, 0.815, 0.830), "selce_2": Color(0.225, 0.280, 0.390), "selce_3": Color(0.350, 0.410, 0.510), "selce_4": Color(0.560, 0.545, 0.565),
+	"giardino": {"shader": BORGO, "selce_0": Color(0.400, 0.405, 0.410), "selce_1": Color(0.560, 0.550, 0.520), "selce_2": Color(0.200, 0.215, 0.240), "selce_3": Color(0.300, 0.310, 0.325), "selce_4": Color(0.420, 0.395, 0.370),
 		"giunto": Color(0.140, 0.205, 0.120), "brace_selciato": 0.0, "muschio": 0.7},
-	"giardino_fiori": {"shader": BORGO, "stoffa_0": Color(0.905, 0.720, 1.0), "stoffa_1": Color(0.700, 0.270, 0.800), "stoffa_2": Color(0.985, 0.900, 1.0), "stoffa_3": Color(0.465, 0.235, 0.900), "stoffa_4": Color(0.310, 0.170, 0.740)},
-	"fonte": {"colore": Color(0.570, 0.590, 0.630), "rupe": Color(0.120, 0.170, 0.235), "altro": Color(0.86, 0.88, 0.90), "altro_metallo": 0.0, "altro_ruvido": 0.5, "muschio": 0.55, "colature": 0.9, "crepe": 0.25, "grana": 1.0, "licheni": 0.7},
+	"giardino_fiori": {"shader": BORGO, "stoffa_0": Color(0.700, 0.520, 0.740), "stoffa_1": Color(0.560, 0.150, 0.460), "stoffa_2": Color(0.780, 0.700, 0.720), "stoffa_3": Color(0.420, 0.200, 0.640), "stoffa_4": Color(0.300, 0.150, 0.500)},
+	"fonte": {"colore": Color(0.400, 0.400, 0.405), "rupe": Color(0.120, 0.170, 0.235), "altro": Color(0.86, 0.88, 0.90), "altro_metallo": 0.0, "altro_ruvido": 0.5, "muschio": 0.55, "colature": 0.9, "crepe": 0.25, "grana": 1.0, "licheni": 0.7},
 	# la parte chiara delle lune è lustra e di notte fa un filo di luce, come se l'avesse tenuta da parte
-	"fonte_luna": {"colore": Color(0.520, 0.540, 0.585), "rupe": Color(0.105, 0.125, 0.185), "altro": Color(0.880, 0.895, 0.910), "altro_metallo": 0.0, "altro_ruvido": 0.32, "altro_luce": Color(0.45, 0.70, 1.0), "forza_luce": 0.85, "luce_giorno": 0.0,
+	"fonte_luna": {"colore": Color(0.340, 0.345, 0.360), "rupe": Color(0.105, 0.115, 0.145), "altro": Color(0.600, 0.605, 0.590), "altro_metallo": 0.0, "altro_ruvido": 0.32, "altro_luce": Color(0.45, 0.70, 1.0), "forza_luce": 0.85, "luce_giorno": 0.0,
 		"muschio": 0.35, "colature": 0.5, "crepe": 0.1, "grana": 0.7, "licheni": 0.5},
-	"fonte_glicine": {"colore": Color(0.500, 0.500, 0.520), "rupe": Color(0.24, 0.21, 0.19), "muschio": 0.80, "colature": 0.9, "crepe": 0.45, "grana": 1.0, "licheni": 0.9},
-	"fonte_terra": {"colore": Color(0.600, 0.610, 0.640), "rupe": Color(0.150, 0.105, 0.080), "muschio": 0.60, "colature": 0.7, "crepe": 0.1, "grana": 1.0, "licheni": 0.7},
-	"fonte_coniglio": {"colore": Color(0.660, 0.655, 0.650), "rupe": Color(0.11, 0.10, 0.12), "altro": Color(1.0, 0.86, 0.62), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(1.0, 0.72, 0.38), "forza_luce": 3.0, "luce_giorno": 0.12,
+	"fonte_glicine": {"colore": Color(0.350, 0.335, 0.310), "rupe": Color(0.24, 0.21, 0.19), "muschio": 0.80, "colature": 0.9, "crepe": 0.45, "grana": 1.0, "licheni": 0.9},
+	"fonte_terra": {"colore": Color(0.385, 0.375, 0.350), "rupe": Color(0.150, 0.105, 0.080), "muschio": 0.60, "colature": 0.7, "crepe": 0.1, "grana": 1.0, "licheni": 0.7},
+	"fonte_coniglio": {"colore": Color(0.450, 0.435, 0.410), "rupe": Color(0.11, 0.10, 0.12), "altro": Color(1.0, 0.86, 0.62), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(1.0, 0.72, 0.38), "forza_luce": 3.0, "luce_giorno": 0.12,
 		"muschio": 0.55, "colature": 0.7, "crepe": 0.1, "grana": 0.8, "licheni": 0.7},
-	"fonte_grappolo": {"colore": Color(0.600, 0.360, 0.900), "altro": Color(0.930, 0.800, 1.0), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(0.72, 0.50, 1.0), "forza_luce": 0.75, "luce_giorno": 0.04, "muschio": 0.0, "colature": 0.0, "crepe": 0.0, "luna": 0.5},
+	"fonte_grappolo": {"colore": Color(0.310, 0.170, 0.400), "altro": Color(0.560, 0.430, 0.600), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(0.60, 0.34, 1.0), "forza_luce": 0.45, "luce_giorno": 0.02, "muschio": 0.0, "colature": 0.0, "crepe": 0.0, "luna": 0.16},
 	"fonte_foglie": {"colore": Color(0.225, 0.380, 0.125), "altro": Color(0.440, 0.560, 0.180), "altro_metallo": 0.0, "altro_ruvido": 0.8, "muschio": 0.0, "colature": 0.0, "crepe": 0.0},
 }
 const DI_PIETRA := {

@@ -10,13 +10,15 @@ extends Node3D
 const SH := preload("res://shader/bottino.gdshader")
 const SH_CARTA := preload("res://shader/sigillo_carta.gdshader")
 const MISURA := 3.0
-## [colore, metallo, ruvido, luce propria, trama] per le tre materie, come in OggettoTerra.RICETTE
+## [colore, metallo, ruvido, luce propria, trama] per le tre materie, come in OggettoTerra.RICETTE. Sono cose vecchie, che stanno davanti a una torre: ferro nero, lacca scrostata, giada scura
 const RICETTE := {
-	"ferro": [["5d636d", 0.70, 0.46, 0.0, 2], ["949daa", 0.80, 0.36, 0.0, 0], ["b98c4a", 0.80, 0.36, 0.0, 0]],
-	"lacca": [["b01a13", 0.0, 0.15, 0.0, 0], ["ecbc58", 0.85, 0.30, 0.0, 0], ["17110f", 0.0, 0.14, 0.0, 0]],
-	"giada": [["347d5c", 0.0, 0.26, 0.05, 0], ["ecbc50", 0.85, 0.28, 0.0, 0], ["f4eef4", 0.0, 0.14, 0.16, 5]],
-	"gradini": [["4a2d1b", 0.0, 0.72, 0.0, 3], ["8e1813", 0.0, 0.92, 0.0, 1], ["d9aa48", 0.25, 0.55, 0.0, 1]],
+	"ferro": [["37363a", 0.60, 0.60, 0.0, 2], ["56534f", 0.70, 0.50, 0.0, 0], ["8f6530", 0.70, 0.45, 0.0, 0]],
+	"lacca": [["84150e", 0.0, 0.30, 0.0, 0], ["a57a34", 0.75, 0.40, 0.0, 0], ["17110f", 0.0, 0.25, 0.0, 0]],
+	"giada": [["1a4030", 0.0, 0.35, 0.0, 0], ["9c7431", 0.75, 0.38, 0.0, 0], ["8d836e", 0.0, 0.30, 0.0, 0]],
+	"gradini": [["4a2d1b", 0.0, 0.72, 0.0, 3], ["94201a", 0.0, 0.92, 0.0, 1], ["957033", 0.10, 0.70, 0.0, 1]],
 }
+## Quello che si vede dove è venuta via: ruggine, legno sotto la lacca, la vena chiara della giada, il legno nudo
+const SOTTO := {"ferro": "5a2c14", "lacca": "2a1710", "giada": "3a6148", "gradini": "45150e"}
 const LUCE := {"ferro": Color(1.0, 0.72, 0.38), "lacca": Color(1.0, 0.62, 0.30), "giada": Color(0.45, 1.0, 0.70)}          # quella che esce da dentro
 const SEGNI := {"ferro": Color(1.0, 0.40, 0.08), "lacca": Color(1.0, 0.34, 0.06), "giada": Color(0.16, 1.0, 0.42)}         # i segni che ardono sui fogli
 const FESSURA := 0.17                       # radianti: quanto sta sollevato da pronto
@@ -63,6 +65,8 @@ static func materia(quale: String) -> ShaderMaterial:
 		var r: Array = RICETTE[quale][i]
 		m.set_shader_parameter(["prima", "seconda", "terza"][i], Color(String(r[0])))
 		m.set_shader_parameter(["prima_com", "seconda_com", "terza_com"][i], Vector4(r[1], r[2], r[3], r[4]))
+	m.set_shader_parameter("vecchio", 1.0)
+	m.set_shader_parameter("sotto", Color(String(SOTTO[quale])))
 	_mat[quale] = m
 	return m
 

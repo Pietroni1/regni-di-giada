@@ -7,13 +7,14 @@ const BORGO := preload("res://shader/borgo.gdshader")
 const FUOCO := preload("res://script/luogo_fuoco.gd")
 const TEMPIO := preload("res://script/luogo_tempio.gd")          # la polvere
 const LUME := Color(1.0, 0.72, 0.42)
-const STOFFE := {"stoffa_0": Color(0.600, 0.145, 0.105), "stoffa_1": Color(0.780, 0.520, 0.185), "stoffa_2": Color(0.830, 0.760, 0.610), "stoffa_3": Color(0.195, 0.395, 0.405), "stoffa_4": Color(0.200, 0.255, 0.470)}
-const LEGNI := {"legno": Color(0.400, 0.300, 0.215), "legno_grigio": Color(0.560, 0.470, 0.365), "testa_segata": Color(0.660, 0.490, 0.330), "testa_vecchia": Color(0.430, 0.335, 0.255), "tavola": Color(0.700, 0.540, 0.360),
-	"tavola_vecchia": Color(0.330, 0.255, 0.200), "paglia": Color(0.720, 0.590, 0.370), "paglia_scura": Color(0.400, 0.300, 0.190), "ferro": Color(0.300, 0.285, 0.280), "brace_selciato": 0.0, "muschio": 0.8}
+# le bandiere dei tre regni dopo anni di pioggia: ruggine, senape, canapa, verderame e ferro (nuove e sgargianti parevano un circo)
+const STOFFE := {"stoffa_0": Color(0.340, 0.100, 0.075), "stoffa_1": Color(0.400, 0.275, 0.130), "stoffa_2": Color(0.430, 0.375, 0.290), "stoffa_3": Color(0.150, 0.200, 0.180), "stoffa_4": Color(0.150, 0.150, 0.170)}
+const LEGNI := {"legno": Color(0.300, 0.220, 0.155), "legno_grigio": Color(0.360, 0.300, 0.235), "testa_segata": Color(0.500, 0.370, 0.250), "testa_vecchia": Color(0.330, 0.255, 0.195), "tavola": Color(0.460, 0.350, 0.235),
+	"tavola_vecchia": Color(0.250, 0.195, 0.150), "paglia": Color(0.720, 0.590, 0.370), "paglia_scura": Color(0.400, 0.300, 0.190), "ferro": Color(0.300, 0.285, 0.280), "brace_selciato": 0.0, "muschio": 0.8}
 const MATERIE := {
 	"bivacco": {"shader": BORGO, "foglia": Color(0.215, 0.390, 0.130), "foglia_chiara": Color(0.450, 0.610, 0.220)},
-	# il telone è chiaro, i fiori della ruota rosa, le uova celesti
-	"bivacco_carro": {"shader": BORGO, "stoffa_2": Color(0.790, 0.735, 0.610), "stoffa_3": Color(0.560, 0.760, 0.780), "stoffa_4": Color(0.990, 0.690, 0.800), "foglia": Color(0.250, 0.400, 0.140), "foglia_chiara": Color(0.560, 0.660, 0.260)},
+	# il telone è di canapa sporca, i fiori della ruota rossi come gli alberi di qui, le uova verderame
+	"bivacco_carro": {"shader": BORGO, "stoffa_2": Color(0.450, 0.395, 0.305), "stoffa_3": Color(0.300, 0.400, 0.390), "stoffa_4": Color(0.560, 0.095, 0.075), "foglia": Color(0.175, 0.230, 0.095), "foglia_chiara": Color(0.330, 0.350, 0.150)},
 	"bivacco_strada": {"shader": BORGO, "giunto": Color(0.245, 0.200, 0.150), "selce_0": Color(0.680, 0.655, 0.590), "selce_1": Color(0.500, 0.535, 0.570), "selce_2": Color(0.610, 0.470, 0.380), "selce_3": Color(0.300, 0.285, 0.290), "selce_4": Color(0.500, 0.200, 0.160)},
 }
 const DI_CHE := {
@@ -50,7 +51,7 @@ static func costruisci(n: Node3D, _s: Node3D, l: Dictionary) -> void:
 	# il carro volta la coda al fuoco: si vedono le strade di scorta, e la ruota fiorita
 	var carro := Scolpiti.crea("bivacco_carro", n, Vector3(float(l.carro.x), 0, float(l.carro.z)), float(l.carro.rot) + PI, 1.0, {}, 220.0)
 	Luoghi._posatoio(n, carro.transform * (Scolpiti.punti("bivacco_carro", "nido")[0] + Vector3(-0.5, 0.0, 0.0)))
-	Luoghi._petali(n, carro.transform * Vector3(-1.1, 2.0, -1.2), Color(1.0, 0.74, 0.84))
+	Luoghi._petali(n, carro.transform * Vector3(-1.1, 2.0, -1.2), Color(0.78, 0.16, 0.12))
 	var strada := Strada.new()
 	strada.name = "Strada"
 	strada.position = Vector3(0, 0.004, 4.6)
