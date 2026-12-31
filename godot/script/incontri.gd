@@ -876,6 +876,7 @@ class Fili:
 					var mi := MeshInstance3D.new()
 					mi.material_override = _rosso
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mi.position = qui()             # i punti del filo si contano da qui: la scatola sta attorno alla mano, non al centro del mondo (lì non si vedeva mai)
 					mi.custom_aabb = AABB(Vector3(-40, -20, -40), Vector3(80, 60, 80))
 					add_child(mi)
 					_tesi[int(q[0])] = [int(q[1]), mi, _t, float(m.ms) / 1000.0]
@@ -932,7 +933,7 @@ class Fili:
 			var punti := []
 			for r in range(PEZZI + 1):
 				var u := float(r) / PEZZI
-				var p := a.lerp(b, u) - Vector3(0, sin(u * PI) * lerpf(1.3, 0.05, sqrt(k)), 0)
+				var p := a.lerp(b, u) - qui() - Vector3(0, sin(u * PI) * lerpf(1.3, 0.05, sqrt(k)), 0)
 				punti.append(p + (lato * sin(_t * 46.0 + u * 20.0) + su * cos(_t * 39.0 + u * 17.0)) * sin(u * PI) * 0.05 * k * k)
 			(q[1] as MeshInstance3D).mesh = Esattori._tubo(punti, lerpf(0.075, 0.050, k), LATI)
 			# chi tira guarda la mano, piegato all'indietro

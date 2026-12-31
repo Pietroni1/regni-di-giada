@@ -32,7 +32,10 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 - **Di chi è**: di chi ha la missione e l'ha cominciato. I compagni di gruppo entro 72 metri lo vedono, e se hanno la stessa missione vale anche per loro: un incontro solo per tutto il gruppo. Chi non c'entra vede solo i mostri.
 - **Il messaggio** è `{ t: 'incontro', id, k, … }` nei due sensi (`inc` era già delle incursioni). L'obiettivo nella missione è `{ tipo: 'incontro', chi: 'fuoco', n: 5 }`.
 - **I mostri che hanno altro da fare** (chi soffia, chi tira) li muove `guidaIncontro`, chiamato da `updateMob`: `m.inc = { I, fa: 'soffia' | 'tira' }`.
-- **Il soldato lo muove il client**, che è il solo a sapere dove si guarda. Il server dice soltanto quale. Girare la testa non bastava: a chi gli sta davanti non si notava, e adesso fa anche un passo.
+- **Il soldato lo muove il client**, che è il solo a sapere dove si guarda. Il server dice soltanto quale. Girare la testa non bastava: a chi gli sta davanti non si notava, e adesso esce anche
+  dalla fila di un passo (`esce`, che il server aggiunge alla distanza da cui lo si può toccare).
+- **Chi si incontrerà si prepara mentre ci si avvicina** (`Incontri._chi_viene`): i due che stanno solo qui il server non li nomina arrivando nella mappa, e la prima volta di una specie ferma il gioco per un istante, proprio mentre
+  lui sbuca alle spalle (`leggerezza.md`, «Gli scatti»).
 - **Provarli**: `/incontro fuoco` (o `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. Nel pannello G, «Gli incontri».
 
 ## Farne uno nuovo
