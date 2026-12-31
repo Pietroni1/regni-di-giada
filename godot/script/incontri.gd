@@ -790,6 +790,8 @@ class Fiamma:
 	var _sale_t := -1.0
 	var _sale_da := Vector3.ZERO
 	var _brace := 0.0
+	var _arde := -1.0            # da quanto arde nella chioma
+	const ARDE := 11.0           # … e per quanto: finché le guardie stanno in ginocchio, e un po' di più
 
 	func metti() -> void:
 		var p := qui()
@@ -888,18 +890,24 @@ class Fiamma:
 		if u < 1.0:
 			return
 		_sale_t = -1.0
-		var su := _sale.position
-		_sale.queue_free()
-		_sale = null
-		gioco.fx.lampo(su - Vector3(0, 1.0, 1.5), Color(1.0, 0.70, 0.42), 13.0, 30.0, 5.0)
-		gioco.fx.petali(su, Color(1.0, 0.64, 0.28), 110, 8.0, 6.5, -0.05, Vector2(0.09, 0.13), true, Color(1.0, 0.86, 0.56))          # la chioma se ne riempie …
-		gioco.fx.petali(su - Vector3(0, 1.5, 0), Color(1.0, 0.70, 0.80), 90, 9.0, 8.0, -0.42, Vector2(0.13, 0.15))                      # … e lascia cadere i fiori
-		Suoni.qui("campanelle", su, 3.0, 1.0, 3)
+		_arde = 0.0
+		var piazza := tronco + Vector3(0, 9.0, -6.0)      # davanti all'albero, dove sta chi l'ha portata
+		gioco.fx.petali(piazza, Color(1.0, 0.58, 0.22), 190, 9.0, 9.0, -0.72, Vector2(0.15, 0.17), true, Color(1.0, 0.86, 0.52))        # la chioma lascia cadere i fiori, accesi
+		gioco.fx.petali(piazza + Vector3(0, 0.8, 0), Color(1.0, 0.66, 0.78), 70, 9.0, 9.5, -0.76, Vector2(0.14, 0.17))
+		Suoni.qui("campanelle", _sale.position, 3.0, 1.0, 3)
 		gioco.hud.momenti.zona("La fiamma è arrivata", "Si può dire una cosa sola, ad alta voce")
 
 	func passa(dt: float) -> void:
 		if _sale_t >= 0.0:
 			_salita(dt)
+		elif _arde >= 0.0 and _sale != null:              # resta lassù ad ardere: le foglie sono accese da dentro, e poi pian piano si spengono
+			_arde += dt
+			var q := clampf(_arde / ARDE, 0.0, 1.0)
+			_sale.energia = lerpf(9.0, 15.0, smoothstep(0.0, 0.08, q)) * (1.0 - smoothstep(0.45, 1.0, q))
+			_sale.scale = Vector3.ONE * lerpf(2.3, 0.6, smoothstep(0.5, 1.0, q))
+			if q >= 1.0:
+				_sale.queue_free()
+				_sale = null
 		if _mia == null:
 			return
 		var e: Entita = gioco._ent(_chi)
