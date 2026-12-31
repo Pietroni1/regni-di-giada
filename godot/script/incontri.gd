@@ -67,7 +67,8 @@ func _cosa(id: String, subito := false) -> Cosa:
 		return _cose[id]
 	if not subito or gioco.me == null:
 		return null
-	var c: Cosa = {"veglia": Veglia, "fila": Fila, "cammino": Cammino, "corsa": Corsa, "orme": Orme, "duello": Duello, "fiamma": Fiamma, "fili": Fili}[String(dati()[id].tipo)].new()
+	var c: Cosa = {"veglia": Veglia, "fila": Fila, "cammino": Cammino, "corsa": Corsa, "orme": Orme, "duello": Duello, "fiamma": Fiamma, "fili": Fili,
+		"richiami": IncontriSelva.Richiami, "conta": IncontriSelva.Conta, "eco": IncontriSelva.Eco}[String(dati()[id].tipo)].new()
 	c.inc = self
 	c.gioco = gioco
 	c.id = id
@@ -143,6 +144,7 @@ class Cosa:
 	var _dice_da: Node3D = null
 	var _dice_su := 2.4
 	var _dice_forte := false     # l'ultima parola di qualcuno: scritta grande
+	var _voci: Array = []        # chi parla dal mondo: [da dove, che cosa, quanto resta, quanto dura, grande quanto]
 	var _via := -1.0             # sta sparendo
 	var _giu := {}               # chi è già in ginocchio
 
@@ -204,6 +206,37 @@ class Cosa:
 		_dice_forte = forte
 		gioco.hud.riga_chat("«%s»" % cosa, Color(0.90, 0.82, 0.66))
 
+	## Una voce che viene da un punto del mondo: si sente da lì, e si legge lì sopra. Se è fuori campo si legge sul bordo, dalla parte da cui viene: chi gioca senza audio deve poterla seguire.
+	func voce(dove: Vector3, cosa: String, suono := "", dB := 0.0, tono := 1.0, sec := 2.4, misura := 21) -> void:
+		_voci.append([dove, cosa, sec, sec, misura])
+		if suono != "":
+			Suoni.qui(suono, dove, dB, tono, 3)
+
+	func _disegna_voci(t: Control, cam: Camera3D) -> void:
+		var schermo := t.size
+		var mezzo := schermo * 0.5
+		var occhi := cam.global_transform.affine_inverse()
+		for v in _voci:
+			var dura := float(v[3]) - float(v[2])
+			var c := Color(1.0, 0.95, 0.82, clampf(minf(dura * 9.0, float(v[2]) * 2.2), 0.0, 1.0))
+			var misura := int(v[4])
+			var righe := _spezza(String(v[1]), 40)
+			var q := occhi * (v[0] as Vector3)                       # davanti è -z
+			var p := cam.unproject_position(v[0]) if q.z < -0.2 else Vector2.INF
+			if p == Vector2.INF or p.x < 60.0 or p.x > schermo.x - 60.0 or p.y < 70.0 or p.y > schermo.y * 0.80:
+				var a := atan2(q.x, -q.z)                            # 0 davanti, ±PI alle spalle
+				p = mezzo + Vector2(sin(a) * schermo.x * 0.37, -cos(a) * schermo.y * 0.27)
+				var fuori := Vector2(sin(a), -cos(a))
+				var punta := p + fuori * 26.0 + Vector2(0, -7)
+				var lato := Vector2(-fuori.y, fuori.x) * 6.0
+				if absf(fuori.y) < 0.75:                             # accanto al testo, non sopra
+					punta = p + Vector2(signf(fuori.x) * (Pezzi.larga(righe[0], misura) * 0.5 + 16.0), -7.0)
+					fuori = Vector2(signf(fuori.x), 0)
+					lato = Vector2(0, 6)
+				t.draw_colored_polygon(PackedVector2Array([punta + fuori * 9.0, punta + lato, punta - lato]), c)
+			for i in range(righe.size()):
+				Pezzi.scrivi(t, p + Vector2(0, -(misura + 4.0) * (righe.size() - 1 - i)), righe[i], misura, c, 0)
+
 	## La scena si toglie: a missione fatta resta ancora un momento, per vedere come finisce.
 	func finita(aperta: bool) -> bool:
 		if aperta or vivo:
@@ -218,10 +251,16 @@ class Cosa:
 		if _via >= 0.0:
 			_via += dt
 		_dice_t = maxf(0.0, _dice_t - dt)
+		for i in range(_voci.size() - 1, -1, -1):
+			_voci[i][2] = float(_voci[i][2]) - dt
+			if float(_voci[i][2]) <= 0.0:
+				_voci.remove_at(i)
 		if gioco.me != null:
 			passa(dt)
 
 	func disegna(t: Control, cam: Camera3D) -> void:
+		if not _voci.is_empty():
+			_disegna_voci(t, cam)
 		if _dice_t > 0.0 and is_instance_valid(_dice_da):
 			var su := _dice_da.global_position + Vector3(0, _dice_su, 0)
 			if not cam.is_position_behind(su):

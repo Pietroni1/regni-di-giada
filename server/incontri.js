@@ -357,6 +357,14 @@ const QUASI = {
   fili(w, I, p, t) { I.g = I.D.giri.length - 1; w.avanzaIncontro(I, I.g); I.scade = 0; I.pausa = t + 800; },
 };
 
+// `/incontro giusto` e `/incontro sbagliato [metri]`: dove sta quello che si dovrebbe scegliere, o uno degli altri. Coi metri ci si ferma prima, a sud, per guardarlo.
+const SCEGLI = {
+  richiami: (I, bene) => I.chiamano && I.chiamano.find((c) => !c.via && !!c.vero === bene),
+  conta: (I, bene) => (bene ? I.posti && postoCespo(I.D, I.posti[3]) : postoIncontro(I.D)),
+  eco: (I, bene) => postoCanna(I.D, I.k, bene ? I.vero : [0, 1, 2, 3, 4].find((i) => i !== I.vero && !I.rotte.has(i)) ?? I.vero),
+  fila: (I, bene) => (I.vero === undefined ? null : postoFila(I.D, bene ? I.vero : (I.vero + 2) % I.D.quanti)),
+};
+
 const metodi = {
   // Dove comincia, per chi non l'ha ancora cominciato: di solito al suo posto; la voce fra le canne, dal giro a cui si era arrivati.
   doveComincia(p, id) { const D = this.datiIncontro(id), T = TIPI[D.tipo], ap = this.incontroAperto(p, id); return T.dove ? T.dove(D, ap ? ap.fatto : 0) : postoIncontro(D); },
@@ -508,7 +516,11 @@ const metodi = {
       for (const m of this.vivi(I)) if (m !== I.m && m !== I.preda) this.remove(m);
       return QUASI[I.D.tipo](this, I, p, NOW());
     }
-    if (!D) return this.sys(p, `Uso: /incontro ${Object.keys(INCONTRI).join(' | ')} | quasi | vinci`);
+    if (id === 'giusto' || id === 'sbagliato') {
+      const I = [...this.incontri.values()].find((q) => this.conChi(q).includes(p)), q = I && SCEGLI[I.D.tipo] && SCEGLI[I.D.tipo](I, id === 'giusto');
+      return q ? this.teleport(p, q.x, q.z - (+a[1] || 0)) : this.sys(p, 'Qui adesso non c\'è niente da scegliere.');
+    }
+    if (!D) return this.sys(p, `Uso: /incontro ${Object.keys(INCONTRI).join(' | ')} | quasi | giusto | sbagliato | vinci`);
     this.incontriEsce(p);
     const liv = CATENA.find((m) => m.id === D.mis).liv;
     if (p.lvl < liv) this.command(p, `/level ${liv}`);

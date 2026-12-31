@@ -201,6 +201,11 @@ static func da_info(i: Dictionary, mio := false) -> Entita:
 ## Chi non si veste come gli altri del villaggio: il registro delle casate, la banditrice e i forestieri del mercato (il ruolo, oppure `fo`, chi è). `d` donna, `v` classe e grado delle vesti antiche
 ## (oppure `dama`, un abito di completi.py), `t` tinte, `c` capelli [taglio, tinta], `b` barba, `p` cappello di paglia, `k` statura, `asp` altro del volto.
 const SU_MISURA := {
+	# chi si è perso nella Selva (incontri_selva.gd): un carrettiere, un vecchio, una donna, un ragazzo
+	"perso_1": {"d": false, "v": ["lama", 0], "t": {"regno": Color(0.34, 0.24, 0.13), "stoffa": Color(0.31, 0.22, 0.12), "stoffa2": Color(0.14, 0.11, 0.08), "fascia": Color(0.42, 0.13, 0.08)}, "c": ["corti", 2], "b": 4, "p": true, "k": 1.03, "asp": {"seg": 0, "pel": 4}},
+	"perso_2": {"d": false, "v": ["negromante", 0], "t": {"stoffa": Color(0.30, 0.31, 0.28), "stoffa2": Color(0.15, 0.15, 0.14), "fascia": Color(0.24, 0.20, 0.12)}, "c": ["nodo", 8], "b": 5, "p": true, "k": 0.95, "asp": {"seg": 0, "pel": 2}},
+	"perso_3": {"d": true, "v": ["negromante", 0], "t": {"stoffa": Color(0.18, 0.25, 0.34), "stoffa2": Color(0.40, 0.36, 0.28), "fascia": Color(0.52, 0.40, 0.18)}, "c": ["treccia", 1], "p": true, "k": 0.98, "asp": {"tru": 0, "pel": 2}},
+	"perso_4": {"d": false, "v": ["lama", 0], "t": {"regno": Color(0.18, 0.28, 0.16), "stoffa": Color(0.20, 0.30, 0.18), "stoffa2": Color(0.36, 0.31, 0.20), "fascia": Color(0.16, 0.12, 0.09)}, "c": ["corti", 0], "p": true, "k": 0.87, "asp": {"seg": 0, "pel": 2}},
 	"registro": {"d": true, "v": ["negromante", 1], "t": {"stoffa": Color(0.16, 0.13, 0.17), "stoffa2": Color(0.30, 0.09, 0.08), "fascia": Color(0.40, 0.10, 0.08), "bordo": Color(0.46, 0.34, 0.16)}, "c": ["nodo", 8], "k": 0.91, "asp": {"tru": 0, "pel": 2}},
 	"banditore": {"d": true, "dama": "dama_1", "t": {"stoffa": Color(0.52, 0.13, 0.07), "stoffa2": Color(0.13, 0.06, 0.05), "fascia": Color(0.62, 0.42, 0.14)}, "c": ["coda", 3], "k": 1.0, "asp": {"tru": 2}},
 	"sesamo": {"d": true, "v": ["negromante", 0], "t": {"stoffa": Color(0.33, 0.22, 0.10), "stoffa2": Color(0.45, 0.35, 0.20), "fascia": Color(0.52, 0.42, 0.26)}, "c": ["crocchia", 8], "k": 0.88, "asp": {"tru": 0, "pel": 3}},
