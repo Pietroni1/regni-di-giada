@@ -100,7 +100,9 @@ func aggiorna() -> void:
 	var z: String = gioco.nome_zona()
 	var r: String = gioco.cielo.testo() if gioco.cielo != null else ""
 	if Impostazioni.fps:
-		r += ("  ·  " if r != "" else "") + "%d fps" % Engine.get_frames_per_second()
+		r += ("  ·  " if r != "" else "") + "%d fps, %d ms" % [Engine.get_frames_per_second(), Rete.linea]
+	elif Rete.linea > 250.0:                      # si sappia che è la linea, non il gioco
+		r += ("  ·  " if r != "" else "") + "linea lenta"
 	if z != _zona or r != _riga:
 		_zona = z
 		_riga = r

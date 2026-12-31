@@ -37,9 +37,9 @@ func costruisci() -> void:
 		Impostazioni.stile = [2, 0, 1][i]
 		_salva()
 		gioco.cambia_stile()), "Giorno e notte: l'ora del mondo, uguale per tutti. Un giorno dura 48 minuti.")
-	_voce(sx, "Sotto la minimappa", Stile.segmenti(["Ora e tempo", "Anche i fotogrammi"], 1 if Impostazioni.fps else 0, func(i: int) -> void:
+	_voce(sx, "Sotto la minimappa", Stile.segmenti(["Ora e tempo", "Fotogrammi e linea"], 1 if Impostazioni.fps else 0, func(i: int) -> void:
 		Impostazioni.fps = i == 1
-		_salva()))
+		_salva()), "La linea: in quanti millesimi un comando va dal server e torna. Fino a cento non si sente.")
 	dx.add_child(Pezzi.capitolo("Suoni"))
 	_voce(dx, "Volume", _livello(Impostazioni.volume, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume = x))
 	_voce(dx, "Colpi e tecniche", _livello(Impostazioni.volume_effetti, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_effetti = x),

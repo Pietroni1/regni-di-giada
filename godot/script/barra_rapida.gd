@@ -94,12 +94,15 @@ func aggiorna_lancio(ora: float) -> void:
 	if l.is_empty():
 		lancio.visible = false
 		return
-	var resta := maxf(0.0, float(l.fine) - ora)
+	var resta := float(l.fine) - ora
+	if resta <= 0.0:               # finito: a toglierlo è il server (`castend`), o il tempo se la linea tarda
+		lancio.visible = false
+		if resta < -250.0:
+			gioco.lancio = {}
+		return
 	lancio.destra = ("%.1f s" % (resta / 1000.0)).replace(".", ",")
 	lancio.metti(1.0 - resta / maxf(1.0, float(l.durata)), String(l.nome), not lancio.visible)
 	lancio.visible = true
-	if resta <= 0.0:
-		gioco.lancio = {}
 
 
 # ------------------------------------------------------------------ un tasto

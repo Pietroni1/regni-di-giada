@@ -179,7 +179,7 @@ func _manda_chat(testo: String) -> void:
 		var f := get_window().size
 		Rete.manda({"t": "segnala", "m": t.substr(8).strip_edges(), "info": {
 			"fps": int(Engine.get_frames_per_second()), "qualita": Impostazioni.qualita, "schermo": "%dx%d" % [f.x, f.y], "scheda": RenderingServer.get_video_adapter_name(),
-			"sistema": OS.get_name(), "copia": String(Dati.gioco.get("impronta", "")), "stile": Antico.modo}})
+			"sistema": OS.get_name(), "copia": String(Dati.gioco.get("impronta", "")), "stile": Antico.modo, "linea": int(Rete.linea)}})
 		return
 	if not t.is_empty():
 		Rete.manda({"t": "chat", "m": t})

@@ -133,7 +133,7 @@ const metodi = {
         punti[punti.length - 1] = [r1(ax), r1(az)];
         if (p.casting) p.casting = null;
         this.touch(p);
-        this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: Math.round(p.r * 100) / 100 });
+        this.eccoQui(p, { r: Math.round(p.r * 100) / 100 });
         Object.assign(fxd, { d: c.target.id, fx: punti[0][0], fz: punti[0][1], tx: r1(ax), tz: r1(az), via: punti, a: giro.map((e) => e.id) });
         c.offensive = true;
         break;
@@ -355,7 +355,7 @@ const metodi = {
         Object.assign(caduto, { dead: false, hp: Math.max(1, Math.round(caduto.maxHp * T.rialza / 100)), lastCombat: 0, riparoFino: NOW() + 2500 });
         if (caduto.rtype === 'mana') caduto.res = Math.max(caduto.res, Math.round(caduto.rmax * 0.4));
         this.touch(caduto); caduto.selfDirty = true;
-        this.send(caduto, { t: 'pos', x: r1(caduto.x), z: r1(caduto.z), alive: 1 });
+        this.eccoQui(caduto, { alive: 1 });
         this.sys(caduto, `${p.name} ti ha riportato indietro.`);
         this.fx(caduto, { k: 'riportato', d: caduto.id, s: p.id });
       }

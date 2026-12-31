@@ -795,7 +795,7 @@ func _combatti(secondi: float, fermo := false) -> void:
 			T[String(q.posto)] = sid
 	var via := String(gioco.io.get("via", "")) if gioco.io.get("via") != null else ""
 	var pronta := func(sid: String) -> bool:
-		if sid == "" or float(gioco.ricariche.get(sid, {}).get("fine", 0.0)) > gioco.ora():
+		if sid == "" or float(gioco.ricariche.get(sid, {}).get("fine", 0.0)) > gioco.ora() or (String(gioco.lancio.get("sid", "")) == sid and float(Segreti.tecnica(sid).get("cd", 0.0)) > 0.0):
 			return false
 		var costa := float(Dati.SKILLS[sid].get("cost", 0))
 		return (costa * float(gioco.io.get("rmax", 0)) / 100.0 if String(gioco.io.get("rt", "")) == "mana" else costa) <= float(gioco.io.get("res", 0)) + 0.5
@@ -803,7 +803,7 @@ func _combatti(secondi: float, fermo := false) -> void:
 		await get_tree().process_frame
 		if gioco.me != null and not gioco.me.morto and _si_salva():          # prima la pelle
 			continue
-		if gioco.me == null or gioco.me.morto or not gioco.coda.is_empty() or gioco.gcd_fine - gioco.ora() > 40.0 or not gioco.lancio.is_empty():
+		if gioco.me == null or gioco.me.morto or not gioco.coda.is_empty() or gioco.gcd_fine - gioco.ora() > 40.0 or float(gioco.lancio.get("fine", 0.0)) - Rete.giro - gioco.ora() > 40.0 or not gioco._chiesta.is_empty():
 			continue
 		if not gioco.ostile(gioco.bersaglio) or gioco.bersaglio.morto:
 			gioco.bersaglio = gioco.ostile_vicino()
@@ -958,6 +958,46 @@ func _misura_scatto(nome: String, secondi: float) -> void:
 	print("SCATTO %s: %s" % [nome, ", ".join(tutti.slice(0, 5).map(func(v: Array) -> String: return "%.0f ms a %d" % v))])
 
 
+## `rete nome [secondi]`: come si gioca con quella linea (tools/banco/passamano.mjs ne imita una vera). Colpi dati e presi, danni, abbattuti, che cosa il server ha rifiutato, e
+## quante volte ha rimesso indietro chi giocava: `pos` è anche l'arrivo di uno scatto, «indietro» è quando riporta dove si era già passati negli ultimi due secondi.
+func _misura_rete(nome: String, secondi: float) -> void:
+	var c := {"pos": 0, "indietro": 0, "metri": 0.0, "dati": 0, "danni": 0.0, "presi": 0, "subiti": 0.0, "caduti": 0, "rifiutate": 0, "err": {}}
+	var orme: Array = []                               # dove si è stati: [millesimi, punto]
+	var conta := func(m: Dictionary) -> void:
+		if gioco == null or gioco.me == null:
+			return
+		match String(m.get("t", "")):
+			"pos":
+				var qui := Vector2(float(m.x), float(m.z))
+				var io := Vector2(gioco.me.x, gioco.me.z)
+				c.pos += 1
+				if qui.distance_to(io) > 0.25 and orme.any(func(q: Array) -> bool: return Time.get_ticks_msec() - int(q[0]) > 60 and (q[1] as Vector2).distance_to(qui) < 0.3):
+					c.indietro += 1
+					c.metri += qui.distance_to(io)
+			"err": c.err[String(m.get("m", ""))] = int(c.err.get(String(m.get("m", "")), 0)) + 1
+			"skfail": c.rifiutate += 1
+			"fx":
+				if String(m.get("k", "")) == "hit" and m.has("v"):
+					if m.get("s") != null and not m.s is Array and int(m.s) == gioco.mio_id:
+						c.dati += 1
+						c.danni += float(m.v)
+					elif m.get("d") != null and not m.d is Array and int(m.d) == gioco.mio_id:
+						c.presi += 1
+						c.subiti += float(m.v)
+			"gain": c.caduti += 1
+	Rete.messaggio.connect(conta)
+	var da := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - da < secondi * 1000.0:
+		await get_tree().process_frame
+		if gioco != null and gioco.me != null:
+			orme.append([Time.get_ticks_msec(), Vector2(gioco.me.x, gioco.me.z)])
+			while Time.get_ticks_msec() - int(orme[0][0]) > 2000:
+				orme.pop_front()
+	Rete.messaggio.disconnect(conta)
+	print("RETE %s: danni al secondo %.0f (%d colpi), subiti %.0f (%d), premi %d, rifiutate %d, riportato indietro %d volte (%.1f m) su %d arrivi; errori %s" % [nome, c.danni / secondi, c.dati, c.subiti / secondi, c.presi, c.caduti,
+			c.rifiutate, c.indietro, c.metri, c.pos, c.err])
+
+
 ## `pipeline nome`: quante ne ha compilate la scheda dall'ultima volta che lo si è chiesto. Sono le soste che la prima volta di un effetto fa su un computer vero, e il
 ## processore da solo non le mostra: quelle nate con una forma o una superficie nuova, e quelle che al momento di disegnare mancavano ancora (le peggiori).
 var _pipe := [0, 0, 0]
@@ -1029,6 +1069,7 @@ func _voce_del_copione(v: String) -> void:
 				await get_tree().process_frame
 			print("TEMPI %s: %.2f ms di processore a fotogramma, %d entità" % [p[1] if p.size() > 1 else "", (float(cpu.call()) - prima) / 240.0, gioco.ents.size()])
 			Engine.max_fps = freno
+		"rete": _misura_rete(p[1], float(p[2]) if p.size() > 2 else 20.0)          # rete nome [secondi]: che cosa è passato sul filo mentre si giocava; non aspetta
 		"pipeline": _conta_pipeline(p[1] if p.size() > 1 else "")
 		"scatto": _misura_scatto(p[1], float(p[2]) if p.size() > 2 else 3.0)          # scatto nome [secondi]: non aspetta, la voce dopo (una tecnica) parte subito
 		"foto": await _foto(p[1])

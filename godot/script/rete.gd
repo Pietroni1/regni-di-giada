@@ -16,8 +16,15 @@ const SILENZIO := 24.0          # …e dopo tanti lo si dà per perduto (macchin
 
 var ws: WebSocketPeer = null
 var motivo := ""                # perché il server ha chiuso, se l'ha detto (una frase per chi gioca); vuoto se è solo caduto
+const OGNI := 3.0               # ogni quanti secondi si misura la linea
+const MARGINE := 25.0           # millesimi in più: i passi non ci mettono sempre lo stesso tempo ad arrivare
+
+var linea := 0.0                # quanto ci mette una domanda ad andare e tornare, in millesimi: il valore di mezzo delle ultime misure (un singhiozzo da solo non conta)
+var giro := 0.0                 # lo stesso, per i conti: mai più di quattro decimi, e zero quando server e client vanno al passo (il tempo del gioco non è quello dell'orologio)
 var muto := 0.0                 # da quanti secondi il server tace (nel mondo parla di continuo)
 var copia_diversa := false      # il server ha regole di un'altra versione rispetto ai dati di questa copia (server/impronta.js): lo si dice alla scelta e in chat
+var _misure: Array[float] = []
+var _fra_misura := 0.0
 var _chiesto := false
 var _risponde := false          # questo server conosce la domanda (i più vecchi no: con loro il silenzio non dice nulla)
 var _prima := 0
@@ -72,6 +79,10 @@ func connetti(indirizzo: String) -> void:
 	muto = 0.0
 	_chiesto = false
 	_risponde = false
+	_misure.clear()
+	_fra_misura = 0.0
+	giro = 0.0
+	linea = 0.0
 	_filo = null
 	_avanzo = PackedByteArray()
 	ws = WebSocketPeer.new()
@@ -124,6 +135,10 @@ func _process(dt: float) -> void:
 			_aperta = true
 			manda({"t": "eco", "z": 1})          # `z`: sappiamo leggere il filo stretto; un server di prima non lo guarda e continua col testo
 			aperta.emit()
+		_fra_misura -= passato
+		if _fra_misura <= 0.0:
+			_fra_misura = OGNI if _misure.size() >= 5 else 0.5
+			manda({"t": "eco", "n": ora})
 		if ws != null and ws.get_available_packet_count() > 0:
 			muto = 0.0
 			_chiesto = false
@@ -155,6 +170,8 @@ func _arriva(testo: String) -> void:
 		return
 	if m.t == "eco":
 		_risponde = true
+		if m.get("n") != null:
+			_misura(Time.get_ticks_msec() - float(m.n))
 		return
 	if CON_TASTI.has(m.t):
 		_scrivi_tasti(m)
@@ -162,6 +179,26 @@ func _arriva(testo: String) -> void:
 	for f: Callable in _gestori.get(m.t, []):
 		if f.is_valid():
 			f.call(m)
+
+
+func _misura(ms: float) -> void:
+	_misure.append(ms)
+	if _misure.size() > 7:
+		_misure.pop_front()
+	var in_fila := _misure.duplicate()
+	in_fila.sort()
+	linea = in_fila[in_fila.size() / 2]
+	giro = 0.0 if AlPasso.ora >= 0.0 else minf(linea, 400.0)
+
+
+## Fra quanto si decide davvero una cosa che il server farà succedere fra `ms`. Il messaggio è arrivato mezzo giro dopo, e l'ultimo passo di chi gioca ci metterà un altro mezzo giro ad
+## arrivare di là: chi vede l'avviso ancora aperto, e ne esce, dev'essere fuori anche per il server.
+func in_tempo(ms: float) -> float:
+	return maxf(ms - prima(), ms * 0.5)
+
+
+func prima() -> float:
+	return giro + MARGINE if giro > 0.0 else 0.0
 
 
 ## Un pacco del filo stretto: dentro ci sono una o più righe intere, a volte l'ultima a metà (il resto è nel pacco dopo).

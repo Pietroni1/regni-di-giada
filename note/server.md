@@ -81,7 +81,7 @@ Revisione fatta pensando a una decina di amici collegati per ore a un server che
   rovina i personaggi per una sera intera serve poter tornare a ieri. Per tornarci: server spento, si copia quel file sopra `db.json`.
 - `CONFIG_FILE` (variabile d'ambiente): un `config.json` altrove, per le prove.
 - **Prova**: `node tools/prove/tenuta.mjs [porta]` (29 verifiche, mezzo minuto, tre porte): errori finti nel giro, segnalazioni, accessi, registrazioni, diario, bombe nello stesso processo del server.
-**Non provato**: una rete vera (indirizzi diversi, IPv6, un inoltro di porta); il diario su Windows con la finestra chiusa dalla X.
+**Non provato**: gli indirizzi di una rete vera (IPv6, un inoltro di porta); il diario su Windows con la finestra chiusa dalla X. Il ritardo e i singhiozzi invece sì: «La linea vera», in fondo.
 
 ## L'account di chi tiene il server, ed eliminare un personaggio (31 dicembre, collaudo dell'economia)
 - **Il nome di chi tiene il server.** Su un archivio nuovo l'account GM di `config.json` («admin») non esiste: chi lo registrava per primo, da qualunque computer, aveva `/tael` e `/item`. Ora un nome che dà i
@@ -114,8 +114,7 @@ centinaia, mezzanotti e lunedì con la gente dentro, e il carico con 10, 20, 40 
   mischia. L'82% del giro è `updateMob`, l'87% della banda è `v` (ognuno riceve dieci volte al secondo i mostri attorno, `VIEW = 105`). Il salvataggio è sincrono: 7 ms con 40 personaggi a borsa
   piena, 16 ms con 200.
 - **Prima del processore cedeva la banda in salita di chi ospita**: 25-40 kB/s per giocatore, cioè 2,2 Mbit/s per dieci e 4,2 per venti. Risolto la stessa sera: «Il filo stretto», qui sotto.
-- **Lasciato com'è, da sapere**: mandando tanti piccoli `move` si corre dodici volte più veloci (`onMove` concede il margine a ogni messaggio e non nel tempo). Fra amici non è un guaio, e toccarlo
-  senza provarlo col client vero rischia di far tornare indietro chi combatte scorrendo. Si chiude con un conto di metri nel tempo, da provare coi gesti veri.
+- **Chi mandava tanti piccoli `move` correva dodici volte più veloce**: chiuso la stessa sera, «La linea vera» qui sotto.
 - Prova: le verifiche stanno in `tools/prove/tenuta.mjs` (40).
 
 ## Il filo stretto (31 dicembre)
@@ -137,3 +136,31 @@ A questi vanno aggiunte le buste dei pacchi (una ventina al secondo, meno di 1 k
 - **Nel client** (`rete.gd`, `_srotola`): `StreamPeerGZIP` tenuto aperto per tutto il collegamento. Un pacco può finire a metà di una riga, e uno grosso (la borsa e il mondo attorno di chi entra) può non starci in una volta: sono i due casi scritti nel codice.
 - **Chiudere dicendo perché** si fa con `sess.chiudi(codice, frase)`, non con `ws.close`: prima deve uscire quello che è ancora in macchina.
 - Prova: `tools/prove/banda.sh` (server e client vero senza schermo, mezzo minuto) o solo `node tools/prove/banda.mjs`.
+
+## La linea vera (31 dicembre)
+Tutto era stato provato con server e client sullo stesso computer. Fra due case una domanda ci mette da 30 a 150 millesimi ad andare e tornare (il **giro**), e ogni tanto la linea si pianta per mezzo secondo. Con
+`tools/banco/passamano.mjs` in mezzo (ritardo, tremolio, singhiozzi: `tools/banco/LEGGIMI.md`) il client vero ha detto che cosa si rompeva, e `tools/prove/linea.mjs` lo rifà con un orologio finto, in quattro secondi.
+
+Quaranta secondi su un fantoccio, col copione che gioca (`rete` in `tools/banco/LEGGIMI.md`); fino a 30 ms di tremolio e 350 ms di singhiozzo ogni sei secondi circa. Danni al secondo, e fra parentesi quante tecniche il server ha rifiutato:
+
+| | linea perfetta, prima | 120 ms, prima | linea perfetta, adesso | 120 ms, adesso | 200 ms, adesso |
+|---|---|---|---|---|---|
+| Lama (Via del Fulmine) | 2767 (12) | 2383 (82) | 2888 (0) | 2919 (0) | 2901 (0) |
+| Ombra (Via dei Pugnali) | 2812 (13) | 2598 (74) | 3097 (0) | 2978 (0) | |
+| Mietitore (Via della Messe) | 1888 (0) | 1608 (72) | 1993 (0) | 1898 (0) | |
+| Negromante (Via dell'Ossario) | 3097 (5) | 2481 (58) | 2982 (0) | 3183 (1) | 2944 (1) |
+
+Fra una misura e l'altra ballano di un 5%: quello che conta è che a 120 ms si perdeva dall'8 al 20%, e adesso niente.
+
+- **Il ritmo si conta da quando si preme**, non da quando arriva la risposta (`gioco.gd`, `_su_cd`, `_su_cast`: `ora() - Rete.giro`): il server ha cominciato mezzo giro dopo, e un altro mezzo giro ci metterà la prossima richiesta. La
+  tecnica in coda parte `ANTICIPO` (80 ms) prima di essere pronta; il server ne accetta fino a 150 **senza accorciare il ritmo** (`p.gcdUntil` riparte da quando toccava, non da adesso). Il tempo globale gira sul tasto appena lo si preme
+  (`_chiedi`), e se il server dice di no torna com'era; se dice «è presto» (`skfail` con `g`) la si richiede da soli.
+- **Premuta mentre finisce un lancio, aspetta sul server** (`p.casting.dopo`, gli ultimi 400 ms) e parte nell'istante in cui il lancio è finito. Prima si perdeva un giro intero dopo ogni lancio.
+- **Gli avvisi si chiudono un giro prima** (`gioco.decide_fra`, `Rete.in_tempo`): quello che si vede è arrivato mezzo giro dopo, e l'ultimo passo ci mette mezzo giro ad arrivare di là. In quell'istante parte un `move` in più, senza aspettare
+  il decimo di secondo. Vale per la terra che si spacca, i lanci da interrompere, tutto quello che nei raid ha un `ms`, il conto di Tegata. **Regola**: un messaggio nuovo con una scadenza si legge con `decide_fra(ms)`, mai con `ms` nudo.
+- **Gli spostamenti decisi dal server sono numerati** (`eccoQui`, server/world.js): il client ridice il numero (`n`) con ogni passo, e i passi partiti prima di saperlo non contano. Prima, dopo ogni scatto, il server rivedeva chi giocava
+  dov'era prima e lo tirava indietro. **Regola**: chi sposta un giocatore usa `this.eccoQui(p, {…})`, mai un `pos` a mano.
+- **La strada si conta nel tempo** (`p.strada`, `onMove`): un quinto più del dovuto, con quattro secondi da parte per chi ha la linea piantata. Un client che manda tanti piccoli passi ora corre 1,2 volte quello che deve, non dodici.
+- **Quanto è lenta si legge**: `Rete.linea`, il valore di mezzo delle ultime sette misure (un `eco` ogni tre secondi). Sotto la minimappa con «Fotogrammi e linea» (Impostazioni), da sola la scritta «linea lenta» sopra i 250 ms, e dentro ogni
+  `/segnala`. Con l'orologio a passo (`PASSO=1`) vale zero.
+- **Resta com'è**: il gesto parte quando il server risponde, cioè un giro dopo la pressione. A 40-80 ms non si nota; anticiparlo vorrebbe dire a volte mostrare un colpo che non c'è stato.

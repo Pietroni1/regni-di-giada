@@ -47,7 +47,11 @@ var _dist_vista := 13.0
 var autocorsa := false            # corsa automatica (tasto «autocorsa»): si va avanti da soli
 var intento: Dictionary = {}       # { tipo: "muovi" | "attacco" | "tecnica", ... }
 var prossimo_attacco := 0.0
+const ANTICIPO := 80.0             # di quanti millesimi una tecnica in coda parte prima di essere pronta: il server la accetta fino a 150 prima, il resto è per la linea che balla
 var ultimo_invio := 0.0
+var arrivi := 0                    # l'ultimo spostamento deciso dal server di cui si è saputo: si ridice con ogni passo (server/world.js, eccoQui)
+var _decidono: Array[float] = []   # quando si chiudono gli avvisi aperti: in quell'istante parte un passo, senza aspettare il prossimo
+var _chiesta := {}                 # la tecnica mandata al server che non ha ancora risposto: {sid, prima, fino}
 var inviata := Vector3.ZERO
 var ricariche: Dictionary = {}     # id tecnica → { fine, durata } in millisecondi
 var gcd_fine := 0.0
@@ -303,7 +307,7 @@ func _fai_luci() -> void:
 
 
 func _ascolta() -> void:
-	for t_msg in ["me", "r", "v", "specie", "fx", "cd", "cast", "castend", "pos", "guarda", "aspetta", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc", "segreto", "cofani"]:
+	for t_msg in ["me", "r", "v", "specie", "skfail", "fx", "cd", "cast", "castend", "pos", "guarda", "aspetta", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc", "segreto", "cofani"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
 
 
@@ -366,6 +370,7 @@ func entra(m: Dictionary) -> void:
 	var c: Dictionary = Dati.costanti.CENTER
 	yaw = atan2(me.x - float(c.x), me.z - float(c.z))
 	me.r = yaw + PI
+	arrivi = int(m.get("n", 0))
 	_su_specie({"l": m.get("sp", [])})
 	hud.presenta()
 	hud.passi.comincia(m)
@@ -959,7 +964,8 @@ func _scatto(s: Entita, sk: Dictionary, m: Dictionary, aspetta: float) -> void:
 
 ## Il colpo porterebbe in mezzo a uno scoppio, e attorno al boss non c'è un posto pulito: parte da solo appena è passato (server/giganti.js).
 func _su_aspetta(m: Dictionary) -> void:
-	scoppio = {"sid": String(m.s), "id": int(m.get("id", 0)), "quando": ora() + float(m.ms) + 40.0}
+	_non_parte(String(m.s))
+	scoppio = {"sid": String(m.s), "id": int(m.get("id", 0)), "quando": ora() + maxf(0.0, float(m.ms) - Rete.giro) + 40.0}
 	if String(intento.get("tipo", "")) == "attacco":            # e intanto non ci si cammina dentro
 		intento = {}
 
@@ -1228,7 +1234,7 @@ func _su_fx(m: Dictionary) -> void:
 				Giganti.soffio(fx, s, float(m.get("ms", 5000)), Dati.via_di(io if s == me else s.info))
 				lotta.soffio(s)
 				if s == me:
-					soffio_fino = ora() + float(m.get("ms", 5000))
+					soffio_fino = ora() + float(m.get("ms", 5000)) - Rete.giro
 					hud.numero(me.testa() + Vector3(0, 0.5, 0), "per un soffio", Color(1.0, 0.92, 0.72), 1.25)
 					_fermo_immagine = maxf(_fermo_immagine, 0.07)
 					_spinta = 1.0
@@ -1244,7 +1250,7 @@ func _su_fx(m: Dictionary) -> void:
 			if s != null:
 				Giganti.salta(fx, s, m, _tinta_di(s))
 				lotta.salta(s, String(m.get("c", "")))
-				saltati[s.id] = ora() + float(m.ms) + float(Dati.gioco.GIGANTI.salto.insegui)
+				saltati[s.id] = ora() + float(m.ms) + float(Dati.gioco.GIGANTI.salto.insegui) - Rete.giro
 		"balzo":                           # chi tiene insieme il branco salta alle spalle degli altri
 			if s != null:
 				var da := Vector2(float(m.x), float(m.z))
@@ -1266,7 +1272,8 @@ func _su_fx(m: Dictionary) -> void:
 		"mcast":
 			if s != null:
 				var ms := float(m.get("ms", 2000))
-				lanci_nemici[s.id] = {"nome": String(m.get("n", "Lancio")), "fine": ora() + ms, "durata": ms}
+				var si_decide := decide_fra(ms)                  # chi interrompe quando la barra non è ancora piena deve fare in tempo
+				lanci_nemici[s.id] = {"nome": String(m.get("n", "Lancio")), "fine": ora() + si_decide, "durata": si_decide}
 				if s.corpo != null:
 					s.corpo.carica_colpo(ms, float(m.get("r", 0)) > 0.0)
 					lotta.fischio_carica(s, ms / 1000.0)
@@ -1275,7 +1282,7 @@ func _su_fx(m: Dictionary) -> void:
 						pietre.carica(ms)
 				if float(m.get("r", 0)) > 0.0:
 					# lancio ad area: la terra che si apre dice da dove togliersi (o chi interrompere)
-					lanci_nemici[s.id]["avviso"] = AvvisoTerra.apri(fx, s.global_position, float(m.r), ms)
+					lanci_nemici[s.id]["avviso"] = AvvisoTerra.apri(fx, s.global_position, float(m.r), si_decide)
 				fx.bagliore(s.testa(), Color(1.0, 0.5, 0.2), 1.6, 0.4)
 				creature.lancio(s)
 		"mcastend":
@@ -1312,7 +1319,7 @@ func _su_fx(m: Dictionary) -> void:
 			# la terra si apre (avviso_terra.gd); `in` = l'anello di un boss da cui NON uscire: dentro i denti di giada si è al sicuro, fuori brucia tutto
 			var minaccia := Dati.suolo(float(m.x), float(m.z))
 			creature.avviso(minaccia, float(m.get("r", 4)), m.has("trap"))
-			AvvisoTerra.apri(fx, minaccia, float(m.get("r", 4)), float(m.get("ms", 2000)), AvvisoTerra.RIPARO if int(m.get("in", 0)) == 1 else AvvisoTerra.PERICOLO, m.has("trap"))
+			AvvisoTerra.apri(fx, minaccia, float(m.get("r", 4)), decide_fra(float(m.get("ms", 2000))), AvvisoTerra.RIPARO if int(m.get("in", 0)) == 1 else AvvisoTerra.PERICOLO, m.has("trap"))
 			if m.has("trap") and cripta != null:      # la cosa che colpirà si muove davvero: il maglio cala, lo sfiato avvampa
 				cripta.scatta(String(m.trap), float(m.get("ms", 2000)) / 1000.0)
 		"hazard":
@@ -1373,9 +1380,13 @@ func _su_fx(m: Dictionary) -> void:
 					lotta.acceso(lampo)
 
 
+## I tempi si contano da quando si è premuto, non da quando arriva la risposta: il server ha cominciato mezzo giro dopo, e mezzo giro ci metterà la prossima richiesta. Così con qualunque
+## linea la tecnica dopo gli arriva appena può farla, e il ritmo è quello di chi gioca accanto al server.
 func _su_cd(m: Dictionary) -> void:
-	var t := ora()
+	var t := ora() - Rete.giro
 	var ms := float(m.get("ms", 0))
+	if String(m.get("s", "")) == String(_chiesta.get("sid", "")):
+		_chiesta = {}
 	if ms > 0.0 or m.has("rid"):
 		# rid: ricarica accorciata da un'uccisione (serie); tot = durata piena, per il quadrante del tasto
 		ricariche[String(m.s)] = {"fine": t + ms, "durata": float(m.get("tot", ms))}
@@ -1388,10 +1399,11 @@ func _su_cd(m: Dictionary) -> void:
 func _su_cast(m: Dictionary) -> void:
 	var sk: Dictionary = Dati.SKILLS.get(String(m.get("s", "")), {})
 	var ms := float(m.get("ms", 0))
-	lancio = {"nome": sk.get("name", "In sella..."), "fine": ora() + ms, "durata": ms, "mobile": sk.get("mobile", false)}
+	lancio = {"sid": String(m.get("s", "")), "nome": sk.get("name", "In sella..."), "fine": ora() + ms, "durata": ms, "mobile": sk.get("mobile", false)}
+	_chiesta = {}
 	var g := float(m.get("gcd", 0))
 	if g > 0.0:
-		gcd_fine = ora() + g
+		gcd_fine = ora() - Rete.giro + g
 		gcd_durata = g
 	if me != null and me.corpo != null:
 		me.corpo.prepara_lancio(ms)
@@ -1406,7 +1418,40 @@ func _su_castend(m: Dictionary) -> void:
 	lotta.lancio_finito(int(m.get("ok", 0)) == 1)
 
 
+## Manda la tecnica, e il tempo globale parte subito: il tasto risponde alla pressione, non alla linea. Se il server dice di no si torna com'era.
+func _chiedi(sk: Dictionary, m: Dictionary) -> void:
+	_chiesta = {"sid": String(sk.id), "prima": -1.0, "fino": ora() + Rete.giro * 2.0 + 400.0}
+	if not sk.get("offgcd", false):
+		_chiesta.prima = gcd_fine
+		gcd_durata = float(io.get("gcd", 1000.0))
+		gcd_fine = ora() + gcd_durata
+	Rete.manda(m)
+
+
+func _non_parte(sid: String) -> void:
+	if String(_chiesta.get("sid", "")) != sid:
+		return
+	if float(_chiesta.prima) >= 0.0:
+		gcd_fine = float(_chiesta.prima)
+	_chiesta = {}
+
+
+## Il server ha detto di no. `g`: era solo presto, e di quanto (la linea ballava): la si richiede da soli, sennò chi ha premuto una volta la perde.
+func _su_skfail(m: Dictionary) -> void:
+	_non_parte(String(m.s))
+	if m.get("g") != null and float(m.g) < 500.0 and coda.is_empty():
+		coda = {"sid": String(m.s), "quando": ora() + float(m.g) - Rete.giro - ANTICIPO}
+
+
+## Fra quanto si chiude un avviso che per il server scade fra `ms` (Rete.in_tempo). In quell'istante parte un passo: il server decide su dove si è adesso, non su dove si era un decimo fa.
+func decide_fra(ms: float) -> float:
+	var q := Rete.in_tempo(ms)
+	_decidono.append(ora() + q)
+	return q
+
+
 func _su_pos(m: Dictionary) -> void:
+	arrivi = int(m.get("n", arrivi))
 	if me == null:
 		return
 	me.x = float(m.x)
@@ -1559,6 +1604,8 @@ func _su_inc(m: Dictionary) -> void:
 	if String(m.k) == "registro":
 		hud.finestre.servizio(m, "Il Registro dei Tre", registro, registro.mostra.bind(m))
 	elif incursione != null:
+		if m.has("ms"):                      # zone, sguardi, raggi, ordini: tutto si legge un giro prima, sul tempo in cui conta
+			m["ms"] = decide_fra(float(m.ms))
 		incursione.messaggio(m)
 
 
@@ -1869,20 +1916,20 @@ func usa_tecnica(sid: String) -> void:
 	if int(io.get("mounted", 0)) == 1 and not sk.get("mount", false):
 		hud.avvisa("Scendi da cavallo (" + Tasti.nome("cavalcatura") + ") per usare le tecniche della tua classe", true)
 		return
-	# coda: se la tecnica sarà pronta fra meno di mezzo secondo, parte da sola appena può
+	# coda: se la tecnica sarà pronta fra meno di mezzo secondo, parte da sola appena può (il server la accetta un po' prima, senza accorciare il ritmo; premuta mentre finisce
+	# un lancio, aspetta di là e parte nell'istante in cui il lancio è finito)
 	var adesso := ora()
 	var libera := 0.0
-	var lanciando := false
 	if not sk.get("offgcd", false):
-		libera = maxf(gcd_fine, float(lancio.get("fine", 0.0)))
-		lanciando = not lancio.is_empty()
+		libera = maxf(gcd_fine, float(lancio.fine) - Rete.giro if not lancio.is_empty() else 0.0)
 	if ricariche.has(sid):
 		libera = maxf(libera, float(ricariche[sid].fine))
-	# (durante un lancio si aspetta che il server lo dica finito, `castend`: mandata anche un istante prima la rifiuta, e chi ha premuto una
-	# volta sola la perde)
-	if libera > adesso + 30.0 or lanciando:
+	if String(lancio.get("sid", "")) == sid and float(sk.get("cd", 0.0)) > 0.0:          # è quella che si sta lanciando: a lancio finito sarà in ricarica
+		hud.avvisa("Tecnica in ricarica", true)
+		return
+	if libera > adesso + ANTICIPO:
 		if libera - adesso < 500.0:
-			coda = {"sid": sid, "quando": libera - 100.0}
+			coda = {"sid": sid, "quando": libera - ANTICIPO}
 		elif ricariche.has(sid) and float(ricariche[sid].fine) > adesso + 500.0:
 			hud.avvisa("Tecnica in ricarica", true)
 			Suoni.suona("errore", -10.0)
@@ -1926,15 +1973,15 @@ func usa_tecnica(sid: String) -> void:
 	elif bersaglio != null:
 		id_b = bersaglio.id
 	if float(sk.get("cast", 0.0)) > 0.0:        # fino alla risposta del server niente attacco normale: durante un lancio lo rifiuta, e il giro andrebbe perso
-		prossimo_attacco = maxf(prossimo_attacco, adesso + 250.0)
+		prossimo_attacco = maxf(prossimo_attacco, adesso + maxf(250.0, Rete.giro + 100.0))
 	if tipo == "blink":
 		# Passo di Luce: nella direzione in cui guarda il personaggio (quella in cui corre, se si muove)
-		Rete.manda({"t": "skill", "s": sid, "id": id_b, "r": snappedf(me.r, 0.01)})
+		_chiedi(sk, {"t": "skill", "s": sid, "id": id_b, "r": snappedf(me.r, 0.01)})
 		return
 	if sk.get("finale", false):                 # dove sta la visuale: chi sale addosso a un boss scende dalla parte che si vede
-		Rete.manda({"t": "skill", "s": sid, "id": id_b, "v": snappedf(yaw, 0.01)})
+		_chiedi(sk, {"t": "skill", "s": sid, "id": id_b, "v": snappedf(yaw, 0.01)})
 		return
-	Rete.manda({"t": "skill", "s": sid, "id": id_b})
+	_chiedi(sk, {"t": "skill", "s": sid, "id": id_b})
 
 
 # ------------------------------------------------------------------ comandi
@@ -2180,7 +2227,7 @@ func _ripete(t: float) -> void:
 		if _tenuto_i != i or _tenuto_da == 0.0:
 			_tenuto_i = i
 			_tenuto_da = t
-		if t - _tenuto_da > 280.0 and coda.is_empty() and lancio.is_empty() and gcd_fine - t < 90.0 and t - _ripetuto > 120.0:
+		if t - _tenuto_da > 280.0 and coda.is_empty() and _chiesta.is_empty() and float(lancio.get("fine", 0.0)) - Rete.giro - t < ANTICIPO and gcd_fine - t < ANTICIPO and t - _ripetuto > 120.0:
 			_ripetuto = t
 			tenendo = true
 			usa_tecnica(String(sk.id))
@@ -2222,7 +2269,9 @@ func _process(dt: float) -> void:
 					soglia = float(Dati.BUFFS.luna_rossa.risveglio.maturo)
 			SegniVia.maturi(ents, me, soglia, float(Segreti.motore("messe").maturoGrossi) if soglia > 0.0 else 0.0)
 	var t := ora()
-	if not coda.is_empty() and t >= float(coda.quando):
+	if not _chiesta.is_empty() and t > float(_chiesta.fino):          # nessuna risposta: era persa, o non ne voleva
+		_non_parte(String(_chiesta.sid))
+	if not coda.is_empty() and t >= float(coda.quando) and _chiesta.is_empty():
 		var in_coda := String(coda.sid)
 		coda = {}
 		usa_tecnica(in_coda)
@@ -2293,9 +2342,14 @@ func _process(dt: float) -> void:
 		me.r = lerp_angle(me.r, atan2(dir.x, dir.y), minf(1.0, dt * 14.0))
 	else:
 		me.velocita = 0.0
-	if t - ultimo_invio > 100.0:
+	var scade := false
+	for i in range(_decidono.size() - 1, -1, -1):
+		if t >= _decidono[i]:
+			_decidono.remove_at(i)
+			scade = true
+	if t - ultimo_invio > 100.0 or scade:
 		if Vector2(me.x - inviata.x, me.z - inviata.z).length() > 0.05 or absf(me.r - inviata.y) > 0.1:
-			Rete.manda({"t": "move", "x": snappedf(me.x, 0.01), "z": snappedf(me.z, 0.01), "r": snappedf(me.r, 0.01)})
+			Rete.manda({"t": "move", "x": snappedf(me.x, 0.01), "z": snappedf(me.z, 0.01), "r": snappedf(me.r, 0.01), "n": arrivi})
 			inviata = Vector3(me.x, me.r, me.z)
 		ultimo_invio = t
 	_aggiorna_zona()
