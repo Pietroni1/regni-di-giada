@@ -3,7 +3,7 @@
 Richieste dell'autore (25 e 26 dicembre): «una storyline per la progressione nel leveling ispirata a questi titoli, senza uccidere mai i boss finali: compaiono solo, poi penseremo se
 metterli in dungeon o raid»; «i boss devono essere esageratamente epici e iconici, grandi e con effetti»; «stile simile a Hexen, in quello stile con una trama giapponese».
 
-**Nel gioco c'è**: le 57 missioni, le tredici apparizioni, i tre colossi, e **il finale** (dal 31 dicembre: `finale.md`, con le ultime sei missioni, l'ultimo scontro, le due risposte e la campana). Com'è fatto il resto sta in fondo a questa nota
+**Nel gioco c'è**: le 65 missioni (otto sono gli **incontri**, `incontri.md`), le tredici apparizioni, i tre colossi, e **il finale** (dal 31 dicembre: `finale.md`, con le ultime sei missioni, l'ultimo scontro, le due risposte e la campana). Com'è fatto il resto sta in fondo a questa nota
 e in `mostri.md`, «I tre Esattori».
 
 ## In breve
@@ -138,7 +138,10 @@ Sembra una vita normale: lupi, zanne, cinghiali. Le cose fuori posto sono piccol
 | 40 | c34 Il Vento Rosso | I predoni scavano per trovare la porta con sopra scritto dove sono |
 | 41 | **+** Una striscia di lino | Il nome di chi gioca va e viene. Il Vecchio Han insegna il trucco dei Senza Nome: non scriverlo mai |
 | 42 | c35 Scaglie nella sabbia | Le serpi fanno il nido negli archivi della città |
+| 43 | **+** i43 Il fuoco nel cranio | Un fuoco acceso perché chi ha perso il nome veda da che parte stanno i vivi. Uno si ferma e prova a dire il suo |
+| 44 | **+** i44 Uno di troppo | Fra i soldati d'arenaria se ne nasconde uno vivo: ha paura dell'appello, perché non sa più che cosa rispondere |
 | 45 | c36 L'esercito sotto la sabbia | **◆ Nanashi** fa l'appello. A ogni nome una statua risponde «presente» e si sbriciola |
+| 46 | **+** i46 Fino al suo posto | Lo si accompagna al suo posto di guardia. «Presente», con mille anni di ritardo |
 | 47 | c37 Il Campione della strada | L'insegna del trono vuoto. **◆ Nanashi** ha trovato il nome di chi gioca: nel registro dei **garanti** |
 
 **Che cosa si sa a fine atto:** la seconda si chiama Nanashi. Un re ha garantito per tutti, e sotto la sua firma ce n'è un'altra.
@@ -149,12 +152,17 @@ Sembra una vita normale: lupi, zanne, cinghiali. Le cose fuori posto sono piccol
 |---|---|---|
 | 48 | c38 Le Vestigia del Trono Vuoto | **◆ Kotoba**: una voce accoglie chi gioca con le stesse parole di Shou al livello 1. Lu non ha sentito niente |
 | 49 | c39 Chi serve ancora | I servi pagano gli interessi. Il loro «grazie» è l'ultima parola che gli era rimasta |
+| 50 | **+** i50 I cinque bracieri | La strada accesa come quando il re tornava di notte: le guardie si inginocchiano alla luce |
 | 51 | c40 La guardia del nulla | **◆ Kotoba**: sul trono vuoto c'è l'ombra di qualcuno seduto. Il corpo no |
+| 52 | **+** i52 Le orme all'indietro | Qualcuno segue la Viandante Lu da quando è entrata, e le cancella le impronte |
 | 53 | c41 La litania | **◆ Kotoba**: gli officianti smettono di pregare tutti insieme, si voltano, e parlano delle pecore |
+| 54 | **+** i54 Il Secondo | Il padrino del cavaliere. Si toglie l'elmo per farsi vedere in faccia: sotto non c'è niente, e non lo sapeva |
 | 55 | c42 L'ultimo giuramento | Il cavaliere non difendeva il re: impediva a chiunque di sedersi al suo posto |
 | 56 | c43 Il Lago del Cielo Capovolto | Qui non si dice «prometto». I pellegrini si salutano coi gesti |
 | 57 | c44 La ronda dei portali | I custodi non riconoscono i vivi perché ai vivi, prima o poi, qualcuno fa firmare qualcosa |
+| 58 | **+** i58 La fiamma che non si posa | Sotto il grande albero si può dire una cosa sola, e non vale come promessa. Lu ci è stata da piccola |
 | 60 | c45 Il cielo in tasca | Nelle squame si vede il re che affida la parola al lago, e una mano che si chiude. Poi un'altra, da fuori |
+| 61 | **+** i61 Un filo per dito | Sul palmo della mano c'è «una riga scritta con un pennello troppo grosso»: la scrittura di chi aggiunse l'ultima riga |
 | 63 | c46 Il sonno leggero | Cadono gli ultimi due custodi. **◆ Tutti e tre** (vedi sotto) |
 
 **La scena del 63.** Il lago si ferma del tutto. Dal fondo sale una parola sola, detta mille anni fa e arrivata adesso: «Sì.» È la risposta del re, e il contratto torna valido. Sulla riva ci

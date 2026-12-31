@@ -1,0 +1,196 @@
+// Gli incontri (shared/incontri.js, server/incontri.js), senza rete e con un orologio finto: ognuno giocato bene e giocato male, da soli e in gruppo.   node tools/prove/incontri.mjs   (pochi secondi)
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RADICE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'incontri-'));
+const prendi = (f) => import(path.join(RADICE, f));
+const { World, newCharacter, makeEquip } = await prendi('server/world.js');
+const { DB } = await prendi('server/db.js');
+const { INCONTRI, postoIncontro, postoFila, puntoStrada, lungaStrada, MOBS_INCONTRI } = await prendi('shared/incontri.js');
+const { MOBS, ITEMS, CATENA, MISSIONI, BUFFS, BOSS_MONDO } = await prendi('shared/data.js');
+const { MAPPE, occupatoMappa, mappaAt } = await prendi('shared/mappe.js');
+let bene = 0, tutte = 0;
+const verifica = (che, ok, di_piu = '') => { tutte++; if (ok) bene++; console.log(`  ${ok ? 'si ' : 'NO '} ${che}${di_piu ? `  — ${di_piu}` : ''}`); };
+
+console.log('I dati');
+{
+  const guai = [];
+  for (const [id, D] of Object.entries(INCONTRI)) {
+    const m = CATENA.find((q) => q.id === D.mis), o = m && m.ob.find((q) => q.tipo === 'incontro' && q.chi === id);
+    if (!m || !o || !m.testo || !m.fine) { guai.push(`${id}: niente missione`); continue; }
+    const mostri = [...(D.ondate || []).flat(), ...(D.soste || []).flatMap((s) => s.mob), ...(D.giri || []).flatMap((s) => s.mob), ...[D.sveglia, D.preda, D.chi, D.tira, D.guardie && D.guardie[0]].filter((q) => typeof q === 'string').map((q) => [q, 1])];
+    for (const [ty] of mostri) if (!MOBS[ty]) guai.push(`${id}: ${ty} non esiste`); else if (Math.abs(MOBS[ty].lvl - m.liv) > 9) guai.push(`${id}: ${ty} è di livello ${MOBS[ty].lvl}`);
+    const punti = [postoIncontro(D), ...(D.dove ? [postoIncontro(D, ...D.dove)] : []), ...(D.strada || []).map((q) => postoIncontro(D, ...q)), ...(D.punti || []).map((q) => postoIncontro(D, ...q)), ...(D.quanti ? Array.from({ length: D.quanti }, (_, i) => postoFila(D, i)) : [])], M = MAPPE[D.mappa];
+    for (const q of punti) if (mappaAt(q.x, q.z) !== D.mappa || Math.hypot(q.x - M.cx, q.z - M.cz) > M.raggio - 4) guai.push(`${id}: (${q.x - M.cx}, ${q.z - M.cz}) fuori mappa`);
+    if (!['fuoco', 'fili'].includes(id)) for (const q of punti) if (occupatoMappa(D.mappa, q.x - M.cx, q.z - M.cz, 0.4)) guai.push(`${id}: (${q.x - M.cx}, ${q.z - M.cz}) dentro un ostacolo`);
+    if (D.strada) for (let s = 0; s < lungaStrada(D.strada); s += 1.5) { const q = puntoStrada(D.strada, s); if (occupatoMappa(D.mappa, q.x, q.z, 0.4)) guai.push(`${id}: la strada passa in un ostacolo a ${s} m`); }
+    if ((o.n || 1) !== (D.ondate || D.giri || [1]).length) guai.push(`${id}: ${o.n} nella missione, ${(D.ondate || D.giri || [1]).length} qui`);
+  }
+  for (const [k, q] of Object.entries(MOBS_INCONTRI)) for (const [it] of q.drops) if (!ITEMS[it]) guai.push(`${k}: ${it}`);
+  // i boss del mondo si alzano ogni ora: un incontro lì vicino finirebbe in mezzo a loro
+  for (const [id, D] of Object.entries(INCONTRI)) for (const [b, B] of Object.entries(BOSS_MONDO)) if (B.luogo === D.mappa && Math.hypot(B.x - D.x, B.z - D.z) < 40) guai.push(`${id}: a ${Math.hypot(B.x - D.x, B.z - D.z).toFixed(0)} m da ${b}`);
+  verifica('ognuno ha la sua missione, un posto libero e mostri del suo livello', !guai.length, guai.slice(0, 6).join(' · '));
+  const liv = CATENA.map((m) => m.liv), ordine = liv.every((l, i) => !i || l >= liv[i - 1]);
+  const buchi = Array.from({ length: 65 - 40 }, (_, i) => 40 + i).filter((l) => !liv.includes(l));
+  verifica('la catena resta in ordine di livello', ordine, `senza una missione nuova: ${buchi.join(', ')}`);
+}
+
+// ------------------------------------------------------------------ il mondo, con un orologio finto
+const veraOra = Date.now;
+let adesso = veraOra();
+Date.now = () => adesso;
+const mondo = new World(new DB(path.join(cartella, 'finto.json')), { port: 0, rates: { exp: 1, drop: 1, tael: 1 }, gmAccounts: [], pvp: true, pvpMinLevel: 10 });
+for (const e of [...mondo.ents.values()]) if (e.kind === 'mob') mondo.remove(e);          // i branchi della zona qui non servono: si guarda l'incontro
+mondo.spawners = [];
+let quanti = 0;
+function eroe(mis, { liv = 62, party = null } = {}) {
+  const ch = newCharacter('Inc' + ++quanti, 'lama', 'fenice');
+  Object.assign(ch, { id: 8800 + quanti, lvl: liv, via: 'fulmine' });
+  ch.equip.weapon = makeEquip(Object.keys(ITEMS).filter((k) => ITEMS[k].wt === 'sword' && ITEMS[k].lvl <= liv).sort((a, b) => ITEMS[b].lvl - ITEMS[a].lvl)[0], 9);
+  const msg = [], p = mondo.addPlayer({ send(m) { msg.push(JSON.parse(JSON.stringify(m))); } }, ch);
+  p.msg = msg; p.gm = true; p.riparoFino = 0; if (party) p.party = party;
+  if (mis) mondo.command(p, `/missione ${mis}`);
+  p.dice = (k) => msg.filter((m) => m.t === 'incontro' && (!k || m.k === k));
+  p.ap = (id) => mondo.incontroAperto(p, id);
+  return p;
+}
+const mette = (p, q) => { p.x = q.x; p.z = q.z; };
+const tocca = (p, id, i) => mondo.handle(p, { t: 'incontro', id, a: 'tocca', i });
+function passa(ms, ogni) { const fine = adesso + ms; while (adesso < fine) { adesso += 50; mondo.tick(0.05, adesso); if (ogni) ogni(); } }
+const vivi = (I) => mondo.vivi(I);
+const muore = (m, p) => { m.hp = 0; mondo.mobDie(m, p); };
+const sano = (p) => { p.hp = p.maxHp; };
+const incontro = (p, id) => mondo.incontroDi(p, id);
+const via = (...pp) => { for (const p of pp) mondo.removePlayer(p); for (const e of [...mondo.ents.values()]) if (e.kind !== 'npc') mondo.remove(e); };
+
+console.log('Il fuoco nel cranio');
+{
+  const p = eroe('i43'), D = INCONTRI.fuoco, q = postoIncontro(D); mette(p, { x: q.x + 20, z: q.z });
+  tocca(p, 'fuoco'); const no = !incontro(p, 'fuoco'); mette(p, { x: q.x + 2, z: q.z }); tocca(p, 'fuoco'); const I = incontro(p, 'fuoco');
+  verifica('si accende solo da vicino', no && !!I && p.dice('acceso').length === 1);
+  passa(2000, () => sano(p)); const primi = vivi(I), soffiano = primi.filter((m) => m.inc.fa === 'soffia');
+  verifica('arriva la prima ondata: tre soffiano sul fuoco, due vengono addosso', primi.length === 5 && soffiano.length === 3 && soffiano.every((m) => !m.aggro.size) && primi.filter((m) => m.aggro.has(p.id)).length === 2);
+  passa(6500, () => sano(p));
+  verifica('chi soffia arriva al fuoco senza guardare nessuno, e il fuoco cala', soffiano.every((m) => Math.hypot(m.x - q.x, m.z - q.z) <= D.soffioM && !m.aggro.size) && I.vita < 90, `${Math.round(I.vita)} su cento`);
+  const v = I.vita; mondo.hit(p, soffiano[0], 10, {}); passa(1500, () => sano(p));
+  verifica('uno colpito smette di soffiare e si volta', soffiano[0].aggro.has(p.id) && soffiano[0].target === p.id);
+  for (const m of vivi(I)) muore(m, p); passa(300);
+  verifica('caduta l\'ondata il fuoco si riprende e la missione avanza', I.vita > v && p.ap('fuoco').fatto === 1 && p.dice('fuoco').some((m) => m.passata), `da ${Math.round(v)} a ${Math.round(I.vita)}`);
+  passa(3000); mette(p, { x: q.x + 45, z: q.z }); passa(26000, () => sano(p));
+  verifica('se si va via si spegne, e chi era arrivato sparisce', !incontro(p, 'fuoco') && ![...I.mobs].some((m) => mondo.ents.has(m.id)) && p.dice('fine').at(-1).ok === 0, p.dice('fine').at(-1).m);
+  mette(p, { x: q.x + 2, z: q.z }); tocca(p, 'fuoco'); const J = incontro(p, 'fuoco');
+  verifica('riacceso, si riparte dall\'ondata dopo', J.onda === 1);
+  let colpi = 0; for (let i = 0; i < 40 && incontro(p, 'fuoco'); i++) { passa(1000, () => sano(p)); for (const m of vivi(J)) { muore(m, p); colpi++; } }
+  verifica('passate tutte e cinque la missione è fatta', !p.ap('fuoco') && p.dice('fine').at(-1).ok === 1 && mondo.missioneCompleta(MISSIONI.i43, p.ch.mis.att.i43), `${colpi} nemici nelle ultime quattro`);
+  via(p);
+}
+console.log('Uno di troppo');
+{
+  const p = eroe('i44'), D = INCONTRI.fila; mette(p, postoIncontro(D));
+  mondo.handle(p, { t: 'incontro', id: 'fila', a: 'vedo' }); const I = incontro(p, 'fila'), vero = p.dice('fila')[0].vero;
+  verifica('chi la guarda riceve quale si muove', I && vero >= 0 && vero < 7);
+  const sbagliato = vero === 3 ? 4 : 3; mette(p, { x: postoFila(D, sbagliato).x + 30, z: postoFila(D, sbagliato).z }); tocca(p, 'fila', vero); const lontano = !I.trovato;
+  mette(p, postoFila(D, sbagliato)); tocca(p, 'fila', sbagliato); const su = p.dice('sbagliato')[0];
+  verifica('toccarne uno sbagliato sveglia lui e i vicini, mai quello vero', lontano && su && su.su.includes(sbagliato) && !su.su.includes(vero) && vivi(I).length === su.su.length && su.su.length >= 2, `${su.su} con ${vero} vero`);
+  tocca(p, 'fila', vero); const fermo = !I.trovato; for (const m of vivi(I)) muore(m, p); passa(300); const nuovo = p.dice('fila').at(-1);
+  verifica('finché sono in piedi non si tocca altro; poi la fila si rimescola', fermo && nuovo.nuova === 1 && nuovo.vero !== vero && I.vero === nuovo.vero);
+  mette(p, postoFila(D, I.vero)); tocca(p, 'fila', I.vero); passa(6000);
+  verifica('trovato quello vero la missione è fatta', !p.ap('fila') && p.dice('trovato').length === 1 && p.dice('fine').at(-1).ok === 1);
+  via(p);
+}
+console.log('Fino al suo posto');
+{
+  const p = eroe('i46'), D = INCONTRI.ritardatario; mette(p, postoIncontro(D)); tocca(p, 'ritardatario'); const I = incontro(p, 'ritardatario');
+  const segue = () => { sano(p); const q = mondo.postoDi(I); mette(p, { x: q.x - 3, z: q.z }); };
+  passa(3000, segue); const s = I.s; passa(3000, () => sano(p)); passa(4000, () => sano(p)); const fermo = I.s;
+  verifica('cammina se gli si sta vicino, si ferma se si resta indietro', s > 10 && fermo > s && fermo - s < 14 && I.v === 0, `${s.toFixed(0)} m, poi ${fermo.toFixed(0)}`);
+  verifica('la missione dice dov\'è adesso', Math.hypot(mondo.doveMissione(p, MISSIONI.i46, p.ch.mis.att.i46).x - mondo.postoDi(I).x, 0) < 1);
+  let soste = 0, dette = 0; for (let i = 0; i < 90 && incontro(p, 'ritardatario') && !I.arrivato; i++) { passa(1000, segue); if (vivi(I).length) { soste++; const f = I.s; passa(500, segue); if (I.s === f) dette++; for (const m of vivi(I)) muore(m, p); } }
+  verifica('tre agguati per strada, e durante la lotta aspetta', soste === 3 && dette === 3);
+  verifica('dice le sue sei frasi, e arrivato risponde all\'appello', p.dice('dice').length === D.dice.length && p.dice('arrivato')[0].m === 'Presente.');
+  passa(6000, segue); verifica('… e la missione è fatta', !p.ap('ritardatario') && p.dice('fine').at(-1).ok === 1);
+  via(p);
+}
+console.log('I cinque bracieri');
+{
+  const p = eroe('i50'), D = INCONTRI.bracieri, qui = (i) => postoIncontro(D, ...D.punti[i]); mette(p, qui(0)); passa(200, () => sano(p)); const I = incontro(p, 'bracieri');
+  verifica('il primo si accende passandoci accanto, e due guardie si voltano', I && p.dice('accende').length === 1 && vivi(I).length === 2 && vivi(I).every((m) => m.aggro.has(p.id)));
+  mette(p, qui(1)); passa(200, () => sano(p)); mette(p, postoIncontro(D, 0, -68)); passa(D.dura, () => sano(p));
+  verifica('chi ci mette troppo li vede spegnersi', p.dice('spegne').length === 2 && !incontro(p, 'bracieri') && p.dice('fine').at(-1).ok === 0);
+  const prima = p.msg.length; for (let i = 0; i < 5; i++) { mette(p, qui(i)); passa(3600, () => sano(p)); }
+  const f = p.dice('strada')[0], m = f && mondo.ents.get(f.su[0]);
+  verifica('tutti e cinque insieme: le guardie si inginocchiano e subiscono di più', f && f.su.length >= 6 && m.stunUntil > adesso && mondo.vulnFrom(m, p) === D.piega && !p.ap('bracieri'), f && `${f.su.length} in ginocchio`);
+  verifica('e restano lì, da colpire', f && f.su.every((id) => mondo.ents.has(id)) && p.msg.length > prima);
+  via(p);
+}
+console.log('Le orme all\'indietro');
+{
+  const p = eroe('i52'), D = INCONTRI.orme, qui = (k) => postoIncontro(D, ...D.strada[k]); mette(p, qui(0)); passa(200); const I = incontro(p, 'orme');
+  mette(p, qui(3)); passa(300); const salta = I.k === 1;
+  for (let k = 1; k < D.strada.length; k++) { p.r = 0.7; mette(p, qui(k)); passa(200, () => sano(p)); }
+  const d = p.dice('dietro')[0], m = I.preda, a = Math.atan2(m.x - p.x, m.z - p.z), dietro = Math.abs(Math.atan2(Math.sin(a - p.r), Math.cos(a - p.r)));
+  verifica('si seguono una alla volta, e in fondo lui è alle spalle', salta && d && p.dice('orma').length === D.strada.length - 1 && dietro > 2.6 && m.type === 'passo_indietro', `a ${(dietro * 57.3).toFixed(0)} gradi da dove si guarda`);
+  passa(3000, () => sano(p)); verifica('… e attacca', m.target === p.id && m.stunUntil < adesso);
+  muore(m, p); passa(300); verifica('caduto lui la missione è fatta', !p.ap('orme') && p.dice('fine').at(-1).ok === 1);
+  via(p);
+}
+console.log('Il Secondo');
+{
+  const D = INCONTRI.secondo, p = eroe('i54'), o = eroe(null); mette(p, postoIncontro(D)); mette(o, postoIncontro(D)); tocca(p, 'secondo'); let I = incontro(p, 'secondo'), m = I.m;
+  passa(1000, () => sano(p)); const fermo = m.stunUntil > adesso; mondo.hit(p, m, 50, {}); passa(200, () => sano(p));
+  verifica('colpito mentre si inchina se la lega al dito', fermo && p.dice('offeso').length === 1 && m.atk === Math.round(MOBS.secondo_trono.atk * D.offesa) && m.stunUntil <= adesso && !p.buffs.some((b) => b.id === 'onore_duello'));
+  verifica('gli altri non lo possono toccare', mondo.canAttack(p, m) && !mondo.canAttack(o, m));
+  mette(p, postoIncontro(D, 24, -30)); passa(300, () => sano(p)); verifica('chi esce dal campo lo perde', !incontro(p, 'secondo') && !mondo.ents.has(m.id) && p.dice('fine').at(-1).ok === 0);
+  mette(p, postoIncontro(D)); tocca(p, 'secondo'); I = incontro(p, 'secondo'); m = I.m; passa(D.inchino + 200, () => sano(p));
+  verifica('chi aspetta l\'inchino combatte meglio', p.dice('comincia').length === 1 && p.buffs.some((b) => b.id === 'onore_duello' && b.stats.dmgPct === 12) && m.atk === MOBS.secondo_trono.atk && BUFFS.onore_duello.desc.includes('12%'));
+  p.dead = true; passa(300); const perso = !incontro(p, 'secondo'); p.dead = false; sano(p); tocca(p, 'secondo'); I = incontro(p, 'secondo'); passa(3200, () => sano(p)); muore(I.m, p); passa(300);
+  verifica('cadere lo chiude; batterlo chiude la missione', perso && !p.ap('secondo') && p.dice('fine').at(-1).ok === 1);
+  via(p, o);
+}
+console.log('La fiamma che non si posa');
+{
+  const D = INCONTRI.fiamma, p = eroe('i58'); mette(p, postoIncontro(D)); p.ch.horse = { lvl: 5, exp: 0 }; tocca(p, 'fiamma'); let I = incontro(p, 'fiamma');
+  p.msg.length = 0; mondo.onMount(p); verifica('a cavallo no', p.fiamma === I && !p.mountUntil && p.msg.some((m) => m.t === 'err'));
+  const m = mondo.spawnMob('novizio_sommerso', p.x + 1, p.z, null, true); m.aggro.set(p.id, 1); mondo.hit(m, p, 100, {}); const giu = I.vita;
+  verifica('ogni colpo preso la abbassa', giu === 100 - D.colpo && p.dice('fiamma').at(-1).giu === 1);
+  mondo.hit(m, p, 100, {}); const fitti = I.vita === giu; for (let i = 0; i < 16; i++) { passa(D.ogni + 50, () => sano(p)); if (p.fiamma) mondo.hit(m, p, 100, {}); } passa(200, () => sano(p));
+  verifica('… ma non più di una volta ogni sette decimi', fitti);
+  verifica('finita la fiamma si torna a riva', !incontro(p, 'fiamma') && !p.fiamma && p.dice('fine').at(-1).ok === 0, p.dice('fine').at(-1).m);
+  mondo.remove(m); mette(p, postoIncontro(D)); tocca(p, 'fiamma'); I = incontro(p, 'fiamma'); I.vita = 40; const z0 = MAPPE.lago.cz; let agguati = 0;
+  for (let z = -127; z < 6 && incontro(p, 'fiamma'); z += 3) { mette(p, { x: MAPPE.lago.cx, z: z0 + z }); passa(150, () => sano(p)); const l = vivi(I); if (l.length) { agguati++; for (const q of l) muore(q, p); } }
+  verifica('tre agguati sulla passerella, e chi cade la rialza', agguati === 3 && I.vita > 80, `${Math.round(I.vita)} su cento`);
+  verifica('arrivata all\'albero la missione è fatta', !p.ap('fiamma') && p.dice('albero').length === 1 && p.dice('fine').at(-1).ok === 1 && !p.fiamma);
+  via(p);
+}
+console.log('Un filo per dito');
+{
+  const D = INCONTRI.fili, q = postoIncontro(D), p = eroe('i61'); mette(p, { x: q.x + 3, z: q.z }); tocca(p, 'fili'); let I = incontro(p, 'fili'); passa(2000, () => sano(p));
+  const f = p.dice('fili')[0], tirano = vivi(I).filter((m) => m.inc.fa === 'tira');
+  verifica('un filo teso, e chi tira non fa altro', f.su.length === 1 && tirano.length === 1 && !tirano[0].aggro.size && Math.abs(Math.hypot(tirano[0].x - q.x, tirano[0].z - q.z) - D.da) < 0.3 && vivi(I).length === 3);
+  mondo.hit(p, tirano[0], 10, {}); const x = tirano[0].x; passa(2000, () => sano(p)); verifica('… neanche se lo si colpisce', tirano[0].x === x);
+  muore(tirano[0], p); passa(300, () => sano(p)); verifica('spezzato il filo il dito resta, e la missione avanza', p.dice('spezza').length === 1 && I.persi === 0 && p.ap('fili').fatto === 1);
+  for (let i = 0; i < 60 && incontro(p, 'fili'); i++) passa(1000, () => sano(p));
+  verifica('chi non fa in tempo perde un dito per filo: a tre la mano si apre', !incontro(p, 'fili') && p.dice('cede').length >= 2 && p.dice('cede').at(-1).persi >= D.cede && p.dice('fine').at(-1).ok === 0, p.dice('cede').map((m) => m.persi).join(', '));
+  tocca(p, 'fili'); I = incontro(p, 'fili'); for (let i = 0; i < 60 && incontro(p, 'fili'); i++) { passa(500, () => sano(p)); for (const m of vivi(I)) muore(m, p); }
+  verifica('cinque volte e la mano ha retto', !p.ap('fili') && p.dice('fine').at(-1).ok === 1);
+  via(p);
+}
+console.log('In compagnia');
+{
+  const D = INCONTRI.fuoco, q = postoIncontro(D), p = eroe('i43', { party: 5 }), a = eroe('i43', { party: 5 }), b = eroe(null, { party: 5 }), c = eroe('i43', { party: 5 }), z = eroe('i43');
+  mondo.parties.set(5, { id: 5, leader: p.id, members: [p.id, a.id, b.id, c.id] }); for (const e of [p, a, b, z]) mette(e, { x: q.x + 2, z: q.z }); mette(c, { x: q.x + 120, z: q.z });
+  tocca(p, 'fuoco'); tocca(a, 'fuoco'); const I = incontro(p, 'fuoco');
+  verifica('un incontro solo per tutto il gruppo; chi non è del gruppo ha il suo', mondo.incontri.size === 1 && incontro(a, 'fuoco') === I && !incontro(z, 'fuoco') && b.dice().length > 0 && !z.dice().length);
+  for (let i = 0; i < 40 && incontro(p, 'fuoco'); i++) { passa(500, () => { for (const e of [p, a, b, z]) sano(e); }); for (const m of vivi(I)) muore(m, a); }
+  verifica('vale per i compagni che hanno la missione e sono lì', !p.ap('fuoco') && !a.ap('fuoco') && !!c.ap('fuoco') && !!z.ap('fuoco'));
+  tocca(z, 'fuoco'); const J = incontro(z, 'fuoco'); passa(2500, () => sano(z)); mondo.removePlayer(z); verifica('chi esce dal mondo lo chiude', J && !mondo.incontri.size && ![...mondo.ents.values()].some((e) => e.inc && e.inc.I === J));
+  mondo.players.delete(z); via(p, a, b, c);
+  const g = eroe(null, { liv: 40 }); mondo.comandoIncontro(g, ['fiamma']); verifica('/incontro id: livello, missione e posto', g.lvl === 58 && !!g.ap('fiamma') && Math.hypot(g.x - postoIncontro(INCONTRI.fiamma).x, g.z - postoIncontro(INCONTRI.fiamma).z) < 12);
+  via(g);
+}
+verifica('nessun passo del giro è inciampato', !mondo.guasti || !mondo.guasti.size, mondo.guasti && [...mondo.guasti.keys()].join(' · '));
+console.log(`${bene}/${tutte} verifiche riuscite`);
+fs.rmSync(cartella, { recursive: true, force: true });
+process.exit(bene === tutte ? 0 : 1);

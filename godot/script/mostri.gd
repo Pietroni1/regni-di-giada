@@ -89,6 +89,9 @@ const UMANI := {
 	"pellegrino_cenere": {"completo": ["mietitore", 2], "elmo": 2, "arma": "fists", "testa": "short", "stoffa": Color(0.3, 0.28, 0.26), "stoffa2": Color(0.17, 0.16, 0.16), "fascia": Color(0.42, 0.38, 0.32), "regno": Color(0.3, 0.2, 0.42), "luce": Color(0.85, 0.6, 1.0)},
 	"armigero_trono": {"completo": ["lama", 3], "elmo": 2, "arma": "lancia", "testa": "short", "regno": Color(0.24, 0.16, 0.36), "luce": Color(0.7, 0.5, 1.0)},
 	"sicario_velato": {"completo": ["ombra", 3], "elmo": 3, "arma": "bow", "testa": "short", "regno": Color(0.3, 0.08, 0.14), "luce": Color(1.0, 0.3, 0.4)},
+	# i due che si incontrano solo nelle missioni (shared/incontri.js)
+	"passo_indietro": {"completo": ["ombra", 4], "elmo": 4, "arma": "daggers", "testa": "short", "regno": Color(0.42, 0.40, 0.46), "luce": Color(0.92, 0.88, 1.0)},
+	"secondo_trono": {"completo": ["lama", 3], "elmo": 4, "arma": "sword", "testa": "short", "regno": Color(0.72, 0.70, 0.66), "piastre": Color(0.09, 0.08, 0.10), "bordo": Color(0.62, 0.60, 0.56), "luce": Color(0.95, 0.92, 0.84)},
 	"officiante_cieco": {"completo": ["negromante", 3], "elmo": 3, "arma": "staff", "testa": "short", "regno": Color(0.26, 0.2, 0.4), "luce": Color(0.75, 0.6, 1.0)},
 	"cavaliere_giuramento": {"completo": ["lama", 4], "elmo": 4, "arma": "falcione", "testa": "short", "acc": ["stendardi"], "regno": Color(0.34, 0.2, 0.5),
 			"stendardo": Color(0.16, 0.12, 0.22), "stendardo_oro": Color(0.6, 0.5, 0.8),

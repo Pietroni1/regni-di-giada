@@ -1942,5 +1942,5 @@ func colpo(su: Entita, critico: bool) -> void:
 		bagliore(su.petto(), Color(1.0, 0.9, 0.6), 2.2, 0.18)
 
 
-func salita_livello(chi: Entita) -> void:
-	Salita.parti(self, chi)
+func salita_livello(chi: Entita, ultima := false) -> void:
+	Salita.parti(self, chi, ultima)

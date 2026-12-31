@@ -11,7 +11,7 @@
 //       gabbia   qualcuno ha colpito una sua Gabbia d'Ossa                                           muore    è caduto un nemico
 //       giro     a ogni giro del mondo
 // I colpi dei Segreti sono `servo`: non svegliano altri branchi, come quelli delle armi leggendarie.
-import { SEGRETI, GRADINI, segretiPer, segretoVale, fondi, VIE, CLASSES, SKILLS, BUFFS, ITEMS, skillVal } from '../shared/data.js';
+import { SEGRETI, GRADINI, RITROVATO, segretiPer, segretoVale, fondi, VIE, CLASSES, SKILLS, BUFFS, ITEMS, skillVal } from '../shared/data.js';
 import { grosso } from './vie.js';
 
 const NOW = () => Date.now();
@@ -52,6 +52,39 @@ const REGOLE = {
   passo_lungo: { dopo(w, p, s, c) { if (c.fxd.co) w.heal(p, p.maxHp * s.n.vita / 100, true); } },
   nel_lampo: effettoDopo('cavalca_fulmine'),
   pelle_folgore: effettoDopo('cavalca_fulmine'),
+  tuono_rotola: {
+    dopo(w, p, s, c) {
+      if (c.sid !== s.tec || c.colpiti.size < s.n.almeno) return;
+      const chi = presi(w, c);
+      w.scoppia(p, s.n.fra, () => {
+        const su = chi.filter((e) => e.hp > 0 && !e.dead && w.canAttack(p, e));
+        if (!su.length) return;
+        w.vediSegreto(p, s, { su: su.map((e) => e.id) });
+        for (const e of su) w.colpoSegreto(p, e, s, s.n.mult, { aoe: true });
+      });
+    },
+  },
+  fulmine_resta: {
+    dopo(w, p, s, c) {
+      if (c.sid !== s.tec || !c.target || c.n < s.n.pts || !c.colpiti.has(c.target.id)) return;
+      const e = c.target;
+      w.vediSegreto(p, s, { d: e.id, ms: s.n.volte * s.n.ogni });
+      for (let k = 1; k <= s.n.volte; k++) w.scoppia(p, k * s.n.ogni, () => { if (e.hp > 0 && !e.dead) { w.vediSegreto(p, s, { d: e.id, k }); w.colpoSegreto(p, e, s, s.n.mult); } });
+    },
+  },
+  rombo: { dopo(w, p, s, c) { if (c.sid === s.tec && c.colpiti.size) w.scudoSegreto(p, p, s, s.n.scudo, s.n.dur); } },
+  // Le pietre che tornano (viaTick) fanno la strada travolgendo: chi è fra il bersaglio e chi gioca, e chi gli sta attorno quando arrivano.
+  valanga: {
+    dopo(w, p, s, c) {
+      if (c.sid !== s.tec || !c.target || !c.n) return;
+      const da = { x: c.target.x, z: c.target.z };
+      w.scoppia(p, w.motore(p).tornano.ms, () => {
+        const su = [...new Set([...w.hostilesLinea(p, da.x, da.z, p.x, p.z, s.n.larga), ...w.hostilesAround(p, p.x, p.z, s.n.attorno)])].filter((e) => e.kind !== 'mob' || e.d.dummy || e.aggro.has(p.id));
+        w.vediSegreto(p, s, { x: r1(da.x), z: r1(da.z), su: su.map((e) => e.id) });
+        for (const e of su) w.colpoSegreto(p, e, s, s.n.mult, { aoe: true });
+      });
+    },
+  },
   chi_tocca: {
     pietra(w, p, s, src) {
       if (!w.canAttack(p, src)) return;
@@ -107,6 +140,38 @@ const REGOLE = {
       c.scala(1);
     },
   },
+  due_denti: {
+    dopo(w, p, s, c) {
+      if (c.sid !== s.tec || !c.target || !((c.fxd.mk || 0) >= s.n.da) || c.target.hp <= 0 || c.target.dead) return;
+      w.mettiMarchi(p, c.target, s.n.marca, c.lvl);
+      w.vediSegreto(p, s, { d: c.target.id });
+    },
+  },
+  sparire_due: {
+    dopo(w, p, s, c) { if (c.sid === s.tec && c.colpiti.size) { p.ricorda.sparire = c.t + s.n.ms; w.vediSegreto(p, s, { ms: s.n.ms }); } },
+    salva(w, p, s, src, dmg, t) {
+      if (t >= (p.ricorda.sparire || 0)) return false;
+      p.ricorda.sparire = 0;
+      w.vediSegreto(p, s, { x: r1(p.x), z: r1(p.z), v: 1 });
+      return true;
+    },
+  },
+  una_resta: {
+    dopo(w, p, s, c) {
+      if (c.sid !== s.tec) return;
+      const su = (c.fxd.q || []).filter((v) => v[0] > 0 && v[3] >= s.n.da).map((v) => w.ents.get(v[0])).filter((e) => e && e.hp > 0 && !e.dead);
+      for (const e of su) w.mettiMarchi(p, e, s.n.marca, c.lvl);
+      if (su.length) w.vediSegreto(p, s, { su: su.map((e) => e.id) });
+    },
+  },
+  mani_piene: {
+    dopo(w, p, s, c) {
+      const quante = c.sid === s.tec ? c.fxd.n || 0 : 0;
+      if (!quante) return;
+      w.heal(p, p.maxHp * Math.min(s.n.max, quante * s.n.vita) / 100, true);
+      w.vediSegreto(p, s, { n: quante });
+    },
+  },
   selva_aste: {
     giro(w, p, s, t) {
       if (!p.terra || !p.terra.length || t < (p.ricorda.aste || 0)) return;
@@ -132,6 +197,25 @@ const REGOLE = {
     dopo(w, p, s, c) {
       const teste = c.sid === s.tec ? (c.fxd.a || []).length : 0;
       if (teste) { w.heal(p, p.maxHp * s.n.vita / 100 * teste, true); w.vediSegreto(p, s, { su: c.fxd.a }); }
+    },
+  },
+  altro_giro: {
+    dopo(w, p, s, c) {
+      if (c.sid !== s.tec || (c.fxd.a || []).length < s.n.teste) return;
+      w.vediSegreto(p, s, { ms: s.n.fra });
+      w.scoppia(p, s.n.fra, () => { for (const e of w.inLotta(p, p.x, p.z, s.n.m, 12)) w.colpoSegreto(p, e, s, s.n.mult, { aoe: true }); });
+    },
+  },
+  teste_parlano: {
+    dopo(w, p, s, c) { if (c.sid === s.tec && (c.fxd.a || []).length) { p.ricorda.teste = c.t + s.n.dur * 1000; w.vediSegreto(p, s, { su: c.fxd.a, ms: s.n.dur * 1000 }); } },
+    riduce: (w, p, s) => (NOW() < (p.ricorda.teste || 0) ? s.n.pct : 0),
+  },
+  mezzaluna: {
+    dopo(w, p, s, c) {
+      if (c.sid !== s.tec || !c.target || (c.fxd.a || []).length || !c.colpiti.has(c.target.id)) return;
+      const e = c.target;
+      w.vediSegreto(p, s, { d: e.id, ms: s.n.fra });
+      w.scoppia(p, s.n.fra, () => { if (e.hp > 0 && !e.dead) w.colpoSegreto(p, e, s, s.n.mult * (1 + w.viaPct(p, c.sk, e) / 100)); });
     },
   },
   covone_grande: {
@@ -184,6 +268,27 @@ const REGOLE = {
     dopo(w, p, s, c) {
       if (c.sid !== s.tec || !presi(w, c).some((e) => e.kind === 'mob' && e.hp <= 0)) return;
       w.scoppia(p, s.n.fra, () => { if (w.rialzaGratis(p, s.n.quanti)) w.vediSegreto(p, s, {}); });
+    },
+  },
+  morsi_contati: {
+    dopo(w, p, s, c) {
+      if (c.sid !== s.tec || !c.target || !((c.fxd.n || 0) >= s.n.almeno) || c.target.hp <= 0) return;
+      w.indebolisci(p, c.target, s.n.debole);
+      w.vediSegreto(p, s, { d: c.target.id, n: c.fxd.n });
+    },
+  },
+  lapidi: { dopo(w, p, s, c) { if (c.sid === s.tec && c.fxd.n) w.scudoSegreto(p, p, s, s.n.per * c.fxd.n, s.n.dur, { n: c.fxd.n }); } },
+  ultima_anima: {
+    dopo(w, p, s, c) {
+      if (c.sid !== s.tec || !c.target || !(c.cura > 0) || c.prima / c.target.maxHp * 100 >= s.n.sotto) return;
+      w.heal(c.target, c.cura * s.n.pct / 100);
+      w.vediSegreto(p, s, { d: c.target.id });
+    },
+  },
+  avanza: {
+    dopo(w, p, s, c) {
+      const di_piu = c.sid === s.tec && c.target ? c.cura - (c.target.maxHp - c.prima) : 0;
+      if (di_piu > 0) w.scudoSegreto(p, c.target, s, Math.min(s.n.max, di_piu / c.target.maxHp * 100), s.n.dur);
     },
   },
   posto_tuo: {
@@ -245,7 +350,16 @@ export const conRegola = (id) => !!REGOLE[id];
 const metodi = {
   // ------------------------------------------------------------ quelli che si hanno
   // I Segreti che valgono adesso (la Via e il livello di oggi): gli altri scelti restano da parte, e si ritrovano tornando a quella Via.
-  segretiAttivi(p) { return (p.ch.sg || []).filter((id) => segretoVale(id, p.cls, p.ch.via, p.lvl)); },
+  // In fondo, dal 60, quello ritrovato (`ch.rit`, uno per Via).
+  segretiAttivi(p) {
+    const miei = this.segretiScelti(p), r = this.segretoRitrovato(p);
+    return r ? [...miei, r] : miei;
+  },
+  segretiScelti(p) { return (p.ch.sg || []).filter((id) => segretoVale(id, p.cls, p.ch.via, p.lvl)); },
+  segretoRitrovato(p) {
+    const r = p.ch.via && p.lvl >= RITROVATO ? (p.ch.rit || {})[p.ch.via] : null;
+    return r && segretoVale(r, p.cls, p.ch.via, p.lvl) && !this.segretiScelti(p).includes(r) ? r : null;
+  },
   segretiDi(p) {
     const v = p.ch.via || '';
     return p.fusi && p.fusi.via === v ? p.fusi : this.rifaiSegreti(p);
@@ -296,6 +410,14 @@ const metodi = {
     p.lastCombat = NOW();
     return this.hit(p, e, Math.max(p.atk, p.matk) * mult * (1 + (p.dmgPct + this.vulnFrom(e, p)) / 100), { sk: 'segreto_' + s.id, aoe: !!o.aoe, threat: o.threat, servo: true });
   },
+  // Uno scudo pari a `pct`% della vita di q, che dura `dur` secondi: si tiene il più grosso fra questo e quello che aveva già.
+  scudoSegreto(p, q, s, pct, dur, di_piu = {}) {
+    const t = NOW(), vale = q.shieldUntil > t;
+    q.shield = Math.max(vale ? q.shield : 0, q.maxHp * pct / 100);
+    q.shieldUntil = Math.max(vale ? q.shieldUntil : 0, t + dur * 1000);
+    q.selfDirty = true;
+    this.vediSegreto(p, s, { d: q.id, ms: dur * 1000, ...di_piu });
+  },
   // Un segno sul nemico: da p subisce di più (come il Marchio della Morte). Lo vedono tutti, vale solo per lui.
   indebolisci(p, e, id) {
     if (!this.canAttack(p, e)) return;
@@ -312,18 +434,24 @@ const metodi = {
   // Quanti gradini aspettano ancora una scelta (il Maestro e il segno sul tasto lo ricordano).
   segretiLiberi(p) {
     if (!p.ch.via) return [];
-    const tutti = segretiPer(p.cls, p.ch.via), miei = this.segretiAttivi(p);
-    return GRADINI.filter((g) => p.lvl >= g && !tutti[g].some((id) => miei.includes(id)));
+    const tutti = segretiPer(p.cls, p.ch.via), miei = this.segretiScelti(p), liberi = GRADINI.filter((g) => p.lvl >= g && !tutti[g].some((id) => miei.includes(id)));
+    return p.lvl >= RITROVATO && !this.segretoRitrovato(p) ? [...liberi, RITROVATO] : liberi;
   },
-  onSegreto(p, id) {
+  // `ritrovato`: non al posto dell'altro del suo gradino, ma in più: ce n'è uno solo, dal 60, fra quelli lasciati indietro.
+  onSegreto(p, id, ritrovato = false) {
     const s = SEGRETI[id];
     if (!s || p.dead) return;
     if (!p.ch.via) return this.err(p, 'I Segreti si aprono a chi ha scelto una Via');
     if (!segretoVale(id, p.cls, p.ch.via, 999)) return this.err(p, 'Questo Segreto è di un\'altra Via');
     if (p.lvl < s.liv) return this.err(p, `Questo Segreto si apre al livello ${s.liv}`);
-    if (this.segretiAttivi(p).includes(id)) return;
+    if (ritrovato) {
+      if (p.lvl < RITROVATO) return this.err(p, `Un Segreto lasciato indietro si riprende dal livello ${RITROVATO}`);
+      const miei = this.segretiScelti(p), no = miei.find((q) => (s.contro || []).includes(q));
+      if (miei.includes(id) || this.segretoRitrovato(p) === id) return;
+      if (no) return this.err(p, `Dice il contrario di «${SEGRETI[no].nome}»: insieme non stanno`);
+    } else if (this.segretiScelti(p).includes(id)) return;
     if (NOW() - p.lastCombat < 6000) return this.err(p, 'Prima finisci di combattere');
-    this.tieniSegreto(p, id);
+    if (ritrovato) this.ritrovaSegreto(p, id); else this.tieniSegreto(p, id);
     this.send(p, { t: 'segreto', id });                    // il client lo annuncia, col detto del Maestro
     this.vediSegreto(p, s, { f: 'impara' });
   },
@@ -332,6 +460,14 @@ const metodi = {
     const s = SEGRETI[id];
     p.ch.sg = (p.ch.sg || []).filter((q) => SEGRETI[q] && !(SEGRETI[q].liv === s.liv && SEGRETI[q].via === s.via && SEGRETI[q].cls === s.cls));
     p.ch.sg.push(id);
+    const v = p.ch.via, r = v && (p.ch.rit || {})[v];
+    if (r && (r === id || (s.contro || []).includes(r))) delete p.ch.rit[v];          // era quello ritrovato, o dice il contrario: il posto del 60 torna libero
+    this.segretiPulisci(p);
+    this.recalc(p);
+    p.selfDirty = true;
+  },
+  ritrovaSegreto(p, id) {
+    p.ch.rit = { ...(p.ch.rit || {}), [p.ch.via]: id };
     this.segretiPulisci(p);
     this.recalc(p);
     p.selfDirty = true;
@@ -349,13 +485,21 @@ const metodi = {
       const suoi = Object.values(SEGRETI).filter((s) => (s.via ? VIE[s.via].cls : s.cls) === p.cls);
       return this.sys(p, `Segreti della tua classe: ${suoi.map((s) => `${s.id} («${s.nome}», ${s.liv})`).join(', ')}. Uso: /segreto id · /segreto nessuno · /segreto tutti duelli`);
     }
-    if (q === 'nessuno') { p.ch.sg = []; this.segretiPulisci(p); this.recalc(p); return this.sys(p, 'Nessun Segreto.'); }
+    if (q === 'nessuno') { p.ch.sg = []; p.ch.rit = {}; this.segretiPulisci(p); this.recalc(p); return this.sys(p, 'Nessun Segreto.'); }
     if (q.startsWith('tutti')) {
       if (!tutti) return this.sys(p, 'Prima serve una Via: /via id');
       const per = q.split(' ')[1] || 'branchi';
+      if (p.lvl < GRADINI.at(-1)) this.command(p, `/level ${GRADINI.at(-1)}`);
       for (const g of GRADINI) if (p.lvl >= g) this.tieniSegreto(p, tutti[g].find((id) => SEGRETI[id].per === per) || tutti[g][0]);
       this.azzeraAttese(p);
       return this.sys(p, `Segreti: ${this.segretiAttivi(p).map((id) => SEGRETI[id].nome).join(' · ')}.`);
+    }
+    if (q.startsWith('ritrova')) {                                                    // /segreto ritrova id
+      const r = SEGRETI[q.split(' ')[1]];
+      if (!r || !via || !segretoVale(r.id, p.cls, via, 999)) return this.sys(p, 'Uso: /segreto ritrova id, fra quelli della tua Via');
+      if (p.lvl < RITROVATO) this.command(p, `/level ${RITROVATO}`);
+      p.lastCombat = 0; this.onSegreto(p, r.id, true); this.azzeraAttese(p);
+      return this.sys(p, `Ritrovato: ${this.segretoRitrovato(p) ? SEGRETI[this.segretoRitrovato(p)].nome : 'nessuno'}.`);
     }
     const s = SEGRETI[q] || Object.values(SEGRETI).find((x) => x.nome.toLowerCase().includes(q));
     if (!s || (s.via ? VIE[s.via].cls : s.cls) !== p.cls) return this.sys(p, 'Questo Segreto non è della tua classe. Scrivi /segreto per l\'elenco.');

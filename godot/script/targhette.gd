@@ -119,6 +119,8 @@ func _draw() -> void:
 	var occhio := cam.global_position
 	if gioco.raccolta != null:
 		gioco.raccolta.disegna(self, cam)          # piante, vene e cristalli lì vicino
+	if gioco.incontri != null:
+		gioco.incontri.disegna(self, cam)
 	if gioco.campana != null:
 		gioco.campana.disegna(self, cam)
 	for e: Entita in gioco.ents.values():

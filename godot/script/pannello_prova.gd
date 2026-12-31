@@ -94,6 +94,16 @@ const PAGINE := [
 			[["Omote", "/unico omote"], ["Nanashi", "/unico nanashi"], ["Kotoba", "/unico kotoba"]]],
 		["Tutti e tre", "La scena del livello 63, quando il lago risponde. Pesa: sono tre colossi insieme.", [["Falli comparire", "/appare tutti"]]],
 	]],
+	["Gli incontri", "sigillo", [
+		["Il fuoco nel cranio", "Livello 43. Ravvivalo, poi difendilo: metà di quelli che arrivano va dritta a soffiarci sopra, e non ti guarda finché non la colpisci.", [["Portami lì", "/incontro fuoco"], ["Vinto", "/incontro vinci"]]],
+		["Uno di troppo", "Livello 44. Sette soldati in fila: uno si volta quando non lo guardi. Girati, torna a guardare, e tocca quello giusto.", [["Portami lì", "/incontro fila"], ["Vinto", "/incontro vinci"]]],
+		["Fino al suo posto", "Livello 46. Il soldato della fila torna di guardia: cammina se gli stai vicino. Tre agguati, e qualcosa da dire.", [["Portami lì", "/incontro ritardatario"], ["Vinto", "/incontro vinci"]]],
+		["I cinque bracieri", "Livello 50. Si accendono passandoci accanto, e vanno visti accesi tutti insieme. Corri, e non fermarti a combattere: alla fine le guardie si inginocchiano.", [["Portami lì", "/incontro bracieri"], ["Vinto", "/incontro vinci"]]],
+		["Le orme all'indietro", "Livello 52. Seguile fino in fondo, e guardati le spalle.", [["Portami lì", "/incontro orme"], ["Vinto", "/incontro vinci"]]],
+		["Il Secondo", "Livello 54. Uno contro uno davanti al trono. Prima si inchina: prova ad aspettare, e poi prova a colpirlo mentre lo fa.", [["Portami lì", "/incontro secondo"], ["Vinto", "/incontro vinci"]]],
+		["La fiamma che non si posa", "Livello 58. Dalla riva al grande albero, a piedi. Ogni colpo la abbassa, ogni nemico che cade la rialza.", [["Portami lì", "/incontro fiamma"], ["Vicino all'albero", "/tp 10000 -8"], ["Vinto", "/incontro vinci"]]],
+		["Un filo per dito", "Livello 61. Prima chi tira i fili rossi, poi gli altri.", [["Portami lì", "/incontro fili"], ["Vinto", "/incontro vinci"]]],
+	]],
 	["Il finale", "sigillo", [
 		["Tegata, la Firma", "L'ultimo boss, sul contratto: il più duro del gioco, in cinque atti. Ha la tua figura, la tua armatura e la tua arma: cambia classe e cambia lui. Entra e aspetta un momento prima di colpirlo. Poi guarda la faccia, la schiena, e i tuoi riquadri: a ogni atto si prende qualcosa.",
 			[["Combatti", "/immortale;/missione n10;/incursione tegata"], ["2 Il volto", "/incursione fase 2"], ["3 Il nome", "/incursione fase 3"], ["4 La parola", "/incursione fase 4"], ["5 L'ultima riga", "/incursione fase 5"]]],
@@ -106,6 +116,8 @@ const PAGINE := [
 			[["Arriva alla domanda", "/incursione domanda"], ["Dimentica la risposta", "/risposta annulla"]]],
 		["Dopo il «No»", "Fuori dalla porta grande del villaggio restano le loro cose nell'erba: l'elmo, la tavoletta bianca, la campana crepata. Avvicinati.", [["Ho detto no", "/risposta no"], ["Davanti alla porta", "/vicino relitti"]]],
 		["Dopo il «Sì»", "Al tramonto, fuori dalla porta grande, adesso sono in quattro.", [["Ho detto sì", "/risposta si;/ora 18.4 ferma"], ["Davanti alla porta", "/vicino relitti"]]],
+		["L'ultimo livello", "Al 64 la barra si riempie e si ferma: il 65 lo dà la campana. Portati lì, premi {interagisci} e aspetta i rintocchi: la carpa passa la porta un'ultima volta, e il drago resta. Da allora scende anche lui con la Suprema.",
+			[["Sono al 64, ho risposto", "/level 64;/risposta no;/vicino campana"], ["Dammi il 65 e la Suprema", "/level 65;/suprema"], ["Tre fantocci qui", "/spawn fantoccio 3 3"]]],
 		["La campana del villaggio", "Chi ha risposto la suona, una volta al giorno: vai alla corda e premi {interagisci}. La sentono tutti, partono le lanterne, e chi è sotto il livello 63 impara più in fretta.",
 			[["Portami alla campana", "/vicino campana"], ["Suonala adesso", "/campana"]]],
 		["Le ultime missioni", "Dalla sessantaquattro: i tre raid entrano nella storia, poi il Foglio, poi la campana.",
@@ -269,11 +281,12 @@ func _anime() -> Array:
 	return voci
 
 
-## I Segreti della Via: ognuno con un clic, ai tre gradini; se serve cambia Via e livello.
+## I Segreti della Via: ognuno con un clic, ai quattro gradini; se serve cambia Via e livello.
 func _segreti() -> Array:
 	var voci := [["Uno per gradino", "Dal livello 20 si sceglie come cambiano le proprie tecniche: finestra Abilità ({abilita}), pagina Segreti. Qui si provano subito, senza badare al livello; dopo averne preso uno, chiama qualcuno da colpire.",
 			[["Tre fantocci qui", "/spawn fantoccio 3 3"], ["Un branco", "/spawn soldato_terracotta 8 3"], ["Non posso cadere", "/immortale"], ["Tacche piene", "/pieno;/risorsa"], ["Tecniche pronte", "/ricarica"], ["Via tutti", "/sgombra"],
-			["Tutti per i branchi", "/segreto tutti branchi"], ["Tutti per i duelli", "/segreto tutti duelli"], ["Tutti per la difesa", "/segreto tutti difesa"], ["Nessuno", "/segreto nessuno"]]]]
+			["Tutti per i branchi", "/segreto tutti branchi"], ["Tutti per i duelli", "/segreto tutti duelli"], ["Tutti per la difesa", "/segreto tutti difesa"], ["Nessuno", "/segreto nessuno"]]],
+			["Quello ritrovato", "Al 60 se ne riprende uno fra quelli lasciati indietro, di qualunque gradino: nella pagina Segreti le carte non scelte hanno un tasto «riprendi».", [["Livello 60", "/level 60"], ["Uno per gradino", "/segreto tutti branchi;/level 60"]]]]
 	var vie: Array = Dati.CLASSES.get(gioco.classe, {}).get("vie", [])
 	for via: String in vie:
 		for liv: int in Segreti.gradini():

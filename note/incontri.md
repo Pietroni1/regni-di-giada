@@ -1,0 +1,50 @@
+# Gli incontri: le missioni in cui succede qualcosa
+
+31 dicembre. L'autore: «il leveling com'è, bello divertente?». Misurato (`note/crescita.md`): fino al 40 sì, dopo no. Dal 40 al 64 i nemici cambiavano e la missione no: «uccidine dodici», e fra una e
+l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in quei buchi. **In nessuna si contano i mostri**: ognuna chiede una cosa diversa, sta in un posto che c'era già, e racconta un pezzo della storia.
+
+| liv | missione | dove | che cosa si fa | che cosa succede se si fa male |
+|---|---|---|---|---|
+| 43 | Il fuoco nel cranio | Distesa, le ossa piccole | cinque ondate: metà viene addosso, metà va dritta a **soffiare sul fuoco** e non guarda nessuno finché non la si colpisce | il fuoco si spegne; le ondate passate restano passate |
+| 44 | Uno di troppo | Distesa, la duna lunga | sette soldati in fila, uno è vivo: **si volta quando non lo si guarda** | chi sbaglia sveglia quello e i due accanto, poi la fila si rimescola |
+| 46 | Fino al suo posto | Distesa, da ovest a est | si accompagna quello della fila: cammina se gli si sta vicino, tre agguati, sei cose da dire | se resta solo un minuto torna indietro |
+| 50 | I cinque bracieri | Vestigia, la Via Regia | si accendono passandoci accanto, e vanno visti **accesi tutti insieme** (21 secondi l'uno): si corre, con le guardie dietro. Accesa la strada, le guardie si inginocchiano otto secondi e subiscono il 40% in più | si spengono uno alla volta |
+| 52 | Le orme all'indietro | Vestigia, dietro le ultime case | si seguono orme coi talloni dalla parte sbagliata; in fondo non c'è nessuno, perché **è dietro**. Colui che Cammina all'Indietro viene avanti di spalle | si ricomincia dalla prima orma |
+| 54 | Il Secondo | Vestigia, ai piedi della scala | **uno contro uno**: prima si inchina. Chi aspetta fa il 12% di danni in più; gli altri non lo possono toccare | chi lo colpisce mentre si inchina lo trova più forte del 30%; chi esce dal campo lo perde |
+| 58 | La fiamma che non si posa | Lago, dalla riva all'albero | si porta una fiamma a piedi: **ogni colpo preso la abbassa, ogni nemico che cade la rialza** | si spegne, e si torna a riva |
+| 61 | Un filo per dito | Lago, la mano di pietra | un filo rosso per dito, e qualcuno che tira: **prima chi tira** (18 secondi), gli altri dopo | a tre dita perse la mano si apre |
+
+## La storia (la tabella grande è in `storia.md`)
+- Il soldato del 44 è quello del 46, ed è lui il «ne manca sempre uno» dell'appello di Nanashi al 45. Arrivato al suo posto dice «Presente», e l'ha segnato la Viandante Lu.
+- Il Secondo si toglie l'elmo per farsi vedere in faccia, e sotto non c'è niente: è di quelli che Omote ha avuto per primi. Dopo di lui il cavaliere del 55 è solo.
+- Al 58 Lu racconta di aver portato la fiamma da piccola: «lassù si può dire qualunque cosa, e non vale». È l'unico posto dove avrebbe potuto promettere senza perdere la parola.
+- Al 61, sul palmo della mano, «una riga scritta con un pennello troppo grosso»: è la mano di chi, a sei anni, scrisse l'ultima riga delle tre copie (si scopre al 64).
+
+## Com'è fatto
+| | |
+|---|---|
+| `shared/incontri.js` | posti, tempi, ondate, frasi; i due nemici che si incontrano solo qui (`MOBS_INCONTRI`, con le mosse dei boss: `mecc`) |
+| `server/incontri.js` | le regole: `TIPI[tipo]` con `apre`, `tocca`, `giro` (dieci volte al secondo), `morte`, `posto` |
+| `godot/script/incontri.gd` | le scene: una `Cosa` per tipo, che nasce quando ci si avvicina con la missione aperta |
+| `tools/prove/incontri.mjs` | ognuno giocato bene e giocato male, da soli e in gruppo, con l'orologio finto (mezzo secondo) |
+
+- **Di chi è**: di chi ha la missione e l'ha cominciato. I compagni di gruppo entro 72 metri lo vedono, e se hanno la stessa missione vale anche per loro: un incontro solo per tutto il gruppo. Chi non c'entra vede solo i mostri.
+- **Il messaggio** è `{ t: 'incontro', id, k, … }` nei due sensi (`inc` era già delle incursioni). L'obiettivo nella missione è `{ tipo: 'incontro', chi: 'fuoco', n: 5 }`.
+- **I mostri che hanno altro da fare** (chi soffia, chi tira) li muove `guidaIncontro`, chiamato da `updateMob`: `m.inc = { I, fa: 'soffia' | 'tira' }`.
+- **La testa del soldato la gira il client**, che è il solo a sapere dove si guarda. Il server dice soltanto quale.
+- **Provarli**: `/incontro fuoco` (o `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. Nel pannello G, «Gli incontri».
+
+## Farne uno nuovo
+1. Una voce in `INCONTRI`. Se il tipo c'è già basta quella: posto, ondate, frasi. Il posto si sceglie lontano dai branchi, dagli ostacoli e **dai boss del mondo** (la prova lo controlla: il duello stava sulla terrazza,
+   e dopo un quarto d'ora Colui che Sedeva si alzava lì in mezzo).
+2. Un tipo nuovo: le regole in `TIPI` sul server, una classe `Cosa` nel client, la sua prova.
+3. La missione in `shared/missioni.js`, al suo livello; `npm run godot:dati`.
+
+**Regole seguite**: si capisce guardando (il fuoco è alto quanto è vivo, i bracieri si abbassano, il filo si tende e trema: nessuna barra); sbagliare costa poco e si riprova subito; il tasto è uno solo, quello di sempre.
+
+## Quanto sono duri
+`node tools/sim/incontri.mjs` li fa giocare ai bot, uno per Via, al livello della missione, con pezzi di qualche livello prima (`--mano scarsa`, `--indietro 2`). Coi mostri della zona così com'erano nessuno perdeva un quinto della vita: adesso
+ognuno ha i suoi (`duri`: vita e attacco rispetto alla zona; più vita ancora se si è in tanti). Un bot di mano media ci mette da mezzo minuto a un minuto, e per strada perde da metà a una volta e mezza la sua vita (la riprende bevendo e colpendo). La Montagna e il
+Trapasso, che esistono per non cadere, non cadono.
+
+**Da vedere**: nessuno li ha ancora giocati con le mani. I tempi (21 secondi ai bracieri, 18 ai fili) sono giusti per un personaggio che corre: se risultano stretti sono `dura` e `tempo`.

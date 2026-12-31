@@ -178,7 +178,7 @@ const metodi = {
   lasciaLumi(m) {
     const L = MANO.lumi, t = NOW();
     if (m.d.dummy || !m.aggro) return;
-    const pochi = m.d.boss || m.d.stone ? L.boss : m.maxHp >= 1000 ? L.elite : 0;
+    const pochi = m.d.boss || m.d.stone ? L.boss : m.d.hp >= 1000 ? L.elite : 0;
     for (const pid of m.aggro.keys()) {
       const p = this.ents.get(pid);
       if (!p || p.kind !== 'player' || p.dead || !p.online || lontani(p, m) > 40) continue;

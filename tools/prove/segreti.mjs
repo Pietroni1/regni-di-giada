@@ -37,13 +37,13 @@ console.log('I dati');
   for (const v of Object.keys(VIE)) { const q = segretiPer(VIE[v].cls, v); for (const g of GRADINI) if (q[g].length !== 3) guai.push(`${v} ${g}: ${q[g].length}`); }
   verifica('ogni Via ne ha tre per gradino', !guai.length && Object.keys(SEGRETI).length === GRADINI.length * 3 * 8 - 12, guai.join(' · ') || `${Object.keys(SEGRETI).length} in tutto`);
   guai.length = 0;
-  const PAROLE = { 2: 'due', 3: 'tre', 4: 'quattro', 5: 'cinque', 6: 'sei', 7: 'sette' };
+  const PAROLE = { 2: 'due', 3: 'tre', 4: 'quattro', 5: 'cinque', 6: 'sei', 7: 'sette', 8: 'otto', 9: 'nove', 10: 'dieci' };
   const numeri = (id, desc, dove, base, pezzi) => {
     for (const [k, v] of Object.entries(pezzi)) {
       const qui = `${dove}.${k}`;
       if (!base || (!(k in base) && !NUOVI.includes(qui))) { guai.push(`${qui}: campo che non c'è`); continue; }
       if (v && typeof v === 'object' && !Array.isArray(v)) { if (!('per' in v) && !('piu' in v)) numeri(id, desc, qui, base[k], v); continue; }
-      if (typeof v !== 'number' || ['vita', 'torna', 'stringe', 'marchi', 'raccoglie', 'cd'].includes(k)) continue;          // (questi li dice con altre parole)
+      if (typeof v !== 'number' || ['vita', 'torna', 'stringe', 'marchi', 'raccoglie', 'cd', 'parte', 'ms', 'larga', 'passa'].includes(k) || (k === 'raggio' && v < 1)) continue;          // (questi li dice con altre parole)
       if (!desc.includes(String(v).replace('.', ',')) && !(PAROLE[v] && desc.toLowerCase().includes(PAROLE[v]))) guai.push(`${qui} = ${v}, e il testo non lo dice`);
     }
   };
@@ -424,7 +424,119 @@ console.log('Negromante: Trapasso');
   segreto('tributo', 'chi cade vicino rende il 3% di vita e di Mana', vicino(v, 3, 0.1) && k >= 3 && r.hp === h2, `${v.toFixed(1)}% e ${k.toFixed(1)}%`);
   via(r); via_mostri();
 }
-verifica('provati tutti e sessanta', provati.size === Object.keys(SEGRETI).length, Object.keys(SEGRETI).filter((id) => !provati.has(id)).join(' · '));
+console.log('Al 50: i colpi finali');
+{
+  // --- Fulmine
+  const p = eroe('fulmine', 'tuono_rotola', { liv: 55 }), l = [0, 1, 2, 3, 4].map((i) => mostro(i - 2, 4, { contro: p })); for (const e of l) mondo.mettiMarchi(p, e, 1); p.pts = 5;
+  usa(p, 'lama_tuono', l[2]); const prima = colpi(p, 'segreto_tuono_rotola').length; l[0].hp = 0; passa(p, 950); const v = colpi(p, 'segreto_tuono_rotola');
+  segreto('tuono_rotola', 'un attimo dopo ripassa su chi è in piedi', !prima && v.length === 4 && circa(v[0].v, uno(p), 0.03), `${v.length} colpi da ${v[0] && v[0].v}`);
+  p.msg.length = 0; for (const e of l.slice(3)) mondo.mettiMarchi(p, e, 1); p.pts = 5; usa(p, 'lama_tuono', l[3]); passa(p, 950); verifica('… in meno di quattro no', !colpi(p, 'segreto_tuono_rotola').length);
+  via(p); via_mostri();
+  const q = eroe('fulmine', 'fulmine_resta', { liv: 55 }), a = mostro(0, 3, { contro: q }); q.pts = 5; usa(q, 'lama_tuono', a); passa(q, 4100); const r = colpi(q, 'segreto_fulmine_resta', a);
+  q.msg.length = 0; q.pts = 4; usa(q, 'lama_tuono', a); passa(q, 4100);
+  segreto('fulmine_resta', 'con cinque Statiche quattro scosse, una al secondo; con quattro nessuna', r.length === 4 && circa(r[0].v, uno(q) * 0.7, 0.03) && !colpi(q, 'segreto_fulmine_resta').length, r.map((m) => m.v).join(' '));
+  via(q); via_mostri();
+  const s = eroe('fulmine', 'rombo', { liv: 55 }), n = [0, 1, 2, 3].map((i) => mostro(i - 1, 4, { contro: s })); s.pts = 5; usa(s, 'lama_tuono', n[1]);
+  segreto('rombo', 'uno scudo del 4% per tre secondi', vicino(s.shield / s.maxHp, 0.04, 0.001) && s.shieldUntil - adesso === 3000, `${(s.shield / s.maxHp * 100).toFixed(1)}%`);
+  via(s); via_mostri();
+}
+{
+  // --- Montagna
+  const p = eroe('montagna', 'valanga', { liv: 55 }), a = mostro(0, 9, { contro: p }), mezzo = mostro(0.6, 4.5, { contro: p }), spalle = mostro(0, -3, { contro: p }), lato = mostro(7, 5, { contro: p }), dorme = mostro(0.4, 3); p.pts = 5; usa(p, 'frana', a);
+  const colpiti = () => [a, mezzo, spalle, lato, dorme].map((e) => colpi(p, 'segreto_valanga', e).length), prima = colpiti(); passa(p, 2600);
+  segreto('valanga', 'le pietre che tornano travolgono chi è per strada e chi gli sta attorno', !prima.some(Boolean) && colpiti().join() === '1,1,1,0,0', `${prima} e ${colpiti()}`);
+  p.msg.length = 0; p.pts = 0; usa(p, 'frana', a); passa(p, 2600); verifica('… senza pietre non torna niente', !colpi(p, 'segreto_valanga').length);
+  via(p); via_mostri();
+  const frana = (sg) => { const q = eroe('montagna', sg, { liv: 55 }), e = mostro(0, 5, { contro: q }), f = mostro(3, 5, { contro: q }); q.pts = 5; usa(q, 'frana', e); const r = [perso(e), perso(f), (q.tornano || {}).n, (q.tornano || {}).at - adesso]; via(q); via_mostri(); return r; };
+  const n = frana([]), g = frana(['sasso_grosso']), c = frana(['pietre_casa']);
+  segreto('sasso_grosso', 'tutto sul bersaglio, il 30% in più, e attorno niente', circa(g[0], n[0] * 1.3) && n[1] > 0 && !g[1], `${n[0]} e ${g[0]}`);
+  segreto('pietre_casa', 'tornano quattro pietre su cinque, e prima', n[2] === 3 && c[2] === 4 && c[3] < n[3], `${n[2]} dopo ${n[3]} ms, ${c[2]} dopo ${c[3]}`);
+}
+{
+  // --- Pugnali
+  const contagio = (sg) => { const p = eroe('pugnali', sg, { liv: 55 }), a = mostro(0, 2, { contro: p, hp: 50 }), altri = [3, 5, 7, 9, 10.5, 11.5].map((d) => mostro(0, 2 + d, { contro: p })); mondo.mettiMarchi(p, a, 3); usa(p, 'taglio_finale', a); const r = altri.map((e) => mondo.marchiDi(e, p)); via(p); via_mostri(); return r; };
+  const [n, l] = [contagio([]), contagio(['contagio_lungo'])];
+  segreto('contagio_lungo', 'il veleno passa a cinque entro 12 metri, tre Marchi a testa', n.filter((q) => q === 2).length === 3 && l.filter((q) => q === 3).length === 5, `${n} e ${l}`);
+  const denti = (marchi) => { const p = eroe('pugnali', 'due_denti', { liv: 55 }), a = mostro(0, 2, { contro: p }); mondo.mettiMarchi(p, a, marchi); usa(p, 'taglio_finale', a); const r = mondo.marchiDi(a, p); via(p); via_mostri(); return r; };
+  segreto('due_denti', 'da cinque Marchi ne restano due; da quattro nessuno', denti(5) === 2 && denti(4) === 0);
+  const s = eroe('pugnali', 'sparire_due', { liv: 55 }), m = mostro(0, 2, { contro: s }); usa(s, 'taglio_finale', m); const primo = preso(s, m, 400), secondo = preso(s, m, 400); usa(s, 'taglio_finale', m); passa(s, 1600); const tardi = preso(s, m, 400);
+  segreto('sparire_due', 'il primo colpo non trova nessuno, il secondo sì; e dura un secondo e mezzo', primo === 0 && secondo > 0 && tardi > 0, `${primo}, ${secondo}, ${tardi}`);
+  via(s); via_mostri();
+}
+{
+  // --- Arco
+  const stormo = (sg) => { const p = eroe('arco', sg, { liv: 55 }), a = mostro(0, 14, { contro: p }), b = mostro(0.2, 7, { contro: p }), c = mostro(2.4, 7, { contro: p }); mondo.mettiMarchi(p, a, 5); usa(p, 'richiamo'); const r = [perso(b), perso(c)]; via(p); via_mostri(); return r; };
+  const [n, l] = [stormo([]), stormo(['strada_larga'])];
+  segreto('strada_larga', 'strada larga il doppio, e chi è trapassato prende un terzo in più', n[0] > 0 && !n[1] && l[1] > 0 && vicino(l[0] / n[0], 43 / 32, 0.02), `${n} e ${l}`);
+  const resta = (k) => { const p = eroe('arco', 'una_resta', { liv: 55 }), a = mostro(0, 9, { contro: p }); mondo.mettiMarchi(p, a, k); usa(p, 'richiamo'); const r = mondo.marchiDi(a, p); via(p); via_mostri(); return r; };
+  segreto('una_resta', 'di cinque frecce due restano; di quattro nessuna', resta(5) === 2 && resta(4) === 0);
+  const q = eroe('arco', 'mani_piene', { liv: 55 }), e = mostro(0, 9, { contro: q }), f = mostro(3, 9, { contro: q }), g = mostro(-3, 9, { contro: q }); mondo.mettiMarchi(q, e, 4); q.hp = q.maxHp * 0.3; let h = q.hp; usa(q, 'richiamo'); const quattro = (q.hp - h) / q.maxHp * 100; for (const x of [e, f, g]) mondo.mettiMarchi(q, x, 5); q.hp = q.maxHp * 0.3; h = q.hp; usa(q, 'richiamo');
+  segreto('mani_piene', "l'1% a freccia, fino al 10", vicino(quattro, 4, 0.1) && vicino((q.hp - h) / q.maxHp * 100, 10, 0.1), `${quattro.toFixed(1)}% e ${((q.hp - h) / q.maxHp * 100).toFixed(1)}%`);
+  via(q); via_mostri();
+}
+{
+  // --- Messe
+  const giro = (vita) => { const p = eroe('messe', 'altro_giro', { liv: 55 }), a = mostro(0, 2, { contro: p }), b = mostro(3, 2, { contro: p }), l = mostro(0, 11, { contro: p }); a.hp = vita; usa(p, 'decapitazione', a); const primo = colpi(p, 'segreto_altro_giro').length; passa(p, 950); const r = [primo, colpi(p, 'segreto_altro_giro', b).length, colpi(p, 'segreto_altro_giro', l).length]; via(p); via_mostri(); return r.join(); };
+  segreto('altro_giro', 'presa una testa la falce fa un altro giro; se no si ferma', giro(2e5) === '0,1,0' && giro(1e6) === '0,0,0', `${giro(2e5)} e ${giro(1e6)}`);
+  const boia = (sg) => { const p = eroe('messe', sg, { liv: 55 }), g = mostro(0, 2, { contro: p, ty: 'fantoccio' }); g.hp = 2e5; p.pts = 5; usa(p, 'decapitazione', g); const v = colpi(p, 'decapitazione', g)[0].v; via(p); via_mostri(); return v; };
+  segreto('collo_duro', 'ai più grossi il 105% invece del 60', vicino(boia(['collo_duro']) / boia([]), 2.05 / 1.6, 0.01), `${boia([])} e ${boia(['collo_duro'])}`);
+  const q = eroe('messe', 'teste_parlano', { liv: 55 }), m = mostro(0, 2, { contro: q }), b = mostro(1, 2, { contro: q }); const pieno = preso(q, b, 400); m.hp = 2e5; usa(q, 'decapitazione', m); const meno = preso(q, b, 400); passa(q, 5100); const poi = preso(q, b, 400);
+  segreto('teste_parlano', 'presa una testa, per cinque secondi il 18% in meno', circa(meno, pieno * 0.82) && circa(poi, pieno), `${pieno}, ${meno}, ${poi}`);
+  via(q); via_mostri();
+}
+{
+  // --- Salasso
+  const luna = (sg) => { const p = eroe('salasso', sg, { liv: 55 }), a = mostro(0, 4, { contro: p }), l = [5, 7, 9.5, 10.5].map((d) => mostro(d, 4, { contro: p })); for (const e of [a, ...l]) mondo.ferisci(p, e); p.hp = p.maxHp * 0.3; const h = p.hp; const era = l.map(perso); usa(p, 'luna_sangue', a); const r = [l.map((e, i) => perso(e) - era[i]), colpi(p, 'luna_sangue', a)[0].v, (p.hp - h) / p.maxHp * 100]; via(p); via_mostri(); return r; };
+  const n = luna([]), g = luna(['luna_piena']), t = luna(['alta_marea']);
+  segreto('luna_piena', 'arriva a 11 metri, il 58% del colpo invece del 44', n[0].filter((v) => v > 0).length === 2 && g[0].filter((v) => v > 0).length === 4 && vicino(g[0][0] / g[1], 0.58, 0.02) && vicino(n[0][0] / n[1], 0.44, 0.02), `${n[0]} e ${g[0]}`);
+  segreto('alta_marea', 'il 10% della vita, e 2,2 per ferito', vicino(n[2], 6 + 1.2 * 3, 0.15) && vicino(t[2], 10 + 2.2 * 3, 0.15), `${n[2].toFixed(1)}% e ${t[2].toFixed(1)}%`);
+  const mezza = (altri) => { const p = eroe('salasso', 'mezzaluna', { liv: 55 }), a = mostro(0, 4, { contro: p }), b = mostro(3, 4, { contro: p }); mondo.ferisci(p, a); if (altri) mondo.ferisci(p, b); usa(p, 'luna_sangue', a); passa(p, 950); const r = colpi(p, "segreto_mezzaluna", a); via(p); via_mostri(); return r; };
+  segreto('mezzaluna', 'da solo torna e taglia di nuovo; con un altro ferito no', mezza(false).length === 1 && !mezza(true).length, `${mezza(false).map((m) => m.v)}`);
+}
+{
+  // --- Ossario
+  const fossa = (sg) => { const p = eroe('ossario', sg, { liv: 55 }), a = mostro(0, 8, { contro: p }), b = mostro(3, 8, { contro: p }), c = mostro(6.3, 8, { contro: p }); mondo.rialzaGratis(p, 5); usa(p, 'fauci_tomba', a); const r = [perso(b), perso(c)]; via(p); via_mostri(); return r; };
+  const [n, l] = [fossa([]), fossa(['fossa_comune'])];
+  segreto('fossa_comune', 'scoppiano fino a 7 metri, e attorno fanno l\'80% invece del 66', !n[1] && l[1] > 0 && vicino(l[0] / n[0], 80 / 66, 0.02), `${n} e ${l}`);
+  const morsi = (k) => { const p = eroe('ossario', 'morsi_contati', { liv: 55 }), a = mostro(0, 8, { contro: p }); mondo.rialzaGratis(p, k); usa(p, 'fauci_tomba', a); const r = mondo.vulnFrom(a, p); via(p); via_mostri(); return r; };
+  segreto('morsi_contati', 'con quattro scheletri il 12% in più, con tre niente', morsi(4) === 12 && morsi(3) === 0);
+  const q = eroe('ossario', 'lapidi', { liv: 55 }), e = mostro(0, 8, { contro: q }); mondo.rialzaGratis(q, 5); usa(q, 'fauci_tomba', e);
+  segreto('lapidi', 'uno scudo dell\'1,5% per scheletro', vicino(q.shield / q.maxHp, 0.075, 0.001) && q.shieldUntil - adesso === 6000, `${(q.shield / q.maxHp * 100).toFixed(1)}%`);
+  via(q); via_mostri();
+}
+{
+  // --- Trapasso
+  const versa = (sg, { sotto = 0.5, dist = 5, fili = 2 } = {}) => {
+    const p = eroe('trapasso', sg, { liv: 55, party: 11 }), q = eroe('montagna', [], { liv: 55, party: 11 }), r = eroe('fulmine', [], { liv: 55, party: 11 }); mondo.parties.set(11, { id: 11, leader: p.id, members: [p.id, q.id, r.id] });
+    for (let i = 0; i < fili; i++) mondo.mettiMarchi(p, mostro(i * 2, 9, { contro: p }), 1);
+    q.x += 2; r.x = q.x + dist; q.maxHp = r.maxHp = 1e5; q.hp = q.maxHp * sotto; r.hp = r.maxHp * 0.1; p.pts = 5; q.shield = 0; const [h, k] = [q.hp, r.hp]; usa(p, 'trasfusione', q); const v = [q.hp - h, r.hp - k, q.shield / q.maxHp * 100]; via(p, q, r); via_mostri(); return v;
+  };
+  const n = versa([]), c = versa(['vasi']), lontano = versa([], { dist: 18 }), lungo = versa(['vasi'], { dist: 18 });
+  segreto('vasi', 'per filo il 32% invece del 20, e fino a 20 metri', vicino(n[1] / n[0], 0.4, 0.01) && vicino(c[1] / c[0], 0.64, 0.01) && !lontano[1] && lungo[1] > 0, `${Math.round(n[1])} e ${Math.round(c[1])}`);
+  segreto('ultima_anima', 'sotto il 35% cura il 35% in più, sopra no', vicino(versa(['ultima_anima'], { sotto: 0.3 })[0] / versa([], { sotto: 0.3 })[0], 1.35, 0.01) && circa(versa(['ultima_anima'])[0], n[0]));
+  const pieno = versa(['avanza'], { sotto: 0.99 }), quasi = versa([], { sotto: 0.99 });
+  segreto('avanza', 'quello che non serve resta come scudo, fino al 15%', pieno[2] > 1 && pieno[2] <= 15.01 && !quasi[2] && !versa(['avanza'])[2], `${pieno[2].toFixed(1)}%`);
+}
+console.log('Al 60: il Segreto ritrovato');
+{
+  const p = eroe('salasso', ['cerchio_largo', 'ali_larghe', 'crosta', 'alta_marea'], { liv: 59 });
+  mondo.onSegreto(p, 'sangue_caro', true); verifica('prima del 60 no', mondo.segretiAttivi(p).length === 4 && p.errori().at(-1).includes('60'));
+  p.lvl = p.ch.lvl = 60; mondo.recalc(p); verifica('al 60 il posto aspetta', mondo.segretiLiberi(p).join() === '60');
+  mondo.onSegreto(p, 'sangue_caro', true); mondo.netTick();
+  verifica('se ne riprende uno lasciato, e vale in più', mondo.segretiAttivi(p).length === 5 && mondo.tecnicaDi(p, 'vena_aperta').vita === 7 && mondo.tecnicaDi(p, 'cerchio_sangue').radius === 8 && !mondo.segretiLiberi(p).length && p.msg.some((m) => m.t === 'me' && m.rit === 'sangue_caro'));
+  mondo.onSegreto(p, 'mezzaluna', true); verifica('ce n\'è uno solo: il nuovo prende il posto del vecchio', mondo.segretoRitrovato(p) === 'mezzaluna' && mondo.segretiAttivi(p).length === 5 && mondo.tecnicaDi(p, 'vena_aperta').vita === 5);
+  p.msg.length = 0; mondo.onSegreto(p, 'cerchio_largo', true); mondo.onSegreto(p, 'crepa', true); verifica('uno che si ha già, o di un\'altra classe, no', mondo.segretoRitrovato(p) === 'mezzaluna');
+  mondo.onSegreto(p, 'mezzaluna'); verifica('se lo si sceglie nel suo gradino il posto del 60 torna libero', mondo.segretiScelti(p).includes('mezzaluna') && !mondo.segretoRitrovato(p) && mondo.segretiLiberi(p).join() === '60');
+  mondo.onSegreto(p, 'sangue_caro'); p.msg.length = 0; mondo.onSegreto(p, 'sangue_tirchio', true); verifica('due che dicono il contrario insieme non stanno', !mondo.segretoRitrovato(p) && p.errori().at(-1).includes('contrario'), p.errori().at(-1));
+  mondo.onSegreto(p, 'cerchio_largo'); mondo.onSegreto(p, 'sangue_tirchio', true); mondo.onSegreto(p, 'sangue_caro'); verifica('… nemmeno se il contrario arriva dopo', !mondo.segretoRitrovato(p));
+  mondo.onSegreto(p, 'crosta', true); mondo.cambiaVia(p, 'messe'); const altra = mondo.segretoRitrovato(p); mondo.onSegreto(p, 'nodo', true); mondo.cambiaVia(p, 'salasso');
+  verifica('uno per Via: cambiando e tornando si ritrova', altra === null && (p.ch.rit.messe === 'nodo') && p.ch.rit.salasso === undefined, JSON.stringify(p.ch.rit));
+  p.gm = true; mondo.comandoSegreto(p, 'ritrova tre_punte'); verifica('/segreto ritrova id', mondo.segretoRitrovato(p) === 'tre_punte');
+  p.msg.length = 0; p.lvl = p.ch.lvl = 59; p.ch.exp = 0; mondo.gainExp(p, (await prendi('shared/data.js')).expToNext(59)); const a = p.msg.find((m) => m.t === 'sblocchi');
+  verifica('l\'avviso del 60 lo dice', a && a.m.some((q) => q.includes('ritrovato')));
+  via(p);
+}
+verifica('provati tutti e ottantaquattro', provati.size === Object.keys(SEGRETI).length, Object.keys(SEGRETI).filter((id) => !provati.has(id)).join(' · '));
 
 console.log('Chi cade, chi cambia');
 {

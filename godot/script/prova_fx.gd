@@ -503,6 +503,15 @@ func _segreto(voce: String, tempi: Array, cartella: String) -> void:
 		"tre_punte": m["su"] = altri.slice(0, 2).map(func(q: int) -> Array: return [q, ents[q].x, ents[q].z])
 		"gabbia_spine": m["da"] = _io.id
 		"due_gabbie": m["d"] = altri[0] if not altri.is_empty() else _io.id
+		"tuono_rotola": m["su"] = [su.id] + altri
+		"fulmine_resta": m["ms"] = 4000
+		"valanga": m["su"] = [su.id] + altri
+		"altro_giro": m["ms"] = 900
+		"rombo", "ultima_anima", "avanza": m["d"] = _io.id
+		"sparire_due": m["ms"] = 1500
+		"una_resta", "teste_parlano": m["su"] = [su.id]
+		"mezzaluna": m["ms"] = 900
+		"mani_piene", "morsi_contati", "lapidi": m["n"] = 5
 		_: m["su"] = altri.slice(0, 2)
 	var sk := Segreti.fondi(Dati.SKILLS[sid], (S.get("sk", {}) as Dictionary).get(sid, {}))
 	var fermo := id in ["chi_tocca", "seconda_pelle", "non_cero", "posto_tuo", "gabbia_spine", "tributo"]          # questi non li fa partire una tecnica
@@ -515,7 +524,13 @@ func _segreto(voce: String, tempi: Array, cartella: String) -> void:
 		_io.colpo_quando = Gesti.ora()
 		var intorno: bool = String(sk.get("type", "")) in ["aoe_self", "covone", "bevi"]
 		get_tree().create_timer(maxf(0.001, aspetta)).timeout.connect(_lancia.bind(sk, _io if String(sk.get("type", "")) == "shield" else su, {"sk": sid, "l": 10, "x": _io.x if intorno else su.x, "z": _io.z if intorno else su.z}, 0))
-	Segreti.succede(fx, m)
+	if id in ["tuono_rotola", "valanga"]:     # questi arrivano dopo
+		get_tree().create_timer(aspetta + (0.9 if id == "tuono_rotola" else 1.5)).timeout.connect(Segreti.succede.bind(fx, m))
+	else:
+		Segreti.succede(fx, m)
+	if id == "fulmine_resta":
+		for k in range(1, 5):
+			get_tree().create_timer(aspetta + k).timeout.connect(Segreti.succede.bind(fx, m.merged({"k": k})))
 	await _scatti("segreto-" + id, _tempi_di(voce, tempi), cartella)
 	await get_tree().create_timer(1.6 if id != "nodo" else 6.0).timeout
 

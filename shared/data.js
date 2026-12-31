@@ -13,19 +13,23 @@ import { MANO, LAMPI, BUFFS_LAMPI, lampoDi } from './mano.js';
 import { BUFFS_SEGRETI } from './segreti.js';
 export { MANO, LAMPI, lampoDi };
 export { ANIME, animePer, animaAscolta, TRAVASO, costoTravaso, SETE } from './anime.js';
-export { SEGRETI, GRADINI, PER_SEGRETO, segretiPer, segretoVale, fondi } from './segreti.js';
+export { SEGRETI, GRADINI, RITROVATO, PER_SEGRETO, segretiPer, segretoVale, fondi } from './segreti.js';
 import { NPC_SOCIALE } from './sociale.js';
 import { NPC_CASATA } from './casata.js';
 import { NPC_MERCATO } from './mercato.js';
 import { ITEMS_MESTIERI, BUFFS_MESTIERI, NPC_MESTIERI } from './mestieri.js';
 import { BUFFS_FINALE } from './finale.js';
+import { ULTIMO } from './ultimo.js';
+import { MOBS_INCONTRI, BUFFS_INCONTRI } from './incontri.js';
+export { INCONTRI } from './incontri.js';
+export { ULTIMO } from './ultimo.js';
 export * from './mestieri.js';
 export { MERCATO, SACCHETTO, FORESTIERI, forestieriDi } from './mercato.js';
 export { CASATA, RUOLI_CASATA, FIGURE_STEMMA, SCUDI_STEMMA, TINTE_STEMMA, stemmaValido, GRADI_CASATA, gradoCasata, VESSILLO_SELLA, META_GABELLA, FRANGIA_ORO, ONORI, insieme, IMPEGNI, impegniDi, PREMI_IMPEGNI } from './casata.js';
 import { NPC_LUOGHI, MOBS_LUOGHI, BUFFS_LUOGHI } from './luoghi.js';
 export { CATENA, INCARICHI, MISSIONI, PNG_INCARICHI, ZONE_MISSIONI, SBLOCCHI } from './missioni.js';
 
-export const MAX_LEVEL = 99;
+export const MAX_LEVEL = ULTIMO.lvl;          // 65: decisione dell'autore, 31 dicembre (shared/ultimo.js)
 export const INV_SIZE = 45;
 export const QB_SIZE = 10;
 export const STACK_MAX = 200;
@@ -710,7 +714,7 @@ Object.assign(MOBS, MOBS_ALTO);
 Object.assign(MOBS, MOBS_PROVE);   // guardiani e custodi dei tesori delle Prove (shared/prove.js)
 Object.assign(MOBS, MOBS_INCURSIONI);   // i tre Esattori e quello che mettono in campo (shared/incursioni.js)
 Object.assign(ITEMS, OGGETTI_ALTO, OGGETTI_INCURSIONE, OGGETTI_UNICI, ITEMS_MESTIERI);      // OGGETTI_UNICI: i pezzi degli Esattori, coi loro poteri (shared/unici.js)
-Object.assign(BUFFS, BUFFS_UNICI, BUFFS_LAMPI, BUFFS_SEGRETI);          // BUFFS_LAMPI: i lampi delle Vie (shared/mano.js) · BUFFS_SEGRETI: quello che i Segreti mettono addosso (shared/segreti.js)
+Object.assign(BUFFS, BUFFS_UNICI, BUFFS_LAMPI, BUFFS_SEGRETI, BUFFS_INCONTRI);          // BUFFS_LAMPI: i lampi delle Vie (shared/mano.js) · BUFFS_SEGRETI: quello che i Segreti mettono addosso (shared/segreti.js)
 // Prove del Sigillo disponibili dal Custode (la Cripta e la Forgia): id → definizione con stanze, muri, branchi e boss.
 export const PROVE = { cripta: DUNGEON, forgia: FORGIA, giardino: GIARDINO };
 
@@ -719,6 +723,7 @@ Object.assign(NPC_ROLES, NPC_SOCIALE, NPC_CASATA, NPC_MERCATO, NPC_MESTIERI);   
 // Luoghi del mondo aperto con qualcosa da fare (shared/luoghi.js): fuochi, altare, bracieri, il custode del Tempio.
 Object.assign(NPC_ROLES, NPC_LUOGHI);
 Object.assign(MOBS, MOBS_LUOGHI);
+Object.assign(MOBS, MOBS_INCONTRI);   // chi si incontra solo nelle missioni di shared/incontri.js
 Object.assign(BUFFS, BUFFS_LUOGHI, BUFFS_MESTIERI, BUFFS_FINALE);
 export { RIPOSO, FRASI_VETERANO } from './luoghi.js';
 

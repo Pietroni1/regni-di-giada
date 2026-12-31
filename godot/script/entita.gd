@@ -48,6 +48,7 @@ var _da := Vector2.ZERO          # scatti: il server lo ha già spostato, qui lo
 var _corre := 0.0                # … secondi rimasti
 var _corre_in := 1.0             # … su quanti
 var _arco := 0.0                 # … quanto sale a metà strada (calci volanti, balzi)
+var _schiena := 0.0              # chi cammina all'indietro (shared/incontri.js): viene avanti di spalle, e si volta solo per colpire
 var _stacco := -1.0              # … teletrasporto: per quanto resta dov'era, prima di essere di là (-1 = corre)
 
 const MANTELLI := [Color(0.54, 0.37, 0.22), Color(0.54, 0.37, 0.22), Color(0.29, 0.18, 0.11), Color(0.12, 0.1, 0.11)]
@@ -190,6 +191,8 @@ static func da_info(i: Dictionary, mio := false) -> Entita:
 		e.squilibrato = float(i.get("sq", 0)) > 0.0
 	e._costruisci()
 	e._posa()
+	if e.tipo == "p":
+		DragoFedele.cura(e)
 	return e
 
 
@@ -595,6 +598,8 @@ func aggiorna(u: Array) -> void:
 	hp = float(u[4])
 	mhp = maxf(1.0, float(u[5]))
 	lvl = int(u[6])
+	if tipo == "p":
+		DragoFedele.cura(self)
 	var era_morto := morto
 	morto = int(u[7]) == 1 or (morto and tipo == "m" and hp <= 0.0)       # di un mostro il server non dice «morto», dice vita zero: senza, si rialza appena caduto
 	if u.size() > 8:
@@ -731,9 +736,9 @@ var _alzata := 0.0
 func _posa() -> void:
 	var q := dove()
 	var alto := sin(PI * (1.0 - _corre / _corre_in)) * _arco if _corre > 0.0 and _stacco < 0.0 else 0.0
-	if r != _girata:
-		_girata = r
-		rotation.y = r
+	if r + _schiena != _girata:
+		_girata = r + _schiena
+		rotation.y = _girata
 	if q == _posata and alto == 0.0 and _alzata == 0.0:
 		return                                  # chi sta fermo è già al suo posto
 	_posata = q
@@ -850,6 +855,8 @@ func _process(dt: float) -> void:
 		r = lerp_angle(r, br, minf(1.0, dt * 12.0)) if absf(angle_difference(r, br)) > 0.001 else r
 		var v := Vector2(x - px, z - pz).length() / maxf(dt, 1e-4)
 		velocita = lerpf(velocita, v, minf(1.0, dt * 8.0))
+		if tipo == "m" and String(info.get("ty", "")) == "passo_indietro":
+			_schiena = lerpf(_schiena, PI if velocita > 0.9 and not morto else 0.0, minf(1.0, dt * 9.0))
 	_posa()
 	passo_sella(dt, true)
 	if cavallo == null and corpo != null and corpo.ha_segni():

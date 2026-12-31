@@ -31,8 +31,6 @@ Quello che, lasciato com'è, rovina una serata di prova.
 | L'eseguibile per gli amici (solo il gioco, che si collega al server di chi ospita) | **quando l'autore lo chiede**: `godot/LEGGIMI.md`, «Far giocare gli amici» |
 
 ## Si vede, ma non ferma
-- **Si sale fino al 99, il mondo finisce al 64** (zone, pezzi, storia). Chi arriva in fondo continua a salire senza niente di nuovo. È una decisione dell'autore (vedi sotto).
-- **Segreti della Via** ai livelli 50 e 60: mancano; dal 40 in poi non si sceglie più niente.
 - **Scolpire**: quattro obelischi sono ancora sbozzati (abisso, cenere, ninfee, miraggio); il Borgo dell'Aurora è a metà (`tools/effetti/luogo_neve.py`: case, manti di neve, volpi, lampioni, faro, pini sono scolpiti, nel gioco c'è ancora quello di prima);
   la Madre delle Canne ha il vuoto dentro troppo chiaro (`note/mostri.md`); Lian e il Guardiano delle Porte non sono cominciati.
 - **Rimasto nello stile di prima**: la scena dietro accesso, scelta e creazione; i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
@@ -40,7 +38,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 - **Versioni leggere delle figure lontane**; la **prima Suprema** costa un fotogramma lungo (81 ms misurati dall'autore).
 
 ## Decisioni che spettano all'autore
-1. **A che livello si ferma la beta.** Proposta: 64, dove finiscono storia, zone e pezzi (`MAX_LEVEL` in `shared/data.js`); il 99 torna quando c'è qualcosa oltre.
+1. ~~A che livello si ferma~~: **deciso il 31 dicembre, al 65**. L'ultimo livello lo dà la campana, in fondo alla storia (`note/crescita.md`).
 2. **I nomi delle classi** («Mietitore» e «Negromante» sono provvisori).
 3. **Le musiche e i suoni**: nessuno li ha mai ascoltati. Bastano dieci minuti: i tre villaggi, una zona aperta di giorno e di notte, una Prova, un boss, un raid.
 4. **«Un tanto a testa»** dai forestieri: a persona (account) o a personaggio. Intanto va per account, che è il solo modo di farlo tenere.

@@ -25,6 +25,8 @@ void vertex() {
 	vec3 v = VERTEX * g;
 	v.xz = vec2(v.x * cos(gira) - v.z * sin(gira), v.x * sin(gira) + v.z * cos(gira));
 	v.x += v.y * pende;
+	// quelle che passano a un palmo dall'occhio si fanno piccole: una sola copriva tutto lo schermo
+	v *= smoothstep(2.0, 5.5, distance((MODEL_MATRIX * vec4(p + vec3(0.0, 0.4, 0.0), 1.0)).xyz, CAMERA_POSITION_WORLD));
 	VERTEX = p + v;
 	NORMAL.xz = vec2(NORMAL.x * cos(gira) - NORMAL.z * sin(gira), NORMAL.x * sin(gira) + NORMAL.z * cos(gira));
 }

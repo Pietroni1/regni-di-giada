@@ -11,10 +11,11 @@
 //   risposta  'no' | 'si': che cosa ha detto a Tegata (server/finale.js). Si dà una volta sola
 // I personaggi creati prima delle missioni ricevono ch.mis al primo ingresso: la catena riparte dalla missione del
 // loro livello (quelle più basse si saltano), nient'altro cambia.
-import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, GRADINI, expToNext, dellaVia } from '../shared/data.js';
+import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, GRADINI, RITROVATO, ULTIMO, expToNext, dellaVia } from '../shared/data.js';
 import { CATENA, CATENA_DI_PRIMA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI, daChi } from '../shared/missioni.js';
 import { KINGDOMS, CENTER, DUNGEON_X, mulberry32, villageFrame, toWorld, VILLAGE_LAYOUT } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
+import { INCONTRI, postoIncontro } from '../shared/incontri.js';
 
 const STATO_OB = ['via', 'destriero', 'livello', 'luogo', 'esattore'];   // obiettivi che si verificano guardando il personaggio
 const RAGGIO_GRUPPO = 80;                                     // i compagni entro questa distanza dividono le uccisioni
@@ -113,6 +114,7 @@ const metodi = {
     const voci = [];
     for (let L = prima + 1; L <= p.lvl; L++) {
       if (SBLOCCHI[L]) voci.push(SBLOCCHI[L]);
+      if (L === RITROVATO && p.ch.via) voci.push('Un Segreto ritrovato: riprendine uno fra quelli che avevi lasciato, di qualunque gradino (finestra Abilità, {abilita}).');
       if (GRADINI.includes(L) && p.ch.via) voci.push('Un Segreto della Via: tre possibilità, una da tenere (finestra Abilità, {abilita}).');          // server/segreti.js
       for (const sk of Object.values(SKILLS)) {
         if (sk.cls !== p.cls || sk.lvl !== L || sk.mount || sk.sup) continue;
@@ -355,8 +357,9 @@ const metodi = {
     else if (CATENA[s.cat] === def) { s.cat++; s.id = (CATENA[s.cat] || { id: 'fine' }).id; }
     this.apparizione(p, def, 'consegna');
     const got = [];
-    const exp = Math.round((pr.exp || 0) * expToNext(def.giornaliera ? p.lvl : def.liv) * this.cfg.rates.exp);
-    if (pr.tael) { p.ch.tael += pr.tael; got.push(`${migliaia(pr.tael)} tael`); this.send(p, { t: 'gain', tael: pr.tael }); }
+    const exp = this.expMissione(p, def);
+    const tael = this.taelMissione(p, def);
+    if (tael) { p.ch.tael += tael; got.push(`${migliaia(tael)} tael`); this.send(p, { t: 'gain', tael }); }
     for (const [id, n] of oggetti) {
       const left = this.addItem(p, id, n);
       if (left) this.spawnDrop(id, left, p.x, p.z, p.id);
@@ -397,12 +400,19 @@ const metodi = {
     return { id: 'ginseng_p', n: 5 };
   },
 
+  // L'esperienza di una missione per p. Chi non può più salire (in cima, o al 64 con la barra piena: server/ultimo.js) la riceve in tael.
+  expMissione(p, def) { return this.barraFerma(p) ? 0 : Math.round(((def.premio || {}).exp || 0) * expToNext(def.giornaliera ? p.lvl : def.liv) * this.cfg.rates.exp); },
+  taelMissione(p, def) {
+    const pr = def.premio || {};
+    return (pr.tael || 0) + (this.barraFerma(p) ? Math.round((pr.exp || 0) * expToNext(def.giornaliera ? p.lvl : def.liv) * ULTIMO.tael) : 0);
+  },
   // ------------------------------------------------------------ verso il client
   testoPremio(p, def, a) {
     const pr = def.premio || {}, out = [];
-    const exp = Math.round((pr.exp || 0) * expToNext(def.giornaliera ? p.lvl : def.liv) * this.cfg.rates.exp);
+    const exp = this.expMissione(p, def);
     if (exp) out.push(`${migliaia(exp)} esperienza`);
-    if (pr.tael) out.push(`${migliaia(pr.tael)} tael`);
+    const tael = this.taelMissione(p, def);
+    if (tael) out.push(`${migliaia(tael)} tael`);
     for (const [id, n] of pr.oggetti || []) out.push(`${ITEMS[id].name}${n > 1 ? ' ×' + n : ''}`);
     if (a && a.eq) for (const inst of a.eq) out.push(`${ITEMS[inst.id].name}${inst.r ? ' (' + RARITIES[inst.r].name + ')' : ''}`);
     else for (const e of pr.equip || []) out.push(`${{ weapon: 'arma', body: 'armatura', head: 'copricapo', feet: 'calzari' }[e.slot]} del livello ${e.liv}${e.r ? ' (' + RARITIES[e.r].name + ')' : ''} per la tua classe`);
@@ -415,9 +425,10 @@ const metodi = {
   // accettare: il pezzo è quello, i suoi bonus no) · { k: 'scrigno' } · { k: 'destriero' }.
   premioDati(p, def, a) {
     const pr = def.premio || {}, out = [];
-    const exp = Math.round((pr.exp || 0) * expToNext(def.giornaliera ? p.lvl : def.liv) * this.cfg.rates.exp);
+    const exp = this.expMissione(p, def);
     if (exp) out.push({ k: 'exp', n: exp });
-    if (pr.tael) out.push({ k: 'tael', n: pr.tael });
+    const tael = this.taelMissione(p, def);
+    if (tael) out.push({ k: 'tael', n: tael });
     if (a && a.eq) for (const v of a.eq) out.push({ k: 'ogg', v });
     else for (const e of pr.equip || []) {
       const id = this.idPremioEquip(p, e.liv, e.slot);
@@ -465,6 +476,10 @@ const metodi = {
       case 'destriero': return this.dovePng(p, ['stalliere']);
       case 'esattore': return this.dovePng(p, ['guida']);
       case 'campana': { const c = campanaDi(p.kingdom); return { x: r1(c.x), z: r1(c.z), n: 'La campana del villaggio' }; }
+      case 'incontro': {          // quello in corso dice dov'è adesso (il soldato che cammina, la prossima orma, l'albero)
+        const I = this.incontroDi(p, o.chi), D = INCONTRI[o.chi], q = I ? (D.fine && D.tipo === 'fiamma' ? postoIncontro(D, ...D.fine) : this.postoDi(I)) : postoIncontro(D);
+        return { x: r1(q.x), z: r1(q.z), n: D.nome };
+      }
       case 'arena': return MAPPE.arena ? { x: MAPPE.arena.cx, z: MAPPE.arena.cz, n: MAPPE.arena.nome } : null;
       case 'luogo': {
         if (MAPPE[o.zona]) { const m = MAPPE[o.zona]; return { x: m.cx + (m.arrivo ? m.arrivo.x : 0), z: m.cz + (m.arrivo ? m.arrivo.z : 0), n: m.nome }; }
@@ -550,7 +565,7 @@ const metodi = {
       return sys('Obiettivi delle missioni aperte completati.');
     }
     const i = CATENA.findIndex((m) => m.id === a[0]);
-    if (i < 0) return sys(`Uso: /missione c01..c46 o n01..n11 (la porta lì e la accetta) | fatta | giorno. Catena al passo ${s.cat + 1}/${CATENA.length}.`);
+    if (i < 0) return sys(`Uso: /missione c01..c46, n01..n11, i43..i61 (la porta lì e la accetta) | fatta | giorno. Catena al passo ${s.cat + 1}/${CATENA.length}.`);
     for (const id of Object.keys(s.att)) if (!MISSIONI[id].giornaliera) delete s.att[id];
     s.cat = i;
     s.id = CATENA[i].id;

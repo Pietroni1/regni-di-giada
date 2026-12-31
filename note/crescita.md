@@ -107,3 +107,25 @@ catena (compaiono a tempo: avrebbero bloccato chi gioca da solo). Premi: pezzi d
 La chiusa della vecchia ultima missione (`c34`) non congeda più: rimanda alla Viandante. Chi aveva finito la catena
 trova la `c35` alla prossima visita. `missioni.mjs` 31/31. È una prima stesura dei testi: **la storia «vera» resta
 da decidere con l'autore** (nomi, tono, che cosa custodiva il re).
+
+## Fino al 65, e com'è salire (31 dicembre)
+L'autore: «fermiamoci al 65, facciamo un altro livello, il leveling com'è, bello divertente?». Prima si saliva fino al 99, ma zone, pezzi e storia finivano al 64.
+
+**Quanto dura, e dove annoia.** `node tools/sim/crescita.mjs` lo calcola: esperienza al minuto misurata coi bot zona per zona (`farming.mjs`), una persona al 45% di un bot (`--mano`), missioni comprese.
+
+| | livello 20 | 30 | 40 | 50 | 60 | 65 | minuti a livello dopo il 40 | il vuoto più lungo |
+|---|---|---|---|---|---|---|---|---|
+| prima | 1,6 h | 3,3 | 5,9 | 9,6 | 13,3 | 15,5 | 21-26 | dal 46 al 54, tre ore |
+| adesso | 1,6 h | 3,3 | 5,9 | 8,3 | 10,9 | 12,0 | 12-19 | dal 54 al 60, un'ora e tre quarti |
+
+Fino al 20 un livello dura da tre a sei minuti, fino al 40 da nove a diciotto.
+Il conto delle novità (`--riga`: tecniche, scelte, pezzi, zone, missioni) diceva la cosa vera: **fino al 40 è bello, dopo no**. L'ultima tecnica al 15, l'ultima scelta al 40, dal 46 al 54 tre ore senza niente di nuovo, e quasi solo
+missioni «uccidine dodici». Per questo: i Segreti del 50 e quello ritrovato al 60 (`note/segreti.md`), e gli incontri (`note/incontri.md`).
+
+**L'ultimo livello non si fa coi mostri** (`shared/ultimo.js`, `server/ultimo.js`): al 64 la barra si riempie e si ferma; il 65 arriva quando si suona la campana per la prima volta, dopo aver risposto a Tegata.
+- La barra ferma è d'oro e lo dice; chi non può più salire riceve in tael l'esperienza dei premi.
+- **La carpa** che a ogni livello passa la porta e diventa drago (`salita.gd`) quella volta è grande il doppio e più lenta, la visuale si allontana da sola (`gioco.stacco`), il drago scende a spirale attorno a chi è salito, si fa piccolo e **resta**:
+  gira sopra la testa (`drago_fedele.gd`), e quando parte la Suprema cala anche lui sul bersaglio, 2,6 volte l'attacco a tutti entro cinque metri e mezzo.
+- Chi era già oltre il 65 torna al 65: perde solo i punti non ancora spesi. Chi esce a metà dei rintocchi sale al rientro.
+- Prove: `node tools/prove/ultimo.mjs`. Per guardarlo: pannello G, «Il finale», «L'ultimo livello».
+
