@@ -29,6 +29,7 @@ piccole vanno avanti coi gettoni che avanzano. Chi scrive uno script suo che apr
 | `tools/banco/gioco.sh 4100 Kaede villaggio "/ora 22;foto notte"` | il client intero su quel server, guidato dal copione |
 | `tools/banco/ingresso.sh 4100 cartella "aspetta porta;scrivi 0 admin;…"` | il gioco vero dalla prima schermata: accesso, scelta, creazione, caricamento, mondo e ritorno (`CIECO=1`: senza disegnare, un minuto o due) |
 | `CIECO=1 tools/banco/cadute.sh 4120 nome "…;segna spegni;…"` | lo stesso giro con un server che si accende e si spegne davvero a metà strada, o con un altro che entra con lo stesso account |
+| `node tools/banco/passamano.mjs 5601 5600 120 30 6 350` | una linea vera davanti al server sulla 5600: 120 ms andata e ritorno, fino a 30 di tremolio, e ogni 6 s circa un singhiozzo di 350. Il client si collega alla 5601 (`SERVER=localhost:5601 tools/banco/ingresso.sh 5600 …`) |
 | `tools/banco/albero.sh NOME` · `… differenze` · `… prendi` · `… via` | una copia di lavoro del progetto in `$ALBERI/NOME`, pronta in pochi secondi (memoria di Godot compresa): **un agente, una copia**, così chi sbaglia non ferma gli altri. `prendi` porta qui le sue modifiche dopo averle guardate con `differenze` |
 | `tools/banco/importa.sh` | importa i file nuovi (`.glb`, immagini, font, classi nuove) senza disturbare le foto in corso |
 | `tools/banco/corpi.sh` | ricostruisce i due corpi dei personaggi in Blender, dati e importazione (~50 s) |
@@ -68,4 +69,5 @@ un filmato di pochi KB e nel registro «saltata, non si è nel mondo».
 esatto (senza, l'uscita muta di Godot va a scatti di 93 ms).
 
 **Prestazioni**: `tempi nome` (con `CIECO=1`) dà i millisecondi di processore a fotogramma, `MISURA=1` il profilo funzione per funzione, `stat nome` i disegni e i
-triangoli, `censo nome` chi li fa. Punti fissi, numeri di partenza e regole in `note/leggerezza.md`.
+triangoli, `censo nome` chi li fa. `scatto nome [secondi]` prende il fotogramma peggiore da adesso in poi, `pipeline nome` conta le forme e le superfici che la scheda ha dovuto preparare
+dall'ultima volta (vuole il disegno vero), `rete nome [secondi]` che cosa è passato sul filo mentre si giocava: colpi al secondo, tecniche rifiutate, strattoni all'indietro. Punti fissi, numeri di partenza e regole in `note/leggerezza.md`.

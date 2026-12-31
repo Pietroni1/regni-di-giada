@@ -96,7 +96,7 @@ func _exit_tree() -> void:
 
 
 func _process(dt: float) -> void:
-	_t += dt
+	_t += dt / maxf(Engine.time_scale, 0.05)          # il fermo-immagine dei colpi pesanti rallenta quello che si vede, non il server: contato col tempo rallentato, l'avviso si chiudeva in ritardo
 	if _dopo >= 0.0:
 		_dopo += dt
 		_nasce = maxf(0.0, _nasce - dt * 12.0)
@@ -111,7 +111,7 @@ func _process(dt: float) -> void:
 			queue_free()
 		elif _fuoco != null and _t > _dura - 0.7:
 			_fuoco.emitting = false
-	elif _t > _dura + TOLLERA:
+	elif _t > _dura + TOLLERA + Rete.giro / 1000.0:          # (il colpo arriva un giro dopo che l'avviso si è chiuso: Rete.in_tempo)
 		smetti()
 	_mostra()
 

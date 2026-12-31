@@ -134,6 +134,7 @@ console.log('Il cuoio');
   const ok = caccia('lupo', 40), c1 = quante(p, 'cuoio_grezzo');
   verifica('dalle bestie viene da sé', ok && c1 > 8 && c1 < 45, `${c1} da 40 lupi`);
   caccia('bandito', 15); verifica('dai banditi no', quante(p, 'cuoio_grezzo') === c1);
+  p.ch.mest.io.conciatore = 0;             // i quaranta lupi, con un po' di fortuna, bastavano già a farne un esperto
   caccia('orso_ventre_giada', 6); verifica('dalle bestie grosse, solo se si è bravi', !quante(p, 'cuoio_spesso')); p.ch.mest.io.conciatore = 30; caccia('orso_ventre_giada', 6); verifica('… e allora sì', quante(p, 'cuoio_spesso') > 0);
   verifica('e si impara', p.ch.mest.io.conciatore > 30 || p.ch.mest.io.conciatore === 30);
   p.ch.inv.fill(null);

@@ -85,7 +85,7 @@ scheda. Il gioco va avviato con `--disable-vsync`, sennò si misura lo schermo.
 
 - **La Selva di notte è il punto più caro per la scheda.** Dove i suoi millisecondi sono quasi tutto il fotogramma (Selva, Borgo di notte, Forgia) è lei a fare da freno; sull'altopiano
   e nel prato, pieni di figure, è il processore.
-- **La prima Suprema fa uno scatto** (un fotogramma da 81 ms, una misura sola): da capire se è la prima volta che la scheda vede quegli effetti.
+- **La prima Suprema fa uno scatto** (un fotogramma da 81 ms): trovato e tolto il 31 dicembre, «Gli scatti» qui sotto.
 - È una scheda forte: per quella «media di qualche anno fa» il conto resta da fare, su un computer così.
 - Una cartella di prova col percorso lungo (oltre 260 caratteri con la memoria degli shader) riempie il registro di `err != OK`: è Windows, non il gioco.
 
@@ -112,3 +112,6 @@ stampa i cinque fotogrammi più cari in millisecondi di processore (`/proc/self/
   sarebbero 2,8 secondi e mezzo giga di memoria. Anche le aure della classe si costruiscono una volta lì (`prepara_aure`).
 - Prima e dopo, il fotogramma più caro (ms, stesso computer; a vuoto 8-9): Velo d'Ombra 89 → 9, Passo d'Ombra 45 → 23, Mille Ombre 63 → 26, Taglio Finale 48 → 15, Suprema dell'Ombra 87 → 10, Grido di Guerra 69 → 11, Cavalca il
   Fulmine 47 → 22, Passo di Nebbia 50 → 28.
+- **La scheda video, la prima sera.** Ogni forma e superficie mai vista fa preparare alla scheda un programma suo (una «pipeline»), una volta sola: poi se lo ricorda, anche la sera dopo. Contate col copione `pipeline nome` (vuole
+  il disegno vero; `ARGS="--cieco=1"` disegna solo mentre servono): dietro il velo ne passano 538, e **dopo**, alla prima volta di ogni tecnica dell'Ombra, dieci per il Passo d'Ombra, otto per il Velo, quattro per l'Eclissi e i
+  colpi base, zero per le altre e per la Suprema; alla seconda volta sempre zero. Ventotto in tutto: non vale un riscaldamento apposta. Se un amico dice che «la prima volta va a scatti», è questo, e gli passa.

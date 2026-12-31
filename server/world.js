@@ -47,6 +47,8 @@ const SEP_BRANCHI = 22;          // metri minimi fra due branchi
 const RAGGIO_BRANCO = 10;        // metri entro cui i compagni accorrono se ne colpisci uno
 const RAGGIO_DISPERSIONE = 3.4;  // raggio entro cui compaiono i mostri di un branco
 const RIENTRO_MS = 5 * 60000;    // chi si disconnette ritrova gruppo e Prova se rientra entro 5 minuti
+const CODA_LANCIO_MS = 400;      // la tecnica premuta mentre finisce un lancio aspetta qui, e parte nell'istante in cui il lancio è finito
+const SCORTA_PASSI_S = 4;
 const ANTICIPO_MS = 300;         // un attacco normale può arrivare un po' prima del suo momento (linea ballerina, Rapidità appena finita)
 const ACCOSTA = 0.8;             // fin dove si fa sotto chi combatte da vicino: quattro quinti della sua portata. Fermo al limite, la lancia che ha in mano restava corta di mezzo metro (note/gesti.md)
 const ACCOSTA_MS = 500;          // quanto può tardare un colpo per questo
@@ -451,7 +453,7 @@ export class World {
       shield: 0, shieldUntil: 0, dmgPct: 0, haste: 0, mounted: false, mountUntil: 0, slancio: 0, slancioResto: 0, slancioUntil: 0, sup: 0, waves: [], scie: [], servi: null, terra: [], lacci: [], ultimoColpito: 0, scoppi: [], lumi: [], lampoConta: 0, presi: 0, maturoOra: 0, acceso: {},
       serie: 0, serieUntil: 0,
       nextAttack: 0, dead: false, known: new Map(), knownVis: new Map(), stunUntil: 0, slowUntil: 0,
-      lastMoveAt: NOW(), lastCombat: 0, selfDirty: true, invDirty: true, resDirty: false, gm: !!sess.gm, online: true,
+      lastMoveAt: NOW(), strada: 6, arrivi: 0, arrivoDa: 0, lastCombat: 0, selfDirty: true, invDirty: true, resDirty: false, gm: !!sess.gm, online: true,
       riparoFino: NOW() + RIPARO_MS,
     };
     this.add(p);
@@ -467,7 +469,7 @@ export class World {
     if (p.hp < 0 || p.hp > p.maxHp) p.hp = p.maxHp;
     this.send(p, {
       t: 'enter', id: p.id, name: p.name, cls: p.cls, kd: p.kingdom, sx: ch.sex === 'f' ? 'f' : 'm', asp: ch.asp || null, gm: p.gm ? 1 : 0, x: r1(p.x), z: r1(p.z),
-      pvp: this.cfg.pvp ? 1 : 0, pvpMin: this.cfg.pvpMinLevel, ...(ch.passi !== undefined ? { pas: ch.passi } : {}), sp: this.specieDi(p),
+      pvp: this.cfg.pvp ? 1 : 0, pvpMin: this.cfg.pvpMinLevel, ...(ch.passi !== undefined ? { pas: ch.passi } : {}), sp: this.specieDi(p), n: p.arrivi,
     });
     this.broadcast({ t: 'sys', m: `${p.name} (${KINGDOMS[p.kingdom].short}) è entrat${oa(p)} nel mondo.` });
     this.ultimoEntra(p);     // il limite del 65 (server/ultimo.js)
@@ -652,7 +654,7 @@ export class World {
     p.x = ax; p.z = az; p.r = Math.atan2(t.x - ax, t.z - az);
     if (C.immagine) this.lasciaImmagine(p);
     this.touch(p);
-    this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: r2(p.r) });
+    this.eccoQui(p, { r: r2(p.r) });
     Object.assign(fxd, { fx: r1(da.x), fz: r1(da.z), tx: r1(ax), tz: r1(az), pa: 1 });
     if (sale) { fxd.sc = 1; p.sale = NOW(); }
     if (!addosso) return Math.hypot(ax - da.x, az - da.z);
@@ -950,6 +952,7 @@ export class World {
       p.casting = null;
       this.send(p, { t: 'castend', ok: 1 });
       this.resolveSkill(p, c.sid, this.chiRestaDi(p, c), 0, c.peso);
+      if (c.dopo && !p.dead) this.onSkill(p, ...c.dopo);
     }
     // ondate delle Tecniche Supreme
     if (p.waves.length && p.waves[0].at <= t) {
@@ -1600,7 +1603,7 @@ export class World {
     }
     p.dead = false; p.lastCombat = 0;
     this.touch(p); p.selfDirty = true;
-    this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), alive: 1 });
+    this.eccoQui(p, { alive: 1 });
   }
 
   clampPos(p, x, z) {
@@ -1632,7 +1635,7 @@ export class World {
     const inst = p.inst ? this.instances.get(p.inst) : null;
     if (inst) [p.x, p.z] = this.liberoProva(inst, p.x, p.z);   // dentro una Prova: mai dentro un muro
     this.touch(p);
-    this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) });
+    this.eccoQui(p);
     if (mappaAt(p.x, p.z) !== mappaAt(da.x, da.z)) this.send(p, { t: 'specie', l: this.specieDi(p) });
   }
 
@@ -1689,19 +1692,31 @@ export class World {
     }
   }
 
+  // Chi viene spostato dal server (uno scatto, un viaggio, un passo rifiutato) riceve un numero nuovo, e lo ridice con ogni passo. Quelli partiti prima che lo sapesse portano il numero
+  // vecchio e non contano: sennò, con una linea da 100 ms, dopo ogni scatto il server lo rivedeva dov'era prima e lo tirava indietro.
+  eccoQui(p, altro) {
+    p.arrivi++; p.arrivoDa = NOW();
+    this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), n: p.arrivi, ...altro });
+  }
+
   onMove(p, msg) {
     if (p.dead) return;
     const t = NOW();
+    if (msg.n !== undefined && msg.n !== p.arrivi) { if (t - p.arrivoDa > 2000) this.eccoQui(p); return; }      // (chi dopo due secondi non lo sa ancora lo risente)
     if (t < (p.spintoFino || 0)) return;                             // il vento di Omote lo sta portando
     const x = +msg.x, z = +msg.z;
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
-    const dt = Math.min(1.5, (t - p.lastMoveAt) / 1000);
+    const da = Math.max(0, (t - p.lastMoveAt) / 1000), dt = Math.min(1.5, da), quanto = Math.hypot(x - p.x, z - p.z);
     p.lastMoveAt = t;
-    if (p.stunUntil > t) { this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) }); return; }
+    // La strada che può aver fatto è quella del tempo passato (un quinto in più, per gli orologi e la Rapidità appena finita), e se ne mette da parte fino a quattro secondi: una linea che
+    // singhiozza consegna i passi tutti insieme. Contato solo passo per passo (`maxD`), chi ne mandava tanti e piccoli correva dodici volte più veloce.
+    p.strada = Math.min(p.speed * SCORTA_PASSI_S + 3, p.strada + p.speed * 1.2 * da);
+    if (p.stunUntil > t) return this.eccoQui(p);
     const maxD = p.speed * Math.max(dt, 0.12) * 1.6 + 1.2;
-    if (Math.hypot(x - p.x, z - p.z) > maxD) { this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) }); return; }
+    if (quanto > maxD || quanto > p.strada) return this.eccoQui(p);
+    p.strada -= quanto;
     // dentro una Prova i muri valgono anche per il server (server/prove.js)
-    if (p.inst && !this.passoLecitoProva(p, x, z)) { this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) }); return; }
+    if (p.inst && !this.passoLecitoProva(p, x, z)) return this.eccoQui(p);
     [p.x, p.z] = this.clampPos(p, x, z);
     if (Number.isFinite(+msg.r) && Math.abs(+msg.r) < 1000) p.r = +msg.r;
     if (p.casting && !SKILLS[p.casting.sid].mobile && Math.hypot(p.x - p.casting.x, p.z - p.casting.z) > 0.35) this.cancelCast(p);
@@ -1755,7 +1770,8 @@ export class World {
   }
 
   // ------------------------------------------------------------ motore delle abilità
-  skfail(p, sid, m) { if (m) this.err(p, m); this.send(p, { t: 'skfail', s: sid }); }
+  // `fra`: era solo presto, e di quanto (il client la richiede da sé al momento giusto)
+  skfail(p, sid, m, fra) { if (m) this.err(p, m); this.send(p, { t: 'skfail', s: sid, g: fra ? Math.round(fra) : undefined }); }
 
   hasBuffWith(p, key, sid) { return p.buffs.some(b => { const d = BUFFS[b.id]; return d[key] && d[key].includes(sid); }); }
 
@@ -1858,15 +1874,16 @@ export class World {
     if (!lvl) return this.skfail(p, sid, sk.mount ? (sk.cls !== p.cls ? 'Questa tecnica a cavallo è di un\'altra classe' : p.mounted ? `Il destriero deve essere di livello ${sk.hlvl}` : 'Le tecniche a cavallo si usano in sella ({cavalcatura})') : 'Non conosci ancora questa abilità');
     if (p.stunUntil > t) return this.skfail(p, sid, 'Stordimento: aspetta che passi');
     if ((p.cds[sid] || 0) > t + 150) return this.skfail(p, sid, 'Abilità in ricarica');
-    if (!sk.offgcd && (p.gcdUntil > t + 150 || p.casting)) return this.skfail(p, sid);
+    if (!sk.offgcd && p.casting && p.casting.until - t <= CODA_LANCIO_MS && p.gcdUntil <= p.casting.until + 150) { p.casting.dopo = [sid, tid]; return; }
+    if (!sk.offgcd && (p.gcdUntil > t + 150 || p.casting)) return this.skfail(p, sid, '', Math.max(p.gcdUntil, p.casting ? p.casting.until : 0) - t);
     if (this.animaPrima(p, sid, tid)) return;                      // la si è ripremuta mentre è ancora accesa (server/anime.js)
     const chk = this.checkSkill(p, sk, lvl, tid);
     if (chk.err) return this.skfail(p, sid, chk.err);
     // porterebbe in mezzo a uno scoppio, e attorno al boss non c'è un posto pulito: il colpo aspetta, e parte appena è passato (lo ripete il client)
     const aspetta = this.daAspettare(p, sk, chk.target || (tid && this.ents.get(tid)));
     if (aspetta > 0) return this.send(p, { t: 'aspetta', s: sid, id: tid, ms: Math.round(aspetta) });
-    const gcd = sk.offgcd ? 0 : this.gcdMs(p);
-    if (gcd) p.gcdUntil = t + gcd;
+    let gcd = sk.offgcd ? 0 : this.gcdMs(p);
+    if (gcd) { p.gcdUntil = Math.max(t, p.gcdUntil) + gcd; gcd = Math.round(p.gcdUntil - t); }   // chi arriva in anticipo non accorcia il ritmo: il tempo si conta da quando toccava a questa
     const svegliaIst = (sk.ruolo === 'accumulo' || sk.base) && p.buffs.some(b => BUFFS[b.id].risveglio && BUFFS[b.id].risveglio.istantanei);
     if (sk.cast && !svegliaIst && !this.hasBuffWith(p, 'instant', sid)) {
       const { ms, peso } = this.ritmoTecnica(p, sk.cast);
@@ -2113,7 +2130,7 @@ export class World {
           p.r = sk.oltre ? ang : Math.atan2(target.x - p.x, target.z - p.z);
           if (p.casting) p.casting = null;
           this.touch(p);
-          this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: r2(p.r) });
+          this.eccoQui(p, { r: r2(p.r) });
           fxd.fx = from.x; fxd.fz = from.z; fxd.tx = r1(p.x); fxd.tz = r1(p.z);
           if (sk.behindDash && sk.scatto) this.lasciaImmagine(p);
         }
@@ -2160,7 +2177,7 @@ export class World {
         p.x = ax; p.z = az;
         if (p.casting) { p.casting.x = p.x; p.casting.z = p.z; }
         this.touch(p);
-        this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z), r: r2(p.r || 0) });
+        this.eccoQui(p, { r: r2(p.r || 0) });
         fxd.fx = from.x; fxd.fz = from.z; fxd.tx = r1(p.x); fxd.tz = r1(p.z); fxd.tp = 1;
         break;
       }
@@ -2361,7 +2378,7 @@ export class World {
     e.x = x; e.z = z;
     fxd.tx = r1(x); fxd.tz = r1(z); fxd.tira = 1;
     this.touch(e);
-    if (e.kind === 'player') this.send(e, { t: 'pos', x: r1(e.x), z: r1(e.z), r: r2(e.r || 0) });
+    if (e.kind === 'player') this.eccoQui(e, { r: r2(e.r || 0) });
   }
 
   // Provocazione: il mostro mette p in cima alla sua minaccia (fantocci e pietre non hanno minaccia).

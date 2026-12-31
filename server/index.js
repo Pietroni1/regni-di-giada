@@ -256,7 +256,7 @@ wss.on('connection', (ws, req) => {
     if (!msg || typeof msg.t !== 'string') return;
     // un campo che finge di essere un valore (un oggetto con un suo `toString` o `valueOf`) fa lanciare chiunque lo converta: nessun client vero ne manda
     if (VELENO.test(String(raw))) { if (!sess.player) reply({ t: 'auth_err', m: 'Richiesta non valida' }); return; }
-    if (msg.t === 'eco') { if (msg.z === 1 && STRINGE) sess.stretto = true; return reply({ t: 'eco' }); }   // «ci sei?»: se nessuno risponde il client sa che il server non c'è più. `z`: sa leggere il filo stretto
+    if (msg.t === 'eco') { if (msg.z === 1 && STRINGE) sess.stretto = true; return reply({ t: 'eco', n: Number.isFinite(msg.n) ? msg.n : undefined }); }   // «ci sei?»: se nessuno risponde il client sa che il server non c'è più. `z`: sa leggere il filo stretto
 
     if (sess.player && msg.t === 'scelta') {
       // «Cambia personaggio»: si esce dal mondo ma non dall'account

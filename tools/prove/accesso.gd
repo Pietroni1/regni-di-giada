@@ -428,6 +428,20 @@ func prova() -> void:
 			["  Su questo computer:   http://localhost:3000", "localhost:3000"], ["192.168.1.5", "192.168.1.5:3000"], ["HTTPS://Tunnel.example.com/", "https://Tunnel.example.com"],
 			["ws://localhost:3000/ws", "localhost:3000"], ["wss://example.com:8443", "https://example.com:8443"], ["[::1]:4000", "[::1]:4000"], ["::1", "[::1]:3000"], ["", ""]]:
 		ok("«%s»" % caso[0], Rete.pulisci_indirizzo(caso[0]) == caso[1], Rete.pulisci_indirizzo(caso[0]))
+	# la linea misurata (Rete.giro): il valore di mezzo, e i conti che ci si fanno sopra (gli stessi di tools/prove/linea.mjs)
+	Rete._misure.clear()
+	for ms: float in [110.0, 120.0, 900.0, 118.0, 125.0]:
+		Rete._misura(ms)
+	ok("la linea è il valore di mezzo: un singhiozzo da solo non conta", Rete.giro == 120.0 and Rete.linea == 120.0, str(Rete.giro))
+	ok("un avviso da due secondi si chiude un giro prima, più il margine", Rete.in_tempo(2000.0) == 2000.0 - 120.0 - Rete.MARGINE)
+	ok("ma mai prima di metà", Rete.in_tempo(200.0) == 100.0)
+	for i in range(7):
+		Rete._misura(1500.0)
+	ok("una linea pessima si dice com'è, e nei conti vale quattro decimi", Rete.linea == 1500.0 and Rete.giro == 400.0)
+	Rete._misure.clear()
+	Rete.giro = 0.0
+	Rete.linea = 0.0
+	ok("senza misura non cambia niente", Rete.in_tempo(2000.0) == 2000.0 and Rete.prima() == 0.0)
 	a.chiudi()
 	ok("chiuso: schermata vuota", a.schermata == "")
 	await get_tree().create_timer(0.7).timeout

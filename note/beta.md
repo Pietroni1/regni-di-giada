@@ -27,6 +27,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 | Un solo messaggio più grande di 8 kB, o una richiesta web con un `%` sbagliato, facevano cadere il server a tutti | **chiuso** il 31 (`note/server.md`, «Il collaudo della tenuta») |
 | Tenuta con dieci, venti, quaranta giocatori; messaggi malfatti in ogni stato | **misurato** il 31: dieci giocatori usano l'11% di un processore; 307.000 messaggi rotti senza uno stato impossibile |
 | La banda in salita di chi ospita: 25-40 kB/s a giocatore, con 1 Mbit si giocava in tre o quattro | **chiuso** il 31: 1 kB/s a giocatore, dieci stanno in un decimo di quella linea (`note/server.md`, «Il filo stretto»; `tools/prove/banda.sh`) |
+| Giocare da un'altra casa: con 120 ms di ritardo si perdeva fino a un quinto dei danni, il server tirava indietro dopo ogni scatto e gli avvisi a terra colpivano chi se ne vedeva già fuori | **chiuso** il 31: a 120 e a 200 ms si gioca come accanto al server (`note/server.md`, «La linea vera»; `tools/prove/linea.mjs`) |
 | La prima ora di chi non ha mai visto il gioco, da livello 1: la freccia passava dai muri, la prima caccia mandava da lupi di livello 6, quarantasette errori prima della Via | **chiuso** il 31 (`note/crescita.md`, «La prima ora»; `tools/prove/strada.sh`); da far provare a una persona vera |
 | Il finale della storia | **chiuso** il 31 (`note/finale.md`): provato coi bot e fotografato, da far giocare a persone vere |
 | L'eseguibile per gli amici (solo il gioco, che si collega al server di chi ospita) | **quando l'autore lo chiede**: `godot/LEGGIMI.md`, «Far giocare gli amici» |
@@ -36,7 +37,6 @@ Quello che, lasciato com'è, rovina una serata di prova.
   la Madre delle Canne ha il vuoto dentro troppo chiaro (`note/mostri.md`); Lian e il Guardiano delle Porte non sono cominciati.
 - **Rimasto nello stile di prima**: i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
 - **«Lambda capture … was freed»** nel registro del client dopo un teletrasporto (quello della creazione è chiuso): un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
-- **Si corre dodici volte più veloci** mandando tanti piccoli passi (un client modificato): fra amici non è un guaio, e va chiuso provandolo col client vero (`note/server.md`).
 - **Versioni leggere delle figure lontane.**
 
 ## Decisioni che spettano all'autore
@@ -55,6 +55,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 6. Su una scheda lenta: Impostazioni, qualità bassa; e F8 non serve toccarlo.
 
 ## Chiuso
+- 31 dicembre: chi manda tanti piccoli passi (un client modificato) non corre più dodici volte più veloce: la strada si conta nel tempo (`note/server.md`, «La linea vera»).
 - 31 dicembre: gli scatti. Il fotogramma lungo a ogni balzo dell'Ombra, alla prima Suprema e alla prima aura (fino a 89 ms) erano le figure che nascevano tutte insieme: ora nascono un poco per volta, e le specie della mappa si preparano dietro il velo (`note/leggerezza.md`, «Gli scatti»).
 - 31 dicembre: le sei mappe dipinte e il velo di caricamento nello stile antico (erano rimasti verdi, azzurri e blu notte); nella creazione il volto non finisce più dietro la barra del nome.
 - 31 dicembre: la Rocca dei Bambù rifatta nello stile antico («non mi piace lo stile del villaggio»); Borgo e Approdo la seguono (`note/mondo.md`, «I villaggi a mattoni»).

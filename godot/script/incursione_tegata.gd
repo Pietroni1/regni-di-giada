@@ -63,7 +63,7 @@ func messaggio(m: Dictionary) -> void:
 		"voce": _su_voce(m)
 		"conta":
 			_conti = m.p
-			_conti_da = ora()
+			_conti_da = ora() - Rete.prima()                 # si volta quando conta: chi si ferma vedendolo è fermo anche per il server
 			_detti = -1
 			scritta("", "quando si volta, non muovere un dito", 1700, _tinta()[1])
 		"visto":

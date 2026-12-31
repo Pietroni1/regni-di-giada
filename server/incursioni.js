@@ -782,7 +782,7 @@ const metodi = {
     q.x = wx; q.z = wz; q.dead = false; q.hp = Math.max(1, Math.round(q.maxHp * quanta)); q.lastCombat = 0; q.incSalvo = NOW() + 2500; q.incX = undefined;
     if (q.rtype === 'mana') q.res = Math.round(q.rmax * 0.6);
     this.touch(q); q.selfDirty = true;
-    this.send(q, { t: 'pos', x: r1(q.x), z: r1(q.z), alive: 1 });
+    this.eccoQui(q, { alive: 1 });
     this.fx(q, { k: 'tp', s: q.id });
   },
 
