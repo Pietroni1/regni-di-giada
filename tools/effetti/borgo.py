@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Attrezzi per scolpire un villaggio (li usa villaggio_fenice.py; servono anche agli altri due regni). Una casa è fatta di centinaia di pezzi grandi e semplici, tronchi, assi, tegole, pietre:
+"""Attrezzi per scolpire i luoghi del mondo aperto (li usano luogo_*.py e fantoccio.py; erano nati per i villaggi, che adesso si tirano su a mattoni: godot/script/cantiere.gd). Una casa è fatta di centinaia di pezzi grandi e semplici, tronchi, assi, tegole, pietre:
 invece di passarla tutta dallo scalpello si montano pezzi già fatti di triangoli, e solo le cose vive (teste, zampe, argilla impastata) si scolpiscono con la formula (`scolpito`).
 Alla fine `Mucchio.finisci` guarda l'insieme com'è venuto e scrive nei punti quello che fa la differenza fra una scatola e una cosa vera:
   - quanta luce arriva in fondo alle pieghe (raggi sparati in una griglia di cubetti: vale per qualsiasi pezzo, comunque sia fatto);
   - quanta luce mandano di notte i lumi di casa, con le loro ombre (`lume`): le pozze calde sui muri non costano nessuna luce vera;
   - via i triangoli che non si possono vedere (dentro l'argilla, sotto le tegole).
 
-Tutto il villaggio usa uno shader solo, godot/shader/borgo.gdshader: una casa intera è UN disegno. Che cosa si scrive nei punti:
+Tutte le materie stanno in uno shader solo, godot/shader/borgo.gdshader: una casa intera è UN disegno. Che cosa si scrive nei punti:
   COLOR  r = luce nelle pieghe · g = `a`, il numero di quella materia (quanto è arso il legno, quanto è d'orlo la tegola…) · b = spigolo · a = la materia, sedicesimi
   UV     la venatura: metri di traverso, metri per il lungo
   UV2    x = luce dei lumi di casa · y = un numero a caso del pezzo (ogni tegola e ogni tronco hanno il loro tono)
@@ -459,6 +459,33 @@ def tornito(profilo, lati=14, seme=0, m=ARGILLA, a=0.0, storto=0.02, k=1.0, scav
         pz.uv[:, 1] += 10                                                                                             # non è una penna
     v = pz.p[pz.f]; vive = np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1) > 1e-10; pz.f = pz.f[vive]
     return pz
+
+
+SPICCHI = 10                                              # le stecche di un lume di carta (le disegna lo shader sulla LUCE con la venatura oltre i venti: di traverso conta gli spicchi)
+
+
+def lume_carta(r=0.17, seme=0, nappa=True, lati=30):
+    """Un lume di carta a uovo, tondo davvero, col mezzo nell'origine: fra una stecca e l'altra la carta si gonfia appena; un cappelletto di legno sopra e uno sotto, e una nappa di fili. Le
+    stecche sono dipinte: seguono la curva e si assottigliano da sé quando ci si allontana."""
+    if leggera():
+        lati = 10
+    giri = 13 if not leggera() else 6; t = np.linspace(-0.95, 0.95, giri); q = 2 * SPICCHI if lati <= 20 else 3 * SPICCHI; lati = q if not leggera() else lati
+    pr = [(r * np.sqrt(1 - x * x) * (1 - 0.12 * x) + 0.02 * r, r * 1.35 * x) for x in t]
+    g = np.arange(lati + 1) * 2 * np.pi / lati; gonfia = 1 + (0.030 * np.abs(np.sin(g * SPICCHI / 2)) if not leggera() else 0 * g); R = np.array([p[0] for p in pr])[:, None] * gonfia[None]; Y = np.repeat(np.array([p[1] for p in pr])[:, None], lati + 1, 1)
+    P = np.stack([R * np.sin(g)[None], Y, R * np.cos(g)[None]], -1); uv = np.stack([np.repeat((g * SPICCHI / (2 * np.pi))[None], giri, 0), np.repeat(21.0 + 3.0 * (t[:, None] + 1), lati + 1, 1)], -1)
+    n = np.stack([np.sin(g)[None] * np.ones((giri, 1)), (np.array(t)[:, None] * 0.80) * np.ones((1, lati + 1)), np.cos(g)[None] * np.ones((giri, 1))], -1); n /= np.linalg.norm(n, axis=-1)[..., None]
+    uovo_ = Pezzo(P.reshape(-1, 3), _facce(giri, lati + 1), uv.reshape(-1, 2), m=LUCE, a=np.repeat((0.04 + 0.62 * np.exp(-((t + 0.22) / 0.50) ** 2))[:, None], lati + 1, 1).reshape(-1), n=n.reshape(-1, 3), s=(seme * 0.137) % 1)
+    v = uovo_.p[uovo_.f[0]]; c = np.cross(v[1] - v[0], v[2] - v[0])
+    if (c * uovo_.n[uovo_.f[0]].sum(0)).sum() < 0:
+        uovo_.f = uovo_.f[:, ::-1].copy()
+    k = 14 if not leggera() else 6; es = [uovo_, tornito([(0.30 * r, 1.20 * r), (0.40 * r, 1.23 * r), (0.42 * r, 1.33 * r), (0.31 * r, 1.38 * r), (0.12 * r, 1.47 * r), (0.0, 1.48 * r)], k, seme, LEGNO, 0.90), tornito([(0.0, -1.44 * r), (0.24 * r, -1.42 * r), (0.34 * r, -1.36 * r), (0.35 * r, -1.27 * r), (0.26 * r, -1.21 * r)], k, seme + 1, LEGNO, 0.90)]
+    if nappa:                                                                                                                       # il nodo d'ottone, e i fili: un manicotto a pieghe fitte, coi capi disuguali
+        es.append(tornito([(0.0, -1.44 * r), (0.10 * r, -1.50 * r), (0.13 * r, -1.58 * r), (0.09 * r, -1.66 * r), (0.0, -1.68 * r)], 8 if not leggera() else 4, seme + 2, ORO, 0.35))
+        kf = 14 if not leggera() else 5; q = np.array([0.0, 0.07, 0.26, 0.62, 1.12]) if not leggera() else np.array([0.0, 0.2, 0.95]); y = -(1.60 + 1.42 * q) * r; ra = np.interp(q, [0, 0.07, 0.26, 0.62, 1.12], [0.05, 0.135, 0.150, 0.165, 0.215]) * r
+        ga = np.arange(kf + 1) * 2 * np.pi / kf; storto = 0.05 * r * np.sin(q * 2.2 + seme); d = np.stack([np.sin(ga), 0 * ga + 0.12, np.cos(ga)], -1); pz = ra[:, None, None] * d * V(1, 0, 1) + np.stack([storto, y, 0 * y], -1)[:, None]        # i fili li disegna lo shader (la stoffa con la venatura fra ventidue e ventitré): coi vuoti in mezzo e i capi disuguali
+        ft = Pezzo(pz.reshape(-1, 3), _facce(len(q), kf + 1), np.stack([np.repeat((ga * 26 / (2 * np.pi))[None], len(q), 0), np.repeat(22 + q[:, None], kf + 1, 1)], -1).reshape(-1, 2), m=STOFFA, a=0.0, s=(seme * 0.137 + 0.3) % 1, n=np.repeat((d / np.linalg.norm(d, axis=1)[:, None])[None], len(q), 0).reshape(-1, 3))
+        v = ft.p[ft.f[2 * kf]]; ft.f = ft.f if (np.cross(v[1] - v[0], v[2] - v[0]) * ft.n[ft.f[2 * kf]].sum(0)).sum() > 0 else ft.f[:, ::-1].copy(); es.append(ft)
+    return es
 
 
 def telo(P, seme=0, spesso=0.012, m=STOFFA, a=0.0, b=None, k=1.0, doppio=True):

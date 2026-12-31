@@ -1,9 +1,9 @@
 shader_type spatial;
-// I villaggi scolpiti (tools/effetti/borgo.py e villaggio_*.py): tutte le materie di un villaggio in uno shader solo, così una casa intera è un disegno. Chi è che cosa sta scritto nei
+// I luoghi scolpiti (tools/effetti/borgo.py e luogo_*.py): tutte le materie in uno shader solo, così una casa intera è un disegno. Chi è che cosa sta scritto nei
 // punti: COLOR.a = la materia (sedicesimi, l'ordine è quello di borgo.py), COLOR.g = `a`, il numero di quella materia, COLOR.r = quanta luce arriva nelle pieghe, COLOR.b = quanto è
 // spigolo; UV = la venatura, in metri (di traverso, per il lungo; dai dieci metri in su è un'asse, sotto è una penna); UV2.x = la luce dei lumi di casa, calcolata allo scalpello con le
 // sue ombre: di notte si accende, e non è una luce vera; UV2.y = un numero a caso del pezzo: ogni tegola e ogni tronco hanno il loro tono.
-// Ogni regno dà i suoi colori (la ricetta sta in godot/script/villaggio_*.gd).
+// Ogni luogo dà i suoi colori (la ricetta sta in godot/script/luogo_*.gd).
 render_mode diffuse_burley;
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/traspare.gdshaderinc"

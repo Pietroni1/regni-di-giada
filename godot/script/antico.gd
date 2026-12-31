@@ -14,7 +14,7 @@ const FORZA_CHIARORE := 0.5
 const PIXEL := 34.0                    # pixel al metro sulle figure (sulle mura sono 32)
 const PIXEL_MONDO := 32.0              # e su ciò che non ha una venatura sua: terreno, rocce, intonaco
 ## Gli shader che non si toccano: quelli già scritti in questo stile, le nebbie, il cielo e l'aria delle schermate prima del gioco.
-const FUORI := ["antico", "fx_bagliore", "esa_", "soglia_cielo", "soglia_luce", "soglia_foschia", "soglia_lucciole", "soglia_petali", "soglia_specchio", "soglia_sfocato", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo_basso", "elmo_corona", "vessillo", "approdo_faro"]
+const FUORI := ["antico", "fx_bagliore", "esa_", "soglia_cielo", "soglia_luce", "soglia_foschia", "soglia_lucciole", "soglia_petali", "soglia_specchio", "soglia_sfocato", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo_basso", "elmo_corona", "vessillo"]
 
 ## Le tavolozze dello stile antico, al posto di quelle di Tenebra: il giorno è un cielo pesante color ruggine, la notte è nera e bruna, con le torce. Ogni posto ha la sua terra.
 ## (`Tenebra` mescola giorno, notte, alba e tempo come sempre: qui cambiano solo i colori. Quello che manca viene da "sangue".)
@@ -217,9 +217,6 @@ const RITOCCHI := {
 	"bottino": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.80) * vec3(0.76, 0.69, 0.60);",          # il rosso e il blu delle ampolle, puliti e lucidi, erano l'unica cosa di plastica sul banco
 	# (il filo di luna azzurro che nelle notti di prima staccava le forme dal buio qui le tingeva di lilla: ne resta un terzo, senza il blu)
 	"borgo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74)) * mix(1.0, 0.72, notte); EMISSION = max(EMISSION - cielo_su_scuro * vec3(0.62, 0.70, 0.86) - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.14 * (0.3 + 0.7 * pieghe) * (0.45 + 0.55 * clamp(n.y + 0.5, 0.0, 1.0)), vec3(0.0));",
-	"borgo_terra": "ALBEDO *= vec3(0.46, 0.40, 0.34);",
-	"borgo_foglie": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.55) * vec3(0.80, 0.74, 0.50);",
-	"approdo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.55) * vec3(0.80, 0.80, 0.68); EMISSION *= 0.55;",
 	"scolpita": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.80) * vec3(0.92, 0.88, 0.80) * mix(1.0, 0.86, notte); EMISSION = max(EMISSION - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.13 * (0.3 + 0.7 * pieghe) * (0.5 + 0.5 * clamp(n.y + 0.4, 0.0, 1.0)), vec3(0.0));",
 	"fonte_luna": "EMISSION = mix(EMISSION, pow(max(EMISSION, vec3(0.0)), vec3(1.6)) * vec3(0.50, 0.58, 0.72), notte);",          # tonda e bianca era una palla da biliardo: così di notte si vedono i mari
 	"rupe": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68); EMISSION *= 0.12;",

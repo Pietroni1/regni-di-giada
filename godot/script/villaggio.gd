@@ -1,8 +1,8 @@
 class_name Villaggio
 extends RefCounted
 ## Di che è fatto il villaggio di un regno. La pianta è una sola, uguale per i tre, e la decide il server (shared/world.js, VILLAGE_LAYOUT: edifici, banchi, lanterne e mura sono anche
-## ostacoli): qui a ogni pezzo si dà una forma. Un regno che ha la sua classe (`villaggio_fenice.gd`, `villaggio_tigre.gd`, `villaggio_drago.gd`) riscrive solo i pezzi che ha scolpito;
-## quelli che non riscrive restano com'erano (`Edifici`). Le forme stanno in `modelli/villaggio_REGNO.glb` (tools/effetti/villaggio_REGNO.py) e si aggiungono con `Scolpiti.unisci`.
+## ostacoli): qui a ogni pezzo si dà una forma. Un regno che ha la sua classe (`villaggio_fenice.gd`, `villaggio_tigre.gd`, `villaggio_drago.gd`) riscrive i pezzi che vuole suoi, tirandoli
+## su a mattoni (`villaggio_antico.gd`, `cantiere.gd`); quelli che non riscrive restano quelli di `Edifici`.
 ##
 ## Le coordinate sono quelle del villaggio: centro della piazza grande nell'origine, terra a y = 0, porta grande verso +z. Ogni pezzo guarda verso +z e chi lo chiama lo gira.
 ## Dove si può camminare lo decide il server: niente di nuovo sotto i due metri e mezzo fuori dagli ostacoli che ci sono già.
@@ -108,93 +108,8 @@ func _angolo_mura(a: float) -> float:
 	return meglio
 
 
-# ------------------------------------------------------------------ gli attrezzi di chi ha forme sue
-## Una forma scolpita (`Scolpiti`) nell'origine di un nodo nuovo. Se nel file c'è anche la sua copia leggera (`nome_l`: la fa tools/effetti/borgo.py), da `cambio` metri in là si vede quella, e
-## da vicino è lei che fa ombra al posto della vera: i cinquantamila triangoli di una casa li paga solo chi le sta davanti. `presto`: quanto presto passa ai livelli di dettaglio di Godot;
-## `vista`: oltre, non si disegna (0 = sempre).
-func forma(nome: String, presto := 0.7, vista := 0.0, cambio := 26.0) -> Node3D:
-	var g := Node3D.new()
-	var vera := Scolpiti.crea(nome, g, Vector3.ZERO, 0.0, 1.0, {}, vista)
-	vera.lod_bias = presto
-	if Scolpiti.forma(nome + "_l") == null:
-		return g
-	vera.visibility_range_end = cambio + 0.5
-	vera.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var lontana := Scolpiti.crea(nome + "_l", g, Vector3.ZERO, 0.0, 1.0, {}, vista)
-	lontana.visibility_range_begin = cambio
-	lontana.lod_bias = 1.0
-	var ombra := Scolpiti.crea(nome + "_l", g, Vector3.ZERO, 0.0, 1.0, {}, cambio + 0.5)
-	ombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	return g
-
-
-## La stessa forma scolpita tante volte con un disegno solo (MultiMesh): i lumi dei fili, i ciuffi di foglie di un albero. `dati`: quattro numeri per copia, per lo shader (INSTANCE_CUSTOM: x la luce
-## dei lumi in più, y a che altezza sta il filo a cui è appesa, per chi `dondola`, z quanto sta all'aperto, w la tinta). Con `cambio` > 0 fa come `forma`: da quei metri in là, contati dal mezzo
-## di tutto lo sciame, si vede la copia leggera, e da vicino è lei a fare ombra; con zero ce n'è una sola, senza ombra, e il dettaglio lo sceglie Godot dalla copia più vicina.
-func sciame(nome: String, dove: Array[Transform3D], dati: PackedColorArray, cambio := 0.0, vista := 0.0) -> Node3D:
-	var g := Node3D.new()
-	var pieno := PackedFloat32Array()
-	for i in range(dove.size()):
-		var b := dove[i].basis
-		var o := dove[i].origin
-		pieno.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, dati[i].r, dati[i].g, dati[i].b, dati[i].a])
-	for quale in (["vera", "lontana", "ombra"] if cambio > 0.0 else ["vera"]):
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = Scolpiti.forma(nome if quale == "vera" else nome + "_l")
-		mm.instance_count = dove.size()
-		mm.buffer = pieno
-		var m := MultiMeshInstance3D.new()
-		m.name = quale
-		m.multimesh = mm
-		m.material_override = Scolpiti.materia(nome)
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.visibility_range_end = vista
-		if quale == "vera":
-			m.lod_bias = 2.0                                   # sono cose piccole e tonde: che restino tali finché si vedono
-			if cambio > 0.0:
-				m.visibility_range_end = cambio + 0.5
-		elif quale == "lontana":
-			m.visibility_range_begin = cambio
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		elif quale == "ombra":
-			m.visibility_range_end = cambio + 0.5
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		g.add_child(m)
-	return g
-
-
-## Quel che si posa sul lastricato (`strato` in tools/effetti/borgo.py): muschio, cenere, il cammino consumato. Un velo solo per tutto il villaggio, che il terreno comune non lo tocca.
-func velo(nome: String) -> void:
-	if Scolpiti.forma(nome) == null:
-		return
-	var s := Scolpiti.crea(nome, null, Vector3.ZERO, 0.0, 3.0, {}, 0.0)          # tre: SCALA_STRATO in borgo.py
-	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	s.material_override.render_priority = -50              # prima di ogni altra cosa trasparente: è terra
-	_metti(s, Vector3(0, 0.002, 0))
-
-
-## Un parametro d'istanza dello shader per una forma e le sue copie (`tinta`…).
-func tingi(g: Node3D, parametro: StringName, valore: Variant) -> void:
-	for s in g.get_children():
-		if s is Scolpiti:
-			(s as Scolpiti).set_instance_shader_parameter(parametro, valore)
-
-
-## Quello che sta steso per terra non fa ombra.
-func senza_ombra(g: Node3D) -> Node3D:
-	for s in g.get_children():
-		if s is Scolpiti:
-			if (s as Scolpiti).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
-				s.free()
-			else:
-				(s as Scolpiti).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return g
-
-
 # ------------------------------------------------------------------ i pezzi: ognuno si può riscrivere
-## Prima di cominciare: chi ha forme sue le legge qui (`Scolpiti.unisci`).
+## Prima di cominciare: chi ha forme sue le legge qui.
 func prepara() -> void:
 	pass
 

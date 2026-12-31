@@ -12,7 +12,7 @@ import numpy as np
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 import borgo  # noqa: E402
-from borgo import (ARGILLA, CARBONE, FERRO, FOGLIA, LACCA, LEGNO, LUCE, ORO, PAGLIA, PIETRA, STOFFA, TAVOLA, Mucchio, Pezzo, al_vento, annota, asse, corda, griglia, penna, pietra, principale, ruota, scolpito, segui, telo,  # noqa: E402
+from borgo import (ARGILLA, CARBONE, FERRO, FOGLIA, LACCA, LEGNO, LUCE, ORO, PAGLIA, PIETRA, STOFFA, TAVOLA, Mucchio, Pezzo, al_vento, annota, asse, corda, griglia, lume_carta, penna, pietra, principale, ruota, scolpito, segui, telo,  # noqa: E402
                    tornito, tronco, unisci, verso)
 from fantoccio import anello as anello_, fili  # noqa: E402
 from scolpisci import V, ellissoide, fondi  # noqa: E402
@@ -107,7 +107,6 @@ def ramo():
 
 def lanterna():
     """Quella appesa al ramo e alla poppa della barca: un pezzo a sé, che dondola dal suo gancio (l'origine)."""
-    from villaggio_fenice import lume_carta
     M = Mucchio(); M += corda([(0, 0, 0), (0, -0.20, 0)], 0.007, 1, 5, 0.1); M += unisci(lume_carta(0.150, 4)).posa((0, -0.43, 0)); return M.finisci(0.03, togli=False, parla="lanterna", lungo=1.5)
 
 
