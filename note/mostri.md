@@ -402,6 +402,11 @@ si era fermato col limite della settimana: il lavoro è stato ripreso dalla sua 
   pieno (il 31 l'ho scurito, non basta); `Capi.APPESI` è vuoto (campanelli e tavolette votive non sono ancora appesi).
 - Come sono montati: `Mostri.gigante` (`mostri.gd`): ossa e gesti di una creatura importata (`gesti`: golem, tigre), pelle a gusci come i guerrieri vuoti (`rompe`), quello che nel file
   sta fuori dallo scheletro lo appende `capi.gd` (`Mostri._gusci`). Scultori: `tools/effetti/giganti*.py`, `gigante_colosso.py`, `gigante_dormiente.py`, `gigante_madre.py`.
+- **I pesi presi in prestito** (31 dicembre): la Madre prende i pesi delle ossa dalla pelle della tigre, che elenca le ossa in un altro ordine da quello dello scheletro. Scambiati, quasi tutto il
+  tronco seguiva l'osso sbagliato: ferma non si vede, in cammino il petto se ne andava con una zampa. Si passa sempre dal **nome** dell'osso, mai dal numero della colonna.
+- **Il passo si rifà sui piedi veri**: con quello della tigre le sue dita, più lunghe, a ogni falcata aravano la terra (5 cm nella scultura, 14 nel gioco). `PASSI` in `gigante_madre.py` lo
+  ricalcola sulla sua pelle con `tools/gesti/andature.py`; `fitto` è quante pose per quadro (fra una posa e l'altra il piede toccava), e il file si importa a 90 pose al secondo
+  (`animation/fps` in `creatura_madre.glb.import`), sennò Godot ne butta due su tre. Si rifà tutto in 12 secondi: `python3 tools/effetti/giganti.py madre`, poi `importa.sh` e `bestie.sh madre_canne`.
 - **Non fatti**: Lian (la Dama della Luna Sommersa) e il Guardiano delle Porte. **Non visti**: il Dormiente e la Madre mentre muoiono; i tre con molti giocatori attorno.
 
 ## Gli obelischi (Blocco 38)

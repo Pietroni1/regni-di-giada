@@ -223,8 +223,9 @@ func _uccisi(chi: Array) -> void:
 
 ## I fuochi di una volpe sono spenti (`vivo` in bestia.gdshaderinc).
 func _spenta(c: Personaggio) -> bool:
+	var nome := String(c.get_meta("fuoco")) if c.get_meta("fuoco") is String else "vivo"          # (come Bestia._vivi: la Madre delle Canne ha un parametro suo)
 	return c.scheletro.get_children().all(func(n: Node) -> bool:
-		var vivo: Variant = (n as MeshInstance3D).get_instance_shader_parameter("vivo") if n is MeshInstance3D else 0.0
+		var vivo: Variant = (n as MeshInstance3D).get_instance_shader_parameter(nome) if n is MeshInstance3D else 0.0
 		return vivo != null and float(vivo) < 0.001)
 
 

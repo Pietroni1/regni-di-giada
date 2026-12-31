@@ -362,20 +362,22 @@ def _coda(f):
 
 
 def _artigli(f):
+    """Corti e quasi in piano: il passo è quello di una tigre, e con le punte in giù a ogni falcata arava la terra."""
     for s, L in ((1, 'L'), (-1, 'R')):
         for q, osso in ((DAVANTI, 'paw_f'), (DIETRO, 'paw_b')):
             for x, z, _ in q['dita']:
-                k = q['k']; t = V(q['c'][0] + x * k * 1.08, 0.030 * k, q['c'][2] + (z + 0.014) * k) * V(s, 1, 1); d = unito(V(x * s * 0.9, -0.20, 1.0)[None])[0]; p = np.array([t, t + d * 0.040 * k + V(0, 0.004, 0), t + d * 0.084 * k + V(0, -0.012, 0)]); canna(f, p, np.array([0.0165, 0.0155, 0.0120]) * k, (0, 1, 0), TAGLIO, 0, lati=5, passo=0.06, gruppo=osso + L, capi=(None, -1.9), cavo=0.60)
+                k = q['k']; t = V(q['c'][0] + x * k * 1.08, 0.030 * k, q['c'][2] + (z + 0.014) * k) * V(s, 1, 1); d = unito(V(x * s * 0.9, -0.08, 1.0)[None])[0]; p = np.array([t, t + d * 0.036 * k + V(0, 0.006, 0), t + d * 0.072 * k + V(0, -0.003, 0)]); canna(f, p, np.array([0.0165, 0.0155, 0.0120]) * k, (0, 1, 0), TAGLIO, 0, lati=5, passo=0.06, gruppo=osso + L, capi=(None, -1.9), cavo=0.60)
 
 
 # ------------------------------------------------------------------ i pesi delle ossa: quelli della pelle vera della tigre, presi dal punto più vicino
 @functools.lru_cache(None)
 def _pelle():
+    """I punti della pelle della tigre, i loro pesi, e di che osso è ogni colonna: la pelle elenca le ossa in un ordine suo, che non è quello dello scheletro (scambiati, il petto andava dietro alla zampa di dietro)."""
     g = tigre().glb; n = [n for n in g.j['nodes'] if n.get('name') == 'tigre' and 'mesh' in n][0]; a = g.j['meshes'][n['mesh']]['primitives'][0]['attributes']; P, J, W = (g.accessor(a[k]).astype(float) for k in ('POSITION', 'JOINTS_0', 'WEIGHTS_0'))
     X = np.zeros((len(P), 20)); np.put_along_axis(X, J.astype(int), 0, 1)
     for k in range(4):
         np.add.at(X, (np.arange(len(P)), J[:, k].astype(int)), W[:, k])
-    return P, X / X.sum(1, keepdims=True)
+    return P, X / X.sum(1, keepdims=True), [g.j['nodes'][k]['name'] for k in g.j['skins'][n['skin']]['joints']]
 
 
 OSSA_DI = {'tronco': ('hips', 'spine', 'chest', 'neck'), 'coda': ('hips', 'tail1', 'tail2')}
@@ -389,12 +391,13 @@ def pesi(gruppo, ossa, P, veri):
     schiena e la cima su un osso suo, che il vento e i balzi fanno dondolare (capi.gd, Canneto): le canne si piegano, non si inclinano."""
     if gruppo == 'canneto':
         J, W = pesi('tronco', ossa, P, veri); cima = 0.92 * liscio(0.03, 0.80, np.linalg.norm(veri - P, axis=1)); J[:, 3] = ossa.nomi.index('fuso_canneto'); W[:, 3] = 0; W = W / W.sum(1, keepdims=True) * (1 - cima[:, None]); W[:, 3] = cima; return J, W
-    Q, X = _pelle(); i = [ossa.nomi.index(o) for o in OSSA_DI[gruppo]]; sue = X[:, i]; somma = sue.sum(1); solo = somma > (0.6 if gruppo in ('tronco', 'coda', 'cavo') else 0.35)
+    Q, X, sua = _pelle(); i = [sua.index(o) for o in OSSA_DI[gruppo]]; vere = [ossa.nomi.index(o) for o in OSSA_DI[gruppo]]; sue = X[:, i]; somma = sue.sum(1); solo = somma > (0.6 if gruppo in ('tronco', 'coda', 'cavo') else 0.35)
     if gruppo.startswith(('spalla', 'coscia')):                                         # il ventaglio va con la zampa, non col torace su cui poggia
         solo &= X[:, i[1:]].sum(1) > 0.35
-    x = presta(P, Q[solo], sue[solo] / somma[solo][:, None], 8); x = np.pad(x, ((0, 0), (0, max(0, 4 - x.shape[1])))); o = np.argsort(-x, 1)[:, :4]; w = np.take_along_axis(x, o, 1); w = w / w.sum(1, keepdims=True); return np.array(i + [0] * 4)[o], w
+    x = presta(P, Q[solo], sue[solo] / somma[solo][:, None], 8); x = np.pad(x, ((0, 0), (0, max(0, 4 - x.shape[1])))); o = np.argsort(-x, 1)[:, :4]; w = np.take_along_axis(x, o, 1); w = w / w.sum(1, keepdims=True); return np.array(vere + [0] * 4)[o], w
 
 
+PASSI = {'passo': ('tigre:passo', {'fitto': 2}), 'corsa': ('tigre:corsa', {'fitto': 3})}                  # rifatti sulle sue zampe, con più pose: le dita lunghe fra un quadro e l'altro toccavano
 OSSA = {'fuso_canneto': ('spine', (0.0, 0.980, 0.0)), 'fuso_cuccioli': ('chest', tuple(NIDO))}
 #        nome: (gruppo dei pesi, formula, ossa delle figure, scatola, passo, triangoli)
 PEZZI = {

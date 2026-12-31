@@ -341,6 +341,27 @@ def scrivi(dove, ossa, corpo, sciolti):
 
 
 # ------------------------------------------------------------------ l'anteprima
+def passi(dove, m):
+    """Passo e corsa rifatti sulla pelle del gigante (tools/gesti/andature.py). Le ossa sono di una bestia coi piedi più piccoli: col passo suo, a ogni falcata le dita nuove aravano la terra."""
+    import andature, bestie
+    class Corpo(bestie.Quadrupede):
+        def tronco(self, c):                                       # le ossa in più (le canne, i cuccioli) vanno col loro padre: le muove il client
+            D, Q = super().tronco(c); sk = self.sk
+            for nome in m.OSSA:
+                k = sk.indice[nome]; p = sk.padri[k]; su = sk.nomi[p]; D[nome] = D[su]; Q[nome] = Q[su] + np.einsum('fab,b->fa', D[su], self.P[k] - self.P[p])
+            return D, Q
+    g = Glb(dove); sk = g.scheletro('scheletro'); corpo = Corpo(sk, 'fermo', bestie.SCARTO)
+    for nome, (di, altro) in m.PASSI.items():
+        a = {**andature.ANDATURE[di], **altro}; tempi, pose, _ = andature.ciclo(corpo, a, bestie.ZAMPE); g.metti(nome, sk, tempi, *pose); an = g.animazione(nome); tieni = []
+        for c in an['channels']:                                   # come in `scrivi`: niente scale, niente spostamenti di chi sta dov'è a riposo, niente ossa in più
+            k = sk.nodi.index(c['target']['node']); via = c['target']['path']
+            if via != 'scale' and sk.nomi[k] not in m.OSSA and not (via == 'translation' and np.abs(pose[0][:, k] - sk.t0[k]).max() < 5e-5):
+                tieni.append(c)
+        an['samplers'] = [an['samplers'][c['sampler']] for c in tieni]; an['channels'] = [{**c, 'sampler': i} for i, c in enumerate(tieni)]
+        e = andature.esamina(corpo, tempi, pose, a['va'], bestie.ZAMPE); print('  %-6s %d pose in %.2f s: affonda al più di %.1f cm, striscia al più di %.1f' % (nome, len(tempi), tempi[-1], 100 * max(x[0] for x in e.values()), 100 * max(x[1] for x in e.values())))
+    g.scrivi(dove)
+
+
 def foto(dove, m, corpo, viste, lato, largo, centro):
     P, N, C, U, T = corpo[:5]; t = np.array(m.TINTE); mat = np.round(U[:, 0]).astype(int); base = t[np.minimum(mat, len(t) - 2)]
     if hasattr(m, 'tinta'):
@@ -395,7 +416,10 @@ def main():
     if not a.pezzi and (a.scrivi or not a.svelto):
         if hasattr(m, 'scrivi_dati'):
             m.scrivi_dati()
-        dove = os.path.join(RADICE, m.FILE + '.glb'); scrivi(dove, ossa, corpo, {k: z[:5] for k, z in sciolti.items()}); print('scritto', os.path.normpath(dove), '%.2f MB' % (os.path.getsize(dove) / 1e6))
+        dove = os.path.join(RADICE, m.FILE + '.glb'); scrivi(dove, ossa, corpo, {k: z[:5] for k, z in sciolti.items()})
+        if hasattr(m, 'PASSI'):
+            passi(dove, m)
+        print('scritto', os.path.normpath(dove), '%.2f MB' % (os.path.getsize(dove) / 1e6))
 
 
 if __name__ == '__main__':

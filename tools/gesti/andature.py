@@ -158,7 +158,7 @@ def ciclo(corpo, a, zampe):
 
 def _ciclo(corpo, a, zampe, piante, cala):
     giri = a.get('giri', 4)                                                # (con gli artigli lunghi le dita ruotano molto: l'altezza giusta si trova più piano)
-    N, H = a['quadri'], corpo.H; dura = N / FPS; fasi = np.linspace(0, 1, N + 1); tempi = fasi * dura
+    N, H = a['quadri'], corpo.H; dura = N / FPS; n = N * a.get('fitto', 1); fasi = np.linspace(0, 1, n + 1); tempi = fasi * dura      # (`fitto`: quante pose per quadro)
     a = {**a, **{k: (onda_piu(a.get(k, 0.0), v)) for k, v in cala.items()}}; c = comandi_di(corpo, a, fasi); vie = {}
     for z in zampe:
         d = {**a['davanti' if z[0] == 'a' else 'dietro'], **a.get('di_' + z, {})}; tocca, resta = a[z]
@@ -169,10 +169,10 @@ def _ciclo(corpo, a, zampe, piante, cala):
             sale, scorre = a.get('scapola', (0, 0)); r = resta / N; mezza = a['va'] * dura * r / 2
             su = anello([(0, -.35), (r * .65, 1), (r + (1 - r) * .45, -1)], s)
             c[z + '_o'] = np.stack([su * sale, np.clip((zz - d['centro'] * H) / max(mezza, .05), -1.15, 1.15) * scorre], 1)
-    D, Q = corpo.tronco(c); correggi = {z: np.zeros(N + 1) for z in zampe}
+    D, Q = corpo.tronco(c); correggi = {z: np.zeros(n + 1) for z in zampe}
     for g in range(giri):
         for z, (T, tal, col, giu, s, y) in vie.items():
-            padre = zampe[z][3]; T = T + np.stack([np.zeros(N + 1), correggi[z], np.zeros(N + 1)], 1)
+            padre = zampe[z][3]; T = T + np.stack([np.zeros(n + 1), correggi[z], np.zeros(n + 1)], 1)
             M = np.eye(3) * (1 - col)[:, None, None] + D[padre] * col[:, None, None]
             mano = np.linalg.solve(M, (T - (Q[padre] - np.einsum('fab,b->fa', D[padre], corpo.P[corpo.i[padre]])) * col[:, None])[..., None])[..., 0]
             c[z] = (mano - corpo.dita[z]) / H; c[z + '_f'] = tal[:, None]; c[z + '_s'] = col[:, None]
