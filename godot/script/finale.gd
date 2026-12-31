@@ -11,7 +11,7 @@ const ROSSO := Color(0.86, 0.06, 0.04)
 const CARTA := Color(0.80, 0.70, 0.52)
 const ISOLA := 2.7                       # il pezzo di foglio che resta sotto i piedi di chi ha detto di no
 ## Dove si leggono i «No», uno dopo l'altro: ognuno lontano da quello di prima, e mai sulla faccia del gigante.
-const POSTI := [Vector2(0.20, 0.27), Vector2(0.77, 0.25), Vector2(0.27, 0.62), Vector2(0.83, 0.55), Vector2(0.12, 0.45), Vector2(0.67, 0.42), Vector2(0.33, 0.44), Vector2(0.74, 0.70), Vector2(0.15, 0.76), Vector2(0.88, 0.38), Vector2(0.30, 0.78), Vector2(0.64, 0.20)]
+const POSTI := [Vector2(0.20, 0.27), Vector2(0.77, 0.25), Vector2(0.27, 0.62), Vector2(0.83, 0.55), Vector2(0.12, 0.45), Vector2(0.67, 0.42), Vector2(0.37, 0.30), Vector2(0.74, 0.70), Vector2(0.15, 0.76), Vector2(0.88, 0.38), Vector2(0.30, 0.78), Vector2(0.64, 0.20)]
 
 var scontro: IncursioneTegata
 var gioco
@@ -233,20 +233,26 @@ func risposta(m: Dictionary) -> void:
 		Suoni.suona("tegata_colpo", -7.0, 1.2)
 
 
+## I riquadri del gioco non si vedono: nessun tasto deve aprire qualcosa alle spalle della scena. Restano Invio (scrivere la risposta) ed Esc (saltare).
 func _input(ev: InputEvent) -> void:
-	if not (ev is InputEventKey) or not ev.pressed:
+	if not (ev is InputEventKey) or gioco == null or gioco.hud.visible:
 		return
 	var tasto := (ev as InputEventKey).keycode
-	if tasto == KEY_ESCAPE and _in_scena:
-		_salta = true
-		get_viewport().set_input_as_handled()
-	elif _campo != null and tasto == KEY_ESCAPE and _campo.visible:
-		_campo.visible = false
-		get_viewport().set_input_as_handled()
-	elif _campo != null and tasto in [KEY_ENTER, KEY_KP_ENTER] and not _campo.visible and not _mandata and not _in_scena:
-		_campo.visible = true
-		_campo.grab_focus()
-		get_viewport().set_input_as_handled()
+	var scrive := _campo != null and _campo.visible
+	if scrive and tasto != KEY_ESCAPE:
+		return                                                    # le lettere vanno nel campo
+	if ev.pressed and not ev.is_echo():
+		if _torna != null and tasto in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
+			_torna.pressed.emit()
+		elif tasto == KEY_ESCAPE:
+			if scrive:
+				_campo.visible = false
+			elif _in_scena:
+				_salta = true
+		elif tasto in [KEY_ENTER, KEY_KP_ENTER] and _campo != null and not _mandata and not _in_scena:
+			_campo.visible = true
+			_campo.grab_focus()
+	get_viewport().set_input_as_handled()
 
 
 # ------------------------------------------------------------------ dopo la risposta
@@ -333,7 +339,7 @@ func _scena_no() -> void:
 	for b: Array in testi.no.prima:
 		await _parla(b[0], b[1], float(b[2]))
 	Suoni.suona("tegata_fuoco", -2.0)
-	_inquadra(_dietro(11.0, 6.0), Vector3(scontro.position.x, 7.0, scontro.position.z + 18.0), 0.25)
+	_inquadra(_dietro(12.0, 8.6), Vector3(scontro.position.x, 5.0, scontro.position.z + 18.0), 0.25)
 	var quanti: int = (testi.no.coro as Array).size()
 	for i in range(quanti):
 		if _salta or not is_inside_tree():

@@ -88,3 +88,7 @@ scheda. Il gioco va avviato con `--disable-vsync`, sennò si misura lo schermo.
 - **La prima Suprema fa uno scatto** (un fotogramma da 81 ms, una misura sola): da capire se è la prima volta che la scheda vede quegli effetti.
 - È una scheda forte: per quella «media di qualche anno fa» il conto resta da fare, su un computer così.
 - Una cartella di prova col percorso lungo (oltre 260 caratteri con la memoria degli shader) riempie il registro di `err != OK`: è Windows, non il gioco.
+
+## Il finale (31 dicembre)
+La domanda di Tegata, con quattro colossi insieme (lui, Omote e Nanashi contro la luna, Kotoba alle spalle), l'arena col foglio, 330 mani e le pile: **177 disegni, 398 mila triangoli** a fotogramma (`stat` nel copione, 1280×720). Merito delle versioni leggere
+che Godot fa da sé e di `lod_bias` a 0,7 sugli altri tre. Le cose nel prato dopo il «No» (`relitti.gd`) ci sono solo a meno di 95 metri dal villaggio e non si disegnano oltre i 210. Su una scheda vera non l'ha ancora misurato nessuno.

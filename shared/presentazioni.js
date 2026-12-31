@@ -156,5 +156,9 @@ export const PRESENTAZIONI = {
     "Litania degli officianti ciechi: «Lo abbiamo dato al lago, perché almeno l'acqua non mente.»",
 
     'Una Prova finita in fretta alza il Sigillo anche di tre gradi. Ogni caduta costa cinque secondi, scuse escluse.',
+
+    'Se senti suonare le campane, qualcuno ha finito la storia e le suona per chi comincia: per mezz\'ora impari più in fretta.',
+    'Dal livello 60 la Viandante Lu ha un Registro. Gli Esattori si affrontano firmandolo; chi cade lascia un pegno, e un compagno lo riscatta.',
+    "Eremita Shou: «Sui passi si può tornare. Sulle parole no.»",
   ],
 };

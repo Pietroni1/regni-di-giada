@@ -370,6 +370,8 @@ func _scrivi_foglio(dt: float) -> void:
 
 # ------------------------------------------------------------------ sopra la scena
 func _disegna() -> void:
+	if finale != null:                                          # da qui in poi parla solo la scena (finale.gd)
+		return
 	super()
 	if _voce.is_empty():
 		return
