@@ -5,6 +5,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocketServer } from 'ws';
+import { filoStretto } from './filo.js';
 import { DB } from './db.js';
 import { World, newCharacter, makeEquip } from './world.js';
 import { mettiPersonaggiPronti } from './provatutto.js';
@@ -171,6 +172,7 @@ const diCasa = (ip) => process.env.LIMITI_ANCHE_QUI !== '1' && daQui(ip);
 // Perciò un nome così si registra solo da questo stesso computer, a meno di `gmDaFuori: true` in config.json.
 const nomiGM = () => [...cfg.gmAccounts, ...String(process.env.GM_EXTRA || '').split(',')].map(x => String(x).trim().toLowerCase()).filter(Boolean).concat(GM_PROVE);
 const CODA_MASSIMA = 2e6, ATTESA_ACCESSO_MS = Number(process.env.ATTESA_ACCESSO_MS) || 120000;
+const STRINGE = !process.env.SIM_PASSO && process.env.FILO !== 'largo';          // con l'orologio a passo (foto e filmati) i messaggi devono essere già partiti quando il giro finisce; FILO=largo: testo per tutti
 const VELENO = /"(?:toString|valueOf|__proto__)"\s*:/;
 // Un errore in un messaggio si scrive per intero la prima volta; poi una riga sola, e non più di una ogni due secondi per tipo: un client rotto ne manda cinquanta al secondo.
 const visti = new Map();
@@ -216,14 +218,22 @@ wss.on('connection', (ws, req) => {
   const sess = {
     ws, user: null, gm: false, player: null, tokens: 60, last: Date.now(), sbagli: 0,
     // chi manda ma non legge (o ha il filo intasato) non accumula all'infinito: oltre due milioni di byte in coda lo si saluta
-    send(obj) { if (ws.readyState !== 1) return; if (ws.bufferedAmount > CODA_MASSIMA) return ws.terminate(); ws.send(JSON.stringify(obj)); },
+    send(obj) {
+      if (ws.readyState !== 1) return;
+      if (ws.bufferedAmount > CODA_MASSIMA) return ws.terminate();
+      if (sess.stretto && sess.user && !sess.filo) sess.filo = filoStretto(ws);          // si comincia dopo l'accesso: chi apre il filo e basta non costa memoria
+      const testo = JSON.stringify(obj);
+      if (sess.filo) sess.filo.manda(testo); else ws.send(testo);
+    },
+    // chiude dicendo perché: prima esce quello che è ancora in macchina
+    chiudi(codice, m) { if (sess.filo) sess.filo.poi(() => ws.close(codice, m)); else ws.close(codice, m); },
   };
   // `ws` emette `error` quando rifiuta un pezzo (più grande di maxPayload, non mascherato, non UTF-8…) e poi chiude da sé: senza nessuno in ascolto Node chiudeva
   // tutto il server. Bastava un messaggio da 9 kB, anche da chi non era entrato (31 dicembre).
   ws.on('error', () => {});
   // chi apre il filo e non entra occupa un posto per niente: dopo due minuti lo si chiude (la schermata d'ingresso si collega solo quando si preme «Entra»)
   const scade = setTimeout(() => { if (!sess.user) ws.close(4002, 'Nessun accesso: collegamento chiuso.'); }, ATTESA_ACCESSO_MS);
-  ws.on('close', () => clearTimeout(scade));
+  ws.on('close', () => { clearTimeout(scade); if (sess.filo) sess.filo.chiudi(); });
 
   const reply = (obj) => sess.send(obj);
   const sendChars = () => reply({ t: 'chars', list: db.charsOf(sess.user).map(charSummary), max: MAX_PERSONAGGI });
@@ -246,7 +256,7 @@ wss.on('connection', (ws, req) => {
     if (!msg || typeof msg.t !== 'string') return;
     // un campo che finge di essere un valore (un oggetto con un suo `toString` o `valueOf`) fa lanciare chiunque lo converta: nessun client vero ne manda
     if (VELENO.test(String(raw))) { if (!sess.player) reply({ t: 'auth_err', m: 'Richiesta non valida' }); return; }
-    if (msg.t === 'eco') return reply({ t: 'eco' });   // «ci sei?»: se nessuno risponde il client sa che il server non c'è più
+    if (msg.t === 'eco') { if (msg.z === 1 && STRINGE) sess.stretto = true; return reply({ t: 'eco' }); }   // «ci sei?»: se nessuno risponde il client sa che il server non c'è più. `z`: sa leggere il filo stretto
 
     if (sess.player && msg.t === 'scelta') {
       // «Cambia personaggio»: si esce dal mondo ma non dall'account
@@ -297,7 +307,7 @@ wss.on('connection', (ws, req) => {
         if (prev.player) { world.removePlayer(prev.player); prev.player = null; db.save(); }
         prev.user = null;
         const m = 'Il tuo account è stato aperto da un altro dispositivo.';
-        prev.send({ t: 'kicked', m }); prev.ws.close(4000, m);
+        prev.send({ t: 'kicked', m }); prev.chiudi(4000, m);
       }
       online.set(key, sess);
       sess.user = acc.user;

@@ -113,7 +113,27 @@ centinaia, mezzanotti e lunedì con la gente dentro, e il carico con 10, 20, 40 
 - **Carico** (una macchina a 4 processori, divisa con altro): 10 giocatori 11% di un processore, 20 il 20%, 40 il 36% senza un giro in ritardo; il limite è fra 60 e 80 sparsi, o 40 nella stessa
   mischia. L'82% del giro è `updateMob`, l'87% della banda è `v` (ognuno riceve dieci volte al secondo i mostri attorno, `VIEW = 105`). Il salvataggio è sincrono: 7 ms con 40 personaggi a borsa
   piena, 16 ms con 200.
-- **Prima del processore cede la banda in salita di chi ospita**: 25-40 kB/s per giocatore, cioè 2,2 Mbit/s per dieci e 4,2 per venti. Con una ADSL da 1 Mbit in salita si gioca in tre o quattro.
+- **Prima del processore cedeva la banda in salita di chi ospita**: 25-40 kB/s per giocatore, cioè 2,2 Mbit/s per dieci e 4,2 per venti. Risolto la stessa sera: «Il filo stretto», qui sotto.
 - **Lasciato com'è, da sapere**: mandando tanti piccoli `move` si corre dodici volte più veloci (`onMove` concede il margine a ogni messaggio e non nel tempo). Fra amici non è un guaio, e toccarlo
   senza provarlo col client vero rischia di far tornare indietro chi combatte scorrendo. Si chiude con un conto di metri nel tempo, da provare coi gesti veri.
 - Prova: le verifiche stanno in `tools/prove/tenuta.mjs` (40).
+
+## Il filo stretto (31 dicembre)
+Dieci volte al secondo il server ridice a ognuno chi ha attorno, dove, con quanta vita: quasi sempre le stesse cifre. Adesso tutto quello che va verso un giocatore passa in **un unico flusso zlib con la memoria di quello che è già passato**
+(`server/filo.js`), e se ne mandano solo le differenze. Venti bot, misurati insieme sulla stessa macchina:
+
+| | testo, com'era | filo stretto |
+|---|---|---|
+| verso ogni giocatore | 27,4 kB/s (il più carico 47,1) | **1,0 kB/s** (1,5) |
+| in tutto | 547 kB/s, cioè 4,4 Mbit/s | 20,5 kB/s, cioè 0,16 Mbit/s |
+| processore del server | 19,8% | 21,4% |
+| memoria del server | 173 MB | 178 MB |
+
+A questi vanno aggiunte le buste dei pacchi (una ventina al secondo, meno di 1 kB/s a testa). Comprimere ogni messaggio da solo rendeva tre volte invece di venticinque: è la memoria fra un giro e l'altro che conta.
+- **Come si parlano**: il client, appena aperto il collegamento, manda `{t:'eco', z:1}` («so leggere il filo stretto»). Fino all'accesso il server risponde in testo; dopo manda solo pacchi binari. Dentro c'è un messaggio JSON per riga (`JSON.stringify` non scrive mai un a capo);
+  quello che parte nello stesso giro va in un pacco solo. Verso il server resta tutto testo: sono pochi byte.
+- **Chi non lo chiede riceve testo**: i client di prima, i bot, le prove. `FILO=largo` nell'ambiente del server lo spegne per tutti (per leggere i messaggi con uno strumento di rete), e con l'orologio a passo (`SIM_PASSO`) è spento da sé: lì i
+  messaggi devono essere già partiti quando il giro finisce.
+- **Nel client** (`rete.gd`, `_srotola`): `StreamPeerGZIP` tenuto aperto per tutto il collegamento. Un pacco può finire a metà di una riga, e uno grosso (la borsa e il mondo attorno di chi entra) può non starci in una volta: sono i due casi scritti nel codice.
+- **Chiudere dicendo perché** si fa con `sess.chiudi(codice, frase)`, non con `ws.close`: prima deve uscire quello che è ancora in macchina.
+- Prova: `tools/prove/banda.sh` (server e client vero senza schermo, mezzo minuto) o solo `node tools/prove/banda.mjs`.

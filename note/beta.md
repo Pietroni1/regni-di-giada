@@ -27,7 +27,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 | Chi registrava per primo il nome di `gmAccounts` era Game Master | **chiuso** il 31: quel nome si registra solo dal computer del server (`gmDaFuori` per chi ospita lontano) |
 | Un solo messaggio più grande di 8 kB, o una richiesta web con un `%` sbagliato, facevano cadere il server a tutti | **chiuso** il 31 (`note/server.md`, «Il collaudo della tenuta») |
 | Tenuta con dieci, venti, quaranta giocatori; messaggi malfatti in ogni stato | **misurato** il 31: dieci giocatori usano l'11% di un processore; 307.000 messaggi rotti senza uno stato impossibile |
-| **La banda in salita di chi ospita**: 25-40 kB/s a giocatore (2,2 Mbit/s per dieci) | da sapere prima di invitare: con 1 Mbit in salita si gioca in tre o quattro. Si può dimezzare mandando meno spesso i mostri lontani (non fatto) |
+| La banda in salita di chi ospita: 25-40 kB/s a giocatore, con 1 Mbit si giocava in tre o quattro | **chiuso** il 31: 1 kB/s a giocatore, dieci stanno in un decimo di quella linea (`note/server.md`, «Il filo stretto»; `tools/prove/banda.sh`) |
 | La prima ora di chi non ha mai visto il gioco, da livello 1 | collaudo in corso |
 | Il finale della storia | **chiuso** il 31 (`note/finale.md`): provato coi bot e fotografato, da far giocare a persone vere |
 | L'eseguibile per gli amici (solo il gioco, che si collega al server di chi ospita) | **quando l'autore lo chiede**: `godot/LEGGIMI.md`, «Far giocare gli amici» |
@@ -58,6 +58,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 6. Su una scheda lenta: Impostazioni, qualità bassa; e F8 non serve toccarlo.
 
 ## Chiuso
+- 31 dicembre: la Rocca dei Bambù rifatta nello stile antico («non mi piace lo stile del villaggio»); Borgo e Approdo la seguono (`note/mondo.md`, «I villaggi a mattoni»).
 - 31 dicembre: i sei luoghi scolpiti (Tempio, Santuario, Torre, Giardino della Fonte, Passerella, Bivacco) uniti al ramo nello stile antico.
 - 31 dicembre: la Rocca dei Bambù e l'Approdo delle Nebbie scolpiti (erano «da finire»).
 - 31 dicembre: la tenuta del server (`tools/prove/tenuta.mjs`, 35 verifiche).
