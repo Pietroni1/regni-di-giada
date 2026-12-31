@@ -305,7 +305,7 @@ class Richiami:
 				e.corpo.rotation.z = 0.045 * sin(_t * 3.1 + i * 2.0) + 0.02 * sin(_t * 7.3 + i)
 			if _t >= float(c.quando):
 				c.quando = _t + float(D.ogni) / 1000.0 + randf_range(-0.3, 0.5)
-				voce(c.testa, c.m, c.suono, 4.0, c.tono, 3.0)
+				voce(c.testa, c.m, c.suono, float({"selva/finto_1": 9.0, "selva/finto_2": 6.5}.get(c.suono, 4.0)), c.tono, 3.0)          # quelle finte cominciano piano: pareggiate, sennò si capisce dal volume chi mente
 				c.detto = 0.0
 			c.detto = float(c.detto) + dt
 			(c.alone as OmniLight3D).light_energy = move_toward((c.alone as OmniLight3D).light_energy, 0.7 + 2.0 * exp(-float(c.detto) * 0.7), dt * 3.0)
@@ -660,6 +660,8 @@ class Eco:
 					(c.n as Node3D).rotation.y = atan2(dopo.x - p.x, dopo.z - p.z)
 
 	func mira(bene: bool) -> Vector3:
+		if _fine >= 0.0:                 # in fondo: dove si volta la tigre
+			return _dove_fine + _verso_fine * 13.0
 		if _prima < 0 or (_giri[_k] as Array).size() < int(D.canne):
 			return Vector3.INF
 		var i := _prima
