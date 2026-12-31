@@ -220,7 +220,7 @@ class Cosa:
 		gioco.hud.riga_chat("«%s»" % cosa, Color(0.90, 0.82, 0.66))
 
 	## Una voce che viene da un punto del mondo: si sente da lì, e si legge lì sopra. Se è fuori campo si legge sul bordo, dalla parte da cui viene: chi gioca senza audio deve poterla seguire.
-	func voce(dove: Vector3, cosa: String, suono := "", dB := 0.0, tono := 1.0, sec := 2.4, misura := 21) -> void:
+	func voce(dove: Vector3, cosa: String, suono := "", dB := 0.0, tono := 1.0, sec := 2.4, misura := 25) -> void:
 		_voci = _voci.filter(func(v: Array) -> bool: return Vector2(v[0].x - dove.x, v[0].z - dove.z).length() > 1.5)          # chi ricomincia a parlare si copre da sé
 		_voci.append([dove, cosa, sec, sec, misura])
 		if Incontri.traccia:
@@ -234,13 +234,14 @@ class Cosa:
 		var occhi := cam.global_transform.affine_inverse()
 		for v in _voci:
 			var dura := float(v[3]) - float(v[2])
-			var c := Color(1.0, 0.95, 0.82, clampf(minf(dura * 9.0, float(v[2]) * 2.2), 0.0, 1.0))
+			var c := Color(1.0, 0.95, 0.82, clampf(minf(dura * 9.0, float(v[2]) * 3.5), 0.0, 1.0))
 			var misura := int(v[4])
-			var righe := _spezza(String(v[1]), 40)
+			var righe := _spezza(String(v[1]), 34)
 			var q := occhi * (v[0] as Vector3)                       # davanti è -z
 			var p := cam.unproject_position(v[0]) if q.z < -0.2 else Vector2.INF
 			if p == Vector2.INF or p.x < 60.0 or p.x > schermo.x - 60.0 or p.y < 70.0 or p.y > schermo.y * 0.80:
-				var a := atan2(q.x, -q.z)                            # 0 davanti, ±PI alle spalle
+				var verso := (v[0] as Vector3) - gioco.me.global_position          # contando da chi gioca: una canna fra lui e la visuale gli sta alle spalle
+				var a := atan2(verso.dot(cam.global_basis.x), verso.dot(cam.global_basis.x.cross(Vector3.UP)) * -1.0)          # 0 davanti, ±PI dietro
 				p = mezzo + Vector2(sin(a) * schermo.x * 0.36, minf(-cos(a) * schermo.y * 0.27, schermo.y * 0.19))
 				if p.x > schermo.x * 0.62:                           # a destra, in alto, c'è l'elenco delle missioni
 					p.y = maxf(p.y, schermo.y * 0.47)
@@ -248,12 +249,12 @@ class Cosa:
 				var punta := p + fuori * 26.0 + Vector2(0, -7)
 				var lato := Vector2(-fuori.y, fuori.x) * 6.0
 				if absf(fuori.y) < 0.75:                             # accanto al testo, non sopra
-					punta = p + Vector2(signf(fuori.x) * (Pezzi.larga(righe[0], misura) * 0.5 + 16.0), -7.0)
+					punta = p + Vector2(signf(fuori.x) * (Pezzi.larga(righe[0], misura, Stile.titoli()) * 0.5 + 16.0), -7.0)
 					fuori = Vector2(signf(fuori.x), 0)
 					lato = Vector2(0, 6)
 				t.draw_colored_polygon(PackedVector2Array([punta + fuori * 9.0, punta + lato, punta - lato]), c)
 			for i in range(righe.size()):
-				Pezzi.scrivi(t, p + Vector2(0, -(misura + 4.0) * (righe.size() - 1 - i)), righe[i], misura, c, 0)
+				Pezzi.scrivi(t, p + Vector2(0, -(misura + 4.0) * (righe.size() - 1 - i)), righe[i], misura, c, 0, Stile.titoli(), 8)          # su una nebbia chiara deve reggere
 
 	## La scena si toglie: a missione fatta resta ancora un momento, per vedere come finisce.
 	func finita(aperta: bool) -> bool:
