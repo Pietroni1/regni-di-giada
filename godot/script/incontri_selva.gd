@@ -123,8 +123,10 @@ class Richiami:
 	var _sbagli := 0
 	var _giro := -1
 	var _chi := {}               # i → { e, m, f, quando, suono, tono }
+	var _attesi: Array = []      # chi deve ancora comparire: uno per fotogramma, che tutti insieme sono uno scatto (12 ms l'uno)
 	var _tornano: Array = []     # [entità, dove va, arrivata]
 	var _pile: Array = []        # [[le tre scimmie], da quanto]
+	var _gia := 0                # quanti erano già stati riportati
 	var _in_piu := -1.0          # la voce in più, quando ci sono tutti
 
 	func metti() -> void:
@@ -176,9 +178,7 @@ class Richiami:
 				_alta_a = 1.0
 				Suoni.qui("fuoco", _gancio.global_position, -2.0, 1.3, 2)
 				dico("Chi si è perso non sa come ti chiami.")
-				for g in range(_tornano.size() + 1, int(m.g) + 1):          # si riprende da metà: quelli già riportati sono lì
-					var q := _posto(g)
-					_tornano.append([_persona(String(D.veri[g - 1].chi), q, g), q, true])
+				_gia = int(m.g)                      # si riprende da metà: quelli già riportati sono lì
 			"chiamano":
 				vivo = true
 				_alta_a = 1.0
@@ -187,9 +187,7 @@ class Richiami:
 					return
 				_giro = int(m.g)
 				_leva()
-				for c: Dictionary in m.su:
-					if not c.has("via"):
-						_chiama(c)
+				_attesi = (m.su as Array).filter(func(c: Dictionary) -> bool: return not c.has("via"))
 			"finto":
 				_sbagli = int(m.n)
 				var c: Dictionary = _chi.get(int(m.i), {})
@@ -228,6 +226,7 @@ class Richiami:
 		return Vector3.INF
 
 	func _leva() -> void:
+		_attesi.clear()
 		for i in _chi:
 			(_chi[i].e as Entita).queue_free()
 		_chi.clear()
@@ -279,6 +278,11 @@ class Richiami:
 		e.queue_free()
 
 	func passa(dt: float) -> void:
+		if not _attesi.is_empty():
+			_chiama(_attesi.pop_front())
+		elif _tornano.size() < _gia:
+			var g := _tornano.size() + 1
+			_tornano.append([_persona(String(D.veri[g - 1].chi), _posto(g), g), _posto(g), true])
 		_alta = lerpf(_alta, _alta_a, 1.0 - exp(-dt * 1.7))
 		var guizzo := 1.0 + 0.10 * sin(_t * 9.0) + 0.06 * sin(_t * 23.0)
 		if _in_piu > 2.6 and _in_piu < 4.6:                # la voce in più: la fiamma si fa piccola
@@ -536,14 +540,19 @@ class Eco:
 		return Dati.suolo(c.x + sin(a) * float(D.raggio), c.z + cos(a) * float(D.raggio))
 
 	func metti() -> void:
-		_anello(clampi(int(inc._aperti.get(id, 0)), 0, 4))
+		_giri[clampi(int(inc._aperti.get(id, 0)), 0, 4)] = []
+
+	## Tutto il giro, subito: serve quando qualcuno parla e il giro non è ancora finito (se no ne nasce una per fotogramma, in `passa`).
+	func _anello(k: int) -> Array:
+		var l: Array = _giri.get_or_add(k, [])
+		while l.size() < int(D.canne):
+			_canna(k, l)
+		return l
 
 	## Una canna cava: grossa come una gamba, coi nodi, tagliata di sbieco in cima, e una bocca all'altezza di quella di una persona.
-	func _anello(k: int) -> void:
-		if _giri.has(k):
-			return
-		var l := []
-		for i in range(int(D.canne)):
+	func _canna(k: int, l: Array) -> void:
+		var i := l.size()
+		if i < int(D.canne):
 			var p := posto_canna(k, i)
 			var n := Node3D.new()
 			n.position = p
@@ -573,7 +582,6 @@ class Eco:
 			for q in range(3):          # foglie ai nodi
 				IncontriSelva.canne(n, Vector3(0.18 * sin(q * 2.1), 0.02, -0.25), q * 2.0 + i, 0.34 + 0.05 * q, "cespuglio")
 			l.append({"n": n, "bocca": bocca, "brace": brace, "rotta": false, "da": 99.0, "piega": 0.0, "piega_a": 0.0, "forma": mi})
-		_giri[k] = l
 
 	static var _pelle: StandardMaterial3D = null
 	static func _verde() -> StandardMaterial3D:
@@ -622,7 +630,7 @@ class Eco:
 				vivo = true
 				_k = int(m.n)
 				_prima = -1
-				_anello(_k)
+				_giri.get_or_add(_k, [])
 			"voce":
 				vivo = true
 				_k = int(m.n)
@@ -638,10 +646,9 @@ class Eco:
 				gioco.fx.fumo(p, Color(0.60, 0.72, 0.62), 5, 0.10, 1.1, 0.42, 0.5)
 				voce(p + Vector3(0, 0.75, 0), String(m.m), ("selva/voce_%d" if prima else "selva/eco_%d") % (_k + 1), 5.0 if prima else 1.0, 1.0 if prima else 1.0 - 0.05 * int(m.e), 2.4)
 			"spacca":
-				var c: Dictionary = _giri[int(m.n)][int(m.i)]
-				_rompi(c, true)
+				_rompi(_anello(int(m.n))[int(m.i)], true)
 			"giusta":
-				var c: Dictionary = _giri[int(m.n)][int(m.i)]
+				var c: Dictionary = _anello(int(m.n))[int(m.i)]
 				c.piega_a = 1.0
 				var p: Vector3 = (c.n as Node3D).global_position
 				gioco.fx.petali(p + Vector3(0, 2.0, 0), Color(0.62, 0.92, 0.46), 34, 0.9, 2.6, 0.12, Vector2(0.07, 0.20), true, Color(0.92, 1.0, 0.66))
@@ -653,7 +660,7 @@ class Eco:
 					(c.n as Node3D).rotation.y = atan2(dopo.x - p.x, dopo.z - p.z)
 
 	func mira(bene: bool) -> Vector3:
-		if _prima < 0:
+		if _prima < 0 or (_giri[_k] as Array).size() < int(D.canne):
 			return Vector3.INF
 		var i := _prima
 		if not bene:
@@ -690,13 +697,6 @@ class Eco:
 		_fine = 0.0
 		_dove_fine = posto_canna(_k, i)
 		_verso_fine = (_dove_fine - centro(_k)).normalized()
-		var lato := Vector3(_verso_fine.z, 0, -_verso_fine.x)
-		for q in range(9):
-			var p := _dove_fine + _verso_fine * (0.9 + q * 0.95) + lato * (0.27 * (1 if q % 2 == 0 else -1))
-			_impronte.append(_zampa(Dati.suolo(p.x, p.z), atan2(_verso_fine.x, _verso_fine.z)))
-		var t := _dove_fine + _verso_fine * 13.0
-		_tigre = figura("tigre_smeraldo", Dati.suolo(t.x, t.z), atan2(-_verso_fine.x, -_verso_fine.z))
-		_tigre.visible = false
 
 	## Un'impronta grande come un piatto: il cuscino e quattro dita, ancora calde.
 	func _zampa(dove: Vector3, giro: float) -> MeshInstance3D:
@@ -722,12 +722,13 @@ class Eco:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mi.material_override = m
 		mi.position = dove
-		mi.visible = false
 		add_child(mi)
 		return mi
 
 	func passa(dt: float) -> void:
 		for k in _giri:
+			if (_giri[k] as Array).size() < int(D.canne):
+				_canna(k, _giri[k])
 			for c in _giri[k]:
 				c.da += dt
 				var q := exp(-float(c.da) * 2.0)
@@ -743,12 +744,17 @@ class Eco:
 		var passa_da := func(t: float) -> bool: return prima < t and _fine >= t
 		if passa_da.call(0.9):
 			dico("Dentro non c'è nessuno.")
+		if _impronte.size() < 9 and _fine > 1.9 + _impronte.size() * 0.24:          # una dopo l'altra
+			var n := _impronte.size()
+			var lato := Vector3(_verso_fine.z, 0, -_verso_fine.x) * (0.27 if n % 2 == 0 else -0.27)
+			var p := _dove_fine + _verso_fine * (0.9 + n * 0.95) + lato
+			_impronte.append(_zampa(Dati.suolo(p.x, p.z), atan2(_verso_fine.x, _verso_fine.z)))
 		for q in range(_impronte.size()):
-			var mi := _impronte[q] as MeshInstance3D
-			var da := _fine - 1.9 - q * 0.24
-			if da > 0.0:
-				mi.visible = true
-				(mi.material_override as StandardMaterial3D).emission_energy_multiplier = 0.25 + 1.5 * exp(-da * 0.9)
+			((_impronte[q] as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = 0.25 + 1.5 * exp(-(_fine - 1.9 - q * 0.24) * 0.9)
+		if passa_da.call(1.2):
+			var t := _dove_fine + _verso_fine * 13.0
+			_tigre = figura("tigre_smeraldo", Dati.suolo(t.x, t.z), atan2(-_verso_fine.x, -_verso_fine.z))
+			_tigre.visible = false
 		if passa_da.call(4.0):
 			_tigre.visible = true
 			Suoni.qui("creature/tigre_avvisa_2", _tigre.global_position, 0.0, 0.72, 3)

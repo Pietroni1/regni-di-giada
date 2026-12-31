@@ -6,7 +6,7 @@ l'altra buchi di due o tre livelli. Gli incontri sono undici missioni messe in q
 | liv | missione | dove | che cosa si fa | che cosa succede se si fa male |
 |---|---|---|---|---|
 | 31 | Chi ti chiama per nome | Selva, fuori dal sentiero | si alza una lanterna nella nebbia, e si va da chi si è perso. **Chi sa il nome di chi gioca non si è perso**: è una scimmia. E le scimmie ripetono: una frase già sentita non è più di nessuno. In gruppo usano i nomi dei compagni, da soli quelli degli amici | sotto il mantello sono in tre, una sull'altra; e la nebbia si fa più fitta |
-| 32 | Il Quattro | Selva, la radura grande | quattro cappelli fra le canne. Tre contano, *Uno. Due. Tre.*, e **quello che tace è lui**: chi gli corre incontro prima che salti lo trova in ginocchio e scoperto. Se ne va a ogni quarto di vita | chi resta fermo se lo trova alle spalle (un terzo della vita); chi va da una canna che ha appena parlato la prende in faccia |
+| 32 | Il Quattro | Selva, la radura grande | quattro cappelli fra le canne. Tre contano, *Uno. Due. Tre.*, e **quello che tace è lui**: chi gli corre incontro prima che salti lo trova in ginocchio e scoperto. Se ne va a ogni quarto di vita | chi resta fermo se lo trova alle spalle (un quarto della vita); chi va da una canna che ha appena parlato la prende in faccia |
 | 34 | La prima voce | Selva, dal sentiero alla tana | cinque giri di canne cave. Una parla, le altre ripetono: **chi parla per primo è vivo**. Dal quarto giro ripetono tutta la frase, e sempre più in fretta | la canna si spacca, ed escono due spiriti |
 | 43 | Il fuoco nel cranio | Distesa, le ossa piccole | cinque ondate: metà viene addosso, metà va dritta a **soffiare sul fuoco** e non guarda nessuno finché non la si colpisce | il fuoco si spegne; le ondate passate restano passate |
 | 44 | Uno di troppo | Distesa, la duna lunga | sette soldati in fila, uno è vivo: **quando non lo si guarda si volta, ed esce dalla fila**: più a lungo gli si danno le spalle più è vicino | chi sbaglia sveglia quello e i due accanto, poi la fila si rimescola |
@@ -46,6 +46,7 @@ l'altra buchi di due o tre livelli. Gli incontri sono undici missioni messe in q
 - **Provarli**: `/incontro fuoco` (o `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. `/incontro quasi`, dopo averlo
   cominciato, porta all'ultimo passo: per vedere come finisce senza rifare la strada. `/incontro giusto` e `/incontro sbagliato` portano da quello da scegliere, o da un altro (Selva e fila; con un numero ci si ferma tanti metri prima).
   Nel pannello G, «Gli incontri».
+- **Niente in blocco**: una figura costa 10 millesimi, un giro di canne 12, e quattro figure nello stesso fotogramma erano uno scatto di 47. Ne nasce una per fotogramma, in `passa` (`_attesi`, `_canna`); quello che serve più tardi (le impronte, la tigre) si fa più tardi.
 - **Una voce nel mondo** è `voce(punto, testo, suono)` in `Cosa`: si sente da lì, si legge lì sopra, e **se è fuori campo si legge sul bordo dalla parte da cui viene** (davanti in alto, alle spalle in basso). Chi gioca senza audio deve poter fare tutto.
 
 ## Farne uno nuovo
