@@ -25,7 +25,9 @@ Quello che, lasciato com'è, rovina una serata di prova.
 | Comprare e vendere dai forestieri la cosa sbagliata (si andava per posizione nell'elenco) | **chiuso** il 31; da vedere nel gioco vero come compare «Il banco è cambiato» |
 | Eliminando un personaggio sparivano incassi, merce al banco e, se era l'ultimo, il forziere della casata | **chiuso** il 31: il server rifiuta finché non sono in salvo; da vedere nella schermata di scelta |
 | Chi registrava per primo il nome di `gmAccounts` era Game Master | **chiuso** il 31: quel nome si registra solo dal computer del server (`gmDaFuori` per chi ospita lontano) |
-| Tenuta con dieci, venti, quaranta giocatori; messaggi malfatti in ogni stato | collaudo in corso |
+| Un solo messaggio più grande di 8 kB, o una richiesta web con un `%` sbagliato, facevano cadere il server a tutti | **chiuso** il 31 (`note/server.md`, «Il collaudo della tenuta») |
+| Tenuta con dieci, venti, quaranta giocatori; messaggi malfatti in ogni stato | **misurato** il 31: dieci giocatori usano l'11% di un processore; 307.000 messaggi rotti senza uno stato impossibile |
+| **La banda in salita di chi ospita**: 25-40 kB/s a giocatore (2,2 Mbit/s per dieci) | da sapere prima di invitare: con 1 Mbit in salita si gioca in tre o quattro. Si può dimezzare mandando meno spesso i mostri lontani (non fatto) |
 | La prima ora di chi non ha mai visto il gioco, da livello 1 | collaudo in corso |
 | Il finale della storia | **chiuso** il 31 (`note/finale.md`): provato coi bot e fotografato, da far giocare a persone vere |
 | L'eseguibile per gli amici (solo il gioco, che si collega al server di chi ospita) | **quando l'autore lo chiede**: `godot/LEGGIMI.md`, «Far giocare gli amici» |
@@ -37,6 +39,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
   la Madre delle Canne ha il vuoto dentro troppo chiaro (`note/mostri.md`); Lian e il Guardiano delle Porte non sono cominciati.
 - **Rimasto nello stile di prima**: la scena dietro accesso, scelta e creazione; i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
 - **«Lambda capture … was freed»** nel registro del client quando si cambia classe in creazione e dopo un teletrasporto: un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
+- **Si corre dodici volte più veloci** mandando tanti piccoli passi (un client modificato): fra amici non è un guaio, e va chiuso provandolo col client vero (`note/server.md`).
 - **Versioni leggere delle figure lontane**; la **prima Suprema** costa un fotogramma lungo (81 ms misurati dall'autore).
 
 ## Decisioni che spettano all'autore

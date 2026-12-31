@@ -3,7 +3,7 @@
 //  · le notizie: se a uno non si riesce a mandarle, gli altri le ricevono lo stesso;
 //  · /segnala: la riga finisce in segnalazioni.log con chi, dove e quello che il gioco sa di sé; i GM in linea lo vedono; /segnalazioni solo per loro;
 //  · i salvataggi: una copia al giorno, tenute sette;
-//  · un server vero: l'impronta delle regole all'accesso (la stessa di gioco.json), cinque password sbagliate e si viene salutati, dodici sbagli al minuto da un
+//  · un server vero: un messaggio troppo grosso, un indirizzo web malfatto, nomi e campi velenosi, chi non entra; l'impronta delle regole all'accesso (la stessa di gioco.json), cinque password sbagliate e si viene salutati, dodici sbagli al minuto da un
 //    indirizzo e non si prova più, le registrazioni che si chiudono (ma chi tiene il server entra sempre), il diario su file, un errore sfuggito a tutti che non
 //    fa cadere nessuno e dieci di fila che fanno salvare e uscire;
 //  · l'account di chi tiene il server: un nome di gmAccounts si registra solo da questo stesso computer (da fuori: «riservato»), a meno di `gmDaFuori` in
@@ -11,6 +11,7 @@
 // La prima parte in un mondo nello stesso processo; la seconda accende da sé tre server con archivio e configurazione temporanei.
 // Uso: node tools/prove/tenuta.mjs [porta]   (predefinita 4186; usa anche le due dopo)
 import { spawn } from 'node:child_process';
+import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -143,7 +144,7 @@ const filo = (porta, indirizzo = '127.0.0.1') => new Promise((ok, no) => {
 const prova = async (porta, t, user, pass, indirizzo) => { const ws = await filo(porta, indirizzo); ws.dici({ t, user, pass }); const m = await ws.aspetta((x) => x.t === 'auth_ok' || x.t === 'auth_err'); return { ws, m }; };
 
 {
-  const srv = await accendi(PORTA, 'uno', {});
+  const srv = await accendi(PORTA, 'uno', {}, { ATTESA_ACCESSO_MS: '1500' });
   const gioco = JSON.parse(fs.readFileSync(path.join(RADICE, 'godot/dati/gioco.json'), 'utf8'));
   // l'account di chi tiene il server non esiste ancora: il primo che lo registra è Game Master (/tael, /item: tutta l'economia in mano sua)
   await attesa(300);
@@ -161,6 +162,26 @@ const prova = async (porta, t, user, pass, indirizzo) => { const ws = await filo
   verifica("all'accesso il server dice l'impronta delle sue regole", m && m.t === 'auth_ok' && m.imp === improntaRegole(), m && m.imp);
   verifica('i dati che il gioco si porta dietro hanno la stessa impronta (sennò: npm run godot:dati)', gioco.impronta === improntaRegole(), `${gioco.impronta} · ${improntaRegole()}`);
   ws.close();
+  // quello che faceva cadere il server a tutti con un colpo solo, anche da chi non era entrato (collaudo del 31 dicembre)
+  const vivo = async () => { const x = await prova(PORTA, 'login', 'capo', 'segreta'); x.ws.close(); return srv.codice === undefined && !!x.m && x.m.t === 'auth_ok'; };
+  ws = await filo(PORTA); ws.send('x'.repeat(9000)); const perGrosso = await Promise.race([ws.chiuso, attesa(3000).then(() => -1)]);
+  verifica('un messaggio più grande di 8 kB chiude quel collegamento, e il server resta in piedi', perGrosso !== -1 && await vivo(), `chiusura ${perGrosso}`);
+  const chiedi = (dove) => new Promise((ok) => { const r = http.request({ host: '127.0.0.1', port: PORTA, path: dove }, (res) => { res.resume(); ok(res.statusCode); }); r.on('error', () => ok(0)); r.end(); });
+  const stati = []; for (const dove of ['/%', '/%00', '/gioca/%00', '/shared/data.js%00.png', '/%c0%ae%c0%ae/data/db.json', '/../data/db.json', '/server/config.json']) stati.push(await chiedi(dove));
+  verifica('un indirizzo web malfatto risponde «richiesta non valida» o «non trovato», mai un file che non deve uscire, e il server resta in piedi', stati.every((x) => x === 400 || x === 404) && await vivo(), stati.join(' '));
+  ws = (await prova(PORTA, 'login', 'capo', 'segreta')).ws;
+  ws.dici({ t: 'create', name: 'constructor', cls: 'lama', kd: 'fenice', sex: 'm' }); const no1 = await ws.aspetta((x) => x.t === 'auth_err');
+  ws.posta.length = 0; ws.dici({ t: 'create', name: 'toString', cls: 'lama', kd: 'fenice', sex: 'm' }); const no2 = await ws.aspetta((x) => x.t === 'auth_err');
+  verifica('un personaggio non si può chiamare «constructor» o «toString» (nomi che ogni tabella ha già)', !!no1 && !!no2);
+  ws.dici({ t: 'create', name: 'Custode', cls: 'lama', kd: 'fenice', sex: 'm' }); const elenco = await ws.aspetta((x) => x.t === 'chars' && x.list.length === 1);
+  ws.dici({ t: 'play', id: elenco.list[0].id }); await ws.aspetta((x) => x.t === 'enter');
+  for (const veleno of [{ t: 'chat', m: { toString: 1 } }, { t: 'skill', s: { valueOf: 1 }, id: 1 }, { t: 'skill', s: ['folgorata'], id: 1 }, { t: 'move', x: { toString: null }, z: 1 }, { t: 'merc', a: 'prendi', i: { valueOf: 'x' } }]) ws.dici(veleno);
+  ws.posta.length = 0; ws.dici({ t: 'eco' }); const eco = await ws.aspetta((x) => x.t === 'eco');
+  await attesa(300);
+  verifica('i campi che fingono di essere valori si scartano senza un errore nel diario', !!eco && !/Cannot convert object/.test(fs.readFileSync(path.join(srv.cartella, 'server.log'), 'utf8')));
+  ws.close();
+  ws = await filo(PORTA); const perMuto = await Promise.race([ws.chiuso, attesa(4000).then(() => -1)]);
+  verifica('chi apre il collegamento e non entra viene chiuso (qui dopo un secondo e mezzo, davvero dopo due minuti)', perMuto === 4002, `chiusura ${perMuto}`);
   // cinque sbagli di fila sullo stesso filo
   ws = await filo(PORTA); let ultimi = [];
   for (let i = 0; i < 5; i++) { const da = ws.posta.length; ws.dici({ t: 'login', user: 'capo', pass: 'sbagliata' + i }); await ws.aspetta(() => ws.posta.length > da); ultimi.push(ws.posta[ws.posta.length - 1]); }
