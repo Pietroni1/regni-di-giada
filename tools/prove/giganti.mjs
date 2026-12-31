@@ -90,7 +90,9 @@ for (const [cls, via, sid] of [['lama', 'fulmine', 'folgorata'], ['ombra', 'pugn
   // due colpi uguali, con e senza
   const danno = (s) => { visto.length = 0; p.fila = null; p.slancio = 0; for (const b of ['flusso', 'occasione']) p.buffs = p.buffs.filter((q) => q.id !== b); m.marchi = {}; p.soffio = s ? adesso + 4000 : 0; passa(1); usa(p, sid, m.id); return visto.filter((q) => q.k === 'hit' && q.sk === sid).reduce((a, q) => a + q.v, 0); };
   let con = 0, senza = 0;
-  for (let i = 0; i < 24; i++) { con += danno(true); senza += danno(false); }
+  const dadi = Math.random; Math.random = () => 0.5;      // senza dadi: con quelli veri, i critici dei pugnali davano da 1,1 a 1,5
+  for (let i = 0; i < 6; i++) { con += danno(true); senza += danno(false); }
+  Math.random = dadi;
   verifica(`${sk.name}: il colpo del ritorno fa circa il ${GIGANTI.soffio.pct}% in più`, con / senza > 1.17 && con / senza < 1.42, (con / senza).toFixed(2));
   esce(p);
 }

@@ -46,7 +46,7 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
   `note/mercato.md`). Con loro: gli oggetti in mostra e a terra perdono il lucido (`RITOCCHI["bottino"]`), i tronchi sono scuri e screpolati (`corteccia`), gli stendardi sono dipinti a quadretti e sporchi di
   fumo (`vessillo.gdshader`), le due carnagioni più scure non diventano più una sagoma nera (`PELLI` in `shared/aspetto.js`).
 - **Dalla visuale del gioco** (3,6 m d'altezza, 6,7 m dietro) una lanterna appesa davanti a un banco, o un telo con l'orlo a due metri, coprono la testa di chi vende: le lanterne stanno **fuori dai pali, su un
-  braccio**, e l'orlo sta sopra i 2,3 m. Le foto ad altezza d'occhi non lo dicono: in `villaggio.sh` si aggiunge sempre una vista da lì (`g1,0.2,18.2,3.4,-8.6,15.6,1.5`).
+  braccio**, e l'orlo sta sopra i due metri e mezzo (le figure sono alte 2,2 m). Le foto ad altezza d'occhi non lo dicono: in `villaggio.sh` si aggiunge sempre una vista da lì (`g1,0.2,18.2,3.4,-8.6,15.6,1.5`).
 
 ## Insidie
 - Uno shader tradotto va **tenuto in memoria** (`_tenuti`): lasciato andare, il gioco lo ricarica dal disco col codice vecchio.

@@ -169,6 +169,8 @@ static func _stoffa(c: Cantiere, p: Array, quale: int, mossa := [0.0, 0.0, 0.0, 
 	var v := (quale * 3 % 4) * 0.25 + 0.035
 	var w := (p[0] as Vector3).distance_to(p[1]) / 2.9
 	var h := minf((p[0] as Vector3).distance_to(p[3]) / 2.9, 0.185)
+	if v < 0.2 and u < 0.92 and u + w > 0.73:       # lì sulla vela c'è la toppa verde: in cima a un telo rosso sembrava uno sbaglio
+		v += 0.25
 	c.quadro(p[0], p[1], p[2], p[3], K.VELA, PackedVector2Array([Vector2(u, v), Vector2(u + w, v), Vector2(u + w, v + h), Vector2(u, v + h)]))
 	c.appeso(mossa[0], mossa[1], mossa[2], mossa[3])
 	var n: Vector3 = ((p[2] as Vector3) - p[0]).cross((p[1] as Vector3) - p[0]).normalized() * 0.012
