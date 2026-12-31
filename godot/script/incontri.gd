@@ -439,7 +439,7 @@ class Fila:
 			_giro = move_toward(_giro, voglio, dt * 3.0)
 			_mosso = true
 			_gira(_vero, _giro)
-		if _passo < float(D.esce):       # un passo, voltandosi un paio di secondi; mai addosso
+		if _passo < float(D.esce):       # un passo ogni due secondi: più a lungo gli si danno le spalle più è vicino; mai addosso
 			_passo = minf(float(D.esce), _passo + dt * 0.55)
 			_mosso = true
 			var casa := _uno(_vero)

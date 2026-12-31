@@ -47,7 +47,7 @@ const TIPI = {
   fila: {
     vedo(w, I) { if (I.vero === undefined) I.vero = caso(I.D.quanti); w.dicono(I, { k: 'fila', vero: I.vero, su: I.sveglie || [] }); },
     tocca(w, I, p, i) {
-      if (!(i >= 0 && i < I.D.quanti) || I.trovato || w.vivi(I).length || I.vero === undefined || dist(p, postoFila(I.D, i)) > PORTATA + (i === I.vero ? I.D.esce : 0)) return;      // (quello vero può essere uscito dalla fila di un passo)
+      if (!(i >= 0 && i < I.D.quanti) || I.trovato || w.vivi(I).length || I.vero === undefined || dist(p, postoFila(I.D, i)) > PORTATA + (i === I.vero ? I.D.esce : 0)) return;      // (quello vero può essere uscito dalla fila)
       if (i === I.vero) { I.trovato = NOW() + 5600; return w.dicono(I, { k: 'trovato', i }); }
       I.sveglie = [i - 1, i, i + 1].filter((j) => j >= 0 && j < I.D.quanti && j !== I.vero);
       for (const j of I.sveglie) { const q = postoFila(I.D, j); w.nasce(I, I.D.sveglia, q.x, q.z, '', p); }

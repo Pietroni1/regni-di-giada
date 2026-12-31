@@ -96,7 +96,7 @@ const PAGINE := [
 	]],
 	["Gli incontri", "sigillo", [
 		["Il fuoco nel cranio", "Livello 43. Ravvivalo, poi difendilo: metà di quelli che arrivano va dritta a soffiarci sopra, e non ti guarda finché non la colpisci.", [["Portami lì", "/incontro fuoco"], ["Quasi in fondo", "/incontro quasi"], ["Vinto", "/incontro vinci"]]],
-		["Uno di troppo", "Livello 44. Sette soldati in fila: uno si volta quando non lo guardi. Girati, torna a guardare, e tocca quello giusto.", [["Portami lì", "/incontro fila"], ["Quasi in fondo", "/incontro quasi"], ["Vinto", "/incontro vinci"]]],
+		["Uno di troppo", "Livello 44. Sette soldati in fila: uno si muove quando non lo guardi. Girati un paio di secondi, torna a guardare, e tocca quello che si è avvicinato.", [["Portami lì", "/incontro fila"], ["Quasi in fondo", "/incontro quasi"], ["Vinto", "/incontro vinci"]]],
 		["Fino al suo posto", "Livello 46. Il soldato della fila torna di guardia: cammina se gli stai vicino. Tre agguati, e qualcosa da dire.", [["Portami lì", "/incontro ritardatario"], ["Quasi in fondo", "/incontro quasi"], ["Vinto", "/incontro vinci"]]],
 		["I cinque bracieri", "Livello 50. Si accendono passandoci accanto, e vanno visti accesi tutti insieme. Corri, e non fermarti a combattere: alla fine le guardie si inginocchiano.", [["Portami lì", "/incontro bracieri"], ["Quasi in fondo", "/incontro quasi"], ["Vinto", "/incontro vinci"]]],
 		["Le orme all'indietro", "Livello 52. Seguile fino in fondo, e guardati le spalle.", [["Portami lì", "/incontro orme"], ["Quasi in fondo", "/incontro quasi"], ["Vinto", "/incontro vinci"]]],

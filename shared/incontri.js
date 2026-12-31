@@ -18,8 +18,8 @@ export const INCONTRI = {
       [['anima_miraggio', 3, 'soffia'], ['guerriero_arenaria', 3]],
     ],
   },
-  // Sette soldati d'arenaria in fila, e uno non è di sabbia: quando non lo si guarda si volta, ed esce dalla fila di un passo (`esce`; lo muove il client). Chi sbaglia sveglia quello e i due accanto, poi la fila si rimescola.
-  fila: { mis: 'i44', tipo: 'fila', mappa: 'distesa', x: -60, z: 122, giro: 0.35, nome: 'La fila sulla duna', tocca: 'Tocca il soldato', quanti: 7, passo: 2.7, esce: 1.5, sveglia: 'guerriero_arenaria', duri: [2.2, 2.4] },
+  // Sette soldati d'arenaria in fila, e uno non è di sabbia: quando non lo si guarda si volta, ed esce dalla fila verso chi gioca: più a lungo gli si danno le spalle più è vicino (`esce`: fin dove arriva; lo muove il client). Chi sbaglia sveglia quello e i due accanto, poi la fila si rimescola.
+  fila: { mis: 'i44', tipo: 'fila', mappa: 'distesa', x: -60, z: 122, giro: 0.35, nome: 'La fila sulla duna', tocca: 'Tocca il soldato', quanti: 7, passo: 2.7, esce: 4.5, sveglia: 'guerriero_arenaria', duri: [2.2, 2.4] },
   // Quello della fila torna al suo posto. Marcia se c'è qualcuno vicino, si ferma se c'è da combattere; ogni tanto dice una cosa. A chi gli passa davanti corre dietro per superarlo: così il passo lo
   // decide chi gioca, e non si aspetta mai un soldato lento.
   ritardatario: {
