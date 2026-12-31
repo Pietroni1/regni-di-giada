@@ -248,7 +248,7 @@ func _su_gesto(m: Dictionary) -> void:
 		"doppi":
 			Suoni.suona("esattore_faccia", -2.0, 0.6)
 		"copia":
-			var chi: Entita = gioco.ents.get(int(m.get("s", 0)))
+			var chi: Entita = gioco._ent(m.get("s"))
 			if chi != null:
 				Suoni.qui("esattore_voce", chi.global_position + Vector3(0, 1.5, 0), -5.0, 1.5, 2)
 		"fendente", "falciata":

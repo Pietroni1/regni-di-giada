@@ -220,18 +220,18 @@ async function provaGruppo() {
   verifica(e2 && /capogruppo/.test(e2.m) && e3 && /capogruppo/.test(e3.m), `un membro non può invitare né espellere: «${e2 && e2.m}» / «${e3 && e3.m}»`);
   // uscita
   D.manda({ t: 'pleave' });
-  await T.finche(() => T.party && T.party.members.length === 2, 3000);
+  await T.finche(() => T.party && T.party.members.length === 2 && !D.party, 3000);
   verifica(!D.party && T.party.members.length === 2, `uscita dal gruppo: il Mietitore non ha più gruppo, ne restano ${T.party && T.party.members.length}`);
   // espulsione
   await invita(T, D);
   T.manda({ t: 'pkick', id: D.id });
   const esp = await D.forse(m => m.t === 'sys' && /ti ha tolto dal gruppo/.test(m.m), 2000);
-  await T.finche(() => T.party && T.party.members.length === 2, 3000);
+  await T.finche(() => T.party && T.party.members.length === 2 && !D.party, 3000);
   verifica(esp && !D.party && T.party.members.length === 2, `espulsione: «${esp && esp.m}»`);
   // il capo esce: passa al primo rimasto; poi il gruppo di due si scioglie
   await invita(T, D);
   T.manda({ t: 'pleave' });
-  await H.finche(() => H.party && H.party.members.length === 2, 3000);
+  await H.finche(() => H.party && H.party.members.length === 2 && !T.party, 3000);
   verifica(H.party && H.party.leader === H.id && !T.party, `il capo esce: il nuovo capo è ${H.party && H.party.leader === H.id ? 'Giada' : '?'}`);
   H.manda({ t: 'pleave' });
   await D.finche(() => !D.party, 3000);
@@ -411,8 +411,10 @@ async function provaDifensore() {
     else await attesa(350);
   }
   const t1 = Date.now();
-  for (let i = 0; i < 20; i++) { T.manda({ t: 'atk', id: el2.id }); D.manda({ t: 'atk', id: el2.id }); await attesa(300); }
-  const ult = T.colpi(t1, x => x.s === el2.id && x.v !== undefined).slice(-3);
+  // il mietitore non smette mai di colpire: quanto ci mette il difensore a passargli davanti dipende dai critici, perciò si guarda in fondo e non a tempo fisso
+  const suDi = () => T.colpi(t1, x => x.s === el2.id && x.v !== undefined).slice(-3);
+  for (let i = 0; i < 60 && !(i >= 20 && suDi().length === 3 && suDi().every(x => x.d === T.id)); i++) { T.manda({ t: 'atk', id: el2.id }); D.manda({ t: 'atk', id: el2.id }); await attesa(300); }
+  const ult = suDi();
   if (!ult.length) console.log('  colpi della tigre dopo t0:', T.colpi(t0, x => x.s === el2.id).length, 'vita', el2.hp, 'distanze', Math.hypot(T.x - el2.x, T.z - el2.z).toFixed(1));
   verifica(ult.length && ult.every(x => x.d === T.id), `minaccia ×4: dopo qualche colpo del difensore l'élite lo prende di mira senza provocazione (ultimi colpi su ${ult.map(x => x.d === T.id ? 'difensore' : x.d === D.id ? 'mietitore' : x.d).join(', ')})`);
   await T.tp(el2.x, el2.z + 1.5); await T.cmd('/uccidi');
@@ -595,6 +597,7 @@ async function provaProva() {
   await D.entra();
   const st2 = await dg2;
   await D.finche(() => D.party && D.party.members.length === 3, 3000);
+  await T.finche(() => T.party && T.party.members.some(m => m.id === D.id), 3000);      // (la notizia arriva a ognuno per conto suo)
   verifica(st2 && st2.ox === ox && dentro(D), `il mietitore si disconnette e rientra nella cripta (${D.x}, ${D.z})`);
   verifica(D.party && D.party.members.length === 3 && T.party.members.some(m => m.id === D.id), `...e torna nel gruppo (${D.party && D.party.members.map(m => m.n).join(', ')})`);
   // tutto il resto, boss per ultimo
@@ -686,7 +689,7 @@ async function provaDisconnessione() {
   verifica(T.party && T.party.members.length === 2, 'il guaritore si disconnette: nel gruppo restano in due');
   await attesa(400);
   await H.entra();
-  await H.finche(() => H.party && H.party.members.length === 3, 3000);
+  await H.finche(() => H.party && H.party.members.length === 3 && T.party && T.party.members.some(m => m.id === H.id), 3000);      // (la notizia arriva a ognuno per conto suo)
   verifica(H.party && H.party.members.length === 3 && T.party.members.some(m => m.id === H.id), `rientra entro pochi minuti: di nuovo nel gruppo (${H.party && H.party.members.map(m => m.n).join(', ')})`);
   // gruppo di due: chi resta non perde il gruppo mentre l'altro rientra
   D.manda({ t: 'pleave' });
@@ -695,7 +698,7 @@ async function provaDisconnessione() {
   await attesa(600);
   const restaT = !!T.party;
   await H.entra();
-  await H.finche(() => H.party, 3000);
+  await H.finche(() => H.party && H.party.members.length === 2 && T.party, 3000);
   verifica(restaT && H.party && T.party && H.party.members.length === 2, `gruppo di due: il capo resta in gruppo durante la disconnessione (${restaT ? 'sì' : 'no'}) e il guaritore ci rientra`);
   await formaGruppo();
 }

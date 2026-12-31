@@ -244,7 +244,7 @@ func _disegna_segni() -> void:
 		if dist > 70.0 or cam.is_position_behind(p3):
 			continue
 		var alto := clampf(44.0 - dist * 0.36, 20.0, 40.0)
-		var piede := cam.unproject_position(p3)
+		var piede := cam.unproject_position(p3) - Vector2(0, gioco.hud.targhette.alzata(e.id))          # se il nome è salito di una riga, il segno con lui
 		posti_segni.append([e.id, Rect2(piede - Vector2(alto * 0.24, alto), Vector2(alto * 0.48, alto))])
 		disegna_segno(segni, segno, piede, alto, clampf((70.0 - dist) / 8.0, 0.0, 1.0))
 

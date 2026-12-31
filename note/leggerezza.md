@@ -93,3 +93,22 @@ scheda. Il gioco va avviato con `--disable-vsync`, sennò si misura lo schermo.
 La domanda di Tegata, con quattro colossi insieme (lui, Omote e Nanashi contro la luna, Kotoba alle spalle), l'arena col foglio, 330 mani e le pile: **177 disegni, 398 mila triangoli** a fotogramma (`stat` nel copione, 1280×720). Merito delle versioni leggere
 che Godot fa da sé e di `lod_bias` a 0,7 sugli altri tre. **Lo scontro**, coi riquadri a schermo (960×540, quarto atto): 1318 disegni e 232 mila triangoli mentre
 combatte, **al massimo 1413 e 318 mila con le mille mani** addosso: sotto al borgo (1927). Le mani a ondate usano la forma leggera (`mano_affiora`); quando i colpi cadono tutti insieme i sassi sono cinque a colpo invece di ventidue. Le cose nel prato dopo il «No» (`relitti.gd`) ci sono solo a meno di 95 metri dal villaggio e non si disegnano oltre i 210. Su una scheda vera non l'ha ancora misurato nessuno.
+
+## Gli scatti (31 dicembre)
+Un fotogramma lungo proprio mentre si salta o si scatena la Suprema si sente più di dieci fotogrammi al secondo in meno. Si misura **senza scheda video**: il client alla cieca (`CIECO=1`) col copione `scatto nome [secondi]`, che
+stampa i cinque fotogrammi più cari in millisecondi di processore (`/proc/self/schedstat`: non conta l'attesa, perciò vale anche a macchina carica); si fa due volte la stessa cosa, la prima paga e la seconda no.
+**Non erano le tecniche.** Coi cronometri dentro: gesti, suoni ed effetti costano da 0,1 a 4 ms l'uno, la Suprema dell'Ombra 11-15 a fotogramma. Costavano le **figure che nascono** mentre ci si muove:
+
+| che cosa | in un fotogramma solo |
+|---|---|
+| uno scatto che porta in vista da quattro a otto banditi (3-6 ms l'uno) | 36-47 ms |
+| un teletrasporto in mezzo a una zona | 296-394 ms |
+| la **prima** creatura di una specie (modello, texture, ossa) | lupi e orsi 23-35, guerrieri di bronzo 148-156 |
+| la **prima** volta che un'aura si accende | 43-88 ms |
+
+- **Chi entra in vista nasce un poco per volta** (`gioco.gd`: `_culla`, `_fai_nascere`): il più vicino per primo, 4 ms a fotogramma. Compaiono a 105 metri: nessuno vede il ritardo. Subito nascono solo chi è a meno di 16 metri, le
+  cose a terra e chi si riveste. **Regola**: un messaggio che nomina un'entità la cerca con `gioco._ent(id)`, mai con `ents.get(id)`: chi è ancora in culla nasce in quel momento; con `ents.get` il colpo andrebbe perso.
+- **Le specie della mappa si preparano dietro il velo**, una a fotogramma: il server le dice in `enter` (`sp`) e quando si cambia mappa (`specie`). Ventiquattro nei tre regni, da dieci a tredici nelle mappe lontane; tutte e centododici
+  sarebbero 2,8 secondi e mezzo giga di memoria. Anche le aure della classe si costruiscono una volta lì (`prepara_aure`).
+- Prima e dopo, il fotogramma più caro (ms, stesso computer; a vuoto 8-9): Velo d'Ombra 89 → 9, Passo d'Ombra 45 → 23, Mille Ombre 63 → 26, Taglio Finale 48 → 15, Suprema dell'Ombra 87 → 10, Grido di Guerra 69 → 11, Cavalca il
+  Fulmine 47 → 22, Passo di Nebbia 50 → 28.

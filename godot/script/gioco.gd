@@ -303,7 +303,7 @@ func _fai_luci() -> void:
 
 
 func _ascolta() -> void:
-	for t_msg in ["me", "r", "v", "fx", "cd", "cast", "castend", "pos", "guarda", "aspetta", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc", "segreto", "cofani"]:
+	for t_msg in ["me", "r", "v", "specie", "fx", "cd", "cast", "castend", "pos", "guarda", "aspetta", "dead", "sys", "chat", "notice", "err", "inv", "st", "gain", "kicked", "dg_start", "dg", "dg_end", "dg_reward", "party", "pinv", "dot", "inc", "segreto", "cofani"]:
 		Rete.su(t_msg, Callable(self, "_su_" + t_msg))
 
 
@@ -366,6 +366,7 @@ func entra(m: Dictionary) -> void:
 	var c: Dictionary = Dati.costanti.CENTER
 	yaw = atan2(me.x - float(c.x), me.z - float(c.z))
 	me.r = yaw + PI
+	_su_specie({"l": m.get("sp", [])})
 	hud.presenta()
 	hud.passi.comincia(m)
 	hud.riga_chat(Tasti.sostituisci("Benvenut" + ("a" if String(m.get("sx", "m")) == "f" else "o") + " nei Regni di Giada. {avanti}{sinistra}{indietro}{destra} per muoverti, tasto destro per girare la visuale, {bersaglio} per il bersaglio, {barra_1}-{barra_10} per le tecniche, {amici} per gli amici."), Hud.ORO)
@@ -466,26 +467,23 @@ func _nuova_arma(s) -> void:
 func _su_v(m: Dictionary) -> void:
 	var caduti: Array[Entita] = []
 	for i in m.get("a", []):
-		var id := int(i.id)
-		if ents.has(id):
-			(ents[id] as Entita).queue_free()
-		var e := Entita.da_info(i)
-		ents[id] = e
-		add_child(e)
-		e.desta()
-		if e.tipo == "n" and String(i.get("role", "")) == "custode":
-			Cofani.accanto(e, self)          # i tre cofani stanno accanto a Yun (cofani.gd)
-		if e.tipo == "m" and not e.morto and not _ondate.is_empty():
-			_arriva(e)
+		if _puo_aspettare(i):
+			_culla[int(i.id)] = [i, null]
+			continue
+		var e := _nasce(i)
 		if e.tipo == "d":
 			caduti.append(e)
 	for u in m.get("u", []):
-		var e2: Entita = ents.get(int(u[0]))
+		var id2 := int(u[0])
+		var e2: Entita = ents.get(id2)
 		if e2 != null:
 			e2.aggiorna(u)
+		elif _culla.has(id2):
+			_culla[id2][1] = u               # l'ultimo dice tutto: si applica quando nasce
 	for i in caduti.size():
 		_butta(caduti[i], i)
 	for id in m.get("r", []):
+		_culla.erase(int(id))
 		lanci_nemici.erase(int(id))
 		in_lotta.erase(int(id))
 		var e3: Entita = ents.get(int(id))
@@ -496,6 +494,105 @@ func _su_v(m: Dictionary) -> void:
 				_porta_via(e3)
 			e3.queue_free()
 			ents.erase(int(id))
+
+
+## Chi entra in vista nasce un poco per volta. Costruire una figura costa qualche millesimo, e correndo, o con uno scatto, ne arrivano anche dieci nello stesso
+## messaggio (duecento in mezzo alle terre di confine): tutte insieme fermavano il gioco per un fotogramma lungo, proprio nel pieno dell'azione. Compaiono a cento
+## metri, e qualche fotogramma di ritardo laggiù non lo vede nessuno; il più vicino nasce per primo. Subito nascono le cose a terra, chi cambia aspetto, chi è già
+## vicino, e tutto quanto finché il velo è steso. Chi è in culla e serve a qualcosa (un colpo, un lancio che lo nomina) nasce in quel momento: `_ent`.
+const NASCE_SUBITO := 16.0            # metri da chi gioca
+const NASCITE := 4000.0               # quanto di un fotogramma si può spendere, in milionesimi di secondo
+var velato := true                    # il velo è ancora steso (lo toglie principale.gd)
+var _culla := {}                      # id → [che cosa ne ha detto il server, l'ultimo aggiornamento arrivato intanto]
+
+
+func _puo_aspettare(i: Dictionary) -> bool:
+	return not velato and me != null and String(i.get("k", "")) in ["m", "n", "p"] and not ents.has(int(i.id)) \
+			and Vector2(float(i.x) - me.x, float(i.z) - me.z).length() > NASCE_SUBITO
+
+
+func _nasce(i: Dictionary) -> Entita:
+	var id := int(i.id)
+	if ents.has(id):
+		(ents[id] as Entita).queue_free()
+	var e := Entita.da_info(i)
+	ents[id] = e
+	add_child(e)
+	e.desta()
+	if e.tipo == "n" and String(i.get("role", "")) == "custode":
+		Cofani.accanto(e, self)          # i tre cofani stanno accanto a Yun (cofani.gd)
+	if e.tipo == "m" and not e.morto and not _ondate.is_empty():
+		_arriva(e)
+	return e
+
+
+func _dalla_culla(id: int) -> Entita:
+	var i: Dictionary = _culla[id][0]
+	var u: Variant = _culla[id][1]
+	_culla.erase(id)
+	if u == null:
+		return _nasce(i)
+	i.x = u[1]                           # intanto ha camminato, o è caduto: nasce com'è adesso
+	i.z = u[2]
+	i.r = u[3]
+	i.hp = u[4]
+	i["dead"] = u[7]
+	var e := _nasce(i)
+	e.aggiorna(u)
+	return e
+
+
+func _fai_nascere(dt: float) -> void:
+	if not _specie.is_empty():           # appena arrivati in un'altra mappa: prima le specie che ci vivono, poi le figure costano poco
+		prepara_una()
+		return
+	var da := Time.get_ticks_usec()
+	var tetto := maxf(NASCITE, dt * 150000.0)      # a fotogrammi lenti se ne spende di più, sennò non finirebbero mai
+	while not _culla.is_empty() and Time.get_ticks_usec() - da < tetto:
+		var chi := 0
+		var md := INF
+		for id: int in _culla:
+			var c: Array = _culla[id]
+			var d := Vector2(float(c[0].x if c[1] == null else c[1][1]) - me.x, float(c[0].z if c[1] == null else c[1][2]) - me.z).length_squared()
+			if d < md:
+				md = d
+				chi = id
+		_dalla_culla(chi)
+
+
+## La prima creatura di una specie costa da venti a centocinquanta millesimi (il suo modello, le sue texture, le ossa), le altre tre o quattro. Le specie della mappa
+## le dice il server (`sp` entrando, `specie` cambiando mappa) e se ne prepara una per fotogramma: dietro il velo, o appena arrivati. Quello che si è caricato resta.
+static var _pronte := {}              # specie già viste in questa partita
+var _specie: Array = []               # quelle che mancano
+
+
+func _su_specie(m: Dictionary) -> void:
+	for ty in m.get("l", []):
+		if Dati.MOBS.has(String(ty)) and not _pronte.has(String(ty)) and not String(ty) in _specie:
+			_specie.append(String(ty))
+
+
+## Ne prepara una. Vero finché ne restano.
+func prepara_una() -> bool:
+	while not _specie.is_empty():
+		var ty := String(_specie.pop_front())
+		if _pronte.has(ty):
+			continue
+		_pronte[ty] = true
+		var d: Dictionary = Dati.MOBS[ty]
+		Entita.da_info({"id": 0, "k": "m", "ty": ty, "n": "", "lvl": int(d.get("lvl", 1)), "x": 0.0, "z": 0.0, "r": 0.0, "hp": 1, "mhp": 1}).free()
+		break
+	return not _specie.is_empty()
+
+
+## L'aura della classe: accesa la prima volta in mezzo a una lotta erano sessanta millesimi (corvi, spade, veli). Si costruisce una volta dietro il velo.
+func prepara_aure() -> void:
+	for sid in Dati.SKILLS:
+		var sk: Dictionary = Dati.SKILLS[sid]
+		if sk.get("aura", false) and String(sk.get("cls", "")) == classe:
+			var a := Tecniche.aura(String(sk.get("buff", sid)))
+			if a != null:
+				a.free()
 
 
 ## Un oggetto appena comparso: balza fuori da chi è appena andato giù lì accanto, o dalle mani di chi l'ha posato, e si ferma al suo posto; se non c'è nessuno era già lì, con la lanterna aperta.
@@ -607,6 +704,8 @@ func _ent(id) -> Entita:
 		return null
 	if int(id) == mio_id:
 		return me
+	if _culla.has(int(id)):
+		return _dalla_culla(int(id))
 	return ents.get(int(id))
 
 
@@ -1120,7 +1219,7 @@ func _su_fx(m: Dictionary) -> void:
 				s.corpo.smetti()
 		"legame":                          # chi tiene insieme un branco delle Prove, e chi tiene (legame.gd)
 			if s != null:
-				var a := (m.get("d", []) as Array).map(func(q: Variant) -> Entita: return ents.get(int(q))).filter(func(q: Variant) -> bool: return q != null)
+				var a := (m.get("d", []) as Array).map(func(q: Variant) -> Entita: return _ent(q)).filter(func(q: Variant) -> bool: return q != null)
 				var nuovo := s.get_node_or_null("legame") == null
 				if Legame.metti(self, s, String(m.ti), a, float(m.get("ms", 4000))) != null and nuovo and not a.is_empty():
 					lotta.lega(s)
@@ -1422,6 +1521,7 @@ func _svuota_entita() -> void:
 		if is_instance_valid(e):
 			e.queue_free()
 	ents.clear()
+	_culla.clear()
 	lanci_nemici.clear()
 	bersaglio = null
 
@@ -2107,6 +2207,8 @@ func _attacco_in_movimento(t: float) -> void:
 func _process(dt: float) -> void:
 	if me == null:
 		return
+	if not (_culla.is_empty() and _specie.is_empty()):
+		_fai_nascere(dt)
 	if _fermo_immagine > 0.0:
 		_fermo_immagine -= dt / maxf(Engine.time_scale, 0.05)
 		Engine.time_scale = 0.12 if _fermo_immagine > 0.0 else 1.0
