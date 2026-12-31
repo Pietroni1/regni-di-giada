@@ -80,7 +80,7 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
     vegliardi.map((e) => `${e.x.toFixed(0)},${e.z.toFixed(0)}`).join(' '));
   verifica("c'è l'incarico dei Vegliardi", !!MISSIONI.g_nevi);
   // --- Vestigia del Trono Vuoto: la zona nuova (48-56), con la città che fa da ostacolo
-  const { urtiMappe, urtiScheletro, urtiReliquie, stradaMappa, occupatoMappa, mappaAt, piediPietra } = await import(pathToFileURL(path.join(RADICE, 'shared/mappe.js')).href);
+  const { urtiMappe, urtiScheletro, urtiReliquie, urtiRadura, stradaMappa, occupatoMappa, mappaAt, piediPietra } = await import(pathToFileURL(path.join(RADICE, 'shared/mappe.js')).href);
   const W = await import(pathToFileURL(path.join(RADICE, 'shared/world.js')).href);
   const V = MAPPE.vestigia;
   const corte = ['segugio_cenere', 'servo_senza_nome', 'pellegrino_cenere', 'armigero_trono', 'sicario_velato', 'officiante_cieco', 'cavaliere_giuramento', 'guardiano_porte'];
@@ -96,7 +96,7 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
   const urti = urtiMappe();
   const dove = (id) => urti.filter((u) => mappaAt(u.x, u.z) === id).length;
   const piedi = (id) => (MAPPE[id].pietre || []).reduce((n, p) => n + piediPietra(p).length, 0);
-  const scolpiti = (id) => (MAPPE[id].scheletro ? urtiScheletro(MAPPE[id].scheletro, MAPPE[id].arrivo).length : 0) + (MAPPE[id].reliquie ? urtiReliquie(id, MAPPE[id].reliquie).length : 0);
+  const scolpiti = (id) => (MAPPE[id].scheletro ? urtiScheletro(MAPPE[id].scheletro, MAPPE[id].arrivo).length : 0) + (MAPPE[id].reliquie ? urtiReliquie(id, MAPPE[id].reliquie).length : 0) + (MAPPE[id].radura ? urtiRadura(MAPPE[id].radura).length : 0);
   const nelMondo = new Set(W.buildColliders().map((c) => `${c.x},${c.z}`));
   verifica('Vestigia: la città ha i suoi ostacoli e buildColliders li porta', dove('vestigia') > 50 && urti.every((u) => nelMondo.has(`${u.x},${u.z}`)), String(dove('vestigia')));
   // le rocce scolpite dentro le mappe (MAPPE[id].pietre): fermano chi cammina, e non stanno addosso a niente
@@ -120,6 +120,24 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
     const chiusi = posti.filter(([, x, z]) => (M.pietre || []).some((p) => piediPietra(p).some(([px, pz, r]) => Math.hypot(px - x, pz - z) < r + 2.5)));
     verifica(`${M.nome}: arrivo, guida, centro e obelischi sono liberi`, chiusi.length === 0, chiusi.map((q) => q[0]).join(','));
   }
+  // la Radura delle Canne Cantanti: il posto della Madre. Suolo piano, niente branchi né piante dentro, e la strada ci passa in mezzo senza toccare niente
+  const { BOSS_MONDO } = await import(pathToFileURL(path.join(RADICE, 'shared/altolivello.js')).href);
+  const S = MAPPE.selva, R = S.radura, tana = BOSS_MONDO.madre_canne, qX = S.cx + R.x, qZ = S.cz + R.z;
+  verifica('la Radura: la Madre si desta nel mezzo', tana.luogo === 'selva' && Math.hypot(tana.x - R.x, tana.z - R.z) < 1, `${tana.x}, ${tana.z}`);
+  const quote = [0, 6, 12, 18].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => W.heightAt(qX + Math.cos(k * 0.785) * r, qZ + Math.sin(k * 0.785) * r)));
+  verifica('la Radura: il suolo è piano', Math.max(...quote) - Math.min(...quote) < 0.05, `${Math.min(...quote).toFixed(2)}–${Math.max(...quote).toFixed(2)}`);
+  const inTana = [...w.ents.values()].filter((e) => e.kind === 'mob' && !MOBS[e.type].boss && Math.hypot(e.x - qX, e.z - qZ) < R.piano + 4);
+  verifica('la Radura: nessun branco ci nasce dentro', inTana.length === 0, inTana.map((e) => e.type).join(','));
+  const canne = urtiRadura(R);
+  let largo = 99;
+  for (let lz = R.z + R.porta[1] - 14; lz < R.z + R.piano + 8; lz += 0.5) for (const u of canne) {
+    const dx = stradaMappa(S, lz) - u.x, dz = lz - u.z, c = Math.cos(u.rot || 0), n = Math.sin(u.rot || 0);
+    largo = Math.min(largo, u.t === 'c' ? Math.hypot(dx, dz) - u.r : Math.hypot(Math.max(Math.abs(dx * c - dz * n) - u.hw, 0), Math.max(Math.abs(dx * n + dz * c) - u.hd, 0)));
+  }
+  verifica('la Radura: si entra dalla porta e si esce dall\'altra parte lungo la strada', largo > 1, `${largo.toFixed(1)} m nel punto più stretto`);
+  const piante = JSON.parse(fs.readFileSync(path.join(RADICE, 'godot/dati/gioco.json'), 'utf8')).MAPPE?.selva?.vegetazione || {};
+  const fitte = Object.entries(piante).filter(([, l]) => l.some((e) => Math.hypot(e[0] - qX, e[2] - qZ) < R.piano));
+  verifica('la Radura: niente piante dentro', Object.keys(piante).length > 0 && fitte.length === 0, fitte.map((e) => e[0]).join(',') || `${Object.keys(piante).length} specie guardate`);
   const dentro = qui.filter((e) => MOBS[e.type].stone !== true && occupatoMappa('vestigia', e.x - V.cx, e.z - V.cz, 0));
   verifica('Vestigia: nessun mostro nasce dentro un muro', dentro.length === 0, dentro.map((e) => e.type).join(','));
   const liberi = [[V.arrivo.x, V.arrivo.z], [0, -60], [0, 20], ...V.obelischi.map((o) => [o[1], o[2]])];
