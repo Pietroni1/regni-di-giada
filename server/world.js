@@ -1742,7 +1742,7 @@ export class World {
     p.strada = Math.min(p.speed * SCORTA_PASSI_S + 3, p.strada + p.speed * 1.2 * da);
     if (p.stunUntil > t) return this.eccoQui(p);
     const maxD = p.speed * Math.max(dt, 0.12) * 1.6 + 1.2;
-    if (quanto > maxD || quanto > p.strada) return this.eccoQui(p);
+    if (quanto > maxD || (quanto > p.strada && !p.gm)) return this.eccoQui(p);      // (un Game Master si sposta già come vuole: le prove attraversano le sale di corsa)
     p.strada -= quanto;
     // dentro una Prova i muri valgono anche per il server (server/prove.js)
     if (p.inst && !this.passoLecitoProva(p, x, z)) return this.eccoQui(p);
