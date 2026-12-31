@@ -389,6 +389,21 @@ Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si 
     `fog_disabled` la nebbia si somma a tutto il quadrato, che di notte contro il cielo si vede; quando corre la lastra gli si china sul collo e tagliava la fiamma di netto (in
     cima il quadrato viene un poco verso chi guarda); una gemma piccola perde il tondo coi triangoli: il bordo lo disegna la pelle.
 
+## I giganti scolpiti (Blocco 39, tre su cinque)
+
+Colosso, Dormiente e Guardiano delle Porte erano lo stesso modello comprato, ricolorato tre volte; la Madre era la tigre tinta di verde. Fatti il 25 dicembre, entrati il 31 (l'agente
+si era fermato col limite della settimana: il lavoro è stato ripreso dalla sua copia e unito al ramo nello stile antico).
+- **Colosso Ardente**, «la fornata andata male»: una fornata intera dell'esercito di terracotta fusa in un corpo solo. Si riconoscono elmi, facce, scudi, lance; la bocca del forno è il
+  petto, con lo sportello che pende da un cardine (`Capi.Sportello`) e il cuore che batte dentro (`Capi.Batticuore`, gli stessi tempi di `capo_colosso.gdshader`). Cade in cocci.
+- **Il Dormiente del Lago**, «l'isola che si è alzata»: metà pietra levigata dall'acqua, metà muschio, con un pino e un tempietto sulla spalla e una barca rimasta impigliata; l'acqua
+  gli cola ancora di dosso (`acqua_dormiente.gdshader`), gli occhi si accendono quando li apre (`Capi.Sveglio`).
+- **La Madre delle Canne Cantanti**: una tigre cava, intrecciata di bambù vivo e di canne vecchie, col canneto sulla schiena (`Capi.Canneto`). Le strisce sono fessure: quello che ci si
+  vede dentro è il vuoto, calcolato lungo lo sguardo (`vuoto()` in `capo_madre.gdshader`). **Da rifinire**: quel vuoto è ancora troppo chiaro e da vicino il corpo sembra di smeraldo
+  pieno (il 31 l'ho scurito, non basta); `Capi.APPESI` è vuoto (campanelli e tavolette votive non sono ancora appesi).
+- Come sono montati: `Mostri.gigante` (`mostri.gd`): ossa e gesti di una creatura importata (`gesti`: golem, tigre), pelle a gusci come i guerrieri vuoti (`rompe`), quello che nel file
+  sta fuori dallo scheletro lo appende `capi.gd` (`Mostri._gusci`). Scultori: `tools/effetti/giganti*.py`, `gigante_colosso.py`, `gigante_dormiente.py`, `gigante_madre.py`.
+- **Non fatti**: Lian (la Dama della Luna Sommersa) e il Guardiano delle Porte. **Non visti**: il Dormiente e la Madre mentre muoiono; i tre con molti giocatori attorno.
+
 ## Gli obelischi (Blocco 38)
 L'idea comune ai dieci: **ogni pietra tiene prigioniera una voce**. Perciò un obelisco è una gola di pietra aperta da cima a fondo, con un nucleo di cristallo che trema in fondo; addosso
 ha il **bavaglio** di chi ha provato a zittirla; attorno la terra che ha spaccato venendo su. La luce esce solo dalla gola e dalle spaccature. Mai cerchi a terra, mai cristalli in orbita.
