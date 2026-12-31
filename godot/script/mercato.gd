@@ -348,7 +348,7 @@ func _vende(f: Dictionary, v: Dictionary) -> Control:
 func _vuole(f: Dictionary, c: Dictionary) -> Control:
 	var ne_ho := _ne_ho(String(c.id))
 	var vuole := int(c.q)
-	var q := _riga_fo({"id": String(c.id), "n": 1}, String(Dati.ITEMS[String(c.id)].name), "Per oggi basta" if vuole <= 0 else "Ancora %d, ne hai %d" % [vuole, ne_ho], Stile.TESTO, int(c.p), true, " l'uno")
+	var q := _riga_fo({"id": String(c.id), "n": 1}, String(Dati.ITEMS[String(c.id)].name), "Per oggi basta" if vuole <= 0 else "Hai %d di %d" % [ne_ho, vuole], Stile.TESTO, int(c.p), true, " l'uno")
 	var n := mini(vuole, ne_ho)
 	var b := Stile.pulsante("Dai %d" % n if n > 1 else "Dai", "Piccolo", func() -> void: manda({"a": "dai", "f": String(f.id), "i": int(c.i), "o": String(c.id), "p": int(c.p)}), "")
 	b.disabled = n <= 0
