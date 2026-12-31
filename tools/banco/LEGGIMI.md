@@ -62,6 +62,12 @@ delle Incudini nella Forgia (`0 32`), Radura dei Funghi (`-43.5 35`) e Terrazza 
 (`/uccidi`, `/anima`, `/spawn`), `vedi` ricomincia, `ripresa nome N` prende il pezzo. Prima un giro piccolo (`RIS=480x270 FPS=12`) per le inquadrature: chi sta davanti copre tutto, e chi attacca da lontano vuole
 bersagli fermi (`/spawn fantoccio 1 0.1`) e la visuale un poco di lato (`dietro 0.3`).
 Anche le foto: `ARGS="--cieco=1"`, e attorno a ogni foto `vedi;attendi 0.09;foto nome;buio`: si disegnano tre fotogrammi invece di trecento.
+**Il buio adesso è buio** (31 dicembre, sera): da Godot 4.4 spegnere il disegno non bastava, un fotogramma con qualcosa da liberare si disegnava lo stesso con tutto il mondo dentro. `_buio` in `principale.gd` spegne anche il mondo: la prima foto arriva in un
+minuto invece di cinque, quindici foto in tre minuti invece di venti.
+**Nel mondo aperto quasi metà di un fotogramma sono le ombre lontane** (misurato nella Selva: 1 secondo con, 0,55 senza; nebbia, interfaccia e terreno non pesano). Prima di filmare: `metti Sole directional_shadow_max_distance 28;piante 100`. Restano le ombre vicine, e le piante che la foschia
+nasconde comunque non si disegnano. `metti Nodo proprietà valore` cambia al volo qualunque proprietà: è anche il modo di misurare che cosa pesa.
+**Sapere che cosa succede**: `ARGS="… --traccia=1"` scrive nel registro ogni passo del copione, ogni messaggio degli incontri e ogni voce, con l'ora e il posto. Per gli incontri in cui si sceglie: `verso giusto|sbagliato` ci cammina, `inquadra giusto|sbagliato pitch distanza secondi [lato]`
+volta la visuale tenendolo di fianco a chi gioca (dritto dietro alle spalle lo si copre).
 **Prima di filmare, alla cieca** (31 dicembre): `CIECO=1` prova tutto il copione in mezzo minuto. Così si scopre subito che chi gioca sta dalla parte sbagliata, che un tasto non arriva o che la cosa da riprendere è fuori quadro
 (`gioco.cam.is_position_in_frustum` in un `print`, in una copia fatta con `albero.sh`), invece di aspettare venti minuti di filmato. **Gli script del banco non si ritoccano mentre girano**: bash li legge un pezzo per volta, e
 in fondo inciampano in un errore di sintassi che nel file non c'è.

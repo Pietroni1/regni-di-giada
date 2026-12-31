@@ -64,8 +64,9 @@ func _ready() -> void:
 		Impostazioni.server = String(_arg.server)
 	if _arg.has("passo"):
 		add_child(AlPasso.new(int(_arg.passo)))          # filmati: il server avanza un fotogramma alla volta, insieme al disegno
+	Incontri.traccia = _arg.has("traccia")
 	if _arg.has("cieco"):
-		RenderingServer.render_loop_enabled = false          # prove senza scheda video: non si disegna niente finché il copione non dice «vedi»
+		_buio(true)          # prove senza scheda video: non si disegna niente finché il copione non dice «vedi»
 	if _arg.has("antico"):
 		Antico.modo = int(_arg.antico)          # prove: --antico=0 com'era prima, 1 lo stile antico, 2 com'era nel 1997
 	Antico.traduci_tutti(Antico.acceso())
@@ -1009,8 +1010,23 @@ func _conta_pipeline(nome: String) -> void:
 
 
 const ANCHE_FUORI := ["attendi", "reale", "stat", "foto", "ripresa", "premi", "mouse"]      # voci che valgono anche senza un mondo
+## Fermare il giro del disegno non basta: da Godot 4.4 un fotogramma con qualcosa da liberare si disegna lo stesso, e col mondo intero dentro (un secondo e mezzo senza scheda video). Quindi si spegne anche il mondo.
+func _buio(si: bool) -> void:
+	RenderingServer.render_loop_enabled = not si
+	RenderingServer.viewport_set_disable_3d(get_viewport().get_viewport_rid(), si)
+
+
+func _gira(yaw: float, pitch: float, distanza: float, sec: float) -> void:
+	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(gioco, "yaw", yaw, sec)
+	t.tween_property(gioco, "pitch", pitch, sec)
+	t.tween_property(gioco, "distanza", distanza, sec)
+
+
 func _voce_del_copione(v: String) -> void:
 	var p := v.split(" ")
+	if Incontri.traccia:
+		print("%.1f  %s   [%.0f s veri]" % [Gesti.ora() / 1000.0, v, Time.get_ticks_msec() / 1000.0])
 	if await _passo_del_giro(p[0], v.substr(p[0].length()).strip_edges()):
 		return
 	if stato != "mondo" and not p[0] in ANCHE_FUORI:
@@ -1324,9 +1340,9 @@ func _voce_del_copione(v: String) -> void:
 			Impostazioni.stile = int(p[1])
 			gioco.cambia_stile()
 		"vedi":    # con --cieco=1: da qui in poi si disegna
-			RenderingServer.render_loop_enabled = true
+			_buio(false)
 		"buio":    # da qui a `vedi` non si disegna: fra una ripresa e l'altra si prepara la scena in un attimo
-			RenderingServer.render_loop_enabled = false
+			_buio(true)
 		"antico":  # il tasto F8: la Cripta com'è oggi, antica, come nel 1997
 			gioco.cambia_antico()
 		"prova_tp":
@@ -1346,6 +1362,18 @@ func _voce_del_copione(v: String) -> void:
 				await get_tree().process_frame
 		"impara": Rete.manda({"t": "skup", "s": p[1]})
 		"cammina": gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
+		"metti":        # metti Nodo proprietà valore (metti Sole shadow_enabled false): per provare al volo quanto pesa una cosa
+			for n in get_tree().root.find_children(p[1], "", true, false):
+				n.set_indexed(p[2], str_to_var(p[3]))
+				print("  messo: ", n.get_path(), " ", p[2], " ", n.get_indexed(p[2]))
+		"piante":       # piante 90: quel che sta più lontano di così non si disegna. Per filmare in fretta senza scheda video, dove la foschia lo nasconde comunque
+			for n: GeometryInstance3D in gioco.find_children("*", "GeometryInstance3D", true, false):
+				if n.visibility_range_end > float(p[1]):
+					n.visibility_range_end = float(p[1])
+		"verso":        # verso giusto | sbagliato: cammina da quello che in un incontro si dovrebbe scegliere, o da un altro (incontri.gd, `mira`)
+			var q: Vector3 = gioco.incontri.mira(p[1] == "giusto")
+			if q != Vector3.INF:
+				gioco.intento = {"tipo": "muovi", "x": q.x, "z": q.z}
 		"sta":          # sta x z: come `cammina`, ma contando dal centro della sala di un'incursione
 			if gioco.incursione != null:
 				gioco.intento = {"tipo": "muovi", "x": gioco.incursione.position.x + float(p[1]), "z": gioco.incursione.position.z + float(p[2])}
@@ -1395,10 +1423,11 @@ func _voce_del_copione(v: String) -> void:
 			gioco.pitch = float(p[2])
 			gioco.distanza = float(p[3])
 		"gira":          # gira yaw pitch distanza secondi: la visuale ci arriva piano, mentre il copione va avanti
-			var tg := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-			tg.tween_property(gioco, "yaw", float(p[1]), float(p[4]))
-			tg.tween_property(gioco, "pitch", float(p[2]), float(p[4]))
-			tg.tween_property(gioco, "distanza", float(p[3]), float(p[4]))
+			_gira(float(p[1]), float(p[2]), float(p[3]), float(p[4]))
+		"inquadra":     # inquadra giusto|sbagliato pitch distanza secondi [lato]: si volta verso quello che in un incontro si dovrebbe scegliere, o verso un altro, tenendolo di fianco a chi gioca
+			var q: Vector3 = gioco.incontri.mira(p[1] == "giusto")
+			if q != Vector3.INF:
+				_gira(gioco.yaw + wrapf(atan2(gioco.me.x - q.x, gioco.me.z - q.z) + (float(p[5]) if p.size() > 5 else 0.3) - gioco.yaw, -PI, PI), float(p[2]), float(p[3]), float(p[4]))
 		"appare":        # appare omote|nanashi|kotoba|tutti [battuta]: la scena, senza passare dal server
 			gioco.apparizioni._su_appare({"chi": p[1], "b": [[" ".join(p.slice(2)), 5.0, "kotoba" if p[1] == "tutti" else p[1]]] if p.size() > 2 else []})
 		"interfaccia":   # interfaccia 0 | 1: la nasconde, per le foto del solo mondo (la passata finale sta sotto lo zero e resta)

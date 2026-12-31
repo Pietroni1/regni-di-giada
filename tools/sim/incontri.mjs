@@ -12,12 +12,13 @@ const prendi = (f) => import(pathToFileURL(path.resolve(RADICE, f)).href);
 const { DB } = await prendi('server/db.js');
 const { World, newCharacter } = await prendi('server/world.js');
 const D = await prendi('shared/data.js');
-const { INCONTRI, postoIncontro, doveSiTocca } = await prendi('shared/incontri.js');
+const { INCONTRI, postoIncontro, doveSiTocca, postoCespo, postoCanna } = await prendi('shared/incontri.js');
 const { MAPPE } = await prendi('shared/mappe.js');
 const { ROTAZIONI, conMano } = await import(pathToFileURL(path.join(QUI, 'rotazioni.mjs')).href);
 const { occhiDi, BERSAGLIATE } = await import(pathToFileURL(path.join(QUI, 'occhi.mjs')).href);
 const { SKILLS, CLASSES, ITEMS, CATENA } = D;
 const MANO = arg('mano', 'media'), N = +arg('ripeti', 3), INDIETRO = +arg('indietro', 0), CORRE = 6.2;
+const CAPISCE = { buona: 0.95, media: 0.75, scarsa: 0.45 }[MANO] ?? 0.75, RIFLESSI = { buona: 300, media: 550, scarsa: 850 }[MANO] ?? 550;          // nella Selva: quante volte si capisce chi è quello giusto, e in quanto
 let adesso = Date.now(), sorte = 7;
 Date.now = () => adesso;
 Math.random = () => { sorte = (sorte * 1103515245 + 12345) % 2147483648; return sorte / 2147483648; };
@@ -61,7 +62,7 @@ function gioca(via, id) {
   const I0 = INCONTRI[id], L = CATENA.find((m) => m.id === I0.mis).liv - INDIETRO, p = nasce(via, L), R = { ...ROTAZIONI[via], gcd: conMano ? conMano(via, MANO) : ROTAZIONI[via].gcd };
   mondo.command(p, `/missione ${I0.mis}`);
   const c = doveSiTocca(I0), t0 = adesso, m = { t: 0, prove: 0, min: 1, giu: 0, preso: 0 };
-  Object.assign(p, id === 'bracieri' ? postoIncontro(I0, 0, -108) : c);
+  Object.assign(p, id === 'bracieri' ? postoIncontro(I0, 0, -108) : id === 'voce' ? { x: c.x + 24, z: c.z } : c);
   let prima = p.hp;
   while (adesso - t0 < 300000 && mondo.incontroAperto(p, id)) {
     adesso += 50;
@@ -73,6 +74,23 @@ function gioca(via, id) {
     if (id === 'orme' && (!I || !I.preda)) { verso(p, postoIncontro(I0, ...I0.strada[I ? I.k : 0])); primo = null; }
     if (id === 'ritardatario' && I && !primo) verso(p, mondo.postoDi(I), 2);
     if (id === 'fiamma' && I && !primo) verso(p, postoIncontro(I0, ...I0.fine));
+    // --- la Selva: si va da chi si crede quello giusto (una volta su tante ci si sbaglia); prima, chi è già addosso
+    if (id === 'richiami' && I && I.chiamano && !primo) {
+      if (m.giro !== I.chiamano) { m.giro = I.chiamano; m.da = adesso + 2600 + RIFLESSI; const f = I.chiamano.filter((q) => !q.vero); m.scelto = Math.random() < CAPISCE ? I.chiamano.find((q) => q.vero) : f[Math.floor(Math.random() * f.length)]; }
+      if (m.scelto.via) m.scelto = I.chiamano.find((q) => q.vero);
+      if (adesso > m.da) verso(p, m.scelto);
+    } else if (id === 'richiami' && I && !primo) verso(p, c, 1);
+    if (id === 'quattro' && I && !I.m) {
+      if (I.posti && I.detti === 3) { if (m.giro !== I.posti) { m.giro = I.posti; m.da = adesso + RIFLESSI; m.scelto = Math.random() < CAPISCE ? postoCespo(I0, I.posti[3]) : null; } if (m.scelto && adesso > m.da) verso(p, m.scelto); } else verso(p, postoIncontro(I0));
+    }
+    if (id === 'voce') {
+      const k = I ? I.k : 0, centro = postoIncontro(I0, ...I0.strada[k]);
+      if (!primo) {
+        const chiave = I ? `${k}|${I.rotte.size}` : '';
+        if (I && I.parlato && m.giro !== chiave) { m.giro = chiave; m.da = adesso + RIFLESSI; const l = [0, 1, 2, 3, 4].filter((i) => i !== I.vero && !I.rotte.has(i)); m.scelto = Math.random() < CAPISCE || !l.length ? I.vero : l[Math.floor(Math.random() * l.length)]; }
+        if (I && I.parlato && adesso > m.da && dist(p, centro) < 12) verso(p, postoCanna(I0, k, m.scelto)); else if (dist(p, centro) > 3) verso(p, centro);
+      }
+    }
     mondo.tick(0.05, adesso);
     if (Math.floor(adesso / 50) % 20 === 0) for (const e of [...mondo.ents.values()]) if (e.kind === 'mob' && e.d.mondo) mondo.remove(e);          // i boss del mondo qui non c'entrano
     if (primo && primo.hp > 0 && mondo.ents.has(primo.id)) {
@@ -86,7 +104,7 @@ function gioca(via, id) {
   mondo.incontriEsce(p); mondo.removePlayer(p);
   return m;
 }
-const quali = arg('quali', 'fuoco,ritardatario,bracieri,orme,secondo,fiamma,fili').split(','), vie = arg('vie', Object.keys(D.VIE).join(',')).split(',');
+const quali = arg('quali', 'richiami,quattro,voce,fuoco,ritardatario,bracieri,orme,secondo,fiamma,fili').split(','), vie = arg('vie', Object.keys(D.VIE).join(',')).split(',');
 console.log(`Mano ${MANO}, ${N} volte a testa${INDIETRO ? `, ${INDIETRO} livelli sotto` : ''}: secondi · tentativi · quante volte la propria vita si perde in tutto (†: quante volte si cade)\n${''.padEnd(13)}${vie.map((v) => v.padEnd(19)).join('')}`);
 for (const id of quali) {
   const righe = vie.map((via) => { const l = Array.from({ length: N }, () => gioca(via, id)), md = (f) => l.reduce((a, q) => a + f(q), 0) / N; return `${md((q) => q.t).toFixed(0)}s ${md((q) => q.prove).toFixed(1)}× ${md((q) => q.vite).toFixed(1)}${md((q) => q.giu) ? ` †${md((q) => q.giu).toFixed(1)}` : ''}${l.every((q) => q.ok) ? '' : ' NO'}`.padEnd(19); });

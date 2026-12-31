@@ -58,6 +58,9 @@ Nessuna raccolta libera ha lupi e orsi, e una gola tutta calcolata sembra un gio
 - **Il fuoco** è calcolato: la fiamma è un rumore sotto i 40 Hz spremuto (`tanh`) finché si spezza, il sibilo va a sbuffi, gli schiocchi sono trenta al
   secondo e vengono a grappoli. Con pochi schiocchi e un soffio continuo era un temporale.
 - **L'ululato** è l'unica gola calcolata: quasi tutto nelle prime due armoniche, sale in due gradini, resta fermo e scivola. Con più armoniche era una sirena.
+- **Le voci che parlano** (`tools/suoni/selva.py`, gli incontri della Selva) sono una gola calcolata anche loro: gli impulsi della glottide e cinque risonanze che si spostano sillaba per sillaba, con le sillabe vere della frase.
+  Il riconoscitore le chiama «Speech» quasi tutte; dentro la canna cava (un tubo chiuso da una parte: restano le armoniche dispari) «Chant», «Horn». Le parole non si capiscono sempre: per questo la frase è anche scritta,
+  nel punto da cui viene. *Uno* è la più debole: le vocali tenute sulla stessa nota diventano uno strumento. **Vanno ascoltate**: è la cosa di cui si sa meno in tutto il gioco.
 - **I passi si giudicano in fila**, a secco (chiave `fila` della ricetta): uno solo non sembra niente, e con un filo di riverbero cinque diventano musica.
   Per zoccoli e passi sulla pietra una ricetta sola con semi diversi: cinque note diverse suonano una melodia. Pietra = terra un poco più chiara.
 - Il riconoscitore non ha categorie per scimmie, incudini, stoffa, sorsi: lì valgono «animale», «clangore», «strofinio» e i numeri.

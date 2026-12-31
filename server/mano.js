@@ -160,8 +160,8 @@ const metodi = {
   },
 
   // ------------------------------------------------------------ una zona a terra presa in pieno
-  // Chi è saldo no: uno scudo che l'ha fermata tutta, la Pelle di Pietra, tre pietre che girano attorno.
-  barcolla(p, fermata) {
+  // Chi è saldo no: uno scudo che l'ha fermata tutta, la Pelle di Pietra, tre pietre che girano attorno. `altro`: non era un segno a terra (il client non spiega i segni).
+  barcolla(p, fermata, altro) {
     const t = NOW();
     if (p.dead || fermata || t < (p.barcollaAt || 0) + MANO.saldoMs) return;
     if (p.buffs.some((b) => b.id === 'pelle_pietra' || b.id === 'sudario') || (p.ch.via === 'montagna' && p.pts >= 3)) return;
@@ -169,7 +169,7 @@ const metodi = {
     if (p.casting) this.cancelCast(p);
     p.gcdUntil = Math.max(p.gcdUntil, t + MANO.barcolla);
     this.tacche(p, -SLANCIO.max);
-    this.fx(p, { k: 'barcolla', s: p.id, ms: MANO.barcolla });
+    this.fx(p, { k: 'barcolla', s: p.id, ms: MANO.barcolla, ...(altro ? { altro: 1 } : {}) });
     this.send(p, { t: 'cd', s: '', ms: 0, gcd: MANO.barcolla });
   },
 

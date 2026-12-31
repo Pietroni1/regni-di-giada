@@ -3,7 +3,7 @@
 Richieste dell'autore (25 e 26 dicembre): «una storyline per la progressione nel leveling ispirata a questi titoli, senza uccidere mai i boss finali: compaiono solo, poi penseremo se
 metterli in dungeon o raid»; «i boss devono essere esageratamente epici e iconici, grandi e con effetti»; «stile simile a Hexen, in quello stile con una trama giapponese».
 
-**Nel gioco c'è**: le 65 missioni (otto sono gli **incontri**, `incontri.md`), le tredici apparizioni, i tre colossi, e **il finale** (dal 31 dicembre: `finale.md`, con le ultime sei missioni, l'ultimo scontro, le due risposte e la campana). Com'è fatto il resto sta in fondo a questa nota
+**Nel gioco c'è**: le 68 missioni (undici sono gli **incontri**, `incontri.md`), le tredici apparizioni, i tre colossi, e **il finale** (dal 31 dicembre: `finale.md`, con le ultime sei missioni, l'ultimo scontro, le due risposte e la campana). Com'è fatto il resto sta in fondo a questa nota
 e in `mostri.md`, «I tre Esattori».
 
 ## In breve
@@ -128,8 +128,11 @@ Sembra una vita normale: lupi, zanne, cinghiali. Le cose fuori posto sono piccol
 | 28 | c24 Sentieri Lontani | Il Cantore di pietra canta un elenco di nomi. L'ultimo è quello di chi gioca |
 | 29 | c25 Lupi delle Canne | I lupi si voltano se li chiami con un nome da persona |
 | 30 | c26 Grida fra i bambù | Le scimmie ripetono nomi che hanno sentito, e nessuno risponde più |
+| 31 | **+** i31 Chi ti chiama per nome | Chi si è perso nella nebbia non sa come si chiama chi lo cerca. Le scimmie sì. E alla fine un'altra voce, da lontano, dice il nome giusto |
 | 31 | c27 Briganti della Selva | Si chiamano per numero. Il loro capo è il Quattro: gli altri tre li hanno venduti |
+| 32 | **+** i32 Il Quattro | Faceva lui tutte e tre le voci. Dietro le canne, tre cappelli e nessuno sotto |
 | 33 | c28 Le canne cave | **◆ Nanashi** chiede a chi gioca come si chiama. Poi alza gli occhi: ce l'ha scritto sopra la testa |
+| 34 | **+** i34 La prima voce | Una donna guida chi gioca fra le canne: «un nome ce l'ho ancora, lo porto al collo». In fondo ci sono impronte di tigre |
 | 35 | c29 Le canne spezzate | Dentro l'obelisco, centinaia di tavolette da tomba. Un villaggio intero, e quando le ha scritte erano tutti vivi |
 | 36 | c30 Il ventre di giada | L'orso ha mangiato tavolette per anni. Il ventre è verde di quello |
 | 37 | c31 La Tigre di Smeraldo | Al collo porta il nome di una donna. Lu non spiega, e cambia discorso |

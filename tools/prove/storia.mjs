@@ -72,7 +72,7 @@ class Bot {
 try {
   const A = await new Bot('admin').entra(), B = await new Bot('ospite').entra();
   // --- i dati
-  verifica(CATENA.length === 65 && new Set(CATENA.map((m) => m.id)).size === 65, `la catena ha ${CATENA.length} missioni, tutte diverse`);
+  verifica(CATENA.length === 68 && new Set(CATENA.map((m) => m.id)).size === 68, `la catena ha ${CATENA.length} missioni, tutte diverse`);
   verifica(CATENA_DI_PRIMA.every((id) => CATENA.some((m) => m.id === id)), 'le 46 di prima ci sono ancora');
   verifica(!CATENA.some((m) => m.ob.some((o) => o.tipo === 'uccidi' && o.mob.some((k) => /omote|nanashi|kotoba/i.test(MOBS[k].name)))), 'nessuna missione chiede di abbattere uno dei tre');
   // --- ogni apparizione, al suo momento

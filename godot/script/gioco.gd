@@ -1139,7 +1139,8 @@ func _su_fx(m: Dictionary) -> void:
 					(s.corpo as Personaggio).inciampa(true)
 				if s == me:
 					mano.scossa()
-					mano.spiega("botta")
+					if not m.has("altro"):
+						mano.spiega("botta")
 		"lume":
 			# una brace di vita o di risorsa: esce quando il corpo cade, non prima
 			if int(m.get("preso", 0)) == 1:

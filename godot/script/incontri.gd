@@ -8,6 +8,7 @@ extends Node3D
 const VISTA := 105.0
 const PORTATA := 4.2
 
+static var traccia := false          # prove: --traccia=1 scrive nel registro ogni messaggio, ogni voce e ogni passo del copione, con l'ora
 var gioco
 var _aperti := {}            # id → quanto della missione è fatto
 var _cose := {}              # id → Cosa
@@ -46,6 +47,8 @@ func _dati(id: String) -> Dictionary:
 
 
 func _su_incontro(m: Dictionary) -> void:
+	if traccia:
+		print("  %.1f  %s  io a (%.1f, %.1f)" % [Gesti.ora() / 1000.0, str(m).replace('"', '').left(170), gioco.me.x, gioco.me.z])
 	var c := _cosa(String(m.id), true)
 	if c == null:
 		return
@@ -67,7 +70,8 @@ func _cosa(id: String, subito := false) -> Cosa:
 		return _cose[id]
 	if not subito or gioco.me == null:
 		return null
-	var c: Cosa = {"veglia": Veglia, "fila": Fila, "cammino": Cammino, "corsa": Corsa, "orme": Orme, "duello": Duello, "fiamma": Fiamma, "fili": Fili}[String(dati()[id].tipo)].new()
+	var c: Cosa = {"veglia": Veglia, "fila": Fila, "cammino": Cammino, "corsa": Corsa, "orme": Orme, "duello": Duello, "fiamma": Fiamma, "fili": Fili,
+		"richiami": IncontriSelva.Richiami, "conta": IncontriSelva.Conta, "eco": IncontriSelva.Eco}[String(dati()[id].tipo)].new()
 	c.inc = self
 	c.gioco = gioco
 	c.id = id
@@ -103,6 +107,15 @@ func tocca() -> bool:
 		if _aperti.has(id) and (_cose[id] as Cosa).tocca():
 			return true
 	return false
+
+
+## Per il copione delle prove: dove sta quello da scegliere (o uno degli altri) nell'incontro in corso.
+func mira(bene: bool) -> Vector3:
+	for id: String in _cose:
+		var q := (_cose[id] as Cosa).mira(bene) if (_cose[id] as Cosa).vivo else Vector3.INF
+		if q != Vector3.INF:
+			return q
+	return Vector3.INF
 
 
 func disegna(t: Control, cam: Camera3D) -> void:
@@ -143,6 +156,7 @@ class Cosa:
 	var _dice_da: Node3D = null
 	var _dice_su := 2.4
 	var _dice_forte := false     # l'ultima parola di qualcuno: scritta grande
+	var _voci: Array = []        # chi parla dal mondo: [da dove, che cosa, quanto resta, quanto dura, grande quanto]
 	var _via := -1.0             # sta sparendo
 	var _giu := {}               # chi è già in ginocchio
 
@@ -156,6 +170,7 @@ class Cosa:
 	func metti() -> void: pass
 	func messaggio(_m: Dictionary) -> void: pass
 	func passa(_dt: float) -> void: pass
+	func mira(_bene: bool) -> Vector3: return Vector3.INF
 
 	## Dove si tocca: un punto nel mondo, o INF se adesso non c'è niente da toccare.
 	func dove_si_tocca() -> Vector3:
@@ -184,9 +199,7 @@ class Cosa:
 				e.in_ginocchio = true          # niente stelline sopra la testa: non è stordito, si è inchinato
 				if e._aff != null:
 					e._aff.togli("stordito")
-				e.get_tree().create_timer(ms / 1000.0).timeout.connect(func() -> void:
-					if is_instance_valid(e):
-						e.in_ginocchio = false)
+				e.get_tree().create_timer(ms / 1000.0).timeout.connect(e.set.bind("in_ginocchio", false))          # (legato a lui: se intanto sparisce, il richiamo sparisce con lui)
 
 	## Una riga al centro, e la stessa in chat: chi sta guardando altro la ritrova.
 	func dico(cosa: String) -> void:
@@ -204,6 +217,43 @@ class Cosa:
 		_dice_forte = forte
 		gioco.hud.riga_chat("«%s»" % cosa, Color(0.90, 0.82, 0.66))
 
+	## Una voce che viene da un punto del mondo: si sente da lì, e si legge lì sopra. Se è fuori campo si legge sul bordo, dalla parte da cui viene: chi gioca senza audio deve poterla seguire.
+	func voce(dove: Vector3, cosa: String, suono := "", dB := 0.0, tono := 1.0, sec := 2.4, misura := 25) -> void:
+		_voci = _voci.filter(func(v: Array) -> bool: return Vector2(v[0].x - dove.x, v[0].z - dove.z).length() > 1.5)          # chi ricomincia a parlare si copre da sé
+		_voci.append([dove, cosa, sec, sec, misura])
+		if Incontri.traccia:
+			print("  %.1f  «%s» da (%.1f, %.1f), %s" % [Gesti.ora() / 1000.0, cosa, dove.x, dove.z, "inquadrata" if gioco.cam.is_position_in_frustum(dove) else "fuori campo"])
+		if suono != "":
+			Suoni.qui(suono, dove, dB, tono, 3)
+
+	func _disegna_voci(t: Control, cam: Camera3D) -> void:
+		var schermo := t.size
+		var mezzo := schermo * 0.5
+		var occhi := cam.global_transform.affine_inverse()
+		for v in _voci:
+			var dura := float(v[3]) - float(v[2])
+			var c := Color(1.0, 0.95, 0.82, clampf(minf(dura * 9.0, float(v[2]) * 3.5), 0.0, 1.0))
+			var misura := int(v[4])
+			var righe := _spezza(String(v[1]), 34)
+			var q := occhi * (v[0] as Vector3)                       # davanti è -z
+			var p := cam.unproject_position(v[0]) if q.z < -0.2 else Vector2.INF
+			if p == Vector2.INF or p.x < 60.0 or p.x > schermo.x - 60.0 or p.y < 70.0 or p.y > schermo.y * 0.80:
+				var verso: Vector3 = (v[0] as Vector3) - gioco.me.global_position          # contando da chi gioca: una canna fra lui e la visuale gli sta alle spalle
+				var a := atan2(verso.dot(cam.global_basis.x), verso.dot(cam.global_basis.x.cross(Vector3.UP)) * -1.0)          # 0 davanti, ±PI dietro
+				p = mezzo + Vector2(sin(a) * schermo.x * 0.36, minf(-cos(a) * schermo.y * 0.27, schermo.y * 0.19))
+				if p.x > schermo.x * 0.62:                           # a destra, in alto, c'è l'elenco delle missioni
+					p.y = maxf(p.y, schermo.y * 0.47)
+				var fuori := Vector2(sin(a), -cos(a))
+				var punta := p + fuori * 26.0 + Vector2(0, -7)
+				var lato := Vector2(-fuori.y, fuori.x) * 6.0
+				if absf(fuori.y) < 0.75:                             # accanto al testo, non sopra
+					punta = p + Vector2(signf(fuori.x) * (Pezzi.larga(righe[0], misura, Stile.titoli()) * 0.5 + 16.0), -7.0)
+					fuori = Vector2(signf(fuori.x), 0)
+					lato = Vector2(0, 6)
+				t.draw_colored_polygon(PackedVector2Array([punta + fuori * 9.0, punta + lato, punta - lato]), c)
+			for i in range(righe.size()):
+				Pezzi.scrivi(t, p + Vector2(0, -(misura + 4.0) * (righe.size() - 1 - i)), righe[i], misura, c, 0, Stile.titoli(), 8)          # su una nebbia chiara deve reggere
+
 	## La scena si toglie: a missione fatta resta ancora un momento, per vedere come finisce.
 	func finita(aperta: bool) -> bool:
 		if aperta or vivo:
@@ -218,10 +268,16 @@ class Cosa:
 		if _via >= 0.0:
 			_via += dt
 		_dice_t = maxf(0.0, _dice_t - dt)
+		for i in range(_voci.size() - 1, -1, -1):
+			_voci[i][2] = float(_voci[i][2]) - dt
+			if float(_voci[i][2]) <= 0.0:
+				_voci.remove_at(i)
 		if gioco.me != null:
 			passa(dt)
 
 	func disegna(t: Control, cam: Camera3D) -> void:
+		if not _voci.is_empty():
+			_disegna_voci(t, cam)
 		if _dice_t > 0.0 and is_instance_valid(_dice_da):
 			var su := _dice_da.global_position + Vector3(0, _dice_su, 0)
 			if not cam.is_position_behind(su):
