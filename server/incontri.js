@@ -124,7 +124,7 @@ const TIPI = {
     vicino: (w, p, D) => dist(p, TIPI.eco.dove(D, w.incontroAperto(p, DI_MISSIONE[D.mis]).fatto)) <= D.sente,
     apre(w, I, t) { I.k = I.fatto; TIPI.eco.anello(w, I, t + 700); },
     posto: (I) => TIPI.eco.dove(I.D, I.k ?? I.fatto),
-    anello(w, I, quando) { Object.assign(I, { rotte: new Set(), vero: caso(I.D.canne), prossimo: quando, coda: [], agguato: false }); w.dicono(I, { k: 'anello', n: I.k }); w.indicano(I); },
+    anello(w, I, quando) { Object.assign(I, { ferma: null, rotte: new Set(), vero: caso(I.D.canne), prossimo: quando, coda: [], agguato: false }); w.dicono(I, { k: 'anello', n: I.k }); w.indicano(I); },
     giro(w, I, t) {
       const D = I.D, k = I.k, tutti = w.conChi(I).filter((p) => !p.dead);
       if (I.trovato) return t >= I.trovato ? w.chiudiIncontro(I, true, '') : undefined;
@@ -137,8 +137,9 @@ const TIPI = {
       if (!I.agguato && D.agguati[k] && tutti.some((p) => dist(p, TIPI.eco.posto(I)) <= D.raggio + 1)) { I.agguato = true; w.nascono(I, D.agguati[k], TIPI.eco.posto(I), [6, 9]); }
       if (!I.parlato) return;
       for (let i = 0; i < D.canne; i++) {
-        const c = I.rotte.has(i) ? null : postoCanna(D, k, i), p = c && tutti.find((q) => dist(q, c) <= (i === I.vero ? D.prende : D.sfiora));          // quella viva si prende da lontano; le altre solo andandoci addosso, non passandoci vicino
-        if (!p) continue;
+        const c = I.rotte.has(i) ? null : postoCanna(D, k, i), p = c && tutti.find((q) => dist(q, c) <= (i === I.vero ? D.prende : D.sfiora));          // quella viva si prende da lontano; le altre solo fermandosi lì, non passandoci accanto o combattendo
+        if (!p) { if (I.ferma?.i === i) I.ferma = null; continue; }
+        if (i !== I.vero) { if (I.ferma?.i !== i) I.ferma = { i, da: t }; if (t < I.ferma.da + D.sosta) continue; }
         I.parlato = false; I.coda = [];
         if (i !== I.vero) {
           I.rotte.add(i);
