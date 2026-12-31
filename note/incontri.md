@@ -6,7 +6,7 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 | liv | missione | dove | che cosa si fa | che cosa succede se si fa male |
 |---|---|---|---|---|
 | 43 | Il fuoco nel cranio | Distesa, le ossa piccole | cinque ondate: metà viene addosso, metà va dritta a **soffiare sul fuoco** e non guarda nessuno finché non la si colpisce | il fuoco si spegne; le ondate passate restano passate |
-| 44 | Uno di troppo | Distesa, la duna lunga | sette soldati in fila, uno è vivo: **si volta quando non lo si guarda** | chi sbaglia sveglia quello e i due accanto, poi la fila si rimescola |
+| 44 | Uno di troppo | Distesa, la duna lunga | sette soldati in fila, uno è vivo: **quando non lo si guarda si volta, ed esce dalla fila di un passo** | chi sbaglia sveglia quello e i due accanto, poi la fila si rimescola |
 | 46 | Fino al suo posto | Distesa, da ovest a est | si accompagna quello della fila: marcia se gli si sta vicino, **corre se gli si passa davanti** (il passo lo decide chi gioca: niente scorte lente), tre agguati, sei cose da dire | se resta solo un minuto torna indietro |
 | 50 | I cinque bracieri | Vestigia, la Via Regia | si accendono passandoci accanto, e vanno visti **accesi tutti insieme** (21 secondi l'uno): si corre, con le guardie dietro. Accesa la strada, le guardie si inginocchiano otto secondi e subiscono il 40% in più | si spengono uno alla volta |
 | 52 | Le orme all'indietro | Vestigia, dietro le ultime case | si seguono orme coi talloni dalla parte sbagliata; in fondo non c'è nessuno, perché **è dietro**. Colui che Cammina all'Indietro viene avanti di spalle | si ricomincia dalla prima orma |
@@ -32,7 +32,7 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 - **Di chi è**: di chi ha la missione e l'ha cominciato. I compagni di gruppo entro 72 metri lo vedono, e se hanno la stessa missione vale anche per loro: un incontro solo per tutto il gruppo. Chi non c'entra vede solo i mostri.
 - **Il messaggio** è `{ t: 'incontro', id, k, … }` nei due sensi (`inc` era già delle incursioni). L'obiettivo nella missione è `{ tipo: 'incontro', chi: 'fuoco', n: 5 }`.
 - **I mostri che hanno altro da fare** (chi soffia, chi tira) li muove `guidaIncontro`, chiamato da `updateMob`: `m.inc = { I, fa: 'soffia' | 'tira' }`.
-- **La testa del soldato la gira il client**, che è il solo a sapere dove si guarda. Il server dice soltanto quale.
+- **Il soldato lo muove il client**, che è il solo a sapere dove si guarda. Il server dice soltanto quale. Girare la testa non bastava: a chi gli sta davanti non si notava, e adesso fa anche un passo.
 - **Provarli**: `/incontro fuoco` (o `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. Nel pannello G, «Gli incontri».
 
 ## Farne uno nuovo
