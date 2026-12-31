@@ -172,10 +172,10 @@ def neve(g):
     toni = 11.0 + (dx * 0.8 + dy * 1.2) * 5.0 + (h - sfoca(h, 5)) * 1.6 + (g.random((N, N)) - 0.5) * 1.2
     toni += onde(g, 9, 34, np.clip((nube(g, 64) - 0.55) * 5, 0, 1)) * 0.8
     toni = np.clip(toni, 7.6, 14.4)
-    fuori = tela('cenere', toni, h)
-    # l'azzurro nelle ombre: mezzo passo verso il freddo, non un'altra terra
-    freddo = np.clip((11.2 - np.round(toni)) / 3.6, 0, 1)[..., None]
-    fuori[..., :3] = np.round(fuori[..., :3] * (1 - freddo * np.array([0.13, 0.06, -0.05])))
+    # la stessa scala della neve sui tetti (villaggio_aurora.py): azzurra nelle ombre. Con la cenere, sotto il sole del pomeriggio, era sabbia
+    from villaggio_aurora import FREDDA, _rampa
+    fuori = tela('grigio', toni, h)
+    fuori[..., :3] = _rampa(fuori, FREDDA)[..., :3]
     return fuori
 
 

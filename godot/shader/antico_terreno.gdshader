@@ -92,5 +92,6 @@ void light() {
 	// come nelle luci cotte di allora: chi è di taglio ne prende comunque un po'
 	float a = dot(NORMAL, LIGHT);
 	float l = a > 0.0 ? (LIGHT_IS_DIRECTIONAL ? 0.25 + 0.75 * a : 0.42 + 0.58 * a) * ATTENUATION : 0.0;
-	DIFFUSE_LIGHT += LIGHT_COLOR / PI * floor(l * TONI + 0.5) / TONI;
+	float k = LIGHT_IS_DIRECTIONAL ? TONI : TONI * clamp(max(LIGHT_COLOR.r, max(LIGHT_COLOR.g, LIGHT_COLOR.b)) / PI, 1.0, 6.0);          // una luce forte ha più toni: attorno ai lumi, sulla neve, si vedevano i cerchi
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * floor(l * k + 0.5) / k;
 }

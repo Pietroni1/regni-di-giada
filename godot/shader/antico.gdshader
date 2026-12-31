@@ -12,9 +12,12 @@ uniform float gradini = 20.0;       // in quanti toni si ferma la luce
 uniform float loto = 16.0;          // lo strato che è un quarto di disco (il loto della Cripta); i villaggi non ne hanno: -9
 uniform float fronde = -9.0;        // lo strato ritagliato (le foglie dei villaggi): lì l'alfa non è luce, dice dove c'è qualcosa
 uniform float rete = -9.0;          // un altro ritagliato: le reti da pesca
+uniform float ritagli = 1e6;        // da questo strato in poi sono tutti ritagliati (in fondo alla tavola dei villaggi: neve, rami, orme)
 uniform float tinge = 0.0;          // a uno la tinta del pezzo colora anche quello che fa luce (le lanterne di carta rosse)
+uniform float fredda = 0.0;         // a uno una tinta fredda non si mescola all'ambra delle carte accese (verrebbe verde): la sostituisce
 uniform float chiaro = 1.0;         // all'aperto (i villaggi): di giorno le materie sono più chiare di così, sennò sotto il cielo coperto le assi nere sono solo nere
 uniform float di_giorno = 1.0;      // all'aperto (i villaggi): quanto resta acceso di giorno ciò che fa luce da sé
+uniform float fini = 0.0;           // a uno le luci forti si fermano in più toni: sul bianco della neve l'orlo di ogni cerchio era una riga
 global uniform float notte;
 
 varying flat float strato;
@@ -44,7 +47,9 @@ void fragment() {
 	}
 	LIGHT_VERTEX = qui;
 	vec4 c = texture(mura, vec3(UV, strato));
-	if (abs(strato - fronde) < 0.5 || abs(strato - rete) < 0.5) { if (c.a < 0.5) discard; c.a = 0.0; }
+	if (abs(strato - fronde) < 0.5 || abs(strato - rete) < 0.5 || strato > ritagli - 0.5) { if (c.a < 0.5) discard; c.a = 0.0; }
+	bool gela = fredda > 0.5 && c.a > 0.5 && COLOR.b > COLOR.r * 1.3;
+	if (gela) c.rgb = vec3(max(c.r, max(c.g, c.b)));
 	ALBEDO = c.rgb * COLOR.rgb * mix(chiaro, 1.0, notte);
 	EMISSION = c.rgb * mix(vec3(1.0), COLOR.rgb, tinge) * step(0.5, c.a) * da_se * COLOR.a * mix(di_giorno, 1.0, notte);
 	ROUGHNESS = 1.0;
@@ -54,5 +59,6 @@ void light() {
 	// come nelle luci cotte di allora: chi è di taglio ne prende comunque la metà
 	float a = dot(NORMAL, LIGHT);
 	float l = a > 0.0 ? (0.42 + 0.58 * a) * ATTENUATION : 0.0;
-	DIFFUSE_LIGHT += LIGHT_COLOR / PI * floor(l * gradini + 0.5) / gradini;
+	float k = gradini * mix(1.0, clamp(max(LIGHT_COLOR.r, max(LIGHT_COLOR.g, LIGHT_COLOR.b)) / PI, 1.0, 6.0), fini);
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * floor(l * k + 0.5) / k;
 }

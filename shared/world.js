@@ -323,6 +323,11 @@ export const LAME = [
   return { t: l.t, x, z, giro };
 });
 
+// Quello che sta in piedi in mezzo al mercato (coordinate del villaggio): i portali di lacca del Borgo, col quarto puntellato, e le costole della Rocca. Le stesse misure stanno
+// in godot/script/villaggio_fenice.gd e villaggio_tigre.gd.
+const PORTALI = [31.8, 27.6, 22.8, 18.0, 13.2].flatMap((z) => [[-10.9, z, 0.45], [10.9, z, 0.45]]);
+const COLONNE = { fenice: [...PORTALI, [12, 16.9, 0.3], [12, 19.1, 0.3]], tigre: PORTALI };
+
 export function buildColliders() {
   const list = [];
   for (const kid of KINGDOM_IDS) {
@@ -369,6 +374,16 @@ export function buildColliders() {
   for (const l of LAME) {
     if (l.t === 'caduta') list.push({ t: 'box', x: l.x, z: l.z, hw: 0.95, hd: 2.4, cos: Math.cos(l.giro), sin: Math.sin(l.giro) });
     else list.push({ t: 'circle', x: l.x, z: l.z, r: 0.95 });
+  }
+  // nei villaggi, le colonne sulla strada e i torrioni: alla base sono larghi 4,4 metri, e i cerchi delle mura lasciavano fuori gli spigoli
+  for (const kid of KINGDOM_IDS) {
+    const f = villageFrame(kid);
+    for (const [x, z, r] of COLONNE[kid] || []) list.push({ t: 'circle', ...toWorld(f, x, z), r });
+    for (const vicino of [...VILLAGE_LAYOUT.gates.flatMap((g) => [g - 0.25, g + 0.25]), 0.74, -0.74, 3.09]) {
+      const a = wallAngles().reduce((m, b) => (Math.abs(angDiff(b, vicino)) < Math.abs(angDiff(m, vicino)) ? b : m));
+      const c = toWorld(f, Math.sin(a) * WALL_RADIUS, Math.cos(a) * WALL_RADIUS);
+      list.push({ t: 'box', x: c.x, z: c.z, hw: 2.2, hd: 2.2, cos: Math.cos(f.a + a), sin: Math.sin(f.a + a) });
+    }
   }
   return list;
 }
