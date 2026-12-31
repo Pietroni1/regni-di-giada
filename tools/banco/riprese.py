@@ -39,7 +39,8 @@ def misure(f):
 
 
 def monta(esce, voci):
-    scritta = lambda t: t.replace('\\', '\\\\').replace(':', '\\:').replace("'", '’').replace('%', '\\%')
+    slega = lambda t: t.replace('fi', 'f\u200ci').replace('fl', 'f\u200cl').replace('ff', 'f\u200cf')          # ffmpeg fonde «fi» in un segno solo, che poi non disegna: «Un filo» diventava «Un lo»
+    scritta = lambda t: slega(t).replace('\\', '\\\\').replace(':', '\\:').replace("'", '’').replace('%', '\\%')
     tmp = tempfile.mkdtemp(); pezzi = []
     for i, (f, da, a, nome, riga, *stretta) in enumerate(voci):
         dur = float(a) - float(da); n = f'{tmp}/{i}.mp4'; pezzi.append(n); k = list(misure(f))[1] / 720          # le scritte sono misurate sui 720p
