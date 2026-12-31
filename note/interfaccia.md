@@ -40,6 +40,8 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
 
 ## La mappa
 - Le carte sono dipinte dai dati veri del terreno con `tools/godot/mappe_dipinte.py` → `godot/texture/mappe/<id>.webp` (`--solo mondo,selva`).
+  Dal 31 dicembre sono **carte vecchie**: chi dipinge usa ancora i colori veri, e in fondo `patina` porta ogni tinta sulla sua terra (`TERRE`: prati muschio, acqua piombo, ciliegi sangue; `PIETRA` ciò che è grigio), ferma i toni su
+  scalini, mette fibre, macchie, pieghe e orli bruciati. Oltre il confine resta la carta nuda (`NUDA`). Per cambiarne l'aria si toccano quelle tre tavole, non i pennelli. Quindici secondi in tutto; poi `importa.sh`.
   **Va rilanciato quando cambiano terreno, villaggi, luoghi o piante**, poi `importa.sh`. Le usano mappa, minimappa, mete dei viaggi.
 - `mappa_grande.gd`: rotella per ingrandire, trascinare per spostarsi, clic destro per il proprio segno (lo mostrano anche minimappa e
   promemoria); da vicino compaiono i PNG. `mostra(punto)` la apre lì. Dentro una Prova c'è la pianta con le strade della settimana

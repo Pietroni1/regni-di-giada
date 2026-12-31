@@ -35,6 +35,7 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
 
 ## Resta da fare
 Le schermate prima del gioco (accesso, scelta, creazione) hanno la pietra nei pannelli ma la scena di prima; i vestiti delle PNG donne sono quelli di prima, solo più scuri; pozioni, gemme e materiali hanno le forme di prima.
+Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`note/soglia.md` e `note/interfaccia.md`). I villaggi si rifanno a mattoni, uno per volta (`note/mondo.md`, «I villaggi a mattoni»).
 
 ## Armi, armature e classi (26 dicembre)
 «Possiamo portare tutto il gioco in questo stile? Anche armi e armature»: ferro nero, osso, cuoio e brandelli al posto di oro, giada e seta.

@@ -186,24 +186,24 @@ vec3 sagome(vec3 c, vec2 b, int posto, vec3 tinta, float luna, float px, float q
 		float x = b.x * 1.6 + 0.12 * sin(b.y * 5.0 + TIME * 0.11), piega = vn(x * 3.0 + TIME * 0.05) * 0.6 + vn(x * 9.0 - TIME * 0.07) * 0.4;
 		float orlo = 0.46 + 0.16 * sin(b.x * 2.1 + 0.6) + 0.05 * sin(b.x * 6.0 + TIME * 0.2);
 		float cortina = smoothstep(orlo - 0.02, orlo + 0.05, b.y) * exp(-max(b.y - orlo, 0.0) * 3.4) * (0.35 + 0.95 * piega * piega);
-		sotto += mix(vec3(0.05, 0.62, 0.40), vec3(0.28, 0.26, 0.85), smoothstep(orlo, orlo + 0.42, b.y)) * cortina * 0.75;
+		sotto += mix(vec3(0.10, 0.46, 0.34), vec3(0.42, 0.10, 0.12), smoothstep(orlo, orlo + 0.42, b.y)) * cortina * 0.62;
 	}
 	float cresta = 0.085 + 0.235 * vmonti(b.x * 1.7 + float(posto) * 3.7) * smoothstep(-0.10, 0.80, ax);
 	if (posto == 3) { cresta = 0.10 + 0.06 * sin(b.x * 2.6 + 2.0) + 0.02 * sin(b.x * 7.0); }
 	float m = smoothstep(px, -px, b.y - cresta);
 	sotto += tinta * (0.13 + 0.10 * luna) * exp(-max(b.y - cresta, 0.0) * 7.5);             // il chiarore del posto, dietro i monti
-	vec3 lontano = mix(vec3(0.026, 0.038, 0.110), tinta * 0.115, 0.55) * (0.75 + 0.45 * luna);
-	lontano = mix(lontano, tinta * 0.21 + vec3(0.020, 0.026, 0.062), smoothstep(cresta, cresta - 0.17, b.y));          // la foschia ai piedi dei monti
+	vec3 lontano = mix(vec3(0.052, 0.020, 0.015), tinta * 0.100, 0.45) * (0.75 + 0.45 * luna);
+	lontano = mix(lontano, tinta * 0.170 + vec3(0.050, 0.018, 0.011), smoothstep(cresta, cresta - 0.17, b.y));          // la foschia ai piedi dei monti
 	sotto = mix(sotto, lontano, m * 0.94);
 	float luci = 9.0;
 	float d = vvicine(b, posto, px, luci);
-	vec3 vicino = mix(vec3(0.0065, 0.0095, 0.031), tinta * 0.020, 0.4);
-	vicino += (vec3(0.35, 0.44, 0.62) * 0.20 + tinta * 0.05) * smoothstep(-0.0034, -0.0002, d) * (0.35 + 0.65 * luna);      // il filo di luna sugli orli
+	vec3 vicino = mix(vec3(0.0110, 0.0065, 0.0060), tinta * 0.012, 0.3);
+	vicino += (vec3(0.62, 0.26, 0.15) * 0.22 + tinta * 0.05) * smoothstep(-0.0034, -0.0002, d) * (0.35 + 0.65 * luna);      // il filo di luna sugli orli
 	sotto = mix(sotto, vicino, smoothstep(px, -px, d));
 	if (posto == 5 && b.y < 0.030) {                    // l'acqua: il chiarore della luna rotto dalle onde
 		float o = vn(b.x * 22.0 + 40.0 * b.y) * vn(b.x * 61.0 - TIME * 0.5);
-		sotto = mix(sotto, tinta * 0.10 + vec3(0.55, 0.70, 0.85) * smoothstep(0.35, 0.8, o) * 0.35 * smoothstep(0.75, 0.0, ax), smoothstep(0.030, 0.012, b.y));
+		sotto = mix(sotto, tinta * 0.08 + vec3(0.86, 0.34, 0.20) * smoothstep(0.35, 0.8, o) * 0.35 * smoothstep(0.75, 0.0, ax), smoothstep(0.030, 0.012, b.y));
 	}
-	sotto += vec3(1.0, 0.60, 0.24) * (smoothstep(px, -px, luci) * 0.80 + 0.11 * exp(-max(luci, 0.0) * 46.0) * step(luci, 0.5));
+	sotto += vec3(1.0, 0.52, 0.16) * (smoothstep(px, -px, luci) * 0.80 + 0.11 * exp(-max(luci, 0.0) * 46.0) * step(luci, 0.5));
 	return mix(c, sotto, q);
 }

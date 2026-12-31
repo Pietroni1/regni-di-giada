@@ -467,10 +467,6 @@ static func _crosta(fx: Effetti, s: Entita) -> void:
 ## Il Maestro ha detto la sua: un fiato di luce coi colori della Via.
 static func _impara(fx: Effetti, s: Entita) -> void:
 	var g := fx.get_parent()
-	var via := ""
-	if g != null and "io" in g and s == g.get("me"):
-		via = String((g.get("io") as Dictionary).get("via", ""))
-	else:
-		via = String(s.info.get("via", ""))
+	var via := Dati.via_di(g.get("io") if g != null and "io" in g and s == g.get("me") else s.info)
 	fx._fiato(s, Effetti.PALETTE_RISVEGLIO.get(via, [Color(1.0, 0.8, 0.4), Color.WHITE, Color.WHITE]))
 	Suoni.qui("sigillo", s.global_position, -4.0, 0.8)

@@ -156,6 +156,46 @@ export function villageSpawn(kid, jitter = 3) {
   return toWorld(f, s.x + (Math.random() - 0.5) * jitter, s.z + (Math.random() - 0.5) * jitter);
 }
 
+// Attorno alle mura di un villaggio (f: villageFrame) da un punto fuori a un altro fuori: [metri, il punto a cui mirare adesso]. Dritti se si può, sennò la tangente.
+const GIRO = WALL_RADIUS + 4;
+function attorno(f, da, a) {
+  const px = da.x - f.x, pz = da.z - f.z, qx = a.x - f.x, qz = a.z - f.z, dx = qx - px, dz = qz - pz, l = Math.hypot(dx, dz);
+  const u = -(px * dx + pz * dz) / Math.max(1e-6, l * l), cx = px + dx * u, cz = pz + dz * u;
+  if (u <= 0 || u >= 1 || Math.hypot(cx, cz) >= WALL_RADIUS + 2) return [l, a];
+  const D = Math.max(GIRO, Math.hypot(px, pz)), E = Math.max(GIRO, Math.hypot(qx, qz)), alfa = Math.acos(GIRO / D), beta = Math.acos(GIRO / E);
+  const lato = px * qz - pz * qx >= 0 ? 1 : -1, fra = Math.abs(Math.atan2(px * qz - pz * qx, px * qx + pz * qz));
+  const g = (alfa > 0.35 ? alfa : 0.35) * lato, r = (alfa > 0.35 ? GIRO : GIRO + 3) / Math.hypot(px, pz);            // rasente al muro si va avanti un pezzetto di cerchio alla volta
+  return [Math.sqrt(D * D - GIRO * GIRO) + Math.sqrt(E * E - GIRO * GIRO) + GIRO * Math.max(0, fra - alfa - beta),
+    { x: f.x + (px * Math.cos(g) - pz * Math.sin(g)) * r, z: f.z + (px * Math.sin(g) + pz * Math.cos(g)) * r }];
+}
+
+// La strada fra due punti contando le mura: da un villaggio si esce per una delle tre porte e ci si entra per una delle tre; se in mezzo c'è un villaggio
+// intero gli si gira attorno. Rende { metri, x, z }: quanto è lunga e il punto a cui mirare adesso (la porta si prende in due tempi: prima davanti, poi oltre).
+// La stessa cosa nel client: `Dati.strada`.
+export function strada(da, a) {
+  const m = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), R = WALL_RADIUS;
+  let metri = m(da, a), via = a;
+  for (const kid of KINGDOM_IDS) {
+    const f = villageFrame(kid), dentro = m(da, f) < R, la = m(a, f) < R;
+    if (dentro && la) return { metri, x: a.x, z: a.z };
+    if (!dentro && !la) {
+      const [q, v] = attorno(f, da, a);
+      if (v !== a) { metri = q; via = v; }
+      continue;
+    }
+    metri = Infinity;
+    for (const g of VILLAGE_LAYOUT.gates) {
+      const nx = Math.sin(g) * f.cos + Math.cos(g) * f.sin, nz = Math.cos(g) * f.cos - Math.sin(g) * f.sin, alla = (r) => ({ x: f.x + nx * r, z: f.z + nz * r });
+      const px = da.x - f.x, pz = da.z - f.z, davanti = Math.abs(px * nz - pz * nx) < 3.5 && px * nx + pz * nz > 0;      // già davanti alla porta: si mira dall'altra parte
+      const [q, v] = dentro ? attorno(f, alla(R + 5), a) : attorno(f, da, alla(R + 5));
+      const d = dentro ? m(da, alla(R + 5)) + q : q + m(alla(R + 5), a);
+      if (d < metri) { metri = d; via = davanti ? alla(R + (dentro ? 5 : -5)) : dentro ? alla(R - 5) : v; }
+    }
+    return { metri, x: via.x, z: via.z };
+  }
+  return { metri, x: via.x, z: via.z };
+}
+
 // ---------------------------------------------------------------- strade
 const ROAD_SEGS = [];
 (function buildRoads() {

@@ -554,6 +554,8 @@ func _chi(quale: int) -> Entita:
 
 
 func _cerca_colosso() -> void:
+	if not is_instance_valid(colosso):          # se n'è andata (`esci` si toglie da sé): chi la chiede trova niente, non un fantasma
+		colosso = null
 	if _corpo != null and is_instance_valid(_corpo):
 		return
 	colosso = null

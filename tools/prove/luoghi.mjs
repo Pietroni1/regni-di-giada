@@ -129,6 +129,7 @@ class Bot {
     const da = this.log.length;
     this.manda({ t: 'npc', id });
     await attesa(ms);
+    for (let i = 0; i < 16 && !this.testi(da); i++) await attesa(75);          // a macchina carica la risposta può tardare
     return this.testi(da);
   }
   cerca(f) { return [...this.ents.values()].filter(f); }
@@ -251,7 +252,7 @@ try {
   verifica('abbattuto, i bracieri restano braci', stato() === '222', stato());
   verifica('e lascia un pezzo a chi l\'ha abbattuto', gm2.cerca((e) => e.k === 'd').length > dr0, `${dr0} → ${gm2.cerca((e) => e.k === 'd').length}`);
   bracieri = gm2.cerca((e) => e.role === 'braciere');
-  await gm2.cmd(`/tp ${bracieri[0].x + 1.2} ${bracieri[0].z}`, 400);          // il custode muore dove l'ha portato la lotta: da lì il braciere poteva essere fuori portata
+  await gm2.cmd(`/tp ${bracieri[0].x + 1.2} ${bracieri[0].z}`, 400);          // il custode si era mosso: da dove è caduto il braciere può essere lontano
   r = await gm2.tocca(bracieri[0].id);
   verifica('durante il riposo il rito non riparte', /Torna fra/.test(r), r);
   r = await gm2.cmd('/rito pronto');

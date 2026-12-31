@@ -108,6 +108,25 @@ La chiusa della vecchia ultima missione (`c34`) non congeda più: rimanda alla V
 trova la `c35` alla prossima visita. `missioni.mjs` 31/31. È una prima stesura dei testi: **la storia «vera» resta
 da decidere con l'autore** (nomi, tono, che cosa custodiva il re).
 
+## La prima ora (31 dicembre): chi comincia da zero
+Giocata da capo da un collaudo, e poi da bot appena nati nei tre regni con le quattro classi. Quello che non andava, e com'è adesso:
+- **La freccia portava attraverso le mura.** Ora c'è *la strada*: `strada(da, a)` in `shared/world.js` e, uguale, `Dati.strada` nel client. Dà i metri veri e il punto a cui mirare adesso: dai villaggi si esce e si entra solo
+  dalle tre porte, in due passi (davanti, poi al di là), e le mura si aggirano per la tangente. La usano la freccia accanto alla missione, la punta sulla minimappa e il server quando sceglie *quale* branco indicare.
+- **La prima caccia («Lupi alle porte») mandava i nati nella Fenice dai Lupi del Branco, livello 6.** Il server sceglieva il branco più vicino in linea d'aria. Ora conta la strada, e ogni livello di troppo pesa quaranta metri
+  (`doveMissione` in `server/missioni.js`).
+- **Attorno ai villaggi i branchi erano sparsi a caso.** Restano gli stessi, negli stessi posti, ma dopo averli messi il server li riordina (`primaIDeboli` in `server/world.js`): i più deboli davanti alle porte, i più forti
+  dietro le mura. Il generatore a seme non se ne accorge: il resto del mondo non si sposta.
+- **Lungo la strada maestra ci si faceva assalire a livello 1** (nella Fenice da tre branchi di livello 6, uno di livello 22 e uno di 26). Ora i branchi a meno di sedici metri dalla strada e a meno di 138 dal villaggio sono
+  *quieti* (`sp.quieto`): si difendono, ma non attaccano per primi. La guardia lo dice: «finché resti sulla strada le bestie ti lasciano passare: nell'erba no».
+- **Senza una Via (fino al livello 5) il client scriveva quarantasette errori** in pochi minuti: `io.via` è nullo, e `String(null)` ferma la funzione. Si legge con `Dati.via_di(io)`.
+- La striscia dei primi passi, dentro le mura, diceva «clicca un nemico» davanti ai fantocci di paglia: adesso manda a provarci la mano (`fantoccio` in `PASSI`).
+
+**Misure** (bot che segue la freccia e beve un ginseng sotto il 35%): prima, nella Fenice, Lama 146 punti vita rimasti su 292, Ombra 89 su 201, Negromante 27 su 184 *giocando senza un errore*. Adesso tutti e tre i regni danno Lupi
+Grigi di livello 2, a 69-82 metri di strada, e la vita non scende sotto il 60%.
+
+**Prove**: `node tools/prove/strada.mjs` (senza server, tre secondi: millecinquecento strade seguite passo per passo, la prima caccia di ogni regno, le strade quiete, i branchi in ordine) e `tools/prove/strada.sh`, che rifà gli stessi conti
+nel client. Un personaggio appena nato: `DB_ARG=--nuovi tools/banco/server.sh PORTA` (account `novizio`/`prova1`), e col client senza schermo (`CIECO=1 tools/banco/ingresso.sh`) il giro intero costa un minuto.
+
 ## Fino al 65, e com'è salire (31 dicembre)
 L'autore: «fermiamoci al 65, facciamo un altro livello, il leveling com'è, bello divertente?». Prima si saliva fino al 99, ma zone, pezzi e storia finivano al 64.
 

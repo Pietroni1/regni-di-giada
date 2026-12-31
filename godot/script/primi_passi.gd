@@ -7,7 +7,8 @@ extends PanelContainer
 const PASSI := [
 	{"id": "cammina", "emblema": "avanti", "t": "{avanti} {sinistra} {indietro} {destra} per *camminare*. Col *tasto destro* del mouse premuto ti guardi attorno."},
 	{"id": "maestro", "emblema": "bussola", "t": "La *freccia* accanto alla missione sa la strada. Seguila fino all'Eremita Shou, e *clicca* su di lui."},
-	{"id": "bersaglio", "emblema": "colpo", "t": "*Clicca* un nemico, o premi {bersaglio}: diventa il tuo bersaglio."},
+	{"id": "bersaglio", "emblema": "colpo", "t": "*Clicca* un nemico, o premi {bersaglio}: diventa il tuo bersaglio.",
+		"fantoccio": "I *fantocci* di paglia accanto alla porta non rispondono ai colpi: *cliccane* uno, o premi {bersaglio}, e provaci la mano."},
 	{"id": "colpo", "emblema": "colpo", "t": "Tieni *premuto* <colpo>. Ti porta addosso al nemico, e colpisce finché non lasci."},
 	{"id": "finale", "emblema": "lama", "t": "Ogni colpo ti lascia un segno sotto la vita. Quando ne hai almeno *tre* premi <finale>: è il *colpo finale*, e li usa tutti."},
 	{"id": "area", "emblema": "colpo", "t": "Ne hai tre addosso: <area> li prende *tutti insieme*."},
@@ -135,10 +136,11 @@ func _catena() -> int:
 	return int(gioco.missioni.stato.get("cat", 0)) if gioco.missioni != null else 0
 
 
-func _vicini(m: float) -> int:
+## Quanti nemici ci sono entro `m` metri; `veri`: senza contare i fantocci d'addestramento.
+func _vicini(m: float, veri := false) -> int:
 	var n := 0
 	for e: Entita in gioco.ents.values():
-		if gioco.ostile(e) and Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < m:
+		if gioco.ostile(e) and Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() < m and not (veri and Dati.MOBS.get(String(e.info.get("ty", "")), {}).get("dummy", false)):
 			n += 1
 	return n
 
@@ -206,6 +208,8 @@ func _di(i: int) -> void:
 	_t = 0.0
 	modulate.a = 0.0
 	var t := String(PASSI[i].t)
+	if PASSI[i].has("fantoccio") and _vicini(26.0, true) == 0:      # dentro le mura ci sono solo quelli di paglia
+		t = String(PASSI[i].fantoccio)
 	for posto in ["colpo", "area", "finale", "interr"]:
 		t = t.replace("<%s>" % posto, _tasto(posto))
 	var re := RegEx.create_from_string("\\*(.+?)\\*")

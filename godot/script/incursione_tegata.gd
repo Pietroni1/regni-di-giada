@@ -47,8 +47,8 @@ func _exit_tree() -> void:
 	_restituisce()
 
 
-func _io() -> Tegata:
-	return colosso as Tegata
+func _io() -> Tegata:                 # (nel finale la figura se ne va prima dell'entità: quella che non c'è più non si può nemmeno chiedere)
+	return colosso as Tegata if is_instance_valid(colosso) else null
 
 
 # ------------------------------------------------------------------ messaggi

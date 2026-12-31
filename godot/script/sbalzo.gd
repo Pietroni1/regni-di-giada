@@ -18,7 +18,7 @@ const COME := {
 
 static func di(sk: Dictionary, s: Entita) -> Array:
 	var chi := String(sk.get("cls", s.info.get("cls", "")))
-	var via := String(sk.get("via", s.info.get("via", "")))
+	var via := Dati.via_di(sk if sk.has("via") else s.info)
 	var come: Array = COME.get(via, COME.get(chi, [0.7, 0.0, 1.0]))
 	var forza := 1.2                                   # l'attacco normale
 	if not sk.is_empty():

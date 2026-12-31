@@ -22,6 +22,7 @@ DATI = RADICE / 'godot' / 'dati'
 USCITA = RADICE / 'godot' / 'texture' / 'mappe'
 SS = 2                                   # si dipinge al doppio e si riduce: orli puliti
 INCHIOSTRO = (26, 30, 58)
+NUDA = ((92, 76, 56), (146, 124, 92))      # la carta dove non c'è disegno
 
 
 def hexa(s):
@@ -60,6 +61,62 @@ def liscia(a, b, x):
 def verso(c, colore, f):
     f = np.clip(f, 0, 1)[..., None]
     c += (np.array(colore, np.float32) - c) * f
+
+
+# ------------------------------------------------------------------ la patina: carta vecchia, inchiostro, poche terre
+# Dal 26 dicembre tutto il gioco è nello stile antico, e la mappa era rimasta verde e azzurra. Chi dipinge continua a usare i colori veri; in fondo ognuno va sulla sua terra:
+# (tinta di partenza in gradi, cupo, mezzo, chiaro)
+TERRE = [
+    (-30, (44, 14, 14), (124, 40, 36), (208, 124, 98)),      # rosa: i ciliegi, rosso sangue
+    (8, (42, 13, 10), (134, 38, 24), (214, 104, 66)),        # rosso: i tetti della Fenice, i petali dell'Arena
+    (28, (40, 24, 14), (128, 76, 42), (216, 160, 100)),      # ruggine: aceri, sabbia della Distesa
+    (48, (38, 28, 19), (122, 96, 62), (218, 190, 142)),      # ocra: strade, terra battuta
+    (95, (26, 28, 17), (84, 84, 48), (170, 158, 102)),       # prati: muschio secco
+    (150, (17, 24, 19), (54, 68, 52), (136, 142, 106)),      # boschi
+    (195, (11, 20, 24), (40, 68, 74), (126, 150, 142)),      # acqua: piombo e verderame
+    (235, (15, 17, 24), (56, 60, 68), (150, 146, 138)),      # blu: ardesia
+]
+PIETRA = ((26, 21, 18), (108, 96, 82), (222, 206, 174))      # ciò che è grigio: roccia, neve, lastricati
+
+
+def patina(im, seme=0, bordo=True):
+    """Da un dipinto a colori vivi a una carta vecchia: terre al posto dei colori, toni a scalini, fibre, macchie, pieghe, orli bruciati."""
+    n = im.size[0]
+    c = np.asarray(im.convert('RGB')).astype(np.float32) / 255
+    alto, basso = c.max(-1), c.min(-1)
+    d = np.maximum(alto - basso, 1e-4)
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    tinta = np.where(alto == r, ((g - b) / d) % 6, np.where(alto == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    tinta = np.where(tinta > 300, tinta - 360, tinta)
+    viva = liscia(0.07, 0.30, d / np.maximum(alto, 1e-3))[..., None]
+    luce = r * 0.34 + g * 0.50 + b * 0.16
+    fibra = nube(n, 3, seme + 70, 1) * 0.5 + grande(np.random.default_rng(seme + 71).random((n // 2, max(2, n // 46)), np.float32), n) * 0.5      # fibre lunghe, da sinistra a destra
+    macchia = nube(n, n / 3.2, seme + 72, 4)
+    # i toni si fermano su scalini; la carta li fa tremare un poco, come il colore che si asciuga
+    t = np.clip((luce - 0.10) / 0.82, 0, 1) ** 1.16
+    t = np.clip(np.round(t * 15 + (fibra - 0.5) * 0.8) / 15, 0, 1)
+    gradi = [q[0] for q in TERRE]
+    def tavola(k):
+        return np.stack([np.interp(tinta, gradi, [q[k][i] for q in TERRE]) for i in range(3)], -1)
+    su, giu = np.clip(t * 2 - 1, 0, 1)[..., None], np.clip(t * 2, 0, 1)[..., None]
+    terra = tavola(1) * (1 - giu) + tavola(2) * giu
+    terra += (tavola(3) - terra) * su
+    P = [np.array(q, np.float32) for q in PIETRA]
+    sasso = P[0] * (1 - giu) + P[1] * giu
+    sasso += (P[2] - sasso) * su
+    o = sasso + (terra - sasso) * viva
+    o *= (0.93 + 0.14 * fibra)[..., None]
+    o += (np.array((70, 46, 28), np.float32) - o) * (liscia(0.56, 0.80, macchia) * 0.26)[..., None]           # macchie di tè e di umido
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
+    for k, dove in ((0, 0.335), (0, 0.668), (1, 0.50)):                                                         # le pieghe: la carta è stata in tasca a qualcuno
+        q = ((xx if k == 0 else yy) - dove + (nube(n, n / 5, seme + 80 + int(dove * 100) + k, 2) - 0.5) * 0.004) * n
+        o *= (1 - 0.20 * np.exp(-((q - 1.2) / 1.5) ** 2) - 0.05 * np.exp(-((q - 4) / 9.0) ** 2))[..., None]
+        o += (np.array((236, 212, 168), np.float32) - o) * (0.15 * np.exp(-((q + 1.6) / 1.4) ** 2))[..., None]
+    if bordo:                                                                                                    # gli orli: bruni, poi neri
+        d = np.minimum(np.minimum(xx, 1 - xx), np.minimum(yy, 1 - yy)) + (nube(n, n / 14, seme + 74, 4) - 0.5) * 0.045
+        o += (np.array((58, 34, 20), np.float32) - o) * ((1 - liscia(0.012, 0.085, d)) * 0.72)[..., None]
+        o += (np.array((17, 11, 9), np.float32) - o) * (1 - liscia(0.002, 0.030, d))[..., None]
+    return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), 'RGB')
 
 
 class Carta:
@@ -284,20 +341,20 @@ class Carta:
             self.linea([(s[0], s[1]), (s[2], s[3])], larga, (222, 196, 148, 255))
 
     def nuvole(self, forza=1.0, da=0.80):
-        """Agli orli la carta si perde in banchi di nuvole a riccioli (fuori c'è solo monte e nebbia)."""
+        """Agli orli il disegno finisce: resta la carta nuda, macchiata (fuori c'è solo monte e nebbia)."""
         n = self.n
         yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n * 2 - 1
         d = np.maximum(np.abs(xx), np.abs(yy)) + (nube(n, 120 * SS, self.seme + 9) - 0.5) * 0.24
         v = liscia(da, da + 0.17, d) * forza
         c = np.asarray(self.im.convert('RGB')).astype(np.float32)
         nub = nube(n, 70 * SS, self.seme + 10)
-        col = np.array((52, 62, 118), np.float32) + (np.array((122, 134, 190), np.float32) - np.array((52, 62, 118), np.float32)) * nub[..., None]
+        col = np.array(NUDA[0], np.float32) + (np.array(NUDA[1], np.float32) - np.array(NUDA[0], np.float32)) * nub[..., None]
         c += (col - c) * v[..., None]
         self.im = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
 
     def salva(self, nome, anteprima=None):
         USCITA.mkdir(parents=True, exist_ok=True)
-        im = self.im.convert('RGB').resize((self.px, self.px), Image.LANCZOS)
+        im = patina(self.im.convert('RGB').resize((self.px, self.px), Image.LANCZOS), self.seme)
         f = USCITA / f'{nome}.webp'
         im.save(f, 'WEBP', quality=88, method=6)
         if anteprima:
@@ -665,7 +722,7 @@ def lontana(G, mid, griglie, anteprima):
     m.grana(c)
     m.ombreggia(c, luce, 1.15 if forma == 'dune' else 1.0)
     if forma == 'lago':
-        m.acqua(c, float(M['terreno']['acqua']) - m.H, (128, 206, 214), (66, 150, 184))
+        m.acqua(c, float(M['terreno']['acqua']) - m.H, (104, 168, 174), (44, 108, 128))
     m.inizia(c)
     if forma == 'lago':
         for x1, z1, x2, z2 in M['terreno'].get('passerelle', []):
@@ -759,12 +816,12 @@ def lontana(G, mid, griglie, anteprima):
     if M['tipo'] == 'arena':
         _loto(m, M, cx, cz)
     m.posa()
-    # oltre il confine si va nella nebbia
+    # oltre il confine il disegno finisce, e resta la carta
     raggio = float(M['raggio']) if M['tipo'] != 'arena' else float(M['distNicchia']) + float(M['nicchia']) + 13          # (dentro restano i petali)
     c = np.asarray(m.im.convert('RGB')).astype(np.float32)
     v = liscia(raggio + 6, raggio + 44, D + (nube(n, 60 * SS, m.seme + 30) - 0.5) * 26)
     nub = nube(n, 60 * SS, m.seme + 31)[..., None]
-    col = np.array((44, 52, 104), np.float32) * (1 - nub) + np.array((104, 114, 172), np.float32) * nub
+    col = np.array(NUDA[0], np.float32) * (1 - nub) + np.array(NUDA[1], np.float32) * nub
     c += (col - c) * v[..., None]
     m.im = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
     m.salva(mid, anteprima)

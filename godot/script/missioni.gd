@@ -138,8 +138,14 @@ func quanto_manca(p: Vector2) -> String:
 	var la := Mappe.mappa_a(p.x, p.y)
 	if qui != la or gioco._dentro:
 		return String(Mappe.definizioni()[la].nome) if la != "" else "Nei tre regni"
-	var d := Vector2(gioco.me.x, gioco.me.z).distance_to(p)
+	var d: float = Dati.strada(Vector2(gioco.me.x, gioco.me.z), p)[0]
 	return "%d m" % (int(d) if d < 100.0 else int(roundf(d / 5.0) * 5.0))
+
+
+## Da che parte si va verso un punto di questa mappa: dritti, o alla porta del villaggio da cui si fa meno strada (la freccia puntava al muro).
+func verso(p: Vector2) -> Vector2:
+	var qui := Vector2(gioco.me.x, gioco.me.z)
+	return (Dati.strada(qui, p)[1] as Vector2) - qui if Mappe.mappa_a(qui.x, qui.y) == "" and Mappe.mappa_a(p.x, p.y) == "" else p - qui
 
 
 ## L'articolo davanti a chi aspetta: «Torna dalla Scrivana Mei», «dal Fabbro Gao», «da Dama Lin». (Lo stesso in shared/missioni.js.)
@@ -179,7 +185,8 @@ func _disegna_minimappa() -> void:
 		if rel.length() < r - 9.0:
 			rombo(mm, c + rel, 5.2, col)
 		else:                                          # più lontano: una punta sul bordo, nella sua direzione
-			Minimappa.punta(mm, c + rel.normalized() * (r - 10.0), rel.normalized(), col)
+			var d := verso(o.p).normalized()
+			Minimappa.punta(mm, c + d * (r - 10.0), d, col)
 
 
 ## Gli obiettivi sulla mappa grande: rombo, anello che respira e titolo. Due missioni nello stesso posto dividono il rombo.
@@ -210,7 +217,9 @@ func disegna_mappa(v: MappaGrande.Veduta, e: Pezzi.Etichette) -> void:
 
 
 # ------------------------------------------------------------------ segni sopra i PNG
+var posti_segni: Array = []             # [id di chi lo porta, riquadro]: i nomi degli altri non ci finiscono sotto (targhette.gd)
 func _disegna_segni() -> void:
+	posti_segni.clear()
 	if gioco == null or gioco.cam == null or gioco.me == null:
 		return
 	var png: Dictionary = stato.get("png", {})
@@ -234,7 +243,10 @@ func _disegna_segni() -> void:
 		var dist := p3.distance_to(cam.global_position)
 		if dist > 70.0 or cam.is_position_behind(p3):
 			continue
-		disegna_segno(segni, segno, cam.unproject_position(p3), clampf(44.0 - dist * 0.36, 20.0, 40.0), clampf((70.0 - dist) / 8.0, 0.0, 1.0))
+		var alto := clampf(44.0 - dist * 0.36, 20.0, 40.0)
+		var piede := cam.unproject_position(p3)
+		posti_segni.append([e.id, Rect2(piede - Vector2(alto * 0.24, alto), Vector2(alto * 0.48, alto))])
+		disegna_segno(segni, segno, piede, alto, clampf((70.0 - dist) / 8.0, 0.0, 1.0))
 
 
 ## «!» (c'è qualcosa per te) d'oro, «?» (ti aspetta) verde. `h` = altezza in punti; `p` = dove poggia.
