@@ -19,6 +19,10 @@ const RICETTE := {
 }
 const RICETTA_MURA := {"piatto": 0.72, "passo": 5.0, "alta": 1.0, "altro": Color(0.42, 0.40, 0.55), "verde": 0.45}
 
+## Quanto presto passano alle versioni leggere (`lod_bias`). Un pilone della Selva sono sessantamila triangoli, e il suo primo livello più leggero dichiara venti o trenta centimetri d'errore: a dettaglio pieno restava fino
+## a trecento metri, cioè sempre. Così la metà dei triangoli va via a una settantina di metri, e la sagoma cambia di tre punti dello schermo.
+const FINEZZA := 0.28
+
 static var _forme: Dictionary = {}
 
 
@@ -48,6 +52,7 @@ static func semina(mappa: Node3D, id: String, def: Dictionary, terreno: ShaderMa
 		r.position = Vector3(float(e[1]), float(e[2]), float(e[3]))
 		r.rotation.y = float(e[4])
 		r.scale = Vector3.ONE * float(e[5])
+		r.lod_bias = FINEZZA
 		mappa.add_child(r)
 
 

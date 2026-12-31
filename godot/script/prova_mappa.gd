@@ -4,6 +4,7 @@ extends Node3D
 ##   tools/banco/scena.sh prova_mappa nome --mappa=selva|distesa|vestigia|lago|arena [--ore=13,22] [--tempo=sereno|nebbia|pioggia…]
 ##         --viste=nome:x:su:z:tx:tsu:tz,…   da dove si guarda e che cosa (coordinate della mappa, metri sopra il suolo); «nome@Merli+tamburo» toglie i pezzi
 ##                                           che si chiamano così (per capire, con --stat, che cosa pesa)
+##                                           «nome:gioca:x:z:gradi[:alta:lontana:aperte]» è la visuale di chi gioca in quel punto (0,42 e 13 metri): le foglie e i tronchi davanti si aprono come nel gioco (`aperte`: 8,5 metri chi combatte, 4,5 chi cammina)
 ##         --mappa=regni                     il mondo aperto dei tre regni, coordinate del mondo: terreno, piante, scenografia e luoghi (`--villaggi=1` anche i villaggi;
 ##                                           `--villaggi=fenice` soltanto quello, col terreno e le piante: la metà del tempo). In fondo al registro i millisecondi di ogni passo
 ##         [--giro=x:z]                      invece delle viste: otto direzioni da quel punto, a 2,6 m da terra
@@ -11,6 +12,7 @@ extends Node3D
 ##         [--antico=0|1|2]                  lo stile: 1 l'antico in cui si gioca (se non si dice niente), 0 com'era prima, 2 come nel 1997
 ## Esce una foto per vista e ora nella cartella del banco.
 ## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
+##         [--scheda=9]                      quanto ci mette la scheda a disegnare ogni vista, su tanti fotogrammi (si confrontano prima e dopo, con la stessa misura della finestra)
 ##         [--cofani=x:z:gradi]              i tre cofani di Yun, a metà settimana (coi segni di --chi)
 ##         [--gente=tigre[:kin+vedova+bottone]]  la gente di quel villaggio dove la mette il server, e il mercato aperto coi forestieri che si dicono (con `villaggio.sh`: GENTE=1); `luoghi`: chi sta nei luoghi del mondo
 ##         [--bestie=madre_canne:0:30:180]   mostri e boss fermi (specie:x:z:gradi)      [--desta=0…1]     solo la Selva: quanto è vicina a destarsi la Madre (radura_canne.gd)
@@ -115,6 +117,9 @@ func _giro() -> void:
 	else:
 		for v in String(_arg.get("viste", "arrivo:0:2.6:-128:0:8:-60")).split(","):
 			var p := v.split(":")
+			if p[1] == "gioca":                     # la visuale di chi gioca
+				viste.append([p[0], float(p[2]), 1.7, float(p[3]), 0.0, 0.0, 0.0, deg_to_rad(float(p[4]) if p.size() > 4 else 0.0), float(p[5]) if p.size() > 5 else 0.42, float(p[6]) if p.size() > 6 else 13.0, float(p[7]) if p.size() > 7 else 8.5])
+				continue
 			viste.append([p[0], float(p[1]), float(p[2]), float(p[3]), float(p[4]), float(p[5]), float(p[6])])
 	var centro := Vector2(float(d.cx), float(d.cz))
 	for v in String(_arg.get("chi", "")).split(",", false):
@@ -150,7 +155,16 @@ func _giro() -> void:
 			var suolo := Dati.altezza_terreno(_finto.me.x, _finto.me.z) if regni else Mappe.altezza(_finto.me.x, _finto.me.z)
 			_finto.me.global_position = Vector3(_finto.me.x, suolo, _finto.me.z)
 			_finto.cam.global_position = Vector3(_finto.me.x, suolo + v[2], _finto.me.z)
-			_finto.cam.look_at(Vector3(centro.x + v[4], suolo + v[5], centro.y + v[6]))
+			if v.size() > 7:                       # come Gioco._visuale: indietro e in alto da chi gioca, e quello che lo copre si apre (traspare.gdshaderinc)
+				var petto := _finto.cam.global_position
+				_finto.cam.global_position += Vector3(sin(v[7]) * cos(v[8]), sin(v[8]), cos(v[7]) * cos(v[8])) * float(v[9])
+				_finto.cam.look_at(petto)
+				RenderingServer.global_shader_parameter_set("chi_gioca", Vector4(petto.x, petto.y - 0.6, petto.z, 2.3))
+				RenderingServer.global_shader_parameter_set("da_dove", _finto.cam.global_position)
+				RenderingServer.global_shader_parameter_set("lotta", Vector4(0.0, -1000.0, 0.0, v[10]))
+			else:
+				_finto.cam.look_at(Vector3(centro.x + v[4], suolo + v[5], centro.y + v[6]))
+				RenderingServer.global_shader_parameter_set("chi_gioca", Vector4.ZERO)
 			for i in range(int(_arg.get("attesa", "14"))):           # la nebbia volumetrica si assesta in una dozzina di fotogrammi
 				await RenderingServer.frame_post_draw
 			var f := "%s/%s_%s.png" % [String(_arg.get("cartella", ".")), v[0], ora]
@@ -161,9 +175,25 @@ func _giro() -> void:
 						int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0), get_tree().get_nodes_in_group("luci_notte").size()])
 				if String(_arg.stat) == "2":
 					_pesi()
+			if _arg.has("scheda"):
+				await _scheda("%s_%s" % [v[0], ora], int(_arg.scheda))
 			for q in via:
 				q.visible = true
 	get_tree().quit()
+
+
+## Quanto ci mette la scheda a disegnare quello che si vede: il fotogramma di mezzo fra `quanti`. Nel container la scheda è il processore: i millisecondi non dicono niente, i rapporti fra prima e dopo sì.
+func _scheda(nome: String, quanti: int) -> void:
+	var vista := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vista, true)
+	var tempi := PackedFloat32Array()
+	for i in range(quanti + 3):          # i primi tre arrivano da prima che si cominciasse a misurare
+		await RenderingServer.frame_post_draw
+		if i >= 3:
+			tempi.append(RenderingServer.viewport_get_measured_render_time_gpu(vista))
+	RenderingServer.viewport_set_measure_render_time(vista, false)
+	tempi.sort()
+	print("SCHEDA %s: %.0f ms (da %.0f a %.0f)" % [nome, tempi[quanti / 2], tempi[0], tempi[quanti - 1]])
 
 
 ## Che cosa pesa in quello che si vede adesso: triangoli a dettaglio pieno e senza le ombre (il totale vero, coi livelli di dettaglio e le ombre, è quello di STAT), messi insieme per forma.

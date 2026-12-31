@@ -48,3 +48,11 @@ da_dove={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+lotta={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 4.5)
+}
+foglie={
+"type": "sampler2D",
+"value": "res://texture/antico/foglie.png"
+}

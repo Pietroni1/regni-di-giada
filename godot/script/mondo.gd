@@ -345,6 +345,8 @@ func _vegetazione() -> void:
 		forme[String(n.name)] = (n as MeshInstance3D).mesh
 	radice.free()
 	forme["bambu_tronco"] = snella(forme["bambu_tronco"], 2)
+	for specie in ["bambu", "pino", "acero", "ciliegio"]:
+		forme[specie + "_chioma"] = rada(forme[specie + "_chioma"])
 	var chioma := ShaderMaterial.new()
 	chioma.shader = preload("res://shader/chioma.gdshader")
 	var corteccia := ShaderMaterial.new()
@@ -469,6 +471,50 @@ static func snella(m: ArrayMesh, livello: int) -> ArrayMesh:
 	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pezzi, [], lod)
 	r.resource_name = m.resource_name
 	return r
+
+
+## La chioma `forma`, che da lontano si fa con meno carte ma più grandi: [una ogni quante, quanto più larga, quanti metri d'errore dichiara]. L'errore dice da che distanza (a 1920 punti, 1160 metri per metro d'errore: una
+## cinquantina, un centinaio). Le foglie sulle carte le disegna lo shader, e laggiù quattro carte vicine o una larga il doppio sono la stessa macchia; senza, i bambù della Selva erano mezzo milione di triangoli per vista.
+## I vertici delle carte grandi stanno in coda a quelli veri, e i livelli di dettaglio puntano lì. Conta che nel modello ogni carta siano due triangoli di fila su quattro vertici (`cards` in tools/blender/natura.py).
+const RADE := [[3, 1.60, 0.043], [8, 2.45, 0.092]]
+
+static func rada(forma: Mesh) -> Mesh:
+	var m := forma as ArrayMesh
+	if m == null or m.get_surface_count() != 1:
+		return forma
+	var pezzi := m.surface_get_arrays(0)
+	var dove: PackedVector3Array = pezzi[Mesh.ARRAY_VERTEX]
+	var verso: PackedVector3Array = pezzi[Mesh.ARRAY_NORMAL]
+	var foglia: PackedVector2Array = pezzi[Mesh.ARRAY_TEX_UV]
+	var filo: PackedInt32Array = pezzi[Mesh.ARRAY_INDEX]
+	var lod := {}
+	for r: Array in RADE:
+		var suo := PackedInt32Array()
+		for c in range(0, filo.size() - 5, 6 * int(r[0])):
+			var quali := {}                       # i vertici della carta, e dove finiscono
+			var mezzo := Vector3.ZERO
+			for k in range(6):
+				if not quali.has(filo[c + k]):
+					mezzo += dove[filo[c + k]] * 0.25
+					quali[filo[c + k]] = 0
+			for i: int in quali:
+				quali[i] = dove.size()
+				dove.append(mezzo + (dove[i] - mezzo) * float(r[1]))
+				verso.append(verso[i])
+				foglia.append(foglia[i])
+			for k in range(6):
+				suo.append(quali[filo[c + k]])
+		lod[float(r[2])] = suo
+	var p := []
+	p.resize(Mesh.ARRAY_MAX)
+	p[Mesh.ARRAY_VERTEX] = dove
+	p[Mesh.ARRAY_NORMAL] = verso
+	p[Mesh.ARRAY_TEX_UV] = foglia
+	p[Mesh.ARRAY_INDEX] = filo
+	var nuova := ArrayMesh.new()
+	nuova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p, [], lod)
+	nuova.resource_name = m.resource_name
+	return nuova
 
 
 # ------------------------------------------------------------------ villaggi

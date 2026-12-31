@@ -2405,6 +2405,18 @@ func _corre(dt: float) -> void:
 		_orma = qui
 
 
+## Le chiome sopra chi gioca (`mi_copre_foglie`): a tredici metri la visuale sta dentro i bambù, e non si vedeva né la lotta né chi arriva. Chi cammina ha attorno quattro metri e mezzo di cielo, chi combatte otto e mezzo; e si
+## aprono anche sopra il nemico scelto, che per un arciere è lontano.
+var _aperte := 4.5
+func _apri_foglie(dt: float) -> void:
+	var chi := bersaglio if bersaglio != null and is_instance_valid(bersaglio) and ostile(bersaglio) else null
+	var lotta := chi != null and Vector2(chi.x - me.x, chi.z - me.z).length() < 30.0
+	for id in in_lotta:
+		lotta = lotta or ora() - float(in_lotta[id]) < 6000.0
+	_aperte = lerpf(_aperte, 8.5 if lotta else 4.5, 1.0 - exp(-dt * 2.5))
+	RenderingServer.global_shader_parameter_set("lotta", Vector4(chi.x, chi.global_position.y + 1.1, chi.z, _aperte) if chi != null else Vector4(0.0, -1000.0, 0.0, _aperte))
+
+
 ## Quanti metri più indietro sta la visuale contro il boss che si combatte.
 var _colosso := 0.0
 func _quanto_colosso() -> float:
@@ -2510,3 +2522,4 @@ func _visuale(_dt: float) -> void:
 	Tenebra.chi = Vector3(centro.x, centro.y - 0.6, centro.z)
 	RenderingServer.global_shader_parameter_set("chi_gioca", Vector4(centro.x, centro.y - 0.6, centro.z, 0.0 if occhio_libero.size() == 2 else 2.3))
 	RenderingServer.global_shader_parameter_set("da_dove", cam.position)
+	_apri_foglie(_dt)

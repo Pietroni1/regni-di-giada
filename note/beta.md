@@ -58,6 +58,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 6. Su una scheda lenta: Impostazioni, qualità bassa; e F8 non serve toccarlo.
 
 ## Chiuso
+- 31 dicembre: nella Selva le chiome dei bambù coprivano la lotta: la visuale ci sta dentro, e di quattro lupi attorno se ne vedeva uno. Adesso le foglie si aprono sopra chi combatte e sopra il nemico scelto (`note/mondo.md`, «Le chiome da vicino»). E la Selva, il punto più caro del gioco, ha un quarto dei triangoli (`note/leggerezza.md`).
 - 31 dicembre: la Madre delle Canne ha un posto suo, la Radura delle Canne Cantanti (`note/mondo.md`): prima nasceva fra i bambù e non la si vedeva intera. Le canne attorno cantano, e più forte nei cinque minuti prima che arrivi: **la voce non l'ha ancora ascoltata nessuno**.
 - 31 dicembre: il velo quadrato che di giorno stava attorno a ogni avviso dei boss, e il rettangolo dietro ogni fiamma (`note/effetti.md`, «I bordi dritti»).
 - 31 dicembre: chi manda tanti piccoli passi (un client modificato) non corre più dodici volte più veloce: la strada si conta nel tempo (`note/server.md`, «La linea vera»).

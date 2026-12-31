@@ -62,7 +62,7 @@ un centinaio. Il freno (`Scoppi._posto`: dal quarto scoppio nello stesso mezzo s
   `Mondo.sciame` (zolle da 64 m, una distanza di vista); quelle che si muovono si contano fra le vicine (`corvi.gd`, `visible_instance_count`). Così sono andati via, in ogni vista dei tre regni, 224 mila triangoli di
   cristalli e funghi e 300-350 mila di corvi (da 660-810 a 400-590 mila sul contatore, che i corvi non li vedeva nemmeno); sul Lago 235 mila di ninfee.
 - **Le cose sottili e tante partono già snelle** (`Mondo.snella(forma, livello)`: una forma che comincia da uno dei suoi livelli di dettaglio). Le canne di bambù della Selva: 448 triangoli invece di 1.372, cinque
-  millimetri di differenza, 450-600 mila triangoli in meno per vista. Quello che resta di grosso nella Selva sono le chiome dei bambù con le loro ombre (504 l'una, mille in vista).
+  millimetri di differenza, 450-600 mila triangoli in meno per vista. Le chiome e i piloni: «La Selva» qui sotto.
 - Provato e scartato: zolle di alberi più grandi (128 m invece di 64). La distanza di vista si misura dal **centro** della zolla, perciò gli alberi sarebbero comparsi più
   vicini, e il guadagno era del 2%.
 
@@ -123,6 +123,26 @@ stampa i cinque fotogrammi più cari in millisecondi di processore (`/proc/self/
 - **La scheda video, la prima sera.** Ogni forma e superficie mai vista fa preparare alla scheda un programma suo (una «pipeline»), una volta sola: poi se lo ricorda, anche la sera dopo. Contate col copione `pipeline nome` (vuole
   il disegno vero; `ARGS="--cieco=1"` disegna solo mentre servono): dietro il velo ne passano 538, e **dopo**, alla prima volta di ogni tecnica dell'Ombra, dieci per il Passo d'Ombra, otto per il Velo, quattro per l'Eclissi e i
   colpi base, zero per le altre e per la Suprema; alla seconda volta sempre zero. Ventotto in tutto: non vale un riscaldamento apposta. Se un amico dice che «la prima volta va a scatti», è questo, e gli passa.
+
+## La Selva (31 dicembre)
+Era il punto più caro del gioco: da due a tre milioni di triangoli per vista. Cinque viste alle 13, 1120×630, stesso banco prima e dopo:
+
+| vista | triangoli prima | dopo | tempo di disegno prima | dopo |
+|---|---|---|---|---|
+| addosso a un branco | 2,91 M | 0,73 M | 813 ms | 601 ms |
+| sulla strada, fra i lupi | 2,32 M | 0,67 M | 681 | 470 |
+| dentro la radura | 2,09 M | 0,36 M | 648 | 363 |
+| nel fitto, all'altezza degli occhi | 2,95 M | 0,74 M | 796 | 523 |
+| la porta del Cantore da lontano | 3,16 M | 0,99 M | 873 | 615 |
+
+I millisecondi sono del container, che disegna col processore: conta solo il rapporto (un terzo in meno, da misurare su una scheda vera). Nei tre regni 100 mila triangoli in meno per vista. Da vicino e da lontano non si vede differenza
+(il colore medio delle chiome cambia di 0,2 su 255).
+- **Le foglie sono cotte** (`note/mondo.md`, «Le chiome da vicino»): una o due letture di texture al posto di nove foglie provate in ogni punto, due volte.
+- **Le chiome lontane hanno meno carte, più grandi** (`Mondo.rada`): una su tre oltre i cinquanta metri, una su otto oltre i cento. Godot non lo fa da sé, perché per lui ogni carta è un pezzo a parte e togliere un vertice la rompe.
+  I livelli si aggiungono alla forma con `add_surface_from_arrays(…, lods)`: la chiave è l'errore dichiarato in metri, e a 1920 punti si passa a quel livello a 1160 metri per metro d'errore (diviso `lod_bias`).
+- **I piloni di pietra** (sessantamila triangoli l'uno, otto o tredici in vista) dichiaravano un errore da venti centimetri, perciò restavano a dettaglio pieno fino a trecento metri: `Rupi.FINEZZA` (0,28 di `lod_bias`). **Regola**: una forma scolpita
+  grande e ripetuta vuole il suo `lod_bias`; si guarda con `--stat=2`, che elenca le forme più pesanti.
+- `prova_mappa … --scheda=N` stampa quanto ci mette la scheda a disegnare ogni vista (il valore di mezzo di N fotogrammi).
 
 ## La grafica scende da sé (31 dicembre)
 Il gioco parte in «Alta» per tutti, e chi ha un computer lento non sa che c'è una «Bassa». `salute.gd` misura i fotogrammi a finestre di otto secondi (il valore di mezzo: gli scatti dei caricamenti non contano), solo nel mondo e

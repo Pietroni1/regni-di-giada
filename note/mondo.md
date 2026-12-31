@@ -337,8 +337,14 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
   una foglia della sua specie (fiore di ciliegio a cinque petali, acero a punte col picciolo, aghi di pino, foglia a mandorla con le
   nervature), a strati, ognuna con la sua luce; da lontano (quando un riquadro scende sotto pochi punti dello schermo: `lontano`) tornano
   le macchie di prima, che tremano meno.
-- Le foglie a meno di 4,6 m dalla visuale si diradano (`mi_copre_da(…, 4.6)` in `traspare.gdshaderinc`), e con loro si apre il foro davanti a chi
-  gioca (vedi `prove.md`).
+- **Il disegno delle foglie è cotto** (31 dicembre): lo shader lo rifaceva in ogni punto provando nove foglie per volta; ora lo legge da `texture/antico/foglie.png` (`python3 tools/antico/foglie.py`, poi `importa.sh`). Tre
+  riquadri: da lontano, da vicino, pieghe e ombre. Una specie nuova o una foglia diversa si cambia lì. La texture è un parametro globale (`foglie` in `project.godot`): i materiali non devono dargliela.
+- **La lotta sotto le chiome** (`mi_copre_foglie` in `traspare.gdshaderinc`): a tredici metri la visuale sta **dentro** i bambù, e il foro tondo mostrava chi gioca ma non i lupi che aveva attorno. Ora non si vede nessuna foglia che
+  coprirebbe il cerchio di terra attorno a lui: quattro metri e mezzo per chi cammina, otto e mezzo per chi combatte o ha un nemico scelto (`gioco._apri_foglie`, parametro globale `lotta`); e tre metri attorno a quel
+  nemico, che per un arciere è lontano. Di lato, dietro e in alto il bosco resta fitto, e le ombre a terra ci sono tutte.
+  - Le foglie se ne vanno **una per una** (ognuna ha un numero nella texture), non a puntini: coi puntini il bordo era una siepe potata. Fra aceri, pini e ciliegi, che sono radi, ne resta una su cinque: senza, erano tronchi spogli.
+  - **Canne e tronchi** (`mi_copre_canna`, `mi_copre_tronco`) si guardano in pianta: o ci sono tutti o non ci sono. Col foro restavano mozziconi per aria. Un materiale nuovo per cose alte e sottili usi una di queste due.
+  - Si guarda col banco: `prova_mappa`, vista `nome:gioca:x:z:gradi[:alta:lontana:aperte]` (la visuale vera di chi gioca). Nella Selva, coi branchi: `-31:-9`, `4:-23`, `-45.9:-116` (i pini).
 - Banco: `tools/banco/scena.sh prova_piante nome [--specie=ciliegio,acero] [--ora=giorno|notte|tutte] [--dist=2.5,7,22] [--foro=1]`.
 
 ## Le statue (Blocco 23)

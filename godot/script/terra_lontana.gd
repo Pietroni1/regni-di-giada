@@ -385,6 +385,8 @@ static func _carica_forme() -> void:
 		_forme[String(n.name)] = (n as MeshInstance3D).mesh
 	radice.free()
 	_forme["bambu_tronco"] = Mondo.snella(_forme["bambu_tronco"], 2)          # nella Selva sono quattromila: 448 triangoli invece di 1372, e cambia di cinque millimetri
+	for specie in ["bambu", "pino", "acero", "ciliegio"]:
+		_forme[specie + "_chioma"] = Mondo.rada(_forme[specie + "_chioma"])
 
 
 const VISTA := {"bambu": 170.0, "cespuglio": 110.0, "pino": 230.0, "acero": 200.0, "ciliegio": 220.0}

@@ -207,7 +207,7 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
 - **Foro** (`shader/traspare.gdshaderinc`): ciò che sta fra la visuale e il personaggio si apre in un cerchio sfumato di 2,3 m, e si vedono
   sé stessi e chi si ha addosso. Vale per muri, pilastri, stendardi e lanterne delle Prove e, fuori, per chiome, cortecce, pietre, legni e
   rocce: un materiale nuovo che può mettersi in mezzo include il file e scarta con `if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD))
-  discard;`. I due valori globali (`chi_gioca`, `da_dove`, dichiarati in `project.godot`) li scrive `gioco._visuale`; con la visuale libera delle foto
+  discard;`. Foglie, canne e tronchi hanno funzioni loro (`note/mondo.md`, «Le chiome da vicino»). I due valori globali (`chi_gioca`, `da_dove`, dichiarati in `project.godot`) li scrive `gioco._visuale`; con la visuale libera delle foto
   il foro è spento. Le ombre restano intere. Si prova senza server con `scena.sh anteprima_prova … --omino=x,z --foro=1`.
 - **Portone d'ingresso** (`Cripta._portone`): niente pilastri, nicchie o cascate di lava entro 2,6 m dal centro della parete d'ingresso
   (`_davanti_porta`): una statua spuntava dai battenti.
