@@ -1,7 +1,7 @@
 shader_type spatial;
 // Due nastri di luce che salgono a spirale attorno a un punto e si spengono in cima (Effetti.spirale): la mesh è una striscia sola, la strada la calcola il
 // vertice (UV.x = quanto è avanti, UV.y = lato, COLOR.r = quale dei due). La testa corre, la coda si assottiglia dietro.
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform, fog_disabled;
 uniform vec4 colore : source_color = vec4(1.0, 0.85, 0.4, 1.0);
 uniform float fase = 0.0;
 uniform float raggio = 1.0;

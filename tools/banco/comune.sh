@@ -83,3 +83,14 @@ godot_foto() {
 }
 
 errori() { grep "SCRIPT ERROR\|SHADER ERROR\|Parse Error" -A 4 "$1" | head -"${2:-12}"; }
+
+# Gli shader che sommano la luce (blend_premul_alpha, o blend_add senza scrivere ALPHA) devono avere fog_disabled: se no la nebbia si somma anche dove sono trasparenti, e di giorno attorno
+# all'effetto si vede un riquadro grigio (31 dicembre: gli avvisi a terra dei boss e ogni lingua di fuoco). Dice quali mancano; senza nomi li guarda tutti.
+nebbia_nella_luce() {
+  local f r; [ $# -gt 0 ] || set -- "$RADICE"/godot/shader/*.gdshader
+  for f in "$@"; do
+    r=$(tr '\n' ' ' < "$f" | grep -o 'render_mode[^;]*;' | head -1)
+    [[ $r == *fog_disabled* ]] && continue
+    if [[ $r == *blend_premul_alpha* ]] || { [[ $r == *blend_add* ]] && ! grep -qE '\bALPHA\s*[*+-]?=' "$f"; }; then echo "manca fog_disabled: $(basename "$f")"; fi
+  done
+}

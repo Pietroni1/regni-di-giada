@@ -1,7 +1,7 @@
 shader_type spatial;
 // La luna che si vede dal foro nello schienale di Colui che Sedeva, e la luce che trabocca sulla pietra attorno (Capi._sedeva). Tre quadri in un disegno solo: il primo sta
 // a metà della lastra, e la pietra lo copre dappertutto tranne nel foro; gli altri due, davanti e dietro, sono solo alone.
-render_mode unshaded, cull_disabled, blend_premul_alpha, depth_draw_never, shadows_disabled;
+render_mode unshaded, cull_disabled, blend_premul_alpha, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://shader/comune.gdshaderinc"
 

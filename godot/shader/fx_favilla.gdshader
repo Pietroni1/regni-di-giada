@@ -1,7 +1,7 @@
 shader_type spatial;
 // Una scintilla che schizza: striscia sottile lungo la sua corsa, testa bianca e coda del suo colore, più corta man mano che rallenta.
 // La particella dev'essere allineata alla corsa (particle_flag_align_y).
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform float forza = 1.5;
 varying float fase;
 

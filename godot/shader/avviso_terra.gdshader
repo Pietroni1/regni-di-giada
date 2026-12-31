@@ -2,7 +2,7 @@ shader_type spatial;
 // La terra che si apre dove sta per cadere un colpo (avviso_terra.gd). L'orlo è una spaccatura accesa: c'è tutta subito e dice fin dove. Dentro il fuoco corre nelle crepe dal centro e
 // arriva all'orlo nell'istante del colpo: quanto manca si legge da lì. Poi una vampa, e tutto si raffredda. La pelle è stesa sul terreno (non è un disco piatto) e scurisce oltre a far luce:
 // così si legge anche di giorno, sulla sabbia e sulla neve.
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform, fog_disabled;
 
 #include "res://shader/comune.gdshaderinc"
 

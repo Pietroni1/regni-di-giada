@@ -1,6 +1,6 @@
 shader_type spatial;
 // L'acqua che la carpa risale (salita.gd): un canale senza sponde, mezzo tubo piegato lungo la strada del drago, con le strie che corrono all'indietro e la schiuma sugli orli.
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/fx_drago.gdshaderinc"
 uniform vec4 colore : source_color = vec4(0.30, 0.78, 0.92, 1.0);

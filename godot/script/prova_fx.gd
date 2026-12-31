@@ -5,6 +5,7 @@ extends Node3D
 ##         --t=0.12,0.3,0.6 --cartella=/percorso [--l=20] [--ris=1] [--pot=1] [--bersagli=5] [--dist=6] [--sesso=f]
 ##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1] [--io=1 --lontano=7] [--dura=3]
 ## `--antico=1|2 --x=4000 --z=4032`: nella Cripta nello stile antico (antico.gd), al posto del prato; le coordinate devono cadere dove il terreno è a zero.
+## `--nebbia=0.03`: la nebbia del gioco, più fitta. Uno shader di luce a cui manca `fog_disabled` la somma anche dov'è trasparente: qui si vede il riquadro attorno all'effetto.
 ## `--segni=statica:1` (o frecce:4, filo:1, maturo:1) mette ai bersagli i segni delle Vie, `--pietre=5` le pietre a chi gioca.
 ## `unico@sipario` (o prestito, riso, pianto, rintocco, campana_muta, pennello, schizzo, registro, mai_scritto): il potere di un pezzo unico; `--elmo=volto_omote` il copricapo di chi gioca.
 ## `id@via` forza la Via (per i temi); `--l` è il livello dell'abilità (1, 5, 10, 15, 20 = i cinque gradi);
@@ -679,6 +680,10 @@ func _ambiente() -> void:
 	env.glow_enabled = true
 	env.glow_intensity = 0.8
 	env.glow_hdr_threshold = 1.0
+	if _arg.has("nebbia"):
+		env.fog_enabled = true
+		env.fog_light_color = Color(0.36, 0.40, 0.46)
+		env.fog_density = float(_arg.nebbia)
 	we.environment = env
 	add_child(we)
 	var sole := DirectionalLight3D.new()

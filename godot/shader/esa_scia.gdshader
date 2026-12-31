@@ -1,6 +1,6 @@
 shader_type spatial;
 // Il segno di un'arma lunga venti metri, nell'istante in cui passa: una pennellata nera col filo che arde. `largo`: un giro attorno a chi colpisce (sta a z = +24 del quadrato), sennò un taglio dritto.
-render_mode unshaded, cull_disabled, shadows_disabled, blend_premul_alpha, depth_draw_never;
+render_mode unshaded, cull_disabled, shadows_disabled, blend_premul_alpha, depth_draw_never, fog_disabled;
 #include "res://shader/comune.gdshaderinc"
 uniform vec3 colore : source_color = vec3(1.0, 0.16, 0.05);
 uniform bool largo = false;

@@ -2,7 +2,7 @@ shader_type spatial;
 // La luce che esce dai buchi e dalle bocche delle canne, nella Radura delle Canne Cantanti (radura_canne.gd). Di notte è la candela di chi ci è passato, ambra; quando la Madre sta per destarsi
 // diventa verde, si vede anche di giorno, e corre da un buco all'altro come le dita su un flauto. Va a scatti, dieci volte al secondo, come i fuochi dello stile antico.
 // Nei vertici: rosso quanta luce, verde a che altezza della canna (0 il buco più basso, 1 la bocca), blu quale canna.
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform float desta = 0.0;          // 0 dorme, 1 è qui
 uniform float corsa = 0.0;          // a che punto è la melodia (la manda avanti radura_canne.gd)

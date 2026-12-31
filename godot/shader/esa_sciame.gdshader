@@ -1,7 +1,7 @@
 shader_type spatial;
 // Quello che gli vola attorno. Una MultiMesh ferma: la strada di ognuno la fa lo shader. `tipo`: 0 foglie d'oro e petali che girano su sé stessi · 1 segni, i nomi che lasciano la terra ·
 // 2 polvere accesa · 3 fogli di contratto che volteggiano (in esa_fogli.gdshader). INSTANCE_CUSTOM = quattro numeri a caso
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 #include "res://shader/esattori.gdshaderinc"
 uniform int tipo = 0;
 uniform vec3 colore : source_color = vec3(1.0, 0.7, 0.3);

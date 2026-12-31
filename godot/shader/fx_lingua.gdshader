@@ -1,7 +1,7 @@
 shader_type spatial;
 // Una lingua di fuoco: le particelle di Effetti.fiamme (e di chi arde). Sta dritta in piedi, larga alla base e strappata in punta, col
 // cuore chiaro e l'orlo del colore della particella; morendo si assottiglia e si stacca dal suolo. L'angolo della particella fa da seme.
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform float forza = 1.3;
 varying float fase;
 varying float seme;

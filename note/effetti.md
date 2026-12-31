@@ -186,6 +186,9 @@ questi due, e conviene rifarlo con ogni effetto nuovo.
 - **I bagliori** (`Effetti.bagliore`, un'ottantina di posti) sono quadrati in piedi, e il pavimento li tagliava: una riga dritta sotto ogni scoppio, un riquadro quando ne scoppiano dieci. Adesso `fx_bagliore.gdshader` sa la
   quota del suolo sotto il centro e sfuma prima di toccarlo; il centro resta sempre pieno, sennò uno scoppio raso terra si spegnerebbe. È fra i `FUORI` di `antico.gd`, così resta liscio com'era (prima usava un materiale di Godot, che il traduttore non tocca). Chi fa un alone grande con
   `TecnicheDestriero._lume` ha lo stesso difetto: per i colpi si usa `bagliore`.
+- **La nebbia dentro la luce** (31 dicembre). Attorno a ogni avviso a terra, di giorno, c'era un velo quadrato grigio, e dietro ogni lingua di fuoco (`Equip.a_lingue`) un rettangolo chiaro. Godot mescola la nebbia al colore *prima* di sommarlo: uno
+  shader che somma (`blend_premul_alpha`, o `blend_add` senza scrivere `ALPHA`) la aggiunge anche dov'è trasparente. **Questi shader vogliono `fog_disabled`**: erano undici senza. `tools/banco/shader.sh` adesso lo dice, e `prova_fx --nebbia=0.03`
+  lo fa vedere (il banco nebbia non ne aveva: ecco perché non se n'era accorto nessuno). In più il rosso degli avvisi di giorno era slavato, e adesso si legge. I materiali di Godot (`StandardMaterial3D`) vanno bene se l'immagine finisce nel trasparente, non nel nero.
 - **Gli artigli d'ombra** (`taglio_ombra`) finivano con un taglio dritto, come un pezzo di carta: verso la punta la lama si stringe sul filo (`stretta` in `fx_ombra`, `artiglio` in `fx_fendente`, che per le spade resta a zero).
 
 ## Forme scolpite (Blocco 22)

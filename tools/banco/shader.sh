@@ -17,5 +17,6 @@ echo "$esito" | grep "SHADER ERROR" -A 2 | grep -v "^--" | paste - - - | sed 's/
 # un errore può saltar fuori anche dopo, quando la scheda traduce il codice che Godot ha scritto (un parametro con lo stesso nome di una variabile di un .gdshaderinc): qui il nome dello shader non lo dice
 echo "$esito" | grep -A 12 "^ERROR: Failed parse" | grep "^ERROR: 0:" | sort -u | head -6
 rotti=$(($(echo "$esito" | grep -c "^SHADER ERROR") + $(echo "$esito" | grep -c "^ERROR: Error compiling"))); n=$(echo "$esito" | grep -c "^PROVATO")
+nebbia=$(nebbia_nella_luce "${elenco[@]/#res:\/\//$RADICE/godot/}"); [ -n "$nebbia" ] && { echo "$nebbia"; rotti=$((rotti + $(wc -l <<< "$nebbia"))); }
 echo "$n di ${#elenco[@]} provati, $rotti errori"
 [ "$n" -eq "${#elenco[@]}" ] && [ "$rotti" -eq 0 ]

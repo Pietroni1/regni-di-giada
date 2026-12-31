@@ -1,6 +1,6 @@
 shader_type spatial;
 // Il luccichio degli oggetti caduti, per le armi: un velo sopra la loro materia (`material_overlay`), una banda che passa ogni tanto e un filo di luce sull'orlo, nel colore della rarità.
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
 uniform vec4 raro : source_color = vec4(0.9, 0.86, 0.78, 1.0);
 uniform float spinta = 1.0;
 global uniform float notte;

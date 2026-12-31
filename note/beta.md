@@ -58,6 +58,8 @@ Quello che, lasciato com'è, rovina una serata di prova.
 6. Su una scheda lenta: Impostazioni, qualità bassa; e F8 non serve toccarlo.
 
 ## Chiuso
+- 31 dicembre: la Madre delle Canne ha un posto suo, la Radura delle Canne Cantanti (`note/mondo.md`): prima nasceva fra i bambù e non la si vedeva intera. Le canne attorno cantano, e più forte nei cinque minuti prima che arrivi: **la voce non l'ha ancora ascoltata nessuno**.
+- 31 dicembre: il velo quadrato che di giorno stava attorno a ogni avviso dei boss, e il rettangolo dietro ogni fiamma (`note/effetti.md`, «I bordi dritti»).
 - 31 dicembre: chi manda tanti piccoli passi (un client modificato) non corre più dodici volte più veloce: la strada si conta nel tempo (`note/server.md`, «La linea vera»).
 - 31 dicembre: salire dal 42 al 65. Misurato (`tools/sim/crescita.mjs`): c'erano tre ore di fila senza niente di nuovo, e solo mostri da contare. Adesso undici incontri (`note/incontri.md`), i Segreti del 50 e quello ritrovato
   al 60 (`note/segreti.md`), l'ultimo livello alla campana, e fino in fondo undici ore e mezza invece di quasi quindici (`note/crescita.md`). **Nessuno li ha giocati con le mani**: solo i bot.

@@ -1,7 +1,7 @@
 shader_type spatial;
 // Un arco di fulmine fra due punti qualsiasi (scoppi.gd): un nastro spezzato che si volta verso chi guarda. UV.y = 0 alla partenza … 1 all'arrivo, UV.x = −1…1 di lato.
 // Il filo copre e l'alone si somma (alfa già moltiplicata): si legge anche a mezzogiorno. fx_fulmine.gdshader fa solo saette dritte dal cielo.
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform vec4 colore : source_color = vec4(0.3, 0.6, 1.0, 1.0);
 uniform vec3 arriva = vec3(0.0, 0.0, 4.0);          // dove finisce, partendo dal nodo (metri)
 uniform float larga = 0.10;                          // mezzo filo, in metri
