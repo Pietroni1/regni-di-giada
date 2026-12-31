@@ -8,7 +8,7 @@ const COLOSSI := {
 	"esa_omote": {"chi": "omote", "dove": Vector3(0, -8.6, -9.5), "misura": 1.62, "nome": 6.5, "lumi": 1.9},
 	"esa_nanashi": {"chi": "nanashi", "dove": Vector3(0, -0.4, 0), "misura": 0.80, "nome": 7.0, "lumi": 1.3},
 	"esa_kotoba": {"chi": "kotoba", "dove": Vector3(0, -6.0, -17.0), "misura": 0.66, "nome": 8.5, "lumi": 1.35},
-	"esa_tegata": {"chi": "tegata", "dove": Vector3(0, -2.0, -6.0), "misura": 1.0, "nome": 8.5, "lumi": 1.0},
+	"esa_tegata": {"chi": "tegata", "dove": Vector3(0, -2.0, -11.0), "misura": 1.0, "nome": 8.5, "lumi": 1.0},
 }
 
 
@@ -23,6 +23,7 @@ static func crea(ty: String, info: Dictionary) -> Personaggio:
 		return p
 	match ty:
 		"esa_doppio": return _doppio(info)
+		"esa_copia": return _copia(info)
 		"esa_specchio": _specchio(p)
 		"esa_tavoletta": _tavoletta(p, int(info.get("pg", 0)) == 1)
 		"esa_bocca": _campana(p, 0.30, true)
@@ -96,6 +97,26 @@ static func _doppio(info: Dictionary) -> Personaggio:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		p.add_child(mi)
 	_lume(p, 1.6, Color(1.0, 0.20, 0.12), 2.6, 5.5)
+	return p
+
+
+## Il doppio di carta di Tegata: la figura, l'armatura e l'arma di chi insegue, con la bocca già strappata e l'inchiostro che cola. A capo scoperto, che si veda la faccia.
+static func _copia(info: Dictionary) -> Personaggio:
+	var i: Dictionary = (info.get("cp", {}) as Dictionary).duplicate(true)
+	if i.is_empty():
+		i = {"cls": "lama", "sx": "m"}
+	i.erase("h")
+	i.erase("wu")
+	i.erase("bu")
+	var p := Entita.figura_giocatore(i, false)
+	for m in Tegata.di_carta(p, 0.030, func() -> ShaderMaterial: return SaleEsattori.materia_esa("esa_carta", {})):
+		for v: Array in [["volto", 1.0], ["cucita", 1.0], ["bocca", 0.75], ["lacrime", 1.0], ["scritto", 0.9], ["preso", 0.34], ["chiaro", 0.16]]:
+			m.set_shader_parameter(v[0], v[1])
+	p._scie.clear()                       # la scia della lama no: è di carta anche quella (e chi la cerca non deve trovarla liberata)
+	for n in p.find_children("*", "", true, false):
+		if n is Equip.Scia or n is CPUParticles3D or n is GPUParticles3D or n is Light3D:
+			n.queue_free()
+	_lume(p, 1.7, Color(1.0, 0.24, 0.14), 1.5, 4.5)
 	return p
 
 

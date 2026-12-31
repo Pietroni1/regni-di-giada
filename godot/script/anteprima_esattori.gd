@@ -79,6 +79,8 @@ func _ready() -> void:
 	add_child(e)
 	if e is Tegata:
 		(e as Tegata).fase(int(_arg.get("fase", "0")), true)
+		for kv in String(_arg.get("stato", "")).split(",", false):          # --stato=urla:1,tira:0.5,morde:0,occhiata:1,_colpo:0.6: quello che sta facendo, fermo lì
+			e.set(kv.get_slice(":", 0), float(kv.get_slice(":", 1)))
 		if _arg.has("timbro"):
 			(e as Tegata).timbra(float(_arg.timbro))
 		if _arg.get("ginocchio", "0") == "1":

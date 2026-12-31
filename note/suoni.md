@@ -154,5 +154,8 @@ Le tecniche nuove non hanno file nuovi: in `suoni_lotta.gd` sono ricette fatte c
   non arriva; in fondo tre campane, e una quarta sotto. Durano quanto le scene di `finale.gd`: se si allunga una battuta si guarda anche la musica.
 - **I suoni** (`tools/suoni/tegata.py`, gli attrezzi sono quelli di `esattori.py` e non serve più Blender per scriverli): lo strappo, il sigillo, la pagina, la lama lunga venti metri, il colpo di ogni «No», il fuoco, la domanda detta di
   fiato, l'arrivo. La carta è fatta di fibre che si spezzano una per una (`fibre`).
+- **La gola del gigante** (`voce`: impulsi a un'altezza che cambia, passati per le forme di una bocca che si muove): `urlo` parte da una voce sola, si spacca in quattro gole e finisce in carta strappata; `conta_1/2/3` sono «uno», «due», «tre» sottovoce,
+  vicini all'orecchio, con la stessa parola un'ottava sotto; `risucchio` è un respiro che sale per un secondo e due e si ferma di colpo **quando comincia a tirare**; poi `morso` (legni che si chiudono), `occhi` (si è voltato) e `battito`, il cuore dal terzo
+  atto, che accelera con la sua vita che cala. Prima di allungarne uno si guardano i tempi in `server/finale.js`: ogni suono ha un istante da rispettare (`_suona_fra`).
 - **Chi tiene la musica**: durante la domanda e le due scene la regia tace (`RegiaMusicale.zitta`) e comanda `finale.gd`.
 - Misurati (−18,0…−18,5 LUFS, come i boss; giunta dell'anello di `tegata` 0,59). **Nessuno li ha ancora ascoltati.**

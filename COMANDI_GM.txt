@@ -44,8 +44,9 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /incursione omote sangue   la Firma di Sangue, la versione difficile (ha anche la fase 4;
                   mosse nuove: canovaccio, duetto · righe · ordini, campane)
 /incursione tegata   l'ultimo scontro, sul Foglio: il gigante ha la tua figura (cambia classe e cambia lui)
-                  da dentro: /incursione fase 2 · 3 · 4, /incursione mossa impronte | fendente | falciata |
-                  timbri | piega | firme | suprema, /incursione domanda (arriva subito a «Chi risponde?»)
+                  da dentro: /incursione fase 2 · 3 · 4 · 5, /incursione mossa impronte | fendente | falciata |
+                  timbri | piega | firme | conta | doppi | mille | suprema,
+                  /incursione domanda (arriva subito a «Chi risponde?»)
                   per rispondere bisogna essere alla missione giusta: prima /missione n10
 /risposta no      quello che hai detto a Tegata: no, si, annulla (per vedere che cosa cambia nel mondo)
 /risposta annulla Nome   toglie la risposta a un altro che è in linea: per chi è rimasto zitto per sbaglio

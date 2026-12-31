@@ -110,9 +110,10 @@ func _tinta(st := "") -> Array:
 	return TINTE.get(st if st != "" else id, TINTE[id])
 
 
-## L'orologio del gioco, non del computer: così nei filmati e nelle prove a passo le mani cadono quando cade il colpo.
+## L'orologio dello scontro è quello del server, lo stesso di `Gioco.ora`. Non `Gesti.ora`: quello si ferma a ogni colpo pesante (il fermo-immagine rallenta il client, non il server), e in una mossa
+## lunga il ritardo si sommava: nella conta di Tegata si veniva visti prima che si voltasse. Nei filmati a passo lo tiene AlPasso.
 static func ora() -> float:
-	return float(Gesti.ora())
+	return AlPasso.ora if AlPasso.ora >= 0.0 else float(Time.get_ticks_msec())
 
 
 func scritta(t: String, sotto: String, ms: int, col: Color) -> void:
@@ -300,6 +301,20 @@ static func dentro(m: Dictionary, x: float, z: float) -> bool:
 	return String(m.f) != "settore" or absf(angle_difference(float(m.a), atan2(dx, dz))) < float(m.ap)
 
 
+## Quanto è brutto stare lì nei prossimi due secondi (0 = niente): i segni a terra che stanno per cadere, con un po' di margine. Lo usa chi combatte da sé nelle prove (principale.gd).
+func pericolo(x: float, z: float) -> float:
+	var v := 0.0
+	for q: Dictionary in _zone.values():
+		var resta := float(q.ms) - (ora() - float(q.da))
+		if resta < -60.0 or resta > 2200.0 or int((q.m as Dictionary).get("chi", 0)) != 0:
+			continue
+		for d: Vector2 in [Vector2.ZERO, Vector2(0.8, 0), Vector2(-0.8, 0), Vector2(0, 0.8), Vector2(0, -0.8)]:
+			if dentro(q.m, x + d.x, z + d.y):
+				v += 1.0 + (1.0 if resta < 900.0 else 0.0)
+				break
+	return v
+
+
 ## Quanto manca al bordo dell'impronta di una mano, in metri (negativo dentro): come `daMano` di shared/incursioni.js.
 const DITA := [[-0.30, 0.30, -0.42, 0.98, 0.115], [-0.09, 0.36, -0.10, 1.12, 0.12], [0.13, 0.34, 0.20, 1.04, 0.115], [0.33, 0.24, 0.47, 0.80, 0.10], [-0.36, -0.10, -0.82, 0.28, 0.13]]
 static func da_mano(m: Dictionary, x: float, z: float) -> float:
@@ -470,7 +485,7 @@ func _colpo(m: Dictionary) -> void:
 		return
 	var fi := _fiamme(posti, _colore_fiamma(st), 2.7, self)
 	_scoppi.append([fi, posti, ora(), 460.0, 2.7])
-	for i in range(mini(posti.size(), 22)):
+	for i in range(mini(posti.size(), 22 if _scoppi.size() < 4 else 5)):          # quando cade tutto insieme (le mille mani) bastano pochi sassi a colpo: erano mille disegni
 		var p: Vector2 = posti[i]
 		_pezzi.append([Vector3(p.x, 0.2, p.y), Vector3(randf_range(-2.5, 2.5), randf_range(5.0, 11.0), randf_range(-2.5, 2.5)), randf() * TAU, Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized(), randf_range(0.18, 0.62), 1.3])
 	var mezzo := Vector2.ZERO

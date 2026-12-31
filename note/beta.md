@@ -62,4 +62,5 @@ Quello che, lasciato com'è, rovina una serata di prova.
 - 31 dicembre: la Rocca dei Bambù e l'Approdo delle Nebbie scolpiti (erano «da finire»).
 - 31 dicembre: la tenuta del server (`tools/prove/tenuta.mjs`, 35 verifiche).
 - 31 dicembre: recuperati dal lavoro del 25 tre giganti (Colosso, Dormiente, Madre delle Canne), le sale della Prova del Giardino e quattro obelischi fini.
-- 31 dicembre: il finale della storia (`tools/prove/finale.mjs`, 52 verifiche): sei missioni, Tegata, due risposte, la campana. Le musiche nuove, come le altre, non le ha ascoltate nessuno.
+- 31 dicembre: il finale della storia (`tools/prove/finale.mjs`, 78 verifiche): sei missioni, Tegata, due risposte, la campana. Lo stesso giorno lo scontro è stato rifatto (cinque atti, molto più duro e più
+  spaventoso; `note/finale.md`): coi bot un gruppo che sbaglia una mossa su quattro ci mette da uno a quattro tentativi. **È la cosa da far provare per prima ai più bravi**: se è troppo, `hp` di `esa_tegata` in `shared/incursioni.js`. Le musiche nuove, come le altre, non le ha ascoltate nessuno.

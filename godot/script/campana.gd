@@ -8,7 +8,9 @@ extends Node3D
 const DOVE := Vector2(24, 26)            # nel villaggio (VILLAGE_LAYOUT.elementi, tipo «campana»)
 const COLPI := 5
 const OGNI := 2.9                        # secondi fra un rintocco e l'altro
-const PER_COLPO := 9                     # quante lanterne partono a ogni colpo
+const PER_COLPO := 9                     # a ogni colpo: quante lanterne partono attorno alla campana …
+const DAL_BORGO := 15                    # … e quante dal resto del villaggio: chi suona guarda la corda, non la piazza, e da qualunque parte si volti deve vederne salire
+const LARGO := 41.0                      # fin dove, dal centro del villaggio (le mura)
 const NOME := "La campana"
 
 var gioco
@@ -88,7 +90,7 @@ func _su_campana(m: Dictionary) -> void:
 	_suona = {"kid": kid, "da": _t, "colpi": 0, "dove": _posto(kid) + Vector3(0, 2.5, 0)}
 	var borgo := String(Dati.KINGDOMS[kid].get("villageName", Dati.KINGDOMS[kid].name))
 	gioco.hud.momenti.zona("Suonano le campane", ("%s · le stai suonando tu" % borgo) if int(m.io) == 1 else ("%s · risponde %s" % [borgo, String(m.n)]))
-	_libera(_suona.dove)
+	_libera(kid)
 
 
 func _scuoti(kid: String, quanto: float) -> void:
@@ -107,8 +109,9 @@ func _rintocco() -> void:
 	_scuoti(String(_suona.kid), 1.0)
 
 
-## Le lanterne: cinque gruppi, uno per colpo. La forma è un sacchetto di carta, coi conti nello shader (esa_lanterne).
-func _libera(dove: Vector3) -> void:
+## Le lanterne: cinque gruppi, uno per colpo, e partono da terra. La forma è un sacchetto di carta, coi conti nello shader (esa_lanterne).
+func _libera(kid: String) -> void:
+	var dove := _posto(kid)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var profilo := [[0.26, 0.0], [0.34, 0.30], [0.38, 0.62], [0.30, 0.90], [0.0, 1.0]]
@@ -122,22 +125,27 @@ func _libera(dove: Vector3) -> void:
 			for j: int in [0, 2, 1, 0, 3, 2]:
 				st.set_normal(Vector3(v[j].x, 0.12, v[j].z).normalized())
 				st.add_vertex(v[j])
-	var mat := SaleEsattori.materia_esa("esa_lanterne", {"ora": 0.0, "grande": 0.85})
+	var mat := SaleEsattori.materia_esa("esa_lanterne", {"ora": 0.0, "grande": 0.72})
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = st.commit()
-	mm.instance_count = COLPI * PER_COLPO
+	mm.instance_count = COLPI * (PER_COLPO + DAL_BORGO)
 	var dado := RandomNumberGenerator.new()
-	dado.seed = hash(_suona.kid) + int(_t)
+	dado.seed = hash(kid) + int(_t)
 	for i in range(mm.instance_count):
-		mm.set_instance_transform(i, Transform3D.IDENTITY)
-		mm.set_instance_custom_data(i, Color(dado.randf(), (OGNI * (i / PER_COLPO) + dado.randf() * 1.6) / 100.0, dado.randf(), dado.randf()))
+		var p := Vector2(dove.x, dove.z) + Vector2.from_angle(dado.randf() * TAU) * dado.randf_range(2.0, 7.0)
+		if i % (PER_COLPO + DAL_BORGO) >= PER_COLPO:
+			var q := Vector2.from_angle(dado.randf() * TAU) * LARGO * sqrt(dado.randf())
+			p = Dati.nel_villaggio(kid, q.x, q.y)
+		p = Dati.risolvi_urti(p.x, p.y, 0.9)                          # non da dentro i muri
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(p.x, Dati.altezza(p.x, p.y), p.y) - dove))
+		mm.set_instance_custom_data(i, Color(dado.randf(), (OGNI * (i / (PER_COLPO + DAL_BORGO)) + dado.randf() * 1.6) / 100.0, dado.randf(), dado.randf()))
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
 	n.material_override = mat
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.custom_aabb = AABB(Vector3(-60, -4, -60), Vector3(140, 190, 140))
+	n.custom_aabb = AABB(Vector3(-110, -12, -110), Vector3(260, 210, 240))
 	add_child(n)
 	n.global_position = dove
 	_lanterne.append([n, mat, _t])

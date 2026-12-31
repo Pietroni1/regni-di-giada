@@ -82,7 +82,62 @@ def arrivo():
     metti(x, banda(n, 1200, 5200) * v, 0.0, 0.05); metti(x, tamburo(52, 1.5, 1.4), 2.70, 2.2); metti(x, tamburo(104, 0.6, 0.9), 2.70, 0.8); return eco(x, 2.8, 0.40, 3600)
 
 
-SUONI = {"strappo": (strappo, 0.86), "timbro": (timbro, 0.95), "pagina": (pagina, 0.72), "fendente": (fendente, 0.92), "colpo": (colpo, 0.95), "fuoco": (fuoco, 0.72), "domanda": (domanda, 0.80), "arrivo": (arrivo, 0.80)}
+def voce(d, note, forme, ruvido=3.5, fiato=0.4):
+    """Una gola: impulsi a un'altezza che cambia (`note`: [secondi, Hz]…), passati per le forme di una bocca che si muove (`forme`: [secondi, f1, f2, f3]…)."""
+    t = tempo(d); q = np.array(note, float); f0 = np.interp(t, q[:, 0], q[:, 1]) * (1 + 0.012 * np.cumsum(dado.normal(size=len(t))) / np.sqrt(np.arange(1, len(t) + 1)) + 0.006 * np.sin(2 * np.pi * 5.7 * t)); fase = np.cumsum(f0) / SR
+    fonte = np.tanh(ruvido * (2 * (fase % 1.0) - 1)) + 0.5 * np.tanh(ruvido * (2 * ((fase * 0.5) % 1.0) - 1)) + fiato * dado.normal(size=len(t)); F = np.array(forme, float); x = np.zeros_like(t); n = 24
+    for k in range(n):                                                     # la bocca si muove a passi, sfumati uno nell'altro
+        c = (k + 0.5) * d / n; w = np.clip(1 - np.abs(t - c) / (d / n), 0, 1)
+        for j, g in ((1, 1.0), (2, 0.55), (3, 0.28)):
+            h = np.interp(c, F[:, 0], F[:, j]); x += banda(fonte, h * 0.84, h * 1.18, 0.25) * w * g
+    return x
+
+
+def urlo():
+    """Un urlo con troppe gole: parte da una voce sola, si spacca in quattro, e in fondo la carta si strappa con lei."""
+    d = 2.7; t = tempo(d); v = np.interp(t, [0, 0.10, 0.5, 1.9, 2.7], [0, 0.6, 1.0, 0.9, 0]); x = np.zeros_like(t)
+    for k, (m, g) in enumerate(((1.0, 1.0), (1.26, 0.7), (0.5, 0.9), (1.89, 0.45), (0.749, 0.6))):
+        x += voce(d, [[0, 190 * m], [0.35, 430 * m], [1.4, 470 * m], [2.2, 300 * m], [2.7, 170 * m]], [[0, 500, 1100, 2500], [0.4, 900, 1500, 2900], [1.8, 1000, 1600, 3000], [2.7, 450, 900, 2400]], 5.0, 0.55) * g * np.clip((t - 0.09 * k) * 8, 0, 1)
+    x = np.tanh(2.4 * x / np.abs(x).max()) * v; x += 0.35 * fibre(d, 3200, 1200, 9000) * np.interp(t, [0, 0.8, 1.6, 2.2, 2.7], [0, 0.4, 1.2, 1.0, 0]); metti(x, tamburo(46, 1.6, 1.5), 0.30, 1.1); return eco(x, 2.6, 0.34, 4200)
+
+
+def risucchio():
+    """Un respiro lungo un secondo e due, tirato da un petto grande come una casa: sale, sale, e si ferma di colpo."""
+    d = 1.75; t = tempo(d); n = dado.normal(size=len(t)); x = np.zeros_like(t); passi = 26
+    for i in range(passi):
+        c = (i + 0.5) * d / passi; w = np.exp(-0.5 * ((t - c) / (d / passi)) ** 2); f = 180 * (12.0 ** min(1.0, c / 1.2)); x += banda(n, f * 0.6, f * 1.6) * w
+    x *= np.interp(t, [0, 0.4, 1.15, 1.22, 1.75], [0, 0.25, 1.3, 0.12, 0]); x += voce(d, [[0, 62], [1.2, 118], [1.75, 60]], [[0, 300, 800, 2300], [1.2, 700, 1100, 2500], [1.75, 400, 800, 2300]], 6.0, 1.2) * np.interp(t, [0, 0.5, 1.15, 1.3, 1.75], [0, 0.4, 1.0, 0.15, 0]) * 0.8
+    x += 0.5 * fibre(d, 700, 1400, 8000) * np.interp(t, [0, 1.0, 1.2, 1.75], [0, 1.0, 0.2, 0]); return eco(x, 1.2, 0.20, 3600)
+
+
+def morso():
+    """Le mascelle: due file di legni che si chiudono, il tonfo, e la carta schiacciata in mezzo."""
+    x = np.zeros(int(1.3 * SR))
+    for k in range(9):
+        q = 0.004 + 0.006 * k * dado.random(); l = tempo(0.09); f = dado.uniform(420, 1500); metti(x, (np.sin(2 * np.pi * f * l) + 0.6 * np.sin(2 * np.pi * f * 2.71 * l)) * np.exp(-l * 60), q, 0.55)
+    metti(x, tamburo(50, 0.9, 1.5), 0.0, 1.5); metti(x, banda(dado.normal(size=int(0.12 * SR)), 300, 5200) * np.exp(-np.linspace(0, 6, int(0.12 * SR))), 0.0, 1.0); y = fibre(0.6, 900, 900, 7000); metti(x, y * np.exp(-np.linspace(0, 4, len(y))), 0.02, 0.8); return eco(x, 1.4, 0.26, 3200)
+
+
+def conta(quale):
+    """«Uno», «due», «tre»: sottovoce, vicinissimo all'orecchio, con dietro la stessa parola un'ottava sotto."""
+    forme = {1: [[0, 320, 780, 2300], [0.30, 330, 760, 2300], [0.42, 300, 1500, 2500], [0.55, 480, 900, 2400], [0.95, 470, 860, 2400]], 2: [[0, 300, 1700, 2600], [0.12, 320, 800, 2300], [0.42, 330, 820, 2300], [0.58, 440, 1900, 2600], [0.95, 430, 1850, 2600]],
+             3: [[0, 350, 1500, 2300], [0.14, 420, 1300, 1700], [0.24, 480, 1850, 2600], [0.95, 470, 1900, 2650]]}[quale]; note = {1: [[0, 104], [0.5, 96], [0.95, 88]], 2: [[0, 100], [0.5, 104], [0.95, 92]], 3: [[0, 98], [0.4, 118], [0.95, 126]]}[quale]
+    d = 0.95; t = tempo(d); v = np.interp(t, [0, 0.06, 0.6, 0.95], [0, 1, 0.8, 0]); x = voce(d, note, forme, 3.0, 1.6) * v + 0.7 * voce(d, [[a, b * 0.5] for a, b in note], forme, 6.0, 0.6) * v; return eco(x, 2.0, 0.42, 2600)
+
+
+def occhi():
+    """Si volta: una lama di vetro, e il pavimento che sprofonda."""
+    d = 1.9; t = tempo(d); x = sum(np.sin(2 * np.pi * f * (1 + 0.004 * np.sin(2 * np.pi * 7.1 * t + f)) * t) * a for f, a in ((1244.5, 1.0), (1318.5, 0.9), (1864.7, 0.8), (1975.5, 0.7), (2793.8, 0.45), (2960.0, 0.4))) * np.interp(t, [0, 0.012, 0.25, 1.5, 1.9], [0, 1.0, 0.55, 0.22, 0]) * 0.32
+    x += 1.4 * np.sin(2 * np.pi * (34 * t + 9 * (1 - np.exp(-t * 5)))) * np.exp(-t * 2.2); x += 0.5 * banda(dado.normal(size=len(t)), 1800, 7000) * np.exp(-t * 24); return eco(x, 2.0, 0.30, 5200)
+
+
+def battito():
+    """Il cuore, il suo o il tuo."""
+    x = np.zeros(int(0.95 * SR)); metti(x, tamburo(44, 0.28, 0.9), 0.0, 1.0); metti(x, tamburo(38, 0.34, 0.8), 0.23, 0.75); return banda(x, 20, 260, 0.5) * 1.2
+
+
+SUONI = {"strappo": (strappo, 0.86), "timbro": (timbro, 0.95), "pagina": (pagina, 0.72), "fendente": (fendente, 0.92), "colpo": (colpo, 0.95), "fuoco": (fuoco, 0.72), "domanda": (domanda, 0.80), "arrivo": (arrivo, 0.80), "urlo": (urlo, 0.95), "risucchio": (risucchio, 0.88), "morso": (morso, 0.95), "conta_1": (lambda: conta(1), 0.80), "conta_2": (lambda: conta(2), 0.82), "conta_3": (lambda: conta(3), 0.88),
+         "occhi": (occhi, 0.92), "battito": (battito, 0.80)}
 
 
 def scrivi(nome, x, picco):

@@ -2,7 +2,7 @@
 // Misura delle INCURSIONI (i tre Esattori e Tegata) coi bot, senza browser: un gruppo firma, combatte con le rotazioni di farming.mjs e segue le mosse come farebbe chi le conosce (esce dalle forme a
 // terra, si gira, ubbidisce alle parole, cammina coi rotoli, riscatta chi cade). `--errore 0.12`: quante volte su cento non si accorge di una mossa (una persona vera sbaglia).
 //
-// `--sangue`: la Firma di Sangue. `--unici`: coi pezzi unici indosso, come chi ci arriva dopo qualche vittoria.
+// `--tentativi 6`: dopo una sconfitta si riprova, fino a sei volte (con Tegata ogni sconfitta aggiunge una voce che rialza). `--sangue`: la Firma di Sangue. `--unici`: coi pezzi unici indosso, come chi ci arriva dopo qualche vittoria.
 //
 //   node tools/sim/incursione.mjs [--sangue] [--unici] [--chi omote] [--vie fulmine,arco,ossario] [--livello 64] [--velocita 3] [--errore 0.12] [--ripeti 1] [--limite 700] [--porte 3981-3983] [--racconta]
 //
@@ -12,10 +12,10 @@ import { Bot, avviaServer, usaPorte } from './farming.mjs';
 import { MOBS, SKILLS, VIE } from '../../shared/data.js';
 import { PIANTE_INCURSIONI, PAROLE, dentroForma } from '../../shared/incursioni.js';
 
-const o = { chi: 'omote', vie: ['fulmine', 'arco', 'ossario'], livello: 64, velocita: 3, errore: 0.12, ripeti: 1, limite: 700, porte: null, racconta: false, sangue: false, unici: false };
+const o = { chi: 'omote', vie: ['fulmine', 'arco', 'ossario'], livello: 64, velocita: 3, errore: 0.12, ripeti: 1, limite: 700, porte: null, racconta: false, sangue: false, unici: false, tentativi: 1 };
 for (let i = 2, a = process.argv; i < a.length; i++) {
   const v = () => a[++i];
-  if (a[i] === '--chi') o.chi = v(); else if (a[i] === '--vie') o.vie = v().split(','); else if (a[i] === '--livello') o.livello = +v(); else if (a[i] === '--velocita') o.velocita = +v();
+  if (a[i] === '--tentativi') o.tentativi = +v(); else if (a[i] === '--chi') o.chi = v(); else if (a[i] === '--vie') o.vie = v().split(','); else if (a[i] === '--livello') o.livello = +v(); else if (a[i] === '--velocita') o.velocita = +v();
   else if (a[i] === '--errore') o.errore = +v(); else if (a[i] === '--ripeti') o.ripeti = +v(); else if (a[i] === '--limite') o.limite = +v(); else if (a[i] === '--porte') o.porte = v(); else if (a[i] === '--sangue') o.sangue = true; else if (a[i] === '--unici') o.unici = true; else if (a[i] === '--racconta') o.racconta = true;
   else { console.error('Opzione sconosciuta: ' + a[i]); process.exit(1); }
 }
@@ -39,7 +39,7 @@ class BotInc extends Bot {
     if (m.t !== 'inc') return;
     switch (m.k) {
       case 'zona': if (!this.distratto()) this.zone.set(m.id, { ...m, at: ora + m.ms }); break;
-      case 'pulisci': this.zone.clear(); this.raggi = null; this.luce = null; this.parola = null; this.giusta = null; this.pozze = []; this.gira = 0; this.faccia = 0; break;
+      case 'pulisci': this.sguardi = []; this.zone.clear(); this.raggi = null; this.luce = null; this.parola = null; this.giusta = null; this.pozze = []; this.gira = 0; this.faccia = 0; break;
       case 'pozza': (this.pozze = (this.pozze || []).filter((z) => z.fino > ora)).push({ ...m, fino: ora + m.ms }); break;
       case 'raggi': this.raggi = this.distratto() ? null : { ...m, da: ora + m.ms, fino: ora + m.ms + m.dura, inv: m.inverti ? ora + m.ms + m.inverti : 0 }; break;
       case 'luce': this.luce = this.distratto() ? null : { ...m, da: ora + m.ms, fino: ora + m.ms + m.dura }; break;
@@ -55,6 +55,9 @@ class BotInc extends Bot {
       case 'bordo': this.bordo = m; break;
       case 'spinta': this.pos = { x: m.x, z: m.z }; break;
       case 'stato': this.scontro = m; this.compagni = m.chi.filter((q) => q.id !== this.id); break;
+      case 'conta': this.sguardi = m.p.filter(() => !this.distratto()).map(([da, conta, guarda]) => [ora + da + conta - 60, ora + da + conta + guarda + 60]); break;          // Tegata: un, due, tre
+      case 'gesto': if (m.g === 'risucchio' && !this.distratto()) this.tira = { at: ora + m.ms, v: m.v }; break;          // chi ha già preso un morso scappa prima
+      case 'strappo': this.vuoto = m.w; break;                                      // il foglio spaccato in due
       case 'domanda': if (m.puo) setTimeout(() => this.manda({ t: 'inc', a: 'rispondi', v: 'no' }), 300); break;          // Tegata
       case 'vinta': this.vinta = m.sec; break;
     }
@@ -75,6 +78,8 @@ class BotInc extends Bot {
       if (q.chi) { if (q.chi !== this.id) { const c = this.compagni.find((p) => p.id === q.chi); if (c && Math.hypot(c.x - x, c.z - z) < q.r + 1) v += peso; } continue; }
       if (dentroForma(q, x, z, 0.7)) v += peso;
     }
+    if (this.vuoto && Math.abs(x) < this.vuoto + 0.7) v += 4;
+    if (this.tira && ora < this.tira.at && z + this.tira.v > 13.4) v += 5;
     for (const q of this.pozze || []) if (q.fino > ora && Math.hypot(q.x - x, q.z - z) < q.r + 0.5) v += 2;
     if (this.bordo && this.bordo.r && this.scontro && this.scontro.f === 3 && Math.hypot(x, z) > this.bordo.r - 0.6) v += 2;
     if (this.bordo && !this.bordo.r && this.scontro && this.scontro.f >= 2 && (Math.abs(x) > this.bordo.x - 0.5 || z < this.bordo.z + 0.5)) v += 2;
@@ -104,6 +109,7 @@ class BotInc extends Bot {
       else if (q.ty === 'esa_bocca') v = 80 - d;
       else if (q.ty === 'esa_specchio') v = 90 - d;
       else if (q.ty === 'esa_doppio') v = 70 - d;
+      else if (q.ty === 'esa_copia') v = (q.n === this.nome ? 74 : 55) - d;
       else if (q.ty === 'esa_firma') v = d < 9 ? 65 - d : null;
       else if (q.ty === 'esa_anima') v = 60 - Math.hypot(q.x - this.ox, q.z - this.oz);
       else if (q.ty === BOSS) v = this.faccia === this.id ? -100 : 0;
@@ -127,6 +133,7 @@ class BotInc extends Bot {
       if (W.vera === 'fermo') return;
       if (W.vera === 'corri') { const g = Math.atan2(x, z) + 0.5, r = Math.max(9, Math.hypot(x, z)); this.camminaVerso(this.ox + Math.max(R[0] + 1, Math.min(R[2] - 1, Math.sin(g) * r)), this.oz + Math.max(R[1] + 1, Math.min(R[3] - 1, Math.cos(g) * r)), ora); return; }
     }
+    if ((this.sguardi || []).some(([a, b]) => ora > a && ora < b)) return;          // non muovere un dito
     if (this.gira && ora > this.gira - 700 && ora < this.gira + 250) {
       const dx = this.pos.x - (this.ox + P.boss.x), dz = this.pos.z - (this.oz + P.boss.z);
       if (ora >= this.passoMove) { this.passoMove = ora + 60; this.manda({ t: 'move', x: +this.pos.x.toFixed(2), z: +this.pos.z.toFixed(2), r: +Math.atan2(dx, dz).toFixed(2) }); }
@@ -170,19 +177,23 @@ async function prova() {
     await bots[0].attendi('ingresso nell\'arena', () => bots.every((b) => b.dentro && b.scontro), 15000);
     const t0 = bots[0].ora();
     for (const b of bots) { b.inCorso = true; b.t0 = t0; }
-    let ultimo = t0, esito = null;
+    let ultimo = t0, esito = null, giro = { n: 0, da: t0, vita: 100, morti: 0 };          // `giro`: il tentativo in corso
+    const giri = [], capo = () => [...bots[0].mob.values()].find((v) => v.ty === BOSS), quanti = () => bots.reduce((s, b) => s + b.morti, 0);
     while (!esito) {
       const ora = bots[0].ora();
       for (const b of bots) { b.passo(ora - ultimo); if (b.chiuso) throw new Error(b.chiuso); }
       ultimo = ora;
+      const c = capo();
+      if (c && c.mhp && bots[0].scontro.st === 'lotta') giro.vita = Math.min(giro.vita, Math.round(c.hp / c.mhp * 100));
+      if (bots[0].scontro.ten > giro.n) { giri.push(`${giro.vita}% in ${((ora - giro.da) / 1000).toFixed(0)} s, ${quanti() - giro.morti} cadute`); giro = { n: bots[0].scontro.ten, da: ora, vita: 100, morti: quanti() }; for (const b of bots) b.chat(`/item ${b.ginseng} 60`); }          // chi riprova si rifornisce
       if (bots[0].vinta) esito = 'vinta';
-      else if (bots[0].scontro && bots[0].scontro.ten >= 1) esito = 'persa';
+      else if (bots[0].scontro && bots[0].scontro.ten >= o.tentativi) esito = 'persa';
       else if ((ora - t0) / 1000 > o.limite) esito = 'tempo';
       await bots[0].dormi(15);
     }
     const q = [...bots[0].mob.values()].find((v) => v.ty === BOSS), cause = {};
     for (const b of bots) for (const [k, v] of Object.entries(b.cause)) cause[k] = (cause[k] || 0) + v / bots.length;
-    return { esito, s: (bots[0].ora() - t0) / 1000, vita: q ? Math.round(q.hp / q.mhp * 100) : 0, fase: bots[0].scontro.f, morti: bots.reduce((s, b) => s + b.morti, 0), gin: bots.reduce((s, b) => s + b.pozioni, 0), gar: bots[0].scontro.gar,
+    return { esito, giri, s: (bots[0].ora() - t0) / 1000, vita: q ? Math.round(q.hp / q.mhp * 100) : 0, fase: bots[0].scontro.f, ten: bots[0].scontro.ten, morti: bots.reduce((s, b) => s + b.morti, 0), gin: bots.reduce((s, b) => s + b.pozioni, 0), gar: bots[0].scontro.gar,
       cause: Object.entries(cause).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ') };
   } finally {
     for (const b of bots) try { b.ws && b.ws.close(); } catch { /* niente */ }
@@ -194,7 +205,8 @@ async function prova() {
 const t = performance.now();
 for (let k = 0; k < o.ripeti; k++) {
   const r = await prova();
-  console.log(`${o.chi}${o.sangue ? ' col sangue' : ''}${o.unici ? ' (unici)' : ''} · ${o.vie.length} (${o.vie.join('+')}) · errore ${o.errore}: ${r.esito} in ${r.s.toFixed(0)} s${r.esito !== 'vinta' ? ` (al ${r.vita}%, fase ${r.fase + 1})` : ''} · cadute ${r.morti} · garanzie rimaste ${r.gar} · ginseng ${r.gin}\n     vite perse a testa: ${r.cause}`);
+  console.log(`${o.chi}${o.sangue ? ' col sangue' : ''}${o.unici ? ' (unici)' : ''} · ${o.vie.length} (${o.vie.join('+')}) · errore ${o.errore}: ${r.esito} in ${r.s.toFixed(0)} s${r.esito !== 'vinta' ? ` (al ${r.vita}%, fase ${r.fase + 1})` : ''}${o.tentativi > 1 ? ` al tentativo ${Math.min(o.tentativi, r.ten + 1)}` : ''} · cadute ${r.morti} · garanzie rimaste ${r.gar} · ginseng ${r.gin}\n     vite perse a testa: ${r.cause}`);
+  if (r.giri.length) console.log('     tentativi persi (vita che gli restava, durata): ' + r.giri.join(' · '));
 }
 console.error(`(${((performance.now() - t) / 1000).toFixed(0)} s reali)`);
 process.exit(0);

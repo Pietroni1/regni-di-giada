@@ -3,8 +3,8 @@ shader_type spatial;
 // INSTANCE_CUSTOM = (caso, quando parte in secondi / 100, caso, caso). La forma è un sacchetto di carta aperto sotto, alto uno, con la bocca nell'origine.
 render_mode diffuse_lambert, specular_disabled, cull_disabled, shadows_disabled;
 #include "res://shader/esattori.gdshaderinc"
-uniform vec3 carta : source_color = vec3(0.80, 0.60, 0.34);
-uniform vec3 fiamma : source_color = vec3(1.0, 0.50, 0.13);
+uniform vec3 carta : source_color = vec3(0.74, 0.40, 0.17);
+uniform vec3 fiamma : source_color = vec3(1.0, 0.42, 0.10);
 uniform float ora = 0.0;                                         // secondi dal primo rintocco
 uniform float dura = 46.0;
 uniform float grande = 1.0;
@@ -17,9 +17,9 @@ void vertex() {
 	eta = ora - mio.y * 100.0;
 	float t = max(eta, 0.0), nasce = smoothstep(0.0, 1.4, eta), muore = 1.0 - smoothstep(0.80, 1.0, t / dura);
 	forma_v = VERTEX;
-	float a = mio.x * 6.2831853, dove = 1.3 + 2.2 * mio.z;
+	float a = mio.x * 6.2831853;
 	vec3 vento = vec3(0.55, 0.0, 0.30) * (0.6 + 0.8 * mio.w);
-	vec3 p = vec3(sin(a) * dove, 0.6 + t * (1.15 + 0.75 * mio.z) + 0.02 * t * t * mio.w, cos(a) * dove) + vento * t * smoothstep(3.0, 16.0, t);
+	vec3 p = vec3(0.0, 0.25 + t * (0.50 + 0.45 * mio.z) + 0.045 * t * t, 0.0) + vento * t * smoothstep(4.0, 18.0, t);          // si staccano da terra piano, all'altezza di chi guarda
 	p += vec3(sin(t * 0.7 + a * 3.0), 0.0, cos(t * 0.55 + a * 5.0)) * 0.55 * smoothstep(0.5, 4.0, t);
 	float g = grande * (0.75 + 0.5 * mio.w) * nasce * muore * step(0.0, eta), gira = a + t * 0.25, pende = 0.10 * sin(t * 1.1 + a);
 	vec3 v = VERTEX * g;
@@ -37,5 +37,5 @@ void fragment() {
 	vec3 c = mix(carta * (0.80 + 0.30 * h), vec3(0.12, 0.06, 0.03), stecca * 0.8);
 	ALBEDO = pochi_toni(c, vec3(pt, mio.x));
 	ROUGHNESS = 1.0;
-	EMISSION = pochi_toni(fiamma * (0.35 + 1.9 * basso * basso) * trema * (1.0 - 0.75 * stecca), vec3(pt, mio.z)) * (FRONT_FACING ? 1.0 : 1.7);
+	EMISSION = pochi_toni(fiamma * (0.24 + 1.15 * basso * basso) * trema * (1.0 - 0.75 * stecca), vec3(pt, mio.z)) * (FRONT_FACING ? 1.0 : 1.7);
 }
