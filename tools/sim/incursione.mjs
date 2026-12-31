@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Misura delle INCURSIONI (i tre Esattori) coi bot, senza browser: un gruppo firma, combatte con le rotazioni di farming.mjs e segue le mosse come farebbe chi le conosce (esce dalle forme a
+// Misura delle INCURSIONI (i tre Esattori e Tegata) coi bot, senza browser: un gruppo firma, combatte con le rotazioni di farming.mjs e segue le mosse come farebbe chi le conosce (esce dalle forme a
 // terra, si gira, ubbidisce alle parole, cammina coi rotoli, riscatta chi cade). `--errore 0.12`: quante volte su cento non si accorge di una mossa (una persona vera sbaglia).
 //
 // `--sangue`: la Firma di Sangue. `--unici`: coi pezzi unici indosso, come chi ci arriva dopo qualche vittoria.
@@ -55,6 +55,7 @@ class BotInc extends Bot {
       case 'bordo': this.bordo = m; break;
       case 'spinta': this.pos = { x: m.x, z: m.z }; break;
       case 'stato': this.scontro = m; this.compagni = m.chi.filter((q) => q.id !== this.id); break;
+      case 'domanda': if (m.puo) setTimeout(() => this.manda({ t: 'inc', a: 'rispondi', v: 'no' }), 300); break;          // Tegata
       case 'vinta': this.vinta = m.sec; break;
     }
   }
@@ -103,6 +104,7 @@ class BotInc extends Bot {
       else if (q.ty === 'esa_bocca') v = 80 - d;
       else if (q.ty === 'esa_specchio') v = 90 - d;
       else if (q.ty === 'esa_doppio') v = 70 - d;
+      else if (q.ty === 'esa_firma') v = d < 9 ? 65 - d : null;
       else if (q.ty === 'esa_anima') v = 60 - Math.hypot(q.x - this.ox, q.z - this.oz);
       else if (q.ty === BOSS) v = this.faccia === this.id ? -100 : 0;
       if (v !== null && v > bv) { bv = v; best = id; }

@@ -11,7 +11,7 @@ const prendi = (f) => import(pathToFileURL(path.join(RADICE, f)).href);
 const { DB } = await prendi('server/db.js');
 const { World, newCharacter } = await prendi('server/world.js');
 const { ITEMS, TITOLI, MOBS } = await prendi('shared/data.js');
-const { INCURSIONI, SANGUE, PAROLE, dentroForma } = await prendi('shared/incursioni.js');
+const { INCURSIONI, INCURSIONI_IDS, SANGUE, PAROLE, dentroForma } = await prendi('shared/incursioni.js');          // INCURSIONI_IDS: i tre. L'ultimo (Tegata) non ha la Firma di Sangue: lo prova finale.mjs
 
 let fatte = 0, fallite = 0;
 function verifica(nome, ok, extra = '') { fatte++; if (!ok) fallite++; console.log(`${ok ? '  ok ' : '  NO '} ${nome}${extra ? '  — ' + extra : ''}`); }
@@ -141,7 +141,7 @@ console.log('Due ordini e le campane (Kotoba)');
 }
 
 console.log('Tutto il giro, fase per fase');
-for (const id of Object.keys(INCURSIONI)) {
+for (const id of INCURSIONI_IDS) {
   const a = chi(), i = entra(id, [a]); fermo(i); let errore = '', fatte_ = new Set();
   try {
     for (let f = 0; f < 4; f++) { i.inc.fase = f; for (const m of i.inc.giri[f]) { fatte_.add(m); a.hp = a.maxHp; a.x = i.ox; a.z = i.oz + (id === 'nanashi' ? 12 : 4); const d = mondo['m_' + m](i, adesso) || 0; passa(Math.min(18, d / 1000 + 0.3)); mondo.pulisciIncursione(i); } }
@@ -166,7 +166,7 @@ console.log('I premi');
   verifica('la terza, lo stesso giorno, vale un terzo', !terzo.some((t) => /Affinamento/.test(t)) && a.ch.incursioni.omote.sn === 3);
   esce(a);
 }
-verifica('i dati per il client: mosse, fase e titolo di ognuno', Object.values(INCURSIONI).every((I) => I.sangue.mosse.length === 2 && I.sangue.fase.sotto < MOBS[I.boss].mecc.fasi[2].sotto && TITOLI[I.sangue.titolo]));
+verifica('i dati per il client: mosse, fase e titolo di ognuno', INCURSIONI_IDS.map((k) => INCURSIONI[k]).every((I) => I.sangue.mosse.length === 2 && I.sangue.fase.sotto < MOBS[I.boss].mecc.fasi[2].sotto && TITOLI[I.sangue.titolo]));
 fs.rmSync(cartella, { recursive: true, force: true });
 console.log(`\n${fatte - fallite}/${fatte} verifiche riuscite`);
 process.exit(fallite ? 1 : 0);

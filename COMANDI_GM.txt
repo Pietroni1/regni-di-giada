@@ -43,6 +43,14 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
                   da dentro: /incursione fase 3 · /incursione vita 5 · /incursione mossa artigli
 /incursione omote sangue   la Firma di Sangue, la versione difficile (ha anche la fase 4;
                   mosse nuove: canovaccio, duetto · righe · ordini, campane)
+/incursione tegata   l'ultimo scontro, sul Foglio: il gigante ha la tua figura (cambia classe e cambia lui)
+                  da dentro: /incursione fase 2 · 3 · 4, /incursione mossa impronte | fendente | falciata |
+                  timbri | piega | firme | suprema, /incursione domanda (arriva subito a «Chi risponde?»)
+                  per rispondere bisogna essere alla missione giusta: prima /missione n10
+/risposta no      quello che hai detto a Tegata: no, si, annulla (per vedere che cosa cambia nel mondo)
+/vicino relitti   fuori dalla porta grande del tuo villaggio: dopo il «No» le loro cose nel prato;
+                  dopo il «Sì», al tramonto (/ora 18.4 ferma), quattro figure
+/vicino campana   alla corda della campana; /campana la suona subito, senza contare i giorni
 /immortale        i colpi feriscono ma non fanno cadere: per guardarli con calma
 /appare omote     i boss della storia compaiono: omote, nanashi, kotoba, tutti
                   (all'aperto, di notte: /tp -200 -168 e /ora 23 ferma; Esc salta la scena)

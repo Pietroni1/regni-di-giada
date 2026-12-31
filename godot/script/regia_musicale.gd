@@ -43,6 +43,7 @@ var _suonava := false
 var _quieto := 0.0                           # da quanto il boss non combatte più
 var _t := 0.0
 var _chiuso := false
+var zitta := false                           # il finale tiene la musica per sé (finale.gd)
 
 
 func _ready() -> void:
@@ -56,6 +57,9 @@ func _process(dt: float) -> void:
 		if not _chiuso:
 			_chiuso = true
 			Suoni.musica("", 0.7)
+		return
+	if zitta:
+		boss = 0
 		return
 	_t += dt
 	if _t < 0.2:
@@ -78,7 +82,7 @@ func _boss(d: float) -> bool:
 	if chi != null:
 		_quieto = 0.0
 		if boss == 0:
-			Suoni.musica("boss" if gioco.prova.is_empty() else "boss_prova", 0.02, 0.0, true, 0.9)      # comincia con un colpo di tamburo: niente salita
+			Suoni.musica("tegata" if gioco.incursione is IncursioneTegata else ("boss" if gioco.prova.is_empty() else "boss_prova"), 0.02, 0.0, true, 0.9)      # comincia con un colpo di tamburo: niente salita
 			_suonava = false
 			anello = ""
 		boss = chi.id
@@ -107,7 +111,7 @@ func _in_lotta() -> Entita:
 
 ## Qualcuno è caduto (gioco.gd, a ogni morte): se è il boss di cui suona la musica, è la vittoria.
 func caduto(e: Entita) -> void:
-	if boss == 0 or e.id != boss:
+	if zitta or boss == 0 or e.id != boss:
 		return
 	_smetti(0.8, randf_range(40.0, 70.0))
 	if int(gioco.io.get("dead", 0)) == 0:

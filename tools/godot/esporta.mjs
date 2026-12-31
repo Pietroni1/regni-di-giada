@@ -15,6 +15,7 @@ import * as A from '../../shared/aspetto.js';
 import { PRESENTAZIONI } from '../../shared/presentazioni.js';
 import { PIANTE, componiPianta } from '../../shared/prove.js';
 import * as INC from '../../shared/incursioni.js';
+import * as FIN from '../../shared/finale.js';
 import * as COF from '../../shared/cofani.js';
 import { nodi } from '../../shared/nodi.js';
 import { togliDraco } from './togli_draco.mjs';
@@ -268,6 +269,7 @@ const gioco = {
   DUNGEON: D.DUNGEON, AFFIXES: D.AFFIXES, MOUNT_SKILLS: D.MOUNT_SKILLS,
   PIANTE: piante(),
   INCURSIONI: INC.INCURSIONI, INCURSIONE: { liv: INC.LIV_INCURSIONE, max: INC.MAX_INCURSIONE, sangue: INC.SANGUE.desc },          // gli scontri coi tre Esattori (shared/incursioni.js)
+  FINALE: FIN.FINALE, CAMPANA: { raggio: FIN.CAMPANA.raggio },          // la risposta a Tegata, e la campana del villaggio (shared/finale.js)
   PROVE: D.PROVE, BOSS_MONDO: D.BOSS_MONDO, TITOLI: D.TITOLI, IMPRESE: D.IMPRESE,   // livello alto (shared/altolivello.js)
   HORSE: { minLevel: D.HORSE.minLevel, price: D.HORSE.price, maxLevel: D.HORSE.maxLevel, names: D.HORSE.names, trainPct: D.HORSE.trainPct,
     need: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.need(l)), trainCost: Array.from({ length: D.HORSE.maxLevel + 1 }, (_, l) => D.HORSE.trainCost(l)) },

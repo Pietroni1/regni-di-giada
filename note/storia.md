@@ -3,7 +3,8 @@
 Richieste dell'autore (25 e 26 dicembre): «una storyline per la progressione nel leveling ispirata a questi titoli, senza uccidere mai i boss finali: compaiono solo, poi penseremo se
 metterli in dungeon o raid»; «i boss devono essere esageratamente epici e iconici, grandi e con effetti»; «stile simile a Hexen, in quello stile con una trama giapponese».
 
-**Nel gioco c'è**: le 51 missioni, le dodici apparizioni, i tre colossi. Com'è fatto sta in fondo a questa nota e in `mostri.md`, «I tre Esattori».
+**Nel gioco c'è**: le 57 missioni, le tredici apparizioni, i tre colossi, e **il finale** (dal 31 dicembre: `finale.md`, con le ultime sei missioni, l'ultimo scontro, le due risposte e la campana). Com'è fatto il resto sta in fondo a questa nota
+e in `mostri.md`, «I tre Esattori».
 
 ## In breve
 
@@ -195,11 +196,11 @@ Non può raccontare quello che sa e **non dice mai «te lo prometto»**: chi ril
 
 Resta al suo posto e continua a fare la guida.
 
-## Lasciato aperto apposta
+## Lasciato aperto apposta, e chiuso il 31 dicembre (`finale.md`)
 
-- Se i tre arrivano insieme o uno alla volta. L'ordine naturale è Omote, Nanashi, Kotoba.
-- Che cosa succede al re se il debito viene cancellato.
-- Chi ha scritto l'ultima riga delle tre copie.
+- Se i tre arrivano insieme o uno alla volta: uno alla volta, nell'ordine in cui si firma.
+- Che cosa succede al re se il debito viene cancellato: dorme, finalmente.
+- Chi ha scritto l'ultima riga delle tre copie: la Viandante Lu, a sei anni.
 
 ## Com'è nel gioco
 
@@ -207,7 +208,7 @@ Resta al suo posto e continua a fare la guida.
   una missione aggiunta in mezzo non sposta nessuno; chi giocava da prima viene riconosciuto dal vecchio numero (`CATENA_DI_PRIMA`).
 - **Chi compare** lo dice il campo `appare` della missione; il server lo manda solo a quel giocatore (`apparizione` in `server/missioni.js`), coi nomi che conosce già (`noti`).
 - **La scena** è `godot/script/apparizioni.gd`: mezzo secondo di buio, il colosso, la visuale che si alza a guardarlo, le battute nella banda nera. Se qualcuno ferisce chi gioca, la visuale torna a lui.
-- **I tre al tramonto**, fuori dal villaggio, per chi ha finito la catena: `_al_tramonto`, fra le 18 e le 20 e mezza.
+- **I tre al tramonto**, fuori dal villaggio, da `n05` finché non si è risposto a Tegata: `_al_tramonto`, fra le 18 e le 20 e mezza. Poi dipende dalla risposta (`finale.md`).
 - **Provare**: `/appare omote | nanashi | kotoba | tutti` (o il pannello «Prova tutto», capitolo «I tre Esattori»); `/missione n02` e poi `/missione fatta` per una scena precisa.
-  `node tools/prove/storia.mjs PORTA` (25 verifiche, un quarto di minuto).
+  `node tools/prove/storia.mjs PORTA` (un quarto di minuto); il finale lo prova `node tools/prove/finale.mjs`.
 - **Non ancora fatto**: le facce che tornano sulle Nove Lame (n01) e la guardia di troppo in carne e ossa (n02) sono solo raccontate.

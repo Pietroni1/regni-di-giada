@@ -21,6 +21,7 @@ var _forma := "lama"                       # la loro forma: della Via, o della c
 var _serie := 0
 var _serie_resta := 0.0
 var _voci := {}                            # id dell'effetto → Pezzi.Effetto
+var senza_nome := false                    # Tegata se l'è preso (incursione_tegata.gd)
 
 
 func _ready() -> void:
@@ -75,7 +76,7 @@ func ritratto(info: Dictionary) -> void:
 
 
 func aggiorna(io: Dictionary, chi: String) -> void:
-	nome.text = chi
+	nome.text = chi if not senza_nome else "———"
 	var mhp := maxf(1.0, float(io.get("mhp", 1)))
 	var hp := float(io.get("hp", 0))
 	var sc := int(io.get("shield", 0))
@@ -259,6 +260,25 @@ void fragment() {
 		_foto.modulate.a = 0.0
 		create_tween().tween_property(_foto, "modulate:a", 1.0, 0.4)
 
+	## La faccia non c'è più: carta liscia, con sopra l'impronta di una mano (Tegata, incursione_tegata.gd).
+	var _liscia := false
+	func liscia(si: bool) -> void:
+		if si == _liscia:
+			return
+		_liscia = si
+		_foto.modulate.a = 0.0 if si else 1.0
+		_sopra.queue_redraw()
+
+	func _disegna_liscia() -> void:
+		var c := Vector2(64, 64)
+		_sopra.draw_circle(c, RAGGIO - 1.0, Color(0.62, 0.53, 0.38), true, -1.0, true)
+		_sopra.draw_circle(c + Vector2(6, 8), RAGGIO - 12.0, Color(0.70, 0.61, 0.46), true, -1.0, true)
+		var r := Color(0.56, 0.03, 0.02)
+		_sopra.draw_circle(c + Vector2(0, 13), 15.0, r, true, -1.0, true)
+		for q: Array in [[Vector2(-9, 3), Vector2(-13, -18), 3.6], [Vector2(-3, 1), Vector2(-3, -23), 3.8], [Vector2(4, 1), Vector2(6, -20), 3.6], [Vector2(10, 5), Vector2(15, -12), 3.2], [Vector2(-11, 16), Vector2(-25, 4), 4.0]]:
+			_sopra.draw_line(c + q[0], c + q[1], r, q[2] * 2.0, true)
+			_sopra.draw_circle(c + q[1], q[2], r, true, -1.0, true)
+
 	func metti(livello: int, slancio: int, morto: bool) -> void:
 		(_foto.material as ShaderMaterial).set_shader_parameter("spento", 1.0 if morto else 0.0)
 		if livello == _livello and slancio == _slancio:
@@ -286,6 +306,8 @@ void fragment() {
 			draw_circle(c + Vector2(0, 10), RAGGIO * (0.88 - k * 0.12), Color(col, 0.055), true, -1.0, true)
 
 	func _disegna_sopra() -> void:
+		if _liscia:
+			_disegna_liscia()
 		var c := Vector2(64, 64)
 		var ci := _sopra
 		ci.draw_arc(c, RAGGIO + 0.5, 0.0, TAU, 72, Color(0.012, 0.016, 0.05), 7.0, true)

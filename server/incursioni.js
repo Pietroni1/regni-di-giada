@@ -1,10 +1,11 @@
-// Le incursioni: Omote, Nanashi e Kotoba si combattono (da 1 a 10 giocatori). Metodi aggiunti a World (installaIncursioni in fondo a server/world.js), come server/prove.js.
+// Le incursioni: Omote, Nanashi, Kotoba e Tegata si combattono (da 1 a 10 giocatori). Metodi aggiunti a World (installaIncursioni in fondo a server/world.js), come server/prove.js.
 // Dati, numeri e testi in shared/incursioni.js; il progetto in note/incursioni.md.
 //
 //  · si firma dalla Viandante Lu (`inc` dal client: apri, firma, ritira, via); chi ha firmato entra in un'istanza come quelle delle Prove (`inst`), con in più `inst.inc`;
 //  · un colosso non si sposta: ha un giro di MOSSE per ogni fase, sempre nello stesso ordine, una alla volta; ognuna si annuncia (forme a terra, parole, gesti) e poi colpisce;
 //  · chi cade lascia un pegno: abbatterlo lo rimette in piedi. Cadono tutti: il re garante risponde, finché ha parole; poi lo scontro ricomincia da capo, nella stessa arena;
-//  · tutto ciò che è a tempo passa da `fraInc`: una sconfitta cambia `epoca` e quello che era in volo si perde.
+//  · tutto ciò che è a tempo passa da `fraInc`: una sconfitta cambia `epoca` e quello che era in volo si perde;
+//  · Tegata, l'ultimo, ha le sue mosse e la sua domanda in server/finale.js; qui c'è quello che ha in comune con gli altri.
 //
 // Messaggi al client: { t: 'inc', k: … }: registro (la finestra della firma), zona, raggi, luce, parola, faccia, sguardo, spinta, filo, nomi, legge, batti, gesto, fase, pulisci, bordo, stato, vinta.
 // Le coordinate delle forme sono quelle dell'arena (il client ci aggiunge l'origine). Lo stato generale è il messaggio `boss` di server/altolivello.js.
@@ -39,6 +40,12 @@ const GIRI = {
     ['bocche', 'parola', 'rintocco', 'eclissi', 'mano', 'parola'],
     ['parola', 'macerie', 'rintocco', 'parola', 'eclissi', 'mano', 'bocche'],
   ],
+  tegata: [
+    ['impronte', 'fendente', 'timbri', 'impronte', 'incasso'],
+    ['falciata', 'impronte', 'piega', 'fendente', 'impronte', 'incasso', 'firme'],
+    ['suprema', 'timbri', 'falciata', 'impronte', 'firme', 'piega', 'fendente', 'incasso'],
+    ['suprema', 'fendente', 'impronte', 'piega', 'falciata', 'impronte', 'incasso', 'timbri', 'firme'],
+  ],
 };
 
 // Con la Firma di Sangue: le stesse mosse, più quelle nuove, e una quarta fase.
@@ -70,6 +77,7 @@ const metodi = {
   onIncursione(p, msg) {
     const npc = this.nearNpc(p, msg.npc, ['guida', 'scrivano']);
     if (msg.a === 'esci') return p.inst ? this.leaveTrial(p) : undefined;
+    if (msg.a === 'rispondi') return this.rispondiTegata(p, String(msg.v || ''));          // server/finale.js
     if (!npc || p.inst) return;
     if (!this.registri) this.registri = new Map();
     let R = this.registri.get(npc.id);
@@ -82,6 +90,8 @@ const metodi = {
       if (R && R.id !== I.id && R.firme.size > (R.firme.has(p.id) ? 1 : 0)) return this.err(p, `Il Registro è aperto alla pagina di ${INCURSIONI[R.id].chi}: aspetta che si chiuda`);
       const sangue = !!msg.s, solo = R && R.firme.size === 1 && R.firme.has(p.id);          // come si firma lo decide chi apre la pagina; gli altri firmano allo stesso modo
       if (!R || R.id !== I.id || (solo && R.sangue !== sangue)) {
+        if (I.chiede && !this.paginaAperta(p, I)) return this.err(p, 'Quella pagina la apre solo chi ha firmato contro tutti e tre, e ha vinto');
+        if (sangue && !I.sangue) return;
         if (sangue && !((p.ch.incursioni || {})[I.id] || {}).n) return this.err(p, `Col sangue firma solo chi ha già chiuso il conto con ${I.chi} una volta`);
         this.registri.set(npc.id, R = { id: I.id, sangue, firme: new Set(), da: NOW() });
       }
@@ -100,29 +110,33 @@ const metodi = {
     for (const q of this.players) if (q === p || (q.registroDa === npc.id && dist(q, npc) < RAGGIO_FIRMA)) this.mandaRegistro(q, npc);
   },
 
+  /** L'ultima pagina la apre chi ha già battuto quei tre (con l'inchiostro o col sangue). */
+  paginaAperta(p, I) { const v = p.ch.incursioni || {}; return I.chiede.every((id) => v[id] && (v[id].n || 0) + (v[id].sn || 0) > 0); },
   mandaRegistro(p, npc) {
     const R = this.registri && this.registri.get(npc.id), oggi = Math.floor(NOW() / 86400000), v = p.ch.incursioni || {};
     p.registroDa = npc.id;
     this.send(p, {
       t: 'inc', k: 'registro', npc: npc.id, liv: LIV_INCURSIONE, max: MAX_INCURSIONE, aperta: R ? R.id : '', sangue: R && R.sangue ? 1 : 0, mia: R && R.firme.has(p.id) ? 1 : 0, capo: R && [...R.firme][0] === p.id ? 1 : 0,
+      quarta: this.paginaAperta(p, INCURSIONI.tegata) ? 2 : (R && R.id === 'tegata') || INCURSIONI.tegata.chiede.some((id) => v[id]) ? 1 : 0,          // la pagina di Tegata: 0 non si vede, 1 si legge, 2 si può aprire
       firme: R ? [...R.firme].map(id => this.ents.get(id)).filter(Boolean).map(q => ({ n: q.name, cls: q.cls, lvl: q.lvl })) : [],
       fatte: Object.fromEntries(Object.keys(INCURSIONI).map(id => [id, v[id] ? { n: v[id].n, tempo: v[id].tempo, oggi: v[id].giorno === oggi ? 1 : 0, sn: v[id].sn || 0, stempo: v[id].stempo || 0, soggi: v[id].sgiorno === oggi ? 1 : 0 } : { n: 0, tempo: 0, oggi: 0, sn: 0, stempo: 0, soggi: 0 }])),
     });
   },
 
-  // /incursione omote | nanashi | kotoba [sangue]     (Game Master) si entra subito, col gruppo che si ha vicino
+  // /incursione omote | nanashi | kotoba [sangue] | tegata     (Game Master) si entra subito, col gruppo che si ha vicino
   comandoIncursione(p, a) {
     const id = String(a[0] || '');
-    if (p.inst && ['fase', 'vita', 'mossa'].includes(id)) return this.provaIncursione(p, id, a[1]);
-    if (!Object.hasOwn(INCURSIONI, id)) return this.sys(p, 'Uso: /incursione omote | nanashi | kotoba [sangue]   ·   da dentro: /incursione fase 2 · vita 40 · mossa artigli');
+    if (p.inst && ['fase', 'vita', 'mossa', 'domanda'].includes(id)) return this.provaIncursione(p, id, a[1]);
+    if (!Object.hasOwn(INCURSIONI, id)) return this.sys(p, 'Uso: /incursione omote | nanashi | kotoba [sangue] | tegata   ·   da dentro: /incursione fase 2 · vita 40 · mossa artigli · domanda (solo Tegata)');
     if (p.inst) return this.err(p, 'Prima esci da dove sei');
     const party = this.partyOf(p);
     const chi = (party ? party.members.map(q => this.ents.get(q)) : [p]).filter(q => q && q.kind === 'player' && q.online && !q.dead && !q.inst && (q === p || dist(q, p) < 60));
-    this.avviaIncursione(id, chi, a[1] === 'sangue');
+    this.avviaIncursione(id, chi, a[1] === 'sangue' && !!INCURSIONI[id].sangue);
   },
 
   avviaIncursione(id, chi, sangue = false) {
     if (!chi.length) return;
+    sangue = sangue && !!INCURSIONI[id].sangue;          // Tegata non ha la versione difficile
     const I = INCURSIONI[id], dg = { id, name: I.nome, trial: I.nome, minLevel: I.liv, startKey: 0, maxKey: 0, timeLimit: 36000, deathPenalty: 0, forcesNeeded: 0, originX: 1200, slotSpacing: 400, ...componiPianta(id, 0, {}) };
     dg.grafo = grafoStanze(dg);
     let slot = 0;
@@ -137,8 +151,9 @@ const metodi = {
     this.instances.set(inst.id, inst);
     const m = this.spawnMob(I.boss, ox + dg.boss.x, oz + dg.boss.z, null, false);
     m.inst = inst.id; m.r = Math.PI; m.maxHp = m.hp = Math.round(m.d.hp * sc.vita); m.atk = Math.round(m.d.atk * sc.danni);
+    m.nonCade = id === 'tegata';          // a un punto vita si ferma, e fa la sua domanda (server/finale.js)
     inst.mobs.add(m.id); inst.bossId = m.id;
-    inst.inc = { id, I, m, n, sc, sangue, giri: (sangue ? GIRI_SANGUE : GIRI)[id], fasi: sangue ? [...m.d.mecc.fasi, I.sangue.fase] : m.d.mecc.fasi, epoca: 1, stato: 'attesa', fase: 0, giro: 0, prossima: 0, zid: 0, zone: [], pegni: new Map(), garanzie: 0, tentativi: 0, da: 0, colpoAt: 0, mille: 0 };
+    inst.inc = { id, I, m, n, sc, sangue, giri: (sangue ? GIRI_SANGUE : GIRI)[id], fasi: sangue ? [...m.d.mecc.fasi, I.sangue.fase] : m.d.mecc.fasi, epoca: 1, stato: 'attesa', fase: 0, giro: 0, prossima: 0, zid: 0, zone: [], pegni: new Map(), impronte: [], garanzie: 0, tentativi: 0, da: 0, colpoAt: 0, mille: 0 };
     this.azzeraIncursione(inst);
     for (const q of chi) {
       q.inst = inst.id;
@@ -160,7 +175,7 @@ const metodi = {
   azzeraIncursione(inst) {
     const inc = inst.inc, m = inc.m;
     this.pulisciIncursione(inst);
-    Object.assign(inc, { stato: 'attesa', fase: 0, giro: 0, da: 0, prossima: 0, garanzie: inc.sangue ? 0 : inc.n <= 2 ? 2 : 1, furia: 0, bordo: null, margine: 0, nomi: 0, finale: false });
+    Object.assign(inc, { stato: 'attesa', fase: 0, giro: 0, da: 0, prossima: 0, garanzie: inc.sangue ? 0 : (inc.n <= 2 ? 2 : 1) + (inc.I.voci ? 1 : 0), furia: 0, bordo: null, margine: 0, nomi: 0, finale: false });
     m.hp = m.maxHp; m.aggro.clear(); m.target = null; m.dots = []; m.debuffs = []; m.riduzione = 0; m.esaFaccia = 0; m.post = m.postMax; m.squil = false; m.squilUntil = 0;
     this.touch(m);
   },
@@ -170,7 +185,7 @@ const metodi = {
     const inc = inst.inc;
     inc.epoca++; inst.timers = [];
     if (this.pericoli) this.pericoli = this.pericoli.filter(z => z.inst !== inst.id);
-    inc.zone = []; inc.raggi = null; inc.luce = null; inc.registro = null; inc.parola = null; inc.memoria = false; inc.pegni.clear();
+    inc.zone = []; inc.raggi = null; inc.luce = null; inc.registro = null; inc.parola = null; inc.memoria = false; inc.pegni.clear(); inc.impronte = []; inc.domanda = null;
     for (const id of [...inst.mobs]) if (id !== inc.m.id) { const q = this.ents.get(id); if (q) this.remove(q); inst.mobs.delete(id); }
     inc.m.esaFaccia = 0; inc.m.riduzione = 0;
     this.instBroadcast(inst, { t: 'inc', k: 'pulisci' });
@@ -253,6 +268,7 @@ const metodi = {
     if (t - inst.lastSend >= 500) { inst.lastSend = t; this.sendTrialState(inst); }
     if (inst.closeAt && t >= inst.closeAt) return this.closeTrial(inst);
     if (inst.done || inc.stato === 'caduti') return;
+    if (inc.stato === 'domanda') return this.tickDomanda(inst, t);
     const vivi = this.viviInc(inst);
     if (inc.stato === 'attesa') {
       // comincia al primo colpo, o quando qualcuno gli va sotto
@@ -263,6 +279,7 @@ const metodi = {
       return;
     }
     if (!vivi.length) return;
+    if (m.nonCade) { if (m.hp <= 1) return this.apriDomanda(inst); this.voceTegata(inst, t); }
     // il passo di ognuno, per «fermo» e «corri»
     for (const q of vivi) { if (q.incX !== undefined) q.incPasso = (q.incPasso || 0) + Math.hypot(q.x - q.incX, q.z - q.incZ); q.incX = q.x; q.incZ = q.z; }
     // le fasi
@@ -739,14 +756,14 @@ const metodi = {
     const inc = inst.inc;
     if (inst.done || inc.stato === 'caduti') return;
     const altri = this.viviInc(inst).length;
-    this.send(p, { t: 'inc', k: 'caduto', m: altri ? inc.I.caduto : inc.garanzie > 0 ? 'Il re garante sta rispondendo per voi.' : 'Il Registro si chiude. Fra poco potete riprovare.' });
+    this.send(p, { t: 'inc', k: 'caduto', m: altri ? inc.I.caduto : inc.garanzie > 0 ? (inc.I.voci ? 'Qualcuno, da qualche parte, sta dicendo di no al posto tuo.' : 'Il re garante sta rispondendo per voi.') : 'Il Registro si chiude. Fra poco potete riprovare.' });
     if (inc.m.esaFaccia === p.id) this.rompiSpecchio(inst, false);
     if (!this.viviInc(inst).length) return this.tuttiCaduti(inst);
     let s;
     if (inc.id === 'omote') s = this.doppioInc(inst, p, true);
     else {
-      s = this.servoInc(inst, inc.id === 'nanashi' ? 'esa_tavoletta' : 'esa_pegno', p.x - inst.ox, p.z - inst.oz, 0.22, 0.75);
-      s.name = inc.id === 'nanashi' ? `Tavoletta di ${p.name}` : `La parola di ${p.name}`; s.pegno = p.id; s.vis = (s.vis || 0) + 1;
+      s = this.servoInc(inst, { nanashi: 'esa_tavoletta', tegata: 'esa_pugno' }[inc.id] || 'esa_pegno', p.x - inst.ox, p.z - inst.oz, 0.22, 0.75);
+      s.name = { nanashi: `Tavoletta di ${p.name}`, tegata: `Il pugno che tiene ${p.name}` }[inc.id] || `La parola di ${p.name}`; s.pegno = p.id; s.vis = (s.vis || 0) + 1;
     }
     inc.pegni.set(p.id, s.id);
     for (const q of this.viviInc(inst)) this.send(q, { t: 'notice', m: `${p.name} è a terra: riscattate ${inc.I.pegno}!` });
@@ -772,7 +789,8 @@ const metodi = {
     this.pulisciIncursione(inst);
     if (resta > 0 && da === 'lotta') {
       inc.garanzie--;
-      this.instBroadcast(inst, { t: 'notice', m: 'Una voce dal fondo del lago: «Rispondo io per loro.»' });
+      const voce = inc.I.voci ? inc.I.voci[(inc.I.voci.length - resta) % inc.I.voci.length] : null;          // con Tegata il re non può garantire: rialzano quelli che hanno detto di no
+      this.instBroadcast(inst, { t: 'notice', m: voce ? `${voce[0]}: «${voce[1]}»` : 'Una voce dal fondo del lago: «Rispondo io per loro.»' });
       inst.timers.push({ at: NOW() + 4200, fn: () => {
         if (inc.epoca !== epoca || inst.done) return;
         for (const q of this.instMembers(inst)) this.riscatta(inst, q.id, inst.ox + inst.dg.spawn[0] + caso(-4, 4), inst.oz + inst.dg.spawn[1] + caso(-1, 1), 0.9);
@@ -823,23 +841,23 @@ const metodi = {
   // ------------------------------------------------------------ la vittoria
   vinciIncursione(inst) {
     const inc = inst.inc, I = inc.I, t = NOW(), sec = Math.max(1, Math.round((t - inc.da) / 1000));
-    const m = inc.m;
+    const m = inc.m, ultimo = inc.id === 'tegata', finali = ultimo ? this.finaliTegata(inst) : null;          // prima di pulire: le risposte se ne vanno con la domanda
     this.pulisciIncursione(inst);
-    inst.done = true; inst.bossDead = true; inc.stato = 'finita'; inst.closeAt = t + 90000;
+    inst.done = true; inst.bossDead = true; inc.stato = 'finita'; inst.closeAt = t + (ultimo ? 200000 : 90000);
     for (const q of this.instMembers(inst)) if (q.dead) this.riscatta(inst, q.id, q.x, q.z, 0.6);
     const mm = Math.floor(sec / 60), ss = String(sec % 60).padStart(2, '0');
-    this.dici(inst, 'vinta', { id: inc.id, sec, sa: inc.sangue ? 1 : 0 });
-    this.instBroadcast(inst, { t: 'notice', m: { omote: 'La ruota si ferma. Le facce tornano a casa, una alla volta.', nanashi: 'Le tavolette si voltano da sole: dietro non c\'è scritto niente.', kotoba: 'La campana si apre in due. Dentro c\'era una parola sola, ed era tua.' }[inc.id] });
+    this.dici(inst, 'vinta', { id: inc.id, sec, sa: inc.sangue ? 1 : 0, ...(ultimo ? { finali, chi: this.instMembers(inst).map(q => q.name) } : {}) });
+    this.instBroadcast(inst, { t: 'notice', m: { omote: 'La ruota si ferma. Le facce tornano a casa, una alla volta.', nanashi: 'Le tavolette si voltano da sole: dietro non c\'è scritto niente.', kotoba: 'La campana si apre in due. Dentro c\'era una parola sola, ed era tua.' }[inc.id] || '' });
     for (const q of this.instMembers(inst)) this.premiIncursione(q, inc.id, sec, inc.sangue);
     this.casataFatto(this.instMembers(inst), ONORI.esattore, { esattore: 1 }, `il conto con ${I.chi} è chiuso`);          // server/casata.js
     const nomi = this.instMembers(inst).map(q => q.name);
-    this.broadcast({ t: 'sys', m: `${nomi.join(', ')} ${nomi.length > 1 ? 'hanno' : 'ha'} chiuso il conto con ${I.chi}${inc.sangue ? ', col sangue,' : ''} in ${mm}:${ss}.` });
-    m.removeAt = t + 6000;
+    this.broadcast({ t: 'sys', m: `${nomi.join(', ')} ${nomi.length > 1 ? 'hanno' : 'ha'} ${ultimo ? 'risposto a Tegata' : `chiuso il conto con ${I.chi}`}${inc.sangue ? ', col sangue,' : ''} in ${mm}:${ss}.` });
+    m.removeAt = t + (ultimo ? 190000 : 6000);          // l'ultimo resta finché il finale non l'ha guardato bruciare
     this.sendTrialState(inst);
   },
 
   premiIncursione(q, id, sec, sangue = false) {
-    const P = { ...PREMI_INCURSIONE, ...(sangue ? PREMI_INCURSIONE.sangue : {}) }, I = INCURSIONI[id], oggi = Math.floor(NOW() / 86400000), got = [];
+    const P = { ...PREMI_INCURSIONE, ...(id === 'tegata' ? PREMI_INCURSIONE.tegata : {}), ...(sangue ? PREMI_INCURSIONE.sangue : {}) }, I = INCURSIONI[id], oggi = Math.floor(NOW() / 86400000), got = [];
     const v = (q.ch.incursioni = q.ch.incursioni || {})[id] || { n: 0, tempo: 0, giorno: 0 };
     // col sangue il premio pieno del giorno è un altro: chi ha già vinto oggi con l'inchiostro lo prende lo stesso
     const piena = (sangue ? v.sgiorno : v.giorno) !== oggi, k = piena ? 1 : P.ripetuta;
@@ -880,6 +898,7 @@ const metodi = {
     const inst = this.instances.get(p.inst), inc = inst && inst.inc;
     if (!inc) return this.err(p, 'Non sei in un\'incursione');
     if (inc.stato === 'attesa') { inc.stato = 'lotta'; inc.da = NOW(); }
+    if (che === 'domanda') { if (!inc.m.nonCade) return this.err(p, 'La domanda la fa solo Tegata'); inc.m.hp = 1; return this.touch(inc.m); }
     if (che === 'mossa') {
       if (!this['m_' + a]) return this.err(p, `Mosse: ${[...new Set(GIRI[inc.id].flat())].join(', ')}`);
       const dura = this['m_' + a](inst, NOW()) || 0;

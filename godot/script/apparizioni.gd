@@ -3,7 +3,8 @@ extends CanvasLayer
 ## I tre Esattori compaiono (messaggio `appare` del server, server/missioni.js): un battito di buio, poi il colosso è lì. La visuale si alza da sola a guardarlo, il resto dell'interfaccia
 ## si fa da parte, sotto scorrono le sue battute; quando ha finito se ne va. Lo vede solo chi è a quel punto della storia, e nessuno può colpirlo.
 ## Chi gioca resta padrone: può camminare, girare la visuale trascinando, saltare la scena con Esc. Se qualcuno lo ferisce la visuale torna subito a lui.
-## Chi ha finito la storia li ritrova ogni tramonto fuori dal villaggio, in piedi, che aspettano (`_al_tramonto`).
+## Chi li ha battuti, ma a Tegata non ha ancora risposto, li ritrova ogni tramonto fuori dal villaggio, in piedi, che aspettano (`_al_tramonto`). Dopo il «No» restano le loro cose nel prato
+## (relitti.gd); dopo il «Sì» sono in quattro, e il quarto ha la faccia di chi guarda.
 
 const LONTANO := {"omote": 26.0, "nanashi": 37.0, "kotoba": 96.0}       # a quanti metri da chi gioca
 const NOMI := {"omote": "Omote, l'Esattore dei Volti", "nanashi": "Nanashi, l'Esattrice dei Nomi", "kotoba": "Kotoba, l'Esattore delle Parole"}
@@ -30,7 +31,8 @@ var _giro := INF                         # dove deve girarsi la visuale
 var _coda: Array = []
 var _nome_vero := ""
 var _senza_nome := 0.0
-var _fuori: Array[Esattori] = []         # i tre al tramonto
+var _fuori: Array[Esattori] = []         # i tre al tramonto (o i quattro)
+var _relitti: Relitti = null             # quello che ne resta per chi ha detto di no
 var _conto := 0.0
 var _titolo: Font
 var _testo: Font
@@ -252,25 +254,34 @@ func _togli_nome() -> void:
 	gioco.hud.riga_chat("Sopra la testa non hai più niente. Nanashi sta copiando il tuo nome.", TINTE.nanashi)
 
 
-# ------------------------------------------------------------------ dopo la fine: i tre fuori dalla porta
+# ------------------------------------------------------------------ dopo la fine: chi c'è fuori dalla porta
 func _al_tramonto() -> void:
 	var stato: Dictionary = gioco.missioni.stato if gioco.missioni != null else {}
-	var finita := int(stato.get("tot", 0)) > 0 and int(stato.get("cat", 0)) >= int(stato.get("tot", 0))
+	var come := String(stato.get("fuori", ""))          # 'tre' aspettano ancora · 'no' · 'si' · '' non è ancora ora (server/missioni.js)
 	var ora := gioco.cielo.ora() if gioco.cielo != null else 12.0
 	var kid := ""
 	for k in Dati.KINGDOMS:
 		if Dati.nel_villaggio(k, 0.0, 0.0).distance_to(Vector2(gioco.me.x, gioco.me.z)) < 95.0:
 			kid = k
-	var ci_sono := finita and kid != "" and not in_scena and ora >= 18.0 and ora < 20.4
+	var vuole := kid if come == "no" and not gioco._dentro else ""
+	if _relitti != null and _relitti.kid != vuole:
+		_relitti.queue_free()
+		_relitti = null
+	if _relitti == null and vuole != "":
+		_relitti = Relitti.crea(gioco, vuole)
+	var ci_sono := come in ["tre", "si"] and kid != "" and not in_scena and not gioco._dentro and ora >= 18.0 and ora < 20.4
 	if ci_sono and _fuori.is_empty():
 		var c := Dati.nel_villaggio(kid, 0.0, 0.0)
 		var porta := Dati.nel_villaggio(kid, 0.0, 34.0) - c
 		var base := atan2(porta.x, porta.y)
-		for q: Array in [["kotoba", 0.0, 205.0], ["omote", -0.26, 128.0], ["nanashi", 0.24, 140.0]]:
+		var chi := [["kotoba", 0.0, 205.0], ["omote", -0.26, 128.0], ["nanashi", 0.24, 140.0]]
+		if come == "si":
+			chi.append(["tegata", -0.02, 104.0])
+		for q: Array in chi:
 			var a := base + float(q[1])
 			var p := Vector3(c.x + sin(a) * float(q[2]), 0, c.y + cos(a) * float(q[2]))
 			p.y = Dati.altezza(p.x, p.z)
-			var e := _crea(q[0], [p, a])
+			var e: Esattori = _crea(q[0], [p, a]) if q[0] != "tegata" else _il_quarto(p, a)
 			e.guarda = Vector3(c.x, p.y + 2.0, c.y)
 			e.entra(14.0)
 			_fuori.append(e)
@@ -279,6 +290,20 @@ func _al_tramonto() -> void:
 			if is_instance_valid(e):
 				e.esci(10.0)
 		_fuori.clear()
+
+
+## Il garante: la figura di chi gioca, di carta scritta, in piedi con gli altri. Niente luna, niente tempesta di fogli: aspetta e basta.
+func _il_quarto(p: Vector3, a: float) -> Esattori:
+	var i: Dictionary = gioco.me.info.duplicate(true)
+	i.merge({"id": -77, "n": "", "x": 0.0, "z": 0.0, "r": 0.0, "dead": 0, "sella": 0}, true)
+	var e := Tegata.fai(i)
+	e.opz["quieto"] = true
+	e.position = p + Vector3(0, 1.0, 0)
+	e.rotation.y = a + PI
+	gioco.add_child(e)
+	e.fase(2, true)
+	e.fuori_del_tutto()
+	return e
 
 
 # ------------------------------------------------------------------ suoni

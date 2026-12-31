@@ -2,8 +2,9 @@ shader_type spatial;
 // Dove sta per colpire un Esattore (incursione.gd): il pavimento si crepa e arde a pixel dentro la forma, sempre più fitto, finché il colpo arriva. Un quadro solo grande quanto l'arena: la
 // forma è scritta nei numeri (le stesse di shared/incursioni.js, `dentroForma`). Tutto è fermo su quadretti di sei centimetri.
 render_mode blend_mix, unshaded, depth_draw_never, shadows_disabled, cull_disabled;
+#include "res://shader/mano.gdshaderinc"
 
-uniform int forma = 0;                 // 0 cerchio o anello, 1 settore, 2 striscia, 3 salvo (tutto tranne i cerchi)
+uniform int forma = 0;                 // 0 cerchio o anello, 1 settore, 2 striscia, 3 salvo (tutto tranne i cerchi), 4 mano (dove.w: 1 destra, -1 sinistra; raggi.y: metri per unità)
 uniform vec4 dove = vec4(0.0);         // x, z, verso, mezza apertura (settore) o mezza larghezza (striscia)
 uniform vec2 raggi = vec2(0.0, 5.0);   // da, a (striscia: y = mezza lunghezza)
 uniform vec4 punti[4];                 // salvo: x, z, r, 1 se c'è
@@ -34,6 +35,7 @@ float dentro(vec2 q) {
 		return d;
 	}
 	vec2 v = q - dove.xy;
+	if (forma == 4) { float s = sin(dove.z), c = cos(dove.z); return -mano(vec2((v.x * c - v.y * s) * dove.w, v.x * s + v.y * c) / raggi.y) * raggi.y; }
 	if (forma == 2) {
 		float s = sin(dove.z), c = cos(dove.z);
 		return min(raggi.y - abs(v.x * s + v.y * c), dove.w - abs(v.x * c - v.y * s));

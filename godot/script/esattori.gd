@@ -9,8 +9,8 @@ extends Node3D
 ##
 ## Il davanti è +z. Una figura intera sono quaranta-sessanta disegni e 0,6-0,9 milioni di triangoli: una alla volta, e nessuna fa ombra (sono così grandi che la loro ombra coprirebbe tutto).
 
-const ALTE := {"omote": 27.0, "nanashi": 34.0, "kotoba": 86.0}
-const QUADRI := {"omote": 0.10, "nanashi": 0.13, "kotoba": 0.30}      # il lato di un quadretto della loro pelle, in metri
+const ALTE := {"omote": 27.0, "nanashi": 34.0, "kotoba": 86.0, "tegata": 44.0}          # (l'ultimo è una sottoclasse: tegata.gd)
+const QUADRI := {"omote": 0.10, "nanashi": 0.13, "kotoba": 0.30, "tegata": 0.12}      # il lato di un quadretto della loro pelle, in metri
 const OTTONE := Color(0.50, 0.31, 0.105)
 const MASCHERE := ["okina", "hannya", "fanciulla", "tengu", "spettro"]        # nell'ordine in cui le conosce esa_materia (tipo 1)
 

@@ -73,9 +73,9 @@ func _pezzo(nome: String, mat: Material) -> MeshInstance3D:
 
 func _apri(ban: Dictionary) -> void:
 	var s: Array = insegna_di(ban)
-	# il telo, di tela stinta dal sole: i colori dell'insegna, un po' spenti
-	var c := Stemma.tinta(int(s[2])).lerp(Color(0.45, 0.36, 0.26), 0.16)
-	var g := Stemma.tinta(int(s[3])).lerp(Color(0.55, 0.45, 0.33), 0.22)
+	# il telo, di tela stinta dal sole e affumicata dalle lanterne: dei colori dell'insegna resta il ricordo
+	var c := Stemma.tinta(int(s[2])).lerp(Color(0.24, 0.17, 0.11), 0.46)
+	var g := Stemma.tinta(int(s[3])).lerp(Color(0.33, 0.25, 0.16), 0.58)
 	_pezzo("tenda", _materia("tenda_%d_%d" % [int(s[2]), int(s[3])], [[c, 0.0, 0.95, 0.0, 1], [g, 0.0, 0.95, 0.0, 1], [g, 0.0, 0.95, 0.0, 1]]))
 	var i := Vessillo.crea({"s": s, "g": 1}, "insegna")
 	i.position = Vector3(1.40, 2.02, 0.64)

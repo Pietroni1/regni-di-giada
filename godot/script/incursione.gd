@@ -8,6 +8,7 @@ const TINTE := {          # colore, cuore, fondo
 	"omote": [Color(1.0, 0.24, 0.05), Color(1.0, 0.80, 0.42), Color(0.050, 0.006, 0.004)],
 	"nanashi": [Color(0.16, 0.86, 0.30), Color(0.82, 1.0, 0.70), Color(0.002, 0.014, 0.008)],
 	"kotoba": [Color(1.0, 0.52, 0.12), Color(1.0, 0.92, 0.62), Color(0.040, 0.018, 0.006)],
+	"tegata": [Color(1.0, 0.13, 0.05), Color(1.0, 0.78, 0.56), Color(0.040, 0.004, 0.004)],
 	"aghi": [Color(0.86, 0.10, 0.10), Color(1.0, 0.86, 0.80), Color(0.030, 0.004, 0.006)],
 	"parola": [Color(0.96, 0.78, 0.36), Color(1.0, 0.96, 0.80), Color(0.030, 0.022, 0.008)],
 }
@@ -67,8 +68,8 @@ static func crea(g, quale: String, origine: Vector2, col_sangue := false) -> Inc
 func _ready() -> void:
 	_piano = PlaneMesh.new()
 	_piano.size = Vector2(70, 70)
-	alza = {"omote": 4.2, "nanashi": 3.4, "kotoba": 5.2}[id]
-	arretra = {"omote": 3.5, "nanashi": 3.0, "kotoba": 4.0}[id]
+	alza = {"omote": 4.2, "nanashi": 3.4, "kotoba": 5.2, "tegata": 4.8}[id]
+	arretra = {"omote": 3.5, "nanashi": 3.0, "kotoba": 4.0, "tegata": 4.0}[id]
 	_strato = CanvasLayer.new()
 	_strato.layer = 6
 	add_child(_strato)
@@ -109,8 +110,9 @@ func _tinta(st := "") -> Array:
 	return TINTE.get(st if st != "" else id, TINTE[id])
 
 
+## L'orologio del gioco, non del computer: così nei filmati e nelle prove a passo le mani cadono quando cade il colpo.
 static func ora() -> float:
-	return Time.get_ticks_msec()
+	return float(Gesti.ora())
 
 
 func scritta(t: String, sotto: String, ms: int, col: Color) -> void:
@@ -264,6 +266,10 @@ func _scrivi_forma(q: ShaderMaterial, m: Dictionary) -> void:
 			q.set_shader_parameter("forma", 2)
 			q.set_shader_parameter("dove", Vector4(x, z, float(m.get("a", 0)), float(m.w)))
 			q.set_shader_parameter("raggi", Vector2(0, float(m.l)))
+		"mano":
+			q.set_shader_parameter("forma", 4)
+			q.set_shader_parameter("dove", Vector4(x, z, float(m.a), float(m.get("s", 1))))
+			q.set_shader_parameter("raggi", Vector2(0, float(m.r)))
 		"salvo":
 			q.set_shader_parameter("forma", 3)
 			var p := PackedVector4Array()
@@ -282,6 +288,8 @@ static func dentro(m: Dictionary, x: float, z: float) -> bool:
 		return true
 	var dx := x - float(m.x)
 	var dz := z - float(m.z)
+	if String(m.f) == "mano":
+		return da_mano(m, x, z) < 0.0
 	if String(m.f) == "striscia":
 		var s := sin(float(m.get("a", 0)))
 		var c := cos(float(m.get("a", 0)))
@@ -290,6 +298,20 @@ static func dentro(m: Dictionary, x: float, z: float) -> bool:
 	if d > float(m.r) or d < float(m.get("da", 0)):
 		return false
 	return String(m.f) != "settore" or absf(angle_difference(float(m.a), atan2(dx, dz))) < float(m.ap)
+
+
+## Quanto manca al bordo dell'impronta di una mano, in metri (negativo dentro): come `daMano` di shared/incursioni.js.
+const DITA := [[-0.30, 0.30, -0.42, 0.98, 0.115], [-0.09, 0.36, -0.10, 1.12, 0.12], [0.13, 0.34, 0.20, 1.04, 0.115], [0.33, 0.24, 0.47, 0.80, 0.10], [-0.36, -0.10, -0.82, 0.28, 0.13]]
+static func da_mano(m: Dictionary, x: float, z: float) -> float:
+	var s := sin(float(m.get("a", 0)))
+	var c := cos(float(m.get("a", 0)))
+	var dx := x - float(m.x)
+	var dz := z - float(m.z)
+	var p := Vector2((dx * c - dz * s) * float(m.get("s", 1)), dx * s + dz * c) / float(m.r)
+	var d := (Vector2(p.x / 0.46, (p.y + 0.02) / 0.50).length() - 1.0) * 0.46
+	for q: Array in DITA:
+		d = minf(d, Geometry2D.get_closest_point_to_segment(p, Vector2(q[0], q[1]), Vector2(q[2], q[3])).distance_to(p) - float(q[4]))
+	return d * float(m.r)
 
 
 func _nel_pavimento(x: float, z: float) -> bool:
@@ -306,6 +328,13 @@ func _orlo(m: Dictionary, passo := 1.25) -> Array:
 			out.append(Vector2(cx + sin(g) * r, cz + cos(g) * r))
 	match String(m.f):
 		"cerchio": tondo.call(float(m.x), float(m.z), float(m.r), 0.0, TAU)
+		"mano":                                    # dal centro verso fuori, finché si esce: il contorno del palmo e delle dita
+			for i in range(46):
+				var g := TAU * i / 46.0
+				var l := 0.4
+				while l < float(m.r) * 1.35 and da_mano(m, float(m.x) + sin(g) * l, float(m.z) + cos(g) * l) < 0.0:
+					l += 0.3
+				out.append(Vector2(float(m.x) + sin(g) * l, float(m.z) + cos(g) * l))
 		"anello":
 			tondo.call(float(m.x), float(m.z), float(m.r), 0.0, TAU)
 			tondo.call(float(m.x), float(m.z), float(m.da), 0.0, TAU)
@@ -355,7 +384,7 @@ func _fiamme(posti: Array, tinta: Color, alta: float, dove: Node3D) -> MultiMesh
 
 
 func _colore_fiamma(st: String) -> Color:
-	return Color(1, 0.7, 0.4, 0.0) if st in ["omote", "kotoba", "macerie"] else Color(_tinta(st)[0], 1.0)
+	return Color(1, 0.7, 0.4, 0.0) if st in ["omote", "kotoba", "tegata", "macerie"] else Color(_tinta(st)[0], 1.0)
 
 
 func _su_zona(m: Dictionary) -> void:
@@ -984,7 +1013,7 @@ func _muovi_schegge(dt: float) -> void:
 func _blocco() -> Mesh:
 	var m := Mattoni.new()
 	m.posa(Vector3.ZERO)
-	m.scatola(Vector3.ZERO, Vector3(1.2, 0.8, 1.0), {"omote": SaleAntiche.ASSITO, "nanashi": SaleAntiche.LASTRE, "kotoba": SaleAntiche.ALTO}[id], "")
+	m.scatola(Vector3.ZERO, Vector3(1.2, 0.8, 1.0), {"omote": SaleAntiche.ASSITO, "nanashi": SaleAntiche.LASTRE, "kotoba": SaleAntiche.ALTO, "tegata": SaleAntiche.OSSO}[id], "")
 	return m.mesh()
 
 
@@ -1099,9 +1128,10 @@ func _quadri(s: Vector2, u: float) -> void:
 		_tela.draw_string(f, Vector2(x, y), "Firma di Sangue", HORIZONTAL_ALIGNMENT_LEFT, -1, int(19 * u), Color(1.0, 0.24, 0.18))
 		y += 16.0 * u
 	elif String(stato.get("st", "")) != "attesa" or gar > 0:
-		_tela.draw_string_outline(f, Vector2(x, y), "Il re risponde ancora", HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u), int(5 * u), Color(0.02, 0.01, 0.008, 0.9))
-		_tela.draw_string(f, Vector2(x, y), "Il re risponde ancora", HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u), Stile.TESTO_2)
-		var l := f.get_string_size("Il re risponde ancora", HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u)).x
+		var chi := "Il re risponde ancora" if id != "tegata" else "Chi ha detto di no ti rialza"
+		_tela.draw_string_outline(f, Vector2(x, y), chi, HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u), int(5 * u), Color(0.02, 0.01, 0.008, 0.9))
+		_tela.draw_string(f, Vector2(x, y), chi, HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u), Stile.TESTO_2)
+		var l := f.get_string_size(chi, HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * u)).x
 		for i in range(maxi(gar, 0)):
 			Stile.d_borchia(_tela.get_canvas_item(), Vector2(x + l + (16.0 + i * 18.0) * u, y - 6.0 * u), 5.5 * u, Stile.ORO)
 		if gar == 0:

@@ -1,5 +1,7 @@
 # Le incursioni: gli scontri coi tre Esattori
 
+C'è anche un quarto scontro, l'ultimo della storia: **Tegata**, sul Foglio. Usa lo stesso motore, ma è raccontato in `finale.md`.
+
 Richieste dell'autore (26 dicembre): «tutto il gioco [nello stile Hexen] e disegna delle boss fight per i boss finali». Alla domanda su dove metterli ha scelto **raid da 1 a 10**: tre arene senza stanze prima, vita e
 danni che si adattano a quanti si è. Durante le missioni i tre compaiono e basta, come prima (`storia.md`).
 
@@ -57,6 +59,7 @@ Otto in tutto, con figura e potere loro: `shared/unici.js` (numeri e testi), `se
 `node tools/sim/incursione.mjs --chi omote --vie fulmine,arco,tempesta --errore 0.12` : bot che conoscono le mosse e ne sbagliano una su otto, con l'equipaggiamento comune del loro livello.
 Misure del 26 dicembre: tre bot vincono fra i sette e i nove minuti, con zero-sei cadute; cinque bot contro Omote in sette e mezzo. Da soli, un bot attento ha battuto Omote e Kotoba in cinque minuti e ha
 perso con Nanashi (poi ammorbidita: meno vita, e il nome cancellato non uccide più chi è da solo; non rimisurata). Chi ignora tutte le mosse (`--errore 1`) in tre perde sempre, in tre-quattro minuti.
+**Tegata** (31 dicembre, vita 560.000, stessi bot che sbagliano una mossa su otto): da soli 449 s con una caduta, in tre 339 s con una, in cinque 367 s con due. Da soli il grosso del danno viene dai colpi normali, in gruppo da fendente e sigilli.
 **Mai provati dieci giocatori** (il gruppo dei bot arriva a cinque) **né giocatori veri**.
 Un personaggio con armatura e armi potenziate fa molto più danno dei bot: per lui gli scontri sono più corti.
 
@@ -68,7 +71,8 @@ Un personaggio con armatura e armi potenziate fa molto più danno dei bot: per l
 ## Da sapere
 - Le istanze sono quelle delle Prove (`inst`), con in più `inst.inc`; quasi ogni funzione delle Prove comincia chiedendosi se c'è. Le arene sono piante come le altre (`PIANTE`), in coda.
 - Tutto ciò che è a tempo passa da `fraInc`: una sconfitta alza `epoca` e ciò che era in volo si perde. Un `setTimeout` qui sopravviverebbe allo scontro.
-- `dentroForma` esiste due volte, uguale: `shared/incursioni.js` (chi è colpito) e `Incursione.dentro` (dove salta il pavimento); una terza è scritta nello shader. Se cambia una forma cambiano tutte e tre.
+- `dentroForma` esiste due volte, uguale: `shared/incursioni.js` (chi è colpito) e `Incursione.dentro` (dove salta il pavimento); una terza è scritta nello shader. Se cambia una forma cambiano tutte e tre. Dal 31 dicembre c'è anche la forma `mano`.
+- L'orologio dello scontro nel client è quello del gioco (`Gesti.ora()`), non quello del computer: nei filmati a passo le mani cadono insieme al colpo.
 - Una mossa nuova: il metodo `m_nome` in `server/incursioni.js` (rende quanto dura), il nome nel giro (`GIRI`), una riga in `INCURSIONI.mosse`; se usa solo `zonaInc` il client non va toccato.
 - I colossi hanno `raggio` nei dati: è quello che conta per la portata, non la scala.
 

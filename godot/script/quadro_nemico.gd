@@ -98,11 +98,13 @@ func metti(e: Entita, s := {}) -> void:
 	if not visible:
 		_chi = null
 		return
-	var nuovo := e != _chi or (grande and _nome != String(s.get("n", "")))
+	var nuovo := e != _chi or (grande and _nome == "")
 	_chi = e
 	var hp := float(s.get("hp", e.hp if e != null else 0.0))
 	var mhp := maxf(1.0, float(s.get("mhp", e.mhp if e != null else 1.0)))
 	var nome := String(s.get("n", e.nome if e != null else ""))
+	if gioco.incursione is IncursioneTegata and (grande or (e != null and e.corpo != null and e.corpo.has_meta("esattore"))):          # Tegata si è preso anche il nome di chi lo guarda
+		nome = (gioco.incursione as IncursioneTegata).nome_del_boss(nome)
 	var livello := e.lvl if e != null else int(Dati.MOBS.get(String(s.get("ty", "")), {}).get("lvl", 1))
 	if nuovo or nome != _nome or livello != _livello:
 		_nome = nome

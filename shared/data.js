@@ -18,6 +18,7 @@ import { NPC_SOCIALE } from './sociale.js';
 import { NPC_CASATA } from './casata.js';
 import { NPC_MERCATO } from './mercato.js';
 import { ITEMS_MESTIERI, BUFFS_MESTIERI, NPC_MESTIERI } from './mestieri.js';
+import { BUFFS_FINALE } from './finale.js';
 export * from './mestieri.js';
 export { MERCATO, SACCHETTO, FORESTIERI, forestieriDi } from './mercato.js';
 export { CASATA, RUOLI_CASATA, FIGURE_STEMMA, SCUDI_STEMMA, TINTE_STEMMA, stemmaValido, GRADI_CASATA, gradoCasata, VESSILLO_SELLA, META_GABELLA, FRANGIA_ORO, ONORI, insieme, IMPEGNI, impegniDi, PREMI_IMPEGNI } from './casata.js';
@@ -718,7 +719,7 @@ Object.assign(NPC_ROLES, NPC_SOCIALE, NPC_CASATA, NPC_MERCATO, NPC_MESTIERI);   
 // Luoghi del mondo aperto con qualcosa da fare (shared/luoghi.js): fuochi, altare, bracieri, il custode del Tempio.
 Object.assign(NPC_ROLES, NPC_LUOGHI);
 Object.assign(MOBS, MOBS_LUOGHI);
-Object.assign(BUFFS, BUFFS_LUOGHI, BUFFS_MESTIERI);
+Object.assign(BUFFS, BUFFS_LUOGHI, BUFFS_MESTIERI, BUFFS_FINALE);
 export { RIPOSO, FRASI_VETERANO } from './luoghi.js';
 
 // Il cielo: ora del giorno e tempo per zona (shared/cielo.js).

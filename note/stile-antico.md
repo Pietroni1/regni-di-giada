@@ -54,3 +54,7 @@ Le schermate prima del gioco (accesso, scelta, creazione) hanno la pietra nei pa
 - **Effetti**: `tecniche_morte.gd` (tutte le tecniche delle due classi, il gigante delle Supreme), `servi.gd` (i tre scheletri). Quelli di Monaco e Mistico sono stati tolti da `tecniche.gd` ed `effetti.gd`.
 - **Icone**: rifatte tutte, tecniche (93) e oggetti (128), con le figure e le armi nuove. `foto_tecniche` e `foto_icone` scattano i ritratti, `tools/godot/icone_tecniche.py` (`antica`: la patina finale) e `icone_oggetti.py` li dipingono.
 - **Insidia**: gli shader che nelle UV tengono dati e non una venatura (`bestia`, `destriero`) vanno in `Antico.SUL_CORPO`, col nome del dato che dice dove sta il punto a corpo fermo: con le UV il pelo scuro era pieno di puntini.
+- **Il Foglio e Tegata** (31 dicembre, `finale.md`): gli shader `esa_*` hanno i quadretti già dentro (`quadro`, in metri) e `Antico` non li traduce. Un pavimento solo, piatto e grande, **non vuole la luce a gradini**: ogni lampada ci
+  disegna un cerchio. Lì i gradini stanno solo nel colore.
+- **Il mercato** stonava: i fili di lanterne passavano davanti agli occhi (una fascia nera larga come lo schermo) e i teli erano troppo puliti. Adesso i fili sono a sei metri e mezzo, svaniscono entro due metri e mezzo dalla visuale
+  (`filo.gdshader`, e lo stesso in `lume.gdshader`), e i teli sono stinti e affumicati.

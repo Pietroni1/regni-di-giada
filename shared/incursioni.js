@@ -1,4 +1,4 @@
-// Le incursioni: gli scontri coi tre Esattori (note/storia.md, note/incursioni.md). Da 1 a 10 giocatori. Solo dati e funzioni pure, nessun import: li legge server/incursioni.js (la lotta),
+// Le incursioni: gli scontri coi tre Esattori (note/storia.md, note/incursioni.md) e con Tegata, l'ultimo (note/finale.md). Da 1 a 10 giocatori. Solo dati e funzioni pure, nessun import: li legge server/incursioni.js (la lotta),
 // shared/data.js (i mostri si aggiungono a MOBS) e tools/godot/esporta.mjs (le arene, i testi e le mosse per il client).
 //
 // La regola della storia: chi non ha firmato non può toccarli, e loro non possono toccare lui. Per combatterli si firma, e la firma vale un pegno: a ogni Esattore il suo (il volto, il
@@ -19,9 +19,23 @@ export function scalaIncursione(n) {
 
 // ------------------------------------------------------------------ forme a terra
 // cerchio { x, z, r } · anello { x, z, da, r } · settore { x, z, r, da?, a (verso, radianti: 0 = +z), ap (mezza apertura) } · striscia { x, z, l (mezza lunghezza), w (mezza larghezza), a }
+// mano { x, z, r (metri per unità), a (dove vanno le dita), s (1 destra, -1 sinistra) }: l'impronta di una mano, il palmo e cinque dita. Fra un dito e l'altro si sta in salvo.
 // salvo { punti: [[x, z, r]…] }: fa male dappertutto TRANNE lì. `margine`: quanto si allarga (i bot stanno larghi).
+export const MANO = { palmo: [0, -0.02, 0.46, 0.50], dita: [[-0.30, 0.30, -0.42, 0.98, 0.115], [-0.09, 0.36, -0.10, 1.12, 0.12], [0.13, 0.34, 0.20, 1.04, 0.115], [0.33, 0.24, 0.47, 0.80, 0.10], [-0.36, -0.10, -0.82, 0.28, 0.13]] };
+// quanto manca al bordo della mano, in metri (negativo = dentro)
+export function daMano(f, x, z) {
+  const s = Math.sin(f.a || 0), c = Math.cos(f.a || 0), dx = x - f.x, dz = z - f.z, u = (dx * c - dz * s) * (f.s || 1) / f.r, v = (dx * s + dz * c) / f.r;
+  const [px, pz, ra, rb] = MANO.palmo;
+  let d = (Math.hypot((u - px) / ra, (v - pz) / rb) - 1) * ra;
+  for (const [ax, az, bx, bz, r] of MANO.dita) {
+    const lx = bx - ax, lz = bz - az, k = Math.max(0, Math.min(1, ((u - ax) * lx + (v - az) * lz) / (lx * lx + lz * lz)));
+    d = Math.min(d, Math.hypot(u - ax - lx * k, v - az - lz * k) - r);
+  }
+  return d * f.r;
+}
 export function dentroForma(f, x, z, margine = 0) {
   if (f.f === 'salvo') return !f.punti.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r - margine);
+  if (f.f === 'mano') return daMano(f, x, z) < margine;
   const dx = x - f.x, dz = z - f.z;
   if (f.f === 'striscia') {
     const s = Math.sin(f.a || 0), c = Math.cos(f.a || 0), lungo = dx * s + dz * c, largo = dx * c - dz * s;
@@ -45,6 +59,11 @@ export const MOBS_INCURSIONI = {
     mecc: { fasi: [{ sotto: 1, nome: "L'appello" }, { sotto: 0.66, nome: 'Il registro' }, { sotto: 0.32, nome: "L'inchino" }] } },
   esa_kotoba: { ...base, name: "Kotoba, l'Esattore delle Parole", lvl: 66, hp: 318000, atk: 800, def: 84, exp: 120000, speed: 0, aggro: 60, range: 60, aspd: 2600, model: 'terracotta', color: 0xd08030, scale: 2, raggio: 13, boss: true, tael: [22000, 32000],
     mecc: { fasi: [{ sotto: 1, nome: 'Il rintocco' }, { sotto: 0.70, nome: 'Le dodici bocche' }, { sotto: 0.35, nome: 'La bugia' }] } },
+  // l'ultimo: il debito fatto persona. Ognuno ci vede sé stesso (godot/script/tegata.gd)
+  esa_tegata: { ...base, name: 'Tegata, la Firma', lvl: 67, hp: 560000, atk: 800, def: 84, exp: 160000, speed: 0, aggro: 60, range: 60, aspd: 2600, model: 'terracotta', color: 0xc02018, scale: 2, raggio: 10, boss: true, tael: [30000, 42000],
+    mecc: { fasi: [{ sotto: 1, nome: 'La mano' }, { sotto: 0.75, nome: 'Il volto' }, { sotto: 0.50, nome: 'Il nome' }, { sotto: 0.25, nome: 'La parola' }] } },
+  esa_firma: { ...base, name: 'Firma', lvl: 66, hp: 5200, atk: 250, def: 26, exp: 120, speed: 4.4, aggro: 40, range: 1.9, aspd: 1900, model: 'bandit', color: 0x101010, scale: 1, tael: [0, 0] },
+  esa_pugno: { ...base, name: 'Pugno', lvl: 66, hp: 11000, atk: 0, def: 25, exp: 50, speed: 0, aggro: 0, range: 1, aspd: 99999, model: 'obelisk', color: 0xe0d0a0, scale: 1.1, tael: [0, 0] },
   // quello che mettono in campo: `pegno` = di chi è caduto (chi lo abbatte lo riscatta), gli altri servono alle mosse
   esa_doppio: { ...base, name: 'Doppio', lvl: 64, hp: 16000, atk: 330, def: 40, exp: 200, speed: 5.2, aggro: 30, range: 2.6, aspd: 1700, model: 'bandit', color: 0xb03020, scale: 1.05, tael: [0, 0] },
   esa_specchio: { ...base, name: 'Specchio di Omote', lvl: 64, hp: 15000, atk: 0, def: 30, exp: 100, speed: 0, aggro: 0, range: 1, aspd: 99999, model: 'obelisk', color: 0xb0c0d0, scale: 1.1, tael: [0, 0] },
@@ -65,7 +84,11 @@ export const PIANTE_INCURSIONI = {
   omote: pianta('omote', 'Il Palco dei Volti', [-20, -19, 20, 19], [0, -14], [0, 23]),
   nanashi: pianta('nanashi', "L'Isola dei Nomi", [-27, -27, 27, 27], [0, -22], [0, 0], { tondo: 27, vuoti: [], ostacoli: [[0, 0, 7.5, 'gonna']] }),
   kotoba: pianta('kotoba', 'La Riva della Parola', [-24, -20, 24, 18], [0, -15], [0, 27]),
+  tegata: pianta('tegata', 'Il Foglio', [-21, -21, 21, 21], [0, -17], [0, 26]),
 };
+// Il Foglio è il contratto: dove il re ha messo la sua firma c'è l'unico posto che la Suprema di Tegata non tocca. Sta sempre lì, e si vede (tools/antico/foglio.py la dipinge nello stesso punto).
+export const FIRMA_RE = { x: -9, z: -5, r: 5.2 };
+export const IMPRONTE = { max: 9, r: 4.7 };          // quante impronte restano sul foglio prima che la più vecchia si asciughi, e quanto sono grandi
 
 // ------------------------------------------------------------------ che cosa c'è scritto sul Registro
 export const INCURSIONI = {
@@ -111,7 +134,7 @@ export const INCURSIONI = {
     ],
   },
 };
-export const INCURSIONI_IDS = Object.keys(INCURSIONI);
+export const INCURSIONI_IDS = Object.keys(INCURSIONI);          // i tre Esattori (Tegata si aggiunge dopo: non ha una Firma di Sangue)
 
 // ------------------------------------------------------------------ la Firma di Sangue
 // Lo stesso scontro per chi l'ha già vinto: chi firma per primo deve averlo battuto una volta, gli altri no. Il re garante non può rispondere per chi firma col proprio sangue;
@@ -136,6 +159,25 @@ const DI_SANGUE = {
 };
 for (const id of INCURSIONI_IDS) INCURSIONI[id].sangue = DI_SANGUE[id];
 
+// ------------------------------------------------------------------ l'ultima pagina del Registro: Tegata
+// `chiede`: la pagina la apre solo chi ha battuto quei tre (gli altri firmano con lui). `voci`: chi rialza la squadra quando cadono tutti, uno per volta: il re qui non può garantire, il debitore è lui.
+INCURSIONI.tegata = {
+  id: 'tegata', nome: 'Il Foglio', boss: 'esa_tegata', chi: 'Tegata', soprannome: 'la Firma', pegno: 'la mano', liv: 60, furiaS: 680, titolo: 'proprio_pugno', trofeo: 'trofeo_tegata', chiede: INCURSIONI_IDS,
+  desc: "Un foglio grande come una piazza, e in fondo uno spazio bianco. Chi ti aspetta lassù ha la tua faccia, il tuo nome e la tua parola. Gli manca solo la mano.",
+  caduto: 'Tegata ti tiene in pugno. Un compagno deve aprirgli la mano.',
+  voci: [['Shen', 'Non dormo da mille anni. Tu puoi rialzarti una volta.'], ['Yan', 'Ho bruciato di peggio. Su.'], ['Lian', 'Sotto i fiori c\'è ancora posto per il tuo nome. Non oggi.']],
+  mosse: [
+    ['Le impronte', 'La mano cala dove stai, e il segno resta. Lasciala cadere lontano da dove ti serve stare.'],
+    ["L'incasso", 'Tutte le impronte rimaste si riaccendono e ricolpiscono insieme.'],
+    ['Il fendente', 'Una corsia, poi le due accanto: esci, e rientra dove ha appena colpito.'],
+    ['I timbri', 'Sigilli grandi come case, a scacchiera: prima gli uni, poi gli altri.'],
+    ['La falciata', 'Prima lontano, poi vicino (o al contrario): un passo avanti, un passo indietro.'],
+    ['Volta pagina', 'Mezzo foglio, e poi l\'altro mezzo.'],
+    ['Le firme', 'Mani d\'inchiostro che camminano: fermatele prima che vi firmino.'],
+    ['La tua Suprema', 'Ferisce dappertutto, tranne sulla firma del re. È sempre nello stesso posto.'],
+  ],
+};
+
 // Le parole di Kotoba: frasi che gli altri personaggi hanno già detto (note/storia.md); sotto, l'ordine. `solo`: valgono anche per chi è da solo. `opposta`: quando mente.
 export const PAROLE = {
   fermo: { dice: 'Resta dove sei. Da queste parti è meglio.', ordine: 'FERMO', opposta: 'corri', solo: true },
@@ -155,6 +197,7 @@ export const PREMI_INCURSIONE = {
   sangue: { rarita: 3, essenze: 9, pietre: 5, esp: 0.14 },      // la Firma di Sangue: quello che cambia (i pezzi unici: PREMI_UNICI.sangue in shared/unici.js)
   ripetuta: 0.35,                                // dalla seconda vittoria dello stesso giorno: tael, essenze ed esperienza ridotti, un pezzo solo
 };
+PREMI_INCURSIONE.tegata = { pezzi: 3, rarita: 3, essenze: 10, pietre: 5, esp: 0.16 };          // l'ultimo: quello che cambia
 export const TITOLI_INCURSIONE = {
   senza_volto: { nome: 'Faccia Propria', colore: '#e8604a' },
   senza_nome: { nome: 'Mai Scritto', colore: '#78d890' },
@@ -167,5 +210,6 @@ export const TITOLI_INCURSIONE = {
 export const OGGETTI_INCURSIONE = {
   trofeo_omote: { name: 'Scheggia di Maschera', type: 'material', price: 42000, stack: true, glyph: '面', color: '#e8604a', desc: 'Un pezzo della ruota di Omote. Se la guardi abbastanza a lungo, ti assomiglia.' },
   trofeo_nanashi: { name: 'Tavoletta col Tuo Nome', type: 'material', price: 46000, stack: true, glyph: '名', color: '#78d890', desc: "Era già scritta, con una data. Adesso la data non si legge più." },
+  trofeo_tegata: { name: 'Impronta Rossa', type: 'material', price: 70000, stack: true, glyph: '手', color: '#ff5a48', desc: 'Combacia con la tua mano. Combacia con la mano di chiunque: è questo il trucco.' },
   trofeo_kotoba: { name: 'La Parola Resa', type: 'material', price: 54000, stack: true, glyph: '言', color: '#f0b060', desc: 'Sta in un pugno e pesa come una campana. Conviene darla solo quando si è sicuri.' },
 };

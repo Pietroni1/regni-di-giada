@@ -172,7 +172,7 @@ func _fai_porta(entrata := false) -> void:
 	testata.add_child(anello)
 	testata.add_child(Stile.spazio(2))
 	testata.add_child(Stile.titolo("Regni di Giada", 67, true))
-	var motto := String((Dati.gioco.get("PRESENTAZIONI", {}) as Dictionary).get("motto", ""))
+	var motto := Impostazioni.motto if Impostazioni.motto != "" else String((Dati.gioco.get("PRESENTAZIONI", {}) as Dictionary).get("motto", ""))          # dopo il finale non è più lo stesso
 	if motto != "":
 		var m := Stile.scritta(motto, 20, Stile.LUNA, true)
 		m.add_theme_constant_override("outline_size", 5)
