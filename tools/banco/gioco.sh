@@ -7,9 +7,17 @@
 # comune.sh).
 # FILM=1: `ripresa nome N` fa un filmato col suono del gioco, `<cartella>/nome.mp4` (Godot scrive tutto, dall'avvio alla fine, e qui si taglia).
 # PASSO=1 (anche al server): i due orologi vanno insieme, un fotogramma alla volta, per quanto sia lento il disegno e carico il computer.
+# CIECO=1 (con PASSO=1, anche al server): senza disegnare. Niente foto, ma tutto il copione in mezzo minuto invece di dieci: per provare una scena prima di filmarla, le
+# regole, i messaggi, gli errori di script. Quello che si vuole sapere si scrive nel registro con un `print` (in una copia: albero.sh).
 source "$(dirname "$0")/comune.sh"
 porta=$1; chi=$2; cartella=$(basename "$3"); comandi=$4
 mkdir -p "$BANCO/foto/$cartella"; reg="$BANCO/registri/${cartella}_$chi.log"
+if [ -n "$CIECO" ]; then
+  posto 2; progetto -s
+  ( for f in "${presi[@]}"; do exec {f}>&-; done; exec 8>&-
+    exec timeout "${T:-420}" "$GODOT" --headless --path "$RADICE/godot" --fixed-fps "${FPS:-20}" -- "--server=localhost:$porta" ${PASSO:+--passo=$porta} "--auto=${UTENTE:-admin}:${PASS:-prova1}:$chi" "--foto=$BANCO/foto/$cartella" ${ARGS} "--comandi=$comandi" ) > "$reg" 2>&1
+  echo "$chi, alla cieca: uscita $?, errori di script $(grep -c 'SCRIPT ERROR' "$reg"), registro in $reg"; errori "$reg"; exit
+fi
 film=(); girato="$BANCO/foto/$cartella/_girato.avi"
 [ -n "$FILM" ] && film=(--write-movie "$girato")
 posto "$PESO_CLIENT"
