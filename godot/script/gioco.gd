@@ -934,7 +934,7 @@ func _su_fx(m: Dictionary) -> void:
 				elif m.has("fx") and m.has("tx") and int(m.get("tira", 0)) != 1:      # (l'Uncino sposta chi è preso, non chi lancia)
 					_scatto(s, sk, m, aspetta)
 					if int(m.get("pa", 0)) == 1:
-						Passi.porta(fx, s, d, _tutti(m.get("st", [])), String(sk.get("cls", "")), String(io.get("via", "")) if s == me else String(s.info.get("via", "")), m)
+						Passi.porta(fx, s, d, _tutti(m.get("st", [])), String(sk.get("cls", "")), Dati.via_di(io if s == me else s.info), m)
 						lotta.passo(String(sk.get("cls", "")), s, m)
 						if s == me:
 							_spinta = 1.0
@@ -1112,7 +1112,7 @@ func _su_fx(m: Dictionary) -> void:
 					lotta.lega(s)
 		"soffio":                          # è uscita da un segno a terra nell'ultimo istante: il colpo dopo la porta sul boss da lontano, più forte
 			if s != null:
-				Giganti.soffio(fx, s, float(m.get("ms", 5000)), String(io.get("via", "")) if s == me else String(s.info.get("via", "")))
+				Giganti.soffio(fx, s, float(m.get("ms", 5000)), Dati.via_di(io if s == me else s.info))
 				lotta.soffio(s)
 				if s == me:
 					soffio_fino = ora() + float(m.get("ms", 5000))
@@ -2097,7 +2097,7 @@ func _process(dt: float) -> void:
 		Antico.segui(ents, Antico.acceso())
 		if classe == "mietitore":            # Via della Messe: chi è maturo si vede
 			var soglia := 0.0
-			if String(io.get("via", "")) == "messe":
+			if Dati.via_di(io) == "messe":
 				soglia = float(Segreti.motore("messe").maturo)
 				if io.get("buffs", []).any(func(b) -> bool: return String(b.b) == "luna_rossa"):
 					soglia = float(Dati.BUFFS.luna_rossa.risveglio.maturo)
@@ -2227,7 +2227,7 @@ func _corre(dt: float) -> void:
 		_orma = qui
 	elif _orma.distance_to(qui) > 1.7:
 		_orme += 1
-		Passi.di_corsa(fx, me, classe, String(io.get("via", "")), qui, _orma, _orme)
+		Passi.di_corsa(fx, me, classe, Dati.via_di(io), qui, _orma, _orme)
 		_orma = qui
 
 

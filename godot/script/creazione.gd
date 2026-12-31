@@ -462,14 +462,19 @@ func _griglia(v: VBoxContainer, titolo: String, nomi: Array, scelta: int, colonn
 	_da_ritrarre = 0.0
 
 
+## Il ritratto è pronto: va nel suo riquadro, se c'è ancora. (Una funzione al volo che si porta dietro il riquadro fa scrivere un errore a Godot quando il riquadro non c'è più.)
+static func _consegna(t: Texture2D, a_chi: WeakRef) -> void:
+	var q = a_chi.get_ref()
+	if q != null:
+		q.mostra(t)
+
+
 ## Chiede i ritratti della scheda aperta (di nuovo, quando cambiano tinta o pelle).
 func _ritrai() -> void:
 	_ritratti.svuota()
 	for q in _quadri:
 		var riq: Quadro = q[0]
-		_ritratti.chiedi(info, (q[2] as Callable).call(), q[1], func(t: Texture2D) -> void:
-			if is_instance_valid(riq):
-				riq.mostra(t))
+		_ritratti.chiedi(info, (q[2] as Callable).call(), q[1], _consegna.bind(weakref(riq)))
 	if scheda == "pelle":
 		_ritrai_gradi()
 
@@ -1007,9 +1012,7 @@ func _ritrai_gradi() -> void:
 		var veste := info.duplicate()
 		veste.merge(Soglia.vesti(String(info.cls), i), true)
 		var b: Grado = _gradi[i]
-		_ritratti.chiedi(veste, _asp(), "busto", func(t: Texture2D) -> void:
-			if is_instance_valid(b):
-				b.mostra(t))
+		_ritratti.chiedi(veste, _asp(), "busto", _consegna.bind(weakref(b)))
 
 
 func _nome_grado(i: int) -> String:

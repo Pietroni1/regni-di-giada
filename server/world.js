@@ -9,7 +9,7 @@ import {
   expToNext, skillVal, upgradedStat, equipSlotOf, SLANCIO, BONUS_RISORSA, SUPREMA, SERIE, dellaVia, radiceDi, ritirata, alPosto, MANO, SETE, ONORI, MERCATO,
 } from '../shared/data.js';
 import {
-  KINGDOMS, KINGDOM_IDS, CENTER, heightAt, villageFrame, toWorld, VILLAGE_LAYOUT, safeZoneAt, villageSpawn,
+  KINGDOMS, KINGDOM_IDS, CENTER, WALL_RADIUS, heightAt, roadDistance, villageFrame, toWorld, VILLAGE_LAYOUT, safeZoneAt, villageSpawn,
   PLAY_LIMIT, mulberry32, DUNGEON_X, inLuogo, LUOGHI, luogoMondo, zoneAt,
 } from '../shared/world.js';
 import { mappaAt } from '../shared/mappe.js';
@@ -299,6 +299,7 @@ export class World {
       ], B, null);
       semina(v.x, v.z, 66, 118, 3, [{ peso: 1, solo: true, tipi: [['lupo_anziano', 1, 1]] }], 16, null);
       semina(v.x, v.z, 70, 118, 2, [{ peso: 1, solo: true, tipi: [['lupo_alfa', 1, 1]] }], 16, null);
+      this.primaIDeboli(kid);
       // più lontano: banditi (con qualche arciere), predoni, scimmie; élite: l'orso nero
       semina(v.x, v.z, 122, 175, 18, [
         { peso: 3, tipi: [['bandito', 3, 5], ['arciere_bandito', 1, 2]] },
@@ -326,6 +327,21 @@ export class World {
     // i Vegliardi delle Nevi (élite, sempre in coda): sulla neve attorno al Borgo dell'Aurora, fuori dalla sua quiete
     const borgo = LUOGHI.find(l => l.id === 'borgo');
     if (borgo) semina(borgo.x, borgo.z, 61, 73, 2, [{ peso: 1, solo: true, tipi: [['vegliardo_nevi', 1, 1]] }], 22, null);
+    // lungo le strade, finché si vede il villaggio, nessuno attacca per primo: chi comincia può camminarci e guardarsi attorno
+    for (const sp of this.spawners) sp.quieto = roadDistance(sp.x, sp.z) < 16 && KINGDOM_IDS.some(kid => Math.hypot(sp.x - KINGDOMS[kid].village.x, sp.z - KINGDOMS[kid].village.z) < 138);
+  }
+
+  // Attorno a un villaggio i posti dei branchi li sceglie il caso; chi ci sta no: i più deboli vicino alle porte, i più forti lontano. Si scambiano i posti fra i branchi
+  // già seminati (nessuno nasce e nessuno si sposta altrove: il caso delle semine dopo resta quello di prima).
+  primaIDeboli(kid) {
+    const f = villageFrame(kid), porte = VILLAGE_LAYOUT.gates.map(g => toWorld(f, Math.sin(g) * WALL_RADIUS, Math.cos(g) * WALL_RADIUS));
+    const suoi = this.spawners.filter(sp => sp.branco && Math.hypot(sp.x - f.x, sp.z - f.z) < 120);
+    const posti = suoi.map(sp => ({ x: sp.x, z: sp.z, d: Math.min(...porte.map(p => Math.hypot(sp.x - p.x, sp.z - p.z))) })).sort((a, b) => a.d - b.d);
+    suoi.map((sp, i) => ({ sp, i, lvl: Math.max(...sp.slots.map(t => MOBS[t].lvl)) })).sort((a, b) => a.lvl - b.lvl || a.i - b.i).forEach(({ sp }, i) => {
+      const dx = posti[i].x - sp.x, dz = posti[i].z - sp.z;
+      sp.x += dx; sp.z += dz;
+      for (const m of sp.membri) { m.x += dx; m.z += dz; m.spawn.x += dx; m.spawn.z += dz; }
+    });
   }
 
   // Un branco: `slots` è l'elenco dei tipi dei suoi mostri.
@@ -1091,7 +1107,7 @@ export class World {
         if (!this.validMobTarget(p) || dist(p, m) > 45) { m.aggro.delete(pid); continue; }
         if (v > bv) { bv = v; best = p; }
       }
-      if (!best && d.aggro > 0) {
+      if (!best && d.aggro > 0 && !(m.spawner && m.spawner.quieto)) {
         for (const p of this.players) {
           if (!this.validMobTarget(p)) continue;
           const dd = dist(p, m);

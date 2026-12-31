@@ -53,6 +53,7 @@ var _infos: Array = []
 var _tempo := 0.0
 var _alta := 2.6                         # cima della figura della creazione, con aureola e bastone (metri), e quella che si insegue
 var _alta_ora := 2.6
+var _testa_giu := 0.0                    # di quanto la testa sta più in basso di quando la figura è dritta (in guardia si china): la visuale del volto la segue
 var _da_misurare := -1.0
 var _varco := -1.0                       # 0-1 mentre si attraversa l'anello
 var _varco_da := Transform3D.IDENTITY
@@ -163,6 +164,9 @@ func _process(dt: float) -> void:
 			p.muovi(0.0, dt)
 	if modella_p != null and modella_p.visible:
 		modella_p.muovi(0.0, dt)
+		if _vicino_voluto > 0.5 and modella_p._fine_gesto < Time.get_ticks_msec():
+			modella_p._fine_gesto = -100000              # da vicino si guarda il volto: finito il gesto si raddrizza subito, non resta in guardia a testa bassa
+		_testa_giu = lerpf(_testa_giu, _china(), minf(1.0, dt * 4.0))
 		if _da_misurare >= 0.0:
 			_da_misurare -= dt
 			if _da_misurare < 0.0:
@@ -190,6 +194,15 @@ func _process(dt: float) -> void:
 	_libero_ora = _libero_ora.lerp(_libero, minf(1.0, dt * 4.0))
 	_metti_visuale()
 	luogo.segui(cam)
+
+
+## Quanto la testa è scesa rispetto alla posa di riposo dello scheletro (0 quando sta dritta).
+func _china() -> float:
+	var s: Skeleton3D = modella_p.scheletro
+	var i := s.find_bone("head") if s != null else -1
+	if i < 0:
+		return 0.0
+	return minf(0.0, (s.global_transform * (s.get_bone_global_pose(i).origin - s.get_bone_global_rest(i).origin) - s.global_transform.origin).y + 0.04)
 
 
 ## La figura intera: dai piedi alla cima di ciò che porta, nella fascia che la barra del nome lascia libera.
@@ -221,7 +234,7 @@ func _metti_visuale() -> void:
 			o[k] = lerp(o[k], v[k], f)
 		if modella_p != null:
 			# il volto non sta sull'asse della figura: la mira segue la testa anche quando la si gira
-			o.mira += Vector3(sin(_giro_figura), 0.0, cos(_giro_figura)) * 0.07 * f
+			o.mira += Vector3(sin(_giro_figura), 0.0, cos(_giro_figura)) * 0.07 * f + Vector3(0.0, _testa_giu * f, 0.0)
 	var respiro := Vector3(sin(_tempo * 0.31) * 0.05, sin(_tempo * 0.43) * 0.03, 0.0) * (1.0 - 0.8 * _vicino)
 	var quota := 1.0 if _posa == "porta" else 0.35 * (1.0 - _vicino)
 	var g := float(o.giro) - _puntatore.x * 0.035 * quota

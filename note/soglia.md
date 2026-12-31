@@ -15,7 +15,8 @@ Le schermate prima del gioco. In fondo c'è il riassunto del Blocco 17. Suoni e 
 - `ritratti.gd` disegna le miniature con la figura vera (una scenetta fuori campo). `stile.gd` (`Stile`) = tavolozza, tema e pezzi pronti
   dell'interfaccia: in testa al file c'è come si usa. `emblemi.gd` = emblemi e pulsanti disegnati. Titoli col carattere Amarante (OFL,
   `font/titoli.woff2`).
-- `velo.gd` (`Velo`): il caricamento, con la luna che si riempie a ogni passo e i consigli.
+- `velo.gd` (`Velo`): il caricamento, con la luna che si riempie a ogni passo e i consigli. Dal 31 dicembre è nello stile antico, lo stesso cielo dell'accesso: rosso e nero, fumo a falde, braci che salgono, luna rossa; la giada
+  spenta è pietra vecchia e si accende dove arriva la luce. Si guarda a quadretti di due o tre punti dello schermo, con 24 toni: perciò `px` si calcola, non si prende da `fwidth`.
 
 ## Il luogo
 Una terrazza sul lago di notte, l'anello di pietra e giada dei tre regni (spezzato in cima) con la luna enorme dentro, tre pagode sui
@@ -31,6 +32,8 @@ pinnacoli, cascate, lanterne che salgono, glicini, bracieri; stendardi, sigillo 
   spostamento si fa girando la visuale (all'accesso così la testa dell'eroe resta dentro la luna) e quanta spostandola di lato.
 - Ogni figura della schiera ha il suo livello di resa, cioè la sua luce (`SogliaLuogo.POSTI`); chi aspetta sta in `RIPOSO`.
 - I ritrattini della creazione sono busti presi dalla figura vera, con la testa di tre quarti; quelli degli abiti si fermano al petto.
+- **Da vicino l'occhio segue la testa vera** (`_testa_giu` in `soglia.gd`): dopo un gesto la figura resta qualche secondo in guardia, con la testa bassa, e il volto finiva dietro la barra del nome. Nella scheda «Volto» la guardia
+  finisce col gesto. Vale solo da vicino: a figura intera l'inquadratura è quella di sempre.
 - Volo nell'anello (2,2 s, come il culmine di `varco.ogg`): la luce è un fronte che parte dalla luna (`sommerge` in
   `soglia_comune.gdshaderinc`). Un materiale nuovo oltre la terrazza va aggiunto agli elenchi di `varco()`, sennò resta scuro nella luce.
 - **Da sapere**: in uno shader Godot un parametro di funzione con lo stesso nome di un uniform del file che include viene letto come
@@ -94,7 +97,7 @@ pinnacoli, cascate, lanterne che salgono, glicini, bracieri; stendardi, sigillo 
   segnali, tastiera, errori, suoni, volumi, bozza della creazione anche se il server cade mentre il personaggio nasce, indirizzi).
 - Il server durante uscite, rientri e cadute: `node tools/prove/ingresso.mjs` (69 verifiche, vedi `note/server.md`).
 - Senza server: `tools/banco/scena.sh soglia NOME --schermata=porta|scelta|creazione …` (argomenti in testa a `prova_soglia.gd`);
-  `--copione="scelta 1;attendi 1;premi nuovo;scheda volto;foto x"`; filmati con l'audio: `tools/banco/gira.sh soglia NOME …`.
+  `--copione="scelta 1;attendi 1;premi nuovo;scheda volto;foto x"` (le foto in `$BANCO/foto/NOME/`); filmati con l'audio: `tools/banco/gira.sh soglia NOME …`.
 - Nel gioco vero, gli stessi passi: `--ingresso="aspetta porta;scrivi 0 nome;scrivi 1 parola;premi entra;aspetta scelta;…"`
   (`copione_soglia.gd`, `tools/banco/ingresso.sh`), più quelli di `_passo_del_giro` in `principale.gd`: `entra Nome`, `clicca`,
   `finche andata 0.4` (o `soglia`, `ritorno`), `mondo`, `cambia_personaggio`, `avviso` (stampa il messaggio a schermo), `conta nome`

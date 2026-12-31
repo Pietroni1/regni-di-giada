@@ -6,7 +6,7 @@ extends Node3D
 ##     [--serie="pace:;lupi:scontro;borsa:pace:inventario,personaggio" --cartella=DIR]     più foto in un colpo solo: nome:stati:finestre
 ##     [--icone=tecniche|oggetti|emblemi]   la tavola di tutte le icone disegnate da codice, col loro nome
 ##     [--tempi=1]     quanto costa l'interfaccia a ogni fotogramma (µs, media su 120 fotogrammi, scontro col gruppo)
-## Stati (si sommano): pace scontro pronto lancio boss furia gruppo prova arena morto livello zona invito avviso sella chat vuoto
+## Stati (si sommano): pace scontro pronto lancio boss furia gruppo prova arena morto livello zona invito avviso sella chat vuoto piazza
 ## muto · lampo catena (dopo «scontro»: il lampo della Via acceso; il totale di chi cade a catena). Finestre: inventario personaggio abilita negozio fabbro dialogo prove scuderia menu impostazioni aiuto · viaggi ·
 ## imprese onori · diario missione · amici scambio deposito tasti quantita · mappa.
 ## `--anima=chiodo`: l'arma impugnata è leggendaria, con quell'anima (e la Via che ci vuole); finestre in più: arma tecnica (le loro schede, aperte) nome (l'annuncio) travaso.
@@ -347,6 +347,15 @@ func _stato(s: String) -> void:
 		"png":
 			g.bersaglio = _figura({"id": 300, "k": "n", "role": "guida", "n": "Viandante Lu", "kd": g.regno}, m.x + 2.6, m.z - 2.0)
 			_figura({"id": 301, "k": "n", "role": "fabbro", "n": "Mastro Goro", "kd": g.regno}, m.x - 3.4, m.z - 3.0)
+		"piazza":          # PNG e amici uno dietro l'altro: i nomi devono trovare posto da sé
+			var i := 0
+			for q in [["scrivano", "Scrivana Mei", 3.2, -1.0], ["banco", "Banditrice Nao", 3.0, -3.4], ["forestiero", "Il Cieco delle Lame", 3.7, -4.8], ["guida", "Viandante Lu", -2.6, -3.0], ["fabbro", "Mastro Goro", -2.9, -5.2]]:
+				_figura({"id": 310 + i, "k": "n", "role": q[0], "n": q[1], "kd": g.regno}, m.x + float(q[2]), m.z + float(q[3]))
+				i += 1
+			for q in [["Ren", 0.7, -6.0], ["Yuki", 0.2, -7.0], ["Hana", 1.0, -7.6]]:
+				_figura({"id": 320 + i, "k": "p", "n": q[0], "cls": "lama", "kd": g.regno, "sx": "f", "lvl": 40, "hp": 3000, "mhp": 3000, "ti": Dati.gioco.TITOLI.keys()[i] if i == 6 else null}, m.x + float(q[1]), m.z + float(q[2]))
+				i += 1
+			g.missioni.stato["png"] = {"scrivano": "!", "fabbro": "?"}
 		"prova":
 			g.prova = {"kl": 7, "elapsed": 312000, "limit": 900000, "penalty": 15000, "forces": 61, "need": 100, "boss": 100, "bossName": "Shen, il Custode Insonne", "bossDead": 0, "deaths": 1, "rit": "sigilli", "tes": 1, "done": 0, "affixes": Dati.gioco.AFFIXES.keys().slice(0, 2), "ricevuto": ora}
 		"bottino":

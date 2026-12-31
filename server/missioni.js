@@ -13,7 +13,7 @@
 // loro livello (quelle più basse si saltano), nient'altro cambia.
 import { ITEMS, MOBS, NPC_ROLES, SKILLS, RARITIES, CLASSES, HORSE, GRADINI, expToNext, dellaVia } from '../shared/data.js';
 import { CATENA, CATENA_DI_PRIMA, INCARICHI, MISSIONI, PNG_INCARICHI, INCARICHI_AL_GIORNO, ZONE_MISSIONI, SBLOCCHI, daChi } from '../shared/missioni.js';
-import { KINGDOMS, CENTER, DUNGEON_X, mulberry32, villageFrame, toWorld, VILLAGE_LAYOUT } from '../shared/world.js';
+import { KINGDOMS, CENTER, DUNGEON_X, mulberry32, villageFrame, toWorld, VILLAGE_LAYOUT, strada } from '../shared/world.js';
 import { MAPPE, mappaAt } from '../shared/mappe.js';
 
 const STATO_OB = ['via', 'destriero', 'livello', 'luogo', 'esattore'];   // obiettivi che si verificano guardando il personaggio
@@ -442,7 +442,8 @@ const metodi = {
     return v;
   },
 
-  // Dove andare per la missione: il primo obiettivo da fare, o il PNG a cui consegnarla. { x, z, n } o null.
+  // Dove andare per la missione: il primo obiettivo da fare, o il PNG a cui consegnarla. { x, z, n } o null. Fra i nidi che vanno bene il più vicino a piedi, passando
+  // dalle porte; ma un nido troppo forte per chi ci va conta come più lontano (40 m a livello): il primo giorno i lupi grigi, non il branco del livello 6 dietro la porta.
   doveMissione(p, def, a) {
     if (this.missioneCompleta(def, a)) return this.dovePng(p, def.giornaliera ? PNG_INCARICHI : [def.a]);
     const i = def.ob.findIndex((o, k) => a.p[k] < (o.n || 1));
@@ -454,7 +455,7 @@ const metodi = {
         for (const sp of this.spawners) {
           const ty = (sp.slots || [sp.type]).find((x) => o.tipo === 'obelisco' && !tipi.length ? MOBS[x].stone : tipi.includes(x));
           if (!ty) continue;
-          const dd = Math.hypot(sp.x - p.x, sp.z - p.z);
+          const dd = strada(p, sp).metri + 40 * Math.max(0, MOBS[ty].lvl - Math.max(p.lvl, def.liv || 1) - 1);
           if (dd < bd) { bd = dd; best = { x: r1(sp.x), z: r1(sp.z), n: MOBS[ty].name }; }
         }
         return best;

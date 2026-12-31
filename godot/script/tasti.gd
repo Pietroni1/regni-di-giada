@@ -58,7 +58,7 @@ const AZIONI := [
 	["impostazioni", "Impostazioni", "Finestre", KEY_O],
 	["prova_tutto", "Prova tutto (Game Master)", "Finestre", KEY_G, KEY_F2],
 	["schermo_intero", "Schermo intero", "Finestre", KEY_F11],
-	["stile_antico", "Stile della Cripta (campione)", "Finestre", KEY_F8],
+	["stile_antico", "Aspetto: antico, di prima, 1997", "Finestre", KEY_F8],
 ]
 
 ## Tasti che non si possono assegnare (hanno un significato fisso).

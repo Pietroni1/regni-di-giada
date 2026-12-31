@@ -44,7 +44,7 @@ export const CATENA = [
     ob: [{ tipo: 'parla', png: 'maestro', testo: "Parla con l'Eremita Shou" }],
     premio: { exp: 0.8, tael: 50 } },
   { id: 'c02', titolo: 'Lupi alle porte', liv: 1, da: 'maestro', a: 'guardia',
-    testo: "«Di notte i lupi grigi ululano sotto le mura. Esci dalla porta e sfoltisci il branco, poi riferisci alla guardia.»",
+    testo: "«Di notte i lupi grigi ululano sotto le mura. Esci dalla porta e sfoltisci il branco, poi riferisci alla guardia. Finché resti sulla strada le bestie ti lasciano passare: nell'erba no.»",
     fine: "«Le pecore dormiranno tranquille, stanotte. Tieni, per le ferite.»",
     ob: [{ tipo: 'uccidi', mob: ['lupo', 'lupo_branco'], n: 6, testo: 'Lupi abbattuti' }],
     premio: { exp: 0.7, oggetti: [['ginseng_p', 5]] } },

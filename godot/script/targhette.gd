@@ -8,6 +8,8 @@ const LONTANO := 46.0
 var gioco                                     # Gioco
 var senza_nomi := false                       # Nanashi si è presa i nomi di tutti (incursione.gd)
 var _posti: Array = []                        # rettangoli dei nomi già scritti in questo fotogramma
+var _alzate := {}                             # id → di quanto è salito il suo nome per lasciare il posto a un altro (ci scivola, non salta)
+var _passo := 1.0                             # quanto di quella strada fa in questo fotogramma
 var _cartelli: Array = []                       # gli oggetti a terra di questo fotogramma: [entità, punto, riquadro, col filo, in mira]
 var _coperti: Array = []                      # rettangoli dei riquadri fissi: lì sotto i nomi svaniscono
 var numeri: Array = []                        # {p: Vector3, t, c: Color, eta, g, lato, l: larghezza}
@@ -97,6 +99,7 @@ func esperienza(pos: Vector3, quanta: int) -> void:
 
 
 func _process(dt: float) -> void:
+	_passo = 1.0 - exp(-12.0 * dt)
 	for i in range(numeri.size() - 1, -1, -1):
 		numeri[i].eta += dt
 		if numeri[i].eta > 1.1:
@@ -257,11 +260,25 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 					if a <= 0.0:
 						return
 			var am := clampf((15.0 - d) / 3.0, 0.0, 1.0)
+			var largo := Pezzi.larga(e.nome, 18, f)
+			var sotto := Pezzi.larga(mestiere, 15) if am > 0.0 else 0.0
 			if not mira:
-				var l := maxf(Pezzi.larga(e.nome, 18, f), Pezzi.larga(mestiere, 15) if am > 0.0 else 0.0)
+				var l := maxf(largo, sotto)
 				a *= _scoperto(Rect2(p.x - l * 0.5, p.y - 15.0, l, 36.0 if am > 0.0 and mestiere != "" else 19.0))
 				if a <= 0.0:
 					return
+			# in piazza stanno vicini: chi è più lontano sale di una o due righe, e se non c'è posto tace; il mestiere si scrive solo dove non copre nessuno
+			var su := _sali(e, Rect2(p.x - largo * 0.5 - 3.0, p.y - 15.0, largo + 6.0, 19.0))
+			if is_nan(su):
+				if not mira:
+					return
+				su = 0.0
+			p.y -= su
+			var riga := Rect2(p.x - sotto * 0.5, p.y + 4.0, sotto, 17.0)
+			if sotto > 0.0 and not mira and _occupato(riga):
+				am = 0.0
+			elif sotto > 0.0:
+				_posti.append(riga)
 			am *= a
 			var fuoco: bool = String(e.info.get("role", "")) in Fuoco.RUOLI
 			var col := e.colore_nome if fuoco else Color(0.74, 0.98, 0.80)
@@ -282,6 +299,9 @@ func _figura(e: Entita, d: float, p: Vector2) -> void:
 				if a <= 0.0:
 					return
 			var ti := _titolo(e) if not senza_nomi else {}
+			var ampio := maxf(Pezzi.larga(e.nome, 18, f), 0.0 if ti.is_empty() else Pezzi.larga(String(ti.nome), 15))
+			var alza := _sali(e, Rect2(p.x - ampio * 0.5 - 3.0, p.y - (15.0 if ti.is_empty() else 33.0), ampio + 6.0, 19.0 if ti.is_empty() else 37.0))          # dieci amici addosso a un boss: i nomi a righe, non uno sull'altro
+			p.y -= 0.0 if is_nan(alza) else alza
 			if not ti.is_empty():
 				Pezzi.scrivi(self, p - Vector2(0, 18), ti.nome, 15, Color(Color.html(String(ti.colore)).lightened(0.2), a), 0)
 			Pezzi.scrivi(self, p, e.nome if not senza_nomi else "———", 18, Color(col, a), 0, f)
@@ -302,6 +322,31 @@ func _scoperto(r: Rect2) -> float:
 		var stacco := maxf(maxf(q.position.x - r.end.x, r.position.x - q.end.x), maxf(q.position.y - r.end.y, r.position.y - q.end.y))
 		a = minf(a, clampf(stacco / 14.0, 0.0, 1.0))
 	return a
+
+
+## Un posto libero per il nome di chi sta in mezzo ad altri: dov'è, o una o due righe più su. NAN: non ce n'è.
+func _sali(e: Entita, r: Rect2) -> float:
+	for k: float in [0.0, r.size.y, r.size.y * 2.0]:
+		var q := Rect2(r.position - Vector2(0, k), r.size)
+		if _occupato(q) or _segnato(q, e.id):
+			continue
+		_posti.append(q)
+		if _alzate.size() > 160:
+			_alzate.clear()
+		_alzate[e.id] = lerpf(float(_alzate.get(e.id, k)), k, _passo)
+		return _alzate[e.id]
+	_alzate.erase(e.id)
+	return NAN
+
+
+## Sotto il «!» o il «?» di un altro (il proprio sta sopra il nome apposta).
+func _segnato(r: Rect2, id: int) -> bool:
+	if gioco.missioni == null:
+		return false
+	for v: Array in gioco.missioni.posti_segni:
+		if v[0] != id and (v[1] as Rect2).intersects(r):
+			return true
+	return false
 
 
 func _occupato(r: Rect2) -> bool:

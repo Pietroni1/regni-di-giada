@@ -171,13 +171,12 @@ func _process(dt: float) -> void:
 	if _t > 0.0:
 		return
 	_t = 0.2
-	var io := Vector2(gioco.me.x, gioco.me.z)
 	var rimisura := false
 	for v in _voci:
 		if v.p == null:
 			continue
 		var d: String = missioni.quanto_manca(v.p)
-		var verso: Vector2 = v.p - io
+		var verso: Vector2 = missioni.verso(v.p)
 		var a := wrapf(PI - (atan2(verso.x, verso.y) - float(gioco.yaw)), -PI, PI)        # 0 = davanti a chi guarda, in senso orario
 		if d != v.dove:
 			rimisura = rimisura or d.ends_with(" m") != String(v.dove).ends_with(" m") or v.dove == ""

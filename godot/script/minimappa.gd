@@ -114,7 +114,7 @@ func aggiorna() -> void:
 func _disegna() -> void:
 	var c := size * 0.5
 	var r := size.x * 0.5
-	draw_circle(c, r, Color(0.040, 0.052, 0.125), true, -1.0, true)
+	draw_circle(c, r, Color(0.066, 0.043, 0.035), true, -1.0, true)
 	if gioco == null or gioco.me == null:
 		return
 	var io: Entita = gioco.me
@@ -134,7 +134,7 @@ func _disegna() -> void:
 			pts.append(c + v * r)
 			uv.append(qui + v * k)
 		var notte: float = gioco.cielo.notte() if gioco.cielo != null and not gioco.cielo.in_prova() else 0.0
-		draw_polygon(pts, PackedColorArray([Color(0.90, 0.76, 0.58).lerp(Color(0.44, 0.38, 0.40), notte * 0.62)]), uv, q[0])
+		draw_polygon(pts, PackedColorArray([Color(1.0, 0.97, 0.92).lerp(Color(0.52, 0.47, 0.48), notte * 0.62)]), uv, q[0])
 	var scala := r / METRI
 	Mappe.disegna_minimappa(self, io.x, io.z, c, scala, size.x)     # confini e zone sicure delle mappe lontane
 	# dove guarda la visuale
@@ -207,6 +207,8 @@ func _disegna() -> void:
 
 ## Una punta sul bordo del disco: qualcosa sta da quella parte, più lontano.
 static func punta(ci: CanvasItem, p: Vector2, v: Vector2, colore: Color) -> void:
+	if v.is_zero_approx():                                      # si è proprio sul posto: nessuna direzione, e un triangolo senza lati è un errore
+		return
 	var n := Vector2(v.y, -v.x)
 	for k in [[3.0, Color(0.01, 0.015, 0.05, 0.92)], [0.0, colore]]:
 		var g: float = k[0]

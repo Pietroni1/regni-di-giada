@@ -131,6 +131,54 @@ func nel_villaggio(kid: String, lx: float, lz: float) -> Vector2:
 	return Vector2(f.x + lx * f.cos + lz * f.sin, f.z - lx * f.sin + lz * f.cos)
 
 
+## Attorno alle mura di un villaggio (col centro in `c`) da un punto fuori a un altro fuori: [metri, il punto a cui mirare adesso]. Dritti se si può, sennò la tangente.
+func _attorno(c: Vector2, da: Vector2, a: Vector2) -> Array:
+	var giro := float(costanti.WALL_RADIUS) + 4.0
+	var p := da - c
+	var q := a - c
+	var l := q - p
+	var u := -p.dot(l) / maxf(1e-6, l.length_squared())
+	if u <= 0.0 or u >= 1.0 or (p + l * u).length() >= giro - 2.0:
+		return [l.length(), a]
+	var d := maxf(giro, p.length())
+	var e := maxf(giro, q.length())
+	var alfa := acos(giro / d)
+	var beta := acos(giro / e)
+	var g := maxf(alfa, 0.35) * (1.0 if p.cross(q) >= 0.0 else -1.0)
+	var r := (giro if alfa > 0.35 else giro + 3.0) / p.length()          # rasente al muro si va avanti un pezzetto di cerchio alla volta
+	return [sqrt(d * d - giro * giro) + sqrt(e * e - giro * giro) + giro * maxf(0.0, absf(p.angle_to(q)) - alfa - beta), c + p.rotated(g) * r]
+
+
+## La strada fra due punti contando le mura, come `strada` in shared/world.js: da un villaggio si esce per una delle tre porte e ci si entra per una delle tre; se in
+## mezzo c'è un villaggio intero gli si gira attorno. Rende [quanti metri, il punto a cui mirare adesso]; la porta si prende in due tempi, prima davanti e poi oltre.
+func strada(da: Vector2, a: Vector2) -> Array:
+	var r := float(costanti.WALL_RADIUS)
+	var esito: Array = [da.distance_to(a), a]
+	for kid: String in gioco.villaggi:
+		var c := nel_villaggio(kid, 0.0, 0.0)
+		var dentro := da.distance_to(c) < r
+		var la := a.distance_to(c) < r
+		if dentro and la:
+			return [da.distance_to(a), a]
+		if not dentro and not la:
+			var giro := _attorno(c, da, a)
+			if giro[1] != a:
+				esito = giro
+			continue
+		esito[0] = INF
+		for g in gioco.VILLAGE_LAYOUT.gates:
+			var n := nel_villaggio(kid, sin(float(g)), cos(float(g))) - c
+			var fuori := c + n * (r + 5.0)
+			var suo := da - c
+			var davanti := absf(suo.cross(n)) < 3.5 and suo.dot(n) > 0.0          # già davanti alla porta: si mira dall'altra parte
+			var giro := _attorno(c, fuori, a) if dentro else _attorno(c, da, fuori)
+			var d: float = giro[0] + (da.distance_to(fuori) if dentro else fuori.distance_to(a))
+			if d < float(esito[0]):
+				esito = [d, c + n * (r + (5.0 if dentro else -5.0)) if davanti else (c + n * (r - 5.0) if dentro else giro[1])]
+		return esito
+	return esito
+
+
 ## Gli ostacoli attorno a un punto (tutti quelli col centro entro venti metri, nel loro ordine). Sono settecentocinquanta: chi li guarda a ogni fotogramma, come la
 ## visuale che li prova sedici volte, scorre solo quelli della sua casella.
 const CASELLA := 24.0
@@ -183,7 +231,12 @@ func risolvi_urti(x: float, z: float, raggio: float) -> Vector2:
 	return Vector2(x, z)
 
 
-## Valore di una tecnica al livello dato: [base, incremento per livello] oppure un numero.
+## La Via di chi è descritto così (`io`, o l'`info` di un'entità): "" finché non l'ha scelta. Il server allora manda null, e String(null) ferma lo script.
+func via_di(chi: Dictionary) -> String:
+	var v = chi.get("via")
+	return String(v) if v != null else ""
+
+
 ## Una tecnica della classe si può usare con questa Via (null o "": senza)? Come `dellaVia` di shared/data.js.
 func della_via(sk: Dictionary, via) -> bool:
 	var v := String(via) if via != null else ""
@@ -201,6 +254,7 @@ func al_posto(cls: String, via, posto: String) -> String:
 	return ""
 
 
+## Valore di una tecnica al livello dato: [base, incremento per livello] oppure un numero.
 func valore(arr, lvl: int) -> float:
 	if arr is Array:
 		return float(arr[0]) + float(arr[1]) * (lvl - 1)

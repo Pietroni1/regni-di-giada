@@ -486,7 +486,7 @@ class Targa:
 			Stile.d_riempi(ci, s, alto, basso)
 		if accento.a > 0.0:
 			Stile.d_riempi(ci, s, accento, Color(accento, 0.0), true)
-		if riflesso > 0.0:
+		if riflesso > 0.0 and q.size.y * 0.46 > smusso + 0.5 and q.size.x > smusso * 2.0 + 0.5:      # un riquadro ancora vuoto è alto sedici punti: il poligono si incrocerebbe
 			var m := q.position.y + q.size.y * 0.46
 			var luce := PackedVector2Array([Vector2(q.position.x + smusso, q.position.y + 1), Vector2(q.end.x - smusso, q.position.y + 1), Vector2(q.end.x, q.position.y + smusso + 1), Vector2(q.end.x, m), Vector2(q.position.x, m), Vector2(q.position.x, q.position.y + smusso + 1)])
 			Stile.d_riempi(ci, luce, Color(1, 1, 1, riflesso), Color(1, 1, 1, 0.0))
