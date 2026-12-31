@@ -1026,7 +1026,7 @@ func _gira(yaw: float, pitch: float, distanza: float, sec: float) -> void:
 func _voce_del_copione(v: String) -> void:
 	var p := v.split(" ")
 	if Incontri.traccia:
-		print("%.1f  %s" % [Gesti.ora() / 1000.0, v])
+		print("%.1f  %s   [%.0f s veri]" % [Gesti.ora() / 1000.0, v, Time.get_ticks_msec() / 1000.0])
 	if await _passo_del_giro(p[0], v.substr(p[0].length()).strip_edges()):
 		return
 	if stato != "mondo" and not p[0] in ANCHE_FUORI:
@@ -1362,6 +1362,14 @@ func _voce_del_copione(v: String) -> void:
 				await get_tree().process_frame
 		"impara": Rete.manda({"t": "skup", "s": p[1]})
 		"cammina": gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
+		"metti":        # metti Nodo proprietà valore (metti Sole shadow_enabled false): per provare al volo quanto pesa una cosa
+			for n in get_tree().root.find_children(p[1], "", true, false):
+				n.set_indexed(p[2], str_to_var(p[3]))
+				print("  messo: ", n.get_path(), " ", p[2], " ", n.get_indexed(p[2]))
+		"piante":       # piante 90: quel che sta più lontano di così non si disegna. Per filmare in fretta senza scheda video, dove la foschia lo nasconde comunque
+			for n: GeometryInstance3D in gioco.find_children("*", "GeometryInstance3D", true, false):
+				if n.visibility_range_end > float(p[1]):
+					n.visibility_range_end = float(p[1])
 		"verso":        # verso giusto | sbagliato: cammina da quello che in un incontro si dovrebbe scegliere, o da un altro (incontri.gd, `mira`)
 			var q: Vector3 = gioco.incontri.mira(p[1] == "giusto")
 			if q != Vector3.INF:
