@@ -27,6 +27,7 @@ var sella := 0            # livello del destriero su cui è in sella (0 = a pied
 var cavallo: Personaggio = null
 var vessillo: Vessillo = null          # in sella, se la casata è abbastanza grande (vessillo.gd)
 var _aff: Afflizioni = null       # effetti visibili addosso (afflizioni.gd)
+var in_ginocchio := false         # si è inginocchiato da sé (incontri.gd): le stelline dello stordimento non c'entrano
 var colore_nome := Color(0.95, 0.9, 0.6)     # oggetti a terra: colore della rarità
 var rarita := 0
 var _quota_seduta := 0.55    # quota dei fianchi del cavaliere nella posa «sella»
@@ -661,7 +662,7 @@ func _affonda() -> void:
 
 ## Un effetto messo addosso (veleno, ferita, stordimento, rallentamento, marchio): si vede sul corpo finché dura.
 func afflizione(nome: String, ms: float) -> void:
-	if morto or nome.is_empty():
+	if morto or nome.is_empty() or (in_ginocchio and nome == "__stordito"):
 		return
 	if _aff == null:
 		_aff = Afflizioni.new()

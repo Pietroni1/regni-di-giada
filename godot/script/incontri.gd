@@ -181,6 +181,12 @@ class Cosa:
 			if e != null and e.corpo != null and not _giu.has(int(i)):
 				_giu[int(i)] = true
 				e.corpo.cede(ms)
+				e.in_ginocchio = true          # niente stelline sopra la testa: non è stordito, si è inchinato
+				if e._aff != null:
+					e._aff.togli("stordito")
+				e.get_tree().create_timer(ms / 1000.0).timeout.connect(func() -> void:
+					if is_instance_valid(e):
+						e.in_ginocchio = false)
 
 	## Una riga al centro, e la stessa in chat: chi sta guardando altro la ritrova.
 	func dico(cosa: String) -> void:
@@ -838,6 +844,8 @@ class Fiamma:
 				add_child(_sale)
 				_sale_t = 0.0
 				_in_ginocchio(m.su, float(m.ms))
+				if gioco.bersaglio != null and is_instance_valid(gioco.bersaglio) and gioco.bersaglio.in_ginocchio:
+					gioco.bersaglio = null                  # adesso non c'è più nessuno da combattere
 				Suoni.qui("fuoco", _sale_da, 1.0, 1.25, 3)
 			"fine":
 				if int(m.ok) == 0 and _mia != null:
