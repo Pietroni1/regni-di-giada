@@ -4,8 +4,8 @@
 //
 // Missione: { id, titolo, liv (livello per riceverla), da (ruolo del PNG che la affida; null = arriva da sola),
 //   a (ruolo del PNG a cui si consegna), testo (quando la si riceve), fine (alla consegna), ob: [obiettivi], premio, appare }
-// La storia intera sta in note/storia.md (i tre Esattori, chi sono e perché all'inizio compaiono e basta) e note/finale.md (come finisce). `n01`…`n11` sono nate dopo: stanno al loro posto nella
-// catena, che si salva per id. `fine` può essere { no, si }: che cosa si sente dire secondo la risposta data a Tegata.
+// La storia intera sta in note/storia.md (i tre Esattori, chi sono e perché all'inizio compaiono e basta) e note/finale.md (come finisce). `n01`…`n11` e `i43`…`i61` (gli incontri, note/incontri.md) sono nate dopo: stanno al loro
+// posto nella catena, che si salva per id. `fine` può essere { no, si }: che cosa si sente dire secondo la risposta data a Tegata.
 // appare: { chi: 'omote' | 'nanashi' | 'kotoba' | 'tutti', quando: 'pronta' (l'ultimo obiettivo è fatto) | 'consegna', b: [[battuta, secondi, chi la dice], …], modo } — la vede solo chi ha la missione
 //   (client: godot/script/apparizioni.gd). `modo: 'nome'`: per qualche minuto il nome sopra la testa non c'è più.
 // Obiettivi (`n` = quante volte; `testo` = riga nell'elenco a lato, con l'avanzamento «3/8» aggiunto dal client):
@@ -15,6 +15,7 @@
 //   parla     { png: ruolo, dice }                     parlare con un PNG di quel ruolo; `dice`: che cosa risponde, se non è lui che riceve la missione
 //   esattore  { chi: 'omote' | 'nanashi' | 'kotoba' }   averlo battuto (anche prima di avere la missione); 'tegata': avergli risposto
 //   campana   {}                                       suonare la campana del villaggio
+//   incontro  { chi: id in shared/incontri.js, n }        una cosa che succede in un posto: un fuoco da difendere, un duello, una corsa… (server/incontri.js)
 //   prova     { n }                                    completare una Prova del Sigillo (anche fuori tempo)
 //   obelisco  { liv: [min, max], n }                   abbattere un obelisco di quel livello (o `mob` per uno preciso)
 //   luogo     { zona: 'confine' | 'altopiano' | 'selva' | 'distesa' | 'arena' }   arrivarci
@@ -238,12 +239,27 @@ export const CATENA = [
     fine: "«Gli archivi sono vuoti. Nella polvere degli scaffali, però, c'è ancora il segno di ogni tavoletta. Tieni: scarpe che non affondano.»",
     ob: [{ tipo: 'uccidi', mob: ['serpe_dune', 'serpe_sputabraci'], n: 12, testo: 'Serpi delle Dune' }],
     premio: { exp: 0.6, tael: 4000, equip: [{ slot: 'feet', liv: 40, r: 2 }] } },
+  { id: 'i43', titolo: 'Il fuoco nel cranio', liv: 43, da: 'guida', a: 'guida',
+    testo: "«In fondo alle dune ci sono altre ossa, più piccole. Un carovaniere tiene acceso un fuoco dentro il cranio: chi ha perso il nome lo vede da lontano, e si ricorda da che parte stanno i vivi. Stanotte il carovaniere dorme. Tienilo acceso tu: verranno a soffiarci sopra.»",
+    fine: "«Ne sono passati undici, stanotte. Uno si è fermato a scaldarsi le mani e ha detto un nome sottovoce, due volte. Lo stava provando, per sentire se era ancora il suo.»",
+    ob: [{ tipo: 'incontro', chi: 'fuoco', n: 5, testo: 'Tieni acceso il fuoco: ondate passate' }],
+    premio: { exp: 0.7, tael: 4500, oggetti: [['essenza_celeste', 1], ['ginseng_g', 6]] } },
+  { id: 'i44', titolo: 'Uno di troppo', liv: 44, da: 'guida', a: 'guida',
+    testo: "«Sulla duna lunga ci sono dei soldati d'arenaria in fila. Li conosco, ci passo da una vita: sono sei. Adesso ne conto sette. Non colpirli. Guardali, poi voltati, poi guardali di nuovo. Chi è vivo non sa stare fermo quando crede che nessuno lo veda.»",
+    fine: "«Si nascondeva in mezzo a loro? Allora ha paura dell'appello. Li hanno chiamati tutti, e quando è toccato a lui non si ricordava più che cosa rispondere.»",
+    ob: [{ tipo: 'incontro', chi: 'fila', testo: 'Trova quello che si muove quando non lo guardi' }],
+    premio: { exp: 0.5, tael: 4500, oggetti: [['loto_g', 8]] } },
   { id: 'c36', titolo: "L'esercito sotto la sabbia", liv: 45, da: 'guida', a: 'guida',
     testo: "«Sotto le dune dorme un esercito d'arenaria, e i miraggi lo svegliano. Qualcuno lo mise lì a guardia di una strada. Voglio sapere quale, e chi lo sta contando.»",
     fine: "«Faceva l'appello? E loro rispondevano? Guardavano tutti verso est, prima. Laggiù, oltre l'ultima duna, c'era una capitale.»",
     ob: [{ tipo: 'uccidi', mob: ['guerriero_arenaria', 'anima_miraggio'], n: 12, testo: "Guerrieri d'arenaria e miraggi" }],
     appare: { chi: 'nanashi', quando: 'pronta', b: [['Presente.', 1.6], ['Presente.', 1.6], ['Ne manca sempre uno: mi manca il re.', 4.0]] },
     premio: { exp: 0.7, equip: [{ slot: 'head', liv: 45, r: 2 }] } },
+  { id: 'i46', titolo: 'Fino al suo posto', liv: 46, da: 'guida', a: 'guida',
+    testo: "«Quello della fila è venuto a farmi una domanda: da che parte è l'est. Vuole tornare al suo posto di guardia, però la strada se la ricorda a pezzi, e se sta fermo gli si riempiono le giunture di sabbia. Accompagnalo. E non camminargli davanti: si offende.»",
+    fine: "«È arrivato, si è messo sull'attenti e ha detto \"presente\". Mille anni di ritardo, e nessuno a segnarlo. L'ho segnato io.»",
+    ob: [{ tipo: 'incontro', chi: 'ritardatario', testo: "Accompagna il soldato fino all'ultima duna" }],
+    premio: { exp: 0.7, tael: 5000, oggetti: [['essenza_celeste', 1], ['ginseng_g', 8]] } },
   { id: 'c37', titolo: 'Il Campione della strada', liv: 47, da: 'guida', a: 'guida',
     testo: "«Il loro Campione porta ancora le insegne di chi lo comandava: un trono, e sopra nessuno. Abbattilo e portami quello che sai.»",
     fine: "«Fra i garanti? Ha detto proprio così? Nanashi, si chiama: vuol dire \"senza nome\". Il primo che ha preso è stato il suo. La strada porta alle Vestigia: riposati, poi ci andiamo.»",
@@ -262,18 +278,33 @@ export const CATENA = [
     fine: "«Uno di loro, cadendo, ha detto grazie. Era l'unica parola che gli avevano lasciato, e l'ha spesa per te.»",
     ob: [{ tipo: 'uccidi', mob: ['servo_senza_nome', 'segugio_cenere'], n: 14, testo: 'Servi e segugi' }],
     premio: { exp: 0.6, equip: [{ slot: 'body', liv: 50, r: 2 }] } },
+  { id: 'i50', titolo: 'I cinque bracieri', liv: 50, da: 'guida', a: 'guida',
+    testo: "«Quando il re tornava di notte accendevano i cinque bracieri della Via Regia, uno dietro l'altro, di corsa: l'ultimo doveva prendere fuoco prima che si spegnesse il primo. Le guardie ci credono ancora. Fagli vedere la strada accesa, e stiamo a vedere che cosa fanno.»",
+    fine: "«In ginocchio? Tutte? Non a te: alla luce. Una ha chiesto se la cena era pronta.»",
+    ob: [{ tipo: 'incontro', chi: 'bracieri', testo: 'Accendi i cinque bracieri prima che il primo si spenga' }],
+    premio: { exp: 0.6, tael: 6000, equip: [{ slot: 'feet', liv: 50, r: 2 }] } },
   { id: 'c40', titolo: 'La guardia del nulla', liv: 51, da: 'guida', a: 'guida',
     testo: "«Armigeri e sicari tengono la Via Regia come se il re dovesse passare domani. Finché ci sono loro, alla terrazza non si arriva.»",
     fine: "«La via è aperta. In fondo c'è il trono: chi si siede eredita il debito, perciò guardalo e basta. C'era un'ombra, sopra? Allora qualcuno sta tenendo il posto.»",
     ob: [{ tipo: 'uccidi', mob: ['armigero_trono', 'sicario_velato'], n: 12, testo: 'Armigeri e sicari' }],
     appare: { chi: 'kotoba', quando: 'pronta', b: [] },
     premio: { exp: 0.7, equip: [{ slot: 'weapon', liv: 50, r: 2 }] } },
+  { id: 'i52', titolo: "Le orme all'indietro", liv: 52, da: 'guida', a: 'guida',
+    testo: "«Dietro le ultime case, nella cenere, ci sono delle orme fresche. Però guarda i talloni: affondano dalla parte sbagliata. Chi le ha fatte camminava all'indietro, per tenerci d'occhio. Seguile, e ogni tanto voltati.»",
+    fine: "«Da quanto ci veniva dietro? Dalla Porta, dici. Allora era lui che cancellava le mie impronte, la mattina. Io credevo che fosse il vento.»",
+    ob: [{ tipo: 'incontro', chi: 'orme', testo: 'Segui le orme, e guardati le spalle' }],
+    premio: { exp: 0.6, tael: 6500, oggetti: [['essenza_celeste', 2], ['ginseng_g', 8]] } },
   { id: 'c41', titolo: 'La litania', liv: 53, da: 'guida', a: 'guida',
     testo: "«Gli officianti ripetono una litania sola, da allora. Sulla loro polvere restano le parole: portamene abbastanza e la leggeremo.»",
     fine: "«Dice: \"la mia parola l'ho data al lago, perché almeno l'acqua non mente\". L'ha data via davvero. Per questo il re non risponde: non ce l'ha più.»",
     ob: [{ tipo: 'raccogli', item: 'polvere_trono', prob: 0.5, n: 6, mob: ['officiante_cieco', 'armigero_trono', 'pellegrino_cenere'], testo: 'Polvere del Trono' }],
     appare: { chi: 'kotoba', quando: 'pronta', b: [['Le pecore dormiranno tranquille, stanotte.', 4.0], ['Me le hanno date tutte. Anche le parole gentili.', 5.0]] },
     premio: { exp: 0.7, equip: [{ slot: 'head', liv: 50, r: 2 }] } },
+  { id: 'i54', titolo: 'Il Secondo', liv: 54, da: 'guida', a: 'guida',
+    testo: "«Il cavaliere ha un secondo. Nei duelli è quello che sta un passo indietro, e quando uno ha perso gli risparmia il resto. Aspetta davanti al trono; quando il re si alza gli cede il posto, e scende la scala. Non ti lascerà passare senza essersi inchinato. È una cosa fra voi due: io guardo da qui.»",
+    fine: "«Si è tolto l'elmo prima di cadere, perché tu lo vedessi in faccia. Sotto non c'era niente, e lui non lo sapeva. Adesso il cavaliere è solo.»",
+    ob: [{ tipo: 'incontro', chi: 'secondo', testo: 'Batti il Secondo, uno contro uno' }],
+    premio: { exp: 0.7, tael: 7000, equip: [{ slot: 'weapon', liv: 55, r: 2 }] } },
   { id: 'c42', titolo: "L'ultimo giuramento", liv: 55, da: 'guida', a: 'guida',
     testo: "«Resta un cavaliere che non ha mai smesso di credere al suo re. Non lo convincerai: ma finché sta in piedi lui, le Vestigia non dormono.»",
     fine: "«Non difendeva il re. Impediva a chiunque di sedersi al suo posto, per bontà. Ha lasciato cadere la spada prima di cadere lui: ricordatelo tu, che gli altri non possono.»",
@@ -290,11 +321,21 @@ export const CATENA = [
     fine: "«La passerella è libera. Da qui si vede il grande albero: è in fiore da quando hanno memoria.»",
     ob: [{ tipo: 'uccidi', mob: ['novizio_sommerso', 'guardia_portali'], n: 14, testo: 'Novizi e guardie dei portali' }],
     premio: { exp: 0.6, equip: [{ slot: 'feet', liv: 55, r: 2 }] } },
+  { id: 'i58', titolo: 'La fiamma che non si posa', liv: 58, da: 'guida', a: 'guida',
+    testo: "«I pellegrini portavano una fiamma dalla riva al grande albero, senza posarla mai. Chi ci arrivava poteva dire una cosa ad alta voce, una sola, e non valeva come promessa. Vacci a piedi: sull'acqua i destrieri hanno paura del loro riflesso.»",
+    fine: "«È arrivata accesa? Io l'ho portata una volta, da piccola. Lassù si può dire qualunque cosa, e non vale. No, non ti racconto che cosa ho detto.»",
+    ob: [{ tipo: 'incontro', chi: 'fiamma', testo: 'Porta la fiamma dalla riva al grande albero' }],
+    premio: { exp: 0.7, tael: 8000, oggetti: [['essenza_celeste', 2], ['loto_g', 10]] } },
   { id: 'c45', titolo: 'Il cielo in tasca', liv: 60, da: 'guida', a: 'guida',
     testo: "«Le squame di chi vive nel lago riflettono il cielo anche al chiuso. Mettendone insieme abbastanza si legge quello che l'acqua ha visto.»",
     fine: "«Si vede un re che posa la sua parola nel lago, e due mani di pietra che si chiudono piano. Poi una terza, da fuori, che afferra il pugno e tira. Da mille anni.»",
     ob: [{ tipo: 'raccogli', item: 'squama_specchio', prob: 0.5, n: 8, mob: ['serpe_lago', 'campana_errante', 'sacerdote_loto'], testo: 'Squame di Specchio' }],
     premio: { exp: 0.8, equip: [{ slot: 'weapon', liv: 60, r: 2 }] } },
+  { id: 'i61', titolo: 'Un filo per dito', liv: 61, da: 'guida', a: 'guida',
+    testo: "«In fondo al lago c'è una mano di pietra che regge una lanterna. Tiene stretto quello che il re le ha dato, e non lo molla da mille anni. Adesso qualcuno ha legato un filo rosso a ogni dito, e i novizi tirano: credono di pregare. Fagli mollare la presa prima che si apra.»",
+    fine: "«Hai visto che cosa c'era sul palmo? Una riga scritta con un pennello troppo grosso. Non guardarmi così. Tante cose sono scritte con un pennello troppo grosso.»",
+    ob: [{ tipo: 'incontro', chi: 'fili', n: 5, testo: 'Spezza i fili: volte che la mano ha retto' }],
+    premio: { exp: 0.7, tael: 9000, oggetti: [['essenza_celeste', 2], ['ginseng_g', 12]] } },
   { id: 'c46', titolo: 'Il sonno leggero', liv: 63, da: 'guida', a: 'guida',
     testo: "«Il Leone di Giada e il Serpente del Sonno Leggero sono gli ultimi due custodi. Se cadono loro, il lago risponderà. È quello che cerchi dall'inizio, no? Io ti aspetto qui.»",
     fine: "«Hai avuto la tua risposta. Mi dispiace. Il resto te lo dirà la Scrivana, meglio di me. Io al villaggio ci arrivo dopo, a piedi.»",
@@ -519,4 +560,7 @@ export const SBLOCCHI = {
   45: 'Giardino della Luna Sommersa, la terza Prova del Sigillo: dal Custode Yun.',
   46: 'Vestigia del Trono Vuoto (livelli 48-56), dalla Viandante Lu.',
   54: 'Lago del Cielo Capovolto (livelli 56-64), dalla Viandante Lu.',
+  60: 'Il Registro dei Tre, dalla Viandante Lu: gli Esattori si possono affrontare.',
+  64: 'Da qui non si sale più coi mostri: l\'ultimo livello è in fondo alla storia.',
+  65: 'Il drago resta con te, e quando parte la Suprema scende anche lui.',
 };

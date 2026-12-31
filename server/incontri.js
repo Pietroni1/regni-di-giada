@@ -1,0 +1,342 @@
+// Gli incontri (shared/incontri.js, note/incontri.md): otto missioni in cui non si contano i mostri. Metodi aggiunti a World (installaIncontri in fondo a server/world.js).
+//
+// Un incontro in corso è di chi ha la missione e l'ha cominciato; i compagni di gruppo vicini lo vedono e, se hanno la stessa missione, vale anche per loro. Gli altri vedono solo i mostri.
+//   this.incontri  chiave → I = { id, D, p, chiave, mobs: Set, fatto (quanto della missione era già fatto), da, … quello che serve al suo tipo }
+//   TIPI[tipo] = { sola (parte da sola, passandoci), apre, tocca, giro, morte, posto }
+// Messaggi: { t: 'incontro', id, di, k, … }. Dal client: { t: 'incontro', id, a: 'tocca' | 'vedo', i }.
+// I mostri che non guardano nessuno (chi soffia sul fuoco, chi tira i fili) li muove `guidaIncontro`, chiamato da updateMob.
+import { INCONTRI, postoIncontro, doveSiTocca, postoFila, lungaStrada, puntoStrada } from '../shared/incontri.js';
+import { MISSIONI, CATENA } from '../shared/missioni.js';
+import { MAPPE, occupatoMappa } from '../shared/mappe.js';
+
+const NOW = () => Date.now();
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const r1 = (v) => Math.round(v * 10) / 10;
+const VICINO = 72;           // i compagni entro questa distanza ne fanno parte
+const PORTATA = 4.6;         // da quanto lontano si tocca una cosa
+const LONTANI_MS = 6000;     // nessuno nei paraggi per così tanto: finisce lì
+const caso = (n) => Math.floor(Math.random() * n);
+
+const TIPI = {
+  // ------------------------------------------------------------ il fuoco da tenere acceso
+  veglia: {
+    apre(w, I, t) { Object.assign(I, { onda: I.fatto, vita: 100, pausa: t + 1500, respira: t + 500 }); w.dicono(I, { k: 'acceso', v: 100, o: I.onda }); },
+    giro(w, I, t) {
+      const D = I.D, q = postoIncontro(D);
+      if (t >= I.respira) {
+        I.respira = t + 500;
+        const sopra = w.vivi(I).filter((m) => m.inc.fa === 'soffia' && !m.aggro.size && dist(m, q) <= D.soffioM);
+        const prima = I.vita;
+        I.vita -= sopra.length * D.soffia * 0.5;
+        if (!w.conChi(I).some((p) => !p.dead && dist(p, q) <= D.raggio + 5)) I.vita -= 5;          // si va via: il fuoco lo sa
+        if (I.vita <= 0) return w.chiudiIncontro(I, false, 'Il fuoco si è spento. Ravvivalo: quelli che sono già passati non tornano.');
+        if (I.vita !== prima || t >= (I.dettoAt || 0)) { I.dettoAt = t + 1500; w.dicono(I, { k: 'fuoco', v: Math.round(I.vita), o: I.onda, su: sopra.map((m) => m.id) }); }
+      }
+      if (I.arriva && !w.vivi(I).length) {
+        I.arriva = false; I.onda++; I.pausa = t + D.respiro; I.vita = Math.min(100, I.vita + 15);
+        w.avanzaIncontro(I, I.onda);
+        w.dicono(I, { k: 'fuoco', v: Math.round(I.vita), o: I.onda, passata: 1 });
+        if (I.onda >= D.ondate.length) return w.chiudiIncontro(I, true, '');
+      }
+      if (!I.arriva && t >= I.pausa) { I.arriva = true; w.nascono(I, D.ondate[I.onda], q, D.da); }
+    },
+    morte(w, I) { I.vita = Math.min(100, I.vita + I.D.ridà); },
+  },
+
+  // ------------------------------------------------------------ sette statue, e una si volta
+  fila: {
+    vedo(w, I) { if (I.vero === undefined) I.vero = caso(I.D.quanti); w.dicono(I, { k: 'fila', vero: I.vero, su: I.sveglie || [] }); },
+    tocca(w, I, p, i) {
+      if (!(i >= 0 && i < I.D.quanti) || I.trovato || w.vivi(I).length || I.vero === undefined || dist(p, postoFila(I.D, i)) > PORTATA) return;
+      if (i === I.vero) { I.trovato = NOW() + 5600; return w.dicono(I, { k: 'trovato', i }); }
+      I.sveglie = [i - 1, i, i + 1].filter((j) => j >= 0 && j < I.D.quanti && j !== I.vero);
+      for (const j of I.sveglie) { const q = postoFila(I.D, j); w.nasce(I, I.D.sveglia, q.x, q.z, '', p); }
+      w.dicono(I, { k: 'sbagliato', i, su: I.sveglie });
+    },
+    giro(w, I, t) {
+      if (I.trovato && t >= I.trovato) return w.chiudiIncontro(I, true, '');
+      if (I.sveglie && !w.vivi(I).length) {          // caduti quelli: gli altri si sono scambiati di posto mentre non si guardava
+        I.sveglie = null;
+        I.vero = (I.vero + 1 + caso(I.D.quanti - 1)) % I.D.quanti;
+        w.dicono(I, { k: 'fila', vero: I.vero, su: [], nuova: 1 });
+      }
+    },
+  },
+
+  // ------------------------------------------------------------ il soldato che torna al suo posto
+  cammino: {
+    apre(w, I, t) { Object.assign(I, { s: 0, v: 0, lungo: lungaStrada(I.D.strada), sosta: 0, detto: 0, visto: t }); w.dicono(I, { k: 'parte', s: 0, v: 0 }); },
+    posto: (I) => { const q = puntoStrada(I.D.strada, I.s || 0); return postoIncontro(I.D, q.x, q.z); },
+    giro(w, I, t, dt) {
+      const D = I.D, qui = TIPI.cammino.posto(I), vicino = w.conChi(I).some((p) => !p.dead && dist(p, qui) <= D.vicino);
+      if (vicino) I.visto = t;
+      if (I.arrivato) return t >= I.arrivato ? w.chiudiIncontro(I, true, '') : undefined;
+      if (t - I.visto > D.aspetta) return w.chiudiIncontro(I, false, 'Il soldato ha perso la strada, ed è tornato alla fila.');
+      const via = puntoStrada(D.strada, I.s).r, avanti = Math.max(...w.conChi(I).filter((p) => !p.dead && dist(p, qui) <= D.vicino).map((p) => (p.x - qui.x) * Math.sin(via) + (p.z - qui.z) * Math.cos(via)), -99);
+      const v = !vicino || w.vivi(I).length ? 0 : avanti > 2.5 ? D.corre : D.passo;
+      if (v === D.corre && !I.offeso && I.s > 8 && I.s < I.lungo - 12) { I.offeso = true; w.dicono(I, { k: 'dice', m: D.davanti }); }
+      I.s = Math.min(I.lungo, I.s + v * dt);
+      if (v !== I.v || t >= (I.dettoAt || 0)) { I.v = v; I.dettoAt = t + 1000; w.dicono(I, { k: 'passo', s: r1(I.s), v }); }
+      if (t >= (I.indicaAt || 0)) { I.indicaAt = t + 3000; w.indicano(I); }
+      const S = D.soste[I.sosta], B = D.dice[I.detto];
+      if (B && I.s >= B[0]) { I.detto++; w.dicono(I, { k: 'dice', m: B[1] }); }
+      if (S && I.s >= S.a) { I.sosta++; w.nascono(I, S.mob, qui, [9, 12]); }
+      if (I.s >= I.lungo) { I.arrivato = t + 5200; w.dicono(I, { k: 'arrivato', s: r1(I.s), v: 0, m: D.fine }); }
+    },
+  },
+
+  // ------------------------------------------------------------ cinque bracieri, tutti accesi insieme
+  corsa: {
+    sola: true,
+    vicino: (w, p, D) => D.punti.some(([x, z]) => dist(p, postoIncontro(D, x, z)) <= D.tocco),
+    apre(w, I) { I.fino = I.D.punti.map(() => 0); I.guardie = new Set(); },
+    giro(w, I, t) {
+      const D = I.D;
+      I.fino.forEach((f, i) => { if (f && t >= f) { I.fino[i] = 0; w.dicono(I, { k: 'spegne', i }); } });
+      for (const p of w.conChi(I)) if (!p.dead) D.punti.forEach(([x, z], i) => {
+        const q = postoIncontro(D, x, z);
+        if (I.fino[i] || dist(p, q) > D.tocco) return;
+        I.fino[i] = t + D.dura;
+        w.dicono(I, { k: 'accende', i, ms: D.dura, n: I.fino.filter(Boolean).length, chi: p.id });
+        if (!I.guardie.has(i)) { I.guardie.add(i); w.nascono(I, [D.guardie], q, [6, 8], p); }
+      });
+      const accesi = I.fino.filter(Boolean).length;
+      if (accesi === D.punti.length) {
+        const giu = new Set();
+        for (const p of w.conChi(I)) for (const m of w.inLotta(p, p.x, p.z, 60, 60)) if (!m.d.boss && !m.d.stone) giu.add(m);
+        for (const m of giu) { w.stun(m, D.ginocchio / 1000); for (const p of w.conChi(I)) m.debuffs.push({ id: 'ginocchio', src: p.id, vuln: D.piega, until: t + D.ginocchio }); }
+        w.dicono(I, { k: 'strada', su: [...giu].map((m) => m.id), ms: D.ginocchio });
+        return w.chiudiIncontro(I, true, '');
+      }
+      if (!accesi) w.chiudiIncontro(I, false, 'La strada è tornata buia. Il primo si spegne in fretta: gli altri vanno presi di corsa.');
+    },
+  },
+
+  // ------------------------------------------------------------ le orme all'indietro
+  orme: {
+    sola: true,
+    vicino: (w, p, D) => dist(p, postoIncontro(D)) <= D.arriva,
+    apre(w, I) { I.k = 1; w.dicono(I, { k: 'orma', n: 1, m: '' }); },
+    posto: (I) => postoIncontro(I.D, ...I.D.strada[Math.min(I.k, I.D.strada.length - 1)]),
+    giro(w, I) {
+      const D = I.D;
+      if (I.preda) return I.preda.hp <= 0 ? w.chiudiIncontro(I, true, '') : undefined;
+      const p = w.conChi(I).find((q) => !q.dead && dist(q, postoIncontro(D, ...D.strada[I.k])) <= D.arriva);
+      if (!p) return;
+      I.k++;
+      if (I.k < D.strada.length) { w.indicano(I); return w.dicono(I, { k: 'orma', n: I.k, m: D.sussurri[I.k - 1] || '' }); }
+      // in fondo non c'è nessuno: è dietro
+      const x = p.x - Math.sin(p.r) * D.dietro, z = p.z - Math.cos(p.r) * D.dietro;
+      I.preda = w.nasce(I, D.preda, x, z, '', p);
+      I.preda.r = p.r; I.preda.stunUntil = NOW() + 1100;
+      w.dicono(I, { k: 'dietro', d: I.preda.id, x: r1(x), z: r1(z) });
+    },
+  },
+
+  // ------------------------------------------------------------ uno contro uno
+  duello: {
+    apre(w, I, t) {
+      const D = I.D, q = postoIncontro(D, ...D.dove), m = I.m = w.nasce(I, D.chi, q.x, q.z, '', I.p);
+      m.r = Math.atan2(I.p.x - q.x, I.p.z - q.z); m.duello = I.p.id; m.stunUntil = I.inchino = t + D.inchino;
+      w.dicono(I, { k: 'inchino', d: m.id, ms: D.inchino });
+    },
+    giro(w, I, t) {
+      const D = I.D, m = I.m, p = I.p;
+      if (m.hp <= 0) return w.chiudiIncontro(I, true, '');
+      if (I.inchino && (m.hp < m.maxHp || t >= I.inchino)) {
+        const offeso = t < I.inchino;
+        I.inchino = 0; m.stunUntil = 0; m.aggro.set(p.id, 1); m.target = p.id;
+        if (offeso) { m.atk = Math.round(m.atk * D.offesa); w.dicono(I, { k: 'offeso', d: m.id, m: 'Lo hai colpito mentre si inchinava. Non te la farà passare.' }); }
+        else { w.addBuff(p, 'onore_duello'); w.dicono(I, { k: 'comincia', d: m.id, m: 'Hai aspettato. Se ne ricorda, e combatte pulito.' }); }
+      }
+      if (dist(p, postoIncontro(D)) > D.campo) w.chiudiIncontro(I, false, 'Il Secondo rinfodera la spada e torna a guardare il trono.');
+    },
+  },
+
+  // ------------------------------------------------------------ la fiamma da portare
+  fiamma: {
+    apre(w, I) { Object.assign(I, { vita: 100, sosta: 0 }); I.p.fiamma = I; if (I.p.mounted) w.onMount(I.p); w.dicono(I, { k: 'fiamma', v: 100, chi: I.p.id, presa: 1 }); },
+    posto: (I) => I.p,
+    giro(w, I) {
+      const D = I.D, p = I.p, z0 = MAPPE[D.mappa].cz, S = D.soste[I.sosta];
+      if (I.vita <= 0) return w.chiudiIncontro(I, false, 'La fiamma si è spenta. A riva ce n\'è sempre un\'altra.');
+      if (S && p.z - z0 >= S.z) { I.sosta++; w.nascono(I, S.mob, p, [10, 13]); }
+      if (dist(p, postoIncontro(D, ...D.fine)) <= D.arriva) { w.dicono(I, { k: 'albero', chi: p.id }); w.chiudiIncontro(I, true, ''); }
+    },
+    morte(w, I) { I.vita = Math.min(100, I.vita + I.D.ridà); w.dicono(I, { k: 'fiamma', v: Math.round(I.vita), chi: I.p.id }); },
+  },
+
+  // ------------------------------------------------------------ un filo per dito
+  fili: {
+    apre(w, I, t) { Object.assign(I, { g: I.fatto, persi: 0, pausa: t + 1600, dita: Array.from({ length: I.D.dita }, () => 0) }); w.dicono(I, { k: 'mano', g: I.g, persi: 0 }); },
+    giro(w, I, t) {
+      const D = I.D, q = postoIncontro(D), tirano = w.vivi(I).filter((m) => m.inc.fa === 'tira');
+      if (I.scade) {
+        if (tirano.length && t < I.scade) return;
+        if (tirano.length) {          // il tempo è finito: quei diti cedono, e chi tirava se ne va col filo
+          I.persi += tirano.length;
+          w.dicono(I, { k: 'cede', su: tirano.map((m) => m.inc.dito), persi: I.persi });
+          for (const m of tirano) w.remove(m);
+          if (I.persi >= D.cede) return w.chiudiIncontro(I, false, 'La mano si è aperta. Le dita si richiudono piano: riprova quando sono di nuovo strette.');
+        }
+        I.scade = 0; I.g++; I.pausa = t + D.respiro;
+        w.avanzaIncontro(I, I.g);
+        if (I.g >= D.giri.length) return w.chiudiIncontro(I, true, '');
+      }
+      if (t < I.pausa) return;
+      const G = D.giri[I.g], primo = Math.random() * Math.PI * 2, fili = [];
+      const libere = I.dita.map((_, i) => i).sort(() => Math.random() - 0.5);
+      for (let i = 0; i < G.tira; i++) {
+        const a = primo + i / G.tira * Math.PI * 2, m = w.nasce(I, D.tira, q.x + Math.sin(a) * D.da, q.z + Math.cos(a) * D.da, 'tira');
+        m.inc.dito = libere[i]; m.r = a;
+        fili.push([m.id, libere[i]]);
+      }
+      I.scade = t + D.tempo;
+      w.dicono(I, { k: 'fili', su: fili, ms: D.tempo, g: I.g, persi: I.persi });
+      w.nascono(I, G.mob, q, [7, 11]);
+    },
+    morte(w, I, m) { if (m.inc.fa === 'tira') w.dicono(I, { k: 'spezza', d: m.id, dito: m.inc.dito }); },
+  },
+};
+
+const metodi = {
+  // La missione di quell'incontro, se è aperta e non ancora fatta: { a, i (quale obiettivo), n, fatto }.
+  incontroAperto(p, id) {
+    const D = INCONTRI[id], s = p.ch.mis, a = D && s && s.att && s.att[D.mis];
+    if (!a) return null;
+    const ob = MISSIONI[D.mis].ob, i = ob.findIndex((o) => o.tipo === 'incontro' && o.chi === id), n = i < 0 ? 0 : ob[i].n || 1;
+    return i >= 0 && a.p[i] < n ? { a, i, n, fatto: a.p[i] } : null;
+  },
+  incontroDi(p, id) { for (const I of this.incontri.values()) if (I.id === id && (I.p === p || (p.party && p.party === I.p.party && dist(p, this.postoDi(I)) <= VICINO))) return I; return null; },
+  // I suoi dati come valgono adesso: il Secondo si sposta quando sulla terrazza c'è il boss del mondo.
+  datiIncontro(id) { const D = INCONTRI[id], A = D.altrove; return A && this.altrove && this.altrove[A.se] ? { ...D, ...A, spostato: 1 } : D; },
+  postoDi(I) { const T = TIPI[I.D.tipo]; return T.posto && (I.D.tipo !== 'orme' || I.k) ? T.posto(I) : postoIncontro(I.D); },
+  // Chi ne fa parte adesso: chi l'ha cominciato e i compagni di gruppo vicini.
+  conChi(I) {
+    const g = I.p.party ? this.parties.get(I.p.party) : null, q = this.postoDi(I);
+    return (g ? g.members.map((id) => this.ents.get(id)) : [I.p]).filter((p) => p && p.online && (p === I.p || dist(p, q) <= VICINO));
+  },
+  dicono(I, m) { for (const p of this.conChi(I)) this.send(p, { t: 'incontro', id: I.id, di: I.p.id, ...m }); },
+  // La freccia della missione punta dove si è adesso: il soldato che cammina, la prossima orma, l'albero.
+  indicano(I) { for (const p of this.conChi(I)) if (this.incontroAperto(p, I.id)) this.mandaMissioni(p); },
+  vivi: (I) => { const l = []; for (const m of I.mobs) if (m.hp > 0) l.push(m); else I.mobs.delete(m); return l; },
+
+  apriIncontro(p, id) {
+    const ap = this.incontroAperto(p, id), D = this.datiIncontro(id);
+    if (!ap) return null;
+    const I = { id, D, p, chiave: `${id}|${p.id}`, mobs: new Set(), fatto: ap.fatto, da: NOW(), giroAt: NOW(), soliAt: 0 };
+    this.incontri.set(I.chiave, I);
+    if (TIPI[D.tipo].apre) TIPI[D.tipo].apre(this, I, I.da);
+    if (['orme', 'fiamma'].includes(D.tipo)) this.indicano(I);
+    return I;
+  },
+  // Fa nascere `quali` ([tipo, quanti, che cosa fanno]) attorno a un punto, a `da` metri. Senza un compito vanno addosso a chi gioca.
+  nascono(I, quali, q, da, su = null) {
+    const m0 = MAPPE[I.D.mappa], primo = Math.random() * Math.PI * 2, quanti = quali.reduce((n, g) => n + g[1], 0);
+    let k = 0;
+    for (const [tipo, n, fa] of quali) for (let i = 0; i < n; i++, k++) {
+      let x = q.x, z = q.z;
+      for (let prova = 0; prova < 8; prova++) {
+        const a = primo + (k + (prova ? Math.random() * quanti : 0)) / quanti * Math.PI * 2, d = da[0] + Math.random() * (da[1] - da[0]);
+        x = q.x + Math.sin(a) * d; z = q.z + Math.cos(a) * d;
+        if (Math.hypot(x - m0.cx, z - m0.cz) < m0.raggio - 6 && !occupatoMappa(I.D.mappa, x - m0.cx, z - m0.cz, 0.8)) break;
+      }
+      this.nasce(I, tipo, x, z, fa || '', su);
+    }
+  },
+  nasce(I, tipo, x, z, fa = '', su = null) {
+    const m = this.spawnMob(tipo, x, z, null, true), [vita, atk] = I.D.duri || [1, 1], quanti = this.conChi(I).length;
+    m.inc = { I, fa };
+    // più duri di quelli della zona, e ancora di più se si è in tanti
+    m.maxHp = m.hp = Math.round(m.maxHp * (m.d.mecc ? 1 : vita) * (fa === 'tira' ? I.D.tiraVita || 1 : 1) * (1 + 0.55 * (quanti - 1)));
+    if (!m.d.mecc) m.atk = Math.round(m.atk * atk);
+    if (!fa) { const p = su || this.conChi(I).filter((q) => !q.dead).sort((a, b) => dist(a, m) - dist(b, m))[0] || I.p; m.aggro.set(p.id, 1); m.target = p.id; }
+    I.mobs.add(m);
+    return m;
+  },
+  avanzaIncontro(I, quanto) {
+    for (const p of this.conChi(I)) {
+      const ap = this.incontroAperto(p, I.id);
+      if (ap && quanto > ap.fatto) { this.segnaObiettivo(p, I.D.mis, ap.i, Math.min(quanto, ap.n)); this.mandaMissioni(p); p.misDirty = false; }
+    }
+  },
+  chiudiIncontro(I, bene, perche) {
+    if (!this.incontri.delete(I.chiave)) return;
+    if (I.p.fiamma === I) I.p.fiamma = null;
+    this.dicono(I, { k: 'fine', ok: bene ? 1 : 0, m: perche || '' });
+    if (bene) this.avanzaIncontro(I, 1e9);
+    else { for (const m of this.vivi(I)) this.remove(m); if (['cammino', 'orme', 'fiamma'].includes(I.D.tipo)) this.indicano(I); }
+  },
+
+  // Il tasto {interagisci} accanto a una cosa di un incontro (client: godot/script/incontri.gd).
+  onIncontro(p, msg) {
+    const id = String(msg.id || ''), D = Object.hasOwn(INCONTRI, id) ? this.datiIncontro(id) : null;
+    if (!D || p.dead || p.inst || !this.incontroAperto(p, id)) return;
+    const T = TIPI[D.tipo], I = this.incontroDi(p, id);
+    if (msg.a === 'vedo') { if (T.vedo && dist(p, postoIncontro(D)) <= VICINO) { const J = I || this.apriIncontro(p, id); if (J) T.vedo(this, J); } return; }
+    if (msg.a !== 'tocca') return;
+    if (T.tocca) { if (I) T.tocca(this, I, p, msg.i | 0); return; }
+    if (I || T.sola || dist(p, doveSiTocca(D)) > (D.portata || PORTATA)) return;
+    this.apriIncontro(p, id);
+  },
+
+  tickIncontri(t) {
+    if (t < (this._incAt || 0)) return;
+    this._incAt = t + 100;
+    if (t >= (this._altroveAt || 0)) {          // una volta al secondo: c'è un boss del mondo dove dovrebbe esserci un incontro?
+      this._altroveAt = t + 1000;
+      const prima = JSON.stringify(this.altrove || {}), ora = {};
+      for (const id in INCONTRI) { const A = INCONTRI[id].altrove; if (A) for (const e of this.ents.values()) if (e.type === A.se && e.hp > 0) ora[A.se] = 1; }
+      this.altrove = ora;
+      if (JSON.stringify(ora) !== prima) for (const p of this.players) for (const id in INCONTRI) if (INCONTRI[id].altrove && this.incontroAperto(p, id)) this.mandaMissioni(p);
+    }
+    for (const p of this.players) {          // quelli che partono da soli, passandoci
+      if (p.dead || p.inst || !p.ch.mis || !p.ch.mis.att) continue;
+      for (const mis in p.ch.mis.att) {
+        const id = DI_MISSIONE[mis], T = id && TIPI[INCONTRI[id].tipo];
+        if (T && T.sola && this.incontroAperto(p, id) && !this.incontroDi(p, id) && T.vicino(this, p, INCONTRI[id])) this.apriIncontro(p, id);
+      }
+    }
+    for (const I of [...this.incontri.values()]) {
+      const dt = Math.min(0.5, (t - I.giroAt) / 1000), tutti = this.conChi(I), q = this.postoDi(I);
+      I.giroAt = t;
+      const solo = ['duello', 'fiamma'].includes(I.D.tipo), c_e = (p) => p.online && !p.dead && !p.inst;
+      if (!this.incontroAperto(I.p, I.id) && !I.trovato && !I.arrivato) { this.chiudiIncontro(I, false, ''); continue; }          // missione lasciata, o già fatta
+      if (solo ? !c_e(I.p) : !tutti.some(c_e)) { this.chiudiIncontro(I, false, I.D.tipo === 'fiamma' ? 'La fiamma si è spenta con te.' : ''); continue; }
+      if (tutti.some((p) => c_e(p) && dist(p, q) <= VICINO)) I.soliAt = 0; else if (!I.soliAt) I.soliAt = t; else if (t - I.soliAt > LONTANI_MS && I.D.tipo !== 'cammino') { this.chiudiIncontro(I, false, ''); continue; }
+      TIPI[I.D.tipo].giro(this, I, t, dt);
+    }
+  },
+  // Da updateMob: true = questo mostro lo muove l'incontro. Chi soffia va dritto al fuoco finché qualcuno non lo colpisce; chi tira un filo non fa altro.
+  guidaIncontro(m, dt, t) {
+    const { I, fa } = m.inc;
+    if (!fa || !this.incontri.has(I.chiave)) return false;
+    if (fa === 'tira') { m.lastActive = t; return true; }
+    if (m.aggro.size) return false;
+    const q = postoIncontro(I.D);
+    this.moveToward(m, q.x, q.z, m.d.speed * 0.85 * (m.slowUntil > t ? 0.5 : 1) * dt, I.D.soffioM - 0.8);
+    m.lastActive = t;
+    return true;
+  },
+  // Da mobDie.
+  incontroMorte(m) { const c = m.inc; if (!c || !this.incontri.has(c.I.chiave)) return; const T = TIPI[c.I.D.tipo]; if (T.morte) T.morte(this, c.I, m); },
+  // Da hit: chi porta la fiamma ha preso un colpo.
+  fiammaColpita(p) { const I = p.fiamma, t = NOW(); if (t < (I.colpoAt || 0)) return; I.colpoAt = t + I.D.ogni; I.vita -= I.D.colpo; this.dicono(I, { k: 'fiamma', v: Math.max(0, Math.round(I.vita)), chi: p.id, giu: 1 }); },
+  incontriEsce(p) { for (const I of [...this.incontri.values()]) if (I.p === p) this.chiudiIncontro(I, false, ''); },
+
+  // /incontro id · /incontro vinci      (Game Master) la missione aperta, davanti al posto
+  comandoIncontro(p, a) {
+    const id = String(a[0] || ''), D = Object.hasOwn(INCONTRI, id) ? this.datiIncontro(id) : null;
+    if (id === 'vinci') { for (const I of [...this.incontri.values()]) if (this.conChi(I).includes(p)) { const resta = this.vivi(I); this.chiudiIncontro(I, true, ''); for (const m of resta) this.remove(m); } return; }
+    if (!D) return this.sys(p, `Uso: /incontro ${Object.keys(INCONTRI).join(' | ')} | vinci`);
+    this.incontriEsce(p);
+    const liv = CATENA.find((m) => m.id === D.mis).liv;
+    if (p.lvl < liv) this.command(p, `/level ${liv}`);
+    this.command(p, `/missione ${D.mis}`);
+    const q = postoIncontro(D, ...(D.tipo === 'corsa' || D.tipo === 'orme' ? [D.x, D.z - (D.tipo === 'corsa' ? 54 : 12)] : [D.x, D.z - 7]));
+    this.command(p, `/tp ${Math.round(q.x)} ${Math.round(q.z)}`);
+  },
+};
+const DI_MISSIONE = Object.fromEntries(Object.entries(INCONTRI).map(([id, D]) => [D.mis, id]));
+
+export function installaIncontri(World) { Object.assign(World.prototype, metodi); }

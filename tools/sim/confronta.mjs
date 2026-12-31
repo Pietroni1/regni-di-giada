@@ -5,7 +5,7 @@
 //   node tools/sim/confronta.mjs armi [--vie messe]          ogni arma leggendaria contro la stessa arma che tace (shared/anime.js): da 0 a +15%
 //   node tools/sim/confronta.mjs segreti [--vie messe]       ogni Segreto da solo contro nessuno (shared/segreti.js): danni, e per i branchi anche quanto si subisce e quanta vita resta
 //   node tools/sim/confronta.mjs "prima=--radice ../vecchia" "adesso=" "a mano scarsa=--mano scarsa"      quello che si vuole: nome=argomenti di veloce.mjs
-//   e per tutti: [--vie a,b] [--ripeti 10] [--livello 45] [--forza 3: nemici che picchiano tre volte tanto, per quelli che servono a restare in piedi] [--solo difesa: solo i Segreti di quel genere]
+//   e per tutti: [--vie a,b] [--ripeti 10] [--livello 45] [--forza 3: nemici che picchiano tre volte tanto, per quelli che servono a restare in piedi] [--solo difesa: solo i Segreti di quel genere] [--gradino 50: solo quelli di quel livello]
 // † quante volte si cade. Quello che serve quando si è colpiti (ciliegio, osso, gelo) sui fantocci quasi non si misura: si guarda giocando.
 import { execFile } from 'node:child_process';
 import path from 'node:path';
@@ -14,12 +14,12 @@ import { VIE, CLASSES, ANIME, animePer, SEGRETI, GRADINI, segretiPer } from '../
 
 const VELOCE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'veloce.mjs'), a = process.argv.slice(2);
 const opz = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a.splice(i, 2)[1]; };
-const vie = opz('vie', Object.keys(VIE).join(',')).split(','), ripeti = opz('ripeti', '10'), livello = opz('livello', '45'), forza = opz('forza', '1'), solo = opz('solo', '');
+const vie = opz('vie', Object.keys(VIE).join(',')).split(','), ripeti = opz('ripeti', '10'), livello = opz('livello', '45'), forza = opz('forza', '1'), solo = opz('solo', ''), gradino = opz('gradino', '');
 const cls = (via) => Object.keys(CLASSES).find((c) => CLASSES[c].vie.includes(via));
 const MANI = [['buona', '--mano buona'], ['media', '--mano media'], ['scarsa', '--mano scarsa']];
 const giriDi = (via) => (!a.length || a[0] === 'mani' ? MANI
   : a[0] === 'armi' ? [['muta', '--anima muta'], ...animePer(via === 'arco' ? 'bow' : CLASSES[cls(via)].weapons[0], via).map((id) => [ANIME[id].nome, `--anima ${id}`])]
-    : a[0] === 'segreti' ? [['nessuno', ''], ...GRADINI.flatMap((g) => segretiPer(cls(via), via)[g]).filter((id) => !solo || solo.split(',').includes(SEGRETI[id].per)).map((id) => [id, `--segreti ${id}`])]
+    : a[0] === 'segreti' ? [['nessuno', ''], ...GRADINI.filter((g) => !gradino || gradino.split(',').includes(String(g))).flatMap((g) => segretiPer(cls(via), via)[g]).filter((id) => !solo || solo.split(',').includes(SEGRETI[id].per)).map((id) => [id, `--segreti ${id}`])]
     : a.map((q) => [q.slice(0, q.indexOf('=')), q.slice(q.indexOf('=') + 1)]));
 
 const lavori = vie.flatMap((via) => giriDi(via).map(([nome, arg]) => ({ via, nome, arg }))), fila = [...lavori];

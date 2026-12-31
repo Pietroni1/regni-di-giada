@@ -272,6 +272,8 @@ const gioco = {
   DUNGEON: D.DUNGEON, AFFIXES: D.AFFIXES, MOUNT_SKILLS: D.MOUNT_SKILLS,
   PIANTE: piante(),
   INCURSIONI: INC.INCURSIONI, INCURSIONE: { liv: INC.LIV_INCURSIONE, max: INC.MAX_INCURSIONE, sangue: INC.SANGUE.desc },          // gli scontri coi tre Esattori (shared/incursioni.js)
+  INCONTRI: D.INCONTRI,          // le missioni in cui succede qualcosa (shared/incontri.js)
+  RITROVATO: D.RITROVATO, ULTIMO: D.ULTIMO,          // l'ultimo livello e il drago che resta (shared/ultimo.js)
   FINALE: FIN.FINALE, CAMPANA: { raggio: FIN.CAMPANA.raggio },          // la risposta a Tegata, e la campana del villaggio (shared/finale.js)
   PROVE: D.PROVE, BOSS_MONDO: D.BOSS_MONDO, TITOLI: D.TITOLI, IMPRESE: D.IMPRESE,   // livello alto (shared/altolivello.js)
   HORSE: { minLevel: D.HORSE.minLevel, price: D.HORSE.price, maxLevel: D.HORSE.maxLevel, names: D.HORSE.names, trainPct: D.HORSE.trainPct,

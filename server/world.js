@@ -25,6 +25,8 @@ import { installaCielo } from './cielo.js';
 import { installaLuoghi } from './luoghi.js';
 import { installaMischia } from './mischia.js';
 import { installaServi } from './servi.js';
+import { installaUltimo } from './ultimo.js';
+import { installaIncontri } from './incontri.js';
 import { installaVie, grosso } from './vie.js';
 import { installaUnici } from './unici.js';
 import { installaIncursioni } from './incursioni.js';
@@ -170,7 +172,7 @@ function migrate(ch) {
 }
 
 // Gli ultimi passi del giro del mondo, dopo giocatori, mostri, Prove, mappe e nascite, nell'ordine di sempre (ognuno nel suo modulo): `tick` li chiama uno per uno, ognuno nel suo `try`.
-const PASSI_DEL_GIRO = ['tickBranchi', 'tickMissioni', 'tickPericoli', 'tickAltoLivello', 'tickCasata', 'tickMercato', 'tickMestieri', 'tickCielo', 'tickLuoghi', 'tickSociale'];
+const PASSI_DEL_GIRO = ['tickBranchi', 'tickMissioni', 'tickPericoli', 'tickAltoLivello', 'tickCasata', 'tickMercato', 'tickMestieri', 'tickCielo', 'tickLuoghi', 'tickSociale', 'tickUltimo', 'tickIncontri'];
 
 export class World {
   constructor(db, cfg, saveConfig) {
@@ -185,6 +187,7 @@ export class World {
     this.assenti = new Map();   // id del personaggio → { party, inst, until }: disconnessi che possono rientrare
     this.sospese = new Map();   // id del personaggio → { cds, supAt }: ricariche lasciate a metà uscendo dal mondo
     this.instances = new Map();
+    this.incontri = new Map();   // le missioni in cui succede qualcosa: server/incontri.js
     this.instSlots = [];
     this.nextInst = 1;
     this.nextParty = 1;
@@ -467,6 +470,7 @@ export class World {
       pvp: this.cfg.pvp ? 1 : 0, pvpMin: this.cfg.pvpMinLevel, ...(ch.passi !== undefined ? { pas: ch.passi } : {}), sp: this.specieDi(p),
     });
     this.broadcast({ t: 'sys', m: `${p.name} (${KINGDOMS[p.kingdom].short}) è entrat${oa(p)} nel mondo.` });
+    this.ultimoEntra(p);     // il limite del 65 (server/ultimo.js)
     this.missioniEntra(p);   // missioni (server/missioni.js): stato, incarichi del giorno, segni sui PNG
     this.altoLivelloEntra(p);   // boss del mondo, titoli, imprese (server/altolivello.js)
     this.cofaniEntra(p);        // i sigilli della settimana, e i cofani da aprire (server/cofani.js)
@@ -482,6 +486,7 @@ export class World {
   }
 
   removePlayer(p) {
+    this.incontriEsce(p);
     // chi si disconnette può rientrare entro RIENTRO_MS nel suo gruppo e nella Prova in corso (rientra, in addPlayer)
     const assente = { party: p.party || 0, inst: p.inst || 0, until: NOW() + RIENTRO_MS };
     this.leaveTrial(p, true, true);
@@ -775,11 +780,11 @@ export class World {
     const ch = p.ch, t = NOW();
     const chain = this.chainOf(p) && t - p.chainAt < 6000 ? p.chainIdx : 0;
     return {
-      t: 'me', lvl: p.lvl, exp: ch.exp, need: expToNext(p.lvl), hp: Math.round(p.hp), mhp: p.maxHp,
+      t: 'me', lvl: p.lvl, exp: p.lvl >= MAX_LEVEL ? expToNext(p.lvl) : ch.exp, need: expToNext(p.lvl), ferma: this.barraFerma(p) ? 1 : 0, hp: Math.round(p.hp), mhp: p.maxHp,
       res: Math.floor(p.res), rmax: p.rmax, rt: p.rtype, pts: p.pts, sl: p.slancio, co: p.correva ? 1 : 0, su: this.supPct(p), sums: Math.max(0, Math.round((p.supAt || 0) - NOW())), chain, ...this.serieMsg(p, t), shield: Math.round(p.shieldUntil > t ? p.shield : 0),
       atk: p.atk, matk: p.matk, def: p.def, crit: r1(p.crit), ev: r1(p.evade), aspd: p.aspd, spd: r2(p.speed), range: p.range,
       haste: r1(p.haste), gcd: this.gcdMs(p), dmgPct: r1(p.dmgPct),
-      sp: ch.statPts, kp: ch.skillPts, st: ch.stats, via: ch.via, sg: ch.sg || [], sk: this.livelli(p), tael: ch.tael, qb: ch.qb,
+      sp: ch.statPts, kp: ch.skillPts, st: ch.stats, via: ch.via, sg: ch.sg || [], rit: (ch.via && (ch.rit || {})[ch.via]) || '', sk: this.livelli(p), tael: ch.tael, qb: ch.qb,
       // l'aura di un compagno dura 2,5 s ma si rinnova senza avvisare il client: la si manda come le auree (senza scadenza)
       buffs: p.buffs.map(b => ({ b: b.id, ms: b.compagno ? 1e11 : b.until - t })), dead: p.dead ? 1 : 0,
       g: p.gear, cm: r2(p.critMult),
@@ -1097,6 +1102,7 @@ export class World {
       if (c.pozze) this.pozzeLancio(m, c);
       return;
     }
+    if (m.inc && this.guidaIncontro(m, dt, t)) return;              // ha altro da fare che guardare chi gioca (server/incontri.js)
     const spd = d.speed * (m.slowUntil > t ? 0.5 : 1);
     let tgt = m.target ? this.ents.get(m.target) : null;
     if (m.target && !this.validMobTarget(tgt)) { m.aggro.delete(m.target); m.target = null; tgt = null; }
@@ -1225,7 +1231,7 @@ export class World {
   // ------------------------------------------------------------ combattimento
   canAttack(a, b) {
     if (!b || b === a) return false;
-    if (b.kind === 'mob') return b.hp > 0;
+    if (b.kind === 'mob') return b.hp > 0 && (!b.duello || a.kind !== 'player' || a.id === b.duello);          // duello: uno contro uno (server/incontri.js)
     if (b.kind === 'player') {
       const arena = this.pvpArena(a, b);   // nell'arena: tutti contro tutti tranne il gruppo
       if (arena !== null) return arena;
@@ -1279,6 +1285,7 @@ export class World {
     this.applyDamage(tgt, m.dmg, src, opts.threat || 1, opts.servo);
     if (tgt.kind === 'player' && !tgt.dead) {
       this.viaColpito(tgt, src, m.dmg, m.ab || 0);
+      if (tgt.fiamma) this.fiammaColpita(tgt);
       this.provaLampo(tgt, 'preso', !!opts.grosso || m.dmg + (m.ab || 0) >= tgt.maxHp * 0.08);      // server/mano.js
       this.lampoCompagno(tgt);
       if (opts.grosso) this.barcolla(tgt, m.dmg <= 0);                                              // una zona a terra da cui ci si poteva togliere
@@ -1421,6 +1428,7 @@ export class World {
     this.unicoMorte(m, killer);
     this.animaMorte(m);
     this.segretiMorte(m);
+    this.incontroMorte(m);
     m.hp = 0; m.removeAt = NOW() + 2500; this.touch(m);
     this.fx(m, { k: 'die', d: m.id });
     const d = m.d;
@@ -1510,6 +1518,7 @@ export class World {
   onMount(p) {
     if (p.dead) return;
     if (p.mounted) { p.mounted = false; this.recalc(p); p.vis++; this.touch(p); return; }
+    if (p.fiamma) return this.err(p, 'La fiamma si porta a piedi');
     if (!p.ch.horse) return this.err(p, `Non hai un destriero: parla con lo Stalliere del villaggio (dal livello ${HORSE.minLevel})`);
     if (p.casting) this.cancelCast(p);
     p.mountUntil = NOW() + HORSE.mountMs;
@@ -1518,12 +1527,13 @@ export class World {
   }
 
   gainExp(p, amt) {
-    if (p.lvl >= MAX_LEVEL) return;
+    if (this.barraFerma(p)) return;
     const prima = p.lvl;
     p.ch.exp += amt;
-    this.send(p, { t: 'gain', exp: amt });
+    if (amt) this.send(p, { t: 'gain', exp: amt });
     let up = false;
     while (p.lvl < MAX_LEVEL && p.ch.exp >= expToNext(p.lvl)) {
+      if (p.lvl === MAX_LEVEL - 1 && !this.puoUltimo(p)) { p.ch.exp = expToNext(p.lvl); this.avvisaBarra(p); break; }          // l'ultimo livello lo dà la campana (server/ultimo.js)
       p.ch.exp -= expToNext(p.lvl);
       p.lvl++; p.ch.lvl = p.lvl;
       p.ch.statPts += 3; p.ch.skillPts += 1;
@@ -1534,7 +1544,7 @@ export class World {
       p.hp = p.maxHp;
       if (p.rtype === 'mana') p.res = p.rmax;
       this.touch(p);
-      this.fx(p, { k: 'lvl', s: p.id });
+      this.fx(p, { k: 'lvl', s: p.id, u: p.lvl === MAX_LEVEL ? 1 : undefined });          // u: l'ultimo (salita.gd)
       this.send(p, { t: 'notice', m: `Sei salito al livello ${p.lvl}!` });
       this.autoQuickbar(p, true);
       this.missioniLivello(p, prima);   // avviso con ciò che si sblocca, missioni del nuovo livello
@@ -1645,7 +1655,7 @@ export class World {
       case 'stat': return this.onStat(p, msg.s);
       case 'skup': return this.onSkillUp(p, msg.s);
       case 'via': return this.onVia(p, msg.v);
-      case 'segreto': return this.onSegreto(p, String(msg.id || ''));             // un Segreto della Via (server/segreti.js)
+      case 'segreto': return this.onSegreto(p, String(msg.id || ''), !!msg.rit);             // un Segreto della Via (server/segreti.js)
       case 'passi': if (p.ch.passi !== undefined && Number.isInteger(msg.n)) p.ch.passi |= msg.n & 1023; return;
       case 'qb': return this.onQuickbar(p, msg.i | 0, msg.v);
       case 'npc': return this.onNpc(p, msg.id);
@@ -1668,6 +1678,7 @@ export class World {
       case 'casata': return this.onCasata(p, msg);      // server/casata.js
       case 'merc': return this.onMercato(p, msg);       // server/mercato.js
       case 'mest': return this.onMestiere(p, msg);      // server/mestieri.js
+      case 'incontro': return this.onIncontro(p, msg);          // le missioni in cui succede qualcosa (server/incontri.js)
       case 'campana': return this.onCampana(p);         // la campana del villaggio (server/finale.js)
       case 'alto': return this.onAltoLivello(p, msg);   // titoli, negozio dell'onore, imprese (server/altolivello.js)
       case 'pinv': return this.onPartyInvite(p, msg.id ? this.ents.get(msg.id) : this.playerByName(msg.n));
@@ -2202,6 +2213,7 @@ export class World {
       case 'heal_self': this.heal(p, p.maxHp * skillVal(sk.heal, lvl)); break;
       case 'heal_target': {
         const cura = (p.matk * skillVal(sk.heal, lvl) + 40) * (1 + p.healPct / 100) * fin * peso * ((lampo && lampo.cura) || 1);
+        c.prima = target.hp;
         if (ris) {
           for (const q of this.players) if (this.alleato(p, q) && !q.dead && dist(q, target) <= 10) this.heal(q, cura);
           fxd.x = r1(target.x); fxd.z = r1(target.z);
@@ -2331,6 +2343,7 @@ export class World {
     p.maturoOra = 0;
     this.animaDopo(p, c);                 // quello che l'arma leggendaria fa di questa tecnica (server/anime.js)
     this.segretiDopo(p, c);               // e quello che ne fanno i Segreti (server/segreti.js)
+    this.dragoDopo(p, c);                 // e il drago di chi è in cima (server/ultimo.js)
     if (soffio && colpiti.size) { p.soffio = 0; fxd.so = colpiti.has(tid) ? tid : [...colpiti][0]; }
     p.selfDirty = true; this.touch(p);
     if (!gratis) this.send(p, { t: 'cd', s: sid, ms: (sk.cd || 0) * 1000, gcd: (gcd ?? (sk.offgcd ? 0 : this.gcdMs(p))) + c.rimbalzo });
@@ -3004,7 +3017,7 @@ export class World {
       }
       case 'level': {
         const L = clamp(parseInt(a[0], 10) || 1, 1, MAX_LEVEL), diff = L - p.lvl;
-        p.lvl = L; p.ch.lvl = L; p.ch.exp = 0;
+        p.lvl = L; p.ch.lvl = L; p.ch.exp = 0; delete p.ch.ferma;
         if (diff > 0) { p.ch.statPts += diff * 3; p.ch.skillPts += diff; }
         this.recalc(p); p.hp = p.maxHp; if (p.rtype === 'mana') p.res = p.rmax; this.touch(p);
         this.autoQuickbar(p, false);
@@ -3110,6 +3123,7 @@ export class World {
       case 'incursione': return this.comandoIncursione(p, a); // /incursione omote | nanashi | kotoba (da dentro: fase n, vita %, mossa nome)
       case 'appare': return this.comandoAppare(p, a);       // /appare omote | nanashi | kotoba | tutti
       case 'risposta': return this.comandoRisposta(p, a);   // /risposta no | si | annulla: che cosa si è detto a Tegata (server/finale.js)
+      case 'incontro': return this.comandoIncontro(p, a);             // /incontro fuoco: la missione aperta, davanti al posto
       case 'campana': return this.suonaCampana(p, p.kingdom);          // /campana: suona adesso quella del proprio villaggio, senza contare i giorni
       case 'annuncio': return this.broadcast({ t: 'notice', m: a.join(' ').slice(0, 120) });
     }
@@ -3540,6 +3554,8 @@ installaCielo(World);
 installaLuoghi(World);
 installaMischia(World);
 installaServi(World);
+installaUltimo(World);
+installaIncontri(World);
 installaVie(World);
 installaUnici(World);
 installaIncursioni(World);

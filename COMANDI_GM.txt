@@ -36,8 +36,11 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /anima borsa      due armi leggendarie nella borsa, per provare il travaso dal fabbro
 /segreto          i Segreti della Via della tua classe (dal livello 20: finestra Abilità, K)
 /segreto un_ago   te lo dà (cambia anche Via e livello, se serve); /segreto nessuno li toglie
-/segreto tutti duelli   uno per gradino: branchi, duelli, difesa, mossa
+/segreto tutti duelli   uno per gradino (20, 30, 40, 50): branchi, duelli, difesa
+/segreto ritrova un_ago   quello in più, dal livello 60: uno fra quelli lasciati indietro
 /ricarica         tutte le tecniche pronte subito, risorsa piena
+/incontro fuoco   le missioni in cui succede qualcosa (livelli 43-61): fuoco, fila, ritardatario,
+                  bracieri, orme, secondo, fiamma, fili; /incontro vinci lo chiude
 /sgombra          via tutti quelli chiamati con /spawn, fantocci compresi
 /incursione omote   si combatte subito contro un Esattore: omote, nanashi, kotoba (col gruppo che hai vicino)
                   da dentro: /incursione fase 3 · /incursione vita 5 · /incursione mossa artigli
@@ -62,7 +65,7 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 1. MAXARE IL PERSONAGGIO (uguale per tutte le classi)
 -----------------------------------------------------
 
-/level 99
+/level 65
 /tael 9999999
 /destriero 20
 /sigillo 30
@@ -82,6 +85,8 @@ Note:
 - /item id quantità potenziamento rarità
   potenziamento: da 0 a 15 (15 = massimo, con gli effetti leggendari)
   rarità: 0 Comune, 1 Pregiato, 2 Raro, 3 Epico, 4 Leggendario
+- 65 è il livello più alto. Giocando ci si arriva solo suonando la campana del
+  villaggio, alla fine della storia; /level 65 ci porta subito.
 - I punti statistica (3 a livello) si spendono dalla finestra Personaggio (C).
 - Le gemme si trascinano sul pezzo che ha un incavo libero:
   rubino = attacco, zaffiro = attacco magico (Negromante), ambra = critico,

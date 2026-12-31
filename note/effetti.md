@@ -238,6 +238,10 @@ questi due, e conviene rifarlo con ogni effetto nuovo.
   va in cielo; ricadono le scaglie. Tre secondi, e finché dura si può combattere: niente copre il personaggio né l'arma. In sella tutto parte un metro più su.
 - **Si guarda di spalle, e la porta si vede di tre quarti**: il verso lo prende dalla visuale nell'istante in cui parte (`_apri`), sennò una volta su quattro la porta era una riga. Il drago va **lento e largo**
   (raggio 1,55, un giro e mezzo in 1,75 s): dritto verso l'alto usciva dall'inquadratura prima che si capisse che cos'era.
+- **L'ultima volta** (livello 65, 31 dicembre): `Salita.parti(fx, chi, true)` è grande quasi il doppio e più lenta; dal vano esce un drago enorme che scende a spirale attorno a chi è salito, e quando è arrivato sopra la testa
+  lascia il posto a `DragoFedele` (`drago_fedele.gd`): piccolo, d'oro, gira in tondo più in alto dei segni della Via e non se ne va più. Con la Suprema sparisce, cala grande sul bersaglio (`scende`) e poi torna. La visuale si
+  allontana da sola per sette secondi (`gioco.stacco`: cerca dove c'è spazio, chi trascina se la riprende), e la medaglia col numero aspetta che il drago si sia posato.
+- `fase` a zero in `fx_drago` vuol dire «non ancora nato»: un drago che resta deve stare fra 0,06 ed `esce`. Il drago piccolo per un'ora non si è visto per questo.
 - Le forme: `python3 tools/effetti/carpa.py godot/modelli/carpa.glb [--foto CARTELLA]` scrive `carpa` (17 mila triangoli) e `porta` (9 mila: due colonne sui plinti, tre travi, le mensole, il tetto coi pesci in cima e
   la perla). La carpa nasce diritta lungo -Y e la piega lo shader lungo la stessa strada del drago (`fx_drago.gdshaderinc`, `punto(u)`): se cambia la strada in `Salita.punto` cambia anche lì. Nuota da sola:
   l'onda corre dalla testa alla coda, le pinne le vanno dietro. L'acqua (`fx_rivolo`) è mezzo tubo calcolato dallo shader sulla stessa strada, a righe che scorrono. Per dare la materia di luce a una forma

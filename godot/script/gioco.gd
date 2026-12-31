@@ -65,6 +65,8 @@ var tenebra: Tenebra                # l'aria del mondo: cielo, luce, nebbia e pa
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
 var raccolta: Raccolta             # i mestieri: i nodi nel mondo, la lucciola, lo stato (raccolta.gd)
+var _stacco := {}                  # la visuale che si allontana da sola per un momento (`stacco`)
+var incontri: Incontri             # le missioni in cui succede qualcosa (incontri.gd)
 var campana: CampanaBorgo          # la campana del villaggio, per chi ha finito la storia (campana.gd)
 var mercato: Mercato               # la finestra del Mercato delle Lanterne (mercato.gd)
 var casata: Casata                 # la propria casata, e gli stendardi dei tre villaggi (casata.gd)
@@ -277,6 +279,10 @@ func _fai_pannelli() -> void:
 	campana.gioco = self
 	add_child(campana)
 	campana.aggancia()
+	incontri = Incontri.new()   # incontri.gd
+	incontri.gioco = self
+	add_child(incontri)
+	incontri.aggancia()
 	contatore = Contatore.new()
 	contatore.gioco = self
 	hud.radice.add_child(contatore)
@@ -389,6 +395,9 @@ func nome_zona() -> String:
 func _su_me(m: Dictionary) -> void:
 	io = m
 	Segreti.aggiorna(io, classe)          # le tecniche come le usa chi gioca
+	if me != null and me.lvl != int(io.get("lvl", 1)):          # di sé il server manda lo stato, non l'aggiornamento degli altri
+		me.lvl = int(io.get("lvl", 1))
+		DragoFedele.cura(me)
 	io["_t"] = ora()
 	io["_su_t"] = io["_t"]
 	io["_se_t"] = io["_t"]
@@ -1074,9 +1083,12 @@ func _su_fx(m: Dictionary) -> void:
 							bersaglio = null)
 		"lvl":
 			if s != null:
-				fx.salita_livello(s)
+				var ultima := int(m.get("u", 0)) == 1
+				fx.salita_livello(s, ultima)
 				if s == me:
 					Suoni.momento("momento_livello")
+					if ultima:
+						stacco(7.4)
 		"stun":
 			if d != null:
 				d.afflizione("__stordito", float(m.get("ms", 1000)))
@@ -1096,6 +1108,8 @@ func _su_fx(m: Dictionary) -> void:
 					lotta.servi(s, (m.su as Array).size())
 		"anima":
 			Anime.succede(fx, m)          # il potere di un'arma leggendaria (anime.gd)
+		"drago":
+			DragoFedele.scende(fx, s, d.global_position if d != null else Vector3(float(m.x), Dati.altezza(float(m.x), float(m.z)), float(m.z)), float(m.ms))
 		"segreto":
 			Segreti.succede(fx, m)        # quello che un Segreto della Via ha di suo da mostrare (segreti.gd)
 		"scoppio":
@@ -1941,6 +1955,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_azione(Tasti.azione_evento(ev))      # tasto centrale e tasti laterali
 	elif ev is InputEventMouseMotion and _trascina:
 		yaw -= ev.relative.x * 0.006 * Impostazioni.sensibilita
+		_stacco.clear()
 		pitch = clampf(pitch + ev.relative.y * 0.005 * Impostazioni.sensibilita, 0.08, 1.35)
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
 		if hud.chat_attiva():
@@ -2062,6 +2077,8 @@ func _raccogli() -> void:
 		elif d < md:
 			md = d
 			vicino = e
+	if presi == 0 and incontri != null and incontri.tocca():          # una cosa di una missione (incontri.gd)
+		return
 	if presi == 0 and campana != null and campana.tira():          # la corda della campana, nel villaggio
 		return
 	if presi == 0 and raccolta != null and (vicino == null or md > 5.0) and raccolta.prendi():          # un nodo dei mestieri a portata, o lì vicino
@@ -2342,6 +2359,48 @@ func _quanto_colosso() -> float:
 	return clampf((alto - 3.2) * 0.6, 0.0, 2.2) if Vector2(bersaglio.x - me.x, bersaglio.z - me.z).length() < 24.0 else 0.0
 
 
+## Uno stacco: per un momento che non torna più (l'ultimo livello) la visuale si allontana da sola, si abbassa e guarda in su, girandosi dove c'è posto. Chi la trascina se la riprende.
+func stacco(dura: float, lontano := 12.0, basso := 0.07) -> void:
+	if me == null or _dentro:
+		return
+	var centro := me.global_position + Vector3(0, 1.7, 0)
+	var mio := [yaw, pitch, distanza]
+	pitch = basso
+	distanza = lontano
+	# in un villaggio meglio stare dalla parte della piazza: dall'altra ci sono le mura
+	var piazza := Vector2.ZERO
+	for kid in Dati.KINGDOMS:
+		var v: Dictionary = Dati.KINGDOMS[kid].village
+		var q := Vector2(float(v.x) - me.x, float(v.z) - me.z)
+		if q.length() < 60.0:
+			piazza = q.normalized()
+	var meglio := yaw
+	var voto := -INF
+	for i in range(24):
+		yaw = float(mio[0]) + TAU * i / 24.0
+		var quanto := _distanza_libera(centro) + 4.0 * Vector2(sin(yaw), cos(yaw)).dot(piazza) - absf(angle_difference(float(mio[0]), yaw))
+		if quanto > voto:
+			voto = quanto
+			meglio = yaw
+	yaw = mio[0]
+	pitch = mio[1]
+	distanza = mio[2]
+	_stacco = {"t": 0.0, "dura": dura, "da": yaw, "a": meglio, "lontano": lontano, "basso": basso}
+
+
+func _quanto_stacco(dt: float) -> float:
+	if _stacco.is_empty():
+		return 0.0
+	_stacco.t += dt
+	var t: float = _stacco.t
+	var dura: float = _stacco.dura
+	yaw = lerp_angle(float(_stacco.da), float(_stacco.a), smoothstep(0.0, 1.3, t))
+	if t >= dura:
+		_stacco = {}
+		return 0.0
+	return smoothstep(0.0, 1.0, t) * (1.0 - smoothstep(dura - 1.4, dura, t))
+
+
 func _visuale(_dt: float) -> void:
 	_corre(_dt)
 	# mentre compare un Esattore la visuale si abbassa e guarda lui, un poco sopra la testa di chi gioca (apparizioni.gd)
@@ -2350,6 +2409,10 @@ func _visuale(_dt: float) -> void:
 	var distanza_mia := distanza
 	pitch = lerpf(pitch, 0.09, scena)
 	distanza = lerpf(distanza, 17.0, scena)
+	var st := _quanto_stacco(_dt)
+	if st > 0.0:
+		pitch = lerpf(pitch, float(_stacco.basso), st)
+		distanza = lerpf(distanza, float(_stacco.lontano), st)
 	if incursione != null:                    # contro un Esattore: più indietro, e lo sguardo più in alto
 		distanza += incursione.arretra
 	_colosso = lerpf(_colosso, _quanto_colosso(), 1.0 - exp(-_dt * 1.6))      # e contro un boss, secondo quanto è alto
@@ -2381,6 +2444,7 @@ func _visuale(_dt: float) -> void:
 	distanza = distanza_mia
 	cam.position = p
 	var mira := centro + (Vector3(0, incursione.alza, 0) if incursione != null else Vector3(0, _colosso * 0.28, 0))
+	mira.y += 1.5 * st
 	mira.y += me.sollevato() * 0.45           # chi sale addosso a un boss si segue con lo sguardo
 	cam.look_at(mira if scena <= 0.0 else mira.lerp(apparizioni.punto, scena))
 	if occhio_libero.size() == 2:          # prove e foto (copione `occhio`): la visuale sta dove le si dice

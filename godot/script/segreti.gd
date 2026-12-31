@@ -42,18 +42,42 @@ static func del_gradino(g: int, classe: String, via) -> Array:
 	return l
 
 
+## Quelli che valgono: uno per gradino, e in fondo quello ritrovato.
 static func attivi(io: Dictionary, classe: String) -> Array:
+	var r := ritrovato(io, classe)
+	return scelti(io, classe) + ([r] if r != "" else [])
+
+
+## Dal 60 se ne riprende uno fra quelli lasciati indietro (server/segreti.js, `segretoRitrovato`): il suo nome, o "".
+static func ritrovato(io: Dictionary, classe: String) -> String:
+	var r := String(io.get("rit", ""))
+	var s: Dictionary = tutti().get(r, {})
+	if s.is_empty() or int(io.get("lvl", 1)) < int(Dati.gioco.RITROVATO) or not suo(s, classe, io.get("via")) or scelti(io, classe).has(r):
+		return ""
+	return r
+
+
+## Si può riprendere? Non se lo si ha già, né se dice il contrario di uno di quelli scelti.
+static func riprendibile(s: Dictionary, io: Dictionary, classe: String) -> bool:
+	var miei := scelti(io, classe)
+	return int(io.get("lvl", 1)) >= int(Dati.gioco.RITROVATO) and not miei.has(String(s.id)) and (s.get("contro", []) as Array).filter(func(q: Variant) -> bool: return miei.has(String(q))).is_empty()
+
+
+static func scelti(io: Dictionary, classe: String) -> Array:
 	return (io.get("sg", []) as Array).filter(func(id: Variant) -> bool:
 		var s: Dictionary = tutti().get(String(id), {})
 		return not s.is_empty() and int(io.get("lvl", 1)) >= int(s.liv) and suo(s, classe, io.get("via")))
 
 
-## I gradini aperti in cui non si è ancora scelto niente.
+## I gradini aperti in cui non si è ancora scelto niente (il 60, se non se n'è ripreso nessuno).
 static func liberi(io: Dictionary, classe: String) -> Array:
 	if io.get("via") == null:
 		return []
-	var presi := attivi(io, classe).map(func(id: Variant) -> int: return int(tutti()[String(id)].liv))
-	return gradini().filter(func(g: int) -> bool: return int(io.get("lvl", 1)) >= g and not presi.has(g))
+	var presi := scelti(io, classe).map(func(id: Variant) -> int: return int(tutti()[String(id)].liv))
+	var l := gradini().filter(func(g: int) -> bool: return int(io.get("lvl", 1)) >= g and not presi.has(g))
+	if int(io.get("lvl", 1)) >= int(Dati.gioco.RITROVATO) and ritrovato(io, classe) == "":
+		l.append(int(Dati.gioco.RITROVATO))
+	return l
 
 
 ## A ogni messaggio `me`: se è cambiato qualcosa si rifanno i numeri.
@@ -225,6 +249,118 @@ static func succede(fx: Effetti, m: Dictionary) -> void:
 					if Tecniche._vivo(e):
 						TecnicheMorte._mano_sepolta(fx, _c(s, e, "mano_sepolta", m)))
 			Suoni.qui("terra_ossa", qui, -8.0, 1.25)
+		# ------------------------------------------------------ al 50: i colpi finali
+		"tuono_rotola":                     # il tuono ripassa: un fulmine più piccolo su ognuno, uno dopo l'altro
+			for i in su.size():
+				fx._dopo(0.05 * i, func() -> void:
+					if Tecniche._vivo(su[i]):
+						fx.fulmine((su[i] as Entita).global_position, FULMINE, 13.0, 3.4, 0.34, i == 0)
+						fx.scintille((su[i] as Entita).petto(), Color(0.75, 0.90, 1.0), 9, 6.0, 0.35, -9.0, 0.12))
+			Suoni.qui("lotta/tuono_colpo_2", qui, -3.0, 0.78)
+		"fulmine_resta":
+			if d != null:
+				if m.has("k"):               # la scossa di ogni secondo
+					fx.scintille(d.petto(), Color(0.70, 0.88, 1.0), 14, 6.5, 0.35, -7.0, 0.13)
+					fx.fulmine(d.global_position, FULMINE, 5.5, 2.4, 0.22, false)
+					Suoni.qui("lotta/tuono_colpo_1", d.global_position, -10.0, 1.35)
+				else:                        # la lancia di luce che gli resta piantata addosso
+					fx._dopo(arriva, func() -> void:
+						if Tecniche._vivo(d):
+							Tecniche._lancia_cade(fx, d.global_position, FULMINE, Color(0.86, 0.95, 1.0), 4.6, Vector3(0.22, 0, 0.12), ms))
+		"rombo", "avanza":
+			var chi := d if d != null else s
+			var col := FULMINE if String(m.g) == "rombo" else Color(1.0, 0.42, 0.46)
+			fx._dopo(arriva, func() -> void:
+				if Tecniche._vivo(chi):
+					fx.spirale(chi.global_position, col, 0.85, 2.1, 0.8, 2.0)
+					fx.bagliore(chi.petto(), col.lightened(0.35), 2.3, 0.3))
+			Suoni.qui("scudo", qui, -7.0, 1.12)
+		"valanga":                          # le pietre che tornano travolgono: massi veri, terra che si spacca, polvere
+			var da := Dati.suolo(float(m.x), float(m.z))
+			var a := s.global_position
+			for i in range(4):
+				fx._dopo(0.05 * i, _rotola.bind(fx, da, a, randf_range(-1.5, 1.5), randf_range(0.42, 0.72)))
+			fx.lastre_linea(da, a, 6, 0.75, PIETRA)
+			for e: Entita in su:
+				fx._dopo(0.12 + 0.10 * randf(), func() -> void:
+					if Tecniche._vivo(e):
+						fx.polvere(e.global_position, 0.8, 9)
+						fx.schegge(e.petto(), 7, 6.0))
+			fx.schianto_polvere(a, 2.2, true)
+			Suoni.qui("roccia", a, -2.0, 0.72)
+		"due_denti":                        # due zanne verdi che restano dentro
+			if d != null:
+				for q: float in [-1.0, 1.0]:
+					fx._dopo(arriva + 0.10 + 0.05 * q, func() -> void:
+						if Tecniche._vivo(d):
+							var v := (d.global_position - qui).normalized()
+							Tecniche._pugnale_pianta(fx, d.petto() + SU * 0.25, (-v + v.cross(SU) * 0.55 * q + SU * 0.8).normalized(), Color(0.40, 0.92, 0.28), Color(0.85, 1.0, 0.60), 2, 1.2))
+		"sparire_due":
+			if m.has("v"):                   # il colpo passa in mezzo al fumo
+				var dove := Anime._punto(m)
+				fx.fumo(dove + SU * 0.8, BUIO, 12, 0.7, 0.8, 1.2, -0.3)
+				fx.scintille(dove + SU * 1.2, VIOLA, 16, 5.5, 0.45, 1.0, 0.13)
+				Suoni.qui("ombra_passo", dove, -2.0, 1.1)
+			else:
+				fx._dopo(arriva, func() -> void:
+					if Tecniche._vivo(s):
+						Copia.lascia(fx, s, BUIO, VIOLA, {"scura": 0.75, "durata": maxf(0.3, ms)}))
+		"una_resta":
+			for e: Entita in su:
+				for i in range(2):
+					fx._dopo(arriva + 0.12 + 0.08 * i, func() -> void:
+						if Tecniche._vivo(e):
+							var alto := e.petto() + Vector3(randf_range(-0.4, 0.4), 3.4, randf_range(-0.4, 0.4))
+							fx.dardo(alto, e.petto(), Color(1.0, 0.80, 0.50), 46.0, "freccia", Callable(), 1.1))
+		"mani_piene":
+			for i in range(clampi(int(m.get("n", 1)), 1, 8)):
+				fx._dopo(arriva + 0.18 + 0.05 * i, TecnicheMorte.goccia_torna.bind(fx, s.petto() + Vector3(randf_range(-1.6, 1.6), randf_range(0.2, 1.2), randf_range(-1.6, 1.6)), s, Color(1.0, 0.78, 0.42)))
+		"altro_giro":                       # la falce fa un altro giro, tutto attorno
+			fx._dopo(maxf(0.05, ms - 0.20), func() -> void:
+				if not Tecniche._vivo(s):
+					return
+				var c := s.global_position + SU * 1.25
+				TecnicheMorte.taglio(fx, c, s.r, 5.6, TAU * 0.92, 0.42, 0.10)
+				fx._dopo(0.12, func() -> void:
+					if Tecniche._vivo(s):
+						TecnicheMorte.taglio(fx, s.global_position + SU * 1.0, s.r + PI, 6.6, TAU * 0.8, 0.40, -0.08, Color(1.0, 0.34, 0.16)))
+				for i in range(9):
+					var g := TAU * i / 9.0
+					TecnicheMorte.schizzo(fx, c + Vector3(cos(g), 0, sin(g)) * 3.4, Vector3(-sin(g), 0.25, cos(g)), 5, 5.0)
+				Suoni.qui("lotta/falce_1", qui, -3.0, 0.82))
+		"teste_parlano":                    # le teste cadute urlano, e chi resta indietreggia
+			for e: Entita in su:
+				var dove := e.global_position + SU * 1.5
+				fx._dopo(arriva + 0.25, func() -> void:
+					fx.fumo(dove, Color(0.16, 0.02, 0.03), 9, 0.5, 0.9, 1.0, 0.9)
+					fx.bagliore(dove, Color(1.0, 0.16, 0.10), 1.6, 0.35))
+			Suoni.qui("urlo_teschio", qui, -5.0, 0.8)
+		"mezzaluna":
+			if d != null:                    # la falce ripassa dall'altra parte
+				var v := d.global_position - qui
+				v.y = 0.0
+				v = v.normalized() if v.length() > 0.2 else Vector3(sin(s.r), 0, cos(s.r))
+				var parte := d.petto() + v * 6.0
+				fx._dopo(maxf(0.05, ms - 0.22), func() -> void:
+					if Tecniche._vivo(d):
+						TecnicheMorte._luna_vola(fx, parte, d.petto() - v * 0.6, 3.2, 0.22))
+		"morsi_contati":
+			if d != null:
+				for i in range(clampi(int(m.get("n", 4)), 3, 5)):
+					var a := TAU * i / 5.0 + 0.4
+					var p := Dati.suolo(d.global_position.x + cos(a) * (d.raggio + 0.5), d.global_position.z + sin(a) * (d.raggio + 0.5))
+					TecnicheMorte.costola_esce(fx, p, minf(2.6, 0.9 + d.alta() * 0.35), Vector3(-cos(a), 0, -sin(a)), arriva + 0.10 + 0.04 * i, 1.6, 0.35)
+		"lapidi":
+			fx._dopo(arriva + 0.10, func() -> void:
+				if Tecniche._vivo(s):
+					fx.lastre(s.global_position, 1.55, clampi(int(m.get("n", 3)), 2, 5), 1.05, 1.5, TecnicheMorte.VERDE)
+					fx.schianto_polvere(s.global_position, 1.4, true))
+			Suoni.qui("terra_ossa", qui, -6.0, 0.8)
+		"ultima_anima":
+			if d != null:
+				for i in range(7):
+					fx._dopo(0.05 * i, TecnicheMorte.goccia_torna.bind(fx, d.petto() + Vector3(randf_range(-2.2, 2.2), randf_range(1.0, 3.4), randf_range(-2.2, 2.2)), d, Color(1.0, 0.50, 0.55)))
+				fx.bagliore(d.petto(), Color(1.0, 0.66, 0.62), 2.6, 0.4)
 		"tributo":
 			var da := Anime._punto(m) + SU * 1.0
 			for i in range(2):
@@ -235,6 +371,32 @@ static func succede(fx: Effetti, m: Dictionary) -> void:
 static func _c(s: Entita, e: Entita, sid: String, m: Dictionary) -> Dictionary:
 	return {"sk": Dati.SKILLS[sid], "da": s, "su": e, "m": {"l": m.get("l", 10)}, "qui": s.global_position, "la": e.global_position, "g": Effetti.grado(int(m.get("l", 10))),
 		"raggio": 1.0, "colore": TecnicheMorte.VERDE, "c2": Color.WHITE, "c3": TecnicheMorte.VERDE, "k": 1.0}
+
+
+## Un masso che rotola sul terreno da un punto all'altro, saltellando, e alla fine si spacca.
+static func _rotola(fx: Effetti, da: Vector3, a: Vector3, lato: float, grande: float) -> void:
+	var n := MeshInstance3D.new()
+	n.mesh = RocceRotte.sasso(randi())
+	n.material_override = RocceRotte.materiale(PIETRA)
+	n.scale = Vector3.ONE * grande
+	n.set_instance_shader_parameter("acceso", 1.1)
+	fx.add_child(n)
+	var via := a - da
+	via.y = 0.0
+	var fianco := via.normalized().cross(SU)
+	var asse := -fianco if via.length() > 0.1 else Vector3.RIGHT
+	var strada := maxf(1.0, via.length())
+	var tempo := strada / randf_range(12.0, 16.0)
+	var t := n.create_tween()
+	t.tween_method(func(k: float) -> void:
+		var p := da + via * k + fianco * lato * k
+		p = Dati.suolo(p.x, p.z)
+		n.global_position = p + SU * (grande * 0.45 + absf(sin(k * PI * 2.5)) * 0.55 * (1.0 - k))
+		n.basis = Basis(asse, k * strada / maxf(0.2, grande)).scaled(Vector3.ONE * grande), 0.0, 1.0, tempo)
+	t.tween_callback(func() -> void:
+		fx.schegge(n.global_position, 8, 5.5)
+		fx.polvere(n.global_position, 0.8, 8)
+		n.queue_free())
 
 
 ## Una delle pietre che gli girano attorno si stacca e va addosso a chi l'ha colpito.

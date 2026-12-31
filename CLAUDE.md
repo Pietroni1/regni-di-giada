@@ -16,8 +16,9 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/combattimento.md` | kit delle classi, regole del server, taratura coi bot, gioco in gruppo |
 | `note/mano.md` | giocare bene la propria Via: finale preparato o a vuoto, il lampo di ogni Via, chi cade carico scoppia, barcollare, i lumi |
 | `note/anime.md` | le armi leggendarie: ognuna ha un nome suo e cambia una tecnica; come si trovano, come si travasano, come se ne fa una nuova |
-| `note/segreti.md` | i Segreti della Via: le scelte ai livelli 20, 30 e 40; **da dove si leggono i numeri di chi gioca**; come se ne fa uno nuovo |
-| `note/crescita.md` | branchi e farming, curva dei livelli, missioni, bottino |
+| `note/segreti.md` | i Segreti della Via: le scelte ai livelli 20, 30, 40 e 50, e quello che si riprende al 60; **da dove si leggono i numeri di chi gioca**; come se ne fa uno nuovo |
+| `note/crescita.md` | branchi e farming, curva dei livelli, missioni, bottino; **quanto dura salire fino al 65** (`tools/sim/crescita.mjs`) e com'è l'ultimo livello |
+| `note/incontri.md` | le otto missioni in cui succede qualcosa (43-61): il fuoco da difendere, la statua che si volta, la corsa ai bracieri, il duello…; come se ne fa una |
 | `note/mostri.md` | figure, famiglie, creature importate, boss e loro meccaniche |
 | `note/mondo.md` | terreno, villaggi, luoghi, scenografia, mappe lontane, Vestigia, Lago |
 | `note/cielo-luce.md` | giorno e notte, meteo, nebbia, passata finale, luci, acqua |
@@ -113,18 +114,19 @@ nelle Prove **chi tiene insieme il branco** va abbattuto per primo, e da raid e 
 trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto il tasto (`CORSA` in `shared/data.js`, `passi.gd`, `note/combattimento.md` in fondo); chi muore vola via col colpo e il bottino comune arriva da solo (`note/effetti.md`) · **anche contro i boss** (`server/giganti.js`): chi esce per un soffio da un segno a terra torna su di lui con un colpo solo, i boss saltano altrove e li si insegue, Squilibrati vanno in ginocchio e i finali gli salgono addosso ·
 **la mano** (`note/mano.md`): un finale preparato dà Slancio, a vuoto rimbalza; un lampo per Via, con due ali ai lati e il tasto che brucia; chi cade carico scoppia sul branco; chi resta in una zona a terra barcolla ·
 **diciassette armi leggendarie** con un nome loro, ognuna cambia una tecnica (`note/anime.md`): la Carica che attraversa il branco, le teste che rotolano, le Fauci che restano aperte, il dado d'osso; dal fabbro si travasano ·
-**sessanta Segreti della Via** (`note/segreti.md`): ai livelli 20, 30 e 40 se ne sceglie uno fra tre, e cambia le tecniche che si hanno (finestra Abilità, K); prima dal 15 in poi non s'imparava più niente · **i primi passi** di chi comincia da zero: una striscia, una cosa alla volta, che se ne va appena la si è fatta (`primi_passi.gd`, `note/interfaccia.md`) ·
+**ottantaquattro Segreti della Via** (`note/segreti.md`): ai livelli 20, 30, 40 e 50 se ne sceglie uno fra tre, al 60 se ne riprende uno lasciato indietro, e cambia le tecniche che si hanno (finestra Abilità, K); prima dal 15 in poi non s'imparava più niente · **i primi passi** di chi comincia da zero: una striscia, una cosa alla volta, che se ne va appena la si è fatta (`primi_passi.gd`, `note/interfaccia.md`) ·
 **i tre cofani di Yun** e l'albo della settimana: il premio per chi le Prove le sa già finire; e i premi di Prove e boss arrivano ai pezzi del 60, prima si fermavano al 45 (`note/prove.md`, in fondo) · **la casata** (`note/casata.md`): stemma, forziere, impegni, dieci gradi,
 stendardi davanti alla sala, in sella, e quello che chiama gli altri dove sei · **il Mercato delle Lanterne** (`note/mercato.md`): sei banchi veri per villaggio, si vende anche da non in linea, e ogni giorno tre forestieri che vendono e cercano ·
 **quattro mestieri** (`note/mestieri.md`): si raccoglie nel mondo seguendo una lucciola, si lavora accanto al maestro; decotti, armi su misura firmate, gemme a scelta, talismani, tinte ·
 **la storia ha un finale** (`note/finale.md`): i tre raid entrano nella catena, e poi **Tegata**, il gigante di carta con la figura, l'armatura e l'arma di chi lo guarda, lo scontro più duro e più spaventoso del gioco (cinque atti: conta al buio, foglio spaccato in due, mille mani, bocca
-che risucchia; a ogni sconfitta una voce in più rialza la squadra). Quando non ha più vita fa una domanda sola. Due risposte, due finali, e il mondo dopo non è più lo stesso; la campana del villaggio la suona chi ha risposto, per chi comincia.
+che risucchia; a ogni sconfitta una voce in più rialza la squadra). Quando non ha più vita fa una domanda sola. Due risposte, due finali, e il mondo dopo non è più lo stesso; la campana del villaggio la suona chi ha risposto, per chi comincia. ·
+**il gioco si ferma al 65** (deciso il 31 dicembre): l'ultimo livello lo dà la campana, in fondo alla storia, e il drago che a ogni livello se ne va quella volta resta (`shared/ultimo.js`, `drago_fedele.gd`) ·
+**otto incontri** fra il 43 e il 61 (`note/incontri.md`): missioni in cui non si contano i mostri, con le loro regole (`server/incontri.js`) e le loro scene (`incontri.gd`).
 
-**Da fare**, in ordine di peso (30 dicembre, «cosa manca per renderlo un gioco completo»): far provare tutto a persone vere (per ora solo bot) · **in cima** c'è il
-premio della settimana, ma si sale fino al 99 e zone e pezzi finiscono al 64 · quattro obelischi da finire di
-scolpire · Segreti dei livelli 50 e 60 · versioni leggere, fuse, delle figure lontane.
+**Da fare**, in ordine di peso (30 dicembre, «cosa manca per renderlo un gioco completo»): far provare tutto a persone vere (per ora solo bot) · quattro obelischi da finire di
+scolpire · versioni leggere, fuse, delle figure lontane · dal 5 al 42 quasi tutte le missioni sono ancora «uccidine dodici»: qualche incontro anche lì, se quelli di adesso piacciono.
 
-**Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); a che livello si ferma il gioco; se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).
+**Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).
 
 **Visto su un computer vero** (Windows, scheda forte, 25 dicembre): eseguibile e pacchetto partono, resa giusta di giorno e di notte, 116-330 fotogrammi al
 secondo (numeri in `note/leggerezza.md`). **Mai verificato da nessuno**: una scheda media di qualche anno fa, i suoni all'ascolto, molti giocatori insieme
@@ -136,21 +138,21 @@ npm install
 npm start          # http://localhost:3000 — account GM: "admin" (server/config.json)
 npm run gioca      # tutto da sé: Godot, importazione, mondo interno, personaggi pronti, «Prova tutto» (G)
 ```
-Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
+Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 65`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
 di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/punti`,
 `/suprema`, `/unico omote`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`, `/gigante salta|cede|segno|anello` (col boss vicino),
-`/pieno`, `/lampo`, `/slancio 5`, `/barcolla`, `/anima luna`, `/segreto un_ago`, `/cofani pronti 6 8`, `/casata fonda Tre Lanterne 7 5 7 4`, `/mercato prova`, `/mestiere impara erborista`, `/incursione tegata` (da dentro `/incursione domanda`), `/risposta no`, `/campana`, `/vicino relitti`, `/ricarica`, `/sgombra`, `/segnalazioni`, `/registrazioni apri|chiudi`, `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
+`/pieno`, `/lampo`, `/slancio 5`, `/barcolla`, `/anima luna`, `/segreto un_ago`, `/segreto ritrova crepa`, `/incontro fuoco` (`vinci`), `/cofani pronti 6 8`, `/casata fonda Tre Lanterne 7 5 7 4`, `/mercato prova`, `/mestiere impara erborista`, `/incursione tegata` (da dentro `/incursione domanda`), `/risposta no`, `/campana`, `/vicino relitti`, `/ricarica`, `/sgombra`, `/segnalazioni`, `/registrazioni apri|chiudi`, `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
 
 ## Struttura
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,
-  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`, `incursioni`, `giganti`, `mano`, `anime`, `segreti`, `cofani`, `casata`, `mercato`, `mestieri`, `finale`: un passo nuovo del giro del mondo va in `PASSI_DEL_GIRO`, non dentro `tick`; **mai due metodi con lo stesso nome**, il secondo copre il primo in silenzio e lo controlla
+  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`, `incursioni`, `giganti`, `mano`, `anime`, `segreti`, `cofani`, `casata`, `mercato`, `mestieri`, `finale`, `ultimo`, `incontri`: un passo nuovo del giro del mondo va in `PASSI_DEL_GIRO`, non dentro `tick`; **mai due metodi con lo stesso nome**, il secondo copre il primo in silenzio e lo controlla
   `tools/prove/anime.mjs`), salvataggi JSON (`db.js`).
-- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `mano.js`: lampi e colpi preparati; `anime.js`: le armi leggendarie; `segreti.js`: i Segreti della Via; `cofani.js`: il premio della settimana; `casata.js`: gradi, ruoli, impegni e stemmi; `mercato.js`: forestieri, prezzi e gabella; `mestieri.js`: mestieri, ricette, effetti; `nodi.js`: dove si raccoglie; `finale.js`: la risposta a Tegata e la campana; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
+- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `mano.js`: lampi e colpi preparati; `anime.js`: le armi leggendarie; `segreti.js`: i Segreti della Via; `cofani.js`: il premio della settimana; `casata.js`: gradi, ruoli, impegni e stemmi; `mercato.js`: forestieri, prezzi e gabella; `mestieri.js`: mestieri, ricette, effetti; `nodi.js`: dove si raccoglie; `finale.js`: la risposta a Tegata e la campana; `ultimo.js`: il livello 65; `incontri.js`: gli otto incontri; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
   `postura`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
 - `godot/` — il client: script in `godot/script/`, shader in `godot/shader/`, dati esportati in `godot/dati/`, modelli in `godot/modelli/`,
   texture, font e suoni. `tools/godot/` esporta i dati, dipinge terreno e mappe.
 - `client/` — il vecchio client nel browser, **abbandonato**: `client/assets/` resta la sorgente dei modelli (`.glb`) che `npm run godot:dati` copia.
-- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`; per tarare in fretta `tools/sim/veloce.mjs` e `confronta.mjs`, in gruppo `otto.mjs`; le rotazioni di tutti in `rotazioni.mjs`) ·
+- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`; per tarare in fretta `tools/sim/veloce.mjs` e `confronta.mjs`, in gruppo `otto.mjs`; quanto dura salire `crescita.mjs`; gli incontri `incontri.mjs`; le rotazioni di tutti in `rotazioni.mjs`) ·
   `tools/prove/` prove automatiche del server e delle schermate · `tools/suoni/` musica e suoni calcolati · `tools/gesti/` animazioni d'attacco calcolate ·
   `tools/effetti/` forme scolpite da codice: quelle di luce (mani, armi, drago), le statue, le rocce, le rovine, gli arrivi, i corvi · `tools/banco/` foto, client e server di prova.
 

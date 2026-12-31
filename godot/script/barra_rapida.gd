@@ -602,7 +602,8 @@ class Esperienza:
 		var x := r.size.x * _mostra
 		var p := Pezzi.taglia(Stile.d_smussi(r.grow(-1.5), 3.0), x)
 		if p.size() > 2:
-			var c := Pezzi.ESPERIENZA.lerp(Color(0.92, 0.86, 1.0), _lampo * 0.6)
+			var piena := int(gioco.io.get("ferma", 0)) == 1          # al 64 aspetta la campana, al 65 è finita: d'oro
+			var c := (Color(0.93, 0.66, 0.22) if piena else Pezzi.ESPERIENZA).lerp(Color(0.92, 0.86, 1.0), _lampo * 0.6)
 			Stile.d_riempi(rid, p, c.lightened(0.25), c.darkened(0.35))
 			draw_line(Vector2(x, 1.5), Vector2(x, r.size.y - 1.5), Color(1.0, 0.97, 1.0, 0.75), 1.6)
 		for i in range(1, 10):
@@ -612,4 +613,8 @@ class Esperienza:
 		Stile.d_linea(rid, s, Color(Stile.ORO, 0.50), 1.1, true)
 
 	func _make_custom_tooltip(_t: String) -> Object:
+		if int(gioco.io.get("lvl", 1)) >= int(Dati.gioco.ULTIMO.lvl):
+			return Pezzi.descrizione("Esperienza", Stile.ORO_CHIARO, ["Sei in cima: livello %d." % int(Dati.gioco.ULTIMO.lvl), ["Da qui in poi quello che le missioni insegnano diventa tael.", Stile.TESTO_3]])
+		if int(gioco.io.get("ferma", 0)) == 1:
+			return Pezzi.descrizione("Esperienza", Stile.ORO_CHIARO, ["Barra piena.", [String(Dati.gioco.ULTIMO.piena), Stile.TESTO_3]])
 		return Pezzi.descrizione("Esperienza", Color(0.80, 0.70, 1.0), ["%s su %s  (%d%%)" % [Pezzi.migliaia(int(_ho)), Pezzi.migliaia(int(_serve)), int(_ho / _serve * 100.0)], ["Al livello %d mancano %s punti." % [int(gioco.io.get("lvl", 1)) + 1, Pezzi.migliaia(int(_serve - _ho))], Stile.TESTO_3]])

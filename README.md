@@ -85,13 +85,16 @@ Pochi tasti: due colpi base (tenendo premuto si ripetono, e portano dal nemico a
 - le zone a terra dei boss fanno **barcollare**; chi ne esce per un soffio torna su di loro con un colpo solo;
 - élite e boss hanno la **Postura**: a zero vanno in ginocchio, e il finale gli sale addosso.
 
-**Segreti della Via.** Ai livelli **20, 30 e 40** il Maestro confida tre cose, e se ne tiene una: la Danza delle Lame più larga o tutta per un nemico solo, le Radici che tirano da dodici metri o che piegano le ginocchia ai boss, uno scheletro che si mette in mezzo quando si sta per cadere. Si scelgono nella finestra Abilità (**K**), pagina Segreti, e si cambiano quando si vuole purché non si stia combattendo.
+**Segreti della Via.** Ai livelli **20, 30, 40 e 50** il Maestro confida tre cose, e se ne tiene una: la Danza delle Lame più larga o tutta per un nemico solo, le Radici che tirano da dodici metri o che piegano le ginocchia ai boss, uno scheletro che si mette in mezzo quando si sta per cadere. Si scelgono nella finestra Abilità (**K**), pagina Segreti, e si cambiano quando si vuole purché non si stia combattendo. Quelle del 50 cambiano il colpo finale; al 60 se ne riprende una fra quelle lasciate indietro.
+
+**L'ultimo livello è il 65**, e non si fa coi mostri: arriva quando si suona la campana del villaggio, in fondo alla storia. A ogni livello una carpa passa la porta e diventa drago; quella volta il drago resta, e scende anche lui con la Suprema.
 
 **Armi leggendarie.** Ognuna delle diciassette ha un nome suo e cambia una tecnica: la Carica attraversa il branco e chiama il tuono, le Fauci restano spalancate, le teste mozzate rotolano dal nemico dopo. Dal fabbro il loro potere si travasa in un'altra arma.
 
 ## Che cosa c'è da fare
 
-- **La storia**: 57 missioni dal livello 1 al 64, con un finale vero: l'ultimo avversario ha la figura, l'armatura e l'arma di chi lo affronta, e quando non ha più vita fa una domanda sola. Le risposte sono due, si danno una volta, e il mondo dopo non è più lo stesso. In più, trenta incarichi giornalieri fra cui pescare.
+- **La storia**: 65 missioni dal livello 1 al 64, con un finale vero: l'ultimo avversario ha la figura, l'armatura e l'arma di chi lo affronta, e quando non ha più vita fa una domanda sola. Le risposte sono due, si danno una volta, e il mondo dopo non è più lo stesso. In più, trenta incarichi giornalieri fra cui pescare.
+- **Gli incontri**, otto missioni della storia fra il 43 e il 61 in cui non si contano i mostri: un fuoco da difendere da chi ci soffia sopra, una statua che si volta quando non la guardi, cinque bracieri da accendere di corsa, delle orme coi talloni dalla parte sbagliata, un duello che comincia con un inchino, una fiamma da portare a piedi senza farla spegnere.
 - **Terre aperte e quattro mappe lontane**: Selva dei Mille Steli (30-40), Distesa dei Venti Rossi (40-50), Vestigia del Trono Vuoto (48-56), Lago del Cielo Capovolto (56-64). Obelischi che chiamano ondate, accampamenti fitti, luoghi con qualcosa da scoprire.
 - **Cinque boss del mondo**, a orari annunciati: Colosso Ardente, Madre delle Canne Cantanti, Re del Miraggio Rosso, Colui che Sedeva, il Dormiente del Lago.
 - **Prove del Sigillo** (da 1 a 5, dal Custode Yun): Cripta delle Mille Lanterne dal 20, Forgia del Drago Addormentato dal 35, Giardino della Luna Sommersa dal 45. Dungeon a tempo che salgono di livello con chi li vince, con modificatori e piante che cambiano ogni settimana. Ogni Prova finita in tempo mette un sigillo sui **tre cofani** di Yun, ferro lacca e giada: il lunedì se ne apre uno solo, e chi ha fatto la Prova più alta porta il titolo della settimana.

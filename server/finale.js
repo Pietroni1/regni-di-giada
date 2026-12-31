@@ -350,8 +350,10 @@ const metodi = {
     const oggi = Math.floor(NOW() / 86400000), s = p.ch.mis;
     if (!s || !s.risposta) return this.send(p, { t: 'campana', k: 'muta', kid, m: CAMPANA.nonAncora });
     if (p.ch.campana === oggi) return this.send(p, { t: 'campana', k: 'muta', kid, m: CAMPANA.oggiNo });
+    const prima = !p.ch.campana;
     p.ch.campana = oggi;
     this.suonaCampana(p, kid);
+    if (prima) this.ultimoAllaCampana(p);
   },
   suonaCampana(p, kid) {
     const c = campanaDi(kid), dove = KINGDOMS[kid].villageName || KINGDOMS[kid].name;

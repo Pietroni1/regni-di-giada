@@ -12,24 +12,36 @@ const GIRI := 1.05
 const SALE := 1.10           # secondi per arrivare alla porta
 const LUNGA := 1.45          # la carpa, dal muso alla coda (senza veli)
 
+## L'ultima volta (livello 65, shared/ultimo.js) è tutto più grande e più lento, e il drago non se ne va: scende attorno a chi è salito e resta con lui (drago_fedele.gd).
+const GRANDE := 1.85
+const LENTA := 0.62
+const RESTA_FRA := 4.55       # secondi dall'inizio: quando il drago grande è diventato quello piccolo
+
 const PORTA := 0.86          # misura della porta (la forma è larga due metri e venti di gronda)
 
 static var _carpa: Mesh
 static var _vano: Mesh
 static var _canale: ArrayMesh
 
+var ultima := false
 var alto := 3.45             # dal suolo alla porta (in sella un metro più su)
 var _t := 0.0
 var _passata := false
 var _aperta := false
 var _fx: Effetti
+var _chi: Entita
 var _m_carpa: ShaderMaterial
 var _m_acqua: ShaderMaterial
 
 
-static func parti(fx: Effetti, chi: Entita) -> void:
+static func parti(fx: Effetti, chi: Entita, ultima := false) -> void:
 	var s := Salita.new()
 	s._fx = fx
+	s.ultima = ultima
+	s._chi = chi
+	if ultima:
+		s.scale = Vector3.ONE * GRANDE
+		DragoFedele.aspetta(chi, RESTA_FRA)
 	s.position = chi.global_position
 	if chi.sella > 0:
 		s.alto += 1.0
@@ -87,7 +99,7 @@ func _materiale(nome: String, lungo: float, grosso: float) -> ShaderMaterial:
 
 
 func _process(dt: float) -> void:
-	_t += dt
+	_t += dt * (LENTA if ultima else 1.0)
 	# parte piano, spinge a metà salita, arriva di slancio
 	var k := _t / SALE
 	var u := k * (0.62 + 0.38 * k * minf(k, 1.0)) if k < 1.0 else 1.0 + (k - 1.0) * 1.35
@@ -108,11 +120,11 @@ func _process(dt: float) -> void:
 func _apri() -> void:
 	var verso := global_basis * (punto(1.0) - punto(0.985))
 	var m := Tecniche.mat(ORO, CREMA, 0.72, 1.35, 3.4, 0.66)
-	var p := Tecniche.di_luce(_vano, m, PORTA)
+	var p := Tecniche.di_luce(_vano, m, PORTA * (GRANDE if ultima else 1.0))
 	_fx.add_child(p)
 	p.global_position = global_transform * punto(1.0)
 	p.rotation.y = atan2(verso.x, verso.z)
-	_fx._anima(m, 1.75, p)
+	_fx._anima(m, 3.4 if ultima else 1.75, p)
 	var t := p.create_tween()
 	p.scale = Vector3(0.75, 0.2, 0.75)
 	t.tween_property(p, "scale", Vector3.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -125,6 +137,8 @@ func _passa() -> void:
 	_fx.bagliore(cima, CREMA, 1.5, 0.24)
 	_fx.lampo(cima, Color(1.0, 0.86, 0.55), 6.0, 10.0, 0.9)
 	_fx.gocce(cima, Color(0.75, 0.95, 1.0), 22)
+	if ultima:
+		return _resta(cima)
 	# le scaglie d'oro ricadono piano addosso a chi è salito
 	_fx.petali(cima + Vector3(0, 0.2, 0), ORO, 26, 0.7, 2.0, -0.55, Vector2(0.10, 0.12), false, CREMA)
 	var m := Tecniche.mat(ORO, CREMA, 0.62, 1.5, 1.6, 0.66)
@@ -140,6 +154,30 @@ func _passa() -> void:
 	d.global_position = cima - fuori.normalized() * GIRO + Vector3(0, 0.4, 0)
 	d.rotation.y = rotation.y - TAU * GIRI
 	_fx._anima(m, 2.3, d)
+
+
+## L'ultima volta: dal vano esce un drago enorme, e invece di andarsene scende a spirale attorno a chi è salito, sempre più stretto, fino a farsi piccolo sopra la sua testa.
+func _resta(cima: Vector3) -> void:
+	const SCENDE := 2.75
+	var fermo := _chi.cima().y + 1.0 if is_instance_valid(_chi) else global_position.y + 3.0
+	var m := Tecniche.mat(ORO, CREMA, 0.64, 1.5, 1.8, 0.68)
+	var d := Tecniche._drago(m, 0.66, 0.66, 0.16, 5.0)
+	d.raggio = 5.2
+	d.alto = -(cima.y - fermo)
+	d.giri = 1.35
+	d.durata = SCENDE
+	_fx.add_child(d)
+	d.global_position = Vector3(global_position.x, cima.y, global_position.z)
+	d.rotation.y = rotation.y
+	_fx._anima(m, SCENDE + 0.35, d)
+	Suoni.qui("lotta/drago_ruggito", cima, -2.0, 0.92, 3)
+	_fx.petali(cima + Vector3(0, 0.6, 0), ORO, 60, 3.2, 4.4, -0.5, Vector2(0.13, 0.16), false, CREMA)
+	_fx._dopo(SCENDE - 0.2, func() -> void:
+		if is_instance_valid(_chi):
+			var qui := _chi.cima() + Vector3(0, 0.6, 0)
+			_fx.bagliore(qui, CREMA, 2.4, 0.45)
+			_fx.lampo(qui, Color(1.0, 0.84, 0.52), 7.0, 11.0, 0.9)
+			_fx.scintille(qui, CREMA, 22, 5.0, 0.9, -3.0, 0.16))
 
 
 ## Un nastro fitto: UV.x da un orlo all'altro, UV.y dalla coda (0) alla testa (1). Il posto dei vertici lo calcola lo shader.

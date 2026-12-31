@@ -1,5 +1,6 @@
 // I SEGRETI DELLA VIA — dal livello 15 in poi non s'imparava più niente di nuovo. Adesso a ogni gradino il Maestro confida qualcosa: tre possibilità, se ne tiene una, e si cambia
 // quando si vuole purché non si stia combattendo (progetto e perché: note/segreti.md).
+// Al 20 i colpi base, al 30 le cose della classe, al 40 la mossa, al 50 il colpo finale; al 60 se ne riprende uno lasciato indietro (RITROVATO).
 //
 //   via | cls   di chi è: di una Via, o di tutta la classe (il gradino del 30: scatto, interruzione, tenuta)
 //   liv         il gradino (GRADINI)
@@ -15,7 +16,9 @@
 // Regole: nessuno aggiunge tasti; ognuno cambia **come** si gioca, non solo quanto si fa; uno per i branchi, uno per i duelli, uno per restare in piedi o muoversi; nel suo campo vale fra il 3 e il 9%
 // (`node tools/sim/confronta.mjs segreti`). Questo file non importa niente: lo leggono server, client (Dati.gioco.SEGRETI) e bot.
 
-export const GRADINI = [20, 30, 40];
+export const GRADINI = [20, 30, 40, 50];
+// Al 60 niente di nuovo da imparare: si riprende uno di quelli lasciati indietro, di qualunque gradino. Due che dicono il contrario (`contro`, calcolato in fondo) insieme non stanno.
+export const RITROVATO = 60;
 
 export const SEGRETI = {
   // =================================================================== LAMA
@@ -57,6 +60,25 @@ export const SEGRETI = {
     detto: 'Nessuno ha mai ferito un lampo. Ci hanno provato in tanti.',
     n: { buff: 'pelle_folgore' },
   },
+  // ----------------------------------------------------- Fulmine, 50: la Lama del Tuono
+  tuono_rotola: {
+    via: 'fulmine', liv: 50, nome: 'Il Tuono che Rotola', per: 'branchi', tec: 'lama_tuono',
+    desc: 'Se la Lama del Tuono prende almeno quattro nemici, un attimo dopo il tuono ripassa su tutti quelli rimasti in piedi.',
+    detto: 'Il lampo è uno. L\'eco, no.',
+    n: { almeno: 4, mult: 1, fra: 900 },
+  },
+  fulmine_resta: {
+    via: 'fulmine', liv: 50, nome: 'Il Fulmine che Resta', per: 'duelli', tec: 'lama_tuono',
+    desc: 'Con cinque Statiche la Lama del Tuono resta piantata nel nemico: per quattro secondi, ogni secondo, lo scuote un\'altra volta.',
+    detto: 'Certi temporali hanno casa.',
+    n: { pts: 5, volte: 4, ogni: 1000, mult: 0.7 },
+  },
+  rombo: {
+    via: 'fulmine', liv: 50, nome: 'Dietro al Rombo', per: 'difesa', tec: 'lama_tuono',
+    desc: 'Ogni Lama del Tuono ti chiude addosso uno scudo pari al 4% della tua vita, per 3 secondi.',
+    detto: 'Dove è appena caduto un fulmine, per un po\' non passa nessuno.',
+    n: { scudo: 4, dur: 3 },
+  },
   // ----------------------------------------------------- Montagna, 20
   pietre_pesanti: {
     via: 'montagna', liv: 20, nome: 'Pietre Pesanti', per: 'difesa', tec: 'colpo_roccia',
@@ -94,6 +116,25 @@ export const SEGRETI = {
     desc: 'La Pelle di Pietra dura 12 secondi invece di 8, e le Radici della Montagna tornano pronte 3 secondi prima.',
     detto: 'Mi hanno chiesto di farmi da parte. Quella volta hanno spostato la strada.',
     sk: { radici_monte: { cd: 13 } }, durate: { pelle_pietra: 12 },
+  },
+  // ----------------------------------------------------- Montagna, 50: la Frana
+  valanga: {
+    via: 'montagna', liv: 50, nome: 'Valanga', per: 'branchi', tec: 'frana',
+    desc: 'Le pietre che ti tornano addosso dopo una Frana travolgono chi trovano: i nemici fra il bersaglio e te, e quelli che ti stanno attorno.',
+    detto: 'Una pietra sola è un sasso. Due in discesa sono un\'opinione.',
+    n: { larga: 1.6, attorno: 4, mult: 0.9 },
+  },
+  sasso_grosso: {
+    via: 'montagna', liv: 50, nome: 'Il Sasso più Grosso', per: 'duelli', tec: 'frana',
+    desc: 'La Frana non si sparge più attorno: tutte le pietre addosso al bersaglio, che subisce il 30% in più.',
+    detto: 'A lanciarne tante si impara a contare. A lanciarne una, a mirare.',
+    sk: { frana: { mult: { per: 1.3 }, frana: { raggio: 0.1 } } },
+  },
+  pietre_casa: {
+    via: 'montagna', liv: 50, nome: 'Tornano a Casa', per: 'difesa', tec: 'frana',
+    desc: 'Dopo una Frana ti tornano addosso quattro pietre su cinque, non metà, e prima.',
+    detto: 'Le pietre hanno buona memoria. È di gambe che sono lente.',
+    motore: { tornano: { ms: 1300, parte: 0.8 } },
   },
   // ----------------------------------------------------- Lama, 30: la Carica e la pelle
   crepa: {
@@ -153,6 +194,25 @@ export const SEGRETI = {
     detto: 'Tutti guardavano le lame. Nessuno ha guardato chi le teneva.',
     n: { buff: 'fuori_scena' },
   },
+  // ----------------------------------------------------- Pugnali, 50: il Morso della Vipera
+  contagio_lungo: {
+    via: 'pugnali', liv: 50, nome: 'Contagio', per: 'branchi', tec: 'taglio_finale',
+    desc: 'Quando il Morso della Vipera uccide, il veleno passa a cinque nemici entro 12 metri, invece di tre entro 8, e ognuno si ritrova tre Marchi.',
+    detto: 'Ne basta uno che torni a casa.',
+    motore: { contagio: { m: 12, quanti: 5, marchi: 3 } },
+  },
+  due_denti: {
+    via: 'pugnali', liv: 50, nome: 'Due Denti', per: 'duelli', tec: 'taglio_finale',
+    desc: 'Se il bersaglio aveva cinque Marchi, il Morso della Vipera gliene lascia due freschi.',
+    detto: 'Il primo morso è per il sangue. Il secondo è per la compagnia.',
+    n: { da: 5, marca: 2 },
+  },
+  sparire_due: {
+    via: 'pugnali', liv: 50, nome: 'Neanche l\'Ombra', per: 'difesa', tec: 'taglio_finale',
+    desc: 'Per un secondo e mezzo dopo il Morso della Vipera, il primo colpo che ti arriva non trova nessuno.',
+    detto: 'Se ti hanno visto, eri già di troppo.',
+    n: { ms: 1500 },
+  },
   // ----------------------------------------------------- Arco, 20
   punta_lunga: {
     via: 'arco', liv: 20, nome: 'Punta Lunga', per: 'branchi', tec: 'freccia_piantata',
@@ -190,6 +250,25 @@ export const SEGRETI = {
     desc: 'Le frecce che la Pioggia lascia per terra sono sei invece di tre, e chi ci passa in mezzo rallenta.',
     detto: 'Ho piantato un bosco, una volta. Ci ho messo un respiro.',
     sk: { pioggia_frecce: { terra: 6 } }, n: { raggio: 1.8, lento: 1.4 },
+  },
+  // ----------------------------------------------------- Arco, 50: il Richiamo
+  strada_larga: {
+    via: 'arco', liv: 50, nome: 'Stormo', per: 'branchi', tec: 'richiamo',
+    desc: 'Le frecce richiamate tornano su una strada larga il doppio, e a chi trapassano fanno un terzo in più.',
+    detto: 'Tornano tutte insieme. Come le rondini, ma con la punta.',
+    motore: { richiamo: { larga: 2.6, passa: 43 } },
+  },
+  una_resta: {
+    via: 'arco', liv: 50, nome: 'Una Resta Dentro', per: 'duelli', tec: 'richiamo',
+    desc: 'Quando richiami cinque frecce dallo stesso nemico, due gli restano piantate: il prossimo Richiamo è già a metà.',
+    detto: 'Toglile tutte, e non avrà più motivo di pensarti.',
+    n: { da: 5, marca: 2 },
+  },
+  mani_piene: {
+    via: 'arco', liv: 50, nome: 'A Mani Piene', per: 'difesa', tec: 'richiamo',
+    desc: 'Ogni freccia che torna col Richiamo ti ridà l\'1% della vita, fino al 10.',
+    detto: 'Quello che torna a casa non ha mai ferito nessuno. Dice.',
+    n: { vita: 1, max: 10 },
   },
   // ----------------------------------------------------- Ombra, 30: la gola, i passi, l'assenza
   gola_aperta: {
@@ -249,6 +328,25 @@ export const SEGRETI = {
     detto: 'Erano per gli altri. Poi si scopre che scaldano.',
     sk: { sudario: { cd: 17 } }, durate: { sudario: 12 },
   },
+  // ----------------------------------------------------- Messe, 50: la Decapitazione
+  altro_giro: {
+    via: 'messe', liv: 50, nome: 'Un Altro Giro', per: 'branchi', tec: 'decapitazione',
+    desc: 'Se la Decapitazione prende una testa la falce non si ferma: un attimo dopo fa un altro giro, e taglia chi è rimasto in piedi entro 7 metri.',
+    detto: 'Chi fa il pane non conta le spighe.',
+    n: { teste: 1, m: 7, fra: 900, mult: 1.3 },
+  },
+  collo_duro: {
+    via: 'messe', liv: 50, nome: 'Il Collo Duro', per: 'duelli', tec: 'decapitazione',
+    desc: 'A élite e boss maturi la Decapitazione fa il 105% in più, invece del 60.',
+    detto: 'Più è grosso, più ci mette a capirlo.',
+    motore: { grossi: 105 },
+  },
+  teste_parlano: {
+    via: 'messe', liv: 50, nome: 'Le Teste Parlano', per: 'difesa', tec: 'decapitazione',
+    desc: 'Quando la Decapitazione prende una testa, chi resta ci pensa due volte: per 5 secondi subisci il 18% di danni in meno.',
+    detto: 'Non dicono niente di nuovo. Ma lo dicono guardandoti.',
+    n: { pct: 18, dur: 5 },
+  },
   // ----------------------------------------------------- Salasso, 20
   cerchio_largo: {
     via: 'salasso', liv: 20, nome: 'Cerchio Largo', per: 'branchi', tec: 'cerchio_sangue',
@@ -286,6 +384,25 @@ export const SEGRETI = {
     desc: 'Col Patto di Sangue non si rapprende solo quello che avanza: metà di quello che bevi ti resta addosso come uno scudo, fino al 35% della vita.',
     detto: 'Una ferita chiusa è la corazza più vecchia del mondo.',
     motore: { bevi: { scudo: 35 } }, n: { parte: 0.5 },
+  },
+  // ----------------------------------------------------- Salasso, 50: la Luna di Sangue
+  luna_piena: {
+    via: 'salasso', liv: 50, nome: 'Luna Piena', per: 'branchi', tec: 'luna_sangue',
+    desc: 'La Luna di Sangue si divide su otto feriti invece di cinque, fino a 11 metri, e a ognuno fa il 58% del colpo invece del 44.',
+    detto: 'Una volta al mese ce n\'è per tutti.',
+    motore: { luna: { quanti: 8, m: 11, pct: 58 } },
+  },
+  mezzaluna: {
+    via: 'salasso', liv: 50, nome: 'Mezzaluna', per: 'duelli', tec: 'luna_sangue',
+    desc: 'Se attorno al bersaglio non c\'è nessun altro ferito, la Luna di Sangue torna indietro e lo taglia una seconda volta.',
+    detto: 'Va e viene. È il suo mestiere.',
+    n: { mult: 1.6, fra: 900 },
+  },
+  alta_marea: {
+    via: 'salasso', liv: 50, nome: 'Alta Marea', per: 'difesa', tec: 'luna_sangue',
+    desc: 'La Luna di Sangue ti rende il 10% della vita invece del 6, e il 2,2% per ogni ferito che prende invece dell\'1,2.',
+    detto: 'Si ritira solo per prendere la rincorsa.',
+    motore: { luna: { cura: 10, perFerito: 2.2 } },
   },
   // ----------------------------------------------------- Mietitore, 30: l'Uncino, le ali, la pelle
   tre_punte: {
@@ -345,6 +462,25 @@ export const SEGRETI = {
     detto: 'Era il suo mestiere anche prima.',
     n: { sotto: 30, ogni: 10 },
   },
+  // ----------------------------------------------------- Ossario, 50: le Fauci della Tomba
+  fossa_comune: {
+    via: 'ossario', liv: 50, nome: 'Fossa Comune', per: 'branchi', tec: 'fauci_tomba',
+    desc: 'Quando le Fauci della Tomba si chiudono, gli scheletri scoppiano fino a 7 metri invece di 4,5, e a chi sta attorno fanno l\'80% del colpo invece del 66.',
+    detto: 'C\'è posto. C\'è sempre posto.',
+    motore: { scoppio: { raggio: 7, altri: 80 } },
+  },
+  morsi_contati: {
+    via: 'ossario', liv: 50, nome: 'Morsi Contati', per: 'duelli', tec: 'fauci_tomba',
+    desc: 'Se nelle Fauci della Tomba si gettano almeno quattro scheletri, per 6 secondi il bersaglio subisce da te il 12% di danni in più.',
+    detto: 'Da vivi non andavano d\'accordo su niente. Su questo sì.',
+    n: { almeno: 4, debole: 'morsi' },
+  },
+  lapidi: {
+    via: 'ossario', liv: 50, nome: 'Lapidi', per: 'difesa', tec: 'fauci_tomba',
+    desc: 'Ogni scheletro che si getta nelle Fauci ti alza davanti una lapide: uno scudo pari all\'1,5% della tua vita, per 6 secondi.',
+    detto: 'Ci scriveremo qualcosa dopo. Intanto para.',
+    n: { per: 1.5, dur: 6 },
+  },
   // ----------------------------------------------------- Trapasso, 20
   quarto_filo: {
     via: 'trapasso', liv: 20, nome: 'Il Quarto Filo', per: 'gruppo', tec: 'corteo_perduti',
@@ -383,6 +519,25 @@ export const SEGRETI = {
     detto: 'Stretta? È così che tiene.',
     sk: { gabbia_ossa: { shield: { per: 1.3 }, cd: 8 } },
   },
+  // ----------------------------------------------------- Trapasso, 50: la Trasfusione
+  vasi: {
+    via: 'trapasso', liv: 50, nome: 'Vasi Comunicanti', per: 'gruppo', tec: 'trasfusione',
+    desc: 'Per ogni filo che tieni teso, agli altri compagni arriva il 32% della Trasfusione invece del 20, fino a 20 metri.',
+    detto: 'Se ne versi a uno, salgono tutti.',
+    motore: { versa: { m: 20, perFilo: 32 } },
+  },
+  ultima_anima: {
+    via: 'trapasso', liv: 50, nome: 'L\'Ultima Anima', per: 'cura', tec: 'trasfusione',
+    desc: 'Se chi riceve la Trasfusione è sotto il 35% della vita, lo cura del 35% in più.',
+    detto: 'Le prime servono a stare meglio. L\'ultima serve a stare.',
+    n: { sotto: 35, pct: 35 },
+  },
+  avanza: {
+    via: 'trapasso', liv: 50, nome: 'Quello che Avanza', per: 'difesa', tec: 'trasfusione',
+    desc: 'La cura della Trasfusione che non serve non si perde: resta addosso a chi l\'ha ricevuta come uno scudo, fino al 15% della vita, per 8 secondi.',
+    detto: 'Qui non si butta via niente. Meno che mai le anime.',
+    n: { max: 15, dur: 8 },
+  },
   // ----------------------------------------------------- Negromante, 30: la mano, la nebbia, il tributo
   mani_sepolte: {
     cls: 'negromante', liv: 30, nome: 'Mani Sepolte', per: 'branchi', tec: 'mano_sepolta',
@@ -404,6 +559,13 @@ export const SEGRETI = {
   },
 };
 for (const [id, s] of Object.entries(SEGRETI)) s.id = id;
+// Due Segreti si contraddicono se cambiano lo stesso numero della stessa cosa (la Pioggia larga e la Pioggia stretta): uno dei due non varrebbe niente. Conta solo per il Segreto ritrovato.
+const foglie = (o, qui = '') => Object.entries(o || {}).filter(([, v]) => v !== undefined).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) && !('per' in v) && !('piu' in v) ? foglie(v, `${qui}${k}.`) : [`${qui}${k}`]));
+const tocca = (s) => foglie({ motore: s.motore, maestria: s.maestria, segni: s.segni, sk: s.sk, durate: s.durate });
+for (const a of Object.values(SEGRETI)) {
+  const suoi = new Set(tocca(a)), contro = Object.values(SEGRETI).filter((b) => b !== a && (!a.via || !b.via || a.via === b.via) && tocca(b).some((k) => suoi.has(k))).map((b) => b.id);
+  if (contro.length) a.contro = contro;
+}
 
 // Gli effetti che i Segreti mettono addosso: a chi gioca, o (`debuff`) a un nemico, che da lui subisce di più (`vuln`).
 export const BUFFS_SEGRETI = {
@@ -416,6 +578,7 @@ export const BUFFS_SEGRETI = {
   gola_aperta: { name: 'Gola Aperta', glyph: '喉', dur: 6, segreto: true, debuff: true, tipo: 'sangue', vuln: [12, 0], desc: "Subisce più danni da chi l'ha colpito." },
   uncinati: { name: 'Uncino a Tre Punte', glyph: '叉', dur: 6, segreto: true, debuff: true, tipo: 'sangue', vuln: [12, 0], desc: "Subisce più danni da chi l'ha preso all'uncino." },
   coppa_piena: { name: 'Coppa Piena', glyph: '満', dur: 3, segreto: true, desc: 'Colpisci come se fossi in fin di vita, per quanta vita tu abbia.' },
+  morsi: { name: 'Morsi Contati', glyph: '噛', dur: 6, segreto: true, debuff: true, vuln: [12, 0], desc: "Subisce più danni da chi gli ha gettato addosso i suoi scheletri." },
   nodo: { name: 'Nodo Scorsoio', glyph: '結', dur: 8, segreto: true, debuff: true, vuln: [16, 0], desc: "Subisce più danni da chi l'ha annodato." },
 };
 

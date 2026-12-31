@@ -155,7 +155,8 @@ func arma(nome: String, riga: String) -> void:
 ## Passaggio di livello: il numero in un medaglione, sotto ciò che si è sbloccato. Se una finestra copre il centro dello schermo
 ## (di solito il dialogo in cui si è appena consegnata la missione) aspetta che la si chiuda.
 func livello(n: int, righe: Array) -> void:
-	_livello_poi = [n, righe, Time.get_ticks_msec()]
+	# l'ultimo livello prima si guarda, poi si legge (salita.gd)
+	_livello_poi = [n, righe, Gesti.ora() + (5400 if n >= int(Dati.gioco.ULTIMO.lvl) else 0)]
 
 
 func _centro_libero() -> bool:
@@ -292,8 +293,8 @@ func _process(dt: float) -> void:
 	_bordi.visible = grave > 0.0
 	if grave > 0.0:
 		(_bordi.material as ShaderMaterial).set_shader_parameter("forza", grave)
-	if not _livello_poi.is_empty() and _centro_libero():
-		if Time.get_ticks_msec() - int(_livello_poi[2]) < 90000:
+	if not _livello_poi.is_empty() and Gesti.ora() >= int(_livello_poi[2]) and _centro_libero():
+		if Gesti.ora() - int(_livello_poi[2]) < 90000:
 			_mostra_livello(int(_livello_poi[0]), _livello_poi[1])
 		_livello_poi = []
 	# annunci, uno alla volta
