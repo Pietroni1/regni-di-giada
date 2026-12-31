@@ -49,10 +49,13 @@ const TIPI = {
       const D = I.D, q = postoIncontro(D), m0 = MAPPE[D.mappa], primo = Math.random() * Math.PI * 2, scelta = (l) => l[caso(l.length)], volti = mescola(D.veri.map((v) => v.chi));
       const voci = [{ vero: 1, m: D.veri[I.g].dice, chi: D.veri[I.g].chi }, ...D.finti[I.g].map((f, k) => ({
         m: f === 'eco' ? D.veri[I.g - 1].dice : f === 'grazie' ? D.veri[I.g - 2].grazie : scelta(f === 'amico' ? D.amici : D.nomi), chi: volti[k] === D.veri[I.g].chi ? volti[3] : volti[k] }))];
+      const gia = w.conChi(I).map((p) => ({ x: p.x, z: p.z }));          // nessuno compare addosso a chi gioca, né accanto a un altro: sceglierlo deve voler dire andarci
       I.chiamano = mescola(voci).map((c, k) => {
         for (let prova = 0; ; prova++) {
-          const a = primo + (k + (Math.random() - 0.5) * 0.5) / voci.length * Math.PI * 2, d = D.da[0] + Math.random() * (D.da[1] - D.da[0]), x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d;
-          if (prova > 12 || !occupatoMappa(D.mappa, x - m0.cx, z - m0.cz, 1)) return { ...c, i: k, x, z, per: {} };
+          const a = primo + (k + (Math.random() - 0.5) * (0.5 + prova * 0.06)) / voci.length * Math.PI * 2, d = D.da[0] + Math.random() * (D.da[1] - D.da[0]), x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d;
+          if (prova < 60 && (occupatoMappa(D.mappa, x - m0.cx, z - m0.cz, 1) || gia.some((o) => Math.hypot(o.x - x, o.z - z) < D.lontano))) continue;
+          gia.push({ x, z });
+          return { ...c, i: k, x, z, per: {} };
         }
       });
     },

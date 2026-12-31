@@ -9,7 +9,7 @@ export const INCONTRI = {
   // {io} è chi ascolta; {amico} uno del suo gruppo, o dei suoi amici, o qualcuno del villaggio. `finti`: che cosa dicono, giro per giro (`eco` e `grazie`: le parole di quello del giro prima).
   richiami: {
     mis: 'i31', tipo: 'richiami', mappa: 'selva', x: 56, z: -24, nome: 'La lanterna del sentiero', tocca: 'Alza la lanterna', duri: [2.2, 3.0],
-    da: [14, 22], arriva: 3.2, ogni: 5600, respiro: 2800, finale: 6400, sotto: ['scimmia_urlatrice', 3],
+    da: [14, 22], arriva: 3.2, lontano: 8, ogni: 5600, respiro: 2800, finale: 6400, sotto: ['scimmia_urlatrice', 3],
     veri: [
       { chi: 'perso_1', dice: "C'è qualcuno? Ho perso la strada.", grazie: 'Una luce! Allora ci sei davvero.' },
       { chi: 'perso_2', dice: 'Il mio mulo. Qualcuno ha visto il mio mulo?', grazie: 'Grazie. Il mulo la strada la sa meglio di me.' },

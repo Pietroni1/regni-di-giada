@@ -215,6 +215,16 @@ console.log('Chi ti chiama per nome');
   verifica('riportati tutti e quattro la missione è fatta, dopo un momento', ancora && !p.ap('richiami') && p.dice('fine').at(-1).ok === 1);
   via(p);
 }
+{
+  const D = INCONTRI.richiami, q = postoIncontro(D), p = eroe('i31', { liv: 34 }); let presso = 99, accanto = 99;
+  for (let i = 0; i < 40; i++) {          // chi è andato lontano dalla lanterna, quando ne compaiono quattro
+    mette(p, { x: q.x + 1, z: q.z }); tocca(p, 'richiami'); const I = incontro(p, 'richiami'); I.g = 3; const a = i * 0.7; mette(p, { x: q.x + Math.sin(a) * 18, z: q.z + Math.cos(a) * 18 }); p.msg.length = 0; passa(D.respiro + 300, () => sano(p));
+    const su = p.dice('chiamano').at(-1).su; for (const c of su) { presso = Math.min(presso, Math.hypot(c.x - p.x, c.z - p.z)); for (const o of su) if (o !== c) accanto = Math.min(accanto, Math.hypot(c.x - o.x, c.z - o.z)); }
+    mondo.chiudiIncontro(I, false, '');
+  }
+  verifica('nessuno compare addosso a chi gioca, né accanto a un altro', presso >= D.lontano - 0.1 && accanto >= D.lontano - 0.1, `il più vicino a ${presso.toFixed(1)} m, fra loro ${accanto.toFixed(1)}`);
+  via(p);
+}
 console.log('Il Quattro');
 {
   const D = INCONTRI.quattro, q = postoIncontro(D), p = eroe('i32', { liv: 34 }); mette(p, { x: q.x + 9, z: q.z }); passa(300); const no = !incontro(p, 'quattro'); mette(p, q); passa(200, () => sano(p)); const I = incontro(p, 'quattro');

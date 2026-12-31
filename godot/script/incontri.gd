@@ -240,7 +240,7 @@ class Cosa:
 			var q := occhi * (v[0] as Vector3)                       # davanti è -z
 			var p := cam.unproject_position(v[0]) if q.z < -0.2 else Vector2.INF
 			if p == Vector2.INF or p.x < 60.0 or p.x > schermo.x - 60.0 or p.y < 70.0 or p.y > schermo.y * 0.80:
-				var verso := (v[0] as Vector3) - gioco.me.global_position          # contando da chi gioca: una canna fra lui e la visuale gli sta alle spalle
+				var verso: Vector3 = (v[0] as Vector3) - gioco.me.global_position          # contando da chi gioca: una canna fra lui e la visuale gli sta alle spalle
 				var a := atan2(verso.dot(cam.global_basis.x), verso.dot(cam.global_basis.x.cross(Vector3.UP)) * -1.0)          # 0 davanti, ±PI dietro
 				p = mezzo + Vector2(sin(a) * schermo.x * 0.36, minf(-cos(a) * schermo.y * 0.27, schermo.y * 0.19))
 				if p.x > schermo.x * 0.62:                           # a destra, in alto, c'è l'elenco delle missioni
