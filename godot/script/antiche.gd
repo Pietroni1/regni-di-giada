@@ -5,33 +5,35 @@ extends RefCounted
 ## Capi: `<classe>_a<g>` (0 senza corazza … 4), `<classe>_ae<g>` il copricapo, e per Mietitore e Negromante `<classe>_base`, la veste di sotto.
 
 const FILE := {"base_uomo": "res://modelli/antiche_uomo.glb", "base_donna": "res://modelli/antiche_donna.glb"}
-static var _capi: Dictionary = {}           # modello → { capo: [[nome, mesh, pelle], …] }
+## I vestiti dei mestieri (tools/blender/gente.py, capi `gente_<mestiere>`): un file loro, che si apre solo nei villaggi.
+const GENTE := {"base_uomo": "res://modelli/gente_uomo.glb", "base_donna": "res://modelli/gente_donna.glb"}
+static var _capi: Dictionary = {}           # file → { capo: [[nome, mesh, pelle], …] }
 
 
-static func _di(modello: String) -> Dictionary:
-	if not _capi.has(modello):
+static func _di(modello: String, capo: String) -> Dictionary:
+	var file := String((GENTE if capo.begins_with("gente_") else FILE).get(modello, ""))
+	if not _capi.has(file):
 		var capi := {}
-		if FILE.has(modello) and ResourceLoader.exists(FILE[modello]):
-			var s: Node = (load(FILE[modello]) as PackedScene).instantiate()
+		if file != "" and ResourceLoader.exists(file):
+			var s: Node = (load(file) as PackedScene).instantiate()
 			for mi: MeshInstance3D in s.find_children("capo_*", "MeshInstance3D", true, false):
-				var capo := String(mi.name).trim_prefix("capo_").get_slice("__", 0)
-				if not capi.has(capo):
-					capi[capo] = []
-				capi[capo].append([mi.name, mi.mesh, mi.skin])
+				var suo := String(mi.name).trim_prefix("capo_").get_slice("__", 0)
+				if not capi.has(suo):
+					capi[suo] = []
+				capi[suo].append([mi.name, mi.mesh, mi.skin])
 			s.free()
-		_capi[modello] = capi
-	return _capi[modello]
+		_capi[file] = capi
+	return _capi[file]
 
 
 static func ha(modello: String, capo: String) -> bool:
-	return _di(modello).has(capo)
+	return _di(modello, capo).has(capo)
 
 
 ## Appende allo scheletro i capi di `wear` che stanno in questi file: poi Personaggio.umano li tratta come gli altri (colori, shader, stoffe che si muovono).
 static func aggiungi(sk: Skeleton3D, modello: String, wear: Dictionary) -> void:
-	var capi := _di(modello)
 	for capo in wear:
-		for v: Array in capi.get(String(capo), []):
+		for v: Array in _di(modello, String(capo)).get(String(capo), []):
 			var mi := MeshInstance3D.new()
 			mi.name = v[0]
 			mi.mesh = v[1]

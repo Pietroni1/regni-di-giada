@@ -197,33 +197,51 @@ static func da_info(i: Dictionary, mio := false) -> Entita:
 	return e
 
 
-## La figura di un PNG (abitanti, guardie, maestri, viandanti…) dal suo ruolo.
-## Chi non si veste come gli altri del villaggio: il registro delle casate, la banditrice e i forestieri del mercato (il ruolo, oppure `fo`, chi è). `d` donna, `v` classe e grado delle vesti antiche
-## (oppure `dama`, un abito di completi.py), `t` tinte, `c` capelli [taglio, tinta], `b` barba, `p` cappello di paglia, `k` statura, `asp` altro del volto.
+## Il panno che la gente porta addosso, dello stesso colore dei teli del suo villaggio (il bianco azzurrino della Tigre sulle bandiere va bene, su un vestito sembra plastica).
+const PANNO := {"tigre": Color(0.44, 0.39, 0.31), "fenice": Color(0.36, 0.09, 0.06), "drago": Color(0.09, 0.27, 0.22)}
+## Chi ha un vestito suo: gente di mestiere, il registro delle casate, i forestieri del mercato (il ruolo, oppure `fo`, chi è). `d` donna, `g` il vestito da mestiere (tools/blender/gente.py), oppure
+## `v` classe e grado delle vesti antiche; `t` tinte, `c` capelli [taglio, tinta], `b` barba, `p` cappello di paglia, `k` statura, `asp` altro del volto. `ca`, `ba`, `ti`: taglio, barba e tinta di chi
+## c'è in tutti e tre i regni, uno per regno (Tigre, Fenice, Drago): non è la stessa persona tre volte.
 const SU_MISURA := {
+	"erbe": {"d": true, "g": "erbe", "t": {"stoffa": Color(0.20, 0.25, 0.14), "stoffa2": Color(0.24, 0.17, 0.11)}, "ca": ["caschetto", "nodo", "caschetto"], "ti": [0, 1, 2], "k": 1.0, "asp": {"tru": 1}},
+	"scrivano": {"d": true, "g": "scriba", "t": {"stoffa": Color(0.29, 0.13, 0.12), "stoffa2": Color(0.16, 0.13, 0.13), "fascia": Color(0.13, 0.11, 0.12)}, "ca": ["nodo", "caschetto", "nodo"], "ti": [2, 0, 1], "k": 1.0, "asp": {"tru": 2}},
+	"magazziniere": {"d": true, "g": "cassa", "t": {"stoffa": Color(0.24, 0.13, 0.20), "stoffa2": Color(0.13, 0.09, 0.11), "fascia": Color(0.30, 0.22, 0.14)}, "ca": ["caschetto", "chioma", "treccia"], "ti": [1, 5, 0], "k": 1.0, "asp": {"tru": 3}},
+	"armi": {"d": false, "g": "armi", "t": {"stoffa": Color(0.24, 0.13, 0.08), "stoffa2": Color(0.21, 0.18, 0.15), "fascia": Color(0.31, 0.21, 0.11)}, "ca": ["nodo", "corti", "coda"], "ba": [3, 4, 2], "ti": [7, 0, 1], "k": 1.03, "asp": {}},
+	"fabbro": {"d": false, "g": "fabbro", "t": {"stoffa": Color(0.20, 0.18, 0.16), "stoffa2": Color(0.22, 0.20, 0.18)}, "ca": ["corti", "nodo", "corti"], "ba": [4, 3, 5], "ti": [0, 2, 8], "k": 1.06, "asp": {}},
+	"stalliere": {"d": false, "g": "stalliere", "t": {"stoffa": Color(0.17, 0.19, 0.12), "stoffa2": Color(0.21, 0.15, 0.10)}, "ca": ["coda", "corti", "nodo"], "ba": [2, 5, 3], "ti": [2, 8, 0], "k": 0.99, "asp": {}},
+	"guida": {"d": true, "g": "via", "t": {"stoffa": Color(0.27, 0.19, 0.11), "stoffa2": Color(0.17, 0.13, 0.10), "fascia": Color(0.33, 0.24, 0.13)}, "arma": "staff", "ca": ["treccia", "caschetto", "coda"], "ti": [0, 1, 2], "k": 1.0, "asp": {"tru": 0}},
 	"registro": {"d": true, "v": ["negromante", 1], "t": {"stoffa": Color(0.16, 0.13, 0.17), "stoffa2": Color(0.30, 0.09, 0.08), "fascia": Color(0.40, 0.10, 0.08), "bordo": Color(0.46, 0.34, 0.16)}, "c": ["nodo", 8], "k": 0.91, "asp": {"tru": 0, "pel": 2}},
-	"banditore": {"d": true, "dama": "dama_1", "t": {"stoffa": Color(0.52, 0.13, 0.07), "stoffa2": Color(0.13, 0.06, 0.05), "fascia": Color(0.62, 0.42, 0.14)}, "c": ["coda", 3], "k": 1.0, "asp": {"tru": 2}},
+	"banditore": {"d": true, "g": "banditrice", "t": {"stoffa": Color(0.34, 0.09, 0.05), "stoffa2": Color(0.12, 0.08, 0.07), "fascia": Color(0.36, 0.25, 0.11)}, "c": ["coda", 3], "k": 1.0, "asp": {"tru": 2}},
 	"sesamo": {"d": true, "v": ["negromante", 0], "t": {"stoffa": Color(0.33, 0.22, 0.10), "stoffa2": Color(0.45, 0.35, 0.20), "fascia": Color(0.52, 0.42, 0.26)}, "c": ["crocchia", 8], "k": 0.88, "asp": {"tru": 0, "pel": 3}},
 	"kin": {"d": false, "v": ["lama", 1], "t": {"regno": Color(0.20, 0.18, 0.16), "stoffa": Color(0.17, 0.14, 0.11), "fascia": Color(0.34, 0.22, 0.12), "piastre": Color(0.27, 0.21, 0.17), "cuoio": Color(0.20, 0.12, 0.07)}, "c": ["corti", 7], "b": 4, "k": 0.97, "asp": {"seg": 2, "pel": 4}},
 	"moneta": {"d": false, "v": ["ombra", 1], "t": {"regno": Color(0.36, 0.10, 0.34), "stoffa": Color(0.22, 0.07, 0.22), "stoffa2": Color(0.40, 0.28, 0.08)}, "c": ["coda", 0], "b": 2, "k": 1.0, "asp": {"seg": 0, "pel": 2}},
-	"vedova": {"d": true, "dama": "dama_0", "t": {"stoffa": Color(0.045, 0.04, 0.06), "fascia": Color(0.10, 0.09, 0.13), "regno": Color(0.42, 0.42, 0.50)}, "c": ["chioma", 0], "k": 1.02, "asp": {"tru": 3, "pel": 1, "occ": 5}},
+	"vedova": {"d": true, "g": "vedova", "t": {"stoffa": Color(0.165, 0.150, 0.185), "stoffa2": Color(0.120, 0.108, 0.140), "fascia": Color(0.260, 0.235, 0.275)}, "c": ["rasati", 0], "k": 1.02, "asp": {"tru": 3, "pel": 1, "occ": 5}},
 	"cieco": {"d": false, "v": ["negromante", 1], "t": {"stoffa": Color(0.24, 0.24, 0.25), "stoffa2": Color(0.11, 0.11, 0.13), "fascia": Color(0.42, 0.40, 0.36)}, "c": ["nodo", 8], "b": 5, "p": true, "k": 0.98, "asp": {"seg": 0, "occ": 5, "pel": 3}},
-	"bottone": {"d": true, "dama": "dama_2", "t": {"stoffa": Color(0.10, 0.22, 0.30), "stoffa2": Color(0.42, 0.34, 0.24), "fascia": Color(0.48, 0.16, 0.20), "piastre": Color(0.36, 0.27, 0.15), "bordo": Color(0.58, 0.44, 0.20)}, "c": ["caschetto", 4], "k": 0.96, "asp": {"tru": 4}},
+	"bottone": {"d": true, "g": "sarta", "t": {"stoffa": Color(0.11, 0.17, 0.21), "stoffa2": Color(0.30, 0.22, 0.12), "fascia": Color(0.30, 0.10, 0.11), "regno": Color(0.16, 0.19, 0.10)}, "c": ["caschetto", 3], "k": 0.96, "asp": {"tru": 4}},
 }
 
 
 func _su_misura(m: Dictionary) -> Personaggio:
-	var regno := Dati.stoffa_regno(info.get("kd"))
+	var regno: Color = PANNO.get(String(info.get("kd", "")), Color(0.26, 0.17, 0.10))
 	var donna: bool = m.d
 	var base := "base_donna" if donna else "base_uomo"
 	var tinte: Dictionary = {"regno": regno}
 	tinte.merge(m.t, true)
-	var veste: Dictionary = {String(m.dama): tinte} if m.has("dama") else Antiche.veste(base, String(m.v[0]), int(m.v[1]), 0, tinte)
+	var veste: Dictionary = {"gente_" + String(m.g): tinte} if m.has("g") else Antiche.veste(base, String(m.v[0]), int(m.v[1]), 0, tinte)
 	if m.has("p"):
 		veste["cappello_paglia"] = Antiche.PAGLIA
-	var fig := Personaggio.umano(base, veste, "nude", 1)          # a mani nude: «pugni» ci mette le fasce
+	var fig := Personaggio.umano(base, veste, String(m.get("arma", "nude")), 1)          # a mani nude: «pugni» ci mette le fasce
 	var asp := _volto_png(String(info.get("fo", info.get("role", ""))), donna, m.has("p"))
-	asp.merge({"cap": m.c[0], "tin": m.c[1], "bar": int(m.get("b", 0)), "seg": 0}, true)
+	asp.merge({"bar": int(m.get("b", 0)), "seg": 0}, true)
+	if m.has("c"):
+		asp.merge({"cap": m.c[0], "tin": m.c[1]}, true)
+	elif m.has("ca"):
+		var quale := maxi(0, ["tigre", "fenice", "drago"].find(String(info.get("kd", ""))))
+		asp.cap = m.ca[quale % (m.ca as Array).size()]
+		if m.has("ba"):
+			asp.bar = m.ba[quale % (m.ba as Array).size()]
+		if m.has("ti"):
+			asp.tin = m.ti[quale % (m.ti as Array).size()]
 	asp.merge(m.asp, true)
 	fig.metti_testa(Aspetto.stile(asp), Aspetto.tinta(asp), Color(0.15, 0.15, 0.2), tinte.regno)
 	Aspetto.applica(fig, asp, donna)
@@ -231,6 +249,7 @@ func _su_misura(m: Dictionary) -> Personaggio:
 	return fig
 
 
+## La figura di un PNG (abitanti, guardie, maestri, viandanti…) dal suo ruolo.
 func _png() -> Personaggio:
 	var regno := Dati.stoffa_regno(info.get("kd"))
 	var ruolo := String(info.get("role", ""))
@@ -238,36 +257,24 @@ func _png() -> Personaggio:
 	if mia is Dictionary:
 		return _su_misura(mia)
 	# chi è, dal vestito: guardie e araldo in ferro, il veterano con quello che gli resta, maestri e custodi con la veste lunga e i teschi alla cintura, gli altri in panno e cuoio
-	var arma: String = {"guardia": "sword", "araldo": "sword", "veterano": "sword", "maestro": "staff", "custode": "staff", "guida": "staff"}.get(ruolo, "fists")
-	var classe := "negromante" if ruolo in ["maestro", "custode", "guida", "erbe"] else "lama"
+	var arma: String = {"guardia": "sword", "araldo": "sword", "veterano": "sword", "maestro": "staff", "custode": "staff"}.get(ruolo, "fists")
+	var classe := "negromante" if ruolo in ["maestro", "custode"] else "lama"
 	var grado: int = {"guardia": 2, "araldo": 3, "veterano": 1, "maestro": 1, "custode": 2}.get(ruolo, 0)
 	var elmo: int = {"guardia": 2, "araldo": 3}.get(ruolo, 0)
 	var tinte := {"regno": regno}
 	match ruolo:
 		"araldo": tinte = {"regno": Color(0.62, 0.08, 0.06), "piastre": Color(0.30, 0.10, 0.07), "lamelle": Color(0.34, 0.07, 0.05), "bordo": Color(0.46, 0.34, 0.16)}
 		"maestro", "custode": tinte.merge({"stoffa": Color(0.34, 0.31, 0.25), "stoffa2": Color(0.20, 0.18, 0.15)})
-		"guida": tinte.merge({"stoffa": Color(0.24, 0.18, 0.11), "stoffa2": Color(0.14, 0.11, 0.08)})
 		"veterano": tinte = {"regno": Color(0.42, 0.16, 0.12), "stoffa": Color(0.16, 0.14, 0.12), "piastre": Color(0.24, 0.20, 0.17), "cuoio": Color(0.14, 0.09, 0.06)}
 		"guardia": pass
 		_: tinte.merge({"stoffa": regno.darkened(0.62), "stoffa2": Color(0.10, 0.08, 0.07), "fascia": regno.darkened(0.7)})
-	var veste := Antiche.veste("base_uomo", classe, grado, elmo, tinte)
-	if ruolo in ["veterano", "maestro", "guida"]:
-		veste["cappello_paglia"] = Antiche.PAGLIA
-	# PNG donne (richiesta dell'autore: più provocanti): speziale, scrivana, cassiera, viandante e una guardia su due.
-	# Abiti `dama_0|1|2` di tools/blender/completi.py (abito a spacco, danzatrice, guerriera), solo sul corpo femminile.
-	var donna := ruolo in ["erbe", "scrivano", "magazziniere", "guida"] or (ruolo == "guardia" and id % 2 == 0)
-	if donna and (Dati.indice.get("modelli", {}).get("base_donna", {}).get("capi", []) as Array).has("dama_0"):
-		var oro_scuro := Color(0.1, 0.08, 0.1)
+	var donna := ruolo == "guardia" and id % 2 == 0          # una guardia su due: cuoio e ferro come gli altri, a viso scoperto
+	var veste := Antiche.veste("base_donna", "ombra", 2, 0, {"regno": regno}) if donna else Antiche.veste("base_uomo", classe, grado, elmo, tinte)
+	if donna:
 		elmo = 0
-		match ruolo:
-			"erbe": veste = {"dama_1": {"stoffa": Color(0.06, 0.22, 0.13), "stoffa2": Color(0.04, 0.09, 0.07), "fascia": oro_scuro, "regno": regno}}
-			"guida": veste = {"dama_1": {"stoffa": Color(0.30, 0.16, 0.06), "stoffa2": Color(0.12, 0.07, 0.04), "fascia": oro_scuro, "regno": regno}}
-			"scrivano": veste = {"dama_0": {"stoffa": regno.darkened(0.55), "fascia": oro_scuro, "regno": Color(0.46, 0.40, 0.31)}}
-			"magazziniere": veste = {"dama_0": {"stoffa": Color(0.17, 0.05, 0.16), "fascia": oro_scuro, "regno": regno}}
-			_: veste = Antiche.veste("base_donna", "ombra", 2, 0, {"regno": regno})          # la guardia: cuoio e ferro come gli altri, a viso scoperto
-		if ruolo != "guardia":
-			veste["sandali"] = true
-	var fig := Personaggio.umano("base_donna" if donna else "base_uomo", veste, arma, 2 if (donna and ruolo == "guardia") else 1)
+	if ruolo in ["veterano", "maestro"]:
+		veste["cappello_paglia"] = Antiche.PAGLIA
+	var fig := Personaggio.umano("base_donna" if donna else "base_uomo", veste, arma, 2 if donna else 1)
 	var asp := _volto_png(ruolo, donna, veste.has("cappello_paglia") or elmo > 0)
 	var copre := Antiche.copre(classe, elmo)
 	fig.coperto = 1.0 if copre == 2 else 0.0
@@ -377,7 +384,7 @@ func _costruisci() -> void:
 				# un banco del Mercato delle Lanterne: cambia aspetto con chi ci vende (server/mercato.js)
 				corpo = Personaggio.new()
 				corpo.add_child(BancoMercato.crea(info.get("ban")))
-				corpo.altezza = 2.72
+				corpo.altezza = 3.6
 			elif String(info.get("role", "")) == "calderone":
 				corpo = Personaggio.new()
 				corpo.add_child(Raccolta.pentola())

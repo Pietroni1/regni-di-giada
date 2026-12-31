@@ -12,6 +12,7 @@ extends Node3D
 ## Esce una foto per vista e ora nella cartella del banco.
 ## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
 ##         [--cofani=x:z:gradi]              i tre cofani di Yun, a metà settimana (coi segni di --chi)
+##         [--gente=tigre[:kin+vedova+bottone]]  la gente di quel villaggio dove la mette il server, e il mercato aperto coi forestieri che si dicono (con `villaggio.sh`: GENTE=1); `luoghi`: chi sta nei luoghi del mondo
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
 
 ## Il mondo dei regni coi soli passi che servono a guardare un luogo.
@@ -116,6 +117,8 @@ func _giro() -> void:
 	var centro := Vector2(float(d.cx), float(d.cz))
 	for v in String(_arg.get("chi", "")).split(",", false):
 		_personaggio(v.split(":"), centro)
+	if _arg.has("gente"):
+		_gente(String(_arg.gente).get_slice(":", 0), String(_arg.gente).get_slice(":", 1).split("+") if String(_arg.gente).contains(":") else PackedStringArray(["kin", "vedova", "bottone"]))
 	if _arg.has("cofani"):
 		var q := String(_arg.cofani).split(":")
 		var c := Cofani.new()
@@ -193,9 +196,46 @@ func _pesi() -> void:
 		print("PESA %8d  %4d nodi %5d pezzi  %s" % [conto[nome][0], conto[nome][1], conto[nome][2], nome])
 
 
+## La gente di un villaggio, dove la mette il server (initNpcs in server/world.js e creaBanchi in server/mercato.js).
+func _gente(kid: String, foresti: PackedStringArray) -> void:
+	if kid == "luoghi":                            # la speziale del Borgo dell'Aurora, la vivandiera e il veterano del bivacco
+		for l: Dictionary in Dati.gioco.LUOGHI:
+			for n: Dictionary in l.get("png", []):
+				var q := Vector2(float(n.x), float(n.z)).rotated(-float(l.rot)) + Vector2(float(l.x), float(l.z))
+				var i := {"id": 700 + get_child_count(), "k": "n", "role": n.role, "kd": "", "n": n.nome, "x": q.x, "z": q.y, "r": float(l.rot) + float(n.face)}
+				_finto.ents[i.id] = Entita.da_info(i)
+				add_child(_finto.ents[i.id])
+		return
+	var a := float(Dati.gioco.villaggi[kid].a)
+	var piano: Dictionary = Dati.gioco.VILLAGE_LAYOUT
+	var tutti: Array = []                          # [ruolo, x, z, verso, altro]
+	for n: Dictionary in piano.npcs:
+		tutti.append([String(n.role), float(n.x), float(n.z), float(n.get("face", 0)), {}])
+	for i in range((piano.banchi as Array).size()):
+		var b: Dictionary = piano.banchi[i]
+		var merce: Array = []
+		var ban := {"n": "Kaede", "s": [[7, 0, 2, 1], [3, 1, 5, 1], [11, 2, 7, 4]][i % 3]}
+		if i < foresti.size():
+			ban.merge({"f": foresti[i], "n": Dati.gioco.FORESTIERI[foresti[i]].nome}, true)
+			for v: Array in Dati.gioco.FORESTIERI[foresti[i]].vende:
+				merce.append({"id": v[0]})
+			tutti.append(["forestiero", float(b.x) - sin(float(b.face)) * 1.25, float(b.z) - cos(float(b.face)) * 1.25, float(b.face), {"fo": foresti[i], "n": Dati.gioco.FORESTIERI[foresti[i]].nome}])
+		else:
+			merce = [{"id": "spada_gru", "up": 7, "r": 3}, {"id": "armatura_nubi", "up": 4, "r": 2}, {"id": "gemma_giada_1"}, {"id": "minerale_ferro"}, {"id": "ginseng_g"}]
+		ban.g = merce
+		tutti.append(["banco", float(b.x), float(b.z), float(b.face), {"ban": null if i == 5 else ban}])
+	for v: Array in tutti:
+		var q := Dati.nel_villaggio(kid, v[1], v[2])
+		var info := {"id": 700 + get_child_count(), "k": "n", "role": v[0], "kd": kid, "n": String(Dati.gioco.NPC_ROLES.get(v[0], {}).get("name", "")), "x": q.x, "z": q.y, "r": a + float(v[3])}
+		info.merge(v[4], true)
+		var e := Entita.da_info(info)
+		add_child(e)
+		_finto.ents[info.id] = e
+
+
 func _personaggio(p: PackedStringArray, centro: Vector2) -> void:
 	var armi := {"lama": "spada_gru", "ombra": "pugnali_eclissi", "mietitore": "falce_eclissi", "negromante": "bastone_nubi"}
 	var classe := p[0]
 	var e := Entita.da_info({"id": 900 + get_child_count(), "k": "p", "n": "", "x": centro.x + float(p[1]), "z": centro.y + float(p[2]), "r": deg_to_rad(float(p[3]) if p.size() > 3 else 0.0),
-			"cls": classe, "sx": "f" if classe in ["ombra", "negromante"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": armi.get(classe, "spada_gru"), "b": "armatura_nubi"})
+			"cls": classe, "sx": "f" if classe in ["ombra", "negromante"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": armi.get(classe, "spada_gru"), "b": "armatura_nubi", "asp": {"pel": int(p[4]), "cap": "coda", "tin": 0} if p.size() > 4 else null})
 	add_child(e)

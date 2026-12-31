@@ -1123,33 +1123,35 @@ func _piazza(c: Cantiere) -> void:
 func _banco(c: Cantiere, ruolo: String) -> void:
 	c = _con(c, "banchi")
 	for x in [-1.95, 1.95]:
-		c.palo(Vector3(x, 0, 0.72), Vector3(x, 2.75, 0.72), 0.085, 0.075, K.LACCA, 6)
-		c.palo(Vector3(x, 0, -0.70), Vector3(x, 3.25, -0.70), 0.085, 0.075, K.LACCA, 6)
+		c.palo(Vector3(x, 0, 0.72), Vector3(x, 2.95, 0.72), 0.085, 0.075, K.LACCA, 6)
+		c.palo(Vector3(x, 0, -0.70), Vector3(x, 3.41, -0.70), 0.085, 0.075, K.LACCA, 6)
 		for z in [0.72, -0.70]:
 			c.palo(Vector3(x, 0, z), Vector3(x, 0.42, z), 0.105, 0.10, K.CARBONE, 6)
-		c.trave(Vector3(x, 3.22, -0.85), Vector3(x, 2.70, 0.95), 0.09, 0.10, K.CARBONE)
-	c.trave(Vector3(-2.15, 2.74, 0.72), Vector3(2.15, 2.74, 0.72), 0.10, 0.12, K.LACCA)
-	c.trave(Vector3(-2.15, 3.24, -0.70), Vector3(2.15, 3.24, -0.70), 0.10, 0.12, K.LACCA)
+		c.trave(Vector3(x, 3.38, -0.85), Vector3(x, 2.90, 0.95), 0.09, 0.10, K.CARBONE)
+	c.trave(Vector3(-2.15, 2.94, 0.72), Vector3(2.15, 2.94, 0.72), 0.10, 0.12, K.LACCA)
+	c.trave(Vector3(-2.15, 3.40, -0.70), Vector3(2.15, 3.40, -0.70), 0.10, 0.12, K.LACCA)
 	for i in 6:
 		var x0 := lerpf(-2.2, 2.2, i / 6.0)
 		var x1 := lerpf(-2.2, 2.2, (i + 1) / 6.0)
 		var u0 := 0.02 + 0.96 * i / 6.0
 		var u1 := 0.02 + 0.96 * (i + 1) / 6.0
-		c.quadro(Vector3(x0, 3.36, -1.0), Vector3(x1, 3.36, -1.0), Vector3(x1, 2.78, 1.05), Vector3(x0, 2.78, 1.05), K.DRAPPI_ARSI, PackedVector2Array([Vector2(u0, 0.02), Vector2(u1, 0.02), Vector2(u1, 0.42), Vector2(u0, 0.42)]))
-		c.quadro(Vector3(x1, 3.33, -1.0), Vector3(x0, 3.33, -1.0), Vector3(x0, 2.75, 1.05), Vector3(x1, 2.75, 1.05), K.DRAPPI_ARSI, PackedVector2Array([Vector2(u1, 0.02), Vector2(u0, 0.02), Vector2(u0, 0.42), Vector2(u1, 0.42)]))
+		c.quadro(Vector3(x0, 3.52, -1.0), Vector3(x1, 3.52, -1.0), Vector3(x1, 2.98, 1.05), Vector3(x0, 2.98, 1.05), K.DRAPPI_ARSI, PackedVector2Array([Vector2(u0, 0.02), Vector2(u1, 0.02), Vector2(u1, 0.42), Vector2(u0, 0.42)]))
+		c.quadro(Vector3(x1, 3.49, -1.0), Vector3(x0, 3.49, -1.0), Vector3(x0, 2.95, 1.05), Vector3(x1, 2.95, 1.05), K.DRAPPI_ARSI, PackedVector2Array([Vector2(u1, 0.02), Vector2(u0, 0.02), Vector2(u0, 0.42), Vector2(u1, 0.42)]))
 		c.ombra(0.6, 0.6, 0.7, 0.7)
 		var orlo := 0.28 + 0.10 * (i % 2)                               # corto: con la visuale alta del gioco copriva la testa di chi vende
 		for g in 2:
 			if g == 0:
-				c.quadro(Vector3(x0, 2.78, 1.06), Vector3(x1, 2.78, 1.06), Vector3(x1, 2.78 - orlo, 1.08), Vector3(x0, 2.78 - orlo, 1.08), K.DRAPPI_ARSI, PackedVector2Array([Vector2(u0, 0.42), Vector2(u1, 0.42), Vector2(u1, 0.70), Vector2(u0, 0.70)]))
+				c.quadro(Vector3(x0, 2.98, 1.06), Vector3(x1, 2.98, 1.06), Vector3(x1, 2.98 - orlo, 1.08), Vector3(x0, 2.98 - orlo, 1.08), K.DRAPPI_ARSI, PackedVector2Array([Vector2(u0, 0.42), Vector2(u1, 0.42), Vector2(u1, 0.70), Vector2(u0, 0.70)]))
 			else:
-				c.quadro(Vector3(x1, 2.78, 1.05), Vector3(x0, 2.78, 1.05), Vector3(x0, 2.78 - orlo, 1.07), Vector3(x1, 2.78 - orlo, 1.07), K.DRAPPI_ARSI, PackedVector2Array([Vector2(u1, 0.42), Vector2(u0, 0.42), Vector2(u0, 0.70), Vector2(u1, 0.70)]))
+				c.quadro(Vector3(x1, 2.98, 1.05), Vector3(x0, 2.98, 1.05), Vector3(x0, 2.98 - orlo, 1.07), Vector3(x1, 2.98 - orlo, 1.07), K.DRAPPI_ARSI, PackedVector2Array([Vector2(u1, 0.42), Vector2(u0, 0.42), Vector2(u0, 0.70), Vector2(u1, 0.70)]))
 			c.appeso(0.0, 0.0, 0.4, 0.4)
 	c.scatola(Vector3(0, 0.45, 0.42), Vector3(4.0, 0.9, 0.62), K.CARBONE, "s", Vector2.ZERO, K.TRAVE)
 	c.scatola(Vector3(0, 0.95, 0.42), Vector3(4.15, 0.10, 0.76), K.LACCA, "")
 	_fregio(c, -1.9, 1.9, 0.22, 0.74, 0.745)
-	c.lanterna_carta(Vector3(-1.62, 2.68, 0.95), LANTERNA, 0.9)
-	c.lanterna_carta(Vector3(1.62, 2.68, 0.95), LANTERNA, 0.9)
+	for s in [-1.0, 1.0]:                                    # fuori dai pali, su un braccio: appese davanti al banco coprivano la faccia di chi vende
+		c.trave(Vector3(s * 1.95, 2.70, 0.72), Vector3(s * 2.52, 2.76, 0.80), 0.045, 0.045, K.CARBONE)
+		c.trave(Vector3(s * 1.95, 2.36, 0.72), Vector3(s * 2.32, 2.74, 0.77), 0.032, 0.032, K.CARBONE)
+		c.lanterna_carta(Vector3(s * 2.47, 2.75, 0.79), LANTERNA, 0.95)
 	c.lumi.append([c._t * Vector3(0, 2.0, 1.6), 2.3, 7.5, CALDA])
 	# di giorno i lumi del villaggio sono quasi spenti, e sotto il telo chi vende era una sagoma nera: questo, piccolo, gli resta sempre acceso davanti al viso
 	var viso := Edifici.luce_notte(c._t * Vector3(0.85, 1.95, -0.45), CALDA, 1.5, 4.2, radice)
@@ -1176,7 +1178,7 @@ func _banco(c: Cantiere, ruolo: String) -> void:
 			c.palo(Vector3(-1.28 + s * 0.58, 1.18, -0.70), Vector3(-1.28 - s * 0.50, 2.80, -0.70), 0.035, 0.03, K.TRAVE, 5)
 			_penna(c, Vector3(-1.28 - s * 0.48, 2.72, -0.70), Vector3(-s * 0.54, 0.84, 0.0), Vector3.BACK, 0.50, 0.20, 0, 0.0, 0.0, false, true)
 		c.palo(Vector3(1.30, 1.10, -0.64), Vector3(1.30, 2.20, -0.64), 0.04, 0.035, K.LACCA, 6)      # e un falcione appeso
-		c.palo(Vector3(1.30, 3.18, -0.66), Vector3(1.30, 2.20, -0.66), 0.012, 0.012, K.CORDA, 3)
+		c.palo(Vector3(1.30, 3.36, -0.66), Vector3(1.30, 2.20, -0.66), 0.012, 0.012, K.CORDA, 3)
 		_penna(c, Vector3(1.30, 1.14, -0.64), Vector3.DOWN, Vector3.BACK, 0.72, 0.30, 0, 0.0, 0.22, false, true)
 		c.prisma(Vector3(1.40, 0, 0.40), 0.30, 0.22, 0.99, 1.34, K.FERRO, 8, 0.0, K.FERRO)
 		_brace(c, Vector3(1.40, 0, 0.40), 0.24, 0.12, 1.30, 1.42, 7)
@@ -1192,14 +1194,14 @@ func _banco(c: Cantiere, ruolo: String) -> void:
 		c.prisma(Vector3(1.25, 0, 0.42), 0.16, 0.24, 1.0, 1.20, K.FERRO, 8, 0.0, K.FERRO)
 		c.fiamma(Vector3(1.25, 1.16, 0.42), 0.5, 0.0)
 		c.prisma(Vector3(1.25, 0, 0.42), 0.20, 0.27, 1.42, 1.72, K.FERRO, 9, 0.0, -1, true)
-		c.catena(Vector3(1.25, 2.80, 0.42), Vector3(1.25, 1.72, 0.42), 0.12)
+		c.catena(Vector3(1.25, 3.06, 0.42), Vector3(1.25, 1.72, 0.42), 0.12)
 		for k in 6:
 			var x := -1.6 + k * 0.64
-			c.palo(Vector3(x, 3.20, -0.62), Vector3(x, 2.80, -0.62), 0.02, 0.04, K.CORDA, 4)
+			c.palo(Vector3(x, 3.38, -0.62), Vector3(x, 2.98, -0.62), 0.02, 0.04, K.CORDA, 4)
 			if k % 2 == 0:
-				c.palo(Vector3(x, 2.80, -0.62), Vector3(x + 0.03, 2.22, -0.62), 0.05, 0.13, K.PAGLIA, 6)
+				c.palo(Vector3(x, 2.98, -0.62), Vector3(x + 0.03, 2.40, -0.62), 0.05, 0.13, K.PAGLIA, 6)
 			else:
-				c.fronda(Vector3(x, 2.88, -0.62), 0.72, 0.3 * k, 0.0)
+				c.fronda(Vector3(x, 3.06, -0.62), 0.72, 0.3 * k, 0.0)
 
 
 ## Tre artigli di ferro che escono dal selciato e stringono un cesto di brace.

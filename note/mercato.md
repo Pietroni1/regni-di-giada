@@ -20,14 +20,15 @@ Secondo dei tre sistemi chiesti il 30 dicembre («procedi con casata, mercato e 
   rivendere rendeva il doppio o il triplo della spesa, all'infinito. Fra giocatori valgono quanto si vuole. Chi aggiunge un modo di avere armi e vesti pagando in tael deve metterci `nv`.
 - Un prezzo dei forestieri si cambia con attenzione: nessuno deve **cercare** una cosa a più di quanto un altro la **vende**, sennò si gira all'infinito fra i due. Lo controlla `mercato.mjs`.
 - I banchi sono **entità** (ruolo `banco`, campo `ban` = nome, stemma, forestiero, sei cose in mostra): quando chi vende cambia si rimandano da sé (`vestiBanchi`).
-- **Si vede** (`banco_mercato.gd`): un carretto a mano scolpito (`tools/effetti/mercato.py`, 23 s), il telo a strisce nei due colori dello stemma di chi vende, l'insegna, una lanterna, e sopra le cose vere
-  (`OggettoTerra.in_mostra`): le armi in piedi dietro, il resto davanti. Senza nessuno resta il fagotto legato. Sulla strada un filo di lanterne a zigzag (`villaggio.gd`, `mercato()`).
+- **Si vede** (`banco_mercato.gd`): un carretto a mano fatto coi mattoni dei villaggi (`cantiere.gd`), il telo a strisce nei due colori dello stemma di chi vende, l'insegna, una lanterna, e sopra le cose vere
+  (`OggettoTerra.in_mostra`): le armi in piedi dietro, il resto davanti. **Ogni forestiero ha il suo mestiere intorno** (`_di_chi`): sacchi di spezie e trecce d'aglio, ferro e catene, tre grosse monete sopra il telo,
+  tende nere e candele, lame appese e un campanello, pezze di stoffa e un filo di bottoni. Senza nessuno resta il telo legato. Sulla strada un filo di lanterne a zigzag (`villaggio.gd`, `mercato()`).
 - Chi sta dietro ai banchi, Nao e la Vecchia Ume hanno un aspetto loro: tabella `SU_MISURA` in `entita.gd`.
 - **Finestra** `mercato.gd`, tre pagine; col mercato aperto il clic destro sulla borsa sceglie la cosa da vendere. Il sacchetto si apre su un palco suo (`Palco`): più è raro, più si scuote.
 
 ## Provarlo
 - `node tools/prove/mercato.mjs` (37, con l'orologio finto). A mano: `/presso banditore`, `/mercato prova`, `/mercato giorno`, `/mercato venduto`; in «Prova tutto» il capitolo «Mercato».
-- Al banco: `prova_hud --mostra=mercato|mercato_forestieri|mercato_tue|mercato_sacchetto`; i banchi `prova_statue --cosa=banco:vuoto,banco:tuo,banco:cieco`, la gente `--cosa=png:forestiero:vedova`.
+- Al banco: `prova_hud --mostra=mercato|mercato_forestieri|mercato_tue|mercato_sacchetto`; i banchi `prova_statue --cosa=banco:vuoto,banco:tuo,banco:cieco`, il mercato intero `GENTE=kin+vedova+bottone tools/banco/villaggio.sh tigre nome 13,22 "mercato1,0.4,21.8,1.9,-9,17.2,1.2"`, la gente `--cosa=png:forestiero:vedova`.
 - **Mai provato**: i prezzi, con gente vera. Quelli di partenza sono ragionati sui guadagni di una Prova, non misurati.
 
 ## I buchi chiusi prima della beta (31 dicembre)

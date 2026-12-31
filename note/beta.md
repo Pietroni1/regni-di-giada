@@ -36,7 +36,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 ## Si vede, ma non ferma
 - **Scolpire**: quattro obelischi sono ancora sbozzati (abisso, cenere, ninfee, miraggio);
   la Madre delle Canne ha il vuoto dentro troppo chiaro (`note/mostri.md`); Lian e il Guardiano delle Porte non sono cominciati.
-- **Rimasto nello stile di prima**: i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
+- **Rimasto nello stile di prima**: le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
 - **«Lambda capture … was freed»** nel registro del client dopo un teletrasporto (quello della creazione è chiuso): un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
 - **Versioni leggere delle figure lontane.**
 - **Dal 5 al 42 quasi tutte le missioni sono «uccidine dodici»**: gli otto incontri (`note/incontri.md`) stanno dal 43 in su. Se a chi prova piacciono, qualcuno anche lì.

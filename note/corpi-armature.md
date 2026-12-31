@@ -156,7 +156,14 @@ Obiettivo dell'autore: aspetto alla WoW, cioè corpo base + capi separati che ca
   dalla classe e dal grado (i vecchi elmi restano per PNG, mostri e browser). Vetrina: `--elmo=1` (o `vecchio`),
   `--passo=0.72`. Visti in vetrina: tutte le classi, uomo e donna, davanti e dietro. Non visti: in gioco, con le
   capigliature lunghe (sotto il copricapo si mettono i capelli corti), in corsa.
-- **PNG donne, chioma lunga e busto** (l'autore: «fammi i personaggi PNG donne più provocanti», poi «la fronte è troppo
+- **La gente del villaggio** (31 dicembre, con lo stile antico): `tools/blender/gente.py -- uomo|donna` (3 e 6 s) → `godot/modelli/gente_uomo.glb` e `gente_donna.glb`, dieci vestiti, uno per mestiere, e **si capisce
+  chi è dalla sagoma**: `armi` il grembiule di cuoio coi coltelli, `fabbro` a braccia nude col grembiule fino ai piedi e il martello, `stalliere` la corda a tracolla e i ferri di cavallo, `erbe` la gerla piena, `scriba`
+  la veste rossa col rotolo, `cassa` le chiavi e la borsa, `via` lo zaino da viandante, `banditrice` il tamburo, `vedova` il nero e le catene, `sarta` spilli e forbici. Li appende allo scheletro `antiche.gd`
+  (`gente_*`), li sceglie `SU_MISURA` in `entita.gd` (`g` il vestito; `ca`, `ba`, `ti` taglio, barba e tinta per regno: l'armaiolo della Tigre non è quello della Fenice). Il panno è `PANNO`, dello stesso colore dei teli.
+  Hanno preso il posto degli abiti a spacco qui sotto, che accanto ai mattoni stonavano: le donne restano belle, con busto e corsetto, ma vestite da chi lavora.
+  **Regole del sarto**: un capo, un colore per ogni nome di parte; `S.guscio` sulle mani le fa esplodere, si usa `guanto`; lo smanicato lascia un buco nero sotto l'ascella → `maniche=-0.55`; i calzoni nello stivale con
+  `infilati`; una catena appesa cade dritta.
+- **PNG donne, chioma lunga e busto** (com'era prima; restano la chioma e il busto) (l'autore: «fammi i personaggi PNG donne più provocanti», poi «la fronte è troppo
   alta e il taglio di capelli fa cagare, falla con i capelli lunghi e con seno più pronunciato», poi «il caschetto comunque
   mi piaceva»). Prima c'era una sola donna (Nonna Lin). Ora sono donne: **Dama Lin** (speziale, ruolo `erbe`), **Scrivana
   Mei** (`scrivano`), **Cassiera Zhou** (`magazziniere`), la **Viandante Lu** (`guida`) e una guardia su due (id pari); i

@@ -1698,20 +1698,20 @@ func _piazza(c: Cantiere) -> void:
 ## Un banco è mezza barca col fondo contro chi compra, sotto un pezzo di vela.
 func _banco(c: Cantiere, ruolo: String) -> void:
 	for x in [-1.95, 1.95]:
-		c.palo(Vector3(x, 0, 0.72), Vector3(x, 2.62, 0.72), 0.085, 0.07, K.TRAVE, 6)
-		c.palo(Vector3(x, 0, -0.70), Vector3(x, 3.25, -0.70), 0.085, 0.07, K.TRAVE, 6)
+		c.palo(Vector3(x, 0, 0.72), Vector3(x, 2.92, 0.72), 0.085, 0.07, K.TRAVE, 6)
+		c.palo(Vector3(x, 0, -0.70), Vector3(x, 3.45, -0.70), 0.085, 0.07, K.TRAVE, 6)
 		c.prisma(Vector3(x, 0, 0.72), 0.11, 0.11, 1.15, 1.45, K.CORDA, 6, 1.0, K.CORDA, true)
-		c.trave(Vector3(x, 3.18, -0.85), Vector3(x, 2.56, 0.95), 0.09, 0.10)
-	c.trave(Vector3(-2.2, 2.60, 0.72), Vector3(2.2, 2.60, 0.72), 0.12, 0.13)
-	c.trave(Vector3(-2.2, 3.20, -0.70), Vector3(2.2, 3.20, -0.70), 0.12, 0.13)
-	_vela(c, [Vector3(-2.3, 3.34, -1.0), Vector3(2.3, 3.34, -1.0), Vector3(2.25, 2.66, 1.10), Vector3(-2.25, 2.66, 1.10)], 2, -0.16, {}, 6, 0.045)
+		c.trave(Vector3(x, 3.38, -0.85), Vector3(x, 2.86, 0.95), 0.09, 0.10)
+	c.trave(Vector3(-2.2, 2.90, 0.72), Vector3(2.2, 2.90, 0.72), 0.12, 0.13)
+	c.trave(Vector3(-2.2, 3.40, -0.70), Vector3(2.2, 3.40, -0.70), 0.12, 0.13)
+	_vela(c, [Vector3(-2.3, 3.54, -1.0), Vector3(2.3, 3.54, -1.0), Vector3(2.25, 2.96, 1.10), Vector3(-2.25, 2.96, 1.10)], 2, -0.16, {}, 6, 0.045)
 	for i in 8:                                              # l'orlo, stracciato
 		var x0 := lerpf(-2.25, 2.25, i / 8.0)
 		var x1 := lerpf(-2.25, 2.25, (i + 1) / 8.0)
 		var orlo := 0.26 + 0.13 * ((i * 3) % 4) / 3.0
 		var u := 0.58 + 0.04 * (i % 3)                       # il pezzo di vela senza toppe
 		c.tinta = [Color(0.42, 0.92, 0.72), Color(1.0, 0.96, 0.88)][i % 2]
-		c.quadro(Vector3(x0, 2.66, 1.12), Vector3(x1, 2.66, 1.12), Vector3(x1, 2.66 - orlo, 1.13), Vector3(x0, 2.66 - orlo, 1.13), K.VELA, PackedVector2Array([Vector2(u, 0.285), Vector2(u + 0.14, 0.285), Vector2(u + 0.14, 0.285 + orlo * 0.25), Vector2(u, 0.285 + orlo * 0.25)]))
+		c.quadro(Vector3(x0, 2.96, 1.12), Vector3(x1, 2.96, 1.12), Vector3(x1, 2.96 - orlo, 1.13), Vector3(x0, 2.96 - orlo, 1.13), K.VELA, PackedVector2Array([Vector2(u, 0.285), Vector2(u + 0.14, 0.285), Vector2(u + 0.14, 0.285 + orlo * 0.25), Vector2(u, 0.285 + orlo * 0.25)]))
 		c.appeso(0.0, 0.0, 0.35, 0.35)
 	c.tinta = Color.WHITE
 	# la fiancata: tre corsi panciuti, le ordinate, il piano sopra
@@ -1727,15 +1727,17 @@ func _banco(c: Cantiere, ruolo: String) -> void:
 	c.scatola(Vector3(0, 0.46, 0.18), Vector3(4.0, 0.90, 0.74), K.ASSI, "s")
 	_ombra_muri(c, 2.1, 0.55, 0.0, 0.95, Vector3(0, 0, 0.30))
 	for x: float in [-1.95, 1.95]:
-		_ombra_palo(c, Vector3(x, 0, 0.72), Vector3(x, 2.62, 0.72), 0.08, 3)
-		_ombra_palo(c, Vector3(x, 0, -0.70), Vector3(x, 3.25, -0.70), 0.08, 3)
+		_ombra_palo(c, Vector3(x, 0, 0.72), Vector3(x, 2.92, 0.72), 0.08, 3)
+		_ombra_palo(c, Vector3(x, 0, -0.70), Vector3(x, 3.45, -0.70), 0.08, 3)
 	for k in 5:
 		var x := -1.9 + k * 0.95
 		c.trave(Vector3(x, 0.0, 0.62), Vector3(x, 0.32, 0.79), 0.12, 0.10)
 		c.trave(Vector3(x, 0.30, 0.79), Vector3(x, 0.96, 0.82), 0.12, 0.10)
 	c.scatola(Vector3(0, 0.97, 0.38), Vector3(4.3, 0.10, 1.02), K.TRAVE, "")
-	_bordo(c, Vector3(-1.6, 2.52, 0.98), 0, 0.82, 1.6)
-	_bordo(c, Vector3(1.6, 2.52, 0.98), 1, 0.82, 1.6)
+	for s: float in [-1.0, 1.0]:                             # i fanali fuori dai pali, su un braccio: davanti al banco coprivano la faccia di chi vende
+		c.trave(Vector3(s * 1.95, 2.68, 0.72), Vector3(s * 2.56, 2.80, 0.80), 0.07, 0.07)
+		c.trave(Vector3(s * 1.95, 2.30, 0.72), Vector3(s * 2.34, 2.74, 0.77), 0.045, 0.045)
+		_bordo(c, Vector3(s * 2.50, 2.74, 0.79), 0 if s < 0.0 else 1, 0.82, 1.6)
 	c.lumi.append([c._t * Vector3(0, 2.0, 1.7), 2.4, 8.0, CHIARO_SALE])
 	if ruolo == "armi":
 		for k in 4:                                          # gli scudi, in fila sul fianco come su una nave
@@ -1776,9 +1778,9 @@ func _banco(c: Cantiere, ruolo: String) -> void:
 		_conchiglia(c, Vector3(1.42, 1.04, 0.56), 0.27, -0.4)
 		for k in 6:                                              # le alghe ad asciugare
 			var x := -1.7 + k * 0.66
-			c.palo(Vector3(x, 3.14, -0.62), Vector3(x, 2.98, -0.62), 0.02, 0.03, K.CORDA, 4)
-			c.fronda(Vector3(x, 3.02, -0.62), 0.78 + 0.12 * (k % 2), x * 3.0, 0.0)
-		_pesci(c, Vector3(0.2, 2.58, 0.62), Vector3(1.9, 2.58, 0.62), 3, 0.42)
+			c.palo(Vector3(x, 3.34, -0.62), Vector3(x, 3.18, -0.62), 0.02, 0.03, K.CORDA, 4)
+			c.fronda(Vector3(x, 3.22, -0.62), 0.78 + 0.12 * (k % 2), x * 3.0, 0.0)
+		_pesci(c, Vector3(0.2, 2.88, 0.62), Vector3(1.9, 2.88, 0.62), 3, 0.42)
 
 
 ## Uno scudo tondo di piatto contro una parete che guarda +z: la faccia dipinta (0 la spira, 1 l'onda), il cerchio di rame, l'umbone.

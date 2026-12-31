@@ -33,7 +33,7 @@ export const TINTE_CAPELLI = [
 export const PELLI = [
   { nome: 'Porcellana', c: 0xf0d2bf }, { nome: 'Avorio', c: 0xe5bd9c }, { nome: 'Pesca', c: 0xd8a17a },
   { nome: 'Dorata', c: 0xc88f60 }, { nome: 'Ambra', c: 0xaa7044 }, { nome: 'Bronzo', c: 0x855230 },
-  { nome: 'Terra bruna', c: 0x633b26 }, { nome: 'Ebano', c: 0x3f271c },
+  { nome: 'Terra bruna', c: 0x7a4b30 }, { nome: 'Ebano', c: 0x5c3a28 },
 ];
 
 export const OCCHI = [

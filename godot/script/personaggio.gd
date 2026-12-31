@@ -32,7 +32,7 @@ const SU := [
 const PosaArmaScript := preload("res://script/posa_arma.gd")
 const SPECIE := {"wolf": "lupo", "boar": "cinghiale", "bear": "orso", "tiger": "tigre", "horse": "cavallo"}
 ## motivo ornamentale degli orli dei completi (ornati.gdshaderinc): onde e nuvole, denti, grani, rombi ricamati
-const MOTIVI := {"lama": 0, "ombra": 1, "monaco": 2, "mistico": 3, "dama": 3, "mietitore": 1, "negromante": 3}      # (monaco e mistico: le vesti di novizi, maestri e sacerdoti)
+const MOTIVI := {"lama": 0, "ombra": 1, "monaco": 2, "mistico": 3, "dama": 3, "mietitore": 1, "negromante": 3, "gente": 0}      # (monaco e mistico: le vesti di novizi, maestri e sacerdoti; gente: i mestieri dei villaggi)
 const RICAMO_ORO := Color(0.85, 0.62, 0.25)
 
 static var _scene: Dictionary = {}
@@ -181,13 +181,13 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			if chiave >= 0:
 				var coperte := false
 				for c in wear:
-					coperte = coperte or String(c).ends_with("_base")
+					coperte = coperte or String(c).ends_with("_base") or String(c).begins_with("gente_")
 				mi.set_blend_shape_value(chiave, 1.0 if coperte else 0.0)
 			# lo stesso ai gomiti, per chi porta le maniche lunghe
 			chiave = mi.find_blend_shape_by_name("sotto_braccia")
 			if chiave >= 0:
 				var maniche := false
-				for c in ["mistico_base", "lama_n2", "lama_n3", "lama_n4", "negromante_base", "lama_a2", "lama_a3", "lama_a4"]:
+				for c in ["mistico_base", "lama_n2", "lama_n3", "lama_n4", "negromante_base", "lama_a2", "lama_a3", "lama_a4", "gente_erbe", "gente_scriba", "gente_vedova", "gente_sarta"]:
 					maniche = maniche or wear.has(c)
 				mi.set_blend_shape_value(chiave, 1.0 if maniche else 0.0)
 			# e ai piedi, per chi porta gli stivali veri (completi dello stile nuovo: `lama_n2`, `ombra_x1`…)
@@ -196,7 +196,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 				var stivali := false
 				for c in wear:
 					var g := String(c).get_slice("_", 1)
-					stivali = stivali or (g.length() == 2 and g[0] in ["n", "x", "a"] and g[1].is_valid_int())
+					stivali = stivali or (g.length() == 2 and g[0] in ["n", "x", "a"] and g[1].is_valid_int()) or String(c).begins_with("gente_")
 				mi.set_blend_shape_value(chiave, 1.0 if stivali else 0.0)
 			Aspetto.base(modello, mi, p.sottoveste)          # pelle e occhi (aspetto.gd): poi chi ha scelto il suo volto li ricolora
 			continue
@@ -252,7 +252,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			os.set_shader_parameter("osso", colore)
 			os.set_shader_parameter("orbite", 0.0)
 			mi.material_override = os
-		elif parte == "gemma":
+		elif parte.begins_with("gemma"):             # (gemma2, gemma3: in un capo ogni parte ha un colore solo)
 			var gm := _dipinto("gemma", colore)
 			gm.set_shader_parameter("appesa", orlato)
 			mi.material_override = gm
@@ -261,12 +261,12 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			# carta gialla da talismano: quella del modello, quasi bianca, sulla veste chiara del Mistico non si vedeva
 			mi.material_override = _dipinto("carta", c if c != null else Color(0.88, 0.70, 0.37))
 		else:
-			if parte == "regno" and Antiche.ha(modello, capo):
-				colore = Color.from_hsv(colore.h, colore.s * 0.92, colore.v * 0.50)       # il drappo del regno, ma lavato, bruciato e portato in guerra
+			if parte == "regno" and classe_c != "gente" and Antiche.ha(modello, capo):
+				colore = Color.from_hsv(colore.h, colore.s * 0.92, colore.v * 0.50)       # il drappo del regno, ma lavato, bruciato e portato in guerra (la gente dei villaggi ha già il suo panno: Entita.PANNO)
 			var st := _dipinto("stoffa", colore)
 			# il ricamo delle stoffe è nel colore delle finiture; sulle finiture stesse e sul colore del regno è d'oro
 			st.set_shader_parameter("ricamo", RICAMO_ORO if parte in ["fascia", "regno"] else ricamo)
-			if parte == "cuoio" or parte == "suola":
+			if parte in ["cuoio", "cuoio2", "suola", "legno"]:
 				st.set_shader_parameter("cuoio", 1.0)
 			elif parte == "piume":
 				st.set_shader_parameter("piume", 1.0)
@@ -280,7 +280,7 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 				# (i brandelli delle armature antiche non hanno ricami: larghi una spanna, sarebbero tutto orlo)
 				st.set_shader_parameter("fascia", 0.0 if parte in ["cuoio", "suola", "piume", "cordone", "nappa"] or Antiche.ha(modello, capo) else (0.02 if parte == "stoffa2" else 0.028))
 			mi.material_override = st
-		if orlato and not parte in ["cuoio", "suola", "lamelle", "grani", "piume", "osso"]:
+		if orlato and not parte in ["cuoio", "cuoio2", "suola", "legno", "corda", "erba", "secca", "lamelle", "grani", "piume", "osso"]:
 			p._stoffe.append(mi)
 			mi.extra_cull_margin = 1.2          # la stoffa che vola esce dalla scatola del modello
 	var testa := p.scheletro.find_bone("head")

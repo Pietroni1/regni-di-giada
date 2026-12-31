@@ -53,7 +53,9 @@ float cella(vec2 e, float colonna, float riga, vec2 dx, vec2 dy) {          // e
 void fragment() {
 	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 	vec2 uv = vec2(FRONT_FACING ? UV.x : 1.0 - UV.x, UV.y * nasce);          // dal rovescio lo stemma si legge lo stesso: è cucito su tutte e due le facce
-	vec2 m = uv * misura;
+	vec2 m = uv * misura, liscia = m;
+	float px = clamp(misura.x / 60.0, 0.007, 0.022);                         // dipinta a quadretti come le stoffe dei villaggi, sessanta per il largo; da lontano, dove friggerebbero, no
+	if (length(fwidth(m)) < px * 1.2) { m = (floor(m / px) + 0.5) * px; uv = m / misura; }
 	float lato = min(uv.x, 1.0 - uv.x) * misura.x;
 	float coda = 1.0 - 0.115 * (1.0 - abs(uv.x - 0.5) * 2.0);          // due code
 	float sotto = (coda - uv.y) * misura.y;
@@ -70,7 +72,7 @@ void fragment() {
 	// lo stemma
 	float r = misura.x * 0.405;
 	vec2 e = (m - vec2(misura.x * 0.5, misura.x * 0.40 + misura.y * 0.135)) / r;
-	vec2 dx = dFdx(e), dy = dFdy(e);
+	vec2 dx = dFdx(liscia) / r, dy = dFdy(liscia) / r;
 	int sc = int(stemma.y + 0.5), fi = int(stemma.x + 0.5);
 	float dentro = cella(e, float(sc), 4.0, dx, dy);
 	float cornice = cella(e, float(sc), 3.0, dx, dy);
@@ -94,11 +96,14 @@ void fragment() {
 	col *= mix(1.0, 0.70, smoothstep(0.62, 1.0, uv.y) * rum(m * 6.0 + 4.0));
 	col *= 1.0 - 0.35 * smoothstep(0.020, 0.0, lato);
 	if (in_frangia) { col = vec3(0.62, 0.36, 0.07) * (0.65 + 0.5 * rum(vec2(m.x * 210.0, 1.0))); ricamo = 1.0; }
+	// il fumo delle torce e la pioggia di anni
+	float sporco = smoothstep(0.48, 0.78, fbm(m * vec2(3.4, 2.1) + seme * 9.0 + 4.0));
+	col = mix(col, vec3(0.045, 0.030, 0.020), 0.42 * sporco) * vec3(0.76, 0.70, 0.62);
 	ALBEDO = col;
 	METALLIC = 0.22 * ricamo * step(0.3, segno.r - segno.b);
 	ROUGHNESS = mix(0.94, 0.62, ricamo);
 	SPECULAR = 0.18;
-	BACKLIGHT = col * 0.60;
-	EMISSION = col * (0.05 + 0.13 * notte);
+	BACKLIGHT = col * 0.40;
+	EMISSION = col * (0.03 + 0.07 * notte);
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 }

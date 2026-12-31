@@ -304,28 +304,30 @@ func _piazza(c: Cantiere) -> void:
 
 func _banco(c: Cantiere, ruolo: String) -> void:
 	for x in [-1.95, 1.95]:
-		c.palo(Vector3(x, 0, 0.72), Vector3(x, 2.55, 0.72), 0.075, 0.065, K.CANNE, 6, 1)
-		c.palo(Vector3(x, 0, -0.70), Vector3(x, 3.05, -0.70), 0.075, 0.065, K.CANNE, 6, 3)
-		c.trave(Vector3(x, 3.02, -0.85), Vector3(x, 2.50, 0.95), 0.09, 0.10)
-	c.trave(Vector3(-2.15, 2.54, 0.72), Vector3(2.15, 2.54, 0.72), 0.10, 0.12)
-	c.trave(Vector3(-2.15, 3.04, -0.70), Vector3(2.15, 3.04, -0.70), 0.10, 0.12)
-	# il telo, coi rattoppi, che si muove sull'orlo
+		c.palo(Vector3(x, 0, 0.72), Vector3(x, 2.95, 0.72), 0.075, 0.065, K.CANNE, 6, 1)
+		c.palo(Vector3(x, 0, -0.70), Vector3(x, 3.39, -0.70), 0.075, 0.065, K.CANNE, 6, 3)
+		c.trave(Vector3(x, 3.36, -0.85), Vector3(x, 2.90, 0.95), 0.09, 0.10)
+	c.trave(Vector3(-2.15, 2.94, 0.72), Vector3(2.15, 2.94, 0.72), 0.10, 0.12)
+	c.trave(Vector3(-2.15, 3.38, -0.70), Vector3(2.15, 3.38, -0.70), 0.10, 0.12)
+	# il telo, coi rattoppi, che si muove sull'orlo (alto: con le figure di due metri e venti e la visuale dall'alto, un orlo sotto i due metri e mezzo copre la testa di chi vende)
 	for i in 6:
 		var x0 := lerpf(-2.2, 2.2, i / 6.0)
 		var x1 := lerpf(-2.2, 2.2, (i + 1) / 6.0)
 		var u0 := i / 6.0
 		var u1 := (i + 1) / 6.0
-		c.quadro(Vector3(x0, 3.16, -1.0), Vector3(x1, 3.16, -1.0), Vector3(x1, 2.58, 1.05), Vector3(x0, 2.58, 1.05), K.TENDONE, PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 0.55), Vector2(u0, 0.55)]))
-		c.quadro(Vector3(x1, 3.13, -1.0), Vector3(x0, 3.13, -1.0), Vector3(x0, 2.55, 1.05), Vector3(x1, 2.55, 1.05), K.TENDONE, PackedVector2Array([Vector2(u1, 0), Vector2(u0, 0), Vector2(u0, 0.55), Vector2(u1, 0.55)]))
+		c.quadro(Vector3(x0, 3.50, -1.0), Vector3(x1, 3.50, -1.0), Vector3(x1, 2.98, 1.05), Vector3(x0, 2.98, 1.05), K.TENDONE, PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 0.55), Vector2(u0, 0.55)]))
+		c.quadro(Vector3(x1, 3.47, -1.0), Vector3(x0, 3.47, -1.0), Vector3(x0, 2.95, 1.05), Vector3(x1, 2.95, 1.05), K.TENDONE, PackedVector2Array([Vector2(u1, 0), Vector2(u0, 0), Vector2(u0, 0.55), Vector2(u1, 0.55)]))
 		c.ombra(0.6, 0.6, 0.7, 0.7)
-		var orlo := 0.34 + 0.10 * (i % 2)
-		c.quadro(Vector3(x0, 2.58, 1.06), Vector3(x1, 2.58, 1.06), Vector3(x1, 2.58 - orlo, 1.08), Vector3(x0, 2.58 - orlo, 1.08), K.TENDONE, PackedVector2Array([Vector2(u0, 0.55), Vector2(u1, 0.55), Vector2(u1, 0.64), Vector2(u0, 0.64)]))
+		var orlo := 0.30 + 0.09 * (i % 2)
+		c.quadro(Vector3(x0, 2.98, 1.06), Vector3(x1, 2.98, 1.06), Vector3(x1, 2.98 - orlo, 1.08), Vector3(x0, 2.98 - orlo, 1.08), K.TENDONE, PackedVector2Array([Vector2(u0, 0.55), Vector2(u1, 0.55), Vector2(u1, 0.64), Vector2(u0, 0.64)]))
 		c.appeso(0.0, 0.0, 0.4, 0.4)
 	# il banco
 	c.scatola(Vector3(0, 0.45, 0.42), Vector3(4.0, 0.9, 0.62), K.RITTE, "s", Vector2.ZERO, K.TRAVE)
 	c.scatola(Vector3(0, 0.95, 0.42), Vector3(4.15, 0.10, 0.76), K.TRAVE, "")
-	c.lanterna_carta(Vector3(-1.5, 2.5, 0.95), ROSSA, 1.0)
-	c.lanterna_carta(Vector3(1.5, 2.5, 0.95), ROSSA, 1.0)
+	for s in [-1.0, 1.0]:                                    # le lanterne stanno fuori dai pali, su un braccio: appese davanti al banco coprivano la faccia di chi vende
+		c.trave(Vector3(s * 1.95, 2.70, 0.72), Vector3(s * 2.52, 2.76, 0.80), 0.045, 0.045, K.FERRO)
+		c.trave(Vector3(s * 1.95, 2.36, 0.72), Vector3(s * 2.32, 2.74, 0.77), 0.032, 0.032, K.FERRO)
+		c.lanterna_carta(Vector3(s * 2.47, 2.75, 0.79), ROSSA, 0.95)
 	c.lumi.append([c._t * Vector3(0, 2.0, 1.5), 2.3, 7.5, Color(1.0, 0.62, 0.38)])
 	if ruolo == "armi":
 		for k in 4:
@@ -335,14 +337,14 @@ func _banco(c: Cantiere, ruolo: String) -> void:
 		c.prisma(Vector3(1.35, 0, 0.40), 0.26, 0.20, 1.0, 1.30, K.FERRO, 8, 0.0, K.FERRO)
 		c.prisma(Vector3(1.35, 0, 0.40), 0.34, 0.22, 0.98, 1.06, K.FERRO, 8)
 		for x in [-1.2, 0.0, 1.2]:
-			c.trave(Vector3(x, 2.95, -0.62), Vector3(x + 0.05, 1.75, -0.62), 0.09, 0.03, K.PIETRA)
-			c.trave(Vector3(x - 0.14, 2.62, -0.62), Vector3(x + 0.16, 2.62, -0.62), 0.05, 0.05, K.FERRO)
+			c.trave(Vector3(x, 3.30, -0.62), Vector3(x + 0.05, 2.10, -0.62), 0.09, 0.03, K.PIETRA)
+			c.trave(Vector3(x - 0.14, 2.97, -0.62), Vector3(x + 0.16, 2.97, -0.62), 0.05, 0.05, K.FERRO)
 	else:
 		for k in 5:
 			c.prisma(Vector3(-1.6 + k * 0.52, 0, 0.42), 0.11, 0.16 - 0.02 * (k % 2), 1.0, 1.22 + 0.08 * (k % 3), [K.BRONZO, K.TENDONE, K.MATTONE, K.PIETRA, K.BRONZO][k], 7, 0.0, K.FERRO)
 		c.teschio(_ossa.teschio_rado, Vector3(1.35, 1.22, 0.42), -0.3, 1.0)
 		for k in 6:
-			_mazzo(c, Vector3(-1.6 + k * 0.64, 2.95, -0.62), 0.6 + 0.1 * (k % 2))
+			_mazzo(c, Vector3(-1.6 + k * 0.64, 3.29, -0.62), 0.6 + 0.1 * (k % 2))
 
 
 ## Tre canne legate e un cesto di brace.

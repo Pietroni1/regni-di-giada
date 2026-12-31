@@ -244,6 +244,7 @@ blender -b --factory-startup --python tools/blender/animali.py -- client/assets/
 blender -b --factory-startup --python tools/blender/natura.py -- client/assets/natura.glb
 blender -b --factory-startup --python tools/blender/importa_modello.py -- modelli/X.glb client/assets/modelli/X.glb --altezza 2.35
 ```
+- I vestiti della gente del villaggio: `python3 tools/blender/gente.py -- uomo|donna` (pochi secondi, basta il modulo `bpy`; `note/corpi-armature.md`).
 - `forme.py` strumenti comuni; `umanoide_anim.py` le 17 animazioni dell'umanoide (riusabili su altre armature).
 - Convenzioni: Blender Z in alto, personaggio rivolto verso -Y; ossa umanoide `hips, spine, chest, neck, head,
   shoulder/upper_arm/forearm/hand_L/R, thigh/shin/foot_L/R`; animali con 19 ossa e azioni `specie:azione`.

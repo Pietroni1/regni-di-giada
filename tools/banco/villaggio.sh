@@ -3,11 +3,13 @@
 #   villaggio.sh tigre nome 13,22 "porta;strada;mastio;nome,x,z,su,tx,tz,tsu;…"
 # Le viste sono nomi della tabella qui sotto, oppure punti scritti a mano: occhio (x, z e metri sopra il prato) e punto guardato, nelle coordinate del villaggio
 # (il pozzo a 0,-7; z verso la porta grande, che sta a 0,40; x a destra di chi guarda dalla pagoda verso la porta).
+# CHI=lama:0:8:0,ombra:1:8:180:7: chi gioca, fermo, nelle coordinate del villaggio (classe:x:z:gradi, e la carnagione).
+# GENTE=1: con gli abitanti al loro posto e il mercato aperto (GENTE=kin+vedova+bottone: quei forestieri).
 # Esce $BANCO/foto/<nome>/<vista>_<ora>.png, coi disegni e i triangoli nel registro (righe STAT). RIS=1120x630 la misura. Dodici viste a un'ora sola: un minuto e mezzo;
 # due giri insieme (viste diverse, nomi diversi) stanno nella macchina.
 source "$(dirname "$0")/comune.sh"
 regno=$1; nome=$2; ore=$3; viste=${4:-porta;strada;piazza}
-[ -n "$ore" ] || { sed -n 2,9p "$0"; exit 1; }
+[ -n "$ore" ] || { sed -n 2,10p "$0"; exit 1; }
 cd "$RADICE" || exit 1
 elenco=$(node -e "
 const FISSE = {
@@ -25,4 +27,9 @@ import('./shared/world.js').then((W) => {
     return [n, a.x.toFixed(2), su, a.z.toFixed(2), b.x.toFixed(2), tsu, b.z.toFixed(2)].join(':');
   }).join(','));
 });" "$regno" "$viste") || exit 1
-RIS=${RIS:-1120x630} T=${T:-300} "$RADICE/tools/banco/scena.sh" prova_mappa "$nome" --mappa=regni "--ore=$ore" "--viste=$elenco" "--villaggi=$regno" --stat=1
+chi=$([ -n "$CHI" ] && node -e "
+import('./shared/world.js').then((W) => {
+  const f = W.villageFrame(process.argv[1]);
+  console.log(process.argv[2].split(',').map((q) => { const [c, x, z, g, p] = q.split(':'), a = W.toWorld(f, +x, +z); return [c, a.x.toFixed(2), a.z.toFixed(2), (+(g || 0) + f.a * 180 / Math.PI).toFixed(1)].concat(p ?? []).join(':'); }).join(','));
+});" "$regno" "$CHI")
+RIS=${RIS:-1120x630} T=${T:-300} "$RADICE/tools/banco/scena.sh" prova_mappa "$nome" --mappa=regni "--ore=$ore" "--viste=$elenco" "--villaggi=$regno" --stat=1 ${chi:+"--chi=$chi"} ${GENTE:+"--gente=$regno$([ "$GENTE" = 1 ] || echo ":$GENTE")"}

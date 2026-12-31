@@ -213,7 +213,8 @@ const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader"
 ## di notte virava al blu resta di terra.
 const RITOCCHI := {
 	"chioma": "ALBEDO = specie == 0 ? mix(vec3(0.050, 0.004, 0.004), vec3(0.520, 0.050, 0.030), smoothstep(0.10, 0.85, a0_lu)) : specie == 1 ? a0_lu * vec3(0.66, 0.66, 0.36) : specie == 2 ? ALBEDO * vec3(0.72, 0.52, 0.46) : a0_lu * vec3(0.72, 0.68, 0.32); EMISSION *= 0.15; BACKLIGHT = ALBEDO * 0.30;",
-	"corteccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.55) * vec3(0.78, 0.68, 0.54);",
+	"corteccia": "float a0_cr = rum(vec2((mondo.x + mondo.z) * 11.0, mondo.y * 2.3)); ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.50) * vec3(0.74, 0.62, 0.48) * mix(0.34, 1.12, smoothstep(0.22, 0.60, a0_cr));",
+	"bottino": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.80) * vec3(0.76, 0.69, 0.60);",          # il rosso e il blu delle ampolle, puliti e lucidi, erano l'unica cosa di plastica sul banco
 	# (il filo di luna azzurro che nelle notti di prima staccava le forme dal buio qui le tingeva di lilla: ne resta un terzo, senza il blu)
 	"borgo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74)) * mix(1.0, 0.72, notte); EMISSION = max(EMISSION - cielo_su_scuro * vec3(0.62, 0.70, 0.86) - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.14 * (0.3 + 0.7 * pieghe) * (0.45 + 0.55 * clamp(n.y + 0.5, 0.0, 1.0)), vec3(0.0));",
 	"borgo_terra": "ALBEDO *= vec3(0.46, 0.40, 0.34);",
