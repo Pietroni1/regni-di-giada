@@ -519,6 +519,7 @@ class Conta:
 class Eco:
 	extends Incontri.Cosa
 	const ALTA := 2.7
+	const LAGGIU := 12.0         # a quanti metri dall'ultima canna si volta la tigre
 	var _giri := {}              # k → [ { n, bocca, brace (materia), rotta, da } ]
 	var _k := -1
 	var _prima := -1             # chi ha parlato per primo in questo giro
@@ -661,7 +662,7 @@ class Eco:
 
 	func mira(bene: bool) -> Vector3:
 		if _fine >= 0.0:                 # in fondo: dove si volta la tigre
-			return _dove_fine + _verso_fine * 13.0
+			return _dove_fine + _verso_fine * LAGGIU
 		if _prima < 0 or (_giri[_k] as Array).size() < int(D.canne):
 			return Vector3.INF
 		var i := _prima
@@ -698,7 +699,33 @@ class Eco:
 	func _in_fondo(i: int) -> void:
 		_fine = 0.0
 		_dove_fine = posto_canna(_k, i)
-		_verso_fine = (_dove_fine - centro(_k)).normalized()
+		_verso_fine = _da_che_parte((_dove_fine - centro(_k)).normalized())
+
+	## Da che parte se n'è andata: verso fuori, se da lì la si vede. Sotto il ciglio di un pendio o dietro un ceppo di canne non la vedrebbe nessuno.
+	func _da_che_parte(fuori: Vector3) -> Vector3:
+		var vicine: Array[Vector2] = []
+		var piante: Dictionary = Dati.gioco.MAPPE.selva.vegetazione
+		for specie in piante:
+			for e in piante[specie]:
+				if absf(float(e[0]) - _dove_fine.x) < 15.0 and absf(float(e[2]) - _dove_fine.z) < 15.0:
+					vicine.append(Vector2(float(e[0]) - _dove_fine.x, float(e[2]) - _dove_fine.z))
+		var meglio := fuori
+		var voto := -INF
+		for k in range(16):
+			var giro := (1 if k % 2 == 0 else -1) * ceilf(k * 0.5) * TAU / 16.0
+			var d := fuori.rotated(Vector3.UP, giro)
+			var laggiu := Dati.altezza(_dove_fine.x + d.x * LAGGIU, _dove_fine.z + d.z * LAGGIU)
+			var v := -0.8 * absf(giro) - 0.6 * maxf(0.0, _dove_fine.y - laggiu - 1.0)
+			for s in range(1, int(LAGGIU)):                        # la terra in mezzo, contando dagli occhi di chi gioca al dorso della tigre
+				v -= 3.0 * maxf(0.0, Dati.altezza(_dove_fine.x + d.x * s, _dove_fine.z + d.z * s) - lerpf(_dove_fine.y + 1.8, laggiu + 1.0, s / LAGGIU))
+			for n in vicine:
+				var avanti := n.dot(Vector2(d.x, d.z))
+				if avanti > 1.0 and avanti < LAGGIU + 2.0 and absf(n.cross(Vector2(d.x, d.z))) < 1.4:
+					v -= 0.9
+			if v > voto:
+				voto = v
+				meglio = d
+		return meglio
 
 	## Un'impronta grande come un piatto: il cuscino e quattro dita, ancora calde.
 	func _zampa(dove: Vector3, giro: float) -> MeshInstance3D:
@@ -754,7 +781,7 @@ class Eco:
 		for q in range(_impronte.size()):
 			((_impronte[q] as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = 0.25 + 1.5 * exp(-(_fine - 1.9 - q * 0.24) * 0.9)
 		if passa_da.call(1.2):
-			var t := _dove_fine + _verso_fine * 13.0
+			var t := _dove_fine + _verso_fine * LAGGIU
 			_tigre = figura("tigre_smeraldo", Dati.suolo(t.x, t.z), atan2(-_verso_fine.x, -_verso_fine.z))
 			_tigre.visible = false
 		if passa_da.call(4.0):
