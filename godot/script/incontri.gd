@@ -52,6 +52,9 @@ func _su_incontro(m: Dictionary) -> void:
 	c.di = int(m.get("di", 0))
 	if String(m.k) == "fine":
 		c.vivo = false
+		# chi se ne va senza cadere (il Secondo che rinfodera, chi cammina all'indietro) si porta via anche la sua barra in alto: da sola resterebbe venti secondi
+		if gioco.altolivello != null and String(gioco.altolivello.stato_boss.get("ty", "")) in [String(c.D.get("chi", "-")), String(c.D.get("preda", "-"))]:
+			gioco.altolivello.stato_boss = {}
 		if String(m.get("m", "")) != "":
 			gioco.hud.momenti.passo(String(m.m))
 			gioco.hud.riga_chat(String(m.m), Color(0.86, 0.78, 0.62))
