@@ -1,0 +1,26 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://dq4a6ekqkq3dl"
+path="res://.godot/imported/villaggio.png-eaacdb7387ac1de5ba07f85ef28b4c2d.ctexarray"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://texture/antico/villaggio.png"
+dest_files=["res://.godot/imported/villaggio.png-eaacdb7387ac1de5ba07f85ef28b4c2d.ctexarray"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=8
+slices/vertical=7

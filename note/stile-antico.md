@@ -25,6 +25,8 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
   mattoni (`sale_esattori.gd`). Forgia e Giardino hanno le stanze di prima, tradotte.
 - Peso: la scheda video lavora meno di prima (piazza del Borgo, RTX 3070 Ti a 1280×720: 2,5 ms contro 4,9; 130 fotogrammi al secondo).
 
+- **I villaggi** (31 dicembre): stessi mattoni all'aperto, `villaggio_antico.gd` e `cantiere.gd`; si leggono in `mondo.md`, «I villaggi a mattoni».
+
 ## Insidie
 - Uno shader tradotto va **tenuto in memoria** (`_tenuti`): lasciato andare, il gioco lo ricarica dal disco col codice vecchio.
 - Lo strato di un `sampler2DArray` è già un numero intero: con `+ 0.5` ogni materia prendeva quella accanto.

@@ -137,8 +137,8 @@ func _giro() -> void:
 			get_viewport().get_texture().get_image().save_png(f)
 			print("foto: ", f)
 			if _arg.has("stat"):
-				print("STAT %s_%s: %d disegni, %d triangoli, %d MB di video" % [v[0], ora, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
-						int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)])
+				print("STAT %s_%s: %d disegni, %d triangoli, %d MB di video, %d luci" % [v[0], ora, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+						int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0), get_tree().get_nodes_in_group("luci_notte").size()])
 			for q in via:
 				q.visible = true
 	get_tree().quit()

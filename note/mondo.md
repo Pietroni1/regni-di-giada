@@ -630,7 +630,26 @@ I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escon
 - **Il banco del mondo aperto**: `prova_mappa --mappa=regni` mostra i tre regni in coordinate di mondo, senza server e in un minuto (i villaggi solo con `--villaggi=1`); il copione del Campo e quello di tutti i
   luoghi stanno nel banco (`LEGGIMI.md`).
 
-## I tre villaggi scolpiti (Blocco 37, in corso)
+## I villaggi a mattoni (31 dicembre) — vale questo, non più il Blocco 37
+
+«Non mi piace lo stile del villaggio»: i tre villaggi scolpiti (facce di tigre, ali di tegole, un drago per muro) erano da fiaba, mentre tutto il resto era già pietra, assi nere e torce. Si rifanno
+**nella lingua della Cripta**: blocchi, travi, tegole, ferro, stoffe strappate, fuoco vero, texture da 128 pixel ogni quattro metri. Un'immagine sola, enorme, dice di chi è il posto; il resto è gente che ci vive.
+
+- **La Rocca dei Bambù** (`villaggio_tigre.gd`): un castello di montagna tirato su **dentro la carcassa di una bestia**. Il teschio sta sopra la porta grande, col fuoco nelle orbite; la spina corre sopra la strada del mercato e le costole la reggono, con le lanterne
+  appese (una costola è spezzata, mancano due vertebre: ci passa una catena). In piazza la lastra coi tre solchi dell'ultima zampata. Bianco, nero, pietra grigia, il rosso solo dell'artigliata.
+- **Il telaio** (`villaggio_antico.gd`, `VillaggioAntico`): la pianta la decide il server e non cambia; ogni villaggio riscrive i pezzi (`_edificio`, `_banco`, `_piazza`, `_lampione`, `_elemento`, `_tratto`, `_porta`, `_torre`, `_mercato`, `_vita`, `_strade`). Ognuno riceve un
+  `Cantiere` già al suo posto, col fronte verso z. In `_lampione` e `_tratto` il cantiere è di molti: niente `c.qui()`, si salva e si rimette `c._t`. `_vesti(c)` dà a ogni cantiere le stoffe, la formella, il colmo e il colore del fuoco di quel regno.
+- **Il cantiere** (`cantiere.gd`): `corpo` (quattro pareti), `scarpa` (base inclinata coi conci), `fascia` (il muro che sale fin dentro il tetto: senza, fra muro e tegole si vede il cielo), `tetto`, `tetto_timpani`, `gonna`, `tettuccio`, `trave`, `palo`, `curva`, `finestra`, `uscio`,
+  `stendardo`, `carta`, `corda`, `catena`, `lanterna_carta`, `cesto`, `torcia`, `candela`, `bambu`, `scolpito` (una forma di `tools/effetti` vestita con le stesse materie; il rosso dei vertici è la luce che le arriva). Una casa è **un disegno solo**, tutto il fuoco del
+  villaggio un altro. `ombra(…)` e `appeso(…)` valgono sull'ultimo quadrilatero.
+- **Le materie**: `tools/antico/villaggio.py` → `texture/antico/villaggio.png` (otto per riga, dieci secondi), stesso ordine dell'`enum` in `cantiere.gd`. Le ultime due righe sono del Borgo (`villaggio_fenice.py`) e dell'Approdo (`villaggio_drago.py`). Se cambia il numero di righe
+  va cambiato `slices/vertical` nel `.import`. Lo shader è quello della Cripta (`antico.gdshader`) con qualche manopola in più, spenta di suo.
+- **Guardarlo**: `tools/banco/villaggio.sh tigre nome 13,22 "porta;strada;pozzo;mastio;…"` (le viste hanno un nome, o si scrivono i punti). Con le righe `STAT` nel registro.
+- **Le regole**: sotto i due metri e mezzo niente di nuovo fuori dagli ostacoli del server; fili e corde sopra i sei metri dove si cammina (più in basso passano davanti alla visuale di chi gioca); ciò che può coprire la visuale (travi grandi, costole, soffitto della porta) si costruisce
+  con `c.grande = true`; `Edifici.fondi` non deve mai toccare queste mesh, perde lo strato.
+- **I conti** (dal banco, 1120×630, mezzogiorno): 90-185 disegni e 260-470 mila triangoli a seconda di dove si guarda, terreno e piante compresi; ventinove luci vere, accese solo di notte. Nel gioco vero, da fuori della porta: 1552 disegni (il Borgo scolpito ne dava 1927).
+
+## I tre villaggi scolpiti (Blocco 37: superato dal 31 dicembre)
 
 - **Perché**: accanto al mondo scolpito i villaggi erano rimasti lo stesso borgo tre volte, in rosso, grigio e verde. Ogni regno avrà **una lingua di forme sua**, che si riconosca anche in bianco e nero: nel *Borgo delle Braci* la fenice ha fatto il nido
   e la gente ci abita dentro (case intrecciate, tetti ad ali chiuse, lanterne-uovo); la *Rocca dei Bambù* è una tigre accovacciata che non si vede finché non si muove (zampe, strisce a pennello, finestre a occhio, palizzata di canne giganti); all'*Approdo delle Nebbie* le mura
@@ -649,12 +668,6 @@ I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escon
 - **Luci vere: ventuno**, le stesse di prima (braciere, 8 lanterne, 2 banchi, 4 case, sala, pagoda, fucina, porta grande, altarino, albero). Tutto il resto della luce calda è **scritto nei punti** (`Mucchio.lume`): non costa niente e ha le sue ombre.
 - **Il selciato** è una ruota di penne attorno al braciere e tre strade a penna, a pietre vere incassate fra quelle dipinte dal terreno: le tinte delle cinque pietre (`selce_0…4`) sono prese da lì, e di notte `di_notte()` le ridipinge come fa `terreno.gdshader`.
   Sopra ci si vive: muschio lungo le mura e dietro le case, cenere attorno al braciere, il cammino consumato dalla porta alla pagoda (il **velo**, più sotto). Il terreno comune non è stato toccato.
-
-### La Rocca dei Bambù (Blocco 37, seconda dei tre)
-
-- **C'è**: tutto: porta grande (una testa di tigre su un'impalcatura di canne, si entra fra le zanne), porte laterali (due artigli incrociati), palizzata di canne giganti, torri, lanterne-occhio (`occhi.gd`), bandiere, quattro case accovacciate, selciato a strisce, due banchi,
-  fucina, pagoda con le orecchie che ascoltano, sala che dorme, campana, altarino, ciuffo dei desideri, mucchi, fili.
-- **Manca**: la prova in gioco (occhi e orecchie che si voltano, urti rasente ai muri) e i pesi definitivi.
 
 ### L'Approdo delle Nebbie (Blocco 37, terzo dei tre)
 

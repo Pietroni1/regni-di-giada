@@ -705,7 +705,8 @@ def fuoco(pose=8, w=32, h=64):
         for _ in range(3):                                      # lingue staccate che salgono
             cy, cx, r = g.uniform(0.62, 0.95), w / 2 + g.uniform(-5, 5), g.uniform(1.5, 3.2)
             d2 = np.maximum(d2, 1 - np.hypot((x - cx), (su - cy) * h * 0.5) / r)
-        caldo = np.maximum(d * (1.12 - su * 0.72), d2 * 0.42) + g.uniform(-0.07, 0.07, d.shape)
+        caldo = np.maximum(d * (1.12 - su * 0.72), d2 * 0.42)
+        caldo = np.where(caldo > 0, caldo + g.uniform(-0.07, 0.07, d.shape), 0)      # solo dove c'è fuoco: sparso dappertutto faceva una nuvola quadrata di puntini
         i = np.clip(np.round(3 + caldo * 14), 0, 15).astype(int)
         im[:, k * w:(k + 1) * w, :3] = riga[i]
         im[:, k * w:(k + 1) * w, 3] = np.where(caldo > 0.05, 255, 0)
