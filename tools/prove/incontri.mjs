@@ -62,6 +62,7 @@ const tocca = (p, id, i) => mondo.handle(p, { t: 'incontro', id, a: 'tocca', i }
 function passa(ms, ogni) { const fine = adesso + ms; while (adesso < fine) { adesso += 50; mondo.tick(0.05, adesso); if (ogni) ogni(); } }
 const vivi = (I) => mondo.vivi(I);
 const muore = (m, p) => { m.hp = 0; mondo.mobDie(m, p); };
+const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const sano = (p) => { p.hp = p.maxHp; };
 const incontro = (p, id) => mondo.incontroDi(p, id);
 const via = (...pp) => { for (const p of pp) mondo.removePlayer(p); for (const e of [...mondo.ents.values()]) if (e.kind !== 'npc') mondo.remove(e); };
@@ -172,12 +173,13 @@ console.log('La fiamma che non si posa');
   verifica('finita la fiamma si torna a riva', !incontro(p, 'fiamma') && !p.fiamma && p.dice('fine').at(-1).ok === 0, p.dice('fine').at(-1).m);
   mondo.remove(m); mette(p, postoIncontro(D)); tocca(p, 'fiamma'); I = incontro(p, 'fiamma'); I.vita = 40; const z0 = MAPPE.lago.cz; let agguati = 0;
   let guardia; for (let z = -127; z < 6 && incontro(p, 'fiamma') && !I.arrivata; z += 3) {
-    if (z > -6 && !guardia) { guardia = mondo.spawnMob('guardia_portali', p.x + 2, p.z, null, true); guardia.target = p.id; }          // insegue, e nessuno l'ha mai colpita
+    if (z > -6 && !guardia) { guardia = mondo.spawnMob('guardia_portali', p.x + 2, p.z, null, true); guardia.target = p.id; guardia.spawn = { x: p.x + 25, z: p.z }; }          // insegue, e nessuno l'ha mai colpita; casa sua è più in là
     mette(p, { x: MAPPE.lago.cx, z: z0 + z }); passa(150, () => sano(p)); const l = vivi(I); if (l.length) { agguati++; for (const q of l) muore(q, p); }
   }
   verifica('tre agguati sulla passerella, e chi cade la rialza', agguati === 3 && I.vita > 80, `${Math.round(I.vita)} su cento`);
-  const su = p.dice('albero')[0]; verifica('arrivata, chi inseguiva si inginocchia e smette', !!I.arrivata && !p.fiamma && su.su.includes(guardia.id) && guardia.stunUntil > adesso + 7000 && !guardia.aggro.size && !!p.ap('fiamma'));
-  passa(D.sale + 200, () => sano(p));
+  const su = p.dice('albero')[0]; verifica('arrivata, chi inseguiva si inginocchia e smette', !!I.arrivata && !p.fiamma && su.su.includes(guardia.id) && guardia.stunUntil > adesso + 7000 && !guardia.aggro.size && !!p.ap('fiamma')); const era = dist2(guardia, p);
+  passa(D.sale + 200, () => sano(p)); const fermo = dist2(guardia, p) === era; passa(D.ginocchio - D.sale + 1500, () => sano(p));
+  verifica('… e quando si rialza se ne va, senza più guardare nessuno', fermo && !guardia.target && dist2(guardia, p) > era + 3, `${era.toFixed(1)} → ${dist2(guardia, p).toFixed(1)} m`);
   verifica('salita la fiamma fin nella chioma, la missione è fatta', !p.ap('fiamma') && p.dice('albero').length === 1 && p.dice('fine').at(-1).ok === 1 && !p.fiamma);
   via(p);
 }

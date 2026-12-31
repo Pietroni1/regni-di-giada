@@ -164,7 +164,7 @@ const TIPI = {
       if (dist(p, postoIncontro(D, ...D.fine)) > D.arriva) return;
       // arrivata: la fiamma sale fin dentro la chioma, e finché sale nessuno combatte. Chi inseguiva si inginocchia, e poi se ne torna da dove è venuto.
       const giu = w.inginocchiano(I);
-      for (const m of giu) { m.aggro.clear(); m.target = null; }
+      for (const m of giu) { m.aggro.clear(); m.target = null; m.state = 'return'; }
       I.arrivata = t + D.sale; p.fiamma = null;
       w.dicono(I, { k: 'albero', chi: p.id, su: giu.map((m) => m.id), ms: D.ginocchio });
     },
@@ -339,7 +339,6 @@ const metodi = {
   },
   // Da mobDie.
   incontroMorte(m) { const c = m.inc; if (!c || !this.incontri.has(c.I.chiave)) return; const T = TIPI[c.I.D.tipo]; if (T.morte) T.morte(this, c.I, m); },
-  // Da hit: chi porta la fiamma ha preso un colpo.
   // Chi sta combattendo con loro abbassa le armi: `ginocchio` millesimi in ginocchio. I boss no. Anche chi insegue senza essere mai stato colpito: quello ha solo il bersaglio, in `aggro` non c'è.
   inginocchiano(I) {
     const giu = new Set();
@@ -347,6 +346,7 @@ const metodi = {
     for (const m of giu) this.stun(m, I.D.ginocchio / 1000);
     return [...giu];
   },
+  // Da hit: chi porta la fiamma ha preso un colpo.
   fiammaColpita(p) { const I = p.fiamma, t = NOW(); if (t < (I.colpoAt || 0)) return; I.colpoAt = t + I.D.ogni; I.vita -= I.D.colpo; this.dicono(I, { k: 'fiamma', v: Math.max(0, Math.round(I.vita)), chi: p.id, giu: 1 }); },
   incontriEsce(p) { for (const I of [...this.incontri.values()]) if (I.p === p) this.chiudiIncontro(I, false, ''); },
 
