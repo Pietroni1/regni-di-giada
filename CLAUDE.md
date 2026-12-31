@@ -35,6 +35,7 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/incursioni.md` | gli scontri coi tre Esattori: firma, pegni, mosse fase per fase, taratura coi bot, come si aggiunge una mossa |
 | `note/stile-antico.md` | lo stile «alla Hexen 2» di tutto il gioco (26 dicembre): terreno, cielo, luci, interfaccia, traduzione degli shader; F8 |
 | `note/client-godot.md` | storia del client, esportazioni, versione web, pacchetto «gioca da solo», icone degli oggetti |
+| `note/beta.md` | **che cosa manca per la beta con gli amici**: l'elenco tenuto aggiornato, le decisioni che spettano all'autore, la sera della prova |
 
 Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono vale la più recente (i «Blocchi» sono in ordine).
 

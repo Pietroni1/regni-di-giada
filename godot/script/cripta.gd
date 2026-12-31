@@ -380,7 +380,8 @@ func _costruisci() -> void:
 	_porte_e_leve()
 	_tesoro_e_ritorni()
 	if all_aperto(id_prova):
-		_fuori_giardino()
+		if not _sale.fuori(self):
+			_fuori_giardino()
 	else:
 		ArrediProva.arreda(self)
 		_aria()
@@ -1192,6 +1193,8 @@ func _varco(sa: Dictionary, sb: Dictionary, ov: Array) -> void:
 
 # ------------------------------------------------------------------ vuoti: abisso e lago di lava
 func _vuoto(r: Array) -> void:
+	if _sale.vuoto(self, r):
+		return
 	var x1 := float(r[0])
 	var z1 := float(r[1])
 	var x2 := float(r[2])

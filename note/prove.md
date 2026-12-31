@@ -290,6 +290,34 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
   - Niente tondi di luce a terra: `chiudi` svuota `c._aloni`. Fiamme e aloni svaniscono a due passi dalla visuale, e il foro che fa vedere chi gioca dietro ai muri non buca niente sotto i 40 centimetri.
   - Magli e sfiati si muovono solo se `gioco.gd`, all'avviso della trappola, chiama `cripta.scatta(id, secondi)`.
 
+### Il Giardino: la luna è caduta nello stagno e si è rotta (`tools/effetti/sale_giardino*.py`, `script/sale_giardino.gd`, `shader/giardino*`)
+**A che punto**: ci sono tutti e sei i gruppi (sale comuni, Porta della Luna, funghi, glicini, campo e stagno, Serra). Mancano le ultime foto nel gioco vero e la partita che lo attraversa.
+- **L'idea**: la luna in cielo è un'immagine; quella vera è qui, a pezzi, e i giardinieri li hanno piantati. Sotto tutto quello che cresce c'è una scheggia, e **ogni lume del giardino è una scheggia**, non una fiamma. In fondo Lian la rimette
+  insieme: la Porta della Luna è fatta coi pezzi ritrovati, saldati con l'oro, e ne manca uno. Deve restare la più **bella** delle tre Prove, non la più cupa: argento, lilla, latte, verde acqua contro il blu.
+- **Le ali** (`ALI` in `sale_giardino.gd`: luce, foglie, pietra, pavimento, muschio di ognuna): comuni latte e lilla (siepi a onde e gobbe di luna, porte rotonde, mezzaluna intarsiata a cui manca un pezzo) · Bosco turchese (un pilastro sì e
+  uno no è un tronco vero, funghi con le lamelle accese, stelle di terra che si gonfiano prima delle spore) · Viale viola (pergole, grappoli in due file, petali che cadono, il Cancello delle Spine con un bocciolo per serratura) · Campo dei
+  Senza Luna (ogni lapide ha una conca vuota dove andava la sua scheggia, una sola ce l'ha ancora; il muro dei nomi; l'albero coi frammenti legati a un filo da chi ne aveva; lo stagno, la passerella di assi, la cappella di pietra) · **Serra**
+  (è morto tutto, e il Custode ha rifatto ogni fiore di vetro: guardano il piedistallo vuoto da cui ha preso la campana che porta in testa; ferro a rami, vetri rotti, vasi dipinti a cobalto e saldati con l'oro) · Terrazza dell'Eclissi.
+- **Com'è montato**: `muro`, `varco` e `frana` segnano soltanto; costruisce tutto `chiudi`, quando le porte si conoscono. Un muro è una fila di moduli di 6,6 m stirati di poco fra un pilastro e l'altro; ogni varco è una **porta a luna**
+  (cerchio di conci, raggio 3,6 a sei metri di larghezza) e le siepi vicine si tagliano da sé sul cerchio, nello shader, coi dati della copia (`INSTANCE_CUSTOM`: x, y, z = di lato, raggio, quota; w = quanto è accesa la scheggia). Una stanza con
+  muri suoi va in `MURI_DI` (cappella, Serra). `fuori` e `vuoto` sono ganci nuovi di `sale.gd`: il bosco attorno e lo stagno.
+- **La luce**: i lumi sono dipinti (`lume(dove, forza, colore, portata)`), un materiale per stanza (`«materia:stanza:ala»`) riceve i 24 che gli arrivano (`_porta_lumi`). Le luci vere sono quelle di prima (la griglia di `Cripta`, Fonte, stagno, Porta) più una sull'aiuola della Serra. Un posto che non è una stanza ma ha i suoi
+  lumi (lo stagno) si dichiara in `_rett`.
+- **I colori dei vertici sono dati**: R pieghe, G quanto si muove, B spigolo (nei grappoli: 0 in cima, 1 in punta), A la materia / 15 (`PIETRA … GRAPPOLO` in `sale_giardino_attrezzi.py`, lo stesso ordine in `giardino_corpo.gdshaderinc`). UV2: x un
+  numero a caso (nel vetro la tinta), y = 1 foglie, petali e porcellana dipinta, che hanno UV vere.
+- **Aggiungere un pezzo**: una funzione nel file dell'ala (`sale_giardino.py` sale comuni, `_ali.py` le tre ali, `_serra.py` Serra, cancello, coppa) e il suo nome in `FORME`; `--solo nome --foto cartella` per guardarlo, `--solo nome --dentro` per
+  metterlo nel file, `importa.sh`, poi `posa` (si ripete) o `nodo` (unico, o si muove). Le pelli dipinte le fa `sale_giardino_pelli.py`.
+- **Trappole**:
+  - **Tondo e liscio si fa a mano, non con la griglia** (`_giro`, `tornio`, `blocco`, `attorno`): vasche, anelli, conci, gradini, cappelli dei funghi venivano frastagliati e col doppio dei triangoli. La griglia va bene per pietra rotta e cortecce.
+  - Una forma scolpita che finisce a terra si taglia **25-30 cm sotto** il pavimento: il bordo aperto viene a denti, e se è a filo si vede.
+  - Una scheggia con la stessa luce su tutte le facce è una macchia bianca: ogni faccia della rottura ha la sua (`faccia`), più forte di sotto. Il lume di una cosa caduta sta a un paio di metri, sennò la brucia.
+  - La passata finale qui fa `1,25·c − 0,116` e spinge i mezzi toni verso il blu: pietre e pavimenti si dipingono caldi, i lumi quasi bianchi, sennò tutto diventa viola.
+  - Un tronco sotto il filo della siepe sparisce fra le foglie (restavano solo le mensole, come dischi bianchi per aria): va 20 cm in fuori.
+  - Il muschio in tutte le fughe è una rete verde: a chiazze, e dove si cammina (`_sentieri`) la pietra è pulita.
+  - I tondi (oculi, lune, gobbe) si mettono solo dove il modulo si stira poco (5,9-7,5 m), sennò diventano uova. Un MultiMesh non sopporta misure negative: la forma girata si fa con `Pezzo.specchio()`.
+  - La luna in cielo sta davanti a chi avanza (+z): un pezzo di luna caduto nella stessa direzione ci si sovrappone e non si legge più nessuno dei due (`CADUTE`).
+  - Davanti al cancello il bosco si apre (`fuori`): alla partenza la visuale sta lì, dietro il cancello.
+
 ## Chi tiene insieme il branco, e uscire a metà (26 dicembre, sera)
 Era rimasto da fare «branchi di Cripta e Forgia che contino come quelli del Giardino». Nella Forgia i bot arrivavano da Yan in 25 secondi: i branchi cadevano in tre secondi l'uno. Solo più vita sarebbe stata noia: ogni Prova ha
 un mostro da abbattere per primo (`LEGAMI` in `shared/prove.js`, regole in `server/prove.js`).

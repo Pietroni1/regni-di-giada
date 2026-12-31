@@ -97,7 +97,7 @@ const PAGINE := [
 	["Prove del Sigillo", "sigillo", [
 		["Cripta delle Mille Lanterne", "Dal livello 20. Le sale sono nuove: qui dormono tutti. In fondo c'è Shen, il Custode Insonne.", [["Sigillo +2", "/prova cripta 2"], ["+8", "/prova cripta 8"], ["+15", "/prova cripta 15"]]],
 		["Forgia del Drago Addormentato", "Dal livello 35. Si entra dalla bocca di un drago che dorme. In fondo c'è Yan, il Cuore della Fornace.", [["Sigillo +2", "/prova forgia 2"], ["+8", "/prova forgia 8"], ["+15", "/prova forgia 15"]]],
-		["Giardino della Luna Sommersa", "Dal livello 45. In fondo c'è Lian, la Dama della Luna Sommersa.", [["Sigillo +2", "/prova giardino 2"], ["+8", "/prova giardino 8"], ["+15", "/prova giardino 15"]]],
+		["Giardino della Luna Sommersa", "Dal livello 45. Le sale sono nuove: la luna è caduta nello stagno, e ogni lume è un suo pezzo. In fondo c'è Lian, la Dama della Luna Sommersa.", [["Sigillo +2", "/prova giardino 2"], ["+8", "/prova giardino 8"], ["+15", "/prova giardino 15"]]],
 		["Dentro una Prova", "Il tempo corre. Puoi saltare davanti al boss, oppure uscire: il Sigillo scende di uno.", [["Dal boss", "/prova boss"], ["Esci", "/prova esci"]]],
 		["I tre cofani di Yun", "Ogni Prova finita in tempo ci incolla un sigillo: con uno, tre e sei si aprono ferro, lacca e giada. Il lunedì se ne sceglie uno solo. Qui non serve aspettare lunedì: falli trovare pronti e vai da lui.",
 			[["Tutti e tre, a +8", "/cofani pronti 6 8"], ["A +14", "/cofani pronti 6 14"], ["Solo il ferro", "/cofani pronti 1 4"], ["Portami da Yun", "/presso custode"]]],
