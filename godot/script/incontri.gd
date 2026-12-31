@@ -580,7 +580,7 @@ class Corsa:
 # ==================================================================== le orme all'indietro
 class Orme:
 	extends Cosa
-	const PASSO := 0.78
+	const PASSO := 0.92
 	var _k := 0                  # fino a quale punto si vedono
 	var _tratti: Array = []
 
@@ -601,9 +601,9 @@ class Orme:
 			mm.mesh = _orma()
 			mm.instance_count = n
 			for j in range(n):
-				var p := a + v * PASSO * j + v.orthogonal() * (0.17 if j % 2 == 0 else -0.17)
+				var p := a + v * PASSO * j + v.orthogonal() * (0.20 if j % 2 == 0 else -0.20)
 				var t := posto(D, [p.x, p.y])
-				mm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, atan2(v.x, v.y) + (0.12 if j % 2 == 0 else -0.12)), t + Vector3(0, 0.035, 0)))
+				mm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, atan2(v.x, v.y) + (0.12 if j % 2 == 0 else -0.12)), t + Vector3(0, 0.06, 0)))
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -613,25 +613,29 @@ class Orme:
 			mi.transparency = 1.0
 			create_tween().tween_property(mi, "transparency", 0.0, 1.6)
 
+	## Un'impronta: l'orlo di cenere nera e, dentro, la brace che c'era sotto. Nera e basta, sulla cenere, non la vedeva nessuno. (Davanti è +z.)
 	static var _forma: ArrayMesh
 	static func _orma() -> ArrayMesh:
 		if _forma != null:
 			return _forma
-		var nera := Edifici.mat(Color(0.030, 0.026, 0.034), 1.0)
-		var calda := Edifici.mat(Color(0.30, 0.10, 0.06), 1.0, 0.0, 0.55)          # nel tallone la cenere sotto è ancora viva
+		var nera := Edifici.mat(Color(0.022, 0.018, 0.024), 1.0)
+		var viva := Edifici.mat(Color(1.0, 0.26, 0.05), 1.0, 0.0, 1.5)
+		var fonda := Edifici.mat(Color(1.0, 0.46, 0.14), 1.0, 0.0, 3.0)          # il tallone, più fondo: e sta davanti, perché chi le ha fatte guardava indietro
 		_forma = ArrayMesh.new()
-		for q: Array in [[Vector2(0, -0.10), Vector2(0.105, 0.15), nera], [Vector2(0, 0.15), Vector2(0.080, 0.085), nera], [Vector2(0, 0.16), Vector2(0.042, 0.045), calda]]:
+		for q: Array in [[Vector2(0, -0.13), Vector2(0.150, 0.215), nera, 0.0], [Vector2(0, 0.20), Vector2(0.118, 0.125), nera, 0.0],
+				[Vector2(0, -0.13), Vector2(0.098, 0.150), viva, 0.012], [Vector2(0, 0.20), Vector2(0.074, 0.080), fonda, 0.012]]:
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			var su := 0.004 if q[2] == calda else 0.0
 			for i in range(12):
 				var a0 := TAU * i / 12.0
 				var a1 := TAU * (i + 1) / 12.0
-				for v: Vector3 in [Vector3(q[0].x, su, q[0].y), Vector3(q[0].x + cos(a1) * q[1].x, su, q[0].y + sin(a1) * q[1].y), Vector3(q[0].x + cos(a0) * q[1].x, su, q[0].y + sin(a0) * q[1].y)]:
+				for v: Vector3 in [Vector3(q[0].x, q[3], q[0].y), Vector3(q[0].x + cos(a0) * q[1].x, q[3], q[0].y + sin(a0) * q[1].y), Vector3(q[0].x + cos(a1) * q[1].x, q[3], q[0].y + sin(a1) * q[1].y)]:
 					st.set_normal(Vector3.UP)
 					st.add_vertex(v)
 			st.commit(_forma)
-			_forma.surface_set_material(_forma.get_surface_count() - 1, q[2])
+			var m := (q[2] as StandardMaterial3D).duplicate() as StandardMaterial3D
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_forma.surface_set_material(_forma.get_surface_count() - 1, m)
 		return _forma
 
 	func messaggio(m: Dictionary) -> void:

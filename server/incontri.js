@@ -327,7 +327,7 @@ const metodi = {
   // /incontro id · /incontro vinci      (Game Master) la missione aperta, davanti al posto
   comandoIncontro(p, a) {
     const id = String(a[0] || ''), D = Object.hasOwn(INCONTRI, id) ? this.datiIncontro(id) : null;
-    if (id === 'vinci') { for (const I of [...this.incontri.values()]) if (this.conChi(I).includes(p)) this.chiudiIncontro(I, true, ''); return; }
+    if (id === 'vinci') { for (const I of [...this.incontri.values()]) if (this.conChi(I).includes(p)) { const resta = this.vivi(I); this.chiudiIncontro(I, true, ''); for (const m of resta) this.remove(m); } return; }
     if (!D) return this.sys(p, `Uso: /incontro ${Object.keys(INCONTRI).join(' | ')} | vinci`);
     this.incontriEsce(p);
     const liv = CATENA.find((m) => m.id === D.mis).liv;
