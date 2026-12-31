@@ -53,3 +53,11 @@ ognuno ha i suoi (`duri`: vita e attacco rispetto alla zona; più vita ancora se
 Trapasso, che esistono per non cadere, non cadono.
 
 **Da vedere**: nessuno li ha ancora giocati con le mani. I tempi (21 secondi ai bracieri, 18 ai fili) sono giusti per un personaggio che corre: se risultano stretti sono `dura` e `tempo`.
+
+## Se piacciono: dove metterne altri (idee, niente di deciso)
+Prima del 43 le missioni sono 38, e 28 sono solo mostri da contare o cose da raccogliere. Il punto più lento della salita è **dal 30 al 35**, nella Selva (`crescita.md`): si comincerebbe di lì. I testi delle missioni promettono già cose che nel gioco non succedono:
+- **31, «si chiamano per numero»**: i briganti contano ad alta voce, da dietro le canne. *Uno. Due. Tre.* Quello che non risponde è il Quattro, ed è già accanto.
+- **33, le canne cave**: cantano con voci di persone, e una sola è quella giusta. Si segue con le orecchie, la visuale non aiuta.
+- **34, le scimmie che ripetono i nomi**: chiamano chi gioca da fuori del sentiero, e se è in gruppo lo chiamano coi nomi dei suoi compagni veri. Chi risponde esce dalla strada.
+- **22, le tigri che non lasciano impronte**: la caccia al contrario. Si crede di seguirla.
+- **12, gli arcieri che mirano sempre al viso**: di corsa nell'erba alta, da un riparo all'altro.
