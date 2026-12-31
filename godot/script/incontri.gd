@@ -142,6 +142,7 @@ class Cosa:
 	var _dice_t := 0.0
 	var _dice_da: Node3D = null
 	var _dice_su := 2.4
+	var _dice_forte := false     # l'ultima parola di qualcuno: scritta grande
 	var _via := -1.0             # sta sparendo
 
 	static func posto(d: Dictionary, q: Array) -> Vector3:
@@ -180,11 +181,12 @@ class Cosa:
 	func conta(cosa: String) -> void:
 		gioco.hud.momenti.passo(cosa)
 
-	func parla(cosa: String, chi: Node3D, sec := 4.2, su := 2.5) -> void:
+	func parla(cosa: String, chi: Node3D, sec := 4.2, su := 2.5, forte := false) -> void:
 		_dice = cosa
 		_dice_t = sec
 		_dice_da = chi
 		_dice_su = su
+		_dice_forte = forte
 		gioco.hud.riga_chat("«%s»" % cosa, Color(0.90, 0.82, 0.66))
 
 	## La scena si toglie: a missione fatta resta ancora un momento, per vedere come finisce.
@@ -211,7 +213,11 @@ class Cosa:
 				var p := cam.unproject_position(su)
 				var righe := _spezza(_dice, 46)
 				for i in range(righe.size()):
-					Pezzi.scrivi(t, p + Vector2(0, -22.0 * (righe.size() - 1 - i)), righe[i], 19, Color(1.0, 0.94, 0.80, minf(1.0, _dice_t * 2.0)), 0)
+					var c := Color(1.0, 0.94, 0.80, minf(1.0, _dice_t * 2.0))
+					if _dice_forte:
+						Pezzi.scrivi(t, p - Vector2(0, 6), righe[i], 34, c, 0, Stile.titoli())
+					else:
+						Pezzi.scrivi(t, p + Vector2(0, -22.0 * (righe.size() - 1 - i)), righe[i], 19, c, 0)
 		if not D.has("tocca") or not inc._aperti.has(id):
 			return
 		var q := dove_si_tocca()
@@ -529,7 +535,7 @@ class Cammino:
 			_fine += dt
 			_chi.br = PI * 0.5                    # verso est
 			if prima < 1.4 and _fine >= 1.4:
-				parla(String(D.fine), _chi, 3.0)
+				parla(String(D.fine), _chi, 3.2, 2.5, true)
 				Suoni.qui("esattore_rintocco", _chi.global_position, -14.0, 1.5)
 			if prima < 4.6 and _fine >= 4.6:      # torna sabbia: finalmente al suo posto
 				gioco.fx.polvere(_chi.global_position, 1.8, 34)
