@@ -699,6 +699,10 @@ class Duello:
 				else:
 					dico("Si toglie l'elmo, per farsi vedere in faccia. Sotto non c'è niente.")
 
+	## Gli si va davanti: l'invito sta sopra di lui, non dove finisce il campo.
+	func dove_si_tocca() -> Vector3:
+		return _chi.global_position if not vivo and is_instance_valid(_chi) else Vector3.INF
+
 	func finita(aperta: bool) -> bool:
 		if not aperta and not vivo and _chi != null:
 			return true

@@ -12,7 +12,7 @@ const prendi = (f) => import(pathToFileURL(path.resolve(RADICE, f)).href);
 const { DB } = await prendi('server/db.js');
 const { World, newCharacter } = await prendi('server/world.js');
 const D = await prendi('shared/data.js');
-const { INCONTRI, postoIncontro } = await prendi('shared/incontri.js');
+const { INCONTRI, postoIncontro, doveSiTocca } = await prendi('shared/incontri.js');
 const { MAPPE } = await prendi('shared/mappe.js');
 const { ROTAZIONI, conMano } = await import(pathToFileURL(path.join(QUI, 'rotazioni.mjs')).href);
 const { occhiDi, BERSAGLIATE } = await import(pathToFileURL(path.join(QUI, 'occhi.mjs')).href);
@@ -60,7 +60,7 @@ function gioca(via, id) {
   for (const e of [...mondo.ents.values()]) if (e.kind === 'mob') mondo.remove(e);
   const I0 = INCONTRI[id], L = CATENA.find((m) => m.id === I0.mis).liv - INDIETRO, p = nasce(via, L), R = { ...ROTAZIONI[via], gcd: conMano ? conMano(via, MANO) : ROTAZIONI[via].gcd };
   mondo.command(p, `/missione ${I0.mis}`);
-  const c = postoIncontro(I0), t0 = adesso, m = { t: 0, prove: 0, min: 1, giu: 0, preso: 0 };
+  const c = doveSiTocca(I0), t0 = adesso, m = { t: 0, prove: 0, min: 1, giu: 0, preso: 0 };
   Object.assign(p, id === 'bracieri' ? postoIncontro(I0, 0, -108) : c);
   let prima = p.hp;
   while (adesso - t0 < 300000 && mondo.incontroAperto(p, id)) {
@@ -74,6 +74,7 @@ function gioca(via, id) {
     if (id === 'ritardatario' && I && !primo) verso(p, mondo.postoDi(I), 2);
     if (id === 'fiamma' && I && !primo) verso(p, postoIncontro(I0, ...I0.fine));
     mondo.tick(0.05, adesso);
+    if (Math.floor(adesso / 50) % 20 === 0) for (const e of [...mondo.ents.values()]) if (e.kind === 'mob' && e.d.mondo) mondo.remove(e);          // i boss del mondo qui non c'entrano
     if (primo && primo.hp > 0 && mondo.ents.has(primo.id)) {
       if (!(id === 'secondo' && I.inchino)) { if (R.distanza < 3 || dist(p, primo) > R.distanza + 6) verso(p, primo, R.distanza); agisce(p, primo, R); }
     }

@@ -8,10 +8,11 @@ const RADICE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'),
 const prendi = (f) => import(path.join(RADICE, f));
 const { World, newCharacter, makeEquip } = await prendi('server/world.js');
 const { DB } = await prendi('server/db.js');
-const { INCONTRI, postoIncontro, postoFila, puntoStrada, lungaStrada, MOBS_INCONTRI } = await prendi('shared/incontri.js');
+const { INCONTRI, postoIncontro, doveSiTocca, postoFila, puntoStrada, lungaStrada, MOBS_INCONTRI } = await prendi('shared/incontri.js');
 const { MOBS, ITEMS, CATENA, MISSIONI, BUFFS, BOSS_MONDO } = await prendi('shared/data.js');
 const { MAPPE, occupatoMappa, mappaAt } = await prendi('shared/mappe.js');
 let bene = 0, tutte = 0;
+const vicino = (a, b, tol) => Math.abs(a - b) <= tol;
 const verifica = (che, ok, di_piu = '') => { tutte++; if (ok) bene++; console.log(`  ${ok ? 'si ' : 'NO '} ${che}${di_piu ? `  — ${di_piu}` : ''}`); };
 
 console.log('I dati');
@@ -105,11 +106,13 @@ console.log('Fino al suo posto');
   const p = eroe('i46'), D = INCONTRI.ritardatario; mette(p, postoIncontro(D)); tocca(p, 'ritardatario'); const I = incontro(p, 'ritardatario');
   const segue = () => { sano(p); const q = mondo.postoDi(I); mette(p, { x: q.x - 3, z: q.z }); };
   passa(3000, segue); const s = I.s; passa(3000, () => sano(p)); passa(4000, () => sano(p)); const fermo = I.s;
-  verifica('cammina se gli si sta vicino, si ferma se si resta indietro', s > 10 && fermo > s && fermo - s < 14 && I.v === 0, `${s.toFixed(0)} m, poi ${fermo.toFixed(0)}`);
+  verifica('cammina se gli si sta vicino, si ferma se si resta indietro', s > 8 && fermo > s && fermo - s < 14 && I.v === 0, `${s.toFixed(0)} m, poi ${fermo.toFixed(0)}`);
+  { const da = I.s; passa(2000, segue); const passo = I.s - da, q0 = I.s; passa(1200, () => { sano(p); const q = puntoStrada(D.strada, I.s); mette(p, postoIncontro(D, q.x + Math.sin(q.r) * 4, q.z + Math.cos(q.r) * 4)); });
+    verifica('a chi gli passa davanti corre dietro, e lo dice una volta sola', vicino(passo, D.passo * 2, 1.2) && vicino(I.s - q0, D.corre * 1.2, 1.2) && p.dice('dice').filter((m) => m.m === D.davanti).length === 1, `${passo.toFixed(1)} e ${(I.s - q0).toFixed(1)} m, in due secondi e in uno e due decimi`); }
   verifica('la missione dice dov\'è adesso', Math.hypot(mondo.doveMissione(p, MISSIONI.i46, p.ch.mis.att.i46).x - mondo.postoDi(I).x, 0) < 1);
   let soste = 0, dette = 0; for (let i = 0; i < 90 && incontro(p, 'ritardatario') && !I.arrivato; i++) { passa(1000, segue); if (vivi(I).length) { soste++; const f = I.s; passa(500, segue); if (I.s === f) dette++; for (const m of vivi(I)) muore(m, p); } }
   verifica('tre agguati per strada, e durante la lotta aspetta', soste === 3 && dette === 3);
-  verifica('dice le sue sei frasi, e arrivato risponde all\'appello', p.dice('dice').length === D.dice.length && p.dice('arrivato')[0].m === 'Presente.');
+  verifica('dice le sue sei frasi, e arrivato risponde all\'appello', p.dice('dice').filter((m) => m.m !== D.davanti).length === D.dice.length && p.dice('arrivato')[0].m === 'Presente.');
   passa(6000, segue); verifica('… e la missione è fatta', !p.ap('ritardatario') && p.dice('fine').at(-1).ok === 1);
   via(p);
 }
@@ -138,18 +141,18 @@ console.log('Le orme all\'indietro');
 }
 console.log('Il Secondo');
 {
-  const D = INCONTRI.secondo, p = eroe('i54'), o = eroe(null); mette(p, postoIncontro(D)); mette(o, postoIncontro(D)); tocca(p, 'secondo'); let I = incontro(p, 'secondo'), m = I.m;
+  const D = INCONTRI.secondo, p = eroe('i54'), o = eroe(null), lui = doveSiTocca(D); lui.z -= 3; mette(p, postoIncontro(D)); tocca(p, 'secondo'); const lontano = !incontro(p, 'secondo'); mette(p, lui); mette(o, lui); tocca(p, 'secondo'); let I = incontro(p, 'secondo'), m = I.m;
   passa(1000, () => sano(p)); const fermo = m.stunUntil > adesso; mondo.hit(p, m, 50, {}); passa(200, () => sano(p));
-  verifica('colpito mentre si inchina se la lega al dito', fermo && p.dice('offeso').length === 1 && m.atk === Math.round(MOBS.secondo_trono.atk * D.offesa) && m.stunUntil <= adesso && !p.buffs.some((b) => b.id === 'onore_duello'));
+  verifica('gli si va davanti; colpito mentre si inchina se la lega al dito', lontano && fermo && p.dice('offeso').length === 1 && m.atk === Math.round(MOBS.secondo_trono.atk * D.offesa) && m.stunUntil <= adesso && !p.buffs.some((b) => b.id === 'onore_duello'));
   verifica('gli altri non lo possono toccare', mondo.canAttack(p, m) && !mondo.canAttack(o, m));
   mette(p, postoIncontro(D, 30, 40)); passa(300, () => sano(p)); verifica('chi esce dal campo lo perde', !incontro(p, 'secondo') && !mondo.ents.has(m.id) && p.dice('fine').at(-1).ok === 0);
-  mette(p, postoIncontro(D)); tocca(p, 'secondo'); I = incontro(p, 'secondo'); m = I.m; passa(D.inchino + 200, () => sano(p));
+  mette(p, lui); tocca(p, 'secondo'); I = incontro(p, 'secondo'); m = I.m; passa(D.inchino + 200, () => sano(p));
   verifica('chi aspetta l\'inchino combatte meglio', p.dice('comincia').length === 1 && p.buffs.some((b) => b.id === 'onore_duello' && b.stats.dmgPct === 12) && m.atk === MOBS.secondo_trono.atk && BUFFS.onore_duello.desc.includes('12%'));
   p.dead = true; passa(300); const perso = !incontro(p, 'secondo'); p.dead = false; sano(p); tocca(p, 'secondo'); I = incontro(p, 'secondo'); passa(3200, () => sano(p)); muore(I.m, p); passa(300);
   verifica('cadere lo chiude; batterlo chiude la missione', perso && !p.ap('secondo') && p.dice('fine').at(-1).ok === 1);
   const g = eroe('i54'), re = mondo.spawnMob('colui_che_sedeva', postoIncontro(D).x, postoIncontro(D).z, null, true); re.stunUntil = adesso + 1e9; g.msg.length = 0; passa(1200, () => sano(g));
-  const voce = g.msg.filter((q) => q.t === 'mis').at(-1), quella = voce && voce.a.find((q) => q.id === 'i54'); mette(g, postoIncontro(D)); tocca(g, 'secondo'); const no = !incontro(g, 'secondo');
-  mette(g, postoIncontro(D, D.altrove.x, D.altrove.z)); tocca(g, 'secondo'); const J = incontro(g, 'secondo');
+  const voce = g.msg.filter((q) => q.t === 'mis').at(-1), quella = voce && voce.a.find((q) => q.id === 'i54'); mette(g, lui); tocca(g, 'secondo'); const no = !incontro(g, 'secondo');
+  mette(g, postoIncontro(D, D.altrove.dove[0], D.altrove.dove[1] - 3)); tocca(g, 'secondo'); const J = incontro(g, 'secondo');
   verifica('quando sulla terrazza si alza il re, aspetta ai piedi della scala', quella && quella.alt === 1 && Math.abs(quella.dove.z - postoIncontro(D, 0, D.altrove.z).z) < 1 && no && J && Math.abs(J.m.z - postoIncontro(D, ...D.altrove.dove).z) < 1);
   mondo.remove(re); passa(1200, () => sano(g)); verifica('… e quando il re se ne va torna su', !g.msg.filter((q) => q.t === 'mis').at(-1).a.find((q) => q.id === 'i54').alt);
   via(p, o, g);

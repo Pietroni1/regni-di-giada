@@ -20,9 +20,10 @@ export const INCONTRI = {
   },
   // Sette soldati d'arenaria in fila, e uno non è di sabbia: si volta quando non lo si guarda (la testa la gira il client). Chi sbaglia sveglia quello e i due accanto, poi la fila si rimescola.
   fila: { mis: 'i44', tipo: 'fila', mappa: 'distesa', x: -60, z: 122, giro: 0.35, nome: 'La fila sulla duna', tocca: 'Tocca il soldato', quanti: 7, passo: 2.7, sveglia: 'guerriero_arenaria', duri: [2.2, 2.4] },
-  // Quello della fila torna al suo posto. Cammina se c'è qualcuno vicino, si ferma se c'è da combattere; ogni tanto dice una cosa.
+  // Quello della fila torna al suo posto. Marcia se c'è qualcuno vicino, si ferma se c'è da combattere; ogni tanto dice una cosa. A chi gli passa davanti corre dietro per superarlo: così il passo lo
+  // decide chi gioca, e non si aspetta mai un soldato lento.
   ritardatario: {
-    mis: 'i46', tipo: 'cammino', mappa: 'distesa', x: -52, z: 118, nome: 'Il Ritardatario', tocca: 'Andiamo', duri: [2.2, 2.6], passo: 4.7, vicino: 11, aspetta: 60000,
+    mis: 'i46', tipo: 'cammino', mappa: 'distesa', x: -52, z: 118, nome: 'Il Ritardatario', tocca: 'Andiamo', duri: [2.2, 2.6], passo: 3.5, corre: 5.9, davanti: 'Davanti ci sto io.', vicino: 11, aspetta: 60000,
     strada: [[-52, 118], [-28, 106], [4, 98], [40, 108], [72, 126], [104, 118], [121, 92]],
     soste: [
       { a: 34, mob: [['serpe_dune', 4]] },
@@ -80,6 +81,8 @@ export const diMissione = Object.fromEntries(Object.entries(INCONTRI).map(([id, 
 
 // Dov'è nel mondo un punto (in metri dal centro della sua mappa) di un incontro; senza punto, dove comincia.
 export function postoIncontro(D, x = D.x, z = D.z) { const m = MAPPE[D.mappa]; return { x: m.cx + x, z: m.cz + z }; }
+// Dove si tocca per cominciare: accanto a chi aspetta (`dove`), se c'è qualcuno che aspetta.
+export const doveSiTocca = (D) => postoIncontro(D, ...(D.dove || [D.x, D.z]));
 // Le statue della fila: [x, z] nel mondo, da sinistra a destra guardandole in faccia.
 export function postoFila(D, i) {
   const l = (i - (D.quanti - 1) / 2) * D.passo, c = postoIncontro(D);

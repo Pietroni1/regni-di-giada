@@ -5,7 +5,7 @@
 //   TIPI[tipo] = { sola (parte da sola, passandoci), apre, tocca, giro, morte, posto }
 // Messaggi: { t: 'incontro', id, di, k, … }. Dal client: { t: 'incontro', id, a: 'tocca' | 'vedo', i }.
 // I mostri che non guardano nessuno (chi soffia sul fuoco, chi tira i fili) li muove `guidaIncontro`, chiamato da updateMob.
-import { INCONTRI, postoIncontro, postoFila, lungaStrada, puntoStrada } from '../shared/incontri.js';
+import { INCONTRI, postoIncontro, doveSiTocca, postoFila, lungaStrada, puntoStrada } from '../shared/incontri.js';
 import { MISSIONI, CATENA } from '../shared/missioni.js';
 import { MAPPE, occupatoMappa } from '../shared/mappe.js';
 
@@ -72,9 +72,12 @@ const TIPI = {
       if (vicino) I.visto = t;
       if (I.arrivato) return t >= I.arrivato ? w.chiudiIncontro(I, true, '') : undefined;
       if (t - I.visto > D.aspetta) return w.chiudiIncontro(I, false, 'Il soldato ha perso la strada, ed è tornato alla fila.');
-      const v = vicino && !w.vivi(I).length ? D.passo : 0;
+      const via = puntoStrada(D.strada, I.s).r, avanti = Math.max(...w.conChi(I).filter((p) => !p.dead && dist(p, qui) <= D.vicino).map((p) => (p.x - qui.x) * Math.sin(via) + (p.z - qui.z) * Math.cos(via)), -99);
+      const v = !vicino || w.vivi(I).length ? 0 : avanti > 2.5 ? D.corre : D.passo;
+      if (v === D.corre && !I.offeso && I.s > 8 && I.s < I.lungo - 12) { I.offeso = true; w.dicono(I, { k: 'dice', m: D.davanti }); }
       I.s = Math.min(I.lungo, I.s + v * dt);
       if (v !== I.v || t >= (I.dettoAt || 0)) { I.v = v; I.dettoAt = t + 1000; w.dicono(I, { k: 'passo', s: r1(I.s), v }); }
+      if (t >= (I.indicaAt || 0)) { I.indicaAt = t + 3000; w.indicano(I); }
       const S = D.soste[I.sosta], B = D.dice[I.detto];
       if (B && I.s >= B[0]) { I.detto++; w.dicono(I, { k: 'dice', m: B[1] }); }
       if (S && I.s >= S.a) { I.sosta++; w.nascono(I, S.mob, qui, [9, 12]); }
@@ -121,7 +124,7 @@ const TIPI = {
       const p = w.conChi(I).find((q) => !q.dead && dist(q, postoIncontro(D, ...D.strada[I.k])) <= D.arriva);
       if (!p) return;
       I.k++;
-      if (I.k < D.strada.length) return w.dicono(I, { k: 'orma', n: I.k, m: D.sussurri[I.k - 1] || '' });
+      if (I.k < D.strada.length) { w.indicano(I); return w.dicono(I, { k: 'orma', n: I.k, m: D.sussurri[I.k - 1] || '' }); }
       // in fondo non c'è nessuno: è dietro
       const x = p.x - Math.sin(p.r) * D.dietro, z = p.z - Math.cos(p.r) * D.dietro;
       I.preda = w.nasce(I, D.preda, x, z, '', p);
@@ -214,6 +217,8 @@ const metodi = {
     return (g ? g.members.map((id) => this.ents.get(id)) : [I.p]).filter((p) => p && p.online && (p === I.p || dist(p, q) <= VICINO));
   },
   dicono(I, m) { for (const p of this.conChi(I)) this.send(p, { t: 'incontro', id: I.id, di: I.p.id, ...m }); },
+  // La freccia della missione punta dove si è adesso: il soldato che cammina, la prossima orma, l'albero.
+  indicano(I) { for (const p of this.conChi(I)) if (this.incontroAperto(p, I.id)) this.mandaMissioni(p); },
   vivi: (I) => { const l = []; for (const m of I.mobs) if (m.hp > 0) l.push(m); else I.mobs.delete(m); return l; },
 
   apriIncontro(p, id) {
@@ -222,6 +227,7 @@ const metodi = {
     const I = { id, D, p, chiave: `${id}|${p.id}`, mobs: new Set(), fatto: ap.fatto, da: NOW(), giroAt: NOW(), soliAt: 0 };
     this.incontri.set(I.chiave, I);
     if (TIPI[D.tipo].apre) TIPI[D.tipo].apre(this, I, I.da);
+    if (['orme', 'fiamma'].includes(D.tipo)) this.indicano(I);
     return I;
   },
   // Fa nascere `quali` ([tipo, quanti, che cosa fanno]) attorno a un punto, a `da` metri. Senza un compito vanno addosso a chi gioca.
@@ -259,7 +265,7 @@ const metodi = {
     if (I.p.fiamma === I) I.p.fiamma = null;
     this.dicono(I, { k: 'fine', ok: bene ? 1 : 0, m: perche || '' });
     if (bene) this.avanzaIncontro(I, 1e9);
-    else for (const m of this.vivi(I)) this.remove(m);
+    else { for (const m of this.vivi(I)) this.remove(m); if (['cammino', 'orme', 'fiamma'].includes(I.D.tipo)) this.indicano(I); }
   },
 
   // Il tasto {interagisci} accanto a una cosa di un incontro (client: godot/script/incontri.gd).
@@ -270,7 +276,7 @@ const metodi = {
     if (msg.a === 'vedo') { if (T.vedo && dist(p, postoIncontro(D)) <= VICINO) { const J = I || this.apriIncontro(p, id); if (J) T.vedo(this, J); } return; }
     if (msg.a !== 'tocca') return;
     if (T.tocca) { if (I) T.tocca(this, I, p, msg.i | 0); return; }
-    if (I || T.sola || dist(p, postoIncontro(D)) > PORTATA) return;
+    if (I || T.sola || dist(p, doveSiTocca(D)) > PORTATA) return;
     this.apriIncontro(p, id);
   },
 
