@@ -116,6 +116,12 @@ static func mat_marchio() -> StandardMaterial3D:
 	return _mat_marchio
 
 
+func togli(tipo: String) -> void:
+	if _attivi.has(tipo):
+		(_attivi[tipo].nodo as Node3D).queue_free()
+		_attivi.erase(tipo)
+
+
 func togli_tutto() -> void:
 	for t in _attivi.keys():
 		(_attivi[t].nodo as Node3D).queue_free()

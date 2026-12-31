@@ -62,6 +62,9 @@ delle Incudini nella Forgia (`0 32`), Radura dei Funghi (`-43.5 35`) e Terrazza 
 (`/uccidi`, `/anima`, `/spawn`), `vedi` ricomincia, `ripresa nome N` prende il pezzo. Prima un giro piccolo (`RIS=480x270 FPS=12`) per le inquadrature: chi sta davanti copre tutto, e chi attacca da lontano vuole
 bersagli fermi (`/spawn fantoccio 1 0.1`) e la visuale un poco di lato (`dietro 0.3`).
 Anche le foto: `ARGS="--cieco=1"`, e attorno a ogni foto `vedi;attendi 0.09;foto nome;buio`: si disegnano tre fotogrammi invece di trecento.
+**Prima di filmare, alla cieca** (31 dicembre): `CIECO=1` prova tutto il copione in mezzo minuto. Così si scopre subito che chi gioca sta dalla parte sbagliata, che un tasto non arriva o che la cosa da riprendere è fuori quadro
+(`gioco.cam.is_position_in_frustum` in un `print`, in una copia fatta con `albero.sh`), invece di aspettare venti minuti di filmato. **Gli script del banco non si ritoccano mentre girano**: bash li legge un pezzo per volta, e
+in fondo inciampano in un errore di sintassi che nel file non c'è.
 **Una porta a testa**: `server.sh PORTA` riavvia il server anche se qualcuno ci sta giocando, quindi due riprese sulla stessa porta si tagliano il filo a vicenda, pure se la seconda aspetta ancora il suo turno per disegnare. Il segno:
 un filmato di pochi KB e nel registro «saltata, non si è nel mondo».
 

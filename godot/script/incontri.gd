@@ -142,7 +142,9 @@ class Cosa:
 	var _dice_t := 0.0
 	var _dice_da: Node3D = null
 	var _dice_su := 2.4
+	var _dice_forte := false     # l'ultima parola di qualcuno: scritta grande
 	var _via := -1.0             # sta sparendo
+	var _giu := {}               # chi è già in ginocchio
 
 	static func posto(d: Dictionary, q: Array) -> Vector3:
 		var m: Dictionary = Dati.gioco.MAPPE[d.mappa]
@@ -172,6 +174,20 @@ class Cosa:
 		manda({"a": "tocca"})
 		return true
 
+	## Chi abbassa le armi per `ms` millesimi (la strada del re accesa, la fiamma arrivata all'albero).
+	func _in_ginocchio(chi: Array, ms: float) -> void:
+		for i in chi:
+			var e: Entita = gioco._ent(i)
+			if e != null and e.corpo != null and not _giu.has(int(i)):
+				_giu[int(i)] = true
+				e.corpo.cede(ms)
+				e.in_ginocchio = true          # niente stelline sopra la testa: non è stordito, si è inchinato
+				if e._aff != null:
+					e._aff.togli("stordito")
+				e.get_tree().create_timer(ms / 1000.0).timeout.connect(func() -> void:
+					if is_instance_valid(e):
+						e.in_ginocchio = false)
+
 	## Una riga al centro, e la stessa in chat: chi sta guardando altro la ritrova.
 	func dico(cosa: String) -> void:
 		gioco.hud.momenti.passo(cosa)
@@ -180,11 +196,12 @@ class Cosa:
 	func conta(cosa: String) -> void:
 		gioco.hud.momenti.passo(cosa)
 
-	func parla(cosa: String, chi: Node3D, sec := 4.2, su := 2.5) -> void:
+	func parla(cosa: String, chi: Node3D, sec := 4.2, su := 2.5, forte := false) -> void:
 		_dice = cosa
 		_dice_t = sec
 		_dice_da = chi
 		_dice_su = su
+		_dice_forte = forte
 		gioco.hud.riga_chat("«%s»" % cosa, Color(0.90, 0.82, 0.66))
 
 	## La scena si toglie: a missione fatta resta ancora un momento, per vedere come finisce.
@@ -211,7 +228,11 @@ class Cosa:
 				var p := cam.unproject_position(su)
 				var righe := _spezza(_dice, 46)
 				for i in range(righe.size()):
-					Pezzi.scrivi(t, p + Vector2(0, -22.0 * (righe.size() - 1 - i)), righe[i], 19, Color(1.0, 0.94, 0.80, minf(1.0, _dice_t * 2.0)), 0)
+					var c := Color(1.0, 0.94, 0.80, minf(1.0, _dice_t * 2.0))
+					if _dice_forte:
+						Pezzi.scrivi(t, p - Vector2(0, 6), righe[i], 34, c, 0, Stile.titoli())
+					else:
+						Pezzi.scrivi(t, p + Vector2(0, -22.0 * (righe.size() - 1 - i)), righe[i], 19, c, 0)
 		if not D.has("tocca") or not inc._aperti.has(id):
 			return
 		var q := dove_si_tocca()
@@ -529,7 +550,7 @@ class Cammino:
 			_fine += dt
 			_chi.br = PI * 0.5                    # verso est
 			if prima < 1.4 and _fine >= 1.4:
-				parla(String(D.fine), _chi, 3.0)
+				parla(String(D.fine), _chi, 3.2, 2.5, true)
 				Suoni.qui("esattore_rintocco", _chi.global_position, -14.0, 1.5)
 			if prima < 4.6 and _fine >= 4.6:      # torna sabbia: finalmente al suo posto
 				gioco.fx.polvere(_chi.global_position, 1.8, 34)
@@ -548,7 +569,6 @@ class Corsa:
 	var _fuochi: Array[Fuoco] = []
 	var _fino: Array[float] = []
 	var _accesa := -1.0
-	var _giu := {}
 
 	func metti() -> void:
 		for q: Array in D.punti:
@@ -593,13 +613,6 @@ class Corsa:
 					for i in range(_fuochi.size()):
 						_fuochi[i].visible = false
 						_fino[i] = 0.0
-
-	func _in_ginocchio(chi: Array, ms: float) -> void:
-		for i in chi:
-			var e: Entita = gioco._ent(i)
-			if e != null and e.corpo != null and not _giu.has(int(i)):
-				_giu[int(i)] = true
-				e.corpo.cede(ms)
 
 	func passa(dt: float) -> void:
 		if _accesa >= 0.0:                        # la strada accesa: le fiamme salgono, una dopo l'altra
@@ -767,6 +780,18 @@ class Fiamma:
 	var _verso := 1.0
 	var _chi := 0
 	var _posa_ora := Vector3.INF
+	# arrivata: dalla ciotola all'altare, dall'altare attorno al tronco, e su fin dentro la chioma, dove si apre
+	const POSA := 0.7
+	const PARTE := 1.1
+	const GIRO := 3.1
+	const CIMA := 11.4
+	var _posata: Fuoco           # quella che resta sull'altare
+	var _sale: Fuoco             # quella che sale
+	var _sale_t := -1.0
+	var _sale_da := Vector3.ZERO
+	var _brace := 0.0
+	var _arde := -1.0            # da quanto arde nella chioma
+	const ARDE := 11.0           # … e per quanto: finché le guardie stanno in ginocchio, e un po' di più
 
 	func metti() -> void:
 		var p := qui()
@@ -814,13 +839,16 @@ class Fiamma:
 				else:
 					gioco.fx.bagliore(_mia.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.74, 0.40), 1.2, 0.3)
 			"albero":
-				var p := posto(D, D.fine) + Vector3(0, 1.4, 0)
-				gioco.fx.lampo(p, Color(1.0, 0.76, 0.46), 9.0, 22.0, 1.6)
-				gioco.fx.petali(p + Vector3(0, 2.5, 0), Color(1.0, 0.62, 0.30), 70, 5.0, 5.5, 0.5, Vector2(0.10, 0.14), false, Color(1.0, 0.90, 0.66))          # la fiamma sale fra i rami, a pezzi
-				gioco.fx.petali(p + Vector3(0, 6.0, 0), Color(1.0, 0.72, 0.80), 60, 7.0, 6.5, -0.45, Vector2(0.12, 0.12))
-				Suoni.qui("campanelle", p, 2.0, 1.0, 3)
-				gioco.hud.momenti.zona("La fiamma è arrivata", "Si può dire una cosa sola, ad alta voce")
+				_sale_da = _mia.global_position if _mia != null else _altare() + Vector3(0, 0.6, -3.0)
 				_togli()
+				_sale = Fuoco.crea(0.34, "fuoco", false, 16.0, 4.6)
+				_sale.position = _sale_da
+				add_child(_sale)
+				_sale_t = 0.0
+				_in_ginocchio(m.su, float(m.ms))
+				if gioco.bersaglio != null and is_instance_valid(gioco.bersaglio) and gioco.bersaglio.in_ginocchio:
+					gioco.bersaglio = null                  # adesso non c'è più nessuno da combattere
+				Suoni.qui("fuoco", _sale_da, 1.0, 1.25, 3)
 			"fine":
 				if int(m.ok) == 0 and _mia != null:
 					gioco.fx.fumo(_mia.global_position, Color(0.30, 0.29, 0.31), 9, 0.3, 1.2, 0.8, 0.6)
@@ -831,7 +859,55 @@ class Fiamma:
 			_mia.queue_free()
 			_mia = null
 
+	func _altare() -> Vector3:
+		return posto(D, D.altare) + Vector3(0, 1.5, 0)
+
+	func _salita(dt: float) -> void:
+		var prima := _sale_t
+		_sale_t += dt
+		var altare := _altare()
+		if _sale_t < PARTE:
+			var v := smoothstep(0.0, POSA, _sale_t)
+			_sale.position = _sale_da.lerp(altare, v) + Vector3(0, sin(v * PI) * 0.9, 0)
+			if prima < POSA and _sale_t >= POSA:          # posata: il bruciatore si accende, e resta acceso
+				_posata = Fuoco.crea(0.40, "fuoco", false, 12.0, 3.4)
+				_posata.position = altare
+				add_child(_posata)
+				gioco.fx.scintille(altare + Vector3(0, 0.2, 0), Color(1.0, 0.62, 0.26), 22, 4.0, 0.9, -3.0, 0.09)
+				Suoni.qui("esattore_rintocco", altare, -9.0, 1.35)
+			return
+		var tronco := posto(D, D.tronco)
+		var u := clampf((_sale_t - PARTE) / GIRO, 0.0, 1.0)
+		var a := PI + TAU * 1.5 * pow(u, 1.25)            # parte dalla parte dell'altare, e fa un giro e mezzo
+		var largo := lerpf(lerpf(Vector2(altare.x - tronco.x, altare.z - tronco.z).length(), 3.3, smoothstep(0.0, 0.24, u)), 1.4, smoothstep(0.55, 1.0, u))
+		_sale.position = Vector3(tronco.x + sin(a) * largo, lerpf(altare.y, tronco.y + CIMA, u * u * (3.0 - 2.0 * u)), tronco.z + cos(a) * largo)
+		_sale.scale = Vector3.ONE * lerpf(1.0, 2.3, u)
+		_sale.energia = lerpf(4.6, 9.0, u)
+		_brace -= dt
+		if _brace <= 0.0:                                 # dietro lascia braci, che restano un momento a mezz'aria
+			_brace = 0.06
+			gioco.fx.petali(_sale.position, Color(1.0, 0.56, 0.20), 4, 0.35, 1.5, 0.15, Vector2(0.05, 0.07), true, Color(1.0, 0.30, 0.08))
+		if u < 1.0:
+			return
+		_sale_t = -1.0
+		_arde = 0.0
+		var piazza := tronco + Vector3(0, 9.0, -6.0)      # davanti all'albero, dove sta chi l'ha portata
+		gioco.fx.petali(piazza, Color(1.0, 0.58, 0.22), 190, 9.0, 9.0, -0.72, Vector2(0.15, 0.17), true, Color(1.0, 0.86, 0.52))        # la chioma lascia cadere i fiori, accesi
+		gioco.fx.petali(piazza + Vector3(0, 0.8, 0), Color(1.0, 0.66, 0.78), 70, 9.0, 9.5, -0.76, Vector2(0.14, 0.17))
+		Suoni.qui("campanelle", _sale.position, 3.0, 1.0, 3)
+		gioco.hud.momenti.zona("La fiamma è arrivata", "Si può dire una cosa sola, ad alta voce")
+
 	func passa(dt: float) -> void:
+		if _sale_t >= 0.0:
+			_salita(dt)
+		elif _arde >= 0.0 and _sale != null:              # resta lassù ad ardere: le foglie sono accese da dentro, e poi pian piano si spengono
+			_arde += dt
+			var q := clampf(_arde / ARDE, 0.0, 1.0)
+			_sale.energia = lerpf(9.0, 15.0, smoothstep(0.0, 0.08, q)) * (1.0 - smoothstep(0.45, 1.0, q))
+			_sale.scale = Vector3.ONE * lerpf(2.3, 0.6, smoothstep(0.5, 1.0, q))
+			if q >= 1.0:
+				_sale.queue_free()
+				_sale = null
 		if _mia == null:
 			return
 		var e: Entita = gioco._ent(_chi)
@@ -860,7 +936,7 @@ class Fili:
 	func metti() -> void:
 		var acqua: float = Dati.suolo(qui().x, qui().z).y + 0.3
 		_mano = Transform3D(Basis.from_euler(Vector3(0.12, 2.6, 0)), Vector3(qui().x, acqua - 1.2, qui().z))
-		_rosso = Edifici.mat(Color(0.80, 0.035, 0.030), 0.75, 0.0, 0.8)          # di seta, e un po' acceso: contro l'acqua di notte si deve seguire con lo sguardo
+		_rosso = Edifici.mat(Color(0.78, 0.030, 0.028), 0.75, 0.0, 0.55)          # di seta, e un po' acceso: contro l'acqua di notte si deve seguire con lo sguardo
 
 	func punta(dito: int) -> Vector3:
 		return _mano * (PUNTE[clampi(dito, 0, 4)] as Vector3)
@@ -935,7 +1011,7 @@ class Fili:
 				var u := float(r) / PEZZI
 				var p := a.lerp(b, u) - qui() - Vector3(0, sin(u * PI) * lerpf(1.3, 0.05, sqrt(k)), 0)
 				punti.append(p + (lato * sin(_t * 46.0 + u * 20.0) + su * cos(_t * 39.0 + u * 17.0)) * sin(u * PI) * 0.05 * k * k)
-			(q[1] as MeshInstance3D).mesh = Esattori._tubo(punti, lerpf(0.075, 0.050, k), LATI)
+			(q[1] as MeshInstance3D).mesh = Esattori._tubo(punti, lerpf(0.062, 0.040, k), LATI)
 			# chi tira guarda la mano, piegato all'indietro
 			e.br = atan2(a.x - e.x, a.z - e.z)
 

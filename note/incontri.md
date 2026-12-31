@@ -11,7 +11,7 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 | 50 | I cinque bracieri | Vestigia, la Via Regia | si accendono passandoci accanto, e vanno visti **accesi tutti insieme** (21 secondi l'uno): si corre, con le guardie dietro. Accesa la strada, le guardie si inginocchiano otto secondi e subiscono il 40% in più | si spengono uno alla volta |
 | 52 | Le orme all'indietro | Vestigia, dietro le ultime case | si seguono orme coi talloni dalla parte sbagliata; in fondo non c'è nessuno, perché **è dietro**. Colui che Cammina all'Indietro viene avanti di spalle | si ricomincia dalla prima orma |
 | 54 | Il Secondo | Vestigia, davanti al trono | **uno contro uno**: prima si inchina. Chi aspetta fa il 12% di danni in più; gli altri non lo possono toccare | chi lo colpisce mentre si inchina lo trova più forte del 30%; chi esce dal campo lo perde |
-| 58 | La fiamma che non si posa | Lago, dalla riva all'albero | si porta una fiamma a piedi: **ogni colpo preso la abbassa, ogni nemico che cade la rialza** | si spegne, e si torna a riva |
+| 58 | La fiamma che non si posa | Lago, dalla riva all'albero | si porta una fiamma a piedi: **ogni colpo preso la abbassa, ogni nemico che cade la rialza**. Arrivata, passa sull'altare, gira attorno al tronco e sale ad accendere la chioma; chi inseguiva si inginocchia, e poi se ne va | si spegne, e si torna a riva |
 | 61 | Un filo per dito | Lago, la mano di pietra | un filo rosso per dito, e qualcuno che tira: **prima chi tira** (18 secondi), gli altri dopo | a tre dita perse la mano si apre |
 
 ## La storia (la tabella grande è in `storia.md`)
@@ -36,7 +36,8 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
   avanti, un passo ogni due secondi in cui non lo si guarda (`esce`: al massimo quattro metri e mezzo, che il server aggiunge alla distanza da cui lo si può toccare). Chi non è sicuro si volta un'altra volta: la difficoltà se la regola da sé.
 - **Chi si incontrerà si prepara mentre ci si avvicina** (`Incontri._chi_viene`): i due che stanno solo qui il server non li nomina arrivando nella mappa, e la prima volta di una specie ferma il gioco per un istante, proprio mentre
   lui sbuca alle spalle (`leggerezza.md`, «Gli scatti»).
-- **Provarli**: `/incontro fuoco` (o `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. Nel pannello G, «Gli incontri».
+- **Provarli**: `/incontro fuoco` (o `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. `/incontro quasi`, dopo averlo
+  cominciato, porta all'ultimo passo: per vedere come finisce senza rifare la strada. Nel pannello G, «Gli incontri».
 
 ## Farne uno nuovo
 1. Una voce in `INCONTRI`. Se il tipo c'è già basta quella: posto, ondate, frasi. Il posto si sceglie lontano dai branchi, dagli ostacoli e **dai boss del mondo** (la prova lo controlla). Dove il posto era troppo bello per rinunciarci c'è
@@ -44,7 +45,7 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 2. Un tipo nuovo: le regole in `TIPI` sul server, una classe `Cosa` nel client, la sua prova.
 3. La missione in `shared/missioni.js`, al suo livello; `npm run godot:dati`.
 
-**Regole seguite**: si capisce guardando (il fuoco è alto quanto è vivo, i bracieri si abbassano, il filo si tende e trema: nessuna barra); sbagliare costa poco e si riprova subito; il tasto è uno solo, quello di sempre.
+**Regole seguite**: chi arriva in fondo **vede** qualcosa (la strada accesa, la chioma accesa, «Presente.» scritto grande), e lì nessuno lo disturba; si capisce guardando (il fuoco è alto quanto è vivo, i bracieri si abbassano, il filo si tende e trema: nessuna barra); sbagliare costa poco e si riprova subito; il tasto è uno solo, quello di sempre.
 
 ## Quanto sono duri
 `node tools/sim/incontri.mjs` li fa giocare ai bot, uno per Via, al livello della missione, con pezzi di qualche livello prima (`--mano scarsa`, `--indietro 2`). Coi mostri della zona così com'erano nessuno perdeva un quinto della vita: adesso

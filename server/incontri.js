@@ -102,10 +102,9 @@ const TIPI = {
       });
       const accesi = I.fino.filter(Boolean).length;
       if (accesi === D.punti.length) {
-        const giu = new Set();
-        for (const p of w.conChi(I)) for (const m of w.inLotta(p, p.x, p.z, 60, 60)) if (!m.d.boss && !m.d.stone) giu.add(m);
-        for (const m of giu) { w.stun(m, D.ginocchio / 1000); for (const p of w.conChi(I)) m.debuffs.push({ id: 'ginocchio', src: p.id, vuln: D.piega, until: t + D.ginocchio }); }
-        w.dicono(I, { k: 'strada', su: [...giu].map((m) => m.id), ms: D.ginocchio });
+        const giu = w.inginocchiano(I);
+        for (const m of giu) for (const p of w.conChi(I)) m.debuffs.push({ id: 'ginocchio', src: p.id, vuln: D.piega, until: t + D.ginocchio });
+        w.dicono(I, { k: 'strada', su: giu.map((m) => m.id), ms: D.ginocchio });
         return w.chiudiIncontro(I, true, '');
       }
       if (!accesi) w.chiudiIncontro(I, false, 'La strada è tornata buia. Il primo si spegne in fretta: gli altri vanno presi di corsa.');
@@ -157,11 +156,17 @@ const TIPI = {
   fiamma: {
     apre(w, I) { Object.assign(I, { vita: 100, sosta: 0 }); I.p.fiamma = I; if (I.p.mounted) w.onMount(I.p); w.dicono(I, { k: 'fiamma', v: 100, chi: I.p.id, presa: 1 }); },
     posto: (I) => I.p,
-    giro(w, I) {
+    giro(w, I, t) {
       const D = I.D, p = I.p, z0 = MAPPE[D.mappa].cz, S = D.soste[I.sosta];
+      if (I.arrivata) return t >= I.arrivata ? w.chiudiIncontro(I, true, '') : undefined;
       if (I.vita <= 0) return w.chiudiIncontro(I, false, 'La fiamma si è spenta. A riva ce n\'è sempre un\'altra.');
       if (S && p.z - z0 >= S.z) { I.sosta++; w.nascono(I, S.mob, p, [10, 13]); }
-      if (dist(p, postoIncontro(D, ...D.fine)) <= D.arriva) { w.dicono(I, { k: 'albero', chi: p.id }); w.chiudiIncontro(I, true, ''); }
+      if (dist(p, postoIncontro(D, ...D.fine)) > D.arriva) return;
+      // arrivata: la fiamma sale fin dentro la chioma, e finché sale nessuno combatte. Chi inseguiva si inginocchia, e poi se ne torna da dove è venuto.
+      const giu = w.inginocchiano(I);
+      for (const m of giu) { m.aggro.clear(); m.target = null; }
+      I.arrivata = t + D.sale; p.fiamma = null;
+      w.dicono(I, { k: 'albero', chi: p.id, su: giu.map((m) => m.id), ms: D.ginocchio });
     },
     morte(w, I) { I.vita = Math.min(100, I.vita + I.D.ridà); w.dicono(I, { k: 'fiamma', v: Math.round(I.vita), chi: I.p.id }); },
   },
@@ -184,10 +189,10 @@ const TIPI = {
         if (I.g >= D.giri.length) return w.chiudiIncontro(I, true, '');
       }
       if (t < I.pausa) return;
-      const G = D.giri[I.g], primo = Math.random() * Math.PI * 2, fili = [];
+      const G = D.giri[I.g], fili = [];
       const libere = I.dita.map((_, i) => i).sort(() => Math.random() - 0.5);
       for (let i = 0; i < G.tira; i++) {
-        const a = primo + i / G.tira * Math.PI * 2, m = w.nasce(I, D.tira, q.x + Math.sin(a) * D.da, q.z + Math.cos(a) * D.da, 'tira');
+        const a = D.raggi[libere[i]] + (Math.random() - 0.5) * 0.2, m = w.nasce(I, D.tira, q.x + Math.sin(a) * D.da, q.z + Math.cos(a) * D.da, 'tira');
         m.inc.dito = libere[i]; m.r = a;
         fili.push([m.id, libere[i]]);
       }
@@ -335,6 +340,13 @@ const metodi = {
   // Da mobDie.
   incontroMorte(m) { const c = m.inc; if (!c || !this.incontri.has(c.I.chiave)) return; const T = TIPI[c.I.D.tipo]; if (T.morte) T.morte(this, c.I, m); },
   // Da hit: chi porta la fiamma ha preso un colpo.
+  // Chi sta combattendo con loro abbassa le armi: `ginocchio` millesimi in ginocchio. I boss no. Anche chi insegue senza essere mai stato colpito: quello ha solo il bersaglio, in `aggro` non c'è.
+  inginocchiano(I) {
+    const giu = new Set();
+    for (const p of this.conChi(I)) for (const m of this.hostilesAround(p, p.x, p.z, 60)) if (m.kind === 'mob' && !m.d.boss && !m.d.stone && (m.target === p.id || m.aggro.has(p.id))) giu.add(m);
+    for (const m of giu) this.stun(m, I.D.ginocchio / 1000);
+    return [...giu];
+  },
   fiammaColpita(p) { const I = p.fiamma, t = NOW(); if (t < (I.colpoAt || 0)) return; I.colpoAt = t + I.D.ogni; I.vita -= I.D.colpo; this.dicono(I, { k: 'fiamma', v: Math.max(0, Math.round(I.vita)), chi: p.id, giu: 1 }); },
   incontriEsce(p) { for (const I of [...this.incontri.values()]) if (I.p === p) this.chiudiIncontro(I, false, ''); },
 

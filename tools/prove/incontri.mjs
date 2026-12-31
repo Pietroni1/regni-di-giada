@@ -171,9 +171,14 @@ console.log('La fiamma che non si posa');
   verifica('… ma non più di una volta ogni sette decimi', fitti);
   verifica('finita la fiamma si torna a riva', !incontro(p, 'fiamma') && !p.fiamma && p.dice('fine').at(-1).ok === 0, p.dice('fine').at(-1).m);
   mondo.remove(m); mette(p, postoIncontro(D)); tocca(p, 'fiamma'); I = incontro(p, 'fiamma'); I.vita = 40; const z0 = MAPPE.lago.cz; let agguati = 0;
-  for (let z = -127; z < 6 && incontro(p, 'fiamma'); z += 3) { mette(p, { x: MAPPE.lago.cx, z: z0 + z }); passa(150, () => sano(p)); const l = vivi(I); if (l.length) { agguati++; for (const q of l) muore(q, p); } }
+  let guardia; for (let z = -127; z < 6 && incontro(p, 'fiamma') && !I.arrivata; z += 3) {
+    if (z > -6 && !guardia) { guardia = mondo.spawnMob('guardia_portali', p.x + 2, p.z, null, true); guardia.target = p.id; }          // insegue, e nessuno l'ha mai colpita
+    mette(p, { x: MAPPE.lago.cx, z: z0 + z }); passa(150, () => sano(p)); const l = vivi(I); if (l.length) { agguati++; for (const q of l) muore(q, p); }
+  }
   verifica('tre agguati sulla passerella, e chi cade la rialza', agguati === 3 && I.vita > 80, `${Math.round(I.vita)} su cento`);
-  verifica('arrivata all\'albero la missione è fatta', !p.ap('fiamma') && p.dice('albero').length === 1 && p.dice('fine').at(-1).ok === 1 && !p.fiamma);
+  const su = p.dice('albero')[0]; verifica('arrivata, chi inseguiva si inginocchia e smette', !!I.arrivata && !p.fiamma && su.su.includes(guardia.id) && guardia.stunUntil > adesso + 7000 && !guardia.aggro.size && !!p.ap('fiamma'));
+  passa(D.sale + 200, () => sano(p));
+  verifica('salita la fiamma fin nella chioma, la missione è fatta', !p.ap('fiamma') && p.dice('albero').length === 1 && p.dice('fine').at(-1).ok === 1 && !p.fiamma);
   via(p);
 }
 console.log('Un filo per dito');

@@ -132,12 +132,12 @@ L'autore: «fermiamoci al 65, facciamo un altro livello, il leveling com'è, bel
 
 **Quanto dura, e dove annoia.** `node tools/sim/crescita.mjs` lo calcola: esperienza al minuto misurata coi bot zona per zona (`farming.mjs`), una persona al 45% di un bot (`--mano`), missioni comprese.
 
-| | livello 20 | 30 | 40 | 50 | 60 | 65 | minuti a livello dopo il 40 | il vuoto più lungo |
+| si arriva al livello | 20 | 30 | 40 | 50 | 60 | 65 | minuti a livello dopo il 40 | il vuoto più lungo |
 |---|---|---|---|---|---|---|---|---|
-| prima | 1,6 h | 3,3 | 5,9 | 9,6 | 13,3 | 15,5 | 21-26 | dal 46 al 54, tre ore |
-| adesso | 1,6 h | 3,3 | 5,9 | 8,3 | 10,9 | 12,0 | 12-19 | dal 54 al 60, un'ora e tre quarti |
+| prima | 1,5 h | 3,1 | 5,8 | 9,0 | 13,2 | 14,8 | 21-24 | dal 46 al 54, tre ore |
+| adesso | 1,5 h | 3,1 | 5,8 | 8,1 | 10,8 | 12,0 | 12-19 | dal 30 al 35, un'ora e mezza |
 
-Fino al 20 un livello dura da tre a sei minuti, fino al 40 da nove a diciotto.
+Fino al 20 un livello dura da tre a sei minuti, fino al 40 da nove a diciotto. **Il punto più lento adesso è dal 30 al 35** (diciotto minuti a livello, tre missioni, tutte di mostri da contare): se si continua, si comincia di lì.
 Il conto delle novità (`--riga`: tecniche, scelte, pezzi, zone, missioni) diceva la cosa vera: **fino al 40 è bello, dopo no**. L'ultima tecnica al 15, l'ultima scelta al 40, dal 46 al 54 tre ore senza niente di nuovo, e quasi solo
 missioni «uccidine dodici». Per questo: i Segreti del 50 e quello ritrovato al 60 (`note/segreti.md`), e gli incontri (`note/incontri.md`).
 

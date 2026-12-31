@@ -59,13 +59,14 @@ export const INCONTRI = {
   },
   // Una fiamma da portare a piedi dalla riva al grande albero. Ogni colpo preso la abbassa, ogni nemico che cade la rialza.
   fiamma: {
-    mis: 'i58', tipo: 'fiamma', mappa: 'lago', x: 0, z: -127, nome: 'La fiamma dei pellegrini', tocca: 'Prendi la fiamma', duri: [1.8, 2.2], fine: [0, 5.6], arriva: 7.5, colpo: 7, ogni: 700, ridà: 14,          // un colpo ogni sette decimi al massimo: in mezzo a cinque nemici si spegneva in tre secondi
+    mis: 'i58', tipo: 'fiamma', mappa: 'lago', x: 0, z: -127, nome: 'La fiamma dei pellegrini', tocca: 'Prendi la fiamma', duri: [1.8, 2.2], fine: [0, 5.6], arriva: 7.5, altare: [0, 2.6], tronco: [0, 9], sale: 4300, ginocchio: 9000, colpo: 7, ogni: 700, ridà: 14,          // un colpo ogni sette decimi al massimo: in mezzo a cinque nemici si spegneva in tre secondi
    
     soste: [{ z: -96, mob: [['volpe_lumi', 4]] }, { z: -62, mob: [['novizio_sommerso', 3], ['volpe_lumi', 2]] }, { z: -30, mob: [['novizio_sommerso', 2], ['guardia_portali', 2]] }],
   },
   // Un filo rosso legato a ogni dito della mano di pietra, e qualcuno che tira. Chi tira non si difende, ma ha compagnia; se ce la fa, un dito cede.
+  // `raggi`: da che parte sta chi tira ogni dito (dal pollice al mignolo): davanti al suo, sennò il filo passerebbe attraverso la mano.
   fili: {
-    mis: 'i61', tipo: 'fili', mappa: 'lago', x: -40, z: 132, nome: 'La mano di pietra', tocca: 'Guarda che cosa tiene', portata: 8, dita: 5, tira: 'novizio_sommerso', tiraVita: 1.15, duri: [1.9, 2.4], da: 12, tempo: 18000, respiro: 2200, cede: 3, raggio: 22,
+    mis: 'i61', tipo: 'fili', mappa: 'lago', x: -40, z: 132, nome: 'La mano di pietra', tocca: 'Guarda che cosa tiene', portata: 8, dita: 5, raggi: [4.96, 3.3, 2.54, 1.99, 1.35], tira: 'novizio_sommerso', tiraVita: 1.15, duri: [1.9, 2.4], da: 12, tempo: 18000, respiro: 2200, cede: 3, raggio: 22,
     giri: [
       { tira: 1, mob: [['guardia_portali', 2]] },
       { tira: 2, mob: [['guardia_portali', 2]] },
