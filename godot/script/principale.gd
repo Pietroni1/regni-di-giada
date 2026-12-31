@@ -65,7 +65,7 @@ func _ready() -> void:
 	if _arg.has("passo"):
 		add_child(AlPasso.new(int(_arg.passo)))          # filmati: il server avanza un fotogramma alla volta, insieme al disegno
 	if _arg.has("cieco"):
-		RenderingServer.render_loop_enabled = false          # prove senza scheda video: non si disegna niente finché il copione non dice «vedi»
+		_buio(true)          # prove senza scheda video: non si disegna niente finché il copione non dice «vedi»
 	if _arg.has("antico"):
 		Antico.modo = int(_arg.antico)          # prove: --antico=0 com'era prima, 1 lo stile antico, 2 com'era nel 1997
 	Antico.traduci_tutti(Antico.acceso())
@@ -1009,6 +1009,12 @@ func _conta_pipeline(nome: String) -> void:
 
 
 const ANCHE_FUORI := ["attendi", "reale", "stat", "foto", "ripresa", "premi", "mouse"]      # voci che valgono anche senza un mondo
+## Fermare il giro del disegno non basta: da Godot 4.4 un fotogramma con qualcosa da liberare si disegna lo stesso, e col mondo intero dentro (un secondo e mezzo senza scheda video). Quindi si spegne anche il mondo.
+func _buio(si: bool) -> void:
+	RenderingServer.render_loop_enabled = not si
+	RenderingServer.viewport_set_disable_3d(get_viewport().get_viewport_rid(), si)
+
+
 func _gira(yaw: float, pitch: float, distanza: float, sec: float) -> void:
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(gioco, "yaw", yaw, sec)
@@ -1331,9 +1337,9 @@ func _voce_del_copione(v: String) -> void:
 			Impostazioni.stile = int(p[1])
 			gioco.cambia_stile()
 		"vedi":    # con --cieco=1: da qui in poi si disegna
-			RenderingServer.render_loop_enabled = true
+			_buio(false)
 		"buio":    # da qui a `vedi` non si disegna: fra una ripresa e l'altra si prepara la scena in un attimo
-			RenderingServer.render_loop_enabled = false
+			_buio(true)
 		"antico":  # il tasto F8: la Cripta com'è oggi, antica, come nel 1997
 			gioco.cambia_antico()
 		"prova_tp":
