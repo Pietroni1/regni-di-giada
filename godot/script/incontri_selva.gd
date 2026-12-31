@@ -79,18 +79,18 @@ static func bosco() -> Array:
 	return _bosco
 
 
-## Un mazzo di canne piantato in `dove` (nelle coordinate di `genitore`): si piega e si scuote tutto insieme.
+## Un mazzo di canne piantato in `dove` (nelle coordinate di `genitore`): si piega e si scuote tutto insieme. Il giro sta dentro, sennò si piegherebbe ognuno dalla sua parte.
 static func canne(genitore: Node3D, dove: Vector3, giro: float, misura: float, specie := "bambu") -> Node3D:
 	TerraLontana._carica_forme()
 	var g := Node3D.new()
 	g.position = dove
-	g.rotation.y = giro
 	g.scale = Vector3.ONE * misura
 	genitore.add_child(g)
 	for q in [["_tronco", 0], ["_chioma", 1]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = TerraLontana._forme.get(specie + q[0])
 		mi.material_override = bosco()[q[1]]
+		mi.rotation.y = giro
 		g.add_child(mi)
 	return g
 
@@ -210,6 +210,9 @@ class Richiami:
 				if not c.is_empty():
 					voce(c.testa, String(m.m), "selva/grazie", 0.0, {"perso_1": 0.96, "perso_2": 0.84, "perso_3": 1.42, "perso_4": 1.62}.get(String(c.chi), 1.0), 3.8)
 					_tornano.append([c.e, _posto(int(m.g)), false])
+					var spegne := create_tween()                     # l'alone resta nella nebbia
+					spegne.tween_property(c.alone, "light_energy", 0.0, 0.8)
+					spegne.tween_callback(c.alone.queue_free)
 				if int(m.g) >= (D.veri as Array).size():
 					_in_piu = 0.0
 			"fine":
@@ -422,7 +425,7 @@ class Conta:
 				gioco.fx.scuoti(0.3)
 			"preso":
 				_esce(int(m.i))
-				voce(_cespi[int(m.i)].dove + Vector3(0, 3.9, 0), "Eccolo.", "creature/uomo_colpito_2", 2.0, 0.9, 1.6, 26)
+				voce(_cespi[int(m.i)].dove + Vector3(0, 3.9, 0), "Quat…", "creature/uomo_colpito_2", 2.0, 0.9, 1.8, 28)
 				_in_ginocchio([m.d], float(m.ms))
 				get_tree().create_timer(0.2).timeout.connect(_in_ginocchio.bind([m.d], float(m.ms) - 200.0))          # l'entità arriva col messaggio dopo
 				gioco.fx.schianto_polvere(_cespi[int(m.i)].dove, 1.4, true)
