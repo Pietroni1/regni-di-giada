@@ -97,23 +97,7 @@ func _chiudi() -> bool:
 		if not await mondo.respira(0.05):
 			return false
 	_aperti.clear()
-	if not fuochi.is_empty():
-		var q := QuadMesh.new()
-		q.size = Vector2.ONE
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = q
-		mm.instance_count = fuochi.size()
-		for i in range(fuochi.size()):
-			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(fuochi[i][1])), fuochi[i][0]))
-			mm.set_instance_color(i, fuochi[i][2])
-		var mi := MultiMeshInstance3D.new()
-		mi.name = "fuochi"
-		mi.multimesh = mm
-		mi.material_override = Antico.fiamma()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		radice.add_child(mi)
+	Cantiere.accendi(fuochi, radice)
 	return not mondo.annulla
 
 

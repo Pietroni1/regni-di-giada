@@ -34,7 +34,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 | L'eseguibile per gli amici (solo il gioco, che si collega al server di chi ospita) | **quando l'autore lo chiede**: `godot/LEGGIMI.md`, «Far giocare gli amici» |
 
 ## Si vede, ma non ferma
-- **Scolpire**: quattro obelischi sono ancora sbozzati (abisso, cenere, ninfee, miraggio); il Borgo dell'Aurora è a metà (`tools/effetti/luogo_neve.py`: case, manti di neve, volpi, lampioni, faro, pini sono scolpiti, nel gioco c'è ancora quello di prima);
+- **Scolpire**: quattro obelischi sono ancora sbozzati (abisso, cenere, ninfee, miraggio);
   la Madre delle Canne ha il vuoto dentro troppo chiaro (`note/mostri.md`); Lian e il Guardiano delle Porte non sono cominciati.
 - **Rimasto nello stile di prima**: i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
 - **«Lambda capture … was freed»** nel registro del client dopo un teletrasporto (quello della creazione è chiuso): un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
@@ -63,7 +63,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
   al 60 (`note/segreti.md`), l'ultimo livello alla campana, e fino in fondo dodici ore invece di quasi quindici (`note/crescita.md`). **Nessuno li ha giocati con le mani**: solo i bot.
 - 31 dicembre: gli scatti. Il fotogramma lungo a ogni balzo dell'Ombra, alla prima Suprema e alla prima aura (fino a 89 ms) erano le figure che nascevano tutte insieme: ora nascono un poco per volta, e le specie della mappa si preparano dietro il velo (`note/leggerezza.md`, «Gli scatti»).
 - 31 dicembre: le sei mappe dipinte e il velo di caricamento nello stile antico (erano rimasti verdi, azzurri e blu notte); nella creazione il volto non finisce più dietro la barra del nome.
-- 31 dicembre: la Rocca dei Bambù rifatta nello stile antico («non mi piace lo stile del villaggio»); Borgo e Approdo la seguono (`note/mondo.md`, «I villaggi a mattoni»).
+- 31 dicembre: i villaggi rifatti nello stile antico («non mi piace lo stile del villaggio»): la Rocca dei Bambù dentro la carcassa di una bestia, il Borgo delle Braci sotto la fenice di ferro, il Borgo dell'Aurora attorno alla lanterna gigante (`note/mondo.md`, «I villaggi a mattoni»).
 - 31 dicembre: i sei luoghi scolpiti (Tempio, Santuario, Torre, Giardino della Fonte, Passerella, Bivacco) uniti al ramo nello stile antico.
 - 31 dicembre: la Rocca dei Bambù e l'Approdo delle Nebbie scolpiti (erano «da finire»).
 - 31 dicembre: la tenuta del server (`tools/prove/tenuta.mjs`, 35 verifiche).
