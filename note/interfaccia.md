@@ -25,6 +25,9 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   casella che si trascina. `figura_viva.gd`: una figura 3D dentro una finestra (personaggio, destriero).
 - `hud.gd` mette i riquadri al loro posto (`_disponi`: con poco spazio chat e menu salgono sopra la barra): `quadro_io`, `quadri_gruppo`,
   `quadro_nemico` (anche i boss), `minimappa`, `riquadro_prova`, `barra_rapida`, `riquadro_chat`, `menu_rapido`, `targhette`, `momenti`.
+- **Chi cede il posto a chi** (31 dicembre; si vede al 130% su un 1366×768, dove restano 1230×692): la barra del boss si stringe per finire prima della minimappa, col posto per «Interrompi»; la chat comincia sotto i compagni
+  di gruppo (`RiquadroChat.comincia`, tre righe le tiene sempre); il promemoria lascia ai danni la testa e una riga (`Contatore.MINIMO`) e quello che non ci sta diventa «…e altre N nel diario». Un riquadro nuovo si guarda
+  a quella misura, col gruppo al completo e un boss davanti: `RIS=1366x768 … --scala=1.3 "--serie=a:scontro,boss,gruppo,furia"`. In 4K è tutto come a 1080.
 - `finestre.gd` crea le finestre e le apre quando il server lo dice: `borsa`, `scheda_personaggio`, `libro_tecniche`, `bottega`, `fucina`,
   `custode`, `stalla`, `colloquio`, `menu_gioco`, `pannello_impostazioni`, `pannello_aiuto`, `quantita`. Si aggiungono da sé `diario` e
   `colloquio_missioni` (da `missioni.gd`), `imprese` e `onori` (da `altolivello.gd`), `sentieri` (da `viaggi.gd`), `elenco_amici`, `baratto`,

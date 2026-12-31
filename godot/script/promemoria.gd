@@ -16,6 +16,10 @@ var _lampi := {}                       # id → quanto resta della luce (1 → 0
 var _sopra := -1
 var _t := 0.0
 var _larga := 0.0                      # la riga più lunga: l'ombra è larga quanto serve
+var _posto := 9999.0                   # quanto spazio c'è fino al menu, o ai danni quando ci sono
+var _viste := 0                        # quante missioni ci stanno, e quali righe in fondo
+var _sotto: Array = []
+var _resto := 0                        # le missioni aperte oltre le cinque che si mostrano
 
 
 func _init() -> void:
@@ -35,7 +39,7 @@ func _has_point(p: Vector2) -> bool:
 func _quale(p: Vector2) -> int:
 	if p.x < 0.0 or p.x > size.x:
 		return -1
-	for i in range(_voci.size()):
+	for i in range(_viste):
 		if p.y >= _voci[i].y and p.y < _voci[i].y + _voci[i].h:
 			return i
 	return -1
@@ -91,9 +95,9 @@ func aggiorna() -> void:
 	if gioco.mappa != null and gioco.mappa.segno != null:
 		_voci.append({"id": "segno", "ti": "Il tuo segno", "g": 2, "ok": false, "righe": [], "p": gioco.mappa.segno, "y": 0.0, "h": 0.0, "dove": "", "ang": 0.0})
 	var stato: Dictionary = missioni.stato
-	var resto: int = (stato.get("a", []) as Array).size() - 5
-	if resto > 0:
-		_note.append(["…e un'altra nel diario" if resto == 1 else "…e altre %d nel diario" % resto, Stile.TESTO_2])
+	_resto = maxi(0, (stato.get("a", []) as Array).size() - 5)
+	if _resto > 0:
+		_note.append(["…e un'altra nel diario" if _resto == 1 else "…e altre %d nel diario" % _resto, Stile.TESTO_2])
 	var pross = stato.get("pross")
 	if pross is Dictionary:
 		if int(pross.get("ok", 0)) == 1:
@@ -124,10 +128,37 @@ static func _a_capo(cosa: String, largo: float, f: Font) -> Array:
 
 
 ## Dove sta ogni riga. Il nome di una mappa lontana prende una riga sua, i metri stanno accanto al titolo.
+## Con poco spazio vanno via prima le righe in fondo, poi le missioni dall'ultima: al loro posto una riga dice quante ne restano nel diario.
 func _misura() -> void:
+	_sotto = _note.duplicate()
+	_viste = _voci.size()
+	var y := _incolonna()
+	while y + _sotto.size() * 20.0 + 4.0 > _posto and (not _sotto.is_empty() or _viste > 1):
+		if not _sotto.is_empty() and _viste == _voci.size():
+			var k := _sotto.size() - 1                    # quelle d'oro (qualcosa da prendere) restano più a lungo
+			while k > 0 and _sotto[k][1] == Missioni.ORO:
+				k -= 1
+			_sotto.remove_at(k)
+			continue
+		_viste -= 1
+		y = _incolonna()
+		var n := _voci.size() - _viste + _resto
+		_sotto = [["…e un'altra nel diario" if n == 1 else "…e altre %d nel diario" % n, Stile.TESTO_2]]
+		if _viste == 1:
+			break
+	for n in _sotto:
+		_larga = maxf(_larga, Pezzi.larga(n[0], CORPO))
+		y += 20.0
+	size = Vector2(LARGA, y + 4.0)
+	visible = not (_voci.is_empty() and _note.is_empty())
+	queue_redraw()
+
+
+func _incolonna() -> float:
 	var y := 0.0
 	_larga = 0.0
-	for v in _voci:
+	for i in range(_viste):
+		var v: Dictionary = _voci[i]
 		v.y = y
 		var h := 24.0
 		_larga = maxf(_larga, Pezzi.larga(v.ti, TITOLO, Stile.titoli()) + (62.0 if v.dove != "" else 0.0))
@@ -139,12 +170,7 @@ func _misura() -> void:
 			h += 19.0
 		v.h = h + 8.0
 		y += v.h
-	for n in _note:
-		_larga = maxf(_larga, Pezzi.larga(n[0], CORPO))
-		y += 20.0
-	size = Vector2(LARGA, y + 4.0)
-	visible = not (_voci.is_empty() and _note.is_empty())
-	queue_redraw()
+	return y
 
 
 func _process(dt: float) -> void:
@@ -161,6 +187,12 @@ func _process(dt: float) -> void:
 	if gioco.viaggi != null and gioco.viaggi.riquadro_arena.visible:
 		y += gioco.viaggi.riquadro_arena.size.y + 8.0
 	position = Vector2(hud.radice.size.x - LARGA - Hud.BORDO, y)
+	var posto: float = hud.menu.position.y - 8.0 - y
+	if gioco.contatore != null and gioco.contatore.visible and gioco.contatore.modulate.a > 0.0:
+		posto -= Contatore.MINIMO + 16.0
+	if absf(posto - _posto) > 1.0:
+		_posto = posto
+		_misura()
 	for id in _lampi.keys():
 		_lampi[id] = float(_lampi[id]) - dt / 2.4
 		if _lampi[id] <= 0.0:
@@ -196,7 +228,7 @@ func _draw() -> void:
 	var x1 := LARGA + Hud.BORDO
 	Pezzi.ombra_destra(self, Rect2(x0 + 70.0, 0.0, x1 - x0 - 70.0, size.y))
 	var dx := LARGA - RIENTRO
-	for i in range(_voci.size()):
+	for i in range(_viste):
 		var v: Dictionary = _voci[i]
 		var y: float = v.y
 		var col: Color = Missioni.VERDE if v.ok else [Missioni.ORO, Color(0.93, 0.86, 0.70), Stile.LUNA][v.g]
@@ -228,8 +260,8 @@ func _draw() -> void:
 			y += 19.0
 		if lontano != "" and not lontano.ends_with(" m"):
 			Pezzi.scrivi(self, Vector2(dx, y + 14.0), lontano, CORPO, Stile.TESTO_2.lightened(0.2), 1)
-	var yn := size.y - 4.0 - _note.size() * 20.0
-	for n in _note:
+	var yn := size.y - 4.0 - _sotto.size() * 20.0
+	for n in _sotto:
 		Pezzi.scrivi(self, Vector2(dx, yn + 14.0), n[0], CORPO, n[1], 1)
 		yn += 20.0
 

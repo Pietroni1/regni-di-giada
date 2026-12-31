@@ -4,9 +4,12 @@ extends Control
 ## con l'invito a interromperlo, gli effetti messi da chi gioca. Con `grande` è il riquadro dei boss: soglie delle fasi,
 ## nome della fase, corazza, secondi alla furia. Le cose da fare con un giocatore (Invita, Scambia…) vanno in `pulsanti`.
 
+const LARGA := 430.0
+const LARGA_BOSS := 640.0
+
 var gioco                                   # Gioco
 var grande := false
-var larga := 430.0
+var larga := LARGA                          # dei boss la decide hud.gd: con l'interfaccia ingrandita c'è meno posto
 var vita: Pezzi.Barra
 var postura: Pezzi.Barra
 var lancio: Pezzi.Barra
@@ -28,7 +31,7 @@ var _targa: Control
 
 func _init(da_boss := false) -> void:
 	grande = da_boss
-	larga = 640.0 if grande else 430.0
+	larga = LARGA_BOSS if grande else LARGA
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 
@@ -210,6 +213,8 @@ func _metti_stato(s: Dictionary) -> void:
 		righe.append("Furia fra %d:%02d" % [fu / 60, fu % 60])
 		grave = fu < 30
 	var t := "    ·    ".join(PackedStringArray(righe))
+	if righe.size() > 2 and Pezzi.larga(t, 16) > larga:          # non ci sta tutto: il nome della fase è quello che serve meno
+		t = "    ·    ".join(PackedStringArray(righe.slice(1)))
 	if stato.text != t:
 		stato.text = t
 		stato.add_theme_color_override("font_color", Color(1.0, 0.50, 0.40) if grave else Color(1.0, 0.86, 0.62))
@@ -281,7 +286,7 @@ func _disponi() -> void:
 		var l := pulsanti.get_combined_minimum_size()
 		_a(pulsanti, (larga - l.x) * 0.5, y + 4.0, l.x, l.y)
 		y += l.y + 6.0
-	if absf(size.y - y) > 0.5:
+	if absf(size.y - y) > 0.5 or size.x != larga:
 		size = Vector2(larga, y)
 		queue_redraw()
 

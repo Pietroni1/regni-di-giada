@@ -18,6 +18,7 @@ var _letti := 0
 var _guarda := 0.0
 var _pieno := 0.0                             # quanto si vede il fondo
 var _riga := 23.0                             # quanto è alta una riga: si misura su quelle scritte
+var _tolto := 0.0                             # quanto si accorcia in cima, per non finire sui compagni di gruppo (hud.gd)
 
 
 func _init() -> void:
@@ -102,11 +103,25 @@ func larga(l: float) -> void:
 	_ombra.queue_redraw()
 
 
+## Da dove può cominciare, sullo schermo: sopra c'è qualcun altro. Tre righe le tiene comunque.
+func comincia(da: float) -> void:
+	var t := clampf(da - position.y, 0.0, ALTA - _riga * 3.0 - 1.0)
+	if absf(t - _tolto) > 0.5:
+		_tolto = t
+		_righe_intere()
+
+
 ## Un numero intero di righe: quella in cima non si vede tagliata a metà.
 func _righe_intere() -> void:
-	var alte := floorf(ALTA / _riga) * _riga
+	var alte := floorf((ALTA - _tolto) / _riga) * _riga
 	testo.size = Vector2(size.x, alte)
 	testo.position.y = ALTA - alte
+	_fondo.position.y = ALTA - alte - 8.0
+	_fondo.size.y = alte + 14.0
+	_fondo.queue_redraw()
+	_ombra.position.y = ALTA - alte - 6.0
+	_ombra.size.y = alte + 12.0
+	_ombra.queue_redraw()
 
 
 ## Il posto occupato dalle righe che si vedono.
