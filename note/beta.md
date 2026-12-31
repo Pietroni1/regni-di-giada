@@ -33,8 +33,8 @@ Quello che, lasciato com'è, rovina una serata di prova.
 ## Si vede, ma non ferma
 - **Si sale fino al 99, il mondo finisce al 64** (zone, pezzi, storia). Chi arriva in fondo continua a salire senza niente di nuovo. È una decisione dell'autore (vedi sotto).
 - **Segreti della Via** ai livelli 50 e 60: mancano; dal 40 in poi non si sceglie più niente.
-- **Scolpire**: otto obelischi sono sbozzati (quattro hanno la versione fine pronta fuori dal progetto); il Borgo dell'Aurora è a metà (`tools/effetti/luogo_neve.py`: case, manti di neve, volpi, lampioni, faro, pini sono scolpiti, nel gioco c'è ancora quello di prima);
-  le sale della Prova del Giardino erano quasi finite il 25 dicembre e non sono mai entrate; Lian e il Guardiano delle Porte non sono cominciati.
+- **Scolpire**: quattro obelischi sono ancora sbozzati (abisso, cenere, ninfee, miraggio); il Borgo dell'Aurora è a metà (`tools/effetti/luogo_neve.py`: case, manti di neve, volpi, lampioni, faro, pini sono scolpiti, nel gioco c'è ancora quello di prima);
+  la Madre delle Canne ha il vuoto dentro troppo chiaro (`note/mostri.md`); Lian e il Guardiano delle Porte non sono cominciati.
 - **Rimasto nello stile di prima**: la scena dietro accesso, scelta e creazione; i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
 - **«Lambda capture … was freed»** nel registro del client quando si cambia classe in creazione e dopo un teletrasporto: un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
 - **Versioni leggere delle figure lontane**; la **prima Suprema** costa un fotogramma lungo (81 ms misurati dall'autore).
@@ -57,5 +57,6 @@ Quello che, lasciato com'è, rovina una serata di prova.
 ## Chiuso
 - 31 dicembre: i sei luoghi scolpiti (Tempio, Santuario, Torre, Giardino della Fonte, Passerella, Bivacco) uniti al ramo nello stile antico.
 - 31 dicembre: la Rocca dei Bambù e l'Approdo delle Nebbie scolpiti (erano «da finire»).
-- 31 dicembre: la tenuta del server (`tools/prove/tenuta.mjs`, 29 verifiche).
+- 31 dicembre: la tenuta del server (`tools/prove/tenuta.mjs`, 35 verifiche).
+- 31 dicembre: recuperati dal lavoro del 25 tre giganti (Colosso, Dormiente, Madre delle Canne), le sale della Prova del Giardino e quattro obelischi fini.
 - 31 dicembre: il finale della storia (`tools/prove/finale.mjs`, 52 verifiche): sei missioni, Tegata, due risposte, la campana. Le musiche nuove, come le altre, non le ha ascoltate nessuno.

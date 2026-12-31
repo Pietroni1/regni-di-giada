@@ -437,7 +437,7 @@ ha il **bavaglio** di chi ha provato a zittirla; attorno la terra che ha spaccat
   cristalli del `cuore` e le `fonti` di luce; poi una riga in `obelischi.py` e una in `PELLI`. Da sapere: i mostri nascono girati a caso, perciò la pietra si deve riconoscere da almeno tre
   lati su quattro (si guarda col foglio dai quattro lati); una rottura che tocca una parte sola vuole `limita`; quello che sta per terra deve finire sotto i 70 cm prima del bordo della scatola.
 - Per guardarli: `tools/banco/scena.sh bestiario nome --lista=obelisco_minore,obelisco_canne --ferite=0,0.45,0.85 --canta=1`.
-- **A che punto sono** (25 dicembre): fini solo il lupo e il flauto; gli altri otto sono bozze a griglia larga, già tagliate e sotto i 24 mila triangoli. Visti nel gioco vero solo lupo e flauto;
+- **A che punto sono** (31 dicembre): fini sei su dieci: il lupo, il flauto e, entrati il 31 dal lavoro del 25, lo schienale del trono, la guglia di specchio, l'ocarina di sabbia e la giada marcia (a questa resta una scheggia che galleggia nell'ultima rottura). Gli altri quattro (abisso, cenere, ninfee, miraggio) sono bozze a griglia larga, già tagliate e sotto i 24 mila triangoli. Visti nel gioco vero solo lupo e flauto;
   degli altri il foglio e, di giorno e intatte, le versioni di prima. **Da rifare il fulmine di vetro**: gli scheggioni coi rami in coda sembrano pesci. Va fatto come una saetta sola, piatta (tratti
   lunghi che pendono e scatti brevi di traverso), avvitata di un'ottantina di gradi mentre sale. Alla cenere restano orli aperti dove si staccano le tavole, al basalto un becco su una costola.
 
