@@ -25,7 +25,8 @@ func costruisci() -> void:
 	sx.add_child(Pezzi.capitolo("Schermo"))
 	_voce(sx, "Grafica", Stile.segmenti(["Bassa", "Media", "Alta"], Impostazioni.qualita, func(i: int) -> void:
 		Impostazioni.qualita = i
-		_salva()))
+		Impostazioni.qualita_scelta = true
+		_salva()), "Finché non la scegli, scende da sé se il computer non ce la fa")
 	_voce(sx, "Finestra", Stile.segmenti(["In finestra", "Schermo intero"], 1 if Impostazioni.schermo_intero else 0, func(i: int) -> void:
 		Impostazioni.schermo_intero = i == 1
 		_salva()), "Anche col tasto {schermo_intero}")
@@ -40,6 +41,9 @@ func costruisci() -> void:
 	_voce(sx, "Sotto la minimappa", Stile.segmenti(["Ora e tempo", "Fotogrammi e linea"], 1 if Impostazioni.fps else 0, func(i: int) -> void:
 		Impostazioni.fps = i == 1
 		_salva()), "La linea: in quanti millesimi un comando va dal server e torna. Fino a cento non si sente.")
+	_voce(sx, "Errori e fotogrammi a chi tiene il server", Stile.segmenti(["Manda", "Non mandare"], 0 if Impostazioni.racconta else 1, func(i: int) -> void:
+		Impostazioni.racconta = i == 0
+		_salva()), "Servono a riparare il gioco: che cosa si è rotto, e che scheda video hai. Nient'altro")
 	dx.add_child(Pezzi.capitolo("Suoni"))
 	_voce(dx, "Volume", _livello(Impostazioni.volume, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume = x))
 	_voce(dx, "Colpi e tecniche", _livello(Impostazioni.volume_effetti, 0.0, 1.0, func(x: float) -> void: Impostazioni.volume_effetti = x),

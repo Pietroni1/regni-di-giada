@@ -61,6 +61,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r1 = v => Math.round(v * 10) / 10;
 const r2 = v => Math.round(v * 100) / 100;
+const pulita = (v, n) => v.replace(/[\u0000-\u001f]/g, ' ').slice(0, n).trim();
 
 function expMod(plvl, mlvl) {
   const d = mlvl - plvl;
@@ -857,35 +858,62 @@ export class World {
   // ------------------------------------------------------------ segnalazioni
   // «/segnala il ponte non si attraversa»: una riga in data/segnalazioni.log (accanto ai salvataggi) con chi, dove, che cosa stava facendo e quello che il client sa di sé
   // (fotogrammi, qualità, scheda video). È il filo fra chi prova il gioco e chi lo ripara: senza, di una serata di prova resta «a un certo punto si è rotto».
+  // Lo stesso filo porta anche quello che il gioco di ognuno manda da sé (`rapporto`; godot/script/salute.gd): gli errori di script in cui è incappato, e ogni tanto quanti fotogrammi fa e su
+  // che computer. `tipo`: 'detto' (l'ha scritto chi gioca), 'errori', 'misure'. Riassunto della serata: `npm run serata`.
   segnala(p, testo, info) {
     const t = NOW();
-    testo = String(testo || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 500).trim();
+    testo = pulita(String(testo || ''), 500);
     if (!testo) return this.sys(p, 'Scrivi che cosa non va, per esempio: /segnala il ponte non si attraversa');
     if (t < (p.segnalaDopo || 0)) return this.sys(p, 'Una segnalazione alla volta: aspetta qualche secondo.');
     p.segnalaDopo = t + 8000;
+    const voce = this.scriviSegnalazione(p, 'detto', { testo }, info);
+    (this.segnalazioni ||= []).push(voce);
+    if (this.segnalazioni.length > 60) this.segnalazioni.shift();
+    console.log(`Segnalazione di ${p.name} (${voce.dove}, ${voce.x} ${voce.z}): ${testo}`);
+    this.sys(p, 'Segnalazione scritta: grazie.');
+    for (const q of this.players) if (q.gm && q !== p) this.sys(q, `Segnalazione di ${p.name}: ${testo}`);
+  }
+
+  scriviSegnalazione(p, tipo, che, info) {
     const dati = {};
     if (info && typeof info === 'object' && !Array.isArray(info)) {
-      for (const k of Object.keys(info).slice(0, 10)) {
+      for (const k of Object.keys(info).slice(0, 16)) {
         const v = info[k];
-        if (/^[a-z_]{1,16}$/.test(k) && (typeof v === 'string' || Number.isFinite(v))) dati[k] = typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80) : v;
+        if (/^[a-z_]{1,16}$/.test(k) && (typeof v === 'string' || Number.isFinite(v))) dati[k] = typeof v === 'string' ? pulita(v, 80) : v;
       }
     }
     const inst = p.inst ? this.instances.get(p.inst) : null;
     const voce = {
-      quando: new Date().toISOString(), account: p.sess && p.sess.user, nome: p.name, classe: p.cls, via: p.ch.via || null, liv: p.lvl,
+      quando: new Date().toISOString(), tipo, account: p.sess && p.sess.user, nome: p.name, classe: p.cls, via: p.ch.via || null, liv: p.lvl,
       x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, dove: inst ? `prova ${(inst.dg && inst.dg.id) || inst.id}` : this.doveSta(p),
       vita: Math.round(p.hp), caduto: !!p.dead, missione: (p.ch.mis && p.ch.mis.id) || null,
-      testo, client: dati,
+      ...che, client: dati,
     };
-    (this.segnalazioni ||= []).push(voce);
-    if (this.segnalazioni.length > 60) this.segnalazioni.shift();
     if (this.db && this.db.file) {
       try { fs.appendFileSync(path.join(path.dirname(this.db.file), 'segnalazioni.log'), JSON.stringify(voce) + '\n'); }
       catch (e) { console.error('Segnalazione non scritta su disco:', e.message); }
     }
-    console.log(`Segnalazione di ${p.name} (${voce.dove}, ${voce.x} ${voce.z}): ${testo}`);
-    this.sys(p, 'Segnalazione scritta: grazie.');
-    for (const q of this.players) if (q.gm && q !== p) this.sys(q, `Segnalazione di ${p.name}: ${testo}`);
+    return voce;
+  }
+
+  // Da solo, dal gioco di p: non più di uno ogni venti secondi, sessanta a collegamento. Un errore mai visto da quando il server è acceso lo si dice anche ai Game Master in linea.
+  rapporto(p, err, info) {
+    const t = NOW();
+    if (t < (p.rapportoDopo || 0) || (p.rapporti || 0) >= 60) return;
+    p.rapportoDopo = t + 20000; p.rapporti = (p.rapporti || 0) + 1;
+    const errori = (Array.isArray(err) ? err : []).filter((e) => typeof e === 'string').slice(0, 8).map((e) => pulita(e, 260)).filter(Boolean);
+    const voce = this.scriviSegnalazione(p, errori.length ? 'errori' : 'misure', errori.length ? { errori } : {}, info);
+    (this.misure ||= new Map()).set(p.name, voce);
+    if (this.misure.size > 200) this.misure.delete(this.misure.keys().next().value);
+    this.erroriVisti ||= new Map();                                 // errore → { n, chi }
+    for (const e of errori) {
+      const m = /^(\d+)× /.exec(e), che = m ? e.slice(m[0].length) : e, visto = this.erroriVisti.get(che);
+      if (visto) { visto.n += m ? +m[1] : 1; visto.chi.add(p.name); continue; }
+      if (this.erroriVisti.size >= 200) continue;
+      this.erroriVisti.set(che, { n: m ? +m[1] : 1, chi: new Set([p.name]) });
+      console.log(`Errore nel gioco di ${p.name} (${voce.dove}, ${voce.x} ${voce.z}): ${che}`);
+      for (const q of this.players) if (q.gm) this.sys(q, `Errore nel gioco di ${p.name}: ${che}`);
+    }
   }
 
   doveSta(p) {
@@ -1651,6 +1679,7 @@ export class World {
         return this.onSkill(p, msg.s, msg.id);
       case 'chat': return this.onChat(p, msg.m);
       case 'segnala': return this.segnala(p, msg.m, msg.info);   // il client ci aggiunge da sé fotogrammi, qualità e scheda video
+      case 'rapporto': return this.rapporto(p, msg.err, msg.info);
       case 'pick': return this.onPickup(p, msg.id, msg.da === 1);
       case 'use': return this.onUse(p, msg.i | 0);
       case 'mv': return this.onMoveItem(p, msg.a, msg.b);
@@ -3011,7 +3040,19 @@ export class World {
     if (!p.gm) return sys('Comando sconosciuto. Scrivi /aiuto');
     switch (c) {
       case 'segnalazioni': {
-        // le ultime scritte da chi gioca (tutte stanno in data/segnalazioni.log)
+        // le ultime scritte da chi gioca (tutte stanno in data/segnalazioni.log); `errori`: quelli arrivati da soli; `misure`: come va a ognuno
+        if (a[0] === 'errori') {
+          const v = [...(this.erroriVisti || new Map())].sort((x, y) => y[1].n - x[1].n).slice(0, 12);
+          if (!v.length) return sys('Nessun errore nei giochi collegati, da quando il server è acceso.');
+          for (const [che, e] of v) sys(`${e.n}× ${che} (${[...e.chi].slice(0, 4).join(', ')})`);
+          return;
+        }
+        if (a[0] === 'misure') {
+          const v = [...(this.misure || new Map()).values()].slice(-12);
+          if (!v.length) return sys('Nessuna misura ancora: arrivano tre minuti dopo l\'entrata.');
+          for (const x of v) { const c = x.client; sys(`${x.nome}: ${c.mezzo > 0 ? Math.round(1000 / c.mezzo) : c.fps || '?'} fotogrammi al secondo, il peggiore ${c.peggio || '?'} ms, grafica ${['bassa', 'media', 'alta'][c.qualita] || '?'}, ${c.scheda || '?'}, ${c.schermo || '?'}, linea ${c.linea ?? '?'} ms`); }
+          return;
+        }
         const v = (this.segnalazioni || []).slice(-(clamp(parseInt(a[0], 10) || 5, 1, 20)));
         if (!v.length) return sys('Nessuna segnalazione da quando il server è acceso (quelle di prima sono in data/segnalazioni.log).');
         for (const x of v) sys(`${x.quando.slice(11, 16)} ${x.nome} [${x.liv}] ${x.dove} (${x.x}, ${x.z}): ${x.testo}`);
