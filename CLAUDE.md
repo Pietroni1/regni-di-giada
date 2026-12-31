@@ -152,7 +152,7 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
 - `godot/` — il client: script in `godot/script/`, shader in `godot/shader/`, dati esportati in `godot/dati/`, modelli in `godot/modelli/`,
   texture, font e suoni. `tools/godot/` esporta i dati, dipinge terreno e mappe.
 - `client/` — il vecchio client nel browser, **abbandonato**: `client/assets/` resta la sorgente dei modelli (`.glb`) che `npm run godot:dati` copia.
-- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`; per tarare in fretta `tools/sim/veloce.mjs` e `confronta.mjs`, in gruppo `otto.mjs`; le rotazioni di tutti in `rotazioni.mjs`) ·
+- `tools/blender/` script che costruiscono i modelli · `tools/sim/` bot e tarature (`npm run sim`, `farming`, `prova`; `tools/sim/boss.mjs`; per tarare in fretta `tools/sim/veloce.mjs` e `confronta.mjs`, in gruppo `otto.mjs`; quanto dura salire `crescita.mjs`; gli incontri `incontri.mjs`; le rotazioni di tutti in `rotazioni.mjs`) ·
   `tools/prove/` prove automatiche del server e delle schermate · `tools/suoni/` musica e suoni calcolati · `tools/gesti/` animazioni d'attacco calcolate ·
   `tools/effetti/` forme scolpite da codice: quelle di luce (mani, armi, drago), le statue, le rocce, le rovine, gli arrivi, i corvi · `tools/banco/` foto, client e server di prova.
 

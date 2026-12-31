@@ -619,8 +619,8 @@ class Orme:
 		if _forma != null:
 			return _forma
 		var nera := Edifici.mat(Color(0.022, 0.018, 0.024), 1.0)
-		var viva := Edifici.mat(Color(1.0, 0.26, 0.05), 1.0, 0.0, 1.5)
-		var fonda := Edifici.mat(Color(1.0, 0.46, 0.14), 1.0, 0.0, 3.0)          # il tallone, più fondo: e sta davanti, perché chi le ha fatte guardava indietro
+		var viva := Edifici.mat(Color(0.92, 0.20, 0.04), 1.0, 0.0, 0.85)
+		var fonda := Edifici.mat(Color(1.0, 0.34, 0.08), 1.0, 0.0, 1.6)          # il tallone, più fondo: e sta davanti, perché chi le ha fatte guardava indietro
 		_forma = ArrayMesh.new()
 		for q: Array in [[Vector2(0, -0.13), Vector2(0.150, 0.215), nera, 0.0], [Vector2(0, 0.20), Vector2(0.118, 0.125), nera, 0.0],
 				[Vector2(0, -0.13), Vector2(0.098, 0.150), viva, 0.012], [Vector2(0, 0.20), Vector2(0.074, 0.080), fonda, 0.012]]:
