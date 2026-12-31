@@ -407,6 +407,8 @@ si era fermato col limite della settimana: il lavoro è stato ripreso dalla sua 
 - **Il passo si rifà sui piedi veri**: con quello della tigre le sue dita, più lunghe, a ogni falcata aravano la terra (5 cm nella scultura, 14 nel gioco). `PASSI` in `gigante_madre.py` lo
   ricalcola sulla sua pelle con `tools/gesti/andature.py`; `fitto` è quante pose per quadro (fra una posa e l'altra il piede toccava), e il file si importa a 90 pose al secondo
   (`animation/fps` in `creatura_madre.glb.import`), sennò Godot ne butta due su tre. Si rifà tutto in 12 secondi: `python3 tools/effetti/giganti.py madre`, poi `importa.sh` e `bestie.sh madre_canne`.
+- **Dove si desta la Madre**: in una radura sua, fra canne che suonano da sole quando sta per arrivare (`note/mondo.md`, «La Radura delle Canne Cantanti»). Prima era in mezzo al bambù fitto e non la si vedeva. Un boss così grande vuole
+  almeno venti metri senza fusti attorno: il suo colpo largo arriva a quattordici.
 - **Non fatti**: Lian (la Dama della Luna Sommersa) e il Guardiano delle Porte. **Non visti**: il Dormiente e la Madre mentre muoiono; i tre con molti giocatori attorno.
 
 ## Gli obelischi (Blocco 38)

@@ -8,6 +8,8 @@ uniform vec3 pietra : source_color = vec3(0.33, 0.30, 0.275);
 instance uniform vec4 colore : source_color = vec4(1.0, 0.75, 0.3, 1.0);
 instance uniform vec3 stato = vec3(0.0, 1.0, 1.0);          // tempo delle pietre, quanto sono alte, quanta luce hanno sotto
 
+global uniform float notte;
+
 varying vec3 v_q;
 varying float v_bordo;
 varying float v_alta;
@@ -48,5 +50,6 @@ void fragment() {
 	float sotto = clamp(0.45 - 0.75 * giu, 0.0, 1.0);
 	// una crepa sola per pietra, che si spegne verso l'alto: brace sotto, sasso sopra
 	float vena = smoothstep(0.022, 0.0, abs(rum3(v_q * 0.8 + 5.0) - 0.5)) * smoothstep(-0.55, 0.35, -giu + 0.35 * g);
-	EMISSION = colore.rgb * stato.z * v_alta * (sotto * sotto * 0.95 + vena * 2.2);
+	sotto = floor(sotto * 4.0 + grana) * 0.25;                      // a gradini: sfumata liscia pareva gelatina, e di giorno la luce da sotto non deve vincere sul sole
+	EMISSION = colore.rgb * stato.z * v_alta * (sotto * sotto * mix(0.16, 0.80, notte) + vena * mix(1.3, 2.2, notte));
 }

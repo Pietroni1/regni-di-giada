@@ -206,6 +206,52 @@ def canto():
     return S.a_livello(S.filtra(y, SR, ('alto', 70, 0.7), giro=True), SR, -20.0, -3.4, giro=True), SR
 
 
+def canne():
+    """La Radura delle Canne Cantanti, dove dorme la Madre: il vento passa sulla bocca di canne grosse un braccio e alte dieci metri. Ogni canna è una colonna d'aria chiusa in
+    fondo: suonano solo le armoniche dispari, col soffio che si sente quanto la nota, e quando la folata cresce la canna «salta» alla dodicesima, come un flauto soffiato troppo.
+    Sono accordate su re, la, mi come il Cantore all'arrivo, ma due ottave sotto, e una stona di mezzo tono (mi bemolle): è quella che non fa stare tranquilli. Sopra, ogni tanto,
+    una frase di flauto; sotto, i flauti appesi alle corde che si toccano, a grappoli, quando passa il vento."""
+    n, secco, spazio = _tela(36)
+    rng = caso('canne'); durata = n / SR
+    folata = S.onda_lenta(n, SR, rng, [1, 2, 3, 5], 0.10, 1.0)
+    ritardo = lambda x, k: np.roll(x, int(k * SR))                                      # il vento gira: ogni canna lo sente un po' dopo
+    for nota, forza, lato, dopo, giri in (('re2', 1.00, 0.0, 0.0, [1, 2, 5]), ('la2', 0.80, -0.55, 1.4, [1, 3, 4]), ('re3', 0.62, 0.50, 2.6, [2, 3, 5]), ('mi3', 0.46, -0.30, 4.1, [1, 2, 7]),
+                                          ('mib3', 0.30, 0.65, 6.3, [1, 4]), ('la3', 0.30, 0.15, 8.0, [2, 3, 7])):
+        f = hz(nota)
+        g = np.clip(ritardo(folata, dopo), 0, 1) ** 1.2 * S.onda_lenta(n, SR, rng, giri, 0.0, 1.0) ** 1.6
+        salta = dolce((g - 0.34) / 0.26)                                                 # da qui la fondamentale cede il posto alla dodicesima
+        y = np.zeros(n)
+        for q, a, cede in ((1, 1.0, 0.55), (3, 0.34, -1.9), (5, 0.13, -1.2), (7, 0.055, -0.6)):
+            larga = 0.55 + 0.012 * f * q
+            y += S.rumore(n, SR, rng, lambda x, c=f * q, l=larga: np.exp(-0.5 * ((x - c) / l) ** 2)) * a * np.clip(1.0 - cede * salta, 0.0, None)
+        aria = S.rumore(n, SR, rng, S.banda(f * 5, min(f * 22, 5200.0), 0.9)) * 0.42 * g ** 1.3          # il soffio sull'orlo tagliato
+        y = (y * (0.02 + 1.6 * g) + aria) * forza
+        c = (lato + 1) * np.pi / 4
+        secco[0] += y * np.cos(c); secco[1] += y * np.sin(c)
+        spazio[0] += 0.5 * y * np.sin(c); spazio[1] += 0.5 * y * np.cos(c)
+    secco /= secco.std(); spazio /= spazio.std()
+    secco *= 0.115; spazio *= 0.085
+    secco += 0.030 * _tappeto(rng, n, 'vinyl_hiss', 0.34) * (0.25 + folata)                                       # e il vento fra le foglie attorno
+    for quando, forza, lato, note in ((4.2, 0.62, -0.35, [(0.0, 3.0, 'la3', 0.52, {'dritta': True}), (3.0, 6.4, 're4', 0.56, {'porta': 0.7})]),
+                                      (15.0, 0.50, 0.40, [(0.0, 2.4, 'mi4', 0.42, {}), (2.4, 3.6, 'fa4', 0.34, {'porta': 0.3}), (3.6, 7.4, 'mi4', 0.46, {'porta': 0.5})]),
+                                      (27.0, 0.58, 0.05, [(0.0, 5.6, 're4', 0.54, {'dritta': True})])):
+        y, prima = S.flauto([(a, b, hz(x), f, o) for a, b, x, f, o in note], rng, SR, vibrato=7.0, soffio=3.4, prima=0.9, dopo=1.0, respiro=0.05)
+        posa(secco, y * forza * 0.55, (quando - prima) % durata, SR, lato); posa(spazio, y * forza * 0.75, (quando - prima) % durata, SR, -lato * 0.6)
+    # i flauti appesi: grappoli dove la folata è forte
+    passo = int(0.5 * SR)
+    cime = [k for k in range(passo, n - passo, passo) if folata[k] > 0.62 and folata[k] >= folata[k - passo] and folata[k] >= folata[k + passo]] or [int(np.argmax(folata))]
+    for k in cime:
+        t = k / SR - 0.6
+        for _ in range(int(rng.integers(4, 9))):
+            y = S.tubo(rng.choice([392, 440, 523, 587, 659, 784]) * rng.uniform(0.985, 1.015), rng.uniform(0.12, 0.34), rng, SR) * rng.uniform(0.03, 0.085)
+            lato = rng.uniform(-0.8, 0.8)
+            posa(secco, y, t % durata, SR, lato); posa(spazio, y, t % durata, SR, lato)
+            t += rng.uniform(0.06, 0.42)
+    ir = S.riverbero(SR, caso('radura'), t60=((125, 2.6), (500, 2.5), (2000, 1.7), (8000, 0.6)), durata=3.4, anticipo=0.05, cresce=0.06, taglio=110)
+    y = secco * 0.9 + 0.55 * S.convolvi(spazio, ir, giro=True)
+    return S.a_livello(S.filtra(y, SR, ('alto', 48, 0.7), giro=True), SR, -20.0, -3.4, giro=True), SR
+
+
 def ossa():
     """La Distesa: il vento fra le costole del cobra. Le folate di `vento()`, più secche; quando crescono le ossa fischiano appena, cave, e i teli delle
     carovane si gonfiano e sbattono."""

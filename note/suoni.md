@@ -90,6 +90,8 @@ Nessuna raccolta libera ha lupi e orsi, e una gola tutta calcolata sembra un gio
   flauto piene d'aria su re-la-mi, le note comuni al brano del giorno e a quello della notte), `ossa` (Distesa: le folate di `vento`, due fischi cavi, i teli che sbattono), `loti` (Lago:
   ciotole sfiorate e gocce). Per l'orecchio: `ossa` vento 57, `loti` ciotola 17 (e musica 52), `canto` musica 85, cioè uno strumento a fiato; il primo tentativo, sinusoidi soffiate a
   147 Hz, sembrava la sirena di una nave.
+  `canne` (la radura della Madre, 31 dicembre): sei canne grosse chiuse in fondo, cioè solo armoniche dispari; col vento forte saltano alla dodicesima. La prima stesura era un accordo d'organo, tenuto: una canna suonata dal vento **respira**,
+  perciò ognuna va e viene di 25-30 dB con una folata sua, e quello che non canta è soffio. Sopra, le frasi di flauto del Cantore e i flauti appesi che si urtano. La voce sale quando la Madre sta per destarsi (`RaduraCanne._process`).
 - **Tutto nasce da `la re fa~mi`**, il motivo della soglia: tre note che salgono e una che ricade senza arrivare a casa. Si resta in re minore
   pentatonico (il villaggio di giorno è in fa maggiore, le stesse note), e solo la vittoria su un boss arriva davvero sul re. E, dal 31 dicembre, il finale del «No».
 - **Il silenzio fa parte della regia**: un brano si sente una volta, poi 75-150 secondi di vento e passi. Una musica che non smette mai dopo mezz'ora

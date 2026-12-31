@@ -673,6 +673,22 @@ Anche il villaggio sulla neve parlava la lingua di prima (tetti bianchi a cuscin
   la terra i verdi e gli azzurri smorti e lascia stare quelli accesi. Dal banco si vede solo con `--aria=aurora`.
 - **Le luci grandi** (oltre i 18 metri di raggio: la lanterna e il Lume) si spengono a 130 metri e non a 60: dal cancello si devono vedere.
 
+### La Radura delle Canne Cantanti (31 dicembre)
+
+La Madre delle Canne si destava in mezzo al bambù fitto: trenta fusti entro quattordici metri, e di un boss grande come una casa si vedeva una zampa. Adesso ha un posto suo, che si vede anche quando lei non c'è:
+`radura` in `MAPPE.selva` (`shared/mappe.js`), costruito da `godot/script/radura_canne.gd` (`RaduraCanne.crea`, chiamata da `TerraLontana`), con le materie dei villaggi.
+
+- **La storia che si legge**: finché le canne suonano, lei dorme. Chi vive nel bosco le ha piantato attorno quattordici mazzi delle canne più grosse, tagliate di sbieco e bucate come flauti. A nord, da dove si arriva, è ancora il posto della gente: la porta con la corda di paglia e la
+  lastra graffiata, l'altarino con la maschera di tigre, i flauti lasciati in dono, le canne basse con la candela dentro lungo il sentiero. A sud è il posto suo: unghiate, una canna abbattuta, ossa. In mezzo il giaciglio, centonovanta canne schiacciate tutte nello stesso verso.
+- **Dice quando arriva**: di solito la luce nei buchi è ambra. Nei cinque minuti dell'ultimo avviso del server passa a poco a poco al verde giada, corre lungo i fori come le dita su un flauto, le foglie girano più in fretta e la voce sale; quando lei canta (`Canto delle Mille Canne`)
+  le canne rispondono. Lo decidono `_quanto_desta()` (`gioco.altolivello.segni_boss()`) e `_sta_cantando()` (`gioco.lanci_nemici`): niente di nuovo sul filo.
+- **Terreno, ostacoli, piante**: `altezzaMappa` spiana fino a `piano` (18,5 m) e raccorda fino a `sfuma` (35); `urtiRadura` fa i venticinque ostacoli; `esporta.mjs` toglie piante e bambù fino a `piano + 2,2`; `nodi.js` non ci mette niente da raccogliere. Chi sposta un mazzo lo sposta solo in
+  `mappe.js`: client, ostacoli e mappa dipinta leggono da lì (`_radura` in `mappe_dipinte.py`). Le nascite del bosco non si sono mosse, tranne due branchi di briganti.
+- **I gesti che servono altrove**: `_canna` (una canna morta di qualunque misura: nodi in rilievo col filo di cera, bocca tagliata di sbieco, fori con l'orlo bruciato), `_legata` (i giri di corda attorno a un fascio seguono il contorno vero, `Geometry2D.convex_hull`: a cerchio affondavano), `_flauto`,
+  `_tettuccio` (paglia). La luce dei buchi è un disegno solo (`canne_cantanti.gdshader`: nei colori dei vertici ci sono dati, chi suona e quanto in alto), le foglie un altro (`foglie_morte.gdshader`).
+- **Le tinte che fanno luce** vanno scritte sature, in luce lineare: ambra (1,0 0,27 0,035), giada (0,055 0,85 0,19). Con quelle «giuste» a occhio la passata finale faceva i fori color panna, e parevano tessere del domino.
+- **I conti**: 24 mila triangoli in tutto, 150 ms per costruirla. **Banco**: `prova_mappa --mappa=selva --bestie=madre_canne:0:30:180 --desta=0…1 "--viste=porta:0.4:2.6:0:-3.4:4.6:20,dentro:-3:3.4:14:2:3.4:40"`.
+
 ## Gli attrezzi per scolpire un luogo (`tools/effetti/borgo.py`)
 
 Erano nati per i tre villaggi scolpiti (Blocco 37: facce di tigre, ali di tegole, un drago per muro), che all'autore non sono piaciuti: il 31 dicembre sono stati rifatti a mattoni e i file vecchi tolti (quaranta

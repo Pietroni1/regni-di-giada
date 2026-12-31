@@ -8,7 +8,7 @@ extends Node
 ## secondo e mezzo): qui si caricano e basta. Che cosa si sente lo decidono l'ora e il tempo che fa (cielo.gd) e il posto in
 ## cui si è. I fondi che non si sentono stanno fermi: non si decodificano per niente.
 
-const FONDI := ["vento", "pioggia", "grilli", "fuoco", "campanelle", "sotterraneo", "fornace", "canto", "ossa", "loti"]
+const FONDI := ["vento", "pioggia", "grilli", "fuoco", "campanelle", "sotterraneo", "fornace", "canto", "canne", "ossa", "loti"]
 const VERSI := ["goccia", "incudine", "lamento", "gufo", "lupo", "campana"]
 ## I volumi qui sotto sono nati per suoni a un canale solo, che uscendo da due casse suonano 3 dB più forte di quanto si
 ## misuri; i file sono in stereo, misurati per quello che sono.
@@ -72,8 +72,8 @@ func _suona_verso(nome: String, db: float, intonazione := 1.0) -> void:
 
 
 ## Le voci dei luoghi: un nodo nel gruppo `voci_luogo` dice con `voce` quale fondo si sente attorno a lui, fino a quanti metri (`raggio`) e quanto forte (`forza`).
-## Il canto della Selva, il vento fra le ossa della Distesa, i loti del Lago (arrivi.gd). La musica resta sopra: qui si sta sui volumi del fuoco.
-const VOCI := ["canto", "ossa", "loti"]
+## Il canto della Selva, il vento fra le ossa della Distesa, i loti del Lago (arrivi.gd); le canne della Madre (radura_canne.gd), che crescono quando sta per destarsi. La musica resta sopra: qui si sta sui volumi del fuoco.
+const VOCI := ["canto", "canne", "ossa", "loti"]
 var _luogo: Dictionary = {}          # voce → quanto si sente (0…1)
 var d_fuoco := INF
 var d_camp := INF

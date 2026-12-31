@@ -33,6 +33,8 @@ func _costruisci() -> void:
 	else:
 		_arrivo()
 		_rovine()
+		if def.has("radura"):
+			RaduraCanne.crea(self)
 		if def.has("citta"):
 			Vestigia.crea(self)
 		if String(def.terreno.get("forma", "")) == "lago":
@@ -205,6 +207,9 @@ func _pesi(meta: float) -> Array:
 	# dal basso verso l'alto (indici di w = strato - 1): nella Selva le radure stanno sotto a tutto
 	var ordine := PackedInt32Array([5, 2, 1, 0, 3, 4, 6] if id == "selva" else [0, 1, 2, 3, 4, 5, 6])
 	var w := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
+	var rad: Dictionary = def.get("radura", {})
+	var rad_c := Vector2(float(rad.get("x", 0)), float(rad.get("z", 0)))
+	var rad_p := float(rad.get("piano", -100.0))
 	var pa := PackedByteArray()
 	var pb := PackedByteArray()
 	pa.resize(n * 4)
@@ -243,6 +248,16 @@ func _pesi(meta: float) -> Array:
 				w[0] = maxf(smoothstep(0.08, 0.55, dens_a[k] + (n4 - 0.5) * 0.3), smoothstep(0.62, 0.78, n3) * 0.6)   # foglie di bambù
 				w[3] = sentiero * 0.95
 				w[4] = roccia
+				var dr := l.distance_to(rad_c)
+				var dentro := 1.0 - smoothstep(rad_p - 1.0 + n4 * 3.0, rad_p + 4.5 + n4 * 3.0, dr)
+				if dentro > 0.0:
+					# la radura della Madre (radura_canne.gd): foglie morte al piede delle canne, terra pestata dove lei gira, terra umida e nuda nel giaciglio
+					w[5] *= 1.0 - dentro
+					w[2] *= 1.0 - dentro
+					w[4] *= 1.0 - dentro
+					w[1] = lerpf(w[1], 0.95 * (1.0 - smoothstep(4.0, 9.0, dr + (n4 - 0.5) * 5.0)), dentro)
+					w[0] = lerpf(w[0], maxf(smoothstep(11.0, 16.5, dr + (n4 - 0.5) * 8.0), smoothstep(0.58, 0.74, n4 * 0.6 + n2 * 0.4) * 0.8 * smoothstep(4.0, 8.0, dr)), dentro)
+					w[3] = maxf(w[3] * smoothstep(5.0, 9.0, dr), smoothstep(5.0, 9.0, dr + (n2 - 0.5) * 4.0) * (1.0 - smoothstep(9.5, 14.5, dr + (n4 - 0.5) * 7.0)) * 0.85 * dentro)
 			elif id == "lago":
 				# sotto il pelo dell'acqua sabbia e ghiaia; sulle isole erba, muschio a riva; pietra su spiazzi e passerelle
 				var TT: Dictionary = def.terreno

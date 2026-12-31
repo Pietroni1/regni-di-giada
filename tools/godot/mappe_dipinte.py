@@ -626,6 +626,30 @@ def _portale(m, x, z, s):
     m.linea([(x - 3.4 * s, z - 5.4 * s), (x, z - 5.0 * s), (x + 3.4 * s, z - 5.4 * s)], 1.0 * s, (202, 62, 48, 255))
 
 
+def _radura(m, R, cx, cz):
+    """La Radura delle Canne Cantanti: terra pestata, il giaciglio a spirale, i mazzi di canne con la bocca nera e, a nord, la porta (questa vista di fronte, come sulle carte vecchie)."""
+    x0, z0 = cx + R['x'], cz + R['z']
+    m.disco(x0, z0, R['piano'] - 0.5, (120, 88, 54, 120))
+    m.disco(x0, z0, 9.0, (150, 112, 70, 130))
+    for k in range(7):
+        q = [(x0 + math.cos(t) * r, z0 + math.sin(t) * r) for t, r in ((k * math.tau / 7 + j * 0.24, 1.2 + j * 0.62) for j in range(9))]
+        m.linea(q, 1.0, INCHIOSTRO + (255,)); m.linea(q, 0.55, (222, 194, 132, 255))
+    for x, z, alta, quante in R['mazzi']:
+        d = math.hypot(x, z)
+        for k in range(quante):                    # la più alta dietro, le altre davanti e di lato
+            avanti, lato = ((-0.9, 0.0), (0.7, -1.0), (0.7, 1.0), (-0.9, 1.9))[k]
+            px, pz = x0 + x - x / d * avanti - z / d * lato, z0 + z - z / d * avanti + x / d * lato
+            r = (1.45, 1.2, 1.05, 1.0)[k]
+            m.disco(px, pz, r, (226, 204, 150, 255), INCHIOSTRO + (255,), 0.45)
+            m.disco(px, pz, r * 0.45, (44, 32, 26, 255))
+    px, pz = x0 + R['porta'][0], z0 + R['porta'][1] + 2.0
+    for colore, piu in ((INCHIOSTRO + (255,), 0.7), ((214, 178, 116, 255), 0.0)):
+        for s in (-1, 1):
+            m.linea([(px + s * 3.1, pz), (px + s * 2.8, pz - 7.6)], 1.1 + piu, colore)
+        m.linea([(px - 5.0, pz - 7.4), (px - 2.8, pz - 7.0), (px + 2.8, pz - 7.0), (px + 5.0, pz - 7.4)], 1.2 + piu, colore)
+        m.linea([(px - 3.9, pz - 5.2), (px + 3.9, pz - 5.2)], 0.8 + piu, colore)
+
+
 def arrivo_scolpito(m, M, mid, cx, cz):
     ax, az = cx + float(M['arrivo']['x']), cz + float(M['arrivo']['z'])
     for x, z, giro, s in sorted(M.get('reliquie', []), key=lambda q: q[1]):
@@ -642,6 +666,7 @@ def arrivo_scolpito(m, M, mid, cx, cz):
         m.disco(ax - 7.5, az - 7.0, 3.8, (172, 138, 84, 255), INCHIOSTRO + (255,), 0.5)
         m.disco(ax - 7.5, az - 7.0, 1.0, (120, 92, 56, 255), INCHIOSTRO + (220,), 0.3)
         _volto(m, ax, az + 29.0, 1.35)
+        _radura(m, M['radura'], cx, cz)
     elif mid == 'distesa':
         S = M['scheletro']
         for v in S['vertebre']:

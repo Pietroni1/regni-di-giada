@@ -16,6 +16,7 @@
 // In fondo `mettiPersonaggiPronti`: i quattro personaggi già cresciuti della copia da provare.
 import { ITEMS, SKILLS, CLASSES, MOBS, DUNGEON, PROVE, HORSE, UPGRADE, expToNext, MAX_LEVEL, dellaVia, radiceDi } from '../shared/data.js';
 import { BOSS_MONDO } from '../shared/altolivello.js';
+import { MAPPE } from '../shared/mappe.js';
 import { aspettoDi } from '../shared/aspetto.js';
 import { UNICI_DI } from '../shared/unici.js';
 import { heightAt, toWorld, villageFrame } from '../shared/world.js';
@@ -112,8 +113,8 @@ const metodi = {
       }
       case 'sfida': {
         if (!Object.hasOwn(BOSS_MONDO, String(a[0]))) { this.sys(p, `Boss: ${Object.keys(BOSS_MONDO).join(', ')}.`); return true; }
-        const m = this.compareBoss(a[0]);
-        this.davantiA(p, m, 22);
+        const m = this.compareBoss(a[0]), R = (MAPPE[BOSS_MONDO[a[0]].luogo] || {}).radura;
+        this.davantiA(p, m, R ? 17 : 22, R ? Math.atan2(R.porta[0], R.porta[1]) : null);          // chi ha una radura sua lo si incontra appena passata la porta
         return true;
       }
       case 'unico': {

@@ -15,6 +15,7 @@ export const MAPPE_REGIONE = 500;  // ogni mappa possiede il quadrato centro ± 
 // obelischi: [tipo, x, z] locali. tema: aspetto nel client (colori del terreno, cielo, nebbia, piante).
 // L'arrivo scolpito (client: godot/script/arrivi.gd): `dritto` = metri dall'arrivo in cui la strada va dritta, poi comincia a serpeggiare (stradaMappa);
 // `spoglio` = raggio senza piante attorno all'arrivo (22 se manca); `radure` = [x, z, raggio] altri posti senza piante; `urti` = gli ostacoli.
+// `radura` = il posto del boss, quando se lo fa da sé: il terreno spianato a `su` metri per un giro di `piano`, che torna quello di prima a `sfuma`; dentro niente piante. Chi ci sta attorno: `urtiRadura`.
 const cerchi = (x, z, r, raggio, quanti, da, a) => Array.from({ length: quanti }, (_, i) => {          // un giro di cerchi attorno a (x, z): angoli come in world.js, (sin a, cos a)
   const g = da + (a - da) * i / (quanti - 1);
   return { t: 'c', x: Math.round((x + Math.sin(g) * raggio) * 100) / 100, z: Math.round((z + Math.cos(g) * raggio) * 100) / 100, r };
@@ -48,6 +49,17 @@ export const MAPPE = {
     ],
     dritto: 38, spoglio: 16.5, radure: [[0, -111, 9.5], [0, -124, 6], [-23.5, -35.7, 5], [33.8, -59.4, 5], [13.2, 76.3, 5.5],
       [56, -24, 5.5], [63, 45, 9.8], [-24, 132, 9.3], [-44, 120, 9.3], [-64, 120, 9.3], [-64, 100, 9.3], [-72, 80, 9.3]],          // i tre incontri della Selva (shared/incontri.js)
+    // la Radura delle Canne Cantanti, dove si desta la Madre (BOSS_MONDO.madre_canne in altolivello.js): la costruisce godot/script/radura_canne.gd. Metri dal suo centro.
+    // `mazzi`: le canne morte tagliate di sbieco, [x, z, quanto è alta la più alta, quante]; `porta`: [x, z, giro], sul sentiero che viene dall'arrivo; dalla parte opposta si esce verso l'obelisco;
+    // `lumi`: le canne basse con la candela dentro, ai lati del sentiero; `caduta`: una che è venuta giù, [x, z, giro, lunga]; `doni`: il tempietto e la rastrelliera dei flauti, [x, z, giro].
+    radura: {
+      x: 0, z: 30, su: 7, piano: 18.5, sfuma: 35, porta: [-3.1, -18.4, -0.23],
+      mazzi: [[2, 18.8, 7.2, 2], [9.1, 15.8, 10.4, 3], [15.2, 11.4, 8.6, 3], [17.6, 4.1, 12.2, 4], [18.6, -3.6, 9.2, 3], [15.1, -10.2, 11.2, 3], [10, -16, 8.4, 3], [2.9, -18.1, 10.2, 3],
+        [-8.6, -16.2, 9.6, 3], [-14.7, -11.9, 11.8, 4], [-17.5, -4.7, 8.8, 3], [-18.7, 3, 10.8, 3], [-15.3, 9.9, 9.4, 3], [-10.6, 15.7, 6.4, 2]],
+      lumi: [[-4.2, -21.4], [0.3, -20.7], [-3.4, -25.2], [1.2, -24.6], [-2.3, -29.4], [2.4, -28.7]],
+      caduta: [-9.4, 21.6, 0.62, 7.4],
+      doni: [[-12.4, -15.4, 0.68], [6.6, -18.4, -0.35]],
+    },
     // altri volti del coro, soli nel bosco: [x, z, giro, misura] (Arrivi.reliquie)
     reliquie: [[-25.3, -35.3, -1.37, 0.34], [35.6, -58.9, 1.28, 0.30], [15, 77.2, 1.11, 0.38]],
     urti: [
@@ -460,6 +472,10 @@ export function altezzaMappa(x, z) {
     const da = Math.hypot(lx - m.arrivo.x, lz - m.arrivo.z);
     if (da < 32) h = m._hArrivo + (h - m._hArrivo) * lisc(16, 32, da);
   }
+  if (m.radura) {
+    const R = m.radura, dr = Math.hypot(lx - R.x, lz - R.z);
+    if (dr < R.sfuma) h = R.su + (h - R.su) * lisc(R.piano, R.sfuma, dr);
+  }
   return h;
 }
 
@@ -484,6 +500,16 @@ export function urtiReliquie(id, lista) {
   }
   return out;
 }
+// Gli ostacoli di una `radura`: ogni mazzo di canne coi suoi lumi e i suoi sassi, i due pali della porta, le canne basse del sentiero, quella caduta. In metri dal centro della mappa.
+export function urtiRadura(R) {
+  const out = [], c = (x, z, r) => out.push({ t: 'c', x: R.x + x, z: R.z + z, r }), [px, pz, giro] = R.porta;
+  for (const [x, z, , quante] of R.mazzi) c(x, z, quante > 3 ? 1.65 : 1.5);
+  for (const lato of [-3.1, 3.1]) c(px + Math.cos(giro) * lato, pz - Math.sin(giro) * lato, 0.62);
+  for (const [x, z] of R.lumi) c(x, z, 0.36);
+  out.push({ t: 'b', x: R.x + R.caduta[0], z: R.z + R.caduta[1], hw: 0.5, hd: R.caduta[3] / 2, rot: R.caduta[2] });
+  R.doni.forEach(([x, z, rot], i) => out.push({ t: 'b', x: R.x + x, z: R.z + z, hw: i ? 1.25 : 0.8, hd: i ? 0.45 : 0.7, rot }));
+  return out;
+}
 // Gli ostacoli delle mappe che hanno una città (coordinate del mondo, stesso formato di buildColliders in world.js).
 // Li usa il client per fermare chi cammina; il server li evita quando fa nascere i branchi.
 export function urtiMappe() {
@@ -491,7 +517,7 @@ export function urtiMappe() {
   for (const id of MAPPE_IDS) {
     const m = MAPPE[id], C = m.citta;
     for (const p of m.pietre || []) for (const [x, z, r] of piediPietra(p)) list.push({ t: 'circle', x: m.cx + x, z: m.cz + z, r });
-    for (const u of [...(m.urti || []), ...(m.scheletro ? urtiScheletro(m.scheletro, m.arrivo) : []), ...urtiReliquie(id, m.reliquie || [])]) {
+    for (const u of [...(m.urti || []), ...(m.scheletro ? urtiScheletro(m.scheletro, m.arrivo) : []), ...urtiReliquie(id, m.reliquie || []), ...(m.radura ? urtiRadura(m.radura) : [])]) {
       if (u.t === 'b') list.push({ t: 'box', x: m.cx + u.x, z: m.cz + u.z, hw: u.hw, hd: u.hd, cos: Math.cos(u.rot || 0), sin: Math.sin(u.rot || 0) });
       else list.push({ t: 'circle', x: m.cx + u.x, z: m.cz + u.z, r: u.r });
     }

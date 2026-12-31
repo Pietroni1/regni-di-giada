@@ -41,7 +41,7 @@ export function nodi() {
   for (let t = 0; t < 3; t++) semina(t, 1, 9, 13, anello(CENTER.x, CENTER.z, 38, 94), terra);
   // le mappe lontane: [mappa, quanti per tipo della seconda fascia, della terza]
   for (const [id, due, tre] of [['selva', 12, 2], ['distesa', 5, 8], ['vestigia', 0, 13], ['lago', 0, 13]]) {
-    const m = MAPPE[id], vale = (x, z) => Math.hypot(x - m.cx, z - m.cz) < m.raggio - 8 && !zonaSicuraMappa(x, z) && !occupatoMappa(id, x - m.cx, z - m.cz, 1.2) && (m.acqua === undefined || heightAt(x, z) > m.acqua - 0.35);
+    const m = MAPPE[id], vale = (x, z) => Math.hypot(x - m.cx, z - m.cz) < m.raggio - 8 && !zonaSicuraMappa(x, z) && !occupatoMappa(id, x - m.cx, z - m.cz, 1.2) && !(m.radura && Math.hypot(x - m.cx - m.radura.x, z - m.cz - m.radura.z) < m.radura.piano + 2) && (m.acqua === undefined || heightAt(x, z) > m.acqua - 0.35);
     for (let t = 0; t < 3; t++) { if (due) semina(t, 1, due, 17, anello(m.cx, m.cz, 0, m.raggio - 8), vale); semina(t, 2, tre, 17, anello(m.cx, m.cz, 0, m.raggio - 8), vale); }
   }
   void NODI_TIPI;

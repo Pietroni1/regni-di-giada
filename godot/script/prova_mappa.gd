@@ -13,6 +13,7 @@ extends Node3D
 ## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
 ##         [--cofani=x:z:gradi]              i tre cofani di Yun, a metà settimana (coi segni di --chi)
 ##         [--gente=tigre[:kin+vedova+bottone]]  la gente di quel villaggio dove la mette il server, e il mercato aperto coi forestieri che si dicono (con `villaggio.sh`: GENTE=1); `luoghi`: chi sta nei luoghi del mondo
+##         [--bestie=madre_canne:0:30:180]   mostri e boss fermi (specie:x:z:gradi)      [--desta=0…1]     solo la Selva: quanto è vicina a destarsi la Madre (radura_canne.gd)
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
 
 ## Il mondo dei regni coi soli passi che servono a guardare un luogo.
@@ -70,6 +71,7 @@ func _giro() -> void:
 	var id := String(_arg.get("mappa", "selva"))
 	var regni := id == "regni"
 	var d: Dictionary = {"cx": 0.0, "cz": 0.0} if regni else Mappe.definizioni()[id]
+	RaduraCanne.finta = float(_arg.get("desta", "-1"))
 	add_child(_finto)
 	_finto.cam = Camera3D.new()
 	_finto.cam.fov = float(_arg.get("fov", "60"))
@@ -117,6 +119,10 @@ func _giro() -> void:
 	var centro := Vector2(float(d.cx), float(d.cz))
 	for v in String(_arg.get("chi", "")).split(",", false):
 		_personaggio(v.split(":"), centro)
+	for v in String(_arg.get("bestie", "")).split(",", false):
+		var p := v.split(":")
+		add_child(Entita.da_info({"id": 900 + get_child_count(), "k": "m", "ty": p[0], "n": p[0], "x": centro.x + float(p[1]), "z": centro.y + float(p[2]), "r": deg_to_rad(float(p[3]) if p.size() > 3 else 0.0),
+				"hp": 100.0, "mhp": 100.0, "lvl": 1}))
 	if _arg.has("gente"):
 		_gente(String(_arg.gente).get_slice(":", 0), String(_arg.gente).get_slice(":", 1).split("+") if String(_arg.gente).contains(":") else PackedStringArray(["kin", "vedova", "bottone"]))
 	if _arg.has("cofani"):

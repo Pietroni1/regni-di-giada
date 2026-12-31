@@ -50,6 +50,7 @@ SUONI = {
     'fuoco': {'fa': mondo.fuoco, 'q': 5, 'anello': True, 'sembra': ('Fire=', 'Crackle')},
     'campanelle': {'fa': mondo.campanelle, 'q': 5, 'anello': True},
     'canto': {'fa': mondo.canto, 'q': 4, 'anello': True, 'sembra': ('Flute=', 'Wind instrument, woodwind instrument')},
+    'canne': {'fa': mondo.canne, 'q': 4, 'anello': True, 'sembra': ('Flute=', 'Wind instrument, woodwind instrument', 'Wind=')},
     'ossa': {'fa': mondo.ossa, 'q': 4, 'anello': True, 'sembra': ('Wind=', 'Whistle')},
     'loti': {'fa': mondo.loti, 'q': 4, 'anello': True, 'sembra': ('Singing bowl=', 'Chime')},
     'sotterraneo': {'fa': mondo.sotterraneo, 'q': 4, 'anello': True, 'sembra': ('Wind=', 'Rumble')},

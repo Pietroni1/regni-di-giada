@@ -94,6 +94,7 @@ function pianteMappa(id) {
   const vuoti = [];   // spiazzi senza piante: arrivo e obelischi
   if (m.arrivo) vuoti.push([m.arrivo.x, m.arrivo.z, m.spoglio || 22]);
   for (const v of m.radure || []) vuoti.push(v);
+  if (m.radura) vuoti.push([m.radura.x, m.radura.z, m.radura.piano + 2.2]);      // chioma compresa: i bambù stanno dietro le canne, non sopra
   for (const o of m.obelischi || []) vuoti.push([o[1], o[2], 10]);
   for (const p of m.pietre || []) for (const [x, z, r] of M.piediPietra(p)) vuoti.push([x, z, r + 1.2]);
   if (m.tipo === 'arena') for (const [forma, g, d] of [...PETALI, ...PUNTE]) vuoti.push([Math.sin(g * Math.PI / 180) * (d + 2), Math.cos(g * Math.PI / 180) * (d + 2), forma === 'petalo_largo' ? 9 : 7]);
