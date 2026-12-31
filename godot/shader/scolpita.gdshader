@@ -35,6 +35,9 @@ uniform float luna = 0.0;           // ossa: quanto trattengono il chiaro di lun
 uniform vec4 fiamma = vec4(0.0);    // una fiamma che la rischiara da vicino, senza una luce vera: dove sta (metri della statua) e fin dove arriva (0 = nessuna)
 uniform vec3 fiamma_colore : source_color = vec3(0.4, 0.8, 1.0);
 uniform float fiamma_giorno = 0.7;    // quanto ne resta a mezzogiorno (di notte 4,2): 0 per i chiarori che di giorno non devono esserci
+// una mano che si stringe (tempio): quota e posto delle nocche (y, z, metri della statua); w = 0 si muove chi sta sopra le nocche, 1 chi sta oltre. `stretta`: di quanto si chiude, in radianti
+uniform vec4 nocche = vec4(0.0);
+uniform float stretta = 0.0;
 uniform float velo : hint_range(0.0, 1.0) = 0.0;      // alabastro: quanto la luce della fiamma passa dall'altra parte
 // la pietra dipinta (texture/pietra.png, tools/godot/pietra_dipinta.py) stesa sui tre piani: colpi di scalpello, scaglie, buchi, licheni. Per le cose grandi, che si toccano col naso
 uniform sampler2D pelle : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -69,6 +72,13 @@ vec4 fbm3p(vec3 p) {
 }
 
 void vertex() {
+	if (stretta != 0.0) {
+		float quanto = nocche.w < 0.5 ? smoothstep(nocche.x - 0.05, nocche.x + 0.30, VERTEX.y) * step(0.95, VERTEX.z) : smoothstep(nocche.y - 0.10, nocche.y + 0.35, VERTEX.z);
+		float seno = sin(stretta * quanto), coseno = cos(stretta * quanto);
+		vec2 via = VERTEX.yz - nocche.xy;
+		VERTEX.yz = nocche.xy + vec2(via.x * coseno + via.y * seno, via.y * coseno - via.x * seno);
+		NORMAL.yz = vec2(NORMAL.y * coseno + NORMAL.z * seno, NORMAL.z * coseno - NORMAL.y * seno);
+	}
 	ps = mat3(MODEL_MATRIX) * VERTEX;
 	nm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	alla_fiamma = fiamma.xyz - VERTEX;

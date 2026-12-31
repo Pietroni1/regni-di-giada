@@ -57,7 +57,7 @@ def caso(*n):
 
 
 def consuma(d, p, quanto=0.03, grana=1.4, seme=0, schegge=0.0):
-    """Il tempo: la superficie ondeggia appena, e a chiazze sono saltate via delle scaglie a facce nette."""
+    """Il tempo: la superficie ondeggia appena, e a chiazze sono saltate via delle scaglie a facce nette. `schegge`: quanto sono fonde, in metri."""
     d = d + quanto * (rumore(p, grana, seme) * 0.6 + rumore(p, grana * 2.3, seme + 5) * 0.4 - 0.5)
     if np.max(schegge) <= 0:
         return d

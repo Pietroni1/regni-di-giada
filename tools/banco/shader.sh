@@ -14,6 +14,8 @@ fi
 [ ${#elenco[@]} -eq 0 ] && { echo "nessuno shader cambiato"; exit; }
 esito=$(timeout 150 xvfb-run -a -s "-screen 0 320x180x24" "$GODOT" --rendering-driver vulkan --path "$RADICE/godot" --resolution 320x180 "$RADICE/tools/banco/shader.tscn" -- "${elenco[@]}" 2>&1)
 echo "$esito" | grep "SHADER ERROR" -A 2 | grep -v "^--" | paste - - - | sed 's/  */ /g' | sort -u | head -12
-rotti=$(echo "$esito" | grep -c "^SHADER ERROR"); n=$(echo "$esito" | grep -c "^PROVATO")
+# un errore può saltar fuori anche dopo, quando la scheda traduce il codice che Godot ha scritto (un parametro con lo stesso nome di una variabile di un .gdshaderinc): qui il nome dello shader non lo dice
+echo "$esito" | grep -A 12 "^ERROR: Failed parse" | grep "^ERROR: 0:" | sort -u | head -6
+rotti=$(($(echo "$esito" | grep -c "^SHADER ERROR") + $(echo "$esito" | grep -c "^ERROR: Error compiling"))); n=$(echo "$esito" | grep -c "^PROVATO")
 echo "$n di ${#elenco[@]} provati, $rotti errori"
 [ "$n" -eq "${#elenco[@]}" ] && [ "$rotti" -eq 0 ]

@@ -8,6 +8,7 @@ extends Node3D
 ##                                           `--villaggi=fenice` soltanto quello, col terreno e le piante: la metà del tempo). In fondo al registro i millisecondi di ogni passo
 ##         [--giro=x:z]                      invece delle viste: otto direzioni da quel punto, a 2,6 m da terra
 ##         [--aria=sangue|gelo|aurora…]      il cielo e l'aria di un'altra zona (Tenebra.TAVOLOZZE): «sangue» sono i tre Regni
+##         [--antico=0|1|2]                  lo stile: 1 l'antico in cui si gioca (se non si dice niente), 0 com'era prima, 2 come nel 1997
 ## Esce una foto per vista e ora nella cartella del banco.
 ## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
@@ -43,6 +44,8 @@ func _ready() -> void:
 			_arg[kv[0]] = kv[1]
 	Cielo.subito = true
 	Impostazioni.qualita = int(_arg.get("qualita", "2"))
+	Antico.modo = int(_arg.get("antico", "1"))          # lo stile in cui si gioca (antico.gd): 0 com'era prima, 1 antico, 2 come nel 1997
+	Antico.traduci_tutti(Antico.acceso())
 	# ambiente e sole: gli stessi della scena del gioco
 	var st := (load("res://scene/principale.tscn") as PackedScene).get_state()
 	for i in range(st.get_node_count()):
