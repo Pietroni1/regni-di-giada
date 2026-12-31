@@ -860,7 +860,7 @@ class Fili:
 	func metti() -> void:
 		var acqua: float = Dati.suolo(qui().x, qui().z).y + 0.3
 		_mano = Transform3D(Basis.from_euler(Vector3(0.12, 2.6, 0)), Vector3(qui().x, acqua - 1.2, qui().z))
-		_rosso = Edifici.mat(Color(0.80, 0.035, 0.030), 0.75, 0.0, 0.8)          # di seta, e un po' acceso: contro l'acqua di notte si deve seguire con lo sguardo
+		_rosso = Edifici.mat(Color(0.78, 0.030, 0.028), 0.75, 0.0, 0.55)          # di seta, e un po' acceso: contro l'acqua di notte si deve seguire con lo sguardo
 
 	func punta(dito: int) -> Vector3:
 		return _mano * (PUNTE[clampi(dito, 0, 4)] as Vector3)
@@ -935,7 +935,7 @@ class Fili:
 				var u := float(r) / PEZZI
 				var p := a.lerp(b, u) - qui() - Vector3(0, sin(u * PI) * lerpf(1.3, 0.05, sqrt(k)), 0)
 				punti.append(p + (lato * sin(_t * 46.0 + u * 20.0) + su * cos(_t * 39.0 + u * 17.0)) * sin(u * PI) * 0.05 * k * k)
-			(q[1] as MeshInstance3D).mesh = Esattori._tubo(punti, lerpf(0.075, 0.050, k), LATI)
+			(q[1] as MeshInstance3D).mesh = Esattori._tubo(punti, lerpf(0.062, 0.040, k), LATI)
 			# chi tira guarda la mano, piegato all'indietro
 			e.br = atan2(a.x - e.x, a.z - e.z)
 

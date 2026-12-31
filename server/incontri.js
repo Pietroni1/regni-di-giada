@@ -184,10 +184,10 @@ const TIPI = {
         if (I.g >= D.giri.length) return w.chiudiIncontro(I, true, '');
       }
       if (t < I.pausa) return;
-      const G = D.giri[I.g], primo = Math.random() * Math.PI * 2, fili = [];
+      const G = D.giri[I.g], fili = [];
       const libere = I.dita.map((_, i) => i).sort(() => Math.random() - 0.5);
       for (let i = 0; i < G.tira; i++) {
-        const a = primo + i / G.tira * Math.PI * 2, m = w.nasce(I, D.tira, q.x + Math.sin(a) * D.da, q.z + Math.cos(a) * D.da, 'tira');
+        const a = D.raggi[libere[i]] + (Math.random() - 0.5) * 0.2, m = w.nasce(I, D.tira, q.x + Math.sin(a) * D.da, q.z + Math.cos(a) * D.da, 'tira');
         m.inc.dito = libere[i]; m.r = a;
         fili.push([m.id, libere[i]]);
       }
