@@ -144,6 +144,7 @@ func _disponi() -> void:
 	riq_chat.position = Vector2(BORDO + 8.0, s.y - riq_chat.size.y - (102.0 if stretto else 8.0))
 	menu.position = Vector2(s.x - menu.size.x - BORDO, s.y - menu.size.y - (102.0 if stretto else BORDO))
 	momenti.stretto = stretto
+	gruppo.add_theme_constant_override("separation", 2 if stretto else 6)
 
 
 ## I posti occupati dai riquadri fissi, com'è in questo momento: i nomi sopra le teste ci svaniscono sotto, sennò si leggevano
@@ -257,6 +258,7 @@ func _process(dt: float) -> void:
 	_marchi(dt, b)
 	_riquadri(b)
 	gruppo.aggiorna()
+	riq_chat.comincia(gruppo.position.y + gruppo.size.y + 4.0 if gruppo.visible else 0.0)
 	riq_prova.aggiorna()
 	minimappa.zitta = riq_prova.visible      # il nome della Prova lo dice già il suo riquadro
 	riq_prova.position = Vector2(radice.size.x - RiquadroProva.LARGA - BORDO, minimappa.position.y + minimappa.fondo() + 6.0)
@@ -294,6 +296,9 @@ func _riquadri(b: Entita) -> void:
 	# con lo schermo stretto il centro si sposta verso destra: a sinistra c'è il proprio riquadro
 	var sx := quadro.position.x + 408.0
 	if quadro_boss.visible:
+		# e la barra del boss finisce prima della minimappa, col posto per l'invito a interrompere che le sta accanto
+		var fine := minimappa.position.x - Minimappa.ANELLO - 116.0
+		quadro_boss.larga = roundf(clampf(fine - maxf(sx, x - QuadroNemico.LARGA_BOSS * 0.5), QuadroNemico.LARGA, QuadroNemico.LARGA_BOSS))
 		quadro_boss.position = Vector2(roundf(maxf(sx, x - quadro_boss.larga * 0.5)), y)
 		y += quadro_boss.size.y + 8.0
 	if quadro_b.visible:

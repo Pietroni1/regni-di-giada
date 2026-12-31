@@ -34,7 +34,7 @@ void fragment() {
 	float fuoco = brucia * 1.35;
 	float resta = (1.0 - UV.y) * 0.85 + (rum(u * 3.4 + mio) - 0.5) * 0.32 + (rum(u * 13.0 + mio) - 0.5) * 0.10 + 0.12 - fuoco + step(fuoco, 0.001);
 	if (resta < 0.0 || bordo < 0.010 + 0.03 * rum(u * 8.0 + mio)) discard;
-	vec3 carta = mix(vec3(0.62, 0.47, 0.22), vec3(0.88, 0.74, 0.44), fibre);
+	vec3 carta = mix(vec3(0.22, 0.155, 0.075), vec3(0.42, 0.325, 0.185), fibre);          // carta vecchia: bianca sembrava un adesivo
 	carta *= 0.78 + 0.22 * smoothstep(0.0, 0.16, bordo);
 	carta *= mix(vec3(1.0), vec3(0.34, 0.22, 0.15), acceso);          // controluce: la carta si scurisce e il segno ci brucia dentro
 	float cornice = smoothstep(0.022, 0.010, abs(bordo - 0.085)) * step(0.35, rum(u * 11.0 + mio) + 0.2);

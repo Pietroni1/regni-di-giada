@@ -5,7 +5,7 @@ extends RefCounted
 ## Quello che risponde: ogni campana suona quando ci si passa sotto (`Campana`), e a ogni nota i fiori dell'Albero fanno un poco più luce; chi le fa suonare tutte e sette senza fermarsi sente rispondere quella
 ## grande, che non dovrebbe più poterlo fare (`Coro`).
 
-const ROSA := Color(1.0, 0.78, 0.90)
+const ROSA := Color(0.86, 0.80, 0.70)                # i petali che cadono: avorio (rosa confetto era di un altro gioco)
 const CARICO := 2.62                            # a quest'altezza sta la bocca della campana grande (tools/effetti/luogo_suonatori.py)
 const MEZZO := Vector3(0, 0, -4.9)              # il mezzo della campana, dei cerchi del lastricato, delle offerte
 const NODO := [4.05, 0.33]                      # a che altezza si incrociano le corna del primo portale, e quanto cresce a ogni portale
@@ -17,15 +17,15 @@ const BORGO := preload("res://shader/borgo.gdshader")
 const TEMPIO := preload("res://script/luogo_tempio.gd")          # la polvere che cade
 const MATERIE := {
 	"santuario": {"shader": BORGO, "selce_0": Color(0.640, 0.625, 0.570), "selce_1": Color(0.545, 0.560, 0.565), "selce_2": Color(0.545, 0.490, 0.440), "selce_3": Color(0.330, 0.315, 0.320), "selce_4": Color(0.290, 0.470, 0.420),
-		"giunto": Color(0.225, 0.250, 0.130), "brace_selciato": 0.0, "stoffa_2": Color(0.86, 0.81, 0.70), "muschio": 0.8},
-	"santuario_corna": {"shader": BORGO, "tavola_vecchia": Color(0.66, 0.60, 0.49), "lacca": Color(0.46, 0.070, 0.066), "stoffa_2": Color(0.86, 0.81, 0.70)},
-	"santuario_fiore": {"shader": BORGO, "stoffa_0": Color(0.98, 0.70, 0.84), "stoffa_2": Color(0.95, 0.93, 0.98), "stoffa_3": Color(0.72, 0.78, 1.0), "stoffa_4": Color(0.62, 0.56, 0.95)},
+		"giunto": Color(0.225, 0.250, 0.130), "brace_selciato": 0.0, "stoffa_2": Color(0.52, 0.47, 0.38), "muschio": 0.8},
+	"santuario_corna": {"shader": BORGO, "tavola_vecchia": Color(0.40, 0.345, 0.265), "lacca": Color(0.46, 0.070, 0.066), "stoffa_2": Color(0.52, 0.47, 0.38)},
+	"santuario_fiore": {"shader": BORGO, "stoffa_0": Color(0.50, 0.10, 0.08), "stoffa_2": Color(0.62, 0.57, 0.48), "stoffa_3": Color(0.36, 0.33, 0.38), "stoffa_4": Color(0.25, 0.17, 0.25)},
 	# la pietra dei suonatori; la stoffa legata (cercine, fascia, paraorecchi) è vera, rifatta ogni anno
 	"suonatori": {"colore": Color(0.515, 0.490, 0.465), "rupe": Color(0.350, 0.335, 0.325), "altro": Color(0.50, 0.105, 0.085), "altro_metallo": 0.0, "altro_ruvido": 0.92, "muschio": 0.62, "colature": 0.85, "crepe": 0.30, "grana": 1.0, "licheni": 0.85},
 	"suonatori_pietra": {"colore": Color(0.500, 0.480, 0.455), "rupe": Color(0.350, 0.335, 0.325), "muschio": 0.55, "colature": 0.35, "crepe": 0.25, "grana": 1.0, "licheni": 0.85},
 	"suonatori_bronzo": {"colore": Color(0.52, 0.355, 0.175), "rupe": Color(0.35, 0.335, 0.325), "altro": Color(0.86, 0.60, 0.30), "altro_metallo": 0.9, "altro_ruvido": 0.30, "metallo": 1.0, "verderame": 0.80, "muschio": 0.0, "colature": 0.55, "crepe": 0.0, "grana": 0.3},
-	"suonatori_albero": {"colore": Color(0.80, 0.775, 0.735), "rupe": Color(0.215, 0.185, 0.175), "muschio": 0.22, "colature": 0.10, "crepe": 0.0, "grana": 0.45, "licheni": 0.30, "luna": 0.35},
-	"suonatori_fiori": {"colore": Color(1.0, 0.895, 0.935), "altro": Color(1.0, 0.62, 0.74), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(1.0, 0.66, 0.84), "forza_luce": 1.1, "luce_giorno": 0.05, "muschio": 0.0, "colature": 0.0, "crepe": 0.0, "luna": 0.55},
+	"suonatori_albero": {"colore": Color(0.56, 0.525, 0.470), "rupe": Color(0.215, 0.185, 0.175), "muschio": 0.22, "colature": 0.10, "crepe": 0.0, "grana": 0.45, "licheni": 0.30, "luna": 0.12},
+	"suonatori_fiori": {"colore": Color(0.68, 0.625, 0.535), "altro": Color(0.58, 0.115, 0.075), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(1.0, 0.42, 0.16), "forza_luce": 1.0, "luce_giorno": 0.04, "muschio": 0.0, "colature": 0.0, "crepe": 0.0, "luna": 0.16},
 	"suonatori_lume": {"colore": Color(0.500, 0.480, 0.455), "altro": Color(1.0, 0.80, 0.52), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(1.0, 0.66, 0.32), "forza_luce": 3.2, "luce_giorno": 0.10, "muschio": 0.7, "colature": 0.8, "crepe": 0.2, "grana": 1.0, "licheni": 0.85},
 }
 const DI_LEGNO := {
@@ -186,7 +186,7 @@ static func _albero(n: Node3D, dove: Vector3, rng: RandomNumberGenerator, coro: 
 	coro.fiori = Scolpiti.materia("suonatori_grappolo_a")
 	coro.petali = _petali(n, dove + Vector3(0, 5.4, 0))
 	Luoghi._petali(n, dove + Vector3(0, 6.0, 0), ROSA)
-	Luoghi._luce_notte(n, dove + Vector3(0.6, 4.4, -0.8), Color(1.0, 0.78, 0.92), 1.5, 12.0)
+	Luoghi._luce_notte(n, dove + Vector3(0.6, 4.4, -0.8), Color(1.0, 0.72, 0.46), 1.5, 12.0)
 
 
 ## La pioggia di petali di quando risponde la campana grande.

@@ -14,6 +14,7 @@ const LARGO := 292.0
 const TESTA := 24.0
 const BARRA := 22.0
 const TECNICA := 19.0
+const MINIMO := TESTA + BARRA             # la testa e una riga: meno non si accorcia, e il promemoria gliele lascia
 
 var gioco
 var vista := "scontro"

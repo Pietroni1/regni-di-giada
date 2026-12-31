@@ -29,8 +29,14 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
 - Peso: la scheda video lavora meno di prima (piazza del Borgo, RTX 3070 Ti a 1280×720: 2,5 ms contro 4,9; 130 fotogrammi al secondo).
 
 - **I villaggi** (31 dicembre): stessi mattoni all'aperto, `villaggio_antico.gd` e `cantiere.gd`; si leggono in `mondo.md`, «I villaggi a mattoni». Il Borgo dell'Aurora è fatto con lo stesso cantiere (`luogo_neve.gd`).
-- **Manopole di `antico.gdshader`**, spente di loro: `ritagli` (da quello strato in poi dove l'alfa è zero non c'è niente: ghiaccioli, rami, orme) e `fredda` (la luce azzurra resta azzurra anche sulla carta ambra). Le accende `Antico.villaggio(fermo, fredda)`.
+- **Manopole di `antico.gdshader`**, spente di loro: `ritagli` (da quello strato in poi dove l'alfa è zero non c'è niente: ghiaccioli, rami, orme) `fredda` (la luce azzurra resta azzurra anche sulla carta ambra) e `fini` (le luci forti hanno fino a sei volte più toni: sulla neve si vedevano gli anelli attorno a ogni
+  fuoco). Le accende `Antico.villaggio(fermo, fredda)`. Il terreno i toni in più per le luci che non sono il sole ce li ha sempre.
 - **L'aurora boreale** è nel cielo antico, sopra il Borgo dell'Aurora e basta: `tende` in `antico_cielo.gdshader`.
+
+- **Quello che stonava nel mondo** (31 dicembre, dopo i villaggi: «non mi piace lo stile del villaggio»). I luoghi scolpiti restano, le loro tinte no: tende del Bivacco di ruggine, senape e canapa; l'albero del
+  Santuario d'avorio col cuore di brace; il lastricato del Giardino di pietra grigia, coi fiori viola scuro e la luna d'acqua di cui la notte si vedono i mari; i loti del Lago color osso; i cofani di Yun di ferro
+  arrugginito, lacca scrostata e giada scura (`vecchio` e `sotto` in `bottino.gdshader`). Il filo di luna azzurro sugli orli (`borgo`, `scolpita`) tingeva di lilla legno e tela: lo toglie una riga di `RITOCCHI`.
+  **Regola**: accanto ai mattoni una tinta chiara e liscia sembra plastica. Un colore di `Color(…)` sopra lo 0,6 nelle ricette dei materiali è quasi sempre troppo; oro → bronzo, bianco → osso, rosa → ruggine.
 
 ## Insidie
 - Uno shader tradotto va **tenuto in memoria** (`_tenuti`): lasciato andare, il gioco lo ricarica dal disco col codice vecchio.

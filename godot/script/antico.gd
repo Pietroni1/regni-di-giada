@@ -214,11 +214,13 @@ const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader"
 const RITOCCHI := {
 	"chioma": "ALBEDO = specie == 0 ? mix(vec3(0.050, 0.004, 0.004), vec3(0.520, 0.050, 0.030), smoothstep(0.10, 0.85, a0_lu)) : specie == 1 ? a0_lu * vec3(0.66, 0.66, 0.36) : specie == 2 ? ALBEDO * vec3(0.72, 0.52, 0.46) : a0_lu * vec3(0.72, 0.68, 0.32); EMISSION *= 0.15; BACKLIGHT = ALBEDO * 0.30;",
 	"corteccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.55) * vec3(0.78, 0.68, 0.54);",
-	"borgo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74));",
+	# (il filo di luna azzurro che nelle notti di prima staccava le forme dal buio qui le tingeva di lilla: ne resta un terzo, senza il blu)
+	"borgo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74)) * mix(1.0, 0.72, notte); EMISSION = max(EMISSION - cielo_su_scuro * vec3(0.62, 0.70, 0.86) - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.14 * (0.3 + 0.7 * pieghe) * (0.45 + 0.55 * clamp(n.y + 0.5, 0.0, 1.0)), vec3(0.0));",
 	"borgo_terra": "ALBEDO *= vec3(0.46, 0.40, 0.34);",
 	"borgo_foglie": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.55) * vec3(0.80, 0.74, 0.50);",
 	"approdo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.55) * vec3(0.80, 0.80, 0.68); EMISSION *= 0.55;",
-	"scolpita": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.80) * vec3(0.92, 0.88, 0.80);",
+	"scolpita": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.80) * vec3(0.92, 0.88, 0.80) * mix(1.0, 0.86, notte); EMISSION = max(EMISSION - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.13 * (0.3 + 0.7 * pieghe) * (0.5 + 0.5 * clamp(n.y + 0.4, 0.0, 1.0)), vec3(0.0));",
+	"fonte_luna": "EMISSION = mix(EMISSION, pow(max(EMISSION, vec3(0.0)), vec3(1.6)) * vec3(0.50, 0.58, 0.72), notte);",          # tonda e bianca era una palla da biliardo: così di notte si vedono i mari
 	"rupe": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68); EMISSION *= 0.12;",
 	"roccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68);",
 	"tetto": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.72) * 0.86;",

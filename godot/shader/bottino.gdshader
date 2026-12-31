@@ -10,6 +10,8 @@ uniform vec4 seconda : source_color = vec4(0.8, 0.6, 0.2, 1.0);
 uniform vec4 seconda_com = vec4(0.0, 0.7, 0.0, 0.0);
 uniform vec4 terza : source_color = vec4(0.3, 0.2, 0.1, 1.0);
 uniform vec4 terza_com = vec4(0.0, 0.7, 0.0, 0.0);
+uniform float vecchio = 0.0;                   // quanto è consumata: macchie, sporco nelle pieghe, e dove è venuta via si vede `sotto` (i cofani di Yun)
+uniform vec4 sotto : source_color = vec4(0.16, 0.09, 0.05, 1.0);
 instance uniform vec4 raro : source_color = vec4(0.9, 0.86, 0.78, 1.0);
 instance uniform float fase = 0.0;
 instance uniform float spinta = 1.0;          // quanto è forte il luccichio: poco per i comuni
@@ -50,6 +52,13 @@ void fragment() {
 		float p = rum3(qui * vec3(150.0, 26.0, 150.0)); c *= mix(1.0, 0.66 + 0.68 * p, 0.35 + 0.65 * fine_);
 	}
 	c = mix(c, c * 1.35 + 0.05, dati.b * 0.55);                // lo spigolo consumato
+	if (vecchio > 0.0) {
+		float larghe = fbm3(qui * 15.0 + 7.0), fini = rum3(qui * 64.0), colate = fbm3(qui * vec3(26.0, 7.0, 26.0) + 2.0);
+		c *= mix(1.0, (0.36 + 1.18 * larghe) * (0.74 + 0.52 * fini), vecchio);
+		c *= mix(1.0, 0.35 + 0.65 * ombra, vecchio);
+		float via = smoothstep(0.50, 0.60, 0.52 * larghe + 0.40 * colate + 0.22 * dati.b + 0.10 * (fini - 0.5));
+		c = mix(c, sotto.rgb * (0.55 + 0.90 * fini), via * vecchio * (1.0 - 0.6 * tre));
+	}
 	ALBEDO = c * mix(0.40, 1.0, ombra);
 	METALLIC = com.x;
 	ROUGHNESS = clamp(ru, 0.04, 1.0);
