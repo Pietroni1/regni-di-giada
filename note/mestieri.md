@@ -37,7 +37,7 @@ giro fra i tre sistemi: ognuno ha bisogno di tutti e quattro i mestieri e ne sa 
 - La tinta (`tn`) e la gualdrappa (`gu`) viaggiano nelle informazioni di chi gioca; colorano mantello, strisce e fasce, non le piastre.
 
 ## Provarli
-- `node tools/prove/mestieri.mjs` (70, orologio finto). A mano: `/mestiere impara erborista`, `punti erborista 200`, `roba 20`, `nodo erbe 1`, `dono tinta_giada 1`, `tutto`; in «Prova tutto» il capitolo «Mestieri».
+- `node tools/prove/mestieri.mjs` (71, orologio finto). A mano: `/mestiere impara erborista`, `punti erborista 200`, `roba 20`, `nodo erbe 1`, `dono tinta_giada 1`, `tutto`; in «Prova tutto» il capitolo «Mestieri».
 - Al banco: `prova_hud --mostra=mestieri|mestieri_impara|mestieri_gemme|mestieri_arma`.
 - **Coi bot** (`tools/sim/veloce.mjs --livello 60 --doni festa,filo_vivo,fodera_scaglie`): calderone, filo e fodera insieme danno il 10-11% di danni in più, uguale per tutte le otto Vie, e nei branchi si subisce il 10-17%
   in meno. Aiutano, ma una Prova si fa anche senza.

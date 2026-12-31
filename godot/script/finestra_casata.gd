@@ -12,6 +12,7 @@ var _senza: VBoxContainer                       # non se ne ha una e Ume non è 
 var _gente: VBoxContainer
 var _cresce: VBoxContainer
 var _ridisegna := false
+var _detto: Label
 var _firma := ""
 var _nome: LineEdit
 var _scelta: Array = [14, 0, 2, 4]
@@ -48,7 +49,18 @@ func costruisci() -> void:
 	aperta.connect(func() -> void:
 		_firma = ""
 		_ridisegna = false
+		_misure()
 		aggiorna())
+
+
+## Con l'interfaccia grande figure e stendardo si stringono: le tinte devono vedersi senza scorrere.
+func _misure() -> void:
+	var basso := get_viewport_rect().size.y < 760.0
+	for p: Pezzo in _pezzi:
+		var l := (39.0 if basso else 62.0) if p.quale < 2 else (28.0 if basso else 33.7)
+		p.custom_minimum_size = Vector2(l, l)
+	_mostra_telo.custom_minimum_size = Vector2(170, 290) if basso else Vector2(206, 372)
+	_detto.visible = not basso
 
 
 func vai_a(quale: int) -> void:
@@ -102,7 +114,8 @@ func aggiorna() -> void:
 
 # ------------------------------------------------------------------ fondarla: il disegno dello stemma
 func _fai_disegno() -> void:
-	_nuova.add_child(Stile.testo("«Un nome solo si porta via in fretta. Uno in tanti, no: non saprebbero da chi cominciare. Scrivi.»", 17, Stile.TESTO_2, true))
+	_detto = Stile.testo("«Un nome solo si porta via in fretta. Uno in tanti, no: non saprebbero da chi cominciare. Scrivi.»", 17, Stile.TESTO_2, true)
+	_nuova.add_child(_detto)
 	var h := Stile.riga(16)
 	_nuova.add_child(h)
 	var q := PanelContainer.new()

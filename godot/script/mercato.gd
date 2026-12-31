@@ -30,14 +30,15 @@ var _quanti: LineEdit
 var _prezzo: LineEdit
 var _metti: Button
 var _miei: VBoxContainer
+var _due: BoxContainer                        # in vendita e cassa: accanto, o una sotto l'altra se lo schermo è stretto
 var _cassa: VBoxContainer
 var _saldo: Pezzi.Tael
 var _nota: Label
 
 
 func _init() -> void:
-	super("mercato", "Mercato delle Lanterne", "moneta", 790)
-	posto = Vector2(0.05, 0.40)
+	super("mercato", "Mercato delle Lanterne", "moneta", 750)          # con la borsa accanto devono starci anche al 130%
+	posto = Vector2(0.015, 0.40)
 
 
 func costruisci() -> void:
@@ -131,6 +132,10 @@ func _process(_dt: float) -> void:
 func aggiorna() -> void:
 	if not visible or stato.is_empty():
 		return
+	# vendendo c'è la borsa accanto: se lo schermo è stretto (interfaccia al 130%) la finestra si restringe, sennò gliela copre
+	var stretto := _pagina == 2 and get_viewport_rect().size.x < 1270.0
+	larga = 560.0 if stretto else 750.0
+	_due.vertical = stretto
 	_banchi.visible = _pagina == 0
 	_forestieri.visible = _pagina == 1
 	_tue.visible = _pagina == 2
@@ -276,6 +281,7 @@ func _riempi_forestieri() -> void:
 			_palco = Palco.new(Vector2(260, 178))
 			_palco.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			tree_exiting.connect(func() -> void: if is_instance_valid(_palco) and not _palco.is_inside_tree(): _palco.free())
+		_palco.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 560.0, 104.0, 178.0)
 		_fo_dentro.add_child(_palco)
 	var due := Stile.riga(14)
 	_fo_dentro.add_child(due)
@@ -388,7 +394,9 @@ func _fai_vendita() -> void:
 	r.add_child(Stile.molla())
 	_metti = Stile.pulsante("Metti in vendita", "", _in_vendita)
 	r.add_child(_metti)
-	var due := Stile.riga(14)
+	var due := BoxContainer.new()
+	due.add_theme_constant_override("separation", 14)
+	_due = due
 	_tue.add_child(due)
 	_miei = Stile.colonna(5)
 	_miei.size_flags_horizontal = Control.SIZE_EXPAND_FILL

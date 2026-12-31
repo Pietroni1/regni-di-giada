@@ -123,3 +123,13 @@ Un clic che porta altrove chiude la finestra (`PORTANO`). Al banco: `scena.sh pr
 - Aperto uno, la visuale gli va incontro e quello che esce viene verso chi guarda, di traverso se è un'arma, della stessa altezza qualunque cosa sia. Finché dura, quello che manda il server aspetta (`_in_scena`, `Cofani._scena`).
 - L'altezza della scena è quella che avanza (`_misura`): con l'interfaccia al 130% si stringe lei, non i pulsanti.
 - Al banco: `prova_hud --mostra=cofani|cofani_pronti|cofano_ferro|cofano_lacca|cofano_giada`, con `--dopo=` il momento dell'apertura.
+
+## Casata, mercato, mestieri (30 e 31 dicembre)
+
+- **Tre finestre nuove**: `finestra_casata.gd` (P) con `forziere_casata.gd`, `mercato.gd` (si apre dai banchi), `finestra_mestieri.gd` (U). Regole e dati: `note/casata.md`, `note/mercato.md`, `note/mestieri.md`.
+- **Il palco** (`palco.gd`): una cosa vera del gioco (`OggettoTerra.in_mostra`) che gira nella luce della sua rarità, dentro una finestra. `posa(s)` la mostra, `nasce(s)` la fa uscire dalla luce, `apri(s)` da un
+  sacchetto. Si disegna solo mentre si vede.
+- **Il menu in basso a destra** ha dieci voci su due file da cinque: sotto quelle che si aprono di continuo, sopra il resto. In fila toccava la barra delle tecniche.
+- Gli effetti fatti a mano hanno accanto al ritratto **la figura dell'oggetto** (`Pezzi.Effetto.oggetto`), non un segno disegnato.
+- I maestri dei mestieri hanno il pulsante «Impara il mestiere» in fondo alla loro finestra; la Scrivana, che non ne ha una, lo offre in fondo al dialogo degli incarichi (`finestre.servizio`).
+- Una finestra che si riempie di continuo tiene una **firma** di quello che mostra (`JSON.stringify`) e si rifà solo se cambia: così i pulsanti non spariscono sotto il dito.

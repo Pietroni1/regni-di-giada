@@ -174,7 +174,8 @@ async function main() {
   const tPremiB = B.aspetta(m => m.t === 'boss_premi', 10000);
   const tImpresa = B.aspetta(m => m.t === 'impresa', 10000);
   await A.cmd('/boss colosso_ardente vita 0.0001');
-  for (let i = 0; i < 20 && !A.trova(m => m.t === 'boss_premi'); i++) { A.manda({ t: 'atk', id: boss.id }); A.manda({ t: 'chat', m: '/heal' }); await attesa(300); }
+  // il boss intanto può essere saltato altrove (server/giganti.js): lo si insegue, come farebbe chi gioca
+  for (let i = 0; i < 20 && !A.trova(m => m.t === 'boss_premi'); i++) { const q = A.ents.get(boss.id); if (q) A.manda({ t: 'chat', m: `/tp ${q.x} ${q.z - 3}` }); A.manda({ t: 'chat', m: '/heal' }); await attesa(150); A.manda({ t: 'atk', id: boss.id }); await attesa(250); }
   const pa = await tPremiA, pb = await tPremiB;
   await attesa(500);
   verifica(pa.got.length >= 5 && pb.got.length >= 5, `premi personali — Provalama: ${pa.got.join(', ')} | Compagna: ${pb.got.join(', ')}`);

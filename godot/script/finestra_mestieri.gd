@@ -30,7 +30,7 @@ func costruisci() -> void:
 	corpo.add_child(_schede)
 	_dentro = Stile.colonna(10)
 	corpo.add_child(_dentro)
-	_palco = Palco.new(Vector2(330, 196))
+	_palco = Palco.new(Vector2(330, 196))          # quanto è alto lo decide lo schermo (`aggiorna`): con l'interfaccia grande si stringe lui, non i pulsanti
 	aperta.connect(func() -> void:
 		_firma = ""
 		_sul_palco = ""
@@ -90,6 +90,7 @@ func aggiorna() -> void:
 		_schede.add_child(_scheda("", "Imparane uno" if miei.is_empty() else "Imparane un altro"))
 	if _palco.get_parent() != null:
 		_palco.get_parent().remove_child(_palco)
+	_palco.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 560.0, 112.0, 196.0)
 	Finestre.svuota(_dentro)
 	Finestre.svuota(piede)
 	_lontano = null
@@ -205,10 +206,10 @@ func _riempi_mestiere() -> void:
 	var des := Stile.colonna(8)
 	des.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(des)
-	_riempi_ricetta(des, mio)
-	piede.add_child(Stile.una_riga(_dove_si_trova(), 16, Stile.TESTO_3))
-	piede.add_child(Stile.molla())
+	sin_.add_child(Stile.testo(_dove_si_trova(), 15, Stile.TESTO_3))
 	piede.add_child(Pezzi.sicuro("Dimentica", "Piccolo", "Perdi tutto: sicuro?", func() -> void: Rete.manda({"t": "mest", "a": "dimentica", "k": _quale})))
+	piede.add_child(Stile.molla())
+	_riempi_ricetta(des, mio)
 
 
 func _dove_si_trova() -> String:
@@ -325,12 +326,11 @@ func _riempi_ricetta(v: VBoxContainer, mio: int) -> void:
 			g.add_child(_gettone(y))
 	for i: Array in R.ing:
 		v.add_child(_materiale(String(i[0]), int(i[1])))
-	var r := Stile.riga(8)
-	v.add_child(r)
+	# quanto costa e i pulsanti stanno nel piede: si vedono sempre, anche quando il resto scorre
+	var r := piede
 	var t := Pezzi.Tael.new(0, 18)
 	t.metti(int(R.get("tael", 0)), int(gioco.io.get("tael", 0)) >= int(R.get("tael", 0)))
 	r.add_child(t)
-	r.add_child(Stile.molla())
 	var chi: Dictionary = Dati.gioco.NPC_ROLES[String(Dati.gioco.MESTIERI.mestieri[_quale].maestro)]
 	_lontano = Stile.una_riga("Si lavora accanto a %s" % chi.name, 16, Stile.TESTO_3)
 	_lontano.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -82,6 +82,8 @@ const a = eroe('Shiro'), b = eroe('Yumi', 3);
 {
   const e = png('erbe'); mondo.onNpc(a, e.id);
   verifica('il maestro offre d\'insegnare, oltre a quello che già fa', a.msg.some((m) => m.t === 'mest' && m.npc === e.id) && a.msg.some((m) => m.t === 'shop'));
+  a.msg.length = 0; a.x = png('scrivano').x; a.z = png('scrivano').z + 2; mondo.onNpc(a, png('scrivano').id); const im = a.msg.findIndex((m) => m.t === 'mest'), ig = a.msg.findIndex((m) => m.t === 'mis_png');
+  verifica('… e la Scrivana lo offre dopo i suoi incarichi, non sotto', ig >= 0 && im > ig, a.msg.map((m) => m.t).join(' ')); da(a, 'erbe');
   b.di({ a: 'impara', k: 'erborista' }); verifica('sotto il livello 5 no', b.errore().includes('livello 5') && !mondo.rangoDi(b, 'erborista')); b.lvl = b.ch.lvl = 12;
   a.di({ a: 'impara', k: 'battiferro' }); verifica('ognuno insegna il suo', a.errore().includes('Fabbro Gao'));
   const t = a.ch.tael; a.di({ a: 'impara', k: 'erborista' });

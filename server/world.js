@@ -3226,11 +3226,11 @@ export class World {
     const n = this.nearNpc(p, id);
     if (!n) return;
     if (this.luoghiPng(p, n)) return;   // fuochi, altare, bracieri, veterano (server/luoghi.js)
-    this.mestieriPng(p, n);             // i quattro maestri dei mestieri (server/mestieri.js): il client offre d'imparare accanto a quello che già fanno
     // missioni da dare o da consegnare (server/missioni.js): il loro dialogo si apre accanto alla finestra del PNG;
     // per maestro e guardie prende il posto delle solite frasi
     const mis = this.missioniPng(p, n);
-    if (n.role === 'scrivano') { if (!mis) this.missioniPng(p, n, true); return; }
+    if (n.role === 'scrivano') { if (!mis) this.missioniPng(p, n, true); this.mestieriPng(p, n); return; }          // il mestiere dopo gli incarichi: si offre in fondo al loro dialogo
+    this.mestieriPng(p, n);             // i maestri dei mestieri (server/mestieri.js): il client offre d'imparare accanto a quello che già fanno
     if (mis && (n.role === 'maestro' || n.role === 'guardia')) return;
     if (n.role === 'armi' || n.role === 'erbe') return this.send(p, { t: 'shop', npc: n.id, role: n.role, items: SHOPS[n.role] });
     if (n.role === 'magazziniere') return this.apriDeposito(p, n);
