@@ -407,6 +407,39 @@ func _stato(s: String) -> void:
 			Rete.muto = 12.0
 
 
+## I mestieri: impararli (`mestieri_impara`), lavorare (`mestieri`: un Erborista; `mestieri_gemme`: un Intagliatore che sceglie la gemma; `mestieri_arma`: un'arma su misura appena fatta).
+func _mestieri_finti(f: String) -> void:
+	var c := g.raccolta
+	c.set_process(false)
+	c.finestra.set_process(false)
+	for q in [["erba_brace", 34], ["orchidea_nebbia", 9], ["radice_luna", 14], ["cristallo_vuoto", 23], ["ametista_velata", 8], ["quarzo_fonte", 12], ["ferro_stella", 27], ["frammento_obelisco", 5], ["argento_rugiada", 7]]:
+		var libera: int = (g.inv.inv as Array).find(null)
+		g.inv.inv[libera] = {"id": q[0], "n": q[1]}
+	var e := Entita.new()          # un maestro finto lì accanto: senza, i pulsanti sono spenti
+	e.tipo = "n"
+	e.info = {"role": {"mestieri_gemme": "scrivano", "mestieri_arma": "fabbro"}.get(f, "erbe")}
+	e.x = g.me.x
+	e.z = g.me.z
+	g.ents[99999] = e
+	match f:
+		"mestieri_impara":
+			c._su_stato({"io": {"battiferro": 12}, "nodi": {}, "g": 1})
+			c.finestra.di("erborista")
+		"mestieri":
+			c._su_stato({"io": {"erborista": 131, "battiferro": 12}, "nodi": {}, "g": 1})
+			c.finestra.di("erborista")
+			c.finestra.scegli("decotto_tigre")
+		"mestieri_gemme":
+			c._su_stato({"io": {"intagliatore": 260, "conciatore": 40}, "nodi": {}, "g": 1})
+			c.finestra.di("intagliatore")
+			c.finestra.scegli("gemma_perfetta", "giada")
+		"mestieri_arma":
+			c._su_stato({"io": {"battiferro": 402}, "nodi": {}, "g": 1})
+			c.finestra.di("battiferro")
+			c.finestra.scegli("arma_stella", "sword")
+			c.finestra.fatto({"id": "arma_stella", "q": 1, "c": "Spada delle Dune Cantanti", "s": {"id": "spada_45", "r": 4, "n": 1, "mk": "Kaede"}})
+
+
 ## Il mercato: i banchi (`mercato`), i forestieri (`mercato_forestieri`, `mercato_sacchetto`: Tre Monete che ne ha appena aperto uno), le proprie cose (`mercato_tue`).
 func _mercato_finto(f: String) -> void:
 	var c := g.mercato
@@ -521,6 +554,7 @@ func _apri(f: String) -> void:
 			fin.apri_chiudi("abilita")
 			fin.abilita.vai_a(2)
 		"passi": _primi_passi()
+		"mestieri", "mestieri_impara", "mestieri_gemme", "mestieri_arma": _mestieri_finti(f)
 		"mercato", "mercato_forestieri", "mercato_tue", "mercato_sacchetto": _mercato_finto(f)
 		"casata_nuova", "casata", "casata_gradi", "casata_forziere", "casata_stemma": _casata_finta(f)
 		"segreto": _aperta(PaginaSegreti.scheda(Segreti.tutti()[g.io.sg[0]], g, true), 860)

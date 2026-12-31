@@ -32,6 +32,7 @@ import { installaSegreti } from './segreti.js';
 import { installaCofani } from './cofani.js';
 import { installaCasata } from './casata.js';
 import { installaMercato } from './mercato.js';
+import { installaMestieri } from './mestieri.js';
 import { livPremioProva } from '../shared/cofani.js';
 import { installaProvaTutto } from './provatutto.js';
 
@@ -447,6 +448,7 @@ export class World {
     this.riprendiRicariche(p);
     this.rientra(p);         // disconnesso da poco: torna nel gruppo e nella Prova
     this.socialeEntra(p);    // pegno di scambi interrotti, amici (server/sociale.js)
+    this.mestieriEntra(p);   // mestieri, e decotti e talismani non ancora finiti (server/mestieri.js)
     this.mercatoEntra(p);    // tael e cose che aspettano al mercato (server/mercato.js)
     this.casataEntra(p);     // la propria casata, e gli stendardi di quelle dei tre regni (server/casata.js)
     this.cieloEntra(p);      // che ora è e che tempo fa (server/cielo.js)
@@ -668,7 +670,7 @@ export class World {
     const b = this.buffTotals(p);
     const prim = c.primary === 'dex' ? s.dex : s.str;
     const sec = c.primary === 'dex' ? s.str : s.dex;
-    p.maxHp = Math.round((c.hp[0] + L * c.hp[1] + s.vit * c.hp[2] + (g.hp || 0)) * (1 + (pas.hpPct || 0) / 100));
+    p.maxHp = Math.round((c.hp[0] + L * c.hp[1] + s.vit * c.hp[2] + (g.hp || 0)) * (1 + ((pas.hpPct || 0) + (b.hpPct || 0)) / 100));
     p.rmax = p.rtype === 'mana' ? Math.round(c.mp[0] + L * c.mp[1] + s.int * c.mp[2]) : RESOURCES[p.rtype].fixedMax;
     p.atk = Math.round((watk + prim * 2 + sec * 0.5 + L * 2) * (1 + ((b.atkPct || 0) + (g.atkPct || 0)) / 100));
     p.matk = Math.round((wmatk + s.int * 2.5 + L * 2) * (1 + ((b.matkPct || 0) + (g.matkPct || 0)) / 100));
@@ -679,7 +681,7 @@ export class World {
     p.haste = (b.hastePct || 0) + (g.haste || 0) + (p.slancio || 0) * SLANCIO.hastePct;
     ({ ms: p.aspd, peso: p.pesoColpo } = ritmo(arma.aspd, arma.min, arma.passo, 1 + p.haste / 100 + s.dex * 0.004));   // attacco normale: ogni quanto, e quanto pesa
     const spdSerie = Math.min(SERIE.velMax, (p.serie || 0) * SERIE.velPct);   // la serie di uccisioni fa correre
-    p.speed = 8 * (1 + (spdPct + (g.moveSpd || 0) + (b.spdPct || 0) + spdSerie + (this.inCorsa(p) ? CORSA[p.cls].velPct : 0)) / 100) * (p.mounted && p.ch.horse ? HORSE.speed(p.ch.horse.lvl) : 1);
+    p.speed = 8 * (1 + (spdPct + (g.moveSpd || 0) + (b.spdPct || 0) + spdSerie + (this.inCorsa(p) ? CORSA[p.cls].velPct : 0)) / 100) * (p.mounted && p.ch.horse ? HORSE.speed(p.ch.horse.lvl) * (1 + ((p.ch.mest && p.ch.mest.sella) || 0) / 100) : 1);
     p.monDmg = g.monDmg || 0; p.bossDmg = g.bossDmg || 0; p.aoeDmg = g.aoeDmg || 0;
     p.lifesteal = (g.lifesteal || 0) + (b.lifesteal || 0); p.dmgRed = Math.min(50, g.dmgRed || 0);
     p.expPct = (g.expPct || 0) + (b.expPct || 0); p.taelPct = (g.taelPct || 0) + (b.taelPct || 0); p.dropPct = (g.dropPct || 0) + (b.dropPct || 0);   // b: effetti dei luoghi (fuoco, santuario)
@@ -714,7 +716,7 @@ export class World {
         return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', asp: e.ch.asp || null, via: e.ch.via || null, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
           w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0,
           b: eq.body ? eq.body.id : null, bu: eq.body ? eq.body.up : 0, br: eq.body ? eq.body.r || 0 : 0, h: eq.head ? eq.head.id : null, hu: eq.head ? eq.head.up || 0 : 0, hr: eq.head ? eq.head.r || 0 : 0, f: eq.feet ? eq.feet.id : null,
-          gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, cas: this.vessilloDi(e.ch), mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
+          gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, cas: this.vessilloDi(e.ch), tn: this.tintaDi(e.ch), gu: this.gualdrappaDi(e.ch), mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
       }
       case 'mob': {
         const o = { ...base, k: 'm', ty: e.type, n: e.name, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp };
@@ -833,6 +835,7 @@ export class World {
     this.tickAltoLivello(t);
     this.tickCasata(t);
     this.tickMercato(t);
+    this.tickMestieri(t);
     this.tickCielo(t);
     this.tickLuoghi(t);
     this.tickSociale(t);
@@ -1251,7 +1254,8 @@ export class World {
       tgt.resDirty = true;
       this.touch(tgt);
       if (src.kind === 'player') src.lastCombat = NOW();
-      if (tgt.hp <= 0 && !this.unicoSalva(tgt)) this.playerDie(tgt, src);
+      this.cartaBrucia(tgt);
+      if (tgt.hp <= 0 && !this.unicoSalva(tgt) && !this.secondoRespiro(tgt)) this.playerDie(tgt, src);
     }
   }
 
@@ -1380,6 +1384,7 @@ export class World {
       for (const q of members) { q.ch.tael += each; q.selfDirty = true; this.send(q, { t: 'gain', tael: each }); }
     }
     if (top && !d.dummy) this.casataFatto(groupOf(top), d.stone ? ONORI.obelisco : 0, d.stone ? { obelischi: 1 } : { caccia: 1 });          // server/casata.js
+    if (top) this.cuoioMorte(m, groupOf(top));           // il cuoio, per i Conciatori (server/mestieri.js)
     this.missioniMorte(m, killer);   // server/missioni.js
     this.luoghiMorte(m, killer);     // il custode di un rito (server/luoghi.js)
     if (d.mondo) this.bossMondoMorto(m, top);   // boss del mondo: premi personali a chi ha partecipato (server/altolivello.js)
@@ -1468,6 +1473,7 @@ export class World {
     this.fx(p, { k: 'die', d: p.id });
     if (p.inst) { const inst = this.instances.get(p.inst); if (inst && !inst.done) inst.deaths++; if (inst && inst.inc) this.incursioneCaduto(p, inst); }
     this.luoghiCaduto(p);   // i favori dei luoghi si perdono cadendo
+    p.racc = null;
     const falo = this.faloPerRinascere(p);
     this.send(p, { t: 'dead', by: killer.name || 'sconosciuto', lost, falo: falo ? falo.name : null });
   }
@@ -1543,7 +1549,7 @@ export class World {
       case 'mis': return this.onMissione(p, msg);
       case 'buy': return this.onBuy(p, msg.npc, msg.it, msg.n | 0);
       case 'sell': return this.onSell(p, msg.npc, msg.i | 0);
-      case 'up': return this.onUpgrade(p, msg.npc, msg.i | 0, !!msg.seal);
+      case 'up': return this.onUpgrade(p, msg.npc, msg.i | 0, !!msg.seal, !!msg.lam);
       case 'salvage': return this.onSalvage(p, msg.npc, msg.i | 0);
       case 'travaso': return this.onTravaso(p, msg.npc, msg.i | 0, msg.da | 0);      // l'anima di un'arma in un'altra (server/anime.js)
       case 'apply': return this.onApply(p, msg.i | 0, msg.tgt);
@@ -1558,6 +1564,7 @@ export class World {
       case 'viaggio': return this.onViaggio(p, msg);
       case 'casata': return this.onCasata(p, msg);      // server/casata.js
       case 'merc': return this.onMercato(p, msg);       // server/mercato.js
+      case 'mest': return this.onMestiere(p, msg);      // server/mestieri.js
       case 'alto': return this.onAltoLivello(p, msg);   // titoli, negozio dell'onore, imprese (server/altolivello.js)
       case 'pinv': return this.onPartyInvite(p, msg.id ? this.ents.get(msg.id) : this.playerByName(msg.n));
       case 'preply': return this.onPartyReply(p, !!msg.ok);
@@ -2928,6 +2935,7 @@ export class World {
       case 'punti': p.pts = PTS_MAX; p.lastCombat = NOW(); p.selfDirty = true; return;                 // per le prove: punti combo/sfere/cariche al massimo
       case 'pieno': return this.riempi(p);                                       // per le prove: il colpo finale pronto al massimo, come lo vuole la Via (server/mano.js)
       case 'anima': return this.comandoAnima(p, a.join(' '));                     // per le prove: /anima [id o nome | nessuna | borsa]
+      case 'mestiere': return this.comandoMestiere(p, a);                        // /mestiere impara k | punti k n | roba n | nodo tipo fascia
       case 'mercato': return this.comandoMercato(p, a);                           // /mercato prova | giorno | venduto | svuota
       case 'cofani': return this.comandoCofani(p, a);                             // i tre cofani di Yun e l'albo: /cofani pronti 6 8
       case 'segreto': return this.comandoSegreto(p, a.join(' '));                 // per le prove: /segreto [id o nome | nessuno | tutti duelli]
@@ -3139,6 +3147,7 @@ export class World {
       this.fx(p, { k: 'tp', s: p.id });
       return this.teleport(p, sp.x, sp.z);
     }
+    if (this.usaDono(p, i)) return;          // cose fatte a mano (server/mestieri.js)
     if (it.type === 'book') return this.sys(p, "I tomi si usano dalla finestra Abilità ({abilita}): premi + su un'abilità di livello 10 o superiore.");
     if (it.type === 'seal') return this.sys(p, 'Il sigillo si usa dal Fabbro, durante un potenziamento.');
     if (it.type === 'material') return this.sys(p, 'Questo oggetto si vende ai mercanti o serve al fabbro.');
@@ -3217,6 +3226,7 @@ export class World {
     const n = this.nearNpc(p, id);
     if (!n) return;
     if (this.luoghiPng(p, n)) return;   // fuochi, altare, bracieri, veterano (server/luoghi.js)
+    this.mestieriPng(p, n);             // i quattro maestri dei mestieri (server/mestieri.js): il client offre d'imparare accanto a quello che già fanno
     // missioni da dare o da consegnare (server/missioni.js): il loro dialogo si apre accanto alla finestra del PNG;
     // per maestro e guardie prende il posto delle solite frasi
     const mis = this.missioniPng(p, n);
@@ -3226,6 +3236,7 @@ export class World {
     if (n.role === 'magazziniere') return this.apriDeposito(p, n);
     if (n.role === 'registro') return this.mandaCasata(p, n);          // la Vecchia Ume (server/casata.js)
     if (n.role === 'vessillo') return;                                  // uno stendardo piantato non parla
+    if (n.role === 'calderone') return this.beviCalderone(p, n);          // server/mestieri.js
     if (n.role === 'banco' || n.role === 'banditore' || n.role === 'forestiero') return this.mandaMercato(p, n);          // server/mercato.js
     if (n.role === 'fabbro') return this.send(p, { t: 'smith', npc: n.id });
     if (n.role === 'stalliere') return this.send(p, { t: 'stable', npc: n.id });
@@ -3273,7 +3284,7 @@ export class World {
     this.sys(p, `Venduto: ${nomeDi(s)}${s.n > 1 ? ' x' + s.n : ''} per ${val} tael.`);
   }
 
-  onUpgrade(p, npcId, i, useSeal) {
+  onUpgrade(p, npcId, i, useSeal, useLam = false) {
     if (!this.nearNpc(p, npcId, ['fabbro'])) return;
     const s = normalizeEquip(p.ch.inv[i]);
     if (!s) return;
@@ -3287,7 +3298,7 @@ export class World {
     if (useSeal && this.countItem(p, 'sigillo_fabbro') < 1) useSeal = false;
     p.ch.tael -= cost;
     if (mat) this.takeItem(p, mat[0], mat[1]);
-    const bonus = Math.min(UPGRADE.failBonusMax, (s.fs || 0) * UPGRADE.failBonus);
+    const bonus = Math.min(UPGRADE.failBonusMax, (s.fs || 0) * UPGRADE.failBonus) + this.laminaTempra(p, useLam);          // la lamina dei Battiferro (server/mestieri.js)
     const ok = Math.random() * 100 < UPGRADE.chance[lv] + bonus;
     let destroyed = false, sealUsed = false, down = false;
     if (ok) { s.up++; s.fs = 0; }
@@ -3411,4 +3422,5 @@ installaSegreti(World);
 installaCofani(World);
 installaCasata(World);
 installaMercato(World);
+installaMestieri(World);
 installaProvaTutto(World, makeEquip);

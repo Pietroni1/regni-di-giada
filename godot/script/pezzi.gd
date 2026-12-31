@@ -335,6 +335,7 @@ class Barra:
 class Effetto:
 	extends Control
 	var icona := ""
+	var oggetto := ""                     # invece dell'icona di una tecnica, il ritratto di un oggetto (decotti, fodere, talismani)
 	var glifo := "?"
 	var nome := ""
 	var desc := ""
@@ -367,6 +368,8 @@ class Effetto:
 		draw_rect(r.grow(-1.0), Color(0.02, 0.025, 0.07, 0.95))
 		if icona != "":
 			Icone.disegna(self, icona, r.grow(-2.0))
+		elif oggetto != "":
+			IconeOggetti.disegna(self, oggetto, r.grow(-2.0))
 		else:
 			Pezzi.scrivi(self, Vector2(l * 0.5, l * 0.66), glifo, int(l * 0.55), colore, 0)
 		Pezzi.cornice_icona(self, r, colore, 4.0)
@@ -377,7 +380,7 @@ class Effetto:
 		return nome
 
 	func _make_custom_tooltip(_t: String) -> Object:
-		return Pezzi.descrizione(nome, colore.lerp(Color.WHITE, 0.35), [desc] if desc != "" else [], Icone.Vista.new(icona, 46.0) if icona != "" else null)
+		return Pezzi.descrizione(nome, colore.lerp(Color.WHITE, 0.35), [desc] if desc != "" else [], Icone.Vista.new(icona, 46.0) if icona != "" else (IconeOggetti.Vista.new(oggetto, 46.0) if oggetto != "" else null))
 
 
 ## La cornice di un'icona quadrata: smussa gli angoli (coprendoli) e passa un filo del colore dato.

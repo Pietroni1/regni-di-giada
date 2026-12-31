@@ -1,10 +1,11 @@
 class_name MenuRapido
 extends Control
-## In basso a destra: le finestre del gioco in nove icone, ognuna col suo tasto nella descrizione. Un punto d'oro col numero
+## In basso a destra: le finestre del gioco in dieci icone, ognuna col suo tasto nella descrizione. Un punto d'oro col numero
 ## dice che lì c'è qualcosa da fare: punti da assegnare, missioni da consegnare.
 
 const LATO := 42.0
 const PASSO := 45.0
+const PER_RIGA := 5
 
 var gioco                                     # Gioco
 var voci: Array = []
@@ -13,11 +14,19 @@ var voci: Array = []
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var donna: bool = gioco != null and gioco.me != null and String(gioco.me.info.get("sx", "m")) == "f"
-	var tutte := [["casata", "regno", "Casata", "Il nome in tanti: chi c'è, gli impegni della settimana, lo stendardo che chiama."], ["personaggio", "donna" if donna else "uomo", "Personaggio", "Statistiche ed equipaggiamento."], ["inventario", "borsa", "Borsa", "Gli oggetti che porti con te."],
-			["abilita", "colpo", "Abilità", "Le tecniche: si imparano, si migliorano, si trascinano sulla barra."], ["diario", "diario", "Diario", "Missioni e incarichi."],
-			["mappa", "mappa", "Mappa", "I Regni e i Sentieri Lontani."], ["amici", "amici", "Amici", "Chi è in linea, sussurri e inviti."],
-			["imprese", "coppa", "Imprese", "Imprese, titoli e boss del mondo."], ["menu", "ingranaggio", "Menu", "Impostazioni, tasti, cambio personaggio, uscita."]]
-	size = Vector2(PASSO * tutte.size() - (PASSO - LATO), LATO)
+	# due file: sotto quelle che si aprono di continuo, sopra il resto del mondo (in fila tutte e dieci toccavano la barra delle tecniche)
+	var tutte := [
+			["mappa", "mappa", "Mappa", "I Regni e i Sentieri Lontani."],
+			["amici", "amici", "Amici", "Chi è in linea, sussurri e inviti."],
+			["casata", "regno", "Casata", "Il nome in tanti: chi c'è, gli impegni della settimana, lo stendardo che chiama."],
+			["mestieri", "incudine", "Mestieri", "Erborista, Battiferro, Intagliatore, Conciatore: due a testa. Raccogli, e fai con le tue mani."],
+			["imprese", "coppa", "Imprese", "Imprese, titoli e boss del mondo."],
+			["personaggio", "donna" if donna else "uomo", "Personaggio", "Statistiche ed equipaggiamento."],
+			["inventario", "borsa", "Borsa", "Gli oggetti che porti con te."],
+			["abilita", "colpo", "Abilità", "Le tecniche: si imparano, si migliorano, si trascinano sulla barra."],
+			["diario", "diario", "Diario", "Missioni e incarichi."],
+			["menu", "ingranaggio", "Menu", "Impostazioni, tasti, cambio personaggio, uscita."]]
+	size = Vector2(PASSO * PER_RIGA - (PASSO - LATO), PASSO * ceili(float(tutte.size()) / PER_RIGA) - (PASSO - LATO))
 	for i in range(tutte.size()):
 		var t: Array = tutte[i]
 		var v := Voce.new()
@@ -26,7 +35,7 @@ func _ready() -> void:
 		v.nome = t[2]
 		v.desc = t[3]
 		v.gioco = gioco
-		v.position = Vector2(i * PASSO, 0)
+		v.position = Vector2(i % PER_RIGA, i / PER_RIGA) * PASSO
 		add_child(v)
 		voci.append(v)
 

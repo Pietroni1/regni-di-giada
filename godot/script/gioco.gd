@@ -64,6 +64,7 @@ var cielo: Cielo                    # ora del giorno e tempo che fa (li manda il
 var tenebra: Tenebra                # l'aria del mondo: cielo, luce, nebbia e passata finale secondo ora, zona e tempo
 var prova: Dictionary = {}         # ultimo stato della Prova del Sigillo (messaggio `dg`)
 var gruppo: Dictionary = {}        # ultimo messaggio `party`
+var raccolta: Raccolta             # i mestieri: i nodi nel mondo, la lucciola, lo stato (raccolta.gd)
 var mercato: Mercato               # la finestra del Mercato delle Lanterne (mercato.gd)
 var casata: Casata                 # la propria casata, e gli stendardi dei tre villaggi (casata.gd)
 var cofani: Dictionary = {}        # ultimo messaggio `cofani`: i sigilli della settimana, e quelli dei cofani da aprire
@@ -267,6 +268,10 @@ func _fai_pannelli() -> void:
 	casata.aggancia()
 	mercato = Mercato.new()        # mercato.gd
 	hud.finestre.aggiungi(mercato)
+	raccolta = Raccolta.new()      # raccolta.gd
+	raccolta.gioco = self
+	add_child(raccolta)
+	raccolta.aggancia()
 	contatore = Contatore.new()
 	contatore.gioco = self
 	hud.radice.add_child(contatore)
@@ -874,6 +879,8 @@ func _tutti(ids: Array) -> Array:
 func _su_fx(m: Dictionary) -> void:
 	var s := _ent(m.get("s"))
 	var d := _ent(m.get("d"))
+	if raccolta != null and raccolta.effetto(m, s):          # mestieri: chi raccoglie, chi beve, i talismani (raccolta.gd)
+		return
 	match String(m.get("k", "")):
 		"hit":
 			if d != null:
@@ -1892,6 +1899,7 @@ func _azione(az: String) -> void:
 		"contatore": contatore.apri_chiudi()
 		"amici": sociale.apri_chiudi("amici")
 		"casata": casata.apri_chiudi()
+		"mestieri": raccolta.finestra.inverti()
 		"cavalcatura": Rete.manda({"t": "mount"})
 		"interagisci": _raccogli()
 
@@ -1910,6 +1918,8 @@ func _clic(p: Vector2) -> void:
 		if d < md:
 			md = d
 			meglio = e
+	if raccolta != null and md > 26.0 and raccolta.clic(p, cam):          # una pianta o una vena, se il clic non è proprio su qualcuno
+		return
 	if meglio != null:
 		bersaglio = meglio
 		if ostile(meglio):
@@ -1947,6 +1957,8 @@ func _raccogli() -> void:
 		elif d < md:
 			md = d
 			vicino = e
+	if presi == 0 and raccolta != null and (vicino == null or md > 5.0) and raccolta.prendi():          # un nodo dei mestieri a portata, o lì vicino
+		return
 	if presi == 0 and vicino != null:
 		intento = {"tipo": "raccogli", "id": vicino.id}
 
@@ -1966,6 +1978,12 @@ func _segui_intento(t: float) -> Vector2:
 		if dir == Vector2.ZERO:
 			intento = {}
 		return dir
+	if intento.tipo == "nodo":          # verso una pianta o una vena (raccolta.gd)
+		var dirn := _verso(float(intento.x), float(intento.z), 2.2)
+		if dirn == Vector2.ZERO:
+			raccolta.chiedi(int(intento.i))
+			intento = {}
+		return dirn
 	var e: Entita = ents.get(int(intento.id))
 	if e != null and intento.tipo in ["parla", "raccogli"]:
 		var dir2 := _verso(e.x, e.z, 3.0)

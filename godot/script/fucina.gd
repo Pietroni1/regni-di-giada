@@ -8,6 +8,8 @@ var gioco
 var fin                                       # Finestre
 var png := 0
 var sigillo := false                          # usare un Sigillo del Fabbro
+var lamina := false                           # usare una Lamina di Tempra (server/mestieri.js)
+var _lama: Button
 var _casella: Casella
 var _nome: Label
 var _salto: Label
@@ -74,6 +76,12 @@ func costruisci() -> void:
 		aggiorna())
 	_usa.toggle_mode = true
 	_pieno.add_child(_usa)
+	_lama = Stile.pulsante("", "Voce", func() -> void:
+		lamina = _lama.button_pressed
+		_firma = ""
+		aggiorna())
+	_lama.toggle_mode = true
+	_pieno.add_child(_lama)
 	_rischio = Stile.testo("", 16, Stile.TESTO_2, true)
 	_pieno.add_child(_rischio)
 	_batti = Stile.pulsante("Potenzia", "Grande", func() -> void: batti(sigillo), "ui_conferma")
@@ -85,7 +93,7 @@ func costruisci() -> void:
 	_esito.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_esito.visible = false
 	corpo.add_child(_esito)
-	piede.add_child(Stile.una_riga("Smontare rende ferro e le gemme incastonate", 16, Stile.TESTO_3))
+	piede.add_child(Stile.pulsante("Impara il mestiere", "Piccolo", func() -> void: gioco.raccolta.finestra.di("battiferro")))
 	piede.add_child(Stile.molla())
 	_smonta = Pezzi.sicuro("Smonta", "Piccolo", "Smonta davvero", func() -> void:
 		if fin.scelta >= 0:
@@ -179,7 +187,7 @@ func batti(con_sigillo: bool) -> void:
 	if fin.scelta < 0:
 		gioco.hud.avvisa("Scegli prima un pezzo nella borsa", true)
 		return
-	Rete.manda({"t": "up", "npc": png, "i": fin.scelta, "seal": con_sigillo})
+	Rete.manda({"t": "up", "npc": png, "i": fin.scelta, "seal": con_sigillo, "lam": lamina and _quanti("lamina_tempra") > 0})
 
 
 ## Qualcosa è stato lasciato cadere sull'incudine, o accanto.
@@ -266,7 +274,7 @@ func aggiorna() -> void:
 	var s = fin.oggetto(fin.scelta)
 	if not Oggetti.da_indossare(s):
 		s = null
-	var firma := JSON.stringify([s, _altra_i, fin.oggetto(_altra_i) if _altra_i >= 0 else null, gioco.io.get("tael"), sigillo, _quanti("sigillo_fabbro"), _quanti("minerale_ferro"), _quanti("frammento_obelisco"), _quanti("essenza_celeste")])
+	var firma := JSON.stringify([s, _altra_i, fin.oggetto(_altra_i) if _altra_i >= 0 else null, gioco.io.get("tael"), sigillo, lamina, _quanti("lamina_tempra"), _quanti("sigillo_fabbro"), _quanti("minerale_ferro"), _quanti("frammento_obelisco"), _quanti("essenza_celeste")])
 	if firma == _firma:
 		return
 	_firma = firma
@@ -301,7 +309,8 @@ func aggiorna() -> void:
 	_valori.text = "\n".join(PackedStringArray(righe))
 	# quante probabilità: i fallimenti di fila aiutano
 	var aiuto := mini(int(U.failBonusMax), int(s.get("fs", 0)) * int(U.failBonus))
-	var quota := mini(100, int(U.chance[su]) + aiuto)
+	var con_lama := int(Dati.gioco.MESTIERI.lamina) if lamina and _quanti("lamina_tempra") > 0 else 0
+	var quota := mini(100, int(U.chance[su]) + aiuto + con_lama)
 	_quota.colore = Color(0.82, 0.20, 0.17).lerp(Color(0.90, 0.62, 0.20), clampf(quota / 50.0, 0.0, 1.0)) if quota < 50 else Color(0.90, 0.62, 0.20).lerp(Color(0.24, 0.66, 0.42), (quota - 50) / 50.0)
 	_quota.metti(quota / 100.0, "Riesce %d volte su 100%s" % [quota, "  (+%d per i tentativi falliti)" % aiuto if aiuto > 0 else ""], true)
 	# che cosa serve
@@ -327,6 +336,13 @@ func aggiorna() -> void:
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		m.add_child(l)
 		_costi.add_child(m)
+	# la lamina di un Battiferro
+	var lamine := _quanti("lamina_tempra")
+	if lamine < 1:
+		lamina = false
+	_lama.visible = lamine > 0
+	_lama.set_pressed_no_signal(lamina)
+	_lama.text = "Metti una Lamina di Tempra: +%d%%  (ne hai %d)" % [int(Dati.gioco.MESTIERI.lamina), lamine]
 	# che cosa si rischia
 	var sigilli := _quanti("sigillo_fabbro")
 	var a_rischio := su >= int(U.safeBelow)

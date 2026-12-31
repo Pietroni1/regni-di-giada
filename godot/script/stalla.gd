@@ -51,6 +51,7 @@ func costruisci() -> void:
 	_prezzo = Pezzi.Tael.new(0, 20, true)
 	piede.add_child(_prezzo)
 	piede.add_child(Stile.molla())
+	piede.add_child(Stile.pulsante("Impara il mestiere", "Piccolo", func() -> void: gioco.raccolta.finestra.di("conciatore")))
 	_compra = Stile.pulsante("Compra il puledro", "Grande", func() -> void: Rete.manda({"t": "stable", "npc": png, "a": "buy"}))
 	_addestra = Stile.pulsante("Addestra", "", func() -> void: Rete.manda({"t": "stable", "npc": png, "a": "train"}), "ui_conferma")
 	piede.add_child(_compra)

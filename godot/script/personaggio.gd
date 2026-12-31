@@ -1523,6 +1523,19 @@ func inciampa(botta := false) -> void:
 	scuoti(4.0 if _att_i % 2 == 0 else -4.0, 7.0)
 
 
+## Si raccoglie: un ginocchio a terra e la mano libera che cerca (tools/gesti/raccolta.py). Vene e cristalli invece si spaccano con l'arma: `attacca`.
+func cogli() -> void:
+	if morto or player == null or in_sella:
+		return
+	var g := "cogli_" + String(NOMI_ARMI.get(_tipo_arma, "pugni"))
+	if _albero != null and player.has_animation(g):
+		fai(g)
+
+
+func con_arco() -> bool:
+	return _tipo_arma == "bow"
+
+
 ## Uno strattone alle stoffe sciolte (un colpo dato, un lancio, un colpo preso): x di lato, y avanti (negativo = la stoffa
 ## va indietro). La molla di _soffia lo smorza in mezzo secondo.
 func scuoti(x: float, y: float) -> void:

@@ -117,6 +117,8 @@ func _draw() -> void:
 	var tutti: Array = []
 	var spalle := cam.global_basis.z
 	var occhio := cam.global_position
+	if gioco.raccolta != null:
+		gioco.raccolta.disegna(self, cam)          # piante, vene e cristalli lì vicino
 	for e: Entita in gioco.ents.values():
 		var d := e.position.distance_to(qui)
 		if e == gioco.bersaglio:

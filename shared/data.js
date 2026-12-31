@@ -17,6 +17,8 @@ export { SEGRETI, GRADINI, PER_SEGRETO, segretiPer, segretoVale, fondi } from '.
 import { NPC_SOCIALE } from './sociale.js';
 import { NPC_CASATA } from './casata.js';
 import { NPC_MERCATO } from './mercato.js';
+import { ITEMS_MESTIERI, BUFFS_MESTIERI, NPC_MESTIERI } from './mestieri.js';
+export * from './mestieri.js';
 export { MERCATO, SACCHETTO, FORESTIERI, forestieriDi } from './mercato.js';
 export { CASATA, RUOLI_CASATA, FIGURE_STEMMA, SCUDI_STEMMA, TINTE_STEMMA, stemmaValido, GRADI_CASATA, gradoCasata, VESSILLO_SELLA, META_GABELLA, FRANGIA_ORO, ONORI, insieme, IMPEGNI, impegniDi, PREMI_IMPEGNI } from './casata.js';
 import { NPC_LUOGHI, MOBS_LUOGHI, BUFFS_LUOGHI } from './luoghi.js';
@@ -706,17 +708,17 @@ Object.assign(NPC_ROLES, NPC_MISSIONI);
 Object.assign(MOBS, MOBS_ALTO);
 Object.assign(MOBS, MOBS_PROVE);   // guardiani e custodi dei tesori delle Prove (shared/prove.js)
 Object.assign(MOBS, MOBS_INCURSIONI);   // i tre Esattori e quello che mettono in campo (shared/incursioni.js)
-Object.assign(ITEMS, OGGETTI_ALTO, OGGETTI_INCURSIONE, OGGETTI_UNICI);      // OGGETTI_UNICI: i pezzi degli Esattori, coi loro poteri (shared/unici.js)
+Object.assign(ITEMS, OGGETTI_ALTO, OGGETTI_INCURSIONE, OGGETTI_UNICI, ITEMS_MESTIERI);      // OGGETTI_UNICI: i pezzi degli Esattori, coi loro poteri (shared/unici.js)
 Object.assign(BUFFS, BUFFS_UNICI, BUFFS_LAMPI, BUFFS_SEGRETI);          // BUFFS_LAMPI: i lampi delle Vie (shared/mano.js) · BUFFS_SEGRETI: quello che i Segreti mettono addosso (shared/segreti.js)
 // Prove del Sigillo disponibili dal Custode (la Cripta e la Forgia): id → definizione con stanze, muri, branchi e boss.
 export const PROVE = { cripta: DUNGEON, forgia: FORGIA, giardino: GIARDINO };
 
-Object.assign(NPC_ROLES, NPC_SOCIALE, NPC_CASATA, NPC_MERCATO);          // la Vecchia Ume, che tiene i registri delle casate (shared/casata.js)
+Object.assign(NPC_ROLES, NPC_SOCIALE, NPC_CASATA, NPC_MERCATO, NPC_MESTIERI);          // la Vecchia Ume, che tiene i registri delle casate (shared/casata.js)
 
 // Luoghi del mondo aperto con qualcosa da fare (shared/luoghi.js): fuochi, altare, bracieri, il custode del Tempio.
 Object.assign(NPC_ROLES, NPC_LUOGHI);
 Object.assign(MOBS, MOBS_LUOGHI);
-Object.assign(BUFFS, BUFFS_LUOGHI);
+Object.assign(BUFFS, BUFFS_LUOGHI, BUFFS_MESTIERI);
 export { RIPOSO, FRASI_VETERANO } from './luoghi.js';
 
 // Il cielo: ora del giorno e tempo per zona (shared/cielo.js).

@@ -159,6 +159,14 @@ func _disegna() -> void:
 		tondo.fill = GradientTexture2D.FILL_RADIAL
 		tondo.fill_from = Vector2(0.5, 0.5)
 		tondo.fill_to = Vector2(1.0, 0.5)
+	if gioco.raccolta != null:          # quello che si sa raccogliere: rombi piccoli, sotto a chi c'è
+		for s: Array in gioco.raccolta.segnati():
+			var pn: Vector2 = c + ((s[0] as Vector2) - Vector2(io.x, io.z)) * scala
+			if pn.distance_to(c) > r - 5.0:
+				continue
+			var m := 4.6 if s[2] else 3.4
+			draw_colored_polygon(PackedVector2Array([pn + Vector2(0, -m - 1.6), pn + Vector2(m + 1.6, 0), pn + Vector2(0, m + 1.6), pn + Vector2(-m - 1.6, 0)]), Color(0.01, 0.015, 0.05, 0.85))
+			draw_colored_polygon(PackedVector2Array([pn + Vector2(0, -m), pn + Vector2(m, 0), pn + Vector2(0, m), pn + Vector2(-m, 0)]), s[1])
 	for e: Entita in ordine:
 		if e.tipo == "d":
 			continue

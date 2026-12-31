@@ -147,5 +147,11 @@
  "inciampo_bastone": {"dura": 0.833, "libero": 0.74, "intero": 0.55},
  "barcolla_bastone": {"dura": 0.817, "libero": 0.6, "intero": 0.55},
  "inciampo_falce": {"dura": 0.833, "libero": 0.74, "intero": 0.55},
- "barcolla_falce": {"dura": 0.817, "libero": 0.6, "intero": 0.55}
+ "barcolla_falce": {"dura": 0.817, "libero": 0.6, "intero": 0.55},
+ "cogli_spada": {"dura": 1.367, "libero": 1.05, "intero": 1.3},
+ "cogli_pugnali": {"dura": 1.367, "libero": 1.05, "intero": 1.3},
+ "cogli_arco": {"dura": 1.367, "libero": 1.05, "intero": 1.3},
+ "cogli_pugni": {"dura": 1.367, "libero": 1.05, "intero": 1.3},
+ "cogli_bastone": {"dura": 1.367, "libero": 1.05, "intero": 1.3},
+ "cogli_falce": {"dura": 1.367, "libero": 1.05, "intero": 1.3}
 }

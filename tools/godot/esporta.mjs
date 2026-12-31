@@ -16,6 +16,7 @@ import { PRESENTAZIONI } from '../../shared/presentazioni.js';
 import { PIANTE, componiPianta } from '../../shared/prove.js';
 import * as INC from '../../shared/incursioni.js';
 import * as COF from '../../shared/cofani.js';
+import { nodi } from '../../shared/nodi.js';
 import { togliDraco } from './togli_draco.mjs';
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -260,7 +261,7 @@ const gioco = {
     WORLD_HALF: W.WORLD_HALF, PLAY_LIMIT: W.PLAY_LIMIT, SAFE_RADIUS: W.SAFE_RADIUS, WALL_RADIUS: W.WALL_RADIUS,
     VILLAGE_HEIGHT: W.VILLAGE_HEIGHT, CENTER: W.CENTER, DUNGEON_X: W.DUNGEON_X, MAPPE_X: M.MAPPE_X, MAPPE_REGIONE: M.MAPPE_REGIONE,
   },
-  SLANCIO: D.SLANCIO, GIGANTI: D.GIGANTI, SUPREMA: D.SUPREMA, COMBAT: D.COMBAT, SERIE: D.SERIE, MANO: D.MANO, LAMPI: D.LAMPI, ANIME: D.ANIME, TRAVASO: D.TRAVASO, SEGRETI: D.SEGRETI, COFANI: COF.COFANI, MERCATO: { ...D.MERCATO, sacchetto: D.SACCHETTO }, FORESTIERI: D.FORESTIERI, CASATA: { ...D.CASATA, ruoli: D.RUOLI_CASATA, figure: D.FIGURE_STEMMA, scudi: D.SCUDI_STEMMA, tinte: D.TINTE_STEMMA, gradi: D.GRADI_CASATA, impegni: Object.fromEntries(Object.entries(D.IMPEGNI).map(([k, v]) => [k, v.t])), premi: D.PREMI_IMPEGNI, sella: D.VESSILLO_SELLA, frangia: D.FRANGIA_ORO }, GRADINI: D.GRADINI, PER_SEGRETO: D.PER_SEGRETO, POSTURA,
+  SLANCIO: D.SLANCIO, GIGANTI: D.GIGANTI, SUPREMA: D.SUPREMA, COMBAT: D.COMBAT, SERIE: D.SERIE, MANO: D.MANO, LAMPI: D.LAMPI, ANIME: D.ANIME, TRAVASO: D.TRAVASO, SEGRETI: D.SEGRETI, COFANI: COF.COFANI, MESTIERI: { ...D.MESTIERE, mestieri: D.MESTIERI, ranghi: D.RANGHI, nodi: D.NODI, tipi: D.NODI_TIPI, ricette: D.RICETTE, scelte: D.SCELTE, tinte: D.TINTE, lamina: D.LAMINA, misura: D.MISURA }, MERCATO: { ...D.MERCATO, sacchetto: D.SACCHETTO }, FORESTIERI: D.FORESTIERI, CASATA: { ...D.CASATA, ruoli: D.RUOLI_CASATA, figure: D.FIGURE_STEMMA, scudi: D.SCUDI_STEMMA, tinte: D.TINTE_STEMMA, gradi: D.GRADI_CASATA, impegni: Object.fromEntries(Object.entries(D.IMPEGNI).map(([k, v]) => [k, v.t])), premi: D.PREMI_IMPEGNI, sella: D.VESSILLO_SELLA, frangia: D.FRANGIA_ORO }, GRADINI: D.GRADINI, PER_SEGRETO: D.PER_SEGRETO, POSTURA,
   WEAPON_TYPES: D.WEAPON_TYPES, RESOURCES: D.RESOURCES, CLASSES: D.CLASSES, VIE: D.VIE, BUFFS: D.BUFFS,
   SKILLS: D.SKILLS, ITEMS: D.ITEMS, RARITIES: D.RARITIES, MOBS: D.MOBS, NPC_ROLES: D.NPC_ROLES,
   EQUIP_NAMES: D.EQUIP_NAMES, STAT_NAMES: D.STAT_NAMES, STAT_DESC: D.STAT_DESC, BONUS_STATS: D.BONUS_STATS, SHOPS: D.SHOPS, UPGRADE: D.UPGRADE,
@@ -289,6 +290,7 @@ const gioco = {
   MAPPE: mappe(),
 };
 fs.writeFileSync(path.join(uscita, 'dati', 'gioco.json'), JSON.stringify(gioco));
+fs.writeFileSync(path.join(uscita, 'dati', 'nodi.json'), JSON.stringify(nodi()));          // dove si raccoglie (shared/nodi.js, godot/script/raccolta.gd)
 fs.writeFileSync(path.join(uscita, 'dati', 'mappe.bin'), Buffer.concat(griglieMappe));
 
 // ------------------------------------------------------------------ terreno

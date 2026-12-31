@@ -157,6 +157,7 @@ func _aggiorna_effetti() -> void:
 		if not _voci.has(id):
 			var e := Pezzi.Effetto.new(34)
 			e.icona = id if Icone.ha(id) else ""
+			e.oggetto = Raccolta.oggetto_di(id) if e.icona == "" else ""
 			e.glifo = String(d.get("glyph", "?"))
 			e.nome = String(d.get("name", id))
 			e.desc = String(d.get("desc", ""))

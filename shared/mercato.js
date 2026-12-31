@@ -25,12 +25,12 @@ export const FORESTIERI = {
   sesamo: {
     nome: 'Nonna Sesamo', sesso: 'f', detto: '«Assaggia pure. Se cadi, era l\'altro vaso.»',
     vende: [['ginseng_g', 10, 3000, 6], ['loto_g', 10, 3000, 6], ['pergamena_ritorno', 5, 600, 6]],
-    cerca: [['cappella_fungo', 620, 20], ['pelle_serpe', 930, 15], ['zanna_lupo', 60, 40], ['vello_nevi', 440, 20]],
+    cerca: [['cappella_fungo', 620, 20], ['pelle_serpe', 930, 15], ['zanna_lupo', 60, 40], ['vello_nevi', 440, 20], ['erba_brace', 55, 40], ['orchidea_nebbia', 150, 20]],
   },
   kin: {
     nome: 'Kin lo Zoppo', sesso: 'm', detto: '«Ferro. L\'ho portato io, su questa gamba qui.»',
     vende: [['minerale_ferro', 10, 3400, 6], ['frammento_obelisco', 2, 3200, 5], ['sigillo_fabbro', 1, 17500, 3], ['scalpello', 1, 1700, 4]],
-    cerca: [['minerale_ferro', 320, 40], ['scheggia_lama', 260, 20], ['coccio_terracotta', 230, 30], ['frammento_obelisco', 1250, 10]],
+    cerca: [['minerale_ferro', 320, 40], ['scheggia_lama', 260, 20], ['coccio_terracotta', 230, 30], ['frammento_obelisco', 1250, 10], ['argento_rugiada', 160, 20]],
   },
   moneta: {
     nome: 'Tre Monete', sesso: 'm', detto: '«Testa, croce, o quella che cade in piedi. Un sacchetto, un prezzo.»',
@@ -40,7 +40,7 @@ export const FORESTIERI = {
   vedova: {
     nome: 'La Vedova delle Gemme', sesso: 'f', detto: '«Le portava lui. Io non le ho mai messe.»',
     vende: [['gemma_rubino_1', 1, 2900, 3], ['gemma_zaffiro_1', 1, 2900, 3], ['gemma_giada_1', 1, 2900, 3], ['gemma_onice_1', 1, 2900, 3], ['gemma_perla_2', 1, 21000, 1]],
-    cerca: [['gemma_ambra_0', 480, 10], ['gemma_onice_0', 480, 10], ['gemma_perla_0', 480, 10], ['squama_specchio', 1800, 10]],
+    cerca: [['gemma_ambra_0', 480, 10], ['gemma_onice_0', 480, 10], ['gemma_perla_0', 480, 10], ['squama_specchio', 1800, 10], ['quarzo_fonte', 60, 40], ['ametista_velata', 155, 20]],
   },
   cieco: {
     nome: 'Il Cieco delle Lame', sesso: 'm', detto: '«Di questa non ti dico com\'è. Te lo dice lei.»',
@@ -50,7 +50,7 @@ export const FORESTIERI = {
   bottone: {
     nome: 'Signora Bottone', sesso: 'f', detto: '«Ce n\'è uno che manca a tutti. Il difficile è trovare la giacca.»',
     vende: [['pergamena_mutamento', 1, 6800, 4], ['tomo_tecnica', 1, 6400, 4], ['pietra_affinamento', 1, 2900, 6]],
-    cerca: [['pelle_cinghiale', 80, 30], ['vello_nevi', 460, 20], ['benda_bandito', 130, 30]],
+    cerca: [['pelle_cinghiale', 80, 30], ['vello_nevi', 460, 20], ['benda_bandito', 130, 30], ['cuoio_grezzo', 50, 40], ['cuoio_spesso', 140, 20]],
   },
 };
 // Chi c'è oggi, e che cosa cerca: esce dal numero del giorno, uguale per tutti.

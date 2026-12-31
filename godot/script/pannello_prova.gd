@@ -116,6 +116,13 @@ const PAGINE := [
 		["Altri forestieri", "Ogni giorno ne arrivano tre su sei, con cose diverse da vendere e da cercare. Tre Monete ha i sacchetti chiusi.", [["Domani", "/mercato giorno"]]],
 		["Hai venduto", "Come se qualcuno avesse comprato una cosa tua mentre non c'eri: i tael aspettano nella cassa.", [["Vendi", "/mercato venduto"]]],
 	]],
+	["Mestieri", "incudine", [
+		["Impararli", "Come se ci fossi andato dal maestro. Due a testa: il terzo prende il posto del primo. La finestra è {mestieri}.", [["Erborista", "/mestiere impara erborista"], ["Battiferro", "/mestiere impara battiferro"], ["Intagliatore", "/mestiere impara intagliatore"], ["Conciatore", "/mestiere impara conciatore"]]],
+		["Un nodo da raccogliere", "Il più vicino di quelli che sai prendere. Raccoglilo ({interagisci}) e segui la lucciola.", [["Portami lì", "/mestiere nodo"], ["Erbe", "/mestiere nodo erbe"], ["Vene", "/mestiere nodo vene"], ["Cristalli", "/mestiere nodo cristalli"]]],
+		["Salire di rango", "Cento punti per volta. A ogni rango cose nuove da fare.", [["Erborista", "/mestiere punti erborista 100"], ["Battiferro", "/mestiere punti battiferro 100"], ["Intagliatore", "/mestiere punti intagliatore 100"], ["Conciatore", "/mestiere punti conciatore 100"]]],
+		["I materiali", "Venti di tutto quello che serve ai tuoi mestieri. Per lavorare ci vuole il maestro vicino.", [["Dammeli", "/mestiere roba 20"], ["Da Gao", "/presso fabbro"], ["Da Lin", "/presso erbe"], ["Da Mei", "/presso scrivano"], ["Da Bo", "/presso stalliere"]]],
+		["Le cose fatte a mano", "Usale dalla borsa col clic destro.", [["Tigre", "/mestiere dono decotto_tigre"], ["Carta Bruciata", "/mestiere dono talismano_carta"], ["Secondo Respiro", "/mestiere dono talismano_respiro"], ["Tinta", "/mestiere dono tinta_giada"], ["Gualdrappa", "/mestiere dono gualdrappa_notte"], ["Calderone", "/mestiere calderone"]]],
+	]],
 	["Ora e tempo", "eco", [
 		["L'ora", "Ferma dove la metti. Un giorno intero dura 48 minuti: «Scorre» la fa ripartire.",
 			[["Alba", "/ora 6 ferma"], ["Mattino", "/ora 9 ferma"], ["Mezzogiorno", "/ora 13 ferma"], ["Tramonto", "/ora 19 ferma"], ["Notte", "/ora 23 ferma"], ["Scorre", "/ora vai"]]],

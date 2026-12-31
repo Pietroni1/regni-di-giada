@@ -10,7 +10,7 @@ const DA_INDOSSARE := ["weapon", "head", "body", "feet"]
 const VALORI := {"atk": "Attacco", "matk": "Attacco magico", "def": "Difesa", "speed": "Velocità"}
 const MEGLIO := Color(0.50, 0.93, 0.55)
 const PEGGIO := Color(1.0, 0.52, 0.45)
-const TIPI := {"potion": "Pozione", "scroll": "Pergamena", "material": "Materiale", "gem": "Gemma", "mod": "Per il fabbro", "seal": "Per il fabbro", "book": "Tomo", "key": "Sigillo"}
+const TIPI := {"potion": "Pozione", "scroll": "Pergamena", "material": "Materiale", "gem": "Gemma", "mod": "Per il fabbro", "seal": "Per il fabbro", "book": "Tomo", "key": "Sigillo", "dono": "Fatto a mano"}
 
 static var gioco = null                          # Gioco: per il confronto con quello che si indossa (lo mette finestre.gd)
 
@@ -220,6 +220,8 @@ static func scheda(s, azione := "", prezzo := true) -> Control:
 		v.add_child(dn)
 	if not anima.is_empty():
 		v.add_child(_anima(anima))
+	if s.get("mk") != null:                       # un pezzo su misura: chi l'ha fatto (server/mestieri.js)
+		v.add_child(_segnata("Fatto da %s" % String(s.mk), Raccolta.COLORE))
 	if it.has("desc"):
 		var d := Stile.testo(String(it.desc), 16, Stile.TESTO_2)
 		d.custom_minimum_size.x = 290

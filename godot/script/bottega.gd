@@ -13,6 +13,7 @@ var _scelte: HBoxContainer
 var _tutto := false
 var _prezzi: Array = []                       # [Tael, prezzo, [pulsanti con la loro quantità]]
 var _tael := -1
+var _mestiere: Button                          # da Dama Lin: l'Erborista
 
 
 func _init() -> void:
@@ -32,6 +33,8 @@ func costruisci() -> void:
 	corpo.add_child(_griglia)
 	piede.add_child(Stile.una_riga("Per vendere: clic destro su un oggetto della borsa", 16, Stile.TESTO_3))
 	piede.add_child(Stile.molla())
+	_mestiere = Stile.pulsante("Impara il mestiere", "Piccolo", func() -> void: gioco.raccolta.finestra.di("erborista"))
+	piede.add_child(_mestiere)
 
 
 ## Il mercante ha mostrato quello che ha.
@@ -39,6 +42,7 @@ func mostra(m: Dictionary) -> void:
 	png = int(m.npc)
 	var e = gioco.ents.get(png)
 	var ruolo: Dictionary = Dati.gioco.NPC_ROLES.get(String(m.get("role", "")), {})
+	_mestiere.visible = String(m.get("role", "")) == "erbe"
 	titolo.text = String(e.nome) if e != null and String(e.nome) != "" else String(ruolo.get("name", "Bottega"))
 	_oggetti = (m.get("items", []) as Array).filter(func(id) -> bool: return Dati.ITEMS.has(id))
 	var con_pezzi := _oggetti.any(func(id) -> bool: return Oggetti.da_indossare({"id": id}))

@@ -138,7 +138,7 @@ func che_fa_il_destro(i: int) -> String:
 		"weapon", "head", "body", "feet":
 			return "Clic destro: indossa" if Oggetti.impedimento(s) == "" else ""
 		"potion": return "Clic destro: bevi"
-		"scroll": return "Clic destro: usa"
+		"scroll", "dono": return "Clic destro: usa"
 		"gem": return "Clic destro: fondi tre uguali"
 	return ""
 

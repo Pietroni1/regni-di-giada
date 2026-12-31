@@ -72,7 +72,7 @@ func in_sella(livello: int) -> void:
 	corpo.in_sella = livello > 0
 	corpo.transform = Transform3D.IDENTITY
 	if livello > 0:
-		cavallo = Destrieri.crea(String(info.get("cls", "lama")), livello, Dati.stoffa_regno(info.get("kd")))
+		cavallo = Destrieri.crea(String(info.get("cls", "lama")), livello, _tinta(info.get("gu"), Dati.stoffa_regno(info.get("kd"))))
 		if cavallo != null:
 			add_child(cavallo)
 			_quota_seduta = Destrieri.quota_seduta(corpo)
@@ -372,6 +372,10 @@ func _costruisci() -> void:
 				corpo = Personaggio.new()
 				corpo.add_child(BancoMercato.crea(info.get("ban")))
 				corpo.altezza = 2.72
+			elif String(info.get("role", "")) == "calderone":
+				corpo = Personaggio.new()
+				corpo.add_child(Raccolta.pentola())
+				corpo.altezza = 1.0
 			elif String(info.get("role", "")) in Fuoco.RUOLI:
 				# un punto di un luogo (fuoco, altare, braciere): non è una persona, ma ci si «parla» allo stesso modo
 				corpo = Personaggio.new()
@@ -457,13 +461,19 @@ func _giocatore() -> Personaggio:
 	return figura_giocatore(info, io)
 
 
+## Il colore di una tinta dei Conciatori (shared/mestieri.js, TINTE), o quello di prima se non ce n'è.
+static func _tinta(quale, altrimenti: Color) -> Color:
+	var t: Dictionary = Dati.gioco.get("MESTIERI", {}).get("tinte", {})
+	return Dati.colore(int(t[String(quale)][1])) if quale != null and t.has(String(quale)) else altrimenti
+
+
 ## La figura di un giocatore dalle sue informazioni (cls, sx, kd, asp, w/b/h/f e potenziamenti): in gioco e, senza server,
 ## nelle schermate d'accesso e di creazione. mio: gli effetti dell'equipaggiamento in versione piena.
 static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	var classe := String(info.get("cls", "lama"))
 	var cls: Dictionary = Dati.CLASSES.get(classe, {})
 	var look: Dictionary = cls.get("look", {})
-	var regno := Dati.stoffa_regno(info.get("kd"))
+	var regno := _tinta(info.get("tn"), Dati.stoffa_regno(info.get("kd")))
 	var grado := 0
 	var corazza = info.get("b")
 	if corazza != null and Dati.ITEMS.has(corazza):
@@ -477,6 +487,9 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 				"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
 		if Tenebra.scuro():
 			tinte = Tenebra.colori(classe, regno)          # stile dark fantasy: stoffe quasi nere, metalli bruniti
+		if info.get("tn") != null:                           # tinta da un Conciatore: mantello, strisce e fasce
+			tinte["regno"] = regno
+			tinte["fascia"] = regno.darkened(0.22)
 		wear = completo_nuovo(modello, classe, grado, tinte)       # stile nuovo se il modello lo ha, sennò i capi di sempre
 		if Tenebra.ha_modelli(modello, classe):
 			# completo e copricapo dark fantasy modellati (tools/blender/completi.py, `tenebra`): al posto di quelli per grado

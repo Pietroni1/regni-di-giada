@@ -62,6 +62,7 @@ export const IMPEGNI = {
   caccia: { t: 'Abbattete {n} nemici', q: (g) => 150 + 100 * g, liv: 1 },
   adunata: { t: 'Rispondete {n} volte allo stendardo', q: (g) => 1 + g, liv: 1, min: 2 },
   sigillo: { t: 'Finite in tempo una Prova a +{n} o più', q: (g) => 4 + g, liv: 25, alto: true },          // conta il più alto, non quanti
+  raccolta: { t: 'Raccogliete {n} fra erbe, metalli, cristalli e cuoi', q: (g) => 30 + 30 * g, liv: 5 },          // coi mestieri (server/mestieri.js)
 };
 // Tre impegni diversi dal numero della settimana e della casata: gli stessi per tutti i suoi, e non cambiano a guardarli.
 export function impegniDi(settimana, id, g, liv, scelta = Object.keys(IMPEGNI)) {

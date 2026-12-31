@@ -10,6 +10,7 @@
 //      --mano buona|media|scarsa quanto è bravo il bot (rotazioni.mjs, conMano) · --anima id|muta gli mette in mano un'arma leggendaria con quell'anima, o senza (note/anime.md)
 //      --forza 3 i nemici dei branchi picchiano tre volte tanto: per vedere che cosa cambia chi serve a restare in piedi
 //      --segreti id,id gli dà quei Segreti (note/segreti.md)
+//      --doni decotto_tigre,filo_vivo,fodera_scaglie gli effetti dei mestieri, sempre accesi (note/mestieri.md)
 //      --radice DIR misura un'altra copia del gioco · --rotazioni FILE con rotazioni sue (per confrontarsi con una versione di prima)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,6 +47,7 @@ mondo.fx = (e, m) => { if (conta) conta(m); return fx(e, m); };
 function nasce(via) {
   const cls = D.VIE[via].cls, c = CLASSES[cls], R = ROTAZIONI[via], ch = newCharacter('B' + via, cls, 'fenice');
   Object.assign(ch, { id: 5000 + sorte % 1e6, lvl: L, via, x: X, z: Z, sg: arg('segreti', '').split(',').filter(Boolean) });
+  for (const id of arg('doni', '').split(',').filter((q) => q && BUFFS[q] && BUFFS[q].posto)) (ch.doni || (ch.doni = {}))[id] = adesso + 9e8;
   const arma = Object.entries(ITEMS).filter(([, it]) => it.type === 'weapon' && it.wt === R.arma && it.lvl <= L && !it.boss).sort((a, b) => b[1].lvl - a[1].lvl)[0][0];
   ch.equip.weapon = { id: arma, n: 1, up: 0, r: 0, b: [], s: [], fs: 0 };
   for (const k of ['body', 'head', 'feet']) {

@@ -463,10 +463,10 @@ export const NPC_MISSIONI = {
 export const SBLOCCHI = {
   2: 'Colpo finale: scarica la risorsa e i punti accumulati.',
   3: "Interruzione: spezza i lanci dei nemici e li stordisce.",
-  5: "Puoi scegliere la Via dall'Eremita Shou (finestra Abilità, {abilita}).",
+  5: "Puoi scegliere la Via dall'Eremita Shou (finestra Abilità, {abilita}), e imparare un mestiere ({mestieri}).",
   8: 'Aura di classe: un tasto la accende, e resta accesa. Nelle Terre di Confine, i primi obelischi corrotti.',
   10: "Cavalcature dallo Stalliere, PvP fuori dalle mura, Arena del Loto Cremisi (dalla Viandante Lu).",
-  15: 'Tecnica Suprema ({suprema}) e Razziatori delle Gole nelle Terre di Confine.',
+  15: 'Tecnica Suprema ({suprema}), Razziatori delle Gole nelle Terre di Confine, e puoi fondare una casata dalla Vecchia Ume ({casata}).',
   17: "L'Altopiano delle Spade Spezzate ti aspetta.",
   20: 'Prove del Sigillo dal Custode Yun: la Cripta, da soli o in gruppo. Un incarico giornaliero in più.',
   25: 'Il Generale Senza Volto, al centro dell\'Altopiano: meglio in gruppo.',

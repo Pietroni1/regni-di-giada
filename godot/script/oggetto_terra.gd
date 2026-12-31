@@ -71,6 +71,17 @@ const RICETTE := {
 	"corona": [["4a4656", 0.75, 0.34, 0.0, 0], ["c8b088", 0.7, 0.36, 0.0, 0], ["b8a0ff", 0.0, 0.2, 1.0, 0]],
 	"diadema": [["d8e4f0", 0.9, 0.20, 0.0, 0], ["dff2ff", 0.0, 0.2, 0.65, 5], ["d8e4f0", 0.9, 0.20, 0.0, 0]],
 	"maschera": [["e4a440", 0.85, 0.26, 0.0, 0], ["c8381c", 0.6, 0.30, 0.0, 0], ["c89058", 0.0, 0.95, 0.0, 2]],
+	# quello che si raccoglie coi mestieri (tools/effetti/mestieri.py): le stesse forme, tre volte più grandi, stanno nel mondo (raccolta.gd)
+	"cespo_brace": [["6a5630", 0.0, 0.8, 0.0, 3], ["ff6a24", 0.0, 0.5, 0.75, 0], ["4a3a2a", 0.0, 0.95, 0.0, 2]],
+	"orchidea_nebbia": [["4c7058", 0.0, 0.55, 0.0, 3], ["b48af4", 0.0, 0.35, 0.22, 5], ["fff0b0", 0.0, 0.4, 0.45, 0]],
+	"radice_luna": [["ece4cf", 0.0, 0.55, 0.05, 3], ["bcd4ff", 0.0, 0.3, 0.32, 5], ["3c342c", 0.0, 0.95, 0.0, 2]],
+	"vena_ferro": [["5e574f", 0.0, 0.9, 0.0, 2], ["e0905a", 0.75, 0.30, 0.16, 0], ["5e574f", 0.0, 0.9, 0.0, 2]],
+	"vena_argento": [["565e66", 0.0, 0.88, 0.0, 2], ["e4edf6", 0.8, 0.16, 0.18, 0], ["565e66", 0.0, 0.88, 0.0, 2]],
+	"sasso_stella": [["32333f", 0.55, 0.42, 0.0, 2], ["6ab4ff", 0.0, 0.4, 1.8, 0], ["4a3c30", 0.0, 0.95, 0.0, 2]],
+	"quarzo_fonte": [["c4e4f0", 0.0, 0.06, 0.12, 4], ["f4fcff", 0.0, 0.1, 0.35, 0], ["6a6a66", 0.0, 0.9, 0.0, 2]],
+	"ametista_velata": [["57505a", 0.0, 0.9, 0.0, 2], ["8a4ce0", 0.0, 0.10, 0.30, 4], ["4a4038", 0.0, 0.95, 0.0, 2]],
+	"cristallo_vuoto": [["17141f", 0.1, 0.05, 0.0, 0], ["d0c4ff", 0.0, 0.3, 1.2, 0], ["34303c", 0.0, 0.9, 0.0, 2]],
+	"calderone": [["2a2a30", 0.7, 0.45, 0.0, 0], ["ff6a1c", 0.0, 0.6, 2.0, 0], ["b8862e", 0.0, 0.25, 0.12, 0]],
 }
 
 ## I colori dei completi che si trovano salendo, per la fine del loro id: prima, seconda, terza materia. Dopo il colore, «*n» = quanta luce propria, «|n» = quanto è di metallo.
@@ -98,6 +109,13 @@ const COSE := {
 	"diadema_dormiente": ["diadema", 1.25], "maschera_miraggio": ["maschera", 1.0],
 	"tunica_canapa": ["veste_1", 1.0], "corazza_5": ["veste_1", 1.0, "4f658c", "c8a050", "d8d0c0"], "corazza_lamelle": ["veste_2", 0.95], "corazza_15": ["veste_2", 0.95, "7a4a2a|0", "d8b860|0.8", "3a2418"],
 	"armatura_giada": ["veste_3", 0.95], "corazza_25": ["veste_3", 0.95, "2f8f78", "d8dce8", "20303a"], "armatura_nubi": ["veste_4", 0.95],
+	"erba_brace": ["cespo_brace", 1.1], "orchidea_nebbia": ["orchidea_nebbia", 1.05], "radice_luna": ["radice_luna", 1.0], "argento_rugiada": ["vena_argento", 0.95], "ferro_stella": ["sasso_stella", 0.95],
+	"quarzo_fonte": ["quarzo_fonte", 1.0], "ametista_velata": ["ametista_velata", 1.05], "cristallo_vuoto": ["cristallo_vuoto", 1.0],
+	"cuoio_grezzo": ["pelle", 1.0, "9a6a3c", "d8c090", "c89a68"], "cuoio_spesso": ["pelle", 1.08, "5a3620", "b08c5c", "7a5232"], "cuoio_scaglie": ["pelle_serpe", 1.1, "7d7048", "cfc290"],
+	"decotto_carpa": ["zucca", 1.0, "d8682a", "f0e0b0", "3a2418"], "decotto_tartaruga": ["zucca", 1.0, "3f8a62", "e8d8a0", "3a2418"], "decotto_tigre": ["zucca", 1.0, "e0a81e", "2a2020", "3a2418"], "decotto_gru": ["zucca", 1.0, "eef2f6", "c8322c", "3a2418"],
+	"calderone": ["calderone", 1.0], "cote_viaggio": ["cote", 0.95, "8a94a0", "d8e8f4", "4a3020"], "lamina_tempra": ["scheggia", 1.15, "e0eaf4", "ffb040*0.8", "6a4a3a"],
+	"fodera_imbottita": ["benda", 1.15, "c8b48a", "8a6a3a"], "fodera_scaglie": ["pelle_serpe", 1.15, "5f7050", "d8c070"], "talismano_carta": ["rotolo", 0.95, "f0dfa8", "e0451f", "2a1a14"], "talismano_respiro": ["rotolo", 0.95, "f8f4ea", "3fa8dc", "d8c890"],
+	"sella_corriere": ["pelle", 1.25, "7a3a1e", "e0b850|0.8", "c8322c"],
 	"sandali": ["stivali_1", 1.1], "calzari_5": ["stivali_2", 1.0, "9a9488", "c8322c", "5a4a3a"], "stivali_cuoio": ["stivali_2", 1.0], "calzari_15": ["stivali_2", 1.0, "5a5f52", "c8a858", "221a16"],
 	"stivali_vento": ["stivali_3", 1.0], "calzari_25": ["stivali_3", 1.0, "2f8f78", "f2e6b8", "3fae86"], "stivali_nube": ["stivali_4", 1.0], "passi_canne": ["stivali_3", 1.0, "4f9a52", "eaf6d8", "c8b060"],
 	"sandali_miraggio": ["stivali_1", 1.15, "e0a440", "c8321c"],
@@ -183,6 +201,10 @@ static func forma(nome: String) -> Mesh:
 		for q in tutte.find_children("*", "MeshInstance3D", true, false):
 			_forme[String(q.name)] = (q as MeshInstance3D).mesh
 		tutte.free()
+		var raccolto := (load("res://modelli/mestieri.glb") as PackedScene).instantiate()
+		for q in raccolto.find_children("*", "MeshInstance3D", true, false):
+			_forme[String(q.name)] = (q as MeshInstance3D).mesh
+		raccolto.free()
 		_nodi = JSON.parse_string(FileAccess.get_file_as_string("res://dati/bottino.json"))
 	return _forme.get(nome)
 
@@ -192,6 +214,10 @@ static func _che_cosa(id_: String, it: Dictionary) -> Array:
 	if COSE.has(id_):
 		return COSE[id_]
 	var tipo := String(it.get("type", ""))
+	if it.has("tinta"):
+		return ["sacchetto", 0.95, String(it.color).trim_prefix("#"), "d8c8a0", String(it.color).trim_prefix("#")]
+	if it.has("gualdrappa"):
+		return ["benda", 1.2, String(it.color).trim_prefix("#"), "e0b850|0.8"]
 	if tipo == "gem":
 		return ["gemma_grezza" if int(it.get("grade", 1)) <= 0 else "gemma_" + String(it.get("gem", "rubino")), 1.0]
 	var modi := {"body": "veste_", "head": "elmo_", "feet": "stivali_"}
@@ -287,7 +313,8 @@ func _cosa(it: Dictionary) -> void:
 	if m == null:
 		return
 	_pezzo(m, _materia(f if f.begins_with("gemma_") and f != "gemma_grezza" else id, f, colori), _piv, Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3.ZERO))
-	var n: Array = _nodi.get(f, [0.3, 0.3])
+	var alta := m.get_aabb().end.y
+	var n: Array = _nodi.get(f, [alta, alta * 0.9])
 	_alto = float(n[0]) * k
 	_nodo = Vector3(0, float(n[1]) * k, 0)
 
