@@ -1040,7 +1040,7 @@ export class World {
     if (m.hp <= 0) return;
     const d = m.d;
     if (m.postMax) this.tickPostura(m, dt, t);
-    if (d.incursione && m.type !== 'esa_doppio' && m.type !== 'esa_firma') return;          // i colossi e le loro cose li muove server/incursioni.js
+    if (d.incursione && m.type !== 'esa_doppio' && m.type !== 'esa_firma' && m.type !== 'esa_copia') return;          // i colossi e le loro cose li muove server/incursioni.js
     if (d.dummy) {
       if (t - m.lastActive > 6000 && (m.hp < m.maxHp || m.dots.length)) { m.hp = m.maxHp; m.dots = []; m.debuffs = []; this.touch(m); }
       return;

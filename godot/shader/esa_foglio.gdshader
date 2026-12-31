@@ -15,6 +15,7 @@ uniform float accese = 0.0;                                      // l'incasso: q
 uniform vec4 timbri[5];                                          // x, z, quanto è fresco (1…0), che segno
 uniform float orli = 0.0;                                        // quanto bruciano gli orli
 uniform vec4 buco = vec4(0.0);                                   // x, z, raggio, e quanto è larga l'isola di carta che resta in mezzo (il «No»)
+uniform vec4 strappo = vec4(0.0);                                // il foglio spaccato in due: x della spaccatura, mezza larghezza, quanto si è aperta (0…1), seme
 uniform float lavato = 0.0;                                      // il «Sì»: le parole se ne vanno, resta l'ultima riga …
 uniform vec4 firma = vec4(0.0);                                  // … con sotto l'ultima impronta: x, z, verso, quanto
 varying vec3 p;
@@ -68,6 +69,16 @@ void fragment() {
 		float fin = orli * (2.2 + 2.6 * n3 + 0.8 * n1), d = orlo - fin;
 		c = mix(c, vec3(0.012, 0.008, 0.007), smoothstep(1.3, 0.0, d));
 		luce += acceso * (smoothstep(0.16, 0.0, abs(d - 0.10)) * 2.6 + step(d, 0.0) * step(0.72, rum(q * 1.3 + TIME * 0.25)) * 0.5) * orli;
+	}
+	if (strappo.z > 0.0) {
+		// si apre da nord verso sud, a zanne; gli orli si arricciano neri e ardono
+		float corre = smoothstep(0.0, 0.35, strappo.z * 1.35 - (21.0 - q.y) / 42.0 * 0.95), zig = (rum(vec2(q.y * 0.55, strappo.w)) - 0.5) * 2.6 + (n1 - 0.5) * 0.9 + 0.30 * sin(q.y * 2.7);
+		float d = abs(q.x - strappo.x - zig * 0.45) - strappo.y * corre * (0.92 + 0.22 * (n2 - 0.5));
+		if (corre > 0.01) {
+			if (d < 0.0) discard;
+			c = mix(c, vec3(0.010, 0.007, 0.006), smoothstep(1.1, 0.05, d) * corre);
+			luce += (acceso * 1.9 + vec3(0.25, 0.14, 0.03)) * smoothstep(0.16, 0.02, d) * (0.65 + 0.35 * sin(TIME * 3.0 + q.y * 2.0));
+		}
 	}
 	if (buco.z > 0.0) {
 		float lon = length(q - buco.xy), d = lon + (n3 - 0.5) * 5.0 + (n1 - 0.5) * 1.4 - buco.z, isola = buco.w - lon + (n1 - 0.5) * 1.1 + (n3 - 0.5) * 0.9;

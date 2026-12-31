@@ -17,22 +17,22 @@ void vertex() {
 	qui = VERTEX.xz;
 }
 
-float stella(vec2 p, float lato, float quante, out float caso) {
+float stella(vec2 p, float lato, float quante, vec2 mis, out float caso) {
 	vec2 c = floor(p / lato), f = fract(p / lato);
 	caso = h21(c + 7.3);
 	vec2 dove = vec2(0.2) + 0.6 * vec2(h21(c + 1.7), h21(c + 3.9));
-	return step(1.0 - quante, h21(c)) * step(max(abs(f.x - dove.x), abs(f.y - dove.y)), 0.5 * mix(0.10, 0.22, caso));
+	return step(1.0 - quante, h21(c)) * step(max(abs(f.x - dove.x), abs(f.y - dove.y)) * lato, 0.5 * mix(mis.x, mis.y, caso));
 }
 
 void fragment() {
-	vec2 q = floor(qui / 0.11) * 0.11;
+	vec2 q = floor(qui / 0.055) * 0.055;
 	float n = fbm2(q * 0.35), d = length(q - centro) + (n - 0.5) * 7.0 - raggio;
 	if (d > 0.0) discard;
 	float via = fbm2(q * 0.055 + vec2(3.0, 9.0) + 0.02 * TIME), banda = exp(-pow((q.x * 0.55 - q.y * 0.42 + 9.0 * (via - 0.5)) / 13.0, 2.0));
-	vec3 c = mix(vec3(0.010, 0.012, 0.028), vec3(0.045, 0.050, 0.105), banda * (0.35 + 0.9 * via));
-	c += vec3(0.10, 0.075, 0.13) * banda * smoothstep(0.52, 0.80, fbm2(q * 0.16 + 21.0));
+	vec3 c = mix(vec3(0.0012, 0.0016, 0.0050), vec3(0.0085, 0.0095, 0.0260), banda * (0.35 + 0.9 * via));
+	c += vec3(0.030, 0.020, 0.042) * banda * smoothstep(0.50, 0.80, fbm2(q * 0.16 + 21.0));
 	float a, b, e;
-	float s1 = stella(q, 1.1, 0.42 + 0.30 * banda, a), s2 = stella(q + 5.0, 2.7, 0.40, b), s3 = stella(q + 11.0, 7.5, 0.34, e);
+	float s1 = stella(q, 0.88, 0.34 + 0.36 * banda, vec2(0.05, 0.12), a), s2 = stella(q + 5.0, 2.42, 0.36, vec2(0.11, 0.22), b), s3 = stella(q + 11.0, 7.7, 0.30, vec2(0.30, 0.46), e);
 	c += vec3(0.55, 0.58, 0.70) * s1 * (0.35 + 0.65 * a) * (0.7 + 0.3 * sin(TIME * (1.0 + 3.0 * a) + a * 60.0));
 	c += mix(vec3(0.80, 0.86, 1.0), vec3(1.0, 0.80, 0.55), step(0.6, b)) * s2 * (0.75 + 0.25 * sin(TIME * 2.1 + b * 50.0));
 	c += vec3(1.0, 0.95, 0.85) * s3;

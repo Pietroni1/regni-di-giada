@@ -91,4 +91,5 @@ scheda. Il gioco va avviato con `--disable-vsync`, sennò si misura lo schermo.
 
 ## Il finale (31 dicembre)
 La domanda di Tegata, con quattro colossi insieme (lui, Omote e Nanashi contro la luna, Kotoba alle spalle), l'arena col foglio, 330 mani e le pile: **177 disegni, 398 mila triangoli** a fotogramma (`stat` nel copione, 1280×720). Merito delle versioni leggere
-che Godot fa da sé e di `lod_bias` a 0,7 sugli altri tre. Le cose nel prato dopo il «No» (`relitti.gd`) ci sono solo a meno di 95 metri dal villaggio e non si disegnano oltre i 210. Su una scheda vera non l'ha ancora misurato nessuno.
+che Godot fa da sé e di `lod_bias` a 0,7 sugli altri tre. **Lo scontro**, coi riquadri a schermo (960×540, quarto atto): 1318 disegni e 232 mila triangoli mentre
+combatte, **al massimo 1413 e 318 mila con le mille mani** addosso: sotto al borgo (1927). Le mani a ondate usano la forma leggera (`mano_affiora`); quando i colpi cadono tutti insieme i sassi sono cinque a colpo invece di ventidue. Le cose nel prato dopo il «No» (`relitti.gd`) ci sono solo a meno di 95 metri dal villaggio e non si disegnano oltre i 210. Su una scheda vera non l'ha ancora misurato nessuno.

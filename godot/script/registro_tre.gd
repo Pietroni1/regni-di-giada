@@ -23,8 +23,8 @@ func costruisci() -> void:
 	corpo.add_child(_schede)
 	_dentro = Stile.colonna(8)
 	corpo.add_child(_dentro)
-	_firme = Stile.colonna(6)
-	corpo.add_child(_firme)
+	_firme = Stile.colonna(6)          # fuori da ciò che scorre: chi ha uno schermo basso deve vedere dove si firma
+	scorri.get_parent().add_child(_firme)
 
 
 func mostra(m: Dictionary) -> void:

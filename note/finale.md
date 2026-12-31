@@ -44,22 +44,35 @@ Il motto del gioco, sotto il titolo, dopo il finale cambia: «Tre regni, un giur
 Chi aveva finito la catena prima di oggi riparte da `n06`; un Esattore già battuto conta subito.
 
 ## Lo scontro: Il Foglio
-Quarta pagina del Registro: si vede solo quando si è battuto almeno uno dei tre, la apre chi li ha battuti tutti e tre. Da 1 a 10, come gli altri, senza Firma di Sangue. Il re non può garantire (è lui il debitore): rialzano la squadra **quelli che hanno detto di no**,
-Shen, Yan e Lian, una volta l'uno (tre fino a due giocatori, due da tre in su). Il pegno di chi cade è un pugno di carta: i compagni lo aprono.
+**Richiesta dell'autore (31 dicembre, vista la prima versione): «il combattimento finale deve essere assurdo, boss pauroso e difficile».** È lo scontro più duro del gioco, e deve restarlo: quando si toccano i numeri si controlla che bot quasi
+perfetti cadano al primo tentativo.
+
+Quarta pagina del Registro: si vede solo quando si è battuto almeno uno dei tre, la apre chi li ha battuti tutti e tre. Da 1 a 10, come gli altri, senza Firma di Sangue. Il pegno di chi cade è un pugno di carta: i compagni lo aprono, ma **a ogni
+caduta della stessa persona stringe di più** (`inc.cadute`): sennò in cinque ci si rialza a vicenda all'infinito.
+
+**Chi rialza.** Il re non può garantire (è lui il debitore): quando sono a terra tutti li rialza **chi ha detto di no**. Al primo tentativo c'è una voce sola, Shen. **A ogni sconfitta se ne aggiunge un'altra**: Yan, Lian, Mastro Bo, Dama Lin, Fabbro Gao.
+Così lo scontro può essere feroce senza chiudere fuori dal finale nessuno, e la storia lo racconta da sé: più si insiste, più gente dice di no. Chi lo batte al primo colpo e senza che nessuno lo rialzi ha il titolo **Mano Ferma**.
 
 **Ognuno vede sé stesso**: il gigante lo disegna il client, con l'aspetto, l'armatura e l'arma di chi guarda; le mosse sono le stesse per tutti, il gesto è quello della propria classe.
 
-| fase | che cosa ti prende | mosse nuove |
+**Perché fa paura.** Si entra e non c'è nessuno; poi una mano si stampa in fondo al foglio, e un'altra più vicino, e vengono verso di te. Dal secondo atto ha la tua faccia, ma **la bocca è cucita da un orecchio all'altro** e gli occhi colano inchiostro;
+quando urla la cucitura si strappa e la mascella scende. Non si muove come noi: va **a scatti**, come un pupazzo, e ogni tanto gli si storce il collo. Sulla schiena gli si aprono **le braccia di tutti quelli che hanno firmato** (trentotto), atto dopo atto,
+finché coprono la luna. Dal terzo atto si sente un cuore, sempre più svelto.
+
+| atto | che cosa ti prende | mosse |
 |---|---|---|
-| 1 La mano (100%) | niente: il gigante è carta bianca | **le impronte** (la mano cala dove stai, e il segno resta), **il fendente** (una corsia, poi le due accanto), **i timbri** (sigilli grandi come case, a scacchiera), **l'incasso** (tutte le impronte rimaste ricolpiscono insieme) |
-| 2 Il volto (75%) | la faccia: la tua resta liscia, ce l'ha lui | **la falciata** (prima lontano, poi vicino), **la piega** (mezzo foglio si alza e si chiude), **le firme** (mani d'inchiostro che camminano) |
-| 3 Il nome (50%) | i nomi di tutti; il suo adesso è il tuo | **la tua Suprema**: ferisce ovunque tranne sulla firma del re, che sta sempre nello stesso punto del foglio |
-| 4 La parola (25%) | le icone e i nomi delle tecniche: resta la Via, a memoria; quello che scrivi in chat lo dice lui | tutto, più in fretta |
+| 1 La mano (100%) | niente: è carta bianca, con un'impronta al posto della faccia | **le impronte** (la mano cala dove stai, il segno resta) e **l'incasso** (ricolpiscono tutte insieme), **il fendente** (una corsia, poi le due accanto), **i timbri** (sigilli grandi come case, a scacchiera), **un, due, tre** (spegne la luce e conta con la tua voce: quando si volta, chi si muove è suo) |
+| 2 Il volto (82%) | la faccia | **la falciata**, **la pagina** (mezzo foglio si chiude), **le firme** (mani che camminano). Mentre conta calano anche le mani |
+| 3 Il nome (60%) | i nomi di tutti; il suo adesso è il tuo | **lo strappo**: spacca il foglio in due, per il resto dello scontro; stare nel vuoto brucia, attraversarlo costa, uno scatto costa meno. **I doppi**: uno a testa, di carta, con la tua figura e la tua arma. **La tua Suprema**: uccide ovunque tranne sulla firma del re, che sta sempre lì, da una parte sola |
+| 4 La parola (36%) | le icone e i nomi delle tecniche; quello che scrivi in chat lo dice lui | **mille mani**: a ondate, dove sei e tutt'attorno, una al secondo. E tutto il resto, più in fretta |
+| 5 L'ultima riga (13%) | si china sul foglio a bocca aperta: ti vuole intero | **la bocca**: tira a sé, poi morde. Ogni respiro tira mezzo metro di più: è lì che si vince o si perde |
+
+A ogni passaggio **urla**, e fa volare indietro chi ha davanti.
 
 ## Com'è nel gioco
 
 **Server** (`server/finale.js`, modulo installato su World; dati e testi in `shared/finale.js`, lo scontro in `shared/incursioni.js`):
-- È un'incursione come le altre (`GIRI.tegata`, quattro fasi). In più c'è la forma **`mano`** (`daMano`: palmo e cinque dita; gli stessi numeri stanno in `incursione.gd` e in `shader/mano.gdshaderinc`, e la prova controlla che siano uguali),
+- È un'incursione come le altre (`GIRI.tegata`, cinque atti; `faseTegata`, `tickTegata`). In più c'è la forma **`mano`** (`daMano`: palmo e cinque dita; gli stessi numeri stanno in `incursione.gd` e in `shader/mano.gdshaderinc`, e la prova controlla che siano uguali),
   le impronte che restano (`inc.impronte`, al più nove) e `m.nonCade`: a un punto vita non cade, passa allo stato `domanda`.
 - La risposta sta in `ch.mis.risposta` ('no' | 'si') e non cambia più. Può rispondere chi è almeno a `n10` (`puoRispondere`). Le risposte si leggono **prima** di `pulisciIncursione`: è lui che cancella la domanda.
 - `mis.fuori` dice al client chi c'è fuori dalla porta: 'tre' (aspettano ancora), 'no', 'si', o niente.
@@ -70,6 +83,7 @@ Shen, Yan e Lian, una volta l'uno (tre fino a due giocatori, due da tre in su). 
 |---|---|
 | `tegata.gd` | il gigante: la figura vera di chi gioca (`Entita.figura_giocatore`) per venti, tutta ridipinta di carta e inchiostro (`shader/esa_carta`); i gesti sono quelli della classe, guidati a mano perché l'arma cada nell'istante del colpo |
 | `incursione_tegata.gd` | le mosse da vedere (mani, sigilli, pagina, lama), quello che prende dai riquadri (volto, nome, icone), la voce |
+| la visuale (`incursione_tegata.gd`, `alza` e `arretra`) | **contro un gigante chi mena da vicino vede solo ginocchia**: più ci si avvicina, più la visuale sta indietro e guarda in su; quando urla sale da sola. E nel buio della conta è lui che si abbassa (`Tegata.cala`), finché la faccia è all'altezza della tua |
 | `finale.gd` | la domanda e le due scene. Le parole si tengono premute 0,9 secondi; Esc salta alla carta |
 | `sale_esattori.gd` (`_foglio`) | il Foglio: un pavimento che si legge, si timbra, brucia (`shader/esa_foglio`); la scrittura è `texture/antico/foglio.png`, fatta da `tools/antico/foglio.py` |
 | `apparizioni.gd`, `relitti.gd` | dopo: i tre che aspettano, i quattro, o le loro cose nel prato |
@@ -80,5 +94,5 @@ del «No» il motivo di tutto il gioco, che sale sempre e non arriva mai, arriva
 
 **Taratura coi bot** (`node tools/sim/incursione.mjs --chi tegata …`): si veda la tabella in fondo a `incursioni.md`.
 
-**Provare**: pannello «Prova tutto» (G), capitolo «Il finale». Comandi: `/incursione tegata`, da dentro `/incursione fase 2…4`, `/incursione mossa impronte | fendente | falciata | timbri | piega | firme | suprema`, `/incursione domanda`; `/risposta no | si | annulla`;
+**Provare**: pannello «Prova tutto» (G), capitolo «Il finale». Comandi: `/incursione tegata`, da dentro `/incursione fase 2…5`, `/incursione mossa impronte | fendente | falciata | timbri | piega | firme | conta | doppi | mille | suprema`, `/incursione domanda`; `/risposta no | si | annulla`;
 `/campana` (suona subito quella del proprio villaggio), `/vicino campana`, `/vicino relitti`; `/missione n06…n11`. Prova automatica: `node tools/prove/finale.mjs`.

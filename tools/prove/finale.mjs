@@ -97,13 +97,67 @@ console.log('Le mosse');
     });
     return a.hp;
   };
-  for (const [m, f] of [['m_fendente', 1], ['m_fendente', 3], ['m_falciata', 3], ['m_timbri', 3], ['m_piega', 0], ['m_piega', 3], ['m_suprema', 3]]) { metti(i, a, 2, 3); const h = schiva(m, f); verifica(`${m.slice(2)} (fase ${f + 1}): c'è sempre un posto dove stare`, h === a.maxHp, `${h}/${a.maxHp}`); }
+  for (const [m, f] of [['m_fendente', 1], ['m_fendente', 4], ['m_falciata', 3], ['m_timbri', 4], ['m_piega', 0], ['m_piega', 3], ['m_suprema', 3], ['m_mille', 3], ['m_mille', 4]]) { metti(i, a, 2, 3); const h = schiva(m, f); verifica(`${m.slice(2)} (fase ${f + 1}): c'è sempre un posto dove stare`, h === a.maxHp, `${h}/${a.maxHp}`); }
   metti(i, a, FIRMA_RE.x, FIRMA_RE.z); a.hp = a.maxHp; fermo(i, 3); passa(mondo.m_suprema(i) / 1000 + 0.2); const salvo = a.hp; metti(i, a, 12, 8); passa(mondo.m_suprema(i) / 1000 + 0.2);
   verifica('la tua Suprema: sulla firma del re non tocca, fuori quasi uccide', salvo === a.maxHp && a.hp < a.maxHp * 0.4, `${salvo} → ${a.hp}`);
   a.hp = a.maxHp; mondo.m_firme(i); passa(0.4);
   const firme = [...i.mobs].map((id) => mondo.ents.get(id)).filter((e) => e && e.type === 'esa_firma');
   verifica('le firme camminano, dagli orli', firme.length === 4 && firme.every((e) => Math.max(Math.abs(e.x - i.ox), Math.abs(e.z - i.oz)) > 12), String(firme.length));
   esce(a);
+}
+
+console.log('Gli atti');
+{
+  verifica('sono cinque, e l\'ultimo comincia quando gli resta poco', MOBS.esa_tegata.mecc.fasi.length === 5 && MOBS.esa_tegata.mecc.fasi[4].sotto < 0.2);
+  const a = chi(), b = chi(), i = entra([a, b]);
+  // un, due, tre
+  fermo(i, 2); metti(i, a, 2, 2); metti(i, b, -8, -8); a.immortale = b.immortale = true; a.hp = a.maxHp; b.hp = b.maxHp; posta.length = 0;
+  const mira = mondo.miraInc; mondo.miraInc = () => []; const dura = mondo.m_conta(i), P = inc('conta', a)[0] || null; let passo = 0; const t0 = adesso;
+  passa(dura / 1000 + 0.3, () => { const p = (P || inc('conta', a)[0]).p, t = adesso - t0; if (p.some(([da, c, g]) => t > da + c + 500 && t < da + c + g)) { b.x += 0.3; passo++; } });
+  mondo.miraInc = mira;
+  verifica('la conta: chi sta fermo quando si volta non rischia niente, chi si muove sì', a.hp === a.maxHp && b.hp < b.maxHp * 0.7 && inc('visto', a).every((m) => m.s === b.id) && passo > 0, `${a.hp}/${a.maxHp} · ${b.hp}/${b.maxHp}`);
+  verifica('conta tre volte, e ogni volta a un passo diverso', inc('conta', a)[0].p.length === 3 && new Set(inc('conta', a)[0].p.map((q) => q[1])).size === 3, inc('conta', a)[0].p.map((q) => q[1]).join(', '));
+  // i doppi
+  fermo(i, 2); for (const q of [a, b]) q.hp = q.maxHp; posta.length = 0; mondo.m_doppi(i); passa(0.3);
+  const D = [...i.mobs].map((id) => mondo.ents.get(id)).filter((e) => e && e.type === 'esa_copia');
+  verifica('un doppio a testa, col nome di chi insegue', D.length === 2 && new Set(D.map((e) => e.name)).size === 2 && D.every((e) => [a, b].some((q) => q.name === e.name && e.copia === q)));
+  verifica('e chi guarda ne riceve la figura', !!mondo.info(D[0]).cp && mondo.info(D[0]).cp.cls === 'lama');
+  verifica('non se ne alza un altro finché il primo è in piedi', mondo.m_doppi(i) === 0);
+  passa(4); verifica('prende la mira e arriva lungo una striscia', inc('gesto').some((m) => m.g === 'copia') && inc('zona').some((m) => m.f === 'striscia' && m.w === 1.5));
+  for (const e of D) { mondo.applyDamage(e, 1e6, a); } passa(0.3);
+  // l'urlo e lo strappo
+  fermo(i, 2); metti(i, a, 0, 5); metti(i, b, 9, 5); for (const q of [a, b]) q.hp = q.maxHp; posta.length = 0; mondo.faseTegata(i); passa(2);
+  verifica('a ogni passaggio urla, e fa volare indietro', a.z - i.oz < 0 && inc('spinta', a).length === 1 && a.hp < a.maxHp && a.hp > a.maxHp * 0.7, `z ${(a.z - i.oz).toFixed(1)}`);
+  for (const q of [a, b]) q.hp = q.maxHp; metti(i, a, 0, 0); metti(i, b, 9, 0); i.inc.prossima = adesso + 1e7; passa(6.5); const nel = a.hp, fuori = b.hp; i.inc.prossima = adesso + 1e7;
+  verifica('poi spacca il foglio in due: chi resta nel mezzo brucia, di lato no', i.inc.strappo > 0 && inc('strappo', a).length === 1 && nel < a.maxHp * 0.5 && fuori === b.maxHp, `${nel} · ${fuori}/${b.maxHp}`);
+  a.hp = a.maxHp; metti(i, a, -3.4, 0); i.inc.prossima = adesso + 1e7; const pr = a.hp; for (let k = 0; k < 20; k++) { a.x += 0.36; passa(0.05); } const costo = pr - a.hp;
+  verifica('attraversarlo di corsa costa, ma si può', costo > 0 && costo < a.maxHp * 0.25, `${costo}/${a.maxHp}`);
+  // chi cade
+  a.immortale = false; const pugni = []; for (let k = 0; k < 3; k++) { a.incSalvo = 0; mondo.colpoInc(i, a, 60); passa(0.2); const p = mondo.ents.get(i.inc.pegni.get(a.id)); pugni.push(p.maxHp); mondo.applyDamage(p, 1e7, b); passa(0.3); i.inc.prossima = adesso + 1e7; } a.immortale = true;
+  verifica('chi cade lo riscatta un compagno, ma il pugno ogni volta stringe di più', !a.dead && pugni[1] > pugni[0] * 1.15 && pugni[2] > pugni[1] * 1.1, pugni.join(' → '));
+  // la bocca
+  for (const q of [a, b]) q.hp = q.maxHp; metti(i, a, -8, 9); metti(i, b, 9, 9); posta.length = 0; i.inc.fase = 4; mondo.faseTegata(i); i.inc.prossima = adesso + 1e7; const tiri = []; let j = 0;
+  passa(24, () => { i.inc.prossima = adesso + 1e7; for (; j < posta.length; j++) { const m = posta[j]; if (m.t === 'inc' && m.k === 'gesto' && m.g === 'risucchio' && m.per === a.ch.id) tiri.push(m.v); if (m.t === 'inc' && m.k === 'spinta' && m.per === a.ch.id) a.via = adesso + 700; } if (a.via && adesso > a.via) { metti(i, a, -8, 4); a.via = 0; } });
+  verifica('all\'ultimo atto tira a sé, e ogni respiro è più lungo', tiri.length >= 3 && tiri.every((v, k) => !k || v > tiri[k - 1]), tiri.join(' → '));
+  verifica('chi torna indietro prima del morso si salva, chi resta no', a.hp > a.maxHp * 0.8 && b.hp < b.maxHp * 0.4, `${a.hp} · ${b.hp}/${b.maxHp}`);
+  esce(a, b);
+}
+
+console.log('Chi rialza');
+{
+  const a = chi(), i = entra([a]); a.immortale = false; const voci = INCURSIONI.tegata.voci.map((v) => v[0]), sentite = [];
+  verifica('si comincia con una voce sola', i.inc.garanzie === 1);
+  for (let giro = 1; giro <= 3; giro++) {
+    let quante = 0;
+    for (let k = 0; k < 9; k++) { fermo(i, 2); a.immortale = false; posta.length = 0; a.incSalvo = 0; mondo.colpoInc(i, a, 60); passa(7); const v = posta.find((m) => m.t === 'notice' && voci.some((n) => m.m.startsWith(n))); if (v) { quante++; sentite.push(voci.find((n) => v.m.startsWith(n))); } else break; }
+    verifica(`tentativo ${giro}: ${quante} voc${quante > 1 ? 'i' : 'e'}, poi da capo`, quante === giro && i.inc.stato === 'attesa' && i.inc.garanzie === Math.min(6, giro + 1) && !i.inc.strappo && !i.inc.bocca);
+  }
+  verifica('ognuna dice la sua, in ordine', sentite.slice(0, 6).join() === voci.slice(0, 6).join(), sentite.join(', '));
+  esce(a);
+  const b = chi(), j = entra([b]); fermo(j, 4); mondo.applyDamage(j.inc.m, 1e9, b); passa(0.3); mondo.onIncursione(b, { a: 'rispondi', v: 'no' }); passa(3);
+  const c = chi(), k = entra([c]); k.inc.tentativi = 1; fermo(k, 4); mondo.applyDamage(k.inc.m, 1e9, c); passa(0.3); mondo.onIncursione(c, { a: 'rispondi', v: 'no' }); passa(3);
+  verifica('chi lo batte al primo colpo e senza aiuto ha «Mano Ferma», gli altri no', mondo.titoliDi(b.ch).includes('mano_ferma') && !mondo.titoliDi(c.ch).includes('mano_ferma'));
+  esce(b, c);
 }
 
 console.log('La parola');

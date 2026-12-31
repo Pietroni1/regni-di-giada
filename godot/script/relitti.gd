@@ -54,8 +54,8 @@ func _attorno() -> Array:
 	for o: Dictionary in Dati.gioco.ostacoli:
 		if absf(float(o.x) - c.x) < 125.0 and absf(float(o.z) - c.y) < 125.0:
 			l.append([float(o.x), float(o.z), float(o.get("r", maxf(float(o.get("hw", 1.0)), float(o.get("hd", 1.0))))) + 1.0])
-	for specie in Dati.gioco.natura:
-		for q: Array in Dati.gioco.natura[specie]:
+	for specie in Dati.gioco.vegetazione:
+		for q: Array in Dati.gioco.vegetazione[specie]:
 			if absf(float(q[0]) - c.x) < 125.0 and absf(float(q[2]) - c.y) < 125.0:
 				l.append([float(q[0]), float(q[2]), float({"roccia": 1.5, "cespuglio": 1.0, "bambu": 2.0}.get(specie, 3.4)) * float(q[3])])
 	for q: Array in Dati.gioco.SCENOGRAFIA:

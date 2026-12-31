@@ -47,6 +47,7 @@ export const BUFFS_FINALE = {
 };
 export const TITOLI_FINALE = {
   proprio_pugno: { nome: 'Di Proprio Pugno', colore: '#ff5a48' },
+  mano_ferma: { nome: 'Mano Ferma', colore: '#fff2d8' },          // battuto al primo colpo, senza che nessuno abbia dovuto dire di no al posto loro
   ha_detto_no: { nome: 'Chi ha detto No', colore: '#ffe9c0' },
   garante: { nome: 'Il Garante', colore: '#ff3a2e' },
 };

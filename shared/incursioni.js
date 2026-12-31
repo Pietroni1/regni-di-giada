@@ -60,8 +60,10 @@ export const MOBS_INCURSIONI = {
   esa_kotoba: { ...base, name: "Kotoba, l'Esattore delle Parole", lvl: 66, hp: 318000, atk: 800, def: 84, exp: 120000, speed: 0, aggro: 60, range: 60, aspd: 2600, model: 'terracotta', color: 0xd08030, scale: 2, raggio: 13, boss: true, tael: [22000, 32000],
     mecc: { fasi: [{ sotto: 1, nome: 'Il rintocco' }, { sotto: 0.70, nome: 'Le dodici bocche' }, { sotto: 0.35, nome: 'La bugia' }] } },
   // l'ultimo: il debito fatto persona. Ognuno ci vede sé stesso (godot/script/tegata.gd)
-  esa_tegata: { ...base, name: 'Tegata, la Firma', lvl: 67, hp: 560000, atk: 800, def: 84, exp: 160000, speed: 0, aggro: 60, range: 60, aspd: 2600, model: 'terracotta', color: 0xc02018, scale: 2, raggio: 10, boss: true, tael: [30000, 42000],
-    mecc: { fasi: [{ sotto: 1, nome: 'La mano' }, { sotto: 0.75, nome: 'Il volto' }, { sotto: 0.50, nome: 'Il nome' }, { sotto: 0.25, nome: 'La parola' }] } },
+  esa_tegata: { ...base, name: 'Tegata, la Firma', lvl: 67, hp: 500000, atk: 600, def: 84, exp: 160000, speed: 0, aggro: 60, range: 60, aspd: 2600, model: 'terracotta', color: 0xc02018, scale: 2, raggio: 12, boss: true, tael: [30000, 42000],
+    mecc: { fasi: [{ sotto: 1, nome: 'La mano' }, { sotto: 0.82, nome: 'Il volto' }, { sotto: 0.60, nome: 'Il nome' }, { sotto: 0.36, nome: 'La parola' }, { sotto: 0.13, nome: 'L\'ultima riga' }] } },
+  // il doppio di carta: la figura, l'arma e il nome di chi insegue (server/finale.js, m_doppi)
+  esa_copia: { ...base, name: 'Copia', lvl: 67, hp: 15000, atk: 360, def: 40, exp: 200, speed: 5.6, aggro: 60, range: 2.6, aspd: 1500, model: 'bandit', color: 0xe0d0a0, scale: 1.1, tael: [0, 0] },
   esa_firma: { ...base, name: 'Firma', lvl: 66, hp: 5200, atk: 250, def: 26, exp: 120, speed: 4.4, aggro: 40, range: 1.9, aspd: 1900, model: 'bandit', color: 0x101010, scale: 1, tael: [0, 0] },
   esa_pugno: { ...base, name: 'Pugno', lvl: 66, hp: 11000, atk: 0, def: 25, exp: 50, speed: 0, aggro: 0, range: 1, aspd: 99999, model: 'obelisk', color: 0xe0d0a0, scale: 1.1, tael: [0, 0] },
   // quello che mettono in campo: `pegno` = di chi è caduto (chi lo abbatte lo riscatta), gli altri servono alle mosse
@@ -162,19 +164,22 @@ for (const id of INCURSIONI_IDS) INCURSIONI[id].sangue = DI_SANGUE[id];
 // ------------------------------------------------------------------ l'ultima pagina del Registro: Tegata
 // `chiede`: la pagina la apre solo chi ha battuto quei tre (gli altri firmano con lui). `voci`: chi rialza la squadra quando cadono tutti, uno per volta: il re qui non può garantire, il debitore è lui.
 INCURSIONI.tegata = {
-  id: 'tegata', nome: 'Il Foglio', boss: 'esa_tegata', chi: 'Tegata', soprannome: 'la Firma', pegno: 'la mano', liv: 60, furiaS: 680, titolo: 'proprio_pugno', trofeo: 'trofeo_tegata', chiede: INCURSIONI_IDS,
-  desc: "Un foglio grande come una piazza, e in fondo uno spazio bianco. Chi ti aspetta lassù ha la tua faccia, il tuo nome e la tua parola. Gli manca solo la mano.",
-  caduto: 'Tegata ti tiene in pugno. Un compagno deve aprirgli la mano.',
-  voci: [['Shen', 'Non dormo da mille anni. Tu puoi rialzarti una volta.'], ['Yan', 'Ho bruciato di peggio. Su.'], ['Lian', 'Sotto i fiori c\'è ancora posto per il tuo nome. Non oggi.']],
+  id: 'tegata', nome: 'Il Foglio', boss: 'esa_tegata', chi: 'Tegata', soprannome: 'la Firma', pegno: 'la mano', liv: 60, furiaS: 840, titolo: 'proprio_pugno', trofeo: 'trofeo_tegata', chiede: INCURSIONI_IDS,
+  desc: "Un foglio grande come una piazza, e in fondo uno spazio bianco. Chi ti aspetta lassù ha la tua faccia, il tuo nome e la tua parola. Gli manca solo la mano. Nessuno l'ha mai battuto al primo colpo.",
+  caduto: 'Tegata ti tiene in pugno. Un compagno deve aprirgli la mano: ogni volta stringe di più.',
+  // chi rialza la squadra quando sono caduti tutti. Si comincia con uno; a ogni sconfitta se ne aggiunge un altro (server/incursioni.js, azzeraIncursione): è duro, ma prima o poi ci arrivano tutti
+  voci: [['Shen', 'Non dormo da mille anni. Tu puoi rialzarti una volta.'], ['Yan', 'Ho bruciato di peggio. Su.'], ['Lian', 'Sotto i fiori c\'è ancora posto per il tuo nome. Non oggi.'],
+    ['Mastro Bo', 'Il puledro ti aspetta. Non farmi dare spiegazioni a un cavallo.'], ['Dama Lin', 'Ti ho già preparato il conto delle pozioni. In piedi.'], ['Fabbro Gao', 'Il ferro si raddrizza battendolo. Anche tu.']],
   mosse: [
-    ['Le impronte', 'La mano cala dove stai, e il segno resta. Lasciala cadere lontano da dove ti serve stare.'],
-    ["L'incasso", 'Tutte le impronte rimaste si riaccendono e ricolpiscono insieme.'],
-    ['Il fendente', 'Una corsia, poi le due accanto: esci, e rientra dove ha appena colpito.'],
-    ['I timbri', 'Sigilli grandi come case, a scacchiera: prima gli uni, poi gli altri.'],
-    ['La falciata', 'Prima lontano, poi vicino (o al contrario): un passo avanti, un passo indietro.'],
-    ['Volta pagina', 'Mezzo foglio, e poi l\'altro mezzo.'],
-    ['Le firme', 'Mani d\'inchiostro che camminano: fermatele prima che vi firmino.'],
-    ['La tua Suprema', 'Ferisce dappertutto, tranne sulla firma del re. È sempre nello stesso posto.'],
+    ['Le impronte, e l\'incasso', 'La mano cala dove stai e il segno resta. Poi si riaccendono tutte insieme: lasciale dove non ti serve stare.'],
+    ['Un, due, tre', 'Spegne la luce e conta con la tua voce. Quando si volta, chi si muove è suo.'],
+    ['Il fendente e la falciata', 'Una corsia e poi le due accanto; prima lontano e poi vicino. Esci, e rientra dove ha appena colpito.'],
+    ['I timbri e la pagina', 'Sigilli grandi come case, a scacchiera. Mezzo foglio che si chiude, e poi l\'altro mezzo.'],
+    ['Lo strappo', 'A metà scontro spacca il foglio in due. Attraversare costa: uno scatto costa meno.'],
+    ['Le firme e i doppi', 'Mani che camminano, e qualcuno di carta con la tua faccia e la tua arma. Insegue te.'],
+    ['Mille mani', 'Calano a ondate, dove sei e dove stai andando. Non fermarti.'],
+    ['La tua Suprema', 'Uccide dappertutto, tranne sulla firma del re. È sempre nello stesso posto.'],
+    ['La bocca', 'Alla fine non colpisce più: ti mangia. Ogni respiro è più lungo di quello di prima.'],
   ],
 };
 

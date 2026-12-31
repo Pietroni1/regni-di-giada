@@ -59,7 +59,7 @@ Otto in tutto, con figura e potere loro: `shared/unici.js` (numeri e testi), `se
 `node tools/sim/incursione.mjs --chi omote --vie fulmine,arco,tempesta --errore 0.12` : bot che conoscono le mosse e ne sbagliano una su otto, con l'equipaggiamento comune del loro livello.
 Misure del 26 dicembre: tre bot vincono fra i sette e i nove minuti, con zero-sei cadute; cinque bot contro Omote in sette e mezzo. Da soli, un bot attento ha battuto Omote e Kotoba in cinque minuti e ha
 perso con Nanashi (poi ammorbidita: meno vita, e il nome cancellato non uccide più chi è da solo; non rimisurata). Chi ignora tutte le mosse (`--errore 1`) in tre perde sempre, in tre-quattro minuti.
-**Tegata** (31 dicembre, vita 560.000, stessi bot che sbagliano una mossa su otto): da soli 449 s con una caduta, in tre 339 s con una, in cinque 367 s con due. Da soli il grosso del danno viene dai colpi normali, in gruppo da fendente e sigilli.
+**Tegata** (31 dicembre; `--tentativi 6`: dopo una sconfitta si riprova, e ogni volta c'è una voce in più che rialza): @@MISURE@@
 **Mai provati dieci giocatori** (il gruppo dei bot arriva a cinque) **né giocatori veri**.
 Un personaggio con armatura e armi potenziate fa molto più danno dei bot: per lui gli scontri sono più corti.
 

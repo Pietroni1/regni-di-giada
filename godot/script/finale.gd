@@ -89,11 +89,15 @@ func _ready() -> void:
 	gioco.regia.zitta = true
 	Suoni.musica("", 1.0)
 	Suoni.suona("esattore_buio", -2.0, 0.6)
+	gioco.intento = {}
+	gioco.me.r = 0.0
+	gioco.yaw = PI
 	_occhio = [gioco.cam.position, gioco.cam.position - gioco.cam.global_basis.z * 20.0]
 	_inquadra(_dietro(7.4, 2.5), Vector3(scontro.position.x, 10.5, scontro.position.z + 24.0), 0.55)
 	var g := scontro.colosso as Tegata
 	if g != null:
-		g.fase(3)
+		g.fase(3)                                                  # com'era al quarto atto; ma le braccia si chiudono quasi tutte: dietro di lui si devono vedere gli altri due, e la mano sulla luna
+		g.chiudi_braccia(0.30)
 		g.inginocchia(true)
 	_testimoni()
 	get_tree().create_timer(2.2).timeout.connect(func() -> void:
@@ -167,6 +171,9 @@ func _fai_campo() -> void:
 
 # ------------------------------------------------------------------ la visuale
 func _me() -> Vector3:
+	var va: Array = scontro._spinta                    # l'ultimo fiato lo sta rimettendo al suo posto: la scena si prepara già da lì
+	if va.size() == 4:
+		return Vector3((va[1] as Vector2).x, 0.0, (va[1] as Vector2).y)
 	return Vector3(gioco.me.x, 0.0, gioco.me.z)
 
 
@@ -393,7 +400,7 @@ func _scena_no() -> void:
 func _libera(c: Vector2) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(220.0, 220.0)
-	var cielo := SaleEsattori.materia_esa("esa_stelle", {"raggio": 0.0, "centro": c, "luna": Vector4(6.0, 15.0, 5.5, 1.0)})
+	var cielo := SaleEsattori.materia_esa("esa_stelle", {"raggio": 0.0, "centro": c, "luna": Vector4(c.x - 7.0, c.y + 6.5, 4.4, 1.0)})
 	var mi := MeshInstance3D.new()
 	mi.mesh = pm
 	mi.material_override = cielo

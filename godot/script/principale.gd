@@ -751,6 +751,34 @@ func _passo_del_giro(cosa: String, resto: String) -> bool:
 
 
 ## Copione `combatti secondi`: gioca da sé, come farebbe chi ha preso la mano: colpi base, il finale quando è preparato, i lampi, le mosse appena sono pronte, il nemico più vicino. Per i filmati.
+## Nelle incursioni chi combatte da sé esce dai segni a terra, e sta fermo quando Tegata si volta: così nei filmati gioca come una persona. Vero = adesso pensa a salvarsi.
+func _si_salva() -> bool:
+	var inc: Incursione = gioco.incursione
+	if inc == null:
+		return false
+	if inc is IncursioneTegata and (inc as IncursioneTegata).sta_guardando(300.0):
+		gioco.intento = {}
+		return true
+	var x: float = gioco.me.x - inc.position.x
+	var z: float = gioco.me.z - inc.position.z
+	if inc.pericolo(x, z) <= 0.0:
+		return false
+	var r: Array = gioco.cripta.pianta.stanze[0].r
+	var meglio := INF
+	var dove := Vector2(x, z)
+	for i in range(-10, 11):
+		for j in range(-10, 11):
+			var p := Vector2(x + i * 1.6, z + j * 1.6)
+			if p.x < float(r[0]) + 1.0 or p.x > float(r[2]) - 1.0 or p.y < float(r[1]) + 1.0 or p.y > float(r[3]) - 1.0:
+				continue
+			var voto := inc.pericolo(p.x, p.y) * 40.0 + p.distance_to(Vector2(x, z)) - p.y * 0.12
+			if voto < meglio:
+				meglio = voto
+				dove = p
+	gioco.intento = {"tipo": "muovi", "x": inc.position.x + dove.x, "z": inc.position.z + dove.y}
+	return true
+
+
 func _combatti(secondi: float, fermo := false) -> void:
 	var fino: float = gioco.ora() + secondi * 1000.0
 	var T := {}                                    # posto nella barra → tecnica (shared/data.js, `posto`)
@@ -766,6 +794,8 @@ func _combatti(secondi: float, fermo := false) -> void:
 		return (costa * float(gioco.io.get("rmax", 0)) / 100.0 if String(gioco.io.get("rt", "")) == "mana" else costa) <= float(gioco.io.get("res", 0)) + 0.5
 	while gioco != null and gioco.ora() < fino:
 		await get_tree().process_frame
+		if gioco.me != null and not gioco.me.morto and _si_salva():          # prima la pelle
+			continue
 		if gioco.me == null or gioco.me.morto or not gioco.coda.is_empty() or gioco.gcd_fine - gioco.ora() > 40.0 or not gioco.lancio.is_empty():
 			continue
 		if not gioco.ostile(gioco.bersaglio) or gioco.bersaglio.morto:
@@ -1239,6 +1269,9 @@ func _voce_del_copione(v: String) -> void:
 				await get_tree().process_frame
 		"impara": Rete.manda({"t": "skup", "s": p[1]})
 		"cammina": gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
+		"sta":          # sta x z: come `cammina`, ma contando dal centro della sala di un'incursione
+			if gioco.incursione != null:
+				gioco.intento = {"tipo": "muovi", "x": gioco.incursione.position.x + float(p[1]), "z": gioco.incursione.position.z + float(p[2])}
 		"suprema": gioco.usa_suprema()
 		"bersaglio":
 			gioco.bersaglio = gioco.ostile_vicino()

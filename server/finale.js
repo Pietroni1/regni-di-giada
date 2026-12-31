@@ -4,6 +4,8 @@
 //  · Tegata non cade: a un punto vita si ferma (`nonCade`) e chiede «Chi risponde?». Risponde chi è arrivato a quel punto della storia, una volta sola per personaggio (`ch.mis.risposta`);
 //    gli altri guardano. Chi tace acconsente. Quando hanno risposto tutti lo scontro è vinto e ognuno vede il suo finale (client: godot/script/finale.gd);
 //  · nella quarta fase la parola è sua: quello che si scrive in chat lo dice lui, e ogni tanto ripete le cose dette prima (`p.dette`, solo in memoria);
+//  · è lo scontro più duro del gioco, in cinque atti: a ogni passaggio urla (`faseTegata`), al terzo spacca il foglio in due (`inc.strappo`), all'ultimo si china e risucchia (`inc.bocca`). In cambio, a
+//    ogni sconfitta si aggiunge una voce che rialza la squadra;
 //  · la campana la suona chi ha risposto, una volta al giorno. Chi l'ha suonata per ultimo sta in `db.data.campane`.
 import { CATENA } from '../shared/missioni.js';
 import { IMPRONTE, FIRMA_RE } from '../shared/incursioni.js';
@@ -21,12 +23,15 @@ const ORLO = 21;                                        // il foglio è un quadr
 const ALTO = { x: 0, z: 26 };                           // dove sta il gigante
 const FOGLIO = CATENA.findIndex((m) => m.id === 'n10');  // da questa missione in poi la domanda è per chi gioca
 const RISPOSTE = { no: 'ha_detto_no', si: 'garante' };
+const SVELTO = [1, 0.96, 0.92, 0.86, 0.84];             // quanto si accorciano gli avvisi, atto per atto
+const STRAPPO = { w: 2.5, ogni: 400, parte: 0.06 };     // il vuoto in mezzo al foglio: mezza larghezza, e quanto brucia starci dentro
+const DOPPIO = { ogni: 4600, ms: 1150, lungo: 9, w: 1.5, parte: 0.30 };
 
 const metodi = {
   // ------------------------------------------------------------ le mosse
   // La mano cala dove stanno, e il segno resta sul foglio finché non arriva l'incasso.
   m_impronte(inst) {
-    const inc = inst.inc, ondate = inc.fase >= 3 ? 3 : 2, ms = 2200, ogni = 1500;
+    const inc = inst.inc, ondate = inc.fase >= 2 ? 3 : 2, ms = Math.round(2150 * SVELTO[inc.fase]), ogni = Math.round(1400 * SVELTO[inc.fase]);
     for (let k = 0; k < ondate; k++) this.fraInc(inst, k * ogni, () => {
       for (const q of this.miraInc(inst, inc.sc.mira + (inc.n > 1 ? 1 : 0))) this.improntaInc(inst, q.x - inst.ox, q.z - inst.oz, ms);
     });
@@ -35,7 +40,7 @@ const metodi = {
   improntaInc(inst, x, z, ms) {
     const inc = inst.inc, f = { f: 'mano', x: r1(stretto(x, -ORLO + 2, ORLO - 2)), z: r1(stretto(z, -ORLO + 2, ORLO - 2)), r: IMPRONTE.r, a: r2(caso(0, Math.PI * 2)), s: Math.random() < 0.5 ? 1 : -1 };
     this.dici(inst, 'gesto', { g: 'palmo', ms, a: [[f.x, f.z, f.a, f.s]] });
-    this.zonaInc(inst, f, ms, 0.46, { sk: 'impronta', dopo: () => {
+    this.zonaInc(inst, f, ms, 0.48, { sk: 'impronta', dopo: () => {
       const id = ++inc.zid;
       inc.impronte.push({ ...f, id });
       this.dici(inst, 'impronta', { id, x: f.x, z: f.z, r: f.r, a: f.a, s: f.s });
@@ -48,54 +53,54 @@ const metodi = {
     if (!tutte.length) return 0;
     this.instBroadcast(inst, { t: 'notice', m: 'L\'incasso: le impronte si riprendono il posto!' });
     this.dici(inst, 'incasso', { ms, ids: tutte.map((q) => q.id) });
-    for (const { id, ...f } of tutte) this.zonaInc(inst, f, ms, 0.42, { sk: 'incasso' });
+    for (const { id, ...f } of tutte) this.zonaInc(inst, f, ms, 0.48, { sk: 'incasso' });
     return ms + 400;
   },
   // Una corsia da un capo all'altro del foglio, poi le due accanto: si esce, e si rientra dove ha appena colpito.
   m_fendente(inst) {
-    const inc = inst.inc, w = 4.3, ms = 2300, corsia = (x) => ({ f: 'striscia', x, z: 0, l: ORLO, w, a: 0 });
+    const inc = inst.inc, w = 4.3, ms = Math.round(2250 * SVELTO[inc.fase]), corsia = (x) => ({ f: 'striscia', x, z: 0, l: ORLO, w, a: 0 });
     const cala = (fra) => this.fraInc(inst, fra, () => {
       const q = scegli(this.viviInc(inst));
       if (!q) return;
       const x = r1(stretto(q.x - inst.ox, -16.6, 16.6));
       this.dici(inst, 'gesto', { g: 'fendente', ms, d: x });
-      this.zonaInc(inst, corsia(x), ms, 0.55, { sk: 'fendente_tuo' });
-      this.fraInc(inst, 1300, () => { for (const s of [-1, 1]) if (Math.abs(x + s * w * 2) < ORLO + 1) this.zonaInc(inst, corsia(x + s * w * 2), 2000, 0.40, { sk: 'fendente_tuo' }); });
+      this.zonaInc(inst, corsia(x), ms, 0.58, { sk: 'fendente_tuo' });
+      this.fraInc(inst, 1200, () => { for (const s of [-1, 1]) if (Math.abs(x + s * w * 2) < ORLO + 1) this.zonaInc(inst, corsia(x + s * w * 2), Math.round(1950 * SVELTO[inc.fase]), 0.42, { sk: 'fendente_tuo' }); });
     });
     cala(0);
-    if (inc.fase < 3) return 3600;
-    cala(2900);
-    return 6400;
+    if (inc.fase < 2) return 3500;
+    cala(2700);
+    return 6100;
   },
   // Un giro largo dell'arma: prima chi sta lontano, poi chi sta vicino, o al contrario.
   m_falciata(inst) {
-    const inc = inst.inc, R = 19, forme = [{ f: 'anello', ...ALTO, da: R, r: 70 }, { f: 'cerchio', ...ALTO, r: R }], via = Math.random() < 0.6 ? 0 : 1, volte = inc.fase >= 3 ? 3 : 2;
-    for (let k = 0; k < volte; k++) this.fraInc(inst, k * 1700, () => {
-      const lontano = (via + k) % 2 === 0, ms = k ? 2300 : 2600;
+    const inc = inst.inc, R = 19, forme = [{ f: 'anello', ...ALTO, da: R, r: 70 }, { f: 'cerchio', ...ALTO, r: R }], via = Math.random() < 0.6 ? 0 : 1, volte = inc.fase >= 2 ? 3 : 2;
+    for (let k = 0; k < volte; k++) this.fraInc(inst, k * 1600, () => {
+      const lontano = (via + k) % 2 === 0, ms = Math.round((k ? 2200 : 2550) * SVELTO[inc.fase]);
       this.dici(inst, 'gesto', { g: 'falciata', ms, v: lontano ? 1 : 0 });
-      this.zonaInc(inst, forme[lontano ? 0 : 1], ms, 0.50, { sk: 'falciata_tua' });
+      this.zonaInc(inst, forme[lontano ? 0 : 1], ms, 0.56, { sk: 'falciata_tua' });
     });
-    return volte === 3 ? 5900 : 4200;
+    return volte === 3 ? 5700 : 4100;
   },
   // Sigilli di pietra grandi come case, a scacchiera.
   m_timbri(inst) {
-    const inc = inst.inc, ms = 2300, ogni = 1700, volte = inc.fase >= 2 ? 3 : 2, via = Math.random() < 0.5 ? 0 : 1;
+    const inc = inst.inc, ms = Math.round(2250 * SVELTO[inc.fase]), ogni = 1600, volte = inc.fase >= 1 ? 3 : 2, via = Math.random() < 0.5 ? 0 : 1;
     for (let k = 0; k < volte; k++) this.fraInc(inst, k * ogni, () => {
       const posti = [];
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === (via + k) % 2) posti.push([-14 + i * 14, -14 + j * 14]);
       this.dici(inst, 'gesto', { g: 'timbri', ms, a: posti });
-      for (const [x, z] of posti) this.zonaInc(inst, { f: 'striscia', x, z, l: 7, w: 7, a: 0 }, ms, 0.50, { sk: 'timbro' });
+      for (const [x, z] of posti) this.zonaInc(inst, { f: 'striscia', x, z, l: 7, w: 7, a: 0 }, ms, 0.52, { sk: 'timbro' });
     });
     return ms + (volte - 1) * ogni + 200;
   },
   // Una pagina si alza dalla piega in mezzo al foglio e si chiude su una metà, poi un'altra sull'altra metà.
   m_piega(inst) {
-    const inc = inst.inc, lungo = inc.fase >= 2 && Math.random() < 0.5, lato = Math.random() < 0.5 ? 1 : -1;
+    const inc = inst.inc, lungo = inc.fase >= 1 && Math.random() < 0.5, lato = Math.random() < 0.5 ? 1 : -1;
     const meta = (s) => (lungo ? { f: 'striscia', x: 0, z: s * ORLO / 2, l: ORLO / 2, w: ORLO, a: 0 } : { f: 'striscia', x: s * ORLO / 2, z: 0, l: ORLO, w: ORLO / 2, a: 0 });
-    const volta = (s, ms) => { this.dici(inst, 'gesto', { g: 'pagina', ms, v: lungo ? 1 : 0, d: s }); this.zonaInc(inst, meta(s), ms, 0.62, { sk: 'pagina' }); };
-    volta(lato, 3000);
-    this.fraInc(inst, 2500, () => volta(-lato, 2700));
-    return 5400;
+    const volta = (s, ms) => { this.dici(inst, 'gesto', { g: 'pagina', ms, v: lungo ? 1 : 0, d: s }); this.zonaInc(inst, meta(s), ms, 0.72, { sk: 'pagina' }); };
+    volta(lato, Math.round(3000 * SVELTO[inc.fase]));
+    this.fraInc(inst, 2350, () => volta(-lato, Math.round(2700 * SVELTO[inc.fase])));
+    return 5200;
   },
   // Mani d'inchiostro che escono dagli orli e vengono a farsi dare una firma.
   m_firme(inst) {
@@ -110,11 +115,124 @@ const metodi = {
   },
   // La Suprema di chi guarda, fatta da un gigante: si salva solo chi sta sulla firma del re.
   m_suprema(inst) {
-    const ms = inst.inc.fase >= 3 ? 4700 : 5500;
+    const ms = [5500, 5500, 5200, 4500, 4500][inst.inc.fase];
     this.dici(inst, 'gesto', { g: 'suprema', ms });
-    this.zonaInc(inst, { f: 'salvo', x: 0, z: 0, punti: [[FIRMA_RE.x, FIRMA_RE.z, FIRMA_RE.r]] }, ms, 0.95, { sk: 'suprema_tua' });
+    this.zonaInc(inst, { f: 'salvo', x: 0, z: 0, punti: [[FIRMA_RE.x, FIRMA_RE.z, FIRMA_RE.r]] }, ms, 1.6, { sk: 'suprema_tua' });
     this.instBroadcast(inst, { t: 'notice', m: 'La tua Suprema! Sulla firma del re!' });
     return ms + 600;
+  },
+
+  // Un, due, tre. Si copre gli occhi e conta con la voce di chi guarda, al buio: intanto le mani calano. Quando si volta, chi si muove è suo.
+  m_conta(inst) {
+    const inc = inst.inc, volte = inc.fase >= 2 ? 3 : 2, guarda = 1500, p = [];
+    let fra = 900;
+    for (let k = 0; k < volte; k++) { const conta = Math.round(caso(1700, 3300)); p.push([Math.round(fra), conta, guarda]); fra += conta + guarda + 350; }
+    this.dici(inst, 'conta', { p, ms: Math.round(fra) });
+    for (const [da, conta] of p) {
+      if (inc.fase >= 1) this.fraInc(inst, Math.max(0, da + conta - 1950), () => { for (const q of this.miraInc(inst, inc.sc.mira + (inc.n > 1 ? 1 : 0))) this.improntaInc(inst, q.x - inst.ox, q.z - inst.oz, 1600); });
+      this.fraInc(inst, da + conta + 320, () => { for (const q of this.viviInc(inst)) q.contaQui = [q.x, q.z]; });          // un terzo di secondo per fermarsi davvero
+      for (let t = 520; t <= guarda; t += 160) this.fraInc(inst, da + conta + t, () => {
+        for (const q of this.viviInc(inst)) {
+          if (!q.contaQui || NOW() < (q.spintoFino || 0) || Math.hypot(q.x - q.contaQui[0], q.z - q.contaQui[1]) < 0.7) continue;
+          q.contaQui = null;
+          this.dici(inst, 'visto', { s: q.id });
+          this.colpoInc(inst, q, 0.66, 'conta');
+        }
+      });
+    }
+    return fra;
+  },
+  // Dal foglio si alza qualcuno di carta, con la figura, l'arma e il nome di chi insegue. Uno a testa, al più quattro per volta.
+  m_doppi(inst) {
+    const inc = inst.inc, ci = new Set([...inst.mobs].map((id) => this.ents.get(id)).filter((e) => e && e.doppio && e.hp > 0).map((e) => e.copia.id));
+    let n = 0;
+    for (const q of this.miraInc(inst, 4)) {
+      if (ci.has(q.id)) continue;
+      const s = this.servoInc(inst, 'esa_copia', stretto(-(q.x - inst.ox), -16, 16) + (n ? caso(-3, 3) : 0), stretto(-(q.z - inst.oz), -17, 15), 0);
+      Object.assign(s, { doppio: 1, copia: q, name: q.name, target: q.id, copiaAt: NOW() + 2600, vis: (s.vis || 0) + 1 });
+      s.aggro.set(q.id, 1e7);
+      n++;
+    }
+    if (!n) return 0;
+    this.instBroadcast(inst, { t: 'notice', m: n > 1 ? 'Dal foglio si alza qualcuno: siete voi.' : 'Dal foglio si alza qualcuno: sei tu.' });
+    this.dici(inst, 'gesto', { g: 'doppi', ms: 1400 });
+    return 2200;
+  },
+  // I doppi non mollano mai chi hanno copiato; ogni pochi secondi prendono la mira e gli arrivano addosso lungo una striscia.
+  tickDoppi(inst, t) {
+    for (const id of inst.mobs) {
+      const s = this.ents.get(id);
+      if (!s || !s.doppio || !(s.hp > 0)) continue;
+      let q = this.ents.get(s.copia.id);
+      if (!q || q.dead || q.inst !== inst.id) { q = scegli(this.viviInc(inst)); if (!q) return; }
+      s.target = q.id; if (!s.aggro.has(q.id)) s.aggro.set(q.id, 1e7);
+      const dx = q.x - s.x, dz = q.z - s.z, d = Math.hypot(dx, dz);
+      if (t < s.copiaAt || d < 1.5 || d > 15 || s.squil) continue;
+      s.copiaAt = t + DOPPIO.ogni + caso(0, 900);
+      const L = DOPPIO.lungo, ux = dx / d, uz = dz / d, a = Math.atan2(ux, uz), x = s.x - inst.ox + ux * L / 2, z = s.z - inst.oz + uz * L / 2;
+      s.r = a; s.stunUntil = Math.max(s.stunUntil || 0, t + DOPPIO.ms); this.touch(s);          // sta fermo a caricare
+      this.dici(inst, 'gesto', { g: 'copia', ms: DOPPIO.ms, s: s.id });
+      this.zonaInc(inst, { f: 'striscia', x, z, l: L / 2 + 0.6, w: DOPPIO.w, a }, DOPPIO.ms, DOPPIO.parte, { sk: 'copia', dopo: () => {
+        if (!(s.hp > 0)) return;
+        const [nx, nz] = this.liberoProva(inst, inst.ox + stretto(s.x - inst.ox + ux * L, -20, 20), inst.oz + stretto(s.z - inst.oz + uz * L, -20, 20), 0.6);
+        s.x = nx; s.z = nz; this.touch(s);
+      } });
+    }
+  },
+  // Mille mani: calano a ondate, dove si sta e tutt'attorno, e non lasciano il tempo di fermarsi.
+  m_mille(inst) {
+    const inc = inst.inc, onde = inc.fase >= 4 ? 4 : 6, ogni = 1050, ms = Math.round(1650 * SVELTO[inc.fase]), quante = 7 + Math.min(6, inc.n);
+    this.instBroadcast(inst, { t: 'notice', m: 'Mille mani!' });
+    for (let k = 0; k < onde; k++) this.fraInc(inst, k * ogni, () => {
+      const posti = this.miraInc(inst, 4).map((q) => [q.x - inst.ox, q.z - inst.oz]), a = [];
+      for (let i = 0; i < 60 && posti.length < quante; i++) { const x = caso(-ORLO + 2, ORLO - 2), z = caso(-ORLO + 2, ORLO - 2); if (posti.every((p) => Math.hypot(p[0] - x, p[1] - z) > 6)) posti.push([x, z]); }
+      for (const [x, z] of posti) {
+        const f = { f: 'mano', x: r1(stretto(x, -ORLO + 1, ORLO - 1)), z: r1(stretto(z, -ORLO + 1, ORLO - 1)), r: 3.7, a: r2(caso(0, Math.PI * 2)), s: Math.random() < 0.5 ? 1 : -1 };
+        a.push([f.x, f.z, f.a, f.s]);
+        this.zonaInc(inst, f, ms, 0.34, { sk: 'mille' });
+      }
+      this.dici(inst, 'gesto', { g: 'mille', ms, a });
+    });
+    return ms + (onde - 1) * ogni + 200;
+  },
+
+  // ------------------------------------------------------------ gli atti
+  // A ogni passaggio urla: fa volare indietro chi ha davanti. Al terzo atto spacca il foglio; all'ultimo si china e comincia a mangiare.
+  faseTegata(inst) {
+    const inc = inst.inc, t = NOW();
+    this.urloInc(inst, 1700);
+    inc.prossima = Math.max(inc.prossima, t + 4200);
+    if (inc.fase === 2) { inc.prossima = t + 7600; this.fraInc(inst, 3300, () => this.strappaInc(inst)); }
+    if (inc.fase === 4) { inc.prossima = t + 6900; inc.bocca = { at: t + 5300, n: 0 }; }          // il primo respiro dopo il titolo dell'atto, sennò la scritta copre la bocca
+  },
+  urloInc(inst, ms) {
+    this.dici(inst, 'gesto', { g: 'urlo', ms });
+    this.fraInc(inst, ms, () => { for (const q of this.viviInc(inst)) { this.spingiInc(inst, q, q.x - inst.ox, Math.max(-19.5, q.z - inst.oz - 8), 520); this.colpoInc(inst, q, 0.12, 'urlo'); } });
+  },
+  strappaInc(inst) {
+    const ms = 3000;
+    this.instBroadcast(inst, { t: 'notice', m: 'Prende il foglio per i due capi!' });
+    this.dici(inst, 'gesto', { g: 'strappo', ms });
+    this.zonaInc(inst, { f: 'striscia', x: 0, z: 0, l: ORLO, w: 3.4, a: 0 }, ms, 0.60, { sk: 'strappo', dopo: () => { inst.inc.strappo = NOW(); this.dici(inst, 'strappo', { w: STRAPPO.w }); } });
+  },
+  // Il vuoto in mezzo al foglio brucia chi ci passa; la bocca tira, morde, e a ogni respiro tira di più.
+  tickTegata(inst, vivi, t) {
+    const inc = inst.inc;
+    this.tickDoppi(inst, t);
+    if (inc.strappo && t - inc.strappo >= STRAPPO.ogni) {
+      inc.strappo = t;
+      for (const q of vivi) if (Math.abs(q.x - inst.ox) < STRAPPO.w) this.colpoInc(inst, q, STRAPPO.parte, 'strappo');
+    }
+    const B = inc.bocca;
+    if (!B || t < B.at) return;
+    const forte = Math.min(10.5, 5 + B.n * 0.35), ms = 1200;
+    B.n++; B.at = t + Math.max(4200, 6400 - B.n * 130);
+    this.dici(inst, 'gesto', { g: 'risucchio', ms, v: r1(forte) });
+    this.fraInc(inst, ms, () => {
+      for (const q of this.viviInc(inst)) this.spingiInc(inst, q, (q.x - inst.ox) * 0.92, Math.min(19.4, q.z - inst.oz + forte), 640);
+      this.dici(inst, 'gesto', { g: 'morso', ms: 1650 });
+      this.zonaInc(inst, { f: 'striscia', x: 0, z: 17.8, l: 3.8, w: 22, a: 0 }, 1650, 0.68, { sk: 'morso' });
+    });
   },
 
   // ------------------------------------------------------------ la parola
@@ -156,11 +274,13 @@ const metodi = {
   },
   apriDomanda(inst) {
     const inc = inst.inc, t = NOW();
-    inc.stato = 'domanda';
+    inc.stato = 'domanda'; inc.bocca = null; inc.strappo = 0;
     for (const q of this.instMembers(inst)) if (q.dead) this.riscatta(inst, q.id, q.x, q.z, 0.6);
     this.pulisciIncursione(inst);
     inc.m.target = null; inc.m.dots = []; inc.m.debuffs = [];
     const membri = this.instMembers(inst), chi = membri.filter((q) => this.puoRispondere(q));
+    // l'ultimo fiato rimette tutti in fila davanti a lui: la domanda e i due finali si guardano dal punto in cui si sta (finale.gd), e da un angolo non si vedrebbe la luna
+    membri.forEach((q, i) => { this.spingiInc(inst, q, (i - (membri.length - 1) / 2) * 1.6, -9, 900); q.r = 0; });
     inc.domanda = { fino: t + (chi.length ? FINALE.domanda.ms : 7000), r: new Map(), chiude: 0 };
     for (const q of membri) this.send(q, { t: 'inc', k: 'domanda', ms: inc.domanda.fino - t, puo: this.puoRispondere(q) });
     if (!chi.length) this.instBroadcast(inst, { t: 'notice', m: FINALE.senzaVoce });

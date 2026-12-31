@@ -50,7 +50,7 @@ Le note vecchie raccontano anche com'era prima: quando due voci si contraddicono
 - **Gli piacciono**: colori accesi e puliti nella notte, lune e cieli enormi, fisici forti da eroe, uomo e donna belli, armature sempre più
   epiche col grado con una particolarità per classe, elmi piccoli e a tema, il caschetto e la chioma lunga con la frangia sulle donne,
   effetti epici fatti di oggetti veri nello spazio, colpi che si sentono, pochi tasti, **combattimento che scorre** («voglio flow flow flow», 26 dicembre: i colpi portano dal nemico, niente tempi morti fra uno e l'altro); attacchi che si leggono e pesano, non frenetici («la velocità
-  di animazione di attacco è molto alta»: 23 dicembre).
+  di animazione di attacco è molto alta»: 23 dicembre); **boss che fanno paura, scontri finali «assurdi» e difficili** (31 dicembre).
 - **Bocciati, da non riproporre**: pixel grossi, retinatura, stile «retro PSX» a pochi poligoni; tutto ricolorato in due toni; fili d'erba 3D;
   lineamenti orientali marcati e fisici snelli; corpi generati da codice; il ciuffo corto sulle donne; cerchi e linee piatte a terra per gli
   effetti; il tempo globale da mezzo secondo («troppo spammoso»); la schivata; sequenze obbligate di tasti; barre da caricare per la Suprema;
@@ -117,8 +117,8 @@ trascinare dalla falce; i colpi base si incatenano e si ripetono tenendo premuto
 **i tre cofani di Yun** e l'albo della settimana: il premio per chi le Prove le sa già finire; e i premi di Prove e boss arrivano ai pezzi del 60, prima si fermavano al 45 (`note/prove.md`, in fondo) · **la casata** (`note/casata.md`): stemma, forziere, impegni, dieci gradi,
 stendardi davanti alla sala, in sella, e quello che chiama gli altri dove sei · **il Mercato delle Lanterne** (`note/mercato.md`): sei banchi veri per villaggio, si vende anche da non in linea, e ogni giorno tre forestieri che vendono e cercano ·
 **quattro mestieri** (`note/mestieri.md`): si raccoglie nel mondo seguendo una lucciola, si lavora accanto al maestro; decotti, armi su misura firmate, gemme a scelta, talismani, tinte ·
-**la storia ha un finale** (`note/finale.md`): i tre raid entrano nella catena, e poi **Tegata**, il gigante di carta con la figura, l'armatura e l'arma di chi lo guarda; a ogni fase gli prende qualcosa (volto, nome, parola), e quando non ha più vita
-fa una domanda sola. Due risposte, due finali, e il mondo dopo non è più lo stesso; la campana del villaggio la suona chi ha risposto, per chi comincia.
+**la storia ha un finale** (`note/finale.md`): i tre raid entrano nella catena, e poi **Tegata**, il gigante di carta con la figura, l'armatura e l'arma di chi lo guarda, lo scontro più duro e più spaventoso del gioco (cinque atti: conta al buio, foglio spaccato in due, mille mani, bocca
+che risucchia; a ogni sconfitta una voce in più rialza la squadra). Quando non ha più vita fa una domanda sola. Due risposte, due finali, e il mondo dopo non è più lo stesso; la campana del villaggio la suona chi ha risposto, per chi comincia.
 
 **Da fare**, in ordine di peso (30 dicembre, «cosa manca per renderlo un gioco completo»): far provare tutto a persone vere (per ora solo bot) · **in cima** c'è il
 premio della settimana, ma si sale fino al 99 e zone e pezzi finiscono al 64 · otto obelischi da finire di
