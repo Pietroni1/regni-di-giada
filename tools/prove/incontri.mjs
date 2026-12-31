@@ -8,7 +8,7 @@ const RADICE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'),
 const prendi = (f) => import(path.join(RADICE, f));
 const { World, newCharacter, makeEquip } = await prendi('server/world.js');
 const { DB } = await prendi('server/db.js');
-const { INCONTRI, postoIncontro, doveSiTocca, postoFila, puntoStrada, lungaStrada, MOBS_INCONTRI } = await prendi('shared/incontri.js');
+const { INCONTRI, postoIncontro, doveSiTocca, postoFila, puntoStrada, lungaStrada, postoCespo, postoCanna, eco, MOBS_INCONTRI } = await prendi('shared/incontri.js');
 const { MOBS, ITEMS, CATENA, MISSIONI, BUFFS, BOSS_MONDO } = await prendi('shared/data.js');
 const { MAPPE, occupatoMappa, mappaAt } = await prendi('shared/mappe.js');
 let bene = 0, tutte = 0;
@@ -23,11 +23,13 @@ console.log('I dati');
     if (!m || !o || !m.testo || !m.fine) { guai.push(`${id}: niente missione`); continue; }
     const mostri = [...(D.ondate || []).flat(), ...(D.soste || []).flatMap((s) => s.mob), ...(D.giri || []).flatMap((s) => s.mob), ...[D.sveglia, D.preda, D.chi, D.tira, D.guardie && D.guardie[0]].filter((q) => typeof q === 'string').map((q) => [q, 1])];
     for (const [ty] of mostri) if (!MOBS[ty]) guai.push(`${id}: ${ty} non esiste`); else if (Math.abs(MOBS[ty].lvl - m.liv) > 9) guai.push(`${id}: ${ty} è di livello ${MOBS[ty].lvl}`);
-    const punti = [postoIncontro(D), ...(D.dove ? [postoIncontro(D, ...D.dove)] : []), ...(D.altrove ? [postoIncontro(D, D.altrove.x, D.altrove.z), postoIncontro(D, ...D.altrove.dove)] : []), ...(D.strada || []).map((q) => postoIncontro(D, ...q)), ...(D.punti || []).map((q) => postoIncontro(D, ...q)), ...(D.quanti ? Array.from({ length: D.quanti }, (_, i) => postoFila(D, i)) : [])], M = MAPPE[D.mappa];
+    const punti = [...(D.tipo === 'conta' ? [0, 1, 2, 3].map((i) => postoCespo(D, i)) : []), ...(D.tipo === 'eco' ? D.strada.flatMap((_, k) => Array.from({ length: D.canne }, (_, i) => postoCanna(D, k, i))) : []), postoIncontro(D), ...(D.dove ? [postoIncontro(D, ...D.dove)] : []), ...(D.altrove ? [postoIncontro(D, D.altrove.x, D.altrove.z), postoIncontro(D, ...D.altrove.dove)] : []), ...(D.strada || []).map((q) => postoIncontro(D, ...q)), ...(D.punti || []).map((q) => postoIncontro(D, ...q)), ...(D.quanti ? Array.from({ length: D.quanti }, (_, i) => postoFila(D, i)) : [])], M = MAPPE[D.mappa];
     for (const q of punti) if (mappaAt(q.x, q.z) !== D.mappa || Math.hypot(q.x - M.cx, q.z - M.cz) > M.raggio - 4) guai.push(`${id}: (${q.x - M.cx}, ${q.z - M.cz}) fuori mappa`);
     if (!['fuoco', 'fili'].includes(id)) for (const q of punti) if (occupatoMappa(D.mappa, q.x - M.cx, q.z - M.cz, 0.4)) guai.push(`${id}: (${q.x - M.cx}, ${q.z - M.cz}) dentro un ostacolo`);
     if (D.strada) for (let s = 0; s < lungaStrada(D.strada); s += 1.5) { const q = puntoStrada(D.strada, s); if (occupatoMappa(D.mappa, q.x, q.z, 0.4)) guai.push(`${id}: la strada passa in un ostacolo a ${s} m`); }
-    if ((o.n || 1) !== (D.ondate || D.giri || [1]).length) guai.push(`${id}: ${o.n} nella missione, ${(D.ondate || D.giri || [1]).length} qui`);
+    const quante = (D.ondate || D.giri || D.veri || (D.tipo === 'eco' ? D.strada : [1])).length;
+    if ((o.n || 1) !== quante) guai.push(`${id}: ${o.n} nella missione, ${quante} qui`);
+
   }
   for (const [k, q] of Object.entries(MOBS_INCONTRI)) for (const [it] of q.drops) if (!ITEMS[it]) guai.push(`${k}: ${it}`);
   // i boss del mondo si alzano ogni ora: un incontro lì vicino finirebbe in mezzo a loro
@@ -196,6 +198,61 @@ console.log('Un filo per dito');
   verifica('cinque volte e la mano ha retto', !p.ap('fili') && p.dice('fine').at(-1).ok === 1);
   via(p);
 }
+console.log('Chi ti chiama per nome');
+{
+  const D = INCONTRI.richiami, q = postoIncontro(D), p = eroe('i31', { liv: 34 }); mette(p, { x: q.x + 1, z: q.z }); tocca(p, 'richiami'); const I = incontro(p, 'richiami'); passa(2200, () => sano(p));
+  const giro = () => p.dice('chiamano').at(-1), falso = (m, i = 0) => m.su.filter((c) => c.f)[i], vero = (m) => m.su.find((c) => !c.f), da = giro();
+  verifica('alzata la lanterna chiamano in due: uno si è perso davvero', !!I && da.su.length === 2 && da.su.filter((c) => c.f).length === 1 && da.su.every((c) => Math.hypot(c.x - q.x, c.z - q.z) > 13 && Math.hypot(c.x - q.x, c.z - q.z) < 23));
+  verifica('chi finge sa il nome di chi ascolta, chi si è perso no', falso(da).m.includes(p.name) && !vero(da).m.includes(p.name) && !da.su.some((c) => /[{}]/.test(c.m)), da.su.map((c) => c.m).join(' / '));
+  mette(p, falso(da)); passa(150, () => sano(p)); const su = vivi(I);
+  verifica('sotto il mantello sono in tre, e saltano addosso; l\'altro aspetta ancora', p.dice('finto').length === 1 && su.length === 3 && su.every((m) => m.type === 'scimmia_urlatrice' && m.target === p.id) && !!I.chiamano && p.ap('richiami').fatto === 0);
+  for (const m of su) muore(m, p); mette(p, vero(da)); passa(150, () => sano(p));
+  verifica('trovato quello vero, la missione avanza e chiamano altri', p.dice('vero').length === 1 && p.ap('richiami').fatto === 1 && !I.chiamano);
+  mette(p, q); passa(D.respiro + 300, () => sano(p)); const due = giro();
+  verifica('le scimmie ripetono: una dice quello che ha detto lui, una fa il nome di qualcuno che si conosce', due.su.length === 3 && due.su.filter((c) => c.f && c.m === D.veri[0].dice).length === 1 && due.su.some((c) => c.f && /Dama Lin|Fabbro Gao|Mastro Bo/.test(c.m)), due.su.map((c) => c.m).join(' / '));
+  for (let i = 0; i < 3; i++) { mette(p, vero(giro())); passa(150, () => sano(p)); if (i === 1) { mette(p, q); passa(D.respiro + 300, () => sano(p)); verifica('all\'ultimo giro ripetono anche i ringraziamenti', giro().su.some((c) => c.f && c.m === D.veri[1].grazie)); } else { mette(p, q); passa(D.respiro + 300, () => sano(p)); } }
+  const ancora = !!incontro(p, 'richiami'); passa(D.finale, () => sano(p));
+  verifica('riportati tutti e quattro la missione è fatta, dopo un momento', ancora && !p.ap('richiami') && p.dice('fine').at(-1).ok === 1);
+  via(p);
+}
+console.log('Il Quattro');
+{
+  const D = INCONTRI.quattro, q = postoIncontro(D), p = eroe('i32', { liv: 34 }); mette(p, { x: q.x + 9, z: q.z }); passa(300); const no = !incontro(p, 'quattro'); mette(p, q); passa(200, () => sano(p)); const I = incontro(p, 'quattro');
+  const conta = () => { let i = 0; while (!(I.posti && I.detti === 3) && i++ < 200) passa(50, () => sano(p)); return I.posti; };
+  verifica('l\'imboscata scatta in mezzo alla radura, e lui non si vede', no && !!I && !vivi(I).length && ![...mondo.ents.values()].some((e) => e.type === 'il_quattro'));
+  let posti = conta(); const v = p.dice('voce').slice(-3);
+  verifica('tre voci da tre canne diverse; la quarta tace', v.map((m) => m.n).join('') === '123' && new Set(v.map((m) => m.i)).size === 3 && !v.some((m) => m.i === posti[3]) && !I.m);
+  mette(p, postoCespo(D, posti[3])); passa(100, () => sano(p)); let m = I.m;
+  verifica('chi gli va incontro lo trova: in ginocchio, e scoperto', p.dice('preso').length === 1 && !!m && m.stunUntil > adesso + D.giu - 400 && mondo.vulnFrom(m, p) === D.piega && Math.hypot(m.x - postoCespo(D, posti[3]).x, m.z - postoCespo(D, posti[3]).z) < 2);
+  m.hp = Math.round(m.maxHp * 0.1); mette(p, q); passa(150, () => sano(p));
+  verifica('perso un quarto della vita se ne va, e un colpo grosso non gliene toglie due', !I.m && p.dice('sparisce').length === 1 && I.vita === 0.75 && !mondo.ents.has(m.id));
+  conta(); const prima = p.hp = p.maxHp; passa(D.conta + D.attesa[0] + 200); m = I.m;
+  verifica('chi resta fermo se lo trova alle spalle', p.dice('spalle').length === 1 && !!m && p.hp < prima * 0.95 && Math.hypot(m.x - p.x, m.z - p.z) < 3 && m.stunUntil < adesso, `${Math.round(100 - p.hp / prima * 100)}% della vita`);
+  sano(p); passa(D.fuori + 200, () => sano(p)); verifica('… e dopo un po\' sparisce da sé, con le ferite che ha', !I.m && I.vita <= 0.75 && I.vita > 0.5);
+  let frustate = 0; for (let i = 0; i < 4 && !frustate; i++) { mette(p, postoCespo(D, 0)); sano(p); for (let k = 0; k < 160 && !p.dice('frusta').length && !(I.posti && I.detti === 3); k++) passa(50, () => sano(p)); frustate = p.dice('frusta').length; mette(p, q); passa(9000, () => sano(p)); }
+  verifica('la canna che ha appena parlato frusta chi le sta sotto', frustate === 1);
+  I.vita = 0.25; if (I.m) { mondo.remove(I.m); I.mobs.delete(I.m); I.m = null; } I.posti = null; I.pausa = adesso; posti = conta(); mette(p, postoCespo(D, posti[3])); passa(100, () => sano(p)); muore(I.m, p); passa(200, () => sano(p));
+  verifica('caduto all\'ultimo quarto, la missione è fatta', !p.ap('quattro') && p.dice('fine').at(-1).ok === 1);
+  via(p); const z = eroe('i32', { liv: 34 }); mette(z, q); passa(300, () => sano(z)); const c = !!incontro(z, 'quattro'); mette(z, { x: q.x + 40, z: q.z }); passa(300, () => sano(z)); verifica('chi esce dalla radura lo perde', c && !incontro(z, 'quattro') && z.dice('fine').at(-1).ok === 0 && !!z.ap('quattro')); via(z);
+}
+console.log('La prima voce');
+{
+  const D = INCONTRI.voce, q = postoIncontro(D), p = eroe('i34', { liv: 36 }); mette(p, { x: q.x + 26, z: q.z }); passa(300); const no = !incontro(p, 'voce'); mette(p, { x: q.x + 17, z: q.z }); passa(200, () => sano(p)); let I = incontro(p, 'voce');
+  const ciclo = () => { p.msg.length = 0; for (let i = 0; i < 260 && p.dice('voce').length < D.canne - I.rotte.size; i++) passa(50, () => sano(p)); return p.dice('voce'); };
+  let v = ciclo();
+  verifica('si sente da lontano: parla una, e le altre quattro le vanno dietro', no && !!I && v.length === 5 && v[0].e === 0 && v[0].i === I.vero && v[0].m === D.dice[0] && new Set(v.map((m) => m.i)).size === 5 && v.slice(1).every((m) => m.m === eco(D.dice[0], m.e) && m.m !== D.dice[0]), v.map((m) => m.m).join(' '));
+  const storto = (I.vero + 2) % 5; mette(p, postoCanna(D, 0, storto)); passa(100, () => sano(p));
+  verifica('chi va da una che ripete la spacca, e da dentro escono in due', p.dice('spacca').length === 1 && vivi(I).length === 2 && vivi(I).every((m) => m.type === 'spirito_canna' && m.target === p.id) && I.rotte.has(storto) && I.vero !== storto && p.ap('voce').fatto === 0);
+  for (const m of vivi(I)) muore(m, p); mette(p, q); v = ciclo(); verifica('quella spaccata tace', v.length === 4 && !v.some((m) => m.i === storto));
+  mette(p, postoCanna(D, 0, I.vero)); passa(100, () => sano(p)); const dove = mondo.doveMissione(p, MISSIONI.i34, p.ch.mis.att.i34), due = postoIncontro(D, ...D.strada[1]);
+  verifica('quella giusta porta al giro dopo, e la freccia con lei', p.dice('giusta').length === 1 && p.ap('voce').fatto === 1 && I.k === 1 && Math.hypot(dove.x - due.x, dove.z - due.z) < 1);
+  mette(p, due); passa(300, () => sano(p)); verifica('al secondo giro qualcuno aspetta', vivi(I).length === 2);
+  mette(p, { x: q.x + 150, z: q.z }); passa(9000, () => sano(p)); const perso = !incontro(p, 'voce'); mette(p, { x: due.x + 15, z: due.z }); passa(300, () => sano(p)); I = incontro(p, 'voce');
+  verifica('chi se ne va e torna riprende dal giro a cui era', perso && !!I && I.k === 1);
+  for (let k = 1; k < 5; k++) { v = ciclo(); if (k === 3) verifica('dal quarto giro le altre ripetono tutto: conta solo chi parla per primo', v.every((m) => m.m === D.dice[3]) && v[0].i === I.vero); for (const m of vivi(I)) muore(m, p); mette(p, postoCanna(D, k, I.vero)); passa(100, () => sano(p)); if (k < 4) mette(p, postoIncontro(D, ...D.strada[k + 1])); }
+  const resta = !!incontro(p, 'voce'); passa(D.finale + 300, () => sano(p)); verifica('in fondo la missione è fatta, dopo aver guardato per terra', resta && !p.ap('voce') && p.dice('fine').at(-1).ok === 1);
+  via(p);
+}
 console.log('In compagnia');
 {
   const D = INCONTRI.fuoco, q = postoIncontro(D), p = eroe('i43', { party: 5 }), a = eroe('i43', { party: 5 }), b = eroe(null, { party: 5 }), c = eroe('i43', { party: 5 }), z = eroe('i43');
@@ -223,10 +280,15 @@ console.log('Quasi in fondo');
     else if (D.tipo === 'corsa') mette(p, postoIncontro(D, ...D.punti.at(-1)));
     else if (D.tipo === 'orme') mette(p, postoIncontro(D, ...D.strada.at(-1)));
     else if (D.tipo === 'fiamma') mette(p, postoIncontro(D, ...D.fine));
-    for (let i = 0; i < 40 && incontro(p, id); i++) { if (D.tipo === 'cammino') mette(p, mondo.postoDi(I)); passa(500, () => sano(p)); for (const m of vivi(I)) muore(m, p); }
+    for (let i = 0; i < 60 && incontro(p, id); i++) {
+      if (D.tipo === 'cammino') mette(p, mondo.postoDi(I));
+      if (D.tipo === 'richiami' && I.chiamano) mette(p, I.chiamano.find((c) => c.vero));
+      if (D.tipo === 'conta' && I.posti && I.detti === 3) mette(p, postoCespo(D, I.posti[3]));
+      if (D.tipo === 'eco' && I.parlato) mette(p, postoCanna(D, I.k, I.vero));
+      passa(500, () => sano(p)); for (const m of vivi(I)) muore(m, p); }
     (p.ap(id) ? male : finiti).push(id); via(p);
   }
-  verifica('/incontro quasi: tutti e otto a un passo dalla fine, e si finiscono', finiti.length === 8 && !male.length, male.join(', '));
+  verifica('/incontro quasi: tutti a un passo dalla fine, e si finiscono', finiti.length === Object.keys(INCONTRI).length && !male.length, male.join(', '));
 }
 verifica('nessun passo del giro è inciampato', !mondo.guasti || !mondo.guasti.size, mondo.guasti && [...mondo.guasti.keys()].join(' · '));
 console.log(`${bene}/${tutte} verifiche riuscite`);

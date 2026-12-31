@@ -5,7 +5,7 @@
 //   TIPI[tipo] = { sola (parte da sola, passandoci), apre, tocca, giro, morte, posto }
 // Messaggi: { t: 'incontro', id, di, k, … }. Dal client: { t: 'incontro', id, a: 'tocca' | 'vedo', i }.
 // I mostri che non guardano nessuno (chi soffia sul fuoco, chi tira i fili) li muove `guidaIncontro`, chiamato da updateMob.
-import { INCONTRI, postoIncontro, doveSiTocca, postoFila, lungaStrada, puntoStrada } from '../shared/incontri.js';
+import { INCONTRI, postoIncontro, doveSiTocca, postoFila, lungaStrada, puntoStrada, postoCespo, postoCanna, eco } from '../shared/incontri.js';
 import { MISSIONI, CATENA } from '../shared/missioni.js';
 import { MAPPE, occupatoMappa } from '../shared/mappe.js';
 
@@ -17,7 +17,143 @@ const PORTATA = 4.6;         // da quanto lontano si tocca una cosa
 const LONTANI_MS = 6000;     // nessuno nei paraggi per così tanto: finisce lì
 const caso = (n) => Math.floor(Math.random() * n);
 
+const mescola = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = caso(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+
 const TIPI = {
+  // ------------------------------------------------------------ chi si è perso, e chi finge
+  richiami: {
+    apre(w, I, t) { Object.assign(I, { g: I.fatto, pausa: t + 1800, sbagli: 0 }); w.dicono(I, { k: 'lanterna', g: I.g }); },
+    giro(w, I, t) {
+      const D = I.D;
+      if (I.trovato) return t >= I.trovato ? w.chiudiIncontro(I, true, '') : undefined;
+      if (!I.chiamano) { if (t >= I.pausa) { TIPI.richiami.chiama(w, I); I.ridetto = 0; } return; }
+      if (t >= I.ridetto) { I.ridetto = t + 4000; TIPI.richiami.dillo(w, I); }          // chi arriva dopo li sente anche lui
+      for (const c of I.chiamano) {
+        const p = c.via ? null : w.conChi(I).find((q) => !q.dead && dist(q, c) <= D.arriva);
+        if (!p) continue;
+        c.via = 1;
+        if (!c.vero) {          // sotto il mantello sono in tre, una sull'altra
+          const su = Array.from({ length: D.sotto[1] }, (_, k) => w.nasce(I, D.sotto[0], c.x + (k - 1) * 0.5, c.z, '', p).id);
+          I.sbagli++;
+          w.dicono(I, { k: 'finto', i: c.i, su, n: I.sbagli });
+          continue;
+        }
+        I.g++; I.chiamano = null; I.pausa = t + D.respiro;
+        w.dicono(I, { k: 'vero', i: c.i, m: D.veri[I.g - 1].grazie, g: I.g });
+        if (I.g >= D.veri.length) I.trovato = t + D.finale; else w.avanzaIncontro(I, I.g);
+        return;
+      }
+    },
+    // Uno vero e gli altri no, tutt'attorno alla lanterna. Le parole coi nomi cambiano per ognuno di quelli che ascoltano.
+    chiama(w, I) {
+      const D = I.D, q = postoIncontro(D), m0 = MAPPE[D.mappa], primo = Math.random() * Math.PI * 2, scelta = (l) => l[caso(l.length)], volti = mescola(D.veri.map((v) => v.chi));
+      const voci = [{ vero: 1, m: D.veri[I.g].dice, chi: D.veri[I.g].chi }, ...D.finti[I.g].map((f, k) => ({
+        m: f === 'eco' ? D.veri[I.g - 1].dice : f === 'grazie' ? D.veri[I.g - 2].grazie : scelta(f === 'amico' ? D.amici : D.nomi), chi: volti[k] === D.veri[I.g].chi ? volti[3] : volti[k] }))];
+      I.chiamano = mescola(voci).map((c, k) => {
+        for (let prova = 0; ; prova++) {
+          const a = primo + (k + (Math.random() - 0.5) * 0.5) / voci.length * Math.PI * 2, d = D.da[0] + Math.random() * (D.da[1] - D.da[0]), x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d;
+          if (prova > 12 || !occupatoMappa(D.mappa, x - m0.cx, z - m0.cz, 1)) return { ...c, i: k, x, z, per: {} };
+        }
+      });
+    },
+    dillo(w, I) {
+      for (const p of w.conChi(I)) w.send(p, { t: 'incontro', id: I.id, di: I.p.id, k: 'chiamano', g: I.g, n: I.sbagli,
+        su: I.chiamano.map((c) => ({ i: c.i, x: r1(c.x), z: r1(c.z), chi: c.chi, m: (c.per[p.id] ||= w.nomina(p, c.m)), ...(c.vero ? {} : { f: 1 }), ...(c.via ? { via: 1 } : {}) })) });
+    },
+  },
+
+  // ------------------------------------------------------------ quattro cappelli fra le canne
+  conta: {
+    sola: true,
+    vicino: (w, p, D) => dist(p, postoIncontro(D)) <= 4,
+    apre(w, I, t) {
+      const q = postoIncontro(I.D);
+      Object.assign(I, { giri: 0, vita: 1, pausa: t + 1300, posti: null });
+      I.ombra = w.nasce(I, I.D.chi, q.x, q.z, 'ombra'); w.remove(I.ombra); I.mobs.delete(I.ombra);          // finché sta fra le canne non lo vede nessuno: è lui che le fa scattare
+      w.dicono(I, { k: 'zitti' });
+    },
+    giro(w, I, t) {
+      const D = I.D, q = postoIncontro(D), tutti = w.conChi(I).filter((p) => !p.dead);
+      if (I.m && I.m.hp <= 0) return w.chiudiIncontro(I, true, '');
+      if (!tutti.some((p) => dist(p, q) <= D.campo)) return w.chiudiIncontro(I, false, 'I cappelli tornano giù, uno alla volta.');
+      if (I.m) {          // è fuori: ci resta finché non ha perso un quarto della sua vita, o finché non gli conviene più
+        const quarto = Math.max(0, Math.ceil(I.vita * 4 - 1e-6) - 1) / 4;
+        I.m.lastActive = t;
+        if (I.m.hp / I.m.maxHp > quarto + 1e-6 && t < I.rientra) return;
+        I.vita = Math.max(quarto, I.m.hp / I.m.maxHp);
+        return TIPI.conta.sparisce(w, I, t);
+      }
+      if (t < I.pausa) return;
+      if (!I.posti) Object.assign(I, { posti: mescola([0, 1, 2, 3]), detti: 0, prossimo: t });
+      if (I.detti < 3) {
+        if (t < I.prossimo) return;
+        const i = I.posti[I.detti++];
+        I.prossimo = t + D.conta; I.salta = t + D.conta + D.attesa[0] + (D.attesa[1] - D.attesa[0]) * Math.min(1, I.giri / 4);
+        w.dicono(I, { k: 'voce', i, n: I.detti });
+        for (const p of tutti) if (dist(p, postoCespo(D, i)) <= D.prende - 0.4) { w.dicono(I, { k: 'frusta', i, chi: p.id }); w.hit(I.ombra, p, I.ombra.atk * D.frusta, {}); w.barcolla(p, false); }
+        return;
+      }
+      // tre voci, e la quarta canna tace: è lì
+      const i = I.posti[3], c = postoCespo(D, i), chi = tutti.find((p) => dist(p, c) <= D.prende);
+      if (!chi && t < I.salta) return;
+      const p = chi || tutti[caso(tutti.length)];
+      I.posti = null; I.giri++; I.rientra = t + D.fuori;
+      const m = I.m = chi ? w.nasce(I, D.chi, c.x + (q.x - c.x) * 0.16, c.z + (q.z - c.z) * 0.16, '', p) : w.nasce(I, D.chi, p.x - Math.sin(p.r) * 1.7, p.z - Math.cos(p.r) * 1.7, '', p);
+      m.hp = Math.max(1, Math.round(m.maxHp * I.vita)); m.r = Math.atan2(p.x - m.x, p.z - m.z); w.touch(m);
+      if (chi) {
+        w.stun(m, D.giu / 1000);
+        for (const u of tutti) m.debuffs.push({ id: 'scoperto', src: u.id, vuln: D.piega, until: t + D.giu });
+        w.dicono(I, { k: 'preso', i, d: m.id, chi: p.id, ms: D.giu });
+      } else {
+        m.nextAttack = t + 1100;
+        w.dicono(I, { k: 'spalle', i, d: m.id, chi: p.id, x: r1(m.x), z: r1(m.z) });
+        w.hit(m, p, m.atk * D.spalle, {}); w.barcolla(p, false);
+      }
+    },
+    sparisce(w, I, t) {
+      const m = I.m;
+      w.dicono(I, { k: 'sparisce', x: r1(m.x), z: r1(m.z) });
+      I.m = null; I.mobs.delete(m); w.remove(m); I.pausa = t + I.D.respiro;
+    },
+  },
+
+  // ------------------------------------------------------------ chi parla per primo è vivo
+  eco: {
+    sola: true,
+    dove: (D, fatto) => postoIncontro(D, ...D.strada[Math.min(fatto, D.strada.length - 1)]),
+    vicino: (w, p, D) => dist(p, TIPI.eco.dove(D, w.incontroAperto(p, DI_MISSIONE[D.mis]).fatto)) <= D.sente,
+    apre(w, I, t) { I.k = I.fatto; TIPI.eco.anello(w, I, t + 700); },
+    posto: (I) => TIPI.eco.dove(I.D, I.k ?? I.fatto),
+    anello(w, I, quando) { Object.assign(I, { rotte: new Set(), vero: caso(I.D.canne), prossimo: quando, coda: [], agguato: false }); w.dicono(I, { k: 'anello', n: I.k }); w.indicano(I); },
+    giro(w, I, t) {
+      const D = I.D, k = I.k, tutti = w.conChi(I).filter((p) => !p.dead);
+      if (I.trovato) return t >= I.trovato ? w.chiudiIncontro(I, true, '') : undefined;
+      while (I.coda.length && t >= I.coda[0].t) { const v = I.coda.shift(); w.dicono(I, { k: 'voce', n: k, i: v.i, e: v.e, m: v.m, ...(v.e ? {} : { r: [...I.rotte] }) }); }
+      if (t >= I.prossimo) {          // parla lei; poi le altre, una dietro l'altra, in un ordine sempre diverso
+        const frase = D.dice[k], altre = mescola([...Array(D.canne).keys()].filter((i) => i !== I.vero && !I.rotte.has(i)));
+        I.coda = [I.vero, ...altre].map((i, e) => ({ t: t + e * D.ritardi[k], i, e, m: k >= D.intere ? frase : eco(frase, e) }));
+        I.prossimo = t + D.ogni; I.parlato = true;
+      }
+      if (!I.agguato && D.agguati[k] && tutti.some((p) => dist(p, TIPI.eco.posto(I)) <= D.raggio + 1)) { I.agguato = true; w.nascono(I, D.agguati[k], TIPI.eco.posto(I), [6, 9]); }
+      if (!I.parlato) return;
+      for (let i = 0; i < D.canne; i++) {
+        const c = I.rotte.has(i) ? null : postoCanna(D, k, i), p = c && tutti.find((q) => dist(q, c) <= D.prende);
+        if (!p) continue;
+        I.parlato = false; I.coda = [];
+        if (i !== I.vero) {
+          I.rotte.add(i);
+          const su = Array.from({ length: D.sotto[1] }, (_, j) => w.nasce(I, D.sotto[0], c.x + (j - 0.5) * 1.4, c.z + 0.4, '', p).id), resta = [...Array(D.canne).keys()].filter((j) => !I.rotte.has(j));
+          I.vero = resta[caso(resta.length)]; I.prossimo = t + D.respiro + 900;
+          return w.dicono(I, { k: 'spacca', n: k, i, su });
+        }
+        w.dicono(I, { k: 'giusta', n: k, i });
+        if (k + 1 >= D.strada.length) { I.trovato = t + D.finale; return; }
+        I.k++; w.avanzaIncontro(I, I.k);
+        return TIPI.eco.anello(w, I, t + D.respiro);
+      }
+    },
+  },
+
   // ------------------------------------------------------------ il fuoco da tenere acceso
   veglia: {
     apre(w, I, t) { Object.assign(I, { onda: I.fatto, vita: 100, pausa: t + 1500, respira: t + 500 }); w.dicono(I, { k: 'acceso', v: 100, o: I.onda }); },
@@ -207,6 +343,9 @@ const TIPI = {
 // `/incontro quasi`: ognuno al suo ultimo passo.
 const la = (w, I, p, x, z) => { const q = postoIncontro(I.D, x, z); w.teleport(p, q.x, q.z); };
 const QUASI = {
+  richiami(w, I, p, t) { I.g = I.D.veri.length - 1; w.avanzaIncontro(I, I.g); I.chiamano = null; I.pausa = t + 700; la(w, I, p, I.D.x + 1.5, I.D.z - 3); w.dicono(I, { k: 'lanterna', g: I.g }); },
+  conta(w, I, p, t) { if (I.m) { I.mobs.delete(I.m); w.remove(I.m); I.m = null; } I.vita = 0.25; I.posti = null; I.pausa = t + 900; la(w, I, p, I.D.x, I.D.z); },
+  eco(w, I, p, t) { I.k = I.D.strada.length - 1; w.avanzaIncontro(I, I.k); TIPI.eco.anello(w, I, t + 900); const [x, z] = I.D.strada[I.k]; la(w, I, p, x, z); },
   veglia(w, I, p, t) { I.onda = I.D.ondate.length - 1; w.avanzaIncontro(I, I.onda); I.arriva = false; I.pausa = t + 800; },
   fila(w, I, p) { if (I.vero === undefined) return; const q = postoFila(I.D, I.vero); w.teleport(p, q.x - Math.sin(I.D.giro) * 3.4, q.z - Math.cos(I.D.giro) * 3.4); },          // davanti a lui, dalla parte da cui la fila si guarda
   cammino(w, I, p) { I.s = I.lungo - 12; I.sosta = I.D.soste.length; I.detto = I.D.dice.length - 1; const q = puntoStrada(I.D.strada, I.s); la(w, I, p, q.x - Math.sin(q.r) * 2, q.z - Math.cos(q.r) * 2); },
@@ -219,6 +358,15 @@ const QUASI = {
 };
 
 const metodi = {
+  // Dove comincia, per chi non l'ha ancora cominciato: di solito al suo posto; la voce fra le canne, dal giro a cui si era arrivati.
+  doveComincia(p, id) { const D = this.datiIncontro(id), T = TIPI[D.tipo], ap = this.incontroAperto(p, id); return T.dove ? T.dove(D, ap ? ap.fatto : 0) : postoIncontro(D); },
+  // Le parole delle scimmie: {io} è chi ascolta, {amico} uno che conosce davvero. Prima i compagni di gruppo, poi gli amici, poi la gente del villaggio.
+  nomina(p, testo) {
+    if (!testo.includes('{')) return testo;
+    const g = p.party ? this.parties.get(p.party) : null, c = g ? g.members.map((id) => this.ents.get(id)).filter((q) => q && q !== p).map((q) => q.name) : [];
+    const l = c.length ? c : (this.amiciDi ? this.amiciDi(p) : []), chi = l.length ? l : ['Dama Lin', 'Fabbro Gao', 'Mastro Bo'];
+    return testo.replaceAll('{io}', p.name).replaceAll('{amico}', chi[caso(chi.length)]);
+  },
   // La missione di quell'incontro, se è aperta e non ancora fatta: { a, i (quale obiettivo), n, fatto }.
   incontroAperto(p, id) {
     const D = INCONTRI[id], s = p.ch.mis, a = D && s && s.att && s.att[D.mis];
@@ -284,7 +432,7 @@ const metodi = {
     if (I.p.fiamma === I) I.p.fiamma = null;
     this.dicono(I, { k: 'fine', ok: bene ? 1 : 0, m: perche || '' });
     if (bene) this.avanzaIncontro(I, 1e9);
-    else { for (const m of this.vivi(I)) this.remove(m); if (['cammino', 'orme', 'fiamma'].includes(I.D.tipo)) this.indicano(I); }
+    else { for (const m of this.vivi(I)) this.remove(m); if (['cammino', 'orme', 'fiamma', 'eco'].includes(I.D.tipo)) this.indicano(I); }
   },
 
   // Il tasto {interagisci} accanto a una cosa di un incontro (client: godot/script/incontri.gd).

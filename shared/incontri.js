@@ -4,6 +4,34 @@
 import { MAPPE } from './mappe.js';
 
 export const INCONTRI = {
+  // ------------------------------------------------------------ la Selva (31-34): tre incontri fatti di voci
+  // Gente che si è persa nella nebbia, e chi finge. Le scimmie ripetono quello che hanno sentito: chi chiama per nome, o dice una cosa già detta da un altro, non è una persona. Sotto il mantello sono in tre.
+  // {io} è chi ascolta; {amico} uno del suo gruppo, o dei suoi amici, o qualcuno del villaggio. `finti`: che cosa dicono, giro per giro (`eco` e `grazie`: le parole di quello del giro prima).
+  richiami: {
+    mis: 'i31', tipo: 'richiami', mappa: 'selva', x: 56, z: -24, nome: 'La lanterna del sentiero', tocca: 'Alza la lanterna', duri: [1.6, 2.0],
+    da: [14, 22], arriva: 3.2, ogni: 5600, respiro: 2800, finale: 6400, sotto: ['scimmia_urlatrice', 3],
+    veri: [
+      { chi: 'perso_1', dice: "C'è qualcuno? Ho perso la strada.", grazie: 'Una luce! Allora ci sei davvero.' },
+      { chi: 'perso_2', dice: 'Il mio mulo. Qualcuno ha visto il mio mulo?', grazie: 'Grazie. Il mulo la strada la sa meglio di me.' },
+      { chi: 'perso_3', dice: 'Cantavo per farmi compagnia. Poi mi hanno risposto.', grazie: 'Non canto più. Lo prometto. Anzi no: qui non si promette niente.' },
+      { chi: 'perso_4', dice: 'Se sei una scimmia anche tu, resta dove sei!', grazie: 'Fammi toccare la faccia. Sì. Sei una persona.' },
+    ],
+    finti: [['nome'], ['amico', 'eco'], ['eco', 'nome'], ['grazie', 'eco', 'amico']],
+    nomi: ['{io}! Di qua!', '{io}! Aiutami!', '{io}? Sei tu?', '{io}! Vieni a vedere!'], amici: ['{io}, sono {amico}! Vieni!', "{io}! C'è {amico} per terra! Corri!", 'Sono {amico}! {io}, dove vai?'],
+  },
+  // Un'imboscata: quattro cappelli fra le canne, e tre voci che contano. Quello che non risponde è il Quattro, ed è da lì che salta: chi gli va incontro prima che salti lo trova con un piede in aria. Chi resta fermo se
+  // lo prende alle spalle, e chi va da una canna che ha appena parlato la prende in faccia. Se ne va a ogni quarto di vita. I primi tre li hanno venduti: conta da solo.
+  quattro: {
+    mis: 'i32', tipo: 'conta', mappa: 'selva', x: 63, z: 45, giro: 0.5, nome: 'Quattro cappelli fra le canne', raggio: 7.4, campo: 24, chi: 'il_quattro',
+    conta: 720, attesa: [2500, 1300], prende: 3.2, giu: 5200, piega: 45, fuori: 6800, respiro: 1600, spalle: 2.2, frusta: 0.8, voci: ['Uno.', 'Due.', 'Tre.'],
+  },
+  // Canne cave che cantano. Una parla e le altre ripetono: chi parla per primo è vivo. Cinque giri di canne lungo il sentiero, sempre più svelte; dalla quarta ripetono tutta la frase. Chi sbaglia spacca la canna, e da
+  // dentro escono gli spiriti. In fondo non c'è nessuno, e per terra ci sono impronte di tigre: chi parlava ha ancora il suo nome, e lo porta al collo (la missione c31).
+  voce: {
+    mis: 'i34', tipo: 'eco', mappa: 'selva', x: -24, z: 132, nome: 'Una voce fra le canne', duri: [1.5, 1.9], sente: 20, canne: 5, raggio: 8, prende: 2.3, ogni: 5600, respiro: 1500, finale: 8200,
+    strada: [[-24, 132], [-44, 120], [-64, 120], [-64, 100], [-72, 80]], ritardi: [1000, 850, 700, 560, 440], intere: 3, sotto: ['spirito_canna', 2], agguati: { 1: [['spirito_canna', 2]], 3: [['spirito_canna', 2], ['lupo_canne', 2]] },
+    dice: ['Di qua.', 'Piano. Le canne ripetono tutto.', 'Avevo una casa, qui. La terza.', "E un nome. Ce l'ho ancora: lo porto al collo.", 'Non spaventarti, quando mi vedi.'],
+  },
   // Un fuoco acceso dentro il cranio di un cobra. Ondate: metà viene addosso a chi gioca, metà va dritta a soffiare sul fuoco e non guarda nessuno finché non la si colpisce.
   fuoco: {
     mis: 'i43', tipo: 'veglia', mappa: 'distesa', x: -43.4, z: 34.5, nome: 'Il fuoco nel cranio', tocca: 'Ravviva il fuoco', raggio: 17, duri: [1.9, 2.4],
@@ -89,6 +117,11 @@ export function postoFila(D, i) {
   const l = (i - (D.quanti - 1) / 2) * D.passo, c = postoIncontro(D);
   return { x: c.x + Math.cos(D.giro) * l, z: c.z - Math.sin(D.giro) * l };
 }
+// Il cespo di canne `i` dell'imboscata, e la canna `i` del giro `k` (nel client: Incontri.Conta e Incontri.Eco fanno gli stessi conti).
+export function postoCespo(D, i) { const a = D.giro + i * Math.PI / 2, c = postoIncontro(D); return { x: c.x + Math.sin(a) * D.raggio, z: c.z + Math.cos(a) * D.raggio }; }
+export function postoCanna(D, k, i) { const a = 0.35 + k * 0.9 + i / D.canne * Math.PI * 2, c = postoIncontro(D, ...D.strada[k]); return { x: c.x + Math.sin(a) * D.raggio, z: c.z + Math.cos(a) * D.raggio }; }
+// Quello che resta di una frase dopo `n` canne: le ultime parole.
+export function eco(frase, n) { const p = frase.split(' '), q = Math.max(1, Math.ceil(p.length * (1 - 0.28 * n))); const r = p.slice(-q).join(' '); return n ? '…' + r[0].toLowerCase() + r.slice(1) : frase; }
 // Una strada a tratti: quanto è lunga, e dove si è dopo `s` metri (con la direzione).
 export function lungaStrada(S) { let l = 0; for (let i = 1; i < S.length; i++) l += Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1]); return l; }
 export function puntoStrada(S, s) {
@@ -102,12 +135,16 @@ export function puntoStrada(S, s) {
 
 export const BUFFS_INCONTRI = {
   onore_duello: { name: 'Onore', glyph: '礼', dur: 60, stats: { dmgPct: [12, 0] }, desc: 'Hai aspettato il suo inchino: fai il 12% di danni in più.' },
+  scoperto: { name: 'Scoperto', glyph: '見', dur: 5, debuff: true, vuln: [45, 0], desc: 'Lo hai trovato prima che saltasse: subisce il 45% di danni in più.' },
   ginocchio: { name: 'In Ginocchio', glyph: '跪', dur: 8, debuff: true, vuln: [40, 0], desc: 'Aspetta che passi il re: subisce il 40% di danni in più.' },
 };
 
 const elite = (n) => [['ginseng_g', 0.8, 2, 4], ['essenza_celeste', 0.35 * n], ['frammento_obelisco', 0.5 * n, 1, 2]];
 // Due che si incontrano solo qui. Le loro mosse sono quelle dei boss (server/altolivello.js: `mecc`), in piccolo.
 export const MOBS_INCONTRI = {
+  il_quattro: {
+    name: 'Il Quattro', lvl: 32, hp: 15000, atk: 150, def: 36, exp: 3200, speed: 6.4, aggro: 0, range: 2.3, aspd: 1250, model: 'bandit', color: 0x2f4a32, scale: 1.12, respawn: 0, tael: [500, 900],
+    drops: [['ginseng_g', 0.8, 2, 3], ['frammento_obelisco', 0.4], ['essenza_celeste', 0.2], ['tomo_tecnica', 0.15]] },
   passo_indietro: {
     name: "Colui che Cammina all'Indietro", lvl: 52, hp: 46000, atk: 640, def: 54, exp: 9000, speed: 5.6, aggro: 14, range: 2.6, aspd: 1500, model: 'bandit', color: 0x2c2430, scale: 1.2, respawn: 0, tael: [1500, 2400], drops: elite(1),
     mecc: {
