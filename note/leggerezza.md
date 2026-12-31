@@ -12,6 +12,9 @@ che disegna sono di un disegno software e non dicono niente.
 - **Disegni**: nel gioco che disegna, `stat nome` (il totale vero) e `censo nome` (chi li fa: per famiglia, quanti pezzi in vista, quanti fanno ombra, quanti
   triangoli; e per ogni specie di figura da quali pezzi è fatta). In Forward+ ogni superficie opaca in vista sono **due** disegni (profondità e colore), ogni
   superficie che fa ombra **uno o due** in più (le fasce dell'ombra del sole), ogni `material_overlay` un altro.
+- **Che cosa pesa in una vista, senza server** (un minuto): `tools/banco/scena.sh prova_mappa nome --mappa=selva --stat=2 "--viste=…"` scrive i totali (`STAT`) e le quattordici forme più pesanti (`PESA`: triangoli a
+  dettaglio pieno per quanti pezzi ne sono in vista, senza le ombre). **Il totale di Godot mente sui mucchi** (`MultiMesh`): se la forma ha i livelli di dettaglio ne conta un pezzo solo. I duecento corvi dei
+  regni, 352 mila triangoli veri in ogni fotogramma, per lui erano 1.700.
 - Punti fissi, a mezzogiorno col sereno, `/invisibile`: altopiano `/tp 30 -60` (`visuale 0 0.42 9`), prato dei banditi `/tp -200 -168` (idem), borgo della Fenice
   `/tp 0 -178` (`visuale 3.1416 0.3 9`).
 
@@ -55,6 +58,11 @@ un centinaio. Il freno (`Scoppi._posto`: dal quarto scoppio nello stesso mezzo s
   che cambia mentre si gioca (si accende, sfuma) non deve essere un `StandardMaterial3D` liscio dentro un gruppo fuso: `lume`, un'emissione o uno script sul nodo lo tengono fuori.
 - **Un modello scolpito e fermo** (statue, rocce, case, oggetti: niente ossa) nel suo `.import` ha `meshes/create_shadow_meshes=false`: Godot sennò tiene una seconda copia dei punti per le ombre, e il
   file importato pesa quasi il doppio (−43% togliendola; misurato il 25 dicembre su tutti, nessuna differenza che si veda né nel tempo di disegno). Si mette dopo la prima importazione e si rifà `tools/banco/importa.sh`.
+- **Mai un mucchio solo (`MultiMesh`) grande come la mappa** (31 dicembre): la visuale ci sta sempre dentro, perciò si disegna tutto, sempre, e a dettaglio pieno. Le cose piccole sparse si seminano con
+  `Mondo.sciame` (zolle da 64 m, una distanza di vista); quelle che si muovono si contano fra le vicine (`corvi.gd`, `visible_instance_count`). Così sono andati via, in ogni vista dei tre regni, 224 mila triangoli di
+  cristalli e funghi e 300-350 mila di corvi (da 660-810 a 400-590 mila sul contatore, che i corvi non li vedeva nemmeno); sul Lago 235 mila di ninfee.
+- **Le cose sottili e tante partono già snelle** (`Mondo.snella(forma, livello)`: una forma che comincia da uno dei suoi livelli di dettaglio). Le canne di bambù della Selva: 448 triangoli invece di 1.372, cinque
+  millimetri di differenza, 450-600 mila triangoli in meno per vista. Quello che resta di grosso nella Selva sono le chiome dei bambù con le loro ombre (504 l'una, mille in vista).
 - Provato e scartato: zolle di alberi più grandi (128 m invece di 64). La distanza di vista si misura dal **centro** della zolla, perciò gli alberi sarebbero comparsi più
   vicini, e il guadagno era del 2%.
 

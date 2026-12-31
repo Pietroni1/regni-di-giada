@@ -83,8 +83,8 @@
   le foglie virano verso la tinta della zona. Nel mondo dei regni azzurrine (di base), nelle mappe i valori di
   `Tenebra.LUCI_MAPPE[id].chioma`.
 - **Luci della notte nelle mappe**: `Tenebra.luci_mappa(radice, id, veg, centro)` (chiamata da `TerraLontana._piante`):
-  funghi ai piedi di un fusto ogni `ogni`, cespi fioriti accanto ai cespugli, cristalli accanto alle rocce, nei colori
-  di `LUCI_MAPPE` (Selva verde e turchese, Distesa rosso, arancio e viola, Arena rosa); quattro spicchi per tipo.
+  funghi ai piedi di un fusto ogni `ogni`, gigli accanto ai cespugli, schegge d'obelisco accanto alle rocce, nei colori
+  di `LUCI_MAPPE` (Selva verde, Distesa braci, Lago azzurro e osso, Vestigia viola e rosso, Arena rosso); a zolle.
   Di giorno restano ma quasi spenti (uniforme `notte`).
 - Visti a schermo: Selva (arrivo, dentro il bambù, giorno, tramonto, notte), Distesa (arrivo, dune, dall'alto), Arena di
   notte. Non visti: i bordi delle mappe lontano dall'arrivo, le mappe con la pioggia o la tempesta di notte.

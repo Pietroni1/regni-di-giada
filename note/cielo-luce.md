@@ -60,7 +60,7 @@ Se ne prende il genere (notte fiabesca a colori saturi), **niente luoghi o perso
   alone nel suo colore, 0 eclissi con anello di fuoco; `grande` = raggio), `galassia` a spirale, `aurora` a cortine di
   tutti i colori, `guglie_forza`. Per zona (`TAVOLOZZE`): mondo aperto notte blu con luna chiara e galassia; Altopiano
   aurora; Selva luna verde; Distesa eclissi rossa su cielo viola; Arena luna magenta.
-- Nel mondo (`_semina_funghi`, `tenebra_fungo.gdshader`, un MultiMesh per tipo): funghi luminosi ai piedi di un albero
+- Nel mondo (`_semina_funghi`, `tenebra_fungo.gdshader`, a zolle con `Mondo.sciame`): funghi luminosi ai piedi di un albero
   su tre, cespi fioriti accanto ai cespugli, cristalli accanto a una roccia su tre; `_crea_lucciole` (particelle attorno a
   chi gioca); `_acqua` rende l'acqua blu intenso. Nelle Prove `Tenebra.arreda_prova(cripta)` mette grappoli di funghi
   lungo i muri, nel colore dell'ala.
@@ -94,8 +94,7 @@ Fatto senza toccare modelli e dati: cambia l'aria. `godot/script/tenebra.gd` (`T
   (`Tenebra.env`, sfondo a colore, luce d'ambiente a colore fisso, nebbia fitta colorata).
 - **Da sapere**: le luci devono restare quasi bianche. Con sole e ambiente magenta l'erba verde diventava nera (un
   albedo verde non riflette il rosso): il colore lo dà la passata finale, non la luce.
-- Cristalli luminosi (`tenebra_cristallo.gdshader`, un MultiMesh): accanto a una roccia su due e ai piedi di un albero
-  su sei (già ostacoli); azzurri entro 110 m dal centro dell'Altopiano, rossi e viola altrove.
+- Schegge d'obelisco (`tenebra_cristallo.gdshader`): accanto a una roccia su tre; prima del 31 dicembre erano cristalli luminosi, e ce n'erano anche ai piedi degli alberi (`stile-antico.md`).
 - Si accende e spegne da Impostazioni → «Stile dark fantasy (prova)» (`Impostazioni.stile`, 1 di base su questo ramo;
   `Gioco.cambia_stile()`), argomento `--stile=0|1`, comando del copione `stile 0|1`.
 - Visto a schermo: villaggio, campagna, combattimento, Altopiano, in sella, Selva, Distesa, una Prova; confronto

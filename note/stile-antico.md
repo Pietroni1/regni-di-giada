@@ -38,6 +38,10 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
   arrugginito, lacca scrostata e giada scura (`vecchio` e `sotto` in `bottino.gdshader`). Il filo di luna azzurro sugli orli (`borgo`, `scolpita`) tingeva di lilla legno e tela: lo toglie una riga di `RITOCCHI`.
   **Regola**: accanto ai mattoni una tinta chiara e liscia sembra plastica. Un colore di `Color(…)` sopra lo 0,6 nelle ricette dei materiali è quasi sempre troppo; oro → bronzo, bianco → osso, rosa → ruggine.
 
+- **Schegge, funghi e gigli** (31 dicembre): al posto dei cristalli rosa e celesti sparsi per tutto il mondo ci sono **schegge cadute dagli obelischi** (`Tenebra._mesh_schegge`, `tenebra_cristallo.gdshader`): pietra
+  nera sfaldata, e nella crepa la brace di chi ci stava dentro, nel colore del regno più vicino (Fenice arancio, Tigre rosso, Drago verde, azzurra sull'Altopiano) o della mappa. I funghi sono bruni coi puntini, e di notte
+  si accende appena il sotto del cappello. Le emissioni stanno basse, 0,15-0,40: più su la passata finale le fa bianche. Il banco delle mappe prima nascondeva tutto il gruppo, e il giro del mondo non li aveva visti.
+
 ## Insidie
 - Uno shader tradotto va **tenuto in memoria** (`_tenuti`): lasciato andare, il gioco lo ricarica dal disco col codice vecchio.
 - Lo strato di un `sampler2DArray` è già un numero intero: con `+ 0.5` ogni materia prendeva quella accanto.

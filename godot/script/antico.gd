@@ -225,7 +225,7 @@ const RITOCCHI := {
 	"roccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68);",
 	"tetto": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.72) * 0.86;",
 	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",
-	"tenebra_fungo": "EMISSION *= 0.45;", "tenebra_cristallo": "EMISSION *= 0.50;", "fiore_notte": "EMISSION *= 0.45;",
+	"fiore_notte": "EMISSION *= 0.45;",
 }
 ## Chi nelle UV tiene dei dati (la casella della parte, la curvatura) e non una venatura: lì i quadretti si posano sul corpo a riposo, dov'è scritto in questo dato del vertice.
 ## Con le UV, uguali su tutta la parte, ogni pixel ne pescava uno a caso: il pelo scuro era pieno di puntini.
