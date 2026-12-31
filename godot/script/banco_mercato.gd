@@ -19,6 +19,7 @@ const DEL_MERCATO := [7, 0, 2, 1]
 
 static var _forme := {}
 static var _mat := {}
+static var _lampade: Array = []          # la lanterna di carta fusa in due mesh (carta accesa, legno): da intera sono cinque pezzi, e i banchi sono diciotto
 
 
 static func forma(nome: String) -> Mesh:
@@ -80,9 +81,28 @@ func _apri(ban: Dictionary) -> void:
 	i.position = Vector3(1.40, 2.02, 0.64)
 	i.rotation.y = PI / 2.0
 	add_child(i)
-	Edifici.lanterna_carta(Vector3(-1.17, 2.10, 0.86), Color(1.0, 0.62, 0.28), self, 0.8)
+	_lampada(Vector3(-1.17, 2.10, 0.86))
 	Edifici.luce_notte(Vector3(-0.35, 1.95, 0.62), Color(1.0, 0.78, 0.55), 2.1, 5.5, self).shadow_enabled = false
 	_merci(ban.get("g", []) if ban.get("g") is Array else [])
+
+
+func _lampada(dove: Vector3) -> void:
+	if _lampade.is_empty():
+		var g := Node3D.new()
+		Edifici.lanterna_carta(Vector3.ZERO, Color(1.0, 0.62, 0.28), g, 0.8)
+		Edifici.fondi(g)
+		for q in g.find_children("*", "MeshInstance3D", true, false):
+			if (q as MeshInstance3D).mesh != null:
+				_lampade.append([(q as MeshInstance3D).mesh, (q as MeshInstance3D).material_override, (q as MeshInstance3D).transform])
+		g.free()
+	for l: Array in _lampade:
+		var mi := MeshInstance3D.new()
+		mi.mesh = l[0]
+		mi.material_override = l[1]
+		mi.position = dove + (l[2] as Transform3D).origin
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 70.0
+		add_child(mi)
 
 
 ## Le armi in piedi sul gradino di dietro, il resto davanti; quello che non ci sta davanti va dietro.

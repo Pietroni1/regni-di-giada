@@ -236,6 +236,7 @@ func _vola(id: String, da: Vector3) -> void:
 func _su_fatto(m: Dictionary) -> void:
 	match String(m.k):
 		"imparato":
+			(stato.io as Dictionary).get_or_add(String(m.m), 0)          # lo stato arriva un attimo dopo l'annuncio: senza, la finestra non lo trovava fra i propri
 			var d: Dictionary = Dati.gioco.MESTIERI.mestieri[String(m.m)]
 			gioco.hud.momenti.zona(String(d.nome), "Il mestiere ce l'hai. Per la mano ci vorrà un po'.")
 			Suoni.momento("momento_missione")
@@ -489,7 +490,8 @@ func _accendi_lucciola(da: int) -> void:
 	_lucciola = Lucciola.new()
 	_lucciola.gioco = gioco
 	_lucciola.verso = _punto(meglio)
-	_lucciola.colore = LUCI[int(nodi[meglio][0])][int(nodi[meglio][1])].lerp(Color(1.0, 0.94, 0.62), 0.45)
+	var tinta: Color = LUCI[int(nodi[meglio][0])][int(nodi[meglio][1])]          # satura: i colori chiari, sommati, vengono bianchi
+	_lucciola.colore = Color.from_hsv(tinta.h, clampf(tinta.s * 1.25, 0.62, 0.92), 1.0)
 	add_child(_lucciola)
 	_lucciola.global_position = qui + Vector3(0, 0.6, 0)
 
@@ -499,6 +501,12 @@ func copione(p: PackedStringArray) -> void:
 	match p[1] if p.size() > 1 else "":
 		"apri": finestra.di(p[2] if p.size() > 2 else "")
 		"raccogli": prendi()
+		"segui":          # dietro alla lucciola, con la visuale girata da quella parte
+			if _lucciola != null and is_instance_valid(_lucciola):
+				var v: Vector3 = _lucciola.verso
+				gioco.intento = {"tipo": "muovi", "x": v.x, "z": v.z}
+				var y: float = atan2(gioco.me.x - v.x, gioco.me.z - v.z)
+				create_tween().set_trans(Tween.TRANS_SINE).tween_property(gioco, "yaw", gioco.yaw + angle_difference(gioco.yaw, y), 0.9)
 		"ricetta": finestra.scegli(p[2], p[3] if p.size() > 3 else "")
 		"manda":
 			var m = JSON.parse_string(" ".join(p.slice(2)))
@@ -507,7 +515,8 @@ func copione(p: PackedStringArray) -> void:
 				Rete.manda(m)
 
 
-## Una lucciola che dal nodo appena raccolto va al prossimo. Non scappa: se si resta indietro aspetta, girando su sé stessa; quando si arriva si posa e si spegne.
+## Una lucciola che dal nodo appena raccolto va al prossimo. Prima un giro attorno a chi ha raccolto, così la si vede; poi va, senza scappare: se si resta indietro aspetta, girando su sé stessa. Quando si
+## arriva si posa e si spegne.
 class Lucciola:
 	extends Node3D
 	var gioco
@@ -516,17 +525,21 @@ class Lucciola:
 	var _eta := 0.0
 	var _via := 0.0
 	var _coda: Array[Vector3] = []
-	var _quando: Array[float] = []          # di ogni punto della coda: dura mezzo secondo, quanti che siano i fotogrammi
+	var _quando: Array[float] = []          # di ogni punto della coda: conta il tempo, non i fotogrammi
 	var _nastro: MeshInstance3D
 	var _im := ImmediateMesh.new()
 	var _luce: OmniLight3D
 	var _palla: MeshInstance3D
+	var _alone: MeshInstance3D
+	var _parte := INF                       # da che parte comincia il giro: dove stava il nodo
+	const GIRO := 1.15
+	const CODA := 0.30
 
 	func _ready() -> void:
 		_palla = MeshInstance3D.new()
 		var s := SphereMesh.new()
-		s.radius = 0.055
-		s.height = 0.11
+		s.radius = 0.036
+		s.height = 0.072
 		s.radial_segments = 10
 		s.rings = 5
 		_palla.mesh = s
@@ -539,6 +552,29 @@ class Lucciola:
 		_palla.material_override = m
 		_palla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_palla)
+		# l'alone: un disco morbido che guarda sempre la visuale
+		_alone = MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.62, 0.62)
+		_alone.mesh = q
+		var ma := StandardMaterial3D.new()
+		ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ma.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		ma.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		ma.billboard_keep_scale = true
+		var g := GradientTexture2D.new()
+		g.gradient = Gradient.new()
+		g.gradient.offsets = PackedFloat32Array([0.0, 0.22, 1.0])
+		g.gradient.colors = PackedColorArray([Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.30), Color(1, 1, 1, 0.0)])
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		ma.albedo_texture = g
+		ma.albedo_color = Color(colore, 0.75)
+		_alone.material_override = ma
+		_alone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_alone)
 		_luce = OmniLight3D.new()
 		_luce.light_color = colore.lerp(Color(1.0, 0.93, 0.82), 0.4)
 		_luce.light_energy = 1.3
@@ -568,7 +604,15 @@ class Lucciola:
 		var p := global_position
 		var manca := Vector2(verso.x - p.x, verso.z - p.z)
 		var avanti := Vector2(p.x - io.x, p.z - io.z).length()
-		var svelta := 13.0 * clampf(1.0 - (avanti - 9.0) / 7.0, 0.0, 1.0)          # non più di una quindicina di metri davanti a chi la segue
+		var svelta := 10.5 * clampf(1.0 - (avanti - 6.5) / 5.0, 0.0, 1.0)          # non più di una dozzina di metri davanti a chi la segue
+		if _eta < GIRO:          # il primo giro: a due metri da chi ha raccolto, all'altezza degli occhi
+			if _parte == INF:
+				_parte = atan2(p.x - io.x, p.z - io.z)
+			var a := _parte + _eta / GIRO * TAU
+			var qui := io + Vector3(sin(a) * 1.7, 1.75, cos(a) * 1.7)
+			global_position = p.lerp(qui, 1.0 - exp(-dt * 9.0))
+			_scia()
+			return
 		if manca.length() < 0.5:
 			svelta = 0.0
 			if Vector2(io.x - verso.x, io.z - verso.z).length() < 6.0:
@@ -581,13 +625,19 @@ class Lucciola:
 		global_position = p
 		if _via > 0.0 or _eta > 75.0:
 			_via += dt
+		_scia()
+
+	## La luce che batte, e una coda sottile che dura tre decimi di secondo.
+	func _scia() -> void:
+		var p := global_position
 		var viva := clampf(1.0 - _via / 0.8, 0.0, 1.0)
 		var batte := (0.72 + 0.28 * sin(_eta * 9.0)) * viva
 		_luce.light_energy = 1.3 * batte
 		_palla.scale = Vector3.ONE * (0.75 + 0.35 * batte) * maxf(viva, 0.01)
+		_alone.scale = Vector3.ONE * (0.70 + 0.45 * batte) * maxf(viva, 0.01)
 		_coda.push_front(p)
 		_quando.push_front(_eta)
-		while _quando.size() > 2 and _eta - _quando[-1] > 0.42:
+		while _quando.size() > 2 and _eta - _quando[-1] > CODA:
 			_quando.pop_back()
 			_coda.pop_back()
 		_im.clear_surfaces()
@@ -595,12 +645,12 @@ class Lucciola:
 			var cam := get_viewport().get_camera_3d()
 			_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 			for k in _coda.size():
-				var f := clampf(1.0 - (_eta - _quando[k]) / 0.42, 0.0, 1.0)
+				var f := clampf(1.0 - (_eta - _quando[k]) / CODA, 0.0, 1.0)
 				var d := (_coda[mini(k + 1, _coda.size() - 1)] - _coda[maxi(k - 1, 0)])
-				var lato := d.cross(cam.global_position - _coda[k]).normalized() * 0.06 * f if cam != null and d.length_squared() > 1e-6 else Vector3.ZERO
-				_im.surface_set_color(Color(colore, 0.55 * f * f * viva))
+				var lato := d.cross(cam.global_position - _coda[k]).normalized() * 0.020 * f if cam != null and d.length_squared() > 1e-6 else Vector3.ZERO
+				_im.surface_set_color(Color(colore, 0.42 * f * f * viva))
 				_im.surface_add_vertex(_coda[k] + lato)
-				_im.surface_set_color(Color(colore, 0.55 * f * f * viva))
+				_im.surface_set_color(Color(colore, 0.42 * f * f * viva))
 				_im.surface_add_vertex(_coda[k] - lato)
 			_im.surface_end()
 		if viva <= 0.0:

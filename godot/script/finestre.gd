@@ -111,6 +111,11 @@ func aggiorna() -> void:
 	for f in [inventario, personaggio, abilita, negozio, fabbro, scuderia]:
 		if f.visible:
 			f.aggiorna()
+	# quello che si può fare, e quello che un forestiero cerca, dipendono da che cosa c'è nella borsa
+	if gioco.raccolta != null and gioco.raccolta.finestra.visible:
+		gioco.raccolta.finestra.aggiorna()
+	if gioco.mercato != null and gioco.mercato.visible and not gioco.mercato.inventario_uguale():
+		gioco.mercato.aggiorna()
 
 
 # ------------------------------------------------------------------ gli oggetti della borsa

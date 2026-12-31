@@ -67,6 +67,20 @@ func _fai(chi: String) -> Array:
 		e.free()
 		g.add_child(fig)
 		return [g, 1.95, 1.2]
+	if chi.begins_with("lucciola:"):          # lucciola:0:1 (tipo e fascia del nodo): la lucciola di chi raccoglie, nel suo primo giro; col tempo che si vuole: --fotogrammi=14
+		var io := Node3D.new()
+		g.add_child(io)
+		Edifici.cilindro(0.22, 0.24, 1.8, Vector3(0, 0.9, 0), Edifici.mat(Color(0.16, 0.13, 0.13)), io, 16)
+		var finto := Finto.new()
+		finto.me = io
+		var l := Raccolta.Lucciola.new()
+		l.gioco = finto
+		var t: Color = Raccolta.LUCI[int(chi.split(":")[1])][int(chi.split(":")[2])]
+		l.colore = Color.from_hsv(t.h, clampf(t.s * 1.25, 0.62, 0.92), 1.0)
+		l.verso = g.global_position + Vector3(30, 0, 0)
+		g.add_child(l)
+		l.position = Vector3(1.2, 0.6, 0.8)
+		return [g, 2.4, 4.0]
 	if chi.begins_with("banco:"):          # banco:vuoto, banco:kin …, banco:tuo (un giocatore con la casata): i banchi del mercato (banco_mercato.gd)
 		var chi_e := chi.split(":")[1]
 		var ban = null
@@ -204,7 +218,7 @@ func _giro() -> void:
 				var lontano := maxf(alta, float(fatta[2]) * 0.8) * 1.62 * float(_arg.get("dist", "1.0"))
 				_cam.position = guarda + Vector3(sin(a), float(_arg.get("sopra", "0.10")), cos(a)) * lontano
 				_cam.look_at(global_position + guarda)
-				for i in range(4):
+				for i in range(int(_arg.get("fotogrammi", "4"))):
 					await RenderingServer.frame_post_draw
 				var f := "%s/%s_%s_%s.png" % [String(_arg.get("cartella", ".")), chi.replace(":", "_"), ora, q.replace("-", "m")]
 				get_viewport().get_texture().get_image().save_png(f)
@@ -212,3 +226,9 @@ func _giro() -> void:
 		(fatta[0] as Node3D).queue_free()
 		await get_tree().process_frame
 	get_tree().quit()
+
+
+## Quello che una cosa del gioco chiede al gioco, quando il gioco non c'è: dove sta chi gioca.
+class Finto:
+	extends RefCounted
+	var me: Node3D

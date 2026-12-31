@@ -136,6 +136,7 @@ func aggiorna() -> void:
 	var stretto := _pagina == 2 and get_viewport_rect().size.x < 1270.0
 	larga = 560.0 if stretto else 750.0
 	_due.vertical = stretto
+	_borsa = JSON.stringify([gioco.inv.get("inv", []), gioco.io.get("tael")])
 	_banchi.visible = _pagina == 0
 	_forestieri.visible = _pagina == 1
 	_tue.visible = _pagina == 2
@@ -154,6 +155,12 @@ func aggiorna() -> void:
 			_nota.text = "Gabella %s%% sul venduto%s" % [String.num(float(stato.gab), 1 if fmod(float(stato.gab), 1.0) > 0.0 else 0).replace(".", ","), ", metà grazie alla casata" if float(stato.gab) < float(Dati.gioco.MERCATO.gabella) else ""]
 			_riempi_tue()
 	_sistema.call_deferred()
+
+
+## La borsa e i tael sono quelli di quando si è disegnata la pagina? Allora non c'è niente da rifare (e i pulsanti non spariscono sotto il dito).
+var _borsa := ""
+func inventario_uguale() -> bool:
+	return _borsa == JSON.stringify([gioco.inv.get("inv", []), gioco.io.get("tael")])
 
 
 # ------------------------------------------------------------------ i banchi

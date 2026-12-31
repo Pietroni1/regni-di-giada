@@ -24,6 +24,9 @@ che disegna sono di un disegno software e non dicono niente.
 Le superfici che fanno ombra, da sole: altopiano da 1918 a 577, prato da 699 a 178, borgo da 549 a 357. Fra due giri lo stesso punto cambia di qualche decina di disegni:
 mostri e passanti si muovono.
 
+**Casata e mercato** (31 dicembre, sei banchi pieni, tre forestieri, gli stendardi): il punto del borgo dà **1927** disegni (1952 il 25 dicembre), la strada del mercato 1708. Nel censo i banchi sono la quinta
+famiglia (25 superfici in vista, 190 mila triangoli), dopo lupi, chiome, cinghiali e cortecce. La merce si vede solo entro 26 metri; dopo la misura la lanterna del banco è stata fusa. Non misurato su un computer vero.
+
 **Gli scoppi a catena** (29 dicembre, `scoppi.gd`; prato dei banditi, mezzogiorno, 1280×720, dieci nemici carichi fatti cadere nello stesso istante). Pugnali: 1559 disegni prima, **1493 al massimo** mentre
 scoppiano: i caduti ne tolgono più di quanti ne aggiungano gli scoppi. Fulmine: 1489 prima, 1515 quattro decimi dopo, e un decimo di triangoli in più. Per confronto un colpo ad area qualunque (Cerchio di Saette) ne aggiunge
 un centinaio. Il freno (`Scoppi._posto`: dal quarto scoppio nello stesso mezzo secondo ognuno costa molto meno) basta. Il Salasso non è stato misurato.
