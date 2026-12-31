@@ -6,7 +6,7 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 | liv | missione | dove | che cosa si fa | che cosa succede se si fa male |
 |---|---|---|---|---|
 | 43 | Il fuoco nel cranio | Distesa, le ossa piccole | cinque ondate: metà viene addosso, metà va dritta a **soffiare sul fuoco** e non guarda nessuno finché non la si colpisce | il fuoco si spegne; le ondate passate restano passate |
-| 44 | Uno di troppo | Distesa, la duna lunga | sette soldati in fila, uno è vivo: **si volta quando non lo si guarda** | chi sbaglia sveglia quello e i due accanto, poi la fila si rimescola |
+| 44 | Uno di troppo | Distesa, la duna lunga | sette soldati in fila, uno è vivo: **quando non lo si guarda si volta, ed esce dalla fila**: più a lungo gli si danno le spalle più è vicino | chi sbaglia sveglia quello e i due accanto, poi la fila si rimescola |
 | 46 | Fino al suo posto | Distesa, da ovest a est | si accompagna quello della fila: marcia se gli si sta vicino, **corre se gli si passa davanti** (il passo lo decide chi gioca: niente scorte lente), tre agguati, sei cose da dire | se resta solo un minuto torna indietro |
 | 50 | I cinque bracieri | Vestigia, la Via Regia | si accendono passandoci accanto, e vanno visti **accesi tutti insieme** (21 secondi l'uno): si corre, con le guardie dietro. Accesa la strada, le guardie si inginocchiano otto secondi e subiscono il 40% in più | si spengono uno alla volta |
 | 52 | Le orme all'indietro | Vestigia, dietro le ultime case | si seguono orme coi talloni dalla parte sbagliata; in fondo non c'è nessuno, perché **è dietro**. Colui che Cammina all'Indietro viene avanti di spalle | si ricomincia dalla prima orma |
@@ -15,7 +15,8 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 | 61 | Un filo per dito | Lago, la mano di pietra | un filo rosso per dito, e qualcuno che tira: **prima chi tira** (18 secondi), gli altri dopo | a tre dita perse la mano si apre |
 
 ## La storia (la tabella grande è in `storia.md`)
-- Il soldato del 44 è quello del 46, ed è lui il «ne manca sempre uno» dell'appello di Nanashi al 45. Arrivato al suo posto dice «Presente», e l'ha segnato la Viandante Lu.
+- Il soldato del 44 è quello del 46: si nasconde dall'appello che Nanashi fa al 45. Lei crede che manchi solo il re («ne manca sempre uno»), e di lui non si è accorta. Arrivato al suo posto dice «Presente», e a
+  segnarlo è la Viandante Lu.
 - Il Secondo si toglie l'elmo per farsi vedere in faccia, e sotto non c'è niente: è di quelli che Omote ha avuto per primi. Dopo di lui il cavaliere del 55 è solo.
 - Al 58 Lu racconta di aver portato la fiamma da piccola: «lassù si può dire qualunque cosa, e non vale». È l'unico posto dove avrebbe potuto promettere senza perdere la parola.
 - Al 61, sul palmo della mano, «una riga scritta con un pennello troppo grosso»: è la mano di chi, a sei anni, scrisse l'ultima riga delle tre copie (si scopre al 64).
@@ -31,7 +32,10 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 - **Di chi è**: di chi ha la missione e l'ha cominciato. I compagni di gruppo entro 72 metri lo vedono, e se hanno la stessa missione vale anche per loro: un incontro solo per tutto il gruppo. Chi non c'entra vede solo i mostri.
 - **Il messaggio** è `{ t: 'incontro', id, k, … }` nei due sensi (`inc` era già delle incursioni). L'obiettivo nella missione è `{ tipo: 'incontro', chi: 'fuoco', n: 5 }`.
 - **I mostri che hanno altro da fare** (chi soffia, chi tira) li muove `guidaIncontro`, chiamato da `updateMob`: `m.inc = { I, fa: 'soffia' | 'tira' }`.
-- **La testa del soldato la gira il client**, che è il solo a sapere dove si guarda. Il server dice soltanto quale.
+- **Il soldato lo muove il client**, che è il solo a sapere dove si guarda. Il server dice soltanto quale. Girare la testa non bastava: a chi gli sta davanti non si notava, e adesso viene anche
+  avanti, un passo ogni due secondi in cui non lo si guarda (`esce`: al massimo quattro metri e mezzo, che il server aggiunge alla distanza da cui lo si può toccare). Chi non è sicuro si volta un'altra volta: la difficoltà se la regola da sé.
+- **Chi si incontrerà si prepara mentre ci si avvicina** (`Incontri._chi_viene`): i due che stanno solo qui il server non li nomina arrivando nella mappa, e la prima volta di una specie ferma il gioco per un istante, proprio mentre
+  lui sbuca alle spalle (`leggerezza.md`, «Gli scatti»).
 - **Provarli**: `/incontro fuoco` (o `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. Nel pannello G, «Gli incontri».
 
 ## Farne uno nuovo

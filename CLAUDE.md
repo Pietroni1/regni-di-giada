@@ -225,6 +225,7 @@ e prove del suo mestiere; le regole dell'autore e quelle per lavorare insieme so
 - Un `Color` dato a un parametro d'istanza (`set_instance_shader_parameter`) Godot lo rende lineare da sé; un `Vector3` no. Convertito due volte, il colore
   diventa quasi nero.
 - `NODE_POSITION_WORLD` si legge solo dentro `vertex()`. `hint_depth_texture` nel container vale zero: non usarla.
+- `custom_aabb` si conta dal nodo: una forma coi punti scritti nelle coordinate del mondo, e il nodo rimasto a zero, vicino al centro si vede e altrove mai. Il nodo si mette lì, e i punti si contano da lui.
 - Fuori dall'albero niente `look_at`. `_ready`, `_process` e `_input` riscritti in una sottoclasse non chiamano quelli della madre.
 - Particelle **non additive** con `BILLBOARD_PARTICLES`: serve `billboard_keep_scale = true`, sennò quelle non nate si vedono nere.
 

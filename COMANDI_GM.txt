@@ -40,7 +40,8 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /segreto ritrova un_ago   quello in più, dal livello 60: uno fra quelli lasciati indietro
 /ricarica         tutte le tecniche pronte subito, risorsa piena
 /incontro fuoco   le missioni in cui succede qualcosa (livelli 43-61): fuoco, fila, ritardatario,
-                  bracieri, orme, secondo, fiamma, fili; /incontro vinci lo chiude
+                  bracieri, orme, secondo, fiamma, fili; /incontro vinci lo chiude, /incontro quasi (dopo averlo
+                  cominciato) porta a un passo dalla fine
 /sgombra          via tutti quelli chiamati con /spawn, fantocci compresi
 /incursione omote   si combatte subito contro un Esattore: omote, nanashi, kotoba (col gruppo che hai vicino)
                   da dentro: /incursione fase 3 · /incursione vita 5 · /incursione mossa artigli

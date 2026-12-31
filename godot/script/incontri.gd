@@ -52,6 +52,9 @@ func _su_incontro(m: Dictionary) -> void:
 	c.di = int(m.get("di", 0))
 	if String(m.k) == "fine":
 		c.vivo = false
+		# chi se ne va senza cadere (il Secondo che rinfodera, chi cammina all'indietro) si porta via anche la sua barra in alto: da sola resterebbe venti secondi
+		if gioco.altolivello != null and String(gioco.altolivello.stato_boss.get("ty", "")) in [String(c.D.get("chi", "-")), String(c.D.get("preda", "-"))]:
+			gioco.altolivello.stato_boss = {}
 		if String(m.get("m", "")) != "":
 			gioco.hud.momenti.passo(String(m.m))
 			gioco.hud.riga_chat(String(m.m), Color(0.86, 0.78, 0.62))
@@ -73,7 +76,26 @@ func _cosa(id: String, subito := false) -> Cosa:
 	add_child(c)
 	c.metti()
 	_cose[id] = c
+	gioco._su_specie({"l": _chi_viene(c.D)})
 	return c
+
+
+## Chi si incontrerà qui: le specie che il gioco non ha ancora visto si preparano adesso, mentre ci si avvicina. I due che stanno solo negli incontri il server non li nomina arrivando nella mappa, e la
+## prima volta di una specie ferma il gioco per un istante: proprio mentre lui sbuca alle spalle (gioco.gd, `prepara_una`).
+static func _chi_viene(d: Dictionary) -> Array:
+	var chi := []
+	for k: String in ["chi", "preda", "tira", "sveglia"]:
+		if d.has(k):
+			chi.append(String(d[k]))
+	if d.has("guardie"):
+		chi.append(String(d.guardie[0]))
+	for o: Array in d.get("ondate", []):
+		for q: Array in o:
+			chi.append(String(q[0]))
+	for o: Dictionary in d.get("soste", []) + d.get("giri", []):
+		for q: Array in o.mob:
+			chi.append(String(q[0]))
+	return chi
 
 
 func tocca() -> bool:
@@ -296,6 +318,8 @@ class Fila:
 	var _teste: Array = []       # [scheletro, osso, com'è girato di suo]
 	var _vero := -1
 	var _giro := 0.0             # di quanto ha la testa girata adesso quello vero
+	var _passo := 0.0            # … e di quanto è uscito dalla fila, verso chi guarda: la testa da sola, a chi gli sta davanti, non si notava
+	var _guardato := false       # lo si è già visto una volta, fermo: solo dopo comincia a muoversi
 	var _mosso := false          # si è mosso mentre non lo si guardava: lo si sente appena ci si rivolta
 	var _su := {}                # quelli svegli: al loro posto c'è il mostro vero
 	var _detto := 0.0
@@ -321,8 +345,11 @@ class Fila:
 				vivo = true
 				_vero = int(m.vero)
 				_giro = 0.0
+				_passo = 0.0
+				_guardato = false
 				for i in range(_teste.size()):
 					_gira(i, 0.0)
+					_metti_a(i, _uno(i))
 				if m.has("nuova"):
 					for i in _su:
 						_statue[i].visible = true
@@ -343,6 +370,8 @@ class Fila:
 				_fine = 0.0
 				var e := _statue[int(m.i)]
 				e.corpo.process_mode = Node.PROCESS_MODE_INHERIT
+				e.bx = e.x
+				e.bz = e.z
 				e.set_process(true)
 				e.br = atan2(gioco.me.x - e.x, gioco.me.z - e.z)
 				gioco.fx.polvere(e.petto(), 0.7, 14)
@@ -352,6 +381,12 @@ class Fila:
 					_su.clear()
 					for e in _statue:
 						e.visible = true
+
+	func _metti_a(i: int, p: Vector3) -> void:
+		var e := _statue[i]
+		e.x = p.x
+		e.z = p.z
+		e.position = Vector3(p.x, Dati.altezza(p.x, p.z), p.z)
 
 	func _gira(i: int, a: float) -> void:
 		var q: Array = _teste[i]
@@ -389,10 +424,13 @@ class Fila:
 		var testa := e.global_position + Vector3(0, 1.75, 0)
 		var visto: bool = gioco.cam.is_position_in_frustum(testa) and gioco.cam.global_position.distance_to(testa) < 40.0
 		if visto:
+			_guardato = true
 			if _mosso:               # appena ci si rivolta: la sabbia che gli scende ancora dal collo
 				_mosso = false
 				gioco.fx.petali(testa - Vector3(0, 0.22, 0), Color(0.66, 0.48, 0.30), 9, 0.10, 0.9, -1.3, Vector2(0.035, 0.05))
 				Suoni.qui("lotta/su_pietra_1", testa, -13.0, 0.55, 2)
+			return
+		if not _guardato:
 			return
 		var voglio := clampf(angle_difference(e.r, atan2(gioco.me.x - e.x, gioco.me.z - e.z)), -1.45, 1.45)
 		if absf(voglio) < 0.35:
@@ -401,6 +439,12 @@ class Fila:
 			_giro = move_toward(_giro, voglio, dt * 3.0)
 			_mosso = true
 			_gira(_vero, _giro)
+		if _passo < float(D.esce):       # un passo ogni due secondi: più a lungo gli si danno le spalle più è vicino; mai addosso
+			_passo = minf(float(D.esce), _passo + dt * 0.55)
+			_mosso = true
+			var casa := _uno(_vero)
+			var v := Vector3(gioco.me.x - casa.x, 0, gioco.me.z - casa.z)
+			_metti_a(_vero, casa + v.normalized() * minf(_passo, maxf(0.0, v.length() - 1.8)))
 
 	func _quale() -> int:
 		var meglio := -1
@@ -811,13 +855,12 @@ class Fili:
 	const PEZZI := 18
 	var _mano := Transform3D.IDENTITY
 	var _tesi := {}              # id di chi tira → [dito, mesh, da quando, quanto dura]
-	var _rosso: ShaderMaterial
+	var _rosso: Material
 
 	func metti() -> void:
 		var acqua: float = Dati.suolo(qui().x, qui().z).y + 0.3
 		_mano = Transform3D(Basis.from_euler(Vector3(0.12, 2.6, 0)), Vector3(qui().x, acqua - 1.2, qui().z))
-		_rosso = SaleEsattori.materia_esa("esa_materia", {"tipo": 0, "chiaro": 0.10, "quadro": 0.03, "colore": Color(0.62, 0.030, 0.030), "colore_b": Color(0.26, 0.010, 0.014), "oro": Color(0.8, 0.2, 0.1),
-			"bordo_col": Color(1.0, 0.3, 0.2), "bordo": 0.5, "misura": 0.10, "grana": 6.0})
+		_rosso = Edifici.mat(Color(0.80, 0.035, 0.030), 0.75, 0.0, 0.8)          # di seta, e un po' acceso: contro l'acqua di notte si deve seguire con lo sguardo
 
 	func punta(dito: int) -> Vector3:
 		return _mano * (PUNTE[clampi(dito, 0, 4)] as Vector3)
@@ -831,9 +874,9 @@ class Fili:
 				vivo = true
 				for q: Array in m.su:
 					var mi := MeshInstance3D.new()
-					mi.mesh = ArrayMesh.new()
 					mi.material_override = _rosso
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mi.position = qui()             # i punti del filo si contano da qui: la scatola sta attorno alla mano, non al centro del mondo (lì non si vedeva mai)
 					mi.custom_aabb = AABB(Vector3(-40, -20, -40), Vector3(80, 60, 80))
 					add_child(mi)
 					_tesi[int(q[0])] = [int(q[1]), mi, _t, float(m.ms) / 1000.0]
@@ -887,28 +930,12 @@ class Fili:
 			var v := (b - a).normalized()
 			var lato := v.cross(Vector3.UP).normalized()
 			var su := lato.cross(v)
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-			var giri := []
+			var punti := []
 			for r in range(PEZZI + 1):
 				var u := float(r) / PEZZI
-				var p := a.lerp(b, u) - Vector3(0, sin(u * PI) * lerpf(1.3, 0.05, sqrt(k)), 0)
-				p += (lato * sin(_t * 46.0 + u * 20.0) + su * cos(_t * 39.0 + u * 17.0)) * sin(u * PI) * 0.05 * k * k
-				giri.append(p)
-			var ra := lerpf(0.050, 0.034, k)
-			for r in range(PEZZI):
-				for j in range(LATI + 1):
-					var g := TAU * j / LATI
-					var n := lato * cos(g) + su * sin(g)
-					for h: int in [r, r + 1]:
-						st.set_normal(n)
-						st.add_vertex(to_local((giri[h] as Vector3) + n * ra))
-				if r < PEZZI - 1:          # il nastro riparte dall'anello dopo senza lasciare triangoli
-					st.add_vertex(to_local((giri[r + 1] as Vector3) + lato * ra))
-					st.add_vertex(to_local((giri[r + 1] as Vector3) + lato * ra))
-			var mesh := (q[1] as MeshInstance3D).mesh as ArrayMesh
-			mesh.clear_surfaces()
-			st.commit(mesh)
+				var p := a.lerp(b, u) - qui() - Vector3(0, sin(u * PI) * lerpf(1.3, 0.05, sqrt(k)), 0)
+				punti.append(p + (lato * sin(_t * 46.0 + u * 20.0) + su * cos(_t * 39.0 + u * 17.0)) * sin(u * PI) * 0.05 * k * k)
+			(q[1] as MeshInstance3D).mesh = Esattori._tubo(punti, lerpf(0.075, 0.050, k), LATI)
 			# chi tira guarda la mano, piegato all'indietro
 			e.br = atan2(a.x - e.x, a.z - e.z)
 

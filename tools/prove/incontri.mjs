@@ -97,7 +97,11 @@ console.log('Uno di troppo');
   verifica('toccarne uno sbagliato sveglia lui e i vicini, mai quello vero', lontano && su && su.su.includes(sbagliato) && !su.su.includes(vero) && vivi(I).length === su.su.length && su.su.length >= 2, `${su.su} con ${vero} vero`);
   tocca(p, 'fila', vero); const fermo = !I.trovato; for (const m of vivi(I)) muore(m, p); passa(300); const nuovo = p.dice('fila').at(-1);
   verifica('finché sono in piedi non si tocca altro; poi la fila si rimescola', fermo && nuovo.nuova === 1 && nuovo.vero !== vero && I.vero === nuovo.vero);
-  mette(p, postoFila(D, I.vero)); tocca(p, 'fila', I.vero); passa(6000);
+  const altro = (I.vero + 2) % D.quanti, da = (i, m) => { const q = postoFila(D, i); return { x: q.x - Math.sin(D.giro) * m, z: q.z - Math.cos(D.giro) * m }; };          // di fronte alla statua, a tanti metri
+  mette(p, da(altro, 5.7)); tocca(p, 'fila', altro); const calmo = !I.sveglie;
+  mette(p, da(I.vero, 5.7)); tocca(p, 'fila', I.vero);
+  verifica('quello vero esce dalla fila di un passo, e si tocca da dove è arrivato; gli altri no', calmo && !!I.trovato);
+  passa(6000);
   verifica('trovato quello vero la missione è fatta', !p.ap('fila') && p.dice('trovato').length === 1 && p.dice('fine').at(-1).ok === 1);
   via(p);
 }
@@ -197,6 +201,25 @@ console.log('In compagnia');
   mondo.players.delete(z); via(p, a, b, c);
   const g = eroe(null, { liv: 40 }); mondo.comandoIncontro(g, ['fiamma']); verifica('/incontro id: livello, missione e posto', g.lvl === 58 && !!g.ap('fiamma') && Math.hypot(g.x - postoIncontro(INCONTRI.fiamma).x, g.z - postoIncontro(INCONTRI.fiamma).z) < 12);
   via(g);
+}
+console.log('Quasi in fondo');
+{
+  // `/incontro quasi`: ognuno al suo ultimo passo, e da lì si finisce giocandolo
+  const finiti = [], male = [];
+  for (const [id, D] of Object.entries(INCONTRI)) {
+    const p = eroe(D.mis);
+    if (D.tipo === 'corsa') mette(p, postoIncontro(D, ...D.punti[0])); else if (D.tipo === 'orme') mette(p, postoIncontro(D)); else mette(p, doveSiTocca(D));
+    if (D.tipo === 'fila') mondo.handle(p, { t: 'incontro', id, a: 'vedo' }); else tocca(p, id);
+    passa(300, () => sano(p)); const I = incontro(p, id); if (!I) { male.push(id); continue; }
+    mondo.command(p, '/incontro quasi');
+    if (D.tipo === 'fila') { if (Math.hypot(p.x - postoFila(D, I.vero).x, p.z - postoFila(D, I.vero).z) < 4) tocca(p, id, I.vero); }
+    else if (D.tipo === 'corsa') mette(p, postoIncontro(D, ...D.punti.at(-1)));
+    else if (D.tipo === 'orme') mette(p, postoIncontro(D, ...D.strada.at(-1)));
+    else if (D.tipo === 'fiamma') mette(p, postoIncontro(D, ...D.fine));
+    for (let i = 0; i < 40 && incontro(p, id); i++) { if (D.tipo === 'cammino') mette(p, mondo.postoDi(I)); passa(500, () => sano(p)); for (const m of vivi(I)) muore(m, p); }
+    (p.ap(id) ? male : finiti).push(id); via(p);
+  }
+  verifica('/incontro quasi: tutti e otto a un passo dalla fine, e si finiscono', finiti.length === 8 && !male.length, male.join(', '));
 }
 verifica('nessun passo del giro è inciampato', !mondo.guasti || !mondo.guasti.size, mondo.guasti && [...mondo.guasti.keys()].join(' · '));
 console.log(`${bene}/${tutte} verifiche riuscite`);

@@ -38,6 +38,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 - **Rimasto nello stile di prima**: i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
 - **«Lambda capture … was freed»** nel registro del client dopo un teletrasporto (quello della creazione è chiuso): un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
 - **Versioni leggere delle figure lontane.**
+- **Dal 5 al 42 quasi tutte le missioni sono «uccidine dodici»**: gli otto incontri (`note/incontri.md`) stanno dal 43 in su. Se a chi prova piacciono, qualcuno anche lì.
 
 ## Decisioni che spettano all'autore
 1. ~~A che livello si ferma~~: **deciso il 31 dicembre, al 65**. L'ultimo livello lo dà la campana, in fondo alla storia (`note/crescita.md`).
@@ -56,6 +57,8 @@ Quello che, lasciato com'è, rovina una serata di prova.
 
 ## Chiuso
 - 31 dicembre: chi manda tanti piccoli passi (un client modificato) non corre più dodici volte più veloce: la strada si conta nel tempo (`note/server.md`, «La linea vera»).
+- 31 dicembre: salire dal 42 al 65. Misurato (`tools/sim/crescita.mjs`): c'erano tre ore di fila senza niente di nuovo, e solo mostri da contare. Adesso otto incontri (`note/incontri.md`), i Segreti del 50 e quello ritrovato
+  al 60 (`note/segreti.md`), l'ultimo livello alla campana, e fino in fondo dodici ore invece di quindici e mezza (`note/crescita.md`). **Nessuno li ha giocati con le mani**: solo i bot.
 - 31 dicembre: gli scatti. Il fotogramma lungo a ogni balzo dell'Ombra, alla prima Suprema e alla prima aura (fino a 89 ms) erano le figure che nascevano tutte insieme: ora nascono un poco per volta, e le specie della mappa si preparano dietro il velo (`note/leggerezza.md`, «Gli scatti»).
 - 31 dicembre: le sei mappe dipinte e il velo di caricamento nello stile antico (erano rimasti verdi, azzurri e blu notte); nella creazione il volto non finisce più dietro la barra del nome.
 - 31 dicembre: la Rocca dei Bambù rifatta nello stile antico («non mi piace lo stile del villaggio»); Borgo e Approdo la seguono (`note/mondo.md`, «I villaggi a mattoni»).
