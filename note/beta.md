@@ -5,8 +5,7 @@ stesso server per qualche sera. Qui sta l'elenco, tenuto aggiornato: **chi chiud
 finale della storia, l'altra a questo elenco.
 
 ## Com'è messo il gioco (misurato il 31 dicembre sul ramo `claude/busy-franklin-mkzud0`)
-- **Prove automatiche**: 39 suite, circa 2250 verifiche, tutte riuscite. Due sono fragili per conto loro: `gruppo` («minaccia ×4»: l'élite a volte muore prima della misura) e
-  `sangue` («chi dimentica la seconda la paga»: una soglia a sorte, 4 su 7, che una volta su cinque esce 3). Da rendere ferme, o da capire se la seconda nasconde una regola che non tiene.
+- **Prove automatiche**: 39 suite, circa 2250 verifiche, tutte riuscite. Quelle con la sorte dentro (`gruppo`, `sangue`, `unici`, `luoghi`) sono state rese ferme: rifatte da sei a trentasei volte di fila, anche a macchina carica, non sbagliano più.
 - **Client**: i 197 script si leggono, i 200 shader compilano, una partita alla cieca attraverso luoghi, villaggi e boss del mondo esce senza errori di script.
 - **Scambi fra giocatori** (mercato, scambio e pegno, deposito, forziere, ricette, fabbro, gemme, travaso) e **riavvio del server**: 324.000 messaggi a caso, metà malfatti, senza un
   oggetto perso, raddoppiato o in due posti; spento bene o ammazzato, al riavvio compratore e venditore stanno sempre nello stesso salvataggio.
@@ -37,7 +36,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 - **Segreti della Via** ai livelli 50 e 60: mancano; dal 40 in poi non si sceglie più niente.
 - **Scolpire**: quattro obelischi sono ancora sbozzati (abisso, cenere, ninfee, miraggio); il Borgo dell'Aurora è a metà (`tools/effetti/luogo_neve.py`: case, manti di neve, volpi, lampioni, faro, pini sono scolpiti, nel gioco c'è ancora quello di prima);
   la Madre delle Canne ha il vuoto dentro troppo chiaro (`note/mostri.md`); Lian e il Guardiano delle Porte non sono cominciati.
-- **Rimasto nello stile di prima**: la scena dietro accesso, scelta e creazione; i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
+- **Rimasto nello stile di prima**: i vestiti delle PNG donne; le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
 - **«Lambda capture … was freed»** nel registro del client dopo un teletrasporto (quello della creazione è chiuso): un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
 - **Si corre dodici volte più veloci** mandando tanti piccoli passi (un client modificato): fra amici non è un guaio, e va chiuso provandolo col client vero (`note/server.md`).
 - **Versioni leggere delle figure lontane**; la **prima Suprema** costa un fotogramma lungo (81 ms misurati dall'autore).

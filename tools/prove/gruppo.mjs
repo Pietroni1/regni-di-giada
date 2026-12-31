@@ -411,8 +411,10 @@ async function provaDifensore() {
     else await attesa(350);
   }
   const t1 = Date.now();
-  for (let i = 0; i < 20; i++) { T.manda({ t: 'atk', id: el2.id }); D.manda({ t: 'atk', id: el2.id }); await attesa(300); }
-  const ult = T.colpi(t1, x => x.s === el2.id && x.v !== undefined).slice(-3);
+  // il mietitore non smette mai di colpire: quanto ci mette il difensore a passargli davanti dipende dai critici, perciò si guarda in fondo e non a tempo fisso
+  const suDi = () => T.colpi(t1, x => x.s === el2.id && x.v !== undefined).slice(-3);
+  for (let i = 0; i < 60 && !(i >= 20 && suDi().length === 3 && suDi().every(x => x.d === T.id)); i++) { T.manda({ t: 'atk', id: el2.id }); D.manda({ t: 'atk', id: el2.id }); await attesa(300); }
+  const ult = suDi();
   if (!ult.length) console.log('  colpi della tigre dopo t0:', T.colpi(t0, x => x.s === el2.id).length, 'vita', el2.hp, 'distanze', Math.hypot(T.x - el2.x, T.z - el2.z).toFixed(1));
   verifica(ult.length && ult.every(x => x.d === T.id), `minaccia ×4: dopo qualche colpo del difensore l'élite lo prende di mira senza provocazione (ultimi colpi su ${ult.map(x => x.d === T.id ? 'difensore' : x.d === D.id ? 'mietitore' : x.d).join(', ')})`);
   await T.tp(el2.x, el2.z + 1.5); await T.cmd('/uccidi');

@@ -339,6 +339,10 @@ func _sali(e: Entita, r: Rect2) -> float:
 	return NAN
 
 
+func alzata(id: int) -> float:
+	return float(_alzate.get(id, 0.0))
+
+
 ## Sotto il «!» o il «?» di un altro (il proprio sta sopra il nome apposta).
 func _segnato(r: Rect2, id: int) -> bool:
 	if gioco.missioni == null:

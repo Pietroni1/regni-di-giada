@@ -934,6 +934,23 @@ func _prova_automatica() -> void:
 	get_tree().quit()
 
 
+## I fotogrammi in cui il processore ha lavorato di più nei prossimi secondi, e quando: per quello che pesa solo la prima volta (un modello che si apre, una forma che si costruisce).
+func _misura_scatto(nome: String, secondi: float) -> void:
+	var cpu := func() -> float:
+		var f := FileAccess.open("/proc/self/schedstat", FileAccess.READ)
+		return float(f.get_line().get_slice(" ", 0)) / 1e6 if f != null else Time.get_ticks_usec() / 1000.0
+	var da := Time.get_ticks_msec()
+	var prima: float = cpu.call()
+	var tutti: Array = []
+	while Time.get_ticks_msec() - da < secondi * 1000.0:
+		await get_tree().process_frame
+		var ora: float = cpu.call()
+		tutti.append([ora - prima, Time.get_ticks_msec() - da])
+		prima = ora
+	tutti.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("SCATTO %s: %s" % [nome, ", ".join(tutti.slice(0, 5).map(func(v: Array) -> String: return "%.0f ms a %d" % v))])
+
+
 const ANCHE_FUORI := ["attendi", "reale", "stat", "foto", "ripresa", "premi", "mouse"]      # voci che valgono anche senza un mondo
 func _voce_del_copione(v: String) -> void:
 	var p := v.split(" ")
@@ -996,6 +1013,7 @@ func _voce_del_copione(v: String) -> void:
 				await get_tree().process_frame
 			print("TEMPI %s: %.2f ms di processore a fotogramma, %d entità" % [p[1] if p.size() > 1 else "", (float(cpu.call()) - prima) / 240.0, gioco.ents.size()])
 			Engine.max_fps = freno
+		"scatto": _misura_scatto(p[1], float(p[2]) if p.size() > 2 else 3.0)          # scatto nome [secondi]: non aspetta, la voce dopo (una tecnica) parte subito
 		"foto": await _foto(p[1])
 		"musica":
 			# musica: scrive che cosa suona · musica ora: finisce il silenzio (sennò fra un brano e l'altro passano minuti)
