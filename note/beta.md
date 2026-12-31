@@ -19,6 +19,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 | Il server si fermava per tutti se un pezzo sbagliava; cadeva senza salvare né scrivere; nessun limite agli accessi | **chiuso** il 31 (`note/server.md`, «Prima della beta») |
 | Nessun modo di dire «qui non va» dal gioco | **chiuso**: `/segnala testo` → `data/segnalazioni.log` |
 | Un amico con la copia vecchia del gioco dopo un aggiornamento | **chiuso**: il gioco lo dice alla scelta del personaggio (l'impronta delle regole) |
+| Un amico incappa in un errore e non lo dice; un computer lento parte in grafica «Alta» e va a scatti | **chiuso** il 31: errori e fotogrammi arrivano da soli a chi ospita (`npm run serata` il giorno dopo); la grafica scende da sé, solo se serve (`note/leggerezza.md`) |
 | Una sola riserva dei salvataggi, vecchia dieci minuti | **chiuso**: una copia al giorno per sette giorni |
 | Stampare denaro: sandali smontati e rivenduti a Kin, sacchetti ai livelli bassi, «Vendi i comuni», casata sciolta e rifondata | **chiuso** il 31 (`tools/prove/economia.mjs`, 50 verifiche; `note/mercato.md` e `note/casata.md` in fondo) |
 | Comprare e vendere dai forestieri la cosa sbagliata (si andava per posizione nell'elenco) | **chiuso** il 31; da vedere nel gioco vero come compare «Il banco è cambiato» |
@@ -52,7 +53,8 @@ Quello che, lasciato com'è, rovina una serata di prova.
 3. Quando tutti hanno l'account: `/registrazioni chiudi`.
 4. Di' a tutti: se qualcosa non va, in chat `/segnala` e due parole.
    Al finale, se un amico è rimasto zitto per sbaglio davanti a Tegata (chi tace acconsente, ed è per sempre): `/risposta annulla Nome` gliela ridà.
-5. Il giorno dopo: `data/segnalazioni.log` (che cosa hanno scritto, dove erano, con che scheda video), `data/server.log` (che cosa ha scritto il server), e `db.json.giorno-…` se serve tornare a ieri.
+5. Il giorno dopo: `npm.cmd run serata`. In ordine: che cosa hanno scritto, gli errori in cui è incappato il gioco di ognuno (anche se non l'hanno detto), quanti fotogrammi faceva ogni computer. Per i particolari `data/segnalazioni.log`
+   e `data/server.log`; `db.json.giorno-…` se serve tornare a ieri. Di' agli amici che errori e fotogrammi ti arrivano da soli: si spegne nelle Impostazioni.
 6. Su una scheda lenta: Impostazioni, qualità bassa; e F8 non serve toccarlo.
 
 ## Chiuso

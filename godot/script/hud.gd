@@ -176,10 +176,7 @@ func _manda_chat(testo: String) -> void:
 	var t := testo.strip_edges()
 	if t.to_lower().begins_with("/segnala"):
 		# il difetto lo scrive chi gioca; quello che il gioco sa di sé (fotogrammi, qualità, schermo, scheda video) lo aggiungiamo noi: server/world.js, `segnala`
-		var f := get_window().size
-		Rete.manda({"t": "segnala", "m": t.substr(8).strip_edges(), "info": {
-			"fps": int(Engine.get_frames_per_second()), "qualita": Impostazioni.qualita, "schermo": "%dx%d" % [f.x, f.y], "scheda": RenderingServer.get_video_adapter_name(),
-			"sistema": OS.get_name(), "copia": String(Dati.gioco.get("impronta", "")), "stile": Antico.modo, "linea": int(Rete.linea)}})
+		Rete.manda({"t": "segnala", "m": t.substr(8).strip_edges(), "info": Salute.unica.info() if Salute.unica != null else {}})
 		return
 	if not t.is_empty():
 		Rete.manda({"t": "chat", "m": t})

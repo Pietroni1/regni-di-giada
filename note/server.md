@@ -74,6 +74,10 @@ Revisione fatta pensando a una decina di amici collegati per ore a un server che
 - **Registrazioni che si chiudono**: `registrazioni: false` in `config.json`, o dal gioco `/registrazioni apri | chiudi` (GM). Chi sta fra i `gmAccounts` il suo account lo fa sempre.
 - **`/segnala testo`** (tutti): una riga in `data/segnalazioni.log` con account, personaggio, classe, Via, livello, posizione, zona o Prova, missione, e quello che il gioco sa di sé
   (fotogrammi, qualità, schermo, scheda video, impronta: li aggiunge `hud.gd` mandando `{ t: 'segnala', m, info }`). I GM in linea la leggono subito; `/segnalazioni [n]` rilegge le ultime.
+- **E quello che chi gioca non dice arriva da solo** (`godot/script/salute.gd` → messaggio `rapporto` → la stessa `segnalazioni.log`, con `tipo` «errori» o «misure»). Ogni mezzo minuto il gioco rilegge il registro che Godot tiene
+  (`user://logs/godot.log`): gli errori di script nuovi partono con funzione, file e riga. Tre minuti dopo l'entrata, e poi ogni venti, partono i fotogrammi (quello di mezzo e l'uno per cento peggiore), la scheda video, il processore, la durata del
+  caricamento e la linea. Si spegne nelle Impostazioni («Errori e fotogrammi a chi tiene il server»). I GM leggono in chat un errore la prima volta che capita a qualcuno; `/segnalazioni errori` e `/segnalazioni misure` li
+  riassumono. **Il giorno dopo**: `npm run serata` (`tools/serata.mjs`) mette in fila che cosa hanno scritto, gli errori dal più comune, e come girava su ogni computer, col posto (`/tp x z`) per andarci.
 - **L'impronta delle regole** (`server/impronta.js`): dieci cifre dai file di `shared/`. `npm run godot:dati` la scrive in `gioco.json`, il server la dice in `auth_ok` (`imp`); se sono
   diverse il gioco avvisa alla scelta del personaggio e in chat (`Rete.copia_diversa`), senza chiudere la porta. Succede dopo un aggiornamento (chi ospita ha la versione nuova, gli amici
   la copia vecchia) o se si è toccato `shared/` senza rifare i dati: la prova `tenuta.mjs` fallisce apposta in quel caso.

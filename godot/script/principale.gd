@@ -69,6 +69,7 @@ func _ready() -> void:
 	if _arg.has("antico"):
 		Antico.modo = int(_arg.antico)          # prove: --antico=0 com'era prima, 1 lo stile antico, 2 com'era nel 1997
 	Antico.traduci_tutti(Antico.acceso())
+	add_child(Salute.new(self))
 	accesso = Accesso.new()
 	add_child(accesso)
 	accesso.accedi.connect(_accedi)

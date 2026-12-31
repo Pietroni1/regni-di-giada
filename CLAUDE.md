@@ -137,6 +137,7 @@ secondo (numeri in `note/leggerezza.md`). **Mai verificato da nessuno**: una sch
 npm install
 npm start          # http://localhost:3000 — account GM: "admin" (server/config.json)
 npm run gioca      # tutto da sé: Godot, importazione, mondo interno, personaggi pronti, «Prova tutto» (G)
+npm run serata     # il giorno dopo una prova con gli amici: che cosa hanno scritto, in quali errori sono incappati, come girava da ognuno
 ```
 Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 65`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
 di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/punti`,

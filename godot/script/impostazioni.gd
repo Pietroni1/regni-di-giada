@@ -5,6 +5,8 @@ const FILE := "user://impostazioni.cfg"
 
 var schermo_intero := false
 var qualita := 2               # 0 bassa, 1 media, 2 alta
+var qualita_scelta := false    # l'ha scelta chi gioca: non si tocca più da sola (salute.gd)
+var racconta := true           # errori e fotogrammi vanno a chi tiene il server (salute.gd)
 var volume := 0.7              # 0..1, su tutto
 var volume_musica := 0.6       # 0..1, sotto al generale: canale Musica (suoni.gd)
 var volume_ambiente := 0.8     # 0..1, canale Ambiente (vento, pioggia, lago, fuoco…)
@@ -30,6 +32,8 @@ func _ready() -> void:
 	if c.load(FILE) == OK:
 		schermo_intero = c.get_value("schermo", "intero", schermo_intero)
 		qualita = c.get_value("schermo", "qualita", qualita)
+		qualita_scelta = bool(c.get_value("schermo", "qualita_scelta", qualita != 2))      # (prima non lo si scriveva: chi l'aveva cambiata l'aveva scelta)
+		racconta = bool(c.get_value("schermo", "racconta", racconta))
 		volume = c.get_value("audio", "volume", volume)
 		volume_musica = c.get_value("audio", "musica", volume_musica)
 		volume_ambiente = c.get_value("audio", "ambiente", volume_ambiente)
@@ -56,6 +60,8 @@ func salva() -> void:
 	var c := ConfigFile.new()
 	c.set_value("schermo", "intero", schermo_intero)
 	c.set_value("schermo", "qualita", qualita)
+	c.set_value("schermo", "qualita_scelta", qualita_scelta)
+	c.set_value("schermo", "racconta", racconta)
 	c.set_value("audio", "volume", volume)
 	c.set_value("audio", "musica", volume_musica)
 	c.set_value("audio", "ambiente", volume_ambiente)

@@ -12,7 +12,8 @@
     "godot:dati": "node tools/godot/esporta.mjs",
     "web:comprimi": "node tools/web/comprimi.mjs",
     "pacchetto": "node tools/pacchetto/solo.mjs",
-    "gioca": "node tools/pacchetto/gioca.mjs"
+    "gioca": "node tools/pacchetto/gioca.mjs",
+    "serata": "node tools/serata.mjs"
   },
   "dependencies": {
     "three": "0.170.0",

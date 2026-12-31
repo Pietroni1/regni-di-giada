@@ -442,6 +442,45 @@ func prova() -> void:
 	Rete.giro = 0.0
 	Rete.linea = 0.0
 	ok("senza misura non cambia niente", Rete.in_tempo(2000.0) == 2000.0 and Rete.prima() == 0.0)
+	# i fotogrammi (salute.gd): la grafica scende da sé solo se serve, e se nessuno l'ha scelta
+	var com_era := [Impostazioni.qualita, Impostazioni.qualita_scelta]
+	var gira := func(h: Salute, ms: float, secondi: float) -> void:
+		for i in range(int(secondi * 1000.0 / ms)):
+			h.senti(ms)
+	var nuova := func(scelta: bool) -> Salute:
+		Impostazioni.qualita = 2
+		Impostazioni.qualita_scelta = scelta
+		return Salute.new()
+	var h: Salute = nuova.call(false)
+	gira.call(h, 9.0, 60.0)
+	ok("un computer veloce resta in Alta", Impostazioni.qualita == 2 and h.mezzo == 9.0 and h._da_dire == "")
+	h.free()
+	h = nuova.call(false)
+	gira.call(h, 42.0, 15.0)
+	ok("una finestra lenta sola non basta (può essere un momento)", Impostazioni.qualita == 2)
+	gira.call(h, 42.0, 9.0)
+	ok("due di fila: scende a Media, e ancora non dice niente", Impostazioni.qualita == 1 and h._da_dire == "")
+	gira.call(h, 24.0, 15.0)
+	ok("è servito: lo dice, coi numeri di prima e di dopo", h._da_dire.contains("Media") and h._da_dire.contains("24 fotogrammi") and h._da_dire.contains("a 42"), h._da_dire)
+	gira.call(h, 24.0, 40.0)
+	ok("e adesso che va bene sta lì", Impostazioni.qualita == 1)
+	h.free()
+	h = nuova.call(false)
+	gira.call(h, 33.4, 24.0)
+	var scesa := Impostazioni.qualita
+	gira.call(h, 33.4, 60.0)
+	ok("fermo a 30 per un altro motivo: prova, vede che non serve, e torna com'era", scesa == 1 and Impostazioni.qualita == 2 and h._da_dire == "")
+	h.free()
+	h = nuova.call(true)
+	gira.call(h, 60.0, 80.0)
+	ok("quella scelta a mano non si tocca", Impostazioni.qualita == 2)
+	h.free()
+	Impostazioni.qualita = com_era[0]
+	Impostazioni.qualita_scelta = com_era[1]
+	Impostazioni.applica()
+	Impostazioni.salva()
+	var e := Salute.errori("Godot\nSCRIPT ERROR: Invalid call. Nonexistent function 'x' in base 'Nil'.\n   at: _su_fx (res://script/gioco.gd:12)\nERROR: altro\n   at: y\nSCRIPT ERROR: Invalid call. Nonexistent function 'x' in base 'Nil'.\n   at: _su_fx (res://script/gioco.gd:12)\nSCRIPT ERROR: tagliato")
+	ok("gli errori di script si leggono dal registro, uguali insieme", e.size() == 2 and e.get("Invalid call. Nonexistent function 'x' in base 'Nil'. — _su_fx (gioco.gd:12)") == 2 and e.get("tagliato") == 1, str(e))
 	a.chiudi()
 	ok("chiuso: schermata vuota", a.schermata == "")
 	await get_tree().create_timer(0.7).timeout

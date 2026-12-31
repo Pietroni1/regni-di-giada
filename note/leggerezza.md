@@ -115,3 +115,9 @@ stampa i cinque fotogrammi più cari in millisecondi di processore (`/proc/self/
 - **La scheda video, la prima sera.** Ogni forma e superficie mai vista fa preparare alla scheda un programma suo (una «pipeline»), una volta sola: poi se lo ricorda, anche la sera dopo. Contate col copione `pipeline nome` (vuole
   il disegno vero; `ARGS="--cieco=1"` disegna solo mentre servono): dietro il velo ne passano 538, e **dopo**, alla prima volta di ogni tecnica dell'Ombra, dieci per il Passo d'Ombra, otto per il Velo, quattro per l'Eclissi e i
   colpi base, zero per le altre e per la Suprema; alla seconda volta sempre zero. Ventotto in tutto: non vale un riscaldamento apposta. Se un amico dice che «la prima volta va a scatti», è questo, e gli passa.
+
+## La grafica scende da sé (31 dicembre)
+Il gioco parte in «Alta» per tutti, e chi ha un computer lento non sa che c'è una «Bassa». `salute.gd` misura i fotogrammi a finestre di otto secondi (il valore di mezzo: gli scatti dei caricamenti non contano), solo nel mondo e
+sulla soglia, con la finestra davanti. Due finestre di fila sotto i 38 al secondo: scende di un gradino, poi rimisura. **Se non è servito** (meno del 10%: il freno era un limite a 30 della scheda, o il processore) torna com'era e non
+ci riprova; se è servito lo dice in chat, coi numeri. Non risale mai da sola, e appena uno la sceglie a mano non si tocca più (`Impostazioni.qualita_scelta`). Provato con fotogrammi finti (`tools/prove/accesso.sh`); **su un
+computer lento vero, no**.

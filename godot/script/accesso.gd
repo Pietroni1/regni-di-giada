@@ -954,6 +954,7 @@ func _apri_impostazioni() -> void:
 	v.name = "Impostazioni"
 	_voce(v, "Grafica", Stile.segmenti(["Bassa", "Media", "Alta"], Impostazioni.qualita, func(i: int) -> void:
 		Impostazioni.qualita = i
+		Impostazioni.qualita_scelta = true
 		_salva_impostazioni()))
 	if DisplayServer.get_name() != "headless":
 		_voce(v, "Schermo", Stile.segmenti(["Finestra", "Intero"], 1 if Impostazioni.schermo_intero else 0, func(i: int) -> void:

@@ -96,6 +96,19 @@ console.log('Il giro del mondo');
   capo.posta.length = 0; mondo.handle(capo, { t: 'chat', m: '/segnalazioni' });
   due.posta.length = 0; mondo.handle(due, { t: 'chat', m: '/segnalazioni' });
   verifica('/segnalazioni: il GM rilegge le ultime, gli altri no', /Primo \[1\].*il ponte non si attraversa/.test(sys(capo)) && /Comando sconosciuto/.test(sys(due)));
+  // quello che il gioco di ognuno manda da sé
+  capo.posta.length = 0; uno.posta.length = 0;
+  const rotto = 'Invalid call. Nonexistent function \'pippo\' in base \'Nil\'. — _su_fx (gioco.gd:123)';
+  mondo.handle(uno, { t: 'rapporto', err: [`3× ${rotto}`, 7, null, 'x'.repeat(900)], info: { mezzo: 21.5, peggio: 60, qualita: 1, scheda: 'Scheda finta', schermo: '1920x1080', linea: 44 } });
+  r = righe();
+  verifica('gli errori del gioco arrivano da soli: una riga, chi giocava non legge niente, i GM sì', r.length === 3 && r[2].tipo === 'errori' && r[2].errori.length === 2 && r[2].errori[0] === `3× ${rotto}` && r[2].errori[1].length === 260
+    && r[2].client.mezzo === 21.5 && sys(uno) === '' && sys(capo).includes(`Errore nel gioco di Primo: ${rotto}`));
+  mondo.handle(uno, { t: 'rapporto', err: ['1× altro'] }); capo.posta.length = 0; due.rapportoDopo = 0;
+  mondo.handle(due, { t: 'rapporto', err: [`2× ${rotto}`], info: { mezzo: 8 } });
+  verifica('non più di uno ogni tanto, e lo stesso errore di un altro non si ripete ai GM', righe().length === 4 && sys(capo) === '' && mondo.erroriVisti.get(rotto).n === 5 && mondo.erroriVisti.get(rotto).chi.size === 2);
+  capo.posta.length = 0; mondo.handle(capo, { t: 'chat', m: '/segnalazioni errori' }); mondo.handle(capo, { t: 'chat', m: '/segnalazioni misure' });
+  verifica('/segnalazioni errori e /segnalazioni misure li riassumono', sys(capo).includes(`5× ${rotto} (Primo, `) && /Primo: 47 fotogrammi al secondo, il peggiore 60 ms, grafica media, Scheda finta, 1920x1080, linea 44 ms/.test(sys(capo)));
+  for (const cattivo of [null, 7, 'x', { a: 1 }, [[]], [{ toFixed: 1 }]]) { uno.rapportoDopo = 0; try { mondo.handle(uno, { t: 'rapporto', err: cattivo, info: cattivo }); } catch (e) { verifica('un rapporto malfatto non fa danni', false, String(e)); } }
   capo.posta.length = 0; mondo.handle(capo, { t: 'chat', m: '/registrazioni chiudi' });
   verifica('/registrazioni chiudi lo dice e lo ricorda', /chiuse/.test(sys(capo)) && mondo.cfg.registrazioni === false);
   capo.posta.length = 0; mondo.handle(capo, { t: 'chat', m: '/registrazioni apri' });
