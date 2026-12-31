@@ -8,7 +8,7 @@ export const INCONTRI = {
   // Gente che si è persa nella nebbia, e chi finge. Le scimmie ripetono quello che hanno sentito: chi chiama per nome, o dice una cosa già detta da un altro, non è una persona. Sotto il mantello sono in tre.
   // {io} è chi ascolta; {amico} uno del suo gruppo, o dei suoi amici, o qualcuno del villaggio. `finti`: che cosa dicono, giro per giro (`eco` e `grazie`: le parole di quello del giro prima).
   richiami: {
-    mis: 'i31', tipo: 'richiami', mappa: 'selva', x: 56, z: -24, nome: 'La lanterna del sentiero', tocca: 'Alza la lanterna', duri: [1.6, 2.0],
+    mis: 'i31', tipo: 'richiami', mappa: 'selva', x: 56, z: -24, nome: 'La lanterna del sentiero', tocca: 'Alza la lanterna', duri: [2.2, 3.0],
     da: [14, 22], arriva: 3.2, ogni: 5600, respiro: 2800, finale: 6400, sotto: ['scimmia_urlatrice', 3],
     veri: [
       { chi: 'perso_1', dice: "C'è qualcuno? Ho perso la strada.", grazie: 'Una luce! Allora ci sei davvero.' },
@@ -23,12 +23,12 @@ export const INCONTRI = {
   // lo prende alle spalle, e chi va da una canna che ha appena parlato la prende in faccia. Se ne va a ogni quarto di vita. I primi tre li hanno venduti: conta da solo.
   quattro: {
     mis: 'i32', tipo: 'conta', mappa: 'selva', x: 63, z: 45, giro: 0.5, nome: 'Quattro cappelli fra le canne', raggio: 7.4, campo: 24, chi: 'il_quattro',
-    conta: 720, attesa: [2500, 1300], prende: 3.2, giu: 5200, piega: 45, fuori: 6800, respiro: 1600, spalle: 2.2, frusta: 0.8, voci: ['Uno.', 'Due.', 'Tre.'],
+    conta: 720, attesa: [2500, 1300], prende: 3.2, giu: 5200, piega: 45, fuori: 7200, respiro: 1600, spalle: 2.6, frusta: 1, voci: ['Uno.', 'Due.', 'Tre.'],
   },
   // Canne cave che cantano. Una parla e le altre ripetono: chi parla per primo è vivo. Cinque giri di canne lungo il sentiero, sempre più svelte; dalla quarta ripetono tutta la frase. Chi sbaglia spacca la canna, e da
   // dentro escono gli spiriti. In fondo non c'è nessuno, e per terra ci sono impronte di tigre: chi parlava ha ancora il suo nome, e lo porta al collo (la missione c31).
   voce: {
-    mis: 'i34', tipo: 'eco', mappa: 'selva', x: -24, z: 132, nome: 'Una voce fra le canne', duri: [1.5, 1.9], sente: 20, canne: 5, raggio: 8, prende: 2.3, ogni: 5600, respiro: 1500, finale: 8200,
+    mis: 'i34', tipo: 'eco', mappa: 'selva', x: -24, z: 132, nome: 'Una voce fra le canne', duri: [1.9, 2.4], sente: 20, canne: 5, raggio: 8, prende: 2.3, ogni: 5600, respiro: 1500, finale: 8200,
     strada: [[-24, 132], [-44, 120], [-64, 120], [-64, 100], [-72, 80]], ritardi: [1000, 850, 700, 560, 440], intere: 3, sotto: ['spirito_canna', 2], agguati: { 1: [['spirito_canna', 2]], 3: [['spirito_canna', 2], ['lupo_canne', 2]] },
     dice: ['Di qua.', 'Piano. Le canne ripetono tutto.', 'Avevo una casa, qui. La terza.', "E un nome. Ce l'ho ancora: lo porto al collo.", 'Non spaventarti, quando mi vedi.'],
   },
@@ -143,7 +143,7 @@ const elite = (n) => [['ginseng_g', 0.8, 2, 4], ['essenza_celeste', 0.35 * n], [
 // Due che si incontrano solo qui. Le loro mosse sono quelle dei boss (server/altolivello.js: `mecc`), in piccolo.
 export const MOBS_INCONTRI = {
   il_quattro: {
-    name: 'Il Quattro', lvl: 32, hp: 15000, atk: 150, def: 36, exp: 3200, speed: 6.4, aggro: 0, range: 2.3, aspd: 1250, model: 'bandit', color: 0x2f4a32, scale: 1.12, respawn: 0, tael: [500, 900],
+    name: 'Il Quattro', lvl: 32, hp: 26000, atk: 235, def: 36, exp: 3200, speed: 6.4, aggro: 0, range: 2.3, aspd: 1250, model: 'bandit', color: 0x2f4a32, scale: 1.12, respawn: 0, tael: [500, 900],
     drops: [['ginseng_g', 0.8, 2, 3], ['frammento_obelisco', 0.4], ['essenza_celeste', 0.2], ['tomo_tecnica', 0.15]] },
   passo_indietro: {
     name: "Colui che Cammina all'Indietro", lvl: 52, hp: 46000, atk: 640, def: 54, exp: 9000, speed: 5.6, aggro: 14, range: 2.6, aspd: 1500, model: 'bandit', color: 0x2c2430, scale: 1.2, respawn: 0, tael: [1500, 2400], drops: elite(1),
