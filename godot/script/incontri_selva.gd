@@ -165,6 +165,12 @@ class Richiami:
 					_giro = -1
 				_alta_a = 1.0 if int(m.ok) == 1 else 0.0
 
+	func mira(bene: bool) -> Vector3:
+		for i in _chi:
+			if bool(_chi[i].f) != bene:
+				return (_chi[i].e as Entita).global_position
+		return Vector3.INF
+
 	func _leva() -> void:
 		for i in _chi:
 			(_chi[i].e as Entita).queue_free()
@@ -265,6 +271,7 @@ class Conta:
 	extends Incontri.Cosa
 	var _cespi: Array = []       # { n, cappello, fronte: [canne davanti], dove, da (l'ultima volta che si è scosso), forza }
 	var _vuoto := -1             # il cappello che adesso ha in testa lui
+	var _detti: Array = []       # chi ha già parlato in questa conta
 	var _svela := -1.0
 
 	func posto_cespo(i: int) -> Vector3:
@@ -293,6 +300,11 @@ class Conta:
 			asta.rotation.z = dado.randf_range(-0.05, 0.05)
 			_cespi.append({"n": n, "cappello": IncontriSelva.cappello(n, Vector3(0, 1.80, 0)), "davanti": davanti, "dietro": dietro, "dove": p, "da": 99.0, "forza": 0.0, "nod": 0.0})
 
+	func mira(bene: bool) -> Vector3:
+		if _detti.size() < 3:
+			return Vector3.INF
+		return posto_cespo(6 - int(_detti[0]) - int(_detti[1]) - int(_detti[2])) if bene else posto_cespo(int(_detti[1]))
+
 	func _scuoti(i: int, forza: float) -> void:
 		_cespi[i].da = 0.0
 		_cespi[i].forza = forza
@@ -310,6 +322,9 @@ class Conta:
 				var i := int(m.i)
 				_scuoti(i, 0.55)
 				_cespi[i].nod = 1.0
+				if int(m.n) == 1:
+					_detti.clear()
+				_detti.append(i)
 				voce(_cespi[i].dove + Vector3(0, 2.45, 0), String(D.voci[int(m.n) - 1]), "selva/conta_%d" % int(m.n), 5.0, 1.0, 1.5, 32)
 			"frusta":
 				var i := int(m.i)
@@ -398,6 +413,7 @@ class Eco:
 	const ALTA := 2.7
 	var _giri := {}              # k → [ { n, bocca, brace (materia), rotta, da } ]
 	var _k := -1
+	var _prima := -1             # chi ha parlato per primo in questo giro
 	var _fine := -1.0
 	var _tigre: Entita
 	var _impronte: Array = []
@@ -501,6 +517,7 @@ class Eco:
 			"anello":
 				vivo = true
 				_k = int(m.n)
+				_prima = -1
 				_anello(_k)
 			"voce":
 				vivo = true
@@ -511,6 +528,8 @@ class Eco:
 				var c: Dictionary = _giri[_k][int(m.i)]
 				var p: Vector3 = (c.bocca as Node3D).global_position
 				var prima := int(m.e) == 0
+				if prima:
+					_prima = int(m.i)
 				c.da = 0.0
 				gioco.fx.fumo(p, Color(0.60, 0.72, 0.62), 5, 0.10, 1.1, 0.42, 0.5)
 				voce(p + Vector3(0, 0.75, 0), String(m.m), ("selva/voce_%d" if prima else "selva/eco_%d") % (_k + 1), 5.0 if prima else 1.0, 1.0 if prima else 1.0 - 0.05 * int(m.e), 2.4)
@@ -528,6 +547,16 @@ class Eco:
 				else:                    # si piega, e indica dove andare
 					var dopo := centro(int(m.n) + 1)
 					(c.n as Node3D).rotation.y = atan2(dopo.x - p.x, dopo.z - p.z)
+
+	func mira(bene: bool) -> Vector3:
+		if _prima < 0:
+			return Vector3.INF
+		var i := _prima
+		if not bene:
+			for j in range(int(D.canne)):
+				if j != _prima and not _giri[_k][j].rotta:
+					i = j
+		return posto_canna(_k, i)
 
 	func _rompi(c: Dictionary, adesso: bool) -> void:
 		if c.rotta:

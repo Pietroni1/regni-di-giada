@@ -1346,6 +1346,10 @@ func _voce_del_copione(v: String) -> void:
 				await get_tree().process_frame
 		"impara": Rete.manda({"t": "skup", "s": p[1]})
 		"cammina": gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
+		"verso":        # verso giusto | sbagliato: cammina da quello che in un incontro si dovrebbe scegliere, o da un altro (incontri.gd, `mira`)
+			var q: Vector3 = gioco.incontri.mira(p[1] == "giusto")
+			if q != Vector3.INF:
+				gioco.intento = {"tipo": "muovi", "x": q.x, "z": q.z}
 		"sta":          # sta x z: come `cammina`, ma contando dal centro della sala di un'incursione
 			if gioco.incursione != null:
 				gioco.intento = {"tipo": "muovi", "x": gioco.incursione.position.x + float(p[1]), "z": gioco.incursione.position.z + float(p[2])}

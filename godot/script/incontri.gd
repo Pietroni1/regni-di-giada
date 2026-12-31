@@ -106,6 +106,15 @@ func tocca() -> bool:
 	return false
 
 
+## Per il copione delle prove: dove sta quello da scegliere (o uno degli altri) nell'incontro in corso.
+func mira(bene: bool) -> Vector3:
+	for id: String in _cose:
+		var q := (_cose[id] as Cosa).mira(bene) if (_cose[id] as Cosa).vivo else Vector3.INF
+		if q != Vector3.INF:
+			return q
+	return Vector3.INF
+
+
 func disegna(t: Control, cam: Camera3D) -> void:
 	for id: String in _cose:
 		(_cose[id] as Cosa).disegna(t, cam)
@@ -158,6 +167,7 @@ class Cosa:
 	func metti() -> void: pass
 	func messaggio(_m: Dictionary) -> void: pass
 	func passa(_dt: float) -> void: pass
+	func mira(_bene: bool) -> Vector3: return Vector3.INF
 
 	## Dove si tocca: un punto nel mondo, o INF se adesso non c'è niente da toccare.
 	func dove_si_tocca() -> Vector3:
