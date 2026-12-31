@@ -82,3 +82,18 @@ Revisione fatta pensando a una decina di amici collegati per ore a un server che
 - `CONFIG_FILE` (variabile d'ambiente): un `config.json` altrove, per le prove.
 - **Prova**: `node tools/prove/tenuta.mjs [porta]` (29 verifiche, mezzo minuto, tre porte): errori finti nel giro, segnalazioni, accessi, registrazioni, diario, bombe nello stesso processo del server.
 **Non provato**: una rete vera (indirizzi diversi, IPv6, un inoltro di porta); il diario su Windows con la finestra chiusa dalla X.
+
+## L'account di chi tiene il server, ed eliminare un personaggio (31 dicembre, collaudo dell'economia)
+- **Il nome di chi tiene il server.** Su un archivio nuovo l'account GM di `config.json` («admin») non esiste: chi lo registrava per primo, da qualunque computer, aveva `/tael` e `/item`. Ora un nome che dà i
+  poteri di Game Master (`gmAccounts`, più `GM_ACCOUNTS` e `GM_EXTRA` delle prove) **si registra solo da questo stesso computer** (`daQui`: 127.0.0.1, ::1, ::ffff:127.0.0.1; non si spegne con
+  `LIMITI_ANCHE_QUI`); da fuori: «Questo nome è riservato a chi tiene il server». Chi ospita su una macchina lontana mette `gmDaFuori: true` in `config.json` (e allora lo registra chiunque: prima lui).
+  All'avvio, finché quell'account non esiste, il server lo scrive in chiaro nella finestra («ATTENZIONE: l'account GM … NON ESISTE ANCORA»).
+  **Attenzione ai programmi che fanno da ponte** (un tunnel acceso sullo stesso computer del server): per il server tutti arrivano da 127.0.0.1, e il nome torna di chi lo registra per primo. In quel caso conta
+  solo l'avviso: registrarlo prima di dare l'indirizzo. Con un inoltro di porta o una rete privata fra amici gli indirizzi sono veri.
+- **Eliminare un personaggio** (`delete` in `index.js`). Il server **rifiuta** (`auth_err`, che la schermata di scelta mostra) finché quel personaggio ha merce al banco o incassi da ritirare, o è l'ultimo di
+  una casata con qualcosa nel forziere o nel tesoro, e dice che cosa fare prima: `World.nonSiElimina(ch)` (`mercatoTrattiene`, `casataTrattiene`). Chi aggiunge un posto dove un personaggio tiene cose fuori
+  dalla borsa lo aggiunge lì. Quando elimina, **prima `dimentica`, poi `deleteChar`** (che salva): nell'ordine inverso, se il server cadeva nel mezzo, al riavvio la merce di chi non esisteva più era ancora al banco.
+- **Quello che va per nome si dimentica con il personaggio**: classifica e Campione dell'Arena (`arenaDimentica`), albo e titolo delle Prove (`alboDimentica`). Prima chi rifaceva un personaggio con lo stesso nome,
+  su qualunque account, ne ereditava i punti, il titolo e il premio del lunedì (150.000 tael e 600 d'onore al primo).
+- **Prove**: `tenuta.mjs` (35: il nome riservato, `gmDaFuori`, l'avviso; «da fuori» è l'indirizzo di rete della macchina al posto di 127.0.0.1, e senza una scheda di rete quelle tre si saltano) e
+  `ingresso.mjs --solo elimina` (4, con un server vero); il resto in `economia.mjs`.

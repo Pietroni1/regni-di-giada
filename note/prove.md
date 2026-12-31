@@ -354,3 +354,10 @@ livello 45**, mentre ne esistono fino al 60; il Dormiente del Lago, livello 64, 
   Al banco: `prova_hud --mostra=cofani|cofani_pronti|cofano_giada|cofano_ferro`.
 - **Non misurato**: quanto in fretta si arriva a +9 con un ferro alla settimana. I numeri vengono dai prezzi: a +6 un ferro vale quattro o cinque Prove finite, ma con persone vere
   non l'ha provato nessuno.
+
+## I cofani e l'albo dopo il collaudo dell'economia (31 dicembre)
+- **Il Cofano di Ferro con le pile quasi piene.** `apriCofano` contava le caselle oggetto per oggetto: con quattro pile quasi piene e una sola casella libera ognuna «ci stava» grazie alla stessa casella, il cofano
+  si apriva, la prima se la prendeva e l'avanzo delle altre spariva (nemmeno a terra), col cofano della settimana ormai andato. Ora si chiede a `entrano(borsa, tutto)` (`server/sociale.js`): se non entra tutto il
+  cofano **non si apre** e lo dice. Chi dà più oggetti insieme passa da `entrano`, non da `canAdd` uno alla volta.
+- **L'albo va per nome**: un personaggio eliminato ne esce (`alboDimentica`: le righe della sua compagnia restano, senza di lui) e perde «Il Sigillo più Alto»; prima lo ereditava chi ne rifaceva uno con lo stesso nome.
+- Prova: `tools/prove/economia.mjs` (capitoli «Il Cofano di Ferro» ed «Eliminato e rifatto con lo stesso nome»); in `cofani.mjs` la verifica sul ferro ora aspetta «non si apre finché non ci sta tutto».

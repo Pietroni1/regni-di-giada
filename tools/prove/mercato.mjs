@@ -48,7 +48,14 @@ function eroe(nome, kd = 'fenice', liv = 40) {
   p.ultimo = (t) => msg.filter((m) => m.t === t).at(-1);
   p.detto = (q) => msg.some((m) => ['sys', 'err'].includes(m.t) && String(m.m).includes(q));
   p.errore = () => (msg.filter((m) => m.t === 'err').at(-1) || {}).m || '';
-  p.di = (o) => mondo.handle(p, { t: 'merc', npc: p.npc, ...o });
+  // «prendi» e «dai» portano anche l'oggetto e il prezzo che si vedono (`o`, `p`), come fa il client: qui si leggono dall'ultimo elenco arrivato
+  p.di = (o) => {
+    if ((o.a === 'prendi' || o.a === 'dai') && o.o === undefined) {
+      const F = ((p.ultimo('merc') || {}).foresti || []).find((x) => x.id === o.f), v = F && (o.a === 'prendi' ? F.vende : F.cerca).find((x) => x.i === o.i);
+      if (v) o = { ...o, o: o.a === 'prendi' ? v.it.id : v.id, p: v.p };
+    }
+    return mondo.handle(p, { t: 'merc', npc: p.npc, ...o });
+  };
   return p;
 }
 const conta = (id) => { let n = 0; const s = (x) => { if (x && x.id === id) n += x.n; }; for (const ch of Object.values(db.data.chars)) ch.inv.forEach(s); D().v.forEach((v) => s(v.it)); Object.values(D().casse).forEach((c) => c.ogg.forEach(s)); return n; };

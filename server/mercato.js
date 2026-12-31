@@ -2,11 +2,14 @@
 // Nomi, prezzi e forestieri stanno in shared/mercato.js, il progetto in note/mercato.md.
 //
 //   db.data.mercato = { prox, v: [{ id, s idPersonaggio, n nome, it oggetto (con quanti ce ne sono), p prezzo l'uno, da }], casse: { idPersonaggio: { tael, ogg, note } }, prezzi: { oggetto: l'ultimo },
-//                       giorno, resta: { 'forestiero/i': quanti ne ha ancora }, lame: [pezzi del Cieco], presi: { 'idPersonaggio/forestiero/oggetto': quanti gliene ha già dati oggi } }
+//                       giorno, resta: { 'forestiero/i': quanti ne ha ancora }, lame: [pezzi del Cieco], presi: { 'account/forestiero/oggetto': quanti gliene ha già dati oggi } }
+// Il «tanto a testa» dei forestieri è per ACCOUNT (`contoDi`), non per personaggio: coi personaggi usa e getta lo si aggirava.
 // Un oggetto in vendita ha LASCIATO la borsa: sta in `v` finché non lo si compra, lo si riprende o scade (e allora va nella cassa). Ogni passaggio è una funzione sola, sincrona, che controlla
 // lo spazio prima di toccare qualcosa: un oggetto sta sempre in un posto solo.
 //
-// Dal client { t: 'merc', npc, a: … }: apri · vendi i n p · togli id · compra id n p · ritira · prendi f i (da un forestiero) · dai f i n (quello che cerca)
+// Dal client { t: 'merc', npc, a: … }: apri · vendi i n p · togli id · compra id n p · ritira · prendi f i o p (da un forestiero) · dai f i n o p (quello che cerca)
+// `o` e `p`: l'oggetto e il prezzo che chi gioca ha VISTO. `i` è solo una posizione, e l'elenco cambia (un altro compra una lama, passa la mezzanotte): se non coincidono
+// non si fa niente, lo si dice («Il banco è cambiato») e si rimanda l'elenco.
 // Al client: { t: 'merc', npc, chi, v, io, foresti, gab } lo stato intero · { t: 'mercok', … } quando un affare è fatto. I banchi sono PNG col ruolo `banco`: nelle informazioni `ban` = { n, s, f, g }.
 import { ITEMS, INV_SIZE, STACK_MAX, NPC_ROLES, MERCATO, SACCHETTO, FORESTIERI, forestieriDi, META_GABELLA, gradoCasata, CLASSES } from '../shared/data.js';
 import { KINGDOM_IDS, VILLAGE_LAYOUT, villageFrame, toWorld } from '../shared/world.js';
@@ -20,12 +23,22 @@ const clona = (o) => JSON.parse(JSON.stringify(o));
 const migliaia = (n) => Math.round(n).toLocaleString('it-IT', { useGrouping: 'always' });
 const impila = (id) => !!(ITEMS[id] && ITEMS[id].stack);
 const RUOLI = ['banco', 'banditore', 'forestiero'];
+const CAMBIATO = 'Il banco è cambiato: guarda di nuovo';
 
 const metodi = {
   mercato() {
     return this.db.data.mercato || (this.db.data.mercato = { prox: 1, v: [], casse: {}, prezzi: {}, giorno: -1, resta: {}, lame: [], presi: {} });
   },
   cassaDi(id) { const D = this.mercato(); return D.casse[id] || (D.casse[id] = { tael: 0, ogg: [], note: [] }); },
+  // La «testa» del tanto a testa: l'account. (`#id` solo per chi non ne ha uno: i mondi di prova.)
+  contoDi(p) { const u = (p.sess && p.sess.user) || p.ch.owner; return u ? String(u).toLowerCase() : `#${p.ch.id}`; },
+  // Merce e casse di personaggi che non esistono più (un archivio di prima, o il server caduto fra un'eliminazione e il salvataggio): chi la comprava non pagava nessuno.
+  mercatoPulisci() {
+    const D = this.mercato(), vivi = this.db.data.chars, prima = D.v.length;
+    D.v = D.v.filter((v) => !(v.s > 0) || vivi[v.s]);          // i banchi finti di /mercato prova hanno un numero negativo: restano
+    for (const id of Object.keys(D.casse)) if (!vivi[id]) delete D.casse[id];
+    if (D.v.length < prima) console.log(`Mercato: tolte ${prima - D.v.length} cose in vendita di personaggi che non esistono più.`);
+  },
 
   // ------------------------------------------------------------ i banchi nel mondo
   // Sei per villaggio: i primi tre sono dei forestieri, che ci stanno dietro; gli altri di chi ha messo in vendita qualcosa per ultimo.
@@ -39,6 +52,7 @@ const metodi = {
         this.banchi.push({ i, e, d, r: f.a + b.face, kid, chi: null });
       });
     }
+    this.mercatoPulisci();
     this.giornoMercato();
   },
   // Il giorno dei forestieri: chi c'è, quanto hanno, che lame ha portato il Cieco. Il resto (quello che si è già comprato) si azzera.
@@ -105,7 +119,7 @@ const metodi = {
     this.sys(p, `Al mercato ${n ? `hai venduto ${n === 1 ? 'una cosa' : `${n} cose`}: ` : ''}${C.tael ? `${migliaia(C.tael)} tael` : ''}${C.tael && C.ogg.length ? ' e ' : ''}${C.ogg.length ? 'delle cose tue' : ''} ti aspettano a un banco qualunque.`);
   },
   mandaMercato(p, npc, chi = null) {
-    const D = this.mercato(), C = D.casse[p.ch.id] || { tael: 0, ogg: [], note: [] };
+    const D = this.mercato(), C = D.casse[p.ch.id] || { tael: 0, ogg: [], note: [] }, conto = this.contoDi(p);
     this.send(p, {
       t: 'merc', npc: npc.id, chi: chi || (npc.ban ? npc.ban.f || npc.ban.n : npc.fo || ''), gab: this.gabella(p.ch), posti: MERCATO.posti, prezzi: D.prezzi,
       v: D.v.map((v) => ({ id: v.id, n: v.n, it: v.it, p: v.p, ...(v.s === p.ch.id ? { mio: 1, da: v.da } : {}) })), io: { tael: C.tael, ogg: C.ogg, note: C.note },
@@ -113,8 +127,8 @@ const metodi = {
         const F = FORESTIERI[id];
         return { id, n: F.nome, d: F.detto,
           vende: [...F.vende.map(([o, q, pr], i) => ({ i, it: { id: o, n: q }, p: pr, r: D.resta[`${id}/${i}`] || 0 })), ...(F.lame ? D.lame.map((x, i) => ({ i: 100 + i, it: x.it, p: x.p, r: 1 })) : []),
-            ...(F.sacchetti ? [{ i: 200, it: { id: 'sacchetto_chiuso', n: 1 }, p: SACCHETTO.prezzo(p.lvl), r: SACCHETTO.alGiorno - (D.presi[`${p.ch.id}/${id}/sacchetto`] || 0) }] : [])],
-          cerca: cerca.map(([o, pr, q], i) => ({ i, id: o, p: pr, q: q - (D.presi[`${p.ch.id}/${id}/${o}`] || 0) })) };
+            ...(F.sacchetti ? [{ i: 200, it: { id: 'sacchetto_chiuso', n: 1 }, p: SACCHETTO.prezzo(p.lvl), r: SACCHETTO.alGiorno - (D.presi[`${conto}/${id}/sacchetto`] || 0) }] : [])],
+          cerca: cerca.map(([o, pr, q], i) => ({ i, id: o, p: pr, q: q - (D.presi[`${conto}/${id}/${o}`] || 0) })) };
       }),
     });
   },
@@ -143,8 +157,8 @@ const metodi = {
         if (C.ogg.length) e = 'Il resto non ci sta: fai posto nella borsa'; else C.note = [];
         break;
       }
-      case 'prendi': e = this.compraDalForestiero(p, String(m.f || ''), intero(m.i)); break;
-      case 'dai': e = this.dalloAlForestiero(p, String(m.f || ''), intero(m.i), intero(m.n)); break;
+      case 'prendi': e = this.compraDalForestiero(p, String(m.f || ''), intero(m.i), typeof m.o === 'string' ? m.o : '', intero(m.p)); break;
+      case 'dai': e = this.dalloAlForestiero(p, String(m.f || ''), intero(m.i), intero(m.n), typeof m.o === 'string' ? m.o : '', intero(m.p)); break;
       default: return;
     }
     if (e) this.err(p, e); else if (m.a !== 'apri') { this.vestiBanchi(); this.salvaPresto(); }
@@ -196,14 +210,16 @@ const metodi = {
   },
 
   // ------------------------------------------------------------ i forestieri
-  compraDalForestiero(p, f, i) {
+  // `cosa` e `visto`: l'oggetto e il prezzo che chi compra aveva davanti. Se lì adesso c'è altro (o lo stesso a un altro prezzo) non si compra.
+  compraDalForestiero(p, f, i, cosa, visto) {
     const D = this.mercato(), oggi = this.foresti().find((x) => x.id === f), F = oggi && FORESTIERI[f];
     if (!F) return 'Oggi non c\'è';
     let it, prezzo, dopo;
     if (i >= 200 && F.sacchetti) {
-      const k = `${p.ch.id}/${f}/sacchetto`;
-      if ((D.presi[k] || 0) >= SACCHETTO.alGiorno) return '«Per oggi basta. Domani la fortuna ha un\'altra faccia.»';
+      const k = `${this.contoDi(p)}/${f}/sacchetto`;
       prezzo = SACCHETTO.prezzo(p.lvl);
+      if (cosa !== 'sacchetto_chiuso' || visto !== prezzo) return CAMBIATO;          // (il prezzo va col livello: chi sale con la finestra aperta lo rivede)
+      if ((D.presi[k] || 0) >= SACCHETTO.alGiorno) return '«Per oggi basta. Domani la fortuna ha un\'altra faccia.»';
       if (p.ch.tael < prezzo) return 'Tael insufficienti';
       if (!p.ch.inv.some((s) => !s)) return 'Inventario pieno';
       let c = Math.random() * 100, r = 0;
@@ -215,12 +231,14 @@ const metodi = {
     } else if (i >= 100 && F.lame) {
       const x = D.lame[i - 100];
       if (!x) return 'Qualcuno è arrivato prima';
-      it = x.it; prezzo = x.p; dopo = () => D.lame.splice(i - 100, 1);
+      if (cosa !== x.it.id || visto !== x.p) return CAMBIATO;          // un altro ne ha presa una e l'elenco è scivolato, o è passata la mezzanotte
+      it = x.it; prezzo = x.p; dopo = () => D.lame.splice(D.lame.indexOf(x), 1);
     } else {
       const v = F.vende[i], k = `${f}/${i}`;
-      if (!v || !(D.resta[k] > 0)) return 'Finito: torna domani';
+      if (!v || cosa !== v[0] || visto !== v[2]) return CAMBIATO;
+      if (!(D.resta[k] > 0)) return 'Finito: torna domani';
       it = { id: v[0], n: v[1], up: 0 }; prezzo = v[2]; dopo = () => { D.resta[k]--; };
-      if (!impila(v[0])) it = makeEquip(v[0]);
+      if (!impila(v[0])) it = { ...makeEquip(v[0]), nv: 1 };          // un pezzo da indossare comprato coi tael «vale poco», da chiunque lo si compri
     }
     if (p.ch.tael < prezzo) return 'Tael insufficienti';
     if (!entrano(p.ch.inv, [it])) return 'Inventario pieno';
@@ -230,11 +248,12 @@ const metodi = {
     this.send(p, { t: 'mercok', k: i >= 200 ? 'sacchetto' : 'compra', c: nomeDi(it), q: it.n || 1, p: prezzo, s: it });
     return null;
   },
-  // Quello che cercano: lo pagano più dei mercanti, un tanto a testa al giorno.
-  dalloAlForestiero(p, f, i, n) {
+  // Quello che cercano: lo pagano più dei mercanti, un tanto a testa (per account) al giorno. `cosa` e `visto`: come sopra, quello che chi dà aveva davanti.
+  dalloAlForestiero(p, f, i, n, cosa, visto) {
     const D = this.mercato(), oggi = this.foresti().find((x) => x.id === f), c = oggi && oggi.cerca[i];
     if (!c) return 'Oggi non lo cerca';
-    const [id, prezzo, max] = c, k = `${p.ch.id}/${f}/${id}`, puo = Math.min(n > 0 ? n : max, max - (D.presi[k] || 0), this.countItem(p, id));
+    if (cosa !== c[0] || visto !== c[1]) return CAMBIATO;          // a mezzanotte, con la finestra aperta, alla stessa riga cercava un'altra cosa
+    const [id, prezzo, max] = c, k = `${this.contoDi(p)}/${f}/${id}`, puo = Math.min(n > 0 ? n : max, max - (D.presi[k] || 0), this.countItem(p, id));
     if (puo <= 0) return this.countItem(p, id) ? '«Per oggi me ne hai dati abbastanza.»' : `Non hai ${ITEMS[id].name}`;
     this.takeItem(p, id, puo); p.invDirty = true;
     D.presi[k] = (D.presi[k] || 0) + puo;
@@ -243,6 +262,13 @@ const metodi = {
     return null;
   },
 
+  // Chi ha merce al banco o qualcosa nella cassa non si elimina: sparirebbero con lui, e la finestra di conferma non lo dice. Torna che cosa fare prima, o ''.
+  mercatoTrattiene(ch) {
+    const D = this.mercato(), n = D.v.filter((v) => v.s === ch.id).length, C = D.casse[ch.id];
+    if (n) return `${ch.name} ha ancora ${n === 1 ? 'una cosa' : `${n} cose`} in vendita al Mercato delle Lanterne: prima ${n === 1 ? 'riprendila' : 'riprendile'} da un banco (o aspetta che si ${n === 1 ? 'venda' : 'vendano'}).`;
+    if (C && (C.tael > 0 || C.ogg.length)) return `Al Mercato delle Lanterne ${C.tael > 0 ? `${migliaia(C.tael)} tael` : ''}${C.tael > 0 && C.ogg.length ? ' e ' : ''}${C.ogg.length ? 'delle cose' : ''} aspettano ${ch.name}: prima ritira tutto da un banco qualunque.`;
+    return '';
+  },
   mercatoDimentica(ch) { const D = this.mercato(); D.v = D.v.filter((v) => v.s !== ch.id); delete D.casse[ch.id]; this.vestiBanchi(); },
 
   // ------------------------------------------------------------ comandi per le prove

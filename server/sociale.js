@@ -11,7 +11,7 @@
 //
 // DEPOSITO: acc.deposito = DEPOSITO_SIZE caselle per account (condiviso fra i personaggi; un account ha una sola
 // sessione alla volta, quindi niente accessi in parallelo). AMICI: acc.amici = [nomi di personaggi].
-import { ITEMS, INV_SIZE, STACK_MAX, equipSlotOf } from '../shared/data.js';
+import { ITEMS, INV_SIZE, STACK_MAX, equipSlotOf, MERCATO } from '../shared/data.js';
 import { zoneAt } from '../shared/world.js';
 import { oa } from './world.js';
 import { DEPOSITO_SIZE, SCAMBIO_CASELLE, SCAMBIO_RAGGIO, SCAMBIO_RAGGIO_MAX, AMICI_MAX } from '../shared/sociale.js';
@@ -445,7 +445,8 @@ const metodi = {
       const equip = equipSlotOf(it) && !(s.r > 0) && !(s.up > 0) && !(s.s || []).some(Boolean);
       const trofeo = it.type === 'material' && /Si vende ai mercanti/.test(it.desc || '');
       if (!equip && !trofeo) return;
-      tot += Math.floor(it.price / 5 * (1 + (s.up || 0) * 0.5) * (1 + (s.r || 0) * 0.6)) * s.n;
+      // lo stesso prezzo di «Vendi» (onSell): quello che «vale poco» (`nv`) vale poco anche qui. Prima questo pulsante lo pagava venti volte tanto
+      tot += Math.floor(it.price / 5 * (1 + (s.up || 0) * 0.5) * (1 + (s.r || 0) * 0.6) * (s.nv ? MERCATO.poco : 1)) * s.n;
       n += s.n;
       p.ch.inv[i] = null;
     });

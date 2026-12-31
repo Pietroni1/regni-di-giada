@@ -27,6 +27,7 @@ const DEFAULT_CONFIG = {
   maxCharsPerAccount: 4,
   saveIntervalSec: 30,
   registrazioni: true,       // false: chi non ha già un account non può farsene uno (in gioco, da GM: /registrazioni apri | chiudi)
+  gmDaFuori: false,          // true: un nome di gmAccounts si può registrare anche da un altro computer (per chi ospita su una macchina lontana). Sennò solo da questo
 };
 const cfg = { ...DEFAULT_CONFIG, ...(fs.existsSync(CONFIG_FILE) ? JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) : {}) };
 cfg.rates = { ...DEFAULT_CONFIG.rates, ...cfg.rates };
@@ -157,7 +158,11 @@ const USER_RE = /^[A-Za-z0-9_]{3,20}$/;
 // le prove) non si conta, a meno di LIMITI_ANCHE_QUI=1.
 const SBAGLI_AL_MINUTO = 12, ACCOUNT_ALL_ORA = 8, SBAGLI_DI_FILA = 5;
 const sbagli = new Map(), nuovi = new Map();   // indirizzo -> istanti
-const diCasa = (ip) => process.env.LIMITI_ANCHE_QUI !== '1' && (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1');
+const daQui = (ip) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';          // questo stesso computer, davvero (non si spegne con LIMITI_ANCHE_QUI)
+const diCasa = (ip) => process.env.LIMITI_ANCHE_QUI !== '1' && daQui(ip);
+// I nomi che fanno di un account un Game Master (config.json, più quelli delle prove). Chi ne registra uno per primo ha /tael e /item: tutta l'economia in mano sua.
+// Perciò un nome così si registra solo da questo stesso computer, a meno di `gmDaFuori: true` in config.json.
+const nomiGM = () => [...cfg.gmAccounts, ...String(process.env.GM_EXTRA || '').split(',')].map(x => String(x).trim().toLowerCase()).filter(Boolean).concat(GM_PROVE);
 const quanti = (mappa, ip, entro) => { const t = Date.now(), v = (mappa.get(ip) || []).filter(x => t - x < entro); if (v.length) mappa.set(ip, v); else mappa.delete(ip); return v.length; };
 const segna = (mappa, ip) => { const v = mappa.get(ip) || []; v.push(Date.now()); mappa.set(ip, v); };
 
@@ -229,6 +234,7 @@ wss.on('connection', (ws, req) => {
         if (!USER_RE.test(user)) return reply({ t: 'auth_err', m: 'Nome account: 3-20 caratteri, solo lettere, numeri e _' });
         if (pass.length < 4 || pass.length > 64) return reply({ t: 'auth_err', m: 'La password deve avere almeno 4 caratteri' });
         // l'account di chi tiene il server si può sempre fare: è il primo, e senza di lui nessuno riapre le registrazioni
+        if (nomiGM().includes(user.toLowerCase()) && !daQui(ip) && cfg.gmDaFuori !== true && !db.account(user)) return reply({ t: 'auth_err', m: 'Questo nome è riservato a chi tiene il server' });
         if (cfg.registrazioni === false && !SOLO && !cfg.gmAccounts.map(x => String(x).toLowerCase()).includes(user.toLowerCase())) return reply({ t: 'auth_err', m: 'Le registrazioni sono chiuse: chiedi a chi tiene il server di riaprirle.' });
         if (!diCasa(ip) && quanti(nuovi, ip, 3600000) >= ACCOUNT_ALL_ORA) return reply({ t: 'auth_err', m: 'Troppi account nuovi da questo indirizzo: riprova più tardi.' });
         if (!db.createAccount(user, pass)) return reply({ t: 'auth_err', m: 'Questo account esiste già' });
@@ -267,7 +273,7 @@ wss.on('connection', (ws, req) => {
       online.set(key, sess);
       sess.user = acc.user;
       // GM_EXTRA / GM_ACCOUNTS (variabili d'ambiente, solo per le prove con più bot): altri account GM oltre a quelli di config.json
-      sess.gm = [...cfg.gmAccounts, ...String(process.env.GM_EXTRA || '').split(',').filter(Boolean)].map(s => s.toLowerCase()).includes(key) || GM_PROVE.includes(key);
+      sess.gm = nomiGM().includes(key);
       reply({ t: 'auth_ok', user: acc.user, gm: sess.gm ? 1 : 0, imp: IMPRONTA });
       return sendChars();
     }
@@ -297,7 +303,14 @@ wss.on('connection', (ws, req) => {
       }
       case 'delete': {
         const ch = db.charsOf(sess.user).find(c => c.id === (msg.id | 0));
-        if (ch && db.deleteChar(sess.user, ch.id)) world.dimentica(ch);
+        if (!ch) return sendChars();
+        // merce al banco, incassi da ritirare, il forziere di una casata di cui è l'ultimo: sparirebbero con lui senza che la conferma lo dica. Prima si mettono in salvo
+        const perche = world.nonSiElimina(ch);
+        if (perche) return reply({ t: 'auth_err', m: perche });
+        // prima si dimentica (mercato, casata, classifiche), poi si toglie dall'archivio, che si scrive una volta sola e già a posto: nell'ordine inverso, se il server
+        // cadeva nel mezzo, al riavvio la merce di chi non esisteva più era ancora al banco
+        world.dimentica(ch);
+        db.deleteChar(sess.user, ch.id);
         return sendChars();
       }
       case 'play': {
@@ -371,6 +384,12 @@ server.listen(PORT, SOLO ? '127.0.0.1' : undefined, () => {
     for (const a of list || []) if (a.family === 'IPv4' && !a.internal) console.log(`  In rete locale:       http://${a.address}:${PORT}`);
   }
   console.log(`  Account GM: ${cfg.gmAccounts.join(', ')}  (modificabili in server/config.json)`);
+  // un account GM che non esiste ancora è di chi lo registra per primo: si dice in chiaro, perché chi tiene il server lo faccia prima di dare l'indirizzo agli amici
+  const senza = cfg.gmAccounts.map(String).filter(n => !db.account(n));
+  if (senza.length && !SOLO) {
+    console.log(`  ATTENZIONE: l'account GM «${senza.join('», «')}» NON ESISTE ANCORA. Registralo adesso, da questo computer (indirizzo localhost:${PORT}),`);
+    console.log(`  prima di dare l'indirizzo a qualcuno: chi lo registra ha i comandi dei Game Master. ${cfg.gmDaFuori === true ? 'Con gmDaFuori lo può registrare CHIUNQUE, da qualunque computer.' : 'Da un altro computer quel nome non si può registrare.'}`);
+  }
   console.log(`  Registrazioni: ${cfg.registrazioni === false ? 'chiuse' : 'aperte'}  ·  regole ${IMPRONTA}  ·  diario e segnalazioni in ${path.dirname(DIARIO)}`);
   console.log(`  Moltiplicatori: exp x${cfg.rates.exp}, drop x${cfg.rates.drop}, tael x${cfg.rates.tael}`);
   console.log(`  Entità nel mondo: ${world.ents.size}`);
