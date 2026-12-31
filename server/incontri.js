@@ -107,7 +107,7 @@ const TIPI = {
       } else {
         m.nextAttack = t + 1100;
         w.dicono(I, { k: 'spalle', i, d: m.id, chi: p.id, x: r1(m.x), z: r1(m.z) });
-        w.hit(m, p, m.atk * D.spalle, {}); w.barcolla(p, false);
+        w.hit(m, p, m.atk * D.spalle, {}); w.barcolla(p, false, true);
       }
     },
     sparisce(w, I, t) {
@@ -137,7 +137,7 @@ const TIPI = {
       if (!I.agguato && D.agguati[k] && tutti.some((p) => dist(p, TIPI.eco.posto(I)) <= D.raggio + 1)) { I.agguato = true; w.nascono(I, D.agguati[k], TIPI.eco.posto(I), [6, 9]); }
       if (!I.parlato) return;
       for (let i = 0; i < D.canne; i++) {
-        const c = I.rotte.has(i) ? null : postoCanna(D, k, i), p = c && tutti.find((q) => dist(q, c) <= D.prende);
+        const c = I.rotte.has(i) ? null : postoCanna(D, k, i), p = c && tutti.find((q) => dist(q, c) <= (i === I.vero ? D.prende : D.sfiora));          // quella viva si prende da lontano; le altre solo andandoci addosso, non passandoci vicino
         if (!p) continue;
         I.parlato = false; I.coda = [];
         if (i !== I.vero) {
@@ -525,7 +525,8 @@ const metodi = {
     const liv = CATENA.find((m) => m.id === D.mis).liv;
     if (p.lvl < liv) this.command(p, `/level ${liv}`);
     this.command(p, `/missione ${D.mis}`);
-    const q = postoIncontro(D, ...(D.tipo === 'corsa' || D.tipo === 'orme' ? [D.x, D.z - (D.tipo === 'corsa' ? 54 : 12)] : [D.x, D.z - 7]));
+    const varco = (D.giro || 0) + Math.PI * 0.75;          // fra un cespo e l'altro
+    const q = postoIncontro(D, ...(D.tipo === 'corsa' || D.tipo === 'orme' ? [D.x, D.z - (D.tipo === 'corsa' ? 54 : 12)] : D.tipo === 'conta' ? [D.x + Math.sin(varco) * 11, D.z + Math.cos(varco) * 11] : [D.x, D.z - (D.tipo === 'eco' ? 13 : 7)]));
     this.command(p, `/tp ${Math.round(q.x)} ${Math.round(q.z)}`);
   },
 };

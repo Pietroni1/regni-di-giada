@@ -64,6 +64,7 @@ func _ready() -> void:
 		Impostazioni.server = String(_arg.server)
 	if _arg.has("passo"):
 		add_child(AlPasso.new(int(_arg.passo)))          # filmati: il server avanza un fotogramma alla volta, insieme al disegno
+	Incontri.traccia = _arg.has("traccia")
 	if _arg.has("cieco"):
 		_buio(true)          # prove senza scheda video: non si disegna niente finché il copione non dice «vedi»
 	if _arg.has("antico"):
@@ -1024,6 +1025,8 @@ func _gira(yaw: float, pitch: float, distanza: float, sec: float) -> void:
 
 func _voce_del_copione(v: String) -> void:
 	var p := v.split(" ")
+	if Incontri.traccia:
+		print("%.1f  %s" % [Gesti.ora() / 1000.0, v])
 	if await _passo_del_giro(p[0], v.substr(p[0].length()).strip_edges()):
 		return
 	if stato != "mondo" and not p[0] in ANCHE_FUORI:

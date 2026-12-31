@@ -20,7 +20,7 @@ static func cappello(genitore: Node3D, dove: Vector3) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _cappello
 	mi.position.y = -2.24
-	mi.material_override = Edifici.mat(Antiche.PAGLIA.lightened(0.28), 0.95)
+	mi.material_override = Edifici.mat(Color(0.74, 0.62, 0.38), 0.95, 0.0, 0.06)
 	g.add_child(mi)
 	return g
 
@@ -141,7 +141,7 @@ class Richiami:
 		_luce = OmniLight3D.new()
 		_luce.light_color = Color(1.0, 0.78, 0.55)
 		_luce.omni_range = 8.0
-		_luce.light_volumetric_fog_energy = 2.2
+		_luce.light_volumetric_fog_energy = 1.5
 		_luce.position = Vector3(0, -0.5, 0)
 		_gancio.add_child(_luce)
 		for k in range(3):          # tre ceppi per sedersi, e i sassi che tengono su il palo
@@ -255,7 +255,15 @@ class Richiami:
 			coda.mesh = Esattori._tubo([Vector3(0, 0.42, -0.12), Vector3(0.05, 0.22, -0.34), Vector3(0.16, 0.20, -0.62), Vector3(0.22, 0.42, -0.80), Vector3(0.12, 0.66, -0.84), Vector3(0.0, 0.70, -0.72)], 0.035, 7, 0.45)
 			coda.material_override = Edifici.mat(Color(0.30, 0.19, 0.10), 0.95)
 			e.add_child(coda)
-		_chi[int(c.i)] = {"e": e, "chi": String(c.chi), "m": String(c.m), "f": finta, "quando": _t + 0.7 + int(c.i) * 1.25, "testa": p + Vector3(0, 2.35, 0),
+		# dietro a ognuno la nebbia è un poco più chiara, e si accende quando parla: da lontano si vede una sagoma, vera o finta che sia
+		var alone := OmniLight3D.new()
+		alone.light_color = Color(0.70, 0.88, 0.92)
+		alone.omni_range = 6.5
+		alone.light_energy = 0.0
+		alone.light_volumetric_fog_energy = 5.0
+		alone.position = Vector3(0, 2.3, -1.9)
+		e.add_child(alone)
+		_chi[int(c.i)] = {"alone": alone, "detto": 99.0, "e": e, "chi": String(c.chi), "m": String(c.m), "f": finta, "quando": _t + 0.7 + int(c.i) * 1.25, "testa": p + Vector3(0, 2.35, 0),
 			"suono": "selva/grazie" if grazie else ("selva/perso_%d" % (gia + 1) if gia >= 0 else "selva/finto_%d" % (1 + int(c.i) % 2)), "tono": randf_range(1.14, 1.24) if finta and gia >= 0 else randf_range(0.97, 1.03)}
 
 	## Via il mantello: lo straccio vola, e dentro non c'era nessuno.
@@ -279,7 +287,7 @@ class Richiami:
 		_filo.scale.y = maxf(0.05, cima - _gancio.position.y)
 		_luce.light_energy = lerpf(0.9, 4.4, _alta) * guizzo
 		_luce.omni_range = lerpf(7.0, 19.0, _alta)
-		var meta := (0.055 + 0.022 * mini(_sbagli, 3)) if vivo else 0.0
+		var meta := (0.040 + 0.020 * mini(_sbagli, 3)) if vivo else 0.0
 		_fitta = move_toward(_fitta, meta, dt * 0.03)
 		_nebbia.density = _fitta
 		_buco.density = -_fitta * 0.85
@@ -291,6 +299,9 @@ class Richiami:
 			if _t >= float(c.quando):
 				c.quando = _t + float(D.ogni) / 1000.0 + randf_range(-0.3, 0.5)
 				voce(c.testa, c.m, c.suono, 4.0, c.tono, 3.0)
+				c.detto = 0.0
+			c.detto = float(c.detto) + dt
+			(c.alone as OmniLight3D).light_energy = move_toward((c.alone as OmniLight3D).light_energy, 0.7 + 2.0 * exp(-float(c.detto) * 0.7), dt * 3.0)
 		for q in _tornano:
 			var e := q[0] as Entita
 			if not is_instance_valid(e) or q[2]:
@@ -411,7 +422,7 @@ class Conta:
 				gioco.fx.scuoti(0.3)
 			"preso":
 				_esce(int(m.i))
-				voce(_cespi[int(m.i)].dove + Vector3(0, 3.1, 0), "Eccolo.", "creature/uomo_colpito_2", 2.0, 0.9, 1.6, 26)
+				voce(_cespi[int(m.i)].dove + Vector3(0, 3.9, 0), "Eccolo.", "creature/uomo_colpito_2", 2.0, 0.9, 1.6, 26)
 				_in_ginocchio([m.d], float(m.ms))
 				get_tree().create_timer(0.2).timeout.connect(_in_ginocchio.bind([m.d], float(m.ms) - 200.0))          # l'entità arriva col messaggio dopo
 				gioco.fx.schianto_polvere(_cespi[int(m.i)].dove, 1.4, true)
@@ -419,7 +430,7 @@ class Conta:
 			"spalle":
 				_esce(int(m.i))
 				var p := Dati.suolo(float(m.x), float(m.z))
-				voce(p + Vector3(0, 3.1, 0), "Quattro.", "selva/conta_3", 6.0, 0.72, 1.8, 34)
+				voce(p + Vector3(0, 3.9, 0), "Quattro.", "selva/conta_3", 6.0, 0.72, 1.8, 34)
 				gioco.fx.petali(p + Vector3(0, 1.4, 0), Color(0.22, 0.30, 0.10), 26, 0.8, 1.6, -0.6, Vector2(0.07, 0.24))
 				Suoni.qui("lotta/pugnale_pianta_2", p, 3.0, 0.9, 3)
 				gioco.fx.scuoti(0.6)
@@ -480,6 +491,16 @@ class Conta:
 			gioco.hud.momenti.zona("Dietro le canne non c'è nessuno", "Tre cappelli, appesi a tre canne")
 			Suoni.qui("esattore_rintocco", qui(), -10.0, 0.8, 2)
 		var u := smoothstep(1.2, 3.0, _svela)
+		if prima < 1.8 and _svela >= 1.8:                    # un po' di luna su ognuno dei tre
+			for i in range(4):
+				if i != _vuoto:
+					var l := OmniLight3D.new()
+					l.light_color = Color(0.86, 0.93, 1.0)
+					l.omni_range = 4.5
+					l.light_energy = 0.0
+					l.position = Vector3(0, 2.9, 1.4)
+					(_cespi[i].n as Node3D).add_child(l)
+					create_tween().tween_property(l, "light_energy", 2.6, 1.4)
 		for i in range(4):
 			for k in range((_cespi[i].davanti as Array).size()):
 				var n := (_cespi[i].davanti as Array)[k] as Node3D
@@ -569,7 +590,7 @@ class Eco:
 		var y := -0.25
 		var nodo := 0
 		while y < h - 0.2:
-			var c := Color(0.27, 0.36, 0.13).lerp(Color(0.42, 0.42, 0.18), fposmod(sin(seme * 12.7 + nodo * 3.1) * 43.7, 1.0) * 0.6)
+			var c := Color(0.38, 0.49, 0.18).lerp(Color(0.55, 0.55, 0.24), fposmod(sin(seme * 12.7 + nodo * 3.1) * 43.7, 1.0) * 0.6)
 			righe.append([y + 0.02, r * 1.10, c.darkened(0.45), 0.0])
 			righe.append([y + 0.06, r * 0.99, c.lightened(0.10), 0.0])
 			righe.append([minf(y + 0.50, h - 0.2), r * 0.96, c, 0.0])

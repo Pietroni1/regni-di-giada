@@ -28,7 +28,7 @@ export const INCONTRI = {
   // Canne cave che cantano. Una parla e le altre ripetono: chi parla per primo è vivo. Cinque giri di canne lungo il sentiero, sempre più svelte; dalla quarta ripetono tutta la frase. Chi sbaglia spacca la canna, e da
   // dentro escono gli spiriti. In fondo non c'è nessuno, e per terra ci sono impronte di tigre: chi parlava ha ancora il suo nome, e lo porta al collo (la missione c31).
   voce: {
-    mis: 'i34', tipo: 'eco', mappa: 'selva', x: -24, z: 132, nome: 'Una voce fra le canne', duri: [1.9, 2.4], sente: 20, canne: 5, giro: 0.8, raggio: 8, prende: 2.3, ogni: 5600, respiro: 1500, finale: 8200,
+    mis: 'i34', tipo: 'eco', mappa: 'selva', x: -24, z: 132, nome: 'Una voce fra le canne', duri: [1.9, 2.4], sente: 20, canne: 5, giro: 0.8, raggio: 8, prende: 2.3, sfiora: 1.4, ogni: 5600, respiro: 1500, finale: 8200,
     strada: [[-24, 132], [-44, 120], [-64, 120], [-64, 100], [-72, 80]], ritardi: [1000, 850, 700, 560, 440], intere: 3, sotto: ['spirito_canna', 2], agguati: { 1: [['spirito_canna', 2]], 3: [['spirito_canna', 2], ['lupo_canne', 2]] },
     dice: ['Di qua.', 'Piano. Le canne ripetono tutto.', 'Avevo una casa, qui. La terza.', "E un nome. Ce l'ho ancora: lo porto al collo.", 'Non spaventarti, quando mi vedi.'],
   },

@@ -8,6 +8,7 @@ extends Node3D
 const VISTA := 105.0
 const PORTATA := 4.2
 
+static var traccia := false          # prove: --traccia=1 scrive nel registro ogni messaggio, ogni voce e ogni passo del copione, con l'ora
 var gioco
 var _aperti := {}            # id → quanto della missione è fatto
 var _cose := {}              # id → Cosa
@@ -46,6 +47,8 @@ func _dati(id: String) -> Dictionary:
 
 
 func _su_incontro(m: Dictionary) -> void:
+	if traccia:
+		print("  %.1f  %s  io a (%.1f, %.1f)" % [Gesti.ora() / 1000.0, str(m).replace('"', '').left(170), gioco.me.x, gioco.me.z])
 	var c := _cosa(String(m.id), true)
 	if c == null:
 		return
@@ -220,6 +223,8 @@ class Cosa:
 	func voce(dove: Vector3, cosa: String, suono := "", dB := 0.0, tono := 1.0, sec := 2.4, misura := 21) -> void:
 		_voci = _voci.filter(func(v: Array) -> bool: return Vector2(v[0].x - dove.x, v[0].z - dove.z).length() > 1.5)          # chi ricomincia a parlare si copre da sé
 		_voci.append([dove, cosa, sec, sec, misura])
+		if Incontri.traccia:
+			print("  %.1f  «%s» da (%.1f, %.1f), %s" % [Gesti.ora() / 1000.0, cosa, dove.x, dove.z, "inquadrata" if gioco.cam.is_position_in_frustum(dove) else "fuori campo"])
 		if suono != "":
 			Suoni.qui(suono, dove, dB, tono, 3)
 
@@ -236,7 +241,9 @@ class Cosa:
 			var p := cam.unproject_position(v[0]) if q.z < -0.2 else Vector2.INF
 			if p == Vector2.INF or p.x < 60.0 or p.x > schermo.x - 60.0 or p.y < 70.0 or p.y > schermo.y * 0.80:
 				var a := atan2(q.x, -q.z)                            # 0 davanti, ±PI alle spalle
-				p = mezzo + Vector2(sin(a) * schermo.x * 0.37, -cos(a) * schermo.y * 0.27)
+				p = mezzo + Vector2(sin(a) * schermo.x * 0.36, minf(-cos(a) * schermo.y * 0.27, schermo.y * 0.19))
+				if p.x > schermo.x * 0.62:                           # a destra, in alto, c'è l'elenco delle missioni
+					p.y = maxf(p.y, schermo.y * 0.47)
 				var fuori := Vector2(sin(a), -cos(a))
 				var punta := p + fuori * 26.0 + Vector2(0, -7)
 				var lato := Vector2(-fuori.y, fuori.x) * 6.0
