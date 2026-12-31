@@ -15,7 +15,8 @@ l'altra buchi di due o tre livelli. Gli incontri sono otto missioni messe in que
 | 61 | Un filo per dito | Lago, la mano di pietra | un filo rosso per dito, e qualcuno che tira: **prima chi tira** (18 secondi), gli altri dopo | a tre dita perse la mano si apre |
 
 ## La storia (la tabella grande è in `storia.md`)
-- Il soldato del 44 è quello del 46, ed è lui il «ne manca sempre uno» dell'appello di Nanashi al 45. Arrivato al suo posto dice «Presente», e l'ha segnato la Viandante Lu.
+- Il soldato del 44 è quello del 46: si nasconde dall'appello che Nanashi fa al 45. Lei crede che manchi solo il re («ne manca sempre uno»), e di lui non si è accorta. Arrivato al suo posto dice «Presente», e a
+  segnarlo è la Viandante Lu.
 - Il Secondo si toglie l'elmo per farsi vedere in faccia, e sotto non c'è niente: è di quelli che Omote ha avuto per primi. Dopo di lui il cavaliere del 55 è solo.
 - Al 58 Lu racconta di aver portato la fiamma da piccola: «lassù si può dire qualunque cosa, e non vale». È l'unico posto dove avrebbe potuto promettere senza perdere la parola.
 - Al 61, sul palmo della mano, «una riga scritta con un pennello troppo grosso»: è la mano di chi, a sei anni, scrisse l'ultima riga delle tre copie (si scopre al 64).
