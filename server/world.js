@@ -464,7 +464,7 @@ export class World {
     if (p.hp < 0 || p.hp > p.maxHp) p.hp = p.maxHp;
     this.send(p, {
       t: 'enter', id: p.id, name: p.name, cls: p.cls, kd: p.kingdom, sx: ch.sex === 'f' ? 'f' : 'm', asp: ch.asp || null, gm: p.gm ? 1 : 0, x: r1(p.x), z: r1(p.z),
-      pvp: this.cfg.pvp ? 1 : 0, pvpMin: this.cfg.pvpMinLevel, ...(ch.passi !== undefined ? { pas: ch.passi } : {}),
+      pvp: this.cfg.pvp ? 1 : 0, pvpMin: this.cfg.pvpMinLevel, ...(ch.passi !== undefined ? { pas: ch.passi } : {}), sp: this.specieDi(p),
     });
     this.broadcast({ t: 'sys', m: `${p.name} (${KINGDOMS[p.kingdom].short}) è entrat${oa(p)} nel mondo.` });
     this.missioniEntra(p);   // missioni (server/missioni.js): stato, incarichi del giorno, segni sui PNG
@@ -1601,6 +1601,20 @@ export class World {
     return [clamp(x, -PLAY_LIMIT, PLAY_LIMIT), clamp(z, -PLAY_LIMIT, PLAY_LIMIT)];
   }
 
+  // Le specie che vivono nella mappa in cui sta `p` (quelle dei tre regni, o quelle di una mappa lontana): chi arriva le prepara prima di incontrarle, sennò la
+  // prima di ognuna ferma il suo gioco per un istante. Nelle Prove e nelle incursioni niente: chi c'è lo si vede entrando.
+  specieDi(p) {
+    if (p.inst) return [];
+    const mappa = mappaAt(p.x, p.z) || 'regni';
+    this._specie ||= new Map();
+    if (!this._specie.has(mappa)) {
+      const s = new Set();
+      for (const e of this.ents.values()) if (e.kind === 'mob' && (mappaAt(e.x, e.z) || (e.x < DUNGEON_X ? 'regni' : '')) === mappa) s.add(e.type);
+      this._specie.set(mappa, [...s]);
+    }
+    return this._specie.get(mappa);
+  }
+
   teleport(p, x, z) {
     const da = { x: p.x, z: p.z };
     [p.x, p.z] = this.clampPos(p, x, z);
@@ -1609,6 +1623,7 @@ export class World {
     if (inst) [p.x, p.z] = this.liberoProva(inst, p.x, p.z);   // dentro una Prova: mai dentro un muro
     this.touch(p);
     this.send(p, { t: 'pos', x: r1(p.x), z: r1(p.z) });
+    if (mappaAt(p.x, p.z) !== mappaAt(da.x, da.z)) this.send(p, { t: 'specie', l: this.specieDi(p) });
   }
 
   // ------------------------------------------------------------ azioni del giocatore

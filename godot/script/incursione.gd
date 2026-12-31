@@ -550,7 +550,7 @@ func _su_bordo(m: Dictionary) -> void:
 func _chi(quale: int) -> Entita:
 	if gioco.me != null and gioco.me.id == quale:
 		return gioco.me
-	return gioco.ents.get(quale)
+	return gioco._ent(quale)
 
 
 func _cerca_colosso() -> void:

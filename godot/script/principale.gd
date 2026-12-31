@@ -422,6 +422,8 @@ func _grandezza(nel_mondo: bool) -> void:
 
 
 func _apri_velo() -> void:
+	if gioco != null:
+		gioco.velato = false           # d'ora in poi chi entra in vista nasce un poco per volta (gioco.gd)
 	velo.togli()                       # si dissolve e si toglie da sé
 	velo = null
 	# da quando si comincia a vedere, l'ora e il tempo che fa tornano a cambiare piano (vedi _vai_nel_mondo)
@@ -468,6 +470,11 @@ func _vai_nel_mondo(id: int) -> void:
 	_grandezza(true)
 	# le prime entità arrivano subito dopo; in un posto deserto non ce ne sono, e non si aspetta a lungo
 	await _finche(func() -> bool: return gioco.ents.size() > 1, 1.5)
+	# quello che costa solo la prima volta si paga qui, dietro il velo: le specie che vivono in questa mappa e l'aura della classe (gioco.gd, `prepara_una`)
+	gioco.prepara_aure()
+	while _caduta == "" and gioco != null and gioco.prepara_una():
+		velo.avanza(minf(0.999, velo.quanto + 0.001))
+		await get_tree().process_frame
 	await _fotogrammi(3, 8)
 	if _caduta != "":
 		_torna_alla_soglia()
@@ -951,6 +958,15 @@ func _misura_scatto(nome: String, secondi: float) -> void:
 	print("SCATTO %s: %s" % [nome, ", ".join(tutti.slice(0, 5).map(func(v: Array) -> String: return "%.0f ms a %d" % v))])
 
 
+## `pipeline nome`: quante ne ha compilate la scheda dall'ultima volta che lo si è chiesto. Sono le soste che la prima volta di un effetto fa su un computer vero, e il
+## processore da solo non le mostra: quelle nate con una forma o una superficie nuova, e quelle che al momento di disegnare mancavano ancora (le peggiori).
+var _pipe := [0, 0, 0]
+func _conta_pipeline(nome: String) -> void:
+	var ora := [Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW].map(func(q: int) -> int: return int(Performance.get_monitor(q)))
+	print("PIPELINE %s: forme %d, superfici %d, mancanti al disegno %d" % [nome, ora[0] - _pipe[0], ora[1] - _pipe[1], ora[2] - _pipe[2]])
+	_pipe = ora
+
+
 const ANCHE_FUORI := ["attendi", "reale", "stat", "foto", "ripresa", "premi", "mouse"]      # voci che valgono anche senza un mondo
 func _voce_del_copione(v: String) -> void:
 	var p := v.split(" ")
@@ -1013,6 +1029,7 @@ func _voce_del_copione(v: String) -> void:
 				await get_tree().process_frame
 			print("TEMPI %s: %.2f ms di processore a fotogramma, %d entità" % [p[1] if p.size() > 1 else "", (float(cpu.call()) - prima) / 240.0, gioco.ents.size()])
 			Engine.max_fps = freno
+		"pipeline": _conta_pipeline(p[1] if p.size() > 1 else "")
 		"scatto": _misura_scatto(p[1], float(p[2]) if p.size() > 2 else 3.0)          # scatto nome [secondi]: non aspetta, la voce dopo (una tecnica) parte subito
 		"foto": await _foto(p[1])
 		"musica":

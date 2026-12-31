@@ -99,8 +99,12 @@ const verifica = (cond, testo) => { esiti.push([!!cond, testo]); console.log(`${
 async function main() {
   await avvia();
   const A = new Bot('admin');
-  await A.entra();
+  const entra = await A.entra();
   await attesa(400);
+  // --- le specie della mappa, da preparare prima di incontrarle (gioco.gd, `prepara_una`)
+  const inVista = () => [...new Set([...A.ents.values()].filter(e => e.k === 'm').map(e => e.ty))];
+  verifica(entra.sp && entra.sp.length > 15 && entra.sp.includes('lupo') && !entra.sp.includes('lupo_canne') && inVista().length > 0 && inVista().every(t => entra.sp.includes(t)),
+    `entrando si sa quali specie vivono nei tre regni: ${entra.sp && entra.sp.length}, e fra queste tutte le ${inVista().length} in vista`);
   // --- guida del villaggio
   let g = A.vicino(e => e.k === 'n' && e.role === 'guida');
   verifica(g, `guida nel villaggio della Fenice: ${g && g.n} a ${g && [g.x, g.z]}`);
@@ -122,6 +126,8 @@ async function main() {
   verifica(A.me.tael === tael0 - MAPPE.selva.prezzo, `prezzo pagato: ${tael0} → ${A.me.tael}`);
   const tipiVisti = new Set([...A.ents.values()].filter(e => e.k === 'm').map(e => e.ty));
   verifica(tipiVisti.size > 0, `mostri visibili dall'arrivo della Selva: ${[...tipiVisti].join(', ')}`);
+  const sp = (A.log.filter(m => m.t === 'specie').pop() || {}).l || [];
+  verifica(sp.length > 5 && sp.includes('lupo_canne') && !sp.includes('lupo') && [...tipiVisti].every(t => sp.includes(t)), `cambiando mappa arrivano le specie di quella nuova: ${sp.join(', ')}`);
   // zona sicura: nessun mostro vicino all'arrivo
   const piuVicino = A.vicino(e => e.k === 'm');
   verifica(piuVicino && Math.hypot(piuVicino.x - A.x, piuVicino.z - A.z) > 20, `mostro più vicino all'arrivo a ${piuVicino && Math.hypot(piuVicino.x - A.x, piuVicino.z - A.z).toFixed(1)} m`);

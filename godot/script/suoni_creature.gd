@@ -237,7 +237,7 @@ func _furia(e: Entita, s: Dictionary) -> void:
 
 
 func _su_boss(m: Dictionary) -> void:
-	var e: Entita = gioco.ents.get(int(m.get("id", 0))) if gioco != null else null
+	var e: Entita = gioco._ent(m.get("id")) if gioco != null else null
 	if e == null or e.morto or not BOSS.has(String(e.info.get("ty", ""))):
 		return
 	var s := _stato(e)
