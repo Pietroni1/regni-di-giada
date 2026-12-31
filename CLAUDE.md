@@ -29,7 +29,7 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/soglia.md` | accesso, scelta, creazione, caricamento |
 | `note/suoni.md` | suoni, musiche, quando suona che cosa; scrivere musica senza sentirla |
 | `note/interfaccia.md` | riquadri, barra, finestre, mappa dipinta, banco `prova_hud` |
-| `note/server.md` | salvataggi, collegamento, uscite e rientri |
+| `note/server.md` | salvataggi, collegamento, uscite e rientri; **il server che regge una serata con gli amici**: giro del mondo, diario, segnalazioni, accessi, copie dei giorni |
 | `note/leggerezza.md` | prestazioni: che cosa pesa, come si misura, le regole per chi aggiunge figure, armi, case o pezzi d'interfaccia |
 | `note/storia.md` | la storia: i tre Esattori, chi sono, missione per missione, che cosa dicono e quando compaiono |
 | `note/incursioni.md` | gli scontri coi tre Esattori: firma, pegni, mosse fase per fase, taratura coi bot, come si aggiunge una mossa |
@@ -79,7 +79,7 @@ L'autore ha compilato la lista delle decisioni (pagina `decisioni-dark-fantasy`,
   grado e figure dei boss; più avanti interfaccia, musica e suoni. **Consegne a blocchi piccoli, con le foto.**
   Eseguibile solo quando lo chiede.
 
-## A che punto siamo (ramo `prova-dark-fantasy`: tutto il lavoro sta qui, niente pull request)
+## A che punto siamo (ramo `claude/busy-franklin-mkzud0`: dal 29 dicembre il lavoro sta qui, niente pull request; ci lavorano due sessioni: prima di ogni invio `git fetch` e unire)
 Fatto, in ordine: Forward+, giorno e notte, meteo (Blocco 1) · mappe lontane di notte (2) · villaggi (3) · atmosfera: nebbia, scenografia, corvi
 (4) · luoghi con qualcosa da fare (5) · famiglie nuove di mostri (6) · Cripta e Forgia (7) · Prove coi bot e Giardino tarato (8) · Vestigia del Trono
 Vuoto, livelli 48-56 (9) · Lago del Cielo Capovolto, 56-64 (10) · figure dei boss (11) · boss del mondo delle zone nuove (12) · missioni fino
@@ -97,7 +97,7 @@ gli oggetti sparsi scolpiti: alberi morti, ossa, carcasse, tombe, pietre runiche
 i boss scolpiti con la stessa tecnica (33): Shen con la cera e le lanterne, Colui che Sedeva col trono sulle spalle, il Generale Senza Volto con le facce rubate, Yan che è la fornace stessa, il Re del Miraggio con la sua città in testa, il
 Custode della Serra di porcellana con una peonia sotto la campana di vetro, il Giurato Senza Riposo con una fiamma fredda al posto della testa ·
 i luoghi dei tre regni scolpiti (36, in corso): il Campo dei Senza Nome, con le pietre lisce, le strisce bianche e i fuochi fatui che si scostano da chi passa; le Nove Lame dell'Altopiano, spade di pietra con la faccia di
-ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso · attorno a élite e boss, al posto del cerchio piatto, le pietre si staccano da terra (`segno_terra.gd`); alle caviglie di chi gioca, dal +12, oggetti veri della sua classe (`segno_passi.gd`), comete con la scia al posto dei pallini (`comete.gd`), fuoco a lingue (38, in corso: gli obelischi) · niente più cerchi piatti: gli avvisi dei boss e delle
+ogni capitano, o lo stampo vuoto di quelle che il Generale si è preso; il Tempio dei Giuramenti Infranti (mani di pietra che stringono), il Santuario dei Suonatori (la campana spaccata), la Torre del Guardiano Muto (una testa con la bocca murata), il Giardino della Fonte Lunare (l'acqua cade in su e riempie una luna), la Passerella delle Lucciole, il Bivacco dei Senza Strada (la strada arrotolata come un tappeto); resta il Borgo dell'Aurora, a metà (`tools/effetti/luogo_neve.py`) · attorno a élite e boss, al posto del cerchio piatto, le pietre si staccano da terra (`segno_terra.gd`); alle caviglie di chi gioca, dal +12, oggetti veri della sua classe (`segno_passi.gd`), comete con la scia al posto dei pallini (`comete.gd`), fuoco a lingue (38, in corso: gli obelischi) · niente più cerchi piatti: gli avvisi dei boss e delle
 trappole spaccano la terra, quattro zampe stringono il bersaglio, i rinforzi escono dal suolo, dal fumo o dalla pietra, talismani di carta al posto delle rune (40) · si sale di livello con la carpa che
 passa la porta e diventa drago; il bottino a terra è la cosa vera, legata a una lanterna di carta che ne dice la rarità, e le icone della borsa sono i ritratti di quelle stesse cose (41) · i tre villaggi (37, in corso): ogni regno la sua lingua di forme, gancio `villaggio.gd`; fatto il Borgo delle Braci (Fenice) · colpi pesanti di
 lance, falcioni e magli (34) · le sale di Cripta (qui dormono tutti) e Forgia (dentro un drago) scolpite (35) · dieci obelischi scolpiti, ognuno con la sua voce prigioniera: finiti lupo e flauto,
@@ -135,11 +135,11 @@ npm run gioca      # tutto da sé: Godot, importazione, mondo interno, personagg
 Il client: `godot/LEGGIMI.md`. Comandi GM in chat: `/level 99`, `/item id quantità potenziamento rarità`, `/spawn tipo n [raggio]`, `/tp x z` (o il nome
 di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `/sigillo 15`, `/pianta n`, `/via id`, `/abilita id livello`, `/punti`,
 `/suprema`, `/unico omote`, `/boss id`, `/missione c07`, `/invisibile`, `/vita %`, `/uccidi`, `/aiuto`; per provare in fretta: `/pronto 60`, `/prova cripta 5`, `/vicino obelisco`, `/presso fabbro`, `/gigante salta|cede|segno|anello` (col boss vicino),
-`/pieno`, `/lampo`, `/slancio 5`, `/barcolla`, `/anima luna`, `/segreto un_ago`, `/cofani pronti 6 8`, `/casata fonda Tre Lanterne 7 5 7 4`, `/mercato prova`, `/mestiere impara erborista`, `/ricarica`, `/sgombra`, `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
+`/pieno`, `/lampo`, `/slancio 5`, `/barcolla`, `/anima luna`, `/segreto un_ago`, `/cofani pronti 6 8`, `/casata fonda Tre Lanterne 7 5 7 4`, `/mercato prova`, `/mestiere impara erborista`, `/ricarica`, `/sgombra`, `/segnalazioni`, `/registrazioni apri|chiudi`, `/sfida re_miraggio`, `/grado 1-5`, `/potenzia 12`, `/pioggia`, `/sali`, `/immortale` (tutti nel pannello, tasto G).
 
 ## Struttura
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,
-  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`, `incursioni`, `giganti`, `mano`, `anime`, `segreti`, `cofani`, `casata`, `mercato`, `mestieri`: **mai due metodi con lo stesso nome**, il secondo copre il primo in silenzio e lo controlla
+  `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`, `incursioni`, `giganti`, `mano`, `anime`, `segreti`, `cofani`, `casata`, `mercato`, `mestieri`: un passo nuovo del giro del mondo va in `PASSI_DEL_GIRO`, non dentro `tick`; **mai due metodi con lo stesso nome**, il secondo copre il primo in silenzio e lo controlla
   `tools/prove/anime.mjs`), salvataggi JSON (`db.js`).
 - `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `mano.js`: lampi e colpi preparati; `anime.js`: le armi leggendarie; `segreti.js`: i Segreti della Via; `cofani.js`: il premio della settimana; `casata.js`: gradi, ruoli, impegni e stemmi; `mercato.js`: forestieri, prezzi e gabella; `mestieri.js`: mestieri, ricette, effetti; `nodi.js`: dove si raccoglie; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
   `postura`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).

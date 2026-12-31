@@ -2,6 +2,7 @@
 //  · il giro del mondo: un passo, un mostro o un giocatore che sbaglia non ferma gli altri, e l'errore si scrive una volta, non venti al secondo;
 //  · le notizie: se a uno non si riesce a mandarle, gli altri le ricevono lo stesso;
 //  · /segnala: la riga finisce in segnalazioni.log con chi, dove e quello che il gioco sa di sé; i GM in linea lo vedono; /segnalazioni solo per loro;
+//  · i salvataggi: una copia al giorno, tenute sette;
 //  · un server vero: l'impronta delle regole all'accesso (la stessa di gioco.json), cinque password sbagliate e si viene salutati, dodici sbagli al minuto da un
 //    indirizzo e non si prova più, le registrazioni che si chiudono (ma chi tiene il server entra sempre), il diario su file, un errore sfuggito a tutti che non
 //    fa cadere nessuno e dieci di fila che fanno salvare e uscire.
@@ -97,6 +98,20 @@ console.log('Il giro del mondo');
   capo.posta.length = 0; mondo.handle(capo, { t: 'chat', m: '/registrazioni apri' });
   verifica('/registrazioni apri le riapre', /aperte/.test(sys(capo)) && mondo.cfg.registrazioni === true);
   console.log = dire;
+}
+
+// ------------------------------------------------------------------ le copie dei giorni
+console.log('I salvataggi');
+{
+  const dove = path.join(cartella, 'giorni', 'db.json'); const db = new DB(dove);
+  db.createAccount('uno', 'prova'); db.save(); db.faiRiserva();
+  const giorni = () => fs.readdirSync(path.dirname(dove)).filter((f) => f.includes('.giorno-')).sort();
+  const prima = db.copiaDelGiorno(new Date(2027, 0, 3)), ancora = db.copiaDelGiorno(new Date(2027, 0, 3));
+  verifica('una copia dei salvataggi al giorno, una sola', prima === true && ancora === false && giorni().join() === 'db.json.giorno-2027-01-03');
+  for (let g = 4; g <= 12; g++) db.copiaDelGiorno(new Date(2027, 0, g));
+  verifica('se ne tengono sette: le più vecchie se ne vanno', giorni().length === 7 && giorni()[0] === 'db.json.giorno-2027-01-06' && giorni()[6] === 'db.json.giorno-2027-01-12', giorni().join(' '));
+  const copia = JSON.parse(fs.readFileSync(path.join(path.dirname(dove), giorni()[6]), 'utf8'));
+  verifica('e dentro ci sono gli account e i personaggi', !!(copia.accounts && copia.accounts.uno));
 }
 
 // ------------------------------------------------------------------ un server vero

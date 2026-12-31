@@ -6,6 +6,7 @@ import crypto from 'crypto';
 
 const RIPROVA_MS = 2000;            // un salvataggio non riuscito si ritenta dopo questo tempo
 const RISERVA_MS = 10 * 60000;      // ogni quanto si rinnova la copia di riserva (db.json.riserva)
+const GIORNI_TENUTI = 7;            // quante copie dei giorni restano (db.json.giorno-2026-12-31)
 
 // Un archivio leggibile e fatto come si deve, altrimenti null.
 function leggi(file) {
@@ -48,13 +49,27 @@ export class DB {
     try { fs.copyFileSync(this.file, this.riserva); this.riservaAt = performance.now(); } catch (e) { console.error('Copia di riserva non riuscita:', e.message); }
   }
 
+  // Una copia al giorno, tenute sette, accanto ai salvataggi. La riserva è una sola e ha dieci minuti: se un difetto rovina i personaggi piano piano, per una sera intera,
+  // serve poter tornare a ieri. Si fa la prima volta che la riserva si rinnova (dieci minuti dopo l'avvio), così le prove, che durano meno, non lasciano file in giro.
+  copiaDelGiorno(oggi = new Date()) {
+    try {
+      const giorno = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}-${String(oggi.getDate()).padStart(2, '0')}`, dove = `${this.file}.giorno-${giorno}`;
+      if (fs.existsSync(dove) || !fs.existsSync(this.riserva)) return false;
+      fs.copyFileSync(this.riserva, dove);
+      const cartella = path.dirname(this.file), inizio = path.basename(this.file) + '.giorno-';
+      const tutte = fs.readdirSync(cartella).filter(f => f.startsWith(inizio)).sort();
+      for (const f of tutte.slice(0, -GIORNI_TENUTI)) fs.rmSync(path.join(cartella, f), { force: true });
+      return true;
+    } catch (e) { console.error('Copia del giorno non riuscita:', e.message); return false; }
+  }
+
   // Scrive tutto su un file provvisorio e poi lo mette al posto di quello buono. Non lancia mai: su Windows capita che un altro
   // programma (antivirus, copia di sicurezza, cartella sincronizzata) tenga il file per un attimo; si riprova poco dopo.
   // Restituisce se è riuscito.
   save() {
     const tmp = this.file + '.tmp';
     try {
-      if (performance.now() - this.riservaAt > RISERVA_MS && leggi(this.file)) this.faiRiserva();
+      if (performance.now() - this.riservaAt > RISERVA_MS && leggi(this.file)) { this.faiRiserva(); this.copiaDelGiorno(); }
       const f = fs.openSync(tmp, 'w');
       try { fs.writeFileSync(f, JSON.stringify(this.data)); fs.fsyncSync(f); } finally { fs.closeSync(f); }
       fs.renameSync(tmp, this.file);

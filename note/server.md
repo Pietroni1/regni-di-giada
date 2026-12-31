@@ -77,6 +77,8 @@ Revisione fatta pensando a una decina di amici collegati per ore a un server che
 - **L'impronta delle regole** (`server/impronta.js`): dieci cifre dai file di `shared/`. `npm run godot:dati` la scrive in `gioco.json`, il server la dice in `auth_ok` (`imp`); se sono
   diverse il gioco avvisa alla scelta del personaggio e in chat (`Rete.copia_diversa`), senza chiudere la porta. Succede dopo un aggiornamento (chi ospita ha la versione nuova, gli amici
   la copia vecchia) o se si è toccato `shared/` senza rifare i dati: la prova `tenuta.mjs` fallisce apposta in quel caso.
+- **Una copia dei salvataggi al giorno**, tenute sette (`db.json.giorno-2026-12-31`, accanto a `db.json`; `copiaDelGiorno` in `db.js`): la riserva è una sola e ha dieci minuti, e se un difetto
+  rovina i personaggi per una sera intera serve poter tornare a ieri. Per tornarci: server spento, si copia quel file sopra `db.json`.
 - `CONFIG_FILE` (variabile d'ambiente): un `config.json` altrove, per le prove.
-- **Prova**: `node tools/prove/tenuta.mjs [porta]` (26 verifiche, mezzo minuto, tre porte): errori finti nel giro, segnalazioni, accessi, registrazioni, diario, bombe nello stesso processo del server.
+- **Prova**: `node tools/prove/tenuta.mjs [porta]` (29 verifiche, mezzo minuto, tre porte): errori finti nel giro, segnalazioni, accessi, registrazioni, diario, bombe nello stesso processo del server.
 **Non provato**: una rete vera (indirizzi diversi, IPv6, un inoltro di porta); il diario su Windows con la finestra chiusa dalla X.
