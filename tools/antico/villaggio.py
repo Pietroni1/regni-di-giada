@@ -2,7 +2,8 @@
 # materie di fuori: pietra a secco, assi nere inchiodate, intonaco sporco nel telaio, tegole, canne, stendardi, brace. Disegni nostri.
 #   python3 tools/antico/villaggio.py [copia_grande.png]      (serve numpy; una decina di secondi)
 # Scrive godot/texture/antico/villaggio.png (otto caselle per riga; l'alfa dice che cosa fa luce da sé). L'ordine è quello di `enum` in godot/script/cantiere.gd: si aggiunge in coda.
-# Le ultime due righe sono dei villaggi della Fenice e del Drago: villaggio_fenice.py e villaggio_drago.py, otto materie a testa.
+# Le ultime tre righe sono dei villaggi della Fenice e del Drago e del Borgo dell'Aurora: villaggio_fenice.py, villaggio_drago.py, villaggio_aurora.py, otto materie a testa.
+# Una riga in più: `slices/vertical` in godot/texture/antico/villaggio.png.import.
 import os, sys
 import numpy as np
 
@@ -370,9 +371,9 @@ STRATI = [pietra, secco, D.zoccolo, assi, ritte, calce, telaio, trave,
 
 def tutti():
     """Le materie di tutti, poi le otto di ogni altro villaggio: ognuno le sue, nel suo file."""
-    import villaggio_drago, villaggio_fenice
-    assert len(villaggio_fenice.STRATI) == len(villaggio_drago.STRATI) == 8
-    return STRATI + villaggio_fenice.STRATI + villaggio_drago.STRATI
+    import villaggio_aurora, villaggio_drago, villaggio_fenice
+    assert len(villaggio_fenice.STRATI) == len(villaggio_drago.STRATI) == len(villaggio_aurora.STRATI) == 8
+    return STRATI + villaggio_fenice.STRATI + villaggio_drago.STRATI + villaggio_aurora.STRATI
 
 
 def uno(i):

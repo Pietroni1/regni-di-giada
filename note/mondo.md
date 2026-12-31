@@ -160,17 +160,10 @@ buio), cose che si muovono (corvi, pipistrelli, falene), suono.
   feritoia accesa), **Campo dei Senza Nome** (−100, 44: rifatto scolpito, vedi «I luoghi dei tre regni scolpiti (Blocco 36)»). Dopo aver toccato `shared/luoghi.js`: `npm run godot:dati` e riavviare il server.
 - **Borgo dell'Aurora** (l'autore: «procedi con il villaggio sulla neve e la Prova in questo stile»): quinto luogo in
   `shared/luoghi.js` (`tipo: 'neve'`, 196/−196, nell'angolo nord-est a ridosso dei monti: sulla mappa il nord è z negativa; `/tp borgo`, e così gli altri
-  luoghi: `/tp giardino|torre|cimitero|ponte`). Sei case di tronchi col tetto ricurvo carico di neve e le finestre
-  accese attorno a una piazzetta col **Lume dell'Aurora** (braciere dalla fiamma azzurra), la **Torre della Vedetta** con
-  la lanterna azzurra su una gobba alle spalle, sentiero di ciottoli dal cancello, lampioni, 40 pini innevati, il banco
-  dell'erborista **Dama Xue** (PNG `erbe`: vende come quella dei villaggi), pupazzo di neve, slitta, cataste di legna.
-  Campi nuovi dei luoghi (valgono per tutti): urti a rettangolo `{ t: 'b', x, z, hw, hd, rot }`, `colli` (gobbe sopra il
+  luoghi: `/tp giardino|torre|cimitero|ponte`). I campi dei luoghi nati qui valgono per tutti: urti a rettangolo `{ t: 'b', x, z, hw, hd, rot }`, `colli` (gobbe sopra il
   piano), `neve` { r0, r1 } e `sentieri` (li dipinge `pitturaLuoghi` → `tools/godot/esporta.mjs` nei pesi di neve e
   selciato del terreno), `png` (li fa nascere `initNpcs`), più i dati che il client legge per costruire (`case`, `pini`,
-  `lampioni`, `torre`, `cancello`, `banco`). Client: `Luoghi._borgo_neve` (`_casa_neve`, `_pino_neve`, `_lampione`,
-  `_cumulo`, `_chiazza` = luce finta sulla neve; tre luci vere in tutto), `gioco.nome_zona()` ora conosce i luoghi,
-  tavolozza `aurora` di `Tenebra` (poca tinta e poco colore in più: con `gelo` la neve diventava blu elettrico).
-  Si vede bene anche a stile spento (di giorno). Visto in gioco: dal cancello, dalla piazzetta, dall'alto, di giorno.
+  `lampioni`, `torre`, `cancello`, `banco`). `gioco.nome_zona()` conosce i luoghi. **Com'è fatto adesso**: «Il Borgo dell'Aurora a mattoni», più sotto.
 
 ## Blocco 5 (fatto): luoghi con qualcosa da fare — tempio caduto, santuario, bivacco, fuochi
 Cinque luoghi nuovi in `shared/luoghi.js` (campi nuovi: `punti`, `rito`, `offerta`, `branchi`, `terra`, `arida`),
@@ -647,7 +640,30 @@ I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escon
 - **Guardarlo**: `tools/banco/villaggio.sh tigre nome 13,22 "porta;strada;pozzo;mastio;…"` (le viste hanno un nome, o si scrivono i punti). Con le righe `STAT` nel registro.
 - **Le regole**: sotto i due metri e mezzo niente di nuovo fuori dagli ostacoli del server; fili e corde sopra i sei metri dove si cammina (più in basso passano davanti alla visuale di chi gioca); ciò che può coprire la visuale (travi grandi, costole, soffitto della porta) si costruisce
   con `c.grande = true`; `Edifici.fondi` non deve mai toccare queste mesh, perde lo strato.
+- **Il Borgo delle Braci** (`villaggio_fenice.gd`, forme in `tools/effetti/fenice_ferro.py`, 160 kB): qui si lavora il fuoco da sempre. Sulla porta grande **una fenice di ferro battuto**, le ali di penne di lamiera da una torre all'altra col fuoco che ci corre sopra, la brace nella
+  gabbia del petto; sulle porte di lato due ali chiuse che si incrociano. La strada passa sotto cinque portali di lacca (uno è bruciato e nessuno l'ha toccato, uno ha ceduto e l'hanno puntellato) fra due canaletti di brace; in piazza l'uovo nel nido di ferro; in fondo la Torre del Rogo.
+  Le case hanno un mestiere: carbonaio, tegolaio che si rifà il tetto, tintora coi teli stesi, vasaio. Che cosa ha insegnato: ciò che deve leggersi in mezzo a cose scure va **liscio e chiaro** (il becco di ferro spariva, di bronzo no; l'uovo a penne pure); verso l'interno le mura
+  vogliono un materiale chiaro, alle 13 sono in ombra; chi vende sta un metro e mezzo dietro il banco, all'ombra del telo: il mezzo del banco resta libero e serve un lume fuori dal gruppo `luci_notte`; davanti alle porte non ci sono ostacoli, quello che sporge si appende sopra la testa
+  di chi passa; un tetto aperto da sotto vuole `_soffitto`; `_con` unisce in un disegno solo quello che si vede sempre insieme. Le tinte dei vertici sono luce lineare: un oro si scrive (1,0 0,43 0,055).
+- **Gli ostacoli**: portali del Borgo, costole della Rocca e torrioni accanto alle porte sono ostacoli veri (in coda a `buildColliders`, `shared/world.js`: `COLONNE` ha gli stessi numeri degli script). Chi sposta una colonna sulla strada la sposta in tutti e due i posti; dietro i banchi del
+  mercato si deve poter passare.
 - **I conti** (dal banco, 1120×630, mezzogiorno): 90-185 disegni e 260-470 mila triangoli a seconda di dove si guarda, terreno e piante compresi; ventinove luci vere, accese solo di notte. Nel gioco vero, da fuori della porta: 1552 disegni (il Borgo scolpito ne dava 1927).
+
+### Il Borgo dell'Aurora a mattoni (31 dicembre)
+
+Anche il villaggio sulla neve parlava la lingua di prima (tetti bianchi a cuscino, lampioncini, un pupazzo di neve). Rifatto con lo stesso cantiere: `luogo_neve.gd` (gancio dei luoghi, `costruisci`), materie in `tools/antico/villaggio_aurora.py` (l'ultima riga della tavola).
+
+- **La storia che si legge**: in fondo al viale una **lanterna di pietra grande come una torre** tiene accesa una fiamma azzurra, e i Vegliardi delle Nevi si fermano dove finisce la sua luce. Lo dicono le cose: le orme larghe come scudi che girano attorno al paese e si fermano; la sesta casa
+  sfondata, con le unghiate, la porta inchiodata e i lumini spenti, sola a non avere il suo filo di luci (è strappato); **il braccio gelato** di uno che ci era quasi arrivato, con la mano aperta verso il fuoco. In mezzo alla piazza la stessa fiamma in una gabbia di ghiaccio.
+- **Ogni casa la sua**: il pescatore (pesci a seccare, buchi, racchette), il bagno caldo che fuma, la locanda con la pentola sul fuoco e la lanterna rossa, il granaio coi cachi e le balle di riso, il lanternaio con lo scaffale delle lanterne finite e di quelle da finire. Lungo la via sei
+  **viandanti di pietra** col cappello di paglia e il bavaglino rosso: la lanterna la reggono loro. Tutto è dentro gli ostacoli di prima.
+- **La neve è una scala di tinte, non bianco**: `FREDDA` e `GELO` in `villaggio_aurora.py` (azzurra nelle ombre, calda al colmo), e la stessa scala l'ha presa la neve del terreno (`tools/antico/terreno.py`, riquadro 6): grigia, sotto il sole basso, era sabbia. I mucchi si stendono **dall'alto**
+  (uv dal mondo): girati attorno si vedono gli spicchi. Sul tetto la coltre ha uno spessore vero e l'ultimo metro è un orlo mangiato.
+- **Da `ORLO` in poi gli strati sono ritagliati** (`ritagli` in `antico.gdshader`: dove l'alfa è zero non c'è niente): ghiaccioli, orli della neve, rami dei pini, orme. **La luce fredda**: la carta delle lanterne è ambra e tinta d'azzurro diventava verde; con `fredda` (`Antico.villaggio(…, true)`) un
+  punto acceso la cui tinta è più blu che rossa prende la tinta e basta.
+- **L'aurora** sta nel cielo antico (`tende` in `antico_cielo.gdshader`): tre strisce che ondeggiano con l'orlo di sotto netto, solo dove la tavolozza ha `aurora` sopra 0,3 (il Borgo) e di notte; col sereno le nubi si fanno da parte. Le tinte sono piene apposta: la passata finale porta verso
+  la terra i verdi e gli azzurri smorti e lascia stare quelli accesi. Dal banco si vede solo con `--aria=aurora`.
+- **Le luci grandi** (oltre i 18 metri di raggio: la lanterna e il Lume) si spengono a 130 metri e non a 60: dal cancello si devono vedere.
 
 ## I tre villaggi scolpiti (Blocco 37: superato dal 31 dicembre)
 

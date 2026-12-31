@@ -11,7 +11,9 @@ enum { PIETRA, SECCO, ZOCCOLO, ASSI, RITTE, CALCE, TELAIO, TRAVE, TEGOLE, COLMO,
 	# il Borgo delle Braci (tools/antico/villaggio_fenice.py)
 	ROSSE, PIUME, FENICE, DRAPPI, DRAPPI_ARSI, CENERE, FORNACE, LINGUE,
 	# l'Approdo delle Nebbie (tools/antico/villaggio_drago.py)
-	FASCIAME, VELA, RETE, DRAGO, SCAGLIE, BANDIERE, PONTILE, ONDE }
+	FASCIAME, VELA, RETE, DRAGO, SCAGLIE, BANDIERE, PONTILE, ONDE,
+	# il Borgo dell'Aurora (tools/antico/villaggio_aurora.py); da ORLO in poi sono ritagliate
+	NEVE, PAGLIONE, GHIACCIO, GRANITO, GRATICCI, ORLO, PINO, ORME }
 
 var casa := Transform3D.IDENTITY
 var caso := RandomNumberGenerator.new()
@@ -593,7 +595,8 @@ func tettuccio(l: float, d: float, y: float, h: float, ceffi := 0.0) -> void:
 
 
 ## Una forma scolpita (tools/effetti) messa in opera come il resto: facce piane e la materia distesa dalla parte in cui guardano, `larga` metri per texture. Il rosso dei vertici è la luce che arriva.
-func scolpito(m: Mesh, dove: Transform3D, strato: int, larga := 4.0, buio := 0.35) -> void:
+## `sopra`: la materia delle facce che guardano in su (la neve che ci si è posata).
+func scolpito(m: Mesh, dove: Transform3D, strato: int, larga := 4.0, buio := 0.35, sopra := -1) -> void:
 	var arr := m.surface_get_arrays(0)
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var c: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
@@ -615,7 +618,7 @@ func scolpito(m: Mesh, dove: Transform3D, strato: int, larga := 4.0, buio := 0.3
 			_v.append(p)
 			_n.append(n if lisce.is_empty() else (tn * lisce[ix[k + j]]).normalized())
 			_u.append((Vector2(p.x, p.z) if piu.y > piu.x and piu.y > piu.z else (Vector2(p.z, -p.y) if piu.x > piu.z else Vector2(p.x, -p.y))) / larga)
-			_u2.append(Vector2(strato, g))
+			_u2.append(Vector2(sopra if sopra >= 0 and n.y > 0.45 else strato, g))
 			var l := lerpf(buio, 1.0, c[ix[k + j]].r) if not c.is_empty() else 1.0
 			_c.append(Color(tinta.r * l, tinta.g * l, tinta.b * l, tinta.a))
 		_i.append_array([q, q + 1, q + 2])
@@ -682,3 +685,25 @@ func candela(p: Vector3, alta := 0.22) -> void:
 ## Un teschio piccolo dipinto non basta da vicino: qualche teschio vero, in fila o appeso (modelli/ossa.glb).
 func teschio(m: Mesh, p: Vector3, giro: float, misura := 1.0, piega := 0.0) -> void:
 	scolpito(m, Transform3D(Basis(Vector3.UP, giro) * Basis(Vector3.RIGHT, piega) * Basis.from_scale(Vector3.ONE * misura), p), OSSO, 1.1, 0.12)
+
+
+## Tutti i fuochi di un posto in un disegno solo (`fuochi`, come li raccolgono i cantieri: punto, altezza, colore).
+static func accendi(quali: Array, dove: Node3D) -> void:
+	if quali.is_empty():
+		return
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = q
+	mm.instance_count = quali.size()
+	for i in range(quali.size()):
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(quali[i][1])), quali[i][0]))
+		mm.set_instance_color(i, quali[i][2])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "fuochi"
+	mi.multimesh = mm
+	mi.material_override = Antico.fiamma()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dove.add_child(mi)
