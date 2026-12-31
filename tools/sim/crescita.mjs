@@ -4,7 +4,7 @@
 // L'esperienza al minuto (RESA) viene da `tools/sim/farming.mjs`, media di Fulmine, Arco e Messe, tre minuti per zona: dopo aver toccato vita o esperienza dei mostri si rimisura
 // e si riscrive qui. `--mano`: quanto rende una persona rispetto al bot, che non si ferma mai e non apre la borsa. Le missioni della catena si contano (con un minuto e mezzo di strada
 // l'una), gli incarichi del giorno no.
-// Conta come novità quello che cambia il modo di giocare o il posto in cui si è: una tecnica, una scelta, un sistema, una terra, un gigante. I pezzi più forti ogni cinque livelli stanno a parte.
+// Conta come novità quello che cambia il modo di giocare o il posto in cui si è: una tecnica, una scelta, un sistema, una terra, un gigante, un incontro, un Esattore. I pezzi più forti ogni cinque livelli stanno a parte.
 import { SKILLS, ITEMS, MAX_LEVEL, GRADINI, expToNext } from '../../shared/data.js';
 import { CATENA, SBLOCCHI } from '../../shared/missioni.js';
 
@@ -23,6 +23,9 @@ const novita = (l) => {
   if (t.length) v.push('tecniche');
   if (GRADINI.includes(l)) v.push('Segreto');
   if (SBLOCCHI[l]) v.push('«' + String(SBLOCCHI[l]).slice(0, 46) + '»');
+  const fa = new Set(CATENA.filter((m) => m.liv === l).flatMap((m) => m.ob.map((o) => o.tipo)));
+  if (fa.has('incontro')) v.push('incontro');
+  if (fa.has('esattore')) v.push('Esattori');
   return v;
 };
 let tot = 0, ultimo = 1, da = 0;

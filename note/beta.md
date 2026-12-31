@@ -58,7 +58,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 ## Chiuso
 - 31 dicembre: chi manda tanti piccoli passi (un client modificato) non corre più dodici volte più veloce: la strada si conta nel tempo (`note/server.md`, «La linea vera»).
 - 31 dicembre: salire dal 42 al 65. Misurato (`tools/sim/crescita.mjs`): c'erano tre ore di fila senza niente di nuovo, e solo mostri da contare. Adesso otto incontri (`note/incontri.md`), i Segreti del 50 e quello ritrovato
-  al 60 (`note/segreti.md`), l'ultimo livello alla campana, e fino in fondo dodici ore invece di quindici e mezza (`note/crescita.md`). **Nessuno li ha giocati con le mani**: solo i bot.
+  al 60 (`note/segreti.md`), l'ultimo livello alla campana, e fino in fondo dodici ore invece di quasi quindici (`note/crescita.md`). **Nessuno li ha giocati con le mani**: solo i bot.
 - 31 dicembre: gli scatti. Il fotogramma lungo a ogni balzo dell'Ombra, alla prima Suprema e alla prima aura (fino a 89 ms) erano le figure che nascevano tutte insieme: ora nascono un poco per volta, e le specie della mappa si preparano dietro il velo (`note/leggerezza.md`, «Gli scatti»).
 - 31 dicembre: le sei mappe dipinte e il velo di caricamento nello stile antico (erano rimasti verdi, azzurri e blu notte); nella creazione il volto non finisce più dietro la barra del nome.
 - 31 dicembre: la Rocca dei Bambù rifatta nello stile antico («non mi piace lo stile del villaggio»); Borgo e Approdo la seguono (`note/mondo.md`, «I villaggi a mattoni»).
