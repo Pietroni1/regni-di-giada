@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Il velo del caricamento: copre lo schermo mentre dietro si costruisce o si smonta qualcosa. La notte dei Regni, l'anello di
 ## luna che si riempie di luce con l'avanzamento vero, il nome del luogo dove si arriva e un consiglio.
 ##   velo = Velo.new(); velo.luogo = "Borgo delle Braci"; add_child(velo)
-##   velo.mostra()               si chiude nella luce della luna (la visuale ha appena attraversato l'anello) e scende nel blu
+##   velo.mostra()               si chiude nella luce della luna (la visuale ha appena attraversato l'anello) e scende nel buio
 ##   velo.mostra(false, false)   si chiude con la nebbia della notte (si viene dal gioco)
 ##   velo.mostra(true)           è già chiuso
 ##   await velo.chiuso           adesso copre tutto: dietro si può lavorare
@@ -22,13 +22,14 @@ const MISURA_CONSIGLIO := 18
 ## Che cosa si vede in fondo secondo il posto dove si arriva: [sagome (velo_luoghi.gdshaderinc), colore dell'aria]. Per id di
 ## mappe e luoghi; i villaggi prendono il colore del regno, il resto del mondo aperto i ciliegi.
 const POSTI := {
-	"selva": [2, Color(0.22, 0.80, 0.46)], "distesa": [3, Color(0.98, 0.36, 0.20)], "vestigia": [4, Color(0.60, 0.46, 0.80)],
-	"lago": [5, Color(0.24, 0.74, 0.98)], "arena": [8, Color(0.98, 0.25, 0.48)], "borgo": [6, Color(0.30, 0.86, 0.84)],
-	"tempio": [4, Color(0.36, 0.72, 0.62)], "cimitero": [4, Color(0.40, 0.76, 0.42)], "torre": [6, Color(0.46, 0.56, 0.92)],
-	"santuario": [5, Color(0.98, 0.56, 0.72)], "giardino": [9, Color(0.56, 0.52, 0.98)], "ponte": [9, Color(0.56, 0.86, 0.44)],
-	"bivacco": [6, Color(0.98, 0.56, 0.26)], "fuoco_riva": [6, Color(0.98, 0.56, 0.26)], "fuoco_pietre": [6, Color(0.98, 0.56, 0.26)],
+	"selva": [2, Color(0.44, 0.58, 0.24)], "distesa": [3, Color(0.92, 0.38, 0.16)], "vestigia": [4, Color(0.60, 0.46, 0.40)],
+	"lago": [5, Color(0.26, 0.54, 0.56)], "arena": [8, Color(0.90, 0.16, 0.13)], "borgo": [6, Color(0.50, 0.62, 0.64)],
+	"tempio": [4, Color(0.54, 0.54, 0.36)], "cimitero": [4, Color(0.48, 0.58, 0.28)], "torre": [6, Color(0.56, 0.48, 0.46)],
+	"santuario": [5, Color(0.84, 0.36, 0.30)], "giardino": [9, Color(0.68, 0.34, 0.36)], "ponte": [9, Color(0.58, 0.60, 0.28)],
+	"bivacco": [6, Color(0.94, 0.48, 0.20)], "fuoco_riva": [6, Color(0.94, 0.48, 0.20)], "fuoco_pietre": [6, Color(0.94, 0.48, 0.20)],
 }
-const REGNI := {"fenice": Color(1.0, 0.42, 0.22), "tigre": Color(0.66, 0.78, 1.0), "drago": Color(0.24, 0.84, 0.64)}
+const REGNI := {"fenice": Color(0.98, 0.34, 0.15), "tigre": Color(0.76, 0.62, 0.46), "drago": Color(0.32, 0.62, 0.50)}
+const ALTROVE := Color(0.80, 0.30, 0.22)       # il mondo aperto
 
 var luogo := ""                                # il titolo sotto l'anello («» = nessuno)
 var quanto := 0.0                              # l'avanzamento chiesto
@@ -148,18 +149,18 @@ func mostra(subito := false, dalla_luna := true) -> void:
 static func aria(nome: String) -> Array:
 	for kid: String in Dati.KINGDOMS:
 		if String(Dati.KINGDOMS[kid].villageName) == nome:
-			return [1, REGNI.get(kid, Color(0.6, 0.7, 1.0))]
+			return [1, REGNI.get(kid, ALTROVE)]
 	for id: String in Dati.gioco.get("MAPPE", {}):
 		if String(Dati.gioco.MAPPE[id].get("nome", "")) == nome:
-			return POSTI.get(id, [9, Color(0.6, 0.7, 1.0)])
+			return POSTI.get(id, [9, ALTROVE])
 	for l: Dictionary in Dati.gioco.get("LUOGHI", []):
 		if String(l.nome) == nome:
-			return POSTI.get(String(l.id), [9, Color(0.6, 0.7, 1.0)])
+			return POSTI.get(String(l.id), [9, ALTROVE])
 	if nome.begins_with("Altopiano"):
-		return [7, Color(0.56, 0.68, 0.98)]
+		return [7, Color(0.62, 0.52, 0.46)]
 	if nome.begins_with("Monti"):
-		return [6, Color(0.50, 0.62, 0.95)]
-	return [9, Color(0.98, 0.52, 0.66)]
+		return [6, Color(0.54, 0.56, 0.58)]
+	return [9, ALTROVE]
 
 
 ## Il nome del luogo dove si arriva.

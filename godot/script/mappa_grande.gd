@@ -22,7 +22,7 @@ const ANELLI := {"fenice": "Piana dei Ciliegi Rossi", "tigre": "Boschi del Sussu
 const POSTI_ANELLI := {"fenice": [[0, -118], [-72, -128], [78, -122]], "tigre": [[-112, 78], [-118, 142], [-168, 40]], "drago": [[104, 92], [118, 146], [168, 42]]}
 
 ## Il colore delle terre nelle schede.
-const TINTE := {"": Color(0.25, 0.72, 0.59), "selva": Color(0.36, 0.78, 0.34), "distesa": Color(0.95, 0.50, 0.26), "vestigia": Color(0.62, 0.46, 0.92), "lago": Color(0.36, 0.76, 0.96), "arena": Color(0.90, 0.24, 0.30)}
+const TINTE := {"": Color(0.66, 0.58, 0.36), "selva": Color(0.46, 0.58, 0.30), "distesa": Color(0.86, 0.46, 0.24), "vestigia": Color(0.60, 0.55, 0.50), "lago": Color(0.32, 0.58, 0.60), "arena": Color(0.80, 0.22, 0.20)}
 
 var gioco
 var segno: Variant = null             # Vector2 in metri
@@ -236,8 +236,7 @@ func _segno_cambiato() -> void:
 func _disegna_pianta() -> void:
 	var r := Rect2(Vector2.ZERO, _pianta.size)
 	var rid := _pianta.get_canvas_item()
-	Stile.d_riempi(rid, PackedVector2Array([r.position, Vector2(r.end.x, 0), r.end, Vector2(0, r.end.y)]), Color(0.035, 0.045, 0.115), Color(0.012, 0.016, 0.050))
-	Stile.d_stelle(rid, r, 60, 11, 0.7)
+	Stile.d_riempi(rid, PackedVector2Array([r.position, Vector2(r.end.x, 0), r.end, Vector2(0, r.end.y)]), Color(0.090, 0.064, 0.046), Color(0.036, 0.026, 0.021))
 	if _in_prova():
 		gioco.cripta.disegna_pianta(_pianta, r.grow(-18.0), Vector3(gioco.me.x, 0, gioco.me.z), gioco.me.r, true, float(gioco.prova.get("forces", -1.0)))
 	Pezzi.cornice_icona(_pianta, r, Color(Stile.ORO, 0.8), 9.0, 1.4)
@@ -527,7 +526,7 @@ class Veduta:
 		var rid := get_canvas_item()
 		var tutto := Rect2(Vector2.ZERO, size)
 		var q := Minimappa.carta(quale)
-		draw_rect(tutto, Color(0.29, 0.32, 0.55))
+		draw_rect(tutto, Color(0.066, 0.043, 0.035))                    # il tavolo su cui sta la carta: nero come i suoi orli bruciati
 		if q[0] != null:
 			var rm: Rect2 = q[1]
 			var t: Texture2D = q[0]

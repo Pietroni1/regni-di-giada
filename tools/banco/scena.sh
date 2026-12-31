@@ -12,6 +12,7 @@ mkdir -p "$(dirname "$foto")"; rm -f "$foto"        # il nome può avere una car
 posto "$(peso_scena "$scena")"
 case $scena in
   prova_fx|anteprima_prova|prova_hud|prova_piante|prova_statue|prova_mappa|prova_gesti|foto_tecniche) mkdir -p "$cartella"; uscita="--cartella=$cartella"; prova="$cartella" ;;
+  soglia) mkdir -p "$cartella"; set -- "$@" "--cartella=$cartella"; uscita="--foto=$foto"; prova="$foto" ;;       # le foto del copione vanno nella loro cartella, non dentro godot/
   *) uscita="--foto=$foto"; prova="$foto" ;;
 esac
 godot_foto "${T:-200}" "${RIS:-1400x700}" --fixed-fps "${FPS:-30}" "res://scene/$scena.tscn" -- "$@" "$uscita" > "$reg" 2>&1
