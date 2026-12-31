@@ -1,4 +1,4 @@
-// Gli incontri (shared/incontri.js, note/incontri.md): otto missioni in cui non si contano i mostri. Metodi aggiunti a World (installaIncontri in fondo a server/world.js).
+// Gli incontri (shared/incontri.js, note/incontri.md): undici missioni in cui non si contano i mostri. Metodi aggiunti a World (installaIncontri in fondo a server/world.js).
 //
 // Un incontro in corso è di chi ha la missione e l'ha cominciato; i compagni di gruppo vicini lo vedono e, se hanno la stessa missione, vale anche per loro. Gli altri vedono solo i mostri.
 //   this.incontri  chiave → I = { id, D, p, chiave, mobs: Set, fatto (quanto della missione era già fatto), da, … quello che serve al suo tipo }

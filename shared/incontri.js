@@ -1,5 +1,5 @@
-// Gli incontri: otto missioni fra il 43 e il 61 in cui non si contano i mostri (note/incontri.md). Ognuno sta in un posto delle mappe lontane e lo vede solo chi ha la missione aperta, coi compagni che ha vicino.
-// Le regole sono in server/incontri.js, le figure in godot/script/incontri.gd. Coordinate in metri dal centro della mappa.
+// Gli incontri: undici missioni fra il 31 e il 61 in cui non si contano i mostri (note/incontri.md). Ognuno sta in un posto delle mappe lontane e lo vede solo chi ha la missione aperta, coi compagni che ha vicino.
+// Le regole sono in server/incontri.js, le figure in godot/script/incontri.gd e incontri_selva.gd. Coordinate in metri dal centro della mappa.
 //   portata: da quanto lontano si tocca, se la cosa è grande · duri: [vita, attacco] dei suoi mostri rispetto a quelli della zona (tarati coi bot: tools/sim/incontri.mjs) · mis: la missione · nome: che cosa c'è scritto quando ci si arriva · tocca: che cosa si fa col tasto (se manca, parte da solo passandoci)
 import { MAPPE } from './mappe.js';
 
