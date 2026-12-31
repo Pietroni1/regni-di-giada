@@ -1,6 +1,6 @@
 // Gli incontri: otto missioni fra il 43 e il 61 in cui non si contano i mostri (note/incontri.md). Ognuno sta in un posto delle mappe lontane e lo vede solo chi ha la missione aperta, coi compagni che ha vicino.
 // Le regole sono in server/incontri.js, le figure in godot/script/incontri.gd. Coordinate in metri dal centro della mappa.
-//   duri: [vita, attacco] dei suoi mostri rispetto a quelli della zona (tarati coi bot: tools/sim/incontri.mjs) · mis: la missione · nome: che cosa c'è scritto quando ci si arriva · tocca: che cosa si fa col tasto (se manca, parte da solo passandoci)
+//   portata: da quanto lontano si tocca, se la cosa è grande · duri: [vita, attacco] dei suoi mostri rispetto a quelli della zona (tarati coi bot: tools/sim/incontri.mjs) · mis: la missione · nome: che cosa c'è scritto quando ci si arriva · tocca: che cosa si fa col tasto (se manca, parte da solo passandoci)
 import { MAPPE } from './mappe.js';
 
 export const INCONTRI = {
@@ -59,13 +59,13 @@ export const INCONTRI = {
   },
   // Una fiamma da portare a piedi dalla riva al grande albero. Ogni colpo preso la abbassa, ogni nemico che cade la rialza.
   fiamma: {
-    mis: 'i58', tipo: 'fiamma', mappa: 'lago', x: 0, z: -127, nome: 'La fiamma dei pellegrini', tocca: 'Prendi la fiamma', duri: [1.8, 2.2], fine: [0, 5.6], arriva: 5.5, colpo: 7, ogni: 700, ridà: 14,          // un colpo ogni sette decimi al massimo: in mezzo a cinque nemici si spegneva in tre secondi
+    mis: 'i58', tipo: 'fiamma', mappa: 'lago', x: 0, z: -127, nome: 'La fiamma dei pellegrini', tocca: 'Prendi la fiamma', duri: [1.8, 2.2], fine: [0, 5.6], arriva: 7.5, colpo: 7, ogni: 700, ridà: 14,          // un colpo ogni sette decimi al massimo: in mezzo a cinque nemici si spegneva in tre secondi
    
     soste: [{ z: -96, mob: [['volpe_lumi', 4]] }, { z: -62, mob: [['novizio_sommerso', 3], ['volpe_lumi', 2]] }, { z: -30, mob: [['novizio_sommerso', 2], ['guardia_portali', 2]] }],
   },
   // Un filo rosso legato a ogni dito della mano di pietra, e qualcuno che tira. Chi tira non si difende, ma ha compagnia; se ce la fa, un dito cede.
   fili: {
-    mis: 'i61', tipo: 'fili', mappa: 'lago', x: -40, z: 132, nome: 'La mano di pietra', tocca: 'Guarda che cosa tiene', dita: 5, tira: 'novizio_sommerso', tiraVita: 1.15, duri: [1.9, 2.4], da: 12, tempo: 18000, respiro: 2200, cede: 3, raggio: 22,
+    mis: 'i61', tipo: 'fili', mappa: 'lago', x: -40, z: 132, nome: 'La mano di pietra', tocca: 'Guarda che cosa tiene', portata: 8, dita: 5, tira: 'novizio_sommerso', tiraVita: 1.15, duri: [1.9, 2.4], da: 12, tempo: 18000, respiro: 2200, cede: 3, raggio: 22,
     giri: [
       { tira: 1, mob: [['guardia_portali', 2]] },
       { tira: 2, mob: [['guardia_portali', 2]] },

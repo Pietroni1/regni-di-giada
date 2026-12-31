@@ -276,7 +276,7 @@ const metodi = {
     if (msg.a === 'vedo') { if (T.vedo && dist(p, postoIncontro(D)) <= VICINO) { const J = I || this.apriIncontro(p, id); if (J) T.vedo(this, J); } return; }
     if (msg.a !== 'tocca') return;
     if (T.tocca) { if (I) T.tocca(this, I, p, msg.i | 0); return; }
-    if (I || T.sola || dist(p, doveSiTocca(D)) > PORTATA) return;
+    if (I || T.sola || dist(p, doveSiTocca(D)) > (D.portata || PORTATA)) return;
     this.apriIncontro(p, id);
   },
 

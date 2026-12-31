@@ -142,7 +142,7 @@ class Cosa:
 
 	func a_portata() -> bool:
 		var p := dove_si_tocca()
-		return p != Vector3.INF and Vector2(p.x - gioco.me.x, p.z - gioco.me.z).length() < Incontri.PORTATA
+		return p != Vector3.INF and Vector2(p.x - gioco.me.x, p.z - gioco.me.z).length() < float(D.get("portata", Incontri.PORTATA)) - (0.4 if D.has("portata") else 0.0)
 
 	func tocca() -> bool:
 		if not D.has("tocca") or not a_portata():
