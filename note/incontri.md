@@ -59,7 +59,10 @@ l'altra buchi di due o tre livelli. Gli incontri sono undici missioni messe in q
 ## Quanto sono duri
 `node tools/sim/incontri.mjs` li fa giocare ai bot, uno per Via, al livello della missione, con pezzi di qualche livello prima (`--mano scarsa`, `--indietro 2`). Coi mostri della zona così com'erano nessuno perdeva un quinto della vita: adesso
 ognuno ha i suoi (`duri`: vita e attacco rispetto alla zona; più vita ancora se si è in tanti). Un bot di mano media ci mette da mezzo minuto a un minuto, e per strada perde da metà a una volta e mezza la sua vita (la riprende bevendo e colpendo). La Montagna e il
-Trapasso, che esistono per non cadere, non cadono.
+Trapasso, che esistono per non cadere, non cadono. I tre della Selva durano da 30 a 50 secondi e costano al più una vita (mano scarsa: da 40 a 65).
+
+**Chi sbaglia deve averlo scelto.** Nella prova alla cieca chi attraversava il giro di canne senza guardare ne spaccava una su due volte, e chi combatteva lì in mezzo una seconda. Adesso quella viva si prende da 2,3 metri, le altre da 1,4 e solo fermandosi mezzo secondo
+(`prende`, `sfiora`, `sosta`): vale per ogni cosa da scegliere andandoci incontro.
 
 **Da vedere**: nessuno li ha ancora giocati con le mani. I tempi (21 secondi ai bracieri, 18 ai fili) sono giusti per un personaggio che corre: se risultano stretti sono `dura` e `tempo`.
 
