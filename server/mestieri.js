@@ -218,7 +218,7 @@ const metodi = {
     if (!id) return null;
     let c = Math.random() * 100, q = 2;
     for (const [i, v] of MISURA[r].entries()) { if (c < v) { q = i; break; } c -= v; }
-    return { ...makeEquip(id, Math.max(2, q)), mk: p.name };
+    return { ...makeEquip(id, Math.max(2, q)), mk: p.name, nv: 1 };          // `nv`: al mercante vale poco (MERCATO.poco), fra giocatori quanto si vuole
   },
 
   // ------------------------------------------------------------ usare le cose fatte a mano

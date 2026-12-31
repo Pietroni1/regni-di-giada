@@ -24,7 +24,8 @@ giro fra i tre sistemi: ognuno ha bisogno di tutti e quattro i mestieri e ne sa 
 | Conciatore | Fodera (−5% danni subiti), **tinte** per l'armatura in otto colori · gualdrappe, veste su misura fino al 34 · fino al 60 · Fodera di Scaglie · Sella del Corriere (+10% per sempre) |
 
 - Gli effetti hanno un **posto** (`decotto`, `arma`, `veste`, `talismano`): uno per posto, quattro insieme. Restano uscendo dal gioco e cadendo (`ch.doni`).
-- **Su misura**: del tipo scelto, al livello di chi lo fa, mai meno di raro, col nome di chi l'ha fatto (`mk`). Al Gran Maestro 34 rari, 56 epici, 10 leggendari su cento; un leggendario ha la sua anima, come gli altri.
+- **Su misura**: del tipo scelto, al livello di chi lo fa, mai meno di raro, col nome di chi l'ha fatto (`mk`). Al Gran Maestro 41 rari, 55 epici, 4 leggendari su cento; un leggendario ha la sua anima, come gli altri.
+  Al mercante valgono poco (`nv`, vedi `note/mercato.md`).
 
 ## Com'è fatto
 - `shared/mestieri.js` dati (oggetti, effetti, ricette) · `shared/nodi.js` i posti, da un seme loro: le aggiunte **in coda**, perché l'indice è il nome del nodo · `server/mestieri.js` le regole. Il client riceve gli stessi

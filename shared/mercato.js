@@ -14,6 +14,7 @@ export const MERCATO = {
   giorni: 5,                             // poi tornano a chi le ha messe
   prezzoMax: 50000000,
   note: 20,                              // vendite che si ricordano a chi non c'era
+  poco: 0.05,                            // quello che un mercante dei villaggi dà, sul solito, per una cosa che «vale poco» (`nv`): fatta su misura, o comprata dai forestieri. Sennò diventava una zecca
 };
 
 // Il sacchetto di Tre Monete: un pezzo della propria classe e del proprio livello, della rarità che capita (in %, da comune a leggendario). Costa secondo il livello.

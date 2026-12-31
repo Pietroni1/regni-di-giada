@@ -52,7 +52,7 @@ const metodi = {
         for (let i = 0; i < (F.lame || 0); i++) {
           const liv = [18, 32, 46, 58][i % 4] + Math.floor(Math.random() * 4), cls = Object.keys(CLASSES)[Math.floor(Math.random() * 4)], wt = CLASSES[cls].weapons[Math.floor(Math.random() * CLASSES[cls].weapons.length)];
           const pz = this.idPremioEquip({ cls, lvl: liv, ch: { equip: {} } }, liv, 'weapon'), buone = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'weapon' && ITEMS[k].wt === wt && !ITEMS[k].boss && !ITEMS[k].unico && ITEMS[k].lvl <= liv).sort((a, b) => ITEMS[b].lvl - ITEMS[a].lvl);
-          const it = makeEquip(buone[0] || pz, 3, 3 + Math.floor(Math.random() * 4));
+          const it = { ...makeEquip(buone[0] || pz, 3, 3 + Math.floor(Math.random() * 4)), nv: 1 };
           D.lame.push({ it, p: Math.round((ITEMS[it.id].price * 0.55 + 2500 * it.up * it.up / 4) / 100) * 100 });
         }
       }
@@ -210,6 +210,7 @@ const metodi = {
       while (r < 4 && c >= SACCHETTO.rarita[r]) { c -= SACCHETTO.rarita[r]; r++; }
       it = this.premioEquip(p, p.lvl, null, r);
       if (!it) return 'Il sacchetto è vuoto. Tre Monete ride';
+      it.nv = 1;                                              // al mercante vale poco: sennò si compravano sacchetti per rivenderne il contenuto
       dopo = () => { D.presi[k] = (D.presi[k] || 0) + 1; };
     } else if (i >= 100 && F.lame) {
       const x = D.lame[i - 100];

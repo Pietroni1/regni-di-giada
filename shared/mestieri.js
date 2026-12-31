@@ -113,7 +113,7 @@ export const RICETTE = {
   cote_viaggio: { m: 'battiferro', r: 1, ing: [['minerale_ferro', 3]], da: ['cote_viaggio', 1], tael: 100 },
   lamina_tempra: { m: 'battiferro', r: 2, ing: [['argento_rugiada', 3], ['minerale_ferro', 2]], da: ['lamina_tempra', 1], tael: 300 },
   arma_misura: { m: 'battiferro', r: 2, ing: [['argento_rugiada', 8], ['minerale_ferro', 6]], misura: 'arma', scelta: 'arma', fino: 34, tael: 3000 },
-  arma_stella: { m: 'battiferro', r: 3, ing: [['ferro_stella', 10], ['frammento_obelisco', 2]], misura: 'arma', scelta: 'arma', fino: 60, tael: 12000 },
+  arma_stella: { m: 'battiferro', r: 3, ing: [['ferro_stella', 16], ['frammento_obelisco', 4], ['essenza_celeste', 1]], misura: 'arma', scelta: 'arma', fino: 60, tael: 12000 },
   sigillo_fabbro: { m: 'battiferro', r: 4, ing: [['ferro_stella', 5], ['frammento_obelisco', 3]], da: ['sigillo_fabbro', 1], tael: 2500 },
   sigillo_ascensione: { m: 'battiferro', r: 5, ing: [['ferro_stella', 10], ['frammento_obelisco', 6], ['essenza_celeste', 2]], da: ['sigillo_ascensione', 1], tael: 9000 },
 
@@ -128,7 +128,7 @@ export const RICETTE = {
   tinta: { m: 'conciatore', r: 1, ing: [['cuoio_grezzo', 3], ['erba_brace', 1]], scelta: 'tinta', tael: 150 },
   gualdrappa: { m: 'conciatore', r: 2, ing: [['cuoio_spesso', 5], ['cuoio_grezzo', 4]], scelta: 'gualdrappa', tael: 700 },
   veste_misura: { m: 'conciatore', r: 2, ing: [['cuoio_spesso', 8], ['cuoio_grezzo', 6]], misura: 'veste', scelta: 'veste', fino: 34, tael: 2500 },
-  veste_scaglie: { m: 'conciatore', r: 3, ing: [['cuoio_scaglie', 10], ['frammento_obelisco', 2]], misura: 'veste', scelta: 'veste', fino: 60, tael: 10000 },
+  veste_scaglie: { m: 'conciatore', r: 3, ing: [['cuoio_scaglie', 16], ['frammento_obelisco', 4], ['essenza_celeste', 1]], misura: 'veste', scelta: 'veste', fino: 60, tael: 10000 },
   fodera_scaglie: { m: 'conciatore', r: 4, ing: [['cuoio_scaglie', 5], ['cuoio_spesso', 3]], da: ['fodera_scaglie', 1], tael: 600 },
   sella_corriere: { m: 'conciatore', r: 5, ing: [['cuoio_scaglie', 14], ['cuoio_spesso', 8], ['essenza_celeste', 1]], da: ['sella_corriere', 1], tael: 6000 },
 };
@@ -143,4 +143,4 @@ export function esceDa(id, scelta) {
   return R.da;
 }
 // Un pezzo su misura: la rarità, da comune a leggendario in %, secondo il rango di chi lo fa. Mai meno di raro.
-export const MISURA = [null, null, [0, 0, 80, 19, 1], [0, 0, 66, 31, 3], [0, 0, 50, 44, 6], [0, 0, 34, 56, 10]];
+export const MISURA = [null, null, [0, 0, 82, 17.5, 0.5], [0, 0, 69, 30, 1], [0, 0, 55, 43, 2], [0, 0, 41, 55, 4]];

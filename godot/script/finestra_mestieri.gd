@@ -290,6 +290,10 @@ func ne_ho(id: String) -> int:
 	return n
 
 
+static func _cento(v) -> String:
+	return String.num(float(v), 1).trim_suffix(".0").replace(".", ",")
+
+
 ## Quante volte si può fare con quello che si ha.
 func quante(id: String) -> int:
 	var R: Dictionary = Dati.gioco.MESTIERI.ricette[id]
@@ -315,7 +319,7 @@ func _riempi_ricetta(v: VBoxContainer, mio: int) -> void:
 	v.add_child(Stile.scritta(String(it.get("name", "")) + (" ×%d" % int(s.n) if int(s.get("n", 1)) > 1 else ""), 21, Stile.ORO_CHIARO, true))
 	if su_misura:
 		var q: Array = Dati.gioco.MESTIERI.misura[clampi(mio, 2, 5)]
-		v.add_child(Stile.testo("Col tuo nome sopra. Raro %d volte su cento, epico %d, leggendario %d." % [int(q[2]), int(q[3]), int(q[4])], 16, Stile.TESTO_2, true))
+		v.add_child(Stile.testo("Col tuo nome sopra. Raro %s volte su cento, epico %s, leggendario %s." % [_cento(q[2]), _cento(q[3]), _cento(q[4])], 16, Stile.TESTO_2, true))
 	else:
 		v.add_child(Stile.testo(String(it.get("desc", "")), 16, Stile.TESTO_2, true))
 	if not x.is_empty():

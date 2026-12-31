@@ -16,6 +16,8 @@ Secondo dei tre sistemi chiesti il 30 dicembre («procedi con casata, mercato e 
 ## Com'è fatto
 - `shared/mercato.js` dati · `server/mercato.js` regole. Tutto sta in `db.data.mercato`: `v` quello che è in vendita, `casse` per personaggio, `prezzi` l'ultimo di ogni cosa, e il giorno dei forestieri. Ogni passaggio di mano è
   una funzione sola che controlla lo spazio prima di toccare qualcosa: un oggetto sta sempre in un posto solo (lo conta la prova).
+- **Quello che «vale poco»** (`nv: 1` sul pezzo): la roba dei sacchetti, le lame del Cieco e i pezzi su misura il mercante dei villaggi la paga un ventesimo (`MERCATO.poco`). Senza, dal livello 30 in su comprare e
+  rivendere rendeva il doppio o il triplo della spesa, all'infinito. Fra giocatori valgono quanto si vuole. Chi aggiunge un modo di avere armi e vesti pagando in tael deve metterci `nv`.
 - Un prezzo dei forestieri si cambia con attenzione: nessuno deve **cercare** una cosa a più di quanto un altro la **vende**, sennò si gira all'infinito fra i due. Lo controlla `mercato.mjs`.
 - I banchi sono **entità** (ruolo `banco`, campo `ban` = nome, stemma, forestiero, sei cose in mostra): quando chi vende cambia si rimandano da sé (`vestiBanchi`).
 - **Si vede** (`banco_mercato.gd`): un carretto a mano scolpito (`tools/effetti/mercato.py`, 23 s), il telo a strisce nei due colori dello stemma di chi vende, l'insegna, una lanterna, e sopra le cose vere

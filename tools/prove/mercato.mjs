@@ -132,10 +132,12 @@ console.log('I forestieri');
   verifica('il giorno dopo ce ne sono altri, dietro banchi loro', D().giorno === Math.floor(adesso / GIORNO) && [...mondo.ents.values()].filter((e) => e.role === 'forestiero').length === 9 && banchi('tigre').slice(0, 3).every((x, i) => x.ban.f === mondo.foresti()[i].id));
   giornoDi('cieco'); b.di({ a: 'apri' }); const L = b.ultimo('merc').foresti.find((x) => x.id === 'cieco').vende;
   b.ch.inv.fill(null); const nl = D().lame.length; b.di({ a: 'prendi', f: 'cieco', i: 100 });
+  { const i = b.ch.inv.findIndex((s) => s && s.r === 3), era = b.ch.tael, pagata = L[0].p, e = [...mondo.ents.values()].find((q) => q.role === 'armi' && q.kingdom === 'tigre'), x = b.x, z = b.z; Object.assign(b, { x: e.x, z: e.z + 1 }); const copia = JSON.parse(JSON.stringify(b.ch.inv[i])); mondo.onSell(b, e.id, i); verifica('rivenderla al mercante non conviene', b.ch.tael - era < pagata * 0.5 && !b.ch.inv[i], `${b.ch.tael - era} su ${pagata}`); b.ch.inv[i] = copia; Object.assign(b, { x, z }); }
   verifica('il Cieco ha lame epiche già battute, una sola di ognuna', L.length === 4 && L.every((x) => x.it.r === 3 && x.it.up >= 3 && ITEMS[x.it.id].type === 'weapon') && D().lame.length === nl - 1 && b.ch.inv.some((s) => s && s.r === 3));
   giornoDi('moneta'); b.ch.inv.fill(null); b.ch.tael = 1e6;
   for (let i = 0; i < SACCHETTO.alGiorno + 3; i++) b.di({ a: 'prendi', f: 'moneta', i: 200 });
   const presi = b.ch.inv.filter(Boolean);
+  verifica('… e quello che ne esce al mercante vale poco', presi.every((s) => s.nv === 1) && [30, 45, 60].every((l) => Math.max(...Object.values(ITEMS).filter((it) => equipSlotOf(it) && it.lvl <= l + 1 && !it.unico && !it.boss).map((it) => it.price)) / 5 * 3.4 * MERCATO.poco < SACCHETTO.prezzo(l)));
   verifica('i sacchetti di Tre Monete: pezzi della propria classe, un tanto al giorno', presi.length === SACCHETTO.alGiorno && presi.every((s) => equipSlotOf(ITEMS[s.id]) && ITEMS[s.id].lvl <= b.lvl + 1 && (ITEMS[s.id].type !== 'weapon' || CLASSES[b.cls].weapons.includes(ITEMS[s.id].wt))) && b.ch.tael === 1e6 - SACCHETTO.alGiorno * SACCHETTO.prezzo(b.lvl), presi.map((s) => s.r).join(''));
 }
 

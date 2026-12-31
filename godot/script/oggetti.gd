@@ -125,7 +125,8 @@ static func ricavo(s) -> int:
 	var it := dati(s)
 	if String(it.get("type", "")) == "key":
 		return 0
-	return int(floorf(float(it.get("price", 0)) / 5.0 * (1.0 + int(s.get("up", 0)) * 0.5) * (1.0 + int(s.get("r", 0)) * 0.6))) * int(s.get("n", 1))
+	# fatto su misura, o comprato dai forestieri: il mercante lo paga poco (`nv`, shared/mercato.js)
+	return int(floorf(float(it.get("price", 0)) / 5.0 * (1.0 + int(s.get("up", 0)) * 0.5) * (1.0 + int(s.get("r", 0)) * 0.6) * (float(Dati.gioco.MERCATO.poco) if int(s.get("nv", 0)) == 1 else 1.0))) * int(s.get("n", 1))
 
 
 ## Un bonus come si legge: «+12 Forza», «+2,5% Critico».

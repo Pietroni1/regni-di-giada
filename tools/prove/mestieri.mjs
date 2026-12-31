@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const prendi = (f) => import(pathToFileURL(path.join(RADICE, f)).href);
-const { ITEMS, BUFFS, MOBS, VIE, MESTIERI, MESTIERI_IDS, MESTIERE, RANGHI, rango, NODI, NODI_TIPI, RICETTE, SCELTE, esceDa, MISURA, TINTE, BESTIE, CUOI, TALISMANI, UPGRADE, SHOPS, FORESTIERI, equipSlotOf } = await prendi('shared/data.js');
+const { ITEMS, BUFFS, MOBS, VIE, MESTIERI, MESTIERI_IDS, MESTIERE, RANGHI, rango, NODI, NODI_TIPI, RICETTE, SCELTE, esceDa, MISURA, TINTE, BESTIE, CUOI, TALISMANI, UPGRADE, SHOPS, FORESTIERI, MERCATO, equipSlotOf } = await prendi('shared/data.js');
 const { nodi, rigoglioso } = await prendi('shared/nodi.js');
 const { buildColliders, resolveCollisions, safeZoneAt, heightAt } = await prendi('shared/world.js');
 const { DB } = await prendi('server/db.js');
@@ -152,16 +152,17 @@ console.log('Lavorare');
   const prima = JSON.stringify(p.ch.inv), tp = p.ch.tael; p.di({ a: 'fai', id: 'infuso_ginseng', n: 1 });
   verifica('borsa piena: non si tocca niente', p.errore().includes('pieno') && JSON.stringify(p.ch.inv) === prima && p.ch.tael === tp);
   p.di({ a: 'fai', id: 'decotto_carpa', n: 3 }); p.ch.inv.find((s) => s && s.id === 'erba_brace').n = 3; p.di({ a: 'fai', id: 'infuso_ginseng', n: 1 }); verifica('… ma se i materiali liberano il posto, si fa', quante(p, 'ginseng_m') === 4);
-  p.ch.inv.fill(null); da(p, 'fabbro'); mondo.addItem(p, 'ferro_stella', 200); mondo.addItem(p, 'frammento_obelisco', 60); p.ch.tael = 1e7;
+  p.ch.inv.fill(null); da(p, 'fabbro'); const serve = (id, volte = 1) => { for (const [o, n] of RICETTE[id].ing) mondo.addItem(p, o, n * volte); }; serve('arma_stella', 3); p.ch.tael = 1e7;
   p.di({ a: 'fai', id: 'arma_stella' }); verifica('l\'arma si sceglie', p.errore().includes('scegli'));
-  const rar = [0, 0, 0, 0, 0]; let firmate = 0, giuste = 0; for (let k = 0; k < 20; k++) { p.ch.inv.fill(null); mondo.addItem(p, 'ferro_stella', 10); mondo.addItem(p, 'frammento_obelisco', 2); p.di({ a: 'fai', id: 'arma_stella', x: 'bow', n: 5 }); const s = p.ch.inv.find((x) => x && ITEMS[x.id].type === 'weapon'); if (!s) continue; rar[s.r]++; if (s.mk === 'Shiro') firmate++; if (ITEMS[s.id].wt === 'bow' && ITEMS[s.id].lvl === 40) giuste++; }
+  const rar = [0, 0, 0, 0, 0]; let firmate = 0, giuste = 0; for (let k = 0; k < 20; k++) { p.ch.inv.fill(null); serve('arma_stella'); p.di({ a: 'fai', id: 'arma_stella', x: 'bow', n: 5 }); const s = p.ch.inv.find((x) => x && ITEMS[x.id].type === 'weapon'); if (!s) continue; rar[s.r]++; if (s.mk === 'Shiro') firmate++; if (ITEMS[s.id].wt === 'bow' && ITEMS[s.id].lvl === 40) giuste++; }
   verifica('un\'arma su misura: del tipo scelto, al proprio livello, firmata, mai meno di rara', firmate === 20 && giuste === 20 && !rar[0] && !rar[1], rar.join('/'));
-  p.lvl = p.ch.lvl = 60; p.ch.inv.fill(null); mondo.addItem(p, 'ferro_stella', 10); mondo.addItem(p, 'frammento_obelisco', 2); p.di({ a: 'fai', id: 'arma_stella', x: 'sword' }); const s60 = p.ch.inv.find((x) => x && ITEMS[x.id].type === 'weapon');
+  p.lvl = p.ch.lvl = 60; p.ch.inv.fill(null); serve('arma_stella'); p.di({ a: 'fai', id: 'arma_stella', x: 'sword' }); const s60 = p.ch.inv.find((x) => x && ITEMS[x.id].type === 'weapon');
+  { const i = p.ch.inv.indexOf(s60), era = p.ch.tael; da(p, 'erbe'); mondo.onSell(p, png('erbe').id, i); const reso = p.ch.tael - era; verifica('… ma rivenderlo al mercante non conviene mai: non è una zecca', reso > 0 && reso < RICETTE.arma_stella.tael && Math.floor(ITEMS.spada_60.price / 5 * 3.4 * MERCATO.poco) < RICETTE.arma_stella.tael, `${reso} tael, ne è costati ${RICETTE.arma_stella.tael}`); }
   verifica('al 60, un pezzo del 60', s60 && ITEMS[s60.id].lvl === 60 && !ITEMS[s60.id].unico); p.lvl = p.ch.lvl = 40;
   p.ch.mest.io = { intagliatore: 400, conciatore: 400 }; da(p, 'scrivano'); p.ch.inv.fill(null); mondo.addItem(p, 'cristallo_vuoto', 20); mondo.addItem(p, 'essenza_celeste', 2); p.di({ a: 'fai', id: 'gemma_perfetta', x: 'giada', n: 2 });
   verifica('la gemma che si vuole', quante(p, 'gemma_giada_2') === 2);
   p.di({ a: 'fai', id: 'gemma_perfetta', x: '__proto__' }); verifica('… non una che non esiste', p.errore().includes('scegli'));
-  da(p, 'stalliere'); mondo.addItem(p, 'cuoio_scaglie', 10); mondo.addItem(p, 'frammento_obelisco', 2); p.di({ a: 'fai', id: 'veste_scaglie', x: 'body' }); const v = p.ch.inv.find((x) => x && equipSlotOf(ITEMS[x.id]) === 'body'); verifica('una veste su misura', v && v.r >= 2 && v.mk === 'Shiro');
+  da(p, 'stalliere'); serve('veste_scaglie'); p.di({ a: 'fai', id: 'veste_scaglie', x: 'body' }); const v = p.ch.inv.find((x) => x && equipSlotOf(ITEMS[x.id]) === 'body'); verifica('una veste su misura', v && v.r >= 2 && v.mk === 'Shiro');
 }
 
 console.log('Le cose fatte a mano');
