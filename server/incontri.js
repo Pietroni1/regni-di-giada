@@ -340,10 +340,10 @@ const metodi = {
   // Da mobDie.
   incontroMorte(m) { const c = m.inc; if (!c || !this.incontri.has(c.I.chiave)) return; const T = TIPI[c.I.D.tipo]; if (T.morte) T.morte(this, c.I, m); },
   // Da hit: chi porta la fiamma ha preso un colpo.
-  // Chi sta combattendo con loro abbassa le armi: `ginocchio` millesimi in ginocchio. I boss no.
+  // Chi sta combattendo con loro abbassa le armi: `ginocchio` millesimi in ginocchio. I boss no. Anche chi insegue senza essere mai stato colpito: quello ha solo il bersaglio, in `aggro` non c'è.
   inginocchiano(I) {
     const giu = new Set();
-    for (const p of this.conChi(I)) for (const m of this.inLotta(p, p.x, p.z, 60, 60)) if (m.kind === 'mob' && !m.d.boss && !m.d.stone) giu.add(m);
+    for (const p of this.conChi(I)) for (const m of this.hostilesAround(p, p.x, p.z, 60)) if (m.kind === 'mob' && !m.d.boss && !m.d.stone && (m.target === p.id || m.aggro.has(p.id))) giu.add(m);
     for (const m of giu) this.stun(m, I.D.ginocchio / 1000);
     return [...giu];
   },

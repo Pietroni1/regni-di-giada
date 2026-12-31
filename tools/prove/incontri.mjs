@@ -172,7 +172,7 @@ console.log('La fiamma che non si posa');
   verifica('finita la fiamma si torna a riva', !incontro(p, 'fiamma') && !p.fiamma && p.dice('fine').at(-1).ok === 0, p.dice('fine').at(-1).m);
   mondo.remove(m); mette(p, postoIncontro(D)); tocca(p, 'fiamma'); I = incontro(p, 'fiamma'); I.vita = 40; const z0 = MAPPE.lago.cz; let agguati = 0;
   let guardia; for (let z = -127; z < 6 && incontro(p, 'fiamma') && !I.arrivata; z += 3) {
-    if (z > -6 && !guardia) { guardia = mondo.spawnMob('guardia_portali', p.x + 2, p.z, null, true); guardia.aggro.set(p.id, 1); guardia.target = p.id; }
+    if (z > -6 && !guardia) { guardia = mondo.spawnMob('guardia_portali', p.x + 2, p.z, null, true); guardia.target = p.id; }          // insegue, e nessuno l'ha mai colpita
     mette(p, { x: MAPPE.lago.cx, z: z0 + z }); passa(150, () => sano(p)); const l = vivi(I); if (l.length) { agguati++; for (const q of l) muore(q, p); }
   }
   verifica('tre agguati sulla passerella, e chi cade la rialza', agguati === 3 && I.vita > 80, `${Math.round(I.vita)} su cento`);
