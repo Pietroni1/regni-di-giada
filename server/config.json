@@ -11,5 +11,6 @@
   "pvp": true,
   "pvpMinLevel": 10,
   "maxCharsPerAccount": 4,
-  "saveIntervalSec": 30
+  "saveIntervalSec": 30,
+  "registrazioni": true
 }

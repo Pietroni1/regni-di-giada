@@ -38,6 +38,8 @@ All'avvio stampa gli indirizzi a cui collegarsi. **La prima cosa da fare è regi
 
 I salvataggi stanno in `data/db.json` (le password sono cifrate con scrypt): per un backup basta copiare quel file a server spento.
 
+**Quando si prova con gli amici.** Chi gioca scrive in chat `/segnala` e che cosa è successo: finisce in `data/segnalazioni.log` con dove era, che cosa stava facendo e che scheda video ha; da Game Master le leggi subito, e `/segnalazioni` le rilegge. Quello che il server ha scritto (errori compresi) sta in `data/server.log`. Quando tutti hanno il loro account, `/registrazioni chiudi` impedisce a chi passa di farsene uno. Se aggiorni il server e un amico ha ancora la copia vecchia del gioco, il gioco glielo dice all'ingresso.
+
 > La cartella `client/` è il vecchio client per il browser, abbandonato: resta solo perché da lì vengono i modelli. Aprire `http://localhost:3000` nel browser mostra quello, non il gioco.
 
 ## Configurazione (`server/config.json`)
@@ -50,6 +52,7 @@ I salvataggi stanno in `data/db.json` (le password sono cifrate con scrypt): per
 | `pvp` · `pvpMinLevel` | Combattimento fra regni, e da che livello |
 | `maxCharsPerAccount` | Personaggi per account |
 | `saveIntervalSec` | Ogni quanti secondi si salva su disco |
+| `registrazioni` | `false`: non si fanno account nuovi (in gioco, da GM: `/registrazioni apri` o `chiudi`) |
 
 ## Tasti
 

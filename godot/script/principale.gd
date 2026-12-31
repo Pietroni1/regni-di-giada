@@ -48,6 +48,9 @@ var _fermo_a := ""             # …e a che punto era il velo
 var _arg: Dictionary = {}
 
 
+## Detto alla scelta del personaggio e in chat quando il server ha regole di un'altra versione (dopo un aggiornamento: chi ospita ha già la nuova, chi gioca ancora la vecchia).
+const COPIA_DIVERSA := "Questa copia del gioco e il server sono di due versioni diverse: se qualcosa non torna, fatti dare la copia nuova."
+
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
@@ -116,8 +119,12 @@ func _ascolta() -> void:
 			# entrata automatica (script, prove): nessuno può correggere la password, si dice e si chiude
 			printerr("Non si entra: ", m.get("m", ""))
 			get_tree().quit(2))
-	Rete.su("auth_ok", func(_m: Dictionary) -> void:
+	Rete.su("auth_ok", func(m: Dictionary) -> void:
 		_dentro = true
+		# questa copia e il server hanno le stesse regole? (i server di prima non lo dicono: allora non si sa, e si tace)
+		var sua := String(m.get("imp", ""))
+		var nostra := String(Dati.gioco.get("impronta", ""))
+		Rete.copia_diversa = sua != "" and nostra != "" and sua != nostra
 		if not _solo:
 			Impostazioni.server = _server
 			Impostazioni.utente = _utente
@@ -338,6 +345,8 @@ func _su_personaggi(m: Dictionary) -> void:
 
 func _mostra_scelta() -> void:
 	accesso.scelta(personaggi, quanti_max, _scelto_id if not _voce(_scelto_id).is_empty() else _ultimo_giocato())
+	if Rete.copia_diversa:
+		accesso.avviso(COPIA_DIVERSA, false)
 
 
 ## Un personaggio dell'elenco ({} se non c'è più).
@@ -481,6 +490,8 @@ func _su_entra(m: Dictionary) -> void:
 	var da := Time.get_ticks_usec()
 	gioco.entra(m)
 	gioco.tempi["entra"] = snappedf((Time.get_ticks_usec() - da) / 1000.0, 0.1)
+	if Rete.copia_diversa and gioco.hud != null:
+		gioco.hud.riga_chat(COPIA_DIVERSA, Color(1.0, 0.72, 0.35))
 	velo.avanza(0.97)
 	# chi era in una Prova o nell'Arena riparte da un'altra parte («Terre di Confine» qui vale per ogni posto senza un nome:
 	# allora resta quello, più preciso, dell'elenco dei personaggi)
@@ -880,7 +891,7 @@ func _censo(nome: String) -> void:
 
 
 ## Copione di gioco (--comandi): voci separate da «;». Una voce che inizia con «/» è un comando di chat; le altre:
-## attendi N · reale N · aspetta_oggetto id · finche_vuoto raggio · finche_oggetti N raggio · foto nome · tecnica id · suprema · bersaglio · visuale yaw pitch distanza · attacca · guarda · butta id...
+## dici testo (come scritto in chat) · attendi N · reale N · aspetta_oggetto id · finche_vuoto raggio · finche_oggetti N raggio · foto nome · tecnica id · suprema · bersaglio · visuale yaw pitch distanza · attacca · guarda · butta id...
 ## e i passi del giro fra soglia e mondo (`_passo_del_giro`); tornati alla soglia, anche quelli di copione_soglia.gd (aspetta…).
 var _copione_partito := false
 func _prova_automatica() -> void:
@@ -908,6 +919,10 @@ func _voce_del_copione(v: String) -> void:
 			await get_tree().process_frame
 		return
 	match p[0]:
+		"dici":
+			# come scritto in chat da chi gioca e mandato con Invio: passa da dove passano le sue righe (hud.gd), comandi come /segnala compresi
+			gioco.hud._manda_chat(v.substr(5))
+			await _attendi(0.3)
 		"attendi": await _attendi(float(p[1]))
 		"stat":
 			# misura del peso: dodici fotogrammi. Il tempo è la media; disegni e triangoli sono quelli dell'ultimo, e in fondo la punta: un'esplosione dura meno di così

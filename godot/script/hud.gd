@@ -173,8 +173,16 @@ func apri_chat() -> void:
 func _manda_chat(testo: String) -> void:
 	scrivi.text = ""
 	riq_chat.chiudi()
-	if not testo.strip_edges().is_empty():
-		Rete.manda({"t": "chat", "m": testo.strip_edges()})
+	var t := testo.strip_edges()
+	if t.to_lower().begins_with("/segnala"):
+		# il difetto lo scrive chi gioca; quello che il gioco sa di sé (fotogrammi, qualità, schermo, scheda video) lo aggiungiamo noi: server/world.js, `segnala`
+		var f := get_window().size
+		Rete.manda({"t": "segnala", "m": t.substr(8).strip_edges(), "info": {
+			"fps": int(Engine.get_frames_per_second()), "qualita": Impostazioni.qualita, "schermo": "%dx%d" % [f.x, f.y], "scheda": RenderingServer.get_video_adapter_name(),
+			"sistema": OS.get_name(), "copia": String(Dati.gioco.get("impronta", "")), "stile": Antico.modo}})
+		return
+	if not t.is_empty():
+		Rete.manda({"t": "chat", "m": t})
 
 
 func riga_chat(testo: String, colore := Color(0.9, 0.9, 0.85)) -> void:

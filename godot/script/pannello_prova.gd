@@ -157,6 +157,11 @@ const PAGINE := [
 		["Duelli", "All'Arena ci si affronta senza perdere niente; fuori dai villaggi anche chi è di regni diversi può attaccarsi.", [["Portami all'Arena", "/tp arena"]]],
 		["Amici e sussurri", "{amici} mostra chi è in linea. /amico nome lo aggiunge, /s nome testo gli sussurra, #testo parla al gruppo, !testo grida al regno.", []],
 	]],
+	["Provare con gli amici", "diario", [
+		["Quando qualcosa non va", "Chi gioca scrive in chat /segnala e che cosa è successo. Resta scritto accanto ai salvataggi (segnalazioni.log) con dove era, che cosa stava facendo e che scheda video ha; chi è Game Master lo legge subito.", [["Una di prova", "/segnala prova dal pannello"], ["Rileggile", "/segnalazioni"]]],
+		["Chi può entrare", "Quando tutti hanno il loro account, chiudi le registrazioni: chi passa di lì non se ne fa uno. Resta scritto anche dopo aver spento il server.", [["Apri", "/registrazioni apri"]]],
+		["La copia del gioco", "Se aggiorni il server e un amico ha ancora la copia vecchia, il gioco glielo dice alla scelta del personaggio e in chat. Gli errori del server stanno in server.log, accanto ai salvataggi.", []],
+	]],
 ]
 const PORTANO := ["/tp", "/presso", "/vicino", "/sfida", "/prova", "/vita"]      # dopo questi si vuole vedere il mondo: la finestra si chiude
 

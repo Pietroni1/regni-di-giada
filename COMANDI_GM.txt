@@ -358,6 +358,9 @@ Tasto N in gioco: contatore dei danni.
 /save             salva subito
 /items            tutti gli id degli oggetti
 /online           chi è in linea
+/segnalazioni 5   le ultime cose che non vanno scritte da chi gioca con /segnala
+                  (tutte, con dove erano e che scheda video hanno, in data/segnalazioni.log)
+/registrazioni chiudi   nessuno si fa più un account nuovo (apri: le riapre). Resta scritto in config.json
 
 /ora 22           mette l'ora del giorno (0-24): la vedono tutti. Un giorno dura 48 minuti
 /ora ferma        ferma l'ora dov'è        /ora vai     la fa ripartire
@@ -373,6 +376,7 @@ Tasto N in gioco: contatore dei danni.
 --------------------------------------
 
 /aiuto            elenco dei comandi
+/segnala testo    qualcosa non va: lo legge chi tiene il server, con dove eri e che cosa stavi facendo
 /ora              che ora è nel mondo       /meteo     che tempo fa, zona per zona
 /invita nome      /lascia      /espelli nome        gruppo
 /s nome testo     sussurro     /r testo             rispondi

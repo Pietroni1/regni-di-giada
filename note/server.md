@@ -58,3 +58,25 @@ Richiesta dell'autore: «rendimi il gioco provabile in tutte le sue features».
 ## Chiudere il server su Windows (26 dicembre)
 Verificato con segnali veri: col Ctrl+C e con la X della finestra il server salva tutto e si chiude in un decimo di secondo. Le due prove che fallivano da sempre su Windows sbagliavano loro: `kill` di Node lì ammazza il processo senza avvisarlo. Ora `ingresso.mjs`
 dà al server una console sua, nascosta, e gli manda i segnali con `tools/prove/console.cs` (lo compila da sé). Un difetto vero c'era: ripartendo dalla copia di riserva `db.json` si riscriveva solo al salvataggio dopo; ora subito.
+
+## Prima della beta (31 dicembre)
+Revisione fatta pensando a una decina di amici collegati per ore a un server che nessuno guarda. Ogni voce era un buco vero.
+- **Il giro del mondo non si ferma più tutto insieme.** `tick` stava in un `try` solo: un giocatore, un mostro o un modulo che lanciava un'eccezione a ogni giro lasciava fermi mostri,
+  Prove e mercato per tutti, col server ancora acceso e l'errore scritto venti volte al secondo. Ora ogni giocatore, ogni mostro, ogni Prova e ogni passo dei moduli
+  (`PASSI_DEL_GIRO` in `world.js`) ha il suo `try`, e `guasto(dove, e, t)` lo scrive una volta ogni cinque secondi col conto. Lo stesso per le notizie (`netTick`, `notizieA`).
+  Un passo nuovo di un modulo va aggiunto a `PASSI_DEL_GIRO`, non scritto dentro `tick`.
+- **Il diario su file c'è sempre**: `data/server.log` (accanto ai salvataggi), con l'ora davanti; fuori dalla solitaria resta anche la finestra. Oltre i 4 MB il file diventa `server.log.prima`.
+- **Un errore sfuggito a tutti** (`uncaughtException`, `unhandledRejection`: il timer di un modulo, una promessa) prima, fuori dalla solitaria, ammazzava il processo senza scrivere né
+  salvare. Ora si scrive nel diario e si resta in piedi; dieci in dieci secondi: si salva e si esce con codice 1. In solitaria si esce subito, come prima, ma dopo aver salvato.
+- **Tentativi d'accesso contati** (`index.js`): controllare una password costa apposta un decimo di secondo di tutto il server (`scryptSync`). Cinque sbagli di fila sullo stesso
+  collegamento: saluto e chiusura (codice 4001). Dodici sbagli al minuto o otto account nuovi all'ora da uno stesso indirizzo: non si prova più, e la password non viene guardata.
+  Da questo stesso computer non si conta (la solitaria, le prove); `LIMITI_ANCHE_QUI=1` per provarlo.
+- **Registrazioni che si chiudono**: `registrazioni: false` in `config.json`, o dal gioco `/registrazioni apri | chiudi` (GM). Chi sta fra i `gmAccounts` il suo account lo fa sempre.
+- **`/segnala testo`** (tutti): una riga in `data/segnalazioni.log` con account, personaggio, classe, Via, livello, posizione, zona o Prova, missione, e quello che il gioco sa di sé
+  (fotogrammi, qualità, schermo, scheda video, impronta: li aggiunge `hud.gd` mandando `{ t: 'segnala', m, info }`). I GM in linea la leggono subito; `/segnalazioni [n]` rilegge le ultime.
+- **L'impronta delle regole** (`server/impronta.js`): dieci cifre dai file di `shared/`. `npm run godot:dati` la scrive in `gioco.json`, il server la dice in `auth_ok` (`imp`); se sono
+  diverse il gioco avvisa alla scelta del personaggio e in chat (`Rete.copia_diversa`), senza chiudere la porta. Succede dopo un aggiornamento (chi ospita ha la versione nuova, gli amici
+  la copia vecchia) o se si è toccato `shared/` senza rifare i dati: la prova `tenuta.mjs` fallisce apposta in quel caso.
+- `CONFIG_FILE` (variabile d'ambiente): un `config.json` altrove, per le prove.
+- **Prova**: `node tools/prove/tenuta.mjs [porta]` (26 verifiche, mezzo minuto, tre porte): errori finti nel giro, segnalazioni, accessi, registrazioni, diario, bombe nello stesso processo del server.
+**Non provato**: una rete vera (indirizzi diversi, IPv6, un inoltro di porta); il diario su Windows con la finestra chiusa dalla X.

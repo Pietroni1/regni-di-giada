@@ -18,6 +18,7 @@ import * as INC from '../../shared/incursioni.js';
 import * as COF from '../../shared/cofani.js';
 import { nodi } from '../../shared/nodi.js';
 import { togliDraco } from './togli_draco.mjs';
+import { improntaRegole } from '../../server/impronta.js';
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const uscita = path.join(radice, 'godot');
@@ -257,6 +258,7 @@ function piante() {
 
 const gioco = {
   versione: D.DATA_VERSION,
+  impronta: improntaRegole(),          // le regole con cui sono fatti questi dati: il server dice la sua all'accesso, e se è diversa il gioco avvisa (server/impronta.js)
   costanti: {
     PTS_MAX: D.PTS_MAX, QB_SIZE: D.QB_SIZE, INV_SIZE: D.INV_SIZE, GCD_MS: D.GCD_MS, VIA_LEVEL: D.VIA_LEVEL,
     WORLD_HALF: W.WORLD_HALF, PLAY_LIMIT: W.PLAY_LIMIT, SAFE_RADIUS: W.SAFE_RADIUS, WALL_RADIUS: W.WALL_RADIUS,
