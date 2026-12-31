@@ -3,6 +3,7 @@ class_name IncontriSelva
 ## canne, le canne cave che ripetono. Le voci si sentono da dove vengono e si leggono lì sopra; quelle fuori campo sul bordo, dalla parte giusta (`voce`, in incontri.gd). I suoni: tools/suoni/selva.py.
 
 static var _cappello: Mesh = null
+static var _mantello: Mesh = null
 static var _bosco: Array = []
 
 
@@ -19,7 +20,45 @@ static func cappello(genitore: Node3D, dove: Vector3) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _cappello
 	mi.position.y = -2.24
-	mi.material_override = Edifici.mat(Antiche.PAGLIA.lightened(0.12), 0.95)
+	mi.material_override = Edifici.mat(Antiche.PAGLIA.lightened(0.28), 0.95)
+	g.add_child(mi)
+	return g
+
+
+## Il mantello di paglia di chi aspetta sotto la pioggia: quattro balze di strisce, dalle spalle a terra. L'origine è ai piedi.
+static func mantello(genitore: Node3D) -> Node3D:
+	if _mantello == null:
+		var dado := RandomNumberGenerator.new()
+		dado.seed = 77
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for balza in range(5):
+			var alto := 1.60 - balza * 0.27
+			var stretto := 0.13 + balza * 0.060
+			var quante := 24 + balza * 5
+			for k in range(quante):
+				var a := TAU * (k + dado.randf_range(-0.3, 0.3)) / quante
+				var fuori := Vector3(sin(a), 0, cos(a))
+				var lato := Vector3(cos(a), 0, -sin(a)) * dado.randf_range(0.035, 0.055)
+				var su := fuori * stretto + Vector3(0, alto, 0)
+				var giu := fuori * (stretto + dado.randf_range(0.10, 0.17)) + Vector3(0, alto - dado.randf_range(0.36, 0.52), 0)
+				var c := Color(0.30, 0.25, 0.12).lerp(Color(0.15, 0.17, 0.08), dado.randf())
+				for v in [[su - lato, c], [su + lato, c], [giu, c.darkened(0.55)]]:
+					st.set_color(v[1])
+					st.set_normal((fuori + Vector3(0, 0.35, 0)).normalized())
+					st.add_vertex(v[0])
+		_mantello = st.commit()
+	var g := Node3D.new()
+	genitore.add_child(g)
+	Edifici.cilindro(0.10, 0.36, 1.45, Vector3(0, 0.80, 0), Edifici.mat(Color(0.03, 0.03, 0.02), 1.0), g, 12)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _mantello
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
 	g.add_child(mi)
 	return g
 
@@ -54,6 +93,19 @@ static func canne(genitore: Node3D, dove: Vector3, giro: float, misura: float, s
 		mi.material_override = bosco()[q[1]]
 		g.add_child(mi)
 	return g
+
+
+## Chi capita in mezzo a un sasso o a un ceppo di canne fa un passo di lato: dove sono le piante il server non lo sa (e conta fino a 3,2 metri).
+static func scansa(p: Vector3) -> Vector3:
+	var piante: Dictionary = Dati.gioco.MAPPE.selva.vegetazione
+	for q in [["roccia", 1.7], ["bambu", 0.9], ["pino", 0.7], ["acero", 0.7], ["cespuglio", 1.1]]:
+		for e in piante.get(q[0], []):
+			var v := Vector2(p.x - float(e[0]), p.z - float(e[2]))
+			var r := float(q[1]) * float(e[3])
+			if absf(v.x) < r and v.length() < r:
+				v = (v.normalized() if v.length() > 0.01 else Vector2.RIGHT) * r
+				p = Vector3(float(e[0]) + v.x, 0, float(e[2]) + v.y)
+	return Dati.suolo(p.x, p.z)
 
 
 # ==================================================================== chi ti chiama per nome
@@ -124,6 +176,9 @@ class Richiami:
 				_alta_a = 1.0
 				Suoni.qui("fuoco", _gancio.global_position, -2.0, 1.3, 2)
 				dico("Chi si è perso non sa come ti chiami.")
+				for g in range(_tornano.size() + 1, int(m.g) + 1):          # si riprende da metà: quelli già riportati sono lì
+					var q := _posto(g)
+					_tornano.append([_persona(String(D.veri[g - 1].chi), q, g), q, true])
 			"chiamano":
 				vivo = true
 				_alta_a = 1.0
@@ -143,7 +198,7 @@ class Richiami:
 				_chi.erase(int(m.i))
 				_sotto_il_mantello(c)
 				_pile.append([m.su, 0.0])
-				voce(c.testa, "Ih! Ih! Ih!", "creature/scimmia_avvisa_%d" % (1 + randi() % 3), 2.0, 1.1, 1.6, 26)
+				voce(c.testa + Vector3(0, 1.3, 0), "Ih! Ih! Ih!", "creature/scimmia_avvisa_%d" % (1 + randi() % 3), 2.0, 1.1, 1.6, 26)
 				gioco.fx.scuoti(0.2)
 			"vero":
 				var c: Dictionary = _chi.get(int(m.i), {})
@@ -154,9 +209,7 @@ class Richiami:
 				_chi.clear()
 				if not c.is_empty():
 					voce(c.testa, String(m.m), "selva/grazie", 0.0, {"perso_1": 0.96, "perso_2": 0.84, "perso_3": 1.42, "perso_4": 1.62}.get(String(c.chi), 1.0), 3.8)
-					var a := 0.9 + (int(m.g) - 1) * 2.1 * (1.0 if int(m.g) < 4 else 0.5)
-					var q := qui() + Vector3(sin(a) * (SEDIE + 0.7), 0, cos(a) * (SEDIE + 0.7))
-					_tornano.append([c.e, q, false])
+					_tornano.append([c.e, _posto(int(m.g)), false])
 				if int(m.g) >= (D.veri as Array).size():
 					_in_piu = 0.0
 			"fine":
@@ -176,11 +229,20 @@ class Richiami:
 			(_chi[i].e as Entita).queue_free()
 		_chi.clear()
 
+	## Dove si mette il g-esimo che torna: i primi tre ai ceppi, l'ultimo in mezzo.
+	func _posto(g: int) -> Vector3:
+		var a := 0.9 + (g - 1) * 2.1 * (1.0 if g < 4 else 0.5)
+		return qui() + Vector3(sin(a), 0, cos(a)) * (SEDIE + 0.7)
+
+	func _persona(chi: String, p: Vector3, n: int) -> Entita:
+		var e := Entita.da_info({"id": -91000 - n, "k": "n", "role": "perso", "fo": chi, "x": p.x, "z": p.z, "r": atan2(qui().x - p.x, qui().z - p.z), "hp": 1, "mhp": 1})
+		add_child(e)
+		return e
+
 	## Una figura nella nebbia, voltata verso la luce. Chi finge è un poco troppo alto, dondola, e di dietro gli esce la coda.
 	func _chiama(c: Dictionary) -> void:
-		var p := Dati.suolo(float(c.x), float(c.z))
-		var e := Entita.da_info({"id": -91000 - int(c.i) - _giro * 10, "k": "n", "role": "perso", "fo": String(c.chi), "x": p.x, "z": p.z, "r": atan2(qui().x - p.x, qui().z - p.z), "hp": 1, "mhp": 1})
-		add_child(e)
+		var p := IncontriSelva.scansa(Vector3(float(c.x), 0, float(c.z)))
+		var e := _persona(String(c.chi), p, 10 + int(c.i) + _giro * 10)
 		var finta := c.has("f")
 		var gia := -1                # di chi sono le parole che sta ripetendo
 		for k in range((D.veri as Array).size()):
@@ -283,22 +345,33 @@ class Conta:
 		dado.seed = 432
 		for i in range(4):
 			var p := posto_cespo(i)
-			var dentro := atan2(qui().x - p.x, qui().z - p.z)          # verso chi sta in mezzo
 			var n := Node3D.new()
 			n.position = p
-			n.rotation.y = dentro
+			n.rotation.y = atan2(qui().x - p.x, qui().z - p.z)          # +z è verso chi sta in mezzo
 			add_child(n)
 			var dietro: Array[Node3D] = []
 			var davanti: Array[Node3D] = []
-			for k in range(6):
-				var a := TAU * k / 6.0 + dado.randf_range(-0.3, 0.3)
-				var q := Vector3(sin(a) * 1.25, 0, cos(a) * 0.85 - 0.75)
-				(davanti if q.z > -0.3 else dietro).append(IncontriSelva.canne(n, q, dado.randf() * TAU, dado.randf_range(0.50, 0.72)))
-			for k in range(4):
-				davanti.append(IncontriSelva.canne(n, Vector3(-0.95 + k * 0.62, 0.0, 0.42 + 0.12 * (k % 2)), dado.randf() * TAU, dado.randf_range(0.46, 0.60), "cespuglio"))
-			var asta := Edifici.cilindro(0.028, 0.034, 1.78, Vector3(0, 0.89, 0), Edifici.mat(Color(0.36, 0.38, 0.17), 0.7), n, 6)
-			asta.rotation.z = dado.randf_range(-0.05, 0.05)
-			_cespi.append({"n": n, "cappello": IncontriSelva.cappello(n, Vector3(0, 1.80, 0)), "davanti": davanti, "dietro": dietro, "dove": p, "da": 99.0, "forza": 0.0, "nod": 0.0})
+			for q in [Vector3(-0.75, 0, -0.75), Vector3(0.1, 0, -1.05), Vector3(0.85, 0, -0.7), Vector3(-1.7, 0, -0.5), Vector3(1.7, 0, -0.55)]:
+				dietro.append(IncontriSelva.canne(n, q + Vector3(dado.randf_range(-0.12, 0.12), 0, dado.randf_range(-0.12, 0.12)), dado.randf() * TAU, dado.randf_range(0.52, 0.74)))
+			for x in [-1.22, 1.22]:
+				davanti.append(IncontriSelva.canne(n, Vector3(x, 0, 0.1), dado.randf() * TAU, dado.randf_range(0.46, 0.56)))
+			for x in [-0.72, 0.05, 0.76]:
+				davanti.append(IncontriSelva.canne(n, Vector3(x, -0.05, 1.05 - 0.2 * absf(x)), dado.randf() * TAU, dado.randf_range(0.36, 0.44), "cespuglio"))
+			# chi aspetta: un bastone, un mantello di paglia, una testa in ombra, un cappello. Da fuori sono quattro persone
+			var chi := Node3D.new()
+			chi.position = Vector3(0, 0, 0.45)
+			n.add_child(chi)
+			Edifici.cilindro(0.028, 0.034, 1.84, Vector3(0, 0.92, 0), Edifici.mat(Color(0.36, 0.38, 0.17), 0.7), chi, 6)
+			var panni := IncontriSelva.mantello(chi)
+			var testa := MeshInstance3D.new()
+			var palla := SphereMesh.new()
+			palla.radius = 0.13
+			palla.height = 0.28
+			testa.mesh = palla
+			testa.material_override = Edifici.mat(Color(0.012, 0.012, 0.010), 1.0)
+			testa.position = Vector3(0, 1.70, 0.02)
+			chi.add_child(testa)
+			_cespi.append({"n": n, "chi": chi, "panni": panni, "testa": testa, "cappello": IncontriSelva.cappello(chi, Vector3(0, 1.84, 0.02)), "davanti": davanti, "dietro": dietro, "dove": p, "da": 99.0, "forza": 0.0, "nod": 0.0})
 
 	func mira(bene: bool) -> Vector3:
 		if _detti.size() < 3:
@@ -338,7 +411,7 @@ class Conta:
 				gioco.fx.scuoti(0.3)
 			"preso":
 				_esce(int(m.i))
-				voce(_cespi[int(m.i)].dove + Vector3(0, 2.45, 0), "Eccolo.", "creature/uomo_colpito_2", 2.0, 0.9, 1.6, 26)
+				voce(_cespi[int(m.i)].dove + Vector3(0, 3.1, 0), "Eccolo.", "creature/uomo_colpito_2", 2.0, 0.9, 1.6, 26)
 				_in_ginocchio([m.d], float(m.ms))
 				get_tree().create_timer(0.2).timeout.connect(_in_ginocchio.bind([m.d], float(m.ms) - 200.0))          # l'entità arriva col messaggio dopo
 				gioco.fx.schianto_polvere(_cespi[int(m.i)].dove, 1.4, true)
@@ -346,7 +419,7 @@ class Conta:
 			"spalle":
 				_esce(int(m.i))
 				var p := Dati.suolo(float(m.x), float(m.z))
-				voce(p + Vector3(0, 2.3, 0), "Quattro.", "selva/conta_3", 6.0, 0.72, 1.8, 34)
+				voce(p + Vector3(0, 3.1, 0), "Quattro.", "selva/conta_3", 6.0, 0.72, 1.8, 34)
 				gioco.fx.petali(p + Vector3(0, 1.4, 0), Color(0.22, 0.30, 0.10), 26, 0.8, 1.6, -0.6, Vector2(0.07, 0.24))
 				Suoni.qui("lotta/pugnale_pianta_2", p, 3.0, 0.9, 3)
 				gioco.fx.scuoti(0.6)
@@ -354,7 +427,7 @@ class Conta:
 				var p := Dati.suolo(float(m.x), float(m.z))
 				_giu.clear()
 				if _vuoto >= 0:
-					(_cespi[_vuoto].cappello as Node3D).visible = true
+					(_cespi[_vuoto].chi as Node3D).visible = true
 					_scuoti(_vuoto, 0.7)
 				_vuoto = -1
 				gioco.fx.petali(p + Vector3(0, 1.1, 0), Color(0.24, 0.34, 0.11), 46, 0.9, 2.0, 0.25, Vector2(0.08, 0.26))
@@ -364,13 +437,13 @@ class Conta:
 				if int(m.ok) == 1:
 					_svela = 0.0
 				elif _vuoto >= 0:
-					(_cespi[_vuoto].cappello as Node3D).visible = true
+					(_cespi[_vuoto].chi as Node3D).visible = true
 					_vuoto = -1
 
 	func _esce(i: int) -> void:
 		_vuoto = i
 		_giu.clear()
-		(_cespi[i].cappello as Node3D).visible = false
+		(_cespi[i].chi as Node3D).visible = false
 		_scuoti(i, 1.3)
 
 	func passa(dt: float) -> void:
@@ -385,17 +458,24 @@ class Conta:
 						n.rotation.z = 0.10 * q * cos(c.da * 23.0 + k * 2.1)
 			c.nod = move_toward(float(c.nod), 0.0, dt * 1.6)
 			var h := c.cappello as Node3D
-			h.rotation = Vector3(0.42 * sin(float(c.nod) * PI) + 0.05 * q * sin(c.da * 30.0), 0, 0.03 * sin(_t * 1.1 + c.dove.x))
-			h.position.y = 1.80 - 0.10 * sin(float(c.nod) * PI)
+			h.rotation = Vector3(0.12 + 0.30 * sin(float(c.nod) * PI) + 0.05 * q * sin(c.da * 30.0), 0, 0.03 * sin(_t * 1.1 + c.dove.x))
+			(c.chi as Node3D).rotation = Vector3(0.13 * sin(float(c.nod) * PI), 0, 0.02 * sin(_t * 0.7 + c.dove.z))
 		if _svela < 0.0:
 			return
-		# caduto lui, le canne si aprono da sole: tre cappelli, appesi a tre canne
+		# caduto lui, le canne si aprono da sole e i mantelli cadono: tre cappelli, appesi a tre canne
 		var prima := _svela
 		_svela += dt
 		if prima < 1.2 and _svela >= 1.2:
 			for i in range(4):
 				if i != _vuoto:
 					_scuoti(i, 0.8)
+		if prima < 2.0 and _svela >= 2.0:
+			for i in range(4):
+				if i != _vuoto:
+					(_cespi[i].testa as Node3D).visible = false
+					var cade := create_tween().set_parallel()
+					cade.tween_property(_cespi[i].panni, "scale", Vector3(1.5, 0.07, 1.5), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					gioco.fx.schianto_polvere((_cespi[i].chi as Node3D).global_position, 0.8, true)
 		if prima < 2.4 and _svela >= 2.4:
 			gioco.hud.momenti.zona("Dietro le canne non c'è nessuno", "Tre cappelli, appesi a tre canne")
 			Suoni.qui("esattore_rintocco", qui(), -10.0, 0.8, 2)
@@ -427,7 +507,7 @@ class Eco:
 		return centro(maxi(_k, 0)) if not D.is_empty() else Vector3.ZERO
 
 	func posto_canna(k: int, i: int) -> Vector3:
-		var a := 0.35 + k * 0.9 + float(i) / int(D.canne) * TAU
+		var a := float(D.giro) + k * 0.9 + float(i) / int(D.canne) * TAU
 		var c := centro(k)
 		return Dati.suolo(c.x + sin(a) * float(D.raggio), c.z + cos(a) * float(D.raggio))
 

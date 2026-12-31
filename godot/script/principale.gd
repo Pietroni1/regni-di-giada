@@ -1407,10 +1407,10 @@ func _voce_del_copione(v: String) -> void:
 			gioco.distanza = float(p[3])
 		"gira":          # gira yaw pitch distanza secondi: la visuale ci arriva piano, mentre il copione va avanti
 			_gira(float(p[1]), float(p[2]), float(p[3]), float(p[4]))
-		"inquadra":     # inquadra giusto|sbagliato pitch distanza secondi: si volta verso quello che in un incontro si dovrebbe scegliere, o verso un altro
+		"inquadra":     # inquadra giusto|sbagliato pitch distanza secondi [lato]: si volta verso quello che in un incontro si dovrebbe scegliere, o verso un altro, tenendolo di fianco a chi gioca
 			var q: Vector3 = gioco.incontri.mira(p[1] == "giusto")
 			if q != Vector3.INF:
-				_gira(gioco.yaw + wrapf(atan2(gioco.me.x - q.x, gioco.me.z - q.z) - gioco.yaw, -PI, PI), float(p[2]), float(p[3]), float(p[4]))
+				_gira(gioco.yaw + wrapf(atan2(gioco.me.x - q.x, gioco.me.z - q.z) + (float(p[5]) if p.size() > 5 else 0.3) - gioco.yaw, -PI, PI), float(p[2]), float(p[3]), float(p[4]))
 		"appare":        # appare omote|nanashi|kotoba|tutti [battuta]: la scena, senza passare dal server
 			gioco.apparizioni._su_appare({"chi": p[1], "b": [[" ".join(p.slice(2)), 5.0, "kotoba" if p[1] == "tutti" else p[1]]] if p.size() > 2 else []})
 		"interfaccia":   # interfaccia 0 | 1: la nasconde, per le foto del solo mondo (la passata finale sta sotto lo zero e resta)

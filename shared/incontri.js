@@ -22,13 +22,13 @@ export const INCONTRI = {
   // Un'imboscata: quattro cappelli fra le canne, e tre voci che contano. Quello che non risponde è il Quattro, ed è da lì che salta: chi gli va incontro prima che salti lo trova con un piede in aria. Chi resta fermo se
   // lo prende alle spalle, e chi va da una canna che ha appena parlato la prende in faccia. Se ne va a ogni quarto di vita. I primi tre li hanno venduti: conta da solo.
   quattro: {
-    mis: 'i32', tipo: 'conta', mappa: 'selva', x: 63, z: 45, giro: 0.5, nome: 'Quattro cappelli fra le canne', raggio: 7.4, campo: 24, chi: 'il_quattro',
+    mis: 'i32', tipo: 'conta', mappa: 'selva', x: 63, z: 45, giro: 1.4, nome: 'Quattro cappelli fra le canne', raggio: 7.4, campo: 24, chi: 'il_quattro',
     conta: 720, attesa: [2500, 1300], prende: 3.2, giu: 5200, piega: 45, fuori: 7200, respiro: 1600, spalle: 2.6, frusta: 1, voci: ['Uno.', 'Due.', 'Tre.'],
   },
   // Canne cave che cantano. Una parla e le altre ripetono: chi parla per primo è vivo. Cinque giri di canne lungo il sentiero, sempre più svelte; dalla quarta ripetono tutta la frase. Chi sbaglia spacca la canna, e da
   // dentro escono gli spiriti. In fondo non c'è nessuno, e per terra ci sono impronte di tigre: chi parlava ha ancora il suo nome, e lo porta al collo (la missione c31).
   voce: {
-    mis: 'i34', tipo: 'eco', mappa: 'selva', x: -24, z: 132, nome: 'Una voce fra le canne', duri: [1.9, 2.4], sente: 20, canne: 5, raggio: 8, prende: 2.3, ogni: 5600, respiro: 1500, finale: 8200,
+    mis: 'i34', tipo: 'eco', mappa: 'selva', x: -24, z: 132, nome: 'Una voce fra le canne', duri: [1.9, 2.4], sente: 20, canne: 5, giro: 0.8, raggio: 8, prende: 2.3, ogni: 5600, respiro: 1500, finale: 8200,
     strada: [[-24, 132], [-44, 120], [-64, 120], [-64, 100], [-72, 80]], ritardi: [1000, 850, 700, 560, 440], intere: 3, sotto: ['spirito_canna', 2], agguati: { 1: [['spirito_canna', 2]], 3: [['spirito_canna', 2], ['lupo_canne', 2]] },
     dice: ['Di qua.', 'Piano. Le canne ripetono tutto.', 'Avevo una casa, qui. La terza.', "E un nome. Ce l'ho ancora: lo porto al collo.", 'Non spaventarti, quando mi vedi.'],
   },
@@ -119,7 +119,7 @@ export function postoFila(D, i) {
 }
 // Il cespo di canne `i` dell'imboscata, e la canna `i` del giro `k` (nel client: Incontri.Conta e Incontri.Eco fanno gli stessi conti).
 export function postoCespo(D, i) { const a = D.giro + i * Math.PI / 2, c = postoIncontro(D); return { x: c.x + Math.sin(a) * D.raggio, z: c.z + Math.cos(a) * D.raggio }; }
-export function postoCanna(D, k, i) { const a = 0.35 + k * 0.9 + i / D.canne * Math.PI * 2, c = postoIncontro(D, ...D.strada[k]); return { x: c.x + Math.sin(a) * D.raggio, z: c.z + Math.cos(a) * D.raggio }; }
+export function postoCanna(D, k, i) { const a = D.giro + k * 0.9 + i / D.canne * Math.PI * 2, c = postoIncontro(D, ...D.strada[k]); return { x: c.x + Math.sin(a) * D.raggio, z: c.z + Math.cos(a) * D.raggio }; }
 // Quello che resta di una frase dopo `n` canne: le ultime parole.
 export function eco(frase, n) { const p = frase.split(' '), q = Math.max(1, Math.ceil(p.length * (1 - 0.28 * n))); const r = p.slice(-q).join(' '); return n ? '…' + r[0].toLowerCase() + r.slice(1) : frase; }
 // Una strada a tratti: quanto è lunga, e dove si è dopo `s` metri (con la direzione).

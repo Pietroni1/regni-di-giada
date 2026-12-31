@@ -218,6 +218,7 @@ class Cosa:
 
 	## Una voce che viene da un punto del mondo: si sente da lì, e si legge lì sopra. Se è fuori campo si legge sul bordo, dalla parte da cui viene: chi gioca senza audio deve poterla seguire.
 	func voce(dove: Vector3, cosa: String, suono := "", dB := 0.0, tono := 1.0, sec := 2.4, misura := 21) -> void:
+		_voci = _voci.filter(func(v: Array) -> bool: return Vector2(v[0].x - dove.x, v[0].z - dove.z).length() > 1.5)          # chi ricomincia a parlare si copre da sé
 		_voci.append([dove, cosa, sec, sec, misura])
 		if suono != "":
 			Suoni.qui(suono, dove, dB, tono, 3)
