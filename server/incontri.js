@@ -199,6 +199,20 @@ const TIPI = {
   },
 };
 
+// `/incontro quasi`: ognuno al suo ultimo passo.
+const la = (w, I, p, x, z) => { const q = postoIncontro(I.D, x, z); w.teleport(p, q.x, q.z); };
+const QUASI = {
+  veglia(w, I, p, t) { I.onda = I.D.ondate.length - 1; w.avanzaIncontro(I, I.onda); I.arriva = false; I.pausa = t + 800; },
+  fila(w, I, p) { if (I.vero === undefined) return; const q = postoFila(I.D, I.vero); w.teleport(p, q.x + Math.sin(I.D.giro) * 3, q.z + Math.cos(I.D.giro) * 3); },
+  cammino(w, I, p) { I.s = I.lungo - 12; I.sosta = I.D.soste.length; I.detto = I.D.dice.length - 1; const q = puntoStrada(I.D.strada, I.s); la(w, I, p, q.x - Math.sin(q.r) * 2, q.z - Math.cos(q.r) * 2); },
+  corsa(w, I, p, t) { I.fino = I.fino.map((f, i, F) => (i < F.length - 1 ? t + I.D.dura : 0)); I.fino.forEach((f, i) => { I.guardie.add(i); if (f) w.dicono(I, { k: 'accende', i, ms: I.D.dura, n: i + 1, chi: p.id }); });
+    const [x, z] = I.D.punti[I.fino.length - 1]; la(w, I, p, x, z - 9); },
+  orme(w, I, p) { const S = I.D.strada, [x, z] = S[S.length - 1], [a, b] = S[S.length - 2], l = Math.hypot(x - a, z - b); if (I.preda) return; I.k = S.length - 1; la(w, I, p, x + (a - x) / l * 7, z + (b - z) / l * 7); },
+  duello(w, I) { I.m.hp = Math.round(I.m.maxHp * 0.21); w.touch(I.m); },
+  fiamma(w, I, p) { I.sosta = I.D.soste.length; la(w, I, p, I.D.fine[0], I.D.fine[1] - 14); },
+  fili(w, I, p, t) { I.g = I.D.giri.length - 1; w.avanzaIncontro(I, I.g); I.scade = 0; I.pausa = t + 800; },
+};
+
 const metodi = {
   // La missione di quell'incontro, se è aperta e non ancora fatta: { a, i (quale obiettivo), n, fatto }.
   incontroAperto(p, id) {
@@ -328,7 +342,13 @@ const metodi = {
   comandoIncontro(p, a) {
     const id = String(a[0] || ''), D = Object.hasOwn(INCONTRI, id) ? this.datiIncontro(id) : null;
     if (id === 'vinci') { for (const I of [...this.incontri.values()]) if (this.conChi(I).includes(p)) { const resta = this.vivi(I); this.chiudiIncontro(I, true, ''); for (const m of resta) this.remove(m); } return; }
-    if (!D) return this.sys(p, `Uso: /incontro ${Object.keys(INCONTRI).join(' | ')} | vinci`);
+    if (id === 'quasi') {          // a un passo dalla fine, per vedere come finisce
+      const I = [...this.incontri.values()].find((q) => this.conChi(q).includes(p));
+      if (!I) return this.sys(p, 'Prima va cominciato: /incontro e il nome, e poi il tasto che lo apre.');
+      for (const m of this.vivi(I)) if (m !== I.m && m !== I.preda) this.remove(m);
+      return QUASI[I.D.tipo](this, I, p, NOW());
+    }
+    if (!D) return this.sys(p, `Uso: /incontro ${Object.keys(INCONTRI).join(' | ')} | quasi | vinci`);
     this.incontriEsce(p);
     const liv = CATENA.find((m) => m.id === D.mis).liv;
     if (p.lvl < liv) this.command(p, `/level ${liv}`);
