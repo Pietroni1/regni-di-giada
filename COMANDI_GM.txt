@@ -48,6 +48,8 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
                   timbri | piega | firme | suprema, /incursione domanda (arriva subito a «Chi risponde?»)
                   per rispondere bisogna essere alla missione giusta: prima /missione n10
 /risposta no      quello che hai detto a Tegata: no, si, annulla (per vedere che cosa cambia nel mondo)
+/risposta annulla Nome   toglie la risposta a un altro che è in linea: per chi è rimasto zitto per sbaglio
+                  (chi tace acconsente, e la risposta non si cambia più da sé)
 /vicino relitti   fuori dalla porta grande del tuo villaggio: dopo il «No» le loro cose nel prato;
                   dopo il «Sì», al tramonto (/ora 18.4 ferma), quattro figure
 /vicino campana   alla corda della campana; /campana la suona subito, senza contare i giorni

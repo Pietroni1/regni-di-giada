@@ -202,13 +202,22 @@ const metodi = {
   // La risposta di ognuno, per il finale che vede (vinciIncursione).
   finaliTegata(inst) { return Object.fromEntries([...(inst.inc.domanda ? inst.inc.domanda.r : new Map())]); },
 
-  // /risposta no | si | annulla     (Game Master) quello che si è detto a Tegata, per provare che cosa cambia
+  // /risposta no | si | annulla [nome]     (Game Master) quello che si è detto a Tegata, per provare che cosa cambia. Col nome vale per un altro che è in linea:
+  // la risposta non torna indietro, e chi tace acconsente, quindi a chi è rimasto zitto perché gli è squillato il telefono può ridarla solo chi tiene il server.
   comandoRisposta(p, a) {
-    const s = this.statoMissioni(p);
-    if (a[0] === 'annulla') { delete s.risposta; p.ch.titoli = (p.ch.titoli || []).filter((x) => !Object.values(RISPOSTE).includes(x)); this.mandaMissioni(p); return this.sys(p, 'Non hai ancora risposto a Tegata.'); }
-    if (!Object.hasOwn(RISPOSTE, String(a[0]))) return this.sys(p, 'Uso: /risposta no | si | annulla');
-    this.segnaRisposta(p, a[0]);
-    return this.sys(p, `A Tegata hai detto «${a[0] === 'no' ? 'No' : 'Sì'}».`);
+    const q = a[1] ? this.playerByName(a[1]) : p;
+    if (!q) return this.sys(p, 'Giocatore non trovato: deve essere in linea.');
+    const s = this.statoMissioni(q), di = q === p ? '' : ` (${q.name})`;
+    if (a[0] === 'annulla') {
+      delete s.risposta; q.ch.titoli = (q.ch.titoli || []).filter((x) => !Object.values(RISPOSTE).includes(x));
+      if (Object.values(RISPOSTE).includes(q.ch.titolo)) { q.ch.titolo = null; q.vis++; this.touch(q); }
+      q.selfDirty = true; this.controllaMissioni(q); this.mandaMissioni(q);
+      if (q !== p) this.sys(q, 'La tua risposta a Tegata è stata tolta: il Foglio ti aspetta di nuovo.');
+      return this.sys(p, `Tegata aspetta ancora una risposta${di}.`);
+    }
+    if (!Object.hasOwn(RISPOSTE, String(a[0]))) return this.sys(p, 'Uso: /risposta no | si | annulla [nome]');
+    this.segnaRisposta(q, a[0]);
+    return this.sys(p, `A Tegata ${q === p ? 'hai' : q.name + ' ha'} detto «${a[0] === 'no' ? 'No' : 'Sì'}».`);
   },
 
   // ------------------------------------------------------------ la campana del villaggio

@@ -11,7 +11,7 @@ si vincono tutti e tre gli scontri, la gente ricomincia a ricordare. Poi il palm
 **Tegata.** In giapponese è l'impronta della mano con cui firmava chi non sapeva scrivere, ed è anche il nome della cambiale. È il debito che si è fatto persona: ha la faccia di chi gioca, il suo nome, la sua
 parola. Gli manca solo la mano, da premere in fondo al contratto. Lo si affronta **sul contratto stesso**, un foglio grande come una piazza, steso su un mare d'inchiostro: ci si combatte sopra le parole.
 
-**L'ultima riga.** *E per me risponda chi arriverà quando suonano le campane.* L'ha scritta la Viandante Lu, a sei anni: era lei a portare le tre copie, perché conosceva le strade. Il re, che aveva già dato via la sua
+**L'ultima riga.** *E per me risponda chi arriverà quando suonano le campane.* L'ha scritta la Viandante Lu, a sei anni: era lei a portare le tre copie, perché conosceva le strade. Il re, che stava per dare via la sua
 parola, le disse di scrivere che un giorno qualcuno rispondesse. Lei scrisse proprio così: *risponda*, non *paghi*.
 
 **La domanda.** Tegata non muore: si inginocchia e chiede, con la voce di chi gioca, «Chi risponde?». Si dice **No** o **Sì**, tenendo premuta la parola o scrivendola in chat. **Chi tace acconsente**: finito il tempo è un sì.
@@ -80,5 +80,5 @@ del «No» il motivo di tutto il gioco, che sale sempre e non arriva mai, arriva
 
 **Taratura coi bot** (`node tools/sim/incursione.mjs --chi tegata …`): si veda la tabella in fondo a `incursioni.md`.
 
-**Provare**: pannello «Prova tutto» (G), capitolo «Il finale». Comandi: `/incursione tegata`, da dentro `/incursione fase 2…4`, `/incursione mossa impronte | fendente | falciata | timbri | piega | firme | suprema`, `/incursione domanda`; `/risposta no | si | annulla`;
+**Provare**: pannello «Prova tutto» (G), capitolo «Il finale». Comandi: `/incursione tegata`, da dentro `/incursione fase 2…4`, `/incursione mossa impronte | fendente | falciata | timbri | piega | firme | suprema`, `/incursione domanda`; `/risposta no | si | annulla [nome]` (col nome vale per un altro in linea: «chi tace acconsente» è per sempre, e a chi è rimasto zitto perché gli è squillato il telefono la risposta può ridarla solo chi tiene il server);
 `/campana` (suona subito quella del proprio villaggio), `/vicino campana`, `/vicino relitti`; `/missione n06…n11`. Prova automatica: `node tools/prove/finale.mjs`.
