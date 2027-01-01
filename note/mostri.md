@@ -445,10 +445,13 @@ ha il **bavaglio** di chi ha provato a zittirla; attorno la terra che ha spaccat
 - **L'undicesimo**: una formula che rende la distanza dalla superficie, la scatola in cui sta, e un dizionario con le `rotture` (dove si spacca, quando, dove cade), le `aggiunte` (il bavaglio), i
   cristalli del `cuore` e le `fonti` di luce; poi una riga in `obelischi.py` e una in `PELLI`. Da sapere: i mostri nascono girati a caso, perciò la pietra si deve riconoscere da almeno tre
   lati su quattro (si guarda col foglio dai quattro lati); una rottura che tocca una parte sola vuole `limita`; quello che sta per terra deve finire sotto i 70 cm prima del bordo della scatola.
-- Per guardarli: `tools/banco/scena.sh bestiario nome --lista=obelisco_minore,obelisco_canne --ferite=0,0.45,0.85 --canta=1`.
-- **A che punto sono** (31 dicembre): fini sei su dieci: il lupo, il flauto e, entrati il 31 dal lavoro del 25, lo schienale del trono, la guglia di specchio, l'ocarina di sabbia e la giada marcia (a questa resta una scheggia che galleggia nell'ultima rottura). Gli altri quattro (abisso, cenere, ninfee, miraggio) sono bozze a griglia larga, già tagliate e sotto i 24 mila triangoli. Visti nel gioco vero solo lupo e flauto;
-  degli altri il foglio e, di giorno e intatte, le versioni di prima. **Da rifare il fulmine di vetro**: gli scheggioni coi rami in coda sembrano pesci. Va fatto come una saetta sola, piatta (tratti
-  lunghi che pendono e scatti brevi di traverso), avvitata di un'ottantina di gradi mentre sale. Alla cenere restano orli aperti dove si staccano le tavole, al basalto un becco su una costola.
+- **Nello stile antico** (1 gennaio) la pietra la dipinge `antico_obelisco`, il prigioniero `antico_voce` (un coccio nero con vene sottili di brace che salgono: i cristalli accesi erano al neon), strisce e cenere `antico_carte`: prendono il posto
+  dei tre di sopra con gli stessi parametri (`Antico.RIFATTI`). Che pelle dipinta porta ogni pietra lo dice `trama` in `PELLI`. Le crepe seguono celle **storte** (diritte erano un circuito stampato), le vene restano sottili (larghe, metà e metà,
+  erano un leopardo), e i segni scritti respirano uno per volta.
+- Per guardarli: `tools/banco/scena.sh prova_mappa nome --mappa=regni --ore=13,22 --fov=28 --posto=-200:-168 "--rassegna=a:obelisco_minore*0.85+obelisco_abisso^"`: `*0.85` = ha perso l'85% della vita, `^` = chiama i suoi, `!` = muore quando tocca
+  al suo gruppo (il bestiario mostra solo lo stile di prima).
+- **A che punto sono** (1 gennaio): **fini tutti e dieci**, da 18 a 28 mila triangoli. Il Miraggio è diventato **un fulmine solo, piatto, spaccato in quattro** (`SCHEGGIONI` in `obelischi_distesa.py`): prima, da lontano, erano quattro sassi uno sull'altro.
+  Chi ha tante parti fuse insieme (le costole dell'abisso) si snellisce in più riprese (`spacca.py`). Alla giada marcia resta una scheggia che galleggia nell'ultima rottura
 
 ## Blocco 12 (fatto): un boss del mondo per ciascuna delle due zone nuove
 Stesso sistema degli altri tre (`BOSS_MONDO` e `mecc` in `shared/altolivello.js`: nessun codice nuovo nel server).

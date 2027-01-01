@@ -98,7 +98,7 @@ const CREATURE := {
 		"bordo": 0.35, "bordo_col": Color(0.6, 0.5, 0.9)}},
 	# Guardiano delle Porte: il golem in pietra nera, vene e gemma viola
 	"guardiano_porte": {"file": "creatura_golem", "alta": 3.9, "aspetto": {
-		"tinta": Color(0.5, 0.48, 0.56), "grigio": 0.9, "dipinto": 0.3,
+		"tinta": Color(0.54, 0.51, 0.47), "grigio": 0.9, "dipinto": 0.3,
 		"accesi_tono": Vector3(0.0, 0.8, 0.7), "accesi_soglia": 0.72, "accesi_sat": 0.16,
 		"accesi_col": Color(0.7, 0.4, 1.0), "accesi_giorno": 1.0, "accesi_notte": 3.4, "bordo": 0.16, "bordo_col": Color(0.6, 0.45, 1.0)}},
 	# golem di pietra e muschio: vene e gemma turchesi che fanno luce (di più di notte)
@@ -760,11 +760,11 @@ static func _accessorio(p: Personaggio, a: String, u: Dictionary, tinte: Diction
 		"stendardi":
 			# due stendardi sulla schiena, rossi con il disco d'oro
 			var ps := _osso(p, "chest")
-			var legno := Forme.opaco(Color(0.2, 0.12, 0.08), 0.6)
+			var legno := Forme.legno(Color(0.26, 0.16, 0.10))
 			for sx in [-1.0, 1.0]:
 				var base := Vector3(sx * 0.12, 0.05, -0.2)
 				Mostri._cil(0.014, 0.016, 1.5, base + Vector3(0, 0.75, 0), legno, ps, Vector3(0, 0, -sx * 0.08), 6)
-				Mostri._cil(0.0, 0.03, 0.09, base + Vector3(-sx * 0.12, 1.55, 0), Forme.acciaio(Color(0.85, 0.65, 0.3)), ps, Vector3(0, 0, -sx * 0.08), 6)
+				Mostri._cil(0.0, 0.03, 0.09, base + Vector3(-sx * 0.12, 1.55, 0), Forme.ferro(Color(0.62, 0.44, 0.19)), ps, Vector3(0, 0, -sx * 0.08), 6)
 				var f := MeshInstance3D.new()
 				f.mesh = _striscia(0.3, 0.75)
 				f.material_override = _nastro(u.get("stendardo", Color(0.62, 0.08, 0.06)), u.get("stendardo_oro", Color(0.85, 0.65, 0.3)), 0.08, 1.0, 0.0, 1.0)
@@ -781,9 +781,9 @@ static func _arma_speciale(p: Personaggio, arma: String, tinte: Dictionary) -> v
 		var n := a as Node3D
 		for c in n.get_children():
 			c.free()
-		var legno := Forme.opaco(Color(0.28, 0.17, 0.1), 0.6)
-		var ferro := Forme.acciaio(Color(0.62, 0.6, 0.58), 0.3)
-		var oro := Forme.acciaio(Color(0.85, 0.62, 0.28), 0.3)
+		var legno := Forme.legno(Color(0.34, 0.22, 0.14))
+		var ferro := Forme.ferro(Color(0.44, 0.43, 0.42))
+		var oro := Forme.ferro(Color(0.62, 0.43, 0.19))
 		match arma:
 			"lancia":
 				Mostri._cil(0.02, 0.022, 2.5, Vector3(0, 0.25, 0), legno, n, Vector3.ZERO, 8)
@@ -797,16 +797,16 @@ static func _arma_speciale(p: Personaggio, arma: String, tinte: Dictionary) -> v
 				n.add_child(nappa)
 			"falcione":
 				# lama larga e ricurva in cima a un'asta lunga, con il dorso uncinato
-				Mostri._cil(0.024, 0.026, 2.4, Vector3(0, 0.2, 0), Forme.opaco(Color(0.35, 0.08, 0.06), 0.5), n, Vector3.ZERO, 8)
+				Mostri._cil(0.024, 0.026, 2.4, Vector3(0, 0.2, 0), Forme.legno(Color(0.36, 0.09, 0.06)), n, Vector3.ZERO, 8)
 				var st := Forme.profilo(1.38, 0.62, 0.14, 0.09, 0.12, 0.02, 0.18)
-				var lama := Forme.lama(st, ferro, n)
+				var lama := Forme.lama(st, Forme.mat_arma("falce", 1, 1, Color(0.62, 0.62, 0.62), 0.3, Vector2(1.40, 1.90), 0.14), n)
 				lama.rotation.y = PI                       # il filo a +x, come i falcioni scolpiti: è da quella parte che i gesti tagliano
 				lama.set_meta(Forme.ACCENDI, true)
 				Mostri._cil(0.04, 0.034, 0.1, Vector3(0, 1.36, 0), oro, n, Vector3.ZERO, 8)
 				Mostri._cil(0.0, 0.04, 0.12, Vector3(0, -0.98, 0), oro, n, Vector3.ZERO, 6)
 			"martello":
 				# il maglio di Yan: asta di ferro, testa squadrata con la fascia rovente, punta dietro
-				var scuro := Forme.acciaio(Color(0.18, 0.17, 0.18), 0.5)
+				var scuro := Forme.ferro(Color(0.20, 0.19, 0.18))
 				Mostri._cil(0.028, 0.03, 2.1, Vector3(0, 0.25, 0), scuro, n, Vector3.ZERO, 8)
 				var testa := MeshInstance3D.new()
 				var bm := BoxMesh.new()
@@ -827,8 +827,8 @@ static func _arma_speciale(p: Personaggio, arma: String, tinte: Dictionary) -> v
 				Mostri._cil(0.05, 0.04, 0.1, Vector3(0, 1.02, 0), oro, n, Vector3.ZERO, 8)
 			"pastorale":
 				# il bastone di Shen: ferro nero, un uncino a voluta e la lanterna più grande della Cripta appesa in cima
-				var nero := Forme.acciaio(Color(0.15, 0.14, 0.18), 0.5)
-				var br := Forme.acciaio(Color(0.52, 0.42, 0.24), 0.38)
+				var nero := Forme.ferro(Color(0.17, 0.16, 0.16))
+				var br := Forme.ferro(Color(0.52, 0.38, 0.18))
 				Mostri._cil(0.022, 0.026, 2.75, Vector3(0, 0.39, 0), nero, n, Vector3.ZERO, 8)
 				var pt: Array = []
 				var ra: Array = []
@@ -902,7 +902,7 @@ static func _arma_speciale(p: Personaggio, arma: String, tinte: Dictionary) -> v
 					Mostri._cil(0.0, 0.02, 0.14, Vector3(sin(ang) * 0.23, 1.5 + cos(ang) * 0.23, 0), oro, n, Vector3(0, 0, -ang), 4)
 				Mostri._cil(0.19, 0.19, 0.02, Vector3(0, 1.5, 0), oro, n, Vector3(PI * 0.5, 0, 0), 14)
 			"cerbottana":
-				Mostri._cil(0.016, 0.018, 1.7, Vector3(0, 0.45, 0), Forme.opaco(Color(0.55, 0.5, 0.3), 0.6), n, Vector3.ZERO, 8)
+				Mostri._cil(0.016, 0.018, 1.7, Vector3(0, 0.45, 0), Forme.legno(Color(0.50, 0.44, 0.26)), n, Vector3.ZERO, 8)
 				for i in range(4):
 					Mostri._cil(0.021, 0.021, 0.02, Vector3(0, -0.2 + i * 0.4, 0), legno, n, Vector3.ZERO, 8)
 

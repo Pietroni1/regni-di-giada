@@ -252,7 +252,9 @@ const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader"
 	"pietra.gdshader": "antico_pietra", "legno.gdshader": "antico_legno", "nastro.gdshader": "antico_nastro", "drappo.gdshader": "antico_drappo", "fiore_notte.gdshader": "antico_fiore", "loto.gdshader": "antico_loto",
 	"arma.gdshader": "antico_arma", "osso.gdshader": "antico_osso", "fuoco.gdshader": "antico_fuoco", "fatuo.gdshader": "antico_fatuo", "alone_lume.gdshader": "antico_alone",
 	"borgo.gdshader": "antico_borgo", "fonte_luna.gdshader": "antico_luna", "fonte_filo.gdshader": "antico_filo",
-	"arena.gdshader": "antico_arena", "arena_pietra.gdshader": "antico_arena_pietra", "petalo.gdshader": "antico_petalone", "tamburo.gdshader": "antico_tamburo", "corvo.gdshader": "antico_corvo", "falena.gdshader": "antico_falena"}
+	"arena.gdshader": "antico_arena", "arena_pietra.gdshader": "antico_arena_pietra", "petalo.gdshader": "antico_petalone", "tamburo.gdshader": "antico_tamburo", "corvo.gdshader": "antico_corvo", "falena.gdshader": "antico_falena",
+	"obelisco_guscio.gdshader": "antico_obelisco", "obelisco_cuore.gdshader": "antico_voce", "obelisco_carte.gdshader": "antico_carte",
+	"luna_foro.gdshader": "antico_luna_foro", "capo_giurato_fiamma.gdshader": "antico_giurato_fiamma"}
 
 ## Quello che ad alcuni shader si cambia in più, alla fine del disegno (`a0_lu` è la luminosità): i ciliegi sono rosso sangue, i bambù spenti, i selciati chiari si scuriscono, ciò che
 ## di notte virava al blu resta di terra.
@@ -264,12 +266,28 @@ const RITOCCHI := {
 	"lume": "float a0_e = max(EMISSION.r, max(EMISSION.g, EMISSION.b)); EMISSION *= min(1.0, 1.15 / max(a0_e, 0.001)); EMISSION *= mix(vec3(1.0), vec3(1.0, 0.86, 0.66), smoothstep(0.6, 1.1, a0_e));",
 	# l'acqua che cade: nera fra un filo e l'altro, grigia, e chiara solo dove si rompe (era un lenzuolo celeste)
 	"cascata": "float a0_w = smoothstep(0.30, 0.74, fili + 0.12 * UV.y); ALBEDO = mix(vec3(0.050, 0.058, 0.054), mix(vec3(0.190, 0.205, 0.185), vec3(0.480, 0.480, 0.415), smoothstep(0.55, 1.0, a0_w)), smoothstep(0.0, 0.55, a0_w)) * mix(1.0, 0.46, notte); ALPHA = clamp(a * 1.05, 0.0, 0.96);",
+	# il viola dei giuramenti e del cielo che ha dentro, e la pietra lilla: chiarore di luna vecchia sopra pietra di terra
+	"capo_sedeva": "float a0_m = max(EMISSION.r, max(EMISSION.g, EMISSION.b)), a0_v = smoothstep(0.02, 0.22, (EMISSION.b - EMISSION.g) / max(a0_m, 0.001)); EMISSION = mix(EMISSION, min(a0_m * 0.40, 0.27) * vec3(0.70, 0.53, 0.29), a0_v); ALBEDO = mix(ALBEDO, a0_lu * vec3(1.08, 0.99, 0.84), smoothstep(-0.10, 0.10, (ALBEDO.b - ALBEDO.r) / max(a0_lu, 0.001)));",
+	# la lama e le crepe alla menta: il lume del legno marcio, che si ferma prima del bianco; l'ardesia azzurra è pietra di tempio
+	"capo_giurato": "float a0_m = max(EMISSION.r, max(EMISSION.g, EMISSION.b)), a0_v = smoothstep(0.05, 0.35, (max(EMISSION.g, EMISSION.b) - EMISSION.r) / max(a0_m, 0.001)); EMISSION = mix(EMISSION, min(a0_m, 0.80) * vec3(0.40, 0.45, 0.19), a0_v); ALBEDO = mix(ALBEDO, a0_lu * vec3(1.04, 1.0, 0.86), 0.80 * smoothstep(-0.05, 0.25, (max(ALBEDO.g, ALBEDO.b) - ALBEDO.r) / max(a0_lu, 0.001)));",
+	# il Colosso: un'argilla sola, bruna e affumicata, che si stacca dal nero delle pieghe; lo smalto è vetro di bottiglia scuro. Arancione e verde a chiazze era una tuta mimetica, e i soldati fusi dentro non si leggevano
+	"capo_colosso": "if (dentro < 0.5) { ALBEDO = o.mat == 5 ? a0_lu * vec3(1.02, 0.92, 0.58) * 0.92 + vec3(0.006, 0.005, 0.003) : mix(ALBEDO, a0_lu * vec3(1.34, 0.96, 0.66), 0.62); ALBEDO *= mix(0.30, 1.0, smoothstep(0.08, 0.75, pieghe)) * mix(0.70, 1.22, smoothstep(0.30, 0.85, spigolo)) * mix(0.72, 1.04, smoothstep(0.30, 0.62, grande)); }",
+	# la Madre: il vuoto fra le canne è buio, con in fondo il lume del legno marcio (era menta al neon); il bambù è paglia e verde di fosso
+	"capo_madre": "float a0_m = max(EMISSION.r, max(EMISSION.g, EMISSION.b)), a0_v = smoothstep(0.05, 0.40, (EMISSION.g - EMISSION.r) / max(a0_m, 0.001)); EMISSION = mix(EMISSION, min(a0_m * 0.62, 0.55) * vec3(0.62, 0.64, 0.16), a0_v); ALBEDO = mix(ALBEDO, a0_lu * vec3(1.10, 1.03, 0.56), 0.55 * smoothstep(0.0, 0.25, (ALBEDO.g - ALBEDO.r) / max(a0_lu, 0.001)));",
+	# le creature importate: via il filo di luce viola o menta sui profili, e le vene accese sono brace di legno marcio
+	"creatura": "EMISSION = max(EMISSION - bordo_col * taglio * bordo * n, vec3(0.0)); float a0_m = max(EMISSION.r, max(EMISSION.g, EMISSION.b)), a0_v = smoothstep(0.05, 0.35, (max(EMISSION.g, EMISSION.b) - min(EMISSION.r, EMISSION.g)) / max(a0_m, 0.001)); EMISSION = mix(EMISSION, min(a0_m * 0.5, 0.6) * mix(vec3(0.40, 0.45, 0.17), vec3(0.78, 0.24, 0.06), step(EMISSION.g, EMISSION.r)), a0_v);",
+	# il Dormiente: pietra di riva e panno di pietra, non turchese; il muschio è scuro e vecchio, l'acqua dentro gli occhi un cielo spento
+	"capo_dormiente": "{ float a0_f = smoothstep(0.02, 0.30, (max(ALBEDO.g, ALBEDO.b) - ALBEDO.r) / max(a0_lu, 0.001)); vec3 a0_t = mat == 1 || mat == 5 || mat == 6 ? vec3(0.90, 1.05, 0.52) * 0.74 : (mat == 11 ? vec3(0.86, 1.01, 0.88) * 0.74 : vec3(1.02, 1.0, 0.84) * 0.88); ALBEDO = mix(ALBEDO, a0_lu * a0_t, mat == 1 || mat == 5 || mat == 6 ? 0.72 : 0.35 + 0.55 * a0_f); ALBEDO *= mix(0.42, 1.0, smoothstep(0.05, 0.70, pieghe)) * mix(0.80, 1.16, smoothstep(0.30, 0.85, spigolo)); float a0_m = max(EMISSION.r, max(EMISSION.g, EMISSION.b)), a0_v = smoothstep(0.05, 0.35, (max(EMISSION.g, EMISSION.b) - EMISSION.r) / max(a0_m, 0.001)); EMISSION = mix(EMISSION, min(a0_m * 0.6, 0.7) * vec3(0.62, 0.66, 0.50), a0_v); }",
+	# l'acqua che gli cola dagli orli: fili grigi di grondaia, chiari solo dove prendono la luce
+	"acqua_dormiente": "ALBEDO = mix(vec3(0.085, 0.100, 0.092), vec3(0.460, 0.470, 0.415), clamp(a * 0.45 + vivo * 0.55, 0.0, 1.0)) * mix(1.0, 0.45, notte);",
 	# le stoffe che pendono (mantelli, vesti): poche pieghe larghe che nascono alla cucitura, il solco nero da una parte e la cresta consunta dall'altra, e in fondo il fango della strada. Chi gioca le ha davanti tutto il tempo
 	"stoffa": "if (usa_orlo && cuoio < 0.5 && a_COLOR.g > 0.01) { float a0_m = a_COLOR.g * 1.5, a0_c = smoothstep(0.03, 0.40, a0_m), a0_x = a_pl.x + a_pl.z * 0.55 * sign(a_pl.x); float a0_p = a0_x / (1.0 + 0.30 * a0_m) * 7.0 + (rum(vec2(a0_x * 4.0, a0_m * 1.6)) - 0.5) * 1.6 * a0_c + 20.0, a0_f = fract(a0_p); float a0_r = smoothstep(0.0, 0.40, a0_f) * (1.0 - 0.58 * smoothstep(0.40, 1.0, a0_f)); ALBEDO *= mix(1.0, mix(0.34, 1.45, a0_r), a0_c * (0.55 + 0.45 * h21(vec2(floor(a0_p), 3.0)))) * (1.0 + 0.28 * a0_c * a0_r * step(0.66, rum(vec2(a0_x * 24.0, a0_m * 4.0)))); float a0_s1 = smoothstep(0.30, 0.03, 1.0 - a_UV2.y + (rum(a_pl.xy * 9.0) - 0.5) * 0.24) * smoothstep(0.35, 0.90, a0_m); ALBEDO = mix(ALBEDO, a0_lu * vec3(0.44, 0.34, 0.25) + vec3(0.010, 0.008, 0.006), a0_s1 * 0.78); }",
 }
 ## Chi nelle UV tiene dei dati (la casella della parte, la curvatura) e non una venatura: lì i quadretti si posano sul corpo a riposo, dov'è scritto in questo dato del vertice.
 ## Con le UV, uguali su tutta la parte, ogni pixel ne pescava uno a caso: il pelo scuro era pieno di puntini.
 const SUL_CORPO := {"bestia": "pl", "destriero": "rp", "destriero_finimenti": "rp"}
+## Le figure alte cinque metri: a 32 quadretti per metro le chiazze di muschio e di smalto erano una tuta mimetica.
+const FITTI := {"capo_colosso": 2.5, "capo_dormiente": 2.5, "capo_madre": 2.0, "capo_sedeva": 2.0}
 ## La grana a pixel di ciò che era a tinta liscia (Edifici._materia_piana): una pietra grigia stesa sul mondo dai tre lati.
 static var _lisci: Array[StandardMaterial3D] = []
 static var _grana: ImageTexture
@@ -314,7 +332,7 @@ static func traduci_tutti(acceso: bool) -> void:
 		var s: Shader = load(via)
 		if s == null or (s.get_mode() != Shader.MODE_SPATIAL and not RIFATTI.has(f)):
 			continue
-		var nuovo := (load("res://shader/%s.gdshader" % RIFATTI[f]) as Shader).code if RIFATTI.has(f) else traduci(s.code, String(RITOCCHI.get(f.get_basename(), "")), String(SUL_CORPO.get(f.get_basename(), "")))
+		var nuovo := (load("res://shader/%s.gdshader" % RIFATTI[f]) as Shader).code if RIFATTI.has(f) else traduci(s.code, String(RITOCCHI.get(f.get_basename(), "")), String(SUL_CORPO.get(f.get_basename(), "")), float(FITTI.get(f.get_basename(), 1.0)))
 		if nuovo != "":
 			_prima[via] = s.code
 			_tenuti[via] = s
@@ -443,7 +461,7 @@ static func _misure(corpo: String, via: Array) -> String:
 	return corpo
 
 
-static func traduci(codice: String, ritocco := "", sul_corpo := "") -> String:
+static func traduci(codice: String, ritocco := "", sul_corpo := "", fitto := 1.0) -> String:
 	var c := _per_esteso(_senza_note(codice))
 	# la notte dei villaggi (`di_notte(colore)`) la fa la passata finale: qui torna il colore com'è. Il nome è riservato: una `di_notte` che riceve altro restituirebbe quello (nel Giardino era la normale: colonne iridate)
 	c = RegEx.create_from_string("(vec3\\s+di_notte\\s*\\(\\s*vec3\\s+(\\w+)\\s*\\)\\s*\\{)").sub(c, "$1 if (true) return $2; ", true)
@@ -471,7 +489,7 @@ static func traduci(codice: String, ritocco := "", sul_corpo := "") -> String:
 		prima += "\tvec3 a0_pw = " + (sul_corpo if sul_corpo != "" else "(INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz") + ", a0_nw = abs(cross(dFdx(a0_pw), dFdy(a0_pw)));\n"
 		prima += "\tvec2 a0_u = a0_nw.y > max(a0_nw.x, a0_nw.z) ? a0_pw.xz : (a0_nw.x > a0_nw.z ? a0_pw.zy : a0_pw.xy);\n"
 	prima += "\tvec2 a0_dx = dFdx(a0_u), a0_dy = dFdy(a0_u), a0_s = vec2(0.0), a0_gg = vec2(1.0);\n\tfloat a0_det = a0_dx.x * a0_dy.y - a0_dx.y * a0_dy.x;\n"
-	prima += "\tif (abs(a0_det) > 1e-12) {\n\t\ta0_grana = %s;\n" % ("exp2(clamp(floor(log2(a0_punto / sqrt(abs(a0_det)) * %.1f) + 0.5), 2.0, 11.0))" % PIXEL if con_uv else "%.1f" % PIXEL_MONDO)
+	prima += "\tif (abs(a0_det) > 1e-12) {\n\t\ta0_grana = %s;\n" % ("exp2(clamp(floor(log2(a0_punto / sqrt(abs(a0_det)) * %.1f) + 0.5), 2.0, 11.0))" % PIXEL if con_uv else "%.1f" % (PIXEL_MONDO * fitto))
 	if con_uv:
 		# dove la venatura è tirata molto più da una parte che dall'altra (anelli, strisce, corde) i quadretti si restringono da quella parte: sennò su un'onda d'urto erano mattoni di mezzo metro
 		prima += "\t\tvec3 a0_pu = (dFdx(VERTEX) * a0_dy.y - dFdy(VERTEX) * a0_dx.y) / a0_det, a0_pv = (dFdy(VERTEX) * a0_dx.x - dFdx(VERTEX) * a0_dy.x) / a0_det;\n"

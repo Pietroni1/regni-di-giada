@@ -955,7 +955,7 @@ static func trucca(p: Personaggio, classe: String, accento: Color) -> void:
 	var c: Vector3 = t[1]
 	var r: float = t[2]
 	var nodi: Array = [ba]
-	var nero := Forme.acciaio(Color(0.06, 0.065, 0.085), 0.42)
+	var nero := Forme.ferro(Color(0.15, 0.145, 0.14))
 	var panno := Mostri._stoffa(Color(0.05, 0.045, 0.06))
 	var lume := Forme.luce(accento, 3.0)
 	match classe:
@@ -980,7 +980,7 @@ static func trucca(p: Personaggio, classe: String, accento: Color) -> void:
 			nodi.append(_mantello(p, Color(0.05, 0.04, 0.06), Color(0.4, 0.04, 0.06), [0.42, 0.62, 0.5, 0.66, 0.44], 0.36, 0.26))
 			nodi.append(_mantello(p, Color(0.42, 0.04, 0.06), Color(0.2, 0.02, 0.03), [1.0, 0.82], 0.1, 0.34, 0.07))        # code della sciarpa
 		"mietitore":
-			var paglia := Forme.opaco(Color(0.11, 0.085, 0.06), 0.95)
+			var paglia := Forme.legno(Color(0.30, 0.235, 0.14))
 			# (niente velo sul cappello: visto dall'alto il contorno acceso lo prenderebbe tutto)
 			Mostri._cil(0.02, 0.36, 0.17, c + Vector3(0, r * 0.98, 0), paglia, ba, Vector3.ZERO, 14).set_meta("ten", true)
 			Mostri._cil(0.36, 0.37, 0.012, c + Vector3(0, r * 0.98 - 0.09, 0), paglia, ba, Vector3.ZERO, 14).set_meta("ten", true)

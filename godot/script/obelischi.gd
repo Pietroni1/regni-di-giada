@@ -12,24 +12,24 @@ const PEZZI := 24                             # come in obelisco_volo.gdshaderin
 ## acuto), e di che colore è la polvere.
 const PELLI := {
 	"obelisco_minore": {"suono": "pietra", "polvere": Color(0.46, 0.43, 0.38), "guscio": {"rotta": Color(0.43, 0.40, 0.355)}},
-	"obelisco_abisso": {"suono": "pietra", "polvere": Color(0.31, 0.28, 0.28), "cuore": {"battito": 0.16}, "guscio": {"pietra": Color(0.150, 0.150, 0.165), "rotta": Color(0.25, 0.24, 0.255), "rupe": Color(0.175, 0.145, 0.13),
+	"obelisco_abisso": {"suono": "pietra", "polvere": Color(0.31, 0.28, 0.28), "cuore": {"battito": 0.16}, "guscio": {"trama": 2, "pietra": Color(0.150, 0.150, 0.165), "rotta": Color(0.25, 0.24, 0.255), "rupe": Color(0.175, 0.145, 0.13),
 		"coccio": Color(0.44, 0.245, 0.155), "altro": Color(0.31, 0.28, 0.26), "altro_metallo": 0.7, "altro_ruvido": 0.5, "ruggine": 0.75, "fune": false, "muschio": 0.2, "licheni": 0.12}},
-	"obelisco_canne": {"suono": "pietra", "polvere": Color(0.42, 0.43, 0.34), "carte": {"carta": Color(0.36, 0.32, 0.22), "scritte": 0.0}, "guscio": {"pietra": Color(0.435, 0.440, 0.335), "rotta": Color(0.46, 0.43, 0.32),
+	"obelisco_canne": {"suono": "pietra", "polvere": Color(0.42, 0.43, 0.34), "carte": {"carta": Color(0.36, 0.32, 0.22), "scritte": 0.0}, "guscio": {"trama": 5, "pietra": Color(0.435, 0.440, 0.335), "rotta": Color(0.46, 0.43, 0.32),
 		"rupe": Color(0.25, 0.215, 0.16), "fibre": 1.0, "muschio": 1.25, "licheni": 0.6, "altro": Color(0.46, 0.41, 0.30)}},
-	"obelisco_giada_marcia": {"suono": "pietra", "tono": 1.12, "polvere": Color(0.30, 0.34, 0.26), "guscio": {"pietra": Color(0.10, 0.25, 0.16), "pietra2": Color(0.28, 0.38, 0.20), "venata": 1.0, "rotta": Color(0.30, 0.38, 0.24), "rupe": Color(0.22, 0.20, 0.14),
+	"obelisco_giada_marcia": {"suono": "pietra", "tono": 1.12, "polvere": Color(0.30, 0.34, 0.26), "guscio": {"trama": 1, "pietra": Color(0.10, 0.25, 0.16), "pietra2": Color(0.28, 0.38, 0.20), "venata": 1.0, "rotta": Color(0.30, 0.38, 0.24), "rupe": Color(0.22, 0.20, 0.14),
 		"lucida": 1.0, "traluce": 0.45, "coccio": Color(0.52, 0.43, 0.28), "altro": Color(0.80, 0.55, 0.18), "altro_metallo": 0.9, "altro_ruvido": 0.30, "fune": false, "muschio": 0.8, "licheni": 0.1, "forza_pelle": 0.16}},
 	"obelisco_sabbia": {"suono": "arenaria", "polvere": Color(0.66, 0.50, 0.32), "guscio": {"pietra": Color(0.58, 0.40, 0.25), "rotta": Color(0.66, 0.48, 0.31), "rupe": Color(0.60, 0.45, 0.285), "strati": 1.0, "muschio": 0.0,
 		"licheni": 0.15, "colature": 0.35, "altro": Color(0.42, 0.35, 0.24), "stoffa": Color(0.47, 0.38, 0.27), "stoffa2": Color(0.40, 0.15, 0.10), "righe": 4.0, "lucido": Color(0.66, 0.44, 0.19), "lucido_ruvido": 0.36}},
-	"obelisco_miraggio": {"suono": "coccio", "tono": 1.35, "polvere": Color(0.66, 0.54, 0.34), "guscio": {"pietra": Color(0.62, 0.34, 0.05), "vetro2": Color(0.05, 0.22, 0.11), "rotta": Color(0.70, 0.48, 0.15), "rupe": Color(0.60, 0.45, 0.285),
+	"obelisco_miraggio": {"suono": "coccio", "tono": 1.35, "polvere": Color(0.66, 0.54, 0.34), "guscio": {"trama": 1, "pietra": Color(0.62, 0.34, 0.05), "vetro2": Color(0.05, 0.22, 0.11), "rotta": Color(0.70, 0.48, 0.15), "rupe": Color(0.60, 0.45, 0.285),
 		"vetro": 1.0, "traluce": 0.5, "muschio": 0.0, "licheni": 0.0, "colature": 0.0, "forza_pelle": 0.12, "altro": Color(0.80, 0.55, 0.18), "altro_metallo": 0.9, "altro_ruvido": 0.30, "fune": false, "lucido_ruvido": 0.06}},
-	"obelisco_cenere": {"suono": "pietra", "polvere": Color(0.40, 0.39, 0.41), "carte": {"modo": 1}, "guscio": {"pietra": Color(0.375, 0.37, 0.385), "rotta": Color(0.48, 0.465, 0.465), "rupe": Color(0.225, 0.22, 0.235),
+	"obelisco_cenere": {"suono": "pietra", "polvere": Color(0.40, 0.39, 0.41), "carte": {"modo": 1}, "guscio": {"trama": 1, "pietra": Color(0.375, 0.37, 0.385), "rotta": Color(0.48, 0.465, 0.465), "rupe": Color(0.225, 0.22, 0.235),
 		"coccio": Color(0.030, 0.024, 0.030), "coccio_ruvido": 0.34, "altro": Color(0.27, 0.25, 0.24), "altro_metallo": 0.7, "altro_ruvido": 0.52, "ruggine": 0.45, "fune": false, "muschio": 0.0, "licheni": 0.25}},
 	"obelisco_trono": {"suono": "pietra", "polvere": Color(0.52, 0.50, 0.51), "guscio": {"pietra": Color(0.52, 0.49, 0.50), "rotta": Color(0.60, 0.57, 0.565), "rupe": Color(0.23, 0.21, 0.24), "muschio": 0.25, "licheni": 0.4,
 		"stoffa": Color(0.215, 0.040, 0.075), "stoffa2": Color(0.60, 0.40, 0.13), "righe": -1.0}},
-	"obelisco_ninfee": {"suono": "pietra", "tono": 1.25, "polvere": Color(0.42, 0.34, 0.33), "guscio": {"pietra": Color(0.46, 0.39, 0.35), "cima": Color(0.80, 0.24, 0.26, 5.6), "rotta": Color(0.48, 0.34, 0.31), "rupe": Color(0.20, 0.205, 0.215),
+	"obelisco_ninfee": {"suono": "pietra", "tono": 1.25, "polvere": Color(0.42, 0.34, 0.33), "guscio": {"trama": 2, "pietra": Color(0.46, 0.39, 0.35), "cima": Color(0.80, 0.24, 0.26, 5.6), "rotta": Color(0.48, 0.34, 0.31), "rupe": Color(0.20, 0.205, 0.215),
 		"petali": true, "traluce": 0.8, "lucida": 0.3, "bagnata": 1.0, "muschio": 0.7, "licheni": 0.0, "colature": 0.15, "forza_pelle": 0.15, "altro": Color(0.50, 0.095, 0.105), "altro_ruvido": 0.55, "lucido": Color(0.80, 0.55, 0.20),
 		"lucido_ruvido": 0.30}},
-	"obelisco_specchio": {"suono": "pietra", "tono": 1.2, "polvere": Color(0.25, 0.27, 0.30), "carte": {"modo": 2}, "guscio": {"pietra": Color(0.19, 0.21, 0.24), "rotta": Color(0.24, 0.28, 0.32), "rupe": Color(0.265, 0.265, 0.265),
+	"obelisco_specchio": {"suono": "pietra", "tono": 1.2, "polvere": Color(0.25, 0.27, 0.30), "carte": {"modo": 2}, "guscio": {"trama": 1, "pietra": Color(0.19, 0.21, 0.24), "rotta": Color(0.24, 0.28, 0.32), "rupe": Color(0.265, 0.265, 0.265),
 		"specchio": 1.0, "bagnata": 1.0, "muschio": 0.9, "licheni": 0.2, "colature": 0.0, "forza_pelle": 0.2, "altro": Color(0.58, 0.57, 0.56), "altro_metallo": 0.95, "altro_ruvido": 0.28, "scritte": 1.0, "fune": false}},
 }
 const CULLE := {"obelisco_specchio": Vector4(0.030, -0.014, 0.016, 0.55)}          # chi sta in bilico: quanto pende e quanto oscilla (obelisco_volo.gdshaderinc)
@@ -332,7 +332,7 @@ class Pietra extends Node3D:
 		_schegge = CPUParticles3D.new()
 		_schegge.mesh = f.scaglia
 		var m := StandardMaterial3D.new()
-		m.albedo_color = _pelle.guscio.get("rotta", Color(0.56, 0.54, 0.53))
+		m.albedo_color = Color(_pelle.guscio.get("rotta", Color(0.56, 0.54, 0.53))) * (0.45 if Antico.acceso() else 1.0)
 		m.roughness = 0.95
 		_schegge.material_override = m
 		_schegge.amount = 44

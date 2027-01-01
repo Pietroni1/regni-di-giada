@@ -106,6 +106,21 @@ static func tizzone(c: Color) -> ShaderMaterial:
 	return _mats[k]
 
 
+## Il ferro, il bronzo, il legno e la lacca di chi non gioca (lance, falcioni, puntali): lo stesso materiale delle armi vere, steso dai tre lati. Con una tinta unita erano di plastica.
+static func ferro(c: Color) -> ShaderMaterial:
+	var k := "g0%s" % c.to_html()
+	if not _mats.has(k):
+		_mats[k] = _mat_semplice(0, c)
+	return _mats[k]
+
+
+static func legno(c: Color) -> ShaderMaterial:
+	var k := "g6%s" % c.to_html()
+	if not _mats.has(k):
+		_mats[k] = _mat_semplice(6, c)
+	return _mats[k]
+
+
 static func _mat_semplice(parte: int, c: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shader/arma.gdshader")

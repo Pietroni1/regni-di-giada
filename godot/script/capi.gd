@@ -261,7 +261,7 @@ static func _madre(p: Personaggio) -> void:
 	p.add_child(canneto)
 	var luce := OmniLight3D.new()                              # davanti al nido: verde chiaro sul petto, sulle zampe e sull'erba
 	luce.position = q * Vector3(0, 0.66, 0.98)
-	luce.light_color = Color(0.44, 0.66, 0.43)
+	luce.light_color = Color(0.44, 0.66, 0.43) if not Antico.acceso() else Color(0.62, 0.62, 0.34)
 	luce.omni_range = 6.5
 	luce.omni_attenuation = 1.3
 	luce.shadow_enabled = false
@@ -384,7 +384,7 @@ static func _sedeva(p: Personaggio) -> void:
 	petto.add_child(luna)
 	var luce := OmniLight3D.new()
 	luce.position = qp * Vector3(0, 2.86, 0.16)
-	luce.light_color = Color(0.66, 0.61, 0.80)
+	luce.light_color = Color(0.66, 0.61, 0.80) if not Antico.acceso() else Color(0.80, 0.73, 0.60)          # (viola, tingeva tutto lo schienale)
 	luce.light_energy = 1.3
 	luce.omni_range = 7.0
 	luce.shadow_enabled = false

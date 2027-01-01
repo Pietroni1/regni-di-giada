@@ -18,6 +18,7 @@ extends Node3D
 ##         [--gente=tigre[:kin+vedova+bottone]]  la gente di quel villaggio dove la mette il server, e il mercato aperto coi forestieri che si dicono (con `villaggio.sh`: GENTE=1); `luoghi`: chi sta nei luoghi del mondo
 ##         [--bestie=madre_canne:0:30:180]   mostri e boss fermi (specie:x:z:gradi)      [--desta=0…1]     solo la Selva: quanto è vicina a destarsi la Madre (radura_canne.gd)
 ##         [--rassegna=lupi:lupo+lupo_alfa+orso_nero,re:re_miraggio]   figure in fila, un gruppo per foto (al posto delle viste), larghe quanto serve; [--posto=0:-137] dove, [--verso=25] girate di quanto
+##         (in una rassegna `obelisco_trono*0.85` ha perso l'85% della vita, `obelisco_trono^` chiama i suoi, `lupo!` muore quando tocca a lui: con --attesa=30 si vede com'è un secondo dopo)
 ##         (in una rassegna `eroe@classe@livello_del_destriero@f` è chi gioca, in sella se il livello non è 0)
 ##         [--posa=dorme|sveglio|attacco:0.3|lancio:1.2|morte:0.5]   e chi è mosso da codice (lanterne, serpi, funghi…) in quale momento
 ##         [--armi=lame:spada.4.12+spada.3.0,falci:falce.4.9]   armi in piedi, in fila, coi loro effetti (tipo.grado[.potenziamento[.rarità]]; tipi: spada, pugnale, arco, bastone, falce): una foto per gruppo e una da vicino
@@ -170,6 +171,8 @@ func _giro() -> void:
 			for g: String in _file:
 				for e: Node3D in _file[g]:
 					e.visible = g == String(v[0]).trim_suffix("_v")
+					if e.visible and e.has_meta("fa") and e.corpo != null and e.corpo.has_method(String(e.get_meta("fa"))):
+						e.corpo.call(String(e.get_meta("fa")))
 			var via: Array = []
 			for q in (String(v[0]).get_slice("@", 1).split("+", false) if String(v[0]).contains("@") else PackedStringArray()):
 				via.append_array(find_children(q + "*", "GeometryInstance3D", true, false))
@@ -304,7 +307,8 @@ func _rassegna(centro: Vector2, regni: bool) -> Array:
 		var fila: Array = []
 		var largo := 0.0
 		var alto := 0.0
-		for t in g.get_slice(":", 1).split("+", false):
+		for voce in g.get_slice(":", 1).split("+", false):
+			var t := voce.get_slice("*", 0).trim_suffix("^").trim_suffix("!")
 			var info := {"id": 900 + get_child_count(), "k": "m", "ty": t, "n": t, "x": 0.0, "z": 0.0, "r": 0.0, "hp": 100.0, "mhp": 100.0, "lvl": 1}
 			if t.begins_with("eroe@"):                    # chi gioca, a piedi o in sella
 				var s := t.split("@")
@@ -319,7 +323,7 @@ func _rassegna(centro: Vector2, regni: bool) -> Array:
 				if mi.mesh != null and mi.is_visible_in_tree():
 					scatola = scatola.merge(e.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb())
 			var misura := clampf(maxf(scatola.size.x, scatola.size.z * 0.7) * 0.8, 1.2, 9.0)
-			fila.append([e, misura])
+			fila.append([e, misura, voce])
 			largo += misura + 0.3
 			alto = maxf(alto, clampf(scatola.end.y, 1.0, 9.0))
 		var x := centro.x + posto[0] - largo * 0.5
@@ -335,6 +339,11 @@ func _rassegna(centro: Vector2, regni: bool) -> Array:
 			e.rotation.y = verso
 			x += (float(f[1]) + 0.3) * 0.5
 			_in_posa(e.corpo)
+			var voce: String = f[2]
+			if voce.contains("*") and e.corpo != null and e.corpo.has_method("stato"):
+				e.corpo.call("stato", 1.0 - float(voce.get_slice("*", 1).trim_suffix("^").trim_suffix("!")))
+			if voce.ends_with("^") or voce.ends_with("!"):
+				e.set_meta("fa", "ondata" if voce.ends_with("^") else "muori")
 			chi.append(e)
 		_file[nome] = chi
 		var stretto := tan(deg_to_rad(_finto.cam.fov) * 0.5)

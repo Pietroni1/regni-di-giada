@@ -136,14 +136,14 @@ def _u(g):
     g = np.radians(g); return V(np.sin(g), 0, np.cos(g))
 
 
-# Il fulmine: quattro scheggioni di vetro storti, uno sopra l'altro. Pendono tutti forte, e ognuno ricomincia una spanna di fianco a dove finisce quello di sotto: è lo scatto del lampo, col
-# gradino da una parte e lo spigolo che sporge dall'altra. Ognuno pende cinquanta gradi più in là, così lo scatto si vede da ogni parte. Quota di sotto e di sopra, da che parte pende, quanto sta
-# in fuori sotto e sopra, i due raggi. Ne manca uno: MANCA
-SCHEGGIONI = ((-0.80, 1.66, 20, -0.66, 0.40, 0.56, 0.43), (1.62, 2.92, 70, -0.40, 0.40, 0.41, 0.40), (4.10, 5.24, 170, -0.38, 0.38, 0.36, 0.33), (5.20, 6.90, 220, -0.36, 0.34, 0.31, 0.012))
-MANCA = (2.96, 4.10, 120, -0.38, 0.38, 0.39, 0.37)
-# i rami, dritti e sottili come quelli dei lampi: dove il fulmine ha scartato, un ramo ha tirato dritto. Da quale scheggione, a che punto della sua lunghezza, da che parte (rispetto a dove pende:
-# 180 è lo spigolo che sporge di sotto), quanto vanno in fuori, quanto lunghi, quanto grossi
-RAMI = ((1, 0.06, 180, 0.12, 1.20, 0.135), (2, 0.06, 180, 0.12, 1.30, 0.120), (3, 0.05, 180, 0.14, 1.25, 0.105), (0, 0.80, 100, 0.62, 0.95, 0.105), (1, 0.62, -80, 0.62, 1.00, 0.095), (2, 0.60, 85, 0.62, 1.05, 0.085), (3, 0.40, -60, 0.60, 0.85, 0.060))
+# Il fulmine: una saetta sola, piatta, spaccata in quattro. Ogni tratto è una lastra che pende forte, tagliata quasi in orizzontale; quello di sopra ricomincia dalla parte opposta, e lo scatto è il gradino fra i due.
+# Salendo la lastra si avvita di un'ottantina di gradi: da davanti si legge il basso, di fianco l'alto. Quota di sotto e di sopra, da che parte pende, quanto sta in fuori sotto e sopra, i due mezzi larghi.
+# Ne manca uno: MANCA
+SCHEGGIONI = ((-0.80, 1.72, 52, -0.95, 0.52, 0.60, 0.50), (1.66, 2.98, 72, -0.52, 0.56, 0.48, 0.43), (4.06, 5.28, 112, -0.48, 0.52, 0.38, 0.35), (5.22, 6.90, 132, -0.46, 0.66, 0.34, 0.012))
+MANCA = (3.00, 4.04, 92, -0.50, 0.50, 0.40, 0.38)
+# le punte: dove il fulmine ha scartato, lo spigolo di sotto ha tirato dritto ancora un poco (le prime tre), e qualche spina corta. Da quale tratto, a che punto della sua lunghezza, da che parte (rispetto a
+# dove pende: 180 è lo spigolo che sporge di sotto), quanto vanno in fuori, quanto lunghe, quanto grosse. Lunghe e biforcute in coda a uno scheggione tondo, com'erano, facevano un pesce
+RAMI = ((1, 0.10, 180, 0.10, 0.80, 0.190), (2, 0.10, 180, 0.10, 0.85, 0.170), (3, 0.09, 180, 0.12, 0.80, 0.150), (0, 0.86, 8, 0.75, 0.62, 0.110), (1, 0.80, 10, 0.75, 0.60, 0.100), (2, 0.82, 6, 0.80, 0.62, 0.090), (3, 0.42, 4, 0.70, 0.60, 0.070))
 
 
 def _capi(q):
@@ -151,10 +151,10 @@ def _capi(q):
 
 
 def _strada(ramo):
-    """La spezzata di un ramo (dritto, uno scatto breve, di nuovo dritto) e quella del rametto che gli nasce a mezza via."""
+    """La spezzata di una punta: dritto, uno scatto breve, di nuovo dritto."""
     k, t_, gira, fuori, l, r = ramo; A, B = _capi(SCHEGGIONI[k]); v = _verso(B - A); n = _u(SCHEGGIONI[k][2] + gira); n = _verso(n - v * (n @ v)); d = _verso(n * fuori - v * (1 - 0.4 * fuori)); s = _verso(np.cross(d, v) + 1e-3)
-    P = A + (B - A) * t_ + n * 0.72 * (SCHEGGIONI[k][5] * (1 - t_) + SCHEGGIONI[k][6] * t_); m = P + d * l * 0.46
-    return ((tuple(P - d * 0.14), r), (tuple(m), r * 0.64), (tuple(m + V(0, -0.09 * l, 0) + s * 0.09 * l), r * 0.54), (tuple(P + d * l + V(0, -0.08 * l, 0) + s * 0.05 * l), 0.004)), ((tuple(m - d * 0.06 * l), r * 0.50), (tuple(m + _verso(n * 0.9 - v * 0.55 - s * 0.35) * l * 0.44), 0.004))
+    P = A + (B - A) * t_ + n * (0.35 if gira == 180 else 0.95) * (SCHEGGIONI[k][5] * (1 - t_) + SCHEGGIONI[k][6] * t_); m = P + d * l * 0.46
+    return ((tuple(P - d * 0.14), r), (tuple(m), r * 0.64), (tuple(m + V(0, -0.07 * l, 0) + s * 0.07 * l), r * 0.54), (tuple(P + d * l + V(0, -0.05 * l, 0) + s * 0.04 * l), 0.004)),
 
 
 def _prismi(p, strada, lati=5, seme=0, magro=1.0):
@@ -170,14 +170,14 @@ def _prismi(p, strada, lati=5, seme=0, magro=1.0):
 
 def _scheggione(p, q, seme):
     """Uno scheggione: facce lunghe e piane, più largo dalla parte in cui pende, spezzato di sbieco sopra e sotto. È vuoto dentro, come i sassi che i fulmini lasciano nella sabbia, e aperto davanti."""
-    A, B = _capi(q); ra, rb = q[5:]; l = np.linalg.norm(B - A); v = (B - A) / l; lean = _u(q[2]); x_ = _verso(lean - v * (lean @ v)); z_ = np.cross(v, x_); o = p - A; e = o @ v; u, w = o @ x_ / 1.16, o @ z_ / 0.86; caso = np.random.default_rng(seme); g0 = caso.uniform(-0.2, 0.2)
+    A, B = _capi(q); ra, rb = q[5:]; l = np.linalg.norm(B - A); v = (B - A) / l; lean = _u(q[2]); x_ = _verso(lean - v * (lean @ v)); z_ = np.cross(v, x_); o = p - A; e = o @ v; u, w = o @ x_ / 1.30, o @ z_ / 0.64; caso = np.random.default_rng(seme); g0 = caso.uniform(-0.2, 0.2)
     r = ra + (rb - ra) * np.clip(e / l, -0.3, 1.3); d = np.full(len(p), -9.0); dentro = d.copy()
     for i in range(6):
         g = g0 + 2 * np.pi * (i + caso.uniform(-0.14, 0.14)) / 6; k = u * np.cos(g) + w * np.sin(g); c = caso.uniform(0.82, 1.0); d = np.maximum(d, k - r * c); dentro = np.maximum(dentro, k - 0.42 * r * c)
-    n = _verso(V(0, 1, 0) - 0.34 * lean); m = _verso(V(0, 1, 0) - 0.42 * lean + 0.10 * z_); d = np.maximum(d * 0.88, (p - B) @ n if rb > 0.05 else e - l)
+    n = _verso(V(0, 1, 0) + 0.16 * lean); m = _verso(V(0, 1, 0) + 0.22 * lean + 0.10 * z_); d = np.maximum(d * 0.72, (p - B) @ n if rb > 0.05 else e - l)
     if q[0] > 0:
         d = np.maximum(d, (A - p) @ m)
-    d = d + 0.024 * scheggiata(p, (0.42, 0.62, 0.42), 102, 0.35, 0.8) - 0.008
+    d = d + 0.050 * scheggiata(p, (0.36, 0.50, 0.36), 102, 0.35, 0.8) - 0.016
     if rb < 0.05:
         dentro = np.maximum(dentro, e - 0.45 * l)
     d = togli(d, dentro, 0.015); s = np.clip((p[:, 1] - max(q[0], -0.1)) / (q[1] - max(q[0], -0.1)), 0, 1); asse = A + (B - A) * ((p[:, 1] - q[0]) / (q[1] - q[0]))[:, None]; largo = 0.17 * r * liscio(1.05, 0.72 if rb > 0.05 else 0.5, s) + 0.045 * (rumore(p, 5.0, 105) - 0.5) - (0.05 * liscio(0.12, 0.0, s) if q[0] < 0 else 0)

@@ -2,7 +2,7 @@ shader_type spatial;
 // Le armi nello stile antico: prende il posto di arma.gdshader (Antico.RIFATTI) coi suoi stessi parametri. Ferro vecchio dipinto a tre millimetri il pixel: chi gioca ha l'arma davanti tutto il tempo, e a
 // tre centimetri era una scacchiera. Il piatto è nero di forgia, la tempra corre chiara lungo il filo con le sue onde, la mola ha lasciato i suoi colpi di traverso, nel taglio ci sono tacche vere (lì il ferro
 // non c'è), alla guardia la ruggine. I segni sono solchi larghi: di giorno scuri, di notte con la brace in fondo. Il potenziamento arde nelle crepe e sul filo, mai su tutto il ferro: quello resta nero.
-//   parte: 0 pezzi di metallo · 1 lama · 2 asta o flettente · 3 fasciatura a giri stretti · 4 elsa fasciata a rombi, con la pelle di razza sotto · 5 un tizzone (occhi, gemme)
+//   parte: 0 pezzi di metallo · 1 lama · 2 asta o flettente · 3 fasciatura a giri stretti · 4 elsa fasciata a rombi, con la pelle di razza sotto · 5 un tizzone (occhi, gemme) · 6 legno, paglia e lacca senza venatura propria
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/fx_pennello.gdshaderinc"
@@ -199,6 +199,13 @@ void fragment() {
 		arde = clamp(0.28 + 0.95 * smoothstep(0.25, 0.75, n) * (0.35 + 0.75 * fronte), 0.0, 1.0);
 		t = 0.10;
 		solco = 1.0;
+	} else if (parte == 6) {                                           // ------------------------- legno, paglia e lacca, stesi dai tre lati
+		vec3 a = abs(nor);
+		vec2 lu = a.y > max(a.x, a.z) ? m : vec2(atan(pos.x, pos.z) * 0.027, m.y);
+		vec4 k = pelle(LEGNO, lu + vec2(l * 5.0, 0.0), vec2(5.2, 2.6), gx, gy);
+		float macchie = pelle(MARMO, m + 0.21, vec2(5.0), gx, gy).a;
+		t = 0.40 + (k.r - 0.40) * 1.25 + 0.22 * (macchie - 0.5);
+		base = mix(base, base * vec3(0.52, 0.46, 0.42), 0.6 * smoothstep(0.50, 0.74, k.g * 0.5 + macchie * 0.5));
 	} else {                                                           // ------------------------- guardie, puntali, spunzoni
 		bool osso = l > 0.22 && caldo < 0.9;
 		vec4 k = pelle(osso ? OSSO : (caldo > 0.5 ? BRONZO : FERRO), m + vec2(l * 3.0, 0.0), vec2(3.8), gx, gy);

@@ -302,7 +302,10 @@ def spacca(f, scatola, passo, triangoli, rotture, tempi=(), fonti=(), maglia=0.0
     t1 = time.time(); chi = np.zeros(len(fac), np.int64)
     for k, (s, _) in enumerate(rotture, 1):
         sv = _a_fette(lambda q: (s(q), {}), P)[0]; sv = np.where(np.abs(sv) < 0.22 * passo, 0.0, sv); P, N, C, fac, chi, _ = dividi(P, N, C, fac, chi, chi == 0, s, sv, k); chi = _pulisci(fac, chi, k, len(P))
-    fitti = len(fac); tieni, fac, chi = snellisci(P, N, C, fac, triangoli, peso_colori, di_chi=chi, importa=None if importa is None else importa(P)); P, N, C = P[tieni], N[tieni], C[tieni]; N = raddrizza(P, N, fac); pelle = len(fac); t2 = time.time()
+    fitti = len(fac); prima = 10 ** 9
+    while len(fac) > triangoli * 1.1 and len(fac) < prima * 0.9:             # chi ha tante cose fuse insieme (le costole di basalto) si ferma a mezza strada: ripartendo da capo i divieti cadono e va avanti
+        prima = len(fac); tieni, fac, chi = snellisci(P, N, C, fac, triangoli, peso_colori, di_chi=chi, importa=None if importa is None else importa(P)); P, N, C = P[tieni], N[tieni], C[tieni]; print("  snellito: %d → %d" % (prima, len(fac)), flush=True)
+    N = raddrizza(P, N, fac); pelle = len(fac); t2 = time.time()
     lembo = np.zeros(len(fac), np.int64)                                       # 0 la pelle, j la faccia della rottura j dalla parte di chi resta, -j dalla parte del pezzo: tutto in una rete sola di punti
     resti = lambda q, fino: np.max(np.stack([f(q)[0]] + [r[0](q) for r in rotture[:fino]]), 0)
     for k, (s, v) in enumerate(rotture, 1):
