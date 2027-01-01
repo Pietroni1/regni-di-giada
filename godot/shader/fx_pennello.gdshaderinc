@@ -39,9 +39,15 @@ vec3 pn_brace(vec3 c, float t) {
 	float lu = dot(c, vec3(0.30, 0.59, 0.11));
 	vec3 s = max(mix(vec3(lu), c, 1.12), vec3(0.0));
 	s *= min(min(1.0, 0.27 / max(dot(s, vec3(0.30, 0.59, 0.11)), 0.001)), 0.62 / max(max(s.r, max(s.g, s.b)), 0.001));          // (a 0,36 il verde del Negromante era ancora al neon)
+	float sangue = smoothstep(0.30, 0.12, s.g / max(s.r, 0.001)) * smoothstep(0.05, 0.30, s.r - s.b);
+	s = mix(s, vec3(0.285, 0.018, 0.006), 0.90 * sangue);          // il rosso puro, di giorno, era plastica: è sangue di ieri
+	s = mix(s, vec3(0.165, 0.088, 0.225), 0.70 * smoothstep(0.05, 0.25, s.b - s.g) * smoothstep(-0.02, 0.10, s.r - s.g));          // e il viola è inchiostro di prugna, non un evidenziatore
+	float morto = smoothstep(0.03, 0.20, s.g - s.r) * smoothstep(0.05, 0.22, s.g - s.b);
+	s = mix(s, vec3(0.205, 0.232, 0.020), 0.85 * morto);          // il verde, quello delle ossa vecchie
 	t = floor(clamp(t, 0.0, 1.0) * 7.0 + 0.5) / 7.0;
 	vec3 nero = s * 0.05 + vec3(0.009, 0.007, 0.006), tizzone = s * 0.30, apice = mix(vec3(1.0, 0.89, 0.68), vec3(1.0, 0.62, 0.27), smoothstep(0.05, 0.30, s.r - s.b)), filo = mix(s * 1.6, apice, 0.62) * 1.40;
-	filo = mix(filo, vec3(0.95, 0.36, 0.07), smoothstep(0.30, 0.12, s.g / max(s.r, 0.001)) * smoothstep(0.05, 0.30, s.r - s.b));          // il sangue arroventa in arancio: più chiaro, a schermo era rosa
+	filo = mix(filo, vec3(0.90, 0.34, 0.075), sangue);          // il sangue arroventa in arancio: più chiaro, a schermo era rosa
+	filo = mix(filo, vec3(0.86, 0.84, 0.30), 0.8 * morto);
 	return t < 0.35 ? mix(nero, tizzone, t / 0.35) : t < 0.7 ? mix(tizzone, s, (t - 0.35) / 0.35) : mix(s, filo, (t - 0.7) / 0.3);
 }
 

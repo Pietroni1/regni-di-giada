@@ -171,6 +171,12 @@ Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`
   bordo. Quanto misura un punto dello schermo (`passo`) si calcola in `fragment()` e si passa alla funzione; il finto rilievo (`rilievo`) lì non serve.
 - **Gli effetti delle tecniche sono fuori dal traduttore** (1 gennaio: tutti gli `fx_`, `comete`, `alone_arma`). Sono già dipinti a pennellate (`fx_pennello`), e passandoci diventavano quadri di tre centimetri: archi spezzati, scintille come stecchini.
   Chi scrive un effetto nuovo lo chiama `fx_…` e lo dipinge con `pn_brace`, `pn_fiamma`, `pn_tratto` (`effetti.md`, «A pennello»).
+- **Le tinte delle tecniche, da vecchie** (1 gennaio): `pn_brace` riconosce tre famiglie e le invecchia da sé, qualunque colore riceva: il rosso puro diventa sangue di ieri (arroventa in arancio, mai in rosa), il viola inchiostro di prugna,
+  il verde assenzio (menta e neon no). Non si correggono i colori uno per uno nelle tecniche.
+- **Scie e archi** (`fx_fendente`): il raggio trema come a mano libera e la fascia non è mai più sottile di un quinto del raggio; più fine, da lontano, era un cerchio tirato col compasso. Quello che è grande ha **più** fili, non fili più
+  larghi (`sangue`, `fx_coda`): stirati sono fogli di plastica. Un piede o una testa tagliati dritti fanno una tenda: si strappano.
+- **Le cose evocate sono di materia** (`fx_spettro` con `ferro` 1): `strato`, `materia` e `sporco` dicono quale pelle dipinta (`scolpite`) e che tinta; le spade sono ferro, la falce di luna dell'arciere pietra coi licheni, e arde solo il filo.
+  L'eclissi dell'Ombra è un quadro solo rivolto alla visuale (`fx_eclissi`): orlo che arde da una parte, corona strappata, inchiostro che cola.
 - **Le cose che si tengono in mano** vogliono un pixel da tre millimetri (`antico_arma`, `antico_osso`), non da tre centimetri: chi gioca le ha davanti tutto il tempo.
 - **La luce sommata** (`blend_add`: aloni, raggi, polvere) tiene 48 toni, non 13: sul buio il primo gradino si vedeva già, e gli aloni erano cipolle, i raggi strisce. Quello che **copre** resta a 13.
 - **I corvi** (`antico_corvo`, al posto di `corvo` in `Antico.RIFATTI`): le penne sono dipinte una per una e quelli che combattono hanno la brace sull'orlo (`acceso`). Passando dal traduttore, da vicino erano sagome grigie.

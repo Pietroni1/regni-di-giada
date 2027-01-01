@@ -13,9 +13,15 @@ uniform float grana = 5.0;       // scala del rumore, in unità del modello
 uniform float entra = 0.1;
 uniform float esce = 0.62;
 uniform float ferro = 0.0;       // 1: è una lama (spade, pugnali, lance: Tecniche.scolpita): ferro vecchio e ruggine, la tinta solo dove scotta
+uniform float strato = 4.0;      // … o un'altra materia dipinta (pelli_antiche: 1 marmo, 2 osso, 5 legno): la falce di luna dell'arciere è pietra vecchia
+uniform vec3 materia = vec3(0.225, 0.196, 0.168);          // la sua tinta in luce
+uniform vec3 sporco = vec3(0.170, 0.062, 0.024);           // e quella dell'altra cosa (ruggine, licheni)
 uniform float scolpito = 0.0;    // 1: i colori dei vertici dicono pieghe (R), gemme (1 - G) e dove la forma si perde (A): tools/effetti/scolpisci.py
 global uniform float notte;
+global uniform sampler2DArray scolpite : filter_nearest_mipmap_anisotropic, repeat_enable;
 varying vec3 pm;
+varying vec3 nm;
+varying flat float misura;
 varying vec4 cv;
 
 float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -27,6 +33,8 @@ float rum(vec3 p) {
 
 void vertex() {
 	pm = VERTEX;
+	nm = NORMAL;
+	misura = length(MODEL_MATRIX[1].xyz);
 	cv = COLOR;
 }
 
@@ -54,8 +62,14 @@ void fragment() {
 	float caldo = clamp(0.06 + lume * 0.40 + spigolo * (0.26 + 0.18 * forza) + crepa * 0.50 + gemma * 0.80 + nata * 0.35, 0.0, 1.0);
 	vec3 c = pn_brace(colore.rgb, caldo);
 	c = mix(c, colore2.rgb * 1.15, smoothstep(0.86, 1.0, caldo) * 0.35);
-	vec3 ghisa = mix(vec3(0.012, 0.010, 0.010), vec3(0.215, 0.190, 0.165), lume * lume);
-	ghisa = mix(ghisa, vec3(0.230, 0.088, 0.034) * (0.25 + lume), smoothstep(0.50, 0.70, rum(pm * grana * 1.7 + 21.0)) * 0.60);      // la ruggine
+	vec4 k = vec4(0.4, 0.0, 0.5, 0.5);
+	if (ferro > 0.5) {          // la pelle del ferro (tools/antico/scolpite.py), in metri veri: a macchie di rumore la spada era un osso sfocato
+		vec3 q = pm * misura / 3.2, qx = dFdx(q), qy = dFdy(q), a = abs(nm);
+		k = a.x > a.y && a.x > a.z ? textureGrad(scolpite, vec3(q.zy, strato), qx.zy, qy.zy) : (a.y > a.z ? textureGrad(scolpite, vec3(q.xz, strato), qx.xz, qy.xz) : textureGrad(scolpite, vec3(q.xy, strato), qx.xy, qy.xy));
+	}
+	float batte = clamp(lume * (0.30 + 1.75 * k.r) * 0.95, 0.0, 1.0);
+	vec3 ghisa = mix(vec3(0.010, 0.008, 0.008), materia, batte * batte);
+	ghisa = mix(ghisa, sporco * (0.25 + batte), k.g * 0.70);      // la ruggine
 	ghisa = mix(ghisa, colore.rgb * dot(ghisa, vec3(0.30, 0.59, 0.11)) * 1.7, 0.20) * mix(1.0, 0.45, notte);
 	float scotta = clamp(spigolo * (0.34 + 0.16 * forza) + crepa * 0.60 + gemma * 0.80 + nata * 0.70, 0.0, 1.0);
 	c = mix(c, mix(ghisa, pn_brace(colore.rgb, 0.40 + 0.60 * scotta), smoothstep(0.12, 0.55, scotta)), ferro);

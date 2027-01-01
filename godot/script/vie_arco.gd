@@ -345,7 +345,10 @@ static func emblema_luna(chi: Node3D, durata: float) -> void:
 	chi.add_child(n)
 	var dietro := TecnicheMorte.DietroLaTesta.new()
 	n.add_child(dietro)
-	var m := Tecniche.mat(LUNA, Color(1.0, 0.98, 0.88), 0.85, 1.35, 1.6, 0.5)
+	var m := Tecniche.mat(LUNA, Color(1.0, 0.98, 0.88), 0.85, 0.7, 1.6, 0.5)
+	# pietra di luna vecchia, coi licheni, e solo il filo che scotta (di luce piena, di giorno, era plastica gialla)
+	for p: Array in [["ferro", 1.0], ["strato", 1.0], ["materia", Vector3(0.46, 0.38, 0.25)], ["sporco", Vector3(0.085, 0.068, 0.030)]]:
+		m.set_shader_parameter(p[0], p[1])
 	var st: Array = []
 	for i in range(33):                                    # una falce di luna: la pancia fuori, le punte che si cercano
 		var an := lerpf(-2.45, 2.45, i / 32.0)

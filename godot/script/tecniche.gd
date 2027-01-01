@@ -19,6 +19,7 @@ const SH_SPETTRO := preload("res://shader/fx_spettro.gdshader")
 const SH_SPETTRO_FONDO := preload("res://shader/fx_spettro_fondo.gdshader")
 const SH_CRISTALLO := preload("res://shader/fx_cristallo.gdshader")
 const SH_CODA := preload("res://shader/fx_coda.gdshader")
+const SH_ECLISSI := preload("res://shader/fx_eclissi.gdshader")
 const SH_FASCIO := preload("res://shader/fx_fascio.gdshader")
 const SH_ONDA := preload("res://shader/fx_onda.gdshader")
 const SU := Vector3.UP
@@ -1240,22 +1241,18 @@ static func emblema_risveglio(chi: Node3D, via: String, pr: Array, durata: float
 					s.position = Vector3(sin(ang), cos(ang), 0.0) * 0.55
 					lato.add_child(s)
 		"pugnali":
-			m = mat(pr[2], pr[0], 0.75, 1.5, 3.0)
+			m = ShaderMaterial.new()
+			m.shader = SH_ECLISSI
+			m.set_shader_parameter("colore", pr[2])
 			n.position = Vector3(0, SOPRA, 0)
 			var disco := VersoVisuale.new()
 			n.add_child(disco)
-			var nero := StandardMaterial3D.new()
-			nero.albedo_color = Color(0.02, 0.01, 0.03)
-			nero.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			Forme.sfera(0.32, Vector3.ZERO, nero, disco, Vector3(1.0, 1.0, 0.2), 20)
-			vesti(Forme.anello(0.37, 0.028, m, disco, Vector3.ZERO, Vector3(PI * 0.5, 0, 0), 36), m)
-			for i in range(12):
-				var ang := TAU * i / 12.0
-				var fuori := Vector3(cos(ang), sin(ang), 0)
-				var st := scheggia(m, 0.34 if i % 3 == 0 else 0.18)
-				st.basis = base(fuori, Vector3.BACK)
-				st.position = fuori * (0.52 if i % 3 == 0 else 0.46)
-				disco.add_child(st)
+			var q := QuadMesh.new()
+			q.size = Vector2(2.1, 2.1)
+			var sole := MeshInstance3D.new()
+			sole.mesh = q
+			disco.add_child(sole)
+			vesti(sole, m)
 		_:
 			n.free()
 			return
