@@ -450,7 +450,7 @@ const metodi = {
     };
     if (a) v.dove = this.doveMissione(p, def, a);
     const inc = def.ob.find((o) => o.tipo === 'incontro');
-    if (a && inc && this.datiIncontro(inc.chi).spostato) v.alt = 1;          // non è al solito posto (shared/incontri.js, `altrove`)
+    if (a && inc && this.datiIncontro(inc.chi, p).spostato) v.alt = 1;          // non è al solito posto (shared/incontri.js, `altrove`)
     if (v.ok && def.fine) v.f = fineDi(def, p.ch.mis);     // che cosa dice chi la riceve, mentre dà il premio
     return v;
   },
@@ -480,7 +480,7 @@ const metodi = {
       case 'esattore': return this.dovePng(p, ['guida']);
       case 'campana': { const c = campanaDi(p.kingdom); return { x: r1(c.x), z: r1(c.z), n: 'La campana del villaggio' }; }
       case 'incontro': {          // quello in corso dice dov'è adesso (il soldato che cammina, la prossima orma, l'albero)
-        const I = this.incontroDi(p, o.chi), D = this.datiIncontro(o.chi), q = I ? (D.fine && D.tipo === 'fiamma' ? postoIncontro(D, ...D.fine) : this.postoDi(I)) : this.doveComincia(p, o.chi);
+        const I = this.incontroDi(p, o.chi), D = this.datiIncontro(o.chi, p), q = I ? (D.fine && D.tipo === 'fiamma' ? postoIncontro(D, ...D.fine) : this.postoDi(I)) : this.doveComincia(p, o.chi);
         return { x: r1(q.x), z: r1(q.z), n: D.nome };
       }
       case 'arena': return MAPPE.arena ? { x: MAPPE.arena.cx, z: MAPPE.arena.cz, n: MAPPE.arena.nome } : null;

@@ -309,6 +309,36 @@ export function luogoLocale(l, x, z) {
   return { x: dx * c - dz * s, z: dx * s + dz * c };
 }
 
+// La terra smossa fuori dai luoghi, dove si giocano gli incontri all'aperto (shared/incontri.js prende da qui i suoi posti). `qui`: [x, z, verso]; `da`, `a`: gli angoli del rettangolo contando da lì, x di
+// lato e z in avanti lungo il verso. `giu`: quanto è scavata, con `scarpa` metri di pendio ai lati e `rampa` dalla parte da cui si arriva; `ciglio`: quanto è alta, sull'orlo, la terra buttata fuori.
+// `sgombro`: per quanti metri attorno non crescono piante. `terra`: quanta se ne vede, nuda.
+export const SMOSSA = {
+  fossa: { qui: [26, -12, 0.6], da: [-9.4, -5.6], a: [10.0, 9.8], giu: 1.7, scarpa: 2.9, rampa: 4.4, ciglio: 0.6, sgombro: 7, terra: 1 },
+  pianoro: { qui: [-24, -32, 0], da: [-17, -17], a: [17, 17], sgombro: 2, terra: 0.9 },
+  miglio_fenice: { qui: [-114.6, -147.5, 1.571], da: [-7.5, -2], a: [7.5, 50], sgombro: 3.5, terra: 0.8 },
+  miglio_tigre: { qui: [-99.3, 152, 2.618], da: [-7.5, -2], a: [7.5, 50], sgombro: 3.5, terra: 0.8 },
+  miglio_drago: { qui: [87, 132.8, 0], da: [-7.5, -2], a: [7.5, 50], sgombro: 3.5, terra: 0.8 },
+};
+// Quanto si è fuori dal rettangolo (negativo: dentro), e dove, contando dal suo punto.
+function dallOrlo(q, x, z) {
+  const s = Math.sin(q.qui[2]), c = Math.cos(q.qui[2]), dx = x - q.qui[0], dz = z - q.qui[1], px = dx * c - dz * s, pz = dx * s + dz * c, lx = Math.max(q.da[0] - px, px - q.a[0]), lz = Math.max(q.da[1] - pz, pz - q.a[1]);
+  return { px, pz, d: lx > 0 && lz > 0 ? Math.hypot(lx, lz) : Math.max(lx, lz) };
+}
+const VICINE = Object.values(SMOSSA).map((q) => ({ q, r2: (Math.max(...[[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => Math.hypot((i ? q.a : q.da)[0], (j ? q.a : q.da)[1]))) + 9) ** 2 }));
+const vicine = (x, z) => VICINE.filter(({ q, r2 }) => (x - q.qui[0]) ** 2 + (z - q.qui[1]) ** 2 < r2).map((v) => v.q);
+const dolce = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+export function quotaSmossa(x, z, h) {
+  for (const q of vicine(x, z)) {
+    if (!q.giu) continue;
+    const { px, pz, d } = dallOrlo(q, x, z);
+    if (d < 0) h -= q.giu * dolce(Math.min((px - q.da[0]) / q.scarpa, (q.a[0] - px) / q.scarpa, (q.a[1] - pz) / q.scarpa, (pz - q.da[1]) / q.rampa));
+    else if (d < 3.4) h += q.ciglio * Math.sin(Math.PI * d / 3.4) ** 2 * dolce((pz - q.da[1]) / 2.5);          // dalla parte della rampa non ce n'è: è da lì che l'hanno portata fuori
+  }
+  return h;
+}
+// `solo`: conta soltanto quelle che hanno quella voce (`giu`: la fossa)
+export function inSmossa(x, z, solo = '') { return vicine(x, z).some((q) => (!solo || q[solo]) && dallOrlo(q, x, z).d < q.sgombro); }
+
 // Quanta neve, quanto selciato e quanta terra battuta dipingere in un punto del mondo (0-1): li usa
 // l'esportazione del terreno.
 export function pitturaLuoghi(x, z, rumore = 0) {
@@ -335,6 +365,7 @@ export function pitturaLuoghi(x, z, rumore = 0) {
       terra = Math.max(terra, t * t * (3 - 2 * t));
     }
   }
+  for (const q of vicine(x, z)) terra = Math.max(terra, (q.terra || 0) * dolce((2.2 - dallOrlo(q, x, z).d - rumore * 3.4) / 2.8));
   return { neve, selciato, terra, arida };
 }
 

@@ -1,9 +1,32 @@
-// Gli incontri: undici missioni fra il 31 e il 61 in cui non si contano i mostri (note/incontri.md). Ognuno sta in un posto delle mappe lontane e lo vede solo chi ha la missione aperta, coi compagni che ha vicino.
+// Gli incontri: quattordici missioni fra il 12 e il 61 in cui non si contano i mostri (note/incontri.md). Ognuno sta in un posto suo e lo vede solo chi ha la missione aperta, coi compagni che ha vicino.
+// Dove: `mappa` e x, z dal centro di quella mappa; oppure, nel mondo aperto, `posto` [x, z, verso] o `posti` (uno per regno): x, z si contano da lì, con z che va verso `verso`. I dati di chi gioca li dà `datiDi(id, regno)`.
 // Le regole sono in server/incontri.js, le figure in godot/script/incontri.gd e incontri_selva.gd. Coordinate in metri dal centro della mappa.
 //   portata: da quanto lontano si tocca, se la cosa è grande · duri: [vita, attacco] dei suoi mostri rispetto a quelli della zona (tarati coi bot: tools/sim/incontri.mjs) · mis: la missione · nome: che cosa c'è scritto quando ci si arriva · tocca: che cosa si fa col tasto (se manca, parte da solo passandoci)
 import { MAPPE } from './mappe.js';
+import { SMOSSA } from './luoghi.js';
 
 export const INCONTRI = {
+  // ------------------------------------------------------------ prima del 30: tre nel mondo aperto
+  // Arcieri su un rialzo, in fondo a un campo. Tirano tutti insieme, sempre alla faccia più vicina; gli spaventapasseri ne hanno una anche loro, dipinta: girata verso gli arcieri, tirano a quella.
+  //   pali: dove sono gli spaventapasseri · fondo: a che punto stanno gli arcieri · sotto: da dove in poi posano gli archi · tende: quanto tengono la corda tirata · ogni: da un tiro all'altro · pct: quanta vita si porta via una raffica in faccia
+  facce: {
+    mis: 'i12', tipo: 'bersagli', x: 0, z: 0, nome: 'Il campo degli spaventapasseri', posti: { fenice: SMOSSA.miglio_fenice.qui, tigre: SMOSSA.miglio_tigre.qui, drago: SMOSSA.miglio_drago.qui },
+    pali: [[2.4, 9], [-3.0, 18], [3.2, 27], [-2.6, 36], [2.0, 44]], fondo: 54, sotto: 47.5, largo: 11, quanti: 5, chi: 'arciere_bandito', duri: [2.3, 1.1], gira: 3.4, primo: 1700, tende: 1350, ogni: 3000, vola: 420, pct: 20, lento: 1.6,
+    aPiedi: 'A cavallo saresti la faccia più alta del campo.',
+  },
+  // Dodici soldati d'argilla fermi, con un buco al posto della faccia. Il coccio che si ha in mano batte, sempre più in fretta quanto più si è vicini al suo. Rimesso a posto, quello si alza e combatte dalla parte di chi gioca.
+  volti: {
+    mis: 'i19', tipo: 'calore', x: 0, z: -7.5, nome: 'La fossa dei soldati', tocca: 'Raccogli il coccio', posto: SMOSSA.fossa.qui, file: [4, 3], passo: 3.6, quanti: 3, mette: 2.7, respiro: 1900, sveglia: 'soldato_senza_viso', duri: [1.3, 1.9],
+    chi: 'capofila', arriva: 3600, seguito: [['soldato_senza_viso', 4]], rinforzi: [['soldato_senza_viso', 3]], da: [13, 16], aiuto: 1700, mano: 0.11, finale: 6500,
+    dice: ['Mi chiamavo… No. Però la faccia è questa.', 'Ridevo, quando me l\'hanno presa. Si vede?', 'Grazie. Faceva freddo, lì davanti.'], ultima: 'Ah. Ecco com\'era, il cielo.', comincia: 'Chi vi ha detto di voltarvi?',
+  },
+  // La tigre che non lascia impronte: cammina in quelle di chi gioca. Il laccio si posa dove si è, e lei ci finisce dentro un attimo dopo; chi si ferma, o non se ne accorge, se la trova sulle spalle. Tre volte.
+  //   dietro: a quanti metri comincia, giro per giro · piu: di quanti metri al secondo è più svelta di chi segue, qualunque passo abbia (con gli stivali buoni, a velocità fissa, ci metteva ventitré secondi a raggiungerlo) · aspetta: quanto fra un giro e l'altro · presa: quanto resta ferma nel laccio · libera: quanto ci mette a strapparsi · resta: quanto combatte dopo un balzo riuscito
+  lacci: {
+    mis: 'i22', tipo: 'caccia', x: 0, z: 0, nome: 'I lacci delle guardie', tocca: 'Prendi i lacci', posto: SMOSSA.pianoro.qui, campo: 30, chi: 'tigre_cenere', duri: [1.6, 2.0], volte: 3, orma: 0.9, memoria: 70,
+    dietro: [13, 11.5, 10], piu: [1.8, 2.3, 2.9], aspetta: [2200, 3800], tregua: 2500, scatta: 0.7, prende: 1.5, presa: 4600, libera: 7000, piega: 45, pct: 22, resta: 3600, finale: 7000,
+    aPiedi: 'A cavallo non lasci le tue impronte: lasci le sue.',
+  },
   // ------------------------------------------------------------ la Selva (31-34): tre incontri fatti di voci
   // Gente che si è persa nella nebbia, e chi finge. Le scimmie ripetono quello che hanno sentito: chi chiama per nome, o dice una cosa già detta da un altro, non è una persona. Sotto il mantello sono in tre.
   // {io} è chi ascolta; {amico} uno del suo gruppo, o dei suoi amici, o qualcuno del villaggio. `finti`: che cosa dicono, giro per giro (`eco` e `grazie`: le parole di quello del giro prima).
@@ -108,8 +131,18 @@ export const INCONTRI = {
 export const INCONTRI_IDS = Object.keys(INCONTRI);
 export const diMissione = Object.fromEntries(Object.entries(INCONTRI).map(([id, D]) => [D.mis, id]));
 
-// Dov'è nel mondo un punto (in metri dal centro della sua mappa) di un incontro; senza punto, dove comincia.
-export function postoIncontro(D, x = D.x, z = D.z) { const m = MAPPE[D.mappa]; return { x: m.cx + x, z: m.cz + z }; }
+// I dati di un incontro per chi è di quel regno: nel mondo aperto aggiunge `qui`, il suo posto [x, z, verso].
+const fatti = {};
+export function datiDi(id, regno) { const D = INCONTRI[id]; return D.posti || D.posto ? (fatti[id + '|' + (D.posti ? regno : '')] ||= { ...D, qui: D.posto || D.posti[regno] || Object.values(D.posti)[0] }) : D; }
+// Dov'è nel mondo un punto di un incontro (in metri dal centro della sua mappa, o dal suo posto nel mondo aperto); senza punto, dove comincia.
+export function postoIncontro(D, x = D.x, z = D.z) {
+  if (D.qui) { const [cx, cz, v] = D.qui, s = Math.sin(v), c = Math.cos(v); return { x: cx + x * c + z * s, z: cz + z * c - x * s }; }
+  const m = MAPPE[D.mappa]; return { x: m.cx + x, z: m.cz + z };
+}
+// Il contrario: dov'è `p`, contando dal posto dell'incontro (z: quanto avanti, x: quanto di lato).
+export function contando(D, p) { const [cx, cz, v] = D.qui, s = Math.sin(v), c = Math.cos(v), dx = p.x - cx, dz = p.z - cz; return { x: dx * c - dz * s, z: dx * s + dz * c }; }
+// Il soldato `i` della fossa: tre righe da quattro, voltate verso chi arriva.
+export function postoSoldato(D, i) { const [per, righe] = D.file, r = Math.floor(i / per); return postoIncontro(D, ((i % per) - (per - 1) / 2) * D.passo + (r % 2 ? 0.9 : 0), (r - (righe - 1) / 2) * D.passo + 2); }
 // Dove si tocca per cominciare: accanto a chi aspetta (`dove`), se c'è qualcuno che aspetta.
 export const doveSiTocca = (D) => postoIncontro(D, ...(D.dove || [D.x, D.z]));
 // Le statue della fila: [x, z] nel mondo, da sinistra a destra guardandole in faccia.
@@ -135,6 +168,7 @@ export function puntoStrada(S, s) {
 
 export const BUFFS_INCONTRI = {
   onore_duello: { name: 'Onore', glyph: '礼', dur: 60, stats: { dmgPct: [12, 0] }, desc: 'Hai aspettato il suo inchino: fai il 12% di danni in più.' },
+  nel_laccio: { name: 'Nel Laccio', glyph: '鈴', dur: 5, debuff: true, vuln: [45, 0], desc: 'I campanelli la tengono: subisce il 45% di danni in più.' },
   scoperto: { name: 'Scoperto', glyph: '見', dur: 5, debuff: true, vuln: [45, 0], desc: 'Lo hai trovato prima che saltasse: subisce il 45% di danni in più.' },
   ginocchio: { name: 'In Ginocchio', glyph: '跪', dur: 8, debuff: true, vuln: [40, 0], desc: 'Aspetta che passi il re: subisce il 40% di danni in più.' },
 };
@@ -142,6 +176,18 @@ export const BUFFS_INCONTRI = {
 const elite = (n) => [['ginseng_g', 0.8, 2, 4], ['essenza_celeste', 0.35 * n], ['frammento_obelisco', 0.5 * n, 1, 2]];
 // Due che si incontrano solo qui. Le loro mosse sono quelle dei boss (server/altolivello.js: `mecc`), in piccolo.
 export const MOBS_INCONTRI = {
+  // i soldati della fossa: come gli altri d'argilla, ma dalla fronte al mento non c'è più niente
+  soldato_senza_viso: {
+    name: 'Soldato Senza Viso', lvl: 20, hp: 520, atk: 58, def: 22, exp: 175, speed: 4.2, aggro: 9, range: 2.5, aspd: 1700, model: 'terracotta', color: 0xb07a52, scale: 0.95, bott: 0.85, tael: [24, 48],
+    drops: [['coccio_terracotta', 0.25], ['ginseng_g', 0.02], ['minerale_ferro', 0.04]],
+  },
+  capofila: {
+    name: 'Il Capofila', lvl: 20, hp: 5200, atk: 82, def: 30, exp: 900, speed: 4.4, aggro: 0, range: 2.8, aspd: 1900, model: 'terracotta', color: 0x8a4a30, scale: 1.32, respawn: 0, tael: [200, 380],
+    cast: { name: 'In Riga!', ms: 2000, mult: 2.2, cd: 11000, raggio: 5 },
+    drops: [['ginseng_g', 0.6, 1, 2], ['coccio_terracotta', 1, 2, 4], ['minerale_ferro', 0.5], ['essenza_celeste', 0.08]] },
+  tigre_cenere: {
+    name: 'La Tigre Senza Impronte', lvl: 22, hp: 7200, atk: 96, def: 32, exp: 1300, speed: 6.8, aggro: 0, range: 2.7, aspd: 1450, model: 'tiger', color: 0xd4d6dc, scale: 1.3, respawn: 0, tael: [260, 460],
+    drops: [['ginseng_g', 0.7, 1, 3], ['minerale_ferro', 0.5], ['frammento_obelisco', 0.12], ['essenza_celeste', 0.1]] },
   il_quattro: {
     name: 'Il Quattro', lvl: 32, hp: 26000, atk: 235, def: 36, exp: 3200, speed: 6.4, aggro: 0, range: 2.3, aspd: 1250, model: 'bandit', color: 0x2f4a32, scale: 1.12, respawn: 0, tael: [500, 900],
     drops: [['ginseng_g', 0.8, 2, 3], ['frammento_obelisco', 0.4], ['essenza_celeste', 0.2], ['tomo_tecnica', 0.15]] },

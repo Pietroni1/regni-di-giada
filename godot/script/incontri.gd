@@ -8,6 +8,7 @@ extends Node3D
 const VISTA := 105.0
 const PORTATA := 4.2
 
+static var arrivati := {}            # prove: quanti messaggi di ogni tipo sono arrivati (voce `quando` del copione)
 static var traccia := false          # prove: --traccia=1 scrive nel registro ogni messaggio, ogni voce e ogni passo del copione, con l'ora
 var gioco
 var _aperti := {}            # id → quanto della missione è fatto
@@ -41,12 +42,16 @@ func _su_missioni(m: Dictionary) -> void:
 						_cose.erase(id)
 
 
+## I dati di un incontro per chi gioca qui. Nel mondo aperto (`posto`, o `posti` uno per regno) ci si aggiunge `qui`: [x, z, verso], da cui si contano gli altri punti (shared/incontri.js, `datiDi`).
 func _dati(id: String) -> Dictionary:
 	var D: Dictionary = dati()[id]
+	if D.has("posto") or D.has("posti"):
+		return D.merged({"qui": D.posto if D.has("posto") else (D.posti as Dictionary).get(gioco.regno, (D.posti as Dictionary).values()[0])})
 	return D.merged(D.altrove, true) if _altrove.has(id) else D
 
 
 func _su_incontro(m: Dictionary) -> void:
+	arrivati[String(m.k)] = int(arrivati.get(String(m.k), 0)) + 1
 	if traccia:
 		print("  %.1f  %s  io a (%.1f, %.1f)" % [Gesti.ora() / 1000.0, str(m).replace('"', '').left(170), gioco.me.x, gioco.me.z])
 	var c := _cosa(String(m.id), true)
@@ -71,7 +76,8 @@ func _cosa(id: String, subito := false) -> Cosa:
 	if not subito or gioco.me == null:
 		return null
 	var c: Cosa = {"veglia": Veglia, "fila": Fila, "cammino": Cammino, "corsa": Corsa, "orme": Orme, "duello": Duello, "fiamma": Fiamma, "fili": Fili,
-		"richiami": IncontriSelva.Richiami, "conta": IncontriSelva.Conta, "eco": IncontriSelva.Eco}[String(dati()[id].tipo)].new()
+		"richiami": IncontriSelva.Richiami, "conta": IncontriSelva.Conta, "eco": IncontriSelva.Eco,
+		"bersagli": IncontriConfine.Bersagli, "calore": IncontriConfine.Calore, "caccia": IncontriConfine.Caccia}[String(dati()[id].tipo)].new()
 	c.inc = self
 	c.gioco = gioco
 	c.id = id
@@ -93,6 +99,8 @@ static func _chi_viene(d: Dictionary) -> Array:
 			chi.append(String(d[k]))
 	if d.has("guardie"):
 		chi.append(String(d.guardie[0]))
+	for q: Array in d.get("seguito", []):
+		chi.append(String(q[0]))
 	for o: Array in d.get("ondate", []):
 		for q: Array in o:
 			chi.append(String(q[0]))
@@ -161,6 +169,10 @@ class Cosa:
 	var _giu := {}               # chi è già in ginocchio
 
 	static func posto(d: Dictionary, q: Array) -> Vector3:
+		if d.has("qui"):          # nel mondo aperto: x di lato, z in avanti, lungo il verso del posto
+			var s := sin(float(d.qui[2]))
+			var c := cos(float(d.qui[2]))
+			return Dati.suolo(float(d.qui[0]) + float(q[0]) * c + float(q[1]) * s, float(d.qui[1]) + float(q[1]) * c - float(q[0]) * s)
 		var m: Dictionary = Dati.gioco.MAPPE[d.mappa]
 		return Dati.suolo(float(m.cx) + float(q[0]), float(m.cz) + float(q[1]))
 
@@ -176,6 +188,10 @@ class Cosa:
 	func dove_si_tocca() -> Vector3:
 		return qui() if not vivo else Vector3.INF
 
+	## Che cosa si fa qui col tasto ("" = niente), e che cosa c'è scritto da più lontano.
+	func invito() -> String: return String(D.get("tocca", ""))
+	func cartello() -> String: return String(D.nome)
+
 	func manda(che: Dictionary) -> void:
 		Rete.manda({"t": "incontro", "id": id}.merged(che))
 
@@ -184,7 +200,7 @@ class Cosa:
 		return p != Vector3.INF and Vector2(p.x - gioco.me.x, p.z - gioco.me.z).length() < float(D.get("portata", Incontri.PORTATA)) - (0.4 if D.has("portata") else 0.0)
 
 	func tocca() -> bool:
-		if not D.has("tocca") or not a_portata():
+		if invito() == "" or not a_portata():
 			return false
 		manda({"a": "tocca"})
 		return true
@@ -289,7 +305,7 @@ class Cosa:
 						Pezzi.scrivi(t, p - Vector2(0, 6), righe[i], 34, c, 0, Stile.titoli())
 					else:
 						Pezzi.scrivi(t, p + Vector2(0, -22.0 * (righe.size() - 1 - i)), righe[i], 19, c, 0)
-		if not D.has("tocca") or not inc._aperti.has(id):
+		if invito() == "" or not inc._aperti.has(id):
 			return
 		var q := dove_si_tocca()
 		if q == Vector3.INF or Vector2(q.x - gioco.me.x, q.z - gioco.me.z).length() > 16.0:
@@ -299,7 +315,9 @@ class Cosa:
 			return
 		var v := cam.unproject_position(q)
 		var vicino := a_portata()
-		var cosa := String(D.tocca if vicino else D.nome)
+		var cosa := invito() if vicino else cartello()
+		if cosa == "":
+			return
 		Pezzi.scrivi(t, v, cosa, 18, Color(Raccolta.COLORE if vicino else Color(0.72, 0.70, 0.66), 1.0 if vicino else 0.7), 0, Stile.titoli())
 		if vicino:
 			Pezzi.targa_tasto(t, v + Vector2(Pezzi.larga(cosa, 18, Stile.titoli()) * 0.5 + 9.0, -17.0), Tasti.nome("interagisci"), 14, true)

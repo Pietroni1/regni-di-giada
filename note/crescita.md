@@ -136,7 +136,8 @@ L'autore: «fermiamoci al 65, facciamo un altro livello, il leveling com'è, bel
 |---|---|---|---|---|---|---|---|---|
 | prima | 1,5 h | 3,1 | 5,8 | 9,0 | 13,2 | 14,8 | 21-24 | dal 46 al 54, tre ore |
 | con gli otto incontri dal 43 in su | 1,5 h | 3,1 | 5,8 | 8,1 | 10,8 | 12,0 | 12-19 | dal 30 al 35, un'ora e mezza |
-| **adesso**, coi tre della Selva | 1,5 h | 3,1 | 5,1 | 7,4 | 10,1 | 11,4 | 12-19 | dal 46 al 50, un'ora |
+| coi tre della Selva | 1,5 h | 3,1 | 5,1 | 7,4 | 10,1 | 11,4 | 12-19 | dal 46 al 50, un'ora |
+| **adesso**, coi tre prima del 30 | 1,4 h | 2,9 | 5,0 | 7,2 | 9,9 | 11,2 | 12-19 | dal 46 al 50, un'ora |
 
 Fino al 20 un livello dura da tre a sei minuti, fino al 40 da nove a diciotto. Dal 31 al 35 erano diciotto, con tre missioni tutte di mostri da contare: coi tre incontri della Selva undici.
 Il conto delle novità (`--riga`: tecniche, scelte, pezzi, zone, missioni) diceva la cosa vera: **fino al 40 è bello, dopo no**. L'ultima tecnica al 15, l'ultima scelta al 40, dal 46 al 54 tre ore senza niente di nuovo, e quasi solo

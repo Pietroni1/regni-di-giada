@@ -12,7 +12,7 @@ const prendi = (f) => import(pathToFileURL(path.resolve(RADICE, f)).href);
 const { DB } = await prendi('server/db.js');
 const { World, newCharacter } = await prendi('server/world.js');
 const D = await prendi('shared/data.js');
-const { INCONTRI, postoIncontro, doveSiTocca, postoCespo, postoCanna } = await prendi('shared/incontri.js');
+const { datiDi, contando, postoIncontro, doveSiTocca, postoSoldato, postoCespo, postoCanna } = await prendi('shared/incontri.js');
 const { MAPPE } = await prendi('shared/mappe.js');
 const { ROTAZIONI, conMano } = await import(pathToFileURL(path.join(QUI, 'rotazioni.mjs')).href);
 const { occhiDi, BERSAGLIATE } = await import(pathToFileURL(path.join(QUI, 'occhi.mjs')).href);
@@ -55,14 +55,14 @@ function agisce(p, primo, R) {
   for (const [id, cond] of Object.entries({ ...R.fuori, ...(S.risv ? { [S.risv]: () => true } : {}) })) if (S.ok(id) && cond(S) && !p.casting && !SKILLS[id].aura) usa(id);
   if (primo.hp > 0 && !p.casting && adesso >= p.gcdUntil) { const id = R.gcd(vede(p, primo, adesso)); if (id && S.ok(id)) usa(id); }
 }
-const verso = (p, q, fin = 0) => { const d = dist(p, q), s = Math.min(CORRE * 0.05, Math.max(0, d - fin)); if (d > 1e-6) { p.r = Math.atan2(q.x - p.x, q.z - p.z); p.x += (q.x - p.x) / d * s; p.z += (q.z - p.z) / d * s; } };
+const verso = (p, q, fin = 0, corre = CORRE) => { const d = dist(p, q), s = Math.min(corre * (p.slowUntil > adesso ? 0.5 : 1) * 0.05, Math.max(0, d - fin)); if (d > 1e-6) { p.r = Math.atan2(q.x - p.x, q.z - p.z); p.x += (q.x - p.x) / d * s; p.z += (q.z - p.z) / d * s; } };
 
 function gioca(via, id) {
   for (const e of [...mondo.ents.values()]) if (e.kind === 'mob') mondo.remove(e);
-  const I0 = INCONTRI[id], L = CATENA.find((m) => m.id === I0.mis).liv - INDIETRO, p = nasce(via, L), R = { ...ROTAZIONI[via], gcd: conMano ? conMano(via, MANO) : ROTAZIONI[via].gcd };
+  const I0 = datiDi(id, 'fenice'), L = CATENA.find((m) => m.id === I0.mis).liv - INDIETRO, p = nasce(via, L), R = { ...ROTAZIONI[via], gcd: conMano ? conMano(via, MANO) : ROTAZIONI[via].gcd };
   mondo.command(p, `/missione ${I0.mis}`);
   const c = doveSiTocca(I0), t0 = adesso, m = { t: 0, prove: 0, min: 1, giu: 0, preso: 0 };
-  Object.assign(p, id === 'bracieri' ? postoIncontro(I0, 0, -108) : id === 'voce' ? { x: c.x + 24, z: c.z } : c);
+  Object.assign(p, id === 'bracieri' ? postoIncontro(I0, 0, -108) : id === 'voce' ? { x: c.x + 24, z: c.z } : id === 'facce' ? postoIncontro(I0, 0, -6) : c);
   let prima = p.hp;
   while (adesso - t0 < 300000 && mondo.incontroAperto(p, id)) {
     adesso += 50;
@@ -91,6 +91,27 @@ function gioca(via, id) {
         if (I && I.parlato && adesso > m.da && dist(p, centro) < 12) verso(p, postoCanna(I0, k, m.scelto)); else if (dist(p, centro) > 3) verso(p, centro);
       }
     }
+    // --- prima del 30, di corsa (otto metri al secondo, il passo vero)
+    if (id === 'facce' && !(I && I.mischia)) {          // uno spaventapasseri alla volta: ci si va, lo si gira, si aspetta la raffica. Chi non ha capito non aspetta
+      primo = null;
+      const k = I ? I.pali.findIndex((q, i) => q !== 2 && i >= (m.k || 0)) : 0;
+      if (!I || k < 0) verso(p, postoIncontro(I0, 0, I ? I0.sotto + 2 : 2), 0, 8);
+      else {
+        const q = postoIncontro(I0, I0.pali[k][0], I0.pali[k][1] - 1.2);
+        if (I.pali[k] === 0) { if (dist(p, q) > 0.4) { verso(p, q, 0, 8); m.da = adesso + RIFLESSI * 0.5; } else if (adesso > m.da) { mondo.handle(p, { t: 'incontro', id, a: 'tocca', i: k }); m.sbaglia = Math.random() > CAPISCE; } }
+        else if (m.sbaglia) { m.k = k + 1; m.sbaglia = false; }
+      }
+    }
+    if (id === 'volti' && I && I.vero >= 0 && !primo) {          // si gira fra i soldati finché il coccio non batte forte, e ogni tanto si sbaglia di uno
+      if (m.giro !== I.vero * 100 + I.fuori.size) { m.giro = I.vero * 100 + I.fuori.size; m.da = adesso + RIFLESSI * 5 + Math.random() * 5000; const l = [...Array(12).keys()].filter((i) => i !== I.vero && !I.fuori.has(i) && !I.messi.includes(i)).sort((a, b) => dist(postoSoldato(I0, a), postoSoldato(I0, I.vero)) - dist(postoSoldato(I0, b), postoSoldato(I0, I.vero))); m.scelto = Math.random() < CAPISCE ? I.vero : l[0]; }
+      const q = postoSoldato(I0, m.scelto); verso(p, adesso < m.da ? postoSoldato(I0, Math.floor(adesso / 900) % 12) : q, 1.4, 8);
+      if (adesso > m.da && dist(p, q) < 2.5) mondo.handle(p, { t: 'incontro', id, a: 'tocca', i: m.scelto });
+    }
+    if (id === 'lacci' && I && !I.m) {          // si cammina in tondo; quando le orme si muovono, il laccio, e non ci si ferma
+      primo = null; m.a = (m.a ?? 0) + 8 * 0.05 / 13; const q = postoIncontro(I0, Math.sin(m.a) * 13, Math.cos(m.a) * 13);
+      if (dist(p, q) > 1.5) { verso(p, q, 0, 8); m.a -= 8 * 0.05 / 13; } else Object.assign(p, q);
+      if (I.stato !== 'segue') m.da = 0; else if (!m.da) m.da = adesso + RIFLESSI + 400 + (Math.random() < CAPISCE ? 0 : 3500); else if (adesso > m.da && !I.laccio) mondo.handle(p, { t: 'incontro', id, a: 'tocca' });
+    }
     mondo.tick(0.05, adesso);
     if (Math.floor(adesso / 50) % 20 === 0) for (const e of [...mondo.ents.values()]) if (e.kind === 'mob' && e.d.mondo) mondo.remove(e);          // i boss del mondo qui non c'entrano
     if (primo && primo.hp > 0 && mondo.ents.has(primo.id)) {
@@ -104,7 +125,7 @@ function gioca(via, id) {
   mondo.incontriEsce(p); mondo.removePlayer(p);
   return m;
 }
-const quali = arg('quali', 'richiami,quattro,voce,fuoco,ritardatario,bracieri,orme,secondo,fiamma,fili').split(','), vie = arg('vie', Object.keys(D.VIE).join(',')).split(',');
+const quali = arg('quali', 'facce,volti,lacci,richiami,quattro,voce,fuoco,ritardatario,bracieri,orme,secondo,fiamma,fili').split(','), vie = arg('vie', Object.keys(D.VIE).join(',')).split(',');
 console.log(`Mano ${MANO}, ${N} volte a testa${INDIETRO ? `, ${INDIETRO} livelli sotto` : ''}: secondi · tentativi · quante volte la propria vita si perde in tutto (†: quante volte si cade)\n${''.padEnd(13)}${vie.map((v) => v.padEnd(19)).join('')}`);
 for (const id of quali) {
   const righe = vie.map((via) => { const l = Array.from({ length: N }, () => gioca(via, id)), md = (f) => l.reduce((a, q) => a + f(q), 0) / N; return `${md((q) => q.t).toFixed(0)}s ${md((q) => q.prove).toFixed(1)}× ${md((q) => q.vite).toFixed(1)}${md((q) => q.giu) ? ` †${md((q) => q.giu).toFixed(1)}` : ''}${l.every((q) => q.ok) ? '' : ' NO'}`.padEnd(19); });

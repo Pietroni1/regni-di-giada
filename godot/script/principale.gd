@@ -1010,6 +1010,14 @@ func _conta_pipeline(nome: String) -> void:
 
 
 const ANCHE_FUORI := ["attendi", "reale", "stat", "foto", "ripresa", "premi", "mouse"]      # voci che valgono anche senza un mondo
+var _ronda: Array = []          # [centro, raggio]: si sta camminando in tondo (voce `ronda`)
+func _in_tondo() -> void:
+	while not _ronda.is_empty() and gioco != null and gioco.me != null:
+		var v: Vector2 = Vector2(gioco.me.x, gioco.me.z) - _ronda[0]
+		var a := atan2(v.x, v.y) + 0.5
+		gioco.intento = {"tipo": "muovi", "x": _ronda[0].x + sin(a) * float(_ronda[1]), "z": _ronda[0].y + cos(a) * float(_ronda[1])}
+		await get_tree().process_frame
+
 ## Fermare il giro del disegno non basta: da Godot 4.4 un fotogramma con qualcosa da liberare si disegna lo stesso, e col mondo intero dentro (un secondo e mezzo senza scheda video). Quindi si spegne anche il mondo.
 func _buio(si: bool) -> void:
 	RenderingServer.render_loop_enabled = not si
@@ -1361,19 +1369,32 @@ func _voce_del_copione(v: String) -> void:
 			while gioco.cripta == null and Time.get_ticks_msec() < fino_p:
 				await get_tree().process_frame
 		"impara": Rete.manda({"t": "skup", "s": p[1]})
-		"cammina": gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
+		"cammina":
+			_ronda = []
+			gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
+		"ronda":        # ronda x z raggio: cammina in tondo attorno a quel punto senza fermarsi, finché non arriva un altro `cammina`
+			_ronda = [Vector2(float(p[1]), float(p[2])), float(p[3])]
+			_in_tondo()
+		"quando":       # quando segue [secondi]: aspetta che un incontro mandi quel messaggio (al massimo tanti secondi): quello che dipende dal caso non si riprende a tempo
+			var gia := int(Incontri.arrivati.get(p[1], 0))
+			var entro := Gesti.ora() + int(float(p[2]) * 1000.0 if p.size() > 2 else 15000.0)
+			while int(Incontri.arrivati.get(p[1], 0)) == gia and Gesti.ora() < entro:
+				await get_tree().process_frame
 		"metti":        # metti Nodo proprietà valore (metti Sole shadow_enabled false): per provare al volo quanto pesa una cosa
 			for n in get_tree().root.find_children(p[1], "", true, false):
 				n.set_indexed(p[2], str_to_var(p[3]))
 				print("  messo: ", n.get_path(), " ", p[2], " ", n.get_indexed(p[2]))
+		"nitido": get_viewport().scaling_3d_scale = float(p[1])          # nitido 0.75: il mondo disegnato più piccolo e ingrandito, l'interfaccia no. Senza scheda video un filmato all'aperto costa quasi la metà
 		"piante":       # piante 90: quel che sta più lontano di così non si disegna. Per filmare in fretta senza scheda video, dove la foschia lo nasconde comunque
 			for n: GeometryInstance3D in gioco.find_children("*", "GeometryInstance3D", true, false):
 				if n.visibility_range_end > float(p[1]):
 					n.visibility_range_end = float(p[1])
-		"verso":        # verso giusto | sbagliato: cammina da quello che in un incontro si dovrebbe scegliere, o da un altro (incontri.gd, `mira`)
+		"verso":        # verso giusto | sbagliato [metri]: cammina da quello che in un incontro si dovrebbe scegliere, o da un altro (incontri.gd, `mira`)
 			var q: Vector3 = gioco.incontri.mira(p[1] == "giusto")
 			if q != Vector3.INF:
-				gioco.intento = {"tipo": "muovi", "x": q.x, "z": q.z}
+				var fin := (q - Vector3(gioco.me.x, q.y, gioco.me.z)).limit_length(maxf(0.0, Vector2(q.x - gioco.me.x, q.z - gioco.me.z).length() - (float(p[2]) if p.size() > 2 else 0.0)))          # coi metri ci si ferma prima: per fotografarlo bisogna non starci sopra
+				_ronda = []
+				gioco.intento = {"tipo": "muovi", "x": gioco.me.x + fin.x, "z": gioco.me.z + fin.z}
 		"sta":          # sta x z: come `cammina`, ma contando dal centro della sala di un'incursione
 			if gioco.incursione != null:
 				gioco.intento = {"tipo": "muovi", "x": gioco.incursione.position.x + float(p[1]), "z": gioco.incursione.position.z + float(p[2])}
@@ -1428,6 +1449,10 @@ func _voce_del_copione(v: String) -> void:
 			var q: Vector3 = gioco.incontri.mira(p[1] == "giusto")
 			if q != Vector3.INF:
 				_gira(gioco.yaw + wrapf(atan2(gioco.me.x - q.x, gioco.me.z - q.z) + (float(p[5]) if p.size() > 5 else 0.3) - gioco.yaw, -PI, PI), float(p[2]), float(p[3]), float(p[4]))
+		"primopiano":    # primopiano yaw distanza altezza mira: la visuale libera davanti a quello che in un incontro si dovrebbe scegliere, dovunque sia capitato (`occhio` senza numeri la toglie)
+			var q: Vector3 = gioco.incontri.mira(true)
+			if q != Vector3.INF:
+				gioco.occhio_libero = [q + Vector3(sin(float(p[1])) * float(p[2]), float(p[3]), cos(float(p[1])) * float(p[2])), q + Vector3(0, float(p[4]), 0)]
 		"appare":        # appare omote|nanashi|kotoba|tutti [battuta]: la scena, senza passare dal server
 			gioco.apparizioni._su_appare({"chi": p[1], "b": [[" ".join(p.slice(2)), 5.0, "kotoba" if p[1] == "tutti" else p[1]]] if p.size() > 2 else []})
 		"interfaccia":   # interfaccia 0 | 1: la nasconde, per le foto del solo mondo (la passata finale sta sotto lo zero e resta)

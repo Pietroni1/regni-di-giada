@@ -2,7 +2,7 @@
 // l'indice nell'elenco è il nome del nodo (sta nei salvataggi, per nove minuti). Le aggiunte vanno in coda.
 import { heightAt, mulberry32, buildColliders, resolveCollisions, roadDistance, KINGDOMS, KINGDOM_IDS, CENTER, LAME, noise2 } from './world.js';
 import { MAPPE, zonaSicuraMappa, occupatoMappa } from './mappe.js';
-import { inLuogo } from './luoghi.js';
+import { inLuogo, inSmossa } from './luoghi.js';
 import { NODI_TIPI, MESTIERE } from './mestieri.js';
 
 const pendenza = (x, z) => Math.hypot(heightAt(x + 1.5, z) - heightAt(x - 1.5, z), heightAt(x, z + 1.5) - heightAt(x, z - 1.5)) / 3;
@@ -31,7 +31,7 @@ export function nodi() {
     }
   };
   const anello = (cx, cz, r0, r1) => () => { const a = rng() * Math.PI * 2, r = Math.sqrt(r0 * r0 + rng() * (r1 * r1 - r0 * r0)); return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; };
-  const terra = (x, z) => Math.abs(x) < 236 && Math.abs(z) < 236 && heightAt(x, z) > 0.75 && !inLuogo(x, z, 'libero') && Math.hypot(x + 228, z + 228) > 50 && roadDistance(x, z) > 4.5
+  const terra = (x, z) => Math.abs(x) < 236 && Math.abs(z) < 236 && heightAt(x, z) > 0.75 && !inSmossa(x, z, 'giu') && !inLuogo(x, z, 'libero') && Math.hypot(x + 228, z + 228) > 50 && roadDistance(x, z) > 4.5
     && KINGDOM_IDS.every((k) => Math.hypot(x - KINGDOMS[k].village.x, z - KINGDOMS[k].village.z) > 50) && LAME.every((l) => Math.hypot(x - (l.x ?? l[0]), z - (l.z ?? l[1])) > 6);
   // il mondo aperto: la prima fascia attorno ai tre villaggi, la seconda sull'altopiano e nelle terre di confine
   for (const kid of KINGDOM_IDS) {

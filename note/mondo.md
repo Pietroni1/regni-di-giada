@@ -165,6 +165,9 @@ buio), cose che si muovono (corvi, pipistrelli, falene), suono.
   selciato del terreno), `png` (li fa nascere `initNpcs`), più i dati che il client legge per costruire (`case`, `pini`,
   `lampioni`, `torre`, `cancello`, `banco`). `gioco.nome_zona()` conosce i luoghi. **Com'è fatto adesso**: «Il Borgo dell'Aurora a mattoni», più sotto.
 
+**Terra smossa fuori dai luoghi** (1 gennaio, `SMOSSA` in `shared/luoghi.js`): rettangoli girati, non cerchi. I tre campi di miglio degli arcieri (terra arata, niente alberi), il pianoro della tigre, e la **fossa dei soldati**, scavata davvero nel terreno: un metro e settanta, due metri e mezzo di scarpa, una rampa da dove si arriva e la terra
+buttata sull'orlo. La griglia del terreno ha un punto ogni due metri, e una buca di venti regge bene; più piccola di otto no. Le piante tolte sono dieci e nessun'altra si è spostata: la sorte si consuma lo stesso (`vegetazione` in `tools/godot/esporta.mjs`).
+
 ## Blocco 5 (fatto): luoghi con qualcosa da fare — tempio caduto, santuario, bivacco, fuochi
 Cinque luoghi nuovi in `shared/luoghi.js` (campi nuovi: `punti`, `rito`, `offerta`, `branchi`, `terra`, `arida`),
 costruiti da `godot/script/luoghi.gd`; le cose da fare stanno in `server/luoghi.js` (installato su World).

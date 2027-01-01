@@ -241,6 +241,10 @@ I nove mostri «di terracotta» e i tre élite delle Prove non sono più il corp
   la prima volta: `Cocci.prepara`); ogni coccio cade con un peso e un rimbalzo, via da dove è arrivato il colpo (`colpito_da`), l'arma cade con loro, la polvere
   esce tutta insieme e la brace si spegne, anche nell'arma. Al posto del grido, il vaso che si rompe (`coccio_rompe`, `bronzo_rompe`, `arenaria_rompe`, e `_cade` quando toccano terra).
 
+**I soldati della fossa e il Capofila** (1 gennaio, `capo_fossa.py` → `capo_fossa.glb`, 2 MB; `note/incontri.md`). Sono questi, con un'altra testa: `testa_vuota` toglie un ovale netto dalla fronte al mento (baffi, pizzo e punte delle sopracciglia compresi: restavano a mezz'aria) e dentro si vede la brace;
+`testa_stampo` ci lega davanti un mattone d'argilla con l'impronta di un viso al rovescio, la faccia «sonno» del Generale. È concava, e sembra che segua chi la guarda. Stanno in un file loro come i capi, con la loro spada e il loro falcione: il gioco li carica solo per chi ha quella missione.
+**La Tigre Senza Impronte** è la tigre di sempre con una ricetta nuova (`BESTIE.tigre_cenere`): pelo di cenere, e fra le strisce la brace, come le zampate che lascia. Bianca e nera era soltanto una tigre bianca.
+
 ## I capi scolpiti (Blocco 33)
 Accanto ai guerrieri vuoti i boss sembravano più poveri delle loro guardie: si rifanno con la stessa tecnica, uno alla volta.
 - **Un capo = un modulo, un file, uno shader suoi**: `tools/effetti/capo_NOME.py` (dà `FIGURE`, `PARTI`, `ARMI`, `TINTE`: `terrecotte.py` li raccoglie da sé), `python3

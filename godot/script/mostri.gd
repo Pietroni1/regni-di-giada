@@ -40,6 +40,8 @@ const BESTIE := {
 	"orso_ventre_giada": {"specie": "orso", "colore": Color(0.095, 0.105, 0.09), "ventre": Color(0.10, 0.20, 0.145), "ventre_luce": 1.1, "filtra": 1.0, "luna": 0.6, "criniera": Color(0.05, 0.06, 0.055), "punte": Color(0.17, 0.20, 0.155), "faccia": Color(0.20, 0.195, 0.165),
 			"scuro": Color(0.1, 0.12, 0.115), "zanne": Color(0.8, 0.74, 0.56), "artigli": Color(0.22, 0.25, 0.20), "occhi": Color(0.4, 1.0, 0.6), "occhi_luce": 3.0},
 	"tigre_spettrale": {"specie": "tigre", "spettro": Color(0.55, 0.8, 1.0), "raso": 1.0, "tigrato": 1.0, "segni_pieni": 1.0, "segni": Color(0.7, 0.9, 1.0), "segni_luce": 1.6, "occhi": Color(0.6, 0.9, 1.0), "occhi_luce": 4.0},
+	"tigre_cenere": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.34, 0.315, 0.30), "ventre": Color(0.50, 0.46, 0.42), "criniera": Color(0.085, 0.070, 0.075), "segni": Color(1.0, 0.27, 0.045), "segni_luce": 1.5,
+			"faccia": Color(0.28, 0.22, 0.22), "interno": Color(0.40, 0.09, 0.06), "zanne": Color(0.80, 0.73, 0.58), "artigli": Color(0.95, 0.30, 0.06), "occhi": Color(1.0, 0.55, 0.12), "occhi_luce": 3.0},
 	"tigre_smeraldo": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.115, 0.185, 0.135), "ventre": Color(0.38, 0.38, 0.28), "criniera": Color(0.04, 0.075, 0.06), "segni": Color(0.16, 0.62, 0.34), "segni_luce": 1.3,
 			"faccia": Color(0.28, 0.22, 0.22), "artigli": Color(0.1, 0.13, 0.12), "occhi": Color(0.3, 1.0, 0.5), "occhi_luce": 2.4},
 	"tigre_sole_rovente": {"specie": "tigre", "raso": 1.0, "tigrato": 1.0, "colore": Color(0.50, 0.215, 0.075), "ventre": Color(0.56, 0.43, 0.29), "criniera": Color(0.26, 0.09, 0.035), "segni": Color(1.0, 0.27, 0.05), "segni_luce": 2.0,
@@ -145,6 +147,11 @@ const CAVI := {
 		"mat": {"nudo": Color(0.52, 0.37, 0.235), "polvere": Color(0.80, 0.65, 0.45), "brace": Color(1.0, 0.76, 0.36), "cuoio": Color(0.36, 0.25, 0.18), "piastre": Color(0.46, 0.33, 0.22)}},
 	"campione_arenaria": {"figure": ["arenaria_2"], "arma": "falcione", "lama": "arma_falcione", "materia": 2, "vesti": [Color(0.07, 0.19, 0.21)],
 		"mat": {"nudo": Color(0.50, 0.34, 0.205), "polvere": Color(0.80, 0.63, 0.42), "brace": Color(1.0, 0.74, 0.32), "accese": 0.75, "crepe": 0.95, "forza": 1.3, "cuoio": Color(0.32, 0.21, 0.15), "piastre": Color(0.40, 0.26, 0.17)}},
+	# i soldati della fossa, a cui hanno portato via la faccia, e chi li mette in fila (note/incontri.md; tools/effetti/capo_fossa.py)
+	"soldato_senza_viso": {"file": "capo_fossa", "figure": ["vuoto_1"], "arma": "sword", "lama": "arma_fossa", "materia": 0, "rompe": "coccio",
+		"vesti": [Color(0.46, 0.11, 0.08), Color(0.13, 0.27, 0.24), Color(0.44, 0.28, 0.09), Color(0.14, 0.17, 0.28)], "mat": {"nudo": Color(0.50, 0.34, 0.26)}},
+	"capofila": {"file": "capo_fossa", "figure": ["capofila_1"], "arma": "falcione", "lama": "arma_capofila", "materia": 0, "rompe": "coccio", "vesti": [Color(0.32, 0.06, 0.055)],
+		"mat": {"nudo": Color(0.44, 0.275, 0.205), "accese": 0.75, "crepe": 0.85, "forza": 1.35, "piastre": Color(0.22, 0.18, 0.19)}},
 	# gli élite delle Prove, uno solo ciascuno (tools/effetti/cavi_prove.py). `ferro`: ritocchi al materiale dell'arma; `monete`: quante ne saltano fuori
 	"guardiano_cripta": {"figure": ["sigilli_1"], "arma": "martello", "lama": "arma_timbro", "materia": 1,
 		"mat": {"nudo": Color(0.55, 0.46, 0.38), "patina": 0.6, "crepe": 0.35, "brace": Color(0.68, 0.46, 1.0), "forza": 1.35}},

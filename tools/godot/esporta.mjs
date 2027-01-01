@@ -52,6 +52,7 @@ function vegetazione() {
     const s = 0.8 + rnd() * 0.5, rot = rnd() * Math.PI * 2;
     const el = [r2(px), r2(h - 0.2), r2(pz), r2(s), r2(rot)];
     if (W.LUOGHI.some((l) => (l.sgombro || []).some(([sx, sz, sr]) => { const m = W.luogoMondo(l, sx, sz); return Math.hypot(px - m.x, pz - m.z) < sr; }))) { if (r >= 0.04 && r < 0.047 && h < 14) rnd(); continue; }   // davanti alle cose da vedere
+    if (W.inSmossa(px, pz)) { if (!(dens > 0.53 && r < (dens - 0.5) * 2.6) && r >= 0.04 && r < 0.047 && h < 14) rnd(); continue; }          // i campi e la fossa degli incontri (la sorte si consuma lo stesso: gli altri alberi non si spostano)
     const viva = (lista) => { if (morta > 0.35 && sorte < (lista === liste.pino ? 0.7 : 0.94) * morta) return; lista.push(el); };
     if (dens > 0.53 && r < (dens - 0.5) * 2.6) {
       const ovest = px < -60 && pz > -60, sud = pz < -90, est = px > 60 && pz > -60;

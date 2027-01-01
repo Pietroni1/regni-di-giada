@@ -1146,7 +1146,7 @@ export class World {
       }
       if (!best && d.aggro > 0 && !(m.spawner && m.spawner.quieto)) {
         for (const p of this.players) {
-          if (!this.validMobTarget(p)) continue;
+          if (!this.validMobTarget(p) || (p.quietoFino > t && !m.inc)) continue;          // chi sta giocando un incontro non lo disturba chi non c'entra (server/incontri.js)
           const dd = dist(p, m);
           if (dd < d.aggro && (!best || dd < dist(best, m)) && (!m.inst || this.vedeProva(m, p))) best = p;
         }
@@ -1550,6 +1550,7 @@ export class World {
     if (p.dead) return;
     if (p.mounted) { p.mounted = false; this.recalc(p); p.vis++; this.touch(p); return; }
     if (p.fiamma) return this.err(p, 'La fiamma si porta a piedi');
+    if (p.aPiedi && p.aPiedi.fino > NOW()) return this.err(p, p.aPiedi.perche);
     if (!p.ch.horse) return this.err(p, `Non hai un destriero: parla con lo Stalliere del villaggio (dal livello ${HORSE.minLevel})`);
     if (p.casting) this.cancelCast(p);
     p.mountUntil = NOW() + HORSE.mountMs;
@@ -1828,9 +1829,13 @@ export class World {
     return (fx * dx + fz * dz) / l < -0.25;
   }
 
+  // Chi sta giocando un incontro nel mondo aperto (server/incontri.js): i branchi della zona non lo vedono (`quietoFino`), e i suoi colpi che si allargano o rimbalzano non vanno a svegliarli. Chi lo sta già combattendo sì.
+  // Vale solo a incontro cominciato: chi è ancora lì attorno a cacciare deve colpire tutti come sempre.
+  nonCEntra(p, e) { return p.inIncontroFino > NOW() && e.kind === 'mob' && !e.inc && !e.d.boss && e.target !== p.id && !e.aggro.has(p.id); }
   hostilesAround(p, cx, cz, rad) {
     const out = [];
     for (const e of this.ents.values()) {
+      if (this.nonCEntra(p, e)) continue;
       if ((e.kind === 'mob' || e.kind === 'player') && this.canAttack(p, e) && Math.hypot(e.x - cx, e.z - cz) <= rad + this.radiusOf(e)) out.push(e);
     }
     return out;
@@ -1840,7 +1845,7 @@ export class World {
   hostilesLinea(p, x1, z1, x2, z2, larg) {
     const out = [], dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz || 1e-6;
     for (const e of this.ents.values()) {
-      if ((e.kind !== 'mob' && e.kind !== 'player') || !this.canAttack(p, e)) continue;
+      if ((e.kind !== 'mob' && e.kind !== 'player') || !this.canAttack(p, e) || this.nonCEntra(p, e)) continue;
       const k = clamp(((e.x - x1) * dx + (e.z - z1) * dz) / l2, 0, 1);
       if (Math.hypot(e.x - (x1 + dx * k), e.z - (z1 + dz * k)) <= larg + this.radiusOf(e)) out.push(e);
     }

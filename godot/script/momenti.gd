@@ -444,7 +444,8 @@ class Traguardo:
 			var a := TAU * i / 16.0 + _t * 0.12
 			var v := Vector2.from_angle(a)
 			var lung := (34.0 if i % 2 == 0 else 20.0) * apre
-			draw_colored_polygon(PackedVector2Array([c + v.rotated(-0.05) * 58.0, c + v * (58.0 + lung), c + v.rotated(0.05) * 58.0]), Color(1.0, 0.86, 0.50, 0.70))
+			if lung > 1.0:          # (appena nati sono larghi zero, e Godot se ne lamenta)
+				draw_colored_polygon(PackedVector2Array([c + v.rotated(-0.05) * 58.0, c + v * (58.0 + lung), c + v.rotated(0.05) * 58.0]), Color(1.0, 0.86, 0.50, 0.70))
 		draw_circle(c, 56.0, Pezzi.BUIO, true, -1.0, true)
 		var pts := PackedVector2Array()
 		for i in range(48):
