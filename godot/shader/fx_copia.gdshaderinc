@@ -16,6 +16,7 @@ float rum(vec3 p) {
 
 vec3 strappo(vec3 p) { return via * fase * fase * (0.25 + 1.5 * rum(p * 5.0)); }
 
-float grana_vita(vec3 p) { return rum(p * 6.0) * 0.68 + rum(p * 14.0 + 5.0) * 0.32; }
+// si consuma a strisce che cadono, come l'inchiostro che si asciuga (a chiazze tonde era vetro bollato)
+float grana_vita(vec3 p) { return rum(p * vec3(12.0, 2.1, 12.0)) * 0.60 + rum(p * vec3(29.0, 5.5, 29.0) + 5.0) * 0.40; }
 
-float soglia_vita() { return smoothstep(0.35, 1.0, fase) * 1.1 - 0.06; }
+float soglia_vita() { return smoothstep(0.08, 0.95, fase) * 0.95 - 0.04; }

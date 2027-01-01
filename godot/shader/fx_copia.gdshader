@@ -28,10 +28,10 @@ void fragment() {
 	float vita = 1.0 - fase * fase * 0.65;
 	// i tratti cadono dall'alto in basso, ognuno col suo carico d'inchiostro; il chiaro sta solo sul contorno di sopra, e dove si consuma arde del suo colore, non di bianco
 	float tratto = pn_rr(vec2((q.x + q.z) * 13.0, q.y * 2.4)) * 0.65 + pn_rr(vec2((q.x - q.z) * 27.0 + 3.0, q.y * 5.0)) * 0.35;
-	float caldo = clamp(0.04 + 0.52 * su * smoothstep(0.30, 0.85, tratto) + smoothstep(0.62, 0.94, f + (tratto - 0.5) * 0.25) * (0.20 + 0.40 * su) + arde * 0.42, 0.0, 1.0);
+	float caldo = clamp(0.03 + 0.40 * su * smoothstep(0.38, 0.85, tratto) + smoothstep(0.62, 0.94, f + (tratto - 0.5) * 0.25) * (0.20 + 0.40 * su) + arde * 0.42, 0.0, 1.0);
 	vec3 luce = mix(pn_brace(colore, caldo), pn_brace(orlo, 1.0), smoothstep(0.86, 1.0, caldo) * 0.35);
 	vec3 buio = colore * 0.05 + pn_brace(orlo, 0.20 + 0.66 * contorno) * contorno * (0.12 + 1.10 * smoothstep(0.35, 0.80, tratto)) + pn_brace(orlo, 0.72) * arde * 0.8;          // il contorno è di setole: liscio e continuo, era vetro
-	float copre = mix(0.72 + 0.28 * smoothstep(0.3, 0.8, caldo), 0.80, scura) * resta * vita;
+	float copre = mix(0.95, 0.86, scura) * resta * mix(1.0, vita, 0.35 + 0.65 * scura);          // quello che c'è copre: trasparente era cellophane. Se ne va a strisce, non impallidendo
 	ALBEDO = mix(luce * clamp(copre, 0.0, 1.0), buio * vita * resta, scura) * forza;
 	ALPHA = clamp(copre, 0.0, 1.0);
 }

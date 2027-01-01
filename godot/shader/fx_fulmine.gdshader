@@ -26,6 +26,12 @@ void fragment() {
 	float vita = 1.0 - smoothstep(0.40, 1.0, fase);
 	float grossa = 0.052 * larga * (0.34 + 1.15 * pn_r(y * 13.0 + seme) * (0.5 + 0.5 * pn_r(y * 41.0 + seme))) * mix(0.75, 1.15, y) * vita;      // mezza frustata, orlo compreso
 	float t = 1.0 - abs(x - dev) * larga / max(grossa, 0.001);
+	// l'anima non sta nel mezzo: vaga dentro la frustata, ora grossa ora niente, e a tratti si sfila in due (chiara in centro e scura ai lati, la saetta era un tubo di vetro)
+	float passo = fwidth(x) * larga, di_lato = (x - dev) * larga / max(grossa, 0.001);
+	float vaga = (pn_r(y * 17.0 + seme + guizzo * 1.7) - 0.5) * 1.15 + (pn_r(y * 47.0 + seme) - 0.5) * 0.5;
+	float fina = (0.10 + 0.26 * pn_r(y * 23.0 + seme + 9.0)) * step(0.20, pn_r(y * 11.0 + seme * 2.0 + guizzo));
+	float anima = smoothstep(1.0, 0.55, abs(di_lato - vaga) / max(fina, 1.1 * passo / max(grossa, 0.001))) * step(0.02, fina);
+	anima = max(anima, smoothstep(1.0, 0.55, abs(di_lato + vaga * 1.4 + 0.25) / max(fina * 0.55, 0.8 * passo / max(grossa, 0.001))) * step(0.62, pn_r(y * 9.0 + seme + 40.0)));
 	for (int i = 0; i < 2; i++) {
 		float fi = float(i), parte = 0.22 + 0.34 * pn_h(seme + 3.0 + fi * 11.0), k = y - parte, lungo = 0.16 + 0.16 * pn_h(seme + 5.0 + fi * 7.0);
 		if (k > 0.0 && k < lungo) {
@@ -35,8 +41,8 @@ void fragment() {
 	}
 	t -= (pn_rr(vec2(x * larga * 26.0 + seme, y * 30.0)) * 0.6 + pn_rr(vec2(x * larga * 70.0, y * 90.0 + seme)) * 0.4) * 0.55 * (1.0 - smoothstep(0.55, 0.95, t));          // i bordi se li mangiano le setole
 	float calato = step(y, smoothstep(0.0, 0.10, fase) * 1.02);        // la saetta scende dall'alto
-	float c = smoothstep(0.0, 0.14, t) * calato * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.94, UV.x);
+	float c = max(smoothstep(0.0, 0.14, t), anima) * calato * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.94, UV.x);
 	float lampo = 0.72 + 0.28 * step(0.45, fract(fase * 9.0));
-	ALBEDO = pn_brace(colore.rgb, (0.10 + 0.62 * max(t, 0.0) + 0.45 * smoothstep(0.66, 0.90, t) * smoothstep(0.22, 0.40, pn_r(y * 29.0 + seme + guizzo))) * lampo) * c * mix(1.5, 1.0, smoothstep(0.0, 0.3, fase));
+	ALBEDO = pn_brace(colore.rgb, max(0.06 + 0.46 * max(t, 0.0) * (0.35 + 0.95 * pn_rr(vec2(x * larga * 34.0 + seme, y * 11.0))), anima * (0.72 + 0.28 * pn_r(y * 31.0 + seme))) * lampo) * c * mix(1.5, 1.0, smoothstep(0.0, 0.3, fase));
 	ALPHA = c * 0.96 * colore.a;
 }
