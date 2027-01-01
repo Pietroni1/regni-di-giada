@@ -3,7 +3,7 @@ extends RefCounted
 ## Figure dei mostri: una ricetta per ogni tipo di MOBS (lupi, cinghiali, orsi, tigri, scimmie, spiriti delle lanterne,
 ## ombre, banditi, statue, capi) in modo che ogni famiglia si riconosca dalla sagoma e ogni élite dal suo segno.
 ##  - bestie a quattro zampe: mostri.glb (tools/blender/mostri.py, scheletro degli animali) + bestia.gdshader;
-##  - lanterne: figure costruite da codice che si animano da sole (classe Lanterna qui sotto); ombre: i morti velati, scolpiti (ombre.gd);
+##  - ombre e lanterne spiritate: scolpite e mosse da codice, ognuna nel suo file (ombre.gd, lanterne.gd); qui resta la base comune (classe Fluttuante);
 ##  - umanoidi: corpo base con i completi delle classi, accessori (maschere, turbanti, cappelli, stendardi), armi;
 ##    le statue con statua.gdshader su tutto il corpo.
 ## Materiali e mesh condivisi fra i mostri dello stesso tipo (un branco usa un materiale solo); nessuna luce dinamica.
@@ -52,16 +52,6 @@ const BESTIE := {
 ## Ripieghi per modello (mostri nuovi senza ricetta propria)
 const SPECIE_DI := {"wolf": "lupo", "boar": "cinghiale", "bear": "orso", "tiger": "tigre", "monkey": "scimmia"}
 
-## Lanterne: carta, fiamma, nastri e particolarità
-const LANTERNE := {
-	"spirito_lanterna": {"carta": Color(0.98, 0.6, 0.26), "fiamma": Color(1.0, 0.55, 0.15), "nastri": Color(0.75, 0.12, 0.08)},
-	"lanterna_cripta": {"carta": Color(0.5, 0.42, 0.95), "fiamma": Color(0.55, 0.45, 1.0), "nastri": Color(0.12, 0.1, 0.16), "crepe": 1.0, "catene": true},
-	"lanterna_instabile": {"carta": Color(1.0, 0.35, 0.22), "fiamma": Color(1.0, 0.3, 0.08), "nastri": Color(0.2, 0.08, 0.06), "crepe": 1.5, "tremolio": 1.0},
-	"eco_spirito": {"carta": Color(0.75, 0.88, 1.0), "fiamma": Color(0.6, 0.85, 1.0), "nastri": Color(0.85, 0.9, 1.0), "luce": 1.0},
-	"campana_errante": {"carta": Color(1.0, 0.66, 0.8), "fiamma": Color(1.0, 0.8, 0.5), "nastri": Color(0.9, 0.82, 0.6), "luce": 1.0},
-	"lume_senza_nome": {"carta": Color(0.55, 1.0, 0.6), "fiamma": Color(0.45, 1.0, 0.5), "nastri": Color(0.1, 0.2, 0.12), "crepe": 0.8, "catene": true},
-	"spirito_canna": {"carta": Color(0.62, 0.9, 0.42), "fiamma": Color(0.55, 1.0, 0.35), "nastri": Color(0.3, 0.45, 0.18), "canne": 1.0},
-}
 ## Umanoidi. completo: [classe, grado]; arma: tipo del gioco o "lancia"/"falcione"/"cerbottana"; testa: stile di metti_testa;
 ## capi: capi extra del modello (elmi, cappelli); acc: accessori da codice; colori: stoffa, stoffa2, fascia, regno.
 const UMANI := {
@@ -349,8 +339,8 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 	elif BESTIE.has(ty) or SPECIE_DI.has(modello):
 		var r: Dictionary = BESTIE.get(ty, {"specie": SPECIE_DI.get(modello, "lupo")})
 		p = bestia(ty, r, colore, vista)
-	elif LANTERNE.has(ty) or modello == "lantern":
-		p = Lanterna.crea(ty, LANTERNE.get(ty, {"carta": colore, "fiamma": colore, "nastri": colore.darkened(0.5)}), vista)
+	elif Lanterne.ha(ty, modello):
+		p = Lanterne.crea(ty, vista)
 	elif Ombre.CHI.has(ty) or modello == "shade":
 		p = Ombre.crea(ty, vista)
 	elif STATUE.has(ty) or modello in ["terracotta", "custode"]:
@@ -1133,156 +1123,3 @@ static func caduta(x: float, quando: float, salto := 0.1) -> float:
 		return pow(x / quando, 2.0)
 	var k := (x - quando) / maxf(0.01, quando * 0.7)
 	return 1.0 - salto * 4.0 * k * (1.0 - k) if k < 1.0 else 1.0
-
-
-class Lanterna:
-	extends Fluttuante
-	var fiamma: MeshInstance3D
-	var mat_accesa: Material
-	var mat_spenta: Material
-	var carta_mi: MeshInstance3D
-	var tremolio := 0.0
-
-	static func crea(ty: String, r: Dictionary, sc: float) -> Personaggio:
-		var p := Lanterna.new()
-		p.scala = sc
-		p.quota = 1.45 * sc
-		p.altezza = 2.25 * sc
-		p.tremolio = float(r.get("tremolio", 0.0))
-		p.perno = Node3D.new()
-		p.add_child(p.perno)
-		var corpo := Node3D.new()
-		corpo.scale = Vector3.ONE * sc
-		p.perno.add_child(corpo)
-		var k := "lanterna:" + ty
-		if not Mostri._mat.has(k):
-			var m := ShaderMaterial.new()
-			m.shader = load("res://shader/lanterna_spirito.gdshader")
-			m.set_shader_parameter("carta", r.carta)
-			m.set_shader_parameter("fiamma", r.fiamma)
-			m.set_shader_parameter("crepe", float(r.get("crepe", 0.0)))
-			m.set_shader_parameter("canne", float(r.get("canne", 0.0)))
-			m.set_shader_parameter("tremolio", p.tremolio)
-			m.set_shader_parameter("accesa", 1.8 + float(r.get("luce", 0.0)))
-			var spenta: ShaderMaterial = m.duplicate()
-			spenta.set_shader_parameter("accesa", 0.0)
-			Mostri._mat[k] = m
-			Mostri._mat[k + ":spenta"] = spenta
-			var f := ShaderMaterial.new()
-			f.shader = load("res://shader/fiammella.gdshader")
-			f.set_shader_parameter("colore", r.fiamma)
-			Mostri._mat[k + ":fiamma"] = f
-		p.mat_accesa = Mostri._mat[k]
-		p.mat_spenta = Mostri._mat[k + ":spenta"]
-		p.carta_mi = MeshInstance3D.new()
-		p.carta_mi.mesh = _carta()
-		p.carta_mi.material_override = p.mat_accesa
-		corpo.add_child(p.carta_mi)
-		# anelli di legno laccato in cima e in fondo, gancio e cordino
-		var lacca := Forme.opaco(Color(0.12, 0.06, 0.05), 0.4)
-		Mostri._cil(0.19, 0.2, 0.06, Vector3(0, 0.34, 0), lacca, corpo, Vector3.ZERO, 14)
-		Mostri._cil(0.2, 0.19, 0.06, Vector3(0, -0.34, 0), lacca, corpo, Vector3.ZERO, 14)
-		Mostri._anello(0.06, 0.012, lacca, corpo, Vector3(0, 0.43, 0), Vector3(PI * 0.5, 0, 0), 12)
-		# fiammella dello spirito che arde sopra la lanterna
-		p.fiamma = MeshInstance3D.new()
-		if not Mostri._mesh.has("fiammella"):
-			var q := QuadMesh.new()
-			q.size = Vector2(0.34, 0.6)
-			Mostri._mesh["fiammella"] = q
-		p.fiamma.mesh = Mostri._mesh["fiammella"]
-		p.fiamma.material_override = Mostri._mat[k + ":fiamma"]
-		p.fiamma.position = Vector3(0, 0.66, 0)
-		p.fiamma.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		corpo.add_child(p.fiamma)
-		# nastri (o catene) appesi sotto
-		var catene: bool = r.get("catene", false)
-		var mn := Mostri._nastro(r.nastri, Color(0.9, 0.85, 0.75) if not catene else r.nastri, 0.1, 0.0, 0.0 if not catene else 0.3, 0.0 if catene else 1.0)
-		for i in range(4):
-			var ang := TAU * float(i) / 4.0 + 0.4
-			var n := MeshInstance3D.new()
-			n.mesh = Mostri._striscia(0.05 if not catene else 0.035, 0.55 + 0.12 * float(i % 2))
-			n.material_override = mn
-			n.position = Vector3(cos(ang) * 0.13, -0.36, sin(ang) * 0.13)
-			n.rotation.y = -ang
-			corpo.add_child(n)
-		return p
-
-	## Carta della lanterna: tornio a 16 lati, aperto in alto e in basso; UV.x = giro (0,25 davanti), UV.y = in alto.
-	static func _carta() -> Mesh:
-		if Mostri._mesh.has("carta"):
-			return Mostri._mesh["carta"]
-		var prof := [[0.17, -0.34], [0.27, -0.27], [0.33, -0.12], [0.345, 0.0], [0.33, 0.12], [0.27, 0.27], [0.17, 0.34]]
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var lati := 16
-		for i in range(prof.size() - 1):
-			for j in range(lati):
-				var quad := [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]
-				for v in quad:
-					var pr: Array = prof[v[0]]
-					var a := TAU * float(v[1]) / float(lati)
-					st.set_uv(Vector2(float(v[1]) / float(lati), (float(pr[1]) + 0.34) / 0.68))
-					st.add_vertex(Vector3(cos(a) * float(pr[0]), float(pr[1]), sin(a) * float(pr[0])))
-		st.generate_normals()
-		var m := st.commit()
-		Mostri._mesh["carta"] = m
-		return m
-
-	func punta() -> Vector3:
-		return perno.transform * (Vector3(0, 0.66, 0) * scala)
-
-	func anima(_dt: float) -> void:
-		var su := sin(t * 1.9 + fase) * 0.12 * scala
-		var corre := clampf(vel / 6.0, 0.0, 1.0)
-		if morto:
-			# lo spirito la lascia: la fiamma si strozza, la lanterna cade, rimbalza su un fianco e la carta si affloscia
-			carta_mi.material_override = mat_spenta
-			fiamma.visible = fine < 0.12
-			fiamma.scale = Vector3.ONE * (1.0 - fine / 0.12)
-			var giu := Mostri.caduta(fine, 0.5, 0.14)
-			var piatta := smoothstep(0.45, 0.9, fine)
-			var a_terra := Transform3D(Basis(Vector3.BACK, 1.35) * Basis.from_scale(Vector3(1.0 + 0.15 * piatta, 1.0 - 0.35 * piatta, 1.0 + 0.15 * piatta)), Vector3(_da.origin.x, 0.25 * scala, _da.origin.z))
-			perno.transform = _da.interpolate_with(a_terra, giu)
-			return
-		carta_mi.material_override = mat_accesa
-		fiamma.visible = true
-		var alza := 0.0
-		var avanza := 0.0
-		var china := 0.0
-		var giro := 0.0
-		var stira := 1.0
-		var fiato := 1.0                               # quanto arde la fiamma
-		match gesto:
-			"attacco":
-				# la fiammata: si tira indietro e prende fiato (la fiamma si stringe), poi si butta avanti e la soffia
-				alza = 0.18 * carica - 0.14 * affondo
-				avanza = -0.38 * carica + 0.62 * affondo
-				china = -0.6 * carica + 0.95 * affondo + 0.4 * oscilla
-				stira = 1.0 + 0.12 * carica - 0.14 * affondo
-				fiato = 1.0 - 0.5 * carica + 1.3 * affondo
-			"attacco_2":
-				# la giravolta: si torce da una parte, gira su sé stessa inclinata come una trottola e scaglia la fiamma
-				var k := clampf((g - g_segno + 0.26) / 0.26, 0.0, 1.0) if in_gesto else 0.0
-				giro = lerpf(-1.1 * sale, TAU, k * k) + 0.5 * oscilla
-				alza = -0.12 * carica + 0.1 * affondo
-				avanza = -0.2 * carica + 0.5 * affondo
-				china = 0.42 * carica + 0.8 * affondo
-				fiato = 1.0 - 0.35 * carica + 1.3 * affondo
-			"lancio":
-				# la fiamma cresce e la porta in alto, sempre più in fretta su sé stessa e tremando, finché le si rovescia davanti
-				var p := _attesa()
-				alza = (0.12 + 0.34 * p) * carica - 0.16 * affondo
-				avanza = -0.3 * carica + 0.75 * affondo
-				china = -0.4 * carica + 1.05 * affondo + 0.45 * oscilla
-				giro = TAU * p * p * p * (1.0 - torna if _rotto else 1.0)
-				stira = 1.0 + 0.1 * carica - 0.16 * affondo
-				fiato = 1.0 + (0.2 + 1.2 * p + 0.15 * sin(t * 24.0)) * carica + 1.6 * affondo * (1.0 - segue) - 0.45 * segue
-				if carica > 0.0:
-					avanza += 0.035 * p * p * carica * sin(t * 52.0)
-		perno.position = Vector3(0, quota + su + alza * scala, (avanza - 0.12 * urto) * scala)
-		perno.rotation = Vector3(corre * 0.35 + china - urto * 0.4, giro, sin(t * 1.3 + fase) * 0.08 + urto * 0.3 * urto_lato)
-		perno.scale = Vector3(1.0 / sqrt(stira), stira, 1.0 / sqrt(stira))
-		if tremolio > 0.0:
-			perno.position.x = (randf() - 0.5) * 0.04 * tremolio * scala
-		fiamma.scale = Vector3.ONE * maxf(0.1, fiato + 0.1 * sin(t * 9.0))
-		fiamma.position.y = 0.66 + 0.24 * (fiamma.scale.y - 1.0)

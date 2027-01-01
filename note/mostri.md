@@ -60,11 +60,8 @@ Figure, famiglie, boss e i loro scontri.
     punti in più. La bocca si apre di 38 gradi, quella dell'urlatrice di 48. Viste nel gioco, di notte nella Selva: ferme, in cammino, in attacco e mentre cadono.
     Difetti noti: da ferme la mano destra resta alzata di 7-9 cm (l'aveva già la figura vecchia: si toglie piegando `paw_fR` nella posa base di `Quadrupede`, ma cambia passo
     e corsa); di notte la faccia dell'urlatrice è quasi nera, si leggono occhi, denti e criniera.
-  - Lanterne (`Mostri.Lanterna`): carta a tornio con costole, volto arrabbiato ritagliato e luce da dentro
-    (`lanterna_spirito.gdshader`: `crepe` per instabili e della cripta, `canne` per gli spiriti del canneto, `tremolio`),
-    fiammella dello spirito sopra (`fiammella.gdshader`, quadrato rivolto alla visuale), nastri o catene che ondeggiano
-    (`nastro.gdshader`). Le ombre sono diventate i morti velati («Creature nello stile antico», in fondo). Entrambe si animano da codice
-    (`Mostri.Fluttuante`: fluttuare, inclinarsi in corsa, affondo, scossa da colpo, morte).
+  - Lanterne e ombre: dal 1 gennaio sono scolpite, ognuna nel suo file (`lanterne.gd`, `ombre.gd`: «Creature nello stile antico», in fondo). Le muove ancora il codice (`Mostri.Fluttuante`: fluttuare,
+    inclinarsi in corsa, affondo, scossa da colpo, morte).
   - Banditi: completi delle classi nei loro colori più accessori agganciati alla testa o al petto (`_accessorio`:
     `fazzoletto`, `velo`, `turbante`, `fascia_fronte`, `pittura`, `pelliccia`, `foglie`, `pennacchio`, `stendardi`) e capi
     del modello (cappello di paglia, elmo cornuto). Armi nuove sulla presa del bastone (`_arma_speciale`: `lancia`,
@@ -551,6 +548,16 @@ Le figure mosse da codice (serpi, funghi, lanterne, ombre) erano palle e cilindr
   il ventre viene sul davanti e la pelle non si torce. Cappuccio e branchie sono una membrana su otto ossa loro, che si allargano di traverso. Ferme stanno arrotolate con gli occhi bassi, e sembrano un mucchio di corda.
   La Serpe delle Dune è una vipera cornuta col sonaglio d'osso; lo Sputabraci ha al collo il collare di ferro di una fornace, e la gola gli si accende prima di sputare; il Cobra dell'Eclissi ha la corona d'ossa e sul
   petto un disco di bronzo inchiodato; la Serpe del Lago è un'anguilla con la pinna lacera; il Serpente del Sonno Leggero porta la corda di paglia, le carte e lo specchio di chi voleva che continuasse a dormire.
+- **Lanterne spiritate** (`lanterne.gd`; `tools/effetti/creature_lanterne.py` → `creature_lanterne.glb`; prima `Mostri.Lanterna`, la stessa cupola ricolorata): dieci cose diverse che qualcuno ha lasciato accese, l'elenco
+  sta in testa a `lanterne.gd`. Chi ha `model: 'lantern'` senza ricetta prende `spirito_lanterna`. Il mantice di Yan è `Lanterne.Mantice` (lo chiama `Cripta.mantice_ardente`), le anime dei raid sono `esa_anima`.
+  - Tre shader sopra `creatura_antica`: `_lume` (carta, bronzo, pietra rischiarati da dentro: `rischiara`, e `traspare` per carta e tela), `_pende` (catene, stracci, radici: un pendolo per pezzo, scritto nelle UV), `_fuoco`
+    (lingue a quadretti, niente aloni). Nessuna luce vera addosso, un colore di fuoco per specie.
+  - I modi stanno nella ricetta: `china` quanto si rovescia nel colpo (1 sputa il fuoco dalla bocca in cima, poco chi ha un volto o un tetto, -1 la campana che arriva con la bocca), `soffia` quanto divampa (poco sotto un tetto,
+    sennò lo buca), `spinge` quanto il fuoco esce in avanti, `punta` che cosa tocca, `gancio` attorno a che cosa oscilla, `vuota` chi si affloscia invece di rovesciarsi.
+  - **Trappole**: una mesh che apre lo shader (la fiamma: quattro vertici nello stesso punto) misura zero, e `Personaggio.alleggerisci` la spegneva a trenta metri: `visibility_range_end` e `custom_aabb` si dicono a mano. Il velo di Tenebra
+    («sempre notte») è una seconda pelle senza buchi e copre gli strappi fatti col `discard`: le lanterne hanno la meta `ten` e non lo prendono.
+  - Rifare un pezzo: `creature_lanterne.py --tieni CARTELLA --rifai --solo anima_sudario --foto CARTELLA`, poi lo script intero e `importa.sh`. Il mantice `bestie.sh` non lo conosce (nasce in `entita.gd`): si conta a parte.
+  - **Da guardare**: lo spirito della fornace da dietro è quasi una sagoma nera; `esa_anima` non porta più la sua lampada, e nel raid va vista quando è Squilibrata.
 - **I morti velati** (`ombre.gd`, `tools/effetti/creature_ombre.py`): la Velata della Cripta, il Velo di Spore, l'Anima del Miraggio, Lian e le armi dei caduti. Le ricette stanno in `Ombre.CHI` e `Ombre.CADUTI`; chi ha `model: 'shade'` senza
   ricetta è una Velata. Lo Stendardo e le due armi li muove ancora `famiglie.gd` (`ArmaErrante`).
   - **Le stoffe pendono davvero** (`creatura_antica_ombre.gdshader`): nelle mesh UV.x dice quanto un punto è sciolto (2-3 = sabbia che cola), UV.y quanto è strappato. Ogni pezzo è una `Ombre.Sciolta`, un peso con una molla: `molla` e `aria` basse =

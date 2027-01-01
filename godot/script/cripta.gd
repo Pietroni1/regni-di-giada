@@ -2490,20 +2490,12 @@ static func _tondo_pianta(ci: CanvasItem, id: String, p: Vector2, r: float, colo
 	Emblemi.disegna(ci, id, Rect2(p - Vector2(g, g) * 0.5, Vector2(g, g)))
 
 
-## Il «Mantice Ardente» che Yan chiama a metà scontro: un mantice vero di cuoio e ferro con la brace viva sotto, al
-## posto dell'obelisco rimpicciolito di prima (lo usa Entita per il mostro `mantice_forgia`).
+## Il «Mantice Ardente» che Yan chiama a metà scontro (lo usa Entita per il mostro `mantice_forgia`): la figura sta in lanterne.gd.
 static func mantice_ardente(scala: float) -> Personaggio:
-	var p := Personaggio.new()
-	var m := Mantice.new()
-	m.costruisci(Edifici.mat(Color(0.36, 0.17, 0.08), 0.85), Edifici.mat(Color(0.09, 0.08, 0.08), 0.5, 0.6), Edifici.legno(Color(0.18, 0.11, 0.07)), 1.6 * scala)
-	p.add_child(m)
-	Edifici.scatola(Vector3(3.0, 0.12, 1.7) * scala, Vector3(0, 0.36, 0) * scala, Edifici.mat(Color(1.0, 0.45, 0.1), 0.5, 0.0, 4.0), p)
-	p.altezza = 3.2 * scala + 0.4
-	return p
+	return Lanterne.Mantice.nuovo(scala)
 
 
-## Mantice di cuoio e ferro che soffia (arredo della Galleria dei Mantici; la stessa forma, più piccola, è il
-## «Mantice Ardente» che Yan chiama a metà scontro: vedi mostri.gd).
+## Mantice di cuoio e ferro che soffia: l'arredo della Galleria dei Mantici.
 class Mantice:
 	extends Node3D
 	var _soffietto: Node3D
