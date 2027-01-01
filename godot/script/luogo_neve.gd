@@ -74,6 +74,7 @@ func apri(x := 0.0, z := 0.0, giro := 0.0, vista := 330.0, ombra := true, terra 
 
 func _chiudi() -> void:
 	var fuochi: Array = []
+	K.ombra_unica(_aperti, n, Antico.villaggio(true, true))
 	for a: Array in _aperti:
 		var c: Cantiere = a[0]
 		fuochi.append_array(c.fuochi)

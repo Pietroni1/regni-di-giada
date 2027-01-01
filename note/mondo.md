@@ -656,12 +656,17 @@ I 312 oggetti delle terre aperte (e quelli delle Vestigia e dei luoghi che escon
   guerra** con la polena di verderame, un drago che tiene fra i denti la lanterna verde; sulle porte di lato due mezze prue con l'occhio dipinto che si guardano. Le mura sono fiancate, le torri alberi maestri con la coffa, il Castello la poppa della stessa nave col
   faro in cima, le case hanno **uno scafo capovolto per tetto** (pescatore, maestro d'ascia con la barca in costruzione, lanternaia, affumicatoio). In piazza l'ancora gigante sulla rosa dei venti; sopra il mercato vele, reti, lanterne e pesci di carta.
   Verde solo la luce, il resto legno nero e pietra. Come è fatto: `Scafo` dà i punti di una fiancata e `_pelle` ci stende le tavole, la stessa funzione per navi, mura e tetti; l'ombra di tutto il paese la fa **una mesh sola** (`_sagoma`: ogni pezzo grande nuovo
-  vuole la sua `_ombra_…`, sennò non ne fa), che ha tolto settantamila triangoli e venti disegni per vista e varrebbe anche per gli altri villaggi. Che cosa ha insegnato: sotto quel sole un avorio tinto di verde diventa oliva, per il verderame serve molto azzurro
+  vuole la sua `_ombra_…`, sennò non ne fa), che ha tolto settantamila triangoli e venti disegni per vista. Negli altri tre villaggi lo fa da sé `Cantiere.ombra_unica` (vedi «I conti»). Che cosa ha insegnato: sotto quel sole un avorio tinto di verde diventa oliva, per il verderame serve molto azzurro
   (`PATINA`); il ferro caldo si fa a tinta piena (`_rovente`), la materia `BRACE` su pezzi sottili si legge a trattini; le luci dei lampioni stanno in mezzo ai vetri; niente banchi di nebbia volumetrica nei villaggi, di notte ci sono già quelli del mondo; un
   villaggio si guarda anche dalla visuale di chi gioca (tredici metri dietro, sette d'altezza), che vede i tetti da sopra e il suolo per mezza inquadratura.
 - **Gli ostacoli**: portali del Borgo, costole della Rocca, alberi maestri dell'Approdo e torrioni accanto alle porte sono ostacoli veri (in coda a `buildColliders`, `shared/world.js`: `COLONNE` ha gli stessi numeri degli script). Chi sposta una colonna sulla strada la sposta in tutti e due i posti; dietro i banchi del
   mercato si deve poter passare.
 - **I conti** (dal banco, 1120×630, mezzogiorno): 90-185 disegni e 260-470 mila triangoli a seconda di dove si guarda, terreno e piante compresi; ventinove luci vere, accese solo di notte. Nel gioco vero, da fuori della porta: 1552 disegni (il Borgo scolpito ne dava 1927).
+- **L'ombra di un villaggio è una sola** (1 gennaio; `Cantiere.ombra_unica`, la chiamano `villaggio_antico.gd` e `luogo_neve.gd` quando chiudono): prima ogni casa rifaceva la sua a ogni cascata, chiodi compresi e con lo shader dei mattoni
+  addosso. Adesso la fanno solo i quadri che in terra si riconoscono (almeno 0,30 m², oppure lunghi 90 centimetri e grossi come un palo), a riquadri di 45 metri, con un materiale nero che non guarda nemmeno la texture; quello che si muove e quello che è ritagliato
+  (fronde, stendardi, reti) tiene il suo. Dalla porta, alle 13 (960×540): il Borgo da 167 disegni e 329 mila triangoli a 145 e 273 mila, la Rocca da 176 e
+  352 a 148 e 281, l'Aurora da dietro da 235 e 426 a 226 e 371. Con un muro davanti agli occhi i triangoli salgono di poco (170 → 193 mila): sono neri, e costano quasi niente. **Trappola**: le forme scolpite (`scolpito`, `_forma`) entrano nel cantiere a triangoli, non a quadri: chi scorre le mesh va per indici (`_i`), mai di
+  quattro vertici in quattro.
 
 ### Il Borgo dell'Aurora a mattoni (31 dicembre)
 

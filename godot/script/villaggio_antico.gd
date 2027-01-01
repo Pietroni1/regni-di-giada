@@ -88,6 +88,9 @@ func _tutto() -> bool:
 ## I cantieri diventano mesh, i fuochi un disegno solo, i lumi luci vere.
 func _chiudi() -> bool:
 	var fuochi: Array = []
+	Cantiere.ombra_unica(_aperti, radice, Antico.villaggio(true), VISTA)
+	if not await mondo.respira(0.05):
+		return false
 	for a: Array in _aperti:
 		var c: Cantiere = a[0]
 		fuochi.append_array(c.fuochi)

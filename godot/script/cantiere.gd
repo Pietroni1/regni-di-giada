@@ -27,6 +27,8 @@ var colmi := COLMO                           # il corrente di tegole in cima ai 
 var vampa := Color(1.0, 0.70, 0.40, 0.0)     # la fiamma: l'alfa dice quanto prende questo colore (0: è fuoco)
 var chiarore := Color(1.0, 0.70, 0.40)       # la luce che fa
 
+static var _buio: StandardMaterial3D = null  # quello delle sole ombre: nero e basta
+
 
 func qui(o := Vector3.ZERO, giro := 0.0, piega := Vector3.ZERO) -> Cantiere:
 	_t = casa * Transform3D(Basis(Vector3.UP, giro) * Basis.from_euler(piega), o)
@@ -40,6 +42,65 @@ func ombra(a: float, b: float, c: float, d: float) -> void:
 		var q: float = [a, b, c, d][k]
 		var t := _c[n - 4 + k]
 		_c[n - 4 + k] = Color(t.r * q, t.g * q, t.b * q, t.a)
+
+
+## L'ombra di un villaggio intero in pochi disegni (`aperti`: [cantiere, vista, fa ombra, …]). Prima ogni cantiere rifaceva la sua a ogni cascata, chiodi compresi e con lo shader dei mattoni addosso:
+## adesso la fanno solo i quadri che in terra si riconoscono (grandi, oppure lunghi e grossi come un palo), a riquadri di `lato` metri, con un materiale che non guarda nemmeno la texture. Quello che
+## si muove e quello che è ritagliato tiene il materiale vero: le fronde farebbero ombre da lastra, gli stendardi la terrebbero ferma. Chi si disegna non ne fa più (il terzo posto va a falso).
+static func ombra_unica(aperti: Array, genitore: Node3D, vivo: Material, vista := 330.0, lato := 45.0) -> void:
+	var fermi := {}
+	var mossi := {}
+	for a: Array in aperti:
+		if not a[2]:
+			continue
+		a[2] = false
+		var c: Cantiere = a[0]
+		var v := c._v
+		var u2 := c._u2
+		var ix := c._i
+		var n := 0
+		while n < ix.size():                         # si va per indici, non di quattro in quattro: teste, becchi e vertebre scolpite arrivano a triangoli, e da lì in poi i quadri erano presi a cavallo
+			var q := ix[n]
+			var quattro := n + 5 < ix.size() and ix[n + 3] == q and ix[n + 5] == q + 3
+			n += 6 if quattro else 3
+			var p0 := v[q]
+			var p1 := v[q + 1]
+			var p2 := v[q + 2]
+			var p3 := v[q + 3] if quattro else p2
+			var area := (p2 - p0).cross(p3 - p1).length() * 0.5
+			if quattro and area < 0.30:
+				var lungo := sqrt(maxf(maxf(p0.distance_squared_to(p1), p1.distance_squared_to(p2)), maxf(p2.distance_squared_to(p3), p3.distance_squared_to(p0))))
+				if lungo < 0.90 or area < lungo * 0.05:
+					continue
+			elif not quattro and area < 0.004:          # un triangolo fa parte di una forma intera: si lasciano solo le briciole
+				continue
+			var strato := int(u2[q].x)
+			var sciolto := u2[q].y > 1.5 or strato == FOGLIE or strato == RETE or strato >= ORLO
+			if strato == ORME:
+				continue
+			var case_ := mossi if sciolto else fermi
+			var k := Vector2i(floori((p0.x + p2.x) * 0.5 / lato), floori((p0.z + p2.z) * 0.5 / lato))
+			if not case_.has(k):
+				case_[k] = Mattoni.new()
+			var b: Mattoni = case_[k]
+			var da := b._v.size()
+			for m in range(q, q + (4 if quattro else 3)):
+				b._v.append(v[m])
+				b._n.append(c._n[m])
+				if sciolto:
+					b._u.append(c._u[m])
+					b._u2.append(u2[m])
+					b._c.append(c._c[m])
+			b._i.append_array([da, da + 1, da + 2])
+			if quattro:
+				b._i.append_array([da, da + 2, da + 3])
+	if _buio == null:
+		_buio = StandardMaterial3D.new()
+		_buio.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for k: Vector2i in fermi:
+		(fermi[k] as Mattoni).sola_ombra(genitore, _buio, vista)
+	for k: Vector2i in mossi:
+		(mossi[k] as Mattoni).sola_ombra(genitore, vivo, vista)
 
 
 ## Quanto l'ultimo quadrilatero è lontano da dove è legato (metri, per ogni vertice): lo shader lo fa muovere.

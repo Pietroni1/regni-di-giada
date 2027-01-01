@@ -164,9 +164,10 @@ func mesh() -> ArrayMesh:
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = _v
 	a[Mesh.ARRAY_NORMAL] = _n
-	a[Mesh.ARRAY_TEX_UV] = _u
-	a[Mesh.ARRAY_TEX_UV2] = _u2
-	a[Mesh.ARRAY_COLOR] = _c
+	if not _u.is_empty():                                                     # (chi fa solo ombra non ha texture)
+		a[Mesh.ARRAY_TEX_UV] = _u
+		a[Mesh.ARRAY_TEX_UV2] = _u2
+		a[Mesh.ARRAY_COLOR] = _c
 	a[Mesh.ARRAY_INDEX] = _i
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
@@ -182,4 +183,13 @@ func nodo(genitore: Node3D, mat: Material, vista := 0.0, ombra := true) -> MeshI
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if ombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = vista
 	genitore.add_child(mi)
+	return mi
+
+
+## Quello che non si vede e fa ombra soltanto.
+func sola_ombra(genitore: Node3D, mat: Material, vista := 0.0) -> MeshInstance3D:
+	var mi := nodo(genitore, mat, vista)
+	if mi != null:
+		mi.name = "ombra"
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	return mi
