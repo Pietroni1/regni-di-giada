@@ -56,6 +56,9 @@ Quello che, lasciato com'è, rovina una serata di prova.
 6. Su una scheda lenta: Impostazioni, qualità bassa; e F8 non serve toccarlo.
 
 ## Chiuso
+- 1 gennaio: **il pacchetto «gioca da solo» per Windows mandato all'autore** (392 MB, versione `249e9cc`). Prima si sono premuti in automatico tutti i pulsanti di «Prova tutto» e impugnate tutte e diciassette le armi leggendarie, sul
+  pacchetto esportato e non sul progetto: zero errori di script. Ne erano usciti quattro: il Monte che Cammina che riempiva il registro, le frecce del lampo, i segni dei nomi fuori schermo, la barra del boss che seguiva chi se n'era già andato.
+  **Mai aperto su un Windows vero** dopo il 25 dicembre: è la prima cosa che l'autore ci dirà.
 - 31 dicembre: pozioni, gemme, materiali, lanterne del bottino e caselle della borsa nello stile antico (erano lisci e lucidi, con cornici fluorescenti); i quattro trofei dei raid degli Esattori hanno una forma loro, prima erano sacchetti (`note/stile-antico.md`, `note/effetti.md`).
 - 31 dicembre: nella Selva le chiome dei bambù coprivano la lotta: la visuale ci sta dentro, e di quattro lupi attorno se ne vedeva uno. Adesso le foglie si aprono sopra chi combatte e sopra il nemico scelto (`note/mondo.md`, «Le chiome da vicino»). E la Selva, il punto più caro del gioco, ha un quarto dei triangoli (`note/leggerezza.md`).
 - 31 dicembre: la Madre delle Canne ha un posto suo, la Radura delle Canne Cantanti (`note/mondo.md`): prima nasceva fra i bambù e non la si vedeva intera. Le canne attorno cantano, e più forte nei cinque minuti prima che arrivi: **la voce non l'ha ancora ascoltata nessuno**.
