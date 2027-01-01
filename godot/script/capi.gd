@@ -4,14 +4,13 @@ extends RefCounted
 ## riconosca dalla sagoma. Yan (scolpito) ha il mantice che respira, il fumo dei camini, le gocce del crogiolo; il Re del Miraggio (scolpito)
 ## i cerchi di vetro spezzati, la città capovolta che vede ancora e la sabbia che non smette di cadergli; la Madre delle Canne (scolpita)
 ## il canneto che dondola sulla schiena, i cuccioli di germoglio nel nido, i campanelli; il Colosso Ardente lo sportello del forno e la brace che batte come un
-## cuore; il Dormiente del Lago la barca ormeggiata al fianco e l'acqua che gli cola di dosso; Lian la falce di luna dietro il capo e la tiara di petali; il Generale Senza
+## cuore; il Dormiente del Lago la barca ormeggiata al fianco e l'acqua che gli cola di dosso; il Generale Senza
 ## Volto la maschera liscia e la raggiera delle facce che ha preso ai suoi soldati; Shen, il Custode Insonne, il giogo
 ## con le lanterne e l'aureola di occhi che non si chiudono; il Giurato una fiamma fredda al posto della testa; il
 ## Custode della Serra la campana di vetro col fiore acceso, e i petali che gli cadono.
-## Tutto è agganciato alle ossa (o ai perni delle figure fluttuanti): segue le animazioni senza conti in più.
+## Tutto è agganciato alle ossa: segue le animazioni senza conti in più. Lian, la Dama della Luna, sta tutta in ombre.gd.
 
-const Forme := preload("res://script/forme_armi.gd")
-const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "dama_luna", "colui_che_sedeva", "generale", "custode_insonne", "giurato_caduto", "custode_serra", "colosso_ardente", "dormiente_lago"]
+const CHI := ["yan_fornace", "re_miraggio", "madre_canne", "colui_che_sedeva", "generale", "custode_insonne", "giurato_caduto", "custode_serra", "colosso_ardente", "dormiente_lago"]
 
 
 static func vesti(p: Personaggio, ty: String) -> void:
@@ -19,7 +18,6 @@ static func vesti(p: Personaggio, ty: String) -> void:
 		"yan_fornace": _yan(p)
 		"re_miraggio": _re(p)
 		"madre_canne": _madre(p)
-		"dama_luna": _lian(p)
 		"colui_che_sedeva": _sedeva(p)
 		"generale": _generale(p)
 		"custode_insonne": _insonne(p)
@@ -349,40 +347,6 @@ class Canneto:
 		_v *= exp(-3.2 * dt)
 		_a = (_a + _v * dt).limit_length(0.34)
 		sk.set_bone_pose_rotation(_canne, _dritte * Quaternion(Vector3.RIGHT, _a.x) * Quaternion(Vector3.BACK, -_a.y))
-
-
-# ------------------------------------------------------------------ Lian, la Dama della Luna Sommersa
-static func _lian(p: Personaggio) -> void:
-	var capo: Node3D = p.get("cappuccio")
-	if capo == null:
-		return
-	var luna := Forme.luce(Color(0.86, 0.88, 1.0), 2.8)
-	var rosa := Forme.luce(Color(1.0, 0.7, 0.9), 1.8)
-	# la falce di luna dietro il capo: un arco di tre quarti, più spesso al centro
-	var falce := Node3D.new()
-	falce.position = Vector3(0, 0.12, -0.16)
-	capo.add_child(falce)
-	for k in range(40):
-		var a := -2.2 + 4.4 * k / 39.0
-		var grosso := 0.02 + 0.055 * (1.0 - absf(a) / 2.2)
-		var s := _senza_ombra(Mostri._sfera(grosso, Vector3(sin(a) * 0.4, -cos(a) * 0.4 + 0.05, 0), luna, falce, Vector3(1.6, 1.0, 0.4)))
-		s.rotation.z = a
-	# la tiara: cinque petali aperti sopra il cappuccio
-	for k in range(5):
-		var a := (k - 2.0) * 0.42
-		var pet := Mostri._cil(0.0, 0.035, 0.2, Vector3(sin(a) * 0.11, 0.24 + cos(a) * 0.05, 0.05), rosa, capo, Vector3(-0.2, 0, -a * 0.9), 5)
-		pet.scale = Vector3(1.0, 1.0, 0.35)
-		_senza_ombra(pet)
-	# due veli lunghi dalle spalle
-	var corpo := capo.get_parent() as Node3D
-	for sx in [-1.0, 1.0]:
-		var velo := MeshInstance3D.new()
-		velo.mesh = Mostri._striscia(0.2, 1.5)
-		velo.material_override = Mostri._nastro(Color(0.55, 0.5, 0.9), Color(0.9, 0.88, 1.0), 0.16, 0.0, 0.6, 1.0)
-		velo.position = Vector3(sx * 0.26, 1.5, -0.14)
-		velo.rotation.z = sx * 0.12
-		_senza_ombra(velo)
-		corpo.add_child(velo)
 
 
 # ------------------------------------------------------------------ Colui che Sedeva (Vestigia del Trono Vuoto)

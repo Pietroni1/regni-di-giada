@@ -3,7 +3,7 @@ extends RefCounted
 ## Figure dei mostri: una ricetta per ogni tipo di MOBS (lupi, cinghiali, orsi, tigri, scimmie, spiriti delle lanterne,
 ## ombre, banditi, statue, capi) in modo che ogni famiglia si riconosca dalla sagoma e ogni élite dal suo segno.
 ##  - bestie a quattro zampe: mostri.glb (tools/blender/mostri.py, scheletro degli animali) + bestia.gdshader;
-##  - lanterne e ombre: figure costruite da codice che si animano da sole (classi Lanterna e Ombra qui sotto);
+##  - lanterne: figure costruite da codice che si animano da sole (classe Lanterna qui sotto); ombre: i morti velati, scolpiti (ombre.gd);
 ##  - umanoidi: corpo base con i completi delle classi, accessori (maschere, turbanti, cappelli, stendardi), armi;
 ##    le statue con statua.gdshader su tutto il corpo.
 ## Materiali e mesh condivisi fra i mostri dello stesso tipo (un branco usa un materiale solo); nessuna luce dinamica.
@@ -62,13 +62,6 @@ const LANTERNE := {
 	"lume_senza_nome": {"carta": Color(0.55, 1.0, 0.6), "fiamma": Color(0.45, 1.0, 0.5), "nastri": Color(0.1, 0.2, 0.12), "crepe": 0.8, "catene": true},
 	"spirito_canna": {"carta": Color(0.62, 0.9, 0.42), "fiamma": Color(0.55, 1.0, 0.35), "nastri": Color(0.3, 0.45, 0.18), "canne": 1.0},
 }
-const OMBRE := {
-	"ombra_cripta": {"veste": Color(0.07, 0.06, 0.1), "contorno": Color(0.45, 0.25, 0.95), "occhi": Color(0.75, 0.55, 1.0)},
-	"velo_spore": {"veste": Color(0.03, 0.12, 0.11), "contorno": Color(0.25, 1.0, 0.85), "occhi": Color(0.6, 1.0, 0.9), "opacita": 0.55},
-	"dama_luna": {"veste": Color(0.16, 0.14, 0.3), "contorno": Color(0.8, 0.75, 1.0), "occhi": Color(1.0, 0.95, 1.0), "opacita": 0.8},
-	"anima_miraggio": {"veste": Color(0.5, 0.36, 0.2), "contorno": Color(1.0, 0.65, 0.25), "occhi": Color(1.0, 0.85, 0.4), "opacita": 0.5},
-}
-
 ## Umanoidi. completo: [classe, grado]; arma: tipo del gioco o "lancia"/"falcione"/"cerbottana"; testa: stile di metti_testa;
 ## capi: capi extra del modello (elmi, cappelli); acc: accessori da codice; colori: stoffa, stoffa2, fascia, regno.
 const UMANI := {
@@ -358,8 +351,8 @@ static func crea(ty: String, d: Dictionary) -> Personaggio:
 		p = bestia(ty, r, colore, vista)
 	elif LANTERNE.has(ty) or modello == "lantern":
 		p = Lanterna.crea(ty, LANTERNE.get(ty, {"carta": colore, "fiamma": colore, "nastri": colore.darkened(0.5)}), vista)
-	elif OMBRE.has(ty) or modello == "shade":
-		p = Ombra.crea(ty, OMBRE.get(ty, {"veste": colore.darkened(0.7), "contorno": colore, "occhi": colore.lightened(0.4)}), vista)
+	elif Ombre.CHI.has(ty) or modello == "shade":
+		p = Ombre.crea(ty, vista)
 	elif STATUE.has(ty) or modello in ["terracotta", "custode"]:
 		p = statua(ty, STATUE.get(ty, {"completo": ["lama", 2], "arma": "sword", "materia": 0, "colore": colore}), vista)
 	elif UMANI.has(ty) or modello.begins_with("bandit") or modello == "general":
@@ -1293,182 +1286,3 @@ class Lanterna:
 			perno.position.x = (randf() - 0.5) * 0.04 * tremolio * scala
 		fiamma.scale = Vector3.ONE * maxf(0.1, fiato + 0.1 * sin(t * 9.0))
 		fiamma.position.y = 0.66 + 0.24 * (fiamma.scale.y - 1.0)
-
-
-class Ombra:
-	extends Fluttuante
-	var braccia: Array = []      # perni delle maniche
-	var cappuccio: Node3D
-
-	static func crea(ty: String, r: Dictionary, sc: float) -> Personaggio:
-		var p := Ombra.new()
-		p.scala = sc
-		p.quota = 0.15 * sc
-		p.altezza = 2.05 * sc
-		p.perno = Node3D.new()
-		p.add_child(p.perno)
-		var corpo := Node3D.new()
-		corpo.scale = Vector3.ONE * sc
-		p.perno.add_child(corpo)
-		var k := "ombra:" + ty
-		if not Mostri._mat.has(k):
-			var m := ShaderMaterial.new()
-			m.shader = load("res://shader/spettro.gdshader")
-			m.set_shader_parameter("colore", r.veste)
-			m.set_shader_parameter("contorno", r.contorno)
-			m.set_shader_parameter("opacita", float(r.get("opacita", 0.85)))
-			Mostri._mat[k] = m
-		var mv: ShaderMaterial = Mostri._mat[k]
-		var veste := MeshInstance3D.new()
-		veste.mesh = _veste()
-		veste.material_override = mv
-		veste.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		corpo.add_child(veste)
-		# cappuccio a punta, buio dentro, due occhi accesi
-		p.cappuccio = Node3D.new()
-		p.cappuccio.position = Vector3(0, 1.66, 0.02)
-		corpo.add_child(p.cappuccio)
-		var cap := MeshInstance3D.new()
-		cap.mesh = _cappuccio()
-		cap.material_override = mv
-		p.cappuccio.add_child(cap)
-		Mostri._sfera(0.15, Vector3(0, -0.02, 0.07), Forme.opaco(Color(0.0, 0.0, 0.0), 1.0), p.cappuccio, Vector3(0.9, 1.0, 0.6))
-		var mo := Forme.luce(r.occhi, 4.0)
-		for sx in [-1.0, 1.0]:
-			var o := Mostri._sfera(0.022, Vector3(sx * 0.055, 0.0, 0.17), mo, p.cappuccio, Vector3(1.5, 0.6, 0.5))
-			o.rotation.z = -sx * 0.35
-		# maniche lunghe con mani ad artiglio
-		var artiglio := Forme.opaco(Color(0.05, 0.04, 0.06), 0.4)
-		for sx in [-1.0, 1.0]:
-			var spalla := Node3D.new()
-			spalla.position = Vector3(sx * 0.27, 1.42, 0.0)
-			corpo.add_child(spalla)
-			var manica := MeshInstance3D.new()
-			manica.mesh = _manica()
-			manica.material_override = mv
-			manica.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			spalla.add_child(manica)
-			# il polso sale dentro la manica (l'orlo si sfrangia e finisce un palmo prima: a braccia alzate la mano pareva staccata), poi tre
-			# artigli con la punta in giù
-			Mostri._cil(0.022, 0.046, 0.28, Vector3(0, -0.52, 0.035), artiglio, spalla, Vector3(-0.1, 0, 0), 6)
-			for d in range(3):
-				Mostri._cil(0.022, 0.0, 0.25, Vector3((d - 1) * 0.05, -0.75, 0.012), artiglio, spalla, Vector3(0.3, 0, (d - 1) * 0.18), 5)
-			p.braccia.append(spalla)
-		return p
-
-	## Veste: tornio dalle spalle all'orlo, aperta in fondo. UV.y = 0 in alto, 1 all'orlo (lo shader la sfrangia).
-	static func _veste() -> Mesh:
-		if Mostri._mesh.has("veste_ombra"):
-			return Mostri._mesh["veste_ombra"]
-		var prof := [[0.08, 1.62], [0.24, 1.52], [0.3, 1.38], [0.31, 1.1], [0.36, 0.8], [0.44, 0.45], [0.52, 0.1], [0.56, -0.12]]
-		var m := Ombra._tornio(prof, 18)
-		Mostri._mesh["veste_ombra"] = m
-		return m
-
-	static func _cappuccio() -> Mesh:
-		if Mostri._mesh.has("cappuccio_ombra"):
-			return Mostri._mesh["cappuccio_ombra"]
-		var st := SphereMesh.new()
-		st.radius = 0.2
-		st.height = 0.46
-		st.radial_segments = 16
-		st.rings = 10
-		Mostri._mesh["cappuccio_ombra"] = st
-		return st
-
-	static func _manica() -> Mesh:
-		if Mostri._mesh.has("manica_ombra"):
-			return Mostri._mesh["manica_ombra"]
-		var prof := [[0.07, 0.04], [0.09, -0.2], [0.12, -0.5], [0.15, -0.7]]
-		var m := Ombra._tornio(prof, 10)
-		Mostri._mesh["manica_ombra"] = m
-		return m
-
-	static func _tornio(prof: Array, lati: int) -> Mesh:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var y0 := float(prof[0][1])
-		var y1 := float(prof[prof.size() - 1][1])
-		for i in range(prof.size() - 1):
-			for j in range(lati):
-				for v in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]:
-					var pr: Array = prof[v[0]]
-					var a := TAU * float(v[1]) / float(lati)
-					st.set_uv(Vector2(float(v[1]) / float(lati), (y0 - float(pr[1])) / (y0 - y1)))
-					st.add_vertex(Vector3(cos(a) * float(pr[0]), float(pr[1]), sin(a) * float(pr[0])))
-		st.generate_normals()
-		return st.commit()
-
-	func punta() -> Vector3:
-		# gli artigli: quelli della destra, o in mezzo alle due mani se colpisce con entrambe
-		var d: Node3D = braccia[0]
-		var s: Node3D = braccia[1]
-		var corpo := d.get_parent() as Node3D
-		var artigli := Vector3(0, -0.8, 0.0)
-		var q := d.transform * artigli
-		if gesto != "attacco":
-			q = (q + s.transform * artigli) * 0.5
-		return perno.transform * corpo.transform * q
-
-	func anima(_dt: float) -> void:
-		var su := sin(t * 1.5 + fase) * 0.08 * scala
-		var corre := clampf(vel / 6.0, 0.0, 1.0)
-		if morto:
-			# le braccia ricadono, la testa si china e il suolo la inghiotte
-			perno.transform = _da.interpolate_with(Transform3D(Basis.from_scale(Vector3(1.2, 0.8, 1.2)), Vector3(_da.origin.x, -1.9 * scala, _da.origin.z)), fine * fine)
-			cappuccio.rotation.x = lerpf(cappuccio.rotation.x, 0.7, minf(1.0, fine * 1.5))
-			for i in range(braccia.size()):
-				var b: Node3D = braccia[i]
-				b.rotation.x = lerpf(b.rotation.x, -0.1, minf(1.0, fine * 1.5))
-				b.rotation.z = lerpf(b.rotation.z, -0.12 if i == 0 else 0.12, minf(1.0, fine * 1.5))
-			return
-		var alza := 0.0
-		var avanza := 0.0
-		var china := 0.0
-		var torce := 0.0
-		var capo := 0.0
-		# braccia: a riposo avanti, con gli artigli che si muovono piano. [destra, sinistra]: su e giù, in fuori
-		var avanti := [0.0, 0.0]
-		var fuori := [0.0, 0.0]
-		for i in range(2):
-			avanti[i] = -0.55 - corre * 0.4 + sin(t * 2.0 + fase + i) * 0.08
-			fuori[i] = 0.15 + 0.1 * sin(t * 1.3 + i)
-		match gesto:
-			"attacco":
-				# l'artigliata: la destra sale dietro la spalla torcendo il busto, poi strappa dall'alto fin oltre il fianco opposto
-				alza = 0.16 * carica - 0.12 * affondo
-				avanza = -0.28 * carica + 0.7 * affondo
-				china = -0.2 * carica + 0.5 * affondo + 0.12 * oscilla
-				torce = -0.5 * carica + 0.55 * affondo
-				capo = 0.15 * carica - 0.25 * affondo
-				avanti[0] = _tre(avanti[0], -3.0, -1.75) + 1.2 * segue
-				fuori[0] = _tre(fuori[0], 0.4, -0.15) - 0.45 * segue
-				avanti[1] = _tre(avanti[1], -1.05, 0.35)
-				fuori[1] = _tre(fuori[1], 0.1, 0.5)
-			"attacco_2":
-				# la tenaglia: si alza spalancando le braccia, poi le richiude davanti a sé
-				alza = 0.26 * carica - 0.1 * affondo
-				avanza = -0.2 * carica + 0.75 * affondo
-				china = -0.28 * carica + 0.42 * affondo + 0.1 * oscilla
-				capo = -0.3 * carica + 0.1 * affondo
-				for i in range(2):
-					avanti[i] = _tre(avanti[i], -1.3, -1.45)
-					fuori[i] = _tre(fuori[i], 1.55, -0.42)
-			"lancio":
-				# l'invocazione: le mani al cielo, il capo rovesciato, sale piano; poi abbatte le braccia
-				var p := _attesa()
-				alza = (0.15 + 0.35 * p) * carica - 0.16 * affondo
-				avanza = 0.35 * affondo
-				china = -0.16 * carica + 0.5 * affondo + 0.12 * oscilla
-				capo = -0.55 * carica + 0.3 * affondo
-				for i in range(2):
-					avanti[i] = _tre(avanti[i], -2.75, -0.8) + 0.05 * carica * p * sin(t * 38.0 + i * 2.0)
-					fuori[i] = _tre(fuori[i], 0.5 + 0.12 * sin(t * 2.2), 0.3)
-		perno.scale = Vector3.ONE
-		perno.position = Vector3(0, quota + su + alza * scala, (avanza - 0.12 * urto) * scala)
-		perno.rotation = Vector3(corre * 0.3 + china - urto * 0.3, torce, urto * 0.2 * urto_lato)
-		cappuccio.rotation.x = capo + sin(t * 0.7 + fase) * 0.05 - urto * 0.25
-		for i in range(braccia.size()):
-			var b: Node3D = braccia[i]
-			b.rotation.x = avanti[i]
-			b.rotation.z = (-1.0 if i == 0 else 1.0) * (float(fuori[i]) + 0.25 * urto)
