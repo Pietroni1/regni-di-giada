@@ -62,7 +62,7 @@ const MASSI := {"passo": 3.4, "alta": 1.0}
 static func materia(id: String, terreno: ShaderMaterial, in_piu := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
-	for c in ["strati", "strati_notte", "variazione", "centro", "grigio", "tinta"]:
+	for c in ["strati", "strati_notte", "strati_antichi", "rupe", "rupe_strato", "variazione", "centro", "grigio", "tinta"]:
 		var v = terreno.get_shader_parameter(c)
 		if v != null:
 			m.set_shader_parameter(c, v)

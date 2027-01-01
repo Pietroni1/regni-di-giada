@@ -111,6 +111,14 @@ static func terreno(nomi: Array) -> Texture2DArray:
 	return _terreni[chiave]
 
 
+static var _rupe: TextureLayered = null
+## La roccia dei versanti vista da lontano (tools/antico/roccia.py): uno strato a pietra, quaranta metri a riquadro. 0 spaccata, 1 col muschio (Selva), 2 a strati (Distesa).
+static func rupe() -> TextureLayered:
+	if _rupe == null:
+		_rupe = load("res://texture/antico/rupe.png")
+	return _rupe
+
+
 static func mura() -> TextureLayered:
 	if _mura == null:
 		_mura = load("res://texture/antico/mura.png")
@@ -214,7 +222,7 @@ static func segui(ents: Dictionary, acceso: bool) -> void:
 # ------------------------------------------------------------------ gli shader di tutto il gioco
 ## Gli shader che hanno una versione antica scritta apposta: stessi parametri, codice loro.
 const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago", "soglia_passata.gdshader": "antico_soglia", "chioma.gdshader": "antico_chioma",
-	"specchio.gdshader": "antico_specchio"}
+	"specchio.gdshader": "antico_specchio", "rupe.gdshader": "antico_rupe"}
 
 ## Quello che ad alcuni shader si cambia in più, alla fine del disegno (`a0_lu` è la luminosità): i ciliegi sono rosso sangue, i bambù spenti, i selciati chiari si scuriscono, ciò che
 ## di notte virava al blu resta di terra.
@@ -224,7 +232,6 @@ const RITOCCHI := {
 	"borgo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74)) * mix(1.0, 0.72, notte); EMISSION = max(EMISSION - cielo_su_scuro * vec3(0.62, 0.70, 0.86) - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.14 * (0.3 + 0.7 * pieghe) * (0.45 + 0.55 * clamp(n.y + 0.5, 0.0, 1.0)), vec3(0.0));",
 	"scolpita": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.80) * vec3(0.92, 0.88, 0.80) * mix(1.0, 0.86, notte); EMISSION = max(EMISSION - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.13 * (0.3 + 0.7 * pieghe) * (0.5 + 0.5 * clamp(n.y + 0.4, 0.0, 1.0)), vec3(0.0));",
 	"fonte_luna": "EMISSION = mix(EMISSION, pow(max(EMISSION, vec3(0.0)), vec3(1.6)) * vec3(0.50, 0.58, 0.72), notte);",          # tonda e bianca era una palla da biliardo: così di notte si vedono i mari
-	"rupe": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68); EMISSION *= 0.12;",
 	"roccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68);",
 	"tetto": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.72) * 0.86;",
 	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",

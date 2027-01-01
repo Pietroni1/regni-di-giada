@@ -15,10 +15,16 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
     dentro e un salto sul bordo. `a0_k` = quante volte il quadretto è più grande del punto dello schermo: così da lontano non frigge.
   - `RIFATTI`: terreno, cielo e laghi hanno uno shader antico scritto apposta (`antico_terreno`, `antico_cielo`, `antico_lago`), con gli stessi parametri. `RITOCCHI`: una riga in più per uno shader (ciliegi rosso sangue, bambù
     spenti, selciati scuri). `FUORI`: chi non si tocca. Uno shader nuovo entra da solo; se esce male, un ritocco o una versione sua.
-- **Terreno**: `tools/antico/terreno.py` riduce i sedici riquadri dipinti a 128 pixel e li ferma sulle loro terre (`texture/antico/terreno.png`); `Antico.terreno` ne fa la pila. Un materiale solo per pixel, i monti lontani coi
-  blocchi quattro volte più larghi.
+- **Terreno**: `tools/antico/terreno.py` riduce i sedici riquadri dipinti a 128 pixel e li ferma sulle loro terre (`texture/antico/terreno.png`); `Antico.terreno` ne fa la pila. Un materiale solo per pixel.
   Tre riquadri (31 dicembre) sono **dipinti a mano** lì dentro, `A_MANO`: la sabbia di fiume, la neve (azzurra nelle ombre, la stessa scala dei tetti del Borgo dell'Aurora) e le dune rosse, che ridotte a 128 pixel erano strisce da zebra e righe nere. Una macchia grande e scura
   si vede ripetere ogni cinque metri: contrasti larghi bassi, il disegno nel minuto. Gira anche senza Blender: `OMP_NUM_THREADS=1 python3 tools/antico/terreno.py`, poi `tools/banco/importa.sh`.
+- **La roccia** (1° gennaio) è una sola per monti, rupi, massi, isole sospese e rovine: `tools/antico/roccia.py` la dipinge (numpy, quindici secondi: pezzi rotti e inclinati, luce da un lato solo, mensole interrotte, colature) in
+  tre versioni, *spaccata*, *col muschio* (Selva) e *a strati* (Distesa). Ne escono due misure: il riquadro da toccare (cinque metri, strato 5 del terreno) e il **versante** (`rupe.png`, quaranta metri), che da vicino resta come chiari e
+  scuri larghi e da lontano prende il suo posto. Prima il riquadro da cinque metri si ripeteva fino in cielo: ogni orizzonte era un muro a secco alto cento metri.
+  - `roccia_antica.gdshaderinc`: `ra_roccia` (da vicino a lontano **sfumando**: a pixel sparsi è un retino), `ra_versante` (due posture del riquadro, e dove si incontrano vince la più chiara: il taglio cade sugli spigoli e la
+    ripetizione non si vede), `ra_piega` (costole e canaloni larghi decine di metri fatti **girando la normale**, senza un triangolo in più). L'alfa di `rupe.png` dice dove la roccia fa da mensola: lì stanno neve, erba e muschio.
+  - Il terreno la usa in `antico_terreno`, tutto il resto in `antico_rupe` (al posto di `rupe.gdshader`). Sotto i cinque metri (`passo`) è un masso, e prende il versante rimpicciolito quattro volte: la grana da parete, su una cosa alta
+    un metro, erano quadrettoni chiari.
 - **Acqua a riva** (`antico_lago`): il fondo traspare a gradini e la schiuma è un merletto largo in **metri** (si divide la quota per la pendenza). Coi pixel sparsi a caso, da vicino, la riva friggeva di quadrati bianchi.
 - **Cielo e luce**: `Antico.GIORNO` e `Antico.NOTTE`, tavolozze per zona al posto di quelle di `Tenebra`, che continua a mescolare ore e tempo. La passata finale (`antico_post`) porta i colori freddi verso la terra del posto
   (`TINTE`) e lascia stare rossi, ori e ciò che fa luce. Di notte chi gioca porta una torcia che trema.

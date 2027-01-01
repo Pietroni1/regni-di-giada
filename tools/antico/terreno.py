@@ -1,6 +1,7 @@
 # Il terreno nello stile antico: i sedici riquadri dipinti del mondo e delle mappe lontane (texture/terreno.png, terreno_mappe.png, i nostri) ridotti a 128 x 128 pixel, cinque metri,
 # e ogni pixel fermato su uno dei sedici toni delle sue due o tre terre. Come si faceva allora: si dipinge grande, si riduce, si passa alla tavolozza.
 # Tre si dipingono da capo, qui sotto (`A_MANO`): la sabbia delle rive, la neve e le dune. Ridotte a sedici toni le loro onde diventavano strisce da zebra, larghe quanto tutta la riva.
+# Le tre rocce (t5, m3, m5) le scolpisce roccia.py, con la stessa pietra che si vede da lontano sui monti.
 #   OMP_NUM_THREADS=1 python3 tools/antico/terreno.py [copia_grande.png]        (serve numpy; i PNG li legge PIL, o Blender se si lancia con lui)
 # Scrive godot/texture/antico/terreno.png: otto colonne, due righe (t0…t7, m0…m7); l'alfa è l'altezza, come negli atlanti.
 import os, sys
@@ -187,7 +188,12 @@ def dune(g):
     return tela('ruggine', toni + o * 1.05, 0.5 + 0.35 * o + 0.3 * larga)
 
 
-A_MANO = {'t3': riva, 't6': neve, 'm4': dune}
+def roccia(quale):
+    import roccia as R
+    return lambda g: R.vicina(quale)
+
+
+A_MANO = {'t3': riva, 't6': neve, 'm4': dune, 't5': roccia('spaccata'), 'm3': roccia('muschio'), 'm5': roccia('strati')}
 
 
 if __name__ == '__main__':

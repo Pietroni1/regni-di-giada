@@ -442,9 +442,8 @@ quello che si alza è roccia scolpita, diversa per ogni luogo; dietro, tre file 
 - **Il Lago**: sette isole sospese coi loro pini, da qualcuna un filo d'acqua che si scioglie prima di arrivare; quattro cascate in fondo alle insenature; il
   ciliegio sacro scolpito, col cavo e la corda dei voti; loti veri, lanterne di carta; e lo **specchio** (`note/cielo-luce.md`).
 - **Le rocce non si fondono** (`Rupi` ha uno script, come `Statue`): tengono i livelli di dettaglio. Il materiale è `Rupi.materia(id, terreno)`: la roccia dipinta di
-  quella mappa proiettata dai tre lati (`shader/rupe.gdshader`), con strati di colore, muschio sui ripiani, e il buco attorno a chi gioca quando si mettono davanti.
-- **La roccia dei monti da vicino**: sui pendii di confine il terreno usa i blocchi larghi anche a due passi (`confine` in `terreno.gdshader`); coi blocchi da
-  mezzo metro le sponde delle cascate erano un muro di ciottoli.
+  quella mappa letta dal lato verso cui guarda la faccia (`shader/rupe.gdshader`; nello stile antico `antico_rupe.gdshader`, coi suoi stessi parametri), con strati di colore, muschio sui ripiani, e il buco attorno a chi gioca quando si mettono davanti.
+- **La roccia dei monti** dal 1° gennaio è quella di `note/stile-antico.md` («La roccia»): la stessa su terreno, rupi e massi. Il `confine` di `terreno.gdshader` non serve più.
 - **Pareti della pagoda** (`Edifici._parete_pagoda`): campate, finestre a grata che si accendono, porta, balaustre, mensole. Erano muri lisci.
 - **I fiori sono fiori**: `Tenebra.mesh_fiori()` (un ciuffo di cinque gigli ragno coi petali arricciati, gli stami e le foglie, un migliaio di triangoli) con
   `Tenebra.materia_fiori()` (`shader/fiore_notte.gdshader`: stelo verde, petali del colore dell'istanza, che di notte si accendono dalla punta). Stanno attorno ai

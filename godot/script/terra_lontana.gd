@@ -89,6 +89,8 @@ func _terreno() -> void:
 		mat.set_shader_parameter("strati", Mondo.strati_da(STRATI.get(id, STRATI.arena)))
 		mat.set_shader_parameter("strati_notte", Mondo.strati_da(STRATI.get(id, STRATI.arena), true))
 		mat.set_shader_parameter("strati_antichi", Antico.terreno(STRATI.get(id, STRATI.arena)))
+		mat.set_shader_parameter("rupe", Antico.rupe())
+		mat.set_shader_parameter("rupe_strato", float({"selva": 1, "distesa": 2}.get(id, 0)))
 		mat.set_shader_parameter("giranti", Mondo.senza_verso(STRATI.get(id, STRATI.arena)))
 		mat.set_shader_parameter("variazione", Mondo._immagine("res://texture/variazione.png"))
 		mat.set_shader_parameter("confine", float(def.raggio) + (30.0 if def.tipo == "arena" else 2.0))
