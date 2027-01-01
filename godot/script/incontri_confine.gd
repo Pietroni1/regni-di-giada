@@ -423,6 +423,8 @@ class Bersagli:
 		return true
 
 	func mira(_bene: bool) -> Vector3:
+		if _fine >= 0.0 and _mezza != null:          # alla fine: la testa a metà
+			return _mezza.global_position
 		var i := _a_mano()
 		return (_s[i].n as Node3D).global_position if i >= 0 else Vector3.INF
 
