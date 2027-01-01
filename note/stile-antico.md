@@ -187,6 +187,9 @@ Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`
   alto si strappano: erano ventisei dischi sfocati. Vicino alla visuale si dirada, perché attorno ai fuochi si combatte. L'alone dei lumi (`antico_alone`) si rompe nella foschia: con la griglia di quadretti, da vicino, era una scacchiera.
   Le falene (`antico_falena`) hanno ali a punta con gli occhi; i fuochi fatui (`antico_fatuo`) le lingue strappate di `pn_fiamma`, a fili verdi, e in mezzo il vuoto. Per guardarli: `prova_mappa --cose=falo:x:z[:taglia]`.
 - **Le cose grandi come una casa** (la campana del Santuario) fra la visuale e chi gioca spariscono **intere**: `"si_apre": metri` nella ricetta di `Scolpiti` (lo strappo solito lasciava mezzo schermo di bronzo). E sui panni la pelle «tela»
+- **La torre e la luna d'acqua** (1 gennaio). Anche la Torre del Guardiano Muto si apre intera (`si_apre` su torre, porta, spalla, cesta): con le spalle al muro la visuale ci sta dentro. La Fonte Lunare di giorno mostra la luna
+  spenta sul fondo, e all'orizzonte della palla c'è foschia: col mondo capovolto e una fila d'alberi nera in mezzo sembrava una biglia mimetica tagliata a metà.
+- **Gli anelli in aria** (`fx_onda`, non a terra) sono un colpo di pennello di mezzo giro, storto: il filo chiaro tutto attorno tornava un cerchio da compasso.
   va sfumata: i suoi fili sono larghi cinque centimetri, e una bandierina sembrava un muro di mattoni (`antico_borgo`, materia 6).
 - **Le cose che si tengono in mano** vogliono un pixel da tre millimetri (`antico_arma`, `antico_osso`), non da tre centimetri: chi gioca le ha davanti tutto il tempo.
 - **La luce sommata** (`blend_add`: aloni, raggi, polvere) tiene 48 toni, non 13: sul buio il primo gradino si vedeva già, e gli aloni erano cipolle, i raggi strisce. Quello che **copre** resta a 13.

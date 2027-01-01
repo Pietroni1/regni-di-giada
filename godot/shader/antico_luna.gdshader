@@ -1,6 +1,6 @@
 shader_type spatial;
-// La luna d'acqua del Giardino della Fonte nello stile antico: prende il posto di fonte_luna.gdshader (Antico.RIFATTI) coi suoi stessi parametri. È acqua di stagno che sta su da sola: di giorno dentro ci si vede il
-// mondo a testa in giù (il cielo dipinto sotto, il lastricato sopra, chi gioca nel mezzo), di notte ci sta una luna d'osso coi suoi mari, mezza in ombra. Prima era una biglia di vetro azzurra.
+// La luna d'acqua del Giardino della Fonte nello stile antico: prende il posto di fonte_luna.gdshader (Antico.RIFATTI) coi suoi stessi parametri. È acqua di stagno che sta su da sola: di giorno la luna
+// sta sul fondo, spenta, e attorno si vede il mondo a testa in giù (il cielo sotto, il lastricato sopra, chi gioca nel mezzo); di notte è una luna d'osso coi suoi mari, mezza in ombra. Prima era una biglia di vetro azzurra.
 render_mode cull_back, diffuse_lambert, specular_disabled;
 #define NUBI_ANTICHE
 
@@ -42,16 +42,17 @@ void vertex() {
 
 // Che cosa si incontra andando da `p` verso `d`: il cielo, la fila nera degli alberi, le pietre ad anelli, il prato; e la figura scura di chi gioca.
 vec3 attorno(vec3 p, vec3 d) {
-	float az = atan(d.x, d.z), chiome = 0.02 + 0.10 * rum(vec2(az * 9.0, 3.0)) * rum(vec2(az * 37.0, 7.0)) + 0.03 * rum(vec2(az * 60.0, 1.0));
-	vec3 c;
-	if (d.y > chiome) c = cielo(d);
-	else if (d.y > -0.03) c = vec3(0.016, 0.017, 0.011) + foschia * 0.08;
+	float az = atan(d.x, d.z), colline = 0.05 + 0.13 * rum(vec2(az * 2.3, 3.0)) + 0.05 * rum(vec2(az * 7.0, 7.0));
+	vec3 c, lontano = foschia * 0.42;
+	// fra il cielo e la terra c'è la foschia: con una fila d'alberi nera e a denti, la palla sembrava tagliata a metà
+	if (d.y > -0.03) c = mix(mix(lontano, lontano * 0.55, smoothstep(0.0, colline, d.y)), cielo(d), smoothstep(colline - 0.012, colline + 0.05, d.y));
 	else {
 		vec2 q = (p + d * ((p.y - fonte_suolo) / -d.y)).xz - fonte_mezzo.xz;
 		float r = length(q), anello = floor(r * 1.25), pezzo = (atan(q.x, q.y) / 6.2832 + 0.5) * (9.0 + 5.0 * anello) + 0.37 * anello;
 		vec3 selci = vec3(0.150, 0.138, 0.116) * (0.55 + 0.80 * a_caso(vec2(anello, floor(pezzo)))) * mix(0.25, 1.0, step(0.13, fract(r * 1.25)) * step(0.08, fract(pezzo)));
 		c = mix(selci, vec3(0.082, 0.076, 0.026) * (0.6 + 0.8 * rum(q * 1.3)), smoothstep(13.6, 14.6, r + 1.6 * rum(q * 0.7)));
 		c = mix(c, vec3(0.018, 0.021, 0.015), step(r, 2.3)) * mix(1.0, 0.22, notte);
+		c = mix(c, lontano, smoothstep(7.0, 46.0, r) * 0.92);
 	}
 	// chi gioca: un'ombra in piedi (la distanza fra il raggio e una linea dritta alta un metro e mezzo)
 	vec2 o = chi_gioca.xz - p.xz, dd = d.xz;
@@ -65,7 +66,7 @@ vec3 attorno(vec3 p, vec3 d) {
 
 void fragment() {
 	// il pixel dipinto sta sul piano di chi guarda: una palla non ha un lato da cui stendere la pelle
-	vec2 b = VERTEX.xy - (VIEW_MATRIX * vec4(fonte_mezzo, 1.0)).xy, t = b * 64.0, s = al_centro((floor(t) + 0.5 - t) / 64.0, dFdx(b), dFdy(b));
+	vec2 b = VERTEX.xy - (VIEW_MATRIX * vec4(fonte_mezzo, 1.0)).xy, t = b * 110.0, s = al_centro((floor(t) + 0.5 - t) / 110.0, dFdx(b), dFdy(b));
 	vec3 px = dFdx(pm), py = dFdy(pm);
 	s *= min(1.0, 0.03 / max(length(px * s.x + py * s.y), 1e-4));
 	vec3 p = pm + px * s.x + py * s.y, n = normalize(nm + dFdx(nm) * s.x + dFdy(nm) * s.y), f0 = normalize(su_sfera + dFdx(su_sfera) * s.x + dFdy(su_sfera) * s.y);
@@ -95,7 +96,8 @@ void fragment() {
 	float dentro = smoothstep(0.16, 0.52, dritto);          // sull'orlo c'è solo acqua
 
 	vec3 col = mix(sotto, sopra, f);
-	col = mix(col * (1.0 - 0.26 * mari * dentro + 0.25 * rilievo * dentro), mix(col * 0.60, luna, dentro * 0.94), notte);
+	// di giorno la luna c'è lo stesso, affogata: si vede sul fondo, spenta, attraverso l'acqua scura
+	col = mix(mix(col * 0.58, luna * 0.30 + col * 0.16, dentro * 0.72), mix(col * 0.60, luna, dentro * 0.94), notte);
 	// una finestra di cielo, in alto da un lato: un tocco di pennello solo
 	vec3 occhio = (VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	col += vec3(0.42, 0.40, 0.35) * mix(0.55, 0.30, notte) * step(length((occhio.xy - vec2(-0.44, 0.56)) * vec2(1.0, 1.7) + 0.05 * sin(occhio.yx * 31.0)), 0.13);

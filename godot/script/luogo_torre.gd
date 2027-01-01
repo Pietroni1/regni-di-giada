@@ -5,13 +5,13 @@ extends RefCounted
 ## tira su in fretta (`Cesta`); e ogni tanto il guardiano ci riprova, a parlare: un brontolio, e dai mattoni cade la polvere (`Fiato`).
 
 const TEMPIO := preload("res://script/luogo_tempio.gd")          # la polvere che cade
-const PIETRA := {"colore": Color(0.485, 0.462, 0.435), "rupe": Color(0.205, 0.145, 0.105), "altro": Color(0.52, 0.255, 0.175), "altro_metallo": 0.0, "altro_ruvido": 0.92,
+const PIETRA := {"si_apre": 15.0, "colore": Color(0.485, 0.462, 0.435), "rupe": Color(0.205, 0.145, 0.105), "altro": Color(0.52, 0.255, 0.175), "altro_metallo": 0.0, "altro_ruvido": 0.92,
 	"muschio": 0.62, "colature": 0.95, "crepe": 0.30, "grana": 1.0, "licheni": 0.9}
 const MATERIE := {
 	"torre": PIETRA,
-	"torre_porta": {"colore": Color(0.300, 0.285, 0.265), "rupe": Color(0.255, 0.175, 0.115), "altro": Color(0.200, 0.185, 0.175), "altro_metallo": 0.55, "altro_ruvido": 0.62, "muschio": 0.18, "colature": 0.5, "crepe": 0.0, "grana": 0.6},
-	"torre_spalla": {"colore": Color(0.470, 0.448, 0.422), "rupe": Color(0.175, 0.215, 0.085), "altro": Color(0.52, 0.255, 0.175), "muschio": 0.95, "colature": 0.8, "crepe": 0.2, "grana": 1.0, "licheni": 0.9},
-	"torre_cesta": {"colore": Color(0.52, 0.37, 0.18), "rupe": Color(0.58, 0.36, 0.16), "altro": Color(0.66, 0.10, 0.07), "altro_metallo": 0.0, "altro_ruvido": 0.35, "muschio": 0.0, "colature": 0.0, "crepe": 0.0, "grana": 0.3},
+	"torre_porta": {"si_apre": 15.0, "colore": Color(0.300, 0.285, 0.265), "rupe": Color(0.255, 0.175, 0.115), "altro": Color(0.200, 0.185, 0.175), "altro_metallo": 0.55, "altro_ruvido": 0.62, "muschio": 0.18, "colature": 0.5, "crepe": 0.0, "grana": 0.6},
+	"torre_spalla": {"si_apre": 11.0, "colore": Color(0.470, 0.448, 0.422), "rupe": Color(0.175, 0.215, 0.085), "altro": Color(0.52, 0.255, 0.175), "muschio": 0.95, "colature": 0.8, "crepe": 0.2, "grana": 1.0, "licheni": 0.9},
+	"torre_cesta": {"si_apre": 14.0, "colore": Color(0.52, 0.37, 0.18), "rupe": Color(0.58, 0.36, 0.16), "altro": Color(0.66, 0.10, 0.07), "altro_metallo": 0.0, "altro_ruvido": 0.35, "muschio": 0.0, "colature": 0.0, "crepe": 0.0, "grana": 0.3},
 }
 const DI_CHE := {"torre_testa": "torre", "torre_bocca": "torre", "torre_porta": "torre_porta", "torre_corno": "torre", "torre_merlo": "torre", "torre_spalla": "torre_spalla", "torre_cesta": "torre_cesta", "torre_corda": "torre_cesta"}
 const FERITOIA := Vector3(1.10, 6.92, 2.98)     # il davanzale di quella da cui cala la cesta

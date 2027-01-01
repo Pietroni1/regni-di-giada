@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 // Onda d'urto (Tecniche.onda). Una fascia ad anello che si allarga da r0 a r1 mentre `fase` va da 0 a 1:
 //  - a terra (`terra` = 1) è il suolo che si alza: zolle e polvere, più alte qua e più basse là, con la brace sotto; si rompe in lingue e si sbriciola;
-//  - in aria è un cerchio tirato col pennello in un colpo solo, che non si chiude: pieno dove comincia, a setole dove finisce.
+//  - in aria è un colpo di pennello che gira e non si chiude: poco più di mezzo giro, storto, pieno dove comincia e a setole dove finisce (col filo chiaro tutto attorno era un anello di vetro tirato col compasso).
 // La mesh (Tecniche._fascia) è un nastro chiuso: UV.x = giro (0-1), UV.y = 0 dentro o in basso, 1 fuori o in cima; VERTEX.xz = direzione.
 #include "res://shader/fx_pennello.gdshaderinc"
 global uniform float notte;
@@ -29,6 +29,7 @@ void vertex() {
 		// alla base sta indietro, in cima si sporge in avanti: il profilo di un'onda che si rompe
 		VERTEX = vec3(dir.x * (r - larga * quanto * (1.0 - v * v)), alto * creste * sale * sin(v * PI * 0.5), dir.y * (r - larga * quanto * (1.0 - v * v)));
 	} else {
+		r *= 0.90 + 0.26 * pn_giro(vec2(UV.x * 5.0, seme + 31.0), 5.0);          // la mano non gira tonda
 		float rr = max(0.02, r - larga * quanto * (1.0 - v));
 		VERTEX = vec3(dir.x * rr, -alto * quanto * (1.0 - v) * (1.0 - v), dir.y * rr);
 	}
@@ -57,8 +58,8 @@ void fragment() {
 		float setola = pn_setole(v * fitte + seme + pn_r(giro * 5.0 + seme) * 0.9);
 		float calca = 1.02 - giro * 0.95 - abs(v - 0.66) * 0.80 - 0.95 * smoothstep(0.30, 1.0, fase) + (pn_r(giro * 9.0 + seme * 3.0) - 0.5) * 0.45;          // la mano si alza a tratti, e il colpo si asciuga da solo invece di svanire
 		float fianco = smoothstep(0.02, 0.16, v) * (1.0 - smoothstep(0.90, 0.98, v));
-		copre = pn_tratto(setola, pn_rr(vec2(giro * 17.0 + setola * 3.0, v * fitte)), calca, viva, brucia) * fianco * smoothstep(0.0, 0.012, giro) * (1.0 - smoothstep(0.90, 0.97, giro));
-		float filo = smoothstep(0.80, 0.88, v + 0.04 * (setola - 0.5)) * fianco * smoothstep(0.20, 0.38, pn_r(giro * 21.0 + seme + 5.0) + 0.50 * viva) * smoothstep(0.05, 0.40, viva - 0.55 * smoothstep(0.45, 1.0, fase));
+		copre = pn_tratto(setola, pn_rr(vec2(giro * 17.0 + setola * 3.0, v * fitte)), calca, viva, brucia) * fianco * smoothstep(0.0, 0.03, giro - 0.05 * setola) * (1.0 - smoothstep(0.46, 0.66, giro + 0.30 * (0.5 - setola)));
+		float filo = smoothstep(0.80, 0.88, v + 0.04 * (setola - 0.5)) * fianco * smoothstep(0.20, 0.38, pn_r(giro * 21.0 + seme + 5.0) + 0.50 * viva) * smoothstep(0.05, 0.40, viva - 0.55 * smoothstep(0.45, 1.0, fase)) * (1.0 - smoothstep(0.30, 0.52, giro + 0.25 * (0.5 - setola)));
 		copre = max(copre, filo);
 		caldo = max(filo * (0.45 + 0.50 * viva), copre * brucia * (0.35 + 0.65 * v));
 		vita = smoothstep(0.0, 0.05, fase) * (1.0 - smoothstep(0.86, 1.0, fase));
