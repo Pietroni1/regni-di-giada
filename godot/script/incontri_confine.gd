@@ -120,7 +120,7 @@ class Bersagli:
 	var _arcieri: Array = []     # i loro numeri
 	var _punte: Array[Fuoco] = []          # le punte accese, una per arco
 	var _tende := 0              # fino a quando tengono la corda
-	var _mira_ora := -2          # su chi: -2 nessuno, -1 chi gioca, da 0 in su uno spauracchio
+	var _mira_ora := -2          # su chi: -3 un compagno, -2 nessuno, -1 chi gioca, da 0 in su uno spauracchio
 	var _piantate: MultiMesh     # le frecce rimaste per terra
 	var _quante := 0
 	var _tiri := 0
@@ -277,10 +277,21 @@ class Bersagli:
 			if int(_s[i].stato) == 1 and float(D.pali[i][1]) > meglio:
 				meglio = float(D.pali[i][1])
 				chi = i
-		var io := _conta(gioco.me.global_position)
-		if io.y > 1.5 and absf(io.x) < float(D.largo) + 3.0 and io.y - 0.6 > meglio:
-			chi = -1
+		for e: Entita in _tutti():
+			var q := _conta(e.global_position)
+			if q.y > 1.5 and absf(q.x) < float(D.largo) + 3.0 and q.y - 0.6 > meglio:
+				meglio = q.y - 0.6
+				chi = -1 if e == gioco.me else -3          # (-3: un compagno)
 		return chi
+
+	## Chi gioca e i compagni di gruppo che si vedono: mirano a chiunque sia davanti.
+	func _tutti() -> Array:
+		var l := [gioco.me]
+		for q in (gioco.gruppo as Dictionary).get("members", []):
+			var e: Entita = gioco._ent(q.get("id"))
+			if e != null and e != gioco.me and not e.morto:
+				l.append(e)
+		return l
 
 	## Dov'è un punto del mondo contando dal principio del campo: (di lato, in avanti).
 	func _conta(p: Vector3) -> Vector2:
@@ -365,8 +376,8 @@ class Bersagli:
 				var tw := create_tween().set_parallel()
 				tw.tween_property(c, "position", Dati.suolo(via.x, via.z) + Vector3(0, 0.08, 0), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				tw.tween_property(c, "rotation", Vector3(-0.1, 9.0, 0.12), 1.1)
-		var fu := Fuoco.crea(0.52, "fuoco", true, 9.0, 3.2)
-		fu.position = Vector3(0, 0.10, 0)
+		var fu := Fuoco.crea(0.25, "fuoco", true, 9.0, 3.2)          # più stretto della testa, e nasce da dentro: più largo se ne vede il fondo, tagliato dritto
+		fu.position = Vector3(0, 0.22, 0)
 		t.add_child(fu)
 		fu.scale = Vector3.ONE * 0.2
 		create_tween().tween_property(fu, "scale", Vector3.ONE, 0.7)
@@ -451,7 +462,7 @@ class Bersagli:
 	## Le punte accese: si vedono da in fondo al campo, e dicono che la corda è tesa.
 	func _le_punte(tesi: bool) -> void:
 		while _punte.size() < _arcieri.size() and tesi:
-			var f := Fuoco.crea(0.20, "fuoco", false, 4.5, 1.1)
+			var f := Fuoco.crea(0.13, "fuoco", false, 4.5, 1.1)
 			add_child(f)
 			_punte.append(f)
 		for k in range(_punte.size()):
@@ -816,9 +827,9 @@ class Calore:
 			return Vector3.INF
 		if bene:
 			return _dove(_vero)
-		for i in _statue:
-			if int(i) != _vero:
-				return _dove(int(i))
+		for i in [2, 6, 5, 1, 9, 10, 0, 3, 4, 7, 8, 11]:          # (per le riprese: prima quelli in mezzo, dove non c'è niente davanti)
+			if _statue.has(i) and i != _vero:
+				return _dove(i)
 		return Vector3.INF
 
 	func passa(dt: float) -> void:
