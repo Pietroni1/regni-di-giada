@@ -968,7 +968,9 @@ class Caccia:
 	var _laccio: Node3D
 	var _tirato := -1.0
 	var _tigre := 0
-	var _funi: Array = []        # le corde che la tengono: [mesh, da dove]
+	var _funi: Array = []        # le corde che la tengono: [mesh, da dove, campanello, picchetto]
+	var _tiene := 0.0            # per quanto la tengono
+	var _luce: OmniLight3D
 	var _pronto := 0             # quando se ne può posare un altro
 	var _palo: Node3D
 	var _fine := -1.0
@@ -1116,13 +1118,16 @@ class Caccia:
 			"sparisce":
 				var p := Dati.suolo(float(m.x), float(m.z))
 				_tigre = 0
-				_giu.clear()
 				_cenere(p, 1.8)
 				_strappa()
 				Suoni.qui("creature/tigre_colpito_%d" % (1 + randi() % 3), p, 3.0, 0.8, 3)
 				if m.has("n"):
 					gioco.hud.momenti.passo("%d di %d" % [int(m.n), int(m.volte) if m.has("volte") else int(D.volte)])
 			"presa":
+				var morta: Entita = gioco._ent(_tigre)
+				if morta != null and morta.corpo != null:          # cade dritta, non com'era mentre strattonava
+					morta.corpo.rotation = Vector3.ZERO
+					morta.corpo.position = Vector3.ZERO
 				_preda = 0
 				_tigre = 0
 				_fine = 0.0
@@ -1256,9 +1261,9 @@ class Caccia:
 			var terra := Dati.suolo(p.x + sin(t) * 1.9, p.z + cos(t) * 1.9)
 			Edifici.cilindro(0.035, 0.05, 0.6, terra + Vector3(0, 0.18, 0), Edifici.mat(Color(0.26, 0.18, 0.11), 0.9), self, 6)
 			var mi := MeshInstance3D.new()
-			mi.material_override = Edifici.mat(Color(0.56, 0.065, 0.05), 0.85)
+			mi.material_override = Edifici.mat(Color(0.74, 0.085, 0.06), 0.85, 0.0, 0.16)          # (un filo di luce sua: la sera una corda rossa è nera)
 			add_child(mi)
-			var c := Scolpiti.crea("campanello", self, terra + Vector3(0, 0.9, 0), t, 1.5, {}, 60.0)
+			var c := Scolpiti.crea("campanello", self, terra + Vector3(0, 0.9, 0), t, 2.1, {}, 60.0)
 			_funi.append([mi, terra + Vector3(0, 0.42, 0), c, get_child(get_child_count() - 3)])
 		_tirato = 0.0
 		_cenere(p, 1.0)
@@ -1267,10 +1272,19 @@ class Caccia:
 		gioco.fx.lampo(p + Vector3(0, 1.2, 0), Color(1.0, 0.72, 0.45), 4.0, 9.0, 0.4)
 		gioco.fx.scuoti(0.35)
 		gioco.hud.momenti.passo("Presa: adesso!")
-		_in_ginocchio([m.d], float(m.ms))
-		get_tree().create_timer(0.2).timeout.connect(_in_ginocchio.bind([m.d], float(m.ms) - 200.0))          # l'entità arriva col messaggio dopo
+		_tiene = float(m.ms) / 1000.0
+		_luce = OmniLight3D.new()
+		_luce.light_color = Color(1.0, 0.80, 0.60)
+		_luce.omni_range = 6.5
+		_luce.light_energy = 2.2
+		_luce.position = p + Vector3(0, 2.9, 0)
+		add_child(_luce)
 
 	func _strappa() -> void:
+		if _luce != null:
+			_luce.queue_free()
+			_luce = null
+		_tiene = 0.0
 		for q: Array in _funi:
 			for k in [0, 2, 3]:
 				if is_instance_valid(q[k]):
@@ -1287,14 +1301,26 @@ class Caccia:
 		if _tirato >= 0.0:
 			_tirato += dt
 			var t: Entita = gioco._ent(_tigre)
+			var strappo := exp(-fmod(_tirato, 0.9) * 4.5)          # ogni tanto si butta contro le corde
+			var presa := _tirato < _tiene and t != null and not t.morto
+			if t != null and t.corpo != null:          # non si accascia come chi è stordito: sul terreno scuro spariva. Sta in piedi, e strattona
+				t.in_ginocchio = presa
+				var verso_dove := sin(floorf(_tirato / 0.9) * 2.4)
+				t.corpo.rotation = Vector3(-0.30 * strappo, 0.22 * verso_dove * strappo, 0.20 * verso_dove * strappo + 0.03 * sin(_t * 31.0)) if presa else Vector3.ZERO
+				t.corpo.position = Vector3(0.22 * verso_dove * strappo, 0.16 * strappo, 0.10 * strappo) if presa else Vector3.ZERO
+			if _luce != null and not presa:
+				_luce.light_energy = move_toward(_luce.light_energy, 0.0, dt * 3.0)
+			if _tirato >= _tiene and not _funi.is_empty() and _tiene > 0.0:          # le corde cedono una dopo l'altra
+				_strappa()
+				_tirato = 0.0
 			for q: Array in _funi:
 				if t == null or not is_instance_valid(q[0]):
 					continue
-				var a := t.global_position + Vector3(0, 0.55, 0) + ((q[1] as Vector3) - t.global_position).normalized() * 0.5
+				var a := t.global_position + Vector3(0, 0.75 + 0.25 * strappo, 0) + ((q[1] as Vector3) - t.global_position).normalized() * 0.42
 				var b := q[1] as Vector3
-				var trema := 0.05 * sin(_t * 70.0 + b.x * 3.0) * (0.35 + 0.65 * exp(-fmod(_tirato, 1.1) * 3.0))
+				var trema := 0.05 * sin(_t * 70.0 + b.x * 3.0) * (0.35 + 0.65 * strappo)
 				var mezzo := a.lerp(b, 0.5) + Vector3(0, -0.05 + trema, 0)
-				(q[0] as MeshInstance3D).mesh = Esattori._tubo([a, mezzo, b], 0.024, 5)
+				(q[0] as MeshInstance3D).mesh = Esattori._tubo([a, mezzo, b], 0.036, 6)
 				(q[2] as Node3D).position = mezzo - Vector3(0, 0.02, 0)
 				(q[2] as Node3D).rotation = Vector3(trema * 9.0, 0, trema * 12.0)
 		if _fine >= 0.0:
