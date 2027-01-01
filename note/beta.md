@@ -35,7 +35,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 
 ## Si vede, ma non ferma
 - **Scolpire**: gli obelischi sono finiti tutti e dieci e i giganti sono nello stile antico (1 gennaio). Il Guardiano delle Porte è ancora una figura importata, ridipinta: una scultura sua, quando ci sarà tempo.
-- **«Lambda capture … was freed»** nel registro del client dopo un teletrasporto (quello della creazione è chiuso): un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
+- ~~«Lambda capture … was freed» nel registro del client~~: **chiuso** il 1 gennaio (`note/effetti.md`, in fondo). Erano le frecce delle ali del lampo, che a ogni fotogramma cercavano un nemico già sparito.
 - **Versioni leggere delle figure lontane.**
 - **Prima del 12 le missioni sono ancora tutte «uccidine dodici»**, e fra il 12 e il 30 gli incontri sono tre (`note/incontri.md`, in fondo altre tre idee). Se a chi prova piacciono, qualcuno in più.
 

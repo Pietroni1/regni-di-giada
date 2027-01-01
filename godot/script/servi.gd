@@ -144,8 +144,10 @@ func _scoppia(i: int, preda: Entita, k: int, tutti: int) -> void:
 	const VOLO := 0.20
 	var t := fig.create_tween()
 	t.tween_interval(maxf(0.01, parte))
+	var suo: WeakRef = weakref(preda)          # (può sparire durante il volo: una funzione che tiene il nodo si lamenterebbe a ogni fotogramma)
 	t.tween_method(func(u: float) -> void:
-		var a := preda.global_position + Vector3(0, preda.alta() * 0.35, 0) if Tecniche._vivo(preda) else da
+		var lui := suo.get_ref() as Entita
+		var a := lui.global_position + Vector3(0, lui.alta() * 0.35, 0) if Tecniche._vivo(lui) else da
 		fig.global_position = da.lerp(a, u) + Vector3.UP * sin(u * PI) * 2.2
 		fig.rotation = Vector3(u * 1.3, atan2(a.x - da.x, a.z - da.z), 0), 0.0, 1.0, VOLO)
 	t.tween_callback(func() -> void:

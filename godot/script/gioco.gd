@@ -1084,8 +1084,9 @@ func _su_fx(m: Dictionary) -> void:
 				d.cadi()
 				regia.caduto(d)
 				if d == bersaglio:
+					var lui := d.id                      # il numero, non l'entità: fra otto decimi può non esserci più
 					get_tree().create_timer(0.8).timeout.connect(func() -> void:
-						if bersaglio == d:
+						if is_instance_valid(bersaglio) and bersaglio.id == lui:
 							bersaglio = null)
 		"lvl":
 			if s != null:
@@ -1105,9 +1106,11 @@ func _su_fx(m: Dictionary) -> void:
 				var preda := _ent(m.get("su_di"))
 				var fra := lotta.aspetta("fauci_tomba", s) if preda != null else 0.0
 				if fra > 0.02:
+					var suoi := s.id
+					var presa := preda.id
 					get_tree().create_timer(fra).timeout.connect(func() -> void:
-						if is_instance_valid(s):
-							Servi.messaggio(fx, s, m, preda if is_instance_valid(preda) else null))
+						if _ent(suoi) != null:
+							Servi.messaggio(fx, _ent(suoi), m, _ent(presa)))
 				else:
 					Servi.messaggio(fx, s, m, preda)
 				if m.has("su"):
@@ -1562,6 +1565,7 @@ func _segna_effetto(id: int, nome: String, ms: float) -> void:
 ## Entrando o uscendo da una Prova il server dimentica ciò che ci aveva mostrato (e non manda le rimozioni): le
 ## entità viste fin lì si tolgono qui, quelle ancora in vista tornano con il prossimo aggiornamento.
 func _svuota_entita() -> void:
+	fx.si_cambia_posto()
 	for id in ents:
 		var e: Entita = ents[id]
 		if is_instance_valid(e):

@@ -253,9 +253,11 @@ func lega(chi: Entita) -> void:
 
 
 func fischio_carica(chi: Entita, fra: float) -> void:
+	var lui := chi.id                          # il numero, non l'entità: se intanto sparisce, la funzione che la tiene si lamenta nel registro
 	get_tree().create_timer(maxf(0.01, fra - 0.3)).timeout.connect(func() -> void:
-		if is_instance_valid(chi) and not chi.morto and gioco.lanci_nemici.has(chi.id):
-			_fischio(chi, 0.3))
+		var c := gioco._ent(lui) as Entita
+		if c != null and not c.morto and gioco.lanci_nemici.has(lui):
+			_fischio(c, 0.3))
 
 
 ## Fra quanti secondi un colpo di tecnica arriva su chi lo prende, contando da quando parte la sua regia (`aspetta`: il gesto che la precede).

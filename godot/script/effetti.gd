@@ -23,8 +23,20 @@ var tremore := 0.0          # letto dalla visuale (Gioco)
 var _proiettili: Array = []
 
 
+## Quante volte ci si è lasciati tutto alle spalle (Gioco._svuota_entita): un effetto che aspettava il suo momento nel posto di prima non parte più,
+## perché quelli a cui era destinato non ci sono più.
+var _posti := 0
+
+
 func _dopo(sec: float, f: Callable) -> void:
-	get_tree().create_timer(maxf(0.01, sec)).timeout.connect(f)
+	var qui := _posti
+	get_tree().create_timer(maxf(0.01, sec)).timeout.connect(func() -> void:
+		if qui == _posti:
+			f.call())
+
+
+func si_cambia_posto() -> void:
+	_posti += 1
 
 
 func _anima(m: ShaderMaterial, durata: float, nodo: Node) -> void:

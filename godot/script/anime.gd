@@ -993,13 +993,16 @@ static func _foglia_salta(fx: Effetti, s: Entita, d: Entita, m: Dictionary, P: A
 	_sbuffo(fx, giu + Vector3(0, 0.6, 0), forma("foglia"), _pieno(0.6, true), 6, 0.26, 2.4, 1.2, 1.1)
 	Suoni.qui("ventaglio", giu, -8.0, randf_range(1.1, 1.3), 0)
 	var tw := n.create_tween()
+	var suo: WeakRef = weakref(d)            # (può sparire durante il volo: una funzione che tiene il nodo si lamenterebbe a ogni fotogramma)
 	tw.tween_property(n, "global_position", alto, ms * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_method(func(u: float) -> void:          # la punta è giù (−y): verso di lui
-		var v := (alto - d.petto()).normalized() if Tecniche._vivo(d) else base.y
+		var lui := suo.get_ref() as Entita
+		var v := (alto - lui.petto()).normalized() if Tecniche._vivo(lui) else base.y
 		n.global_basis = base.slerp(Tecniche.base(v, SU), u), 0.0, 1.0, ms * 0.55)
 	tw.tween_method(func(u: float) -> void:
-		if Tecniche._vivo(d):
-			n.global_position = alto.lerp(d.petto(), u), 0.0, 1.0, ms * 0.45)
+		var lui := suo.get_ref() as Entita
+		if Tecniche._vivo(lui):
+			n.global_position = alto.lerp(lui.petto(), u), 0.0, 1.0, ms * 0.45)
 	tw.tween_callback(func() -> void:
 		var p := n.global_position
 		fx.scintille(p, P[1], 7, 5.0, 0.3, -9.0, 0.12)

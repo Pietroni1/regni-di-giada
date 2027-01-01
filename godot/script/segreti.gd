@@ -413,9 +413,11 @@ static func _sasso(fx: Effetti, s: Entita, d: Entita, tempo: float) -> void:
 	n.global_position = da
 	var giro := Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
 	var t := n.create_tween()
+	var suo: WeakRef = weakref(d)          # (può sparire durante il volo: una funzione che tiene il nodo si lamenterebbe a ogni fotogramma)
 	t.tween_method(func(k: float) -> void:
-		if Tecniche._vivo(d):
-			n.global_position = da.lerp(d.petto(), k) + SU * sin(k * PI) * 0.35
+		var lui := suo.get_ref() as Entita
+		if Tecniche._vivo(lui):
+			n.global_position = da.lerp(lui.petto(), k) + SU * sin(k * PI) * 0.35
 		n.rotation = giro * k, 0.0, 1.0, tempo)
 	t.tween_callback(func() -> void:
 		fx.schegge(n.global_position, 7, 5.0)

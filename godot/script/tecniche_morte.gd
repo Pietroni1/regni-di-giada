@@ -95,18 +95,21 @@ static func raccoglie(fx: Effetti, da: Vector3, chi: Entita, colore := SANGUE, s
 	Tecniche.coda_luce(n, colore, colore.lightened(0.4), 0.9, 0.22, -0.05, 0.7)
 	var lato := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))
 	var t := n.create_tween()
+	var suo: WeakRef = weakref(chi)          # (può sparire durante il volo: una funzione che tiene il nodo si lamenterebbe a ogni fotogramma)
 	t.tween_method(func(k: float) -> void:
-		if not Tecniche._vivo(chi):
+		var lui := suo.get_ref() as Entita
+		if not Tecniche._vivo(lui):
 			return
-		var meta := chi.petto() + Vector3(0, 0.35, 0)
+		var meta := lui.petto() + Vector3(0, 0.35, 0)
 		var p := da.lerp(meta, k * k) + SU * sin(k * PI) * 1.5 + lato * sin(k * PI) * 0.8
 		var d := p - n.global_position
 		n.global_position = p
 		if d.length() > 0.01:
 			n.basis = Tecniche.base(d, SU), 0.0, 1.0, 0.62).set_ease(Tween.EASE_IN)
 	t.tween_callback(func() -> void:
-		if Tecniche._vivo(chi):
-			fx.scintille(chi.petto(), colore, 6, 2.0, 0.35, 1.0, 0.13)
+		var lui := suo.get_ref() as Entita
+		if Tecniche._vivo(lui):
+			fx.scintille(lui.petto(), colore, 6, 2.0, 0.35, 1.0, 0.13)
 		n.queue_free())
 
 
@@ -395,10 +398,12 @@ static func goccia_torna(fx: Effetti, da: Vector3, chi: Entita, colore: Color) -
 	Tecniche.coda_luce(n, colore, colore, 1.3, 0.16, 0.0, 0.7)
 	var lato := Vector3(randf_range(-1.6, 1.6), randf_range(0.6, 1.8), randf_range(-1.6, 1.6))
 	var t := n.create_tween()
+	var suo: WeakRef = weakref(chi)          # (può sparire durante il volo: una funzione che tiene il nodo si lamenterebbe a ogni fotogramma)
 	t.tween_method(func(k: float) -> void:
-		if not Tecniche._vivo(chi):
+		var lui := suo.get_ref() as Entita
+		if not Tecniche._vivo(lui):
 			return
-		var p := da.lerp(chi.petto(), k) + lato * sin(k * PI)
+		var p := da.lerp(lui.petto(), k) + lato * sin(k * PI)
 		var d := p - n.global_position
 		if d.length() > 0.01:
 			n.basis = Tecniche.base(d, SU)

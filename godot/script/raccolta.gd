@@ -179,11 +179,13 @@ func gesto(chi: Entita, i: int, dura: float) -> void:
 		Suoni.qui("ventaglio", dove, -14.0, 1.5, 1, 0.35)
 		return
 	var c: Color = LUCI[tipo][int(nodi[i][1])]
+	var suo: WeakRef = weakref(chi)            # (può andarsene mentre raccoglie)
 	for k in 2:
 		get_tree().create_timer(0.02 + k * dura * 0.48, true, false, true).timeout.connect(func() -> void:
-			if not is_instance_valid(chi) or chi.corpo == null or (chi == gioco.me and _faccio.is_empty()):
+			var chi_ora := suo.get_ref() as Entita
+			if chi_ora == null or chi_ora.corpo == null or (chi_ora == gioco.me and _faccio.is_empty()):
 				return
-			chi.corpo.attacca() if not chi.corpo.con_arco() else chi.corpo.cogli()
+			chi_ora.corpo.attacca() if not chi_ora.corpo.con_arco() else chi_ora.corpo.cogli()
 			get_tree().create_timer(0.26, true, false, true).timeout.connect(func() -> void:
 				Suoni.qui("su_pietra" if tipo == 1 else "su_metallo", dove, -4.0, 1.0 if tipo == 1 else 1.5)
 				gioco.fx.scintille(dove + Vector3(0, 0.45, 0), c, 12, 4.2, 0.45)

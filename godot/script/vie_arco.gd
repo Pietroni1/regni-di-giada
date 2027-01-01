@@ -222,12 +222,15 @@ static func torna(fx: Effetti, da: Vector3, chi: Entita, ritardo: float, scala :
 	Tecniche.coda_luce(coda, ORO, LUNA, 3.4, 0.30, 0.0, 1.0)
 	var tempo := clampf(da.distance_to(meta) / 27.0, 0.14, 0.7)
 	var t := f.create_tween()
+	var suo: WeakRef = weakref(chi)          # (può sparire durante il volo: una funzione che tiene il nodo si lamenterebbe a ogni fotogramma)
 	t.tween_method(func(k: float) -> void:
-		if Tecniche._vivo(chi):
-			f.global_position = da.lerp(chi.petto() + Vector3(0, 0.2, 0), k) + SU * sin(k * PI) * 0.35, 0.0, 1.0, tempo).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		var lui := suo.get_ref() as Entita
+		if Tecniche._vivo(lui):
+			f.global_position = da.lerp(lui.petto() + Vector3(0, 0.2, 0), k) + SU * sin(k * PI) * 0.35, 0.0, 1.0, tempo).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	t.tween_callback(func() -> void:
-		if Tecniche._vivo(chi):
-			fx.scintille(chi.petto(), ORO, 5, 3.5, 0.3, -4.0, 0.11)
+		var lui := suo.get_ref() as Entita
+		if Tecniche._vivo(lui):
+			fx.scintille(lui.petto(), ORO, 5, 3.5, 0.3, -4.0, 0.11)
 		f.queue_free())
 
 

@@ -364,3 +364,10 @@ passato sulla brace**: copre ciò che ha dietro, è scuro, il colore sta nelle s
 - **Le copie che restano indietro** (`fx_copia`) hanno macchie grandi quanto lo schermo le vuole, a potenze di due: più fini di quattro punti diventavano retinatura bianca e azzurra.
 - **Le armi potenziate** (`arma.gdshader`): dove arde il ferro è nero, e la brace sta a chiazze. Accesa dappertutto sopra l'acciaio chiaro, un pugnale rosso era rosa.
 - **Foto**: `prova_fx --mondo=13` (o 22) mette il terreno, il cielo e la passata finale del gioco vero, `--gioca=1` la visuale di chi gioca. Gli effetti si giudicano solo lì, di giorno e di notte.
+
+## Una funzione che aspetta non tiene un personaggio (1 gennaio)
+«Lambda capture at index 0 was freed» nel registro: una `func` data a un tween o a un timer si era portata dietro un'`Entita`, e quando parte quella non c'è più (è morta, si è usciti dalla Prova). `is_instance_valid` **dentro** la
+funzione non basta: Godot si lamenta prima di entrarci, e in un `tween_method` a ogni fotogramma (le dieci frecce delle ali del lampo: trecento righe in un'uscita dalla Forgia).
+- Chi vola verso qualcuno: `var suo: WeakRef = weakref(d)` fuori, `var lui := suo.get_ref() as Entita` dentro, poi `Tecniche._vivo(lui)`. Con un timer basta il numero: `var lui := d.id` e `_ent(lui)`.
+- `fx._dopo` ci pensa da sé quando si entra o si esce da una Prova: gli effetti che aspettavano nel posto di prima non partono più (`si_cambia_posto`).
+- **Per trovarne un altro**: l'errore non dice di chi è. Si fa una copia di `godot/script` in cui ogni `func(…):` comincia con una `print` col suo file e la sua riga, si gioca alla cieca, e si guarda la riga stampata subito dopo l'errore.

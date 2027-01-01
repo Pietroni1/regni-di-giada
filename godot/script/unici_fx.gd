@@ -42,18 +42,21 @@ static func _prestito(fx: Effetti, s: Entita, da: Vector3, n: int, ms: float) ->
 	var chi := s
 	var parte := volo.global_position
 	var t := volo.create_tween()
+	var suo: WeakRef = weakref(chi)          # (può sparire durante il volo: una funzione che tiene il nodo si lamenterebbe a ogni fotogramma)
 	t.tween_method(func(k: float) -> void:
-		if not Tecniche._vivo(chi):
+		var lui := suo.get_ref() as Entita
+		if not Tecniche._vivo(lui):
 			return
-		var la := chi.global_position + SU * 2.3
+		var la := lui.global_position + SU * 2.3
 		volo.global_position = parte.lerp(la, k) + SU * sin(k * PI) * 1.3
 		volo.rotation = Vector3(0.0, k * TAU * 1.5, sin(k * 9.0) * 0.3)
 		volo.scale = Vector3.ONE * lerpf(1.0, 0.45, k), 0.0, 1.0, 0.55).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	t.tween_callback(func() -> void:
+		var lui := suo.get_ref() as Entita
 		volo.queue_free()
-		Facce.di_quante(chi, n, ms)
-		if Tecniche._vivo(chi):
-			fx.scintille(chi.global_position + SU * 2.2, TINTA, 8, 3.0, 0.3, -6.0, 0.10))
+		Facce.di_quante(lui, n, ms)
+		if Tecniche._vivo(lui):
+			fx.scintille(lui.global_position + SU * 2.2, TINTA, 8, 3.0, 0.3, -6.0, 0.10))
 
 
 ## Il colpo critico mostra una delle due facce: quella che ride a chi colpisce, quella che piange al nemico.
