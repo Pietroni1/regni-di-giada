@@ -1384,14 +1384,17 @@ func _voce_del_copione(v: String) -> void:
 			for n in get_tree().root.find_children(p[1], "", true, false):
 				n.set_indexed(p[2], str_to_var(p[3]))
 				print("  messo: ", n.get_path(), " ", p[2], " ", n.get_indexed(p[2]))
+		"nitido": get_viewport().scaling_3d_scale = float(p[1])          # nitido 0.75: il mondo disegnato più piccolo e ingrandito, l'interfaccia no. Senza scheda video un filmato all'aperto costa quasi la metà
 		"piante":       # piante 90: quel che sta più lontano di così non si disegna. Per filmare in fretta senza scheda video, dove la foschia lo nasconde comunque
 			for n: GeometryInstance3D in gioco.find_children("*", "GeometryInstance3D", true, false):
 				if n.visibility_range_end > float(p[1]):
 					n.visibility_range_end = float(p[1])
-		"verso":        # verso giusto | sbagliato: cammina da quello che in un incontro si dovrebbe scegliere, o da un altro (incontri.gd, `mira`)
+		"verso":        # verso giusto | sbagliato [metri]: cammina da quello che in un incontro si dovrebbe scegliere, o da un altro (incontri.gd, `mira`)
 			var q: Vector3 = gioco.incontri.mira(p[1] == "giusto")
 			if q != Vector3.INF:
-				gioco.intento = {"tipo": "muovi", "x": q.x, "z": q.z}
+				var fin := (q - Vector3(gioco.me.x, q.y, gioco.me.z)).limit_length(maxf(0.0, Vector2(q.x - gioco.me.x, q.z - gioco.me.z).length() - (float(p[2]) if p.size() > 2 else 0.0)))          # coi metri ci si ferma prima: per fotografarlo bisogna non starci sopra
+				_ronda = []
+				gioco.intento = {"tipo": "muovi", "x": gioco.me.x + fin.x, "z": gioco.me.z + fin.z}
 		"sta":          # sta x z: come `cammina`, ma contando dal centro della sala di un'incursione
 			if gioco.incursione != null:
 				gioco.intento = {"tipo": "muovi", "x": gioco.incursione.position.x + float(p[1]), "z": gioco.incursione.position.z + float(p[2])}

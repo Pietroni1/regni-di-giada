@@ -107,6 +107,10 @@ class Scena:
 	func verso() -> float:
 		return float(D.qui[2])
 
+	## Finita, la scena resta com'è finché chi gioca è da quelle parti: un campo intero che sparisce davanti agli occhi, no.
+	func finita(aperta: bool) -> bool:
+		return super(aperta) and qui().distance_to(gioco.me.global_position) > 95.0
+
 
 # ==================================================================== la faccia più vicina
 class Bersagli:
@@ -528,6 +532,12 @@ class Calore:
 		_statue[i] = figura(String(D.sveglia), _dove(i), verso() + PI + 0.05 * sin(i * 2.7))
 		get_tree().create_timer(0.4).timeout.connect(_gela.bind(i))          # fermata subito resta a braccia aperte, com'è nel modello
 
+	## Chi manca dalla fila torna al suo posto (si ricomincia, o qualcuno se n'è andato a metà).
+	func _rimetti(tranne: Array) -> void:
+		for i in range(int(D.file[0]) * int(D.file[1])):
+			if not _statue.has(i) and not _amici.has(i) and not tranne.any(func(v) -> bool: return int(v) == i):
+				_opera.append(_statua.bind(i))
+
 	func _gela(i: int) -> void:
 		if _statue.has(i):
 			ferma(_statue[i])
@@ -606,6 +616,7 @@ class Calore:
 				vivo = true
 				_finisci()
 				_svegli.clear()
+				_rimetti(m.get("fuori", []))
 				for i in m.get("fuori", []):
 					_sveglia(int(i), 0)
 				for k in range((m.messi as Array).size()):
@@ -651,6 +662,7 @@ class Calore:
 					_amici.clear()
 					_svegli.clear()
 					_cielo = -1.0
+					_rimetti([])
 
 	func _sveglia(i: int, _mostro: int) -> void:
 		_svegli[i] = true
