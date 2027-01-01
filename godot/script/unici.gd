@@ -225,9 +225,9 @@ static func spada(a: Node3D) -> void:
 		var F := _F()
 		var yg := 0.085
 		var coda := -0.34
-		var fascia: Material = F.opaco(Color(0.23, 0.035, 0.025), 0.9)
+		var fascia: Material = F.fascia(Color(0.33, 0.060, 0.040), true)
 		F.cil(0.027, 0.030, yg - coda, Vector3(0, (yg + coda) * 0.5, 0), fascia, n, Vector3.ZERO, 8)
-		F._lega(coda, yg, 0.028, F.acciaio(OTTONE, 0.4), n)
+		F._ghiere(coda, yg, 0.030, _ferro("spada_ghiere", 0, OTTONE, BRACE, 1), n)
 		# la guardia è la campana, rovesciata: la lama le esce di bocca, com'è giusto per un battaglio
 		var k := 0.0205
 		var bocca := yg - 0.015 + 14.67 * k
@@ -255,8 +255,8 @@ static func pugnale(a: Node3D, lato: float) -> void:
 		var lume := Color(1.0, 0.66, 0.20) if ride else Color(1.0, 0.14, 0.20)
 		var ferro := _ferro("pugnale_f%d" % int(ride), 1, Color(0.70, 0.58, 0.36) if ride else Color(0.24, 0.22, 0.30), lume, 2, Vector2(0.10, 0.52), 0.10)
 		var orlo := _ferro("pugnale_o%d" % int(ride), 0, Color(0.50, 0.34, 0.13) if ride else Color(0.17, 0.15, 0.19), lume, 2)
-		F.cil(0.021, 0.022, yg - coda, Vector3(0, (yg + coda) * 0.5, 0), F.opaco(Color(0.36, 0.022, 0.020), 0.9), n, Vector3.ZERO, 8)
-		F._lega(coda, yg, 0.021, orlo, n)
+		F.cil(0.021, 0.022, yg - coda, Vector3(0, (yg + coda) * 0.5, 0), F.fascia(Color(0.40, 0.045, 0.038), true), n, Vector3.ZERO, 8)
+		F._ghiere(coda, yg, 0.022, orlo, n)
 		var st: Array = F.falce_curva(Vector2(0.0, yg + 0.02), Vector2(0.075, yg + 0.26), Vector2(0.060, yg + 0.52), Vector2(-0.13, yg + 0.72), 0.120, 0.013, 0 if ride else 5, 0.034)
 		for r in st:
 			var w: float = r[1]
@@ -265,7 +265,7 @@ static func pugnale(a: Node3D, lato: float) -> void:
 		F.lama_curva(st, ferro, n)
 		for s: float in [-1.0, 1.0]:                             # le corna della guardia: in su se ride, in giù se piange
 			F._spunzone(Vector3(0, yg + 0.01, 0), Vector3(s * 0.145, yg + (0.085 if ride else -0.075), 0), 0.020, orlo, n, Vector3(s * 0.03, -0.03 if ride else 0.03, 0))
-			F.tubo([Vector3(0, coda, 0), Vector3(s * 0.020, coda - 0.07, 0.008), Vector3(s * 0.012, coda - 0.17, 0)], [0.006, 0.0055, 0.009], F.opaco(Color(0.42, 0.020, 0.018), 0.85), n, 5)
+			F.tubo([Vector3(0, coda, 0), Vector3(s * 0.020, coda - 0.07, 0.008), Vector3(s * 0.012, coda - 0.17, 0)], [0.006, 0.0055, 0.009], F.fascia(Color(0.42, 0.040, 0.034)), n, 5)
 		n.set_meta("lama", [Vector3(0, yg + 0.10, 0), Vector3(-0.13, yg + 0.72, 0)])
 		n.set_meta("largo", 0.32)
 		return null)
@@ -298,9 +298,9 @@ static func arco(a: Node3D) -> Array:
 			F.tubo([tip - via * 0.02, tip + via * 0.055], [0.030, 0.040], ottone, n, 10)
 			var piega := Vector3(0, 0, 0.06)
 			F.tubo([tip + via * 0.05, tip + via * 0.12 + piega * 0.1, tip + via * 0.21 + piega * 0.4, tip + via * 0.30 + piega * 1.0, tip + via * 0.37 + piega * 1.9], [0.040, 0.058, 0.050, 0.026, 0.002], setole, n, 12)
-			F.sfera(0.020, tip + via * 0.365 + piega * 1.8, F.luce(INCHIOSTRO, 2.2), n, Vector3.ONE, 8).set_meta("accendi", true)
-		F.cil(0.036, 0.036, 0.24, Vector3.ZERO, F.opaco(Color(0.055, 0.050, 0.045), 0.9), n, Vector3.ZERO, 8)
-		F._lega(-0.12, 0.12, 0.036, ottone, n)
+			F.sfera(0.020, tip + via * 0.365 + piega * 1.8, F.tizzone(INCHIOSTRO), n, Vector3.ONE, 8).set_meta("accendi", true)
+		F.cil(0.036, 0.036, 0.24, Vector3.ZERO, F.fascia(Color(0.13, 0.12, 0.105)), n, Vector3.ZERO, 8)
+		F._ghiere(-0.12, 0.12, 0.037, ottone, n)
 		F.scatola(Vector3(0.016, 0.03, 0.03), Vector3(0.027, 0.07, 0.01), ottone, n)          # poggiafrecce
 		n.set_meta("lama", [Vector3(0, -L * 0.8, -0.14), Vector3(0, L * 0.8, -0.14)])
 		n.set_meta("largo", 0.5)
@@ -321,7 +321,7 @@ static func falce(a: Node3D, base := 1.0) -> void:
 		var ferro := _ferro("falce_lama", 1, Color(0.33, 0.29, 0.32), rosso, 6, Vector2(0.12, 1.45), 0.23)
 		F._asta(-base + 0.04, cima + 0.10, 0.030, asta, n, 0.0, 1)
 		for y: float in [0.0, -0.52]:
-			F.cil(0.041, 0.041, 0.22, Vector3(0, y, 0), F.opaco(Color(0.24, 0.018, 0.016), 0.95), n, Vector3.ZERO, 8)
+			F.cil(0.041, 0.041, 0.22, Vector3(0, y, 0), F.fascia(Color(0.34, 0.050, 0.042)), n, Vector3.ZERO, 8)
 		for y: float in [-0.80, -0.30, 0.45, 0.95]:
 			F.cil(0.038, 0.038, 0.030, Vector3(0, y, 0), ottone, n, Vector3.ZERO, 10)
 		F._spunzone(Vector3(0, -base + 0.10, 0), Vector3(0, -base - 0.16, 0), 0.046, ottone, n)
@@ -351,8 +351,8 @@ static func bastone(a: Node3D, base := 1.0) -> Node3D:
 		var ottone := _ferro("bastone_ottone", 0, Color(0.50, 0.34, 0.14), INCHIOSTRO, 5)
 		var carta: Material = F.opaco(Color(0.62, 0.53, 0.37), 0.9)
 		F._asta(-base + 0.05, cima, 0.027, asta, n, 0.0, 1)
-		F.cil(0.039, 0.039, 0.24, Vector3.ZERO, F.opaco(Color(0.055, 0.050, 0.045), 0.95), n, Vector3.ZERO, 8)
-		F._lega(-0.12, 0.12, 0.039, ottone, n)
+		F.cil(0.039, 0.039, 0.24, Vector3.ZERO, F.fascia(Color(0.13, 0.12, 0.105)), n, Vector3.ZERO, 8)
+		F._ghiere(-0.12, 0.12, 0.040, ottone, n)
 		F._spunzone(Vector3(0, -base + 0.10, 0), Vector3(0, -base - 0.06, 0), 0.042, ottone, n)
 		# il rotolo, di traverso in cima: due pomi e la carta avvolta
 		var yr := cima + 0.02
@@ -365,7 +365,7 @@ static func bastone(a: Node3D, base := 1.0) -> Node3D:
 		# il pennello, dritto in cima, bagnato
 		pezzo("pennello", _esa("pennello", "esa_materia", {"tipo": 0, "colore": Color(0.300, 0.200, 0.100), "colore_b": Color(0.140, 0.090, 0.050), "oro": OTTONE, "terzo": Color(0.014, 0.016, 0.014), "bordo_col": INCHIOSTRO, "bordo": 0.5}), n,
 				Vector3(0, yr + 0.36, 0), Vector3(PI, 0, 0), Vector3.ONE * 0.105)
-		F.sfera(0.026, Vector3(0, yr + 0.36 + 3.07 * 0.105, 0), F.luce(INCHIOSTRO, 2.6), n, Vector3(1, 1.5, 1), 8).set_meta("accendi", true)
+		F.sfera(0.026, Vector3(0, yr + 0.36 + 3.07 * 0.105, 0), F.tizzone(INCHIOSTRO), n, Vector3(1, 1.5, 1), 8).set_meta("accendi", true)
 		n.set_meta("lama", [Vector3(0, cima - 0.05, 0), Vector3(0, cima + 0.62, 0)])
 		n.set_meta("largo", 0.6)
 		return null)

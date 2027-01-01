@@ -471,6 +471,64 @@ static func metti(sk: Skeleton3D, tipo: String, grado: int) -> Array:
 
 
 # ------------------------------------------------------------------ effetti per livello di potenziamento
+## La vampa va oltre la punta: di quanto.
+const VAMPA_OLTRE := 1.16
+
+
+## Il nastro della vampa: la strada della lama e un pezzo oltre la punta. I vertici stanno tutti sulla strada, due a due; la larghezza la mette lo shader (alone_arma.gdshader), verso chi guarda.
+static func nastro_vampa(strada: PackedVector3Array, metri: float) -> ArrayMesh:
+	var n := strada.size()
+	var via := PackedVector3Array()
+	for i in range(n):                        # liscia: i denti del dorso la fanno andare a zig zag, e con lei andrebbe il fuoco
+		var somma := Vector3.ZERO
+		var peso := 0.0
+		for k in range(maxi(i - 5, 0), mini(i + 6, n)):
+			var q := exp(-pow(strada[k].distance_to(strada[i]) / (metri * 0.10), 2.0))
+			somma += strada[k] * q
+			peso += q
+		via.append(strada[i] if i == 0 or i == n - 1 else somma / peso)
+	via.append(via[n - 1] + (via[n - 1] - via[n - 2]).normalized() * metri * (VAMPA_OLTRE - 1.0))
+	n += 1
+	var v := PackedVector3Array()
+	var nor := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var indici := PackedInt32Array()
+	var qui := 0.0
+	for i in range(n):
+		if i > 0:
+			qui += via[i].distance_to(via[i - 1])
+		var verso := (via[mini(i + 1, n - 1)] - via[maxi(i - 1, 0)]).normalized()
+		for lato: float in [-1.0, 1.0]:
+			v.append(via[i])
+			nor.append(verso)
+			uv.append(Vector2(lato, qui))
+		if i > 0:
+			var b := i * 2
+			indici.append_array([b - 2, b - 1, b, b - 1, b + 1, b])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nor
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = indici
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+## Le particelle nascono dal ferro, non da una scatola che lo contiene: su una falce la corda fra codolo e punta passa nel vuoto.
+static func _dal_ferro(p: CPUParticles3D, strada: PackedVector3Array) -> void:
+	var punti := PackedVector3Array()
+	var caso := RandomNumberGenerator.new()
+	caso.seed = 11
+	for i in range(40):
+		var t := caso.randf() * (strada.size() - 1)
+		var k := mini(int(t), strada.size() - 2)
+		punti.append(strada[k].lerp(strada[k + 1], t - k) + Vector3(caso.randf_range(-0.03, 0.03), caso.randf_range(-0.03, 0.03), caso.randf_range(-0.03, 0.03)))
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	p.emission_points = punti
+
+
 ## Bagliore, particelle e (al +15) spirali sull'arma. up: potenziamento, rar: rarità (0-4).
 static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo := "sword") -> void:
 	var l := tema(tipo, up)
@@ -478,6 +536,7 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 	var base: Vector3 = punti[0]
 	var punta: Vector3 = punti[1]
 	var centro := (base + punta) * 0.5
+	var strada: PackedVector3Array = arma.get_meta("strada", PackedVector3Array([base, punta]))
 	var colore := Color(0, 0, 0, 0)
 	if not l.is_empty():
 		colore = l.c1
@@ -514,9 +573,7 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 	p.amount = maxi(8, int(float(l.quante) * corta))
 	p.lifetime = 0.7
 	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.03, 0.03, 0.03) + (punta - base).abs() * 0.5
-	p.position = centro
+	_dal_ferro(p, strada)
 	p.direction = Vector3.UP
 	p.spread = 180.0
 	p.initial_velocity_min = 0.05
@@ -568,9 +625,7 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 			arma.add_child(sa)
 		"ombra":
 			var fumo := particelle(arma, int(10 + 6 * passo), 0.2 + 0.04 * passo, 1.1, Color(l.c2.r, l.c2.g, l.c2.b), Color(0.02, 0.02, 0.03), 0.55, true)
-			fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-			fumo.emission_box_extents = Vector3(0.03, 0.03, 0.03) + (punta - base).abs() * 0.5
-			fumo.position = centro
+			_dal_ferro(fumo, strada)
 			fumo.gravity = Vector3(0, 0.5, 0)
 			fumo.initial_velocity_max = 0.15
 		"fiamma":
@@ -588,22 +643,30 @@ static func effetti_arma(arma: Node3D, up: int, rar: int, con_luce: bool, tipo :
 			var cima := Comete.crea("cima%d" % passo, strade, l.c1, l.c2)
 			cima.position = punta
 			arma.add_child(cima)
-	# alone attorno alla lama: steso lungo l'arma (sulle armi corte più tenue)
-	var al := MeshInstance3D.new()
-	var qa := QuadMesh.new()
-	var largo: float = arma.get_meta("largo", 0.5)
-	qa.size = Vector2(largo, maxf(largo, lunga * 1.25))
-	al.mesh = qa
-	var ma := ShaderMaterial.new()
-	ma.shader = preload("res://shader/alone_arma.gdshader")
-	var vampa := lunga >= 0.6 and tipo != "bow" and tipo != "staff"
-	ma.set_shader_parameter("colore", Color(l.c1.r, l.c1.g, l.c1.b, 0.30 + 0.05 * (up - 7) if vampa else (0.22 + 0.04 * (up - 7)) * (0.4 if lunga < 0.6 or tipo == "bow" else 1.0)))
-	ma.set_shader_parameter("colore2", l.c2)
-	ma.set_shader_parameter("affila", 1.0 if vampa else 0.0)
-	al.material_override = ma
-	al.transform = Transform3D(Basis(Quaternion(Vector3.UP, (punta - base).normalized())), centro) if lunga > 0.01 else Transform3D(Basis.IDENTITY, centro)
-	al.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	arma.add_child(al)
+	# il fuoco addosso all'arma: lingue che corrono lungo la lama, oppure (bastone) una fiamma dritta dietro al teschio. L'arco ha la brace nei flettenti e basta.
+	if tipo == "staff":
+		var alta := 0.46 + 0.030 * (up - 7)
+		var al := Forme.fiamma(Vector2(alta * 0.72, alta), punta - Vector3(0, 0.30, 0), l.c1, arma)
+		al.remove_meta(Forme.ACCENDI)
+	elif tipo != "bow" and strada.size() > 2:
+		var al := MeshInstance3D.new()
+		var metri := 0.0
+		for i in range(1, strada.size()):
+			metri += strada[i].distance_to(strada[i - 1])
+		var mezza := clampf(metri * 0.17, 0.085, 0.25)
+		al.mesh = nastro_vampa(strada, metri)
+		var ma := ShaderMaterial.new()
+		ma.shader = preload("res://shader/alone_arma.gdshader")
+		ma.set_shader_parameter("colore", Color(l.c1.r, l.c1.g, l.c1.b, 0.30 + 0.05 * (up - 7)))
+		ma.set_shader_parameter("colore2", l.c2)
+		ma.set_shader_parameter("affila", 1.0)
+		ma.set_shader_parameter("lunga", metri * VAMPA_OLTRE)
+		ma.set_shader_parameter("mezza", mezza)
+		ma.set_shader_parameter("dritta", (strada[strada.size() - 1] - strada[0]).normalized())
+		al.material_override = ma
+		al.extra_cull_margin = mezza + 0.1
+		al.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		arma.add_child(al)
 	if con_luce and up >= 9:
 		var luce := OmniLight3D.new()
 		# le armi corte stanno a un palmo dal corpo, e sono due: con la luce di una spada la figura diventava tutta verde

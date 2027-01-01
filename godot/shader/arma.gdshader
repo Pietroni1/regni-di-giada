@@ -7,6 +7,7 @@ render_mode cull_disabled;
 //   parte:  0 metallo (guardie, puntali, piastre: coordinate del pezzo)
 //           1 lama    (UV.x: 0 filo, 0,36-0,64 piatto, 1 dorso; UV.y: metri dall'impugnatura)
 //           2 asta    (bastone, flettenti dell'arco: UV.x = giro attorno all'asta, UV.y = metri, UV2.x = giro in metri)
+//           3 e 4 fasciature (corda, elsa) · 5 un tizzone (occhi, gemme): qui appena accennati, vivono in antico_arma.gdshader
 //   motivo: 1 spada (scrittura e una vena di fulmine) · 2 pugnali (falci di luna e spine) · 3 arco (le fasi della luna)
 //           4 pugni (crepe di brace) · 5 bastone (costellazioni) · 6 falce (vene di brace)
 
@@ -223,5 +224,7 @@ void fragment() {
 	METALLIC = me;
 	SPECULAR = 0.55;
 	NORMAL = rilievo(NORMAL, VERTEX, alt, 1.0);
+	if (parte == 5) { ALBEDO *= 0.3; luce = (brace_forza > 0.0 ? brace : lume) * 1.2; }
+	else if (parte >= 3) ALBEDO = tinta * (0.75 + 0.35 * step(0.5, fract(pos.y / 0.0115)));
 	EMISSION = luce;
 }

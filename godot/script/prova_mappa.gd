@@ -11,7 +11,7 @@ extends Node3D
 ##         [--aria=sangue|gelo|aurora…]      il cielo e l'aria di un'altra zona (Tenebra.TAVOLOZZE): «sangue» sono i tre Regni
 ##         [--antico=0|1|2]                  lo stile: 1 l'antico in cui si gioca (se non si dice niente), 0 com'era prima, 2 come nel 1997
 ## Esce una foto per vista e ora nella cartella del banco.
-## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
+## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi[:carnagione[:arma[:potenziamento]]])      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
 ##         [--scheda=9]                      quanto ci mette la scheda a disegnare ogni vista, su tanti fotogrammi (si confrontano prima e dopo, con la stessa misura della finestra)
 ##         [--cofani=x:z:gradi]              i tre cofani di Yun, a metà settimana (coi segni di --chi)
 ##         [--cose=spada_giada:0:2:3:7]      cose cadute a terra, con la loro lanterna (oggetto:x:z[:rarità[:potenziamento]]); i nomi dei nodi (cespo_brace, vena_ferro, quarzo_fonte…) mettono quelli, `calderone_acceso` la pentola
@@ -20,6 +20,7 @@ extends Node3D
 ##         [--rassegna=lupi:lupo+lupo_alfa+orso_nero,re:re_miraggio]   figure in fila, un gruppo per foto (al posto delle viste), larghe quanto serve; [--posto=0:-137] dove, [--verso=25] girate di quanto
 ##         (in una rassegna `eroe@classe@livello_del_destriero@f` è chi gioca, in sella se il livello non è 0)
 ##         [--posa=dorme|sveglio|attacco:0.3|lancio:1.2|morte:0.5]   e chi è mosso da codice (lanterne, serpi, funghi…) in quale momento
+##         [--armi=lame:spada.4.12+spada.3.0,falci:falce.4.9]   armi in piedi, in fila, coi loro effetti (tipo.grado[.potenziamento[.rarità]]; tipi: spada, pugnale, arco, bastone, falce): una foto per gruppo e una da vicino
 ##         [--campioni=statue:arciere]       la stessa forma (file:pezzo) una volta per ogni trama delle creature antiche, in fila su `--posto`
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
 
@@ -139,6 +140,8 @@ func _giro() -> void:
 		_personaggio(v.split(":"), centro)
 	if _arg.has("rassegna"):
 		viste = _rassegna(centro, regni)
+	if _arg.has("armi"):
+		viste = _armeria(centro, regni)
 	if _arg.has("campioni"):
 		_campioni(centro, regni)
 	for v in String(_arg.get("bestie", "")).split(",", false):
@@ -166,7 +169,7 @@ func _giro() -> void:
 		for v in viste:
 			for g: String in _file:
 				for e: Node3D in _file[g]:
-					e.visible = g == v[0]
+					e.visible = g == String(v[0]).trim_suffix("_v")
 			var via: Array = []
 			for q in (String(v[0]).get_slice("@", 1).split("+", false) if String(v[0]).contains("@") else PackedStringArray()):
 				via.append_array(find_children(q + "*", "GeometryInstance3D", true, false))
@@ -340,6 +343,50 @@ func _rassegna(centro: Vector2, regni: bool) -> Array:
 	return viste
 
 
+## Le armi da sole, piantate in fila a mezz'aria, nella luce del posto: per ogni gruppo una vista intera e una stretta su quella di mezzo.
+func _armeria(centro: Vector2, regni: bool) -> Array:
+	const Forme := preload("res://script/forme_armi.gd")
+	const TIPO := {"spada": "sword", "pugnale": "daggers", "arco": "bow", "bastone": "staff", "falce": "scythe"}
+	var posto := String(_arg.get("posto", "0:-137" if regni else "0:30")).split_floats(":")
+	var viste: Array = []
+	for g in String(_arg.armi).split(",", false):
+		var nome := g.get_slice(":", 0)
+		var quali := g.get_slice(":", 1).split("+", false)
+		var fila: Array = []
+		var x := centro.x + posto[0]
+		var z := centro.y + posto[1]
+		var suolo := Dati.altezza_terreno(x, z) if regni else Mappe.altezza(x, z)
+		var passo := 1.7 if g.contains("falce") else (0.42 if g.contains("pugnale") else 0.62)
+		var alta := 1.0
+		for i in range(quali.size()):
+			var q := quali[i].split(".")
+			var grado := int(q[1]) if q.size() > 1 else 1
+			var a := Node3D.new()
+			add_child(a)
+			match q[0]:
+				"spada": Forme.spada(a, grado)
+				"pugnale": Forme.pugnale(a, grado)
+				"arco": Forme.arco(a, grado)
+				"bastone": Forme.bastone(a, grado, 1.14)
+				"falce": Forme.falce(a, grado, 1.14)
+			var scatola := AABB()
+			for mi: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):
+				if mi.mesh != null:
+					scatola = scatola.merge(a.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb())
+			if q.size() > 2 and int(q[2]) > 0:
+				Equip.effetti_arma(a, int(q[2]), int(q[3]) if q.size() > 3 else 2, false, TIPO.get(q[0], "sword"))
+			alta = maxf(alta, scatola.size.y)
+			a.position = Vector3(x + (i - (quali.size() - 1) * 0.5) * passo, suolo + 0.25 - scatola.position.y, z)
+			a.rotation.y = PI * 0.5 if q[0] == "arco" else 0.0
+			fila.append(a)
+		_file[nome] = fila
+		var stretto := tan(deg_to_rad(_finto.cam.fov) * 0.5)
+		var d := maxf(quali.size() * passo * 0.5 / (stretto * get_viewport().get_visible_rect().size.aspect()), (alta * 0.5 + 0.2) / stretto)
+		viste.append([nome, posto[0], 0.35 + alta * 0.5, posto[1] + d, posto[0], 0.25 + alta * 0.5, posto[1]])
+		viste.append([nome + "_v", posto[0], 0.35 + alta * 0.5, posto[1] + d * 0.42, posto[0], 0.30 + alta * 0.56, posto[1]])
+	return viste
+
+
 ## Chi si muove da codice sta fermo com'è nato: qui gli si fa passare un po' di tempo, da sveglio (`--posa=sveglio`) o dentro un gesto (`--posa=attacco:0.3`, `attacco_2:0.4`, `lancio:1.2`, `morte:0.5`).
 func _in_posa(corpo: Personaggio) -> void:
 	if not corpo is Mostri.Fluttuante:
@@ -400,5 +447,5 @@ func _personaggio(p: PackedStringArray, centro: Vector2) -> void:
 	var armi := {"lama": "spada_gru", "ombra": "pugnali_eclissi", "mietitore": "falce_eclissi", "negromante": "bastone_nubi"}
 	var classe := p[0]
 	var e := Entita.da_info({"id": 900 + get_child_count(), "k": "p", "n": "", "x": centro.x + float(p[1]), "z": centro.y + float(p[2]), "r": deg_to_rad(float(p[3]) if p.size() > 3 else 0.0),
-			"cls": classe, "sx": "f" if classe in ["ombra", "negromante"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": armi.get(classe, "spada_gru"), "b": "armatura_nubi", "asp": {"pel": int(p[4]), "cap": "coda", "tin": 0} if p.size() > 4 else null})
+			"cls": classe, "sx": "f" if classe in ["ombra", "negromante"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": p[5] if p.size() > 5 else armi.get(classe, "spada_gru"), "wu": int(p[6]) if p.size() > 6 else 0, "wr": 2, "b": "armatura_nubi", "asp": {"pel": int(p[4]), "cap": "coda", "tin": 0} if p.size() > 4 else null})
 	add_child(e)

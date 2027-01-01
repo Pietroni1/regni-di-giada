@@ -169,4 +169,7 @@ Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`
   calcola per conto suo resta liscio e coi tredici toni diventa una chiazza piatta, perciò i quadretti (o i tratti) si disegnano nella funzione. E il metallo perde i riflessi: il suo colore va scelto come se fosse pittura vecchia.
 - **Il reticolo sulle ossa della Forgia** (1 gennaio) pareva retinatura ed era un errore di misura: una funzione fuori da `fragment()` che chiede da sé `fwidth` o `dFdx` su un dato già a quadretti trova zero dentro il quadretto e uno scatto sul
   bordo. Quanto misura un punto dello schermo (`passo`) si calcola in `fragment()` e si passa alla funzione; il finto rilievo (`rilievo`) lì non serve.
+- **Gli effetti delle tecniche sono fuori dal traduttore** (1 gennaio: tutti gli `fx_`, `comete`, `alone_arma`). Sono già dipinti a pennellate (`fx_pennello`), e passandoci diventavano quadri di tre centimetri: archi spezzati, scintille come stecchini.
+  Chi scrive un effetto nuovo lo chiama `fx_…` e lo dipinge con `pn_brace`, `pn_fiamma`, `pn_tratto` (`effetti.md`, «A pennello»).
+- **Le cose che si tengono in mano** vogliono un pixel da tre millimetri (`antico_arma`, `antico_osso`), non da tre centimetri: chi gioca le ha davanti tutto il tempo.
 - **La luce sommata** (`blend_add`: aloni, raggi, polvere) tiene 48 toni, non 13: sul buio il primo gradino si vedeva già, e gli aloni erano cipolle, i raggi strisce. Quello che **copre** resta a 13.

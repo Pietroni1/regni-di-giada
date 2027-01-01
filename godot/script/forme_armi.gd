@@ -89,6 +89,56 @@ static func mat_arma(tipo: String, g: int, parte: int, colore: Color, ruvido := 
 	return m
 
 
+## La fasciatura di un'impugnatura: corda o cuoio a giri stretti; `rombi`: il nastro incrociato di un'elsa, con la pelle di razza che si vede nei rombi (il cilindro dev'essere sull'asse dell'arma).
+static func fascia(c: Color, rombi := false) -> ShaderMaterial:
+	var k := "f%s%s" % [c.to_html(), rombi]
+	if not _mats.has(k):
+		_mats[k] = _mat_semplice(4 if rombi else 3, c)
+	return _mats[k]
+
+
+## Un tizzone: occhi, gemme, perle. Una crosta nera che arde sotto, e prende il colore del potenziamento.
+static func tizzone(c: Color) -> ShaderMaterial:
+	var k := "t%s" % c.to_html()
+	if not _mats.has(k):
+		_mats[k] = _mat_semplice(5, Color(0.12, 0.10, 0.09))
+		(_mats[k] as ShaderMaterial).set_shader_parameter("lume", c)
+	return _mats[k]
+
+
+static func _mat_semplice(parte: int, c: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shader/arma.gdshader")
+	m.set_shader_parameter("tinta", c)
+	m.set_shader_parameter("ruvido", 0.9)
+	m.set_shader_parameter("metallo", 0.0)
+	m.set_shader_parameter("parte", parte)
+	return m
+
+
+## Una fiamma viva, dritta comunque si muova l'arma (alone_arma.gdshader, `affila` 0): larga e alta in metri, il piede nell'origine del nodo. Erano palle di luce verde.
+static func fiamma(misura: Vector2, pos: Vector3, c: Color, gen: Node3D) -> MeshInstance3D:
+	var k := "v%s" % c.to_html()
+	if not _mats.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/alone_arma.gdshader")
+		m.set_shader_parameter("colore", c)
+		m.set_shader_parameter("colore2", c)
+		_mats[k] = m
+	var q := QuadMesh.new()
+	q.size = misura
+	q.center_offset = Vector3(0, misura.y * 0.5, 0)
+	var mi := _mi(q, _mats[k], gen, pos)
+	mi.set_meta(ACCENDI, true)
+	return mi
+
+
+## La strada della lama principale, dal codolo alla punta: la seguono il fuoco e le faville di un'arma accesa (Equip.effetti_arma). La prima lama posata vince.
+static func _strada(gen: Node3D, punti: PackedVector3Array) -> void:
+	if not gen.has_meta("strada"):
+		gen.set_meta("strada", punti)
+
+
 # ------------------------------------------------------------------ mattoni
 static func _mi(mesh: Mesh, m: Material, gen: Node3D, pos := Vector3.ZERO, rot := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -167,6 +217,10 @@ static func lama(st: Array, m: Material, gen: Node3D) -> MeshInstance3D:
 	s.generate_normals()
 	var mi := _mi(s.commit(), m, gen)
 	mi.set_meta(ACCENDI, true)
+	var via := PackedVector3Array()
+	for r in st:
+		via.append(Vector3((float(r[1]) + float(r[2])) * 0.5, r[0], 0))
+	_strada(gen, via)
 	return mi
 
 
@@ -350,14 +404,19 @@ static func _forgia(chiave: String, a: Node3D, fai: Callable) -> Variant:
 	return n
 
 
-## Mette sotto `gen` i gruppi resi da `fondi_pezzi`. L'acciaio, il legno e l'osso (arma.gdshader) fanno ombra; fili, nappe e gemme no: si perdono nella loro.
+## Mette sotto `gen` i gruppi resi da `fondi_pezzi`. L'acciaio, il legno e l'osso (arma.gdshader) fanno ombra; fasciature, tizzoni, fiamme, fili e nappe no: si perdono nella loro.
 static func _posa(gruppi: Array, gen: Node3D) -> void:
 	for g: Dictionary in gruppi:
 		var mi := _mi(g.mesh, g.mat, gen)
-		if g.mat is ShaderMaterial:
+		if g.mat is ShaderMaterial and _fa_ombra(g.mat):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if g.accendi:
 			mi.set_meta(ACCENDI, true)
+
+
+static func _fa_ombra(m: ShaderMaterial) -> bool:
+	var parte: Variant = m.get_shader_parameter("parte")
+	return not m.shader.resource_path.ends_with("alone_arma.gdshader") and (parte == null or int(parte) < 3)
 
 
 ## Fonde sul posto dei pezzi fermi appena messi sotto `gen` (un collare di ciuffi, un turbante). Chi ne fa molti uguali ripesca la forma con la stessa chiave.
@@ -430,12 +489,10 @@ static func fondi_pezzi(pezzi: Array, rispetto: Node3D) -> Array:
 	return fatti
 
 
-static func _lega(y0: float, y1: float, r: float, m: Material, gen: Node3D) -> void:
-	# fasce dell'impugnatura: anelli sottili ogni 4,5 cm
-	var y := y0 + 0.02
-	while y < y1 - 0.01:
-		cil(r * 1.12, r * 1.12, 0.014, Vector3(0, y, 0), m, gen)
-		y += 0.045
+## Le due ghiere che chiudono una fasciatura, una per capo. (Gli anelli ogni quattro centimetri coprivano i rombi dell'elsa.)
+static func _ghiere(y0: float, y1: float, r: float, m: Material, gen: Node3D) -> void:
+	for y in [y0 + 0.010, y1 - 0.012]:
+		cil(r * 1.14, r * 1.14, 0.022, Vector3(0, y, 0), m, gen)
 
 
 # ------------------------------------------------------------------ ossa e lame storte
@@ -509,6 +566,10 @@ static func lama_curva(st: Array, m: Material, gen: Node3D) -> MeshInstance3D:
 	s.generate_normals()
 	var mi := _mi(s.commit(), m, gen)
 	mi.set_meta(ACCENDI, true)
+	var via := PackedVector3Array()
+	for r in st:
+		via.append(Vector3((r[0] as Vector2).x, (r[0] as Vector2).y, 0))
+	_strada(gen, via)
 	return mi
 
 
@@ -560,12 +621,12 @@ static func spada(a: Node3D, g: int) -> void:
 static func _spada(a: Node3D, g: int) -> void:
 	var lame := [Color(0.50, 0.50, 0.52), Color(0.60, 0.42, 0.22), Color(0.52, 0.60, 0.56), Color(0.50, 0.52, 0.58)]
 	var mgu := mat_arma("spada", g, 0, [Color(0.20, 0.19, 0.20), Color(0.42, 0.27, 0.13), Color(0.24, 0.23, 0.25), Color(0.17, 0.15, 0.16)][g - 1], 0.45)
-	var mgr := opaco([Color(0.22, 0.13, 0.08), Color(0.30, 0.09, 0.06), Color(0.10, 0.08, 0.08), Color(0.20, 0.04, 0.04)][g - 1], 0.9)
+	var mgr := fascia([Color(0.30, 0.19, 0.11), Color(0.34, 0.12, 0.08), Color(0.17, 0.14, 0.13), Color(0.30, 0.06, 0.05)][g - 1], g >= 2)
 	var fuoco := Color(1.0, 0.30, 0.08)
 	var yg := 0.085
 	var coda := -0.16 if g < 3 else -0.34
 	cil(0.026, 0.028, yg - coda, Vector3(0, (yg + coda) * 0.5, 0), mgr, a, Vector3.ZERO, 8)
-	_lega(coda, yg, 0.027, mgu, a)
+	_ghiere(coda, yg, 0.028, mgu, a)
 	var lunga: float = [1.04, 1.18, 1.36, 1.56][g - 1]
 	var w0: float = [0.095, 0.10, 0.10, 0.135][g - 1]
 	var w1: float = [0.105, 0.165, 0.125, 0.200][g - 1]
@@ -626,11 +687,11 @@ static func pugnale(a: Node3D, g: int, lato := 1.0) -> void:
 static func _pugnale(a: Node3D, g: int) -> void:
 	var lame := [Color(0.80, 0.72, 0.55), Color(0.40, 0.40, 0.43), Color(0.42, 0.56, 0.38), Color(0.22, 0.18, 0.28)]
 	var mgu := mat_arma("pugnale", g, 0, [Color(0.26, 0.20, 0.14), Color(0.20, 0.19, 0.21), Color(0.26, 0.30, 0.18), Color(0.20, 0.15, 0.20)][g - 1], 0.45)
-	var mgr := opaco([Color(0.24, 0.13, 0.08), Color(0.10, 0.08, 0.08), Color(0.10, 0.13, 0.08), Color(0.17, 0.04, 0.07)][g - 1], 0.9)
+	var mgr := fascia([Color(0.30, 0.18, 0.11), Color(0.17, 0.14, 0.13), Color(0.15, 0.18, 0.10), Color(0.27, 0.06, 0.08)][g - 1], g >= 2)
 	var yg := 0.07
 	var coda := -0.105
 	cil(0.021, 0.022, yg - coda, Vector3(0, (yg + coda) * 0.5, 0), mgr, a, Vector3.ZERO, 8)
-	_lega(coda, yg, 0.021, mgu, a)
+	_ghiere(coda, yg, 0.022, mgu, a)
 	var lunga: float = [0.40, 0.48, 0.55, 0.62][g - 1]
 	var cima := Vector2(-0.02, yg + lunga)
 	if g == 1:
@@ -656,8 +717,8 @@ static func _pugnale(a: Node3D, g: int) -> void:
 		3:
 			sfera(0.040, Vector3(0, yg + 0.010, 0), mgu, a, Vector3(1.55, 0.95, 1.1), 10)
 			for s in [-1.0, 1.0]:
-				sfera(0.012, Vector3(s * 0.034, yg + 0.030, 0.026), luce(Color(0.7, 1.0, 0.25), 1.8), a, Vector3.ONE, 6)
-				sfera(0.012, Vector3(s * 0.034, yg + 0.030, -0.026), luce(Color(0.7, 1.0, 0.25), 1.8), a, Vector3.ONE, 6)
+				sfera(0.012, Vector3(s * 0.034, yg + 0.030, 0.026), tizzone(Color(0.62, 0.86, 0.20)), a, Vector3.ONE, 6)
+				sfera(0.012, Vector3(s * 0.034, yg + 0.030, -0.026), tizzone(Color(0.62, 0.86, 0.20)), a, Vector3.ONE, 6)
 				_spunzone(Vector3(s * 0.045, yg + 0.02, 0), Vector3(s * 0.050, yg + 0.12, 0), 0.012, mat_osso(Color.BLACK, 0.0), a)
 			tubo([Vector3(0, coda, 0), Vector3(0.03, coda - 0.04, 0), Vector3(0.0, coda - 0.075, 0.0), Vector3(-0.03, coda - 0.06, 0)], [0.022, 0.017, 0.012, 0.002], mgu, a, 6)
 		4:
@@ -698,22 +759,22 @@ static func _arco(a: Node3D, g: int) -> Array:
 			var t := float(k) / 12.0
 			pts.append(Vector3(0, s * (0.07 + (L - 0.07) * t), -c * pow(t, 2.1) + rec * pow(smoothstep(0.66, 1.0, t), 1.5)))
 			rag.append(lerpf(grosso, 0.012, t) * (1.0 + (0.30 * pow(absf(sin(t * 15.0)), 6.0) if g == 1 else 0.0)))
-		tubo(pts, rag, mleg, a, 7)
+		tubo(pts, rag, mleg, a, 7).set_meta(ACCENDI, true)
 		var tip: Vector3 = pts[12]
 		tips.append(tip)
 		_spunzone(tip, tip + Vector3(0, s * (0.06 + 0.03 * g), 0.04 + 0.05 * g), 0.013 + 0.002 * g, mor, a, Vector3(0, s * 0.02, -0.01))
 		if g == 2:
 			for t in [0.14, 0.30, 0.62]:                                 # le legature che tengono insieme le due costole
 				var p0: Vector3 = pts[int(t * 12)]
-				cil(grosso * 1.3, grosso * 1.3, 0.035, p0, opaco(Color(0.26, 0.12, 0.08), 0.9), a, Vector3(s * -0.5 * t, 0, 0), 8)
+				cil(grosso * 1.3, grosso * 1.3, 0.035, p0, fascia(Color(0.30, 0.17, 0.10)), a, Vector3(s * -0.5 * t, 0, 0), 8)
 		if g >= 3:
 			# spine (d'osso, poi di ferro) che escono dai flettenti in avanti, sempre più corte verso la punta
 			for k in range(3 if g == 3 else 4):
 				var p0: Vector3 = pts[2 + k * 2]
 				var l := (0.17 if g == 3 else 0.24) * (1.0 - 0.17 * k)
 				_spunzone(p0, p0 + Vector3(0, s * l * 0.62, l), 0.017, mo if g == 3 else mor, a, Vector3(0, s * -0.02, 0.02))
-	cil(0.033, 0.033, 0.24, Vector3.ZERO, opaco(Color(0.13, 0.07, 0.05), 0.9), a, Vector3.ZERO, 8)
-	_lega(-0.12, 0.12, 0.033, mor, a)
+	cil(0.033, 0.033, 0.24, Vector3.ZERO, fascia(Color(0.20, 0.12, 0.08)), a, Vector3.ZERO, 8)
+	_ghiere(-0.12, 0.12, 0.034, mor, a)
 	if g == 2:
 		ossa("vertebra", Vector3(0, 0.15, 0.03), mo, a, Vector3.ONE * 0.8, Vector3(-0.4, PI, 0))
 		ossa("vertebra", Vector3(0, -0.15, 0.03), mo, a, Vector3.ONE * 0.8, Vector3(0.4, PI, 0))
@@ -818,10 +879,10 @@ static func _bastone(a: Node3D, g: int, base := 1.0) -> Node3D:
 	var mleg := mat_arma("bastone", g, 2, [Color(0.30, 0.21, 0.13), Color(0.24, 0.16, 0.11), Color(0.17, 0.16, 0.17), Color(0.15, 0.13, 0.13)][g - 1], 0.6, Vector2(base + 0.12, alt - 0.16))
 	var mor := mat_arma("bastone", g, 0, [Color(0.24, 0.20, 0.15), Color(0.32, 0.24, 0.14), Color(0.20, 0.20, 0.21), Color(0.20, 0.17, 0.16)][g - 1], 0.5)
 	var mo := mat_osso(VERDE, [0.0, 1.4, 2.2, 3.2][g - 1])
-	var corda := opaco(Color(0.28, 0.17, 0.10), 0.95)
+	var corda := fascia(Color(0.32, 0.21, 0.13))
 	_asta(-base + 0.05, cima - 0.05, r, mleg, a, 0.022 if g < 3 else 0.010, 5)
 	cil(r * 1.45, r * 1.45, 0.24, Vector3.ZERO, corda, a, Vector3.ZERO, 8)
-	_lega(-0.12, 0.12, r * 1.45, mor, a)
+	_ghiere(-0.12, 0.12, r * 1.5, mor, a)
 	_spunzone(Vector3(0, -base + 0.10, 0), Vector3(0, -base - 0.06, 0), r * 1.5, mor, a)
 	var c := Vector3(0, cima, 0)
 	var anim: Node3D = null
@@ -840,8 +901,7 @@ static func _bastone(a: Node3D, g: int, base := 1.0) -> Node3D:
 			ossa("teschio", c + Vector3(0, 0.12, 0.0), mo, a, Vector3.ONE * 0.98)
 			cil(0.036, 0.046, 0.06, c + Vector3(0, 0.25, -0.02), opaco(Color(0.80, 0.74, 0.60), 0.7), a, Vector3.ZERO, 8)
 			cil(0.024, 0.030, 0.09, c + Vector3(0.004, 0.31, -0.02), opaco(Color(0.80, 0.74, 0.60), 0.7), a, Vector3.ZERO, 8)
-			anim = sfera(0.026, c + Vector3(0.004, 0.40, -0.02), luce(VERDE, 2.4), a, Vector3(1, 2.0, 1), 8)
-			anim.set_meta(ACCENDI, true)
+			anim = fiamma(Vector2(0.10, 0.20), c + Vector3(0.004, 0.345, -0.02), VERDE, a)
 		3:
 			# il pastorale: un gancio di ferro coi denti fuori, la lanterna che pende davanti
 			var pts: Array = []
@@ -869,8 +929,7 @@ static func _bastone(a: Node3D, g: int, base := 1.0) -> Node3D:
 			for k in range(6):
 				var an := TAU * k / 6.0
 				cil(0.007, 0.007, 0.19, l + Vector3(cos(an) * 0.074, 0, sin(an) * 0.074), mor, a, Vector3.ZERO, 4)
-			anim = sfera(0.050, l, luce(VERDE, 2.6), a, Vector3(1, 1.5, 1), 10)
-			anim.set_meta(ACCENDI, true)
+			anim = fiamma(Vector2(0.15, 0.215), l + Vector3(0, -0.095, 0), VERDE, a)
 		4:
 			for k in range(3):
 				var an := TAU * k / 3.0
@@ -882,12 +941,12 @@ static func _bastone(a: Node3D, g: int, base := 1.0) -> Node3D:
 			for i in range(5):
 				ossa("vertebra", c + Vector3(0, -0.62 + i * 0.075, 0), mo, a, Vector3.ONE * 0.95, Vector3(0, 0.3 * i, 0))
 			var pivot := Node3D.new()
-			pivot.position = c + Vector3(0, 0.40, 0)
+			pivot.position = c + Vector3(0, 0.24, 0)
 			a.add_child(pivot)
-			sfera(0.075, Vector3.ZERO, luce(VERDE, 2.8), pivot, Vector3(1, 1.5, 1), 10).set_meta(ACCENDI, true)
+			fiamma(Vector2(0.27, 0.42), Vector3(0, 0, 0), VERDE, pivot)
 			for k in range(3):
 				var an := TAU * k / 3.0
-				sfera(0.022, Vector3(cos(an) * 0.12, sin(an * 2.0) * 0.06, sin(an) * 0.12), luce(VERDE.lightened(0.3), 2.6), pivot, Vector3(1, 1.6, 1), 6).set_meta(ACCENDI, true)
+				sfera(0.016, Vector3(cos(an) * 0.13, 0.16 + sin(an * 2.0) * 0.06, sin(an) * 0.13), tizzone(VERDE), pivot, Vector3(1, 1.4, 1), 6).set_meta(ACCENDI, true)
 			anim = pivot
 	a.set_meta("lama", [Vector3(0, cima - 0.05, 0), Vector3(0, cima + 0.4, 0)])
 	a.set_meta("largo", 0.6)
@@ -915,7 +974,7 @@ static func _falce(a: Node3D, g: int, base := 1.0) -> void:
 	var mor := mat_arma("falce", g, 0, [Color(0.26, 0.24, 0.23), Color(0.18, 0.17, 0.18), Color(0.24, 0.22, 0.22), Color(0.17, 0.14, 0.15)][g - 1], 0.48)
 	var mla := mat_arma("falce", g, 1, [Color(0.52, 0.51, 0.50), Color(0.40, 0.40, 0.43), Color(0.74, 0.69, 0.58), Color(0.38, 0.35, 0.39)][g - 1], 0.34, Vector2(0.10, [0.9, 1.05, 1.2, 1.45][g - 1]), [0.13, 0.17, 0.19, 0.24][g - 1])
 	var mo := mat_osso(rosso, [0.0, 1.0, 2.2, 3.2][g - 1])
-	var corda := opaco([Color(0.34, 0.24, 0.15), Color(0.20, 0.12, 0.09), Color(0.16, 0.12, 0.11), Color(0.24, 0.05, 0.05)][g - 1], 0.95)
+	var corda := fascia([Color(0.38, 0.27, 0.17), Color(0.27, 0.17, 0.11), Color(0.22, 0.17, 0.14), Color(0.32, 0.07, 0.06)][g - 1])
 	_asta(-base + 0.04, cima, r, mleg, a, 0.024 if g < 3 else 0.014, 5)
 	for y in [0.0, -0.52]:                                           # due fasciature: una per mano
 		cil(r * 1.4, r * 1.4, 0.22, Vector3(0, y, 0), corda, a, Vector3.ZERO, 8)

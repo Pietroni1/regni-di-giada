@@ -14,7 +14,7 @@ const FORZA_CHIARORE := 0.95
 const PIXEL := 34.0                    # pixel al metro sulle figure (sulle mura sono 32)
 const PIXEL_MONDO := 32.0              # e su ciò che non ha una venatura sua: terreno, rocce, intonaco
 ## Gli shader che non si toccano: quelli già scritti in questo stile, le nebbie, il cielo e l'aria delle schermate prima del gioco.
-const FUORI := ["antico", "fioritura", "bottino", "sasso_levato", "avviso_sassi", "lanterna_bottino", "creatura_antica", "fx_bagliore", "fx_petalo", "esa_", "soglia_cielo", "soglia_luce", "soglia_foschia", "soglia_lucciole", "soglia_petali", "soglia_specchio", "soglia_sfocato", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo", "elmo_corona", "vessillo", "fx_saetta"]
+const FUORI := ["antico", "fioritura", "bottino", "sasso_levato", "avviso_sassi", "lanterna_bottino", "creatura_antica", "fx_", "comete", "alone_arma", "esa_", "soglia_cielo", "soglia_luce", "soglia_foschia", "soglia_lucciole", "soglia_petali", "soglia_specchio", "soglia_sfocato", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo", "elmo_corona", "vessillo"]
 
 ## Le tavolozze dello stile antico, al posto di quelle di Tenebra: il giorno è un cielo pesante color ruggine, la notte è nera e bruna, con le torce. Ogni posto ha la sua terra.
 ## (`Tenebra` mescola giorno, notte, alba e tempo come sempre: qui cambiano solo i colori. Quello che manca viene da "sangue".)
@@ -227,7 +227,7 @@ static func segui(ents: Dictionary, acceso: bool) -> void:
 const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago", "soglia_passata.gdshader": "antico_soglia", "chioma.gdshader": "antico_chioma",
 	"specchio.gdshader": "antico_specchio", "rupe.gdshader": "antico_rupe", "scolpita.gdshader": "antico_scolpita", "tarlato.gdshader": "antico_tarlato", "corteccia.gdshader": "antico_corteccia", "tenebra_fungo.gdshader": "antico_fungo",
 	"pietra.gdshader": "antico_pietra", "legno.gdshader": "antico_legno", "nastro.gdshader": "antico_nastro", "drappo.gdshader": "antico_drappo", "fiore_notte.gdshader": "antico_fiore", "loto.gdshader": "antico_loto",
-	"fuoco.gdshader": "antico_fuoco", "fatuo.gdshader": "antico_fatuo", "alone_lume.gdshader": "antico_alone",
+	"arma.gdshader": "antico_arma", "osso.gdshader": "antico_osso", "fuoco.gdshader": "antico_fuoco", "fatuo.gdshader": "antico_fatuo", "alone_lume.gdshader": "antico_alone",
 	"borgo.gdshader": "antico_borgo", "fonte_luna.gdshader": "antico_luna", "fonte_filo.gdshader": "antico_filo",
 	"arena.gdshader": "antico_arena", "arena_pietra.gdshader": "antico_arena_pietra", "petalo.gdshader": "antico_petalone", "tamburo.gdshader": "antico_tamburo"}
 

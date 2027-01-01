@@ -4,10 +4,12 @@ extends Node
 ## Esce `<nome>.png` (celle in fila) e `<nome>.json` ({lato, colonne, celle: {id: numero}}). Le icone vere, col contorno e rimpicciolite, le fa da lì `tools/godot/icone_oggetti.py`.
 
 const INSIEME := 6                       # quante finestre lavorano insieme
+const ESPOSTE := 1.85                    # il ferro vecchio è scuro: nel gioco ci pensa la passata finale, qui la posa più lunga
 
 var _arg := {}
 var _lato := 256
 var _finestre: Array[Dictionary] = []
+var _tenuti: Array[Shader] = []
 
 
 func _ready() -> void:
@@ -17,6 +19,11 @@ func _ready() -> void:
 			_arg[kv[0]] = kv[1]
 	_lato = int(_arg.get("lato", "256"))
 	RenderingServer.global_shader_parameter_set("notte", 0.0)
+	# le armi col ferro e l'osso che hanno nel gioco (Antico.RIFATTI); tutto il resto ha già i suoi materiali
+	for s: String in ["arma.gdshader", "osso.gdshader"]:
+		var vero: Shader = load("res://shader/" + s)
+		vero.code = (load("res://shader/%s.gdshader" % Antico.RIFATTI[s]) as Shader).code
+		_tenuti.append(vero)
 	_giro.call_deferred()
 
 
@@ -56,7 +63,7 @@ func _finestra(cielo: Sky) -> Dictionary:
 	cam.far = 12.0
 	vp.add_child(cam)
 	cam.current = true
-	return {"vp": vp, "cam": cam, "cosa": null}
+	return {"vp": vp, "cam": cam, "am": am, "cosa": null}
 
 
 ## L'oggetto in posa: le armi di sbieco con la punta in alto a destra, il resto com'è posato a terra, di tre quarti.
@@ -212,18 +219,27 @@ func _giro() -> void:
 	var foglio := Image.create_empty(colonne * _lato, ceili(float(fila.size()) / colonne) * _lato, false, Image.FORMAT_RGBA8)
 	for i in INSIEME:
 		_finestre.append(_finestra(cielo))
-	for da in range(0, fila.size(), INSIEME):
-		var usate := mini(INSIEME, fila.size() - da)
+	# prima le armi, di notte: i segni incisi hanno la brace in fondo. Poi tutto il resto
+	var giri: Array[Array] = []
+	for armi: bool in [true, false]:
+		var suoi := range(fila.size()).filter(func(k: int) -> bool: return (String(Dati.ITEMS.get(fila[k], {}).get("type", "")) == "weapon") == armi)
+		for da in range(0, suoi.size(), INSIEME):
+			giri.append([armi, suoi.slice(da, da + INSIEME)])
+	for g in giri.size():
+		var quali: Array = giri[g][1]
+		var usate := quali.size()
+		RenderingServer.global_shader_parameter_set("notte", 1.0 if giri[g][0] else 0.0)
 		for i in usate:
 			var f := _finestre[i]
-			var p := _posa(fila[da + i])
+			(f.am as Environment).tonemap_exposure = ESPOSTE if giri[g][0] else 1.0
+			var p := _posa(fila[quali[i]])
 			f.vp.add_child(p.nodo)
 			f.cosa = p.nodo
 			f.quanto = p.quanto
 			f.taglia = p.da
 			f.verso = Basis(Vector3.UP, (p.occhio as Vector2).x) * Basis(Vector3.RIGHT, (p.occhio as Vector2).y)
 			_inquadra(f, _riquadro(p.nodo, f.verso, p.da))
-		for k in (6 if da == 0 else 3):
+		for k in (6 if g == 0 or giri[g][0] != giri[g - 1][0] else 3):
 			await RenderingServer.frame_post_draw
 		# il riquadro degli spigoli è sempre un po' largo: si guarda dove l'oggetto è davvero e si stringe
 		for i in usate:
@@ -233,7 +249,7 @@ func _giro() -> void:
 			var im: Image = f.vp.get_texture().get_image()
 			var u := im.get_used_rect()
 			if u.size.x < 4 or u.size.y < 4:
-				print("RITRATTO vuoto: ", fila[da + i])
+				print("RITRATTO vuoto: ", fila[quali[i]])
 				continue
 			var cam: Camera3D = f.cam
 			var m := cam.size / _lato
@@ -246,7 +262,7 @@ func _giro() -> void:
 			var f := _finestre[i]
 			var im: Image = f.vp.get_texture().get_image()
 			im.convert(Image.FORMAT_RGBA8)
-			var q := da + i
+			var q: int = quali[i]
 			foglio.blit_rect(im, Rect2i(0, 0, _lato, _lato), Vector2i(q % colonne, q / colonne) * _lato)
 			(f.cosa as Node3D).queue_free()
 	var dove := String(_arg.get("foto", "ritratti.png"))

@@ -140,9 +140,7 @@
 - **Luce delle armi potenziate**: quella dei pugnali (+9 in su, due, a un palmo dal corpo) tingeva tutta la figura.
 - **Segni a terra** (gli oggetti alle caviglie, scintille e fumo ai piedi): stanno sotto `Personaggio.terra()` ed `Entita._posa_segni` li posa sul
   terreno com'è, anche su un pendio e sotto il cavallo (prima galleggiavano alla sua pancia). In sella la luce di un'arma
-  potenziata si abbassa a un quarto. L'**alone delle armi** è steso lungo la lama (`alone_arma.gdshader`): prima era una fascia
-  sempre verticale, staccata dalla spada, e in sella copriva il petto. Sulle armi lunghe (`affila` 1) è una vampa che corre verso la punta e si
-  stringe, più fioca sopra la lama; su pugnali, pugni, archi e bastoni un chiarore tondo (sfumato per lati si vedeva il quadrato).
+  potenziata si abbassa a un quarto. L'alone delle armi non c'è più: è fuoco (qui sotto).
 
 - **Che cosa gira attorno alle caviglie** (Blocco 38; `segno_passi.gd`, `segno_passi.gdshader`): dal +12, e di più al +15 o Leggendaria, al posto del cerchio di rune disegnato per
   terra (l'autore non vuole cerchi e linee piatte; dentro aveva anche una stella a sei punte). Oggetti veri, uno per classe: **Lama** punte di spada spezzate, dritte con la punta
@@ -155,6 +153,19 @@
 - **Il cavallo che lancia le sue copie** (1 gennaio): le sagome del destriero dell'Ombra erano cavallini di vetro lilla. Adesso `destriero_sagoma.gdshader` è inchiostro pieno col contorno a setole, mangiato a chiazze (`forza`: quanto ne
   resta); lo usano il galoppo (`destrieri.gd`) e le tecniche (`tecniche_destriero.gd`). I crini smorti del cavallo pallido hanno la brace verde in qualche filo soltanto: a puntini chiari erano una coda di menta. Le fiamme sono
   `pn_fiamma` (`effetti.md`, «A pennello»).
+
+## Le armi nello stile antico (1 gennaio)
+Erano la cosa più brutta da vicino: la lama passava dal traduttore (`stile-antico.md`) e a tre centimetri il pixel era una scacchiera bianca e rosa, l'alone un foglio di cellophane colorato, le faville stecchini quadrati, l'impugnatura plastilina.
+- **Il ferro** è `antico_arma.gdshader`, al posto di `arma.gdshader` coi suoi stessi parametri (`Antico.RIFATTI`): a tre millimetri il pixel, con le pelli dipinte di `scolpite.png`. Lama nera di forgia, tempra a onde, mola di traverso, ruggine alla
+  guardia, **tacche vere** nel filo (lì si scarta il punto: la sagoma è morsa). I segni sono solchi larghi, di giorno scuri, di notte con la brace in fondo. Il potenziamento arde nelle crepe, sul filo a tratti e a chiazze che salgono: il ferro resta nero.
+  `parte` nuove: 3 fasciatura a giri stretti, 4 elsa a nastro incrociato con la pelle di razza nei rombi (`Forme.fascia`), 5 un tizzone (`Forme.tizzone`: occhi, gemme). `Forme.opaco` e `Forme.luce` non vanno più usati per le armi.
+- **Il fuoco** è `alone_arma.gdshader`, fuori dal traduttore. Spade, pugnali e falci: un nastro (`Equip.nastro_vampa`) steso lungo la *strada* della lama, che `Forme.lama` e `lama_curva` lasciano scritta nel metadato `strada`: segue anche le lame a onda e le falci,
+  sta un palmo dietro al ferro, e se la punta guarda in giù corre al contrario (il fuoco sale). Un fuoco solo, pettinato di sbieco: una lingua alla volta, col suo contorno, erano piume di plastica. Passata la punta si raddrizza, sennò le due
+  metà facevano una treccia; la strada va lisciata, o i denti del dorso la mandano a zig zag. Bastoni: fiamme in piedi (candela, lanterna, testa). Archi: solo la brace nei flettenti. Faville e fumo nascono **dal ferro** (`Equip._dal_ferro`).
+- **Le ossa** (`antico_osso.gdshader` al posto di `osso.gdshader`, anche per le tecniche del Negromante): venature e crepe dipinte, la grana più larga sulle ossa grandi.
+- Il ferro grigio, dopo la passata finale, è legno: la tinta di base va verso il blu (`vec3(0.76, 1.0, 1.36)`).
+- **Icone della borsa**: `foto_icone.gd` mette alle armi gli stessi due shader, le fotografa di notte (si vede la brace dei segni) e con la posa più lunga (`ESPOSTE`); le altre cose come prima.
+- Al banco: `scena.sh prova_mappa NOME --mappa=regni --ore=13,22 "--armi=spade:spada.1.0+spada.4.15,falci:falce.3.9"` (tipo.grado.potenziamento[.rarità]) mette le armi in fila nel mondo vero, con la passata finale; `<gruppo>_v_<ora>.png` è da vicino.
 
 ## Falci, ossa e i cavalli dei morti (26 dicembre)
 - **Falce** (`Forme.falce`, tipo `scythe`, id `falce_fienaia` → `falce_eclissi`, poi `falce_5…60`): 1 ferro da fieno · 2 dorso strappato, teschio alla giuntura · 3 becco di corvo · 4 lama d'eclissi con le vene accese (`arma.gdshader`, motivo 6) e
