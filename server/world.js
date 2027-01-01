@@ -1829,8 +1829,9 @@ export class World {
     return (fx * dx + fz * dz) / l < -0.25;
   }
 
-  // Chi gioca un incontro nel mondo aperto (server/incontri.js, `quieto`): i branchi della zona non lo vedono, e i suoi colpi che si allargano o rimbalzano non vanno a svegliarli. Chi lo sta già combattendo sì.
-  nonCEntra(p, e) { return p.quietoFino > NOW() && e.kind === 'mob' && !e.inc && !e.d.boss && e.target !== p.id && !e.aggro.has(p.id); }
+  // Chi sta giocando un incontro nel mondo aperto (server/incontri.js): i branchi della zona non lo vedono (`quietoFino`), e i suoi colpi che si allargano o rimbalzano non vanno a svegliarli. Chi lo sta già combattendo sì.
+  // Vale solo a incontro cominciato: chi è ancora lì attorno a cacciare deve colpire tutti come sempre.
+  nonCEntra(p, e) { return p.inIncontroFino > NOW() && e.kind === 'mob' && !e.inc && !e.d.boss && e.target !== p.id && !e.aggro.has(p.id); }
   hostilesAround(p, cx, cz, rad) {
     const out = [];
     for (const e of this.ents.values()) {

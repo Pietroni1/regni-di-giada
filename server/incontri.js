@@ -669,7 +669,7 @@ const metodi = {
       if (solo ? !c_e(I.p) : !tutti.some(c_e)) { this.chiudiIncontro(I, false, I.D.tipo === 'fiamma' ? 'La fiamma si è spenta con te.' : ''); continue; }
       if (tutti.some((p) => c_e(p) && dist(p, q) <= VICINO)) I.soliAt = 0; else if (!I.soliAt) I.soliAt = t; else if (t - I.soliAt > LONTANI_MS && I.D.tipo !== 'cammino') { this.chiudiIncontro(I, false, ''); continue; }
       // nel mondo aperto i branchi della zona lasciano stare chi sta giocando un incontro (finché non li tocca); dove si va a piedi, si scende di sella
-      if (I.D.qui) for (const p of tutti) { this.quieto(p, t); if (I.D.aPiedi) { p.aPiedi = { fino: t + 700, perche: I.D.aPiedi }; if (p.mounted || p.mountUntil) { p.mounted = false; p.mountUntil = 0; this.recalc(p); p.vis++; this.touch(p); this.sys(p, I.D.aPiedi); } } }
+      if (I.D.qui) for (const p of tutti) { this.quieto(p, t); p.inIncontroFino = t + 700; if (I.D.aPiedi) { p.aPiedi = { fino: t + 700, perche: I.D.aPiedi }; if (p.mounted || p.mountUntil) { p.mounted = false; p.mountUntil = 0; this.recalc(p); p.vis++; this.touch(p); this.sys(p, I.D.aPiedi); } } }
       TIPI[I.D.tipo].giro(this, I, t, dt);
     }
   },
