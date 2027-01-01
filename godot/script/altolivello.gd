@@ -13,6 +13,7 @@ var boss_mondo: Array = []          # ultimo elenco `boss_mondo`
 var _boss_ricevuto := 0.0           # quando è arrivato: da lì corre il conto alla rovescia
 var stato_boss: Dictionary = {}     # ultimo messaggio `boss` (combattimento in corso)
 var _stato_t := 0.0
+var _stato_qui := Vector2.ZERO        # dov'era chi gioca quando è arrivato: chi se ne va (o esce dall'arena) non si porta dietro la barra
 var libro: LibroImprese
 var onori: OnoriArena
 var ultime_imprese: Dictionary = {}
@@ -24,7 +25,9 @@ func _ready() -> void:
 	Rete.su("boss_mondo", _su_boss_mondo)
 	Rete.su("boss", func(m: Dictionary) -> void:
 		stato_boss = m
-		_stato_t = gioco.ora())
+		_stato_t = gioco.ora()
+		if gioco.me != null:
+			_stato_qui = Vector2(gioco.me.x, gioco.me.z))
 	Rete.su("boss_premi", _su_premi)
 	Rete.su("imprese", func(m: Dictionary) -> void:
 		ultime_imprese = m
@@ -158,4 +161,6 @@ func boss_vicino() -> Dictionary:
 		if e.morto or e.hp <= 0.0 or Vector2(e.x - gioco.me.x, e.z - gioco.me.z).length() > 90.0:
 			return {}
 		stato_boss["hp"] = e.hp
+	elif Vector2(gioco.me.x, gioco.me.z).distance_to(_stato_qui) > 90.0:
+		return {}
 	return stato_boss
