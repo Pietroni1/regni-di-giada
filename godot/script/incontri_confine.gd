@@ -1001,7 +1001,7 @@ class Caccia:
 	var _laccio: Node3D
 	var _tirato := -1.0
 	var _tigre := 0
-	var _funi: Array = []        # le corde che la tengono: [mesh, da dove, campanello, picchetto]
+	var _funi: Array = []        # le corde che la tengono: [metà di sopra, da dove, campanello, picchetto, metà di sotto]
 	var _tiene := 0.0            # per quanto la tengono
 	var _luce: OmniLight3D
 	var _pronto := 0             # quando se ne può posare un altro
@@ -1076,26 +1076,76 @@ class Caccia:
 			for j in range(17):
 				var a := TAU * j / 16.0
 				giro.append(Vector3(sin(a) * 0.17, -0.24 + cos(a) * 0.23, 0.02 * sin(a * 2.0)))
-			_corda(giro, 0.017, l)
+			_corda("appeso", giro, 0.017, l)
 			Scolpiti.crea("campanello", l, Vector3(0, -0.46, 0), k * 0.9, 1.15, {}, 50.0)
 
-	func _corda(punti: Array, r: float, dove: Node3D) -> MeshInstance3D:
+	## Una corda rossa lungo quei punti. Le forme si fanno una volta sola (`nome`): il cappio per terra, quello appeso al palo, e il pezzo dritto di un metro (`_tesa`).
+	func _corda(nome: String, punti: Array, r: float, dove: Node3D) -> MeshInstance3D:
+		if not _ritorte.has(nome):
+			_ritorte[nome] = _ritorta(punti, r)
+		if _rossa == null:
+			_rossa = StandardMaterial3D.new()
+			_rossa.albedo_color = Color(0.72, 0.095, 0.07)
+			_rossa.vertex_color_use_as_albedo = true
+			_rossa.roughness = 0.95
+			_rossa.emission_enabled = true          # un filo di luce sua: la sera una corda rossa è nera
+			_rossa.emission = Color(0.72, 0.06, 0.04)
+			_rossa.emission_energy_multiplier = 0.07
 		var mi := MeshInstance3D.new()
-		mi.mesh = Esattori._tubo(punti, r, 6)
-		mi.material_override = rossa()
+		mi.mesh = _ritorte[nome]
+		mi.material_override = _rossa
 		dove.add_child(mi)
-		var lunga := 0.0
-		for i in range(1, punti.size()):
-			lunga += (punti[i] as Vector3).distance_to(punti[i - 1])
-		mi.set_instance_shader_parameter("lunga", lunga)
 		return mi
 
-	static var _rossa: ShaderMaterial
-	static func rossa() -> ShaderMaterial:
-		if _rossa == null:
-			_rossa = ShaderMaterial.new()
-			_rossa.shader = preload("res://shader/corda_ritorta.gdshader")
-		return _rossa
+	static var _ritorte := {}
+	static var _rossa: StandardMaterial3D
+
+	## Tre capi ritorti per davvero: una torsione solo dipinta, coi quadretti dello stile antico, si perdeva, e sembrava un tubo di plastica. Il colore dei vertici fa l'ombra fra un capo e l'altro.
+	static func _ritorta(punti: Array, r: float) -> ArrayMesh:
+		const LATI := 5
+		var fin: Array[float] = [0.0]
+		for i in range(1, punti.size()):
+			fin.append(fin[i - 1] + (punti[i] as Vector3).distance_to(punti[i - 1]))
+		var lunga: float = fin[fin.size() - 1]
+		var anelli := maxi(3, int(lunga / (r * 1.5)))
+		var giri := roundf(lunga / (r * 8.0))          # interi: in un cappio la fine incontra il principio
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for capo in range(3):
+			var da := capo * (anelli + 1) * (LATI + 1)
+			var i := 1
+			for n in range(anelli + 1):
+				var qui_lungo := lunga * n / anelli
+				while i < punti.size() - 1 and fin[i] < qui_lungo:
+					i += 1
+				var p0: Vector3 = punti[i - 1]
+				var v: Vector3 = ((punti[i] as Vector3) - p0).normalized()
+				var p := p0 + v * (qui_lungo - fin[i - 1])
+				var a := v.cross(Vector3(0.13, 0.21, 0.97)).normalized()
+				var g := TAU * (giri * n / anelli + capo / 3.0)
+				var fuori := a * cos(g) + v.cross(a) * sin(g)
+				for k in range(LATI + 1):
+					var h := TAU * k / LATI
+					var d := fuori * cos(h) + v.cross(fuori) * sin(h)
+					var ombra := lerpf(0.16, 1.0, smoothstep(-0.35, 0.75, cos(h)))          # scuro dove i capi si toccano
+					st.set_normal(d)
+					st.set_color(Color(ombra, ombra, ombra))
+					st.add_vertex(p + fuori * r * 0.50 + d * r * 0.58)
+			for n in range(anelli):
+				for k in range(LATI):
+					var o := da + n * (LATI + 1) + k
+					for j: int in [o, o + LATI + 1, o + 1, o + 1, o + LATI + 1, o + LATI + 2]:
+						st.add_index(j)
+		return st.commit()
+
+	## Un pezzo dritto di corda, da un punto all'altro: la forma è lunga un metro, e si stira.
+	func _tesa(dove: Node3D) -> MeshInstance3D:
+		return _corda("tesa", [Vector3.ZERO, Vector3.UP], 0.030, dove)
+
+	static func _stendi(mi: MeshInstance3D, da: Vector3, a: Vector3) -> void:
+		var v := a - da
+		var x := v.cross(Vector3(0.13, 0.21, 0.97)).normalized()
+		mi.transform = Transform3D(Basis(x, v, x.cross(v.normalized())), da)
 
 	func invito() -> String:
 		if not vivo:
@@ -1274,14 +1324,14 @@ class Caccia:
 		for j in range(25):
 			var t := TAU * j / 24.0
 			giro.append(Vector3(sin(t) * 0.66, 0.02 * sin(t * 5.0), cos(t) * 0.66))
-		_corda(giro, 0.026, su)
+		_corda("cappio", giro, 0.026, su)
 		for k in range(3):
 			var t := TAU * k / 3.0 + 0.4
 			Scolpiti.crea("campanello", su, Vector3(sin(t) * 0.66, 0.16, cos(t) * 0.66), t, 1.2, {}, 50.0)
 			var fuori := Vector3(sin(t), 0, cos(t)) * 1.25
 			var terra := Dati.suolo(p.x + fuori.x, p.z + fuori.z) - _laccio.position
 			Edifici.cilindro(0.03, 0.045, 0.5, terra + Vector3(0, 0.16, 0), Edifici.mat(Color(0.26, 0.18, 0.11), 0.9), _laccio, 6).rotation = Vector3(0.25 * cos(t), 0, -0.25 * sin(t))
-			_corda([terra + Vector3(0, 0.34, 0), (terra + Vector3(0, 0.34, 0)).lerp(Vector3(sin(t) * 0.66, 0.02, cos(t) * 0.66), 0.5) - Vector3(0, 0.06, 0), Vector3(sin(t) * 0.66, 0.02, cos(t) * 0.66)], 0.018, _laccio)
+			_stendi(_tesa(_laccio), terra + Vector3(0, 0.34, 0), Vector3(sin(t) * 0.66, 0.02, cos(t) * 0.66))
 		su.scale = Vector3(0.2, 1, 0.2)
 		create_tween().tween_property(su, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		gioco.fx.polvere(p, 0.6, 8)
@@ -1303,13 +1353,9 @@ class Caccia:
 		for k in range(3):
 			var t := TAU * k / 3.0 + 0.4
 			var terra := Dati.suolo(p.x + sin(t) * 1.9, p.z + cos(t) * 1.9)
-			Edifici.cilindro(0.035, 0.05, 0.6, terra + Vector3(0, 0.18, 0), Edifici.mat(Color(0.26, 0.18, 0.11), 0.9), self, 6)
-			var mi := MeshInstance3D.new()
-			mi.material_override = rossa()
-			add_child(mi)
-			mi.set_instance_shader_parameter("lunga", 1.6)
+			var palo := Edifici.cilindro(0.035, 0.05, 0.6, terra + Vector3(0, 0.18, 0), Edifici.mat(Color(0.26, 0.18, 0.11), 0.9), self, 6)
 			var c := Scolpiti.crea("campanello", self, terra + Vector3(0, 0.9, 0), t, 2.1, {}, 60.0)
-			_funi.append([mi, terra + Vector3(0, 0.42, 0), c, get_child(get_child_count() - 3)])
+			_funi.append([_tesa(self), terra + Vector3(0, 0.42, 0), c, palo, _tesa(self)])
 		_tirato = 0.0
 		_cenere(p, 1.0)
 		Suoni.qui("confine/laccio", p + Vector3(0, 0.8, 0), 6.0, 1.0, 3)
@@ -1331,7 +1377,7 @@ class Caccia:
 			_luce = null
 		_tiene = 0.0
 		for q: Array in _funi:
-			for k in [0, 2, 3]:
+			for k in [0, 2, 3, 4]:
 				if is_instance_valid(q[k]):
 					(q[k] as Node).queue_free()
 		_funi.clear()
@@ -1365,7 +1411,8 @@ class Caccia:
 				var b := q[1] as Vector3
 				var trema := 0.05 * sin(_t * 70.0 + b.x * 3.0) * (0.35 + 0.65 * strappo)
 				var mezzo := a.lerp(b, 0.5) + Vector3(0, -0.05 + trema, 0)
-				(q[0] as MeshInstance3D).mesh = Esattori._tubo([a, mezzo, b], 0.030, 8)
+				_stendi(q[0], a, mezzo)
+				_stendi(q[4], mezzo, b)
 				(q[2] as Node3D).position = mezzo - Vector3(0, 0.02, 0)
 				(q[2] as Node3D).rotation = Vector3(trema * 9.0, 0, trema * 12.0)
 		if _fine >= 0.0:
