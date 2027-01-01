@@ -11,8 +11,8 @@ render_mode diffuse_burley;
 uniform vec3 colore : source_color = vec3(0.25, 0.24, 0.27);
 uniform vec3 brace : source_color = vec3(1.0, 0.36, 0.08);
 uniform vec4 altra_brace = vec4(0.0);  // le pareti a x minore di w (metri della pianta) hanno questa: i Mantici dalla parte del lago (lineare; tutto 0 = non c'è)
-uniform vec3 colore_ferro : source_color = vec3(0.33, 0.33, 0.36);
-uniform vec3 colore_rame : source_color = vec3(0.62, 0.36, 0.22);
+uniform vec3 colore_ferro : source_color = vec3(0.285, 0.265, 0.240);
+uniform vec3 colore_rame : source_color = vec3(0.43, 0.26, 0.14);
 uniform vec3 carne : source_color = vec3(0.42, 0.15, 0.17);
 uniform int motivo = 0;
 uniform float canali = 0.0;         // 1 = lungo i lati lunghi delle sale corre una canaletta (la forma è `canale`, in sale_forgia.py: larga 1,09)
@@ -22,7 +22,7 @@ uniform vec4 lingua = vec4(0.0);    // la sala della bocca: centro x, da z, a z,
 uniform vec4 fuoco = vec4(0.0);     // un fuoco che rischiara il pavimento (il focolare, il pozzo): x, z, fin dove, quanto
 uniform vec3 freddo : source_color = vec3(0.46, 0.62, 1.0);        // l'aria fra un fuoco e l'altro
 uniform float fondo = 0.30;         // quanta ce n'è
-uniform float specchio = 1.0;       // quanto si specchiano i lumi e le pareti
+uniform float specchio = 0.30;      // quanto si specchiano i lumi e le pareti
 uniform float gelo = 0.0;           // la brina che arriva dai polmoni, dalla parte di +x (i Mantici)
 
 varying vec3 mondo;
@@ -73,7 +73,7 @@ void fragment() {
 	}
 	// `passo` = quanti metri di pavimento copre un punto dello schermo: le righe sottili si allargano e si spengono con lui, sennò di lontano diventano tratteggi che sfarfallano
 	float passo = max(length(dFdx(mondo.xz)), length(dFdy(mondo.xz))), vicino = smoothstep(0.022, 0.006, passo), medio = smoothstep(0.055, 0.016, passo);
-	float fiato = respiro(mondo), nube = fbm(s * 0.55), grana = rum(s * 13.0), fine = rum(s * 41.0);
+	float fiato = respiro(mondo), nube = fbm(s * 0.55), grana = rum(s * 7.0), fine = rum(s * 11.0);
 	vec3 c = vec3(0.0), luce = vec3(0.0);
 	float ruvido = 0.6, metallo = 0.0, h = 0.0;
 	vec2 lato = UV2 - abs(UV);                                    // metri dai bordi della stanza
@@ -85,10 +85,10 @@ void fragment() {
 		// ---- ossidiana: lastre di vetro nero spezzate, una più chiara e una più scura, coi cerchi del colpo che le ha staccate; le fughe sono sottili e buie, scheggiate. Solo contro
 		// l'orlo, dove sotto c'è il lago, un filo è rosso. (Con le crepe accese dappertutto non si capiva dove finiva il pavimento e cominciava la lava.)
 		vec2 sg = s + 0.6 * vec2(rum(s * 0.6), rum(s * 0.6 + 5.0)) + 0.10 * vec2(rum(s * 2.7), rum(s * 2.7 + 9.0)), cr = celle(sg * 0.44); float dal_bordo = cr.x * 1.13;          // metri dalla fuga
-		float fuga = smoothstep(0.018 + passo * 0.5, 0.005, dal_bordo) * 0.018 / (0.018 + passo * 0.5), scheggia = smoothstep(0.115, 0.095, dal_bordo + 0.11 * rum(s * 5.3) + 0.03 * rum(s * 17.0)) * (1.0 - fuga);
+		float fuga = smoothstep(0.050 + passo * 0.5, 0.022, dal_bordo) * 0.050 / (0.050 + passo * 0.5), scheggia = smoothstep(0.115, 0.095, dal_bordo + 0.11 * rum(s * 5.3) + 0.03 * rum(s * 17.0)) * (1.0 - fuga);
 		float da_un_angolo = length(fract(s * 0.31 + cr.y) - 0.5), onda = sin(da_un_angolo * (30.0 + 16.0 * cr.y) + cr.y * 20.0) * smoothstep(0.62, 0.10, da_un_angolo), velo = smoothstep(0.35, 0.75, fbm(s * 0.8 + 3.0));
 		c = colore * (0.50 + 0.52 * cr.y + 0.26 * (nube - 0.5)) * (0.94 + 0.07 * onda * medio) * (0.92 + 0.12 * fine * vicino);
-		c = mix(c, c * vec3(0.90, 0.98, 1.22), velo * 0.6); c = mix(c, colore * vec3(1.75, 1.66, 1.85), scheggia * 0.42);
+		c = mix(c, c * vec3(0.72, 0.62, 0.56), velo * 0.6); c = mix(c, colore * vec3(2.1, 1.80, 1.45), scheggia * 0.42);
 		c *= 1.0 - 0.86 * fuga;
 		float caldo_ = smoothstep(2.3, 0.2, bordo + 1.8 * (rum(s * 0.55 + 21.0) - 0.45)), filo = mix(0.006, 0.026, caldo_);
 		ruvido = 0.24 + 0.20 * nube + 0.16 * cr.y + 0.2 * scheggia; h = (-fuga * 0.030 - scheggia * 0.012 + (cr.y - 0.5) * 0.016 * (1.0 - fuga) + onda * 0.0025) * medio;
@@ -98,10 +98,10 @@ void fragment() {
 		float id; vec2 in_; vec2 o = lamiere(s, vec2(2.6, 1.7), id, in_);
 		float lista = smoothstep(0.052 + passo, 0.040, o.x) * 0.05 / (0.05 + passo * 0.8), botte = rum(in_ * 1.9 + id * 30.0), colpi = rum(s * 6.1), riga = rum(vec2(in_.x * 3.0 + id * 9.0, in_.y * 46.0));
 		c = colore * (0.66 + 0.30 * (id - 0.5) + 0.16 * (botte - 0.5) + 0.20 * passaggio) * (0.90 + 0.10 * colpi * medio + 0.10 * grana * vicino);
-		c = mix(c, c * vec3(1.12, 0.98, 0.86), step(0.70, id) * 0.8);
+		c = mix(c, c * vec3(1.25, 0.95, 0.70), step(0.70, id) * 0.8); c *= 0.72 + 0.56 * smoothstep(0.36, 0.64, nube);
 		c = mix(c, colore * 1.7, smoothstep(0.62, 0.78, riga) * vicino * 0.10 * passaggio);
-		c = mix(c, vec3(0.150, 0.100, 0.078) * (0.7 + 0.6 * grana), smoothstep(0.26, 0.04, o.x) * smoothstep(0.42, 0.72, rum(s * 3.3 + id * 7.0)) * 0.55);
-		vec3 rame = colore_rame * (0.42 + 0.42 * grana); rame = mix(rame, vec3(0.095, 0.205, 0.190), smoothstep(0.40, 0.66, rum(s * 1.7)) * 0.8);
+		c = mix(c, vec3(0.105, 0.046, 0.021) * (0.6 + 0.8 * grana), smoothstep(0.34, 0.04, o.x) * smoothstep(0.42, 0.72, rum(s * 3.3 + id * 7.0)) * 0.55);
+		vec3 rame = colore_rame * (0.42 + 0.42 * grana); rame = mix(rame, vec3(0.045, 0.092, 0.066), smoothstep(0.40, 0.66, rum(s * 1.7)) * 0.8);
 		float c_e = smoothstep(0.40, 0.46, rum(vec2(dot(s, vec2(0.75, 0.61)) * 0.9, 4.0 + id * 0.001)) + 0.05 * (grana - 0.5)); rame = mix(colore * 0.20, rame, c_e);          // dove la lista è saltata resta la fuga
 		o.y *= medio; c = mix(c, rame, lista); c = mix(c, colore * 1.7, o.y * 0.6);
 		metallo = 0.35; ruvido = mix(0.52 - 0.18 * passaggio, 0.38, lista) + 0.16 * botte; h = (botte - 0.5) * 0.022 + (lista * 0.012 + o.y * 0.018) * medio;
@@ -112,11 +112,12 @@ void fragment() {
 		// ferro e corno: scure verso dove si infilano, chiare e lisce sull'orlo di mezzo, dove passa la gente; colpi, graffi, tre o quattro archi di crescita appena segnati e una
 		// chiglia bassa in mezzo. (A nuvole pareva marmo viola; a righe fitte un'impronta digitale.)
 		float macchia = rum(s * 1.1 + id * 5.0), colpi = rum(s * 5.3 + id * 9.0), storto = 0.30 * (rum(s * vec2(0.8, 1.1)) - 0.5), giro = (da + storto) * (2.3 + 0.8 * id), onda = 0.5 + 0.5 * cos(giro * 6.2832);
-		float arco = onda * (0.30 + 0.70 * h21(vec2(floor(giro + 0.5), id * 31.0))) * smoothstep(0.075, 0.025, passo), consumo = smoothstep(1.05, 0.05, da + 0.35 * (macchia - 0.5)) * (1.0 - 0.60 * u * u) * (0.45 + 0.55 * passaggio);
-		float taglio = smoothstep(0.070 + passo, 0.015, da) * 0.07 / (0.07 + passo * 0.9), ombra = smoothstep(0.0, 0.16 + passo, sotto), chiglia = exp(-pow(u / 0.06, 2.0)) * smoothstep(1.2, 0.1, da);
-		c = colore * (0.56 + 0.40 * consumo + 0.24 * (id - 0.5)) * (0.95 + 0.08 * arco) * (0.90 + 0.12 * macchia) * (0.92 + 0.10 * colpi * medio + 0.09 * fine * vicino);
-		c = mix(c, c * vec3(1.10, 0.98, 0.88), step(0.66, id) * 0.7);
-		c = mix(c, colore * vec3(1.60, 1.62, 1.66), max(taglio * (0.35 + 0.45 * passaggio), chiglia * 0.16 * passaggio));
+		float arco = smoothstep(0.55, 0.85, onda) * step(0.40, h21(vec2(floor(giro + 0.5), id * 31.0))) * smoothstep(0.075, 0.025, passo), consumo = smoothstep(1.05, 0.05, da + 0.35 * (macchia - 0.5)) * (1.0 - 0.60 * u * u) * (0.45 + 0.55 * passaggio);
+		float taglio = smoothstep(0.075 + passo, 0.040, da + 0.07 * (rum(s * vec2(5.0, 2.2)) - 0.35)) * 0.07 / (0.07 + passo * 0.9), ombra = smoothstep(0.02, 0.24 + passo, sotto), chiglia = exp(-pow(u / 0.06, 2.0)) * smoothstep(1.2, 0.1, da);
+		c = colore * (0.46 + 0.48 * consumo + 0.34 * (id - 0.5)) * (1.0 - 0.26 * arco) * (0.72 + 0.46 * macchia) * (0.78 + 0.34 * colpi * medio + 0.14 * grana * vicino);
+		c = mix(c, vec3(0.085, 0.036, 0.016) * (0.45 + 0.9 * grana), smoothstep(0.54, 0.64, fbm(s * 0.8 + id * 9.0)) * 0.55);          // ruggine, a chiazze
+		c = mix(c, c * vec3(1.16, 0.94, 0.74), step(0.66, id) * 0.7);
+		c = mix(c, colore * vec3(2.05, 1.80, 1.42), max(taglio * (0.40 + 0.45 * passaggio), chiglia * 0.14 * passaggio));
 		c *= mix(0.22, 1.0, mix(ombra, 0.86, smoothstep(0.05, 0.16, passo)));
 		// l'orlo di sopra finisce smussato: il gradino sta in quattro dita, non in un punto solo
 		ruvido = mix(0.60, 0.34, max(taglio, consumo * 0.9)) + 0.12 * colpi; h = (-min(da, 1.4) * 0.045 * smoothstep(0.0, 0.05 + passo, sotto) + arco * 0.003 + (colpi - 0.5) * 0.005) * medio;
@@ -142,7 +143,7 @@ void fragment() {
 				// ammaccata: conche larghe un palmo e mezzo, senza orlo (a celle, coi bordi netti, pareva un selciato)
 				vec3 f = colore_ferro * (0.44 + 0.46 * nube_l) * (1.0 + (0.26 * (conca - 0.5) + 0.12 * (botte - 0.5)) * medio);
 				f = mix(f, f * vec3(1.15, 0.86, 0.74), alone * 0.7); f = mix(f, vec3(0.034, 0.031, 0.034) * (0.7 + 0.6 * grana), bruciato * 0.75);
-				f = mix(f, vec3(0.150, 0.092, 0.064) * (0.7 + 0.6 * grana), smoothstep(0.20, 0.03, orlo) * smoothstep(0.42, 0.66, rum(s * 3.1)) * 0.55);
+				f = mix(f, vec3(0.105, 0.046, 0.021) * (0.6 + 0.8 * grana), smoothstep(0.26, 0.03, orlo) * smoothstep(0.42, 0.66, rum(s * 3.1)) * 0.55);
 				// i chiodi: uno ogni mezzo metro, a mano
 				vec2 dentro_ = mezza - 0.115, quanti = max(round(2.0 * dentro_ / 0.52), vec2(1.0)), pas = 2.0 * dentro_ / quanti, num = clamp(round((pl + dentro_) / pas), vec2(0.0), quanti);
 				vec2 su_x = vec2(-dentro_.x + num.x * pas.x, sign(pl.y) * dentro_.y), su_y = vec2(sign(pl.x) * dentro_.x, -dentro_.y + num.y * pas.y), quale = distance(pl, su_x) < distance(pl, su_y) ? su_x : su_y;
@@ -159,7 +160,7 @@ void fragment() {
 			c = mix(c, vec3(0.062, 0.055, 0.057) * (0.55 + 0.75 * grumi + 0.30 * bolle * medio), scoria * 0.72); h += scoria * (0.020 * grumi + 0.007 * bolle) * medio; ruvido = mix(ruvido, 0.46 + 0.30 * bolle, scoria);
 			vec2 gc = floor(s * 1.35), gf = fract(s * 1.35) - 0.5; float gi = h21(gc + 7.0); vec2 gp = vec2(h21(gc + 1.0), h21(gc + 2.0)) * 0.5 - 0.25;
 			float r_ = length((gf - gp) * vec2(1.0, 1.0 + gi)) + 0.07 * (rum(s * 7.0) - 0.5), goccia = smoothstep(0.17, 0.13, r_ + 0.12 * gi) * step(0.87, gi);
-			c = mix(c, vec3(0.62, 0.42, 0.15) * (0.55 + 0.6 * grana), goccia); metallo = mix(metallo, 0.75, goccia); ruvido = mix(ruvido, 0.30, goccia); h += goccia * 0.020 * medio;
+			c = mix(c, vec3(0.30, 0.17, 0.050) * (0.55 + 0.6 * grana), goccia); metallo = mix(metallo, 0.75, goccia); ruvido = mix(ruvido, 0.30, goccia); h += goccia * 0.020 * medio;
 			luce += goccia * step(0.965, gi) * rovente(0.55 + 0.15 * fiato) * 0.9;
 		}
 	}
@@ -172,14 +173,14 @@ void fragment() {
 		float mossa = fbm(s * 0.34 + 5.0), giro = lontano * 0.62 + 2.3 * (mossa - 0.5) + 0.30 * (rum(vec2(da_soglia * 0.7, sign(x) * 4.0 + 9.0)) - 0.5), si = sin(giro * PI), onda = sqrt(si * si + 0.012), tiene = smoothstep(0.30, 0.62, fbm(s * vec2(0.5, 0.28) + 31.0));
 		float gonfio = mix(0.82, pow(onda, 0.75), tiene), valle = (1.0 - smoothstep(0.0, 0.60, onda)) * tiene;
 		float n3 = fbm(s * 1.5), larga_n = fbm(s * 0.55 + 13.0), grinze = rum(vec2(giro * 6.0 + 1.2 * n3, da_soglia * 1.3 + 3.0)), vena = smoothstep(0.110, 0.0, abs(rum(s * 1.9 + 0.8 * n3) - 0.5)) * smoothstep(0.40, 0.65, rum(s * 0.8 + 40.0)), bozze = fbm(s * 3.4 + 0.8 * n3);
-		c = carne * (0.52 + 0.50 * n3 + 0.40 * larga_n) * (0.88 + 0.18 * grinze) * (0.90 + 0.18 * grana) * mix(vec3(0.60, 0.47, 0.45), vec3(1.0), smoothstep(0.05, 0.75, gonfio)) * (0.86 + 0.28 * bozze);
-		c = mix(c, carne * vec3(1.30, 1.55, 1.50), smoothstep(0.70, 1.0, gonfio) * 0.30 * larga_n * 1.6); c = mix(c, carne * vec3(0.55, 0.36, 0.36), vena * 0.26);
+		c = carne * (0.52 + 0.50 * n3 + 0.40 * larga_n) * (0.88 + 0.18 * grinze) * (0.90 + 0.18 * grana) * mix(vec3(0.30, 0.17, 0.17), vec3(1.0), smoothstep(0.05, 0.80, gonfio)) * (0.86 + 0.28 * bozze);
+		c = mix(c, carne.r * vec3(1.15, 0.62, 0.34), smoothstep(0.80, 1.0, gonfio) * smoothstep(0.42, 0.56, larga_n) * 0.42); c = mix(c, carne * vec3(0.26, 0.11, 0.17), vena * 0.62);
 		c *= mix(0.22, 1.0, smoothstep(-0.05, 0.55, lontano));                                             // l'ombra al piede della lingua
 		float pozza = smoothstep(0.25, 0.70, valle + 0.35 * (fbm(s * 1.3 + 2.0) - 0.4)) * smoothstep(0.50, 0.64, fbm(s * 0.5 + 21.0)) * smoothstep(2.6, 4.0, da_soglia);
 		c *= 1.0 - 0.28 * pozza; ruvido = mix(0.30 + 0.24 * n3, 0.07, pozza); luce = vec3(0.0); metallo = 0.0;
 		h = (gonfio * 0.120 + (bozze - 0.5) * 0.060 + (grinze - 0.5) * 0.018 + vena * 0.005) * (1.0 - pozza) * smoothstep(0.11, 0.03, passo);
 		float falda = da_soglia - 1.55 - 1.9 * (fbm(s * vec2(0.55, 0.75) + 9.0) - 0.42) - 0.35 * (rum(s * 2.1 + 3.0) - 0.5) + 0.10 * x * x * 0.4, neve = smoothstep(0.05 + passo, -0.05, falda), alta_n = clamp(-falda * 0.9, 0.0, 1.0);
-		float soffio = fbm(s * vec2(1.2, 2.1) + 4.0); c = mix(c * mix(0.45, 1.0, smoothstep(0.0, 0.35, falda)), mix(vec3(0.20, 0.27, 0.42), vec3(0.50, 0.57, 0.68), smoothstep(0.30, 0.72, soffio)) * (0.72 + 0.28 * alta_n) * (0.92 + 0.14 * grana), neve);
+		float soffio = fbm(s * vec2(1.2, 2.1) + 4.0); c = mix(c * mix(0.45, 1.0, smoothstep(0.0, 0.35, falda)), mix(vec3(0.165, 0.175, 0.195), vec3(0.38, 0.39, 0.39), smoothstep(0.30, 0.72, soffio)) * (0.72 + 0.28 * alta_n) * (0.92 + 0.14 * grana), neve);
 		ruvido = mix(ruvido, 0.80, neve); h = mix(h, 0.055 * sqrt(alta_n) + 0.030 * soffio, neve * smoothstep(0.11, 0.03, passo));
 	}
 	// il chiarore della canaletta e del focolare sulla pietra
@@ -194,7 +195,7 @@ void fragment() {
 		float g_ = gelo * smoothstep(5.2, 0.4, UV2.x - UV.x + 3.6 * (fbm(s * 0.7) - 0.5) + 1.2 * (rum(s * 2.6) - 0.5));
 		// a felci, e più rada dove si cammina: stesa dappertutto pareva una fila di mattonelle bianche
 		float felci = fbm(s * vec2(2.3, 1.1) + 1.7 * rum(s * 1.3)); g_ *= 0.40 + 0.60 * smoothstep(0.38, 0.62, felci);
-		c = mix(c, vec3(0.270, 0.352, 0.430) * (0.62 + 0.76 * felci) * (0.92 + 0.16 * grana), g_ * 0.66); ruvido = mix(ruvido, 0.70, g_); metallo *= 1.0 - g_;
+		c = mix(c, vec3(0.215, 0.240, 0.235) * (0.50 + 0.90 * felci) * (0.80 + 0.36 * grana), g_ * 0.56); ruvido = mix(ruvido, 0.70, g_); metallo *= 1.0 - g_;
 	}
 	NORMAL = rilievo(NORMAL, VERTEX, h, 1.0);
 	// ---- la luce delle sale, dipinta: i lumi, il freddo che resta fra l'uno e l'altro, i muri che si specchiano nella pietra lucidata dai passi

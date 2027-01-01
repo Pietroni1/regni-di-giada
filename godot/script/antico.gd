@@ -461,9 +461,10 @@ static func traduci(codice: String, ritocco := "", sul_corpo := "") -> String:
 	for i in range(via.size() - 1, -1, -1):
 		corpo = corpo.replace("\u00a7%d\u00a7" % i, via[i])
 	var piatto := c.contains("unshaded")
+	var toni := "48.0" if c.contains("blend_add") else "13.0"          # la luce che si somma sul buio, a tredici toni, era a gradini: aloni a cipolla, raggi a strisce
 	var dopo := "\n\t{\n\t\tfloat a0_lu = dot(max(ALBEDO, vec3(0.0)), vec3(0.30, 0.59, 0.11));\n\t\t" + ritocco + "\n\t\tfloat a0_g = fract(sin(dot(floor(a0_u * max(a0_gg, vec2(1.0))), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n"
 	dopo += "\t\tfloat a0_l = sqrt(max(dot(max(ALBEDO, vec3(0.0)), vec3(0.30, 0.59, 0.11)), 1e-5));\n"
-	dopo += "\t\tfloat a0_q = (floor(a0_l * 13.0 + a0_g * %s + 0.5)) / 13.0;\n\t\tALBEDO *= clamp(a0_q * a0_q / (a0_l * a0_l), 0.0, 1.6);\n" % ("0.0" if piatto else "0.3 * min(1.0, 2.0 / a0_k + 0.0)" if con_uv else "0.3")
+	dopo += "\t\tfloat a0_q = (floor(a0_l * %s + a0_g * %s + 0.5)) / %s;\n\t\tALBEDO *= clamp(a0_q * a0_q / (a0_l * a0_l), 0.0, 1.6);\n" % [toni, "0.0" if piatto else "0.3 * min(1.0, 2.0 / a0_k + 0.0)" if con_uv else "0.3", toni]
 	if not piatto:
 		dopo += "\t\tLIGHT_VERTEX = a_VERTEX;\n\t\tROUGHNESS = 1.0;\n\t\tSPECULAR = 0.12;\n\t\tMETALLIC *= 0.25;\n"
 	dopo += "\t}\n"

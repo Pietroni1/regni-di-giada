@@ -20,34 +20,34 @@ const ALA_VERTEBRA := 1.25            # le costole finiscono qui, sulle ali dell
 const STIPITE := 1.25                 # a quanto dallo stipite sta il lume di una porta (lo sa anche lo shader)
 const TRATTO_CANALE := 14.0 / 6.0
 const NIENTE := Color(0, 0, 0, 0)
-const OSSO := Color(0.505, 0.545, 0.575) # avorio freddo: la passata finale lo scalda già
-const CARNE := Color(0.515, 0.275, 0.222)     # la passata finale satura: più rossa di così diventava rosso puro, con più blu velluto viola
-const GENGIVA := Color(0.560, 0.315, 0.265)
+const OSSO := Color(0.475, 0.425, 0.335)       # avorio affumicato
+const CARNE := Color(0.360, 0.190, 0.145)     # carne conciata dal fumo: più chiara era gomma rosa, più satura un secchio di vernice rossa
+const GENGIVA := Color(0.385, 0.215, 0.165)
 const TEPORE := Color(1.0, 0.80, 0.66)          # l'aria della bocca: il caldo che sale dalla gola
-const GIORNO := Color(0.74, 0.85, 1.0)          # quello che entra dalla bocca: la neve di fuori
+const GIORNO := Color(0.84, 0.86, 0.86)          # quello che entra dalla bocca: la neve di fuori
 
 ## I colori delle ali: la scaglia, la luce che filtra dal respiro, le torce, le colate, il chiarore che sale da sotto, il pavimento (e quale: `motivo` in forgia_pavimento).
 const ALI := {
-	"": {"scaglia": Color(0.215, 0.245, 0.320), "brace": Color(1.0, 0.36, 0.08), "torcia": Color(1.0, 0.60, 0.27), "colata": Color(1.0, 0.44, 0.12), "sotto": Color(1.0, 0.36, 0.08),
-		"pav": Color(0.365, 0.385, 0.405), "motivo": 0, "freddo": Color(0.70, 0.79, 0.88), "fondo": 0.62},
-	"ovest": {"scaglia": Color(0.200, 0.215, 0.255), "brace": Color(1.0, 0.66, 0.20), "torcia": Color(1.0, 0.80, 0.46), "colata": Color(1.0, 0.76, 0.32), "sotto": Color(1.0, 0.62, 0.22),
-		"pav": Color(0.350, 0.348, 0.350), "motivo": 5, "freddo": Color(0.62, 0.74, 0.86), "fondo": 0.56},
-	"est": {"scaglia": Color(0.180, 0.260, 0.335), "brace": Color(0.26, 0.72, 1.0), "torcia": Color(0.42, 0.74, 0.98), "colata": Color(0.35, 0.75, 1.0), "sotto": Color(0.25, 0.60, 1.0),
-		"pav": Color(0.370, 0.380, 0.385), "motivo": 4, "freddo": Color(0.72, 0.79, 0.83), "fondo": 0.52},
+	"": {"scaglia": Color(0.245, 0.215, 0.180), "brace": Color(1.0, 0.36, 0.08), "torcia": Color(1.0, 0.60, 0.27), "colata": Color(1.0, 0.44, 0.12), "sotto": Color(1.0, 0.36, 0.08),
+		"pav": Color(0.345, 0.305, 0.255), "motivo": 0, "freddo": Color(0.78, 0.70, 0.60), "fondo": 0.50},
+	"ovest": {"scaglia": Color(0.250, 0.205, 0.145), "brace": Color(1.0, 0.52, 0.12), "torcia": Color(1.0, 0.68, 0.34), "colata": Color(1.0, 0.60, 0.20), "sotto": Color(1.0, 0.52, 0.16),
+		"pav": Color(0.335, 0.285, 0.225), "motivo": 5, "freddo": Color(0.76, 0.68, 0.56), "fondo": 0.46},
+	"est": {"scaglia": Color(0.190, 0.222, 0.205), "brace": Color(0.24, 0.62, 0.56), "torcia": Color(0.56, 0.78, 0.70), "colata": Color(0.40, 0.72, 0.64), "sotto": Color(0.28, 0.56, 0.50),
+		"pav": Color(0.300, 0.290, 0.262), "motivo": 4, "freddo": Color(0.70, 0.72, 0.66), "fondo": 0.46},
 	# l'altra faccia dei Mantici, quella che guarda il lago: le stesse scaglie, ma il caldo arriva dalla lava (vedi `_faccia`)
-	"tiepida": {"scaglia": Color(0.195, 0.240, 0.300), "brace": Color(1.0, 0.40, 0.11), "torcia": Color(1.0, 0.62, 0.30), "colata": Color(1.0, 0.46, 0.13), "sotto": Color(1.0, 0.36, 0.08),
-		"pav": Color(0.370, 0.380, 0.385), "motivo": 4, "freddo": Color(0.72, 0.79, 0.83), "fondo": 0.52},
-	"ponte": {"scaglia": Color(0.200, 0.180, 0.250), "brace": Color(1.0, 0.30, 0.07), "torcia": Color(1.0, 0.52, 0.24), "colata": Color(1.0, 0.40, 0.10), "sotto": Color(1.0, 0.33, 0.07),
-		"pav": Color(0.305, 0.296, 0.352), "motivo": 6, "freddo": Color(0.60, 0.64, 0.96), "fondo": 0.92},
-	"tesoro": {"scaglia": Color(0.200, 0.180, 0.250), "brace": Color(1.0, 0.30, 0.07), "torcia": Color(1.0, 0.72, 0.30), "colata": Color(1.0, 0.40, 0.10), "sotto": Color(1.0, 0.33, 0.07),
-		"pav": Color(0.305, 0.296, 0.352), "motivo": 6, "freddo": Color(0.60, 0.64, 0.96), "fondo": 0.92},
-	"boss": {"scaglia": Color(0.240, 0.195, 0.225), "brace": Color(1.0, 0.24, 0.05), "torcia": Color(1.0, 0.66, 0.26), "colata": Color(1.0, 0.42, 0.10), "sotto": Color(1.0, 0.32, 0.06),
-		"pav": Color(0.390, 0.370, 0.375), "motivo": 0, "freddo": Color(0.58, 0.72, 0.84), "fondo": 0.62},
+	"tiepida": {"scaglia": Color(0.228, 0.210, 0.182), "brace": Color(1.0, 0.40, 0.11), "torcia": Color(1.0, 0.62, 0.30), "colata": Color(1.0, 0.46, 0.13), "sotto": Color(1.0, 0.36, 0.08),
+		"pav": Color(0.300, 0.290, 0.262), "motivo": 4, "freddo": Color(0.70, 0.72, 0.66), "fondo": 0.46},
+	"ponte": {"scaglia": Color(0.200, 0.190, 0.165), "brace": Color(1.0, 0.30, 0.07), "torcia": Color(1.0, 0.52, 0.24), "colata": Color(1.0, 0.40, 0.10), "sotto": Color(1.0, 0.33, 0.07),
+		"pav": Color(0.255, 0.215, 0.195), "motivo": 6, "freddo": Color(0.74, 0.62, 0.54), "fondo": 0.62},
+	"tesoro": {"scaglia": Color(0.245, 0.195, 0.140), "brace": Color(1.0, 0.30, 0.07), "torcia": Color(1.0, 0.72, 0.30), "colata": Color(1.0, 0.40, 0.10), "sotto": Color(1.0, 0.33, 0.07),
+		"pav": Color(0.255, 0.215, 0.195), "motivo": 6, "freddo": Color(0.74, 0.62, 0.54), "fondo": 0.62},
+	"boss": {"scaglia": Color(0.185, 0.205, 0.150), "brace": Color(1.0, 0.24, 0.05), "torcia": Color(1.0, 0.66, 0.26), "colata": Color(1.0, 0.42, 0.10), "sotto": Color(1.0, 0.32, 0.06),
+		"pav": Color(0.300, 0.275, 0.225), "motivo": 0, "freddo": Color(0.74, 0.70, 0.58), "fondo": 0.48},
 }
 const CONFINE := 30.0                            # metri della pianta: nei Mantici, a x minore si è dalla parte del lago
-const LEGNO := Color(0.42, 0.28, 0.19)
-const CUOIO := Color(0.40, 0.245, 0.165)
-const ORO := Color(0.90, 0.72, 0.36)
+const LEGNO := Color(0.35, 0.225, 0.140)
+const CUOIO := Color(0.325, 0.190, 0.115)
+const ORO := Color(0.66, 0.47, 0.20)
 const ACCESO := Color(0.45, 0.85, 1.0)          # la fiamma dei Bracieri del Ritorno
 const PASSO_ORLO := 2.4                         # un modulo di parapetto (e di sponda)
 ## I mucchi contro i muri: per ala, fino a quale `caso` tocca a ognuno; oltre l'ultimo, niente. Quello che i fabbri usano di più in quell'ala viene più spesso.
@@ -62,7 +62,7 @@ const STACCO := {"scorie": 0.22, "carbone": 0.28, "rastrelliera": -0.26, "banco"
 const DRITTI := ["rastrelliera", "banco", "fabbro"]
 ## Dove una scaglia è caduta e si vede la notte: stanza → [lato, campata]. È il punto freddo della sala (nelle Incudini e nei Mantici il freddo c'è già, è l'ala blu).
 const SQUARCI := {"fonderia": [1, 1], "crogioli": [2, 2], "terrazza": [2, 1], "cuore": [1, 5]}
-const LUNA := Color(0.50, 0.72, 1.0)
+const LUNA := Color(0.66, 0.68, 0.66)
 
 var _griglie: Dictionary = {}         # stanza → la griglia delle sue costole
 var _lati: Dictionary = {}            # "stanza|lato" → moduli, porte e lumi (vedi _lato)
@@ -82,44 +82,44 @@ func _init() -> void:
 	file = "res://modelli/sale_forgia.glb"
 	materie = {
 		"scaglie": {"primo": 0, "secondo": 1, "quarto": 4, "lumi": 1, "fiamma_forza": 2.8, "fondo": 1.25, "riverbero": 2.5},
-		"gengive": {"primo": 9, "secondo": 5, "colore2": Color(0.78, 0.66, 0.42), "patina": 0.0, "quarto": 1, "lumi": 1, "colore": CARNE, "colore4": OSSO, "dritta": 1.0, "filtra": 0.0, "fuliggine": 0.05, "porosa": 0.2,
+		"gengive": {"primo": 9, "secondo": 5, "colore2": Color(0.60, 0.43, 0.19), "patina": 0.0, "quarto": 1, "lumi": 1, "colore": CARNE, "colore4": OSSO, "dritta": 1.0, "filtra": 0.0, "fuliggine": 0.05, "porosa": 0.2,
 			"bagnato": 0.32, "chiaro": Vector4(0.0, 0.50, -0.85, 0.16), "luna": GIORNO, "sotto_forza": 0.25, "sala": 1.35, "fondo": 0.50, "freddo": TEPORE},
-		"lingua": {"primo": 13, "colore": Color(0.560, 0.385, 0.345), "colore_ferro": Color(0.40, 0.39, 0.40), "bagnato": 0.12, "sala": 1.7, "fondo": 0.62, "freddo": TEPORE, "fuliggine": 0.0},
+		"lingua": {"primo": 13, "colore": Color(0.300, 0.175, 0.130), "colore_ferro": Color(0.30, 0.28, 0.26), "bagnato": 0.12, "sala": 1.7, "fondo": 0.62, "freddo": TEPORE, "fuliggine": 0.0},
 		"osso": {"primo": 1, "lumi": 2, "colore": OSSO, "cerchi": Vector4(0.62, 4.58, 8.2, -9.0), "bianca": 0.60, "sotto_forza": 1.4, "fuliggine": 0.35},
 		"gabbia": {"primo": 1, "colore": OSSO, "cerchi": Vector4(0.62, 4.58, 8.2, -9.0), "bianca": 0.25, "lumi": 2, "sotto_forza": 3.4, "sotto_alto": 11.0, "fuliggine": 0.2},
 		"osso_stretto": {"primo": 1, "colore": OSSO, "cerchi": Vector4(0.60, 3.42, -9.0, -9.0), "bianca": 0.60, "sotto_forza": 0.8, "fuliggine": 0.35, "grande": 5.0},
 		"spina": {"primo": 1, "colore": OSSO, "porosa": 0.0, "bianca": 0.60, "sotto_forza": 1.4, "fuliggine": 0.2},
 		"volta": {"primo": 8, "riverbero": 1.7, "calore": 0.5, "sotto_forza": 0.9, "fuliggine": 0.0, "filtra": 0.8, "grande": 6.0},
-		"ventre": {"primo": 8, "colore": Color(0.35, 0.265, 0.235), "riverbero": 1.6, "calore": 0.5, "sotto_forza": 9.0, "sotto_alto": 18.0, "fuliggine": 0.0, "filtra": 0.9, "grande": 6.0},
+		"ventre": {"primo": 8, "colore": Color(0.300, 0.205, 0.165), "riverbero": 1.6, "calore": 0.5, "sotto_forza": 9.0, "sotto_alto": 18.0, "fuliggine": 0.0, "filtra": 0.9, "grande": 6.0},
 		"palato": {"primo": 9, "colore": CARNE, "bagnato": 0.26, "sala": 1.15, "fondo": 0.40, "freddo": TEPORE, "sotto_forza": 0.25, "chiaro": Vector4(0.0, -0.30, -0.95, 0.12), "luna": GIORNO, "fuliggine": 0.0, "grande": 6.0},
 		"porta": {"primo": 0, "secondo": 1, "fondo": 0.85, "riverbero": 1.7, "quarto": 1, "colore4": OSSO, "cerchi": Vector4(0.95, 4.05, 6.56, -9.0), "lumi": 3, "bianca": 0.50, "calore": 0.42, "fuliggine": 0.35, "grande": 5.0},
-		"artiglio": {"primo": 11, "secondo": 2, "calore": 0.92, "colore": Color(0.36, 0.38, 0.46), "fiamma": Vector4(0.0, 3.05, 0.80, 2.4), "fiamma_forza": 1.1, "fondo": 0.24, "fuliggine": 0.0},
-		"colata": {"primo": 9, "squame": 1.0, "colore": Color(0.355, 0.225, 0.190), "calore": 0.96, "cola": 1.7, "getto": 1.0, "fiamma": Vector4(0.0, 0.7, 0.70, 2.4), "lungo": 5.3, "fiamma_forza": 1.7, "fuliggine": 0.0},
-		"canale": {"primo": 5, "sala": 1.2, "fondo": 0.55, "colore": Color(0.34, 0.315, 0.31), "calore": 0.80, "cola": 0.26, "lumi": 5, "fuliggine": 0.0},
-		"canale_acqua": {"primo": 6, "secondo": 3, "sala": 1.2, "fondo": 0.55, "colore": Color(0.44, 0.57, 0.66), "calore": 0.0, "fuliggine": 0.0},
-		"pozzo": {"primo": 6, "sala": 1.2, "fondo": 0.35, "colore": Color(0.250, 0.245, 0.262), "calore": 0.85, "fiamma": Vector4(0.0, -1.1, 0.0, 3.0), "fuliggine": 0.0},
-		"bocca": {"primo": 9, "secondo": 5, "colore2": Color(0.78, 0.66, 0.42), "patina": 0.0, "terzo": 1, "quarto": 1, "dritta": 1.0, "colore": CARNE, "colore4": OSSO, "bagnato": 0.32, "fuliggine": 0.0, "grande": 5.0, "porosa": 0.2, "chiaro": Vector4(0.0, 0.50, -0.85, 0.34), "luna": GIORNO, "sotto_forza": 0.5, "sala": 1.25, "fondo": 0.40, "freddo": TEPORE},
+		"artiglio": {"primo": 11, "secondo": 2, "calore": 0.92, "colore": Color(0.290, 0.250, 0.205), "fiamma": Vector4(0.0, 3.05, 0.80, 2.4), "fiamma_forza": 1.1, "fondo": 0.24, "fuliggine": 0.0},
+		"colata": {"primo": 9, "squame": 1.0, "colore": Color(0.340, 0.165, 0.120), "calore": 0.96, "cola": 1.7, "getto": 1.0, "fiamma": Vector4(0.0, 0.7, 0.70, 2.4), "lungo": 5.3, "fiamma_forza": 1.7, "fuliggine": 0.0},
+		"canale": {"primo": 5, "sala": 1.2, "fondo": 0.55, "colore": Color(0.270, 0.235, 0.205), "calore": 0.80, "cola": 0.26, "lumi": 5, "fuliggine": 0.0},
+		"canale_acqua": {"primo": 6, "secondo": 3, "sala": 1.2, "fondo": 0.55, "colore": Color(0.270, 0.290, 0.265), "calore": 0.0, "fuliggine": 0.0},
+		"pozzo": {"primo": 6, "sala": 1.2, "fondo": 0.35, "colore": Color(0.215, 0.190, 0.170), "calore": 0.85, "fiamma": Vector4(0.0, -1.1, 0.0, 3.0), "fuliggine": 0.0},
+		"bocca": {"primo": 9, "secondo": 5, "colore2": Color(0.60, 0.43, 0.19), "patina": 0.0, "terzo": 1, "quarto": 1, "dritta": 1.0, "colore": CARNE, "colore4": OSSO, "bagnato": 0.32, "fuliggine": 0.0, "grande": 5.0, "porosa": 0.2, "chiaro": Vector4(0.0, 0.50, -0.85, 0.34), "luna": GIORNO, "sotto_forza": 0.5, "sala": 1.25, "fondo": 0.40, "freddo": TEPORE},
 		"vertebre": {"primo": 1, "colore": OSSO, "cerchi": Vector4(2.14, 4.0, 7.71, 9.57), "bianca": 0.45, "calore": 0.72, "fiamma": Vector4(0.0, 1.0, 0.0, 0.01), "sotto_forza": 0.9, "fuliggine": 0.5},
-		"mattoni": {"primo": 2, "colore": Color(0.46, 0.27, 0.22), "calore": 0.74, "fiamma": Vector4(0.0, 1.6, -1.2, 9.0), "fiamma_colore": Color(1.0, 0.70, 0.40), "fiamma_forza": 3.4, "fuliggine": 0.45},
-		"gola": {"primo": 9, "colore": Color(0.46, 0.13, 0.13), "calore": 0.92, "cola": 0.45, "nucleo": Vector4(0.0, 4.4, 4.6, 0.55), "fiamma": Vector4(0.0, 3.4, -5.4, 9.5), "fiamma_forza": 3.0, "fuliggine": 0.0},
-		"volto": {"primo": 11, "muso": 1, "riverbero": 2.4, "bagnato": 0.10, "dietro": Vector4(0.0, 4.4, -0.6, 2.6), "filo_freddo": 0.62, "freddo": Color(0.50, 0.70, 1.0), "fondo": 0.62, "terzo": 3, "colore_ferro": GENGIVA, "quarto": 1, "porosa": 0.0, "dritta": 1.0, "colore": Color(0.46, 0.405, 0.455), "colore4": OSSO, "calore": 1.0, "fiamma": Vector4(0.0, 3.2, 5.2, 17.0), "fiamma_forza": 11.0, "sotto_forza": 2.4, "sotto_alto": 14.0, "chiaro": Vector4(-0.55, 0.75, -0.40, 0.42), "fuliggine": 0.0},
-		"mascella": {"primo": 11, "muso": 2, "terzo": 3, "colore_ferro": GENGIVA, "quarto": 1, "porosa": 0.0, "dritta": 1.0, "colore": Color(0.46, 0.405, 0.455), "colore4": OSSO, "bagnato": 0.10, "dietro": Vector4(0.0, 3.0, -0.6, 2.4), "riverbero": 1.6, "calore": 0.5, "fiamma": Vector4(0.0, 1.6, 0.4, 9.5), "fiamma_forza": 2.6, "fuliggine": 0.25},
+		"mattoni": {"primo": 2, "colore": Color(0.385, 0.195, 0.130), "calore": 0.74, "fiamma": Vector4(0.0, 1.6, -1.2, 9.0), "fiamma_colore": Color(1.0, 0.70, 0.40), "fiamma_forza": 3.4, "fuliggine": 0.45},
+		"gola": {"primo": 9, "colore": Color(0.350, 0.130, 0.090), "calore": 0.92, "cola": 0.45, "nucleo": Vector4(0.0, 4.4, 4.6, 0.55), "fiamma": Vector4(0.0, 3.4, -5.4, 9.5), "fiamma_forza": 3.0, "fuliggine": 0.0},
+		"volto": {"primo": 11, "muso": 1, "riverbero": 2.4, "bagnato": 0.10, "dietro": Vector4(0.0, 4.4, -0.6, 2.6), "filo_freddo": 0.30, "freddo": Color(0.80, 0.68, 0.54), "fondo": 0.62, "terzo": 3, "colore_ferro": GENGIVA, "quarto": 1, "porosa": 0.0, "dritta": 1.0, "colore": Color(0.335, 0.245, 0.190), "colore4": OSSO, "calore": 1.0, "fiamma": Vector4(0.0, 3.2, 5.2, 17.0), "fiamma_forza": 11.0, "sotto_forza": 2.4, "sotto_alto": 14.0, "chiaro": Vector4(-0.55, 0.75, -0.40, 0.42), "fuliggine": 0.0},
+		"mascella": {"primo": 11, "muso": 2, "terzo": 3, "colore_ferro": GENGIVA, "quarto": 1, "porosa": 0.0, "dritta": 1.0, "colore": Color(0.335, 0.245, 0.190), "colore4": OSSO, "bagnato": 0.10, "dietro": Vector4(0.0, 3.0, -0.6, 2.4), "riverbero": 1.6, "calore": 0.5, "fiamma": Vector4(0.0, 1.6, 0.4, 9.5), "fiamma_forza": 2.6, "fuliggine": 0.25},
 		"strappati": {"primo": 4, "quarto": 0, "colore": Color(0.34, 0.215, 0.145), "calore": 0.82, "cola": 1.1, "fiamma": Vector4(0.0, 1.6, 3.0, 8.5), "fuliggine": 0.0},
-		"valvola": {"primo": 6, "quarto": 1, "colore4": OSSO, "colore_ferro": Color(0.36, 0.37, 0.39), "sala": 1.1, "fondo": 0.62, "calore": 0.98, "per_b": 1.0, "batte": 1.0, "rinviene": 1.0, "porosa": 0.15, "fiamma": Vector4(0.0, -0.45, 0.0, 3.2), "fiamma_forza": 1.4, "fuliggine": 0.0},
+		"valvola": {"primo": 6, "quarto": 1, "colore4": OSSO, "colore_ferro": Color(0.285, 0.265, 0.240), "sala": 1.1, "fondo": 0.62, "calore": 0.98, "per_b": 1.0, "batte": 1.0, "rinviene": 1.0, "porosa": 0.15, "fiamma": Vector4(0.0, -0.45, 0.0, 3.2), "fiamma_forza": 1.4, "fuliggine": 0.0},
 		# ---- da qui in giù, le cose dei fabbri: le rischiarano i lumi della sala (`lumi` 9)
-		"polmone": {"primo": 0, "secondo": 1, "fondo": 1.05, "riverbero": 2.2, "terzo": 2, "colore_ferro": Color(0.58, 0.37, 0.26), "quarto": 5, "colore4": Color(0.40, 0.42, 0.55), "lumi": 1, "calore": 0.42, "gonfia": 2, "fiamma_forza": 2.8},
+		"polmone": {"primo": 0, "secondo": 1, "fondo": 1.05, "riverbero": 2.2, "terzo": 2, "colore_ferro": Color(0.42, 0.27, 0.16), "quarto": 5, "colore4": Color(0.330, 0.205, 0.160), "lumi": 1, "calore": 0.42, "gonfia": 2, "fiamma_forza": 1.5},
 		"incudine": {"primo": 1, "secondo": 4, "quarto": 1, "colore": OSSO, "colore4": OSSO, "cerchi": Vector4(0.24, 0.84, -9.0, -9.0), "lumi": 9, "fondo": 0.30, "calore": 0.96, "per_b": 1.0, "fiamma": Vector4(0.10, 2.05, 0.0, 2.2), "fiamma_forza": 1.1, "fuliggine": 0.15},
-		"crogiolo": {"primo": 12, "colore": Color(0.340, 0.385, 0.415), "lumi": 9, "fondo": 0.30, "calore": 1.0, "per_b": 1.0, "cola": 0.22, "fiamma": Vector4(0.0, 2.25, 0.0, 3.4), "fiamma_forza": 1.6, "fuliggine": 0.3},
+		"crogiolo": {"primo": 12, "colore": Color(0.290, 0.255, 0.215), "lumi": 9, "fondo": 0.30, "calore": 1.0, "per_b": 1.0, "cola": 0.22, "fiamma": Vector4(0.0, 2.25, 0.0, 3.4), "fiamma_forza": 1.6, "fuliggine": 0.3},
 		"mantice": {"primo": 4, "quarto": 2, "colore": CUOIO, "colore4": LEGNO, "lumi": 9, "fondo": 0.40, "gonfia": 1, "fuliggine": 0.1},
-		"mantice_base": {"primo": 1, "quarto": 0, "colore": OSSO, "colore4": Color(0.76, 0.42, 0.25), "cerchi": Vector4(3.86, -9.0, -9.0, -9.0), "lumi": 9, "fondo": 0.40, "fuliggine": 0.1},
+		"mantice_base": {"primo": 1, "quarto": 0, "colore": OSSO, "colore4": Color(0.335, 0.215, 0.120), "cerchi": Vector4(3.86, -9.0, -9.0, -9.0), "lumi": 9, "fondo": 0.40, "fuliggine": 0.1},
 		"orlo": {"primo": 0, "quarto": 1, "colore4": OSSO, "cerchi": Vector4(0.93, -9.0, -9.0, -9.0), "lumi": 9, "fondo": 0.36, "filtra": 0.0, "sotto_forza": 1.6, "fuliggine": 0.1},
-		"sponda": {"primo": 6, "colore": Color(0.205, 0.180, 0.255), "lumi": 9, "fondo": 0.36, "calore": 0.46, "sotto_forza": 1.4, "fuliggine": 0.0},
-		"sbarra": {"primo": 0, "quarto": 1, "colore4": OSSO, "cerchi": Vector4(1.04, -9.0, -9.0, -9.0), "colore": Color(0.36, 0.33, 0.42), "lumi": 9, "fondo": 0.36, "calore": 0.62, "fuliggine": 0.0},
-		"leva": {"primo": 1, "quarto": 1, "colore": OSSO, "colore4": OSSO, "colore_ferro": Color(0.44, 0.43, 0.44), "lumi": 9, "fondo": 0.66, "freddo": Color(0.72, 0.78, 0.82), "calore": 0.82, "fuliggine": 0.0, "porosa": 0.3},
-		"maglio": {"primo": 6, "secondo": 4, "per_b": 1.0, "quarto": 1, "colore4": OSSO, "colore_ferro": Color(0.44, 0.43, 0.46), "lumi": 9, "fondo": 0.90, "freddo": Color(0.70, 0.78, 0.84), "calore": 0.80, "porosa": 0.0, "fuliggine": 0.0, "sotto_colore": Color(1.0, 0.56, 0.30), "sotto_forza": 0.45, "sotto_alto": 9.0, "riverbero": 1.6},
+		"sponda": {"primo": 6, "colore": Color(0.190, 0.155, 0.140), "lumi": 9, "fondo": 0.36, "calore": 0.46, "sotto_forza": 1.4, "fuliggine": 0.0},
+		"sbarra": {"primo": 0, "quarto": 1, "colore4": OSSO, "cerchi": Vector4(1.04, -9.0, -9.0, -9.0), "colore": Color(0.280, 0.235, 0.195), "lumi": 9, "fondo": 0.36, "calore": 0.62, "fuliggine": 0.0},
+		"leva": {"primo": 1, "quarto": 1, "colore": OSSO, "colore4": OSSO, "colore_ferro": Color(0.320, 0.295, 0.265), "lumi": 9, "fondo": 0.60, "freddo": Color(0.78, 0.72, 0.62), "calore": 0.82, "fuliggine": 0.0, "porosa": 0.3},
+		"maglio": {"primo": 6, "secondo": 4, "per_b": 1.0, "quarto": 1, "colore4": OSSO, "colore_ferro": Color(0.320, 0.295, 0.265), "lumi": 9, "fondo": 0.72, "freddo": Color(0.78, 0.72, 0.62), "calore": 0.80, "porosa": 0.0, "fuliggine": 0.0, "sotto_colore": Color(1.0, 0.56, 0.30), "sotto_forza": 0.45, "sotto_alto": 9.0, "riverbero": 1.6},
 		"narice": {"primo": 0, "filtra": 0.0, "lumi": 9, "fondo": 0.40, "calore": 0.55, "fuliggine": 0.0},
-		"scrigno": {"primo": 11, "quarto": 0, "colore": Color(0.38, 0.34, 0.42), "colore4": ORO, "patina": 0.0, "lumi": 9, "fondo": 0.50, "fuliggine": 0.0},
-		"braciere": {"primo": 1, "secondo": 2, "quarto": 0, "colore": OSSO, "colore4": Color(0.72, 0.47, 0.25), "patina": 0.55, "lumi": 9, "fondo": 0.40, "calore": 0.10, "fuliggine": 0.0},
+		"scrigno": {"primo": 11, "quarto": 0, "colore": Color(0.300, 0.235, 0.185), "colore4": ORO, "patina": 0.0, "lumi": 9, "fondo": 0.50, "fuliggine": 0.0},
+		"braciere": {"primo": 1, "secondo": 2, "quarto": 0, "colore": OSSO, "colore4": Color(0.48, 0.31, 0.16), "patina": 0.55, "lumi": 9, "fondo": 0.40, "calore": 0.10, "fuliggine": 0.0},
 		"braci": {"primo": 6, "secondo": 2, "calore": 1.0, "brace": ACCESO, "fuliggine": 0.0},
 		"scorie": {"primo": 5, "colore": Color(0.170, 0.150, 0.158), "lumi": 9, "fondo": 0.40, "calore": 0.80, "fuliggine": 0.0},
 		"carbone": {"primo": 5, "quarto": 2, "colore": Color(0.120, 0.118, 0.135), "colore4": LEGNO, "lumi": 9, "fondo": 0.40, "calore": 0.34, "fuliggine": 0.0},
@@ -128,9 +128,9 @@ func _init() -> void:
 		"banco": {"primo": 1, "quarto": 1, "colore4": OSSO, "cerchi": Vector4(0.42, -9.0, -9.0, -9.0), "lumi": 9, "fondo": 0.36, "calore": 0.88, "fiamma": Vector4(0.02, 1.15, -0.12, 1.3), "fiamma_forza": 0.8, "fuliggine": 0.0},
 		"tempra": {"primo": 0, "quarto": 1, "colore4": OSSO, "lumi": 9, "fondo": 0.36, "secondo": 3, "filtra": 0.0, "fiamma": Vector4(0.0, 0.62, 0.0, 1.3), "fiamma_forza": 0.8, "fuliggine": 0.0},
 		"carrello": {"primo": 5, "colore": Color(0.205, 0.170, 0.160), "lumi": 9, "fondo": 0.40, "calore": 1.0, "fuliggine": 0.0},
-		"fabbro": {"primo": 5, "quarto": 6, "colore": Color(0.360, 0.345, 0.350), "colore4": Color(0.255, 0.200, 0.165), "lumi": 9, "fondo": 0.36, "calore": 0.55, "fuliggine": 0.0},
+		"fabbro": {"primo": 5, "quarto": 6, "colore": Color(0.275, 0.245, 0.215), "colore4": Color(0.255, 0.200, 0.165), "lumi": 9, "fondo": 0.36, "calore": 0.55, "fuliggine": 0.0},
 		"gabbia_braci": {"primo": 6, "secondo": 2, "lumi": 9, "fondo": 0.20, "calore": 0.92, "gonfia": 3, "fiamma": Vector4(0.0, 0.0, 0.0, 2.6), "fiamma_forza": 1.6, "fuliggine": 0.0, "grande": 1.2},
-		"orma": {"primo": 6, "sala": 1.0, "fondo": 0.55, "colore": Color(0.300, 0.290, 0.295), "lumi": 4, "per_b": 1.0, "fuliggine": 0.0},
+		"orma": {"primo": 6, "sala": 1.0, "fondo": 0.55, "colore": Color(0.245, 0.215, 0.185), "lumi": 4, "per_b": 1.0, "fuliggine": 0.0},
 	}
 
 
@@ -204,7 +204,18 @@ func chiudi(c: Cripta) -> void:
 	# niente distanza massima: è un mucchio solo per tutta la Prova, e si misurerebbe dal suo mezzo (dai due capi le fiamme sparivano)
 	var fuoco := ShaderMaterial.new()
 	fuoco.shader = FIAMMA
-	c._multi(quadro, fuoco, _fuochi)
+	if Antico.acceso():
+		# le fiamme dipinte della Cripta e dei villaggi: il punto è il loro piede, l'alfa dice quanto sono tinte (le calde sono fuoco com'è, quelle fredde prendono il loro colore). E niente aloni
+		for q in _fuochi:
+			var t: Transform3D = q[0]
+			var alta := t.basis.y.length()
+			var col: Color = q[1]
+			q[0] = Transform3D(Basis.from_scale(Vector3.ONE * alta * 1.25), t.origin - Vector3(0, alta * 0.55, 0))
+			q[1] = Color(0.020, 0.240, 0.120, 0.90) if col.g > col.r else Color(1, 1, 1, 0)          # il fuoco freddo brucia rame: è verde
+		c._multi(quadro, Antico.fiamma(), _fuochi)
+		c._aloni_su.clear()
+	else:
+		c._multi(quadro, fuoco, _fuochi)
 	_fuochi.clear()
 	# l'aria attorno ai fuochi la disegna la Forgia (quella di sempre, con la visuale contro un muro, riempiva lo schermo); a terra niente tondi di luce: li fanno i lumi della sala
 	c._multi(quadro, _aria(0, 1.0), c._aloni_su)
@@ -282,8 +293,8 @@ func _terra(c: Cripta) -> void:
 	var riva: ShaderMaterial = c._mat.roccia
 	riva.shader = FORGIA
 	riva.set_shader_parameter("origine", o3)
-	for p in {"primo": 10, "colore": Color(0.20, 0.18, 0.21), "brace": Color(1.0, 0.36, 0.08), "sotto_forza": 1.5, "sotto_colore": Color(1.0, 0.36, 0.08), "fuliggine": 0.0, "filtra": 0.9}:
-		riva.set_shader_parameter(p, {"primo": 10, "colore": Color(0.20, 0.18, 0.21), "brace": Color(1.0, 0.36, 0.08), "sotto_forza": 1.5, "sotto_colore": Color(1.0, 0.36, 0.08), "fuliggine": 0.0, "filtra": 0.9}[p])
+	for p in {"primo": 10, "colore": Color(0.190, 0.155, 0.140), "brace": Color(1.0, 0.36, 0.08), "sotto_forza": 1.5, "sotto_colore": Color(1.0, 0.36, 0.08), "fuliggine": 0.0, "filtra": 0.9}:
+		riva.set_shader_parameter(p, {"primo": 10, "colore": Color(0.190, 0.155, 0.140), "brace": Color(1.0, 0.36, 0.08), "sotto_forza": 1.5, "sotto_colore": Color(1.0, 0.36, 0.08), "fuliggine": 0.0, "filtra": 0.9}[p])
 
 
 ## Dà a un materiale tutti i lumi della sua ala (`lumi_sala`, in forgia.gdshaderinc): torce, colate, la luna degli squarci, e quelli che non stanno su un muro.
@@ -334,11 +345,11 @@ func _luci_vere(c: Cripta) -> void:
 		var st := c._stanza_a(Vector2(o.position.x, o.position.z))
 		var id := String(st.get("id", ""))
 		var blu := _faccia(st, _tema(c, st), o.position.x) == "est" if not st.is_empty() else false
-		o.light_color = o.light_color.lerp(Color(0.80, 0.90, 1.0) if blu else Color(1.0, 0.88, 0.76), 0.78)
+		o.light_color = o.light_color.lerp(Color(0.84, 0.94, 0.88) if blu else Color(1.0, 0.86, 0.70), 0.78)
 		o.light_specular = 0.12                    # il loro riflesso era un tondo chiaro sul pavimento, senza niente sopra
 		if String(st.get("tipo", "")) == "ingresso":
 			o.position = Vector3(float(st.r[0] + st.r[2]) * 0.5, 4.0, float(st.r[1]) + 2.6)
-			o.light_color = Color(0.94, 0.93, 1.0)            # il giorno: poco azzurro, sennò la carne diventa viola
+			o.light_color = Color(1.0, 0.95, 0.88)            # il giorno, sporco
 			o.light_energy *= 0.80
 			o.omni_range = minf(o.omni_range, 10.5)
 			o.light_volumetric_fog_energy = 0.25
@@ -349,7 +360,7 @@ func _luci_vere(c: Cripta) -> void:
 	for id in scelte:
 		var o2: OmniLight3D = scelte[id][0]
 		o2.position = fredde[id]
-		o2.light_color = Color(0.52, 0.72, 1.0)
+		o2.light_color = Color(0.76, 0.78, 0.76)
 		o2.omni_range = 11.0
 
 
@@ -544,7 +555,7 @@ func _accendi(c: Cripta, id: String, L: Dictionary, q: Dictionary) -> void:
 			var giu := _sul_lato(L, u, 5.6) + Vector3(0, 0.0, 0)
 			var asse := (su - giu).normalized()
 			var fianco := Vector3(1, 0, 0) if L.oriz else Vector3(0, 0, 1)
-			_raggi.append([Transform3D(Basis(fianco * 2.7, asse * su.distance_to(giu), fianco.cross(asse)), (su + giu) * 0.5), Color(0.42, 0.60, 0.88, 0.34)])
+			_raggi.append([Transform3D(Basis(fianco * 2.7, asse * su.distance_to(giu), fianco.cross(asse)), (su + giu) * 0.5), Color(0.50, 0.46, 0.38, 0.13)])
 
 
 ## Una fiamma (shader/forgia_fiamma): `p` sta in mezzo ai carboni, `alta` e `larga` in metri. Attorno, un alone nell'aria.

@@ -52,7 +52,7 @@ vec3 rinvenuto(vec3 base, float t) {
 float lume(vec3 p, vec3 n, vec3 dove, float portata) {
 	vec3 a = dove - p;
 	float d = length(a), q = clamp(1.0 - d / portata, 0.0, 1.0);
-	return max(dot(n, a / max(d, 0.001)) * 0.88 + 0.12, 0.0) * q * q * 2.4 / (0.55 + d * d);
+	return max(dot(n, a / max(d, 0.001)) * 0.88 + 0.12, 0.0) * q * q * 3.2 / (0.55 + d * d);
 }
 // Lo stesso per una cosa lunga e in piedi (una colata): fra le quote y0 e y1.
 float lume_lungo(vec3 p, vec3 n, vec3 piede, float y0, float y1, float portata) {
@@ -79,7 +79,7 @@ vec3 lumi_sala(vec3 p, vec3 n, vec3 ns, vec3 v, float ruvido, out vec3 lucido) {
 		if (d2 > fino * fino) continue;
 		float d = sqrt(d2), q = 1.0 - d / fino, f = lumi_dove[i].w * q * q * tremola(fract(float(i) * 0.371));
 		a /= max(d, 0.001);
-		l += lumi_come[i].rgb * f * max(dot(n, a) * 0.86 + 0.14, 0.0) * 1.5 / (1.0 + 0.30 * d2);
+		l += lumi_come[i].rgb * f * max(dot(n, a) * 0.86 + 0.14, 0.0) * 2.5 / (1.0 + 0.24 * d2);
 		lucido += lumi_come[i].rgb * f * pow(max(dot(ns, normalize(a + v)), 0.0), punta);
 	}
 	return l;

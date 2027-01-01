@@ -30,7 +30,7 @@ void fragment() {
 		v = pow(max(0.0, 1.0 - r), 2.2) * (0.88 + 0.12 * sin(TIME * 5.0 + seme * 7.0) * sin(TIME * 3.1 + seme)) * smoothstep(1.5, 4.6, da_me);
 	} else if (tipo == 1) {
 		float giu = UV.y, x = (UV.x - 0.5) * 2.0 / mix(0.50, 1.0, giu);
-		float polvere = fbm(vec2(x * 1.3 + seme, giu * 3.0 + TIME * 0.03)), velo = fbm(vec2(x * 3.1 - seme, giu * 1.1 - TIME * 0.02)), grani = smoothstep(0.80, 0.94, rum(vec2(x * 23.0 + seme, giu * 61.0 - TIME * 0.35)));
+		float polvere = fbm(vec2(x * 3.4 + seme, giu * 0.9 + TIME * 0.03)), velo = fbm(vec2(x * 7.1 - seme, giu * 0.5 - TIME * 0.02)), grani = smoothstep(0.80, 0.94, rum(vec2(x * 23.0 + seme, giu * 61.0 - TIME * 0.35)));
 		v = exp(-x * x * 5.0) * smoothstep(1.0, 0.72, abs(UV.x - 0.5) * 2.0) * smoothstep(0.0, 0.10, giu) * smoothstep(1.0, 0.35, giu) * mix(1.0, 0.35, giu) * (0.30 + 0.75 * polvere * velo * 2.2 + 0.35 * grani) * smoothstep(0.8, 3.5, da_me);
 	} else {
 		vec2 p = vec2((UV.x - 0.5) * 2.0, 1.0 - UV.y);          // metri, più o meno: largo due, alto uno

@@ -19,7 +19,7 @@ render_mode diffuse_burley;
 #include "res://shader/traspare.gdshaderinc"
 #include "res://shader/forgia.gdshaderinc"
 
-const vec3 OSSO_ROTTO = vec3(0.220, 0.258, 0.291);
+const vec3 OSSO_ROTTO = vec3(0.190, 0.155, 0.105);
 uniform int primo = 0;              // 0 scaglia, 1 osso, 2 mattone, 3 legno, 4 cuoio, 5 scoria, 6 basalto, 7 lamiera, 8 la pelle della volta (scaglie disegnate, UV in metri),
                                     // 9 gengiva, 10 come 8 ma con le misure del mondo (le rive del lago), 11 la pelle del muso, 12 guscio d'uovo (il crogiolo), 13 la lingua
 uniform int secondo = 0;            // la seconda materia: 0 scotta (crosta spaccata, o metallo che cola), 1 la carne di roccia sotto le scaglie, 2 carboni (quanto scottano lo dice B), 3 acqua fredda, 4 ferro rovente (B), 5 oro (`colore2`)
@@ -27,7 +27,7 @@ uniform int terzo = 0;              // 0 ferro battuto, 1 neve (la bocca d'ingre
 uniform int quarto = 0;             // 0 rame, 1 osso, 2 legno, 3 mattone, 4 lo squarcio: neve, il cielo con la luna dove UV.x > 0.5, osso dove UV.x < -0.5, 5 la membrana del polmone, 6 cuoio
 uniform vec3 colore : source_color = vec3(0.21, 0.21, 0.24);
 uniform vec3 colore4 : source_color = vec3(0.62, 0.36, 0.22);
-uniform vec3 colore_ferro : source_color = vec3(0.33, 0.33, 0.36);
+uniform vec3 colore_ferro : source_color = vec3(0.285, 0.265, 0.240);
 uniform vec3 colore2 : source_color = vec3(0.90, 0.72, 0.36);
 uniform vec3 brace : source_color = vec3(1.0, 0.40, 0.10);          // la luce che passa fra una scaglia e l'altra
 uniform float filtra = 1.0;         // quanta ne passa
@@ -125,12 +125,12 @@ void vertex() {
 
 // Il ferro battuto dai fabbri: scuro e freddo, ammaccato, lucido sugli spigoli, arrugginito dove si ferma l'umido.
 void batti(vec3 q, float pieghe, float spigolo, float vicino, out vec3 c, out float metallo, out float ruvido, out float h) {
-	float nube = fbm3(q * 2.3 + 3.0), colpi = rum3(q * 9.0 + 5.0);
+	float nube = fbm3(q * 2.3 + 3.0), colpi = rum3(q * 7.0 + 5.0);
 	float filo = smoothstep(0.35, 0.95, spigolo);
 	float rug = smoothstep(0.52, 0.78, nube + 0.34 * (1.0 - pieghe) - 0.16 * filo);
 	c = colore_ferro * (0.40 + 0.38 * nube + 0.20 * colpi);
-	c = mix(c, colore_ferro * vec3(1.55, 1.58, 1.66), filo * 0.62);
-	c = mix(c, vec3(0.150, 0.088, 0.060) * (0.55 + 0.9 * colpi), rug * 0.70);
+	c = mix(c, colore_ferro * vec3(2.0, 1.85, 1.62), filo * 0.55 * smoothstep(0.30, 0.52, colpi));
+	c = mix(c, vec3(0.120, 0.050, 0.022) * (0.45 + 0.9 * colpi), rug * 0.75);
 	metallo = mix(0.55, 0.05, rug);
 	ruvido = mix(mix(0.52, 0.32, filo), 0.88, rug);
 	h = (colpi - 0.5) * 0.010 + (rum3(q * 31.0) - 0.5) * 0.0025 * vicino;
@@ -142,80 +142,51 @@ float buchi(vec2 p, float quanti, float s) {
 	return smoothstep(r, r * 0.40, length((fract(p) - 0.5 - (vec2(a, h21(i.yx + s + 2.3)) - 0.5) * 0.58) * vec2(1.0, 0.70 + 0.5 * a))) * step(1.0 - quanti, h21(i * 1.7 + s + 9.1));
 }
 
-// Quanto è scavato l'osso in un punto (metri, tutto in dentro). uv = metri attorno e metri per il lungo; spugna = quanto è poroso lì; colpito = quanto lì hanno picchiato i fabbri.
-// Crepe sottili che corrono per il lungo quasi dritte, nascono e finiscono a punta; pori a grappoli; ammaccature di mazza; i fasci dell'osso, larghi tre dita, appena in rilievo.
-// x = le crepe (0…1), y = pori e colpi, z = tutto in metri.
-vec3 scavo(vec2 uv, float spugna, float colpito, float passo) {
-	float aa = passo * 0.75;
-	float riga = uv.x * 4.1 + 0.62 * (rum(vec2(uv.y * 0.7, 3.0)) - 0.5) + 0.11 * (rum(uv * vec2(9.0, 5.0)) - 0.5), qual = floor(riga);
-	float viva = smoothstep(0.54, 0.86, rum(vec2(qual * 7.31 + 0.5, uv.y * 0.80 + qual * 3.7))), w = 0.0072 * viva;
-	float crepa = smoothstep(w + aa, w * 0.20, abs(fract(riga) - 0.30 - 0.40 * h21(vec2(qual, 5.0))) / 4.1) * w / (w + aa * 0.6 + 0.0001) * step(0.001, viva);
-	float storta = uv.x * 13.0 + 0.9 * (rum(uv * vec2(1.6, 1.3) + 7.0) - 0.5), qual2 = floor(storta);
-	float viva2 = smoothstep(0.60, 0.86, rum(vec2(qual2 * 5.17 + 0.5, uv.y * 1.9 + qual2 * 2.3))), w2 = 0.0032 * viva2;
-	float crepa2 = smoothstep(w2 + aa, w2 * 0.20, abs(fract(storta) - 0.25 - 0.50 * h21(vec2(qual2, 8.0))) / 13.0) * w2 / (w2 + aa * 0.7 + 0.0001) * step(0.001, viva2);
-	float grappolo = spugna * smoothstep(0.40, 0.68, rum(uv * vec2(5.2, 3.1) + 13.0));
-	float poro = grappolo > 0.01 ? max(buchi(mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * uv * 30.0, 0.62, 1.0) * smoothstep(0.012, 0.004, passo), buchi(mat2(vec2(0.35, -0.94), vec2(0.94, 0.35)) * uv * 53.0, 0.55, 3.0) * smoothstep(0.007, 0.002, passo)) * grappolo : 0.0;
-	float poro2 = buchi(mat2(vec2(0.55, 0.83), vec2(-0.83, 0.55)) * uv * 11.0, 0.22, 6.0) * grappolo * smoothstep(0.026, 0.010, passo);
-	float botta = colpito > 0.01 ? buchi(mat2(vec2(0.90, 0.43), vec2(-0.43, 0.90)) * uv * 5.2, 0.55, 8.0) * colpito * smoothstep(0.034, 0.014, passo) : 0.0;
-	float fasci = rum(vec2(uv.x * 11.0 + 1.3 * rum(uv * vec2(2.2, 1.1)), uv.y * 0.55)) * smoothstep(0.022, 0.008, passo);
-	return vec3(max(crepa, crepa2 * 0.70), max(max(poro, poro2), botta * 0.30), crepa * 0.008 + crepa2 * 0.0035 + poro * 0.0040 + poro2 * 0.009 + botta * 0.008 + fasci * 0.0042);
+// Crepe per il lungo, una per fascia (`quante` al metro): sbandano, nascono e finiscono a punta. uv = metri attorno e metri per il lungo; largo = metri, mai meno di un quadretto.
+// x = il nero, y = il labbro in luce accanto.
+vec2 crepe(vec2 uv, float quante, float largo, float s) {
+	float riga = uv.x * quante + 1.2 * (rum(vec2(uv.y * 0.8 + s, 3.0 + s)) - 0.5) + 0.40 * (rum(uv * vec2(2.3, 2.9) + s) - 0.5), qual = floor(riga);
+	float viva = smoothstep(0.50, 0.78, rum(vec2(qual * 7.31 + s, uv.y * 0.75 + qual * 3.7))), c_e = step(0.12, viva), w = largo * mix(0.80, 1.45, viva), da = (fract(riga) - 0.28 - 0.44 * h21(vec2(qual, 5.0 + s))) / quante;
+	return vec2(step(abs(da), w) * c_e, step(abs(da - w - largo * 0.8), largo * 0.8) * c_e);
 }
 
-// Un rilievo letto nelle coordinate del pezzo invece che sullo schermo: niente quadretti, neanche sulle cose sottili. dh = di quanto sale per metro lungo le due uv.
-vec3 inclina(vec3 n, vec3 pos, vec2 uv, vec2 dh) {
-	vec3 a = cross(dFdy(pos), n), b = cross(n, dFdx(pos));
-	vec2 du = vec2(dFdx(uv.x), dFdy(uv.x)), dv = vec2(dFdx(uv.y), dFdy(uv.y));
-	vec3 t = a * du.x + b * du.y, w = a * dv.x + b * dv.y;
-	float m = max(dot(t, t), dot(w, w));
-	return m < 1e-20 ? n : normalize(n - (t * dh.x + w * dh.y) * inversesqrt(m));
-}
-
-// Osso vecchio di mille anni: avorio freddo sui dorsi (la passata finale lo scalda già), giallo bruno nelle pieghe, spugnoso alle estremità, scheggiato sugli spigoli; dal basso sale la
-// fuliggine, e dove i fabbri l'hanno stretto col ferro (`cerchi`) ci sono i segni della mazza e la ruggine che cola. (Con le fibre fitte pareva legno, liscio pareva plastica.)
-void ossa(vec3 tinta, vec3 q, vec2 uv, float pieghe, float spigolo, float vicino, float seme_, float alta, out vec3 c, out float ruvido, out float h, inout vec2 pende) {
+// Osso vecchio di mille anni, dipinto: avorio affumicato sui dorsi, bruno nelle pieghe; crepe nere col labbro in luce, schegge saltate sugli spigoli; dal basso sale la fuliggine, e sotto
+// ogni cerchio di ferro (`cerchi`) cola la ruggine. Niente qui dentro è più fine di due quadretti: fibre, pori e forellini, a quadretti, erano un retino.
+void ossa(vec3 tinta, vec3 q, vec2 uv, float pieghe, float spigolo, float passo, float seme_, float alta, out vec3 c, out float ruvido) {
 	uv += vec2(seme_ * 7.3, seme_ * 13.1);
-	float passo = length(fwidth(q)) * 0.7;
-	float nube = fbm3(q * 0.85 + 11.0), fibra = rum(vec2(uv.x * 17.0, uv.y * 0.9 + nube * 2.0)), venata = rum(vec2(uv.x * 4.0 + nube * 3.0, uv.y * 0.36 + 4.0)), chiazza = smoothstep(0.42, 0.78, rum3(q * 1.3 + 2.0));
-	// il ferro dei fabbri: sotto ogni cerchio cola la ruggine, attorno ci sono i colpi
+	float nube = fbm3(q * 0.85 + 11.0), larga = rum(vec2(uv.x * 2.4 + nube * 1.6, uv.y * 0.42)), fascio = rum(vec2(uv.x * 7.0 + 2.0 * nube, uv.y * 0.8 + 3.0)), chiazza = smoothstep(0.50, 0.62, rum3(q * 1.3 + 2.0));
 	float ruggine = 0.0, colpito = 0.0;
 	for (int i = 0; i < 4; i++) {
 		float giu = cerchi[i] - alta;
 		if (cerchi[i] < -5.0 || abs(giu) > 1.6) continue;
-		ruggine = max(ruggine, step(0.0, giu) * exp(-giu / 0.45) * smoothstep(0.34, 0.74, rum(vec2(uv.x * 9.0 + float(i) * 7.0, giu * 0.5)) + 0.25 * exp(-giu / 0.12)));
-		colpito = max(colpito, smoothstep(0.75, 0.25, abs(giu)));
+		ruggine = max(ruggine, step(0.0, giu) * smoothstep(0.30, 0.44, rum(vec2(uv.x * 7.0 + float(i) * 7.0, giu * 0.4)) * exp(-giu / 0.80) + 0.55 * exp(-giu / 0.10)));
+		colpito = max(colpito, smoothstep(0.60, 0.20, abs(giu)));
 	}
-	// sugli spigoli mancano delle schegge: sotto l'osso è chiaro e spugnoso
-	float manca = rum(uv * vec2(6.5, 3.6) + 5.0) * 0.62 + 0.38 * rum(uv * vec2(15.0, 9.0)) + 0.72 * (smoothstep(0.30, 0.90, spigolo) - 0.72), scheggia = smoothstep(0.585, 0.610, manca), orlo_s = smoothstep(0.035, 0.0, abs(manca - 0.585));
-	float spugna = clamp(max(smoothstep(1.5, 0.35, alta + 0.9 * (nube - 0.5)) * porosa, max(scheggia, smoothstep(0.56, 0.74, rum3(q * 0.9 + 31.0)) * mix(0.25, 0.9, porosa))), 0.0, 1.0);
-	vec3 sc = scavo(uv, spugna, colpito, passo);
-	c = tinta * (0.62 + 0.50 * nube) * (0.92 + 0.14 * fibra) * (1.0 - 0.16 * chiazza);
-	float bruno = smoothstep(0.26, 0.74, 0.50 * venata + 0.95 * (1.0 - pieghe) + 0.20 * chiazza);
-	c = mix(c, tinta.g * vec3(1.04, 0.72, 0.38) * (0.55 + 0.45 * nube), bruno * 0.80);
-	c = mix(c, tinta * vec3(1.30, 1.24, 1.12), scheggia * 0.65) * (1.0 - 0.45 * orlo_s * (1.0 - scheggia));
-	c = mix(c, tinta * 1.45, smoothstep(0.45, 1.0, spigolo) * 0.38 * (1.0 - scheggia));
-	// la fuliggine sale dal pavimento a lingue
-	float fumo_ = smoothstep(2.5, 0.0, alta + 1.5 * (rum(vec2(uv.x * 4.2, uv.y * 0.45 + 2.0)) - 0.5)) * porosa;
-	c = mix(c, c * vec3(0.20, 0.165, 0.16), fumo_ * 0.78);
-	c = mix(c, vec3(0.180, 0.088, 0.044) * (0.6 + 0.8 * fibra), ruggine * 0.72);
-	c *= mix(vec3(0.24, 0.165, 0.130), vec3(1.0), smoothstep(0.10, 0.85, pieghe));
-	c = mix(c, c * vec3(0.60, 0.42, 0.28), smoothstep(0.0, 0.6, sc.x) * 0.5) * (1.0 - 0.74 * sc.x) * (1.0 - 0.58 * sc.y);
-	ruvido = 0.44 + 0.18 * nube + 0.12 * chiazza + 0.22 * max(fumo_, spugna * 0.7) - 0.12 * smoothstep(0.5, 1.0, spigolo);
-	h = (nube - 0.5) * 0.020;
-	if (passo < 0.030 && dot(uv, uv) > 0.0) {
-		float e = max(0.0035, passo * 0.8);
-		vec2 dh = vec2(scavo(uv + vec2(e, 0.0), spugna, colpito, passo).z, scavo(uv + vec2(0.0, e), spugna, colpito, passo).z) - sc.z;
-		pende -= dh / e * smoothstep(0.030, 0.012, passo);
-	}
+	vec2 cr = crepe(uv, 1.7, max(0.026, passo), 1.0), cr2 = crepe(uv + 31.0, 3.1, max(0.021, passo), 9.0) * 0.70;
+	float manca = rum(uv * vec2(5.0, 2.9) + 5.0) * 0.72 + 0.28 * rum(uv * vec2(10.0, 7.0)) + 0.72 * (smoothstep(0.30, 0.90, spigolo) - 0.72) + 0.16 * colpito, scheggia = smoothstep(0.585, 0.600, manca), sotto_s = smoothstep(0.060, 0.0, abs(manca - 0.565));
+	c = tinta * (0.52 + 0.56 * nube) * (0.76 + 0.40 * fascio) * (1.0 - 0.22 * chiazza);
+	float bruno = smoothstep(0.38, 0.66, 0.55 * larga + 0.90 * (1.0 - pieghe) + 0.25 * (nube - 0.35));
+	c = mix(c, tinta.g * vec3(0.98, 0.60, 0.29) * (0.40 + 0.55 * nube), bruno * 0.82);
+	c = mix(c, tinta * vec3(1.42, 1.36, 1.20), max(scheggia * 0.60, smoothstep(0.50, 1.0, spigolo) * 0.34 * (1.0 - bruno))) * (1.0 - 0.50 * sotto_s * (1.0 - scheggia));
+	float fumo_ = smoothstep(2.6, 0.2, alta + 1.7 * (rum(vec2(uv.x * 3.1, uv.y * 0.45 + 2.0)) - 0.5)) * porosa;          // la fuliggine sale a lingue
+	c = mix(c, c * vec3(0.17, 0.135, 0.12), fumo_ * 0.82);
+	c = mix(c, vec3(0.120, 0.045, 0.018) * (0.5 + 0.8 * fascio), ruggine * 0.78);
+	c *= mix(vec3(0.20, 0.130, 0.095), vec3(1.0), smoothstep(0.10, 0.85, pieghe));
+	c = mix(c, tinta * 1.25, max(cr.y, cr2.y * 0.7) * 0.34 * (1.0 - fumo_) * pieghe);
+	c *= 1.0 - 0.88 * max(cr.x, cr2.x);
+	ruvido = 0.9;
 }
 
-// Carne impietrita: rossa, umida; quasi nera in fondo alle pieghe, pallida dove è gonfia; capillari scuri sotto, e una buccia fine che si vede solo da vicino.
+// Carne impietrita, dipinta: sangue vecchio, quasi nera nelle pieghe; il grasso giallo solo sul colmo dei rigonfi; vene grosse un dito, e qualche colpo di lustro dov'è bagnata.
+// (Rosa e liscia, con la buccia fine, era gomma.)
 void gengiva(vec3 tinta, vec3 q, float pieghe, float spigolo, float vicino, float passo, out vec3 c, out float ruvido, out float h) {
-	float nube = fbm3(q * 1.7), vena = abs(rum3(q * 2.6 + 0.8 * nube) - 0.5), fine_v = abs(rum3(q * 6.7 + 1.2 * nube) - 0.5), grana = rum3(q * 15.0), buccia = rum3(q * 37.0), gonfio = smoothstep(0.30, 0.95, spigolo);
-	c = tinta * (0.50 + 0.62 * nube) * (0.88 + 0.20 * grana) * mix(vec3(0.150, 0.075, 0.080), vec3(1.0), smoothstep(0.05, 0.85, pieghe));
-	c = mix(c, tinta * vec3(0.44, 0.22, 0.26), smoothstep(0.110, 0.0, vena) * 0.34 * smoothstep(0.35, 0.65, rum3(q * 1.1 + 40.0)) + smoothstep(0.070, 0.005, fine_v) * 0.16 * smoothstep(0.022, 0.008, passo));
-	c = mix(c, tinta * vec3(1.45, 2.05, 1.95), gonfio * 0.42);
-	ruvido = mix(0.42 + 0.22 * nube, 0.13 + 0.26 * smoothstep(0.35, 0.65, nube) + 0.10 * grana, bagnato > 0.0 ? 1.0 : 0.0);
-	h = ((grana - 0.5) * 0.003 + (buccia - 0.5) * 0.0016) * vicino + smoothstep(0.20, 0.0, vena) * 0.014 * smoothstep(0.030, 0.010, passo);
+	float nube = fbm3(q * 1.3), fibra = rum3(q * vec3(4.6, 1.9, 4.6) + 1.6 * nube), macchia = rum3(q * 2.7 + 7.0), gonfio = smoothstep(0.35, 0.95, spigolo), vena = abs(rum3(q * 1.9 + 0.9 * nube) - 0.5);
+	float ramo = smoothstep(0.060, 0.022, vena) * smoothstep(0.44, 0.58, rum3(q * 0.9 + 40.0)), luce_v = smoothstep(0.030, 0.0, abs(vena - 0.075)) * smoothstep(0.44, 0.58, rum3(q * 0.9 + 40.0));
+	c = tinta * (0.36 + 0.66 * nube) * (0.66 + 0.62 * fibra) * mix(vec3(0.10, 0.045, 0.050), vec3(1.0), smoothstep(0.10, 0.92, pieghe));
+	c = mix(c, tinta.r * vec3(1.15, 0.62, 0.34), gonfio * smoothstep(0.46, 0.60, macchia) * 0.55);
+	c = mix(c, tinta * vec3(0.24, 0.10, 0.16), ramo * 0.80); c = mix(c, tinta * vec3(1.25, 1.05, 0.95), luce_v * 0.30);
+	c = mix(c, tinta.r * vec3(1.55, 1.15, 0.92), smoothstep(0.66, 0.72, rum3(q * vec3(5.2, 7.9, 5.2) + 19.0)) * gonfio * 0.55);
+	ruvido = 0.8; h = 0.0;
 }
 
 // Le squame del muso seguono la bocca a file: fini sul labbro, sempre più larghe verso la fronte (la stessa formula con cui le scolpisce sale_forgia.py, `_file_squame`).
@@ -239,8 +210,8 @@ vec3 squame_muso(vec3 p) {
 // Rame: caldo e lucido dove lo toccano, verde nelle pieghe (`patina` 0 = oro, che non rinverdisce).
 void rame(vec3 tinta, vec3 q, float pieghe, float spigolo, out vec3 c, out float metallo, out float ruvido, out float h) {
 	float nube = fbm3(q * 2.6 + 1.0), verde = smoothstep(0.42, 0.72, nube + 0.45 * (1.0 - pieghe) - 0.25 * spigolo) * patina;
-	c = tinta * (0.55 + 0.65 * nube) * mix(0.35, 1.0, smoothstep(0.05, 0.75, pieghe)); c = mix(c, tinta * 1.7, smoothstep(0.45, 1.0, spigolo) * 0.6);
-	c = mix(c, vec3(0.115, 0.290, 0.250) * (0.6 + 0.7 * nube), verde * 0.85); metallo = mix(0.62, 0.05, verde); ruvido = mix(0.34, 0.80, verde); h = (rum3(q * 8.0) - 0.5) * 0.010;
+	c = tinta * (0.45 + 0.75 * nube) * mix(0.22, 1.0, smoothstep(0.05, 0.85, pieghe)); c = mix(c, tinta * vec3(1.9, 1.8, 1.55), smoothstep(0.45, 1.0, spigolo) * 0.6);
+	c = mix(c, vec3(0.052, 0.110, 0.080) * (0.6 + 0.7 * nube), verde * 0.85); metallo = mix(0.62, 0.05, verde); ruvido = mix(0.34, 0.80, verde); h = (rum3(q * 8.0) - 0.5) * 0.010;
 }
 
 void mattoni(vec3 tinta, vec3 p, vec3 q, float pieghe, float spigolo, out vec3 c, out float ruvido, out float h) {
@@ -249,7 +220,7 @@ void mattoni(vec3 tinta, vec3 p, vec3 q, float pieghe, float spigolo, out vec3 c
 	vec2 in_ = vec2((fract(x) - 0.5) * lato, (fract(m.y / corso) - 0.5) * corso), orlo = vec2(lato, corso) * 0.5 - abs(in_);
 	float caso = h21(vec2(fila, col)), fuga = smoothstep(0.016, 0.005, min(orlo.x, orlo.y) + 0.007 * (rum3(q * 17.0) - 0.5)), nube = fbm3(q * 2.7);
 	c = tinta * (0.52 + 0.62 * caso) * (0.70 + 0.55 * nube);
-	c = mix(c, c * vec3(0.50, 0.52, 0.74), step(0.76, h21(vec2(col, fila + 9.0))));                     // quelli cotti troppo, quasi viola
+	c = mix(c, c * vec3(0.46, 0.40, 0.38), step(0.76, h21(vec2(col, fila + 9.0))));                     // quelli cotti troppo, quasi neri
 	c = mix(c, vec3(0.105, 0.092, 0.092), fuga * 0.88);
 	c *= mix(0.40, 1.0, smoothstep(0.1, 0.8, pieghe));
 	c = mix(c, tinta * 1.35, smoothstep(0.55, 1.0, spigolo) * 0.35);
@@ -278,7 +249,6 @@ void fragment() {
 	vec3 c = vec3(0.0), luce = vec3(0.0);
 	float metallo = 0.0, ruvido = 0.7, h = 0.0;
 	float filo_sc = 0.0;              // le scaglie: quanto prende il lume l'orlo di ognuna
-	vec2 pende = vec2(0.0);           // il rilievo letto nelle uv (le ossa): di quanto sale per metro
 	vec3 c1; float m1 = 0.0, r1 = 0.7, h1 = 0.0;
 	bool con_uv = dot(UV, UV) > 0.000001;
 	int primo_qui = primo == 0 && !con_uv ? 11 : (squame > 0.5 && con_uv ? 0 : primo);          // quello che è scolpito in mezzo alle scaglie (la palpebra sopra la porta) non ha UV: è pelle
@@ -286,49 +256,45 @@ void fragment() {
 
 	if (k1 > 0.002) {
 		if (primo_qui == 0) {
-			// ---- scaglie: corno e basalto, quasi nere e fredde; cresciute ad archi che seguono l'orlo, con la chiglia in mezzo; il taglio è lucido. (A doghe dritte parevano assi.)
+			// ---- scaglie, dipinte: corno e ferro, quasi nere; due o tre archi di crescita scuri, la chiglia in mezzo, chiazze di ruggine, e l'orlo consumato: un filo chiaro largo un quadretto
+			// o due, mangiato. Ognuna è un po' più chiara o più scura delle vicine. (Lisce e azzurre erano tegole di plastica.)
 			float numero = floor((UV.x + 2.0) * 0.25), u = UV.x - 4.0 * numero, au = min(abs(u), 1.0);
 			float lunga = max(SC_ALTO + SC_PUNTA * (pow(1.0 - au, SC_TONDA) - pow(au, SC_TONDA)), 0.12), da = UV.y * lunga, sotto = (1.0 - UV.y) * lunga;
 			float caso = h21(vec2(numero, floor(seme * 97.0)));
 			vec2 s = vec2(u * 0.583, da) + caso * 9.0;
-			float nube = fbm(s * 2.2), storto = 0.13 * (rum(s * vec2(2.4, 1.3)) - 0.5), giro = (da + storto) * (6.0 - 1.6 * caso);
-			float onda = 0.5 + 0.5 * cos(giro * 6.2832), arco = onda * smoothstep(0.75, 0.15, da) * (0.35 + 0.65 * rum(vec2(floor(giro + 0.5) * 3.1, numero + caso * 7.0)));
-			float doghe = rum(vec2(u * 7.0 + caso * 40.0, da * 0.7)), taglio = smoothstep(0.075, 0.012, da), lustro = smoothstep(0.62, 0.0, da), chiglia = exp(-pow(u / 0.13, 2.0));
-			float macchia = smoothstep(0.42, 0.72, fbm(s * 1.4 + 6.0));
-			c1 = tinta_sc * (0.50 + 0.55 * nube) * (0.88 + 0.16 * doghe) * (0.90 + 0.17 * arco) * (0.70 + 0.55 * caso) * mix(0.80, 1.12, macchia);
-			c1 = mix(c1, c1 * vec3(0.70, 0.88, 1.40), smoothstep(0.35, 0.8, rum(s * 1.3 + 3.0)) * 0.55);
-			c1 *= mix(0.60, 1.25, lustro);
-			c1 = mix(c1, tinta_sc * vec3(1.85, 1.95, 2.15), max(max(taglio * 0.75, smoothstep(0.55, 1.0, spigolo) * 0.55), chiglia * 0.16 * lustro));
-			// graffi e intacche dove passano gli attrezzi
-			float graffio = smoothstep(0.86, 0.97, rum(vec2(dot(s, vec2(0.8, 0.6)) * 2.4, dot(s, vec2(-0.6, 0.8)) * 34.0))) * vicino;
-			c1 = mix(c1, tinta_sc * 1.5, graffio * 0.08);
-			c1 *= mix(0.16, 1.0, smoothstep(0.02, 0.34, sotto)) * mix(0.30, 1.0, smoothstep(0.05, 0.8, pieghe));
-			r1 = mix(0.44 + 0.16 * nube, 0.22, max(taglio, chiglia * 0.35 * lustro)); m1 = 0.10;
-			filo_sc = k1 * (2.3 * smoothstep(0.085 + passo, 0.012, da) + 1.7 * lustro * lustro + 0.8 * chiglia * lustro) * mix(0.30, 1.0, caso) * mix(0.45, 1.0, pieghe);
-			h1 = (nube - 0.5) * 0.018 + (doghe - 0.5) * 0.003;
+			float nube = fbm(s * 1.7), storto = 0.20 * (rum(s * vec2(2.4, 1.3)) - 0.5), giro = (da + storto) * (4.4 - 1.2 * caso), lustro = smoothstep(0.70, 0.0, da);
+			float arco = smoothstep(0.34, 0.44, abs(fract(giro) - 0.5)) * smoothstep(0.90, 0.25, da) * step(0.34, h21(vec2(floor(giro + 0.5) * 3.1, numero + caso * 7.0)));
+			float largo_t = max(0.042, passo * 1.1), taglio = smoothstep(largo_t, largo_t * 0.55, da + 0.055 * (rum(s * vec2(7.5, 2.0)) - 0.30)), chiglia = smoothstep(0.050, 0.020, abs(u) * 0.583 + 0.05 * (rum(s * vec2(2.0, 4.0)) - 0.4)) * lustro;
+			float rug = smoothstep(0.50, 0.60, fbm(s * 1.5 + 6.0) + 0.12 * (caso - 0.5));
+			c1 = tinta_sc * (0.34 + 0.66 * nube) * (0.56 + 0.72 * caso) * mix(0.58, 1.22, lustro) * (1.0 - 0.42 * arco);
+			c1 = mix(c1, vec3(0.082, 0.033, 0.014) * (0.45 + 0.95 * nube) * mix(0.6, 1.1, lustro), rug * 0.62);
+			c1 = mix(c1, tinta_sc * vec3(3.0, 2.6, 2.05) * (0.60 + 0.60 * caso), max(max(taglio * 0.80, smoothstep(0.60, 1.0, spigolo) * 0.40), chiglia * 0.34));
+			c1 *= mix(0.10, 1.0, smoothstep(0.02, 0.30, sotto)) * mix(0.24, 1.0, smoothstep(0.05, 0.8, pieghe));
+			r1 = 0.8; m1 = 0.0;
+			filo_sc = k1 * (2.0 * taglio + 1.2 * lustro * lustro + 0.6 * chiglia) * mix(0.30, 1.0, caso) * mix(0.45, 1.0, pieghe);
 			// il respiro passa da sotto la punta di chi copre (le punte stanno ai lati, |u| = 1): mezzelune staccate, mai un filo tutt'attorno; e solo dentro una macchia, che finisce
 			// a squame intere: sull'orlo una sì e una no
 			vec2 qui = fiati(vec2(mondo.x + mondo.z - origine.x - origine.z, mondo.y));
 			float viva = smoothstep(0.06, 0.60, qui.x - 0.36 * caso), punta_ = smoothstep(0.18, 0.92, au);
 			luce += k1 * brace * filtra * viva * (1.35 * exp(-sotto / mix(0.014, 0.080, viva * punta_)) * punta_ + 0.20 * exp(-sotto / 0.30) * (0.25 + 0.75 * punta_)) * (0.12 + 1.10 * qui.y) * mix(1.0, 0.5, smoothstep(4.0, 9.0, loc.y));
 			if (brina > 0.0) {
-				float cristalli = rum(s * vec2(27.0, 19.0)), gelo = brina * smoothstep(0.10, 0.55, qui.x) * smoothstep(0.30, 0.02, da + 0.26 * (rum(s * vec2(8.0, 3.0) + 17.0) - 0.35));          // l'orlo soltanto, a dita: su tutta la scaglia pareva nuvole
-				c1 = mix(c1, vec3(0.250, 0.345, 0.430) * (0.72 + 0.5 * cristalli), gelo * 0.62); r1 = mix(r1, 0.62, gelo); h1 += gelo * cristalli * 0.004 * vicino;
+				float cristalli = rum(s * vec2(9.0, 7.0)), gelo = brina * smoothstep(0.10, 0.55, qui.x) * smoothstep(0.30, 0.02, da + 0.26 * (rum(s * vec2(8.0, 3.0) + 17.0) - 0.35));          // l'orlo soltanto, a dita: su tutta la scaglia pareva nuvole
+				c1 = mix(c1, vec3(0.215, 0.240, 0.235) * (0.55 + 0.7 * cristalli), gelo * 0.58); r1 = mix(r1, 0.62, gelo); h1 += gelo * cristalli * 0.004 * vicino;
 			}
 		} else if (primo_qui == 1) {
-			ossa(colore, q, UV, pieghe, spigolo, vicino, seme, alta, c1, r1, h1, pende);
+			ossa(colore, q, UV, pieghe, spigolo, passo, seme, alta, c1, r1);
 		} else if (primo_qui == 2) {
 			mattoni(colore, loc, q, pieghe, spigolo, c1, r1, h1);
 		} else if (primo_qui == 3) {
 			// legno affumicato: la fibra corre lungo UV.y
-			float fibra = rum(vec2(UV.x * 40.0, UV.y * 1.6)), larga = rum(vec2(UV.x * 9.0, UV.y * 0.7 + 3.0));
+			float fibra = rum(vec2(UV.x * 14.0, UV.y * 1.3)), larga = rum(vec2(UV.x * 5.0, UV.y * 0.7 + 3.0));
 			c1 = colore * (0.45 + 0.65 * larga) * (0.70 + 0.55 * fibra) * mix(0.4, 1.0, smoothstep(0.1, 0.8, pieghe));
 			c1 = mix(c1, colore * 1.6, smoothstep(0.5, 1.0, spigolo) * 0.35); r1 = 0.82; h1 = (fibra - 0.5) * 0.012;
 		} else if (primo_qui == 4) {
 			// cuoio tirato e unto
-			float nube = fbm3(q * 2.1), grana = rum3(q * 38.0);
+			float nube = fbm3(q * 2.1), grana = rum3(q * 9.0);
 			c1 = colore * (0.50 + 0.70 * nube) * (0.86 + 0.22 * grana) * mix(0.32, 1.0, smoothstep(0.1, 0.8, pieghe));
-			c1 = mix(c1, colore * 1.9, smoothstep(0.45, 1.0, spigolo) * 0.40); r1 = 0.50 + 0.24 * nube; h1 = (grana - 0.5) * 0.005 * vicino + (nube - 0.5) * 0.02;
+			c1 = mix(c1, colore * vec3(2.1, 1.85, 1.5), smoothstep(0.45, 1.0, spigolo) * 0.40); r1 = 0.50 + 0.24 * nube; h1 = (grana - 0.5) * 0.005 * vicino + (nube - 0.5) * 0.02;
 		} else if (primo_qui == 5) {
 			// scoria e carbone: nero vetroso, bolle, qualche vena ancora viva
 			float nube = fbm3(q * 3.0), bolle = rum3(q * 14.0);
@@ -339,9 +305,9 @@ void fragment() {
 			if (lumi == 5) { float spacco = abs(rum3(q * 6.5 + 1.3 * nube) - 0.5); luce += k1 * rovente(0.70 * smoothstep(0.085, 0.010, spacco) + 0.30 * smoothstep(0.55, 0.20, pieghe)) * (0.75 + 0.25 * fiato); c1 *= 1.25; }
 		} else if (primo_qui == 6) {
 			// basalto e ossidiana: nero liscio, scheggiato, con un filo di viola
-			float nube = fbm3(q * 1.3), grana = rum3(q * 11.0);
+			float nube = fbm3(q * 1.3), grana = rum3(q * 7.0);
 			c1 = colore * (0.45 + 0.70 * nube) * (0.82 + 0.30 * grana) * mix(0.30, 1.0, smoothstep(0.05, 0.8, pieghe));
-			c1 = mix(c1, colore * vec3(1.9, 1.8, 2.1), smoothstep(0.50, 1.0, spigolo) * 0.55); r1 = mix(0.62, 0.30, smoothstep(0.4, 0.8, nube)); h1 = (grana - 0.5) * 0.004 * vicino + (nube - 0.5) * 0.03;
+			c1 = mix(c1, colore * vec3(2.3, 2.0, 1.65), smoothstep(0.50, 1.0, spigolo) * 0.55); r1 = mix(0.62, 0.30, smoothstep(0.4, 0.8, nube)); h1 = (grana - 0.5) * 0.004 * vicino + (nube - 0.5) * 0.03;
 		} else if (primo_qui == 8 || primo_qui == 10) {
 			// la pelle tesa fra le costole, lontana e quasi nera: le stesse scaglie, disegnate. Ogni punto è della scaglia più alta che ci arriva sopra.
 			vec2 s = primo_qui == 8 ? UV * 0.80 : vec2(mondo.x + mondo.z, mondo.y) * 0.72;
@@ -355,10 +321,10 @@ void fragment() {
 			}
 			float nube = fbm(s * 0.9), doghe = rum(vec2(uu * 9.0 + numero * 40.0, da * 0.9));
 			c1 = colore * (0.40 + 0.50 * nube) * (0.65 + 0.60 * numero) * (0.8 + 0.3 * doghe) * mix(0.45, 1.25, smoothstep(0.75, 0.0, da)) * mix(0.20, 1.0, smoothstep(0.0, 0.26, sotto)) * mix(0.35, 1.0, pieghe);
-			c1 = mix(c1, colore * 1.45, smoothstep(0.11, 0.01, da) * 0.45 * smoothstep(0.35, 0.70, rum(s * 0.45 + 3.0)));
+			c1 = mix(c1, colore * vec3(1.9, 1.65, 1.30), smoothstep(0.085, 0.045, da + 0.05 * (rum(s * vec2(6.0, 2.0)) - 0.4)) * 0.60 * smoothstep(0.35, 0.60, rum(s * 0.45 + 3.0)));
 			r1 = 0.6; h1 = -da * 0.10 + (doghe - 0.5) * 0.02;
 			// un filo di chiaro freddo, che la fa leggere dietro le ossa calde; e il respiro, largo e morbido
-			luce += k1 * c1 * (sotto_forza > 5.0 ? vec3(0.50, 0.40, 0.42) : vec3(0.88, 0.97, 1.22)) + k1 * di_lontano * colore * (1.9 * smoothstep(0.13 + passo, 0.02, da) + 0.9 * smoothstep(0.75, 0.0, da)) * mix(0.25, 1.0, numero) * pieghe;
+			luce += k1 * c1 * (sotto_forza > 5.0 ? vec3(0.50, 0.40, 0.36) : vec3(1.00, 0.88, 0.74)) + k1 * di_lontano * colore * (1.9 * smoothstep(0.13 + passo, 0.02, da) + 0.9 * smoothstep(0.75, 0.0, da)) * mix(0.25, 1.0, numero) * pieghe;
 			if (sotto_forza > 5.0) luce += k1 * mix(sotto_colore, vec3(1.0, 0.62, 0.30), 0.55) * colore * sotto_forza * 0.20 * (0.70 + 0.45 * fiato) * (0.80 * smoothstep(0.55, 0.0, da) + 0.35 * smoothstep(1.1, 0.0, da)) * mix(0.35, 1.0, numero) * exp(-max(mondo.y + 1.7, 0.0) / sotto_alto);          // sopra il lago l'orlo di ogni scaglia prende la lava
 			float dove = smoothstep(0.60, 0.88, rum((mondo.xz - origine.xz) * vec2(0.21, 0.17) + vec2(0.0, mondo.y * 0.10)) + 0.16 * (numero - 0.5));
 			luce += k1 * brace * filtra * smoothstep(0.80, 0.10, copre) * (0.60 * exp(-sotto / 0.08) + 0.16 * exp(-sotto / 0.34)) * dove * (0.10 + 0.80 * fiato);
@@ -366,31 +332,31 @@ void fragment() {
 			gengiva(colore, q, pieghe, spigolo, vicino, passo, c1, r1, h1);
 		} else if (primo_qui == 11) {
 			// la pelle del muso: squame in file, che seguono la forma; ognuna è chiara e lucida sulla punta e scura dove si infila sotto quella dopo. (A celle pareva terra secca.)
-			vec3 sq = squame_muso(loc); float nube = fbm3(q * 0.9), grana = rum3(q * 12.0), netta = smoothstep(0.075, 0.020, passo), fuga = smoothstep(0.30, 0.06, sq.x) * netta;
+			vec3 sq = squame_muso(loc); float nube = fbm3(q * 0.9), grana = rum3(q * 5.0), netta = smoothstep(0.075, 0.020, passo), fuga = smoothstep(0.34, 0.14, sq.x) * netta;
 			c1 = colore * (0.46 + 0.50 * nube) * (0.70 + 0.52 * sq.y) * (0.90 + 0.16 * grana) * mix(1.0, mix(1.20, 0.62, sq.z), netta) * (1.0 - 0.74 * fuga) * mix(0.22, 1.0, smoothstep(0.08, 0.85, pieghe));
-			c1 = mix(c1, c1 * vec3(0.70, 1.02, 1.18), smoothstep(0.40, 0.75, rum3(q * 0.6 + 4.0)) * 0.6);
+			c1 = mix(c1, c1 * vec3(0.62, 0.74, 0.50), smoothstep(0.44, 0.60, rum3(q * 0.9 + 4.0)) * 0.7);
 			float punta_s = smoothstep(0.24, 0.36, sq.x) * smoothstep(0.60, 0.40, sq.x) * smoothstep(0.55, 0.15, sq.z) * netta;
-			c1 = mix(c1, colore * vec3(1.95, 2.0, 2.08), smoothstep(0.45, 1.0, spigolo) * 0.45 + 0.34 * punta_s); r1 = 0.46 + 0.20 * grana - 0.14 * max(smoothstep(0.5, 1.0, spigolo), punta_s);
+			c1 = mix(c1, colore * vec3(2.25, 1.90, 1.40), smoothstep(0.45, 1.0, spigolo) * 0.42 + 0.36 * punta_s); r1 = 0.46 + 0.20 * grana - 0.14 * max(smoothstep(0.5, 1.0, spigolo), punta_s);
 			h1 = (smoothstep(0.02, 0.45, sq.x) * 0.030 - sq.z * 0.020) * smoothstep(0.045, 0.012, passo) + (grana - 0.5) * 0.003 * vicino;
 		} else if (primo_qui == 12) {
 			// guscio d'uovo impietrito: liscio, color ardesia, picchiettato; dov'è rotto si vede il gesso bianco, dal fondo sale il nero del fuoco. (Con le crepe dell'osso pareva una tinozza.)
 			vec3 w = q + 0.20 * (vec3(rum3(q * 2.9 + 2.0), rum3(q * 2.9 + 11.0), rum3(q * 2.9 + 23.0)) - 0.5) + 0.07 * (vec3(rum3(q * 7.7 + 5.0), rum3(q * 7.7 + 13.0), rum3(q * 7.7 + 29.0)) - 0.5);          // storto due volte, sennò le macchie sono quadretti
-			float nube = fbm3(w * 1.1), chiazze = smoothstep(0.50, 0.70, fbm3(w * 2.3 + 3.0)), punti = smoothstep(0.58, 0.72, fbm3(w * 6.1 + 9.0)), grana = fbm3(w * 15.0);
+			float nube = fbm3(w * 1.1), chiazze = smoothstep(0.50, 0.70, fbm3(w * 2.3 + 3.0)), punti = smoothstep(0.56, 0.64, fbm3(w * 4.3 + 9.0)), grana = fbm3(w * 6.0);
 			c1 = colore * (0.74 + 0.46 * nube) * (0.88 + 0.22 * grana) * mix(0.34, 1.0, smoothstep(0.05, 0.75, pieghe));
-			c1 *= mix(vec3(1.0), vec3(0.66, 0.60, 0.68), chiazze * 0.75) * mix(vec3(1.0), vec3(0.46, 0.38, 0.40), punti * 0.62);
-			c1 = mix(c1, vec3(0.52, 0.50, 0.45) * (0.7 + 0.5 * grana), smoothstep(0.42, 0.82, spigolo + 0.22 * (grana - 0.5)) * 0.80);
+			c1 *= mix(vec3(1.0), vec3(0.58, 0.46, 0.36), chiazze * 0.80) * mix(vec3(1.0), vec3(0.34, 0.25, 0.20), punti * 0.72);
+			c1 = mix(c1, vec3(0.250, 0.205, 0.145) * (0.5 + 0.8 * grana), smoothstep(0.50, 0.78, spigolo + 0.40 * (grana - 0.5)) * 0.80);
 			c1 *= mix(vec3(0.16, 0.14, 0.14), vec3(1.0), smoothstep(0.15, 1.35, loc.y + 0.9 * (nube - 0.5)));
 			r1 = 0.30 + 0.22 * nube + 0.16 * chiazze; h1 = (nube - 0.5) * 0.014 + (grana - 0.5) * 0.003 * vicino;
 		} else if (primo_qui == 13) {
 			// la lingua, impietrita: ruvida di papille grosse come un'unghia, chiare in punta; in mezzo, dove si passa, sono consumate e la pietra è lucida; i bordi sono lisci e umidi.
 			// UV in metri (x spostata di 40, così non è mai zero). Verso la punta ci si è fermato il gelo.
-			vec2 s = UV - vec2(40.0, 0.0); float nube = fbm(s * 1.1 + 3.0), larga = fbm(s * vec2(2.6, 0.9) + 11.0), grana = rum(s * 23.0), consumo = exp(-pow(s.x / 1.15, 2.0)) * smoothstep(0.30, 0.62, larga + 0.12), netta = smoothstep(0.024, 0.008, passo);
-			vec2 giro_s = mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * s; float punti = max(buchi(giro_s * 11.0, 0.90, 2.0), buchi(giro_s.yx * 16.0 + 5.0, 0.80, 4.0) * 0.8) * netta * (1.0 - 0.75 * consumo) * smoothstep(0.95, 0.45, spigolo);
+			vec2 s = UV - vec2(40.0, 0.0); float nube = fbm(s * 1.1 + 3.0), larga = fbm(s * vec2(2.6, 0.9) + 11.0), grana = rum(s * 8.0), consumo = exp(-pow(s.x / 1.15, 2.0)) * smoothstep(0.30, 0.62, larga + 0.12), netta = smoothstep(0.024, 0.008, passo);
+			vec2 giro_s = mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * s; float punti = max(buchi(giro_s * 4.6, 0.90, 2.0), buchi(giro_s.yx * 6.5 + 5.0, 0.80, 4.0) * 0.8) * netta * (1.0 - 0.75 * consumo) * smoothstep(0.95, 0.45, spigolo);
 			c1 = colore * (0.62 + 0.46 * nube) * (0.80 + 0.36 * larga) * (0.90 + 0.18 * grana) * mix(vec3(0.24, 0.14, 0.13), vec3(1.0), smoothstep(0.05, 0.90, pieghe));
 			c1 = mix(c1, c1 * vec3(1.12, 0.80, 0.76), smoothstep(0.42, 0.66, fbm(s * 0.75 + 17.0)) * 0.7);          // macchie più vive, dove la pietra non ha preso
-			c1 = mix(c1, colore * vec3(1.45, 1.60, 1.62), 0.50 * punti + 0.42 * consumo + 0.22 * smoothstep(0.35, 0.9, spigolo)); c1 *= 1.0 - 0.34 * netta * (1.0 - punti) * (1.0 - consumo) * smoothstep(0.95, 0.45, spigolo);
+			c1 = mix(c1, colore * vec3(1.55, 1.35, 1.10), 0.42 * punti + 0.42 * consumo + 0.22 * smoothstep(0.35, 0.9, spigolo)); c1 *= 1.0 - 0.34 * netta * (1.0 - punti) * (1.0 - consumo) * smoothstep(0.95, 0.45, spigolo);
 			float gelo = smoothstep(0.10, -0.55, s.y - 2.6 + 2.6 * (fbm(s * 0.9 + 7.0) - 0.5)) * smoothstep(0.30, 0.70, fbm(s * 3.1));
-			c1 = mix(c1, vec3(0.34, 0.41, 0.52) * (0.75 + 0.4 * grana), gelo * 0.75);
+			c1 = mix(c1, vec3(0.270, 0.285, 0.290) * (0.70 + 0.5 * grana), gelo * 0.70);
 			r1 = mix(mix(0.62, 0.30, max(consumo, smoothstep(0.35, 0.8, spigolo) * 0.8)), 0.80, gelo); h1 = punti * 0.012 + (larga - 0.5) * 0.020 * smoothstep(0.06, 0.02, passo) + (grana - 0.5) * 0.003 * vicino;
 		} else {
 			// lamiera dipinta e rinvenuta: il colore dell'ala, bozzi, colature di ruggine
@@ -481,7 +447,7 @@ void fragment() {
 		float mf = 0.0, rf = 0.8, hf = 0.0; vec3 cf;
 		if (terzo == 2) rame(colore_ferro, q, pieghe, spigolo, cf, mf, rf, hf);
 		else if (terzo == 3) { gengiva(colore_ferro, q, pieghe, spigolo, vicino, passo, cf, rf, hf); }
-		else if (terzo == 1 && loc.y < 0.55) { float soffio = fbm3(q * 2.3), grani = rum3(q * 26.0); cf = mix(vec3(0.26, 0.34, 0.50), vec3(0.58, 0.64, 0.74), smoothstep(0.30, 0.72, soffio)) * (0.90 + 0.18 * grani); hf = soffio * 0.03 + grani * 0.003 * vicino; }
+		else if (terzo == 1 && loc.y < 0.55) { float soffio = fbm3(q * 2.3), grani = rum3(q * 26.0); cf = mix(vec3(0.185, 0.195, 0.215), vec3(0.42, 0.43, 0.43), smoothstep(0.30, 0.72, soffio)) * (0.90 + 0.18 * grani); hf = soffio * 0.03 + grani * 0.003 * vicino; }
 		else batti(q, pieghe, spigolo, vicino, cf, mf, rf, hf);
 		if (rinviene > 0.0 && con_uv) { 
 			float via_ = UV.x + 0.05 * (fbm(mondo.xz * 3.1) - 0.5), r_ = clamp(1.0 - via_ / 0.24, 0.0, 1.0);
@@ -495,35 +461,35 @@ void fragment() {
 		if (quarto == 0) {
 			rame(colore4, q, pieghe, spigolo, c4, m4, r4, h4);
 		} else if (quarto == 1) {
-			ossa(colore4, q, UV, pieghe, spigolo, vicino, seme, alta, c4, r4, h4, pende);
+			ossa(colore4, q, UV, pieghe, spigolo, passo, seme, alta, c4, r4);
 		} else if (quarto == 2) {
-			float fibra = rum(vec2(UV.x * 40.0, UV.y * 1.6));
+			float fibra = rum(vec2(UV.x * 14.0, UV.y * 1.3));
 			c4 = colore4 * (0.45 + 0.80 * fibra) * mix(0.4, 1.0, pieghe); c4 = mix(c4, colore4 * 1.6, smoothstep(0.5, 1.0, spigolo) * 0.35); r4 = 0.82; h4 = (fibra - 0.5) * 0.012;
 		} else if (quarto == 3) {
 			mattoni(colore4, loc, q, pieghe, spigolo, c4, r4, h4);
 		} else if (quarto == 6) {
-			float nube = fbm3(q * 2.1), grana = rum3(q * 38.0);
+			float nube = fbm3(q * 2.1), grana = rum3(q * 9.0);
 			c4 = colore4 * (0.50 + 0.70 * nube) * (0.86 + 0.22 * grana) * mix(0.32, 1.0, smoothstep(0.1, 0.8, pieghe));
 			c4 = mix(c4, colore4 * 1.9, smoothstep(0.45, 1.0, spigolo) * 0.40); r4 = 0.55 + 0.24 * nube; h4 = (grana - 0.5) * 0.005 * vicino + (nube - 0.5) * 0.02;
 		} else if (quarto == 5) {
 			// la membrana del polmone: viola di vino nelle pieghe, grigia e azzurra dove è tesa; le vene sono scure e in rilievo; il fiato si vede da dentro, a chiazze, dove la pelle è sottile.
 			// (Tutta blu e tutta accesa pareva un palloncino.)
-			float nube = fbm3(q * 1.1), maglia = fbm3(q * vec3(3.1, 2.1, 3.1) + 5.0), larga_v = abs(rum3(q * vec3(1.5, 0.9, 1.5) + 0.9 * nube) - 0.5), fine_v = abs(rum3(q * vec3(4.6, 3.0, 4.6) + 1.3 * nube) - 0.5), grana = rum3(q * 13.0);
-			float vena_g = smoothstep(0.050, 0.008, larga_v), vena_f = smoothstep(0.050, 0.008, fine_v) * smoothstep(0.030, 0.012, passo), tesa = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.3), piena = smoothstep(0.30, 0.95, pieghe), sottile = smoothstep(0.40, 0.66, 0.5 * nube + 0.6 * maglia);
-			c4 = mix(colore4 * vec3(0.85, 0.42, 0.58), colore4 * vec3(0.95, 1.10, 1.02), smoothstep(0.32, 0.62, 0.5 * maglia + 0.5 * nube)) * (0.42 + 0.60 * nube) * (0.86 + 0.24 * grana) * mix(0.12, 1.0, smoothstep(0.06, 0.88, pieghe));
-			c4 = mix(c4, colore4 * vec3(0.52, 0.14, 0.24), max(vena_g * 0.80, vena_f * 0.50)); c4 = mix(c4, colore4 * vec3(1.5, 1.55, 1.5), smoothstep(0.55, 1.0, spigolo) * 0.30);
+			float nube = fbm3(q * 1.1), maglia = fbm3(q * vec3(3.1, 2.1, 3.1) + 5.0), larga_v = abs(rum3(q * vec3(1.5, 0.9, 1.5) + 0.9 * nube) - 0.5), fine_v = abs(rum3(q * vec3(4.6, 3.0, 4.6) + 1.3 * nube) - 0.5), grana = rum3(q * 6.0);
+			float vena_g = smoothstep(0.060, 0.025, larga_v), vena_f = smoothstep(0.070, 0.030, fine_v) * smoothstep(0.030, 0.012, passo), tesa = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.3), piena = smoothstep(0.30, 0.95, pieghe), sottile = smoothstep(0.40, 0.66, 0.5 * nube + 0.6 * maglia);
+			c4 = mix(colore4 * vec3(0.78, 0.50, 0.46), colore4 * vec3(0.95, 0.84, 0.66), smoothstep(0.36, 0.66, 0.5 * maglia + 0.5 * nube)) * (0.36 + 0.72 * nube) * (0.80 + 0.36 * grana) * mix(0.10, 1.0, smoothstep(0.06, 0.88, pieghe));
+			c4 = mix(c4, colore4 * vec3(0.52, 0.14, 0.24), max(vena_g * 0.80, vena_f * 0.50)); c4 = mix(c4, colore4 * vec3(1.9, 1.6, 1.2), smoothstep(0.55, 1.0, spigolo) * 0.30);
 			r4 = 0.26 + 0.20 * maglia; h4 = (vena_g * 0.026 + vena_f * 0.008) * smoothstep(0.040, 0.012, passo) + (maglia - 0.5) * 0.030 + (grana - 0.5) * 0.002 * vicino;
 			luce += k4 * brace * vec3(1.0, 1.10, 0.80) * tesa * piena * sottile * (0.03 + 0.36 * fiato) * (1.0 - 0.80 * max(vena_g, vena_f * 0.7));
 		} else if (UV.x < -0.5) {
-			ossa(OSSO_ROTTO, q, UV, pieghe, spigolo, vicino, seme, 9.0, c4, r4, h4, pende);
+			ossa(OSSO_ROTTO, q, UV, pieghe, spigolo, passo, seme, 9.0, c4, r4);
 		} else if (UV.x > 0.5) {
 			// di là dal fianco: la notte, e una luna enorme un poco velata. Sta lontana: spostandosi la si perde dietro l'orlo
 			vec3 v = normalize(mondo - CAMERA_POSITION_WORLD), asse_x = normalize(MODEL_MATRIX[0].xyz), asse_z = normalize(MODEL_MATRIX[2].xyz);
 			vec2 s = vec2(loc.x - 0.10, loc.y - 6.10) + vec2(dot(v, asse_x), v.y - 0.28) / max(-dot(v, asse_z), 0.25) * 1.7; float d = length(s - vec2(0.15, 0.10));
 			float velo = fbm(s * 1.3 + vec2(TIME * 0.02, 0.0)), disco = smoothstep(0.98, 0.94, d), mari = smoothstep(0.42, 0.66, fbm(s * 2.1 + 5.0));
-			c4 = vec3(0.004); luce += k4 * (mix(vec3(0.010, 0.026, 0.075), vec3(0.030, 0.075, 0.175), smoothstep(2.6, 0.6, d)) * (0.70 + 0.6 * velo) + disco * vec3(0.50, 0.62, 0.78) * (0.95 - 0.38 * mari) * (0.62 + 0.5 * velo) + vec3(0.07, 0.14, 0.27) * exp(-max(d - 0.95, 0.0) / 0.30) * (1.0 - disco) * 0.8);
+			c4 = vec3(0.004); luce += k4 * (mix(vec3(0.016, 0.014, 0.018), vec3(0.058, 0.050, 0.052), smoothstep(2.6, 0.6, d)) * (0.60 + 0.8 * velo) + disco * vec3(0.52, 0.47, 0.38) * (0.95 - 0.50 * mari) * (0.62 + 0.5 * velo) + vec3(0.075, 0.062, 0.050) * smoothstep(1.35, 0.95, d) * (1.0 - disco));
 		} else {
-			float soffio = fbm3(q * 2.3); c4 = mix(vec3(0.24, 0.33, 0.50), vec3(0.56, 0.63, 0.74), smoothstep(0.30, 0.70, soffio)) * mix(0.35, 1.0, pieghe); r4 = 0.75; h4 = soffio * 0.02;
+			float soffio = fbm3(q * 2.3); c4 = mix(vec3(0.180, 0.190, 0.215), vec3(0.42, 0.43, 0.43), smoothstep(0.30, 0.70, soffio)) * mix(0.35, 1.0, pieghe); r4 = 0.75; h4 = soffio * 0.02;
 			luce += k4 * c4 * luna * 0.12;
 		}
 		c += k4 * c4; metallo += k4 * m4; ruvido = mix(ruvido, r4, k4); h += k4 * h4;
@@ -534,7 +500,6 @@ void fragment() {
 	c *= 1.0 - clamp(fumo, 0.0, 0.85) * (1.0 - k2);
 
 	NORMAL = rilievo(NORMAL, VERTEX, h, 1.0);
-	if (dot(pende, pende) > 0.0) NORMAL = inclina(NORMAL, VERTEX, UV, clamp(pende, vec2(-1.4), vec2(1.4)));
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	// la normale con il rilievo, riportata nelle coordinate del pezzo: basta lo scarto rispetto a quella liscia
 	vec3 np = normalize(nl + (n - normalize(nw)) * 0.8);

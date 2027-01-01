@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform sampler2D pose : source_color, filter_nearest, repeat_disable;
 uniform float forza = 1.5;
-uniform float cuore = 0.8;                      // quanto è bianco il mezzo di una fiamma tinta
+uniform float cuore = 0.8;                      // quanto è chiaro il mezzo di una fiamma tinta
 varying flat float seme;
 varying flat vec4 tinta;
 
@@ -14,6 +14,7 @@ void vertex() {
 	seme = fract(dot(p.xz, vec2(0.137, 0.291)));
 	tinta = COLOR;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p + x * VERTEX.x * s * 0.5 + vec3(0.0, (VERTEX.y + 0.5) * s, 0.0), 1.0);
+	if (length(verso + vec3(0.0, -s * 0.5, 0.0)) < 1.1 + s * 0.8) POSITION = vec4(2.0, 2.0, 2.0, 1.0);          // una torcia a un passo dagli occhi riempiva lo schermo di mattoni arancioni
 }
 
 void fragment() {
@@ -21,6 +22,6 @@ void fragment() {
 	vec4 c = texture(pose, vec2((clamp(UV.x, 0.01, 0.99) + k) / 8.0, clamp(UV.y, 0.005, 0.995)));
 	if (c.a < 0.5) discard;
 	float l = max(c.r, max(c.g, c.b)) * 0.4 + c.g * 0.6;
-	vec3 suo = mix(tinta.rgb * 1.2 * smoothstep(0.0, 0.5, l), vec3(1.0), smoothstep(0.45, 1.0, l) * cuore);
+	vec3 suo = mix(tinta.rgb * 1.2 * smoothstep(0.0, 0.5, l), mix(tinta.rgb, vec3(1.0), 0.30), smoothstep(0.55, 1.0, l) * cuore);
 	ALBEDO = mix(c.rgb, suo, tinta.a) * forza;
 }

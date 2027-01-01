@@ -704,7 +704,10 @@ func _aria() -> void:
 		var vc: Color = _T.vuoto
 		if int(_T.fluido) == 0:
 			# lava: aria rovente che sale dal lago e lo fa vedere da lontano
-			_volume_nebbia(cv + Vector3(0, fondo + 3.5, 0), Vector3(lx2, 7.0, lz2), vc.lerp(Color(0.4, 0.2, 0.15), 0.5), 0.3, 2.4, vc * 0.36, 0.8, fondo)
+			if Antico.acceso():          # bassa, bruna, poca luce sua: alta e rossa stendeva un telo davanti a mezza sala
+				_volume_nebbia(cv + Vector3(0, fondo + 1.6, 0), Vector3(lx2, 3.2, lz2), Color(0.30, 0.15, 0.08), 0.15, 1.5, Color(0.070, 0.020, 0.005), 0.8, fondo)
+			else:
+				_volume_nebbia(cv + Vector3(0, fondo + 3.5, 0), Vector3(lx2, 7.0, lz2), vc.lerp(Color(0.4, 0.2, 0.15), 0.5), 0.3, 2.4, vc * 0.36, 0.8, fondo)
 		else:
 			# abisso: una foschia fredda che trabocca dal bordo
 			_volume_nebbia(cv + Vector3(0, -4.0, 0), Vector3(lx2, 9.0, lz2), vc.lerp(Color(0.5, 0.55, 0.8), 0.4), 0.3, 6.8, vc * 0.6, 0.6, -8.0, 0.05, 0.85)

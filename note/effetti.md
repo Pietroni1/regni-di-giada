@@ -227,7 +227,9 @@ questi due, e conviene rifarlo con ogni effetto nuovo.
     della visuale cala con la distanza. Una pelle trasparente a terra vuole `render_priority` negativa (qui -4): con 1 copriva le fiamme che le stanno sopra.
   - Le pietre sono sassi spezzati a facce piane (`SegnoTerra.pietra`), dipinti a quadretti da `sasso.gdshaderinc` come quelle che girano attorno a élite e capi: la luce sta nelle crepe e in basso, mai su
     tutta la pietra (lisce e luminose sembravano gemme).
-  - Di notte gli serve metà della luce: con quella del giorno era un disco rosso, e l'attimo prima del colpo, fuori da un riparo, mezzo schermo diventava bianco.
+  - **La pelle** (rifatta il 1 gennaio, `avviso_terra.gdshader`): prima l'orlo era un anello acceso e il fuoco un reticolo arancione sotto un velo rosso, cioè un disco di lava al neon. Adesso l'orlo è una spaccatura **nera** a schegge dritte di mezzo
+    metro, interrotta, con la brace solo in fondo e una crepa che scappa fuori da ogni spigolo; dentro le zolle diventano carbone man mano che il fuoco ci passa sotto, e il nero delle fessure è il doppio della brace. Di giorno si legge dal nero, al buio
+    dalla brace, e non serve più sapere se è notte. Il colpo sono lingue strappate che corrono in fuori (un quarto di secondo); poi il carbone se ne va una zolla alla volta. L'orlo sbanda al più di 17 centimetri: dice ancora il vero.
   - Banco: `prova_fx --lista=avviso@4:2300:0` (raggio : millisecondi : tipo), con `--io=1 --lontano=9 --yaw=1.57 --su=0.36` si vede come in gioco.
 - **`SegnoBersaglio`** (`segno_bersaglio.gd`): attorno a chi si è scelto quattro zampe da drago, di ferro laccato, che escono da terra e si chiudono (prima un anello arancione piatto). Strette e accese
   quando si è a portata del colpo normale, aperte e spente quando no; di brace per chi si può colpire, d'oro pallido per gli altri. Banco: `prova_fx --segno=1` (o `lontano`, o `--amico=1`).

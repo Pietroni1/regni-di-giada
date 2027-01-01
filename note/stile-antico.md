@@ -99,3 +99,6 @@ Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`
   (`filo.gdshader`, e lo stesso in `lume.gdshader`), e i teli sono stinti e affumicati.
 - **Creature, guerrieri e boss** (1 gennaio): come sono rifatti sta in fondo a `mostri.md`. Due cose che valgono per ogni shader tradotto: `Antico` porta a quadretti solo quello che si legge **dentro `fragment()`**; quello che una funzione
   calcola per conto suo resta liscio e coi tredici toni diventa una chiazza piatta, perciò i quadretti (o i tratti) si disegnano nella funzione. E il metallo perde i riflessi: il suo colore va scelto come se fosse pittura vecchia.
+- **Il reticolo sulle ossa della Forgia** (1 gennaio) pareva retinatura ed era un errore di misura: una funzione fuori da `fragment()` che chiede da sé `fwidth` o `dFdx` su un dato già a quadretti trova zero dentro il quadretto e uno scatto sul
+  bordo. Quanto misura un punto dello schermo (`passo`) si calcola in `fragment()` e si passa alla funzione; il finto rilievo (`rilievo`) lì non serve.
+- **La luce sommata** (`blend_add`: aloni, raggi, polvere) tiene 48 toni, non 13: sul buio il primo gradino si vedeva già, e gli aloni erano cipolle, i raggi strisce. Quello che **copre** resta a 13.

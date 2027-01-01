@@ -12,7 +12,7 @@ enum { PERICOLO, RIPARO, POZZA }
 const DOPO := 1.5                      # quanto resta dopo il colpo: le pietre ricadono, le crepe si raffreddano
 const TOLLERA := 0.35                  # se il colpo non arriva entro questo tempo (chi lo caricava è morto) si spegne e basta
 const FUORI := 18.0                    # quanto si vede bruciare fuori da un riparo
-const ROSSO := Color(1.0, 0.20, 0.04)
+const ROSSO := Color(1.0, 0.36, 0.09)
 const GIADA := Color(0.16, 0.66, 0.35)
 
 static var vivi: Array[AvvisoTerra] = []

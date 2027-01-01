@@ -263,8 +263,12 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
   spina, i muri sono scaglie grandi come scudi, il lago è lo stomaco, nei Mantici ci sono i polmoni. In fondo al Cuore c'è il muso, con la fornace murata in gola e nessuno dentro: Yan si è alzato da lì, restano i suoi mattoni e i tubi strappati.
 - **Due mani che si distinguono sempre**: quello che è cresciuto (osso, scaglie, carne, uovo: curve, niente chiodi) e quello che è stato battuto (fasce, toppe, grate, incudini: ferro ammaccato, pochi chiodi grossi lungo l'orlo, un angolo
   che manca). Un pezzo nuovo deve stare da una parte o dall'altra.
-- **Le ali** (`ALI`): ognuna una tinta di luce contro una di ombra. Comuni arancio contro ardesia; Fonderia giallo-bianca contro il nero; Mantici blu dalla parte dei polmoni e caldi dalla parte del lago (`_faccia`, confine a x = 30); ponte e
-  isola di ossidiana viola; Cuore rosso di brace e oro. In ogni sala un punto freddo: uno squarcio con la luna (`SQUARCI`), l'acqua di tempra, la neve della bocca.
+- **Le ali** (`ALI`): ognuna una tinta di luce contro una di ombra. Comuni brace contro corno bruno; Fonderia oro contro il nero; Mantici verde rame dalla parte dei polmoni e caldi dalla parte del lago (`_faccia`, confine a x = 30); ponte e
+  isola di ossidiana bruna; Cuore brace contro il bronzo verde. In ogni sala un punto freddo: uno squarcio con la luna (`SQUARCI`), l'acqua di tempra, la neve della bocca. (Fino al 31 dicembre ardesia, blu e viola.)
+- **Nello stile antico** (1 gennaio, visto sala per sala): scaglie di corno e ferro con gli archi di crescita, la ruggine e il filo consumato dell'orlo; ossa d'avorio affumicato, con le crepe nere larghe due quadretti, le schegge saltate e la
+  fuliggine che sale dal basso; carne conciata dal fumo col grasso giallo sui colmi (era gomma rosa); crogioli di ghisa (erano di marmo). Le fiamme sono quelle dipinte della Cripta (`Antico.fiamma()`, il punto è il piede), e **non ci sono più
+  aloni**: attorno a ogni lanterna c'era una cipolla d'anelli. Il fuoco freddo dei Mantici brucia rame, ed è verde. L'aria rovente sul lago sta bassa: alta sette metri e rossa stendeva un telo davanti a mezza sala. I Fabbri di Cenere sono cenere
+  scura sui carboni, non gesso rosa.
 - **Respira**: `fiati()` (`forgia.gdshaderinc`) dice, per ogni punto della pianta, quanto lì filtra la brace e a che punto è il fiato: poche macchie per parete, ognuna col suo tempo. La usano scaglie, pavimento, costole e polmoni. `battito()` sono i due
   colpi del cuore (la valvola in mezzo alla sala del boss). Tutto con `TIME`, nessun nodo.
 - **Com'è montata una sala**: griglia di 4,7 m; a ogni passo due costole vanno alla spina (`volta`), in mezzo c'è un modulo di muro (`muro_a…d`) stirato di poco. La costola è una sola forma: lo shader la allunga da cinque metri in su fino al colmo della
