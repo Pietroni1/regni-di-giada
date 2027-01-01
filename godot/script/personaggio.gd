@@ -1094,6 +1094,12 @@ func muovi(velocita: float, dt: float) -> void:
 		player.speed_scale = ritmo
 
 
+## La lotta è finita: si torna dritti subito. Dopo l'ultimo gesto la guardia si terrebbe ancora qualche secondo (IN_LOTTA).
+func giu_la_guardia() -> void:
+	smetti()
+	_fine_gesto = 0
+
+
 ## Sta fermo e non fa niente.
 func quieto() -> bool:
 	return Gesti.ora() > _fine_gesto and not in_sella

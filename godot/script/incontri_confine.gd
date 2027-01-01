@@ -787,9 +787,12 @@ class Calore:
 		_cielo = 0.0
 		for i in _amici:
 			_amici[i].meta = 0
+			_amici[i].colpisce = false
 			var e := _amici[i].e as Entita
 			e.bx = e.x
 			e.bz = e.z
+			if e.corpo is Personaggio:
+				(e.corpo as Personaggio).giu_la_guardia()          # chi è a metà di un fendente torna dritto: sennò alza la testa piegato in due
 		_cosa_dice = String(m.m)
 
 	var _cosa_dice := ""
@@ -1079,9 +1082,20 @@ class Caccia:
 	func _corda(punti: Array, r: float, dove: Node3D) -> MeshInstance3D:
 		var mi := MeshInstance3D.new()
 		mi.mesh = Esattori._tubo(punti, r, 6)
-		mi.material_override = Edifici.mat(Color(0.56, 0.065, 0.05), 0.85)
+		mi.material_override = rossa()
 		dove.add_child(mi)
+		var lunga := 0.0
+		for i in range(1, punti.size()):
+			lunga += (punti[i] as Vector3).distance_to(punti[i - 1])
+		mi.set_instance_shader_parameter("lunga", lunga)
 		return mi
+
+	static var _rossa: ShaderMaterial
+	static func rossa() -> ShaderMaterial:
+		if _rossa == null:
+			_rossa = ShaderMaterial.new()
+			_rossa.shader = preload("res://shader/corda_ritorta.gdshader")
+		return _rossa
 
 	func invito() -> String:
 		if not vivo:
@@ -1291,8 +1305,9 @@ class Caccia:
 			var terra := Dati.suolo(p.x + sin(t) * 1.9, p.z + cos(t) * 1.9)
 			Edifici.cilindro(0.035, 0.05, 0.6, terra + Vector3(0, 0.18, 0), Edifici.mat(Color(0.26, 0.18, 0.11), 0.9), self, 6)
 			var mi := MeshInstance3D.new()
-			mi.material_override = Edifici.mat(Color(0.74, 0.085, 0.06), 0.85, 0.0, 0.16)          # (un filo di luce sua: la sera una corda rossa è nera)
+			mi.material_override = rossa()
 			add_child(mi)
+			mi.set_instance_shader_parameter("lunga", 1.6)
 			var c := Scolpiti.crea("campanello", self, terra + Vector3(0, 0.9, 0), t, 2.1, {}, 60.0)
 			_funi.append([mi, terra + Vector3(0, 0.42, 0), c, get_child(get_child_count() - 3)])
 		_tirato = 0.0
@@ -1350,7 +1365,7 @@ class Caccia:
 				var b := q[1] as Vector3
 				var trema := 0.05 * sin(_t * 70.0 + b.x * 3.0) * (0.35 + 0.65 * strappo)
 				var mezzo := a.lerp(b, 0.5) + Vector3(0, -0.05 + trema, 0)
-				(q[0] as MeshInstance3D).mesh = Esattori._tubo([a, mezzo, b], 0.036, 6)
+				(q[0] as MeshInstance3D).mesh = Esattori._tubo([a, mezzo, b], 0.030, 8)
 				(q[2] as Node3D).position = mezzo - Vector3(0, 0.02, 0)
 				(q[2] as Node3D).rotation = Vector3(trema * 9.0, 0, trema * 12.0)
 		if _fine >= 0.0:
