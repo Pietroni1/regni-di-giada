@@ -301,7 +301,7 @@ func _spunta(piano: bool) -> MultiMesh:
 	if piano and _giri.has(k):
 		return _giri[k]
 	if _sasso == null:
-		_sasso = SegnoTerra._scheggia(41, 13, 7)
+		_sasso = SegnoTerra.pietra(41)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
 	var ogni := (1.15 if trappola else 0.60 + raggio * 0.035) * (0.8 if tipo == RIPARO else 1.0) * (0.9 if tipo == POZZA else 1.0)

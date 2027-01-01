@@ -1,18 +1,18 @@
 shader_type spatial;
 // Le pietre degli avvisi (avviso_terra.gd): denti di terra che spuntano lungo l'orlo e sassi che si staccano dentro. Tutto il movimento è qui: salgono con l'attesa, tremano quando manca poco,
 // saltano in aria col colpo, ricadono e rientrano.
-render_mode shadows_disabled;
+render_mode shadows_disabled, diffuse_burley, specular_disabled;
 
-#include "res://shader/comune.gdshaderinc"
+#include "res://shader/sasso.gdshaderinc"
 
 uniform vec3 pietra : source_color = vec3(0.34, 0.31, 0.29);
 instance uniform vec4 stato = vec4(0.0, 0.0, 0.0, 0.0);          // fase (0-1), secondi dopo il colpo, tipo (0 pericolo, 1 riparo, 2 pozza), quanto rientrano (1 = sotto terra)
 instance uniform vec4 colore : source_color = vec4(1.0, 0.20, 0.04, 1.0);
 
 varying vec3 v_q;
-varying float v_bordo;
+varying vec3 v_su;
 varying float v_sotto;          // quanto è vicino a terra: lì la luce delle crepe lo prende
-varying float v_seme;
+varying flat float v_seme;
 
 mat3 gira(vec3 a, float x) {
 	float s = sin(x), c = cos(x), o = 1.0 - c;
@@ -62,26 +62,23 @@ void vertex() {
 	}
 	dove.x += sin(TIME * 61.0 + s * 90.0) * trema;
 	dove.y += sin(TIME * 53.0 + s * 50.0) * trema;
-	v_q = VERTEX * 1.6 + s * 17.0;
-	v_bordo = UV.x;
+	v_q = VERTEX * f * misura + s * 17.0;
 	v_seme = s;
 	VERTEX = v + dove;
 	v_sotto = 1.0 - smoothstep(0.0, 0.30, VERTEX.y);
 	NORMAL = n;
+	v_su = normalize(mat3(MODEL_MATRIX) * n);
 }
 
 void fragment() {
-	float g = fbm3(v_q * 1.7), grana = rum3(v_q * 9.0);
-	vec3 c = pietra * (0.42 + 0.85 * g) * (0.80 + 0.40 * grana) * (0.70 + 0.65 * fract(v_seme * 31.7));
-	c = mix(c, pietra * 2.0, smoothstep(0.35, 1.0, v_bordo + (grana - 0.5) * 0.5) * 0.6);
+	float crepa, fina;
+	vec3 c = sasso(v_q, v_su, UV, v_seme, pietra, crepa, fina);
 	float spento = exp(-max(stato.y, 0.0) * 2.6);
 	float caldo = (0.35 + 0.65 * stato.x) * spento;
 	if (stato.z > 1.5) c *= 0.45;                                   // attorno a una pozza sono carbone
 	ALBEDO = c;
-	ROUGHNESS = 0.92;
-	SPECULAR = 0.3;
-	float giu = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float sotto = clamp(0.5 - 0.6 * giu, 0.0, 1.0) * (0.25 + 0.75 * v_sotto);
-	float vena = smoothstep(0.03, 0.0, abs(rum3(v_q * 0.9 + 5.0) - 0.5)) * v_sotto;
-	EMISSION = colore.rgb * caldo * (sotto * sotto * 1.1 + vena * 2.4);
+	ROUGHNESS = 1.0;
+	// le crepe del terreno li accendono da sotto: a gradini, e solo vicino a terra
+	float sotto = floor(clamp(0.45 - 0.75 * v_su.y, 0.0, 1.0) * (0.25 + 0.75 * v_sotto) * 4.0 + fina) / 4.0;
+	EMISSION = pow(colore.rgb, vec3(1.4)) * caldo * (sotto * sotto * 0.9 + crepa * v_sotto * 2.2);
 }

@@ -47,7 +47,8 @@ for (const [nome, f] of Object.entries(FAMIGLIE)) {
 }
 const inc = ['g_lame', 'g_funghi', 'g_serpi'].map((id) => MISSIONI[id]);
 verifica('i tre incarichi esistono e parlano di creature vere', inc.every((m) => m && m.ob.every((o) => (o.mob || []).every((t) => MOBS[t]) && (!o.item || ITEMS[o.item]))));
-const gd = fs.readFileSync(path.join(RADICE, 'godot/script/famiglie.gd'), 'utf8');
+// le ricette delle figure mosse da codice: le armi erranti in famiglie.gd, e ogni famiglia rifatta nel suo file
+const gd = ['famiglie', 'serpi', 'funghi', 'lanterne', 'ombre'].map((f) => path.join(RADICE, `godot/script/${f}.gd`)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 verifica('il client ha una figura per ognuna', TUTTI.every((t) => gd.includes(`"${t}":`)), TUTTI.filter((t) => !gd.includes(`"${t}":`)).join(','));
 const modelli = [...new Set(TUTTI.map((t) => MOBS[t].model))];
 verifica('e un ripiego per i tre modelli', modelli.every((m) => gd.includes(`"${m}":`)), modelli.join(','));
@@ -175,7 +176,7 @@ for (const f of [FILE, FILE + '.riserva']) fs.rmSync(f, { force: true });
     && nelLago.every((e) => MOBS[e.type].stone || !occupatoMappa('lago', e.x - L.cx, e.z - L.cz, 0)));
   verifica('Lago: zona del cielo, incarichi del giorno, figure nel client', !!(await import(pathToFileURL(path.join(RADICE, 'shared/cielo.js')).href)).CIELO.zone.lago
     && ['g_custodi', 'g_squame'].every((id) => MISSIONI[id] && MISSIONI[id].ob.every((o) => (o.mob || []).every((t) => MOBS[t]) && (!o.item || ITEMS[o.item])))
-    && custodi.every((t) => mgd.includes(`"${t}":`) || fs.readFileSync(path.join(RADICE, 'godot/script/famiglie.gd'), 'utf8').includes(`"${t}":`)));
+    && custodi.every((t) => mgd.includes(`"${t}":`) || gd.includes(`"${t}":`)));
   verifica('Vestigia: il client ha una figura per ognuno', corte.every((t) => mgd.includes(`"${t}":`)), corte.filter((t) => !mgd.includes(`"${t}":`)).join(','));
   try { fs.unlinkSync(FILE + '.conta'); } catch {}
 }

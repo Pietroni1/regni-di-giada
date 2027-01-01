@@ -17,6 +17,9 @@ extends Node3D
 ##         [--cose=spada_giada:0:2:3:7]      cose cadute a terra, con la loro lanterna (oggetto:x:z[:rarità[:potenziamento]]); i nomi dei nodi (cespo_brace, vena_ferro, quarzo_fonte…) mettono quelli, `calderone_acceso` la pentola
 ##         [--gente=tigre[:kin+vedova+bottone]]  la gente di quel villaggio dove la mette il server, e il mercato aperto coi forestieri che si dicono (con `villaggio.sh`: GENTE=1); `luoghi`: chi sta nei luoghi del mondo
 ##         [--bestie=madre_canne:0:30:180]   mostri e boss fermi (specie:x:z:gradi)      [--desta=0…1]     solo la Selva: quanto è vicina a destarsi la Madre (radura_canne.gd)
+##         [--rassegna=lupi:lupo+lupo_alfa+orso_nero,re:re_miraggio]   figure in fila, un gruppo per foto (al posto delle viste), larghe quanto serve; [--posto=0:-137] dove, [--verso=25] girate di quanto
+##         [--posa=dorme|sveglio|attacco:0.3|lancio:1.2|morte:0.5]   e chi è mosso da codice (lanterne, serpi, funghi…) in quale momento
+##         [--campioni=statue:arciere]       la stessa forma (file:pezzo) una volta per ogni trama delle creature antiche, in fila su `--posto`
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
 
 ## Il mondo dei regni coi soli passi che servono a guardare un luogo.
@@ -41,6 +44,7 @@ class Segnaposto extends Node:
 
 var _arg := {}
 var _finto := Segnaposto.new()
+var _file := {}                        # le file della rassegna: nome → [figure]
 
 
 func _ready() -> void:
@@ -125,6 +129,10 @@ func _giro() -> void:
 	var centro := Vector2(float(d.cx), float(d.cz))
 	for v in String(_arg.get("chi", "")).split(",", false):
 		_personaggio(v.split(":"), centro)
+	if _arg.has("rassegna"):
+		viste = _rassegna(centro, regni)
+	if _arg.has("campioni"):
+		_campioni(centro, regni)
 	for v in String(_arg.get("bestie", "")).split(",", false):
 		var p := v.split(":")
 		add_child(Entita.da_info({"id": 900 + get_child_count(), "k": "m", "ty": p[0], "n": p[0], "x": centro.x + float(p[1]), "z": centro.y + float(p[2]), "r": deg_to_rad(float(p[3]) if p.size() > 3 else 0.0),
@@ -148,6 +156,9 @@ func _giro() -> void:
 	for ora in String(_arg.get("ore", "13,22")).split(","):
 		_finto.cielo._su_cielo({"h": float(ora), "g": 0.0, "m": {id: tempo, "piana": tempo, "borgo": tempo, "altopiano": tempo}})
 		for v in viste:
+			for g: String in _file:
+				for e: Node3D in _file[g]:
+					e.visible = g == v[0]
 			var via: Array = []
 			for q in (String(v[0]).get_slice("@", 1).split("+", false) if String(v[0]).contains("@") else PackedStringArray()):
 				via.append_array(find_children(q + "*", "GeometryInstance3D", true, false))
@@ -270,6 +281,84 @@ func _gente(kid: String, foresti: PackedStringArray) -> void:
 		var e := Entita.da_info(info)
 		add_child(e)
 		_finto.ents[info.id] = e
+
+
+## Figure in fila nello stesso posto, un gruppo per volta: nome:specie+specie+…,nome:… Rende le viste, una per gruppo, da una distanza che le tiene tutte.
+func _rassegna(centro: Vector2, regni: bool) -> Array:
+	var posto := String(_arg.get("posto", "0:-137" if regni else "0:30")).split_floats(":")
+	var verso := deg_to_rad(float(_arg.get("verso", "25")))
+	var viste: Array = []
+	for g in String(_arg.rassegna).split(",", false):
+		var nome := g.get_slice(":", 0)
+		var fila: Array = []
+		var largo := 0.0
+		var alto := 0.0
+		for t in g.get_slice(":", 1).split("+", false):
+			var e := Entita.da_info({"id": 900 + get_child_count(), "k": "m", "ty": t, "n": t, "x": 0.0, "z": 0.0, "r": 0.0, "hp": 100.0, "mhp": 100.0, "lvl": 1})
+			add_child(e)
+			var scatola := AABB(Vector3.ZERO, Vector3.ONE)
+			for mi: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
+				if mi.mesh != null and mi.is_visible_in_tree():
+					scatola = scatola.merge(e.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb())
+			var misura := clampf(maxf(scatola.size.x, scatola.size.z * 0.7) * 0.8, 1.2, 9.0)
+			fila.append([e, misura])
+			largo += misura + 0.3
+			alto = maxf(alto, clampf(scatola.end.y, 1.0, 9.0))
+		var x := centro.x + posto[0] - largo * 0.5
+		var z := centro.y + posto[1]
+		var chi: Array = []
+		for f: Array in fila:
+			x += (float(f[1]) + 0.3) * 0.5
+			var e: Entita = f[0]
+			e.x = x
+			e.z = z
+			e.set_process(false)
+			e.global_position = Vector3(x, Dati.altezza_terreno(x, z) if regni else Mappe.altezza(x, z), z)
+			e.rotation.y = verso
+			x += (float(f[1]) + 0.3) * 0.5
+			_in_posa(e.corpo)
+			chi.append(e)
+		_file[nome] = chi
+		var stretto := tan(deg_to_rad(_finto.cam.fov) * 0.5)
+		var d := maxf(largo * 0.5 / (stretto * get_viewport().get_visible_rect().size.aspect()), alto * 0.62 / stretto) + 0.8
+		viste.append([nome, posto[0], 1.0 + alto * 0.3 + d * 0.06, posto[1] + d, posto[0], alto * 0.46, posto[1]])
+	return viste
+
+
+## Chi si muove da codice sta fermo com'è nato: qui gli si fa passare un po' di tempo, da sveglio (`--posa=sveglio`) o dentro un gesto (`--posa=attacco:0.3`, `attacco_2:0.4`, `lancio:1.2`, `morte:0.5`).
+func _in_posa(corpo: Personaggio) -> void:
+	if not corpo is Mostri.Fluttuante:
+		return
+	var f := corpo as Mostri.Fluttuante
+	var posa := String(_arg.get("posa", "dorme")).split(":")
+	for i in range(40):
+		f.muovi(0.0 if posa[0] == "dorme" else 1.5, 0.033)
+	match posa[0]:
+		"attacco", "attacco_2":
+			f._att_i = f.attacchi.find(posa[0])
+			f.attacca()
+		"lancio":
+			f.lancia()
+		"morte":
+			f.muori()
+	if posa.size() > 1:
+		for i in range(int(float(posa[1]) / 0.02)):
+			f.muovi(0.0, 0.02)
+
+
+## La stessa forma nelle undici trame di creatura_antica, da sinistra a destra.
+func _campioni(centro: Vector2, regni: bool) -> void:
+	var p := String(_arg.campioni).split(":")
+	var posto := String(_arg.get("posto", "0:-137" if regni else "0:30")).split_floats(":")
+	var colori := ["8a5a48", "7a3028", "86796a", "6a4a30", "5c7048", "c8b48c", "6a5440", "7a2018", "cbb088", "b0641c", "a08a70"]
+	var forma := CreatureAntiche.pezzo(p[0], p[1])
+	var misura := 1.9 / maxf(0.1, forma.get_aabb().size.y)
+	for i in range(colori.size()):
+		var m := CreatureAntiche.materia("campione:%d" % i, {"prima": [Color(String(colori[i])), 0.0, 0.3, 0.0, i], "macchie": 0.5, "fitto": 36.0 * misura, "seconda": [Color("c8b48c"), 0.0, 0.0, 0.0, 5], "terza": [Color("ff7018"), 0.0, 0.0, 1.0, 9]})
+		var x := centro.x + posto[0] + (i - 5) * 1.5
+		var z := centro.y + posto[1]
+		var mi := CreatureAntiche.metti(p[0], p[1], m, self, Vector3(x, (Dati.altezza_terreno(x, z) if regni else Mappe.altezza(x, z)) - forma.get_aabb().position.y * misura, z))
+		mi.scale = Vector3.ONE * misura
 
 
 ## Una cosa a terra: bottino con la lanterna, un nodo da raccogliere (nella misura del gioco) o il calderone.

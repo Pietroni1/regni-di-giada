@@ -26,30 +26,22 @@ const FUNGHI := {
 	"fungo_sporifero": {"forma": "alto", "cappella": Color(0.46, 0.5, 0.16), "macchie": Color(0.92, 1.0, 0.4), "gambo": Color(0.64, 0.66, 0.54)},
 	"patriarca_micelio": {"forma": "patriarca", "cappella": Color(0.24, 0.12, 0.34), "macchie": Color(1.0, 0.5, 0.9), "gambo": Color(0.6, 0.56, 0.6)},
 }
-const SERPI := {
-	"serpe_dune": {"dorso": Color(0.74, 0.54, 0.3), "fascia": Color(0.4, 0.25, 0.14), "occhi": Color(1.0, 0.8, 0.2), "cappuccio": 0.0},
-	"serpe_sputabraci": {"dorso": Color(0.44, 0.15, 0.1), "fascia": Color(0.1, 0.07, 0.07), "occhi": Color(1.0, 0.55, 0.1), "cappuccio": 0.45, "gola": Color(1.0, 0.45, 0.1)},
-	# le serpi del Lago del Cielo Capovolto: azzurre e d'argento; quella sacra ha il cappuccio col disco della luna
-	"serpe_lago": {"dorso": Color(0.36, 0.72, 0.8), "fascia": Color(0.9, 0.95, 1.0), "occhi": Color(0.6, 1.0, 1.0), "cappuccio": 0.2},
-	"serpente_sacro": {"dorso": Color(0.86, 0.92, 1.0), "fascia": Color(0.45, 0.62, 0.95), "occhi": Color(0.5, 0.85, 1.0), "cappuccio": 1.0, "emblema": Color(0.6, 0.9, 1.0)},
-	"cobra_eclissi": {"dorso": Color(0.27, 0.2, 0.4), "fascia": Color(0.62, 0.12, 0.14), "occhi": Color(1.0, 0.28, 0.15), "cappuccio": 1.0, "emblema": Color(1.0, 0.42, 0.15)},
-}
 const MODELLI := {"arma_errante": "lama_errante", "fungo": "fungo_saltatore", "serpe": "serpe_dune"}
 
 
 static func ha(ty: String, modello: String) -> bool:
-	return ARMI.has(ty) or FUNGHI.has(ty) or SERPI.has(ty) or MODELLI.has(modello)
+	return ARMI.has(ty) or FUNGHI.has(ty) or Serpi.ha(ty) or MODELLI.has(modello)
 
 
 static func crea(ty: String, modello: String, scala: float) -> Personaggio:
-	if not (ARMI.has(ty) or FUNGHI.has(ty) or SERPI.has(ty)):
+	if not (ARMI.has(ty) or FUNGHI.has(ty) or Serpi.ha(ty)):
 		ty = MODELLI.get(modello, "")
 	if ARMI.has(ty):
 		return ArmaErrante.crea(ty, ARMI[ty], scala)
 	if FUNGHI.has(ty):
 		return Fungo.crea(ty, FUNGHI[ty], scala)
-	if SERPI.has(ty):
-		return Serpe.crea(ty, SERPI[ty], scala)
+	if Serpi.ha(ty):
+		return Serpi.crea(ty, scala)
 	return null
 
 
@@ -606,215 +598,3 @@ class Fungo:
 		perno.scale = Vector3(1.0 / sqrt(sy), sy, 1.0 / sqrt(sy))
 		cap.rotation = Vector3(-0.22 * hop + 0.16 * terra + 0.04 * sin(t * 1.3 + fase) + ritardo - 0.2 * urto, 0.0, 0.05 * sin(t * 1.1 + fase * 2.0) + 0.1 * sin(salto * 0.5) * mov)
 		cap.scale = Vector3.ONE * gonfia
-
-
-# ------------------------------------------------------------------ Serpi delle Dune
-class Serpe:
-	extends Desta
-	const N := 30
-	const LUNGA := 3.3
-	const MASCELLA := Vector3(0, -0.07, 0.12)
-	var mm: MultiMesh
-	var testa: Node3D
-	var cappuccio: Node3D
-	var lingua: Node3D
-	var gola: MeshInstance3D
-	var sbuffo: GPUParticles3D
-	var apre := 0.0              # quanto è largo il cappuccio (0 = non ne ha)
-	var mascella: MeshInstance3D
-	var onda := 0.0
-	var raggi: Array = []
-
-	static func crea(ty: String, r: Dictionary, sc: float) -> Personaggio:
-		var p := Serpe.new()
-		p.scala = sc
-		p.apre = float(r.cappuccio)
-		p.altezza = 1.95 * sc
-		p.gesti = {"attacco": [1.05, 0.42], "attacco_2": [1.1, 0.46]} if p.apre >= 1.0 else {"attacco": [0.95, 0.38], "attacco_2": [1.0, 0.42]}
-		p.perno = Node3D.new()
-		p.perno.scale = Vector3.ONE * sc
-		p.add_child(p.perno)
-		# il corpo: sfere in un MultiMesh, a fasce (il colore per istanza)
-		if not Mostri._mesh.has("fam:anello"):
-			var sf := SphereMesh.new()
-			sf.radius = 1.0
-			sf.height = 2.0
-			sf.radial_segments = 10
-			sf.rings = 6
-			Mostri._mesh["fam:anello"] = sf
-		if not Mostri._mat.has("fam:scaglie"):
-			var ms := StandardMaterial3D.new()
-			ms.vertex_color_use_as_albedo = true
-			ms.vertex_color_is_srgb = true          # senza, i colori per istanza venivano slavati
-			ms.roughness = 0.5
-			Mostri._mat["fam:scaglie"] = ms
-		p.mm = MultiMesh.new()
-		p.mm.transform_format = MultiMesh.TRANSFORM_3D
-		p.mm.use_colors = true
-		p.mm.mesh = Mostri._mesh["fam:anello"]
-		p.mm.instance_count = N
-		var dorso: Color = r.dorso
-		var fascia: Color = r.fascia
-		for i in range(N):
-			var u := float(i) / float(N - 1)
-			var rr := 0.16 * (0.22 + 0.78 * smoothstep(0.0, 0.3, u)) * (1.0 - 0.2 * smoothstep(0.8, 1.0, u))
-			p.raggi.append(rr)
-			p.mm.set_instance_color(i, fascia if (i % 6) < 2 else dorso)
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = p.mm
-		mi.material_override = Mostri._mat["fam:scaglie"]
-		mi.custom_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 5, 8))
-		p.perno.add_child(mi)
-		# la testa: muso allungato, occhi accesi, lingua biforcuta
-		var k := "fam:serpe:" + ty
-		if not Mostri._mat.has(k):
-			Mostri._mat[k] = Forme.opaco(dorso.darkened(0.1), 0.5)
-			Mostri._mat[k + ":fascia"] = Forme.opaco(fascia, 0.5)
-		var mt: Material = Mostri._mat[k]
-		p.testa = Node3D.new()
-		p.perno.add_child(p.testa)
-		Mostri._sfera(0.21, Vector3(0, 0, 0.1), mt, p.testa, Vector3(1.0, 0.6, 1.45))
-		Mostri._sfera(0.14, Vector3(0, -0.02, 0.36), mt, p.testa, Vector3(0.9, 0.5, 1.15))
-		p.mascella = Mostri._sfera(0.17, MASCELLA, Mostri._mat[k + ":fascia"], p.testa, Vector3(0.95, 0.35, 1.5))
-		for sx in [-1.0, 1.0]:
-			Mostri._sfera(0.045, Vector3(sx * 0.15, 0.06, 0.22), Forme.luce(r.occhi, 3.0), p.testa, Vector3(0.6, 1.0, 1.3))
-			Mostri._sfera(0.055, Vector3(sx * 0.14, 0.11, 0.19), Mostri._mat[k + ":fascia"], p.testa, Vector3(1.2, 0.45, 1.7))     # l'arcata: sguardo cattivo
-			Mostri._cil(0.0, 0.014, 0.1, Vector3(sx * 0.06, -0.1, 0.42), Forme.opaco(Color(0.92, 0.9, 0.8), 0.4), p.testa, Vector3(PI, 0, 0), 4)   # le zanne
-		p.lingua = Node3D.new()
-		p.lingua.position = Vector3(0, -0.04, 0.44)
-		p.testa.add_child(p.lingua)
-		var rosso := Forme.opaco(Color(0.75, 0.1, 0.12), 0.6)
-		Forme.scatola(Vector3(0.02, 0.01, 0.2), Vector3(0, 0, 0.1), rosso, p.lingua)
-		for sx in [-1.0, 1.0]:
-			Forme.scatola(Vector3(0.014, 0.01, 0.1), Vector3(sx * 0.025, 0, 0.23), rosso, p.lingua, Vector3(0, sx * 0.3, 0))
-		if r.has("gola"):
-			# la gola dello Sputabraci: una brace che si accende quando sta per sputare
-			p.gola = Mostri._sfera(0.13, Vector3(0, -0.1, -0.02), Forme.luce(r.gola, 2.2), p.testa, Vector3(1.0, 0.7, 1.3))
-			p.sbuffo = Famiglie._sbuffo(r.gola, 14, 0.08, -2.0)
-			p.sbuffo.position = Vector3(0, 0, 0.5)
-			p.testa.add_child(p.sbuffo)
-		if p.apre > 0.0:
-			# il cappuccio: un ventaglio piatto dietro la testa, più scuro ai bordi; il cobra ci porta l'anello dell'eclissi
-			p.cappuccio = Node3D.new()
-			p.perno.add_child(p.cappuccio)
-			Mostri._sfera(0.5, Vector3.ZERO, Mostri._mat[k + ":fascia"], p.cappuccio, Vector3(1.0, 0.95, 0.16))
-			Mostri._sfera(0.42, Vector3(0, 0.0, 0.03), mt, p.cappuccio, Vector3(1.0, 0.95, 0.16))
-			if r.has("emblema"):
-				var em := Forme.luce(r.emblema, 3.2)
-				Mostri._anello(0.2, 0.035, em, p.cappuccio, Vector3(0, 0.05, 0.1), Vector3(PI * 0.5, 0, 0), 20)
-				Mostri._anello(0.49, 0.014, em, p.cappuccio, Vector3(0, 0.0, 0.02), Vector3(PI * 0.5, 0, 0), 24)          # l'orlo acceso: di notte il cappuccio si deve leggere
-				Mostri._sfera(0.13, Vector3(0, 0.05, 0.085), Forme.opaco(Color(0.02, 0.02, 0.03), 0.4), p.cappuccio, Vector3(1.0, 1.0, 0.2))
-		p._disponi(0.0)
-		return p
-
-	func punta() -> Vector3:
-		return perno.transform * (testa.transform * Vector3(0, -0.05, 0.42))
-
-	func a_segno() -> void:
-		if sbuffo != null:
-			sbuffo.restart()                       # lo Sputabraci sputa in ogni colpo
-
-	## Punto del corpo a `u` (0 coda … 1 testa), in unità della figura.
-	func _punto(u: float, d: float) -> Vector3:
-		var rr := 0.17
-		# arrotolata: una spirale sulla sabbia, la testa posata al centro
-		var a := u * TAU * 2.2 + fase
-		var rad := 0.46 * (1.0 - u * 0.85) + 0.06
-		var rotolo := Vector3(cos(a) * rad, rr * 0.85 + u * u * 0.34, sin(a) * rad)
-		# in caccia: la coda striscia a onde, il davanti si alza
-		var ug := 0.6
-		var p := Vector3.ZERO
-		if u < ug:
-			var k := 1.0 - u / ug
-			p = Vector3(0.3 * sin(u * 10.0 - onda) * (0.35 + 0.65 * k), rr, -(ug - u) * LUNGA * 0.82)
-		else:
-			var v := (u - ug) / (1.0 - ug)
-			var su := Famiglie._morbido(v)
-			p = Vector3(0.1 * sin(t * 1.4 + fase) * v + 0.3 * sin(ug * 10.0 - onda) * 0.35 * (1.0 - v),
-				rr + 1.3 * su,
-				0.4 * sin(v * PI))
-			# i gesti spostano la testa (v = 1) e il collo la segue: raccolto a S mentre si carica, teso come una corda nel colpo
-			var piega := sin(v * PI)
-			p += Vector3(0.3 * urto_lato * v, 0.0, -0.75 * v) * urto + Vector3(0.0, -0.1, 0.16) * piega * urto      # colpita: il collo cede
-			match gesto:
-				"attacco":
-					# il morso: la testa si tira indietro e in alto, poi scatta dritta e in basso
-					p += Vector3(0.0, 0.24 * v, -0.62 * v) * carica + Vector3(0.0, -0.05, 0.3) * piega * carica
-					p += Vector3(0.0, -0.72 * v, (1.0 if gola != null else 1.55) * v * v) * affondo + Vector3(0.0, 0.0, -0.3) * piega * affondo
-				"attacco_2":
-					# il morso di traverso: la testa si porta di lato, da lì taglia davanti a sé
-					p += Vector3(-0.85 * v, 0.05 * v, -0.3 * v) * carica + Vector3(0.25, 0.0, 0.2) * piega * carica
-					p += Vector3(0.38 * v, -0.55 * v, (0.95 if gola != null else 1.4) * v * v) * affondo + Vector3(-0.2, 0.0, -0.25) * piega * affondo
-				"lancio":
-					# si drizza più che può e dondola sempre più largo, a incantare; poi la testa si abbatte in avanti
-					var q := _attesa()
-					p += Vector3((0.1 + 0.2 * q) * sin(t * 4.2) * v, (0.25 + 0.4 * q) * v, -0.5 * v) * carica + Vector3(0.0, 0.0, 0.26) * piega * carica
-					p += Vector3(0.0, -0.78 * v, 1.2 * v * v) * affondo + Vector3(0.0, 0.0, -0.25) * piega * affondo
-		return rotolo.lerp(p, d)
-
-	## Muore: un guizzo indietro, poi il collo cede dalla base e la testa si abbatte per ultima; la coda ha ancora un fremito.
-	func _abbattuta(q: Vector3, u: float, rr: float) -> Vector3:
-		var x := fine * 1.2
-		var v := maxf(0.0, (u - 0.6) / 0.4)
-		q += Vector3(0.2 * urto_lato, 0.12, -0.5) * v * sin(PI * clampf(x / 0.34, 0.0, 1.0))
-		var piatto := Vector3(0.22 * sin(u * 7.0 + fase) + 0.4 * urto_lato * v * v, rr * 0.75, (u - 0.75) * LUNGA * 0.8)
-		var fremito := 0.09 * sin(x * 24.0 - u * 9.0) * (1.0 - u) * exp(-2.6 * x) * smoothstep(0.0, 0.1, x)
-		return q.lerp(piatto, Mostri.caduta(maxf(0.0, x - 0.1 - 0.16 * v), 0.42, 0.06)) + Vector3(fremito, 0.0, 0.0)
-
-	func _disponi(dt: float) -> void:
-		var d := Famiglie._morbido(desta)
-		onda += dt * (2.0 + vel * 2.2) * (1.0 - fine)
-		var punti: Array[Vector3] = []
-		for i in range(N):
-			var u := float(i) / float(N - 1)
-			var q := _punto(u, d)
-			punti.append(_abbattuta(q, u, float(raggi[i])) if morto else q)
-		# ogni anello è allungato lungo la spina e si sovrappone ai vicini: il corpo è un tubo, non una fila di perle
-		for i in range(N):
-			var rr: float = raggi[i]
-			var tg := punti[mini(i + 1, N - 1)] - punti[maxi(i - 1, 0)]
-			var lungo := maxf(rr, tg.length() * 0.62)
-			var b := Basis.IDENTITY
-			if tg.length() > 0.0005:
-				var dz := tg.normalized()
-				var su := Vector3.UP if absf(dz.y) < 0.95 else Vector3.FORWARD
-				b = Basis.looking_at(-dz, su)
-			mm.set_instance_transform(i, Transform3D(b * Basis.from_scale(Vector3(rr, rr * 0.86, lungo)), punti[i]))
-		var prima := punti[N - 2]
-		var ultimo := punti[N - 1]
-		# la testa guarda lungo il collo (da arrotolata: in avanti, posata)
-		var dir := (ultimo - prima)
-		dir.y = lerpf(0.0, dir.y * 0.25 - 0.3 * affondo, d)
-		if dir.length() < 0.001:
-			dir = Vector3(0, 0, 1)
-		# mentre si carica la testa resta puntata sul bersaglio: è il collo che si muove
-		var mira := Vector3((0.5 * carica - 0.3 * affondo) if gesto == "attacco_2" else 0.0, -0.1 - 0.22 * carica - 0.42 * affondo, 1.0)
-		var avanti := dir.normalized().lerp(mira.normalized(), (0.65 + 0.25 * sale * (1.0 - torna)) * d).normalized()
-		testa.position = ultimo + avanti * 0.08
-		testa.basis = Basis.looking_at(-avanti, Vector3.UP)
-		if lingua != null:
-			lingua.visible = not morto and sin(t * 5.0 + fase) > 0.55
-			lingua.scale.z = 0.6 + 0.4 * sin(t * 31.0)
-		# la bocca si apre mentre si carica, è spalancata nello scatto e si chiude di netto sul morso (chi sputa la tiene aperta un momento)
-		var chiude := smoothstep(0.02, 0.09, g - g_segno) if gola == null and gesto != "lancio" else smoothstep(0.2, 0.4, g - g_segno)
-		var bocca := maxf(0.4 * carica, scatto * (1.0 - chiude)) if in_gesto else 0.0
-		if mascella != null:
-			var cardine := Vector3(0, -0.05, -0.08)
-			var apri := Basis(Vector3.RIGHT, 0.75 * bocca * d)
-			mascella.position = cardine + apri * (MASCELLA - cardine)
-			mascella.basis = apri * Basis.from_scale(Vector3(0.95, 0.35, 1.5))
-		if gola != null:
-			gola.scale = Vector3(1.0, 0.7, 1.3) * (0.6 + 0.9 * carica * (1.0 if gesto == "lancio" else 0.6))
-		if cappuccio != null:
-			# il cappuccio segue il collo: ritto mentre minaccia, disteso quando scatta (restando ritto pareva un disco infilato nel collo)
-			var su := Vector3.UP.lerp((punti[N - 3] - punti[N - 7]).normalized(), 0.3 + 0.7 * maxf(affondo, fine)).normalized()
-			var destra := Vector3.UP.cross(Vector3(avanti.x, 0.0, avanti.z).normalized() if absf(avanti.x) + absf(avanti.z) > 0.01 else Vector3.BACK)
-			var largo := apre * d * (1.0 + (0.45 if gesto == "lancio" else 0.22) * carica + 0.045 * sin(t * 2.0 + fase)) * (1.0 - smoothstep(0.25, 0.6, fine))
-			cappuccio.position = punti[N - 5] - su * 0.12 * largo
-			cappuccio.basis = Basis(destra, su, destra.cross(su)).orthonormalized() * Basis.from_scale(Vector3(maxf(0.05, largo * 0.92), maxf(0.05, largo * 1.3), 1.0))
-			cappuccio.visible = largo > 0.08
-
-	func anima(dt: float) -> void:
-		_disponi(dt)
-		perno.position = Vector3(0, 0, -urto * 0.12 * scala)
-		perno.rotation.z = urto * 0.08 * urto_lato

@@ -6,6 +6,7 @@
 # e pattina al più di 6, ognuna sta a terra almeno un ottavo del tempo, e ogni mostro a spasso e in caccia va al ritmo che la sua velocità chiede.
 # Da lanciare dopo aver toccato bestia.gd, personaggio.gd, mostri.gd, famiglie.gd, tools/gesti/bestie.py o andature.py, tools/effetti/belve.py, o la velocità
 # di una bestia in shared/data.js.
+# Di chi è mosso da codice dice anche quanto pesa: «grep pesa $BANCO/registri/bestie.txt».
 #   bestie.sh                     una o due per famiglia
 #   bestie.sh ogni                tutti i mostri del gioco che non hanno lo scheletro di una persona (da 1 a 4 min)
 #   bestie.sh lupo,serpe_dune     quelle dette

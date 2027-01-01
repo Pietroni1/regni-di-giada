@@ -225,6 +225,8 @@ questi due, e conviene rifarlo con ogni effetto nuovo.
   - Due disegni ad avviso. Sul pendio la pelle è fatta degli **stessi triangoli del terreno**, tre centimetri più su, e il tondo lo fa lo shader (`_combacia`): un disco a giri suoi, dove il terreno fa una
     piega, ci finiva sotto a chiazze. In piano (le Prove) pelle e pietre sono le stesse per tutti gli avvisi larghi uguale. Gli avvisi delle trappole hanno metà dei denti e niente luce; la scossa
     della visuale cala con la distanza. Una pelle trasparente a terra vuole `render_priority` negativa (qui -4): con 1 copriva le fiamme che le stanno sopra.
+  - Le pietre sono sassi spezzati a facce piane (`SegnoTerra.pietra`), dipinti a quadretti da `sasso.gdshaderinc` come quelle che girano attorno a élite e capi: la luce sta nelle crepe e in basso, mai su
+    tutta la pietra (lisce e luminose sembravano gemme).
   - Di notte gli serve metà della luce: con quella del giorno era un disco rosso, e l'attimo prima del colpo, fuori da un riparo, mezzo schermo diventava bianco.
   - Banco: `prova_fx --lista=avviso@4:2300:0` (raggio : millisecondi : tipo), con `--io=1 --lontano=9 --yaw=1.57 --su=0.36` si vede come in gioco.
 - **`SegnoBersaglio`** (`segno_bersaglio.gd`): attorno a chi si è scelto quattro zampe da drago, di ferro laccato, che escono da terra e si chiudono (prima un anello arancione piatto). Strette e accese
