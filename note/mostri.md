@@ -76,7 +76,8 @@ Figure, famiglie, boss e i loro scontri.
   - Élite (vita ≥ 1000, come il server) e capi: figura più grande dell'8-12% e **pietre sollevate da terra** (`segno_terra.gd`,
     `sasso_levato.gdshader`; prima era un cerchio piatto disegnato ai piedi): undici schegge che girano piano attorno alle gambe, trenta e più
     alte per i capi, accese da sotto del loro colore. Salgono mentre si prepara un colpo grosso (`carica`) e cadono di schianto col colpo, in furia restano
-    alte, alla morte cadono. Un disegno per figura; i movimenti li fa lo shader. Nessuna luce dinamica, mesh e materiali condivisi (`Mostri._cil`, `_sfera`).
+    alte, alla morte cadono. Un disegno per figura; i movimenti li fa lo shader. Dal 1 gennaio sono **sassi spezzati** (`SegnoTerra.pietra`, una ventina di facce piane; pittura in
+    `sasso.gdshaderinc`, la stessa degli avvisi a terra): smussati e sfumati com'erano, accanto alle creature dipinte sembravano quarzi. Nessuna luce dinamica, mesh e materiali condivisi (`Mostri._cil`, `_sfera`).
   - **Bestiario** senza server: `godot --path godot res://scene/bestiario.tscn --fixed-fps 30 -- --gruppo=lupi|bestie|
     spiriti|banditi|statue|capi [--lista=id,id] [--posa=fermo|passo|corsa|attacco|morte] [--yaw=3.6] --foto=x.png`.
   Visti a schermo: tutte le figure nel bestiario (davanti e

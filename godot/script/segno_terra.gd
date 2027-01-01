@@ -8,10 +8,9 @@ extends MultiMeshInstance3D
 const ELITE := 11
 const CAPO := 30
 const VISTA := 75.0
-const SPIGOLO := 38.0           # quanto sono vivi gli spigoli delle schegge
 const GIU := 0.5                # quanto restano per terra dopo lo schianto, in secondi
 
-static var _sassi := {}                  # la pietra di sempre e quella leggera
+static var _sasso: ArrayMesh
 static var _mat: ShaderMaterial
 static var _insiemi := {}
 
@@ -27,11 +26,11 @@ var _spento := false
 var quanto := 1.0               # quanto stanno alte di solito: gli obelischi le alzano a mano a mano che li si ferisce
 
 
-## `raggio`: quanto è largo il giro, in metri. `chi` può essere già scalato (gli umanoidi). `leggere`: pietre con un terzo dei triangoli, per chi ne ha già tanti addosso (gli obelischi).
-static func metti(chi: Node3D, c: Color, raggio: float, capo: bool, leggere := false) -> SegnoTerra:
+## `raggio`: quanto è largo il giro, in metri. `chi` può essere già scalato (gli umanoidi).
+static func metti(chi: Node3D, c: Color, raggio: float, capo: bool) -> SegnoTerra:
 	var s := SegnoTerra.new()
 	s.name = "SegnoElite"
-	s.multimesh = _insieme(capo, leggere)
+	s.multimesh = _insieme(capo)
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://shader/sasso_levato.gdshader")
@@ -110,17 +109,16 @@ func _mostra() -> void:
 
 
 ## Le pietre di un giro: in `custom` angolo, altezza, distanza e seme; nel colore misura, schiacciamento e velocità del giro.
-static func _insieme(capo: bool, leggere := false) -> MultiMesh:
-	var chiave := int(capo) + 2 * int(leggere)
-	if _insiemi.has(chiave):
-		return _insiemi[chiave]
-	if not _sassi.has(leggere):
-		_sassi[leggere] = _scheggia(23, 9, 4) if leggere else _scheggia()
+static func _insieme(capo: bool) -> MultiMesh:
+	if _insiemi.has(capo):
+		return _insiemi[capo]
+	if _sasso == null:
+		_sasso = pietra()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.use_custom_data = true
-	mm.mesh = _sassi[leggere]
+	mm.mesh = _sasso
 	var n := CAPO if capo else ELITE
 	mm.instance_count = n
 	var rng := RandomNumberGenerator.new()
@@ -134,45 +132,43 @@ static func _insieme(capo: bool, leggere := false) -> MultiMesh:
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
 		mm.set_instance_custom_data(i, Color((i + rng.randf_range(-0.42, 0.42)) / n, alto, rng.randf_range(0.66, 1.08) - alto * 0.25, rng.randf()))
 		mm.set_instance_color(i, Color(misura * (1.0 if capo else 1.25), rng.randf_range(0.36, 0.85), rng.randf_range(0.10, 0.20) + alto * 0.35))
-	_insiemi[chiave] = mm
+	_insiemi[capo] = mm
 	return mm
 
 
-## Una scheggia di pietra: un solido fatto di tagli, con gli spigoli appena smussati (in UV.x quanto è vicino uno spigolo).
-static func _scheggia(seme := 23, spicchi := 22, fasce := 11) -> ArrayMesh:
+## Un sasso spezzato a colpi: l'involucro di dodici punti sparsi, a facce piane (una ventina di triangoli). In UV dove sta il punto nella sua faccia: lo shader ci trova gli spigoli.
+static func pietra(seme := 23) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seme
-	var tagli: Array[Plane] = []
-	for i in range(13):
-		tagli.append(Plane(Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(), rng.randf_range(0.50, 1.0)))
-	var palla := SphereMesh.new()
-	palla.radius = 1.0
-	palla.height = 2.0
-	palla.radial_segments = spicchi
-	palla.rings = fasce
-	var a := palla.get_mesh_arrays()
-	var vv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
-	for i in range(vv.size()):
-		var d := vv[i].normalized()
-		var somma := exp(-SPIGOLO * 1.15)
-		var n := d * somma
-		var forte := 0.0
-		for t in tagli:
-			var c := d.dot(t.normal)
-			if c > 0.05:
-				var w := exp(-SPIGOLO * t.d / c)
-				somma += w
-				n += t.normal * w
-				forte = maxf(forte, w)
-		vv[i] = d * (-log(somma) / SPIGOLO)
-		nn[i] = n.normalized()
-		uv[i] = Vector2(clampf((1.0 - forte / somma) * 1.7, 0.0, 1.0), 0.0)
-	a[Mesh.ARRAY_VERTEX] = vv
-	a[Mesh.ARRAY_NORMAL] = nn
-	a[Mesh.ARRAY_TEX_UV] = uv
-	a[Mesh.ARRAY_TANGENT] = null
+	var p: Array[Vector3] = []
+	for i in range(12):
+		p.append(Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * rng.randf_range(0.72, 1.0))
+	var vv := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var uv := PackedVector2Array()
+	for a in range(p.size()):
+		for b in range(a + 1, p.size()):
+			for c in range(b + 1, p.size()):
+				var n := (p[b] - p[a]).cross(p[c] - p[a]).normalized()
+				var sopra := 0
+				var sotto := 0
+				for q in range(p.size()):
+					if q != a and q != b and q != c:
+						if n.dot(p[q] - p[a]) > 0.0:
+							sopra += 1
+						else:
+							sotto += 1
+				if sopra > 0 and sotto > 0:
+					continue                                     # non è una faccia di fuori
+				vv.append_array([p[a], p[c], p[b]] if sopra == 0 else [p[a], p[b], p[c]])
+				n = n if sopra == 0 else -n
+				nn.append_array([n, n, n])
+				uv.append_array([Vector2(1, 0), Vector2(0, 1), Vector2(0, 0)])
+	var v := []
+	v.resize(Mesh.ARRAY_MAX)
+	v[Mesh.ARRAY_VERTEX] = vv
+	v[Mesh.ARRAY_NORMAL] = nn
+	v[Mesh.ARRAY_TEX_UV] = uv
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, v)
 	return m

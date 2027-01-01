@@ -195,7 +195,7 @@ static func _forma_scaglia() -> ArrayMesh:
 func _pianta() -> void:
 	_pietra = Pietra.new(_figura(_tipo, _colore), _colore, _scala)
 	add_child(_pietra)
-	_sassi = SegnoTerra.metti(self, _colore.lerp(Color.WHITE, 0.1), 2.05 * _scala, true, true)
+	_sassi = SegnoTerra.metti(self, _colore.lerp(Color.WHITE, 0.1), 2.05 * _scala, true)
 
 
 # ------------------------------------------------------------------ aggancio con Entita
