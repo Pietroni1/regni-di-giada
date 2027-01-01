@@ -31,7 +31,7 @@ float raggi(float a, float r, float quanti, float giro, float corto, float lungo
 }
 
 void fragment() {
-	float n = clamp(lato * 30.0, 14.0, 200.0);
+	float n = clamp(lato * 110.0, 60.0, 640.0);
 	vec2 q = ((floor(UV * n) + 0.5) / n - 0.5) * 2.0;
 	float r = length(q), a = atan(q.y, q.x) / TAU + 0.5, vive = clamp(forza * 2.0, 0.0, 1.0), via = 1.0 - vive;
 	float p1, p2, p3;

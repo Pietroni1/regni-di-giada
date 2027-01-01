@@ -581,7 +581,7 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	if info.get("h") != null:
 		Elmi.vesti(p, classe, int(info.get("hu", 0)), int(info.get("hr", 0)))
 	if info.get("au") != null:
-		p.metti_aura(String(info.au))
+		p.metti_aura(String(info.au), false)
 	return p
 
 

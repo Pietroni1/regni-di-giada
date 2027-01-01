@@ -142,14 +142,15 @@
   terreno com'è, anche su un pendio e sotto il cavallo (prima galleggiavano alla sua pancia). In sella la luce di un'arma
   potenziata si abbassa a un quarto. L'alone delle armi non c'è più: è fuoco (qui sotto).
 
-- **Che cosa gira attorno alle caviglie** (Blocco 38; `segno_passi.gd`, `segno_passi.gdshader`): dal +12, e di più al +15 o Leggendaria, al posto del cerchio di rune disegnato per
+- **Che cosa gira attorno alle caviglie** (Blocco 38; `segno_passi.gd`, `fx_passi.gdshader`): dal +12, e di più al +15 o Leggendaria, al posto del cerchio di rune disegnato per
   terra (l'autore non vuole cerchi e linee piatte; dentro aveva anche una stella a sei punte). Oggetti veri, uno per classe: **Lama** punte di spada spezzate, dritte con la punta
   in giù, lo sguscio acceso; **Ombra** gocce che si gonfiano da terra e cadono all'insù (niente segni a terra: solo fumo e gocce, richiesta sua); **Monaco** una collana di grani di
   legno, i più grossi d'ottone, con la brace nella scanalatura; **Mistico** otto lune che mentre girano crescono e calano, con mari e crateri. Restano indietro quando si corre (fino a
   0,6 m) e si allargano quando si colpisce (`Personaggio.impegnato`). Un disegno per figura, i movimenti li fa lo shader, spariscono a 48 m; in sella il giro si allarga col
   destriero ma i pezzi no (lo shader divide per la scala del nodo). Le misure sono da vista di spalle a nove metri: a tre metri le lame parevano larghe, a nove erano fili.
   Del Mistico è andato via anche il giro di lucine rasente a terra. `Equip.cerchio_rune` non c'è più (1 gennaio).
-  Dal 1 gennaio i pezzi sono vecchi: osso ingiallito, ferro battuto con la ruggine, legno scuro, e il chiaro è solo un orlo.
+  Dal 1 gennaio i pezzi sono vecchi, con le pelli dipinte (`fx_passi.gdshader`, non passa dal traduttore): *Lama* ferro rotto e rugginoso con la brace nello sguscio a tratti; *Ombra* gocce d'inchiostro con la coda che si strappa; *Mietitore* teschi
+  ingialliti con la brace in fondo agli occhi; *Negromante* mani che portano su la terra da cui escono. Le lune del Mistico non servivano più a nessuno e sono andate via.
 - **Il cavallo che lancia le sue copie** (1 gennaio): le sagome del destriero dell'Ombra erano cavallini di vetro lilla. Adesso `destriero_sagoma.gdshader` è inchiostro pieno col contorno a setole, mangiato a chiazze (`forza`: quanto ne
   resta); lo usano il galoppo (`destrieri.gd`) e le tecniche (`tecniche_destriero.gd`). I crini smorti del cavallo pallido hanno la brace verde in qualche filo soltanto: a puntini chiari erano una coda di menta. Le fiamme sono
   `pn_fiamma` (`effetti.md`, «A pennello»).

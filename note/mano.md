@@ -26,7 +26,7 @@ chiede un ordine, non misura il tempo. Si guarda il nemico.
 | Messe | Filo Nuovo | Decapitazione: maturo sotto il 45% | su chi è maturo | lame di falce |
 | Salasso | Ultima Goccia | Luna di Sangue, e cura il doppio | con meno di metà vita | gocce |
 | Ossario | Danza Macabra | Fauci: chi ci si getta si rialza | con tre scheletri in piedi, e quando qualcuno cade vicino | costole |
-| Trapasso | Dall'Altra Riva | Trasfusione, +40% | quando uno del gruppo scende sotto metà vita | anime |
+| Trapasso | Dall'Altra Riva | Trasfusione, +40% | quando uno del gruppo scende sotto metà vita | teschi con la loro anima dietro |
 
 ## Com'è fatto
 - `shared/mano.js`: numeri (`MANO`), `LAMPI` (quanto spesso, quando vale doppio), `BUFFS_LAMPI` (che cosa cambia). `server/mano.js`: `preparato`, `giudica`, `tacche`, `provaLampo`, `scoppiaMorto`/`scoppio`, `barcolla`,
@@ -34,8 +34,8 @@ chiede un ordine, non misura il tempo. Si guarda il nemico.
 - La probabilità di un lampo cresce a ogni colpo base finché non arriva, poi riparte: mai due di fila, mai un'eternità senza. Prima di conoscere la tecnica che accende arriva un'Occasione.
 - Messaggi: `sk` con `pr` (preparato), `vu` (a vuoto), `la` (preso col lampo); `scoppio`, `barcolla`, `lume`. I colpi degli scoppi hanno `sk: 'scoppio'` e partono dopo (`this.scoppia`: una sveglia loro, non il giro del mondo).
 - Client: `mano.gd` (il lampo acceso, la catena in un numero solo, la visuale che si storce, `preparato` rifatto coi dati che ha: tiene il passo del server per le tacche sul tasto), `ali_lampo.gd` (due ali, una mesh di cinque
-  figure a lato, `ali_lampo.gdshader`; premendo il tasto le dieci figure partono e si piantano dove arriva il colpo), `scoppi.gd` (folgore, artigli, spine di sangue; dal quarto scoppio insieme ognuno costa meno),
-  `lumi_caduti.gd`. Il corpo cede un passo con `inciampo_ARMA` e `barcolla_ARMA` (`tools/gesti/passi_falsi.py`, sei armi).
+  figure a lato, `fx_ali.gdshader`; premendo il tasto le dieci figure partono e si piantano dove arriva il colpo), `scoppi.gd` (folgore, artigli, spine di sangue; dal quarto scoppio insieme ognuno costa meno),
+  `lumi_caduti.gd` (carboni spaccati con la loro fiamma, `Scoppi.brace` e `fx_lume.gdshader`: li usa anche la brace che torna nel petto). Il corpo cede un passo con `inciampo_ARMA` e `barcolla_ARMA` (`tools/gesti/passi_falsi.py`, sei armi).
 - La prima volta in una partita che un finale va a vuoto, che una zona a terra toglie lo Slancio o che un lampo si accende, una riga in chat dice perché (`mano.gd::spiega`). Poi basta.
 - **Le ali non coprono la schiena**: stanno sempre ai lati di chi guarda, da qualunque parte lo si guardi.
 

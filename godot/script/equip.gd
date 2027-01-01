@@ -767,7 +767,7 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 			terra.add_child(segno)
 
 
-## I colori e il motivo delle aure di classe: gli oggetti che girano attorno al corpo li fa `Tecniche.aura`.
+## I colori e il motivo delle aure di classe: gli oggetti che girano attorno al corpo li fa `AuraVia`.
 const AURE := {
 	"grido_guerra": {"c1": Color(1.0, 0.3, 0.12), "c2": Color(1.0, 0.78, 0.25), "stile": "guerra"},
 	"velo_ombra": {"c1": Color(0.34, 0.18, 0.42), "c2": Color(0.44, 0.58, 0.17), "stile": "ombra"},

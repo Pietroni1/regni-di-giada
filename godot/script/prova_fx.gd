@@ -14,7 +14,7 @@ extends Node3D
 ## `talismani@raggio`, `onda@raggio`, `livello`: un mattone solo, attorno a chi gioca.
 ## `bottino@spada_45.3.2+ginseng_g.0`: oggetti a terra (id.rarità.potenziamento), in file da `--colonne` a `--passo` metri. Con `--salta=1` balzano fuori dal bersaglio, con `--presi=2.5` dopo quei
 ## secondi li raccoglie chi gioca; senza, restano soli sull'erba e le figure si tolgono.
-## `segreto@id` un Segreto della Via, con la tecnica che cambia. `anima@id` il potere di un'arma leggendaria · `scoppio@statica|marchio|sangue` chi cade carico · `ali@via` e `parte@via` il lampo di una Via (con --io=1).
+## `segreto@id` un Segreto della Via, con la tecnica che cambia. `anima@id` il potere di un'arma leggendaria · `scoppio@statica|marchio|sangue` chi cade carico · `ali@via` e `parte@via` il lampo di una Via, `lume@classe` le braci di chi cade (con --io=1).
 ## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
 
 const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
@@ -182,7 +182,7 @@ func _regia() -> void:
 		if id == "segreto":
 			await _segreto(voce, tempi, cartella)
 			continue
-		if id in ["scoppio", "ali", "parte"]:
+		if id in ["scoppio", "ali", "parte", "lume"]:
 			await _mano(voce, id, voce.get_slice("@", 1), tempi, cartella)
 			continue
 		if id in ["talismani", "onda", "livello"]:
@@ -556,7 +556,7 @@ func _segreto(voce: String, tempi: Array, cartella: String) -> void:
 	await get_tree().create_timer(1.6 if id != "nodo" else 6.0).timeout
 
 
-## `scoppio@statica|marchio|sangue`: il primo bersaglio cade carico e scoppia · `ali@via`: il lampo della Via acceso · `parte@via`: e quando si preme il tasto (per tutti e due: --io=1).
+## `scoppio@statica|marchio|sangue`: il primo bersaglio cade carico e scoppia · `ali@via`: il lampo della Via acceso · `parte@via`: e quando si preme il tasto · `lume@classe`: le braci (per tutti: --io=1).
 func _mano(voce: String, che: String, quale: String, tempi: Array, cartella: String) -> void:
 	var su: Entita = _bersagli[0]
 	if che == "scoppio":
@@ -564,6 +564,15 @@ func _mano(voce: String, che: String, quale: String, tempi: Array, cartella: Str
 			var b: Entita = _bersagli[i]
 			fx._dopo(0.001 + 0.3 * i, func() -> void:
 				Scoppi.morto(fx, quale, b.global_position, b.alta(), 5 - i, float(Dati.gioco.MANO.scoppio[{"statica": "fulmine", "marchio": "pugnali", "sangue": "salasso"}[quale]].m), _io))
+	elif che == "lume":
+		for i in range(6):
+			var b := Scoppi.brace(LumiCaduti.tinta(i % 2 == 0, quale))
+			add_child(b)
+			b.global_position = _io.global_position + Vector3(sin(i * 1.1 - 1.4) * 2.4, 0.8, cos(i * 1.1 - 1.4) * 2.4)
+			fx._dopo(1.6, func() -> void:
+				if i < 3:
+					Scoppi.torna(fx, b.global_position, i * 2.0, _io, LumiCaduti.tinta(i % 2 == 0, quale), 0.42, 0.10)
+				b.queue_free())
 	else:
 		var ali := AliLampo.new()
 		ali.gioco = _finto()

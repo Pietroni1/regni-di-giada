@@ -826,16 +826,21 @@ func segni_a_terra(dove: Transform3D) -> void:
 
 
 ## Aura di classe (effetto permanente, id in BUFFS): la accende attorno al corpo, o la spegne con id vuoto.
-func metti_aura(id: String) -> void:
+func metti_aura(id: String, adesso := true) -> void:
 	var vecchia := get_node_or_null("AuraClasse")
 	if vecchia != null:
 		vecchia.name = "AuraSpenta"
-		vecchia.queue_free()
+		if vecchia is AuraVia:
+			(vecchia as AuraVia).spegni()
+		else:
+			vecchia.queue_free()
 	if id != "":
 		var a := Tecniche.aura(id)            # oggetti che girano attorno al corpo (tecniche.gd)
 		if a != null:
 			a.name = "AuraClasse"
+			(a as AuraVia).chi = self
 			add_child(a)
+			(a as AuraVia).accendi(adesso)
 
 
 ## Posa da cavaliere sopra l'animazione «sella»: gambe aperte attorno al destriero (posa_sella.gd).

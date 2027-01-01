@@ -152,9 +152,9 @@ Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`
   da capo per tutti (`cappuccio` in `antiche.py`): stretto alla nuca, a pieghe sulle spalle, la punta che ricade; quello di prima, da dietro, era un cilindro liscio, ed è di spalle che si vede la testa giocando.
   Parti nuove: `acciaio` (lame lucide che nessuna classe tinge) e `corda`. In un capo ogni parte ha **un colore solo**, il primo dato: due ferri diversi vogliono due parti.
 - **Copricapi potenziati** (`elmi.gd`): al +7, +9, +12 e +15 (o rarità Epica e Leggendaria) attorno alla testa arrivano gli oggetti della classe. *Lama* saette fra le corna, poi tre, cinque, sette tamburi del tuono ad arco
-  dietro la testa, e al +15 il fulmine che ci cade sopra. *Ombra* fumo dal cappuccio, lame da lancio in giro con la scia, la corona del sole nero (`elmo_corona.gdshader`), sei lame a raggiera. *Mietitore* braci, due corvi, la
+  dietro la testa, e al +15 il fulmine che ci cade sopra. *Ombra* fumo dal cappuccio, lame da lancio in giro con la scia, la corona del sole nero (`fx_elmo_corona.gdshader`), sei lame a raggiera. *Mietitore* braci, due corvi, la
   corona di falci roventi, la luna rossa e altri due corvi. *Negromante* fiamme verdi, tre lumi, la corona di fuoco coi teschi, quattro teschi. Colori del potenziamento delle armi (`Equip.TEMI`). Li muove
-  `segno_elmo.gdshader`: da uno a sei disegni a figura. Il server manda `hu` e `hr` (potenziamento e rarità del copricapo). Vetrina: `--elmo=1 --hup=7,9,12,15`. **Insidia**: il colore di una copia in un MultiMesh è arrotondato;
+  `fx_elmo.gdshader`: da uno a sei disegni a figura. Il server manda `hu` e `hr` (potenziamento e rarità del copricapo). Vetrina: `--elmo=1 --hup=7,9,12,15`. **Insidia**: il colore di una copia in un MultiMesh è arrotondato;
   una velocità che deve combaciare con quella di una cometa va in un parametro del materiale, sennò dopo mezz'ora la scia è altrove.
 - **Armi** (`forme_armi.gd`): spade, pugnali, archi, bastoni e falci rifatti, quattro gradi. Temi del potenziamento nuovi: `sangue` (Mietitore) e `ossa` (Negromante).
 - **Effetti**: `tecniche_morte.gd` (tutte le tecniche delle due classi, il gigante delle Supreme), `servi.gd` (i tre scheletri). Quelli di Monaco e Mistico sono stati tolti da `tecniche.gd` ed `effetti.gd`.
@@ -173,3 +173,5 @@ Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`
   Chi scrive un effetto nuovo lo chiama `fx_…` e lo dipinge con `pn_brace`, `pn_fiamma`, `pn_tratto` (`effetti.md`, «A pennello»).
 - **Le cose che si tengono in mano** vogliono un pixel da tre millimetri (`antico_arma`, `antico_osso`), non da tre centimetri: chi gioca le ha davanti tutto il tempo.
 - **La luce sommata** (`blend_add`: aloni, raggi, polvere) tiene 48 toni, non 13: sul buio il primo gradino si vedeva già, e gli aloni erano cipolle, i raggi strisce. Quello che **copre** resta a 13.
+- **I corvi** (`antico_corvo`, al posto di `corvo` in `Antico.RIFATTI`): le penne sono dipinte una per una e quelli che combattono hanno la brace sull'orlo (`acceso`). Passando dal traduttore, da vicino erano sagome grigie.
+- **Ali del lampo, braci dei caduti, auree** (1 gennaio): ferro, osso, roccia e legno con la loro pelle (`pelli_antiche`), la brace solo sul filo. Come sono fatte sta in `effetti.md` e `mano.md`.

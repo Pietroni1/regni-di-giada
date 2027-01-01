@@ -6,7 +6,7 @@ extends Node3D
 ##   Ombra       l'eclissi     il fumo che scappa dal cappuccio → tre lame da lancio in giro → la corona del sole nero dietro la testa → più larga, con sei lame a raggiera
 ##   Mietitore   la mietitura  braci → due corvi → la corona di falci che gira → la luna rossa, falce anche lei
 ##   Negromante  le anime      fiamme verdi sul capo → tre lumi → la corona di fuoco → i teschi di chi non se n'è andato
-## Sta tutto attorno alla testa o dietro, mai davanti: chi gioca si vede di spalle. I pezzi li muove lo shader (segno_elmo.gdshader): tre o quattro disegni a figura, e un solo
+## Sta tutto attorno alla testa o dietro, mai davanti: chi gioca si vede di spalle. I pezzi li muove lo shader (fx_elmo.gdshader): tre o quattro disegni a figura, e un solo
 ## conto a fotogramma.
 
 const VISTA := 42.0
@@ -106,7 +106,7 @@ func _tempesta() -> void:
 	var giro := []
 	var apre := deg_to_rad(31.0)
 	for i in range(n):
-		giro.append([(i - (n - 1) * 0.5) * apre, 0.47, -0.21, 0.066 + 0.010 * passo, float(i) / 7.0, 0.0])
+		giro.append([(i - (n - 1) * 0.5) * apre, 0.47, -0.21, 0.078 + 0.011 * passo, float(i) / 7.0, 0.0])
 	_metti(TAMBURI, "t%d" % n, giro)
 	add_child(_arco(0.47, (n - 1) * apre * 0.5 + 0.20, -0.21))
 	var fra := Equip.Saette.new(_c2, _c1)         # e il tuono che salta dall'uno all'altro
@@ -171,7 +171,7 @@ func _eclissi() -> void:
 		q.size = Vector2(lato, lato)
 		c.mesh = q
 		if not _materie.has("corona"):
-			_materie["corona"] = _materia("res://shader/elmo_corona.gdshader")
+			_materie["corona"] = _materia("res://shader/fx_elmo_corona.gdshader")
 		c.material_override = _materie["corona"]
 		c.position = Vector3(0, 0.155, -0.215)
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -216,7 +216,7 @@ func _mietitura() -> void:
 			_forme["luna"] = _mezzaluna(0.66, 0.235, 0.055, 214.0, 30)
 		l.mesh = _forme["luna"]
 		if not _materie.has("luna"):
-			_materie["luna"] = _materia("res://shader/elmo_luna.gdshader")
+			_materie["luna"] = _materia("res://shader/fx_elmo_luna.gdshader")
 		l.material_override = _materie["luna"]
 		l.position = Vector3(0, 0.26, -0.32)
 		l.rotation.z = deg_to_rad(202.0)          # il dorso in su: sorge dietro la testa
@@ -276,20 +276,18 @@ func _anime() -> void:
 			var a := TAU * i / n + PI
 			var dietro := 0.5 - 0.5 * cos(a)
 			var h: float = (0.20 + 0.055 * passo) * (0.72 + 0.45 * dietro) * (1.0 if i % 2 == 0 else 0.74)
-			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(h * 0.70, h, h * 0.70)), Vector3(sin(a) * largo, alto + 0.02 * dietro, cos(a) * largo * 1.1 - 0.02)))
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(h * 0.58, h, h * 0.58)), Vector3(sin(a) * largo, alto + 0.02 * dietro, cos(a) * largo * 1.1 - 0.02)))
 			mm.set_instance_color(i, _c1.lerp(_c2, 0.35 * float(i % 3) * 0.5))
 		_insiemi[chiave] = mm
 	var f := MultiMeshInstance3D.new()
 	f.multimesh = _insiemi[chiave]
 	if not _materie.has("fuoco"):
-		var m := _materia("res://shader/forgia_fiamma.gdshader")
-		m.set_shader_parameter("vicino", 0.25)
-		m.set_shader_parameter("forza", 0.9)
-		_materie["fuoco"] = m
+		_materie["fuoco"] = _materia("res://shader/fx_elmo_fuoco.gdshader")
 	f.material_override = _materie["fuoco"]
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	f.visibility_range_end = VISTA
 	add_child(f)
+	_segui(f)
 	if passo >= 1:
 		var lumi: Array = []
 		for i in range(3):
@@ -362,7 +360,7 @@ func _metti(quale: int, chiave: String, pezzi: Array, in_piedi := 0.0) -> void:
 	mi.multimesh = _insiemi[chiave]
 	var km := "pezzi%d" % quale
 	if not _materie.has(km):
-		var m := _materia("res://shader/segno_elmo.gdshader")
+		var m := _materia("res://shader/fx_elmo.gdshader")
 		m.set_shader_parameter("quale", quale)
 		m.set_shader_parameter("giri", {LAME: 0.42, TESCHI: 0.24}.get(quale, 0.0))
 		_materie[km] = m

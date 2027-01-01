@@ -51,11 +51,23 @@ vec3 piove(vec2 l, float tt, float dist) {
 	return (basso * 0.16 + alto * 0.06 + vec3(0.006)) * cerchi(l, tt) * bagnato * smoothstep(34.0, 12.0, dist);
 }
 
-// quello che si specchia, rotto dalle folate: il cielo si raccoglie in fili chiari, e fra l'uno e l'altro si vede il nero dell'acqua. Sotto la pioggia niente fili: cerchi.
+// Le onde corte che una folata solleva: file di traverso al vento, e in ogni fila tratti che nascono, si gonfiano e muoiono, col dorso netto davanti e il cavo scuro dietro.
+// (Prima erano linee chiuse a maglie: una rete da pesca chiara stesa sull'acqua.) x = dorso, y = cavo.
+vec2 onde_corte(vec2 l, float tt, float fitte, float giro, float corre) {
+	vec2 v = vec2(cos(giro), sin(giro)), q = vec2(dot(l, vec2(-v.y, v.x)), dot(l, v));
+	float fila = q.y * fitte + (macchie(l * 0.10 * fitte + giro) - 0.5) * 2.2 + (macchie(vec2(q.x * 0.55, q.y * 0.5) * fitte) - 0.5) * 0.7 - tt * corre;
+	float n = floor(fila), s = fila - n;
+	float lungo = macchie(vec2(q.x * 0.62 * fitte + n * 7.3, n * 3.1 + tt * 0.11)), grossa = smoothstep(0.46, 0.80, lungo);
+	return vec2(step(s, 0.30 * grossa), step(s, 0.30 * grossa + 0.42 * smoothstep(0.34, 0.70, lungo)) * step(0.30 * grossa, s));
+}
+
+// quello che si specchia, rotto dalle folate: i dorsi raccolgono il chiaro del cielo, nei cavi si vede il nero dell'acqua. Sotto la pioggia niente onde: cerchi.
 vec3 increspa(vec3 su, vec2 l, float folata, float tt, float dist) {
-	float filo = maglie(l * 1.15 + vec2(sin(l.y * 0.7 + tt * 0.9), sin(l.x * 0.6 + tt * 1.1)) * 0.35);
-	float creste = folata * (1.0 - smoothstep(30.0, 75.0, dist)) * (1.0 - bagnato);
-	return su * (1.0 - 0.45 * creste * smoothstep(0.10, 0.34, filo)) + mix(basso, alto, 0.3) * 0.16 * creste * step(filo, 0.075);
+	float viva = folata * (1.0 - bagnato);
+	vec2 vicine = onde_corte(l, tt, 2.3, 0.59, 0.55) * viva * (1.0 - smoothstep(14.0, 34.0, dist));
+	vec2 larghe = onde_corte(l + 31.0, tt, 0.80, 0.83, 0.30) * viva * (1.0 - smoothstep(40.0, 85.0, dist));
+	vec2 o = max(vicine, larghe * 0.8);
+	return su * (1.0 - 0.62 * o.y) + mix(basso, alto, 0.3) * 0.15 * o.x;
 }
 
 vec3 torba(vec2 l) { return TORBA * (0.75 + 0.5 * macchie(l * 0.33 + 3.0)); }

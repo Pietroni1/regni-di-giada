@@ -7,6 +7,7 @@ extends RefCounted
 ## Qui stanno anche gli attrezzi che servono ad altri: `arco` (un fulmine fra due punti) e `torna` (una luce che va da chi l'ha guadagnata).
 
 const SH_ARCO := preload("res://shader/fx_arco.gdshader")
+const SH_LUME := preload("res://shader/fx_lume.gdshader")
 const TIPI := {          # [colore, chiaro]
 	"statica": [Color(0.24, 0.43, 0.66), Color(0.64, 0.75, 0.80)],
 	"marchio": [Color(0.66, 0.15, 0.25), Color(0.66, 0.46, 0.53)],
@@ -109,6 +110,31 @@ static func morto(fx: Effetti, tipo: String, piedi: Vector3, alto: float, n: int
 
 
 # ====================================================================== una luce che torna a chi gioca
+static var _carboni := {}
+static var _foglio: QuadMesh
+
+
+## Una brace: il carbone spaccato e la sua fiamma, alta `alta` metri. `corre`: vola lungo il suo +Y, la fiamma indietro. Il materiale è uno per colore.
+static func brace(col: Color, alta := 0.84, corre := false) -> MeshInstance3D:
+	if _foglio == null:
+		_foglio = QuadMesh.new()
+	var k := "%s/%.2f/%s" % [col.to_html(false), alta, corre]
+	if not _carboni.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = SH_LUME
+		m.set_shader_parameter("colore", col)
+		m.set_shader_parameter("lati", Vector2(alta * 0.55, alta))
+		m.set_shader_parameter("corre", 1.0 if corre else 0.0)
+		_carboni[k] = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = _foglio
+	mi.material_override = _carboni[k]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3.ONE * -alta * 0.6, Vector3.ONE * alta * 1.2)
+	mi.set_instance_shader_parameter(&"di_suo", randf())
+	return mi
+
+
 ## Una goccia di luce con la coda: si alza, gira al largo e si tuffa nel petto di `chi` (i lumi raccolti).
 static func torna(fx: Effetti, da: Vector3, verso: float, chi: Entita, col: Color, dura := 0.62, grossa := 0.075, arrivo := Callable()) -> void:
 	if chi == null or not is_instance_valid(chi):
@@ -139,18 +165,7 @@ class LuceTorna:
 	var _t := 0.0
 
 	func _ready() -> void:
-		var mi := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = grossa
-		s.height = grossa * 3.0
-		s.radial_segments = 14
-		s.rings = 7
-		mi.mesh = s
-		var m := Tecniche.mat(col, col.lightened(0.22), 0.8, 1.5, 1.1 / grossa)
-		m.set_shader_parameter("fase", 0.3)
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+		add_child(Scoppi.brace(col, grossa * 7.0, true))
 		Tecniche.coda_luce(self, col, col.lightened(0.35), grossa * 17.0, grossa * 2.8, grossa * 0.4)
 
 	func _process(dt: float) -> void:

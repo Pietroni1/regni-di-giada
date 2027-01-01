@@ -312,6 +312,24 @@ const PASSO_P = 1, LATO_P = (2 * META) / PASSO_P + 1;
 const altezze = new Float32Array(LATO_H * LATO_H);
 for (let j = 0; j < LATO_H; j++) for (let i = 0; i < LATO_H; i++) altezze[j * LATO_H + i] = W.heightAt(-META + i * PASSO_H, -META + j * PASSO_H);
 
+// Quanto è lontana l'acqua vera (pelo a -0,05), in metri, fino a RIVA: la sabbia sta attorno ai laghi. Una conca asciutta nel prato è prato
+// (prima bastava che il suolo fosse basso, e fuori dalla Fenice c'era una spiaggia senza mare).
+const RIVA = 14;
+const dall_acqua = new Float32Array(LATO_P * LATO_P).fill(RIVA);
+{
+  const passi = [[-1, 0, 1], [0, -1, 1], [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2]];
+  const d = dall_acqua;
+  for (let j = 0; j < LATO_P; j++) for (let i = 0; i < LATO_P; i++) if (W.heightAt(-META + i * PASSO_P, -META + j * PASSO_P) < -0.05) d[j * LATO_P + i] = 0;
+  for (const verso of [1, -1]) for (let n = 0; n < d.length; n++) {
+    const k = verso > 0 ? n : d.length - 1 - n, i = k % LATO_P, j = (k - i) / LATO_P;
+    for (const [a, b, c] of passi) {
+      const x = i + a * verso, z = j + b * verso;
+      if (x >= 0 && z >= 0 && x < LATO_P && z < LATO_P) d[k] = Math.min(d[k], d[z * LATO_P + x] + c);
+    }
+  }
+}
+const acquaVicina = (x, z) => dall_acqua[Math.round((z + META) / PASSO_P) * LATO_P + Math.round((x + META) / PASSO_P)];
+
 // Pesi dei materiali: come weights() in client/js/terrain.js.
 function pesi(x, z) {
   const h = W.heightAt(x, z);
@@ -324,7 +342,7 @@ function pesi(x, z) {
   // terre morte: terra nuda ed erba secca al posto del prato
   const morta = W.terraMorta(x, z);
   if (morta > 0) { verso('dry', morta * 0.6); verso('dirt', morta * 0.5 * W.fbm(x * 0.09, z * 0.09, 2, 5) * 1.6); }
-  if (h < 1.3) verso('sand', W.smoothstep(1.3, 0.2, h));
+  if (h < 1.3) verso('sand', W.smoothstep(1.3, 0.2, h) * W.smoothstep(RIVA, 7, acquaVicina(x, z)));
   if (h < -0.5) verso('dirt', W.smoothstep(-0.5, -3, h));
   const pend = Math.hypot(W.heightAt(x + 1, z) - W.heightAt(x - 1, z), W.heightAt(x, z + 1) - W.heightAt(x, z - 1)) / 2;
   if (pend > 0.5) verso('rock', W.smoothstep(0.5, 1.0, pend));

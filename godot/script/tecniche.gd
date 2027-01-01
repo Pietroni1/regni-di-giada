@@ -1134,150 +1134,26 @@ class Orbita:
 			position.y = _y + sin(_t * 1.7) * onda
 
 
-## L'aura accesa attorno al corpo: oggetti che girano, niente cerchi a terra. Torna null se l'id non è un'aura.
-##   Aura di Guerra   tre spade di luce puntate in giù che girano attorno alle spalle, faville
-##   Aura d'Ombra     quattro pugnali d'ombra che corrono bassi in senso contrario, fumo che striscia
-##   Aura del Drago   un draghetto di fuoco che gira attorno al corpo senza fermarsi
-##   Aura degli Astri due cerchi armillari con le schegge di stella e una coroncina sopra la testa
+## L'aura accesa attorno al corpo: cose vere che girano, niente cerchi a terra (aura_via.gd). Torna null se l'id non è un'aura.
 static func aura(id: String) -> Node3D:
-	if not Equip.AURE.has(id):
-		return null
-	var a: Dictionary = Equip.AURE[id]
-	var c1: Color = a.c1
-	var c2: Color = a.c2
-	var radice := Node3D.new()
-	var m := mat(c1, c2, 0.42, 1.3, 4.0)
-	m.set_shader_parameter("fase", 0.3)
-	match String(a.stile):
-		"corvi", "anime":
-			TecnicheMorte.aura(String(a.stile), c1, radice)
-		"guerra":
-			var o := Orbita.new()
-			o.position.y = 1.3
-			o.giri = 0.9
-			o.onda = 0.07
-			radice.add_child(o)
-			for i in range(3):
-				var ang := TAU * i / 3.0
-				var fuori := Vector3(sin(ang), 0, cos(ang))
-				var sp := spadone(m, 1, 1.2, true)
-				sp.basis = base(SU + fuori * 0.18, fuori)
-				sp.position = fuori * 0.95
-				o.add_child(sp)
-			var f := Equip.particelle(radice, 18, 0.2, 1.0, c1, c2, 0.7)
-			f.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-			f.emission_ring_axis = Vector3.UP
-			f.emission_ring_radius = 0.9
-			f.emission_ring_inner_radius = 0.7
-			f.emission_ring_height = 0.1
-			f.position.y = 0.3
-			f.direction = Vector3.UP
-			f.spread = 6.0
-			f.initial_velocity_min = 1.0
-			f.initial_velocity_max = 2.0
-			f.gravity = Vector3.ZERO
-			Equip.a_lingue(f, Vector2(0.16, 0.34), c1)
-		"ombra":
-			var o := Orbita.new()
-			o.position.y = 0.95
-			o.giri = -2.0
-			o.onda = 0.12
-			radice.add_child(o)
-			var ms := mat(c1.darkened(0.35), c1.lightened(0.3).lerp(c2, 0.3), 0.6, 1.1, 6.0)
-			ms.set_shader_parameter("fase", 0.3)
-			for i in range(4):
-				var ang := TAU * i / 4.0
-				var fuori := Vector3(sin(ang), 0, cos(ang))
-				var pu := pugnalone(ms, 2, 0.55)
-				pu.basis = base(SU.cross(fuori) + SU * 0.25, fuori)
-				pu.position = fuori * 0.85 + Vector3(0, 0.25 * (i % 2), 0)
-				o.add_child(pu)
-			var fumo := Equip.particelle(radice, 20, 0.5, 2.0, c1, Color(0.02, 0.02, 0.03), 0.5, true)
-			fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-			fumo.emission_ring_axis = Vector3.UP
-			fumo.emission_ring_radius = 0.85
-			fumo.emission_ring_inner_radius = 0.1
-			fumo.emission_ring_height = 0.1
-			fumo.position.y = 0.2
-			fumo.gravity = Vector3(0, 0.35, 0)
-			fumo.initial_velocity_max = 0.25
-			Equip.fumo_basso(fumo, 0.2)
-		"drago":
-			var d := _drago(m, 0.23, 0.42, 0.05, 5.0)
-			d.ciclo = true
-			d.raggio = 1.0
-			d.alto = 1.15
-			d.durata = 3.0
-			d.t = randf() * 3.0
-			radice.add_child(d)
-			var fi := Equip.particelle(radice, 14, 0.22, 0.8, c1, c2, 0.6)
-			fi.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-			fi.emission_ring_axis = Vector3.UP
-			fi.emission_ring_radius = 0.6
-			fi.emission_ring_inner_radius = 0.35
-			fi.emission_ring_height = 0.1
-			fi.position.y = 0.1
-			fi.direction = Vector3.UP
-			fi.spread = 10.0
-			fi.initial_velocity_min = 1.0
-			fi.initial_velocity_max = 1.8
-			fi.gravity = Vector3(0, 1.2, 0)
-			Equip.a_lingue(fi, Vector2(0.17, 0.34), c1)
-		"astri":
-			# due cerchi a quote diverse (incrociati alla stessa altezza sembravano il simbolo dell'atomo): azzurri i cerchi,
-			# d'oro le schegge di stella e la coroncina
-			var oro := mat(c2, Color(1.0, 0.97, 0.85), 0.6, 1.2, 5.0)
-			oro.set_shader_parameter("fase", 0.3)
-			var az := mat(c1, c1.lightened(0.45), 0.6, 1.2, 4.0)
-			az.set_shader_parameter("fase", 0.3)
-			for k in range(2):
-				var o := Orbita.new()
-				o.position.y = 0.72 if k == 0 else 1.72
-				o.rotation = Vector3(0.17 if k == 0 else -0.14, 0, 0.1 if k == 0 else -0.16)
-				o.giri = 0.8 if k == 0 else -0.6
-				o.onda = 0.05
-				radice.add_child(o)
-				var r := 1.08 if k == 0 else 0.76
-				vesti(Forme.anello(r, 0.013, az, o, Vector3.ZERO, Vector3.ZERO, 40), az)
-				for i in range(4 - k):
-					var ang := TAU * i / (4.0 - k) + k
-					var st := scheggia(oro, 0.32 if i % 2 == 0 else 0.2)
-					st.position = Vector3(cos(ang), 0, sin(ang)) * r
-					o.add_child(st)
-			var corona := Orbita.new()
-			corona.position.y = 2.32
-			corona.giri = 1.1
-			radice.add_child(corona)
-			vesti(Forme.anello(0.3, 0.012, oro, corona, Vector3.ZERO, Vector3.ZERO, 24), oro)
-			for i in range(5):
-				var ang := TAU * i / 5.0
-				var st := scheggia(oro, 0.16)
-				st.position = Vector3(cos(ang) * 0.3, 0.07, sin(ang) * 0.3)
-				corona.add_child(st)
-	return radice
+	return AuraVia.crea(String((Equip.AURE[id] as Dictionary).stile)) if Equip.AURE.has(id) else null
 
 
-## L'accensione di un'aura: un'onda che si allarga dal petto nei colori dell'aura e le faville; niente cerchi a terra.
-## Con `ally` (l'aura arriva da un compagno) solo un'onda piccola.
+## L'accensione di un'aura: il giro di lingue che divampa da terra lo fa AuraVia; qui il lampo nel petto e le faville (niente anelli che si allargano: erano cerchi al neon).
+## Con `ally` (l'aura arriva da un compagno) solo le faville, che salgono.
 static func aura_accendi(fx: Effetti, c: Dictionary) -> void:
 	var id := String((c.sk as Dictionary).get("id", ""))
-	var a: Dictionary = Equip.AURE.get(id, {"c1": c.colore, "c2": c.c2})
-	var c1: Color = a.c1
-	var c2: Color = a.c2
+	var c1: Color = (Equip.AURE[id] as Dictionary).c1 if Equip.AURE.has(id) else c.colore
 	var petto: Vector3 = (c.qui as Vector3) + Vector3(0, 1.2, 0)
 	if int((c.m as Dictionary).get("ally", 0)) == 1:
-		onda(fx, petto, SU, c1, c2, 0.3, 1.4, 0.4, 0.03)
-		fx.scintille(petto, c2, 8, 3.0, 0.6, 1.5, 0.12)
+		fx.scintille(petto, c1, 12, 3.4, 0.7, 2.5, 0.12)
 		return
-	onda(fx, petto, SU, c1, c2, 0.4, 3.2, 0.5, 0.04)
-	fx._dopo(0.12, onda.bind(fx, petto + Vector3(0, 0.8, 0), SU, c2, Color.WHITE, 0.3, 2.0, 0.45, 0.03))
-	fx._dopo(0.06, onda.bind(fx, petto - Vector3(0, 0.7, 0), SU, c1, c2, 0.3, 2.4, 0.45, 0.03))
-	fx.scintille(petto, c2, 26, 6.0, 0.8, 1.0, 0.15)
-	fx.bagliore(petto, c1, 3.2, 0.3)
-	var gruppo := float((c.sk as Dictionary).get("gruppo", 0.0))
-	if gruppo > 0.0:
-		# le auree che valgono per il gruppo: un'onda larga quanto il loro raggio, sottile
-		fx._dopo(0.2, onda.bind(fx, petto, SU, c1, c2, 1.0, minf(gruppo, 12.0), 0.7, 0.012))
+	var da: Entita = c.da
+	var accesa: AuraVia = da.corpo.get_node_or_null("AuraClasse") as AuraVia if da != null and is_instance_valid(da) and da.corpo != null else null
+	if accesa != null:
+		accesa.divampa()
+	fx.scintille(petto, c1, 30, 6.5, 0.8, 1.0, 0.15)
+	fx.bagliore(petto, c1, 2.4, 0.24)
 	fx.scuoti(0.25)
 
 

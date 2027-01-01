@@ -11,7 +11,7 @@ extends Node3D
 ##         [--aria=sangue|gelo|aurora…]      il cielo e l'aria di un'altra zona (Tenebra.TAVOLOZZE): «sangue» sono i tre Regni
 ##         [--antico=0|1|2]                  lo stile: 1 l'antico in cui si gioca (se non si dice niente), 0 com'era prima, 2 come nel 1997
 ## Esce una foto per vista e ora nella cartella del banco.
-## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi[:carnagione[:arma[:potenziamento]]])      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
+## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi[:carnagione[:arma[:potenziamento dell'arma[:del copricapo[:dell'armatura]]]]])      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
 ##         [--scheda=9]                      quanto ci mette la scheda a disegnare ogni vista, su tanti fotogrammi (si confrontano prima e dopo, con la stessa misura della finestra)
 ##         [--cofani=x:z:gradi]              i tre cofani di Yun, a metà settimana (coi segni di --chi)
 ##         [--cose=spada_giada:0:2:3:7]      cose cadute a terra, con la loro lanterna (oggetto:x:z[:rarità[:potenziamento]]); i nomi dei nodi (cespo_brace, vena_ferro, quarzo_fonte…) mettono quelli, `calderone_acceso` la pentola
@@ -447,5 +447,5 @@ func _personaggio(p: PackedStringArray, centro: Vector2) -> void:
 	var armi := {"lama": "spada_gru", "ombra": "pugnali_eclissi", "mietitore": "falce_eclissi", "negromante": "bastone_nubi"}
 	var classe := p[0]
 	var e := Entita.da_info({"id": 900 + get_child_count(), "k": "p", "n": "", "x": centro.x + float(p[1]), "z": centro.y + float(p[2]), "r": deg_to_rad(float(p[3]) if p.size() > 3 else 0.0),
-			"cls": classe, "sx": "f" if classe in ["ombra", "negromante"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": p[5] if p.size() > 5 else armi.get(classe, "spada_gru"), "wu": int(p[6]) if p.size() > 6 else 0, "wr": 2, "b": "armatura_nubi", "asp": {"pel": int(p[4]), "cap": "coda", "tin": 0} if p.size() > 4 else null})
+			"cls": classe, "sx": "f" if classe in ["ombra", "negromante"] else "m", "kd": "fenice", "lvl": 40, "hp": 100, "mhp": 100, "w": p[5] if p.size() > 5 else armi.get(classe, "spada_gru"), "wu": int(p[6]) if p.size() > 6 else 0, "wr": 2, "h": "elmo_60" if p.size() > 7 else "", "hu": int(p[7]) if p.size() > 7 else 0, "hr": 2, "bu": int(p[8]) if p.size() > 8 else 0, "br": 2, "b": "armatura_nubi", "asp": {"pel": int(p[4]), "cap": "coda", "tin": 0} if p.size() > 4 else null})
 	add_child(e)

@@ -2,14 +2,13 @@ class_name SegnoPassi
 extends MultiMeshInstance3D
 ## Che cosa gira attorno alle caviglie di chi porta un'armatura dal +12 in su (o Leggendaria): oggetti veri, uno per classe, al posto del vecchio cerchio disegnato per terra.
 ##   fulmine (Lama)     punte di spada spezzate, dritte con la punta in giù, che fanno la guardia
-##   ombra              gocce d'ombra che si gonfiano da terra e cadono all'insù (niente segni a terra: solo fumo e gocce, richiesta dell'autore)
+##   ombra              gocce d'inchiostro che si gonfiano da terra e cadono all'insù (niente segni a terra: solo fumo e gocce, richiesta dell'autore)
 ##   sangue (Mietitore) i teschi di chi ha già mietuto, infilati uno dopo l'altro, con la brace negli occhi
 ##   ossa (Negromante)  le mani dei sepolti, che spuntano da terra attorno a lui, si chiudono e tornano giù
 ##   fiamma             una collana di grani che ondeggia, con la brace nella scanalatura
-##   astrale            le otto lune: mentre girano crescono e calano
-## Restano un po' indietro quando si corre e si allargano quando si colpisce. Un disegno per figura: i movimenti li fa lo shader (segno_passi.gdshader).
+## Restano un po' indietro quando si corre e si allargano quando si colpisce. Un disegno per figura: i movimenti li fa lo shader (fx_passi.gdshader).
 
-const STILI := ["fulmine", "ombra", "fiamma", "astrale", "sangue", "ossa"]
+const STILI := ["fulmine", "ombra", "fiamma", "sangue", "ossa"]
 const VISTA := 48.0
 
 static var _insiemi := {}
@@ -31,7 +30,7 @@ static func crea(stile: String, c1: Color, c2: Color, passo: int) -> SegnoPassi:
 	s.multimesh = _insieme(quale, passo >= 3)
 	if not _materie.has(quale):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://shader/segno_passi.gdshader")
+		m.shader = load("res://shader/fx_passi.gdshader")
 		m.set_shader_parameter("quale", quale)
 		_materie[quale] = m
 	s.material_override = _materie[quale]
@@ -92,20 +91,12 @@ static func _insieme(quale: int, pieno: bool) -> MultiMesh:
 				var grande := i % (5 if pieno else 10) == 0
 				pezzi.append([float(i) / n, 0.0, 0.88, 0.086 if grande else 0.060, 1.0 if grande else 0.0, 0.30])
 		3:
-			mm.mesh = _palla(24, 14)
-			var misure := [0.125, 0.085, 0.100, 0.078, 0.110, 0.082, 0.095, 0.075]
-			for i in range(8):
-				pezzi.append([i / 8.0, 0.0, 0.94, float(misure[i]) * (1.12 if pieno else 1.0), rng.randf(), 0.27])
-			if pieno:                          # e un giro di lune piccole più in alto, al contrario
-				for i in range(9):
-					pezzi.append([i / 9.0, 0.34, 0.74, rng.randf_range(0.026, 0.046), rng.randf(), -0.42])
-		4:
 			mm.mesh = _senza_colori(preload("res://script/forme_armi.gd").osso_mesh("teschio_rado"))
 			var n := 11 if pieno else 8
 			for i in range(n):
 				var grande := i % (4 if pieno else 8) == 0
 				pezzi.append([float(i) / n, 0.0, 0.92, 1.25 if grande else 0.92, 1.0 if grande else 0.0, 0.26])
-		5:
+		4:
 			mm.mesh = _senza_colori(preload("res://script/forme_armi.gd").osso_mesh("mano"))
 			for i in range(13 if pieno else 9):
 				pezzi.append([rng.randf(), rng.randf_range(0.8, 1.2), rng.randf_range(0.62, 1.12), rng.randf_range(1.5, 2.1), rng.randf(), rng.randf_range(0.10, 0.17)])

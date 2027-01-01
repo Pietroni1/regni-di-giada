@@ -2,7 +2,7 @@
 # Legge gli shader senza scheda video e senza finestre (~5 s): il disegnatore finto di Godot 4.4 li analizza e scrive gli errori di scrittura. Non dice se la scheda vera li accetta né come vengono:
 # per quello c'è shader.sh (o una scena). Alla fine ne prova uno rotto apposta: se quello non dà errore, il controllo non sta funzionando.
 #   shader_veloce.sh                       quelli cambiati o nuovi rispetto all'ultimo commit
-#   shader_veloce.sh corteo segno_elmo     quelli detti (nomi dentro godot/shader)
+#   shader_veloce.sh corteo fx_elmo     quelli detti (nomi dentro godot/shader)
 source "$(dirname "$0")/comune.sh"
 elenco=()
 if [ $# -gt 0 ]; then for f in "$@"; do elenco+=("res://shader/$(basename "$f" .gdshader).gdshader"); done

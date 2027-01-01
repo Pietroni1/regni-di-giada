@@ -1,12 +1,11 @@
 class_name LumiCaduti
 extends Node3D
-## I lumi: da chi cade escono braci di vita (rosse) o di risorsa (del colore della classe). Stanno sospese dove il corpo è caduto; a chi gioca basta passarci vicino, e gli volano nel petto.
+## I lumi: da chi cade escono braci di vita (rosse) o di risorsa (del colore della classe): carboni spaccati con la loro fiamma (Scoppi.brace). Stanno sospese dove il corpo è caduto; a chi gioca
+## basta passarci vicino, e gli volano nel petto.
 ## Li decide il server (server/mano.js, `lasciaLumi`): ognuno vede e raccoglie solo le sue.
 
 var gioco
 var _qui := {}                            # id → { nodo, vita, fine }
-
-static var _mesh: SphereMesh
 
 
 func _init() -> void:
@@ -24,20 +23,7 @@ func nasce(m: Dictionary) -> void:
 	var giu := Dati.suolo(float(m.x), float(m.z))
 	n.position = giu + Vector3(0, 0.75, 0)
 	add_child(n)
-	if _mesh == null:
-		_mesh = SphereMesh.new()
-		_mesh.radius = 0.13
-		_mesh.height = 0.34
-		_mesh.radial_segments = 14
-		_mesh.rings = 7
-	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh
-	var mat := Tecniche.mat(col, col.lightened(0.45), 0.85, 1.6, 7.0)
-	mat.set_shader_parameter("fase", 0.3)
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.add_child(mi)
-	TecnicheDestriero._lume(n, 1.0, Color(col, 0.42))
+	n.add_child(Scoppi.brace(col))
 	# esce dal corpo con un salto e resta a mezz'aria, dondolando
 	n.scale = Vector3.ONE * 0.05
 	var t := n.create_tween()

@@ -797,54 +797,6 @@ class DietroLaTesta:
 		look_at(cam.global_position, Vector3.UP)
 
 
-# ====================================================================== auree
-static func aura(quale: String, c1: Color, radice: Node3D) -> void:
-	if quale == "corvi":
-		# cinque corvi che gli volano attorno, a quote diverse: il giro lo fa lo shader dello stormo
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = Corvi.forma("volo")
-		mm.instance_count = 5
-		for i in range(5):
-			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * [0.62, 0.5, 0.56, 0.46, 0.6][i]), Vector3(0, [1.0, 1.9, 1.45, 2.5, 0.7][i], 0)))
-			mm.set_instance_custom_data(i, Color(i / 5.0, [1.35, 1.6, 1.25, 1.1, 1.7][i], [1.9, -1.6, 2.2, -2.0, 1.7][i], 0.10))
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = Corvi._materiale(Corvi.PENNE, 11.0, 0.7, false)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.extra_cull_margin = 4.0
-		radice.add_child(mi)
-		var piume := Equip.particelle(radice, 8, 0.12, 2.2, Color(0.06, 0.05, 0.07), Color(0.2, 0.02, 0.03), 0.9)
-		piume.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-		piume.emission_ring_axis = Vector3.UP
-		piume.emission_ring_radius = 1.3
-		piume.emission_ring_inner_radius = 0.6
-		piume.emission_ring_height = 0.6
-		piume.position.y = 2.0
-		piume.gravity = Vector3(0, -0.7, 0)
-	else:
-		# le anime raccolte: quattro teschi di fumo che gli girano attorno e guardano dove vanno
-		for k in range(2):
-			var o := Tecniche.Orbita.new()
-			o.position.y = 1.0 if k == 0 else 1.95
-			o.giri = 1.1 if k == 0 else -0.8
-			o.onda = 0.14
-			radice.add_child(o)
-			var m := osso_vivo(c1, 3.0, 0.7)
-			for i in range(2):
-				var a := TAU * i / 2.0 + k * 0.8
-				var avanti := Vector3(cos(a), 0, -sin(a)) * (1.0 if k == 0 else -1.0)
-				var perno := Node3D.new()
-				perno.transform = Transform3D(Basis(SU.cross(avanti).normalized(), SU, avanti), Vector3(sin(a), 0, cos(a)) * (1.15 if k == 0 else 0.95))
-				o.add_child(perno)
-				pezzo(perno, "teschio_rado", m, Transform3D.IDENTITY, Vector3.ONE * 1.25).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				var coda := Node3D.new()
-				coda.rotation.x = PI * 0.5
-				perno.add_child(coda)
-				Tecniche.coda_luce(coda, c1, c1.lightened(0.4), 1.1, 0.26, 0.0, 0.55)
-
-
 # ====================================================================== Supreme
 ## La Grande Messe: oltre i nemici si alza un'altra figura uguale a chi l'ha chiamata, alta come una torre e fatta di sangue, e fa le stesse tre falciate.
 static func grande_messe(fx: Effetti, c: Dictionary) -> void:

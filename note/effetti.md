@@ -112,6 +112,15 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   si dirada negli ultimi 22 cm: `alto` è quanto il nodo delle particelle sta sopra al terreno (lo shader legge la sua posizione, `NODE_POSITION_WORLD`). Usato ai piedi dell'Ombra,
   nella sua aura e nella polvere dei cocci; da usare per ogni fumo che striscia. Su un pendio ripido il lato a monte si dirada più in alto: non si nota.
 
+- **Auree di classe** (1 gennaio, nello stile antico; **questa voce sostituisce la parte sulle auree di quella qui sotto**): `aura_via.gd` e `fx_aura.gdshader`. Cose vere che girano attorno a chi le accende, ognuna col suo fuoco dietro.
+  *Lama* tre spade di chi è caduto (una diritta, una ricurva, una spezzata) che bruciano con la punta in giù; *Ombra* cinque lame da lancio che corrono basse e un velo di fuoco nero ai piedi; *Mietitore* cinque corvi con la brace
+  sull'orlo delle penne, e le piume che perdono; *Negromante* quattro teschi che guardano dove vanno, con l'anima che resta indietro.
+  - **Una mesh sola per aura** (prima 15-30): che figura è sta nel colore del vertice, il giro lo fa lo shader (`giro`: raggio, quota, velocità, fase). Un'aura nuova è una voce in `AuraVia.FORME` e le sue figure in `figura()`.
+  - **Vive con chi la porta**: resta indietro se corre; quando combatte si allarga, gira più svelta e scotta di più (`stato`). Si accende quando il gesto arriva in fondo (`divampa`, chiamata da `Tecniche.aura_accendi`): un giro di lingue vere
+    divampa da terra, le cose escono dal petto; quando si spegne ci tornano (`spegni`). Chi entra in vista con l'aura già accesa non la vede divampare.
+  - **Insidie trovate**: un fuoco fatto con un telo solo, piegato dietro alla lama, è una bandiera: servono tante lingue piccole una sull'altra. Una lingua che esce da terra col piede largo è una tenda, col piede tondo un pallone: il piede è a
+    brandelli, e sul pendio segue il suolo (`pende`). Il fuoco nero vuole il colore solo sull'orlo e in qualche filo, e sotto una certa brace è nero davvero. Una faccia dipinta in una fiamma, da dove si gioca, è un occhio di pavone: ci va un teschio vero.
+  - **Chi gioca si guarda di spalle**: il giro pende verso chi guarda (basso di qua, alto di là) e di qua corre (`quota`, `di_corsa` in `fx_aura`): le cose stanno ai lati e sopra la testa, davanti al mantello ci passano in fretta.
 - **Auree e Risvegli nello stesso stile, drago rifatto** (seguito: «continuiamo»).
   **Auree** (`Tecniche.aura(id)`, usata da `Personaggio.metti_aura`): oggetti
   che girano attorno al corpo al posto del cerchio di rune. *Aura di Guerra* tre spade di luce puntate in giù attorno
@@ -351,7 +360,7 @@ passato sulla brace**: copre ciò che ha dietro, è scuro, il colore sta nelle s
 - **I colori dei vertici e delle particelle** arrivano come sono dipinti: negli shader `pow(COLOR.rgb, vec3(2.2))`. Un `Color` dato a un parametro d'istanza è già lineare. `INSTANCE_CUSTOM.x` è l'angolo della particella, `.y` l'età.
 - **Le tavolozze** (`PALETTE`, `PALETTE_RISVEGLIO`, `Mano.TINTE`, `Anime.TINTE`, `AliLampo.FORME`): freddi, verdi, viola e rosa stanno sotto 0,66 di chiaro. I caldi possono salire.
 - **Materie vere** al posto della luce: `osso` (segnato in **metri veri**: il gigante della Suprema, a misura di mano, era di plastica), `barca` (fasciame incatramato), `freccia` (canna affumicata, legature, ferro battuto, penne strappate: una maglia sola per
-  frecce e coltelli, `ViaArco.freccia`), `sangue` (denso, a fili, `tinta`), `luna_rossa` (mari, crateri, lingue di nebbia), `fumo` (dipinto, `tools/effetti/fumo.py`), `segno_passi`, `corteo`, `legame`.
+  frecce e coltelli, `ViaArco.freccia`), `sangue` (denso, a fili, `tinta`), `luna_rossa` (mari, crateri, lingue di nebbia), `fumo` (dipinto, `tools/effetti/fumo.py`), `fx_passi`, `corteo`, `legame`.
 - **Le copie che restano indietro** (`fx_copia`) hanno macchie grandi quanto lo schermo le vuole, a potenze di due: più fini di quattro punti diventavano retinatura bianca e azzurra.
 - **Le armi potenziate** (`arma.gdshader`): dove arde il ferro è nero, e la brace sta a chiazze. Accesa dappertutto sopra l'acciaio chiaro, un pugnale rosso era rosa.
 - **Foto**: `prova_fx --mondo=13` (o 22) mette il terreno, il cielo e la passata finale del gioco vero, `--gioca=1` la visuale di chi gioca. Gli effetti si giudicano solo lì, di giorno e di notte.

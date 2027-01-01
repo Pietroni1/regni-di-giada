@@ -17,7 +17,7 @@ void vertex() {
 }
 
 void fragment() {
-	float n = clamp(lato * 34.0, 14.0, 110.0);
+	float n = clamp(lato * 110.0, 60.0, 420.0);          // (a trentaquattro il metro le linguette erano scalini)
 	vec2 q = ((floor(UV * n) + 0.5) / n - 0.5) * 2.0;
 	float r = length(q), a = atan(q.y, q.x) / TAU + 0.5, vive = clamp(colore.a, 0.0, 1.0);
 	float lingua = pn_giro(vec2(a * 11.0, seme - TIME * 1.3), 11.0) * 0.60 + pn_giro(vec2(a * 29.0, seme + 9.0 - TIME * 2.6), 29.0) * 0.40;
