@@ -188,7 +188,7 @@ class Compagno:
 		Emblemi.disegna(self, _cls, Rect2(c - Vector2(13, 13), Vector2(26, 26)), Color(Emblemi.LUCE, k), Color(Emblemi.MEZZO, k), Color(Emblemi.BUIO, k))
 		draw_arc(c, 19.2, 0.0, TAU, 44, (Stile.ORO_CHIARO if _scelto else col.lerp(Stile.ORO_CHIARO, 0.25)) if not spento else Color(0.45, 0.48, 0.58), 1.9, true)
 		var y := 16.0 if not assente else 31.0
-		var l := Pezzi.scrivi(self, Vector2(48, y), _nome, 16, Stile.TESTO if not spento else Color(0.66, 0.68, 0.76), -1)
+		var l := Pezzi.scrivi(self, Vector2(48, y), _nome, 16, Stile.TESTO if not spento else Color(0.70, 0.66, 0.60), -1)
 		var dopo := 48.0 + l + 8.0
 		if capo:                                 # il capogruppo porta la corona
 			Pezzi.rango(self, Vector2(dopo + 6.0, y - 5.5), 7.0, 2, Stile.ORO)

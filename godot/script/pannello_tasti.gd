@@ -93,7 +93,7 @@ func _aggiorna(chiave: String) -> void:
 	var aspetta := _in_attesa == chiave
 	b.text = "Premi un tasto" if aspetta else Tasti.nome_tasto(int(Tasti.codici(id)[q]))
 	var vuoto := int(Tasti.codici(id)[q]) == KEY_NONE and not aspetta
-	var c := Stile.GIADA_CHIARA if aspetta else (Color(1.0, 0.82, 0.42) if Tasti.cambiata(id, q) else (Color(0.5, 0.54, 0.70) if vuoto else Stile.TESTO))
+	var c := Stile.GIADA_CHIARA if aspetta else (Color(1.0, 0.82, 0.42) if Tasti.cambiata(id, q) else (Stile.TESTO_3 if vuoto else Stile.TESTO))
 	b.add_theme_color_override("font_color", c)
 	b.add_theme_color_override("font_focus_color", c)
 

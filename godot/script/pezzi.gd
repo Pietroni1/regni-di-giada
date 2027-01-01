@@ -186,7 +186,7 @@ static func segno(ci: CanvasItem, cls: String, c: Vector2, r: float, acceso: boo
 		ci.draw_polyline(orlo, Color(1.0, 0.97, 0.88, 0.75), 1.0, true)
 	else:
 		Stile.d_riempi(rid, pts, Color(0.10, 0.125, 0.25, 0.85), Color(0.05, 0.06, 0.14, 0.85))
-		ci.draw_polyline(orlo, Color(0.58, 0.64, 0.85, 0.45), 1.0, true)
+		ci.draw_polyline(orlo, Color(Stile.FILO, 0.50), 1.0, true)
 
 
 ## Il segno di chi è: 1 = élite (due corna), 2 = boss (corona a tre punte col rombo).

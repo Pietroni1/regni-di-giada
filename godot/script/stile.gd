@@ -31,6 +31,7 @@ const POZZO := Color(0.026, 0.019, 0.015)            # campi e incavi
 const ORO := Color(0.80, 0.62, 0.33)                 # lo stesso di Hud.ORO
 const ORO_CHIARO := Color(0.98, 0.88, 0.66)
 const ORO_SCURO := Color(0.36, 0.25, 0.13)
+const FILO := Color(0.62, 0.50, 0.34)                # i fili di ciò che è vuoto, fermo o non scelto: sempre con poca alfa
 const GIADA := Color(0.80, 0.33, 0.13)
 const GIADA_CHIARA := Color(1.0, 0.72, 0.42)
 const GIADA_SCURA := Color(0.26, 0.085, 0.045)
@@ -884,7 +885,7 @@ class Carta:
 		var n := Targa.new(12, 8)
 		n.alto = Color(0.085, 0.108, 0.255, 0.80)
 		n.basso = Color(0.042, 0.056, 0.150, 0.86)
-		n.filo = Color(0.60, 0.68, 0.95, 0.30)
+		n.filo = Color(FILO, 0.38)
 		n.riflesso = 0.035
 		n.accento = Color(accento, 0.13)
 		if vuota:                                 # posto libero: solo il contorno a tratti
@@ -1188,10 +1189,10 @@ class Cursore:
 		var x1 := size.x - g
 		var m := (x0 + x1) * 0.5
 		var x := lerpf(x0, x1, (v + 1.0) * 0.5)
-		Stile.d_linea(ci, PackedVector2Array([Vector2(x0, yy), Vector2(x1, yy)]), Color(0.45, 0.52, 0.78, 0.38), 2.6)
+		Stile.d_linea(ci, PackedVector2Array([Vector2(x0, yy), Vector2(x1, yy)]), Color(FILO, 0.46), 2.6)
 		for k in range(5):
 			var xk := lerpf(x0, x1, k / 4.0)
-			Stile.d_linea(ci, PackedVector2Array([Vector2(xk, yy - (6 if k == 2 else 4)), Vector2(xk, yy + (6 if k == 2 else 4))]), Color(0.55, 0.62, 0.88, 0.55 if k == 2 else 0.28), 1.2)
+			Stile.d_linea(ci, PackedVector2Array([Vector2(xk, yy - (6 if k == 2 else 4)), Vector2(xk, yy + (6 if k == 2 else 4))]), Color(FILO, 0.62 if k == 2 else 0.34), 1.2)
 		if absf(v) > 0.01:
 			Stile.d_linea(ci, PackedVector2Array([Vector2(m, yy), Vector2(x, yy)]), Color(GIADA, 0.95), 3.0)
 

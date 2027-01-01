@@ -275,7 +275,7 @@ si è visto cadere che cos'è. Quello con la lanterna aspetta: è un momento, no
 Prova: `node tools/prove/bottino.mjs`. **Non usare `/rate` nelle prove**: riscrive `server/config.json`, quello vero.
 
 - Una vecchia richiesta: «quando droppano gli oggetti che si capisca cosa sono». Al posto del modellino che girava dentro una colonna di luce c'è **la cosa vera posata a terra**, ferma, girata verso chi guarda e
-  inclinata col pendio, e legata a lei con un filo **una lanterna di carta** che ne dice la rarità. La forma cambia insieme al colore, così si legge da lontano e anche da chi i colori li distingue male:
+  inclinata col pendio, e legata a lei con un filo **una lanterna di carta** (vecchia, affumicata, strappata qua e là) che ne dice la rarità. La forma cambia insieme al colore, così si legge da lontano e anche da chi i colori li distingue male:
 
   | rarità | lanterna | alta | luce vera |
   |---|---|---|---|
@@ -285,8 +285,9 @@ Prova: `node tools/prove/bottino.mjs`. **Non usare `/rate` nelle prove**: riscri
   | Epico | zucca doppia viola coi campanelli | 1,42 m | sì |
   | Leggendario | loto arancione coi nastri | 1,78 m | sì |
 
-- `OggettoTerra` (`oggetto_terra.gd`): `crea(info)`, `salta(da, fra)`, `preso(chi, padre)`, `riservato(secondi)`. Le 49 forme stanno in `modelli/bottino.glb` (`python3 tools/effetti/bottino.py`; 265 mila triangoli in
-  tutto, 2-9 mila l'una; 13 mila la filza dei tael, che a terra non cade mai e serve solo alle icone); tutti i 169 oggetti del gioco ne hanno una. **Un oggetto nuovo** è una riga in `COSE` (`id → [forma, misura, colori "rrggbb[*luce][|metallo]"]`); vesti, elmi e calzari si vestono da soli dal
+- `OggettoTerra` (`oggetto_terra.gd`): `crea(info)`, `salta(da, fra)`, `preso(chi, padre)`, `riservato(secondi)`. Le forme stanno in `modelli/bottino.glb` (`python3 tools/effetti/bottino.py`, o `--solo nome,nome --dentro` per rifarne
+  qualcuna; 285 mila triangoli in tutto, 2-9 mila l'una; 13 mila la filza dei tael, che a terra non cade mai e serve solo alle icone); tutti gli oggetti del gioco ne hanno una, anche i quattro trofei degli Esattori (mezza maschera, la tavoletta
+  col nome, l'impronta rossa, il sonaglio). **Un oggetto nuovo** è una riga in `COSE` (`id → [forma, misura, colori "rrggbb[*luce][|metallo][~trama]"]`; le trame sono in cima a `bottino.gdshader`); vesti, elmi e calzari si vestono da soli dal
   `tier` e dal numero in fondo all'id (`SERIE`). Le armi sono quelle che si hanno in mano (`Forme.*`), piantate per terra. Se una voce manca esce il sacchetto.
 - `dati/bottino.json` (lo scrive lo stesso script) dice per ogni forma quanto è alta e **a che altezza si annoda il filo**: la pelle sopra l'asse, non la cima della scatola.
 - **Come cade** (`Gioco._butta`): salta fuori dal mostro appena morto entro 3,6 m, o da chi l'ha gettato entro 1,7 m; un arco di 0,52 s, un rimbalzo col suono della sua materia, e poi la lanterna si apre. Chi arriva
@@ -298,8 +299,10 @@ Prova: `node tools/prove/bottino.mjs`. **Non usare `/rate` nelle prove**: riscri
   i loro (`LUCI`), più pieni. Petali, gusci e lame fatti di voxel escono seghettati: superfici esatte. Le gemme sono poliedri veri.
 - **Le icone della borsa sono il ritratto di queste stesse cose**: `tools/banco/scena.sh foto_icone icone` le fotografa tutte una per una su fondo trasparente (`foto_icone.gd`), `python3 tools/godot/icone_oggetti.py
   $BANCO/foto/icone.png` ne fa il foglio `texture/icone_oggetti.png` (128 punti l'una, contorno scuro e ombra) con `dati/icone_oggetti.json` (id → cella), poi `importa.sh`. **Si rifà** dopo un oggetto nuovo, una forma o
-  un'arma cambiata: chi nel foglio non c'è ha ancora la sagoma disegnata da codice. Fondo della rarità, cornice e «+N» li disegna sempre `IconeOggetti`. Nel ritratto archi, spade e bastoni sono un
+  un'arma cambiata: chi nel foglio non c'è ha ancora la sagoma disegnata da codice. In coda allo stesso foglio ci sono le caselle, una per rarità (`tools/antico/caselle.py`, le mette `icone_oggetti.py`); «+N» lo scrive `IconeOggetti`. Falci e bastoni
+  escono dalla cella: il manico si perde nel buio, sennò nella cornice sembrava mozzato. Nel ritratto archi, spade e bastoni sono un
   poco più grossi del vero (`_ingrossa`): a cinquanta punti un arco vero è un filo.
+- Nel mondo vero, di giorno e di notte: `prova_mappa --mappa=regni --villaggi=fenice "--cose=spada_giada:0:-137:3:7,cespo_brace:2:-137,…"` (oggetti con la loro lanterna, nodi dei mestieri, `calderone_acceso`).
 - Banco: `prova_fx --lista=bottino@id.rarità.potenziamento+id… [--colonne=8 --passo=0.8 --file=1.5] [--salta=1] [--presi=2.5] --mostro=lupo_alfa`; le foto prendono il nome dal primo oggetto. Nel gioco vero: `butta id…`,
   `raccogli`, `finche_oggetti N raggio`.
 

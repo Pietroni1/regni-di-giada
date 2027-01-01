@@ -14,6 +14,7 @@ extends Node3D
 ## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi)      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
 ##         [--scheda=9]                      quanto ci mette la scheda a disegnare ogni vista, su tanti fotogrammi (si confrontano prima e dopo, con la stessa misura della finestra)
 ##         [--cofani=x:z:gradi]              i tre cofani di Yun, a metà settimana (coi segni di --chi)
+##         [--cose=spada_giada:0:2:3:7]      cose cadute a terra, con la loro lanterna (oggetto:x:z[:rarità[:potenziamento]]); i nomi dei nodi (cespo_brace, vena_ferro, quarzo_fonte…) mettono quelli, `calderone_acceso` la pentola
 ##         [--gente=tigre[:kin+vedova+bottone]]  la gente di quel villaggio dove la mette il server, e il mercato aperto coi forestieri che si dicono (con `villaggio.sh`: GENTE=1); `luoghi`: chi sta nei luoghi del mondo
 ##         [--bestie=madre_canne:0:30:180]   mostri e boss fermi (specie:x:z:gradi)      [--desta=0…1]     solo la Selva: quanto è vicina a destarsi la Madre (radura_canne.gd)
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
@@ -139,6 +140,8 @@ func _giro() -> void:
 		c.rotation.y = deg_to_rad(float(q[2]) if q.size() > 2 else 0.0)
 		c.scale = Vector3.ONE * Cofani.GRANDI
 		c.stato({"k": [15, 8, 4, 2, 0]})
+	for v in String(_arg.get("cose", "")).split(",", false):
+		_cosa(v.split(":"), centro)
 	if _arg.has("onda"):
 		ArenaLoto.colpo(float(_arg.onda))
 	var tempo := String(_arg.get("tempo", "sereno"))
@@ -267,6 +270,26 @@ func _gente(kid: String, foresti: PackedStringArray) -> void:
 		var e := Entita.da_info(info)
 		add_child(e)
 		_finto.ents[info.id] = e
+
+
+## Una cosa a terra: bottino con la lanterna, un nodo da raccogliere (nella misura del gioco) o il calderone.
+func _cosa(p: PackedStringArray, centro: Vector2) -> void:
+	var x := centro.x + float(p[1])
+	var z := centro.y + float(p[2])
+	var n: Node3D
+	if p[0] == "calderone_acceso":
+		n = Raccolta.pentola()
+	elif Raccolta.FORME.any(func(f: Array) -> bool: return p[0] in f):
+		var mi := MeshInstance3D.new()
+		mi.mesh = OggettoTerra.forma(p[0])
+		mi.material_override = OggettoTerra._materia(p[0], p[0], [])
+		mi.scale = Vector3.ONE * Raccolta.MISURA
+		n = mi
+	else:
+		add_child(Entita.da_info({"id": 900 + get_child_count(), "k": "d", "it": p[0], "x": x, "z": z, "r": int(p[3]) if p.size() > 3 else 0, "up": int(p[4]) if p.size() > 4 else 0, "n": 1}))
+		return
+	add_child(n)
+	n.global_position = Vector3(x, Dati.altezza(x, z), z)
 
 
 func _personaggio(p: PackedStringArray, centro: Vector2) -> void:

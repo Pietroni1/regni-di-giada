@@ -4,8 +4,9 @@
     python3 tools/godot/icone_oggetti.py $BANCO/foto/icone.png                  # scrive godot/texture/icone_oggetti.png e godot/dati/icone_oggetti.json
     tools/banco/importa.sh
 
-Ogni cella si rimpicciolisce a 128 punti e prende un contorno scuro e un'ombra sotto: a 40 punti, sul fondo del colore della rarità, è quello che la stacca. Si rifà
-quando cambia una forma di `bottino.glb`, un'arma o la tabella di `oggetto_terra.gd`, e quando nasce un oggetto nuovo (senza, l'icona resta quella disegnata da codice).
+Ogni cella si rimpicciolisce a 128 punti e prende un contorno scuro e un'ombra sotto: a 40 punti, nella sua casella, è quello che la stacca. Le armi lunghe escono dalla cella (di falci
+e bastoni si vede la cima): lì il manico si perde nel buio, sennò dentro la cornice sembrerebbe mozzato. In coda al foglio ci sono le caselle
+(`tools/antico/caselle.py`): ferro e smalto, una per rarità, più quella vuota. Si rifà quando cambia una forma di `bottino.glb`, un'arma o la tabella di `oggetto_terra.gd`, e quando nasce un oggetto nuovo (senza, l'icona resta quella disegnata da codice).
 """
 import json
 import sys
@@ -15,6 +16,9 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 RADICE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RADICE / 'tools/antico'))
+from caselle import casella  # noqa: E402
+
 LATO = 128
 BORDO = (20, 14, 24)
 
@@ -60,6 +64,9 @@ def cella(im):
     tot = alfa + sotto * (1 - alfa)
     fuori = (col * alfa[..., None] + np.array(BORDO) / 255.0 * (sotto * (1 - alfa))[..., None]) / np.maximum(tot, 1e-3)[..., None]
     fuori[tot < 0.004] = np.array(BORDO) / 255.0
+    for lato in range(4):                    # chi esce da questo lato ci si perde dentro in un quinto di cella
+        if (np.rot90(alfa, lato)[-1] > 0.35).sum() > 3:
+            tot = tot * np.rot90(np.clip((n - 1 - np.arange(n)) / 26.0, 0, 1)[:, None] ** 1.2 * np.ones((1, n)), -lato)
     return Image.fromarray((np.dstack([fuori, tot]) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
@@ -69,15 +76,20 @@ def main():
     im = Image.open(foto).convert('RGBA')
     la, co = int(dati['lato']), int(dati['colonne'])
     quante = max(int(v) for v in dati['celle'].values()) + 1
-    righe = -(-quante // co)
+    righe = -(-(quante + 6) // co)
     out = Image.new('RGBA', (co * LATO, righe * LATO), BORDO + (0,))
     for q in range(quante):
         x, y = q % co, q // co
         out.paste(cella(im.crop((x * la, y * la, (x + 1) * la, (y + 1) * la))), (x * LATO, y * LATO))
+    celle = {k: int(v) for k, v in dati['celle'].items()}
+    for g in range(6):                       # le caselle, in coda: una per rarità e quella vuota
+        q = quante + g
+        out.paste(casella(g), (q % co * LATO, q // co * LATO))
+        celle[f'casella_{g}'] = q
     dove = Path(sys.argv[2]) if len(sys.argv) > 2 else RADICE / 'godot/texture/icone_oggetti.png'
     out.save(dove, optimize=True)
     js = Path(sys.argv[3]) if len(sys.argv) > 3 else RADICE / 'godot/dati/icone_oggetti.json'
-    js.write_text(json.dumps({'lato': LATO, 'colonne': co, 'celle': {k: int(v) for k, v in dati['celle'].items()}}, separators=(',', ':')) + '\n')
+    js.write_text(json.dumps({'lato': LATO, 'colonne': co, 'celle': celle}, separators=(',', ':')) + '\n')
     print(f'{quante} icone, {out.size[0]}×{out.size[1]}, {dove.stat().st_size / 1e6:.2f} MB')
 
 

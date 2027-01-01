@@ -246,7 +246,7 @@ class Linguetta:
 				Stile.d_riempi(ci, s, Color(0.150, 0.185, 0.400, 0.97), Color(0.070, 0.090, 0.225, 0.98))
 			else:
 				Stile.d_riempi(ci, s, Color(0.075, 0.095, 0.225, 0.80 if sopra else 0.66), Color(0.035, 0.046, 0.125, 0.84))
-			Stile.d_linea(ci, s, Stile.ORO_CHIARO.lerp(Stile.ORO, 0.4) if acceso else (Color(Stile.ORO, 0.75) if sopra else Color(0.60, 0.68, 0.95, 0.28)), 1.8 if acceso else 1.2, true)
+			Stile.d_linea(ci, s, Stile.ORO_CHIARO.lerp(Stile.ORO, 0.4) if acceso else (Color(Stile.ORO, 0.75) if sopra else Color(Stile.FILO, 0.36)), 1.8 if acceso else 1.2, true)
 			if acceso:                                       # la punta verso il pannello
 				var m := Vector2(size.x + 1.0, size.y * 0.5)
 				Stile.d_riempi(ci, Stile.d_rombo(m, 5.0, 5.0), Stile.ORO_CHIARO, Stile.ORO)
@@ -297,7 +297,7 @@ class Quadro:
 			var pezzi := nome.split(" ")
 			for i in range(pezzi.size()):
 				draw_string(f, Vector2(3, size.y * 0.5 + 6 + (i - (pezzi.size() - 1) * 0.5) * 17), pezzi[i], HORIZONTAL_ALIGNMENT_CENTER, size.x - 6, 15, Stile.TESTO_2)
-		var filo := Color(0.60, 0.68, 0.95, 0.34)
+		var filo := Color(Stile.FILO, 0.42)
 		if button_pressed:
 			filo = Stile.ORO_CHIARO.lerp(Stile.ORO, 0.35)
 		elif is_hovered():
@@ -352,7 +352,7 @@ class Grado:
 			IconeOggetti.disegna(self, pezzo, q)
 		else:
 			Emblemi.disegna(self, "donna" if donna else "uomo", q.grow(-3))
-		Stile.d_linea(ci, s, Stile.ORO_CHIARO.lerp(Stile.ORO, 0.35) if button_pressed else (Color(Stile.ORO, 0.85) if is_hovered() else Color(0.60, 0.68, 0.95, 0.34)), 2.0 if button_pressed else 1.3, true)
+		Stile.d_linea(ci, s, Stile.ORO_CHIARO.lerp(Stile.ORO, 0.35) if button_pressed else (Color(Stile.ORO, 0.85) if is_hovered() else Color(Stile.FILO, 0.42)), 2.0 if button_pressed else 1.3, true)
 		if button_pressed:
 			Stile.d_riempi(ci, Stile.d_rombo(Vector2(size.x * 0.5, r.end.y), 4.6, 4.6), Stile.ORO_CHIARO, Stile.ORO)
 		if Stile.a_fuoco(self):

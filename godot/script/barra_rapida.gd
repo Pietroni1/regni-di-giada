@@ -358,7 +358,7 @@ class Tasto:
 			Pezzi.scrivi(_disegno, Vector2(size.x * 0.5, size.y * 0.5 + 11.0), glifo, 30, colore if not spento else colore.darkened(0.6), 0)
 		else:                                  # libero: un rombo appena accennato
 			var rid := _disegno.get_canvas_item()
-			Stile.d_linea(rid, Stile.d_rombo(size * 0.5, 9.0, 9.0), Color(0.50, 0.58, 0.85, 0.20), 1.2, true)
+			Stile.d_linea(rid, Stile.d_rombo(size * 0.5, 9.0, 9.0), Color(Stile.FILO, 0.24), 1.2, true)
 
 	func _disegna_sopra() -> void:
 		var ci := _sopra
@@ -380,7 +380,7 @@ class Tasto:
 		if _colpo > 0.0:
 			ci.draw_rect(Rect2(3, 3, size.x - 6, size.y - 6), Color(1.0, 0.95, 0.75, 0.22 * _colpo))
 		var sopra := get_global_rect().has_point(get_global_mouse_position()) and is_visible_in_tree()
-		var orlo := Color(Stile.ORO, 0.62) if voce != null else Color(0.52, 0.60, 0.85, 0.30)
+		var orlo := Color(Stile.ORO, 0.62) if voce != null else Color(Stile.FILO, 0.36)
 		if sopra:
 			orlo = Stile.ORO_CHIARO
 		if base and risvegliato:

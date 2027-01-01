@@ -1,5 +1,5 @@
 // Prova del bottino che vola da sé a chi l'ha guadagnato (World.onPickup con `daSe`; dal lato di chi gioca gioco.gd, _segue_bottino): arriva da più lontano, ma solo il proprio o del gruppo; mai
-// quello che uno posa apposta; con la borsa piena non si ripete a ogni oggetto. A mano resta tutto come prima. Il mondo gira nello stesso processo: nessuna porta, un istante.
+// quello che uno posa apposta; con la borsa piena non si ripete a ogni oggetto. A mano resta tutto come prima. In fondo: nessun oggetto senza icona né forma. Il mondo gira nello stesso processo: nessuna porta, un istante.
 // Uso: node tools/prove/bottino.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -58,6 +58,21 @@ mondo.onPickup(p, tanti[0].id);
 verifica('a mano lo si dice sempre', posta.filter((m) => m.t === 'err').length === 3);
 p.dead = true; p.ch.inv[0] = null; mondo.onPickup(p, tanti[1].id, true);
 verifica('a terra non si raccoglie niente', resta(tanti[1]));
+
+// --- ogni oggetto ha la sua icona e la sua forma (un oggetto nuovo senza, in borsa è un disegno di ripiego e a terra un sacchetto qualunque)
+{
+  const { ITEMS } = await prendi('shared/data.js');
+  const leggi = (f) => fs.readFileSync(path.join(RADICE, f), 'utf8');
+  const foglio = JSON.parse(leggi('godot/dati/icone_oggetti.json')), senza = Object.keys(ITEMS).filter((id) => !(id in foglio.celle));
+  verifica('ogni oggetto ha il suo ritratto nel foglio delle icone (note/effetti.md, «Le icone della borsa»)', !senza.length, senza.join(' '));
+  verifica('e il foglio ha le sei caselle', [0, 1, 2, 3, 4, 5].every((k) => `casella_${k}` in foglio.celle));
+  const gd = leggi('godot/script/oggetto_terra.gd'), cose = new Map([...gd.slice(gd.indexOf('const COSE := {')).split('\n}\n')[0].matchAll(/"([a-z_0-9]+)": \["([a-z_0-9]+)"/g)].map((m) => [m[1], m[2]]));
+  const daSe = new Set(['weapon', 'gem', 'body', 'head', 'feet']), nude = Object.entries(ITEMS).filter(([id, it]) => !cose.has(id) && !it.tinta && !it.gualdrappa && !daSe.has(it.type)).map(([id]) => id);
+  verifica('e a terra una forma sua (`COSE` in oggetto_terra.gd)', cose.size > 40 && !nude.length, nude.join(' '));
+  const nodi = (f) => { const b = fs.readFileSync(path.join(RADICE, f)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).nodes.map((n) => n.name); };
+  const forme = new Set([...nodi('godot/modelli/bottino.glb'), ...nodi('godot/modelli/mestieri.glb')]), mancano = [...new Set(cose.values())].filter((f) => !forme.has(f));
+  verifica('che nei modelli c\'è davvero (bottino.glb, mestieri.glb)', forme.size > 40 && !mancano.length, mancano.join(' '));
+}
 
 console.log(`\n${fatte - fallite}/${fatte} verifiche riuscite`);
 process.exit(fallite ? 1 : 0);

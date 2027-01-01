@@ -83,21 +83,20 @@ func _gui_input(ev: InputEvent) -> void:
 func _draw() -> void:
 	var rid := get_canvas_item()
 	var r := Rect2(Vector2.ZERO, size)
-	var p := Stile.d_smussi(r, 6.0)
-	Stile.d_riempi(rid, p, Color(0.012, 0.018, 0.055, 0.94), Color(0.058, 0.074, 0.165, 0.94))
 	if not piena():
+		IconeOggetti.vuota(self, r)
 		if spazio != "":
 			_sagoma(r.get_center(), size.x * 0.30)
-		Stile.d_linea(rid, Stile.d_smussi(r.grow(-0.5), 6.0), Stile.ORO_CHIARO if _sopra and spazio != "" else Color(0.50, 0.58, 0.85, 0.50 if _sopra else 0.26), 1.2, true)
+		if _sopra:
+			Stile.d_linea(rid, Stile.d_smussi(r.grow(-1.0), 5.0), Stile.ORO_CHIARO if spazio != "" else Color(Stile.FILO, 0.55), 1.2, true)
 		return
 	var rar := Oggetti.rarita(voce)
-	var col := IconeOggetti.colore_rarita(rar)
 	if scelta:
 		Stile.d_ombra(rid, r.grow(-2.0), 10.0, Color(1.0, 0.84, 0.42, 0.60))
-	IconeOggetti.disegna(self, String(voce.id), r.grow(-2.5), false, rar, 0)
+	IconeOggetti.disegna(self, String(voce.id), r, false, rar, 0)
 	if Oggetti.da_indossare(voce) and spazio == "" and not ferma:
 		if Oggetti.impedimento(voce) != "":           # non lo si può indossare: velo rosso
-			draw_rect(r.grow(-3.0), Color(0.42, 0.02, 0.05, 0.46))
+			draw_rect(r.grow(-5.0), Color(0.36, 0.01, 0.02, 0.50))
 		elif Oggetti.confronto(voce) > 0:             # meglio di quello che si indossa: una freccia verde
 			var c := Vector2(size.x - 9.5, 10.5)
 			var f := PackedVector2Array([c + Vector2(0, -6), c + Vector2(5.5, 1), c + Vector2(2, 1), c + Vector2(2, 6), c + Vector2(-2, 6), c + Vector2(-2, 1), c + Vector2(-5.5, 1)])
@@ -105,7 +104,8 @@ func _draw() -> void:
 			g.append(f[0])
 			draw_polyline(g, Color(0.0, 0.05, 0.02, 0.95), 3.0, true)
 			Stile.d_riempi(rid, f, Color(0.72, 1.0, 0.70), Color(0.22, 0.78, 0.36))
-	Pezzi.cornice_icona(self, r, Stile.ORO_CHIARO if scelta or _sopra else Color(col, 0.42 + 0.14 * rar), 6.0, 2.4 if scelta else (1.4 if rar == 0 else 1.8))
+	if scelta or _sopra:
+		Stile.d_linea(rid, Stile.d_smussi(r.grow(-1.0), 5.0), Stile.ORO_CHIARO, 2.6 if scelta else 1.7, true)
 	if int(voce.get("up", 0)) > 0:
 		var u := int(voce.up)
 		Pezzi.scrivi(self, Vector2(5, 17), "+%d" % u, 15, Color(1.0, 0.90, 0.52) if u < 9 else (Color(1.0, 0.70, 0.38) if u < 15 else Color(1.0, 0.52, 0.42)), -1)
@@ -115,7 +115,7 @@ func _draw() -> void:
 
 ## Lo spazio vuoto dell'equipaggiamento: la sagoma di quello che ci va.
 func _sagoma(c: Vector2, m: float) -> void:
-	var col := Color(0.55, 0.62, 0.88, 0.30)
+	var col := Color(Stile.FILO, 0.34)
 	var linee: Array = {
 		"weapon": [[-0.75, 0.85, 0.72, -0.82], [-0.72, 0.30, -0.22, 0.80]],
 		"head": [[-0.85, 0.45, -0.80, -0.10, -0.45, -0.62, 0.0, -0.80, 0.45, -0.62, 0.80, -0.10, 0.85, 0.45, 0.35, 0.45, 0.28, 0.10, -0.28, 0.10, -0.35, 0.45, -0.85, 0.45]],

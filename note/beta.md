@@ -36,7 +36,6 @@ Quello che, lasciato com'è, rovina una serata di prova.
 ## Si vede, ma non ferma
 - **Scolpire**: quattro obelischi sono ancora sbozzati (abisso, cenere, ninfee, miraggio);
   la Madre delle Canne ha il vuoto dentro troppo chiaro (`note/mostri.md`); Lian e il Guardiano delle Porte non sono cominciati.
-- **Rimasto nello stile di prima**: le forme di pozioni, gemme e materiali (`note/stile-antico.md`, «Resta da fare»).
 - **«Lambda capture … was freed»** nel registro del client dopo un teletrasporto (quello della creazione è chiuso): un richiamo che parte quando il suo nodo non c'è più. Non è un errore di script e non fa danni visibili, ma sporca i registri che gli amici manderanno.
 - **Versioni leggere delle figure lontane.**
 - **Prima del 30 quasi tutte le missioni sono «uccidine dodici»**: gli undici incontri (`note/incontri.md`) stanno dal 31 in su. Se a chi prova piacciono, qualcuno anche lì (tre idee in fondo a quella nota).
@@ -58,6 +57,7 @@ Quello che, lasciato com'è, rovina una serata di prova.
 6. Su una scheda lenta: Impostazioni, qualità bassa; e F8 non serve toccarlo.
 
 ## Chiuso
+- 31 dicembre: pozioni, gemme, materiali, lanterne del bottino e caselle della borsa nello stile antico (erano lisci e lucidi, con cornici fluorescenti); i quattro trofei dei raid degli Esattori hanno una forma loro, prima erano sacchetti (`note/stile-antico.md`, `note/effetti.md`).
 - 31 dicembre: nella Selva le chiome dei bambù coprivano la lotta: la visuale ci sta dentro, e di quattro lupi attorno se ne vedeva uno. Adesso le foglie si aprono sopra chi combatte e sopra il nemico scelto (`note/mondo.md`, «Le chiome da vicino»). E la Selva, il punto più caro del gioco, ha un quarto dei triangoli (`note/leggerezza.md`).
 - 31 dicembre: la Madre delle Canne ha un posto suo, la Radura delle Canne Cantanti (`note/mondo.md`): prima nasceva fra i bambù e non la si vedeva intera. Le canne attorno cantano, e più forte nei cinque minuti prima che arrivi: **la voce non l'ha ancora ascoltata nessuno**.
 - 31 dicembre: il velo quadrato che di giorno stava attorno a ogni avviso dei boss, e il rettangolo dietro ogni fiamma (`note/effetti.md`, «I bordi dritti»).

@@ -317,7 +317,7 @@ func _disegna_targa() -> void:
 		Pezzi.targa_tasto(_targa, Vector2(r.position.x + 5, 3), _avverti, 15, true)
 	else:
 		Stile.d_riempi(rid, s, Color(0.08, 0.10, 0.20, 0.9), Color(0.04, 0.05, 0.11, 0.9))
-		Stile.d_linea(rid, s, Color(0.5, 0.58, 0.8, 0.5), 1.1, true)
+		Stile.d_linea(rid, s, Color(Stile.FILO, 0.6), 1.1, true)
 	Pezzi.scrivi(_targa, Vector2(r.end.x - 11.0, 18.0), testo, 16, Color.WHITE if _pronta else Stile.TESTO_3, 1)
 
 

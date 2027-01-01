@@ -43,10 +43,15 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
   si accende appena il sotto del cappello. Le emissioni stanno basse, 0,15-0,40: più su la passata finale le fa bianche. Il banco delle mappe prima nascondeva tutto il gruppo, e il giro del mondo non li aveva visti.
 
 - **La gente e il mercato** (31 dicembre): dieci vestiti da mestiere (`tools/blender/gente.py`, `note/corpi-armature.md`, «La gente del villaggio») e i carretti rifatti a mattoni (`banco_mercato.gd`,
-  `note/mercato.md`). Con loro: gli oggetti in mostra e a terra perdono il lucido (`RITOCCHI["bottino"]`), i tronchi sono scuri e screpolati (`corteccia`), gli stendardi sono dipinti a quadretti e sporchi di
+  `note/mercato.md`). Con loro: i tronchi sono scuri e screpolati (`corteccia`), gli stendardi sono dipinti a quadretti e sporchi di
   fumo (`vessillo.gdshader`), le due carnagioni più scure non diventano più una sagoma nera (`PELLI` in `shared/aspetto.js`).
 - **Dalla visuale del gioco** (3,6 m d'altezza, 6,7 m dietro) una lanterna appesa davanti a un banco, o un telo con l'orlo a due metri, coprono la testa di chi vende: le lanterne stanno **fuori dai pali, su un
   braccio**, e l'orlo sta sopra i due metri e mezzo (le figure sono alte 2,2 m). Le foto ad altezza d'occhi non lo dicono: in `villaggio.sh` si aggiunge sempre una vista da lì (`g1,0.2,18.2,3.4,-8.6,15.6,1.5`).
+- **Le cose della borsa e a terra** (31 dicembre): pozioni di lacca venuta via, sacchetti di tela sporca, bronzo col verderame, carta ingiallita, gemme scure a facce, un sigillo col teschio cornuto. Lo stile sta scritto
+  in `bottino.gdshader` e in `lanterna_bottino.gdshader`, non nel traduttore (`FUORI`): così è lo stesso nel mondo, nelle finestre e nei ritratti della borsa, che il traduttore non lo caricano. Dieci **trame** (tela, pietra, legno e
+  cuoio, gemma, madreperla, pelo, lacca, carta, resina; sopra 0,3 di metallo è metallo), quadretti di un centimetro, e i colori delle ricette li porta alle terre la funzione `terra`: si possono scrivere accesi. Le
+  lanterne del bottino erano palloncini pastello: adesso carta affumicata e strappata, con lo stesso colore di rarità.
+- **Le caselle** (`tools/antico/caselle.py`): ferro e smalto consumato al posto di fondo, vetro e cornice fluorescente disegnati da codice (`note/interfaccia.md`). I fili azzurri di ciò che è vuoto o non scelto sono bronzo (`Stile.FILO`).
 
 ## Insidie
 - Uno shader tradotto va **tenuto in memoria** (`_tenuti`): lasciato andare, il gioco lo ricarica dal disco col codice vecchio.
@@ -55,7 +60,6 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
 - Le foto senza scheda video non danno la nebbia volumetrica né i tempi.
 
 ## Resta da fare
-Pozioni, gemme e materiali hanno le forme di prima (i colori no: vedi «La gente e il mercato»).
 Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`note/soglia.md` e `note/interfaccia.md`). I villaggi si rifanno a mattoni, uno per volta (`note/mondo.md`, «I villaggi a mattoni»).
 
 ## Armi, armature e classi (26 dicembre)

@@ -15,25 +15,25 @@ const SH_LANTERNA := preload("res://shader/lanterna_bottino.gdshader")
 const SH_LUCCICHIO := preload("res://shader/luccichio.gdshader")
 
 ## Per rarità: altezza della lanterna da terra (m), quanto è grande, luce vera (energia, raggio). I colori sono più pieni di quelli dei nomi: accesi, quelli diventavano tutti bianchi.
-const LANTERNE := [[0.0, 0.0, 0.0, 0.0], [0.86, 1.0, 0.0, 0.0], [1.12, 1.0, 0.55, 3.0], [1.42, 1.0, 0.85, 3.6], [1.78, 1.25, 1.3, 4.6]]
+const LANTERNE := [[0.0, 0.0, 0.0, 0.0], [0.86, 1.0, 0.0, 0.0], [1.12, 1.0, 0.55, 3.0], [1.42, 1.0, 1.3, 4.0], [1.78, 1.25, 2.6, 5.5]]
 const LUCI := ["d8cdb8", "2fbf4a", "2f7dff", "a040ff", "ff8412"]
 const VOLO := 0.52                       # secondi da chi è caduto a terra
 const APRE := 0.55                       # e per aprire la lanterna
 
 ## Le materie di ogni forma: [colore, metallo, ruvido, luce propria, trama] per la prima, la seconda, la terza (che cosa sono lo dice bottino.py; le trame sono in bottino.gdshader).
 const RICETTE := {
-	"zucca": [["c8742e", 0.0, 0.24, 0.0, 0], ["e0b050", 0.0, 0.7, 0.0, 1], ["6a4426", 0.0, 0.85, 0.0, 3]],
-	"rotolo": [["e8d6a8", 0.0, 0.85, 0.0, 0], ["b8322a", 0.0, 0.55, 0.0, 1], ["6a4426", 0.0, 0.6, 0.0, 3]],
-	"tomo": [["2a6a4a", 0.0, 0.7, 0.0, 1], ["eadfc2", 0.0, 0.9, 0.0, 0], ["d8b04a", 0.0, 0.6, 0.0, 0]],
+	"zucca": [["c8742e", 0.0, 0.24, 0.0, 7], ["e0b050", 0.0, 0.7, 0.0, 1], ["6a4426", 0.0, 0.85, 0.0, 3]],
+	"rotolo": [["e8d6a8", 0.0, 0.85, 0.0, 8], ["b8322a", 0.0, 0.55, 0.0, 1], ["6a4426", 0.0, 0.6, 0.0, 3]],
+	"tomo": [["2a6a4a", 0.0, 0.7, 0.0, 1], ["eadfc2", 0.0, 0.9, 0.0, 8], ["d8b04a", 0.6, 0.6, 0.0, 0]],
 	"sigillo": [["c9a648", 0.7, 0.36, 0.0, 2], ["b8281e", 0.0, 0.5, 0.0, 0], ["b8281e", 0.0, 0.5, 0.0, 0]],
-	"chiave": [["d8a640", 0.8, 0.32, 0.0, 0], ["d8302a", 0.0, 0.1, 1.0, 4], ["eadfc2", 0.0, 0.9, 0.0, 0]],
+	"chiave": [["d8a640", 0.8, 0.32, 0.0, 0], ["d8302a", 0.0, 0.1, 0.35, 4], ["eadfc2", 0.0, 0.9, 0.0, 8]],
 	"cote": [["6f8a98", 0.0, 0.42, 0.0, 2], ["a8d8ee", 0.0, 0.04, 0.10, 0], ["6a4426", 0.0, 0.7, 0.0, 3]],
 	"scalpello": [["b4c0ca", 0.8, 0.28, 0.0, 0], ["d8b04a", 0.8, 0.35, 0.0, 0], ["7a4c28", 0.0, 0.6, 0.0, 3]],
 	"gemma_rubino": [["e0202e", 0.0, 0.08, 0.10, 4], ["e0202e", 0.0, 0.08, 0.10, 4], ["e0202e", 0.0, 0.08, 0.10, 4]],
 	"gemma_zaffiro": [["2458ee", 0.0, 0.08, 0.10, 4], ["2458ee", 0.0, 0.08, 0.10, 4], ["2458ee", 0.0, 0.08, 0.10, 4]],
 	"gemma_giada": [["34b482", 0.0, 0.22, 0.10, 5], ["c0282c", 0.0, 0.7, 0.0, 1], ["c0282c", 0.0, 0.7, 0.0, 1]],
-	"gemma_ambra": [["ee9a1c", 0.0, 0.10, 0.34, 0], ["3a1a06", 0.0, 0.3, 0.0, 0], ["ee9a1c", 0.0, 0.10, 0.34, 0]],
-	"gemma_onice": [["1d1d2a", 0.0, 0.07, 0.0, 0], ["dfe5f0", 0.9, 0.22, 0.05, 0], ["1d1d2a", 0.0, 0.07, 0.0, 0]],
+	"gemma_ambra": [["ee9a1c", 0.0, 0.10, 0.10, 9], ["3a1a06", 0.0, 0.3, 0.0, 0], ["ee9a1c", 0.0, 0.10, 0.10, 9]],
+	"gemma_onice": [["3a3a48", 0.0, 0.07, 0.0, 4], ["dfe5f0", 0.9, 0.22, 0.0, 0], ["3a3a48", 0.0, 0.07, 0.0, 4]],
 	"gemma_perla": [["f6f0f4", 0.0, 0.14, 0.16, 5], ["ead9e6", 0.0, 0.2, 0.04, 5], ["8f7868", 0.0, 0.75, 0.0, 3]],
 	"gemma_grezza": [["e0202e", 0.0, 0.1, 0.08, 4], ["e0202e", 0.0, 0.1, 0.08, 4], ["6a6460", 0.0, 0.85, 0.0, 2]],
 	"castone": [["e8b848", 0.85, 0.28, 0.0, 0], ["e8b848", 0.85, 0.28, 0.0, 0], ["e8b848", 0.85, 0.28, 0.0, 0]],
@@ -42,17 +42,17 @@ const RICETTE := {
 	"benda": [["cdbf9f", 0.0, 0.95, 0.0, 1], ["7c2020", 0.0, 0.85, 0.0, 1], ["cdbf9f", 0.0, 0.95, 0.0, 1]],
 	"coccio": [["b06a42", 0.0, 0.85, 0.0, 2], ["d89a72", 0.0, 0.95, 0.0, 2], ["b06a42", 0.0, 0.85, 0.0, 2]],
 	"scheggia": [["b8cce0", 0.85, 0.20, 0.0, 0], ["7ad0ff", 0.0, 0.3, 1.0, 0], ["5a4a3c", 0.0, 0.95, 0.0, 2]],
-	"fungo": [["d8584a", 0.0, 0.35, 0.10, 0], ["f0e4cc", 0.0, 0.8, 0.0, 3], ["ffe9a0", 0.0, 0.5, 0.9, 0]],
+	"fungo": [["8e3426", 0.0, 0.35, 0.0, 0], ["d8c8a4", 0.0, 0.8, 0.0, 3], ["ffb458", 0.0, 0.5, 0.55, 0]],
 	"vello": [["eef4ff", 0.0, 0.9, 0.05, 6], ["5a8ac8", 0.0, 0.7, 0.0, 1], ["eef4ff", 0.0, 0.9, 0.05, 6]],
 	"squama": [["b4e8fb", 0.55, 0.10, 0.06, 5], ["b4e8fb", 0.55, 0.10, 0.06, 5], ["66727c", 0.0, 0.85, 0.0, 2]],
 	"sacchetto": [["5c4c86", 0.0, 0.85, 0.0, 1], ["d8b860", 0.0, 0.6, 0.0, 1], ["8d84a0", 0.0, 0.95, 0.05, 2]],
-	"pelle_serpe": [["c89a5a", 0.0, 0.42, 0.0, 0], ["f2e2b8", 0.0, 0.5, 0.0, 0], ["c89a5a", 0.0, 0.42, 0.0, 0]],
-	"minerale": [["59636e", 0.0, 0.85, 0.0, 2], ["c4d0dc", 0.85, 0.30, 0.0, 0], ["59636e", 0.0, 0.85, 0.0, 2]],
+	"pelle_serpe": [["c89a5a", 0.0, 0.42, 0.0, 3], ["f2e2b8", 0.0, 0.5, 0.0, 3], ["c89a5a", 0.0, 0.42, 0.0, 3]],
+	"minerale": [["59524c", 0.0, 0.85, 0.0, 2], ["9aa2aa", 0.85, 0.30, 0.0, 0], ["59636e", 0.0, 0.85, 0.0, 2]],
 	"frammento": [["544c60", 0.0, 0.8, 0.0, 2], ["b050ff", 0.0, 0.4, 1.5, 0], ["544c60", 0.0, 0.8, 0.0, 2]],
-	"essenza": [["2f96ea", 0.0, 0.1, 0.55, 4], ["f2f6ff", 0.0, 0.6, 0.12, 0], ["2f96ea", 0.0, 0.1, 0.55, 4]],
+	"essenza": [["3a9cf0", 0.0, 0.1, 0.55, 9], ["6a625c", 0.75, 0.6, 0.0, 0], ["3a9cf0", 0.0, 0.1, 0.55, 9]],
 	"cuore_colosso": [["2c2422", 0.0, 0.7, 0.0, 2], ["ff6a1c", 0.0, 0.5, 2.0, 0], ["2c2422", 0.0, 0.7, 0.0, 2]],
-	"canna": [["6fa85c", 0.0, 0.4, 0.0, 3], ["50ffa0", 0.0, 0.5, 1.2, 0], ["a88446", 0.0, 0.7, 0.0, 1]],
-	"specchio": [["dc9c3c", 0.85, 0.30, 0.0, 0], ["e8481c", 0.6, 0.05, 0.42, 0], ["b8683c", 0.0, 0.9, 0.0, 0]],
+	"canna": [["7c8a3e", 0.0, 0.4, 0.0, 3], ["50ffa0", 0.0, 0.5, 1.2, 0], ["a88446", 0.0, 0.7, 0.0, 1]],
+	"specchio": [["dc9c3c", 0.85, 0.30, 0.0, 0], ["b4502a", 0.9, 0.05, 0.10, 0], ["b8683c", 0.0, 0.9, 0.0, 0]],
 	"mezzo_sigillo": [["cfc6dc", 0.0, 0.6, 0.0, 2], ["9a1c1c", 0.0, 0.45, 0.0, 0], ["a89cc0", 0.0, 0.9, 0.0, 2]],
 	"dito_pietra": [["a9b4ba", 0.0, 0.8, 0.0, 2], ["8ae8ff", 0.0, 0.5, 1.0, 0], ["5f8f4a", 0.0, 0.95, 0.0, 6]],
 	"elmo_1": [["dcb964", 0.0, 0.85, 0.0, 6], ["9a3024", 0.0, 0.8, 0.0, 1], ["dcb964", 0.0, 0.85, 0.0, 6]],
@@ -71,6 +71,11 @@ const RICETTE := {
 	"corona": [["4a4656", 0.75, 0.34, 0.0, 0], ["c8b088", 0.7, 0.36, 0.0, 0], ["b8a0ff", 0.0, 0.2, 1.0, 0]],
 	"diadema": [["d8e4f0", 0.9, 0.20, 0.0, 0], ["dff2ff", 0.0, 0.2, 0.65, 5], ["d8e4f0", 0.9, 0.20, 0.0, 0]],
 	"maschera": [["e4a440", 0.85, 0.26, 0.0, 0], ["c8381c", 0.6, 0.30, 0.0, 0], ["c89058", 0.0, 0.95, 0.0, 2]],
+	# i pegni dei quattro raid
+	"maschera_rotta": [["e4dac6", 0.0, 0.4, 0.0, 7], ["a4281c", 0.0, 0.5, 0.0, 0], ["6a4426", 0.0, 0.8, 0.0, 3]],
+	"tavoletta": [["4a3324", 0.0, 0.6, 0.0, 3], ["78d890", 0.0, 0.5, 0.60, 0], ["a42a20", 0.0, 0.8, 0.0, 1]],
+	"impronta": [["e6d6aa", 0.0, 0.9, 0.0, 8], ["c4180e", 0.0, 0.6, 0.06, 0], ["e6d6aa", 0.0, 0.9, 0.0, 8]],
+	"sonaglio": [["c08c3c", 0.85, 0.4, 0.0, 0], ["ffa840", 0.0, 0.5, 1.1, 0], ["a42a20", 0.0, 0.8, 0.0, 1]],
 	# quello che si raccoglie coi mestieri (tools/effetti/mestieri.py): le stesse forme, tre volte più grandi, stanno nel mondo (raccolta.gd)
 	"cespo_brace": [["6a5630", 0.0, 0.8, 0.0, 3], ["ff6a24", 0.0, 0.5, 0.75, 0], ["4a3a2a", 0.0, 0.95, 0.0, 2]],
 	"orchidea_nebbia": [["4c7058", 0.0, 0.55, 0.0, 3], ["b48af4", 0.0, 0.35, 0.22, 5], ["fff0b0", 0.0, 0.4, 0.45, 0]],
@@ -80,11 +85,11 @@ const RICETTE := {
 	"sasso_stella": [["32333f", 0.55, 0.42, 0.0, 2], ["6ab4ff", 0.0, 0.4, 1.8, 0], ["4a3c30", 0.0, 0.95, 0.0, 2]],
 	"quarzo_fonte": [["c4e4f0", 0.0, 0.06, 0.12, 4], ["f4fcff", 0.0, 0.1, 0.35, 0], ["6a6a66", 0.0, 0.9, 0.0, 2]],
 	"ametista_velata": [["57505a", 0.0, 0.9, 0.0, 2], ["8a4ce0", 0.0, 0.10, 0.30, 4], ["4a4038", 0.0, 0.95, 0.0, 2]],
-	"cristallo_vuoto": [["17141f", 0.1, 0.05, 0.0, 0], ["d0c4ff", 0.0, 0.3, 1.2, 0], ["34303c", 0.0, 0.9, 0.0, 2]],
+	"cristallo_vuoto": [["17141f", 0.1, 0.05, 0.0, 0], ["8a7cc0", 0.0, 0.3, 0.42, 7], ["34303c", 0.0, 0.9, 0.0, 2]],
 	"calderone": [["2a2a30", 0.7, 0.45, 0.0, 0], ["ff6a1c", 0.0, 0.6, 2.0, 0], ["b8862e", 0.0, 0.25, 0.12, 0]],
 }
 
-## I colori dei completi che si trovano salendo, per la fine del loro id: prima, seconda, terza materia. Dopo il colore, «*n» = quanta luce propria, «|n» = quanto è di metallo.
+## I colori dei completi che si trovano salendo, per la fine del loro id: prima, seconda, terza materia. Dopo il colore, in quest'ordine: «*n» = quanta luce propria, «|n» = quanto è di metallo, «~n» = un'altra trama.
 const SERIE := {
 	"35": ["eef2f8", "3a9ae0", "c8323a"], "40": ["c08a44", "f2dc98", "5a3420"], "45": ["b82a1c", "ffb040", "2a1614"], "50": ["3e4656", "c0c8d8", "8a2030"],
 	"55": ["cfc6ba", "8a7ac8", "3a3444"], "60": ["9cc0dc", "58dcff*0.35", "eaf6ff"], "colosso": ["38241f", "ff7a24*1.3|0", "1c1412"], "canne": ["4f9a52", "e0cc80", "c8ffe0"],
@@ -98,14 +103,15 @@ const COSE := {
 	"ginseng_p": ["zucca", 0.78, "b8322a"], "ginseng_m": ["zucca", 0.94, "b8322a"], "ginseng_g": ["zucca", 1.10, "b8322a"],
 	"loto_p": ["zucca", 0.78, "2a62c8", "e8e4f0"], "loto_m": ["zucca", 0.94, "2a62c8", "e8e4f0"], "loto_g": ["zucca", 1.10, "2a62c8", "e8e4f0"],
 	"pergamena_ritorno": ["rotolo", 1.0], "pergamena_mutamento": ["rotolo", 1.0, "e6dcc4", "8a3ac0", "3a2a3a"], "tomo_tecnica": ["tomo", 1.05],
-	"sigillo_fabbro": ["sigillo", 1.0], "sigillo_ascensione": ["sigillo", 1.08, "8a4ac8*0.22|0", "e0b850"], "sigillo_prova": ["chiave", 1.0], "pietra_affinamento": ["cote", 1.1], "scalpello": ["scalpello", 1.1],
+	"sigillo_fabbro": ["sigillo", 1.0], "sigillo_ascensione": ["sigillo", 1.08, "5a3a86*0.06|0~2", "e0b850"], "sigillo_prova": ["chiave", 1.0], "pietra_affinamento": ["cote", 1.1], "scalpello": ["scalpello", 1.1],
 	"zanna_lupo": ["zanna", 1.05], "pelle_cinghiale": ["pelle", 1.0], "benda_bandito": ["benda", 1.0, "9c3430", "4a1212"], "coccio_terracotta": ["coccio", 1.0], "scheggia_lama": ["scheggia", 1.15],
 	"cappella_fungo": ["fungo", 1.05], "vello_nevi": ["vello", 0.95], "squama_specchio": ["squama", 0.95], "polvere_trono": ["sacchetto", 1.0], "pelle_serpe": ["pelle_serpe", 1.1], "minerale_ferro": ["minerale", 1.1],
 	"frammento_obelisco": ["frammento", 1.1], "essenza_celeste": ["essenza", 1.0], "trofeo_colosso": ["cuore_colosso", 1.1], "trofeo_canne": ["canna", 1.1], "trofeo_miraggio": ["specchio", 1.15],
 	"sacchetto_chiuso": ["sacchetto", 1.35, "7a2f6a", "e0b850"],
+	"trofeo_omote": ["maschera_rotta", 1.0], "trofeo_nanashi": ["tavoletta", 0.95], "trofeo_tegata": ["impronta", 1.05], "trofeo_kotoba": ["sonaglio", 1.1],
 	"trofeo_trono": ["mezzo_sigillo", 1.1], "trofeo_lago": ["dito_pietra", 1.15],
 	"cappello_paglia": ["elmo_1", 1.0], "elmo_5": ["benda", 1.05, "2c5a9a", "e8d8a8"], "elmo_bronzo": ["elmo_2", 1.1], "elmo_15": ["elmo_2", 1.1, "5c524a", "20222c"], "elmo_cornuto": ["elmo_3", 1.08],
-	"elmo_25": ["elmo_3", 1.08, "3fae86", "e8c060", "1c2a2a"], "elmo_drago": ["elmo_4", 1.1], "corona_canne": ["corona", 1.1, "6aa84e|0", "d8c070", "50ffa0*1.2"], "corona_sedeva": ["corona", 1.15],
+	"elmo_25": ["elmo_3", 1.08, "3fae86", "e8c060", "1c2a2a"], "elmo_drago": ["elmo_4", 1.1], "corona_canne": ["corona", 1.1, "78803e|0~3", "d8c070", "50ffa0*1.2"], "corona_sedeva": ["corona", 1.15],
 	"diadema_dormiente": ["diadema", 1.25], "maschera_miraggio": ["maschera", 1.0],
 	"tunica_canapa": ["veste_1", 1.0], "corazza_5": ["veste_1", 1.0, "4f658c", "c8a050", "d8d0c0"], "corazza_lamelle": ["veste_2", 0.95], "corazza_15": ["veste_2", 0.95, "7a4a2a|0", "d8b860|0.8", "3a2418"],
 	"armatura_giada": ["veste_3", 0.95], "corazza_25": ["veste_3", 0.95, "2f8f78", "d8dce8", "20303a"], "armatura_nubi": ["veste_4", 0.95],
@@ -239,6 +245,9 @@ static func _materia(chiave: String, f: String, colori: Array) -> ShaderMaterial
 		var c := String(ricetta[i][0])
 		if i < colori.size():
 			c = String(colori[i])
+			if c.contains("~"):
+				com.w = float(c.get_slice("~", 1))
+				c = c.get_slice("~", 0)
 			if c.contains("|"):
 				com.x = float(c.get_slice("|", 1))
 				c = c.get_slice("|", 0)
@@ -323,7 +332,7 @@ func _cosa(it: Dictionary) -> void:
 func _armatura(tipo: String, g: int, colori: Array) -> bool:
 	var tinta: Array[Color] = []
 	for i in 3:
-		tinta.append(Color(String(colori[i] if i < colori.size() else RICETTE[{"body": "veste_", "head": "elmo_", "feet": "stivali_"}[tipo] + str(g)][i][0]).get_slice("|", 0).get_slice("*", 0)))
+		tinta.append(Color(String(colori[i] if i < colori.size() else RICETTE[{"body": "veste_", "head": "elmo_", "feet": "stivali_"}[tipo] + str(g)][i][0]).get_slice("~", 0).get_slice("|", 0).get_slice("*", 0)))
 	var pezzi := Antiche.posa(tipo, g, tinta)
 	if pezzi.size() < 2:
 		return false

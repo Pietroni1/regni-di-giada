@@ -22,7 +22,8 @@ In fondo c'è il riassunto del Blocco 19. Le schermate prima del gioco sono in `
   `func costruisci()` riempie `corpo` e `piede`, poi `gioco.hud.finestre.aggiungi(f)`. La barra rapida resta sempre scoperta: ci si
   trascinano sopra tecniche e oggetti.
 - `oggetti.gd` (`Oggetti.scheda`): la descrizione di un oggetto, la stessa in borsa, bottega, fucina, scambio e chat. `casella.gd`: la
-  casella che si trascina. `figura_viva.gd`: una figura 3D dentro una finestra (personaggio, destriero).
+  casella che si trascina; la rarità la dice due volte, col colore dello smalto e con la cornice (le borchie dall'Epico, i cantonali d'oro sul Leggendario), e il filo d'oro vuol dire solo «scelta» o «sotto il mouse».
+  Sotto i 26 punti (le righe di chat) l'oggetto si disegna senza casella. `figura_viva.gd`: una figura 3D dentro una finestra (personaggio, destriero).
 - `hud.gd` mette i riquadri al loro posto (`_disponi`: con poco spazio chat e menu salgono sopra la barra): `quadro_io`, `quadri_gruppo`,
   `quadro_nemico` (anche i boss), `minimappa`, `riquadro_prova`, `barra_rapida`, `riquadro_chat`, `menu_rapido`, `targhette`, `momenti`.
 - **Chi cede il posto a chi** (31 dicembre; si vede al 130% su un 1366×768, dove restano 1230×692): la barra del boss si stringe per finire prima della minimappa, col posto per «Interrompi»; la chat comincia sotto i compagni

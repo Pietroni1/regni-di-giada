@@ -411,7 +411,7 @@ static func pentola() -> Node3D:
 	v.scale_amount_curve = cresce
 	var sfuma := Gradient.new()
 	sfuma.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	sfuma.colors = PackedColorArray([Color(0.95, 0.88, 0.74, 0.0), Color(0.95, 0.90, 0.80, 0.26), Color(0.90, 0.90, 0.92, 0.0)])
+	sfuma.colors = PackedColorArray([Color(0.40, 0.35, 0.28, 0.0), Color(0.40, 0.36, 0.30, 0.20), Color(0.30, 0.28, 0.26, 0.0)])
 	v.color_ramp = sfuma
 	var q := QuadMesh.new()
 	q.size = Vector2(0.62, 0.62)

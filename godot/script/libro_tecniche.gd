@@ -286,7 +286,7 @@ class Voce:
 		var n := Stile.Targa.new(0, 0)
 		n.alto = Color(0.085, 0.108, 0.255, 0.80) if _aperta else Color(0.045, 0.058, 0.140, 0.70)
 		n.basso = Color(0.042, 0.056, 0.150, 0.86) if _aperta else Color(0.028, 0.036, 0.095, 0.75)
-		n.filo = Color(0.60, 0.68, 0.95, 0.30) if not scelta else Stile.ORO_CHIARO
+		n.filo = Color(Stile.FILO, 0.38) if not scelta else Stile.ORO_CHIARO
 		n.spesso = 1.2 if not scelta else 1.9
 		n.riflesso = 0.03
 		n.accento = Color(col, 0.17 if _aperta else 0.0)

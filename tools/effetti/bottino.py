@@ -19,6 +19,7 @@ import numpy as np
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from oggetti import _ciottolo, _verso, principale  # noqa: E402
+from ossa import _teschio  # noqa: E402
 from rada import insieme5, scolpisci_fine  # noqa: E402
 from scolpisci import V, anello, capsula, catena, curva, ellissoide, fondi, giro, scatola, togli  # noqa: E402
 from statue import Pezzi, _volto, consuma, fra, leggi_glb, liscio, ovale, rumore, specchia  # noqa: E402
@@ -213,7 +214,7 @@ def tomo():
 
 
 def sigillo():
-    """Un sigillo di pietra: in cima un leone accovacciato, attorno alle facce la cornice, sotto resta il rosso dell'ultima volta."""
+    """Un sigillo di bronzo: in cima, per impugnarlo, un teschio con le corna; attorno alle facce la cornice, sotto resta il rosso dell'ultima volta."""
     def f(p):
         x, y, z = p.T; ax, az = np.abs(x), np.abs(z)
         b = scatola(p, (0, 0.072, 0), (0.108, 0.072, 0.108), 0.010); fac = np.maximum(ax, az)
@@ -222,26 +223,16 @@ def sigillo():
         me = np.minimum(np.minimum(np.abs(np.maximum(np.abs(a), np.abs(v) * 1.7) - 0.062), np.abs(np.maximum(np.abs(a + 0.006), np.abs(v) * 1.7) - 0.036)), np.maximum(np.abs(a) - 0.010, np.abs(v) - 0.006))
         b = np.minimum(b, np.maximum(scatola(p, (0, 0.078, 0), (0.105, 0.046, 0.105), 0.002), me - 0.0052))
         gr = np.minimum(scatola(p, (0, 0.150, 0), (0.094, 0.010, 0.094), 0.005), scatola(p, (0, 0.166, 0), (0.078, 0.010, 0.078), 0.005))
-        # il leone: groppa, petto, testa girata, criniera a riccioli, coda sulla schiena
-        q = np.stack([ax * 0 + x, y, z], 1)
-        co = fondi(ellissoide(q, (0, 0.212, -0.026), (0.052, 0.046, 0.062)), ellissoide(q, (0, 0.226, 0.026), (0.046, 0.050, 0.040)), 0.022)
-        s = np.stack([ax, y, z], 1)
-        co = fondi(co, ellissoide(s, (0.040, 0.196, -0.040), (0.024, 0.034, 0.036)), 0.012); co = fondi(co, capsula(s, V(0.032, 0.206, 0.042), V(0.036, 0.180, 0.062), 0.017, 0.016), 0.010)
-        te = fondi(ellissoide(q, (0, 0.283, 0.040), (0.043, 0.040, 0.040)), ellissoide(q, (0, 0.268, 0.074), (0.027, 0.021, 0.022)), 0.012)
-        te = np.maximum(te, -capsula(s, V(0, 0.258, 0.100), V(0.024, 0.260, 0.086), 0.0055, 0.004)); te = np.maximum(te, -ellissoide(s, (0.019, 0.291, 0.077), (0.008, 0.006, 0.010)))
-        te = fondi(te, ellissoide(s, (0.012, 0.281, 0.092), (0.008, 0.006, 0.007)), 0.006); te = fondi(te, ellissoide(s, (0.036, 0.312, 0.024), (0.012, 0.016, 0.010)), 0.008)
-        cr = np.full(len(p), 9.0)
-        for k in range(16):
-            an = k * 2.399; h = 0.300 - 0.0068 * k; rr = 0.030 + 0.0014 * k
-            cr = np.minimum(cr, np.linalg.norm(q - V(rr * np.sin(an) * 1.15, h, 0.014 - 0.020 * (k / 16) + 0.55 * rr * min(np.cos(an), 0.15)), axis=1) - 0.0150)
-        cr = cr + 0.0018 * np.cos(np.linalg.norm(q - V(0, 0.27, 0.0), axis=1) * 520)
-        cod = catena(q, [(0, 0.206, -0.082), (0.004, 0.252, -0.088), (0.0, 0.284, -0.062), (0.0, 0.292, -0.040)], [0.010, 0.016, 0.018, 0.008], 0.008)
-        s = fondi(np.minimum(b, gr), np.minimum(fondi(co, np.minimum(te, cr), 0.006), fondi(cod, co, 0.006)), 0.004); s = consuma(s, p, 0.0024, 14, 6)
+        # il teschio posa i denti sulla base; le corna escono dalle tempie, a cerchi
+        k = 0.90; c = V(0, 0.254, -0.006); te = np.maximum(_teschio(((p - c) @ giro(0, -20)) / k).fine()[0] * k, 0.170 - y)          # guarda un poco in su: lo si vede da sopra
+        s = np.stack([ax, y, z], 1); pt, rg = curva([(0.040, 0.292, 0.012), (0.086, 0.312, 0.010), (0.122, 0.352, 0.016), (0.126, 0.410, 0.034), (0.108, 0.446, 0.050)], [0.022, 0.021, 0.017, 0.011, 0.002], 5)
+        co = catena(s, pt, rg); giri = np.linalg.norm(s - V(0.060, 0.300, 0.012), axis=1); co = co + 0.0022 * np.cos(giri * 330) * liscio(0.02, 0.05, giri) * (1 - liscio(0.13, 0.17, giri))
+        s = fondi(np.minimum(b, gr), fondi(te, co, 0.008), 0.004); s = consuma(s, p, 0.0024, 14, 6)
         pasta = scatola(p, (0, 0.006, 0), (0.1095, 0.0085, 0.1095), 0.006) + 0.003 * (rumore(p, 40, 7) - 0.4)
-        cor = np.minimum(anello(p, (0, 0.182, 0), 1, 0.074, 0.0065) + 0.0015 * np.cos(np.arctan2(z, x) * 40), _cordone(p, [(0.052, 0.184, 0.054), (0.100, 0.176, 0.106), (0.112, 0.120, 0.120)], 0.0065))
+        cor = np.minimum(anello(p, (0, 0.182, 0), 1, 0.084, 0.0065) + 0.0015 * np.cos(np.arctan2(z, x) * 40), _cordone(p, [(0.058, 0.184, 0.060), (0.100, 0.176, 0.106), (0.112, 0.120, 0.120)], 0.0065))
         cor = np.minimum(cor, _nappa(p, (0.112, 0.122, 0.120), (0.06, -1, 0.06), 0.082, 0.018))
         return _di((s, 0), (np.minimum(pasta, cor), 1))
-    return _fai(f, (-0.13, -0.008, -0.13), (0.15, 0.345, 0.15), 0.0044, 5200, luce=(0.006, 0.02, 0.06))
+    return _fai(f, (-0.155, -0.008, -0.14), (0.155, 0.462, 0.15), 0.0044, 5200, luce=(0.006, 0.02, 0.06))
 
 
 def chiave():
@@ -625,18 +616,21 @@ def frammento():
 
 
 def essenza():
-    """Una goccia di cielo: sta ritta da sola, attorta come una fiamma, su un giro di nuvole a ricciolo."""
-    nuvole = []
-    for k in range(6):
-        g = k * T / 6 + 0.3; m = -1 if k % 2 else 1; C, u, w = V(0.092 * np.cos(g), 0.052 + 0.010 * (k % 3), 0.092 * np.sin(g)), V(-np.sin(g), 0, np.cos(g)) * m, V(0, 1, 0); r = np.linspace(0, 1, 15); a = 0.4 + r * T * 1.35; q = 0.0075 + 0.034 * r ** 1.1
-        pt = [C + u * q_ * np.cos(a_) + w * q_ * np.sin(a_) + V(np.cos(g), 0, np.sin(g)) * 0.010 * (1 - r_) for q_, a_, r_ in zip(q, a, r)]; pt += [pt[-1] + u * 0.035 + w * 0.012, pt[-1] + u * 0.078 - w * 0.008]; nuvole.append(([tuple(x) for x in pt], [0.0085 + 0.0055 * x for x in r] + [0.0115, 0.0040]))
+    """L'anima di chi è caduto, chiusa in una gabbia di ferro: tre branche salgono dal piede e si stringono sull'anello, dentro la fiamma sta ritta da sola."""
+    branche = []
+    for k in range(4):
+        g = k * T / 4 + 0.35; e = V(np.cos(g), 0, np.sin(g)); pt, rg = curva([tuple(e * r + V(0, h, 0)) for r, h in ((0.060, 0.040), (0.112, 0.088), (0.120, 0.160), (0.086, 0.240), (0.036, 0.300), (0.016, 0.322))], [0.0125, 0.0120, 0.0105, 0.0100, 0.0095, 0.0090], 5); branche.append((pt, rg))
+        pt, rg = curva([tuple(e * r + V(0, h, 0)) for r, h in ((0.108, 0.078), (0.140, 0.062), (0.146, 0.030), (0.160, 0.004))], [0.0110, 0.0105, 0.0100, 0.0060], 4); branche.append((pt, rg))                                                   # ogni branca ha il suo artiglio, che poggia
     def f(p):
-        x, y, z = p.T; t = np.clip((y - 0.062) / 0.285, 0, 1); cx, cz = 0.020 * np.sin(t * 5.2) * t, 0.014 * np.cos(t * 4.4) * t; X, Z = x - cx, z - cz; r = np.hypot(X, Z); a = np.arctan2(Z, X)
-        pr = 0.092 * np.sin(np.clip(t * 0.94 + 0.06, 0, 1) ** 0.62 * np.pi) ** 0.9 * (1 - 0.35 * t) + 0.002; d = np.maximum((r - pr * (1 + 0.13 * np.cos(3 * a - t * 7.5))) * 0.72, np.maximum(0.056 - y, y - 0.352)); nu = ellissoide(p, (0, 0.026, 0), (0.094, 0.026, 0.094))
-        for q in nuvole:
-            nu = np.minimum(nu, catena(p, q[0], q[1], 0.004))
-        return _di((d, 0), (np.maximum(nu, -y), 1))
-    return _fai(f, (-0.18, -0.004, -0.18), (0.18, 0.37, 0.18), 0.0044, 4400, luce=(0.008, 0.03, 0.08))
+        x, y, z = p.T; t = np.clip((y - 0.066) / 0.225, 0, 1); cx, cz = 0.018 * np.sin(t * 5.2) * t, 0.014 * np.cos(t * 4.4) * t; X, Z = x - cx, z - cz; r = np.hypot(X, Z); a = np.arctan2(Z, X)
+        pr = 0.078 * np.sin(np.clip(t * 0.94 + 0.06, 0, 1) ** 0.62 * np.pi) ** 0.9 * (1 - 0.35 * t) + 0.002; d = np.maximum((r - pr * (1 + 0.16 * np.cos(3 * a - t * 7.5))) * 0.72, np.maximum(0.060 - y, y - 0.296))
+        rr = np.hypot(x, z); fe = np.maximum(scatola(p, (0, 0.040, 0), (0.074, 0.018, 0.074), 0.008), rr - 0.074 + 0.006 * np.cos(np.arctan2(z, x) * 8)); fe = np.minimum(fe, anello(p, (0, 0.060, 0), 1, 0.066, 0.0085))
+        for pt, rg in branche:
+            fe = np.minimum(fe, catena(p, pt, rg, 0.004))
+        fe = np.minimum(fe, anello(p, (0, 0.166, 0), 1, 0.119, 0.0065)); fe = np.minimum(fe, capsula(p, V(0, 0.312, 0), V(0, 0.334, 0), 0.019, 0.013)); fe = np.minimum(fe, anello(p, (0, 0.366, 0), 2, 0.025, 0.0068))
+        fe = consuma(fe, p, 0.0022, 30, 9)
+        return _di((d, 0), (fe, 1))
+    return _fai(f, (-0.18, -0.004, -0.18), (0.18, 0.402, 0.18), 0.0042, 5200, luce=(0.008, 0.03, 0.08))
 
 
 def _confini(q, centri):
@@ -716,6 +710,74 @@ def dito_pietra():
         ro = 0.026 * (rumore(p, 16, 67) - 0.5) + 0.008 * (rumore(p, 45, 68) - 0.5); d = np.maximum(d, -(p[:, 0] + 0.138 + ro + 0.35 * (p[:, 1] - 0.06))); d = consuma(d, p, 0.0035, 13, 69, 0.004); w = p + 0.02 * np.stack([rumore(p, 14, 70), rumore(p, 14, 71), rumore(p, 14, 72)], 1); cr = np.maximum(np.abs(w @ _verso(V(0.75, 0.35, 0.55)) + 0.018), np.abs(w[:, 0] + 0.02) * 0.10) - 0.0038
         so = np.maximum(d, -np.maximum(cr, -(d + 0.012))); lu = np.maximum(np.abs(d + 0.0110) - 0.0032, cr); n = liscio(0.50, 0.60, rumore(p, 17, 73) * 0.7 + 0.30 * np.clip(-np.cos(a) * 0 + (p[:, 1] - 0.06) / 0.09, 0, 1) - 0.10 * (p[:, 0] > 0.06)); s_, e = _di((np.maximum(so, -p[:, 1]), 0), (np.maximum(lu, -p[:, 1]), 1)); e["rupe"] = n * (1 - e["gemma"]); return s_ - 0.003 * e["rupe"], e
     return _fai(f, (-0.22, -0.004, -0.12), (0.25, 0.21, 0.13), 0.0044, 4200, luce=(0.008, 0.025, 0.07), colori=0.6)
+
+
+# ------------------------------------------------------------------ i pegni degli Esattori: quello che resta dei quattro raid
+def maschera_rotta():
+    """Scheggia di Maschera: metà di un volto laccato, spaccato di sbieco; guarda in su con un occhio vuoto solo, e sulla rottura si vede il legno."""
+    G = giro(1, -26) @ giro(0, -30); K = 1.66
+    def f(p):
+        q = (p - V(0.020, 0.150, -0.010)) @ G; s = Pezzi(); _volto(q / K, s); d = s.d * K; m = specchia(q); x, y, z = q.T
+        gu = np.maximum(np.maximum(d, -(d + 0.016)), 0.002 - z); gu = np.maximum(gu, -ellissoide(m, (0.057, 0.017, 0.130), (0.034, 0.0135, 0.070)))
+        ta = q @ _verso(V(1.0, 0.46, 0.0)) - 0.034 + 0.034 * (rumore(q, 17, 131) - 0.5) + 0.016 * (rumore(q, 44, 132) - 0.5); gu = np.maximum(gu, ta)
+        cr = np.maximum(np.abs(q @ _verso(V(0.35, 1.0, 0.0)) - 0.062 + 0.030 * (rumore(q, 20, 133) - 0.5)) - 0.0030, -(ta + 0.105)); gu = np.maximum(gu, -np.maximum(cr, -(d + 0.009)))          # una crepa che parte dalla rottura e corre sulla fronte
+        gu = np.maximum(consuma(gu, p, 0.0022, 20, 134), -p[:, 1]); la = ellissoide(q, (0, -0.108, 0.158), (0.044, 0.022, 0.050))
+        return _di((gu, 0), (np.maximum(gu - 0.0008, la), 1), (np.minimum(np.maximum(gu - 0.0008, -(ta + 0.0050)), np.maximum(gu - 0.0008, d + 0.0120)), 2))
+    return _fai(f, (-0.20, -0.004, -0.17), (0.17, 0.37, 0.20), 0.0044, 4600, luce=(0.008, 0.025, 0.07), largo=0.02)
+
+
+def tavoletta():
+    """Tavoletta col Tuo Nome: legno nero su due gradini, la punta a tetto, il cordone rosso; quattro segni scritti e, dove c'era la data, i graffi."""
+    caso = np.random.default_rng(141); segni = []
+    for k in range(4):                                             # non sono lettere di nessuna lingua: aste, traverse e un punto, ogni volta in un altro ordine
+        c = 0.330 - 0.052 * k
+        for h in caso.permutation([0.016, 0.004, -0.009])[:2]:
+            segni.append(((-0.022 * caso.uniform(0.7, 1.0), c + h + 0.002), (0.022 * caso.uniform(0.7, 1.0), c + h - 0.002)))
+        segni.append(((0.003, c + 0.021), (caso.uniform(-0.004, 0.004), c - 0.019))); v = caso.choice([-1, 1]); segni.append(((v * 0.006, c - 0.002), (v * 0.023, c - 0.019)))
+    def f(p):
+        q = (p - V(0, 0.045, 0)) @ giro(0, -5); x, y, z = q.T; w = np.maximum(np.maximum(np.abs(x) - 0.066 - 0.010 * np.clip(y / 0.36, 0, 1), np.abs(z) - 0.0125), np.maximum(y + 0.42 * np.abs(x) - 0.402, -y)) + 0.0010 * np.sin(x * 190 + 9 * rumore(q, 12, 142))
+        w = np.maximum(w, -np.maximum(np.hypot(x, y - 0.372) - 0.0085, np.abs(z) - 0.03)); fr = z - 0.0125
+        cornice = np.maximum(np.maximum(np.abs(x) - 0.054, np.abs(y - 0.196) - 0.166), 0.0095 - z); w = np.maximum(w, -np.maximum(cornice, -(fr + 0.0035)))
+        gr = np.full(len(p), 9.0)
+        for a, b in (((-0.040, 0.112), (0.030, 0.092)), ((-0.034, 0.090), (0.040, 0.104)), ((-0.042, 0.072), (0.036, 0.084)), ((-0.020, 0.122), (0.034, 0.062)), ((-0.036, 0.060), (0.026, 0.070))):
+            gr = np.minimum(gr, _tratto(np.stack([x, y], 1), np.array(a), np.array(b)) - 0.0026 - 0.0016 * rumore(q, 60, 143))
+        w = np.maximum(w, -np.maximum(gr, 0.0045 - z)); b = np.minimum(scatola(p, (0, 0.014, 0), (0.104, 0.016, 0.062), 0.004), scatola(p, (0, 0.040, 0), (0.084, 0.013, 0.046), 0.004)); w = consuma(np.minimum(w, b), p, 0.0018, 24, 144)
+        sc = np.full(len(p), 9.0)
+        for a, b_ in segni:
+            sc = np.minimum(sc, _tratto(np.stack([x, y], 1), np.array(a), np.array(b_)) - 0.0036)
+        sc = np.maximum(sc, np.abs(z - 0.0095) - 0.0024)
+        Q = lambda t: tuple(V(*t) @ giro(0, -5).T + V(0, 0.045, 0)); co = _cordone(p, [Q((0, 0.372, -0.016)), Q((0, 0.376, 0.0)), Q((0.006, 0.366, 0.020)), Q((0.052, 0.310, 0.026)), Q((0.084, 0.236, 0.022))], 0.0068); co = np.minimum(co, _nappa(p, Q((0.084, 0.238, 0.022)), (0.05, -1, 0.05), 0.085, 0.019))
+        return _di((np.maximum(w, -p[:, 1]), 0), (sc, 1), (co, 2))
+    return _fai(f, (-0.13, -0.004, -0.09), (0.14, 0.47, 0.10), 0.0040, 4800, luce=(0.006, 0.020, 0.06), intera=20)
+
+
+def impronta():
+    """Impronta Rossa: un foglio di contratto che sta in piedi per come è curvo, gli angoli arricciati, e sopra una mano intera."""
+    def f(p):
+        x, y, z = p.T; t = np.clip(y / 0.36, 0, 1); z0 = 0.034 - 2.4 * x ** 2 * (1 - 0.35 * t) - 0.055 * t + 0.10 * np.clip((np.abs(x) - 0.085) / 0.05, 0, 1) ** 2 * liscio(0.74, 1.0, t) + 0.010 * (rumore(p, 9, 151) - 0.5)
+        orlo = 0.012 * (rumore(p, 26, 152) - 0.5) + 0.005 * (rumore(p, 70, 153) - 0.5); d = np.maximum(np.maximum(np.abs(z - z0) * 0.86 - 0.0046, np.abs(x) - 0.128 + orlo), np.maximum(y - 0.362 + orlo * 1.4, -y))
+        q = np.stack([x, y], 1); ma = np.hypot(x / 0.050, (y - 0.128) / 0.056) * 0.05 - 0.05
+        for a, b, ra, rb in (((-0.032, 0.172), (-0.046, 0.256), 0.0135, 0.0110), ((-0.007, 0.182), (-0.010, 0.278), 0.0140, 0.0112), ((0.018, 0.178), (0.026, 0.262), 0.0132, 0.0106), ((0.040, 0.160), (0.060, 0.226), 0.0112, 0.0090), ((-0.040, 0.112), (-0.092, 0.160), 0.0150, 0.0122)):
+            a, b = np.array(a), np.array(b); ab = b - a; s = np.clip(((q - a) @ ab) / (ab @ ab), 0, 1); r = ra + (rb - ra) * s; piega = 0.0040 * np.exp(-((s - 0.42) / 0.05) ** 2) + 0.0040 * np.exp(-((s - 0.74) / 0.05) ** 2)
+            ma = np.minimum(ma, np.linalg.norm(q - a - s[:, None] * ab, axis=1) - r + piega)
+        cola = np.minimum(_tratto(q, np.array([0.012, 0.084]), np.array([0.014, 0.030])) - 0.0042, _tratto(q, np.array([-0.020, 0.086]), np.array([-0.021, 0.052])) - 0.0036); ma = np.minimum(ma, cola)
+        ma = ma + 0.020 * np.clip(rumore(p, 40, 154) - 0.62, 0, 1); ma = np.maximum(ma, z0 - z)
+        return _di((d, 0), (np.maximum(d - 0.0010, ma), 1))
+    return _fai(f, (-0.15, -0.004, -0.09), (0.15, 0.39, 0.11), 0.0042, 5000, luce=(0.010, 0.03, 0.08), colori=0.8)
+
+
+def sonaglio():
+    """La Parola Resa: un sonaglio di bronzo grande come un pugno, coricato con la bocca verso chi guarda; quello che c'è dentro si vede dalla fessura."""
+    G = giro(1, -34) @ giro(0, -62)
+    def f(p):
+        q = (p - V(0, 0.128, 0)) @ G; x, y, z = q.T; r = np.linalg.norm(q, axis=1); a = np.arctan2(z, x)
+        gu = np.abs(r - 0.112) - 0.0095; fes = np.maximum(np.abs(x) - 0.0095, y + 0.012); fes = np.minimum(fes, np.maximum(np.hypot(x, y + 0.020) - 0.024, -(np.abs(z) - 0.05))); gu = np.maximum(gu, -fes)
+        an = np.minimum(anello(q, (0, 0.010, 0), 1, 0.121, 0.0072), anello(q, (0, 0.034, 0), 1, 0.114, 0.0048)); fo = np.maximum(np.abs(r - 0.1215) - 0.0036, np.maximum(np.abs(np.cos(a * 4)) - 0.30, np.abs(y - 0.072) - 0.016))          # le foglie incise in alto
+        gu = np.minimum(np.minimum(gu, an), fo); gu = np.minimum(gu, np.minimum(capsula(q, V(0, 0.108, 0), V(0, 0.130, 0), 0.026, 0.017), anello(q, (0, 0.152, 0), 2, 0.024, 0.0080))); gu = consuma(gu, p, 0.0024, 18, 161)
+        lu = r - 0.086 + 0.012 * (rumore(q, 22, 162) - 0.5); R = G.T; Q = lambda t: tuple(V(*t) @ R + V(0, 0.128, 0)); e = Q((0, 0.158, 0))
+        co = _cordone(p, [e, (e[0] + 0.040, e[1] - 0.020, e[2] - 0.004), (e[0] + 0.082, 0.050, e[2] + 0.050), (e[0] + 0.090, 0.010, e[2] + 0.130)], 0.0085); co = np.minimum(co, _nappa(p, (e[0] + 0.090, 0.016, e[2] + 0.128), (0.10, -0.08, 0.95), 0.085, 0.021))
+        return _di((np.maximum(gu, -p[:, 1]), 0), (np.maximum(lu, -p[:, 1]), 1), (np.maximum(co, -p[:, 1]), 2))
+    return _fai(f, (-0.16, -0.004, -0.20), (0.24, 0.30, 0.22), 0.0044, 5000, luce=(0.006, 0.020, 0.06))
 
 
 # ------------------------------------------------------------------ quello che si indossa: quattro gradi per la testa, il corpo, i piedi

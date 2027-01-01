@@ -1,7 +1,8 @@
 class_name IconeOggetti
 extends RefCounted
 ## Icone degli OGGETTI: il ritratto della cosa vera, la stessa che si vede cadere a terra (`OggettoTerra`). Stanno in un foglio solo, texture/icone_oggetti.png, che si
-## rifà con `tools/godot/icone_oggetti.py`. Fondo, cornice e «+N» si disegnano qui; chi nel foglio non c'è (un oggetto nuovo) ha ancora la sagoma disegnata da codice:
+## rifà con `tools/godot/icone_oggetti.py`. Nello stesso foglio ci sono le caselle, ferro e smalto, una per rarità più quella vuota (`tools/antico/caselle.py`): così la borsa intera si
+## disegna con una texture sola. Chi nel foglio non c'è (un oggetto nuovo) ha ancora la sagoma disegnata da codice.
 ## Una sola funzione per tutto: IconeOggetti.disegna(ci, id, rett, spento, rarita, potenziamento) dentro un _draw().
 ## Il disegno si ricava dal TIPO dell'oggetto (type, wt, tier, color, gem, grade, mod), non da un elenco di id:
 ##   weapon  -> sagoma del tipo (spada, pugnali, arco, pugni, bastone) nel grado 1-4 (come in forme_armi.gd)
@@ -89,33 +90,41 @@ static func disegna(ci: CanvasItem, id: String, rett: Rect2, spento := false, r 
 	if r < 0:
 		r = rarita(id)
 	r = clampi(r, 0, 4)
-	var col := colore_rarita(r)
-	var s := Sarto.new()
-	s.ci = ci
-	s.spento = spento
-	ci.draw_set_transform(rett.position, 0.0, rett.size / 100.0)
-	s.sfondo(col, r)
 	if _foglio == null:
 		_foglio = Icone.Foglio.new("icone_oggetti")
+	var tinta := Color(0.40, 0.40, 0.46, 0.85) if spento else Color.WHITE
+	ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS              # il foglio è a 128 punti, qui se ne vedono da 20 a 64
+	ci.draw_set_transform(rett.position, 0.0, rett.size / 100.0)
+	var nuda := rett.size.x < 26.0                      # nelle righe di chat: la casella sarebbe più grande della cosa, e la rarità la dice già il colore della scritta
+	if not nuda:
+		ci.draw_texture_rect_region(_foglio.immagine, Rect2(0, 0, 100, 100), _foglio.cella("casella_%d" % r).grow(-1.0), tinta)
 	var cella := _foglio.cella(id)
 	if cella.size.x > 0.0:
-		ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS          # il foglio è a 128 punti, qui se ne vedono da 20 a 64
-		ci.draw_texture_rect_region(_foglio.immagine, Rect2(5, 5, 90, 90), cella, Color(0.40, 0.40, 0.46, 0.85) if spento else Color.WHITE)
+		ci.draw_texture_rect_region(_foglio.immagine, Rect2(-6, -6, 112, 112) if nuda else Rect2(5, 5, 90, 90), cella.grow(-1.0), tinta)
 	else:
+		var s := Sarto.new()
+		s.ci = ci
+		s.spento = spento
+		s.apri(Vector2(8, 8), 0.0, 0.84)
 		if it.has("boss"):                              # i pezzi unici hanno il colore di chi li lascia
 			s.tinta = Color(TINTE_BOSS.get(String(it.boss), Color.WHITE), 0.82 if TINTE_BOSS.has(String(it.boss)) else 0.0)
 		s.oggetto(id, it)
-		s.tinta.a = 0.0
-	s.vetro()
-	s.cornice(col, r)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if up > 0:
+	if up > 0 and not nuda:
 		var f := ThemeDB.fallback_font
 		var mis := int(clampf(rett.size.x * 0.27, 9.0, 20.0))
 		var t := "+%d" % up
 		var pos := rett.position + Vector2(rett.size.x * 0.06, rett.size.y * 0.06 + mis)
 		ci.draw_string_outline(f, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, maxi(3, mis / 4), Color.BLACK)
 		ci.draw_string(f, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, mis, Color(1.0, 0.88, 0.42) if up < 9 else (Color(1.0, 0.6, 0.3) if up < 15 else Color(1.0, 0.45, 0.35)))
+
+
+## Una casella senza niente dentro, nella borsa e addosso.
+static func vuota(ci: CanvasItem, rett: Rect2) -> void:
+	if _foglio == null:
+		_foglio = Icone.Foglio.new("icone_oggetti")
+	ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ci.draw_texture_rect_region(_foglio.immagine, rett, _foglio.cella("casella_5").grow(-1.0))
 
 
 ## Id dell'oggetto dal nome (le righe del bottino in chat portano solo il nome). Vuoto se non c'è.
@@ -268,30 +277,6 @@ class Sarto:
 		return c.lightened(0.35) if c.get_luminance() < 0.22 else c
 
 	# ---------------------------------------------------------------- fondo e cornice per rarità
-	func sfondo(c: Color, r: int) -> void:
-		var alto := Color(0.30, 0.30, 0.33)
-		var basso := Color(0.07, 0.07, 0.09)
-		var bag := Color(0.70, 0.70, 0.76)
-		if r > 0:
-			alto = c.darkened(0.55).lerp(Color(0.12, 0.12, 0.16), 0.25)
-			basso = c.darkened(0.86)
-			bag = c.lightened(0.1)
-		fondo(alto, basso, bag)
-
-	func cornice(c: Color, r: int) -> void:
-		var pts: Array = [Vector2(7, 2), Vector2(93, 2), Vector2(98, 7), Vector2(98, 93), Vector2(93, 98), Vector2(7, 98), Vector2(2, 93), Vector2(2, 7), Vector2(7, 2)]
-		var sp: float = [1.6, 3.0, 3.2, 3.6, 4.2][r]
-		var cc := c if r > 0 else c.darkened(0.35)
-		ci.draw_polyline(vs(pts), col(Color(cc.r, cc.g, cc.b, 0.95)), sp * k, true)
-		if r >= 3:
-			var interno: Array = [Vector2(10, 7), Vector2(90, 7), Vector2(93, 10), Vector2(93, 90), Vector2(90, 93), Vector2(10, 93), Vector2(7, 90), Vector2(7, 10), Vector2(10, 7)]
-			ci.draw_polyline(vs(interno), col(Color(cc.r, cc.g, cc.b, 0.4)), 1.4 * k, true)
-			scint(10, 10, 7, c.lightened(0.55), 0.8)
-			scint(90, 90, 7, c.lightened(0.55), 0.8)
-		if r >= 4:
-			scint(90, 10, 6, ORO.lightened(0.3), 0.8)
-			scint(10, 90, 6, ORO.lightened(0.3), 0.8)
-
 	# ---------------------------------------------------------------- smistamento per tipo
 	func oggetto(id: String, it: Dictionary) -> void:
 		if id == "tael":

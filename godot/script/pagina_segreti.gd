@@ -123,7 +123,7 @@ class Carta:
 		var n := Stile.Targa.new(0, 0)
 		n.alto = Color(0.15, 0.135, 0.20, 0.94) if scelto else (Color(0.085, 0.108, 0.255, 0.80) if aperto else Color(0.045, 0.058, 0.140, 0.70))
 		n.basso = Color(0.085, 0.070, 0.115, 0.95) if scelto else (Color(0.042, 0.056, 0.150, 0.86) if aperto else Color(0.028, 0.036, 0.095, 0.75))
-		n.filo = Stile.ORO_CHIARO if scelto else (Stile.GIADA_CHIARA if ripreso else Color(0.60, 0.68, 0.95, 0.30 if aperto else 0.16))
+		n.filo = Stile.ORO_CHIARO if scelto else (Stile.GIADA_CHIARA if ripreso else Color(Stile.FILO, 0.38 if aperto else 0.20))
 		n.spesso = 2.0 if scelto or ripreso else 1.2
 		n.riflesso = 0.05 if scelto else 0.03
 		n.accento = Color(col, 0.26 if scelto else (0.13 if aperto else 0.0))

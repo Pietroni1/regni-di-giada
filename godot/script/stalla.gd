@@ -116,7 +116,7 @@ func aggiorna() -> void:
 		var t := Stile.Targa.new(9, 3)
 		t.smusso = 5.0
 		t.riflesso = 0.0
-		t.filo = Color(Stile.ORO, 0.85) if fatta else Color(0.5, 0.58, 0.85, 0.30)
+		t.filo = Color(Stile.ORO, 0.85) if fatta else Color(Stile.FILO, 0.38)
 		if fatta:
 			t.alto = Color(0.10, 0.34, 0.33)
 			t.basso = Color(0.04, 0.17, 0.20)
