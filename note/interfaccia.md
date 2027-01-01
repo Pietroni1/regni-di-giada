@@ -115,6 +115,11 @@ due pugnali dell'Ombra sotto due occhi nel buio, l'Impennata è il cavallo di gu
   corona d'oro (la disegna `Icone`). Una tecnica nuova senza quadretto ha ancora il pittogramma: basta la voce in `Icone.MAPPA`.
 - Il foglio prende anche dei ritratti dal bottino (`ritaglio('sigillo')`): se si rifanno quelli, si rifanno anche queste.
 
+**Dal 1 gennaio, nello stile antico**: via raggi, aloni e stelline al neon. Il fondo è cuoio affumicato col colore del tema appena sotto; la luce (`Tela.luce`, `raggi`, `falce`, `saetta`, `stella`, `onda`, `lingua`) è inchiostro rovente come
+nel gioco, con la stessa scala (`brace` in `pittura.py` è `pn_brace`); ogni colore passa da `quieta()`, che ferma i freddi a 0,62 e sporca d'osso i pastelli. **Un cremisi ha tinta oltre 345°**: `quieta` piega verso la ruggine solo gli
+ori (fra 30° e 58°), sennò il sangue diventava verde acqua. Teschi, mani, penne e frecce sono i pezzi veri fotografati, non più disegni: quelli a contorno (guanti bianchi, teschio da cartone) si riconoscevano a un metro.
+Per rifarle: `tools/banco/scena.sh foto_tecniche pezzi`, poi i due passi qui sopra; si giudicano a 56, 44 e 28 punti.
+
 **Dal 26 dicembre** (otto Vie): 25 quadretti nuovi. I punti sopra la barra hanno la forma della Via (fulmine, pietra, freccia, teschio, goccia, osso, filo: `forma` in `shared/vie.js`, disegnate in `pezzi.gd`); il finale si accende quando è il momento
 (`_e_il_momento` in `hud.gd`). Il libro delle tecniche mostra solo quelle della propria Via; il Maestro ha il tasto per cambiarla.
 

@@ -172,17 +172,11 @@ func _fai(d: Dictionary, padre: Node) -> Dictionary:
 					Forme.falce(n, 4, 1.14)
 				_:
 					Forme.spada(n, 4)
-		"freccia":
-			var legno := Forme.opaco(Color(0.42, 0.24, 0.12), 0.6)
-			Forme.cil(0.013, 0.013, 0.70, Vector3.ZERO, legno, n)
-			var punta := Forme.cil(0.0, 0.045, 0.15, Vector3(0, 0.42, 0), Forme.acciaio(Color(0.96, 0.84, 0.52), 0.25), n, Vector3.ZERO, 4)
-			punta.scale = Vector3(1.0, 1.0, 0.42)
-			for k in 3:
-				var g := Node3D.new()
-				n.add_child(g)
-				g.rotation.y = TAU * k / 3.0 + 0.5
-				Forme.estrudi(PackedVector2Array([Vector2(0.010, -0.36), Vector2(0.066, -0.395), Vector2(0.066, -0.215), Vector2(0.010, -0.10)]), 0.007, Forme.opaco(Color(0.93, 0.94, 0.98), 0.7), g)
-				Forme.estrudi(PackedVector2Array([Vector2(0.010, -0.252), Vector2(0.067, -0.290), Vector2(0.067, -0.252), Vector2(0.010, -0.205)]), 0.010, Forme.opaco(Color(0.78, 0.14, 0.12), 0.7), g)
+		"freccia":                                # quella del gioco (vie_arco.gd), un po' più grossa: nelle icone l'asta si deve vedere
+			var f := ViaArco.freccia(n, 0.9)
+			f.scale = Vector3(1.7, 0.9, 1.7)
+			f.rotation = Vector3(PI, 0.5, 0)
+			f.position.y = 0.45
 		"luce":
 			var creta := StandardMaterial3D.new()
 			creta.albedo_color = Color(0.80, 0.80, 0.82)
@@ -204,7 +198,7 @@ func _fai(d: Dictionary, padre: Node) -> Dictionary:
 		"osso":
 			TecnicheMorte.pezzo(n, String(d.forma), TecnicheMorte.osso_vivo(d.get("fuoco", TecnicheMorte.VERDE), float(d.arde)))
 		"perduto":
-			n.add_child((load("res://script/corteo.gd") as GDScript).fermo(Color(0.36, 1.0, 0.58)))
+			n.add_child((load("res://script/corteo.gd") as GDScript).fermo(Color(0.36, 0.62, 0.36)))
 		"scheletro":
 			var s := Servi.scheletro("sword", 2)
 			n.add_child(s)
