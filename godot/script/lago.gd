@@ -6,13 +6,17 @@ extends Node3D
 ## Le cose ferme stanno nel nodo «Santuario» (fuso per materiale da TerraLontana); questo nodo tiene l'acqua, le passa a ogni istante il cielo di adesso
 ## (Tenebra.copia_cielo) e culla le isole.
 
-const ROSSO := Color(0.72, 0.13, 0.09)
 const ROSA := Color(0.72, 0.52, 0.44)
 
 var _specchio: ShaderMaterial
 var _conta := 0.0
 var _t := 0.0
 var _isole: Array = []          # [nodo, quota, fase]
+var _ruota: Node3D = null       # la ruota dei fili, nella sala (santuario_lago.gd)
+var _conca: ShaderMaterial = null     # l'acqua nella campana a testa in giù
+var _giro := 0.0                # dov'è la ruota, quanto cede con questo strappo, e quale strappo è
+var _strappo := 0.0
+var _tiri := -1.0
 
 
 static func crea(t: TerraLontana) -> void:
@@ -27,6 +31,8 @@ func _process(dt: float) -> void:
 	for i in _isole:
 		(i[0] as Node3D).position.y = float(i[1]) + sin(_t * 0.23 + float(i[2])) * 0.7
 		(i[0] as Node3D).rotation.z = sin(_t * 0.17 + float(i[2]) * 1.7) * 0.012
+	if _ruota != null:
+		_gira()
 	if _specchio == null:
 		return
 	if Tenebra.volta != null:
@@ -36,8 +42,21 @@ func _process(dt: float) -> void:
 		return
 	_conta = 0.12
 	Tenebra.copia_cielo(_specchio)
+	if _conca != null:
+		Tenebra.copia_cielo(_conca)
 	_specchio.set_shader_parameter("intero", 1.0 if Impostazioni.qualita >= 1 else 0.0)
 	_specchio.set_shader_parameter("fondo", Color(0.04, 0.34, 0.46).lerp(Color(0.02, 0.07, 0.2), Tenebra.buio))
+
+
+## La ruota non gira: cede. Ogni sette secondi dall'altra parte del lago qualcuno tira, lei fa un pezzo di giro, rimbalza sul filo teso e si ferma.
+func _gira() -> void:
+	var n := floorf(_t / 7.0)
+	if n != _tiri:
+		_tiri = n
+		_giro = fmod(_giro + _strappo, TAU)
+		_strappo = 0.14 + 0.40 * absf(sin(n * 12.9898))          # a volte quasi niente, a volte mezzo quarto
+	var q := _t - n * 7.0
+	_ruota.rotation.z = _giro + _strappo * (1.0 - exp(-q * 1.7) * cos(q * 7.5))
 
 
 static func _q(t: TerraLontana, lx: float, lz: float, su := 0.0) -> Vector3:
@@ -82,26 +101,12 @@ func _costruisci(t: TerraLontana) -> void:
 	t.add_child(v)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 94107
-	var M := {
-		"pietra": Edifici.pietra(Color(0.285, 0.268, 0.230)),
-		"scura": Edifici.pietra(Color(0.195, 0.188, 0.168)),
-		"lacca": Edifici.legno(ROSSO),
-		"nero": Edifici.mat(Color(0.08, 0.07, 0.08), 0.6),
-		"oro": Edifici.mat(Color(0.8, 0.62, 0.26), 0.4, 0.7),
-		"corteccia": Edifici.legno(Color(0.32, 0.25, 0.22)),
-		"corda": Edifici.mat(Color(0.78, 0.7, 0.5), 0.9),
-		"carta": Edifici.mat(Color(0.95, 0.94, 0.9), 0.9),
-		"lume": Edifici.lume(Color(1.0, 0.68, 0.34), 1.9, 0.25),       # (più forti diventavano bianche: la passata del Lago ha i lumi freddi)
-		"lume_rosa": Edifici.lume(Color(1.0, 0.52, 0.26), 1.8, 0.2),
-		"muschio": Edifici.mat(Color(0.2, 0.36, 0.18), 0.95),
-	}
-	var tetto := t._tema("tetto", Color(0.17, 0.23, 0.29))
-	_isola(t, s, v, M, rng, tetto)
-	_passerelle(t, s, v, M, rng, acqua)
+	_isola(t, s, v, rng)
+	_passerelle(t, s, v, rng, acqua)
 	_ninfee(t, s, rng, acqua, R)
 	_cascate(t, v, acqua)
 	_isole_sospese(t, v)
-	_mani(t, s, v, M, acqua)
+	_mani(t, s, v, acqua)
 	_specchio.set_shader_parameter("sagome", _sagome(t))
 	_specchio.set_shader_parameter("anello", Vector4(t.origine.x + Arrivi.ANELLO.x, acqua, t.origine.z + Arrivi.ANELLO.y, Arrivi.ANELLO.z))
 	# (niente banco di nebbia grande quanto il lago: visto di taglio per trecento metri sbiancava tutto. Ci pensano i
@@ -109,32 +114,20 @@ func _costruisci(t: TerraLontana) -> void:
 
 
 # ------------------------------------------------------------------ l'isola del santuario
-## Uno dei due leoni che guardano chi arriva (scolpiti: statue.glb): la sfera sotto la zampa dell'uno, il cucciolo sotto quella dell'altro.
-func _leone(g: Node3D, M: Dictionary, specchiato: bool) -> void:
-	Edifici.scatola(Vector3(2.0, 0.5, 2.7), Vector3(0, 0.25, 0), M.scura, g)
-	Edifici.scatola(Vector3(1.7, 0.9, 2.4), Vector3(0, 0.95, 0), M.pietra, g)
-	Edifici.scatola(Vector3(1.95, 0.18, 2.6), Vector3(0, 1.48, 0), M.scura, g)
-	var marmo := {"colore": Color(0.50, 0.50, 0.49), "altro": Color(0.80, 0.60, 0.24), "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.9, "muschio": 0.6, "colature": 0.7, "crepe": 0.4}
-	Statue.crea("leone_cucciolo" if specchiato else "leone_sfera", marmo, g, Vector3(0, 1.57, 0.05), PI)
-
-
-func _isola(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNumberGenerator, tetto: Color) -> void:
-	var c := _q(t, 0, 0)
-	# il cordolo dell'isola: un giro di pietre, e i gradini verso la passerella
-	for k in range(44):
-		var a := TAU * k / 44.0
-		if absf(wrapf(a - PI, -PI, PI)) < 0.16:
-			continue          # il varco dei gradini, a sud
-		var b := Edifici.scatola(Vector3(3.8, 1.3, 1.0), c + Vector3(sin(a) * 26.6, -0.45, cos(a) * 26.6), M.pietra if k % 3 != 0 else M.scura, s)
-		b.rotation.y = a
-	for k in range(4):
-		Edifici.scatola(Vector3(8.6, 0.32, 1.2), c + Vector3(0, -0.2 - k * 0.24, -25.6 - k * 1.1), M.pietra, s)
-	# i due leoni di pietra ai lati dei gradini
+func _isola(t: TerraLontana, s: Node3D, v: Node3D, rng: RandomNumberGenerator) -> void:
+	# la sala con la ruota, la campana, la corda dei voti, l'altare, le lastre e il cordolo: santuario_lago.gd. Stanno fuori da "Santuario", che terra_lontana.gd fonde (e fondendo perderebbero i materiali).
+	var iso := Node3D.new()
+	iso.name = "Isola"
+	iso.position = t.origine
+	t.add_child(iso)
+	var vivi: Dictionary = preload("res://script/santuario_lago.gd").costruisci(iso, t.def.terreno.passerelle, func(x: float, z: float) -> float: return _q(t, x, z).y)
+	_ruota = vivi.ruota
+	_conca = vivi.conca
+	# i due leoni di pietra ai lati dei gradini (scolpiti: statue.glb): la sfera sotto la zampa dell'uno, il cucciolo sotto quella dell'altro
 	for sx in [-1.0, 1.0]:
-		var g := _gruppo(s, _q(t, sx * 5.5, -22.0), 0.0)
-		_leone(g, M, sx < 0.0)
-	# --- il grande albero (scolpito: tronco_sacro in rupi.glb): fusti attorcigliati, radici che camminano, un cavo che di notte fa luce, la corda dei voti
-	# e la chioma in fiore, fatta di vere fronde di ciliegio in punta a ogni ramo
+		Statue.crea("leone_cucciolo" if sx < 0.0 else "leone_sfera", {"colore": Color(0.50, 0.50, 0.49), "altro": Color(0.80, 0.60, 0.24), "altro_luce": Color(1.0, 0.76, 0.42), "forza_luce": 0.9,
+				"muschio": 0.6, "colature": 0.7, "crepe": 0.4}, _gruppo(s, _q(t, sx * 5.5, -22.0), 0.0), Vector3(0, 1.57, 0.05), PI)
+	# --- il grande albero (scolpito: tronco_sacro in rupi.glb): fusti attorcigliati, radici che camminano, un cavo che di notte fa luce; e la chioma in fiore, fatta di vere fronde di ciliegio in punta a ogni ramo
 	var ab := _gruppo(s, _q(t, 0, 9))
 	var scorza := {"colore": Color(0.40, 0.29, 0.24), "altro": Color(0.10, 0.06, 0.05), "altro_metallo": 0.0, "altro_luce": Color(1.0, 0.45, 0.25), "forza_luce": 0.10,
 		"muschio": 0.55, "colature": 0.35, "crepe": 0.0}
@@ -154,50 +147,9 @@ func _isola(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNum
 			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.22, 0.22))
 			fronde.append([Transform3D(b.scaled(Vector3(g, g * 1.1, g)), ab.position + Vector3(float(cima[0]), float(cima[1]), float(cima[2])) + o - Vector3(0, 3.5 * g, 0)), tinta])
 	Mondo.sciame(v, TerraLontana._forme.get("ciliegio_chioma"), chioma, fronde, true, 420.0)
-	# la corda dei voti, tesa sopra il cavo, con le strisce di carta
-	for k in range(2):
-		var corda := MeshInstance3D.new()
-		var giro := TorusMesh.new()
-		giro.inner_radius = 2.12
-		giro.outer_radius = 2.46
-		giro.rings = 40
-		giro.ring_segments = 8
-		corda.mesh = giro
-		corda.material_override = M.corda
-		corda.position = Vector3(0.28, 4.95 + k * 0.17, -0.11)
-		corda.rotation = Vector3(0.05 * (1 - 2 * k), 0, 0.04)
-		ab.add_child(corda)
-	for k in range(11):
-		var a := TAU * k / 11.0
-		Scenografia._senza_ombra(Edifici.scatola(Vector3(0.30, 0.95, 0.03), Vector3(0.28 + sin(a) * 2.46, 4.36, -0.11 + cos(a) * 2.46), M.carta, ab)).rotation.y = a
 	for k in range(4):
 		Luoghi._petali(v, ab.position + Vector3(rng.randf_range(-7, 7), 10.5, rng.randf_range(-7, 7)), ROSA)
 	Luoghi._luce_notte(v, ab.position + Vector3(0, 7.4, 0), Color(1.0, 0.84, 0.70), 2.6, 26.0)
-	# nel cavo, una lanternina appesa
-	Scenografia._senza_ombra(Edifici.cilindro(0.17, 0.15, 0.34, Vector3(0.35, 2.75, -1.55), M.lume, ab, 8))
-	Edifici.cilindro(0.20, 0.20, 0.05, Vector3(0.35, 2.94, -1.55), M.nero, ab, 8)
-	Edifici.cilindro(0.18, 0.18, 0.05, Vector3(0.35, 2.56, -1.55), M.nero, ab, 8)
-	Edifici.cilindro(0.012, 0.012, 1.0, Vector3(0.35, 3.45, -1.55), M.corda, ab, 4)
-	Luoghi._luce_notte(v, ab.position + Vector3(0.35, 2.7, -2.3), Color(1.0, 0.82, 0.62), 1.7, 8.0)
-	# l'altare dei voti davanti all'albero: tavola di pietra, bruciatore, ceri
-	var al := _gruppo(s, _q(t, 0, 2.6))
-	Edifici.scatola(Vector3(3.0, 0.9, 1.2), Vector3(0, 0.45, 0), M.pietra, al)
-	Edifici.scatola(Vector3(3.4, 0.16, 1.5), Vector3(0, 0.98, 0), M.scura, al)
-	Edifici.cilindro(0.42, 0.3, 0.4, Vector3(0, 1.26, 0), M.oro, al, 10)
-	for sx in [-1.0, 1.0]:
-		for j in range(3):
-			var hh := 0.25 + 0.1 * j
-			Edifici.cilindro(0.04, 0.05, hh, Vector3(sx * (0.8 + j * 0.25), 1.06 + hh * 0.5, 0.1), M.carta, al, 5)
-			Scenografia._senza_ombra(Edifici.cilindro(0.0, 0.035, 0.11, Vector3(sx * (0.8 + j * 0.25), 1.12 + hh, 0.1), M.lume, al, 4))
-	# --- la sala del santuario e la campana (stessi edifici dei villaggi, coi colori della mappa)
-	var sala := Edifici.pagoda(8.0, tetto, ROSSO)
-	sala.position = _q(t, -15, 6)
-	sala.rotation.y = PI * 0.5
-	s.add_child(sala)
-	var campana := Edifici.campana(tetto, ROSSO)
-	campana.position = _q(t, 15, 4)
-	campana.rotation.y = -PI * 0.5
-	s.add_child(campana)
 	# lanterne di pietra attorno allo spiazzo
 	for k in range(8):
 		var a := TAU * (k + 0.5) / 8.0
@@ -210,7 +162,8 @@ func _isola(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNum
 
 
 # ------------------------------------------------------------------ passerelle: portali rossi, lanterne, cordoli
-func _passerelle(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNumberGenerator, acqua: float) -> void:
+func _passerelle(t: TerraLontana, s: Node3D, v: Node3D, rng: RandomNumberGenerator, acqua: float) -> void:
+	var pietra := Edifici.pietra(Color(0.285, 0.268, 0.230))
 	var k := 0
 	for ps in t.def.terreno.passerelle:
 		var a := Vector2(float(ps[0]), float(ps[1]))
@@ -229,7 +182,7 @@ func _passerelle(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: Rand
 			for sx in [-1.0, 1.0]:
 				if rng.randf() < 0.8:
 					var q: Vector2 = c + lato * sx * 2.75
-					var cb := Edifici.scatola(Vector3(0.42, 0.34, 2.6), Vector3(q.x, y + 0.02, q.y), M.pietra, s)
+					var cb := Edifici.scatola(Vector3(0.42, 0.34, 2.6), Vector3(q.x, y + 0.02, q.y), pietra, s)
 					cb.rotation.y = yaw
 					# sono lì da sempre: ognuno ha ceduto a modo suo, e qualcuno è scivolato verso l'acqua (il caso suo: quello di `rng` sposterebbe tutto il resto)
 					var ceduto := absf(sin(q.x * 12.9898 + q.y * 78.233)) * 43758.5453
@@ -641,7 +594,7 @@ const SAGOME := {"stelo_ago": [8.0, 32.0], "stelo_doppio": [11.0, 36.0], "stelo_
 
 # ------------------------------------------------------------------ quello che dorme sotto l'acqua
 ## Una mano di pietra enorme che esce dal lago, il palmo in su: in una c'è una lanterna, sull'altra cresce un pino.
-func _mani(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, acqua: float) -> void:
+func _mani(t: TerraLontana, s: Node3D, v: Node3D, acqua: float) -> void:
 	var posti := [[-86.0, -64.0, 0.8, true], [62.0, 86.0, -2.1, false], [-40.0, 132.0, 2.6, true]]          # nell'acqua aperta; gli stessi in MAPPE.lago.urti
 	for ps in posti:
 		var g := _gruppo(s, Vector3(float(ps[0]), acqua - 1.2, float(ps[1])), float(ps[2]))
@@ -649,10 +602,10 @@ func _mani(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, acqua: float) -
 		# (scolpita: statue.glb; l'indice è spezzato, al polso ha una fascia incisa)
 		Statue.crea("mano", {"colore": Color(0.42, 0.44, 0.45), "muschio": 1.0, "colature": 0.9, "crepe": 0.6}, g)
 		if bool(ps[3]):
-			# la lanterna nel palmo
-			Edifici.cilindro(0.7, 0.9, 0.5, Vector3(0, 5.62, 0.8), M.scura, g, 8)
-			Scenografia._senza_ombra(Edifici.scatola(Vector3(1.0, 1.3, 1.0), Vector3(0, 6.55, 0.8), M.lume, g))
-			Edifici.scatola(Vector3(1.6, 0.2, 1.6), Vector3(0, 7.3, 0.8), M.nero, g)
+			# la lanterna nel palmo (fuori da "Santuario", che viene fuso)
+			var palmo := _gruppo(v, g.position, g.rotation.y)
+			palmo.rotation.x = g.rotation.x
+			preload("res://script/santuario_lago.gd").lanterna_del_palmo(palmo, Vector3(-0.5, 5.36, -0.7))          # il piano del palmo è verso il polso: dalle passerelle si vede di fianco alle dita
 			Luoghi._luce_notte(v, g.position + Vector3(0, 7.2, 0.8), Color(1.0, 0.8, 0.5), 3.0, 22.0)
 		else:
 			TerraLontana._carica_forme()

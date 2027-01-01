@@ -14,7 +14,7 @@ const FORZA_CHIARORE := 0.95
 const PIXEL := 34.0                    # pixel al metro sulle figure (sulle mura sono 32)
 const PIXEL_MONDO := 32.0              # e su ciò che non ha una venatura sua: terreno, rocce, intonaco
 ## Gli shader che non si toccano: quelli già scritti in questo stile, le nebbie, il cielo e l'aria delle schermate prima del gioco.
-const FUORI := ["antico", "fioritura", "bottino", "sasso_levato", "avviso_sassi", "lanterna_bottino", "creatura_antica", "fx_bagliore", "esa_", "soglia_cielo", "soglia_luce", "soglia_foschia", "soglia_lucciole", "soglia_petali", "soglia_specchio", "soglia_sfocato", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo", "elmo_corona", "vessillo", "fx_saetta"]
+const FUORI := ["antico", "fioritura", "bottino", "sasso_levato", "avviso_sassi", "lanterna_bottino", "creatura_antica", "fx_bagliore", "fx_petalo", "esa_", "soglia_cielo", "soglia_luce", "soglia_foschia", "soglia_lucciole", "soglia_petali", "soglia_specchio", "soglia_sfocato", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo", "elmo_corona", "vessillo", "fx_saetta"]
 
 ## Le tavolozze dello stile antico, al posto di quelle di Tenebra: il giorno è un cielo pesante color ruggine, la notte è nera e bruna, con le torce. Ogni posto ha la sua terra.
 ## (`Tenebra` mescola giorno, notte, alba e tempo come sempre: qui cambiano solo i colori. Quello che manca viene da "sangue".)

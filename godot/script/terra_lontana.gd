@@ -270,8 +270,16 @@ func _pesi(meta: float) -> Array:
 					lastre = maxf(lastre, 1.0 - smoothstep(float(sp[2]) - 1.0 + n4, float(sp[2]) + 2.5 + n4, l.distance_to(Vector2(float(sp[0]), float(sp[1])))))
 				for ps in TT.passerelle:
 					lastre = maxf(lastre, 1.0 - smoothstep(2.0 + n4 * 0.4, 3.0 + n4 * 0.6, _dist_tratto(l, Vector2(float(ps[0]), float(ps[1])), Vector2(float(ps[2]), float(ps[3])))))
+				# sull'isola del santuario nessuno spazza: il muschio e le foglie si riprendono le selci a chiazze, di più verso il cordolo. Restano la via fino all'altare e il giro dell'albero, dove si passa
+				var umido := 0.0
+				if l.length() < 31.0:
+					var orlo := l.length() / 26.0
+					var passa := maxf((1.0 - smoothstep(2.6, 4.6, absf(l.x))) * (1.0 - smoothstep(2.0, 6.0, l.y)), 1.0 - smoothstep(5.0, 8.5, l.distance_to(Vector2(0.0, 9.0))))
+					var quanto := (n4 * 0.65 + n2 * 0.35) + 0.26 * (orlo - 0.55) - 0.30 * passa
+					umido = smoothstep(0.50, 0.60, quanto)
+					lastre *= 1.0 - smoothstep(0.55, 0.70, quanto) * 0.97
 				w[0] = asciutto * (1.0 - lastre)                                                             # erba delle isole
-				w[1] = asciutto * (1.0 - smoothstep(0.2, 0.7, su)) * 0.9 + asciutto * smoothstep(0.6, 0.75, n2) * 0.5   # muschio a riva
+				w[1] = asciutto * maxf((1.0 - smoothstep(0.2, 0.7, su)) * 0.9 + smoothstep(0.6, 0.75, n2) * 0.5, umido * 0.9)   # muschio a riva
 				w[2] = asciutto * smoothstep(0.15, 0.6, dens_a[k] + (n4 - 0.5) * 0.3) * 0.8                 # sotto gli alberi
 				w[3] = (1.0 - asciutto) * smoothstep(0.5, 0.7, n1) * 0.8                                     # ghiaia sul fondo
 				w[4] = maxf(roccia, smoothstep(0.2, 0.7, dens_b[k]) * 0.85)

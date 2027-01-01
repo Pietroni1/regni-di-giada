@@ -17,6 +17,10 @@ func prepara() -> void:
 	_ossa = forme("res://modelli/ossa.glb")
 
 
+func _vesti(c: Cantiere) -> void:
+	c.insegna = K.ARTIGLI
+
+
 func _spigoli_ritti(c: Cantiere, w: float, d: float, y0: float, y1: float, g := 0.28) -> void:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:

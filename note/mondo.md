@@ -272,7 +272,7 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
   passate ogni 0,15 s), di notte ha le stelle nel riflesso, guardando in giù lascia vedere il fondo, a riva sfuma con un
   filo di schiuma (dalle quote del terreno: vedi «Blocco 16»). **Da sapere**: un `FogVolume` grande quanto il lago, visto di
   taglio, sbiancava tutto: tolto (bastano i banchi bassi di `Tenebra`).
-- **Il santuario**: isola centrale col cordolo di pietre e i gradini, due leoni di pietra, il **grande albero** in
+- **Il santuario** (sala, campana e altare rifatti a mattoni il 1 gennaio: `santuario_lago.gd`, `stile-antico.md`): isola centrale col cordolo di pietre e i gradini, due leoni di pietra, il **grande albero** in
   fiore (chioma di cespi che di notte fa luce, corda dei voti con le strisce di carta, petali che cadono), altare dei
   voti coi ceri, la sala (`Edifici.pagoda`) e la campana (`Edifici.campana`); **portali rossi** lungo la passerella
   dell'arrivo e ai capi delle altre, lanterne di pietra; ninfee, loti e **lanterne di carta che galleggiano**

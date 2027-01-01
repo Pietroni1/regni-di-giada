@@ -100,6 +100,16 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
   anello, orlo strappato, e il loro livello leggero) con `antico_fungo`, che fa anche i cuscini di foglie. Sui massi la roccia «col muschio» dei versanti, rimpicciolita quattro volte, era una tuta mimetica: lì è sempre pietra spaccata, e il muschio sta
   solo sopra (`Rupi.materia`).
   - **Punti chiari sparsi uguali dappertutto** (i sassolini e i fiorellini dei riquadri del terreno) da lontano sono sale su una tovaglia: `terreno.py` li ferma a tre toni sopra la media del riquadro.
+- **Il santuario del Lago** (1 gennaio, `santuario_lago.gd`, a mattoni): la pagoda e la campana da giocattolo raccontano adesso quello che dicono le missioni. Nella **sala**, aperta su tutti i lati, una ruota su cui si avvolgono
+  cinque fili rossi: escono, passano su un cavalletto e scendono nell'acqua verso le mani di pietra; ogni sette secondi qualcuno di là tira, e la ruota cede di uno scatto (`LagoSacro._gira`). Attorno, i calzari che i pellegrini si
+  toglievano. La **campana** è appesa a testa in giù e piena d'acqua ferma: dentro c'è il cielo di adesso, la notte con la luna (`antico_conca`). L'**altare** l'ha spaccato da sotto un braccio di pietra, che tiene sul palmo la conca della
+  cenere: la fiamma dell'incontro dei pellegrini si posa lì (`FUOCO`, letto da `incontri.gd`). La corda dei voti è una treccia vera (`_treccia`), grossa davanti e sottile dietro.
+  - Il nodo è «Isola», fuori da «Santuario» che viene fuso. Gli ostacoli del server sono quelli di prima.
+  - Le pietre sole (`_concio`) prendono un concio solo del riquadro PIETRA, ognuna il suo: stendendoci sopra tutto il riquadro si vedevano le fughe di un muro su una lastra intera.
+  - La lacca sui pali vuole la vena in piedi (`_fusto`): `Cantiere.palo` mette la grana lungo la x del riquadro, e la lacca diventava a strisce orizzontali.
+- **Una lanterna di carta sola per tutto il gioco** (1 gennaio): `Cantiere.lanterna_carta` per i mattoni, `Edifici.lanterna_carta` per il resto; la forma è quella dell'Arena (`ArenaLoto.lanterna_grande`), la carta è `antico_carta`, e
+  `Cantiere.accendi` le disegna tutte insieme. Ogni villaggio ci ha dipinto il suo segno (`insegna` nelle vesti del cantiere: piuma, artigli, mezzaluna; il loto è dell'Arena); `accesa = false` la lascia spenta. Da lontano le stecche
+  sfumano nella carta: a tre punti l'una dall'altra erano puntini.
 
 - **Quello che stonava nel mondo** (31 dicembre, dopo i villaggi: «non mi piace lo stile del villaggio»). I luoghi scolpiti restano, le loro tinte no: tende del Bivacco di ruggine, senape e canapa; l'albero del
   Santuario d'avorio col cuore di brace; il lastricato del Giardino di pietra grigia, coi fiori viola scuro e la luna d'acqua di cui la notte si vedono i mari; i loti del Lago color osso; i cofani di Yun di ferro

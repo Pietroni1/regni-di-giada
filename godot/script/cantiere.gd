@@ -24,10 +24,13 @@ var lumi: Array = []                 # [punto, energia, raggio, colore]
 var stoffe := [STENDARDI, TELE]              # gli stendardi 0 e 1 stanno nel primo strato, 2 e 3 nel secondo
 var muso := TIGRE                            # il muso sulle formelle in fondo ai colmi
 var colmi := COLMO                           # il corrente di tegole in cima ai tetti
+enum { LOTO, MEZZALUNA, ARTIGLI, PIUMA }      # che cosa c'è dipinto sulle lanterne di carta (antico_carta.gdshader)
+var insegna := MEZZALUNA
 var vampa := Color(1.0, 0.70, 0.40, 0.0)     # la fiamma: l'alfa dice quanto prende questo colore (0: è fuoco)
 var chiarore := Color(1.0, 0.70, 0.40)       # la luce che fa
 
 static var _buio: StandardMaterial3D = null  # quello delle sole ombre: nero e basta
+static var _carta: ShaderMaterial = null     # quello delle lanterne di carta
 
 
 func qui(o := Vector3.ZERO, giro := 0.0, piega := Vector3.ZERO) -> Cantiere:
@@ -554,25 +557,18 @@ func corda(a: Vector3, b: Vector3, freccia: float, r := 0.035, strato := PAGLIA,
 	return fila
 
 
-## Una lanterna di carta (rossa, o del colore che si vuole) appesa a `p`.
-func lanterna_carta(p: Vector3, colore := Color(1.0, 0.36, 0.20), m := 1.0) -> void:
-	palo(p, p - Vector3(0, 0.14, 0) * m, 0.012, 0.012, FERRO, 4)
-	var era := tinta
-	prisma(p - Vector3(0, 0.22, 0) * m, 0.12 * m, 0.12 * m, 0.0, 0.08 * m, TRAVE, 8, 0.0, TRAVE, true)
-	tinta = Color(colore.r, colore.g, colore.b, 1.3)
-	var profilo := [0.12, 0.21, 0.24, 0.21, 0.12]
-	for j in 4:
-		for k in 8:
-			var a := TAU * k / 8.0
-			var b := TAU * (k + 1) / 8.0
-			var su: float = profilo[j] * m
-			var giu_: float = profilo[j + 1] * m
-			var ya := -0.22 * m - 0.12 * m * j
-			var yb := ya - 0.12 * m
-			quadro(p + Vector3(sin(a) * su, ya, cos(a) * su), p + Vector3(sin(b) * su, ya, cos(b) * su), p + Vector3(sin(b) * giu_, yb, cos(b) * giu_), p + Vector3(sin(a) * giu_, yb, cos(a) * giu_), FINESTRA,
-					PackedVector2Array([Vector2(0.10 + 0.045 * k, 0.60), Vector2(0.145 + 0.045 * k, 0.60), Vector2(0.145 + 0.045 * k, 0.66), Vector2(0.10 + 0.045 * k, 0.66)]))
-	tinta = era
-	prisma(p - Vector3(0, 0.78, 0) * m, 0.12 * m, 0.12 * m, 0.0, 0.08 * m, TRAVE, 8, 0.0, -1, true)
+## Una lanterna di carta (rossa, o del colore che si vuole) appesa a `p`, alta 0,84 m per `m` = 1. Non sta nei mattoni: la disegna `accendi` con tutte le altre del posto, di carta vera (antico_carta.gdshader),
+## col segno a pennello di `insegna`. `accesa` falso: la carta c'è, la fiamma no.
+func lanterna_carta(p: Vector3, colore := Color(1.0, 0.36, 0.20), m := 1.0, accesa := true) -> void:
+	fuochi.append(lanterna(_t * Transform3D(Basis.from_scale(Vector3.ONE * m), p), colore, insegna, accesa))
+
+
+## La voce di una lanterna fra i `fuochi`: [dove, tinta della carta (lineare; l'alfa è il segno più un numero a caso, sotto zero se è spenta)].
+static func lanterna(dove: Transform3D, colore: Color, segno := MEZZALUNA, accesa := true) -> Array:
+	var h := fposmod(dove.origin.x * 12.9898 + dove.origin.y * 37.719 + dove.origin.z * 78.233, 1.0)
+	var c := colore.srgb_to_linear()
+	c.a = (float(segno) + 0.02 + 0.96 * h) * (1.0 if accesa else -1.0)
+	return [dove * Transform3D(Basis(Vector3.UP, PI * 0.5 + (h - 0.5) * 1.1).scaled(Vector3.ONE * 0.453), Vector3.ZERO), c]
 
 
 # ------------------------------------------------------------------ la roba
@@ -748,8 +744,30 @@ func teschio(m: Mesh, p: Vector3, giro: float, misura := 1.0, piega := 0.0) -> v
 	scolpito(m, Transform3D(Basis(Vector3.UP, giro) * Basis(Vector3.RIGHT, piega) * Basis.from_scale(Vector3.ONE * misura), p), OSSO, 1.1, 0.12)
 
 
-## Tutti i fuochi di un posto in un disegno solo (`fuochi`, come li raccolgono i cantieri: punto, altezza, colore).
-static func accendi(quali: Array, dove: Node3D) -> void:
+## Tutti i fuochi di un posto in un disegno solo (`fuochi`, come li raccolgono i cantieri: punto, altezza, colore), e in un altro tutte le lanterne di carta (`lanterna`).
+static func accendi(tutti: Array, dove: Node3D) -> void:
+	var quali: Array = []
+	var carte: Array = []
+	for f: Array in tutti:
+		(carte if f[0] is Transform3D else quali).append(f)
+	if not carte.is_empty():
+		if _carta == null:
+			_carta = ShaderMaterial.new()
+			_carta.shader = load("res://shader/antico_carta.gdshader")
+		var lm := MultiMesh.new()
+		lm.transform_format = MultiMesh.TRANSFORM_3D
+		lm.use_custom_data = true
+		lm.mesh = ArenaLoto.lanterna_grande(12, 6)
+		lm.instance_count = carte.size()
+		for i in range(carte.size()):
+			lm.set_instance_transform(i, carte[i][0])
+			lm.set_instance_custom_data(i, carte[i][1])
+		var li := MultiMeshInstance3D.new()
+		li.name = "lanterne_di_carta"
+		li.multimesh = lm
+		li.material_override = _carta
+		li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dove.add_child(li)
 	if quali.is_empty():
 		return
 	var q := QuadMesh.new()

@@ -223,6 +223,7 @@ func prepara() -> void:
 func _vesti(c: Cantiere) -> void:
 	c.stoffe = [K.DRAPPI, K.DRAPPI_ARSI]
 	c.muso = K.FENICE
+	c.insegna = K.PIUMA
 	c.colmi = K.LINGUE
 	c.chiarore = Color(1.0, 0.66, 0.36)
 

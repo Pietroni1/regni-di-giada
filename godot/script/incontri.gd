@@ -934,7 +934,7 @@ class Fiamma:
 			_mia = null
 
 	func _altare() -> Vector3:
-		return posto(D, D.altare) + Vector3(0, 1.5, 0)
+		return posto(D, D.altare) + Vector3(0, preload("res://script/santuario_lago.gd").FUOCO, 0)          # nella conca che il braccio di pietra tiene sul palmo
 
 	func _salita(dt: float) -> void:
 		var prima := _sale_t

@@ -228,11 +228,7 @@ func _addosso(c: Cantiere, x0: float, x1: float, z: float, alto: float, largo :=
 
 ## Un lumino di carta azzurra.
 func _lumino(c: Cantiere, p: Vector3, m := 1.0, acceso := true) -> void:
-	c.lanterna_carta(p, CELESTE if acceso else Color(0.40, 0.42, 0.46), m)
-	if not acceso:                                          # spento: la carta c'è, la luce no
-		for k in range(c._c.size() - 4 * 8 * 6 - 16, c._c.size()):
-			if k >= 0:
-				c._c[k].a = 0.0
+	c.lanterna_carta(p, CELESTE if acceso else Color(0.40, 0.42, 0.46), m, acceso)          # spento: la carta c'è, la luce no
 
 
 # ------------------------------------------------------------------ le case

@@ -20,6 +20,7 @@ const LANTERNE := [Color(0.92, 0.30, 0.095), Color(0.92, 0.52, 0.19), Color(0.84
 
 static var _forme: Dictionary = {}
 static var _materie: Dictionary = {}
+static var _lanterne_fatte: Dictionary = {}
 static var _qui: Node3D             # l'arena che c'è adesso (per l'onda di luce)
 static var _corsa: Tween
 
@@ -323,7 +324,7 @@ static func _lanterne(radice: Node3D, def: Dictionary, centro: Vector3) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
-	mm.mesh = _lanterna_grande()
+	mm.mesh = lanterna_grande()
 	mm.instance_count = tutte.size()
 	for i in range(tutte.size()):
 		mm.set_instance_transform(i, tutte[i][0])
@@ -338,7 +339,11 @@ static func _lanterne(radice: Node3D, def: Dictionary, centro: Vector3) -> void:
 
 ## Una lanterna di carta da festa, alta più di un metro (quelle dei villaggi, viste da settanta metri, sarebbero puntini), appesa all'origine: il gancio, due cerchi di legno, la carta fra l'uno e l'altro, la nappa.
 ## Chi è chi lo dice il rosso dei vertici (antico_carta.gdshader).
-static func _lanterna_grande() -> Mesh:
+static func lanterna_grande(lati := 16, giri := 8) -> Mesh:
+	var chiave := "lanterna %d %d" % [lati, giri]
+	if _lanterne_fatte.has(chiave):
+		return _lanterne_fatte[chiave]
+	var tondo := maxi(8, lati - 2)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var giro := func(profilo: Array, parte: float, lati: int) -> void:          # [raggio, altezza, quanto si è in basso]
@@ -355,15 +360,16 @@ static func _lanterna_grande() -> Mesh:
 					st.set_normal(Vector3(sin(g) * n.x, n.y, cos(g) * n.x))
 					st.add_vertex(Vector3(sin(g) * float(p[0]), float(p[1]), cos(g) * float(p[0])))
 	giro.call([[0.018, 0.0, 0.0], [0.018, -0.24, 1.0]], 0.5, 4)
-	giro.call([[0.0, -0.22, 0.0], [0.20, -0.23, 0.3], [0.25, -0.26, 0.5], [0.25, -0.33, 1.0]], 0.5, 14)
+	giro.call([[0.0, -0.22, 0.0], [0.20, -0.23, 0.3], [0.25, -0.26, 0.5], [0.25, -0.33, 1.0]], 0.5, tondo)
 	var carta: Array = []
-	for j in range(9):
-		var t := j / 8.0
+	for j in range(giri + 1):
+		var t := float(j) / giri
 		carta.append([0.245 + 0.285 * pow(sin(PI * clampf(t * 0.96 + 0.02, 0.0, 1.0)), 0.62), -0.32 - 0.86 * t, t])
-	giro.call(carta, 0.0, 16)
-	giro.call([[0.25, -1.17, 0.0], [0.25, -1.24, 0.5], [0.19, -1.27, 0.7], [0.0, -1.28, 1.0]], 0.5, 14)
-	giro.call([[0.045, -1.27, 0.0], [0.060, -1.36, 0.2], [0.095, -1.86, 1.0]], 1.0, 10)
-	return st.commit()
+	giro.call(carta, 0.0, lati)
+	giro.call([[0.25, -1.17, 0.0], [0.25, -1.24, 0.5], [0.19, -1.27, 0.7], [0.0, -1.28, 1.0]], 0.5, tondo)
+	giro.call([[0.045, -1.27, 0.0], [0.060, -1.36, 0.2], [0.095, -1.86, 1.0]], 1.0, tondo - 4 if tondo > 12 else 6)
+	_lanterne_fatte[chiave] = st.commit()
+	return _lanterne_fatte[chiave]
 
 
 ## I petali caduti: piccoli, curvi, raccolti dal vento sotto il parapetto e attorno ai bracieri; qualcuno sui gradoni e qualcuno nel campo.

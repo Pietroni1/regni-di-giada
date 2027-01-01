@@ -504,25 +504,9 @@ static func falene(pos: Vector3) -> GPUParticles3D:
 	return p
 
 
+## Una lanterna di carta appesa a `pos` (Cantiere.lanterna: una forma sola per tutto il gioco). Era una palla accesa con due tappi.
 static func lanterna_carta(pos: Vector3, colore: Color, genitore: Node3D, scala := 1.0) -> void:
-	var legno_s := mat(Color(0.14, 0.08, 0.05), 0.6)
-	var corpo := MeshInstance3D.new()
-	var sf := SphereMesh.new()
-	sf.radius = 0.24 * scala
-	sf.height = 0.56 * scala
-	sf.radial_segments = 14          # (con otto lati da vicino si vedevano gli spigoli)
-	sf.rings = 7
-	corpo.mesh = sf
-	corpo.material_override = lume(colore, 2.4, 0.3)
-	corpo.position = pos + Vector3(0, -0.42 * scala, 0)
-	corpo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	genitore.add_child(corpo)
-	# coperchi e nappa non fanno ombra (materiali solo loro: la fusione non si divide)
-	for pezzo in [cilindro(0.01, 0.01, 0.14 * scala, pos + Vector3(0, -0.07 * scala, 0), legno_s, genitore, 3),
-			cilindro(0.11 * scala, 0.13 * scala, 0.06 * scala, pos + Vector3(0, -0.16 * scala, 0), legno_s, genitore, 6),
-			cilindro(0.13 * scala, 0.11 * scala, 0.06 * scala, pos + Vector3(0, -0.69 * scala, 0), legno_s, genitore, 6),
-			cilindro(0.025 * scala, 0.05 * scala, 0.22 * scala, pos + Vector3(0, -0.83 * scala, 0), mat(Color(0.7, 0.14, 0.08), 0.9), genitore, 4)]:
-		pezzo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Cantiere.accendi([Cantiere.lanterna(Transform3D(Basis.from_scale(Vector3.ONE * scala * 1.12), pos), colore)], genitore)
 
 
 static var _corda: ShaderMaterial = null
