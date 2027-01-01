@@ -823,6 +823,8 @@ class Calore:
 		return true
 
 	func mira(bene: bool) -> Vector3:
+		if _cielo >= 0.0 and bene and not _amici.is_empty():          # alla fine: quello che parla
+			return (_amici.values()[_amici.size() - 1].e as Entita).global_position
 		if _vero < 0:
 			return Vector3.INF
 		if bene:
@@ -1305,6 +1307,11 @@ class Caccia:
 				var quando := 1.9 + 0.045 * k
 				if prima < quando and _fine >= quando and k < 70:
 					_stampa(_doppie[_doppie.size() - 1 - k][0], _doppie[_doppie.size() - 1 - k][1], 6.5)
+
+	## (Per le riprese: dov'è lei, quando c'è.)
+	func mira(bene: bool) -> Vector3:
+		var t: Entita = gioco._ent(_tigre) if bene and _tigre != 0 else null
+		return t.global_position if t != null else Vector3.INF
 
 	## Un'impronta ogni passo, una di qua e una di là, dove si è stati.
 	func _cammina(e: Entita) -> void:

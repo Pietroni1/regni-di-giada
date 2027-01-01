@@ -1829,9 +1829,12 @@ export class World {
     return (fx * dx + fz * dz) / l < -0.25;
   }
 
+  // Chi gioca un incontro nel mondo aperto (server/incontri.js, `quieto`): i branchi della zona non lo vedono, e i suoi colpi che si allargano o rimbalzano non vanno a svegliarli. Chi lo sta già combattendo sì.
+  nonCEntra(p, e) { return p.quietoFino > NOW() && e.kind === 'mob' && !e.inc && !e.d.boss && e.target !== p.id && !e.aggro.has(p.id); }
   hostilesAround(p, cx, cz, rad) {
     const out = [];
     for (const e of this.ents.values()) {
+      if (this.nonCEntra(p, e)) continue;
       if ((e.kind === 'mob' || e.kind === 'player') && this.canAttack(p, e) && Math.hypot(e.x - cx, e.z - cz) <= rad + this.radiusOf(e)) out.push(e);
     }
     return out;
@@ -1841,7 +1844,7 @@ export class World {
   hostilesLinea(p, x1, z1, x2, z2, larg) {
     const out = [], dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz || 1e-6;
     for (const e of this.ents.values()) {
-      if ((e.kind !== 'mob' && e.kind !== 'player') || !this.canAttack(p, e)) continue;
+      if ((e.kind !== 'mob' && e.kind !== 'player') || !this.canAttack(p, e) || this.nonCEntra(p, e)) continue;
       const k = clamp(((e.x - x1) * dx + (e.z - z1) * dz) / l2, 0, 1);
       if (Math.hypot(e.x - (x1 + dx * k), e.z - (z1 + dz * k)) <= larg + this.radiusOf(e)) out.push(e);
     }
