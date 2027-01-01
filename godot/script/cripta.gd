@@ -1606,13 +1606,6 @@ func _ostacolo(o: Array) -> void:
 				_box(root, Vector3(0.22, 0.5, 0.22), p + Vector3(cos(a) * rg * 0.7, 0.25, sin(a) * rg * 0.7), _mat.ferro)
 			_alone(p + Vector3(0, 0.03, 0), Color(1.0, 0.42, 0.1), rg + 3.0, 0.4)
 			_aloni_su.append([Transform3D(Basis().scaled(Vector3(5.0, 5.0, 5.0)), p + Vector3(0, 2.3, 0)), Color(1.0, 0.4, 0.08, 0.22)])
-		"mantice":
-			var m := Mantice.new()
-			m.costruisci(_mat.cuoio, _mat.ferro, _mat.legno, 1.0)
-			m.position = p
-			m.rotation.y = -PI * 0.5
-			add_child(m)
-			_alone(p + Vector3(-1.6, 0.03, 0), Color(1.0, 0.45, 0.1), 2.6, 0.35)
 		"scrigno", "braciere", "leva":
 			pass                                  # hanno una parte che si muove: vedi _tesoro_e_ritorni e _porte_e_leve
 
@@ -2308,35 +2301,9 @@ func _fuori_giardino() -> void:
 	_multi(pino, mp, voci, null, 150.0)
 
 
-## Il «Fiore di Luna» che la Dama fa sbocciare a metà scontro (lo usa Entita per il mostro `fiore_luna`): un bocciolo
-## alto su uno stelo, petali chiari che fanno luce.
+## Il «Fiore di Luna» che la Dama fa sbocciare a metà scontro (lo usa Entita per il mostro `fiore_luna`): la figura sta in funghi.gd.
 static func fiore_luna(scala: float) -> Personaggio:
-	var p := Personaggio.new()
-	var k := 2.0 * scala
-	var stelo := Edifici.mat(Color(0.1, 0.3, 0.2), 0.8)
-	var petalo := Edifici.mat(Color(0.72, 0.8, 1.0), 0.4, 0.0, 2.2)
-	var cuore := Edifici.mat(Color(1.0, 0.8, 1.0), 0.4, 0.0, 4.0)
-	Edifici.cilindro(0.1 * k, 0.16 * k, 1.5 * k, Vector3(0, 0.75, 0) * k, stelo, p, 6)
-	for i in range(3):
-		var foglia := Edifici.cilindro(0.0, 0.3 * k, 0.9 * k, Vector3(0, 0.25 * k, 0), stelo, p, 4)
-		foglia.rotation = Vector3(0, i * TAU / 3.0, 1.15)
-		foglia.position += Basis.from_euler(foglia.rotation) * Vector3(0, 0.45 * k, 0)
-	for i in range(6):
-		var pe := Edifici.cilindro(0.0, 0.26 * k, 1.0 * k, Vector3(0, 1.5 * k, 0), petalo, p, 5)
-		pe.rotation = Vector3(0, i * TAU / 6.0, 0.62)
-		pe.position += Basis.from_euler(pe.rotation) * Vector3(0, 0.5 * k, 0)
-	var sf := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.3 * k
-	sm.height = 0.6 * k
-	sm.radial_segments = 10
-	sm.rings = 5
-	sf.mesh = sm
-	sf.material_override = cuore
-	sf.position = Vector3(0, 1.75 * k, 0)
-	p.add_child(sf)
-	p.altezza = 2.6 * k + 0.3
-	return p
+	return Funghi.fiore(scala)
 
 
 # ------------------------------------------------------------------ la mappa della Prova (minimappa e mappa grande)
@@ -2493,43 +2460,3 @@ static func _tondo_pianta(ci: CanvasItem, id: String, p: Vector2, r: float, colo
 ## Il «Mantice Ardente» che Yan chiama a metà scontro (lo usa Entita per il mostro `mantice_forgia`): la figura sta in lanterne.gd.
 static func mantice_ardente(scala: float) -> Personaggio:
 	return Lanterne.Mantice.nuovo(scala)
-
-
-## Mantice di cuoio e ferro che soffia: l'arredo della Galleria dei Mantici.
-class Mantice:
-	extends Node3D
-	var _soffietto: Node3D
-	var _t := 0.0
-	var _brace: MeshInstance3D
-
-	func costruisci(cuoio: Material, ferro: Material, legno: Material, k: float) -> void:
-		# telaio, ugello verso -x, soffietto a pieghe fra due tavole a goccia
-		Edifici.scatola(Vector3(3.0, 0.3, 1.8) * k, Vector3(0, 0.15, 0) * k, ferro, self)
-		for lato in [-1.0, 1.0]:
-			Edifici.scatola(Vector3(0.18, 1.5, 0.18) * k, Vector3(0.9, 0.9, lato * 0.8) * k, ferro, self)
-		Edifici.scatola(Vector3(0.2, 0.2, 1.9) * k, Vector3(0.9, 1.65, 0) * k, ferro, self)
-		var ug := Edifici.cilindro(0.12 * k, 0.3 * k, 1.3 * k, Vector3(-1.9, 0.7, 0) * k, ferro, self, 8)
-		ug.rotation.z = -PI * 0.5
-		_brace = Edifici.cilindro(0.11 * k, 0.11 * k, 0.05 * k, Vector3(-2.56, 0.7, 0) * k, Edifici.mat(Color(1.0, 0.5, 0.12), 0.5, 0.0, 4.0), self, 8)
-		_brace.rotation.z = -PI * 0.5
-		Edifici.scatola(Vector3(2.5, 0.12, 1.5) * k, Vector3(-0.1, 0.42, 0) * k, legno, self)
-		_soffietto = Node3D.new()
-		_soffietto.position = Vector3(-1.3, 0.48, 0) * k
-		add_child(_soffietto)
-		for i in range(5):
-			var q := Edifici.scatola(Vector3(2.4 - i * 0.1, 0.2, 1.4 - i * 0.06) * k, Vector3(1.2, 0.1 + i * 0.2, 0) * k, cuoio, _soffietto)
-			q.set_meta("i", i)
-		Edifici.scatola(Vector3(2.5, 0.12, 1.5) * k, Vector3(1.2, 1.1, 0) * k, legno, _soffietto)
-		Edifici.scatola(Vector3(1.5, 0.1, 0.1) * k, Vector3(2.9, 1.2, 0) * k, ferro, _soffietto)
-		for lato in [-1.0, 1.0]:
-			for i in range(4):
-				Edifici.cilindro(0.05 * k, 0.05 * k, 0.03 * k, Vector3(0.3 + i * 0.6, 1.17, lato * 0.62) * k, ferro, _soffietto, 6)
-		_t = randf() * 6.0
-
-	func _process(dt: float) -> void:
-		_t += dt
-		var s := 0.62 + 0.38 * (0.5 + 0.5 * sin(_t * 2.2))
-		_soffietto.scale.y = s
-		_soffietto.rotation.z = (1.0 - s) * 0.12
-		if _brace != null:
-			(_brace as MeshInstance3D).transparency = clampf(s - 0.55, 0.0, 0.6)

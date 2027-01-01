@@ -568,6 +568,17 @@ Le figure mosse da codice (serpi, funghi, lanterne, ombre) erano palle e cilindr
   - **Trappole**: sulle stoffe `macchie` oltre 0,4 fa una tuta mimetica; una fiamma fredda vuole la tinta in lineare e `cuore` 0,12 (`antico_fiamma.gdshader`), sennò sembra una candela; un guscio sottile non si alleggerisce (la maschera di rame cava
     pesava 3616 triangoli, piena 1050); due braci tonde nelle orbite diventano occhi da pupazzo, meglio tizzoni storti sotto l'arcata.
   - **Da guardare**: il Velo di Spore da dietro ha la testa tonda; nel secondo attacco la stoffa dello Stendardo passa davanti all'asta; le lame viste di taglio sono sottili.
+- **Il Micelio e il Fiore di Luna** (`funghi.gd`, `tools/effetti/creature_funghi.py`): il Saltafungo è un ceppo spaccato a saetta sotto un cappuccio di cuoio, col campanello e il sandalo di un pellegrino; il Soffiaspore un
+  mantice di pelle con la bocca ricucita e il sigillo strappato; il Patriarca un tronco sotto tre tettoie da pagoda, col teschio e il cappello di chi si è seduto lì; il fiore nasce da un cranio. Una brace per specie, in fondo a
+  una spaccatura (`creatura_antica_fungo`: nelle UV di quanto si sposta il labbro, istanza `apre`).
+  - **Una fessura accesa**: a mandorla con le labbra lisce sembra carne, due crepe accese sembrano occhi, un mucchio tondo una pupilla. Il legno si spacca a saetta, orlo a scaglie, attorno carbone; la brace di una bocca è un
+    letto basso da un angolo all'altro, col buio sopra. Questi difetti si vedono nel posto vero, non nella scena spoglia.
+  - **Versioni leggere**: `Antico.figura` mette `lod_bias` 0,45 e Godot, semplificando, non guarda i colori dei vertici: barba e teschio si rovinavano senza risparmiare niente. `creature_funghi.glb.import` ha
+    `generate_lods=false`: tenerlo. (`creature_serpi`, `creature_ombre` e `creature_lanterne` ce l'hanno ancora acceso.)
+  - **Luci fredde**: `antico_post` porta verso la terra verdi, azzurri e viola se il canale più alto non supera 0,55-0,85 e la saturazione 0,35-0,65; un azzurro debole diventa grigio. Poca luce, ma forte e vicina alla sorgente.
+  - Il fiore vive solo nella sala della Dama, a tredici metri da lei: si giudica lì. Lo fanno trovare la luce che passa fra le nervature e i semi che salgono (`_polline`), niente aloni.
+  - `--tieni` di `creature_funghi.py` riusa i pezzi già scolpiti anche se lo script è cambiato: prima di consegnare si ricostruisce tutto da zero.
+  - **Da guardare**: la brace del Patriarca resta nascosta dalla barba di tre quarti; morendo, il suo cappello resta piantato come un ventaglio; i funghi addormentati sono bruni sul bruno della Selva.
 - **Trappole**: le facce di una mesh fatta da codice vanno in senso orario viste da fuori (al contrario si vede l'interno del tubo, e sembra solo «troppo scuro»); uno strappo a quadretti sembra un'immagine rotta, perciò gli orli
   sono lisci e a quadretti è solo la pittura; il ventre che guarda chi combatte va dipinto come se fosse «sopra», sennò resta nero.
 - **Il pelo delle bestie** (`bestia.gdshaderinc`, `tratto`): mattoncini larghi due centimetri e lunghi sei, stesi lungo il verso del pelo e sfalsati da una fila all'altra; ognuno ha un tono solo. Le pennellate lisce di prima, coi

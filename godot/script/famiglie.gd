@@ -5,11 +5,7 @@ extends RefCounted
 ##   ARMI DEI CADUTI (Altopiano)  lama errante, lancia del caduto, Stendardo dei Caduti (élite): stanno piantate nel
 ##                                terreno fra le spade spezzate; si sfilano e fluttuano quando qualcuno passa. Le forme
 ##                                sono scolpite (Ombre.CADUTI, tools/effetti/creature_ombre.py).
-##   MICELIO (Selva)              Saltafungo (cappella a punta, storta), Soffiaspore (vescia su un gambo alto),
-##                                Patriarca del Micelio (élite: mensola larga con la barba di micelio). Fermi sono
-##                                funghi come gli altri della Selva (occhi spenti, lamelle e macchie che di notte
-##                                fanno luce); si muovono a saltelli sulle radici. Scuri, con gli occhi a brace:
-##                                niente cappelle rosse a pallini bianchi (sono di un altro gioco).
+##   MICELIO (Selva)              Saltafungo, Soffiaspore, Patriarca del Micelio (élite): stanno in funghi.gd.
 ##   SERPI DELLE DUNE (Distesa)   Serpe delle Dune, Sputabraci, Cobra dell'Eclissi (élite): ferme stanno arrotolate
 ##                                nella sabbia; in caccia strisciano e si drizzano, il cobra apre il cappuccio.
 ## `desta` (0 addormentata … 1 sveglia) sale quando la figura si muove, colpisce o viene colpita e ricade dopo 5 s.
@@ -22,36 +18,23 @@ const ARMI := {
 	"lancia_errante": {"forma": "lancia", "luce": Color("27589c")},
 	"stendardo_caduti": {"forma": "stendardo"},
 }
-const FUNGHI := {
-	"fungo_saltatore": {"forma": "punta", "cappella": Color(0.09, 0.24, 0.36), "macchie": Color(0.35, 1.0, 0.88), "gambo": Color(0.56, 0.62, 0.6)},
-	"fungo_sporifero": {"forma": "alto", "cappella": Color(0.46, 0.5, 0.16), "macchie": Color(0.92, 1.0, 0.4), "gambo": Color(0.64, 0.66, 0.54)},
-	"patriarca_micelio": {"forma": "patriarca", "cappella": Color(0.24, 0.12, 0.34), "macchie": Color(1.0, 0.5, 0.9), "gambo": Color(0.6, 0.56, 0.6)},
-}
 const MODELLI := {"arma_errante": "lama_errante", "fungo": "fungo_saltatore", "serpe": "serpe_dune"}
 
 
 static func ha(ty: String, modello: String) -> bool:
-	return ARMI.has(ty) or FUNGHI.has(ty) or Serpi.ha(ty) or MODELLI.has(modello)
+	return ARMI.has(ty) or Funghi.ha(ty) or Serpi.ha(ty) or MODELLI.has(modello)
 
 
 static func crea(ty: String, modello: String, scala: float) -> Personaggio:
-	if not (ARMI.has(ty) or FUNGHI.has(ty) or Serpi.ha(ty)):
+	if not (ARMI.has(ty) or Funghi.ha(ty) or Serpi.ha(ty)):
 		ty = MODELLI.get(modello, "")
 	if ARMI.has(ty):
 		return ArmaErrante.crea(ty, ARMI[ty], scala)
-	if FUNGHI.has(ty):
-		return Fungo.crea(ty, FUNGHI[ty], scala)
+	if Funghi.ha(ty):
+		return Funghi.crea(ty, scala)
 	if Serpi.ha(ty):
 		return Serpi.crea(ty, scala)
 	return null
-
-
-## Materiale che fa luce di notte (la cappella dei funghi, le rune): uno per chiave, condiviso.
-static func _lume(chiave: String, c: Color, acceso: float, spento: float) -> Material:
-	var k := "fam:lume:" + chiave
-	if not Mostri._mat.has(k):
-		Mostri._mat[k] = Edifici.lume(c, acceso, spento)
-	return Mostri._mat[k]
 
 
 static func _fiamma(chiave: String, c: Color, forza := 1.4) -> Material:
@@ -330,249 +313,3 @@ class ArmaErrante:
 				pr.position = gira.lerp(schiera, fila) * scala
 				pr.rotation = Vector3(-PI * 0.5 * fila, lerp_angle(-a, 0.0, fila), lerpf(0.15, apre, d) * (1.0 - fila))
 		_pende(dt)
-
-
-# ------------------------------------------------------------------ Micelio
-class Fungo:
-	extends Desta
-	var cap: Node3D              # la cappella (ondeggia in ritardo sul corpo)
-	var occhi: Array = []
-	var sbuffo: GPUParticles3D
-	var salto := 0.0
-	var alto_salto := 0.34
-	var passo := 6.0             # saltelli al secondo × PI
-	var affonda := 0.1
-	var forma := "punta"
-	var cima := 0.6              # dov'è la cima della cappella, sopra il gambo
-
-	static func crea(ty: String, r: Dictionary, sc: float) -> Personaggio:
-		var p := Fungo.new()
-		p.scala = sc
-		var forma := String(r.forma)
-		p.forma = forma
-		p.gesti = {"attacco": [1.0, 0.42], "attacco_2": [1.05, 0.45]}
-		p.perno = Node3D.new()
-		p.add_child(p.perno)
-		var corpo := Node3D.new()
-		corpo.scale = Vector3.ONE * sc
-		p.perno.add_child(corpo)
-		var k := "fam:fungo:" + ty
-		if not Mostri._mat.has(k):
-			Mostri._mat[k] = Forme.opaco(r.gambo, 0.85)
-			Mostri._mat[k + ":cap"] = Forme.opaco(r.cappella, 0.55)
-			Mostri._mat[k + ":sotto"] = Forme.opaco((r.gambo as Color).darkened(0.35), 0.9)
-			Mostri._mat[k + ":nero"] = Forme.opaco(Color(0.03, 0.02, 0.03), 0.4)
-		var gambo: Material = Mostri._mat[k]
-		var mcap: Material = Mostri._mat[k + ":cap"]
-		var sotto: Material = Mostri._mat[k + ":sotto"]
-		var macchie := Famiglie._lume(ty + ":macchie", r.macchie, 2.6, 0.55)
-		var lamelle := Famiglie._lume(ty + ":lamelle", (r.macchie as Color).lerp(r.cappella, 0.4), 1.6, 0.0)
-		# misure per forma: gambo (raggi, altezza), cappella (raggio, schiacciamento)
-		var gh := 0.62
-		var gr: Array[float] = [0.2, 0.27]
-		var cr := 0.52
-		var cs := 0.62
-		match forma:
-			"alto":
-				gh = 1.2
-				gr = [0.12, 0.19]
-				cr = 0.34
-				cs = 0.95
-				p.alto_salto = 0.22
-				p.passo = 5.0
-				p.gesti = {"attacco": [1.05, 0.44], "attacco_2": [1.1, 0.46]}
-			"patriarca":
-				gh = 0.8
-				gr = [0.3, 0.44]
-				cr = 0.92
-				cs = 0.45
-				p.alto_salto = 0.12
-				p.passo = 3.4
-				p.gesti = {"attacco": [1.2, 0.5], "attacco_2": [1.2, 0.48]}
-		p.altezza = (gh + (cr * 1.15 if forma == "punta" else cr * cs * (2.0 if forma == "alto" else 1.0)) + 0.5) * sc
-		p.affonda = 0.11 * sc
-		p.cima = cr * 1.15 if forma == "punta" else cr * cs * (2.0 if forma == "alto" else 1.0)
-		# gambo a botte, radici al posto dei piedi, il collare sotto la cappella
-		Mostri._cil(gr[0], gr[1], gh, Vector3(0, 0.1 + gh * 0.5, 0), gambo, corpo, Vector3.ZERO, 10)
-		Mostri._sfera(gr[1] * 1.02, Vector3(0, 0.13, 0), gambo, corpo, Vector3(1.0, 0.5, 1.0))
-		for i in range(5):
-			var ar := TAU * float(i) / 5.0 + 0.3
-			Mostri._cil(0.0, gr[1] * 0.34, gr[1] * 1.5, Vector3(cos(ar) * gr[1] * 1.15, 0.07, sin(ar) * gr[1] * 1.15), sotto, corpo, Vector3(sin(ar) * 1.25, 0.0, -cos(ar) * 1.25), 5)
-		Mostri._cil(gr[0] * 1.5, gr[0] * 1.05, 0.07, Vector3(0, 0.1 + gh * 0.8, 0), sotto, corpo, Vector3.ZERO, 10)
-		# occhi: due braci nell'ombra della cappella, con l'arcata storta (spenti quando dorme)
-		var y_occhi := 0.1 + gh * 0.56
-		var z_occhi := lerpf(gr[1], gr[0], 0.56) * 0.98
-		for sx in [-1.0, 1.0]:
-			var o := Node3D.new()
-			o.position = Vector3(sx * gr[0] * 0.5, y_occhi, z_occhi * 0.93)
-			corpo.add_child(o)
-			var brace: Color = (r.macchie as Color)
-			brace = Color.from_hsv(brace.h, 0.95, 1.0)
-			Mostri._sfera(0.055, Vector3.ZERO, Mostri._mat[k + ":nero"], o, Vector3(1.2, 0.8, 0.5))
-			Mostri._sfera(0.026, Vector3(0, -0.012, 0.022), Forme.luce(brace, 1.6), o, Vector3(1.5, 0.55, 0.7))
-			Forme.scatola(Vector3(0.15, 0.045, 0.05), Vector3(0, 0.045, 0.03), Mostri._mat[k + ":nero"], o, Vector3(0, 0, sx * -0.6))
-			p.occhi.append(o)
-		# la cappella (ondeggia in ritardo), con le lamelle sotto che fanno luce di notte e le macchie in rilievo
-		p.cap = Node3D.new()
-		p.cap.position = Vector3(0, 0.1 + gh, 0)
-		corpo.add_child(p.cap)
-		var alto_cono := cr * 1.15
-		match forma:
-			"alto":
-				# la vescia: una palla porosa col camino da cui soffia
-				Mostri._sfera(cr, Vector3(0, cr * 0.55, 0), mcap, p.cap, Vector3(1.0, cs, 1.0))
-				Mostri._cil(0.0, 0.1, 0.18, Vector3(0, cr * 0.55 + cr * cs + 0.05, 0), sotto, p.cap, Vector3.ZERO, 6)
-			"punta":
-				# cappello a cono con la punta piegata e la tesa che ricade
-				Mostri._cil(0.07, cr, alto_cono, Vector3(0, alto_cono * 0.5, 0), mcap, p.cap, Vector3.ZERO, 12)
-				Mostri._cil(cr, cr * 1.1, 0.07, Vector3(0, -0.02, 0), mcap, p.cap, Vector3.ZERO, 12)
-				Mostri._cil(0.0, 0.075, 0.3, Vector3(0.085, alto_cono + 0.1, 0), mcap, p.cap, Vector3(0, 0, -0.75), 6)
-				Mostri._cil(cr * 1.0, cr * 1.0, 0.03, Vector3(0, -0.05, 0), lamelle, p.cap, Vector3.ZERO, 12)
-			_:
-				Mostri._sfera(cr, Vector3.ZERO, mcap, p.cap, Vector3(1.0, cs, 1.0), true)
-				Mostri._cil(cr * 0.97, cr * 0.97, 0.03, Vector3(0, -0.01, 0), lamelle, p.cap, Vector3.ZERO, 16)
-				Mostri._cil(cr * 0.99, cr * 1.0, 0.05, Vector3(0, 0.02, 0), mcap, p.cap, Vector3.ZERO, 16)
-		var n_macchie := 7 if forma != "patriarca" else 11
-		for i in range(n_macchie):
-			var az := float(i) * 2.4 + 0.5
-			var q := Vector3.ZERO
-			var nrm := Vector3.UP
-			if forma == "punta":
-				var f := 0.12 + 0.6 * fposmod(float(i) * 0.618, 1.0)
-				var rc := lerpf(cr, 0.07, f)
-				q = Vector3(cos(az) * rc, f * alto_cono, sin(az) * rc)
-				nrm = Vector3(cos(az) * alto_cono, cr, sin(az) * alto_cono).normalized()
-			else:
-				var el := 0.3 + 0.95 * fposmod(float(i) * 0.618, 1.0)
-				var c0 := Vector3(cos(el) * cos(az), sin(el), cos(el) * sin(az))
-				q = Vector3(c0.x * cr, c0.y * cr * cs, c0.z * cr) * 0.985
-				if forma == "alto":
-					q.y += cr * 0.55
-				nrm = Vector3(c0.x, c0.y / cs, c0.z).normalized()
-			# la macchia è una lente schiacciata lungo la normale della cappella
-			var m := Mostri._sfera(0.05 + 0.04 * fposmod(float(i) * 0.37, 1.0), q, macchie, p.cap)
-			m.basis = Basis(Quaternion(Vector3.UP, nrm)) * Basis.from_scale(Vector3(1.0, 0.4, 1.0)) * m.basis
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if forma == "patriarca":
-			# il vecchio: funghetti cresciuti sulla cappella, una seconda cupola, la barba di micelio
-			Mostri._sfera(cr * 0.5, Vector3(0.1, cr * cs * 0.75, -0.05), mcap, p.cap, Vector3(1.0, 0.7, 1.0), true)
-			for q2 in [Vector3(-0.5, 0.28, 0.2), Vector3(0.45, 0.3, -0.35), Vector3(0.1, 0.36, 0.55), Vector3(-0.3, 0.33, -0.5)]:
-				Mostri._cil(0.035, 0.05, 0.26, q2 + Vector3(0, 0.1, 0), gambo, p.cap, Vector3.ZERO, 6)
-				Mostri._cil(0.02, 0.13, 0.16, q2 + Vector3(0, 0.3, 0), mcap, p.cap, Vector3.ZERO, 8)
-				Mostri._cil(0.125, 0.125, 0.02, q2 + Vector3(0, 0.215, 0), lamelle, p.cap, Vector3.ZERO, 8)
-			var barba := Mostri._nastro((r.gambo as Color).lightened(0.1), r.macchie, 0.05, 0.0, 0.25, 1.0)
-			for i in range(9):
-				var a := TAU * float(i) / 9.0 + 0.2
-				var st := MeshInstance3D.new()
-				st.mesh = Mostri._striscia(0.07, 0.5 + 0.25 * float(i % 3))
-				st.material_override = barba
-				st.position = Vector3(cos(a) * cr * 0.86, 0.0, sin(a) * cr * 0.86)
-				st.rotation.y = -a + PI / 2.0
-				p.cap.add_child(st)
-		# le spore: uno sbuffo quando lancia (e quando muore)
-		p.sbuffo = Famiglie._sbuffo(r.macchie, 22 if forma != "punta" else 12, cr * 0.5, 0.5)
-		p.sbuffo.position = Vector3(0, gh + cr * cs + 0.2, 0)
-		corpo.add_child(p.sbuffo)
-		return p
-
-	## Le spore partono quando arriva il colpo: sempre per chi soffia, per gli altri solo nel lancio.
-	func a_segno() -> void:
-		if sbuffo != null and (forma == "alto" or gesto == "lancio"):
-			sbuffo.restart()
-
-	func muori() -> void:
-		super.muori()
-		if sbuffo != null:
-			sbuffo.restart()
-
-	func punta() -> Vector3:
-		return perno.transform * ((cap.get_parent() as Node3D).transform * (cap.transform * Vector3(0, cima, 0)))
-
-	func anima(dt: float) -> void:
-		var d := Famiglie._morbido(desta)
-		for o in occhi:
-			var occhio := o as Node3D
-			occhio.visible = d > 0.45 and not morto
-			occhio.scale.y = clampf((d - 0.45) * 3.0, 0.05, 1.0)
-		if morto:
-			# si affloscia: il gambo cede da un lato, la cappella si rovescia e rimbalza
-			var f := Mostri.caduta(fine, 0.6, 0.08)
-			perno.transform = _da.interpolate_with(Transform3D(Basis.from_euler(Vector3(0.0, _da.basis.get_euler().y, 0.5)) * Basis.from_scale(Vector3(1.25, 0.4, 1.25)), Vector3(_da.origin.x, -affonda, _da.origin.z)), f)
-			cap.rotation = Vector3(0.3 * f, 0.0, 0.7 * f)
-			cap.scale = cap.scale.lerp(Vector3.ONE, minf(1.0, fine * 4.0))
-			return
-		# saltelli: su e giù con lo schiacciamento all'atterraggio
-		var mov := clampf(vel / 2.0, 0.0, 1.0)
-		if mov > 0.05:
-			salto += dt * passo
-		else:
-			salto = lerpf(salto, roundf(salto / PI) * PI, minf(1.0, dt * 8.0))
-		var hop := absf(sin(salto)) * mov
-		var terra := (1.0 - absf(sin(salto))) * mov
-		# i gesti: quanto è stirato, chinato, voltato, piegato di lato; dove va; quanto è gonfia la cappella e quanto resta indietro
-		var stira := 1.0
-		var china := 0.0
-		var torce := 0.0
-		var lato := 0.0
-		var alza := 0.0
-		var avanza := 0.0
-		var gonfia := 1.0
-		var ritardo := 0.0
-		match forma + ":" + gesto:
-			"punta:attacco":
-				# la testata: si schiaccia all'indietro come una molla, poi salta e picchia con la punta
-				stira = _tre(1.0, 0.66, 1.16) - 0.16 * oscilla
-				china = _tre(0.0, -0.42, 1.12) + 0.12 * oscilla
-				avanza = -0.16 * carica + 0.8 * affondo
-				alza = 0.42 * sin(PI * clampf((g - g_segno + SCATTO) / 0.34, 0.0, 1.0)) if in_gesto else 0.0
-				ritardo = -0.35 * carica + 0.3 * affondo
-			"punta:attacco_2":
-				# la trottola: si torce, gira su sé stesso e colpisce con la tesa
-				var k := clampf((g - g_segno + 0.24) / 0.24, 0.0, 1.0) if in_gesto else 0.0
-				torce = lerpf(-1.2 * sale, TAU, k * k) + 0.4 * oscilla
-				stira = _tre(1.0, 0.78, 1.0) - 0.1 * oscilla
-				china = _tre(0.0, 0.18, 0.72)
-				avanza = -0.12 * carica + 0.7 * affondo
-				alza = 0.2 * sin(PI * clampf((g - g_segno + 0.2) / 0.4, 0.0, 1.0)) if in_gesto else 0.0
-			"alto:attacco":
-				# lo sbuffo: inspira gonfiandosi all'indietro, poi si china di colpo e soffia
-				stira = _tre(1.0, 0.84, 1.08)
-				china = _tre(0.0, -0.32, 0.72) + 0.12 * oscilla
-				avanza = -0.12 * carica + 0.3 * affondo
-				gonfia = _tre(1.0, 1.34, 0.78) - 0.12 * oscilla
-				ritardo = -0.2 * carica + 0.35 * affondo
-			"alto:attacco_2":
-				# la frustata: si piega tutto da un lato e scatta dall'altro
-				lato = _tre(0.0, 0.62, -0.42) - 0.1 * oscilla
-				torce = _tre(0.0, 0.6, -0.4)
-				china = _tre(0.0, -0.1, 0.62)
-				avanza = -0.1 * carica + 0.35 * affondo
-				gonfia = _tre(1.0, 1.25, 0.82)
-				ritardo = -0.25 * carica + 0.3 * affondo
-			"patriarca:attacco":
-				# lo schianto: si solleva sulle radici, alto quanto può, poi si lascia cadere in avanti con tutta la cappella
-				stira = _tre(1.0, 1.24, 0.7) + 0.14 * oscilla
-				china = _tre(0.0, -0.24, 0.5) + 0.06 * oscilla
-				alza = 0.34 * carica
-				avanza = -0.14 * carica + 0.5 * affondo
-				ritardo = -0.12 * carica + 0.2 * affondo + 0.1 * oscilla
-			"patriarca:attacco_2":
-				# la cappellata: si volta di spalla e falcia con la mensola
-				torce = _tre(0.0, -0.95, 0.75) + 0.06 * oscilla
-				lato = _tre(0.0, -0.22, 0.3)
-				china = _tre(0.0, 0.0, 0.78) + 0.06 * oscilla
-				stira = _tre(1.0, 0.86, 1.04)
-				avanza = -0.12 * carica + 0.42 * affondo
-			"punta:lancio", "alto:lancio", "patriarca:lancio":
-				# la nube: la cappella si gonfia sempre di più tremando e schiaccia il gambo; poi scoppia verso l'alto
-				var p := _attesa()
-				stira = _tre(1.0, 0.92 - 0.16 * p, 1.24) - 0.2 * oscilla
-				gonfia = _tre(1.0, 1.12 + 0.26 * p, 0.8) + 0.02 * p * carica * sin(t * 46.0)
-				china = _tre(0.0, -0.12, 0.2)
-				alza = 0.24 * affondo
-		var sy := (1.0 + 0.16 * hop - 0.14 * terra + 0.02 * sin(t * 1.6 + fase)) * lerpf(1.0, stira, d)
-		perno.position = Vector3(0, (hop * alto_salto + alza) * scala - affonda * (1.0 - d), (avanza - 0.1 * urto) * scala)
-		perno.rotation = Vector3(china + mov * 0.12 - urto * 0.3, torce, lato + urto * 0.22 * urto_lato + 0.05 * sin(salto) * mov)
-		perno.scale = Vector3(1.0 / sqrt(sy), sy, 1.0 / sqrt(sy))
-		cap.rotation = Vector3(-0.22 * hop + 0.16 * terra + 0.04 * sin(t * 1.3 + fase) + ritardo - 0.2 * urto, 0.0, 0.05 * sin(t * 1.1 + fase * 2.0) + 0.1 * sin(salto * 0.5) * mov)
-		cap.scale = Vector3.ONE * gonfia
