@@ -57,7 +57,12 @@ func _ready() -> void:
 	Impostazioni.qualita = int(_arg.get("qualita", "2"))
 	Antico.modo = int(_arg.get("antico", "1"))          # lo stile in cui si gioca (antico.gd): 0 com'era prima, 1 antico, 2 come nel 1997
 	Antico.traduci_tutti(Antico.acceso())
-	# ambiente e sole: gli stessi della scena del gioco
+	accendi(self)
+	_giro.call_deferred()
+
+
+## Ambiente e sole: gli stessi della scena del gioco (li prende da lì; serve anche a prova_fx).
+static func accendi(dove: Node) -> void:
 	var st := (load("res://scene/principale.tscn") as PackedScene).get_state()
 	for i in range(st.get_node_count()):
 		var n: Node = null
@@ -71,8 +76,7 @@ func _ready() -> void:
 		for p in range(st.get_node_property_count(i)):
 			n.set(st.get_node_property_name(i, p), st.get_node_property_value(i, p))
 		n.name = st.get_node_name(i)
-		add_child(n)
-	_giro.call_deferred()
+		dove.add_child(n)
 
 
 func _giro() -> void:

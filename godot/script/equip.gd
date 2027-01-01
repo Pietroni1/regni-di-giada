@@ -4,69 +4,35 @@ class_name Equip
 
 ## Livelli di potenziamento dell'arma: dal più alto. c1/c2 = colori, quante = particelle.
 const LIVELLI := [
-	{"min": 15, "nome": "leggenda", "c1": Color(1.0, 0.75, 0.25), "c2": Color(1.0, 0.38, 0.88), "quante": 46},
-	{"min": 12, "nome": "tempesta", "c1": Color(0.69, 0.38, 1.0), "c2": Color(0.44, 0.69, 1.0), "quante": 30},
-	{"min": 9, "nome": "fuoco", "c1": Color(1.0, 0.63, 0.13), "c2": Color(1.0, 0.25, 0.06), "quante": 22},
-	{"min": 7, "nome": "gelo", "c1": Color(0.38, 0.75, 1.0), "c2": Color(0.75, 0.94, 1.0), "quante": 14},
+	{"min": 15, "nome": "leggenda", "c1": Color(0.95, 0.68, 0.24), "c2": Color(0.74, 0.16, 0.22), "quante": 46},
+	{"min": 12, "nome": "tempesta", "c1": Color(0.42, 0.27, 0.64), "c2": Color(0.34, 0.50, 0.68), "quante": 30},
+	{"min": 9, "nome": "fuoco", "c1": Color(0.96, 0.56, 0.14), "c2": Color(0.94, 0.24, 0.06), "quante": 22},
+	{"min": 7, "nome": "gelo", "c1": Color(0.30, 0.52, 0.68), "c2": Color(0.64, 0.76, 0.80), "quante": 14},
 ]
-const RARITA := [Color(0, 0, 0, 0), Color(0.42, 0.85, 0.42), Color(0.35, 0.63, 1.0), Color(0.75, 0.44, 1.0), Color(1.0, 0.6, 0.19)]
+const RARITA := [Color(0, 0, 0, 0), Color(0.37, 0.66, 0.37), Color(0.28, 0.45, 0.66), Color(0.51, 0.33, 0.66), Color(1.0, 0.6, 0.19)]
 
-static var _alone: GradientTexture2D = null
-static var _favilla: GradientTexture2D = null
-static var _mat_particella: StandardMaterial3D = null
-static var _mat_soffice: StandardMaterial3D = null
-
-
-## Macchia luminosa morbida per particelle e bagliori.
-static func alone() -> GradientTexture2D:
-	if _alone == null:
-		var g := Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
-		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.18), Color(1, 1, 1, 0)])
-		_alone = GradientTexture2D.new()
-		_alone.gradient = g
-		_alone.fill = GradientTexture2D.FILL_RADIAL
-		_alone.fill_from = Vector2(0.5, 0.5)
-		_alone.fill_to = Vector2(1.0, 0.5)
-		_alone.width = 64
-		_alone.height = 64
-	return _alone
+static var _mat_particella: ShaderMaterial = null
+static var _mat_vampa: ShaderMaterial = null
+static var _mat_lucciola: ShaderMaterial = null
 
 
-## Una favilla: un punto netto con un alone appena accennato. Con la macchia morbida le scintille attorno alle figure erano pallini sfocati.
-static func favilla() -> GradientTexture2D:
-	if _favilla == null:
-		var g := Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.17, 0.28, 0.55, 1.0])
-		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.30), Color(1, 1, 1, 0.08), Color(1, 1, 1, 0)])
-		_favilla = GradientTexture2D.new()
-		_favilla.gradient = g
-		_favilla.fill = GradientTexture2D.FILL_RADIAL
-		_favilla.fill_from = Vector2(0.5, 0.5)
-		_favilla.fill_to = Vector2(1.0, 0.5)
-		_favilla.width = 64
-		_favilla.height = 64
-	return _favilla
-
-
-## La pelle delle particelle che fanno luce. Fino a trenta centimetri sono faville nette; più grandi (vampe, sbuffi) restano macchie morbide.
-static func mat_particella(misura := 0.1) -> StandardMaterial3D:
-	if misura >= 0.3:
-		if _mat_soffice == null:
-			_mat_soffice = mat_particella().duplicate()
-			_mat_soffice.albedo_texture = alone()
-		return _mat_soffice
+## La pelle delle particelle che ardono (fx_brace): fino a trenta centimetri chicchi di brace, più grandi sbuffi di fuoco strappati. Il colore e quanto ne resta li dice la particella.
+static func mat_particella(misura := 0.1) -> ShaderMaterial:
 	if _mat_particella == null:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = favilla()
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		_mat_particella = m
-	return _mat_particella
+		_mat_particella = ShaderMaterial.new()
+		_mat_particella.shader = load("res://shader/fx_brace.gdshader")
+		_mat_vampa = _mat_particella.duplicate()
+		_mat_vampa.set_shader_parameter("vampa", 1.0)
+		_mat_vampa.set_shader_parameter("foglio", load("res://texture/fumo.png"))
+	return _mat_vampa if misura >= 0.3 else _mat_particella
+
+
+## Lo stesso per le faville dei posti e le lucciole, che stanno anche addosso a chi guarda: sotto i cinque metri si fanno piccole.
+static func mat_lucciola() -> ShaderMaterial:
+	if _mat_lucciola == null:
+		_mat_lucciola = mat_particella().duplicate()
+		_mat_lucciola.set_shader_parameter("vicino", 5.0)
+	return _mat_lucciola
 
 
 static func livello(up: int) -> Dictionary:
@@ -80,18 +46,18 @@ static func livello(up: int) -> Dictionary:
 ## Lama = fulmine (saette e scintille), Ombra = ombra e veleno (fumo scuro, gocce), Mietitore = sangue (fiamme rosse e basse),
 ## Negromante = ossa (fuochi verdi in orbita). Restituisce { nome, stile, c1, c2, quante, passo } o {}.
 const TEMI := {
-	"fulmine": [[Color(0.45, 0.8, 1.0), Color(0.85, 0.96, 1.0)], [Color(0.25, 0.5, 1.0), Color(0.7, 0.9, 1.0)],
-			[Color(0.68, 0.42, 1.0), Color(0.95, 0.75, 1.0)], [Color(1.0, 0.84, 0.35), Color(0.72, 0.5, 1.0)]],
-	"ombra": [[Color(0.45, 0.9, 0.55), Color(0.1, 0.22, 0.14)], [Color(0.3, 0.95, 0.35), Color(0.08, 0.2, 0.08)],
-			[Color(0.82, 0.3, 0.95), Color(0.2, 0.06, 0.3)], [Color(1.0, 0.22, 0.32), Color(0.28, 0.04, 0.1)]],
-	"fiamma": [[Color(1.0, 0.75, 0.3), Color(1.0, 0.42, 0.1)], [Color(1.0, 0.45, 0.1), Color(1.0, 0.15, 0.05)],
-			[Color(0.4, 0.75, 1.0), Color(0.85, 0.95, 1.0)], [Color(1.0, 0.86, 0.4), Color(1.0, 0.5, 0.15)]],
-	"astrale": [[Color(0.45, 0.9, 1.0), Color(0.82, 1.0, 1.0)], [Color(1.0, 0.6, 0.85), Color(1.0, 0.86, 0.95)],
-			[Color(0.7, 0.55, 1.0), Color(0.45, 0.8, 1.0)], [Color(1.0, 0.95, 0.75), Color(0.6, 0.8, 1.0)]],
+	"fulmine": [[Color(0.24, 0.46, 0.66), Color(0.66, 0.78, 0.86)], [Color(0.16, 0.36, 0.72), Color(0.60, 0.76, 0.90)],
+			[Color(0.38, 0.24, 0.66), Color(0.70, 0.60, 0.82)], [Color(0.92, 0.64, 0.20), Color(0.44, 0.28, 0.68)]],
+	"ombra": [[Color(0.34, 0.56, 0.24), Color(0.10, 0.18, 0.09)], [Color(0.42, 0.66, 0.14), Color(0.10, 0.18, 0.05)],
+			[Color(0.48, 0.14, 0.52), Color(0.18, 0.05, 0.22)], [Color(0.80, 0.06, 0.06), Color(0.26, 0.03, 0.05)]],
+	"fiamma": [[Color(0.95, 0.62, 0.22), Color(0.90, 0.34, 0.08)], [Color(0.95, 0.38, 0.08), Color(0.85, 0.12, 0.04)],
+			[Color(0.24, 0.48, 0.74), Color(0.66, 0.78, 0.86)], [Color(0.95, 0.72, 0.28), Color(0.92, 0.42, 0.12)]],
+	"astrale": [[Color(0.28, 0.58, 0.62), Color(0.62, 0.76, 0.74)], [Color(0.62, 0.26, 0.36), Color(0.78, 0.62, 0.60)],
+			[Color(0.40, 0.28, 0.62), Color(0.28, 0.48, 0.66)], [Color(0.92, 0.80, 0.50), Color(0.36, 0.48, 0.66)]],
 	"sangue": [[Color(0.85, 0.16, 0.08), Color(0.5, 0.03, 0.02)], [Color(1.0, 0.12, 0.05), Color(0.6, 0.02, 0.02)],
-			[Color(1.0, 0.06, 0.12), Color(0.85, 0.22, 0.05)], [Color(1.0, 0.10, 0.04), Color(1.0, 0.42, 0.10)]],
-	"ossa": [[Color(0.45, 0.8, 0.3), Color(0.8, 0.95, 0.6)], [Color(0.35, 0.95, 0.25), Color(0.75, 1.0, 0.5)],
-			[Color(0.3, 1.0, 0.45), Color(0.65, 1.0, 0.8)], [Color(0.55, 1.0, 0.2), Color(0.9, 1.0, 0.6)]],
+			[Color(0.92, 0.05, 0.08), Color(0.85, 0.22, 0.05)], [Color(1.0, 0.10, 0.04), Color(1.0, 0.42, 0.10)]],
+	"ossa": [[Color(0.38, 0.58, 0.20), Color(0.66, 0.70, 0.42)], [Color(0.36, 0.64, 0.14), Color(0.66, 0.74, 0.38)],
+			[Color(0.26, 0.60, 0.26), Color(0.56, 0.74, 0.50)], [Color(0.46, 0.70, 0.12), Color(0.78, 0.82, 0.46)]],
 	"brace": [[Color(1.0, 0.66, 0.30), Color(0.75, 0.30, 0.06)], [Color(1.0, 0.52, 0.16), Color(0.85, 0.26, 0.04)],
 			[Color(1.0, 0.46, 0.10), Color(1.0, 0.70, 0.28)], [Color(1.0, 0.56, 0.16), Color(1.0, 0.82, 0.42)]],
 }
@@ -133,35 +99,23 @@ static func sbuffo() -> ImageTexture:
 	return _tex_fumo
 
 
-## Materiale per il fumo (non additivo: resta scuro sopra gli sfondi chiari).
-static var _mat_fumo: StandardMaterial3D = null
-static func mat_fumo() -> StandardMaterial3D:
-	if _mat_fumo == null:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = sbuffo()
-		# senza, le particelle non ancora nate si vedono: nere, opache e tutte nell'origine del corpo (era la «palla nera»)
-		m.billboard_keep_scale = true
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		_mat_fumo = m
-	return _mat_fumo
+## Il fumo e la polvere (fumo.gdshader): sbuffi dipinti che si strappano invecchiando. Coprono: restano scuri anche davanti a uno sfondo chiaro.
+static var _fumi := {}
+static func mat_fumo(alto := 1000.0) -> ShaderMaterial:
+	var chiave := roundi(alto * 20.0)
+	if not _fumi.has(chiave):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/fumo.gdshader")
+		m.set_shader_parameter("foglio", load("res://texture/fumo.png"))
+		m.set_shader_parameter("alto", chiave / 20.0)
+		_fumi[chiave] = m
+	return _fumi[chiave]
 
 
 ## Fumo che sta rasente a terra: si dirada prima di toccarla, sennò il cartello che entra nel suolo si vede tagliato in una riga dritta. `alto` è quanto il nodo `p` sta sopra
 ## al terreno, in metri del mondo.
-static var _bassi := {}
 static func fumo_basso(p: CPUParticles3D, alto: float) -> void:
-	var chiave := roundi(alto * 20.0)
-	if not _bassi.has(chiave):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://shader/fumo_basso.gdshader")
-		m.set_shader_parameter("sbuffo", sbuffo())
-		m.set_shader_parameter("alto", chiave / 20.0)
-		_bassi[chiave] = m
-	p.material_override = _bassi[chiave]
+	p.material_override = mat_fumo(alto)
 
 
 ## Particelle generiche degli effetti (colore che sfuma da c1 a c2 e sparisce).
@@ -231,22 +185,18 @@ class Saette:
 	var ampiezza := 0.07
 	var spessore := 0.006
 	var raggio := 0.0            # > 0: archi verticali in punti a caso su un cerchio (aura del corpo)
-	var tinta := Color.WHITE     # alone attorno all'anima chiara
-	var _anima := Color.WHITE
+	var tinta := Color.WHITE
 	var _t := 0.0
+	static var _materia: ShaderMaterial = null
 
 	func _init(colore: Color, alone_ := Color(0, 0, 0, 0)) -> void:
 		tinta = alone_ if alone_.a > 0.0 else colore
 		mesh = ImmediateMesh.new()
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.vertex_color_use_as_albedo = true
-		m.albedo_color = Color(1, 1, 1, 1)
-		_anima = Color(colore.r, colore.g, colore.b, 0.9).lightened(0.35)
-		material_override = m
+		tinta = Color.from_hsv(tinta.h, maxf(tinta.s, 0.62), minf(tinta.v, 0.82))
+		if _materia == null:
+			_materia = ShaderMaterial.new()
+			_materia.shader = load("res://shader/fx_saetta.gdshader")
+		material_override = _materia
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	func _process(dt: float) -> void:
@@ -291,25 +241,24 @@ class Saette:
 			quanto *= 0.52
 		return pt
 
-	## Un nastro continuo rivolto a chi guarda: l'alone sfuma ai lati, in mezzo corre l'anima chiara, e in punta si assottiglia.
+	## Un nastro continuo rivolto a chi guarda; che cosa c'è dentro lo dipinge fx_saetta.gdshader. In punta si assottiglia.
 	func _nastro(im: ImmediateMesh, pt: PackedVector3Array, grosso: float, occhio: Vector3) -> void:
 		var n := pt.size()
 		var lati := PackedVector3Array()
+		var metri := PackedFloat32Array()
+		var strada := 0.0
 		for i in range(n):
 			var verso := pt[mini(i + 1, n - 1)] - pt[maxi(i - 1, 0)]
-			lati.append(verso.cross(occhio - pt[i]).normalized() * grosso * (1.0 - 0.72 * pow(float(i) / (n - 1), 1.5)))
-		var mezzo := Color(tinta.r, tinta.g, tinta.b, 0.34)
-		var niente := Color(tinta.r, tinta.g, tinta.b, 0.0)
+			lati.append(verso.cross(occhio - pt[i]).normalized() * grosso * 3.4 * (1.0 - 0.60 * pow(float(i) / (n - 1), 1.5)))
+			strada += pt[i].distance_to(pt[maxi(i - 1, 0)])
+			metri.append(strada)
+		im.surface_set_color(Color(tinta, randf()))          # in alfa il caso: ogni nastro ha le sue setole
 		for i in range(n - 1):
-			var p := pt[i]
-			var q := pt[i + 1]
-			for s: float in [-4.2, 4.2]:
-				for v: Array in [[p, mezzo], [p + lati[i] * s, niente], [q + lati[i + 1] * s, niente], [p, mezzo], [q + lati[i + 1] * s, niente], [q, mezzo]]:
-					im.surface_set_color(v[1])
-					im.surface_add_vertex(v[0])
-			for v: Vector3 in [p - lati[i], p + lati[i], q + lati[i + 1], p - lati[i], q + lati[i + 1], q - lati[i + 1]]:
-				im.surface_set_color(_anima)
-				im.surface_add_vertex(v)
+			for v: Array in [[i, -1.0], [i, 1.0], [i + 1, 1.0], [i, -1.0], [i + 1, 1.0], [i + 1, -1.0]]:
+				var k: int = v[0]
+				im.surface_set_uv(Vector2(v[1], metri[k]))
+				im.surface_set_uv2(Vector2(float(k) / (n - 1), 0.0))
+				im.surface_add_vertex(pt[k] + lati[k] * float(v[1]))
 
 
 ## Tiene un'arma lunga (il bastone) quasi a piombo anche se la mano si inclina: così resta dritta a fianco del corpo.
@@ -395,8 +344,8 @@ class Corda:
 
 	func _init() -> void:
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.92, 0.9, 0.8)
-		m.roughness = 0.7
+		m.albedo_color = Color(0.36, 0.30, 0.21)          # canapa cerata
+		m.roughness = 1.0
 		for i in range(2):
 			var mi := MeshInstance3D.new()
 			var b := BoxMesh.new()
@@ -409,37 +358,10 @@ class Corda:
 				_su = mi
 			else:
 				_giu = mi
-		# freccia incoccata: asta lungo +z dal punto d'incocco, punta e penne
+		# freccia incoccata: la stessa che poi vola e resta piantata, la cocca qui e il ferro lungo +z
 		_freccia = Node3D.new()
-		var asta := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.006
-		cm.bottom_radius = 0.006
-		cm.height = 0.9
-		asta.mesh = cm
-		asta.rotation.x = PI / 2
-		asta.position.z = 0.45
-		asta.material_override = Forme.opaco(Color(0.7, 0.55, 0.3), 0.6)
-		_freccia.add_child(asta)
-		var punta := MeshInstance3D.new()
-		var pc := CylinderMesh.new()
-		pc.top_radius = 0.0
-		pc.bottom_radius = 0.016
-		pc.height = 0.07
-		punta.mesh = pc
-		punta.rotation.x = PI / 2
-		punta.position.z = 0.935
-		punta.material_override = Forme.acciaio(Color(0.8, 0.82, 0.86), 0.3)
-		_freccia.add_child(punta)
-		for k in range(3):
-			var penna := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.002, 0.04, 0.1)
-			penna.mesh = bm
-			penna.position = Vector3(0, 0, 0.07)
-			penna.rotation.z = k * TAU / 3.0
-			penna.material_override = Forme.opaco(Color(0.85, 0.2, 0.15), 0.8)
-			_freccia.add_child(penna)
+		var vera := ViaArco.freccia(_freccia)
+		vera.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(0.62, 0.97, 0.62)), Vector3(0, 0, 0.965))
 		_freccia.visible = false
 		add_child(_freccia)
 
@@ -785,31 +707,15 @@ static func aura_armatura(corpo: Node3D, bu: int, br: int, tipo := "sword") -> v
 ## I colori e il motivo delle aure di classe: gli oggetti che girano attorno al corpo li fa `Tecniche.aura`.
 const AURE := {
 	"grido_guerra": {"c1": Color(1.0, 0.3, 0.12), "c2": Color(1.0, 0.78, 0.25), "stile": "guerra"},
-	"velo_ombra": {"c1": Color(0.5, 0.25, 0.85), "c2": Color(0.7, 1.0, 0.35), "stile": "ombra"},
+	"velo_ombra": {"c1": Color(0.34, 0.18, 0.42), "c2": Color(0.44, 0.58, 0.17), "stile": "ombra"},
 	"ali_corvo": {"c1": Color(0.85, 0.06, 0.05), "c2": Color(1.0, 0.42, 0.25), "stile": "corvi"},
-	"aura_anime": {"c1": Color(0.45, 1.0, 0.28), "c2": Color(0.85, 1.0, 0.6), "stile": "anime"},
+	"aura_anime": {"c1": Color(0.36, 0.62, 0.20), "c2": Color(0.66, 0.74, 0.42), "stile": "anime"},
 }
-
-## Cerchio di rune a terra: resta solo per gli obelischi vecchi e per il rito del Tempio, finché non saranno scolpiti anche quelli.
-static func cerchio_rune(raggio: float, colore: Color, fisso: bool) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(raggio * 2.0, raggio * 2.0)
-	mi.mesh = pm
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shader/fx_rune.gdshader")
-	m.set_shader_parameter("colore", colore)
-	m.set_shader_parameter("fisso", 1.0 if fisso else 0.0)
-	mi.material_override = m
-	mi.position.y = 0.07
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
-
 
 # ------------------------------------------------------------------ scia dei colpi
 ## Colore della scia senza potenziamenti: acciaio, ombra, fiamma, astri.
-const SCIA_DI := {"sword_u": Color(1.0, 0.74, 0.40), "daggers_u": Color(1.0, 0.40, 0.36), "sword": Color(0.72, 0.86, 1.0), "daggers": Color(0.72, 0.42, 0.98), "fists": Color(1.0, 0.58, 0.22), "staff": Color(0.62, 0.95, 0.50), "scythe": Color(1.0, 0.32, 0.22)}
-const SCIA_LUNGA := Color(0.80, 0.88, 1.0)          # le armi lunghe dei mostri: acciaio, non incantesimo
+const SCIA_DI := {"sword_u": Color(1.0, 0.74, 0.40), "daggers_u": Color(1.0, 0.40, 0.36), "sword": Color(0.62, 0.69, 0.76), "daggers": Color(0.46, 0.25, 0.50), "fists": Color(1.0, 0.58, 0.22), "staff": Color(0.42, 0.60, 0.22), "scythe": Color(1.0, 0.32, 0.22)}
+const SCIA_LUNGA := Color(0.70, 0.72, 0.72)          # le armi lunghe dei mostri: acciaio, non incantesimo
 
 
 class Scia:
@@ -820,7 +726,7 @@ class Scia:
 	var vita := 0.17
 	var arma: Node3D
 	var attiva := false
-	var colore := Color(0.72, 0.86, 1.0):
+	var colore := Color(0.50, 0.58, 0.66):
 		set(v):
 			colore = v
 			_mat.set_shader_parameter("colore", v)

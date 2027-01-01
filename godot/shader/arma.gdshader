@@ -207,11 +207,16 @@ void fragment() {
 		luce += lume * filo * desto * max(segni - 0.6, 0.0) * 1.6;
 	}
 	// il potenziamento: non una tinta piatta, ma un ardere che corre lungo l'arma, più forte sul filo
-	float fiamma = parte == 1 ? rum(vec2(UV.x * 3.5, UV.y * 15.0 - TIME * 1.7)) : rum3(pos * 16.0 + vec3(0.0, -TIME * 1.2, 0.0));
+	float fiamma = parte == 1 ? rum(vec2(UV.x * 1.6 + 0.35 * sin(UV.y * 9.0), UV.y * 5.5 - TIME * 0.8)) : rum3(pos * 9.0 + vec3(0.0, -TIME * 0.7, 0.0));          // chiazze d'un palmo: a due quadretti l'una, da lontano la lama era retinata
 	// (dove ci sono i segni l'ardere si fa da parte: restano leggibili, più chiari)
-	float arde = 0.13 + 1.05 * pow(fiamma, 2.6) + 0.80 * filo;
-	luce += brace * brace_forza * arde * (1.0 - 0.6 * min(alone + s, 1.0) * step(0.01, segni));
-	luce += mix(brace, vec3(1.0), 0.6) * s * segni * min(brace_forza, 1.0) * 0.7;
+	// (a chiazze, col ferro nero in mezzo: steso dappertutto e spinto oltre il bianco, un pugnale rosso era rosa acceso)
+	float tizzone = smoothstep(0.52, 0.74, fiamma);
+	float arde = 0.03 + 0.62 * tizzone * (0.45 + 0.55 * smoothstep(0.66, 0.88, fiamma)) + 0.30 * filo * (0.35 + 0.65 * tizzone);
+	// il ferro che arde è nero, non lucido: la brace sopra l'acciaio chiaro lo faceva rosa
+	float cotto = min(brace_forza, 1.0);
+	c *= mix(vec3(1.0), mix(vec3(0.66, 0.62, 0.60), vec3(0.26, 0.20, 0.18), clamp(arde * 1.5, 0.0, 1.0)), cotto);
+	luce += brace * min(brace_forza, 1.5) * arde * (1.0 - 0.6 * min(alone + s, 1.0) * step(0.01, segni));
+	luce += mix(brace, vec3(1.0, 0.66, 0.36), 0.30) * s * segni * min(brace_forza, 1.0) * 0.55;
 
 	ALBEDO = c;
 	ROUGHNESS = clamp(ru, 0.08, 1.0);

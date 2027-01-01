@@ -183,21 +183,21 @@ void destriero(vec2 uv, vec2 uv2, vec3 n_vista, vec3 vista, out vec3 alb, out ve
 			if (stile_luce == 1) {            // fulmine: fili che si accendono a scatti dalla radice alla punta
 				float scatto = step(0.72, rum(vec2(floor(t * 14.0) * 1.7, floor(rp.z * 9.0 + rp.y * 6.0))));
 				float vena = smoothstep(0.62, 0.9, rum(vec2(uv.y * 6.0 + rp.z * 50.0, lungo * 9.0 - t * 6.0)));
-				g = 0.25 * libero + vena * (0.5 + 2.2 * scatto);
+				g = 0.08 * libero + vena * (0.20 + 2.0 * scatto);          // accesa sempre, la coda era un pennacchio bianco
 				lc = mix(luce1, luce2, vena * scatto);
 			} else if (stile_luce == 2) {     // ombra: nero che beve la luce, con un filo viola sulle punte
 				c *= 0.35;
-				g = pow(libero, 2.0) * (0.5 + 0.5 * rum(vec2(rp.z * 20.0, t * 1.5 + lungo * 6.0)));
+				g = pow(libero, 2.0) * (0.10 + 0.55 * smoothstep(0.45, 0.85, rum(vec2(uv.y * 7.0 + rp.z * 50.0, t * 1.1 + lungo * 5.0))));          // (tutte le punte insieme: crini di plastica lilla)
 			} else if (stile_luce == 3) {     // fiamma: brace alla radice, lingue chiare che salgono verso le punte
 				float lingua = fbm(vec2(rp.z * 14.0 + uv.y * 3.0, lungo * 7.0 - t * 3.2));
 				g = 0.4 + 1.1 * lingua * (0.4 + libero);
 				lc = mix(luce1, luce2, smoothstep(0.35, 0.8, lingua + libero * 0.3));
 				c = mix(c, lc, 0.6);
-			} else {                           // astrale: chiarore morbido e scintille che scorrono
-				float scint = step(0.93, rum(vec2(floor(rp.z * 60.0) + floor(uv.y * 5.0) * 7.0, floor(lungo * 40.0 - t * 5.0))));
-				g = 0.5 + 0.3 * sin(t * 1.7 + rp.z * 8.0) + 1.5 * scint;
-				lc = mix(luce1, luce2, 0.3 + 0.7 * scint);
-				c = mix(c, lc, 0.45);
+			} else {                           // anime: crini smorti, con la brace verde che scende in qualche filo (a puntini chiari era una coda di menta)
+				float vena = smoothstep(0.58, 0.88, rum(vec2(uv.y * 7.0 + rp.z * 50.0, lungo * 4.0 - t * 1.6)));
+				c *= 0.55;
+				g = vena * (0.15 + 0.85 * libero);
+				lc = mix(luce1, luce2, vena * 0.5);
 			}
 			emi = lc * g * forza_luce;
 		}
@@ -209,7 +209,7 @@ void destriero(vec2 uv, vec2 uv2, vec3 n_vista, vec3 vista, out vec3 alb, out ve
 		if (stile_luce == 1 || stile_luce == 3 || stile_luce == 4) {
 			float orlo = smoothstep(0.07, 0.0, rp.y);
 			float fiam = stile_luce == 3 ? fbm(vec2(rp.x * 30.0 + rp.z * 30.0, rp.y * 40.0 - TIME * 3.0)) : 0.6;
-			emi = mix(luce1, luce2, orlo) * (0.5 + 1.8 * orlo * fiam) * forza_luce;
+			emi = mix(luce1, luce2, orlo * 0.5) * (0.08 + 0.95 * orlo * fiam) * forza_luce;
 		}
 	} else if (s < 3.5) {
 		c = occhi;

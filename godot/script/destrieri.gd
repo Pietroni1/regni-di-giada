@@ -17,15 +17,15 @@ const CLASSI := {
 		"balzane": [0.27, 0.0, 0.25, 0.3], "zoccoli": Color(0.12, 0.1, 0.08),
 		"cuoio": Color(0.2, 0.1, 0.06), "metallo": Color(0.34, 0.35, 0.38), "stoffa": Color(0.42, 0.07, 0.05), "lacca": Color(0.5, 0.05, 0.04),
 		"lamelle": Color(0.45, 0.06, 0.045), "oro": Color(0.85, 0.62, 0.25),
-		"tema": "fulmine", "luce1": Color(0.4, 0.72, 1.0), "luce2": Color(0.92, 0.97, 1.0), "forza_luce": 1.5, "occhi_luce": 0.0,
+		"tema": "fulmine", "luce1": Color(0.31, 0.50, 0.66), "luce2": Color(0.73, 0.77, 0.80), "forza_luce": 1.5, "occhi_luce": 0.0,
 	},
 	"ombra": {
 		"nome": "Corsiero d'ombra", "taglia": 1.0, "motivo": 1,
 		"pelo": Color(0.04, 0.04, 0.055), "pelo_chiaro": Color(0.06, 0.055, 0.075), "criniera": Color(0.015, 0.012, 0.02), "punte": 0.0, "stella": 0.0,
-		"balzane": [0.0, 0.0, 0.0, 0.0], "zoccoli": Color(0.03, 0.03, 0.035), "occhi": Color(0.75, 0.35, 1.0), "occhi_luce": 2.2,
+		"balzane": [0.0, 0.0, 0.0, 0.0], "zoccoli": Color(0.03, 0.03, 0.035), "occhi": Color(0.51, 0.28, 0.66), "occhi_luce": 2.2,
 		"cuoio": Color(0.11, 0.09, 0.105), "metallo": Color(0.5, 0.5, 0.56), "stoffa": Color(0.36, 0.035, 0.06), "lacca": Color(0.1, 0.08, 0.12),
 		"lamelle": Color(0.1, 0.09, 0.12), "oro": Color(0.55, 0.5, 0.6), "ricamo": Color(0.08, 0.06, 0.08), "corda": Color(0.4, 0.05, 0.07),
-		"tema": "ombra", "luce1": Color(0.6, 0.28, 0.95), "luce2": Color(0.75, 1.0, 0.4), "forza_luce": 1.2, "bordo_col": Color(0.2, 0.09, 0.34),
+		"tema": "ombra", "luce1": Color(0.45, 0.25, 0.66), "luce2": Color(0.51, 0.66, 0.31), "forza_luce": 1.2, "bordo_col": Color(0.2, 0.09, 0.34),
 	},
 	"mietitore": {
 		"nome": "Destriero della pira", "taglia": 1.03, "motivo": 2,
@@ -38,10 +38,10 @@ const CLASSI := {
 	"negromante": {
 		"nome": "Cavallo pallido", "taglia": 1.02, "motivo": 3,
 		"pelo": Color(0.56, 0.56, 0.48), "pelo_chiaro": Color(0.70, 0.70, 0.60), "criniera": Color(0.34, 0.38, 0.30), "punte": 0.0, "stella": 0.0, "pomelli": 0.9,
-		"balzane": [0.0, 0.0, 0.0, 0.0], "zoccoli": Color(0.20, 0.19, 0.16), "occhi": Color(0.45, 1.0, 0.25), "occhi_luce": 1.4,
+		"balzane": [0.0, 0.0, 0.0, 0.0], "zoccoli": Color(0.20, 0.19, 0.16), "occhi": Color(0.34, 0.66, 0.22), "occhi_luce": 1.4,
 		"cuoio": Color(0.14, 0.11, 0.08), "metallo": Color(0.42, 0.32, 0.18), "stoffa": Color(0.07, 0.09, 0.06), "lacca": Color(0.10, 0.12, 0.08),
 		"giada": Color(0.62, 0.54, 0.38), "oro": Color(0.46, 0.34, 0.18), "corda": Color(0.40, 0.34, 0.24),
-		"tema": "anime", "luce1": Color(0.40, 1.0, 0.22), "luce2": Color(0.80, 1.0, 0.50), "forza_luce": 1.2,
+		"tema": "anime", "luce1": Color(0.31, 0.66, 0.21), "luce2": Color(0.54, 0.66, 0.37), "forza_luce": 1.2,
 	},
 }
 ## I cavalli del Mietitore e del Negromante sono, sotto un altro mantello, quelli modellati per Monaco e Mistico (tools/blender/destrieri.py): nel file si chiamano così.
@@ -117,13 +117,13 @@ static func materiali(classe: String, regno: Color, acceso: bool, sk: Skeleton3D
 			m.set_shader_parameter("luce2", c.get("luce2", Color.WHITE))
 			m.set_shader_parameter("forza_luce", float(c.get("forza_luce", 1.0)))
 			if classe == "lama":
-				m.set_shader_parameter("occhi", Color(0.6, 0.85, 1.0))
+				m.set_shader_parameter("occhi", Color(0.43, 0.57, 0.66))
 				m.set_shader_parameter("occhi_luce", 2.0)
 			elif classe == "mietitore":
 				m.set_shader_parameter("occhi", Color(1.0, 0.18, 0.05))
 				m.set_shader_parameter("occhi_luce", 2.0)
 			elif classe == "negromante":
-				m.set_shader_parameter("occhi", Color(0.45, 1.0, 0.25))
+				m.set_shader_parameter("occhi", Color(0.34, 0.66, 0.22))
 				m.set_shader_parameter("occhi_luce", 1.6)
 		coppia.append(m)
 	_mat[chiave] = coppia
@@ -223,7 +223,7 @@ static func crea(classe: String, livello: int, regno := Color(0.5, 0.5, 0.5)) ->
 static func _ossa_addosso(sk: Skeleton3D, classe: String, passo: int) -> void:
 	if not classe in ["mietitore", "negromante"] or passo < 2:
 		return
-	var fuoco := Color(1.0, 0.18, 0.05) if classe == "mietitore" else Color(0.45, 1.0, 0.25)
+	var fuoco := Color(1.0, 0.18, 0.05) if classe == "mietitore" else Color(0.34, 0.66, 0.22)
 	var m := TecnicheMorte.osso_vivo(fuoco, 2.6 if passo >= 3 else 0.0)
 	var metti := func(nome_osso: String, forma: String, dove: Vector3, su: Vector3, avanti: Vector3, scala: Vector3) -> void:
 		var i := osso(sk, nome_osso)
@@ -401,7 +401,7 @@ class EffettiDestriero:
 			out.append(_presso(o, _riposo(o).origin + Vector3(0, -0.13, 0.06)))
 		return out
 
-	## Quadrato con lo shader degli effetti (0 fiamma, 1 stella, 2 saette, 3 chiarore a terra), appoggiato sulla base.
+	## Quadrato con lo shader degli effetti (0 fiamma, 1 brace, 2 saette, 3 fuoco basso a terra), appoggiato sulla base.
 	func _quadro(genitore: Node3D, forma: int, misura: Vector2, col1: Color, col2: Color, forza := 1.2, pos := Vector3.ZERO) -> MeshInstance3D:
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
@@ -423,24 +423,10 @@ class EffettiDestriero:
 		genitore.add_child(mi)
 		return mi
 
-	func _lume(genitore: Node3D, misura: float, c: Color, pos := Vector3.ZERO) -> MeshInstance3D:
-		var mi := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(misura, misura)
-		mi.mesh = q
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		m.albedo_texture = Equip.alone()
-		m.albedo_color = c
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		mi.material_override = m
+	## Una brace che guarda sempre chi guarda (gli occhi), o una corona di linguette attorno a qualcosa (`vuota`).
+	func _lume(genitore: Node3D, misura: float, c: Color, pos := Vector3.ZERO, vuota := false) -> void:
+		var mi := TecnicheDestriero._lume(genitore, misura, c, not vuota)
 		mi.position = pos
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		genitore.add_child(mi)
-		return mi
 
 	func _scia(sorgente: Node3D, col1: Color, col2: Color, durata: float, tremito: float, alto: float, alfa := 0.8) -> void:
 		var s := Scia.new(col1, col2, durata, tremito, alto)
@@ -453,9 +439,8 @@ class EffettiDestriero:
 	func _fulmine() -> void:
 		var oro := Color(1.0, 0.85, 0.45)
 		for z in _zoccoli():
-			# ciuffo di saette che sale dallo zoccolo, chiarore azzurro a terra, scintille al galoppo
+			# ciuffo di saette che sale dallo zoccolo, scintille al galoppo (il chiarore a terra, di giorno, era una pozza azzurra sotto ogni piede)
 			_quadro(z, 2, Vector2(0.55, 0.75), c1, c2, 1.5)
-			_quadro(z, 3, Vector2(0.75, 0.42), c1, c2, 0.75, Vector3(0, -0.04, 0))
 			var p := Equip.particelle(z, 9, 0.08, 0.45, c2, oro, 1.0)
 			p.direction = Vector3(0, 1, 0)
 			p.spread = 60.0
@@ -524,7 +509,7 @@ class EffettiDestriero:
 			q.initial_velocity_max = 0.2
 			q.gravity = Vector3(0, 0.15, 0)
 		# lingue viola, basse e scure, lungo la cresta e sulla coda: il fumo prende fuoco
-		var cupo := Color(0.32, 0.1, 0.6)
+		var cupo := Color(0.22, 0.09, 0.30)
 		for dati in [["neck1", "neck2", 0.3, 0.5], ["neck1", "neck2", 0.95, 0.56], ["neck2", "head", 0.7, 0.46]]:
 			_quadro(_lungo(dati[0], dati[1], float(dati[2]), 0.1), 0, Vector2(float(dati[3]) * 0.7, float(dati[3])), cupo, c1, 0.9)
 		_quadro(_lungo("tail1", "tail2", 0.7), 0, Vector2(0.4, 0.55), cupo, c1, 0.8, Vector3(0, -0.1, 0))
@@ -625,7 +610,7 @@ class EffettiDestriero:
 			p.gravity = Vector3(0, 0.3, 0)
 			p.emitting = false
 			_in_corsa.append(p)
-		_lume(_presso("head", _riposo("head").origin + Vector3(0, 0.1, 0.2), true), 0.7, chiaro)
+		_lume(_presso("head", _riposo("head").origin + Vector3(0, 0.1, 0.2), true), 0.9, chiaro, Vector3.ZERO, true)
 		_scia(_lungo("tail1", "tail2", 0.5), c1, c2, 0.9, 0.0, 0.16, 0.3)
 		for lato in [-1.0, 1.0]:
 			_scia(_presso("spine", _riposo("spine").origin + Vector3(lato * 0.4, 0.1, 0.0)), c1, c2, 0.6, 0.0, 0.025, 0.7)
@@ -678,7 +663,8 @@ class Scia:
 	var alfa := 0.8
 	var c1 := Color.WHITE
 	var c2 := Color.WHITE
-	var _campioni: Array = []       # [posizione, età, scarto]
+	static var _materia: ShaderMaterial
+	var _campioni: Array = []       # [posizione, età, scarto, metri di strada]
 	var _im: ImmediateMesh
 
 	func _init(colore1: Color, colore2: Color, durata: float, tremito_ := 0.0, altezza := 0.1) -> void:
@@ -691,14 +677,10 @@ class Scia:
 		mesh = _im
 		top_level = true
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.vertex_color_use_as_albedo = true
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		material_override = m
+		if _materia == null:
+			_materia = ShaderMaterial.new()
+			_materia.shader = load("res://shader/fx_nastro.gdshader")
+		material_override = _materia
 
 	func _process(dt: float) -> void:
 		global_transform = Transform3D.IDENTITY
@@ -712,7 +694,7 @@ class Scia:
 				_campioni.clear()                # teletrasporto: niente scia
 			if _campioni.is_empty() or (_campioni[0][0] as Vector3).distance_to(p) > 0.12:
 				var scarto := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * tremito
-				_campioni.push_front([p, 0.0, scarto])
+				_campioni.push_front([p, 0.0, scarto, 0.0 if _campioni.is_empty() else float(_campioni[0][3]) + (_campioni[0][0] as Vector3).distance_to(p)])
 		_im.clear_surfaces()
 		if _campioni.size() < 2:
 			return
@@ -725,8 +707,9 @@ class Scia:
 			var nasce := smoothstep(0.0, 0.16, eta)                  # comincia a filo: larga dal primo punto finiva tagliata dritta sul fianco del cavallo
 			var mezzo := alto * (0.35 + 0.65 * f) * (1.0 if tremito <= 0.0 else 0.6) * (0.12 + 0.88 * nasce)
 			var col := c2.lerp(c1, minf(1.0, eta * 2.0))
-			_im.surface_set_color(Color(col.r, col.g, col.b, f * f * alfa * (0.3 + 0.7 * nasce)))
-			_im.surface_add_vertex(centro + Vector3(0, mezzo, 0))
-			_im.surface_set_color(Color(c1.r, c1.g, c1.b, 0.0))
-			_im.surface_add_vertex(centro - Vector3(0, mezzo, 0))
+			_im.surface_set_color(Color(col.r, col.g, col.b, alfa * (0.3 + 0.7 * nasce)))
+			_im.surface_set_uv2(Vector2(float(c[3]), 0.0))
+			for lato: float in [1.0, -1.0]:
+				_im.surface_set_uv(Vector2(eta, lato))
+				_im.surface_add_vertex(centro + Vector3(0, mezzo * lato, 0))
 		_im.surface_end()

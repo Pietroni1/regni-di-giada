@@ -11,7 +11,6 @@ const SH_FULMINE := preload("res://shader/fx_fulmine.gdshader")
 const SH_COLONNA := preload("res://shader/fx_colonna.gdshader")
 const SH_SCIA := preload("res://shader/fx_scia.gdshader")
 const SH_CREPE := preload("res://shader/fx_crepe.gdshader")
-const SH_FORMA := preload("res://shader/fx_forma.gdshader")
 const SH_OMBRA := preload("res://shader/fx_ombra.gdshader")
 const SH_CUPOLA := preload("res://shader/fx_cupola.gdshader")
 const SH_SPIRALE := preload("res://shader/fx_spirale.gdshader")
@@ -89,7 +88,7 @@ func fulmine(pos: Vector3, colore: Color, altezza := 16.0, larghezza := 5.0, dur
 	_anima(m, durata, mi)
 	if luce:
 		lampo(pos + Vector3(0, 1.5, 0), colore, 7.0, 12.0, durata)
-	bagliore(pos + Vector3(0, 0.6, 0), colore.lightened(0.2), larghezza * 0.6, durata * 0.8)
+	bagliore(pos + Vector3(0, 0.6, 0), colore, larghezza * 0.6, durata * 0.8)
 	anello(pos, colore, larghezza * 0.55, 0.4)
 	crepe(pos, colore, larghezza * 0.45, 1.6)
 	scintille(pos + Vector3(0, 0.4, 0), colore, 22, 8.0, 0.55)
@@ -170,7 +169,7 @@ func _particelle(pos: Vector3, colore: Color, quante: int, durata: float, grande
 	p.scale_amount_max = 1.5
 	var sf := Gradient.new()
 	sf.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	sf.colors = PackedColorArray([Color(minf(1.0, colore.r + 0.5), minf(1.0, colore.g + 0.5), minf(1.0, colore.b + 0.5), 1.0), Color(colore.r, colore.g, colore.b, 0.95), Color(colore.r, colore.g, colore.b, 0.0)])
+	sf.colors = PackedColorArray([Color(colore.r, colore.g, colore.b, 1.0), Color(colore.r, colore.g, colore.b, 0.95), Color(colore.r, colore.g, colore.b, 0.0)])
 	p.color_ramp = sf
 	p.position = pos
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -279,7 +278,7 @@ func spirale(pos: Vector3, colore: Color, raggio := 1.0, altezza := 3.0, durata 
 
 ## Polvere e sassi sollevati da un colpo a terra.
 func polvere(pos: Vector3, raggio: float, quante := 20) -> void:
-	fumo(pos + Vector3(0, 0.7, 0), Color(0.66, 0.58, 0.46), maxi(5, quante / 2), raggio * 0.55, 0.9, 1.3, 0.3)
+	fumo(pos + Vector3(0, 0.5, 0), Color(0.42, 0.31, 0.19), maxi(6, quante * 2 / 3), raggio * 0.70, 0.9, 1.05, 0.3)
 	scintille(pos + Vector3(0, 0.3, 0), Color(0.45, 0.38, 0.28), quante, 9.0, 0.8, -20.0, 0.16)
 
 
@@ -358,7 +357,7 @@ func _process(dt: float) -> void:
 		if d.length() <= passo or p.t > 3.0:
 			if not p.has("dardo"):
 				scintille(meta, p.c, 16, 6.0, 0.4)
-				bagliore(meta, (p.c as Color).lightened(0.4), float(p.r) * 9.0, 0.25)
+				bagliore(meta, (p.c as Color), float(p.r) * 9.0, 0.25)
 			if (p.fine as Callable).is_valid():
 				(p.fine as Callable).call()
 			n.queue_free()
@@ -393,72 +392,33 @@ func vivo(c: Color) -> Color:
 
 
 # ------------------------------------------------------------------ mattoni dei temi
-## Texture piccole generate da codice per le particelle: stella a quattro punte, petalo/penna.
-static var _tex: Dictionary = {}
-static var _mat_p: Dictionary = {}
-const F_MIRINO := 0
-const F_LOTO := 1
-const F_COSTELLAZIONE := 2
-const F_SIGILLO := 3
-const F_PALMO := 4
-const F_VENTO := 5
-const F_STELLA := 6
+static var _mat_p := {}
 
-
-static func _texture(nome: String) -> Texture2D:
-	if _tex.has(nome):
-		return _tex[nome]
-	var n := 32
-	var im := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	for y in range(n):
-		for x in range(n):
-			var u := (x + 0.5) / n * 2.0 - 1.0
-			var v := (y + 0.5) / n * 2.0 - 1.0
-			var a := 0.0
-			if nome == "stella":
-				a = clampf(1.0 - (pow(absf(u), 0.5) + pow(absf(v), 0.5)), 0.0, 1.0) * 2.2
-				a += clampf(1.0 - Vector2(u, v).length() * 2.4, 0.0, 1.0)
-			else:
-				# petalo / penna: foglia appuntita lungo y
-				var w := 0.78 * pow(sin(PI * (v * 0.5 + 0.5)), 0.85)
-				a = clampf((w - absf(u)) * 7.0, 0.0, 1.0) * (0.75 + 0.25 * (1.0 - absf(u)))
-			im.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0.0, 1.0)))
-	var t := ImageTexture.create_from_image(im)
-	_tex[nome] = t
-	return t
+## Cose piccole portate dall'aria (fx_petalo): `forma` 0 foglia o petalo, 1 penna, 2 goccia. `arde`: bruciano, e di notte non si spengono.
+static func mat_petalo(forma: int, arde := false) -> ShaderMaterial:
+	var k := forma * 2 + int(arde)
+	if not _mat_p.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shader/fx_petalo.gdshader")
+		m.set_shader_parameter("forma", forma)
+		m.set_shader_parameter("arde", 1.0 if arde else 0.0)
+		_mat_p[k] = m
+	return _mat_p[k]
 
 
 static func _mat_sasso() -> Material:
 	return RocceRotte.materiale(Color.BLACK, true)
 
 
-static func _materiale(tex: String, add: bool) -> StandardMaterial3D:
-	var k := tex + ("+" if add else "-")
-	if _mat_p.has(k):
-		return _mat_p[k]
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	if add:
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = _texture(tex) if tex != "" else Equip.alone()
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	m.billboard_keep_scale = not add          # vedi Equip.mat_fumo: le particelle non ancora nate non si devono vedere
-	_mat_p[k] = m
-	return m
-
-
-## Particelle con una texture a scelta (stella, petalo) e una grandezza non quadrata (penne). add = luminose o opache.
+## Petali e penne (secondo quanto sono lunghi), anche che ardono (`add`). "stella", o niente ma che arde: chicchi di brace.
 func _pezzi(pos: Vector3, tex: String, colore: Color, quante: int, durata: float, dim: Vector2, add := true) -> CPUParticles3D:
-	if tex == "" and add:
+	if tex == "stella" or (tex == "" and add):
 		return _particelle(pos, colore, quante, durata, dim.x)
 	var p := CPUParticles3D.new()
 	var q := QuadMesh.new()
 	q.size = dim
 	p.mesh = q
-	p.material_override = _materiale(tex, add)
+	p.material_override = mat_petalo(1 if dim.y > dim.x * 2.2 else 0, add)
 	p.amount = quante
 	p.lifetime = durata
 	p.scale_amount_min = 0.6
@@ -474,12 +434,17 @@ func _pezzi(pos: Vector3, tex: String, colore: Color, quante: int, durata: float
 	return p
 
 
-## Segno luminoso di un tema (vedi fx_forma.gdshader). pos è il centro; per default giace a terra.
-func forma(pos: Vector3, tipo: int, colore: Color, c2: Color, raggio: float, durata := 1.0, alza := 0.1) -> MeshInstance3D:
-	var mi := _piano(SH_FORMA, colore, durata, raggio * 2.0, {"colore2": c2, "forma": tipo, "seme": randf() * 20.0})
-	mi.position = pos + Vector3(0, alza, 0)
-	mi.rotation.y = randf() * TAU
-	return mi
+## Quattro schegge nere con le punte in dentro che si chiudono sul bersaglio girando, e si sbriciolano. (Era un mirino di luce disegnato per terra.)
+func morsa(pos: Vector3, colore: Color, raggio := 1.3, durata := 0.9) -> void:
+	var n := Tecniche.corona_schegge(4, raggio, 0.95, colore, -PI * 0.5)
+	n.position = pos
+	n.rotation = Vector3(0.0, randf() * TAU, 0.0)
+	n.scale = Vector3.ONE * 2.1
+	add_child(n)
+	var t := n.create_tween().set_parallel()
+	t.tween_property(n, "scale", Vector3.ONE, durata * 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(n, "rotation:y", n.rotation.y + 1.5, durata).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_anima(n.material_override as ShaderMaterial, durata, n)
 
 
 ## Pezzi di roccia (cubetti scuri) lanciati in aria da un colpo a terra.
@@ -623,7 +588,7 @@ func schianto_polvere(pos: Vector3, raggio: float, piccolo := false) -> void:
 	p.damping_min = 2.0
 	p.damping_max = 4.0
 	p.preprocess = 0.05
-	var terra := Color(0.52, 0.46, 0.38)
+	var terra := Color(0.34, 0.275, 0.20)
 	var sf := Gradient.new()
 	sf.offsets = PackedFloat32Array([0.0, 0.18, 1.0])
 	sf.colors = PackedColorArray([Color(terra, 0.0), Color(terra, 0.55 if piccolo else 0.7), Color(terra, 0.0)])
@@ -665,7 +630,7 @@ func balza_fuori(e: Entita, da: Entita) -> void:
 
 
 ## Anello di nube a terra (veleno, velo d'ombra): fumo che si allarga sul suolo.
-func nube(pos: Vector3, raggio: float, durata := 1.4, colore := Color(0.3, 0.1, 0.4), veleno := Color(0.4, 0.9, 0.2)) -> void:
+func nube(pos: Vector3, raggio: float, durata := 1.4, colore := Color(0.3, 0.1, 0.4), veleno := Color(0.34, 0.66, 0.21)) -> void:
 	var p := CPUParticles3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(1.3, 1.3)
@@ -740,7 +705,7 @@ func raggio_luce(da: Vector3, a: Vector3, colore: Color, larghezza := 1.0, durat
 		var mi := _piano(SH_SCIA, colore, durata, 1.0)
 		var b := base.rotated(base.z, k * PI * 0.5)
 		mi.transform = Transform3D(b * Basis.from_scale(Vector3(larghezza, 1.0, lung)), (da + a) * 0.5)
-	bagliore(a + Vector3(0, 0.4, 0), colore.lightened(0.3), larghezza * 2.2, durata * 0.8)
+	bagliore(a + Vector3(0, 0.4, 0), colore, larghezza * 2.2, durata * 0.8)
 
 
 ## Cupola di protezione attorno a un punto (scudi).
@@ -790,7 +755,7 @@ func petali(pos: Vector3, colore: Color, quante := 16, raggio := 1.0, durata := 
 	_dopo(durata + 0.5, p.queue_free)
 
 
-## Stelle a quattro punte che schizzano (o, con sale > 0, salgono lente).
+## Braci che schizzano e restano a mezz'aria (o, con sale > 0, salgono lente).
 func stelle(pos: Vector3, colore: Color, quante := 12, velocita := 3.0, durata := 0.9, sale := 0.0, grandezza := 0.28) -> void:
 	var p := _pezzi(pos, "stella", colore, quante, durata, Vector2(grandezza, grandezza), true)
 	p.one_shot = true
@@ -897,19 +862,19 @@ func sbuffo_ombra(pos: Vector3, c: Dictionary, grande := 1.0) -> void:
 ##   (fiamma, loto, astrale e giada restano per obelischi, boss e luoghi.)
 ## Palette: [colore principale, secondario, terzo].
 const PALETTE := {
-	"acciaio": [Color(0.72, 0.82, 0.96), Color(1.0, 0.7, 0.25), Color(0.6, 0.66, 0.78)],
-	"fulmine": [Color(0.3, 0.7, 1.0), Color(0.85, 0.95, 1.0), Color(0.62, 0.4, 1.0)],
-	"roccia": [Color(0.85, 0.62, 0.25), Color(0.55, 0.5, 0.45), Color(1.0, 0.45, 0.15)],
-	"ombra": [Color(0.55, 1.0, 0.15), Color(0.38, 0.14, 0.55), Color(0.7, 0.3, 1.0)],
-	"vento": [Color(1.0, 0.76, 0.25), Color(0.96, 0.93, 0.8), Color(0.7, 0.95, 0.9)],
+	"acciaio": [Color(0.51, 0.58, 0.66), Color(1.0, 0.7, 0.25), Color(0.53, 0.57, 0.66)],
+	"fulmine": [Color(0.27, 0.46, 0.66), Color(0.68, 0.76, 0.80), Color(0.41, 0.34, 0.66)],
+	"roccia": [Color(0.86, 0.50, 0.18), Color(0.42, 0.36, 0.30), Color(1.0, 0.42, 0.13)],
+	"ombra": [Color(0.39, 0.50, 0.17), Color(0.17, 0.09, 0.20), Color(0.36, 0.19, 0.42)],
+	"vento": [Color(0.92, 0.62, 0.18), Color(0.62, 0.53, 0.40), Color(0.48, 0.60, 0.53)],
 	"fiamma": [Color(1.0, 0.36, 0.04), Color(1.0, 0.68, 0.18), Color(1.0, 0.2, 0.03)],
-	"loto": [Color(1.0, 0.45, 0.72), Color(1.0, 0.93, 0.96), Color(0.25, 0.9, 0.7)],
-	"astrale": [Color(0.36, 0.26, 1.0), Color(1.0, 0.86, 0.45), Color(0.3, 0.8, 1.0)],
-	"giada": [Color(0.25, 0.95, 0.5), Color(1.0, 0.88, 0.4), Color(0.7, 1.0, 0.8)],
+	"loto": [Color(0.66, 0.34, 0.50), Color(0.80, 0.74, 0.76), Color(0.24, 0.66, 0.53)],
+	"astrale": [Color(0.29, 0.23, 0.66), Color(1.0, 0.86, 0.45), Color(0.25, 0.54, 0.66)],
+	"giada": [Color(0.23, 0.66, 0.38), Color(1.0, 0.88, 0.4), Color(0.49, 0.66, 0.54)],
 	"sangue": [Color(0.95, 0.06, 0.04), Color(1.0, 0.55, 0.32), Color(0.45, 0.01, 0.02)],
 	"salasso": [Color(1.0, 0.05, 0.12), Color(1.0, 0.45, 0.40), Color(0.50, 0.01, 0.06)],
-	"ossa": [Color(0.50, 1.0, 0.25), Color(0.90, 0.84, 0.64), Color(0.24, 0.75, 0.20)],
-	"anime": [Color(0.40, 1.0, 0.45), Color(1.0, 0.35, 0.32), Color(0.80, 1.0, 0.65)],
+	"ossa": [Color(0.45, 0.68, 0.20), Color(0.86, 0.78, 0.56), Color(0.18, 0.42, 0.13)],
+	"anime": [Color(0.30, 0.60, 0.39), Color(0.84, 0.26, 0.20), Color(0.57, 0.66, 0.44)],
 }
 
 
@@ -1120,7 +1085,7 @@ func _ombra(c: Dictionary) -> void:
 				_dopo(0.04 * i, _lama_dal_cielo.bind(Dati.suolo(la.x + cos(a) * d, la.z + sin(a) * d), col, c2))
 		"mark":
 			if su != null:
-				forma(la, F_MIRINO, col, c.c3, 2.2, 1.1)
+				morsa(la + Vector3(0, 1.15, 0), c.c3, 1.25, 1.1)
 				fumo(la + Vector3(0, 0.3, 0), c2, 8, 0.4, 1.2, 1.0, 1.4)
 				gocce(su.testa(), col, 8)
 				bagliore(su.testa(), c.c3, 1.8, 0.3)
@@ -1132,14 +1097,14 @@ func _ombra(c: Dictionary) -> void:
 ## Colori dei colpi base durante il Risveglio: [principale, secondo, terzo]. Lama rosso e oro del drago, Ombra bianco
 ## lunare con bordo cremisi, Mietitore rosso di luna, Negromante verde di fuoco fatuo.
 const PALETTE_RISVEGLIO := {
-	"fulmine": [Color(0.12, 0.46, 1.0), Color(0.45, 0.80, 1.0), Color(0.55, 0.32, 1.0)],
+	"fulmine": [Color(0.15, 0.35, 0.66), Color(0.34, 0.54, 0.66), Color(0.40, 0.27, 0.66)],
 	"montagna": [Color(1.0, 0.45, 0.12), Color(1.0, 0.78, 0.40), Color(0.60, 0.42, 0.26)],
-	"pugnali": [Color(0.95, 0.95, 1.0), Color(0.05, 0.03, 0.08), Color(1.0, 0.15, 0.25)],
-	"arco": [Color(1.0, 0.86, 0.45), Color(1.0, 0.97, 0.86), Color(0.70, 0.90, 1.0)],
+	"pugnali": [Color(0.62, 0.56, 0.60), Color(0.05, 0.03, 0.06), Color(0.78, 0.05, 0.06)],
+	"arco": [Color(0.94, 0.68, 0.26), Color(0.70, 0.60, 0.44), Color(0.52, 0.62, 0.62)],
 	"messe": [Color(1.0, 0.08, 0.05), Color(1.0, 0.42, 0.18), Color(0.55, 0.01, 0.02)],
-	"salasso": [Color(1.0, 0.03, 0.14), Color(1.0, 0.50, 0.46), Color(0.45, 0.0, 0.08)],
-	"ossario": [Color(0.52, 1.0, 0.26), Color(0.92, 1.0, 0.70), Color(0.18, 0.85, 0.35)],
-	"trapasso": [Color(0.45, 1.0, 0.72), Color(0.92, 1.0, 0.94), Color(1.0, 0.42, 0.40)],
+	"salasso": [Color(1.0, 0.03, 0.14), Color(1.0, 0.50, 0.46), Color(0.45, 0.0, 0.04)],
+	"ossario": [Color(0.38, 0.66, 0.23), Color(0.61, 0.66, 0.49), Color(0.20, 0.66, 0.32)],
+	"trapasso": [Color(0.34, 0.66, 0.50), Color(0.73, 0.80, 0.75), Color(1.0, 0.42, 0.40)],
 }
 const RISVEGLIO_DI := {"risveglio_drago": "fulmine", "cuore_monte": "montagna", "eclissi": "pugnali", "luna_cacciatore": "arco", "luna_rossa": "messe", "sete_rossa": "salasso", "ora_morti": "ossario", "ponte_vivi": "trapasso"}
 
@@ -1497,7 +1462,7 @@ func _impatto_perforante(p: Vector3, dir: Vector3, col: Color, c2: Color, c3: Co
 	dardo(p, oltre, col, 64.0, "freccia", Callable(), 1.9)
 	scintille(p, col, 24 + g * 4, 9.0, 0.45, -10.0, 0.13)
 	petali(p, c2, 12, 0.5, 1.2, -0.6, Vector2(0.07, 0.34))
-	bagliore(p, col.lightened(0.3), 2.4, 0.16)
+	bagliore(p, col, 2.4, 0.16)
 	scuoti(0.4)
 
 
@@ -1519,14 +1484,14 @@ func esplosione_marchi(su: Entita, n: int) -> void:
 	if su == null:
 		return
 	var p := su.petto()
-	var rosso := Color(1.0, 0.12, 0.3)
+	var rosso := Color(0.66, 0.15, 0.25)
 	var scuro := Color(0.08, 0.02, 0.1)
 	var k := float(clampi(n, 1, 5))
 	for i in range(int(k)):
 		var a := TAU * i / k + randf() * 0.4
 		_dopo(0.035 * i, taglio_ombra.bind(p, a, rosso, scuro, 2.0 + 0.25 * k, 2.0, 0.3, randf_range(-1.3, 1.3)))
 	var t0 := 0.035 * k + 0.03
-	_dopo(t0, bagliore.bind(p, Color(1.0, 0.85, 0.9), 1.6 + 0.9 * k, 0.22))
+	_dopo(t0, bagliore.bind(p, Color(0.80, 0.67, 0.71), 1.6 + 0.9 * k, 0.22))
 	_dopo(t0, bagliore.bind(p, rosso, 2.4 + 1.1 * k, 0.35))
 	_dopo(t0, scintille.bind(p, rosso, 10 + int(8 * k), 6.0 + 1.6 * k, 0.55, -9.0, 0.14))
 	_dopo(t0, fumo.bind(p - Vector3(0, 0.3, 0), scuro, 4 + int(2 * k), 0.4 + 0.15 * k, 0.9, 1.3, 0.5))
@@ -1563,82 +1528,22 @@ func dardo(da: Vector3, verso, colore: Color, velocita := 50.0, tipo := "freccia
 	var corpo := Node3D.new()
 	corpo.scale = Vector3.ONE * scala
 	nodo.add_child(corpo)
-	if tipo == "lama":
-		var lama := MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = Vector3(0.075, 0.014, 0.36)
-		lama.mesh = b
-		lama.material_override = Edifici.mat(Color(0.1, 0.09, 0.14), 0.3, 0.8, 0.0)
-		lama.position.z = -0.12
-		corpo.add_child(lama)
-		var filo := MeshInstance3D.new()
-		var bf := BoxMesh.new()
-		bf.size = Vector3(0.09, 0.006, 0.34)
-		filo.mesh = bf
-		filo.material_override = Edifici.mat(colore, 0.3, 0.0, 2.5)
-		filo.position.z = -0.12
-		corpo.add_child(filo)
-		var manico := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.03, 0.03, 0.14)
-		manico.mesh = bm
-		manico.material_override = Edifici.mat(Color(0.2, 0.1, 0.25), 0.8, 0.0, 0.0)
-		manico.position.z = 0.13
-		corpo.add_child(manico)
-	else:
-		var asta := MeshInstance3D.new()
-		var b2 := BoxMesh.new()
-		b2.size = Vector3(0.024, 0.024, 0.85)
-		asta.mesh = b2
-		asta.material_override = Edifici.mat(Color(0.45, 0.3, 0.16), 0.8, 0.0, 0.0)
-		corpo.add_child(asta)
-		var punta := MeshInstance3D.new()
-		var cp := CylinderMesh.new()
-		cp.top_radius = 0.0
-		cp.bottom_radius = 0.04
-		cp.height = 0.16
-		cp.radial_segments = 6
-		punta.mesh = cp
-		punta.material_override = Edifici.mat(colore.lightened(0.3), 0.3, 0.6, 1.5)
-		punta.rotation.x = -PI * 0.5
-		punta.position.z = -0.5
-		corpo.add_child(punta)
-		for k in range(2):
-			var penna := MeshInstance3D.new()
-			var q := QuadMesh.new()
-			q.size = Vector2(0.11, 0.2)
-			penna.mesh = q
-			var mp := Edifici.mat(Color(0.95, 0.93, 0.85), 0.9, 0.0, 0.0)
-			mp.cull_mode = BaseMaterial3D.CULL_DISABLED
-			penna.material_override = mp
-			penna.rotation = Vector3(PI * 0.5, 0, k * PI * 0.5)
-			penna.position.z = 0.36
-			corpo.add_child(penna)
-	for mi in corpo.get_children():
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# coda: due nastri incrociati che sfumano dietro al dardo
+	# la stessa freccia che resta piantata, o il coltello col suo anello: la punta davanti (-Z)
+	var vera := ViaArco.freccia(corpo, 1.0, colore, tipo == "lama")
+	vera.rotation.x = PI * 0.5
+	vera.position.z = -0.30 if tipo == "lama" else -0.55
+	# coda: due pennellate incrociate dietro al dardo
 	var chiave := colore.to_html()
 	if not _mat_coda.has(chiave):
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		var gr := Gradient.new()
-		gr.offsets = PackedFloat32Array([0.0, 1.0])
-		gr.colors = PackedColorArray([Color(colore.r, colore.g, colore.b, 0.55), Color(colore.r, colore.g, colore.b, 0.0)])
-		var gt := GradientTexture2D.new()
-		gt.gradient = gr
-		gt.fill_from = Vector2(0.5, 0.0)
-		gt.fill_to = Vector2(0.5, 1.0)
-		gt.width = 4
-		gt.height = 32
-		m.albedo_texture = gt
+		var m := ShaderMaterial.new()
+		m.shader = Tecniche.SH_CODA
+		m.set_shader_parameter("colore", colore.lerp(Color(0.52, 0.44, 0.32), 0.45))
+		m.set_shader_parameter("scotta", 0.42)
 		_mat_coda[chiave] = m
 	for k in range(2):
 		var nastro := MeshInstance3D.new()
 		var qn := QuadMesh.new()
-		qn.size = Vector2(0.07 * scala, 1.5 * scala)
+		qn.size = Vector2(0.11 * scala, 1.5 * scala)
 		nastro.mesh = qn
 		nastro.material_override = _mat_coda[chiave]
 		nastro.rotation = Vector3(-PI * 0.5, 0, 0)
@@ -1672,8 +1577,7 @@ func _vento(c: Dictionary) -> void:
 			petali(c.mano, c.c2, 5, 0.4, 1.0, -0.5, Vector2(0.07, 0.34))
 			if forte:
 				scia_aria(qui, la, c.c3, 1.1, 0.45)
-				forma(la, F_MIRINO, col, c.c2, 1.9, 0.9)
-				forma(la, F_VENTO, c.c3, c.c2, 3.0, 1.1)
+				morsa(la + Vector3(0, 1.15, 0), col, 1.25, 0.9)
 				scuoti(0.3)
 		_:
 			_generico(c)
@@ -1685,52 +1589,18 @@ func _impatto_vento(la: Vector3, c: Dictionary) -> void:
 	scintille(la + Vector3(0, 1.2, 0), c.colore, 8, 4.0, 0.4, -6.0, 0.12)
 
 
-# ------------------------------------------------------------------ Loto
-## Un loto che sboccia a terra, onde d'acqua verde giada e petali in vortice.
-func _fioritura(p: Vector3, c: Dictionary, r: float) -> void:
-	forma(p, F_LOTO, c.colore, c.c2, r, 1.5)
-	anello(p, c.c3, r * 0.8, 0.8, 0.07)
-	_dopo(0.2, anello.bind(p, c.c3, r * 1.15, 0.8, 0.06))
-	_dopo(0.4, anello.bind(p, c.c3.lightened(0.2), r * 1.5, 0.8, 0.05))
-	petali(p + Vector3(0, 0.4, 0), c.colore, 18, r * 0.5, 1.4, 0.8, Vector2(0.18, 0.28), false, c.c2)
-	spirale(p, c.colore, r * 0.55, 2.6, 1.0, 2.0, "petalo", 0.2, false)
-
-
 # ------------------------------------------------------------------ aure e potenziamenti
 func _aura(c: Dictionary) -> void:
 	var qui: Vector3 = c.qui
 	var col: Color = c.colore
 	var c2: Color = c.c2
-	var c3: Color = c.c3
 	match String(c.tema):
 		"vento":
-			forma(qui, F_VENTO, c3, c2, 2.8, 1.3)
-			forma(qui + Vector3(0, 3.3, 0), F_MIRINO, col, c2, 1.2, 1.4, 0.0)
 			petali(qui + Vector3(0, 0.4, 0), c2, 10, 1.0, 1.4, -0.3, Vector2(0.07, 0.34))
 			spirale(qui, c2, 1.2, 3.0, 1.0, 2.0, "petalo", 0.14, false)
-		"fiamma":
-			fiamme(qui, col, 22, 1.1, 2.4, 0.9)
-			anello(qui, col, 2.6, 0.6, 0.12)
-			_dopo(0.15, anello.bind(qui, c2, 3.6, 0.7, 0.08))
-			colonna(qui, col, 1.0, 4.5, 1.0)
-			bagliore(qui + Vector3(0, 1.3, 0), c2, 3.0, 0.35)
-		"astrale":
-			if c.fx == "wind":
-				# vortice stellato
-				forma(qui, F_VENTO, c3, c2, 3.8, 1.3)
-			else:
-				forma(qui + Vector3(0, 3.0, 0), F_COSTELLAZIONE, col, c2, 1.8, 1.6, 0.0)
-			spirale(qui, c2, 1.3, 3.4, 1.0, 3.0, "stella", 0.26)
-			rune(qui, col, 2.4, 1.2)
-		"giada":
-			forma(qui, F_SIGILLO, col, c2, 2.3, 1.3)
-			colonna(qui, col, 1.2, 5.5, 1.1)
-			petali(qui + Vector3(0, 0.3, 0), c2, 12, 0.9, 1.5, 1.0, Vector2(0.1, 0.3), true, col)
 		"ombra":
 			nube(qui, 2.0, 1.4, c2, col)
 			fumo(qui + Vector3(0, 0.9, 0), c2, 10, 0.8, 1.2, 1.3, 0.6)
-		"loto":
-			_fioritura(qui, c, 2.3)
 		_:
 			rune(qui, col, 2.4, 1.2)
 			colonna(qui, col, 1.3, 5.5, 1.0)
@@ -1838,7 +1708,7 @@ func _generico(c: Dictionary) -> void:
 			fendente(da, colore, (3.4 if forte else 2.6) * k, 2.9 if forte else 2.4, 0.3, randf_range(-0.5, 0.5))
 			if su != null:
 				scintille(su.petto(), colore, 26 if forte else 12, 6.5, 0.4)
-				bagliore(su.petto(), colore.lightened(0.4), 3.2 if forte else 1.8, 0.2)
+				bagliore(su.petto(), colore, 3.2 if forte else 1.8, 0.2)
 			if forte:
 				_dopo(0.08, taglio.bind(qui + Vector3(0, 1.2, 0), da.r, colore.lightened(0.4), 3.9, 2.9, 0.36, randf_range(0.7, 1.1)))
 				_dopo(0.16, taglio.bind(qui + Vector3(0, 1.2, 0), da.r, colore, 3.6, 2.6, 0.3, randf_range(-1.1, -0.7)))
@@ -1873,7 +1743,7 @@ func _generico(c: Dictionary) -> void:
 			anello(centro, colore.darkened(0.3), r * 0.7, 0.45, 0.3)
 			crepe(centro, colore.lerp(Color(1.0, 0.55, 0.2), 0.5), r * 0.9, 2.6)
 			polvere(centro, r, 30 if forte else 16)
-			bagliore(centro + Vector3(0, 0.5, 0), colore.lightened(0.3), r * 1.2, 0.25)
+			bagliore(centro + Vector3(0, 0.5, 0), colore, r * 1.2, 0.25)
 			if tipo == "strike":
 				fendente(da, colore, 3.0, 2.4, 0.3, 1.3)
 			if forte:
@@ -1926,7 +1796,7 @@ func _generico(c: Dictionary) -> void:
 # ------------------------------------------------------------------ gradi di padronanza
 func _esplosione(pos: Vector3, colore: Color, raggio: float) -> void:
 	anello(pos, colore, raggio, 0.5, 0.16)
-	bagliore(pos + Vector3(0, 0.8, 0), colore.lightened(0.4), raggio * 1.3, 0.3)
+	bagliore(pos + Vector3(0, 0.8, 0), colore, raggio * 1.3, 0.3)
 	scintille(pos + Vector3(0, 0.6, 0), colore, 30, 8.0, 0.6, -5.0)
 	lampo(pos + Vector3(0, 1.5, 0), colore, 5.0, raggio * 2.0, 0.3)
 

@@ -8,14 +8,14 @@ extends Node
 
 ## Per Via: [colore degli effetti, chiaro].
 const TINTE := {
-	"fulmine": [Color(0.28, 0.60, 1.0), Color(0.82, 0.94, 1.0)],
+	"fulmine": [Color(0.24, 0.43, 0.66), Color(0.64, 0.75, 0.80)],
 	"montagna": [Color(1.0, 0.56, 0.18), Color(1.0, 0.84, 0.52)],
-	"pugnali": [Color(0.70, 0.22, 1.0), Color(0.92, 0.72, 1.0)],
+	"pugnali": [Color(0.49, 0.21, 0.66), Color(0.61, 0.50, 0.66)],
 	"arco": [Color(1.0, 0.74, 0.22), Color(1.0, 0.94, 0.68)],
 	"messe": [Color(1.0, 0.16, 0.08), Color(1.0, 0.70, 0.46)],
 	"salasso": [Color(0.95, 0.04, 0.07), Color(1.0, 0.52, 0.42)],
-	"ossario": [Color(0.42, 1.0, 0.22), Color(0.92, 1.0, 0.70)],
-	"trapasso": [Color(0.28, 1.0, 0.66), Color(0.84, 1.0, 0.94)],
+	"ossario": [Color(0.32, 0.66, 0.21), Color(0.61, 0.66, 0.49)],
+	"trapasso": [Color(0.24, 0.66, 0.46), Color(0.66, 0.80, 0.75)],
 }
 
 var gioco                                 # Gioco

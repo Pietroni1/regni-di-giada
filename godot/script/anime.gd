@@ -7,23 +7,23 @@ extends RefCounted
 
 # [colore, chiaro, terzo]: i primi due vanno anche agli effetti comuni
 const TINTE := {
-	"passatuono": [Color(0.30, 0.62, 1.0), Color(0.86, 0.95, 1.0), Color(0.62, 0.40, 1.0)],
-	"chiodo": [Color(0.26, 0.58, 1.0), Color(0.86, 0.95, 1.0), Color(0.62, 0.40, 1.0)],
+	"passatuono": [Color(0.25, 0.44, 0.66), Color(0.68, 0.76, 0.80), Color(0.44, 0.31, 0.66)],
+	"chiodo": [Color(0.23, 0.42, 0.66), Color(0.68, 0.76, 0.80), Color(0.44, 0.31, 0.66)],
 	"frana": [Color(0.85, 0.62, 0.25), Color(0.55, 0.50, 0.45), Color(1.0, 0.45, 0.15)],
 	"monte": [Color(0.85, 0.62, 0.25), Color(0.55, 0.50, 0.45), Color(1.0, 0.45, 0.15)],
-	"mezzanotte": [Color(0.24, 0.10, 0.62), Color(0.66, 0.40, 1.0), Color(1.0, 0.12, 0.30)],
-	"serpi": [Color(0.35, 0.85, 0.15), Color(0.85, 1.0, 0.40), Color(0.12, 0.22, 0.08)],
-	"airone": [Color(0.52, 0.74, 1.0), Color(0.95, 0.98, 1.0), Color(1.0, 0.76, 0.25)],
+	"mezzanotte": [Color(0.29, 0.16, 0.62), Color(0.46, 0.31, 0.66), Color(0.66, 0.15, 0.25)],
+	"serpi": [Color(0.32, 0.66, 0.18), Color(0.57, 0.66, 0.31), Color(0.12, 0.22, 0.08)],
+	"airone": [Color(0.38, 0.51, 0.66), Color(0.95, 0.98, 1.0), Color(1.0, 0.76, 0.25)],
 	"autunno": [Color(1.0, 0.30, 0.06), Color(1.0, 0.66, 0.16), Color(0.70, 0.07, 0.03)],
 	"testa": [Color(0.95, 0.10, 0.05), Color(1.0, 0.72, 0.26), Color(0.34, 0.01, 0.015)],
 	"covone": [Color(1.0, 0.18, 0.06), Color(1.0, 0.72, 0.42), Color(0.62, 0.55, 0.52)],
-	"corvi": [Color(0.42, 0.18, 0.62), Color(0.80, 0.62, 1.0), Color(0.05, 0.045, 0.055)],
+	"corvi": [Color(0.44, 0.23, 0.62), Color(0.54, 0.44, 0.66), Color(0.05, 0.045, 0.055)],
 	"luna": [Color(1.0, 0.09, 0.07), Color(1.0, 0.60, 0.40), Color(0.34, 0.01, 0.015)],
 	"gelo": [Color(0.80, 0.01, 0.04), Color(1.0, 0.50, 0.52), Color(0.16, 0.0, 0.015)],
-	"fame": [Color(0.50, 1.0, 0.25), Color(0.90, 1.0, 0.70), Color(0.80, 0.72, 0.55)],
-	"dado": [Color(0.50, 1.0, 0.25), Color(0.90, 1.0, 0.70), Color(0.80, 0.72, 0.55)],
-	"ciliegio": [Color(1.0, 0.56, 0.74), Color(1.0, 0.92, 0.95), Color(0.36, 1.0, 0.58)],
-	"osso": [Color(0.36, 1.0, 0.58), Color(0.90, 1.0, 0.94), Color(0.80, 0.72, 0.55)],
+	"fame": [Color(0.37, 0.66, 0.22), Color(0.60, 0.66, 0.49), Color(0.80, 0.72, 0.55)],
+	"dado": [Color(0.37, 0.66, 0.22), Color(0.60, 0.66, 0.49), Color(0.80, 0.72, 0.55)],
+	"ciliegio": [Color(0.66, 0.40, 0.51), Color(0.80, 0.73, 0.76), Color(0.29, 0.66, 0.42)],
+	"osso": [Color(0.29, 0.66, 0.42), Color(0.71, 0.80, 0.75), Color(0.80, 0.72, 0.55)],
 }
 const SU := Vector3.UP
 
@@ -461,8 +461,6 @@ class Chiodo:
 		add_child(spada)
 		var tw := create_tween()
 		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.0, 0.5, 0.35)
-		var l := TecnicheDestriero._lume(self, 5.2, Color(P[0].r, P[0].g, P[0].b, 0.16))
-		l.position.y = LUNGA * 0.5
 		fx.schegge(global_position + Vector3(0, 0.2, 0), 8, 5.0)
 
 	func elsa() -> Vector3:

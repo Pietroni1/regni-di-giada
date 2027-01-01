@@ -148,7 +148,7 @@ static func _rintocco(fx: Effetti, s: Entita, dove: Vector3, raggio: float) -> v
 
 
 static func _campana(fx: Effetti, s: Entita, dove: Vector3, raggio: float) -> void:
-	_suona(fx, dove + SU * 2.7, 1.1, dove, raggio, Color(0.55, 0.85, 0.65))
+	_suona(fx, dove + SU * 2.7, 1.1, dove, raggio, Color(0.46, 0.66, 0.52))
 	if Tecniche._vivo(s):
 		fx.scintille(s.petto(), Color(1.0, 0.80, 0.45), 16, 5.0, 0.4, -6.0, 0.12)
 
@@ -243,7 +243,7 @@ static func _cancellato(fx: Effetti, s: Entita, dove: Vector3) -> void:
 	fx._dopo(0.22, fx.scintille.bind(dove + SU * 2.2, Unici.INCHIOSTRO, 24, 7.0, 0.5, -9.0, 0.14))
 	fx._dopo(0.22, fx.scuoti.bind(0.5))
 	if Tecniche._vivo(s):
-		Copia.lascia(fx, s, Unici.INCHIOSTRO, Color(0.7, 1.0, 0.8), {"durata": 0.8})
+		Copia.lascia(fx, s, Unici.INCHIOSTRO, Color(0.49, 0.66, 0.54), {"durata": 0.8})
 
 
 # ------------------------------------------------------------------ quello che resta addosso

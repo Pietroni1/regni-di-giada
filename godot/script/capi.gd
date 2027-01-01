@@ -261,7 +261,7 @@ static func _madre(p: Personaggio) -> void:
 	p.add_child(canneto)
 	var luce := OmniLight3D.new()                              # davanti al nido: verde chiaro sul petto, sulle zampe e sull'erba
 	luce.position = q * Vector3(0, 0.66, 0.98)
-	luce.light_color = Color(0.62, 1.0, 0.60)
+	luce.light_color = Color(0.44, 0.66, 0.43)
 	luce.omni_range = 6.5
 	luce.omni_attenuation = 1.3
 	luce.shadow_enabled = false
@@ -282,7 +282,7 @@ static func _madre(p: Personaggio) -> void:
 		c.fianco = qc.basis * Vector3(cos(float(a[2])), 0.0, sin(float(a[2])))
 		c.set_meta("peso", 0.2)
 		cime.add_child(_senza_ombra(c))
-	var lucciole := _faville(Color(0.66, 1.0, 0.34))
+	var lucciole := _faville(Color(0.46, 0.66, 0.28))
 	lucciole.amount = 10
 	lucciole.lifetime = 4.5
 	lucciole.preprocess = 4.5
@@ -384,7 +384,7 @@ static func _sedeva(p: Personaggio) -> void:
 	petto.add_child(luna)
 	var luce := OmniLight3D.new()
 	luce.position = qp * Vector3(0, 2.86, 0.16)
-	luce.light_color = Color(0.84, 0.78, 1.0)
+	luce.light_color = Color(0.66, 0.61, 0.80)
 	luce.light_energy = 1.3
 	luce.omni_range = 7.0
 	luce.shadow_enabled = false
@@ -429,7 +429,7 @@ static func _sedeva(p: Personaggio) -> void:
 	petto.add_child(Alzato.new())
 	# ---- il fiato di una parola che non finisce
 	var testa := Mostri._osso(p, "head")
-	var fiato := Equip.particelle(testa, 9, 0.17, 1.9, Color(0.74, 0.62, 1.0), Color(0.42, 0.30, 0.85), 0.42, true)
+	var fiato := Equip.particelle(testa, 9, 0.17, 1.9, Color(0.51, 0.44, 0.66), Color(0.37, 0.28, 0.66), 0.42, true)
 	fiato.position = _riposo(p, "head") * Vector3(0, 2.120, 0.150)
 	fiato.direction = Vector3(0, -0.15, 1)
 	fiato.spread = 16.0
@@ -677,7 +677,7 @@ static func _insonne(p: Personaggio) -> void:
 	luce.shadow_enabled = false
 	petto.add_child(luce)
 	# ---- le lanterne: quattro al giogo, e la più grande al pastorale
-	var viola := Color(0.60, 0.33, 1.0)
+	var viola := Color(0.43, 0.27, 0.66)
 	var ambra := Color(1.0, 0.56, 0.18)
 	for z: Array in [[Vector3(-0.900, 1.912, -0.198), 1.30, viola], [Vector3(-0.700, 1.974, -0.198), 1.02, ambra], [Vector3(0.700, 1.974, -0.198), 1.12, viola], [Vector3(0.900, 1.912, -0.198), 1.22, ambra]]:
 		petto.add_child(_lanterna(p, pezzi, pelle, qp * (z[0] as Vector3), float(z[1]), z[2]))
@@ -798,7 +798,7 @@ static func _giurato(p: Personaggio) -> void:
 	if p.scheletro == null:
 		return
 	var collo := Mostri._osso(p, "neck")
-	var fredda := Color(0.30, 0.98, 0.80)
+	var fredda := Color(0.26, 0.66, 0.55)
 	var bocca := _riposo(p, "neck") * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.035, -0.026))          # dentro al collo, dritta come nella scultura
 	if not Mostri._mat.has("giurato:fiamma"):
 		var m := ShaderMaterial.new()
@@ -813,7 +813,7 @@ static func _giurato(p: Personaggio) -> void:
 	fiamma.set_meta("svanisce", true)
 	collo.add_child(_senza_ombra(fiamma))
 	var lume := OmniLight3D.new()              # quasi bianco: il verde lo danno la fiamma e la pelle, una luce tutta verde spegneva la ruggine e il muschio
-	lume.light_color = Color(0.72, 1.0, 0.93)
+	lume.light_color = Color(0.50, 0.66, 0.62)
 	lume.light_energy = 0.7
 	lume.omni_range = 5.0
 	lume.omni_attenuation = 1.3
@@ -831,18 +831,9 @@ static func _giurato(p: Personaggio) -> void:
 static func _faville(tinta: Color) -> CPUParticles3D:
 	var c := CPUParticles3D.new()
 	if not Mostri._mesh.has("favilla_fredda"):
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.billboard_keep_scale = true
-		m.albedo_texture = Fuoco._disco()
 		var q := QuadMesh.new()
-		q.size = Vector2(0.045, 0.045)
-		q.material = m
+		q.size = Vector2(0.07, 0.07)
+		q.material = Equip.mat_particella()
 		Mostri._mesh["favilla_fredda"] = q
 	c.mesh = Mostri._mesh["favilla_fredda"]
 	c.amount = 14
@@ -1044,12 +1035,12 @@ static func _dormiente(p: Personaggio) -> void:
 	var occhi := Sveglio.new()
 	occhi.chi = p
 	occhi.position = _riposo(p, "Head") * Vector3(0.02, 2.60, 0.62)
-	occhi.light_color = Color(0.66, 0.90, 1.0)
+	occhi.light_color = Color(0.46, 0.60, 0.66)
 	occhi.omni_range = 9.0
 	occhi.shadow_enabled = false
 	occhi.visible = false
 	Mostri._osso(p, "Head").add_child(occhi)
-	var lucciole := _faville(Color(0.72, 1.0, 0.36))
+	var lucciole := _faville(Color(0.50, 0.66, 0.29))
 	lucciole.amount = 12
 	lucciole.lifetime = 4.2
 	lucciole.preprocess = 4.2
@@ -1127,7 +1118,7 @@ static func _serra(p: Personaggio) -> void:
 	lume.position = _riposo(p, "head") * Vector3(0.0, 2.30, 0.42)          # davanti alla campana: dentro bruciava il fiore
 	testa.add_child(lume)
 	# i petali: lilla dai grappoli, corallo dal fiore; pochi, e cadono piano girando
-	for f: Array in [[Vector3(0.44, 2.05, 0.06), Vector3(0.14, 0.16, 0.08), 9, Color(0.62, 0.46, 0.98)], [Vector3(0.0, 1.62, 0.24), Vector3(0.16, 0.10, 0.04), 4, Color(1.0, 0.46, 0.36)]]:
+	for f: Array in [[Vector3(0.44, 2.05, 0.06), Vector3(0.14, 0.16, 0.08), 9, Color(0.45, 0.35, 0.66)], [Vector3(0.0, 1.62, 0.24), Vector3(0.16, 0.10, 0.04), 4, Color(1.0, 0.46, 0.36)]]:
 		var c := _petali_che_cadono(int(f[2]), f[1], f[3])
 		c.transform = _riposo(p, "chest") * Transform3D(Basis.IDENTITY, f[0])
 		petto.add_child(c)

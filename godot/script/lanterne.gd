@@ -422,7 +422,8 @@ class Mantice:
 		(p.faville.process_material as ParticleProcessMaterial).spread = 20.0
 		(p.faville.process_material as ParticleProcessMaterial).initial_velocity_min = 1.8
 		(p.faville.process_material as ParticleProcessMaterial).initial_velocity_max = 5.0
-		((p.faville.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture = Equip.favilla()
+		(p.faville.process_material as ParticleProcessMaterial).color = Color(1.0, 0.42, 0.10)
+		(p.faville.draw_pass_1 as QuadMesh).material = Equip.mat_particella()
 		(p.faville.draw_pass_1 as QuadMesh).size = Vector2(0.07, 0.07)
 		tutto.add_child(p.faville)
 		Lanterne._finita(p)

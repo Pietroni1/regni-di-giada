@@ -3,6 +3,8 @@ shader_type spatial;
 // si sfrangia, la lanterna dondola. `tempo` in secondi dall'inizio del corteo.
 render_mode blend_mix, depth_draw_always, cull_disabled, shadows_disabled, specular_disabled;
 #include "res://shader/comune.gdshaderinc"
+#include "res://shader/fx_pennello.gdshaderinc"
+global uniform float notte;
 
 const float VELOCE = 11.5;                                  // come in corteo.gd
 instance uniform vec4 colore : source_color = vec4(0.36, 1.0, 0.58, 1.0);
@@ -59,37 +61,44 @@ void vertex() {
 	if (t < 0.0) VERTEX = vec3(0.0, -50.0, 0.0);
 }
 
+// Il sudario è lino vecchio a pieghe, dipinto a tratti lunghi dall'alto in basso; la luce è solo quella della lanterna che hanno in mano, e quella dell'orlo che si consuma.
+// (Erano sagome di vetro verde col contorno bianco.)
 void fragment() {
 	vec3 c = colore.rgb;
 	if (v_che > 3.5) {
-		float corre = pow(0.5 + 0.5 * sin(UV.x * 40.0 + tempo * 22.0), 6.0), lato = 1.0 - abs(UV.y);
-		ALBEDO = vec3(0.0);
-		EMISSION = mix(c, vec3(1.0), 0.12 + 0.4 * corre) * (0.85 + 1.5 * corre);
-		ALPHA = v_vita * smoothstep(0.0, 0.5, lato) * (1.0 - 0.55 * UV.x);
+		float corre = pow(0.5 + 0.5 * sin(UV.x * 40.0 + tempo * 22.0), 9.0), lato = 1.0 - abs(UV.y);
+		ALBEDO = vec3(0.23, 0.19, 0.13) * (0.45 + 0.7 * step(0.5, fract(UV.x * 46.0 + UV.y * 0.5))) * mix(1.0, 0.5, notte);          // corda ritorta
+		EMISSION = pn_brace(c, 0.74) * corre;
+		ALPHA = v_vita * smoothstep(0.0, 0.4, lato) * (1.0 - 0.55 * UV.x);
 	} else {
 		float n = fbm3(vec3(v_q.x * 5.0, v_q.y * 2.6 - tempo * 0.9, v_q.z * 5.0) + v_seme * 17.0);
 		float orlo = clamp(1.0 - v_q.y / 0.72, 0.0, 1.0);
 		float buchi = n - (orlo * orlo * 0.62 + (1.0 - v_vita) * 0.95) - 0.10;
 		if (v_che < 1.5 && buchi < 0.0 || v_vita < 0.02) discard;
-		float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.4);
 		float arde = (1.0 - smoothstep(0.0, 0.085, buchi)) * step(v_che, 1.5);
 		if (v_che > 2.5) {
 			ALBEDO = vec3(0.0);
-			EMISSION = mix(c, vec3(1.0, 1.0, 0.86), 0.55) * (2.4 + 0.8 * sin(tempo * 23.0 + v_seme * 40.0));
+			// carta unta con dietro la fiamma: calda in basso, del suo colore in alto
+			EMISSION = pn_brace(mix(c, vec3(0.90, 0.42, 0.12), 0.45), clamp(0.40 + 0.34 * (1.0 - smoothstep(0.90, 1.10, v_q.y)) + 0.16 * (pn_r(tempo * 11.0 + v_seme * 40.0) - 0.5), 0.0, 0.80));
 		} else if (v_che > 1.5) {
-			ALBEDO = vec3(0.05, 0.06, 0.055);
-			EMISSION = c * fr * 0.4;
+			ALBEDO = vec3(0.060, 0.050, 0.042);          // ferro
+			EMISSION = vec3(0.0);
 		} else {
-			// la veste: quasi nera, la luce della lanterna sul davanti, il contorno freddo
-			float luce = exp(-length(v_q - vec3(0.0, 0.85, 0.55)) * 3.4);
-			float buio = smoothstep(0.35, 0.95, v_che);
-			ALBEDO = mix(vec3(0.006, 0.013, 0.010) * (0.4 + 1.2 * n), vec3(0.0), buio);
-			EMISSION = (c * (0.70 * fr * fr + 0.10 * fr + 0.50 * luce + 0.012 * n + 0.10 * orlo * n) + mix(c, vec3(1.0), 0.2) * arde * 1.1) * (1.0 - buio);
+			float buio = smoothstep(0.35, 0.95, v_che), a = UV.x * 6.2831853;
+			float piega = 0.5 + 0.5 * (0.65 * sin(a * 7.0 + 0.8 * sin(a * 2.0)) + 0.35 * sin(a * 13.0 + 1.1));
+			float tratto = pn_rr(vec2(UV.x * 84.0, v_q.y * 4.0 + v_seme * 40.0)) * 0.65 + pn_rr(vec2(UV.x * 190.0, v_q.y * 9.0)) * 0.35;
+			float tono = floor((0.12 + 0.88 * piega * piega) * (0.30 + 0.95 * tratto) * 7.0 + 0.5) / 7.0;
+			vec3 lino = mix(vec3(0.022, 0.022, 0.018), vec3(0.430, 0.390, 0.285), tono);
+			lino = mix(lino, c * dot(lino, vec3(0.30, 0.59, 0.11)) * 1.5, 0.30 + 0.45 * orlo);          // muffa, verso terra
+			ALBEDO = lino * (1.0 - buio) * mix(0.62, 1.0, notte);
+			// la lanterna fa luce sul davanti: sulle maniche e sul petto, non attorno alla sagoma
+			float luce = exp(-length(v_q - vec3(0.0, 0.85, 0.55)) * 4.2) * (0.35 + 0.9 * tono);
+			EMISSION = (pn_brace(c, 0.24 + 0.50 * luce) * smoothstep(0.02, 0.24, luce) + pn_brace(c, 0.30 + 0.50 * arde) * smoothstep(0.05, 0.35, arde)) * (1.0 - buio);
 			// due braci in fondo al cappuccio
-			float occhi = 1.0 - smoothstep(0.010, 0.024, length(vec2(abs(v_q.x) - 0.040, (v_q.y - 1.735) * 1.3)));
-			EMISSION += mix(c, vec3(1.0), 0.45) * occhi * buio * 3.2;
+			float occhi = 1.0 - smoothstep(0.012, 0.024, length(vec2(abs(v_q.x) - 0.040, (v_q.y - 1.735) * 1.3)));
+			EMISSION += pn_brace(c, 0.86) * occhi * buio * 1.3;
 		}
 		ROUGHNESS = 0.95;
-		ALPHA = clamp(v_vita * 1.6, 0.0, 1.0) * (v_che > 1.5 ? 1.0 : mix(0.96, 0.62, orlo));
+		ALPHA = clamp(v_vita * 1.6, 0.0, 1.0);
 	}
 }

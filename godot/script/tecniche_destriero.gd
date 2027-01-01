@@ -10,14 +10,15 @@ extends RefCounted
 ## In fondo: ciò che serve all'interfaccia (barra in sella, livello del destriero richiesto, elenco nella scuderia).
 
 const SH_FX := preload("res://shader/destriero_fx.gdshader")
-const SH_SAGOMA := preload("res://shader/fx_sagoma_destriero.gdshader")
+const SH_SAGOMA := preload("res://shader/destriero_sagoma.gdshader")
+const SH_CORONA := preload("res://shader/fx_corona.gdshader")
 
 ## [principale, secondario, terzo, quarto] per classe: gli stessi toni degli effetti del destriero al livello massimo.
 const PAL := {
-	"lama": [Color(0.35, 0.68, 1.0), Color(0.9, 0.96, 1.0), Color(0.6, 0.4, 1.0), Color(1.0, 0.78, 0.35)],
-	"ombra": [Color(0.6, 0.28, 0.95), Color(0.17, 0.07, 0.27), Color(0.72, 1.0, 0.35), Color(0.8, 0.08, 0.14)],
+	"lama": [Color(0.28, 0.47, 0.66), Color(0.71, 0.76, 0.80), Color(0.43, 0.31, 0.66), Color(1.0, 0.78, 0.35)],
+	"ombra": [Color(0.45, 0.25, 0.66), Color(0.17, 0.07, 0.27), Color(0.50, 0.66, 0.28), Color(0.8, 0.08, 0.14)],
 	"mietitore": [Color(1.0, 0.10, 0.03), Color(1.0, 0.36, 0.10), Color(0.75, 0.02, 0.02), Color(1.0, 0.62, 0.30)],
-	"negromante": [Color(0.40, 1.0, 0.22), Color(0.72, 1.0, 0.40), Color(0.30, 0.85, 0.35), Color(0.92, 1.0, 0.75)],
+	"negromante": [Color(0.31, 0.66, 0.21), Color(0.50, 0.66, 0.31), Color(0.28, 0.66, 0.32), Color(0.61, 0.66, 0.51)],
 }
 
 
@@ -121,7 +122,7 @@ static func _nemici_linea(fx: Effetti, da: Entita, a: Vector3, b: Vector3, larg:
 	return out
 
 
-## Quadrato con lo shader degli effetti dei destrieri, sempre rivolto alla visuale: 0 lingua di fuoco, 1 stella, 2 ciuffo
+## Quadrato con lo shader degli effetti dei destrieri, sempre rivolto alla visuale: 0 lingua di fuoco, 1 brace, 2 ciuffo
 ## di saette. Nasce piccolo, dura `vita` secondi e si spegne. Con genitore: resta appeso a lui (posizione locale).
 static func _lingua(fx: Effetti, pos: Vector3, misura: Vector2, c1: Color, c2: Color, vita: float, forma := 0, forza := 1.2, genitore: Node3D = null) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -189,7 +190,7 @@ static func _saetta_cielo(fx: Effetti, pos: Vector3, col: Color, altezza := 14.0
 	mi.position = pos + Vector3(0, altezza * 0.5, 0)
 	fx.add_child(mi)
 	fx._anima(m, durata, mi)
-	fx.bagliore(pos + Vector3(0, 0.7, 0), col.lightened(0.25), larghezza * 0.5, durata * 0.8)
+	fx.bagliore(pos + Vector3(0, 0.7, 0), col, larghezza * 0.5, durata * 0.8)
 	if scintille > 0:
 		fx.scintille(pos + Vector3(0, 0.4, 0), col.lightened(0.3), scintille, 7.0, 0.45, -14.0, 0.16)
 
@@ -243,20 +244,16 @@ static func _scatto(da: Entita, _partenza: Vector3, _arrivo: Vector3, durata := 
 		d.galoppa(durata + 0.3)
 
 
-## Alone di luce rivolto alla visuale, appeso a un nodo (teste di stelle e comete).
-static func _lume(genitore: Node3D, misura: float, col: Color) -> MeshInstance3D:
+## Corona di linguette d'inchiostro rovente attorno a ciò che arde (fx_corona), rivolta a chi guarda; `piena`: una brace sola, senza vuoto in mezzo.
+static func _lume(genitore: Node3D, misura: float, col: Color, piena := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(misura, misura)
 	mi.mesh = q
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.albedo_texture = Equip.alone()
-	m.albedo_color = col
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var m := ShaderMaterial.new()
+	m.shader = SH_CORONA
+	m.set_shader_parameter("colore", col)
+	m.set_shader_parameter("piena", 1.0 if piena else 0.0)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	genitore.add_child(mi)
@@ -378,7 +375,7 @@ static func _impennata(fx: Effetti, c: Dictionary) -> void:
 		centro = Dati.suolo(centro.x, centro.z)
 		fx.schegge(centro + Vector3(0, 0.2, 0), 24, 9.5)
 		fx.polvere(centro, R * 0.45, 24)
-		fx.bagliore(centro + Vector3(0, 0.8, 0), P[1], 4.5, 0.22)
+		fx.bagliore(centro + Vector3(0, 0.8, 0), P[3], 3.6, 0.22)
 		fx.scintille(centro + Vector3(0, 0.4, 0), P[3], 22, 9.0, 0.5, -16.0, 0.15)
 		for i in range(10):
 			var ang := TAU * i / 10.0 + randf() * 0.3
@@ -830,7 +827,7 @@ static func _cometa(fx: Effetti, c: Dictionary) -> void:
 	t.tween_property(testa, "position", centro + Vector3(0, 0.6, 0), 0.42).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	t.tween_callback(func() -> void:
 		fx.raggio_luce(parte.lerp(centro, 0.55), centro + Vector3(0, 0.3, 0), P[0], 1.6, 0.3)
-		fx.bagliore(centro + Vector3(0, 1.0, 0), P[3], R * 1.5, 0.3)
+		fx.bagliore(centro + Vector3(0, 1.0, 0), P[0], R * 0.85, 0.3)
 		fx.colonna(centro, P[0], 1.5, 8.0, 0.5)
 		fx.scintille(centro + Vector3(0, 0.6, 0), P[1], 34, 10.0, 0.9, -5.0, 0.18)
 		fx.scintille(centro + Vector3(0, 0.6, 0), P[2], 20, 6.0, 1.1, 1.5, 0.13)

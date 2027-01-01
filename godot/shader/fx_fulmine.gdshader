@@ -1,35 +1,42 @@
 shader_type spatial;
-// Saetta: una linea spezzata luminosa su un rettangolo verticale sempre rivolto alla visuale.
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+// Saetta: una frustata d'inchiostro dal cielo a terra, spezzata; l'anima rovente è un filo, attorno c'è il suo colore carico e un orlo quasi nero. Due rami si staccano e finiscono a punta. Era una riga bianca
+// sfocata, grossa come una colonna. Sta su un rettangolo in piedi che guarda sempre chi guarda.
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shader/fx_pennello.gdshaderinc"
 uniform vec4 colore : source_color = vec4(0.6, 0.85, 1.0, 1.0);
 uniform float fase = 0.0;
 uniform float seme = 0.0;
-float h11(float p) { return fract(sin(p * 127.1) * 43758.5453); }
+varying flat float larga;                      // il rettangolo, in metri
 float spezzata(float y, float s) {
 	float i = floor(y), f = fract(y);
-	return mix(h11(i + s), h11(i + 1.0 + s), f) - 0.5;
+	return mix(pn_h(i + s), pn_h(i + 1.0 + s), f) - 0.5;
 }
 void vertex() {
 	// ruota attorno all'asse verticale per guardare la visuale
 	vec3 verso = normalize(vec3(INV_VIEW_MATRIX[3].x - MODEL_MATRIX[3].x, 0.0, INV_VIEW_MATRIX[3].z - MODEL_MATRIX[3].z));
 	vec3 lato = normalize(cross(vec3(0.0, 1.0, 0.0), verso));
+	larga = abs(VERTEX.x) * 2.0 * length(MODEL_MATRIX[0].xyz);
 	mat4 m = mat4(vec4(lato * length(MODEL_MATRIX[0].xyz), 0.0), vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0), vec4(verso, 0.0), MODEL_MATRIX[3]);
 	MODELVIEW_MATRIX = VIEW_MATRIX * m;
 }
 void fragment() {
-	float guizzo = floor(fase * 7.0);
-	float y = UV.y;
+	float guizzo = floor(fase * 7.0), y = UV.y, x = UV.x - 0.5;
 	float stretta = smoothstep(0.0, 0.25, 1.0 - y);        // in basso converge sul punto colpito
-	float dev = (spezzata(y * 9.0, seme + guizzo * 3.1) * 0.34 + spezzata(y * 27.0, seme + 7.0 + guizzo) * 0.10) * stretta;
-	float dx = abs(UV.x - 0.5 - dev);
-	float nucleo = max(0.0, 0.016 / (dx + 0.004) - 0.045) + max(0.0, 0.02 / (dx * 6.0 + 0.12) - 0.016);       // filo bianco + alone, che si spegne prima del bordo: sennò si vede il rettangolo
-	// rami secondari
-	float dev2 = dev + (spezzata(y * 6.0, seme + 31.0) * 0.5) * smoothstep(0.35, 0.7, y) * step(y, 0.8);
-	float ramo = 0.004 / (abs(UV.x - 0.5 - dev2) + 0.004) * step(0.3, y);
-	float calato = step(1.0 - smoothstep(0.0, 0.12, fase), y);     // la saetta scende dall'alto
-	float vita = 1.0 - smoothstep(0.45, 1.0, fase);
-	float lamp = 0.65 + 0.35 * step(0.5, fract(fase * 9.0));
-	float a = clamp((nucleo + ramo * 0.6) * calato * vita * lamp, 0.0, 4.0) * smoothstep(0.0, 0.22, UV.x) * smoothstep(1.0, 0.78, UV.x);
-	ALBEDO = mix(colore.rgb, vec3(1.0), clamp(nucleo * 0.12, 0.0, 0.85)) * 1.6;
-	ALPHA = clamp(a, 0.0, 1.0) * colore.a;
+	float dev = (spezzata(y * 9.0, seme + guizzo * 3.1) * 0.34 + spezzata(y * 23.0, seme + 7.0 + guizzo) * 0.15 + spezzata(y * 61.0, seme + 17.0 + guizzo) * 0.05) * stretta;
+	float vita = 1.0 - smoothstep(0.40, 1.0, fase);
+	float grossa = 0.052 * larga * (0.34 + 1.15 * pn_r(y * 13.0 + seme) * (0.5 + 0.5 * pn_r(y * 41.0 + seme))) * mix(0.75, 1.15, y) * vita;      // mezza frustata, orlo compreso
+	float t = 1.0 - abs(x - dev) * larga / max(grossa, 0.001);
+	for (int i = 0; i < 2; i++) {
+		float fi = float(i), parte = 0.22 + 0.34 * pn_h(seme + 3.0 + fi * 11.0), k = y - parte, lungo = 0.16 + 0.16 * pn_h(seme + 5.0 + fi * 7.0);
+		if (k > 0.0 && k < lungo) {
+			float via = dev + (fi < 0.5 ? 1.0 : -1.0) * k * 1.05 + spezzata(y * 31.0, seme + 31.0 + fi * 9.0 + guizzo) * 0.11 * smoothstep(0.0, 0.05, k);
+			t = max(t, 1.0 - abs(x - via) * larga / max(grossa * 0.62 * (1.0 - k / lungo), 0.001));
+		}
+	}
+	t -= (pn_rr(vec2(x * larga * 26.0 + seme, y * 30.0)) * 0.6 + pn_rr(vec2(x * larga * 70.0, y * 90.0 + seme)) * 0.4) * 0.55 * (1.0 - smoothstep(0.55, 0.95, t));          // i bordi se li mangiano le setole
+	float calato = step(y, smoothstep(0.0, 0.10, fase) * 1.02);        // la saetta scende dall'alto
+	float c = smoothstep(0.0, 0.14, t) * calato * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.94, UV.x);
+	float lampo = 0.72 + 0.28 * step(0.45, fract(fase * 9.0));
+	ALBEDO = pn_brace(colore.rgb, (0.10 + 0.62 * max(t, 0.0) + 0.45 * smoothstep(0.66, 0.90, t) * smoothstep(0.22, 0.40, pn_r(y * 29.0 + seme + guizzo))) * lampo) * c * mix(1.5, 1.0, smoothstep(0.0, 0.3, fase));
+	ALPHA = c * 0.96 * colore.a;
 }

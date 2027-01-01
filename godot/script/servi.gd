@@ -154,7 +154,7 @@ func _scoppia(i: int, preda: Entita, k: int, tutti: int) -> void:
 		fx.fiamme(p - Vector3(0, 0.7, 0), TecnicheMorte.VERDE, 22, 1.0, 3.0, 0.6)
 		fx.bagliore(p, TecnicheMorte.VERDE, 3.6, 0.22)
 		fx.scintille(p, TecnicheMorte.AVORIO, 18, 9.0, 0.5, -12.0, 0.16)
-		Tecniche.onda(fx, p, Vector3.UP + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)), TecnicheMorte.VERDE, Color(0.9, 1.0, 0.7), 0.4, 2.8, 0.32, 0.05)
+		Tecniche.onda(fx, p, Vector3.UP + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)), TecnicheMorte.VERDE, Color(0.60, 0.66, 0.49), 0.4, 2.8, 0.32, 0.05)
 		for q in range(3):
 			var a := randf() * TAU
 			TecnicheMorte.osso_vola(fx, p, p + Vector3(cos(a) * 3.0, randf_range(0.6, 2.4), sin(a) * 3.0), ["osso", "costola", "teschio_rado"][q], Vector3(0.8, 0.5, 0.8) if q == 0 else Vector3.ONE * 0.8, 17.0)

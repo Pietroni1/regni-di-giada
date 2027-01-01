@@ -6,10 +6,10 @@ extends RefCounted
 ## Le pietre che girano attorno alla Lama della Montagna (una per punto) sono la classe Pietre, in fondo.
 
 const SU := Vector3.UP
-const AZZURRO := Color(0.3, 0.7, 1.0)
-const BIANCO := Color(0.85, 0.95, 1.0)
-const CUORE := Color(0.55, 0.82, 1.0)
-const VIOLETTO := Color(0.62, 0.4, 1.0)
+const AZZURRO := Color(0.25, 0.49, 0.66)
+const BIANCO := Color(0.67, 0.76, 0.80)
+const CUORE := Color(0.40, 0.56, 0.66)
+const VIOLETTO := Color(0.44, 0.31, 0.66)
 const BRACE := Color(1.0, 0.45, 0.15)
 const REGIE := ["folgorata", "cerchio_saette", "cavalca_fulmine", "colpo_roccia", "scossa_monte", "frana"]
 
@@ -245,7 +245,7 @@ class Scariche:
 		_t = randf_range(0.10, 0.24)
 		var a := randf() * TAU
 		var p := global_position
-		var s := Equip.Saette.new(Color(0.92, 0.97, 1.0), AZZURRO)
+		var s := Equip.Saette.new(Color(0.73, 0.77, 0.80), AZZURRO)
 		s.a = p + Vector3(sin(a) * 0.5, randf_range(1.4, 2.6), cos(a) * 0.5)
 		s.b = Dati.suolo(p.x + sin(a) * randf_range(0.9, 1.7), p.z + cos(a) * randf_range(0.9, 1.7))
 		s.quante = 1

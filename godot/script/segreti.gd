@@ -7,8 +7,8 @@ extends RefCounted
 ##   · la pagina dove si scelgono è pagina_segreti.gd, nel libro delle tecniche.
 
 const PIETRA := Color(1.0, 0.62, 0.25)
-const FULMINE := Color(0.36, 0.66, 1.0)
-const VIOLA := Color(0.62, 0.36, 1.0)
+const FULMINE := Color(0.29, 0.46, 0.66)
+const VIOLA := Color(0.44, 0.29, 0.66)
 const BUIO := Color(0.045, 0.035, 0.085)
 const SU := Vector3.UP
 
@@ -193,7 +193,7 @@ static func succede(fx: Effetti, m: Dictionary) -> void:
 				fx.scintille(da, Color(1.0, 0.85, 0.55), 12, 7.0, 0.35, -10.0, 0.11))
 		"non_cero":                         # il colpo prende l'immagine; chi c'era è già di lato
 			var dove := Anime._punto(m)
-			Copia.lascia(fx, s, BUIO, Color(1.0, 0.20, 0.34), {"scura": 0.9, "durata": 0.9})
+			Copia.lascia(fx, s, BUIO, Color(0.66, 0.20, 0.28), {"scura": 0.9, "durata": 0.9})
 			fx.fumo(dove + SU * 0.8, BUIO, 12, 0.7, 0.9, 1.2, -0.3)
 			fx.scintille(dove + SU * 1.2, VIOLA, 22, 6.0, 0.5, 1.0, 0.14)
 			Suoni.qui("ombra_passo", dove, 0.0, 0.8)
@@ -255,25 +255,25 @@ static func succede(fx: Effetti, m: Dictionary) -> void:
 				fx._dopo(0.05 * i, func() -> void:
 					if Tecniche._vivo(su[i]):
 						fx.fulmine((su[i] as Entita).global_position, FULMINE, 13.0, 3.4, 0.34, i == 0)
-						fx.scintille((su[i] as Entita).petto(), Color(0.75, 0.90, 1.0), 9, 6.0, 0.35, -9.0, 0.12))
+						fx.scintille((su[i] as Entita).petto(), Color(0.51, 0.60, 0.66), 9, 6.0, 0.35, -9.0, 0.12))
 			Suoni.qui("lotta/tuono_colpo_2", qui, -3.0, 0.78)
 		"fulmine_resta":
 			if d != null:
 				if m.has("k"):               # la scossa di ogni secondo
-					fx.scintille(d.petto(), Color(0.70, 0.88, 1.0), 14, 6.5, 0.35, -7.0, 0.13)
+					fx.scintille(d.petto(), Color(0.49, 0.59, 0.66), 14, 6.5, 0.35, -7.0, 0.13)
 					fx.fulmine(d.global_position, FULMINE, 5.5, 2.4, 0.22, false)
 					Suoni.qui("lotta/tuono_colpo_1", d.global_position, -10.0, 1.35)
 				else:                        # la lancia di luce che gli resta piantata addosso
 					fx._dopo(arriva, func() -> void:
 						if Tecniche._vivo(d):
-							Tecniche._lancia_cade(fx, d.global_position, FULMINE, Color(0.86, 0.95, 1.0), 4.6, Vector3(0.22, 0, 0.12), ms))
+							Tecniche._lancia_cade(fx, d.global_position, FULMINE, Color(0.68, 0.76, 0.80), 4.6, Vector3(0.22, 0, 0.12), ms))
 		"rombo", "avanza":
 			var chi := d if d != null else s
 			var col := FULMINE if String(m.g) == "rombo" else Color(1.0, 0.42, 0.46)
 			fx._dopo(arriva, func() -> void:
 				if Tecniche._vivo(chi):
 					fx.spirale(chi.global_position, col, 0.85, 2.1, 0.8, 2.0)
-					fx.bagliore(chi.petto(), col.lightened(0.35), 2.3, 0.3))
+					fx.bagliore(chi.petto(), col, 2.3, 0.3))
 			Suoni.qui("scudo", qui, -7.0, 1.12)
 		"valanga":                          # le pietre che tornano travolgono: massi veri, terra che si spacca, polvere
 			var da := Dati.suolo(float(m.x), float(m.z))
@@ -294,7 +294,7 @@ static func succede(fx: Effetti, m: Dictionary) -> void:
 					fx._dopo(arriva + 0.10 + 0.05 * q, func() -> void:
 						if Tecniche._vivo(d):
 							var v := (d.global_position - qui).normalized()
-							Tecniche._pugnale_pianta(fx, d.petto() + SU * 0.25, (-v + v.cross(SU) * 0.55 * q + SU * 0.8).normalized(), Color(0.40, 0.92, 0.28), Color(0.85, 1.0, 0.60), 2, 1.2))
+							Tecniche._pugnale_pianta(fx, d.petto() + SU * 0.25, (-v + v.cross(SU) * 0.55 * q + SU * 0.8).normalized(), Color(0.33, 0.66, 0.26), Color(0.57, 0.66, 0.43), 2, 1.2))
 		"sparire_due":
 			if m.has("v"):                   # il colpo passa in mezzo al fumo
 				var dove := Anime._punto(m)
@@ -364,7 +364,7 @@ static func succede(fx: Effetti, m: Dictionary) -> void:
 		"tributo":
 			var da := Anime._punto(m) + SU * 1.0
 			for i in range(2):
-				fx._dopo(0.10 * i, TecnicheMorte.goccia_torna.bind(fx, da, s, Color(0.45, 0.85, 1.0) if i else Color(0.45, 1.0, 0.45)))
+				fx._dopo(0.10 * i, TecnicheMorte.goccia_torna.bind(fx, da, s, Color(0.34, 0.57, 0.66) if i else Color(0.34, 0.66, 0.34)))
 
 
 ## Quello che serve alle regie del Negromante e del Mietitore (tecniche_morte.gd).

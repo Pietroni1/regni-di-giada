@@ -1,7 +1,11 @@
 // La vita di una copia (copia.gd), uguale per il fondo e per il colore: si sfilaccia lungo `via` e si consuma a chiazze.
 uniform vec3 via = vec3(0.0);
 uniform float fase = 0.0;
-varying vec3 pm;
+varying vec3 pm;          // dove siamo sulla figura, in metri
+
+// Quante volte vanno ingranditi segni e chiazze perché a schermo restino macchie: da lontano una copia è alta sessanta punti, e chiazze larghe due dita erano puntini
+// bianchi e blu, cioè una retinatura. `z` metri da chi guarda, `alto` righe dello schermo, `lente` PROJECTION_MATRIX[1][1]. A raddoppi: il disegno non scorre.
+float grossi(float z, float alto, float lente) { return exp2(max(0.0, ceil(log2(max(z, 0.01) * 110.0 / (alto * lente))))); }
 
 float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float rum(vec3 p) {
@@ -12,6 +16,6 @@ float rum(vec3 p) {
 
 vec3 strappo(vec3 p) { return via * fase * fase * (0.25 + 1.5 * rum(p * 5.0)); }
 
-float grana_vita(vec3 p) { return rum(p * 7.0) * 0.6 + rum(p * 17.0 + 5.0) * 0.4; }
+float grana_vita(vec3 p) { return rum(p * 6.0) * 0.68 + rum(p * 14.0 + 5.0) * 0.32; }
 
 float soglia_vita() { return smoothstep(0.35, 1.0, fase) * 1.1 - 0.06; }

@@ -19,8 +19,8 @@ const RICETTE := {
 }
 ## Quello che si vede dove è venuta via: ruggine, legno sotto la lacca, la vena chiara della giada, il legno nudo
 const SOTTO := {"ferro": "5a2c14", "lacca": "2a1710", "giada": "3a6148", "gradini": "45150e"}
-const LUCE := {"ferro": Color(1.0, 0.72, 0.38), "lacca": Color(1.0, 0.62, 0.30), "giada": Color(0.45, 1.0, 0.70)}          # quella che esce da dentro
-const SEGNI := {"ferro": Color(1.0, 0.40, 0.08), "lacca": Color(1.0, 0.34, 0.06), "giada": Color(0.16, 1.0, 0.42)}         # i segni che ardono sui fogli
+const LUCE := {"ferro": Color(1.0, 0.72, 0.38), "lacca": Color(1.0, 0.62, 0.30), "giada": Color(0.34, 0.66, 0.49)}          # quella che esce da dentro
+const SEGNI := {"ferro": Color(1.0, 0.40, 0.08), "lacca": Color(1.0, 0.34, 0.06), "giada": Color(0.17, 0.66, 0.32)}         # i segni che ardono sui fogli
 const FESSURA := 0.17                       # radianti: quanto sta sollevato da pronto
 const SPALANCATO := 1.92
 const FORZA := 0.55                         # la luce che esce, da pronto
@@ -219,16 +219,9 @@ func _favilla(si: bool, svelte := 1.0) -> void:
 		pm.scale_curve = ct
 		_faville.process_material = pm
 		var q := QuadMesh.new()
-		q.size = Vector2(0.050, 0.050)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.billboard_keep_scale = true
-		m.albedo_texture = _tondo()
-		m.albedo_color = Color(SEGNI[id]).lerp(Color(LUCE[id]), 0.55) * 1.5
-		q.material = m
+		q.size = Vector2(0.075, 0.075)
+		pm.color = Color(SEGNI[id]).lerp(Color(LUCE[id]), 0.4)
+		q.material = Equip.mat_particella()
 		_faville.draw_pass_1 = q
 		_faville.amount = 14
 		_faville.lifetime = 2.6
@@ -241,22 +234,6 @@ func _favilla(si: bool, svelte := 1.0) -> void:
 		add_child(_faville)
 	_faville.speed_scale = svelte
 	_faville.emitting = si
-
-
-static func _tondo() -> Texture2D:
-	if not _mat.has("tondo"):
-		var g := Gradient.new()
-		g.set_color(0, Color.WHITE)
-		g.set_color(1, Color(1, 1, 1, 0))
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(0.5, 0.0)
-		t.width = 32
-		t.height = 32
-		_mat["tondo"] = t
-	return _mat["tondo"]
 
 
 ## Ogni tanto il coperchio sussulta: qualcosa là dentro ha fretta.

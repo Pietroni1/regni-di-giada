@@ -60,7 +60,9 @@ void fragment() {
 		ru = 0.62; lustro = 0.24;
 	} else if (trama == 1) {
 		// la tela: un filo sopra e uno sotto, scolorita a chiazze, sporca dove tocca terra
-		c = col * (0.66 + 0.40 * mix(0.5, mod(floor(u.x * FITTO) + floor(u.y * FITTO), 2.0), nitido)) * (0.42 + 0.95 * larga);
+		// i fili in piedi e quelli di traverso, ognuno col suo spessore (una casella chiara e una scura era una scacchiera)
+		float filo = mix(h21(vec2(floor(u.x * FITTO), 3.0)), h21(vec2(floor(u.y * FITTO), 9.0)), step(0.5, rum3(q * vec3(31.0, 17.0, 31.0) + 5.0)));
+		c = col * (0.62 + 0.48 * mix(0.5, filo, nitido)) * (0.42 + 0.95 * larga);
 		c = mix(c, vec3(0.040, 0.026, 0.017) + c * 0.30, smoothstep(0.52, 0.70, 0.75 * larga + 0.35 * media - qui.y * 0.9));
 		c = mix(c, col * 1.05 + 0.02, spigolo * 0.35);
 		lustro = 0.04;

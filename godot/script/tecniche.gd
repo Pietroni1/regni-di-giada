@@ -157,6 +157,11 @@ static func forma_scolpita(nome: String) -> Mesh:
 
 ## Una forma scolpita fatta di luce, col materiale di `mat`: si vede la faccia davanti e basta (il fondo scrive la profondità).
 static func scolpita(nome: String, m: ShaderMaterial, misura := 1.0) -> Node3D:
+	var ferro := nome.begins_with("spada") or nome.begins_with("pugnale") or nome == "lancia"
+	m.set_shader_parameter("ferro", 1.0 if ferro else 0.0)
+	if ferro and misura > 1.0 and not m.has_meta("grana"):          # i tratti e la ruggine restano della misura vera: ingranditi con la spada, era una lastra grigia
+		m.set_meta("grana", true)
+		m.set_shader_parameter("grana", float(m.get_shader_parameter("grana")) * misura)
 	return di_luce(forma_scolpita(nome), m, misura)
 
 
@@ -231,7 +236,7 @@ static func onda(fx: Effetti, pos: Vector3, asse: Vector3, c1: Color, c2: Color,
 	m.set_shader_parameter("r0", r0)
 	m.set_shader_parameter("r1", r1)
 	m.set_shader_parameter("terra", 1.0 if a_terra else 0.0)
-	m.set_shader_parameter("larga", clampf(grande * 0.22, 0.25, 1.1) if a_terra else grande * clampf(spess * 6.0, 0.16, 0.36))
+	m.set_shader_parameter("larga", clampf(grande * 0.22, 0.25, 1.1) if a_terra else grande * clampf(spess * 4.5, 0.13, 0.26))
 	m.set_shader_parameter("alto", clampf(spess * 12.0, 0.35, 0.8) if a_terra else grande * 0.14)
 	m.set_shader_parameter("seme", randf() * 50.0)
 	mi.material_override = m
@@ -431,7 +436,7 @@ static func _lama_tuono(fx: Effetti, c: Dictionary) -> void:
 	nasce(fx, s, m, 1.05, la + (SU + pende).normalized() * 19.0)
 	vola(s, la - Vector3(0, lung * 0.08, 0), 0.15, 0.05)
 	var t0 := 0.2
-	fx._dopo(t0, TecnicheDestriero._saetta_cielo.bind(fx, la, c2, 17.0, 5.0, 0.36, 18))
+	fx._dopo(t0, TecnicheDestriero._saetta_cielo.bind(fx, la, col, 17.0, 5.0, 0.36, 18))
 	fx._dopo(t0, fx.lampo.bind(la + Vector3(0, 2.0, 0), col, 7.0, 13.0, 0.4))
 	fx._dopo(t0, onda.bind(fx, la + Vector3(0, 0.35, 0), SU, col, c2, 0.5, 4.4 + 0.3 * g, 0.4, 0.05))
 	fx._dopo(t0 + 0.07, onda.bind(fx, la + Vector3(0, 1.6, 0), SU, c3, c2, 0.4, 2.8, 0.36, 0.04))
@@ -627,11 +632,10 @@ static func scheggia(m: Material, lung: float) -> Node3D:
 
 
 ## Un cristallo sfaccettato: punta lunga davanti (+Y), coda corta dietro.
-static func cristallo(c1: Color, c2: Color, lung: float) -> Node3D:
+static func cristallo(c1: Color, _c2: Color, lung: float) -> Node3D:
 	var m := ShaderMaterial.new()
 	m.shader = SH_CRISTALLO
 	m.set_shader_parameter("colore", Color.from_hsv(c1.h, clampf(c1.s, 0.55, 0.8), 1.0))
-	m.set_shader_parameter("cuore", c2)
 	m.set_shader_parameter("lungo", lung)
 	var n := Node3D.new()
 	Forme.cil(0.0, lung * 0.115, lung * 0.66, Vector3(0, lung * 0.17, 0), m, n, Vector3.ZERO, 6)
@@ -641,12 +645,52 @@ static func cristallo(c1: Color, c2: Color, lung: float) -> Node3D:
 	return n
 
 
+static var _mesh_scheggia := {}
+
+## La stessa scheggia in una mesh sola, per disegnarne tante insieme: sei facce, la punta lunga in su.
+static func mesh_scheggia(lung: float) -> ArrayMesh:
+	var k := roundi(lung * 100.0)
+	if not _mesh_scheggia.has(k):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var giro: Array[Vector3] = []
+		for i in range(6):
+			giro.append(Vector3(sin(TAU * i / 6.0) * lung * 0.115, -lung * 0.16, cos(TAU * i / 6.0) * lung * 0.115))
+		for i in range(6):
+			var a := giro[i]
+			var b := giro[(i + 1) % 6]
+			for v: Vector3 in [a, Vector3(0, lung * 0.5, 0), b, a, b, Vector3(0, -lung * 0.5, 0)]:       # viste da fuori girano come le lancette
+				st.set_normal(Vector3(v.x, 0.0, v.z).normalized() if v.x != 0.0 or v.z != 0.0 else Vector3(0, signf(v.y), 0))
+				st.add_vertex(v)
+		_mesh_scheggia[k] = st.commit()
+	return _mesh_scheggia[k]
+
+
+## Schegge nere con la brace dentro, ferme nell'aria in tondo: una corona sopra la testa, i marchi attorno al petto. `china`: di quanto si piegano in fuori (PI: la punta in giù).
+static func corona_schegge(quante: int, raggio: float, lung: float, colore: Color, china := 0.0) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh_scheggia(lung)
+	mm.instance_count = quante
+	for i in range(quante):
+		var g := Basis(Vector3.UP, TAU * i / float(quante))
+		mm.set_instance_transform(i, Transform3D(g * Basis(Vector3.RIGHT, china) * Basis(Vector3.UP, i * 1.3), g * Vector3(0, 0, raggio)))
+	var m := ShaderMaterial.new()
+	m.shader = SH_CRISTALLO
+	m.set_shader_parameter("colore", colore)
+	m.set_shader_parameter("lungo", lung)
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
 ## La coda di luce di ciò che vola lungo +Y: due piani in croce che partono da `dietro` e si allungano mentre parte.
-static func coda_luce(n: Node3D, c1: Color, c2: Color, lunga: float, larga: float, dietro: float, forza := 1.0) -> void:
+static func coda_luce(n: Node3D, c1: Color, _c2: Color, lunga: float, larga: float, dietro: float, forza := 1.0) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = SH_CODA
 	m.set_shader_parameter("colore", c1)
-	m.set_shader_parameter("cuore", c2)
 	m.set_shader_parameter("forza", forza)
 	var perno := Node3D.new()
 	perno.position = Vector3(0, dietro, 0)
@@ -665,7 +709,7 @@ static func coda_luce(n: Node3D, c1: Color, c2: Color, lunga: float, larga: floa
 	perno.create_tween().tween_property(perno, "scale:y", 1.0, 0.12)
 
 
-## Una scheggia di stella che vola: il cristallo, l'alone, la coda di luce e la polvere d'astri.
+## Una scheggia nera che vola girando sul suo asse, con la coda d'inchiostro rovente e le braci che perde.
 static func _scheggia_vola(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: Color, lung: float, velocita := 34.0) -> float:
 	var n := cristallo(c1, c2, lung)
 	fx.add_child(n)
@@ -676,7 +720,6 @@ static func _scheggia_vola(fx: Effetti, da: Vector3, a: Vector3, c1: Color, c2: 
 	var b0 := n.basis
 	n.create_tween().tween_method(func(k: float) -> void: n.basis = Basis(dir, k * 7.0) * b0, 0.0, 1.0, tempo)      # gira sul suo asse
 	var tinta := Color.from_hsv(c1.h, clampf(c1.s, 0.5, 0.75), 1.0)
-	TecnicheDestriero._lume(n, lung * 1.25, Color(tinta.r, tinta.g, tinta.b, 0.32))
 	coda_luce(n, tinta, c2, lung * 3.4, lung * 0.42, -lung * 0.25)
 	TecnicheDestriero._coda(fx, n, "stella", c2, 12, 0.35, 0.2, 0.08)
 	fx._anima(n.get_meta("m"), tempo + 0.05, n)
@@ -792,12 +835,9 @@ static func balzo(fx: Effetti, c: Dictionary) -> void:
 	coda.color_ramp = Effetti._brace(col)
 	coda.angle_max = 180.0
 	(coda.mesh as QuadMesh).size = Vector2(0.55, 0.95)
-	var lume := TecnicheDestriero._lume(testa, 1.5, c2)
 	var t := testa.create_tween()
 	t.tween_interval(0.24)
-	t.tween_callback(func() -> void:
-		coda.emitting = false
-		lume.visible = false)
+	t.tween_callback(func() -> void: coda.emitting = false)
 	t.tween_interval(0.6)
 	t.tween_callback(testa.queue_free)
 	fx.fiamme(partenza, col, 10, 0.5, 1.6, 0.5)

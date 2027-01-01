@@ -7,8 +7,8 @@ extends RefCounted
 ##   scala      il finale su un boss in ginocchio: gli si sale addosso, si colpisce in alto e si scende dall'altra parte
 
 const TERRA := Color(0.20, 0.16, 0.11)
-const VENE := {"lama": Color(1.0, 0.74, 0.30), "fulmine": Color(0.36, 0.70, 1.0), "montagna": Color(1.0, 0.55, 0.16), "ombra": Color(0.56, 0.26, 1.0), "arco": Color(0.36, 0.82, 1.0),
-	"mietitore": Color(1.0, 0.30, 0.06), "salasso": Color(0.90, 0.05, 0.06), "negromante": Color(0.24, 0.95, 0.42)}
+const VENE := {"lama": Color(1.0, 0.74, 0.30), "fulmine": Color(0.29, 0.49, 0.66), "montagna": Color(1.0, 0.55, 0.16), "ombra": Color(0.40, 0.23, 0.66), "arco": Color(0.29, 0.56, 0.66),
+	"mietitore": Color(1.0, 0.30, 0.06), "salasso": Color(0.90, 0.05, 0.06), "negromante": Color(0.23, 0.66, 0.34)}
 
 
 ## Il colore di chi combatte: quello della sua Via, o della classe.

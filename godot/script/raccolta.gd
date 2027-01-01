@@ -9,7 +9,7 @@ const MISURA := 3.0
 const VISTA := 74.0
 ## Che forma ha ogni nodo (tools/effetti/mestieri.py), per tipo e per fascia, e di che colore sono la sua luce e la sua lucciola.
 const FORME := [["cespo_brace", "orchidea_nebbia", "radice_luna"], ["vena_ferro", "vena_argento", "sasso_stella"], ["quarzo_fonte", "ametista_velata", "cristallo_vuoto"]]
-const LUCI := [[Color(1.0, 0.50, 0.22), Color(0.74, 0.56, 1.0), Color(0.66, 0.80, 1.0)], [Color(1.0, 0.66, 0.42), Color(0.86, 0.94, 1.0), Color(0.42, 0.70, 1.0)], [Color(0.70, 0.94, 1.0), Color(0.66, 0.40, 1.0), Color(0.80, 0.74, 1.0)]]
+const LUCI := [[Color(1.0, 0.50, 0.22), Color(0.51, 0.40, 0.66), Color(0.46, 0.54, 0.66)], [Color(1.0, 0.66, 0.42), Color(0.68, 0.75, 0.80), Color(0.32, 0.49, 0.66)], [Color(0.49, 0.63, 0.66), Color(0.46, 0.31, 0.66), Color(0.54, 0.51, 0.66)]]
 const COLORE := Color(0.98, 0.86, 0.56)          # le righe in chat e i nomi
 
 var gioco
@@ -464,7 +464,7 @@ func effetto(m: Dictionary, chi: Entita) -> bool:
 					gioco.hud.avvisa("La carta brucia, e ti fa da scudo")
 		"respiro":
 			if chi != null:
-				gioco.fx.colonna(chi.global_position, Color(0.72, 0.92, 1.0), 0.9, 5.0, 1.1)
+				gioco.fx.colonna(chi.global_position, Color(0.50, 0.61, 0.66), 0.9, 5.0, 1.1)
 				gioco.fx.petali(chi.petto(), Color(0.96, 0.94, 0.88), 34, 1.1, 1.9, 1.3)
 				Suoni.qui("cura", chi.global_position, 0.0, 0.9)
 		_: return false
@@ -545,36 +545,14 @@ class Lucciola:
 		_palla.mesh = s
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = colore.lerp(Color.WHITE, 0.55)
+		m.albedo_color = colore.lerp(Color(0.95, 0.80, 0.52), 0.40)          # un tizzone: bianco, era una lampadina
 		m.emission_enabled = true
 		m.emission = colore
-		m.emission_energy_multiplier = 3.0
+		m.emission_energy_multiplier = 1.1
 		_palla.material_override = m
 		_palla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_palla)
-		# l'alone: un disco morbido che guarda sempre la visuale
-		_alone = MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(0.62, 0.62)
-		_alone.mesh = q
-		var ma := StandardMaterial3D.new()
-		ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		ma.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		ma.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		ma.billboard_keep_scale = true
-		var g := GradientTexture2D.new()
-		g.gradient = Gradient.new()
-		g.gradient.offsets = PackedFloat32Array([0.0, 0.22, 1.0])
-		g.gradient.colors = PackedColorArray([Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.30), Color(1, 1, 1, 0.0)])
-		g.fill = GradientTexture2D.FILL_RADIAL
-		g.fill_from = Vector2(0.5, 0.5)
-		g.fill_to = Vector2(1.0, 0.5)
-		ma.albedo_texture = g
-		ma.albedo_color = Color(colore, 0.75)
-		_alone.material_override = ma
-		_alone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_alone)
+		_alone = TecnicheDestriero._lume(self, 0.46, Color(colore, 0.85))          # linguette di brace attorno al chicco
 		_luce = OmniLight3D.new()
 		_luce.light_color = colore.lerp(Color(1.0, 0.93, 0.82), 0.4)
 		_luce.light_energy = 1.3
@@ -584,12 +562,8 @@ class Lucciola:
 		_nastro.mesh = _im
 		_nastro.top_level = true
 		_nastro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var n := StandardMaterial3D.new()
-		n.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		n.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		n.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		n.vertex_color_use_as_albedo = true
-		n.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var n := ShaderMaterial.new()
+		n.shader = load("res://shader/fx_nastro.gdshader")
 		_nastro.material_override = n
 		add_child(_nastro)
 		_nastro.global_transform = Transform3D.IDENTITY
@@ -647,11 +621,12 @@ class Lucciola:
 			for k in _coda.size():
 				var f := clampf(1.0 - (_eta - _quando[k]) / CODA, 0.0, 1.0)
 				var d := (_coda[mini(k + 1, _coda.size() - 1)] - _coda[maxi(k - 1, 0)])
-				var lato := d.cross(cam.global_position - _coda[k]).normalized() * 0.020 * f if cam != null and d.length_squared() > 1e-6 else Vector3.ZERO
-				_im.surface_set_color(Color(colore, 0.42 * f * f * viva))
-				_im.surface_add_vertex(_coda[k] + lato)
-				_im.surface_set_color(Color(colore, 0.42 * f * f * viva))
-				_im.surface_add_vertex(_coda[k] - lato)
+				var lato := d.cross(cam.global_position - _coda[k]).normalized() * 0.032 * f if cam != null and d.length_squared() > 1e-6 else Vector3.ZERO
+				_im.surface_set_color(Color(colore, viva))
+				_im.surface_set_uv2(Vector2(_quando[k] * 6.0, 0.0))
+				for verso_: float in [1.0, -1.0]:
+					_im.surface_set_uv(Vector2(1.0 - f, verso_))
+					_im.surface_add_vertex(_coda[k] + lato * verso_)
 			_im.surface_end()
 		if viva <= 0.0:
 			queue_free()

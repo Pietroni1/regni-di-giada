@@ -119,12 +119,13 @@ void fragment() {
 		float arde = smoothstep(0.42, 0.0, dal_filo), corre = 0.6 + 0.4 * sin(UV.x * 9.0 - t * 6.0 + v_seme * 30.0);
 		EMISSION = c1 * arde * (1.5 + 1.3 * corre + 2.0 * stato.y) + c1 * pow(1.0 - nv, 3.0) * 0.4;
 	} else {
-		// di fumo, con la luce negli occhi: si leggono i contorni
-		float n = fbm3(v_q * 26.0 + vec3(0.0, -t * 0.4, v_seme * 9.0)), orlo = pow(1.0 - nv, 1.6);
+		// anneriti dal fuoco, con la brace negli occhi e nelle crepe
+		float n = fbm3(v_q * 26.0 + vec3(0.0, 0.0, v_seme * 9.0));
 		float orbita = (1.0 - smoothstep(0.013, 0.026, length(vec2(abs(v_q.x) - 0.032, v_q.y + 0.004)))) * smoothstep(0.02, 0.05, v_q.z);
-		ALBEDO = mix(vec3(0.20, 0.26, 0.17), vec3(0.62, 0.66, 0.46), n) * 0.6;
+		float crepa = (1.0 - smoothstep(0.010, 0.038, abs(fbm3(v_q * 21.0 + v_seme * 7.0) - 0.5))) * (0.55 + 0.45 * sin(t * 5.0 + v_seme * 30.0));
+		ALBEDO = mix(mix(vec3(0.085, 0.066, 0.048), vec3(0.44, 0.38, 0.28), smoothstep(0.30, 0.72, n)), vec3(0.015), max(orbita, crepa));
 		ROUGHNESS = 0.9;
 		SPECULAR = 0.2;
-		EMISSION = c1 * (0.14 + 0.95 * orlo + 3.4 * orbita + 0.9 * stato.y * orlo) * (0.75 + 0.5 * n);
+		EMISSION = c1 * (3.4 * orbita + crepa * (1.1 + 1.4 * stato.y));
 	}
 }

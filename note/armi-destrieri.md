@@ -150,7 +150,11 @@
   legno, i più grossi d'ottone, con la brace nella scanalatura; **Mistico** otto lune che mentre girano crescono e calano, con mari e crateri. Restano indietro quando si corre (fino a
   0,6 m) e si allargano quando si colpisce (`Personaggio.impegnato`). Un disegno per figura, i movimenti li fa lo shader, spariscono a 48 m; in sella il giro si allarga col
   destriero ma i pezzi no (lo shader divide per la scala del nodo). Le misure sono da vista di spalle a nove metri: a tre metri le lame parevano larghe, a nove erano fili.
-  Del Mistico è andato via anche il giro di lucine rasente a terra. `Equip.cerchio_rune` resta solo per il rito del Tempio, finché non è scolpito.
+  Del Mistico è andato via anche il giro di lucine rasente a terra. `Equip.cerchio_rune` non c'è più (1 gennaio).
+  Dal 1 gennaio i pezzi sono vecchi: osso ingiallito, ferro battuto con la ruggine, legno scuro, e il chiaro è solo un orlo.
+- **Il cavallo che lancia le sue copie** (1 gennaio): le sagome del destriero dell'Ombra erano cavallini di vetro lilla. Adesso `destriero_sagoma.gdshader` è inchiostro pieno col contorno a setole, mangiato a chiazze (`forza`: quanto ne
+  resta); lo usano il galoppo (`destrieri.gd`) e le tecniche (`tecniche_destriero.gd`). I crini smorti del cavallo pallido hanno la brace verde in qualche filo soltanto: a puntini chiari erano una coda di menta. Le fiamme sono
+  `pn_fiamma` (`effetti.md`, «A pennello»).
 
 ## Falci, ossa e i cavalli dei morti (26 dicembre)
 - **Falce** (`Forme.falce`, tipo `scythe`, id `falce_fienaia` → `falce_eclissi`, poi `falce_5…60`): 1 ferro da fieno · 2 dorso strappato, teschio alla giuntura · 3 becco di corvo · 4 lama d'eclissi con le vene accese (`arma.gdshader`, motivo 6) e

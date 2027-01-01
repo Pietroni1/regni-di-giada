@@ -6,61 +6,108 @@ extends RefCounted
 
 const SU := Vector3.UP
 const ORO := Color(1.0, 0.76, 0.25)
-const PENNE := Color(0.96, 0.93, 0.8)
+const PENNE := Color(0.60, 0.50, 0.37)
 const LUNA := Color(1.0, 0.90, 0.58)
 
 static var _forma: ArrayMesh = null
+static var _coltello: ArrayMesh = null
+static var _materie := {}
 
 
-## Una freccia intera, lunga un metro, con la punta nell'origine e l'asta verso +Y: tre materiali (legno, ferro, penne).
+## Una freccia intera, lunga un metro, con la punta nell'origine e l'asta verso +Y: canna, legature, ferro e tre penne in una forma sola (le dipinge freccia.gdshader).
 static func forma() -> ArrayMesh:
 	if _forma != null:
 		return _forma
-	_forma = ArrayMesh.new()
-	var legno := SurfaceTool.new()
-	legno.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_tubo(legno, 0.10, 1.0, 0.016, 0.014)
-	legno.generate_normals()
-	legno.commit(_forma)
-	var ferro := SurfaceTool.new()
-	ferro.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_tubo(ferro, 0.0, 0.10, 0.0, 0.042)
-	_tubo(ferro, 0.10, 0.17, 0.042, 0.016)
-	ferro.generate_normals()
-	ferro.commit(_forma)
-	var penne := SurfaceTool.new()
-	penne.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_tubo(st, 0.12, 1.0, 0.013, 0.012, 0.0)
+	for q: Array in [[0.118, 0.165, 0.0165], [0.672, 0.705, 0.0155], [0.960, 0.985, 0.0150]]:          # le legature: dietro al ferro, prima e dopo le penne
+		_tubo(st, q[0], q[1], q[2], q[2], 0.25)
+	_ferro(st, 0.095, 0.036, 0.0095, 0.030, 0.014)
 	for k in range(3):
 		var r := Basis(SU, TAU * k / 3.0)
-		var p := [Vector3(0.012, 0.70, 0), Vector3(0.085, 0.78, 0), Vector3(0.085, 0.97, 0), Vector3(0.012, 0.94, 0)]
-		for i: int in [0, 1, 2, 0, 2, 3]:
-			penne.add_vertex(r * (p[i] as Vector3))
-	penne.generate_normals()
-	penne.commit(_forma)
-	_forma.surface_set_material(0, Edifici.mat(Color(0.42, 0.27, 0.14), 0.8))
-	_forma.surface_set_material(1, Edifici.mat(Color(0.62, 0.60, 0.58), 0.35, 0.7))
-	var mp := StandardMaterial3D.new()
-	mp.albedo_color = Color(0.78, 0.70, 0.55)
-	mp.emission_enabled = true
-	mp.emission = ORO
-	mp.emission_energy_multiplier = 0.22
-	mp.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_forma.surface_set_material(2, mp)
+		var fila: Array = []
+		for i in range(8):                           # il contorno di una penna tagliata: bassa verso il ferro, larga verso la cocca
+			var v := i / 7.0
+			fila.append([0.70 + 0.265 * v, 0.074 * pow(sin(PI * (0.05 + 0.86 * pow(v, 0.75))), 0.55) * (0.55 + 0.45 * v), v])
+		for i in range(7):
+			var a: Array = fila[i]
+			var b: Array = fila[i + 1]
+			var ang := [[Vector3(0.010, a[0], 0), 0.0, a[2]], [Vector3(0.010 + a[1], a[0] + 0.030, 0), 1.0, a[2]], [Vector3(0.010 + b[1], b[0] + 0.030, 0), 1.0, b[2]], [Vector3(0.010, b[0], 0), 0.0, b[2]]]
+			for j: int in [0, 1, 2, 0, 2, 3]:
+				_punto(st, r * (ang[j][0] as Vector3), 1.0, ang[j][1], ang[j][2])
+	st.generate_normals()
+	_forma = st.commit()
+	_forma.surface_set_material(0, materia(ORO))
 	return _forma
 
 
-static func _tubo(st: SurfaceTool, y0: float, y1: float, r0: float, r1: float) -> void:
-	for i in range(5):
-		var a := TAU * i / 5.0
-		var b := TAU * (i + 1) / 5.0
+## Un coltello da lancio: la foglia di ferro, il manico fasciato, l'anello. La punta nell'origine, il resto verso +Y (mezzo metro).
+static func coltello() -> ArrayMesh:
+	if _coltello != null:
+		return _coltello
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ferro(st, 0.19, 0.046, 0.012, 0.016, 0.11)
+	_tubo(st, 0.28, 0.44, 0.015, 0.013, 0.25)
+	for i in range(8):                                   # l'anello
+		var a := TAU * i / 8.0
+		var b := TAU * (i + 1) / 8.0
+		for z: float in [-0.006, 0.006]:
+			var p := [Vector3(sin(a) * 0.021, 0.465 - cos(a) * 0.021, z), Vector3(sin(a) * 0.033, 0.465 - cos(a) * 0.033, 0), Vector3(sin(b) * 0.033, 0.465 - cos(b) * 0.033, 0), Vector3(sin(b) * 0.021, 0.465 - cos(b) * 0.021, z)]
+			for j: int in [0, 1, 2, 0, 2, 3]:
+				_punto(st, p[j], 0.5, 1.0 if j in [1, 2] else 0.2, 0.01 * i)
+	st.generate_normals()
+	_coltello = st.commit()
+	_coltello.surface_set_material(0, materia(Color(0.37, 0.50, 0.13)))
+	return _coltello
+
+
+static func _punto(st: SurfaceTool, p: Vector3, parte: float, u: float, v: float) -> void:
+	st.set_color(Color(parte, 0, 0))
+	st.set_uv(Vector2(u, v))
+	st.add_vertex(p)
+
+
+## Il ferro: una foglia a quattro facce col costolone in mezzo, due barbe (`barba`: quanto sono strette) e il codolo lungo `coda`.
+static func _ferro(st: SurfaceTool, lungo: float, largo: float, spesso: float, barba: float, coda: float) -> void:
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var punta := Vector3.ZERO
+			var mezzo := Vector3(0, lungo * 0.62, sz * spesso)
+			var spalla := Vector3(sx * largo, lungo * 0.84, 0)
+			var dietro := Vector3(sx * barba, lungo * 1.16, 0)
+			var collo := Vector3(0, lungo * 1.02, sz * spesso)
+			var fondo := Vector3(sx * 0.011, lungo * 1.02 + coda, 0)
+			var fondo_z := Vector3(0, lungo * 1.02 + coda, sz * 0.011)
+			for q: Array in [[punta, 0.95], [spalla, 1.0], [mezzo, 0.0], [spalla, 1.0], [collo, 0.0], [mezzo, 0.0], [spalla, 1.0], [dietro, 0.9], [collo, 0.0], [dietro, 0.3], [fondo, 0.3], [fondo_z, 0.0], [dietro, 0.3], [fondo_z, 0.0], [collo, 0.0]]:
+				_punto(st, q[0], 0.5, q[1], (q[0] as Vector3).y)
+
+
+static func _tubo(st: SurfaceTool, y0: float, y1: float, r0: float, r1: float, parte: float) -> void:
+	for i in range(6):
+		var a := TAU * i / 6.0
+		var b := TAU * (i + 1) / 6.0
 		var p := [Vector3(cos(a) * r0, y0, sin(a) * r0), Vector3(cos(b) * r0, y0, sin(b) * r0), Vector3(cos(b) * r1, y1, sin(b) * r1), Vector3(cos(a) * r1, y1, sin(a) * r1)]
 		for q: int in [0, 2, 1, 0, 3, 2]:
-			st.add_vertex(p[q])
+			_punto(st, p[q], parte, (i + (1.0 if q in [1, 2] else 0.0)) / 6.0, y1 if q >= 2 else y0)
 
 
-static func freccia(gen: Node, scala := 1.0) -> MeshInstance3D:
+## Il materiale di frecce e coltelli, con la brace del colore di chi li tira.
+static func materia(colore: Color) -> ShaderMaterial:
+	var k := colore.to_html(false)
+	if not _materie.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/freccia.gdshader")
+		m.set_shader_parameter("brace", colore)
+		_materie[k] = m
+	return _materie[k]
+
+
+static func freccia(gen: Node, scala := 1.0, colore := ORO, lama := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = forma()
+	mi.mesh = coltello() if lama else forma()
+	mi.material_override = materia(colore)
 	mi.scale = Vector3.ONE * scala
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gen.add_child(mi)
@@ -365,7 +412,7 @@ static func _asta_grande(fx: Effetti, p: Vector3, nata: float, fine: float) -> v
 ## Il Morso ha ucciso: dal caduto il veleno salta addosso ai vicini, come serpi.
 static func contagio(fx: Effetti, m: Dictionary, presi: Array) -> void:
 	var p := Dati.suolo(float(m.x), float(m.z)) + Vector3(0, 0.8, 0)
-	var acido := Color(0.55, 1.0, 0.15)
+	var acido := Color(0.37, 0.50, 0.13)
 	fx.nube(p, 1.9, 1.3, Color(0.24, 0.08, 0.34), acido)
 	fx.gocce(p, acido, 22)
 	for q: Entita in presi:

@@ -10,7 +10,7 @@ const Forme := preload("res://script/forme_armi.gd")
 const SU := Vector3.UP
 const SANGUE := Color(0.95, 0.05, 0.04)
 const SCURO := Color(0.34, 0.01, 0.015)
-const VERDE := Color(0.50, 1.0, 0.25)
+const VERDE := Color(0.42, 0.68, 0.14)
 const AVORIO := Color(0.80, 0.72, 0.55)
 
 const REGIE := ["falciata", "mulinello", "mietitura", "uncino", "decapitazione", "luna_sangue",
@@ -45,8 +45,8 @@ static func osso_vivo(fuoco := VERDE, arde := 2.4, spettro := 0.0) -> ShaderMate
 	m.set_shader_parameter("arde", arde)
 	m.set_shader_parameter("spettro", spettro)
 	if spettro > 0.0:
-		m.set_shader_parameter("osso", fuoco.darkened(0.55))
-		m.set_shader_parameter("sporco", fuoco.darkened(0.88))
+		m.set_shader_parameter("osso", Color(0.60, 0.53, 0.40).lerp(fuoco, 0.10))
+		m.set_shader_parameter("sporco", Color(0.11, 0.085, 0.06))
 	return m
 
 
@@ -389,11 +389,10 @@ static func goccia_torna(fx: Effetti, da: Vector3, chi: Entita, colore: Color) -
 	var n := Node3D.new()
 	fx.add_child(n)
 	n.global_position = da
-	var m := Tecniche.mat(colore, colore.lightened(0.45), 0.85, 1.4, 8.0)
-	m.set_shader_parameter("fase", 0.3)
-	var s := Forme.sfera(0.10, Vector3.ZERO, m, n, Vector3(1, 1.7, 1), 10)
+	var m := ViaSangue.liquido(0.30, 0.0, colore)
+	var s := Forme.sfera(0.095, Vector3.ZERO, m, n, Vector3(1, 2.0, 1), 10)
 	s.material_override = m
-	Tecniche.coda_luce(n, colore, colore.lightened(0.5), 1.3, 0.16, 0.0, 1.0)
+	Tecniche.coda_luce(n, colore, colore, 1.3, 0.16, 0.0, 0.7)
 	var lato := Vector3(randf_range(-1.6, 1.6), randf_range(0.6, 1.8), randf_range(-1.6, 1.6))
 	var t := n.create_tween()
 	t.tween_method(func(k: float) -> void:
@@ -519,7 +518,7 @@ static func _teschio(fx: Effetti, c: Dictionary) -> void:
 	fx._dopo(0.29, func() -> void:
 		fx.fiamme(la, VERDE, 36, R * 0.6, 3.0, 0.7)
 		fx.bagliore(centro, VERDE, R * 0.9, 0.24)
-		Tecniche.onda(fx, la + Vector3(0, 0.4, 0), SU, VERDE, Color(0.9, 1.0, 0.7), 0.6, R, 0.45, 0.05)
+		Tecniche.onda(fx, la + Vector3(0, 0.4, 0), SU, VERDE, Color(0.60, 0.66, 0.49), 0.6, R, 0.45, 0.05)
 		briciole(fx, centro, 7, 6.0)
 		for i in range(6 + g):                                # i teschi piccoli che schizzano via urlando
 			var a := TAU * i / (6.0 + g) + randf() * 0.4
@@ -574,7 +573,7 @@ static func _fauci(fx: Effetti, c: Dictionary) -> void:
 	fx._dopo(0.25, func() -> void:
 		briciole(fx, la + Vector3(0, 1.2, 0), 7, 6.0)
 		fx.scintille(la + Vector3(0, 1.3, 0), AVORIO, 30, 9.0, 0.5, -12.0, 0.15)
-		Tecniche.onda(fx, la + Vector3(0, 0.4, 0), SU, VERDE, Color(0.9, 1.0, 0.7), 0.6, 3.6, 0.4, 0.05)
+		Tecniche.onda(fx, la + Vector3(0, 0.4, 0), SU, VERDE, Color(0.60, 0.66, 0.49), 0.6, 3.6, 0.4, 0.05)
 		fx.scuoti(0.7)
 		if Tecniche._vivo(c.su):
 			for i in range(4):
@@ -647,7 +646,7 @@ static func _trasfusione(fx: Effetti, c: Dictionary) -> void:
 				return
 			fx.spirale(q.global_position, VERDE, 0.9, 2.8, 1.0, 2.5)
 			fx.colonna(q.global_position, VERDE.darkened(0.15), 0.8, 3.6, 0.8)
-			fx.scintille(q.petto(), Color(0.9, 1.0, 0.7), 16, 3.0, 0.8, 2.0, 0.14)
+			fx.scintille(q.petto(), Color(0.60, 0.66, 0.49), 16, 3.0, 0.8, 2.0, 0.14)
 			for i in range(3):                               # tre anime gli girano attorno salendo
 				var m := osso_vivo(VERDE, 3.0, 0.9)
 				var n := Tecniche.Orbita.new()
@@ -727,7 +726,7 @@ static func risveglio_accendi(fx: Effetti, c: Dictionary) -> void:
 		for i in range(4):
 			fx._dopo(0.06 * i, taglio.bind(fx, petto + Vector3(0, 0.2 * i, 0), TAU * i / 4.0, 3.0 + 0.4 * i, 4.2, 0.4, randf_range(-0.5, 0.5)))
 	else:
-		Tecniche.onda(fx, petto, SU, VERDE, Color(0.9, 1.0, 0.7), 0.5, 4.5, 0.5, 0.04)
+		Tecniche.onda(fx, petto, SU, VERDE, Color(0.60, 0.66, 0.49), 0.5, 4.5, 0.5, 0.04)
 		for i in range(10):                                   # una corona di costole esce da terra e si apre
 			var a := TAU * i / 10.0
 			var via := Vector3(cos(a), 0, sin(a))
@@ -1033,7 +1032,7 @@ class Gigante:
 		fx.schegge(p + Vector3(0, 0.4, 0), 14, 9.0)
 		fx.schianto_polvere(p, 3.2 * k)
 		fx.fiamme(p, TecnicheMorte.VERDE, 24, 1.8 * k, 3.4 * k, 0.7)
-		Tecniche.onda(fx, p + Vector3(0, 0.4, 0), Vector3.UP, TecnicheMorte.VERDE, Color(0.9, 1.0, 0.7), 0.8, raggio * 0.75 * k, 0.45, 0.05)
+		Tecniche.onda(fx, p + Vector3(0, 0.4, 0), Vector3.UP, TecnicheMorte.VERDE, Color(0.60, 0.66, 0.49), 0.8, raggio * 0.75 * k, 0.45, 0.05)
 		TecnicheMorte.briciole(fx, p + Vector3(0, 0.8, 0), 5, 7.0)
 		fx.scuoti(0.9 * k)
 

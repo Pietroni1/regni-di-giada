@@ -1,12 +1,15 @@
 shader_type spatial;
-// Una scintilla che schizza: striscia sottile lungo la sua corsa, testa bianca e coda del suo colore, più corta man mano che rallenta.
+// Una scintilla che schizza: un truciolo di ferro rovente lungo la sua corsa, la testa che scotta e la coda che si raffredda fino al tizzone. Più corta man mano che rallenta.
 // La particella dev'essere allineata alla corsa (particle_flag_align_y).
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-uniform float forza = 1.5;
+#include "res://shader/fx_pennello.gdshaderinc"
+uniform float forza = 1.0;
 varying float fase;
+varying vec3 tinta;
 
 void vertex() {
 	fase = INSTANCE_CUSTOM.y;
+	tinta = pow(COLOR.rgb, vec3(2.2));
 	float g = length(MODEL_MATRIX[1].xyz);
 	vec3 corsa = g > 0.0001 ? MODEL_MATRIX[1].xyz / g : vec3(0.0, 1.0, 0.0);
 	vec3 qui = MODEL_MATRIX[3].xyz;
@@ -23,9 +26,9 @@ void vertex() {
 void fragment() {
 	float x = abs(UV.x * 2.0 - 1.0);
 	float y = 1.0 - UV.y;                              // 0 in coda, 1 in testa
-	float filo = pow(max(1.0 - x, 0.0), 1.6) * smoothstep(0.0, 0.85, y) * (1.0 - smoothstep(0.93, 1.0, y));
-	float bianco = filo * smoothstep(0.55, 1.0, y) * (1.0 - fase);
-	vec3 c = COLOR.rgb * filo + vec3(1.0) * bianco * 0.8;
-	ALBEDO = c * COLOR.a * forza;
-	ALPHA = filo * COLOR.a * 0.55;
+	float grossa = mix(0.20, 0.72, smoothstep(0.0, 0.80, y)) * (1.0 - 0.55 * smoothstep(0.86, 1.0, y)) * sqrt(clamp(COLOR.a, 0.0, 1.0));
+	float c = smoothstep(grossa, grossa * 0.72, x);
+	float t = 0.28 + 0.80 * y * y * (1.0 - 0.75 * fase) * (1.0 - 0.45 * x / max(grossa, 0.05)) - 0.10 * fase;
+	ALBEDO = pn_brace(tinta, t) * c * forza;
+	ALPHA = c * 0.95;
 }

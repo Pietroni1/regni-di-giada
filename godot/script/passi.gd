@@ -6,9 +6,9 @@ extends RefCounted
 ##   Mietitore  la falce vola avanti sulla catena, morde, e il suo peso lo trascina (Messe: ferro, e un solco nella terra; Salasso: la catena è di sangue, e dietro gli crescono spine)
 
 const SU := Vector3.UP
-const VIOLA := Color(0.62, 0.36, 1.0)
-const BUIO := Color(0.10, 0.05, 0.17)
-const VENTO := Color(0.62, 0.92, 1.0)
+const VIOLA := Color(0.44, 0.29, 0.66)
+const BUIO := Color(0.09, 0.055, 0.11)
+const VENTO := Color(0.72, 0.60, 0.40)
 const FAVILLA := Color(1.0, 0.72, 0.40)
 const TERRA := Color(0.20, 0.16, 0.11)          # la polvere bianca di `polvere`, in fila, di notte sembra vapore
 
@@ -41,7 +41,7 @@ static func _svanisce(fx: Effetti, s: Entita, su: Entita, m: Dictionary) -> void
 		_oltre(fx, a, b, meta)
 		return
 	# il pugnale parte un attimo prima di lei: è quello che dice dove riapparirà
-	var lama := Tecniche.mat(BUIO.lerp(VIOLA, 0.35), Color(0.86, 0.72, 1.0), 0.75, 1.25, 4.0, 0.7)
+	var lama := Tecniche.mat(BUIO.lerp(VIOLA, 0.35), Color(0.54, 0.44, 0.66), 0.75, 1.25, 4.0, 0.7)
 	var n := Tecniche.pugnalone(lama, 2, 0.95)
 	var dir := (meta - petto).normalized() if meta.distance_to(petto) > 0.3 else Vector3(sin(s.r), 0, cos(s.r))
 	n.basis = Tecniche.base(-dir, SU)
@@ -64,7 +64,7 @@ static func _oltre(fx: Effetti, a: Vector3, b: Vector3, meta: Vector3) -> void:
 	var alto := Vector3(meta.x, maxf(a.y, b.y) + 1.15, meta.z)
 	fx._dopo(0.05, fx.taglio_ombra.bind(alto, yaw + PI * 0.5, VIOLA, BUIO, 2.3, 1.5, 0.28, randf_range(-0.35, 0.35)))
 	for i in range(3):
-		var m := Tecniche.mat(BUIO.lerp(VIOLA, 0.25), Color(0.80, 0.62, 1.0), 0.7, 1.2, 4.0, 0.8)
+		var m := Tecniche.mat(BUIO.lerp(VIOLA, 0.25), Color(0.54, 0.44, 0.66), 0.7, 1.2, 4.0, 0.8)
 		# tre pugnali d'ombra le corrono dietro, a ventaglio, e si piantano nell'aria dove arriva
 		var lato := strada.normalized().rotated(SU, PI * 0.5) * (i - 1) * 0.55
 		var n := Tecniche.pugnalone(m, 1, 0.62)
@@ -137,7 +137,7 @@ static func di_corsa(fx: Effetti, s: Entita, classe: String, via: String, qui: V
 			if via == "arco":
 				fx.scintille(qui + Vector3(0, 0.25, 0) + lato * randf_range(-0.4, 0.4), VENTO, 4, 1.6, 0.45, 1.2, 0.10)
 				if quanti % 2 == 0:
-					fx._pezzi(qui + Vector3(0, 0.9, 0), "", Color(0.80, 0.93, 1.0), 3, 0.7, Vector2(0.05, 0.16), false)
+					fx._pezzi(qui + Vector3(0, 0.9, 0), "", ViaArco.PENNE, 3, 0.7, Vector2(0.05, 0.16), false)
 				return
 			fx.fumo(prima.lerp(qui, 0.4) + Vector3(0, 0.45, 0), BUIO, 3, 0.35, 0.6, 0.8, 0.15)
 			if quanti % 2 == 0:

@@ -257,18 +257,9 @@ static func _pulviscolo(g: Node3D, pos: Vector3, scatola: Vector3, quanti: int, 
 	pm.scale_curve = ct
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.09, 0.09)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.albedo_color = Color(c.r, c.g, c.b, 0.9)
-	m.albedo_texture = _disco()
-	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA          # davanti alla visuale un granello diventava una palla
-	m.distance_fade_min_distance = 1.5
-	m.distance_fade_max_distance = 5.0
-	q.material = m
+	q.size = Vector2(0.085, 0.085)
+	pm.color = Color(c.r, c.g, c.b)
+	q.material = Equip.mat_lucciola()
 	p.draw_pass_1 = q
 	p.add_to_group("falene")
 	g.add_child(p)

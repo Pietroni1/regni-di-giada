@@ -3,6 +3,7 @@ shader_type spatial;
 // Con `cosa` si disegna quello che ci sta appeso: strisce di carta scritte (tipo 0), carboni che corrono verso i compagni (1), fiammelle che tornano indietro (2).
 render_mode blend_mix, depth_draw_opaque, cull_disabled, shadows_disabled, specular_disabled;
 #include "res://shader/comune.gdshaderinc"
+#include "res://shader/fx_pennello.gdshaderinc"
 
 uniform int tipo = 0;
 uniform bool cosa = false;
@@ -62,46 +63,54 @@ void vertex() {
 	}
 }
 
+// La corda è corda, la carta è carta, il carbone è carbone: la luce della magia ci corre dentro a tratti, e sta nelle fibre e nei segni. (Accese da cima a fondo, le carte erano cartoncini lilla.)
 void fragment() {
 	if (!cosa) {
+		float fibra = pn_rr(vec2(v_u * 260.0 + v_q.x * 9.0, v_q.x * 14.0));
 		if (tipo == 0) {
 			// paglia di riso ritorta
-			float trefoli = 0.5 + 0.5 * sin((v_u * 130.0 + v_q.x * 2.0) * PI);
-			ALBEDO = mix(vec3(0.16, 0.12, 0.07), vec3(0.62, 0.52, 0.34), trefoli);
-			EMISSION = colore * (0.18 + 1.10 * pow(0.5 + 0.5 * sin(v_u * 14.0 - tempo * 3.0), 6.0));
+			float trefoli = 0.5 + 0.5 * sin((v_u * 130.0 + v_q.x * 2.0) * PI), corre = pow(0.5 + 0.5 * sin(v_u * 14.0 - tempo * 3.0), 6.0);
+			ALBEDO = mix(vec3(0.060, 0.042, 0.024), vec3(0.380, 0.300, 0.185), trefoli * (0.45 + 0.55 * fibra));
+			EMISSION = pn_brace(colore, 0.25 + 0.55 * corre * fibra) * smoothstep(0.10, 0.60, corre) * smoothstep(0.55, 0.15, trefoli);
 		} else if (tipo == 1) {
 			float corre = pow(0.5 + 0.5 * sin(v_u * 24.0 - tempo * 9.0), 3.0);
-			ALBEDO = vec3(0.05, 0.03, 0.025);
-			EMISSION = colore * (0.35 + 2.4 * corre) + vec3(1.0, 0.7, 0.3) * corre * corre * 0.6;
+			ALBEDO = vec3(0.040, 0.028, 0.022) * (0.5 + fibra);
+			EMISSION = pn_brace(colore, 0.22 + 0.72 * corre * (0.55 + 0.60 * fibra)) * (0.35 + 0.95 * corre);
 		} else {
 			float corre = pow(0.5 + 0.5 * sin(v_u * 18.0 + tempo * 6.0), 4.0);
-			ALBEDO = vec3(0.02, 0.05, 0.03);
-			EMISSION = mix(colore, vec3(1.0), 0.25 * corre) * (0.6 + 1.6 * corre);
+			ALBEDO = vec3(0.030, 0.034, 0.022) * (0.5 + fibra);
+			EMISSION = pn_brace(colore, 0.28 + 0.62 * corre * (0.5 + 0.6 * fibra)) * (0.35 + 0.85 * corre);
 		}
-		ROUGHNESS = 0.9;
+		ROUGHNESS = 1.0;
 	} else if (tipo == 0) {
 		// tre segni di pennello, uno diverso dall'altro su ogni carta; in fondo il sigillo rosso
 		vec2 q = v_q;
-		float carta = rum(q * vec2(9.0, 22.0) + v_seme * 50.0), nero = 0.0;
+		float carta = pn_rr(q * vec2(9.0, 22.0) + v_seme * 50.0) * 0.6 + pn_rr(q * vec2(34.0, 9.0) + v_seme * 21.0) * 0.4, nero = 0.0;
 		for (int k = 0; k < 4; k++) {
 			float y = 0.16 + 0.17 * float(k), s = fract(v_seme * (7.0 + float(k) * 3.1));
 			nero = max(nero, smoothstep(0.030, 0.012, abs(q.y - y - (q.x - 0.5) * (s - 0.5) * 0.25)) * smoothstep(0.34, 0.26, abs(q.x - 0.5 + (s - 0.5) * 0.18)));
 			nero = max(nero, smoothstep(0.055, 0.030, abs(q.x - 0.35 - 0.3 * s)) * smoothstep(0.085, 0.060, abs(q.y - y - 0.04)));
 		}
 		float sigillo = step(abs(q.x - 0.5), 0.17) * step(abs(q.y - 0.88), 0.055);
-		if (q.y > 0.965 + 0.05 * (carta - 0.5)) discard;
-		ALBEDO = mix(mix(vec3(0.70, 0.63, 0.46) * (0.75 + 0.4 * carta), vec3(0.02, 0.015, 0.03), nero), vec3(0.55, 0.05, 0.04), sigillo);
-		EMISSION = colore * (0.30 + 2.2 * nero * (0.55 + 0.45 * sin(tempo * 2.6 + v_seme * 30.0)));
-		ROUGHNESS = 0.95;
+		// strappata in fondo e smangiata sui lati
+		if (q.y > 0.93 + 0.10 * (pn_r(q.x * 7.0 + v_seme * 60.0) - 0.3) || abs(q.x - 0.5) > 0.47 + 0.05 * pn_r(q.y * 13.0 + v_seme * 33.0)) discard;
+		float fumo = smoothstep(0.55, 1.05, q.y + (carta - 0.5) * 0.5) + smoothstep(0.34, 0.50, abs(q.x - 0.5) + (carta - 0.5) * 0.16);
+		vec3 foglio = mix(vec3(0.215, 0.155, 0.090), vec3(0.500, 0.420, 0.280), floor(carta * 5.0 + 0.5) / 5.0);
+		foglio = mix(foglio, vec3(0.075, 0.048, 0.030), clamp(fumo, 0.0, 1.0) * 0.75);
+		ALBEDO = mix(mix(foglio, vec3(0.018, 0.012, 0.014), nero), vec3(0.330, 0.035, 0.025), sigillo * (0.55 + 0.45 * carta));
+		// solo l'inchiostro risponde, a ondate
+		float desta = 0.5 + 0.5 * sin(tempo * 2.6 + v_seme * 30.0 - q.y * 3.0);
+		EMISSION = pn_brace(colore, 0.32 + 0.56 * desta * carta) * nero * (0.30 + 0.90 * desta);
+		ROUGHNESS = 1.0;
 	} else {
 		vec2 q = (v_q - 0.5) * 2.0;
-		float n = rum(q * 2.6 + vec2(v_seme * 40.0, tempo * (tipo == 1 ? 2.0 : 5.0)));
+		float n = rum(q * 2.6 + vec2(v_seme * 40.0, tempo * (tipo == 1 ? 2.0 : 5.0))), setola = pn_setole(q.x * 4.0 + v_seme * 30.0);
 		float d;
 		if (tipo == 1) d = length(q) + (n - 0.5) * 0.55;                                        // un carbone, coi bordi rotti
 		else d = length(vec2(q.x * (1.5 + 1.1 * clamp(-q.y, -0.4, 1.0)), q.y * 0.95)) + (n - 0.5) * 0.5;      // una fiammella a goccia
 		if (d > 0.78) discard;
-		float cuore = smoothstep(0.62, 0.10, d);
-		ALBEDO = tipo == 1 ? vec3(0.06, 0.03, 0.02) : vec3(0.0);
-		EMISSION = colore * (0.7 + 1.1 * cuore) + mix(colore, vec3(1.0), 0.6) * cuore * cuore * 1.3;
+		float cuore = smoothstep(0.70, 0.10, d);
+		ALBEDO = tipo == 1 ? vec3(0.045, 0.030, 0.022) * (0.4 + n) : vec3(0.0);
+		EMISSION = tipo == 1 ? pn_brace(colore, 0.10 + 0.95 * cuore * smoothstep(0.30, 0.70, n)) : pn_brace(colore, 0.16 + 0.60 * cuore + 0.28 * cuore * setola);
 	}
 }

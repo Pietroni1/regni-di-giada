@@ -10,7 +10,7 @@ const MAX := 6                       # quanti compagni al più (l'array dello sh
 const TRATTI := 20
 const COSE := 7                      # carte, carboni o fiammelle per corda
 const TIPI := {"velo": 0, "mantice": 1, "riaccende": 2}
-const COLORI := [Color(0.62, 0.48, 1.0), Color(1.0, 0.42, 0.10), Color(0.46, 1.0, 0.62)]
+const COLORI := [Color(0.50, 0.22, 0.62), Color(1.0, 0.42, 0.10), Color(0.38, 0.66, 0.40)]
 
 static var _corde: MultiMesh = null
 static var _cose := {}

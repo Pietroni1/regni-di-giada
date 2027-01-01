@@ -10,7 +10,7 @@ const VOLTI := ["urlo", "pianto", "riso", "ira", "sonno"]         # le facce che
 const COLORI := {"urlo": Color(0.80, 0.13, 0.07), "riso": Color(0.86, 0.53, 0.11), "ira": Color(0.11, 0.21, 0.56), "pianto": Color(0.07, 0.48, 0.36), "sonno": Color(0.46, 0.17, 0.58)}
 const RIMASTI := [Color(0.09, 0.40, 0.48), Color(0.72, 0.55, 0.17), Color(0.60, 0.15, 0.31), Color(0.30, 0.33, 0.40)]          # i colori dei quattro che sono ancora al loro posto
 const LINO := Color(0.79, 0.75, 0.66)
-const FREDDO := Color(0.26, 0.66, 1.0)
+const FREDDO := Color(0.23, 0.46, 0.66)
 const CERO := Color(1.0, 0.74, 0.44)
 const CORNO := Vector3(1.29, 6.73, 0.0)                             # sotto i riccioli della guardia, dove si legano i nastri
 

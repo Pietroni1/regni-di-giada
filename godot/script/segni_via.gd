@@ -90,8 +90,7 @@ class Filo:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.albedo_color = Color(0.32, 1.0, 0.55, 0.75)
+		m.albedo_color = Color(0.07, 0.30, 0.10, 0.92)           # un tendine scuro: le anime che ci corrono sopra si devono vedere
 		mi.material_override = m
 		mi.top_level = true
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

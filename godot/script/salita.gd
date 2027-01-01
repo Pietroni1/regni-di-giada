@@ -6,7 +6,7 @@ extends Node3D
 
 const ORO := Color(1.0, 0.72, 0.22)
 const CREMA := Color(1.0, 0.95, 0.78)
-const ACQUA := Color(0.30, 0.78, 0.92)
+const ACQUA := Color(0.27, 0.57, 0.66)
 const LARGO := 1.75          # raggio della spirale ai piedi (in cima è il 40%)
 const GIRI := 1.05
 const SALE := 1.10           # secondi per arrivare alla porta
@@ -52,7 +52,7 @@ static func parti(fx: Effetti, chi: Entita, ultima := false) -> void:
 	s.rotation.y = atan2(guarda.x, guarda.z) + (0.5 if randf() < 0.5 else -0.5) - atan2(via.x, via.z)
 	fx.add_child(s)
 	# da qui in poi non segue chi è salito: è un momento, non un'aura
-	fx.gocce(chi.global_position + Vector3(0, 0.15, 0), Color(0.55, 0.88, 1.0), 26)
+	fx.gocce(chi.global_position + Vector3(0, 0.15, 0), Color(0.40, 0.59, 0.66), 26)
 	Tecniche.onda(fx, chi.global_position, Vector3.UP, ACQUA, CREMA, 0.42, 1.5, 0.42, 0.05)
 	fx.lampo(chi.global_position + Vector3(0, 1.4, 0), Color(1.0, 0.86, 0.58), 5.0, 9.0, 1.4)
 
@@ -136,7 +136,7 @@ func _passa() -> void:
 	var cima := global_transform * punto(1.0)
 	_fx.bagliore(cima, CREMA, 1.5, 0.24)
 	_fx.lampo(cima, Color(1.0, 0.86, 0.55), 6.0, 10.0, 0.9)
-	_fx.gocce(cima, Color(0.75, 0.95, 1.0), 22)
+	_fx.gocce(cima, Color(0.51, 0.63, 0.66), 22)
 	if ultima:
 		return _resta(cima)
 	# le scaglie d'oro ricadono piano addosso a chi è salito

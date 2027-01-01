@@ -10,7 +10,7 @@ extends Node3D
 const RUOLI := ["falo", "altare", "braciere"]
 const TINTE := {
 	"fuoco": {"colore": Color(1.0, 0.42, 0.08), "cuore": Color(1.0, 0.9, 0.5), "punta": Color(0.75, 0.1, 0.02), "luce": Color(1.0, 0.70, 0.44), "faville": Color(1.0, 0.6, 0.2)},
-	"spettro": {"colore": Color(0.1, 0.85, 0.7), "cuore": Color(0.85, 1.0, 0.95), "punta": Color(0.05, 0.25, 0.55), "luce": Color(0.3, 0.95, 0.8), "faville": Color(0.5, 1.0, 0.9)},
+	"spettro": {"colore": Color(0.15, 0.66, 0.56), "cuore": Color(0.67, 0.80, 0.76), "punta": Color(0.12, 0.29, 0.55), "luce": Color(0.26, 0.66, 0.57), "faville": Color(0.37, 0.66, 0.60)},
 }
 
 var luce: OmniLight3D
@@ -87,15 +87,15 @@ static func crea(taglia := 1.0, tinta := "fuoco", fumo := true, raggio := 14.0, 
 	var mc := StandardMaterial3D.new()
 	mc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mc.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mc.albedo_texture = _pozza() if tinta == "fuoco" else _disco()
+	mc.albedo_texture = _pozza()
 	var cl: Color = TINTE[tinta].luce
 	if tinta == "fuoco":
 		# il fuoco caldo copre (non somma): sommato al terreno blu della notte l'arancio diventava viola
 		cl = Color(0.98, 0.5, 0.14)
 		f._alfa = 0.46
 	else:
-		mc.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		f._alfa = 0.26
+		cl = Color.from_hsv(cl.h, minf(cl.s * 1.2, 1.0), cl.v * 0.55)
+		f._alfa = 0.34
 	mc.albedo_color = Color(cl.r, cl.g, cl.b, f._alfa)
 	f.chiazza.material_override = mc
 	f.chiazza.rotation.x = -PI / 2.0
@@ -190,14 +190,8 @@ static func _faville(taglia: float, c: Color) -> GPUParticles3D:
 	p.process_material = pm
 	var q := QuadMesh.new()
 	q.size = Vector2(0.1, 0.1)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.albedo_texture = Equip.favilla()        # tonde e nette: senza immagine erano quadratini, con la macchia morbida pallini sfocati
-	m.albedo_color = Color(c.r, c.g, c.b, 0.95)
-	q.material = m
+	pm.color = Color(c.r, c.g, c.b)
+	q.material = Equip.mat_particella()
 	p.draw_pass_1 = q
 	return p
 
@@ -303,7 +297,7 @@ static func braciere(stato: int) -> Node3D:
 	var g := Node3D.new()
 	load("res://script/luogo_tempio.gd").forme()
 	var conca: Vector3 = Scolpiti.punti("tempio_coppa", "fiamme")[0]
-	var freddo := Color(0.3, 0.95, 0.8)
+	var freddo := Color(0.26, 0.66, 0.57)
 	var rischiara := {}
 	if stato > 0:          # le dita prendono luce da dentro
 		rischiara = {"fiamma": Vector4(conca.x, conca.y + 0.30, conca.z, 2.4 if stato == 1 else 1.0), "fiamma_colore": freddo, "fiamma_giorno": 0.6}

@@ -26,21 +26,24 @@ void vertex() {
 void fragment() {
 	float strati = rn(vec3(po.x * 1.3, po.y * 7.0 + po.x * 2.0, po.z * 2.0));
 	float grana = rn(po * 8.0) * 0.6 + rn(po * 24.0) * 0.4;
-	vec3 c = mix(vec3(0.105, 0.098, 0.112), vec3(0.37, 0.345, 0.335), strati * 0.55 + grana * 0.45);
-	float orlo = smoothstep(0.80, 1.0, COLOR.r + (grana - 0.5) * 0.30) * spigoli;
-	c = mix(c, vec3(0.66, 0.62, 0.56), orlo * 0.60);
+	// la pietra di qui: terra bruciata e ardesia, non quarzo
+	vec3 c = mix(vec3(0.040, 0.033, 0.030), vec3(0.215, 0.180, 0.148), clamp(strati * 0.70 + grana * 0.55 - 0.12, 0.0, 1.0));
+	float orlo = smoothstep(0.84, 1.0, COLOR.r + (grana - 0.5) * 0.42) * spigoli;
+	c = mix(c, vec3(0.400, 0.345, 0.275), orlo * 0.55 * grana * 1.5);
 	float terra = smoothstep(0.36, 0.04, COLOR.g + (grana - 0.5) * 0.25) * spigoli;
-	c = mix(c, vec3(0.155, 0.105, 0.070) * (0.7 + 0.6 * grana), terra * 0.9);
+	c = mix(c, vec3(0.105, 0.066, 0.040) * (0.6 + 0.8 * grana), terra * 0.9);
 	// le crepe corrono dal piede verso la cima, con qualche ramo di traverso (rumore stirato: chiuse ad anello sembravano occhi)
 	float storta = (grana - 0.5) * 0.5;
 	float lungo = abs(rn(vec3(po.x * 4.6 + storta, po.y * 0.95, po.z * 4.6) + 7.3) - 0.5);
 	float ramo = abs(rn(vec3(po.x * 1.5, po.y * 3.4 + po.x * 1.8 + storta, po.z * 1.5) + 2.9) - 0.5);
-	float crepa = max(1.0 - smoothstep(0.0, 0.055, lungo), (1.0 - smoothstep(0.0, 0.030, ramo)) * 0.55 * smoothstep(0.35, 0.10, lungo));
-	c *= 1.0 - crepa * 0.55;
+	float crepa = max(1.0 - smoothstep(0.0, 0.045, lungo), (1.0 - smoothstep(0.0, 0.026, ramo)) * 0.55 * smoothstep(0.35, 0.10, lungo));
+	c *= 1.0 - crepa * 0.80;
 	ALBEDO = c;
-	EMISSION = vene * (crepa * 3.0 + (1.0 - smoothstep(0.0, 0.17, lungo)) * 0.26) * (1.0 - COLOR.g * 0.55 * spigoli) * acceso;
-	ROUGHNESS = 0.94;
-	SPECULAR = 0.25;
+	// arde al piede, dov'è appena uscita dal fuoco, e verso la cima è già spenta
+	float caldo = (1.0 - smoothstep(0.10, 0.80, COLOR.g + (strati - 0.5) * 0.35) * spigoli) * acceso;
+	EMISSION = (pow(vene, vec3(1.35)) * crepa * 2.3 + vene * vene * (1.0 - smoothstep(0.0, 0.13, lungo)) * 0.16) * caldo;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.08;
 	// il rilievo della grana, senza immagini
 	vec3 n = normalize(NORMAL), dx = dFdx(VERTEX), dy = dFdy(VERTEX);
 	vec3 r1 = cross(dy, n), r2 = cross(n, dx);

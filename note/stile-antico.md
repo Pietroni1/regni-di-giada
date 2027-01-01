@@ -31,7 +31,12 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
 - **I villaggi** (31 dicembre): stessi mattoni all'aperto, `villaggio_antico.gd` e `cantiere.gd`; si leggono in `mondo.md`, «I villaggi a mattoni». Il Borgo dell'Aurora è fatto con lo stesso cantiere (`luogo_neve.gd`).
 - **Manopole di `antico.gdshader`**, spente di loro: `ritagli` (da quello strato in poi dove l'alfa è zero non c'è niente: ghiaccioli, rami, orme) `fredda` (la luce azzurra resta azzurra anche sulla carta ambra) e `fini` (le luci forti hanno fino a sei volte più toni: sulla neve si vedevano gli anelli attorno a ogni
   fuoco). Le accende `Antico.villaggio(fermo, fredda)`. Il terreno i toni in più per le luci che non sono il sole ce li ha sempre.
-- **L'aurora boreale** è nel cielo antico, sopra il Borgo dell'Aurora e basta: `tende` in `antico_cielo.gdshader`.
+- **L'aurora boreale** è nel cielo antico, sopra il Borgo dell'Aurora e basta: `tende` in `nubi_antiche.gdshaderinc`.
+- **Le nubi sono dipinte** (1 gennaio): `tools/effetti/nubi.py` fa due quadri che si richiudono da sé, `nubi_falda.png` (la coltre in alto) e `nubi_banco.png` (i banchi all'orizzonte), con volume, lume e ombra in canali separati;
+  `nubi_antiche.gdshaderinc` li stende a due velocità e li tinge con l'ora. Calcolate a soglie, le nubi erano campiture da carta geografica. Lo stesso file serve allo specchio del Lago (`Antico.SPECCHIANO`, che gli dà `NUBI_ANTICHE`).
+- **Niente retinatura, da nessuna parte** (1 gennaio): né nel cielo né nell'ingresso. Un rumore più fine di quattro punti dello schermo lo diventa da sé: si ingrandisce a potenze di due con la distanza.
+- **L'orizzonte lilla di giorno** veniva da `fog_aerial_perspective`, che prende il colore dal vecchio cielo azzurro nascosto sotto il nostro: nello stile antico vale zero (`tenebra.gd`).
+- **L'ingresso** (1 gennaio; `antico_soglia.gdshader`): una scala sola, dal nero al rosso all'osso; il blu non supera mai il verde, sennò gli aloni dei fuochi sulla notte azzurra vengono lilla. La stendono anche i ritratti nei riquadri.
 
 - **Quello che stonava nel mondo** (31 dicembre, dopo i villaggi: «non mi piace lo stile del villaggio»). I luoghi scolpiti restano, le loro tinte no: tende del Bivacco di ruggine, senape e canapa; l'albero del
   Santuario d'avorio col cuore di brace; il lastricato del Giardino di pietra grigia, coi fiori viola scuro e la luna d'acqua di cui la notte si vedono i mari; i loti del Lago color osso; i cofani di Yun di ferro
@@ -81,6 +86,7 @@ Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`
 - **Armi** (`forme_armi.gd`): spade, pugnali, archi, bastoni e falci rifatti, quattro gradi. Temi del potenziamento nuovi: `sangue` (Mietitore) e `ossa` (Negromante).
 - **Effetti**: `tecniche_morte.gd` (tutte le tecniche delle due classi, il gigante delle Supreme), `servi.gd` (i tre scheletri). Quelli di Monaco e Mistico sono stati tolti da `tecniche.gd` ed `effetti.gd`.
 - **Icone**: rifatte tutte, tecniche (93) e oggetti (128), con le figure e le armi nuove. `foto_tecniche` e `foto_icone` scattano i ritratti, `tools/godot/icone_tecniche.py` (`antica`: la patina finale) e `icone_oggetti.py` li dipingono.
+  Quelle delle tecniche sono state ridipinte il 1 gennaio (inchiostro e brace al posto di raggi e aloni: `interfaccia.md`, «Le icone delle tecniche»).
 - **Insidia**: gli shader che nelle UV tengono dati e non una venatura (`bestia`, `destriero`) vanno in `Antico.SUL_CORPO`, col nome del dato che dice dove sta il punto a corpo fermo: con le UV il pelo scuro era pieno di puntini.
 - **Il Foglio e Tegata** (31 dicembre, `finale.md`): gli shader `esa_*` hanno i quadretti già dentro (`quadro`, in metri) e `Antico` non li traduce. Un pavimento solo, piatto e grande, **non vuole la luce a gradini**: ogni lampada ci
   disegna un cerchio. Lì i gradini stanno solo nel colore.

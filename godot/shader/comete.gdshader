@@ -1,10 +1,12 @@
 shader_type spatial;
-// Luci che girano con la coda dietro, stelle e fili di costellazione: la mesh la fa comete.gd, qui sta la strada. Un disegno per figura, nessun conto nel gioco.
+// Braci che girano con la coda dietro, e costellazioni di braci unite da un filo: la mesh la fa comete.gd, qui sta la strada. Un disegno per figura, nessun conto nel gioco.
+// La coda è una pennellata: ogni setola si asciuga per conto suo, e di rovente c'è solo l'attacco. (Erano righe di luce sommata con una stellina in cima: al neon.)
 // UV: lungo il pezzo (0 testa, 1 fine della coda) e da un lato all'altro (-1..1). UV2: raggio e altezza. COLOR: r che pezzo è (0 coda, 0,5 testa o stella, 1 filo),
 // g quanto del secondo colore, b un seme. CUSTOM0: giri al secondo, fase, lunghezza della coda in giri (o fase dell'altro capo del filo), larghezza.
 // CUSTOM1: quanto pende l'orbita (x, z), quanto sale (o l'altezza dell'altro capo), in quanti secondi.
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-uniform float forza = 1.35;
+#include "res://shader/fx_pennello.gdshaderinc"
+uniform float forza = 1.0;
 instance uniform vec4 colore : source_color = vec4(0.6, 0.85, 1.0, 1.0);
 instance uniform vec4 colore2 : source_color = vec4(1.0, 0.95, 0.8, 1.0);
 varying float vita;
@@ -65,26 +67,23 @@ void vertex() {
 }
 
 void fragment() {
-	float quanto, bianco;
-	if (pezzo > 0.75) {
-		float x = abs(UV.y);
-		quanto = pow(max(1.0 - x, 0.0), 1.4) * (0.42 + 0.20 * sin(TIME * 1.7 + seme * 30.0 + UV.x * 5.0));
-		bianco = quanto * 0.35;
-	} else if (pezzo > 0.25) {
+	float c, t;
+	if (pezzo > 0.75) {                                    // il filo teso fra due braci
+		c = smoothstep(1.0, 0.55, abs(UV.y)) * step(0.16, pn_rr(vec2(UV.x * 14.0 + seme * 30.0, TIME * 0.6)));
+		t = 0.44 + 0.16 * sin(TIME * 1.7 + seme * 30.0 + UV.x * 5.0);
+	} else if (pezzo > 0.25) {                             // la testa: un chicco di brace, storto
 		vec2 p = UV;
-		float r = length(p);
-		float raggi = pow(max(1.0 - abs(p.x), 0.0), 3.0) * exp(-abs(p.y) * 22.0) + pow(max(1.0 - abs(p.y), 0.0), 3.0) * exp(-abs(p.x) * 22.0);
-		float nucleo = 1.0 - smoothstep(0.10, 0.22, r);
-		quanto = clamp(nucleo + raggi * 0.85 + 0.16 * pow(max(1.0 - r, 0.0), 2.5), 0.0, 1.0);
-		bianco = clamp(nucleo + raggi * 0.45, 0.0, 1.0);
+		float r = length(p) * (1.0 + 0.45 * (pn_rr(p * 2.4 + seme * 60.0 + vec2(0.0, -TIME * 1.5)) - 0.5)), grande = 0.58;
+		c = smoothstep(grande, grande * 0.84, r);
+		t = 0.26 + 0.86 * (1.0 - r / grande);
 	} else {
-		float x = abs(UV.y), via = pow(max(1.0 - UV.x, 0.0), 1.45);
-		quanto = pow(max(1.0 - x, 0.0), 1.5) * via;
-		bianco = quanto * via * (1.0 - smoothstep(0.0, 0.45, x));
+		float u = clamp(UV.x, 0.0, 1.0), x = UV.y, lato = abs(x);
+		float setola = pn_setole(x * 2.6 + 11.0 + seme * 40.0), corre = pn_rr(vec2(x * 2.2 + seme * 9.0, u * 6.0 - TIME * 5.0));
+		float finisce = 0.34 + 0.70 * setola - 0.20 * lato;
+		c = smoothstep(0.0, 0.08, finisce - u) * smoothstep(1.0, 0.86, lato + 0.22 * corre);
+		t = (1.0 - u / max(finisce, 0.05)) * (0.66 + 0.40 * setola) * (1.0 - 0.45 * lato) + 0.18 * (corre - 0.5);
 	}
-	quanto *= vita;
-	bianco *= vita;
-	vec3 c = tinta * quanto + vec3(1.0) * bianco * 0.75;
-	ALBEDO = c * forza;
-	ALPHA = quanto * 0.55;
+	c *= smoothstep(0.02, 0.30, vita);
+	ALBEDO = pn_brace(tinta, clamp(t, 0.06, 1.0) * mix(0.6, 1.0, vita)) * c * forza;
+	ALPHA = c * 0.94;
 }

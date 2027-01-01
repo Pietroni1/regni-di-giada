@@ -548,35 +548,17 @@ static func _pulviscolo(c: Cripta) -> void:
 		sfuma.add_point(0.6, Color(1.0, 0.3, 0.06, 0.8))
 		sfuma.set_color(sfuma.get_point_count() - 1, Color(0.5, 0.08, 0.02, 0.0))
 	else:
-		sfuma.set_color(0, Color(0.8, 0.85, 1.0, 0.0))
-		sfuma.add_point(0.3, Color(0.8, 0.85, 1.0, 0.55))
-		sfuma.add_point(0.7, Color(0.75, 0.8, 1.0, 0.55))
-		sfuma.set_color(sfuma.get_point_count() - 1, Color(0.8, 0.85, 1.0, 0.0))
+		sfuma.set_color(0, Color(0.44, 0.38, 0.32, 0.0))
+		sfuma.add_point(0.3, Color(0.44, 0.38, 0.32, 0.6))
+		sfuma.add_point(0.7, Color(0.38, 0.33, 0.29, 0.6))
+		sfuma.set_color(sfuma.get_point_count() - 1, Color(0.44, 0.38, 0.32, 0.0))
 	var gt := GradientTexture1D.new()
 	gt.gradient = sfuma
 	pm.color_ramp = gt
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.075, 0.075) if fucina else Vector2(0.05, 0.05)
-	var m := StandardMaterial3D.new()
-	var tondo := Gradient.new()
-	tondo.set_color(0, Color(1, 1, 1, 1))
-	tondo.set_color(1, Color(1, 1, 1, 0))
-	var gt2 := GradientTexture2D.new()
-	gt2.gradient = tondo
-	gt2.fill = GradientTexture2D.FILL_RADIAL
-	gt2.fill_from = Vector2(0.5, 0.5)
-	gt2.fill_to = Vector2(1.0, 0.5)
-	gt2.width = 32
-	gt2.height = 32
-	m.albedo_texture = gt2
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(1, 1, 1, 1.0 if fucina else 0.7)
-	q.material = m
+	q.size = Vector2(0.10, 0.10) if fucina else Vector2(0.035, 0.05)
+	q.material = Equip.mat_lucciola() if fucina else Effetti.mat_petalo(0)       # nella fucina faville, altrove cenere e scaglie che cadono
 	p.draw_pass_1 = q
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.add_child(p)

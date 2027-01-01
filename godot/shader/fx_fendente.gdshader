@@ -1,27 +1,37 @@
 shader_type spatial;
-// Scia di un fendente: una mezzaluna che spazza un arco (fase 0 → 1). Con giro = 1 fa tutto il cerchio.
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+// Scia di un fendente: una pennellata che spazza un arco (fase 0 → 1). Il corpo è inchiostro tirato a setole, che in coda si asciuga e resta a righe; il filo della lama arde.
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shader/fx_pennello.gdshaderinc"
 uniform vec4 colore : source_color = vec4(1.0);
 uniform float fase = 0.0;
 uniform float arco = 2.6;       // ampiezza in radianti
 uniform float interno = 0.55;   // raggio interno della lama (0..1)
-uniform float bianco = 1.0;     // quanto il filo vira al bianco (1 = come sempre, 0 = resta del colore)
-uniform float artiglio = 0.0;   // 1 = verso la punta la lama si stringe sul filo (i tagli d'ombra); 0 = piena fino in fondo
+uniform float bianco = 1.0;     // quanto il filo è rovente (1 = come sempre, 0 = resta del colore)
+uniform float artiglio = 0.0;   // 1 = verso la punta la lama si stringe fino al filo (i tagli d'ombra); 0 = resta un poco più larga, a setole
+
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
 	float d = length(p);
 	float ang = atan(p.x, -p.y);                         // 0 davanti, cresce in senso orario
 	float testa = -arco * 0.5 + arco * smoothstep(0.0, 0.7, fase);
 	float coda = -arco * 0.5 + arco * smoothstep(0.25, 1.0, fase);
-	float dentro = step(coda, ang) * step(ang, testa);
 	float lungo = clamp((ang - coda) / max(0.001, testa - coda), 0.0, 1.0);   // 0 in coda, 1 sul filo
-	float stretta = artiglio * smoothstep(0.50, 1.0, lungo), da = mix(interno, 0.965, stretta);
-	float radiale = smoothstep(da, da + mix(0.25, 0.03, stretta), d) * (1.0 - smoothstep(0.86, 1.0, d));
-	float filo = smoothstep(mix(0.80, 0.955, stretta), 0.97, d) * (1.0 - smoothstep(0.97, 1.0, d));
-	// striature lungo l'arco, come pennellate d'inchiostro trascinate dalla lama
-	float fibra = 0.55 + 0.45 * sin(d * 46.0 + sin(ang * 5.0) * 2.0) * sin(d * 17.0 + 1.3);
-	float sfrangia = smoothstep(0.0, 0.25, lungo + (sin(d * 60.0) * 0.5 + 0.5) * 0.25 - 0.12);
-	float a = dentro * (radiale * pow(lungo, 1.5) * fibra * sfrangia + filo * lungo * 1.8);
-	ALBEDO = mix(colore.rgb, vec3(1.0), (filo * 0.7 + pow(lungo, 6.0) * 0.5) * bianco) * 1.8;
-	ALPHA = clamp(a, 0.0, 1.0) * colore.a * (1.0 - smoothstep(0.75, 1.0, fase));
+	float passo = fwidth(d), fascia = max(1.0 - interno, 0.02), fitte = max(pn_fitte(max(21.0, 6.0 / fascia), passo), 2.5 / fascia);          // da sei setole a due e mezza nella striscia, mai una sola: era un nastro di plastica
+	float setola = pn_setole(d * fitte + pn_r(ang * 3.0) * 0.9), brucia;
+	float stretta = mix(0.88, 1.0, artiglio) * smoothstep(0.50, 1.0, lungo), da = mix(interno, 0.95, stretta);
+	float dentro = step(coda, ang) * step(ang, testa - setola * 0.16 * (1.0 - artiglio));
+	float fianco = smoothstep(da, da + 0.30 * (1.0 - stretta) + 0.02, d);
+	float orlo = 1.0 - smoothstep(0.955, 0.985, d + (pn_r(ang * 9.0) - 0.5) * 0.03);
+	float contorno = smoothstep(0.940, 0.952, d) * orlo;          // fuori dal filo, una riga d'inchiostro: il chiaro si legge anche sulla sabbia e sulla neve
+	float sottile = clamp(passo * 2.5, 0.006, 0.040);          // due quadretti e mezzo, per quanto sia grande l'arco: in proporzione, a cinque metri il filo era un tubo
+	float filo = smoothstep(0.940 - sottile - passo, 0.940 - sottile, d) * orlo * (1.0 - contorno);
+	// quanto si calca: molto sul filo e vicino alla lama, poco in coda e verso l'interno; e ogni tanto la mano si alza (intero, un giro pieno era un cerchio da botte)
+	float calca = lungo * 0.95 + fianco * 0.62 - 0.60 + (pn_r(ang * 2.3 + interno * 40.0) - 0.5) * 0.45 - 0.80 * smoothstep(0.50, 1.0, fase);          // e finendo si asciuga: svanendo tutto insieme era vetro
+	float segno = dentro * step(0.001, fianco) * pn_tratto(setola, pn_rr(vec2(ang * 6.0 + setola * 3.0, d * fitte)), calca, lungo, brucia) * orlo;
+	float acceso = dentro * filo * smoothstep(0.10, 0.45, lungo) * smoothstep(0.16, 0.34, pn_r(ang * 7.0 + 3.0) + 0.60 * lungo - 0.95 * smoothstep(0.55, 1.0, fase));
+	float via = 1.0 - smoothstep(0.88, 1.0, fase);
+	float caldo = (1.0 - contorno) * max(acceso * (0.62 + 0.38 * lungo * bianco), segno * brucia * (0.35 + 0.65 * fianco));
+	float copre = clamp(max(max(segno * 0.94, acceso), dentro * contorno * smoothstep(0.10, 0.45, lungo) * smoothstep(0.95, 0.60, fase) * 0.85), 0.0, 1.0) * via * colore.a;
+	ALBEDO = pn_brace(colore.rgb, caldo) * copre;
+	ALPHA = copre * mix(0.96, 0.55, smoothstep(0.75, 1.0, caldo));
 }

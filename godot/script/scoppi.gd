@@ -8,8 +8,8 @@ extends RefCounted
 
 const SH_ARCO := preload("res://shader/fx_arco.gdshader")
 const TIPI := {          # [colore, chiaro]
-	"statica": [Color(0.28, 0.60, 1.0), Color(0.82, 0.94, 1.0)],
-	"marchio": [Color(1.0, 0.12, 0.30), Color(1.0, 0.66, 0.78)],
+	"statica": [Color(0.24, 0.43, 0.66), Color(0.64, 0.75, 0.80)],
+	"marchio": [Color(0.66, 0.15, 0.25), Color(0.66, 0.46, 0.53)],
 	"sangue": [Color(0.95, 0.05, 0.04), Color(1.0, 0.42, 0.30)],
 }
 

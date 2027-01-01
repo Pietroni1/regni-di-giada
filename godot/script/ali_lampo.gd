@@ -6,14 +6,14 @@ extends Node3D
 
 const SH := preload("res://shader/ali_lampo.gdshader")
 const FORME := {
-	"fulmine": {"c": Color(0.16, 0.50, 1.0), "cuore": Color(0.80, 0.94, 1.0), "scuro": Color(0.03, 0.12, 0.72), "misura": 0.74, "trema": 0.13, "forza": 1.25},
+	"fulmine": {"c": Color(0.17, 0.37, 0.66), "cuore": Color(0.62, 0.75, 0.80), "scuro": Color(0.15, 0.22, 0.66), "misura": 0.74, "trema": 0.13, "forza": 1.25},
 	"montagna": {"c": Color(0.50, 0.40, 0.31), "cuore": Color(1.0, 0.50, 0.08), "scuro": Color(0.10, 0.075, 0.06), "misura": 0.76, "vene": 1.0},
-	"pugnali": {"c": Color(0.52, 0.10, 0.92), "cuore": Color(0.93, 0.68, 1.0), "scuro": Color(0.10, 0.01, 0.20), "misura": 0.72},
+	"pugnali": {"c": Color(0.41, 0.15, 0.66), "cuore": Color(0.62, 0.47, 0.66), "scuro": Color(0.10, 0.01, 0.20), "misura": 0.72},
 	"arco": {"c": Color(0.86, 0.58, 0.20), "cuore": Color(1.0, 0.90, 0.56), "scuro": Color(0.30, 0.15, 0.05), "misura": 0.88},
 	"messe": {"c": Color(0.62, 0.05, 0.04), "cuore": Color(1.0, 0.48, 0.24), "scuro": Color(0.09, 0.02, 0.03), "misura": 0.84},
 	"salasso": {"c": Color(0.78, 0.01, 0.03), "cuore": Color(1.0, 0.50, 0.42), "scuro": Color(0.20, 0.0, 0.01), "misura": 0.62, "forza": 1.2},
-	"ossario": {"c": Color(0.86, 0.78, 0.60), "cuore": Color(0.62, 1.0, 0.34), "scuro": Color(0.26, 0.20, 0.13), "misura": 0.82},
-	"trapasso": {"c": Color(0.18, 0.86, 0.56), "cuore": Color(0.86, 1.0, 0.94), "scuro": Color(0.02, 0.28, 0.22), "misura": 0.66, "fiamma": 0.15, "forza": 1.2},
+	"ossario": {"c": Color(0.86, 0.78, 0.60), "cuore": Color(0.44, 0.66, 0.28), "scuro": Color(0.26, 0.20, 0.13), "misura": 0.82},
+	"trapasso": {"c": Color(0.20, 0.66, 0.46), "cuore": Color(0.68, 0.80, 0.75), "scuro": Color(0.02, 0.28, 0.22), "misura": 0.66, "fiamma": 0.15, "forza": 1.2},
 }
 
 var gioco

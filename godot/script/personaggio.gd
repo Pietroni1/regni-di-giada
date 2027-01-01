@@ -718,7 +718,7 @@ func _metti_arma(tipo: String, grado: int) -> void:
 			break          # l'arco non fende: niente scia (era un velo bianco attorno a chi tira)
 		var sc := Equip.Scia.new()
 		sc.arma = a
-		sc.colore = Equip.SCIA_DI.get(_tema_arma, Color(0.72, 0.86, 1.0))
+		sc.colore = Equip.SCIA_DI.get(_tema_arma, Color(0.50, 0.58, 0.66))
 		add_child(sc)
 		_scie.append(sc)
 
@@ -772,7 +772,7 @@ func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
 	for a in armi:
 		Equip.effetti_arma(a, wu, wr, mio, _tema_arma)
 	for sc in _scie:
-		(sc as Equip.Scia).colore = l.c1.lightened(0.15) if not l.is_empty() else Equip.SCIA_DI.get(_tema_arma, Color(0.72, 0.86, 1.0))
+		(sc as Equip.Scia).colore = l.c1.lightened(0.15) if not l.is_empty() else Equip.SCIA_DI.get(_tema_arma, Color(0.50, 0.58, 0.66))
 	Equip.aura_armatura(self, bu, br, _tipo_arma)
 
 

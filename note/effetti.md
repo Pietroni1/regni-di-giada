@@ -18,7 +18,7 @@
   `_fiamma`, `_loto`, `_astrale`, `_giada`) che sceglie per `fx`; le cavalcature (tema `neutro`) e ogni `fx` non previsto
   ricadono su `_generico` e, per le aure, su `_aura` (un `fx` sconosciuto non dà errori). `_arricchisci` (gradi), `_risonanza` e
   `_firma` (segno a terra di annuncio/Affinata) seguono il tema; le 4 Supreme (`_suprema`) hanno una regia per classe nel
-  loro tema. Nuovi shader: `fx_forma` (mirino, loto, costellazione, sigillo di giada, palmo, vento, stella: `forma(pos, F_*, ...)`),
+  loro tema. Nuovi shader (i segni piatti di `fx_forma`, mirini, sigilli, stelle, sono stati tolti il 1 gennaio: in fondo, «A pennello»),
   `fx_ombra` (taglio scuro, fusione normale), `fx_cupola`; `fx_fendente` ha il parametro `bianco`. Texture di particelle
   (stella, petalo/penna) generate da codice. Leggerezza: particelle poche, `proiettile`/`fulmine` hanno `luce := false` quando
   ce ne sono molti (niente luci dinamiche in serie).
@@ -108,7 +108,7 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
   una quarantina di archi elettrici per un secondo e mezzo). Difetto: la porta del cielo sta a 8 m e con la visuale bassa
   può restare fuori dallo schermo. (Sagome e drago sono stati rifatti: Blocco 22.)
 
-- **Il fumo rasente a terra** (`Equip.fumo_basso(p, alto)`, `fumo_basso.gdshader`): un cartello di fumo che entra nel suolo si vede tagliato in una riga dritta. Questo materiale
+- **Il fumo rasente a terra** (`Equip.fumo_basso(p, alto)`, oggi `fumo.gdshader` con `Equip.mat_fumo(alto)`): un cartello di fumo che entra nel suolo si vede tagliato in una riga dritta. Questo materiale
   si dirada negli ultimi 22 cm: `alto` è quanto il nodo delle particelle sta sopra al terreno (lo shader legge la sua posizione, `NODE_POSITION_WORLD`). Usato ai piedi dell'Ombra,
   nella sua aura e nella polvere dei cocci; da usare per ogni fumo che striscia. Su un pendio ripido il lato a monte si dirada più in alto: non si nota.
 
@@ -323,3 +323,25 @@ scheletri. Da lontano si capisce che Via è e che cosa sta per fare.
 - Un `timer` con una funzione che ricorda un nodo: se il nodo muore prima, Godot protesta. Si ricorda un `weakref`.
 - Quello che copre chi gioca è sbagliato anche se è bello: la Marea Rossa si alza solo **dall'altra parte** e sui fianchi.
 - Foto al banco: `prova_fx` con `--segni=statica:1|frecce:4|filo:1|maturo:1`, `--pietre=5`, `--servi=5`.
+
+## A pennello (1 gennaio): le tecniche nello stile antico
+«Non mi piace lo stile» detto del villaggio valeva anche qui: nella luce vera del gioco ogni colpo era una sfumatura liscia di luce sommata, di giorno bianca e lucida come plastica. Adesso un effetto è **un colpo di pennello carico d'inchiostro
+passato sulla brace**: copre ciò che ha dietro, è scuro, il colore sta nelle setole e il chiaro solo sul filo.
+- **`fx_pennello.gdshaderinc`** ha i mattoni: `pn_setole(x)` (ogni setola porta la sua parte d'inchiostro) e `pn_brace(colore, t)` (0 inchiostro · 0,35 tizzone · 0,7 il suo colore · 1 il filo rovente, a otto gradini). `pn_brace` tiene basso
+  qualunque colore gli si dia: niente neon nemmeno se la tavolozza è accesa. Rosso e oro arroventano in **arancio**: in panna, il sangue diventava rosa.
+- **La fiamma** è `pn_fiamma(p, seme, t, fase, calore)`: tre lingue diverse, il piede strappato, le setole che salgono. Con una punta sola e il piede tondo era una goccia, rossa e lucida un peperoncino. La usano `fx_lingua` (particelle) e
+  `destriero_fx`; la stessa, per le icone, è `Tela.lingua` in `pittura.py`. Si prova fuori dal gioco in un secondo copiandola in numpy.
+- **Il colpo di pennello** è `pn_tratto(s, secca, pressa, viva, calore)`: `s` è la carica di quella setola, **la stessa dall'inizio alla fine del colpo**. È quello che fa le righe: una nera e asciutta accanto a una che arde. Quando il tono cambiava da un
+  lato all'altro della striscia, invece che da una setola all'altra, scie e fendenti erano lastre di vetro colorato. Finendo il colpo si asciuga (`pressa` scende con la fase), non sbiadisce tutto insieme. In coda al colpo restano due o tre setole.
+- **Setole mai più fitte di due quadretti** (`pn_fitte(quante, fwidth(x))`, a raddoppi): più fini si impastano, e da lontano il colpo torna un nastro liscio di plastica; ma mai meno di due e mezza nella striscia. `fwidth` si
+  scrive dentro `fragment()`, non in una funzione: lì `Antico` lo misura sul disegno di prima e lo allarga quanto un quadretto.
+- **Una lastra a mezza tinta è vetro**: la cupola e le colonne larghe un metro sembravano bottiglie. Fili stretti, che sbandano, quasi coprenti; il vuoto fra uno e l'altro lascia vedere chi sta dentro.
+- **Regole per ogni effetto nuovo**: `blend_premul_alpha` e `fog_disabled`; **si consuma dagli orli**, non sbiadisce; il rovente sta su un filo, mai su una toppa; **niente segni disegnati per terra** (mirini, sigilli, stelle: tolti `fx_forma`, `fx_anello`,
+  `fx_bronzo`, `fx_rune`, e con loro `Equip.cerchio_rune`): chi prende di mira usa quattro `morsa` di ferro che si chiudono, chi cura alza petali o braci.
+- **I colori dei vertici e delle particelle** arrivano come sono dipinti: negli shader `pow(COLOR.rgb, vec3(2.2))`. Un `Color` dato a un parametro d'istanza è già lineare. `INSTANCE_CUSTOM.x` è l'angolo della particella, `.y` l'età.
+- **Le tavolozze** (`PALETTE`, `PALETTE_RISVEGLIO`, `Mano.TINTE`, `Anime.TINTE`, `AliLampo.FORME`): freddi, verdi, viola e rosa stanno sotto 0,66 di chiaro. I caldi possono salire.
+- **Materie vere** al posto della luce: `osso` (segnato in **metri veri**: il gigante della Suprema, a misura di mano, era di plastica), `barca` (fasciame incatramato), `freccia` (canna affumicata, legature, ferro battuto, penne strappate: una maglia sola per
+  frecce e coltelli, `ViaArco.freccia`), `sangue` (denso, a fili, `tinta`), `luna_rossa` (mari, crateri, lingue di nebbia), `fumo` (dipinto, `tools/effetti/fumo.py`), `segno_passi`, `corteo`, `legame`.
+- **Le copie che restano indietro** (`fx_copia`) hanno macchie grandi quanto lo schermo le vuole, a potenze di due: più fini di quattro punti diventavano retinatura bianca e azzurra.
+- **Le armi potenziate** (`arma.gdshader`): dove arde il ferro è nero, e la brace sta a chiazze. Accesa dappertutto sopra l'acciaio chiaro, un pugnale rosso era rosa.
+- **Foto**: `prova_fx --mondo=13` (o 22) mette il terreno, il cielo e la passata finale del gioco vero, `--gioca=1` la visuale di chi gioca. Gli effetti si giudicano solo lì, di giorno e di notte.

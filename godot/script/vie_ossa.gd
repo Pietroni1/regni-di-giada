@@ -7,8 +7,8 @@ extends RefCounted
 const Forme := preload("res://script/forme_armi.gd")
 const Corteo := preload("res://script/corteo.gd")
 const SU := Vector3.UP
-const VERDE := Color(0.50, 1.0, 0.25)
-const ANIMA := Color(0.36, 1.0, 0.58)
+const VERDE := Color(0.42, 0.68, 0.14)
+const ANIMA := Color(0.26, 0.60, 0.36)
 const AVORIO := Color(0.80, 0.72, 0.55)
 const REGIE := ["punta_osso", "eruzione_ossa", "evoca_servi", "filo_anime", "corteo_perduti"]
 
@@ -82,7 +82,7 @@ static func _eruzione(fx: Effetti, c: Dictionary) -> void:
 ## Rialzatevi: chi chiama batte il bastone a terra e il richiamo si allarga; gli scheletri li fa uscire servi.gd, uno per Osso.
 static func _rialzatevi(fx: Effetti, c: Dictionary) -> void:
 	var qui: Vector3 = c.qui
-	Tecniche.onda(fx, qui + Vector3(0, 0.3, 0), SU, VERDE, Color(0.9, 1.0, 0.7), 0.5, 3.6, 0.45, 0.05)
+	Tecniche.onda(fx, qui + Vector3(0, 0.3, 0), SU, VERDE, Color(0.60, 0.66, 0.49), 0.5, 3.6, 0.45, 0.05)
 	fx.crepe(qui, VERDE, 2.6, 1.5)
 	fx.fiamme(qui, VERDE, 16, 1.0, 2.2, 0.6)
 	fx.bagliore(c.mano, VERDE, 2.4, 0.3)
@@ -149,7 +149,7 @@ static func emblema_ponte(chi: Node3D, durata: float) -> void:
 	chi.add_child(n)
 	var dietro := TecnicheMorte.DietroLaTesta.new()
 	n.add_child(dietro)
-	var m := Tecniche.mat(ANIMA, Color(0.92, 1.0, 0.94), 0.8, 1.3, 3.0, 0.5)
+	var m := Tecniche.mat(ANIMA, Color(0.73, 0.80, 0.75), 0.8, 1.3, 3.0, 0.5)
 	var arco := func(u: float, alto := 0.0) -> Vector3:
 		var a := lerpf(-1.15, 1.15, u)
 		return Vector3(sin(a) * 1.55, (cos(a) - 0.40) * 1.35 + alto, 0)
@@ -215,7 +215,7 @@ class Barca:
 	var kd := "fenice"
 
 	func _ready() -> void:
-		_m = Tecniche.mat(ViaOssa.ANIMA.darkened(0.25), Color(0.80, 1.0, 0.85), 0.72, 1.15, 0.7, 0.5)
+		_m = Tecniche.mat(ViaOssa.ANIMA.darkened(0.25), Color(0.62, 0.80, 0.67), 0.72, 1.15, 0.7, 0.5)
 		_osso = TecnicheMorte.osso_vivo(ViaOssa.ANIMA, 3.0)
 		add_child(_corpo)
 		_scafo()
@@ -230,9 +230,9 @@ class Barca:
 		TecnicheMorte.pezzo(_corpo, "teschio_urlo", _osso, Transform3D(Basis(Vector3.RIGHT, -0.15), Vector3(0, 2.35, LUNGA * 0.485)), Vector3.ONE * 4.6)
 		var asta := Forme.cil(0.05, 0.07, 3.2, Vector3(0, 3.1, LUNGA * 0.36), _m, _corpo, Vector3(0.5, 0, 0), 6)
 		asta.material_override = _m
-		TecnicheMorte.pezzo(_corpo, "teschio_rado", TecnicheMorte.osso_vivo(Color(0.75, 1.0, 0.70), 7.0), Transform3D(Basis.IDENTITY, Vector3(0, 3.75, LUNGA * 0.47)), Vector3.ONE * 3.0)
+		TecnicheMorte.pezzo(_corpo, "teschio_rado", TecnicheMorte.osso_vivo(Color(0.51, 0.66, 0.49), 7.0), Transform3D(Basis.IDENTITY, Vector3(0, 3.75, LUNGA * 0.47)), Vector3.ONE * 3.0)
 		var l := OmniLight3D.new()
-		l.light_color = Color(0.62, 1.0, 0.74)
+		l.light_color = Color(0.44, 0.66, 0.51)
 		l.light_energy = 4.5
 		l.omni_range = 17.0
 		l.position = Vector3(0, 4.0, LUNGA * 0.44)
@@ -289,19 +289,19 @@ class Barca:
 				var b: Vector3 = griglia[i][k + 1]
 				var c: Vector3 = griglia[i + 1][k + 1]
 				var d: Vector3 = griglia[i + 1][k]
-				for v: Vector3 in [a, b, c, a, c, d, a, c, b, a, d, c]:
-					st.add_vertex(v)
+				var ua := Vector2(a.z, k * 0.30)
+				var ub := Vector2(b.z, (k + 1) * 0.30)
+				var uc := Vector2(c.z, (k + 1) * 0.30)
+				var ud := Vector2(d.z, k * 0.30)
+				for v: Array in [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud], [a, ua], [c, uc], [b, ub], [a, ua], [d, ud], [c, uc]]:
+					st.set_uv(v[1])
+					st.add_vertex(v[0])
 		st.generate_normals()
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.075, 0.105, 0.085)
-		m.emission_enabled = true
-		m.emission = Color(0.05, 0.30, 0.16)
-		m.emission_energy_multiplier = 0.5
-		m.roughness = 0.8
-		m.rim_enabled = true
-		m.rim = 1.0
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/barca.gdshader")
+		m.set_shader_parameter("colore", ViaOssa.ANIMA)
 		mi.material_override = m
 		_corpo.add_child(mi)
 
@@ -353,7 +353,7 @@ static func traghettatore(fx: Effetti, c: Dictionary) -> void:
 			if not Tecniche._vivo(da):
 				return
 			var p := da.global_position
-			Tecniche.onda(fx, p + Vector3(0, 0.35, 0), SU, ANIMA, Color(0.9, 1.0, 0.85), 1.0, R, 0.5, 0.05)
+			Tecniche.onda(fx, p + Vector3(0, 0.35, 0), SU, ANIMA, Color(0.71, 0.80, 0.67), 1.0, R, 0.5, 0.05)
 			fx.scuoti(0.35)
 			var amici: Array = [da]
 			var g := fx.get_parent()

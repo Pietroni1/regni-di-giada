@@ -8,8 +8,6 @@ extends Node3D
 var altezza := 2.0                    # altezza del corpo (testa)
 var _attivi: Dictionary = {}          # tipo → { "resto": secondi rimasti, "nodo": Node3D }
 
-static var _mat_goccia: StandardMaterial3D
-static var _mat_stella: StandardMaterial3D
 
 
 ## Tipo visivo di un effetto: dal campo `tipo` dell'effetto (shared/data.js), altrimenti dall'id.
@@ -25,30 +23,8 @@ static func tipo_di(nome: String) -> String:
 	return "marchio"
 
 
-static func mat_goccia() -> StandardMaterial3D:
-	if _mat_goccia == null:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = Equip.alone()
-		m.billboard_keep_scale = true          # vedi Equip.mat_fumo
-		_mat_goccia = m
-	return _mat_goccia
-
-
-static func mat_stella() -> StandardMaterial3D:
-	if _mat_stella == null:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		m.albedo_texture = Effetti._texture("stella")
-		m.albedo_color = Color(1.0, 0.92, 0.4)
-		_mat_stella = m
-	return _mat_stella
+static func mat_goccia() -> ShaderMaterial:
+	return Effetti.mat_petalo(2)
 
 
 func metti(nome: String, ms: float) -> void:
@@ -64,7 +40,7 @@ func metti(nome: String, ms: float) -> void:
 	set_process(true)
 
 
-## Marchi dell'Ombra: n schegge cremisi che girano attorno al petto del nemico (0 = tolti).
+## Marchi dell'Ombra: n schegge nere col filo cremisi che girano attorno al petto del nemico, la punta in giù (0 = tolti).
 func marchi(n: int, ms: float) -> void:
 	if _attivi.has("marchi"):
 		(_attivi["marchi"].nodo as Node3D).queue_free()
@@ -74,46 +50,10 @@ func marchi(n: int, ms: float) -> void:
 	var g := Node3D.new()
 	g.set_meta("giro", 2.6)
 	g.position = Vector3(0, altezza * 0.62, 0)
-	var raggio := clampf(altezza * 0.3, 0.45, 1.2)
-	for i in range(n):
-		var perno := Node3D.new()
-		perno.rotation.y = TAU * i / float(n)
-		g.add_child(perno)
-		var mi := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(0.2, 0.52)
-		mi.mesh = q
-		mi.material_override = mat_marchio()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = Vector3(raggio, 0, 0)
-		mi.rotation = Vector3(0, PI * 0.5, PI)        # la punta in giù, la lama rivolta al nemico
-		perno.add_child(mi)
-		var mi2 := MeshInstance3D.new()             # una seconda lamina di traverso: si vede da ogni lato
-		mi2.mesh = q
-		mi2.material_override = mat_marchio()
-		mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi2.position = Vector3(raggio, 0, 0)
-		mi2.rotation = Vector3(0, 0, PI)
-		perno.add_child(mi2)
+	g.add_child(Tecniche.corona_schegge(n, clampf(altezza * 0.3, 0.45, 1.2), 0.62, Color(1.0, 0.10, 0.16), PI))
 	add_child(g)
 	_attivi["marchi"] = {"resto": ms / 1000.0, "nodo": g}
 	set_process(true)
-
-
-static var _mat_marchio: StandardMaterial3D
-
-
-static func mat_marchio() -> StandardMaterial3D:
-	if _mat_marchio == null:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.albedo_texture = Effetti._texture("petalo")
-		m.albedo_color = Color(1.0, 0.12, 0.3)
-		_mat_marchio = m
-	return _mat_marchio
 
 
 func togli(tipo: String) -> void:
@@ -172,8 +112,8 @@ func _crea(tipo: String) -> Node3D:
 	match tipo:
 		"veleno":
 			# gocce verde acido che colano dal corpo, bolle che salgono sopra la testa, un velo di vapore verde scuro
-			_gocce(g, Color(0.5, 1.0, 0.1), Color(0.15, 0.6, 0.05), 18, 0.3, h * 0.62, largo, 6.0, 0.8)
-			var bolle := Equip.particelle(g, 10, 0.34, 1.3, Color(0.6, 1.0, 0.25), Color(0.2, 0.8, 0.1), 0.9)
+			_gocce(g, Color(0.38, 0.66, 0.15), Color(0.22, 0.60, 0.14), 18, 0.3, h * 0.62, largo, 6.0, 0.8)
+			var bolle := Equip.particelle(g, 10, 0.34, 1.3, Color(0.43, 0.66, 0.22), Color(0.22, 0.66, 0.15), 0.9)
 			bolle.position = Vector3(0, h * 0.75, 0)
 			bolle.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 			bolle.emission_sphere_radius = largo * 0.9
@@ -182,7 +122,7 @@ func _crea(tipo: String) -> Node3D:
 			bolle.initial_velocity_min = 0.3
 			bolle.initial_velocity_max = 0.9
 			bolle.gravity = Vector3(0, 0.6, 0)
-			var vap := Equip.particelle(g, 8, 1.3, 1.5, Color(0.2, 0.6, 0.1), Color(0.1, 0.3, 0.05), 0.6, true)
+			var vap := Equip.particelle(g, 8, 1.3, 1.5, Color(0.25, 0.60, 0.16), Color(0.1, 0.3, 0.05), 0.6, true)
 			vap.position = Vector3(0, h * 0.45, 0)
 			vap.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 			vap.emission_sphere_radius = largo
@@ -211,22 +151,14 @@ func _crea(tipo: String) -> Node3D:
 			sch.explosiveness = 0.7
 			sch.lifetime = 0.5
 		"stordito", "squilibrato":
-			# tre stelle che girano sopra la testa
-			g.set_meta("giro", 5.0)
-			g.position = Vector3(0, h + 0.3, 0)
-			for i in range(3):
-				var mi := MeshInstance3D.new()
-				var q := QuadMesh.new()
-				q.size = Vector2(0.5, 0.5)
-				mi.mesh = q
-				mi.material_override = mat_stella()
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				var a := TAU * i / 3.0
-				mi.position = Vector3(cos(a), 0.06 * sin(a * 2.0), sin(a)) * (largo + 0.15)
-				g.add_child(mi)
+			# una corona di cinque schegge nere col filo d'oro, storta, che gira sopra la testa (erano tre stelline gialle, da cartone animato)
+			g.set_meta("giro", 3.4)
+			g.position = Vector3(0, h + 0.28, 0)
+			g.rotation = Vector3(0.16, 0.0, 0.10)
+			g.add_child(Tecniche.corona_schegge(5, largo + 0.10, 0.42, Color(1.0, 0.62, 0.12), 0.42))
 		"lento":
 			# brina azzurra che sale lenta attorno alle gambe
-			var br := Equip.particelle(g, 14, 0.36, 1.2, Color(0.6, 0.85, 1.0), Color(0.3, 0.55, 1.0), 0.85)
+			var br := Equip.particelle(g, 14, 0.36, 1.2, Color(0.43, 0.57, 0.66), Color(0.25, 0.40, 0.66), 0.85)
 			br.position = Vector3(0, h * 0.2, 0)
 			br.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 			br.emission_sphere_radius = largo
@@ -247,19 +179,11 @@ func _crea(tipo: String) -> Node3D:
 			fi.gravity = Vector3(0, 1.5, 0)
 			Equip.a_lingue(fi, Vector2(0.26, 0.48), Color(1.0, 0.45, 0.08))
 		_:
-			# marchio: una stella viola che ruota piano sopra la testa, con un filo di fumo scuro
+			# marchio: una scheggia appesa a niente sopra la testa, con la punta in giù e un filo di fumo scuro
 			g.set_meta("giro", 1.6)
-			g.position = Vector3(0, h + 0.45, 0)
-			var mi := MeshInstance3D.new()
-			var q := QuadMesh.new()
-			q.size = Vector2(0.5, 0.5)
-			mi.mesh = q
-			var m := mat_stella().duplicate() as StandardMaterial3D
-			m.albedo_color = Color(0.75, 0.3, 1.0)
-			mi.material_override = m
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			g.add_child(mi)
-			var fu := Equip.particelle(g, 4, 0.5, 1.0, Color(0.3, 0.1, 0.45), Color(0.15, 0.05, 0.25), 0.5, true)
+			g.position = Vector3(0, h + 0.55, 0)
+			g.add_child(Tecniche.corona_schegge(1, 0.0, 0.66, Color(0.44, 0.17, 0.66), PI))
+			var fu := Equip.particelle(g, 4, 0.5, 1.0, Color(0.32, 0.14, 0.45), Color(0.15, 0.05, 0.25), 0.5, true)
 			fu.direction = Vector3.UP
 			fu.spread = 30.0
 			fu.initial_velocity_min = 0.2

@@ -45,11 +45,12 @@ static func luce(c: Color, en := 1.5) -> StandardMaterial3D:
 	if _mats.has(k):
 		return _mats[k]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = c.darkened(0.25)
-	m.roughness = 0.25
+	# un tizzone dietro un vetro vecchio, non una lampadina: con tutta la luce che chiedeva, la testa del bastone era un tondo bianco
+	m.albedo_color = c.darkened(0.55)
+	m.roughness = 0.55
 	m.emission_enabled = true
-	m.emission = c
-	m.emission_energy_multiplier = en
+	m.emission = Color.from_hsv(c.h, c.s, minf(c.v, 0.66))
+	m.emission_energy_multiplier = 0.45 + 0.25 * minf(en, 3.0)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mats[k] = m
 	return m
@@ -59,10 +60,10 @@ static func luce(c: Color, en := 1.5) -> StandardMaterial3D:
 ## che si accende, il colore che prende il metallo al buio e la luce dei segni.
 const NOTTE := {
 	"spada": [1, Color(0.10, 0.06, 0.05), Color(1.0, 0.45, 0.14)],
-	"pugnale": [2, Color(0.10, 0.035, 0.13), Color(1.0, 0.24, 0.42)],
+	"pugnale": [2, Color(0.085, 0.04, 0.085), Color(0.88, 0.15, 0.15)],
 	"arco": [3, Color(0.09, 0.06, 0.05), Color(1.0, 0.55, 0.22)],
 	"pugni": [4, Color(0.12, 0.05, 0.035), Color(1.0, 0.46, 0.10)],
-	"bastone": [5, Color(0.05, 0.075, 0.04), Color(0.50, 1.0, 0.30)],
+	"bastone": [5, Color(0.05, 0.075, 0.04), Color(0.46, 0.72, 0.20)],
 	"falce": [6, Color(0.10, 0.03, 0.035), Color(1.0, 0.20, 0.10)],
 }
 

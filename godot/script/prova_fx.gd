@@ -5,6 +5,7 @@ extends Node3D
 ##         --t=0.12,0.3,0.6 --cartella=/percorso [--l=20] [--ris=1] [--pot=1] [--bersagli=5] [--dist=6] [--sesso=f]
 ##         [--notte=1] [--yaw=0.6] [--zoom=1] [--su=0.25] [--grado=4] [--film=1] [--io=1 --lontano=7] [--dura=3]
 ## `--antico=1|2 --x=4000 --z=4032`: nella Cripta nello stile antico (antico.gd), al posto del prato; le coordinate devono cadere dove il terreno è a zero.
+## `--mondo=13` (o 22): il terreno, il cielo e la passata finale del gioco a quell'ora: è così che si giudicano i colori di una tecnica. `--gioca=1` la visuale di chi gioca, da dietro e da lontano.
 ## `--nebbia=0.03`: la nebbia del gioco, più fitta. Uno shader di luce a cui manca `fog_disabled` la somma anche dov'è trasparente: qui si vede il riquadro attorno all'effetto.
 ## `--segni=statica:1` (o frecce:4, filo:1, maturo:1) mette ai bersagli i segni delle Vie, `--pietre=5` le pietre a chi gioca.
 ## `unico@sipario` (o prestito, riso, pianto, rintocco, campana_muta, pennello, schizzo, registro, mai_scritto): il potere di un pezzo unico; `--elmo=volto_omote` il copricapo di chi gioca.
@@ -19,6 +20,14 @@ extends Node3D
 const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
 		"mietitore": ["falce_fienaia", "falce_becchino", "falce_corvo", "falce_eclissi"], "negromante": ["bastone_salice", "bastone_pruno", "bastone_cielo", "bastone_nubi"]}
 
+const Banco := preload("res://script/prova_mappa.gd")
+
+## Il terreno dei regni e basta: niente piante né case, che qui pesano e coprono.
+class Prato extends Mondo:
+	func _passi() -> Array:
+		return super().filter(func(p: Array) -> bool: return p[0] in ["terreno", "acqua"])
+
+var _regno: Banco.Segnaposto           # quello che il cielo chiede al gioco (--mondo)
 var ents := {}              # come in Gioco: gli effetti cercano qui i nemici vicini
 var fx: Effetti
 var _arg := {}
@@ -35,10 +44,12 @@ func _ready() -> void:
 			var kv := a.substr(2).split("=", true, 1)
 			_arg[kv[0]] = kv[1]
 	var classe := String(_arg.get("classe", "lama"))
-	var x0 := float(_arg.get("x", "-228"))
-	var z0 := float(_arg.get("z", "-228"))
+	var x0 := float(_arg.get("x", "-200" if _arg.has("mondo") else "-228"))
+	var z0 := float(_arg.get("z", "-168" if _arg.has("mondo") else "-228"))
 	_centro = Vector3(x0, Dati.altezza(x0, z0), z0)
-	if _arg.has("antico"):
+	if _arg.has("mondo"):
+		await _mondo_vero()
+	elif _arg.has("antico"):
 		Antico.modo = int(_arg.antico)
 		Antico.traduci_tutti(Antico.modo > 0)
 		var aria := WorldEnvironment.new()
@@ -90,9 +101,14 @@ func _ready() -> void:
 		add_child(b)
 		ents[10 + i] = b
 		_bersagli.append(b)
-	_cam = Camera3D.new()
+	if _regno != null:
+		_regno.me = _io
+		for b: Entita in _bersagli:
+			_regno.ents[b.id] = b
+	if _cam == null:
+		_cam = Camera3D.new()
+		add_child(_cam)
 	_cam.fov = 38.0
-	add_child(_cam)
 	var yaw := float(_arg.get("yaw", "0.95"))
 	var zoom := float(_arg.get("zoom", "1"))
 	var lontano := (dist * 1.25 + 9.0) / zoom
@@ -103,6 +119,10 @@ func _ready() -> void:
 		mira = Vector3(_io.x, Dati.altezza(_io.x, _io.z) + float(_arg.get("mira", "1.7")), _io.z)
 		lontano = float(_arg.get("lontano", "7"))
 	_cam.position = mira + Vector3(sin(yaw) * cos(su), sin(su), -cos(yaw) * cos(su)).rotated(Vector3.UP, PI * 0.5) * lontano
+	if _arg.has("gioca"):                      # come Gioco._visuale
+		mira = Vector3(_io.x, Dati.altezza(_io.x, _io.z) + 1.7, _io.z)
+		_cam.fov = 60.0
+		_cam.position = mira + Vector3(0.0, sin(0.42), -cos(0.42)) * 13.0
 	_cam.look_at(mira)
 	_cam.current = true
 	if _arg.has("segno"):
@@ -658,6 +678,46 @@ func _process(dt: float) -> void:
 	else:
 		_cam.h_offset = 0.0
 		_cam.v_offset = 0.0
+
+
+func _mondo_vero() -> void:
+	Cielo.subito = true
+	Impostazioni.qualita = 2
+	Antico.modo = 1
+	Antico.traduci_tutti(true)
+	Banco.accendi(self)
+	_regno = Banco.Segnaposto.new()
+	add_child(_regno)
+	_cam = Camera3D.new()
+	_cam.far = 620.0
+	_regno.add_child(_cam)
+	_cam.current = true
+	_regno.cam = _cam
+	var qui := Entita.new()                     # dove si sta, finché non c'è chi gioca
+	_regno.add_child(qui)
+	qui.set_process(false)
+	qui.x = _centro.x
+	qui.z = _centro.z
+	qui.global_position = _centro
+	_regno.me = qui
+	_regno.mondo = Node3D.new()
+	_regno.add_child(_regno.mondo)
+	_regno.cielo = Cielo.new()
+	_regno.cielo.gioco = _regno
+	_regno.add_child(_regno.cielo)
+	var ten := Tenebra.new()
+	ten.gioco = _regno
+	_regno.add_child(ten)
+	var m := Prato.new()
+	add_child(m)
+	await m.costruisci()
+	var we: WorldEnvironment = $Ambiente
+	ten.zona("", false, "", we, we.environment)
+	_regno.regni = true
+	var tempo := String(_arg.get("tempo", "sereno"))
+	_regno.cielo._su_cielo({"h": float(_arg.mondo), "g": 0.0, "m": {"piana": tempo, "borgo": tempo, "altopiano": tempo}})
+	for i in range(12):                          # la nebbia si assesta
+		await RenderingServer.frame_post_draw
 
 
 func _ambiente() -> void:

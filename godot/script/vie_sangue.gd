@@ -23,11 +23,12 @@ static func tecnica(fx: Effetti, c: Dictionary) -> void:
 
 
 ## Sangue vero, denso (shader/sangue.gdshader). misura: quanto è grande la forma, in metri.
-static func liquido(misura: float, schiuma := 1.0) -> ShaderMaterial:
+static func liquido(misura: float, schiuma := 1.0, colore := SANGUE) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shader/sangue.gdshader")
 	m.set_shader_parameter("misura", misura)
 	m.set_shader_parameter("schiuma", schiuma)
+	m.set_shader_parameter("tinta", colore)
 	return m
 
 
@@ -185,8 +186,7 @@ static func _vena(fx: Effetti, c: Dictionary) -> void:
 
 
 static func _goccia_va(fx: Effetti, da: Vector3, a: Vector3, tempo: float) -> void:
-	var m := Tecniche.mat(SANGUE, VIVO, 0.85, 1.3, 8.0)
-	m.set_shader_parameter("fase", 0.3)
+	var m := liquido(0.30, 0.0)
 	var n := Node3D.new()
 	fx.add_child(n)
 	n.global_transform = Transform3D(Tecniche.base(a - da), da)
