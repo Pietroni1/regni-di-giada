@@ -177,6 +177,9 @@ Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`
   larghi (`sangue`, `fx_coda`): stirati sono fogli di plastica. Un piede o una testa tagliati dritti fanno una tenda: si strappano.
 - **Le cose evocate sono di materia** (`fx_spettro` con `ferro` 1): `strato`, `materia` e `sporco` dicono quale pelle dipinta (`scolpite`) e che tinta; le spade sono ferro, la falce di luna dell'arciere pietra coi licheni, e arde solo il filo.
   L'eclissi dell'Ombra è un quadro solo rivolto alla visuale (`fx_eclissi`): orlo che arde da una parte, corona strappata, inchiostro che cola.
+- **Roccia spezzata** (`antico_lastra`, usata da `RocceRotte.materiale`: Montagna, giganti, Segreti, impatti): la pelle della pietra in metri veri anche se il pezzo è stirato, spaccature a spigoli (confini fra celle, non tutte aperte) con la
+  brace in fondo; `grande` le allarga e le allontana sui massi grossi come case. `vene` nero: pietra spenta, e le spaccature si vedono lo stesso.
+- **Ali della Sete Rossa** (`fx_ali_sangue`): dita d'osso piegate e nodose e sangue rappreso teso in mezzo, intero al polso e strappato all'orlo. Dritte e chiare, le ossa erano le stecche di un ombrello; tutta a fili, la pelle era una frangia di capelli.
 - **Le cose che si tengono in mano** vogliono un pixel da tre millimetri (`antico_arma`, `antico_osso`), non da tre centimetri: chi gioca le ha davanti tutto il tempo.
 - **La luce sommata** (`blend_add`: aloni, raggi, polvere) tiene 48 toni, non 13: sul buio il primo gradino si vedeva già, e gli aloni erano cipolle, i raggi strisce. Quello che **copre** resta a 13.
 - **I corvi** (`antico_corvo`, al posto di `corvo` in `Antico.RIFATTI`): le penne sono dipinte una per una e quelli che combattono hanno la brace sull'orlo (`acceso`). Passando dal traduttore, da vicino erano sagome grigie.

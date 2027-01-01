@@ -1,7 +1,7 @@
 class_name RocceRotte
 ## La roccia dei colpi a terra (Montagna, Monaco, Supreme, boss): lastre alte dalla cima spezzata e sassi a spigoli vivi, al posto
 ## delle scatole lisce. Le forme si costruiscono una volta sola e si riusano; strati, spigoli chiari, terra alla base e
-## vene accese li dipinge shader/lastra.gdshader.
+## vene accese li dipinge shader/antico_lastra.gdshader.
 
 const QUANTE := 7
 
@@ -28,15 +28,13 @@ static func sasso(i: int) -> Mesh:
 
 ## `vene`: il colore che arde nelle crepe (nero = pietra spenta). `intera`: per le forme che non sono di questo file (magli, scaglie),
 ## che non hanno i colori dei vertici.
-static func materiale(vene := Color.BLACK, intera := false, in_metri := false) -> ShaderMaterial:
-	var k := vene.to_html(false) + ("i" if intera else "") + ("m" if in_metri else "")
+static func materiale(vene := Color.BLACK, intera := false) -> ShaderMaterial:
+	var k := vene.to_html(false) + ("i" if intera else "")
 	if not _mat.has(k):
 		var m := ShaderMaterial.new()
-		m.shader = preload("res://shader/lastra.gdshader")
+		m.shader = preload("res://shader/antico_lastra.gdshader")
 		m.set_shader_parameter("vene", vene)
 		m.set_shader_parameter("spigoli", 0.0 if intera else 1.0)
-		if in_metri:
-			m.set_shader_parameter("misura", Vector3(1.0, 0.55, 1.0))
 		_mat[k] = m
 	return _mat[k]
 

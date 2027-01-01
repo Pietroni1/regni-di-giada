@@ -5,6 +5,7 @@ extends RefCounted
 ##   Salasso   Vena Aperta · Cerchio di Sangue · i colpi della Luna sui feriti · Patto di Sangue · Sete Rossa · Marea Rossa
 
 const Forme := preload("res://script/forme_armi.gd")
+const SH_ALI := preload("res://shader/fx_ali_sangue.gdshader")
 const SU := Vector3.UP
 const SANGUE := Color(0.95, 0.05, 0.04)
 const SCURO := Color(0.34, 0.01, 0.015)
@@ -293,24 +294,42 @@ static func emblema_sete(chi: Node3D, durata: float) -> void:
 	var n := Node3D.new()
 	n.position = Vector3(0, 1.55, -0.32)
 	chi.add_child(n)
-	var m := Tecniche.mat(Color(0.85, 0.02, 0.05), VIVO, 0.8, 1.2, 3.2, 0.5)
 	for sgn: float in [-1.0, 1.0]:
 		var perno := Tecniche.Battito.new()
-		perno.ampio = 0.16 * sgn
-		perno.rotation.z = 0.30 * sgn
+		perno.ampio = 0.13 * sgn
+		perno.position.x = 0.10 * sgn
 		n.add_child(perno)
-		var a := Tecniche.ala(m, 1.95)
-		a.rotation = Vector3(0.0, 0.0 if sgn > 0.0 else PI, 0.0)
-		a.scale = Vector3(0.05, 1.0, 1.0)
+		var m := ShaderMaterial.new()
+		m.shader = SH_ALI
+		m.set_shader_parameter("colore", Color(0.85, 0.02, 0.05))
+		m.set_shader_parameter("seme", 1.3 if sgn > 0.0 else 4.1)
+		var q := QuadMesh.new()
+		q.size = Vector2(1.15, 1.55) * 1.55                  # (METRI, nello shader)
+		q.subdivide_width = 7
+		q.center_offset = Vector3((1.15 * 0.5 - 0.05) * 1.55, 0, 0)
+		var a := MeshInstance3D.new()
+		a.mesh = q
 		perno.add_child(a)
-		a.create_tween().tween_property(a, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		var g := Equip.particelle(perno, 9, 0.16, 0.8, Color(0.95, 0.04, 0.03), Color(0.4, 0.0, 0.0), 0.95)
+		Tecniche.vesti(a, m)
+		a.scale = Vector3(0.05 * sgn, 1.0, 1.0)
+		a.create_tween().tween_property(a, "scale", Vector3(sgn, 1.0, 1.0), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_tieni_ala(a, m, durata)
+		var g := Equip.particelle(perno, 9, 0.16, 0.8, Color(0.42, 0.015, 0.012), Color(0.16, 0.0, 0.0), 0.95)
 		g.material_override = Afflizioni.mat_goccia()
 		g.position = Vector3(sgn * 0.9, 0.1, 0)
 		g.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 		g.emission_box_extents = Vector3(0.8, 0.2, 0.05)
 		g.gravity = Vector3(0, -8, 0)
-	Tecniche.tieni(n, m, durata)
+	var via := n.create_tween()
+	via.tween_interval(maxf(0.4, durata) + 0.8)
+	via.tween_callback(n.queue_free)
+
+
+static func _tieni_ala(a: Node3D, m: ShaderMaterial, durata: float) -> void:
+	var t := a.create_tween()
+	t.tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.0, 0.25, 0.3)
+	t.tween_interval(maxf(0.1, durata - 0.3))
+	t.tween_method(func(v: float) -> void: m.set_shader_parameter("fase", v), 0.25, 1.0, 0.8)
 
 
 static func accendi_sete(fx: Effetti, c: Dictionary) -> void:

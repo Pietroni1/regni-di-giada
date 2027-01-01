@@ -663,7 +663,7 @@ def _testa_maglio():
 
 
 def _spigoli(forma, f, h):
-    """Per lastra.gdshader: R = quanto si è su uno spigolo, G = 1 (niente terra attaccata)."""
+    """Per antico_lastra.gdshader: R = quanto si è su uno spigolo, G = 1 (niente terra attaccata)."""
     p, n, c, fa = forma
     dentro = np.clip(-f(p - n * h) / h, 0, 1)
     c = np.stack([np.clip(1.25 - dentro, 0, 1), np.ones(len(p)), np.zeros(len(p)), np.ones(len(p))], 1)

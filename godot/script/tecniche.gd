@@ -468,7 +468,7 @@ static func _lama_tuono(fx: Effetti, c: Dictionary) -> void:
 ## Maglio di roccia con le fasce incise che ardono. Origine al centro della testa, manico lungo +Y.
 static func _maglio(col: Color, k: float) -> Node3D:
 	var n := Node3D.new()
-	var sasso := RocceRotte.materiale(col.darkened(0.25), false, true)
+	var sasso := RocceRotte.materiale(col.darkened(0.25))
 	var brace := Edifici.mat(col, 0.5, 0.0, 3.0)
 	for q: Array in [["maglio", sasso], ["maglio_brace", brace]]:
 		var mi := MeshInstance3D.new()

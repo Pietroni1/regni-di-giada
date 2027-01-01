@@ -158,7 +158,7 @@ di **oggetti veri nello spazio** (l'Ombra aveva già le sue regie; le tecniche a
 ## Rocce spezzate (Blocco 19)
 - Le lastre che spuntano da terra (Montagna, Suprema della Lama, impatti) erano prismi lisci color crema. Ora vengono da
   `rocce_rotte.gd`: `RocceRotte.lastra(i)` e `RocceRotte.sasso(i)` danno mesh a strati, col bordo rotto e irregolare (poche forme
-  calcolate una volta, girate e stirate a ogni uso); `RocceRotte.materiale(vene, intera)` il materiale (`shader/lastra.gdshader`: strati,
+  calcolate una volta, girate e stirate a ogni uso); `RocceRotte.materiale(vene, intera)` il materiale (`shader/antico_lastra.gdshader`: strati,
   spigoli chiari, terra al piede, crepe). Le crepe **ardono e si spengono** col colore delle `vene`: ogni lastra ha il suo
   `acceso` e il suo `seme` (parametri d'istanza), perciò il materiale è uno solo per colore.
 - `Effetti.lastre(centro, raggio, quante, alt, durata, vene)` e `lastre_linea(…, vene)`: `vene` nero = pietra spenta. `schegge` usa i sassi.
