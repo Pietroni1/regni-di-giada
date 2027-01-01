@@ -1146,7 +1146,7 @@ export class World {
       }
       if (!best && d.aggro > 0 && !(m.spawner && m.spawner.quieto)) {
         for (const p of this.players) {
-          if (!this.validMobTarget(p)) continue;
+          if (!this.validMobTarget(p) || (p.quietoFino > t && !m.inc)) continue;          // chi sta giocando un incontro non lo disturba chi non c'entra (server/incontri.js)
           const dd = dist(p, m);
           if (dd < d.aggro && (!best || dd < dist(best, m)) && (!m.inst || this.vedeProva(m, p))) best = p;
         }
@@ -1550,6 +1550,7 @@ export class World {
     if (p.dead) return;
     if (p.mounted) { p.mounted = false; this.recalc(p); p.vis++; this.touch(p); return; }
     if (p.fiamma) return this.err(p, 'La fiamma si porta a piedi');
+    if (p.aPiedi && p.aPiedi.fino > NOW()) return this.err(p, p.aPiedi.perche);
     if (!p.ch.horse) return this.err(p, `Non hai un destriero: parla con lo Stalliere del villaggio (dal livello ${HORSE.minLevel})`);
     if (p.casting) this.cancelCast(p);
     p.mountUntil = NOW() + HORSE.mountMs;
