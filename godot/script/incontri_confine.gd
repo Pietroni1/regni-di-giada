@@ -881,10 +881,10 @@ class Calore:
 			return
 		var t: Entita = gioco._ent(int(a.meta)) if int(a.meta) != 0 else null
 		if t == null or t.morto:
-			if _cielo < 0.0:
-				var v: Vector3 = (gioco.me.global_position as Vector3) - e.global_position
+			if _cielo < 0.9:          # a riposo guardano chi gioca; finito tutto si voltano verso chi guarda: fra un attimo alzano la testa, e va vista la faccia
+				var v: Vector3 = ((gioco.cam if _cielo >= 0.0 else gioco.me) as Node3D).global_position - e.global_position
 				if v.length() < 14.0:
-					e.br = lerp_angle(e.br, atan2(v.x, v.z), 1.0 - exp(-dt * 3.0))
+					e.br = lerp_angle(e.br, atan2(v.x, v.z), 1.0 - exp(-dt * (6.0 if _cielo >= 0.0 else 3.0)))
 			return
 		var v := Vector2(t.x - e.bx, t.z - e.bz)
 		e.br = atan2(v.x, v.y)
