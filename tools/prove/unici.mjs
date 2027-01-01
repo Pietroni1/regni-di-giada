@@ -20,6 +20,8 @@ let adesso = Date.now();
 Date.now = () => adesso;
 const mondo = new World(new DB(path.join(cartella, 'finto.json')), { port: 0, rates: { exp: 1, drop: 1, tael: 1 }, gmAccounts: [], pvp: true, pvpMinLevel: 10 });
 const X = -228, Z = -228;
+// nessuno schiva: il due per cento delle volte il colpo che doveva ucciderlo andava a vuoto, e la prova cadeva senza colpa di nessuno
+const veriNumeri = mondo.recalc; mondo.recalc = function (p) { veriNumeri.call(this, p); p.evade = 0; };
 const passa = (s, ogni) => { for (let i = 0; i < Math.round(s * 20); i++) { adesso += 50; mondo.tick(0.05, adesso); ogni?.(); } };
 let conta = 8800;
 const posta = [], eventi = [];

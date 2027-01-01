@@ -141,7 +141,9 @@ if (!arg('niente-zip')) {
     if (process.platform === 'win32') {
       execFileSync('powershell', ['-NoProfile', '-Command', `Compress-Archive -Path '${DEST}' -DestinationPath '${zip}'`], { stdio: 'inherit' });
     } else {
-      execFileSync('zip', ['-qr', '-9', zip, 'RegniDiGiada'], { cwd: path.dirname(DEST), stdio: 'inherit' });
+      // 7z stringe lo stesso zip un po' di più (Windows lo apre come gli altri); se non c'è, zip
+      try { execFileSync('7z', ['a', '-tzip', '-mx=9', '-bso0', '-bsp0', zip, 'RegniDiGiada'], { cwd: path.dirname(DEST), stdio: ['ignore', 'ignore', 'ignore'] }); }
+      catch { fs.rmSync(zip, { force: true }); execFileSync('zip', ['-qr', '-9', zip, 'RegniDiGiada'], { cwd: path.dirname(DEST), stdio: 'inherit' }); }
     }
     console.log(`Zip: ${path.relative(ROOT, zip)}  (${(fs.statSync(zip).size / 1048576).toFixed(0)} MB)`);
   } catch (e) {
