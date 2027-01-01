@@ -121,7 +121,9 @@ stendardi davanti alla sala, in sella, e quello che chiama gli altri dove sei ·
 **la storia ha un finale** (`note/finale.md`): i tre raid entrano nella catena, e poi **Tegata**, il gigante di carta con la figura, l'armatura e l'arma di chi lo guarda, lo scontro più duro e più spaventoso del gioco (cinque atti: conta al buio, foglio spaccato in due, mille mani, bocca
 che risucchia; a ogni sconfitta una voce in più rialza la squadra). Quando non ha più vita fa una domanda sola. Due risposte, due finali, e il mondo dopo non è più lo stesso; la campana del villaggio la suona chi ha risposto, per chi comincia. ·
 **il gioco si ferma al 65** (deciso il 31 dicembre): l'ultimo livello lo dà la campana, in fondo alla storia, e il drago che a ogni livello se ne va quella volta resta (`shared/ultimo.js`, `drago_fedele.gd`) ·
-**quattordici incontri** fra il 12 e il 61 (`note/incontri.md`): missioni in cui non si contano i mostri, con le loro regole (`server/incontri.js`) e le loro scene (`incontri.gd`, `incontri_selva.gd`, `incontri_confine.gd`); i tre prima del 30 stanno nel mondo aperto.
+**quattordici incontri** fra il 12 e il 61 (`note/incontri.md`): missioni in cui non si contano i mostri, con le loro regole (`server/incontri.js`) e le loro scene (`incontri.gd`, `incontri_selva.gd`, `incontri_confine.gd`); i tre prima del 30 stanno nel mondo aperto ·
+**tutto quello che restava dello stile di prima** (31 dicembre e 1 gennaio, dopo «non mi piace lo stile del villaggio»): i quattro villaggi a mattoni (`note/mondo.md`), gente e banchi, creature e boss, tecniche a inchiostro e brace
+(`note/effetti.md`), icone, ingresso, cielo dipinto, Giardino, luce e pieghe delle figure (`note/stile-antico.md`). Le sale delle Prove si guardano con `tools/banco/sale.sh`.
 
 **Da fare**, in ordine di peso (30 dicembre, «cosa manca per renderlo un gioco completo»): far provare tutto a persone vere (per ora solo bot) · quattro obelischi da finire di
 scolpire · versioni leggere, fuse, delle figure lontane · prima del 12 le missioni sono ancora tutte «uccidine dodici»: qualche incontro in più, se quelli di adesso piacciono (idee in fondo a `note/incontri.md`).

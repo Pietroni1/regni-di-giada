@@ -110,7 +110,7 @@ float cola(vec2 p) {
 
 void fragment() {
 	vec3 mondo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	vec3 q = ps + seme;
 	float pieghe = COLOR.r, pietra_qui = COLOR.g, spigolo = COLOR.b, sotto = 1.0 - COLOR.a;
 	vec3 n = normalize(nm);

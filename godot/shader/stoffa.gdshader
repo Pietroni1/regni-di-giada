@@ -42,7 +42,7 @@ void fragment() {
 	if (usa_orlo && COLOR.g > 0.01) {
 		// pieghe morbide della stoffa che pende: nascono alla cucitura e si aprono scendendo
 		float cade = smoothstep(0.02, 0.35, COLOR.g);
-		float pieghe = rum3(vec3(pl.x * 19.0, pl.y * 1.5, pl.z * 8.0)) * 0.65 + rum3(vec3(pl.x * 41.0 + 5.0, pl.y * 2.6, pl.z * 15.0)) * 0.35;
+		float pieghe = rum3(vec3(pl.x * 9.0, pl.y * 1.5, pl.z * 5.0)) * 0.65 + rum3(vec3(pl.x * 17.0 + 5.0, pl.y * 2.6, pl.z * 9.0)) * 0.35;
 		pieghe = smoothstep(0.2, 0.8, pieghe);
 		col *= mix(1.0, 0.76 + 0.34 * pieghe, cade);
 		h += pieghe * 2.6 * cade;

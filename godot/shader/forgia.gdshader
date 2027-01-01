@@ -258,7 +258,7 @@ void mattoni(vec3 tinta, vec3 p, vec3 q, float pieghe, float spigolo, out vec3 c
 }
 
 void fragment() {
-	if (mondo.y > 0.40 && (grande > 0.0 ? mi_copre_grande(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD, grande) : mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD))) discard;          // le cose basse (la neve, la lingua) non coprono nessuno: col foro restava un tondo ritagliato attorno a chi gioca
+	if (mondo.y > 0.40 && (grande > 0.0 ? mi_copre_grande(mondo, CAMERA_POSITION_WORLD, grande) : mi_copre(mondo, CAMERA_POSITION_WORLD))) discard;          // le cose basse (la neve, la lingua) non coprono nessuno: col foro restava un tondo ritagliato attorno a chi gioca
 	bool su_porta = lumi == 1 && chi.y < -0.5;
 	float mezza_porta = -chi.y - 1.0;
 	if (lumi == 1 && chi.w != chi.z && (loc.x < chi.z || loc.x > chi.w)) discard;

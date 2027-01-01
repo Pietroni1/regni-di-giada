@@ -33,7 +33,7 @@ void fragment() {
 		float punti = smoothstep(0.60, 0.72, rum(pm.xz * 27.0 + 3.7)) * cappello;
 		vec3 bruno = mix(vec3(0.120, 0.040, 0.024), vec3(0.300, 0.130, 0.062), m);
 		vec3 osso = mix(vec3(0.115, 0.082, 0.050), vec3(0.230, 0.180, 0.115), m * 0.6 + g * 0.4);
-		ALBEDO = mix(mix(osso, bruno, cappello), osso * mix(vec3(1.0), tinta.rgb, 0.65), max(punti, sotto));
+		ALBEDO = mix(mix(osso, bruno, cappello), osso * mix(vec3(1.0), tinta.rgb, 0.65) * mix(1.0, 0.45 + 0.35 * step(0.5, fract(g * 6.0)), sotto), max(punti, sotto));          // le lamelle, a righe: unite erano dischi di cartone
 		ROUGHNESS = 0.8;
 		EMISSION = tinta.rgb * (punti * 0.13 + sotto * 0.15 + (1.0 - cappello) * (1.0 - sotto) * 0.015) * (0.82 + 0.18 * sin(TIME * 1.2 + pm.x * 3.0)) * mix(0.06, 1.0, notte);
 	} else {

@@ -6,9 +6,9 @@ render_mode diffuse_burley, cull_disabled;
 #include "res://shader/traspare.gdshaderinc"
 #include "res://shader/giardino.gdshaderinc"
 
-uniform vec3 ago : source_color = vec3(0.115, 0.235, 0.265);
-uniform vec3 ago2 : source_color = vec3(0.045, 0.095, 0.140);
-uniform vec3 polvere : source_color = vec3(0.62, 0.68, 0.92);
+uniform vec3 ago : source_color = vec3(0.185, 0.190, 0.130);
+uniform vec3 ago2 : source_color = vec3(0.075, 0.080, 0.065);
+uniform vec3 polvere : source_color = vec3(0.36, 0.36, 0.33);
 uniform float vento = 0.10;
 
 varying vec3 mondo;
@@ -27,7 +27,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (mi_copre_da(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD, 3.2)) discard;                                                              // vicino ai muri la visuale esce nel bosco
+	if (mi_copre_da(mondo, CAMERA_POSITION_WORLD, 3.2)) discard;                                                              // vicino ai muri la visuale esce nel bosco
 	vec3 c, n = normalize(nw);
 	if (!FRONT_FACING) n = -n;
 	float pieghe = COLOR.r, polveroso = 0.0;
@@ -42,11 +42,11 @@ void fragment() {
 		c = mix(ago2, ago, clamp(0.25 + 0.65 * UV.y + 0.25 * nervo + 0.35 * (aghi - 0.5) * vicino, 0.0, 1.0));
 		polveroso = smoothstep(0.52, 0.80, rum(mondo.xz * 1.3 + mondo.y * 0.7) * 0.75 + 0.40 * n.y) * smoothstep(0.15, 0.7, UV.y);
 		c = mix(c, polvere, polveroso * 0.42);
-	} else c = mix(vec3(0.075, 0.060, 0.080), vec3(0.21, 0.175, 0.190), rum(vec2((mondo.x + mondo.z) * 14.0, mondo.y * 2.0)));
+	} else c = mix(vec3(0.040, 0.030, 0.024), vec3(0.140, 0.104, 0.076), rum(vec2((mondo.x + mondo.z) * 14.0, mondo.y * 2.0)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - mondo), niente;
 	vec3 l = lumi_sala(mondo - origine, n, n, v, 1.0, niente);
-	EMISSION = c * (l + di_notte(n)) * mix(0.35, 1.0, pieghe);
+	EMISSION = c * (l + chiaror_di_fondo(n)) * mix(0.35, 1.0, pieghe);
 	ALBEDO = c;
 	BACKLIGHT = c * 0.4;
 	ROUGHNESS = 0.9;

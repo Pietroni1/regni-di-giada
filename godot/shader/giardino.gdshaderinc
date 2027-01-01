@@ -5,7 +5,7 @@ uniform int quanti_lumi = 0;
 uniform vec4 lumi_dove[24];         // dove (metri della pianta); w = quanto è forte
 uniform vec4 lumi_come[24];         // il colore (lineare); a = fin dove arriva
 uniform vec3 origine = vec3(0.0);   // dove comincia la pianta nel mondo
-uniform vec3 notte : source_color = vec3(0.50, 0.58, 0.98);   // il filo di luce che resta fra un lume e l'altro (al buio la passata finale manda tutto a nero)
+uniform vec3 notte : source_color = vec3(0.50, 0.53, 0.62);   // il filo di luce che resta fra un lume e l'altro (al buio la passata finale manda tutto a nero)
 uniform float fondo = 0.34;
 
 // Una scheggia di luna non tremola come una fiamma: respira piano, ognuna col suo tempo.
@@ -31,7 +31,7 @@ vec3 lumi_sala(vec3 p, vec3 n, vec3 ns, vec3 v, float ruvido, out vec3 lucido) {
 }
 
 // Il chiarore di fondo: gira attorno, più dal cielo che da terra.
-vec3 di_notte(vec3 n) {
+vec3 chiaror_di_fondo(vec3 n) {
 	return notte * fondo * (0.42 + 0.58 * clamp(n.y * 0.6 + 0.4 + 0.18 * n.x, 0.0, 1.0));
 }
 

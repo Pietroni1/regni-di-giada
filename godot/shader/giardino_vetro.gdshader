@@ -7,7 +7,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
 #include "res://shader/traspare.gdshaderinc"
 #include "res://shader/giardino.gdshaderinc"
 
-uniform vec3 luce : source_color = vec3(0.66, 0.94, 1.0);
+uniform vec3 luce : source_color = vec3(1.0, 0.82, 0.56);
 uniform float campana = 0.0;
 uniform vec3 verso_luna = vec3(0.24, 0.47, 0.85);
 varying vec3 loc;
@@ -28,7 +28,7 @@ void vertex() {
 
 void fragment() {
 	if (chi.y > 0.0 && length(vec2(loc.x - chi.x, loc.y - chi.z)) < chi.y) discard;
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	vec3 p = mondo - origine, v = normalize(CAMERA_POSITION_WORLD - mondo), n = normalize(nm), lucido;
 	float sporco = 0.0, segno = 0.0, lastra = 1.0 - campana, k = caso + floor(p.x * 0.31 + p.z * 0.17) * 0.137;
 	vec2 onda = vec2(rum(loc.xy * 1.9 + k * 31.0) - 0.5, rum(loc.yx * 2.3 + k * 17.0) - 0.5);
@@ -54,9 +54,9 @@ void fragment() {
 	float taglio = 1.0 - abs(dot(n, v)), fres = 0.05 + 0.95 * pow(taglio, mix(3.0, 2.0, campana));
 	vec3 l = lumi_sala(p, n, n, v, 0.10, lucido), rim = reflect(-v, n);
 	float l1 = max(dot(rim, normalize(verso_luna)), 0.0);
-	vec3 cielo = mix(vec3(0.17, 0.15, 0.42), vec3(0.04, 0.05, 0.20), clamp(rim.y * 1.6, 0.0, 1.0)) + vec3(0.72, 0.78, 1.0) * (0.55 * pow(l1, 26.0) + 0.45 * smoothstep(0.966, 0.985, l1));
-	vec3 rifl = cielo * fres * mix(1.0, 1.5, campana) + lucido * mix(0.75, 1.1, campana) + mix(vec3(0.25, 0.62, 0.52), luce, campana) * segno * (0.25 + 0.6 * dot(l, vec3(0.33)));
-	vec3 terra = vec3(0.24, 0.27, 0.25) * (l * 0.8 + di_notte(n) * 1.3);
+	vec3 cielo = mix(vec3(0.090, 0.092, 0.084), vec3(0.024, 0.027, 0.029), clamp(rim.y * 1.6, 0.0, 1.0)) + vec3(0.62, 0.61, 0.56) * (0.55 * pow(l1, 26.0) + 0.45 * smoothstep(0.966, 0.985, l1));
+	vec3 rifl = cielo * fres * mix(1.0, 1.5, campana) + lucido * mix(0.75, 1.1, campana) + mix(vec3(0.24, 0.27, 0.19), luce * 0.7, campana) * segno * (0.25 + 0.6 * dot(l, vec3(0.33)));
+	vec3 terra = vec3(0.135, 0.112, 0.074) * (l * 0.8 + chiaror_di_fondo(n) * 1.3);
 	float a = clamp(max(sporco, segno * 0.6), 0.0, 0.85), piu = clamp(max(rifl.r, max(rifl.g, rifl.b)) * 0.75, 0.0, 1.0);
 	float tutta = clamp(a + piu * (1.0 - a), 0.02, 0.96);
 	ALBEDO = (rifl + terra * a) / tutta;

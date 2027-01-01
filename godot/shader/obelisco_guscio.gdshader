@@ -149,7 +149,7 @@ void vertex() {
 
 void fragment() {
 	vec3 mondo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	int tipo = COLOR.g > 0.5 || UV.x > -0.5 ? 0 : UV.x > -1.7 ? 1 : UV.x > -2.8 ? 2 : UV.x > -3.5 ? 3 : 4;
 	if (tipo == 2) {                                                                                // la sabbia che cola: fili che scendono, e finiscono quando il foro si rompe
 		float t = rotture[clamp(int(floor((-UV.x - 2.0) * 10.0 + 0.5)) - 1, 0, 3)];

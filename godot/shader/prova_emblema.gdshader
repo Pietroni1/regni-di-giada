@@ -22,7 +22,7 @@ float linea(float d, float s, float px) {
 }
 
 void fragment() {
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	// faccia di sopra: centro (0,25 0,75); di sotto: (0,75 0,75), con la z rovesciata; il fianco sta nella metà alta delle UV
 	vec2 p = UV.x < 0.5 ? vec2(UV.x * 4.0 - 1.0, (UV.y - 0.5) * 4.0 - 1.0) : vec2((UV.x - 0.5) * 4.0 - 1.0, (1.0 - UV.y) * 4.0 - 1.0);
 	vec2 q = UV.y < 0.5 ? vec2(0.0, 1.0) : vec2(p.x * su.y - p.y * su.x, dot(p, su));

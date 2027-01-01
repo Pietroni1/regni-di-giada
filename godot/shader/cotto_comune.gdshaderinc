@@ -101,6 +101,7 @@ void pelle_cotta(Punto o, inout Pelle s) {
 	h += 0.0006 * fine * vicino + 0.0014 * media;
 	// ------------------------------------------------ la corazza: piastrine legate, una fila sull'altra
 	vec2 numero = vec2(0.0), lati = vec2(0.06);
+	float lontano = smoothstep(0.009, 0.020, passo);                     // da lontano le piastrine sono più piccole di due punti dello schermo: restavano solo bianchi e neri che sfrigolano
 	float cordino = 0.0, ombra_fila = 1.0, manca = 0.0, caso = 0.5;
 	if (mat == 2 && parte < 5) {
 		vec2 f = piastra(parte, o.p, numero, lati);
@@ -124,7 +125,7 @@ void pelle_cotta(Punto o, inout Pelle s) {
 	vec3 tinta = nudo;
 	float tiene = pittura;
 	if (mat == 1) { tinta = mix(stoffa, veste.rgb, veste.a); }
-	else if (mat == 2) { tinta = piastre * (0.75 + 0.6 * caso); tiene += 0.10; }
+	else if (mat == 2) { tinta = piastre * (0.75 + 0.6 * mix(caso, 0.5, lontano)); tiene += 0.10; }
 	else if (mat == 3) { tinta = cuoio; tiene += 0.14; }
 	else if (mat == 0) { tinta = nudo * vec3(1.35, 1.30, 1.20) + 0.05; tiene -= 0.34; }
 	if (materia == 0 && mat != 4) {
@@ -170,7 +171,7 @@ void pelle_cotta(Punto o, inout Pelle s) {
 	}
 	c = mix(c, mix(laccio, veste.rgb * 1.7 + 0.03, veste.a * 0.65) * (0.7 + 0.5 * media), cordino * (1.0 - manca) * smoothstep(0.20, 0.45, media + 0.2));
 	c = mix(c, nudo * 0.35, manca * 0.8);
-	c *= ombra_fila;
+	c *= mix(ombra_fila, 0.74, lontano);
 	s.c = c;
 	s.h = h;
 	s.ruvida = ruvida;

@@ -27,18 +27,18 @@ const NIENTE := Color(0, 0, 0, 0)
 
 ## I colori delle ali: la luce delle schegge, le foglie (in luce, in ombra, girate), la pietra, il pavimento, il muschio, il filo di luce che resta al buio.
 const ALI := {
-	"": {"luce": Color(0.96, 0.90, 1.0), "verde": Color(0.27, 0.50, 0.38), "verde2": Color(0.10, 0.26, 0.26), "argento": Color(0.62, 0.74, 0.70), "pietra": Color(0.66, 0.62, 0.60),
-		"pav": Color(0.52, 0.49, 0.50), "muschio": Color(0.25, 0.38, 0.30), "notte": Color(0.60, 0.65, 0.94), "erba": 0.25, "petali": Color(0.86, 0.80, 1.0, 0.045)},
-	"ovest": {"luce": Color(0.45, 1.0, 0.86), "verde": Color(0.18, 0.50, 0.36), "verde2": Color(0.07, 0.24, 0.24), "argento": Color(0.45, 0.78, 0.66), "pietra": Color(0.54, 0.56, 0.55),
-		"pav": Color(0.41, 0.44, 0.43), "muschio": Color(0.17, 0.33, 0.25), "notte": Color(0.44, 0.68, 0.88), "erba": 0.85, "petali": Color(0.60, 1.0, 0.85, 0.02)},
-	"centro": {"luce": Color(0.95, 0.80, 1.0), "verde": Color(0.32, 0.46, 0.42), "verde2": Color(0.14, 0.22, 0.31), "argento": Color(0.70, 0.62, 0.84), "pietra": Color(0.67, 0.61, 0.63),
-		"pav": Color(0.53, 0.48, 0.53), "muschio": Color(0.26, 0.38, 0.32), "notte": Color(0.64, 0.58, 0.94), "erba": 0.30, "petali": Color(0.62, 0.36, 0.92, 0.36)},
-	"est": {"luce": Color(0.72, 0.97, 0.90), "verde": Color(0.29, 0.46, 0.34), "verde2": Color(0.11, 0.23, 0.23), "argento": Color(0.62, 0.72, 0.64), "pietra": Color(0.61, 0.62, 0.59),
-		"pav": Color(0.47, 0.48, 0.48), "muschio": Color(0.26, 0.35, 0.25), "notte": Color(0.54, 0.66, 0.88), "erba": 0.70, "petali": Color(0.88, 0.92, 0.86, 0.02)},
-	"tesoro": {"luce": Color(0.66, 0.94, 1.0), "verde": Color(0.23, 0.50, 0.42), "verde2": Color(0.08, 0.25, 0.29), "argento": Color(0.58, 0.78, 0.80), "pietra": Color(0.68, 0.67, 0.66),
-		"pav": Color(0.53, 0.53, 0.54), "muschio": Color(0.21, 0.34, 0.28), "notte": Color(0.54, 0.68, 0.95), "erba": 0.15, "petali": Color(0.80, 0.95, 1.0, 0.03)},
-	"boss": {"luce": Color(1.0, 0.94, 0.86), "verde": Color(0.30, 0.45, 0.42), "verde2": Color(0.12, 0.22, 0.30), "argento": Color(0.72, 0.74, 0.82), "pietra": Color(0.73, 0.68, 0.66),
-		"pav": Color(0.56, 0.53, 0.55), "muschio": Color(0.22, 0.36, 0.31), "notte": Color(0.62, 0.61, 0.96), "erba": 0.12, "petali": Color(0.95, 0.88, 0.95, 0.03)},
+	"": {"luce": Color(0.84, 0.86, 0.92), "verde": Color(0.37, 0.37, 0.20), "verde2": Color(0.13, 0.14, 0.08), "argento": Color(0.52, 0.44, 0.28), "pietra": Color(0.50, 0.46, 0.40),
+		"pav": Color(0.43, 0.39, 0.34), "muschio": Color(0.27, 0.275, 0.14), "notte": Color(0.52, 0.55, 0.62), "erba": 0.25, "petali": Color(0.60, 0.55, 0.48, 0.045)},
+	"ovest": {"luce": Color(0.84, 0.81, 0.60), "verde": Color(0.31, 0.33, 0.17), "verde2": Color(0.10, 0.115, 0.065), "argento": Color(0.45, 0.42, 0.24), "pietra": Color(0.45, 0.43, 0.36),
+		"pav": Color(0.37, 0.34, 0.28), "muschio": Color(0.25, 0.235, 0.125), "notte": Color(0.47, 0.52, 0.53), "erba": 0.85, "petali": Color(0.50, 0.46, 0.30, 0.02)},
+	"centro": {"luce": Color(0.88, 0.80, 0.84), "verde": Color(0.35, 0.34, 0.21), "verde2": Color(0.125, 0.12, 0.09), "argento": Color(0.50, 0.42, 0.36), "pietra": Color(0.50, 0.45, 0.42),
+		"pav": Color(0.43, 0.38, 0.35), "muschio": Color(0.26, 0.25, 0.15), "notte": Color(0.55, 0.52, 0.61), "erba": 0.30, "petali": Color(0.36, 0.24, 0.37, 0.36)},
+	"est": {"luce": Color(0.76, 0.84, 0.74), "verde": Color(0.34, 0.35, 0.20), "verde2": Color(0.12, 0.13, 0.08), "argento": Color(0.48, 0.44, 0.28), "pietra": Color(0.48, 0.455, 0.40),
+		"pav": Color(0.40, 0.38, 0.32), "muschio": Color(0.27, 0.28, 0.145), "notte": Color(0.49, 0.54, 0.57), "erba": 0.70, "petali": Color(0.52, 0.49, 0.38, 0.02)},
+	"tesoro": {"luce": Color(1.0, 0.84, 0.60), "verde": Color(0.32, 0.35, 0.20), "verde2": Color(0.11, 0.13, 0.08), "argento": Color(0.50, 0.47, 0.31), "pietra": Color(0.52, 0.48, 0.42),
+		"pav": Color(0.44, 0.42, 0.37), "muschio": Color(0.25, 0.265, 0.14), "notte": Color(0.52, 0.53, 0.58), "erba": 0.15, "petali": Color(0.56, 0.46, 0.34, 0.03)},
+	"boss": {"luce": Color(1.0, 0.91, 0.76), "verde": Color(0.33, 0.33, 0.20), "verde2": Color(0.12, 0.12, 0.085), "argento": Color(0.50, 0.42, 0.30), "pietra": Color(0.52, 0.47, 0.42),
+		"pav": Color(0.45, 0.40, 0.36), "muschio": Color(0.25, 0.25, 0.145), "notte": Color(0.57, 0.53, 0.58), "erba": 0.12, "petali": Color(0.56, 0.48, 0.42, 0.03)},
 }
 ## I pezzi di luna caduti fuori, nel bosco: dove, quale, grande quanto, da che punto li si guarda (il davanti è girato di là), e quanto stanno in alto sul mucchio di terra che hanno alzato
 ## cadendo (i piedi li nascondono le siepi: per terra, dal giardino se ne vedeva solo la cima).
@@ -52,9 +52,12 @@ const CRATERE := Vector3(-44.0, 34.6, 2.35)
 const MURI_DI := {"cappella": ["muro_cappella_a", "muro_cappella_b", "muro_cappella_a", "muro_cappella_c", "muro_cappella_cs"], "serra": ["serra_muro", "serra_muro_b"]}
 ## Le campane appese al tetto della Serra: di lato e in lungo dal mezzo della stanza, a che quota sta il piattino, quanto è grande, quale fiore ci sta dentro.
 ## Stanno sopra i 3,6 metri: più basse finivano davanti alla visuale. La catena è lunga 4,9 volte la misura e deve arrivare al corrente del tetto (9,64 in mezzo, 7,93 di lato).
+## La fiamma dei ceri e delle lanterne: quel che di caldo c'è nel Giardino.
+const FUOCO := Color(1.0, 0.66, 0.32)
+const FIAMMA := Color(1.0, 0.44, 0.10)          # (la fiamma si somma alla pietra chiara che ha dietro: col colore del lume veniva bianca)
 const CAMPANE := [[-6.4, -5.25, 4.00, 1.15, "a"], [0.6, -5.25, 4.00, 1.15, "c"], [6.1, -5.25, 4.00, 1.15, "b"], [-3.0, 5.25, 4.00, 1.15, "b"], [3.6, 5.25, 4.00, 1.15, "a"], [-9.0, -8.3, 3.66, 0.87, "b"], [-3.1, -8.3, 3.66, 0.87, "a"],
 	[3.2, -8.3, 3.66, 0.87, "c"], [-8.2, 8.3, 3.66, 0.87, "c"], [0.3, 8.3, 3.66, 0.87, "c"], [6.9, 8.3, 3.66, 0.87, "a"], [9.6, 8.3, 3.66, 0.87, "b"]]
-const LUCI_CAMPANE := {"a": Color(1.0, 0.74, 0.80), "b": Color(0.62, 1.0, 0.97), "c": Color(0.84, 0.76, 1.0)}
+const LUCI_CAMPANE := {"a": Color(1.0, 0.66, 0.46), "b": Color(0.96, 0.84, 0.56), "c": Color(0.90, 0.72, 0.66)}
 const PINI_VICINI := ["pino_1", "tondo_1", "pino_3", "pino_4", "pino_nuvola_1", "pino_rotto", "pino_2", "tondo_2", "pino_nuvola_2", "pino_1", "pino_rotto", "pino_3"]
 const PINI_LONTANI := ["pino_1l", "pino_2l", "tondo_l", "pino_3l", "pino_rotto_l", "pino_1l", "pino_nudo", "tondo_l"]
 
@@ -283,6 +286,54 @@ func _pilastro(c: Cripta, stanza: String, dove: Vector3, giro: float, verso: Vec
 		lume(dove + Vector3(verso.x * 1.1, 5.4, verso.y * 1.1), 2.6, ALI[_tema(c, stanza)].luce, 10.0)
 
 
+# ------------------------------------------------------------------ i ceri
+## Ai Senza Luna qualcuno porta ancora un lume: un grappolo di ceri colati l'uno sull'altro, tre o quattro accesi, e la luce sulla pietra.
+func _ceri(c: Cripta, p: Vector3, caso: float, stanza: String) -> void:
+	var giro := caso * TAU * 3.0
+	var k := 0.85 + 0.5 * fposmod(caso * 7.3, 1.0)
+	posa(c, "ceri", "corpo", a(p, giro, k), NIENTE, stanza)
+	for i in range(CERI.size()):
+		if fposmod(caso * 5.7 + i * 0.37, 1.0) < 0.62:
+			c._fiamma(p + Vector3(CERI[i][0], float(CERI[i][2]) + 0.005, CERI[i][1]).rotated(Vector3.UP, giro) * k, FIAMMA, 0.19, 0.0)
+	lume(p + Vector3(0, 0.55, 0), 1.9, FUOCO, 4.6)
+
+
+## di lato, in fondo, alto, grosso (metri)
+const CERI := [[0.0, 0.0, 0.42, 0.045], [0.13, 0.05, 0.27, 0.040], [-0.12, 0.07, 0.33, 0.036], [0.05, -0.14, 0.18, 0.050], [-0.17, -0.08, 0.13, 0.042], [0.23, -0.07, 0.10, 0.038], [-0.04, 0.19, 0.20, 0.034]]
+
+
+func forma(nome: String) -> Mesh:
+	if nome == "ceri" and not _forme.has(nome):
+		super("lapide_a")                     # (prima si legge il file: carica tutto lui se non c'è niente)
+		_forme[nome] = _mesh_ceri()
+	return super(nome)
+
+
+## Ogni cero: la pozza di cera ai piedi, il fusto che si stringe, l'orlo colato. Colori e UV2 come quelli del file (giardino_corpo.gdshaderinc).
+func _mesh_ceri() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(CERI.size()):
+		var e: Array = CERI[i]
+		var r: float = e[3]
+		var profilo := [[r * 2.7, 0.0, 0.45], [r * 1.9, 0.022, 0.7], [r * 1.15, 0.05, 0.6], [r * 0.95, float(e[2]) * 0.8, 1.0], [r * 1.12, float(e[2]) - 0.012, 1.0], [r * 0.55, float(e[2]), 0.8], [0.0, float(e[2]) - 0.010, 0.4]]
+		for j in range(profilo.size() - 1):
+			for l in range(6):
+				var q: Array = []
+				for v in [[j, l], [j + 1, l], [j + 1, l + 1], [j, l + 1]]:
+					var g := (int(v[1]) % 6) * TAU / 6.0 + i
+					var s: Array = profilo[v[0]]
+					var storto: float = 1.0 + 0.22 * sin(g * 2.0 + i * 1.7 + float(s[1]) * 9.0)
+					q.append([Vector3(float(e[0]) + cos(g) * float(s[0]) * storto, s[1], float(e[1]) + sin(g) * float(s[0]) * storto), s[2]])
+				for v in [0, 1, 2, 0, 2, 3]:
+					st.set_color(Color(q[v][1], 0.0, 0.5, 12.0 / 15.0))
+					st.set_uv(Vector2.ZERO)
+					st.set_uv2(Vector2(0.13 * i, 0.0))
+					st.add_vertex(q[v][0])
+	st.generate_normals()
+	return st.commit()
+
+
 # ------------------------------------------------------------------ le cose in mezzo alle stanze
 func bivio(_c: Cripta, _s: Dictionary, _root: Node3D) -> bool:
 	return true                                       # in mezzo c'è la Fonte, e tanto basta
@@ -314,13 +365,14 @@ func ostacolo(c: Cripta, forma_: String, p: Vector3, rg: float, _root: Node3D, _
 			c.add_child(acqua)
 			for i in range(3):
 				var g2 := PI * 0.5 + i * TAU / 3.0
-				lume(p + Vector3(cos(g2) * 3.2, 1.5, sin(g2) * 3.2), 3.4, Color(0.80, 0.86, 1.0), 12.0)
-			lume(p + Vector3(0, 3.4, 0), 3.0, Color(0.86, 0.88, 1.0), 15.0)
-			c._luce(p + Vector3(0, 3.0, 0), Color(0.80, 0.86, 1.0), 3.6, 18.0)
-			_fasci.append([Transform3D(Basis().scaled(Vector3(2.2, 9.0, 1)), p + Vector3(0, 7.0, 0)), Color(0.62, 0.74, 1.0, 0.40)])
+				lume(p + Vector3(cos(g2) * 3.2, 1.5, sin(g2) * 3.2), 3.4, Color(0.86, 0.88, 0.94), 12.0)
+			lume(p + Vector3(0, 3.4, 0), 3.0, Color(0.88, 0.89, 0.94), 15.0)
+			c._luce(p + Vector3(0, 3.0, 0), Color(0.90, 0.92, 0.98), 3.0, 18.0)
+			_fasci.append([Transform3D(Basis().scaled(Vector3(2.2, 9.0, 1)), p + Vector3(0, 7.0, 0)), Color(0.70, 0.74, 0.80, 0.34)])
 		"lanterna":
 			posa(c, "lanterna_pietra", "corpo", a(p, caso * TAU, 1.0), Color(0, 0, 0, 1.0), stanza)
-			lume(p + Vector3(0, 1.55, 0), 2.8, luce, 7.5)
+			c._fiamma(p + Vector3(0, 1.40, 0), FIAMMA, 0.26, 0.0)                         # le ha accese chi accende i ceri al campo: l'unica luce calda del giardino
+			lume(p + Vector3(0, 1.55, 0), 2.8, FUOCO, 7.5)
 		"colonna":
 			var quale: String = ["colonna_intera", "colonna_rotta", "colonna_bassa", "colonna_rotta", "colonna_intera", "colonna_bassa"][int(round(p.x * 0.1 + p.z)) % 6]
 			var k := rg / 1.1
@@ -347,6 +399,9 @@ func ostacolo(c: Cripta, forma_: String, p: Vector3, rg: float, _root: Node3D, _
 			posa(c, "lapide_c" if sua else ("lapide_a" if caso < 0.62 else "lapide_b"), "foglie", a(p, (0.0 if p.z < 35.0 else PI) + (caso - 0.5) * 0.3, rg / 0.8), Color(0, 0, 0, 1.0), stanza)
 			if sua:
 				lume(p + Vector3(0, 1.3, -1.1), 4.2, Color(1.0, 0.95, 0.86), 9.0)
+			if sua or caso > 0.42:
+				var giu := 1.0 if p.z < 35.0 else -1.0
+				_ceri(c, p + Vector3((caso - 0.5) * 1.3, 0, giu * (0.62 + 0.25 * caso)), caso, stanza)
 		"albero":
 			posa(c, "albero_appeso", "foglie", a(p, 0.6, rg / 1.1), Color(0, 0, 0, 0.8), stanza)
 			lume(p + Vector3(0.2, 3.4, -0.6), 3.0, luce, 9.5)
@@ -354,6 +409,8 @@ func ostacolo(c: Cripta, forma_: String, p: Vector3, rg: float, _root: Node3D, _
 		"altare":
 			posa(c, "altare", "foglie", a(p, PI, rg / 1.5), Color(0, 0, 0, 1.0), stanza)
 			lume(p + Vector3(0, 2.0, -1.0), 4.2, luce, 11.0)
+			for i in range(5):
+				_ceri(c, p + Vector3([-2.1, 2.2, -1.3, 1.5, 0.3][i], 0, [-0.5, -0.8, -1.7, -2.0, -2.3][i]), _caso(Vector2(i, 2.7)), stanza)
 		"pilastro":
 			posa(c, "glicine_b", "foglie", a(p, caso * TAU, rg / 0.9), NIENTE, stanza)
 			lume(p + Vector3(0, 2.5, 0), 2.6, Color(0.92, 0.84, 1.0), 7.0)
@@ -362,8 +419,8 @@ func ostacolo(c: Cripta, forma_: String, p: Vector3, rg: float, _root: Node3D, _
 			var quale2: String = ["fungo_a", "fungo_c", "fungo_b"][int(caso * 2.99)]
 			var tinta: float = [0.0, 0.75, 0.30][int(fposmod(caso * 13.0, 1.0) * 2.99)]
 			posa(c, quale2, "foglie", a(p, caso * TAU * 3.0, rg / 1.4 * (0.94 + 0.10 * caso)), Color(tinta, 0, 0, 0), stanza)
-			lume(p + Vector3(0, 1.7, 0), 3.4, luce.lerp(Color(0.62, 0.60, 1.0), tinta), 9.5)
-			lume(p + Vector3(0, 0.42, 0), 3.6, Color(1.0, 0.95, 0.66), 4.6)                            # sotto il cappello la luce è bianca e gialla, e tinge l'erba attorno al gambo
+			lume(p + Vector3(0, 1.7, 0), 3.4, luce.lerp(Color(0.86, 0.70, 0.66), tinta), 9.5)
+			lume(p + Vector3(0, 0.42, 0), 1.8, Color(1.0, 0.82, 0.50), 4.6)                            # sotto il cappello la luce è gialla, e tinge l'erba attorno al gambo
 			if stanza == "cerchio" and not _dette.has("cerchio"):
 				# il cerchio: fra un fungo grande e l'altro, un giro di piccoli
 				_dette["cerchio"] = true
@@ -418,7 +475,7 @@ func ritorno(c: Cripta, rt: Dictionary, p: Vector3, root: Node3D) -> bool:
 	var ala := _tema(c, stanza)
 	nodo("coppa_ritorno", "foglie:%s:%s" % [stanza, ala], root, a(p, 0.5))
 	nodo("coppa_scheggia", "spenta:%s:%s" % [stanza, ala], root, a(p, 0.5))
-	var acceso := _chiarore(c, p + Vector3(0, 1.75, 0), Vector3(3.0, 3.4, 3.0), Color(0.62, 0.92, 1.0, 0.40), Color(0.74, 0.94, 1.0), 4.6, 11.0)
+	var acceso := _chiarore(c, p + Vector3(0, 1.75, 0), Vector3(3.0, 3.4, 3.0), Color(1.0, 0.72, 0.40, 0.40), Color(1.0, 0.82, 0.58), 4.6, 11.0)
 	nodo("coppa_scheggia", "corpo:%s:%s" % [stanza, ala], acceso, a(p + Vector3(0, -0.04, 0), 0.5, 1.03))
 	c._accesi["rit:" + String(rt.id)] = [acceso]
 	return true
@@ -520,7 +577,7 @@ func pericolo(c: Cripta, tr: Dictionary, root: Node3D, _col: Color) -> bool:
 	if id.begins_with("fatu"):
 		# sulla passerella: un buco fra le assi, e i fuochi freddi che ne escono
 		_scattano[id] = nodo("fuochi_fatui", "fatui:%s:%s" % [stanza, _tema(c, stanza)], root, a(p, p.z, float(tr.r) / 2.6))
-		lume(p + Vector3(0, 1.3, 0), 2.8, Color(0.55, 1.0, 0.92), 6.5)
+		lume(p + Vector3(0, 1.3, 0), 2.8, Color(0.84, 0.86, 0.62), 6.5)
 		return true
 	if not id.begins_with("spor"):
 		return false
@@ -612,7 +669,7 @@ func vuoto(c: Cripta, r: Array) -> bool:
 		posa(c, "ninfee_a" if i % 2 == 0 else "ninfee_b", "acqua", a(p, _caso(Vector2(i, 3.0)) * TAU, 0.8 + 0.5 * _caso(Vector2(i, 4.0))), NIENTE, "stagno")
 	for i in range(46):
 		var k := 0.14 + 0.12 * _caso(Vector2(i, 6.0))
-		c._aloni_su.append([Transform3D(Basis().scaled(Vector3(k, k, k)), Vector3(q.position.x + _caso(Vector2(i, 7.0)) * q.size.x, 0.1 + 2.3 * _caso(Vector2(i, 8.0)), q.position.y + _caso(Vector2(i, 9.0)) * q.size.y)), Color(0.85, 1.0, 0.5, 0.95)])
+		c._aloni_su.append([Transform3D(Basis().scaled(Vector3(k, k, k)), Vector3(q.position.x + _caso(Vector2(i, 7.0)) * q.size.x, 0.1 + 2.3 * _caso(Vector2(i, 8.0)), q.position.y + _caso(Vector2(i, 9.0)) * q.size.y)), Color(0.95, 0.80, 0.34, 0.95)])
 	c._nebbie.append([Transform3D(Basis().scaled(Vector3(q.size.x + 2.0, 1, q.size.y + 2.0)), Vector3(q.get_center().x, 0.1, q.get_center().y)), Color(c._T.nebbia.r, c._T.nebbia.g, c._T.nebbia.b, 0.20)])
 	return true
 
@@ -748,7 +805,7 @@ func _suolo(c: Cripta, x1: float, z1: float, x2: float, z2: float) -> void:
 				st.add_vertex(q + Vector3(0, -0.06, 0))
 	var ms := MeshInstance3D.new()
 	ms.mesh = st.commit()
-	ms.material_override = Edifici.mat(Color(0.035, 0.080, 0.075), 1.0)
+	ms.material_override = Edifici.mat(Color(0.050, 0.048, 0.036), 1.0)
 	ms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.add_child(ms)
 

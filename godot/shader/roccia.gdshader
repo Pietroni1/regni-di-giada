@@ -24,7 +24,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (mi_copre(pm + origine, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(pm + origine, CAMERA_POSITION_WORLD)) discard;
 	float n = rn(pm * 1.4) * 0.55 + rn(pm * 4.1) * 0.3 + rn(pm * 11.0) * 0.15;
 	vec3 c = mix(vec3(0.20, 0.19, 0.18), vec3(0.50, 0.48, 0.44), n);
 	c *= 0.8 + 0.35 * clamp(nm.y, 0.0, 1.0);

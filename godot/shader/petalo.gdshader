@@ -41,7 +41,7 @@ float vena(float d, float mezza, float pixel) {               // una riga mai pi
 }
 
 void fragment() {
-	if (mi_copre_grande(pm + centro, FRAGCOORD.xy, CAMERA_POSITION_WORLD, 9.0)) discard;
+	if (mi_copre_grande(pm + centro, CAMERA_POSITION_WORLD, 9.0)) discard;
 	vec3 n = normalize(nm);
 	float t = UV.y, u = UV.x * 2.0 - 1.0, au = abs(u);
 	float w = sagoma(t) * mezzo;

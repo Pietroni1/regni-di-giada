@@ -12,9 +12,11 @@ uniform int tipo = 0;
 uniform bool verso_visuale = true;
 uniform float forza = 1.0;
 varying float seme;
+varying flat float lontano;          // le luci sospese svaniscono a due passi dalla visuale: una lucciola addosso era un quadrato bianco
 
 void vertex() {
 	seme = float(INSTANCE_ID) * 0.731;
+	lontano = tipo == 1 && verso_visuale ? smoothstep(1.6, 5.0, length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz)) : 1.0;
 	if (verso_visuale) {
 		// attorno all'asse verticale dell'istanza, con la sua scala
 		float sx = length(MODEL_MATRIX[0].xyz), sz = length(MODEL_MATRIX[2].xyz);
@@ -49,6 +51,6 @@ void fragment() {
 		vec2 e = min(UV, 1.0 - UV);
 		v = smoothstep(0.08, 0.45, n) * smoothstep(0.0, 0.22, e.x) * smoothstep(0.0, 0.22, e.y) * 0.55;
 	}
-	v *= forza * COLOR.a;
+	v *= forza * COLOR.a * lontano;
 	ALBEDO = colore * v;
 }

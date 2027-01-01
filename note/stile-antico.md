@@ -34,7 +34,12 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
 - **L'aurora boreale** è nel cielo antico, sopra il Borgo dell'Aurora e basta: `tende` in `nubi_antiche.gdshaderinc`.
 - **Le nubi sono dipinte** (1 gennaio): `tools/effetti/nubi.py` fa due quadri che si richiudono da sé, `nubi_falda.png` (la coltre in alto) e `nubi_banco.png` (i banchi all'orizzonte), con volume, lume e ombra in canali separati;
   `nubi_antiche.gdshaderinc` li stende a due velocità e li tinge con l'ora. Calcolate a soglie, le nubi erano campiture da carta geografica. Lo stesso file serve allo specchio del Lago (`Antico.SPECCHIANO`, che gli dà `NUBI_ANTICHE`).
+  I **cumuli** sono lobi uno davanti all'altro, girati verso fuori, con l'orlo ad archetti che prende la luce: in certi punti l'orlo si legge, in altri si scioglie nella massa (`perso`). Fatti di palle erano mucchi di sassi.
 - **Niente retinatura, da nessuna parte** (1 gennaio): né nel cielo né nell'ingresso. Un rumore più fine di quattro punti dello schermo lo diventa da sé: si ingrandisce a potenze di due con la distanza.
+- **Le figure** (1 gennaio) erano piatte e sgranate, e le cause erano cinque: il velo a grani steso su ogni pezzo (`vela_corpo`, tolto: un disegno in meno a pezzo); la loro luce che veniva quasi dalla visuale (adesso di tre quarti e dall'alto,
+  `Antico.verso_chiarore`, e c'è anche di giorno; `anteprima_prova.gd` ne tiene una copia uguale); pieghe del mantello più fini di un quadretto (ora larghe, dalla cucitura in giù, lise sul colmo e infangate all'orlo: la voce `"stoffa"` di
+  `RITOCCHI`); le ombre morbide, che Godot fa a puntini (`traduci_tutti` le vuole nette); e il filo di luna azzurra sugli orli, che sul bronzo veniva lilla: `traduci` lo cerca in tutti gli shader e lo fa di polvere.
+- **Quello che sta fra la visuale e chi gioca** (muri, alberi, tetti) non si buca più a puntini: si **strappa**, con l'orlo frastagliato che si allarga (`tr_strappo` in `traspare.gdshaderinc`). Chi fa uno shader nuovo che può coprire chi gioca usa quello.
 - **L'orizzonte lilla di giorno** veniva da `fog_aerial_perspective`, che prende il colore dal vecchio cielo azzurro nascosto sotto il nostro: nello stile antico vale zero (`tenebra.gd`).
 - **L'ingresso** (1 gennaio; `antico_soglia.gdshader`): una scala sola, dal nero al rosso all'osso; il blu non supera mai il verde, sennò gli aloni dei fuochi sulla notte azzurra vengono lilla. La stendono anche i ritratti nei riquadri.
 

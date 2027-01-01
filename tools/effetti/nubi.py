@@ -109,64 +109,99 @@ def smerli(x, passo, sorte):
     return np.sqrt(np.maximum(0, 1 - (2 * f - 1) ** 2)) * alti
 
 
+def larga(a, r, giri=2):
+    """sfocatura a scatola di raggio r; gli orli si allungano"""
+    r = int(max(1, round(r)))
+    for _ in range(giri):
+        for asse in (0, 1):
+            p = [(0, 0), (0, 0)]
+            p[asse] = (r + 1, r)
+            c = np.cumsum(np.pad(a, p, mode="edge"), axis=asse)
+            n = c.shape[asse]
+            a = (np.take(c, np.arange(2 * r + 1, n), asse) - np.take(c, np.arange(0, n - 2 * r - 1), asse)) / (2 * r + 1)
+    return a
+
+
 def foglio_banco(W=2048, H=256, seme=5):
-    """I cumuli in piedi, come si dipingono: tante quinte una davanti all'altra, ognuna con l'orlo di sopra ad archetti che prende la luce e il corpo che scende nell'ombra, dove
-    comincia l'orlo acceso di quella davanti. (Fatti di palle erano mucchi di sassi.)"""
+    """I cumuli in piedi, come si dipingono: tanti lobi uno davanti all'altro, ognuno girato verso fuori, con l'orlo ad archetti che prende la luce e il corpo che scende nell'ombra,
+    dove comincia l'orlo acceso di quello davanti. In certi punti l'orlo si legge, in altri si scioglie nella massa. (Fatti di palle erano mucchi di sassi; con l'orlo solo in alto,
+    colonne coi fianchi a piombo e strisce verticali.)"""
     sorte = np.random.default_rng(seme)
     gradi = 45.0 / H          # da -3 (in fondo al foglio) a 42 gradi
     suolo = H - 3.0 / gradi
-    R, GX, GY, CORPO = np.zeros((H, W)), np.zeros((H, W)), np.zeros((H, W)), np.zeros((H, W))
+    R, GX, GY, L = np.zeros((H, W)), np.zeros((H, W)), np.zeros((H, W)), np.zeros((H, W))
 
-    def quinta(cx, base, largo, su, passo, chi, pende, fianco=0.0, buio=1.0):          # fianco: da che parte della torre sta (-1 … 1); buio: quanto è giù nell'ombra
-        x = np.arange(int(cx - largo), int(cx + largo) + 1).astype(float)
-        q = (x - cx) / largo
-        gobba = np.maximum(0, 1 - np.abs(q) ** 2.2) ** 0.62
-        cima = su * gobba * (1 + pende * q) + (smerli(x, passo, sorte) * 0.44 + smerli(x, passo * 0.37, sorte) * 0.12) * passo * np.minimum(1, gobba * 1.6)
-        alto = base - cima
-        dx = np.gradient(sfoca(alto[None], 1)[0])
-        y = np.arange(H)[:, None]
-        sotto = y - alto[None]
-        dentro = (sotto > 0) & (y < base) & (R[:, x.astype(int) % W] <= chi)          # chi può mancare non copre chi c'è sempre: nel cielo restava il suo buco
-        cala = np.exp(-np.maximum(sotto, 0) / (passo * 0.70 + su * 0.20))
-        nx = np.clip(dx, -1.3, 1.3)[None] * cala * 0.75 + 0.95 * fianco + 0.35 * q[None]
-        ny = -(0.25 + 0.75 * cala) * np.ones_like(nx)
-        n = np.sqrt(1 + 0.6 * nx * nx)
-        col = x.astype(int) % W
-        for m, val in ((R, np.full_like(nx, chi)), (GX, nx / n), (GY, ny / n * cala), (CORPO, cala * buio)):
-            pezzo = m[:, col]
-            pezzo[dentro] = val[dentro]
-            m[:, col] = pezzo
+    def lobo(cx, cy, r, alto, ang, passo, chi, fianco, chiaro):          # ang: da che parte è girato (0 = in su); fianco: da che parte della nube sta (-1 … 1)
+        m = int(max(r, alto) * 1.25 + passo + 4)
+        x0, y0 = int(cx) - m, int(cy) - m
+        y, x = np.mgrid[y0:y0 + 2 * m + 1, x0:x0 + 2 * m + 1].astype(float)
+        dx, dy, ca, sa = x - cx, y - cy, np.cos(ang), np.sin(ang)
+        u, v = dx * ca + dy * sa, dy * ca - dx * sa
+        uu = np.linspace(-r, r, int(2 * r) + 2)
+        gobba = np.maximum(0, 1 - np.abs(uu / r) ** 2.3) ** 0.55
+        orlo = alto * gobba + (smerli(uu, passo, sorte) * 0.42 + smerli(uu, passo * 0.4, sorte) * 0.13) * passo * np.minimum(1, gobba * 1.5)
+        sopra = (v > -np.interp(u, uu, orlo, left=-1e3, right=-1e3)).astype(float)
+        fondo = v < r * 0.95 * np.sqrt(np.maximum(0, 1 - (u / r) ** 2)) + 2
+        # la luce dalla distanza vera dall'orlo, non da quanto si è sotto: le pieghe fra un archetto e l'altro non tirano righe
+        k = min(r, alto) * 0.34 + 2
+        stretta, ampia = larga(sopra, passo * 0.30 + 1), larga(sopra, k)
+        luce = np.clip(2 - 2 * stretta, 0, 1) ** 1.1 * 0.55 + np.clip(2 - 2 * ampia, 0, 1) * 0.45
+        gy, gx = np.gradient(ampia)
+        j, i = y.astype(int), x.astype(int) % W
+        dentro = (sopra > 0) & fondo & (j >= 0) & (j < H)
+        j = np.clip(j, 0, H - 1)
+        dentro &= R[j, i] <= chi          # chi può mancare non copre chi c'è sempre: nel cielo restava il suo buco
+        j, i = j[dentro], i[dentro]
+        R[j, i], L[j, i] = chi, (luce * chiaro)[dentro]
+        GX[j, i], GY[j, i] = np.clip(0.75 * fianco - gx[dentro] * k * 1.5, -1, 1), np.clip(-gy[dentro] * k * 1.5, -1, 1)
 
     nuvole, c = [], 0.0
     while c < W - 40:
         g = sorte.random() ** 1.3
         nuvole.append((c, g, sorte.random()))
-        c += 42 + 60 * sorte.random() + 70 * g
-    for cx, g, chi in sorted(nuvole, key=lambda n: -n[1]):          # le torri dietro, le basse davanti
-        largo, su = 34 + 74 * g + 26 * sorte.random(), 16 + 104 * g ** 1.15
+        c += 46 + 60 * sorte.random() + 80 * g
+    for cx, g, chi in sorted(nuvole, key=lambda n: -n[1]):          # le grandi dietro, le basse davanti
+        largo, su = 38 + 78 * g + 26 * sorte.random(), 18 + 112 * g ** 1.1
         chi = 0.20 + 0.80 * chi
-        piega = (sorte.random() - 0.5) * 0.9          # il vento la butta da una parte
-        n = int(8 + 17 * g)
-        for i in range(n):          # dalla cima, in fondo, fino alla base, davanti
-            t = (1 - i / (n - 1)) ** 0.85
-            giro = (sorte.random() - 0.5) * 2
-            lw = largo * (0.18 + 0.46 * (1 - t) ** 0.8) * (0.70 + 0.6 * sorte.random())
-            px = cx + giro * (largo - lw) * (1 - 0.55 * t) + piega * su * t
-            passo = (5 + 15 * g) * (0.45 + 1.0 * sorte.random() ** 1.4)          # riccioli grossi e piccoli insieme: tutti uguali, era un cavolfiore
-            quinta(px, suolo + 8, lw, su * (0.16 + 0.16 * sorte.random()) + 4 + (4 + su * 0.80 * t), passo, chi, (sorte.random() - 0.5) * 0.6,
-                np.clip((px - cx - piega * su * t) / largo * 1.2, -1, 1), 0.50 + 0.50 * t)
+        piega = (sorte.random() - 0.5) * 0.8          # il vento la butta da una parte
+        # non una cupola sola: due o tre torri che crescono una accanto all'altra, la più alta dietro
+        torri = [(0.0, 1.0, 1.0)]
+        for _ in range(int(round(2.4 * g))):
+            torri.append(((sorte.random() - 0.5) * 1.5, 0.42 + 0.40 * sorte.random(), 0.45 + 0.30 * sorte.random()))
+        for tx, ta, tl in sorted(torri, key=lambda q: -q[1]):
+            px, alta, mezza = cx + tx * largo, su * ta, largo * tl * (0.80 if len(torri) > 1 else 1.0)
+            strati = 2 + int(round(2 * g * ta))
+            for k in range(strati):          # da fuori, dietro, a dentro, davanti
+                f = 1 - k * (0.66 / strati) * 1.12
+                n = int(3 + 6 * g * f * ta + 2 * sorte.random())
+                for q in sorte.permutation(n):
+                    th = -1.40 + 2.8 * (q + 0.5) / n + (sorte.random() - 0.5) * 0.45
+                    colmo = max(0.0, np.cos(th))
+                    r = min(mezza, alta) * (0.24 + 0.26 * sorte.random() ** 1.3) * (0.8 + 0.4 * f) + 5
+                    alto = r * (0.66 + 0.40 * sorte.random())
+                    lobo(px + np.sin(th) * mezza * f * 0.78 + piega * alta * colmo * f * 0.5, suolo - colmo ** 0.75 * (alta - alto * 0.7) * f * (0.88 + 0.24 * sorte.random()) + 2, r, alto,
+                        th * 0.75 + (sorte.random() - 0.5) * 0.5, (4 + 11 * g) * (0.45 + 1.1 * sorte.random() ** 1.5), chi, np.clip(np.sin(th) * 0.8 + tx * 0.3, -1, 1), 0.40 + 0.60 * colmo * f * ta)
+        for _ in range(2 + int(3 * g)):          # la pancia: larga, bassa, piatta
+            r = largo * (0.35 + 0.3 * sorte.random())
+            lobo(cx + (sorte.random() - 0.5) * 1.7 * largo, suolo + 4, r, 5 + su * 0.09 * sorte.random() + 5 * g, (sorte.random() - 0.5) * 0.2, 5 + 9 * g, chi, (sorte.random() - 0.5) * 0.6, 0.45)
     # i banchi di foschia, lunghi e bassi coi capi tondi, che tagliano i piedi a tutto
-    for i in range(26):
-        cx, lw = sorte.random() * W, 60 + 120 * sorte.random()
-        quinta(cx, suolo - 2 - 26 * sorte.random() ** 1.6, lw, 3 + 4 * sorte.random(), 26, 0.30 + 0.70 * sorte.random(), 0.0)
-    # l'orlo strappato: tutto il foglio spostato di poco da un rumore
+    for _ in range(26):
+        r = 60 + 110 * sorte.random()
+        lobo(sorte.random() * W, suolo - 2 - 20 * sorte.random() ** 1.6, r, 3 + 4 * sorte.random(), 0, 24, 0.30 + 0.70 * sorte.random(), 0, 0.8)
+    # l'orlo strappato: tutto il foglio spostato da tre rumori, uno largo che gonfia i fianchi e due fini
     y, x = np.mgrid[0:H, 0:W].astype(float)
-    dx = (rumore(x / W * 128, y / H * 16, 128, 16, sorte) - 0.5) * 7 + (rumore(x / W * 512, y / H * 64, 512, 64, sorte) - 0.5) * 3
-    dy = (rumore(x / W * 128, y / H * 16, 128, 16, sorte) - 0.5) * 6 + (rumore(x / W * 512, y / H * 64, 512, 64, sorte) - 0.5) * 3
+    storto = lambda largo_, medio, fine: sum((rumore(x / W * n, y / H * (n // 8), n, n // 8, sorte) - 0.5) * q for n, q in ((64, largo_), (168, medio), (512, fine)))
+    dx, dy = storto(11, 6, 3), storto(9, 5, 3)
     i, j = np.round(x + dx).astype(int) % W, np.clip(np.round(y + dy).astype(int), 0, H - 1)
-    R, GX, GY, CORPO = R[j, i], GX[j, i], GY[j, i], CORPO[j, i]
-    tratti = pennello(sfoca(CORPO, 2) * 0 + pendenza(sfoca(CORPO, 3))[0], pendenza(sfoca(CORPO, 3))[1], sorte, 8)
-    return np.stack([R, 0.5 + 0.5 * np.clip(GX, -1, 1), 0.5 + 0.5 * np.clip(GY, -1, 1), np.clip(CORPO * 0.72 + tratti * 0.28, 0, 1)], -1)
+    R, GX, GY, L = R[j, i], GX[j, i], GY[j, i], L[j, i]
+    # orli trovati e orli persi
+    M = (R > 0).astype(float)
+    pieno = larga(M, 9) + 1e-3
+    perso = rumore(x / W * 40, y / H * 5, 40, 5, sorte) * 0.6 + rumore(x / W * 112, y / H * 14, 112, 14, sorte) * 0.4
+    perso = np.clip((perso - 0.38) / 0.28, 0, 1) * 0.85
+    L, GX, GY = (a * (1 - perso) + larga(a * M, 9) / pieno * perso for a in (L, GX, GY))
+    tratti = pennello(*pendenza(sfoca(L, 4)), sorte, 7)
+    return np.stack([R, 0.5 + 0.5 * np.clip(GX, -1, 1), 0.5 + 0.5 * np.clip(GY, -1, 1), np.clip(L * 0.84 + tratti * 0.16, 0, 1)], -1)
 
 
 def main():

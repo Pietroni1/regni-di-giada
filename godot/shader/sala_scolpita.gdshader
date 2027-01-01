@@ -86,7 +86,7 @@ float quanto_arriva(float d, float r) {
 
 void fragment() {
 	vec3 mondo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (fermo < 0.5 && (grande > 0.0 ? mi_copre_grande(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD, grande) : mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD))) discard;
+	if (fermo < 0.5 && (grande > 0.0 ? mi_copre_grande(mondo, CAMERA_POSITION_WORLD, grande) : mi_copre(mondo, CAMERA_POSITION_WORLD))) discard;
 	float lontano = -VERTEX.z;
 	float pieghe = COLOR.r, spigolo = COLOR.b;
 	// ogni materia è un guscio a parte: qui non si sfuma niente

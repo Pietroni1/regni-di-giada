@@ -21,7 +21,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	vec2 orlo = min(UV2, 1.0 - UV2) * vita.zw;                 // metri dagli orli
 	float vicino = min(orlo.x, orlo.y), logoro = vita.y;
 	float lungo = orlo.x < orlo.y ? UV.y : UV.x;

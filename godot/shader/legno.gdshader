@@ -16,7 +16,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	// le travi sono scatole: la fibra corre lungo il lato più esteso della faccia sullo schermo
 	vec3 a = abs(nl);
 	vec2 uv = a.y > 0.7 ? pl.xz : (a.x > a.z ? pl.zy : pl.xy);

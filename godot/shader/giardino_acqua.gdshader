@@ -5,8 +5,8 @@ render_mode blend_mix, cull_disabled, depth_draw_always;
 #include "res://shader/comune.gdshaderinc"
 #include "res://shader/giardino.gdshaderinc"
 
-uniform vec3 luce : source_color = vec3(0.90, 0.90, 1.0);
-uniform vec3 acqua : source_color = vec3(0.10, 0.30, 0.42);
+uniform vec3 luce : source_color = vec3(0.84, 0.86, 0.92);
+uniform vec3 acqua : source_color = vec3(0.16, 0.20, 0.17);
 uniform vec4 gocce[4];                 // dove l'acqua cade nella vasca (metri della pianta, x e z; z del vettore = quanto): da lì si allargano gli anelli
 uniform vec4 sommersa = vec4(0.0);     // la luna in fondo allo stagno: centro (metri della pianta), raggio (0 = non c'è), quanto sta sotto
 uniform vec3 verso_luna = vec3(0.24, 0.47, 0.85);
@@ -22,7 +22,7 @@ vec3 luna_sotto(vec2 p, vec3 v, float h, out float quanto) {
 	vec4 t = texture(pelle_luna, q / 7.5);
 	float dentro = smoothstep(1.0, 0.90, r + 0.10 * (rum(q * 0.9) - 0.5)), spacco = smoothstep(0.20, 0.02, pz.x);
 	quanto = dentro;
-	return (mix(vec3(0.10, 0.17, 0.32), vec3(0.42, 0.56, 0.74), smoothstep(0.15, 0.85, t.b)) * (0.45 + 0.40 * pz.y) * mix(1.0, 0.45, r) + luce * spacco * 0.55) * dentro + luce * 0.09 * smoothstep(1.7, 0.7, r);
+	return (mix(vec3(0.055, 0.085, 0.130), vec3(0.300, 0.365, 0.415), smoothstep(0.15, 0.85, t.b)) * (0.45 + 0.40 * pz.y) * mix(1.0, 0.45, r) + luce * spacco * 0.36) * dentro + luce * 0.09 * smoothstep(1.7, 0.7, r);
 }
 
 float onde(vec2 p) {
@@ -51,7 +51,7 @@ void fragment() {
 		vec3 l = lumi_sala(mondo - origine, n, n, v, 0.12, lucido);
 		float taglio = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0), dentro = exp(-COLOR.b * 2.1);
 		ALBEDO = acqua * 0.6;
-		EMISSION = acqua * (l * 0.7 + di_notte(n) * 1.2) + luce * (0.75 * dentro + 0.10) * (0.65 + 0.7 * h) + lucido * 0.9 + notte * taglio * 0.35;
+		EMISSION = acqua * (l * 0.7 + chiaror_di_fondo(n) * 1.2) + luce * (0.34 * dentro + 0.03) * (0.45 + 0.9 * h) + lucido * 0.9 + notte * taglio * 0.35;
 		ALPHA = mix(0.70, 0.95, taglio);
 		if (sommersa.z > 0.0) {
 			// lo stagno: sotto c'è la luna caduta, sopra ci si specchia il cielo
@@ -62,11 +62,11 @@ void fragment() {
 			float fres = 0.05 + 0.75 * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 2.6);
 			vec3 vl = normalize(verso_luna), lx_ = normalize(cross(vec3(0.0, 1.0, 0.0), vl)), ly_ = cross(vl, lx_);
 			float l1 = max(dot(rim, vl), 0.0), macchie = texture(pelle_luna, vec2(dot(rim, lx_), dot(rim, ly_)) * 1.5 + 0.3).b;
-			vec3 cielo = mix(vec3(0.17, 0.155, 0.42), vec3(0.030, 0.032, 0.15), smoothstep(0.0, 0.55, rim.y)) + vec3(0.78, 0.82, 1.0) * ((0.10 + 0.34 * macchie) * smoothstep(0.957, 0.968, l1) + 0.13 * pow(l1, 18.0));
+			vec3 cielo = mix(vec3(0.105, 0.108, 0.098), vec3(0.026, 0.029, 0.031), smoothstep(0.0, 0.55, rim.y)) + vec3(0.72, 0.71, 0.66) * ((0.10 + 0.34 * macchie) * smoothstep(0.957, 0.968, l1) + 0.13 * pow(l1, 18.0));
 			float gira_ = atan(rim.x, rim.z) * 11.0, punta = abs(fract(gira_) - 0.5) * 2.0, alti = 0.10 + 0.24 * h21(vec2(floor(gira_), 3.0)) * (1.0 - punta) + 0.10 * rum(vec2(gira_ * 0.5, 1.0));
-			cielo = mix(vec3(0.016, 0.026, 0.060), cielo, smoothstep(alti - 0.012, alti + 0.012, rim.y));
+			cielo = mix(vec3(0.010, 0.012, 0.010), cielo, smoothstep(alti - 0.012, alti + 0.012, rim.y));
 			EMISSION = sotto * (1.0 - fres) * (0.62 + 0.45 * h) + acqua * (l * 0.22 + 0.06) + cielo * fres + lucido * 0.6;
-			ALBEDO = vec3(0.01, 0.03, 0.05); ALPHA = 1.0;
+			ALBEDO = vec3(0.012, 0.015, 0.012); ALPHA = 1.0;
 		}
 		ROUGHNESS = 0.08;
 		SPECULAR = sommersa.z > 0.0 ? 0.0 : 0.6;
@@ -76,8 +76,8 @@ void fragment() {
 		float orlo = 1.0 - smoothstep(0.62, 1.0, x + 0.35 * (s - 0.5) * smoothstep(0.0, 0.5, UV.y));
 		float velo = smoothstep(0.34, 0.78, s + 0.30 * smoothstep(0.35, 0.0, UV.y));
 		lumi_sala(mondo - origine, vec3(0.0, 1.0, 0.0), normalize(v + vec3(0.0, 0.3, 0.0)), v, 0.3, lucido);
-		ALBEDO = vec3(0.55, 0.62, 0.75);
-		EMISSION = luce * (0.16 + 0.55 * velo) * mix(1.0, 0.75, UV.y) + luce * 0.35 * smoothstep(0.80, 1.0, UV.y) * s;
+		ALBEDO = vec3(0.26, 0.28, 0.28);
+		EMISSION = luce * (0.03 + 0.34 * velo * velo) * mix(1.0, 0.75, UV.y) + luce * 0.20 * smoothstep(0.80, 1.0, UV.y) * s;
 		ALPHA = orlo * clamp(0.20 + 0.68 * velo + 0.30 * smoothstep(0.85, 1.0, UV.y), 0.0, 0.92);
 		ROUGHNESS = 0.25;
 	}

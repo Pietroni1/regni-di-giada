@@ -10,7 +10,7 @@ extends RefCounted
 
 const POCHI := 0.45                    # quanto sono semplici i corpi (1 = come oggi)
 const CHIARORE := Color(1.0, 0.86, 0.70)   # la luce che tocca solo le figure (Tenebra._schiarisci_figure): di spalle, senza, erano sagome nere
-const FORZA_CHIARORE := 0.5
+const FORZA_CHIARORE := 0.95
 const PIXEL := 34.0                    # pixel al metro sulle figure (sulle mura sono 32)
 const PIXEL_MONDO := 32.0              # e su ciò che non ha una venatura sua: terreno, rocce, intonaco
 ## Gli shader che non si toccano: quelli già scritti in questo stile, le nebbie, il cielo e l'aria delle schermate prima del gioco.
@@ -68,6 +68,12 @@ static var _tenuti := {}               # gli stessi shader tenuti in memoria: la
 ## Lo stile è acceso?
 static func acceso() -> bool:
 	return modo > 0
+
+
+## Da dove viene il chiarore delle figure: dall'alto e di lato rispetto a chi guarda. Dritto dalla visuale appiattiva tutto: mantelli e corazze erano ritagli di carta.
+static func verso_chiarore(cam: Camera3D) -> Basis:
+	var d := -cam.global_basis.z
+	return Basis(Vector3.UP, atan2(-d.x, -d.z) + 0.85) * Basis(Vector3.RIGHT, -0.75)
 
 
 ## Le Prove che hanno le stanze costruite in questo stile (sale_antiche.gd).
@@ -223,6 +229,8 @@ const RITOCCHI := {
 	"tetto": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.72) * 0.86;",
 	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",
 	"fiore_notte": "EMISSION *= 0.45;",
+	# le stoffe che pendono (mantelli, vesti): poche pieghe larghe che nascono alla cucitura, il solco nero da una parte e la cresta consunta dall'altra, e in fondo il fango della strada. Chi gioca le ha davanti tutto il tempo
+	"stoffa": "if (usa_orlo && cuoio < 0.5 && a_COLOR.g > 0.01) { float a0_m = a_COLOR.g * 1.5, a0_c = smoothstep(0.03, 0.40, a0_m), a0_x = a_pl.x + a_pl.z * 0.55 * sign(a_pl.x); float a0_p = a0_x / (1.0 + 0.30 * a0_m) * 7.0 + (rum(vec2(a0_x * 4.0, a0_m * 1.6)) - 0.5) * 1.6 * a0_c + 20.0, a0_f = fract(a0_p); float a0_r = smoothstep(0.0, 0.40, a0_f) * (1.0 - 0.58 * smoothstep(0.40, 1.0, a0_f)); ALBEDO *= mix(1.0, mix(0.34, 1.45, a0_r), a0_c * (0.55 + 0.45 * h21(vec2(floor(a0_p), 3.0)))) * (1.0 + 0.28 * a0_c * a0_r * step(0.66, rum(vec2(a0_x * 24.0, a0_m * 4.0)))); float a0_s1 = smoothstep(0.30, 0.03, 1.0 - a_UV2.y + (rum(a_pl.xy * 9.0) - 0.5) * 0.24) * smoothstep(0.35, 0.90, a0_m); ALBEDO = mix(ALBEDO, a0_lu * vec3(0.44, 0.34, 0.25) + vec3(0.010, 0.008, 0.006), a0_s1 * 0.78); }",
 }
 ## Chi riflette il cielo di tutta la volta prende anche le nubi dipinte (nubi_antiche.gdshaderinc); i due fogli glieli dà Tenebra.copia_cielo.
 const SPECCHIANO := ["specchio"]
@@ -252,6 +260,10 @@ static func _da_grana(m: StandardMaterial3D, si: bool) -> void:
 
 ## Accende o spegne lo stile su tutti gli shader del gioco: i materiali restano gli stessi, coi loro parametri.
 static func traduci_tutti(acceso: bool) -> void:
+	# le ombre morbide di Godot sono un retino di puntini: qui l'orlo è netto, e costa anche meno
+	var ombre := RenderingServer.SHADOW_QUALITY_HARD if acceso else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+	RenderingServer.directional_soft_shadow_filter_set_quality(ombre)
+	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if acceso else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	for m in _lisci:
 		_da_grana(m, acceso)
 	if not acceso:
@@ -405,6 +417,9 @@ static func traduci(codice: String, ritocco := "", sul_corpo := "") -> String:
 	c = RegEx.create_from_string("(vec3\\s+di_notte\\s*\\(\\s*vec3\\s+(\\w+)\\s*\\)\\s*\\{)").sub(c, "$1 if (true) return $2; ", true)
 	# il finto rilievo vive delle differenze fra pixel vicini dello schermo: su un disegno fermo a quadretti diventa rumore
 	c = RegEx.create_from_string("(vec3\\s+rilievo\\s*\\(\\s*vec3\\s+(\\w+)[^)]*\\)\\s*\\{)").sub(c, "$1\n\tif (true) { return $2; }", true)
+	# la luna azzurra del vestito di prima: un filo sui profili e un velo sulle facce rivolte in su. Fra torce e ruggine era un contorno lilla, e a quadretti sgranava
+	c = RegEx.create_from_string("vec3\\(0\\.3[0-4], 0\\.(?:30|40|42|44), 0\\.8[05]?\\d?\\)").sub(c, "vec3(0.12, 0.105, 0.095)", true)
+	c = RegEx.create_from_string("vec3\\((?:0\\.46, 0\\.60|0\\.62, 0\\.74), 1\\.0\\)").sub(c, "vec3(0.74, 0.69, 0.64)", true)
 	var testa := RegEx.create_from_string("void\\s+fragment\\s*\\(\\s*\\)\\s*\\{").search(c)
 	if testa == null:
 		return ""

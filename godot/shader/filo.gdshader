@@ -3,9 +3,15 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 uniform vec3 colore : source_color = vec3(0.12, 0.08, 0.05);
 
+varying vec3 pm;
+#include "traspare.gdshaderinc"
+
+void vertex() {
+	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 void fragment() {
-	float d = length(VERTEX), soglia = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
-	if (smoothstep(1.3, 2.6, d) <= soglia) discard;
+	if (tr_strappo(smoothstep(2.6, 1.3, length(VERTEX)), pm * 2.0)) discard;
 	ALBEDO = colore;
 	ROUGHNESS = 1.0;
 }

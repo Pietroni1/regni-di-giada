@@ -51,7 +51,7 @@ float cella(vec2 e, float colonna, float riga, vec2 dx, vec2 dy) {          // e
 }
 
 void fragment() {
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	vec2 uv = vec2(FRONT_FACING ? UV.x : 1.0 - UV.x, UV.y * nasce);          // dal rovescio lo stemma si legge lo stesso: è cucito su tutte e due le facce
 	vec2 m = uv * misura, liscia = m;
 	float px = clamp(misura.x / 60.0, 0.007, 0.022);                         // dipinta a quadretti come le stoffe dei villaggi, sessanta per il largo; da lontano, dove friggerebbero, no

@@ -492,16 +492,17 @@ func _schiarisci_figure() -> void:
 	_luce_figure.light_color = Antico.CHIARORE if Antico.acceso() else Color(0.74, 0.83, 1.0)
 	_controluce.light_color = Color(0.92, 0.80, 0.70) if Antico.acceso() else Color(0.55, 0.76, 1.0)
 	if Antico.acceso():
-		_luce_figure.light_energy *= 0.70
+		# un filo di luce c'è anche di giorno: chi dava le spalle al sole era una sagoma nera
+		_luce_figure.light_energy = lerpf(0.36, 0.74, quanta)
 		_controluce.light_energy *= 0.42
 	if antico:
 		_luce_figure.light_energy = Antico.FORZA_CHIARORE
 		_controluce.light_energy = 0.45
-	_luce_figure.visible = quanta > 0.05 or antico
+	_luce_figure.visible = quanta > 0.05 or Antico.acceso()
 	_controluce.visible = quanta > 0.05 or antico
-	if quanta <= 0.05 and not antico:
+	if not _luce_figure.visible:
 		return
-	_luce_figure.global_basis = gioco.cam.global_basis * Basis.from_euler(Vector3(-0.35, 0.5, 0.0))
+	_luce_figure.global_basis = Antico.verso_chiarore(gioco.cam) if Antico.acceso() else gioco.cam.global_basis * Basis.from_euler(Vector3(-0.35, 0.5, 0.0))
 	_controluce.global_basis = gioco.cam.global_basis * Basis.from_euler(Vector3(-0.55, PI - 0.55, 0.0))
 	var nuove := 0
 	for e: Entita in gioco.ents.values():
@@ -780,6 +781,8 @@ static func _fa_luce(mi: MeshInstance3D) -> bool:
 
 ## Mette il velo alle mesh del modello che ancora non l'hanno (e non fanno luce).
 static func vela_corpo(corpo: Node3D, colore: Color, forza: float, bordo: float) -> void:
+	if Antico.acceso():
+		return                                     # qui la grana è già nella pittura e il contorno lo fa il controluce vero: il velo era rumore sopra il rumore, e ogni pezzo si disegnava due volte
 	var velo := _velo(colore, forza, bordo)
 	var stoffe: Array[MeshInstance3D] = []
 	if corpo is Personaggio:
@@ -1194,8 +1197,8 @@ func _semina_funghi() -> void:
 	Mondo.sciame(_cristalli, mesh_fiori(), materia_fiori(), cespi, false, 80.0)
 
 
-## Dentro una Prova: grappoli di funghi luminosi lungo i muri delle stanze, nel colore dell'ala (turchesi nelle sale
-## comuni). Stanno entro mezzo metro dal muro, dove non si cammina; un solo MultiMesh per Prova.
+## Dentro una Prova: grappoli di funghi luminosi lungo i muri delle stanze, nel colore dell'ala, tirato verso
+## l'ambra (turchesi, erano dischi di plastica). Stanno entro mezzo metro dal muro, dove non si cammina; un solo MultiMesh per Prova.
 static func arreda_prova(cripta: Cripta) -> void:
 	if cripta == null or cripta.has_node("FunghiTenebra"):
 		return
@@ -1211,7 +1214,7 @@ static func arreda_prova(cripta: Cripta) -> void:
 		var z2 := float(r[3])
 		if String(st.get("tipo", "")) in ["ponte", "passerella", "cancello"]:
 			continue
-		var col: Color = cripta._colore_stanza(st).lerp(Color(0.2, 1.0, 0.85), 0.45)
+		var col: Color = cripta._colore_stanza(st).lerp(Color(0.80, 0.58, 0.20), 0.60)
 		var giro := 2.0 * ((x2 - x1) + (z2 - z1))
 		for k in range(int(giro / 7.0)):
 			n += 1

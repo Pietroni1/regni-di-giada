@@ -34,7 +34,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (fermo < 0.5 && (UV2.y > 0.5 && UV2.y < 1.5 ? mi_copre_grande(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD, 9.0) : mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD))) discard;
+	if (fermo < 0.5 && (UV2.y > 0.5 && UV2.y < 1.5 ? mi_copre_grande(mondo, CAMERA_POSITION_WORLD, 9.0) : mi_copre(mondo, CAMERA_POSITION_WORLD))) discard;
 	if (abs(strato - loto) < 0.5 && distance(UV, vec2(1.0)) > 0.985) discard;          // il loto è tondo
 	// il centro del pixel della texture: è lì che si guarda quanta luce arriva
 	vec2 t = UV * 128.0, manca = floor(t) + 0.5 - t, dx = dFdx(t), dy = dFdy(t);

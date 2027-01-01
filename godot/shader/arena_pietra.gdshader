@@ -30,7 +30,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (grande > 0.0 ? mi_copre_grande(pm + centro, FRAGCOORD.xy, CAMERA_POSITION_WORLD, grande) : mi_copre(pm + centro, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (grande > 0.0 ? mi_copre_grande(pm + centro, CAMERA_POSITION_WORLD, grande) : mi_copre(pm + centro, CAMERA_POSITION_WORLD)) discard;
 	vec3 n = normalize(nm);
 	float dist = length(VERTEX);
 	float blocco = COLOR.a;

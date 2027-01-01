@@ -683,10 +683,65 @@ def tela():
     return q.finisci(0.5, 1.0, 2.2)
 
 
+def bocca():
+    """la trappola del ponte: le assi bruciate attorno a un buco, una grata di ferro battuto, e sotto la brace che viene su dall'Abisso"""
+    q = Quadro('terra', 4.6)
+    for k in range(8):                                                             # le stesse assi del ponte, per traverso
+        q.h += gonfia(scatola(-1, k * 16 + 0.5, 129, k * 16 + 15.5, 0), 1.6, 1.0)
+        q.b[k * 16:(k + 1) * 16] += (rng.random() - 0.5) * 1.6
+        for x in (4.0, 124.0):                                                     # il ponte è già stato rattoppato: le assi finiscono qui, inchiodate in testa
+            for y in (k * 16 + 4.6, k * 16 + 11.4):
+                chiodo = tondo(x, y, 1.25)
+                q.h += gonfia(chiodo, 1.0, 0.9)
+                q.tinta(chiodo < 0, 'nero', 6.5)
+    q.h -= gonfia(np.minimum(xx, 128 - xx) - 1.1, 0.8, 1.6)
+    q.b += (rumore(2) - 0.5) * 1.2
+    orlo = nube(16, 3) * 26 + nube(4, 2) * 8                                        # fin dove è arrivato il fuoco: a lingue
+    quad = rimpicciolisci(np.maximum(np.abs(xx - 64), np.abs(yy - 64)))
+    tondo_ = rimpicciolisci(np.hypot(xx - 64, yy - 64))
+    da = quad * 0.55 + tondo_ * 0.45
+    arso = np.clip((66 - orlo * 0.62 - da + 8) / 12, 0, 1)
+    q.b -= arso * 3.4
+    q.m[arso > 0.55] = NOMI.index('nero')
+    q.b[arso > 0.55] += 1.6
+    crepe(q, 7, 30, 1.0)
+    buco = np.maximum(np.abs(xx - 64), np.abs(yy - 64)) - 34 + (np.kron(nube(8, 2), np.ones((S, S))) - 0.5) * 5
+    q.h -= gonfia(buco, 2.4, 2.6)
+    dentro = rimpicciolisci((buco < 0).astype(float)) > 0.5
+    q.tinta(dentro, 'nero', 0.6)
+    # la brace in fondo: tizzoni spaccati, accesi solo nelle crepe
+    c = np.abs(nube(16, 3) - 0.5) * 2 + (rng.random((N, N)) - 0.5) * 0.10
+    vivo = dentro & (c < 0.15) & (tondo_ < 37)                                      # rosso cupo, e arancio solo nel mezzo: accesa di più sembrava sempre sul punto di scoppiare
+    q.tinta(vivo, 'sangue', 5.0)
+    q.luce[vivo] = np.clip(0.40 - c[vivo] * 2.6, 0.02, 0.40)
+    q.tinta(vivo & (c < 0.045), 'fuoco', 5.0)
+    q.luce[vivo & (c < 0.045)] = 0.02
+    # la grata: un telaio, cinque sbarre per verso, i chiodi agli incroci
+    ferro = np.abs(np.maximum(np.abs(xx - 64), np.abs(yy - 64)) - 35.5) - 2.8
+    for x in (40, 52, 64, 76, 88):
+        ferro = np.minimum(ferro, np.maximum(np.abs(xx - x + np.sin(yy * 0.21 + x) * 0.5) - 1.5, np.abs(yy - 64) - 35))
+        ferro = np.minimum(ferro, np.maximum(np.abs(yy - x + np.sin(xx * 0.19 + x) * 0.5) - 1.3, np.abs(xx - 64) - 35))
+    storta = np.hypot(xx - 72, yy - 54) < 9                                        # una maglia è saltata: da lì è già passato qualcosa
+    ferro = np.where(storta & (np.abs(np.maximum(np.abs(xx - 64), np.abs(yy - 64)) - 35.5) > 4), 9, ferro)
+    q.h += gonfia(ferro, 1.6, 3.0)
+    f_ = rimpicciolisci((ferro < 0).astype(float)) > 0.5
+    q.tinta(f_, 'nero', 7.2)
+    q.luce[f_] = 0
+    rug = f_ & (nube(16, 3) > 0.56)
+    q.tinta(rug, 'terra', 6.4)
+    for x in (30, 64, 98):
+        for y in (30, 64, 98):
+            if (x, y) != (64, 64):
+                t = tondo(x, y, 3.2)
+                q.h += gonfia(t, 2.4, 1.8)
+                q.tinta(t < 0, 'nero', 9.0)
+    return q.finisci(1.0, 1.3, 1.5)
+
+
 STRATI = [muro, muro_alto, zoccolo, fregio, maschera, teschi, ossario, bronzo,
           lacca, grata_carta, tesoro, ardesia, rune, lastre, lastre_rotte, bordo,
           emblema, terra_ossa, scacchi, assito, soffitto, trave, fusto, fusto_lacca,
-          ferro, portone, acqua, sigillo, osso_liscio, oro_liscio, tela, tela]
+          ferro, portone, acqua, sigillo, osso_liscio, oro_liscio, tela, bocca]
 
 
 # ------------------------------------------------------------------ il fuoco: otto pose da 32 x 64

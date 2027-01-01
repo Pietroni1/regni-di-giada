@@ -195,7 +195,7 @@ float sagoma(vec2 u, float chi) {
 
 void fragment() {
 	vec3 mondo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	int m = int(COLOR.a * 15.0 + 0.5);
 	float pieghe = COLOR.r, a = COLOR.g, spigolo = COLOR.b, caso = UV2.y;
 	vec3 q = m == 2 ? mondo * 0.98 : ps + seme, n = normalize(nm);           // (l'argilla prende le macchie dal posto dove sta: fra due tratti di mura non si vede il taglio)

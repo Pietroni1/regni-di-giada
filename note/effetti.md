@@ -335,7 +335,13 @@ passato sulla brace**: copre ciò che ha dietro, è scuro, il colore sta nelle s
   lato all'altro della striscia, invece che da una setola all'altra, scie e fendenti erano lastre di vetro colorato. Finendo il colpo si asciuga (`pressa` scende con la fase), non sbiadisce tutto insieme. In coda al colpo restano due o tre setole.
 - **Setole mai più fitte di due quadretti** (`pn_fitte(quante, fwidth(x))`, a raddoppi): più fini si impastano, e da lontano il colpo torna un nastro liscio di plastica; ma mai meno di due e mezza nella striscia. `fwidth` si
   scrive dentro `fragment()`, non in una funzione: lì `Antico` lo misura sul disegno di prima e lo allarga quanto un quadretto.
-- **Una lastra a mezza tinta è vetro**: la cupola e le colonne larghe un metro sembravano bottiglie. Fili stretti, che sbandano, quasi coprenti; il vuoto fra uno e l'altro lascia vedere chi sta dentro.
+- **Una lastra a mezza tinta è vetro**: la cupola e le colonne larghe un metro sembravano bottiglie. Fili stretti, che sbandano, quasi coprenti; il vuoto fra uno e l'altro lascia vedere chi sta dentro. La cupola sono due fasci che si incrociano (30 e 23 fili).
+- **Il filo rovente si misura in quadretti** (`clamp(fwidth(d) * 2.5, 0.006, 0.040)`): in proporzione al colpo, da vicino era un tubo al neon e da lontano spariva. E lungo la setola il colore **si rompe** (`calore` cala dove `secca` è bassa): tirato uguale da
+  capo a fondo, un arco era un cerchio di plastica coi solchi.
+- **Un colpo dritto sbanda**: le scie (`fx_scia`) partono sottili, ondeggiano in coda e si rompono. Dritte e larghe uguali, tre insieme dietro all'arciere erano aste d'ottone appese per aria.
+- **Per terra si misura in metri**, non in parti della figura: cresta dell'onda, polvere e crepe hanno la stessa grana su un cerchio di due metri e su uno di dieci.
+- **`fx_pennello` si include prima delle uniform**: i suoi parametri si chiamano `fase` e `seme`, e dopo una uniform con lo stesso nome lo shader non si compila più. L'effetto sparisce e basta: lo dice solo `shader.sh` (successo a `fx_copia`).
+- **I cavalli d'ombra** (`destriero_sagoma`) sono inchiostro che si apre a strisce asciutte, il viola solo sul filo del contorno: tutti viola erano di carta.
 - **Regole per ogni effetto nuovo**: `blend_premul_alpha` e `fog_disabled`; **si consuma dagli orli**, non sbiadisce; il rovente sta su un filo, mai su una toppa; **niente segni disegnati per terra** (mirini, sigilli, stelle: tolti `fx_forma`, `fx_anello`,
   `fx_bronzo`, `fx_rune`, e con loro `Equip.cerchio_rune`): chi prende di mira usa quattro `morsa` di ferro che si chiudono, chi cura alza petali o braci.
 - **I colori dei vertici e delle particelle** arrivano come sono dipinti: negli shader `pow(COLOR.rgb, vec3(2.2))`. Un `Color` dato a un parametro d'istanza è già lineare. `INSTANCE_CUSTOM.x` è l'angolo della particella, `.y` l'età.

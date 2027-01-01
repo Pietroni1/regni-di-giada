@@ -17,7 +17,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	vec2 q = UV;                                       // (0,0) in alto a sinistra
 	float coda = 1.0 - 0.14 * (1.0 - abs(q.x - 0.5) * 2.0);
 	float strappo = spento * (0.28 + 0.2 * fbm(vec2(q.x * 7.0, 3.0)));

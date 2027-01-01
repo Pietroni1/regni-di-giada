@@ -23,7 +23,7 @@ varying vec3 mondo;
 void vertex() { pl = VERTEX; nl = NORMAL; mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	vec3 n = normalize(nl);
 	Pietra q = pietra_tre_lati(pl.yzx * vec3(1.0, 0.30, 1.0), n.yzx, 1.7);               // stirata: diventa la vena del legno
 	float pixel = length(VERTEX) * 1.7 / VIEWPORT_SIZE.y;

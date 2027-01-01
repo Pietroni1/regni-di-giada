@@ -31,10 +31,10 @@ const TEMI := {
 		"lume": Color(1.0, 0.56, 0.2), "boss": Color(1.0, 0.62, 0.12), "nebbia": Color(0.75, 0.24, 0.05), "fascio": Color(1.0, 0.45, 0.15),
 		"vuoto": Color(1.0, 0.36, 0.06), "fondo": -1.7, "fluido": 0, "sfondo": Color(0.03, 0.012, 0.008), "ambiente": Color(0.56, 0.47, 0.50),
 		"amb_forza": 0.78, "foschia": Color(0.11, 0.04, 0.02), "densita": 0.013, "ferro": Color(0.075, 0.068, 0.065)},
-	"giardino": {"stile": 2, "alt": 5.8, "muro": Color(0.40, 0.38, 0.54), "pav": Color(0.32, 0.29, 0.46), "fregio": Color(0.7, 0.85, 1.0),
-		"lume": Color(0.55, 0.8, 1.0), "boss": Color(0.78, 0.6, 1.0), "nebbia": Color(0.25, 0.4, 0.75), "fascio": Color(0.6, 0.75, 1.0),
-		"vuoto": Color(0.25, 0.45, 0.95), "fondo": -0.55, "fluido": 2, "sfondo": Color(0.012, 0.022, 0.075), "ambiente": Color(0.42, 0.5, 0.78),
-		"amb_forza": 0.95, "foschia": Color(0.035, 0.06, 0.17), "densita": 0.0075, "ferro": Color(0.07, 0.07, 0.09),
+	"giardino": {"stile": 2, "alt": 5.8, "muro": Color(0.34, 0.31, 0.28), "pav": Color(0.28, 0.25, 0.22), "fregio": Color(0.78, 0.80, 0.80),
+		"lume": Color(0.86, 0.84, 0.76), "boss": Color(0.96, 0.82, 0.62), "nebbia": Color(0.34, 0.36, 0.36), "fascio": Color(0.72, 0.74, 0.76),
+		"vuoto": Color(0.30, 0.34, 0.33), "fondo": -0.55, "fluido": 2, "sfondo": Color(0.018, 0.020, 0.022), "ambiente": Color(0.48, 0.50, 0.55),
+		"amb_forza": 0.95, "foschia": Color(0.060, 0.064, 0.066), "densita": 0.0075, "ferro": Color(0.07, 0.07, 0.09),
 		"aperto": true, "luna": Color(0.72, 0.82, 1.0), "luna_e": 0.75},
 }
 ## Tema di ogni ALA dentro una Prova (l'autore: «dai dei temi ai dungeon, non tutti con grafica uguale»): colori di muro
@@ -61,12 +61,12 @@ const ALI_TEMI := {
 	},
 	# il giardino: `muro` è la pietra dello zoccolo (e dei muri di sola pietra), la siepe la mette lo shader
 	"giardino": {
-		"": {"muro": Color(0.40, 0.38, 0.54), "pav": Color(0.32, 0.29, 0.46), "var": 0, "motivo": 7, "emblema": 2, "fregio": Color(0.7, 0.85, 1.0)},
-		"ovest": {"muro": Color(0.30, 0.24, 0.22), "pav": Color(0.13, 0.10, 0.12), "var": 8, "motivo": 8, "emblema": 0, "fregio": Color(0.25, 1.0, 0.85), "nebbia": Color(0.15, 0.6, 0.55)},
-		"centro": {"muro": Color(0.44, 0.38, 0.56), "pav": Color(0.36, 0.31, 0.48), "var": 9, "motivo": 9, "emblema": 0, "fregio": Color(0.75, 0.5, 1.0), "nebbia": Color(0.45, 0.3, 0.7)},
-		"est": {"muro": Color(0.30, 0.34, 0.35), "pav": Color(0.17, 0.15, 0.13), "var": 10, "motivo": 10, "emblema": 2, "fregio": Color(0.6, 1.0, 0.4), "nebbia": Color(0.3, 0.65, 0.3)},
-		"tesoro": {"muro": Color(0.22, 0.26, 0.34), "pav": Color(0.24, 0.38, 0.48), "var": 11, "motivo": 11, "emblema": 0, "fregio": Color(0.5, 0.9, 1.0), "nebbia": Color(0.3, 0.6, 0.8)},
-		"boss": {"muro": Color(0.56, 0.56, 0.74), "pav": Color(0.40, 0.40, 0.58), "var": 12, "motivo": 11, "emblema": 2, "fregio": Color(0.8, 0.65, 1.0)},
+		"": {"muro": Color(0.34, 0.31, 0.28), "pav": Color(0.28, 0.25, 0.22), "var": 0, "motivo": 7, "emblema": 2, "fregio": Color(0.78, 0.80, 0.80)},
+		"ovest": {"muro": Color(0.30, 0.24, 0.22), "pav": Color(0.13, 0.10, 0.12), "var": 8, "motivo": 8, "emblema": 0, "fregio": Color(0.72, 0.78, 0.44), "nebbia": Color(0.34, 0.38, 0.26)},
+		"centro": {"muro": Color(0.36, 0.32, 0.31), "pav": Color(0.30, 0.26, 0.26), "var": 9, "motivo": 9, "emblema": 0, "fregio": Color(0.80, 0.68, 0.74), "nebbia": Color(0.38, 0.34, 0.40)},
+		"est": {"muro": Color(0.30, 0.34, 0.35), "pav": Color(0.17, 0.15, 0.13), "var": 10, "motivo": 10, "emblema": 2, "fregio": Color(0.70, 0.80, 0.56), "nebbia": Color(0.34, 0.40, 0.33)},
+		"tesoro": {"muro": Color(0.28, 0.26, 0.23), "pav": Color(0.32, 0.30, 0.27), "var": 11, "motivo": 11, "emblema": 0, "fregio": Color(1.0, 0.80, 0.52), "nebbia": Color(0.40, 0.36, 0.30)},
+		"boss": {"muro": Color(0.40, 0.36, 0.33), "pav": Color(0.32, 0.29, 0.27), "var": 12, "motivo": 11, "emblema": 2, "fregio": Color(0.96, 0.84, 0.66)},
 	},
 }
 const TIPI_PAV := {"corridoio": 0.0, "cancello": 0.0, "ingresso": 0.2, "sala": 0.2, "bivio": 0.4, "boss": 0.6, "ponte": 0.8, "passerella": 0.8, "tesoro": 1.0}
@@ -1303,8 +1303,8 @@ func _arredo_stanza(s: Dictionary) -> void:
 		# il giardino: lucciole, un velo di nebbia nel colore dell'ala, un raggio di luna nelle sale grandi
 		for i in range(int(area / 15.0)):
 			var pg := Vector3(_rng.randf_range(x1 + 0.8, x2 - 0.8), _rng.randf_range(0.4, 3.4), _rng.randf_range(z1 + 0.8, z2 - 0.8))
-			var kg := _rng.randf_range(0.12, 0.24)
-			_aloni_su.append([Transform3D(Basis().scaled(Vector3(kg, kg, kg)), pg), Color(0.85, 1.0, 0.55, 0.95)])
+			var kg := _rng.randf_range(0.05, 0.10)                  # (più grandi, da vicino erano quadrati bianchi sullo schermo)
+			_aloni_su.append([Transform3D(Basis().scaled(Vector3(kg, kg, kg)), pg), Color(0.95, 0.72, 0.24, 0.90)])
 		if not stretto:
 			var ng: Color = _tema_ala(s).get("nebbia", _T.nebbia)
 			_nebbie.append([Transform3D(Basis().scaled(Vector3(x2 - x1 - 1.0, 1, z2 - z1 - 1.0)), c + Vector3(0, 0.3, 0)), Color(ng.r, ng.g, ng.b, 0.4)])

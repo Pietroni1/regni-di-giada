@@ -155,8 +155,8 @@ const CAVI := {
 	# gli élite delle Prove, uno solo ciascuno (tools/effetti/cavi_prove.py). `ferro`: ritocchi al materiale dell'arma; `monete`: quante ne saltano fuori
 	"guardiano_cripta": {"figure": ["sigilli_1"], "arma": "martello", "lama": "arma_timbro", "materia": 1,
 		"mat": {"nudo": Color(0.55, 0.46, 0.38), "patina": 0.6, "crepe": 0.35, "brace": Color(0.68, 0.46, 1.0), "forza": 1.35}},
-	"avaro_cripta": {"figure": ["avaro_1"], "arma": "martello", "lama": "arma_stadera", "materia": 0, "vesti": [Color(0.36, 0.09, 0.17)], "monete": 26,
-		"mat": {"nudo": Color(0.56, 0.36, 0.23), "piastre": Color(0.10, 0.36, 0.33), "cuoio": Color(0.23, 0.16, 0.14), "borchie": Color(0.96, 0.72, 0.27), "pittura": 0.93, "patina": 0.10,
+	"avaro_cripta": {"figure": ["avaro_1"], "arma": "martello", "lama": "arma_stadera", "materia": 0, "vesti": [Color(0.27, 0.060, 0.040)], "monete": 26,
+		"mat": {"nudo": Color(0.47, 0.30, 0.185), "piastre": Color(0.060, 0.135, 0.105), "polvere": Color(0.46, 0.38, 0.29), "cuoio": Color(0.23, 0.16, 0.14), "borchie": Color(0.96, 0.72, 0.27), "pittura": 0.93, "patina": 0.10,
 			"brace": Color(1.0, 0.68, 0.22), "forza": 1.3, "crepe": 0.7, "accese": 0.3}},
 	"scoria_vivente": {"figure": ["scoria_1"], "arma": "martello", "lama": "arma_incudine", "materia": 3,
 		"mat": {"nudo": Color(0.24, 0.205, 0.20), "cuoio": Color(0.17, 0.15, 0.15), "borchie": Color(0.50, 0.48, 0.50), "polvere": Color(0.42, 0.39, 0.40), "patina": 0.3,

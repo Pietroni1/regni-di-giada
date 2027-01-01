@@ -34,7 +34,8 @@ affissi, boss e loro meccaniche sono quelli di prima.
   (`prossimoPasso` sul grafo dei varchi, `fuoriDagliOstacoli`) e si accorgono/colpiscono solo con la vista libera
   (`vedeProva`); `/tp` e nascite vanno al punto libero più vicino. Branchi legati (`m.pk`: il primo che ti nota chiama i
   suoi), leve (un vivo entro 2,6 m), Braciere del Ritorno (chi cade rinasce lì), trappole (`tickProva`: preavviso `warn`,
-  poi danno a chi è dentro; si vedono come gli altri avvisi, con meno denti: `AvvisoTerra`), scrigno (un pezzo, un'essenza e il 30% di tael in più a fine Prova).
+  poi danno a chi è dentro; si vedono come gli altri avvisi, con meno denti: `AvvisoTerra`; nella Cripta, da ferme,
+  sono una grata di ferro con la brace sotto, in mezzo ad assi bruciate: lo strato `BOCCA` di `mura.png`), scrigno (un pezzo, un'essenza e il 30% di tael in più a fine Prova).
   GM: `/pianta n` (forza la variante delle Prove che apri), `/invisibile` (i mostri non ti vedono: per foto e prove).
 - **Client Godot** `cripta.gd` riscritto: `Cripta.crea(ox, oz, id, pianta)`, `passo` (scivola lungo muri e ostacoli),
   `visuale_libera`, `aggiorna_stato` (cancello che scende, ponte che emerge, braciere, scrigno), `Cripta.ambiente(id)`.
@@ -291,9 +292,17 @@ muovesse. Piante, mostri, tempi e meccaniche non sono cambiati (**nessuna modifi
   - Magli e sfiati si muovono solo se `gioco.gd`, all'avviso della trappola, chiama `cripta.scatta(id, secondi)`.
 
 ### Il Giardino: la luna è caduta nello stagno e si è rotta (`tools/effetti/sale_giardino*.py`, `script/sale_giardino.gd`, `shader/giardino*`)
-**A che punto**: ci sono tutti e sei i gruppi (sale comuni, Porta della Luna, funghi, glicini, campo e stagno, Serra). Mancano le ultime foto nel gioco vero e la partita che lo attraversa.
+**A che punto**: ci sono tutti e sei i gruppi (sale comuni, Porta della Luna, funghi, glicini, campo e stagno, Serra). Ridipinto il 1 gennaio nello stile antico (qui sotto), visto sala per sala nel gioco vero.
 - **L'idea**: la luna in cielo è un'immagine; quella vera è qui, a pezzi, e i giardinieri li hanno piantati. Sotto tutto quello che cresce c'è una scheggia, e **ogni lume del giardino è una scheggia**, non una fiamma. In fondo Lian la rimette
-  insieme: la Porta della Luna è fatta coi pezzi ritrovati, saldati con l'oro, e ne manca uno. Deve restare la più **bella** delle tre Prove, non la più cupa: argento, lilla, latte, verde acqua contro il blu.
+  insieme: la Porta della Luna è fatta coi pezzi ritrovati, saldati con l'oro, e ne manca uno. (Nasceva argento, lilla, latte e verde acqua contro il blu: dal 1 gennaio no.)
+- **Nello stile antico**: era l'ultimo posto pastello del gioco (siepi menta, funghi di plastica azzurra, pavimenti lilla, marmi bianchi). Adesso: siepi d'oliva con le chiazze secche color ruggine, pietra vecchia che cola e mette il lichene, funghi
+  bruni a croste, glicine quasi nero col fiore spento, porcellana ingiallita, vetri da chiesa. Le schegge di luna restano l'unica cosa **chiara e fredda**, le lanterne e i ceri l'unica **calda** (`FUOCO` per la luce sulla pietra, `FIAMMA` per la
+  lingua: con lo stesso colore, sommata alla pietra chiara, veniva bianca). I ceri (`_ceri`, `CERI`) stanno alle lapidi e all'altare: qualcuno ai Senza Luna porta ancora un lume.
+  - Le tinte stanno in quattro posti: `ALI` in `sale_giardino.gd`, la voce `"giardino"` nella tabella delle Prove e in `ALI_TEMI` (`cripta.gd`), le materie in `giardino_corpo.gdshaderinc`, il `notte` di `giardino.gdshaderinc`.
+  - **`di_notte` è un nome riservato**: `antico.gd` riscrive ogni funzione che si chiama così in «torna com'è». Qui ce n'era una che faceva un'altra cosa, e tutto il Giardino era iridescente. Adesso si chiama `chiaror_di_fondo`.
+  - Una luce o una macchia larga e morbida, ridotta a tredici toni, disegna **curve di livello**: una mimetica. Si leggono in un punto spostato dalla lastra e da due rumori (`storto` in `giardino_pavimento`), così il tono cambia sull'orlo delle pietre.
+  - Lucciole e aloni sospesi svaniscono sotto i cinque metri (`lontano` in `prova_luce`): addosso alla visuale erano quadrati bianchi.
+- **Si guarda con** `tools/banco/sale.sh 4100 giardino` (anche `cripta`, `forgia`; `VISTE="fonte serra"` per due sale sole): il gioco vero, una foto per sala coi mostri che ci stanno. L'anteprima senza server non ha la passata finale, e i colori sono altri.
 - **Le ali** (`ALI` in `sale_giardino.gd`: luce, foglie, pietra, pavimento, muschio di ognuna): comuni latte e lilla (siepi a onde e gobbe di luna, porte rotonde, mezzaluna intarsiata a cui manca un pezzo) · Bosco turchese (un pilastro sì e
   uno no è un tronco vero, funghi con le lamelle accese, stelle di terra che si gonfiano prima delle spore) · Viale viola (pergole, grappoli in due file, petali che cadono, il Cancello delle Spine con un bocciolo per serratura) · Campo dei
   Senza Luna (ogni lapide ha una conca vuota dove andava la sua scheggia, una sola ce l'ha ancora; il muro dei nomi; l'albero coi frammenti legati a un filo da chi ne aveva; lo stagno, la passerella di assi, la cappella di pietra) · **Serra**

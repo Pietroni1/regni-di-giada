@@ -55,7 +55,7 @@ vec3 rilievo(vec3 n, vec3 pos, float h, float forza) {
 }
 
 void fragment() {
-	if (mi_copre(pm, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(pm, CAMERA_POSITION_WORLD)) discard;
 	vec3 n = normalize(nm);
 	vec3 l = vec3(pm.x - centro.x, -pm.y * alta, pm.z - centro.y) / passo;
 	float dist = length(VERTEX);

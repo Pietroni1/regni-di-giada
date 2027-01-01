@@ -194,7 +194,7 @@ func _gira() -> void:
 		_cam.position = Vector3(float(a[0]), float(a[1]), float(a[2]))
 		_cam.look_at(Vector3(float(b[0]), float(b[1]), float(b[2])))
 		if _chiarore != null:
-			_chiarore.global_basis = _cam.global_basis * Basis.from_euler(Vector3(-0.35, 0.5, 0.0))
+			_chiarore.global_basis = Antico.verso_chiarore(_cam)
 		if _cupola != null:
 			_cupola.position = _cam.position
 		if _arg.has("foro") and _arg.has("omino"):             # ciò che copre la sagoma si apre, come nel gioco con chi gioca

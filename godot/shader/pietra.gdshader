@@ -18,7 +18,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (mi_copre(pm + origine, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(pm + origine, CAMERA_POSITION_WORLD)) discard;
 	vec2 uv = piano(pm, nm) / concio;
 	uv.y *= 1.7;
 	float riga = floor(uv.y);

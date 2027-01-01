@@ -48,7 +48,7 @@ float insegna(vec2 p, float r) {
 }
 
 void fragment() {
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	vec2 m = UV * misura;                                      // metri dall'angolo in alto
 	float lato = min(UV.x, 1.0 - UV.x) * misura.x;
 	// l'orlo di sotto: a due code quando è intero, a strisce lunghe quando è logoro

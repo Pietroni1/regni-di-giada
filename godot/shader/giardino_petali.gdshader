@@ -21,12 +21,12 @@ void vertex() {
 void fragment() {
 	vec2 u;
 	if (fuori_dal_petalo(UV, u)) discard;
-	vec3 c = mix(vec3(0.42, 0.22, 0.78), vec3(0.86, 0.72, 1.0), q.w), n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL), niente, e_lato, e_lungo;
+	vec3 c = mix(vec3(0.15, 0.085, 0.165), vec3(0.42, 0.34, 0.38), q.w), n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL), niente, e_lato, e_lungo;
 	versi_uv(VERTEX, UV, e_lato, e_lungo);
 	n = normalize(n - mat3(INV_VIEW_MATRIX) * (e_lato * u.x * 0.75 + e_lungo * (u.y * 0.55 - 0.10)));
-	c = mix(c, vec3(0.97, 0.90, 0.70), 0.6 * smoothstep(0.42, 0.10, length(vec2(u.x * 0.9, u.y + 0.52))));
+	c = mix(c, vec3(0.46, 0.38, 0.24), 0.6 * smoothstep(0.42, 0.10, length(vec2(u.x * 0.9, u.y + 0.52))));
 	ALBEDO = c;
-	EMISSION = c * (lumi_sala(mondo - origine, n, n, normalize(CAMERA_POSITION_WORLD - mondo), 1.0, niente) + di_notte(n) * 1.6);
+	EMISSION = c * (lumi_sala(mondo - origine, n, n, normalize(CAMERA_POSITION_WORLD - mondo), 1.0, niente) + chiaror_di_fondo(n) * 1.6);
 	BACKLIGHT = c;
 	ROUGHNESS = 0.7;
 }

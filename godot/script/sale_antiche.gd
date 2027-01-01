@@ -4,7 +4,7 @@ extends Sale
 ## Ogni ala ha la sua materia, come le sale comuni di oggi: pietra bruna, ossario, bronzo e giada, lacca rossa, oro, ardesia coi segni accesi.
 
 enum {MURO, ALTO, ZOCCOLO, FREGIO, MASCHERA, TESCHI, OSSARIO, BRONZO, LACCA, CARTA, TESORO, ARDESIA, RUNE, LASTRE, ROTTE, BORDO, EMBLEMA, TERRA, SCACCHI, ASSITO, SOFFITTO, TRAVE,
-		FUSTO, FUSTO_L, FERRO, PORTONE, ACQUA, SIGILLO, OSSO, ORO, TELA}
+		FUSTO, FUSTO_L, FERRO, PORTONE, ACQUA, SIGILLO, OSSO, ORO, TELA, BOCCA}
 const H := 9.6                       # il soffitto
 const FONDO := -7.0                  # l'acqua sotto il ponte
 const FUOCO := Color(1.0, 0.70, 0.40)
@@ -647,7 +647,12 @@ func pericolo(c: Cripta, tr: Dictionary, _root: Node3D, _col: Color) -> bool:
 	b.tinta = Color.WHITE
 	b.posa(Vector3(float(tr.x), 0.01, float(tr.z)))
 	var g := 2.0
-	b.quadro(Vector3(-g, 0, -g), Vector3(g, 0, -g), Vector3(g, 0, g), Vector3(-g, 0, g), SIGILLO, PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]))
+	b.quadro(Vector3(-g, 0, -g), Vector3(g, 0, -g), Vector3(g, 0, g), Vector3(-g, 0, g), BOCCA, PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]))
+	# il telaio della grata sporge dalle assi: tre dita di ferro vero, un angolo si è alzato
+	var l := 1.11
+	for k in range(4):
+		b.gira(Vector3(float(tr.x), 0.03, float(tr.z)), k * PI * 0.5, Vector3(0.03 if k == 1 else 0.0, 0, 0))
+		b.scatola(Vector3(0, 0, l), Vector3(l * 2.0 + 0.17, 0.09, 0.17), FERRO, "")
 	return true
 
 

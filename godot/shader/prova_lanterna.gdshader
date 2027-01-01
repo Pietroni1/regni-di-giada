@@ -19,7 +19,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (mi_copre(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	float y = 1.0 - quota;                                 // 0 in cima, 1 in fondo
 	float corpo = smoothstep(0.03, 0.14, y) * smoothstep(0.97, 0.86, y);
 	float costole = 0.82 + 0.18 * smoothstep(0.35, 0.5, abs(fract(UV.x * 6.0) - 0.5));

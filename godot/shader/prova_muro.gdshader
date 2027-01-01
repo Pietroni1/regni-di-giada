@@ -43,7 +43,7 @@ vec2 fiori(vec2 p, float fitti, float soglia) {
 }
 
 void fragment() {
-	if (mi_copre(pm + origine, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (mi_copre(pm + origine, CAMERA_POSITION_WORLD)) discard;
 	vec2 uv = piano(pm, nm);
 	float y = pm.y;
 	bool sopra = abs(nm.y) > 0.7;                    // facce orizzontali (cornici, sommità): niente corsi

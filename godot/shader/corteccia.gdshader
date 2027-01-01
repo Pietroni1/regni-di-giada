@@ -20,7 +20,7 @@ float rum(vec2 p) {
 
 void fragment() {
 	int c = int(floor(clamp(UV.x, 0.0, 0.999) * 4.0));
-	if (c == 3 ? mi_copre_canna(mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD) : mi_copre_tronco(piede, mondo, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (c == 3 ? mi_copre_canna(mondo, CAMERA_POSITION_WORLD) : mi_copre_tronco(piede, mondo, CAMERA_POSITION_WORLD)) discard;
 	vec3 base = c == 0 ? vec3(0.29, 0.20, 0.16) : c == 1 ? vec3(0.37, 0.18, 0.15) : c == 2 ? vec3(0.37, 0.32, 0.27) : vec3(0.37, 0.56, 0.21);
 	float righe = rum(vec2(UV.x * 90.0, UV.y * 5.0));
 	float nodi = c == 3 ? smoothstep(0.92, 1.0, fract(UV.y * 6.0)) : 0.0;
