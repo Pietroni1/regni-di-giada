@@ -56,7 +56,7 @@ void fragment() {
 	if (quale != 0) k = textureGrad(scolpite, vec3((quale > 0 ? centro : centro.yx) * 1.25 + strato * 0.37, float(abs(quale) - 1)), (quale > 0 ? gx : gx.yx) * 1.25, (quale > 0 ? gy : gy.yx) * 1.25);
 	vec2 q = centro * 128.0 - 0.5 + vec2(k.r - 0.40, 0.40 - k.r) * 1.3, f = fract(q);
 	q = (floor(q) + smoothstep(0.22, 0.78, f) + 0.5) / 128.0;
-	vec4 c = textureGrad(mura, vec3(q, strato), gx, gy);
+	vec4 c = textureGrad(mura, vec3(q, strato), gx * 0.5, gy * 0.5);          // un livello più nitido di quello che sceglierebbe la scheda: fra quadretti mescolati, da dieci metri il selciato si scioglieva
 	if (abs(strato - fronde) < 0.5 || abs(strato - rete) < 0.5 || strato > ritagli - 0.5) { if (c.a < 0.5) discard; c.a = 0.0; }
 	c.rgb *= 1.0 + (k.r - 0.40) * (c.a > 0.5 ? 0.5 : 1.7);
 	bool gela = fredda > 0.5 && c.a > 0.5 && COLOR.b > COLOR.r * 1.3;
