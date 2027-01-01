@@ -196,57 +196,26 @@ static func _faville(taglia: float, c: Color) -> GPUParticles3D:
 	return p
 
 
-## Colonna di fumo che sale e si allarga (si vede da lontano: dice «lì c'è un fuoco»).
-static func _fumo(taglia: float) -> GPUParticles3D:
-	var p := GPUParticles3D.new()
-	p.amount = 26
-	p.lifetime = 9.0
-	p.preprocess = 9.0
-	p.position = Vector3(0, 1.6 * taglia, 0)
-	p.visibility_aabb = AABB(Vector3(-10, -2, -10), Vector3(20, 26, 20))
+## Colonna di fumo che sale e si allarga (si vede da lontano: dice «lì c'è un fuoco»). Un quadro solo per fuoco, dipinto da `antico_pennacchio`, che legge la misura dalla scala del nodo.
+static var _mat_fumo: ShaderMaterial
+static var _quadro_fumo: PlaneMesh
+static func _fumo(taglia: float) -> MeshInstance3D:
+	if _mat_fumo == null:
+		_mat_fumo = ShaderMaterial.new()
+		_mat_fumo.shader = preload("res://shader/antico_pennacchio.gdshader")
+		_quadro_fumo = PlaneMesh.new()
+		_quadro_fumo.orientation = PlaneMesh.FACE_Z
+		_quadro_fumo.size = Vector2.ONE
+		_quadro_fumo.subdivide_depth = 15                    # si piega col vento
+		_quadro_fumo.center_offset = Vector3(0, 0.5, 0)      # il piede sta nell'origine
+		_quadro_fumo.material = _mat_fumo
+	var p := MeshInstance3D.new()
+	p.mesh = _quadro_fumo
+	p.position = Vector3(0, 0.9 * taglia, 0)
+	p.scale = Vector3(7.0 * pow(taglia, 0.9), 15.0 * pow(taglia, 0.6), 1.0)
+	p.extra_cull_margin = p.scale.y * 0.5
 	p.visibility_range_end = 260.0
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.25 * taglia
-	pm.direction = Vector3(0.12, 1, 0.05)
-	pm.spread = 7.0
-	pm.initial_velocity_min = 1.1
-	pm.initial_velocity_max = 1.6
-	pm.gravity = Vector3(0.22, 0.12, 0.08)             # il vento la piega appena
-	pm.angle_min = 0.0
-	pm.angle_max = 360.0
-	pm.angular_velocity_min = -14.0                    # gli sbuffi si girano piano salendo
-	pm.angular_velocity_max = 14.0
-	pm.scale_min = 0.9 * taglia
-	pm.scale_max = 1.4 * taglia
-	var cs := Curve.new()
-	cs.add_point(Vector2(0, 0.35))
-	cs.add_point(Vector2(1, 2.6))
-	var ct := CurveTexture.new()
-	ct.curve = cs
-	pm.scale_curve = ct
-	var gr := Gradient.new()
-	gr.set_color(0, Color(0.16, 0.14, 0.14, 0.0))
-	gr.add_point(0.12, Color(0.2, 0.18, 0.18, 0.42))
-	gr.add_point(0.6, Color(0.3, 0.29, 0.31, 0.22))
-	gr.set_color(gr.get_point_count() - 1, Color(0.4, 0.4, 0.44, 0.0))
-	var gt := GradientTexture1D.new()
-	gt.gradient = gr
-	pm.color_ramp = gt
-	p.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(1.9, 1.9)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = Equip.sbuffo()          # sfilacciati: coi dischi il fumo saliva a palle
-	m.billboard_keep_scale = true
-	m.disable_receive_shadows = true
-	q.material = m
-	p.draw_pass_1 = q
 	return p
 
 
@@ -271,7 +240,7 @@ static func nome_punto(info: Dictionary) -> String:
 
 ## Le forme dei fuochi per riposare (tools/effetti/luogo_fuoco.py): il falò e le cose che gli stanno attorno.
 const FORME: Array[String] = ["fuoco_falo", "fuoco_panca", "fuoco_fagotto", "fuoco_ramo", "fuoco_lanterna", "fuoco_cappello", "fuoco_tazza", "fuoco_cuccuma", "fuoco_spiedi", "fuoco_barca"]
-const MATERIE := {"fuoco": {"shader": preload("res://shader/borgo.gdshader"), "pietra": Color(0.60, 0.555, 0.51), "pietra_scura": Color(0.27, 0.25, 0.25), "stoffa_1": Color(0.86, 0.52, 0.20), "muschio": 0.4}}
+const MATERIE := {"fuoco": {"shader": preload("res://shader/borgo.gdshader"), "pietra": Color(0.33, 0.295, 0.265), "pietra_scura": Color(0.115, 0.10, 0.095), "stoffa_1": Color(0.86, 0.52, 0.20), "muschio": 0.4}}
 
 
 static func forme() -> void:

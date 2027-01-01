@@ -14,7 +14,7 @@ extends Node3D
 ## In più: [--chi=lama:0:0:0,ombra:3:1:180]  personaggi fermi, per la misura (classe:x:z:gradi[:carnagione[:arma[:potenziamento dell'arma[:del copricapo[:dell'armatura]]]]])      [--stat=1] disegni, triangoli e memoria di ogni vista; con 2 anche che cosa pesa di più
 ##         [--scheda=9]                      quanto ci mette la scheda a disegnare ogni vista, su tanti fotogrammi (si confrontano prima e dopo, con la stessa misura della finestra)
 ##         [--cofani=x:z:gradi]              i tre cofani di Yun, a metà settimana (coi segni di --chi)
-##         [--cose=spada_giada:0:2:3:7]      cose cadute a terra, con la loro lanterna (oggetto:x:z[:rarità[:potenziamento]]); i nomi dei nodi (cespo_brace, vena_ferro, quarzo_fonte…) mettono quelli, `calderone_acceso` la pentola
+##         [--cose=spada_giada:0:2:3:7]      cose cadute a terra, con la loro lanterna (oggetto:x:z[:rarità[:potenziamento]]); i nomi dei nodi (cespo_brace, vena_ferro, quarzo_fonte…) mettono quelli, `calderone_acceso` la pentola, `falo:x:z[:taglia]` un fuoco col suo fumo
 ##         [--gente=tigre[:kin+vedova+bottone]]  la gente di quel villaggio dove la mette il server, e il mercato aperto coi forestieri che si dicono (con `villaggio.sh`: GENTE=1); `luoghi`: chi sta nei luoghi del mondo
 ##         [--bestie=madre_canne:0:30:180]   mostri e boss fermi (specie:x:z:gradi)      [--desta=0…1]     solo la Selva: quanto è vicina a destarsi la Madre (radura_canne.gd)
 ##         [--rassegna=lupi:lupo+lupo_alfa+orso_nero,re:re_miraggio]   figure in fila, un gruppo per foto (al posto delle viste), larghe quanto serve; [--posto=0:-137] dove, [--verso=25] girate di quanto
@@ -430,6 +430,8 @@ func _cosa(p: PackedStringArray, centro: Vector2) -> void:
 	var n: Node3D
 	if p[0] == "calderone_acceso":
 		n = Raccolta.pentola()
+	elif p[0] == "falo":
+		n = Fuoco.falo(float(p[3]) if p.size() > 3 else 1.0)
 	elif Raccolta.FORME.any(func(f: Array) -> bool: return p[0] in f):
 		var mi := MeshInstance3D.new()
 		mi.mesh = OggettoTerra.forma(p[0])

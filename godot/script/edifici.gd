@@ -495,7 +495,7 @@ static func falene(pos: Vector3) -> GPUParticles3D:
 	p.process_material = pm
 	if _mesh_falena == null:
 		_mesh_falena = QuadMesh.new()
-		_mesh_falena.size = Vector2(0.085, 0.085)
+		_mesh_falena.size = Vector2(0.075, 0.075)
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shader/falena.gdshader")
 		_mesh_falena.material = m

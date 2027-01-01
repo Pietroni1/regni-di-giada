@@ -87,13 +87,13 @@ float vcolonna(vec2 p, vec2 b, float s, float alta, float rotta) {
 }
 
 // quanto è coperto dalle sagome vicine; `luci` = distanza dalle finestre accese
-float vvicine(vec2 b, int posto, float px, inout float luci) {
+float vvicine(vec2 b, int posto_, float px, inout float luci) {
 	float lato = b.x < 0.0 ? 0.0 : 1.0;
 	float ax = abs(b.x);
 	vec2 p = vec2(ax, b.y);
 	float suolo = 0.022 + 0.040 * smoothstep(0.35, 0.95, ax) + 0.010 * vn(b.x * 7.0) + 0.004 * vn(b.x * 31.0);
 	float d = b.y - suolo;
-	if (posto == 1) {
+	if (posto_ == 1) {
 		if (lato > 0.5) {
 			d = min(d, vpagoda(p, vec2(0.735, 0.050), 0.66, luci));
 			d = min(d, vcasa(p, vec2(0.585, 0.040), 0.72, luci));
@@ -103,7 +103,7 @@ float vvicine(vec2 b, int posto, float px, inout float luci) {
 			d = min(d, vcasa(p, vec2(0.640, 0.040), 0.80, luci));
 			d = min(d, vportale(p, vec2(0.515, 0.036), 0.62));
 		}
-	} else if (posto == 2) {
+	} else if (posto_ == 2) {
 		float cella = 0.031, i0 = floor(ax / cella);
 		for (int k = -2; k <= 2; k++) {
 			float i = i0 + float(k), h1 = vh(vec2(i, lato + 2.0)), h2 = vh(vec2(i, lato + 11.0)), h3 = vh(vec2(lato + 5.0, i));
@@ -118,13 +118,13 @@ float vvicine(vec2 b, int posto, float px, inout float luci) {
 				d = min(d, (length(vec2((f.x - 0.033) / 0.033, (f.y + 0.10 * f.x * f.x / 0.033) / 0.0056)) - 1.0) * 0.0050);
 			}
 		}
-	} else if (posto == 3) {
+	} else if (posto_ == 3) {
 		float c1 = b.x * 1.9 + 0.8, dune = 0.050 + 0.105 * pow(abs(sin(c1)), 1.7) * smoothstep(0.30, 0.85, ax) + 0.012 * sin(b.x * 9.0);
 		d = min(d, (b.y - dune) * 0.8);
 		vec2 q = (b - vec2(-0.680, 0.090)) / vec2(0.080, 0.150);
 		float arco = max(abs(length(q) - 1.0 - 0.10 * vn(b.x * 60.0)) - 0.20 - 0.10 * step(q.x, 0.0), -q.y - 0.4) * 0.08;
 		d = min(d, lato < 0.5 ? arco : max(ax - 0.770 - 0.024 * vn(b.y * 40.0), max(0.705 + 0.012 * vn(b.y * 33.0) - ax, b.y - 0.225 - 0.018 * vn(b.x * 70.0))));
-	} else if (posto == 4) {
+	} else if (posto_ == 4) {
 		if (lato > 0.5) {
 			d = min(d, vcolonna(p, vec2(0.560, 0.040), 1.0, 0.130, 0.5));
 			d = min(d, vcolonna(p, vec2(0.665, 0.044), 1.15, 0.235, 0.0));
@@ -139,25 +139,25 @@ float vvicine(vec2 b, int posto, float px, inout float luci) {
 			d = min(d, vcolonna(p, vec2(0.525, 0.038), 0.9, 0.075, 0.7));
 			d = min(d, vcolonna(p, vec2(0.890, 0.050), 1.2, 0.250, 0.4));
 		}
-	} else if (posto == 5) {
+	} else if (posto_ == 5) {
 		d = b.y - 0.012;
 		d = min(d, vportale(p, vec2(lato > 0.5 ? 0.735 : 0.690, 0.030), 1.45));
 		d = min(d, vportale(p, vec2(lato > 0.5 ? 0.560 : 0.545, 0.040), 0.62));
 		d = min(d, (length((p - vec2(0.870, 0.010)) * vec2(0.42, 1.0)) - 0.052 - 0.008 * vn(b.x * 40.0)) * 0.8);
 		if (lato > 0.5) { d = min(d, vciliegio(p, vec2(0.875, 0.060), 0.80, 3.0)); }
 		else { d = min(d, vpagoda(p, vec2(0.862, 0.056), 0.42, luci)); }
-	} else if (posto == 6) {
+	} else if (posto_ == 6) {
 		for (int i = 0; i < 6; i++) {
 			float k = float(i), h1 = vh(vec2(k, lato + 4.0));
 			d = min(d, vpino(p, vec2(0.500 + 0.072 * k + 0.02 * h1, 0.036 + 0.004 * k), 0.62 + 0.24 * k * 0.5 + 0.55 * h1));
 		}
 		if (lato > 0.5) { d = min(d, vcasa(p, vec2(0.655, 0.046), 0.80, luci)); }
-	} else if (posto == 7) {
+	} else if (posto_ == 7) {
 		for (int i = 0; i < 5; i++) {
 			float k = float(i), h1 = vh(vec2(k, lato + 8.0)), h2 = vh(vec2(lato + 1.0, k));
 			d = min(d, vspada(p, vec2(0.510 + 0.088 * k + 0.02 * h2, 0.045), 0.62 + 0.75 * h1 + 0.10 * k, (h2 - 0.5) * 0.75));
 		}
-	} else if (posto == 8) {
+	} else if (posto_ == 8) {
 		float muro = 0.105 + 0.030 * ax;
 		d = min(d, max(b.y - muro, 0.50 - ax));
 		float cella = 0.056, i = floor((ax - 0.50) / cella), cx = 0.50 + (i + 0.5) * cella;      // petali sul muro
@@ -169,7 +169,7 @@ float vvicine(vec2 b, int posto, float px, inout float luci) {
 			float t = ax - x0 - 0.036 - onda;
 			d = min(d, max(max(abs(t) - 0.030, b.y - 0.358), 0.208 + 0.030 * (1.0 - abs(t) / 0.030) - b.y));
 		}
-	} else if (posto == 9) {
+	} else if (posto_ == 9) {
 		d = min(d, vciliegio(p, vec2(lato > 0.5 ? 0.790 : 0.760, 0.060), 1.62, 1.0 + lato * 4.0));
 		d = min(d, vciliegio(p, vec2(lato > 0.5 ? 0.575 : 0.560, 0.045), 0.80, 2.0 + lato * 3.0));
 		d = min(d, vciliegio(p, vec2(0.905, 0.062), 1.10, 6.0 + lato));
@@ -178,31 +178,31 @@ float vvicine(vec2 b, int posto, float px, inout float luci) {
 }
 
 // mette le sagome sul cielo `c`; q = quanto si vedono (0-1)
-vec3 sagome(vec3 c, vec2 b, int posto, vec3 tinta, float luna, float px, float q) {
-	if (posto <= 0 || q <= 0.0) { return c; }
+vec3 sagome(vec3 c, vec2 b, int posto_, vec3 tinta_, float luna, float px, float q) {
+	if (posto_ <= 0 || q <= 0.0) { return c; }
 	float ax = abs(b.x);
 	vec3 sotto = c;
-	if (posto == 6) {                                   // l'aurora: cortine di luce che scendono dall'alto
+	if (posto_ == 6) {                                   // l'aurora: cortine di luce che scendono dall'alto
 		float x = b.x * 1.6 + 0.12 * sin(b.y * 5.0 + TIME * 0.11), piega = vn(x * 3.0 + TIME * 0.05) * 0.6 + vn(x * 9.0 - TIME * 0.07) * 0.4;
 		float orlo = 0.46 + 0.16 * sin(b.x * 2.1 + 0.6) + 0.05 * sin(b.x * 6.0 + TIME * 0.2);
 		float cortina = smoothstep(orlo - 0.02, orlo + 0.05, b.y) * exp(-max(b.y - orlo, 0.0) * 3.4) * (0.35 + 0.95 * piega * piega);
 		sotto += mix(vec3(0.10, 0.46, 0.34), vec3(0.42, 0.10, 0.12), smoothstep(orlo, orlo + 0.42, b.y)) * cortina * 0.62;
 	}
-	float cresta = 0.085 + 0.235 * vmonti(b.x * 1.7 + float(posto) * 3.7) * smoothstep(-0.10, 0.80, ax);
-	if (posto == 3) { cresta = 0.10 + 0.06 * sin(b.x * 2.6 + 2.0) + 0.02 * sin(b.x * 7.0); }
+	float cresta = 0.085 + 0.235 * vmonti(b.x * 1.7 + float(posto_) * 3.7) * smoothstep(-0.10, 0.80, ax);
+	if (posto_ == 3) { cresta = 0.10 + 0.06 * sin(b.x * 2.6 + 2.0) + 0.02 * sin(b.x * 7.0); }
 	float m = smoothstep(px, -px, b.y - cresta);
-	sotto += tinta * (0.13 + 0.10 * luna) * exp(-max(b.y - cresta, 0.0) * 7.5);             // il chiarore del posto, dietro i monti
-	vec3 lontano = mix(vec3(0.052, 0.020, 0.015), tinta * 0.100, 0.45) * (0.75 + 0.45 * luna);
-	lontano = mix(lontano, tinta * 0.170 + vec3(0.050, 0.018, 0.011), smoothstep(cresta, cresta - 0.17, b.y));          // la foschia ai piedi dei monti
+	sotto += tinta_ * (0.13 + 0.10 * luna) * exp(-max(b.y - cresta, 0.0) * 7.5);             // il chiarore del posto_, dietro i monti
+	vec3 lontano = mix(vec3(0.052, 0.020, 0.015), tinta_ * 0.100, 0.45) * (0.75 + 0.45 * luna);
+	lontano = mix(lontano, tinta_ * 0.170 + vec3(0.050, 0.018, 0.011), smoothstep(cresta, cresta - 0.17, b.y));          // la foschia ai piedi dei monti
 	sotto = mix(sotto, lontano, m * 0.94);
 	float luci = 9.0;
-	float d = vvicine(b, posto, px, luci);
-	vec3 vicino = mix(vec3(0.0110, 0.0065, 0.0060), tinta * 0.012, 0.3);
-	vicino += (vec3(0.62, 0.26, 0.15) * 0.22 + tinta * 0.05) * smoothstep(-0.0034, -0.0002, d) * (0.35 + 0.65 * luna);      // il filo di luna sugli orli
+	float d = vvicine(b, posto_, px, luci);
+	vec3 vicino = mix(vec3(0.0110, 0.0065, 0.0060), tinta_ * 0.012, 0.3);
+	vicino += (vec3(0.62, 0.26, 0.15) * 0.22 + tinta_ * 0.05) * smoothstep(-0.0034, -0.0002, d) * (0.35 + 0.65 * luna);      // il filo di luna sugli orli
 	sotto = mix(sotto, vicino, smoothstep(px, -px, d));
-	if (posto == 5 && b.y < 0.030) {                    // l'acqua: il chiarore della luna rotto dalle onde
+	if (posto_ == 5 && b.y < 0.030) {                    // l'acqua: il chiarore della luna rotto dalle onde
 		float o = vn(b.x * 22.0 + 40.0 * b.y) * vn(b.x * 61.0 - TIME * 0.5);
-		sotto = mix(sotto, tinta * 0.08 + vec3(0.86, 0.34, 0.20) * smoothstep(0.35, 0.8, o) * 0.35 * smoothstep(0.75, 0.0, ax), smoothstep(0.030, 0.012, b.y));
+		sotto = mix(sotto, tinta_ * 0.08 + vec3(0.86, 0.34, 0.20) * smoothstep(0.35, 0.8, o) * 0.35 * smoothstep(0.75, 0.0, ax), smoothstep(0.030, 0.012, b.y));
 	}
 	sotto += vec3(1.0, 0.52, 0.16) * (smoothstep(px, -px, luci) * 0.80 + 0.11 * exp(-max(luci, 0.0) * 46.0) * step(luci, 0.5));
 	return mix(c, sotto, q);

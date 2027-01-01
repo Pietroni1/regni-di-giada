@@ -19,6 +19,7 @@ uniform vec3 altro_luce : source_color = vec3(0.0);               // se fa luce 
 uniform float forza_luce = 0.0;
 uniform float luce_giorno = 0.33;
 uniform float alone = 0.0;          // pietre runiche: quanto il solco acceso rischiara la pietra attorno (lì l'alfa dei vertici non è la rupe ma quest'alone)
+uniform float si_apre = 0.0;         // metri: le cose grandi come una casa, che vicino alla visuale spariscono intere (mi_copre_grande)
 uniform float muschio = 0.5;
 uniform vec3 verde : source_color = vec3(0.17, 0.27, 0.10);
 uniform float colature = 0.6;       // le righe scure che lascia la pioggia
@@ -110,7 +111,7 @@ float cola(vec2 p) {
 
 void fragment() {
 	vec3 mondo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
+	if (si_apre > 0.0 ? mi_copre_grande(mondo, CAMERA_POSITION_WORLD, si_apre) : mi_copre(mondo, CAMERA_POSITION_WORLD)) discard;
 	vec3 q = ps + seme;
 	float pieghe = COLOR.r, pietra_qui = COLOR.g, spigolo = COLOR.b, sotto = 1.0 - COLOR.a;
 	vec3 n = normalize(nm);

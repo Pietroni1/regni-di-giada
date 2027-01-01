@@ -32,8 +32,8 @@ Pietra pietra_tre_lati(vec3 p, vec3 n, float metri) {
 }
 
 // Chiazze larghe (la stessa trama, letta molto grande): dove c'è muschio, dove il colore è andato via. Rende due numeri sfasati fra loro, media 0,5.
-vec2 chiazze(vec3 p, float metri) {
-	vec2 q = (p.xz + p.y * vec2(0.71, -0.53)) / metri;
+vec2 chiazze(vec3 p, float metri_) {
+	vec2 q = (p.xz + p.y * vec2(0.71, -0.53)) / metri_;
 	return vec2(texture(trama, q).r, texture(trama, q.yx * 0.61 + 0.43).r);
 }
 
@@ -50,13 +50,13 @@ float sagoma(float t) {
 
 // L'oro ha bisogno di qualcosa da riflettere, e qui non c'è (il cielo è una cupola dipinta, `reflected_light` è spento): un cielo finto, chiaro in alto, con
 // una fascia viva all'orizzonte e la terra scura sotto. `n` e `occhio` con gli assi del mondo; `occhio` va dalla superficie a chi guarda.
-vec3 oro_vivo(vec3 oro, vec3 n, vec3 occhio, float buio) {
+vec3 oro_vivo(vec3 oro_, vec3 n, vec3 occhio, float buio) {
 	vec3 r = reflect(-occhio, n);
 	float cielo = smoothstep(-0.05, 0.90, r.y) * 0.80 + exp(-pow((r.y - 0.06) / 0.13, 2.0)) * 0.30;
 	float lampo = pow(clamp(dot(r, normalize(vec3(0.35, 0.72, 0.60))), 0.0, 1.0), 22.0);
 	vec3 giorno = vec3(1.0, 0.95, 0.86) * cielo + vec3(1.0, 0.92, 0.74) * lampo * 1.5;
 	vec3 sera = vec3(0.34, 0.24, 0.52) * cielo * 0.42 + vec3(1.0, 0.46, 0.20) * smoothstep(0.25, -0.55, r.y) * 0.16 + vec3(1.0, 0.62, 0.60) * lampo * 0.7;
-	return oro * mix(oro, vec3(1.0), 0.16) * mix(giorno, sera, buio) * 0.92;
+	return oro_ * mix(oro_, vec3(1.0), 0.16) * mix(giorno, sera, buio) * 0.92;
 }
 
 // Di giorno il campo, largo e pieno di sole, rimanda luce calda su chi gli sta attorno: petali e gradinate, che al sole danno le spalle, senza questa

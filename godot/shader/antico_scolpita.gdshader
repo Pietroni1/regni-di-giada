@@ -17,6 +17,7 @@ uniform vec3 altro_luce : source_color = vec3(0.0);
 uniform float forza_luce = 0.0;
 uniform float luce_giorno = 0.33;
 uniform float alone = 0.0;          // le rune: quanto il solco rischiara la pietra attorno (lì l'alfa è quest'alone)
+uniform float si_apre = 0.0;         // metri: le cose grandi come una casa, che vicino alla visuale spariscono intere (mi_copre_grande)
 uniform float muschio = 0.5;
 uniform float colature = 0.6;
 uniform float scrosta = 0.0;        // 1 = vernice su legno, che se ne va a scaglie
@@ -65,7 +66,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (mi_copre(pm, CAMERA_POSITION_WORLD)) discard;
+	if (si_apre > 0.0 ? mi_copre_grande(pm, CAMERA_POSITION_WORLD, si_apre) : mi_copre(pm, CAMERA_POSITION_WORLD)) discard;
 	// da che lato si guarda la pelle
 	vec3 n0 = normalize(nl), an = abs(n0), p = vec3(pl.x, -pl.y, pl.z);
 	bool piano = an.y > 0.74, di_lato = an.x > an.z;

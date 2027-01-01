@@ -31,13 +31,13 @@ vec2 celle(vec2 p) {
 
 // Normale inclinata secondo un'altezza calcolata nel frammento (derivate sullo schermo): dà rilievo senza mappe.
 // n: normale e pos: posizione, entrambe nello spazio della visuale; h: altezza; forza: quanto sporge.
-vec3 rilievo(vec3 n, vec3 pos, float h, float forza) {
+vec3 rilievo(vec3 n, vec3 pos, float h, float sporge_) {
 	vec3 dpx = dFdx(pos), dpy = dFdy(pos);
 	float dhx = dFdx(h), dhy = dFdy(h);
 	vec3 r1 = cross(dpy, n), r2 = cross(n, dpx);
 	float det = dot(dpx, r1);
 	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-	return normalize(abs(det) * n - forza * grad);
+	return normalize(abs(det) * n - sporge_ * grad);
 }
 
 // Coordinate «a tre piani»: sceglie le due coordinate del mondo più adatte alla faccia (muri, pavimenti).

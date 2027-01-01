@@ -24,7 +24,7 @@ const MATERIE := {
 	# la pietra dei suonatori; la stoffa legata (cercine, fascia, paraorecchi) è vera, rifatta ogni anno
 	"suonatori": {"colore": Color(0.515, 0.490, 0.465), "rupe": Color(0.350, 0.335, 0.325), "altro": Color(0.50, 0.105, 0.085), "altro_metallo": 0.0, "altro_ruvido": 0.92, "muschio": 0.62, "colature": 0.85, "crepe": 0.30, "grana": 1.0, "licheni": 0.85},
 	"suonatori_pietra": {"colore": Color(0.500, 0.480, 0.455), "rupe": Color(0.350, 0.335, 0.325), "muschio": 0.55, "colature": 0.35, "crepe": 0.25, "grana": 1.0, "licheni": 0.85},
-	"suonatori_bronzo": {"colore": Color(0.52, 0.355, 0.175), "rupe": Color(0.35, 0.335, 0.325), "altro": Color(0.86, 0.60, 0.30), "altro_metallo": 0.9, "altro_ruvido": 0.30, "metallo": 1.0, "verderame": 0.80, "muschio": 0.0, "colature": 0.55, "crepe": 0.0, "grana": 0.3},
+	"suonatori_bronzo": {"si_apre": 15.0, "colore": Color(0.52, 0.355, 0.175), "rupe": Color(0.35, 0.335, 0.325), "altro": Color(0.86, 0.60, 0.30), "altro_metallo": 0.9, "altro_ruvido": 0.30, "metallo": 1.0, "verderame": 0.80, "muschio": 0.0, "colature": 0.55, "crepe": 0.0, "grana": 0.3},
 	"suonatori_albero": {"colore": Color(0.56, 0.525, 0.470), "rupe": Color(0.215, 0.185, 0.175), "muschio": 0.22, "colature": 0.10, "crepe": 0.0, "grana": 0.45, "licheni": 0.30, "luna": 0.12},
 	"suonatori_fiori": {"shader": FIORITURA, "forza_luce": 1.0, "luce_giorno": 0.04},
 	"suonatori_lume": {"colore": Color(0.500, 0.480, 0.455), "altro": Color(1.0, 0.80, 0.52), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(1.0, 0.66, 0.32), "forza_luce": 3.2, "luce_giorno": 0.10, "muschio": 0.7, "colature": 0.8, "crepe": 0.2, "grana": 1.0, "licheni": 0.85},
@@ -238,8 +238,7 @@ static func _incenso(n: Node3D, dove: Vector3) -> void:
 	Scolpiti.crea("santuario_incensiere", n, dove, 0.5, 1.0, {}, 100.0)
 	for k in [0, 4]:
 		var punte := Scolpiti.punti("santuario_incensiere", "punte")
-		var f := Fuoco._fumo(0.26)
-		f.amount = 7
+		var f := Fuoco._fumo(0.13)
 		f.position = dove + punte[k].rotated(Vector3.UP, 0.5)
 		n.add_child(f)
 

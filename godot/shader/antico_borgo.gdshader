@@ -192,6 +192,10 @@ void fragment() {
 	} else { quale = FERRO; tin = vec3(0.036, 0.034, 0.033); macchia = vec3(0.078, 0.033, 0.013); quanta = 0.55 + 0.45 * clamp(a * 2.0, 0.0, 1.0); tono = 1.0; }
 
 	vec4 k = textureGrad(scolpite, vec3(mc / LATO, float(quale)), gx / LATO, gy / LATO);
+	if (m == 6) {          // i fili della pelle «tela» sono larghi cinque centimetri: su un panno guardato da vicino erano mattoni. Se ne tiene un'ombra, e sopra un filo per quadretto, che corre in giù
+		vec4 liscia = textureLod(scolpite, vec3(mc / LATO, float(quale)), 3.0);
+		k = mix(k, liscia, 0.80); k.r += 0.13 * (a_caso(vec2(id.x, floor(id.y / 13.0 + 5.0 * a_caso(vec2(id.x, 7.0))) + floor(caso * 91.0))) - 0.5);
+	}
 	float chiaro = k.r + su_tono + 0.20 * clamp(spigolo * 1.25 - 0.15, 0.0, 1.0) * (0.5 + k.b) + 0.16 * (macchie - 0.5);
 	chiaro *= mix(0.30, 1.04, smoothstep(0.06, 0.88, pieghe));
 	vec3 c = rampa(mix(tin, macchia, clamp(k.g * quanta, 0.0, 1.0)), clamp(chiaro, 0.0, 1.0)) * tono;

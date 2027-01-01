@@ -53,18 +53,18 @@ vec3 pn_brace(vec3 c, float t) {
 
 // Una lingua di fuoco: `p.x` da -1 a 1, `p.y` 0 al piede e 1 in cima; `seme` la fa diversa dalle altre, `fase` 0-1 la sua vita. Torna quanto c'è (0-1) e quanto scotta, per pn_brace.
 // Tre punte che crescono e calano ognuna per conto suo, il piede strappato e non tondo, le setole che salgono. (Una punta sola col fondo tondo era una goccia, e rossa un peperoncino di plastica.)
-float pn_fiamma(vec2 p, float seme, float t, float fase, out float calore) {
-	float n = pn_rr(vec2(p.x * 1.7 + seme * 7.0, p.y * 2.2 - t * 3.0 + seme * 3.0)) * 0.62 + pn_rr(vec2(p.x * 4.3 - seme * 5.0, p.y * 5.5 - t * 5.4)) * 0.38;
-	float x = p.x + (n - 0.5) * 1.10 * p.y + sin(t * 4.6 + seme * 9.0 + p.y * 4.2) * 0.12 * p.y, d = -9.0;
+float pn_fiamma(vec2 p, float seme_, float t, float spenta_, out float calore) {
+	float n = pn_rr(vec2(p.x * 1.7 + seme_ * 7.0, p.y * 2.2 - t * 3.0 + seme_ * 3.0)) * 0.62 + pn_rr(vec2(p.x * 4.3 - seme_ * 5.0, p.y * 5.5 - t * 5.4)) * 0.38;
+	float x = p.x + (n - 0.5) * 1.10 * p.y + sin(t * 4.6 + seme_ * 9.0 + p.y * 4.2) * 0.12 * p.y, d = -9.0;
 	for (int i = 0; i < 3; i++) {
-		float k = float(i), cx = k < 0.5 ? -0.40 : (k < 1.5 ? 0.06 : 0.44), alta = k < 0.5 ? 0.60 : (k < 1.5 ? 1.0 : 0.74), larga = k < 0.5 ? 0.36 : (k < 1.5 ? 0.44 : 0.32);
-		alta = min(1.0, alta * (0.80 + 0.34 * pn_r(t * 2.2 + k * 5.4 + seme * 4.0)));
-		cx = cx * (1.0 - 0.35 * p.y) + 0.10 * sin(t * 3.1 + k * 2.1 + seme * 5.0) * p.y;
-		if (p.y < alta) d = max(d, 1.0 - abs(x - cx) / max(larga * pow(1.0 - p.y / alta, 0.70), 0.001));
+		float k = float(i), cx = k < 0.5 ? -0.40 : (k < 1.5 ? 0.06 : 0.44), alta_ = k < 0.5 ? 0.60 : (k < 1.5 ? 1.0 : 0.74), larga_ = k < 0.5 ? 0.36 : (k < 1.5 ? 0.44 : 0.32);
+		alta_ = min(1.0, alta_ * (0.80 + 0.34 * pn_r(t * 2.2 + k * 5.4 + seme_ * 4.0)));
+		cx = cx * (1.0 - 0.35 * p.y) + 0.10 * sin(t * 3.1 + k * 2.1 + seme_ * 5.0) * p.y;
+		if (p.y < alta_) d = max(d, 1.0 - abs(x - cx) / max(larga_ * pow(1.0 - p.y / alta_, 0.70), 0.001));
 	}
-	float resta = d + (n - 0.58) * (0.50 + 0.75 * p.y) - fase * 0.55;          // quanto manca all'orlo strappato
-	float setole = pn_rr(vec2(x * 6.5 + seme * 11.0, p.y * 1.5 - t * 3.2)) * 0.58 + pn_rr(vec2(x * 15.0 - seme * 4.0, p.y * 3.2 - t * 5.5)) * 0.42;
-	calore = 0.10 + 0.46 * smoothstep(0.0, 0.6, resta) * (1.0 - 0.55 * p.y) + 0.62 * smoothstep(0.35, 0.95, d) * pow(max(1.0 - p.y * 1.25, 0.0), 1.3) * (1.0 - fase) * smoothstep(0.38, 0.72, setole);
-	calore = calore * (0.62 + 0.62 * setole) - 0.22 * fase;
-	return smoothstep(0.0, 0.10, resta) * smoothstep(0.0, 0.09, p.y - 0.10 * pn_rr(vec2(p.x * 3.1 + seme * 4.0, t * 1.6 + seme)));
+	float resta = d + (n - 0.58) * (0.50 + 0.75 * p.y) - spenta_ * 0.55;          // quanto manca all'orlo strappato
+	float setole = pn_rr(vec2(x * 6.5 + seme_ * 11.0, p.y * 1.5 - t * 3.2)) * 0.58 + pn_rr(vec2(x * 15.0 - seme_ * 4.0, p.y * 3.2 - t * 5.5)) * 0.42;
+	calore = 0.10 + 0.46 * smoothstep(0.0, 0.6, resta) * (1.0 - 0.55 * p.y) + 0.62 * smoothstep(0.35, 0.95, d) * pow(max(1.0 - p.y * 1.25, 0.0), 1.3) * (1.0 - spenta_) * smoothstep(0.38, 0.72, setole);
+	calore = calore * (0.62 + 0.62 * setole) - 0.22 * spenta_;
+	return smoothstep(0.0, 0.10, resta) * smoothstep(0.0, 0.09, p.y - 0.10 * pn_rr(vec2(p.x * 3.1 + seme_ * 4.0, t * 1.6 + seme_)));
 }

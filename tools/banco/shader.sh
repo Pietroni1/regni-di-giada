@@ -18,5 +18,7 @@ echo "$esito" | grep "SHADER ERROR" -A 2 | grep -v "^--" | paste - - - | sed 's/
 echo "$esito" | grep -A 12 "^ERROR: Failed parse" | grep "^ERROR: 0:" | sort -u | head -6
 rotti=$(($(echo "$esito" | grep -c "^SHADER ERROR") + $(echo "$esito" | grep -c "^ERROR: Error compiling"))); n=$(echo "$esito" | grep -c "^PROVATO")
 nebbia=$(nebbia_nella_luce "${elenco[@]/#res:\/\//$RADICE/godot/}"); [ -n "$nebbia" ] && { echo "$nebbia"; rotti=$((rotti + $(wc -l <<< "$nebbia"))); }
+# e uno che non dice nessuno: un parametro di una funzione inclusa coperto da una uniform con lo stesso nome (`tools/prove/nomi_shader.py`, tutti quanti in un secondo)
+coperti=$(python3 "$RADICE/tools/prove/nomi_shader.py" | sed '$d'); [ -n "$coperti" ] && { echo "$coperti"; rotti=$((rotti + $(wc -l <<< "$coperti"))); }
 echo "$n di ${#elenco[@]} provati, $rotti errori"
 [ "$n" -eq "${#elenco[@]}" ] && [ "$rotti" -eq 0 ]

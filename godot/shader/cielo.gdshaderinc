@@ -123,8 +123,8 @@ vec3 strato_stelle(vec3 d, float fitte, float soglia) {
 // L'alone largo dell'astro. Con la sola corona stretta il cielo, a trenta gradi dalla luna, diventava nero quasi di colpo: la passata finale della notte
 // (tenebra_post) porta a zero tutto ciò che sta sotto un ottavo di luce. Così invece si spegne piano, passando per il blu (o il viola, o il verde) della zona.
 vec3 chiaro_di_luna(float ang) {
-	vec3 notte = alto / max(max(alto.r, alto.g), max(alto.b, 0.001));          // e dalla parte opposta non è mai nero: il colore della notte di quel posto
-	vec3 l = mix(basso * 1.6, astro, 0.40) * 0.20 * exp(-max(ang - grande, 0.0) * 1.05) + notte * 0.085 + astro * 0.010;
+	vec3 della_notte = alto / max(max(alto.r, alto.g), max(alto.b, 0.001));          // e dalla parte opposta non è mai nero: il colore della della_notte di quel posto
+	vec3 l = mix(basso * 1.6, astro, 0.40) * 0.20 * exp(-max(ang - grande, 0.0) * 1.05) + della_notte * 0.085 + astro * 0.010;
 	return l * astro_forza * (1.0 - 0.8 * coperto);
 }
 
