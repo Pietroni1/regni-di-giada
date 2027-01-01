@@ -22,6 +22,7 @@ void fragment() {
 	col = mix(col, foschia, smoothstep(0.10, -0.03, q.y) * 0.55);
 	// la mano di colore: i toni si spostano lungo le stesse pennellate delle nubi
 	float mano = textureLod(nubi_falda, sul_piano(q) * 0.62 / 1024.0, 0.0).a - 0.5, l = max(sqrt(max(col.r, max(col.g, col.b))), 0.004);
-	float s = max(floor(l * 44.0 + 0.5 + mano), 0.0) / 44.0;
+	float toni = mix(44.0, 150.0, smoothstep(0.55, 1.0, foschia_forza));          // con la nebbia fitta il cielo è quasi d'un tono solo: a scalini larghi la mano di colore ci faceva le macchie
+	float s = max(floor(l * toni + 0.5 + mano), 0.0) / toni;
 	ALBEDO = col * (s * s) / (l * l);
 }

@@ -3,6 +3,7 @@
 // Niente toni a gradini e niente caso punto per punto: su una distesa così piatta ogni gradino era una fascia di puntini larga metri, un retino. Quello che cambia, cambia a chiazze.
 
 const vec3 TORBA = vec3(0.020, 0.028, 0.022);
+global uniform float bagnato;          // piove
 
 // linee che si incrociano e si chiudono a maglie
 float maglie(vec2 u) {
@@ -32,10 +33,28 @@ float bava(vec2 l, float y, float sotto, float tt) {
 	return max(orlo, 0.75 * step(maglie(u), 0.17 * dietro * viva));
 }
 
-// quello che si specchia, rotto dalle folate: il cielo si raccoglie in fili chiari, e fra l'uno e l'altro si vede il nero dell'acqua
+// la pioggia sull'acqua: ogni goccia apre un cerchio che si allarga e si spegne (due giri di caselle, una goccia per casella alla volta)
+float cerchi(vec2 l, float tt) {
+	float c = 0.0;
+	for (int i = 0; i < 2; i++) {
+		vec2 u = l / 0.66 + float(i) * vec2(0.41, 0.63), ce = floor(u) + float(i) * 37.0;
+		float h = f21(ce), g = tt * (1.1 + 0.7 * h) + h * 13.0, n = floor(g), e = g - n;
+		vec2 d = fract(u) - 0.5 - (vec2(f21(ce + n * 3.1), f21(ce.yx + n * 5.7)) - 0.5) * 0.36;
+		c = max(c, smoothstep(0.050, 0.018, abs(length(d) - 0.03 - e * 0.27)) * (1.0 - e) * (1.0 - e));
+	}
+	return c;
+}
+
+// quanto chiarore mette la pioggia sul pelo dell'acqua (va sommato alla fine: guardandola dall'alto, lo specchio da solo non si vede)
+vec3 piove(vec2 l, float tt, float dist) {
+	if (bagnato < 0.02 || dist > 34.0) return vec3(0.0);
+	return (basso * 0.16 + alto * 0.06 + vec3(0.006)) * cerchi(l, tt) * bagnato * smoothstep(34.0, 12.0, dist);
+}
+
+// quello che si specchia, rotto dalle folate: il cielo si raccoglie in fili chiari, e fra l'uno e l'altro si vede il nero dell'acqua. Sotto la pioggia niente fili: cerchi.
 vec3 increspa(vec3 su, vec2 l, float folata, float tt, float dist) {
 	float filo = maglie(l * 1.15 + vec2(sin(l.y * 0.7 + tt * 0.9), sin(l.x * 0.6 + tt * 1.1)) * 0.35);
-	float creste = folata * (1.0 - smoothstep(30.0, 75.0, dist));
+	float creste = folata * (1.0 - smoothstep(30.0, 75.0, dist)) * (1.0 - bagnato);
 	return su * (1.0 - 0.45 * creste * smoothstep(0.10, 0.34, filo)) + mix(basso, alto, 0.3) * 0.16 * creste * step(filo, 0.075);
 }
 

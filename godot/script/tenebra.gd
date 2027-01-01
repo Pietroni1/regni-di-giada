@@ -98,7 +98,7 @@ const GIORNO := {
 const MONTI := {"selva": [1.0, 0.0], "arena": [0.9, 0.0], "distesa": [0.85, 1.0], "vestigia": [1.0, 2.0], "lago": [1.0, 3.0]}
 ## I valori che servono a dipingere il cielo altrove (cielo.gdshaderinc): li copia `copia_cielo`.
 const VALORI_CIELO := ["alto", "basso", "nubi", "astro", "astro_dir", "astro_forza", "tipo", "grande", "sole_dir", "sole_col", "sole_forza", "orizzonte",
-	"orizzonte_forza", "coperto", "lampo", "foschia", "foschia_forza", "stelle", "aurora", "galassia", "guglie_forza", "monti", "monti_forma", "aria_monti", "foschia_chiara"]
+	"orizzonte_forza", "coperto", "lampo", "foschia", "foschia_forza", "stelle", "aurora", "galassia", "guglie_forza", "monti", "monti_forma", "aria_monti", "velo_cielo"]
 static var volta: ShaderMaterial        # la cupola di adesso
 const CHIAVI_COLORE := ["ombra", "mezzo", "luce", "alto", "basso", "nubi", "astro", "nebbia", "sole", "amb"]
 const CHIAVI_NUMERO := ["tipo", "densita", "sole_e", "amb_e", "forza", "soglia", "colore", "grande", "stelle", "aurora", "galassia", "guglie",
@@ -129,6 +129,7 @@ static var cielo_alto := Color(0.3, 0.55, 0.85)     # i colori del cielo di ades
 static var cielo_basso := Color(1.0, 0.85, 0.76)
 static var cielo_stelle := 0.0
 var _nebbia: FogVolume               # nebbia bassa del mondo dei regni (shader/nebbia_bassa.gdshader)
+static var aria_ora := Vector3(0.2, 0.2, 0.2)          # la tinta che ha adesso la nebbia in fondo, lineare: la prendono anche la pioggia e la polvere (tempo_antico.gd)
 var _lume_mio: OmniLight3D           # il lume del viandante: una luce calda attorno a chi gioca, di notte e nelle Prove
 var _mat_nebbia: ShaderMaterial
 var _nebbia_mappa: FogVolume          # i banchi bassi delle mappe lontane (Selva, Distesa, Arena)
@@ -368,6 +369,8 @@ func _meta_valori() -> Dictionary:
 	var sabbia := float(c.m.sabbia)
 	if sabbia > 0.01:
 		var rossa := Color(0.78, 0.4, 0.24).lerp(Color(0.22, 0.05, 0.1), n)
+		if Antico.acceso():          # ruggine anche di notte: cremisi, il cielo restava viola sopra una terra bruna
+			rossa = Color(0.70, 0.39, 0.23).lerp(Color(0.205, 0.088, 0.050), n)
 		v["nebbia"] = (v.nebbia as Color).lerp(rossa, sabbia * 0.85)
 		v["basso"] = (v.basso as Color).lerp(rossa, sabbia * 0.7)
 		v["alto"] = (v.alto as Color).lerp(rossa.darkened(0.35), sabbia * 0.5)
@@ -571,14 +574,15 @@ func _applica_valori() -> void:
 	aria.g += 0.04 * buia
 	# con la nebbia fitta anche il cielo si vela, soprattutto verso l'orizzonte
 	_cielo.set_shader_parameter("foschia", aria)
-	_cielo.set_shader_parameter("aria_monti", _aria_dei_monti(aria))
 	var velata := clampf((float(_ora.densita) - 0.0055) / 0.012, 0.0, 1.0)
 	var maltempo := 0.0
 	if Antico.acceso() and c != null:          # (di notte la densità ha un tetto basso: con la pioggia i monti velati erano chiari sotto un cielo nero)
 		maltempo = 1.0 - exp(-0.55 * maxf(float(c.m.nebbia) - 1.0, 0.0))
 		velata = maxf(velata, maltempo)
-	_cielo.set_shader_parameter("foschia_forza", velata)
-	_cielo.set_shader_parameter("foschia_chiara", lerpf(1.0, 1.35 + 2.3 * maltempo, buia))
+	var sabbia := float(c.m.sabbia) if c != null else 0.0          # una tempesta di sabbia si mangia il cielo
+	var banchi := clampf((float(c.m.nebbia) - 1.0) / 16.0, 0.0, 1.0) * (1.0 - sabbia) if c != null else 0.0          # la nebbia vera: i banchi bassi fanno più chiaro, e anche lei sale
+	_cielo.set_shader_parameter("foschia_forza", velata * (1.0 + 0.9 * sabbia * maltempo + 0.7 * banchi * maltempo))
+	_vela_il_cielo(aria, maltempo, banchi, buia)
 	# la notte per gli shader (terreno che sfuma fra le due pile, funghi e cristalli che si accendono)
 	var n := buia
 	RenderingServer.global_shader_parameter_set(&"notte", n)
@@ -599,7 +603,7 @@ func _applica_valori() -> void:
 	env.glow_hdr_threshold = float(_ora.glow_soglia)
 	env.ssao_enabled = Impostazioni.qualita >= 2        # l'occlusione ambientale solo in qualità Alta
 	_nebbia_volumetrica(n, c)
-	_cielo.set_shader_parameter("aria_monti", _aria_dei_monti(aria))
+	_vela_il_cielo(aria, maltempo, banchi, buia)          # (di nuovo: adesso la nebbia è quella di quest'ora)
 	var sole: DirectionalLight3D = get_tree().current_scene.get_node_or_null("Sole") if get_tree().current_scene != null else null
 	if sole == null:
 		return
@@ -620,11 +624,23 @@ func _applica_valori() -> void:
 	_cielo.set_shader_parameter("sole_dir", c.dir_sole())
 
 
+## Quanto e di che tinta la nebbia vela il cielo, e con quale aria davanti stanno i monti dipinti. (Il cielo non prende la nebbia di Godot: senza, sotto la pioggia la terra era chiara e il cielo nero.)
+func _vela_il_cielo(aria: Color, maltempo: float, banchi: float, buia: float) -> void:
+	var a := _aria_dei_monti(aria)
+	_cielo.set_shader_parameter("aria_monti", a)
+	# quella che si stende sul cielo: di notte, col tempo brutto, i banchi bassi hanno un chiarore loro, e la passata finale ingrigisce i verdi smorti (nella Selva i pilastri velati erano grigi sotto
+	# un cielo verde bottiglia)
+	a *= lerpf(1.0, 1.35 + 2.3 * maltempo + 2.7 * banchi, buia)
+	var verde := clampf((a.y - maxf(a.x, a.z)) / maxf(a.y, 0.0001), 0.0, 1.0)
+	_cielo.set_shader_parameter("velo_cielo", a.lerp(Vector3.ONE * (a.x * 0.2126 + a.y * 0.7152 + a.z * 0.0722), maltempo * buia * (0.16 + 1.1 * verde)))
+
+
 ## L'aria che hanno davanti i monti veri: la foschia, e sopra il chiarore che ci mette la nebbia volumetrica. I monti dipinti stanno nel cielo, dove la nebbia non arriva: senza, di notte,
 ## restavano verdi dietro a rilievi color malva, e sembravano alberi.
 func _aria_dei_monti(aria: Color) -> Vector3:
 	var a := aria.srgb_to_linear()
 	var davanti := Vector3(a.r, a.g, a.b)
+	aria_ora = davanti
 	if env == null or not env.volumetric_fog_enabled:
 		return davanti
 	var passa := exp(-env.volumetric_fog_density * env.volumetric_fog_length)
@@ -632,7 +648,9 @@ func _aria_dei_monti(aria: Color) -> Vector3:
 	var suo := env.volumetric_fog_emission.srgb_to_linear() * env.volumetric_fog_emission_energy
 	var tinta := env.volumetric_fog_albedo.srgb_to_linear()
 	var amb := env.ambient_light_color.srgb_to_linear() * (env.ambient_light_energy * env.volumetric_fog_ambient_inject)
-	return davanti * passa + Vector3(suo.r + tinta.r * amb.r, suo.g + tinta.g * amb.g, suo.b + tinta.b * amb.b) * resta
+	var sole := (_ora.sole as Color).srgb_to_linear() * (float(_ora.sole_e) * lerpf(0.8, 2.2, _notte_ora) * 0.226) if Antico.acceso() else Color.BLACK          # il sole che la attraversa (0,226: la fase a 0,2)
+	aria_ora = davanti * passa + Vector3(suo.r + tinta.r * (amb.r + sole.r), suo.g + tinta.g * (amb.g + sole.g), suo.b + tinta.b * (amb.b + sole.b)) * resta
+	return aria_ora
 
 
 ## La nebbia volumetrica: un velo leggero dappertutto (dà i fasci di luce del sole e della luna e gli aloni delle

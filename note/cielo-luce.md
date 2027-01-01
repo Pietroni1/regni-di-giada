@@ -25,6 +25,7 @@
   allineate alla velocità, neve e petali a puntini), lampi col tuono (`Suoni` «tuono»), terreno bagnato (uniforme
   globale `bagnato`). **Da sapere**: con `turbulence_enabled` le particelle non si vedevano (tolta). È solo aspetto:
   nessun numero del gioco cambia.
+  **Nello stile antico** (quello in cui si gioca) pioggia, neve, cenere, sabbia e petali non sono particelle: le fa `tempo_antico.gd` (`stile-antico.md`, «Il tempo che fa»). Quelle di `_crea` servono solo allo stile di prima (F8).
 - **Colori** (`tenebra.gd`, che ora è «l'aria del mondo» e resta sempre accesa): `GIORNO[zona]` → `TAVOLOZZE[zona]`
   (la notte incantata di prima) secondo `Cielo.notte()`, poi il caldo dell'alba e del tramonto, poi il meteo (cielo
   coperto, nebbia, sabbia rossa, lampi). Di giorno la tinta della passata finale è spenta (`forza` 0) e resta solo un

@@ -46,6 +46,7 @@ var _neve: GPUParticles3D
 var _cenere: GPUParticles3D
 var _sabbia: GPUParticles3D
 var _petali: GPUParticles3D
+var _antico: TempoAntico              # nello stile antico il tempo lo disegna lui, e quelle qui sopra non nascono nemmeno
 
 
 func _ready() -> void:
@@ -174,7 +175,7 @@ func _process(dt: float) -> void:
 		m[c] = lerpf(float(m[c]), float(meta.get(c, NEUTRO[c])), k)
 	RenderingServer.global_shader_parameter_set(&"bagnato", float(m.bagnato))
 	_lampi(dt)
-	_particelle()
+	_particelle(dt)
 
 
 func _lampi(dt: float) -> void:
@@ -294,13 +295,26 @@ func _crea() -> void:
 	pp.angular_velocity_max = 90.0
 
 
-func _particelle() -> void:
-	if _pioggia == null:
-		_crea()
+func _particelle(dt: float) -> void:
 	var qui: Vector3 = gioco.me.global_position
 	var vento := float(m.vento)
 	# lo stesso vento muove mantelli e vesti (dentro le Prove non soffia)
 	Personaggio.vento = Vector2.ZERO if in_prova() else Vector2(vento * 0.75, vento * 0.25)
+	if _antico != null:
+		_antico.visible = Antico.acceso()
+	if Antico.acceso():
+		if _antico == null:
+			_antico = TempoAntico.new()
+			add_child(_antico)
+		_antico.aggiorna(dt, m, qui, lampo, in_prova())
+		if _pioggia == null:
+			return
+		for p in [_pioggia, _neve, _sabbia, _cenere, _petali]:          # (si è appena cambiato stile con F8)
+			p.emitting = false
+			p.visible = false
+		return
+	if _pioggia == null:
+		_crea()
 	_dose(_pioggia, float(m.pioggia), qui + Vector3(-vento * 3.0, 13.0, 0))
 	(_pioggia.process_material as ParticleProcessMaterial).direction = Vector3(vento * 0.3, -1, vento * 0.08)
 	_dose(_neve, float(m.neve), qui + Vector3(-vento * 9.0, 8.5, -vento * 3.0))

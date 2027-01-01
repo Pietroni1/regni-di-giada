@@ -2,7 +2,7 @@
 // ogni punto col sole da una parte e dall'altra, che cosa lo copre e quanto è lontano; la tinta, l'ora e l'aria le mette qui il cielo di quel posto. Lo include cielo.gdshaderinc, se c'è NUBI_ANTICHE.
 uniform sampler2DArray monti_falda : filter_nearest, repeat_enable;
 uniform vec3 aria_monti = vec3(0.05);          // l'aria davanti ai monti veri di quel posto: la foschia più il chiarore della nebbia (Tenebra._aria_dei_monti), già lineare
-uniform float foschia_chiara = 1.0;            // quanto è più chiara quella che vela il cielo: di notte, col tempo brutto, i banchi bassi hanno un chiarore loro
+uniform vec3 velo_cielo = vec3(0.05);          // e quella che si stende sul cielo con la nebbia fitta (Tenebra._vela_il_cielo)
 // la pietra e ciò che le sta sopra, forma per forma: pilastri (bosco), tavolati (strato chiaro), creste (cenere), innevati (neve)
 const vec3 MO_PIETRA[4] = { vec3(0.130, 0.104, 0.080), vec3(0.250, 0.085, 0.040), vec3(0.052, 0.045, 0.048), vec3(0.072, 0.072, 0.070) };
 const vec3 MO_COPERTA[4] = { vec3(0.030, 0.040, 0.016), vec3(0.330, 0.170, 0.090), vec3(0.100, 0.092, 0.097), vec3(0.380, 0.395, 0.410) };

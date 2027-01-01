@@ -52,7 +52,7 @@ void fragment() {
 	float schiuma = sotto < 0.55 && dist < 95.0 ? bava(l, pm.y, sotto, tt) * (1.0 - smoothstep(55.0, 95.0, dist)) : 0.0;
 	float densa = mix(0.24, 0.95, smoothstep(0.02, 0.75, sotto + (macchie(l * 1.3) - 0.5) * 0.18));          // a riva si vede il fondo, a chiazze
 	ALBEDO = mix(torba(l), colore_bava(notte), schiuma);
-	EMISSION = su * f * 0.92 * (1.0 - 0.75 * schiuma);
+	EMISSION = su * f * 0.92 * (1.0 - 0.75 * schiuma) + piove(l, TIME, dist);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	ALPHA = clamp(max(mix(densa, 0.985, f), schiuma * 0.85), 0.0, 1.0) * step(0.008, sotto);

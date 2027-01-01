@@ -288,9 +288,9 @@ vec3 cielo(vec3 d) {
 #endif
 #ifdef NUBI_ANTICHE
 	// la nebbia fitta vela il cielo con la stessa aria che mette davanti alla terra (con la foschia sola, di notte e col tempo brutto, i monti erano chiari sotto un cielo nero)
-	col = mix(col, aria_monti * foschia_chiara, foschia_forza * mix(0.97, 0.34, smoothstep(0.02, 0.62, y)));
+	col = mix(col, velo_cielo, min(foschia_forza * mix(0.97, 0.34, smoothstep(0.02, 0.62, y)), 0.985));          // (con la sabbia `foschia_forza` passa 1: si mangia anche le nubi)
 #else
-	col = mix(col, foschia, foschia_forza * mix(0.95, 0.45, smoothstep(0.0, 0.7, y)));
+	col = mix(col, foschia, min(foschia_forza, 1.0) * mix(0.95, 0.45, smoothstep(0.0, 0.7, y)));
 #endif
 	return col;
 }
