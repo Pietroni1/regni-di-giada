@@ -49,7 +49,8 @@ bool mi_copre_grande(vec3 p, vec3 visuale, float quanto) {
 
 // Per le foglie: fra i bambù la visuale sta dentro le chiome, e il foro tondo mostra chi gioca ma non chi gli sta attorno. Qui si apre tutto quello che copre il cerchio di terra attorno a lui (`lotta.w` metri: pochi
 // per chi cammina, tanti per chi combatte) e quello attorno a chi sta colpendo: dove va a cadere, all'altezza della vita, lo sguardo che passa di qui? Se cade nel cerchio, la foglia non c'è. Di lato, dietro e in
-// alto il bosco resta com'è, e le ombre anche. Le foglie si diradano una per una (`foglia`: il numero di quella, da 0 a 1), sennò il bordo è una siepe potata.
+// alto il bosco resta com'è, e le ombre anche. Se ne vanno a ciuffi, coll'orlo sfrangiato
+// foglia per foglia (`foglia`: il numero di quella, da 0 a 1): una per una e sparse, da lontano erano un retino di puntini; a taglio netto, una siepe potata.
 global uniform vec4 lotta;          // il nemico scelto (xyz; y sotto -900: nessuno) e quanto è largo il cerchio
 
 bool mi_copre_foglie(vec3 p, vec3 visuale, float occhi, float foglia, float resta) {          // `resta`: quante ne rimangono comunque nel cerchio della lotta (fra gli aceri una su cinque, sennò sono tronchi spogli)
@@ -65,8 +66,11 @@ bool mi_copre_foglie(vec3 p, vec3 visuale, float occhi, float foglia, float rest
 		t = (lotta.y - visuale.y) / a.y;
 		if (lotta.y > -900.0 && t > 1.0) q = max(q, smoothstep(5.0, 3.0, length(visuale.xz + a.xz * t - lotta.xz)));
 	}
-	float sorte = fract(foglia * 7.0 + dot(floor(p * 1.1), vec3(0.37, 0.71, 0.53)));
-	return q * mix(1.3, 1.0, step(0.01, resta)) > 0.004 + 0.99 * sorte;                    // 1,3: le ultime se ne vanno prima, sennò ne restano poche appese a niente
+	q *= mix(1.3, 1.0, step(0.01, resta));                                                 // 1,3: le ultime se ne vanno prima, sennò ne restano poche appese a niente
+	if (q <= 0.004) return false;
+	if (q >= 0.996) return true;
+	float sorte = tr_grana(p * 1.35 + 3.1) * 0.60 + tr_grana(p * 4.3 + 11.0) * 0.18 + fract(foglia * 7.0) * 0.22;
+	return q > clamp((sorte - 0.5) * 1.75 + 0.5, 0.004, 0.996);
 }
 
 // Per canne e tronchi: dritti e alti, il foro ne lasciava i mozziconi per aria. Una canna, o un albero, c'è tutto o non c'è: si guarda la pianta dall'alto, e se ne va chi sta davanti a chi gioca, davanti al nemico

@@ -11,7 +11,7 @@ void vertex() { tinta = COLOR; }
 void fragment() {
 	ALBEDO = tinta.rgb;
 	BACKLIGHT = tinta.rgb * 0.45;
-	EMISSION = tinta.rgb * (0.12 + tinta.a) * luce_notte * notte;
+	EMISSION = tinta.rgb * (0.05 + 0.6 * tinta.a) * luce_notte * notte;
 	ROUGHNESS = 0.5;
 	SPECULAR = 0.3;
 	if (!FRONT_FACING) NORMAL = -NORMAL;

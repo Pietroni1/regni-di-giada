@@ -369,15 +369,40 @@ static func luce_notte(pos: Vector3, colore: Color, energia: float, raggio: floa
 	return l
 
 
-## Lanterna di pietra con la fiamma accesa (con_luce: anche la luce vera, e le falene attorno).
+## La carta con la candela dietro (lanternina.gdshader), per le lanterne a quattro facce: un materiale per colore.
+static func carta_accesa(c: Color) -> ShaderMaterial:
+	var k := "carta|" + c.to_html()
+	if not _lumi.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/lanternina.gdshader")
+		m.set_shader_parameter("colore", c)
+		_lumi[k] = m
+	return _lumi[k]
+
+
+## Lanterna di pietra con la fiamma accesa (con_luce: anche la luce vera, e le falene attorno): due gradini, il fusto, la gabbia con la carta dentro, il tettuccio largo e il pomo.
+## (Era un cubo color crema fra due scatole.) Chi la posa può storcerla: sono lì da sempre.
 static func lanterna(con_luce: bool) -> Node3D:
 	var g := Node3D.new()
-	var pietra := pietra(PIETRA.lightened(0.08))
-	scatola(Vector3(0.7, 0.2, 0.7), Vector3(0, 0.1, 0), pietra, g)
-	cilindro(0.14, 0.18, 1.2, Vector3(0, 0.8, 0), pietra, g, 8)
-	scatola(Vector3(0.62, 0.12, 0.62), Vector3(0, 1.46, 0), pietra, g)
-	scatola(Vector3(0.36, 0.42, 0.36), Vector3(0, 1.73, 0), lume(Color(1.0, 0.72, 0.32), 4.5, 0.5), g)
-	cilindro(0.0, 0.55, 0.38, Vector3(0, 2.13, 0), pietra, g, 4).rotation.y = PI / 4.0
+	var chiara := pietra(PIETRA.darkened(0.10))
+	var scura := pietra(PIETRA.darkened(0.34))
+	scatola(Vector3(0.80, 0.16, 0.80), Vector3(0, 0.06, 0), scura, g)
+	scatola(Vector3(0.58, 0.16, 0.58), Vector3(0, 0.20, 0), chiara, g)
+	cilindro(0.125, 0.175, 1.06, Vector3(0, 0.80, 0), chiara, g, 6)
+	cilindro(0.175, 0.175, 0.09, Vector3(0, 0.84, 0), scura, g, 6)
+	cilindro(0.36, 0.20, 0.13, Vector3(0, 1.385, 0), scura, g, 6)
+	scatola(Vector3(0.60, 0.09, 0.60), Vector3(0, 1.49, 0), chiara, g)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			scatola(Vector3(0.085, 0.38, 0.085), Vector3(sx * 0.175, 1.72, sz * 0.175), scura, g)
+	var carta := cilindro(0.215, 0.215, 0.36, Vector3(0, 1.72, 0), carta_accesa(Color(1.0, 0.66, 0.30)), g, 4)
+	carta.rotation.y = PI / 4.0
+	carta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	scatola(Vector3(0.50, 0.07, 0.50), Vector3(0, 1.94, 0), scura, g)
+	cilindro(0.20, 0.64, 0.24, Vector3(0, 2.09, 0), chiara, g, 4).rotation.y = PI / 4.0
+	cilindro(0.66, 0.60, 0.06, Vector3(0, 1.985, 0), scura, g, 4).rotation.y = PI / 4.0
+	cilindro(0.10, 0.17, 0.10, Vector3(0, 2.25, 0), scura, g, 6)
+	cilindro(0.015, 0.105, 0.20, Vector3(0, 2.38, 0), chiara, g, 6)
 	if con_luce:
 		luce_notte(Vector3(0, 1.8, 0), Color(1.0, 0.66, 0.3), 3.2, 9.0, g)
 		g.add_child(falene(Vector3(0, 1.85, 0)))

@@ -98,7 +98,13 @@ class Builder:
             f = self.bm.faces.new(vs)
             f.smooth = True
             pad = 0.01
-            for lp, (a, b) in zip(f.loops, corners):
+            # le foglie pendono: il disegno si gira di quarti finché il suo «sotto» guarda in giù più che si può
+            verso = lambda a, b: (a, b)
+            if not flat:
+                giu = [(-(rot @ Vector((0, 0, 1))).z, lambda a, b: (a, b)), ((rot @ Vector((0, 0, 1))).z, lambda a, b: (-a, -b)),
+                       ((rot @ Vector((1, 0, 0))).z, lambda a, b: (b, -a)), (-(rot @ Vector((1, 0, 0))).z, lambda a, b: (-b, a))]
+                verso = min(giu, key=lambda g: g[0])[1]
+            for lp, (a, b) in zip(f.loops, [verso(*q) for q in corners]):
                 uu = u0 + pad + (a + 1) / 2 * (u1 - u0 - 2 * pad)
                 vv = v0 + pad + (1 - (b + 1) / 2) * (v1 - v0 - 2 * pad)
                 lp[self.uv].uv = (uu, 1 - vv)

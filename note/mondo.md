@@ -341,11 +341,11 @@ la notte più limpida del gioco. Quinta mappa lontana (`lago`, centro 10000/0, r
   nervature), a strati, ognuna con la sua luce; da lontano (quando un riquadro scende sotto pochi punti dello schermo: `lontano`) tornano
   le macchie di prima, che tremano meno.
 - **Il disegno delle foglie è cotto** (31 dicembre): lo shader lo rifaceva in ogni punto provando nove foglie per volta; ora lo legge da `texture/antico/foglie.png` (`python3 tools/antico/foglie.py`, poi `importa.sh`). Tre
-  riquadri: da lontano, da vicino, pieghe e ombre. Una specie nuova o una foglia diversa si cambia lì. La texture è un parametro globale (`foglie` in `project.godot`): i materiali non devono dargliela.
+  riquadri: da lontano, la fronda, pieghe e ombre; **nello stile antico si usa solo quello di mezzo**, con le sue misure ridotte (`antico_chioma.gdshader`; perché, in `stile-antico.md`, «Gli alberi»). Una specie nuova o una foglia diversa si cambia lì. La texture è un parametro globale (`foglie` in `project.godot`): i materiali non devono dargliela.
 - **La lotta sotto le chiome** (`mi_copre_foglie` in `traspare.gdshaderinc`): a tredici metri la visuale sta **dentro** i bambù, e il foro tondo mostrava chi gioca ma non i lupi che aveva attorno. Ora non si vede nessuna foglia che
   coprirebbe il cerchio di terra attorno a lui: quattro metri e mezzo per chi cammina, otto e mezzo per chi combatte o ha un nemico scelto (`gioco._apri_foglie`, parametro globale `lotta`); e tre metri attorno a quel
   nemico, che per un arciere è lontano. Di lato, dietro e in alto il bosco resta fitto, e le ombre a terra ci sono tutte.
-  - Le foglie se ne vanno **una per una** (ognuna ha un numero nella texture), non a puntini: coi puntini il bordo era una siepe potata. Fra aceri, pini e ciliegi, che sono radi, ne resta una su cinque: senza, erano tronchi spogli.
+  - Le foglie se ne vanno **a ciuffi**, con l'orlo sfrangiato foglia per foglia (ognuna ha un numero nella texture): a taglio netto il bordo era una siepe potata, una per una e sparse un retino. Fra aceri, pini e ciliegi, che sono radi, ne resta una su cinque: senza, erano tronchi spogli.
   - **Canne e tronchi** (`mi_copre_canna`, `mi_copre_tronco`) si guardano in pianta: o ci sono tutti o non ci sono. Col foro restavano mozziconi per aria. Un materiale nuovo per cose alte e sottili usi una di queste due.
   - Si guarda col banco: `prova_mappa`, vista `nome:gioca:x:z:gradi[:alta:lontana:aperte]` (la visuale vera di chi gioca). Nella Selva, coi branchi: `-31:-9`, `4:-23`, `-45.9:-116` (i pini).
 - Banco: `tools/banco/scena.sh prova_piante nome [--specie=ciliegio,acero] [--ora=giorno|notte|tutte] [--dist=2.5,7,22] [--foro=1]`.
@@ -503,6 +503,9 @@ La prima cosa che si vede arrivando dice dove si è: prima Selva, Distesa e Lago
   dall'altra parte), i petali che cadono, sei boccioli attorno allo spiazzo, un baldacchino di foglie di giada. In mezzo alla passerella l'**anello di luna**: mezzo è di pietra riparata con l'oro, l'altra
   metà la dà l'acqua. Dall'arrivo lo si deve vedere: perciò i loti stanno larghi e fino all'anello, al posto dei portali, ci sono boccioli accesi (`Arrivi.bocciolo`). I portali laccati delle passerelle
   sono scolpiti (`Arrivi.portale`), con due lanterne di carta e una luce dalla parte di chi arriva (senza, di notte la lacca rossa era nera); tre stanno piegati nell'acqua bassa.
+  **Dal 1 gennaio, nello stile antico**: l'anello era marmo bianco con l'oro giallo, adesso è pietra vecchia bagnata con l'intarsio di bronzo (di notte, contro la luna, è la cartolina del posto); la lanterna di pietra di tutte le mappe
+  (`Edifici.lanterna`) ha due gradini, la gabbia con la carta dentro e il tettuccio largo; la carta, sua e delle lanternine sull'acqua, è `Edifici.carta_accesa` (`lanternina.gdshader`): ingiallita, macchiata in basso, con un cerchio d'inchiostro che non
+  si chiude e di notte il lume di una candela. Erano cubi color crema.
 - **`dritto`, `spoglio`, `radure`, `reliquie`** in `shared/mappe.js`: per quanti metri dall'arrivo la strada va dritta (prima curvava subito e la porta non la prendeva mai; la formula è in `stradaMappa` e, uguale, in
   `TerraLontana._pesi`), quanto resta senza piante attorno allo spiazzo, altri tondi senza piante, i pezzi sparsi lontano dall'arrivo coi loro ostacoli (`urtiReliquie`). I branchi non si sono mossi (uno
   solo, le dieci volpi del Lago che stavano sotto l'anello): si controlla prima di spostare un ostacolo.

@@ -399,7 +399,7 @@ static func copia_cielo(m: ShaderMaterial) -> void:
 		var v = volta.get_shader_parameter(k)
 		if v != null:
 			m.set_shader_parameter(k, v)
-	if m.get_shader_parameter("nubi_falda") == null:          # i fogli delle nubi dipinte, per chi le riflette (Antico.SPECCHIANO)
+	if m.get_shader_parameter("nubi_falda") == null:          # i fogli delle nubi dipinte, per chi le riflette (acqua_antica.gdshaderinc)
 		for k: String in ["nubi_falda", "nubi_banco"]:
 			m.set_shader_parameter(k, volta.get_shader_parameter(k))
 
@@ -749,6 +749,9 @@ func _lucciole_e_acqua(n: float, c: Cielo) -> void:
 		(m as ShaderMaterial).set_shader_parameter("alto", cielo_alto)
 		(m as ShaderMaterial).set_shader_parameter("basso", cielo_basso)
 		(m as ShaderMaterial).set_shader_parameter("stelle", cielo_stelle)
+		if Antico.acceso():          # l'acqua antica rovescia il cielo intero: nubi, luna, monti
+			copia_cielo(m)
+			(m as ShaderMaterial).set_shader_parameter("intero", 1.0 if Impostazioni.qualita >= 1 else 0.0)
 
 
 # ------------------------------------------------------------------ personaggi
@@ -1029,7 +1032,7 @@ static var _funghi: ArrayMesh
 
 
 ## Cinque funghi da un piede solo, storti, col cappello a punta: il gambo d'osso, le lamelle di sotto accese, il cappello scuro coi puntini. L'alfa dei vertici dice che cosa è
-## (0,96 il gambo, 0,975 il sotto, 1 il cappello: tenebra_fungo.gdshader).
+## (0,96 il gambo, 0,975 il sotto, 1 il cappello, 0,992 il suo orlo: tenebra_fungo.gdshader).
 static func _mesh_funghi() -> ArrayMesh:
 	if _funghi != null:
 		return _funghi
@@ -1048,18 +1051,21 @@ static func _mesh_funghi() -> ArrayMesh:
 		# [centro, raggio, gruppo di lisciatura, che cosa è]
 		var giri := [[piede, 0.050 * k, 0, 0.96], [piede.lerp(testa, 0.55) + via * 0.10, 0.030 * k, 0, 0.96], [testa, 0.034 * k, 0, 0.96],
 				[testa - dritto * 0.030 * k, 0.185 * k, 1, 0.975],
-				[testa + dritto * 0.004 * k, 0.190 * k, 2, 1.0], [testa + dritto * 0.060 * k, 0.125 * k, 2, 1.0], [testa + dritto * 0.120 * k, 0.040 * k, 2, 1.0], [testa + dritto * 0.150 * k, 0.0, 2, 1.0]]
+				[testa + dritto * 0.004 * k, 0.190 * k, 2, 0.992], [testa + dritto * 0.060 * k, 0.125 * k, 2, 1.0], [testa + dritto * 0.120 * k, 0.040 * k, 2, 1.0], [testa + dritto * 0.150 * k, 0.0, 2, 1.0]]
 		for g in range(giri.size() - 1):
 			var sotto: Array = giri[g]
 			var sopra: Array = giri[g + 1]
 			st.set_smooth_group(sopra[2])
 			for i in range(LATI):
 				var v := []
+				var che := []
 				for q: Array in [[sotto, i], [sopra, i], [sopra, i + 1], [sotto, i + 1]]:
 					var a := TAU * float((q[1] as int) % LATI) / LATI
+					che.append(q[0][3] if (sotto[3] as float) > 0.98 else sopra[3])
 					v.append((q[0][0] as Vector3) + (x * cos(a) + z * sin(a)) * (q[0][1] as float))
-				for j: int in ([0, 1, 2] if (sopra[1] as float) == 0.0 else [0, 1, 2, 0, 2, 3]):
-					st.set_color(Color(1, 1, 1, sopra[3]))
+				# (in senso orario, che per Godot è il davanti: al contrario il cappello non si vedeva, e al suo posto c'era il disco acceso delle lamelle; in cima, dove i due punti di sopra sono lo stesso, il triangolo è un altro)
+				for j: int in ([0, 3, 1] if (sopra[1] as float) == 0.0 else [0, 2, 1, 0, 3, 2]):
+					st.set_color(Color(1, 1, 1, che[j]))
 					st.add_vertex(v[j])
 	st.index()
 	st.generate_normals()

@@ -143,6 +143,8 @@ I millisecondi sono del container, che disegna col processore: conta solo il rap
 - **I piloni di pietra** (sessantamila triangoli l'uno, otto o tredici in vista) dichiaravano un errore da venti centimetri, perciò restavano a dettaglio pieno fino a trecento metri: `Rupi.FINEZZA` (0,28 di `lod_bias`). **Regola**: una forma scolpita
   grande e ripetuta vuole il suo `lod_bias`; si guarda con `--stat=2`, che elenca le forme più pesanti.
 - `prova_mappa … --scheda=N` stampa quanto ci mette la scheda a disegnare ogni vista (il valore di mezzo di N fotogrammi).
+- **Le foglie dipinte** (1 gennaio, `antico_chioma.gdshader`) non costano di più, anzi: stessi disegni e stessi triangoli, 484 → 447 ms, 480 → 448 e 465 → 414 in tre viste (un nono in meno: il ritaglio si legge da
+  un'immagine con le sue riduzioni, invece di calcolarlo), e due megabyte in meno di memoria.
 
 ## La grafica scende da sé (31 dicembre)
 Il gioco parte in «Alta» per tutti, e chi ha un computer lento non sa che c'è una «Bassa». `salute.gd` misura i fotogrammi a finestre di otto secondi (il valore di mezzo: gli scatti dei caricamenti non contano), solo nel mondo e

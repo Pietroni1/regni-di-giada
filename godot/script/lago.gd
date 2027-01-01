@@ -83,8 +83,8 @@ func _costruisci(t: TerraLontana) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 94107
 	var M := {
-		"pietra": Edifici.pietra(Color(0.5, 0.5, 0.5)),
-		"scura": Edifici.pietra(Color(0.3, 0.32, 0.34)),
+		"pietra": Edifici.pietra(Color(0.285, 0.268, 0.230)),
+		"scura": Edifici.pietra(Color(0.195, 0.188, 0.168)),
 		"lacca": Edifici.legno(ROSSO),
 		"nero": Edifici.mat(Color(0.08, 0.07, 0.08), 0.6),
 		"oro": Edifici.mat(Color(0.8, 0.62, 0.26), 0.4, 0.7),
@@ -92,7 +92,7 @@ func _costruisci(t: TerraLontana) -> void:
 		"corda": Edifici.mat(Color(0.78, 0.7, 0.5), 0.9),
 		"carta": Edifici.mat(Color(0.95, 0.94, 0.9), 0.9),
 		"lume": Edifici.lume(Color(1.0, 0.68, 0.34), 1.9, 0.25),       # (più forti diventavano bianche: la passata del Lago ha i lumi freddi)
-		"lume_rosa": Edifici.lume(ROSA, 1.8, 0.2),
+		"lume_rosa": Edifici.lume(Color(1.0, 0.52, 0.26), 1.8, 0.2),
 		"muschio": Edifici.mat(Color(0.2, 0.36, 0.18), 0.95),
 	}
 	var tetto := t._tema("tetto", Color(0.17, 0.23, 0.29))
@@ -205,6 +205,7 @@ func _isola(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNum
 			continue
 		var lan := Edifici.lanterna(k % 2 == 0)
 		lan.position = _q(t, sin(a) * 22.5, cos(a) * 22.5)
+		lan.rotation = Vector3(0.035 * sin(k * 5.1), a, 0.035 * cos(k * 3.7))
 		s.add_child(lan)
 
 
@@ -230,6 +231,13 @@ func _passerelle(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: Rand
 					var q: Vector2 = c + lato * sx * 2.75
 					var cb := Edifici.scatola(Vector3(0.42, 0.34, 2.6), Vector3(q.x, y + 0.02, q.y), M.pietra, s)
 					cb.rotation.y = yaw
+					# sono lì da sempre: ognuno ha ceduto a modo suo, e qualcuno è scivolato verso l'acqua (il caso suo: quello di `rng` sposterebbe tutto il resto)
+					var ceduto := absf(sin(q.x * 12.9898 + q.y * 78.233)) * 43758.5453
+					ceduto -= floorf(ceduto)
+					cb.scale = Vector3(1.0 + 0.35 * ceduto, 0.72 + 0.55 * fmod(ceduto * 7.3, 1.0), 0.62 + 0.42 * fmod(ceduto * 3.7, 1.0))
+					cb.rotation += Vector3((fmod(ceduto * 5.1, 1.0) - 0.5) * 0.10, (fmod(ceduto * 11.0, 1.0) - 0.5) * 0.16, sx * (0.30 if ceduto > 0.84 else 0.04 * ceduto))
+					if ceduto > 0.84:
+						cb.position += Vector3(lato.x, 0.0, lato.y) * sx * 0.28 - Vector3(0, 0.10, 0)
 			if principale and i % 4 == 1:
 				# fino all'anello di luna niente portali, sennò dall'arrivo non lo si vedrebbe: boccioli accesi ai due lati; dopo, i portali fino all'isola
 				if c.y > Arrivi.ANELLO.y + 9.0:
@@ -242,6 +250,7 @@ func _passerelle(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: Rand
 				var q: Vector2 = c + lato * sx * 3.6
 				var lan := Edifici.lanterna(false)
 				lan.position = Vector3(q.x, y - 0.3, q.y)
+				lan.rotation = Vector3(0.06 * sin(q.y * 1.7), yaw, 0.06 * cos(q.x * 2.3 + q.y))
 				s.add_child(lan)
 				if i % 10 == 2:
 					Luoghi._luce_notte(v, Vector3(q.x, y + 1.5, q.y), Color(1.0, 0.78, 0.5), 2.0, 12.0)
@@ -268,10 +277,10 @@ static func _foglia() -> ArrayMesh:
 			var r: float = GIRI[j] * 0.42 * (1.0 + 0.03 * sin(a * 5.0))
 			var su: float = [0.0, 0.004, 0.006, 0.045 + 0.02 * sin(a * 7.0)][j]
 			vert.append(Vector3(sin(a) * r, su, cos(a) * r))
-			var vena := 1.0 if i % 3 == 0 else 0.72
+			var vena := 1.0 if i % 3 == 0 else 0.84
 			var c := Color(0.95, 1.0, 0.72).lerp(Color(0.72, 0.86, 0.62), GIRI[j]) * vena
 			if j == 3:
-				c = Color(1.05, 0.86, 0.66)
+				c = Color(1.9, 1.0, 0.62) if i % 5 != 2 else Color(0.5, 0.36, 0.3)          # l'orlo secco, color ruggine, mangiato qua e là
 			col.append(Color(c.r, c.g, c.b, 0.0))
 	for j in range(GIRI.size() - 1):
 		for i in range(LATI):
@@ -304,7 +313,7 @@ static func _loto() -> ArrayMesh:
 				for i in range(3):
 					var u := i - 1.0
 					vert.append(p + lato * u * w + dentro * absf(u) * w * 0.55)
-					var c := Color(1.0, 0.96, 0.86).lerp(Color(1.0, 0.52, 0.72), smoothstep(0.15, 1.0, t))
+					var c := Color(0.62, 0.55, 0.43).lerp(Color(0.42, 0.050, 0.045), smoothstep(0.35, 1.0, t))          # osso, con la punta rossa
 					col.append(Color(c.r, c.g, c.b, 1.0 - 0.85 * t))
 			for j in range(5):
 				for i in range(2):
@@ -314,11 +323,11 @@ static func _loto() -> ArrayMesh:
 	# il cuore
 	var cuore := vert.size()
 	vert.append(Vector3(0, 0.17, 0))
-	col.append(Color(1.0, 0.84, 0.30, 1.0))
+	col.append(Color(0.52, 0.34, 0.09, 1.0))
 	for i in range(9):
 		var a := TAU * i / 9.0
 		vert.append(Vector3(sin(a) * 0.075, 0.15, cos(a) * 0.075))
-		col.append(Color(0.95, 0.66, 0.18, 1.0))
+		col.append(Color(0.34, 0.19, 0.05, 1.0))
 	for i in range(9):
 		ind.append_array([cuore, cuore + 1 + i, cuore + 1 + (i + 1) % 9])
 	return _pelle(vert, col, ind)
@@ -379,20 +388,20 @@ func _ninfee(t: TerraLontana, s: Node3D, rng: RandomNumberGenerator, acqua: floa
 			var pos := Vector3(px, acqua + 0.025, pz)
 			var sc := rng.randf_range(0.5, 1.2)
 			foglie.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, 1, sc)), pos),
-					Color(0.16, 0.42, 0.2).lerp(Color(0.34, 0.56, 0.22), rng.randf())])
+					Color(0.060, 0.088, 0.036).lerp(Color(0.140, 0.145, 0.052), rng.randf())])
 			if loti and j % 3 == 0:
-				var col: Color = [Color(1.0, 0.86, 0.94), Color(1.05, 1.0, 1.0), Color(0.86, 0.92, 1.1)][rng.randi() % 3]
+				var col: Color = [Color(0.86, 0.76, 0.64), Color(0.72, 0.67, 0.58), Color(0.84, 0.54, 0.42)][rng.randi() % 3]
 				fiori.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.55, 1.0)), pos + Vector3(0, 0.02, 0)), col])
 		if fatti % 4 == 1:
 			# una lanterna di carta che galleggia vicino al cespo
 			var pos := Vector3(cx + rng.randf_range(-1.5, 1.5), acqua + 0.02, cz + rng.randf_range(-1.5, 1.5))
-			lumi.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU), pos), [Color(1.0, 0.8, 0.5), Color(1.0, 0.62, 0.78), Color(0.6, 0.9, 1.0)][rng.randi() % 3]])
+			lumi.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU), pos), [Color(1.0, 0.72, 0.36), Color(1.0, 0.52, 0.24), Color(0.95, 0.80, 0.52)][rng.randi() % 3]])
 	var petalo := ShaderMaterial.new()
 	petalo.shader = preload("res://shader/loto.gdshader")
 	var vivo := t.get_node("SantuarioVivo") as Node3D
 	Mondo.sciame(vivo, _foglia(), petalo, foglie, false, 110.0)
 	Mondo.sciame(vivo, _loto(), petalo, fiori, false, 110.0)
-	# le lanterne galleggianti: la carta di notte si accende (lume.gdshader vuole un colore solo: tre sciami), il telaio è di legno
+	# le lanterne galleggianti: la carta di notte si accende (un colore per materiale: tre sciami), il telaio è di legno
 	var per_colore := {}
 	var telai: Array = []
 	for l in lumi:
@@ -408,7 +417,7 @@ func _ninfee(t: TerraLontana, s: Node3D, rng: RandomNumberGenerator, acqua: floa
 	carta.bottom_radius = 0.196
 	carta.height = 0.36
 	for col in per_colore:
-		Mondo.sciame(vivo, carta, Edifici.lume(col, 1.7, 0.35), _sposta(per_colore[col], Vector3(0, 0.28, 0), PI * 0.25), false, 220.0)          # di notte si vedono da una riva all'altra
+		Mondo.sciame(vivo, carta, Edifici.carta_accesa(col), _sposta(per_colore[col], Vector3(0, 0.28, 0), PI * 0.25), false, 220.0)          # di notte si vedono da una riva all'altra
 	Mondo.sciame(vivo, _telaio(), Edifici.mat(Color(0.16, 0.10, 0.07), 0.8), telai, false, 110.0)
 
 

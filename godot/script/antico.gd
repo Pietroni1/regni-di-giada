@@ -213,12 +213,12 @@ static func segui(ents: Dictionary, acceso: bool) -> void:
 
 # ------------------------------------------------------------------ gli shader di tutto il gioco
 ## Gli shader che hanno una versione antica scritta apposta: stessi parametri, codice loro.
-const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago", "soglia_passata.gdshader": "antico_soglia"}
+const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago", "soglia_passata.gdshader": "antico_soglia", "chioma.gdshader": "antico_chioma",
+	"specchio.gdshader": "antico_specchio"}
 
 ## Quello che ad alcuni shader si cambia in più, alla fine del disegno (`a0_lu` è la luminosità): i ciliegi sono rosso sangue, i bambù spenti, i selciati chiari si scuriscono, ciò che
 ## di notte virava al blu resta di terra.
 const RITOCCHI := {
-	"chioma": "ALBEDO = specie == 0 ? mix(vec3(0.050, 0.004, 0.004), vec3(0.520, 0.050, 0.030), smoothstep(0.10, 0.85, a0_lu)) : specie == 1 ? a0_lu * vec3(0.66, 0.66, 0.36) : specie == 2 ? ALBEDO * vec3(0.72, 0.52, 0.46) : a0_lu * vec3(0.72, 0.68, 0.32); EMISSION *= 0.15; BACKLIGHT = ALBEDO * 0.30;",
 	"corteccia": "float a0_cr = rum(vec2((mondo.x + mondo.z) * 11.0, mondo.y * 2.3)); ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.50) * vec3(0.74, 0.62, 0.48) * mix(0.34, 1.12, smoothstep(0.22, 0.60, a0_cr));",
 	# (il filo di luna azzurro che nelle notti di prima staccava le forme dal buio qui le tingeva di lilla: ne resta un terzo, senza il blu)
 	"borgo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74)) * mix(1.0, 0.72, notte); EMISSION = max(EMISSION - cielo_su_scuro * vec3(0.62, 0.70, 0.86) - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.14 * (0.3 + 0.7 * pieghe) * (0.45 + 0.55 * clamp(n.y + 0.5, 0.0, 1.0)), vec3(0.0));",
@@ -229,11 +229,13 @@ const RITOCCHI := {
 	"tetto": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.72) * 0.86;",
 	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",
 	"fiore_notte": "EMISSION *= 0.45;",
+	# i lumi più forti diventavano quadrati bianchi: si fermano al colore del fuoco
+	"lume": "float a0_e = max(EMISSION.r, max(EMISSION.g, EMISSION.b)); EMISSION *= min(1.0, 1.15 / max(a0_e, 0.001)); EMISSION *= mix(vec3(1.0), vec3(1.0, 0.86, 0.66), smoothstep(0.6, 1.1, a0_e));",
+	# l'acqua che cade: nera fra un filo e l'altro, grigia, e chiara solo dove si rompe (era un lenzuolo celeste)
+	"cascata": "float a0_w = smoothstep(0.30, 0.74, fili + 0.12 * UV.y); ALBEDO = mix(vec3(0.050, 0.058, 0.054), mix(vec3(0.190, 0.205, 0.185), vec3(0.480, 0.480, 0.415), smoothstep(0.55, 1.0, a0_w)), smoothstep(0.0, 0.55, a0_w)) * mix(1.0, 0.46, notte); ALPHA = clamp(a * 1.05, 0.0, 0.96);",
 	# le stoffe che pendono (mantelli, vesti): poche pieghe larghe che nascono alla cucitura, il solco nero da una parte e la cresta consunta dall'altra, e in fondo il fango della strada. Chi gioca le ha davanti tutto il tempo
 	"stoffa": "if (usa_orlo && cuoio < 0.5 && a_COLOR.g > 0.01) { float a0_m = a_COLOR.g * 1.5, a0_c = smoothstep(0.03, 0.40, a0_m), a0_x = a_pl.x + a_pl.z * 0.55 * sign(a_pl.x); float a0_p = a0_x / (1.0 + 0.30 * a0_m) * 7.0 + (rum(vec2(a0_x * 4.0, a0_m * 1.6)) - 0.5) * 1.6 * a0_c + 20.0, a0_f = fract(a0_p); float a0_r = smoothstep(0.0, 0.40, a0_f) * (1.0 - 0.58 * smoothstep(0.40, 1.0, a0_f)); ALBEDO *= mix(1.0, mix(0.34, 1.45, a0_r), a0_c * (0.55 + 0.45 * h21(vec2(floor(a0_p), 3.0)))) * (1.0 + 0.28 * a0_c * a0_r * step(0.66, rum(vec2(a0_x * 24.0, a0_m * 4.0)))); float a0_s1 = smoothstep(0.30, 0.03, 1.0 - a_UV2.y + (rum(a_pl.xy * 9.0) - 0.5) * 0.24) * smoothstep(0.35, 0.90, a0_m); ALBEDO = mix(ALBEDO, a0_lu * vec3(0.44, 0.34, 0.25) + vec3(0.010, 0.008, 0.006), a0_s1 * 0.78); }",
 }
-## Chi riflette il cielo di tutta la volta prende anche le nubi dipinte (nubi_antiche.gdshaderinc); i due fogli glieli dà Tenebra.copia_cielo.
-const SPECCHIANO := ["specchio"]
 ## Chi nelle UV tiene dei dati (la casella della parte, la curvatura) e non una venatura: lì i quadretti si posano sul corpo a riposo, dov'è scritto in questo dato del vertice.
 ## Con le UV, uguali su tutta la parte, ogni pixel ne pescava uno a caso: il pelo scuro era pieno di puntini.
 const SUL_CORPO := {"bestia": "pl", "destriero": "rp", "destriero_finimenti": "rp"}
@@ -281,8 +283,7 @@ static func traduci_tutti(acceso: bool) -> void:
 		var s: Shader = load(via)
 		if s == null or (s.get_mode() != Shader.MODE_SPATIAL and not RIFATTI.has(f)):
 			continue
-		var di_prima := s.code.replace("shader_type spatial;", "shader_type spatial;\n#define NUBI_ANTICHE") if SPECCHIANO.has(f.get_basename()) else s.code
-		var nuovo := (load("res://shader/%s.gdshader" % RIFATTI[f]) as Shader).code if RIFATTI.has(f) else traduci(di_prima, String(RITOCCHI.get(f.get_basename(), "")), String(SUL_CORPO.get(f.get_basename(), "")))
+		var nuovo := (load("res://shader/%s.gdshader" % RIFATTI[f]) as Shader).code if RIFATTI.has(f) else traduci(s.code, String(RITOCCHI.get(f.get_basename(), "")), String(SUL_CORPO.get(f.get_basename(), "")))
 		if nuovo != "":
 			_prima[via] = s.code
 			_tenuti[via] = s

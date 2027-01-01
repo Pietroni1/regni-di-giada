@@ -123,7 +123,7 @@ massimo», «figure proprie per tutti i boss».
 - **Foto senza interfaccia**: comando del copione `interfaccia 0|1`.
 - **Aria della notte**: i banchi di nebbia bassa si diradano verso l'alto (`nebbia_bassa.gdshader`: finivano con una riga dritta) e
   la nebbia lontana prende il colore del cielo basso (`tenebra.gd`): i monti in fondo erano un muro nero.
-- **Acqua di notte** (`acqua.gdshader`): il largo era un buco nero; ora ha un blu suo, più vivo sul fianco delle onde. **Da sapere**:
+- **Acqua di notte** (`acqua.gdshader`; nello stile antico la sostituisce `antico_lago`, che rovescia il cielo intero: `stile-antico.md`, «L'acqua ferma»): il largo era un buco nero; ora ha un blu suo, più vivo sul fianco delle onde. **Da sapere**:
   la passata finale satura di una volta e mezzo: un blu di notte senza un po' di verde diventa nero, uno troppo vivo elettrico.
 - **Non verificati**: prestazioni su un PC vero, le mappe lontane coi materiali nuovi del mondo aperto (i loro, muschio, arenaria,
   argilla e ghiaia, sono ancora quelli di prima), i tre boss nelle loro Prove, i destrieri di notte in un gruppo.
@@ -137,7 +137,7 @@ massimo», «figure proprie per tutti i boss».
   guglie restano solo nelle Vestigia e nei regni, e non sono più aghi neri: torri a gradoni con la cima rotta, velate dall'aria, con qualche finestra ancora accesa.
 - **Lo specchio del Lago**: il raggio riflesso cammina sopra una mappa delle altezze di tutto quello che sta sul lago (`_sagome` in `lago.gd`: terra, rocce, alberi,
   portali, sala) più otto ellissoidi per le isole sospese; dove colpisce prende il colore da quello che si vede sullo schermo, se c'è, sennò una sagoma scura. Niente texture di
-  profondità (nel container vale zero). Con la qualità più bassa (`intero` = 0) resta la versione semplice di prima.
+  profondità (nel container vale zero). Con la qualità più bassa (`intero` = 0) resta la versione semplice di prima. Nello stile antico lo fa `antico_specchio.gdshader`, con la stessa strada del raggio.
 - **Le luci vicino all'acqua**: `light_specular = 0`, sennò nello specchio si vede la lampadina.
 - **I lumi**: la passata finale del Lago porta al bianco freddo tutto quello che è molto chiaro. Finestre e lanterne lì vanno sature e non forti (1,0 0,68 0,34 a 1,9).
 - **Le notti sfumano** (`chiaro_di_luna`): la corona dell'astro era stretta e, a trenta gradi dalla luna, il cielo diventava nero quasi di colpo, perché la passata

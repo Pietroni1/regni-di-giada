@@ -107,6 +107,9 @@ func _giro() -> void:
 		add_child(m)
 		await m.costruisci()
 		print("TEMPI ", m.tempi)
+		for q in m.find_children("Acqua", "MeshInstance3D", true, false):          # l'acqua riceve l'aria del momento come nel gioco, dove il mondo è quello vero
+			ten._acque.append((q as MeshInstance3D).material_override)
+			ten._acqua_base = Color(0.10, 0.33, 0.42)
 	else:
 		add_child(TerraLontana.crea(id))
 		_finto._zona_amb = id

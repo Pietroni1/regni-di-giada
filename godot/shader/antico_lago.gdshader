@@ -1,59 +1,59 @@
 shader_type spatial;
-// L'acqua dei laghi nello stile antico: prende il posto di acqua.gdshader coi suoi stessi parametri. Una texture sola che ondeggia tutta intera, torbida, coi riflessi a pixel; a riva il fondo
-// traspare a gradini e la schiuma è un cordone sottile che va e viene.
+// I laghi dei tre regni nello stile antico: prende il posto di acqua.gdshader (Antico.RIFATTI) coi suoi stessi parametri, e in più il cielo intero (Tenebra.copia_cielo). L'acqua è quella di
+// acqua_antica.gdshaderinc, la stessa del Lago; ci si specchiano il cielo dipinto e, nera, la riva di là con la sua fila d'alberi. (Prima erano maglie celesti tutte uguali: il fondo di una piscina.)
 render_mode blend_mix, depth_draw_never, cull_back, diffuse_lambert, specular_disabled;
-#include "fondale.gdshaderinc"
+#define NUBI_ANTICHE
 
-uniform vec3 colore : source_color = vec3(0.10, 0.33, 0.42);
-uniform vec3 alto : source_color = vec3(0.3, 0.55, 0.85);
-uniform vec3 basso : source_color = vec3(0.8, 0.86, 0.92);
-uniform float stelle = 0.0;
+#include "res://shader/comune.gdshaderinc"
+#include "res://shader/cielo.gdshaderinc"
+#include "res://shader/fondale.gdshaderinc"
+#include "res://shader/acqua_antica.gdshaderinc"
+
+uniform vec3 colore : source_color = vec3(0.10, 0.33, 0.42);          // (del vestito di prima: qui il colore dell'acqua è suo)
+uniform float intero = 1.0;                                           // 0 sui computer deboli: un cielo a due tinte
 global uniform float notte;
+
 varying vec3 pm;
 
 void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
-float onda(vec2 u) {
-	float c = 0.0;
-	c += sin(u.x + 2.0 * u.y + 1.2 * sin(2.0 * u.x - u.y));
-	c += sin(2.0 * u.x - u.y + 1.7 + 1.2 * sin(u.x + 2.0 * u.y + 3.4));
-	c += sin(-u.x + 3.0 * u.y + 4.0) + sin(3.0 * u.x + u.y + 2.2);
-	return abs(c) / 4.0;
+// quanto è alta la riva in un punto, con quello che ci cresce sopra
+float in_alto(vec2 p) {
+	vec2 q = ((p - quote_origine) / quote_passo + 0.5) / quote_lato;
+	vec2 dentro = step(vec2(0.0), q) * step(q, vec2(1.0));
+	float h = textureLod(altezze, q, 0.0).r;
+	return mix(-99.0, h + smoothstep(0.5, 1.6, h) * (0.4 + 5.5 * pow(macchie(p * 0.19 + 3.0), 2.0)), dentro.x * dentro.y);
+}
+
+vec3 riflesso(vec3 p, vec3 r) {
+	float t = 1.5;
+	for (int k = 0; k < 16; k++) {
+		vec3 q = p + r * t;
+		if (q.y < in_alto(q.xz)) return mix(basso, alto, 0.4) * mix(0.14, 0.34, smoothstep(20.0, 160.0, t)) + foschia * 0.06;          // la riva: nera da vicino, velata dall'aria in fondo
+		t += t * 0.30 + 0.6;
+	}
+	return cielo(r);
 }
 
 void fragment() {
-	float t = floor(TIME * 10.0) / 10.0;
-	vec2 p = floor((pm.xz - quote_origine) * 16.0) / 16.0;                     // pixel di sei centimetri
-	vec2 w = p + vec2(sin(p.y * 0.9 + t * 1.1), sin(p.x * 0.8 + t * 1.3)) * 0.42;
-	w = floor(w * 16.0) / 16.0;
-	float dist = length(VERTEX), vicino = 1.0 - smoothstep(30.0, 90.0, dist);
-	float vena = onda(w * 0.74), fine = onda(w.yx * 1.9 + 3.0);
-	float l = 0.42 + 0.50 * smoothstep(0.30, 0.0, vena) * mix(0.35, 1.0, vicino) + 0.22 * smoothstep(0.22, 0.0, fine) * vicino;
-	l = floor(l * 9.0) / 9.0;
-	float fondo = max(0.0, fondale(vec3(p.x + quote_origine.x, pm.y, p.y + quote_origine.y)));
-	vec3 v = normalize(CAMERA_POSITION_WORLD - pm);
-	float f = pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0);
-	vec3 torba = mix(colore, vec3(dot(colore, vec3(0.3, 0.59, 0.11))) * vec3(0.92, 1.0, 0.84), 0.55);
-	vec3 specchio_ = mix(basso, alto, 0.35) * 0.55;
-	ALBEDO = torba * l * 0.9;
-	EMISSION = specchio_ * f * (0.25 + 0.55 * l) * mix(1.0, 0.65, notte);
-	// a riva: il fondo traspare a gradini, coi bordi sgranati; la schiuma è un merletto sottile che va e viene (la larghezza è in metri: sulle rive piatte la quota sola faceva lastre bianche), e un filo più rado al largo
-	float caso = f21(floor((pm.xz - quote_origine) * 16.0));
-	float schiuma = 0.0;
-	if (fondo < 0.6 && vicino > 0.0) {
-		vec3 q = vec3(p.x + quote_origine.x, pm.y, p.y + quote_origine.y);
-		float pende = max(0.06, length(vec2(fondale(q + vec3(0.7, 0.0, 0.0)), fondale(q + vec3(0.0, 0.0, 0.7))) - fondo) / 0.7);
-		float marea = 0.085 + 0.035 * sin(t * 0.8 + macchie(p * 0.15) * 12.0);
-		float trama = macchie(p * 1.1 + floor(t * 1.5) * 0.17) * 0.45 + macchie(p * 7.0 - floor(t * 2.0) * 0.31) * 0.55;
-		float d = (fondo - marea) / pende, al_largo = (fondo - marea * 3.1) / pende;
-		schiuma = step(abs(d), 0.02 + 0.11 * trama) * step(0.34, trama);                                          // l'orlo
-		schiuma = max(schiuma, 0.8 * step(0.0, d) * step(onda(w * 4.4), 0.34 * (1.0 - d / (0.25 + 0.7 * trama))));     // e quello che si trascina dietro, a maglie
-		schiuma = max(schiuma, 0.45 * step(onda(w * 3.4 + 2.0), 0.20 * (1.0 - abs(al_largo) / (0.1 + 0.7 * trama)))) * step(caso, vicino);
-	}
-	ALBEDO = mix(ALBEDO, vec3(0.150, 0.155, 0.135) * mix(1.0, 0.72, notte), schiuma);
-	EMISSION *= 1.0 - 0.7 * schiuma;
-	float densa = mix(0.26, 0.97, smoothstep(0.02, 0.85, fondo));
-	densa = floor(densa * 7.0 + 0.5 + (caso - 0.5) * 0.45) / 7.0;
-	ALPHA = clamp(max(densa, schiuma * 0.95), 0.0, 0.97) * step(0.012, fondo);
-	LIGHT_VERTEX = VERTEX;
+	float dist = length(VERTEX), t = TIME * 0.6, tt = floor(TIME * 8.0) / 8.0;
+	vec2 l = quadretto(pm, dist);
+	vec3 qui = vec3(l.x + quote_origine.x, pm.y, l.y + quote_origine.y);
+	float folata = folate(l, t);
+	vec3 n = pelo_acqua(qui.xz, t, 0.022 + 0.055 * folata, 1.0 - smoothstep(18.0, 70.0, dist));
+	vec3 v = normalize(CAMERA_POSITION_WORLD - qui);
+	float taglio = 1.0 - clamp(v.y, 0.0, 1.0);
+	vec3 r = reflect(-v, n);
+	r = normalize(vec3(r.x, max(r.y, 0.003), r.z));
+	float f = 0.07 + 0.80 * pow(taglio, 2.3);
+	vec3 su = intero > 0.5 ? riflesso(qui, r) : mix(basso, alto, smoothstep(-0.02, 0.2, r.y)) * 0.8 + stelle_riflesse(r, TIME) * stelle * notte * 1.6;
+	su = increspa(su, l, folata, tt, dist);
+	float sotto = max(0.0, fondale(qui));
+	float schiuma = sotto < 0.55 && dist < 95.0 ? bava(l, pm.y, sotto, tt) * (1.0 - smoothstep(55.0, 95.0, dist)) : 0.0;
+	float densa = mix(0.24, 0.95, smoothstep(0.02, 0.75, sotto + (macchie(l * 1.3) - 0.5) * 0.18));          // a riva si vede il fondo, a chiazze
+	ALBEDO = mix(torba(l), colore_bava(notte), schiuma);
+	EMISSION = su * f * 0.92 * (1.0 - 0.75 * schiuma);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	ALPHA = clamp(max(mix(densa, 0.985, f), schiuma * 0.85), 0.0, 1.0) * step(0.008, sotto);
 }
