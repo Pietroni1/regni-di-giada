@@ -18,6 +18,7 @@ extends Node3D
 ##         [--gente=tigre[:kin+vedova+bottone]]  la gente di quel villaggio dove la mette il server, e il mercato aperto coi forestieri che si dicono (con `villaggio.sh`: GENTE=1); `luoghi`: chi sta nei luoghi del mondo
 ##         [--bestie=madre_canne:0:30:180]   mostri e boss fermi (specie:x:z:gradi)      [--desta=0…1]     solo la Selva: quanto è vicina a destarsi la Madre (radura_canne.gd)
 ##         [--rassegna=lupi:lupo+lupo_alfa+orso_nero,re:re_miraggio]   figure in fila, un gruppo per foto (al posto delle viste), larghe quanto serve; [--posto=0:-137] dove, [--verso=25] girate di quanto
+##         [--posa=dorme|sveglio|attacco:0.3|lancio:1.2|morte:0.5]   e chi è mosso da codice (lanterne, serpi, funghi…) in quale momento
 ##         [--campioni=statue:arciere]       la stessa forma (file:pezzo) una volta per ogni trama delle creature antiche, in fila su `--posto`
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
 
@@ -315,12 +316,34 @@ func _rassegna(centro: Vector2, regni: bool) -> Array:
 			e.global_position = Vector3(x, Dati.altezza_terreno(x, z) if regni else Mappe.altezza(x, z), z)
 			e.rotation.y = verso
 			x += (float(f[1]) + 0.3) * 0.5
+			_in_posa(e.corpo)
 			chi.append(e)
 		_file[nome] = chi
 		var stretto := tan(deg_to_rad(_finto.cam.fov) * 0.5)
 		var d := maxf(largo * 0.5 / (stretto * get_viewport().get_visible_rect().size.aspect()), alto * 0.62 / stretto) + 0.8
 		viste.append([nome, posto[0], 1.0 + alto * 0.3 + d * 0.06, posto[1] + d, posto[0], alto * 0.46, posto[1]])
 	return viste
+
+
+## Chi si muove da codice sta fermo com'è nato: qui gli si fa passare un po' di tempo, da sveglio (`--posa=sveglio`) o dentro un gesto (`--posa=attacco:0.3`, `attacco_2:0.4`, `lancio:1.2`, `morte:0.5`).
+func _in_posa(corpo: Personaggio) -> void:
+	if not corpo is Mostri.Fluttuante:
+		return
+	var f := corpo as Mostri.Fluttuante
+	var posa := String(_arg.get("posa", "dorme")).split(":")
+	for i in range(40):
+		f.muovi(0.0 if posa[0] == "dorme" else 1.5, 0.033)
+	match posa[0]:
+		"attacco", "attacco_2":
+			f._att_i = f.attacchi.find(posa[0])
+			f.attacca()
+		"lancio":
+			f.lancia()
+		"morte":
+			f.muori()
+	if posa.size() > 1:
+		for i in range(int(float(posa[1]) / 0.02)):
+			f.muovi(0.0, 0.02)
 
 
 ## La stessa forma nelle undici trame di creatura_antica, da sinistra a destra.

@@ -18,7 +18,7 @@ uniform vec4 terza : source_color = vec4(0.8, 0.3, 0.1, 1.0);
 uniform vec4 terza_com = vec4(0.0, 0.0, 1.0, 9.0);
 uniform vec4 macchia : source_color = vec4(0.03, 0.02, 0.015, 1.0);      // di che cosa è sporca, e di che colore sono le chiazze e le fasce
 uniform float macchie = 0.35;                  // quanto
-uniform float fasce = 0.0;                     // squame: fasce di traverso del colore `macchia`, quante al metro
+uniform float fasce = 0.0;                     // squame della prima materia: fasce di traverso del colore `macchia`, quante al metro (la seconda, il ventre, ha solo le chiazze)
 instance uniform float desta = 1.0;            // quanto è sveglia: i lumi di chi dorme si abbassano
 instance uniform float fase = 0.0;             // perché due vicine non respirino insieme
 global uniform float notte;
@@ -74,16 +74,16 @@ void dipinta(float viso, out vec3 albedo, out vec3 suo, out float ombra, out flo
 		c = mix(c, macchia.rgb * (0.6 + 0.8 * fina), macchie * smoothstep(0.54, 0.66, larga));
 		c = mix(c, col * 1.12 + 0.01, spigolo * 0.45);
 	} else if (trama == 4) {
-		// le squame: ogni fila copre l'attacco di quella dopo; chiara in punta, nera sotto
+		// le squame, a incastro: la punta tonda di ognuna (verso il basso, o verso la coda) sta sopra la radice della fila dopo. Chiara in punta, nera dove la vicina le fa ombra
 		vec2 s = ha_rete > 0.5 ? rete * k : u;
 		s *= vec2(26.0, 19.0);
-		float fila = floor(s.y);
-		vec2 g = vec2(fract(s.x + 0.5 * mod(fila, 2.0)) - 0.5, fract(s.y));
+		float fila = floor(s.y), gx = fract(s.x + 0.5 * mod(fila, 2.0)) - 0.5;
+		float d = fract(s.y) - 1.7 * gx * gx;          // > 0: dentro la squama di questa fila, e quanto è lontana dal suo orlo
+		if (d < 0.0) fila -= 1.0;
 		float caso = h21(vec2(floor(s.x + 0.5 * mod(fila, 2.0)), fila));
-		float punta = smoothstep(0.0, 0.75, g.y - 1.5 * g.x * g.x);          // dall'attacco alla punta
-		float solco = smoothstep(0.16, 0.0, g.y - 1.7 * g.x * g.x);
-		c = col * (0.26 + 0.80 * punta * (0.6 + 0.5 * caso)) * (0.60 + 0.70 * larga) * (1.0 - 0.75 * mix(0.25, solco, nitido));
-		float banda = fasce > 0.0 ? smoothstep(0.38, 0.50, abs(fract(rete.y * fasce + 0.16 * (media - 0.5)) - 0.5) + 0.05 * (larga - 0.5)) : smoothstep(0.50, 0.64, larga) * macchie;
+		float punta = mix(0.60, d < 0.0 ? 0.04 + 0.50 * smoothstep(0.0, 0.42, -d) : 1.0 - 0.52 * smoothstep(0.08, 1.05, d), nitido);
+		c = col * (0.20 + 0.84 * punta * (0.6 + 0.5 * caso)) * (0.60 + 0.70 * larga);
+		float banda = fasce > 0.0 && due < 0.5 ? smoothstep(0.38, 0.50, abs(fract(rete.y * fasce + 0.16 * (media - 0.5)) - 0.5) + 0.05 * (larga - 0.5)) : smoothstep(0.50, 0.64, larga) * macchie;
 		c = mix(c, macchia.rgb * (0.45 + 0.95 * punta) * (0.7 + 0.5 * caso), banda * 0.92);
 		c = mix(c, col * 1.1, spigolo * 0.30);
 	} else if (trama == 5) {

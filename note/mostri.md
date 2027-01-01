@@ -105,6 +105,7 @@ la figura si muove, colpisce, lancia o viene colpita, ricade dopo 5 s).
   spore. **Gusto e originalità**: la prima stesura (cappella rossa a pallini bianchi, occhi sul gambo) somigliava
   troppo ai funghi di un gioco famoso: ora cappella a punta storta blu-verde, vescia giallo-oliva, mensola viola
   scuro, occhi a brace con l'arcata storta, radici al posto dei piedi. **Non tornare al rosso a pallini.**
+- (1 gennaio: il corpo, le teste e il cappuccio sono rifatti nello stile antico: «Creature nello stile antico», in fondo.)
 - **Serpi delle Dune** (Distesa; `shared/mappe.js`): `serpe_dune` (41), `serpe_sputabraci` «Sputabraci» (44, «Sputo
   Rovente»), `cobra_eclissi` (élite 48, «Sguardo dell'Eclissi» raggio 8). Corpo = 30 anelli in un MultiMesh (un
   disegno solo), allungati lungo la spina e a fasce (colore per istanza: serve `vertex_color_is_srgb`, sennò
@@ -536,3 +537,19 @@ niente entità, vita né urti; compaiono con `apparizioni.gd`.
 - **Guardarli**: `anteprima_esattori.tscn -- --chi=omote --io=26 "--viste=nome:1,3.3,43:0,11,0" --cartella=…`; `--battuta=chi:testo` mette le bande come nel gioco, `--vis=…` prova i lineamenti.
 - **Trappole**: con `diffuse_lambert, specular_disabled` un materiale METALLIC è nero; le derivate (`fwidth`) di una coordinata ferma a quadretti sono zero o enormi: le righe sottili si misurano in metri; i
   segni di pennello fatti di tratti dritti finivano per scrivere caratteri veri («albero»), perciò sono volute e uncini; raggi rossi tutti uguali attorno a un disco sono una bandiera, meglio una luna.
+
+## Creature nello stile antico (1 gennaio)
+Le figure mosse da codice (serpi, funghi, lanterne, ombre) erano palle e cilindri lisci, a tinte pastello: accanto ai villaggi a mattoni sembravano giocattoli. Si rifanno tutte con lo stesso sistema.
+- **Le forme** si scolpiscono in Python (`tools/effetti/creature_FAMIGLIA.py`, solo numpy, un minuto) → `godot/modelli/creature_FAMIGLIA.glb`. Ogni pezzo porta nei colori dei vertici la luce delle pieghe e fino a tre materie.
+- **La pelle** è una sola per tutte: `creatura_antica.gdshaderinc` (undici trame: carne, tela, pietra, legno, squame, osso, pelo, lacca, carta, bagnato, lamelle), con `creatura_antica` per i corpi chiusi e
+  `creatura_antica_orli` per membrane, stoffe e carta (due facce, orlo a brandelli). Dipinge a quadretti con pochi toni, non è mai lucida, e una cosa che fa luce è brace, non neon. Una figura è un po' di colori e di
+  numeri: `CreatureAntiche.materia(nome, {"prima": [colore, metallo, lustro, luce, trama], …})`, poi `metti(file, pezzo, materia, padre, …)`. `fitto` = quadretti al metro: 36-44 a misura d'uomo, di più per chi è ingrandito.
+- **Regole**: il chiaro sta su un quinto della figura (osso, denti, lumi); ognuna **porta addosso una cosa vera** che ne dice la storia; la sagoma si riconosce a trenta metri; i colori si giudicano nella luce del gioco
+  (`prova_mappa --rassegna`, `tools/banco/LEGGIMI.md`), mai nel bestiario. Chi si piega con le ossa porta in CUSTOM0/1 dov'è a figura ferma, sennò il disegno gli scorre addosso.
+- **Il peso**: un mostro di branco al più 9000 triangoli in 7 pezzi, un'élite 16000 in 9, un boss 45000 in 14. Lo controlla `tools/banco/bestie.sh` (le vecchie avevano pochi triangoli ma anche 50 pezzi, cioè 50 disegni).
+- **Serpi** (`godot/script/serpi.gd`, `creature_serpi.py`): un tubo solo, cucito a trenta ossa in fila che `_disponi` mette dove vuole a ogni fotogramma. Ogni osso si porta dietro il dorso di quello prima, così drizzandosi
+  il ventre viene sul davanti e la pelle non si torce. Cappuccio e branchie sono una membrana su otto ossa loro, che si allargano di traverso. Ferme stanno arrotolate con gli occhi bassi, e sembrano un mucchio di corda.
+  La Serpe delle Dune è una vipera cornuta col sonaglio d'osso; lo Sputabraci ha al collo il collare di ferro di una fornace, e la gola gli si accende prima di sputare; il Cobra dell'Eclissi ha la corona d'ossa e sul
+  petto un disco di bronzo inchiodato; la Serpe del Lago è un'anguilla con la pinna lacera; il Serpente del Sonno Leggero porta la corda di paglia, le carte e lo specchio di chi voleva che continuasse a dormire.
+- **Trappole**: le facce di una mesh fatta da codice vanno in senso orario viste da fuori (al contrario si vede l'interno del tubo, e sembra solo «troppo scuro»); uno strappo a quadretti sembra un'immagine rotta, perciò gli orli
+  sono lisci e a quadretti è solo la pittura; il ventre che guarda chi combatte va dipinto come se fosse «sopra», sennò resta nero.

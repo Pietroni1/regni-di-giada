@@ -133,6 +133,25 @@ func _livelli(ty: String, c: Personaggio) -> void:
 			m.surface_get_array_index_len(0) / 3, punti, l.size() / 2, ultimo])
 
 
+## Le figure mosse da codice (serpi, lanterne, funghi, lame, ombre): quanti triangoli e quanti pezzi. Di un branco se ne vedono cinque insieme, e ogni pezzo è un disegno, con la sua ombra.
+## Si pretende solo da quelle nello stile nuovo (creatura_antica): le altre si contano e basta.
+func _peso(ty: String, c: Personaggio, d: Dictionary) -> void:
+	var triangoli := 0
+	var pezzi := 0
+	var nuova := false
+	for n: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false):
+		if n.mesh == null:
+			continue
+		pezzi += 1
+		var m := n.material_override as ShaderMaterial
+		nuova = nuova or (m != null and m.shader != null and m.shader.resource_path.contains("creatura_antica"))
+		for i in range(n.mesh.get_surface_count()):
+			var a := n.mesh.surface_get_arrays(i)
+			triangoli += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if a[Mesh.ARRAY_INDEX] != null else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	var tetto: Array = [45000, 14] if d.get("boss", false) else ([16000, 9] if d.get("elite", false) or int(d.get("hp", 0)) >= 1000 else [9000, 7])
+	_dice(ty, not nuova or (triangoli <= tetto[0] and pezzi <= tetto[1]), "pesa %d triangoli in %d pezzi (tetto %d e %d)" % [triangoli, pezzi, tetto[0], tetto[1]])
+
+
 func _prova(ty: String, posto: Vector3) -> void:
 	righe[ty] = []
 	var d: Dictionary = Dati.MOBS.get(ty, {})
@@ -143,6 +162,8 @@ func _prova(ty: String, posto: Vector3) -> void:
 		return
 	add_child(c)
 	c.position = posto
+	if c is Mostri.Fluttuante:
+		_peso(ty, c, d)
 	if c is Bestia:
 		_livelli(ty, c)
 		if (c as Bestia).ingrandita > 0.0:
