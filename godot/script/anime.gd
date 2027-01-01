@@ -394,7 +394,8 @@ class Resta:
 		queue_free()
 
 	## Segue chi ce l'ha addosso; false se non c'è più.
-	func _segui(chi: Entita, dt: float, svelto := 16.0) -> bool:
+	# (`chi` senza tipo apposta: se è già sparito, con il tipo la chiamata stessa sarebbe un errore a ogni fotogramma)
+	func _segui(chi, dt: float, svelto := 16.0) -> bool:
 		if not Anime._vivo(chi):
 			if not finisce:
 				smetti()
@@ -1246,6 +1247,8 @@ class Stormo:
 	## Uno torna da chi porta la falce, col boccone: un teschio, o una goccia.
 	func porta(d: Entita) -> void:
 		var g := fx.get_parent()
+		if not Tecniche._vivo(chi):
+			return
 		if g != null and "mano" in g and g.mano != null and g.mano.via_di(chi) == "salasso":
 			TecnicheMorte.goccia_torna(fx, d.petto(), chi, TecnicheMorte.SANGUE)
 		else:

@@ -370,4 +370,6 @@ passato sulla brace**: copre ciò che ha dietro, è scuro, il colore sta nelle s
 funzione non basta: Godot si lamenta prima di entrarci, e in un `tween_method` a ogni fotogramma (le dieci frecce delle ali del lampo: trecento righe in un'uscita dalla Forgia).
 - Chi vola verso qualcuno: `var suo: WeakRef = weakref(d)` fuori, `var lui := suo.get_ref() as Entita` dentro, poi `Tecniche._vivo(lui)`. Con un timer basta il numero: `var lui := d.id` e `_ent(lui)`.
 - `fx._dopo` ci pensa da sé quando si entra o si esce da una Prova: gli effetti che aspettavano nel posto di prima non partono più (`si_cambia_posto`).
+- Peggio del richiamo orfano è la **chiamata col tipo**: `_segui(chi: Entita)` con `chi` già sparito è uno SCRIPT ERROR prima ancora di entrarci, a ogni fotogramma (1180 righe col Monte che Cammina in mano). Chi tiene un'`Entita` in un campo la passa
+  a funzioni **senza tipo** (`_vivo(e)`, `_segui(chi, …)`) o la controlla prima. `fx._dopo(sec, f.bind(chi))` lo controlla da sé: se uno degli argomenti è sparito, non parte.
 - **Per trovarne un altro**: l'errore non dice di chi è. Si fa una copia di `godot/script` in cui ogni `func(…):` comincia con una `print` col suo file e la sua riga, si gioca alla cieca, e si guarda la riga stampata subito dopo l'errore.

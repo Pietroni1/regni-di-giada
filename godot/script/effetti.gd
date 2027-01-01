@@ -31,8 +31,12 @@ var _posti := 0
 func _dopo(sec: float, f: Callable) -> void:
 	var qui := _posti
 	get_tree().create_timer(maxf(0.01, sec)).timeout.connect(func() -> void:
-		if qui == _posti:
-			f.call())
+		if qui != _posti:
+			return
+		for a in f.get_bound_arguments():          # chi aspettava può essere sparito: passarlo a una funzione che vuole un'Entita è un errore
+			if typeof(a) == TYPE_OBJECT and not is_instance_valid(a):
+				return
+		f.call())
 
 
 func si_cambia_posto() -> void:
