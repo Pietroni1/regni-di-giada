@@ -91,12 +91,12 @@ static func parte(fx: Effetti, s: Entita, d: Entita, via: String, fra: float) ->
 		mi.set_instance_shader_parameter(&"di_la", 1.0 if i >= 5 else 0.0)
 		mi.global_transform = Transform3D(Tecniche.base(fuori), da)
 		var storta := randf() * 0.35
-		var suo: WeakRef = weakref(d)          # (può sparire durante il volo: una funzione che tiene il nodo si lamenterebbe a ogni fotogramma)
+		var suo: WeakRef = weakref(d if d != s else null)          # (può sparire durante il volo: una funzione che tiene il nodo si lamenterebbe a ogni fotogramma)
 		var tw := mi.create_tween()
 		tw.tween_interval(0.012 * (i % 5) + 0.001)
 		tw.tween_method(func(u: float) -> void:
 			var lui := suo.get_ref() as Entita
-			var fin := lui.petto() if is_instance_valid(lui) and lui != s and lui.is_inside_tree() else meta
+			var fin := lui.petto() if Tecniche._vivo(lui) else meta
 			var largo := da + fuori * 1.1
 			var p := da.lerp(largo, u).lerp(largo.lerp(fin, u), u)
 			var v := lerp(largo - da, fin - largo, u) as Vector3
