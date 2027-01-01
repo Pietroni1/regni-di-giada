@@ -69,12 +69,14 @@ void fragment() {
 		float w = pesi[i];
 		if (parete && i != 5) w *= 0.02;
 		if (parete && i == 5) w = max(w, 0.5);
+		// la neve dei monti è vecchia: resta nei canaloni, a strisce che scendono (intera, da lontano erano buchi chiari nella montagna)
+		if (i == 6 && dove.y > 40.0) w *= 1.9 * texture(variazione, vec2((lp.x + lp.y * 0.6) / 19.0, dove.y / 120.0)).g - 0.35;
 		if (w < 0.03) continue;
 		vec4 c = i == 5 ? textureGrad(strati_antichi, vec3(uv_r, 5.0), rx, ry) : textureGrad(strati_antichi, vec3(uv, float(i)), gx, gy);
 		w *= 0.35 + c.a;
 		if (w > vince) { vince = w; meglio = c; chi = i; }
 	}
-	vec3 col = meglio.rgb;
+	vec3 col = meglio.rgb * (chi == 6 && dove.y > 40.0 ? vec3(0.46, 0.43, 0.40) : vec3(1.0));
 	// toni che cambiano a chiazze larghe decine di metri, a scalini coi bordi a pixel: rompono il riquadro che si ripete
 	vec3 v1 = texture(variazione, lp / 97.0).rgb, v2 = texture(variazione, lp / 31.0).rgb;
 	float macchia = floor((v1.r * 0.6 + v2.g * 0.4) * 9.0 + (caso(id) - 0.5) * 0.9) / 9.0;

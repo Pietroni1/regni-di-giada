@@ -177,6 +177,8 @@ func _ready() -> void:
 	_cupola.mesh = sfera
 	_cielo = ShaderMaterial.new()
 	_cielo.shader = preload("res://shader/tenebra_cielo.gdshader")
+	_cielo.set_shader_parameter("nubi_falda", preload("res://texture/nubi_falda.png"))          # le nubi dipinte dello stile antico
+	_cielo.set_shader_parameter("nubi_banco", preload("res://texture/nubi_banco.png"))
 	volta = _cielo
 	_cupola.material_override = _cielo
 	_cupola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -336,11 +338,11 @@ func _meta_valori() -> Dictionary:
 	var caldo := Color(1.0, 0.62, 0.5) if c.mattina() else Color(1.0, 0.48, 0.22)
 	v["orizzonte"] = caldo
 	v["orizzonte_forza"] = cr * 0.9
-	v["alto"] = (v.alto as Color).lerp(Color(0.2, 0.2, 0.5), cr * 0.45)
-	v["nubi"] = (v.nubi as Color).lerp(Color(1.0, 0.62, 0.52), cr * 0.6)
+	v["alto"] = (v.alto as Color).lerp(Color(0.15, 0.075, 0.085) if Antico.acceso() else Color(0.2, 0.2, 0.5), cr * 0.45)
+	v["nubi"] = (v.nubi as Color).lerp(Color(0.66, 0.33, 0.20) if Antico.acceso() else Color(1.0, 0.62, 0.52), cr * 0.6)
 	v["nebbia"] = (v.nebbia as Color).lerp(caldo.lerp(v.nebbia, 0.45), cr * 0.55)
 	v["sole"] = (v.sole as Color).lerp(Color(1.0, 0.62, 0.36), cr * 0.85)
-	v["amb"] = (v.amb as Color).lerp(Color(0.85, 0.66, 0.72), cr * 0.4)
+	v["amb"] = (v.amb as Color).lerp(Color(0.82, 0.64, 0.56) if Antico.acceso() else Color(0.85, 0.66, 0.72), cr * 0.4)
 	v["amb_e"] = float(v.amb_e) + cr * 0.14
 	v["sole_disco"] = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.55, 0.25), cr)
 	v["astro_forza"] = smoothstep(0.35, 0.9, n)
@@ -397,6 +399,9 @@ static func copia_cielo(m: ShaderMaterial) -> void:
 		var v = volta.get_shader_parameter(k)
 		if v != null:
 			m.set_shader_parameter(k, v)
+	if m.get_shader_parameter("nubi_falda") == null:          # i fogli delle nubi dipinte, per chi le riflette (Antico.SPECCHIANO)
+		for k: String in ["nubi_falda", "nubi_banco"]:
+			m.set_shader_parameter(k, volta.get_shader_parameter(k))
 
 
 func _process(dt: float) -> void:
@@ -576,7 +581,8 @@ func _applica_valori() -> void:
 	env.background_color = _ora.basso
 	env.fog_light_color = aria
 	env.fog_density = float(_ora.densita)
-	env.fog_aerial_perspective = 0.35 * (1.0 - n)
+	# (nello stile antico no: l'aria lontana prenderebbe il cielo azzurro di prima, quello della scena, e sotto un cielo di ruggine i monti in fondo venivano lilla, sempre più in alto)
+	env.fog_aerial_perspective = 0.0 if Antico.acceso() else 0.35 * (1.0 - n)
 	env.ambient_light_color = _ora.amb
 	env.ambient_light_energy = float(_ora.amb_e) + lampo * 1.6
 	env.glow_intensity = float(_ora.glow)
@@ -621,7 +627,8 @@ func _nebbia_volumetrica(n: float, c: Cielo) -> void:
 		velo *= lerpf(float(VELO_MAPPE.get(_zona, 1.0)), 1.0, n)
 	env.volumetric_fog_density = velo
 	var col: Color = _ora.nebbia
-	env.volumetric_fog_albedo = col.lerp(Color(0.8, 0.82, 0.9), 0.5 * (1.0 - n))
+	# (di giorno il velo prende il colore del sole di quel posto: bianco azzurro, coi cieli bruni dello stile antico i monti in fondo venivano lilla)
+	env.volumetric_fog_albedo = col.lerp((_ora.sole as Color) * 0.86 if Antico.acceso() else Color(0.8, 0.82, 0.9), 0.5 * (1.0 - n))
 	# di notte la nebbia ha un chiarore suo (la luna che la attraversa): senza, diventava un sipario nero
 	# (anche di giorno: col sole basso la nebbia all'ombra di un monte restava blu scuro)
 	env.volumetric_fog_emission = col.lerp(_ora.astro, 0.3 * n)
@@ -651,7 +658,7 @@ func _nebbia_volumetrica(n: float, c: Cielo) -> void:
 	if gioco != null and gioco.me != null:
 		mat.set_shader_parameter("qui", gioco.me.global_position)
 	mat.set_shader_parameter("spessore", 2.4 + tempo_nebbia * 1.6 + cr * 0.8)
-	mat.set_shader_parameter("colore", col.lerp(Color(0.82, 0.86, 0.95), 0.45))
+	mat.set_shader_parameter("colore", col.lerp((_ora.sole as Color).lerp(Color(0.82, 0.86, 0.95), n) * 0.92 if Antico.acceso() else Color(0.82, 0.86, 0.95), 0.45))
 	mat.set_shader_parameter("luce", col.lerp(_ora.astro, 0.35 * n) * lerpf(0.4 + 0.35 * tempo_nebbia, 0.7, n))
 
 
@@ -1263,43 +1270,18 @@ func _crea_lucciole() -> void:
 	pm.scale_min = 0.6
 	pm.scale_max = 1.5
 	var sfuma := Gradient.new()
-	# s'accendono e si spengono due volte nella loro vita, dal giallo verde al turchese
-	sfuma.set_color(0, Color(0.85, 1.0, 0.42, 0.0))
-	sfuma.set_color(1, Color(0.45, 0.95, 0.8, 0.0))
-	for k in [[0.18, Color(0.88, 1.0, 0.42, 1.0)], [0.42, Color(0.8, 1.0, 0.5, 0.7)], [0.52, Color(0.7, 1.0, 0.6, 0.12)], [0.66, Color(0.6, 1.0, 0.7, 1.0)], [0.84, Color(0.5, 0.98, 0.78, 0.8)]]:
+	# s'accendono e si spengono due volte nella loro vita, dal giallo al verde marcio
+	sfuma.set_color(0, Color(0.86, 0.78, 0.16, 0.0))
+	sfuma.set_color(1, Color(0.42, 0.66, 0.20, 0.0))
+	for k in [[0.18, Color(0.88, 0.80, 0.18, 1.0)], [0.42, Color(0.78, 0.80, 0.20, 0.7)], [0.52, Color(0.66, 0.76, 0.20, 0.10)], [0.66, Color(0.58, 0.76, 0.22, 1.0)], [0.84, Color(0.46, 0.70, 0.22, 0.8)]]:
 		sfuma.add_point(k[0], k[1])
 	var gt := GradientTexture1D.new()
 	gt.gradient = sfuma
 	pm.color_ramp = gt
 	_lucciole.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.26, 0.26)
-	var m := StandardMaterial3D.new()
-	# un cuore minuscolo e un alone largo e tenue: a disco pieno, da vicino, parevano palle di neve
-	var tondo := Gradient.new()
-	tondo.set_color(0, Color(1, 1, 1, 1))
-	tondo.set_color(1, Color(1, 1, 1, 0))
-	tondo.add_point(0.13, Color(1, 1, 1, 0.95))
-	tondo.add_point(0.22, Color(1, 1, 1, 0.24))
-	tondo.add_point(0.55, Color(1, 1, 1, 0.06))
-	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	m.distance_fade_min_distance = 1.5
-	m.distance_fade_max_distance = 6.0
-	var gt2 := GradientTexture2D.new()
-	gt2.gradient = tondo
-	gt2.fill = GradientTexture2D.FILL_RADIAL
-	gt2.fill_from = Vector2(0.5, 0.5)
-	gt2.fill_to = Vector2(0.5, 0.0)
-	gt2.width = 32
-	gt2.height = 32
-	m.albedo_texture = gt2
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(1.6, 1.8, 1.4)
-	q.material = m
+	q.size = Vector2(0.085, 0.085)
+	q.material = Equip.mat_lucciola()          # chicchi di brace verde: col cuore bianco e l'alone erano lampadine
 	_lucciole.draw_pass_1 = q
 	add_child(_lucciole)
 

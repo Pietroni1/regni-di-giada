@@ -128,6 +128,10 @@ vec3 chiaro_di_luna(float ang) {
 	return l * astro_forza * (1.0 - 0.8 * coperto);
 }
 
+#ifdef NUBI_ANTICHE
+#include "res://shader/nubi_antiche.gdshaderinc"
+#endif
+
 // Il colore del cielo nella direzione `d` (di lunghezza 1).
 vec3 cielo(vec3 d) {
 	float y = d.y;
@@ -207,6 +211,9 @@ vec3 cielo(vec3 d) {
 		}
 		col = mix(col, con, astro_forza);
 	}
+#ifdef NUBI_ANTICHE
+	col = nubi_dipinte(d, col, ang, ang_s);
+#else
 	// nubi: sottili col sereno, un tetto chiuso col maltempo; il lato verso la luce è chiaro, l'altro in ombra
 	vec2 uv = d.xz / (max(y, 0.0) + 0.25);
 	vec2 q = uv * vec2(0.9, 2.2) + vec2(TIME * 0.01, 0.0);
@@ -222,6 +229,7 @@ vec3 cielo(vec3 d) {
 	nube = mix(nube, orizzonte * 1.15, orizzonte_forza * 0.55 * (1.0 - coperto) * exp(-max(y, 0.0) * 2.0));
 	nube += vec3(0.8, 0.86, 1.0) * lampo * (0.5 + 0.9 * n);
 	col = mix(col, nube, c * mix(0.62, 0.97, coperto));
+#endif
 	col += vec3(0.5, 0.55, 0.7) * lampo * 0.25;
 	// tre catene di monti in fondo, dalla più lontana: ognuna più bassa e più scura di quella dietro, coi piedi persi nella foschia. Prendono il colore
 	// dell'aria che hanno davanti (il cielo di quel punto senza stelle né nubi): chiare dalla parte della luna e del sole, blu dall'altra
@@ -250,7 +258,11 @@ vec3 cielo(vec3 d) {
 				if (monti_forma > 0.5 && monti_forma < 1.5) m *= vec3(1.05, 0.87, 1.00);                 // arenaria rosata, a mezza via fra i tavolati veri e il cielo: il giallo dell'aria, scurito, diventava verde oliva
 				if (monti_forma > 2.5) {
 					float neve = smoothstep(0.42, 0.62, y / alta + (rum(g * 70.0 + q * 9.0) - 0.5) * 0.22 + (rum(vec2(az * 130.0, y * 60.0)) - 0.5) * 0.12);
+#ifdef NUBI_ANTICHE
+					m = mix(m, aria * 1.22 + astro * 0.03 * astro_forza, neve * (0.5 + 0.12 * q));          // (bianca, sotto un cielo di ferro era una fila di guglie ritagliate nella carta)
+#else
 					m = mix(m, mix(aria, vec3(1.0), 0.55) * sole_forza + (aria * 1.5 + astro * 0.10) * (1.0 - sole_forza), neve * (0.5 + 0.12 * q));
+#endif
 				}
 				col = mix(col, mix(m, foschia, (0.45 + 0.35 * astro_forza) * (1.0 - su)), dentro);
 			}

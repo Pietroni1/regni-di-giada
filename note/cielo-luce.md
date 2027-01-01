@@ -151,3 +151,7 @@ massimo», «figure proprie per tutti i boss».
 - `prova_mappa --aria=sangue|gelo|aurora…`: il cielo e la nebbia di un'altra zona sopra una mappa qualunque («sangue» sono i tre regni).
 - **Un disegno del cielo che gira tutt'attorno non si legge con l'angolo** (`atan`): a ovest, dove da +180 gradi si passa a -180, resta una riga dritta dall'orizzonte allo zenit (l'aurora l'ha avuta fino al 24
   dicembre). I rumori si leggono su un cerchio (`giro` in `cielo.gdshaderinc`, `verso` per i monti); nei seni e coseni l'angolo va moltiplicato per un numero intero di giri.
+
+## Le nubi dipinte (1 gennaio)
+Nello stile antico le nubi non si calcolano più, si leggono da due quadri (`tools/effetti/nubi.py`, `nubi_antiche.gdshaderinc`): come sono fatti e perché sta in `stile-antico.md`. Ore, meteo e tinte restano quelli di `Tenebra`, che ora passa anche un colore
+del crepuscolo alle nubi e scalda la nebbia volumetrica. Per vedere il cielo da solo: `prova_mappa --viste=…` col bersaglio in alto.
