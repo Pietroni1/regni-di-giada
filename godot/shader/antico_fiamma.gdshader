@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform sampler2D pose : source_color, filter_nearest, repeat_disable;
 uniform float forza = 1.5;
+uniform float cuore = 0.8;                      // quanto è bianco il mezzo di una fiamma tinta
 varying flat float seme;
 varying flat vec4 tinta;
 
@@ -20,6 +21,6 @@ void fragment() {
 	vec4 c = texture(pose, vec2((clamp(UV.x, 0.01, 0.99) + k) / 8.0, clamp(UV.y, 0.005, 0.995)));
 	if (c.a < 0.5) discard;
 	float l = max(c.r, max(c.g, c.b)) * 0.4 + c.g * 0.6;
-	vec3 suo = mix(tinta.rgb * 1.2 * smoothstep(0.0, 0.5, l), vec3(1.0), smoothstep(0.45, 1.0, l) * 0.8);
+	vec3 suo = mix(tinta.rgb * 1.2 * smoothstep(0.0, 0.5, l), vec3(1.0), smoothstep(0.45, 1.0, l) * cuore);
 	ALBEDO = mix(c.rgb, suo, tinta.a) * forza;
 }

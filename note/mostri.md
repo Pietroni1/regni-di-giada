@@ -60,12 +60,8 @@ Figure, famiglie, boss e i loro scontri.
     punti in più. La bocca si apre di 38 gradi, quella dell'urlatrice di 48. Viste nel gioco, di notte nella Selva: ferme, in cammino, in attacco e mentre cadono.
     Difetti noti: da ferme la mano destra resta alzata di 7-9 cm (l'aveva già la figura vecchia: si toglie piegando `paw_fR` nella posa base di `Quadrupede`, ma cambia passo
     e corsa); di notte la faccia dell'urlatrice è quasi nera, si leggono occhi, denti e criniera.
-  - Lanterne (`Mostri.Lanterna`): carta a tornio con costole, volto arrabbiato ritagliato e luce da dentro
-    (`lanterna_spirito.gdshader`: `crepe` per instabili e della cripta, `canne` per gli spiriti del canneto, `tremolio`),
-    fiammella dello spirito sopra (`fiammella.gdshader`, quadrato rivolto alla visuale), nastri o catene che ondeggiano
-    (`nastro.gdshader`). Ombre (`Mostri.Ombra`): veste e cappuccio traslucidi che si sfrangiano in fumo (`spettro.gdshader`),
-    occhi accesi, maniche con artigli. Entrambe si animano da codice (`Mostri.Fluttuante`: fluttuare, inclinarsi in corsa,
-    affondo, scossa da colpo, morte: la lanterna si spegne e cade, l'ombra si scioglie nel suolo).
+  - Lanterne e ombre: dal 1 gennaio sono scolpite, ognuna nel suo file (`lanterne.gd`, `ombre.gd`: «Creature nello stile antico», in fondo). Le muove ancora il codice (`Mostri.Fluttuante`: fluttuare,
+    inclinarsi in corsa, affondo, scossa da colpo, morte).
   - Banditi: completi delle classi nei loro colori più accessori agganciati alla testa o al petto (`_accessorio`:
     `fazzoletto`, `velo`, `turbante`, `fascia_fronte`, `pittura`, `pelliccia`, `foglie`, `pennacchio`, `stendardi`) e capi
     del modello (cappello di paglia, elmo cornuto). Armi nuove sulla presa del bastone (`_arma_speciale`: `lancia`,
@@ -97,7 +93,7 @@ la figura si muove, colpisce, lancia o viene colpita, ricade dopo 5 s).
 - **Armi dei Caduti** (Altopiano; `shared/data.js`): `lama_errante` (22, branchi di 4-5 con 1-2 lance),
   `lancia_errante` (23, tira da 11 m, «Affondo del Caduto»), `stendardo_caduti` (élite 26, «Chiamata alle Armi»
   raggio 8). Piantate nel terreno fra le spade spezzate della scenografia; sveglie fluttuano rette da una fiammella
-  fredda, volano di punta, affondano. Lo Stendardo ha il telo lacero (`nastro`) e tre lame che gli girano attorno.
+  fredda, volano di punta, affondano. Come sono fatte adesso: «I morti velati», in fondo.
   Nascono in coda a `initSpawns` (3 branchi + 2 stendardi: i branchi di prima non si spostano).
 - **Micelio** (Selva; `shared/mappe.js`): `fungo_saltatore` «Saltafungo» (31), `fungo_sporifero` «Soffiaspore»
   (34, «Nube di Spore»), `patriarca_micelio` (élite 38, «Pioggia di Spore» raggio 7). Fermi hanno gli occhi spenti e
@@ -187,7 +183,7 @@ petto, catene a croce, lastra d'incudine sulla spalla, tre camini accesi sulla s
 con la pietra rossa, maschera d'oro con due fessure accese, pendenti, manto a cinque strisce, collare, due anelli
 d'oro che gli girano attorno, scettro col disco del sole (arma speciale `scettro`); **Madre delle Canne Cantanti** =
 tigre a strisce accese con le canne cave radicate nella schiena (tre tinte, nodi, foglie che ricadono, bocche buie con la luce in fondo) e una collana di
-nove cannucce; **Lian** = falce di luna dietro il capo, tiara di petali, due veli lunghi. Tutto agganciato alle ossa (o ai
+nove cannucce; **Lian** dal 1 gennaio è un'altra («I morti velati», in fondo). Tutto agganciato alle ossa (o ai
 perni delle figure fluttuanti): segue le animazioni. **Da sapere**: nei file con più scheletri Godot rinomina le ossa
 (`chest_7`): `Capi._su(p, osso)` le trova anche così e dà la posa a riposo per mettere i pezzi «in alto» nello
 spazio dello scheletro. Bestiario: `--gruppo=capi` (tutti gli otto boss).
@@ -415,7 +411,7 @@ si era fermato col limite della settimana: il lavoro è stato ripreso dalla sua 
   (`animation/fps` in `creatura_madre.glb.import`), sennò Godot ne butta due su tre. Si rifà tutto in 12 secondi: `python3 tools/effetti/giganti.py madre`, poi `importa.sh` e `bestie.sh madre_canne`.
 - **Dove si desta la Madre**: in una radura sua, fra canne che suonano da sole quando sta per arrivare (`note/mondo.md`, «La Radura delle Canne Cantanti»). Prima era in mezzo al bambù fitto e non la si vedeva. Un boss così grande vuole
   almeno venti metri senza fusti attorno: il suo colpo largo arriva a quattordici.
-- **Non fatti**: Lian (la Dama della Luna Sommersa) e il Guardiano delle Porte. **Non visti**: il Dormiente e la Madre mentre muoiono; i tre con molti giocatori attorno.
+- **Non fatto**: il Guardiano delle Porte (Lian sta fra «I morti velati», in fondo). **Non visti**: il Dormiente e la Madre mentre muoiono; i tre con molti giocatori attorno.
 
 ## Gli obelischi (Blocco 38)
 L'idea comune ai dieci: **ogni pietra tiene prigioniera una voce**. Perciò un obelisco è una gola di pietra aperta da cima a fondo, con un nucleo di cristallo che trema in fondo; addosso
@@ -556,6 +552,26 @@ Le figure mosse da codice (serpi, funghi, lanterne, ombre) erano palle e cilindr
   il ventre viene sul davanti e la pelle non si torce. Cappuccio e branchie sono una membrana su otto ossa loro, che si allargano di traverso. Ferme stanno arrotolate con gli occhi bassi, e sembrano un mucchio di corda.
   La Serpe delle Dune è una vipera cornuta col sonaglio d'osso; lo Sputabraci ha al collo il collare di ferro di una fornace, e la gola gli si accende prima di sputare; il Cobra dell'Eclissi ha la corona d'ossa e sul
   petto un disco di bronzo inchiodato; la Serpe del Lago è un'anguilla con la pinna lacera; il Serpente del Sonno Leggero porta la corda di paglia, le carte e lo specchio di chi voleva che continuasse a dormire.
+- **Lanterne spiritate** (`lanterne.gd`; `tools/effetti/creature_lanterne.py` → `creature_lanterne.glb`; prima `Mostri.Lanterna`, la stessa cupola ricolorata): dieci cose diverse che qualcuno ha lasciato accese, l'elenco
+  sta in testa a `lanterne.gd`. Chi ha `model: 'lantern'` senza ricetta prende `spirito_lanterna`. Il mantice di Yan è `Lanterne.Mantice` (lo chiama `Cripta.mantice_ardente`), le anime dei raid sono `esa_anima`.
+  - Tre shader sopra `creatura_antica`: `_lume` (carta, bronzo, pietra rischiarati da dentro: `rischiara`, e `traspare` per carta e tela), `_pende` (catene, stracci, radici: un pendolo per pezzo, scritto nelle UV), `_fuoco`
+    (lingue a quadretti, niente aloni). Nessuna luce vera addosso, un colore di fuoco per specie.
+  - I modi stanno nella ricetta: `china` quanto si rovescia nel colpo (1 sputa il fuoco dalla bocca in cima, poco chi ha un volto o un tetto, -1 la campana che arriva con la bocca), `soffia` quanto divampa (poco sotto un tetto,
+    sennò lo buca), `spinge` quanto il fuoco esce in avanti, `punta` che cosa tocca, `gancio` attorno a che cosa oscilla, `vuota` chi si affloscia invece di rovesciarsi.
+  - **Trappole**: una mesh che apre lo shader (la fiamma: quattro vertici nello stesso punto) misura zero, e `Personaggio.alleggerisci` la spegneva a trenta metri: `visibility_range_end` e `custom_aabb` si dicono a mano. Il velo di Tenebra
+    («sempre notte») è una seconda pelle senza buchi e copre gli strappi fatti col `discard`: le lanterne hanno la meta `ten` e non lo prendono.
+  - Rifare un pezzo: `creature_lanterne.py --tieni CARTELLA --rifai --solo anima_sudario --foto CARTELLA`, poi lo script intero e `importa.sh`. Il mantice `bestie.sh` non lo conosce (nasce in `entita.gd`): si conta a parte.
+  - **Da guardare**: lo spirito della fornace da dietro è quasi una sagoma nera; `esa_anima` non porta più la sua lampada, e nel raid va vista quando è Squilibrata.
+- **I morti velati** (`ombre.gd`, `tools/effetti/creature_ombre.py`): la Velata della Cripta, il Velo di Spore, l'Anima del Miraggio, Lian e le armi dei caduti. Le ricette stanno in `Ombre.CHI` e `Ombre.CADUTI`; chi ha `model: 'shade'` senza
+  ricetta è una Velata. Lo Stendardo e le due armi li muove ancora `famiglie.gd` (`ArmaErrante`).
+  - **Le stoffe pendono davvero** (`creatura_antica_ombre.gdshader`): nelle mesh UV.x dice quanto un punto è sciolto (2-3 = sabbia che cola), UV.y quanto è strappato. Ogni pezzo è una `Ombre.Sciolta`, un peso con una molla: `molla` e `aria` basse =
+    pesante e lento (Lian 13 e 4,2), alte = svelto (Miraggio 60 e 8).
+  - **Lian**: la maschera rotta, la falce di luna incatenata che la segue in ritardo, le mani che stanno nelle maniche ed escono solo nei gesti. Nella carica la scheggia si stacca, e torna a casa col colpo; morendo si spegne e affonda.
+  - **Armi dei caduti**: una mano d'osso che non ha mollato, e al posto del braccio un fuoco fatuo (`Ombre.fatuo`). Lo Stendardo addormentato è una bandiera qualunque; sveglio gli ardono gli orli (`arde`) e le orbite. Lo stemma è la ruota delle nove
+    lame attorno a un posto vuoto.
+  - **Trappole**: sulle stoffe `macchie` oltre 0,4 fa una tuta mimetica; una fiamma fredda vuole la tinta in lineare e `cuore` 0,12 (`antico_fiamma.gdshader`), sennò sembra una candela; un guscio sottile non si alleggerisce (la maschera di rame cava
+    pesava 3616 triangoli, piena 1050); due braci tonde nelle orbite diventano occhi da pupazzo, meglio tizzoni storti sotto l'arcata.
+  - **Da guardare**: il Velo di Spore da dietro ha la testa tonda; nel secondo attacco la stoffa dello Stendardo passa davanti all'asta; le lame viste di taglio sono sottili.
 - **Trappole**: le facce di una mesh fatta da codice vanno in senso orario viste da fuori (al contrario si vede l'interno del tubo, e sembra solo «troppo scuro»); uno strappo a quadretti sembra un'immagine rotta, perciò gli orli
   sono lisci e a quadretti è solo la pittura; il ventre che guarda chi combatte va dipinto come se fosse «sopra», sennò resta nero.
 - **Il pelo delle bestie** (`bestia.gdshaderinc`, `tratto`): mattoncini larghi due centimetri e lunghi sei, stesi lungo il verso del pelo e sfalsati da una fila all'altra; ognuno ha un tono solo. Le pennellate lisce di prima, coi

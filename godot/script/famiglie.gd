@@ -3,7 +3,8 @@ extends RefCounted
 ## Le famiglie nuove delle zone alte: figure senza scheletro, animate da codice come lanterne e ombre (mostri.gd).
 ## Ognuna ha la sua sagoma e una cosa che la racconta: da ferme sembrano parte del paesaggio, poi si destano.
 ##   ARMI DEI CADUTI (Altopiano)  lama errante, lancia del caduto, Stendardo dei Caduti (élite): stanno piantate nel
-##                                terreno fra le spade spezzate; si sfilano e fluttuano quando qualcuno passa.
+##                                terreno fra le spade spezzate; si sfilano e fluttuano quando qualcuno passa. Le forme
+##                                sono scolpite (Ombre.CADUTI, tools/effetti/creature_ombre.py).
 ##   MICELIO (Selva)              Saltafungo (cappella a punta, storta), Soffiaspore (vescia su un gambo alto),
 ##                                Patriarca del Micelio (élite: mensola larga con la barba di micelio). Fermi sono
 ##                                funghi come gli altri della Selva (occhi spenti, lamelle e macchie che di notte
@@ -17,9 +18,9 @@ extends RefCounted
 const Forme := preload("res://script/forme_armi.gd")
 
 const ARMI := {
-	"lama_errante": {"forma": "spada", "luce": Color(0.55, 0.8, 1.0)},
-	"lancia_errante": {"forma": "lancia", "luce": Color(0.6, 0.95, 0.85)},
-	"stendardo_caduti": {"forma": "stendardo", "luce": Color(1.0, 0.4, 0.28), "telo": Color(0.4, 0.06, 0.06)},
+	"lama_errante": {"forma": "spada", "luce": Color("27589c")},
+	"lancia_errante": {"forma": "lancia", "luce": Color("27589c")},
+	"stendardo_caduti": {"forma": "stendardo"},
 }
 const FUNGHI := {
 	"fungo_saltatore": {"forma": "punta", "cappella": Color(0.09, 0.24, 0.36), "macchie": Color(0.35, 1.0, 0.88), "gambo": Color(0.56, 0.62, 0.6)},
@@ -137,16 +138,17 @@ class ArmaErrante:
 	extends Desta
 	var forma := "spada"
 	var arma: Node3D             # l'arma (o l'asta dello stendardo), costruita lungo +y
-	var spirito: MeshInstance3D  # la fiammella fredda che la regge
-	var presa := Vector3.ZERO    # dove lo spirito tiene l'arma (lungo l'arma, dal suo centro)
-	var fiamma_alta := 0.6
+	var spirito: MeshInstance3D  # il fuoco fatuo che la regge (lo stendardo no: in cima ha ancora il suo portatore)
+	var presa := Vector3.ZERO    # il polso spezzato, da dove parte il fuoco (lungo l'arma, dal suo centro)
+	var fiamma_alta := 0.5
 	var lame: Array = []         # stendardo: i perni delle tre lame che gli girano attorno
-	var fiamme: Array = []       # e le loro fiammelle
+	var sciolte: Array = []      # quello che pende (Ombre.Sciolta): gli stracci, la banderuola, il telo
 	var a_riposo := PI           # angolo dell'arma da sveglia: PI = punta in giù (spada), 0 = punta in su
 	var y_piantata := 0.7
 	var giro := 0.0
 	var lunga := 1.0             # dov'è la punta, lungo l'arma
 	var _arma_da := Transform3D.IDENTITY     # com'era l'arma quando lo spirito l'ha lasciata
+	var _brace := -1.0           # quanto è accesa la brace nelle crepe
 
 	static func crea(ty: String, r: Dictionary, sc: float) -> Personaggio:
 		var p := ArmaErrante.new()
@@ -157,81 +159,53 @@ class ArmaErrante:
 		p.arma = Node3D.new()
 		p.arma.scale = Vector3.ONE * sc
 		p.perno.add_child(p.arma)
-		var luce: Color = r.luce
 		match p.forma:
 			"spada":
-				var grado := 1 + (randi() % 2)
-				Forme.spada(p.arma, grado)
+				# due spade di due eserciti: una dritta, o una curva da cavaliere, che è più lunga
+				var curva := randi() % 2 == 1
+				p.sciolte.append(Ombre.Sciolta.new(Ombre.caduto("caduto_curva" if curva else "caduto_spada", "ferro", p.arma), 0.36, 46.0, 7.0, Vector3.UP))
+				p._mano(Vector3.ZERO, 0.0, r.luce)
 				p.a_riposo = PI
 				p.quota = 1.55 * sc
-				p.y_piantata = (0.72 if grado == 1 else 0.84) * sc
+				p.y_piantata = (0.84 if curva else 0.72) * sc
 				p.altezza = 1.95 * sc
-				p.lunga = 1.0 if grado == 1 else 1.16
+				p.lunga = 1.16 if curva else 1.0
 				p.gesti = {"attacco": [1.0, 0.4], "attacco_2": [1.1, 0.46]}
-				p._spirito(Vector3(0, -0.02, 0), 0.5, luce)
 			"lancia":
-				var legno := Forme.opaco(Color(0.2, 0.13, 0.09), 0.7)
-				var ferro := Forme.acciaio(Color(0.6, 0.62, 0.66), 0.32)
-				Mostri._cil(0.02, 0.024, 2.5, Vector3(0, 0.25, 0), legno, p.arma, Vector3.ZERO, 8)
-				var punta := Mostri._cil(0.0, 0.05, 0.4, Vector3(0, 1.7, 0), ferro, p.arma, Vector3.ZERO, 4)
-				punta.scale = Vector3(1.0, 1.0, 0.3)
-				Mostri._cil(0.032, 0.028, 0.08, Vector3(0, 1.48, 0), ferro, p.arma, Vector3.ZERO, 8)
-				var nappa := MeshInstance3D.new()
-				nappa.mesh = Mostri._striscia(0.07, 0.34)
-				nappa.material_override = Mostri._nastro(Color(0.45, 0.08, 0.07), Color(0.3, 0.05, 0.05), 0.07, 0.0, 0.0, 1.0)
-				nappa.position = Vector3(0, 1.45, 0)
-				p.arma.add_child(nappa)
+				p.sciolte.append(Ombre.Sciolta.new(Ombre.caduto("caduto_lancia", "ferro", p.arma), 0.50, 40.0, 6.0))
+				p.sciolte[0].da = Vector3(0, 1.3, 0)
+				p._mano(Vector3(0, 0.35, 0), PI, r.luce)
 				p.a_riposo = 0.0
 				p.quota = 1.35 * sc
 				p.y_piantata = 0.72 * sc
 				p.altezza = 2.9 * sc
 				p.lunga = 1.9
 				p.gesti = {"attacco": [1.05, 0.42], "attacco_2": [1.1, 0.46]}
-				p._spirito(Vector3(0, 0.35, 0), 0.5, luce)
 			"stendardo":
-				p._stendardo(r, luce)
+				p._stendardo()
 				p.a_riposo = 0.0
 				p.quota = 0.5 * sc
 				p.y_piantata = 0.0
 				p.altezza = 3.9 * sc
 				p.lunga = 3.9
 				p.gesti = {"attacco": [1.15, 0.46], "attacco_2": [1.2, 0.5]}
+		CreatureAntiche.imposta(p, "fase", p.fase / TAU)
 		return p
 
-	## La fiammella fredda: lo spirito che impugna l'arma.
-	func _spirito(pos: Vector3, grande: float, c: Color) -> void:
-		spirito = MeshInstance3D.new()
-		spirito.mesh = Famiglie._quadro()
-		spirito.material_override = Famiglie._fiamma(c.to_html(), c, 1.3)
-		presa = pos
-		fiamma_alta = grande * 1.5
-		spirito.scale = Vector3(grande * 0.9, fiamma_alta, 1.0)
-		spirito.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	## Chi la impugna: una mano d'osso che non ha mollato e, al posto del braccio, un fuoco fatuo che parte dal polso spezzato.
+	func _mano(dove: Vector3, gira: float, c: Color) -> void:
+		var mano := Ombre.caduto("caduto_mano", "mano", arma, false)
+		mano.transform = Transform3D(Basis(Vector3.UP, gira), dove)
+		sciolte.append(Ombre.Sciolta.new(mano, 0.22, 60.0, 8.0, Vector3.UP))
+		presa = mano.transform * Vector3(0.004, -0.165, 0.190)
+		spirito = Ombre.fatuo(c)
 		perno.add_child(spirito)
 
-	## Lo Stendardo dei Caduti: asta alta con la traversa, il telo lacero a strisce, la punta di lancia in cima,
-	## tre lame che gli girano attorno.
-	func _stendardo(r: Dictionary, luce: Color) -> void:
-		var legno := Forme.opaco(Color(0.16, 0.1, 0.08), 0.7)
-		var ferro := Forme.acciaio(Color(0.5, 0.5, 0.54), 0.35)
-		var oro := Forme.acciaio(Color(0.7, 0.52, 0.22), 0.35)
-		Mostri._cil(0.04, 0.05, 3.5, Vector3(0, 1.75, 0), legno, arma, Vector3.ZERO, 8)
-		Mostri._cil(0.0, 0.07, 0.45, Vector3(0, 3.72, 0), ferro, arma, Vector3.ZERO, 4).scale = Vector3(1.0, 1.0, 0.35)
-		Mostri._cil(0.06, 0.05, 0.1, Vector3(0, 3.48, 0), oro, arma, Vector3.ZERO, 8)
-		Mostri._cil(0.028, 0.028, 1.5, Vector3(0, 3.25, 0), legno, arma, Vector3(0, 0, PI / 2.0), 6)
-		var telo: Color = r.telo
-		for i in range(4):
-			var st := MeshInstance3D.new()
-			var lunga: float = [1.9, 1.3, 2.2, 1.6][i]
-			st.mesh = Mostri._striscia(0.34, lunga)
-			st.material_override = Mostri._nastro(telo.darkened(0.12 * (i % 2)), Color(0.75, 0.55, 0.2), 0.1, 1.0 if i == 2 else 0.0, 0.0, 1.0)
-			st.position = Vector3(-0.54 + i * 0.36, 3.22, 0.02)
-			arma.add_child(st)
-		# un teschio di ferro sotto la punta (due orbite accese)
-		Mostri._sfera(0.13, Vector3(0, 3.36, 0.06), ferro, arma, Vector3(1.0, 1.1, 0.9))
-		for sx in [-1.0, 1.0]:
-			Mostri._sfera(0.03, Vector3(sx * 0.05, 3.38, 0.16), Forme.luce(luce, 3.0), arma)
-		_spirito(Vector3(0, 3.95, 0), 0.75, luce)
+	## Lo Stendardo dei Caduti: l'asta con in cima l'elmo del suo ultimo portatore, tutto quello che ci è rimasto appeso o piantato, e tre lame dei suoi che gli girano attorno.
+	func _stendardo() -> void:
+		Ombre.caduto("stendardo_asta", "asta", arma)
+		sciolte.append(Ombre.Sciolta.new(Ombre.caduto("stendardo_telo", "telo", arma), 2.2, 13.0, 3.6))
+		sciolte[0].da = Vector3(0, 3.0, 0)
 		for i in range(3):
 			var pr := Node3D.new()
 			perno.add_child(pr)
@@ -239,16 +213,19 @@ class ArmaErrante:
 			l.scale = Vector3.ONE * scala * 0.85
 			l.rotation.x = PI
 			pr.add_child(l)
-			Forme.spada(l, 1)
-			var sp := MeshInstance3D.new()
-			sp.mesh = Famiglie._quadro()
-			sp.material_override = Famiglie._fiamma(luce.to_html(), luce, 1.5)
-			sp.scale = Vector3(0.4, 0.62, 1.0) * scala
-			sp.position = Vector3(0, 0.2 * scala, 0)
-			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			pr.add_child(sp)
-			fiamme.append(sp)
+			Ombre.caduto("caduto_curva" if i == 1 else "caduto_spada", "ferro_rosso", l, false)
 			lame.append(pr)
+
+	## La brace nelle crepe (0 spenta … 1), e di più mentre chiama i suoi.
+	func _accendi(v: float) -> void:
+		if absf(v - _brace) > 0.02 or (v <= 0.0 and _brace > 0.0):
+			_brace = v
+			CreatureAntiche.imposta(self, "desta", v)
+
+	func _pende(dt: float) -> void:
+		for s: Ombre.Sciolta in sciolte:
+			s.pesa = 1.0 - smoothstep(0.1, 0.45, fine)          # a terra il telo resta steso, non pende più
+			s.muovi(dt)
 
 	func punta() -> Vector3:
 		if forma == "stendardo" and gesto != "attacco_2":
@@ -265,18 +242,18 @@ class ArmaErrante:
 		var corre := clampf(vel / 5.0, 0.0, 1.0)
 		if spirito != null:
 			spirito.visible = not morto and d > 0.05
-		for f2 in fiamme:
-			(f2 as MeshInstance3D).visible = not morto and d > 0.05
+		_accendi(d * (1.0 - smoothstep(0.0, 0.5, fine)) if morto else d + 0.8 * _attesa() * carica * float(gesto == "lancio"))
 		if morto:
 			# lo spirito la lascia: cade di schianto, rimbalza appena e resta a terra
 			var f := Mostri.caduta(fine, 0.62 if forma == "stendardo" else 0.45, 0.07)
 			perno.transform = _da.interpolate_with(Transform3D(Basis.IDENTITY, Vector3(_da.origin.x, 0.12 * scala, _da.origin.z)), f)
-			arma.transform = _arma_da.interpolate_with(Transform3D(Basis.from_euler(Vector3(PI * 0.5 - 0.04, 0.3, 0.0)) * Basis.from_scale(Vector3.ONE * scala), Vector3.ZERO), f)
+			arma.transform = _arma_da.interpolate_with(Transform3D(Basis.from_euler(Vector3(PI * 0.5 - 0.04, 0.3, 0.0)) * Basis(Vector3.UP, PI if forma == "spada" else 0.0) * Basis.from_scale(Vector3.ONE * scala), Vector3.ZERO), f)
 			for i in range(lame.size()):
 				var pr: Node3D = lame[i]
 				pr.position.y = lerpf(pr.position.y, 0.0, f)
 				var lama_n := pr.get_child(0) as Node3D
 				lama_n.rotation.x = lerpf(PI, PI * 0.5, f)
+			_pende(dt)
 			return
 		# piantata nel terreno (storta, ferma) → sveglia: fluttua e in corsa si mette quasi di punta. Nei gesti comanda il gesto
 		var ang := lerpf(a_riposo, PI * 0.5, (0.15 if forma == "stendardo" else 0.55) * corre)
@@ -332,7 +309,7 @@ class ArmaErrante:
 		if spirito != null:
 			# la fiamma segue l'arma dov'è adesso (messa prima di muoverla, quando l'asta si abbatte restava un metro indietro)
 			spirito.scale.y = fiamma_alta * scala * (0.35 + 0.65 * d) * (1.0 + 0.12 * sin(t * 8.0 + fase)) + 0.35 * affondo + (0.7 * _attesa() * carica if gesto == "lancio" else 0.0)
-			spirito.position = arma.transform * presa + Vector3(0, spirito.scale.y * 0.32, 0)
+			spirito.position = arma.transform * presa
 		if forma == "stendardo":
 			var chiama := gesto == "lancio"
 			giro += dt * (0.5 + 1.2 * d + (10.0 * _attesa() * carica + 6.0 * affondo if chiama else 0.0))
@@ -352,6 +329,7 @@ class ArmaErrante:
 				var schiera := Vector3((i - 1.0) * 0.55, 1.75 + (0.35 if i == 1 else 0.0), 0.55 - 0.75 * carica + 1.75 * affondo)
 				pr.position = gira.lerp(schiera, fila) * scala
 				pr.rotation = Vector3(-PI * 0.5 * fila, lerp_angle(-a, 0.0, fila), lerpf(0.15, apre, d) * (1.0 - fila))
+		_pende(dt)
 
 
 # ------------------------------------------------------------------ Micelio

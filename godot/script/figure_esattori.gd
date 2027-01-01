@@ -16,6 +16,8 @@ static var chi_gioca := {}                # le informazioni di chi gioca: Omote 
 
 
 static func crea(ty: String, info: Dictionary) -> Personaggio:
+	if ty == "esa_anima":
+		return _anima()
 	var p := Personaggio.new()
 	p.set_meta("colosso", true)
 	if COLOSSI.has(ty):
@@ -28,7 +30,6 @@ static func crea(ty: String, info: Dictionary) -> Personaggio:
 		"esa_tavoletta": _tavoletta(p, int(info.get("pg", 0)) == 1)
 		"esa_bocca": _campana(p, 0.30, true)
 		"esa_pegno": _campana(p, 0.17, false)
-		"esa_anima": _anima(p)
 		"esa_firma": _firma(p)
 		"esa_pugno": _pugno(p)
 	return p
@@ -177,11 +178,9 @@ static func _campana(p: Personaggio, misura: float, bocca: bool) -> void:
 	p.altezza = alta + 0.4
 
 
-static func _anima(p: Personaggio) -> void:
-	fiamma(p, 0.5, 2.5, Color(0.30, 1.0, 0.45, 1.0))
-	fiamma(p, 0.9, 1.4, Color(0.85, 1.0, 0.88, 1.0), 3, 0.35)
-	_lume(p, 1.5, Color(0.45, 1.0, 0.55), 2.4, 6.0)
-	p.altezza = 2.7
+## Un'anima che torna da lei: il sudario vuoto (lanterne.gd), alto quanto era la fiamma di prima. Non è un pezzo del colosso: fluttua, e quando cade si svuota come gli altri spiriti.
+static func _anima() -> Personaggio:
+	return Lanterne.crea("esa_anima", 1.2)
 
 
 ## Una firma che cammina: la mano d'inchiostro ritta sulle dita. A che passo vanno le dita lo dice chi la muove (`cammina`, incursione.gd).
