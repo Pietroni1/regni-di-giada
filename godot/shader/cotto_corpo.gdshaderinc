@@ -17,7 +17,7 @@ void fragment() {
 	// ------------------------------------------------ la polvere dei secoli: sulle spalle, sulla testa, sui piedi, in cima a ogni piastra
 	float posata = smoothstep(0.42, 0.98, nf.y + 0.50 * (media - 0.5)) * smoothstep(0.34, 0.66, grande + 0.18 * fine) + 0.14 * smoothstep(0.55, 0.72, fbm3(q * 4.3 + 31.0));
 	posata = clamp(posata, 0.0, 1.0) * s.polvere * (1.0 - fumo);
-	c = mix(c, polvere * (0.78 + 0.34 * fine), posata);
+	c = mix(c, polvere * vec3(0.50, 0.46, 0.42) * (0.70 + 0.60 * fine), posata * 0.85);
 	ruvida = mix(ruvida, 0.95, posata);
 	met *= 1.0 - posata;
 	// ------------------------------------------------ le crepe vecchie: piccole, a schegge, raccolte in poche zone (diverse da uno all'altro; mai più di mezzo corpo), si aprono sul fuoco
@@ -48,6 +48,8 @@ void fragment() {
 	// spigoli consumati e fondo delle pieghe
 	c = mix(c, mix(c, nudo, s.nuda) * 1.28 + 0.015, smoothstep(0.42, 0.95, spigolo) * (0.25 + 0.6 * media));
 	c *= mix(vec3(0.26, 0.24, 0.30), vec3(1.0), smoothstep(0.02, 0.80, pieghe));
+	c = metallo_vecchio(c, met, spigolo, media, fine, nf.y);
+	c = tinta_vecchia(c, 0.070);
 	c *= mix(1.0, 0.20, fumo * fumo);
 	// ------------------------------------------------ la brace: quello che si vede dentro
 	float battito = 0.86 + 0.14 * sin(TIME * 1.9 + suo * 40.0);

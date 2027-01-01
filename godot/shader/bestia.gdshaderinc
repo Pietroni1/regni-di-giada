@@ -43,10 +43,12 @@ uniform float coriacea = 0.0;      // mani e piedi nudi (scimmie): le parti scur
 uniform float tizzone = 0.0;       // il pelo è carbone che arde in fondo (cane di brace): fra una ciocca e l'altra si vede la brace, del colore dei `segni`, a chiazze che si spostano piano; e la gola è accesa
 instance uniform float vivo = 1.0;    // i fuochi di chi muore (Bestia._lumi): da 1 a 0 si raccolgono sopra di lei e si spengono
 
+const float TRATTI = 46.0;
 varying vec3 pl;
 varying vec3 nl;
 varying vec4 ciocca;               // verso del pelo a bestia ferma, e quanto si è vicini alla punta
 varying flat float scolpita;
+varying flat float v_tratti;         // quanti tratti di pelo stanno in un metro di bestia ferma: a figura ingrandita di più, così a schermo sono tutti larghi uguale
 varying float centro;               // la superficie vista di faccia (1) o di taglio (0): una fiamma è chiara in mezzo e del suo colore all'orlo
 
 void vertex() {
@@ -57,6 +59,7 @@ void vertex() {
 	pl = ferma ? CUSTOM0.xyz : VERTEX;
 	nl = ferma ? CUSTOM1.xyz : NORMAL;
 	scolpita = step(COLOR.r + COLOR.g + COLOR.b, 2.9);
+	v_tratti = TRATTI * exp2(floor(2.0 * log2(max(length(MODEL_MATRIX[0].xyz), 0.25)) + 0.5) * 0.5);
 	ciocca = vec4(COLOR.rgb * 2.0 - 1.0, COLOR.a);
 	centro = abs(dot(normalize((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz), normalize(MODELVIEW_NORMAL_MATRIX * NORMAL)));
 	if (fuoco > 0.5 && floor(UV.x * 16.0) == 8.0) {
@@ -102,25 +105,39 @@ float peli(vec3 p, vec3 d, float f, float passo, int n, float forza) {
 	return clamp((s / tot - 0.5) * forza + 0.5, 0.0, 1.0);
 }
 
+// Il pelo a tratti: mattoncini larghi due centimetri e lunghi sei, stesi lungo il verso del pelo e sfalsati da una fila all'altra. Torna il centro del tratto (a bestia ferma) e un numero suo.
+// Le pennellate lisce di prima, coi pochi toni dello stile antico, si fondevano in chiazze piatte da cartone animato: così invece è pelo anche con tre toni soli.
+vec3 tratto(vec3 p, vec3 d, float fitto, out float caso) {
+	vec3 n = normalize(nl), a = abs(d - n * dot(d, n)) * (1.02 - n * n);
+	int lungo = a.z >= max(a.x, a.y) ? 2 : (a.y >= a.x ? 1 : 0);
+	vec3 q = lungo == 2 ? p : (lungo == 1 ? p.zxy : p.yzx), f = vec3(fitto, fitto, fitto * 0.34);
+	vec2 fila = floor(q.xy * f.xy);
+	float via = h21(fila + 3.0), k = floor(q.z * f.z + via);
+	caso = h31(vec3(fila, k) + 5.0);
+	q = vec3((fila + 0.5) / f.xy, (k + 0.5 - via) / f.z);
+	return lungo == 2 ? q : (lungo == 1 ? q.yzx : q.zxy);
+}
+
 // Il mantello delle bestie scolpite: il tono sfuma dalla criniera al ventre a pennellate, le radici sono scure e le punte prendono luce. Il pelo fitto
 // sparisce da lontano, prima di sfarfallare (e lì non si calcola). `alto`: quanto sporge il pelo dipinto.
 vec3 mantello_scolpito(vec3 base, float tono, out float alto) {
 	vec3 v = ventre.r + ventre.g + ventre.b > 0.0 ? ventre : colore * 1.45 + 0.06;
 	vec3 cr = criniera.r + criniera.g + criniera.b > 0.0 ? criniera : colore * 0.45;
 	vec3 d = normalize(ciocca.xyz + 1e-4);
-	float px = length(fwidth(pl));
-	float vicino = pennello * (1.0 - smoothstep(0.010, 0.024, px)), vicinissimo = pennello * (1.0 - smoothstep(0.0016, 0.0042, px));
-	float grosso = 0.5, fine = 0.5;
-	if (vicino > 0.0) grosso = mix(0.5, peli(pl, d, mix(30.0, 58.0, raso), mix(0.018, 0.0092, raso), 3, 2.3), vicino);
-	if (vicinissimo > 0.0) fine = mix(0.5, peli(pl + 7.3, d, mix(130.0, 190.0, raso), mix(0.0038, 0.0026, raso), 6, 3.4), vicinissimo);
-	float t = tono + (grosso - 0.5) * mix(0.34, 0.10, raso) + (fbm3(pl * 5.0) - 0.5) * mix(0.16, 0.05, raso);
+	float px = length(fwidth(pl)), caso = 0.5, fitto = v_tratti * mix(1.0, 1.35, raso);
+	float nitido = pennello * (1.0 - smoothstep(0.55, 1.30, px * fitto));          // da lontano i tratti non si distinguono: resta il tono
+	vec3 q = pl;
+	if (nitido > 0.0) q = tratto(pl, d, fitto, caso);
+	caso = mix(0.5, caso, nitido);
+	float grosso = mix(0.5, clamp((rum3(q * mix(26.0, 40.0, raso)) - 0.5) * 1.7 + 0.5, 0.0, 1.0), pennello);
+	float t = tono + (grosso - 0.5) * mix(0.34, 0.10, raso) + (caso - 0.5) * mix(0.20, 0.10, raso) + (fbm3(q * 5.0) - 0.5) * mix(0.16, 0.05, raso);
 	vec3 c = mix(cr, base, smoothstep(0.02, 0.42, t));
 	c = mix(c, v, smoothstep(mix(0.54, 0.61, raso), mix(0.92, 0.86, raso), t));          // sul pelo raso l'orlo del ventre è più netto: sfumato, sulle zampe veniva pezzato
-	float punta = clamp(ciocca.w + (grosso - 0.5) * 0.45, 0.0, 1.0);
-	alto = grosso * 0.6 + fine * 0.4;
-	c *= mix(0.62, 1.20, smoothstep(0.25, 0.95, punta)) * (0.70 + 0.26 * grosso + 0.40 * fine);
-	c *= mix(1.0, mix(0.74, 1.12, smoothstep(-0.55, 0.70, nl.y)), raso);                 // dove il pelo è raso la luce dall'alto si dipinge sui muscoli: sopra chiari, sotto scuri
-	return punte.r + punte.g + punte.b > 0.0 ? mix(c, punte, 0.75 * smoothstep(0.66, 1.0, ciocca.w + (grosso - 0.5) * 0.3)) : c;
+	float punta = clamp(ciocca.w + (grosso - 0.5) * 0.30 + (caso - 0.5) * 0.45, 0.0, 1.0);
+	alto = clamp(grosso * 0.45 + caso * 0.55, 0.0, 1.0);
+	c *= mix(0.46, 1.16, smoothstep(0.20, 0.95, punta)) * (0.62 + 0.24 * grosso + 0.52 * caso * caso);
+	c *= mix(1.0, mix(0.62, 1.12, smoothstep(-0.55, 0.70, nl.y)), raso);                 // dove il pelo è raso la luce dall'alto si dipinge sui muscoli: sopra chiari, sotto scuri
+	return punte.r + punte.g + punte.b > 0.0 ? mix(c, punte * (0.75 + 0.5 * caso), 0.75 * smoothstep(0.66, 1.0, ciocca.w + (caso - 0.5) * 0.45)) : c;
 }
 
 // I segni della tigre scolpita, sul corpo a bestia ferma: di quanti metri si è dentro una striscia (sotto zero: fuori). Sui fianchi scendono dalla schiena
@@ -224,7 +241,7 @@ void parti_dipinte(float slot, vec2 uv, vec2 uv2, inout vec3 c, inout vec3 emi, 
 		rough = mix(rough, 0.26 + 0.30 * m, umida);
 	} else if (slot < 8.5) {
 		float v = fbm3(vec3(pl.x * 13.0, pl.y * 8.0 - TIME * 1.1, pl.z * 13.0)), cuore = smoothstep(0.35, 1.0, centro * 0.85 + (v - 0.5) * 0.8);
-		vec3 f = mix(cristallo, vec3(1.0), 0.60 * cuore * cuore) * mix(0.75, 1.45, cuore) * mix(0.40, 1.0, ciocca.w) * (0.92 + 0.08 * sin(TIME * 2.3 + pl.z * 9.0));
+		vec3 f = mix(cristallo, vec3(1.0, 0.94, 0.84), 0.22 * cuore * cuore) * mix(0.75, 1.45, cuore) * mix(0.40, 1.0, ciocca.w) * (0.92 + 0.08 * sin(TIME * 2.3 + pl.z * 9.0));
 		emi = mix(emi, f, fuoco);
 		c = mix(c, f * 0.10, fuoco);                                                     // non riflette: al sole, chiara com'è, diventerebbe bianca
 		rough = mix(rough, 0.8, fuoco);
@@ -297,7 +314,8 @@ float mantello(vec2 uv, vec2 uv2, out vec3 alb, out vec3 emi, out float rough, o
 		}
 		if (dipinto && giada > 0.0) {
 			// nuvole chiare e scure dentro la pietra; le crepe d'oro, sottili, si perdono qua e là, e nella criniera non ci sono
-			c *= mix(1.0, 0.66 + 0.68 * fbm3(pl * vec3(3.0, 4.6, 3.0) + 2.0), giada);
+			vec3 ps = (floor(pl * v_tratti) + 0.5) / v_tratti;          // a riquadri anche lei: liscia, coi pochi toni dello stile antico, veniva a chiazze piatte
+			c *= mix(1.0, (0.50 + 0.90 * fbm3(ps * vec3(3.0, 4.6, 3.0) + 2.0)) * (0.80 + 0.40 * h31(floor(pl * v_tratti))) * (0.74 + 0.52 * rum3(ps * 17.0)), giada);
 			float larga = 0.0012 + 0.0052 * rum3(pl * 16.0), dista = crepe(pl);
 			dista = abs(dista) / clamp(fwidth(dista) / max(length(fwidth(pl)), 1e-6), 0.12, 1.0);          // dove la crepa corre di striscio sotto la pelle resta sottile come altrove
 			float vena = smoothstep(larga + 0.0014, larga - 0.0008, dista) * smoothstep(0.24, 0.40, uv2.x) * smoothstep(0.78, 0.66, uv2.x) * smoothstep(0.3, 0.6, pelo) * giada;

@@ -9,9 +9,9 @@ render_mode diffuse_burley, cull_disabled;
 #include "res://shader/cotto_comune.gdshaderinc"
 
 uniform float taglia = 2.6;                                         // quanto è ingrandita nel mondo: i rilievi sono in metri
-uniform vec3 radice : source_color = vec3(0.50, 0.25, 0.13);
-uniform vec3 miele : source_color = vec3(0.86, 0.55, 0.27);         // dove il tempo l'ha lucidata
-uniform vec3 muschio : source_color = vec3(0.26, 0.42, 0.10);
+uniform vec3 radice : source_color = vec3(0.36, 0.19, 0.11);
+uniform vec3 miele : source_color = vec3(0.56, 0.35, 0.18);         // dove il tempo l'ha lucidata
+uniform vec3 muschio : source_color = vec3(0.20, 0.27, 0.09);
 
 const vec3 CUORE = vec3(0.0, 0.690, 0.700);                         // il nido
 const vec3 OCCHIO = vec3(0.0829, 1.0060, 1.1339);                   // e gli occhi, come in gigante_madre._muso (specchiati)

@@ -539,8 +539,8 @@ static func _generale(p: Personaggio) -> void:
 		Mostri._mesh["generale:bandiera"] = t
 	# da sinistra a destra di chi lo guarda di spalle (la cornice vuota sta a sinistra, dove l'arma non la copre): [faccia, da che parte, x della base, gradi, quanto scorre lungo l'asta, il colore]. Sono i numeri di ASTE, BASE_Y,
 	# BASE_Z e INDIETRO in capo_generale.py.
-	for z: Array in [[0, 1.0, 0.212, 63.0, -0.025, Color(0.80, 0.13, 0.07)], [1, 1.0, 0.135, 38.0, 0.005, Color(0.86, 0.53, 0.11)], [3, 1.0, 0.052, 14.0, 0.020, Color(0.80, 0.74, 0.62)],
-			[2, -1.0, 0.052, 14.0, 0.020, Color(0.11, 0.21, 0.56)], [4, -1.0, 0.135, 38.0, 0.005, Color(0.07, 0.48, 0.36)], [5, -1.0, 0.212, 63.0, -0.025, Color(0.46, 0.17, 0.58)]]:
+	for z: Array in [[0, 1.0, 0.212, 63.0, -0.025, Color(0.50, 0.09, 0.06)], [1, 1.0, 0.135, 38.0, 0.005, Color(0.56, 0.34, 0.09)], [3, 1.0, 0.052, 14.0, 0.020, Color(0.56, 0.50, 0.40)],
+			[2, -1.0, 0.052, 14.0, 0.020, Color(0.10, 0.14, 0.31)], [4, -1.0, 0.135, 38.0, 0.005, Color(0.07, 0.26, 0.20)], [5, -1.0, 0.212, 63.0, -0.025, Color(0.26, 0.12, 0.33)]]:
 		var g := deg_to_rad(float(z[3]))
 		var su := Vector3(sin(g) * float(z[1]), cos(g), -0.15).normalized()
 		var avanti := (Vector3(0, 0, 1) - su * su.z).normalized()

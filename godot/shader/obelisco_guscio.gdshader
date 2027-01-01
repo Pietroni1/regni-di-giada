@@ -21,7 +21,7 @@ uniform float ruggine = 0.0;
 uniform vec3 stoffa : source_color = vec3(0.35, 0.31, 0.22);          // gli stracci e i teli
 uniform vec3 stoffa2 : source_color = vec3(0.36, 0.14, 0.09);
 uniform float righe = 0.0;                                            // quante righe di `stoffa2` ha la tela, di traverso; meno di zero: solo una fascia sull'orlo
-uniform vec3 lucido : source_color = vec3(0.86, 0.88, 0.92);          // specchietti, campanelle
+uniform vec3 lucido : source_color = vec3(0.42, 0.40, 0.37);          // specchietti, campanelle
 uniform float lucido_ruvido = 0.10;
 uniform vec3 coccio : source_color = vec3(0.41, 0.27, 0.195);         // terracotta, funghi, cera
 uniform float coccio_ruvido = 0.72;
@@ -264,7 +264,7 @@ void fragment() {
 		float vena = smoothstep(0.05, 0.0, abs(rum3((suo + dietro * 0.10) * vec3(6.0, 2.4, 6.0)) - 0.5)), bolla = smoothstep(0.80, 0.90, rum3((suo + dietro * 0.06) * 24.0));
 		vec3 v = tinta * (0.16 + 0.18 * media) + tinta * tinta * 0.10;
 		c = mix(c, v * mix(0.45, 1.0, pieghe), vetro * puro * (1.0 - 0.45 * dentro));
-		specchiato += vetro * puro * (tinta * cielo_finto(dietro) * (0.75 + 0.8 * vena + 0.9 * bolla) * mix(0.5, 1.0, pieghe) + cielo_finto(reflect(vw, nw)) * (0.05 + 0.75 * pow(1.0 - faccia, 4.0)) + tinta * mix(1.0, 0.25, notte) * smoothstep(0.35, 0.9, spigolo) * 0.55);
+		specchiato += mix(0.22, 0.50, notte) * vetro * puro * (tinta * cielo_finto(dietro) * (0.75 + 0.8 * vena + 0.9 * bolla) * mix(0.5, 1.0, pieghe) + cielo_finto(reflect(vw, nw)) * (0.05 + 0.75 * pow(1.0 - faccia, 4.0)) + tinta * mix(1.0, 0.25, notte) * smoothstep(0.35, 0.9, spigolo) * 0.55);
 		ruvida = mix(ruvida, 0.07 + 0.25 * dentro, vetro * puro);
 		lustro = mix(lustro, 0.75, vetro * puro);
 	}
@@ -275,8 +275,8 @@ void fragment() {
 		d.y = abs(d.y);
 		vec3 stelle = fract(d * 34.0) - 0.5;
 		vec3 ci = cielo_finto(d) + vec3(0.75, 0.85, 1.0) * notte * step(0.955, h31(floor(d * 34.0))) * smoothstep(0.20, 0.02, length(stelle)) * smoothstep(0.10, 0.30, d.y);
-		specchiato += specchio * puro * (1.0 - 0.75 * appanna) * mix(0.35, 1.0, smoothstep(0.2, 0.8, pieghe)) * ci * mix(vec3(0.86, 0.95, 1.0), vec3(1.0), pow(1.0 - faccia, 3.0)) * (0.80 + 0.4 * pow(1.0 - faccia, 3.0));
-		specchiato += specchio * puro * mix(vec3(0.30), vec3(0.05, 0.08, 0.16), notte) * smoothstep(0.35, 0.9, spigolo);
+		specchiato += specchio * puro * (1.0 - 0.75 * appanna) * mix(0.35, 1.0, smoothstep(0.2, 0.8, pieghe)) * ci * mix(vec3(0.045, 0.050, 0.058), vec3(0.26, 0.25, 0.24), pow(1.0 - faccia, 3.0));          // ossidiana: nera, e il cielo ci si vede appena (chiara com'era sembrava ghiaccio)
+		specchiato += specchio * puro * mix(vec3(0.045, 0.043, 0.040), vec3(0.03, 0.04, 0.07), notte) * smoothstep(0.35, 0.9, spigolo);
 		ruvida = mix(ruvida, mix(0.05, 0.5, appanna), specchio * puro);
 		lustro = mix(lustro, 0.8, specchio * puro);
 	}
@@ -312,7 +312,7 @@ void fragment() {
 			b = rupe * (1.05 + 0.5 * fine);
 		} else if (tipo == 3) {
 			b = lucido * (0.85 + 0.2 * media);
-			specchiato += lucido * cielo_finto(reflect(vw, nw)) * (1.0 - smoothstep(0.1, 0.4, lucido_ruvido)) * 0.9;
+			specchiato += lucido * cielo_finto(reflect(vw, nw)) * (1.0 - smoothstep(0.1, 0.4, lucido_ruvido)) * 0.35;
 		} else if (tipo == 4) {
 			b = pietra;
 		}
@@ -320,7 +320,9 @@ void fragment() {
 		c = b * mix(vec3(0.28, 0.24, 0.24), vec3(1.0), smoothstep(0.05, 0.85, pieghe)) * (1.0 + 0.25 * spigolo);
 		met = tipo == 0 ? altro_metallo * (1.0 - e_coccio) : tipo == 3 ? 0.85 : 0.0;
 		ruvida = tipo == 0 ? mix(altro_ruvido + 0.45 * brunito, coccio_ruvido, e_coccio) : tipo == 3 ? lucido_ruvido : 0.92;
+		c = metallo_vecchio(c, met, spigolo, media, fine, n.y);
 	}
+	c = tetto_chiaro(c, 0.075);
 
 	// ---- la voce
 	float forza = posto.w * obe_spenta(suo.y), onda = obe_onda(suo.y) * step(vita.x, 0.0), lampo = exp(-posto.z * 7.0) * step(vita.x, 0.0), ferita = vita.z;
@@ -328,7 +330,7 @@ void fragment() {
 	float arriva = al > 0.5 ? 0.0 : UV.x / (1.0 + 0.45 * UV.x) * qui * nota(suo);                    // (vicinissimo al nucleo non si brucia: sennò le facce rotte diventano carta)
 	vec3 luce = voce * arriva * (c * 1.1 + 0.04) * forza * (mix(1.3, 3.0, notte) + 4.0 * onda + 1.6 * lampo);
 	if (tipo == 4) luce = voce * (0.25 + 1.6 * pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0)) * forza;
-	if (traluce > 0.0 && al < 0.5) luce += voce * mix(pietra, vec3(1.0), 0.35) * traluce * exp(-length(suo - nucleo) / 0.95) * (0.30 + 0.70 * spigolo + 0.35 * media) * (1.0 - sotto) * (1.0 - 0.8 * marcio) * (1.0 + 1.1 * solco) * forza * (mix(0.45, 1.3, notte) + 3.0 * onda + 1.5 * lampo) * qui;
+	if (traluce > 0.0 && al < 0.5) luce += voce * mix(pietra, vec3(1.0), 0.12) * traluce * exp(-length(suo - nucleo) / 0.62) * (0.10 + 0.55 * spigolo + 0.55 * smoothstep(0.45, 0.75, media)) * (1.0 - sotto) * (1.0 - 0.8 * marcio) * (1.0 + 1.1 * solco) * forza * (mix(0.45, 1.3, notte) + 3.0 * onda + 1.5 * lampo) * qui;
 	luce += voce * inciso * forza * (mix(0.05, 0.55, notte) + 3.2 * onda) * qui;                    // le parole dei cerchi
 	luce += voce * scritto.x * forza * (0.10 * exp(-length(suo - nucleo) / 1.2) * mix(0.6, 3.0, notte) + 3.2 * onda + 1.2 * lampo * ferita) * qui;                // quando canta, le parole si accendono dal basso
 	float crepa = 0.0, brace = 0.0;

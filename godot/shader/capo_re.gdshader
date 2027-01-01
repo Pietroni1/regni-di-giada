@@ -5,27 +5,27 @@ shader_type spatial;
 render_mode diffuse_burley;
 #include "res://shader/cotto_comune.gdshaderinc"
 
-uniform vec3 rosso : source_color = vec3(0.62, 0.17, 0.09);
+uniform vec3 rosso : source_color = vec3(0.50, 0.14, 0.08);
 uniform vec3 mattone : source_color = vec3(0.38, 0.08, 0.09);
-uniform vec3 ocra : source_color = vec3(0.80, 0.38, 0.12);
-uniform vec3 crema : source_color = vec3(0.94, 0.70, 0.40);
+uniform vec3 ocra : source_color = vec3(0.55, 0.27, 0.10);
+uniform vec3 crema : source_color = vec3(0.60, 0.44, 0.27);
 uniform vec3 viola : source_color = vec3(0.36, 0.11, 0.36);
-uniform vec3 cuore : source_color = vec3(0.95, 0.64, 0.36);
-uniform vec3 duna_alta : source_color = vec3(0.80, 0.25, 0.12);
-uniform vec3 duna_media : source_color = vec3(0.66, 0.11, 0.17);
-uniform vec3 duna_bassa : source_color = vec3(0.36, 0.09, 0.30);
-uniform vec3 cresta : source_color = vec3(1.0, 0.63, 0.27);
-uniform vec3 sabbia : source_color = vec3(0.96, 0.68, 0.34);
-uniform vec3 intonaco : source_color = vec3(0.93, 0.72, 0.48);
-uniform vec3 maiolica : source_color = vec3(0.05, 0.52, 0.52);
-uniform vec3 oro : source_color = vec3(0.94, 0.60, 0.19);
-uniform vec3 panno : source_color = vec3(0.30, 0.10, 0.32);
+uniform vec3 cuore : source_color = vec3(0.62, 0.40, 0.24);
+uniform vec3 duna_alta : source_color = vec3(0.52, 0.17, 0.09);
+uniform vec3 duna_media : source_color = vec3(0.42, 0.085, 0.11);
+uniform vec3 duna_bassa : source_color = vec3(0.25, 0.07, 0.19);
+uniform vec3 cresta : source_color = vec3(0.68, 0.42, 0.19);
+uniform vec3 sabbia : source_color = vec3(0.58, 0.41, 0.23);
+uniform vec3 intonaco : source_color = vec3(0.56, 0.43, 0.30);
+uniform vec3 maiolica : source_color = vec3(0.07, 0.27, 0.28);
+uniform vec3 oro : source_color = vec3(0.72, 0.46, 0.17);
+uniform vec3 panno : source_color = vec3(0.22, 0.08, 0.23);
 uniform vec3 ambra_cupa : source_color = vec3(0.66, 0.19, 0.0);                        // il vetro dov'è nato il fulmine, in fondo e contro luce
-uniform vec3 ambra_viva : source_color = vec3(1.0, 0.60, 0.09);
+uniform vec3 ambra_viva : source_color = vec3(0.80, 0.42, 0.08);
 uniform vec3 mezzo_cupo : source_color = vec3(0.32, 0.33, 0.0);                       // a metà strada, dove si raffredda
-uniform vec3 mezzo_vivo : source_color = vec3(0.86, 0.92, 0.24);
+uniform vec3 mezzo_vivo : source_color = vec3(0.50, 0.46, 0.12);
 uniform vec3 bottiglia_cupa : source_color = vec3(0.0, 0.24, 0.13);                   // in punta: verde bottiglia
-uniform vec3 bottiglia_viva : source_color = vec3(0.24, 0.93, 0.52);
+uniform vec3 bottiglia_viva : source_color = vec3(0.13, 0.40, 0.24);
 
 // Linee sottili che da lontano si spengono da sole.
 float riga(float d, float mezza, float passo) {
@@ -312,9 +312,9 @@ void pelle_re(Punto o, inout Pelle s, vec3 n_vista, vec3 vista, vec3 dove, vec3 
 		// quello che ci si specchia: il cielo sopra, la sabbia sotto
 		float alto_r = dot(reflect(-vista, n_vista), su_vista), specchia_ = 0.05 + 0.95 * pow(1.0 - taglio, 4.5);
 		vec3 intorno = mix(vec3(0.70, 0.42, 0.25), vec3(0.78, 0.92, 1.0), smoothstep(-0.10, 0.14, alto_r)) * mix(1.0, 0.25, notte);
-		c = mix(v, vivo, 0.35) * 0.62;                                                  // da metallo: quello che ci si specchia prende la sua tinta (col cielo bianco sopra pareva latte)
+		c = mix(v, vivo, 0.20) * 0.42;                                                  // da metallo: quello che ci si specchia prende la sua tinta (col cielo bianco sopra pareva latte)
 		s.met = 0.80;
-		s.luce = v * 0.40 + acceso_ * (filo * (0.34 + 1.2 * corre) + chiarore * (0.08 + 0.34 * corre) + 0.10 * vene) + intorno * (specchia_ * 0.22 + 0.05 * smoothstep(0.50, 0.75, alto_r));
+		s.luce = v * 0.13 + acceso_ * (filo * (0.34 + 1.2 * corre) + chiarore * (0.05 + 0.30 * corre) + 0.06 * vene) + intorno * specchia_ * 0.07;
 		s.ruvida = 0.09;
 		s.lucido = 0.40;
 	} else if (m == 6) {

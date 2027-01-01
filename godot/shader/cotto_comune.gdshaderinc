@@ -151,7 +151,7 @@ void pelle_cotta(Punto o, inout Pelle s) {
 			cb *= 1.0 - mix(0.18, 0.45 * solco, si_legge);
 		}
 		float verde = clamp(smoothstep(0.42, 0.70, fbm3(q * 5.0 + 3.0)) * 0.9 + smoothstep(0.70, 0.25, pieghe) * 0.75 - 0.6 * smoothstep(0.35, 0.8, spigolo), 0.0, 1.0) * patina * (mat == 4 ? 0.35 : 1.0);
-		c = mix(cb * (0.8 + 0.4 * media), mix(vec3(0.12, 0.32, 0.27), vec3(0.26, 0.50, 0.42), media) * (0.8 + 0.3 * fine), verde);
+		c = mix(cb * (0.8 + 0.4 * media), mix(vec3(0.035, 0.095, 0.080), vec3(0.120, 0.215, 0.165), media) * (0.75 + 0.5 * fine), verde);
 		met = mix(mat == 4 ? 0.55 : 0.72, 0.05, verde);
 		ruvida = mix(0.36, 0.86, verde);
 		h += 0.0012 * verde * media;
@@ -164,7 +164,7 @@ void pelle_cotta(Punto o, inout Pelle s) {
 	if (mat == 4 && materia != 1) {
 		c = borchie * (0.65 + 0.6 * media);
 		float ossido = smoothstep(0.45, 0.65, fbm3(q * 14.0)) * min(0.7, patina * 1.2);
-		c = mix(c, vec3(0.15, 0.36, 0.30), ossido);
+		c = mix(c, vec3(0.055, 0.130, 0.105), ossido);
 		met = mix(0.70, 0.05, ossido);
 		ruvida = mix(0.38, 0.85, ossido);
 	}

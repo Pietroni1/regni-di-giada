@@ -6,12 +6,12 @@ shader_type spatial;
 render_mode diffuse_burley;
 #include "res://shader/cotto_comune.gdshaderinc"
 
-uniform vec3 mattone : source_color = vec3(0.70, 0.31, 0.20);
+uniform vec3 mattone : source_color = vec3(0.52, 0.22, 0.14);
 uniform vec3 bruciato : source_color = vec3(0.34, 0.215, 0.145);         // il cuoio
 uniform vec3 ferro : source_color = vec3(0.33, 0.335, 0.36);
 uniform vec3 ghisa : source_color = vec3(0.17, 0.17, 0.185);
-uniform vec3 rame : source_color = vec3(0.76, 0.42, 0.25);
-uniform vec3 verderame : source_color = vec3(0.27, 0.68, 0.58);
+uniform vec3 rame : source_color = vec3(0.60, 0.32, 0.19);
+uniform vec3 verderame : source_color = vec3(0.19, 0.37, 0.31);
 uniform vec3 legno : source_color = vec3(0.42, 0.28, 0.19);
 
 const float GIRO = 0.1591549;

@@ -5,10 +5,10 @@ render_mode diffuse_burley;
 
 #include "res://shader/cotto_comune.gdshaderinc"
 
-uniform vec3 giada : source_color = vec3(0.20, 0.49, 0.37);
-uniform vec3 seta : source_color = vec3(0.34, 0.13, 0.52);
+uniform vec3 giada : source_color = vec3(0.15, 0.32, 0.245);
+uniform vec3 seta : source_color = vec3(0.25, 0.10, 0.34);
 uniform vec3 lacca : source_color = vec3(0.17, 0.115, 0.15);
-uniform vec3 cera : source_color = vec3(0.86, 0.73, 0.52);
+uniform vec3 cera : source_color = vec3(0.70, 0.58, 0.42);
 uniform vec3 fiamma : source_color = vec3(1.0, 0.66, 0.26);
 
 // dove bruciano le fiammelle, nella posa ferma: otto in testa e quattro sul giogo (le altre quattro sono allo specchio). Sono i numeri di `punte()` in capo_shen.py.
@@ -75,7 +75,7 @@ void pelle_shen(Punto o, inout Pelle s) {
 		float nuvole = fbm3(q * vec3(5.0, 3.6, 5.0) + 1.3 * vec3(o.media, o.grande, o.media) + caso * 0.7);
 		float vena = smoothstep(0.045, 0.0, abs(fbm3(q * 4.0 + 7.0 + caso * 0.5) - 0.5)) * 0.6;
 		bool volto = o.parte == 8;
-		vec3 chiara = volto ? vec3(0.80, 0.83, 0.70) : mix(giada, vec3(0.60, 0.80, 0.62), 0.46), media = volto ? vec3(0.60, 0.71, 0.56) : giada, scura = giada * (volto ? vec3(0.80, 0.86, 0.80) : vec3(0.34, 0.46, 0.50));
+		vec3 chiara = volto ? vec3(0.60, 0.59, 0.48) : mix(giada, vec3(0.40, 0.50, 0.38), 0.46), media = volto ? vec3(0.42, 0.45, 0.36) : giada, scura = giada * (volto ? vec3(0.80, 0.86, 0.80) : vec3(0.34, 0.46, 0.50));
 		float tono = nuvole + 0.17 * (caso - 0.5);
 		c = mix(scura, media, smoothstep(0.24, 0.50, tono));
 		c = mix(c, chiara, smoothstep(0.47, 0.74, tono + vena * 0.25));
@@ -96,7 +96,7 @@ void pelle_shen(Punto o, inout Pelle s) {
 		s.met = 0.0;
 		s.lucido = 0.62;
 		// la luce che ha dentro filtra dove la pietra è chiara e sottile, e dalle fughe
-		s.luce = chiara * vec3(0.26, 0.70, 0.48) * (volto ? 0.45 : 1.0) * (0.03 + 0.22 * smoothstep(0.52, 0.85, nuvole) + 0.10 * vena) * (1.0 - filo) + brace * 0.26 * fuga;
+		s.luce = chiara * vec3(0.12, 0.28, 0.20) * (volto ? 0.45 : 1.0) * (0.03 + 0.22 * smoothstep(0.52, 0.85, nuvole) + 0.10 * vena) * (1.0 - filo) + brace * 0.26 * fuga;
 		if (volto) {
 			// la maschera si è spaccata più volte, e qualcuno l'ha risaldata con l'oro
 			vec2 v = celle3(o.p * 8.5 + 0.35 * vec3(o.media, o.grande, o.media) + 3.0);
