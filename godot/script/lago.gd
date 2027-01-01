@@ -268,6 +268,7 @@ func _passerelle(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: Rand
 static func _foglia() -> ArrayMesh:
 	var vert := PackedVector3Array()
 	var col := PackedColorArray()
+	var uv := PackedVector2Array()          # lo dice ad antico_loto.gdshader: -1 foglia, e quanto si è verso l'orlo
 	var ind := PackedInt32Array()
 	const LATI := 26
 	const GIRI := [0.0, 0.45, 0.88, 1.0]
@@ -282,17 +283,19 @@ static func _foglia() -> ArrayMesh:
 			if j == 3:
 				c = Color(1.9, 1.0, 0.62) if i % 5 != 2 else Color(0.5, 0.36, 0.3)          # l'orlo secco, color ruggine, mangiato qua e là
 			col.append(Color(c.r, c.g, c.b, 0.0))
+			uv.append(Vector2(-1.0, GIRI[j]))
 	for j in range(GIRI.size() - 1):
 		for i in range(LATI):
 			var a := j * (LATI + 1) + i
 			ind.append_array([a, a + LATI + 1, a + 1, a + 1, a + LATI + 1, a + LATI + 2])
-	return _pelle(vert, col, ind)
+	return _pelle(vert, col, ind, uv)
 
 
 ## Un fiore di loto aperto: tre giri di petali a cucchiaio, chiari alla base e rosa in punta, col cuore d'oro. Largo circa un metro.
 static func _loto() -> ArrayMesh:
 	var vert := PackedVector3Array()
 	var col := PackedColorArray()
+	var uv := PackedVector2Array()          # di traverso al petalo, e lungo; il cuore ha x = 2
 	var ind := PackedInt32Array()
 	var g := 0
 	for giro in [[9, 0.54, 1.20, 0.125], [8, 0.48, 0.86, 0.120], [6, 0.38, 0.48, 0.095]]:          # quanti, lunghi, quanto sono coricati, mezza larghezza
@@ -315,6 +318,7 @@ static func _loto() -> ArrayMesh:
 					vert.append(p + lato * u * w + dentro * absf(u) * w * 0.55)
 					var c := Color(0.62, 0.55, 0.43).lerp(Color(0.42, 0.050, 0.045), smoothstep(0.35, 1.0, t))          # osso, con la punta rossa
 					col.append(Color(c.r, c.g, c.b, 1.0 - 0.85 * t))
+					uv.append(Vector2(i * 0.5, t))
 			for j in range(5):
 				for i in range(2):
 					var q := base + j * 3 + i
@@ -324,20 +328,23 @@ static func _loto() -> ArrayMesh:
 	var cuore := vert.size()
 	vert.append(Vector3(0, 0.17, 0))
 	col.append(Color(0.52, 0.34, 0.09, 1.0))
+	uv.append(Vector2(2.0, 0.0))
 	for i in range(9):
 		var a := TAU * i / 9.0
 		vert.append(Vector3(sin(a) * 0.075, 0.15, cos(a) * 0.075))
 		col.append(Color(0.34, 0.19, 0.05, 1.0))
+		uv.append(Vector2(2.0, 1.0))
 	for i in range(9):
 		ind.append_array([cuore, cuore + 1 + i, cuore + 1 + (i + 1) % 9])
-	return _pelle(vert, col, ind)
+	return _pelle(vert, col, ind, uv)
 
 
-static func _pelle(vert: PackedVector3Array, col: PackedColorArray, ind: PackedInt32Array) -> ArrayMesh:
+static func _pelle(vert: PackedVector3Array, col: PackedColorArray, ind: PackedInt32Array, uv: PackedVector2Array) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(vert.size()):
 		st.set_color(col[i])
+		st.set_uv(uv[i])
 		st.add_vertex(vert[i])
 	for i in ind:
 		st.add_index(i)

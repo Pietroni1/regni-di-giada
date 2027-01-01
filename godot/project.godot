@@ -56,3 +56,11 @@ foglie={
 "type": "sampler2D",
 "value": "res://texture/antico/foglie.png"
 }
+scolpite={
+"type": "sampler2DArray",
+"value": "res://texture/antico/scolpite.png"
+}
+pose_fuoco={
+"type": "sampler2D",
+"value": "res://texture/antico/fuoco.png"
+}

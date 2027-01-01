@@ -10,7 +10,7 @@ extends Node3D
 const RUOLI := ["falo", "altare", "braciere"]
 const TINTE := {
 	"fuoco": {"colore": Color(1.0, 0.42, 0.08), "cuore": Color(1.0, 0.9, 0.5), "punta": Color(0.75, 0.1, 0.02), "luce": Color(1.0, 0.70, 0.44), "faville": Color(1.0, 0.6, 0.2)},
-	"spettro": {"colore": Color(0.15, 0.66, 0.56), "cuore": Color(0.67, 0.80, 0.76), "punta": Color(0.12, 0.29, 0.55), "luce": Color(0.26, 0.66, 0.57), "faville": Color(0.37, 0.66, 0.60)},
+	"spettro": {"colore": Color(0.15, 0.66, 0.56), "cuore": Color(0.67, 0.80, 0.76), "punta": Color(0.12, 0.29, 0.55), "luce": Color(0.68, 0.70, 0.34), "faville": Color(0.62, 0.64, 0.28)},
 }
 
 var luce: OmniLight3D

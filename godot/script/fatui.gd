@@ -6,6 +6,7 @@ extends Node3D
 ##   n.add_child(Fatui.crea([Vector3(-3, 1.2, -2), …]))
 
 const COLORE := Color(0.26, 0.94, 0.76)
+const LUME := Color(0.74, 0.78, 0.44)          # la luce che gettano: il giallo verde del legno marcio, come le loro fiamme (antico_fatuo.gdshader); con quella turchese il campo era una piscina
 const VISTA := 90.0
 const DISCOSTI := 3.2             # a quanti metri stanno da chi passa
 const CURIOSI := 13.0             # da quanto lontano lo notano
@@ -37,7 +38,7 @@ static func crea(case_: Array, colore := COLORE) -> Fatui:
 		Statue.alone(colore.darkened(0.25), c, Vector3(0, -0.16 * grande, 0), 1.7 * grande + 0.5, VISTA)
 		if i < 2:
 			var l := OmniLight3D.new()
-			l.light_color = colore.lerp(Color.WHITE, 0.35)
+			l.light_color = LUME
 			l.omni_range = 9.0
 			l.distance_fade_enabled = true
 			l.distance_fade_begin = 55.0

@@ -77,7 +77,7 @@ static func pietra(nome: String) -> ShaderMaterial:
 			"ponte": sasso.merged({"corsi": Vector2(1.05, 1.90), "lato_pelle": 5.0, "crepe": 0.0}, true),
 			"trono": sasso.merged({"colore": Color(0.36, 0.35, 0.40), "muschio": 0.15, "altro": Color(0.30, 0.16, 0.46), "altro_metallo": 0.1, "altro_luce": VIOLA, "forza_luce": 3.0}, true),
 			"rune": sasso.merged({"altro": Color(0.22, 0.17, 0.32), "altro_metallo": 0.0, "altro_luce": Color(0.44, 0.24, 1.0), "forza_luce": 1.15}, true),
-			"mantello": {"colore": Color(0.40, 0.045, 0.06), "altro": Color(0.80, 0.56, 0.20), "altro_metallo": 0.35, "rupe": Color(0.62, 0.58, 0.54), "muschio": 0.0, "colature": 0.25, "crepe": 0.0},
+			"mantello": {"colore": Color(0.34, 0.075, 0.060), "panno": 1.0, "altro": Color(0.80, 0.56, 0.20), "altro_metallo": 0.35, "rupe": Color(0.62, 0.58, 0.54), "muschio": 0.0, "colature": 0.25, "crepe": 0.0},
 			"corona": {"colore": Color(0.86, 0.60, 0.20), "metallo": 0.5, "verderame": 0.0, "muschio": 0.0, "colature": 0.15, "crepe": 0.0, "altro": Color(0.55, 0.05, 0.10),
 					"altro_metallo": 0.1, "altro_luce": Color(1.0, 0.25, 0.35), "forza_luce": 0.5},
 			"ferro": {"colore": Color(0.13, 0.125, 0.14), "metallo": 0.5, "verderame": 0.10, "muschio": 0.0, "colature": 0.4, "crepe": 0.0},
@@ -468,6 +468,7 @@ static func _tempio(t: TerraLontana, s: Node3D, v: Node3D, C: Dictionary, M: Dic
 	polvere.shader = preload("res://shader/prova_luce.gdshader")
 	polvere.set_shader_parameter("tipo", 2)
 	polvere.set_shader_parameter("forza", 1.0)
+	polvere.set_shader_parameter("di_giorno", 0.30)
 	var lame := MultiMesh.new()
 	lame.transform_format = MultiMesh.TRANSFORM_3D
 	lame.use_colors = true
@@ -476,9 +477,9 @@ static func _tempio(t: TerraLontana, s: Node3D, v: Node3D, C: Dictionary, M: Dic
 	var piega := Basis.from_euler(Vector3(0.05, 0, 0.07))
 	# (sfuma sopra il seggio: più in basso il quadrato tagliava il mantello con una riga)
 	lame.set_instance_transform(0, Transform3D(piega * Basis.from_scale(Vector3(7.5, 32.0, 7.5)), Vector3(0.3, 18.8, -0.5)))
-	lame.set_instance_color(0, Color(PALLIDO.r, PALLIDO.g, PALLIDO.b, 0.10))
+	lame.set_instance_color(0, Color(0.90, 0.82, 0.66, 0.055))          # (bianco viola e pieno, anche di giorno, era un neon)
 	lame.set_instance_transform(1, Transform3D(piega * Basis.from_scale(Vector3(3.0, 30.0, 3.0)), Vector3(0.3, 18.0, -0.5)))
-	lame.set_instance_color(1, Color(PALLIDO.r, PALLIDO.g, PALLIDO.b, 0.16))
+	lame.set_instance_color(1, Color(0.90, 0.82, 0.66, 0.080))
 	var fascio := MultiMeshInstance3D.new()
 	fascio.multimesh = lame
 	fascio.material_override = polvere

@@ -25,6 +25,18 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
     ripetizione non si vede), `ra_piega` (costole e canaloni larghi decine di metri fatti **girando la normale**, senza un triangolo in più). L'alfa di `rupe.png` dice dove la roccia fa da mensola: lì stanno neve, erba e muschio.
   - Il terreno la usa in `antico_terreno`, tutto il resto in `antico_rupe` (al posto di `rupe.gdshader`). Sotto i cinque metri (`passo`) è un masso, e prende il versante rimpicciolito quattro volte: la grana da parete, su una cosa alta
     un metro, erano quadrettoni chiari.
+- **Le cose scolpite** (1° gennaio): statue, tombe, ossa, colonne, legno morto, pietra squadrata, nastri, drappi, fiori, ninfee, fiamme e lumi hanno ognuno il suo shader, `antico_<nome>` al posto di `<nome>` (`Antico.RIFATTI`,
+  stessi parametri: le ricette restano quelle). Passate per il traduttore erano gesso a quadretti col muschio mimetico e le rune al neon.
+  - Le **pelli** stanno in una pila sola, `texture/antico/scolpite.png`, dipinta da `tools/antico/scolpite.py` (otto riquadri da 256 pixel, 80 al metro): pietra, marmo, osso, bronzo, ferro, legno, muschio, tela. Non sono colori,
+    sono **dati**: R il tono (0,4 = la tinta della cosa), G dove sotto c'è altro (lichene, verderame, ruggine, legno nudo), B il rilievo, A le macchie larghe. Il colore lo mette la ricetta: `antica()` lo porta fra le terre, `rampa()` lo
+    stende dal bruno all'osso (`pelli_antiche.gdshaderinc`). Ci si arriva col parametro globale `scolpite`: nessuno deve dare l'immagine al materiale. Una cosa nuova prende uno di questi shader e non serve altro.
+  - Tutto si legge **al centro del pixel dipinto, luce compresa** (`al_centro`, `LIGHT_VERTEX`, `a_gradini`): l'ombra cade a quadretti interi. `LIGHT_VERTEX` sta un dito fuori dalla superficie, sennò sulle cose tonde l'ombra di sé stesse fa la scacchiera.
+  - La pelle sta sulla cosa guardata dal suo lato, oppure segue la **venatura** se il modello ce l'ha (legno: UV in metri, attorno e lungo il ramo). `oggetti.glb` le aveva perse per strada e i tronchi erano di cartone liscio: se un legno
+    torna liscio, si guarda prima se nel file c'è `TEXCOORD_0`.
+  - **Le luci fredde** diventano lume di palude, le viola brace (`lume_antico.gdshaderinc`): rune, fuochi fatui, bracieri «spettro». Un lume cambiato si porta dietro la sua luce vera (`Fatui.LUME`, `Fuoco.TINTE`), sennò la fiamma è gialla e l'erba turchese.
+  - **Il fuoco** (`antico_fuoco`): otto pose dipinte, dieci al secondo, le stesse di `Antico.fiamma()` (parametro globale `pose_fuoco`).
+  - Su una striscia stretta la trama della tela fa i pioli di una scala: lì restano pieghe e macchie. Una stoffa pesante in una ricetta di pietra si accende con `"panno": 1.0` (il mantello sul trono vuoto).
+  - Si guardano con `tools/banco/mondo.sh`.
 - **Acqua a riva** (`antico_lago`): il fondo traspare a gradini e la schiuma è un merletto largo in **metri** (si divide la quota per la pendenza). Coi pixel sparsi a caso, da vicino, la riva friggeva di quadrati bianchi.
 - **Cielo e luce**: `Antico.GIORNO` e `Antico.NOTTE`, tavolozze per zona al posto di quelle di `Tenebra`, che continua a mescolare ore e tempo. La passata finale (`antico_post`) porta i colori freddi verso la terra del posto
   (`TINTE`) e lascia stare rossi, ori e ciò che fa luce. Di notte chi gioca porta una torcia che trema.

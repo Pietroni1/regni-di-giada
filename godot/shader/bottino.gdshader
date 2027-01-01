@@ -67,8 +67,10 @@ void fragment() {
 		c = mix(c, col * 1.05 + 0.02, spigolo * 0.35);
 		lustro = 0.04;
 	} else if (trama == 2) {
+		// la pietra: scheggiata a colpi corti, tutti nello stesso verso; le chiazze larghe appena (col tono pieno era una mimetica), e qualche crepa
 		float crepa = smoothstep(0.085, 0.02, celle(u * 17.0 + 3.0).x) * smoothstep(0.40, 0.60, larga);
-		c = col * (0.34 + 0.85 * larga + 0.40 * (fina - 0.5)) * (1.0 - 0.62 * crepa);
+		float colpi = rum3(q * vec3(38.0, 90.0, 38.0) + larga * 4.0);
+		c = col * (0.52 + 0.24 * larga + 0.50 * (colpi - 0.5) + 0.20 * (fina - 0.5)) * (1.0 - 0.62 * crepa);
 		c = mix(c, col * 1.10 + 0.015, spigolo * 0.55);
 		lustro = 0.06;
 	} else if (trama == 3) {
@@ -129,7 +131,8 @@ void fragment() {
 	c = terra(c) * mix(0.16, 1.0, ombra) * mix(0.62, 1.08, smoothstep(-0.55, 0.85, n.y + (media - 0.5) * 0.25));
 	// pochi toni, divisi come li divide l'occhio
 	float l = max(chiarezza(c), 0.0004);
-	float tono = max(floor(pow(l, 0.45) * 15.0 + 0.5 + (fina - 0.5) * 0.35), 0.6) / 15.0;
+	float toni = trama == 2 && com.x < 0.3 ? 24.0 : 15.0;          // (la pietra è quasi tutta nei toni scuri, dove i gradini sono più alti)
+	float tono = max(floor(pow(l, 0.45) * toni + 0.5 + (fina - 0.5) * 0.35), 0.6) / toni;
 	c *= pow(tono, 2.2222) / l;
 	ALBEDO = c;
 	METALLIC = 0.0;

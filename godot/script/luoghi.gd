@@ -151,7 +151,7 @@ static func _cimitero(n: Node3D, _s: Node3D, l: Dictionary) -> void:
 		e.rotation.y = PI - lato * 0.22
 		n.add_child(e)
 	n.add_child(Fatui.crea([Vector3(-3.6, 1.15, -2.2), Vector3(4.3, 1.4, 2.9), Vector3(-1.2, 1.9, 4.6), Vector3(1.6, 1.0, -4.4), Vector3(-6.6, 1.3, 3.2), Vector3(7.0, 1.6, -1.6)]))
-	_nebbia(n, Vector3(0, 0.5, 0), Vector3(27, 2.6, 27), 0.11, Color(0.42, 0.78, 0.80))
+	_nebbia(n, Vector3(0, 0.5, 0), Vector3(27, 2.6, 27), 0.11, Color(0.58, 0.64, 0.50))
 
 
 const PILE_SASSI := [Vector3(-1.05, -8.7, 0.95), Vector3(1.10, -7.1, 1.25), Vector3(-0.95, -5.4, 0.8), Vector3(1.25, -3.5, 1.1), Vector3(-1.75, -2.0, 1.4), Vector3(2.1, -0.9, 0.85), Vector3(-2.2, 1.2, 1.0),

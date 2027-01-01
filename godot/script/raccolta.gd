@@ -9,7 +9,7 @@ const MISURA := 3.0
 const VISTA := 74.0
 ## Che forma ha ogni nodo (tools/effetti/mestieri.py), per tipo e per fascia, e di che colore sono la sua luce e la sua lucciola.
 const FORME := [["cespo_brace", "orchidea_nebbia", "radice_luna"], ["vena_ferro", "vena_argento", "sasso_stella"], ["quarzo_fonte", "ametista_velata", "cristallo_vuoto"]]
-const LUCI := [[Color(1.0, 0.50, 0.22), Color(0.51, 0.40, 0.66), Color(0.46, 0.54, 0.66)], [Color(1.0, 0.66, 0.42), Color(0.68, 0.75, 0.80), Color(0.32, 0.49, 0.66)], [Color(0.49, 0.63, 0.66), Color(0.46, 0.31, 0.66), Color(0.54, 0.51, 0.66)]]
+const LUCI := [[Color(0.90, 0.38, 0.14), Color(0.62, 0.44, 0.52), Color(0.60, 0.66, 0.44)], [Color(0.82, 0.46, 0.22), Color(0.70, 0.68, 0.58), Color(0.84, 0.70, 0.36)], [Color(0.66, 0.64, 0.50), Color(0.58, 0.34, 0.52), Color(0.56, 0.48, 0.44)]]
 const COLORE := Color(0.98, 0.86, 0.56)          # le righe in chat e i nomi
 
 var gioco

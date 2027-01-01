@@ -1,0 +1,26 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://l2he11h3yftk"
+path="res://.godot/imported/scolpite.png-7b16e4837c1c1c8f456e7d55b531d3af.ctexarray"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://texture/antico/scolpite.png"
+dest_files=["res://.godot/imported/scolpite.png-7b16e4837c1c1c8f456e7d55b531d3af.ctexarray"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=8
+slices/vertical=1

@@ -222,7 +222,9 @@ static func segui(ents: Dictionary, acceso: bool) -> void:
 # ------------------------------------------------------------------ gli shader di tutto il gioco
 ## Gli shader che hanno una versione antica scritta apposta: stessi parametri, codice loro.
 const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago", "soglia_passata.gdshader": "antico_soglia", "chioma.gdshader": "antico_chioma",
-	"specchio.gdshader": "antico_specchio", "rupe.gdshader": "antico_rupe"}
+	"specchio.gdshader": "antico_specchio", "rupe.gdshader": "antico_rupe", "scolpita.gdshader": "antico_scolpita", "tarlato.gdshader": "antico_tarlato",
+	"pietra.gdshader": "antico_pietra", "legno.gdshader": "antico_legno", "nastro.gdshader": "antico_nastro", "drappo.gdshader": "antico_drappo", "fiore_notte.gdshader": "antico_fiore", "loto.gdshader": "antico_loto",
+	"fuoco.gdshader": "antico_fuoco", "fatuo.gdshader": "antico_fatuo", "alone_lume.gdshader": "antico_alone"}
 
 ## Quello che ad alcuni shader si cambia in più, alla fine del disegno (`a0_lu` è la luminosità): i ciliegi sono rosso sangue, i bambù spenti, i selciati chiari si scuriscono, ciò che
 ## di notte virava al blu resta di terra.
@@ -230,12 +232,10 @@ const RITOCCHI := {
 	"corteccia": "float a0_cr = rum(vec2((mondo.x + mondo.z) * 11.0, mondo.y * 2.3)); ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.50) * vec3(0.74, 0.62, 0.48) * mix(0.34, 1.12, smoothstep(0.22, 0.60, a0_cr));",
 	# (il filo di luna azzurro che nelle notti di prima staccava le forme dal buio qui le tingeva di lilla: ne resta un terzo, senza il blu)
 	"borgo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74)) * mix(1.0, 0.72, notte); EMISSION = max(EMISSION - cielo_su_scuro * vec3(0.62, 0.70, 0.86) - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.14 * (0.3 + 0.7 * pieghe) * (0.45 + 0.55 * clamp(n.y + 0.5, 0.0, 1.0)), vec3(0.0));",
-	"scolpita": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.80) * vec3(0.92, 0.88, 0.80) * mix(1.0, 0.86, notte); EMISSION = max(EMISSION - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.13 * (0.3 + 0.7 * pieghe) * (0.5 + 0.5 * clamp(n.y + 0.4, 0.0, 1.0)), vec3(0.0));",
 	"fonte_luna": "EMISSION = mix(EMISSION, pow(max(EMISSION, vec3(0.0)), vec3(1.6)) * vec3(0.50, 0.58, 0.72), notte);",          # tonda e bianca era una palla da biliardo: così di notte si vedono i mari
 	"roccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68);",
 	"tetto": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.72) * 0.86;",
 	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",
-	"fiore_notte": "EMISSION *= 0.45;",
 	# i lumi più forti diventavano quadrati bianchi: si fermano al colore del fuoco
 	"lume": "float a0_e = max(EMISSION.r, max(EMISSION.g, EMISSION.b)); EMISSION *= min(1.0, 1.15 / max(a0_e, 0.001)); EMISSION *= mix(vec3(1.0), vec3(1.0, 0.86, 0.66), smoothstep(0.6, 1.1, a0_e));",
 	# l'acqua che cade: nera fra un filo e l'altro, grigia, e chiara solo dove si rompe (era un lenzuolo celeste)

@@ -11,6 +11,8 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 uniform int tipo = 0;
 uniform bool verso_visuale = true;
 uniform float forza = 1.0;
+uniform float di_giorno = 1.0;       // quanta ne resta col sole alto (le Prove stanno sempre al buio: 1)
+global uniform float notte;
 varying float seme;
 varying flat float lontano;          // le luci sospese svaniscono a due passi dalla visuale: una lucciola addosso era un quadrato bianco
 
@@ -51,6 +53,6 @@ void fragment() {
 		vec2 e = min(UV, 1.0 - UV);
 		v = smoothstep(0.08, 0.45, n) * smoothstep(0.0, 0.22, e.x) * smoothstep(0.0, 0.22, e.y) * 0.55;
 	}
-	v *= forza * COLOR.a * lontano;
+	v *= forza * COLOR.a * lontano * mix(di_giorno, 1.0, notte);
 	ALBEDO = colore * v;
 }
