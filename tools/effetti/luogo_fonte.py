@@ -10,6 +10,7 @@ import os, sys
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI)
 from oggetti import *  # noqa: F401,F403,E402
 from oggetti import _sassi_ai_piedi, _spacco, principale  # noqa: E402
+import fronde  # noqa: E402
 
 USCITA = os.path.join(QUI, "..", "..", "godot", "modelli", "luogo_fonte.glb"); DATI = os.path.join(QUI, "..", "..", "godot", "dati", "luogo_fonte.json")
 GROSSO = float(os.environ.get("GROSSO", "1"))
@@ -72,52 +73,15 @@ def glicine(quale):
     POSATOI["fonte_glicine_" + "ab"[quale]] = A.posatoi(f, 2) or [[0.0, 3.9, 0.0]]; return A.forma(f, (-4.3, -0.30, -1.3), (4.3, 5.9, 1.9), 0.027 * GROSSO, 15000)
 
 
-# ------------------------------------------------------------------ il glicine vero: grappoli e foglie, fogli piegati lungo la costola
-class _Fogli:
-    """Raccoglie petali e foglie: ognuno un foglio con due facce, i colori dei vertici (R luce, G 0 = secondo materiale)."""
-    def __init__(self): self.P, self.Q, self.K, self.F, self.o = [], [], [], [], 0
-
-    def metti(self, v, n, c, f):
-        n = np.asarray(n, float); self.P.append(np.asarray(v, float)); self.Q.append(n / np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]); self.K.append(np.asarray(c, float)); self.F.append(np.asarray(f, int) + self.o); self.o += len(v)
-
-    def petalo(self, base, verso, su, lungo, largo, colma, chiaro, g=1.0, punta=0.55):
-        """Sei punti: la base, due spalle, due fianchi alti e la punta tonda. `verso`: dove va; `su`: il dritto; `colma`: quanto si imbarca."""
-        d, u = np.asarray(verso, float), np.asarray(su, float); d = d / np.linalg.norm(d); u = u - d * (u @ d); u /= np.linalg.norm(u); w = np.cross(u, d); c = V(*base)
-        v = np.array([c, c + d * lungo * 0.45 + w * largo * 0.5 + u * colma, c + d * lungo * 0.45 - w * largo * 0.5 + u * colma, c + d * lungo * 0.86 + w * largo * punta * 0.5 + u * colma * 0.7, c + d * lungo * 0.86 - w * largo * punta * 0.5 + u * colma * 0.7, c + d * lungo])
-        n = np.array([u, u - w * 0.5, u + w * 0.5, u - w * 0.35 + d * 0.3, u + w * 0.35 + d * 0.3, u + d * 0.5]); k = np.stack([chiaro * np.array([0.50, 0.92, 0.92, 1.0, 1.0, 1.0]), np.full(6, g), np.ones(6), np.ones(6)], 1); f = [(0, 1, 2), (1, 3, 2), (2, 3, 4), (3, 5, 4)]
-        self.metti(v, n, k, f); self.metti(v - u * 0.002, -n, k * V(0.72, 1, 1, 1), [q[::-1] for q in f])
-
-    def chiudi(self):
-        P, Q, K, F = np.vstack(self.P), np.vstack(self.Q), np.vstack(self.K), np.vstack(self.F); fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); giu = (fn * Q[F].mean(1)).sum(1) < 0; F[giu] = F[giu][:, ::-1]; return P, Q, np.clip(K, 0, 1), F
-
-
+# ------------------------------------------------------------------ il glicine vero: grappoli e foglie, carte dipinte come le chiome (fronde.py)
 def grappolo(quale):
-    """Un grappolo di glicine che pende: i fiori grandi e aperti in cima, i boccioli in fondo. Ogni fiore è una vela tonda che si alza e una barchetta più chiara sotto (il secondo materiale: di notte fa un filo di luce)."""
-    caso = np.random.default_rng(360 + quale); lu, la, n = ((1.35, 0.205, 46), (0.92, 0.200, 34), (1.80, 0.205, 60))[quale]; T = _Fogli()
-    for k in range(n):
-        t = (k + 0.5) / n; g = np.pi * (1 + 5 ** 0.5) * k + caso.normal(0, 0.15); r = la * (1 - 0.86 * t ** 1.5) * (0.72 + 0.28 * liscio(0.0, 0.10, t)); s = 0.225 * (1 - 0.62 * t) * caso.uniform(0.88, 1.12); c = V(np.sin(g) * r + 0.035 * np.sin(t * 5 + quale), -0.05 - lu * t, np.cos(g) * r + 0.035 * np.cos(t * 4)); f = V(np.sin(g), 0, np.cos(g)); lu_ = 0.62 + 0.38 * caso.random()
-        if t < 0.80:
-            T.petalo(c, f * 0.45 + V(0, 1, 0), f * 1.0 - V(0, 0.45, 0), s * 1.0, s * 1.18, s * 0.16, lu_, 1.0, 0.72); T.petalo(c, f * 1.0 - V(0, 0.55, 0), f * 0.55 + V(0, 1, 0), s * 0.78, s * 0.62, s * 0.20, lu_, 0.0, 0.60)
-        else:
-            T.petalo(c, f * 0.5 - V(0, 1, 0), f, s * 1.25, s * 0.85, s * 0.25, lu_ * 0.86, 1.0, 0.5)
-    y = np.array([0.02, -0.25, -0.70, -0.98]) * lu; ra = np.array([0.012, 0.085, 0.052, 0.004]); g = np.arange(5) * 2 * np.pi / 5; v = np.stack([np.outer(ra, np.sin(g)) + 0.035 * np.sin(-y / lu * 5 + quale)[:, None], np.repeat(y[:, None], 5, 1), np.outer(ra, np.cos(g)) + 0.035 * np.cos(-y / lu * 4)[:, None]], -1).reshape(-1, 3); nn = np.tile(np.stack([np.sin(g), 0 * g, np.cos(g)], 1), (4, 1)); f = []
-    for i in range(3):
-        for j in range(5): a_, b_ = i * 5 + j, i * 5 + (j + 1) % 5; f += [(a_, a_ + 5, b_), (b_, a_ + 5, b_ + 5)]
-    T.metti(v, nn, np.tile([0.30, 0.9, 1, 1], (20, 1)), f); return T.chiudi()
+    """Un grappolo di glicine che pende, grosso in cima e a punta in fondo."""
+    return fronde.grappolo(360 + quale, *((1.35, 0.225, 6), (0.92, 0.215, 4), (1.80, 0.225, 8))[quale], appunta=0.72)
 
 
 def fronda(quale):
-    """Le foglie del glicine: da un nodo del ramo partono quattro o cinque fronde che ricadono, ognuna con le foglioline a coppie e una in punta."""
-    caso = np.random.default_rng(380 + quale); T = _Fogli()
-    for k in range(5):
-        g = 2 * np.pi * k / 5 + caso.uniform(-0.35, 0.35); f = V(np.sin(g), 0, np.cos(g)); w = V(np.cos(g), 0, -np.sin(g)); L = caso.uniform(0.46, 0.74); lu_ = caso.uniform(0.68, 1.0)
-        def asta(t): return f * L * (0.92 * t - 0.12 * t * t) + V(0, 0.20 * np.sin(np.pi * min(t * 0.9, 1)) - 0.42 * L * t * t, 0)
-        for i in range(4):
-            t = 0.26 + 0.22 * i; c = asta(t); av = asta(t + 0.05) - c; av /= np.linalg.norm(av); s = 0.175 * (1 - 0.10 * i)
-            for l in (-1, 1): T.petalo(c, w * l * 0.95 + av * 0.55 - V(0, 0.75, 0), V(0, 1, 0) + w * l * 0.65, s * 1.15, s * 0.58, s * 0.10, lu_ * caso.uniform(0.82, 1.05), 1.0 if (i + k) % 4 else 0.0, 0.55)
-        T.petalo(asta(1.0), asta(1.0) - asta(0.9), V(0, 1, 0) + f * 0.3, 0.20, 0.090, 0.018, lu_, 1.0, 0.55)
-        q = np.array([asta(t) for t in (0, 0.35, 0.7, 1.0)]); T.metti(np.vstack([q + w * 0.007, q - w * 0.007]), np.tile(V(0, 1, 0), (8, 1)), np.tile([0.5, 1.0, 1, 1], (8, 1)), [(i, i + 1, i + 4) for i in range(3)] + [(i + 1, i + 5, i + 4) for i in range(3)])
-    return T.chiudi()
+    """Le foglie del glicine attorno a un nodo del ramo."""
+    return fronde.fronda(380 + quale)
 
 
 # ------------------------------------------------------------------ le aiuole, i conigli

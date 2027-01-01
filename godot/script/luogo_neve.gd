@@ -1132,14 +1132,19 @@ func _fili() -> void:
 
 ## Quello che sta per terra: le orme dei Vegliardi, i passi di chi ci abita, la brina attorno al Lume.
 func _orme(c: Cantiere) -> void:
-	var posa := func(x: float, z: float, giro: float, w: float, h: float, r: Rect2) -> void:
+	var posa := func(x: float, z: float, giro: float, w: float, h: float, r: Rect2, su := 0.05) -> void:
 		var d := Vector2(cos(giro), -sin(giro)) * w * 0.5
 		var e := Vector2(sin(giro), cos(giro)) * h * 0.5
 		var p := []
 		for q: Vector2 in [-d - e, d - e, d + e, -d + e]:
-			p.append(Vector3(x + q.x, _su(x + q.x, z + q.y) + 0.05, z + q.y))
+			p.append(Vector3(x + q.x, _su(x + q.x, z + q.y) + su, z + q.y))
 		c.quadro(p[0], p[1], p[2], p[3], K.ORME, PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]))
-	posa.call(0.0, 0.0, 0.4, 9.5, 9.5, Rect2(0.508, 0.004, 0.488, 0.488))
+	# il gelo che cammina sul selciato: tante stelle, grandi come si vedono (una sola di nove metri era una macchia di vernice)
+	for k in 9:
+		var g := TAU * k / 9.0 + caso.randf_range(-0.25, 0.25)
+		var m := caso.randf_range(2.3, 3.5)
+		var l := 1.9 + m * 0.30 + caso.randf_range(0.0, 0.9)
+		posa.call(sin(g) * l, cos(g) * l, caso.randf() * TAU, m, m, Rect2(0.508, 0.004, 0.488, 0.488), 0.05 + 0.006 * k)
 	var passo := func(linea: Array, m: float) -> void:
 		var resto := 0.0
 		var pari := true

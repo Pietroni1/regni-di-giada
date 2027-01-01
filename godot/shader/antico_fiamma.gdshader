@@ -1,7 +1,7 @@
 shader_type spatial;
-// Il fuoco dello stile antico: otto pose da 32 x 64 pixel, dieci al secondo, un foglio che si gira verso chi guarda. Il colore dell'istanza è quello della fiamma (alfa a zero: quello del fuoco).
+// Il fuoco dello stile antico: otto pose da 128 x 256 pixel (tools/antico/fiamme.py), dieci al secondo, un foglio che si gira verso chi guarda. Il colore dell'istanza è quello della fiamma (alfa a zero: quello del fuoco).
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
-uniform sampler2D pose : source_color, filter_nearest, repeat_disable;
+uniform sampler2D pose : source_color, filter_nearest_mipmap, repeat_disable;
 uniform float forza = 1.5;
 uniform float cuore = 0.8;                      // quanto è chiaro il mezzo di una fiamma tinta
 varying flat float seme;

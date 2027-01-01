@@ -139,8 +139,8 @@ static func reliquie(t: TerraLontana, s: Node3D) -> void:
 				pezzo("cantore", "coro", g, Vector3.ZERO, 0.0, m, 260.0)
 				_voce(g, Vector3(0, 2, 0), "canto", 26.0, 0.20)
 				Statue.fiammella(Color(0.72, 1.0, 0.42), g, Vector3(0, 2.3, 2.0) * m, 0.8, 120.0)
-				Luoghi._luce_notte(g, Vector3(0, 5.0, -12.0) * m, Color(0.86, 1.0, 0.70), 2.6, 9.0)
-				Luoghi._pulviscolo(g, Vector3(0, 1.0, -2.6), Vector3(2.4, 0.6, 2.4), 12, Color(0.75, 1.0, 0.45))
+				Luoghi._luce_notte(g, Vector3(0, 5.0, -12.0) * m, Color(0.90, 0.90, 0.66), 2.6, 9.0)
+				Luoghi._pulviscolo(g, Vector3(0, 1.0, -2.6), Vector3(2.4, 0.6, 2.4), 12, Color(0.88, 0.84, 0.46))
 			"distesa":
 				var giro := float(q[2])
 				var quota := func(lx: float, lz: float) -> float:          # il terreno sotto un punto del serpente
@@ -174,9 +174,9 @@ static func _selva(t: TerraLontana, radice: Node3D) -> void:
 	for q in [[0.0, 5.62, -3.4, 1.0], [-1.0, 5.25, -0.6, 0.8], [0.95, 5.15, 1.0, 0.72]]:
 		pezzo("zucca", "canna", g, Vector3(q[0], q[1], q[2]), rng.randf() * TAU, q[3], 130.0)
 	Edifici.luce_notte(Vector3(0, 3.7, -3.4), CALDO, 4.2, 15.0, g)
-	Luoghi._luce_notte(g, Vector3(0, 5.5, -14.0), Color(0.82, 1.0, 0.74), 3.4, 26.0)          # la luna sta dietro: il volto lo schiarisce la radura
-	Luoghi._nebbia(g, Vector3(0, 1.2, -6.5), Vector3(11, 4.2, 12), 0.05, Color(0.68, 0.86, 0.72))
-	Luoghi._pulviscolo(g, Vector3(0, 1.0, -7.0), Vector3(5.0, 0.8, 5.0), 26, Color(0.75, 1.0, 0.45))
+	Luoghi._luce_notte(g, Vector3(0, 5.5, -14.0), Color(0.88, 0.90, 0.68), 3.4, 26.0)          # la luna sta dietro: il volto lo schiarisce la radura
+	Luoghi._nebbia(g, Vector3(0, 1.2, -6.5), Vector3(11, 4.2, 12), 0.05, Color(0.74, 0.74, 0.60))
+	Luoghi._pulviscolo(g, Vector3(0, 1.0, -7.0), Vector3(5.0, 0.8, 5.0), 26, Color(0.88, 0.84, 0.46))
 	# massi ai suoi piedi, come se fosse uscito dalla terra
 	var sasso := Rupi.materia(t.id, TerraLontana._materiali[t.id], Rupi.MASSI)
 	for q in [[-7.4, 24.6, 1, 1.5], [-6.2, 22.0, 2, 0.8], [7.3, 24.0, 3, 1.4], [6.0, 21.4, 1, 0.7], [-7.9, 29.6, 2, 1.7], [8.0, 29.0, 1, 1.6]]:
@@ -187,7 +187,7 @@ static func _selva(t: TerraLontana, radice: Node3D) -> void:
 		c.rotation.z = rng.randf_range(-0.10, 0.10)
 		pezzo("cantore", "coro", c, Vector3.ZERO, 0.0, q[2], 140.0)
 		Statue.fiammella(Color(0.72, 1.0, 0.42), c, Vector3(0, 1.4, 2.0) * float(q[2]), 0.42, 90.0)
-		Luoghi._luce_notte(c, Vector3(0, 6.5, -16.0) * float(q[2]), Color(0.86, 1.0, 0.70), 1.5, 4.5)
+		Luoghi._luce_notte(c, Vector3(0, 6.5, -16.0) * float(q[2]), Color(0.90, 0.90, 0.66), 1.5, 4.5)
 	# i lampioni: sei attorno allo spiazzo, due coppie sulla strada
 	for k in range(6):
 		var a := TAU * (k + 0.5) / 6.0
@@ -296,8 +296,8 @@ static func _loto(genitore: Node3D, dove: Vector3, giro: float, misura := 1.15) 
 	pezzo("loto_chino", "loto", g, Vector3.ZERO, 0.0, misura)
 	Statue.fiammella(Color(1.0, 0.70, 0.46), g, Vector3(4.42, 5.75, 0) * misura, 0.75, 140.0)
 	Edifici.luce_notte(Vector3(4.9, 3.9, 0) * misura, Color(1.0, 0.76, 0.66), 2.6, 14.0, g)
-	Luoghi._luce_notte(g, Vector3(1.6, 6.4, -5.5), Color(0.84, 0.88, 1.0), 2.2, 13.0)          # la luna sta dietro ai fiori: chi arriva li vedrebbe in ombra
-	Luoghi._petali(g, Vector3(4.6, 5.0, 0) * misura, Color(0.92, 0.60, 0.34))
+	Luoghi._luce_notte(g, Vector3(1.6, 6.4, -5.5), Color(0.92, 0.88, 0.80), 2.2, 13.0)          # la luna sta dietro ai fiori: chi arriva li vedrebbe in ombra
+	Luoghi._petali(g, Vector3(4.6, 5.0, 0) * misura, Color(0.76, 0.60, 0.44))
 
 
 ## Un portale di lacca scolpito, con due lanterne di carta sotto la trave. La luce sta dalla parte di chi arriva (-z): di là lo schiarisce la luna, di qua sarebbe nero.

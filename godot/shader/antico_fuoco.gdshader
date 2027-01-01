@@ -1,6 +1,6 @@
 shader_type spatial;
 // Le lingue di candele, ciotole e bracieri nello stile antico: prende il posto di fuoco.gdshader (Antico.RIFATTI) coi suoi stessi parametri. Sono le pose dipinte delle torce (texture/antico/fuoco.png: otto da
-// 32 x 64 pixel, dieci al secondo), su un foglio che si gira verso chi guarda. Le fiamme fredde, che sommate erano lampadine bianche, sono fuochi fatui color palude; le viola, brace.
+// 128 x 256 pixel, dieci al secondo), su un foglio che si gira verso chi guarda. Le fiamme fredde, che sommate erano lampadine bianche, sono fuochi fatui color palude; le viola, brace.
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://shader/lume_antico.gdshaderinc"
 

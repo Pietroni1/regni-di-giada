@@ -4,7 +4,7 @@ extends RefCounted
 ## passa sotto i tre bracieri (due mani a coppa: Fuoco.braciere) e finisce all'altare. Dove le mani ci sono, il viale le ha con due dita alzate: è il giuramento.
 ## Quello che risponde: sotto una mano che regge, le dita si stringono e cade un filo di polvere (`Stretta`); quando il custode è desto, sul basamento in ginocchio non c'è più nessuno (`Ginocchio`).
 
-const ACQUA := Color(0.30, 0.95, 0.80)          # la luce del giuramento: quella della fiamma del rito
+const ACQUA := Color(0.72, 0.78, 0.42)          # la luce del giuramento: quella della fiamma del rito, lume di palude
 const PIETRA := {"colore": Color(0.500, 0.468, 0.428), "rupe": Color(0.385, 0.358, 0.335), "altro": Color(0.46, 0.30, 0.12), "altro_metallo": 0.75, "altro_ruvido": 0.42,
 	"muschio": 0.62, "colature": 0.9, "crepe": 0.25, "grana": 1.0, "licheni": 0.85}
 const DI_CHE := {
@@ -26,7 +26,7 @@ const MATERIE := {
 	"tempio_base": {"colore": Color(0.415, 0.390, 0.362), "altro": Color(0.10, 0.12, 0.115), "altro_metallo": 0.0, "altro_ruvido": 0.7, "altro_luce": ACQUA, "forza_luce": 0.8, "luce_giorno": 0.0,
 		"muschio": 0.5, "colature": 0.5, "crepe": 0.0, "grana": 1.0, "licheni": 0.7},
 	# la catena: ferro che piove da mille anni, e sotto il pelo del pavimento, dove sfrega sulla pietra, il giuramento fa ancora luce
-	"tempio_catena": {"ferro": 1, "colore": Color(0.30, 0.27, 0.25), "altro": Color(0.10, 0.12, 0.115), "altro_metallo": 0.0, "altro_ruvido": 0.7, "altro_luce": ACQUA, "forza_luce": 0.8, "luce_giorno": 0.0,
+	"tempio_catena": {"ferro": 1, "colore": Color(0.30, 0.27, 0.25), "altro": Color(0.10, 0.12, 0.115), "altro_metallo": 0.0, "altro_ruvido": 0.7, "altro_luce": ACQUA, "forza_luce": 0.20, "luce_giorno": 0.0,
 		"muschio": 0.5, "colature": 0.0, "crepe": 0.0, "grana": 0.6},
 }
 const PALMO := 7.84                             # a quest'altezza le travi poggiano sulle mani
@@ -54,9 +54,9 @@ static func costruisci(n: Node3D, s: Node3D, l: Dictionary) -> void:
 	_viale(n, s, l)
 	_macerie(n, rng)
 	# l'aria: nebbia che ristagna fra le braccia, pulviscolo, un filo di luna sul Giurato (la sagoma si deve leggere), il chiarore freddo dell'altare e quello che esce dalla pupilla
-	Luoghi._nebbia(n, Vector3(0, 1.0, -1), Vector3(46, 5.5, 52), 0.034, Color(0.55, 0.75, 0.8))
+	Luoghi._nebbia(n, Vector3(0, 1.0, -1), Vector3(46, 5.5, 52), 0.034, Color(0.58, 0.60, 0.53))
 	Luoghi._pulviscolo(n, Vector3(0, 1.5, -2), Vector3(9, 1.5, 13), 46, ACQUA.lightened(0.3))
-	Luoghi._luce_notte(n, Vector3(float(l.statua.x) - 1.5, 5.6, float(l.statua.z) + 5.5), Color(0.66, 0.80, 1.0), 5.0, 15.0)
+	Luoghi._luce_notte(n, Vector3(float(l.statua.x) - 1.5, 5.6, float(l.statua.z) + 5.5), Color(0.86, 0.85, 0.74), 4.2, 15.0)
 	Luoghi._luce_notte(n, Vector3(float(l.altare.x), 2.6, float(l.altare.z) + 1.6), ACQUA, 1.5, 14.0)
 	Luoghi._luce_notte(n, Vector3(0, 5.5, -15.4), ACQUA.lightened(0.15), 1.6, 7.5)
 	Scenografia.cupi.append(n.position)
@@ -167,7 +167,7 @@ static func _giurato(n: Node3D, dove: Vector3, elmo_a: Vector3) -> void:
 	var chi := Node3D.new()
 	g.add_child(chi)
 	g.chi_sta = chi
-	var antica := {"colore": Color(0.475, 0.448, 0.418), "altro": Color(0.10, 0.16, 0.15), "altro_metallo": 0.0, "altro_luce": ACQUA, "forza_luce": 1.6, "muschio": 0.7, "colature": 0.9, "crepe": 0.7, "grana": 0.8, "licheni": 0.6}
+	var antica := {"colore": Color(0.475, 0.448, 0.418), "altro": Color(0.10, 0.16, 0.15), "altro_metallo": 0.0, "altro_luce": ACQUA, "forza_luce": 0.62, "luce_giorno": 0.10, "muschio": 0.7, "colature": 0.9, "crepe": 0.7, "grana": 0.8, "licheni": 0.6}
 	Statue.crea("giurato", antica, chi, Vector3.ZERO)
 	Statue.crea("giurato_spada", antica.merged({"colore": Color(0.36, 0.345, 0.335), "muschio": 0.3}, true), chi, Vector3(0, 0, 2.2))
 	Edifici.scatola(Vector3(0.07, 2.8, 0.19), Vector3(0, 1.80, 2.2), Edifici.lume(ACQUA, 1.4, 0.05), chi)

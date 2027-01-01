@@ -6,7 +6,8 @@ import numpy as np
 import villaggio as V  # noqa: E402
 from villaggio import D, G, N, S, Quadro, caso, colature, conci, crepe, fino, giro, giu, gonfia, linea, nube, rumore, sassi, scatola, tondo, xx, yy  # noqa: E402
 
-FREDDA = [(20, 25, 36), (50, 60, 80), (92, 106, 130), (142, 156, 176), (192, 201, 212), (234, 235, 232)]          # la neve: azzurra nelle ombre, mai bianca di carta
+FREDDA = [(20, 24, 33), (47, 55, 69), (84, 94, 109), (124, 133, 145), (162, 167, 172), (206, 204, 196)]          # la neve: azzurra nelle ombre, mai bianca di carta (la stessa di quella a terra, terreno.py)
+BRINA = [(26, 32, 42), (52, 64, 78), (82, 98, 112), (112, 128, 140), (140, 154, 162), (168, 178, 180)]           # la brina sul selciato: ghiaccio sporco, non vernice bianca
 GELO = [(4, 10, 20), (12, 38, 62), (30, 86, 120), (86, 164, 190), (176, 230, 238), (246, 255, 255)]                # il ghiaccio, del colore del Lume
 
 
@@ -106,7 +107,7 @@ def orme():
     for k in range(11):
         a = k / 11 * 2 * np.pi + caso(-0.18, 0.18); l = caso(20, 30); p = [(96 + np.cos(a + 0.10 * np.sin(t * 5 + k)) * l * t, 32 + np.sin(a + 0.10 * np.sin(t * 5 + k)) * l * t) for t in np.linspace(0.02, 1, 7)]; st = np.minimum(st, linea(p, 0.0) - 1.5 * (1 - np.hypot(xx - 96, yy - 32) / 34))
         for u in (2, 3, 4, 5): b = a + (0.75 if u % 2 else -0.75); c = p[u]; st = np.minimum(st, linea([c, (c[0] + np.cos(b) * (13 - u * 1.8), c[1] + np.sin(b) * (13 - u * 1.8))], 0.45))
-    m = giu(st + (fino(rumore(2)) - 0.5) * 0.6 < 0) & (np.arange(N)[None, :] >= 65) & (np.arange(N)[:, None] < 63); s_ = Quadro('grigio', 12.6); im = np.where(m[..., None], _rampa(s_.finisci(0.2, 1.4, 1.4), GELO), im); pieno |= m; u_ = np.full((G, G), 9.0)
+    m = giu(st + (fino(rumore(2)) - 0.5) * 0.6 < 0) & (np.arange(N)[None, :] >= 65) & (np.arange(N)[:, None] < 63); s_ = Quadro('grigio', 9.6); s_.b += (nube(16, 3) - 0.5) * 9.0; im = np.where(m[..., None], _rampa(s_.finisci(0.2, 1.4, 1.4), BRINA), im); pieno |= m; u_ = np.full((G, G), 9.0)
     for k, (x, a, b) in enumerate(((78, 68, 121), (93, 66, 126), (109, 67, 123))):
         p = [(x + 7 - t * 14 + 2.5 * np.sin(t * 3.2 + k), a + t * (b - a)) for t in np.linspace(0, 1, 12)]; t = np.clip((yy - a) / (b - a), 0, 1); u_ = np.minimum(u_, linea(p, 0.0) - 4.6 * np.sin(np.pi * np.clip(t * 0.95 + 0.03, 0, 1)) ** 0.8 + (fino(rumore(4)) - 0.5) * 1.8)
     g = Quadro('nero', 2.2); nero, chiaro = giu(u_ < 0), giu((u_ >= 0) & (u_ < 1.3)); g.tinta(chiaro, 'terra', 9.0); im = np.where((nero | chiaro)[..., None], g.finisci(0.2, 1.0, 1.0), im); pieno |= nero | chiaro; return _ritaglia(im, pieno, (96, 110, 132))

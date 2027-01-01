@@ -7,7 +7,7 @@ extends Node3D
 ## (Tenebra.copia_cielo) e culla le isole.
 
 const ROSSO := Color(0.72, 0.13, 0.09)
-const ROSA := Color(1.0, 0.62, 0.82)
+const ROSA := Color(0.72, 0.52, 0.44)
 
 var _specchio: ShaderMaterial
 var _conta := 0.0
@@ -172,7 +172,7 @@ func _isola(t: TerraLontana, s: Node3D, v: Node3D, M: Dictionary, rng: RandomNum
 		Scenografia._senza_ombra(Edifici.scatola(Vector3(0.30, 0.95, 0.03), Vector3(0.28 + sin(a) * 2.46, 4.36, -0.11 + cos(a) * 2.46), M.carta, ab)).rotation.y = a
 	for k in range(4):
 		Luoghi._petali(v, ab.position + Vector3(rng.randf_range(-7, 7), 10.5, rng.randf_range(-7, 7)), ROSA)
-	Luoghi._luce_notte(v, ab.position + Vector3(0, 7.4, 0), Color(1.0, 0.78, 0.88), 2.6, 26.0)
+	Luoghi._luce_notte(v, ab.position + Vector3(0, 7.4, 0), Color(1.0, 0.84, 0.70), 2.6, 26.0)
 	# nel cavo, una lanternina appesa
 	Scenografia._senza_ombra(Edifici.cilindro(0.17, 0.15, 0.34, Vector3(0.35, 2.75, -1.55), M.lume, ab, 8))
 	Edifici.cilindro(0.20, 0.20, 0.05, Vector3(0.35, 2.94, -1.55), M.nero, ab, 8)

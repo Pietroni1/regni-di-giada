@@ -1117,8 +1117,8 @@ static func _serra(p: Personaggio) -> void:
 	lume.distance_fade_length = 10.0
 	lume.position = _riposo(p, "head") * Vector3(0.0, 2.30, 0.42)          # davanti alla campana: dentro bruciava il fiore
 	testa.add_child(lume)
-	# i petali: lilla dai grappoli, corallo dal fiore; pochi, e cadono piano girando
-	for f: Array in [[Vector3(0.44, 2.05, 0.06), Vector3(0.14, 0.16, 0.08), 9, Color(0.45, 0.35, 0.66)], [Vector3(0.0, 1.62, 0.24), Vector3(0.16, 0.10, 0.04), 4, Color(1.0, 0.46, 0.36)]]:
+	# i petali: prugna secca dai grappoli, mattone dal fiore; pochi, e cadono piano girando
+	for f: Array in [[Vector3(0.44, 2.05, 0.06), Vector3(0.14, 0.16, 0.08), 9, Color(0.42, 0.28, 0.33)], [Vector3(0.0, 1.62, 0.24), Vector3(0.16, 0.10, 0.04), 4, Color(0.70, 0.30, 0.20)]]:
 		var c := _petali_che_cadono(int(f[2]), f[1], f[3])
 		c.transform = _riposo(p, "chest") * Transform3D(Basis.IDENTITY, f[0])
 		petto.add_child(c)
@@ -1127,15 +1127,8 @@ static func _serra(p: Personaggio) -> void:
 static func _petali_che_cadono(quanti: int, sparsi: Vector3, tinta: Color) -> CPUParticles3D:
 	var c := CPUParticles3D.new()
 	if not Mostri._mesh.has("petalo_che_cade"):
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		m.alpha_scissor_threshold = 0.4
-		m.albedo_texture = Cielo._petalo()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.billboard_keep_scale = true
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/antico_petalo.gdshader")
 		var q := QuadMesh.new()
 		q.size = Vector2(0.036, 0.050)
 		q.material = m
@@ -1158,7 +1151,7 @@ static func _petali_che_cadono(quanti: int, sparsi: Vector3, tinta: Color) -> CP
 	c.angular_velocity_max = 150.0
 	c.scale_amount_min = 0.7
 	c.scale_amount_max = 1.25
-	c.color = tinta
+	c.color = tinta.srgb_to_linear()
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.visibility_range_end = 32.0
 	return c

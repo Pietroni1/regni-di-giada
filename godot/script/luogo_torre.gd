@@ -47,8 +47,8 @@ static func costruisci(n: Node3D, _s: Node3D, _l: Dictionary) -> void:
 	var fiato := Fiato.new()
 	fiato.position = Vector3(0, 4.0, 2.75)
 	n.add_child(fiato)
-	Luoghi._nebbia(n, Vector3(0, 0.8, 2), Vector3(26, 3.2, 26), 0.030, Color(0.62, 0.72, 0.86))
-	Luoghi._luce_notte(n, Vector3(-3.4, 1.4, 6.6), Color(0.62, 0.76, 1.0), 1.7, 11.0)          # un filo di luna sul volto, dal basso: di notte la faccia si deve leggere
+	Luoghi._nebbia(n, Vector3(0, 0.8, 2), Vector3(26, 3.2, 26), 0.030, Color(0.62, 0.61, 0.56))
+	Luoghi._luce_notte(n, Vector3(-3.4, 1.4, 6.6), Color(0.84, 0.82, 0.74), 1.7, 11.0)          # un filo di luna sul volto, dal basso: di notte la faccia si deve leggere
 
 
 ## Il pino cresciuto fra i merli (gli stessi modelli delle mappe lontane).

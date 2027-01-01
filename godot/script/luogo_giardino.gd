@@ -5,6 +5,7 @@ extends RefCounted
 ## Quello che risponde: quando ci si avvicina la luna d'acqua si gonfia verso chi guarda, come una goccia che sta per cadere, e non cade mai (`Luna`).
 
 const BORGO := preload("res://shader/borgo.gdshader")
+const FIORITURA := preload("res://shader/fioritura.gdshader")
 const PELO := 0.52                                  # l'acqua nella vasca
 const ALTA := 3.35                                  # il mezzo della luna d'acqua, e quanto è grande
 const RAGGIO := 1.02
@@ -14,17 +15,17 @@ const TREPPIEDE := Vector3(10.4, 0, 8.4)
 const MATERIE := {
 	"giardino": {"shader": BORGO, "selce_0": Color(0.400, 0.405, 0.410), "selce_1": Color(0.560, 0.550, 0.520), "selce_2": Color(0.200, 0.215, 0.240), "selce_3": Color(0.300, 0.310, 0.325), "selce_4": Color(0.420, 0.395, 0.370),
 		"giunto": Color(0.140, 0.205, 0.120), "brace_selciato": 0.0, "muschio": 0.7},
-	"giardino_fiori": {"shader": BORGO, "stoffa_0": Color(0.700, 0.520, 0.740), "stoffa_1": Color(0.560, 0.150, 0.460), "stoffa_2": Color(0.780, 0.700, 0.720), "stoffa_3": Color(0.420, 0.200, 0.640), "stoffa_4": Color(0.300, 0.150, 0.500)},
+	"giardino_fiori": {"shader": BORGO, "stoffa_0": Color(0.430, 0.330, 0.350), "stoffa_1": Color(0.340, 0.100, 0.130), "stoffa_2": Color(0.600, 0.540, 0.430), "stoffa_3": Color(0.270, 0.160, 0.220), "stoffa_4": Color(0.190, 0.115, 0.160)},
 	"fonte": {"colore": Color(0.400, 0.400, 0.405), "rupe": Color(0.120, 0.170, 0.235), "altro": Color(0.86, 0.88, 0.90), "altro_metallo": 0.0, "altro_ruvido": 0.5, "muschio": 0.55, "colature": 0.9, "crepe": 0.25, "grana": 1.0, "licheni": 0.7},
 	# la parte chiara delle lune è lustra e di notte fa un filo di luce, come se l'avesse tenuta da parte
-	"fonte_luna": {"colore": Color(0.340, 0.345, 0.360), "rupe": Color(0.105, 0.115, 0.145), "altro": Color(0.600, 0.605, 0.590), "altro_metallo": 0.0, "altro_ruvido": 0.32, "altro_luce": Color(0.45, 0.70, 1.0), "forza_luce": 0.85, "luce_giorno": 0.0,
+	"fonte_luna": {"colore": Color(0.340, 0.345, 0.360), "rupe": Color(0.105, 0.115, 0.145), "altro": Color(0.600, 0.605, 0.590), "altro_metallo": 0.0, "altro_ruvido": 0.32, "altro_luce": Color(0.88, 0.82, 0.60), "forza_luce": 0.55, "luce_giorno": 0.0,
 		"muschio": 0.35, "colature": 0.5, "crepe": 0.1, "grana": 0.7, "licheni": 0.5},
 	"fonte_glicine": {"colore": Color(0.350, 0.335, 0.310), "rupe": Color(0.24, 0.21, 0.19), "muschio": 0.80, "colature": 0.9, "crepe": 0.45, "grana": 1.0, "licheni": 0.9},
 	"fonte_terra": {"colore": Color(0.385, 0.375, 0.350), "rupe": Color(0.150, 0.105, 0.080), "muschio": 0.60, "colature": 0.7, "crepe": 0.1, "grana": 1.0, "licheni": 0.7},
-	"fonte_coniglio": {"colore": Color(0.450, 0.435, 0.410), "rupe": Color(0.11, 0.10, 0.12), "altro": Color(1.0, 0.86, 0.62), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(1.0, 0.72, 0.38), "forza_luce": 3.0, "luce_giorno": 0.12,
+	"fonte_coniglio": {"colore": Color(0.450, 0.435, 0.410), "rupe": Color(0.11, 0.10, 0.12), "altro": Color(0.62, 0.45, 0.25), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(1.0, 0.64, 0.28), "forza_luce": 1.3, "luce_giorno": 0.12,
 		"muschio": 0.55, "colature": 0.7, "crepe": 0.1, "grana": 0.8, "licheni": 0.7},
-	"fonte_grappolo": {"colore": Color(0.310, 0.170, 0.400), "altro": Color(0.560, 0.430, 0.600), "altro_metallo": 0.0, "altro_ruvido": 0.8, "altro_luce": Color(0.60, 0.34, 1.0), "forza_luce": 0.45, "luce_giorno": 0.02, "muschio": 0.0, "colature": 0.0, "crepe": 0.0, "luna": 0.16},
-	"fonte_foglie": {"colore": Color(0.225, 0.380, 0.125), "altro": Color(0.440, 0.560, 0.180), "altro_metallo": 0.0, "altro_ruvido": 0.8, "muschio": 0.0, "colature": 0.0, "crepe": 0.0},
+	"fonte_grappolo": {"shader": FIORITURA, "fiore_buio": Color(0.165, 0.100, 0.125), "fiore_mezzo": Color(0.360, 0.245, 0.285), "fiore_chiaro": Color(0.610, 0.480, 0.460), "fiore_secco": Color(0.520, 0.360, 0.220), "lume_fiore": Color(0.90, 0.80, 0.62), "forza_luce": 0.5},
+	"fonte_foglie": {"shader": FIORITURA, "fiore_buio": Color(0.110, 0.130, 0.060), "fiore_mezzo": Color(0.270, 0.280, 0.150), "fiore_chiaro": Color(0.435, 0.415, 0.245), "fiore_secco": Color(0.500, 0.380, 0.200)},
 }
 const DI_PIETRA := {
 	"fonte_vasca": "fonte", "fonte_glicine_a": "fonte_glicine", "fonte_glicine_b": "fonte_glicine", "fonte_aiuola": "fonte_terra", "fonte_coniglio": "fonte_coniglio",
@@ -138,8 +139,8 @@ static func _acqua(n: Node3D) -> void:
 			piccoli.append(PackedVector3Array([q, q + Vector3(0.02, 0.12, 0.01), q + Vector3(0.05, 0.26, 0.02), q + Vector3(0.05, 0.42, 0.0)]))
 		n.add_child(_foglia(_fili(piccoli, 0.017), su, Vector3.ZERO, 70.0))
 		n.add_child(_foglia(_disco(0.36), pelo, base * Vector3(0, 0.055, 0), 60.0))
-	Luoghi._pulviscolo(n, Vector3(0, 1.1, 0), Vector3(1.7, 0.4, 1.7), 34, Color(0.52, 0.76, 1.0))
-	Edifici.luce_notte(Vector3(0, ALTA - 0.2, 0), Color(0.50, 0.74, 1.0), 3.0, 18.0, n)
+	Luoghi._pulviscolo(n, Vector3(0, 1.1, 0), Vector3(1.7, 0.4, 1.7), 34, Color(0.86, 0.80, 0.62))
+	Edifici.luce_notte(Vector3(0, ALTA - 0.2, 0), Color(0.90, 0.86, 0.68), 2.6, 18.0, n)
 
 
 static func _foglia(m: Mesh, mat: Material, dove: Vector3, vista: float) -> MeshInstance3D:
@@ -156,7 +157,7 @@ static func _disco(r: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(40):
-		for q in [Vector3.ZERO, Vector3(sin(TAU * i / 40.0), 0, cos(TAU * i / 40.0)) * r, Vector3(sin(TAU * (i + 1) / 40.0), 0, cos(TAU * (i + 1) / 40.0)) * r]:
+		for q in [Vector3.ZERO, Vector3(sin(TAU * (i + 1) / 40.0), 0, cos(TAU * (i + 1) / 40.0)) * r, Vector3(sin(TAU * i / 40.0), 0, cos(TAU * i / 40.0)) * r]:          # in senso orario visti da sopra: al contrario, l'acqua non si vedeva
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2.ZERO)
 			st.add_vertex(q)

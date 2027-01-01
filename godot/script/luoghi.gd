@@ -289,21 +289,12 @@ static func _petali(g: Node3D, pos: Vector3, c: Color) -> void:
 	pm.initial_velocity_min = 0.3
 	pm.initial_velocity_max = 0.8
 	pm.gravity = Vector3(0.12, -0.28, 0.05)
-	pm.angle_min = 0.0
-	pm.angle_max = 360.0
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.11, 0.11)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR          # la forma del petalo (prima erano rettangolini)
-	m.alpha_scissor_threshold = 0.4
-	m.albedo_texture = Cielo._petalo()
-	m.albedo_color = c.lerp(Color.WHITE, 0.3)
-	m.emission_enabled = true
-	m.emission = c
-	m.emission_energy_multiplier = 0.4
+	q.size = Vector2(0.085, 0.11)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shader/antico_petalo.gdshader")
+	m.set_shader_parameter("tinta", c)
 	q.material = m
 	p.draw_pass_1 = q
 	g.add_child(p)

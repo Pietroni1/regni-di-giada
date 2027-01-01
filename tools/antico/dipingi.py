@@ -2,7 +2,7 @@
 # Come si dipingevano le mura dei giochi di spade e stregoni della fine degli anni Novanta: si modella un rilievo, lo si illumina da
 # sopra a sinistra, e ogni pixel prende uno dei sedici toni della sua materia. Niente è preso da giochi esistenti.
 #   python tools/antico/dipingi.py [copia_grande.png]      (serve numpy: va bene il python dentro Blender; sette secondi, una texture per processo)
-# Scrive godot/texture/antico/mura.png (una griglia: ogni casella uno strato, l'alfa dice che cosa fa luce da sé), fuoco.png, tavolozza.png.
+# Scrive godot/texture/antico/mura.png (una griglia: ogni casella uno strato, l'alfa dice che cosa fa luce da sé), tavolozza.png, cubo.png. (Le fiamme, fuoco.png, le fa fiamme.py.)
 import os, struct, sys, zlib
 import numpy as np
 
@@ -744,30 +744,6 @@ STRATI = [muro, muro_alto, zoccolo, fregio, maschera, teschi, ossario, bronzo,
           ferro, portone, acqua, sigillo, osso_liscio, oro_liscio, tela, bocca]
 
 
-# ------------------------------------------------------------------ il fuoco: otto pose da 32 x 64
-def fuoco(pose=8, w=32, h=64):
-    im = np.zeros((h, w * pose, 4), np.uint8)
-    y, x = np.mgrid[0:h, 0:w]
-    riga = TAV[NOMI.index('fuoco')]
-    for k in range(pose):
-        g = np.random.default_rng(300 + k)
-        f = k / pose * 2 * np.pi
-        su = (h - 1 - y) / h                                    # 0 al piede, 1 in punta
-        centro = w / 2 - 0.5 + np.sin(su * 5.5 - f) * 4.2 * su + np.sin(su * 11 - 2 * f + 1) * 2.0 * su
-        larga = 9.5 * np.clip(su * 7 + 0.35, 0, 1) * np.clip(1 - su, 0, 1) ** 0.85 * (1 + 0.18 * np.sin(su * 16 - 3 * f))
-        d = 1 - np.abs(x - centro) / np.maximum(larga, 0.01)
-        d2 = np.zeros_like(d)
-        for _ in range(3):                                      # lingue staccate che salgono
-            cy, cx, r = g.uniform(0.62, 0.95), w / 2 + g.uniform(-5, 5), g.uniform(1.5, 3.2)
-            d2 = np.maximum(d2, 1 - np.hypot((x - cx), (su - cy) * h * 0.5) / r)
-        caldo = np.maximum(d * (1.12 - su * 0.72), d2 * 0.42)
-        caldo = np.where(caldo > 0, caldo + g.uniform(-0.07, 0.07, d.shape), 0)      # solo dove c'è fuoco: sparso dappertutto faceva una nuvola quadrata di puntini
-        i = np.clip(np.round(3 + caldo * 14), 0, 15).astype(int)
-        im[:, k * w:(k + 1) * w, :3] = riga[i]
-        im[:, k * w:(k + 1) * w, 3] = np.where(caldo > 0.05, 255, 0)
-    return im
-
-
 def uno(i):
     """ogni strato ha il suo seme: ritoccarne uno non cambia gli altri"""
     global rng
@@ -787,7 +763,6 @@ if __name__ == '__main__':
         r, c = divmod(i, col)
         tutto[r * N:(r + 1) * N, c * N:(c + 1) * N] = im
     png(os.path.join(FUORI, 'mura.png'), tutto)
-    png(os.path.join(FUORI, 'fuoco.png'), fuoco())
     png(os.path.join(FUORI, 'tavolozza.png'), TAV)
     # il cubo dei colori: per ognuno dei 32 x 32 x 32 toni, il più vicino dei 256 (una striscia da 32 quadri)
     v = np.arange(32) * 255 / 31

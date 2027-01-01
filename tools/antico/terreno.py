@@ -1,4 +1,5 @@
-# Il terreno nello stile antico: i sedici riquadri dipinti del mondo e delle mappe lontane (texture/terreno.png, terreno_mappe.png, i nostri) ridotti a 128 x 128 pixel, cinque metri,
+# Il terreno nello stile antico: i sedici riquadri dipinti del mondo e delle mappe lontane (texture/terreno.png, terreno_mappe.png, i nostri) ridotti a 256 x 256 pixel, cinque metri (erano 128: sui pendii e
+# con la visuale bassa si contavano i quadretti), 
 # e ogni pixel fermato su uno dei sedici toni delle sue due o tre terre. Come si faceva allora: si dipinge grande, si riduce, si passa alla tavolozza.
 # Tre si dipingono da capo, qui sotto (`A_MANO`): la sabbia delle rive, la neve e le dune. Ridotte a sedici toni le loro onde diventavano strisce da zebra, larghe quanto tutta la riva.
 # Le tre rocce (t5, m3, m5) le scolpisce roccia.py, con la stessa pietra che si vede da lontano sui monti.
@@ -18,11 +19,13 @@ sys.argv, resto = [sys.argv[0]], (sys.argv[sys.argv.index('--') + 1:] if '--' in
 import dipingi as D
 
 R = os.path.join(QUI, '..', '..', 'godot', 'texture')
-N = 128
+N = 256
+F = N // 128          # le misure in pixel, qui sotto, sono quelle del foglio di prima: F pixel l'una
 EXTRA = {
     'ruggine': [(13, 5, 4), (58, 25, 15), (112, 53, 30), (168, 94, 56), (222, 158, 108)],
     'erba': [(7, 8, 3), (33, 36, 14), (66, 68, 28), (106, 104, 48), (160, 152, 88)],
     'bosco': [(5, 7, 4), (23, 30, 15), (46, 56, 28), (78, 88, 46), (124, 130, 76)],
+    'neve': [(26, 27, 31), (70, 76, 86), (118, 127, 138), (170, 176, 180), (224, 220, 210)],
     'cenere': [(9, 9, 11), (48, 47, 49), (98, 96, 95), (152, 149, 144), (214, 210, 202)],
 }
 
@@ -78,8 +81,10 @@ def antico(a, ricetta, seme):
     c, alto = p[..., :3], p[..., 3]
     l = c @ np.array([0.30, 0.59, 0.11])
     # il disegno minuto torna fuori (la media lo aveva spento), quello largo si calma: sennò il riquadro si riconosce ogni cinque metri
-    fine, largo = l - sfoca(l, 2), sfoca(l, 2) - sfoca(l, 14)
-    t = media + forza * (fine / max(fine.std(), 1e-4) * 1.55 + largo / max(largo.std(), 1e-4) * 1.0) + (g.random((N, N)) - 0.5) * 0.9
+    # (il `minuto` è quello che si vede solo da vicino: la media di F x F pixel è il riquadro di prima, così da lontano non cambia niente)
+    grosso = l.reshape(N // F, F, N // F, F).mean((1, 3)).repeat(F, 0).repeat(F, 1)
+    minuto, fine, largo = l - grosso, grosso - sfoca(l, 2 * F), sfoca(l, 2 * F) - sfoca(l, 14 * F)
+    t = media + forza * (fine / max(fine.std(), 1e-4) * 1.50 + largo / max(largo.std(), 1e-4) * 1.0 + minuto / max(minuto.std(), 1e-4) * 0.85) + (g.random((N, N)) - 0.5) * 0.7
     t = np.where(t > media + 2.5, media + 2.5 + (t - media - 2.5) * 0.5, t)          # gli orli chiari dei sassi, ingranditi sui monti, erano una rete bianca
     toni = np.clip(np.round(t), 0, 15).astype(int)
     # quale terra: quella col colore più vicino, a parità di luce
@@ -92,7 +97,7 @@ def antico(a, ricetta, seme):
     dist = np.array(dist)
     if len(terre) > 1:                       # la prima terra è di casa: le altre devono meritarselo
         dist[0] -= 0.02
-        dist = np.array([sfoca(d, 1) for d in dist])
+        dist = np.array([sfoca(d, F) for d in dist])
     chi = dist.argmin(0)
     col = np.zeros((N, N, 3))
     for i, n in enumerate(terre):
@@ -112,19 +117,20 @@ def tela(nome, toni, alto):
 
 def nube(g, passo, ottave=3, storta=0.0):
     """nuvole che si ripetono ai bordi; `storta` rompe i quadretti del rumore a griglia (dove le macchie sono nette si vedono; sotto una luce radente, invece, fa delle colate)"""
+    passo *= F
     v = sum(D.rumore(passo >> o, N, int(g.integers(1 << 30))) * 0.55 ** o for o in range(ottave)) / sum(0.55 ** o for o in range(ottave))
     if not storta:
         return v
     y, x = np.mgrid[0:N, 0:N]
-    a, b = (np.round((D.rumore(16, N, int(g.integers(1 << 30))) - 0.5) * passo * storta).astype(int) for _ in range(2))
+    a, b = (np.round((D.rumore(16 * F, N, int(g.integers(1 << 30))) - 0.5) * passo * storta).astype(int) for _ in range(2))
     return v[(y + a) % N, (x + b) % N]
 
 
 def onde(g, passo, storte, dove):
     """increspature corte: si aprono, si perdono, ricominciano; `dove` (0-1) dice quanto si vedono"""
     y, x = np.mgrid[0:N, 0:N].astype(float)
-    y = y + (nube(g, 64) - 0.5) * storte + np.sin(x / N * 2 * np.pi) * 2.2
-    fase = y / N * round(N / passo) * 2 * np.pi
+    y = y + ((nube(g, 64) - 0.5) * storte + np.sin(x / N * 2 * np.pi) * 2.2) * F
+    fase = y / N * round(N / F / passo) * 2 * np.pi
     return (np.sin(fase) + 0.35 * np.sin(2 * fase + 0.8)) * dove
 
 
@@ -136,7 +142,7 @@ def sassi(g, toni, chi, alto, quanti, grandi, terre, folti):
             cx, cy = g.random() * N, g.random() * N
             if folti[int(cy) % N, int(cx) % N] > g.random():
                 break
-        r, sx, a = grandi[0] + (grandi[1] - grandi[0]) * g.random() ** 2.2, 1.0 + 0.5 * g.random(), g.random() * np.pi
+        r, sx, a = F * (grandi[0] + (grandi[1] - grandi[0]) * g.random() ** 2.2), 1.0 + 0.5 * g.random(), g.random() * np.pi
         dx, dy = (x - cx + N / 2) % N - N / 2, (y - cy + N / 2) % N - N / 2
         u, v = (dx * np.cos(a) + dy * np.sin(a)) / sx, -dx * np.sin(a) + dy * np.cos(a)
         d = np.hypot(u, v)
@@ -150,13 +156,13 @@ def sassi(g, toni, chi, alto, quanti, grandi, terre, folti):
 
 def riva(g):
     """la sabbia dei fiumi: umida, a chiazze, con la ghiaia che l'acqua ha lasciato; le increspature si vedono appena"""
-    larga, media, fine = nube(g, 64, 3, 1.3), nube(g, 16, 3, 1.3), nube(g, 8, 2, 1.3)
-    toni = 6.7 + (larga - 0.5) * 1.4 + (media - 0.5) * 3.2 + (fine - 0.5) * 1.8 + (g.random((N, N)) - 0.5) * 1.5
+    larga, media, fine = nube(g, 64, 3, 1.3), nube(g, 16, 3, 1.3), nube(g, 8, 3, 1.3)
+    toni = 6.7 + (larga - 0.5) * 1.4 + (media - 0.5) * 3.2 + (fine - 0.5) * 3.0 + (g.random((N, N)) - 0.5) * 0.9
     toni += onde(g, 7, 26, np.clip((nube(g, 64) - 0.52) * 5, 0, 1)) * 0.75
     alto = 0.25 + 0.2 * media + 0.05 * fine
     chi = np.zeros((N, N), int)
     folti = np.clip((nube(g, 16, 3, 1.3) - 0.40) * 4, 0.12, 1)
-    sassi(g, toni, chi, alto, 230, (0.7, 2.5), ['grigio', 'pietra', 'terra'], folti)
+    sassi(g, toni, chi, alto, 420, (0.35, 2.5), ['grigio', 'pietra', 'terra'], folti)
     fuori = tela('osso', toni, alto)
     # umida a chiazze piccole, coi bordi a pixel sparsi: grandi e nette si riconoscevano ogni cinque metri
     bagnata = (media + (g.random((N, N)) - 0.5) * 0.12 < 0.43) & (chi == 0)
@@ -167,23 +173,54 @@ def riva(g):
 
 
 def neve(g):
-    """la neve: gonfia, con le ombre azzurre dalla parte del vento e qualche crosta; niente righe nere"""
-    h = nube(g, 64, 4) * 3.4 + nube(g, 32, 3) * 4.6
-    dy, dx = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5, (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
-    toni = 11.0 + (dx * 0.8 + dy * 1.2) * 5.0 + (h - sfoca(h, 5)) * 1.6 + (g.random((N, N)) - 0.5) * 1.2
-    toni += onde(g, 9, 34, np.clip((nube(g, 64) - 0.55) * 5, 0, 1)) * 0.8
-    toni = np.clip(toni, 7.6, 14.4)
-    # la stessa scala della neve sui tetti (villaggio_aurora.py): azzurra nelle ombre. Con la cenere, sotto il sole del pomeriggio, era sabbia
-    from villaggio_aurora import FREDDA, _rampa
-    fuori = tela('grigio', toni, h)
-    fuori[..., :3] = _rampa(fuori, FREDDA)[..., :3]
+    """neve vecchia: la crosta di vento spezzata a lastre, con l'orlo chiaro e sotto l'ombra d'ardesia; qualche stelo secco e un sasso che spunta"""
+    gira = lambda v, k, dy, dx: np.roll(v, (int(round(k * dy)), int(round(k * dx))), (0, 1))
+    def vento(v, lungo, dy, dx):          # stirata nel verso del vento
+        pesi = np.hanning(2 * lungo + 3)[1:-1]
+        return sum(gira(v, k, dy, dx) * p for k, p in zip(range(-lungo, lungo + 1), pesi)) / pesi.sum()
+    norma = lambda v: (v - v.mean()) / max(v.std(), 1e-6)
+    larga = norma(vento(nube(g, 32, 3, 1.3), 8 * F, 0.34, 1.0))
+    media = norma(vento(nube(g, 16, 3, 1.3), 5 * F, 0.34, 1.0))
+    grana = norma(nube(g, 4, 2))
+    # la crosta: strati di vento uno sull'altro, che finiscono di netto; dove il vento non ha battuto la neve è soffice e il gradino si perde
+    h = larga * 0.50 + media * 0.58 + grana * 0.06
+    q = h * 0.85 + 0.25          # (pochi strati: con tanti gradini uno dentro l'altro era una carta dei monti)
+    gradino = np.floor(q) + np.clip((q - np.floor(q) - 0.10) / 0.16, 0, 1) * 0.9 + (q - np.floor(q)) * 0.1
+    battuta = np.clip(0.30 + norma(nube(g, 16, 2, 1.3)) * 0.50, 0.0, 0.85)
+    alto = (gradino * battuta + q * (1 - battuta)) / 0.85 * 0.62 + media * 0.16 + grana * 0.055
+    # il sole è basso, da sopra a sinistra: l'orlo che lo guarda è d'osso, dietro si allunga l'ombra
+    pende = gira(alto, 1, -1, -1) - gira(alto, 1, 1, 1)
+    coperto = np.zeros((N, N))
+    for k in range(1, 7 * F):
+        coperto = np.maximum(coperto, gira(alto, k, 0.75, 1.0) - alto - k * 0.055 / F)
+    ombra = np.clip(coperto / 0.16, 0, 1)
+    toni = 9.3 - pende * 4.6 * F + (alto - sfoca(alto, 6 * F)) * 1.1 - ombra * 2.7 + grana * 0.42 + (g.random((N, N)) - 0.5) * 0.9
+    conca = np.clip(-norma(sfoca(alto, 2 * F)) - 0.3, 0, 1)
+    toni = np.clip(toni - conca * 0.9, 4.0, 13.6)          # (lo sporco a chiazze grandi lo mette lo shader: qui si ripeterebbe ogni cinque metri)
+    chi = np.zeros((N, N), int)
+    terra = np.clip(0.2 + 0.2 * alto, 0, 1)
+    sassi(g, toni, chi, terra, 9, (0.5, 1.5), ['grigio'], conca + 0.02)
+    fuori = tela('neve', toni, alto)
+    fuori[chi == 1, :3] = tela('grigio', toni - 2.0, alto)[chi == 1, :3]
+    # gli steli: due o tre punti d'erba secca che bucano la crosta, e accanto l'ombra
+    secca = scala('terra')
+    for _ in range(15):
+        cx, cy = g.random() * N, g.random() * N
+        for _ in range(int(g.integers(1, 4))):
+            a, lungo = -np.pi / 2 + g.normal() * 0.55, F * g.uniform(1.5, 4.0)
+            px, py = cx + g.normal() * F * 1.2, cy + g.normal() * F * 0.8
+            for k in np.arange(0, lungo, 0.5):
+                xx, yy = px + np.cos(a) * k, py + np.sin(a) * k
+                fuori[int(yy) % N, int(xx) % N, :3] = np.round(secca[int(np.clip(3 + k / lungo * 5, 0, 15))])
+                ox, oy = int(px + k * 0.8 + 1) % N, int(py + k * 0.45 + 1) % N
+                fuori[oy, ox, :3] = (fuori[oy, ox, :3] * 0.72).astype(np.uint8)
     return fuori
 
 
 def dune(g):
     """la sabbia rossa della Distesa: increspata dal vento, ma a onde basse e storte, che si perdono"""
     larga, fine = nube(g, 64), nube(g, 8, 2)
-    toni = 6.6 + (larga - 0.5) * 1.2 + (nube(g, 16) - 0.5) * 2.4 + (fine - 0.5) * 1.6 + (g.random((N, N)) - 0.5) * 1.3
+    toni = 6.6 + (larga - 0.5) * 1.2 + (nube(g, 16) - 0.5) * 2.4 + (fine - 0.5) * 2.2 + (g.random((N, N)) - 0.5) * 0.9
     o = onde(g, 6.4, 30, np.clip((nube(g, 32) - 0.28) * 2.2, 0.15, 1))
     return tela('ruggine', toni + o * 1.05, 0.5 + 0.35 * o + 0.3 * larga)
 

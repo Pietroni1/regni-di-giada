@@ -2,7 +2,7 @@
 # e ogni pixel si ferma su uno dei sedici toni della sua pietra. Prima i monti portavano un riquadro di sassi a poligoni chiusi: da lontano erano un muro a secco.
 #   OMP_NUM_THREADS=1 python3 tools/antico/roccia.py [anteprima.png]        (numpy; un minuto)
 # Scrive godot/texture/antico/rupe.png: tre riquadri da 512 x 512 pixel, quaranta metri di versante l'uno (spaccata, col muschio, a strati); l'alfa dice dove si fermano terra, erba e neve (le mensole).
-# `vicina(quale)` è la stessa roccia da toccare: 128 x 128 pixel, cinque metri; la usa terreno.py per t5, m3, m5.
+# `vicina(quale)` è la stessa roccia da toccare: 256 x 256 pixel, cinque metri; la usa terreno.py per t5, m3, m5.
 import os, sys
 import numpy as np
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -31,7 +31,7 @@ class Lastra:
     """Un riquadro di `lato` pixel che si ripete ai bordi, lavorato `s` volte più fitto."""
 
     def __init__(self, lato, seme, s=2):
-        self.L, self.s, self.g = lato, s, np.random.default_rng(seme)
+        self.L, self.s, self.g, self.m = lato, s, np.random.default_rng(seme), 1.0          # m: quanti pixel vale una delle misure di `luce`
         n = lato * s
         self.y, self.x = (np.mgrid[0:n, 0:n].astype(np.float32) + 0.5) / s
         self.h = np.zeros((n, n), np.float32)
@@ -134,11 +134,12 @@ class Lastra:
         chiaro = np.maximum((gx * 0.46 + gy * 0.70 + 0.55) / n, 0)
         # le ombre: si torna verso la luce e si guarda se qualcosa la copre
         buio = np.zeros_like(h)
-        for t in range(1, ombre * self.s, 2):
+        for t in range(1, int(ombre * self.s), 2):
             dx, dy = int(round(t * 0.55)), int(round(t * 0.84))
             sopra = np.roll(np.roll(h, dx, 1), dy, 0) * rilievo - h * rilievo
-            buio = np.maximum(buio, np.clip((sopra - t * 0.66) / 3.0, 0, 1) * (1 - t / (ombre * self.s)) ** 0.5)
-        fondo = np.clip((self.sfoca(self.h, 7.0) - self.h) / 7.0, -1, 1) * 0.6 + np.clip((self.sfoca(self.h, 2.0) - self.h) / 2.2, -1, 1) * 0.4
+            buio = np.maximum(buio, np.clip((sopra - t * 0.66) / (3.0 * self.m), 0, 1) * (1 - t / (ombre * self.s)) ** 0.5)
+        m = self.m
+        fondo = np.clip((self.sfoca(self.h, 7.0 * m) - self.h) / (7.0 * m), -1, 1) * 0.6 + np.clip((self.sfoca(self.h, 2.0 * m) - self.h) / (2.2 * m), -1, 1) * 0.4
         return chiaro * (1 - 0.72 * buio), gy / n, fondo
 
     def riduci(self, a):
@@ -216,24 +217,26 @@ def lontana(quale):
 
 def vicina(quale):
     """cinque metri di roccia, da toccare"""
-    q = Lastra(128, {'spaccata': 11, 'muschio': 5, 'strati': 3}[quale], 4)
+    q = Lastra(256, {'spaccata': 11, 'muschio': 5, 'strati': 3}[quale], 2)
+    m = q.m = 2.0          # le misure qui sotto sono in cinquantesimi di metro e mezzo: due pixel l'una
     if quale == 'strati':
-        q.cenge(4, 5.5, 1.0, 0.34)
-        q.pezzi(4, 5, 2.4, 3.2, 0.4, 0.0, 0.8)
-        q.cenge(11, 1.8, 1.3, 0.42)
-        q.pezzi(11, 13, 1.0, 1.6, 0.45, 0.9, 0.6)
-        q.crepe(3, 60, 3.2, 0.8, 0.9)
-        q.pezzi(25, 23, 0.55, 0.9, 0.4, 0.0, 0.6)
+        q.cenge(4, 5.5 * m, 1.0, 0.34)
+        q.pezzi(4, 5, 2.4 * m, 3.2 * m, 0.4, 0.0, 0.8)
+        q.cenge(11, 1.8 * m, 1.3, 0.42)
+        q.pezzi(11, 13, 1.0 * m, 1.6 * m, 0.45, 0.9 * m, 0.6)
+        q.crepe(3, 60 * m, 3.2 * m, 0.8 * m, 0.9)
+        q.pezzi(25, 23, 0.55 * m, 0.9 * m, 0.4, 0.0, 0.6)
     else:
-        q.speroni(2, 2, 8.0)
-        q.pezzi(4, 3, 5.0, 5.5, 0.5)
-        q.cenge(3, 3.0, 1.4)
-        q.pezzi(9, 8, 1.9, 2.8, 0.45, 1.3, 0.7)
-        q.crepe(4, 60, 4.0, 0.8, 0.7)
-        q.pezzi(23, 21, 0.7, 1.1, 0.4, 0.0, 0.6)
-    a = dipingi(q, quale, *q.luce(0.9, 10), media=6.0, forza=2.0, colate=3 if quale == 'spaccata' else 1)
+        q.speroni(2, 2, 8.0 * m)
+        q.pezzi(4, 3, 5.0 * m, 5.5 * m, 0.5)
+        q.cenge(3, 3.0 * m, 1.4)
+        q.pezzi(9, 8, 1.9 * m, 2.8 * m, 0.45, 1.3 * m, 0.7)
+        q.crepe(4, 60 * m, 4.0 * m, 0.8 * m, 0.7)
+        q.pezzi(23, 21, 0.7 * m, 1.1 * m, 0.4, 0.0, 0.6)
+    q.pezzi(59, 53, 0.24 * m, 0.42 * m, 0.4, 0.0, 0.55)          # le scaglie che si vedono solo da vicino
+    a = dipingi(q, quale, *q.luce(0.9, 10 * m), media=6.0 if quale == 'strati' else 6.45, forza=2.0, colate=3 if quale == 'spaccata' else 1)
     # nel terreno l'alfa è l'altezza: dice chi vince dove due materiali si toccano
-    h = q.riduci(q.h - q.sfoca(q.h, 9.0))
+    h = q.riduci(q.h - q.sfoca(q.h, 9.0 * m))
     a[..., 3] = np.round(np.clip(0.52 + 0.20 * (h - h.mean()) / h.std(), 0, 1) * 255)
     return a
 

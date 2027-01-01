@@ -165,7 +165,10 @@ void fragment() {
 			vivo *= 0.55 + 0.9 * k.r;
 			luce += lume * alone * sotto * sotto * notte * vivo * (0.02 + c * 2.2) * (1.0 - al);
 		}
-		luce += lume * min(forza_luce, 1.35) * al * mix(luce_giorno, 1.0, notte) * vivo * mix(0.35, 1.0, k.r * 1.6) * (al > 0.5 && quale == BRONZO ? c * 1.6 : vec3(0.62));          // (un bronzo non è una lampada: riluce appena del suo)
+		// una zucca, un occhio, una lanterna: il lume sta dentro, perciò è chiaro dove la buccia si guarda di fronte e scuro di brace verso gli orli (un bronzo non è una lampada: riluce appena del suo)
+		float davanti = floor(pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6) * 7.0 + 0.5) / 7.0;
+		vec3 buccia = mix(vec3(0.19, 0.075, 0.030), vec3(0.72), davanti) * mix(0.25, 1.15, smoothstep(0.15, 0.62, k.r)) * (1.0 - 0.45 * clamp(k.g, 0.0, 1.0));
+		luce += lume * min(forza_luce, 1.35) * al * mix(luce_giorno, 1.0, notte) * vivo * (al > 0.5 && quale == BRONZO ? c * 1.6 * mix(0.35, 1.0, k.r * 1.6) : buccia);
 	}
 	if (luna > 0.0) luce += c * vec3(0.62, 0.60, 0.55) * luna * notte * (1.0 - al) * pieghe * (0.35 + 0.65 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
 	if (fiamma.w > 0.0) {

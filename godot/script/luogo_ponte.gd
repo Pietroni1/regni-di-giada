@@ -108,7 +108,7 @@ class Lucciole extends Node3D:
 		add_child(v)
 		for c in culle:
 			var l := OmniLight3D.new()
-			l.light_color = Color(0.84, 1.0, 0.50)
+			l.light_color = Color(0.96, 0.80, 0.42)
 			l.omni_range = 3.6
 			l.omni_attenuation = 1.3
 			l.distance_fade_enabled = true

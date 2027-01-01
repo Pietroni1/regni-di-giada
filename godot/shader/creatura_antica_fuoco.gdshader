@@ -2,7 +2,7 @@ shader_type spatial;
 // Il fuoco che sta dentro le creature antiche: le otto pose di quello dei villaggi (antico_fiamma.gdshader) coi due colori della specie, tutte le lingue in un disegno solo. Restano ritte anche quando chi le
 // porta si rovescia, e si piegano dove le spinge il vento (`piega`). I quattro angoli di una lingua stanno tutti sulla sua base: UV dice quale angolo è, UV2 quanto è alta e da dove parte.
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
-uniform sampler2D pose : source_color, filter_nearest, repeat_disable;
+uniform sampler2D pose : source_color, filter_nearest_mipmap, repeat_disable;
 uniform vec4 orlo : source_color = vec4(0.50, 0.10, 0.02, 1.0);
 uniform vec4 cuore : source_color = vec4(1.0, 0.75, 0.30, 1.0);
 uniform float forza = 1.2;

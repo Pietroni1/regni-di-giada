@@ -13,6 +13,7 @@ from oggetti import *  # noqa: F401,F403,E402
 from oggetti import _sassi_ai_piedi, _spacco, _verso, principale  # noqa: E402
 from luogo_vecchi import _finisci, _mano, _nel, _pelo, _solco, _testa  # noqa: E402
 from luogo_santuario import FREGI  # noqa: E402
+import fronde  # noqa: E402
 
 USCITA = os.path.join(QUI, "..", "..", "godot", "modelli", "luogo_suonatori.glb"); DATI = os.path.join(QUI, "..", "..", "godot", "dati", "luogo_suonatori.json")
 GROSSO = float(os.environ.get("GROSSO", "1")); CARICO = 2.62; BOCCA = 3.05                                           # a che altezza sta la bocca della campana grande, e quanto è larga (raggio)
@@ -182,25 +183,8 @@ def albero():
 
 
 def grappolo(quale):
-    """Una massa di fiori che pende da un ramo: corolle grosse a cinque petali, una addosso all'altra, più fitte in cima. L'origine è dove si attacca; il cuore di ogni fiore è il secondo materiale, quello che di notte
-    fa luce. I petali sono fogli piegati lungo la costola (due triangoli per faccia): scolpiti pesavano quattro volte tanto e venivano coriandoli."""
-    caso = np.random.default_rng(141 + quale); lu, la = ((0.95, 0.27), (0.68, 0.30), (1.25, 0.25))[quale]; n = (24, 19, 28)[quale]; k = np.arange(n) + 0.5; t = 1 - (1 - k / n) ** 1.05; gg = np.pi * (1 + 5 ** 0.5) * k; r = la * np.sin(np.pi * np.clip(t * 0.84 + 0.14, 0, 1)) ** 0.7 * (1 - 0.40 * t)
-    C = np.stack([np.sin(gg) * r, -0.04 - lu * t, np.cos(gg) * r], 1) + caso.normal(0, 0.020, (n, 3)); N = np.stack([np.sin(gg), 0.15 - 1.0 * t ** 2, np.cos(gg)], 1) + caso.normal(0, 0.18, (n, 3)); N /= np.linalg.norm(N, axis=1)[:, None]; mis = caso.uniform(0.155, 0.205, n) * (1.08 - 0.42 * t); P, Q, K, F, o = [], [], [], [], 0
-    def metti(v, nn, c, f):
-        nonlocal o
-        P.append(np.asarray(v, float)); nn = np.asarray(nn, float); Q.append(nn / np.linalg.norm(nn, axis=1)[:, None]); K.append(np.asarray(c, float)); F.append(np.asarray(f, int) + o); o += len(v)
-    for c, m_, s in zip(C, N, mis):
-        e1 = np.cross(m_, V(0.31, 0.86, 0.41)); e1 /= np.linalg.norm(e1); e2 = np.cross(m_, e1); g0 = caso.uniform(0, 6.28); lu_ = 0.45 + 0.55 * np.clip(0.5 + 0.5 * m_[1] + 0.5 * (np.linalg.norm(c[[0, 2]]) / la), 0, 1)
-        for j in range(5):
-            g = g0 + 2 * np.pi * j / 5 + caso.uniform(-0.10, 0.10); d = np.cos(g) * e1 + np.sin(g) * e2; w = np.cross(m_, d); su = caso.uniform(0.10, 0.30); b_, m1, pu = c + d * s * 0.10, c + d * s * 0.62 + m_ * s * su, c + d * s * caso.uniform(0.94, 1.06) + m_ * s * (su - 0.10); l_ = w * s * 0.36; lato = m_ * s * 0.09
-            v = np.array([b_, m1 + l_ + lato, m1 - l_ + lato, pu]); dr = np.array([m_, m_ - w * 0.35 - d * 0.25, m_ + w * 0.35 - d * 0.25, m_ + d * 0.15]); co = np.array([[0.42 * lu_, 0.55, 1, 1], [0.95 * lu_, 1, 1, 1], [0.95 * lu_, 1, 1, 1], [1.0 * lu_, 1, 1, 1]])
-            metti(v, dr, co, [(0, 2, 1), (1, 2, 3)]); metti(v - m_ * 0.002, -dr, co * V(0.70, 1, 1, 1), [(0, 1, 2), (1, 3, 2)])
-        a = np.arange(5) * 2 * np.pi / 5 + g0 + 0.6; an = c + (np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * e2) * s * 0.19 + m_ * s * 0.05; metti(np.vstack([an, c + m_ * s * 0.17]), np.vstack([(an - c) + m_ * s * 0.10, m_]), np.tile([0.95, 0.0, 1, 1], (6, 1)), [((i + 1) % 5, 5, i) if False else (i, (i + 1) % 5, 5) for i in range(5)])
-    y = np.array([0.0, -0.30, -0.70, -1.0]) * lu * 0.92 - 0.02; ra = np.array([0.30, 0.66, 0.46, 0.05]) * la; g = np.arange(6) * np.pi / 3; v = np.stack([np.outer(ra, np.sin(g)), np.repeat(y[:, None], 6, 1), np.outer(ra, np.cos(g))], -1).reshape(-1, 3); nn = np.stack([np.sin(g), 0 * g, np.cos(g)], 1); f = []                          # il cuore del grappolo, in ombra: fra un fiore e l'altro non si vede il cielo
-    for i in range(3):
-        for j in range(6): a_, b_ = i * 6 + j, i * 6 + (j + 1) % 6; f += [(a_, a_ + 6, b_), (b_, a_ + 6, b_ + 6)]
-    metti(v, np.tile(nn, (4, 1)), np.tile([0.34, 0.80, 1, 1], (24, 1)), f); P, Q, K, F = np.vstack(P), np.vstack(Q), np.vstack(K), np.vstack(F)
-    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); giu = (fn * Q[F].mean(1)).sum(1) < 0; F[giu] = F[giu][:, ::-1]; return P, Q, np.clip(K, 0, 1), F
+    """Una massa di fiori che pende da un ramo: carte dipinte, come le chiome (fronde.py). L'origine è dove si attacca."""
+    return fronde.grappolo(141 + quale, *((0.95, 0.27, 4), (0.68, 0.30, 3), (1.25, 0.25, 5))[quale])
 
 
 # ------------------------------------------------------------------ la scala, il bordo della terrazza, le lanterne

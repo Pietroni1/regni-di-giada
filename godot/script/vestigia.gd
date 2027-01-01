@@ -503,7 +503,7 @@ static func _tempio(t: TerraLontana, s: Node3D, v: Node3D, C: Dictionary, M: Dic
 	seggio.omni_range = 14.0
 	seggio.position = tr.position + Vector3(0, 5.2, -1.6)
 	v.add_child(seggio)
-	Luoghi._nebbia(v, centro + Vector3(0, 1.6, 0), Vector3(R * 2.0, 6.0, R * 2.0), 0.035, Color(0.5, 0.45, 0.62))
+	Luoghi._nebbia(v, centro + Vector3(0, 1.6, 0), Vector3(R * 2.0, 6.0, R * 2.0), 0.035, Color(0.56, 0.50, 0.49))
 
 
 # ------------------------------------------------------------------ le case sventrate

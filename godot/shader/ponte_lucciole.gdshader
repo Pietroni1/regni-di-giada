@@ -8,8 +8,8 @@ uniform vec3 fa_strada_a = vec3(0.0);       // il petto di chi passa, un poco pi
 uniform float sveglie : hint_range(0.0, 1.0) = 0.0;
 uniform float venute : hint_range(0.0, 1.0) = 0.0;
 uniform float respiro = 1.0;
-uniform vec3 coda : source_color = vec3(0.86, 1.0, 0.36);
-uniform vec3 alone : source_color = vec3(0.36, 0.80, 0.14);
+uniform vec3 coda : source_color = vec3(1.0, 0.88, 0.46);
+uniform vec3 alone : source_color = vec3(0.50, 0.40, 0.13);
 varying float viva;
 varying float cestino;
 varying float ali;

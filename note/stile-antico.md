@@ -15,8 +15,9 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
     dentro e un salto sul bordo. `a0_k` = quante volte il quadretto è più grande del punto dello schermo: così da lontano non frigge.
   - `RIFATTI`: terreno, cielo e laghi hanno uno shader antico scritto apposta (`antico_terreno`, `antico_cielo`, `antico_lago`), con gli stessi parametri. `RITOCCHI`: una riga in più per uno shader (ciliegi rosso sangue, bambù
     spenti, selciati scuri). `FUORI`: chi non si tocca. Uno shader nuovo entra da solo; se esce male, un ritocco o una versione sua.
-- **Terreno**: `tools/antico/terreno.py` riduce i sedici riquadri dipinti a 128 pixel e li ferma sulle loro terre (`texture/antico/terreno.png`); `Antico.terreno` ne fa la pila. Un materiale solo per pixel.
-  Tre riquadri (31 dicembre) sono **dipinti a mano** lì dentro, `A_MANO`: la sabbia di fiume, la neve (azzurra nelle ombre, la stessa scala dei tetti del Borgo dell'Aurora) e le dune rosse, che ridotte a 128 pixel erano strisce da zebra e righe nere. Una macchia grande e scura
+- **Terreno**: `tools/antico/terreno.py` riduce i sedici riquadri dipinti a 256 pixel (erano 128) e li ferma sulle loro terre (`texture/antico/terreno.png`); `Antico.terreno` ne fa la pila. Un materiale solo per pixel.
+  Dove un pixel del dipinto ne copre tanti dello schermo (pendii, visuale bassa) `antico_terreno` rilegge lo stesso riquadro quasi cinque volte più fitto (`presso`, `mosso`, `minuto`): ciuffi e foglie al posto dei quadretti. Il peso non cambia.
+  Tre riquadri (31 dicembre) sono **dipinti a mano** lì dentro, `A_MANO`: la sabbia di fiume, la neve (crosta di vento, ombre d'ardesia: la stessa scala dei tetti del Borgo dell'Aurora, `FREDDA`) e le dune rosse, che ridotte a 128 pixel erano strisce da zebra e righe nere. Una macchia grande e scura
   si vede ripetere ogni cinque metri: contrasti larghi bassi, il disegno nel minuto. Gira anche senza Blender: `OMP_NUM_THREADS=1 python3 tools/antico/terreno.py`, poi `tools/banco/importa.sh`.
 - **La roccia** (1° gennaio) è una sola per monti, rupi, massi, isole sospese e rovine: `tools/antico/roccia.py` la dipinge (numpy, quindici secondi: pezzi rotti e inclinati, luce da un lato solo, mensole interrotte, colature) in
   tre versioni, *spaccata*, *col muschio* (Selva) e *a strati* (Distesa). Ne escono due misure: il riquadro da toccare (cinque metri, strato 5 del terreno) e il **versante** (`rupe.png`, quaranta metri), che da vicino resta come chiari e
@@ -35,6 +36,7 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
     torna liscio, si guarda prima se nel file c'è `TEXCOORD_0`.
   - **Le luci fredde** diventano lume di palude, le viola brace (`lume_antico.gdshaderinc`): rune, fuochi fatui, bracieri «spettro». Un lume cambiato si porta dietro la sua luce vera (`Fatui.LUME`, `Fuoco.TINTE`), sennò la fiamma è gialla e l'erba turchese.
   - **Il fuoco** (`antico_fuoco`): otto pose dipinte, dieci al secondo, le stesse di `Antico.fiamma()` (parametro globale `pose_fuoco`).
+    Le dipinge `tools/antico/fiamme.py`: non un fluido vero, che a questa misura era un filo di fumo, ma calore portato da un'aria guidata che accelera, si stringe e fa vortici, e poi il giro di otto pose che si richiude meglio.
   - Su una striscia stretta la trama della tela fa i pioli di una scala: lì restano pieghe e macchie. Una stoffa pesante in una ricetta di pietra si accende con `"panno": 1.0` (il mantello sul trono vuoto).
   - Si guardano con `tools/banco/mondo.sh`.
 - **Acqua a riva** (`antico_lago`): il fondo traspare a gradini e la schiuma è un merletto largo in **metri** (si divide la quota per la pendenza). Coi pixel sparsi a caso, da vicino, la riva friggeva di quadrati bianchi.
@@ -79,6 +81,14 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
   `SurfaceTool` sembra piatta o bucata, prima di toccare lo shader si guarda lì.
 - **L'orizzonte lilla di giorno** veniva da `fog_aerial_perspective`, che prende il colore dal vecchio cielo azzurro nascosto sotto il nostro: nello stile antico vale zero (`tenebra.gd`).
 - **L'ingresso** (1 gennaio; `antico_soglia.gdshader`): una scala sola, dal nero al rosso all'osso; il blu non supera mai il verde, sennò gli aloni dei fuochi sulla notte azzurra vengono lilla. La stendono anche i ritratti nei riquadri.
+
+- **I luoghi dei tre regni** (1 gennaio). Legno, argilla, tegole, stoffe e selciati dei luoghi scolpiti passano per `antico_borgo` (al posto di `borgo`, stesse materie nell'alfa dei vertici); la Fonte Lunare ha `antico_luna` (di giorno acqua
+  di stagno che mostra il mondo a rovescio, di notte una luna d'osso) e `antico_filo` (i fili che salgono e il pelo della vasca).
+  - **Fiori e foglie appesi** (albero delle campanelle, glicine): `tools/effetti/fronde.py` fa grappoli di carte con la fioritura dipinta (`fioritura.gdshader`, parametro globale `foglie`) al posto di migliaia di petali scolpiti: un
+    quindicesimo dei triangoli, e da lontano non sono coriandoli. I petali che cadono sono `antico_petalo`: uno solo, che gira su sé stesso.
+  - La **neve vecchia** di `antico_terreno` (`neve` = 1 dove il sesto strato è neve: nella Distesa e nelle Vestigia lì c'è arenaria): dove il vento l'ha portata via affiora la terra. Chiara com'era, di notte era un foglio bianco.
+  - Ciò che ha un lume dentro (zucche, occhi, lanterne scolpite: `altro_luce` in una ricetta `scolpita`) è chiaro dove la buccia guarda chi guarda e scuro di brace verso gli orli. Tutto uguale era una sagoma ritagliata nell'arancione.
+  - Una **macchia stesa a terra** si fa grande come si vede: la stella di brina, sessanta pixel su nove metri, era vernice; adesso sono nove stelle da tre metri.
 
 - **Quello che stonava nel mondo** (31 dicembre, dopo i villaggi: «non mi piace lo stile del villaggio»). I luoghi scolpiti restano, le loro tinte no: tende del Bivacco di ruggine, senape e canapa; l'albero del
   Santuario d'avorio col cuore di brace; il lastricato del Giardino di pietra grigia, coi fiori viola scuro e la luna d'acqua di cui la notte si vedono i mari; i loti del Lago color osso; i cofani di Yun di ferro

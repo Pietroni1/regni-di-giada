@@ -51,7 +51,7 @@ static func costruisci(n: Node3D, _s: Node3D, l: Dictionary) -> void:
 	# il carro volta la coda al fuoco: si vedono le strade di scorta, e la ruota fiorita
 	var carro := Scolpiti.crea("bivacco_carro", n, Vector3(float(l.carro.x), 0, float(l.carro.z)), float(l.carro.rot) + PI, 1.0, {}, 220.0)
 	Luoghi._posatoio(n, carro.transform * (Scolpiti.punti("bivacco_carro", "nido")[0] + Vector3(-0.5, 0.0, 0.0)))
-	Luoghi._petali(n, carro.transform * Vector3(-1.1, 2.0, -1.2), Color(0.78, 0.16, 0.12))
+	Luoghi._petali(n, carro.transform * Vector3(-1.1, 2.0, -1.2), Color(0.58, 0.14, 0.10))
 	var strada := Strada.new()
 	strada.name = "Strada"
 	strada.position = Vector3(0, 0.004, 4.6)

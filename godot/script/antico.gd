@@ -14,7 +14,7 @@ const FORZA_CHIARORE := 0.95
 const PIXEL := 34.0                    # pixel al metro sulle figure (sulle mura sono 32)
 const PIXEL_MONDO := 32.0              # e su ciò che non ha una venatura sua: terreno, rocce, intonaco
 ## Gli shader che non si toccano: quelli già scritti in questo stile, le nebbie, il cielo e l'aria delle schermate prima del gioco.
-const FUORI := ["antico", "bottino", "sasso_levato", "avviso_sassi", "lanterna_bottino", "creatura_antica", "fx_bagliore", "esa_", "soglia_cielo", "soglia_luce", "soglia_foschia", "soglia_lucciole", "soglia_petali", "soglia_specchio", "soglia_sfocato", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo", "elmo_corona", "vessillo", "fx_saetta"]
+const FUORI := ["antico", "fioritura", "bottino", "sasso_levato", "avviso_sassi", "lanterna_bottino", "creatura_antica", "fx_bagliore", "esa_", "soglia_cielo", "soglia_luce", "soglia_foschia", "soglia_lucciole", "soglia_petali", "soglia_specchio", "soglia_sfocato", "tenebra_post", "nebbia_bassa", "velo_luoghi", "fumo", "elmo_corona", "vessillo", "fx_saetta"]
 
 ## Le tavolozze dello stile antico, al posto di quelle di Tenebra: il giorno è un cielo pesante color ruggine, la notte è nera e bruna, con le torce. Ogni posto ha la sua terra.
 ## (`Tenebra` mescola giorno, notte, alba e tempo come sempre: qui cambiano solo i colori. Quello che manca viene da "sangue".)
@@ -94,15 +94,16 @@ static func tavolozza(o: Dictionary, nome: String, notte: bool) -> Dictionary:
 	return o
 
 
-## Il terreno antico: gli stessi nomi di Mondo.strati_da («t3», «m5»), i riquadri da 128 pixel di texture/antico/terreno.png.
+## Il terreno antico: gli stessi nomi di Mondo.strati_da («t3», «m5»), i riquadri di texture/antico/terreno.png (otto per riga, due righe).
 static var _terreni := {}
 static func terreno(nomi: Array) -> Texture2DArray:
 	var chiave := ",".join(nomi)
 	if not _terreni.has(chiave):
 		var atl := Mondo.leggi_immagine("res://texture/antico/terreno.png")
+		var l := atl.get_height() / 2
 		var lista: Array[Image] = []
 		for n in nomi:
-			var im := atl.get_region(Rect2i(int(String(n).substr(1)) * 128, 128 if String(n).begins_with("m") else 0, 128, 128))
+			var im := atl.get_region(Rect2i(int(String(n).substr(1)) * l, l if String(n).begins_with("m") else 0, l, l))
 			im.generate_mipmaps()
 			lista.append(im)
 		var t := Texture2DArray.new()
@@ -224,15 +225,13 @@ static func segui(ents: Dictionary, acceso: bool) -> void:
 const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago", "soglia_passata.gdshader": "antico_soglia", "chioma.gdshader": "antico_chioma",
 	"specchio.gdshader": "antico_specchio", "rupe.gdshader": "antico_rupe", "scolpita.gdshader": "antico_scolpita", "tarlato.gdshader": "antico_tarlato",
 	"pietra.gdshader": "antico_pietra", "legno.gdshader": "antico_legno", "nastro.gdshader": "antico_nastro", "drappo.gdshader": "antico_drappo", "fiore_notte.gdshader": "antico_fiore", "loto.gdshader": "antico_loto",
-	"fuoco.gdshader": "antico_fuoco", "fatuo.gdshader": "antico_fatuo", "alone_lume.gdshader": "antico_alone"}
+	"fuoco.gdshader": "antico_fuoco", "fatuo.gdshader": "antico_fatuo", "alone_lume.gdshader": "antico_alone",
+	"borgo.gdshader": "antico_borgo", "fonte_luna.gdshader": "antico_luna", "fonte_filo.gdshader": "antico_filo"}
 
 ## Quello che ad alcuni shader si cambia in più, alla fine del disegno (`a0_lu` è la luminosità): i ciliegi sono rosso sangue, i bambù spenti, i selciati chiari si scuriscono, ciò che
 ## di notte virava al blu resta di terra.
 const RITOCCHI := {
 	"corteccia": "float a0_cr = rum(vec2((mondo.x + mondo.z) * 11.0, mondo.y * 2.3)); ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.50) * vec3(0.74, 0.62, 0.48) * mix(0.34, 1.12, smoothstep(0.22, 0.60, a0_cr));",
-	# (il filo di luna azzurro che nelle notti di prima staccava le forme dal buio qui le tingeva di lilla: ne resta un terzo, senza il blu)
-	"borgo": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.78) * (m == 5 ? vec3(0.44, 0.38, 0.32) : vec3(0.88, 0.82, 0.74)) * mix(1.0, 0.72, notte); EMISSION = max(EMISSION - cielo_su_scuro * vec3(0.62, 0.70, 0.86) - vec3(0.20, 0.28, 0.72) * bordo * notte * 0.14 * (0.3 + 0.7 * pieghe) * (0.45 + 0.55 * clamp(n.y + 0.5, 0.0, 1.0)), vec3(0.0));",
-	"fonte_luna": "EMISSION = mix(EMISSION, pow(max(EMISSION, vec3(0.0)), vec3(1.6)) * vec3(0.50, 0.58, 0.72), notte);",          # tonda e bianca era una palla da biliardo: così di notte si vedono i mari
 	"roccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68);",
 	"tetto": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.72) * 0.86;",
 	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",
