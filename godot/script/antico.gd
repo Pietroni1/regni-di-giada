@@ -29,7 +29,7 @@ const GIORNO := {
 	"distesa": {"alto": Color(0.24, 0.11, 0.07), "basso": Color(0.72, 0.36, 0.16), "nubi": Color(0.46, 0.21, 0.12), "nebbia": Color(0.46, 0.24, 0.13), "densita": 0.0050, "sole": Color(1.0, 0.72, 0.44), "sole_e": 1.65, "amb": Color(0.72, 0.52, 0.42)},
 	"lago": {"alto": Color(0.17, 0.19, 0.20), "basso": Color(0.50, 0.50, 0.44), "nubi": Color(0.32, 0.33, 0.33), "nebbia": Color(0.32, 0.34, 0.33), "sole": Color(0.98, 0.90, 0.76), "amb": Color(0.56, 0.60, 0.62)},
 	"vestigia": {"guglie": 1.0, "alto": Color(0.17, 0.15, 0.17), "basso": Color(0.48, 0.42, 0.41), "nubi": Color(0.31, 0.27, 0.29), "nebbia": Color(0.31, 0.28, 0.29), "densita": 0.0058, "sole": Color(0.98, 0.84, 0.70), "amb": Color(0.58, 0.55, 0.60)},
-	"arena": {"alto": Color(0.22, 0.09, 0.08), "basso": Color(0.64, 0.30, 0.18), "nubi": Color(0.42, 0.18, 0.14), "nebbia": Color(0.34, 0.18, 0.14), "densita": 0.0026, "amb": Color(0.70, 0.56, 0.54)},
+	"arena": {"alto": Color(0.170, 0.155, 0.155), "basso": Color(0.60, 0.42, 0.29), "nubi": Color(0.40, 0.315, 0.27), "nebbia": Color(0.34, 0.26, 0.21), "densita": 0.0026, "sole_e": 1.70, "amb": Color(0.70, 0.62, 0.58), "amb_e": 0.70},
 }
 const NOTTE := {
 	"sangue": {"alto": Color(0.012, 0.010, 0.014), "basso": Color(0.085, 0.056, 0.050), "nubi": Color(0.105, 0.072, 0.066), "astro": Color(0.96, 0.80, 0.62), "tipo": 1.0, "grande": 0.17,
@@ -50,13 +50,15 @@ const NOTTE := {
 		"nebbia": Color(0.040, 0.052, 0.060), "densita": 0.0052, "sole": Color(0.72, 0.80, 0.90), "sole_e": 0.85, "amb": Color(0.46, 0.53, 0.62)},
 	"vestigia": {"alto": Color(0.016, 0.013, 0.020), "basso": Color(0.110, 0.088, 0.106), "nubi": Color(0.120, 0.098, 0.112), "astro": Color(0.92, 0.86, 0.82), "grande": 0.27, "guglie": 1.0,
 		"nebbia": Color(0.066, 0.056, 0.066), "densita": 0.0076, "sole": Color(0.78, 0.76, 0.86), "sole_e": 0.90, "amb": Color(0.52, 0.49, 0.58)},
-	"arena": {"alto": Color(0.018, 0.007, 0.010), "basso": Color(0.140, 0.044, 0.040), "nubi": Color(0.120, 0.044, 0.044), "astro": Color(1.0, 0.34, 0.24), "grande": 0.23, "guglie": 0.0,
-		"nebbia": Color(0.070, 0.032, 0.034), "densita": 0.0042, "sole": Color(0.94, 0.76, 0.74), "sole_e": 1.0, "amb": Color(0.58, 0.47, 0.52), "amb_e": 0.80},
+	"arena": {"alto": Color(0.0115, 0.0100, 0.0098), "basso": Color(0.112, 0.046, 0.034), "nubi": Color(0.086, 0.058, 0.049), "astro": Color(1.0, 0.34, 0.22), "grande": 0.23, "guglie": 0.0,
+		"nebbia": Color(0.052, 0.036, 0.032), "densita": 0.0042, "sole": Color(0.94, 0.80, 0.74), "sole_e": 1.05, "amb": Color(0.57, 0.50, 0.52), "amb_e": 0.84},
 }
 ## La terra verso cui scendono i colori freddi nella passata finale (antico_post.gdshader), posto per posto.
 const TINTE := {"sangue": Color(1.0, 0.92, 0.80), "gelo": Color(0.96, 0.98, 1.02), "aurora": Color(0.96, 0.99, 1.04), "selva": Color(0.94, 1.0, 0.76), "distesa": Color(1.08, 0.90, 0.76),
-	"lago": Color(0.92, 1.0, 1.0), "vestigia": Color(1.0, 0.96, 0.98), "arena": Color(1.06, 0.90, 0.84), "giardino": Color(0.95, 1.0, 0.86)}
+	"lago": Color(0.92, 1.0, 1.0), "vestigia": Color(1.0, 0.96, 0.98), "arena": Color(1.04, 0.92, 0.83), "giardino": Color(0.95, 1.0, 0.86)}
 const QUANTA_TERRA := 0.74
+## Le tinte che la mappa dà alle sue piante, quando il rosa o la menta di prima stonano (le altre tengono quelle di shared/mappe.js).
+const PIANTE := {"arena": {"ciliegio": [Color(0.92, 0.84, 0.66), Color(0.74, 0.62, 0.48), Color(1.0, 0.92, 0.74)]}}
 
 static var modo := 1
 static var _mura: TextureLayered
@@ -223,15 +225,15 @@ static func segui(ents: Dictionary, acceso: bool) -> void:
 # ------------------------------------------------------------------ gli shader di tutto il gioco
 ## Gli shader che hanno una versione antica scritta apposta: stessi parametri, codice loro.
 const RIFATTI := {"terreno.gdshader": "antico_terreno", "tenebra_cielo.gdshader": "antico_cielo", "acqua.gdshader": "antico_lago", "soglia_passata.gdshader": "antico_soglia", "chioma.gdshader": "antico_chioma",
-	"specchio.gdshader": "antico_specchio", "rupe.gdshader": "antico_rupe", "scolpita.gdshader": "antico_scolpita", "tarlato.gdshader": "antico_tarlato",
+	"specchio.gdshader": "antico_specchio", "rupe.gdshader": "antico_rupe", "scolpita.gdshader": "antico_scolpita", "tarlato.gdshader": "antico_tarlato", "corteccia.gdshader": "antico_corteccia", "tenebra_fungo.gdshader": "antico_fungo",
 	"pietra.gdshader": "antico_pietra", "legno.gdshader": "antico_legno", "nastro.gdshader": "antico_nastro", "drappo.gdshader": "antico_drappo", "fiore_notte.gdshader": "antico_fiore", "loto.gdshader": "antico_loto",
 	"fuoco.gdshader": "antico_fuoco", "fatuo.gdshader": "antico_fatuo", "alone_lume.gdshader": "antico_alone",
-	"borgo.gdshader": "antico_borgo", "fonte_luna.gdshader": "antico_luna", "fonte_filo.gdshader": "antico_filo"}
+	"borgo.gdshader": "antico_borgo", "fonte_luna.gdshader": "antico_luna", "fonte_filo.gdshader": "antico_filo",
+	"arena.gdshader": "antico_arena", "arena_pietra.gdshader": "antico_arena_pietra", "petalo.gdshader": "antico_petalone", "tamburo.gdshader": "antico_tamburo"}
 
 ## Quello che ad alcuni shader si cambia in più, alla fine del disegno (`a0_lu` è la luminosità): i ciliegi sono rosso sangue, i bambù spenti, i selciati chiari si scuriscono, ciò che
 ## di notte virava al blu resta di terra.
 const RITOCCHI := {
-	"corteccia": "float a0_cr = rum(vec2((mondo.x + mondo.z) * 11.0, mondo.y * 2.3)); ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.50) * vec3(0.74, 0.62, 0.48) * mix(0.34, 1.12, smoothstep(0.22, 0.60, a0_cr));",
 	"roccia": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.60) * vec3(0.84, 0.78, 0.68);",
 	"tetto": "ALBEDO = mix(vec3(a0_lu), ALBEDO, 0.72) * 0.86;",
 	"intonaco": "ALBEDO *= vec3(0.72, 0.66, 0.58);",

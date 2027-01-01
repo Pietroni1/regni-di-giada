@@ -137,6 +137,7 @@ var _mat_mappe: Dictionary = {}       # id della mappa → materiale con le sue 
 var _rumore_nebbia: NoiseTexture3D
 const BANCHI_MAPPE := {"selva": 1.5, "distesa": 0.55, "arena": 0.42, "vestigia": 0.85, "lago": 0.35}     # quanta nebbia bassa, rispetto al mondo dei regni
 const VELO_MAPPE := {"arena": 0.3}      # di giorno: quanto velo d'aria, rispetto al mondo dei regni (nell'arena si combatte a cinquanta metri: dev'essere pulita)
+const BASSA := {"arena": Color(0.60, 0.50, 0.44)}      # di notte la nebbia a terra va verso questo colore: dove la luna è rossa, col bianco azzurro di tutte le altre faceva lilla
 var _t_luci := 0.0
 var _ora: Dictionary = {}
 var _meta := "sangue"
@@ -701,7 +702,7 @@ func _nebbia_volumetrica(n: float, c: Cielo) -> void:
 	if gioco != null and gioco.me != null:
 		mat.set_shader_parameter("qui", gioco.me.global_position)
 	mat.set_shader_parameter("spessore", 2.4 + tempo_nebbia * 1.6 + cr * 0.8)
-	mat.set_shader_parameter("colore", col.lerp((_ora.sole as Color).lerp(Color(0.82, 0.86, 0.95), n) * 0.92 if Antico.acceso() else Color(0.82, 0.86, 0.95), 0.45))
+	mat.set_shader_parameter("colore", col.lerp((_ora.sole as Color).lerp(BASSA.get(_zona, Color(0.82, 0.86, 0.95)), n) * 0.92 if Antico.acceso() else Color(0.82, 0.86, 0.95), 0.45))
 	mat.set_shader_parameter("luce", col.lerp(_ora.astro, 0.35 * n) * lerpf(0.4 + 0.35 * tempo_nebbia, 0.7, n))
 
 
@@ -1073,45 +1074,73 @@ static func togli_trucco(p: Personaggio) -> void:
 static var _funghi: ArrayMesh
 
 
-## Cinque funghi da un piede solo, storti, col cappello a punta: il gambo d'osso, le lamelle di sotto accese, il cappello scuro coi puntini. L'alfa dei vertici dice che cosa è
-## (0,96 il gambo, 0,975 il sotto, 1 il cappello, 0,992 il suo orlo: tenebra_fungo.gdshader).
+## Cinque funghi da un piede solo, storti: il gambo d'osso con la borsa al piede e l'anello strappato, le lamelle di sotto che salgono verso il gambo, il cappello a ombrello con la punta, l'orlo ondulato e
+## uno strappo per uno. L'alfa dei vertici dice che cosa è (0,96 il gambo, 0,975 il sotto, 1 il cappello, 0,992 il suo orlo: tenebra_fungo.gdshader, antico_fungo.gdshader); le UV: il giro, e quanto si è
+## lontani dall'asse (nel gambo quanto si è in alto). Da lontano bastano sei lati e meno giri.
 static func _mesh_funghi() -> ArrayMesh:
 	if _funghi != null:
 		return _funghi
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const LATI := 7
+	const LATI := 12
+	# [quanto su dal piede al cappello (0-1), quanto su o giù dal cappello, raggio, quanto ondeggia, che cosa è, se resta da lontano] per ogni giro; una fila per ogni superficie liscia, dal basso o da dentro (il verso dice qual è il davanti)
+	const FORME := [
+		[[0.0, 0.0, 0.062, 0.0, 0.96, true], [0.13, 0.0, 0.066, 0.0, 0.96, false], [0.22, 0.0, 0.036, 0.0, 0.96, false], [0.66, 0.0, 0.029, 0.0, 0.96, true], [1.0, 0.012, 0.036, 0.0, 0.96, true]],
+		[[0.70, 0.0, 0.060, 0.5, 0.96, true], [0.74, 0.0, 0.030, 0.0, 0.96, true]],
+		[[1.0, 0.010, 0.030, 0.0, 0.975, true], [1.0, -0.014, 0.112, 0.5, 0.975, false], [1.0, -0.036, 0.186, 1.0, 0.975, true]],
+		[[1.0, -0.036, 0.186, 1.0, 0.992, true], [1.0, -0.022, 0.199, 1.0, 0.992, false], [1.0, 0.000, 0.196, 1.0, 0.992, false], [1.0, 0.040, 0.166, 0.7, 1.0, true], [1.0, 0.084, 0.112, 0.4, 1.0, false],
+			[1.0, 0.116, 0.062, 0.2, 1.0, true], [1.0, 0.146, 0.026, 0.0, 1.0, false], [1.0, 0.156, 0.0, 0.0, 1.0, true]]]
+	var dove := PackedVector3Array()
+	var verso := PackedVector3Array()
+	var che := PackedColorArray()
+	var rete := PackedVector2Array()
+	var vicini := PackedInt32Array()
+	var lontani := PackedInt32Array()
 	for f: Array in [[0.0, 0.0, 1.0, 0.10, 0.4], [0.21, 0.09, 0.66, 0.26, 1.2], [-0.15, 0.19, 0.50, 0.30, 3.0], [-0.17, -0.12, 0.74, 0.20, 4.2], [0.10, -0.20, 0.36, 0.34, 5.5]]:
 		var k: float = f[2]
 		var alto := 0.34 * k
 		var via := Vector3(cos(f[4]), 0, sin(f[4])) * (f[3] as float) * alto       # il gambo si piega in fuori
-		var piede := Vector3(f[0], -0.03, f[1]) * 0.75
+		var piede := Vector3(f[0], 0.0, f[1]) * 0.75 - Vector3(0, 0.03, 0)
 		var testa := piede + Vector3(0, alto, 0) + via
 		var dritto := (Vector3.UP + via / alto * 0.8).normalized()
 		var x := dritto.cross(Vector3.BACK).normalized()
 		var z := x.cross(dritto)
-		# [centro, raggio, gruppo di lisciatura, che cosa è]
-		var giri := [[piede, 0.050 * k, 0, 0.96], [piede.lerp(testa, 0.55) + via * 0.10, 0.030 * k, 0, 0.96], [testa, 0.034 * k, 0, 0.96],
-				[testa - dritto * 0.030 * k, 0.185 * k, 1, 0.975],
-				[testa + dritto * 0.004 * k, 0.190 * k, 2, 0.992], [testa + dritto * 0.060 * k, 0.125 * k, 2, 1.0], [testa + dritto * 0.120 * k, 0.040 * k, 2, 1.0], [testa + dritto * 0.150 * k, 0.0, 2, 1.0]]
-		for g in range(giri.size() - 1):
-			var sotto: Array = giri[g]
-			var sopra: Array = giri[g + 1]
-			st.set_smooth_group(sopra[2])
-			for i in range(LATI):
-				var v := []
-				var che := []
-				for q: Array in [[sotto, i], [sopra, i], [sopra, i + 1], [sotto, i + 1]]:
-					var a := TAU * float((q[1] as int) % LATI) / LATI
-					che.append(q[0][3] if (sotto[3] as float) > 0.98 else sopra[3])
-					v.append((q[0][0] as Vector3) + (x * cos(a) + z * sin(a)) * (q[0][1] as float))
-				# (in senso orario, che per Godot è il davanti: al contrario il cappello non si vedeva, e al suo posto c'era il disco acceso delle lamelle; in cima, dove i due punti di sopra sono lo stesso, il triangolo è un altro)
-				for j: int in ([0, 3, 1] if (sopra[1] as float) == 0.0 else [0, 2, 1, 0, 3, 2]):
-					st.set_color(Color(1, 1, 1, che[j]))
-					st.add_vertex(v[j])
-	st.index()
-	st.generate_normals()
-	_funghi = st.commit()
+		for giri: Array in FORME:
+			var base := dove.size()
+			for g: Array in giri:
+				var t: float = g[0]
+				var mezzo := piede.lerp(testa, t) - via * 0.55 * t * (1.0 - t) + dritto * (g[1] as float) * k
+				for i in range(LATI + 1):
+					var a := TAU * (i % LATI) / LATI
+					var onda := sin(a * 3.0 + (f[4] as float) * 2.0) * 0.6 + sin(a * 2.0 - (f[4] as float)) * 0.5
+					var strappo := 0.24 if i % LATI == int((f[4] as float) * 1.9) else 0.0
+					var r := (g[2] as float) * k * (1.0 + (g[3] as float) * (0.075 * onda - strappo))
+					dove.append(mezzo + (x * cos(a) + z * sin(a)) * r + dritto * (g[3] as float) * 0.014 * k * sin(a * 2.0 + (f[4] as float) * 3.0))
+					che.append(Color(1, 1, 1, g[4]))
+					rete.append(Vector2(float(i) / LATI + (f[4] as float), (g[2] as float) / 0.2 if (g[4] as float) > 0.965 else t))
+			# le normali: il verso fra i vicini, lungo il giro e da un giro all'altro
+			for g in range(giri.size()):
+				for i in range(LATI + 1):
+					var su := dove[base + mini(g + 1, giri.size() - 1) * (LATI + 1) + i] - dove[base + maxi(g - 1, 0) * (LATI + 1) + i]
+					var riga := base + (g if (giri[g][2] as float) > 0.0 else g - 1) * (LATI + 1)
+					var giro := dove[riga + (i + 1) % LATI] - dove[riga + (i + LATI - 1) % LATI]
+					verso.append(su.cross(giro).normalized())
+			for lungi in [false, true]:
+				var righe := range(giri.size()).filter(func(g: int) -> bool: return not lungi or giri[g][5])
+				var passo := 2 if lungi else 1
+				for q in range(righe.size() - 1):
+					for i in range(0, LATI, passo):
+						var a: int = base + (righe[q] as int) * (LATI + 1) + i
+						var b: int = base + (righe[q + 1] as int) * (LATI + 1) + i
+						for v: int in ([a, b + passo, a + passo] if (giri[righe[q + 1]][2] as float) == 0.0 else [a, b, a + passo, a + passo, b, b + passo]):
+							(lontani if lungi else vicini).append(v)
+	var p := []
+	p.resize(Mesh.ARRAY_MAX)
+	p[Mesh.ARRAY_VERTEX] = dove
+	p[Mesh.ARRAY_NORMAL] = verso
+	p[Mesh.ARRAY_COLOR] = che
+	p[Mesh.ARRAY_TEX_UV] = rete
+	p[Mesh.ARRAY_INDEX] = vicini
+	_funghi = ArrayMesh.new()
+	_funghi.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p, [], {0.011: lontani})
 	return _funghi
 
 
@@ -1356,7 +1385,7 @@ const LUCI_MAPPE := {
 		"chioma": [Color(0.55, 0.5, 0.75), 0.5, 0.03]},
 	"arena": {"funghi": [Color(0.90, 0.20, 0.14), Color(0.80, 0.36, 0.14)], "ogni": 4, "ciuffi": 3,
 		"fiori": [Color(0.86, 0.12, 0.12), Color(0.78, 0.32, 0.26)], "cristalli": [Color(0.95, 0.12, 0.08)], "rocce": 5,
-		"chioma": [Color(1.0, 0.58, 0.78), 0.45, 0.09], "verdi": [Color(0.55, 0.62, 1.0), 0.5, 0.04]},
+		"chioma": [Color(1.0, 0.62, 0.46), 0.45, 0.05], "verdi": [Color(0.72, 0.66, 0.60), 0.5, 0.03]},
 }
 static var _mat_luci: Dictionary = {}
 

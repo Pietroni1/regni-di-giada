@@ -32,9 +32,9 @@ vec2 al_centro(vec2 manca, vec2 gx, vec2 gy) {
 	return abs(det) > 1e-12 ? vec2(gy.y * manca.x - gy.x * manca.y, gx.x * manca.y - gx.y * manca.x) / det : vec2(0.0);
 }
 
-// La luce a gradini, uguale per tutti (come nel terreno). `a`: il coseno, già con la sua correzione.
-vec3 a_gradini(vec3 lume, float a, float ombra, bool sole) {
+// La luce a gradini, uguale per tutti (come nel terreno). `a`: il coseno, già con la sua correzione. (`lume_in`: uno shader con un parametro di nome `lume` si prendeva il posto di questo.)
+vec3 a_gradini(vec3 lume_in, float a, float ombra, bool sole) {
 	float l = smoothstep(0.02, 0.36, a) * (sole ? 0.20 + 0.80 * a : 0.38 + 0.62 * a) * ombra;          // (di taglio si spegne piano: sono cose tonde)
-	float k = sole ? TONI : TONI * clamp(max(lume.r, max(lume.g, lume.b)) / PI, 1.0, 6.0);
-	return lume / PI * floor(l * k + 0.5) / k;
+	float k = sole ? TONI : TONI * clamp(max(lume_in.r, max(lume_in.g, lume_in.b)) / PI, 1.0, 6.0);
+	return lume_in / PI * floor(l * k + 0.5) / k;
 }

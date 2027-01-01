@@ -86,6 +86,7 @@ def antico(a, ricetta, seme):
     minuto, fine, largo = l - grosso, grosso - sfoca(l, 2 * F), sfoca(l, 2 * F) - sfoca(l, 14 * F)
     t = media + forza * (fine / max(fine.std(), 1e-4) * 1.50 + largo / max(largo.std(), 1e-4) * 1.0 + minuto / max(minuto.std(), 1e-4) * 0.85) + (g.random((N, N)) - 0.5) * 0.7
     t = np.where(t > media + 2.5, media + 2.5 + (t - media - 2.5) * 0.5, t)          # gli orli chiari dei sassi, ingranditi sui monti, erano una rete bianca
+    t = np.where(t > media + 3.3, media + 3.3 + (t - media - 3.3) * 0.15, t)          # i sassolini e i fiorellini più chiari, sparsi uguali dappertutto, erano puntini bianchi
     toni = np.clip(np.round(t), 0, 15).astype(int)
     # quale terra: quella col colore più vicino, a parità di luce
     tinta = c / np.maximum(l[..., None], 0.02)

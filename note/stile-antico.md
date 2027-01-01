@@ -89,6 +89,17 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
   - La **neve vecchia** di `antico_terreno` (`neve` = 1 dove il sesto strato è neve: nella Distesa e nelle Vestigia lì c'è arenaria): dove il vento l'ha portata via affiora la terra. Chiara com'era, di notte era un foglio bianco.
   - Ciò che ha un lume dentro (zucche, occhi, lanterne scolpite: `altro_luce` in una ricetta `scolpita`) è chiaro dove la buccia guarda chi guarda e scuro di brace verso gli orli. Tutto uguale era una sagoma ritagliata nell'arancione.
   - Una **macchia stesa a terra** si fa grande come si vede: la stella di brina, sessanta pixel su nove metri, era vernice; adesso sono nove stelle da tre metri.
+- **L'Arena del Loto** (1 gennaio): era smalto cremisi e oro. Adesso è pietra vecchia con la lacca color sangue che si scrosta e il bronzo strappato via in più punti (`arena_antica.gdshaderinc`, usato da `antico_arena` il pavimento,
+  `antico_arena_pietra` gli spalti e le porte, `antico_petalone` i ventiquattro petali, `antico_tamburo` tamburi e gong; `antico_carta` le lanterne). Il muschio sta dove non si cammina, la sabbia si raccoglie sotto il parapetto. Quando
+  qualcuno cade, la brace corre nelle fughe dal cuore al bordo e sale nelle vene dei petali: è il momento dell'Arena, e deve vedersi anche di giorno (`prova_mappa --onda=0.8`).
+  - Al posto delle quattro pagode, **quattro torri di guardia** (`torri_arena.gd`, a mattoni di `cantiere.gd`) col fuoco acceso in cima, che dal campo si vede sopra i petali; una è bruciata. Stanno in un nodo loro, «Torri», **fuori da
+    «Arena»**: `Edifici.fondi` fonde le mesh di quel nodo e butta via la seconda UV, dove i mattoni tengono il materiale, e tutto diventa pietra grigia. Vale per ogni cosa fatta col `Cantiere`.
+  - Di notte il cielo dell'Arena era viola: `chiaro_di_luna` aggiunge ovunque il colore di `alto` **portato a 1**, perciò di `NOTTE[mappa].alto` conta la tinta, non quanto è scuro.
+- **Tronchi, canne, funghi e massi** (1 gennaio). `antico_corteccia` legge due pelli nuove di `scolpite.png` (8 `scorza`, 9 `ciliegio`; gli aceri prendono il legno) lungo il fusto: le UV dicono il giro e la lunghezza, e quanti metri fa il giro
+  si ricava dalle derivate, **a ottave**, così i quadretti restano quadrati dal piede ai rami. Le canne si fanno nello shader (fibra, nodi col collare di cera, una su sei secca). I funghi del mondo sono riscolpiti (`Tenebra._mesh_funghi`: lamelle,
+  anello, orlo strappato, e il loro livello leggero) con `antico_fungo`, che fa anche i cuscini di foglie. Sui massi la roccia «col muschio» dei versanti, rimpicciolita quattro volte, era una tuta mimetica: lì è sempre pietra spaccata, e il muschio sta
+  solo sopra (`Rupi.materia`).
+  - **Punti chiari sparsi uguali dappertutto** (i sassolini e i fiorellini dei riquadri del terreno) da lontano sono sale su una tovaglia: `terreno.py` li ferma a tre toni sopra la media del riquadro.
 
 - **Quello che stonava nel mondo** (31 dicembre, dopo i villaggi: «non mi piace lo stile del villaggio»). I luoghi scolpiti restano, le loro tinte no: tende del Bivacco di ruggine, senape e canapa; l'albero del
   Santuario d'avorio col cuore di brace; il lastricato del Giardino di pietra grigia, coi fiori viola scuro e la luna d'acqua di cui la notte si vedono i mari; i loti del Lago color osso; i cofani di Yun di ferro
@@ -100,7 +111,7 @@ di partenza è quello *nitido*, i pixel grossi stanno solo nel terzo modo. Luce 
   si accende appena il sotto del cappello. Le emissioni stanno basse, 0,15-0,40: più su la passata finale le fa bianche. Il banco delle mappe prima nascondeva tutto il gruppo, e il giro del mondo non li aveva visti.
 
 - **La gente e il mercato** (31 dicembre): dieci vestiti da mestiere (`tools/blender/gente.py`, `note/corpi-armature.md`, «La gente del villaggio») e i carretti rifatti a mattoni (`banco_mercato.gd`,
-  `note/mercato.md`). Con loro: i tronchi sono scuri e screpolati (`corteccia`), gli stendardi sono dipinti a quadretti e sporchi di
+  `note/mercato.md`). Con loro: gli stendardi sono dipinti a quadretti e sporchi di
   fumo (`vessillo.gdshader`), le due carnagioni più scure non diventano più una sagoma nera (`PELLI` in `shared/aspetto.js`).
 - **Dalla visuale del gioco** (3,6 m d'altezza, 6,7 m dietro) una lanterna appesa davanti a un banco, o un telo con l'orlo a due metri, coprono la testa di chi vende: le lanterne stanno **fuori dai pali, su un
   braccio**, e l'orlo sta sopra i due metri e mezzo (le figure sono alte 2,2 m). Le foto ad altezza d'occhi non lo dicono: in `villaggio.sh` si aggiunge sempre una vista da lì (`g1,0.2,18.2,3.4,-8.6,15.6,1.5`).

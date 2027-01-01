@@ -4,16 +4,19 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_lambert, specular_disabled, shadows_disabled;
 
 uniform vec3 tinta : source_color = vec3(1.0);
+uniform float fermo = 0.0;          // 1 = è già a terra (ArenaLoto._foglie): sta dov'è, e la tinta è la sua
 
 varying vec2 caso;
 
 void vertex() {
 	float n = float(INSTANCE_ID);
 	caso = vec2(fract(n * 0.61803 + 0.11), fract(n * 0.75488 + 0.37));
-	float a = TIME * (1.0 + 1.9 * caso.x) * (caso.y > 0.5 ? 1.0 : -1.0) + caso.x * 40.0, b = TIME * (0.5 + 1.1 * caso.y) + caso.y * 40.0;
-	mat3 gira = mat3(vec3(cos(b), 0.0, -sin(b)), vec3(0.0, 1.0, 0.0), vec3(sin(b), 0.0, cos(b))) * mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(a), sin(a)), vec3(0.0, -sin(a), cos(a)));
-	VERTEX = gira * VERTEX;
-	NORMAL = gira * vec3(0.0, 0.0, 1.0);
+	if (fermo < 0.5) {
+		float a = TIME * (1.0 + 1.9 * caso.x) * (caso.y > 0.5 ? 1.0 : -1.0) + caso.x * 40.0, b = TIME * (0.5 + 1.1 * caso.y) + caso.y * 40.0;
+		mat3 gira = mat3(vec3(cos(b), 0.0, -sin(b)), vec3(0.0, 1.0, 0.0), vec3(sin(b), 0.0, cos(b))) * mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(a), sin(a)), vec3(0.0, -sin(a), cos(a)));
+		VERTEX = gira * VERTEX;
+		NORMAL = gira * vec3(0.0, 0.0, 1.0);
+	}
 }
 
 void fragment() {

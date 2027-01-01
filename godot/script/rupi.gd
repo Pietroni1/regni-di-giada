@@ -70,6 +70,10 @@ static func materia(id: String, terreno: ShaderMaterial, in_piu := {}) -> Shader
 	ricetta.merge(in_piu, true)
 	for c in ricetta:
 		m.set_shader_parameter(c, ricetta[c])
+	# la roccia col muschio dei versanti, rimpicciolita su un masso, era una tuta mimetica: lì è pietra spaccata, più cupa, e il muschio sta solo sopra (`verde`)
+	if float(ricetta.get("passo", 11.0)) < 5.0 and float(m.get_shader_parameter("rupe_strato") if m.get_shader_parameter("rupe_strato") != null else 0.0) == 1.0:
+		m.set_shader_parameter("rupe_strato", 0.0)
+		m.set_shader_parameter("tinta", Vector3(0.44, 0.48, 0.38))
 	return m
 
 

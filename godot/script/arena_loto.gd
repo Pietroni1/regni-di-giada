@@ -16,7 +16,7 @@ const TETTO := 8.94                 # la cima del colmo sulle porte
 const SPALTI := 7.08                # gradi di un tratto di gradinata (ARCO in arena.py): dieci fra una porta e l'altra
 const PARAPETTO := 4.75             # gradi di un modulo del parapetto (MODULO = 4,89 m)
 const TESTATA := 9.18               # gradi dalla porta: il muro che chiude le gradinate
-const LANTERNE := [Color(1.0, 0.42, 0.22), Color(1.0, 0.66, 0.30), Color(1.0, 0.30, 0.26)]
+const LANTERNE := [Color(0.92, 0.30, 0.095), Color(0.92, 0.52, 0.19), Color(0.84, 0.195, 0.070)]      # le tre carte: arancio, ocra, rossa (già lineari: antico_carta.gdshader)
 
 static var _forme: Dictionary = {}
 static var _materie: Dictionary = {}
@@ -85,7 +85,7 @@ static func _verso(gradi: float) -> Vector3:
 
 
 ## `radice` sta già al centro del campo; `def` è la mappa (shared/mappe.js); `suolo.call(x, z)` dà l'altezza del terreno rispetto alla radice.
-static func costruisci(radice: Node3D, def: Dictionary, centro: Vector3, tetto: Color, accento: Color, suolo: Callable) -> void:
+static func costruisci(radice: Node3D, def: Dictionary, centro: Vector3, tetto: Color, suolo: Callable) -> void:
 	tetto = tetto.lerp(Color(0.52, 0.20, 0.17), 0.45)      # coppi rossi scuri: col colore della mappa i tetti di notte erano sagome nere
 	_qui = radice
 	colpo(-1.0)                      # chi è uscito a metà di un'onda non la ritrova ferma tornando
@@ -98,16 +98,8 @@ static func costruisci(radice: Node3D, def: Dictionary, centro: Vector3, tetto: 
 		_gradinata(radice, centro, q * 90.0, caso)
 		_parapetto(radice, centro, q * 90.0)
 	_merli(radice, centro, caso)
-	_gonfaloni(radice)
 	_lanterne(radice, def, centro)
 	_foglie(radice, def, centro, caso, suolo)
-	# le pagode agli angoli, dietro i petali
-	for q in range(4):
-		var d := _verso(q * 90.0 + 45.0) * 92.0
-		var pag := Edifici.pagoda(7.0, tetto, accento)
-		pag.position = Vector3(d.x, float(suolo.call(d.x, d.z)) - 0.2, d.z)
-		pag.rotation.y = deg_to_rad(q * 90.0 + 45.0) + PI
-		radice.add_child(pag)
 
 
 # ------------------------------------------------------------------ il pavimento
@@ -188,11 +180,11 @@ static func _porta(radice: Node3D, centro: Vector3, gradi: float, tetto: Color) 
 	var trave := materia("arena_pietra", centro, {"colore": Color(0.52, 0.42, 0.41), "colore2": Color(0.40, 0.31, 0.335), "muschio": 0.5, "polvere": 0.35, "grande": 8.0})
 	pezzo("architrave", trave, radice, dir * 59.0 + su, giro, Vector3(PILASTRI / 3.85, 1, 1))
 	# il tetto: due metà uguali, una girata; coppi di terra smaltata sopra, legno laccato sotto (il tono di ogni coppo sta nei colori dei vertici)
-	var coppi := materia("arena_pietra", centro, {"colore": tetto, "colore2": tetto.lerp(Color(0.40, 0.20, 0.13), 0.6).darkened(0.12), "muschio": 0.9, "polvere": 0.0, "metri": 2.6, "grande": 8.0})
+	var coppi := materia("arena_pietra", centro, {"colore": tetto, "colore2": tetto.lerp(Color(0.40, 0.20, 0.13), 0.6).darkened(0.12), "muschio": 0.9, "polvere": 0.0, "metri": 2.6, "grande": 8.0, "smalto": 1.0})
 	for s in [0.0, PI]:
 		pezzo("tetto", coppi, radice, dir * 59.0 + su, giro + s)
 	# in mezzo al colmo un bocciolo d'oro fra due petali
-	var oro := materia("arena_pietra", centro, {"colore": Color(0.80, 0.57, 0.24), "colore2": Color(0.62, 0.40, 0.17), "muschio": 0.0, "polvere": 0.0, "grande": 8.0})
+	var oro := materia("arena_pietra", centro, {"colore": Color(0.80, 0.57, 0.24), "colore2": Color(0.62, 0.40, 0.17), "muschio": 0.0, "polvere": 0.0, "grande": 8.0, "ottone": 1.0})
 	for k in [-1.0, 0.0, 1.0]:
 		var alto := 1.35 if k == 0.0 else 0.85
 		pezzo("merlo", oro, radice, dir * 59.0 + lat * k * 0.62 + Vector3(0, TETTO, 0), giro, Vector3(alto * 0.8, alto, alto))
@@ -296,19 +288,7 @@ static func _merli(radice: Node3D, centro: Vector3, caso: RandomNumberGenerator)
 
 
 # ------------------------------------------------------------------ teli, lanterne, foglie cadute
-## Gli stendardi dei tre regni e quello d'oro, sull'ultimo gradone.
-static func _gonfaloni(radice: Node3D) -> void:
-	var colori: Array = []
-	for kid in Dati.KINGDOMS:
-		colori.append(Dati.colore(Dati.KINGDOMS[kid].hex).darkened(0.24))         # stoffa vecchia, non al neon
-	colori.append(Edifici.ORO.darkened(0.12))
-	for k in range(12):
-		var g := 30.0 * (k + 0.5)
-		var s := Edifici.gonfalone(_verso(g) * 69.35 + Vector3(0, 3.84, 0), 7.0, colori[k % colori.size()], radice, 1.3, 4.6)
-		s.rotation.y = deg_to_rad(g)
-
-
-## Fili di lanterne di carta da una punta all'altra dei petali, sopra le porte e le pagode (dove uno dei due è spezzato il filo non c'è).
+## Fili di lanterne di carta da una punta all'altra dei petali, sopra le porte e davanti alle torri (dove uno dei due è spezzato il filo non c'è).
 static func _lanterne(radice: Node3D, def: Dictionary, centro: Vector3) -> void:
 	var punte: Array = []
 	for e in def.get("petali", []):
@@ -317,7 +297,8 @@ static func _lanterne(radice: Node3D, def: Dictionary, centro: Vector3) -> void:
 			var dove := Vector3(float(e[1]), float(e[2]), float(e[3])) - centro
 			punte.append(dove + Vector3(0, 16.7 * m, 0) - Vector3(sin(float(e[4])), 0, cos(float(e[4]))) * -5.0 * m if String(e[0]) == "petalo" else Vector3.ZERO)
 	var corda := Edifici.mat(Color(0.10, 0.06, 0.05), 0.9)
-	# i petali vanno a due a due: il secondo e il terzo stanno ai lati di una pagoda, il quarto e il primo dopo ai lati di una porta
+	var tutte: Array = []
+	# i petali vanno a due a due: il secondo e il terzo stanno ai lati di una torre, il quarto e il primo dopo ai lati di una porta
 	for i in range(1, punte.size()):
 		var a: Vector3 = punte[i]
 		var b: Vector3 = punte[(i + 1) % punte.size()]
@@ -331,54 +312,82 @@ static func _lanterne(radice: Node3D, def: Dictionary, centro: Vector3) -> void:
 			tratto.transform = Transform3D(Basis.looking_at(p1 - p0, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5), (p0 + p1) * 0.5)
 			tratto.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for k in range(9):
-			_lanterna_grande(radice, punto.call((k + 1.0) / 10.0), LANTERNE[(k + i) % LANTERNE.size()], 1.0 if k % 2 == 0 else 0.78)
+			var misura := 1.0 if k % 2 == 0 else 0.78
+			var c: Color = LANTERNE[(k + i) % LANTERNE.size()]
+			c.a = fposmod(k * 0.381 + i * 0.617, 1.0)
+			tutte.append([Transform3D(Basis(Vector3.UP, k * 1.7 + i).scaled(Vector3.ONE * misura), punto.call((k + 1.0) / 10.0)), c])
+	if tutte.is_empty():
+		return
+	var carta := ShaderMaterial.new()
+	carta.shader = preload("res://shader/antico_carta.gdshader")
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _lanterna_grande()
+	mm.instance_count = tutte.size()
+	for i in range(tutte.size()):
+		mm.set_instance_transform(i, tutte[i][0])
+		mm.set_instance_custom_data(i, tutte[i][1])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Lanterne"
+	mi.multimesh = mm
+	mi.material_override = carta
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	radice.add_child(mi)
 
 
-## Una lanterna di carta da festa, alta più di un metro (quelle dei villaggi, viste da settanta metri, sarebbero puntini).
-static func _lanterna_grande(radice: Node3D, dove: Vector3, colore: Color, misura: float) -> void:
-	var legno := Edifici.mat(Color(0.14, 0.08, 0.05), 0.6)
-	var corpo := MeshInstance3D.new()
-	var sfera := SphereMesh.new()
-	sfera.radius = 0.52 * misura
-	sfera.height = 0.92 * misura
-	sfera.radial_segments = 16
-	sfera.rings = 8
-	corpo.mesh = sfera
-	corpo.material_override = Edifici.lume(colore, 2.6, 0.35)
-	corpo.position = dove + Vector3(0, -0.72 * misura, 0)
-	radice.add_child(corpo)
-	var pezzi := [corpo,
-		Edifici.cilindro(0.015, 0.015, 0.26 * misura, dove + Vector3(0, -0.13 * misura, 0), legno, radice, 4),
-		Edifici.cilindro(0.22 * misura, 0.27 * misura, 0.10 * misura, dove + Vector3(0, -0.29 * misura, 0), legno, radice, 12),
-		Edifici.cilindro(0.27 * misura, 0.22 * misura, 0.10 * misura, dove + Vector3(0, -1.15 * misura, 0), legno, radice, 12),
-		Edifici.cilindro(0.05 * misura, 0.11 * misura, 0.46 * misura, dove + Vector3(0, -1.42 * misura, 0), Edifici.mat(Color(0.62, 0.12, 0.08), 0.9), radice, 8)]
-	for p in pezzi:
-		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+## Una lanterna di carta da festa, alta più di un metro (quelle dei villaggi, viste da settanta metri, sarebbero puntini), appesa all'origine: il gancio, due cerchi di legno, la carta fra l'uno e l'altro, la nappa.
+## Chi è chi lo dice il rosso dei vertici (antico_carta.gdshader).
+static func _lanterna_grande() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var giro := func(profilo: Array, parte: float, lati: int) -> void:          # [raggio, altezza, quanto si è in basso]
+		for j in range(profilo.size() - 1):
+			for k in range(lati):
+				for q in [[j, k], [j, k + 1], [j + 1, k], [j, k + 1], [j + 1, k + 1], [j + 1, k]]:
+					var p: Array = profilo[q[0]]
+					var g: float = TAU * q[1] / lati
+					var d: Array = profilo[maxi(q[0] - 1, 0)] if q[0] > 0 else profilo[0]
+					var s: Array = profilo[mini(q[0] + 1, profilo.size() - 1)]
+					var n := Vector2(float(d[1]) - float(s[1]), float(s[0]) - float(d[0])).normalized()
+					st.set_color(Color(parte, 0, 0))
+					st.set_uv(Vector2(float(q[1]) / lati, float(p[2])))
+					st.set_normal(Vector3(sin(g) * n.x, n.y, cos(g) * n.x))
+					st.add_vertex(Vector3(sin(g) * float(p[0]), float(p[1]), cos(g) * float(p[0])))
+	giro.call([[0.018, 0.0, 0.0], [0.018, -0.24, 1.0]], 0.5, 4)
+	giro.call([[0.0, -0.22, 0.0], [0.20, -0.23, 0.3], [0.25, -0.26, 0.5], [0.25, -0.33, 1.0]], 0.5, 14)
+	var carta: Array = []
+	for j in range(9):
+		var t := j / 8.0
+		carta.append([0.245 + 0.285 * pow(sin(PI * clampf(t * 0.96 + 0.02, 0.0, 1.0)), 0.62), -0.32 - 0.86 * t, t])
+	giro.call(carta, 0.0, 16)
+	giro.call([[0.25, -1.17, 0.0], [0.25, -1.24, 0.5], [0.19, -1.27, 0.7], [0.0, -1.28, 1.0]], 0.5, 14)
+	giro.call([[0.045, -1.27, 0.0], [0.060, -1.36, 0.2], [0.095, -1.86, 1.0]], 1.0, 10)
+	return st.commit()
 
 
 ## I petali caduti: piccoli, curvi, raccolti dal vento sotto il parapetto e attorno ai bracieri; qualcuno sui gradoni e qualcuno nel campo.
 static func _foglie(radice: Node3D, def: Dictionary, centro: Vector3, caso: RandomNumberGenerator, suolo: Callable) -> void:
+	# una carta di tre punti per tre, appena a cucchiaio: la sagoma del petalo la ritaglia lo shader
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var largo := [0.012, 0.036, 0.046, 0.032, 0.0]
-	for j in range(5):
+	for j in range(3):
 		for i in range(3):
-			var x := (i - 1.0) * float(largo[j])
-			st.set_uv(Vector2(i * 0.5, j / 4.0))
-			st.add_vertex(Vector3(x, 0.012 + 0.030 * pow(j / 4.0, 2.0) + 7.0 * x * x, (j / 4.0 - 0.5) * 0.125))
-	for j in range(4):
+			var x := (i - 1.0) * 0.052
+			st.set_uv(Vector2(i * 0.5, j * 0.5))
+			st.add_vertex(Vector3(x, 0.012 + 0.030 * pow(j * 0.5, 2.0) + 7.0 * x * x, (j * 0.5 - 0.5) * 0.135))
+	for j in range(2):
 		for i in range(2):
 			var k := j * 3 + i
 			for v in [k, k + 1, k + 3, k + 1, k + 4, k + 3]:
 				st.add_index(v)
 	st.generate_normals()
 	var foglia := st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.75
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var tinte := [Color(0.80, 0.20, 0.24), Color(0.68, 0.12, 0.18), Color(0.90, 0.42, 0.44), Color(0.50, 0.10, 0.14), Color(0.92, 0.62, 0.60)]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shader/antico_petalo.gdshader")
+	m.set_shader_parameter("fermo", 1.0)
+	# secchi: sangue, ruggine, terra, e qualcuno che ha perso il colore
+	var tinte := [Color(0.155, 0.022, 0.016), Color(0.085, 0.014, 0.012), Color(0.210, 0.060, 0.032), Color(0.060, 0.022, 0.015), Color(0.250, 0.130, 0.080)]
 	for tratto in range(12):
 		var tutti: Array = []
 		while tutti.size() < 130:
@@ -398,8 +407,8 @@ static func _foglie(radice: Node3D, def: Dictionary, centro: Vector3, caso: Rand
 			var storta := Basis(Vector3.UP, caso.randf() * TAU) * Basis(Vector3.RIGHT, caso.randf_range(-0.25, 0.25)) * Basis(Vector3.BACK, caso.randf_range(-0.35, 0.35))
 			tutti.append([Transform3D(storta.scaled(Vector3.ONE * s), _verso(g) * r + Vector3(0, su, 0)), tinte[caso.randi() % tinte.size()]])
 		_semina_foglie(radice, "Foglie_%d" % tratto, foglia, m, tutti, 60.0)
-	# sotto i ciliegi, un tappeto rosa: a quattro zolle, che si vedono da più lontano
-	var rosa := [Color(1.0, 0.66, 0.80), Color(1.0, 0.54, 0.72), Color(1.0, 0.80, 0.88), Color(0.86, 0.34, 0.48)]
+	# sotto i ciliegi un tappeto, già mezzo marcito: a quattro zolle, che si vedono da più lontano
+	var rosa := [Color(0.230, 0.090, 0.066), Color(0.170, 0.045, 0.034), Color(0.300, 0.165, 0.115), Color(0.090, 0.030, 0.022)]
 	var zolle: Array = [[], [], [], []]
 	for e in def.vegetazione.get("ciliegio", []):
 		var x := float(e[0]) - centro.x

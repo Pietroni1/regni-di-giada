@@ -243,7 +243,58 @@ def tela():
     return chiudi(q, t, q.riduci(lisa))
 
 
-QUALI = (pietra, marmo, osso, bronzo, ferro, legno, muschio, tela)
+def scorza():
+    """la scorza dei pini e degli aceri: placche lunghe una addosso all'altra, ognuna fatta di sfoglie, coi solchi neri che girano in mezzo; dove una sfoglia è caduta si vede il rosso"""
+    q = Lastra(N, 131, 2)
+    g, nx, ny = q.g, 26, 11
+    x = q.x / N * nx + (q.fbm(5, 7, 3) - 0.5) * 2.6 + (q.fbm(26, 12, 2) - 0.5) * 0.7
+    y = q.y / N * ny + (q.fbm(9, 5, 3) - 0.5) * 1.1
+    jx, jy, peso = g.random((ny, nx)) * 0.9 + 0.05, g.random((ny, nx)) * 0.9 + 0.05, g.random((ny, nx)) * 0.35
+    alto, ax, ay = g.random((ny, nx)), (g.random((ny, nx)) - 0.5) * 2, g.random((ny, nx)) - 0.25
+    primo, secondo, vale = np.full(x.shape, 1e9), np.full(x.shape, 1e9), np.zeros(x.shape)
+    i0, j0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    for dj in (-1, 0, 1):
+        for di in (-1, 0, 1):
+            i, j = i0 + di, j0 + dj
+            im, jm = i % nx, j % ny
+            dx, dy = x - i - jx[jm, im], y - j - jy[jm, im]
+            d = np.maximum(np.abs(dx) * 0.92 + np.abs(dy) * 0.30, np.abs(dy) * 0.95 + np.abs(dx) * 0.22) - peso[jm, im]
+            v = 2.4 * alto[jm, im] + 1.1 * (ax[jm, im] * dx + ay[jm, im] * dy)
+            m = d < primo
+            secondo, vale, primo = np.where(m, primo, np.minimum(secondo, d)), np.where(m, v, vale), np.where(m, d, primo)
+    orlo = (secondo - primo) * N / nx          # quanto si è lontani dal solco, in pixel
+    q.h += vale + 3.4 * liscia(0.2, 3.6, orlo + 1.6 * (q.fbm(60, 34, 2) - 0.5)) - 2.2 * liscia(1.3, 0.1, orlo)
+    sfoglie = q.fbm(34, 9, 3, q.x + (q.fbm(6, 6, 2) - 0.5) * 10) * 5.0
+    q.h += 1.1 * np.floor(sfoglie) + 0.9 * q.fbm(70, 26, 2)
+    rossa = liscia(0.56, 0.66, q.fbm(13, 6, 3)) * liscia(1.4, 3.2, orlo)
+    q.h -= 1.3 * rossa
+    t = toni(q, 5.7, 1.9, 0.8, 9, 1.3, 1.2)
+    return chiudi(q, t, q.riduci(rossa), 5.0)
+
+
+def ciliegio():
+    """la pelle dei ciliegi: fasce lisce che girano attorno al tronco, le labbra coricate, e qualche fascia che si è arricciata e ha lasciato vedere sotto"""
+    q = Lastra(N, 137, 2)
+    g = q.g
+    y = q.y + (q.fbm(4, 5, 3) - 0.5) * 9
+    q.h += 0.9 * q.rum(5, 74, None, y) + 0.5 * q.rum(7, 150, None, y) + (q.fbm(4, 4, 3) - 0.5) * 5
+    for _ in range(330):          # le labbra
+        cx, cy, l, a = g.random() * N, g.random() * N, 2.0 + 8.5 * g.random() ** 1.8, 0.7 + 0.7 * g.random()
+        z, dx, dy = zona(q, cx, cy, l + 3)
+        lungo = np.sqrt(np.clip(1 - (dx / l) ** 2, 0, 1))
+        bordo = np.abs(dy) / (a * lungo + 1e-3)
+        q.h[z] += lungo * (1.5 * np.exp(-((bordo - 1.5) / 0.55) ** 2) - 1.9 * (bordo < 0.9))
+    fascia = y / N * 9 + 0.9 * (q.fbm(3, 2, 3) - 0.5)
+    k = np.floor(fascia).astype(int) % 9
+    via = liscia(0.58, 0.62, q.fbm(6, 3, 3) * 0.72 + 0.28 * g.random(9)[k])          # dove la fascia se n'è andata
+    q.h -= 2.0 * via
+    q.crepe(9, 46, 2.6, 0.6, 0.9)
+    buchi(q, 120, 0.5, 1.3, 1.2)
+    t = toni(q, 5.9, 1.5, 0.85, 8, 1.5, 0.8)
+    return chiudi(q, t, q.riduci(via), 4.0)
+
+
+QUALI = (pietra, marmo, osso, bronzo, ferro, legno, muschio, tela, scorza, ciliegio)          # (cambiando quante sono: slices/horizontal in scolpite.png.import)
 
 
 def rampa(c, t):          # la stessa dello shader
@@ -260,10 +311,11 @@ if __name__ == '__main__':
     D.png(os.path.join(QUI, '..', '..', 'godot', 'texture', 'antico', 'scolpite.png'), a)
     if len(sys.argv) > 1:
         tinte = [((0.075, 0.068, 0.056), (0.085, 0.080, 0.050)), ((0.095, 0.086, 0.070), (0.080, 0.076, 0.046)), ((0.150, 0.122, 0.080), (0.060, 0.040, 0.022)), ((0.060, 0.036, 0.014), (0.036, 0.060, 0.044)),
-                 ((0.034, 0.032, 0.031), (0.085, 0.034, 0.012)), ((0.120, 0.016, 0.010), (0.075, 0.052, 0.033)), ((0.026, 0.031, 0.011), (0.052, 0.044, 0.016)), ((0.100, 0.072, 0.042), (0.060, 0.046, 0.030))]
+                 ((0.034, 0.032, 0.031), (0.085, 0.034, 0.012)), ((0.120, 0.016, 0.010), (0.075, 0.052, 0.033)), ((0.026, 0.031, 0.011), (0.052, 0.044, 0.016)), ((0.100, 0.072, 0.042), (0.060, 0.046, 0.030)),
+                 ((0.046, 0.037, 0.029), (0.078, 0.039, 0.021)), ((0.050, 0.034, 0.028), (0.085, 0.056, 0.034))]
         im = []
         for s, (c1, c2) in zip(strati, tinte):
             o = rampa(c1, s[..., 0]) * (1 - s[..., 1:2]) + rampa(c2, s[..., 0]) * s[..., 1:2]
             im.append(np.round(np.clip(o * 2.4, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8).repeat(3, 0).repeat(3, 1)[:640, :640])
-        D.png(sys.argv[1], np.concatenate([np.concatenate(im[:4], 1), np.concatenate(im[4:], 1)], 0))
+        D.png(sys.argv[1], np.concatenate([np.concatenate(im[:5], 1), np.concatenate(im[5:], 1)], 0))
     print('pelli fatte')

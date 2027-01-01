@@ -432,8 +432,9 @@ func _piante() -> void:
 				Mondo.semina(self, Rupi.forma("masso_%d" % (v + 1)), roccia, parte, 1.2, 0.15, [], true, 200.0)
 			continue
 		var tinte: Array = []
-		for c in tinte_tema.get(specie, ["#ffffff"]):
-			tinte.append(Color(String(c)))
+		var nostre: Array = Antico.PIANTE.get(id, {}).get(specie, []) if Antico.acceso() else []
+		for c in (nostre if nostre else tinte_tema.get(specie, ["#ffffff"])):
+			tinte.append(c if c is Color else Color(String(c)))
 		# a zolle con distanza di vista (come il mondo dei regni): i bambù della Selva sono migliaia
 		var vista: float = VISTA.get(specie, 220.0)
 		# i fusti dei bambù (1400 triangoli l'uno, migliaia nella Selva) non fanno ombra e si vedono fino a 120 m:
@@ -532,8 +533,18 @@ func _arena() -> void:
 	radice.name = "Arena"
 	radice.position = Vector3(float(def.cx), base, float(def.cz))
 	add_child(radice)
-	ArenaLoto.costruisci(radice, def, radice.position, _tema("tetto", Color(0.3, 0.1, 0.08)), _tema("accento", Color(0.7, 0.15, 0.12)),
-		func(lx: float, lz: float) -> float: return _suolo(lx, lz).y - base)
+	var suolo := func(lx: float, lz: float) -> float: return _suolo(lx, lz).y - base
+	ArenaLoto.costruisci(radice, def, radice.position, _tema("tetto", Color(0.3, 0.1, 0.08)), suolo)
+	# le torri agli angoli e gli stendardi, coi mattoni dei villaggi: in un nodo loro, che fusi con gli altri pezzi perderebbero lo strato delle materie (sta nella seconda UV)
+	var torri := Node3D.new()
+	torri.name = "Torri"
+	torri.position = radice.position
+	add_child(torri)
+	var spezzati: Array = []
+	for e in def.get("petali", []):
+		if String(e[0]) == "petalo_rotto":
+			spezzati.append(rad_to_deg(atan2(float(e[1]) - float(def.cx), float(e[3]) - float(def.cz))))
+	preload("res://script/torri_arena.gd").costruisci(torri, spezzati, suolo)
 
 
 # ------------------------------------------------------------------ rumore preciso lontano dall'origine

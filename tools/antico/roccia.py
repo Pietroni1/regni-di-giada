@@ -173,7 +173,8 @@ def dipingi(q, quale, chiaro, su, fondo, media, forza, colate=5):
         k = ((ys - y0) % n) / l
         larga = (1.2 + 3.2 * q.g.random()) * np.clip(1.15 - k, 0, 1) * (n / 128) ** 0.5
         d = np.abs(q.giro(xs - x0) + 2.5 * np.sin(k * 4 + x0))
-        col = np.where(((k < 1) & (d < larga * (0.4 + 1.3 * r)) & (r > 0.25 + 0.35 * k))[..., None], FERRO[np.clip(toni, 0, 12)], col)
+        dentro = np.clip((larga * (0.4 + 1.3 * r) - d) / (1.5 * (n / 128) ** 0.5) + gr * 1.5, 0, 1) * (k < 1) * np.clip((r - 0.25 - 0.35 * k) * 6, 0, 1)          # una macchia, non una striscia di vernice
+        col = col + (FERRO[np.clip(toni - 1, 0, 11)] - col) * 0.62 * dentro[..., None]
     mensola = np.clip((u - 0.22) * 3.0, 0, 1) * np.clip(0.9 - f * 1.5, 0, 1) * np.clip((m1 - 0.34) * 4.0, 0, 1)
     if quale == 'muschio':         # il muschio sta sulle mensole e scende a barba dai loro orli; il resto è pietra
         m = n / 128          # sui versanti le chiazze sono larghe metri, da vicino un palmo
