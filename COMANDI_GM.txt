@@ -41,8 +41,9 @@ hanno lì il loro pulsante. I comandi nuovi, da scrivere anche in chat:
 /ricarica         tutte le tecniche pronte subito, risorsa piena
 /incontro fuoco   le missioni in cui succede qualcosa (livelli 12-61): facce, volti, lacci, richiami, quattro, voce, fuoco,
                   fila, ritardatario, bracieri, orme, secondo, fiamma, fili; /incontro vinci lo chiude, /incontro quasi
-                  (dopo averlo cominciato) porta a un passo dalla fine; /incontro giusto e /incontro sbagliato (nel campo,
-                  nella fossa, nella Selva e davanti alla fila) portano da quello da scegliere, o da un altro
+                  (dopo averlo cominciato) porta a un passo dalla fine, /incontro abbatti fa cadere quelli con cui si sta
+                  combattendo (il finale è quello vero); /incontro giusto e /incontro sbagliato (nel campo, nella fossa,
+                  nella Selva e davanti alla fila) portano da quello da scegliere, o da un altro
 /sgombra          via tutti quelli chiamati con /spawn, fantocci compresi
 /incursione omote   si combatte subito contro un Esattore: omote, nanashi, kotoba (col gruppo che hai vicino)
                   da dentro: /incursione fase 3 · /incursione vita 5 · /incursione mossa artigli

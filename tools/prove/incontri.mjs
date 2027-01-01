@@ -389,10 +389,10 @@ console.log('Quasi in fondo');
       if (D.tipo === 'bersagli') mette(p, postoIncontro(D, 0, D.sotto + 1));
       if (D.tipo === 'calore' && I.vero >= 0) { mette(p, postoSoldato(D, I.vero)); tocca(p, id, I.vero); }
       if (D.tipo === 'caccia' && !I.m) { for (let j = 0; j < 90 && !I.m; j++) { const a = (giroP += 0.03); mette(p, postoIncontro(D, Math.sin(a) * 14, Math.cos(a) * 14)); passa(50, () => sano(p)); if (I.stato === 'segue') tocca(p, id); } }
-      passa(500, () => sano(p)); for (const m of vivi(I)) muore(m, p); }
+      passa(500, () => sano(p)); mondo.command(p, '/incontro abbatti'); passa(60); }
     (p.ap(id) ? male : finiti).push(id); via(p);
   }
-  verifica('/incontro quasi: tutti a un passo dalla fine, e si finiscono', finiti.length === Object.keys(INCONTRI).length && !male.length, male.join(', '));
+  verifica('/incontro quasi e /incontro abbatti: tutti a un passo dalla fine, e il finale è quello vero', finiti.length === Object.keys(INCONTRI).length && !male.length, male.join(', '));
 }
 verifica('nessun passo del giro è inciampato', !mondo.guasti || !mondo.guasti.size, mondo.guasti && [...mondo.guasti.keys()].join(' · '));
 console.log(`${bene}/${tutte} verifiche riuscite`);

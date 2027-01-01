@@ -702,7 +702,7 @@ const metodi = {
   fiammaColpita(p) { const I = p.fiamma, t = NOW(); if (t < (I.colpoAt || 0)) return; I.colpoAt = t + I.D.ogni; I.vita -= I.D.colpo; this.dicono(I, { k: 'fiamma', v: Math.max(0, Math.round(I.vita)), chi: p.id, giu: 1 }); },
   incontriEsce(p) { for (const I of [...this.incontri.values()]) if (I.p === p) this.chiudiIncontro(I, false, ''); },
 
-  // /incontro id · /incontro vinci      (Game Master) la missione aperta, davanti al posto
+  // /incontro id · quasi · abbatti · vinci      (Game Master) la missione aperta, davanti al posto; a un passo dalla fine; chi si combatte cade (il finale è quello vero); chiuso e basta
   comandoIncontro(p, a) {
     const id = String(a[0] || ''), D = Object.hasOwn(INCONTRI, id) ? this.datiIncontro(id, p) : null;
     if (id === 'vinci') { for (const I of [...this.incontri.values()]) if (this.conChi(I).includes(p)) { const resta = this.vivi(I); this.chiudiIncontro(I, true, ''); for (const m of resta) this.remove(m); } return; }
@@ -712,11 +712,15 @@ const metodi = {
       for (const m of this.vivi(I)) if (m !== I.m && m !== I.preda) this.remove(m);
       return QUASI[I.D.tipo](this, I, p, NOW());
     }
+    if (id === 'abbatti') {
+      for (const I of [...this.incontri.values()]) if (this.conChi(I).includes(p)) for (const m of this.vivi(I)) if (m.hp > 0) { m.aggro.set(p.id, (m.aggro.get(p.id) || 0) + m.hp); this.applyDamage(m, m.hp, p); }
+      return;
+    }
     if (id === 'giusto' || id === 'sbagliato') {
       const I = [...this.incontri.values()].find((q) => this.conChi(q).includes(p)), q = I && SCEGLI[I.D.tipo] && SCEGLI[I.D.tipo](I, id === 'giusto');
       return q ? this.teleport(p, q.x, q.z - (+a[1] || 0)) : this.sys(p, 'Qui adesso non c\'è niente da scegliere.');
     }
-    if (!D) return this.sys(p, `Uso: /incontro ${Object.keys(INCONTRI).join(' | ')} | quasi | giusto | sbagliato | vinci`);
+    if (!D) return this.sys(p, `Uso: /incontro ${Object.keys(INCONTRI).join(' | ')} | quasi | abbatti | giusto | sbagliato | vinci`);
     this.incontriEsce(p);
     const liv = CATENA.find((m) => m.id === D.mis).liv;
     if (p.lvl < liv) this.command(p, `/level ${liv}`);

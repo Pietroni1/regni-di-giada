@@ -7,6 +7,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 uniform int tipo = 0;               // 1: l'alone attorno a un lume (quando chi guarda gli passa accanto si spegne: non è nebbia)
 uniform float forza = 0.22;
 uniform float granelli = 1.0;
+uniform float piede = -1000.0;      // la quota della terra, dove il raggio arriva fino in fondo (all'aperto): lì si sfuma, sennò se ne vede il taglio
 varying float seme;
 varying flat vec2 misura;           // metri: largo, alto
 varying float da_terra;             // metri sopra il pavimento
@@ -28,7 +29,7 @@ void fragment() {
 	} else {
 	float x = (UV.x - 0.5) / mix(0.5, 0.26, y);
 	float qui = max(1.0 - x * x, 0.0);
-	qui *= qui * smoothstep(1.0, 0.70, y) * smoothstep(0.02, 0.42, y) * (0.55 + 0.45 * y);
+	qui *= qui * smoothstep(1.0, 0.70, y) * smoothstep(0.02, 0.42, y) * (0.55 + 0.45 * y) * smoothstep(piede, piede + 1.5, da_terra);
 	float aria = 0.86 + 0.55 * (fbm(vec2(x * 0.9 + seme * 5.0 + TIME * 0.012, y * 1.6 - TIME * 0.018)) - 0.5);
 	float v = qui * aria * forza;
 	// il pulviscolo

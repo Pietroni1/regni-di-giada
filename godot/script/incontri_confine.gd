@@ -912,6 +912,7 @@ class Calore:
 				if e.corpo == null or e.corpo.scheletro == null:
 					continue
 				ferma(e)
+				_spiraglio(e.global_position)
 				for osso: String in ["neck", "head"]:
 					var o := e.corpo.scheletro.find_bone(osso)
 					if o >= 0:
@@ -939,19 +940,46 @@ class Calore:
 				var tw := create_tween().set_parallel()
 				tw.tween_property(v, "global_position", giu, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				tw.tween_property(v, "rotation", Vector3(-PI * 0.5 + 0.12, e.r, 0.0), 0.55)
-				var l := OmniLight3D.new()          # un po' di luce su ognuno: quella che hanno aspettato
-				l.light_color = Color(0.92, 0.95, 1.0)
-				l.omni_range = 3.4
-				l.light_energy = 0.0
-				l.position = giu + Vector3(0, 1.6, 0)
-				add_child(l)
-				create_tween().tween_property(l, "light_energy", 1.3, 1.6).set_delay(0.5)
 				e.corpo.process_mode = Node.PROCESS_MODE_INHERIT
 				Cocci.rompi(e.corpo, Vector3.INF, 0.3)
 				Suoni.qui("creature/coccio_rompe_%d" % (1 + int(i) % 3), da, 0.0, 0.85, 2)
 				gioco.fx.schianto_polvere(e.global_position, 0.9, true)
 		if prima < 5.6 and _cielo >= 5.6:
 			gioco.hud.momenti.zona("Tre facce che guardano in su", "Il resto è tornato terra")
+
+	## Un po' di luce su ognuno: quella che stavano aspettando. Le nuvole si aprono sopra di loro quando alzano la testa; il raggio poi si perde, e sui tre visi per terra un chiarore resta.
+	func _spiraglio(p: Vector3) -> void:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shader/sala_raggio.gdshader")
+		m.set_shader_parameter("forza", 0.0)
+		m.set_shader_parameter("piede", p.y)
+		var raggio := MeshInstance3D.new()
+		raggio.mesh = QuadMesh.new()
+		raggio.material_override = m
+		raggio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raggio.scale = Vector3(3.0, 30.0, 1.0)
+		raggio.extra_cull_margin = 2.0          # (si volta da sé verso chi guarda)
+		raggio.position = p + Vector3(0, 5.0, 0)          # un terzo sta sottoterra: in fondo il raggio si sfuma, e deve arrivare fino a loro
+		add_child(raggio)
+		var l := SpotLight3D.new()
+		l.light_color = Color(0.92, 0.95, 1.0)
+		l.light_energy = 0.0
+		l.spot_range = 12.0
+		l.spot_attenuation = 0.2
+		l.spot_angle = 11.0
+		l.spot_angle_attenuation = 0.8
+		l.position = p + Vector3(0, 8.0, 0)
+		l.rotation.x = -PI * 0.5
+		add_child(l)
+		var luce := create_tween()
+		luce.tween_property(l, "light_energy", 6.0, 1.5).set_trans(Tween.TRANS_SINE)
+		luce.tween_interval(6.0)
+		luce.tween_property(l, "light_energy", 2.6, 4.0)
+		var tw := create_tween()
+		tw.tween_property(m, "shader_parameter/forza", 0.34, 1.5).set_trans(Tween.TRANS_SINE)
+		tw.tween_interval(5.5)
+		tw.tween_property(m, "shader_parameter/forza", 0.0, 4.5)
+		tw.tween_callback(raggio.queue_free)
 
 
 # ==================================================================== nelle tue orme

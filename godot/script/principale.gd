@@ -1449,6 +1449,10 @@ func _voce_del_copione(v: String) -> void:
 			var q: Vector3 = gioco.incontri.mira(p[1] == "giusto")
 			if q != Vector3.INF:
 				_gira(gioco.yaw + wrapf(atan2(gioco.me.x - q.x, gioco.me.z - q.z) + (float(p[5]) if p.size() > 5 else 0.3) - gioco.yaw, -PI, PI), float(p[2]), float(p[3]), float(p[4]))
+		"primopiano":    # primopiano yaw distanza altezza mira: la visuale libera davanti a quello che in un incontro si dovrebbe scegliere, dovunque sia capitato (`occhio` senza numeri la toglie)
+			var q: Vector3 = gioco.incontri.mira(true)
+			if q != Vector3.INF:
+				gioco.occhio_libero = [q + Vector3(sin(float(p[1])) * float(p[2]), float(p[3]), cos(float(p[1])) * float(p[2])), q + Vector3(0, float(p[4]), 0)]
 		"appare":        # appare omote|nanashi|kotoba|tutti [battuta]: la scena, senza passare dal server
 			gioco.apparizioni._su_appare({"chi": p[1], "b": [[" ".join(p.slice(2)), 5.0, "kotoba" if p[1] == "tutti" else p[1]]] if p.size() > 2 else []})
 		"interfaccia":   # interfaccia 0 | 1: la nasconde, per le foto del solo mondo (la passata finale sta sotto lo zero e resta)
