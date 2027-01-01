@@ -1,10 +1,13 @@
 shader_type spatial;
-// Le mura dello stile antico (ramo prova-stile-hexen; `Antico`, `sale_antiche.gd`): texture da 128 pixel ogni quattro metri, senza sfumature fra un pixel e l'altro, e una luce
-// che si ferma sugli stessi pixel. Tutta una stanza è una mesh sola: quale texture tocca a ogni faccia lo dice UV2.x (lo strato di texture/antico/mura.png).
+// Le mura dello stile antico (`Antico`, `sale_antiche.gd`, `cantiere.gd`). Tutta una stanza è una mesh sola: quale disegno tocca a ogni faccia lo dice UV2.x (lo strato di texture/antico/mura.png).
+// Due grane: il disegno ha 128 quadretti ogni quattro metri, e da solo, a due passi, erano mattonelle da tre centimetri; sopra ci va la pelle della sua materia (scolpite.png: vena del legno, scheggiature, ruggine,
+// trama della tela), a ottanta al metro. Il passaggio fra un quadretto e l'altro cade dove lo spinge la pelle, perciò l'orlo di un disegno è scheggiato e non a scala. La luce si ferma sulla grana fine.
 render_mode diffuse_lambert, specular_disabled;
 #include "res://shader/traspare.gdshaderinc"
+global uniform sampler2DArray scolpite : filter_nearest_mipmap_anisotropic, repeat_enable;
 
-uniform sampler2DArray mura : source_color, filter_nearest_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray mura : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform int pelle[64];               // per ogni strato, la pelle della sua materia: il suo numero più uno, negativo se la vena corre di traverso, zero se non ne ha
 uniform float da_se = 1.0;          // quanto è acceso ciò che fa luce da sé (l'alfa della texture)
 uniform float fermo = 0.0;          // a uno: non si apre davanti a chi gioca (i pavimenti)
 uniform float grande = 0.0;         // travi, archi, soffitti: entro questi metri dalla visuale svaniscono
@@ -36,18 +39,26 @@ void vertex() {
 void fragment() {
 	if (fermo < 0.5 && (UV2.y > 0.5 && UV2.y < 1.5 ? mi_copre_grande(mondo, CAMERA_POSITION_WORLD, 9.0) : mi_copre(mondo, CAMERA_POSITION_WORLD))) discard;
 	if (abs(strato - loto) < 0.5 && distance(UV, vec2(1.0)) > 0.985) discard;          // il loto è tondo
-	// il centro del pixel della texture: è lì che si guarda quanta luce arriva
-	vec2 t = UV * 128.0, manca = floor(t) + 0.5 - t, dx = dFdx(t), dy = dFdy(t);
+	// il centro del quadretto fine: è lì che si guarda quanta luce arriva
+	vec2 t = UV * 320.0, manca = floor(t) + 0.5 - t, dx = dFdx(t), dy = dFdy(t);
 	float det = dx.x * dy.y - dx.y * dy.x;
 	vec3 qui = VERTEX;
 	if (abs(det) > 1e-7) {
 		vec2 s = vec2(dy.y * manca.x - dy.x * manca.y, dx.x * manca.y - dx.y * manca.x) / det;
 		vec3 salto = dFdx(VERTEX) * s.x + dFdy(VERTEX) * s.y;
-		qui += salto * min(1.0, 0.05 / max(length(salto), 1e-4));
+		qui += salto * min(1.0, 0.02 / max(length(salto), 1e-4));
 	}
 	LIGHT_VERTEX = qui;
-	vec4 c = texture(mura, vec3(UV, strato));
+	// la pelle della materia, e il disegno letto al centro dello stesso quadretto: fra due quadretti del disegno si passa in fretta, e dove vuole la pelle
+	vec2 centro = (floor(t) + 0.5) / 320.0, gx = dx / 320.0, gy = dy / 320.0;
+	int quale = pelle[int(strato + 0.5)];
+	vec4 k = vec4(0.40, 0.0, 0.5, 0.5);
+	if (quale != 0) k = textureGrad(scolpite, vec3((quale > 0 ? centro : centro.yx) * 1.25 + strato * 0.37, float(abs(quale) - 1)), (quale > 0 ? gx : gx.yx) * 1.25, (quale > 0 ? gy : gy.yx) * 1.25);
+	vec2 q = centro * 128.0 - 0.5 + vec2(k.r - 0.40, 0.40 - k.r) * 1.3, f = fract(q);
+	q = (floor(q) + smoothstep(0.22, 0.78, f) + 0.5) / 128.0;
+	vec4 c = textureGrad(mura, vec3(q, strato), gx, gy);
 	if (abs(strato - fronde) < 0.5 || abs(strato - rete) < 0.5 || strato > ritagli - 0.5) { if (c.a < 0.5) discard; c.a = 0.0; }
+	c.rgb *= 1.0 + (k.r - 0.40) * (c.a > 0.5 ? 0.5 : 1.7);
 	bool gela = fredda > 0.5 && c.a > 0.5 && COLOR.b > COLOR.r * 1.3;
 	if (gela) c.rgb = vec3(max(c.r, max(c.g, c.b)));
 	ALBEDO = c.rgb * COLOR.rgb * mix(chiaro, 1.0, notte);

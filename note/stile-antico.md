@@ -174,4 +174,7 @@ Il velo di caricamento e le sei mappe dipinte ci sono arrivati il 31 dicembre (`
 - **Le cose che si tengono in mano** vogliono un pixel da tre millimetri (`antico_arma`, `antico_osso`), non da tre centimetri: chi gioca le ha davanti tutto il tempo.
 - **La luce sommata** (`blend_add`: aloni, raggi, polvere) tiene 48 toni, non 13: sul buio il primo gradino si vedeva già, e gli aloni erano cipolle, i raggi strisce. Quello che **copre** resta a 13.
 - **I corvi** (`antico_corvo`, al posto di `corvo` in `Antico.RIFATTI`): le penne sono dipinte una per una e quelli che combattono hanno la brace sull'orlo (`acceso`). Passando dal traduttore, da vicino erano sagome grigie.
+- **Grana fine su muri, legni e stoffe** (1 gennaio, `antico.gdshader`): le tavole da 128 quadretti ogni quattro metri, a due passi, erano mattonelle da tre centimetri (i «pixel grossi» che l'autore non vuole). Il disegno è rimasto quello; sopra ci
+  va la pelle della sua materia a ottanta quadretti al metro (vena del legno, scheggiature, trama), e il passaggio fra un quadretto e l'altro cade dove lo spinge la pelle: l'orlo è scheggiato, non a scala. Vale per villaggi, Cripta, arene degli
+  Esattori e Santuario. **Uno strato nuovo nella tavola va scritto anche in `Antico.PELLI`** (numero della pelle più uno, negativo se la vena corre di traverso), sennò resta liscio. Costa un 3% alla scheda.
 - **Ali del lampo, braci dei caduti, auree** (1 gennaio): ferro, osso, roccia e legno con la loro pelle (`pelli_antiche`), la brace solo sul filo. Come sono fatte sta in `effetti.md` e `mano.md`.

@@ -129,12 +129,34 @@ static func mura() -> TextureLayered:
 
 
 ## La materia delle mura; `fermo` per i pavimenti (non si aprono davanti a chi gioca).
+## La pelle (pelli_antiche.gdshaderinc) di ogni strato delle due tavole: il suo numero più uno, negativo se la vena corre di traverso, 0 se non ne ha.
+const PELLI := {
+	"mura": {1: ["MURO", "ALTO", "ZOCCOLO", "FREGIO", "MASCHERA", "ARDESIA", "RUNE", "LASTRE", "ROTTE", "BORDO", "EMBLEMA", "TERRA", "SCACCHI", "BOCCA"],
+		3: ["TESCHI", "OSSARIO", "OSSO"], 4: ["BRONZO", "TESORO", "SIGILLO", "ORO"], 5: ["FERRO"], 6: ["LACCA", "SOFFITTO", "FUSTO", "PORTONE"], -6: ["ASSITO", "TRAVE", "FUSTO_L"], 8: ["CARTA", "TELA"]},
+	"villaggio": {1: ["PIETRA", "SECCO", "ZOCCOLO", "CALCE", "TEGOLE", "COLMO", "TIGRE", "LASTRE", "CIOTTOLI", "TERRA", "FREGIO", "MATTONE", "BRACE", "GRAFFI", "ROSSE", "CENERE", "FORNACE", "LINGUE", "SCAGLIE", "GRANITO", "CARBONE"],
+		2: ["GHIACCIO"], 3: ["TESCHI", "OSSO"], 4: ["BRONZO", "RAME", "FENICE", "DRAGO", "PIUME", "ONDE"], 5: ["FERRO"],
+		6: ["RITTE", "PORTONE", "CANNE", "PAGLIA", "LACCA", "PAGLIONE", "CEPPI", "FINESTRA_BUIA", "GRATICCI"], -6: ["ASSI", "TELAIO", "TRAVE", "SCAFFALE", "FASCIAME", "PONTILE"],
+		8: ["STENDARDI", "TELE", "TENDONE", "CARTE", "CORDA", "DRAPPI", "DRAPPI_ARSI", "VELA", "BANDIERE"], 9: ["CORTECCIA"]},
+}
+
+
+static func _pelli(tavola: String, script: Script) -> PackedInt32Array:
+	var nomi := script.get_script_constant_map()
+	var r := PackedInt32Array()
+	r.resize(64)
+	for quale: int in PELLI[tavola]:
+		for n: String in PELLI[tavola][quale]:
+			r[int(nomi[n])] = quale
+	return r
+
+
 static func materia(fermo := false) -> ShaderMaterial:
 	var k := "fermo" if fermo else "muro"
 	if not _materie.has(k):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shader/antico.gdshader")
 		m.set_shader_parameter("mura", mura())
+		m.set_shader_parameter("pelle", _pelli("mura", load("res://script/sale_antiche.gd")))
 		m.set_shader_parameter("fermo", 1.0 if fermo else 0.0)
 		_materie[k] = m
 	return _materie[k]
@@ -147,6 +169,7 @@ static func villaggio(fermo := false, fredda := false) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shader/antico.gdshader")
 		m.set_shader_parameter("mura", load("res://texture/antico/villaggio.png"))
+		m.set_shader_parameter("pelle", _pelli("villaggio", load("res://script/cantiere.gd")))
 		m.set_shader_parameter("fermo", 1.0 if fermo else 0.0)
 		m.set_shader_parameter("di_giorno", 0.30)
 		m.set_shader_parameter("chiaro", 1.35)
