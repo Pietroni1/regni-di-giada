@@ -104,10 +104,12 @@ void fragment() {
 		if (fuori_dal_petalo(UV, q)) discard;
 		vec3 e_lato, e_lungo; versi_uv(VERTEX, UV, e_lato, e_lungo);
 		conca = mat3(INV_VIEW_MATRIX) * (e_lato * q.x * 0.75 + e_lungo * (q.y * 0.55 - 0.10)) * (1.0 - smoothstep(0.10, 0.30, fwidth(UV.y)));       // l'orlo si alza tutt'attorno
-		c = mix(vec3(0.235, 0.150, 0.270), vec3(0.075, 0.032, 0.105), smoothstep(0.05, 0.90, t + 0.25 * (caso - 0.5)));
-		c = mix(c, vec3(0.42, 0.34, 0.38), 0.65 * smoothstep(0.80, 0.98, caso) + 0.35 * smoothstep(0.45, 0.0, r) * (1.0 - t));
+		// (prugna e sangue secco, coi grappoli che marciscono a chiazze: lilla, sotto i lumi, era il glicine di una cartolina)
+		c = mix(vec3(0.140, 0.058, 0.098), vec3(0.046, 0.014, 0.040), smoothstep(0.05, 0.90, t + 0.25 * (caso - 0.5)));
+		c = mix(c, vec3(0.245, 0.165, 0.150), 0.65 * smoothstep(0.84, 0.99, caso) + 0.30 * smoothstep(0.45, 0.0, r) * (1.0 - t));
+		c = mix(c, vec3(0.120, 0.072, 0.034) * (0.6 + 0.8 * caso), 0.90 * smoothstep(0.46, 0.66, rum(loc.xy * 0.85 + mondo.xz * 0.31) + 0.22 * (caso - 0.5)));
 		c *= mix(0.62, 1.05, smoothstep(0.0, 0.8, r)) * mix(0.55, 1.0, pieghe);
-		c = mix(c, vec3(0.44, 0.36, 0.20), 0.75 * smoothstep(0.42, 0.10, length(vec2(q.x * 0.9, q.y + 0.52))) * (1.0 - 0.6 * t));                       // la macchia chiara all'attacco
+		c = mix(c, vec3(0.250, 0.190, 0.095), 0.60 * smoothstep(0.42, 0.10, length(vec2(q.x * 0.9, q.y + 0.52))) * (1.0 - 0.6 * t));                       // la macchia chiara all'attacco
 		c *= (0.955 + 0.045 * cos(atan(q.x, q.y + 1.15) * 34.0)) * mix(1.0, 0.80, smoothstep(0.72, 1.0, length(q)));                                  // le vene, e l'orlo più cupo
 		propria = vec3(0.0); dietro = c * 0.9; ruvido = 0.85; lustro = 0.02; buio = 1.5;
 	} else if (che == 11) {
@@ -129,10 +131,12 @@ void fragment() {
 		}
 	} else if (che == 10) {
 		// vetro soffiato: il colore sta dove il vetro è spesso (alla base e sugli orli), in mezzo quasi si vede attraverso
-		vec3 t = caso < 0.2 ? vec3(0.62, 0.060, 0.050) : (caso < 0.4 ? vec3(0.23, 0.085, 0.27) : (caso < 0.6 ? vec3(0.085, 0.230, 0.215) : (caso < 0.8 ? vec3(0.78, 0.30, 0.035) : vec3(0.090, 0.200, 0.045))));
+		vec3 t = caso < 0.2 ? vec3(0.420, 0.030, 0.022) : (caso < 0.4 ? vec3(0.150, 0.036, 0.085) : (caso < 0.6 ? vec3(0.052, 0.098, 0.070) : (caso < 0.8 ? vec3(0.420, 0.150, 0.018) : vec3(0.058, 0.090, 0.022))));
 		float taglio = pow(1.0 - abs(dot(normalize(NORMAL), VIEW)), 2.0), spesso = clamp(orlo * 0.8 + (1.0 - pieghe) * 0.7 + taglio * 0.6, 0.0, 1.0);
 		c = mix(t * 0.16 + 0.006, t * 0.42, spesso) * mix(0.35, 1.0, pieghe);
-		propria = (t * (0.06 + 0.40 * spesso * spesso) + vec3(0.9, 0.8, 0.6) * 0.07 * orlo * taglio) * accesa; dietro = t * 0.20; ruvido = 0.22; lustro = 0.45; buio = 1.2;
+		float polvere = smoothstep(0.40, 0.66, rum3(loc * 11.0 + caso * 7.0) * 0.55 + rum3(loc * 31.0) * 0.45 + 0.16 * n0.y);                       // vetro di cent'anni: la polvere sta sopra e nelle pieghe (lucido e pulito era caramella)
+		c = mix(c, vec3(0.105, 0.084, 0.055) * mix(0.35, 1.0, pieghe), 0.80 * polvere);
+		propria = (t * (0.05 + 0.34 * spesso * spesso) + vec3(0.9, 0.8, 0.6) * 0.05 * orlo * taglio) * accesa * (1.0 - 0.85 * polvere); dietro = t * 0.16; ruvido = mix(0.24, 0.9, polvere); lustro = mix(0.40, 0.04, polvere); buio = 1.2;
 	} else if (che == 12) {
 		vec2 w = piano(loc, n0);
 		c = mix(vec3(0.058, 0.043, 0.028), vec3(0.235, 0.190, 0.125), 0.05 + 0.95 * rum(vec2(w.x * 22.0, loc.y * 2.4 + caso * 7.0))) * mix(0.34, 1.0, pieghe);
