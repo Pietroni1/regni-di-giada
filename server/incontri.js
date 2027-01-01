@@ -16,6 +16,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const VICINO = 72;           // i compagni entro questa distanza ne fanno parte
 const PORTATA = 4.6;         // da quanto lontano si tocca una cosa
 const LONTANI_MS = 6000;     // nessuno nei paraggi per così tanto: finisce lì
+const QUIETE = 30;           // nel mondo aperto: a quanti metri dal posto di un incontro i branchi della zona lasciano già stare chi ci sta andando
 const caso = (n) => Math.floor(Math.random() * n);
 
 const mescola = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = caso(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
@@ -650,7 +651,10 @@ const metodi = {
       if (p.dead || p.inst || !p.ch.mis || !p.ch.mis.att) continue;
       for (const mis in p.ch.mis.att) {
         const id = DI_MISSIONE[mis], T = id && TIPI[INCONTRI[id].tipo];
-        if (T && T.sola && this.incontroAperto(p, id) && !this.incontroDi(p, id) && T.vicino(this, p, datiDi(id, p.kingdom))) this.apriIncontro(p, id);
+        if (!T || !this.incontroAperto(p, id)) continue;
+        const D = datiDi(id, p.kingdom);
+        if (D.qui && dist(p, postoIncontro(D)) < QUIETE) this.quieto(p, t);
+        if (T.sola && !this.incontroDi(p, id) && T.vicino(this, p, D)) this.apriIncontro(p, id);
       }
     }
     for (const I of [...this.incontri.values()]) {
@@ -661,9 +665,14 @@ const metodi = {
       if (solo ? !c_e(I.p) : !tutti.some(c_e)) { this.chiudiIncontro(I, false, I.D.tipo === 'fiamma' ? 'La fiamma si è spenta con te.' : ''); continue; }
       if (tutti.some((p) => c_e(p) && dist(p, q) <= VICINO)) I.soliAt = 0; else if (!I.soliAt) I.soliAt = t; else if (t - I.soliAt > LONTANI_MS && I.D.tipo !== 'cammino') { this.chiudiIncontro(I, false, ''); continue; }
       // nel mondo aperto i branchi della zona lasciano stare chi sta giocando un incontro (finché non li tocca); dove si va a piedi, si scende di sella
-      if (I.D.qui) for (const p of tutti) { p.quietoFino = t + 700; if (I.D.aPiedi) { p.aPiedi = { fino: t + 700, perche: I.D.aPiedi }; if (p.mounted || p.mountUntil) { p.mounted = false; p.mountUntil = 0; this.recalc(p); p.vis++; this.touch(p); this.sys(p, I.D.aPiedi); } } }
+      if (I.D.qui) for (const p of tutti) { this.quieto(p, t); if (I.D.aPiedi) { p.aPiedi = { fino: t + 700, perche: I.D.aPiedi }; if (p.mounted || p.mountUntil) { p.mounted = false; p.mountUntil = 0; this.recalc(p); p.vis++; this.touch(p); this.sys(p, I.D.aPiedi); } } }
       TIPI[I.D.tipo].giro(this, I, t, dt);
     }
+  },
+  // I branchi della zona lasciano stare `p` (world.js, dove i mostri cercano chi attaccare), e quelli che lo stavano già inseguendo tornano a casa. Se è lui a toccarli, si difendono come sempre.
+  quieto(p, t) {
+    if (!(p.quietoFino > t)) for (const m of this.hostilesAround(p, p.x, p.z, 45)) if (m.kind === 'mob' && !m.inc && !m.inst && !m.d.boss && (m.target === p.id || m.aggro.has(p.id))) { m.aggro.delete(p.id); if (m.target === p.id) { m.target = null; if (!m.aggro.size) m.state = 'return'; } }
+    p.quietoFino = t + 700;
   },
   // Da updateMob: true = questo mostro lo muove l'incontro. Chi soffia va dritto al fuoco finché qualcuno non lo colpisce; chi tira un filo non fa altro.
   guidaIncontro(m, dt, t) {

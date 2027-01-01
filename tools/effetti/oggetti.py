@@ -1742,34 +1742,39 @@ def _braccio_y(x):
     b = SPAVENTA_BRACCIA; return np.interp(x, [q[0] for q in b], [q[1] for q in b])
 
 
+def giacca_strappata(p):
+    """La giacca a maniche larghe infilata sulla croce di pali, da sola (distanza). La usa anche confine.py."""
+    x, y, z = p.T; ax = np.abs(x); a = np.arctan2(x, z); by = _braccio_y(x); t = np.clip((1.93 - y) / 1.10, 0, 1.15); vita = np.exp(-((y - 1.40) / 0.085) ** 2)
+    # il busto: un tubo ovale stretto in vita, che si allarga in pieghe verso l'orlo
+    piega = lambda a: (0.006 + 0.034 * t ** 1.3) * np.cos(8 * a + 2.0 * np.sin(2 * a + 1.0) + 1.2 * y) + (0.004 + 0.012 * t) * np.cos(19 * a + 3.0 * np.sin(3 * a) + 2.0 * y) + 0.012 * vita * np.cos(23 * a)
+    ripida = np.clip((piega(a + 0.02) - piega(a - 0.02)) / 0.04 / np.maximum(np.hypot(x, z), 0.18), -2.2, 2.2)                       # dov'è ripida la stoffa verrebbe sottile: si corregge la distanza
+    ovo = ovale(p, (0, 0), 0.205 + 0.115 * t - 0.050 * vita, 0.120 + 0.105 * t - 0.028 * vita); dentro = ovo - 0.6 * (0.006 + 0.034 * t ** 1.3) * np.cos(8 * a + 2.0 * np.sin(2 * a + 1.0) + 1.2 * y) + 0.026 + 0.028 * t + 0.012 * vita
+    corpo = (ovo - piega(a)) / np.sqrt(1 + ripida ** 2); corpo = -fondi(-corpo, -(y - by - 0.062 + 0.10 * ax ** 2), 0.05)
+    # le maniche: larghe, appese al palo; le pieghe partono dalla spalla
+    giu = by + 0.060 - y; lunga = 0.21 + 0.30 * np.clip((ax - 0.12) / 0.62, 0, 1) ** 1.2 + 0.03 * np.sin(x * 9); u = np.clip(giu / lunga, 0, 1); grosso = 0.052 + 0.050 * np.sin(np.pi * np.clip(u, 0, 1) ** 0.8) - 0.018 * u
+    raggi = 0.013 * np.cos(26 * np.arctan2(giu + 0.02, ax - 0.02) + 4 * np.sign(x)) * np.clip(ax * 2.2, 0, 1) + 0.010 * np.cos(31 * x + 9 * giu)
+    man = np.hypot(np.maximum(np.abs(z - 0.02 * x) - grosso + 0.030 - raggi, 0), np.maximum(np.abs(giu - lunga * 0.5) - lunga * 0.5 + 0.030, 0)) - 0.030; man = np.maximum(man, ax - 0.745); pieno = fondi(corpo, np.maximum(man, 0.05 - ax), 0.045)
+    panno = np.maximum(pieno, -np.minimum(dentro, man + 0.0265))                                              # solo la stoffa, vuota dentro (dietro le pieghe più liscia)
+    ang = np.stack([np.cos(a) * 3.1, np.sin(a) * 3.1, a * 0], 1); orlo = 0.90 - 0.17 * liscio(0.45, 0.80, rumore(ang, 1.0, 371)) + 0.10 * rumore(ang, 3.3, 372) + 0.06 * rumore(ang, 8.0, 373); panno = np.maximum(panno, orlo - y - np.where(ax > 0.42, 9.0, 0.0))
+    panno = np.maximum(panno, ax - 0.735 + 0.045 * rumore(np.stack([y * 9, np.sign(z) * 2, np.sign(x) * 3], 1), 1.0, 374) + 0.05 * np.clip(u - 0.5, 0, 1)); sotto_man = np.where(ax > 0.30, u - 1.0 + 0.30 * liscio(0.55, 0.85, rumore(np.stack([x * 7, y * 0, np.sign(z) * 2], 1), 1.0, 375)), -1.0) * 0.4; panno = np.maximum(panno, sotto_man)
+    collo = np.hypot(x / 1.25, z - 0.02) - 0.085; panno = np.maximum(panno, -np.maximum(collo, 1.86 - y))
+    # i due lembi incrociati sul petto e la fascia del collo
+    for g, s0 in ((1, 0.0), (-1, 0.010)):
+        v = np.clip((1.97 - y) / 0.57, 0, 1.2); linea = g * (0.098 - 0.180 * v) - x; fascia = np.maximum(np.abs(linea) - 0.030, np.abs(pieno - 0.004 - s0) - 0.0135); fascia = np.where(z > 0, np.maximum(fascia, np.maximum(1.42 - y, y - by - 0.055)), 9.0); panno = np.minimum(panno, fascia)
+    for c, r, s in (((0.16, 1.17, 0.20), (0.060, 0.095), 1), ((-0.52, 1.62, 0.10), (0.070, 0.050), 2), ((-0.13, 1.56, -0.17), (0.055, 0.080), 3), ((0.50, 1.66, -0.10), (0.080, 0.045), 4), ((0.62, 1.60, 0.10), (0.040, 0.050), 5)):
+        m = np.linalg.norm(p - V(*c), axis=1) < 0.24; buco = (np.hypot((x[m] - c[0]) / r[0], (y[m] - c[1]) / r[1]) - 1) * min(r) + 0.05 * (rumore(p[m], 22.0, 380 + s) - 0.5); panno[m] = np.maximum(panno[m], -buco)
+    # due toppe quadrate cucite sopra
+    for c, m_, g, s in (((-0.15, 1.09, 0.0), 0.070, 14, 1), ((0.40, 1.74, 0.0), 0.058, -10, 1)):
+        w = np.stack([x - c[0], y - c[1]], 1) @ giro(2, g)[:2, :2]; topp = np.maximum(np.maximum(np.abs(w[:, 0]), np.abs(w[:, 1])) - m_ - 0.008 * np.sin(w[:, 0] * 60 + 1), np.abs(pieno - 0.004) - 0.0125); panno = np.where(z * s > 0, np.minimum(panno, topp), panno)
+    panno = panno + 0.004 * (rumore(p, 30.0, 376) - 0.5)
+    return panno
+
+
 def spaventa_panni():
     """Il vestito e la testa dello spaventapasseri. Il vestito è il materiale principale: una giacca a maniche larghe infilata sulla croce di pali, stretta in vita
     dalla corda, coi lembi strappati. Il sacco della testa è A = 0: gli occhi e la bocca tagliati e ricuciti fanno luce (G = 0)."""
     def f(p):
-        x, y, z = p.T; ax = np.abs(x); a = np.arctan2(x, z); by = _braccio_y(x); t = np.clip((1.93 - y) / 1.10, 0, 1.15); vita = np.exp(-((y - 1.40) / 0.085) ** 2)
-        # il busto: un tubo ovale stretto in vita, che si allarga in pieghe verso l'orlo
-        piega = lambda a: (0.006 + 0.034 * t ** 1.3) * np.cos(8 * a + 2.0 * np.sin(2 * a + 1.0) + 1.2 * y) + (0.004 + 0.012 * t) * np.cos(19 * a + 3.0 * np.sin(3 * a) + 2.0 * y) + 0.012 * vita * np.cos(23 * a)
-        ripida = np.clip((piega(a + 0.02) - piega(a - 0.02)) / 0.04 / np.maximum(np.hypot(x, z), 0.18), -2.2, 2.2)                       # dov'è ripida la stoffa verrebbe sottile: si corregge la distanza
-        ovo = ovale(p, (0, 0), 0.205 + 0.115 * t - 0.050 * vita, 0.120 + 0.105 * t - 0.028 * vita); dentro = ovo - 0.6 * (0.006 + 0.034 * t ** 1.3) * np.cos(8 * a + 2.0 * np.sin(2 * a + 1.0) + 1.2 * y) + 0.026 + 0.028 * t + 0.012 * vita
-        corpo = (ovo - piega(a)) / np.sqrt(1 + ripida ** 2); corpo = -fondi(-corpo, -(y - by - 0.062 + 0.10 * ax ** 2), 0.05)
-        # le maniche: larghe, appese al palo; le pieghe partono dalla spalla
-        giu = by + 0.060 - y; lunga = 0.21 + 0.30 * np.clip((ax - 0.12) / 0.62, 0, 1) ** 1.2 + 0.03 * np.sin(x * 9); u = np.clip(giu / lunga, 0, 1); grosso = 0.052 + 0.050 * np.sin(np.pi * np.clip(u, 0, 1) ** 0.8) - 0.018 * u
-        raggi = 0.013 * np.cos(26 * np.arctan2(giu + 0.02, ax - 0.02) + 4 * np.sign(x)) * np.clip(ax * 2.2, 0, 1) + 0.010 * np.cos(31 * x + 9 * giu)
-        man = np.hypot(np.maximum(np.abs(z - 0.02 * x) - grosso + 0.030 - raggi, 0), np.maximum(np.abs(giu - lunga * 0.5) - lunga * 0.5 + 0.030, 0)) - 0.030; man = np.maximum(man, ax - 0.745); pieno = fondi(corpo, np.maximum(man, 0.05 - ax), 0.045)
-        panno = np.maximum(pieno, -np.minimum(dentro, man + 0.0265))                                              # solo la stoffa, vuota dentro (dietro le pieghe più liscia)
-        ang = np.stack([np.cos(a) * 3.1, np.sin(a) * 3.1, a * 0], 1); orlo = 0.90 - 0.17 * liscio(0.45, 0.80, rumore(ang, 1.0, 371)) + 0.10 * rumore(ang, 3.3, 372) + 0.06 * rumore(ang, 8.0, 373); panno = np.maximum(panno, orlo - y - np.where(ax > 0.42, 9.0, 0.0))
-        panno = np.maximum(panno, ax - 0.735 + 0.045 * rumore(np.stack([y * 9, np.sign(z) * 2, np.sign(x) * 3], 1), 1.0, 374) + 0.05 * np.clip(u - 0.5, 0, 1)); sotto_man = np.where(ax > 0.30, u - 1.0 + 0.30 * liscio(0.55, 0.85, rumore(np.stack([x * 7, y * 0, np.sign(z) * 2], 1), 1.0, 375)), -1.0) * 0.4; panno = np.maximum(panno, sotto_man)
-        collo = np.hypot(x / 1.25, z - 0.02) - 0.085; panno = np.maximum(panno, -np.maximum(collo, 1.86 - y))
-        # i due lembi incrociati sul petto e la fascia del collo
-        for g, s0 in ((1, 0.0), (-1, 0.010)):
-            v = np.clip((1.97 - y) / 0.57, 0, 1.2); linea = g * (0.098 - 0.180 * v) - x; fascia = np.maximum(np.abs(linea) - 0.030, np.abs(pieno - 0.004 - s0) - 0.0135); fascia = np.where(z > 0, np.maximum(fascia, np.maximum(1.42 - y, y - by - 0.055)), 9.0); panno = np.minimum(panno, fascia)
-        for c, r, s in (((0.16, 1.17, 0.20), (0.060, 0.095), 1), ((-0.52, 1.62, 0.10), (0.070, 0.050), 2), ((-0.13, 1.56, -0.17), (0.055, 0.080), 3), ((0.50, 1.66, -0.10), (0.080, 0.045), 4), ((0.62, 1.60, 0.10), (0.040, 0.050), 5)):
-            m = np.linalg.norm(p - V(*c), axis=1) < 0.24; buco = (np.hypot((x[m] - c[0]) / r[0], (y[m] - c[1]) / r[1]) - 1) * min(r) + 0.05 * (rumore(p[m], 22.0, 380 + s) - 0.5); panno[m] = np.maximum(panno[m], -buco)
-        # due toppe quadrate cucite sopra
-        for c, m_, g, s in (((-0.15, 1.09, 0.0), 0.070, 14, 1), ((0.40, 1.74, 0.0), 0.058, -10, 1)):
-            w = np.stack([x - c[0], y - c[1]], 1) @ giro(2, g)[:2, :2]; topp = np.maximum(np.maximum(np.abs(w[:, 0]), np.abs(w[:, 1])) - m_ - 0.008 * np.sin(w[:, 0] * 60 + 1), np.abs(pieno - 0.004) - 0.0125); panno = np.where(z * s > 0, np.minimum(panno, topp), panno)
-        panno = panno + 0.004 * (rumore(p, 30.0, 376) - 0.5)
-        return panno, {"gemma": np.zeros(len(p)), "rupe": np.zeros(len(p)), "resta": np.ones(len(p))}
+        return giacca_strappata(p), {"gemma": np.zeros(len(p)), "rupe": np.zeros(len(p)), "resta": np.ones(len(p))}
     def capo(p):                                                                                                # la testa: un sacco pieno di paglia, legato al collo
         w = _a_posto(p, (0.012, 2.235, 0.012), (4, 0, -7)) / 1.12; wx, wy, wz = w.T; wa = np.arctan2(wx, wz); sacco = ellissoide(w, (0, 0.0, 0), (0.160, 0.195, 0.152)) - 0.011 * np.cos(11 * wa + 2 * np.sin(wa * 2)) * liscio(-0.05, -0.17, wy) + 0.030 * (rumore(p, 7.0, 377) - 0.5) + 0.006 * (rumore(p, 26.0, 378) - 0.5)
         gonna = np.abs(np.hypot(wx, wz) - 0.066 - 0.30 * np.clip(-0.175 - wy, 0, 0.12) - 0.012 * np.cos(9 * wa + 1)) - 0.0115; gonna = np.maximum(np.maximum(gonna, wy + 0.150), -0.262 + 0.035 * rumore(np.stack([np.cos(wa) * 2, np.sin(wa) * 2, wa * 0], 1), 2.0, 379) - wy); sacco = fondi(sacco, gonna, 0.018)

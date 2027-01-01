@@ -1,8 +1,8 @@
 // Geografia del mondo, condivisa da server e client.
 // Tutto è deterministico: server e client calcolano esattamente lo stesso terreno.
 import { MAPPE_X, altezzaMappa, zonaSicuraMappa, zonaMappa, urtiMappe } from './mappe.js';
-import { LUOGHI, luogoMondo, quotaLuoghi, inLuogo, pitturaLuoghi } from './luoghi.js';
-export { LUOGHI, inLuogo, luogoMondo, pitturaLuoghi };
+import { LUOGHI, luogoMondo, quotaLuoghi, quotaSmossa, inLuogo, inSmossa, pitturaLuoghi } from './luoghi.js';
+export { LUOGHI, inLuogo, inSmossa, luogoMondo, pitturaLuoghi };
 import { SCENA_TIPI, generaScenografia } from './scenografia.js';
 export { SCENA_TIPI };
 
@@ -263,7 +263,7 @@ export function heightAt(x, z) {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d < 82) h = lerp(VILLAGE_HEIGHT, h, smoothstep(47, 82, d));
   }
-  return quotaLuoghi(x, z, h);          // i luoghi del mondo aperto col loro piano (shared/luoghi.js)
+  return quotaSmossa(x, z, quotaLuoghi(x, z, h));          // i luoghi del mondo aperto col loro piano, e la fossa dei soldati (shared/luoghi.js)
 }
 
 // ---------------------------------------------------------------- zone

@@ -283,7 +283,9 @@ console.log('La prima voce');
 console.log('La faccia più vicina');
 {
   const D = datiDi('facce', 'fenice'), p = eroe('i12', { liv: 13 }), L = (x, z) => postoIncontro(D, x, z), finche = (k, ms = 5000, ogni) => { const n = p.dice(k).length; for (let i = 0; i < ms / 50 && p.dice(k).length === n; i++) passa(50, ogni); return p.dice(k).length > n ? p.dice(k).at(-1) : null; };
-  mette(p, L(0, -20)); passa(300); const no = !incontro(p, 'facce'); p.mounted = true; mette(p, L(0, -2)); passa(200); const I = incontro(p, 'facce');
+  p.quietoFino = 0; mette(p, L(0, -60)); const segue = mondo.spawnMob('bandito', L(1, -56).x, L(1, -56).z, null, true); for (let i = 0; i < 40 && !segue.target; i++) passa(50); const inseguiva = segue.target === p.id;
+  mette(p, L(0, -20)); segue.x = L(1, -18).x; segue.z = L(1, -18).z; passa(300); verifica('chi inseguiva da prima lascia perdere appena si arriva lì', inseguiva && !segue.target && !segue.aggro.size); mondo.remove(segue);
+  const no = !incontro(p, 'facce'); p.mounted = true; mette(p, L(0, -2)); passa(200); const I = incontro(p, 'facce');
   verifica('comincia entrando nel campo, e a piedi: cinque arcieri fermi in fondo', no && !!I && !p.mounted && vivi(I).length === 5 && vivi(I).every((m) => m.inc.fa === 'tende' && !m.aggro.size && contando(D, m).z > 50));
   mondo.onMount(p); verifica('lì in sella non ci si torna', !p.mountUntil);
   const estraneo = mondo.spawnMob('bandito', L(4, 2).x, L(4, 2).z, null, true); passa(1500); const quieto = !estraneo.target; mondo.remove(estraneo);

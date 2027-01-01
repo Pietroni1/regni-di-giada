@@ -3,6 +3,7 @@ extends Node3D
 ##   tools/banco/scena.sh prova_statue nome [--cosa=re0,re1,re2,re3,dolente,rotta,giurato,leone,leonessa,mano,drago,fenice,tigre,guerriero,guardiano,corvi,png:registro,png:forestiero:cieco]
 ##         (--cosa=oggetto:albero_storto,oggetto:runica_alta: le forme di modelli/oggetti.glb una per una; --cosa=scena:tombe:3,scena:ossa:1: un oggetto della
 ##         scenografia col suo seme, com'è montato nel mondo; --passo=1 ci mette accanto una sagoma alta un metro e ottanta; --neve=1 innevati)
+##         (--cosa=spauracchio:1 … 5 montati, spauracchio:0 la testa a metà, confine:covone, confine:viso_2…: le forme di modelli/confine.glb)
 ##         [--ora=giorno|notte|tutte, oppure cripta|custode|forgia: l'aria, le luci e la passata finale di quella Prova] [--giri=25,180] (da che parte si guarda, gradi) [--dist=1.0] (1 = figura intera; 0.4 da vicino) [--alza=0.0] [--sopra=0.10] (0.5 = come guarda chi gioca)
 ## Esce una foto per statua, ora e giro nella cartella del banco. La luce è alla buona: quella vera si giudica nel gioco.
 
@@ -94,9 +95,15 @@ func _fai(chi: String) -> Array:
 				ban.g.append_array([{"id": "sacchetto_chiuso"}, {"id": "sacchetto_chiuso"}])
 		g.add_child(BancoMercato.crea(ban))
 		return [g, 2.7, 3.4]
+	if chi.begins_with("spauracchio:"):          # spauracchio:1 … 5: quelli del campo di miglio (incontri_confine.gd); spauracchio:0 la testa lasciata a metà, sul ceppo
+		var quale := int(chi.split(":")[1])
+		g.add_child(IncontriConfine.spauracchio(quale) if quale > 0 else IncontriConfine.a_meta())
+		return [g, 3.0 if quale > 0 else 1.7, 2.0]
 	if ":" in chi:
 		var parti := chi.split(":")
-		if parti[0] == "oggetto":
+		if parti[0] == "confine":
+			IncontriConfine.forme()
+		if parti[0] == "oggetto" or parti[0] == "confine":
 			Scolpiti.crea(parti[1], g, Vector3.ZERO, 0.0, 1.0, {"altro_luce": Color(0.4, 0.85, 1.0)} if parti[1].begins_with("runica") else {}, 0.0)
 		else:
 			rng.seed = int(parti[2]) if parti.size() > 2 else 7
