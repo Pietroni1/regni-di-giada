@@ -13,9 +13,10 @@ void fragment() {
 	float segno = mantello(UV, UV2, alb, emi, rough, metal, alto);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 	float vel = fbm3(pl * 3.5 + vec3(0.0, TIME * 0.6, TIME * 0.3));
-	ALBEDO = mix(alb, luce * 0.4, 0.35);
-	EMISSION = luce * (fr * 1.6 + vel * 0.25) + luce * segno * 2.2 + emi;
-	ALPHA = clamp(opacita * (0.55 + 0.6 * vel) + fr * 0.6 + segno * 0.6, 0.0, 1.0);
+	// un'ombra di tigre: il corpo è fumo scuro, fanno luce solo le strisce e, a brandelli, l'orlo (tutta chiara sembrava di vetro)
+	ALBEDO = alb * vec3(0.10, 0.12, 0.15) + luce * luce * 0.018 * (0.4 + alto);
+	EMISSION = luce * luce * (fr * smoothstep(0.35, 0.70, vel) * 0.55 + vel * vel * 0.030) + luce * segno * (0.55 + 0.9 * smoothstep(0.30, 0.65, vel)) + emi;
+	ALPHA = clamp(opacita * (0.70 + 0.7 * vel) + fr * 0.4 + segno * 0.6, 0.0, 1.0);
 	ROUGHNESS = 0.4;
 	SPECULAR = 0.3;
 }

@@ -558,3 +558,11 @@ Le figure mosse da codice (serpi, funghi, lanterne, ombre) erano palle e cilindr
   petto un disco di bronzo inchiodato; la Serpe del Lago è un'anguilla con la pinna lacera; il Serpente del Sonno Leggero porta la corda di paglia, le carte e lo specchio di chi voleva che continuasse a dormire.
 - **Trappole**: le facce di una mesh fatta da codice vanno in senso orario viste da fuori (al contrario si vede l'interno del tubo, e sembra solo «troppo scuro»); uno strappo a quadretti sembra un'immagine rotta, perciò gli orli
   sono lisci e a quadretti è solo la pittura; il ventre che guarda chi combatte va dipinto come se fosse «sopra», sennò resta nero.
+- **Il pelo delle bestie** (`bestia.gdshaderinc`, `tratto`): mattoncini larghi due centimetri e lunghi sei, stesi lungo il verso del pelo e sfalsati da una fila all'altra; ognuno ha un tono solo. Le pennellate lisce di prima, coi
+  pochi toni dello stile antico, si fondevano in chiazze piatte da cartone animato. L'asse del tratto si sceglie fra quelli distesi sulla pelle: dove il verso guarda in faccia chi gioca (il muso dell'orso) se ne vedevano le teste,
+  e parevano mattonelle. Nelle figure ingrandite i tratti sono più fitti, così a schermo sono larghi uguale. La giada del leone è a riquadri con la sua grana.
+- **Oro, bronzo e colori pieni** (`metallo_vecchio` e `tinta_vecchia` in `comune.gdshaderinc`; li usano guerrieri vuoti, boss, giganti e obelischi): il traduttore dello stile antico toglie i riflessi, e un oro senza riflessi è una
+  tinta gialla di plastica. Il metallo è bruno, chiaro solo dove si consuma. I colori hanno un tetto, e i freddi (menta, azzurro, viola) perdono un terzo: a far sembrare un boss un giocattolo erano loro più di ogni altra cosa. Una
+  tinta nuova di un boss si sceglie cupa (al più 0,6 nel canale più alto) e si guarda di giorno, che è quando stona; di notte perdona.
+- **Le creature importate** (`creatura.gdshader`): `tinta` e `grigio` le portano nel mondo; `bordo` e `accesi_notte` bassi, sennò di notte hanno un filo di neon attorno.
+- `prova_mappa --rassegna=gruppo:eroe@lama@20@f+…` mette in fila anche chi gioca (classe, livello del destriero, sesso): 0 = a piedi.

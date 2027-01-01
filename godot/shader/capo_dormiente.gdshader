@@ -8,11 +8,11 @@ render_mode diffuse_burley, cull_disabled;
 #include "res://shader/cotto_comune.gdshaderinc"
 
 uniform float taglia = 2.35;                                        // quanto è ingrandito nel mondo: i rilievi sono in metri
-uniform vec3 marmo : source_color = vec3(0.80, 0.84, 0.78);
-uniform vec3 roccia : source_color = vec3(0.56, 0.52, 0.46);
-uniform vec3 turchese : source_color = vec3(0.02, 0.43, 0.46);
-uniform vec3 muschio : source_color = vec3(0.24, 0.44, 0.08);
-uniform vec3 lacca : source_color = vec3(0.72, 0.13, 0.07);
+uniform vec3 marmo : source_color = vec3(0.56, 0.57, 0.50);
+uniform vec3 roccia : source_color = vec3(0.42, 0.38, 0.33);
+uniform vec3 turchese : source_color = vec3(0.05, 0.23, 0.25);
+uniform vec3 muschio : source_color = vec3(0.19, 0.265, 0.08);
+uniform vec3 lacca : source_color = vec3(0.50, 0.10, 0.06);
 
 // il capo, come in gigante_dormiente.py: dove sta, com'è girato, quanto è ingrandito rispetto a una persona
 const vec3 CAPO = vec3(0.010, 2.618, 0.078);

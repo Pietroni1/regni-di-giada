@@ -7,12 +7,12 @@ shader_type spatial;
 render_mode diffuse_burley;
 #include "res://shader/cotto_comune.gdshaderinc"
 
-uniform vec3 cobalto : source_color = vec3(0.10, 0.22, 0.66);
-uniform vec3 foglia : source_color = vec3(0.24, 0.50, 0.20);
-uniform vec3 glicine : source_color = vec3(0.52, 0.36, 0.88);
-uniform vec3 petalo : source_color = vec3(1.0, 0.39, 0.29);
-uniform vec3 vetro : source_color = vec3(0.42, 0.90, 0.94);
-uniform vec3 bambu : source_color = vec3(0.66, 0.66, 0.30);
+uniform vec3 cobalto : source_color = vec3(0.08, 0.15, 0.40);
+uniform vec3 foglia : source_color = vec3(0.17, 0.30, 0.12);
+uniform vec3 glicine : source_color = vec3(0.33, 0.23, 0.48);
+uniform vec3 petalo : source_color = vec3(0.62, 0.15, 0.12);
+uniform vec3 vetro : source_color = vec3(0.30, 0.50, 0.50);
+uniform vec3 bambu : source_color = vec3(0.42, 0.38, 0.19);
 
 const vec3 FIORE = vec3(0.0, 2.326, 0.008);          // dove sta il fiore, e di quanto è chino (gli stessi numeri di capo_serra.py)
 const float PIEGA = 0.66323;

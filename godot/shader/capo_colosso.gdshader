@@ -13,11 +13,11 @@ const int RIGHE = 960;                                              // (la tabel
 uniform vec4 soldati[RIGHE];
 const vec3 VESTI[4] = { vec3(0.36, 0.050, 0.030), vec3(0.19, 0.032, 0.022), vec3(0.36, 0.150, 0.030), vec3(0.045, 0.085, 0.190) };        // cinabro, vinaccia, ocra, indaco (già lineari)
 uniform float taglia = 2.214;                                       // quanto è ingrandito nel mondo: i rilievi sono in metri
-uniform vec3 ambra : source_color = vec3(0.74, 0.36, 0.06);
-uniform vec3 rame : source_color = vec3(0.04, 0.42, 0.31);
-uniform vec3 crema : source_color = vec3(0.80, 0.68, 0.42);
-uniform vec3 cobalto : source_color = vec3(0.06, 0.20, 0.50);
-uniform vec3 refrattario : source_color = vec3(0.66, 0.47, 0.32);
+uniform vec3 ambra : source_color = vec3(0.52, 0.25, 0.06);
+uniform vec3 rame : source_color = vec3(0.07, 0.24, 0.19);
+uniform vec3 crema : source_color = vec3(0.58, 0.47, 0.30);
+uniform vec3 cobalto : source_color = vec3(0.06, 0.13, 0.28);
+uniform vec3 refrattario : source_color = vec3(0.48, 0.33, 0.23);
 
 const vec3 BOCCA = vec3(0.0, 2.035, 0.29);                          // come in gigante_colosso.py
 const vec3 CRANIO = vec3(0.0, 2.212, -0.012);

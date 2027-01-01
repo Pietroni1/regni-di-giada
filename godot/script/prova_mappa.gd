@@ -18,6 +18,7 @@ extends Node3D
 ##         [--gente=tigre[:kin+vedova+bottone]]  la gente di quel villaggio dove la mette il server, e il mercato aperto coi forestieri che si dicono (con `villaggio.sh`: GENTE=1); `luoghi`: chi sta nei luoghi del mondo
 ##         [--bestie=madre_canne:0:30:180]   mostri e boss fermi (specie:x:z:gradi)      [--desta=0…1]     solo la Selva: quanto è vicina a destarsi la Madre (radura_canne.gd)
 ##         [--rassegna=lupi:lupo+lupo_alfa+orso_nero,re:re_miraggio]   figure in fila, un gruppo per foto (al posto delle viste), larghe quanto serve; [--posto=0:-137] dove, [--verso=25] girate di quanto
+##         (in una rassegna `eroe@classe@livello_del_destriero@f` è chi gioca, in sella se il livello non è 0)
 ##         [--posa=dorme|sveglio|attacco:0.3|lancio:1.2|morte:0.5]   e chi è mosso da codice (lanterne, serpi, funghi…) in quale momento
 ##         [--campioni=statue:arciere]       la stessa forma (file:pezzo) una volta per ogni trama delle creature antiche, in fila su `--posto`
 ##         [--onda=1.2]                      solo l'arena: l'onda di luce di quando qualcuno cade, ferma dopo tanti secondi
@@ -294,7 +295,14 @@ func _rassegna(centro: Vector2, regni: bool) -> Array:
 		var largo := 0.0
 		var alto := 0.0
 		for t in g.get_slice(":", 1).split("+", false):
-			var e := Entita.da_info({"id": 900 + get_child_count(), "k": "m", "ty": t, "n": t, "x": 0.0, "z": 0.0, "r": 0.0, "hp": 100.0, "mhp": 100.0, "lvl": 1})
+			var info := {"id": 900 + get_child_count(), "k": "m", "ty": t, "n": t, "x": 0.0, "z": 0.0, "r": 0.0, "hp": 100.0, "mhp": 100.0, "lvl": 1}
+			if t.begins_with("eroe@"):                    # chi gioca, a piedi o in sella
+				var s := t.split("@")
+				info.merge({"k": "p", "cls": s[1], "kd": "fenice", "sx": "m" if s.size() < 4 else s[3], "lvl": 60, "b": "armatura_nubi",
+						"w": {"lama": "spada_gru", "ombra": "pugnali_eclissi", "mietitore": "falce_eclissi", "negromante": "bastone_nubi"}.get(s[1], "spada_gru")}, true)
+				if s.size() > 2 and int(s[2]) > 0:
+					info.merge({"mt": 3, "ml": int(s[2])}, true)
+			var e := Entita.da_info(info)
 			add_child(e)
 			var scatola := AABB(Vector3.ZERO, Vector3.ONE)
 			for mi: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):

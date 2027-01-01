@@ -7,9 +7,9 @@ render_mode diffuse_burley;
 #include "res://shader/cotto_comune.gdshaderinc"
 
 uniform vec3 pietra : source_color = vec3(0.475, 0.462, 0.482);
-uniform vec3 velluto : source_color = vec3(0.50, 0.035, 0.075);
-uniform vec3 pelo : source_color = vec3(0.84, 0.81, 0.765);
-uniform vec3 barba : source_color = vec3(0.66, 0.65, 0.675);
+uniform vec3 velluto : source_color = vec3(0.37, 0.03, 0.05);
+uniform vec3 pelo : source_color = vec3(0.58, 0.54, 0.48);
+uniform vec3 barba : source_color = vec3(0.50, 0.48, 0.46);
 uniform vec3 lacca : source_color = vec3(0.115, 0.095, 0.125);
 uniform vec3 gemma : source_color = vec3(0.80, 0.03, 0.10);
 

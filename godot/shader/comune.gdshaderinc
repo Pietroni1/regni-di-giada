@@ -47,3 +47,22 @@ vec2 piano(vec3 p, vec3 n) {
 	if (a.x > a.z) return p.zy;
 	return p.xy;
 }
+
+// Un tetto alla chiarezza di ciò che è dipinto: niente è più chiaro dell'osso vecchio, il resto lo fa la luce. Nello stile antico la tinta si vede tutta: pietra e stoffa chiare, di giorno, sembravano di zucchero.
+vec3 tetto_chiaro(vec3 c, float da) {
+	float l = dot(c, vec3(0.30, 0.59, 0.11));
+	return l > da ? c * ((da + 0.40 * (l - da)) / l) : c;
+}
+// La tinta vecchia di chi sta al sole e alla pioggia da secoli: un tetto anche ai colori pieni (un rosso vivo ha poca chiarezza, ma salta agli occhi lo stesso), e i freddi (verde
+// menta, azzurro, viola) perdono metà del colore. Stesi tutti uguali erano loro, più di ogni altra cosa, a fare un giocattolo di un boss.
+vec3 tinta_vecchia(vec3 c, float da) {
+	float l = dot(c, vec3(0.30, 0.59, 0.11)), alto = max(c.r, max(c.g, c.b)), freddo = smoothstep(0.0, 0.40, (max(c.g, c.b) - c.r) / max(alto, 0.001));
+	c = mix(c, l * vec3(1.06, 1.0, 0.90), (0.14 + 0.32 * freddo) * smoothstep(0.02, 0.14, alto));
+	float peso = max(l, 0.50 * alto);
+	return peso > da ? c * ((da + 0.40 * (peso - da)) / peso) : c;
+}
+// Il metallo vecchio è bruno, e chiaro solo dove si consuma: sugli spigoli, e a chiazze dove guarda in su. Nello stile antico niente si specchia: un oro tutto dello stesso giallo sembrava plastica.
+vec3 metallo_vecchio(vec3 c, float met, float spigolo, float media, float fine, float su) {
+	float lustro = clamp(0.75 * smoothstep(0.22, 0.80, spigolo) * (0.5 + 0.8 * media) + 0.55 * smoothstep(0.50, 0.68, media + 0.10 * (fine - 0.5)) * smoothstep(-0.10, 0.75, su), 0.0, 1.0);
+	return mix(c, c * mix(vec3(0.26, 0.20, 0.15), vec3(0.90, 0.78, 0.64), lustro), smoothstep(0.05, 0.45, met));
+}

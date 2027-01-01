@@ -6,14 +6,14 @@ render_mode diffuse_burley;
 
 #include "res://shader/cotto_comune.gdshaderinc"
 
-uniform vec3 cinabro : source_color = vec3(0.76, 0.125, 0.060);
-uniform vec3 malachite : source_color = vec3(0.070, 0.44, 0.33);
-uniform vec3 porpora : source_color = vec3(0.31, 0.155, 0.50);
-uniform vec3 avorio : source_color = vec3(0.86, 0.78, 0.62);
+uniform vec3 cinabro : source_color = vec3(0.54, 0.09, 0.05);
+uniform vec3 malachite : source_color = vec3(0.06, 0.24, 0.18);
+uniform vec3 porpora : source_color = vec3(0.22, 0.11, 0.31);
+uniform vec3 avorio : source_color = vec3(0.66, 0.58, 0.45);
 uniform vec3 nero : source_color = vec3(0.125, 0.095, 0.120);
-uniform vec3 smalto : source_color = vec3(0.90, 0.905, 0.88);
+uniform vec3 smalto : source_color = vec3(0.70, 0.68, 0.61);
 uniform vec3 crine : source_color = vec3(0.66, 0.050, 0.045);
-uniform vec3 cordone : source_color = vec3(0.80, 0.53, 0.18);        // la seta dei cordoni
+uniform vec3 cordone : source_color = vec3(0.58, 0.38, 0.14);        // la seta dei cordoni
 uniform vec3 pietra : source_color = vec3(0.86, 0.10, 0.07);        // le gemme dell'elmo
 
 const vec3 CRANIO = vec3(0.0, 2.212, -0.012);                       // il mezzo della testa e la sua misura: come in cavi_forme.py
