@@ -8,6 +8,7 @@ extends Node3D
 const VISTA := 105.0
 const PORTATA := 4.2
 
+static var arrivati := {}            # prove: quanti messaggi di ogni tipo sono arrivati (voce `quando` del copione)
 static var traccia := false          # prove: --traccia=1 scrive nel registro ogni messaggio, ogni voce e ogni passo del copione, con l'ora
 var gioco
 var _aperti := {}            # id → quanto della missione è fatto
@@ -50,6 +51,7 @@ func _dati(id: String) -> Dictionary:
 
 
 func _su_incontro(m: Dictionary) -> void:
+	arrivati[String(m.k)] = int(arrivati.get(String(m.k), 0)) + 1
 	if traccia:
 		print("  %.1f  %s  io a (%.1f, %.1f)" % [Gesti.ora() / 1000.0, str(m).replace('"', '').left(170), gioco.me.x, gioco.me.z])
 	var c := _cosa(String(m.id), true)

@@ -132,9 +132,13 @@ const TIPI = {
     giri: (I) => Math.min(I.D.volte - 1, Math.floor((1 - I.vita) * I.D.volte + 0.02)),
     // La scia di ognuno: un punto ogni mezzo metro, con quanta strada c'è fino a lì.
     scia(I, p) {
-      const S = I.scie.get(p.id) || I.scie.set(p.id, { punti: [{ x: p.x, z: p.z, s: 0 }], s: 0, mosso: 0 }).get(p.id), u = S.punti.at(-1), d = Math.hypot(p.x - u.x, p.z - u.z);
-      if (d > 9) { S.punti = [{ x: p.x, z: p.z, s: S.s }]; return S; }          // un balzo: la pista si interrompe
-      if (d >= 0.45) { S.s += d; S.punti.push({ x: p.x, z: p.z, s: S.s }); S.mosso = NOW(); while (S.s - S.punti[0].s > I.D.memoria) S.punti.shift(); }
+      const S = I.scie.get(p.id) || I.scie.set(p.id, { punti: [{ x: p.x, z: p.z, s: 0, t: NOW() }], s: 0, mosso: 0, v: 8 }).get(p.id), u = S.punti.at(-1), d = Math.hypot(p.x - u.x, p.z - u.z);
+      if (d > 9) { S.punti = [{ x: p.x, z: p.z, s: S.s, t: NOW() }]; return S; }          // un balzo: la pista si interrompe
+      if (d >= 0.45) {
+        const t = NOW(); S.s += d; S.punti.push({ x: p.x, z: p.z, s: S.s, t }); S.mosso = t;
+        const q = S.punti.find((o) => o.t >= t - 1200);          // il passo di chi cammina: la strada dell'ultimo secondo, non fra un punto e l'altro (le posizioni arrivano a scatti, e veniva troppo svelto)
+        if (t - q.t > 400) S.v = Math.min(14, Math.max(6, (S.s - q.s) / (t - q.t) * 1000));
+        while (S.s - S.punti[0].s > I.D.memoria) S.punti.shift(); }
       return S;
     },
     lungoScia(S, s) { const P = S.punti; for (let i = P.length - 1; i > 0; i--) if (P[i - 1].s <= s) { const k = Math.min(1, (s - P[i - 1].s) / Math.max(0.01, P[i].s - P[i - 1].s)); return { x: P[i - 1].x + (P[i].x - P[i - 1].x) * k, z: P[i - 1].z + (P[i].z - P[i - 1].z) * k }; } return P[0]; },
@@ -170,7 +174,7 @@ const TIPI = {
       }
       const p = tutti.find((q) => q.id === I.preda), S = p && I.scie.get(p.id);
       if (!S || p.dead || !dentro(p) || S.punti[0].s > I.s) { I.stato = 'attesa'; I.quando = t + D.aspetta[0]; I.fermoAt = t + 3000; return w.dicono(I, { k: 'perde' }); }
-      I.s += D.vel[g] * dt;
+      I.s += (S.v + D.piu[g]) * dt;          // sempre un poco più svelta di chi ha davanti
       const q = TIPI.caccia.lungoScia(S, Math.min(I.s, S.s));
       while (I.orma + D.orma <= I.s) { I.orma += D.orma; const o = TIPI.caccia.lungoScia(S, I.orma); w.dicono(I, { k: 'orma', x: r1(o.x), z: r1(o.z), d: r1(Math.max(0, S.s - I.orma)) }); }          // d: quanta strada le manca, lungo le impronte
       if (I.laccio && t - I.laccio.t > 200 && Math.hypot(q.x - I.laccio.x, q.z - I.laccio.z) <= D.scatta) {          // ci ha messo la zampa

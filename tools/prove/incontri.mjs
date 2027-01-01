@@ -68,6 +68,7 @@ function eroe(mis, { liv = 62, party = null } = {}) {
   ch.equip.weapon = makeEquip(Object.keys(ITEMS).filter((k) => ITEMS[k].wt === 'sword' && ITEMS[k].lvl <= liv).sort((a, b) => ITEMS[b].lvl - ITEMS[a].lvl)[0], 9);
   const msg = [], p = mondo.addPlayer({ send(m) { msg.push(JSON.parse(JSON.stringify(m))); } }, ch);
   p.msg = msg; p.gm = true; p.riparoFino = 0; if (party) p.party = party;
+  Object.defineProperty(p, 'evade', { get: () => 0, set() {} });          // qui non si schiva per caso: una volta su venticinque il colpo mancava, e la prova con lui
   if (mis) mondo.command(p, `/missione ${mis}`);
   p.dice = (k) => msg.filter((m) => m.t === 'incontro' && (!k || m.k === k));
   p.ap = (id) => mondo.incontroAperto(p, id);
@@ -342,6 +343,14 @@ console.log('Nelle tue orme');
   { const k = n('segue'), z = n('scatta'); cammina(20000, () => n('segue') > k); cammina(200); tocca(p, 'lacci'); cammina(3000, () => n('scatta') > z); } m = I.m; const ultimo = !!m; if (m) { m.hp = Math.round(m.maxHp * 0.1); passa(D.libera + 1500, () => sano(p)); }
   verifica('all\'ultimo terzo non scappa più', ultimo && I.m === m && m.hp > 0, `vita ${I.vita.toFixed(2)}`); if (m) muore(m, p); passa(300, () => sano(p)); const resta = !!p.ap('lacci'); passa(D.finale + 300, () => sano(p));
   verifica('presa, e la missione è fatta', n('presa') === 1 && resta && !p.ap('lacci') && p.dice('fine').at(-1).ok === 1); via(p);
+}
+{
+  const D = datiDi('lacci', 'fenice'), c = postoIncontro(D), tempi = [6.5, 8, 11].map((passo) => {
+    const p = eroe('i22', { liv: 23 }); let a = 0, t0 = 0; mette(p, c); tocca(p, 'lacci');
+    for (let i = 0; i < 900 && !p.dice('balzo').length; i++) { a += passo * 0.05 / 14; mette(p, { x: c.x + Math.sin(a) * 14, z: c.z + Math.cos(a) * 14 }); passa(50); if (!t0 && p.dice('segue').length) t0 = adesso; }
+    const s = (adesso - t0) / 1000; via(p); return s;
+  });
+  verifica('a chi va piano e a chi corre la tigre arriva nello stesso tempo', tempi.every((t) => vicino(t, (D.dietro[0] - D.prende) / D.piu[0], 1.4)), tempi.map((t) => t.toFixed(1)).join(', ') + ' s');
 }
 console.log('In compagnia');
 {

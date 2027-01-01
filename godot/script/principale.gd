@@ -1010,6 +1010,14 @@ func _conta_pipeline(nome: String) -> void:
 
 
 const ANCHE_FUORI := ["attendi", "reale", "stat", "foto", "ripresa", "premi", "mouse"]      # voci che valgono anche senza un mondo
+var _ronda: Array = []          # [centro, raggio]: si sta camminando in tondo (voce `ronda`)
+func _in_tondo() -> void:
+	while not _ronda.is_empty() and gioco != null and gioco.me != null:
+		var v: Vector2 = Vector2(gioco.me.x, gioco.me.z) - _ronda[0]
+		var a := atan2(v.x, v.y) + 0.5
+		gioco.intento = {"tipo": "muovi", "x": _ronda[0].x + sin(a) * float(_ronda[1]), "z": _ronda[0].y + cos(a) * float(_ronda[1])}
+		await get_tree().process_frame
+
 ## Fermare il giro del disegno non basta: da Godot 4.4 un fotogramma con qualcosa da liberare si disegna lo stesso, e col mondo intero dentro (un secondo e mezzo senza scheda video). Quindi si spegne anche il mondo.
 func _buio(si: bool) -> void:
 	RenderingServer.render_loop_enabled = not si
@@ -1361,7 +1369,17 @@ func _voce_del_copione(v: String) -> void:
 			while gioco.cripta == null and Time.get_ticks_msec() < fino_p:
 				await get_tree().process_frame
 		"impara": Rete.manda({"t": "skup", "s": p[1]})
-		"cammina": gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
+		"cammina":
+			_ronda = []
+			gioco.intento = {"tipo": "muovi", "x": float(p[1]), "z": float(p[2])}
+		"ronda":        # ronda x z raggio: cammina in tondo attorno a quel punto senza fermarsi, finché non arriva un altro `cammina`
+			_ronda = [Vector2(float(p[1]), float(p[2])), float(p[3])]
+			_in_tondo()
+		"quando":       # quando segue [secondi]: aspetta che un incontro mandi quel messaggio (al massimo tanti secondi): quello che dipende dal caso non si riprende a tempo
+			var gia := int(Incontri.arrivati.get(p[1], 0))
+			var entro := Gesti.ora() + int(float(p[2]) * 1000.0 if p.size() > 2 else 15000.0)
+			while int(Incontri.arrivati.get(p[1], 0)) == gia and Gesti.ora() < entro:
+				await get_tree().process_frame
 		"metti":        # metti Nodo proprietà valore (metti Sole shadow_enabled false): per provare al volo quanto pesa una cosa
 			for n in get_tree().root.find_children(p[1], "", true, false):
 				n.set_indexed(p[2], str_to_var(p[3]))

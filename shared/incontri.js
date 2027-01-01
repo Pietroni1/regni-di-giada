@@ -11,7 +11,7 @@ export const INCONTRI = {
   //   pali: dove sono gli spaventapasseri · fondo: a che punto stanno gli arcieri · sotto: da dove in poi posano gli archi · tende: quanto tengono la corda tirata · ogni: da un tiro all'altro · pct: quanta vita si porta via una raffica in faccia
   facce: {
     mis: 'i12', tipo: 'bersagli', x: 0, z: 0, nome: 'Il campo degli spaventapasseri', posti: { fenice: SMOSSA.miglio_fenice.qui, tigre: SMOSSA.miglio_tigre.qui, drago: SMOSSA.miglio_drago.qui },
-    pali: [[2.4, 9], [-3.0, 18], [3.2, 27], [-2.6, 36], [2.0, 44]], fondo: 54, sotto: 47.5, largo: 11, quanti: 5, chi: 'arciere_bandito', duri: [2.4, 1.1], gira: 3.4, primo: 1700, tende: 1350, ogni: 3000, vola: 420, pct: 20, lento: 1.6,
+    pali: [[2.4, 9], [-3.0, 18], [3.2, 27], [-2.6, 36], [2.0, 44]], fondo: 54, sotto: 47.5, largo: 11, quanti: 5, chi: 'arciere_bandito', duri: [2.3, 1.1], gira: 3.4, primo: 1700, tende: 1350, ogni: 3000, vola: 420, pct: 20, lento: 1.6,
     aPiedi: 'A cavallo saresti la faccia più alta del campo.',
   },
   // Dodici soldati d'argilla fermi, con un buco al posto della faccia. Il coccio che si ha in mano batte, sempre più in fretta quanto più si è vicini al suo. Rimesso a posto, quello si alza e combatte dalla parte di chi gioca.
@@ -21,10 +21,10 @@ export const INCONTRI = {
     dice: ['Mi chiamavo… No. Però la faccia è questa.', 'Ridevo, quando me l\'hanno presa. Si vede?', 'Grazie. Faceva freddo, lì davanti.'], ultima: 'Ah. Ecco com\'era, il cielo.', comincia: 'Chi vi ha detto di voltarvi?',
   },
   // La tigre che non lascia impronte: cammina in quelle di chi gioca. Il laccio si posa dove si è, e lei ci finisce dentro un attimo dopo; chi si ferma, o non se ne accorge, se la trova sulle spalle. Tre volte.
-  //   dietro: a quanti metri comincia, giro per giro · vel: metri al secondo · aspetta: quanto fra un giro e l'altro · presa: quanto resta ferma nel laccio · libera: quanto ci mette a strapparsi · resta: quanto combatte dopo un balzo riuscito
+  //   dietro: a quanti metri comincia, giro per giro · piu: di quanti metri al secondo è più svelta di chi segue, qualunque passo abbia (con gli stivali buoni, a velocità fissa, ci metteva ventitré secondi a raggiungerlo) · aspetta: quanto fra un giro e l'altro · presa: quanto resta ferma nel laccio · libera: quanto ci mette a strapparsi · resta: quanto combatte dopo un balzo riuscito
   lacci: {
     mis: 'i22', tipo: 'caccia', x: 0, z: 0, nome: 'I lacci delle guardie', tocca: 'Prendi i lacci', posto: SMOSSA.pianoro.qui, campo: 30, chi: 'tigre_cenere', duri: [1.6, 2.0], volte: 3, orma: 0.9, memoria: 70,
-    dietro: [13, 11.5, 10], vel: [9.7, 10.2, 10.7], aspetta: [2200, 3800], tregua: 2500, scatta: 0.7, prende: 1.5, presa: 4600, libera: 7000, piega: 45, pct: 22, resta: 3600, finale: 7000,
+    dietro: [13, 11.5, 10], piu: [1.8, 2.3, 2.9], aspetta: [2200, 3800], tregua: 2500, scatta: 0.7, prende: 1.5, presa: 4600, libera: 7000, piega: 45, pct: 22, resta: 3600, finale: 7000,
     aPiedi: 'A cavallo non lasci le tue impronte: lasci le sue.',
   },
   // ------------------------------------------------------------ la Selva (31-34): tre incontri fatti di voci

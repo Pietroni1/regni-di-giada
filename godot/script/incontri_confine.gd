@@ -726,7 +726,7 @@ class Calore:
 		gioco.fx.lampo(p, Color(1.0, 0.76, 0.48), 4.5, 8.0, 0.5)
 		gioco.fx.polvere(e.global_position, 0.8, 14)
 		Suoni.qui("creature/coccio_cade_2", p, 2.0, 1.3, 3)
-		voce(p + Vector3(0, 0.8, 0), che, "confine/soldato_%d" % clampi(g, 1, 3), 4.0, 1.0, 4.6, 24)
+		voce(p + Vector3(0, 0.8, 0), che, "confine/soldato_%d" % clampi(g, 1, 3), 4.0, 1.0, 4.6 if g < 3 else 3.0, 24)          # (al terzo, dopo tre secondi e mezzo arriva il Capofila)
 		e.br = atan2(gioco.me.x - e.x, gioco.me.z - e.z)
 
 	## Un soldato col suo viso addosso, che si muove.
@@ -949,7 +949,7 @@ class Caccia:
 	var _fine := -1.0
 
 	static var _piede: ArrayMesh
-	static var _zampa: ArrayMesh
+	static var _zampa: Array = []
 
 	static func _macchie(l: Array, m: Material) -> ArrayMesh:
 		var st := SurfaceTool.new()
@@ -967,17 +967,19 @@ class Caccia:
 		mesh.surface_set_material(0, mm)
 		return mesh
 
-	## Un piede, visto da sopra: la cenere schiacciata.
+	## Un piede, visto da sopra: sotto la terra nera viene su la cenere.
 	static func piede() -> ArrayMesh:
 		if _piede == null:
-			_piede = _macchie([[0.0, 0.10, 0.085, 0.13, 0.0], [0.0, -0.12, 0.068, 0.075, 0.0]], Edifici.mat(Color(0.030, 0.026, 0.030), 1.0))
+			_piede = _macchie([[0.0, 0.10, 0.085, 0.13, 0.0], [0.0, -0.12, 0.068, 0.075, 0.0]], Edifici.mat(Color(0.46, 0.43, 0.41), 1.0))          # (chiara: la terra lì è nera, e scure non le vedeva nessuno)
 		return _piede
 
-	## E la zampa che ci si posa sopra: il cuscinetto, quattro dita, quattro unghie. Sotto la cenere è ancora calda.
-	static func zampa() -> ArrayMesh:
-		if _zampa == null:
-			_zampa = _macchie([[0.0, -0.06, 0.155, 0.125, 0.012], [-0.155, 0.115, 0.050, 0.072, 0.012], [-0.055, 0.185, 0.052, 0.078, 0.012], [0.055, 0.185, 0.052, 0.078, 0.012], [0.155, 0.115, 0.050, 0.072, 0.012],
-				[-0.172, 0.225, 0.013, 0.035, 0.012], [-0.062, 0.300, 0.013, 0.035, 0.012], [0.062, 0.300, 0.013, 0.035, 0.012], [0.172, 0.225, 0.013, 0.035, 0.012]], Edifici.mat(Color(0.95, 0.24, 0.05), 1.0, 0.0, 1.5))
+	## E la zampa che ci si posa sopra: il cuscinetto a tre lobi, quattro dita, quattro unghie. Un orlo bruciato, e dentro la brace: due strati, come le orme dell'altra strada (Incontri.Orme).
+	static func zampa() -> Array:
+		if _zampa.is_empty():
+			var l := [[0.0, -0.045, 0.120, 0.095, 0.0], [-0.075, -0.095, 0.070, 0.065, 0.0], [0.075, -0.095, 0.070, 0.065, 0.0], [-0.150, 0.100, 0.042, 0.064, 0.0], [-0.056, 0.168, 0.045, 0.072, 0.0], [0.056, 0.168, 0.045, 0.072, 0.0],
+				[0.150, 0.100, 0.042, 0.064, 0.0], [-0.166, 0.205, 0.010, 0.032, 0.0], [-0.062, 0.278, 0.010, 0.034, 0.0], [0.062, 0.278, 0.010, 0.034, 0.0], [0.166, 0.205, 0.010, 0.032, 0.0]]
+			_zampa = [_macchie(l.map(func(q: Array) -> Array: return [q[0], q[1], q[2] + 0.022, q[3] + 0.022, 0.0]), Edifici.mat(Color(0.020, 0.014, 0.014), 1.0)),
+				_macchie(l.map(func(q: Array) -> Array: return [q[0], q[1], q[2] * 0.86, q[3] * 0.86, 0.016]), Edifici.mat(Color(0.55, 0.10, 0.02), 1.0, 0.0, 1.0))]
 		return _zampa
 
 	func metti() -> void:
@@ -1141,6 +1143,8 @@ class Caccia:
 			Suoni.qui("creature/tigre_avvisa_%d" % (1 + _passi % 3), dove + Vector3(0, 1.0, 0), lerpf(-12.0, -1.0, vicina), 0.72, 2)
 		if io != gioco.me:
 			return
+		if (_detto == 0) or (_detto == 1 and vicina > 0.34) or (_detto == 2 and vicina > 0.66):
+			_voci.clear()          # uno alla volta: viene sempre più vicino, e le scritte si coprivano
 		if _detto == 0:
 			_detto = 1
 			voce(dove + Vector3(0, 1.5, 0), "Un passo di troppo.", "", 0.0, 1.0, 1.7, 25)
@@ -1151,26 +1155,36 @@ class Caccia:
 			_detto = 3
 			voce(dove + Vector3(0, 1.5, 0), "È qui.", "creature/tigre_avvisa_1", 2.0, 0.66, 1.5, 36)
 
+	## La zampa arriva accesa, e si raffredda: da bianca a rossa in un attimo, poi resta la bruciatura finché la cenere non la copre.
 	func _stampa(dove: Vector3, giro: float, dura: float) -> void:
-		var mi := MeshInstance3D.new()
-		mi.mesh = zampa()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = dove + Vector3(0, 0.075, 0)
-		mi.rotation.y = giro
-		mi.scale = Vector3.ONE * 1.25
-		add_child(mi)
+		var n := Node3D.new()
+		n.position = dove + Vector3(0, 0.07, 0)
+		n.rotation = Vector3(0, giro + randf_range(-0.12, 0.12), 0)
+		n.scale = Vector3.ONE * randf_range(1.15, 1.35)
+		add_child(n)
+		var tw := create_tween()
+		for k in range(2):
+			var mi := MeshInstance3D.new()
+			mi.mesh = zampa()[k]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(mi)
+			if k == 1:
+				var m := (mi.mesh as ArrayMesh).surface_get_material(0).duplicate() as StandardMaterial3D
+				m.emission = Color(1.0, 0.40, 0.09)
+				m.emission_energy_multiplier = 3.4
+				mi.material_override = m
+				tw.tween_property(m, "emission_energy_multiplier", 0.55, 0.9).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+				tw.parallel().tween_property(m, "emission", Color(0.85, 0.10, 0.02), 1.1)
+				tw.tween_interval(maxf(0.05, dura - 2.3))
+			tw.tween_property(mi, "transparency", 1.0, 1.2) if k == 0 else tw.parallel().tween_property(mi, "transparency", 1.0, 0.9)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.62, 0.36)
 		l.omni_range = 2.2
-		l.light_energy = 1.1
+		l.light_energy = 1.3
 		l.position = Vector3(0, 0.45, 0)
-		mi.add_child(l)
-		var tw := create_tween()
-		tw.tween_property(l, "light_energy", 0.0, 0.7)
-		tw.tween_callback(l.queue_free)
-		tw.tween_interval(maxf(0.05, dura - 1.9))
-		tw.tween_property(mi, "transparency", 1.0, 1.2)
-		tw.tween_callback(mi.queue_free)
+		n.add_child(l)
+		create_tween().tween_property(l, "light_energy", 0.0, 0.7)
+		tw.tween_callback(n.queue_free)
 
 	## Il laccio aperto per terra, coi tre campanelli sull'orlo.
 	func _posa(a: Vector3) -> void:
