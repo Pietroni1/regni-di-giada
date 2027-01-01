@@ -3,7 +3,7 @@
 // Tre materie a pezzo, lette dai colori dei vertici come in tutte le nostre sculture: R luce nelle pieghe, G = 0 la seconda, B spigolo, A = 0 la terza. Ognuna ha un colore e quattro numeri:
 // (metallo 0…1, lustro in più 0…1, luce propria, trama). Le trame sono fatte per stare insieme: nessuna è liscia, nessuna è lucida.
 //   0 carne, pelle di fungo: chiazze, pori, macchie scure      5 osso: ingiallito, crepe, bruno nelle orbite
-//   1 tela: trama grossa, sudicia in basso                     6 pelo, paglia: pennellate in giù
+//   1 tela: fili grossi e disuguali, sudicia in basso                     6 pelo, paglia: pennellate in giù
 //   2 pietra, coccio: crepe e scheggiature                     7 lacca, chitina: screpolata, consumata sugli spigoli
 //   3 legno, corteccia, corno: fibre lungo y                   8 carta, pergamena: bruciacchiata agli orli; la luce propria le passa da dentro
 //   4 squame: file che si coprono (UV.x attorno, UV.y lungo il corpo, in metri; senza UV si posano dai tre lati)      9 bagnato, vetro, occhi, resina      10 lamelle: raggi attorno a y
@@ -58,7 +58,9 @@ void dipinta(float viso, out vec3 albedo, out vec3 suo, out float ombra, out flo
 		c = mix(c, col * 0.95, spigolo * 0.80);
 		lustro = 0.20 + 0.15 * com.y; vivo = 0.02;
 	} else if (trama == 1) {
-		c = col * (0.66 + 0.40 * mix(0.5, mod(floor(u.x * 100.0) + floor(u.y * 100.0), 2.0), nitido)) * (0.42 + 0.95 * larga);
+		// i fili in piedi e quelli di traverso, ognuno col suo spessore; a tratti si vedono gli uni, a tratti gli altri. (Una casella chiara e una scura era una scacchiera)
+		float filo = mix(h21(vec2(floor(u.x * 100.0), 3.0)), h21(vec2(floor(u.y * 100.0), 9.0)), step(0.5, rum3(q * vec3(31.0, 17.0, 31.0) + 5.0)));
+		c = col * (0.62 + 0.48 * mix(0.5, filo, nitido)) * (0.42 + 0.95 * larga);
 		c = mix(c, macchia.rgb + c * 0.25, macchie * smoothstep(0.50, 0.72, 0.75 * larga + 0.35 * media - r.y * 0.45 + 0.12));
 		c = mix(c, col * 1.05 + 0.01, spigolo * 0.35);
 		lustro *= 0.5;

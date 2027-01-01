@@ -156,7 +156,7 @@ func _fai_porta(entrata := false) -> void:
 	_c_utente = null
 	_c_pass = null
 	_c_server = null
-	var velo := Stile.Velatura.new("sinistra", Color(0.010, 0.016, 0.058, 0.94), 0.26)
+	var velo := Stile.Velatura.new("sinistra", Color(0.020, 0.011, 0.009, 0.94), 0.26)
 	velo.anchor_bottom = 1.0
 	velo.offset_right = 860.0
 	_corpo.add_child(velo)
@@ -176,7 +176,7 @@ func _fai_porta(entrata := false) -> void:
 	if motto != "":
 		var m := Stile.scritta(motto, 20, Stile.LUNA, true)
 		m.add_theme_constant_override("outline_size", 5)
-		m.add_theme_color_override("font_outline_color", Color(0.01, 0.015, 0.05, 0.8))
+		m.add_theme_color_override("font_outline_color", Color(0.020, 0.011, 0.009, 0.8))
 		testata.add_child(m)
 	_modulo = PanelContainer.new()
 	var corpo := Stile.colonna(11)
@@ -420,11 +420,11 @@ func scelta(lista: Array, quanti_max := 4, scelto_id := 0) -> void:
 
 
 func _fai_scelta(entrata: bool) -> void:
-	var velo := Stile.Velatura.new("sinistra", Color(0.010, 0.016, 0.058, 0.80), 0.25)
+	var velo := Stile.Velatura.new("sinistra", Color(0.020, 0.011, 0.009, 0.80), 0.25)
 	velo.anchor_bottom = 1.0
 	velo.offset_right = 640.0
 	_corpo.add_child(velo)
-	var giu := Stile.Velatura.new("basso", Color(0.010, 0.016, 0.058, 0.62), 0.10)
+	var giu := Stile.Velatura.new("basso", Color(0.020, 0.011, 0.009, 0.62), 0.10)
 	giu.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	giu.offset_top = -250.0
 	_corpo.add_child(giu)
@@ -649,7 +649,7 @@ func _metti_targhe(quanto: float) -> void:
 
 static func _colora_nome(c: Control, indicata: bool) -> void:
 	var f := c.get_theme_stylebox("panel") as Stile.Cartiglio
-	f.fondo = Color(0.030, 0.150, 0.165, 0.94) if indicata else Color(0.015, 0.022, 0.070, 0.78)
+	f.fondo = Color(0.235, 0.062, 0.030, 0.94) if indicata else Color(0.032, 0.018, 0.014, 0.80)
 	f.filo = Stile.ORO_CHIARO if indicata else Color(Stile.ORO, 0.45)
 	c.queue_redraw()
 
@@ -833,7 +833,7 @@ func in_attesa(si: bool, testo := "") -> void:
 	_attesa.mouse_filter = Control.MOUSE_FILTER_STOP
 	_radice.add_child(_attesa)
 	var velo := ColorRect.new()
-	velo.color = Color(0.01, 0.015, 0.05, 0.0 if schermata == "porta" else 0.34)
+	velo.color = Color(0.020, 0.011, 0.009, 0.0 if schermata == "porta" else 0.34)
 	_pieno(velo)
 	_attesa.add_child(velo)
 	var p := PanelContainer.new()
@@ -905,7 +905,7 @@ func _finestra(titolo: String, larga: float) -> VBoxContainer:
 			c.focus_mode = Control.FOCUS_NONE
 			_fermi.append(c)
 	var velo := ColorRect.new()
-	velo.color = Color(0.008, 0.012, 0.045, 0.62)
+	velo.color = Color(0.018, 0.010, 0.008, 0.62)
 	_pieno(velo)
 	velo.mouse_filter = Control.MOUSE_FILTER_STOP
 	velo.gui_input.connect(func(ev: InputEvent) -> void:

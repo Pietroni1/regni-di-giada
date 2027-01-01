@@ -14,7 +14,7 @@ extends RefCounted
 const LUCE := Color(1.0, 0.93, 0.74)
 const MEZZO := Color(0.88, 0.71, 0.40)
 const BUIO := Color(0.55, 0.39, 0.20)
-const FONDO := Color(0.035, 0.045, 0.12)
+const FONDO := Color(0.050, 0.032, 0.025)
 
 
 static func disegna(ci: CanvasItem, id: String, rett: Rect2, luce := LUCE, mezzo := MEZZO, buio := BUIO) -> void:
@@ -25,19 +25,19 @@ static func disegna(ci: CanvasItem, id: String, rett: Rect2, luce := LUCE, mezzo
 static func medaglione(ci: CanvasItem, id: String, rett: Rect2, colore: Color, acceso := true) -> void:
 	var c := rett.get_center()
 	var r := minf(rett.size.x, rett.size.y) * 0.5 - 1.0
-	ci.draw_circle(c, r, Color(0.01, 0.015, 0.05, 0.85), true, -1.0, true)
+	ci.draw_circle(c, r, Color(0.020, 0.012, 0.009, 0.85), true, -1.0, true)
 	# il disco: più chiaro in alto, scuro in basso
 	var n := 40
 	var pts := PackedVector2Array()
 	var colori := PackedColorArray()
-	var alto := colore.lerp(Color(1, 1, 1), 0.06) if acceso else colore.lerp(FONDO, 0.45)
+	var alto := colore.lerp(FONDO, 0.14) if acceso else colore.lerp(FONDO, 0.45)
 	var basso := colore.lerp(FONDO, 0.78)
 	for i in range(n):
 		var v := Vector2.from_angle(TAU * i / n) * (r - 3.0)
 		pts.append(c + v)
 		colori.append(alto.lerp(basso, clampf(0.5 + 0.5 * v.y / (r - 3.0) + 0.12, 0.0, 1.0)))
 	ci.draw_polygon(pts, colori)
-	ci.draw_arc(c, r - 3.0, 0.0, TAU, 56, Color(0.01, 0.015, 0.05, 0.8), 1.6, true)
+	ci.draw_arc(c, r - 3.0, 0.0, TAU, 56, Color(0.020, 0.012, 0.009, 0.8), 1.6, true)
 	ci.draw_arc(c, r - 0.8, 0.0, TAU, 56, Color(MEZZO, 1.0 if acceso else 0.55), 1.8, true)
 	for i in range(4):
 		var q := c + Vector2.from_angle(PI * 0.25 + PI * 0.5 * i) * (r - 0.8)
@@ -869,18 +869,18 @@ void fragment() {
 	float px = fwidth(p.x) * 1.2;
 	float r = length(p);
 	float ang = atan(p.x, -p.y);                         // 0 in alto
-	vec3 luna = vec3(0.86, 0.91, 1.0);
+	vec3 luna = vec3(1.0, 0.36, 0.17);
 	// ombra morbida dietro, poi il chiarore della luna
 	float svanisce = smoothstep(1.12, 0.86, r);
-	vec4 col = vec4(0.012, 0.018, 0.055, 0.66 * smoothstep(1.12, 0.66, r));
-	col = sopra(col, luna * 0.85, 0.50 * exp(-max(r - 0.45, 0.0) * 5.5) * svanisce);
+	vec4 col = vec4(0.020, 0.010, 0.008, 0.66 * smoothstep(1.12, 0.66, r));
+	col = sopra(col, luna * 0.85, 0.42 * exp(-max(r - 0.45, 0.0) * 5.5) * svanisce);
 	// luna: mari larghi e morbidi, qualche cratere, l'ombra che la rode da una parte
 	float disco = 1.0 - smoothstep(0.47 - px, 0.47 + px, r);
 	float sfera = sqrt(max(0.0, 1.0 - r * r / 0.2209));
 	vec2 q = p / (0.62 + 0.38 * sfera);
 	float mari = smoothstep(0.43, 0.60, fbm(q * 2.5 + vec2(3.1, 8.4)));
 	mari *= smoothstep(0.62, 0.22, length(q - vec2(-0.08, -0.06)));
-	vec3 pietra = mix(vec3(0.97, 0.95, 0.88), vec3(0.62, 0.65, 0.70), mari * 0.72);
+	vec3 pietra = mix(vec3(1.0, 0.86, 0.72), vec3(0.74, 0.17, 0.085), smoothstep(0.10, 0.75, mari + 0.35 * smoothstep(0.40, 0.62, fbm(q * 5.2 + 4.0))));
 	pietra *= 0.90 + 0.18 * fbm(q * 15.0);
 	for (int i = 0; i < 5; i++) {
 		vec2 c = vec2(h(vec2(float(i), 2.7)), h(vec2(5.1, float(i)))) * 0.62 - 0.31;
@@ -890,12 +890,12 @@ void fragment() {
 		pietra += 0.13 * smoothstep(0.30, 0.0, abs(k - 1.0)) * smoothstep(0.6, -0.6, dot(normalize(q - c + 1e-4), normalize(vec2(1.0, 0.7))));
 	}
 	pietra *= 0.70 + 0.34 * pow(sfera, 0.6);
-	pietra = mix(pietra, vec3(0.13, 0.17, 0.33), smoothstep(-0.02, 0.50, p.x * 0.80 + p.y * 0.60 + (length(p) - 0.3) * 0.25) * 0.80);
+	pietra = mix(pietra, vec3(0.110, 0.030, 0.024), smoothstep(-0.02, 0.50, p.x * 0.80 + p.y * 0.60 + (length(p) - 0.3) * 0.25) * 0.80);
 	col = sopra(col, pietra, disco);
 	// un filo di nube che passa davanti
 	float nube = smoothstep(0.46, 0.80, fbm(vec2(p.x * 1.3 - TIME * 0.045, p.y * 6.0 + 2.0)));
 	nube *= smoothstep(0.24, 0.04, abs(p.y - 0.20)) * smoothstep(0.72, 0.30, r);
-	col = sopra(col, vec3(0.10, 0.14, 0.32), nube * 0.70);
+	col = sopra(col, vec3(0.105, 0.030, 0.024), nube * 0.70);
 	// anello di giada, spezzato in alto
 	float rotto = 0.40 + 0.075 * n(vec2(r * 26.0, sign(p.x) * 9.0)) + 0.03 * sign(p.x);
 	float vivo = smoothstep(rotto, rotto + 0.02, abs(ang));
@@ -906,21 +906,21 @@ void fragment() {
 	float tondo = clamp(1.0 - d * d, 0.0, 1.0);
 	float luce = 0.5 + 0.5 * dot(dir * d, normalize(vec2(-0.5, -0.85)));
 	float vene = fbm(vec2(ang * 4.0, r * 9.0) + fbm(p * 5.0) * 2.4);
-	vec3 giada = mix(vec3(0.04, 0.28, 0.25), vec3(0.42, 0.90, 0.73), luce * 0.72 + tondo * 0.20);
-	giada = mix(giada, vec3(0.82, 1.0, 0.93), smoothstep(0.56, 0.80, vene) * 0.45);
+	vec3 giada = mix(vec3(0.030, 0.150, 0.110), vec3(0.285, 0.560, 0.400), luce * 0.72 + tondo * 0.20);
+	giada = mix(giada, vec3(0.560, 0.720, 0.560), smoothstep(0.56, 0.80, vene) * 0.45);
 	giada = mix(giada, giada * 0.50, smoothstep(0.46, 0.20, vene) * 0.55);
 	// intaglio: un'onda che corre lungo il cerchio, fra due solchi
 	float onda = abs(d - 0.34 * sin(ang * 21.0));
 	float solco = smoothstep(0.17, 0.05, onda) + 0.8 * smoothstep(0.09, 0.02, abs(abs(d) - 0.66));
 	float cresta = smoothstep(0.17, 0.05, abs(d - 0.34 * sin(ang * 21.0) + 0.17));
 	giada = mix(giada, giada * 0.45, clamp(solco, 0.0, 1.0) * 0.75);
-	giada += vec3(0.5, 0.8, 0.7) * cresta * 0.16;
-	giada += vec3(0.9, 1.0, 0.95) * pow(clamp(luce, 0.0, 1.0), 9.0) * 0.5;
+	giada += vec3(0.40, 0.60, 0.45) * cresta * 0.14;
+	giada += vec3(0.80, 0.90, 0.70) * pow(clamp(luce, 0.0, 1.0), 9.0) * 0.30;
 	float brill = pow(max(0.0, cos(ang - TIME * 0.35)), 60.0);
-	giada += vec3(0.7, 0.95, 0.85) * brill * 0.5;
+	giada += vec3(0.80, 0.85, 0.60) * brill * 0.35;
 	col = sopra(col, giada, corpo);
 	// orlo d'oro dentro e fuori, e cinque fasce che stringono la giada
-	vec3 oro = mix(vec3(0.56, 0.39, 0.16), vec3(1.0, 0.91, 0.64), clamp(0.5 - 0.5 * dir.y - 0.25 * dir.x, 0.0, 1.0));
+	vec3 oro = mix(vec3(0.300, 0.170, 0.075), vec3(0.900, 0.640, 0.340), clamp(0.5 - 0.5 * dir.y - 0.25 * dir.x, 0.0, 1.0));
 	float orlo = smoothstep(px / largo + 0.075, 0.075, abs(abs(d) - 0.98)) * vivo;
 	col = sopra(col, oro + brill * 0.4, orlo);
 	float passo = 1.0053;                                 // cinque fasce fra le due estremità rotte
@@ -928,10 +928,10 @@ void fragment() {
 	if (abs(ang) > 2.6) { af = abs(abs(ang) - PI); }
 	float lungo = af * 0.80;
 	float fascia = smoothstep(0.052 + px, 0.052 - px, lungo) * smoothstep(1.22 + px / largo, 1.22 - px / largo, abs(d)) * step(0.7, abs(ang));
-	vec3 metallo = mix(vec3(0.50, 0.33, 0.13), vec3(1.0, 0.90, 0.60), clamp(luce * 0.85 + 0.25 * tondo, 0.0, 1.0));
+	vec3 metallo = mix(vec3(0.280, 0.160, 0.070), vec3(0.880, 0.620, 0.330), clamp(luce * 0.85 + 0.25 * tondo, 0.0, 1.0));
 	metallo *= 1.0 - 0.55 * smoothstep(px * 1.6, 0.0, abs(lungo - 0.036));
 	float gemma = length(vec2(lungo, d * largo)) / 0.026;
-	metallo = mix(metallo, mix(vec3(0.10, 0.40, 0.36), vec3(0.75, 1.0, 0.92), smoothstep(0.9, 0.0, length(vec2(lungo - 0.0, d * largo + 0.010)) / 0.026)), smoothstep(1.1, 0.9, gemma));
+	metallo = mix(metallo, mix(vec3(0.300, 0.040, 0.020), vec3(1.0, 0.560, 0.300), smoothstep(0.9, 0.0, length(vec2(lungo - 0.0, d * largo + 0.010)) / 0.026)), smoothstep(1.1, 0.9, gemma));
 	col = sopra(col, metallo, fascia);
 	// le schegge che galleggiano nel vuoto
 	float su = sin(TIME * 0.7) * 0.012;
@@ -940,7 +940,7 @@ void fragment() {
 	float s3 = scheggia(p, vec2(0.17, -0.79 + su * 0.6), 0.9, vec2(0.030, 0.048));
 	float s = min(s1, min(s2, s3));
 	float dentro = 1.0 - smoothstep(1.0 - px * 14.0, 1.0 + px * 14.0, s);
-	vec3 cs = mix(vec3(0.52, 0.93, 0.78), vec3(0.08, 0.38, 0.33), smoothstep(-0.05, 0.05, p.x * 0.6 + p.y + 0.86));
+	vec3 cs = mix(vec3(0.360, 0.620, 0.460), vec3(0.050, 0.200, 0.150), smoothstep(-0.05, 0.05, p.x * 0.6 + p.y + 0.86));
 	col = sopra(col, mix(cs, oro, smoothstep(0.62, 0.95, s) * 0.7), dentro);
 	COLOR = vec4(col.rgb, col.a * COLOR.a);
 }

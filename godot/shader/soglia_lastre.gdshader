@@ -188,12 +188,12 @@ void fragment() {
 	vec3 rf = vec3(0.0);
 	if (specchio > 0.5) {
 		float passo = mix(0.0015, 0.19, ruvido) * fuoco;
-		float grana = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+		// (i campioni erano sfalsati da un punto all'altro dello schermo: coi toni a gradini dello stile antico diventava una retinatura)
 		float somma = 0.0;
-		for (int k = -4; k <= 4; k++) {
-			float fk = (float(k) + grana) / 4.0;
+		for (int k = -9; k <= 9; k++) {
+			float fk = float(k) / 9.0;
 			float peso = 1.0 - 0.8 * abs(fk);
-			vec2 q = uv + vec2(sin(float(k) * 2.4 + grana * 6.0) * passo * 0.16, fk * passo);
+			vec2 q = uv + vec2(sin(float(k) * 2.4) * passo * 0.16, fk * passo);
 			rf += texture(riflesso, clamp(q, vec2(0.002), vec2(0.998))).rgb * peso;
 			somma += peso;
 		}

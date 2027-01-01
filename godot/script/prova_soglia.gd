@@ -11,6 +11,7 @@ extends Node3D
 ##                           filmati (con --write-movie); alla fine si chiude. I passi: `copione_soglia.gd` e, solo qui, `_passo`.
 ##     [--avviso=testo]      un messaggio d'errore      [--velo=0.4 --dove="Selva dei Mille Steli"]  il velo del caricamento a quel punto
 ##     [--schermata=velo --velo=0.7 "--copione=dove Selva dei Mille Steli;attendi 1.2;foto selva"]   il velo da solo, leggero
+##     [--antico=0]          com'era prima dello stile antico (di suo è acceso, come nel gioco)
 ##     [--musica=1]          tema e ambiente della soglia, come nel gioco (di solito zitti: i filmati si girano a pezzi e la
 ##                           musica si mette sotto dopo averli uniti)
 
@@ -28,6 +29,8 @@ func _ready() -> void:
 		if a.begins_with("--") and a.contains("="):
 			var kv := a.substr(2).split("=", true, 1)
 			_arg[kv[0]] = kv[1]
+	Antico.modo = int(_arg.get("antico", "1"))                 # come principale.gd: l'ingresso si vede nello stile in cui si gioca
+	Antico.traduci_tutti(Antico.acceso())
 	if String(_arg.get("schermata", "")) == "velo":            # solo il velo, senza la scena (leggero)
 		_velo_subito()
 		_copione()

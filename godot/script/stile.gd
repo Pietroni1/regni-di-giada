@@ -118,7 +118,7 @@ static func titolo(scritta: String, misura := 30, centrato := false, alto := ORO
 	l.add_theme_font_size_override("font_size", misura)
 	l.add_theme_constant_override("line_spacing", 0)
 	l.add_theme_constant_override("outline_size", maxi(3, int(misura * 0.17)))
-	l.add_theme_color_override("font_outline_color", Color(0.008, 0.012, 0.045, 0.88))
+	l.add_theme_color_override("font_outline_color", Color(0.018, 0.010, 0.008, 0.88))
 	l.material = oro(misura, alto, basso)
 	if centrato:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -421,7 +421,7 @@ class Cornice:
 
 	func _draw(ci: RID, r: Rect2) -> void:
 		if ombra > 0.0:
-			Stile.d_ombra(ci, r.grow(-3.0), ombra, Color(0.0, 0.0, 0.02, 0.55))
+			Stile.d_ombra(ci, r.grow(-3.0), ombra, Color(0.008, 0.004, 0.003, 0.55))
 		var q := r.grow(-1.0)
 		Stile.d_riempi(ci, Stile.d_tacche(q, tacca), alto, basso)
 		if accento.a > 0.0:
@@ -510,7 +510,7 @@ class Targa:
 				var v: float = l[1]
 				Stile.d_linea_sfumata(ci, PackedVector2Array([Vector2(x + 7.0 * v, y), Vector2(x + 34.0 * v, y)]), PackedColorArray([filo, Color(filo, 0.0)]), 1.2)
 				Stile.d_riempi(ci, Stile.d_rombo(Vector2(x, y), 6.5, 6.5), Color(ORO_CHIARO, filo.a), Color(ORO_SCURO, filo.a))
-				Stile.d_linea(ci, Stile.d_rombo(Vector2(x, y), 6.5, 6.5), Color(0.02, 0.05, 0.08, 0.8), 1.0, true)
+				Stile.d_linea(ci, Stile.d_rombo(Vector2(x, y), 6.5, 6.5), Color(0.050, 0.028, 0.018, 0.8), 1.0, true)
 
 
 ## Il fondo di un nome sopra la scena: una fascia scura che svanisce ai lati, fra due fili d'oro. Lo sfumato è morbido
@@ -757,7 +757,7 @@ static func _pulsanti(t: Theme, tipo: String, misura: int, alto: Color, basso: C
 	t.set_color("font_pressed_color", tipo, ORO_CHIARO)
 	t.set_color("font_hover_pressed_color", tipo, ORO_CHIARO)
 	t.set_color("font_disabled_color", tipo, Color(0.64, 0.60, 0.54, 0.70))
-	t.set_color("font_outline_color", tipo, Color(0.01, 0.03, 0.06, 0.7))
+	t.set_color("font_outline_color", tipo, Color(0.022, 0.012, 0.009, 0.7))
 	t.set_constant("outline_size", tipo, 5 if grande else 0)
 
 
@@ -784,7 +784,7 @@ static func _rombo(raggio: int, luce: Color, corpo: Color, buio: Color) -> Image
 				continue
 			var f := luce if p.y < 0.0 and p.x < 0.0 else (corpo if p.y < 0.0 or p.x < 0.0 else buio)
 			if d > 0.80:
-				f = Color(0.03, 0.04, 0.10) if d > 0.90 else ORO_CHIARO.lerp(corpo, 0.5)
+				f = Color(0.050, 0.030, 0.022) if d > 0.90 else ORO_CHIARO.lerp(corpo, 0.5)
 			im.set_pixel(x, y, Color(f, a))
 	im.generate_mipmaps()
 	var t := ImageTexture.create_from_image(im)
@@ -883,8 +883,8 @@ class Carta:
 		toggle_mode = not vuota
 		custom_minimum_size = Vector2(0, alta)
 		var n := Targa.new(12, 8)
-		n.alto = Color(0.085, 0.108, 0.255, 0.80)
-		n.basso = Color(0.042, 0.056, 0.150, 0.86)
+		n.alto = Color(0.168, 0.132, 0.104, 0.80)
+		n.basso = Color(0.084, 0.064, 0.050, 0.86)
 		n.filo = Color(FILO, 0.38)
 		n.riflesso = 0.035
 		n.accento = Color(accento, 0.13)
@@ -900,8 +900,8 @@ class Carta:
 		sopra.riflesso = 0.09
 		sopra.accento = Color(accento, 0.24 if not vuota else 0.10)
 		var scelta := Stile._copia(n)
-		scelta.alto = Color(0.115, 0.140, 0.320, 0.95)
-		scelta.basso = Color(0.055, 0.070, 0.180, 0.97)
+		scelta.alto = Color(0.225, 0.170, 0.128, 0.95)
+		scelta.basso = Color(0.110, 0.080, 0.060, 0.97)
 		scelta.filo = Color(ORO_CHIARO.lerp(ORO, 0.4), 1.0)
 		scelta.spesso = 1.8
 		scelta.accento = Color(accento, 0.52 * forza)
@@ -998,7 +998,7 @@ class Messaggio:
 		set_meta("colore", col)
 		_testo.add_theme_color_override("font_color", col.lerp(Color.WHITE, 0.45))
 		var f := Riquadro.new(11)
-		f.fondo = Color(0.22, 0.05, 0.07, 0.72) if errore else Color(0.03, 0.17, 0.17, 0.72)
+		f.fondo = Color(0.22, 0.05, 0.07, 0.72) if errore else Color(0.075, 0.120, 0.060, 0.72)
 		f.filo = Color(col, 0.65)
 		add_theme_stylebox_override("panel", f)
 		_segno.queue_redraw()
@@ -1009,10 +1009,10 @@ class Messaggio:
 class Velatura:
 	extends Control
 	var da := "sinistra"
-	var colore := Color(0.012, 0.018, 0.062, 0.9)
+	var colore := Color(0.022, 0.012, 0.010, 0.9)
 	var piena := 0.35                            # quanta parte resta piena prima di sfumare
 
-	func _init(lato := "sinistra", c := Color(0.012, 0.018, 0.062, 0.9), parte_piena := 0.35) -> void:
+	func _init(lato := "sinistra", c := Color(0.022, 0.012, 0.010, 0.9), parte_piena := 0.35) -> void:
 		da = lato
 		colore = c
 		piena = parte_piena
@@ -1114,7 +1114,7 @@ class Campione:
 			draw_arc(c, r + 3.8, 0.0, TAU, 40, ORO_CHIARO, 2.0, true)
 		elif sopra or Stile.a_fuoco(self):
 			draw_arc(c, r + 3.6, 0.0, TAU, 40, Color(GIADA_CHIARA if Stile.a_fuoco(self) else ORO, 0.85), 1.6, true)
-		draw_circle(c, r + 1.2, Color(0.01, 0.015, 0.04, 0.9), true, -1.0, true)
+		draw_circle(c, r + 1.2, Color(0.020, 0.012, 0.009, 0.9), true, -1.0, true)
 		if iride:
 			draw_circle(c, r, colore.darkened(0.55), true, -1.0, true)
 			draw_circle(c, r * 0.86, colore, true, -1.0, true)
@@ -1132,7 +1132,7 @@ class Campione:
 		if button_pressed:
 			var ci := get_canvas_item()
 			Stile.d_riempi(ci, Stile.d_rombo(c + Vector2(0, r + 4.5), 4.6, 4.6), ORO_CHIARO, ORO)
-			Stile.d_linea(ci, Stile.d_rombo(c + Vector2(0, r + 4.5), 5.2, 5.2), Color(0.02, 0.03, 0.08), 1.2, true)
+			Stile.d_linea(ci, Stile.d_rombo(c + Vector2(0, r + 4.5), 5.2, 5.2), Color(0.050, 0.028, 0.020), 1.2, true)
 
 
 ## Un cursore col nome al centro e i due estremi ai lati, che si accendono dalla parte verso cui si va.

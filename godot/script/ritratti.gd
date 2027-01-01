@@ -40,8 +40,8 @@ func _init() -> void:
 	var amb := Environment.new()
 	amb.background_mode = Environment.BG_CLEAR_COLOR
 	amb.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	amb.ambient_light_color = Color(0.62, 0.70, 0.95)
-	amb.ambient_light_energy = 0.62
+	amb.ambient_light_color = Color(0.92, 0.78, 0.66)
+	amb.ambient_light_energy = 0.50
 	amb.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	amb.tonemap_white = 1.6
 	_cam = Camera3D.new()
@@ -50,13 +50,23 @@ func _init() -> void:
 	_cam.far = 12.0
 	_cam.environment = amb
 	_vp.add_child(_cam)
-	# luce calda di tre quarti, un filo freddo di taglio alle spalle
-	for l in [[Vector3(-32, -36, 0), Color(1.0, 0.93, 0.82), 1.25], [Vector3(-22, 152, 0), Color(0.55, 0.70, 1.0), 1.1]]:
+	# luce calda di tre quarti, e alle spalle la brace di taglio
+	for l in [[Vector3(-32, -36, 0), Color(1.0, 0.93, 0.82), 1.25], [Vector3(-22, 152, 0), Color(1.0, 0.50, 0.26), 1.3]]:
 		var s := DirectionalLight3D.new()
 		s.rotation_degrees = l[0]
 		s.light_color = l[1]
 		s.light_energy = l[2]
 		_vp.add_child(s)
+	# la stessa passata delle schermate: il blu delle stoffe scende nel sangue e nel nero, come sulla figura grande
+	var sopra := CanvasLayer.new()
+	var telo := ColorRect.new()
+	telo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shader/antico_soglia.gdshader")
+	m.set_shader_parameter("bordi", 0.0)
+	telo.material = m
+	sopra.add_child(telo)
+	_vp.add_child(sopra)
 
 
 func svuota(vista := "") -> void:

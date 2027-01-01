@@ -123,7 +123,7 @@ func _asp() -> Dictionary:
 # ------------------------------------------------------------------ l'impianto
 func _costruisci() -> void:
 	for v in [["sinistra", 0.80, 0.22], ["destra", 0.66, 0.20], ["basso", 0.50, 0.05]]:
-		var o := Stile.Velatura.new(v[0], Color(0.010, 0.016, 0.058, v[1]), v[2])
+		var o := Stile.Velatura.new(v[0], Color(0.020, 0.011, 0.009, v[1]), v[2])
 		match v[0]:
 			"sinistra":
 				o.anchor_bottom = 1.0
@@ -243,9 +243,9 @@ class Linguetta:
 			var s := Stile.d_smussi(r, 7.0)
 			if acceso:
 				Stile.d_ombra(ci, r.grow(-2), 13.0, Color(ORO_T, 0.30))
-				Stile.d_riempi(ci, s, Color(0.150, 0.185, 0.400, 0.97), Color(0.070, 0.090, 0.225, 0.98))
+				Stile.d_riempi(ci, s, Color(0.285, 0.170, 0.105, 0.97), Color(0.120, 0.070, 0.045, 0.98))
 			else:
-				Stile.d_riempi(ci, s, Color(0.075, 0.095, 0.225, 0.80 if sopra else 0.66), Color(0.035, 0.046, 0.125, 0.84))
+				Stile.d_riempi(ci, s, Color(0.165, 0.115, 0.080, 0.80 if sopra else 0.66), Color(0.070, 0.046, 0.032, 0.84))
 			Stile.d_linea(ci, s, Stile.ORO_CHIARO.lerp(Stile.ORO, 0.4) if acceso else (Color(Stile.ORO, 0.75) if sopra else Color(Stile.FILO, 0.36)), 1.8 if acceso else 1.2, true)
 			if acceso:                                       # la punta verso il pannello
 				var m := Vector2(size.x + 1.0, size.y * 0.5)
@@ -286,7 +286,7 @@ class Quadro:
 		var s := Stile.d_smussi(r, 6.0)
 		if button_pressed:
 			Stile.d_ombra(ci, r.grow(-1), 9.0, Color(Stile.ORO, 0.42))
-		Stile.d_riempi(ci, s, Color(0.20, 0.26, 0.50) if button_pressed or is_hovered() else Color(0.13, 0.17, 0.36), Color(0.05, 0.065, 0.17))
+		Stile.d_riempi(ci, s, Color(0.340, 0.165, 0.090) if button_pressed or is_hovered() else Color(0.190, 0.115, 0.075), Color(0.060, 0.034, 0.024))
 		if ritratto != null:
 			# riempie il riquadro: quello che avanza in altezza o in larghezza si taglia
 			var t := ritratto.get_size()
@@ -339,9 +339,9 @@ class Grado:
 			Stile.d_ombra(ci, r.grow(-1), 9.0, Color(Stile.ORO, 0.42))
 		var chiaro := button_pressed or is_hovered()
 		if ritratto != null:
-			Stile.d_riempi(ci, s, Color(0.26, 0.33, 0.60) if chiaro else Color(0.17, 0.22, 0.44), Color(0.06, 0.08, 0.20))
+			Stile.d_riempi(ci, s, Color(0.400, 0.180, 0.095) if chiaro else Color(0.225, 0.130, 0.082), Color(0.072, 0.038, 0.026))
 		else:
-			Stile.d_riempi(ci, s, Color(0.17, 0.22, 0.45) if chiaro else Color(0.10, 0.13, 0.29), Color(0.045, 0.06, 0.155))
+			Stile.d_riempi(ci, s, Color(0.300, 0.150, 0.085) if chiaro else Color(0.165, 0.102, 0.068), Color(0.055, 0.032, 0.023))
 		var l := minf(r.size.x, r.size.y) - 8.0
 		var q := Rect2(r.get_center() - Vector2(l, l) * 0.5, Vector2(l, l))
 		if ritratto != null:

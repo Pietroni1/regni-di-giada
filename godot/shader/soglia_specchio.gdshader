@@ -42,13 +42,12 @@ void fragment() {
 	uv += vec2(s.x * 2.0 * taglio * aspetto * 1.6, -s.y * 1.9) * fuoco;
 	vec3 r;
 	if (specchio > 0.5) {
-		// il riflesso si allunga in verticale: sette campioni lungo la colonna, sfalsati da un pixel all'altro
+		// il riflesso si allunga in verticale: undici campioni lungo la colonna
 		float passo = (0.0035 + 0.020 * brezza) * fuoco;
-		float grana = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
 		r = vec3(0.0);
 		float somma = 0.0;
-		for (int k = -3; k <= 3; k++) {
-			float fk = (float(k) + grana) / 3.0;
+		for (int k = -5; k <= 5; k++) {
+			float fk = float(k) / 5.0;
 			float peso = 1.0 - 0.75 * abs(fk);
 			vec2 q = clamp(uv + vec2(0.0, fk * passo * 1.6), vec2(0.002), vec2(0.998));
 			r += texture(riflesso, q).rgb * peso;
