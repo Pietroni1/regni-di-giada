@@ -423,7 +423,7 @@ pagode d'angolo. Nei varchi si vedono luna, rupi e monti; tre petali sono spezza
 
 ## Orizzonti veri nelle mappe lontane (Blocco 24)
 Prima ogni mappa lontana finiva contro un muro di monti liscio e scuro, alto mezzo schermo: chiudeva il cielo e la luna non si vedeva. Ora il confine è basso e
-quello che si alza è roccia scolpita, diversa per ogni luogo; dietro, tre file di monti dipinti nel cielo si perdono nell'aria.
+quello che si alza è roccia scolpita, diversa per ogni luogo; dietro, i monti dipinti nel cielo si perdono nell'aria (`tools/antico/monti.py`, un giro d'orizzonte per mappa: `stile-antico.md`).
 - **Le rocce** (`tools/effetti/rocce.py` → `godot/modelli/rupi.glb`, 20 MB, e `godot/dati/rupi.json` con altezza, larghezza e i posti dei pini): sedici forme
   scolpite a formula come le statue. *Steli* di calcare (`stelo_alto`, `stelo_doppio`, `stelo_largo`, `stelo_ago`), camini di fata (`camino_alto`,
   `camino_gemelli`), `arco`, `bastione` (un gruppo di tavolati a strati), `torre_rotta` e `mura_rotte`, `salto` (la parete di una cascata), `isola_sospesa`,

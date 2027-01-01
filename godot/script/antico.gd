@@ -28,7 +28,7 @@ const GIORNO := {
 	"selva": {"alto": Color(0.14, 0.15, 0.09), "basso": Color(0.46, 0.44, 0.22), "nubi": Color(0.27, 0.27, 0.15), "nebbia": Color(0.25, 0.26, 0.15), "densita": 0.0066, "sole": Color(1.0, 0.90, 0.62), "amb": Color(0.55, 0.58, 0.46)},
 	"distesa": {"alto": Color(0.24, 0.11, 0.07), "basso": Color(0.72, 0.36, 0.16), "nubi": Color(0.46, 0.21, 0.12), "nebbia": Color(0.46, 0.24, 0.13), "densita": 0.0050, "sole": Color(1.0, 0.72, 0.44), "sole_e": 1.65, "amb": Color(0.72, 0.52, 0.42)},
 	"lago": {"alto": Color(0.17, 0.19, 0.20), "basso": Color(0.50, 0.50, 0.44), "nubi": Color(0.32, 0.33, 0.33), "nebbia": Color(0.32, 0.34, 0.33), "sole": Color(0.98, 0.90, 0.76), "amb": Color(0.56, 0.60, 0.62)},
-	"vestigia": {"alto": Color(0.17, 0.15, 0.17), "basso": Color(0.48, 0.42, 0.41), "nubi": Color(0.31, 0.27, 0.29), "nebbia": Color(0.31, 0.28, 0.29), "densita": 0.0058, "sole": Color(0.98, 0.84, 0.70), "amb": Color(0.58, 0.55, 0.60)},
+	"vestigia": {"guglie": 1.0, "alto": Color(0.17, 0.15, 0.17), "basso": Color(0.48, 0.42, 0.41), "nubi": Color(0.31, 0.27, 0.29), "nebbia": Color(0.31, 0.28, 0.29), "densita": 0.0058, "sole": Color(0.98, 0.84, 0.70), "amb": Color(0.58, 0.55, 0.60)},
 	"arena": {"alto": Color(0.22, 0.09, 0.08), "basso": Color(0.64, 0.30, 0.18), "nubi": Color(0.42, 0.18, 0.14), "nebbia": Color(0.34, 0.18, 0.14), "densita": 0.0026, "amb": Color(0.70, 0.56, 0.54)},
 }
 const NOTTE := {

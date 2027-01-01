@@ -131,7 +131,7 @@ massimo», «figure proprie per tutti i boss».
 ## Blocco 24: i monti dipinti nel cielo e lo specchio del Lago
 - **Il cielo sta in un file solo da includere** (`shader/cielo.gdshaderinc`: uniformi, funzioni e `cielo(direzione)`); `tenebra_cielo.gdshader` lo disegna, `specchio.gdshader`
   lo riflette con gli stessi valori (`Tenebra.copia_cielo(materiale)`, otto volte al secondo, i lampi a ogni fotogramma). Un'aggiunta al cielo si vede da sé anche nell'acqua.
-- **Tre file di monti velati** all'orizzonte (`monti`, `monti_forma`: 0 steli, 1 tavolati, 2 creste, 3 nevi; `Tenebra.MONTI` dice quale mappa ha che cosa). I tavolati hanno
+- **Tre file di monti velati** (nello stile antico dal 1° gennaio sono **dipinti**, `tools/antico/monti.py`: si legge in `stile-antico.md`, «Gli orizzonti»; quello che segue vale per lo stile di prima) all'orizzonte (`monti`, `monti_forma`: 0 steli, 1 tavolati, 2 creste, 3 nevi; `Tenebra.MONTI` dice quale mappa ha che cosa). I tavolati hanno
   una formula loro (`tavolati`: cornice di roccia dura che sporge, spalla, canaloni, pietrisco, il colore dell'arenaria): coi fianchi a squadra e le righe dritte, dietro a quelli
   scolpiti, parevano lastre di vetro. Le
   guglie restano solo nelle Vestigia e nei regni, e non sono più aghi neri: torri a gradoni con la cima rotta, velate dall'aria, con qualche finestra ancora accesa.

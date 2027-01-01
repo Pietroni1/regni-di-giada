@@ -130,6 +130,7 @@ vec3 chiaro_di_luna(float ang) {
 
 #ifdef NUBI_ANTICHE
 #include "res://shader/nubi_antiche.gdshaderinc"
+#include "res://shader/monti_antichi.gdshaderinc"
 #endif
 
 // Il colore del cielo nella direzione `d` (di lunghezza 1).
@@ -233,11 +234,18 @@ vec3 cielo(vec3 d) {
 	col += vec3(0.5, 0.55, 0.7) * lampo * 0.25;
 	// tre catene di monti in fondo, dalla più lontana: ognuna più bassa e più scura di quella dietro, coi piedi persi nella foschia. Prendono il colore
 	// dell'aria che hanno davanti (il cielo di quel punto senza stelle né nubi): chiare dalla parte della luna e del sole, blu dall'altra
-	if (monti > 0.01 && y < 0.25) {          // (anche sotto l'orizzonte: guardando dall'alto, fra la terra e i monti restava una fetta di cielo)
+#ifdef NUBI_ANTICHE
+	if ((monti > 0.01 || guglie_forza > 0.01) && y < 0.41) {
+#else
+	if (monti > 0.01 && y < 0.25) {
+#endif          // (anche sotto l'orizzonte: guardando dall'alto, fra la terra e i monti restava una fetta di cielo)
 		vec2 g = normalize(d.xz + 1e-5);
 		vec3 aria = mix(basso, alto, pow(smoothstep(-0.05, 0.75, max(y, 0.0)), 0.7) * 0.5);
 		aria = mix(aria, orizzonte, orizzonte_forza * 0.45 * exp(-max(y, 0.0) * 4.5));
 		aria += chiaro_di_luna(ang) * 0.75 + astro * astro_forza * exp(-max(ang - grande, 0.0) * 6.5) * 0.36 + sole_col * sole_forza * exp(-ang_s * 2.6) * 0.16;
+#ifdef NUBI_ANTICHE
+		col = monti_dipinti(d, col, aria);
+#else
 		vec3 pietra = alto * 0.5;
 		for (int k = 0; k < 3; k++) {
 			float q = float(k), alta = (0.225 - 0.052 * q) * monti, giro = q * 1.3;
@@ -258,17 +266,15 @@ vec3 cielo(vec3 d) {
 				if (monti_forma > 0.5 && monti_forma < 1.5) m *= vec3(1.05, 0.87, 1.00);                 // arenaria rosata, a mezza via fra i tavolati veri e il cielo: il giallo dell'aria, scurito, diventava verde oliva
 				if (monti_forma > 2.5) {
 					float neve = smoothstep(0.42, 0.62, y / alta + (rum(g * 70.0 + q * 9.0) - 0.5) * 0.22 + (rum(vec2(az * 130.0, y * 60.0)) - 0.5) * 0.12);
-#ifdef NUBI_ANTICHE
-					m = mix(m, aria * 1.22 + astro * 0.03 * astro_forza, neve * (0.5 + 0.12 * q));          // (bianca, sotto un cielo di ferro era una fila di guglie ritagliate nella carta)
-#else
 					m = mix(m, mix(aria, vec3(1.0), 0.55) * sole_forza + (aria * 1.5 + astro * 0.10) * (1.0 - sole_forza), neve * (0.5 + 0.12 * q));
-#endif
 				}
 				col = mix(col, mix(m, foschia, (0.45 + 0.35 * astro_forza) * (1.0 - su)), dentro);
 			}
 		}
+#endif
 	}
-	// le torri di una città lontana, velate dall'aria come i monti che hanno attorno
+#ifndef NUBI_ANTICHE
+	// le torri di una città lontana, velate dall'aria come i monti che hanno attorno (nello stile antico le dipinge monti_antichi.gdshaderinc)
 	if (guglie_forza > 0.01 && y < 0.2) {
 		vec3 aria = mix(basso, alto, 0.10 + 0.5 * max(y, 0.0)) + chiaro_di_luna(ang) * 0.75 + astro * astro_forza * exp(-max(ang - grande, 0.0) * 6.5) * 0.30 + sole_col * sole_forza * exp(-ang_s * 2.6) * 0.14;
 		for (int k = 0; k < 2; k++) {
@@ -279,6 +285,12 @@ vec3 cielo(vec3 d) {
 			col = mix(col, m + astro * astro_forza * t.y * 0.9, dentro);
 		}
 	}
+#endif
+#ifdef NUBI_ANTICHE
+	// la nebbia fitta vela il cielo con la stessa aria che mette davanti alla terra (con la foschia sola, di notte e col tempo brutto, i monti erano chiari sotto un cielo nero)
+	col = mix(col, aria_monti * foschia_chiara, foschia_forza * mix(0.97, 0.34, smoothstep(0.02, 0.62, y)));
+#else
 	col = mix(col, foschia, foschia_forza * mix(0.95, 0.45, smoothstep(0.0, 0.7, y)));
+#endif
 	return col;
 }

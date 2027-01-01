@@ -98,7 +98,7 @@ const GIORNO := {
 const MONTI := {"selva": [1.0, 0.0], "arena": [0.9, 0.0], "distesa": [0.85, 1.0], "vestigia": [1.0, 2.0], "lago": [1.0, 3.0]}
 ## I valori che servono a dipingere il cielo altrove (cielo.gdshaderinc): li copia `copia_cielo`.
 const VALORI_CIELO := ["alto", "basso", "nubi", "astro", "astro_dir", "astro_forza", "tipo", "grande", "sole_dir", "sole_col", "sole_forza", "orizzonte",
-	"orizzonte_forza", "coperto", "lampo", "foschia", "foschia_forza", "stelle", "aurora", "galassia", "guglie_forza", "monti", "monti_forma"]
+	"orizzonte_forza", "coperto", "lampo", "foschia", "foschia_forza", "stelle", "aurora", "galassia", "guglie_forza", "monti", "monti_forma", "aria_monti", "foschia_chiara"]
 static var volta: ShaderMaterial        # la cupola di adesso
 const CHIAVI_COLORE := ["ombra", "mezzo", "luce", "alto", "basso", "nubi", "astro", "nebbia", "sole", "amb"]
 const CHIAVI_NUMERO := ["tipo", "densita", "sole_e", "amb_e", "forza", "soglia", "colore", "grande", "stelle", "aurora", "galassia", "guglie",
@@ -179,6 +179,7 @@ func _ready() -> void:
 	_cielo.shader = preload("res://shader/tenebra_cielo.gdshader")
 	_cielo.set_shader_parameter("nubi_falda", preload("res://texture/nubi_falda.png"))          # le nubi dipinte dello stile antico
 	_cielo.set_shader_parameter("nubi_banco", preload("res://texture/nubi_banco.png"))
+	_cielo.set_shader_parameter("monti_falda", preload("res://texture/antico/monti.png"))          # e i monti in fondo (monti_antichi.gdshaderinc)
 	volta = _cielo
 	_cupola.material_override = _cielo
 	_cupola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -399,8 +400,8 @@ static func copia_cielo(m: ShaderMaterial) -> void:
 		var v = volta.get_shader_parameter(k)
 		if v != null:
 			m.set_shader_parameter(k, v)
-	if m.get_shader_parameter("nubi_falda") == null:          # i fogli delle nubi dipinte, per chi le riflette (acqua_antica.gdshaderinc)
-		for k: String in ["nubi_falda", "nubi_banco"]:
+	if m.get_shader_parameter("nubi_falda") == null:          # i fogli delle nubi e dei monti dipinti, per chi li riflette (acqua_antica.gdshaderinc)
+		for k: String in ["nubi_falda", "nubi_banco", "monti_falda"]:
 			m.set_shader_parameter(k, volta.get_shader_parameter(k))
 
 
@@ -570,7 +571,14 @@ func _applica_valori() -> void:
 	aria.g += 0.04 * buia
 	# con la nebbia fitta anche il cielo si vela, soprattutto verso l'orizzonte
 	_cielo.set_shader_parameter("foschia", aria)
-	_cielo.set_shader_parameter("foschia_forza", clampf((float(_ora.densita) - 0.0055) / 0.012, 0.0, 1.0))
+	_cielo.set_shader_parameter("aria_monti", _aria_dei_monti(aria))
+	var velata := clampf((float(_ora.densita) - 0.0055) / 0.012, 0.0, 1.0)
+	var maltempo := 0.0
+	if Antico.acceso() and c != null:          # (di notte la densità ha un tetto basso: con la pioggia i monti velati erano chiari sotto un cielo nero)
+		maltempo = 1.0 - exp(-0.55 * maxf(float(c.m.nebbia) - 1.0, 0.0))
+		velata = maxf(velata, maltempo)
+	_cielo.set_shader_parameter("foschia_forza", velata)
+	_cielo.set_shader_parameter("foschia_chiara", lerpf(1.0, 1.35 + 2.3 * maltempo, buia))
 	# la notte per gli shader (terreno che sfuma fra le due pile, funghi e cristalli che si accendono)
 	var n := buia
 	RenderingServer.global_shader_parameter_set(&"notte", n)
@@ -591,6 +599,7 @@ func _applica_valori() -> void:
 	env.glow_hdr_threshold = float(_ora.glow_soglia)
 	env.ssao_enabled = Impostazioni.qualita >= 2        # l'occlusione ambientale solo in qualità Alta
 	_nebbia_volumetrica(n, c)
+	_cielo.set_shader_parameter("aria_monti", _aria_dei_monti(aria))
 	var sole: DirectionalLight3D = get_tree().current_scene.get_node_or_null("Sole") if get_tree().current_scene != null else null
 	if sole == null:
 		return
@@ -609,6 +618,21 @@ func _applica_valori() -> void:
 	sole.global_transform = Transform3D(Basis.looking_at(-dl, Vector3.UP), _luce_base.origin)
 	_cielo.set_shader_parameter("astro_dir", c.dir_luna())
 	_cielo.set_shader_parameter("sole_dir", c.dir_sole())
+
+
+## L'aria che hanno davanti i monti veri: la foschia, e sopra il chiarore che ci mette la nebbia volumetrica. I monti dipinti stanno nel cielo, dove la nebbia non arriva: senza, di notte,
+## restavano verdi dietro a rilievi color malva, e sembravano alberi.
+func _aria_dei_monti(aria: Color) -> Vector3:
+	var a := aria.srgb_to_linear()
+	var davanti := Vector3(a.r, a.g, a.b)
+	if env == null or not env.volumetric_fog_enabled:
+		return davanti
+	var passa := exp(-env.volumetric_fog_density * env.volumetric_fog_length)
+	var resta := (1.0 - passa) * (1.0 - passa)          # (Godot pesa il chiarore due volte: la nebbia rada ne mette poco)
+	var suo := env.volumetric_fog_emission.srgb_to_linear() * env.volumetric_fog_emission_energy
+	var tinta := env.volumetric_fog_albedo.srgb_to_linear()
+	var amb := env.ambient_light_color.srgb_to_linear() * (env.ambient_light_energy * env.volumetric_fog_ambient_inject)
+	return davanti * passa + Vector3(suo.r + tinta.r * amb.r, suo.g + tinta.g * amb.g, suo.b + tinta.b * amb.b) * resta
 
 
 ## La nebbia volumetrica: un velo leggero dappertutto (dà i fasci di luce del sole e della luna e gli aloni delle
