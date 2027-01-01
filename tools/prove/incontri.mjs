@@ -311,7 +311,7 @@ console.log('Il viso al suo posto');
   const D = datiDi('volti', 'fenice'), p = eroe('i19', { liv: 20 }); mette(p, postoIncontro(D)); tocca(p, 'volti'); const I = incontro(p, 'volti'); passa(900, () => sano(p));
   const c = p.dice('coccio').at(-1); verifica('preso il coccio, comincia a battere per uno dei dodici', !!I && c && c.vero >= 0 && c.vero < 12 && c.g === 0);
   const storto = (c.vero + 5) % 12; tocca(p, 'volti', storto); const no = !p.dice('sveglia').length; mette(p, postoSoldato(D, storto)); tocca(p, 'volti', storto); const su = vivi(I);
-  verifica('se non è il suo si sveglia lo stesso, e quello accanto con lui', no && su.length === 2 && su.every((m) => m.type === 'soldato_terracotta' && m.target === p.id) && I.fuori.size === 2 && !I.fuori.has(c.vero) && p.ap('volti').fatto === 0);
+  verifica('se non è il suo si sveglia lo stesso, e quello accanto con lui', no && su.length === 2 && su.every((m) => m.type === D.sveglia && m.target === p.id) && I.fuori.size === 2 && !I.fuori.has(c.vero) && p.ap('volti').fatto === 0);
   for (const m of su) muore(m, p); mette(p, postoSoldato(D, c.vero)); tocca(p, 'volti', c.vero);
   verifica('rimesso a quello giusto, si alza e parla', p.dice('torna').length === 1 && p.dice('torna')[0].m === D.dice[0] && p.ap('volti').fatto === 1 && I.messi[0] === c.vero);
   for (let k = 0; k < 2; k++) { passa(D.respiro + 200, () => sano(p)); const v = p.dice('coccio').at(-1).vero; mette(p, postoSoldato(D, v)); tocca(p, 'volti', v); }

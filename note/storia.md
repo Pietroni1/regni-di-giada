@@ -3,7 +3,7 @@
 Richieste dell'autore (25 e 26 dicembre): «una storyline per la progressione nel leveling ispirata a questi titoli, senza uccidere mai i boss finali: compaiono solo, poi penseremo se
 metterli in dungeon o raid»; «i boss devono essere esageratamente epici e iconici, grandi e con effetti»; «stile simile a Hexen, in quello stile con una trama giapponese».
 
-**Nel gioco c'è**: le 68 missioni (undici sono gli **incontri**, `incontri.md`), le tredici apparizioni, i tre colossi, e **il finale** (dal 31 dicembre: `finale.md`, con le ultime sei missioni, l'ultimo scontro, le due risposte e la campana). Com'è fatto il resto sta in fondo a questa nota
+**Nel gioco c'è**: le 71 missioni (quattordici sono gli **incontri**, `incontri.md`), le tredici apparizioni, i tre colossi, e **il finale** (dal 31 dicembre: `finale.md`, con le ultime sei missioni, l'ultimo scontro, le due risposte e la campana). Com'è fatto il resto sta in fondo a questa nota
 e in `mostri.md`, «I tre Esattori».
 
 ## In breve
@@ -104,16 +104,19 @@ Sembra una vita normale: lupi, zanne, cinghiali. Le cose fuori posto sono piccol
 | 10 | c09 Foraggio rubato | Mastro Bo non ricorda la faccia di suo fratello. La racconta come una cosa buffa |
 | 11 | c10 Terre di Confine | I predoni portano sacchi sulla testa coi buchi per gli occhi. Sotto non c'è niente da coprire |
 | 12 | c11 Frecce nell'erba alta | Gli arcieri mirano ai volti |
+| 12 | **+** i12 La faccia più vicina | Gli spaventapasseri hanno le facce di casa, dipinte dai contadini. In fondo ce n'è una lasciata a metà: ha un occhio solo, e guarda chi gioca |
 | 13 | c12 L'Orso della Gola | Nella tana, uno specchio: chi ci viveva si guardava ogni mattina per controllare |
 | 15 | c13 Le Gole Insanguinate | «Gente senza regno»: gliel'hanno tolto quando nessuno li ha più riconosciuti |
 | 16 | c14 Il ferro del fabbro | Gao: il ferro degli obelischi, scaldato, prende la forma di un volto |
 | 17 | c15 Le Spade Spezzate | **◆ Omote** passa in rivista l'esercito d'argilla e raddrizza qualche mento. Non dice niente |
 | 18 | c16 Lanterne senza pace | Gli spiriti cercano la propria faccia: si avvicinano per guardare meglio |
 | 19 | c17 Cocci di un esercito | Dentro un coccio c'è l'impronta di un viso. Erano persone |
+| 19 | **+** i19 Il viso al suo posto | Tre soldati riavuta la faccia alzano la testa, e prima di tornare terra guardano il cielo. Chi li metteva in fila ha legato addosso lo stampo |
 | 20 | c18 Il Custode delle Prove | Yun: laggiù c'è un principe che non chiude gli occhi per non firmare in sogno |
 | 20 | c19 La prima Prova | Ogni lanterna di Shen è qualcuno che ha detto di no |
 | 21 | c20 L'Obelisco dell'Abisso | Gli obelischi sono ricevute. Shou lo sapeva dall'inizio |
 | 22 | c21 Strisce di spettro | La tigre non lascia impronte: ha ceduto anche quelle |
+| 23 | **+** i22 Nelle tue orme | La tigre cammina nelle impronte degli altri. La guardia le contava ogni mattina, ed erano solo le sue: era contento |
 | 24 | c22 I Lancieri di Bronzo | La guardia scelta non ha mai avuto un volto. È stata ordinata così |
 | 25 | c23 Il Generale Senza Volto | Cade il primo Firmatario. **◆ Omote** raccoglie la maschera, se la prova, e la maschera prende il volto di chi gioca |
 | 26 | **+** Le Nove Lame | Riportare cinque maschere d'argilla ai capitani. Nelle impronte vuote tornano le facce |

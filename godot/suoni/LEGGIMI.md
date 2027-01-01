@@ -40,6 +40,7 @@ tools/banco/importa.sh                                poi: Godot li deve importa
 | `vento` `pioggia` `grilli` `fuoco` `campanelle` `sotterraneo` `fornace` | i fondi del mondo e delle Prove, 12-26 s ad anello | `ambiente_sonoro.gd` |
 | `canto` `ossa` `loti` | le voci degli arrivi: il Cantore della Selva, il vento fra le ossa della Distesa, le ciotole sotto i loti del Lago; 28-32 s ad anello | `ambiente_sonoro.gd` (gruppo `voci_luogo`, vedi `Arrivi._voce`) |
 | `goccia` `incudine` `lamento` `gufo` `lupo` `campana` | i versi che arrivano ogni tanto | `ambiente_sonoro.gd` |
+| `confine/` `tende` `cuore` `laccio` `posa` `soldato_1..3` `cielo` `capofila` | i tre incontri prima del 30: gli archi che si tendono, il coccio che batte, il laccio coi campanelli (che scatta, che si posa), i soldati d'argilla che parlano da dentro il vaso (`tools/suoni/confine.py`) | `incontri_confine.gd` |
 | `selva/` `conta_1..3` `voce_1..5` `eco_1..5` `perso_1..4` `finto_1..2` `grazie` · `fronde` `spacca` | gli incontri della Selva: chi conta fra le canne, la canna viva e quelle che ripetono, chi si è perso, chi finge, chi ringrazia · le canne scosse, la canna che si spacca (`tools/suoni/selva.py`) | `incontri_selva.gd` |
 
 ## I suoni del combattimento (`lotta/`, 126 file, 1,8 MB)

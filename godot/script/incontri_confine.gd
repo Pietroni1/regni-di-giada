@@ -4,7 +4,7 @@ class_name IncontriConfine
 
 ## Le cinque stoffe degli spauracchi (rosso, bianco, sacco, indaco, china) e l'argilla dei visi, per lo shader dei villaggi.
 const MATERIE := {
-	"spauracchio": {"shader": preload("res://shader/borgo.gdshader"), "stoffa_0": Color(0.62, 0.085, 0.06), "stoffa_1": Color(0.88, 0.85, 0.78), "stoffa_2": Color(0.78, 0.67, 0.48), "stoffa_3": Color(0.13, 0.18, 0.34),
+	"spauracchio": {"shader": preload("res://shader/borgo.gdshader"), "stoffa_0": Color(0.62, 0.085, 0.06), "stoffa_1": Color(0.88, 0.85, 0.78), "stoffa_2": Color(0.78, 0.67, 0.48), "stoffa_3": Color(0.19, 0.27, 0.50),
 		"stoffa_4": Color(0.045, 0.040, 0.050), "paglia": Color(0.80, 0.62, 0.33), "paglia_scura": Color(0.45, 0.31, 0.16), "lacca": Color(0.47, 0.075, 0.07)},
 	"viso": {"shader": preload("res://shader/borgo.gdshader"), "pietra": Color(0.74, 0.43, 0.29), "pietra_scura": Color(0.43, 0.22, 0.15), "muschio": 0.0},
 }
@@ -456,6 +456,7 @@ class Bersagli:
 			if e != null and e.corpo != null:
 				var davanti := Vector3(sin(e.r), 0, cos(e.r))
 				_punte[k].global_position = e.global_position + davanti * 0.95 + Vector3(0, 1.46, 0) * e.corpo.scale.y
+				_punte[k].scale = Vector3.ONE * clampf(gioco.cam.global_position.distance_to(_punte[k].global_position) / 16.0, 1.0, 3.2)          # da in fondo al campo devono restare punti di fuoco
 
 	func _stacca(i: int) -> void:
 		var t := _s[i].testa as Node3D
@@ -491,8 +492,805 @@ class Bersagli:
 # ==================================================================== il viso al suo posto
 class Calore:
 	extends Scena
+	const BRACE := Color(1.0, 0.46, 0.14)
+	const VISO_QUI := Vector3(0, 2.186, 0.074)          # dove sta la faccia, sulla figura ferma (capo_fossa.py: il mezzo dell'ovale)
+	const VISO_MIS := 0.86
+	var _statue := {}            # i → Entita, ferma al suo posto
+	var _svegli := {}            # quelli svegliati per sbaglio: al loro posto c'è il mostro vero
+	var _vero := -1
+	var _g := 0
+	var _coccio: Node3D          # il viso che si porta, accanto alla spalla
+	var _lume: OmniLight3D
+	var _fra := 0.6              # fra quanto batte
+	var _da := 9.0               # da quanto ha battuto
+	var _sul_panno: Array = []   # i visi ancora nel fagotto
+	var _amici := {}             # i → { e, viso, meta (chi sta colpendo) }
+	var _capo := 0
+	var _cielo := -1.0
+	var _teste: Array = []       # alla fine: [scheletro, collo, com'era]
+
+	func _dove(i: int) -> Vector3:
+		var per := int(D.file[0])
+		var r := i / per
+		return posto(D, [((i % per) - (per - 1) / 2.0) * float(D.passo) + (0.9 if r % 2 == 1 else 0.0), (r - (int(D.file[1]) - 1) / 2.0) * float(D.passo) + 2.0])
+
+	func metti() -> void:
+		IncontriConfine.forme()
+		_g = int(inc._aperti.get(id, 0))
+		_opera.append(_orlo)
+		_opera.append(_fagotto)
+		for i in range(int(D.file[0]) * int(D.file[1])):
+			_opera.append(_statua.bind(i))
+
+	func _statua(i: int) -> void:
+		if _statue.has(i) or _amici.has(i):
+			return
+		_statue[i] = figura(String(D.sveglia), _dove(i), verso() + PI + 0.05 * sin(i * 2.7))
+		get_tree().create_timer(0.4).timeout.connect(_gela.bind(i))          # fermata subito resta a braccia aperte, com'è nel modello
+
+	func _gela(i: int) -> void:
+		if _statue.has(i):
+			ferma(_statue[i])
+
+	## Attorno allo scavo: i picchetti con la corda e le strisce di carta, la scala, due lanterne. Da sud si scende a piedi.
+	func _orlo() -> void:
+		var corda := Edifici.mat(Color(0.52, 0.40, 0.22), 0.95)
+		var legno := Edifici.mat(Color(0.26, 0.18, 0.11), 0.9)
+		var S: Dictionary = {"da": [-9.4, -5.6], "a": [10.0, 9.8]}
+		var giro := [[S.da[0] - 1.1, S.da[1] + 1.5], [S.da[0] - 1.1, 2.2], [S.da[0] - 1.1, S.a[1] + 1.1], [-3.0, S.a[1] + 1.1], [3.6, S.a[1] + 1.1], [S.a[0] + 1.1, S.a[1] + 1.1], [S.a[0] + 1.1, 2.2], [S.a[0] + 1.1, S.da[1] + 1.5]]
+		var prima := Vector3.INF
+		for q: Array in giro:
+			var p := posto(D, q)
+			Edifici.cilindro(0.045, 0.06, 1.5, p + Vector3(0, 0.55, 0), legno, self, 6).rotation.z = 0.06 * sin(p.x * 3.0)
+			var su := p + Vector3(0, 1.16, 0)
+			if prima != Vector3.INF:
+				var punti := []
+				for k in range(7):
+					var t := k / 6.0
+					punti.append(prima.lerp(su, t) - Vector3(0, 0.62 * 4.0 * t * (1.0 - t) * 0.5, 0))
+				var mi := MeshInstance3D.new()
+				mi.mesh = Esattori._tubo(punti, 0.022, 5)
+				mi.material_override = corda
+				add_child(mi)
+				for k in [1, 3, 5]:          # le strisce di carta: qui non si scava più
+					Drappo.crea(self, (punti[k] as Vector3) - Vector3(0, 0.02, 0), 0.10, 0.42, Color(0.80, 0.76, 0.66), 0.25, 0.0, atan2(su.x - prima.x, su.z - prima.z) + PI * 0.5, 60.0)
+			prima = su
+		for l in [-1.0, 1.0]:
+			var p := posto(D, [0.3 + l * 4.3, S.da[1] - 0.4])
+			Edifici.cilindro(0.05, 0.07, 2.3, p + Vector3(0, 1.0, 0), legno, self, 7)
+			Edifici.cilindro(0.025, 0.03, 0.6, p + Vector3(0, 2.05, 0), legno, self, 5).rotation = Vector3(PI * 0.5, verso(), 0)
+			Edifici.lanterna_carta(p + Vector3(sin(verso()), 0, cos(verso())) * 0.28 + Vector3(0, 1.62, 0), Color(1.0, 0.62, 0.28), self, 1.0)
+			Edifici.luce_notte(p + Vector3(0, 1.7, 0) + Vector3(sin(verso()), 0, cos(verso())) * 0.5, Color(1.0, 0.80, 0.58), 1.5, 8.5, self)
+
+	## I tre cocci che il fabbro ha trovato, sul panno in cui li si è portati fin qui.
+	func _fagotto() -> void:
+		var p := qui()
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 8
+		var h := func(i: int, j: int) -> Vector3:
+			var u := i / float(n) * 2.0 - 1.0
+			var v := j / float(n) * 2.0 - 1.0
+			var orlo := maxf(absf(u), absf(v))
+			return Vector3(u * 0.86 + 0.05 * sin(v * 7.0), 0.045 + 0.05 * sin(u * 9.0 + v * 5.0) * orlo + 0.10 * pow(maxf(0.0, absf(u) + absf(v) - 1.35), 1.0), v * 0.62 + 0.04 * sin(u * 8.0))
+		for i in range(n):
+			for j in range(n):
+				for q in [[i, j], [i + 1, j], [i, j + 1], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+					st.add_vertex(h.call(q[0], q[1]))
+		st.generate_normals()
+		var panno := MeshInstance3D.new()
+		panno.mesh = st.commit()
+		var m := Edifici.mat(Color(0.34, 0.075, 0.06), 0.95)
+		m = m.duplicate()
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		panno.material_override = m
+		panno.position = p
+		panno.rotation.y = verso()
+		add_child(panno)
+		for k in range(_g, 3):
+			var v := Scolpiti.crea("viso_%d" % (k + 1), panno, Vector3(-0.48 + 0.48 * k, 0.12, 0.05 * (k % 2)), 0.0, 1.0, {}, 60.0)
+			v.rotation = Vector3(-PI * 0.5 + 0.10, 0.2 - 0.2 * k, 0)
+			_sul_panno.append([k, v])
+
+	func invito() -> String:
+		if not vivo:
+			return "Apri il fagotto"
+		return "Rimetti il viso"
+
+	func cartello() -> String:
+		return String(D.nome) if not vivo else ""
+
+	func messaggio(m: Dictionary) -> void:
+		match String(m.k):
+			"fossa":
+				vivo = true
+				_finisci()
+				_svegli.clear()
+				for i in m.get("fuori", []):
+					_sveglia(int(i), 0)
+				for k in range((m.messi as Array).size()):
+					_con_viso(int(m.messi[k]), k)
+				if m.has("vero"):
+					_nuovo(int(m.vero), int(m.g))
+			"coccio":
+				vivo = true
+				_finisci()
+				_nuovo(int(m.vero), int(m.g))
+				if int(m.g) == 0:
+					dico("Cerca il suo soldato: più sei vicino, più ha fretta.")
+			"sveglia":
+				var p := _dove(int(m.i))
+				for q: Array in m.su:
+					_sveglia(int(q[0]), int(q[1]))
+				for i in _svegli.keys():          # troppi svegli: il server rimette gli altri al loro posto
+					if not (m.fuori as Array).any(func(v) -> bool: return int(v) == int(i)):
+						_svegli.erase(i)
+						_opera.append(_statua.bind(int(i)))
+				voce(p + Vector3(0, 2.9, 0), "Non è la mia.", "confine/soldato_3", 2.0, 0.78, 2.0, 27)
+				_da = 0.0
+				_fra = 1.6
+				gioco.fx.scuoti(0.25)
+			"torna":
+				_torna(int(m.i), int(m.g), String(m.m))
+			"arrivano":
+				_capo = int(m.capo)
+				get_tree().create_timer(0.25).timeout.connect(_arriva.bind(String(m.m)))
+			"colpo":
+				if _amici.has(int(m.i)):
+					_amici[int(m.i)].meta = int(m.d)
+					_amici[int(m.i)].colpisce = true
+			"rinforzi":
+				dico("Ne salgono altri, tutti col passo uguale.")
+			"vinto":
+				_vinto(m)
+			"fine":
+				if int(m.ok) == 0:
+					_via_il_coccio()
+					for i in _amici:
+						(_amici[i].e as Entita).queue_free()
+					_amici.clear()
+					_svegli.clear()
+					_cielo = -1.0
+
+	func _sveglia(i: int, _mostro: int) -> void:
+		_svegli[i] = true
+		if _statue.has(i):
+			(_statue[i] as Entita).queue_free()
+			_statue.erase(i)
+			gioco.fx.polvere(_dove(i), 0.8, 12)
+			Suoni.qui("creature/coccio_cade_%d" % (1 + i % 4), _dove(i), 0.0, 0.8, 2)
+
+	## Un viso da riportare: si alza dal panno (o da dove si è) e resta accanto alla spalla.
+	func _nuovo(vero: int, g: int) -> void:
+		_vero = vero
+		_g = g
+		_via_il_coccio()
+		_coccio = Node3D.new()
+		add_child(_coccio)
+		Scolpiti.crea("viso_%d" % (g % 3 + 1), _coccio, Vector3.ZERO, 0.0, 1.35, {}, 60.0)
+		var dentro := MeshInstance3D.new()          # quello che batte, dietro gli occhi e la bocca
+		var palla := SphereMesh.new()
+		palla.radius = 0.105
+		palla.height = 0.27
+		palla.radial_segments = 12
+		palla.rings = 6
+		dentro.mesh = palla
+		dentro.name = "dentro"
+		dentro.material_override = Edifici.mat(BRACE, 1.0, 0.0, 2.2).duplicate()
+		dentro.scale = Vector3(1.0, 1.0, 0.45)
+		dentro.position.z = 0.0
+		dentro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_coccio.add_child(dentro)
+		_lume = OmniLight3D.new()
+		_lume.light_color = Color(1.0, 0.74, 0.50)
+		_lume.omni_range = 4.5
+		_lume.light_energy = 0.0
+		_lume.position = Vector3(0, 0, 0.35)
+		_coccio.add_child(_lume)
+		_coccio.global_position = gioco.me.global_position + Vector3(0, 1.2, 0)
+		for q in _sul_panno:
+			if int(q[0]) == g and is_instance_valid(q[1]):
+				_coccio.global_position = (q[1] as Node3D).global_position
+				(q[1] as Node3D).queue_free()
+		_sul_panno = _sul_panno.filter(func(q: Array) -> bool: return int(q[0]) != g)
+		_fra = 0.5
+
+	func _via_il_coccio() -> void:
+		if _coccio != null:
+			_coccio.queue_free()
+			_coccio = null
+
+	## Il viso torna al suo posto: il soldato si sveglia, e dice chi era.
+	func _torna(i: int, g: int, che: String) -> void:
+		_finisci()
+		var c := _coccio
+		_coccio = null
+		_vero = -1
+		_g = g
+		if not _statue.has(i):
+			return
+		var su := (_statue[i] as Entita).testa() - Vector3(0, 0.12, 0)
+		if c != null:
+			var tw := create_tween()
+			tw.tween_property(c, "global_position", su, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			tw.tween_callback(c.queue_free)
+			tw.tween_callback(_si_sveglia.bind(i, g, che))
+		else:
+			_si_sveglia(i, g, che)
+
+	func _si_sveglia(i: int, g: int, che: String) -> void:
+		_con_viso(i, g - 1)
+		var e := _amici[i].e as Entita
+		var p := e.testa()
+		gioco.fx.scintille(p, BRACE, 24, 3.5, 0.8, -3.0, 0.11)
+		gioco.fx.lampo(p, Color(1.0, 0.76, 0.48), 4.5, 8.0, 0.5)
+		gioco.fx.polvere(e.global_position, 0.8, 14)
+		Suoni.qui("creature/coccio_cade_2", p, 2.0, 1.3, 3)
+		voce(p + Vector3(0, 0.8, 0), che, "confine/soldato_%d" % clampi(g, 1, 3), 4.0, 1.0, 4.6, 24)
+		e.br = atan2(gioco.me.x - e.x, gioco.me.z - e.z)
+
+	## Un soldato col suo viso addosso, che si muove.
+	func _con_viso(i: int, k: int) -> void:
+		if _amici.has(i):
+			return
+		if not _statue.has(i):
+			_statua(i)
+		var e := _statue[i] as Entita
+		_statue.erase(i)          # (se non è ancora gelata non gela più)
+		e.set_process(true)
+		if e.corpo == null:
+			return
+		e.corpo.process_mode = Node.PROCESS_MODE_INHERIT
+		var osso := Mostri._osso(e.corpo, "head")
+		var v := Scolpiti.crea("viso_%d" % (k % 3 + 1), osso, Vector3.ZERO, 0.0, 1.0, {}, 90.0)
+		v.transform = Capi._riposo(e.corpo, "head") * Transform3D(Basis.from_scale(Vector3.ONE * VISO_MIS), VISO_QUI)
+		_amici[i] = {"e": e, "viso": v, "meta": 0, "colpisce": false}
+
+	func _arriva(che: String) -> void:
+		var e: Entita = gioco._ent(_capo)
+		var p := e.testa() if e != null else posto(D, [0, -float(D.da[0])]) + Vector3(0, 3.0, 0)
+		voce(p + Vector3(0, 0.7, 0), che, "confine/capofila", 5.0, 1.0, 3.6, 32)
+		gioco.fx.scuoti(0.4)
+		Suoni.qui("creature/passo_gigante_2", p, 3.0, 0.8, 3)
+
+	func _vinto(m: Dictionary) -> void:
+		for i in m.giu:
+			var e: Entita = gioco._ent(i)
+			if e != null:
+				gioco.fx.schianto_polvere(e.global_position, 1.0, true)
+				Suoni.qui("creature/coccio_rompe_%d" % (1 + randi() % 3), e.global_position, 0.0, randf_range(0.85, 1.05), 2)
+		_cielo = 0.0
+		for i in _amici:
+			_amici[i].meta = 0
+			var e := _amici[i].e as Entita
+			e.bx = e.x
+			e.bz = e.z
+		_cosa_dice = String(m.m)
+
+	var _cosa_dice := ""
+
+	func dove_si_tocca() -> Vector3:
+		if not vivo:
+			return qui()
+		if _coccio == null or _vero < 0:
+			return Vector3.INF
+		var i := _a_mano()
+		return _dove(i) + Vector3(0, 1.0, 0) if i >= 0 else Vector3.INF
+
+	func _a_mano() -> int:
+		var meglio := 9.0
+		var chi := -1
+		for i in _statue:
+			var d := Vector2(_dove(i).x - gioco.me.x, _dove(i).z - gioco.me.z).length()
+			if d < meglio:
+				meglio = d
+				chi = int(i)
+		return chi
+
+	func a_portata() -> bool:
+		if not vivo:
+			return super()
+		var p := dove_si_tocca()
+		return p != Vector3.INF and Vector2(p.x - gioco.me.x, p.z - gioco.me.z).length() < float(D.mette)
+
+	func tocca() -> bool:
+		if not a_portata():
+			return false
+		manda({"a": "tocca", "i": _a_mano()} if vivo else {"a": "tocca"})
+		return true
+
+	func mira(bene: bool) -> Vector3:
+		if _vero < 0:
+			return Vector3.INF
+		if bene:
+			return _dove(_vero)
+		for i in _statue:
+			if int(i) != _vero:
+				return _dove(int(i))
+		return Vector3.INF
+
+	func passa(dt: float) -> void:
+		_porta(dt)
+		for i in _amici:
+			_combatte(_amici[i], dt)
+		for q in _sul_panno:
+			if is_instance_valid(q[1]):          # anche quelli nel fagotto, piano
+				(q[1] as Node3D).position.y = 0.12 + 0.012 * maxf(0.0, sin(_t * 2.1 + int(q[0]) * 1.3))
+		if _cielo >= 0.0:
+			_guardano_su(dt)
+
+	## Il viso che si porta: sta accanto alla spalla, voltato verso chi guarda, e batte. Lontano un colpo ogni secondo e mezzo, davanti al suo tre al secondo.
+	func _porta(dt: float) -> void:
+		if _coccio == null or _vero < 0:
+			return
+		var cam: Camera3D = gioco.cam
+		var lato := cam.global_basis.x
+		lato.y = 0.0
+		lato = lato.normalized()
+		var dove: Vector3 = gioco.me.global_position + lato * 0.95 + Vector3(0, 1.95 + 0.05 * sin(_t * 1.7), 0)
+		_coccio.global_position = _coccio.global_position.lerp(dove, 1.0 - exp(-dt * 7.0))
+		var occhi := cam.global_position - _coccio.global_position
+		_coccio.rotation.y = lerp_angle(_coccio.rotation.y, atan2(occhi.x, occhi.z), 1.0 - exp(-dt * 6.0))
+		var d := Vector2(_dove(_vero).x - gioco.me.x, _dove(_vero).z - gioco.me.z).length()
+		var lontano := clampf((d - 1.8) / 10.5, 0.0, 1.0)
+		_fra -= dt
+		_da += dt
+		if _fra <= 0.0:
+			_fra = lerpf(0.30, 1.45, pow(lontano, 0.8))
+			_da = 0.0
+			Suoni.qui("confine/cuore", _coccio.global_position, lerpf(4.0, -5.0, lontano), lerpf(1.14, 0.90, lontano), 2)
+			if Incontri.traccia:
+				print("  %.1f  batte a %.1f m, il prossimo fra %.2f" % [Gesti.ora() / 1000.0, d, _fra])
+		var colpo := exp(-_da * 9.0) + 0.6 * exp(-absf(_da - 0.15) * 16.0)
+		_coccio.scale = Vector3.ONE * (1.0 + 0.20 * colpo)
+		_coccio.rotation.x = -0.05 + 0.10 * colpo * sin(_t * 60.0) * (1.0 - lontano)
+		_lume.light_energy = lerpf(0.35, 0.7, 1.0 - lontano) + lerpf(1.3, 3.2, 1.0 - lontano) * colpo
+		((_coccio.get_node("dentro") as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = 0.7 + lerpf(1.6, 3.4, 1.0 - lontano) * colpo
+
+	## Chi ha riavuto la faccia combatte: va da chi il server dice, e colpisce.
+	func _combatte(a: Dictionary, dt: float) -> void:
+		var e := a.e as Entita
+		if not is_instance_valid(e):
+			return
+		var t: Entita = gioco._ent(int(a.meta)) if int(a.meta) != 0 else null
+		if t == null or t.morto:
+			if _cielo < 0.0:
+				var v: Vector3 = (gioco.me.global_position as Vector3) - e.global_position
+				if v.length() < 14.0:
+					e.br = lerp_angle(e.br, atan2(v.x, v.z), 1.0 - exp(-dt * 3.0))
+			return
+		var v := Vector2(t.x - e.bx, t.z - e.bz)
+		e.br = atan2(v.x, v.y)
+		if v.length() > 2.1:
+			v = v.normalized() * minf(v.length() - 1.9, 7.5 * dt)
+			e.bx += v.x
+			e.bz += v.y
+		elif bool(a.colpisce) and e.corpo != null:
+			a.colpisce = false
+			e.corpo.attacca()
+			get_tree().create_timer(0.28).timeout.connect(_segno.bind(t))
+
+	func _segno(t: Variant) -> void:
+		if is_instance_valid(t):
+			gioco.fx.scintille((t as Entita).petto(), BRACE, 9, 4.0, 0.4, -7.0, 0.09)
+			Suoni.qui("lotta/su_pietra_%d" % (1 + randi() % 3), (t as Entita).petto(), -4.0, randf_range(0.9, 1.1))
+
+	## Caduto il Capofila. Alzano la testa, uno dice la sua, e poi sono di nuovo terra; i tre visi restano lì, a guardare in su.
+	func _guardano_su(dt: float) -> void:
+		var prima := _cielo
+		_cielo += dt
+		if prima < 0.9 and _cielo >= 0.9:
+			for i in _amici:
+				var e := _amici[i].e as Entita
+				if e.corpo == null or e.corpo.scheletro == null:
+					continue
+				ferma(e)
+				for osso: String in ["neck", "head"]:
+					var o := e.corpo.scheletro.find_bone(osso)
+					if o >= 0:
+						_teste.append([e.corpo.scheletro, o, e.corpo.scheletro.get_bone_pose_rotation(o)])
+		if _cielo >= 0.9 and _cielo < 4.6:
+			var u := smoothstep(0.9, 2.3, _cielo)
+			for q in _teste:
+				if is_instance_valid(q[0]):
+					(q[0] as Skeleton3D).set_bone_pose_rotation(q[1], (q[2] as Quaternion) * Quaternion(Vector3.RIGHT, -0.42 * u))
+		if prima < 2.2 and _cielo >= 2.2 and not _amici.is_empty():
+			var e := _amici.values()[_amici.size() - 1].e as Entita
+			voce(e.testa() + Vector3(0, 0.9, 0), _cosa_dice, "confine/cielo", 5.0, 1.0, 3.2, 28)
+		if prima < 4.6 and _cielo >= 4.6:
+			_teste.clear()
+			for i in _amici:
+				var a: Dictionary = _amici[i]
+				var e := a.e as Entita
+				var v := a.viso as Node3D
+				var da := v.global_position
+				var era := v.global_basis.get_scale()
+				v.reparent(self)
+				v.scale = era
+				var giu := e.global_position + Vector3(sin(e.r), 0, cos(e.r)) * 0.5
+				giu = Dati.suolo(giu.x, giu.z) + Vector3(0, 0.07, 0)
+				var tw := create_tween().set_parallel()
+				tw.tween_property(v, "global_position", giu, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				tw.tween_property(v, "rotation", Vector3(-PI * 0.5 + 0.12, e.r, 0.0), 0.55)
+				var l := OmniLight3D.new()          # un po' di luce su ognuno: quella che hanno aspettato
+				l.light_color = Color(0.92, 0.95, 1.0)
+				l.omni_range = 3.4
+				l.light_energy = 0.0
+				l.position = giu + Vector3(0, 1.6, 0)
+				add_child(l)
+				create_tween().tween_property(l, "light_energy", 1.3, 1.6).set_delay(0.5)
+				e.corpo.process_mode = Node.PROCESS_MODE_INHERIT
+				Cocci.rompi(e.corpo, Vector3.INF, 0.3)
+				Suoni.qui("creature/coccio_rompe_%d" % (1 + int(i) % 3), da, 0.0, 0.85, 2)
+				gioco.fx.schianto_polvere(e.global_position, 0.9, true)
+		if prima < 5.6 and _cielo >= 5.6:
+			gioco.hud.momenti.zona("Tre facce che guardano in su", "Il resto è tornato terra")
 
 
 # ==================================================================== nelle tue orme
 class Caccia:
 	extends Scena
+	const VIVA := Color(1.0, 0.42, 0.10)
+	var _orme: MultiMesh         # le impronte di chi cammina, le ultime
+	var _dove_orme: Array = []   # dove sono: [punto, verso]
+	var _quante := 0
+	var _ultima := {}            # numero di chi cammina → dov'era l'ultima impronta
+	var _preda := 0              # a chi sta dietro
+	var _passi := 0              # quanti ne ha già fatti in questa caccia
+	var _detto := 0              # quali avvisi ha già dato
+	var _partita := 13.0         # da quanto lontano è partita
+	var _doppie: Array = []      # le impronte calpestate due volte: si rivedono alla fine
+	var _laccio: Node3D
+	var _tirato := -1.0
+	var _tigre := 0
+	var _funi: Array = []        # le corde che la tengono: [mesh, da dove]
+	var _pronto := 0             # quando se ne può posare un altro
+	var _palo: Node3D
+	var _fine := -1.0
+
+	static var _piede: ArrayMesh
+	static var _zampa: ArrayMesh
+
+	static func _macchie(l: Array, m: Material) -> ArrayMesh:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for q: Array in l:          # [x, z, mezza larghezza, mezza lunghezza, altezza]
+			for i in range(12):
+				var a0 := TAU * i / 12.0
+				var a1 := TAU * (i + 1) / 12.0
+				for v: Vector3 in [Vector3(q[0], q[4], q[1]), Vector3(q[0] + cos(a0) * q[2], q[4], q[1] + sin(a0) * q[3]), Vector3(q[0] + cos(a1) * q[2], q[4], q[1] + sin(a1) * q[3])]:
+					st.set_normal(Vector3.UP)
+					st.add_vertex(v)
+		var mesh := st.commit()
+		var mm := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+		mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mesh.surface_set_material(0, mm)
+		return mesh
+
+	## Un piede, visto da sopra: la cenere schiacciata.
+	static func piede() -> ArrayMesh:
+		if _piede == null:
+			_piede = _macchie([[0.0, 0.10, 0.085, 0.13, 0.0], [0.0, -0.12, 0.068, 0.075, 0.0]], Edifici.mat(Color(0.030, 0.026, 0.030), 1.0))
+		return _piede
+
+	## E la zampa che ci si posa sopra: il cuscinetto, quattro dita, quattro unghie. Sotto la cenere è ancora calda.
+	static func zampa() -> ArrayMesh:
+		if _zampa == null:
+			_zampa = _macchie([[0.0, -0.06, 0.155, 0.125, 0.012], [-0.155, 0.115, 0.050, 0.072, 0.012], [-0.055, 0.185, 0.052, 0.078, 0.012], [0.055, 0.185, 0.052, 0.078, 0.012], [0.155, 0.115, 0.050, 0.072, 0.012],
+				[-0.172, 0.225, 0.013, 0.035, 0.012], [-0.062, 0.300, 0.013, 0.035, 0.012], [0.062, 0.300, 0.013, 0.035, 0.012], [0.172, 0.225, 0.013, 0.035, 0.012]], Edifici.mat(Color(0.95, 0.24, 0.05), 1.0, 0.0, 1.5))
+		return _zampa
+
+	func metti() -> void:
+		IncontriConfine.forme()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = piede()
+		mm.instance_count = 160
+		mm.visible_instance_count = 0
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.custom_aabb = AABB(Vector3(-60, -20, -60), Vector3(120, 60, 120))
+		mi.position = qui()
+		add_child(mi)
+		_orme = mm
+		_opera.append(_appesi)
+
+	## Il palo della guardia, coi lacci appesi.
+	func _appesi() -> void:
+		var p := qui()
+		_palo = Node3D.new()
+		_palo.position = p
+		add_child(_palo)
+		var legno := Edifici.mat(Color(0.25, 0.17, 0.11), 0.9)
+		Edifici.cilindro(0.055, 0.08, 2.5, Vector3(0, 1.0, 0), legno, _palo, 7).rotation.z = 0.05
+		Edifici.cilindro(0.030, 0.036, 1.5, Vector3(0.02, 1.98, 0), legno, _palo, 6).rotation.z = PI * 0.5 - 0.06
+		for k in range(3):
+			var l := Node3D.new()
+			l.position = Vector3(-0.52 + 0.52 * k, 1.97, 0.06)
+			l.rotation = Vector3(0.10, 0.25 * (k - 1), 0.06 * (k - 1))
+			_palo.add_child(l)
+			var giro := []
+			for j in range(17):
+				var a := TAU * j / 16.0
+				giro.append(Vector3(sin(a) * 0.17, -0.24 + cos(a) * 0.23, 0.02 * sin(a * 2.0)))
+			_corda(giro, 0.017, l)
+			Scolpiti.crea("campanello", l, Vector3(0, -0.46, 0), k * 0.9, 1.15, {}, 50.0)
+
+	func _corda(punti: Array, r: float, dove: Node3D) -> MeshInstance3D:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Esattori._tubo(punti, r, 6)
+		mi.material_override = Edifici.mat(Color(0.56, 0.065, 0.05), 0.85)
+		dove.add_child(mi)
+		return mi
+
+	func invito() -> String:
+		if not vivo:
+			return String(D.tocca)
+		return "Lascia il laccio" if _preda != 0 and Gesti.ora() >= _pronto and _laccio == null else ""
+
+	func cartello() -> String:
+		return String(D.nome) if not vivo else ""
+
+	## Il laccio si posa dove si è: l'invito sta ai propri piedi, e solo quando c'è da usarlo.
+	func dove_si_tocca() -> Vector3:
+		if not vivo:
+			return qui()
+		return gioco.me.global_position - Vector3(0, 1.5, 0) if _preda != 0 else Vector3.INF
+
+	func a_portata() -> bool:
+		return super() if not vivo else _preda != 0
+
+	func tocca() -> bool:
+		if not vivo:
+			return super()
+		if Gesti.ora() < _pronto or qui().distance_to(gioco.me.global_position) > float(D.campo) or _tigre != 0 or _fine >= 0.0:
+			return false
+		manda({"a": "tocca"})
+		return true
+
+	func messaggio(m: Dictionary) -> void:
+		match String(m.k):
+			"lacci":
+				vivo = true
+				if _palo != null:
+					_palo.visible = false
+				dico("Cammina. Quando qualcuno ti cammina nelle orme, lascia il laccio lì dove sei.")
+				Suoni.qui("confine/posa", gioco.me.global_position, 2.0, 1.0, 2)
+			"segue":
+				vivo = true
+				_preda = int(m.chi)
+				_passi = 0
+				_detto = 0
+			"orma":
+				_calpesta(Vector3(float(m.x), 0, float(m.z)), float(m.d))
+			"perde":
+				_preda = 0
+				dico("I passi si sono fermati quando si sono fermati i tuoi.")
+			"fermo":
+				dico("Chi sta fermo non lascia impronte. Cammina.")
+			"fuori":
+				dico("Fin qui non ti segue: torna dove la cenere è fresca.")
+			"laccio":
+				_posa(Vector3(float(m.x), 0, float(m.z)))
+				if int(m.chi) == int(gioco.me.id):
+					_pronto = Gesti.ora() + int(m.ms)
+			"scatta":
+				_scatta(m)
+			"balzo":
+				_preda = 0
+				_tigre = int(m.d)
+				var p := Dati.suolo(float(m.x), float(m.z))
+				_cenere(p, 1.3)
+				Suoni.qui("creature/tigre_attacca_%d" % (1 + randi() % 3), p, 6.0, 0.82, 3)
+				gioco.fx.scuoti(0.7)
+				if int(m.chi) == int(gioco.me.id):
+					gioco.hud.avvisa("Era già lì", true)
+			"sparisce":
+				var p := Dati.suolo(float(m.x), float(m.z))
+				_tigre = 0
+				_giu.clear()
+				_cenere(p, 1.8)
+				_strappa()
+				Suoni.qui("creature/tigre_colpito_%d" % (1 + randi() % 3), p, 3.0, 0.8, 3)
+				if m.has("n"):
+					gioco.hud.momenti.passo("%d di %d" % [int(m.n), int(m.volte) if m.has("volte") else int(D.volte)])
+			"presa":
+				_preda = 0
+				_tigre = 0
+				_fine = 0.0
+				_strappa()
+			"fine":
+				_preda = 0
+				_tigre = 0
+				_togli_laccio()
+				_strappa()
+				if int(m.ok) == 0 and _palo != null:
+					_palo.visible = true
+					_quante = 0
+					_orme.visible_instance_count = 0
+					_dove_orme.clear()
+
+	func _cenere(p: Vector3, quanto: float) -> void:
+		gioco.fx.petali(p + Vector3(0, 0.9, 0), Color(0.50, 0.47, 0.47), int(34 * quanto), 0.8, 1.8, 0.5, Vector2(0.06, 0.13))
+		gioco.fx.fumo(p + Vector3(0, 0.6, 0), Color(0.34, 0.31, 0.32), int(9 * quanto), 0.7 * quanto, 1.2, 1.5, 0.7)
+		gioco.fx.scintille(p + Vector3(0, 0.8, 0), VIVA, int(14 * quanto), 4.0, 0.8, -3.0, 0.09)
+
+	## Una zampa sopra un'impronta: la più vicina fra quelle che si sono lasciate.
+	func _calpesta(a: Vector3, manca: float) -> void:
+		var chi: Entita = gioco._ent(_preda)
+		var io := chi if chi != null else gioco.me as Entita
+		var meglio := 1.4
+		var dove := Dati.suolo(a.x, a.z)
+		var giro := atan2(io.x - a.x, io.z - a.z)
+		for q: Array in _dove_orme:
+			var d := Vector2(q[0].x - a.x, q[0].z - a.z).length()
+			if d < meglio:
+				meglio = d
+				dove = q[0]
+				giro = q[1]
+		_stampa(dove, giro, 3.2)
+		_doppie.append([dove, giro])
+		_passi += 1
+		if _passi == 1:
+			_partita = maxf(manca, 4.0)
+		var vicina := clampf(1.0 - (manca - 1.5) / (_partita - 1.5), 0.0, 1.0)          # contando lungo le impronte: in curva, in linea d'aria è sempre lì
+		Suoni.qui("creature/passo_gigante_%d" % (1 + _passi % 3), dove, lerpf(-7.0, 3.0, vicina), lerpf(1.25, 1.05, vicina), 2)
+		gioco.fx.fumo(dove + Vector3(0, 0.15, 0), Color(0.30, 0.27, 0.28), 3, 0.25, 0.7, 0.7, 0.5)
+		if _passi % 4 == 2:
+			Suoni.qui("creature/tigre_avvisa_%d" % (1 + _passi % 3), dove + Vector3(0, 1.0, 0), lerpf(-12.0, -1.0, vicina), 0.72, 2)
+		if io != gioco.me:
+			return
+		if _detto == 0:
+			_detto = 1
+			voce(dove + Vector3(0, 1.5, 0), "Un passo di troppo.", "", 0.0, 1.0, 1.7, 25)
+		elif _detto == 1 and vicina > 0.34:
+			_detto = 2
+			voce(dove + Vector3(0, 1.5, 0), "Nelle tue orme.", "", 0.0, 1.0, 1.5, 28)
+		elif _detto == 2 and vicina > 0.66:
+			_detto = 3
+			voce(dove + Vector3(0, 1.5, 0), "È qui.", "creature/tigre_avvisa_1", 2.0, 0.66, 1.5, 36)
+
+	func _stampa(dove: Vector3, giro: float, dura: float) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = zampa()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = dove + Vector3(0, 0.075, 0)
+		mi.rotation.y = giro
+		mi.scale = Vector3.ONE * 1.25
+		add_child(mi)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.62, 0.36)
+		l.omni_range = 2.2
+		l.light_energy = 1.1
+		l.position = Vector3(0, 0.45, 0)
+		mi.add_child(l)
+		var tw := create_tween()
+		tw.tween_property(l, "light_energy", 0.0, 0.7)
+		tw.tween_callback(l.queue_free)
+		tw.tween_interval(maxf(0.05, dura - 1.9))
+		tw.tween_property(mi, "transparency", 1.0, 1.2)
+		tw.tween_callback(mi.queue_free)
+
+	## Il laccio aperto per terra, coi tre campanelli sull'orlo.
+	func _posa(a: Vector3) -> void:
+		_togli_laccio()
+		var p := Dati.suolo(a.x, a.z)
+		_laccio = Node3D.new()
+		_laccio.position = p + Vector3(0, 0.06, 0)
+		add_child(_laccio)
+		var su := Node3D.new()
+		su.name = "cappio"
+		_laccio.add_child(su)
+		var giro := []
+		for j in range(25):
+			var t := TAU * j / 24.0
+			giro.append(Vector3(sin(t) * 0.66, 0.02 * sin(t * 5.0), cos(t) * 0.66))
+		_corda(giro, 0.026, su)
+		for k in range(3):
+			var t := TAU * k / 3.0 + 0.4
+			Scolpiti.crea("campanello", su, Vector3(sin(t) * 0.66, 0.16, cos(t) * 0.66), t, 1.2, {}, 50.0)
+			var fuori := Vector3(sin(t), 0, cos(t)) * 1.25
+			var terra := Dati.suolo(p.x + fuori.x, p.z + fuori.z) - _laccio.position
+			Edifici.cilindro(0.03, 0.045, 0.5, terra + Vector3(0, 0.16, 0), Edifici.mat(Color(0.26, 0.18, 0.11), 0.9), _laccio, 6).rotation = Vector3(0.25 * cos(t), 0, -0.25 * sin(t))
+			_corda([terra + Vector3(0, 0.34, 0), (terra + Vector3(0, 0.34, 0)).lerp(Vector3(sin(t) * 0.66, 0.02, cos(t) * 0.66), 0.5) - Vector3(0, 0.06, 0), Vector3(sin(t) * 0.66, 0.02, cos(t) * 0.66)], 0.018, _laccio)
+		su.scale = Vector3(0.2, 1, 0.2)
+		create_tween().tween_property(su, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		gioco.fx.polvere(p, 0.6, 8)
+		Suoni.qui("confine/posa", p, 4.0, 1.0, 2)
+
+	func _togli_laccio() -> void:
+		if is_instance_valid(_laccio):
+			_laccio.queue_free()
+		_laccio = null
+		_tirato = -1.0
+
+	## Ci ha messo la zampa: il cappio si chiude, le corde si tendono, e lei per un momento c'è.
+	func _scatta(m: Dictionary) -> void:
+		var p := Dati.suolo(float(m.x), float(m.z))
+		_preda = 0
+		_tigre = int(m.d)
+		_togli_laccio()
+		_strappa()
+		for k in range(3):
+			var t := TAU * k / 3.0 + 0.4
+			var terra := Dati.suolo(p.x + sin(t) * 1.9, p.z + cos(t) * 1.9)
+			Edifici.cilindro(0.035, 0.05, 0.6, terra + Vector3(0, 0.18, 0), Edifici.mat(Color(0.26, 0.18, 0.11), 0.9), self, 6)
+			var mi := MeshInstance3D.new()
+			mi.material_override = Edifici.mat(Color(0.56, 0.065, 0.05), 0.85)
+			add_child(mi)
+			var c := Scolpiti.crea("campanello", self, terra + Vector3(0, 0.9, 0), t, 1.5, {}, 60.0)
+			_funi.append([mi, terra + Vector3(0, 0.42, 0), c, get_child(get_child_count() - 3)])
+		_tirato = 0.0
+		_cenere(p, 1.0)
+		Suoni.qui("confine/laccio", p + Vector3(0, 0.8, 0), 6.0, 1.0, 3)
+		Suoni.qui("creature/tigre_colpito_1", p, 4.0, 0.75, 3)
+		gioco.fx.lampo(p + Vector3(0, 1.2, 0), Color(1.0, 0.72, 0.45), 4.0, 9.0, 0.4)
+		gioco.fx.scuoti(0.35)
+		gioco.hud.momenti.passo("Presa: adesso!")
+		_in_ginocchio([m.d], float(m.ms))
+		get_tree().create_timer(0.2).timeout.connect(_in_ginocchio.bind([m.d], float(m.ms) - 200.0))          # l'entità arriva col messaggio dopo
+
+	func _strappa() -> void:
+		for q: Array in _funi:
+			for k in [0, 2, 3]:
+				if is_instance_valid(q[k]):
+					(q[k] as Node).queue_free()
+		_funi.clear()
+		_tirato = -1.0
+
+	func passa(dt: float) -> void:
+		_cammina(gioco.me)
+		if _preda != 0 and _preda != int(gioco.me.id):
+			var altro: Entita = gioco._ent(_preda)
+			if altro != null:
+				_cammina(altro)
+		if _tirato >= 0.0:
+			_tirato += dt
+			var t: Entita = gioco._ent(_tigre)
+			for q: Array in _funi:
+				if t == null or not is_instance_valid(q[0]):
+					continue
+				var a := t.global_position + Vector3(0, 0.55, 0) + ((q[1] as Vector3) - t.global_position).normalized() * 0.5
+				var b := q[1] as Vector3
+				var trema := 0.05 * sin(_t * 70.0 + b.x * 3.0) * (0.35 + 0.65 * exp(-fmod(_tirato, 1.1) * 3.0))
+				var mezzo := a.lerp(b, 0.5) + Vector3(0, -0.05 + trema, 0)
+				(q[0] as MeshInstance3D).mesh = Esattori._tubo([a, mezzo, b], 0.024, 5)
+				(q[2] as Node3D).position = mezzo - Vector3(0, 0.02, 0)
+				(q[2] as Node3D).rotation = Vector3(trema * 9.0, 0, trema * 12.0)
+		if _fine >= 0.0:
+			var prima := _fine
+			_fine += dt
+			if prima < 1.8 and _fine >= 1.8:          # le impronte tornano tutte, e quelle calpestate si riaccendono
+				gioco.hud.momenti.zona("Per terra ci sono solo le tue impronte", "Alcune sono state calpestate due volte")
+				Suoni.qui("esattore_rintocco", gioco.me.global_position, -10.0, 0.85, 2)
+			for k in range(_doppie.size()):
+				var quando := 1.9 + 0.045 * k
+				if prima < quando and _fine >= quando and k < 70:
+					_stampa(_doppie[_doppie.size() - 1 - k][0], _doppie[_doppie.size() - 1 - k][1], 6.5)
+
+	## Un'impronta ogni passo, una di qua e una di là, dove si è stati.
+	func _cammina(e: Entita) -> void:
+		if _fine >= 0.0 or not vivo:
+			return
+		var p := Vector2(e.x, e.z)
+		var u: Variant = _ultima.get(e.id)
+		if u == null:
+			_ultima[e.id] = p
+			return
+		var v := p - (u as Vector2)
+		if v.length() < float(D.orma) or Vector2(p.x - qui().x, p.y - qui().z).length() > float(D.campo) + 2.0:
+			return
+		_ultima[e.id] = p
+		if v.length() > 6.0:
+			return
+		v = v.normalized()
+		_quante += 1
+		var lato := Vector2(-v.y, v.x) * (0.15 if _quante % 2 == 0 else -0.15)
+		var dove := Dati.suolo(p.x + lato.x, p.y + lato.y)
+		var giro := atan2(v.x, v.y)
+		_orme.set_instance_transform((_quante - 1) % _orme.instance_count, Transform3D(Basis(Vector3.UP, giro), dove - qui() + Vector3(0, 0.055, 0)))
+		_orme.visible_instance_count = mini(_quante, _orme.instance_count)
+		_dove_orme.append([dove, giro])
+		if _dove_orme.size() > 120:
+			_dove_orme.pop_front()

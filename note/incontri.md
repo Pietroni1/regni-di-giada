@@ -1,10 +1,13 @@
 # Gli incontri: le missioni in cui succede qualcosa
 
 31 dicembre. L'autore: «il leveling com'è, bello divertente?». Misurato (`note/crescita.md`): fino al 40 sì, dopo no. Dal 40 al 64 i nemici cambiavano e la missione no: «uccidine dodici», e fra una e
-l'altra buchi di due o tre livelli. Gli incontri sono undici missioni messe in quei buchi: prima le otto dal 43 in su, poi («vai») le tre della Selva, dove la salita era più lenta. **In nessuna si contano i mostri**: ognuna chiede una cosa diversa, sta in un posto che c'era già, e racconta un pezzo della storia.
+l'altra buchi di due o tre livelli. Gli incontri sono quattordici missioni: prima le otto dal 43 in su, messe in quei buchi, poi («vai») le tre della Selva, dove la salita era più lenta, e l'1 gennaio («continua, equilibrato») tre prima del 30, nel mondo aperto, dove le missioni erano 28 e 20 chiedevano solo di contare. **In nessuna si contano i mostri**: ognuna chiede una cosa diversa, sta in un posto che c'era già, e racconta un pezzo della storia.
 
 | liv | missione | dove | che cosa si fa | che cosa succede se si fa male |
 |---|---|---|---|---|
+| 12 | La faccia più vicina | un campo di miglio, uno per regno | cinque arcieri in fondo tirano tutti insieme, **sempre alla faccia più vicina**. Nel campo ci sono cinque spaventapasseri con la faccia dipinta: se ne volta uno verso di loro, si aspetta la raffica, si corre al prossimo | la raffica in faccia: un quinto della vita, e un secondo e mezzo più lenti. Uno spaventapasseri vale una volta sola |
+| 19 | Il viso al suo posto | Altopiano, la fossa dei soldati | dodici soldati d'argilla con un buco al posto della faccia, e un coccio che ce l'ha: **batte, e più si è vicini al suo più ha fretta**. Rimessi tutti e tre, quelli si alzano e combattono con chi gioca contro chi li aveva messi in fila | si sveglia quello sbagliato, e uno accanto con lui |
+| 23 | Nelle tue orme | Altopiano, il pianoro di cenere | la tigre che non lascia impronte **cammina in quelle di chi gioca**. Si va avanti, e quando i passi sono uno di troppo si lascia il laccio lì dove si è: ci mette la zampa lei, un attimo dopo, e resta ferma e scoperta (45% in più). Se ne va a ogni terzo di vita, e torna più svelta | se la trova sulle spalle: un quinto della vita |
 | 31 | Chi ti chiama per nome | Selva, fuori dal sentiero | si alza una lanterna nella nebbia, e si va da chi si è perso. **Chi sa il nome di chi gioca non si è perso**: è una scimmia. E le scimmie ripetono: una frase già sentita non è più di nessuno. In gruppo usano i nomi dei compagni, da soli quelli degli amici | sotto il mantello sono in tre, una sull'altra; e la nebbia si fa più fitta |
 | 32 | Il Quattro | Selva, la radura grande | quattro cappelli fra le canne. Tre contano, *Uno. Due. Tre.*, e **quello che tace è lui**: chi gli corre incontro prima che salti lo trova in ginocchio e scoperto. Se ne va a ogni quarto di vita | chi resta fermo se lo trova alle spalle (un quarto della vita); chi va da una canna che ha appena parlato la prende in faccia |
 | 34 | La prima voce | Selva, dal sentiero alla tana | cinque giri di canne cave. Una parla, le altre ripetono: **chi parla per primo è vivo**. Dal quarto giro ripetono tutta la frase, e sempre più in fretta | la canna si spacca, ed escono due spiriti |
@@ -18,6 +21,11 @@ l'altra buchi di due o tre livelli. Gli incontri sono undici missioni messe in q
 | 61 | Un filo per dito | Lago, la mano di pietra | un filo rosso per dito, e qualcuno che tira: **prima chi tira** (18 secondi), gli altri dopo | a tre dita perse la mano si apre |
 
 ## La storia (la tabella grande è in `storia.md`)
+- I tre prima del 30 sono fatti di **facce**, perché fino al 25 comanda Omote, che le compra. Gli arcieri mirano al viso «come se gli desse fastidio che gli altri ce l'hanno»; le facce degli spaventapasseri sono quelle di casa, dipinte dai
+  contadini, e in fondo, sul ceppo, c'è quella che i banditi stavano dipingendo: un occhio solo, il pennello ancora bagnato, e non perde di vista chi gioca.
+- I visi dei cocci sono tre di quelli che il Generale porta sulla schiena (`capo_generale.py`: sonno, riso, pianto), e il Capofila sulla faccia ha legato lo **stampo** con cui le prendeva: concavo, e sembra che segua chi lo guarda. Caduto lui i tre guardano il cielo («Ah. Ecco
+  com'era, il cielo.») e tornano terra. Le facce restano lì, voltate in su.
+- La guardia dell'Altopiano contava ogni mattina le impronte davanti alla garitta, ed erano solo le sue. Era contento.
 - I tre della Selva sono fatti di **voci**, perché lì comanda Nanashi, che compra i nomi. Al 31, quando sono tornati tutti, dalla nebbia qualcuno dice ancora il nome di chi gioca, e non è una scimmia: è l'appuntamento del 33.
 - Il Quattro conta da solo. Caduto lui le canne si aprono, e dietro ci sono tre cappelli appesi a tre canne: gli altri li hanno venduti, e di un amico venduto non resta il nome, resta il numero.
 - **La prima voce è della Tigre di Smeraldo.** Dice di avere ancora il suo nome, e di portarlo al collo; in fondo ci sono solo le impronte. Tre livelli dopo la si deve abbattere, e al collo ha una tavoletta con un nome di donna (c31). Lu non lo dice mai: dice «falla riposare, se ci riesci».
@@ -30,8 +38,10 @@ l'altra buchi di due o tre livelli. Gli incontri sono undici missioni messe in q
 ## Com'è fatto
 | | |
 |---|---|
-| `shared/incontri.js` | posti, tempi, ondate, frasi; i due nemici che si incontrano solo qui (`MOBS_INCONTRI`, con le mosse dei boss: `mecc`) |
+| `shared/incontri.js` | posti, tempi, ondate, frasi; i nemici che si incontrano solo qui (`MOBS_INCONTRI`, con le mosse dei boss: `mecc`) |
+| `shared/luoghi.js` (`SMOSSA`) | i posti nel mondo aperto: dove sono, come sono scavati, quanta terra nuda si vede, fin dove non crescono piante |
 | `server/incontri.js` | le regole: `TIPI[tipo]` con `apre`, `tocca`, `giro` (dieci volte al secondo), `morte`, `posto` |
+| `godot/script/incontri_confine.gd` | le tre scene prima del 30 (`Bersagli`, `Calore`, `Caccia`); le forme da `tools/effetti/confine.py` e `capo_fossa.py`, i suoni da `tools/suoni/confine.py` |
 | `godot/script/incontri_selva.gd` | le tre scene della Selva (`Richiami`, `Conta`, `Eco`); le voci le calcola `tools/suoni/selva.py` |
 | `godot/script/incontri.gd` | le scene: una `Cosa` per tipo, che nasce quando ci si avvicina con la missione aperta |
 | `tools/prove/incontri.mjs` | ognuno giocato bene e giocato male, da soli e in gruppo, con l'orologio finto (mezzo secondo) |
@@ -43,7 +53,11 @@ l'altra buchi di due o tre livelli. Gli incontri sono undici missioni messe in q
   avanti, un passo ogni due secondi in cui non lo si guarda (`esce`: al massimo quattro metri e mezzo, che il server aggiunge alla distanza da cui lo si può toccare). Chi non è sicuro si volta un'altra volta: la difficoltà se la regola da sé.
 - **Chi si incontrerà si prepara mentre ci si avvicina** (`Incontri._chi_viene`): i due che stanno solo qui il server non li nomina arrivando nella mappa, e la prima volta di una specie ferma il gioco per un istante, proprio mentre
   lui sbuca alle spalle (`leggerezza.md`, «Gli scatti»).
-- **Provarli**: `/incontro fuoco` (o `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. `/incontro quasi`, dopo averlo
+- **Nel mondo aperto** (`posto` [x, z, verso], o `posti`, uno per regno) i punti si contano da lì, con z che va avanti lungo il verso: sul server `datiDi(id, regno)`, `postoIncontro`, e al contrario `contando`; nel client `_dati`, `posto`. Nessuna corsia di cinquanta metri è lontana dai
+  branchi, perciò **chi sta giocando un incontro non lo disturba chi non c'entra** (`quieto`, da trenta metri prima): i mostri della zona non lo vedono, e quelli che lo inseguivano tornano a casa. Nel campo e sul pianoro si sta a piedi (`aPiedi`: la faccia di chi è a cavallo sarebbe la più alta).
+- **La fossa è scavata davvero** nel terreno (`quotaSmossa`: server e client hanno la stessa quota), un metro e settanta sotto, con la terra buttata sull'orlo e la rampa da dove si arriva. Un posto nuovo così è una riga in `SMOSSA`, poi `npm run godot:dati` e `tools/godot/mappe_dipinte.py --solo mondo`.
+- **I danni «di regola»** (la raffica, la tigre sulle spalle) sono una parte della vita di chi li prende (`portaVia`), uguale per tutte le Vie: chi ha l'armatura leggera non paga doppio per lo stesso errore.
+- **Provarli**: `/incontro facce` (o `volti`, `lacci`, `fuoco`, `fila`, `ritardatario`, `bracieri`, `orme`, `secondo`, `fiamma`, `fili`) dà livello e missione e porta lì davanti; `/incontro vinci` lo chiude. `/incontro quasi`, dopo averlo
   cominciato, porta all'ultimo passo: per vedere come finisce senza rifare la strada. `/incontro giusto` e `/incontro sbagliato` portano da quello da scegliere, o da un altro (Selva e fila; con un numero ci si ferma tanti metri prima).
   Nel pannello G, «Gli incontri».
 - **Niente in blocco**: una figura costa 10 millesimi, un giro di canne 12, e quattro figure nello stesso fotogramma erano uno scatto di 47. Ne nasce una per fotogramma, in `passa` (`_attesi`, `_canna`); quello che serve più tardi (le impronte, la tigre) si fa più tardi.
@@ -61,6 +75,7 @@ l'altra buchi di due o tre livelli. Gli incontri sono undici missioni messe in q
 `node tools/sim/incontri.mjs` li fa giocare ai bot, uno per Via, al livello della missione, con pezzi di qualche livello prima (`--mano scarsa`, `--indietro 2`). Coi mostri della zona così com'erano nessuno perdeva un quinto della vita: adesso
 ognuno ha i suoi (`duri`: vita e attacco rispetto alla zona; più vita ancora se si è in tanti). Un bot di mano media ci mette da mezzo minuto a un minuto, e per strada perde da metà a una volta e mezza la sua vita (la riprende bevendo e colpendo). La Montagna e il
 Trapasso, che esistono per non cadere, non cadono. I tre della Selva durano da 30 a 50 secondi e costano al più una vita (mano scarsa: da 40 a 65).
+**Prima del 30 «equilibrato»** vuol dire: chi sbaglia paga ma non muore, e nessuna Via parte svantaggiata. Mano media: il campo 20 secondi e un quarto di vita, la fossa 50 e un terzo, la tigre 33 e un quarto; mano scarsa: mezza vita, mezza, quasi mezza. Cade soltanto l'Ossario nel campo, una volta su tre, con la mano scarsa.
 
 **Chi sbaglia deve averlo scelto.** Nella prova alla cieca chi attraversava il giro di canne senza guardare ne spaccava una su due volte, e chi combatteva lì in mezzo una seconda. Adesso quella viva si prende da 2,3 metri, le altre da 1,4 e solo fermandosi mezzo secondo
 (`prende`, `sfiora`, `sosta`). E nella nebbia le figure nuove nascono ad almeno otto metri da chiunque (`lontano`): una compariva addosso a chi era andato a prendere quello di prima, ed erano scimmie. Vale per ogni cosa da scegliere andandoci incontro.
@@ -68,7 +83,7 @@ Trapasso, che esistono per non cadere, non cadono. I tre della Selva durano da 3
 **Da vedere**: nessuno li ha ancora giocati con le mani. I tempi (21 secondi ai bracieri, 18 ai fili) sono giusti per un personaggio che corre: se risultano stretti sono `dura` e `tempo`.
 
 ## Se piacciono: dove metterne altri (idee, niente di deciso)
-Prima del 30 le missioni sono 28, e 20 sono solo mostri da contare o cose da raccogliere: lì però un livello dura pochi minuti, e pesa meno. I testi promettono già cose che nel gioco non succedono:
-- **22, le tigri che non lasciano impronte**: la caccia al contrario. Si crede di seguirla.
-- **12, gli arcieri che mirano sempre al viso**: di corsa nell'erba alta, da un riparo all'altro.
-- **19, l'argilla dei soldati**: dentro un coccio c'è l'impronta di un viso, e il viso vorrebbe tornare a posto.
+Prima del 12 non ce n'è nessuno: lì s'impara a muoversi (`primi_passi.gd`), e un livello dura quattro minuti. I testi promettono già cose che nel gioco non succedono:
+- **13, la tana dell'orso**: c'è uno specchio, e l'uomo che ci viveva si guardava ogni mattina per controllare di esserci ancora. Nello specchio l'orso si vede arrivare prima che nella tana.
+- **18, le lanterne senza pace**: gli spiriti cercano la propria faccia, e si avvicinano per guardare meglio. Chi sta fermo e si lascia guardare, chi scappa.
+- **29, i lupi delle canne**: si voltano se li si chiama con un nome da persona. Quale?

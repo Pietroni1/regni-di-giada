@@ -172,7 +172,7 @@ const TIPI = {
       if (!S || p.dead || !dentro(p) || S.punti[0].s > I.s) { I.stato = 'attesa'; I.quando = t + D.aspetta[0]; I.fermoAt = t + 3000; return w.dicono(I, { k: 'perde' }); }
       I.s += D.vel[g] * dt;
       const q = TIPI.caccia.lungoScia(S, Math.min(I.s, S.s));
-      while (I.orma + D.orma <= I.s) { I.orma += D.orma; const o = TIPI.caccia.lungoScia(S, I.orma); w.dicono(I, { k: 'orma', x: r1(o.x), z: r1(o.z) }); }
+      while (I.orma + D.orma <= I.s) { I.orma += D.orma; const o = TIPI.caccia.lungoScia(S, I.orma); w.dicono(I, { k: 'orma', x: r1(o.x), z: r1(o.z), d: r1(Math.max(0, S.s - I.orma)) }); }          // d: quanta strada le manca, lungo le impronte
       if (I.laccio && t - I.laccio.t > 200 && Math.hypot(q.x - I.laccio.x, q.z - I.laccio.z) <= D.scatta) {          // ci ha messo la zampa
         const m = TIPI.caccia.esce(w, I, I.laccio, p, D.presa);
         Object.assign(I, { laccio: null, stato: 'presa', finoA: t + D.libera, scappa: false });

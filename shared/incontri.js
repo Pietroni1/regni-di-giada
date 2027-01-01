@@ -16,8 +16,8 @@ export const INCONTRI = {
   },
   // Dodici soldati d'argilla fermi, con un buco al posto della faccia. Il coccio che si ha in mano batte, sempre più in fretta quanto più si è vicini al suo. Rimesso a posto, quello si alza e combatte dalla parte di chi gioca.
   volti: {
-    mis: 'i19', tipo: 'calore', x: 0, z: -7.5, nome: 'La fossa dei soldati', tocca: 'Raccogli il coccio', posto: SMOSSA.fossa.qui, file: [4, 3], passo: 3.6, quanti: 3, mette: 2.7, respiro: 1900, sveglia: 'soldato_terracotta', duri: [1.3, 1.9],
-    chi: 'capofila', arriva: 3600, seguito: [['soldato_terracotta', 4]], rinforzi: [['soldato_terracotta', 3]], da: [13, 16], aiuto: 1700, mano: 0.11, finale: 6500,
+    mis: 'i19', tipo: 'calore', x: 0, z: -7.5, nome: 'La fossa dei soldati', tocca: 'Raccogli il coccio', posto: SMOSSA.fossa.qui, file: [4, 3], passo: 3.6, quanti: 3, mette: 2.7, respiro: 1900, sveglia: 'soldato_senza_viso', duri: [1.3, 1.9],
+    chi: 'capofila', arriva: 3600, seguito: [['soldato_senza_viso', 4]], rinforzi: [['soldato_senza_viso', 3]], da: [13, 16], aiuto: 1700, mano: 0.11, finale: 6500,
     dice: ['Mi chiamavo… No. Però la faccia è questa.', 'Ridevo, quando me l\'hanno presa. Si vede?', 'Grazie. Faceva freddo, lì davanti.'], ultima: 'Ah. Ecco com\'era, il cielo.', comincia: 'Chi vi ha detto di voltarvi?',
   },
   // La tigre che non lascia impronte: cammina in quelle di chi gioca. Il laccio si posa dove si è, e lei ci finisce dentro un attimo dopo; chi si ferma, o non se ne accorge, se la trova sulle spalle. Tre volte.
@@ -176,6 +176,11 @@ export const BUFFS_INCONTRI = {
 const elite = (n) => [['ginseng_g', 0.8, 2, 4], ['essenza_celeste', 0.35 * n], ['frammento_obelisco', 0.5 * n, 1, 2]];
 // Due che si incontrano solo qui. Le loro mosse sono quelle dei boss (server/altolivello.js: `mecc`), in piccolo.
 export const MOBS_INCONTRI = {
+  // i soldati della fossa: come gli altri d'argilla, ma dalla fronte al mento non c'è più niente
+  soldato_senza_viso: {
+    name: 'Soldato Senza Viso', lvl: 20, hp: 520, atk: 58, def: 22, exp: 175, speed: 4.2, aggro: 9, range: 2.5, aspd: 1700, model: 'terracotta', color: 0xb07a52, scale: 0.95, bott: 0.85, tael: [24, 48],
+    drops: [['coccio_terracotta', 0.25], ['ginseng_g', 0.02], ['minerale_ferro', 0.04]],
+  },
   capofila: {
     name: 'Il Capofila', lvl: 20, hp: 5200, atk: 82, def: 30, exp: 900, speed: 4.4, aggro: 0, range: 2.8, aspd: 1900, model: 'terracotta', color: 0x8a4a30, scale: 1.32, respawn: 0, tael: [200, 380],
     cast: { name: 'In Riga!', ms: 2000, mult: 2.2, cd: 11000, raggio: 5 },

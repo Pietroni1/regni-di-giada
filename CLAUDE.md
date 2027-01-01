@@ -18,7 +18,7 @@ grafica di giochi esistenti (Metin 2, WoW, ecc.): dei giochi che l'autore cita s
 | `note/anime.md` | le armi leggendarie: ognuna ha un nome suo e cambia una tecnica; come si trovano, come si travasano, come se ne fa una nuova |
 | `note/segreti.md` | i Segreti della Via: le scelte ai livelli 20, 30, 40 e 50, e quello che si riprende al 60; **da dove si leggono i numeri di chi gioca**; come se ne fa uno nuovo |
 | `note/crescita.md` | branchi e farming, curva dei livelli, missioni, bottino; **quanto dura salire fino al 65** (`tools/sim/crescita.mjs`) e com'è l'ultimo livello |
-| `note/incontri.md` | le undici missioni in cui succede qualcosa (31-61): chi ti chiama per nome nella nebbia, il Quattro, il fuoco da difendere, la statua che si volta, la corsa ai bracieri, il duello…; come se ne fa una |
+| `note/incontri.md` | le quattordici missioni in cui succede qualcosa (12-61): gli spaventapasseri, i soldati senza faccia, la tigre che cammina nelle tue orme, chi ti chiama per nome nella nebbia, il Quattro, il fuoco da difendere, la statua che si volta, la corsa ai bracieri, il duello…; come se ne fa una |
 | `note/mostri.md` | figure, famiglie, creature importate, boss e loro meccaniche |
 | `note/mondo.md` | terreno, villaggi, luoghi, scenografia, mappe lontane, Vestigia, Lago |
 | `note/cielo-luce.md` | giorno e notte, meteo, nebbia, passata finale, luci, acqua |
@@ -121,10 +121,10 @@ stendardi davanti alla sala, in sella, e quello che chiama gli altri dove sei ·
 **la storia ha un finale** (`note/finale.md`): i tre raid entrano nella catena, e poi **Tegata**, il gigante di carta con la figura, l'armatura e l'arma di chi lo guarda, lo scontro più duro e più spaventoso del gioco (cinque atti: conta al buio, foglio spaccato in due, mille mani, bocca
 che risucchia; a ogni sconfitta una voce in più rialza la squadra). Quando non ha più vita fa una domanda sola. Due risposte, due finali, e il mondo dopo non è più lo stesso; la campana del villaggio la suona chi ha risposto, per chi comincia. ·
 **il gioco si ferma al 65** (deciso il 31 dicembre): l'ultimo livello lo dà la campana, in fondo alla storia, e il drago che a ogni livello se ne va quella volta resta (`shared/ultimo.js`, `drago_fedele.gd`) ·
-**undici incontri** fra il 31 e il 61 (`note/incontri.md`): missioni in cui non si contano i mostri, con le loro regole (`server/incontri.js`) e le loro scene (`incontri.gd`, `incontri_selva.gd`).
+**quattordici incontri** fra il 12 e il 61 (`note/incontri.md`): missioni in cui non si contano i mostri, con le loro regole (`server/incontri.js`) e le loro scene (`incontri.gd`, `incontri_selva.gd`, `incontri_confine.gd`); i tre prima del 30 stanno nel mondo aperto.
 
 **Da fare**, in ordine di peso (30 dicembre, «cosa manca per renderlo un gioco completo»): far provare tutto a persone vere (per ora solo bot) · quattro obelischi da finire di
-scolpire · versioni leggere, fuse, delle figure lontane · prima del 30 quasi tutte le missioni sono ancora «uccidine dodici»: qualche incontro anche lì, se quelli di adesso piacciono.
+scolpire · versioni leggere, fuse, delle figure lontane · prima del 12 le missioni sono ancora tutte «uccidine dodici»: qualche incontro in più, se quelli di adesso piacciono (idee in fondo a `note/incontri.md`).
 
 **Da decidere con l'autore**: nomi nuovi delle classi (li dà lui: «Mietitore» e «Negromante» sono provvisori); se i calzari devono tornare a cambiare aspetto; un parere sulle musiche (nessuno le ha ancora ascoltate).
 
@@ -148,7 +148,7 @@ di un luogo o di una mappa), `/ora 22 ferma`, `/meteo tempo`, `/destriero 20`, `
 - `server/` — Node.js (HTTP + WebSocket), logica autoritativa: `world.js` più i moduli installati su World (`mappe`, `missioni`, `bottino`,
   `altolivello`, `prove`, `luoghi`, `cielo`, `sociale`, `mischia`, `vie`, `servi`, `unici`, `incursioni`, `giganti`, `mano`, `anime`, `segreti`, `cofani`, `casata`, `mercato`, `mestieri`, `finale`, `ultimo`, `incontri`: un passo nuovo del giro del mondo va in `PASSI_DEL_GIRO`, non dentro `tick`; **mai due metodi con lo stesso nome**, il secondo copre il primo in silenzio e lo controlla
   `tools/prove/anime.mjs`), salvataggi JSON (`db.js`).
-- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `mano.js`: lampi e colpi preparati; `anime.js`: le armi leggendarie; `segreti.js`: i Segreti della Via; `cofani.js`: il premio della settimana; `casata.js`: gradi, ruoli, impegni e stemmi; `mercato.js`: forestieri, prezzi e gabella; `mestieri.js`: mestieri, ricette, effetti; `nodi.js`: dove si raccoglie; `finale.js`: la risposta a Tegata e la campana; `ultimo.js`: il livello 65; `incontri.js`: gli undici incontri; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
+- `shared/` — dati (`data.js`: classi, abilità, oggetti, mostri; `vie.js`: le otto Vie; `unici.js`: i pezzi unici; `mano.js`: lampi e colpi preparati; `anime.js`: le armi leggendarie; `segreti.js`: i Segreti della Via; `cofani.js`: il premio della settimana; `casata.js`: gradi, ruoli, impegni e stemmi; `mercato.js`: forestieri, prezzi e gabella; `mestieri.js`: mestieri, ricette, effetti; `nodi.js`: dove si raccoglie; `finale.js`: la risposta a Tegata e la campana; `ultimo.js`: il livello 65; `incontri.js`: i quattordici incontri; `missioni`, `mappe`, `prove`, `altolivello`, `luoghi`, `aspetto`, `cielo`, `sociale`,
   `postura`, `scenografia`) e geografia (`world.js`: terreno, villaggi, strade, ostacoli).
 - `godot/` — il client: script in `godot/script/`, shader in `godot/shader/`, dati esportati in `godot/dati/`, modelli in `godot/modelli/`,
   texture, font e suoni. `tools/godot/` esporta i dati, dipinge terreno e mappe.
