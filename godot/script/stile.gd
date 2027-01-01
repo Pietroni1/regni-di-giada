@@ -289,6 +289,8 @@ static func d_riempi(ci: RID, pts: PackedVector2Array, alto: Color, basso: Color
 		tutto = tutto.expand(p)
 	if tutto.size.x < 0.1 or tutto.size.y < 0.1:      # un riquadro appena nato, senza ancora una misura: Godot si lamenterebbe
 		return
+	if absf(tutto.position.x) > 30000.0 or absf(tutto.position.y) > 30000.0:      # sopra la testa di chi sta accanto alla visuale: finisce a duecentomila pixel, dove i conti non tornano più
+		return
 	var da := tutto.position.x if di_lato else tutto.position.y
 	var a := tutto.end.x if di_lato else tutto.end.y
 	var colori := PackedColorArray()
