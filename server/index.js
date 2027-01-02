@@ -207,7 +207,7 @@ function charSummary(c) {
   return {
     id: c.id, name: c.name, cls: c.cls, kd: c.kingdom, lvl: c.lvl, sx: c.sex === 'f' ? 'f' : 'm', asp: c.asp || null,
     w: w ? w.id : null, wu: w ? w.up : 0, wr: w ? w.r || 0 : 0, b: b ? b.id : null, bu: b ? b.up : 0, br: b ? b.r || 0 : 0,
-    h: e.head ? e.head.id : null, hu: e.head ? e.head.up || 0 : 0, hr: e.head ? e.head.r || 0 : 0, f: e.feet ? e.feet.id : null, via: c.via || null, ti: c.titolo || null, zona, ult: c.ult || c.visto || 0,
+    h: e.head ? e.head.id : null, hu: e.head ? e.head.up || 0 : 0, hr: e.head ? e.head.r || 0 : 0, f: e.feet ? e.feet.id : null, tn: world.tintaDi(c), gr: world.aspettoScelto(c), via: c.via || null, ti: c.titolo || null, zona, ult: c.ult || c.visto || 0,
   };
 }
 

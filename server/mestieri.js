@@ -1,7 +1,7 @@
 // I mestieri: impararli, raccogliere nel mondo, lavorare accanto al maestro, e quello che fanno le cose fatte a mano. Metodi aggiunti a World (installaMestieri in fondo a server/world.js).
 // Nomi, ricette ed effetti in shared/mestieri.js, i posti in shared/nodi.js, il progetto in note/mestieri.md.
 //
-//   p.ch.mest  = { io: { erborista: punti, … }, nodi: { indice: quando torna }, tn tinta dell'armatura, gu gualdrappa, sella: 10 }
+//   p.ch.mest  = { io: { erborista: punti, … }, nodi: { indice: quando torna }, gu gualdrappa (la tinta dell'armatura: server/guardaroba.js), sella: 10 }
 //   p.ch.doni  = { effetto: quando finisce }      decotti, filo, fodere e talismani: restano uscendo dal gioco e cadendo
 //
 // Dal client { t: 'mest', npc, a: … }: info · impara k · dimentica k · raccogli i · lascia · fai id n x
@@ -228,7 +228,7 @@ const metodi = {
     if (!it || it.type !== 'dono') return false;
     const M = this.mestieriDi(p);
     if (it.buff) this.mettiDono(p, it.buff);
-    else if (it.tinta) { if (M.tn === it.tinta) return this.err(p, 'È già di quel colore'), true; M.tn = it.tinta; this.cambiaAspetto(p); this.sys(p, `La tua armatura ha preso il colore: ${it.name.replace('Tinta ', '')}.`); }
+    else if (it.tinta) { if (!this.tingi(p, it.tinta)) return this.err(p, 'È già di quel colore'), true; this.cambiaAspetto(p); this.sys(p, `I drappi della tua armatura sono ora color ${it.name.replace('Tinta ', '')}. La tinta resta nel tuo guardaroba: si può mettere dove si vuole.`); }
     else if (it.gualdrappa) {
       if (!p.ch.horse) return this.err(p, 'Prima ti serve un destriero'), true;
       if (M.gu === it.gualdrappa) return this.err(p, 'Ce l\'ha già addosso'), true;
@@ -243,7 +243,7 @@ const metodi = {
     p.invDirty = p.selfDirty = true; this.salvaPresto();
     return true;
   },
-  cambiaAspetto(p) { p.vis++; this.touch(p); this.send(p, { t: 'tinto', tn: this.mestieriDi(p).tn || null, gu: this.mestieriDi(p).gu || null }); },
+  cambiaAspetto(p) { p.vis++; this.touch(p); this.send(p, { t: 'tinto', tn: this.tintaDi(p.ch), gu: this.mestieriDi(p).gu || null }); },
   posaCalderone(p) {
     if (this.inArena(p)) { this.err(p, 'Non nell\'Arena'); return false; }
     if (NOW() - (p.lastCombat || 0) < 4000) { this.err(p, 'Non mentre combatti'); return false; }
@@ -275,7 +275,6 @@ const metodi = {
   },
   // Dal fabbro: una lamina, sei punti in più. Si consuma comunque.
   laminaTempra(p, vuole) { if (!vuole || this.countItem(p, 'lamina_tempra') < 1) return 0; this.takeItem(p, 'lamina_tempra', 1); return LAMINA; },
-  tintaDi(ch) { return ch.mest && ch.mest.tn || null; },
   gualdrappaDi(ch) { return ch.mest && ch.mest.gu || null; },
 
   // ------------------------------------------------------------ comandi per le prove

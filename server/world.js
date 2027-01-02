@@ -38,6 +38,7 @@ import { installaCofani } from './cofani.js';
 import { installaCasata } from './casata.js';
 import { installaMercato } from './mercato.js';
 import { installaMestieri } from './mestieri.js';
+import { installaGuardaroba } from './guardaroba.js';
 import { installaFinale } from './finale.js';
 import { livPremioProva } from '../shared/cofani.js';
 import { installaProvaTutto } from './provatutto.js';
@@ -175,7 +176,7 @@ function migrate(ch) {
 }
 
 // Gli ultimi passi del giro del mondo, dopo giocatori, mostri, Prove, mappe e nascite, nell'ordine di sempre (ognuno nel suo modulo): `tick` li chiama uno per uno, ognuno nel suo `try`.
-const PASSI_DEL_GIRO = ['tickBranchi', 'tickMissioni', 'tickPericoli', 'tickAltoLivello', 'tickCasata', 'tickMercato', 'tickMestieri', 'tickCielo', 'tickLuoghi', 'tickSociale', 'tickUltimo', 'tickIncontri'];
+const PASSI_DEL_GIRO = ['tickBranchi', 'tickMissioni', 'tickPericoli', 'tickAltoLivello', 'tickCasata', 'tickMercato', 'tickMestieri', 'tickGuardaroba', 'tickCielo', 'tickLuoghi', 'tickSociale', 'tickUltimo', 'tickIncontri'];
 
 export class World {
   constructor(db, cfg, saveConfig) {
@@ -481,6 +482,7 @@ export class World {
     this.rientra(p);         // disconnesso da poco: torna nel gruppo e nella Prova
     this.socialeEntra(p);    // pegno di scambi interrotti, amici (server/sociale.js)
     this.mestieriEntra(p);   // mestieri, e decotti e talismani non ancora finiti (server/mestieri.js)
+    this.guardaEntra(p);     // l'aspetto scelto, e quello che l'account ha trovato (server/guardaroba.js)
     this.mercatoEntra(p);    // tael e cose che aspettano al mercato (server/mercato.js)
     this.casataEntra(p);     // la propria casata, e gli stendardi di quelle dei tre regni (server/casata.js)
     this.cieloEntra(p);      // che ora è e che tempo fa (server/cielo.js)
@@ -758,13 +760,13 @@ export class World {
         return { ...base, k: 'p', n: e.name, cls: e.cls, kd: e.kingdom, sx: e.ch.sex === 'f' ? 'f' : 'm', asp: e.ch.asp || null, via: e.ch.via || null, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp,
           w: eq.weapon ? eq.weapon.id : null, wu: eq.weapon ? eq.weapon.up : 0, wr: eq.weapon ? eq.weapon.r || 0 : 0,
           b: eq.body ? eq.body.id : null, bu: eq.body ? eq.body.up : 0, br: eq.body ? eq.body.r || 0 : 0, h: eq.head ? eq.head.id : null, hu: eq.head ? eq.head.up || 0 : 0, hr: eq.head ? eq.head.r || 0 : 0, f: eq.feet ? eq.feet.id : null,
-          gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, cas: this.vessilloDi(e.ch), tn: this.tintaDi(e.ch), gu: this.gualdrappaDi(e.ch), mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
+          gm: e.gm ? 1 : 0, dead: e.dead ? 1 : 0, au: e.aura || null, ti: e.ch.titolo || null, cas: this.vessilloDi(e.ch), tn: this.tintaDi(e.ch), gr: this.aspettoScelto(e.ch), gu: this.gualdrappaDi(e.ch), mt: e.mounted && e.ch.horse ? HORSE.tierOf(e.ch.horse.lvl) : 0, ml: e.mounted && e.ch.horse ? e.ch.horse.lvl : 0 };
       }
       case 'mob': {
         const o = { ...base, k: 'm', ty: e.type, n: e.name, lvl: e.lvl, hp: Math.round(e.hp), mhp: e.maxHp };
         // Postura (solo élite, boss e fantoccio): po = % rimasta, sq = millisecondi di Squilibrio rimasti
         if (e.postMax) { o.po = Math.round(e.post / e.postMax * 100); if (e.squil) o.sq = Math.max(0, e.squilUntil - NOW()); }
-        if (e.copia) { const q = this.info(e.copia); o.cp = { cls: q.cls, kd: q.kd, sx: q.sx, asp: q.asp, w: q.w, wu: q.wu, wr: q.wr, b: q.b, bu: q.bu, br: q.br, h: q.h, hu: q.hu, hr: q.hr, f: q.f }; }   // il doppio di qualcuno (server/incursioni.js)
+        if (e.copia) { const q = this.info(e.copia); o.cp = { cls: q.cls, kd: q.kd, sx: q.sx, asp: q.asp, w: q.w, wu: q.wu, wr: q.wr, b: q.b, bu: q.bu, br: q.br, h: q.h, hu: q.hu, hr: q.hr, f: q.f, tn: q.tn, gr: q.gr }; }   // il doppio di qualcuno (server/incursioni.js)
         if (e.pegno) o.pg = 1;
         return o;
       }
@@ -1711,6 +1713,7 @@ export class World {
       case 'casata': return this.onCasata(p, msg);      // server/casata.js
       case 'merc': return this.onMercato(p, msg);       // server/mercato.js
       case 'mest': return this.onMestiere(p, msg);      // server/mestieri.js
+      case 'gua': return this.onGuardaroba(p, msg);     // server/guardaroba.js
       case 'incontro': return this.onIncontro(p, msg);          // le missioni in cui succede qualcosa (server/incontri.js)
       case 'campana': return this.onCampana(p);         // la campana del villaggio (server/finale.js)
       case 'alto': return this.onAltoLivello(p, msg);   // titoli, negozio dell'onore, imprese (server/altolivello.js)
@@ -3132,6 +3135,7 @@ export class World {
       case 'pieno': return this.riempi(p);                                       // per le prove: il colpo finale pronto al massimo, come lo vuole la Via (server/mano.js)
       case 'anima': return this.comandoAnima(p, a.join(' '));                     // per le prove: /anima [id o nome | nessuna | borsa]
       case 'mestiere': return this.comandoMestiere(p, a);                        // /mestiere impara k | punti k n | roba n | nodo tipo fascia
+      case 'guardaroba': return this.comandoGuardaroba(p, a);                     // /guardaroba tutto | niente | spoglia | caso | z.s=ombra4 t.dr=giada au=corvi…
       case 'mercato': return this.comandoMercato(p, a);                           // /mercato prova | giorno | venduto | svuota
       case 'cofani': return this.comandoCofani(p, a);                             // i tre cofani di Yun e l'albo: /cofani pronti 6 8
       case 'segreto': return this.comandoSegreto(p, a.join(' '));                 // per le prove: /segreto [id o nome | nessuno | tutti duelli]
@@ -3630,5 +3634,6 @@ installaCofani(World);
 installaCasata(World);
 installaMercato(World);
 installaMestieri(World);
+installaGuardaroba(World);
 installaFinale(World);
 installaProvaTutto(World, makeEquip);
