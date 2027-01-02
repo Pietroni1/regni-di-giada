@@ -186,8 +186,8 @@ static func umano(modello: String, wear: Dictionary, tipo_arma := "sword", grado
 			# lo stesso ai gomiti, per chi porta le maniche lunghe
 			chiave = mi.find_blend_shape_by_name("sotto_braccia")
 			if chiave >= 0:
-				var maniche := false
-				for c in ["mistico_base", "lama_n2", "lama_n3", "lama_n4", "negromante_base", "lama_a2", "lama_a3", "lama_a4", "gente_erbe", "gente_scriba", "gente_vedova", "gente_sarta"]:
+				var maniche := Guardaroba.maniche(wear)
+				for c in ["mistico_base", "lama_n2", "lama_n3", "lama_n4", "gente_erbe", "gente_scriba", "gente_vedova", "gente_sarta"]:
 					maniche = maniche or wear.has(c)
 				mi.set_blend_shape_value(chiave, 1.0 if maniche else 0.0)
 			# e ai piedi, per chi porta gli stivali veri (completi dello stile nuovo: `lama_n2`, `ombra_x1`…)
@@ -767,13 +767,21 @@ func tira_arco() -> void:
 
 
 ## Effetti per livello di potenziamento e rarità: wu/wr dell'arma, bu/br dell'armatura. mio = è il proprio personaggio.
-func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool) -> void:
+func metti_effetti(wu: int, wr: int, bu: int, br: int, mio: bool, gr := {}) -> void:
+	# il bagliore scelto al posto del suo (Equip.TEMI), o niente
+	var corpo := String(gr.get("bc", _tipo_arma))
+	_tema_arma = String(gr.get("ba", _tema_arma))
+	if _tema_arma == "-":
+		_tema_arma = _tipo_arma
+		wu = 0
+		wr = 0
 	var l := Equip.tema(_tema_arma, wu)
 	for a in armi:
 		Equip.effetti_arma(a, wu, wr, mio, _tema_arma)
 	for sc in _scie:
 		(sc as Equip.Scia).colore = l.c1.lightened(0.15) if not l.is_empty() else Equip.SCIA_DI.get(_tema_arma, Color(0.50, 0.58, 0.66))
-	Equip.aura_armatura(self, bu, br, _tipo_arma)
+	if corpo != "-":
+		Equip.aura_armatura(self, bu, br, corpo)
 
 
 ## Ha in mano un'arma che tocca chi colpisce?
@@ -825,7 +833,8 @@ func segni_a_terra(dove: Transform3D) -> void:
 		_terra.transform = dove
 
 
-## Aura di classe (effetto permanente, id in BUFFS): la accende attorno al corpo, o la spegne con id vuoto.
+## Aura di classe (effetto permanente, id in BUFFS): la accende attorno al corpo, o la spegne con id vuoto. Chi gioca può averne scelta un'altra, di un altro colore, o nessuna.
+var aura_scelta := {}                     # { au, ac } di shared/guardaroba.js
 func metti_aura(id: String, adesso := true) -> void:
 	var vecchia := get_node_or_null("AuraClasse")
 	if vecchia != null:
@@ -835,7 +844,7 @@ func metti_aura(id: String, adesso := true) -> void:
 		else:
 			vecchia.queue_free()
 	if id != "":
-		var a := Tecniche.aura(id)            # oggetti che girano attorno al corpo (tecniche.gd)
+		var a := Tecniche.aura(id, aura_scelta)            # oggetti che girano attorno al corpo (tecniche.gd)
 		if a != null:
 			a.name = "AuraClasse"
 			(a as AuraVia).chi = self

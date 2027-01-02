@@ -6,6 +6,7 @@
 //     a: { sword: 'sword2', bow: 'arco_pennello' },   l'aspetto dell'arma, tipo per tipo
 //     t: { dr: 'giada', pi: 'fumo' },              le tinte, materia per materia
 //     ba: 'sangue', bc: '-',                       il bagliore dell'arma e quello ai piedi (potenziamento): un altro, o niente
+//     co: 'ombra',                                 la corona che si accende sul copricapo potenziato: quella di un'altra classe, o niente
 //     au: 'corvi', ac: 'viola',                    l'aura: un'altra forma, niente («-»), un altro colore
 //     dr: 0 }                                      il drago del 65 che non si vede
 //
@@ -24,10 +25,10 @@ export const PEZZI = {
   i: { nome: 'Stivali', quale: 'gli stivali', mai: true },
 };
 export const PEZZI_IDS = Object.keys(PEZZI);
-// Le materie che si tingono, e le parti dei modelli a cui va il colore (personaggio.gd): la seconda è più scura.
+// Le materie che si tingono, e le parti dei modelli a cui va il colore (personaggio.gd; di quanto si scostano: Guardaroba.SCURA).
 export const MATERIE = {
-  st: { nome: 'Stoffe', parti: ['stoffa', 'stoffa2'] }, dr: { nome: 'Drappi e mantello', parti: ['regno', 'fascia'] }, pi: { nome: 'Piastre', parti: ['piastre', 'acciaio'] },
-  or: { nome: 'Orli e borchie', parti: ['bordo'] }, cu: { nome: 'Cuoio', parti: ['cuoio', 'suola'] }, os: { nome: 'Ossa', parti: ['osso'] }, ge: { nome: 'Occhi e pietre', parti: ['gemma'] },
+  st: { nome: 'Stoffe', parti: ['stoffa', 'stoffa2'] }, dr: { nome: 'Drappi e mantello', parti: ['regno', 'fascia'] }, pi: { nome: 'Piastre', parti: ['piastre', 'lamelle', 'acciaio'] },
+  or: { nome: 'Orli e borchie', parti: ['bordo'] }, cu: { nome: 'Cuoio', parti: ['cuoio', 'cuoio2', 'suola'] }, os: { nome: 'Ossa', parti: ['osso'] }, ge: { nome: 'Occhi e pietre', parti: ['gemma'] },
 };
 export const MATERIE_IDS = Object.keys(MATERIE);
 
@@ -65,6 +66,9 @@ export const BAGLIORI = {
   fulmine: { nome: 'Fulmine', cls: 'lama' }, ombra: { nome: 'Veleno', cls: 'ombra' }, sangue: { nome: 'Sangue', cls: 'mietitore' }, ossa: { nome: 'Fuochi fatui', cls: 'negromante' },
   fiamma: { nome: 'Fiamma' }, astrale: { nome: 'Stelle' }, brace: { nome: 'Brace', da: { unico: true, come: 'Trova un pezzo unico dei tre Esattori' } },
 };
+
+// Quello che si accende sul copricapo dal +7 (elmi.gd), una per classe. Ce l'ha chi ha un copricapo di quella classe.
+export const CORONE = { lama: 'I tamburi del tuono', ombra: "L'eclissi", mietitore: 'Le falci', negromante: 'Le anime' };
 
 // ------------------------------------------------------------------ quando si hanno
 export const LIV_GRADO = [1, 1, 10, 20, 30];                         // a che livello si comincia a portare ogni grado
@@ -155,6 +159,8 @@ export function pulisci(x) {
   if (Object.keys(a).length) ap.a = a;
   if (Object.keys(t).length) ap.t = t;
   for (const k of ['ba', 'bc']) { const v = o(x)[k]; if (v === NIENTE) ap[k] = v; else if (typeof v === 'string' && Object.hasOwn(BAGLIORI, v)) { ap[k] = v; serve.push(['g:' + v]); } }
+  const co = o(x).co;
+  if (co === NIENTE) ap.co = co; else if (typeof co === 'string' && Object.hasOwn(CORONE, co)) { ap.co = co; serve.push([1, 2, 3, 4].map((g) => `e:${co}${g}`)); }
   const au = o(x).au;
   if (au === NIENTE) ap.au = au; else if (typeof au === 'string' && Object.hasOwn(AUREE, au)) { ap.au = au; serve.push(['n:' + au]); }
   if (typeof o(x).ac === 'string' && Object.hasOwn(FUOCHI, x.ac)) ap.ac = x.ac;

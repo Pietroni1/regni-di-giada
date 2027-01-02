@@ -38,10 +38,10 @@ func aggancia() -> void:
 	Rete.su("mestfatto", _su_fatto)
 	Rete.su("tinto", func(m: Dictionary) -> void:
 		if gioco.me != null:
-			gioco.me.info["tn"] = m.get("tn")
 			gioco.me.info["gu"] = m.get("gu")
+			gioco.me.info["tn"] = m.get("tn")
 			gioco.me._costruisci()
-			gioco.fx.stelle(gioco.me.petto(), Dati.colore(int(Dati.gioco.MESTIERI.tinte[String(m.tn)][1])) if m.get("tn") != null else COLORE, 18, 2.4, 0.9))
+			gioco.fx.stelle(gioco.me.petto(), Guardaroba.colore(m.get("tn"), COLORE), 18, 2.4, 0.9))
 
 
 # ------------------------------------------------------------------ che cosa so fare

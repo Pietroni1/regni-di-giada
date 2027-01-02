@@ -1,6 +1,7 @@
 extends Node
 ## I ritratti degli oggetti: fotografa uno per uno tutti gli oggetti del gioco (le stesse forme che cadono a terra, `OggettoTerra`) su fondo trasparente, e ne fa un foglio solo.
 ##   tools/banco/scena.sh foto_icone icone [--solo=id,id] [--lato=256]
+##   tools/banco/scena.sh foto_icone pezzi --pezzi=1       i pezzi delle armature, per il Guardaroba («s:lama3» le spalle della Lama di terzo grado)
 ## Esce `<nome>.png` (celle in fila) e `<nome>.json` ({lato, colonne, celle: {id: numero}}). Le icone vere, col contorno e rimpicciolite, le fa da lì `tools/godot/icone_oggetti.py`.
 
 const INSIEME := 6                       # quante finestre lavorano insieme
@@ -74,7 +75,10 @@ func _posa(id: String) -> Dictionary:
 	var quanto := 1.0
 	var da := -INF                               # del bastone si vedono solo questi metri, dalla cima in giù
 	var g := Unici.grado(it)
-	if String(it.get("type", "")) == "weapon":
+	if id.substr(1, 1) == ":":                   # un pezzo d'armatura: mantelli e dorso da dietro
+		n.add_child(Guardaroba.sciolto(id.left(1), id.substr(2).left(-1), int(id.right(1))))
+		occhio = Vector2(PI - 0.45, -0.12) if id.left(1) in ["m", "d"] else Vector2(-0.42, -0.14)
+	elif String(it.get("type", "")) == "weapon":
 		var Forme := OggettoTerra.Forme
 		match String(it.get("wt", "sword")):
 			"daggers":
@@ -206,6 +210,15 @@ func _giro() -> void:
 	var fila: Array[String] = []
 	var chi := {}
 	var tutti: Array = Dati.ITEMS.keys() + ["tael"]
+	if _arg.has("pezzi"):
+		tutti = []
+		for l: String in Dati.gioco.GUARDAROBA.pezzi:
+			for c: String in Dati.CLASSES:
+				for g in range(1 if l == "e" else 0, 5):
+					var n := Guardaroba.sciolto(l, c, g)
+					if n != null:
+						tutti.append("%s:%s%d" % [l, c, g])
+						n.free()
 	if _arg.has("solo"):
 		tutti = Array(String(_arg.solo).split(","))
 	for id: String in tutti:
@@ -231,7 +244,7 @@ func _giro() -> void:
 		RenderingServer.global_shader_parameter_set("notte", 1.0 if giri[g][0] else 0.0)
 		for i in usate:
 			var f := _finestre[i]
-			(f.am as Environment).tonemap_exposure = ESPOSTE if giri[g][0] else 1.0
+			(f.am as Environment).tonemap_exposure = ESPOSTE if giri[g][0] or _arg.has("pezzi") else 1.0
 			var p := _posa(fila[quali[i]])
 			f.vp.add_child(p.nodo)
 			f.cosa = p.nodo

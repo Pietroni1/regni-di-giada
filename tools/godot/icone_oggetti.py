@@ -4,6 +4,8 @@
     python3 tools/godot/icone_oggetti.py $BANCO/foto/icone.png                  # scrive godot/texture/icone_oggetti.png e godot/dati/icone_oggetti.json
     tools/banco/importa.sh
 
+I pezzi del Guardaroba (`scena.sh foto_icone pezzi --pezzi=1`) allo stesso modo: `icone_oggetti.py $BANCO/foto/pezzi.png godot/texture/icone_guardaroba.png godot/dati/icone_guardaroba.json`.
+
 Ogni cella si rimpicciolisce a 128 punti e prende un contorno scuro e un'ombra sotto: a 40 punti, nella sua casella, è quello che la stacca. Le armi lunghe escono dalla cella (di falci
 e bastoni si vede la cima): lì il manico si perde nel buio, sennò dentro la cornice sembrerebbe mozzato. In coda al foglio ci sono le caselle
 (`tools/antico/caselle.py`): ferro e smalto, una per rarità, più quella vuota. Si rifà quando cambia una forma di `bottino.glb`, un'arma o la tabella di `oggetto_terra.gd`, e quando nasce un oggetto nuovo (senza, l'icona resta quella disegnata da codice).
@@ -76,13 +78,13 @@ def main():
     im = Image.open(foto).convert('RGBA')
     la, co = int(dati['lato']), int(dati['colonne'])
     quante = max(int(v) for v in dati['celle'].values()) + 1
-    righe = -(-(quante + 6) // co)
+    righe = -(-(quante + (6 if len(sys.argv) < 3 else 0)) // co)
     out = Image.new('RGBA', (co * LATO, righe * LATO), BORDO + (0,))
     for q in range(quante):
         x, y = q % co, q // co
         out.paste(cella(im.crop((x * la, y * la, (x + 1) * la, (y + 1) * la))), (x * LATO, y * LATO))
     celle = {k: int(v) for k, v in dati['celle'].items()}
-    for g in range(6):                       # le caselle, in coda: una per rarità e quella vuota
+    for g in range(6 if len(sys.argv) < 3 else 0):          # le caselle, in coda: una per rarità e quella vuota (solo nel foglio degli oggetti)
         q = quante + g
         out.paste(casella(g), (q % co * LATO, q // co * LATO))
         celle[f'casella_{g}'] = q

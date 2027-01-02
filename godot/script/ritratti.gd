@@ -16,12 +16,14 @@ const VISTE := {                                   # quota guardata, metri inqua
 	"barba": [2.055, 0.37, 0.38],
 	"capelli": [2.125, 0.56, 0.62],
 	"busto": [1.585, 0.92, 0.42],
+	"intero": [1.34, 2.95, 0.42],          # tutta la figura, vestita com'è in `info` (i completi del Guardaroba)
 }
 
 static var _fatti := {}                            # ritratti già fatti (chiave: corpo, aspetto e vista)
 
 var _vp: SubViewport
 var _cam: Camera3D
+var _telo: ColorRect
 var _p: Personaggio = null
 var _chi := ""                                     # classe, regno e corpo della figura di adesso
 var _coda: Array = []
@@ -66,6 +68,7 @@ func _init() -> void:
 	m.set_shader_parameter("bordi", 0.0)
 	telo.material = m
 	sopra.add_child(telo)
+	_telo = telo
 	_vp.add_child(sopra)
 
 
@@ -83,6 +86,8 @@ func chiedi(info: Dictionary, asp: Dictionary, vista: String, su: Callable) -> v
 	var chi := "%s|%s|%s" % [info.get("cls"), info.get("kd"), info.get("sx")]
 	if vista == "busto":
 		chi += "|%s" % info.get("b")
+	elif vista == "intero":
+		chi = JSON.stringify(info)
 	var k := chi + "|" + vista + "|" + (JSON.stringify(asp) if vista != "busto" else str(asp.get("pel")))
 	if _fatti.has(k):
 		su.call(_fatti[k])
@@ -114,7 +119,7 @@ func _nuova_figura(r: Dictionary) -> void:
 	if _p != null:
 		_p.queue_free()
 	# senza armatura (tranne per i busti) e senza copricapo: si devono vedere testa e collo
-	_p = Entita.figura_giocatore({"cls": r.info.cls, "kd": r.info.kd, "sx": r.info.sx, "asp": r.asp, "b": r.info.get("b") if r.vista == "busto" else null, "w": null, "h": null, "f": null})
+	_p = Entita.figura_giocatore(r.info if r.vista == "intero" else {"cls": r.info.cls, "kd": r.info.kd, "sx": r.info.sx, "asp": r.asp, "b": r.info.get("b") if r.vista == "busto" else null, "w": null, "h": null, "f": null})
 	_p.da_ritoccare = true
 	_vp.add_child(_p)
 	_p.muovi(0.0, 0.1)
@@ -122,8 +127,10 @@ func _nuova_figura(r: Dictionary) -> void:
 
 
 func _in_posa(r: Dictionary) -> void:
-	_p.metti_testa(Aspetto.stile(r.asp), Aspetto.tinta(r.asp), Color(0.15, 0.15, 0.2), Stile.regno(String(r.info.kd)))
-	Aspetto.applica(_p, r.asp, String(r.info.sx) == "f")
+	if r.vista != "intero":
+		_p.metti_testa(Aspetto.stile(r.asp), Aspetto.tinta(r.asp), Color(0.15, 0.15, 0.2), Stile.regno(String(r.info.kd)))
+		Aspetto.applica(_p, r.asp, String(r.info.sx) == "f")
+	_telo.visible = r.vista != "intero"                # nel gioco la figura accanto non ce l'ha
 	var v: Array = VISTE.get(r.vista, VISTE.volto)
 	_p.rotation.y = v[2]
 	_cam.position = Vector3(0, v[0] + 0.02, float(v[1]) * 0.5 / tan(deg_to_rad(_cam.fov * 0.5)))

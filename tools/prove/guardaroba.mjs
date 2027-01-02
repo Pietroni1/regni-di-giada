@@ -32,11 +32,11 @@ console.log('I dati');
 
 console.log('Quello che arriva da fuori');
 {
-  for (const x of [null, 5, 'x', [], { z: null }, { z: [1] }, { z: { q: 'lama3', s: 'lama9', p: '-', i: '-', e: 'lama0', m: { a: 1 }, __proto__: { s: 'lama2' } } }, { a: { sword: 'bow2', spada: 'sword1', bow: 'falce_sipario' } }, { t: { st: 'nessuno', xx: 'fumo', dr: 'constructor' } }, { ba: 'x', bc: 1, au: 'toString', ac: '__proto__', dr: 5 }])
+  for (const x of [null, 5, 'x', [], { z: null }, { z: [1] }, { z: { q: 'lama3', s: 'lama9', p: '-', i: '-', e: 'lama0', m: { a: 1 }, __proto__: { s: 'lama2' } } }, { a: { sword: 'bow2', spada: 'sword1', bow: 'falce_sipario' } }, { t: { st: 'nessuno', xx: 'fumo', dr: 'constructor' } }, { ba: 'x', bc: 1, au: 'toString', ac: '__proto__', dr: 5 }, { co: 'toString' }, { co: 3 }])
     if (!uguali(G.pulisci(x).ap, {})) verifica('quello che non esiste si butta', false, JSON.stringify(x));
-  const buono = { z: { e: 'campana_kotoba', s: 'ombra4', p: 'lama2', m: '-', i: 'negromante1' }, a: { sword: 'sword2', bow: 'arco_pennello' }, t: { dr: 'giada', pi: 'fumo' }, ba: 'sangue', bc: '-', au: 'corvi', ac: 'viola', dr: 0 };
+  const buono = { z: { e: 'campana_kotoba', s: 'ombra4', p: 'lama2', m: '-', i: 'negromante1' }, a: { sword: 'sword2', bow: 'arco_pennello' }, t: { dr: 'giada', pi: 'fumo' }, ba: 'sangue', bc: '-', co: 'ombra', au: 'corvi', ac: 'viola', dr: 0 };
   verifica('quello che non esiste si butta, e il buono resta com\'è', uguali(G.pulisci({ ...buono, altro: 1, z: { ...buono.z, zz: 'lama1' } }).ap, buono));
-  verifica('ogni scelta ha la sua chiave', G.pulisci(buono).serve.every((l) => l.every((k) => G.voce(k))) && G.pulisci(buono).serve.length === 10, G.pulisci(buono).serve.map((l) => l.join('/')).join(' '));
+  verifica('ogni scelta ha la sua chiave', G.pulisci(buono).serve.every((l) => l.every((k) => G.voce(k))) && G.pulisci(buono).serve.length === 11, G.pulisci(buono).serve.map((l) => l.join('/')).join(' '));
 }
 
 // ------------------------------------------------------------------ il mondo

@@ -33,10 +33,16 @@ static func ha(modello: String, capo: String) -> bool:
 ## Appende allo scheletro i capi di `wear` che stanno in questi file: poi Personaggio.umano li tratta come gli altri (colori, shader, stoffe che si muovono).
 static func aggiungi(sk: Skeleton3D, modello: String, wear: Dictionary) -> void:
 	for capo in wear:
+		var zone := String(wear[capo].get("zone", "")) if wear[capo] is Dictionary else ""
 		for v: Array in _di(modello, String(capo)).get(String(capo), []):
+			var m: Mesh = v[1]
+			if zone != "":                              # solo qualche pezzo di quel completo (Guardaroba)
+				m = Guardaroba.taglio(modello, String(v[0]).trim_prefix("capo_"), m, zone)
+				if m == null:
+					continue
 			var mi := MeshInstance3D.new()
 			mi.name = v[0]
-			mi.mesh = v[1]
+			mi.mesh = m
 			mi.skin = v[2]
 			sk.add_child(mi)
 			mi.skeleton = NodePath("..")

@@ -74,7 +74,7 @@ func in_sella(livello: int) -> void:
 	corpo.in_sella = livello > 0
 	corpo.transform = Transform3D.IDENTITY
 	if livello > 0:
-		cavallo = Destrieri.crea(String(info.get("cls", "lama")), livello, _tinta(info.get("gu"), Dati.stoffa_regno(info.get("kd"))))
+		cavallo = Destrieri.crea(String(info.get("cls", "lama")), livello, Guardaroba.colore(info.get("gu"), Dati.stoffa_regno(info.get("kd"))))
 		if cavallo != null:
 			add_child(cavallo)
 			_quota_seduta = Destrieri.quota_seduta(corpo)
@@ -476,13 +476,7 @@ static func ha_completi(modello: String, classe := "lama") -> bool:
 
 
 func _giocatore() -> Personaggio:
-	return figura_giocatore(info, io)
-
-
-## Il colore di una tinta dei Conciatori (shared/mestieri.js, TINTE), o quello di prima se non ce n'è.
-static func _tinta(quale, altrimenti: Color) -> Color:
-	var t: Dictionary = Dati.gioco.get("MESTIERI", {}).get("tinte", {})
-	return Dati.colore(int(t[String(quale)][1])) if quale != null and t.has(String(quale)) else altrimenti
+	return figura_giocatore(info if io else Guardaroba.davanti(info), io)
 
 
 ## La figura di un giocatore dalle sue informazioni (cls, sx, kd, asp, w/b/h/f e potenziamenti): in gioco e, senza server,
@@ -491,7 +485,8 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	var classe := String(info.get("cls", "lama"))
 	var cls: Dictionary = Dati.CLASSES.get(classe, {})
 	var look: Dictionary = cls.get("look", {})
-	var regno := _tinta(info.get("tn"), Dati.stoffa_regno(info.get("kd")))
+	var gr := Guardaroba.di(info)                 # l'aspetto scelto da chi gioca: vince su quello dell'equipaggiamento, pezzo per pezzo
+	var regno := Guardaroba.colore(info.get("tn"), Dati.stoffa_regno(info.get("kd")))
 	var grado := 0
 	var corazza = info.get("b")
 	if corazza != null and Dati.ITEMS.has(corazza):
@@ -499,12 +494,11 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	var lista: Array = Dati.indice.get("classi", {}).get(classe, ["base_uomo", "base_donna"])
 	var modello: String = lista[mini(1 if String(info.get("sx", "m")) == "f" else 0, lista.size() - 1)]
 	var wear := {}
-	if ha_completi(modello, classe):
+	if (gr.has("z") or gr.has("t")) and Antiche.ha(modello, classe + "_a0"):
+		wear = Guardaroba.corpo(modello, classe, grado, regno, gr)
+	elif ha_completi(modello, classe):
 		# completo della classe: colori del «look» della classe, accento nel colore del regno
-		var tinte := {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
-				"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
-		if Tenebra.scuro():
-			tinte = Tenebra.colori(classe, regno)          # stile dark fantasy: stoffe quasi nere, metalli bruniti
+		var tinte := Guardaroba.colori(classe, regno)          # nello stile dark fantasy stoffe quasi nere, metalli bruniti
 		if info.get("tn") != null:                           # tinta da un Conciatore: mantello, strisce e fasce
 			tinte["regno"] = regno
 			tinte["fascia"] = regno.darkened(0.22)
@@ -529,31 +523,30 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 		wear["sandali"] = true          # senza calzari equipaggiati: sandali, non piedi nudi
 	var oscuro := Tenebra.ha_modelli(modello, classe)
 	var copre := 0                  # quanto il copricapo nasconde: i capelli, o anche la faccia
-	var unico := info.get("h") != null and bool(Dati.ITEMS.get(String(info.h), {}).get("unico", false))
-	if unico:
-		copre = [0, 0, 2][Unici.copre(String(info.h))]
-	elif info.get("h") != null and not oscuro:
+	var elmo := Guardaroba.elmo(info, gr)
+	var unico := String(elmo.id)                 # l'id, se in testa c'è un pezzo unico
+	if unico != "":
+		copre = [0, 0, 2][Unici.copre(unico)]
+	elif elmo.g > 0 and not oscuro:
 		# copricapo della classe (fasce, frontali, diademi: tools/blender/completi.py) secondo il grado del pezzo;
 		# sui modelli che non li hanno resta l'elmo uguale per tutti
-		var voce_h: Dictionary = Dati.ITEMS.get(String(info.h), {})
-		var gh := clampi(int(voce_h.get("tier", 1)), 1, 4)
-		var capo_h := "%s_e%d" % [classe, gh]
-		if Antiche.ha(modello, "%s_ae%d" % [classe, gh]):
-			capo_h = "%s_ae%d" % [classe, gh]
-			copre = Antiche.copre(classe, gh)
-			wear[capo_h] = {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
-					"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
-		elif (Dati.indice.get("modelli", {}).get(modello, {}).get("capi", []) as Array).has(capo_h):
-			wear[capo_h] = {"stoffa": Dati.colore(look.get("robe", 0x555555)), "stoffa2": Dati.colore(look.get("pants", 0x333333)),
-					"fascia": Dati.colore(look.get("trim", 0x8a7a5a)), "regno": regno}
-		else:
-			wear[String(voce_h.get("aspetto", info.h))] = true
+		var capo_h := "%s_ae%d" % [elmo.cls, elmo.g]
+		var suo: Dictionary = Dati.CLASSES.get(elmo.cls, cls).get("look", {})
+		var tinte_h := Guardaroba.tingi({"stoffa": Dati.colore(suo.get("robe", 0x555555)), "stoffa2": Dati.colore(suo.get("pants", 0x333333)),
+				"fascia": Dati.colore(suo.get("trim", 0x8a7a5a)), "regno": regno}, gr)
+		if Antiche.ha(modello, capo_h):
+			copre = Antiche.copre(elmo.cls, elmo.g)
+			wear[capo_h] = tinte_h
+		elif (Dati.indice.get("modelli", {}).get(modello, {}).get("capi", []) as Array).has("%s_e%d" % [elmo.cls, elmo.g]):
+			wear["%s_e%d" % [elmo.cls, elmo.g]] = tinte_h
+		elif info.get("h") != null:
+			wear[String(Dati.ITEMS.get(String(info.h), {}).get("aspetto", info.h))] = true
 	var tipo_arma := "fists"
 	var grado_arma := 1
 	var arma = info.get("w")
 	if arma != null and Dati.ITEMS.has(arma):
 		tipo_arma = String(Dati.ITEMS[arma].get("wt", "sword"))
-		grado_arma = Unici.grado(Dati.ITEMS[arma])
+		grado_arma = Guardaroba.arma(tipo_arma, Unici.grado(Dati.ITEMS[arma]), gr)
 	var p := Personaggio.umano(modello, wear, tipo_arma, grado_arma, Color(0.8, 0.56, 0.4), Dati.colore(look.get("trim", 0xb8a070)))
 	var donna := String(info.get("sx", "m")) == "f"
 	var asp: Dictionary = info.asp if info.get("asp") is Dictionary else {}
@@ -564,7 +557,7 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 	if not asp.is_empty():
 		stile = Aspetto.stile(asp)               # l'aspetto scelto da chi gioca vince su quello della classe
 		capelli = Aspetto.tinta(asp)
-	if unico and Unici.copre(String(info.h)) == 1 and stile == "topknot":
+	if unico != "" and Unici.copre(unico) == 1 and stile == "topknot":
 		stile = "short"          # la crocchia starebbe in mezzo alle facce legate dietro
 	if oscuro and stile != "bald":
 		stile = "short"          # sotto elmi chiusi e cappucci niente crocchie o code (i copricapi di classe lasciano liberi i capelli)
@@ -572,14 +565,16 @@ static func figura_giocatore(info: Dictionary, mio := false) -> Personaggio:
 		stile = "hood" if copre == 1 else "bald"             # sotto un cappuccio capelli rasati, sotto un elmo chiuso niente
 	p.metti_testa(stile, capelli, Dati.colore(look.get("robe", 0x26293a)), regno)
 	# chi porta una maschera (cappucci scuri, Ombra dal secondo copricapo in su o in corazza di quarto grado): vedi Aspetto.applica
-	p.coperto = 1.0 if (unico and Unici.copre(String(info.h)) > 0) or oscuro or copre == 2 or (copre == 1 and classe in ["ombra", "mietitore"]) or (classe == "ombra" and (grado >= 4 or wear.has("ombra_e2") or wear.has("ombra_e3") or wear.has("ombra_e4"))) else 0.0
+	p.coperto = 1.0 if (unico != "" and Unici.copre(unico) > 0) or oscuro or copre == 2 or (copre == 1 and elmo.cls in ["ombra", "mietitore"]) or (gr.get("z", {}).is_empty() and classe == "ombra" and (grado >= 4 or wear.has("ombra_e2") or wear.has("ombra_e3") or wear.has("ombra_e4"))) else 0.0
 	if not asp.is_empty():
 		Aspetto.applica(p, asp, donna)
-	if unico:
-		Unici.capo(p, String(info.h))
-	p.metti_effetti(int(info.get("wu", 0)), int(info.get("wr", 0)), int(info.get("bu", 0)), int(info.get("br", 0)), mio)
-	if info.get("h") != null:
-		Elmi.vesti(p, classe, int(info.get("hu", 0)), int(info.get("hr", 0)))
+	if unico != "":
+		Unici.capo(p, unico)
+	p.metti_effetti(int(info.get("wu", 0)), int(info.get("wr", 0)), int(info.get("bu", 0)), int(info.get("br", 0)), mio, gr)
+	var corona := String(gr.get("co", ""))                       # la corona si può tenere anche a testa scoperta
+	if info.get("h") != null and (elmo.g > 0 or corona.length() > 1):
+		Elmi.vesti(p, elmo.cls if elmo.g > 0 else corona, int(info.get("hu", 0)), int(info.get("hr", 0)), corona)
+	p.aura_scelta = gr
 	if info.get("au") != null:
 		p.metti_aura(String(info.au), false)
 	return p
@@ -593,12 +588,21 @@ func cambia_aspetto(nuovo: Dictionary) -> void:
 		if info.get(c) != v:
 			diverso = true
 		info[c] = v
-	for c in ["asp", "sx"]:                      # il volto non arriva con l'equipaggiamento: conta solo se c'è
+	for c in ["asp", "sx", "gr", "tn"]:          # il volto e l'aspetto scelto non arrivano con l'equipaggiamento: contano solo se ci sono
 		if nuovo.has(c) and nuovo[c] != info.get(c):
 			info[c] = nuovo[c]
 			diverso = true
 	if diverso:
 		_costruisci()
+
+
+## L'aspetto scelto nel Guardaroba (`gr`, o null) e la tinta dei drappi: quello che si indossa resta com'è (a `cambia_aspetto` chi non lo nomina lo toglie).
+func cambia_guardaroba(gr: Variant, tn: Variant) -> void:
+	if gr == info.get("gr") and tn == info.get("tn"):
+		return
+	info["gr"] = gr
+	info["tn"] = tn
+	_costruisci()
 
 
 ## Aggiornamento compatto dal server: [id, x, z, r, hp, mhp, lvl, morto, postura%, squilibrato]

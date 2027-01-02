@@ -37,11 +37,17 @@ static func gradino(up: int, rar: int) -> int:
 	return 3 if vale >= 15 else (2 if vale >= 12 else (1 if vale >= 9 else (0 if vale >= 7 else -1)))
 
 
-## Accende il copricapo di `p`. `classe` è quella di chi lo porta: il pezzo unico di un Esattore arde come gli altri.
-static func vesti(p: Personaggio, classe: String, up: int, rar: int) -> Elmi:
+## Accende il copricapo di `p`. `classe` è quella di chi lo porta: il pezzo unico di un Esattore arde come gli altri. `corona`: quella di un'altra classe scelta nel
+## Guardaroba, o «-» per non averne (le feritoie ardono lo stesso).
+static func vesti(p: Personaggio, classe: String, up: int, rar: int, corona := "") -> Elmi:
 	var k := gradino(up, rar)
 	if k < 0 or not TIPO.has(classe):
 		return null
+	if corona == "-":
+		_accendi(p, k, Equip.tema(TIPO[classe], [7, 9, 12, 15][k]).c1)
+		return null
+	if TIPO.has(corona):
+		classe = corona
 	var su := Capi._su(p, "head")
 	if su.is_empty():
 		return null

@@ -595,7 +595,7 @@ func prepara_aure() -> void:
 	for sid in Dati.SKILLS:
 		var sk: Dictionary = Dati.SKILLS[sid]
 		if sk.get("aura", false) and String(sk.get("cls", "")) == classe:
-			var a := Tecniche.aura(String(sk.get("buff", sid)))
+			var a := Tecniche.aura(String(sk.get("buff", sid)), Guardaroba.di(me.info) if me != null else {})
 			if a != null:
 				a.free()
 
@@ -1679,6 +1679,20 @@ func _su_cofani(m: Dictionary) -> void:
 
 func _su_party(m: Dictionary) -> void:
 	gruppo = {} if int(m.get("none", 0)) == 1 else m
+	var ora_ := (gruppo.get("members", []) as Array).map(func(q) -> int: return int(q.get("id", 0)))
+	if Impostazioni.luci_altri == 1:                 # le luci si vedono solo ai compagni: chi entra o esce dal gruppo cambia
+		var prima := Guardaroba.compagni
+		Guardaroba.compagni = ora_
+		rifai_altri(func(id: int) -> bool: return (id in prima) != (id in ora_))
+	Guardaroba.compagni = ora_
+
+
+## Riveste gli altri giocatori: è cambiato come li si vuole vedere (Guardaroba.davanti).
+func rifai_altri(quali := Callable()) -> void:
+	for id in ents:
+		var e: Entita = ents[id]
+		if e != me and e.tipo == "p" and (not quali.is_valid() or quali.call(int(id))):
+			e._costruisci()
 
 
 func _su_pinv(m: Dictionary) -> void:

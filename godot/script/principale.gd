@@ -1194,6 +1194,7 @@ func _voce_del_copione(v: String) -> void:
 			gioco.missioni.colloquio.rispondi(mid, p[1] == "consegna")
 			gioco.missioni._ultimo_dialogo = {}
 		"finestra": gioco.hud.finestre.apri_chiudi(p[1])
+		"guardaroba": gioco.hud.finestre.guardaroba.vai_a(int(p[1]))          # la scheda: 0 armatura … 4 completi
 		"registro":              # registro [pagina]: la finestra della firma, dalla Viandante più vicina
 			if p.size() > 1 and gioco.registro.visible:
 				gioco.registro._pagina = p[1]

@@ -149,6 +149,12 @@ func _figura(i: int, gradi: Array, classe: String, donna: bool, regno: Color, pa
 			elif String(it.type) == "weapon" and String(it.get("wt", "")) == String(_arg.get("arma", ARMI.get(classe, "sword"))) and String(_arg.get("armato", "1")) != "0" and not info.has("w"):
 				info["w"] = id
 		info["asp"] = Aspetto.di_classe(classe, donna)
+		if _arg.has("gr"):               # --gr='[{"z":{"s":"ombra4"}},{}…]': l'aspetto del Guardaroba, uno per figura
+			var gr: Array = JSON.parse_string(String(_arg.gr))
+			info["gr"] = gr[mini(i, gr.size() - 1)]
+			info["tn"] = (info.gr as Dictionary).get("t", {}).get("dr")
+		if _arg.has("aura"):             # --aura=grido_guerra: quella accesa
+			info["au"] = String(_arg.aura)
 		var f := Entita.figura_giocatore(info, false)
 		f.position = Vector3((i - (gradi.size() - 1) / 2.0) * passo, 0, 0)
 		f.rotation.y = yaw

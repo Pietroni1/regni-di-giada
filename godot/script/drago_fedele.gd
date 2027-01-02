@@ -22,7 +22,7 @@ var _aspetta := 0.0            # secondi prima di mostrarsi: è ancora quello gr
 ## Lo mette (o lo toglie) secondo il livello. Lo chiama Entita ogni volta che arriva lo stato: chi sale davanti agli altri lo riceve in quel momento.
 static func cura(e: Entita) -> void:
 	var c_e := e.get_node_or_null("DragoFedele") as DragoFedele
-	if e.lvl >= int(Dati.gioco.ULTIMO.lvl) and not e.morto:
+	if e.lvl >= int(Dati.gioco.ULTIMO.lvl) and not e.morto and not Guardaroba.di(e.info).has("dr"):          # (chi gioca può nasconderlo: il Guardaroba)
 		if c_e == null:
 			var n := DragoFedele.new()
 			n.name = "DragoFedele"

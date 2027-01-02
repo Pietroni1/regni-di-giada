@@ -73,7 +73,7 @@ static func tema(tipo: String, up: int) -> Dictionary:
 	if l.is_empty():
 		return {}
 	var passo := 3 if up >= 15 else (2 if up >= 12 else (1 if up >= 9 else 0))
-	var stile: String = STILE_DI.get(tipo, "fulmine")
+	var stile: String = tipo if TEMI.has(tipo) else STILE_DI.get(tipo, "fulmine")          # (un tema chiamato per nome: il bagliore scelto nel Guardaroba)
 	var c: Array = TEMI[stile][passo]
 	return {"nome": l.nome, "stile": MUOVE.get(stile, stile), "segno": stile, "c1": c[0], "c2": c[1], "quante": l.quante, "passo": passo}
 

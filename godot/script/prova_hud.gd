@@ -507,6 +507,29 @@ func _casata_finta(f: String) -> void:
 					{"t": ora - 3e6, "n": "Yumi", "a": "-", "c": "Minerale di Ferro Grezzo", "q": 12}, {"t": ora - 6e5, "n": "Ren", "a": "+", "c": "Spada delle Dune Cantanti", "q": 1, "u": 5}, {"t": ora - 2e5, "n": "Yumi", "a": "+", "c": "tael", "q": 12000}]})
 
 
+## Il Guardaroba di chi è al 40: il suo completo e quello di un'altra classe, qualche tinta, due completi salvati.
+func _guardaroba_finto(quale: int) -> void:
+	var c: FinestraGuardaroba = g.hud.finestre.guardaroba
+	var k: Array = []
+	for cls: String in [g.classe, "mietitore"]:
+		for n in range(1, 5 if cls == g.classe else 3):
+			k.append_array(["c:%s%d" % [cls, n], "e:%s%d" % [cls, n]])
+	for wt in Dati.gioco.GUARDAROBA.armi[g.classe]:
+		for n in range(1, 5):
+			k.append("a:%s%d" % [wt, n])
+	k.append_array(["t:lacca", "t:giada", "t:notte", "u:volto_omote", "n:corvi", "n:maschere", "g:sangue", "g:brace"] + (["n:guerra", "g:fulmine"] if g.classe == "lama" else ["n:ombra", "g:ombra"]))
+	var uno := {"z": {"s": "mietitore2", "m": "-"}, "t": {"dr": "giada"}}
+	c._su_gua({"ap": uno, "ho": k, "compl": [{"n": "Da battaglia", "ap": uno}, {"n": "Carnevale", "ap": {"z": {"e": "volto_omote", "p": "ombra3", "g": "mietitore4"}, "t": {"st": "lacca", "dr": "notte"}}}]})
+	c._su_nuovo({"k": ["c:mietitore2", "t:notte"]})
+	c.apri()
+	c.vai_a(quale)
+	if _arg.has("prova"):
+		c.prova = JSON.parse_string(String(_arg.prova))
+		c._posto = String(_arg.get("posto", c._posto))
+		c._guarda_posto()
+		c._mostra()
+
+
 ## I primi passi, tutti insieme: in gioco se ne vede uno alla volta, qui si leggono i testi, i tasti e gli emblemi di tutti; l'ultimo con la spunta.
 func _primi_passi() -> void:
 	for i in PrimiPassi.PASSI.size() + 1:
@@ -567,6 +590,8 @@ func _apri(f: String) -> void:
 		"mestieri", "mestieri_impara", "mestieri_gemme", "mestieri_arma": _mestieri_finti(f)
 		"mercato", "mercato_forestieri", "mercato_tue", "mercato_sacchetto": _mercato_finto(f)
 		"casata_nuova", "casata", "casata_gradi", "casata_forziere", "casata_stemma": _casata_finta(f)
+		_ when f.begins_with("guardaroba"):          # guardaroba0 … guardaroba4: la scheda; --prova='{…}' quello che si sta provando
+			_guardaroba_finto(int(f.trim_prefix("guardaroba")))
 		"segreto": _aperta(PaginaSegreti.scheda(Segreti.tutti()[g.io.sg[0]], g, true), 860)
 		"scelto": g._su_segreto({"id": g.io.sg[0]})
 		"tecnica_segreta": _aperta(LibroTecniche.scheda(String(Segreti.tutti()[g.io.sg[0]].tec), 12, g, "1"), 860)

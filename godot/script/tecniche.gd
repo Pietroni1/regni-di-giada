@@ -1136,8 +1136,10 @@ class Orbita:
 
 
 ## L'aura accesa attorno al corpo: cose vere che girano, niente cerchi a terra (aura_via.gd). Torna null se l'id non è un'aura.
-static func aura(id: String) -> Node3D:
-	return AuraVia.crea(String((Equip.AURE[id] as Dictionary).stile)) if Equip.AURE.has(id) else null
+static func aura(id: String, scelta := {}) -> Node3D:
+	var forma := String(scelta.get("au", (Equip.AURE[id] as Dictionary).stile if Equip.AURE.has(id) else "-"))
+	var fuoco: Dictionary = Guardaroba.dati().get("fuochi", {}).get(String(scelta.get("ac", "")), {})
+	return AuraVia.crea(forma) if forma != "-" else null
 
 
 ## L'accensione di un'aura: il giro di lingue che divampa da terra lo fa AuraVia; qui il lampo nel petto e le faville (niente anelli che si allargano: erano cerchi al neon).
@@ -1145,6 +1147,12 @@ static func aura(id: String) -> Node3D:
 static func aura_accendi(fx: Effetti, c: Dictionary) -> void:
 	var id := String((c.sk as Dictionary).get("id", ""))
 	var c1: Color = (Equip.AURE[id] as Dictionary).c1 if Equip.AURE.has(id) else c.colore
+	var suo: Entita = c.da if c.da != null and is_instance_valid(c.da) else null
+	if suo != null and suo.corpo != null:                # quella che ha scelto nel Guardaroba: nascosta, o di un altro colore
+		if String(suo.corpo.aura_scelta.get("au", "")) == "-":
+			return
+		var f: Dictionary = Guardaroba.dati().get("fuochi", {}).get(String(suo.corpo.aura_scelta.get("ac", "")), {})
+		c1 = Dati.colore(f.c) if f.has("c") else c1
 	var petto: Vector3 = (c.qui as Vector3) + Vector3(0, 1.2, 0)
 	if int((c.m as Dictionary).get("ally", 0)) == 1:
 		fx.scintille(petto, c1, 12, 3.4, 0.7, 2.5, 0.12)

@@ -133,7 +133,10 @@ static func capo(p: Personaggio, id: String) -> void:
 	match id:
 		"volto_omote": _volto(q)
 		"velo_nanashi": _velo(q)
-		"campana_kotoba": _campana(q)
+		"campana_kotoba":
+			_campana(q)
+			if p.modello == "base_donna":                    # la nuca del corpo di donna sta più indietro: usciva dal bronzo
+				q.transform = q.transform * Transform3D(Basis.from_scale(Vector3(1.10, 1.06, 1.16)), Vector3(0, 0.0, -0.020))
 
 
 ## 0: si vedono i capelli e la faccia · 1: solo i capelli · 2: niente (i capelli si tolgono)

@@ -18,6 +18,7 @@ var _esperienza: Pezzi.Barra
 var _punti: Label
 var _attributi := {}                          # stat → [valore, pulsante]
 var _valori: GridContainer
+var _guardaroba: Button
 var _firma := ""
 var _firma_figura := ""
 
@@ -49,9 +50,14 @@ func costruisci() -> void:
 		b.add_child(Stile.testo(String(Dati.gioco.EQUIP_NAMES[spazio]), 15, Stile.TESTO_3, true, 1))
 		col.add_child(b)
 		caselle[sp] = c
-	figura = FiguraViva.new(Vector2(270, 412))
+	figura = FiguraViva.new(Vector2(270, 366))
 	figura.tooltip_text = "Trascina per girare la figura, la rotella avvicina"
-	sx.add_child(figura)
+	var sotto := Stile.colonna(8)
+	sx.add_child(sotto)
+	sotto.add_child(figura)
+	_guardaroba = Stile.pulsante("Guardaroba", "", func() -> void: fin.guardaroba.inverti())
+	_guardaroba.tooltip_text = "L'aspetto di ogni pezzo, le tinte, l'aura: i numeri restano quelli di ciò che indossi"
+	sotto.add_child(_guardaroba)
 	# a destra chi è e quanto vale
 	_testa = Stile.colonna(4)
 	_testa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -113,6 +119,7 @@ func aggiorna() -> void:
 	for sp in caselle:
 		(caselle[sp] as Casella).imposta(eq.get(sp))
 	_rifai_figura()
+	_guardaroba.text = "Guardaroba" if fin.guardaroba == null or fin.guardaroba.nuove.is_empty() else "Guardaroba  ·  nuovo"
 	var io: Dictionary = gioco.io
 	var titolo_mio: String = gioco.altolivello.titolo_mio() if gioco.altolivello != null else ""
 	var firma := JSON.stringify([io.get("st"), io.get("sp"), io.get("atk"), io.get("matk"), io.get("def"), io.get("crit"), io.get("ev"), io.get("lvl"), io.get("exp"), io.get("mhp"), io.get("haste"), io.get("dmgPct"), io.get("spd"), io.get("via"), titolo_mio])
@@ -164,7 +171,7 @@ func _rifai_figura() -> void:
 		if c[1] in ["w", "b", "h"]:
 			info[c[1] + "u"] = int(s.get("up", 0)) if s is Dictionary else 0
 			info[c[1] + "r"] = int(s.get("r", 0)) if s is Dictionary else 0
-	var firma := JSON.stringify([info.get("w"), info.get("b"), info.get("h"), info.get("f"), info.get("wu"), info.get("wr"), info.get("bu"), info.get("br"), info.get("hu"), info.get("hr"), info.get("asp"), info.get("sx")])
+	var firma := JSON.stringify([info.get("w"), info.get("b"), info.get("h"), info.get("f"), info.get("wu"), info.get("wr"), info.get("bu"), info.get("br"), info.get("hu"), info.get("hr"), info.get("asp"), info.get("sx"), info.get("gr"), info.get("tn")])
 	if firma == _firma_figura:
 		return
 	_firma_figura = firma

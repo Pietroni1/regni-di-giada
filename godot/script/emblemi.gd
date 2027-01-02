@@ -258,6 +258,7 @@ class Penna:
 			"gira": _gira()
 			"uomo": _busto(false)
 			"donna": _busto(true)
+			"veste": _veste()
 			"borsa": _borsa()
 			"diario": _diario()
 			"mappa": _foglio()
@@ -665,6 +666,20 @@ class Penna:
 			forma(morbida([34, 34, 35, 16, 50, 9, 65, 16, 66, 34, 58, 22, 44, 21], 4, true), B)
 
 	# ---- le voci del gioco
+	## Un kimono appeso alla sua stanga: il Guardaroba.
+	func _veste() -> void:
+		linea([5, 15, 95, 15], 6.0, B)
+		for x in [7, 93]:
+			disco(x, 15, 5.0, B)
+		forma([10, 20, 90, 20, 95, 54, 73, 56, 72, 94, 28, 94, 27, 56, 5, 54], M)
+		forma([10, 20, 40, 20, 50, 46, 42, 94, 28, 94, 27, 56, 5, 54], L)
+		forma([38, 20, 62, 20, 50, 47], FONDO)
+		linea([39, 20, 58, 62], 4.6, B)
+		linea([61, 20, 42, 62], 4.6, B)
+		forma([27, 56, 73, 56, 73, 70, 27, 70], B)
+		linea([8, 48, 25, 50], 3.0, B)
+		linea([75, 50, 92, 48], 3.0, B)
+
 	func _borsa() -> void:
 		forma(morbida([31, 11, 42, 17, 50, 7, 58, 17, 69, 11, 64, 32, 36, 32], 4, true), M)
 		forma(morbida([36, 33, 64, 33, 80, 52, 89, 74, 78, 92, 50, 97, 22, 92, 11, 74, 20, 52], 5, true), M)

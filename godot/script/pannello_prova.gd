@@ -16,6 +16,8 @@ const PAGINE := [
 			[["1", "/grado 1"], ["2", "/grado 2"], ["3", "/grado 3"], ["4", "/grado 4"], ["5", "/grado 5"]]],
 		["Il potenziamento", "Ogni soglia accende qualcosa: l'arma, l'armatura, il copricapo (tamburi del tuono, eclissi, falci o anime attorno alla testa), e dal +12 gli oggetti che girano alle caviglie.",
 			[["+0", "/potenzia 0"], ["+7", "/potenzia 7"], ["+9", "/potenzia 9"], ["+12", "/potenzia 12"], ["+15", "/potenzia 15"]]],
+		["Il Guardaroba", "L'aspetto di ogni pezzo scelto da solo, le tinte, l'aura: che forma, di che colore, o niente. I numeri non cambiano. Si apre anche dalla scheda del personaggio.",
+			[["Aprilo con tutto dentro", "/guardaroba tutto"], ["Vestimi a caso", "/guardaroba caso"], ["Come sono davvero", "/guardaroba spoglia"], ["Svuotalo", "/guardaroba niente"]]],
 		["Salire di livello", "La carpa risale la cascata, passa la porta e diventa drago.", [["Sali di un livello", "/sali"]]],
 		["La Tecnica Suprema", "Pronta subito, coi punti della classe al massimo. Usala con {suprema} su un nemico.", [["Pronta adesso", "/suprema;/punti;/risorsa"]]],
 		["Il destriero", "Monta con {cavalcatura}. Cambia bardatura crescendo; al livello 20 ha la sua versione della notte. In sella la barra ha quattro tecniche sue.",

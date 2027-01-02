@@ -46,7 +46,7 @@ const metodi = {
     if (acc && Array.isArray(acc.deposito)) this.trova(p, acc.deposito.filter(Boolean).flatMap((s) => daOggetto(s.id, p.cls)), true);
     this.mandaGuardaroba(p);
   },
-  mandaGuardaroba(p) { const G = this.guardaDi(p); this.send(p, { t: 'gua', ap: G.ap, compl: G.compl, ho: this.guardaLista(p) }); },
+  mandaGuardaroba(p, apri = false) { const G = this.guardaDi(p); this.send(p, { t: 'gua', ap: G.ap, compl: G.compl, ho: this.guardaLista(p), ...(apri ? { apri: 1 } : {}) }); },
   // Ogni due secondi: qualcosa di nuovo in borsa, un livello, un titolo.
   tickGuardaroba(t) {
     if (t < (this.guardaAt || 0)) return;
@@ -104,22 +104,23 @@ const metodi = {
   tintaDi(ch) { return (ch.gua && ch.gua.ap.t && ch.gua.ap.t.dr) || (ch.mest && ch.mest.tn) || null; },
 
   // ------------------------------------------------------------ comandi per le prove
-  // /guardaroba tutto | niente | spoglia | caso | z.s=ombra4 z.m=- t.dr=giada a.sword=sword2 ba=- bc=sangue au=corvi ac=viola dr=0
+  // /guardaroba (da solo apre la finestra) | tutto | niente | spoglia | caso | z.s=ombra4 z.m=- t.dr=giada a.sword=sword2 ba=- bc=sangue co=ombra au=corvi ac=viola dr=0
   comandoGuardaroba(p, a) {
-    if (a[0] === 'tutto') { this.trova(p, Object.keys(voci()), true); this.mandaGuardaroba(p); return this.sys(p, 'Nel guardaroba adesso c\'è tutto.'); }
+    if (a[0] === 'tutto') { this.trova(p, Object.keys(voci()), true); this.mandaGuardaroba(p, true); return this.sys(p, 'Nel guardaroba adesso c\'è tutto.'); }
     if (a[0] === 'niente') { this.guardaLista(p).length = 0; this.trova(p, this.chiaviDi(p.ch), true); this.mettiAspetto(p, {}, true); return this.sys(p, 'Il guardaroba è quello di chi comincia da qui.'); }
     if (a[0] === 'spoglia') return void this.mettiAspetto(p, {}, true);
     if (a[0] === 'caso') {
       const uno = (l) => l[Math.floor(Math.random() * l.length)], cg = () => uno(Object.keys(ARMI_DI)) + uno([1, 2, 3, 4]), co = () => uno(Object.keys(COLORI));
       return void this.mettiAspetto(p, { z: Object.fromEntries([...'espmdbvgi'].map((k) => [k, cg()])), t: { st: co(), dr: co(), pi: co(), or: co(), cu: co() }, au: uno(Object.keys(AUREE)) }, true);
     }
+    if (!a.length) return void this.mandaGuardaroba(p, true);
     const ap = structuredClone(this.guardaDi(p).ap);
     for (const q of a) {
       const [dove, v] = q.split('='), [s, k] = dove.split('.');
       if (v === undefined) continue;
       if (k) (ap[s] || (ap[s] = {}))[k] = v; else ap[s] = s === 'dr' ? +v : v;
     }
-    if (a.length) this.mettiAspetto(p, ap, true);
+    this.mettiAspetto(p, ap, true);
     this.sys(p, `Guardaroba: ${JSON.stringify(this.guardaDi(p).ap)}. Uso: /guardaroba tutto | niente | spoglia | caso | z.s=ombra4 z.m=- t.dr=giada a.sword=sword2 ba=- bc=sangue au=corvi ac=viola dr=0`);
   },
 };
