@@ -78,7 +78,7 @@ export const ITEMS_MESTIERI = {
   talismano_carta: dono('Talismano della Carta Bruciata', 2600, '#e8d8a8', 'Entro un\'ora, la prima volta che la vita scende sotto un quarto brucia lui: uno scudo pari al 30% della vita, per otto secondi.', '符', 'carta_bruciata'),
   talismano_respiro: dono('Talismano del Secondo Respiro', 9000, '#f0e8d8', 'Entro due ore, la prima volta che cadresti resti in piedi col 35% della vita. Non vale nell\'Arena.', '息', 'secondo_respiro'),
   sella_corriere: { name: 'Sella del Corriere', type: 'dono', price: 12000, stack: true, glyph: '鞍', color: '#7a4a2a', desc: 'Usala una volta: il tuo destriero corre per sempre il 10% più veloce.', mestiere: true, sella: 10 },
-  ...Object.fromEntries(Object.entries(TINTE).map(([k, [n, c]]) => ['tinta_' + k, { name: `Tinta ${n}`, type: 'dono', price: 700, stack: true, glyph: '染', color: '#' + c.toString(16).padStart(6, '0'), desc: 'Tinge la stoffa della tua armatura, qualunque sia. Resta finché non la cambi.', mestiere: true, tinta: k }])),
+  ...Object.fromEntries(Object.entries(TINTE).map(([k, [n, c]]) => ['tinta_' + k, { name: `Tinta ${n}`, type: 'dono', price: 700, stack: true, glyph: '染', color: '#' + c.toString(16).padStart(6, '0'), desc: 'Tinge i drappi e il mantello, qualunque armatura tu porti. Il colore resta nel Guardaroba: da lì lo metti dove vuoi.', mestiere: true, tinta: k }])),
   ...Object.fromEntries(Object.entries(TINTE).map(([k, [n, c]]) => ['gualdrappa_' + k, { name: `Gualdrappa ${n}`, type: 'dono', price: 1600, stack: true, glyph: '馬', color: '#' + c.toString(16).padStart(6, '0'), desc: 'Veste il tuo destriero di un altro colore. Resta finché non la cambi.', mestiere: true, gualdrappa: k }])),
 };
 

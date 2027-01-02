@@ -507,7 +507,6 @@ func _tinte() -> void:
 
 # ---- aura, bagliori, drago
 func _luci() -> void:
-	_dentro.add_child(Pezzi.capitolo("Aura"))
 	var g := GridContainer.new()
 	g.columns = 6
 	for k in ["h_separation", "v_separation"]:
@@ -535,14 +534,15 @@ func _luci() -> void:
 	for c: String in Guardaroba.dati().corone:
 		r.add_child(_scelta("k:" + c, "co", "", c, String(Guardaroba.dati().corone[c])))
 	if int(gioco.io.get("lvl", 1)) >= int(Dati.gioco.ULTIMO.lvl):
-		r = _riga_scelte("Il tuo drago")
-		var s := Stile.segmenti(["Ti segue", "Non si vede"], 1 if prova.has("dr") else 0, func(i: int) -> void:
+		var s := Stile.segmenti(["Col drago", "Senza"], 1 if prova.has("dr") else 0, func(i: int) -> void:
 			if i == 1:
 				prova["dr"] = 0
 			else:
 				prova.erase("dr")
 			_mostra())
 		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s.tooltip_text = "Il drago del livello 65 che ti segue"
 		r.add_child(s)
 
 
@@ -572,6 +572,11 @@ func _completi() -> void:
 		nome.placeholder_text = "Completo %d" % (i + 1)
 		nome.text = String(c.n) if c is Dictionary else ""
 		v.add_child(nome)
+		if c is Dictionary:                      # la ✕ sta nell'angolo del ritratto: accanto al nome gli mangiava metà del posto
+			var via := Stile.pulsante("✕", "Piccolo", func() -> void: Rete.manda({"t": "gua", "a": "scorda", "i": i}), "ui_indietro")
+			via.tooltip_text = "Libera il posto"
+			t.add_child(via)
+			via.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		var r := Stile.riga(4)
 		v.add_child(r)
 		var salva := Stile.pulsante("Salva qui", "Piccolo", func() -> void: Rete.manda({"t": "gua", "a": "salva", "i": i, "n": nome.text}))
@@ -579,6 +584,7 @@ func _completi() -> void:
 		salva.tooltip_text = "Quello che porti adesso" if prova == ap else "Prima indossa quello che stai provando"
 		salva.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if not c is Dictionary:
+			t.draw.connect(func() -> void: Emblemi.disegna(t, "veste", Rect2(t.size * 0.5 - Vector2(24, 24), Vector2(48, 48)), Color(0.30, 0.26, 0.22), Color(0.20, 0.17, 0.15), Color(0.12, 0.10, 0.09)))
 			r.add_child(salva)
 			continue
 		_ritratti.chiedi(_info(c.ap), gioco.me.info.get("asp") if gioco.me.info.get("asp") is Dictionary else {}, "intero", func(x: Texture2D) -> void:
@@ -588,10 +594,8 @@ func _completi() -> void:
 		metti.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(metti)
 		salva.text = "Salva"
+		salva.tooltip_text = "Al suo posto: quello che porti adesso" if prova == ap else salva.tooltip_text
 		r.add_child(salva)
-		var via := Stile.pulsante("✕", "Piccolo", func() -> void: Rete.manda({"t": "gua", "a": "scorda", "i": i}), "ui_indietro")
-		via.tooltip_text = "Libera il posto"
-		r.add_child(via)
 
 
 # ====================================================================== una casella

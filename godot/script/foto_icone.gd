@@ -11,6 +11,7 @@ var _arg := {}
 var _lato := 256
 var _finestre: Array[Dictionary] = []
 var _tenuti: Array[Shader] = []
+var _sagoma := StandardMaterial3D.new()
 
 
 func _ready() -> void:
@@ -19,6 +20,8 @@ func _ready() -> void:
 			var kv := a.substr(2).split("=", true, 1)
 			_arg[kv[0]] = kv[1]
 	_lato = int(_arg.get("lato", "256"))
+	_sagoma.albedo_color = Color(0.035, 0.030, 0.032)
+	_sagoma.roughness = 0.9
 	RenderingServer.global_shader_parameter_set("notte", 0.0)
 	# le armi col ferro e l'osso che hanno nel gioco (Antico.RIFATTI); tutto il resto ha già i suoi materiali
 	for s: String in ["arma.gdshader", "osso.gdshader"]:
@@ -75,7 +78,19 @@ func _posa(id: String) -> Dictionary:
 	var quanto := 1.0
 	var da := -INF                               # del bastone si vedono solo questi metri, dalla cima in giù
 	var g := Unici.grado(it)
-	if id.substr(1, 1) == ":":                   # un pezzo d'armatura: mantelli e dorso da dietro
+	if id.left(2) in ["n:", "k:"]:               # un'aura o una corona: attorno a una sagoma scura, inquadrata sempre uguale
+		var k := id.substr(2)
+		var p := Entita.figura_giocatore({"cls": k if id.left(1) == "k" else "lama", "sx": "m", "kd": "fenice", "h": "elmo_60" if id.left(1) == "k" else null, "hu": 15, "gr": {"au": k}})
+		n.add_child(p)
+		if id.left(1) == "n":
+			p.metti_aura("grido_guerra", false)
+		var tieni_: Node = p.get_node("AuraClasse") if id.left(1) == "n" else p.find_child("Elmo", true, false)
+		for mi: GeometryInstance3D in p.find_children("*", "GeometryInstance3D", true, false):
+			if tieni_ != null and not tieni_.is_ancestor_of(mi):
+				mi.material_override = _sagoma
+				mi.visible = mi.visible and mi is MeshInstance3D
+		return {"nodo": n, "occhio": Vector2(0.0, -0.06), "quanto": 1.0, "da": 0.0, "fisso": Rect2(-1.62, -0.28, 3.24, 3.24) if id.left(1) == "n" else Rect2(-0.80, 1.72, 1.60, 1.60)}
+	elif id.substr(1, 1) == ":":                 # un pezzo d'armatura: mantelli e dorso da dietro
 		n.add_child(Guardaroba.sciolto(id.left(1), id.substr(2).left(-1), int(id.right(1))))
 		occhio = Vector2(PI - 0.45, -0.12) if id.left(1) in ["m", "d"] else Vector2(-0.42, -0.14)
 	elif String(it.get("type", "")) == "weapon":
@@ -168,6 +183,8 @@ func _riquadro(n: Node3D, verso: Basis, da: float) -> Rect2:
 	var punti: Array[Vector3] = []
 	var pezzi := n.find_children("*", "MeshInstance3D", true, false) + n.find_children("*", "MultiMeshInstance3D", true, false)      # (le facce e le tavolette dei pezzi unici)
 	for mi: GeometryInstance3D in pezzi:
+		if not mi.visible:
+			continue
 		var a := mi.get_aabb()
 		for k in 8:
 			punti.append(mi.global_transform * a.get_endpoint(k))
@@ -219,6 +236,11 @@ func _giro() -> void:
 					if n != null:
 						tutti.append("%s:%s%d" % [l, c, g])
 						n.free()
+		for a: String in Dati.gioco.GUARDAROBA.auree:
+			if AuraVia.FORME.has(a):
+				tutti.append("n:" + a)
+		for c: String in Dati.gioco.GUARDAROBA.corone:
+			tutti.append("k:" + c)
 	if _arg.has("solo"):
 		tutti = Array(String(_arg.solo).split(","))
 	for id: String in tutti:
@@ -251,7 +273,7 @@ func _giro() -> void:
 			f.quanto = p.quanto
 			f.taglia = p.da
 			f.verso = Basis(Vector3.UP, (p.occhio as Vector2).x) * Basis(Vector3.RIGHT, (p.occhio as Vector2).y)
-			_inquadra(f, _riquadro(p.nodo, f.verso, p.da))
+			_inquadra(f, p.fisso if p.has("fisso") else _riquadro(p.nodo, f.verso, p.da))
 		for k in (6 if g == 0 or giri[g][0] != giri[g - 1][0] else 3):
 			await RenderingServer.frame_post_draw
 		# il riquadro degli spigoli è sempre un po' largo: si guarda dove l'oggetto è davvero e si stringe
