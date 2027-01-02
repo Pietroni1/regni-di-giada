@@ -15,12 +15,17 @@ extends Node3D
 ## `bottino@spada_45.3.2+ginseng_g.0`: oggetti a terra (id.rarità.potenziamento), in file da `--colonne` a `--passo` metri. Con `--salta=1` balzano fuori dal bersaglio, con `--presi=2.5` dopo quei
 ## secondi li raccoglie chi gioca; senza, restano soli sull'erba e le figure si tolgono.
 ## `segreto@id` un Segreto della Via, con la tecnica che cambia. `anima@id` il potere di un'arma leggendaria · `scoppio@statica|marchio|sangue` chi cade carico · `ali@via` e `parte@via` il lampo di una Via, `lume@classe` le braci di chi cade (con --io=1).
+## `--aure=maschere,fogli:gelo` al posto della lista: le auree di AuraVia una per una, col colore che si vuole (TINTE), su terreno, cielo e passata finale veri (vuole `--mondo=13`), alle ore di `--ore=13,19,22` e nelle
+## viste di `--viste=dietro,davanti,lato,corsa,lotta,vampa,spegne`. L'inquadratura è il pezzo di mezzo dello schermo di chi gioca, alla stessa misura che ha a 1080 righe: la finestra si vuole quadrata (RIS=560x560); `--lontano=7.5`
+## si avvicina, `--istante=3` in che punto del giro sono.
 ## `avviso@raggio:millisecondi:tipo` nella lista è un avviso a terra (avviso_terra.gd; tipo 0 pericolo, 1 riparo, 2 pozza): si apre sul bersaglio e il colpo arriva quando deve.
 
 const ARMI := {"lama": ["spada_ferro", "sciabola_bronzo", "spada_giada", "spada_gru"], "ombra": ["pugnali_osso", "pugnali_acciaio", "pugnali_serpe", "pugnali_eclissi"],
 		"mietitore": ["falce_fienaia", "falce_becchino", "falce_corvo", "falce_eclissi"], "negromante": ["bastone_salice", "bastone_pruno", "bastone_cielo", "bastone_nubi"]}
 
 const Banco := preload("res://script/prova_mappa.gd")
+const TINTE := {"brace": Color(1.0, 0.44, 0.10), "sangue": Color(1.0, 0.10, 0.05), "oro": Color(1.0, 0.72, 0.22), "verde": Color(0.30, 0.66, 0.22), "giada": Color(0.16, 0.72, 0.50), "viola": Color(0.52, 0.22, 0.66),
+		"gelo": Color(0.35, 0.62, 0.95), "luna": Color(0.80, 0.86, 1.0)}
 
 ## Il terreno dei regni e basta: niente piante né case, che qui pesano e coprono.
 class Prato extends Mondo:
@@ -161,6 +166,10 @@ func _regia() -> void:
 	if _arg.has("pietre"):
 		ViaLama.Pietre.di_quante(_io, int(_arg.pietre))
 	var cartella := String(_arg.get("cartella", "user://"))
+	if _arg.has("aure"):
+		await _aure(cartella)
+		get_tree().quit()
+		return
 	var tempi: Array = []
 	for t in String(_arg.get("t", "0.15,0.4")).split(","):
 		tempi.append(float(t))
@@ -244,6 +253,66 @@ func _regia() -> void:
 		_io.z = partenza.y
 	print("prova finita")
 	get_tree().quit()
+
+
+## Le auree, una alla volta (`--aure`): ogni vista riparte dallo stesso istante, così due foto prima e dopo un ritocco si confrontano punto per punto.
+func _aure(cartella: String) -> void:
+	for b: Entita in _bersagli:
+		b.visible = false
+	var posto := Vector2(_io.x, _io.z)
+	_cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(30.0)) * DisplayServer.window_get_size().y / 1080.0))
+	for ora_ in String(_arg.get("ore", _arg.get("mondo", "13"))).split(","):
+		if _regno != null:
+			_regno.cielo._su_cielo({"h": float(ora_), "g": 0.0, "m": {"piana": "sereno", "borgo": "sereno", "altopiano": "sereno"}})
+			for i in range(12):
+				await RenderingServer.frame_post_draw
+		for voce in String(_arg.aure).split(","):
+			var q := voce.split(":")
+			for vista in String(_arg.get("viste", "dietro")).split(","):
+				_io.x = posto.x
+				_io.z = posto.y
+				_io.velocita = 0.0
+				var a := AuraVia.crea(q[0], TINTE[q[1]]) if q.size() > 1 else AuraVia.crea(q[0])
+				if a == null:
+					print("aura sconosciuta: ", voce)
+					break
+				a._t = float(_arg.get("istante", "3")) - (0.7 if vista in ["corsa", "lotta"] else 0.0)
+				a.chi = _io.corpo
+				_io.corpo.add_child(a)
+				a.accendi(false)
+				if vista == "vampa":
+					a.accendi(true)
+					a.divampa()
+				elif vista == "spegne":
+					a.spegni()
+				RenderingServer.render_loop_enabled = false
+				var t := 0.0
+				var fino := 0.9 if vista in ["corsa", "lotta"] else (0.26 if vista == "vampa" else (0.16 if vista == "spegne" else 0.06))
+				if vista == "lotta":
+					_io.corpo.tecnica("squarcio", true)
+				while t < fino:
+					await get_tree().process_frame
+					var dt := get_process_delta_time()
+					t += dt
+					if vista == "corsa":
+						_io.z += 7.0 * dt
+						_io.velocita = 7.0
+					elif vista == "lotta":
+						_io.corpo._tecnica_fino = Gesti.ora() + 500
+				_inquadra(vista)
+				RenderingServer.render_loop_enabled = true
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/%s_%s_%s.png" % [cartella, voce.replace(":", "-"), ora_, vista])
+				a.queue_free()
+	print("prova finita")
+
+
+## La visuale di chi gioca attorno a lui (Gioco._visuale): da dietro, o girata davanti o di lato.
+func _inquadra(vista: String) -> void:
+	var mira := Vector3(_io.x, Dati.altezza(_io.x, _io.z) + 1.7, _io.z)
+	var su := float(_arg.get("su", "0.42"))
+	_cam.position = mira + Vector3(0.0, sin(su), -cos(su)).rotated(Vector3.UP, {"davanti": PI - 0.35, "lato": PI * 0.5}.get(vista, 0.0)) * float(_arg.get("lontano", "13"))
+	_cam.look_at(mira)
 
 
 ## Un mattone solo degli effetti, attorno a chi gioca: per guardarlo da vicino.

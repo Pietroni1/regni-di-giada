@@ -1139,7 +1139,7 @@ class Orbita:
 static func aura(id: String, scelta := {}) -> Node3D:
 	var forma := String(scelta.get("au", (Equip.AURE[id] as Dictionary).stile if Equip.AURE.has(id) else "-"))
 	var fuoco: Dictionary = Guardaroba.dati().get("fuochi", {}).get(String(scelta.get("ac", "")), {})
-	return AuraVia.crea(forma) if forma != "-" else null
+	return AuraVia.crea(forma, Dati.colore(fuoco.c) if fuoco.has("c") else Color(0, 0, 0, 0)) if AuraVia.FORME.has(forma) else null
 
 
 ## L'accensione di un'aura: il giro di lingue che divampa da terra lo fa AuraVia; qui il lampo nel petto e le faville (niente anelli che si allargano: erano cerchi al neon).
@@ -1161,6 +1161,7 @@ static func aura_accendi(fx: Effetti, c: Dictionary) -> void:
 	var accesa: AuraVia = da.corpo.get_node_or_null("AuraClasse") as AuraVia if da != null and is_instance_valid(da) and da.corpo != null else null
 	if accesa != null:
 		accesa.divampa()
+		c1 = accesa.tinta if accesa.tinta.a > 0.0 else c1          # chi si è scelto un colore lo ritrova anche nel lampo e nelle faville
 	fx.scintille(petto, c1, 30, 6.5, 0.8, 1.0, 0.15)
 	fx.bagliore(petto, c1, 2.4, 0.24)
 	fx.scuoti(0.25)

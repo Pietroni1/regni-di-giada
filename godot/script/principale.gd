@@ -1194,7 +1194,12 @@ func _voce_del_copione(v: String) -> void:
 			gioco.missioni.colloquio.rispondi(mid, p[1] == "consegna")
 			gioco.missioni._ultimo_dialogo = {}
 		"finestra": gioco.hud.finestre.apri_chiudi(p[1])
-		"guardaroba": gioco.hud.finestre.guardaroba.vai_a(int(p[1]))          # la scheda: 0 armatura … 4 completi
+		"guardaroba":                                # guardaroba 0-4 (la scheda) | prova z s ombra4 | prova au - corvi | dimmi (che cosa si porta, si prova, si è salvato)
+			var gua: FinestraGuardaroba = gioco.hud.finestre.guardaroba
+			match p[1]:
+				"prova": gua.scegli(p[2], p[3] if p[2] in ["z", "a", "t"] else "", p[4])
+				"dimmi": print("guardaroba: porta ", gua.ap, " · prova ", gua.prova, " · salvati ", gua.compl, " · trovate ", gua.ho.size())
+				_: gua.vai_a(int(p[1]))
 		"registro":              # registro [pagina]: la finestra della firma, dalla Viandante più vicina
 			if p.size() > 1 and gioco.registro.visible:
 				gioco.registro._pagina = p[1]
@@ -1444,6 +1449,9 @@ func _voce_del_copione(v: String) -> void:
 			gioco.yaw = float(p[1])
 			gioco.pitch = float(p[2])
 			gioco.distanza = float(p[3])
+		"sparisci":      # chi gioca e i riquadri non si vedono più: per fotografare gli altri
+			gioco.hud.visible = false
+			gioco.me.visible = false
 		"gira":          # gira yaw pitch distanza secondi: la visuale ci arriva piano, mentre il copione va avanti
 			_gira(float(p[1]), float(p[2]), float(p[3]), float(p[4]))
 		"inquadra":     # inquadra giusto|sbagliato pitch distanza secondi [lato]: si volta verso quello che in un incontro si dovrebbe scegliere, o verso un altro, tenendolo di fianco a chi gioca

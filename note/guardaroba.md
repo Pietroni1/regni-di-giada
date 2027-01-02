@@ -40,7 +40,7 @@ Nella finestra si prova anche quello che non si ha: la figura lo indossa, e sott
 
 ## Aggiungere
 - **Un colore**: una riga in coda a `COLORI` (con `da` se si trova), poi `npm run godot:dati`.
-- **Un'aura**: la forma in `aura_via.gd`, una riga in `AUREE`. **Una corona**: una funzione in `elmi.gd` e una riga in `CORONE`.
+- **Un'aura**: la forma in `aura_via.gd` (`note/effetti.md`, «Auree a scelta»), una riga in `AUREE`, e il suo ritratto da vicino in `AURA_DA_VICINO` di `foto_icone.gd`. **Una corona**: una funzione in `elmi.gd` e una riga in `CORONE`.
 - **Un completo o un grado nuovo**: modello, `zone_armature.py`, e i ritratti: `tools/banco/scena.sh foto_icone pezzi --pezzi=1`, poi `tools/godot/icone_oggetti.py` col foglio
   `icone_guardaroba` (comando in testa allo script).
 

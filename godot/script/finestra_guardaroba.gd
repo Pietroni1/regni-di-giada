@@ -672,7 +672,7 @@ class Quadro:
 		var ci := get_canvas_item()
 		IconeOggetti.vuota(self, q)
 		var dentro := q.grow(-4.0)
-		var tinta := Color(0.42, 0.42, 0.46, 0.80) if chiuso else Color.WHITE
+		var tinta := Color(0.62, 0.62, 0.66, 0.90) if chiuso else Color.WHITE
 		match icona.left(2):
 			"p:":
 				var c := foglio().cella(icona.substr(2))

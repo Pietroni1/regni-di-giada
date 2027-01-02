@@ -10,6 +10,7 @@ const ESPOSTE := 1.85                    # il ferro vecchio è scuro: nel gioco 
 var _arg := {}
 var _lato := 256
 var _finestre: Array[Dictionary] = []
+const AURA_DA_VICINO := {"corvi": Rect2(-0.62, 0.58, 1.24, 1.24), "guerra": Rect2(-0.86, 0.12, 1.32, 1.32), "ombra": Rect2(-0.84, -0.10, 1.16, 1.16), "anime": Rect2(-0.03, 1.01, 1.01, 1.01), "maschere": Rect2(-1.14, 0.71, 1.06, 1.06), "fogli": Rect2(0.05, 0.43, 1.32, 1.32), "campane": Rect2(0.57, 0.68, 1.01, 1.01), "catene": Rect2(-1.47, 0.88, 1.16, 1.16), "lanterne": Rect2(-1.66, 0.68, 1.16, 1.16), "loto": Rect2(-1.20, -0.37, 2.61, 2.61)}          # all'istante 4 del giro
 var _tenuti: Array[Shader] = []
 var _sagoma := StandardMaterial3D.new()
 
@@ -78,18 +79,28 @@ func _posa(id: String) -> Dictionary:
 	var quanto := 1.0
 	var da := -INF                               # del bastone si vedono solo questi metri, dalla cima in giù
 	var g := Unici.grado(it)
-	if id.left(2) in ["n:", "k:"]:               # un'aura o una corona: attorno a una sagoma scura, inquadrata sempre uguale
+	if id.left(2) in ["n:", "k:"]:               # la cosa che gira in un'aura, da vicino; una corona, attorno a una sagoma scura
 		var k := id.substr(2)
 		var p := Entita.figura_giocatore({"cls": k if id.left(1) == "k" else "lama", "sx": "m", "kd": "fenice", "h": "elmo_60" if id.left(1) == "k" else null, "hu": 15, "gr": {"au": k}})
 		n.add_child(p)
 		if id.left(1) == "n":
 			p.metti_aura("grido_guerra", false)
+			var au: AuraVia = p.get_node("AuraClasse")          # sempre lo stesso istante del giro: il ritaglio è su una cosa sola
+			au.set_process(false)
+			au._t = 4.0
+			au._segna()
+			if au._corvi != null:                                # lo stormo va da sé: ne resta uno, fermo in mezzo
+				var mm: MultiMesh = au._corvi.multimesh.duplicate()
+				mm.visible_instance_count = 1
+				mm.set_instance_transform(0, Transform3D(Basis(Vector3.RIGHT, 0.75).scaled(Vector3.ONE * 1.1), Vector3(0.10, 1.12, 0)))
+				mm.set_instance_custom_data(0, Color(0.13, 0.001, 0.0001, 0.0))      # (ferma del tutto non saprebbe da che parte guardare)
+				au._corvi.multimesh = mm
 		var tieni_: Node = p.get_node("AuraClasse") if id.left(1) == "n" else p.find_child("Elmo", true, false)
 		for mi: GeometryInstance3D in p.find_children("*", "GeometryInstance3D", true, false):
 			if tieni_ != null and not tieni_.is_ancestor_of(mi):
 				mi.material_override = _sagoma
-				mi.visible = mi.visible and mi is MeshInstance3D
-		return {"nodo": n, "occhio": Vector2(0.0, -0.06), "quanto": 1.0, "da": 0.0, "fisso": Rect2(-1.62, -0.28, 3.24, 3.24) if id.left(1) == "n" else Rect2(-0.80, 1.72, 1.60, 1.60)}
+				mi.visible = mi.visible and mi is MeshInstance3D and id.left(1) == "k"
+		return {"nodo": n, "occhio": Vector2(0.0, -0.06), "quanto": 1.0, "da": 0.0, "fisso": AURA_DA_VICINO.get(k, Rect2(-1.62, -0.28, 3.24, 3.24)) if id.left(1) == "n" else Rect2(-0.80, 1.72, 1.60, 1.60)}
 	elif id.substr(1, 1) == ":":                 # un pezzo d'armatura: mantelli e dorso da dietro
 		n.add_child(Guardaroba.sciolto(id.left(1), id.substr(2).left(-1), int(id.right(1))))
 		occhio = Vector2(PI - 0.45, -0.12) if id.left(1) in ["m", "d"] else Vector2(-0.42, -0.14)

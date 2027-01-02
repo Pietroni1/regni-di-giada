@@ -4,10 +4,8 @@ shader_type spatial;
 //   UV2.x  0 il corpo · 1 la fiamma che gli resta indietro, piegata sul giro · 2 una lingua che sale da terra · 3 una piuma che cade · 4 una lingua della vampata, quando si accende · 5 una lingua sul ferro di una spada (UV2.y: a che punto della lama)
 // COLOR: r·16 quale figura, g quanto scotta lì, b quanto è sporca, a·8 la sua pelle. UV: di traverso (-1..1 nelle fiamme, metri per metro di figura nei corpi) e per il lungo.
 render_mode diffuse_lambert, specular_disabled, cull_disabled, shadows_disabled;
-#include "res://shader/fx_pennello.gdshaderinc"
-#include "res://shader/pelli_antiche.gdshaderinc"
+#include "res://shader/fx_aura.gdshaderinc"
 
-uniform vec3 colore : source_color = vec3(1.0, 0.3, 0.1);          // quello che arde
 uniform vec3 corpo : source_color = vec3(0.4, 0.4, 0.4);           // la materia
 uniform vec4 giro[16];                    // raggio, quota, velocità (col verso), fase: uno per figura
 uniform float appese = 1.0;               // 1: stanno dritte con la punta in giù · 0: volano di punta lungo il giro
@@ -16,19 +14,12 @@ uniform vec2 fiamma_m = vec2(0.3, 0.6);   // mezza larga e quanto lunga la fiamm
 uniform float lingue_alte = 0.8;
 uniform float nera = 0.0;                 // 1: la fiamma è d'inchiostro, col colore solo in fondo
 uniform float rotola = 0.0;
-global uniform float notte;
-instance uniform vec4 stato = vec4(0.0);          // il suo tempo, quanto è preso a combattere, e di quanto resta indietro quando si corre
-instance uniform vec2 pende = vec2(0.0);           // il suolo sotto: di quanto sale andando a destra e avanti (le lingue escono da lì, non da un piano)
-instance uniform float nata = 1.0;                // 0 ancora nel petto, 1 al suo posto
-instance uniform float vampa = 0.0;               // appena accesa: un giro di lingue vere divampa da terra e si allarga, 1 → 0
 
 varying vec3 dati;
 varying vec2 uvm;
 varying flat float chi;
 varying flat int pelle;
 varying flat int cosa;
-
-float sboccia(float x) { x = clamp(x, 0.0, 1.0) - 1.0; return 1.0 + 2.2 * x * x * x + 1.2 * x * x; }          // va un poco oltre e torna
 
 // Il giro pende dalla parte di chi guarda: bassi di qua, alti di là. Così girando non passano mai davanti alla schiena di chi gioca.
 float quota(float a, float y, vec3 occhio) {
@@ -76,10 +67,8 @@ void vertex() {
 		NORMAL = vec3(0.0, 1.0, 0.0);
 		chi = s;
 	} else if (cosa == 4) {
-		float via = 1.0 - vampa, s = k * 2.7 + 1.3 + UV2.y * 31.0, an = (k + 1.1 * pn_h(s)) / 14.0 * 6.28318 + via * 0.7, alta = (0.38 + 1.15 * pn_h(s + 2.0) * pn_h(s + 2.0)) * smoothstep(0.0, 0.16, via) * smoothstep(1.0, 0.45, via) * step(0.001, vampa);
-		vec3 f4 = vec3(sin(an), 0.0, cos(an)), p = f4 * (0.45 + 1.35 * sqrt(via) + 0.60 * pn_h(s + 5.0)), lato = cross(vec3(0.0, 1.0, 0.0), occhio - p);
-		lato /= max(length(lato), 0.001);
-		VERTEX = p + lato * (UV.x * alta * 0.25) + vec3(0.0, UV.y * alta - 0.05 + dot(p.xz, pende), 0.0) + f4 * 0.35 * UV.y * UV.y * alta;
+		float via, s;
+		VERTEX = au_vampata(k, UV2.y, UV, occhio, s, via);
 		NORMAL = vec3(0.0, 1.0, 0.0);
 		chi = s;
 		dati.z = via;
@@ -103,20 +92,10 @@ void vertex() {
 void fragment() {
 	float guizza = pn_rr(vec2(uvm.y * 5.0 + chi, stato.x * 2.3));
 	if (cosa == 1 || cosa == 2 || cosa >= 4) {
-		// quella che resta indietro si sfila: lungo il giro gli strappi corrono via, e sono righe e non campiture
-		float v = uvm.y, righe = pn_rr(vec2(uvm.x * 5.5 + chi, v * 2.2 - stato.x * 2.6)) * 0.6 + pn_rr(vec2(uvm.x * 13.0 - chi, v * 4.0 - stato.x * 4.4)) * 0.4;
-		float x = uvm.x * 1.06 / (cosa == 1 || cosa == 5 ? 1.0 : cosa == 2 ? mix(0.34, 0.78, smoothstep(0.02, 0.42, v)) - 0.34 * v : 0.80 - 0.34 * v);
-		float calore, c = pn_fiamma(vec2(x, v), chi * 0.37, stato.x * (cosa == 2 ? 0.62 : 1.0), cosa == 4 ? 0.9 * dati.z * dati.z : 0.24 * (1.0 - dati.z), calore);
-		if (c < 0.5 || (cosa == 1 && righe < 0.30 + 0.36 * v) || (cosa == 2 && righe < 0.34 - 0.20 * v)) discard;          // (il velo nero è fatto di fili: pieno, sul pendio erano pilastri)
-		if ((cosa == 2 || cosa == 4) && pn_rr(vec2(uvm.x * 3.4 + chi, v * 7.0 - stato.x * 0.9)) > 0.10 + (cosa == 4 ? 1.7 : 3.0) * v) discard;          // al piede è a brandelli: tagliato dritto era una tenda, tondo un pallone
-
-		// il fuoco d'ombra è inchiostro: il colore gli sta solo sull'orlo e in qualche filo
-		float acceso = calore * (0.66 + 0.62 * righe) - 0.10 * v + (cosa >= 4 ? 0.46 * pow(1.0 - v, 2.0) * smoothstep(0.35, 0.75, righe) - 0.16 * v : 0.0), buio = 0.04 + 0.62 * smoothstep(0.60, 0.82, righe) * smoothstep(0.22, 0.5, calore) + 0.55 * smoothstep(0.92, 0.55, c);
-		calore = mix(acceso, buio, nera);
+		vec3 luce;
+		if (!au_fuoco(cosa, uvm, chi, stato.x, dati.z, nera, luce)) discard;
 		ALBEDO = vec3(0.0);
-		calore = clamp(calore * (0.92 + 0.30 * (cosa == 4 ? 0.0 : dati.z)), 0.0, 1.0);
-		if (cosa == 1) calore = mix(0.06, min(calore, 0.78), smoothstep(0.44, 0.60, righe));          // (fili neri e fili accesi: tutta d'un verde, era un nastro di plastica)
-		EMISSION = nera > 0.5 && calore < 0.22 ? vec3(0.0035, 0.0028, 0.0045) : pn_brace(colore, calore) * mix(1.05, 0.80, nera);
+		EMISSION = luce;
 	} else if (cosa == 3) {
 		// una piuma: lo stelo chiaro, le barbe con gli strappi, l'orlo che cova
 		float v = uvm.y, mezza = 1.05 * smoothstep(0.14, 0.50, v) * sqrt(max(1.0 - pow(v, 2.4), 0.0)), barbe = v * 15.0 - abs(uvm.x) * 3.2;
@@ -125,7 +104,7 @@ void fragment() {
 		if (d < 0.0 && abs(uvm.x) > stelo) discard;
 		float cova = smoothstep(0.16 + 1.6 * passo, 0.02 + 0.8 * passo, d) * step(stelo, abs(uvm.x)) * (0.30 + 0.70 * guizza) * smoothstep(0.30, 0.85, v);
 		ALBEDO = abs(uvm.x) < stelo ? vec3(0.17, 0.145, 0.12) : mix(vec3(0.012, 0.011, 0.014), vec3(0.050, 0.046, 0.056), step(0.5, fract(barbe)) * (0.4 + 0.6 * pn_h(floor(barbe) + chi)));
-		EMISSION = pn_brace(colore, cova * (0.75 + 0.4 * dati.z)) * smoothstep(0.20, 0.34, cova);
+		EMISSION = au_brace(cova * (0.75 + 0.4 * dati.z)) * smoothstep(0.20, 0.34, cova);
 	} else {
 		vec2 m = uvm * misura, f = vec2(3.2) / LATO;
 		vec4 k = texture(scolpite, vec3((pelle == LEGNO || pelle == OSSO ? m : m.yx) * f + chi * 0.17, float(pelle)));
@@ -140,7 +119,7 @@ void fragment() {
 		float cova = dati.x * (pelle == OSSO ? 0.55 + 0.5 * guizza : (0.40 + 0.62 * guizza) * (0.50 + 0.75 * pn_rr(vec2(uvm.x * 60.0, uvm.y * 23.0) + chi)));
 		cova += dati.z * 0.22 * step(0.12, dati.x);
 		ALBEDO = rampa(base, clamp(t, 0.0, 1.0));
-		EMISSION = ALBEDO * mix(0.10, 0.22, notte) + pn_brace(colore, clamp(cova, 0.0, 1.0)) * smoothstep(0.22, 0.34, cova);
+		EMISSION = ALBEDO * mix(0.10, 0.22, notte) + au_brace(clamp(cova, 0.0, 1.0)) * smoothstep(0.22, 0.34, cova);
 	}
 	ROUGHNESS = 1.0;
 }
